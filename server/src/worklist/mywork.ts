@@ -179,7 +179,7 @@ export type WorkItem = {
   /** [XM7] #2070 (SUA-GOP-2511): Bổ sung hồ sơ — lớp · tên · thiếu gì của TỪNG em (chỉ để hiển thị; KHÔNG phải việc con — `con` là việc thật). */
   emBoSung?: { id: number; ten: string; lop: string | null; thieu: string }[];
   /** OV-13c (Q4): thứ Hai tuần thi của lượt (Case SOS FT · Nhập điểm) · mức SOS 1/2/3 của Case — khoá dòng gộp (`gopViec.ts`). */
-  tuanThi?: string | null; sos?: number | null;
+  tuanThi?: string | null; sos?: number | null; /** Tình hình học tập: TVV hỏi. */ nguoiHoi?: string;
   /** OV-13c: Nhập điểm — tuần thi (lưới Lịch Test `LuoiNhung`) + loại bài. */
   periodId?: number | null; kind?: string | null;
   /** OV-13c: Xác nhận PA — loại PA, nội dung máy gán, người dạy đã có (người chung không đè). */
@@ -247,6 +247,10 @@ export type WorkItem = {
   /** LPB-0 (N73 ①): việc Trao đổi với PH · Chuyển lớp — lớp NGUỒN của lệnh; web gom một dòng "Chuyển lớp · {lớp cũ} · n em". */
   /** CV-M1 (N109 ③ ⑦, N110, N112): tên NGẮN trên dòng danh sách, không vai — chỉ khi mục có nhiều loại việc hoặc Case tạo tay (tên Case). Vắng = tên mục đủ. */
   ten?: string;
+  /** Đợt 39a-3 (N167): tên người dùng đặt lại — `tenViecDu` ghi đúng tên đó. */
+  tenRieng?: string;
+  /** Đợt 39a-3: việc Nhận thông tin · Chuyển lớp — mã các lớp cũ của HV. */
+  lopCu?: string[];
   /** CV-M1 (N109 ①): ô kỹ năng L · R · W · S · G (`kyHieuKyNang`). */
   kyNang?: string[];
   /** CV-M1 (N109 ②): bậc xử lý vi phạm (Report 2 · WL 1…) — nhãn cạnh tên HV. */
@@ -1084,6 +1088,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     gomBaoPhTheoEm(giao);   // N223: mỗi em một việc Trao đổi với PH
     ganTenNguoi(giao, p.userId, f.kemVai);
     ganKhan(giao);   // KHAN (N84)
+    for (const it of giao) { const ten = tenNganViec(it); if (ten) it.ten ??= ten; }   // N493: người chỉ có việc được giao (BPXL) đọc cùng tên với CX, GĐCN
     const dong = dungDong(giao);
     const groups = [...new Set(giao.map((i) => i.group))].map((g) => {
       const list = giao.filter((i) => i.group === g);
@@ -1683,7 +1688,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       group: 'ban_giao' as const, urgency: urgencyOf(v.han, today), studentId: null, studentName: `Lớp ${v.code}`, classId: v.lopId, classCode: v.code,
       attemptId: null, attemptNo: null, caseId: null, level: null, ownerId: v.userId, owner: null, mine: v.userId === p.userId, due: v.han, emIds: v.emIds, tenHv: v.tenHv,
       key: `ban_giao_gv:${v.id}`, count: v.tong - v.du, ...(v.giaoBoi ? { giaoBoi: v.giaoBoi } : {}), khungViec: { loai: 'ban_giao_gv' as const, id: v.id },
-      contextLabel: `cho ${v.nguoiMoi} · ${v.du}/${v.tong} HV`, reason: `${v.tong - v.du} HV chưa đủ góp ý bàn giao`,
+      contextLabel: `cho ${v.nguoiMoi} · ${v.du}/${v.tong} HV`, kyNang: v.kyNang, reason: `${v.tong - v.du} HV chưa đủ góp ý bàn giao`,
       tieuDe: `Bàn giao ${v.code} · ${v.monNgan.join(', ')}`, actionLabel: 'Bàn giao',
       href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao-gv&id=${v.id}`, statusLabel: 'Chờ bàn giao',
     });
@@ -2151,7 +2156,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         studentId: r.sid, studentName: r.full_name ?? 'Học viên', classId: r.lop, classCode: r.ma_lop ?? null,
         attemptId: r.aid, attemptNo: r.n, caseId: null, level: null, contextLabel: `MT${r.n}`, count: null,
         reason: `MT${r.n} · ${tenMon(ctCua(r.lop), r.skill)} — dời do vắng không còn tuần trống, xếp lại tuần`, tieuDe: `Xếp lại lịch ${tenMon(ctCua(r.lop), r.skill)} · ${r.full_name ?? 'Học viên'}`,
-        phu: `MT${r.n} · ${tenMon(ctCua(r.lop), r.skill)}`, ...({ cycleId: r.cy as number } as any),
+        phu: `MT${r.n} · ${tenMon(ctCua(r.lop), r.skill)}`, kyNang: kyHieuKyNang(ctCua(r.lop), r.skill), ...({ cycleId: r.cy as number } as any),
         actionLabel: 'Xếp lịch', href: duongHoSoHocVien(r.sid, { loTrinh: r.cy, mo: 'lo-trinh' }),
         ownerId: minh ? p.userId : headCua(r.cn ?? null), owner: null, mine: minh, due: null, statusLabel: 'Chưa xếp lịch',
       });

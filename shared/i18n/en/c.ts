@@ -64,7 +64,7 @@ export const EN_C = {
   '{n} đề xuất': (b) => soNhieu(b.n, 'request', 'requests'),   // V8-TQ: Chờ bạn duyệt
   '{n} đợt': (b) => soNhieu(b.n, 'round', 'rounds'),
   'từ {tuan}': 'from {tuan}',
-  'từ {lop}': 'from {lop}',
+  'từ {lop}': 'from {lop}', '{ten} hỏi': '{ten} asked', '→ {n} lớp': '→ {n} classes',
   'tuần {n}': 'week {n}',
   'tuần Test {tuan}': 'test week {tuan}',
   'tuần học {a}–{b}': 'weeks {a}–{b}',

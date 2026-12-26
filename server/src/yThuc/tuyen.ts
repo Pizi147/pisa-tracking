@@ -519,7 +519,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     const gv = r0.gvcn ? JSON.parse(r0.gvcn) as [number, string] : null;
     const thuong = r0.a_kind !== 'mock';
     const t: TuyenNoi = { loai: 'phoi_hop', khoa: String(r0.attempt_id), em: { id: r0.sid, ten: r0.em_ten, lop: r0.lop ?? null }, chiXem: !!r0.archived_at,
-      tieuDe: thuong ? 'Trao đổi với PH về kết quả Test' : `Phối hợp SOS · MT${r0.attempt_no}${r0.sos ? ` · SOS ${r0.sos}` : ''}`, buoc: [], luc: r0.created_at, tvv: r0.tvv ?? null, cn: r0.cn ?? null };
+      tieuDe: thuong ? `Trao đổi với PH · Kết quả ${r0.a_kind === 'final' ? 'Final' : 'Progress'}` : `Phối hợp SOS · MT${r0.attempt_no}${r0.sos ? ` · SOS ${r0.sos}` : ''}`, buoc: [], luc: r0.created_at, tvv: r0.tvv ?? null, cn: r0.cn ?? null };
     const giuGvcn = (x: any) => (x.phu_trach_id ? { ids: [x.phu_trach_id], nguoi: x.pt_ten ?? null, vai: false } : gv ? { ids: [gv[0]], nguoi: gv[1], vai: false, vaiTen: 'GVCN' }
       : theoVai(head(t.cn), 'Head chi nhánh'));
     /* Việc hệ thống bỏ (mức SOS đổi, lượt huỷ) không phải bước; việc người dùng bỏ / em vào Lưu trữ hiện ✕ (PTA rà #2231 P2-5). */
@@ -1572,7 +1572,8 @@ function gopLo(ra: DongTheoDoiTuyen[]): DongTheoDoiTuyen[] {
     const conBao = ds.filter((d) => d.chuaBaoPh).length;
     const ketThuc = ds.every((d) => d.ketThuc);
     const som = ds.reduce((a, d) => (soHanGio(d.han, d.gio, a.han, a.gio) < 0 ? d : a));   // N326
-    out.push({ ...ds[0], tieuDe: `${ds[0].tieuDe.split(' → ')[0]} · ${ds.length} HV`, studentId: null, studentName: null,
+    const den = [...new Set(ds.flatMap((d) => d.tieuDe.split(' → ')[1] ?? []))];
+    out.push({ ...ds[0], tieuDe: `${ds[0].tieuDe.split(' → ')[0]}${den.length ? ` → ${den.length > 2 ? `${den.length} lớp` : den.join(', ')}` : ''} · ${ds.length} HV`, studentId: null, studentName: null,
       nhan: ketThuc ? ds[0].nhan : conBao ? `còn ${conBao} HV chưa báo PH` : `${ds.filter((d) => !d.ketThuc).length} HV đang chuyển`,
       han: som.han, gio: som.gio, quaHan: ds.some((d) => d.quaHan), ketThuc, ketThucLuc: ketThuc ? ds.map((d) => d.ketThucLuc ?? '').sort().at(-1) || null : null,
       chuoi: ds.flatMap((d) => d.chuoi), tenHv: ds.flatMap((d) => d.studentName ?? []), viec: ds.flatMap((d) => d.viec), khoaLo: ds.map((d) => d.khoa) });
@@ -1649,13 +1650,16 @@ export function lamTruocKetThuc(buoc: readonly Pick<BuocNoi, 'ngay' | 'luc'>[], 
 }
 
 /** `GET /my-work/theo-doi` (P1-3): `nhom` (việc N58) bỏ việc thuộc tuyến đã "Bỏ theo dõi" + `tuyen` một dòng một tuyến. */
-export function voiTuyen<D extends { loai: string; refId: number; xlTuyen?: string; classCode?: string | null }, N extends { mo: D[]; vuaXong: D[] }>(p: Principal, v: { nhom: N[] }): { nhom: N[]; tuyen: DongTheoDoiTuyen[]; lop: Record<string, number> } {
+export function voiTuyen<D extends { loai: string; refId: number; xlTuyen?: string; khungTuyen?: string; classCode?: string | null }, N extends { mo: D[]; vuaXong: D[] }>(p: Principal, v: { nhom: N[] }): { nhom: N[]; tuyen: DongTheoDoiTuyen[]; lop: Record<string, number> } {
   const them = new Map<string, string[]>();
   for (const g of v.nhom) for (const d of [...g.mo, ...g.vuaXong]) if (d.xlTuyen) (them.get(d.xlTuyen) ?? them.set(d.xlTuyen, []).get(d.xlTuyen)!).push(`${d.loai}:${d.refId}`);
   const { tuyen, an } = theoDoiTuyen(p, them);
   /* Công việc mới: ô "Mọi lớp" (`lop=` theo id, chung với danh sách việc) — mã lớp có mặt trong tab → id; bảng lớp nhớ sẵn, 0 câu theo dòng. */
   const ma = new Set([...tuyen, ...v.nhom.flatMap((g) => [...g.mo, ...g.vuaXong])].map((d) => d.classCode));
   const lop = Object.fromEntries([...lopDayDu().values()].filter((c) => ma.has(c.code)).map((c) => [c.code, c.id]));
+  /* N493: một lần Chuyển lớp / Đổi GV MỘT dòng — việc chính máy tạo gom vào dòng tuyến của nó (`viec`, như việc N58) khi tab có dòng đó; người không mở được tuyến vẫn còn dòng việc chính. */
+  const theoTuyen = new Map<string, DongTheoDoiTuyen>(tuyen.flatMap((x) => [[`${x.loai}:${x.khoa}`, x] as const, ...(x.lo ? [[`lo:${x.lo}`, x] as const] : [])]));
+  for (const g of v.nhom) for (const d of [...g.mo, ...g.vuaXong]) if (d.khungTuyen) theoTuyen.get(d.khungTuyen)?.viec.push(`${d.loai}:${d.refId}`);
   if (!an.size) return { nhom: v.nhom, tuyen, lop };
   const giu = (d: D) => !an.has(`${d.loai}:${d.refId}`);
   return { tuyen, lop, nhom: v.nhom.map((g) => ({ ...g, mo: g.mo.filter(giu), vuaXong: g.vuaXong.filter(giu) })).filter((g) => g.mo.length || g.vuaXong.length) };

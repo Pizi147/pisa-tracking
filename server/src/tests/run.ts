@@ -10752,6 +10752,12 @@ await runPrDot49bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 40b PR 1 (N479, N492, N499): đề xuất nâng bậc, câu hay dùng, Khôi phục vi phạm máy rút, tin TVV. */
 const { runPrDot40bTests } = bocTep('prDot40b', await import('./prDot40b.tests.ts'));
 await runPrDot40bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 39a-3 (N493): một hàm dựng tên việc cho danh sách, panel, chuông, thư, Đang theo dõi. */
+const { runPrDot39a3Tests } = bocTep('prDot39a3', await import('./prDot39a3.tests.ts'));
+await runPrDot39a3Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 54 (N517): hạn PA theo lịch MT, kết thúc Case qua Head, rút trả lại + 3 ngày, xong sau giờ hạn là trễ. */
+const { runPrDot54Tests } = bocTep('prDot54', await import('./prDot54.tests.ts'));
+await runPrDot54Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

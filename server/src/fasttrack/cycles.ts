@@ -1,4 +1,4 @@
-import { henDienMoc } from '../cases/sosAuto.ts';
+import { henDienMoc, xaMoc } from '../cases/sosAuto.ts';
 import { db, tx } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import {
@@ -296,7 +296,7 @@ function coHoanTac<T extends object>(p: Principal, cycleId: number, fn: () => T)
   if (!c) throw notFound('Không tìm thấy lộ trình');
   const conn = db();
   return tx(() => {
-    const { kq, g } = chayCoChup(conn, [...dongDaoDoiLoTrinh(cycleId, c.student_id), { bang: 'cycle_target_revisions', dk: 'cycle_id = ?', args: [cycleId], k: 'them' }], fn);
+    const { kq, g } = chayCoChup(conn, [...dongDaoDoiLoTrinh(cycleId, c.student_id), { bang: 'cycle_target_revisions', dk: 'cycle_id = ?', args: [cycleId], k: 'them' }], () => { const r = fn(); xaMoc(); return r; });
     return g.rong ? kq : { ...kq, dao: luuGhiDao(conn, { loai: LOAI_DAO_SUA, bang: 'learning_cycles', id: cycleId, nguoi: p.userId, ghi: g }) };
   });
 }

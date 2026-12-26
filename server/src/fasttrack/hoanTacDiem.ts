@@ -8,6 +8,7 @@ import { capNhatTinVang } from '../keHoach/tinVang.ts';
 import { capNhatConOCho } from './conOCho.ts';
 import { luotChiGhiDiem, refreshOutcome } from './attempts.ts';
 import { entrySkillsOf } from './scoring.ts';
+import { mocPaTheoDao } from './skillSchedule.ts';
 
 /**
  * Rà chặn cứng ④ (PTA rà #2602): HOÀN TÁC SỬA ĐIỂM ĐÈ. Lần lưu đè một điểm bằng điểm khác chụp dòng ô (`ghi_dao` loại `sua_diem`) — CHỈ khi lần lưu
@@ -79,6 +80,7 @@ export function hoanTacSuaDiem(p: Principal, daoVao: unknown) {
     const { d: dong, nay: hienTai } = cacO.find((x) => (g.loai === LOAI_BO_VANG ? x.d.no_show_period_id : x.moi || x.nay?.band !== x.d.band || x.nay?.raw_score !== x.d.raw_score)) ?? cacO[0];
     const chiGhi = luotChiGhiDiem(g.doi_tuong_id, cacO.flatMap((x) => x.nay?.skill ?? []));   // N363: hỏi TRƯỚC khi đảo
     daoLai(conn, g, p.userId);
+    mocPaTheoDao(g);
     const sau = conn.prepare('SELECT * FROM assessment_scores WHERE rowid = ?').get(dong?.__r) as any;
     if (g.loai !== LOAI_SUA_DIEM) {
       /* Writing: task kia có điểm sau đó thì phần thi không còn "đã huỷ" được nữa. */

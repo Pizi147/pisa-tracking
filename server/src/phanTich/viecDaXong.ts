@@ -27,7 +27,7 @@ import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
 import { LOAI_BP_SQL, tenHop, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, tenKhac, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
-import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
+import { gomBaiNhapDiem, gvDangXem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { mocLoTrinh } from '../../../shared/domain/chuyenLop.ts';
@@ -378,23 +378,27 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
    * 9b. N216 (chủ SP 13/12, N219 A4): LẦN THI TRƯỚC của lộ trình Học tiếp — Học tiếp xoá cột lộ trình (bản chụp `thi_that_lich_su.cot_json`), việc đã xong của lần đó
    *     (KQ thi thật · Chọn bước tiếp = Học tiếp) đọc từ lịch sử, không mất. Xong KQ = mốc "Kết quả thi thật" đầu tiên giữa lần chọn trước và lần này; xong Bước tiếp = ngày chọn.
    *     Khoá `…:{lộ trình}@{dòng lịch sử}` (khác dòng đang mở; `soCuaKhoa` không mở tại chỗ → đi hồ sơ). Một câu cho mọi chi nhánh.
-   *     ponytail: người giữ = TVV của em, hạn theo luật (bỏ người / hạn đặt tay của khung lần đó) — đọc khung theo đợt nếu chủ SP báo lệch.
+   *     Đợt 54 (N517 ⑦): hạn đặt tay + giờ hạn đọc từ khung của đúng đợt đó, xong sau giờ hạn là trễ; khung đã sang đợt sau thì về hạn luật.
+   *     ponytail: người giữ = TVV của em (bỏ người được giao của khung lần đó) — đọc khung theo đợt nếu chủ SP báo lệch.
    */
+  const hanDot = (b: string, id: string, xong: string) => `(SELECT kb.han_chon FROM ${b} kb WHERE kb.id = ${id} AND kb.trang_thai != 'bo' AND ${xong} >= date(kb.tao_luc, '+7 hours') AND (kb.xong_luc IS NULL OR ${xong} <= date(kb.xong_luc, '+7 hours')))`;
   for (const r of conn.prepare(
-    `SELECT h.id AS h, h.cycle_id AS id, h.student_id AS hv, s.full_name AS ten, s.consultant_user_id AS owner, h.cot_json, h.chon_luc, json_extract(h.cot_json, '$._huyChon') AS huy, c.ended_at, ep.week_start AS exam_week,
+    `SELECT x.*, ${hanDot('viec_thi_that', 'x.id', 'x.xong_kq')} AS han_tt,
+            ${khiCoGio('thi_that', 'x.id', "(SELECT MIN(j.created_at) FROM journey_events j WHERE j.cycle_id = x.id AND j.event_type = 'cycle_outcome' AND j.event_date = x.xong_kq)")} AS luc_tt
+       FROM (SELECT h.id AS h, h.cycle_id AS id, h.created_at AS luc, ${hanDot('viec_buoc_tiep', 'h.cycle_id', 'h.chon_luc')} AS han_bt, h.student_id AS hv, s.full_name AS ten, s.consultant_user_id AS owner, h.cot_json, h.chon_luc, json_extract(h.cot_json, '$._huyChon') AS huy, c.ended_at, ep.week_start AS exam_week,
             (SELECT MIN(j.event_date) FROM journey_events j WHERE j.student_id = h.student_id AND j.cycle_id = h.cycle_id AND j.event_type = 'cycle_outcome'
                AND j.event_date > COALESCE((SELECT MAX(h2.chon_luc) FROM thi_that_lich_su h2 WHERE h2.cycle_id = h.cycle_id AND h2.id < h.id), '') AND j.event_date <= h.chon_luc) AS xong_kq,
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_
        FROM thi_that_lich_su h JOIN students s ON s.id = h.student_id JOIN learning_cycles c ON c.id = h.cycle_id
        LEFT JOIN report_periods ep ON ep.id = json_extract(h.cot_json, '$.exam_period_id')
        LEFT JOIN classes l ON l.id = ${lopEm('h.student_id', 'h.class_id')}
-      WHERE s.branch_id ${CN_IN} AND h.chon_luc >= date(?, '-60 day')`,
+      WHERE s.branch_id ${CN_IN} AND h.chon_luc >= date(?, '-60 day')) x`,
   ).all(json, c.tu) as any[]) {
     const st = trangThaiSauThi({ ...JSON.parse(r.cot_json), ended_at: r.ended_at, exam_week: r.exam_week, buoc_tiep: null, ngay_kq: r.xong_kq }, c.homNay);
     const ho = { loTrinh: r.id };
-    if (r.xong_kq && st.ngayThi) them({ ...lopCua(r), owner: r.owner, han: hanKqThiThat(st.ngayThi, null), xong: String(r.xong_kq).slice(0, 10) },
+    if (r.xong_kq && st.ngayThi) them({ ...lopCua(r), owner: r.owner, han: hanKqThiThat(st.ngayThi, r.han_tt), xong: String(r.xong_kq).slice(0, 10), gio: { loai: 'thi_that', id: r.id, luc: r.luc_tt } },
       { key: `thi_that:${r.id}@${r.h}`, group: 'thi_that', tieuDe: 'Cập nhật kết quả thi thật', href: duongHoSoHocVien(r.hv, ho) });
-    if (!r.huy) them({ ...lopCua(r), owner: r.owner, han: st.han, xong: String(r.chon_luc).slice(0, 10) },   // Học tiếp đã Hoàn tác (giữ KQ lần sau): chỉ còn KQ
+    if (!r.huy) them({ ...lopCua(r), owner: r.owner, han: r.han_bt ?? st.han, xong: String(r.chon_luc).slice(0, 10), gio: { loai: 'buoc_tiep', id: r.id, luc: r.luc } },   // Học tiếp đã Hoàn tác (giữ KQ lần sau): chỉ còn KQ
       { key: `buoc_tiep:${r.id}@${r.h}`, group: 'buoc_tiep', tieuDe: 'Chọn bước tiếp', href: duongHoSoHocVien(r.hv, ho) });
   }
   });
@@ -569,14 +573,14 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
   ).all(jsAi, hanTu, xongTu, xongDen) as any[];
   const docVtx = motLanTinh(() => viecTayXongCuaToi(ai, addDaysIso(w.tu, -1), homNay));
   const docChinh = () => db().prepare(
-    `SELECT * FROM (SELECT 'sos' AS loai, vc.attempt_id AS id, vc.xong_boi AS xong_boi, vc.xong_luc AS xong_luc, vc.han_chon AS han_chon, a.attempt_no AS attempt_no, a.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma, NULL AS n,
+    `SELECT * FROM (SELECT 'sos' AS loai, vc.attempt_id AS id, vc.xong_boi AS xong_boi, vc.xong_luc AS xong_luc, vc.han_chon AS han_chon, a.attempt_no AS attempt_no, a.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma, NULL AS n, NULL AS luc,
             COALESCE(vc.phu_trach_id, ${gvLop('l.id', "date(vc.xong_luc, '+7 hours')", null)}) AS pt
        FROM viec_sos_cha vc JOIN assessment_attempts a ON a.id = vc.attempt_id JOIN students s ON s.id = a.student_id
        LEFT JOIN classes l ON l.id = ${lopEm('a.student_id', 'a.class_id')}
       WHERE vc.xong_luc >= ?2
      UNION ALL   -- mục 5
-     SELECT 'chot', g.lop, g.bam, g.xong, v.han_chon, NULL, NULL, NULL, g.lop, c.code, g.n, v.phu_trach_id
-       FROM (SELECT l.lop_nguon_id AS lop, MAX(l.ngay_ra_lenh || printf('%09d', l.id)), l.ngay_ra_lenh AS xong, l.nguoi_ra_lenh AS bam, COUNT(*) AS n
+     SELECT 'chot', g.lop, g.bam, g.xong, v.han_chon, NULL, NULL, NULL, g.lop, c.code, g.n, g.luc, v.phu_trach_id
+       FROM (SELECT l.lop_nguon_id AS lop, MAX(l.ngay_ra_lenh || printf('%09d', l.id)), l.ngay_ra_lenh AS xong, l.nguoi_ra_lenh AS bam, l.tao_luc AS luc, COUNT(*) AS n
          FROM lenh_chuyen_lop l WHERE l.boi_canh = 'cuoi-khoa' AND l.trang_thai != 'huy' GROUP BY l.lop_nguon_id) g
        JOIN classes c ON c.id = g.lop LEFT JOIN viec_chot_lo_trinh v ON v.id = g.lop
       WHERE g.xong BETWEEN ?3 AND ?4 AND NOT EXISTS (SELECT 1 FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = g.lop AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')}
@@ -708,6 +712,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
       const nguoi = coAi.has(r.pt) ? r.pt as number : r.xong_boi as number, tuanFinal = final.get(r.lop);
       const v = xongDong({ key: `chotft:${r.lop}`, group: 'chot_len_ft', urgency: 'normal', due: r.han_chon ?? (tuanFinal ? mocLoTrinh(tuanFinal).hanChot : null), studentId: null, studentName: `Lớp ${r.ma}`,
         classId: r.lop, classCode: r.ma, ownerId: nguoi, nguoiBam: r.xong_boi, count: r.n, tieuDe: `Chốt lộ trình · ${r.ma}`, contextLabel: null, actionLabel: '', href: `/hoc-vien/lop/${r.lop}?xem=cuoi-khoa` } as ViecGopDuoc, r.xong_luc);
+      v.dung = dungHan(v.due, gioHan('chot_lo_trinh', r.lop, v.due), mocXong(r.xong_luc, r.luc));   // Đợt 54: giờ hạn đặt tay
       out.push(v);
       if (r.xong_boi !== nguoi) daBam.add(v);
     }
@@ -741,6 +746,7 @@ export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean;
   /** N226 L-VT3: người khác xem — bỏ việc tay tự giao (của người không phải `x`). */ boTuGiao?: boolean;
   /** N274 (PR-59): Leader xem nhiều người — `ai` = tập người (`x` là người xem); `boQl` = "Của GV": bỏ việc quản lý của Head / GĐCN / QT (như `ownerQl` ở /my-work). */
   ai?: readonly number[]; boQl?: boolean; /** N274: chi nhánh đang chọn ở Công việc (chế độ nhiều người). */ cn?: number | null;
+  /** Đợt 39a-3: xem MỘT người khác — chỉ việc ở các chi nhánh này (null = mọi chi nhánh). */ chiCn?: readonly number[] | null;
   /** N234 PR-C: trang Công việc của Admin — nhóm / số theo tab Admin (`tabAdminCua`: Điểm · Báo cáo PH…). */ tabAdmin?: boolean;
   /** Chủ SP 24/12: bộ lọc đang bật ở Công việc — loại việc (link chuông, Tổng quan), khung lớp, hạn. */ loai?: string; khung?: string; loc?: string };
 /** Khoá các việc đã xong từng bật Khẩn cấp (cùng khoá `ganKhan`; việc tay đã xong vẫn tính) — một câu theo khoá chính, chỉ khi lọc Khẩn cấp. */
@@ -757,6 +763,11 @@ function tungKhan(ds: readonly ViecXong[]): Set<string> {
  * cắt danh sách. `loai` · `khung` lọc trước khi đếm; `loc` (hạn) thì `dem` giữ nguyên (số trên cột chưa áp lọc hạn, như việc đang làm), `demLoc` = số khớp cả hạn. Phân trang keyset theo (ngày xong ↓, khoá ↓): `sau` = "ngày|khoá" của dòng cuối lượt trước, `tiep` = con trỏ lượt sau (null = hết).
  * ponytail: dựng cả tập trong khoảng ngày rồi cắt 20 dòng (nguồn là ~10 câu trên dữ liệu sẵn có, không bảng "việc đã xong") — bảng riêng có chỉ mục nếu đo Lưu trữ chậm.
  */
+/** Đợt 39a-3: Đã xong của MỘT người khác — cùng luật xem với `/my-work?nguoi=` (`viecCuaNguoi`): Admin chỉ việc chấm (PR-OV2a), quản lý chỉ việc ở chi nhánh mình (chủ SP 06/11). */
+export function daXongCuaNguoi(p: Principal, nguoi: number, o: LocDaXong) {
+  const { xemViec, pv, x } = gvDangXem(p, nguoi);
+  return daXongCua(x, { ...o, boTuGiao: true, chiCn: pv.branchIds, ...(xemViec === 'cham-diem' ? { loai: 'score' } : {}) });
+}
 export function daXongCua(x: Principal, o: LocDaXong) {
   const homNay = demoToday();
   const moc = addDaysIso(homNay, -DA_XONG_NGAY);
@@ -776,11 +787,12 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   }
   if (o.boTuGiao || o.ai) ds = ds.filter((v) => !(v as { tuGiao?: boolean }).tuGiao || (!o.boTuGiao && v.ownerId === x.userId));
   if (o.boQl) { const ql = nguoiQuanLy(); ds = ds.filter((v) => !viecQuanLy(v, ql)); }
+  const cnDong = (v: ViecXong) => (v.classId != null ? bangLop().get(v.classId)?.branchId : null) ?? v.cn ?? null;
+  if (o.chiCn) ds = ds.filter((v) => { const cn = cnDong(v); return cn == null || o.chiCn!.includes(cn); });
   if (o.ai) {
     /* N274 · N273 c7 (bấm thử PR-59): nhiều người — dòng người khác làm chỉ khi chi nhánh của dòng (lớp → `cn`) trong grant người xem; chi nhánh đang chọn lọc mọi dòng.
        Dòng không rõ chi nhánh của người khác: bỏ (quyền trước). */
-    const bang = bangLop(), g = x.grants.map((r) => r.branchId), het = g.includes(null);
-    const cnDong = (v: ViecXong) => (v.classId != null ? bang.get(v.classId)?.branchId : null) ?? v.cn ?? null;
+    const g = x.grants.map((r) => r.branchId), het = g.includes(null);
     ds = ds.filter((v) => {
       const cn = cnDong(v);
       if (o.cn != null && cn != null && cn !== o.cn) return false;

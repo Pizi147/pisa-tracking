@@ -115,6 +115,9 @@ export type ViecChinhTd = { id: number; tuyen_loai: string; tuyen_khoa: number; 
 const LOP_LO_SQL = (k: string) => `(SELECT json_group_array(x_) FROM (SELECT lop_nguon_id AS x_ FROM lenh_chuyen_lop WHERE id = ${k}
   UNION SELECT lop_dich_id FROM lenh_chuyen_lop WHERE id IN ${LO_LENH_SQL(k)} AND lop_dich_id IS NOT NULL))`;
 export const LENH_VC_SQL = (t: string) => `CASE WHEN ${t}.tuyen_loai = 'chuyen_lop' THEN ${LOP_LO_SQL(`${t}.tuyen_khoa`)} END`;
+/** Câu SQL (N493): tuyến của việc chính máy tạo `t` — `lo:{lớp nguồn}:{ngày}` (Chuyển lớp) / `{loại}:{khoá}`; việc khác → NULL. */
+export const KHUNG_TUYEN_SQL = (t: string) => `CASE WHEN ${t}.tuyen_loai = 'chuyen_lop' THEN (SELECT 'lo:' || lop_nguon_id || ':' || ngay_ra_lenh FROM lenh_chuyen_lop WHERE id = ${t}.tuyen_khoa)
+  WHEN ${t}.tuyen_loai IS NOT NULL THEN ${t}.tuyen_loai || ':' || ${t}.tuyen_khoa END`;
 export const CON_VC_SQL = (t: string) => `(SELECT json_group_array(c_.assignee_user_id) FROM tasks c_ WHERE c_.parent_task_id = ${t}.id AND c_.assignee_user_id IS NOT NULL)`;
 /** Câu SQL (N470): TVV của các HV trong việc chính `t` (JSON). */
 export const TVV_VC_SQL = (t: string) => `(SELECT json_group_array(DISTINCT s_.consultant_user_id) FROM task_students e_ JOIN students s_ ON s_.id = e_.student_id WHERE e_.task_id = ${t}.id AND s_.consultant_user_id IS NOT NULL)`;

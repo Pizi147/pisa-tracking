@@ -1,7 +1,7 @@
 /**
  * GỘP VIỆC THEO LỚP (PR-GOP, đặc tả 2026-10-08 §5, §7 Q1; mockup cuối khoá 2 phần 4).
  *
- * Đợt 16 (N374, chủ SP 23/12): MỖI HV MỘT VIỆC, làm riêng. Chỉ ba thứ còn là một dòng LÀM CHUNG (`gopDuoc`): việc Case giống hết, Nhập điểm của lớp, báo PH Chuyển lớp cùng lớp mới + cùng tuần vào.
+ * Đợt 16 (N374, chủ SP 23/12): MỖI HV MỘT VIỆC, làm riêng. Chỉ ba thứ còn là một dòng LÀM CHUNG (`gopDuoc`): việc Case giống hết, Nhập điểm của lớp, báo PH Chuyển lớp cùng lớp mới.
  * Đợt 25d (N409, chủ SP 24/12): danh sách Công việc xếp HV cùng lớp + cùng loại việc dưới một dòng "n HV" (`gopDeHien`) — chỉ để NHÌN, web gọi sau cùng; máy chủ, số đếm, khoá việc không biết dòng này.
  * DÒNG GỘP = MỘT LỚP × MỘT LOẠI VIỆC × MỘT NGƯỜI GIỮ VIỆC. Bên trong là danh sách em (`con`), mỗi em giữ nguyên dòng việc cũ (khoá, nút,
  * hạn riêng) — làm xong em nào em đó rời danh sách. Hạn dòng = hạn sớm nhất; có em quá hạn → dòng quá hạn. Lớp chỉ còn một việc → dòng
@@ -18,6 +18,7 @@ import { khoangHan, laKhan, mucCuaViec } from './tongQuan.ts';
 import { dich, t } from '../i18n/index.ts';
 import { boDau } from '../huongDan/kieu.ts';
 import { soTenViet } from './tenViet.ts';
+import { tenViecDu } from './tenViecDu.ts';
 import { mondayOfDate } from './week.ts';
 
 
@@ -110,11 +111,13 @@ const duoiCase = (it: ViecGopDuoc): string => (!PANEL_CASE.has(it.group) ? ''
   : `|v${it.chonPa ? 'chon_pa' : it.group}|k${it.kn ?? it.kyNang?.join('') ?? ''}|m${it.mt ?? ''}|p${it.loaiPa ?? ''}`);
 /** Khoá gộp Case trước N332 (link chuông đã gửi: không có `|v…|k…|m…|p…`) của một khoá mới; khoá khác giữ nguyên. */
 export const khoaGopCu = (khoa: string): string => khoa.replace(/\|v[^|]*\|k[^|]*\|m[^|]*\|p[^|]*/, '');
+/** "từ MB FT 103" · "học lại từ MB FT 103". */
+export const tuLopCu = (nguon: string, huong?: string | null): string => `${huong === 'hoc_lai' ? 'học lại từ' : 'từ'} ${nguon}`;
 /** Phần Chuyển lớp của việc báo PH — một chỗ cho dòng theo luật (`viecBaoPhCuaToi`) và dòng được giao (`dongViecGiao`); lệnh không có lớp mới → null. */
 export const nhomChuyenLopCua = (l: { lopId: number | null; ma?: string | null; tuan?: string | null; huong?: string | null; nguon?: string | null; mau?: string | null }, homNay: string) =>
   (l.lopId == null ? null : {
     lopId: l.lopId, ma: l.ma ?? '', vao: l.tuan ? tuanLich(l.tuan, homNay) : null, tuan: l.tuan ? mondayOfDate(l.tuan) : null, huy: l.mau === 'huy',
-    chiTiet: l.nguon ? `${({ len_lop: 'Lên lớp từ', fast_track: 'Lên FT từ', hoc_lai: 'Học lại từ' } as Record<string, string>)[l.huong ?? ''] ?? 'Từ'} ${l.nguon}` : null,
+    chiTiet: l.nguon ? tuLopCu(l.nguon, l.huong) : null,
   });
 /** Đợt 16 (N374): danh sách ĐƯỢC LÀM CHUNG một dòng — nhóm việc thêm sau này mặc định mỗi HV làm riêng (chung dòng để nhìn: `gopDeHien`). */
 const gopDuoc = (it: ViecGopDuoc) => it.classId !== null && it.chaId == null && it.chaSos == null && (it.group === 'score' || (it.studentId !== null
@@ -149,8 +152,8 @@ export function khoaGopCua(it: ViecGopDuoc): string | null {
   if (laViecChamCheo(it)) return `${k}|cc`;
   /* N273 c17 (chủ SP 18/12): Kết quả PA chỉ gộp HV CÙNG HẠN (kỳ) — đuôi `|h{hạn}` (`|`, không `:` — khoá người `|u…` của `viecNguoiKhac` ở moViec.ts). */
   if (muc === 'kq-pa') return `${k}|h${it.due ?? ''}`;
-  /* N374: báo PH Chuyển lớp cùng lớp mới (lớp của dòng) + cùng tuần vào. Tuần = ngày, không dùng chữ `vao` (đổi theo năm). */
-  return it.nhomChuyenLop ? `${k}|l${it.loaiBaoPh}|t${it.nhomChuyenLop.tuan ?? ''}` : k;
+  /* N374: báo PH Chuyển lớp cùng lớp mới (lớp của dòng). Đợt 39a-3: khác tuần vào vẫn một dòng, tuần của từng HV ở panel; link cũ có đuôi `|t{ngày}` → `timDongTheoKhoa`. */
+  return it.nhomChuyenLop ? `${k}|l${it.loaiBaoPh}` : k;
 }
 /**
  * Khoá dòng gộp TRƯỚC Đợt 16 — chỉ `timDongTheoKhoa` (moViec.ts) gọi, để link chuông / thư đã gửi vẫn mở đúng việc. Không dùng để gộp dòng.
@@ -282,7 +285,7 @@ export function gopViecTheoLop<T extends ViecGopDuoc>(items: readonly T[], nhan:
 /** Đợt 25d: khoá sáu điều của dòng "n HV" (lớp · loại việc · lý do · người phụ trách · khoảng hạn · Khẩn); việc đứng riêng → null. Mục (`mucCuaViec`) tách Meeting của vi phạm khỏi Meeting của SOS. */
 const khoaHien = (it: ViecGopDuoc & { con?: readonly { khan?: boolean }[] | null }, homNay: string): string | null =>
   (it.classId === null || it.studentId === null || (it.con && !it.chonBuoc) || PANEL_CASE.has(it.group) || it.group === 'score' || it.group === 'mgmt' || (laChaSos(it) && !it.chonBuoc) || it.loaiBaoPh === 'chuyen_lop' || it.nhomChuyenLop ? null
-    : `hien:${mucCuaViec(it)}:${it.chonBuoc ? 'chon_buoc' : it.group}:${it.classId}:u${it.ownerId ?? 0}|l${it.loaiBaoPh ?? ''}|n${it.ten ?? ''}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`);
+    : `hien:${mucCuaViec(it)}:${it.chonBuoc ? 'chon_buoc' : it.group}:${it.classId}:u${it.ownerId ?? 0}|l${it.loaiBaoPh ?? ''}|n${tenViecDu(it).viec.replace(/\s+/g, '_')}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`);
 /** Đợt 39a-2: danh sách của chính người chấm → mỗi tuần thi một dòng Chấm Test (nhiều lớp). Lớp vừa chấm xong đứng riêng cuối mục: dòng này không xổ nên ẩn trong nhóm là mất dấu "Xong". */
 const khoaCham = (it: ViecGopDuoc, homNay: string, xong: ReadonlySet<string>): string | null =>
   (xong.has(it.key) ? null : `hien:cham:t${it.tuanThi}:u${it.ownerId ?? 0}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`);

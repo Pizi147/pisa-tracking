@@ -59,12 +59,12 @@ export async function runPrLoiBpxlTqTests(t: any) {
     assert(!thieu.length, `${thieu.length} dòng thiếu tên: ${thieu.map((x: any) => x.key).join(', ')}`);
   });
 
-  check('LBT-3 · Nhận thông tin · Chuyển lớp nhiều tuần vào: Chi tiết vẫn ghi tuần', () => {
+  check('LBT-3 · Nhận thông tin · Chuyển lớp: dòng ghi lớp cũ (Đợt 39a-3), tuần vào ở từng HV trong panel', () => {
     const r: any = myWork(loadPrincipal(nguoi('scheduler', null)), { nguoi: 'tat-ca', tachCuaToi: true });
     const nt = r.dong.filter((x: any) => x.group === 'nhan_tin');
     assert(nt.length, 'không có Nhận thông tin');
-    const thieu = nt.filter((x: any) => !/vào W\d/.test(x.contextLabel ?? ''));
-    assert(!thieu.length, `thiếu tuần: ${thieu.map((x: any) => `${x.classCode}: ${x.contextLabel}`).join(' · ')}`);
+    const thieu = nt.filter((x: any) => !/^Chuyển lớp · từ /.test(x.contextLabel ?? ''));
+    assert(!thieu.length, `thiếu lớp cũ: ${thieu.map((x: any) => `${x.classCode}: ${x.contextLabel}`).join(' · ')}`);
   });
 
   check('LBT-4 · giờ họp (chuỗi giờ Việt Nam): không nhập giờ → không "07:00"', () => {

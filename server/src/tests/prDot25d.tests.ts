@@ -79,7 +79,7 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
   });
   check('D25d-1b · đổi một trong sáu điều (lớp, loại việc, lý do, người phụ trách, khoảng hạn, Khẩn) → tách', () => {
     const khac: Record<string, any> = {
-      'lớp': { classId: 11 }, 'loại việc': { group: 'yt_xu_ly' }, 'lý do': { loaiBaoPh: 'sos' }, 'tên việc': { ten: 'Ghi nhận / Xử lý' }, 'người': { ownerId: 8 }, 'chưa có người': { ownerId: null },
+      'lớp': { classId: 11 }, 'loại việc': { group: 'yt_xu_ly' }, 'lý do': { loaiBaoPh: 'sos' }, 'tên việc': { actionLabel: 'Gán TVV' }, 'người': { ownerId: 8 }, 'chưa có người': { ownerId: null },
       'quá hạn': { urgency: 'overdue', due: addDays(TODAY, -1) }, 'tuần sau': { due: addDays(TODAY, 7) }, 'sau đó': { due: addDays(TODAY, 21) }, 'không hạn': { due: null }, 'Khẩn': { khan: true },
     };
     nhu(Object.entries(khac).filter(([, o]) => gop([v('a'), v('b', o)]).length !== 2).map(([k]) => k), [], 'phải tách');
@@ -196,7 +196,7 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
   check('D25d-3b · nhóm xổ: mỗi HV một dòng, đủ phần riêng như dòng hôm nay, không lặp phần đã ghi ở dòng nhóm; dòng HV đang mở được tô', () => {
     const [nhom, a, b, c, ...het] = dongVe(trong(ba, [], { xo: true, chon: 'b' }));
     nhu([/aria-expanded="true"/.test(nhom.html), a.khoa, b.khoa, c.khoa, het.length], [true, 'a', 'b', 'c', 0], 'dòng');
-    assert(/HV a.*RP 1\.1 · Chưa liên hệ được · lần 2/.test(a.chu) && /HV b.*WL2/.test(b.chu) && /HV c.*Chờ GV sửa/.test(c.chu), [a, b, c].map((x) => x.chu).join(' | '));
+    assert(/HV a RP 1\.1 Chưa liên hệ được · lần 2/.test(a.chu) && /HV b.*WL2/.test(b.chu) && /HV c.*Chờ GV sửa/.test(c.chu), [a, b, c].map((x) => x.chu).join(' | '));
     assert(![a, b, c].some((x) => /Trao đổi với PH|Vi phạm/.test(x.chu)), 'lặp chữ của dòng nhóm');
     nhu([nhom, a, b, c].map((x) => /dang-chon/.test(x.html) && /aria-current/.test(x.html)), [false, false, true, false], 'đang mở');
   });

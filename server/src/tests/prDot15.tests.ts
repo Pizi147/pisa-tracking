@@ -685,7 +685,7 @@ export async function runPrDot15Tests(t: YThucTestKit) {
         { ...goc, key: 'nguoi-khac', group: 'mgmt', tieuDe: 'Việc người khác', mine: false },
         { ...goc, key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Theo dõi Báo cáo PH' },
       ]);
-      assert(JSON.stringify(x.map((d: any) => [d.ten, d.o])) === JSON.stringify([['Kết quả PA R', 'HV Một · FT-1'], ['Kết quả PA', 'FT-1 · 2 HV'], ['Kết quả PA MT1 W2', 'HV Một · FT-1'], ['Bàn giao L, W1', 'FT-1']]), JSON.stringify(x));
+      assert(JSON.stringify(x.map((d: any) => [d.ten, d.o])) === JSON.stringify([['Kết quả PA R', 'HV Một · FT-1'], ['Kết quả PA', 'FT-1 · 2 HV'], ['Kết quả PA · MT1 W2', 'HV Một · FT-1'], ['Bàn giao · Chuyển lớp L, W1', 'FT-1']]), JSON.stringify(x));
     });
 
     check('D15-5 · Tốc độ: đọc việc cho mọi tài khoản dùng bộ nhớ đọc, trung bình dưới 40 câu mỗi người', () => {

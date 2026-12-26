@@ -11,7 +11,7 @@ import { DaiChoGvSua, DaiDaLam, DsViPhamBaoPh, HOAN_TAC_MS, KhoiTraLai, TheChoGv
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, tichNoiDung, type KetQuaBaoPh, ngayTheoGioVN } from '@shared/domain/index.ts';
+import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, tichNoiDung, type KetQuaBaoPh, ngayTheoGioVN, tenViecDu } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { BaoDoiViec, DaiChiXem, HopNho, hoanThanhGv, thaoTacChung, useGiaoViec, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
@@ -201,6 +201,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   /* N212: bước gộp mở từ khung Chuyển lớp không mang HV (`moBuocChung`, tuyến lô) → HV của chính việc; chưa tải thì không vẽ (không "· " thừa). */
   const em = it.studentName ? { id: it.studentId!, ten: it.studentName } : v ? { id: v.studentId, ten: v.ten } : null;
   const cl = v?.chuyenLop;
+  const veGi = tenViecDu(it);   // N493: trao đổi về gì, cùng chữ danh sách
   const gop = (!!it.noiDung && !motNoiDung) || nhieu || !!daBaoNd;
   /* PR-C (N293): tên việc trần — trao đổi về gì ở chip dòng HV · lớp và câu Mô tả; tên người dùng tự đặt (N167) thắng. */
   /* PR-85: việc sau Meeting (`ve` rỗng, có Phối hợp) cùng một tên ở Công việc, panel, Đã hoàn thành. */
@@ -214,7 +215,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const dau = {
     /* TUYEN-1 (mockup v27 khung base): hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày (còn chip khi khối không tải được). */
     ...dauViec({ em, lop: it.classCode, han: v && v.trangThai === 'mo' && !v.choGvSua && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={v.han} gio={v.gio} /> : null,
-      ngCanh: gop ? null : chipNguon(gv.g) ?? (cl?.maTuan ? t('Vào {tuan}', { tuan: cl.maTuan }) : null) }),
+      ngCanh: gop ? null : chipNguon(gv.g) ?? ((cl ? [cl.loai === 'huy' ? t('Huỷ chuyển lớp') : t('Chuyển lớp'), cl.lopCu && t('từ {lop}', { lop: cl.lopCu.code })] : [veGi.dau, veGi.nhat]).filter(Boolean).join(' · ') || null) }),
     ghim: mucMenu.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} muc={mucMenu} lopNut={NUT_DONG} /> : null,   // A3-16: ⋯ cạnh ✕, không rơi dòng · NHẸ HƠN: cùng ô 36 × 36 với ✕
   };
   if (chiXem) dau.loai = `${t('Đang theo dõi')} · ${t('Trao đổi với PH')}`;   // mockup G5

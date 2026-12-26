@@ -21,7 +21,7 @@ import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
 import { refreshOutcome } from './attempts.ts';
 import { TUAN_VAO_FT_SQL, dauVaoTuMt0, mt0TheoFinal, tuanFinalCuaKhoa } from './mt0.ts';
 import { entrySkillsOf } from './scoring.ts';
-import { henDienMoc } from '../cases/sosAuto.ts';
+import { henDienMoc, mtDoiTuan } from '../cases/sosAuto.ts';
 import { classProgress } from '../classes/schedule.ts';
 import {
   effectiveSkillDeadline, ensurePeriod, mondayOf, quaHanNhapDiem, weekInfo, type ScoringMode,
@@ -631,6 +631,8 @@ export function recomputeCompletionWeek(attemptId: number, actorUserId: number |
   if (a.kind === 'mock' && tuanMoi && (actorUserId != null || luiTheo)) giuThuTuMt(a, tuanMoi, truoc?.week_start ?? null, actorUserId, { luiTheo, nguon: o.xepTay ? undefined : nguon });
   conn.prepare('UPDATE assessment_attempts SET planned_period_id = ?, updated_at = ? WHERE id = ?')
     .run(cw.periodId, nowIso(), attemptId);
+  /* Đợt 54 (N517 ①): PA "đến MT" theo tuần mới. Xoá lịch rồi xếp lại đúng tuần gốc không phải là dời. Máy dời (vắng, nghỉ, lưu điểm) chỉ kéo PA đang khớp tuần cũ. */
+  if (a.kind === 'mock' && tuanMoi && (truoc || a.tuan_goc_id !== cw.periodId)) mtDoiTuan(attemptId, tuanMoi, (nguon && !o.xepTay) || dangNhapDiem ? truoc?.week_start : null);
   logSchedule(attemptId, {
     action: 'completion_week', field: 'planned_period',
     oldValue: before, newValue: codeOf(cw.periodId)?.code ?? null,
@@ -640,6 +642,15 @@ export function recomputeCompletionWeek(attemptId: number, actorUserId: number |
   /* TD7b: MỌI đổi lịch kỹ năng (đổi tuần, phạm vi, xác nhận vắng / huỷ phần thi, Xoá lịch, khôi phục…) kết thúc ở đây → cờ "còn ô chờ" cập nhật ở cuối. */
   capNhatConOCho([attemptId]);
   return cw;
+}
+
+/** Đợt 54: vừa đảo bản ghi `g` mà bản chụp không có PA → MT về tuần cũ thì PA đang theo tuần vừa đảo cũng về theo. */
+export function mocPaTheoDao(g: { du_lieu: string }): void {
+  const doi = (JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[]; sau: any[] }[]).filter((m) => m.k === 'sua' && m.bang === 'assessment_attempts')
+    .flatMap((m) => m.truoc.map((t, i) => [t, m.sau[i]])).filter(([t, s]) => t.kind === 'mock' && t.planned_period_id && s.planned_period_id && t.planned_period_id !== s.planned_period_id);
+  const tuan = tuanTheoId(doi.flatMap(([t, s]) => [t.planned_period_id, s.planned_period_id]));
+  for (const [t, s] of doi) mtDoiTuan(t.id, tuan.get(t.planned_period_id)!.week_start, tuan.get(s.planned_period_id)!.week_start);
+  if (doi.length) henDienMoc({ luot: doi.map(([t]) => t.id) });
 }
 
 let dangNhapDiem = 0;

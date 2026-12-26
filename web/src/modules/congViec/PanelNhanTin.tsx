@@ -43,17 +43,16 @@ export function PanelNhanTin({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const g = ban ?? data ?? null;
   const nt = g?.nhanTin;
   const loaiChu = nt ? (nt.loai === 'doi_gv' ? t('Đổi GV') : t('Chuyển lớp')) : null;
-  const tuanVao = nt?.loai === 'chuyen_lop' ? [...new Set(nt.em.filter((e) => e.trangThai !== 'huy').map((e) => e.tuan))] : [];
   /* PR-28 (v41 A5 / A6, N240): lớp đích lấy từ bảng em (một việc có thể gộp hai lớp đích cùng BPXL); "Từ lớp" lên dòng meta, không còn cột. */
   const cacLop = (k: 'lopCu' | 'lopMoi') => [...new Set((nt?.em ?? []).map((e) => e[k]?.code).filter(Boolean))].join(', ');
   const lopDich = nt ? (nt.loai === 'chuyen_lop' && cacLop('lopMoi')) || nt.lop.code : null;
   const ngCanh = nt ? (nt.loai === 'doi_gv'
     ? [t('{n} môn', { n: nt.doi.length }), nt.doi[0] ? t('từ {tuan}', { tuan: tuanLich(nt.doi[0].hieuLuc, hn) }) : null].filter(Boolean).join(' · ')
-    : [cacLop('lopCu') ? t('từ {lop}', { lop: cacLop('lopCu') }) : null, t('{n} HV', { n: nt.em.length }), tuanVao.length === 1 ? t('vào {tuan}', { tuan: tuanLich(tuanVao[0], hn) }) : null].filter(Boolean).join(' · ')) : null;
-  /* PR-28 RC08: Chuyển lớp — lớp + số HV đã ở tiêu đề → dòng phụ chỉ "Chuyển lớp · từ {lớp cũ} · vào {tuần}" (mockup v41 A5). */
+    : [cacLop('lopCu') ? t('từ {lop}', { lop: cacLop('lopCu') }) : null, t('{n} HV', { n: nt.em.length })].filter(Boolean).join(' · ')) : null;
+  /* PR-28 RC08: Chuyển lớp — lớp + số HV đã ở tiêu đề → dòng phụ chỉ "Chuyển lớp · từ {lớp cũ}"; tuần vào ở bảng HV (N493). */
   const laCl = nt?.loai === 'chuyen_lop';
   const dau = dauViec({ lop: laCl ? null : lopDich ?? it.classCode, ngCanh: (laCl
-    ? [loaiChu, cacLop('lopCu') ? t('từ {lop}', { lop: cacLop('lopCu') }) : null, tuanVao.length === 1 ? t('vào {tuan}', { tuan: tuanLich(tuanVao[0], hn) }).replace(/ /g, '\u00a0') : null]
+    ? [loaiChu, cacLop('lopCu') ? t('từ {lop}', { lop: cacLop('lopCu') }) : null]
     : [loaiChu, ngCanh]).filter(Boolean).join(' · ') || null });
 
   /* KC-1: ghép lên bản đang hiện (lần đổi đầu `ban` còn null — trước đây mất, được che bởi tải lại khi đổi thuộc tính). */

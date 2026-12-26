@@ -127,11 +127,13 @@ const DA_LUU: Partial<Record<LuaChonKq, string>> = {
   tiep_tuc: t('Đã lưu kết quả, PA vẫn đang chạy'), thay: t('Đã thay PA'), xin_ho_tro: t('Đã gửi Head — PA vẫn chạy'),
   ket_thuc_pa: t('Đã kết thúc PA'), ket_thuc_case: t('Đã kết thúc Case'), theo_doi: t('Đã lưu, chạy PA mới'),
 };
-export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, ngCanh, diem, kyDaGhi, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, ketThucNgay, caseCuoi, onTaiLai }: {
+export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, ngCanh, diem, kyDaGhi, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, ketThucNgay, caseCuoi, conPaChay, onTaiLai }: {
   /** Đợt 39b: Case của PA (gợi ý ô "Bài, dạng bài"); sửa lần ghi thì lấy ở `sua`. */
   caseId?: number;
   /** Đợt 39b (N494): PA này là PA cuối còn chạy của Case và người xem kết thúc được Case → lần cuối có Kết thúc Case · Tiếp tục theo dõi. Mô tả hiện có điền sẵn. */
   caseCuoi?: { moTa: string; luc: string | null } | null;
+  /** Đợt 54: Case còn PA khác đang chạy → Kết thúc Case là xin Head. */
+  conPaChay?: boolean;
   /** N269 ④: "Tải lại" sau 409 kỳ đã có người lưu — nơi gọi mở lại form theo kỳ mới (CasePanel). */
   onTaiLai?: () => void;
   /** AUDIT-1611 P1-13: người xem là GVCN lớp em / QL (`viewer.coTheKetThucPa`) → dòng quy chế PA quy chế nói "kết thúc sớm ở thẻ PA". */
@@ -390,7 +392,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
     }
   }
   loi.push(...loiChung.filter((x) => !laDau(x)));
-  const huongGui = { luaChon, kindMoi: paThay.kind, duyetDuoc: !!vuotLuat };
+  const huongGui = { luaChon, kindMoi: paThay.kind, duyetDuoc: !!vuotLuat, conPaChay };
   const thieu = loi.map((l) => l.nhan);
   const loiCua = (khoa: string) => lf.loiCua(loi, khoa);
   const o = (khoa: string) => lf.o(loi, khoa);
@@ -444,7 +446,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
       const fMoi = sua ? null : lanCuoiGhi;
       const hanKe = (ct?.interventions ?? []).find((x: any) => x.id === pa.id)?.actionDue ?? null;
       (diTiep && tiep ? tiep.lam : onSaved)({
-        chu: sua ? t('Đã sửa kết quả') : guiHeadDuyet(huongGui) ? t('Đã lưu, đã gửi Head duyệt') : daHt ? (coCuoi ? DA_LUU.ket_thuc_case! : t('Đã lưu kết quả · đã hoàn thành Case')) : pa.gvCuCuoi ? DA_LUU.ket_thuc_pa!
+        chu: sua ? t('Đã sửa kết quả') : guiHeadDuyet(huongGui) || (luaChon === 'ket_thuc_case' && !daHt) ? t('Đã lưu, đã gửi Head duyệt') : daHt ? (coCuoi ? DA_LUU.ket_thuc_case! : t('Đã lưu kết quả · đã hoàn thành Case')) : pa.gvCuCuoi ? DA_LUU.ket_thuc_pa!
           : (luaChon && DA_LUU[luaChon]) || t('Đã lưu kết quả cuối — PA theo quy chế kết thúc'),
         phu: [dich(outcomeLabelFor(outcome)), hanKe && !lanCuoi ? t('hạn kế {ngay}', { ngay: ngan(hanKe) }) : null].filter(Boolean).join(' · '),
         hoanTac: fMoi ? async () => { await api.post(`/followups/${fMoi.id}/hoan-tac`, {}); lamMoi(true); }

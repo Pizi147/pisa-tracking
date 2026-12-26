@@ -37,11 +37,11 @@ export async function runPrDot16aTests(t: any) {
     assert(gop([v({ key: 'mt-thi:1', group: 'missing_data' }), v({ key: 'mt-thi:2', group: 'missing_data', studentId: 2 })]).length === 2, 'MT sau ngày thi: mỗi HV một dòng');
   });
 
-  check('16a-2 · báo PH Chuyển lớp: cùng lớp mới + cùng tuần vào → một dòng; khác tuần, khác lớp, báo huỷ, khác người giữ → dòng riêng', () => {
+  check('16a-2 · báo PH Chuyển lớp: cùng lớp mới → một dòng, kể cả khác tuần vào (Đợt 39a-3); khác lớp, báo huỷ, khác người giữ → dòng riêng', () => {
     assert(haiHv(cl()).length === 1, 'cùng lớp, cùng tuần: một dòng');
-    assert(d.khoaGopCua(v(cl())) === 'gop:chuyen-lop:bao_ph_yt:10:u7|lchuyen_lop|t2026-09-21', `khoá: ${d.khoaGopCua(v(cl()))}`);
+    assert(d.khoaGopCua(v(cl())) === 'gop:chuyen-lop:bao_ph_yt:10:u7|lchuyen_lop', `khoá: ${d.khoaGopCua(v(cl()))}`);
     const voi = (o: any) => gop([v({ key: 'a', ...cl() }), v({ key: 'b', studentId: 2, ...cl(), ...o })]).length;
-    assert(voi(cl({ tuan: '2026-09-28' })) === 2, 'khác tuần');
+    assert(voi(cl({ tuan: '2026-09-28' })) === 1, 'khác tuần');
     assert(voi({ classId: 11 }) === 2, 'khác lớp mới');
     assert(voi(cl({ huy: true })) === 2, 'một báo huỷ, một báo chuyển');
     assert(haiHv(cl({ huy: true })).length === 2, 'hai báo huỷ: mỗi HV một dòng');
@@ -94,12 +94,13 @@ export async function runPrDot16aTests(t: any) {
     return { dich, a, b, c, e, f, tat: [a, b, c, e, f] };
   };
 
-  check('16a-3 · Công việc của TVV: 2 HV vào cùng tuần một dòng, HV tuần khác và 2 HV báo huỷ mỗi HV một dòng', thu(() => {
+  check('16a-3 · Công việc của TVV: 3 HV cùng lớp mới một dòng dù khác tuần vào, tuần còn ở từng HV; 2 HV báo huỷ mỗi HV một dòng', thu(() => {
     const x = dungChuyen();
     assert(viecCua(x.e).lenh_mau === 'huy', 'dựng: việc báo huỷ');
     const ds = dongCua(TVV, x.tat);
-    assert(ds.length === 4 && ds.some((g) => g.em.sort().join() === [x.a, x.b].sort().join()), `dòng: ${JSON.stringify(ds.map((g) => [g.key, g.em]))}`);
-    const ha = ds.find((g) => g.em.includes(x.c)).nhomChuyenLop;
+    const nhom = ds.find((g) => g.em.includes(x.c));
+    assert(ds.length === 3 && nhom.em.sort().join() === [x.a, x.b, x.c].sort().join(), `dòng: ${JSON.stringify(ds.map((g) => [g.key, g.em]))}`);
+    const ha = nhom.con.find((c: any) => c.studentId === x.c).nhomChuyenLop;
     assert(ha.tuan === d.mondayOfDate(TUAN[1]) && ha.huy === false && ds.find((g) => g.em.includes(x.e)).nhomChuyenLop.huy === true, JSON.stringify(ha));
   }));
 
@@ -108,7 +109,7 @@ export async function runPrDot16aTests(t: any) {
     const theoLuat = dongCua(TVV, x.tat).map((g) => [g.group, g.classId, g.em.sort().join(), JSON.stringify(g.nhomChuyenLop)].join('|')).sort();
     for (const s of x.tat) gv.doiPhuTrach(P.mbManager, 'bao_ph', viecCua(s).id, { userId: TVV2, phuTrachCu: null });
     const giao = dongCua(TVV2, x.tat).map((g) => [g.group, g.classId, g.em.sort().join(), JSON.stringify(g.nhomChuyenLop)].join('|')).sort();
-    assert(giao.length === 4 && giao.join('\n') === theoLuat.join('\n'), `theo luật:\n${theoLuat.join('\n')}\nđược giao:\n${giao.join('\n')}`);
+    assert(giao.length === 3 && giao.join('\n') === theoLuat.join('\n'), `theo luật:\n${theoLuat.join('\n')}\nđược giao:\n${giao.join('\n')}`);
   }));
 
   /* ---------------------------------------------------------------- link khoá gộp cũ */
@@ -131,12 +132,11 @@ export async function runPrDot16aTests(t: any) {
     assert(timDongTheoKhoa(mt, 'gop:mt-thi:missing_data:10:u8|mt-thi') === undefined, 'khác người: không khớp');
   });
 
-  check('16a-6 · link Chuyển lớp cũ (không có tuần, cả việc được giao) mở dòng đầu cùng lớp mới; khoá mới có tuần mở đúng dòng của tuần; link Case trước N332 vẫn mở', () => {
+  check('16a-6 · mọi link Chuyển lớp cũ (không tuần, có tuần, cả việc được giao) mở đúng dòng của lớp mới; link Case trước N332 vẫn mở', () => {
     const ds = gop([v({ key: 'a', ...cl(), due: '2026-12-01' }), v({ key: 'b', studentId: 2, ...cl(), due: '2026-12-01' }), v({ key: 'c', studentId: 3, ...cl({ tuan: '2026-09-28' }), due: '2026-12-09' })]);
-    const t1 = 'gop:chuyen-lop:bao_ph_yt:10:u7|lchuyen_lop|t2026-09-21';
-    assert(ds.length === 2 && ds[0].key === t1, `dựng: ${ds.map((x) => x.key).join()}`);
-    for (const k of ['gop:chuyen-lop:bao_ph_yt:10:u7|lchuyen_lop', 'gop:bao-ph:bao_ph_yt:10:u7|lchuyen_lop', t1]) assert(timDongTheoKhoa(ds, k)?.key === t1, `${k} → ${timDongTheoKhoa(ds, k)?.key}`);
-    assert(timDongTheoKhoa(ds, 'gop:chuyen-lop:bao_ph_yt:10:u7|lchuyen_lop|t2026-09-28')?.key === 'c', 'khoá mới của dòng còn một HV');
+    const t1 = 'gop:chuyen-lop:bao_ph_yt:10:u7|lchuyen_lop';
+    assert(ds.length === 1 && ds[0].key === t1, `dựng: ${ds.map((x) => x.key).join()}`);
+    for (const k of ['gop:chuyen-lop:bao_ph_yt:10:u7|lchuyen_lop', 'gop:bao-ph:bao_ph_yt:10:u7|lchuyen_lop', `${t1}|t2026-09-21`, `${t1}|t2026-09-28`]) assert(timDongTheoKhoa(ds, k)?.key === t1, `${k} → ${timDongTheoKhoa(ds, k)?.key}`);
     assert(timDongTheoKhoa(ds, 'b')?.key === 'b', 'khoá việc của một HV trong dòng gộp');
     const ca = gop([v({ key: 'r', group: 'cause', kyNang: ['R'], due: '2026-12-02' }), v({ key: 'l', group: 'cause', studentId: 2, kyNang: ['L'], due: '2026-12-01' })]);
     assert(timDongTheoKhoa(ca, 'gop:mo-ta:case:10:u7')?.key === 'l' && timDongTheoKhoa(ca, 'gop:mo-ta:case:10:u7|vcause|kR|m|p')?.key === 'r', 'link Case: khoá đúng thắng khoá cũ');
@@ -151,12 +151,12 @@ export async function runPrDot16aTests(t: any) {
       assert(r.ownerId === TVV && r.classId === x.dich, `${r.key} · ${r.ownerId}`);
     }
     xoaNho();
-    const theo = new Map<string, any[]>();
-    for (const it of (myWork(P.mbManager, { nguoi: 'tat-ca', tachCuaToi: true, timLink: true } as any) as any).dong as any[]) {
+    const theo = new Map<string, any[]>(), dongNay = (myWork(P.mbManager, { nguoi: 'tat-ca', tachCuaToi: true, timLink: true } as any) as any).dong as any[];
+    for (const it of dongNay) {
       const k = it.con ? null : (d as any).khoaGopTruocDot16(it);
       if (k && !d.khoaGopCua(it) && it.ownerId) (theo.get(k) ?? theo.set(k, []).get(k)!).push(it);
     }
-    const tach = [...theo].filter(([, ds]) => ds.length > 1);
+    const tach = [...theo].filter(([k, ds]) => ds.length > 1 && !dongNay.some((x) => x.key === k));   // khoá trùng đúng một dòng gộp hôm nay thì mở dòng đó
     assert(tach.length > 0, 'dữ liệu mẫu cần nhóm đã tách');
     for (const [k, ds] of tach) { xoaNho(); const r: any = moViecTheoKhoa(P.mbManager, k); assert(r.key === ds[0].key && r.ownerId === ds[0].ownerId, `${k}: ${r.key} ≠ ${ds[0].key}`); }
     const gvNgoai = loadPrincipal(accounts.createAccount(P.admin, { email: `d16a.gv${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d16a-gv', fullName: 'D16A GV', roles: [{ role: 'teacher', branches: ['BC'] }] }).userId as number);

@@ -10,11 +10,11 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, chuMotDong, chuTron, moTaPa, tenKhac, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, soNgayKyKqPa, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
-  type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
+  BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, chuMotDong, chuTron, moTaPa, tenKhac, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, CASE_OUTCOME_LABEL, caseTopicLabel, hanKyGhiKetQua, soNgayKyKqPa, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  type CaseOutcome, type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
-import { apDungKetThucPa, apDungXinXoa, caseCuaPa, caseTitleOf, dongKhepPa, huyQuyetDinhPa, moiHanTheCuaPa, moLaiCase, napTenCase, respondToPlan } from '../cases/cases.ts';
+import { apDungKetThucCase, apDungKetThucPa, apDungXinXoa, caseCuaPa, caseTitleOf, dongKhepCase, dongKhepPa, huyQuyetDinhPa, moiHanTheCuaCase, moiHanTheCuaPa, moLaiCase, napTenCase, respondToPlan } from '../cases/cases.ts';
 import { khoiPhucRac } from '../platform/khoiPhucRac.ts';
 import { apDungDoiPa, doiPaHuyDuoc, duLieuDoiPa, rutDoiPa, tenLoaiPa } from '../cases/doiPa.ts';
 import { apDungGiuPaGv, apDungKhongTheoDoi, quetGiuPaGv, rutKhongTheoDoi, suaKhongTheoDoi, tuChoiKhongTheoDoi } from '../cases/sosAuto.ts';
@@ -171,6 +171,8 @@ export type DinhNghiaLoai = {
 /** TINH-HINH: tên cách xử lý khác mặc định (thẻ `y_thuc`). */
 const CACH_NHAN = { khong_nang: 'Không nâng bậc VP', vuot: 'Vượt bậc', ngoai: 'Ngoài thang' } as const;
 
+/** Đợt 54: thẻ xin Kết thúc Case của một Case. */
+const THE_KET_THUC_CASE = `loai = 'ket_thuc_case' AND doi_tuong_loai = 'sos_case' AND doi_tuong_id = ?`;
 export type DongDao = { bang: string; dk: string; args: unknown[]; k: 'sua' | 'them' | 'ca' };
 /** Q-RL2c: Hành trình của em (thêm) — mọi loại đụng hồ sơ em dùng chung. */
 const hanhTrinh = (yc: YeuCauRow): DongDao[] => (yc.hoc_vien_id ? [{ bang: 'journey_events', dk: 'student_id = ?', args: [yc.hoc_vien_id], k: 'them' }] : []);
@@ -531,7 +533,8 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   /* ------------------------------------------------------------ PR-SOS · Không cần theo dõi (S4-5…S4-7, T23, YC-12.4) */
   {
     loai: 'khong_theo_doi',
-    khiDuyet: (p, yc) => apDungKhongTheoDoi(db(), yc, p.userId),
+    /* Đợt 54: thẻ xin Kết thúc Case đang chờ đóng ngay cùng lần duyệt để Huỷ quyết định trả lại được. */
+    khiDuyet: (p, yc) => { apDungKhongTheoDoi(db(), yc, p.userId); chotYeuCau(db(), { loai: 'ket_thuc_case', doiTuongLoai: 'sos_case', doiTuongId: yc.doi_tuong_id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Case đã đóng' }); },
     tuDuyetKhiHet: [],
     khiTuChoi: (p, yc, lyDo) => tuChoiKhongTheoDoi(db(), yc, p.userId, lyDo),
     khiSua: (_p, yc, v) => suaKhongTheoDoi(db(), yc, v),
@@ -570,12 +573,15 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         { bang: 'sos_coordination_actions', dk: `kind = 'bao_ph_tvv' AND attempt_id IN (SELECT attempt_id FROM case_signals WHERE case_id = ?)`, args: [yc.doi_tuong_id], k: 'ca' },
         /* BAOPH-0: việc TVV của nguồn Trao đổi với PH về kết quả Test đóng / mở theo nguồn — chụp cùng để Hoàn tác trả cả hai. */
         { bang: 'viec_bao_ph', dk: `phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE kind = 'bao_ph_tvv' AND attempt_id IN (SELECT attempt_id FROM case_signals WHERE case_id = ?))`, args: [yc.doi_tuong_id], k: 'ca' },
+        { bang: 'yeu_cau_duyet', dk: `${THE_KET_THUC_CASE} AND trang_thai = 'cho'`, args: [yc.doi_tuong_id], k: 'sua' },
+        { bang: 'notifications', dk: `dedup_key IN (SELECT 'duyet_ket_qua:' || id FROM yeu_cau_duyet WHERE ${THE_KET_THUC_CASE})`, args: [yc.doi_tuong_id], k: 'ca' },
         ...hanhTrinh(yc),
       ],
       tuChoi: (yc) => [
         { bang: 'sos_cases', dk: 'id = ?', args: [yc.doi_tuong_id], k: 'sua' },
         { bang: 'case_milestones', dk: 'case_id = ?', args: [yc.doi_tuong_id], k: 'them' },
       ],
+      sau: (_p, yc) => moiHanTheCuaCase(yc.doi_tuong_id),
       /* Duyệt đóng Case → quét-khi-đọc tự đóng thẻ Đề xuất PA / Xin ý kiến của các PA (không trong ảnh chụp; Đổi PA còn trả PA gốc). Đảo sẽ để PA chờ duyệt
          không thẻ → chặn: thẻ còn chờ (sắp tự đóng) hoặc đã tự đóng từ lúc quyết. Cùng mốc `mocNghiepVu` với `xu_ly_luc` của thẻ. */
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(
@@ -1278,6 +1284,43 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         neuDuyet: 'PA dừng từ ngày duyệt, Case còn mở',
         mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id }) : x ? undefined : '',
         duLieu: x ? { caseId: x.case_id } : undefined,
+      };
+    },
+  },
+  /* ------------------------------------------------------------ Đợt 54 (N517 ②) · GV, GVCN xin Kết thúc Case lúc còn PA đang chạy */
+  {
+    loai: 'ket_thuc_case',
+    khiDuyet: (p, yc) => apDungKetThucCase(p, yc),
+    tuDuyetKhiHet: [PERMISSIONS.CASE_APPROVE, PERMISSIONS.CASE_CLOSE],
+    khiRut: () => {},
+    hoanTacRut: {},
+    dao: {
+      duyet: (yc) => dongKhepCase(yc.doi_tuong_id),
+      tuChoi: () => [],
+      chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(`SELECT 1 FROM sos_cases WHERE id = ? AND status != 'done'`).get(yc.doi_tuong_id)
+        ? 'Case đã được mở lại, không cần huỷ quyết định.' : null),
+      sau: (_p, yc) => moiHanTheCuaCase(yc.doi_tuong_id),
+    },
+    chet: { sql: `NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.id = y.doi_tuong_id AND sc.status != 'done')`, lyDo: 'Case đã đóng' },
+    nap: (conn, ds) => {
+      const m = napTheoDoiTuong(conn, ds,
+        `SELECT sc.id, sc.topic, sc.category, sc.title, sc.origin_kind, sc.sos_level, sc.student_id, sc.cycle_id,
+                (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status = 'started') AS so_chay FROM sos_cases sc WHERE sc.id IN (?)`);
+      napTenCase(m.values());
+      return m;
+    },
+    moTa: (yc, ngu) => {
+      const x = ngu.them.get(yc.id), d = JSON.parse(yc.du_lieu ?? '{}') as { outcome?: CaseOutcome; closedOn?: string };
+      return {
+        tieuDe: `Kết thúc Case${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
+        dong: [
+          x ? caseTitleOf(x) : 'Case đã xoá',
+          `${nguoiXin(yc, ngu)} (${ngay(yc.tao_luc, ngu)}) · Kết quả: ${d.outcome ? CASE_OUTCOME_LABEL[d.outcome] : ''}`,
+          ...(yc.ly_do ? [`Kết luận: “${chuTron(yc.ly_do)}”`] : []),
+        ],
+        neuDuyet: x?.so_chay ? `${x.so_chay} PA đang chạy sẽ dừng, Case hoàn thành` : 'Case hoàn thành',
+        mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: yc.doi_tuong_id }) : x ? undefined : '',
+        duLieu: x ? { caseId: yc.doi_tuong_id } : undefined,
       };
     },
   },

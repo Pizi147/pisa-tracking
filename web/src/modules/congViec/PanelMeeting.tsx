@@ -6,7 +6,7 @@ import { chipNguon, dauTuViec } from './dauPanelViec.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { t } from '@shared/i18n/index.ts';
-import { ngayGioHop } from '@shared/domain/index.ts';
+import { ngayGioHop, tenViecDu } from '@shared/domain/index.ts';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { BaoDoiViec, duongGiaoViec, lamMoiGiaoViec, type KhoiGv } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
@@ -38,7 +38,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const em = data?.tuyen?.em;
   /* Đợt 3 · e (PTA 22/12): đầu panel Kết quả họp ghi giờ họp (phần Xếp lịch). */
   const gio = g?.meeting?.phan === 'ket_qua' && g.meeting.gioHop ? t('Họp {gio}', { gio: ngayGioHop(g.meeting.gioHop) }) : null;
-  const dau = dauTuViec(it.studentName || !em ? it : { ...it, studentId: em.id, studentName: em.ten, classCode: it.classCode ?? em.lop ?? null }, chipNguon(g));
+  const dau = dauTuViec(it.studentName || !em ? it : { ...it, studentId: em.id, studentName: em.ten, classCode: it.classCode ?? em.lop ?? null }, chipNguon(g) ?? tenViecDu(it).dau);   // N493: không có mức SOS / bậc thì ghi họp về việc gì
   if (gio) dau.dong2.push(gio);
   if (g) dau.han = null;   // hạn ở khối đầu, không lặp trên dòng HV
   /* BPXL: máy chủ không trả `viecChinh` (không đọc chữ GVCN, N293) — nút ‹ về việc chính lấy theo tuyến. */

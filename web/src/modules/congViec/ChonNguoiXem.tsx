@@ -12,13 +12,16 @@ const NHAN_LOAI: Record<NguoiChon['loai'], string> = { gv: 'GV', tvv: 'TVV', bpx
  * N141 (mockup v34 a1 · a7 · a8 · a12): "Chọn GV / TVV / BPXL / người" cạnh Của tôi · Của GV · Tất cả. MỘT request khi MỞ hộp (giữ trong phiên — `useApi`),
  * gõ tên lọc tại máy. Đang xem một người: nút ghi tên + ✕ (thôi xem). Esc / bấm ngoài: đóng.
  */
-export function ChonNguoiXem({ nhan, chon, tenChon, branchId, onChon }: {
+export function ChonNguoiXem({ nhan, chon, tenChon, branchId, onChon, san }: {
   nhan: string; chon: number | null; tenChon: string | null; branchId: number | null; onChon: (id: number | null, ten?: string) => void;
+  /** Danh sách có sẵn ở trang (Admin) — không gọi máy chủ. */
+  san?: NguoiChon[];
 }) {
   const neo = useRef<HTMLButtonElement>(null);
   const [mo, setMo] = useState(false);
   const [q, setQ] = useState('');
-  const { data, error, reload } = useApi<{ ds: NguoiChon[] }>(mo ? `/my-work/nguoi-chon${branchId ? `?branchId=${branchId}` : ''}` : null, [mo, branchId]);
+  const { data: tai, error, reload } = useApi<{ ds: NguoiChon[] }>(mo && !san ? `/my-work/nguoi-chon${branchId ? `?branchId=${branchId}` : ''}` : null, [mo, branchId]);
+  const data = san ? { ds: san } : tai;
   const tim = boDau(q).toLowerCase().trim();
   /* Đợt 8 · Việc 1: người đang có việc xếp đầu mỗi nhóm (sort ổn định — giữ thứ tự tên của máy chủ). */
   const ds = (data?.ds ?? []).filter((n) => !tim || boDau(`${n.ten} ${n.moTa}`).toLowerCase().includes(tim)).sort((a, b) => Number(b.viec > 0) - Number(a.viec > 0));

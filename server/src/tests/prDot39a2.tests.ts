@@ -247,7 +247,7 @@ export async function runPrDot39a2Tests(t: YThucTestKit) {
     nhu(tatCa.filter((x) => d.khopNguoiViec(x, 'toi')).map((x) => x.key).sort(), toi.map((x) => x.key).sort(), 'web lọc từ "Tất cả" = đường của tôi');
     assert(cuaGv.length > 0 && cuaGv.every((x) => !x.mine && x.group === 'score'), JSON.stringify(cuaGv.map((x) => x.group)));
     const tab = readFileSync(new URL('../../../../web/src/modules/congViec/HoTroHocVienTab.tsx', import.meta.url), 'utf8');
-    assert(/chiChamDiem && nguoi === 'tat-ca' \? gopDiemAdmin\(ds\) : ds/.test(tab) && /const coPhamVi = laQuanLy;/.test(tab) && /coPt=\{nguoi !== 'toi' && !xemMotGv && laQuanLy\}/.test(tab), 'màn Admin');
+    assert(/chiChamDiem && nguoi !== 'toi' \? gopDiemAdmin\(ds\) : ds/.test(tab) && /const coPhamVi = laQuanLy;/.test(tab) && /coPt=\{nguoi !== 'toi' && !xemMotGv && laQuanLy\}/.test(tab), 'màn Admin');
   }));
 
   /* ------------------------------------------------------------------ Việc 7 · panel 720, dòng đang mở, hàng kỹ năng */

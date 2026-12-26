@@ -36,7 +36,7 @@ export const HD_BPXL: HuongDan = {
       tuKhac: ['xoá mt', 'khôi phục', 'huỷ lượt', 'delete', 'restore'],
     },
     {
-      id: 'xep-lich-hop', ten: 'Xếp lịch họp Meeting CX/GĐCN', nhom: 'lich', tab: 'case-hoc-thuat',
+      id: 'xep-lich-hop', ten: 'Xếp lịch họp với HV, PH', nhom: 'lich', tab: 'case-hoc-thuat',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Phối hợp SOS', duong: CV },
       khiCo: 'HV lên SOS sau lượt Mock: việc đến khi GVCN mở tuyến, cùng lúc với việc của người khác.',
       buoc: ['Mở <b>Công việc › Học thuật</b>, bấm dòng <b>Xếp lịch họp</b>.', 'Ghi ngày giờ họp ở <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>.', 'Họp SOS: GĐCN/CX gặp HV; họp vi phạm: CX/GĐCN gặp PH, ở <b>Ý thức & PH › Vi phạm</b>.'],
