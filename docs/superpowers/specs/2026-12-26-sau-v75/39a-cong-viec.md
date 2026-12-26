@@ -1,6 +1,6 @@
 # 39a · Trang Công việc: cây hạng mục, một hàm đếm Chấm Test, tên việc rõ, Admin ba góc nhìn
 
-> **CHƯA GIAO** tới khi chủ SP duyệt hết khung v75 (K10). Làm bằng `superpowers:subagent-driven-development` hoặc `superpowers:executing-plans`, từng việc một; skill `karpathy-guidelines`, `ponytail` (lite ở phần giao diện). Số dòng ghi theo main `38167cc47`, lệch thì tìm theo tên hàm.
+> **Khung v75 đã duyệt 26/12 (N506).** Chỗ bấm và nút mở theo `DESIGN.md` T6, T7 (phiếu 39g làm). Làm bằng `superpowers:subagent-driven-development` hoặc `superpowers:executing-plans`, từng việc một; skill `karpathy-guidelines`, `ponytail` (lite ở phần giao diện). Số dòng ghi theo main `38167cc47`, lệch thì tìm theo tên hàm.
 
 ## 1. Đích và cách làm
 
@@ -154,6 +154,7 @@ export function tenViecNhom(ds: readonly TenViecDu[]): TenViecDu   // dòng "n H
 - Sửa bốn lỗi gốc (mục 4 của `ten-viec.md`): bỏ luật cắt mẩu trùng tên mục khi đầu mục là khoảng hạn (`DanhSachViec.tsx` 713) · `chiGiao` (`mywork.ts` ~1092) gắn tên ngắn như đường đầy đủ · Progress / Final / Checkpoint / Case tự tạo luôn có tên việc (710) · lý do lấy từ tên việc chính, không từ tên mục (`tuyenChinh.ts` 47).
 - Dữ liệu thêm vào **câu đọc đang có**, không thêm câu: lớp cũ của Nhận thông tin (`giaoViec.ts` 2686), MT của lượt SOS cho việc con đứng riêng (2916–2923).
 - `khoaGopCua` của báo PH Chuyển lớp bỏ đuôi `|t{tuần}`; `timDongTheoKhoa` bỏ đuôi `|tYYYY-MM-DD` của khoá cũ trước khi so. "Vào W4 SEP" không còn ở dòng nào; tuần vào của từng HV vẫn có trong panel nhiều HV.
+- **N509 (Đợt 51):** tên việc họp có "với HV" (SOS) hoặc "với PH" (vi phạm); Đợt 51 vào main trước thì dùng hàm tên của đợt đó, chưa vào thì `viec` ghi đủ như `ten-viec.md`.
 - Xếp lịch họp **không bao giờ** nhận bậc: hàm chỉ đọc trường máy chủ đã trả, máy chủ không trả bậc cho phần `xep_lich` (đã có), phép kiểm giữ điều đó.
 - Phép kiểm `D39a3-1 bảng tên`: một ca cho **mỗi dòng** của bảng mục 2, gồm ít nhất: báo PH Chuyển lớp → `{viec:'Trao đổi với PH', dau:'Chuyển lớp', nhat:'từ MB FT 103'}`; học lại → `nhat:'học lại từ MB FT 103'`; Nhận thông tin Đổi GV → `dau:'Đổi GV'`; Quay lại học → `dau:'Quay lại học'` (không "Chuyển lớp"); Mô tả Case của Progress → `{viec:'Mô tả Case', dau:'Progress', nhat:'W2 SEP'}`; hai việc thi thật khác tên. `D39a3-2 theo mục`: `dauMuc:'Trao đổi với PH'` → còn "Vi phạm WL3"; `dauMuc:'Chuyển lớp'` → còn "Trao đổi với PH từ …". `D39a3-3 nhóm`: hai HV khác lớp cũ → `nhat:null`; cùng lớp cũ → giữ. `D39a3-4 cùng tên giữa các vai`: một việc Nhận thông tin đọc bằng BPXL, CX, GĐCN ra cùng ba phần. `D39a3-5 gộp`: hai HV cùng lớp mới, khác tuần vào → một dòng; link có `|t2026-12-21` vẫn mở. Commit: `39a-3: một hàm dựng tên việc`.
 
