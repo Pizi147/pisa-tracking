@@ -1671,7 +1671,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         reason: `${v.tung ? v.emIds.length : v.n - v.daGhi} HV chưa có câu bàn giao môn ${v.monNgan}`,
         /* B3-08: môn ghép ", " trong tên (dòng tách tên theo " · " — "W1 · W2" bị tách thành mẩu rời). */
         tieuDe: v.motEm ? `Bàn giao môn ${v.monNgan.replaceAll(' · ', ', ')} · ${v.motEm.ten}${v.motEm.lopDich ? ` → ${v.motEm.lopDich}` : ''}` : `Bàn giao môn ${v.monNgan.replaceAll(' · ', ', ')} · ${v.code}`, actionLabel: `Bàn giao môn ${v.monNgan}`,
-        href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao&mon=${encodeURIComponent(v.mon)}`, statusLabel: 'Chờ bàn giao',
+        href: `/hoc-vien/lop/${v.lopId}?viec=ban-giao&mon=${v.mon.split(',').map(encodeURIComponent).join(',')}`, statusLabel: 'Chờ bàn giao',
       });
     }
   }
