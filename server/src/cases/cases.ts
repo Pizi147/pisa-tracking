@@ -237,7 +237,8 @@ export function closeCaseOutcome(p: Principal, caseId: number, input: {
   decision?: string | null;
   /** Ghi chi tiết theo thành phần của kỹ năng Case (mục 9.3). TUỲ CHỌN. */
   metrics?: unknown;
-}, /** N71: đóng kèm lần ghi kết quả cuối của GV cũ (`updateResult`, quyền đã kiểm ở đó) — PA khác còn mở khép luôn, không hỏi. */ o: { gvCu?: true; /** Đợt 39b: gọi trong lần ghi kết quả cuối, nơi gọi tự trả Case. */ khongTraCase?: true } = {}) {
+}, /** N71: đóng kèm lần ghi kết quả cuối của GV cũ (`updateResult`, quyền đã kiểm ở đó) — PA khác còn mở khép luôn, không hỏi. */ o: { gvCu?: true; /** Đợt 39b: gọi trong lần ghi kết quả cuối này, nơi gọi tự trả Case. */ lanGhi?: number;
+  /** Đợt 54: Head duyệt thẻ `ket_thuc_case` (hoặc quá hạn tự duyệt) — không hỏi lại, nhật ký ghi người xin. */ theoThe?: { nguoiXin: number | null } } = {}) {
   const conn = db();
   const c = loadCase(caseId);
   if (c.tam) throw badRequest(CASE_TAM_CHUA_XONG);
@@ -291,19 +292,29 @@ export function closeCaseOutcome(p: Principal, caseId: number, input: {
    * duyệt, kể cả PA theo quy chế — thì HỎI một câu nêu số PA; đồng ý = kết thúc sớm các PA đó ("Dừng — Case hoàn thành", không tính hiệu quả), thẻ chờ
    * của chúng tự đóng. Chụp ghi đảo để Mở lại Case trả các PA + thẻ về như cũ.
    */
-  const paMo = conn.prepare(`SELECT id, preset FROM case_interventions WHERE case_id = ? AND status NOT IN ('cancelled', 'completed')`).all(caseId) as any[];
-  if (paMo.length && !o.gvCu) {
+  const paMo = conn.prepare(`SELECT id, preset, status FROM case_interventions WHERE case_id = ? AND status NOT IN ('cancelled', 'completed')`).all(caseId) as any[];
+  /* Đợt 54 (N517 ②): còn PA ĐANG CHẠY mà người bấm không có quyền duyệt → gửi Head, Case và PA chưa đổi. Chặn ở đây nên mọi đường khép Case bằng tay đều qua. */
+  const soChay = paMo.filter((r) => r.status === 'started').length;
+  if (soChay && !o.theoThe && !can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id })) {
+    return xinKetThucCase(p, c, { outcome: outcome as CaseOutcome, note: closeNote, closedOn, ...(metrics ? { metrics } : {}) }, soChay, o.lanGhi);
+  }
+  if (paMo.length && !o.gvCu && !o.theoThe) {
     if (paMo.some((r) => r.preset === 1)) canXacNhan('Còn {n} PA chưa khép, có PA theo quy chế — kết thúc sớm các PA đó rồi hoàn thành Case?', { n: paMo.length }, 'Kết thúc PA và hoàn thành');
     else canXacNhan('Còn {n} PA chưa khép — kết thúc các PA đó rồi hoàn thành Case?', { n: paMo.length }, 'Kết thúc PA và hoàn thành');
   }
 
   return tx(() => {
-    if (paMo.length) {
+    /* Đợt 54: thẻ của chính Case đóng ngay ở đây (không chờ lượt quét) để Mở lại Case, Huỷ quyết định trả lại được. Thẻ đang được duyệt thì hộp tự chốt. */
+    const theCase = (conn.prepare(`SELECT loai FROM yeu_cau_duyet WHERE ${THE_MUC_CASE}`).all(caseId) as { loai: 'ket_thuc_case' | 'khong_theo_doi' }[])
+      .filter((y) => !(o.theoThe && y.loai === 'ket_thuc_case'));
+    if (paMo.length || theCase.length) {
       const ids = paMo.map((r) => r.id as number), ph = ids.map(() => '?').join(',');
       const g = new GhiDao(conn);
       g.sua('case_interventions', `id IN (${ph})`, ...ids);
-      g.sua('yeu_cau_duyet', `trang_thai = 'cho' AND doi_tuong_loai = 'intervention' AND doi_tuong_id IN (${ph})`, ...ids);
+      g.sua('yeu_cau_duyet', `trang_thai = 'cho' AND ((doi_tuong_loai = 'intervention' AND doi_tuong_id IN (${ph}))
+        OR (doi_tuong_loai = 'sos_case' AND doi_tuong_id = ? AND loai IN (${theCase.map((y) => `'${y.loai}'`).join(',')})))`, ...ids, caseId);
       for (const id of ids) chotYeuCau(conn, { doiTuongLoai: 'intervention', doiTuongId: id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Case đã hoàn thành' });
+      for (const y of theCase) chotYeuCau(conn, { loai: y.loai, doiTuongLoai: 'sos_case', doiTuongId: caseId }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Case đã hoàn thành' });
       conn.prepare(`UPDATE case_interventions SET status = 'cancelled', closed_reason = 'case_hoan_thanh', updated_at = ? WHERE id IN (${ph})`).run(nowIso(), ...ids);
       luuGhiDao(conn, { loai: 'hoan_thanh_case', bang: 'sos_cases', id: caseId, nguoi: p.userId, ghi: g });
     }
@@ -352,11 +363,59 @@ export function closeCaseOutcome(p: Principal, caseId: number, input: {
     const quaGv = dongQuaGv(p, c);
     writeAudit({ actorUserId: p.userId, action: 'case.outcome', entityType: 'sos_case',
       entityId: caseId, entityLabel: caseTitleOf(c),
-      after: { outcome, closedOn, via: quaGv ? 'gv' : 'quan_ly', ...(paMo.length ? { paKetThuc: paMo.map((r) => r.id) } : {}) } });
+      after: { outcome, closedOn, via: quaGv ? 'gv' : 'quan_ly', ...(o.theoThe ? { nguoiXin: o.theoThe.nguoiXin } : {}), ...(paMo.length ? { paKetThuc: paMo.map((r) => r.id) } : {}) } });
     if (quaGv) baoQuanLyCaseDong(p, caseId, c);
-    return o.khongTraCase ? null : caseDetail(p, caseId);
+    return o.lanGhi !== undefined || o.theoThe ? null : caseDetail(p, caseId);
   });
 }
+
+// ---------------------------------------------------------------- Đợt 54 (N517 ②) · xin Kết thúc Case, Head duyệt
+
+type DuLieuKetThucCase = { outcome: CaseOutcome; note: string; closedOn: string; metrics?: unknown; /** Lần ghi kết quả cuối gửi thẻ này. */ followupId?: number };
+/** Thẻ đang chờ ở mức Case mà khép Case thì đóng theo. */
+const THE_MUC_CASE = `trang_thai = 'cho' AND doi_tuong_loai = 'sos_case' AND doi_tuong_id = ? AND loai IN ('ket_thuc_case', 'khong_theo_doi')`;
+/**
+ * Gửi Head thẻ xin Kết thúc Case (đã qua mọi phép kiểm của `closeCaseOutcome`). Mỗi Case một thẻ chờ: gửi lại đúng nội dung đó thì thôi, nội dung khác thì báo đang chờ
+ * (không đè thẻ, chữ còn trên form). Từ lần ghi kết quả cuối (`lanGhi`): không hỏi (nút đã nói), đã có thẻ chờ thì giữ thẻ đó.
+ */
+function xinKetThucCase(p: Principal, c: any, x: DuLieuKetThucCase, soChay: number, lanGhi?: number) {
+  const conn = db(), caseId = c.id as number;
+  return tx(() => {
+    const cho = conn.prepare(`SELECT nguoi_xin, du_lieu FROM yeu_cau_duyet WHERE loai = 'ket_thuc_case' AND doi_tuong_loai = 'sos_case' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(caseId) as any;
+    if (cho) {
+      if (lanGhi !== undefined) return null;
+      if (cho.nguoi_xin !== p.userId || cho.du_lieu !== JSON.stringify(x)) throw conflict('Case đang chờ Head duyệt kết thúc.');
+      return caseDetail(p, caseId);
+    }
+    if (lanGhi === undefined) canXacNhan('Còn {n} PA đang chạy, cần Head duyệt', { n: soChay }, 'Xin kết thúc Case');
+    taoYeuCau(conn, { loai: 'ket_thuc_case', doiTuongLoai: 'sos_case', doiTuongId: caseId, hocVienId: c.eff_student_id, lopId: c.class_id ?? null, nguoiXin: p.userId, lyDo: x.note,
+      duLieu: lanGhi === undefined ? x : { ...x, followupId: lanGhi } });
+    writeAudit({ actorUserId: p.userId, action: 'case.outcome_request', entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf(c), after: { outcome: x.outcome, note: x.note, closedOn: x.closedOn } });
+    return lanGhi === undefined ? caseDetail(p, caseId) : null;
+  });
+}
+/** Duyệt thẻ `ket_thuc_case` (hộp duyệt, trong giao dịch của hộp): khép Case bằng đúng đường Head tự khép. */
+export function apDungKetThucCase(p: Principal, yc: { doi_tuong_id: number; du_lieu: string | null; nguoi_xin: number | null }): void {
+  closeCaseOutcome(p, yc.doi_tuong_id, JSON.parse(yc.du_lieu ?? '{}') as DuLieuKetThucCase, { theoThe: { nguoiXin: yc.nguoi_xin } });
+}
+/** Dòng mà khép Case đổi, cho `dao.duyet` của thẻ `ket_thuc_case` (hộp tự chụp chính thẻ đó). */
+export function dongKhepCase(caseId: number): DongChup[] {
+  const a = [caseId], the = `(doi_tuong_loai = 'intervention' AND doi_tuong_id IN (${CASE_I})) OR (loai = 'khong_theo_doi' AND doi_tuong_loai = 'sos_case' AND doi_tuong_id = ?1)`;
+  return [
+    { bang: 'sos_cases', dk: 'id = ?', args: a, k: 'sua' },
+    { bang: 'case_interventions', dk: `case_id = ? AND status NOT IN ('cancelled', 'completed')`, args: a, k: 'sua' },
+    { bang: 'yeu_cau_duyet', dk: `trang_thai = 'cho' AND (${the})`, args: a, k: 'sua' },
+    { bang: 'case_milestones', dk: 'case_id = ?', args: a, k: 'them' },
+    { bang: 'case_followups', dk: 'case_id = ?', args: a, k: 'them' },
+    { bang: 'journey_events', dk: `ref_table = 'sos_cases' AND ref_id = ?`, args: a, k: 'them' },
+    { bang: 'notifications', dk: `dedup_key IN (SELECT 'duyet_ket_qua:' || id FROM yeu_cau_duyet WHERE ${the})`, args: a, k: 'ca' },
+    { bang: 'ghi_dao', dk: `loai = 'hoan_thanh_case' AND bang = 'sos_cases' AND doi_tuong_id = ?`, args: a, k: 'them' },
+  ];
+}
+const theChoCuaCaseId = (caseId: number): number[] => (db().prepare(`SELECT y.id FROM yeu_cau_duyet y WHERE y.trang_thai = 'cho' AND ((y.doi_tuong_loai = 'sos_case' AND y.doi_tuong_id = ?1)
+  OR (y.doi_tuong_loai = 'intervention' AND y.doi_tuong_id IN (${CASE_I})))`).all(caseId) as { id: number }[]).map((y) => y.id);
+/** Đảo xong một lần khép Case: thẻ của Case và của các PA vừa về Chờ duyệt mà hạn đã qua thì có hạn mới. */
+export const moiHanTheCuaCase = (caseId: number): void => moiHanThe(theChoCuaCaseId(caseId));
 
 /** Đổi hạn BÁO KẾT QUẢ của case. Mặc định là hết tuần MT kế tiếp, nhưng sửa được. */
 export function setFollowUntil(p: Principal, caseId: number, date: string | null) {
@@ -406,8 +465,9 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
     const gd = timGhiDao(conn, 'hoan_thanh_case', 'sos_cases', caseId);
     if (gd && daoDuoc(gd)) {
       daoLai(conn, gd, p.userId);
-      moiHanThe((conn.prepare(`SELECT y.id FROM yeu_cau_duyet y WHERE y.trang_thai = 'cho' AND ((y.doi_tuong_loai = 'sos_case' AND y.doi_tuong_id = ?1)
-        OR (y.doi_tuong_loai = 'intervention' AND y.doi_tuong_id IN (${CASE_I})))`).all(caseId) as { id: number }[]).map((y) => y.id));
+      const ve = theChoCuaCaseId(caseId);
+      moiHanThe(ve);
+      if (ve.length) conn.prepare(`DELETE FROM notifications WHERE dedup_key IN (${ve.map(() => '?').join(',')})`).run(...ve.map((id) => `duyet_ket_qua:${id}`));   // tin "Tự đóng" của thẻ vừa về chờ đã sai
     }
     if (c.system_close_reason === 'moved_to_ft') moLaiBoFinal(caseId);   // N355 ②
     if (conn.prepare('SELECT 1 FROM case_interventions WHERE case_id = ? LIMIT 1').get(caseId)) dongBoTrangThaiCase(caseId);
@@ -2222,7 +2282,7 @@ function xoaKetQuaTrongTx(p: Principal, followupId: number): { ok: true; caseId:
   const c = loadCase(f.case_id);
   if (quyenXoaKetQua(p, iv, c) !== 'ngay') throw forbidden('Bạn không có quyền xoá kết quả PA này.');
   /* (b): thẻ đang chờ (Xin hỗ trợ / Đề xuất PA) gắn với CHÍNH lần ghi này — kết quả nào cũng chặn, không chỉ lần gần nhất. */
-  if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND loai IN ('xin_y_kien', 'de_xuat_pa', 'ket_thuc_pa') AND json_extract(du_lieu, '$.followupId') = ?`).get(f.id)) {
+  if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND loai IN ('xin_y_kien', 'de_xuat_pa', 'ket_thuc_pa', 'ket_thuc_case') AND json_extract(du_lieu, '$.followupId') = ?`).get(f.id)) {
     throw badRequest('Kết quả này đang chờ Head trả lời — rút thẻ Chờ duyệt trước khi xoá.');
   }
   const ganNhat = !conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? AND id > ? LIMIT 1').get(iv.id, f.id);
@@ -3153,6 +3213,8 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     sos: sosSt,
     /** PR-SOS (S4-5): thẻ ĐANG CHỜ ở mức Case ("Không cần theo dõi") — Ngăn Case nhúng `TheYeuCau gon` cho Quản lý. */
     yeuCauCase: theCase.find((y) => y.trangThai === 'cho' && y.loai === 'khong_theo_doi') ?? null,
+    /** Đợt 54: thẻ xin Kết thúc Case đang chờ Head — khối Kết luận hiện thẻ (Head) hoặc "Chờ Head duyệt" kèm Rút (người gửi). */
+    yeuCauKetThuc: theCase.find((y) => y.trangThai === 'cho' && y.loai === 'ket_thuc_case') ?? null,
     /** PR-LT2a (N1, N2): khối PA Bổ trợ Giữa khoá — nhóm, số buổi, chung, môn (PR-CT2: bỏ kế hoạch). `null` = Case không có PA bổ trợ. */
     boTro: boTroCuaCase([caseId]).get(caseId) ?? null,
     /** PR-SOS (T21, §7.3, K3-07): tên Case SOS ba phần · MỘT nhãn trạng thái · MỘT việc tiếp — Ngăn Case chọn nút chính theo đây. */
@@ -4941,7 +5003,7 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
      */
     if (cuoi) {
       const { g } = chupKhac(conn, dongDiKem(c.eff_student_id, iv.case_id, interventionId, chayTiep), () => {
-        if (cuoi.ket === 'ket_thuc') { closeCaseOutcome(p, iv.case_id, { outcome: cuoi.muc, note, closedOn: observedOn }, { khongTraCase: true }); return; }
+        if (cuoi.ket === 'ket_thuc') { closeCaseOutcome(p, iv.case_id, { outcome: cuoi.muc, note, closedOn: observedOn }, { lanGhi: followupId }); return; }
         suaCaseGoc(p, iv.case_id, { [sosCaseState(iv.case_id).laMt ? 'observation' : 'summary']: cuoi.moTa, nhom: cuoi.nhom }, { khongTraCase: true });
         if (!dotMoi) { themPaMoi(cuoi.paMoi, true); return; }
         const moc = keoMoc(docPaTheoId(interventionId), mocDotToi(iv));
@@ -5255,9 +5317,11 @@ const anhLanGhi = (f: any) => ({
 });
 
 const docPaTheoId = (id: number) => db().prepare('SELECT * FROM case_interventions WHERE id = ?').get(id) as any;
-/** Lần ghi `f`: PA có lần ghi sau nó chưa (`sau`), có bản đi kèm lần cuối không (`ban`, đọc cùng câu để lần thường không thêm lượt mạng). */
+/** Lần ghi `f`: PA có lần ghi sau nó chưa (`sau`), thẻ xin Kết thúc Case nó gửi còn chờ không (`the`, Đợt 54), có bản đi kèm lần cuối không (`ban`, đọc cùng câu để lần thường không thêm lượt mạng). */
 const quanhLanGhi = (f: any) => db().prepare(`SELECT EXISTS (SELECT 1 FROM case_followups WHERE intervention_id = ?1 AND id > ?2) AS sau,
-    EXISTS (SELECT 1 FROM ghi_dao WHERE bang = 'case_interventions' AND doi_tuong_id = ?1 AND loai = 'ket_qua_cuoi' AND dao_luc IS NULL) AS ban`).get(f.intervention_id, f.id) as { sau: number; ban: number };
+    EXISTS (SELECT 1 FROM ghi_dao WHERE bang = 'case_interventions' AND doi_tuong_id = ?1 AND loai = 'ket_qua_cuoi' AND dao_luc IS NULL) AS ban,
+    (SELECT json_object('id', id, 'muc', json_extract(du_lieu, '$.outcome')) FROM yeu_cau_duyet WHERE loai = 'ket_thuc_case' AND doi_tuong_loai = 'sos_case' AND doi_tuong_id = ?3 AND trang_thai = 'cho'
+      AND json_extract(du_lieu, '$.followupId') = ?2) AS the`).get(f.intervention_id, f.id, f.case_id) as { sau: number; ban: number; the: string | null };
 /** Phần quyền của `nguCanhSuaKetQua` (403 / 404), đọc trước mọi câu khác. */
 function quyenSuaKetQua(p: Principal, followupId: number) {
   const conn = db();
@@ -5299,7 +5363,9 @@ function nguCanhSuaKetQua(p: Principal, followupId: number) {
   let ban = laGanNhat && quanh.ban ? banCuoiCua(conn, f) : null;
   const paDotToi = ban ? paMoiCua(ban) ?? paTruocCua(ban, iv.id)?.id ?? null : null;
   if (ban && !daoDuoc(ban)) { if (paDotToi) chanDoi ??= 'Case hoặc PA của đợt theo dõi đã đổi sau lần ghi này — chỉ sửa được chữ.'; else ban = null; }
-  if (ban && !paDotToi && (cF.status !== 'done' || !coTheMoLaiCase(p, cF))) ban = null;
+  /* Đợt 54: lần cuối còn PA khác chạy thì phần đi kèm chỉ là thẻ chờ Head: đảo bản chụp là thẻ mất, Case không phải mở lại. */
+  const theCase = laGanNhat && quanh.the ? JSON.parse(quanh.the) as { id: number; muc: string } : null;
+  if (ban && !paDotToi && !theCase && (cF.status !== 'done' || !coTheMoLaiCase(p, cF))) ban = null;
   if (ban && !paDotToi) caseXong.length = 0;
   /* Thay PA: PA mới đã chạy (có kết quả) hoặc Quản lý đã trả lời đề xuất → không bỏ được lựa chọn Thay. */
   const paMoi = f.next_step === 'propose' && iv.superseded_by
@@ -5326,7 +5392,7 @@ function nguCanhSuaKetQua(p: Principal, followupId: number) {
   /* Câu hỏi lần này NỐI vào thẻ của lần trước ("Bổ sung dd/mm: …") → phần trước giữ lại khi viết lại / bỏ câu hỏi. */
   const lyDoTruoc = the && the.ly_do !== f.decision_note && String(the.ly_do ?? '').endsWith(duoiBoSung(f))
     ? String(the.ly_do).slice(0, -duoiBoSung(f).length) : null;
-  return { f, chinh: f, iv, c: cF, mt, paMoi, the, lyDoTruoc, chanDoi, caseXong, ban, cuoi: ban ? cuoiDaGhi(cF, paDotToi) : null,
+  return { f, chinh: f, iv, c: cF, mt, paMoi, the, lyDoTruoc, chanDoi, caseXong, ban, theCase, cuoi: theCase ? { ket: 'ket_thuc', muc: theCase.muc } as VaoCuoi : ban ? cuoiDaGhi(cF, paDotToi) : null,
     quyetDinh: ban ? null : quyetDinhCuaLanGhi(f, iv) };
 }
 type NguCanhSua = ReturnType<typeof nguCanhSuaKetQua>;
@@ -5652,6 +5718,10 @@ function daoKetQua(conn: any, p: Principal, x: NguCanhSua, khoaTep: string[]): v
     conn.prepare('UPDATE mini_test SET ty_le = NULL, khong_lam = NULL, ngay_lam = NULL, ghi_boi = NULL, ghi_luc = NULL, so_cau_dung = NULL, so_cau_tong = NULL WHERE id = ?').run(x.mt.id);
   }
   traPaVeTruocLanGhi(conn, chinh, x.iv, now);
+  /* Đợt 54: thẻ xin Kết thúc Case của lần ghi này còn chờ mà bản chụp không đảo được (Head đã huỷ quyết định), hoặc vừa sống lại theo Mở lại Case → đóng. */
+  if ((x.theCase || x.caseXong.length) && quanhLanGhi(chinh).the) {
+    chotYeuCau(conn, { loai: 'ket_thuc_case', doiTuongLoai: 'sos_case', doiTuongId: chinh.case_id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
+  }
   if (chinh.next_step === 'complete' || chinh.next_step === 'propose') moLaiTheKetThuc(conn, x.iv.id);
   conn.prepare("DELETE FROM journey_events WHERE ref_table = 'case_followups' AND ref_id = ?").run(chinh.id);
   conn.prepare('DELETE FROM case_followups WHERE id = ?').run(chinh.id);
@@ -5707,6 +5777,7 @@ function suaChuKetQua(p: Principal, x: NguCanhSua, vao: VaoKetQua): void {
       sau.metrics ?? null,
       vao.evidenceAttemptId !== undefined ? 1 : 0, vao.evidenceAttemptId ?? null, chinh.id);
   if (chinh.next_step === 'adjust') conn.prepare('UPDATE case_intervention_revisions SET reason = ? WHERE followup_id = ?').run(decisionNote, chinh.id);
+  if (x.theCase && note !== chinh.note) conn.prepare(`UPDATE yeu_cau_duyet SET ly_do = ?1, du_lieu = json_set(du_lieu, '$.note', ?1) WHERE id = ?2`).run(note, x.theCase.id);   // Đợt 54: Head đọc đúng kết luận mới
   if (x.the && decisionNote !== chinh.decision_note) {
     conn.prepare('UPDATE yeu_cau_duyet SET ly_do = ? WHERE id = ?')
       .run(x.lyDoTruoc ? `${x.lyDoTruoc}${duoiBoSung({ observed_on: chinh.observed_on, decision_note: decisionNote })}` : decisionNote, x.the.id);

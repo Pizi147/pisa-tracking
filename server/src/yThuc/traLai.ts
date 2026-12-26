@@ -335,13 +335,13 @@ function ghiDaoGv(r: any, boi: number, fn: () => void): void {
 }
 
 /**
- * TRONG `ghiDaoGv`, sau `dong`: GV gửi lại một vi phạm GVCN còn phải quyết → việc Vi phạm có 3 ngày tính cả hôm nay (chủ SP 26/12), như `dongBoTamDung`: MAX(hạn đang có, hạn mới),
+ * Sau `dong` (GV gửi lại: trong `ghiDaoGv`; N517 ⑥: người trả rút): một vi phạm GVCN còn phải quyết → việc Vi phạm có 3 ngày tính cả hôm nay (chủ SP 26/12), như `dongBoTamDung`: MAX(hạn đang có, hạn mới),
  * không rút ngắn. Hạn theo luật tự tính (`guiLai` ở trangThai.ts); ở đây chốt lại `han_xu_ly` cho Phân tích và dời hạn đặt tay.
  */
 function hoanHanXuLy(r: any, boi: number): void {
   if (!r.violation_id) return;
   const conn = db(), moi = hanTheoNgay(demoToday(), NGAY_HOAN_VIEC_CON);
-  const v = conn.prepare(`SELECT (SELECT han_chon FROM viec_xu_ly WHERE id = ?1 AND trang_thai = 'mo') AS chon,
+  const v = conn.prepare(`SELECT (SELECT han_chon FROM viec_xu_ly WHERE id = ?1 AND trang_thai = 'mo' AND EXISTS (SELECT 1 FROM violations WHERE id = ?2 AND phan_hoi_ngay IS NULL)) AS chon,
       EXISTS (SELECT 1 FROM violations WHERE id = ?2 AND phan_hoi_ngay IS NULL AND (han_xu_ly IS NULL OR han_xu_ly < ?3)) AS chot`).get(r.student_id, r.violation_id, moi) as { chon: string | null; chot: number };
   if (v.chot) {
     conn.prepare('UPDATE violations SET han_xu_ly = NULL WHERE id = ?').run(r.violation_id);
@@ -495,7 +495,7 @@ export function rutTraLai(p: Principal, id: number): TraLaiView {
   const tvv = coTheTraLai(p, r);
   if (!rutDuoc(p, r, tvv)) throw forbidden('Chỉ người gửi, TVV, CX hoặc Head của HV rút được yêu cầu.');
   if (r.trang_thai !== 'mo') throw conflict(DA_DOI);
-  tx(() => { const dung = baoPhDangDung(id); dong(r, p.userId, { trangThai: 'rut', gvcnRut: !tvv }); veXongSauTraLai(dung, id, p.userId); db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(KHOA_MO_LAI(id)); });
+  tx(() => { const dung = baoPhDangDung(id); dong(r, p.userId, { trangThai: 'rut', gvcnRut: !tvv }); hoanHanXuLy(r, p.userId); veXongSauTraLai(dung, id, p.userId); db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(KHOA_MO_LAI(id)); });
   return xemTraLai(p, id);
 }
 

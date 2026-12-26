@@ -8,7 +8,9 @@ import { type BanGhiDao, type DongChup, timGhiDao } from '../platform/ghiDao.ts'
 
 const CASE = '(SELECT value FROM json_each(?1))';
 const PA = `(SELECT id FROM case_interventions WHERE case_id IN ${CASE})`;
-const THE = `SELECT id FROM yeu_cau_duyet WHERE doi_tuong_loai = 'intervention' AND doi_tuong_id IN ${PA}`;
+/** Thẻ của các PA, và thẻ xin Kết thúc Case (Đợt 54). */
+const DK_THE = `(doi_tuong_loai = 'intervention' AND doi_tuong_id IN ${PA}) OR (doi_tuong_loai = 'sos_case' AND loai = 'ket_thuc_case' AND doi_tuong_id IN ${CASE})`;
+const THE = `SELECT id FROM yeu_cau_duyet WHERE ${DK_THE}`;
 /** Chuông của các Case, PA, thẻ này: tìm theo khoá (chỉ mục `ix_notifications_dedup`), không quét cả bảng theo đối tượng. */
 const CHUONG = `dedup_key IN (SELECT 'pa_moi:' || id FROM case_interventions WHERE case_id IN ${CASE}
     UNION ALL SELECT k.value || y.id FROM (${THE}) y, json_each('["duyet_ket_qua:","tu_duyet:","duyet-yt:"]') k)
@@ -21,7 +23,7 @@ export function dongDiKem(sid: number, caseId: number, paId: number, cungPa: boo
     { bang: 'sos_cases', dk: `id IN ${CASE}`, args: a, k: 'sua' },
     ...['case_issues', 'sos_case_history', 'case_milestones'].map((bang): DongChup => ({ bang, dk: `case_id IN ${CASE}`, args: a, k: 'ca' })),
     { bang: 'case_interventions', dk: `case_id IN ${CASE}${cungPa ? '' : ' AND id != ?2'}`, args: cungPa ? a : [...a, paId], k: 'ca' },
-    { bang: 'yeu_cau_duyet', dk: `doi_tuong_loai = 'intervention' AND doi_tuong_id IN ${PA}`, args: a, k: 'ca' },
+    { bang: 'yeu_cau_duyet', dk: DK_THE, args: a, k: 'ca' },
     { bang: 'journey_events', dk: `student_id = ?2 AND ((ref_table = 'sos_cases' AND ref_id IN ${CASE}) OR (ref_table = 'case_interventions' AND ref_id IN ${PA}))`, args: [...a, sid], k: 'ca' },
     { bang: 'notifications', dk: CHUONG, args: a, k: 'ca' },
     { bang: 'ghi_dao', dk: `loai = 'hoan_thanh_case' AND bang = 'sos_cases' AND doi_tuong_id IN ${CASE}`, args: a, k: 'them' },
@@ -41,7 +43,7 @@ export function dongKetQuaPa(sid: number, caseIds: readonly number[]): DongChup[
     theoCase('case_followups'),
     { bang: 'case_followup_buoi', dk: `followup_id IN (SELECT id FROM case_followups WHERE case_id IN ${CASE})`, args: a, k: 'ca' },
     theoCase('case_intervention_revisions'),
-    { bang: 'yeu_cau_duyet', dk: `(doi_tuong_loai = 'intervention' AND doi_tuong_id IN ${PA}) OR (doi_tuong_loai = 'mini_test' AND doi_tuong_id IN ${MT})`, args: hv, k: 'ca' },
+    { bang: 'yeu_cau_duyet', dk: `${DK_THE} OR (doi_tuong_loai = 'mini_test' AND doi_tuong_id IN ${MT})`, args: hv, k: 'ca' },
     { bang: 'journey_events', dk: `student_id = ?2 AND ((ref_table = 'sos_cases' AND ref_id IN ${CASE}) OR (ref_table = 'case_interventions' AND ref_id IN ${PA})
       OR (ref_table = 'case_followups' AND ref_id IN (SELECT id FROM case_followups WHERE case_id IN ${CASE})) OR (ref_table = 'mini_test' AND ref_id IN ${MT}))`, args: hv, k: 'ca' },
     { bang: 'attachments', dk: `owner_type = 'case_intervention' AND owner_id IN ${PA}`, args: a, k: 'ca' },

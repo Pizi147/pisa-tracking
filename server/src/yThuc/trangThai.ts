@@ -164,7 +164,7 @@ const cauViPhamXuLy = (json: string): any[] => (db().prepare(
             category AS a, occurred_on AS b, reported_on AS c, ghi_nhan_luc AS d, class_id AS e, yeu_cau_xu_ly AS f, khong_xu_ly_luc AS g, khong_xu_ly_vuot AS h, nhom_ds AS i,
             created_at AS j, khoi_phuc_luc AS k,
             EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND t.trang_thai = 'mo') AS con_mo,
-            (SELECT MAX(t.xong_luc) FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND t.trang_thai = 'xong' AND t.ket_qua IN ('da_sua', 'khong_sua', 'giu_nguyen')) AS gui_lai
+            (SELECT MAX(t.xong_luc) FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND (t.trang_thai = 'xong' AND t.ket_qua IN ('da_sua', 'khong_sua', 'giu_nguyen') OR t.trang_thai = 'rut' AND t.xong_boi IS NOT NULL)) AS gui_lai
        FROM violations WHERE student_id IN (${ph}) AND chi_nhac = 0   /* TINH-HINH: nhắc nhở ngoài luật, bậc, việc */
      UNION ALL
      SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, m.custom_name, m.created_at,
@@ -204,7 +204,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
    * Vi phạm (`loai` 0) và lần xử lý + liên kết (`loai` 1) chung MỘT câu UNION ALL — mỗi câu trên Turso ~20–50 ms. Cột chung đặt tên
    * trung tính; ý nghĩa theo `loai` ghi ngay dưới.
    *   loai 0: a = category · b = occurred_on · c = reported_on · d = ghi_nhan_luc · e = class_id · f = yeu_cau_xu_ly · g = khong_xu_ly_luc (LG-12) · h = khong_xu_ly_vuot (N50 câu 5) · i = nhom_ds (N82)
-   *           j = created_at · k = khoi_phuc_luc (N158) · con_mo = đang bị trả lại · gui_lai = lúc GV gửi lại gần nhất (N504)
+   *           j = created_at · k = khoi_phuc_luc (N158) · con_mo = đang bị trả lại · gui_lai = lúc GV gửi lại, hoặc người trả rút, gần nhất (N504, N517 ⑥; máy rút thì không)
    *   loai 1: a = kind · b = status · c = performed_on · d = quyet_luc · e = violation_id · f = custom_name · g = created_at · h = hạn thẻ chờ · i = confirmed_at (N66)
    *           j = mo_luc (N159) · con_mo (N384)
    */

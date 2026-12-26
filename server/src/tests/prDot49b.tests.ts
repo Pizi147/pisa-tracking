@@ -190,14 +190,14 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     return { v, mid, bp };
   };
 
-  check('D49b-a · GVCN rút yêu cầu sau khi hạn gốc đã qua → hạn cũ giữ nguyên, việc quá hạn ngay, không cộng 3 ngày (đối chứng: GV gửi lại thì cộng, N504)', () => {
+  check('D49b-a · GVCN rút yêu cầu sau khi hạn gốc đã qua → có 3 ngày như lúc GV gửi lại (N517 ⑥, thay N504)', () => {
     const viec = (sid: number): any => { xoaNho(); return (mywork.myWork(gvcn, {}).items as any[]).find((i) => i.key === `yt_xu_ly:${sid}`); };
     const chot = (id: number) => mot('SELECT han_xu_ly h FROM violations WHERE id = ?', id).h as string;
     const tre = addDays(TODAY, 12), ca = () => { const e = emMoi(), v = ghi(e.sid), han = viec(e.sid).due as string; return { sid: e.sid, v, han, id: traLai(gvcn, v).id as number }; }, a = ca(), b = ca();
     assert(a.han < tre && chot(a.v) === a.han, `hạn gốc: ${a.han} ${chot(a.v)}`);
     o(tre, () => {
       tl.rutTraLai(gvcn, a.id); const x = viec(a.sid);
-      bang([x.due, x.urgency, chot(a.v)], [a.han, 'overdue', a.han], 'rút');
+      bang([x.due, x.urgency === 'overdue', chot(a.v)], [addDays(tre, 2), false, addDays(tre, 2)], 'rút');
       tl.giuNguyenTraLai(gvbm, b.id, { traLoi: 'HV thiếu bài đọc số 3' }); bang(viec(b.sid).due, addDays(tre, 2), 'gửi lại');
     });
   });

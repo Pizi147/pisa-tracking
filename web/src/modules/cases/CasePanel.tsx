@@ -101,6 +101,8 @@ export type CaseDetail = {
   /** L53: Khẩn của việc tiếp (khoá dòng /my-work) — panel mở ngoài Công việc dùng (`useKhanViec`). */
   khanViec?: { khoa: string; nhom: string; khan: boolean; duoc: boolean } | null;
   yeuCauCase?: any;
+  /** Đợt 54: thẻ xin Kết thúc Case đang chờ Head. */
+  yeuCauKetThuc?: any;
   topic?: string | null;
   student: { id: number; code: string; name: string; status: string; phuHuynh?: { parentName: string | null; parentRelation: string | null; parentPhone: string | null } } | null;
   cycle: { id: number; seq: number; route: string | null; target_score: number | null } | null;
@@ -544,7 +546,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const toiPa = (id: number) => { setMo((m) => ({ ...m, [id]: true })); box.current?.querySelector<HTMLElement>(`[data-pa-id="${id}"]`)?.scrollIntoView({ block: 'center' }); };
   const hienHoanThanh = canDong && !!vw.canClose && !data.sos?.tam;
   /* Rà #2542: mục ⋯ "Không cần theo dõi…" = CÙNG điều kiện nút cũ trong thân (kể cả không có form Xác nhận PA đang mở — form đó đã có nút này). */
-  const coKtd = hienHoanThanh && !!data.sos?.fromSos && !data.sos?.choDuyetKhongTheoDoi && !formXacNhanMo;
+  const coKtd = hienHoanThanh && !!data.sos?.fromSos && !data.sos?.choDuyetKhongTheoDoi && !formXacNhanMo && !data.yeuCauKetThuc;
   useEffect(() => { hanhDong?.baoKtd?.(coKtd); }, [coKtd]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Đợt 39b (N494, khung v75): form kết quả cuối đang mở có Kết thúc Case · Tiếp tục theo dõi → Kết luận không có nút thứ hai (N116: một chỗ kết thúc Case). */
   const chonOCuoi = (data.interventions ?? []).some((iv: any) => form[iv.id] === 'ghi' && iv.lanCuoi && iv.kind !== 'bo_tro_mien_phi' && !iv.gvCuCuoi && paCuoiHoanThanh(data, iv.id));
@@ -559,6 +561,12 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       {vuaHt && <DaiVuaDoi x={{ paId: 0, ...vuaHt }} onHoanTac={() => { setVuaHt(null); lamMoi(); }} />}
       <MoLaiCase data={data} onXong={lamMoi} />
     </div>
+  ) : data.yeuCauKetThuc ? (
+    /* Đợt 54 (N517 ②): xin Kết thúc Case, chờ Head. Head duyệt ngay ở đây; người khác thấy đang chờ, người gửi Rút được. */
+    <div className="muc cs-buoc" data-tt="cho" data-ket-luan>
+      <p className="muc-h">{t('Kết luận')}</p>
+      {vw.canApprove ? <TheYeuCau gon yc={data.yeuCauKetThuc} onXong={lamMoi} /> : <ChoHead chu={t('Chờ Head duyệt kết thúc Case')} yc={data.yeuCauKetThuc} onXong={lamMoi} />}
+    </div>
   ) : hoanThanh ? (
     <div className="muc cs-buoc" data-tt="dang" data-ket-luan>
       <p className="muc-h">{t('Hoàn thành Case')}</p>
@@ -567,6 +575,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
           paGanNhat={(() => { const f = (data.followups ?? []).find((x: any) => x.outcome); return f ? outcomeLabelFor(f.outcome) : null; })()}
           ketLuanSan={(data.followups ?? []).find((x: any) => x.outcome && x.note)?.note ?? null}
           soPaChay={(data.interventions ?? []).filter((x: any) => x.status === 'planned' || x.status === 'started').length}
+          choHead={vw.canApprove ? 0 : (data.interventions ?? []).filter((x: any) => x.status === 'started').length}
           onClose={() => setHoanThanh(false)} onSaved={(x) => { setHoanThanh(false); setVuaHt(x ?? null); lamMoi(); }} />
       </KhungTrongThe.Provider>
     </div>
@@ -1124,6 +1133,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const chung = { hocVien: data.student?.name ?? null, lop: null, onClose: () => { setForm(null); setTaiLaiKy(null); if (iv.awaitingConfirmation) setMo(false); } };
   const ghiKq = formHien === 'ghi' && !iv.miniTestHan;
   const chinhCase = data.issues.find((i) => i.role === 'primary');
+  const conPaChay = (data.interventions ?? []).some((x: any) => x.id !== iv.id && x.status === 'started');
   const caseCuoi = { moTa: (data.sos?.laMt ? chinhCase?.observation : data.summary) ?? '', luc: data.capNhatLuc ?? null };
   /* N273 c18: "Kết thúc sớm…" của Bổ trợ miễn phí = form Kết quả ở lần cuối (Mini Test / "Không làm Mini Test"), cùng khung với Ghi kết quả. */
   const ketThucMt = formHien === 'ket-thuc-mt';
@@ -1134,7 +1144,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         : formHien === 'ghi' || ketThucMt ? (
           <GhiKetQuaPanel key={ketThucMt ? 'ket-thuc-mt' : taiLaiKy != null && (iv.cycleNo ?? 1) !== taiLaiKy ? `ghi:k${iv.cycleNo ?? 1}` : 'ghi'} ketThucNgay={ketThucMt} {...chung} caseId={data.id} studentId={data.student?.id} onSaved={(x) => { setTaiLaiKy(null); onXongForm(x); }} onTaiLai={() => setTaiLaiKy(iv.cycleNo ?? 1)}
             onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!(iv.ketThucSom ?? vw.coTheKetThucPa)}
-            caseCuoi={paCuoiHoanThanh(data, iv.id) ? caseCuoi : null}
+            caseCuoi={paCuoiHoanThanh(data, iv.id) ? caseCuoi : null} conPaChay={conPaChay}
             tiep={kyNangTiep ? { ten: kyNangTiep.ten, lam: (x) => { toast.push('ok', x?.chu ?? t('Đã lưu')); lamMoi(); kyNangTiep.di(); } } : undefined} chuTiep={kyNangTiep?.chu ?? t('Lưu · kỹ năng tiếp ›')}
             diem={ketQuaGanNhat(data)}
             pa={{
@@ -1147,7 +1157,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
               buoiKy: laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && f.buoiDuKien != null)?.buoiDuKien ?? (iv.coTongBuoi ? null : iv.soBuoi ?? null) : null,
             }} />
         ) : formHien === 'ket-thuc' ? <KetThucSom iv={iv} duyetDuoc={!!vw.canApprove} onThoi={() => setForm(null)} onXong={() => { setForm(null); lamMoi(); }} />
-        : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} diem={ketQuaGanNhat(data)} kyDaGhi={kyCuaLanGhi(ketQua.find((f: any) => f.id === formHien.suaKq), homNay)} studentId={data.student?.id} caseCuoi={caseCuoi} vuotLuat={!!data.viewer.canApprove} onSaved={onXongForm} />}
+        : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} diem={ketQuaGanNhat(data)} kyDaGhi={kyCuaLanGhi(ketQua.find((f: any) => f.id === formHien.suaKq), homNay)} studentId={data.student?.id} caseCuoi={caseCuoi} conPaChay={conPaChay} vuotLuat={!!data.viewer.canApprove} onSaved={onXongForm} />}
     </KhungTrongThe.Provider>
   );
 
