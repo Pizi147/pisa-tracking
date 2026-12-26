@@ -80,7 +80,7 @@ function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d:
   /** Hai loại nhiều HV nhất; phần còn lại xem ở từng HV. */
   const paNhieu = (h: DongKnLop) => [...h.pa].sort((a, b) => b.hv - a.hv).slice(0, 2);
   /** Chênh band (một chữ số) hoặc điểm %; dấu trừ là "−". */
-  const chenh = (n: number) => { const x = ft ? Math.round(n * 10) / 10 : Math.round(n); return { x, chu: `${x < 0 ? '−' : x > 0 ? '+' : ''}${ft ? Math.abs(x).toFixed(1) : `${Math.abs(x)} %`}` }; };
+  const chenh = (n: number) => { const x = ft ? Math.round(n * 10) / 10 : Math.round(n); return { x, chu: `${x < 0 ? '−' : x > 0 ? '+' : ''}${ft ? fmtBand(Math.abs(x)) : `${Math.abs(x)} %`}` }; };
   const ds = (x: ReactNode[]) => (x.length ? <ul className="knl-ds">{x.map((n, i) => <li key={i}>{n}</li>)}</ul> : TRONG);
 
   const oKn = (h: DongKnLop, c: string): ReactNode => {
