@@ -4,10 +4,10 @@
  * chính `tinh()`. Quyền: `docLoc` (`analysis.view`, đúng chi nhánh) — Chuyên viên Xếp lịch, GV, TVV 403.
  */
 import {
-  fmtBand, INTERVENTION_KIND_LABEL, KN_LUOT_CUA, NHOM_CHUA, baiId, caseCategoryLabel, kyNangTheoCt, paTotNhat, xepLoaiPa,
+  PERMISSIONS, fmtBand, INTERVENTION_KIND_LABEL, KN_LUOT_CUA, NHOM_CHUA, baiId, caseCategoryLabel, kyNangTheoCt, paTotNhat, xepLoaiPa,
   type DongCap, type InterventionKind, type KyNangPaKq,
 } from '../../../shared/domain/index.ts';
-import type { Principal } from '../permissions.ts';
+import { can, moXemCaCn, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { addDays, badRequest } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { historicStudentsOf, inAttribution } from '../cases/effectiveness.ts';
@@ -17,6 +17,15 @@ import { ganTangGiam, kieuBang } from './giaoVien.ts';
 import { demChuaGhi, docLoc, type FilterHieuQuaPa } from './hieuQuaPa.ts';
 import { dongBaiThuongCua, oTongHop, tinhTongHop } from './tongHop.ts';
 
+/**
+ * PTA 26/12 (39c [XM] 1): người xem mở được hồ sơ những HV nào — cùng quyền trang Hồ sơ HV (GV xem HV cùng chi nhánh, N368 ④). Không mở được: tên không là link,
+ * điểm thi ở lớp khác lớp làm PA không trả về.
+ */
+export function hvXemDuoc(p: Principal, hv: readonly number[]): Set<number> {
+  const xem = moXemCaCn(p);
+  napTruocPhamVi(hv);
+  return new Set(hv.filter((studentId) => can(xem, PERMISSIONS.STUDENT_VIEW, { studentId })));
+}
 export const nhanPa = (loai: string): string => (loai === KHONG_PA ? 'Không có PA' : INTERVENTION_KIND_LABEL[loai as InterventionKind] ?? loai);
 
 /** Tập cặp (đã gọn mỗi HV một cặp) của từng ô: `<kỹ năng>|<dòng>`. */
@@ -65,8 +74,8 @@ export const chuDiem = (d: { lan: string; v: number }, thuong: boolean) => `${d.
 
 /** Danh sách HV của MỘT ô. `dong`: '' · `pa:<loại>` · `nhom:<mã>` · `khong-pa`; `cot`: hv · sau · tang · dat · duoi (chỉ dòng kỹ năng). */
 export function oKyNangPa(p: Principal, f: FilterHieuQuaPa & { kn: string; dong: string; cot: string }):
-  { n: number; tieuDe: string; rows: MetricRow[] } & Partial<ReturnType<typeof kieuBang>> {
-  if (!NHAN_COT[f.cot]) throw badRequest(`Cột "${f.cot}" không hợp lệ.`);
+  { n: number; tieuDe: string; unit?: 'hoc-vien'; rows: MetricRow[] } & Partial<ReturnType<typeof kieuBang>> {
+  if (!Object.hasOwn(NHAN_COT, f.cot)) throw badRequest(`Cột "${f.cot}" không hợp lệ.`);
   if (f.cot === 'duoi') {
     const d = docLoc(p, f);   // 403 trước khi đọc bảng con số
     const loc = { branchId: f.branchId ?? null, ct: f.ct, soTuan: f.soTuan, classId: f.classId ?? null, theo: 'tuan' as const, tu: d.loc.theoKhoang ? d.l.tu : null, den: d.loc.theoKhoang ? d.l.den ?? demoToday() : null };
@@ -85,17 +94,22 @@ export function oKyNangPa(p: Principal, f: FilterHieuQuaPa & { kn: string; dong:
   const ds = new Map((o ?? []).filter(LOC_COT[f.cot]).sort((a, b) => a.hv - b.hv).map((c) => [c.hv, c]));
   const dau = f.dong.startsWith('nhom:') ? (f.dong === `nhom:${NHOM_CHUA}` ? 'Chưa chọn nhóm' : o?.[0]?.nhomNhan) : f.dong ? nhanPa(f.dong.replace('pa:', '')) : null;
   const tieuDe = [`${ds.size} HV`, caseCategoryLabel(f.kn), dau, NHAN_COT[f.cot]].filter(Boolean).join(' · ');
-  const hv = rowsFor('hoc-vien', [...ds.keys()], undefined, p, false, false);
-  if (f.ct === 'ft' && f.cot !== 'hv' && KN_LUOT_CUA[f.kn]) {
+  const xem = hvXemDuoc(p, [...ds.keys()]);
+  const an = (c: CapDiem) => !xem.has(c.hv) && !!c.sau && c.sau.lop !== c.classId;
+  const hv = rowsFor('hoc-vien', [...ds.keys()], undefined, p, false, false).map((x) => (xem.has(x.id) ? x : { ...x, href: '' }));
+  /* ponytail: có một HV phải giấu điểm thì cả danh sách về dòng thường (vẫn đủ HV); khung Trước · Sau cần ô trống riêng nếu hay gặp. */
+  if (f.ct === 'ft' && f.cot !== 'hv' && KN_LUOT_CUA[f.kn] && ![...ds.values()].some(an)) {
     /* Khung Trước · Sau · Chênh có sẵn: dòng = bài của lượt sau. */
     const id = (c: CapDiem) => baiId(c.sau!.luot, f.kn);
     const doi = new Map([...ds.values()].map((c) => [id(c), { truoc: { luot: c.truoc!.lan, v: c.truoc!.v, mt: Number(c.truoc!.lan.slice(2)) }, sau: { luot: c.sau!.lan, v: c.sau!.v } }]));
-    const rows = ganTangGiam(p, hv.map((x) => ({ ...x, id: id(ds.get(x.id)!) })), doi);
+    const rows = ganTangGiam(p, hv.map((x) => ({ ...x, id: id(ds.get(x.id)!) })), doi)
+      .map((x: any) => (x.href === '' && x.tangGiam ? { ...x, tangGiam: { ...x.tangGiam, xemHoSo: false } } : x)) as MetricRow[];
     return { n: ds.size, tieuDe, rows, ...kieuBang(rows) };
   }
   const rows = hv.map((x) => {
     const c = ds.get(x.id)!;
-    return { ...x, sub: `${c.tenRieng ?? nhanPa(c.loai)} · ${coMtSau(c) ? `${chuDiem(c.truoc!, c.thuong)} → ${chuDiem(c.sau!, c.thuong)}` : c.thuong ? 'Chưa có điểm sau' : 'Chưa có MT sau'}` };
+    if (an(c)) return { ...x, sub: c.tenRieng ?? nhanPa(c.loai) };
+    return { ...x, sub: `${x.sub && !f.classId && xem.has(x.id) ? `${x.sub} · ` : ''}${c.tenRieng ?? nhanPa(c.loai)} · ${coMtSau(c) ? `${chuDiem(c.truoc!, c.thuong)} → ${chuDiem(c.sau!, c.thuong)}` : c.thuong ? 'Chưa có điểm sau' : 'Chưa có MT sau'}` };
   });
-  return { n: ds.size, tieuDe, rows };
+  return { n: ds.size, tieuDe, unit: 'hoc-vien', rows };
 }

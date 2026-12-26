@@ -444,8 +444,8 @@ export function loiKhoangTuan(tu: string, den: string | null): string | null {
 
 // ------------------------------------------------------------------ hiệu quả PA theo điểm MT sau (39c, `thiet-ke/HOP_DONG_SO_LIEU.md` mục 7)
 
-/** Điểm một kỹ năng ở một lần thi. `lan` 'MT2' · 'Progress' · 'Final'; `v` band hoặc % (0–100); `kv` kỳ vọng của lượt cùng đơn vị. */
-export type DiemCap = { luot: number; lan: string; tuan: string; v: number; kv: number | null };
+/** Điểm một kỹ năng ở một lần thi. `lop` lớp của lượt; `lan` 'MT2' · 'Progress' · 'Final'; `v` band hoặc % (0–100); `kv` kỳ vọng của lượt cùng đơn vị. */
+export type DiemCap = { luot: number; lop: number | null; lan: string; tuan: string; v: number; kv: number | null };
 /** HV có PA · có MT sau (mẫu số) · tăng điểm · đạt kỳ vọng. */
 export type SoCap = { hv: number; sau: number; tang: number; dat: number };
 export type DongCap = SoCap & { ma: string; nhan: string };
@@ -490,11 +490,14 @@ export type HvKnLop = {
   id: number; ten: string;
   /** Đã rời lớp: chỉ có mặt vì PA làm ở lớp này, không vào `co`. */
   roi: boolean;
+  /** PTA 26/12: người xem không mở được hồ sơ HV (đã sang nơi khác) → tên chữ thường. */
+  xemHoSo?: false;
   /** Lần thi mới nhất có điểm kỹ năng này và chấm được đạt / chưa (`danhGiaMon`), trừ lượt KCK. */
   mt: { luot: number; lan: string; v: number; kv: number | null; dat: boolean } | null;
   lanTruoc: { lan: string; v: number } | null;
   coCase: boolean; nhom: { ma: string; nhan: string } | null;
-  pa: { ma: string; nhan: string; truoc: DiemCap | null; sau: DiemCap | null; dat: boolean | null }[];
+  /** `an`: điểm sau thi ở lớp khác mà người xem không có quyền xem HV — máy chủ bỏ điểm, số ở dòng vẫn đếm. */
+  pa: { ma: string; nhan: string; truoc: DiemCap | null; sau: DiemCap | null; dat: boolean | null; an?: true }[];
 };
 /** Case của kỹ năng ở lớp: đang theo dõi · đã có PA · đã xong (máy đóng không tính là xong) — cùng luật `issueBoard`. */
 export type SoCaseKn = { dang: number; coPa: number; xong: number };

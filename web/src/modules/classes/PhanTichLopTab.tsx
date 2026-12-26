@@ -94,15 +94,16 @@ function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d:
     return <><b className={`knl-so ${mau(x)}`}>{chu}</b><span className="knl-tg">{t('{tang} tăng · {giam} giảm', { tang: h.tang, giam: h.giam })}</span></>;
   };
   const oHv = (h: HvKnLop, kn: string, c: string): ReactNode => {
-    if (c === 'kn') return <><Link className="ten-ho-so" to={duongHoSoHocVien(h.id)}>{h.ten}</Link>{h.roi && <span className={`block text-[13px] ${NHAT}`}>{t('Đã rời lớp')}</span>}</>;
+    if (c === 'kn') return <>{h.xemHoSo === false ? <span className="font-semibold">{h.ten}</span> : <Link className="ten-ho-so" to={duongHoSoHocVien(h.id)}>{h.ten}</Link>}{h.roi && <span className={`block text-[13px] ${NHAT}`}>{t('Đã rời lớp')}</span>}</>;
     if (c === 'duoi') {
       if (!h.mt) return TRONG;
       const so = <span className={`font-semibold ${h.mt.dat ? '' : 'text-kq-duoi'}`}>{ft ? fmtBand(h.mt.v) : Math.round(h.mt.v)}</span>;
       return <>{ft ? <NutDiemMt attemptId={h.mt.luot} skill={kn} nhan={`${tenKn(kn)} · ${h.ten} · ${h.mt.lan}: ${diem(h.mt.v)}`} onDaLuu={onDaLuu}>{so}</NutDiemMt> : so} / {diem(h.mt.kv)} <span className={NHAT}>{h.mt.lan}</span></>;
     }
-    if (c === 'nhom') return h.nhom ? dich(h.nhom.nhan) : <span className={NHAT}>{h.coCase ? t('Chưa chọn nhóm') : t('Chưa có Case')}</span>;
+    if (c === 'nhom') return h.nhom ? dich(h.nhom.nhan) : <span className={NHAT}>{h.coCase ? t('Chưa chọn nhóm') : h.pa.length ? '–' : t('Chưa có Case')}</span>;
     if (c === 'pa') return ds(h.pa.map((p) => <span title={dich(p.nhan)}>{dich(p.nhan)}</span>));
     if (c === 'sau') return ds(h.pa.map((p) => {
+      if (p.an) return TRONG;   // thi ở lớp khác, người xem không có quyền xem HV
       if (!p.sau) return <span className={NHAT}>{cho}</span>;
       if (!p.truoc) return <span className={NHAT} title={`${p.sau.lan} ${diem(p.sau.v)}`}>{t('Chưa có điểm trước')}</span>;
       const n = p.sau.v - p.truoc.v;

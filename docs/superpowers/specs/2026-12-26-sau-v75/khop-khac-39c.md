@@ -16,6 +16,8 @@ Khung duyệt: `thiet-ke/v75` màn 9 (`y/c-9-pt.*`) và màn 8, tab Phân tích 
 | Màn 8 · dòng HV | `oHv` | `v8-3-*` | KHỚP; xếp A-Z (N506 ⑤, khung xếp theo điểm); ghi "Chờ MT" không kèm số; "Không đổi" thay "Giữ điểm" (từ này đã có nghĩa khác ở Chấm trùng) |
 | Màn 8 · dòng Case | dòng đầu phần mở | `v8-3-*` | THÊM theo PTA 26/12, khung không vẽ |
 | Màn 8 · khung có cột Công việc bên trái, đầu hồ sơ mới | chưa làm | | BỎ ở PR này: 41c, 42b |
+| Màn 9 · bấm số HV | `oKyNangPa` | `web-9-bam-hv` | Sau khi ghép: ghi thêm lớp của HV, đầu khung "3 học viên" (trước "3 mục") |
+| Màn 8, 9 · HV người xem không mở được hồ sơ | `hvXemDuoc`, `xemHoSo` | (chỉ có phép PL-9, KP-8) | Tên chữ thường, giấu điểm thi ở lớp khác (PTA 26/12) |
 | Không có trong khung | phần gập "Qua các MT" (`QuaCacMt`) | `v8-3-*`, `v8-6-*` | GIỮ (câu 7.2) |
 
 ## 2. Thao tác TRƯỚC → SAU

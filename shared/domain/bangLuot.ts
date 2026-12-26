@@ -34,6 +34,8 @@ export const nhomSoTruoc = (s: DongSoTruoc, ovrSau: number | null): NhomSoTruoc 
 export type DongTangGiam = {
   attemptId: number; studentId: number; ten: string; classId: number | null; lop: string; kn: string;
   truoc: { mt: number; v: number }; sau: { mt: number; v: number; kq: KqDiem }; chenh: number; kyVong: number | null;
+  /** 39c: người xem không mở được hồ sơ HV → tên chữ thường. */
+  xemHoSo?: false;
 };
 
 export const KN_LUOT_BANG: Record<KnLuot, string> = { l: 'listening', r: 'reading', w1: 'writing1', w2: 'writing2', s: 'speaking' };

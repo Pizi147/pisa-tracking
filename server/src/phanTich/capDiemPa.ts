@@ -35,7 +35,7 @@ export function diemCuaMotLuot(a: any, thuong: boolean, bundle: AttemptBundle): 
     const ev = evaluateAttemptRow(a, bundle, allProgrammes());
     const lan = a.kind === 'checkpoint' ? nhanBai(khoaBai(a.kind, a.attempt_no)) : a.kind === 'final' ? 'Final' : 'Progress';
     for (const [mon, x] of Object.entries(ev.skills)) {
-      if (x.evaluable && x.v !== null) out.set(categoryOf(mon) ?? mon, { luot: a.id, lan, tuan: tuanCua(mon), v: x.v, kv: ev.kyVong, dat: !x.under });
+      if (x.evaluable && x.v !== null) out.set(categoryOf(mon) ?? mon, { luot: a.id, lop: a.class_id ?? null, lan, tuan: tuanCua(mon), v: x.v, kv: ev.kyVong, dat: !x.under });
     }
     return out;
   }
@@ -43,7 +43,7 @@ export function diemCuaMotLuot(a: any, thuong: boolean, bundle: AttemptBundle): 
   const dat = new Map(danhGiaMon(a, scores, null, bundle.skips.get(a.id) ?? [], lich)?.mon.map((m) => [m.skill, m.dat]));
   for (const s of scores) {
     if (s.band === null || !(FT_CASE_CATEGORIES as readonly string[]).includes(s.skill)) continue;
-    out.set(s.skill, { luot: a.id, lan: `MT${a.attempt_no}`, tuan: tuanCua(s.skill, s.skill.replace(/\d$/, '')), v: s.band, kv: kyVongCuaLuot(a), dat: dat.get(s.skill) ?? null });
+    out.set(s.skill, { luot: a.id, lop: a.class_id ?? null, lan: `MT${a.attempt_no}`, tuan: tuanCua(s.skill, s.skill.replace(/\d$/, '')), v: s.band, kv: kyVongCuaLuot(a), dat: dat.get(s.skill) ?? null });
   }
   return out;
 }
@@ -73,7 +73,8 @@ export function capDiemPa(q: { hv: readonly number[]; tu?: string | null; den?: 
   const noiHoc = unitResolver([...new Set(goc.map((r) => r.student_id as number))]);
   const luot: any[] = [];
   theoLoJson([...new Set(goc.map((r) => r.cycle_id as number))], (json) => luot.push(...luotTrongKhoang(
-    `a.cycle_id IN (${DS_JSON}) AND a.status != 'cancelled' AND a.kind IN ('mock', 'progress', 'final', 'checkpoint')`, [json])));
+    `a.cycle_id IN (${DS_JSON}) AND a.status != 'cancelled' AND a.kind IN ('mock', 'progress', 'final', 'checkpoint')
+      AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id)`, [json])));   // lượt chưa có ô điểm nào không so được: khỏi đọc lịch của nó
   const bundle = loadBundle(luot.map((a) => a.id), { boCase: true });
   /* Lượt của từng lộ trình × loại lớp, chấm một lần dù HV có nhiều PA. */
   const diemCua = new Map<string, { a: any; diem: Map<string, DiemKn> }[]>();
@@ -97,7 +98,7 @@ export function capDiemPa(q: { hv: readonly number[]; tu?: string | null; den?: 
     const truoc = co.filter((x) => x.d.tuan <= r.bat_dau).at(-1);
     const sau = co.find((x) => x.d.tuan >= addDays(r.bat_dau, 7));
     if (!noi.ratio && (truoc || sau ? [truoc, sau].some((x) => x && luotKck(x.a)) : r.kck)) continue;
-    const gon = (x?: { d: DiemKn }): DiemCap | null => (x ? { luot: x.d.luot, lan: x.d.lan, tuan: x.d.tuan, v: x.d.v, kv: x.d.kv } : null);
+    const gon = (x?: { d: DiemKn }): DiemCap | null => (x ? { luot: x.d.luot, lop: x.d.lop, lan: x.d.lan, tuan: x.d.tuan, v: x.d.v, kv: x.d.kv } : null);
     out.push({
       ivId: r.iv_id ?? null, caseId: r.case_id, hv: r.student_id, loTrinh: r.cycle_id, kn,
       loai: r.iv_id === null ? KHONG_PA : r.kind === 'other' ? 'other_proposal' : r.kind, tenRieng: r.iv_id === null ? null : tenKhac(r),

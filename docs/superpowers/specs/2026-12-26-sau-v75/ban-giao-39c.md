@@ -37,7 +37,7 @@ Bỏ `HieuQuaPa.tsx`, `ClassIssueBoard.tsx`. Đường máy chủ cũ `/phan-tic
 7. Việc 6 (bảng lớp) viết mã trước phép kiểm. Bù bằng cách làm hỏng thử ba chỗ trong `kyNangLop`: hai phép đỏ đúng chỗ.
 
 ## [XM] cho PTA
-1. **HV đã rời lớp vẫn hiện ở lớp cũ kèm điểm MT sau**, điểm này có thể thi ở lớp mới (theo PL-3). GV lớp cũ vì vậy thấy một điểm của lớp khác; bấm tên có thể gặp trang không có quyền. Nên soi khi `/security-review`.
+1. ~~HV đã rời lớp hiện kèm điểm thi ở lớp mới~~ **PTA quyết 26/12, đã làm**: xem mục "Sau khi rà và ghép".
 2. **Chữ ⓘ "Không tính vào bảng hiệu quả tới khi có kết quả"** ở `web/src/modules/cases/NeedsEvaluation.tsx` không còn đúng ở tab lớp. Không sửa vì thư mục `cases/**` của phiên khác.
 3. **Lớp không có Test (Đợt 50a):** điểm bài "Test" không dùng để đo phương án; màn 9 đếm HV có phương án nhưng ghi "Chưa có điểm sau" dù đã có điểm. Tab Phân tích lớp của lớp này do 50a-2 ẩn.
 4. Không có dấu nhận "MT thêm": mọi lượt MT chưa huỷ đều tính (trừ MT0).
@@ -77,3 +77,36 @@ Không N+1: 1 và 40 HV cùng số câu (CD-12). Trần ở `tocDoDuong.ts`. Ch�
 - **Head:** từ Phân tích › Giáo viên bấm sang lớp, đúng dòng kỹ năng mở ra.
 - **Xếp lịch:** không thấy tab Phân tích lớp; link cũ về Học viên.
 - **Lớp đã kết thúc, lớp chưa thi, lớp thường, Pre FOU:** không màn rỗng, không số sai.
+
+## Sau khi rà và ghép (26/12)
+
+Nhánh `phong/dot-39c-ghep` = 39c + 39b-2 (`8cd07a53f`). Ghép không xung đột; phương án đang xin Kết thúc vẫn được đếm, phương án Kết thúc sớm hoặc bị thay cũng vậy.
+
+**Đã sửa**
+1. [XM] 1: điểm sau thi ở lớp khác chỉ trả về khi người xem mở được hồ sơ HV (`hvXemDuoc`, cùng quyền trang Hồ sơ HV), chặn ở máy chủ, cả hai màn. Không mở được thì tên là chữ thường. Số ở dòng và mẫu số không đổi (PL-9, KP-8). GV cùng chi nhánh và GV cũ trong 30 ngày vẫn mở được hồ sơ (N48, N368 ④) nên vẫn thấy điểm.
+2. Bấm số HV ở màn 9: danh sách mất tên lớp, đầu khung ghi "3 mục". Nay ghi lớp (khi không lọc một lớp) và "3 học viên"; lớp mới của HV đã sang nơi ngoài quyền không hiện (KP-4, KP-8).
+3. `cot=constructor` lọt qua kiểm tham số: nay 400 (KP-8).
+4. HV đã rời lớp có phương án ghi "Chưa có Case": nay "–".
+5. `capDiemPa` bỏ qua lượt chưa có ô điểm nào: ít dòng đọc hơn, số không đổi.
+
+**So số độc lập** (Python từ bảng gốc, không gọi hàm app, trên bản chép thật): 11780 số, 0 khác. Bấm 1910 số, danh sách mở ra luôn đúng bằng số.
+
+**Tốc độ trên bản chép thật (câu / dòng đọc / ms)**
+
+| Đường | Trước | Sau |
+|---|---|---|
+| Khối phương án, Admin, 2 tuần | 11 / 1890 / 10 | 13 / 5590 / 50 |
+| Khối phương án, Admin, 13 tuần | 11 / 2597 / 18 | 16 / 14082 / 154 |
+| Khối phương án, Head, 13 tuần | 9 / 1106 / 5 | 14 / 5567 / 50 |
+| `tong-hop`, Admin, 13 tuần | 15 / 14240 / 160 | 15 / 14240 / 171 |
+| `phan-tich-lop`, lớp FT 20 HV | 9 / 699 / 7, thêm 7 / 91 / 1 mỗi lần mở dòng | 17 / 852 / 9, mở dòng 0 |
+
+Tab SOS nay mở sẵn 13 tuần (trước 2 tuần), nên lần mở đầu của Admin là hai đường ở dòng 13 tuần.
+
+**Phép đã chạy:** `pr39cPhanTich` 406 đạt; 37 tệp phép liên quan 1201 đạt; `tocDo.run` 98 đạt; `tsc` web đạt; 9 `kiem-*` đạt. `kiem-chong-cat`, `kiem-o-soan`, `kiem-t8-cong-viec`, `kiem-tran-chu`: KHÔNG KIỂM ĐƯỢC (thiếu `playwright`). `npm run check` đầy đủ CHƯA chạy sau khi ghép. `kiem.mjs` (K15): 1 "phải sửa" là báo nhầm (viền focus đặt chung ở `index.css`), 5 "nên xem".
+
+**PTA cần biết thêm**
+- Phương án mới lên kế hoạch, chưa bắt đầu vẫn đếm là "có phương án".
+- HV lưu trữ hiện "Đã rời lớp" ở phần phương án.
+- Số ở dòng vẫn cho đoán tăng hay không khi dòng chỉ có một HV (giữ mẫu số theo lời PTA).
+- Danh sách "Dưới kỳ vọng" dùng đường `tong-hop` có sẵn, tên vẫn là link theo luật cũ.

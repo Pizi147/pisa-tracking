@@ -14,14 +14,22 @@ import { CASE_THAT, NOT_UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { plansNeedingEvaluation } from '../cases/effectiveness.ts';
 import { luotKck } from '../worklist/danhGia.ts';
 import { capDiemPa, demCap, diemCuaMotLuot, moiHvMotCap, type CapDiem, type DiemKn } from '../phanTich/capDiemPa.ts';
-import { nhanPa } from '../phanTich/kyNangPa.ts';
+import { hvXemDuoc, nhanPa } from '../phanTich/kyNangPa.ts';
 import { napBaiLop, phanTichTuBai, type BaiLop, type PhanTichLop } from './phanTichLop.ts';
 
 export function tabPhanTichLop(p: Principal, classId: number): PhanTichLop & { kyNang: KyNangLop | null } {
   require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
   const bai = napBaiLop([classId]);
   /* N57 / N63 ⑤: Chuyên viên Xếp lịch không xem Case, PA. */
-  return { ...phanTichTuBai(classId, bai), kyNang: can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId }) ? kyNangLop(classId, bai) : null };
+  return { ...phanTichTuBai(classId, bai), kyNang: can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId }) ? locQuyen(p, classId, kyNangLop(classId, bai)) : null };
+}
+
+/** PTA 26/12 ([XM] 1): HV người xem không mở được hồ sơ — tên không link, bỏ điểm sau thi ở lớp khác. Chạy SAU khi cộng số, nên số ở dòng không đổi. */
+function locQuyen(p: Principal, classId: number, d: KyNangLop): KyNangLop {
+  const xem = hvXemDuoc(p, [...new Set(d.hang.flatMap((h) => h.hv.map((x) => x.id)))]);
+  return { ...d, hang: d.hang.map((h) => ({ ...h, hv: h.hv.map((x) => (xem.has(x.id) ? x : {
+    ...x, xemHoSo: false as const, pa: x.pa.map((y) => (y.sau && y.sau.lop !== classId ? { ...y, truoc: null, sau: null, dat: null, an: true as const } : y)),
+  })) })) };
 }
 
 type Ca = { id: number; student_id: number; cycle_id: number | null; kn: string | null; status: string; may_dong: string | null; co_pa: number; ma: string | null; ban: number | null };

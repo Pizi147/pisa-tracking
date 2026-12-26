@@ -214,6 +214,7 @@ Ngày bắt đầu PA = `started_date`, trống thì `planned_date`. PA thuộc 
 Một HV có nhiều PA trong ô đang đếm: lấy PA bắt đầu muộn nhất đã có MT sau, chưa có thì PA bắt đầu muộn nhất. Cộng các loại PA vì vậy có thể lớn hơn dòng kỹ năng.
 "Không có PA" = Case thật không có PA nào được tính, mốc là ngày mở Case; chỉ để so, không vào số của dòng kỹ năng.
 Mẫu dưới 5 HV: ghi "2 / 3", không ghi %, không được đứng "tốt nhất". KHÔNG thay `ty-le-co-cai-thien`.
+Điểm sau thi ở lớp khác lớp làm PA chỉ trả về khi người xem mở được hồ sơ HV (PTA 26/12). Không mở được thì giấu điểm, tên không là link; mọi số và mẫu số giữ nguyên.
 
 ## PR-MT — MT lịch sử và "mới nhất" (29/09/2026)
 

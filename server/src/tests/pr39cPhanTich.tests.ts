@@ -19,6 +19,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const util: any = await import('../util.ts');
+  const quyen = await import('../permissions.ts');
   const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const chay = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
@@ -239,6 +240,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     bang(sau.pa.map((x) => [x.ma, x.nhan, x.hv]), [['tutor', 'Kèm 1-1 với GV', 1], ['other_proposal', 'Khác', 2]], 'loại PA');
     bang(sau.nhom.map((x) => [x.ma, x.hv]), [['student.listening.language', 1], ['chua', 2]], 'nhóm nguyên nhân');
     bang(o9('listening', 'pa:other_proposal', 'hv', { classId: X }).rows.map((r) => r.sub).sort(), ['Câu lạc bộ nói · MT2 5.0 → MT3 5.5', 'Đọc cặp đôi · MT2 5.0 → MT3 5.5'], 'tên GV đặt');
+    { const x = o9('listening', '', 'hv'); bang(x.unit, 'hoc-vien', 'đầu khung ghi số HV, không ghi "mục"'); assert(x.rows.some((r) => / FT /.test(r.sub.split(' · ')[0]!)), 'danh sách nhiều lớp thì mỗi dòng ghi lớp'); }
     const t2 = o9('listening', '', 'tang', { classId: X });
     bang([t2.kieu, (t2.rows[0] as any).tangGiam.truoc, (t2.rows[0] as any).tangGiam.sau.v], ['tang-giam', { mt: 2, v: 5 }, 5.5], 'khung Trước · Sau · Chênh');
   }));
@@ -391,6 +393,55 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     bang([k.yeuNhat, k.hang.reduce((n, x) => n + x.duoi, 0)], [null, 0], 'Đạt từ 0');
   }));
 
+  check('PL-9 · PTA 26/12: HV đã sang chi nhánh khác — điểm thi ở lớp khác không ra khỏi máy chủ, tên không là link; số ở dòng không đổi; người còn quyền xem HV thì thấy đủ', () => thu(() => {
+    const X = lopFt('MB FT 39R'), Y = lopFt('CP FT 39R', CP), Z = lopFt('MB FT 39S');
+    const di = (lop: number, cnId: number) => { const h = hvMoi(null, { cnId }); ghiDanh(h.sid, X, -140, -25); ghiDanh(h.sid, lop, -24); mt(h, X, 2, -42); const l = mt(h, lop, 3, -14, { listening: 5.5 }); pa(ca(h, 'listening'), -35); return { ...h, luot: l }; };
+    const xa = di(Y, CP), gan = di(Z, MB);
+    const dongHv = (p: any, sid: number) => knLop(X, p).hang.find((x) => x.kn === 'listening')!.hv.find((v) => v.id === sid)! as any;
+    const moi = (p: any) => { const d = knLop(X, p).hang.find((x) => x.kn === 'listening')!; return [d.co, d.pa.map((x) => [x.ma, x.hv, x.sau, x.tang])]; };
+    chay(`INSERT INTO teacher_assignments (class_id, user_id, skill, is_core, status, effective_from, created_at) VALUES (?,?,?,1,'active',?,?)`, X, P.coreTeacher.userId, 'listening', ngay(-140), NOW); xoaNho();
+    const gv = quyen.loadPrincipal(P.coreTeacher.userId);
+    for (const [ten, p] of [['Head MB', P.mbManager], ['GVCN lớp cũ', gv]] as const) {
+      const x = dongHv(p, xa.sid), y = dongHv(p, gan.sid);
+      /* GV từng dạy còn xem hồ sơ 30 ngày sau ngày rời (N48): HV rời ngày -25 nên GVCN còn thấy. */
+      const thay = ten !== 'Head MB';
+      bang([x.roi, x.xemHoSo, x.pa.map((v: any) => [v.nhan, v.sau?.v ?? null, v.an])], [true, thay ? undefined : false, [['Kèm 1-1 với GV', thay ? 5.5 : null, thay ? undefined : true]]], `${ten}: HV ở CP`);
+      bang([y.xemHoSo, y.pa[0].sau.v], [undefined, 5.5], `${ten}: HV còn ở MB`);
+      bang(moi(p), moi(P.admin), `${ten}: số ở dòng`);
+      if (!thay) assert(!JSON.stringify(knLop(X, p)).includes(`"luot":${xa.luot}`), `${ten}: lượt thi ở CP lọt ra`);
+    }
+    chay(`UPDATE enrollments SET ended_at = ? WHERE student_id = ? AND class_id = ?`, ngay(-60), xa.sid, X); chay(`UPDATE enrollments SET started_at = ? WHERE student_id = ? AND class_id = ?`, ngay(-59), xa.sid, Y);
+    chay(`UPDATE case_interventions SET started_date = ? WHERE case_id IN (SELECT id FROM sos_cases WHERE student_id = ?)`, ngay(-62), xa.sid);
+    const kyCu = week.ensurePeriod(ngay(-70)).id, l2 = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND attempt_no = 2`, xa.sid).id;
+    chay(`UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?`, kyCu, l2); chay(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ?`, kyCu, l2); xoaNho();
+    const het = dongHv(quyen.loadPrincipal(P.coreTeacher.userId), xa.sid);
+    bang([het.xemHoSo, het.pa.map((v: any) => [v.nhan, v.sau, v.dat, v.an])], [false, [['Kèm 1-1 với GV', null, null, true]]], 'GVCN lớp cũ, quá 30 ngày');
+    /* Lớp đã kết thúc: HV không mang dấu "Đã rời lớp" nhưng luật điểm như vậy. */
+    chay(`UPDATE classes SET status = 'finished' WHERE id = ?`, X); xoaNho();
+    bang([dongHv(P.mbManager, xa.sid).roi, dongHv(P.mbManager, xa.sid).xemHoSo, dongHv(P.mbManager, xa.sid).pa[0].sau], [false, false, null], 'lớp đã kết thúc');
+  }));
+
+  check('KP-8 · màn 9: HV nay ở chi nhánh khác — Head chi nhánh cũ thấy tên (không link) và phương án, không thấy điểm thi ở chi nhánh kia; n không đổi', () => thu(() => {
+    const X = lopFt('MB FT 39R'), Y = lopFt('CP FT 39R', CP), h = hvMoi(null, { cnId: CP }), k = hvMoi(X);
+    ghiDanh(h.sid, X, -140, -25); ghiDanh(h.sid, Y, -24); mt(h, X, 2, -42); mt(h, Y, 3, -14, { listening: 5.5 }); pa(ca(h, 'listening'), -35);
+    mt(k, X, 2, -42); mt(k, X, 3, -14, { listening: 6 }); pa(ca(k, 'listening'), -35);
+    for (const cot of ['hv', 'tang']) {
+      const [a, b] = [o9('listening', '', cot, { classId: X }, P.mbManager), o9('listening', '', cot, { classId: X })];
+      bang([a.n, a.rows.length, b.n], [2, 2, 2], `${cot}: n`);
+      const x = a.rows.find((r) => r.id === h.sid) as any, y = a.rows.find((r) => r.id === k.sid) as any;
+      bang([x?.href, x?.sub, x?.tangGiam], ['', 'Kèm 1-1 với GV', undefined], `${cot}: HV ở CP`);
+      bang(y?.sub, 'Kèm 1-1 với GV · MT2 5.0 → MT3 6.0', `${cot}: HV ở MB`);
+      assert(!JSON.stringify(a).includes('5.5'), `${cot}: điểm ở CP lọt ra`);
+    }
+    bang(o9('listening', '', 'tang', { classId: X }).kieu, 'tang-giam', 'Admin vẫn khung Trước · Sau');
+    /* Điểm sau thi ngay ở lớp làm PA, rồi mới sang CP: thấy điểm (của lớp mình), tên không link. */
+    chay(`UPDATE assessment_attempts SET class_id = ? WHERE student_id = ?`, X, h.sid);
+    const t2 = o9('listening', '', 'tang', { classId: X }, P.mbManager);
+    bang([t2.kieu, t2.rows.map((r: any) => r.tangGiam.xemHoSo)], ['tang-giam', [false, undefined]], 'khung Trước · Sau, tên không link');
+    assert(!JSON.stringify(o9('listening', '', 'hv', {}, P.mbManager)).includes('CP FT 39R'), 'mọi lớp: lớp mới ở CP không lọt ra');
+    for (const la of ['constructor', 'toString', '__proto__']) assertThrows(() => o9('listening', '', la), /không hợp lệ/);
+  }));
+
   await (async () => {
     const may = createApp().listen(0);
     try {
@@ -447,6 +498,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
   check('PL-W2 · web: tab có ba ô trả lời, bảng dùng `Bang`, phần gập giữ ô Overall bấm được, "PA chưa có kết quả", `?ky-nang=`; không "Thiếu TB"', () => {
     const tab = doc('web/src/modules/classes/PhanTichLopTab.tsx');
     for (const x of ['<BaOTraLoi', '<Bang<DongKnLop>', '<NeedsEvaluation', "get('ky-nang')", 'category=overall', '<NutDiemMt']) assert(tab.includes(x), `thiếu ${x}`);
+    assert(tab.includes("h.pa.length ? '–' : t('Chưa có Case')"), 'HV đã rời lớp có phương án thì không ghi "Chưa có Case"');
     assert(!/Thiếu TB|<table/.test(tab), 'chữ / bảng cũ');
     /* Môn tự đặt (Đợt 50a) được chứa "&", "#", "+": tên môn trong đường gọi phải mã hoá. */
     assert(tab.includes('category=${encodeURIComponent(h.kn)}') && doc('web/src/modules/phanTich/KyNangPhuongAn.tsx').includes('kn=${encodeURIComponent(kn)}'), 'mã hoá tên môn');
