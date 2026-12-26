@@ -301,7 +301,7 @@ export function HopChoDoi({ code, cho, nhanO, ten, neoEl, tamDuoi, onDong, onXon
       const kq = viec === 'huy' ? await api.post<{ dao: number }>('/phan-cong/cho/huy', { ids })
         : await api.post<{ dao: number }>('/phan-cong/cho/doi-moc', { ids, hieuLuc: await hieuLucGui(loai, tuan) });
       onXong(viec, kq);
-    } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); setBusy(false); }
+    } catch (e: any) { if (!e?.huy) setLoi(e?.message ?? t('Không lưu được')); setBusy(false); }   // tự đóng hộp hỏi Mở lại lớp: không phải lỗi
   };
   const tieuDe = t('Chờ đổi · {lop}', { lop: code });
   return (

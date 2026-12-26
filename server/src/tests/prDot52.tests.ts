@@ -7,7 +7,7 @@ export async function runPrDot52Tests(t: any) {
   const { check, assert, conn, P, TODAY, addDays, classId } = t;
   console.log('\nĐợt 52 · bảy lỗi nhỏ gom lại');
   const { loadPrincipal } = await import('../permissions.ts');
-  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const { tx } = await import('../db.ts');
   const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
   const accounts: any = await import('../platform/accounts.ts');
@@ -204,5 +204,64 @@ export async function runPrDot52Tests(t: any) {
     const dx = deXuat.guiDeXuatSua(P.coreTeacher, hv.sid, { truong: 'target', moi: 5, lyDo: 'D52' });
     xoaNho(); yeuCau.rutYeuCau(P.coreTeacher, dx.id);
     assert(one('SELECT trang_thai t FROM yeu_cau_duyet WHERE id = ?', dx.id).t === 'tu_dong', 'thẻ đã rút');
+  }));
+
+  // ---------------------------------------------------------------- Việc 3
+  const pc: any = await import('../classes/phanCongGv.ts');
+  const xk: any = await import('../classes/xoaKetThucLop.ts');
+  const week: any = await import('../platform/week.ts');
+  const MO_LAI = 'Lớp {ds} đã kết thúc — Mở lại lớp để phân công?';
+
+  check('D52-3 · lớp đã kết thúc: đổi mốc, huỷ lịch đổi GV, Hoàn tác (lần lưu, đổi mốc, huỷ lịch) hỏi "Mở lại lớp" như lúc lưu; chưa đồng ý thì không ghi gì, đồng ý thì lớp mở lại có nhật ký', thu(() => {
+    const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id, start = addDays(week.mondayOf(TODAY), -70);
+    const [A, B] = ['teacher', 'teacher'].map((r) => nguoi(r).userId);
+    const X = intake.createClass(P.admin, { code: 'MB D52-1', branchId: MB, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number;
+    for (const k of [null, 'listening', 'reading']) conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?,'2026-01-01','active',?)`).run(A, X, k, k ? 0 : 1, new Date().toISOString());
+    const QL = P.mbManager, W = (n: number) => ({ loai: 'tuan', tuanId: week.ensurePeriod(addDays(week.mondayOf(TODAY), 7 * n)).id });
+    const luu = (hieuLuc: object): number => { xoaNho(); return pc.luuPhanCong(QL, { hieuLuc, lop: [{ classId: X, slots: [{ userId: A, skill: null, isCore: true }, { userId: A, skill: 'reading', isCore: false }, { userId: B, skill: 'listening', isCore: false }] }] }).lo; };
+    const cho = () => (conn.prepare(`SELECT id FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'cho'`).all(X) as any[]).map((r) => r.id);
+    const ca: [string, () => () => unknown][] = [
+      ['lưu', () => () => luu({ loai: 'hom-nay' })],
+      ['đổi mốc sang tuần khác', () => { luu(W(2)); const ids = cho(); return () => pc.doiMocCho(QL, ids, W(3)); }],
+      ['đổi mốc Ngay hôm nay', () => { luu(W(2)); const ids = cho(); return () => pc.doiMocCho(QL, ids, { loai: 'hom-nay' }); }],
+      ['huỷ lịch đổi', () => { luu(W(2)); const ids = cho(); return () => pc.huyCho(QL, ids); }],
+      ['Hoàn tác lần lưu hôm nay', () => { const lo = luu({ loai: 'hom-nay' }); return () => pc.hoanTacLuu(QL, { lo }); }],
+      ['Hoàn tác lần lưu từ tuần sau', () => { const lo = luu(W(2)); return () => pc.hoanTacLuu(QL, { lo }); }],
+      ['Hoàn tác đổi mốc', () => { luu(W(2)); xoaNho(); const { dao } = pc.doiMocCho(QL, cho(), W(3)); return () => pc.hoanTacLuu(QL, { dao }); }],
+      ['Hoàn tác huỷ lịch', () => { luu(W(2)); xoaNho(); const { dao } = pc.huyCho(QL, cho()); return () => pc.hoanTacLuu(QL, { dao }); }],
+    ];
+    const pcNay = () => JSON.stringify([conn.prepare(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active' ORDER BY id`).all(X), conn.prepare(`SELECT id, trang_thai, hieu_luc FROM doi_phan_cong WHERE class_id = ? ORDER BY id`).all(X)]);
+    for (const [ten, dung] of ca) {
+      const e = cuon(() => {
+        /* Cùng thao tác ở lớp đang chạy: kết quả phân công để so. */
+        let mong = '';
+        const l = cuon(() => { const lam = dung(); xoaNho(); lam(); mong = pcNay(); }); if (l) throw l;
+        const lam = dung(), gocLop = one('SELECT status, finished_at FROM classes WHERE id = ?', X);
+        xoaNho(); xk.ketThucLop(P.admin, X);
+        const truoc = caDb();
+        let hoi: any = null; xoaNho();
+        try { lam(); } catch (x) { hoi = x; }
+        assert(hoi?.status === 409 && hoi.details?.canXacNhan && hoi.details.ma === MO_LAI, `${ten}: phải hỏi Mở lại lớp, được ${hoi ? `${hoi.status} ${hoi.message}` : 'chạy luôn'}`);
+        assert(!lech(truoc).length, `${ten}: chưa đồng ý mà đã ghi ${lech(truoc)[0]}`);
+        xoaNho(); voiXacNhan(lam);
+        const nay = one('SELECT status, finished_at FROM classes WHERE id = ?', X);
+        assert(JSON.stringify(nay) === JSON.stringify(gocLop), `${ten}: lớp ${JSON.stringify(nay)}`);
+        assert(one(`SELECT COUNT(*) n FROM audit_logs WHERE entity_type = 'class' AND entity_id = ? AND action = 'class.reopened'`, X).n === 1, `${ten}: nhật ký Mở lại`);
+        assert(pcNay() === mong, `${ten}: phân công ${pcNay()} · lớp đang chạy ra ${mong}`);
+      });
+      if (e) throw e;
+    }
+  }));
+
+  check('D52-3 · Hoàn tác vướng (ô đã đổi tiếp) ở lớp đã kết thúc: báo vướng ngay, không hỏi mở lớp', thu(() => {
+    const [A, B, C] = [1, 2, 3].map(() => nguoi('teacher').userId);
+    const start = addDays(week.mondayOf(TODAY), -70);
+    const X = intake.createClass(P.admin, { code: 'MB D52-2', branchId: one(`SELECT id FROM branches WHERE code = 'MB'`).id, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number;
+    for (const k of [null, 'listening', 'reading']) conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?,'2026-01-01','active',?)`).run(A, X, k, k ? 0 : 1, new Date().toISOString());
+    const luu = (u: number) => { xoaNho(); return pc.luuPhanCong(P.mbManager, { hieuLuc: { loai: 'hom-nay' }, lop: [{ classId: X, slots: [{ userId: A, skill: null, isCore: true }, { userId: A, skill: 'reading', isCore: false }, { userId: u, skill: 'listening', isCore: false }] }] }).lo; };
+    const lo = luu(B); luu(C); xoaNho(); xk.ketThucLop(P.admin, X);
+    let e: any = null; xoaNho();
+    try { pc.hoanTacLuu(P.mbManager, { lo }); } catch (x) { e = x; }
+    assert(e?.status === 409 && !e.details?.canXacNhan, `phải báo vướng: ${e?.message}`);
   }));
 }
