@@ -74,3 +74,7 @@ Công việc 9 → 9 · panel Xếp lịch họp 14 → 14 · panel Kết quả 
 - Đổi người phụ trách Kết quả họp sang một GV: Mô tả đổi sang tên GV đó.
 - Thử trên bản chép dữ liệu thật (K22): máy cloud không có tệp, PTA chạy. Đáng xem nhất: 51 buổi họp loại "HV / PH" đang mở không sinh thêm buổi thứ hai sau khi đồng bộ.
 
+## Check
+`npm run check` đầy đủ trên commit 17d6dc2ba: **EXIT 0**, 674 tệp, 9.844 phép kiểm, tốc độ 97, chín bước `kiem-*`, `tsc` hai phía đều đạt. Riêng **sqld bị bỏ qua** vì máy cloud không có sqld, nên các ca Hrana chưa chạy.
+Bốn băm TD4-a được chụp lại: so JSON với main 8682d7310 ở 11 góc, chỉ các trường chữ `ten`, `tieuDe`, `conTen`, `hint`, `reason` lệch; không việc nào thêm, mất, đổi người, đổi hạn hay đổi thứ tự.
+Đã mở app dữ liệu demo xem năm panel (Xếp lịch và Kết quả họp với PH, với HV; việc chính SOS 1) ở 1440 và danh sách Công việc của BPXL ở 1280. Chưa mở panel việc chính vi phạm, Trao đổi với PH, và chưa thử trên bản chép dữ liệu thật.
