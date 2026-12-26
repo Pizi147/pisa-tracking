@@ -700,7 +700,7 @@ const kemTestSapToi = (p: Principal, kq: any, docSapToi: () => ReturnType<typeof
 /* PR-TB3 (N209 4.2): kèm `tinMoi` (tin chuông chưa đọc — pop-up tin mới, MỘT câu) trong lượt làm mới sẵn có của badge, không request riêng. */
 const viecCuaToi = (p: Principal, branchId: number | null | undefined) => {
   /* Đợt 28b (N437): ba phần kèm khai trước cho `myWork` — đi chung lượt mạng với việc. */
-  const docTin = motLanTinh(() => tinChuaDoc(p.userId)), docTest = motLanTinh(() => tongQuanSvc.testSapToiCuaGv(p));
+  const docTin = motLanTinh(() => tinChuaDoc(p.userId, [], p)), docTest = motLanTinh(() => tongQuanSvc.testSapToiCuaGv(p));
   const docSapToi = motLanTinh(() => tongQuanSvc.sapToiCuaGv(p, branchId));   // rà #1864: `?branchId` lọc như dòng việc
   const f = { branchId, doc: coTestSapToi(p) ? [docTin, docSapToi, docTest] : [docTin], ...(can(p, PERMISSIONS.WORK_VIEW, { anyScope: true }) ? {} : { chiNhom: NHOM_VIEC_TVV }) };
   return { ...kemTestSapToi(p, nheMyWork(myWork(p, f)), docSapToi, docTest), tinMoi: docTin() };
@@ -4010,7 +4010,7 @@ api.post('/tasks', requireAuth, wrap((req) => {
 api.get('/notifications', requireAuth, wrap((req) => {
   const p = principalOf(req);
   /* CHUONG-V2 (XM-3): không còn thông báo tự động — việc của chuông đọc từ `/my-work` (web), ở đây chỉ tin một chiều. N235: `?tab=` Tất cả · Đang theo dõi · Đã đánh dấu. */
-  return thongBaoCua(p.userId, (qStr(req, 'tab') ?? 'tat-ca') as TabChuong);
+  return thongBaoCua(p.userId, (qStr(req, 'tab') ?? 'tat-ca') as TabChuong, p);
 }));
 /** N235: mở chuông — số "(n)" về 0 (một câu ghi `users.chuong_xem_luc`, chỉ của người gọi). */
 api.post('/notifications/xem-chuong', requireAuth, wrap((req) => { xemChuong(principalOf(req).userId, nowIso()); return { ok: true }; }));

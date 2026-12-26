@@ -161,7 +161,7 @@ export const khoaDongGiao = (loai: string, id: number): string | null => {
 };
 /**
  * KC-1b (rà bảo mật #2558): khoá CỜ Khẩn của việc theo luật = khoá dòng bỏ phần ĐỔI THEO THỜI GIAN / NGƯỜI — `|q` (dòng chấm vừa quá hạn) và `|u{người}` (đổi người chấm):
- * cờ không mất khi việc quá hạn hay đổi người giữ. Cờ còn lưu kèm HẠN lúc bật (`viec_khan_dong.han`) — việc xong rồi phát sinh lại (khoá theo lớp: `lich-su:`, `kyvong:`,
+ * cờ không mất khi việc quá hạn hay đổi người giữ. Cờ còn lưu kèm HẠN lúc bật (`viec_khan_dong.han`) — việc xong rồi phát sinh lại (khoá theo lớp: `kyvong:`,
  * `chotft:`…) với hạn khác thì cờ cũ không sống lại.
  */
 export const khoaCoKhan = (key: string): string => key.replace(/\|q(?=\||$)/, '').replace(/\|u\d+(?=\||$)/, '');
@@ -212,7 +212,7 @@ export const tabTuThamSo = (k: string): string => TAB_CU[k] ?? k;
  * việc tay ở mục tự thêm → mục `nhom:<id>` (không có trong bảng này, vị trí ở `thuTuMuc`).
  */
 export const MUC_CV = [
-  ['cham-test', t('Chấm Test'), 'case-hoc-thuat'], ['cham-cheo', t('Speaking chung'), 'case-hoc-thuat'], ['mt-cu', t('MT cũ'), 'case-hoc-thuat'],
+  ['cham-test', t('Chấm Test'), 'case-hoc-thuat'], ['cham-cheo', t('Speaking chung'), 'case-hoc-thuat'],
   ['nhan-case', t('Nhận Case'), 'case-hoc-thuat'], ['mo-ta', t('Mô tả Case'), 'case-hoc-thuat'], ['pa', t('Phương án'), 'case-hoc-thuat'], ['kq-pa', t('Kết quả PA'), 'case-hoc-thuat'],
   ['phoi-hop', t('Phối hợp SOS'), 'case-hoc-thuat'], ['tinh-hinh', t('Tình hình học tập'), 'case-hoc-thuat'], ['ky-vong', t('Xét kỳ vọng sau lên FT'), 'case-hoc-thuat'],
   ['khac-case', t('Khác'), 'case-hoc-thuat'],
@@ -241,14 +241,14 @@ const MUC_CUA_LOAI: Record<string, MaMuc> = {
   ban_giao: 'chuyen-lop', nhan_tin: 'chuyen-lop',
   chot_len_ft: 'lo-trinh', ky_vong_dau_ra: 'ky-vong', thi_that: 'thi-that', buoc_tiep: 'thi-that',
   missing_data: 'lich-mt', bo_sung_ho_so: 'bo-sung', no_owner: 'phan-cong',
-  bao_cao_ph: 'bc-ph', bc_ph_qua_han: 'bc-ph', bc_ph_dot: 'bc-ph', mgmt: 'khac',
+  bao_cao_ph: 'bc-ph', bc_ph_dot: 'bc-ph', mgmt: 'khac',
 };
 /**
- * VH-1b (N62; N108 ⑥): HẠNG MỤC của việc tay = mọi mục đang có (`MUC_CV`), trừ mục chỉ máy sinh (Speaking chung, MT cũ, Lịch MT…) và "Khác" của Vận hành
+ * VH-1b (N62; N108 ⑥): HẠNG MỤC của việc tay = mọi mục đang có (`MUC_CV`), trừ mục chỉ máy sinh (Speaking chung, Lịch MT…) và "Khác" của Vận hành
  * (N427: lưu `hang_muc` NULL). Máy chủ kiểm khoá bằng danh sách này.
  */
 export const HANG_MUC_CV: readonly (readonly [string, string])[] = MUC_CV
-  .filter(([k]) => !['khac', 'cham-cheo', 'mt-cu', 'lich-mt', 'mt-thi', 'nhan-case'].includes(k)).map(([k, ten]) => [k, ten] as const);
+  .filter(([k]) => !['khac', 'cham-cheo', 'lich-mt', 'mt-thi', 'nhan-case'].includes(k)).map(([k, ten]) => [k, ten] as const);
 /** Khoá hạng mục trước CV-M1 (việc tay đã lưu, web cũ gửi) → mục mới chứa nó. */
 const HANG_MUC_CU: Record<string, string> = {
   mock: 'cham-test', pf: 'cham-test', cp: 'cham-test', 'khac-cham': 'khac-case',   // Đợt 39a-1
@@ -307,7 +307,6 @@ function mucSanCua(it: ViecCoMuc): MaMuc {
   /* VH-1b (N62): việc tay nằm trong mục của hạng mục (khoá cũ đổi sang mục mới). */
   if (it.hangMuc && laHangMucCv(it.hangMuc)) return chuanHangMuc(it.hangMuc) as MaMuc;
   if (laViecChamCheo(it)) return 'cham-cheo';
-  if (it.key.startsWith('lich-su:')) return 'mt-cu';   // C8: Nhập điểm MT cũ
   if (laViecLichMt(it)) return 'mt-thi';
   if (it.group === 'bao_ph_yt' && it.nhomChuyenLop) return 'chuyen-lop';   // B6: Trao đổi với PH · Chuyển lớp
   if (it.xuLyId && it.group.startsWith('meeting_')) return 'vi-pham';   // N282: Meeting của lần xử lý vi phạm — không nằm dưới "Phối hợp SOS"
@@ -315,9 +314,9 @@ function mucSanCua(it: ViecCoMuc): MaMuc {
 }
 /* Đợt 39a-1: nhóm Học thuật nay gồm cả chấm, Case, SOS, tình hình, kỳ vọng — chỗ nào cần ĐÚNG việc chấm hoặc đúng "chấm + Case" (quyền, ẩn / hiện) hỏi hai hàm này,
    không so nhóm. Đọc `mucSanCua`: mục tự thêm theo hạng mục nó gắn vào. */
-const MUC_CHAM: ReadonlySet<MaMuc> = new Set(['cham-test', 'cham-cheo', 'mt-cu']);
+const MUC_CHAM: ReadonlySet<MaMuc> = new Set(['cham-test', 'cham-cheo']);
 const MUC_CASE: ReadonlySet<MaMuc> = new Set(['nhan-case', 'mo-ta', 'pa', 'kq-pa', 'khac-case']);
-/** Việc chấm (Chấm Test, Speaking chung, MT cũ). */
+/** Việc chấm (Chấm Test, Speaking chung). */
 export const laViecCham = (it: ViecCoMuc): boolean => MUC_CHAM.has(mucSanCua(it));
 /** Việc chấm hoặc Case, PA — KHÔNG gồm Phối hợp SOS, Tình hình học tập, Xét kỳ vọng. */
 export const laViecHocThuat = (it: ViecCoMuc): boolean => laViecCham(it) || MUC_CASE.has(mucSanCua(it));

@@ -28,13 +28,11 @@ export async function runPrBoCucBTests(t: YThucTestKit) {
   bang('lớp mới, không HV', tenViecTrongDong('BPXL nhận thông tin · MB FOU 15', [undefined, 'MB FOU 15']), 'Nhận thông tin');
   bang('việc giao tay giữ chữ người gõ', tenViecTrongDong('Gọi PH · nhắc học bù', ['Lý Minh Khang', 'MB FT 103']), 'Gọi PH · nhắc học bù');
   bang('tên việc trùng tên lớp không rỗng', tenViecTrongDong('MB FT 103', [undefined, 'MB FT 103']), 'MB FT 103');
-  const bc = (contextLabel: string, ghi: boolean, group = 'bao_cao_ph') => mauBaoCaoPh({ group, contextLabel }, ghi);
+  const bc = (contextLabel: string, ghi: boolean) => mauBaoCaoPh({ contextLabel }, ghi);
   bang('Viết báo cáo Final, mục hai loại việc', bc('Báo cáo Final · W2 DEC', true), ['W2 DEC', 'Viết', 'Final']);
   bang('Viết báo cáo Final, mục một loại việc', bc('Báo cáo Final · W2 DEC', false), ['W2 DEC', 'Final']);
   bang('báo cáo tháng', bc('Báo cáo tháng · Tháng 8', true), ['Viết', 'Tháng 8']);
   bang('Checkpoint giữ tháng', bc('Báo cáo Checkpoint · Tháng 8', true), ['Viết', 'Checkpoint', 'Tháng 8']);
   bang('tuần năm khác', bc('Báo cáo Final · W2 DEC 2025', true), ['W2 DEC 2025', 'Viết', 'Final']);
   bang('đợt có tên riêng giữ tên', bc('Báo cáo hè', true), ['Viết', 'Báo cáo hè']);
-  bang('quá hạn, mục hai loại việc', bc('Final · W4 AUG · thiếu 2 HV', true, 'bc_ph_qua_han'), ['W4 AUG', 'Final', 'báo cáo quá hạn']);
-  bang('quá hạn, đợt tháng', bc('Tháng 8 · thiếu 31 HV', true, 'bc_ph_qua_han'), ['Tháng 8', 'báo cáo quá hạn']);
 }

@@ -40,10 +40,10 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
   const LOAI = Object.keys(NHOM_TRUOC), viecGia = (group: string, o: object = {}) => ({ group, key: `${group}:1`, ...o });
 
   // ---------------------------------------------------------------- 1. Cây
-  check('D39a1-1 cây · bốn hạng mục đúng tên; Học thuật 11 mục, Chấm Test đứng đầu; mỗi hạng mục một "Khác"', () => {
+  check('D39a1-1 cây · bốn hạng mục đúng tên; Học thuật 10 mục (N500 đã bỏ mục MT cũ), Chấm Test đứng đầu; mỗi hạng mục một "Khác"', () => {
     assert(d.NHOM_VIEC.map((k: string) => `${k}=${d.NHOM_VIEC_LABEL[k]}`).join(' | ') === `${HT}=Học thuật | y-thuc=Ý thức & PH | ho-so=Hồ sơ & lộ trình | van-hanh=Vận hành`, JSON.stringify(d.NHOM_VIEC_LABEL));
-    const HOC = ['cham-test', 'cham-cheo', 'mt-cu', 'nhan-case', 'mo-ta', 'pa', 'kq-pa', 'phoi-hop', 'tinh-hinh', 'ky-vong', 'khac-case'];
-    const TEN = ['Chấm Test', 'Speaking chung', 'MT cũ', 'Nhận Case', 'Mô tả Case', 'Phương án', 'Kết quả PA', 'Phối hợp SOS', 'Tình hình học tập', 'Xét kỳ vọng sau lên FT', 'Khác'];
+    const HOC = ['cham-test', 'cham-cheo', 'nhan-case', 'mo-ta', 'pa', 'kq-pa', 'phoi-hop', 'tinh-hinh', 'ky-vong', 'khac-case'];
+    const TEN = ['Chấm Test', 'Speaking chung', 'Nhận Case', 'Mô tả Case', 'Phương án', 'Kết quả PA', 'Phối hợp SOS', 'Tình hình học tập', 'Xét kỳ vọng sau lên FT', 'Khác'];
     assert(d.MUC_CV.filter(([, , n]: any) => n === HT).map(([k]: any) => k).join() === HOC.join(), `mục Học thuật: ${d.MUC_CV.filter(([, , n]: any) => n === HT).map(([k]: any) => k)}`);
     assert(HOC.map(d.nhanMucCv).join() === TEN.join(), `tên mục: ${HOC.map(d.nhanMucCv)}`);
     assert(d.MUC_CV.filter(([, , n]: any) => n === 'y-thuc').map(([k]: any) => k).join() === 'vi-pham,bao-ph,khac-yt', 'mục Ý thức & PH');
@@ -100,7 +100,7 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
   // ---------------------------------------------------------------- 3. Nơi suy từ nhóm
   check('D39a1-3 nơi suy từ nhóm · "học thuật" = đúng tập Chấm bài + Case cũ, không kéo SOS, tình hình, kỳ vọng', () => {
     for (const g of LOAI) assert(d.laViecHocThuat(viecGia(g)) === ['cham-diem', HT].includes(NHOM_TRUOC[g]) && d.laViecCham(viecGia(g)) === (g === 'score'), `${g}: ${d.laViecHocThuat(viecGia(g))}`);
-    assert(d.laViecCham({ group: 'missing_data', key: 'lich-su:1:2' }) && d.laViecCham(viecGia('mgmt', { hangMuc: 'mock' })) && !d.laViecCham(viecGia('mgmt', { hangMuc: 'pa' })), 'MT cũ, việc tay');
+    assert(d.laViecCham(viecGia('mgmt', { hangMuc: 'mock' })) && !d.laViecCham(viecGia('mgmt', { hangMuc: 'pa' })), 'việc tay');
     const ql = new Set([QL.userId]);
     for (const g of ['phoi_hop_sos', 'ky_vong_dau_ra', 'yt_hoi_tinh_hinh']) assert(mywork.viecQuanLy(viecGia(g, { ownerId: QL.userId }), ql) === true, `${g} của Head vẫn là việc quản lý`);
     for (const g of ['score', 'cause', 'no_plan']) assert(mywork.viecQuanLy(viecGia(g, { ownerId: QL.userId }), ql) === false, `${g} của Head là việc học thuật`);

@@ -18,7 +18,7 @@ type DoiXong = (ten: string | null, macDinh: string | null | undefined, khoa: st
 const duong = (loai: string, khoa?: string) => `/ghi-de/${loai}${khoa ? `?khoa=${encodeURIComponent(khoa)}` : ''}`;
 
 /**
- * N154 PR2 (chủ SP 08/12 "bấm vào cái sửa được luôn hiện box chọn người"): cột Phụ trách của dòng việc TÍNH LÚC ĐỌC (Khai bậc, Kỳ vọng, Báo cáo PH, Nhập MT cũ…) —
+ * N154 PR2 (chủ SP 08/12 "bấm vào cái sửa được luôn hiện box chọn người"): cột Phụ trách của dòng việc TÍNH LÚC ĐỌC (Khai bậc, Kỳ vọng, Báo cáo PH…) —
  * Head / GĐCN / QT (`it.doiNguoi` máy chủ gắn) bấm tên → hộp nhỏ chọn BẤT KÌ AI còn làm việc (PR-83: ô chọn chung, người liên quan máy chủ gửi lên đầu)
  * + "Về mặc định". Người khác chỉ thấy tên.
  * Lưu ngay; Hoàn tác = đổi lại người cũ (toast).

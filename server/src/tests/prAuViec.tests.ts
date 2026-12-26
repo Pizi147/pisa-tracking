@@ -1,7 +1,6 @@
 /**
  * AU-VIEC (audit 16/11, chủ SP trả lời câu 1 + 4): N46 em có KQ thi thật → việc Case / PA / Phối hợp SOS của lộ trình đó ẩn khỏi Công việc mọi vai
  * (như Tạm dừng, không xoá) — cùng ở hồ sơ HV · P1-04 thanh "Việc cần làm" hồ sơ HV có Phối hợp SOS, Trao đổi với PH về vi phạm, Bổ sung hồ sơ (cùng khoá Công việc)
- * · N49 Báo cáo PH quá hạn > 7 ngày còn thiếu em → một việc mỗi lớp × đợt cho QL.
  */
 export async function runPrAuViecTests(t: any) {
   const { check, assert, conn, P } = t;
@@ -96,62 +95,6 @@ export async function runPrAuViecTests(t: any) {
       }
     }
     assert(so > 3, `phép so quá ít (${so})`);
-  });
-
-  check('N49 · Báo cáo PH quá hạn > 7 ngày còn thiếu HV → một việc mỗi lớp × đợt cho QL chi nhánh (không cho GV); ngày bật chặn đợt cũ', () => {
-    const mg = 'bc_ph_viec_gv_tu';
-    const goc = getConfig(mg);
-    try {
-      setConfig(mg, '2026-01-01');
-      xoaNho();
-      const w: any = myWork(P.mbManager, {});
-      const ql = w.items.filter((i: any) => i.group === 'bc_ph_qua_han');
-      assert(ql.length > 0, 'seed 14/09: lớp MB có đợt tháng 8 quá hạn 15 ngày còn thiếu HV → QL có việc');
-      assert(new Set(ql.map((i: any) => i.key)).size === ql.length, 'mỗi lớp × đợt một dòng');
-      assert(ql.every((i: any) => i.mine && i.urgency === 'overdue' && /^bc-ph-qh:\d+:/.test(i.key)), 'việc của QL, quá hạn');
-      assert(w.summary.viec >= ql.length, 'vào số việc');
-      /* Rà #1788: không trần 30 ngày — đợt quá hạn lâu vẫn là việc tới khi lớp đủ / bỏ đợt / lớp kết thúc. */
-      const lau = all(`SELECT c.id FROM classes c WHERE c.status = 'active' AND c.is_fast_track = 1 AND c.branch_id = (SELECT branch_id FROM classes WHERE code = 'MB FT 101')`)
-        .map((r) => r.id).filter((id: number) => ql.some((i: any) => i.classId === id && i.due < '2026-08-01'));
-      const dotLau = ql.filter((i: any) => i.due && i.due < '2026-08-15');
-      assert(!lau.length || dotLau.length > 0, 'đợt quá hạn > 30 ngày phải còn');
-      xoaNho();
-      assert(!(myWork(P.coreTeacher, {}) as any).items.some((i: any) => i.group === 'bc_ph_qua_han'), 'GV không có việc QL');
-      xoaNho();
-      assert(!(myWork(P.cpManager, {}) as any).items.some((i: any) => ql.some((q: any) => q.key === i.key)), 'QL chi nhánh khác không có lớp MB');
-      /* Mốc bật sau hạn đợt → không sinh (như việc GV). */
-      setConfig(mg, t.TODAY);
-      xoaNho();
-      assert(!(myWork(P.mbManager, {}) as any).items.some((i: any) => i.group === 'bc_ph_qua_han'), 'đợt trước ngày bật vẫn sinh việc');
-    } finally {
-      setConfig(mg, goc);
-      xoaNho();
-    }
-  });
-
-  check('N74 (PTA 30/11) · nhắc QL Báo cáo PH quá hạn về MỘT người (`headCua`): Head thứ hai / GĐCN không có dòng của mình; "Tất cả" thấy, chủ việc là Head', () => {
-    const mg = 'bc_ph_viec_gv_tu';
-    const goc = getConfig(mg);
-    const mb = one(`SELECT id FROM branches WHERE code = 'MB'`).id;
-    conn.exec('BEGIN IMMEDIATE');
-    try {
-      setConfig(mg, '2026-01-01');
-      const them = (u: number, vai: string) => conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', '2099-01-01T00:00:00Z' FROM roles WHERE key = ?`).run(u, mb, vai);
-      them(P.coreTeacher.userId, 'manager');        // Head thứ hai, gán sau
-      them(P.w1Teacher.userId, 'branch_director');   // GĐCN
-      xoaNho();
-      const nhac = (p: any, tatCa = false) => { xoaNho(); return (myWork(p, tatCa ? { nguoi: 'tat-ca' } : {}) as any).items.filter((i: any) => i.group === 'bc_ph_qua_han'); };
-      const head = nhac(P.mbManager);
-      assert(head.length > 0 && head.every((i: any) => i.mine), 'Head gán sớm nhất có việc nhắc');
-      const p2 = loadPrincipal(P.coreTeacher.userId), gd = loadPrincipal(P.w1Teacher.userId);
-      assert(!nhac(p2).some((i: any) => i.mine) && !nhac(gd).some((i: any) => i.mine), 'Head thứ hai / GĐCN không có dòng "của tôi" (trước: mỗi người một dòng)');
-      const tc = nhac(p2, true);
-      assert(tc.length === head.length && tc.every((i: any) => !i.mine && i.ownerId === P.mbManager.userId), 'Head thứ hai thấy ở "Tất cả", chủ việc là Head giữ');
-    } finally {
-      conn.exec('ROLLBACK');
-      setConfig(mg, goc);
-      xoaNho();
-    }
   });
 
   check('N46 (rà #1788) · Case không gắn lộ trình: theo lượt, rồi lộ trình đang chạy lúc tạo Case — thi thật → Lộ trình mới → việc cũ vẫn ẩn', () => {

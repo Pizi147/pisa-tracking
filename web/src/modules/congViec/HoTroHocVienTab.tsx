@@ -467,7 +467,7 @@ export function HoTroHocVienTab() {
   const demHan = useMemo(() => demLocNhanh(items, 'tat-ca', homNay), [items, homNay]);
   /* TU2-4: việc dựng từ PA chưa tới hạn (khối "PA đang chạy") đang / vừa mở — không nằm trong `/my-work`; nhớ để panel đứng nguyên khi dữ liệu tải lại (Lưu xong PA rời khối). */
   const pdcMo = useRef(new Map<string, WorkItem>());
-  /* `viec` trỏ tới việc tìm thấy nhưng KHÔNG làm tại chỗ (Nhận Case, Báo cáo PH quá hạn… — link tin, Khẩn) → đổi sang trang của việc (`duongDoiTrang`, effect dưới);
+  /* `viec` trỏ tới việc tìm thấy nhưng KHÔNG làm tại chỗ (Nhận Case… — link tin, Khẩn) → đổi sang trang của việc (`duongDoiTrang`, effect dưới);
      không thấy → như chưa chọn. PTA rà 14/12: trước đây cả hai bị báo "đã xong hoặc không còn". */
   const timThay = useMemo(() => {
     /* DON-HINH: việc mở từ chuông / link có thể không thuộc "Của tôi" — tìm cả danh sách QL đã nạp, không riêng dòng đang lọc. */

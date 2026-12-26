@@ -28,7 +28,6 @@ export const EN_HD3_ADMIN = {
   'Các số của chi nhánh — bấm để mở.': 'Branch numbers — click to open.',
   'Có kết quả → việc <b>Chọn bước tiếp</b>; TVV của HV hoặc quản lý chọn. Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả (hoặc từ ngày thi nếu muộn hơn), đổi được ở ô <b>Hạn</b>.': 'A result → <b>Choose next step</b> task; the student’s consultant or a manager chooses. Due {han:buoc_tiep_sau_thi} from the result date (or the exam date if later), changeable in the <b>Due</b> box.',
   'Công việc › Vận hành › Báo cáo PH': 'Tasks › Operations › Parent report',
-  'Dòng còn thiếu tính quá hạn từ hạn đợt.': 'An incomplete row counts as overdue from the round deadline.',
   'Dời hạn chấm, chuyển lớp': 'Extend marking due, change class',
   'HV có từ 3 vi phạm trong tuần này + tuần trước → GVCN xử lý trong {han:xu_ly_vi_pham}, tính cả ngày ghi.': 'A student with 3+ incidents this week + last week → the core teacher handles it within {han:xu_ly_vi_pham}, counting the day logged.',
   'HV tạm dừng hoặc kết thúc học thì không sinh việc nhập điểm.': 'Paused or ended students create no score tasks.',
