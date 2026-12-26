@@ -111,12 +111,14 @@ export type BuocTuyen = {
     /** N434: bước GVCN bỏ lúc mở tuyến, chờ duyệt — thẻ · hạn duyệt · lý do · người gửi. */ choBo?: { yc: number; han: string | null; lyDo: string; xin: number };
   };
 };
+export type BuocDoi = { id: number; ten: string; trangThai: 'mo' | 'xong' | 'bo' | 'cho'; lyDo: string | null; /** Hạn Head duyệt của phần đang chờ. */ han: string | null; /** Tích / bỏ tích được. */ sua: boolean; /** Bỏ thẳng, không qua Head. */ thang: boolean };
 export type Tuyen = {
   loai: string; khoa: string; tieuDe: string; em: { id: number; ten: string; lop: string | null };
   buoc: BuocTuyen[]; xong: number; tong: number; soDang: number; ketThuc: boolean;
   /** Tên một Head chi nhánh em (`headCua`, N74) — tuyến "đang chờ xử lý". */ head?: string | null;
   /** PR-47 (b): id người có bước trong tuyến — chỉ `GET /tuyen/:loai/:khoa`; ô người phụ trách "+ Việc con" đưa họ lên đầu. */ nguoiIds?: number[];
   /** TUYEN-3 (mockup v27 T9): "Lần trước: {bậc} · {ngày} · đã báo PH {ngày}" — tuyến Vi phạm, người xem được Ý thức em. */ lanTruoc?: string;
+  /** Đợt 42a: bước ở khung "Đổi bước" — chỉ người sửa được việc chính (`BuocDoi` ở `server/src/yThuc/tuyen.ts`). */ doiBuoc?: BuocDoi[];
   /** Đợt 41b: kỹ năng GVCN bỏ lúc chọn; `cho` = chờ Head duyệt (thẻ `yc`, hạn duyệt, người gửi). BPXL không nhận. */
   kyNangBo?: { caseId: number; chonId: number; ten: string; trangThai: 'cho' | 'bo'; lyDo: string; han: string | null; yc: number | null; xin: number | null; khoiPhuc: boolean }[];
   /** N91: việc chính "SOS · {HV}" của tuyến Phối hợp SOS (chỉ đường đọc một tuyến). */ cha?: ChaSos | null;

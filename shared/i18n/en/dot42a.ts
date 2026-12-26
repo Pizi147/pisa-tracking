@@ -6,4 +6,8 @@ export const EN_DOT42A = {
   'SOS trước': 'Previous SOS',
   'Tiếp ở {mt}': 'Continues in {mt}',
   'Phối hợp xong': 'Coordination done',
+  'Đổi bước': 'Change steps',
+  'Đổi bước SOS': 'Change SOS steps',
+  'Đã đổi bước': 'Steps changed',
+  'Đã đổi bước, gửi Head duyệt phần bỏ': 'Steps changed, removals sent to Head',
 } satisfies Record<string, Dich>;

@@ -25,6 +25,7 @@ import * as xuLySvc from '../yThuc/xuLy.ts';
 import * as loYThucSvc from '../yThuc/lo.ts';
 import * as phoiHopSvc from '../yThuc/phoiHop.ts';
 import * as chonBuocSvc from '../yThuc/chonBuocSos.ts';
+import * as doiBuocSvc from '../yThuc/doiBuocSos.ts';
 import * as deNghiBoSvc from '../yThuc/deNghiBo.ts';
 import * as hoanThanhSvc from '../worklist/hoanThanh.ts';
 import * as baoPhSvc from '../yThuc/baoPhTvv.ts';
@@ -3294,6 +3295,15 @@ api.post('/phoi-hop-sos/luot/:id/viec-chinh/phu-trach/hoan-tac', requireAuth, wr
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/hoan-thanh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return sosChaSvc.bamTrangThaiCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+/* Đợt 42a: Đổi bước sau khi mở tuyến — nhiều bước, kỹ năng một lần lưu · Hoàn tác 60 giây. */
+api.post('/phoi-hop-sos/luot/:id/doi-buoc', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return doiBuocSvc.doiBuoc(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.post('/phoi-hop-sos/luot/:id/doi-buoc/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return doiBuocSvc.hoanTacDoiBuoc(principalOf(req), pInt(req, 'id'));
 }));
 /* N295 ㉑: "Để mở" việc chính vừa tự xong { viec: [{ loai, id }] } — chỉ người vừa xong việc con cuối. */
 api.post('/viec-chinh/de-mo', requireAuth, wrap((req) => {

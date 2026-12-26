@@ -238,4 +238,119 @@ export async function runPrDot42a1Tests(t: any) {
     const ng = ma('web/src/modules/students/NganCase.tsx'), dong = ng.match(/const luotTuyen = (.*);/)?.[1] ?? '';
     assert(/data\?\.coTuyenPhoiHop && data\.attemptId/.test(dong) && !/trongCot|tuSos/.test(dong), `NganCase: ${dong}`);
   }));
+
+  // ---------------------------------------------------------------- Việc 5 · Đổi bước sau khi mở tuyến
+  const db5: any = await import('../yThuc/doiBuocSos.ts');
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const { soCauSql }: any = await import('../platform/nguCanhRequest.ts');
+  const { TRAN_DOI_BUOC }: any = await import('./tocDoDuong.ts');
+  const CAO = { L: 1, R: 1, W1: 1, W2: 1, S: 1 };   // mức SOS cao nhất: Trao đổi với PH, GVCN gặp HV, họp với GĐCN
+  const hopChon = () => { xoaNho(); return cb.xemChon(GVCN, chonId()).buoc.map((b: any) => b.kind).find((k: string) => d.laMeetingCx(k)) as string; };
+  const buocKind = (kind: string) => buoc().find((x) => x.kind === kind);
+  const doiCua = (p: any) => (doc(p).doiBuoc ?? []) as { id: number; ten: string; trangThai: string; lyDo: string | null; sua: boolean; thang: boolean }[];
+  const thay = (p: any = GVCN) => doiCua(p).map((b) => ({ id: b.id, trangThai: b.trangThai }));
+  const doi = (p: any, body: object) => goi(p, () => db5.doiBuoc(p, MT1, body)).ra;
+  const theBo = () => all(`SELECT * FROM yeu_cau_duyet WHERE loai = 'bo_phoi_hop' AND hoc_vien_id = ? AND trang_thai = 'cho' ORDER BY id`, sid);
+  const KIND = () => { const k = buoc().map((x) => x.kind) as string[]; return { ph: 'talk_family', gap: k.find((x) => !['talk_family'].includes(x) && !d.laMeetingCx(x))!, hop: k.find((x) => d.laMeetingCx(x))! }; };
+  /** Cả DB trừ nhật ký, bản ghi đảo và cột `updated_at` (đảo để lại giờ sửa thật). */
+  const caDb = () => {
+    const ra: Record<string, string[]> = {};
+    for (const { name } of all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao')`)) ra[name] = all(`SELECT * FROM "${name}"`).map((r) => JSON.stringify({ ...r, updated_at: undefined })).sort();
+    return ra;
+  };
+  const khacDb = (a: Record<string, string[]>, b: Record<string, string[]>) => Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]))
+    .map((k) => `${k}: mất ${a[k].filter((x) => !b[k].includes(x)).slice(0, 2)} · thêm ${b[k].filter((x) => !a[k].includes(x)).slice(0, 2)}`).join('\n');
+
+  check('42a1-5a · GVCN bỏ một bước và lấy lại một bước đã bỏ trong một lần lưu: một thẻ cho Head, bước lấy lại chạy, hạn từ hôm nay; Hoàn tác trả đúng từng cột', thu(() => {
+    cham(MT1, 0, CAO); mo(HEAD, [hopChon()], ['W1']);
+    const { gap, hop } = KIND(), g = buocKind(gap), h = buocKind(hop);
+    bang([h.status, h.remove_reason_code, theBo().length], ['removed', 'other', 0], 'dựng: họp đã bỏ');
+    chay(`UPDATE sos_coordination_actions SET created_at = ? WHERE id = ?`, `${addDays(TODAY, -9)}T03:00:00.000Z`, h.id); xoaNho();
+    const caseW1 = doc(GVCN).kyNangBo[0].caseId, truoc = caDb();
+    const kq = doi(GVCN, { thay: thay(), bo: [{ id: g.id, lyDo: LY }], lai: [{ id: h.id }, { caseId: caseW1 }] });
+    bang([kq.attemptId, kq.choDuyet, kq.hoanTacGiay], [MT1, true, 60], 'trả về');
+    bang(theBo().map((y) => [y.doi_tuong_id, y.nguoi_xin, y.ly_do]), [[g.id, GVCN.userId, LY]], 'một thẻ mỗi bước bỏ');
+    const h2 = buocKind(hop);
+    assert(h2.status === 'pending' && h2.created_at.slice(0, 10) === TODAY && all(`SELECT 1 FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, h.id).length >= 1, `bước lấy lại: ${JSON.stringify(h2)}`);
+    assert(one('SELECT chon_sos, status FROM sos_cases WHERE id = ?', caseW1).status !== 'done', 'kỹ năng lấy lại chưa chạy');
+    bang(doiCua(GVCN).map((b) => [b.id, b.trangThai, b.sua]), buoc().map((x) => [x.id, x.id === g.id ? 'cho' : 'mo', x.id === g.id || x.id === h.id]), 'bước sau khi lưu');
+    bang(loiCua(() => goi(HEAD, () => db5.hoanTacDoiBuoc(HEAD, MT1)))?.status, 409, 'người khác hoàn tác');
+    goi(GVCN, () => db5.hoanTacDoiBuoc(GVCN, MT1));
+    const k = khacDb(truoc, caDb()); assert(!k, `Hoàn tác còn khác:\n${k}`);
+    bang(loiCua(() => goi(GVCN, () => db5.hoanTacDoiBuoc(GVCN, MT1)))?.status, 409, 'hoàn tác lần hai');
+  }));
+  check('42a1-5b · một mục lỗi thì không ghi mục nào; bước lạ, gửi hai lần, đã xong thì 400; tuyến đã đổi thì 409', thu(() => {
+    cham(MT1, 0, CAO); mo(HEAD, [hopChon()]);
+    const { gap, hop, ph } = KIND(), g = buocKind(gap), h = buocKind(hop), dang = caseCua('L').id, nay = thay();
+    const truoc = caDb();
+    for (const [ten, body, ma] of [
+      ['lý do quá ngắn', { thay: nay, bo: [{ id: g.id, lyDo: 'ab' }], lai: [{ id: h.id }] }, 400],
+      ['mục sau là Case đang chạy', { thay: nay, bo: [], lai: [{ id: h.id }, { caseId: dang }] }, 409],
+      ['mục sau người này không bỏ được', { thay: nay, lai: [{ id: h.id }], bo: [{ id: buocKind(ph).id, lyDo: LY }] }, 403],
+      ['bước lạ', { thay: nay, bo: [{ id: 999999, lyDo: LY }], lai: [] }, 400],
+      ['gửi hai lần', { thay: nay, bo: [], lai: [{ id: h.id }, { id: h.id }] }, 400],
+      ['bỏ bước đã bỏ', { thay: nay, bo: [{ id: h.id, lyDo: LY }], lai: [] }, 400],
+      ['không đổi gì', { thay: nay, bo: [], lai: [] }, 400],
+      ['thiếu bản đang xem', { bo: [{ id: g.id, lyDo: LY }] }, 400],
+      ['tuyến vừa đổi', { thay: nay.map((x) => (x.id === g.id ? { ...x, trangThai: 'xong' } : x)), bo: [], lai: [{ id: h.id }] }, 409],
+    ] as [string, object, number][]) {
+      const e = loiCua(() => doi(GVCN, body)); assert(e?.status === ma, `${ten}: ${e?.status} ${e?.message ?? e} ≠ ${ma}`);
+      const k = khacDb(truoc, caDb()); assert(!k, `${ten}: đã ghi\n${k}`);
+    }
+    chay(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = ?`, TODAY, g.id); xoaNho();
+    bang(loiCua(() => doi(GVCN, { thay: thay(), bo: [{ id: g.id, lyDo: LY }], lai: [] }))?.status, 400, 'bước đã xong');
+    bang(doiCua(GVCN).find((b) => b.id === g.id)!.sua, false, 'bước đã xong không có ô tích');
+  }));
+  check('42a1-5c · quyền: GV bộ môn, TVV, BPXL, GVCN lớp khác 403; Head bỏ thẳng, không thẻ; GVCN không bỏ được Trao đổi với PH của TVV; BPXL không thấy phần Đổi bước', thu(() => {
+    cham(MT1, 0, CAO); mo(GVCN);
+    const { gap, ph } = KIND(), g = buocKind(gap), v = buocKind(ph), nay = thay();
+    const gvcnKhac = loadPrincipal(one(`SELECT ta.user_id AS u FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.is_core = 1 AND ta.status = 'active' AND c.branch_id = ?1 AND c.id != ?2
+        AND NOT EXISTS (SELECT 1 FROM teacher_assignments x WHERE x.user_id = ta.user_id AND x.class_id = ?2 AND x.status = 'active') AND (SELECT COUNT(*) FROM user_roles r WHERE r.user_id = ta.user_id AND r.status = 'active') = 1 LIMIT 1`, cnLop, lop).u);
+    for (const [ten, p] of [['GV bộ môn', P.sTeacher], ['TVV', loadPrincipal(TVV)], ['BPXL', loadPrincipal(BPXL)], ['GVCN lớp khác', gvcnKhac]] as [string, any][]) {
+      const e = loiCua(() => doi(p, { thay: nay, bo: [{ id: g.id, lyDo: LY }], lai: [] })); assert(e?.status === 403, `${ten}: ${e?.status} ${e?.message ?? e}`);
+      const x = loiCua(() => assert(!JSON.stringify(doc(p)).includes('doiBuoc'), `${ten} nhận phần Đổi bước`)); assert(!x || x.status, x?.message);
+    }
+    bang(doiCua(GVCN).map((b) => [b.id, b.sua, b.thang]), buoc().map((x) => [x.id, x.id !== v.id, false]), 'GVCN: ô tích từng bước');
+    bang(doiCua(HEAD).every((b) => b.sua && b.thang), true, 'Head: bỏ thẳng mọi bước');
+    const truoc = caDb();
+    const kq = doi(HEAD, { thay: thay(HEAD), bo: [{ id: g.id, lyDo: LY }, { id: v.id, lyDo: LY }], lai: [] });
+    bang([kq.choDuyet, theBo().length, buocKind(gap).status, buocKind(ph).status, one('SELECT trang_thai FROM viec_bao_ph WHERE phoi_hop_id = ?', v.id).trang_thai], [false, 0, 'removed', 'removed', 'bo'], 'Head bỏ');
+    goi(HEAD, () => db5.hoanTacDoiBuoc(HEAD, MT1));
+    const k = khacDb(truoc, caDb()); assert(!k, `Head hoàn tác còn khác:\n${k}`);
+    /* Bỏ cả hai rồi lấy lại: Trao đổi với PH về đúng việc cũ của TVV. */
+    doi(HEAD, { thay: thay(HEAD), bo: [{ id: v.id, lyDo: LY }], lai: [] });
+    bang(doiCua(GVCN).find((b) => b.id === v.id), { id: v.id, ten: doiCua(GVCN).find((b) => b.id === v.id)!.ten, trangThai: 'bo', lyDo: LY, han: null, sua: false, thang: false }, 'GVCN thấy bước Head bỏ, không ô tích');
+    doi(HEAD, { thay: thay(HEAD), bo: [], lai: [{ id: v.id }] });
+    bang([buocKind(ph).status, one('SELECT trang_thai FROM viec_bao_ph WHERE phoi_hop_id = ?', v.id).trang_thai], ['pending', 'mo'], 'Head lấy lại');
+  }));
+  check('42a1-5d · lấy lại phần đang chờ Head: rút đúng thẻ của mình; thẻ "Bỏ bước SOS" lúc mở tuyến chỉ bớt mục đó; người khác gửi thì không rút hộ; có người làm rồi thì không hoàn tác', thu(() => {
+    cham(MT1, 0, CAO);
+    mo(GVCN, [hopChon()], ['W1']);
+    const { gap, hop: hopK } = KIND(), g = buocKind(gap), h = buocKind(hopK), theMo = () => one(`SELECT * FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND hoc_vien_id = ? ORDER BY id DESC LIMIT 1`, sid);
+    bang([theMo().trang_thai, doiCua(GVCN).find((b) => b.id === h.id)?.trangThai, doiCua(GVCN).find((b) => b.id === h.id)?.lyDo], ['cho', 'cho', LY], 'dựng thẻ lúc mở');
+    doi(GVCN, { thay: thay(), bo: [{ id: g.id, lyDo: LY }], lai: [{ id: h.id }] });
+    bang([theMo().trang_thai, JSON.parse(theMo().du_lieu).buoc.length, JSON.parse(theMo().du_lieu).kyNang.length, buocKind(hopK).status], ['cho', 0, 1, 'pending'], 'thẻ lúc mở chỉ bớt mục lấy lại');
+    bang(doiCua(HEAD).find((b) => b.id === g.id)!.sua, false, 'Head không rút hộ thẻ GVCN');
+    bang(loiCua(() => doi(HEAD, { thay: thay(HEAD), bo: [], lai: [{ id: g.id }] }))?.status, 403, 'Head rút hộ');
+    const theG = theBo()[0];
+    doi(GVCN, { thay: thay(), bo: [], lai: [{ id: g.id }] });
+    bang([theBo().length, one('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', theG.id).trang_thai, buocKind(gap).status], [0, 'tu_dong', 'pending'], 'rút thẻ của mình');
+    goi(GVCN, () => db5.hoanTacDoiBuoc(GVCN, MT1));
+    bang(theBo().map((y) => y.id), [theG.id], 'Hoàn tác: thẻ về chờ duyệt');
+    /* Head đã quyết trong lúc đó: không hoàn tác đè. */
+    doi(GVCN, { thay: thay(), bo: [], lai: [{ id: g.id }] }); doi(GVCN, { thay: thay(), bo: [{ id: g.id, lyDo: LY }], lai: [] });
+    goi(HEAD, () => yc.duyetYeuCau(HEAD, theBo()[0].id));
+    bang(loiCua(() => goi(GVCN, () => db5.hoanTacDoiBuoc(GVCN, MT1)))?.status, 409, 'Head đã duyệt');
+  }));
+  check('42a1-5e · tốc độ (trần `TRAN_DOI_BUOC`): đổi 1 mục, 4 mục, Hoàn tác; web: ⋯ "Đổi bước", "Sửa" ở dòng chờ duyệt, không gọi thêm để mở khung', thu(() => {
+    const dem = (fn: () => unknown) => { xoaNho(); return chayTrongRequest('POST', () => { const c = soCauSql(); fn(); return soCauSql() - c; }) as number; };
+    cham(MT1, 0, CAO); mo(HEAD, [hopChon()], ['W1', 'L']);
+    const { gap, hop } = KIND(), g = buocKind(gap).id, h = buocKind(hop).id, kn = doc(GVCN).kyNangBo.map((k: any) => k.caseId);
+    const t1 = thay(), mot = dem(() => db5.doiBuoc(GVCN, MT1, { thay: t1, bo: [{ id: g, lyDo: LY }], lai: [] })), hoan = dem(() => db5.hoanTacDoiBuoc(GVCN, MT1));
+    const t4 = thay(), bon = dem(() => db5.doiBuoc(GVCN, MT1, { thay: t4, bo: [{ id: g, lyDo: LY }], lai: [{ id: h }, { caseId: kn[0] }, { caseId: kn[1] }] }));
+    console.log(`    đo: đổi 1 mục ${mot} câu · 4 mục ${bon} câu · Hoàn tác ${hoan} câu`);
+    assert(mot <= TRAN_DOI_BUOC.mot && bon <= TRAN_DOI_BUOC.bon && hoan <= TRAN_DOI_BUOC.hoanTac, `1 mục ${mot} · 4 mục ${bon} · Hoàn tác ${hoan}`);
+    const pn = ma('web/src/modules/congViec/PanelViec.tsx'), kh = ma('web/src/modules/yThuc/KhoiChonBuoc.tsx'), doiKh = kh.slice(kh.indexOf('export function useDoiBuoc'));
+    assert(pn.includes('<MucDoiBuoc d={doi} />') && /onSua=\{doi\.co \? doi\.mo : undefined\}/.test(pn) && !/useApi/.test(doiKh), 'web chưa nối Đổi bước, hoặc gọi thêm khi mở khung');
+  }));
 }

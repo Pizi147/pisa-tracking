@@ -25,7 +25,7 @@ import { DOI_TUONG_BO, LOAI_BO_PHOI_HOP, boThang, boThiGan, cacDong, chuBuocXinB
 import { KHOA_XONG_SOS, chaCuaLuot, goTinTuXongSos, hoanThanhCha, kiemHocLai } from './sosCha.ts';
 
 const LOAI = 'chon_buoc_sos';
-const HOAN_TAC_GIAY = 60;
+export const HOAN_TAC_GIAY = 60;
 
 function loadChon(p: Principal, id: number): any {
   const r = loadAction(id);
@@ -241,7 +241,7 @@ function baoMeeting(ph: readonly number[], studentId: number): void {
   if (phan.length) baoHopMoi(phan, studentId, phan[0].cn, false);
 }
 
-const DA_LAM = 'Việc đã có người làm. Khôi phục hoặc đề nghị bỏ từng bước.';
+export const DA_LAM = 'Việc đã có người làm. Khôi phục hoặc đề nghị bỏ từng bước.';
 /**
  * `POST /phoi-hop-sos/:id/mo-tuyen/hoan-tac` — chính người vừa mở, trong `HOAN_TAC_GIAY` (+ 10 giây mạng): xoá các bước vừa sinh, rút thẻ, về lúc chưa chọn.
  * Có người đụng việc vừa sinh (ghi, bình luận, tệp, đổi hạn / người, thêm việc con) → 409, giữ nguyên.

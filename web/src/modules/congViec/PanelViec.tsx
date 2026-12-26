@@ -47,7 +47,7 @@ import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { KhoiTuyen, MoViecBuoc, soBuocConMo } from '../yThuc/KhoiTuyen.tsx';
 import { DaiChoBoLuot, coChoBo } from '../yThuc/KhoiTuyen.tsx';
-import { KhoiChonBuoc, NutMoTuyen, useChonBuoc } from '../yThuc/KhoiChonBuoc.tsx';
+import { KhoiChonBuoc, KhoiDoiBuoc, MucDoiBuoc, NutLuuDoiBuoc, NutMoTuyen, useChonBuoc, useDoiBuoc } from '../yThuc/KhoiChonBuoc.tsx';
 import { BangPhoiHop, FormBo, TheDeNghiBo, khoiPhucDuoc, nhanBo } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
@@ -467,6 +467,8 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   const cha = ban ?? data?.cha ?? null;
   /* N434: lượt chưa mở tuyến → khối chọn bước thay khối Tuyến; mở xong `/tuyen` tải lại, panel tại chỗ thành việc chính như thường. */
   const chon = useChonBuoc(cha?.viecChon ?? null);
+  /* Đợt 42a: ⋯ "Đổi bước", "Sửa" ở dòng chờ duyệt → khối Tuyến thành các ô tích, chân "Không đổi" · "Lưu". */
+  const doi = useDoiBuoc(data ?? null);
   /* PTA 09/12 (#2801): mở từ dòng đã tải / Đang theo dõi / link việc con mà lượt không còn việc chính (N134: mọi việc con hệ thống bỏ khi điểm / mức SOS đổi)
      → nói lý do tại chỗ + làm mới Công việc để dòng cũ biến mất. */
   const hetCha = !!data && !data.cha;
@@ -478,7 +480,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   const caseToi = cha?.cases?.find((c) => !c.tiepMt && c.nguoiGiuId === toi && c.trangThai.startsWith('cho_'));
   const tiepCase = caseToi && moCase ? <button type="button" className="btn btn-primary" onClick={() => moCase(caseToi.id)}>{t('Tiếp · {kn} ›', { kn: tenMon(null, caseToi.kyNang) })}</button> : undefined;
   /* N251: việc chính đã bị dừng (N134 — mức SOS đổi) → trạng thái ở chân, Tuyến của lượt vẫn đủ. */
-  const chan = chanViec({ onDong, onTiep, luong: cha?.viecChon ? <NutMoTuyen c={chon} /> : tiepCase, xem: hetCha ? t('Đã dừng · SOS đã đổi') : chiXem ? t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' }) : null });
+  const chan = doi.dangMo ? { huy: { nhan: t('Không đổi'), onClick: doi.dong }, chinh: <NutLuuDoiBuoc d={doi} /> } : chanViec({ onDong, onTiep, luong: cha?.viecChon ? <NutMoTuyen c={chon} /> : tiepCase, xem: hetCha ? t('Đã dừng · SOS đã đổi') : chiXem ? t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' }) : null });
   /* Khung v75 màn 5 (thay L17): tiêu đề "Chọn bước SOS · Tên HV", mở tuyến rồi thì "SOS · Tên HV" (tên là link hồ sơ); dòng phụ chip "SOS n" · lớp · MTn · tuần thi.
      Mở ngoài Công việc (Đang theo dõi, Case, việc con) dòng không mang số MT / SOS / tuần → lấy từ việc chính máy chủ trả (`cha`). */
   const soMt = it.attemptNo ?? cha?.attemptNo ?? null, mucSos = it.sos ?? cha?.sos ?? null;
@@ -487,7 +489,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   const mt = soMt != null ? `MT${soMt}` : null;
   const dauSos = {
     ...dauViec({ em: null, lop: it.classCode, ngCanh: [mt, it.contextLabel?.replace(/^MT\d+(?: · )?/, '') || (cha?.tuanThi ? tuanLich(cha.tuanThi, hn) : null)].filter(Boolean).join(' · ') || null }),
-    tieu: <span>{cha?.viecChon ? t('Chọn bước SOS') : 'SOS'} · {hvId != null ? <Link className="text-slate-100 di-trang no-underline" to={duongHoSoHocVien(hvId)}>{tenHv}</Link> : tenHv}</span>,
+    tieu: <span>{doi.dangMo ? t('Đổi bước SOS') : cha?.viecChon ? t('Chọn bước SOS') : 'SOS'} · {hvId != null ? <Link className="text-slate-100 di-trang no-underline" to={duongHoSoHocVien(hvId)}>{tenHv}</Link> : tenHv}</span>,
   };
   if (mucSos) dauSos.dong2.unshift(<ChipSos muc={mucSos} dot={mt} ten={tenHv} />);
   const duong = (x: string) => `/phoi-hop-sos/luot/${cha?.attemptId}/viec-chinh/${x}`;
@@ -510,12 +512,13 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
       const c = { ...cha!, ketQua: r.ketQua }; setBan(c); return khoiCuaCha(c);
     },
   };
-  const daiChoBo = data && coChoBo(data) ? <DaiChoBoLuot tuyen={data} /> : undefined;
+  const daiChoBo = data && !doi.dangMo && (coChoBo(data) || data.doiBuoc?.some((b) => b.trangThai === 'cho')) ? <DaiChoBoLuot tuyen={data} onSua={doi.co ? doi.mo : undefined} /> : undefined;
   return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={dauSos} onDong={onDong} chan={chan}>
+      <MucDoiBuoc d={doi} />
       <div className="pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} />
-          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : daiChoBo} chon={cha.viecChon ? <KhoiChonBuoc c={chon} tuyen={data} /> : undefined} tenHv={tenHv || undefined} />
+          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : daiChoBo} chon={cha.viecChon ? <KhoiChonBuoc c={chon} tuyen={data} /> : doi.dangMo ? <KhoiDoiBuoc d={doi} tuyen={data} /> : undefined} tenHv={tenHv || undefined} />
             : <KhuonThan tuyen={<TuyenViec g={null} tuyen={data} anCha />} />}
       </div>
     </KhungPanel>
