@@ -7,10 +7,17 @@ export async function runPrDot41cTests(t: any) {
   console.log('\nĐợt 41c · khối Công việc ở hai hồ sơ');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
   const perms: any = await import('../permissions.ts');
-  const { mucThayViec }: any = await import('../worklist/thayViec.ts');
+  const { mucThayViec, NHOM_VIEC_CX }: any = await import('../worklist/thayViec.ts');
+  const { viecTheoEmCuaLop }: any = await import('../classes/viecTheoEm.ts');
+  const { myWork, lamThayCua, NHOM_VIEC_TVV }: any = await import('../worklist/mywork.ts');
+  const { nguoiPhamViViec }: any = await import('../worklist/xemViec.ts');
+  const mt: any = await import('../worklist/mgmttasks.ts');
+  const { laViecChamCheo }: any = await import('../../../shared/domain/index.ts');
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const chay = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const ma = (fn: () => unknown) => { try { fn(); return 200; } catch (e: any) { return e?.status ?? 500; } };
   const nguoi = (id: number) => perms.loadPrincipal(id);
   const LOP = classId('MB FT 101') as number, CN = one('SELECT branch_id AS b FROM classes WHERE id = ?', LOP).b as number;
   const lopCua = (id: number) => ({ id, branchId: one('SELECT branch_id AS b FROM classes WHERE id = ?', id).b as number });
@@ -47,5 +54,98 @@ export async function runPrDot41cTests(t: any) {
     assert(muc(rieng) === 'toi', 'GV được cấp riêng score.override');
     /* Head chi nhánh khác: lớp này không thuộc họ. */
     assert(muc(P.cpManager) === 'toi', `Head chi nhánh khác: ${muc(P.cpManager)}`);
+  }));
+
+  // ---------------------------------------------------------------- Việc 2
+  const khoa = (ds: any[]) => ds.map((x) => x.key).sort();
+  const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)?.slice(0, 500)} ≠ ${JSON.stringify(b)?.slice(0, 500)}`);
+  const goi = (p: any, lop = LOP) => { xoaNho(); return viecTheoEmCuaLop(p, lop); };
+  const giaoLop = (nguoiGiao: any, cho: any, ten: string) => mt.createMgmtTask(nguoiGiao, { title: ten, assigneeUserId: cho.userId, due: addDays(TODAY, 2), branchId: CN, classId: LOP }).id as number;
+
+  check('41c-2a · việc tự giao không lộ: cột của GVCN có việc giao cho Head và việc mình, không có việc Head tự giao; Head ngược lại', thu(() => {
+    giaoLop(HEAD, HEAD, 'Riêng của Head 41c'); giaoLop(GVCN, HEAD, 'GVCN nhờ Head 41c'); giaoLop(GVCN, GVCN, 'Riêng của GVCN 41c');
+    const tay = (r: any) => r.cot.filter((x: any) => x.group === 'mgmt' && / 41c$/.test(x.tieuDe)).map((x: any) => x.tieuDe).sort();
+    const rGv = goi(GVCN), rHead = goi(HEAD), rBm = goi(GVBM);
+    bang(tay(rGv), ['GVCN nhờ Head 41c', 'Riêng của GVCN 41c'], 'cột GVCN');
+    assert(!JSON.stringify(rGv).includes('Riêng của Head 41c'), 'gói trả GVCN có tên việc Head tự giao');
+    bang(tay(rHead), ['GVCN nhờ Head 41c', 'Riêng của Head 41c'], 'cột Head');
+    assert(!JSON.stringify(rHead).includes('Riêng của GVCN 41c'), 'gói trả Head có tên việc GVCN tự giao');
+    assert(!('cot' in rBm) && !JSON.stringify(rBm).includes('41c'), 'GV bộ môn không có cột cả lớp');
+    /* CX, Lead TVV: gói trả cũng không có. */
+    for (const p of [CX, taoNguoi('lead2', 'lead_consultant', CN)]) assert(!/Riêng của (Head|GVCN) 41c/.test(JSON.stringify(goi(p))), `${p.fullName}: lộ việc tự giao`);
+  }));
+
+  const lopGvcn = all(`SELECT c.id, ta.user_id AS u FROM classes c JOIN teacher_assignments ta ON ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)
+      WHERE c.status = 'active' ORDER BY c.id`, TODAY, TODAY) as { id: number; u: number }[];
+  check('41c-2b · mọi lớp mẫu: việc của GVCN như Công việc của họ, cả lớp như góc nhìn GĐCN; các trường cũ không đổi; đúng lớp', thu(() => {
+    const gdcn = new Map<number, any>();
+    let soDong = 0, khac = 0;
+    for (const { id, u } of lopGvcn) {
+      const p = nguoi(u), l = lopCua(id), em = new Set(all(`SELECT student_id AS s FROM enrollments WHERE class_id = ? AND status = 'active'`, id).map((r) => r.s));
+      if (!perms.can(p, 'case.approve', { classId: id })) khac++;
+      const trong = (it: any) => ((it.studentId !== null && em.has(it.studentId) && (it.classId === null || it.classId === id)) || (it.studentId === null && it.classId === id)) && !laViecChamCheo(it);
+      const r = goi(p, id);
+      xoaNho(); const rieng = myWork(p, { branchId: l.branchId, classIds: [id], chiLop: id }).items.filter((it: any) => it.mine && trong(it));
+      bang(khoa(r.cot.filter((x: any) => x.mine)), khoa(rieng), `lớp ${id} việc của GVCN`);
+      if (!gdcn.has(l.branchId)) gdcn.set(l.branchId, taoNguoi(`gd${l.branchId}`, 'branch_director', l.branchId));
+      const g = goi(gdcn.get(l.branchId), id);
+      bang(khoa(r.cot.filter((x: any) => !x.tuGiao)), khoa(g.cot), `lớp ${id} cả lớp`);
+      const chu = (ds: any[]) => ds.filter((x) => !x.tuGiao).map((x) => `${x.key}=${x.ownerId}`).sort();
+      bang(chu(r.cot), chu(g.cot), `lớp ${id} người làm`);
+      assert(r.cot.every(trong), `lớp ${id}: việc ngoài lớp`);
+      /* Trường cũ: so nguyên văn với cách dựng cũ (chỉ việc của GV). */
+      const cu = new Map(rieng.map(({ con: _c, emIds: _e, ...x }: any) => [x.key, x]));
+      for (const x of r.cuaToi) bang(x, cu.get(x.key), `lớp ${id} ${x.key}`);
+      bang(khoa(r.cuaToi), khoa(rieng.filter((x: any) => x.group !== 'chot_len_ft')), `lớp ${id} cuaToi`);
+      assert(Object.values(r.theoEm).flat().every((x: any) => x.mine), `lớp ${id}: theoEm có việc người khác`);
+      soDong += r.cot.length;
+    }
+    assert(khac > 3 && soDong > 50, `dữ liệu mẫu quá ít: ${khac} lớp, ${soDong} việc`);
+  }));
+
+  check('41c-2c · GVCN không "làm thay" việc người khác ngoài quyền thật, không đổi được người; lớp chỉ dạy một môn không có cột; lớp không dạy 403', thu(() => {
+    let co = 0;
+    for (const { id, u } of lopGvcn) {
+      const p = nguoi(u);
+      if (perms.can(p, 'case.approve', { classId: id })) continue;
+      const khacNguoi = goi(p, id).cot.filter((x: any) => !x.mine), lt = lamThayCua(p, khacNguoi);
+      for (const x of khacNguoi) {
+        assert(x.lamThay === lt(x), `${x.key}: lamThay ${x.lamThay} ≠ quyền thật ${lt(x)}`);
+        assert(!x.doiNguoi && !x.doiCham && !x.boQuaDuoc, `${x.key}: còn nút của lãnh đạo`);
+        if (['bao_cao_ph', 'mgmt', 'bao_ph_yt', 'phoi_hop_tvv', 'xac_nhan_pa', 'no_plan', 'chot_len_ft'].includes(x.group)) assert(x.lamThay !== true, `${x.key}: GVCN làm thay được`);
+      }
+      co += khacNguoi.length;
+    }
+    assert(co > 20, `quá ít việc của người khác: ${co}`);
+    giaoLop(HEAD, GVBM, 'Head giao GV bộ môn 41c');
+    const tay = goi(GVCN).cot.find((x: any) => x.tieuDe === 'Head giao GV bộ môn 41c');
+    assert(tay && tay.lamThay !== true && ma(() => mt.updateMgmtTask(GVCN, Number(tay.key.split(':')[1]), { progress: 'done' })) === 403, `GVCN ghi được việc tay của người khác`);
+    const motMon = one(`SELECT ta.class_id AS c, ta.user_id AS u FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id AND c.status = 'active' WHERE ta.is_core = 0 AND ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)
+        AND EXISTS (SELECT 1 FROM teacher_assignments k WHERE k.user_id = ta.user_id AND k.is_core = 1 AND k.status = 'active' AND k.class_id != ta.class_id)
+        AND NOT EXISTS (SELECT 1 FROM teacher_assignments k WHERE k.user_id = ta.user_id AND k.is_core = 1 AND k.status = 'active' AND k.class_id = ta.class_id) LIMIT 1`, TODAY, TODAY);
+    assert(motMon && !('cot' in goi(nguoi(motMon.u), motMon.c)), 'GVCN lớp A mở lớp B chỉ dạy một môn');
+    const day = new Set(GVBM.assignments.map((a: any) => a.classId)), ngoai = one(`SELECT id FROM classes WHERE status = 'active' AND id NOT IN (SELECT value FROM json_each(?)) LIMIT 1`, JSON.stringify([...day])).id;
+    assert(ma(() => goi(GVBM, ngoai)) === 403, 'lớp không dạy phải 403');
+  }));
+
+  check('41c-2d · CX không có Case, PA, bài chấm; Lead TVV chỉ TVV trong đội; TVV, BPXL không có cột, gói BPXL không có Case, bậc', thu(() => {
+    const lead = taoNguoi('lead3', 'lead_consultant', CN), bpxl = taoNguoi('bpxl3', 'scheduler', CN), doi = new Set(nguoiPhamViViec(lead, 'gv'));
+    let cxCo = 0, leadCo = 0;
+    for (const { id } of lopGvcn.filter((l) => lopCua(l.id).branchId === CN)) {
+      const cx = goi(CX, id), dayDu = goi(HEAD, id).cot;
+      for (const x of cx.cot) assert(x.mine || NHOM_VIEC_CX.has(x.group), `CX thấy ${x.key}`);
+      bang(khoa(cx.cot.filter((x: any) => !x.mine)), khoa(dayDu.filter((x: any) => NHOM_VIEC_CX.has(x.group) && x.ownerId !== CX.userId && !x.tuGiao)), `CX lớp ${id}`);
+      cxCo += cx.cot.length;
+      const l = goi(lead, id).cot;
+      for (const x of l) assert(x.mine || (NHOM_VIEC_TVV.has(x.group) && doi.has(x.ownerId)), `Lead TVV thấy ${x.key} của ${x.ownerId}`);
+      leadCo += l.filter((x: any) => !x.mine).length;
+      for (const p of [TVV, bpxl]) {
+        if (ma(() => goi(p, id)) !== 200) continue;
+        const r = goi(p, id);
+        assert(!('cot' in r), `${p.fullName} có cột cả lớp`);
+        if (p === bpxl) assert(!/"caseId":\d|"level":\{|"bac":/.test(JSON.stringify(r)), 'gói BPXL có Case hoặc bậc');
+      }
+    }
+    assert(cxCo > 0 && leadCo > 0, `dữ liệu mẫu: CX ${cxCo}, Lead TVV ${leadCo}`);
   }));
 }

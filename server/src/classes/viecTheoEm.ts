@@ -9,13 +9,18 @@ import { PERMISSIONS, demDongViec, dongNhinThay, gopViecTheoLop, laViecChamCheo,
 import { db, docTruoc } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { can, coVaiCx, require_, type Principal } from '../permissions.ts';
-import { myWork, nhanNhomViec, NHOM_VIEC_TVV, type WorkItem } from '../worklist/mywork.ts';
-import { phamViXemViec } from '../worklist/xemViec.ts';
+import { lamThayCua, myWork, nhanNhomViec, NHOM_VIEC_TVV, type WorkItem } from '../worklist/mywork.ts';
+import { nguoiPhamViViec, phamViXemViec } from '../worklist/xemViec.ts';
+import { doiDuoc, type LoaiGhiDe } from '../worklist/ghiDe.ts';
+import { quanLyDoiCham } from '../worklist/doiNguoiCham.ts';
+import { mucThayViec, nhinCaLop, NHOM_VIEC_CX } from '../worklist/thayViec.ts';
 import { listCases } from '../cases/cases.ts';
 import { programmeOfClass } from '../normal/regular.ts';
 import { nhapDiemTheoEm, viecHocVienTheoLop } from './dongHocVien.ts';
 
 export type ViecEmLop = Omit<WorkItem, 'con' | 'emIds'>;
+/** 41c: dòng cột Công việc — giữ `emIds` (khung Bổ sung hồ sơ, Nhập điểm mở đúng HV của dòng). */
+export type ViecCot = Omit<WorkItem, 'con'>;
 
 const itemsCua = (w: unknown) => ((w as { items?: WorkItem[] }).items ?? []);
 
@@ -31,9 +36,11 @@ export const viecLopDayDuKhiKiem = { bat: false };
  * GV chỉ `mine`); vai không có badge `qua-han` (TVV / CX / Admin — `badgeHienTheoVai`) → `null`.
  * P1 G2-03 (rà 11/11): `dongToi` = DÒNG hiển thị của `cuaToi` như Công việc (`gopViecTheoLop` → `dongNhinThay`, bỏ chấm chéo; dòng gộp kèm `con` — AUDIT-1611 P1-01) —
  * dải "Việc của tôi" vẽ ô + đếm từ đây nên số = `demDongViec` ("Cả lớp" = 1), không lớn hơn số tổng của Công việc. Không thêm câu.
+ * 41c `cot` = cột Công việc của lớp, từng việc (chưa gộp), chỉ khi người xem thấy việc người khác (`mucThayViec` khác `toi`): GVCN, lãnh đạo cả lớp · CX, Lead TVV đúng
+ * nhóm của họ. Không có `cot` → web dùng việc của chính người đó. Việc tự giao của người khác không vào; `lamThay` tính bằng tài khoản thật.
  */
 export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: boolean } = {}):
-  { theoEm: Record<number, ViecEmLop[]>; cuaToi: ViecEmLop[]; dongToi: ViecEmLop[]; soQuaHanLop: number | null; moc?: { due: string | null; gio?: string | null }[] } {
+  { theoEm: Record<number, ViecEmLop[]>; cuaToi: ViecEmLop[]; dongToi: ViecEmLop[]; soQuaHanLop: number | null; moc?: { due: string | null; gio?: string | null }[]; cot?: ViecCot[] } {
   require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
   const conn = db();
   const docLop = () => conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(classId) as { branch_id: number | null } | undefined;
@@ -43,24 +50,38 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
   const em = new Set(docEm().map((r) => r.student_id as number));
   const theoEm: Record<number, ViecEmLop[]> = {};
   const ql = laVaiQuanLy(p.roleKeys), coBadge = ql || vaiXemHocVien(p.roleKeys) === null;
+  const muc = lop ? mucThayViec(p, { id: classId, branchId: lop.branch_id }) : 'toi';
   /* Lớp không em vẫn có badge (việc cấp lớp) — trước PR web đọc `/my-work` bất kể sĩ số. */
-  if (!lop || (!em.size && !coBadge)) return { theoEm, cuaToi: [], dongToi: [], soQuaHanLop: coBadge ? 0 : null };
+  if (!lop || (!em.size && !coBadge && muc === 'toi')) return { theoEm, cuaToi: [], dongToi: [], soQuaHanLop: coBadge ? 0 : null };
   const f = { branchId: lop.branch_id ?? undefined, ...(viecLopDayDuKhiKiem.bat ? {} : { classIds: [classId], chiLop: classId }) };   // TD-VIEC: `chiLop` — các khối khác cũng đọc một lớp
   const cuaLop = (it: WorkItem) => it.studentId !== null && em.has(it.studentId) && (it.classId === null || it.classId === classId);
   /* P1 G5-01: "Chốt lộ trình" (việc QL) đã có dải riêng ở đầu hồ sơ lớp (`DaiChuyenLop`, nút Cuối khoá ›) — không thêm ô trùng ở "Việc của tôi". */
   const capLop = (it: WorkItem) => it.studentId === null && it.classId === classId && it.mine && it.group !== 'chot_len_ft';
 
-  let w: WorkItem[];
-  if (!can(p, PERMISSIONS.WORK_VIEW, { anyScope: true })) w = itemsCua(myWork(p, { ...f, chiNhom: NHOM_VIEC_TVV }));
+  let w: WorkItem[], ca: WorkItem[] | null = null;   // `ca`: việc của mọi người mà người xem được thấy (nguồn của `cot`)
+  /* 41c: GVCN — một lần `myWork` ở góc nhìn GĐCN của đúng chi nhánh lớp (không phải Head: việc Head tự giao sẽ lộ); các trường cũ chỉ đọc dòng `mine`. */
+  if (muc === 'het' && lop.branch_id !== null && !can(p, PERMISSIONS.CASE_APPROVE, { classId })) {
+    ca = itemsCua(myWork(nhinCaLop(p, lop.branch_id), { ...f, nguoi: 'tat-ca' }));
+    w = ca.filter((it) => it.mine);
+  } else if (!can(p, PERMISSIONS.WORK_VIEW, { anyScope: true })) w = itemsCua(myWork(p, { ...f, chiNhom: NHOM_VIEC_TVV }));
   /* N52: CX không có việc của mình ở lớp — đi nhánh "của tôi" (rỗng, 0 câu), không dựng Công việc "Tất cả" (hồ sơ lớp CX 55 → 112 câu, vượt trần 100). */
-  else if (phamViXemViec(p) && !coVaiCx(p)) w = itemsCua(myWork(p, { ...f, nguoi: 'tat-ca' }));
+  else if (phamViXemViec(p) && !coVaiCx(p)) { w = itemsCua(myWork(p, { ...f, nguoi: 'tat-ca' })); if (muc === 'het') ca = w; }
   /* P11 VIEC-DUNG-VAI: GV chỉ việc CỦA MÌNH — việc của GV khác xem ở Công việc › Của một GV (quyền không đổi). Không còn nạp `/my-work` từng GV dạy lớp. */
   else w = itemsCua(myWork(p, f)).filter((it) => it.mine);
+  /* CX, Lead TVV: chỉ dựng nhóm được thấy (cả danh sách thì vượt trần 100 câu), ghép sau việc của chính họ. */
+  if (muc === 'cx' || muc === 'doi') {
+    const doi = muc === 'doi' ? new Set(nguoiPhamViViec(p, 'gv') ?? []) : null, cuaToi = new Set(w.map((it) => it.key));
+    ca = [...w, ...itemsCua(myWork(p, { ...f, nguoi: 'tat-ca', chiNhom: doi ? NHOM_VIEC_TVV : NHOM_VIEC_CX })).filter((it) => !cuaToi.has(it.key) && (!doi || it.mine || (it.ownerId !== null && doi.has(it.ownerId))))];
+  }
   /* S11 (chủ SP 05/11): đếm DÒNG việc như Công việc (`demDongViec` trên dòng gộp của chính các việc đó — "Cả lớp" = 1). */
   const soQuaHanLop = coBadge ? demDongViec(longViecConSos(gopViecTheoLop(w.filter((it) => it.urgency === 'overdue' && it.classId === classId && (ql || it.mine)), nhanNhomViec) as WorkItem[])).n : null;   // YT-3: việc chính SOS không cộng đôi
   /* N394: giờ hạn của việc người khác (chỉ đếm, không có dòng ở gói này) — web biết lúc nào số quá hạn cũ. */
   const moc = ql ? w.filter((it) => it.gio && it.classId === classId && !it.mine).map((it) => ({ due: it.due, gio: it.gio })) : [];
-  if (!em.size) return { theoEm, cuaToi: [], dongToi: [], soQuaHanLop, moc };
+  /* `myWork` có `chiLop` vẫn trả họp, việc giao của lớp khác trong chi nhánh → lọc lại đúng lớp. Việc cấp lớp: của mọi người, cả "Chốt lộ trình". */
+  const cot = ca?.filter((it) => (cuaLop(it) || (it.studentId === null && it.classId === classId)) && (it.mine || !it.tuGiao) && !laViecChamCheo(it));
+  if (cot && w !== ca && muc === 'het') ganQuyenThat(p, lop.branch_id, cot);
+  const kemCot = cot ? { cot: cot.map(({ con: _c, ...it }) => it) } : {};
+  if (!em.size) return { theoEm, cuaToi: [], dongToi: [], soQuaHanLop, moc, ...kemCot };
   const items = w.filter(cuaLop), lopToi = w.filter(capLop);
   /* `sort` ổn định: trong mỗi phần giữ thứ tự của Công việc (quá hạn → hôm nay → hạn sớm). */
   const hang = (it: WorkItem) => ({ overdue: 0, today: 1, normal: 2 })[it.urgency] ?? 2;
@@ -71,7 +92,19 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
   /* AUDIT-1611 P1-01: dòng gộp GIỮ `con` (lá đã gọn) — chip dải đếm DÒNG như "Lớp của tôi" (`chipViecLop` trên dòng), panel vẫn đi từng em "i / n". */
   const dongToi = dongNhinThay(longViecConSos(gopViecTheoLop(toi, nhanNhomViec) as WorkItem[])).filter((d) => !laViecChamCheo(d))   // YT-3: cùng lồng việc con SOS như Công việc
     .map((d) => { const { emIds: _e, con, ...x } = d as WorkItem; return (con?.length ? { ...x, con: con.map(gon) } : x) as ViecEmLop; });
-  return { theoEm, cuaToi: toi.map(gon), dongToi, soQuaHanLop, moc };
+  return { theoEm, cuaToi: toi.map(gon), dongToi, soQuaHanLop, moc, ...kemCot };
+}
+
+/** 41c: danh sách dựng bằng góc nhìn GĐCN → cờ làm thay, đổi người, đổi người chấm, bỏ qua tính lại theo tài khoản thật (GVCN không có nút lưu sẽ 403). Sửa tại chỗ. */
+function ganQuyenThat(p: Principal, branchId: number | null, ds: WorkItem[]): void {
+  const lt = lamThayCua(p, ds.filter((it) => !it.mine)), qlCham = quanLyDoiCham(p, branchId);
+  for (const it of ds) {
+    if (it.doiNguoi && !doiDuoc(p, branchId, it.doiNguoi.loai as LoaiGhiDe)) delete it.doiNguoi;
+    if (it.mine) continue;
+    it.lamThay = lt(it);
+    if (!qlCham) delete it.doiCham;
+    delete it.boQuaDuoc;
+  }
 }
 
 /**
