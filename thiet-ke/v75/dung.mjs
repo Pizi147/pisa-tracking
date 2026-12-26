@@ -19,4 +19,5 @@ ${nen.join('\n')}
 <script>${doc(path.join(G, 'khung.js'))}
 ${js.map((x) => `{\n${x}\n}`).join('\n')}
 { const [y, m] = decodeURIComponent(location.hash.slice(1)).split('/'); const c = Y.find((x) => x.so === y && x.man.length) || Y.find((x) => x.man.length); mo(c.so, c.man.some((x) => x.id === m) ? m : 0); }</script></body></html>`;
-fs.writeFileSync(process.argv[2], ra); console.log(js.length, 'tệp ·', dung.size, 'màn nền ·', (ra.length / 1048576).toFixed(1), 'MB');
+/* bỏ đuôi "CT" sau tên HV của dữ liệu demo */
+fs.writeFileSync(process.argv[2], ra.replace(/(\p{Ll}) CT(?=['"<,·|\]])/gu, '$1')); console.log(js.length, 'tệp ·', dung.size, 'màn nền ·', (ra.length / 1048576).toFixed(1), 'MB');

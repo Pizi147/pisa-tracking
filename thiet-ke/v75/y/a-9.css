@@ -257,10 +257,6 @@ button.a-bg-ten{cursor:pointer}
 .a-nhan{margin-top:18px}
 .a-nhan>header{display:flex;align-items:center;gap:12px;font-size:16px}
 .a-nhan>header .btn{margin-left:auto}
-.a-nhan dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 16px;margin:10px 0 0;font-size:15px}
-.a-nhan dt{color:var(--text-dim)}
-.a-nhan dd{margin:0}
-.a-nhan dd small{display:block;font-size:14px;color:var(--text-dim)}
 .a-trong{margin:18px 0 0;font-size:15px;color:var(--text-dim)}
 .a-pc-ds{margin-top:18px}
 .a-pc{display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
@@ -318,3 +314,65 @@ label[for=a-cl-tich]{display:inline-flex;align-items:center;min-height:24px}
 #root .a-yt.rp{border-color:var(--warn);background:rgb(var(--soon-bg-rgb));color:var(--warn)}
 #root .a-yt.wl{border-color:var(--danger);background:rgb(var(--bad-bg-rgb));color:var(--danger)}
 #root .a-yt.dang{border-width:1.5px;border-style:dashed;background:none}
+
+/* bảng hai cột có đường kẻ (N494): nhãn nhạt trên nền xám, giá trị chữ đậm màu chính. Dùng ở Duyệt, mọi khung việc, Yêu cầu của tôi */
+.a-bb,.a-than .c-tt{display:grid;grid-template-columns:148px minmax(0,1fr);gap:0;margin:0;overflow:clip;border:1px solid var(--line-strong);border-radius:8px;font-size:15px;line-height:1.5}
+.a-bb>dt,.a-than .c-tt>dt{padding:9px 12px;background:var(--surface-2);font-size:14px;font-weight:600;line-height:22px;color:var(--text-dim)}
+.a-bb>dd,.a-than .c-tt>dd{margin:0;min-width:0;padding:9px 14px;border-left:1px solid var(--line-strong);background:var(--surface);font-weight:500;color:var(--text);overflow-wrap:anywhere}
+.a-bb>:nth-child(n+3),.a-than .c-tt>:nth-child(n+3){border-top:1px solid var(--line-strong)}
+.a-than .c-tt{margin:14px 0 0}
+.a-than .a-bb{margin-top:14px}
+.a-than :is(.a-ph,.a-doc,.pa-than,.a-kq,.a-nhan)>.a-bb:first-child{margin-top:0}
+.a-kq>.a-kq-dau+.a-bb,.a-nhan>.a-bb{margin-top:10px}
+.pa-than>.a-nh+.a-bb{margin-top:0}
+.a-bb i{font-style:normal;font-weight:600;color:var(--text-dim)}
+.a-ben{display:grid;gap:2px}
+.a-ben>b{font-size:16px;font-weight:700}
+.a-ben.chinh>b{font-size:17px}
+
+.a-cap2{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px}
+.a-cap2>i{max-width:150px}
+/* chữ cần đọc thì màu chính, chỉ nhãn mới nhạt */
+.a-phu{color:var(--text);font-weight:500}
+.a-phu>span:not(:first-child,.inline-flex,.inline-flex+*){position:relative;padding-left:11px}
+.a-phu>span:not(:first-child,.inline-flex,.inline-flex+*)::before{content:"";position:absolute;left:0;top:5px;bottom:5px;width:1px;background:var(--line-strong)}
+.a-dy2-ct>header p{color:var(--text);font-weight:500}
+.a-dy2-d>button{gap:3px}
+#root .a-dy2-d .dyc-lop{font-weight:500;color:var(--text)}
+#root .a-dy2-d .dyc-vd{font-weight:600;color:var(--text)}
+.a-dy2-tom .a-cm{color:var(--text)}
+.a-dy2-tom .a-cm b{font-weight:700}
+#root .a-dy2-d .dyc-hn[data-muc=xa]{color:var(--text)}
+.a-dy2-ct .kgv .text-dim{color:var(--text)}
+.a-than .tb-ng,.a-than .tb-ct,.a-than .tb-ngay:not(.text-late){color:var(--text)}
+.a-than .tb.cho :is(.tb-ng,.tb-ngay),.a-than .tb.bo .tb-ct{color:var(--text-dim)}
+.a-than .kgv-han .text-dim{color:var(--text)}
+.a-than :is(.a-form-dau>span,.a-kq-dau>span,.a-khoi small,.a-khoi i,.a-dong>span,.a-tvv>span,.a-pc-case span){color:var(--text)}
+.cs-mach .pa-bam .ten-pa{font-size:15px;color:var(--text)}
+.cs-mach .pa-bam .phu-pa,.cs-mach .tt-pa,.cs-mach .muc-phu{color:var(--text);font-size:14px}
+.a-khoi small>b{margin-right:4px;font-weight:600;color:var(--text-dim)}
+/* PA: ô nội dung hai nhãn sẵn, tên phương án */
+.a-nd .vb-thanh{display:none}
+.a-nd .vb-soan-o{border-radius:8px}
+.a-ten-pa{display:flex;align-items:center;gap:10px}
+.a-ten-pa .field{flex:1;min-width:0;font-size:15px}
+.a-ten-pa [data-dem]{min-width:44px;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;color:var(--text-dim)}
+.a-nh-ky{margin-left:8px;font-weight:500}
+.a-ky-ke{margin:14px 0 0;font-size:14px}
+/* kỹ năng của Case: luôn đủ chỗ cho năm kỹ năng, một hàng */
+.a-than .kn-tabs{grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.a-than .kn-tabs button{padding:4px 8px;font-size:13px;color:var(--text)}
+.a-than .kn-tabs button b{font-size:14px;font-weight:700}
+.kn-khong{display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:48px;padding:4px 8px;border:1px solid transparent;border-radius:8px;background:var(--surface-2);font-size:13px;color:var(--text-dim)}
+.kn-khong b{font-size:14px;font-weight:600}
+/* Chọn bước SOS: đường tuyến bên trái, nhánh dừng trước ô tích, ô tích đứng riêng rồi tới tên */
+.a-than .tn-ds>li.chon-b>.a-o-tich{justify-self:end;transform:translateX(30px);position:relative;z-index:1}
+.a-than .tn-ds>li.chon-b .a-o-tich input{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
+.a-than .tn-ds>li.tb.chon-b:after{width:14px}
+.a-than .tn-ds>li.tb.chon-b .tb-ten{padding-left:32px}
+.a-than .tn-ds>li.chon-ld{padding-left:78px}
+.a-than .tn-ds>li.chon-ld{position:relative}
+.a-than .tn-ds>li.chon-ld:not(:last-child)::before{content:"";position:absolute;left:23.5px;top:0;bottom:0;width:1.5px;background:var(--line-strong)}
+/* nhãn trong một ô của bảng Duyệt thẳng một cột ; ô chưa có dòng "Đã lưu" thì không chừa trống */
+.a-ben i{display:inline-block;min-width:76px;margin-right:8px}
+.a-nd .duoi-o:empty{display:none}

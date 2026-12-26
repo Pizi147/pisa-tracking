@@ -1,49 +1,54 @@
-# Bàn giao PTA Plan · 25/12/2026, 23:10
+# Bàn giao PTA Plan · 26/12/2026 chiều
 
-Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_0b3d71cb-697d-4d5e-8e5d-ca45986ca168` (nén 39 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list --state all --limit 10` trước.
+Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_38d95601-3a0d-41fc-acb6-2867df44d982` (nén 18 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N493** · mockup **v75** (đang làm) · **Đợt 39** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N495** · **Đợt 47** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
 ```
-Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_0b3d71cb-697d-4d5e-8e5d-ca45986ca168. Tôi là Phong Đỗ, chủ SP, không biết code.
+Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_38d95601-3a0d-41fc-acb6-2867df44d982. Tôi là Phong Đỗ, chủ SP, không biết code.
 
 Làm theo thứ tự:
 1. Đặt tên phiên này là "PTA Plan" và ghim nó.
-2. Đọc CLAUDE.md, docs/pta/trang-thai.md, docs/pta/ban-giao-pta.md, rồi sổ tay F18 đến F25 và C23 trong docs/pta/so-tay.md.
+2. Đọc CLAUDE.md, docs/pta/trang-thai.md, docs/pta/ban-giao-pta.md, rồi F18 đến F25 và C23 trong docs/pta/so-tay.md.
 3. Xem git status, git log origin/main -5, gh pr list. Tệp và git khác nhau thì tin git.
-4. Nhắn phiên cũ "đã nhận" kèm các việc đang dở. Phiên cũ trả lời xong thì bỏ ghim (nếu còn ghim) và cất phiên cũ.
+4. Nhắn phiên cũ "đã nhận" kèm các việc đang dở. Phiên cũ trả lời xong thì bỏ ghim và cất phiên cũ.
 5. Làm tiếp mục "Việc dở" trong ban-giao-pta.md, từ trên xuống.
 
-Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439. Phần đổi bố cục chưa code khi tôi chưa duyệt khung v75. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao, không hỏi. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Phiên planning không tự cất, trừ khi bàn giao theo F21.
+Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439. CHƯA CODE phần khung v75 khi tôi chưa duyệt hết. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công.
 ```
 
 ## Việc dở, theo thứ tự
 
-1. **Khung v75** (việc chính, quy trình F24: bước 1 đến 3 xong, đang ở bước 4). Đọc `docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/khung-v75.md` (bố cục từng màn, dữ liệu chung, chia ba người vẽ, chỗ phải sửa ở khuôn) và `luat-moi.md` (luật, thắng khi trái). Đã cất sẵn ở `thiet-ke/v75/`: 123 màn chụp từ web (`nen/`, tên giả). PTA đã sửa khuôn (một thanh 44 px, tên mới); ba agent đang vẽ `y/a-*`, `y/b-*`, `y/c-*`. Tệp chưa commit, nằm ở thư mục chính.
-   - PTA sửa `khung.*` trước (một thanh 44 px, tên mới), rồi ba agent vẽ nhóm A, B, C, mỗi người chỉ ghi `y/*` của mình.
-   - Rồi máy kiểm → critique ≥ 35 + unslop → ba vai soi (C23) → sửa → gửi MỘT tệp HTML bấm được bằng `SendUserFile`, kèm bảng ba vai.
-2. **Đợt 35, 36, 37** (`docs/superpowers/specs/2026-12-25-dot-35/`, `2026-12-25-dot-36/`, `2026-12-26-dot-37/`, mỗi thư mục có `ke-hoach.md`, mục "PTA làm khi nhận PR"). Vào main 26/12: 35b #3527, 37b #3533, 37c #3531, 37d #3535. 35a #3529, 35d #3526, 36b #3532, Đợt 38 #3538 cũng đã vào main (check 9.608 phép, EXIT 0). **35b và 35d phải lên web cùng lần** (hướng dẫn Cuối khoá nói theo ô tích của 35d). 35c #3540, Đợt 45 #3542, 36a #3544 (`517c3e2fe`), 36c #3545 (`3e369b5f3`) vào main 26/12, check chung 9.723 phép: Đợt 35 và 36 XONG. **Đợt 46** (`2026-12-26-dot-46/`) XONG, #3547 (`5996765f6`). 37a #3536 đã vào main, Đợt 37 XONG. 35e nay là phiếu 41a.
-3. **Sau khi chủ SP duyệt v75:** `docs/superpowers/specs/2026-12-26-sau-v75/ke-hoach.md` (15 phiếu, Đợt 39 đến 44) và `ban-do-code.md`. CHƯA GIAO.
-4. **Check nhanh hơn: XONG** (#3530). Cả máy vẫn 1 lượt mỗi lúc; máy bận thì đặt `PISA_LUONG=2` hoặc 3. Worktree phải có `node_modules`, thiếu thì phép DEPLOY-3b đỏ.
-
-## Phiên con
-
-| Phiên | Id | Đang ở đâu |
-|---|---|---|
-| Đợt 34, sửa sau khi rà | cloud `task_bc1a8ca5` | xong, chủ SP cất được |
-| Đợt 34 lượt đầu, 33a–33e-2, 32b, 32e, 32f, Manual | cloud | xong, chủ SP cất được |
-| Duplicate skills cleanup | `local_474beb08-61b4-44ac-993c-3011cb947a20` | xong phần check; đừng cất, đang hỏi chủ SP về skill |
-| MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | rảnh, chủ SP bảo giữ nguyên |
-
-PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở.
+1. **Khung v75, bản sửa lần 2: ĐÃ GỬI chủ SP chiều 26/12, chờ duyệt.** Lời góp ý: N493, N494. Đề bài sửa: `docs/superpowers/specs/2026-12-26-gop-y-v75/lan-1.md`, `lan-2.md`. Dựng: `node thiet-ke/v75/dung.mjs <tệp ra>` (124 màn, 1280 và 1440: 0 lỗi, 0 tràn). Có góp ý thêm: ghi `plan.md`, sửa `thiet-ke/v75/y/*` (chia theo nhóm tệp như cuối `lan-2.md`), tự kiểm, gửi lại tệp HTML.
+2. **Chủ SP duyệt xong:** đối chiếu câu trả lời ở mục "Đang chờ chủ SP", sửa phiếu, rồi giao **Đợt 39** theo `docs/superpowers/specs/2026-12-26-sau-v75/loi-giao-39.md` (6 phiên, 3 lượt, dán được ngay). Kế hoạch chi tiết: `39a-cong-viec.md`, `39b-case-pa.md`, `39c-phan-tich.md` cùng thư mục; 39d ở `../2026-12-26-gop-y-v75/theo-doi.md`.
+3. **Đợt 40 đến 44:** thứ tự, phiếu và đề bài cho người viết chi tiết ở `ke-hoach.md` (mục 2, 4, 6). Viết chi tiết Đợt 40 khi Đợt 39 sắp xong.
+4. **Luật "ba vai chỉ soi lần đầu" (N494)** mới có ở `plan.md`. Sửa K10 trong `CLAUDE.md`, C23 trong `so-tay.md` và tệp nhớ `quy-trinh-lam-viec.md` thì chế độ tự động đã chặn một lần; hỏi chủ SP rồi mới sửa.
+5. Đợt 35 đến 38, 45, 46: XONG, vào main. **35b và 35d phải lên web cùng lần.** Lỗi nhỏ còn lại: `docs/superpowers/specs/2026-12-26-dot-37/de-sau.md`.
 
 ## Đang chờ chủ SP
 
-- Khung v75: gửi xong thì chờ chủ SP xem.
-- Hai Case nhầm sẵn từ trước 32e: 321, 1027. Head đổi tay.
-- Chủ SP tự làm: danh sách sửa tay sau MT FIX (`viec-sua-tay-25-12.xlsx`), địa chỉ và SĐT ở Quản trị › Chi nhánh.
+**Khung v75**
+1. Hồ sơ Lớp: khung Công việc riêng ① (khuyên) hay cột trái ②.
+2. PA: nút "Kết thúc sớm…" ở PA theo quy chế cũng phải qua Head như Kết thúc PA? Khuyên có; chưa trả lời thì giữ như nay. HV "Không tiến bộ" có được xin kết thúc PA không? Khuyên có, Head là người quyết.
+3. Phân tích SOS mở sẵn 3 tháng gần nhất thay 2 tuần (lời 06/11)? Khuyên có; chưa trả lời thì bỏ việc 4 của 39c.
+4. Người theo dõi: Case, PA hiện tên người theo dõi của việc chính SOS (khuyên có); Chấm Test, Báo cáo PH không ai theo dõi, ẩn ô trống (khuyên có). Bốn câu còn lại ở `theo-doi.md` mục 4: theo khuyến nghị nếu không ý kiến.
+5. HV đổi lớp hoặc quay lại học: kỳ Kết quả PA kế đếm đủ 4 tuần (khuyên có) · xác nhận N492 · Đang theo dõi thêm một mẩu sau tên việc, khác N358 (khuyên có).
+
+**Sáu câu nhỏ từ Đợt 45, 46, đều khuyên "có":** HV quay lại học thì bỏ quyết định Bảo lưu / Dừng học đã tới tuần · người chỉ theo dõi việc Vận hành tự bỏ theo dõi · tin "Bạn thôi {lớp}" sau 30 ngày giữ tin, không cho bấm · tin nhập điểm cũ của lớp đã kết thúc còn 1 HV trống cho mở xem · HV quay lại học thì tính lại hạn Thêm PA của Case chưa có PA · chi nhánh chưa có TVV thì Head vẫn ghi được Kết quả báo PH.
+
+**Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
+
+## PTA tự chọn khi vẽ, đã nói hoặc cần nói với chủ SP
+
+Nhãn Ý thức nét đứt tới khi hết báo PH và họp · Lịch thi chỉ HV Fast Track · TVV xem HV của TVV khác thì chỉ đọc · Hồ sơ Lớp gọi "Chuyển đến / Chuyển đi" như Danh sách · nhãn Thiếu GV nằm trong ⋯ của lớp · Test của Head, GĐCN, Admin cũng mở tuần trước · Kết thúc PA được duyệt thì PA dừng, Case còn mở · bỏ "Sửa PA này" vì Tiếp tục đã thay · lần chỉ ghi nhận vi phạm nằm ở Lịch sử · giữ Thu hồi ở lần đã xử lý · bài L R W tuần này không còn ở Công việc, tuần sau mới là việc.
+
+Web có mà khung chưa vẽ, lúc code phải GIỮ: "Mở tất cả lớp" và lọc theo TVV ở Test (Head) · hai người cùng sửa một ô, "chưa lưu được, thử lại" ở Tiến độ và Báo cáo · ghi nhận xét GVCN một lần cho nhiều HV, ghi chú cho GV lớp mới, bổ trợ n buổi, Kỳ vọng FT lúc chốt cuối khoá · các nút báo "Mở như web đang dùng".
+
+## Phiên con
+
+Không phiên nào đang chạy, không PR nào mở. "Duplicate skills cleanup" `local_474beb08-61b4-44ac-993c-3011cb947a20`: đừng cất. "MT FIX" `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02`: chủ SP bảo giữ nguyên. PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở.
 
 ## Biết mà chưa làm
 
@@ -70,7 +75,8 @@ Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đ
 ## Mẹo
 
 - `plan.md` là LF và có đúng một `\r` lẻ phải giữ. `CLAUDE.md`, `trang-thai.md` (tối đa 80 dòng), `so-tay.md`, `ban-giao-pta.md`, `DESIGN.md` và phần lớn tệp trong thư mục spec là CRLF: sửa bằng Python `open(..., newline='')`, `PYTHONUTF8=1`.
-- `<S>` = `C:\Users\Admin\AppData\Local\Temp\claude\s\915078917240\scratchpad`, chép cái cần sang scratchpad của mình:
+- Đồ nghề mới nhất: `C:\Users\Admin\AppData\Local\Temp\claude\s\344720032761\scratchpad\v75\`: `lib.mjs` (chụp khung), `gop2/cuoi.mjs` (mở mọi màn, báo lỗi và tràn), `gop2/xem.mjs`, `quet-ten2.py`, `mo-gop.sh`, `gop-code.sh`, `de-bai-ve.md`, `de-bai-sua2.md`, `de-bai-ke-hoach.md`.
+- Đồ cũ `<S>` = `C:\Users\Admin\AppData\Local\Temp\claude\s\915078917240\scratchpad`, chép cái cần sang scratchpad của mình:
   - `mo-gop.sh <nhánh> "<tiêu đề>"`: đẩy, mở, gộp PR tài liệu; sau đó tự về main, pull, xoá nhánh. `gop-code.sh <PR> <sha đủ> <nhánh>`. `quet-ten2.py`: quét tên HV trước khi commit ("Xếp lịch" là báo nhầm).
   - `v75/lib.mjs`, `chup74b.mjs`, `ghep.py`: chụp tệp mockup và ghép ảnh. `v75/nen/`: chụp thêm màn web (`sh mo.sh` mở web dữ liệu giả ở cổng 4477 / 5477, `node chup.mjs '<lọc>' <số luồng>`, `sh tat.sh`; `them.py` đã chạy, không chạy lại). Thêm màn ở `canh.mjs`.
   - `chep/q.py "SELECT …"`: hỏi bản chép dữ liệu thật, chỉ đọc.

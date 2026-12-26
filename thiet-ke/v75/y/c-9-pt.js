@@ -1,4 +1,4 @@
-/* 9 · Phân tích › SOS: "Kỹ năng và phương án" thay "PA nào hiệu quả" */
+/* 9 · Phân tích › SOS: bảng con số đứng đầu, "Kỹ năng và phương án" (thay "PA nào hiệu quả") xuống dưới (N494) */
 const C = CHUNG.c, B = CHUNG.b;
 /* Mọi số trên màn đếm từ một danh sách lượt MT thật sự có tên: số nào bấm ra cũng đúng bấy nhiêu dòng.
    MB FT 101 đọc điểm ở nhóm B, lượt gần đây của lớp khác đọc màn Test, lượt cũ hơn là số mẫu tính từ tên */
@@ -78,17 +78,17 @@ function soLieu(ds) {
 }
 function vePt(goc, vai) {
   const v = $('#pt-vung', goc), than = v.lastElementChild.previousElementSibling, bpxl = vai === 'BPXL', TAT = dungLuot(), TAT_TH = dungTh(), cu = $('#khoi-pa', goc), thay = khoi(), th = khoiTh(), the = $('.grid', than), bang = $('table', than), hangLoc = $('[data-hd=pt-hang-loc]', goc);
-  cu.remove(); if (!bpxl) { the.after(thay); than.after(th); } th.hidden = true; than.classList.add('c-than-pt');
+  cu.parentElement.children.length === 1 ? cu.parentElement.remove() : cu.remove(); if (!bpxl) { than.append(thay); than.after(th); } th.hidden = true; than.classList.add('c-than-pt');
   if (bpxl) { the.lastElementChild.remove(); the.classList.replace('lg:grid-cols-6', 'lg:grid-cols-5'); const [h1, h2] = $$('thead tr', bang); h1.lastElementChild.remove(); [...h2.children].slice(-4).forEach((x) => x.remove()); $$('col', bang).slice(-4).forEach((x) => x.remove()); }
-  /* phạm vi: chi nhánh mình phụ trách ; GĐCN, BPXL thêm Toàn hệ thống. BPXL mở ra ở chi nhánh của mình (N218) */
-  const PV = /Head|Admin/.test(vai) ? 'Cả hai' : 'Toàn hệ thống', CNS = ['', 'MB', 'CP'], st = { cn: bpxl ? 1 : 0, tu: 'W3 JUN', den: DL.tuan, het: false, cach: 'Tuần' }, oPv = html('<span class="k-moi c-pv"></span>'); $(':scope > span.contents', hangLoc).replaceWith(oPv);
-  const vePv = () => { oPv.innerHTML = doan('Phạm vi', [PV, 'MB', 'CP'], st.cn, 'pv'); $$('[data-pv]', oPv).forEach((b) => b.addEventListener('click', () => { st.cn = +b.dataset.pv; vePv(); veHet(); $(`[data-pv="${st.cn}"]`, oPv).focus(); })); };
+  /* chi nhánh: cùng nút với mọi trang, đứng đầu hàng lọc. BPXL mở ra ở chi nhánh của mình (N218) */
+  const st = { cn: bpxl ? 'MB' : '', tu: 'W3 JUN', den: DL.tuan, het: false, cach: 'Tuần' }, oPv = html('<span class="contents"></span>'); $(':scope > span.contents', hangLoc).remove(); hangLoc.prepend(oPv);
+  const vePv = () => oPv.replaceChildren(C.nutCn(['MB', 'CP'], st.cn, (x) => { st.cn = x; vePv(); veHet(); $('.o-cn', oPv).focus(); }));
   const [nTat, nKhoang] = $$('[data-hd=pt-thoi-gian] button[aria-pressed]', goc), oTu = $('input[aria-label="Tuần bắt đầu"]', goc), oDen = $('input[aria-label="Tuần kết thúc"]', goc), hopO = oTu.closest('.inline-flex'), LT = [nKhoang.className, nTat.className];
   const veTg = () => { [nTat, nKhoang].forEach((b, i) => { const bat = st.het === !i; b.className = LT[bat ? 0 : 1]; b.setAttribute('aria-pressed', bat); }); hopO.hidden = st.het; oTu.value = st.tu; oDen.value = st.den; [oTu, oDen].forEach((o) => o.removeAttribute('title')); };
   nTat.addEventListener('click', () => { st.het = true; veTg(); veHet(); }); nKhoang.addEventListener('click', () => { st.het = false; veTg(); veHet(); });
   /* gõ mã tuần ; gõ sai hoặc ngược thì trả lại tuần cũ */
   [[oTu, 'tu'], [oDen, 'den']].forEach(([o, k]) => o.addEventListener('change', () => { const n = soT(o.value), kia = soT(k === 'tu' ? st.den : st.tu); if (n == null || (k === 'tu' ? n > kia : n < kia)) bao(n == null ? 'Gõ mã tuần, ví dụ W1 AUG' : 'Tuần bắt đầu phải trước tuần kết thúc'); else st[k] = tuanT(n); veTg(); veHet(); }));
-  const trong = (o) => (!st.cn || o.lop.startsWith(CNS[st.cn])) && (st.het || (o.so >= soT(st.tu) && o.so <= soT(st.den))), mo1 = new Set(), tb = $('tbody', bang), cot = (o) => (bpxl ? o.slice(0, 13) : o), VACH = [0, 5, 8, 13];
+  const trong = (o) => (!st.cn || o.lop.startsWith(st.cn)) && (st.het || (o.so >= soT(st.tu) && o.so <= soT(st.den))), mo1 = new Set(), tb = $('tbody', bang), cot = (o) => (bpxl ? o.slice(0, 13) : o), VACH = [0, 5, 8, 13];
   const nutX = [...$$('button', than)].filter((b) => /^(Tuần|Đợt Test|Lớp)$/.test(b.textContent.trim())), demX = $$('span', than).find((s) => s.textContent.trim() === '2 tuần'), LX = nutX.map((b) => b.className), nhoThe = [...the.children].map((o) => o.lastElementChild), tenThe = [...the.children].map((o) => o.firstElementChild.textContent.replace(/ ·.*/, ''));
   const veHet = () => { const ds = TAT.filter(trong), tong = soLieu(ds), n = tong.map((x) => x.length), K = KHO(the);
     [0, 1, 2, 3, 4, 15].slice(0, the.children.length).forEach((c, i) => { const o = the.children[i], b = $('.chi-so-gt', o); b.innerHTML = `${n[c] ? K.nut(tong[c], tenThe[i], 'c-to') : '<span class="c-to0">0</span>'}${c > 0 && c < 4 && n[0] ? `<small class="text-[13px] font-medium text-[color:var(--text-dim)]">${tyLe(n[c], n[0])} %</small>` : ''}`; if (!i) nhoThe[i].textContent = `${new Set(ds.map((l) => l.ten)).size} HV`; if (i === 5) nhoThe[i].textContent = `trên ${n[14]} Case`; }); K.noi();

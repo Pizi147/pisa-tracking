@@ -1,4 +1,4 @@
-/* 2 · Khung việc có bảng riêng: Chốt lộ trình, Chốt cuối khoá, Phân công GV, Xếp lịch MT, Bổ sung hồ sơ, Xét kỳ vọng, Báo cáo PH.
+/* 2 · Khung việc có bảng riêng: Chốt lộ trình, Phân công GV, Xếp lịch MT, Bổ sung hồ sơ, Xét kỳ vọng, Báo cáo PH.
    Bảng và ô nhập chép từ web nay (nen/viec-*.html) ; khối đầu, Mô tả, Tuyến, Bình luận, Nhật ký là khung chung (A.VE.viec ở c-0-chung.js).
    Mỗi hàm nhận khung đang mở (p), trả { moTa, phu, than, chan, lam, doi, go, roi } ; trạng thái nằm ở v.r của dòng việc nên đóng khung mở lại vẫn còn. */
 const C = CHUNG.c, A = CHUNG.A, B = CHUNG.b, NAY = DL.nay, T = A.thoat;
@@ -49,16 +49,6 @@ const chotLoTrinh = (p, { da }) => {
     lam: { hoSo: (pn, t) => C.moHv(t), lopMoi: (pn, t, b) => C.chon(b, 'Lớp mới', LOP_MOI(r.em[t].bt, lop).map((x) => [x, x]), r.em[t].lop, (x) => sua(pn, t, { lop: x })), tuan: (pn, t, b) => C.chon(b, 'Tuần', TUAN.map((x) => [x, x]), r.em[t].tuan, (x) => sua(pn, t, { tuan: x })),
       nhap: (pn) => { const n = con.filter((t) => r.em[t].sua).length, lui = luu(pn, '', () => con.forEach((t) => { const e = r2().em[t]; if (e.sua) { e.sua = 0; e.nhap = 1; } }), `Lưu nháp ${n} HV`); bao(`✓ Đã lưu nháp ${n} HV`, lui); },
       chot: (pn) => { const f = () => { const x = r2(); x.da = [...x.da, ...chot.map((t) => [t, { ...x.em[t] }])]; x.tich = []; x.kq = chot.length; }; if (chot.length === con.length) return p.k.doi(pn, p, `Chốt lộ trình · ${lop}`, f); luu(pn, '', f, `Chốt ${chot.length} HV`); p.luotChot = A.lui; A.lai(pn); } } };
-};
-/* GVCN xem Final và hướng Head chốt, ghi nhận xét từng HV */
-const cuoiKhoa = (p, { da }) => {
-  const { v } = p, lop = v.lops[0], ds = HVLOP(lop), r = kho(p, () => ({ nx: {} })), g = lay(NEN('viec-lotrinh')), bang = $('.ck-lg', g), mau = $$('.ck-g', bang)[2].cloneNode(true), r2 = () => p.v.r[p.hv || '-'], conLai = ds.filter((t) => !r.nx[t]).length;
-  $('.ck-bar', g).remove(); gan(bang, { 'data-k': 'doc' }); $$('.ck-g', bang).forEach((x) => x.remove()); const h0 = $$('.ck-th > span', bang); doiChu(h0[2], 'Hướng · Head chốt'); doiChu(h0[3], 'Nhận xét'); h0[4].remove();
-  ds.forEach((t) => { const h = mau.cloneNode(true); dauHang(h, t, final(lop, t)); $('.ck-tick', h).innerHTML = ''; const s = $('.ck-bt', h); s.className = 'ck-hd'; s.innerHTML = '<span class="text-dim">Head chưa chốt</span>'; const n = $('.ck-lop', h); n.className = 'ck-nx'; n.innerHTML = `<textarea class="field w-full c4-nx" rows="1" data-o="nx" data-ten="${t}" aria-label="Nhận xét · ${t}" placeholder="Nhận xét">${T(r.nx[t] || '')}</textarea>${dau(p, 'nx:' + t)}`; $('.ck-tuan', h).remove(); bang.append(h); });
-  return { moTa: `Ghi nhận xét cho từng HV của <b>${lop}</b>. Head chọn lớp kế tiếp.`, phu: [lop, `${ds.length - conLai}/${ds.length} HV đã có nhận xét`], than: g.innerHTML,
-    chan: da ? '' : `${trai(conLai ? `còn ${conLai}/${ds.length} HV` : '')}${nutChinh('xongNx', 'Hoàn thành', !!conLai)}`,
-    doi: (pn, o) => { if (o.dataset.o !== 'nx') return; const t = o.dataset.ten, m = o.value.trim(); if (m !== (r.nx[t] || '')) A.sauBam(() => luu(pn, 'nx:' + t, () => { r2().nx[t] = m; }, `Ghi nhận xét · ${t}`)); },
-    lam: { hoSo: (pn, t) => C.moHv(t), xongNx: (pn) => p.k.doi(pn, p, `Chốt cuối khoá · ${lop}`) } };
 };
 
 /* ---- Phân công GV: chọn là lưu ; đủ GV thì việc tự xong, danh sách lớp hết nhãn Thiếu GV ---- */
@@ -152,4 +142,4 @@ const baoCao = (p, { da }) => {
       luuBc: (pn) => { const f = () => { const x = r2(); x.em[hv].moi = 0; x.xong = [...x.xong, hv]; }; if (cuoi) return p.k.doi(pn, p, `Báo cáo PH · ${lop}`, f); const lui = luu(pn, '', f, `Lưu báo cáo · ${hv}`); if (ke) { p.hvBc = ke; p.tabBc = 'Chung'; A.lai(pn); $('.pn-than', pn).scrollTop = 0; } bao(`✓ Đã lưu · ${hv}`, () => { p.hvBc = hv; lui(); }); } } };
 };
 
-C.RUOT = [[/^Chốt lộ trình/, chotLoTrinh], [/^Chốt cuối khoá/, cuoiKhoa], [/^Phân công GV/, phanCong], [/^Xếp lịch MT/, xepMt], [/^Bổ sung hồ sơ/, boSung], [/^Xét kỳ vọng/, xetKv], [/^Báo cáo PH/, baoCao]];
+C.RUOT = [[/^Chốt lộ trình/, chotLoTrinh], [/^Phân công GV/, phanCong], [/^Xếp lịch MT/, xepMt], [/^Bổ sung hồ sơ/, boSung], [/^Xét kỳ vọng/, xetKv], [/^Báo cáo PH/, baoCao]];

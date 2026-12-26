@@ -26,13 +26,7 @@ Một người không phải người vẽ bấm 34 màn: 33 lỗi, đã sửa. 
 
 ## Chủ SP quyết
 
-Đã quyết (N493): Danh sách = cột ô tích bên trái · Duyệt = hai cột.
-
-Còn chờ:
-1. Hồ sơ Lớp: ① khung Công việc riêng (khuyên) hay ② cột phải.
-2. HV đổi lớp hoặc quay lại học: kỳ Kết quả PA kế có khi chỉ còn 1 tuần. Khuyên đếm đủ 4 tuần từ hạn vừa đặt.
-3. Xác nhận N492: nút Khôi phục vi phạm máy tự rút; xoá kỹ năng rồi Hoàn tác thì rút Case chưa ai làm.
-4. Đang theo dõi thêm một mẩu sau tên việc (bậc, MT, lớp mới), khác N358 "chỉ tên việc chính". Khuyên thêm.
+Đã quyết: N493, N494 (`plan.md`). Câu còn chờ: `docs/pta/ban-giao-pta.md` mục "Đang chờ chủ SP". Lần 2 (N494) sửa theo ý chủ SP, không soi lại theo vai.
 
 ## PTA đã chọn, không ý kiến thì giữ
 
