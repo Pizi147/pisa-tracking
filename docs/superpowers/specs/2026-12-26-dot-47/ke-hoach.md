@@ -41,4 +41,4 @@ Luật: `plan.md` N499, N500. Không thuộc khung v75, làm được ngay. Opus
 2. Đổi Target xong chỉ báo "Đã lưu", không có Hoàn tác, với mọi vai (trái K5); hướng dẫn của Head lại ghi "có Hoàn tác".
 3. Hoàn tác phân công GV, đổi mốc hoặc huỷ lịch đổi GV ở lớp đã kết thúc: không hỏi "Mở lại lớp" (`phanCongGv.ts:653, 670, 709`), như Head.
 4. Thêm phép kiểm: HV ghi danh ở hai chi nhánh; Admin kết thúc lớp có HV hẹn chuyển từ chi nhánh khác tới.
-5. Chờ chủ SP: Admin có chốt Cuối khoá không ("kỳ cuối khoá" ở N499 ①); có cần ô sửa ghi chú lớp, ghi chú lộ trình không.
+5. Chốt Cuối khoá vẫn của Head (chủ SP 26/12: không hề nói "kỳ cuối khoá", chữ đó do PTA viết). Chưa có ô sửa ghi chú lớp, ghi chú lộ trình cho vai nào; chỉ làm khi chủ SP cần.

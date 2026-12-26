@@ -39,6 +39,8 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 **Đợt 47** (`docs/superpowers/specs/2026-12-26-dot-47/ke-hoach.md`): 47a đã xin mở phiên cloud (`task_74b44986`, nhánh `claude/dot-47a-bo-viec-nhac`); **47b ĐÃ VÀO MAIN 26/12 (#3561)**, check 9745 đạt, rà bảo mật đạt; việc sót ở cuối kế hoạch, mục "Để sau". 47a: PR nháp về thì đọc diff rồi gộp. Cloud đã push được. Đọc phiên cloud bằng `mcp__claude-code-remote__list_events`.
 
+**Đợt 49** (`docs/superpowers/specs/2026-12-26-dot-49/ke-hoach.md`, N503, N504): 49a thông báo và GVCN trả lại vi phạm, giao cloud, nhánh `claude/dot-49a-thong-bao`. **N505 chương trình tuỳ chỉnh:** đang vẽ mockup, chưa duyệt. Số kế: **N506**, **Đợt 50** (N502, Đợt 48 của phiên giảm compute, PR 3563).
+
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 
 ## PTA tự chọn khi vẽ, đã nói hoặc cần nói với chủ SP
