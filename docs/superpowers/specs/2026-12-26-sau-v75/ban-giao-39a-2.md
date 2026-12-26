@@ -26,16 +26,21 @@ Bài L R W thi tuần này không còn trong Công việc tới thứ Hai tuần
 5. Dòng Chấm Test không có tuần không gộp, bấm mở panel. Lớp vừa chấm xong đứng riêng ở cuối mục.
 6. Admin chưa có ô "Chọn người" (khung có vẽ). Đã xong của Admin không theo góc nhìn (PTA ⑤).
 7. Admin: Của GV đếm theo từng GV, Tất cả gộp theo lớp, nên Của GV có thể **nhiều dòng hơn** Tất cả (dữ liệu mẫu: 22 và 16 dòng; quá hạn 14 và 6). Đúng kế hoạch, nhưng dễ gây hỏi. Khuyên: cho Của GV gộp như Tất cả.
-8. `DESIGN.md` dòng 146 (panel 800 / 768) cần sửa thành 720.
+8. `DESIGN.md` CV2: đã sửa thành 720 lúc rà.
 9. Năm ô kỹ năng: muốn ghi "Đạt", "Chờ Head duyệt" như khung thì máy chủ phải trả thêm dữ liệu.
 10. Khối đầu panel: kẻ giữa hàng Phụ trách và Theo dõi theo góp ý B1, khung không vẽ. Ngày để độ đậm thường như khung (kế hoạch ghi 600).
 11. Viết Báo cáo PH còn 720 (trước 960), cột HV 240 → 200. Bảng "Case & phương án" xuống dòng thay vì cắt chữ.
 12. `docs/cam-nang/noi-dung/gv.mjs:34` còn "Chấm bài › Speaking chấm chung": để đợt cập nhật cẩm nang.
-13. Phiên không có skill `thiet-ke` và `kiem.mjs`: phần máy kiểm giao diện là **KHÔNG KIỂM ĐƯỢC**, theo K15 là chưa đạt. PTA chạy `kiem.mjs --tu 1280 --bo 63,19` trên các tệp web của PR trước khi gộp.
+13. Máy kiểm `kiem.mjs --tu 1280 --bo 63,19` đã chạy lúc rà: 52 phải sửa, 26 nên xem; `origin/main` 51 và 26. Chỗ thêm duy nhất là thẻ bọc ô đổi người chấm (chỉ chặn bấm lan ra dòng, bên trong là nút thật).
 
 ## Đã xem trên app
-Dữ liệu mẫu. Tối 1440: GVCN, GV L R W, GV Speaking, TVV, Head (Của GV, panel), Admin ba góc nhìn, Hồ sơ Lớp, thi thật. Tối 1280: GVCN, GV Writing. Sáng: GVCN 1440, Admin 1280, thi thật 1280. Không lỗi console, không trượt ngang. Ô đổi người chấm trong dòng xem bằng dữ liệu giả ở trình duyệt vì dữ liệu mẫu không có ca này; **chưa bấm lưu thật**.
+Dữ liệu mẫu. Tối 1440: GVCN, GV L R W, GV Speaking, TVV, Head (Của GV, panel), Admin ba góc nhìn, Hồ sơ Lớp, thi thật. Tối 1280: GVCN, GV Writing. Sáng: GVCN 1440, Admin 1280, thi thật 1280. Không lỗi console, không trượt ngang. Ô đổi người chấm trong dòng xem bằng dữ liệu giả ở trình duyệt vì dữ liệu mẫu không có ca này; lúc rà đã dựng lớp vừa đổi GV trên dữ liệu mẫu, bấm lưu và Hoàn tác đều đúng.
 Chưa mở được: panel Nhập điểm trên trang Test (chỉ mở bằng link cũ `diem-lop`).
+
+## Rà trước khi gộp, đã sửa
+- Khung 720 làm danh sách rộng hơn 560 px nên tên người phụ trách dưới mã lớp bị cắt, mất ▾ ở 1440: nay ghi tên gọn.
+- Ô đổi người chấm trên dòng của chính mình bị cắt ("Cao K…"): nay ghi "Bạn ▾", tên đủ khi rê chuột.
+- Dòng Chấm Test nhiều lớp: hộp Đổi người chấm ghi thêm mã lớp.
 
 ## Tốc độ
 Cùng bộ dữ liệu mẫu, main 4e7ab8832 và nhánh, trung vị 7 lần gọi. Không đo trên `mig.sqlite` (máy cloud không có).
