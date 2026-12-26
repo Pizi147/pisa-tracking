@@ -3,11 +3,15 @@
  * tab Phân tích lớp. Dữ liệu thử dựng trong giao dịch rồi ROLLBACK (`thu`).
  */
 export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; assert: any; assertThrows: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string }) {
-  const { check, assert, conn, P, TODAY, addDays } = t;
+  const { check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays } = t;
   const nguCanh = await import('../platform/nguCanhRequest.ts');
   const { xoaNho } = nguCanh;
   const { capDiemPa, moiHvMotCap, demCap } = await import('../phanTich/capDiemPa.ts');
   const { paTotNhat, tiLeCap } = await import('../../../shared/domain/phanTich.ts');
+  const { kyNangPa, oKyNangPa } = await import('../phanTich/kyNangPa.ts');
+  const { tongHop } = await import('../phanTich/tongHop.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { createApp } = await import('../app.ts');
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const util: any = await import('../util.ts');
@@ -16,7 +20,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
   const chay = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const cn = (ma: string) => get('SELECT id FROM branches WHERE code = ?', ma).id as number;
-  const MB = cn('MB');
+  const [MB, CP] = [cn('MB'), cn('CP')];
   const NOW = new Date().toISOString();
   const T2 = week.mondayOf(TODAY) as string;
   const ngay = (n: number) => addDays(T2, n);
@@ -181,4 +185,107 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     bang(paTotNhat([d('a', 4, 4)]), null, 'chưa đủ 5');
     bang([tiLeCap(d('a', 2, 3)), tiLeCap(d('b', 3, 6)), tiLeCap(d('c', 2, 7))], [null, 50, 29], 'tiLeCap');
   });
+
+  // ---------------------------------------------------------------- việc 2 · màn 9
+  console.log('\n39c — kỹ năng × phương án (Phân tích › SOS)');
+  const loc = (o: Record<string, unknown> = {}) => ({ ct: 'ft' as const, soTuan: 26, ...o }) as any;
+  const xem9 = (o: Record<string, unknown> = {}, p = P.admin) => { xoaNho(); return kyNangPa(p, loc(o)); };
+  const o9 = (kn: string, dong: string, cot: string, o: Record<string, unknown> = {}, p = P.admin) => { xoaNho(); return oKyNangPa(p, { ...loc(o), kn, dong, cot }); };
+  const hang9 = (kn: string, o: Record<string, unknown> = {}, p = P.admin) => xem9(o, p).hang.find((h) => h.kn === kn)!;
+
+  check('KP-1 · bộ demo: mọi kỹ năng × dòng × cột, số ở bảng = n = số dòng mở ra, không trùng', () => {
+    let dem2 = 0;
+    for (const ct of ['ft', 'thuong'] as const) {
+      const kq = xem9({ ct });
+      if (ct === 'ft') bang(kq.hang.map((h) => h.kn), ['listening', 'reading', 'writing1', 'writing2', 'speaking'], 'Fast Track đủ năm hàng');
+      for (const h of kq.hang) {
+        const dong: [string, any][] = [['', h], ...h.pa.map((x): [string, any] => [`pa:${x.ma}`, x]), ...h.nhom.map((x): [string, any] => [`nhom:${x.ma}`, x]), ...(h.khongPa ? [['khong-pa', h.khongPa] as [string, any]] : [])];
+        assert(h.nhom.reduce((n, x) => n + x.hv, 0) >= h.hv && h.pa.every((x) => x.hv <= h.hv && x.sau <= x.hv && x.tang <= x.sau), `${h.kn}: dòng con`);
+        for (const [k, x] of dong) for (const cot of ['hv', 'sau', 'tang', 'dat']) {
+          const r = o9(h.kn, k, cot, { ct });
+          assert(r.n === x[cot] && r.rows.length === r.n && new Set(r.rows.map((y) => y.id)).size === r.n, `${ct} ${h.kn} ${k} ${cot}: bảng ${x[cot]}, n ${r.n}, dòng ${r.rows.length}`);
+          if (r.n) dem2++;
+        }
+      }
+    }
+    assert(dem2 > 10, `demo phải có số để so (${dem2})`);
+    assertThrows(() => o9('listening', 'pa:la', 'hv'), /Không tìm thấy dòng này/);
+    assertThrows(() => o9('listening', '', 'la'), /không hợp lệ/);
+  });
+
+  /** n HV có PA `kind` Listening, đã có MT sau (tăng khi `tang`). */
+  const nhieuPa = (lop: number, n: number, o: { kind?: string; tang?: boolean; nhom?: string; moTa?: string; md?: number } = {}) => Array.from({ length: n }, () => {
+    const h = hvMoi(lop); mt(h, lop, 2, -42); mt(h, lop, 3, -14, o.tang === false ? {} : { listening: 5.5 }); pa(ca(h, 'listening', { nhom: o.nhom }), -35, { kind: o.kind, moTa: o.moTa }); return h;
+  });
+  check('KP-2 · dưới 5 HV có MT sau thì không có phương án tốt nhất; HV thứ 5 thì có', () => thu(() => {
+    const X = lopFt('MB FT 39A');
+    nhieuPa(X, 4);
+    bang([hang9('listening', { classId: X }).totNhat, hang9('listening', { classId: X }).sau], [null, 4], '4 HV');
+    nhieuPa(X, 1);
+    bang(hang9('listening', { classId: X }).totNhat, { ma: 'tutor', nhan: 'Kèm 1-1 với GV', hv: 5, sau: 5, tang: 5, dat: 0 }, '5 HV');
+  }));
+  check('KP-4 · Case không PA chỉ vào dòng "Không có PA" · chưa chọn nhóm vào dòng riêng · "Khác" gộp một dòng, mở ra thấy tên GV đặt', () => thu(() => {
+    const X = lopFt('MB FT 39A');
+    nhieuPa(X, 1); nhieuPa(X, 1, { kind: 'other_proposal', moTa: 'Câu lạc bộ nói — A', nhom: 'student.listening.language' }); nhieuPa(X, 1, { kind: 'other_proposal', moTa: 'Đọc cặp đôi — B' });
+    const truoc = hang9('listening', { classId: X });
+    const h = hvMoi(X); mt(h, X, 2, -42); mt(h, X, 3, -14, { listening: 6 }); ca(h, 'listening');
+    const sau = hang9('listening', { classId: X });
+    bang([truoc.khongPa, sau.khongPa], [null, { hv: 1, sau: 1, tang: 1, dat: 1 }], 'Không có PA');
+    bang([sau.hv, sau.sau], [truoc.hv, truoc.sau], 'dòng kỹ năng không đổi');
+    bang(sau.pa.map((x) => [x.ma, x.nhan, x.hv]), [['tutor', 'Kèm 1-1 với GV', 1], ['other_proposal', 'Khác', 2]], 'loại PA');
+    bang(sau.nhom.map((x) => [x.ma, x.hv]), [['student.listening.language', 1], ['chua', 2]], 'nhóm nguyên nhân');
+    bang(o9('listening', 'pa:other_proposal', 'hv', { classId: X }).rows.map((r) => r.sub).sort(), ['Câu lạc bộ nói · MT2 5.0 → MT3 5.5', 'Đọc cặp đôi · MT2 5.0 → MT3 5.5'], 'tên GV đặt');
+    const t2 = o9('listening', '', 'tang', { classId: X });
+    bang([t2.kieu, (t2.rows[0] as any).tangGiam.truoc, (t2.rows[0] as any).tangGiam.sau.v], ['tang-giam', { mt: 2, v: 5 }, 5.5], 'khung Trước · Sau · Chênh');
+  }));
+  check('KP-5 · PA bắt đầu đúng thứ Hai `tu`, đúng Chủ nhật tuần `den` nằm trong; lệch thêm một ngày thì ngoài', () => thu(() => {
+    const X = lopFt('MB FT 39A');
+    for (const n of [-36, -35, -22, -21]) pa(ca(hvMoi(X), 'reading'), n);
+    bang(hang9('reading', { classId: X, tu: ngay(-35), den: ngay(-28) }).hv, 2, 'hai biên');
+  }));
+  check('KP-6 · lọc GV: chỉ Case người đó phụ trách; GV ngoài chi nhánh người xem → mọi số 0', () => thu(() => {
+    const X = lopFt('MB FT 39A'); const gv = P.lrTeacher.userId;
+    pa(ca(hvMoi(X), 'reading', { gv }), -21); pa(ca(hvMoi(X), 'reading'), -21);
+    bang(hang9('reading', { classId: X, gv }).hv, 1, 'Case của GV');
+    const ngoai = get(`SELECT g.user_id AS id FROM user_roles g WHERE g.status = 'active' AND g.branch_id = ? AND NOT EXISTS (SELECT 1 FROM user_roles k WHERE k.user_id = g.user_id AND k.branch_id IS NOT ?) LIMIT 1`, CP, CP)?.id;
+    assert(ngoai, 'demo phải có người chỉ ở CP'); assert(xem9({ gv: ngoai }, P.mbManager).hang.every((h) => h.hv + h.sau + h.tang + h.dat === 0), 'GV chi nhánh khác');
+  }));
+  check('KP-7 · Dưới kỳ vọng: số ở bảng = cột kỹ năng của bảng con số = số dòng mở ra; có điểm ≥ dưới; không thêm câu cho Tổng hợp', () => {
+    for (const ct of ['ft', 'thuong'] as const) {
+      xoaNho();
+      const kq = tongHop(P.admin, { ct, soTuan: 26, theo: 'tuan' });
+      const kns = Object.entries(kq.kyNang);
+      assert(kns.length > 0 && kns.every(([, x]) => x.co >= x.duoi), `${ct}: ${JSON.stringify(kq.kyNang)}`);
+      if (ct === 'ft') bang(kns.filter(([k]) => k !== 'x').every(([k, x]) => x.duoi === kq.tong[`kn:${k}`]), true, 'cùng cột kn:');
+      for (const [k, x] of kns) { const r = o9(k, '', 'duoi', { ct }); bang([r.n, r.rows.length], [x.duoi, x.duoi], `${ct} ${k}`); }
+    }
+  });
+  await (async () => {
+    /* Không bọc giao dịch: máy chủ HTTP tự cuộn giao dịch bỏ dở. DB của tệp này là bản chép riêng. */
+    const may = createApp().listen(0);
+    try {
+      const X = lopFt('MB FT 39A'), Y = lopFt('CP FT 39B', CP), h = hvMoi(null);
+      ghiDanh(h.sid, X, -140, -25); ghiDanh(h.sid, Y, -24); mt(h, X, 2, -42); pa(ca(h, 'speaking'), -35);
+      const bp = accounts.createAccount(P.admin, { email: `pt39c${accounts.EMAIL_SUFFIX}`, password: 'matkhau-39c', fullName: 'Thử PT Xếp lịch', roles: [{ role: 'scheduler', branches: ['MB'] }] }).userId;
+      const tvv = get(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' LIMIT 1`)?.id;
+      const cong = (may.address() as any).port as number;
+      const vao = async (userId: number) => ((await fetch(`http://127.0.0.1:${cong}/api/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId }) })).headers.get('set-cookie') ?? '').split(';')[0];
+      const goi = async (cookie: string, url: string) => { const r = await fetch(`http://127.0.0.1:${cong}/api${url}`, { headers: { cookie } }); return { status: r.status, json: await r.json().catch(() => null) as any }; };
+      const O = '/phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=speaking&dong=&cot=hv';
+      await checkAsync('KP-3 · HTTP: BPXL, GVCN, TVV gọi hai đường đều 403; Head MB hỏi CP 403; Head MB thấy HV có PA làm ở MB dù nay học CP', async () => {
+        for (const [ten, id] of [['BPXL', bp], ['GVCN', P.coreTeacher.userId], ['TVV', tvv]] as const) {
+          assert(id, `thiếu tài khoản ${ten}`);
+          const ck = await vao(id);
+          for (const u of ['/phan-tich/ky-nang-pa?ct=ft', O]) { const r = await goi(ck, u); assert(r.status === 403, `${ten} ${u}: ${r.status}`); }
+        }
+        const mb = await vao(P.mbManager.userId), cp = await vao(P.cpManager.userId);
+        assert((await goi(mb, `/phan-tich/ky-nang-pa?ct=ft&branchId=${CP}`)).status === 403, 'MB hỏi CP');
+        const [a, b] = [await goi(mb, O), await goi(cp, O)];
+        assert(a.status === 200 && a.json.rows.some((r: any) => r.id === h.sid), 'MB thấy PA làm ở MB');
+        assert(b.status === 200 && !b.json.rows.some((r: any) => r.id === h.sid), 'CP không nhận PA làm ở MB');
+        const bang9 = await goi(mb, '/phan-tich/ky-nang-pa?ct=ft&tg=26');
+        assert(bang9.status === 200 && bang9.json.hang.find((x: any) => x.kn === 'speaking').hv === a.json.n, 'bảng = danh sách');
+      });
+    } finally { may.close(); xoaNho(); }
+  })();
 }

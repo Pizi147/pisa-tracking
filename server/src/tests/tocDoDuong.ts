@@ -104,6 +104,11 @@ export const DUONG_DO: MucDo[] = [
     maChuDich: { GVCN: 403 },
   },
   { trang: 'Phân tích QL', vai: ['QL', 'QT'], url: '/phan-tich/hieu-qua-pa?tg=26' },
+  /* 39c: Kỹ năng và phương án — bảng + hai kiểu danh sách mở từ ô (`tang` = khung Trước · Sau, `duoi` = cùng tập bảng con số). */
+  { trang: 'Phân tích QL', vai: ['QL', 'QT', 'GVCN'], url: '/phan-tich/ky-nang-pa?ct=ft&tg=26', maChuDich: { GVCN: 403 } },
+  { trang: 'Phân tích QL', vai: ['QT'], url: '/phan-tich/ky-nang-pa?ct=thuong&tg=26' },
+  { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=tang' },
+  { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=duoi' },
   {
     trang: 'Phân tích QL', vai: ['QL', 'QT', 'GVCN'], url: '/phan-tich/y-thuc',
     maChuDich: { GVCN: 403 },
@@ -888,6 +893,14 @@ export const TRAN: Record<string, number> = {
   'QL /phan-tich/hieu-qua-pa': 21,
   'QT /phan-tich/hieu-qua-pa': 21,
   'GVCN /phan-tich/hieu-qua-pa': 14,
+  'QL /phan-tich/ky-nang-pa?ct=ft&tg=26': 21,   // 39c: đo 11
+  'QT /phan-tich/ky-nang-pa?ct=ft&tg=26': 21,   // 39c: đo 11
+  'GVCN /phan-tich/ky-nang-pa?ct=ft&tg=26': 12,   // 39c: đo 2
+  'QT /phan-tich/ky-nang-pa?ct=thuong&tg=26': 21,   // 39c: đo 11
+  'QL /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=tang': 21,   // 39c: đo 11
+  'QT /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=tang': 21,   // 39c: đo 11
+  'QL /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=duoi': 23,   // 39c: đo 13
+  'QT /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=duoi': 23,   // 39c: đo 13
   'QL /phan-tich/hieu-qua-pa?tg=26': 21,
   'QT /phan-tich/hieu-qua-pa?tg=26': 21,
   'QL /phan-tich/y-thuc': 21,
@@ -1807,6 +1820,14 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /phan-tich/hieu-qua-pa': 200,   // đo 150
   'QT /phan-tich/hieu-qua-pa': 290,   // đo 223
   'GVCN /phan-tich/hieu-qua-pa': 51,   // đo 1
+  'QL /phan-tich/ky-nang-pa?ct=ft&tg=26': 849,   // 39c: đo 653
+  'QT /phan-tich/ky-nang-pa?ct=ft&tg=26': 1419,   // 39c: đo 1091
+  'GVCN /phan-tich/ky-nang-pa?ct=ft&tg=26': 51,   // 39c: đo 1
+  'QT /phan-tich/ky-nang-pa?ct=thuong&tg=26': 839,   // 39c: đo 645
+  'QL /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=tang': 762,   // 39c: đo 586
+  'QT /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=tang': 1282,   // 39c: đo 986
+  'QL /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=duoi': 1083,   // 39c: đo 833
+  'QT /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=duoi': 1896,   // 39c: đo 1458
   'QL /phan-tich/hieu-qua-pa?tg=26': 200,   // đo 150
   'QT /phan-tich/hieu-qua-pa?tg=26': 302,   // đo 232
   'QL /phan-tich/y-thuc': 605,   // đo 465

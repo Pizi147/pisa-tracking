@@ -157,6 +157,7 @@ import * as bangSvc from '../worklist/bangChiNhanh.ts';
 import * as tongHopSvc from '../phanTich/tongHop.ts';
 import * as xuatMtSvc from '../phanTich/xuatMt.ts';
 import * as hieuQuaPaSvc from '../phanTich/hieuQuaPa.ts';
+import * as kyNangPaSvc from '../phanTich/kyNangPa.ts';
 import * as yThucPhanTichSvc from '../phanTich/yThucPhanTich.ts';
 import * as giaoVienPtSvc from '../phanTich/giaoVien.ts';
 import * as vanHanhSvc from '../phanTich/vanHanh.ts';
@@ -1069,6 +1070,17 @@ api.get('/phan-tich/hieu-qua-pa/o', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return hieuQuaPaSvc.oHieuQuaPa(principalOf(req), {
     ...filterHieuQuaPaOf(req), dong: qStr(req, 'dong') ?? '', cot: qStr(req, 'cot') ?? '',
+  });
+}));
+/* 39c: Kỹ năng và phương án (thay khối "PA nào hiệu quả") — cùng bộ lọc với Hiệu quả PA; quyền thật của người gọi, không mở thêm cho Xếp lịch. */
+api.get('/phan-tich/ky-nang-pa', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return kyNangPaSvc.kyNangPa(principalOf(req), filterHieuQuaPaOf(req));
+}));
+api.get('/phan-tich/ky-nang-pa/o', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return kyNangPaSvc.oKyNangPa(principalOf(req), {
+    ...filterHieuQuaPaOf(req), kn: qStr(req, 'kn') ?? '', dong: qStr(req, 'dong') ?? '', cot: qStr(req, 'cot') ?? '',
   });
 }));
 /* Ý thức & Phối hợp (PR-UX4): Học viên cần chú ý + Lớp nhiều vi phạm. Kỳ = từ đầu khoảng `tg` đến hôm nay. */

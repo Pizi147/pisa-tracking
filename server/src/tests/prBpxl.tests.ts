@@ -199,6 +199,8 @@ export async function runPrBpxlTests(t: any) {
         ['GET', '/phan-tich/giao-vien'],
         ['GET', '/phan-tich/ket-qua-thi'],
         ['GET', '/phan-tich/hieu-qua-pa'],
+        ['GET', '/phan-tich/ky-nang-pa'],
+        ['GET', '/phan-tich/ky-nang-pa/o?ct=ft&kn=listening&dong=&cot=hv'],
       ];
       const sai: string[] = [];
       for (const [m, u, b] of duong) {

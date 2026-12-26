@@ -7,9 +7,10 @@
  * nhóm nguyên nhân chung, "Nên dùng", bước tiếp theo của Ý thức, và cách xuất Excel từ đúng dữ liệu đang hiện.
  */
 import {
-  CASE_CATEGORY_LABEL, CASE_CATEGORY_SHORT, FT_CASE_CATEGORIES, NORMAL_CASE_CATEGORIES,
+  CASE_CATEGORY_LABEL, CASE_CATEGORY_SHORT, FT_CASE_CATEGORIES, NORMAL_CASE_CATEGORIES, SELF_SERVE_KINDS,
   type CaseCategory,
 } from './cases.ts';
+import { laKhac } from './khac.ts';
 import { mondayOfDate } from './week.ts';
 import { type ChuongTrinh } from './tongQuan.ts';
 import type { TrangThaiCaseV4 } from './sosV4.ts';
@@ -456,6 +457,23 @@ export function paTotNhat(ds: readonly DongCap[]): DongCap | null {
     .sort((a, b) => b.tang * a.sau - a.tang * b.sau || b.sau - a.sau || a.nhan.localeCompare(b.nhan))[0] ?? null;
 }
 
+/** Case chưa chọn nhóm nguyên nhân: khoá dòng riêng. */
+export const NHOM_CHUA = 'chua';
+/** Nhóm đứng ở dòng kỹ năng: nhiều HV nhất; "Khác" chỉ khi không có nhóm nào khác, "Chưa chọn nhóm" không bao giờ. */
+export function nhomDung<T extends { ma: string; hv: number }>(ds: readonly T[]): T | null {
+  const that = ds.filter((x) => x.ma !== NHOM_CHUA);
+  const ro = that.filter((x) => !laKhac(x.ma));
+  return [...(ro.length ? ro : that)].sort((a, b) => b.hv - a.hv)[0] ?? null;
+}
+/** Thứ tự loại PA: bốn loại mặc định, "Khác", còn lại theo số HV. */
+export function xepLoaiPa<T extends { ma: string; nhan: string; hv: number }>(ds: readonly T[]): T[] {
+  const thu = (ma: string) => { const i = [...SELF_SERVE_KINDS, 'other_proposal'].indexOf(ma.startsWith('khac:') ? 'other_proposal' : ma); return i < 0 ? 99 : i; };
+  return [...ds].sort((a, b) => thu(a.ma) - thu(b.ma) || b.hv - a.hv || a.nhan.localeCompare(b.nhan));
+}
+/** Màn 9: một kỹ năng. `khongPa` chỉ để so, không vào số của dòng. */
+export type DongKnPa = SoCap & { kn: string; nhom: DongCap[]; pa: DongCap[]; khongPa: SoCap | null; totNhat: DongCap | null };
+export type KyNangPaKq = { hang: DongKnPa[]; chuaGhi: number; loc: HieuQuaPaKetQua['loc']; scopeEmpty: boolean };
+
 // ------------------------------------------------------------------ Ý thức (PR-YT4): bỏ "bước tiếp theo · Sắp Thư CC" (v3)
 /* "Học viên cần chú ý" = nhóm Quá hạn · Bắt buộc xử lý · Chờ QL duyệt của cửa trạng thái (K1-25); cột Bậc hiện tại + Bậc kế đọc từ
    `EmYThuc`. Luật 8 tuần / Thư CC của v3 đã bỏ. */
@@ -497,6 +515,8 @@ export type TongHopKetQua = {
   soHv: number;
   tongCoDot?: CoDot;
   scopeEmpty: boolean;
+  /** 39c: mỗi kỹ năng / môn — HV dưới kỳ vọng ở ít nhất một lượt trong bảng · HV có điểm. Chỉ số về điểm, không Case, không PA (BPXL đọc được đường này). */
+  kyNang: Record<string, { duoi: number; co: number }>;
   tongKhongCase?: boolean;
   tongChiMt1?: boolean;
 };
