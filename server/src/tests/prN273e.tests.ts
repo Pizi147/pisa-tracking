@@ -95,8 +95,9 @@ export async function runPrN273eTests(t: { check: any; assert: any; conn: any; P
       assert(cha().trangThai === 'mo' && cha().conMo > 0, `dựng: việc chính ${cha().trangThai}`);
     };
     const doi = (no: number, muc: number) => { xoaNho(); ph.syncSosCoordination({ id: L.id, student_id: L.sid, attempt_no: no, cycle_id: L.cy }, muc); xoaNho(); };
-    for (const [no, muc, conLai, no2, muc2] of [[2, 3, 'cx_meeting_student', 3, 3], [2, 1, 'talk_student', 2, 2], [3, 3, 'cx_meeting_family', 2, 3]] as const) {
+    for (const [no, muc, conLai, no2, muc2] of [[2, 3, 'cx_meeting_student', 3, 3], [2, 1, 'talk_student', 2, 2], [3, 3, 'cx_meeting_student', 2, 3]] as const) {
       dung(no, muc, conLai);
+      if (no === 3) conn.prepare(`UPDATE sos_coordination_actions SET kind = 'cx_meeting_family' WHERE attempt_id = ? AND kind = ?`).run(L.id, conLai);   // N509: dòng họp mã cũ
       doi(no2, muc2);
       assert(cha().conMo > 0, `dựng: MT${no2} SOS${muc2} không thêm việc`);
       assert(cha().trangThai === 'mo' && !sosCha().xong_luc && lan('tu_xong_con') === 0, `MT${no} SOS${muc} → MT${no2} SOS${muc2}: ${cha().trangThai} · còn ${cha().conMo} việc con · lịch sử ${lan('tu_xong_con')}`);

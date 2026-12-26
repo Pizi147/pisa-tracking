@@ -9,7 +9,7 @@ import { lopCuoiCuaLoTrinh } from '../yThuc/access.ts';
 import { daQuaHan, hanKqThiThat, PERMISSIONS, TRAN_CHU_DAI, canNamGan, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type DongSauThi, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
-import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
+import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { can, coQuyenBuocTiep, coQuyenBuocTiepEm, laAdminCua, lopDayDu, type Principal } from '../permissions.ts';
 import { coTheGiuViecTvv, khongTvvDong, nguoiGiuTvv } from '../worklist/viecTvv.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
@@ -85,7 +85,7 @@ const docDiem = (v: unknown, nhan: string, kt: KyThi | null = null): number | nu
   }
   if (v === null || v === undefined || v === '') return null;
   const n = Number(v);
-  if (!Number.isFinite(n) || !diemThiHopLe(n)) throw badRequest(`${nhan}: điểm từ 0 đến 9, bước 0.5.`);
+  if (!Number.isFinite(n) || !diemThiHopLe(n)) throw loi(400, '{x}: điểm từ 0 đến 9, bước 0.5.', { x: nhan });
   return n;
 };
 
@@ -361,13 +361,13 @@ export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unkno
   if (!coTheGiaHanSauThi(p, dong, st.giaiDoan)) throw forbidden('Đã có kết quả — chỉ TVV / CX / Lead TVV, Head, GĐCN hoặc Quản trị gia hạn được.');
   if (input.hoanTac !== undefined) return hoanTacHanSauThi(p, c, input.hoanTac);
   const vao = input.han === null || input.han === undefined || input.han === '' ? null : docNgayNhap(input.han, homNay, canNamGan(homNay));
-  if (vao && !vao.iso) throw badRequest(`Hạn mới: ${vao.loi ?? 'không hợp lệ'}`);   // rà #436: ngày không có thật (31/09) → 400
+  if (vao && !vao.iso) throw loi(400, 'Hạn mới: {x}', { x: vao.loi ?? 'không hợp lệ' });   // rà #436: ngày không có thật (31/09) → 400
   const han = vao?.iso ?? null;
   const lyDo = han ? chuTuDo(input.lyDo, 'Lý do', 500) : null;
   if (han) {
     if (han < homNay) throw badRequest('Hạn mới không được trước hôm nay.');
     const goc = trangThaiSauThi({ ...dong, han_sau_thi: null }, homNay).han;   // hạn khi không gia hạn (Bước tiếp: gồm ngày có kết quả)
-    if (goc && han <= goc) throw badRequest(`Hạn mới phải sau hạn gốc ${ngay(goc, homNay)}.`);
+    if (goc && han <= goc) throw loi(400, 'Hạn mới phải sau hạn gốc {ngay}.', { ngay: ngay(goc, homNay) });
   }
   const cu = c.han_sau_thi ?? null;
   /* PR-06 (B2-01): MỘT hạn hiệu lực — gia hạn ở đây là lần sửa mới nhất, nên bỏ hạn đặt tay của việc (khung "Sửa hạn" ở Công việc thắng hạn luật, `sauThiHieuLuc`). */

@@ -40,6 +40,8 @@ export type ThamSoHoSo = {
   buocTiep?: number;
   /** BAN-GIAO-NHAN (chủ SP 05/11): mở sẵn panel đọc bàn giao của lệnh này (`?ban-giao=<lệnh>`) — chuông "Đã có bàn giao" cho GV lớp mới. */
   banGiao?: number;
+  /** Đợt 40b (N494): tab Ý thức cuộn tới vi phạm này và mở chi tiết (`?vp=`), tin vi phạm mới cho TVV. */
+  vp?: number;
 };
 
 const KY_NANG_HOP_LE = ['listening', 'reading', 'writing', 'writing1', 'writing2', 'speaking'];
@@ -67,6 +69,7 @@ export function duongHoSoHocVien(studentId: number, o: ThamSoHoSo = {}): string 
   if (o.tongKet) q.set('tong-ket', String(o.tongKet));
   if (o.buocTiep) q.set('buoc-tiep', String(o.buocTiep));
   if (o.banGiao) q.set('ban-giao', String(o.banGiao));
+  if (o.vp) q.set('vp', String(o.vp));
   const s = q.toString();
   return `/hoc-vien/${studentId}${s ? `?${s}` : ''}`;
 }
@@ -145,6 +148,8 @@ export function docThamSoHoSo(get: (k: string) => string | null): ThamSoHoSo {
   if (buocTiep !== undefined) o.buocTiep = buocTiep;
   const banGiao = soNguyenDuong(get('ban-giao'));
   if (banGiao !== undefined) o.banGiao = banGiao;
+  const vp = soNguyenDuong(get('vp'));
+  if (vp !== undefined) o.vp = vp;
   return o;
 }
 

@@ -237,12 +237,12 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
     <div className="space-y-3">
       <VaoHangLoc o="phai"><NutXuat nhan={t('Xuất Excel')} tat={!data || dangXuat} onClick={xuatExcel} /></VaoHangLoc>
       <VaoHangLoc>
-        <OChon className="w-[150px] max-sm:w-[calc(100%-52px)]" aria-label={t('Vai')} dangLoc={!!vai} value={vai ?? ''} onChange={(e) => setVai((e.target.value || null) as VaiVh | null)}>
+        <OChon className="w-[150px] min-w-[100px] !shrink max-sm:w-[calc(100%-52px)]" aria-label={t('Vai')} dangLoc={!!vai} value={vai ?? ''} onChange={(e) => setVai((e.target.value || null) as VaiVh | null)}>
           <option value="">{t('Mọi vai')}</option>
           {VAI_VH.map((v) => <option key={v} value={v}>{v}</option>)}
         </OChon>
         <span className="contents max-sm:hidden">
-          <ChonLoc className="w-[200px] min-w-[150px] shrink" ariaLabel={t('Tìm người')} tatCa={t('Tìm người')} placeholder={t('Tìm người…')} value={chon} onChange={setChon} onGo={setTim} chuGo={tim}
+          <ChonLoc className="w-[200px] min-w-[128px] shrink" ariaLabel={t('Tìm người')} tatCa={t('Tìm người')} placeholder={t('Tìm người…')} value={chon} onChange={setChon} onGo={setTim} chuGo={tim}
             ds={(data?.hang ?? []).map((h) => ({ gt: String(h.id), ten: h.ten, phu: vaiCua(h).join(' · ') || undefined }))} />
         </span>
       </VaoHangLoc>

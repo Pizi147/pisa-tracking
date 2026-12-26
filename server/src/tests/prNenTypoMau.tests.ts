@@ -58,6 +58,8 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       if (n === 15 && m[1].trim().endsWith('.vp-mo')) continue;
       /* Lịch sử của Case (N421, mockup `thiet-ke/v67/lich-su-case.html` ① chủ SP chọn 24/12): 15. Chỉ `.lsc` và ghi chú mốc. */
       if (n === 15 && /(^|\s)(\.lsc|\.lsc-moc > \.lsc-duoi)$/.test(m[1].trim())) continue;
+      /* Vi phạm bốn tầng (Đợt 40b, khung v75 màn 6, 7, chủ SP duyệt 26/12, N506): dòng và tên tầng 15, tầng Cần xử lý 18, bậc nay 22. Chỉ lớp `vp4-`. */
+      if ([15, 18, 22].includes(n) && m[1].split(',').every((x) => /\.vp4-/.test(x))) continue;
       if (ngoai(n)) hong.push(`index.css ${m[1].trim().slice(-40)} ${n}px`);
     }
     assert(hong.length === 0, tom(hong));

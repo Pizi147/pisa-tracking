@@ -5,7 +5,7 @@ import { ngayTheoGioVN,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
   NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
-  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, hanTheoNgay, HAN_KHAI_BAC_NGAY, type ViecSeGiao,
+  docTargetKyThi, duocDoiKck, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, hanTheoNgay, HAN_KHAI_BAC_NGAY, type ViecSeGiao,
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -17,12 +17,13 @@ import { activeRouteCodes } from '../platform/sysconfig.ts';
 import { HttpError, addDays, badRequest, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, padCode, loi as loiHttp } from '../util.ts';
 import { xoaHocVien } from '../students/xoaHocVien.ts';
 import { HOAN_TAC_PHUT } from '../platform/ghiDao.ts';
-import { can, duocTaoLop, duocThemHv, napTruocPhamVi, phanCongGvDuoc, require_, type Principal } from '../permissions.ts';
+import { can, duocTaoLop, duocThemHv, napTruocPhamVi, phanCongGvDuoc, require_, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
 import { notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { ensurePeriods, mondayOf, periodById } from '../platform/week.ts';
 import { taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
 import { lichMtCua } from './schedule.ts';
 import { cauEmailTrung, emailDangDung } from '../students/emailHocVien.ts';
+import { CHI_DAT_KCK } from '../fasttrack/cycles.ts';
 import { docGrammar, dsTvv, kiemTvvCungChiNhanh, wDauVao } from '../students/students.ts';
 
 /**
@@ -253,6 +254,8 @@ export function previewIntake(
   const ratio = laLopThuong(cls.programme_code ?? null);
   /* P13 KET-PET: lớp liên tục có kỳ thi (KET, PET) — cột Target theo thang Cambridge; liên tục khác: bỏ qua Target như cũ. */
   const kyThi = laLienTuc(cls) ? kyThiCuaChuongTrinh(cls.programme_code) : null;
+  /* Đợt 52: đặt KCK lúc thêm HV cùng luật với lúc sửa (`loiDoiTarget`), xét vai ở chi nhánh lớp. Lớp liên tục bỏ qua ô Target nên không hỏi. */
+  const chanKck = !laLienTuc(cls) && !duocDoiKck(vaiTaiChiNhanh(p, [cls.branch_id]), can(p, PERMISSIONS.CYCLE_EDIT, { classId: cls.id }));
 
   /*
    * TUẦN BẮT ĐẦU CẢ LÔ (YC-5.4, K2-19): gửi lên thì đọc; không gửi thì mặc định (N47: lớp đã chạy → tuần này; lớp chưa khai giảng → tuần khai giảng).
@@ -352,6 +355,7 @@ export function previewIntake(
       const tk = tachKck(r.target);
       const t = bandOf(tk.so as any);
       if (t === 'invalid') loi('target', 'Gõ band 0–9, bước 0,5 (ví dụ 6.5), thêm KCK nếu HV không cam kết (ví dụ 6.5 KCK)');
+      else if (tk.kck && chanKck) loi('target', CHI_DAT_KCK);
       /* Lớp thường không có kỳ vọng MT → trống Target không cần nhắc. */
       else {
         if (t === null && !ratio && !tk.kck) luuY('target', 'Chưa có — vẫn thêm được, bổ sung sau để tính kỳ vọng. HV không cam kết đầu ra thì thêm KCK');

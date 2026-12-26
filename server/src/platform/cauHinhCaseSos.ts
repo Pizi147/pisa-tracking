@@ -11,7 +11,7 @@
 import { db, tx } from '../db.ts';
 import { can, type Principal } from '../permissions.ts';
 import {
-  LOAI_CAU_HINH, PERMISSIONS, cauHinh, cauHinhGoc, datNguonCauHinh, kiemCauHinh, laKhac, laMaThem, laVaiQuanLy, soOMocCuaPa, thayDoi,
+  LOAI_CAU_HINH, PERMISSIONS, cauHinh, cauHinhGoc, datNguonCauHinh, gopHopMocSos, kiemCauHinh, laKhac, laMaThem, laVaiQuanLy, soOMocCuaPa, thayDoi,
   type BanCauHinh, type DuLieuCauHinh, type LoaiCauHinh, type MocSos, type NguyenNhan, type PhuongAn, type ThayDoi,
 } from '../../../shared/domain/index.ts';
 import { badRequest, conflict, forbidden, loi as loiHttp, nowIso } from '../util.ts';
@@ -30,6 +30,9 @@ export const CHI_MUC_MA = [
 type Ban = BanCauHinh;
 const LOAI_SQL = LOAI_CAU_HINH.map((l) => `'${l}'`).join(',');
 
+/** N509: bản đã lưu còn hai loại họp SOS → đọc ra một loại. */
+const docDuLieu = (l: LoaiCauHinh, s: string): any => (l === 'moc_sos' ? gopHopMocSos(JSON.parse(s)) : JSON.parse(s));
+
 function docDangDung(): Map<LoaiCauHinh, Ban> {
   let rows: { id: number; loai: LoaiCauHinh; du_lieu: string }[];
   try {
@@ -43,7 +46,7 @@ function docDangDung(): Map<LoaiCauHinh, Ban> {
   }
   const m = new Map<LoaiCauHinh, Ban>();
   for (const l of LOAI_CAU_HINH) m.set(l, { id: 0, du_lieu: cauHinhGoc()[l] });
-  for (const r of rows) m.set(r.loai, { id: r.id, du_lieu: JSON.parse(r.du_lieu) });
+  for (const r of rows) m.set(r.loai, { id: r.id, du_lieu: docDuLieu(r.loai, r.du_lieu) });
   return m;
 }
 
@@ -70,7 +73,7 @@ export function cauHinhDangDung<L extends LoaiCauHinh>(l: L): BanCauHinh<L> {
 export function cauHinhTheoId<L extends LoaiCauHinh>(l: L, id: number): BanCauHinh<L> | null {
   const doc = (): Ban | null => {
     const r = db().prepare('SELECT id, loai, du_lieu FROM cau_hinh_phien_ban WHERE id = ?').get(id) as { id: number; loai: string; du_lieu: string } | undefined;
-    return r && r.loai === l ? { id: r.id, du_lieu: JSON.parse(r.du_lieu) } : null;
+    return r && r.loai === l ? { id: r.id, du_lieu: docDuLieu(l, r.du_lieu) } : null;
   };
   if (thamChieuDayDuKhiKiem.bat) return doc() as BanCauHinh<L> | null;
   const conn = db();
@@ -224,6 +227,7 @@ export function luuCauHinh(p: Principal, loai: unknown, input: { duLieu?: unknow
     } else {
       moi = JSON.parse(JSON.stringify(input.duLieu ?? null));
       if (!hinhHopLe(l, moi)) throw badRequest('Dữ liệu cấu hình không hợp lệ.');
+      if (l === 'moc_sos') moi = gopHopMocSos(moi);   // N509: trang mở từ trước còn gửi hai loại họp
       capMa(l, moi);
     }
     const boDi = maCua(l, ht.du_lieu).filter((ma) => !maCua(l, moi).includes(ma));

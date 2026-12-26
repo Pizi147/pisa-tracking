@@ -1,5 +1,5 @@
 import { xoaViPham } from './DeleteViolationConfirm.tsx';
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { api } from '../../lib/api.ts';
 import { lamMoiYThuc, type VaoLan } from './kieu.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -14,7 +14,7 @@ import { NutChon } from '../../ui/ui.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import {
   GOI_Y_VI_PHAM, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, VI_PHAM_TEN_TOI_DA, VI_PHAM_TOI_DA_DONG, LO_GHI_VI_PHAM, TOI_DA_EM_GHI_VI_PHAM,
-  monViPham, tenMon, cauCanhBaoTrung, chiaLo, dsLoiGhiViPham, type LoiTruong, type ViolationCategory,
+  batTatCau, coCau, monViPham, tenMon, cauCanhBaoTrung, chiaLo, dsLoiGhiViPham, type LoiTruong, type ViolationCategory,
   quyCheViPham,
   TRAN_CHU_DAI, bacDu,
 } from '@shared/domain/index.ts';
@@ -25,6 +25,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { xungDotCua } from '../congViec/traLaiNhap.ts';
 import { GhiVaoLtCu } from '../students/hoSo/loTrinhCu.tsx';
 import { NgaySinh, phuHv } from '../classes/TenEm.tsx';
+import { useSession } from '../../lib/session.tsx';
 
 /**
  * PANEL `GHI VI PHẠM` (PR-LUI-a1, mockup 06/10) — MỘT bước: nhập, đính bằng chứng, bấm Lưu một lần. Không còn bước "Đã ghi" + Hoàn tác (đã có Sửa / Xoá).
@@ -64,7 +65,7 @@ export function RecordViolationPanel({
   students?: NguoiChon[];
   /** Có giá trị = đang SỬA vi phạm này, không phải ghi mới. */
   violation?: {
-    id: number; category: string; skill: string | null; categories?: string[]; skills?: string[]; occurredOn: string; ten: string; moTa: string; chiNhac?: boolean;
+    id: number; category: string; skill: string | null; categories?: string[]; skills?: string[]; occurredOn: string; ten: string; moTa: string; chiNhac?: boolean; reportedBy: number; deXuatNangBac?: boolean;
     /** N205 A04: phiên bản lúc mở — gửi kèm PATCH, lệch → 409. */ createdAt: string; updatedAt: string | null;
   } | null;
   /** Xoá vi phạm đang SỬA (PR-HV, spec §4.3: xoá nằm trong form sửa) — nơi gọi mở hộp xác nhận một dòng. Chỉ hiện khi đang sửa. */
@@ -91,6 +92,9 @@ export function RecordViolationPanel({
   const [ban, setBan] = useState<string | null>(null);
   /** Nội dung đang lưu ngay TRƯỚC lần Lưu này (lúc mở; sau 409 = bản của người vừa sửa) — Hoàn tác trả đúng nó. */
   const nen = useRef<Record<string, unknown>>({});
+  /** Đợt 40b: ô "Đề xuất nâng bậc", một ô cho cả lượt ghi. */
+  const [deXuat, setDeXuat] = useState(false);
+  const toi = useSession().session?.user?.id;
   /** N244: hàng ảnh ô Mô tả — mỗi dòng một hook (trong `DongViPham`), đăng ký theo `key` dòng. `anhDo[key]`: ghi mới = có ảnh · sửa = còn ảnh đang tải / lỗi. */
   const anhO = useRef(new Map<number, AnhO>());
   const [anhDo, setAnhDo] = useState<Record<number, boolean>>({});
@@ -102,14 +106,14 @@ export function RecordViolationPanel({
   const idempotencyKey = useMemo(() => `violation:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`, [open]);
 
   const reset = () => {
-    setHocVien(studentId ? [studentId] : []); setMoTaRieng({}); setDong([moiDong(1, today)]); setTep([]);
+    setHocVien(studentId ? [studentId] : []); setMoTaRieng({}); setDong([moiDong(1, today)]); setTep([]); setDeXuat(false);
     setLuu(null); setDaGhi(null); lf.datLai();
   };
 
   useEffect(() => {
     if (!open) return;
     if (violation) {
-      setHocVien([studentId]); setMoTaRieng({}); setTep([]); setLuu(null); setDaGhi(null); setBan(violation.updatedAt ?? violation.createdAt);
+      setHocVien([studentId]); setMoTaRieng({}); setTep([]); setLuu(null); setDaGhi(null); setBan(violation.updatedAt ?? violation.createdAt); setDeXuat(!!violation.deXuatNangBac);
       nen.current = { categories: violation.categories ?? [violation.category], skills: violation.skills ?? (violation.skill ? [violation.skill] : []), occurredOn: violation.occurredOn, ten: violation.ten, description: violation.moTa };
       setDong([{ key: 1, ngay: violation.occurredOn, mon: violation.skills ?? (violation.skill ? [violation.skill] : []), daChonMon: true, nhom: violation.categories ?? [violation.category], ten: violation.ten, moTa: violation.moTa }]);
     } else {
@@ -120,10 +124,13 @@ export function RecordViolationPanel({
 
   /* Môn tự điền (V04) + danh sách môn theo chương trình lớp (K5-47): hỏi theo em ĐẦU TIÊN (cả lớp cùng chương trình). */
   const sid0 = hocVien[0] ?? 0;
-  const similar = useApi<{ defaultSkill: string | null; chuongTrinh: string | null; laGvcn: boolean }>(
+  const similar = useApi<{ defaultSkill: string | null; chuongTrinh: string | null; laGvcn: boolean; deXuatDuoc?: boolean }>(
     open && sid0 ? `/violations/similar?studentId=${sid0}&category=${dong[0]?.nhom[0] || 'attendance'}` : null, [sid0, dong[0]?.nhom[0], open]);
   const defaultSkill = editing ? null : (similar.data?.defaultSkill ?? null);
   const ct = similar.data?.chuongTrinh ?? null;
+  const dxCu = !!violation?.deXuatNangBac, doiDx = editing && deXuat !== dxCu;
+  /* Chỉ người ghi mà không tự quyết được bậc; sửa: đúng người đã ghi (máy chủ kiểm lại). */
+  const hienDx = !chiNhac && (editing ? violation!.reportedBy === toi && (dxCu || !!similar.data?.deXuatDuoc) : !!similar.data?.deXuatDuoc);
   /* G3-19 (Môn bắt buộc) bỏ — N82 (chủ SP 29/11): Môn chọn nhiều hoặc để trống. */
 
   const loi: LoiTruong[] = [
@@ -212,7 +219,7 @@ export function RecordViolationPanel({
     const con = hocVien.filter((s) => !daXong.includes(s));
     if (hocVien.length === 1 && lines.length === 1) {
       const { moTa, ...l } = lines[0];
-      const res = await api.post<{ violation: { id: number }; vaoLan?: VaoLan }>('/violations', { studentId: con[0], ...l, description: moTa, idempotencyKey, cycleId });
+      const res = await api.post<{ violation: { id: number }; vaoLan?: VaoLan }>('/violations', { studentId: con[0], ...l, description: moTa, idempotencyKey, cycleId, deXuatNangBac: deXuat });
       if (res.vaoLan) vaoLan.current.set(con[0], res.vaoLan);
       return { daXong: [con[0]], ids: [res.violation.id], loi: {} };
     }
@@ -221,7 +228,7 @@ export function RecordViolationPanel({
       setLuu({ daXong, ids, loi: {}, tien: [daXong.length, hocVien.length] });
       try {
         const r = await api.post<{ ok: { studentId: number; ids: number[]; vaoLan?: VaoLan }[]; loi: { studentId: number; loi: string }[] }>('/violations/nhieu', {
-          studentIds: lo, lines, idempotencyKey, cycleId,
+          studentIds: lo, lines, idempotencyKey, cycleId, deXuatNangBac: deXuat,
           moTaRieng: Object.fromEntries(lo.filter((s) => moTaRieng[s]?.trim()).map((s) => [s, moTaRieng[s].trim()])),
         });
         for (const o of r.ok) { daXong.push(o.studentId); ids.push(...o.ids); if (o.vaoLan) vaoLan.current.set(o.studentId, o.vaoLan); }
@@ -244,8 +251,8 @@ export function RecordViolationPanel({
       if (editing && violation) {
         const d = dong[0];
         const moi = await api.patch<{ createdAt: string; updatedAt: string | null }>(`/violations/${violation.id}`, { categories: d.nhom, skills: d.mon, occurredOn: d.ngay || undefined, ten: d.ten.trim(), description: d.moTa.trim(),
-          capNhatLuc: ban ?? undefined });
-        const anhVua = [...anhO.current.values()].flatMap((o) => o.chot()), cu = nen.current, banMoi = moi.updatedAt ?? moi.createdAt;
+          capNhatLuc: ban ?? undefined, ...(doiDx ? { deXuatNangBac: deXuat } : {}) });
+        const anhVua = [...anhO.current.values()].flatMap((o) => o.chot()), cu = { ...nen.current, ...(doiDx ? { deXuatNangBac: dxCu } : {}) }, banMoi = moi.updatedAt ?? moi.createdAt;
         lamMoiCache();
         if (banMoi === ban && !anhVua.length) toast.push('ok', t('Đã lưu vi phạm'));   // không đổi gì → không có gì để hoàn tác
         else toast.hoanTac(t('Đã lưu vi phạm'), () => void hoanTacSua(violation.id, cu, banMoi, anhVua), { key: 'ghi-vi-pham' });
@@ -302,8 +309,8 @@ export function RecordViolationPanel({
   const coXuLy = !!onXuLy && !cycleId && !editing && hocVien.length === 1 && !!similar.data?.laGvcn;
   const coAnhDo = dong.some((d) => anhDo[d.key]);
   const daSua = editing && violation
-    ? !luu && (coAnhDo || dong[0].ten !== violation.ten || dong[0].moTa !== violation.moTa || dong[0].nhom.join() !== (violation.categories ?? [violation.category]).join() || dong[0].ngay !== violation.occurredOn || dong[0].mon.join() !== (violation.skills ?? (violation.skill ? [violation.skill] : [])).join())
-    : coAnhDo || dong.some((d) => d.ten || d.moTa || d.nhom.length) || tep.length > 0;
+    ? !luu && (coAnhDo || doiDx || dong[0].ten !== violation.ten || dong[0].moTa !== violation.moTa || dong[0].nhom.join() !== (violation.categories ?? [violation.category]).join() || dong[0].ngay !== violation.occurredOn || dong[0].mon.join() !== (violation.skills ?? (violation.skill ? [violation.skill] : [])).join())
+    : coAnhDo || deXuat || dong.some((d) => d.ten || d.moTa || d.nhom.length) || tep.length > 0;
   /* GD-3 (mockup v21 K5d): đầu "Ý thức" · tiêu đề · "{em} · {lớp}" (chọn nhiều: "{lớp} · n học viên"). */
   const dau = { loai: t('Ý thức'), dong2: (chonNhieu ? [lop, hocVien.length ? t('{n} học viên', { n: hocVien.length }) : null] : [tenChon, lop]).filter(Boolean) as string[] };
 
@@ -362,6 +369,12 @@ export function RecordViolationPanel({
             <div className="min-w-0 flex-1"><TepCho value={tep} onChange={setTep} /></div>
           </div>
         ))}
+        {hienDx && (
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-200">
+            <input type="checkbox" className="h-4 w-4 accent-[color:var(--accent)]" checked={deXuat} onChange={(e) => setDeXuat(e.target.checked)} />
+            {t('Đề xuất nâng bậc')}<span className="text-[13px] text-dim">{t('GVCN quyết định')}</span>
+          </label>
+        )}
       </fieldset>
     </KhungPanel>
   );
@@ -393,8 +406,8 @@ function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, l
   const monHien = d.daChonMon ? d.mon : (defaultSkill ? [defaultSkill] : d.mon);
   /* Dữ liệu cũ (vd. `pronunciation`, W1 ở lớp thường) vẫn hiện đúng tên khi sửa, dù không còn trong danh sách chọn. */
   const dsMon = [...mon, ...monHien.filter((s) => !mon.includes(s))];
-  /* AUDIT-1611 B3-07: câu hay dùng của MỌI nhóm đã chọn (bỏ trùng). */
-  const goiY = [...new Set(d.nhom.flatMap((c) => GOI_Y_VI_PHAM[c as ViolationCategory] ?? []))];
+  /* AUDIT-1611 B3-07, Đợt 40b: câu hay dùng, mỗi nhóm đã chọn một hàng. */
+  const goiY = VIOLATION_CATEGORIES.filter((c) => d.nhom.includes(c) && GOI_Y_VI_PHAM[c].length);
 
   return (
     <div className="space-y-3">
@@ -418,11 +431,19 @@ function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, l
         <input className="field w-full" {...lf.o(loi, `ten-${n}`)} maxLength={VI_PHAM_TEN_TOI_DA} value={d.ten} onChange={(e) => onSua({ ten: e.target.value })}
           placeholder={t('Ví dụ: Không nộp BTVN Reading')} />
       </Truong>
-      {/* AUDIT-1611 B3-07: chọn Nhóm → câu hay dùng; bấm là điền ô trên (sửa được). */}
+      {/* AUDIT-1611 B3-07, Đợt 40b: bấm là thêm vào ô trên, bấm lại là gỡ; chữ đã gõ giữ. */}
       {!!goiY.length && (
-        <div className="-mt-2 flex flex-wrap gap-1.5" role="group" aria-label={t('Câu hay dùng')}>
-          {goiY.map((c) => (
-            <button key={c} type="button" className="btn btn-sm min-h-[44px] rounded-full px-3 sm:min-h-0" onClick={() => onSua({ ten: dich(c) })}>{dich(c)}</button>
+        <div className="-mt-1 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5" role="group" aria-label={t('Câu hay dùng')}>
+          {goiY.map((nhom) => (
+            <Fragment key={nhom}>
+              <span className="text-[13px] text-dim">{VIOLATION_CATEGORY_LABEL[nhom]}</span>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={VIOLATION_CATEGORY_LABEL[nhom]}>
+                {GOI_Y_VI_PHAM[nhom].map((c) => {
+                  const sau = batTatCau(d.ten, dich(c)), chon = coCau(d.ten, dich(c)), dai = !chon && sau.length > VI_PHAM_TEN_TOI_DA;
+                  return <NutChon key={c} nho className={CHIP} chon={chon} disabled={dai} title={dai ? t('Tối đa {n} ký tự', { n: VI_PHAM_TEN_TOI_DA }) : undefined} onClick={() => onSua({ ten: sau })}>{dich(c)}</NutChon>;
+                })}
+              </div>
+            </Fragment>
           ))}
         </div>
       )}

@@ -231,7 +231,9 @@ export async function runNhacNhoTests(t: any) {
     const man = ['StudentYThucSection', 'ClassYThucCard', 'khoiYThuc'].map((f) => doc(`web/src/modules/yThuc/${f}.tsx`));
     for (const s of [...man, doc('shared/domain/yThuc.ts'), doc('shared/domain/nhatKy.ts'), doc('server/src/yThuc/tuyen.ts'), doc('server/src/yThuc/violations.ts'), doc('server/src/worklist/mywork.ts')])
       assert(!/['`(][^'`\n]*(Chờ|chờ) (GVCN|bạn) quyết[^'`\n]*['`]\)?[,;:} ]/.test(s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'còn chữ "chờ … quyết"');
-    for (const s of man.slice(0, 2)) assert(/t\('Đang trao đổi PH'\)/.test(s) && /t\('Chờ xử lý'\)/.test(s) && !/nhan: t\('Chưa xử lý'\)/.test(s), 'nhãn ở hồ sơ HV / lớp');
+    /* Đợt 40b: hai hồ sơ dùng chung dòng ở `TangViPham.tsx`. */
+    const tang = doc('web/src/modules/yThuc/TangViPham.tsx');
+    assert(/t\('Đang trao đổi PH'\)/.test(tang) && /t\('Chờ xử lý'\)/.test(tang) && ![...man, tang].some((s) => /nhan: t\('Chưa xử lý'\)/.test(s)), 'nhãn ở hồ sơ HV / lớp');
   });
 
   // ------------------------------------------------------------------ vi phạm lộ trình cũ (N304)
@@ -304,7 +306,7 @@ export async function runNhacNhoTests(t: any) {
       assert(!ls.some((x: any) => x.loai === 'vi-pham' && x.id === e.cho) && ls.some((x: any) => x.id === e.lan), `${tt}: vi phạm hiện hai nơi — ${khoa(ls)}`);
       assert(!r.deXuat && !r.lanDangDi && one('SELECT status s FROM discipline_measures WHERE id = ?', m).s === tt, `${tt}: chỉ xem mà đổi đề xuất`);
     }
-    assert(/x\.status === 'done' \? x\.nguoi : dich\(x\.statusLabel\)/.test(readFileSync('web/src/modules/yThuc/StudentYThucSection.tsx', 'utf8')), 'Lịch sử chưa ghi trạng thái');
+    assert(/x\.status === 'done' \? x\.nguoi : dich\(x\.statusLabel\)/.test(readFileSync('web/src/modules/yThuc/TangViPham.tsx', 'utf8')), 'Lịch sử chưa ghi trạng thái');
   }));
   check('N304 · panel lần xử lý của lộ trình cũ (xong / chờ Head / đã duyệt / đã thu hồi) chỉ đọc với mọi vai; lộ trình đang học thì như thường', thu(() => {
     const GHI = ['coTheSua', 'coTheKhoiPhuc', 'coTheThuHoi', 'canManage', 'thuHoiThang', 'daBaoPh'];

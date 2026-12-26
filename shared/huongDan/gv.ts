@@ -18,10 +18,10 @@ export const HD_GV: HuongDan = {
       /* HD3-2: thẻ theo dòng việc "Nhập điểm" (mockup ⑭ K1, sửa theo mã: Vắng · ⋯ Bỏ vắng; gõ trước tuần Test máy dời về tuần này nên bỏ lý do "chưa tới tuần"). */
       id: 'nhap-diem', ten: 'Nhập điểm', nhom: 'diem', tab: 'case-hoc-thuat', viecWeb: ['score'],
       tep: ['web/src/modules/fasttrack/HopNhapDiem.tsx', 'web/src/modules/fasttrack/HopNhapDiemHop.tsx', 'web/src/modules/congViec/PanelViec.tsx', 'web/src/modules/cham/MotKyNang.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Chấm Test', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Dòng <b>Nhập điểm</b> ở <b>Học thuật › Chấm Test</b> — bấm để gõ điểm.' } },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Chấm Test', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Dòng <b>Chấm Test</b> ở <b>Học thuật</b>: bấm là sang trang <b>Test</b>, đúng tuần và lớp.' } },
       loiTat: ['lich-test', 'diem-lop', 'ho-so-lop', 'nhap-diem', 'p-nhap-diem'], tatThem: ['⋯ dòng HV'], cung: 'mở cùng ô điểm.',
-      khiCo: 'Từ thứ Hai tuần Test, cho GV dạy kỹ năng đó ở lớp.',
-      buoc: ['Bấm ô, gõ số câu, tiêu chí hoặc band (lớp thường: điểm đạt).', 'HV vắng: gõ <b>-</b> hoặc bấm nút <b>Vắng → …</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
+      khiCo: 'Từ thứ Hai sau tuần Test (Speaking: từ thứ Hai tuần Test).',
+      buoc: ['Bấm dòng <b>Chấm Test</b> sang trang Test, bấm ô, gõ số câu, tiêu chí hoặc band (lớp thường: điểm đạt).', 'HV vắng: gõ <b>-</b> hoặc bấm nút <b>Vắng → …</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
       xong: 'Mọi ô có điểm hoặc "-".',
       han: 'Hết {han:cham_test}; quá hạn vẫn nhập được.',
       sai: 'Bấm lại ô để sửa; vắng nhầm: <k>⋯</k> rồi <b>Bỏ vắng</b>.',
@@ -601,7 +601,7 @@ export const HD_GV: HuongDan = {
         { id: 'hv-ghi-mini', viec: 'ghi-mini-test', ten: 'Kết quả PA cuối · Mini Test', buoc: ['Tab <b>Học thuật</b>: thẻ PA Bổ trợ › <b>Kết quả PA</b> lần cuối.', 'Gõ số câu đúng / tổng, lưu.'] },
         { id: 'hv-viec', ten: 'Cần chú ý · + Task', buoc: ['Khối <b>Cần chú ý</b>: mọi việc của bạn với HV, quá hạn lên đầu; bấm dòng mở panel tại hồ sơ.', '<b>+ Task</b> đầu hồ sơ: <b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm</b> · <b>Tình hình học tập</b> — HV điền sẵn, không chọn lại.', 'HV chưa có Target: ô <b>Target</b> ghi <b>Chưa có</b> · <b>Đề xuất sửa</b> (GV lớp gửi Head / TVV).'] },
         { id: 'hv-hoc-thuat', ten: 'Tab Học thuật', buoc: ['<b>Điểm từng kỹ năng</b>: bấm một kỹ năng để xem biểu đồ của kỹ năng đó.', '<b>Đường tới Target</b>: Overall từng MT so với Target và lịch thi.', '<b>Tiến độ trên lớp</b>: ghi / sửa / xoá bài trên lớp (không vào MT).', '<b>Lớp đã học</b> ở cuối tab: bấm mở, đọc bàn giao và hồ sơ lớp cũ.'] },
-        { id: 'hv-y-thuc', ten: 'Tab Ý thức & Phối hợp', buoc: ['Hai tab: <b>Vi phạm</b> · <b>Tình hình học tập</b> (gồm Phối hợp SOS); số = đang chờ.', '<b>Vi phạm đang chờ</b> ở trên: chưa xử lý, chờ báo PH / họp, đã ghi nhận trong 15 ngày; xong hoặc quá cũ thì sang <b>Lịch sử vi phạm</b>, bấm vào đó vẫn <b>Xử lý</b> được.', 'Lần xử lý sai: mở lần đó, <b>Thu hồi…</b> ghi lý do; áp ngay, có Hoàn tác.'] },
+        { id: 'hv-y-thuc', ten: 'Tab Ý thức & Phối hợp', buoc: ['Hai tab: <b>Vi phạm</b> · <b>Tình hình học tập</b> (gồm Phối hợp SOS); số = đang chờ.', '<b>Cần xử lý</b>: chưa xử lý. <b>Đang chờ</b>: chờ Head duyệt, báo PH, họp, hoặc đã ghi nhận trong 15 ngày. Xong hoặc quá cũ thì sang <b>Lịch sử</b>, vẫn <b>Xử lý</b>, <b>Khôi phục</b> được ở dòng.', 'Lần xử lý sai: mở lần đó, <b>Thu hồi…</b> ghi lý do; áp ngay, có Hoàn tác.'] },
       ],
     },
     {

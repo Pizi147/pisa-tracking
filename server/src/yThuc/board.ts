@@ -7,6 +7,7 @@ import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
 import { notFound } from '../util.ts';
 import { khoiPhucDuoc, requireViewClass } from './access.ts';
+import { khoiPhucRutDuoc } from './khoiPhucRut.ts';
 import { daVaoLan, docTrangThai, emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { violationsOfStudents } from './violations.ts';
 import { LY_DO_NHAC_ROI_SQL, SUA_LA_GVCN_SQL, nhanChoSua, coTheGhi, coTheSuaHan, nhanTrangThaiBaoPh } from './baoPhTvv.ts';
@@ -43,7 +44,7 @@ export type DongEm = {
    *  · `thuHoi`: lần xử lý đang xin thu hồi (`cho`, chờ QL) hoặc lần đã thu hồi mới hơn lần xử lý gần nhất (luật 5 — giữ dòng, lịch sử).
    *  · `baoPh`: việc Trao đổi với PH mới nhất của em (TVV) — trạng thái đọc cùng tên với panel (`nhanTrangThaiBaoPh`).
    */
-  viPhamCho: { id: number; ngay: string; ten: string; trangThai: TrangThaiVp; /** GD-19: được yêu cầu xử lý (chưa "Không xử lý") — người ghi. */ yeuCau?: string | null }[];
+  viPhamCho: { id: number; ngay: string; ten: string; trangThai: TrangThaiVp; /** GD-19: được yêu cầu xử lý (chưa "Không xử lý") — người ghi. */ yeuCau?: string | null; /** Đợt 40b: người ghi đề xuất nâng bậc. */ deXuatNangBac?: true }[];
   thuHoi: { id: number; nhan: string; cho: boolean } | null;
   /** UI-2: `daChinh` = hạn đã sửa (mockup K1 "hạn 10/11 · đã chỉnh"). */
   baoPh: { id: number; nhan: string; han: string; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string; quaHan: boolean; ngayXong: string | null; coTheGhi: boolean; daChinh: boolean } | null;
@@ -56,7 +57,8 @@ export type DongEm = {
 export type DongThoiGianYt =
   | { loai: 'vi-pham'; id: number; studentId: number; ten: string; ngay: string; nhom: string; category: string; mon: string | null; /** N82 */ skills: string[]; categories: string[];
       /** PR-LUI-a1: dòng chính = ô `Vi phạm` (ngắn); mô tả đầy đủ chỉ hiện khi mở dòng (`ChiTietViPham`). */
-      viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null;
+      viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null; /** Đợt 40b: bộ lọc "Tôi ghi". */ nguoiGhiId: number;
+      /** Đợt 40b (N504): đang bị trả lại, chờ GV sửa. */ traLai?: { lyDo: string; nguoi: string | null };
       /** UI-2 (mockup K6 "Ai · lúc nào" của dòng Đã xem). */
       xemBoi: string | null; xemLuc: string | null; trongChuoi?: boolean; /** v31: số tệp đính kèm (📎). */ soTep?: number;
       /** N126 ㉖b / ⑤: mã lớp lúc ghi — CHỈ ở dòng ngoài chuỗi khi `danhDauChuoi` (nhãn "lớp cũ" dưới ngày, dòng mờ). */ lopCu?: string;
@@ -65,7 +67,7 @@ export type DongThoiGianYt =
       /** Y-THUC-V2 (mockup 11/11): mã môn (chip) + mô tả cắt ngắn cho hộp rê — từ chính câu đã đọc, không thêm câu. */
       skill: string | null; moTa: string;
       /** TINH-HINH: "Chỉ nhắc nhở" — ngoài luật, không việc (dòng "Nhắc nhở"). N125: `rutLuc` = máy rút (GV không phản hồi trả lại). */
-      chiNhac?: boolean; rutLuc?: string; /** N301: việc Trao đổi với PH của nhắc nhở (TVV); không có = chưa vào việc / đã rời việc. `ngay` = ngày đã báo PH. */ nhacPh?: { trangThai: 'mo' | 'xong' | 'bo'; ngay: string | null }; /** PR-D: `viPhamDangCho` — dòng ở "Vi phạm đang chờ", không ở Lịch sử. */ dangCho?: true }
+      chiNhac?: boolean; rutLuc?: string; /** Đợt 40b: người xem khôi phục được vi phạm máy rút. */ coTheKhoiPhuc?: true; /** N301: việc Trao đổi với PH của nhắc nhở (TVV); không có = chưa vào việc / đã rời việc. `ngay` = ngày đã báo PH. */ nhacPh?: { trangThai: 'mo' | 'xong' | 'bo'; ngay: string | null }; /** PR-D: `viPhamDangCho` — dòng ở "Vi phạm đang chờ", không ở Lịch sử. */ dangCho?: true; /** Đợt 40b. */ deXuatNangBac?: true }
   | { loai: 'xu-ly'; id: number; studentId: number; ten: string; ngay: string; nhan: string; kind: string; status: string;
       statusLabel: string; soViPham: number; nguoi: string | null; soTep: number;
       tenViPham: string[]; baoPh: BaoPhLan | null;
@@ -247,14 +249,17 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   const nhacVaoLan = new Map(emIds.flatMap((sid) => [...daVaoLan(trang.get(sid))]));
   const tenVp = new Map<number, string>();   // UI-3 (mockup K6): tên vi phạm của mỗi lần xử lý — từ chính danh sách đã đọc, không thêm câu
   const ngayGhi = new Map<number, string>();
-  for (const v of violationsOfStudents(emIds)) {
+  const dsVp = violationsOfStudents(emIds);
+  if (o.p) napTruocPhamVi(dsVp.filter((v) => v.rutLuc).map((v) => v.studentId));   // Đợt 40b: cờ `coTheKhoiPhuc` hỏi quyền từng HV
+  for (const v of dsVp) {
     tenVp.set(v.id, v.ten); ngayGhi.set(v.id, v.reportedOn);
     if (!trongChuoi(v.studentId, v.cycleId)) continue;
     out.push({
       loai: 'vi-pham', id: v.id, studentId: v.studentId, ten: v.studentName, ngay: v.occurredOn, nhom: v.categoryLabel, category: v.category, categories: v.categories,
-      mon: v.skillLabel, viPham: v.ten, trangThai: (v.chiNhac && nhacVaoLan.get(v.id)) || v.trangThai, nhanTrangThai: v.nhanTrangThai, han: v.han, nguoiGhi: v.reportedByName,
+      mon: v.skillLabel, viPham: v.ten, trangThai: (v.chiNhac && nhacVaoLan.get(v.id)) || v.trangThai, nhanTrangThai: v.nhanTrangThai, han: v.han, nguoiGhi: v.reportedByName, nguoiGhiId: v.reportedBy,
       xemBoi: v.ghiNhanBoiName, xemLuc: v.ghiNhanLuc, ...dau(v.studentId, v.cycleId), ...lopCu(v),
-      skill: v.skill, skills: v.skills, moTa: (v.moTa ?? '').slice(0, 240), ...(v.chiNhac ? { chiNhac: true } : {}), ...(v.rutLuc ? { rutLuc: v.rutLuc } : {}), ...(v.khongXuLy ? { khongXuLy: v.khongXuLy } : {}), ...((v as any).dung ? { dung: true } : {}),
+      skill: v.skill, skills: v.skills, moTa: (v.moTa ?? '').slice(0, 240), ...(v.chiNhac ? { chiNhac: true } : {}), ...(v.rutLuc ? { rutLuc: v.rutLuc } : {}),
+      ...(v.rutLuc && o.p && khoiPhucRutDuoc(o.p, { student_id: v.studentId, reported_by: v.reportedBy, cycle_id: v.cycleId, rut_luc: v.rutLuc }) ? { coTheKhoiPhuc: true as const } : {}), ...(v.khongXuLy ? { khongXuLy: v.khongXuLy } : {}), ...((v as any).dung ? { dung: true } : {}), ...(v.deXuatNangBac ? { deXuatNangBac: true } : {}),
     });
   }
   /* v31 a1: 📎 cạnh vi phạm có tệp — MỘT câu đếm theo lô (chỉ khi có vi phạm). */
@@ -311,6 +316,13 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
     });
   }
   for (const x of out) if (viPhamDangCho(x.loai === 'vi-pham' ? { ...x, ngayGhi: ngayGhi.get(x.id) } : x, homNay) || (x.loai === 'xu-ly' && phu.get(x.id)?.xin)) x.dangCho = true;   // lần đang xin thu hồi: chờ Head
+  /* Đợt 40b (N504): vi phạm đang bị trả lại nằm ở tầng Đang chờ, ghi người trả + lý do — một câu, chỉ khi có. */
+  const tra = out.flatMap((x) => (x.loai === 'vi-pham' && x.dangCho && trang.get(x.studentId)?.biTra.has(x.id) ? [x] : []));
+  if (tra.length) {
+    const cua = new Map((conn.prepare(`SELECT t.violation_id AS id, t.ly_do AS lyDo, u.full_name AS nguoi FROM vi_pham_tra_lai t LEFT JOIN users u ON u.id = t.nguoi_tra
+        WHERE t.trang_thai = 'mo' AND t.violation_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(tra.map((x) => x.id))) as { id: number; lyDo: string; nguoi: string | null }[]).map((r) => [r.id, r]));
+    for (const x of tra) { const r = cua.get(x.id); if (r) x.traLai = { lyDo: r.lyDo, nguoi: r.nguoi }; }
+  }
   out.sort((a, b) => b.ngay.localeCompare(a.ngay) || (a.loai === b.loai ? b.id - a.id : a.loai === 'xu-ly' ? -1 : 1));
   return out;
 }
@@ -394,7 +406,7 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
     /* UI-2 (mockup K1 / K4): cả vi phạm đang trong đề xuất chờ QL — hàng "Chờ QL duyệt" liệt kê vi phạm của lần. */
     if (v.trangThai === 'moi' || v.trangThai === 'can_xu_ly' || v.trangThai === 'qua_han' || v.trangThai === 'cho_duyet') {
       dongCuaEm.get(v.studentId)?.viPhamCho.push({ id: v.id, ngay: v.occurredOn, ten: v.ten, trangThai: v.trangThai,
-        ...(v.yeuCauXuLy && !v.khongXuLy ? { yeuCau: v.reportedByName ?? '' } : {}) });
+        ...(v.yeuCauXuLy && !v.khongXuLy ? { yeuCau: v.reportedByName ?? '' } : {}), ...(v.deXuatNangBac ? { deXuatNangBac: true } : {}) });
     }
   }
   const dong = dongThoiGian(ids, trang, { danhDauChuoi: true, giuLoTrinhCu: cls.status === 'finished', p, homNay, kqHop: true });   // `requireViewClass`: BPXL không vào được

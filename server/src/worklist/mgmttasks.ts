@@ -22,7 +22,7 @@ import { caseAccess } from '../cases/cases.ts';
 import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, coKhan, damBaoDong, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, themConDuoc, themTheoDoiChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
-import { headGdcnO } from './nguoiNhan.ts';
+import { nguoiO } from './nguoiNhan.ts';
 import { CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
 import { GhiDao, cauDaoLai, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
@@ -1149,7 +1149,7 @@ function kiemNguoiVh(label: string, userId: number | null | undefined, branchId:
 function gdcnTheoDoi(pt: number | null | undefined, cn: number | null): number[] {
   const cns = cn != null ? [cn] : pt ? (db().prepare(`SELECT DISTINCT branch_id AS b FROM user_roles WHERE user_id = ? AND branch_id IS NOT NULL AND status = 'active'`)
     .all(pt) as { b: number }[]).map((r) => r.b) : [];
-  return cns.flatMap((c) => headGdcnO(c).filter((x) => x.k === 'branch_director').map((x) => x.u));
+  return cns.flatMap((c) => nguoiO('branch_director', c));
 }
 const TRAN_THEO_DOI = 20;
 /** Người theo dõi gửi lên: người MỚI phải hợp lệ (400); người đã theo dõi (`cu`) mà nay hết hiệu lực thì lọc bỏ, không từ chối cả danh sách. */

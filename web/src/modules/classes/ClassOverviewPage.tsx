@@ -16,7 +16,6 @@ import { TabHocVienLop, type CheDoHocVien } from './TabHocVienLop.tsx';
 import { DiemTheoLop } from '../cham/DiemTheoLop.tsx';
 import { ngheMoLuoiDiem } from '../cham/moLuoiDiemLop.ts';
 import { duongDiemTheoLuot, type DanhSachLuot } from '../cham/LuoiChamLop.tsx';
-import { MuiTen } from '../cases/SkillBoard.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
 import { PhanTichLopTab } from './PhanTichLopTab.tsx';
 import { TabBaoCaoPh } from './TabBaoCaoPh.tsx';
@@ -29,8 +28,8 @@ import { BocThan } from '../congViec/KhungViecChung.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { CuoiKhoaLop } from './CuoiKhoaLop.tsx';
 import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
-import { PanelViec60 } from '../../ui/KhungPanel.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const BanGiaoPanel = lazyHop(() => import('./BanGiaoPanel.tsx').then((x) => x.BanGiaoPanel));
 const SuaCaLopPanel = lazyHop(() => import('../students/SuaCaLopPanel.tsx').then((x) => x.SuaCaLopPanel));
@@ -233,7 +232,7 @@ export default function ClassOverviewPage() {
 
   return (
     <div className="page space-y-4 max-sm:space-y-3 max-sm:pb-[100px]">
-      <DauTrangLop data={data} onViec={moViec} onDoiGv={(k) => { setOPc(k); moViec('phan-cong'); }} thanhViec={/* N71: lớp đã kết thúc vẫn hiện việc còn của người xem */ <PanelViec60.Provider value><ThanhViecLop classId={data.id} onDoi={xong} /></PanelViec60.Provider>}
+      <DauTrangLop data={data} onViec={moViec} onDoiGv={(k) => { setOPc(k); moViec('phan-cong'); }} thanhViec={/* N71: lớp đã kết thúc vẫn hiện việc còn của người xem */ <ThanhViecLop classId={data.id} onDoi={xong} />}
         onBanGiao={(o) => { setBg({ mon: o.mon ?? null, lenhId: null, lop: o.lop ?? null, sap: o.sap }); setViec('ban-giao'); }} onBanGiaoGv={setBgGv} />
 
       <HangTab panelId="ho-so-lop-vung" ariaLabel={t('Hồ sơ lớp')} value={tab}
@@ -247,18 +246,16 @@ export default function ClassOverviewPage() {
           tuan={params.get('tuan')} onTuan={(w) => doiThamSo({ tuan: w })}
           onDoi={xong} onThemHocVien={() => setViec('hoc-vien')} />
       )}
-      {tab === 'y-thuc' && <PanelViec60.Provider value><ClassYThucCard classId={data.id} thuong={thuong} /></PanelViec60.Provider>}
+      {tab === 'y-thuc' && <ClassYThucCard classId={data.id} thuong={thuong} />}
       {tab === 'phan-tich' && <PhanTichLopTab classId={data.id} />}
-      {tab === 'bao-cao-ph' && <PanelViec60.Provider value><TabBaoCaoPh lopId={data.id} ct={data.programme?.code ?? data.kind} dot={params.get('dot')} onDot={(ma) => doiThamSo({ dot: ma })} viet={params.get('viet') === '1'} onViet={() => doiThamSo({ viet: null })}
-        onDuHet={(ma, du) => setBcDu((x) => (du ? ma : x === ma ? null : x))} onDoiDot={() => { invalidate('/classes'); reload(); }} /></PanelViec60.Provider>}
+      {tab === 'bao-cao-ph' && <TabBaoCaoPh lopId={data.id} ct={data.programme?.code ?? data.kind} dot={params.get('dot')} onDot={(ma) => doiThamSo({ dot: ma })} viet={params.get('viet') === '1'} onViet={() => doiThamSo({ viet: null })}
+        onDuHet={(ma, du) => setBcDu((x) => (du ? ma : x === ma ? null : x))} onDoiDot={() => { invalidate('/classes'); reload(); }} />}
       </div>
 
       {tab !== 'y-thuc' && tab !== 'bao-cao-ph' && data.viewer.coTheXemDiem && <KhoiDiemLop key={data.id} classId={data.id} thuong={thuong} mo={moDiem} onDoi={() => setMoDiem((m) => !m)} yeuCau={yeuCauDiem} />}
 
       {viec === 'lich-su' && <LichSuThayDoi loai="lop" id={data.id} dong2={[data.code]} onClose={dong} />}
       {viec === 'lich-su-gop-y' && <LichSuThayDoi loai="gop-y" id={data.id} dong2={[t('Góp ý hàng tuần'), data.code]} onClose={dong} />}
-      {/* ĐB-2 (N115): panel việc Bàn giao rộng 60 % như Công việc. */}
-      <PanelViec60.Provider value>
       {/* N189 (chủ SP 10/12): dải / `?viec=ban-giao` mở việc Bàn giao CÙNG khung Công việc (Phụ trách · Hạn · Theo dõi · Tuyến · ⋯ Xoá việc) — khung id như
           máy chủ (`mywork` 2e): lớp nguồn · lớp × môn (gộp: môn đầu) · phiếu đổi GV. "Sắp nhận" (phiếu lớp khác, chỉ đọc) và đọc theo lệnh: không phải việc → không khung. */}
       {viec === 'ban-giao' && (
@@ -274,7 +271,6 @@ export default function ClassOverviewPage() {
           <BanGiaoGvPanel id={bgGv} onClose={() => setBgGv(null)} onDone={xong} />
         </BocThan>
       )}
-      </PanelViec60.Provider>
       {(viec === 'thong-tin' || viec === 'phan-cong') && (
         <ThongTinLopPanel lop={data} phan={viec === 'phan-cong' ? 'phan-cong' : null} onClose={dong} onDone={xong} oMo={viec === 'phan-cong' ? oPc : null}
           onChuyenTiep={thuong && data.viewer.coTheChuyenTiep ? () => moViec('chuyen-tiep') : undefined} />
@@ -319,7 +315,7 @@ function KhoiDiemLop({ classId, thuong, mo, onDoi, yeuCau }: { classId: number; 
       <h2 className="m-0 text-[14px] font-semibold text-slate-100">
         <button id="khoi-diem-lop-nut" type="button" aria-expanded={mo} aria-controls="khoi-diem-lop-bang" onClick={onDoi}
           className="flex w-full min-h-[44px] scroll-mt-4 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl px-3 py-3 text-left sm:px-4">
-          <span className="text-slate-400"><MuiTen mo={mo} /></span>
+          <MuiChev noi mo={mo} />
           <span>{thuong ? t('Điểm Test của lớp') : t('Điểm Mock Test của lớp')}</span>
           {l && l.oTrong > 0 && vai !== 'tvv' && vai !== 'cx' && <Nhan tone="muted">{t('{dot} còn {n} ô trống', { dot: dich(l.nhan), n: l.oTrong })}</Nhan>}
         </button>

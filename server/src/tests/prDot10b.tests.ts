@@ -538,7 +538,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     const yc = doc('web/src/modules/duyet/YeuCauCuaToi.tsx'), ds = doc('web/src/modules/congViec/DanhSachViec.tsx');
     assert(!/gon/.test(yc) && /<YeuCauCuaToi \/>/.test(doc('web/src/modules/congViec/HoTroHocVienTab.tsx')) && /conViec/.test(yc) && !/y\.loai === x\.loai/.test(yc), 'một danh sách, không lọc gần đúng');
     assert(/<GacChuDo /.test(yc) && (yc.match(/boChuRoi\(/g) ?? []).length === 3, 'đổi dòng / gập dòng / gập nhóm đều hỏi');
-    const han = ds.slice(ds.indexOf('export function HanA'), ds.indexOf('const MuiXo'));
+    const han = ds.slice(ds.indexOf('export function HanA'), ds.indexOf('const MuiDi'));
     assert(!han.includes('mt-thi'), 'cột Hạn');
     assert(/startsWith\('mt-thi:'\) && !daXong\) return \[it\.tieuDe\.replace\(\/ sau ngày thi · \.\*\$\/, ''\), dich\(it\.statusLabel\)\]/.test(ds), 'Chi tiết');
     const con = ['web/src', 'shared'].flatMap(tep).filter((f) => /Tất cả yêu cầu ›|yêu cầu chờ duyệt ›/.test(doc(f)));

@@ -264,7 +264,7 @@ export async function runPrChuongV2Tests(t: any) {
     const nv = nguon('web/src/modules/platform/NhacViec.tsx'), ltc = nguon('web/src/modules/congViec/lamTaiCho.ts'), cv = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(!nv.includes('/cong-viec?viec='), 'Nhắc việc còn dẫn /cong-viec?viec=');
     assert(/if \(lamTaiCho\(it\)\) return <li><button[^\n]*onClick=\{onMo\}/.test(nv) && /<Link to=\{duongDoiTrang\(it\)\}/.test(nv), 'Nhắc việc: tại chỗ → panel, còn lại → duongDoiTrang');
-    assert(/if \(!lamTaiCho\(it\)\) \{ navigate\(duongDoiTrang\(it\)\); return; \}/.test(cv), 'Công việc: cùng luật duongDoiTrang');
+    assert(/\(lamTaiCho\(it\) \? null : duongDoiTrang\(it\)\);\s*if \(sang\) \{ navigate\(sang\); return; \}/.test(cv), 'Công việc: cùng luật duongDoiTrang');
     /* Link `?viec=` (tin, Khẩn, F5) tới việc tìm thấy mà không làm tại chỗ → đổi trang, không tra Đã xong, không báo "đã xong". */
     assert(/const doiTrang = hTrang && !hTrang\.startsWith\('\/cong-viec\?viec='\)/.test(cv) && /if \(doiTrang\) navigate\(doiTrang, \{ replace: true \}\)/.test(cv), 'Công việc: ?viec= việc không tại chỗ chưa đổi trang');
     assert(/const canTra = !!viec && !chon && !doiTrang/.test(cv) && /const traXong = canTra && /.test(cv), 'Công việc: việc đổi trang vẫn tra mở việc theo khoá');

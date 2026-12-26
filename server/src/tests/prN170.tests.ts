@@ -283,12 +283,12 @@ export async function runPrN170Tests(t: any) {
     assert(!buoc.some((b) => /chọn phối hợp/i.test(b.ten ?? '')), 'còn bước Chọn phối hợp');
     const mt = buoc.filter((b) => b.viec?.loai === 'meeting');
     assert(mt.length === 2 && mt.every((b) => !b.cha && b.cungLuc), `bước Meeting: ${JSON.stringify(mt.map((b) => [b.ten, b.cha, b.cungLuc]))}`);
-    assert(/^Kết quả họp$/.test(mt[1].ten), `tên bước Kết quả: ${mt[1].ten}`);
+    assert(/^Kết quả họp với HV$/.test(mt[1].ten), `tên bước Kết quả: ${mt[1].ten}`);
     const gd = taiKhoan(d.VAI_GDCN);
     taiKhoan('cx');
     lenSos(); coKetQua();
     const b2 = (tuyen.dungTuyen(gv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[]).filter((b) => b.viec?.loai === 'meeting');
-    assert(b2[1].ten === 'Kết quả họp', `có GĐCN: ${b2[1].ten}`);
+    assert(b2[1].ten === 'Kết quả họp với HV', `có GĐCN: ${b2[1].ten}`);
     const kq = get(`SELECT phu_trach_id pt, nguoi_luat nl FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, meetingCx().id);
     const laGd = (u: number) => !!get(`SELECT 1 x FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.key = ? AND ur.status = 'active'`, u, d.VAI_GDCN);
     assert(laGd(kq.nl ?? kq.pt) && gd.userId, `Kết quả họp mặc định chưa là GĐCN: ${JSON.stringify(kq)}`);
@@ -593,7 +593,7 @@ export async function runPrN170Tests(t: any) {
     const moi = get(`SELECT * FROM cau_hinh_phien_ban WHERE loai = 'moc_sos' ORDER BY id DESC LIMIT 1`);
     const dm = JSON.parse(moi.du_lieu);
     assert(moi.id > id0 && moi.nguoi_id == null && ap.length === 1 && /mt3, mt4, mt5, rf/.test(ap[0]), `bản mới: ${moi.id} · ${ap}`);
-    assert(['mt3', 'mt4', 'mt5', 'rf'].every((h) => dm.ft[h]['3'].viec[0] === 'talk_family' && dm.ft[h]['3'].viec.includes('cx_meeting_family') === cu.ft[h]['3'].viec.includes('cx_meeting_family')),
+    assert(['mt3', 'mt4', 'mt5', 'rf'].every((h) => dm.ft[h]['3'].viec[0] === 'talk_family' && dm.ft[h]['3'].viec.includes('cx_meeting_student') === cu.ft[h]['3'].viec.includes('cx_meeting_student')),
       `ô SOS3: ${JSON.stringify(Object.fromEntries(Object.entries(dm.ft).map(([h, v]: any) => [h, v['3'].viec])))}`);
     assert(JSON.stringify(dm.ft.mt1) === JSON.stringify(cu.ft.mt1) && JSON.stringify(dm.thuong) === JSON.stringify(cu.thuong), 'ô khác bị đổi');
     assert((d.sosCoordinationFor(3, 3, null, undefined) as string[]).includes('talk_family') && !(d.sosCoordinationFor(3, 3, null, id0) as string[]).includes('talk_family'), 'lượt mới / lượt giữ bản cũ');

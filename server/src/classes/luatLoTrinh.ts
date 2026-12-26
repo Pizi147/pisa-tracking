@@ -1,6 +1,6 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
-import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu } from '../cases/hanChuyenLop.ts';
+import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu, kyMoiKhiDoiLop } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
@@ -18,6 +18,7 @@ import { can, require_, type Principal } from '../permissions.ts';
 import { addJourney, notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { closeCasesBySystem, closeCasesOnProgrammeSwitch, dongPhoiHopLoTrinh, programmeOfCase } from '../cases/systemClose.ts';
 import { datLaiHanCase } from '../cases/sosAuto.ts';
+import { boQuyetDinhNghi } from './lenhChuyen.ts';
 import { taoMtMacDinh, taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { isRatioClass, programmeByCode, taoBaiThuongMacDinh, theoLopMoiKhiChuyen } from '../normal/regular.ts';
@@ -389,6 +390,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       if (quayLai) {
         addJourney({ studentId: d.sid, eventType: 'resume', eventDate: d.ngay, title: 'Quay lại học', detail: `vào lớp ${toClass.code}`, createdBy: p.userId });
         datLaiHanCase(d.sid, d.ngay);
+        boQuyetDinhNghi(d.sid, d.ngay, p.userId);   // Đợt 39b-4 (N499), Hoàn tác: `xepLopCoHoanTac`
         chotHanXuLy([d.sid], { ghiDe: true });   // như Quay lại học (Lưu trữ 26/11: vi phạm cũ dừng hẳn, còn bắt buộc thì chốt lại)
       }
       thongBaoChuyenVao({
@@ -524,6 +526,8 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     giuVaTha(giu, p.userId);
     goChuongNhanCu(giu.map((x) => x.caseId).filter((id) => mo.get(id).cho === 'cho_nhan'));
   }
+
+  kyMoiKhiDoiLop([d.sid], d.ngay);   // Đợt 39b-3: Case ở nguyên GV — kỳ Kết quả PA đếm lại từ tuần vào lớp mới
 
   /* PR-S6F-a Q1 (D1): lớp đổi → mốc vào lớp đổi → hạn xử lý vi phạm chưa phản hồi chốt LẠI (như Quay lại học) — hạn ở màn Ý thức = hạn bảng GV. */
   chotHanXuLy([d.sid], { ghiDe: true });
@@ -896,6 +900,7 @@ export function apDungCaLop(p: Principal, o: {
   if (isRatioClass(o.fromClass.id)) {
     sauChuyenCuoiKhoa(p, o.dongs.map((d) => ({ sid: d.sid, fromClassId: o.fromClass.id, toClassId: d.toClassId, toFt: d.toClass.ft, huong: d.huong, ngay: o.ngay })));
   }
+  kyMoiKhiDoiLop(o.dongs.map((d) => d.sid), o.ngay);   // Đợt 39b-3: như Chuyển lớp một em
   /* N215: bài Progress ở lại lớp cũ (Q12) — Trao đổi với PH chưa làm của bài đó rút (TVV báo theo lớp em đang học). */
   rutBaoPhRoiLop({ studentIds: o.dongs.map((d) => d.sid) });
   nhacNhoTheoLoTrinh(o.dongs.map((d) => d.sid));   // N301

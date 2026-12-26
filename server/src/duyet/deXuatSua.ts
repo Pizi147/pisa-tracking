@@ -5,7 +5,7 @@
  * được (Q6; "Lớp" có luồng riêng, "Lịch MT" bỏ từ 09/10 — thẻ cũ vẫn hiện để Quản lý đóng) nhưng Duyệt không tự áp — Quản lý làm ở màn gốc rồi Duyệt, ghi đã làm gì.
  */
 import { db, tx } from '../db.ts';
-import { badRequest, forbidden, notFound } from '../util.ts';
+import { badRequest, forbidden, loi, notFound } from '../util.ts';
 import { hasAssignment, type Principal } from '../permissions.ts';
 import { activeClassOf, lopGanNhat } from '../yThuc/access.ts';
 import { CHI_DOI_KCK } from '../fasttrack/cycles.ts';
@@ -56,7 +56,7 @@ export function guiDeXuatSua(p: Principal, studentId: number, body: { truong?: u
       loai: 'sua_thong_tin', doiTuongLoai: `student:${truong}`, doiTuongId: studentId, hocVienId: studentId,
       nguoiXin: p.userId, lyDo, duLieu: { truong, cu, moi, ...them },
     });
-    if (id === null) throw badRequest(`Đã có một đề xuất sửa ${NHAN_TRUONG_DE_XUAT[truong]} của HV đang chờ Head duyệt — sửa ở Công việc › Yêu cầu của tôi.`);
+    if (id === null) throw loi(400, 'Đã có một đề xuất sửa {x} của HV đang chờ Head duyệt — sửa ở Công việc › Yêu cầu của tôi.', { x: NHAN_TRUONG_DE_XUAT[truong] });
     writeAudit({ actorUserId: p.userId, action: 'request.create', entityType: 'yeu_cau_duyet', entityId: id,
       entityLabel: `Đề xuất sửa ${NHAN_TRUONG_DE_XUAT[truong]} · ${hv.full_name}`, after: { truong, cu, moi, lyDo } });
     return { ok: true, id };
@@ -79,7 +79,7 @@ export function kiemGiaTriDeXuat(conn: any, studentId: number, truong: TruongDeX
     /* P13 KET-PET: lộ trình KET / PET — Target theo điểm Cambridge (số nguyên trong thang, không KCK). */
     const kt = ht.cycle && !ht.cycle.route ? kyThiCuaChuongTrinh(ht.cycle.programme_code) : null;
     const dkt = kt ? docTargetKyThi(kt, moiVao) : null;
-    if (dkt && ('loi' in dkt || dkt.so === null)) throw badRequest('loi' in dkt ? dkt.loi : `Target mới — ${thangKyThi(kt!)}.`, { o: 'target' });
+    if (dkt && ('loi' in dkt || dkt.so === null)) throw 'loi' in dkt ? badRequest(dkt.loi, { o: 'target' }) : loi(400, 'Target mới — {x}.', { x: thangKyThi(kt!) }, { o: 'target' });
     const { so, kck } = dkt ? { so: dkt.so ?? '', kck: false } : tachKck(moiVao);
     const coSo = so !== '' && so != null;
     const n = Number(so);

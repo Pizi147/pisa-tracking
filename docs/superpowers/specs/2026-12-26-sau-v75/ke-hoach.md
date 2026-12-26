@@ -105,7 +105,7 @@ Phiếu cùng một lượt chạy cùng lúc được; lượt sau chờ các p
 5. Sửa PA (Điều chỉnh, Thay PA, Mini Test) có Hoàn tác (A10). Thử trên bản chép thật: đảo xong mọi bảng như trước.
 6. Nhãn ở ô nhận xét MT chỉ chèn khi bấm vào ô trống và điểm dưới kỳ vọng.
 
-**39a-3 thêm (rà 26/12):** HV đổi lớp cùng chi nhánh thì dòng "Xếp lịch MTn" ghi lớp HV đang học, không phải lớp của MT cũ (`worklist/mocQuyChe.ts:17`).
+**39a-3 thêm (rà 26/12):** HV đổi lớp cùng chi nhánh thì dòng "Xếp lịch MTn" ghi lớp HV đang học, không phải lớp của MT cũ (`worklist/mocQuyChe.ts:17`). **PTA quyết sau khi rà 39a-2 (26/12):** ① Admin "Của GV" gộp dòng như "Tất cả" (trước đó 22 và 16 dòng, dễ gây hỏi). ② Admin có ô "Chọn người" như khung. ③ Việc chấm bài lớp thường ở màn Head / Admin và dòng Mô tả Case ghi "Chấm Test" trước tên bài, như FT. ④ Mục Chấm Test: dòng gộp nhiều GV xếp kỹ năng L R W S G, cột Phụ trách 2 tới 3 GV không cắt. Nút "‹ Công việc" ở trang Test mở từ Công việc: để 40a-1.
 
 ### 39c · Phân tích SOS, Phân tích lớp
 **Xong là:** Head trả lời được "kỹ năng nào yếu, vấn đề gì, phương án nào có tác dụng" mà không mở từng HV.

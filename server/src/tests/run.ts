@@ -10717,15 +10717,32 @@ await runPrDot47aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as
 /* Đợt 39a-1 (N495 ⑫): cây bốn hạng mục, việc chấm nằm trong Học thuật; khoá cũ vẫn đọc được. */
 const { runPrDot39a1Tests } = bocTep('prDot39a1', await import('./prDot39a1.tests.ts'));
 await runPrDot39a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 39a-2: một hàm đếm Chấm Test, dòng gộp theo tuần, Admin ba góc nhìn. */
+const { runPrDot39a2Tests } = bocTep('prDot39a2', await import('./prDot39a2.tests.ts'));
+await runPrDot39a2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 39b-3 (N499 ⑤): đổi lớp, quay lại học thì hạn Kết quả PA, Thêm PA tính lại; quyết định Bảo lưu / Dừng học đã tới tuần thì bỏ. */
+const { runPrDot39b3Tests } = bocTep('prDot39b3', await import('./prDot39b3.tests.ts'));
+await runPrDot39b3Tests({ check, assert, conn, P } as any);
 /* GIAM-DOC-TURSO (26/12): đọc ít dòng, kết quả giữ nguyên; log mỗi lời gọi có số đo Turso. */
 const { runPrGiamDocTursoTests } = bocTep('prGiamDocTurso', await import('./prGiamDocTurso.tests.ts'));
 await runPrGiamDocTursoTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 52: bảy lỗi nhỏ gom lại. */
+const { runPrDot52Tests } = bocTep('prDot52', await import('./prDot52.tests.ts'));
+await runPrDot52Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 39b (N479, N494): nhãn mẫu, tên phương án "Khác", dòng Bài đã làm. */
 const { runPrDot39bTests } = bocTep('prDot39b', await import('./prDot39b.tests.ts'));
 await runPrDot39bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 49a (N503, N504): tin vi phạm mới cho GVCN / Head, các tin còn thiếu, GVCN trả lại từng vi phạm. */
 const { runPrDot49aTests } = bocTep('prDot49a', await import('./prDot49a.tests.ts'));
 await runPrDot49aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 51 (N509): họp SOS gặp HV, họp vi phạm gặp PH; tên việc và Mô tả ghi rõ ai làm gì với ai. */
+const { runPrDot51Tests } = bocTep('prDot51', await import('./prDot51.tests.ts'));
+await runPrDot51Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+const { runPrDot49bTests } = bocTep('prDot49b', await import('./prDot49b.tests.ts'));
+await runPrDot49bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 40b PR 1 (N479, N492, N499): đề xuất nâng bậc, câu hay dùng, Khôi phục vi phạm máy rút, tin TVV. */
+const { runPrDot40bTests } = bocTep('prDot40b', await import('./prDot40b.tests.ts'));
+await runPrDot40bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

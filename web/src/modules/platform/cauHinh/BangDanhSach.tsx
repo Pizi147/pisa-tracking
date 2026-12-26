@@ -272,7 +272,7 @@ export const tomTatViec = (v: Viec) => [v.ma === VIEC_HAN_HOP_VI_PHAM ? t('họp
 
 export function DanhMucViec({ duLieu, chiXem, luuDs }: ChungProps) {
   const moc = duLieu.moc_sos.du_lieu;
-  const gocMa = new Set(['talk_student', 'talk_family', 'gvcn_meeting', 'cx_meeting_student', 'cx_meeting_family', 'other', 'bao_ph_tvv']);
+  const gocMa = new Set(['talk_student', 'talk_family', 'gvcn_meeting', 'cx_meeting_student', 'other', 'bao_ph_tvv']);
   return (
     <BangDanhSach<Viec> nhom={[{ key: 'viec', ten: t('Việc phối hợp'), muc: moc.viec, themChu: t('Thêm việc') }]} dangDung={duLieu.dangDung} donVi={t('việc')} chiXem={chiXem}
       phu={(v) => tomTatViec(v)}

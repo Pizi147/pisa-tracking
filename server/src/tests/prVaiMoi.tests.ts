@@ -348,11 +348,11 @@ export async function runPrVaiMoiTests(t: any) {
 
   check('L2-6 · bước ○ Meeting ghi VAI ở chi nhánh HV: Kết quả = GĐCN (mọi GĐCN gán CN) · Xếp lịch = BPXL gán CN (không BPXL toàn hệ thống); chưa ai → null', () => {
     xoaNho();
-    const kq = gv.vaiMeetingXemTruoc('ket_qua', MB);
+    const kq = gv.vaiMeetingXemTruoc('ket_qua', MB, false);
     assert(kq?.ten === 'GĐCN' && kq.ids.includes(gdcnMb), JSON.stringify(kq));
-    const xl0 = gv.vaiMeetingXemTruoc('xep_lich', X.id);
+    const xl0 = gv.vaiMeetingXemTruoc('xep_lich', X.id, false);
     assert(xl0?.ten === 'BPXL' && xl0.ids.includes(bpA) && xl0.ids.includes(bpB) && !xl0.ids.includes(bpLead), JSON.stringify(xl0));
-    assert(gv.vaiMeetingXemTruoc('ket_qua', null) === null, 'không chi nhánh');
+    assert(gv.vaiMeetingXemTruoc('ket_qua', null, false) === null, 'không chi nhánh');
   });
 
   check('L2-7 · Head theo dõi Trao đổi với PH theo NGƯỜI GIỮ: Lead TVV đã chốt → Head theo dõi · không TVV / Lead (Head giữ) → không · đã giao người khác → theo dõi', () => thu(() => {
