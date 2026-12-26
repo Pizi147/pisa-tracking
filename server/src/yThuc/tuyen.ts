@@ -39,7 +39,7 @@ import { conVaiO as giuVaiO, coTvvO, headCua, laTvvO } from '../worklist/nguoiNh
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
 import { caseTrongDong, chaCuaLuot, docChaCuaLuot, type ChaSos } from './sosCha.ts';
-import { DOI_TUONG_BO, daChonBuoc, diemSosLuot, type BuocXinBo } from './phoiHop.ts';
+import { DOI_TUONG_BO, daChonBuoc, diemSosLuot, duocLamChon, type BuocXinBo } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
 import { chiTietCaseMo, docChiTietCase, viecTiepNguoi } from '../cases/caseLop.ts';
 import { viecBanGiao, type ViecBanGiao } from '../classes/banGiao.ts';
@@ -70,7 +70,7 @@ export type BuocTuyen = {
   /** L14 (mockup c1): nhãn của `noiDung` theo loại bước (Kết quả · Ghi chú · Lý do · Trả lời · Vi phạm) — chỉ gửi cùng `noiDung`; không có = "Nội dung". */
   nhanNd?: NhanNd;
   viec: ViecBuoc | null;
-  /** N434: không tính vào "Xong x/y" (bước Chọn bước phối hợp đã xong, bước bỏ chờ duyệt) · `may`: máy mở tuyến hộ (web ghi "Máy"). */ khongDem?: true; may?: true;
+  /** N434: không tính vào "Xong x/y" (bước Chọn bước SOS đã xong, bước bỏ chờ duyệt) · `may`: máy mở tuyến hộ (web ghi "Máy"). */ khongDem?: true; may?: true;
   /** S11 (mockup v35 c1, L14): trường riêng theo loại bước — web hiện ở phần ˅ (chỉ điều dòng chưa ghi). Cùng quyền đọc nội dung của bước; không có thì không gửi. */
   them?: TruongBuoc;
 };
@@ -110,6 +110,8 @@ export type Tuyen = {
   cha?: ChaSos | null;
   /** PR-20b (N242): việc chính (khung Vận hành) của tuyến một LẦN chuyển lớp — panel Bàn giao đã xong có "Quay lại việc chính". Chỉ đường đọc MỘT tuyến. */
   khung?: { id: number; ten: string } | null;
+  /** Đợt 41b: kỹ năng GVCN bỏ lúc chọn (`cho` = chờ Head duyệt, kèm thẻ và hạn duyệt). Chỉ đường đọc MỘT tuyến, chỉ người xem được Case (BPXL không nhận trường này). */
+  kyNangBo?: { caseId: number; chonId: number; ten: string; trangThai: 'cho' | 'bo'; lyDo: string; han: string | null; yc: number | null; xin: number | null; khoiPhuc: boolean }[];
   /** PR-47 (b): id người có bước trong tuyến — chỉ đường đọc MỘT tuyến (`dungTuyen`). */
   nguoiIds?: number[];
 };
@@ -127,6 +129,7 @@ type BuocNoi = Omit<BuocTuyen, 'laToi' | 'coNoiDung' | 'khongQuyen' | 'noiDung'>
   /** RA-2711 (PTA rà #2290): THỜI ĐIỂM thật của bước khi nguồn có (giờ ghi) — "làm khi tuyến còn mở" so theo đây; nguồn chỉ có ngày thì không có. */ luc?: string | null;
 };
 type TuyenNoi = Omit<Tuyen, 'buoc' | 'xong' | 'tong' | 'soDang' | 'dangO' | 'ketThuc' | 'ketThucLuc' | 'head' | 'lop' | 'phuTrachChinh'> & { buoc: BuocNoi[]; luc: string | null; tvv: number | null; cn: number | null;
+  /** Đợt 41b: dòng chọn của lượt SOS (`dungPhoiHop`): số bước chạy / tổng lúc mở tuyến, thẻ `bo_buoc_sos` đang chờ. */ chonSos?: { row: any; dem: [number, number] | null; the: [number, string | null, number] | null };
   lop?: Tuyen['lop']; /** N204: mã lớp đích (Chuyển lớp — gộp khung lô). */ dich?: string | null;
   /** N204 H1: dựng theo lô (`dungChuyenLop` `theoLo`) — lệnh neo của khung + hạn bàn giao môn của lệnh. */ neo?: number; hanGvbm?: string | null; /** LPB-0: phụ trách chính (có mặt cả tuyến). */ chinh?: { id: number; ten: string } | null; /** LPB-0: khoá lô chuyển lớp (lớp nguồn × ngày ra lệnh) — Đang theo dõi một dòng mỗi lô. */ lo?: string;
   /** TUYEN-3 (đặc tả 4.5, mockup v27 T9): "Lần trước: {bậc} · {ngày} · đã báo PH {ngày}" — lần xử lý trước của em (tuyến Vi phạm). */ lanTruoc?: string | null };
@@ -535,12 +538,14 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     const boCho = new Map((the ? JSON.parse(the[3]).buoc as BuocXinBo[] : []).map((b) => [b.id, b]));
     const choBo = (x: any) => x.status === 'removed' && x.remove_reason_code === LY_DO_CHO_DUYET_BO;
     if (chon && chon.status !== 'removed') {
-      const g = giuGvcn(chon), k = { khoa: `x${chon.id}`, ten: 'Chọn bước phối hợp' };
-      if (!daMo) t.buoc.push({ ...buoc({ ...k, trangThai: 'dang', nguoi: g.nguoi, ids: g.ids, vai: g.vai, han: hanPhoiHop(chon.kind, chon.created_at, chon.han_chon, null), viec: { loai: 'phoi_hop', id: chon.id } }), pt: chon.phu_trach_id ? [chon.phu_trach_id] : [] });
+      const g = giuGvcn(chon), k = { khoa: `x${chon.id}`, ten: tenViec(KIND_CHON_BUOC) };
+      t.chonSos = { row: { ...chon, student_id: r0.sid }, dem: null, the: the && [the[0], the[1], the[2]] };
+      if (!daMo) t.buoc.push({ ...buoc({ ...k, trangThai: 'dang', chiTiet: 'GV đang chọn', nguoi: g.nguoi, ids: g.ids, vai: g.vai, han: hanPhoiHop(chon.kind, chon.created_at, chon.han_chon, null), viec: { loai: 'phoi_hop', id: chon.id } }), pt: chon.phu_trach_id ? [chon.phu_trach_id] : [] });
       else {
         const [cu, moi, boi, ten, luc] = chon.lan_chon ? JSON.parse(chon.lan_chon) as [string | null, string | null, number | null, string | null, string] : [null, null, null, null, chon.updated_at];
         /* Tên bước có thể chứa " · " ("Meeting CX/GĐCN · HV") nên đếm theo bước của lượt, không cắt chuỗi. */
         const n = (s: string | null) => luot.filter((x) => x.preset === 1 && !laChonBuoc(x.kind) && ` · ${(s ?? '').replace('· HV / PH', '· HV')} · `.includes(` · ${tenViec(x.kind, x.pb_moc ?? null)} · `)).length;
+        if (chon.lan_chon) t.chonSos.dem = [n(moi), n(moi) + n(cu)];
         t.buoc.push(buoc({ ...k, trangThai: 'xong', chiTiet: chon.lan_chon ? `${n(moi)}/${n(moi) + n(cu)} bước` : null, nguoi: ten, ...(boi ? { ids: [boi], lam: [boi] } : { may: true }), ...moc(luc), khongDem: true }));
       }
     }
@@ -1233,8 +1238,16 @@ const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
     nguoi: null, laToi: false, ngay: ngay10(cha?.sosLuc), han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null,
     ...(kemCase ? { them: { diem: { overall: d.overall, kyVong: d.kyVong, mt: d.mt, target: d.target, tam: d.tam }, ...(d.thieu.length ? { thieu: d.thieu } : {}), ...(d.huy.length ? { huy: d.huy } : {}) } } : {}) }] : [];
   /* PTA 09/12: bước máy KHÔNG tính vào "Xong a/b" — cùng số với danh sách / chuỗi chấm (`xuat`) và dòng "SOS · HV" (`demBuocSos`). */
-  const t2 = { ...t, buoc: [...len, ...t.buoc] };
+  const t2: Tuyen = { ...t, buoc: [...len, ...t.buoc] };
   if (cha && chiXepLich(p, tn)) return { ...t2, cha: { ...cha, moTa: null, ketQua: null, lichSu: [], cases: undefined } };
+  const cs = tn.chonSos;
+  if (kemCase && cha && cs) {   // Đợt 41b: kỹ năng đã bỏ, và "n/m" của bước chọn tính cả kỹ năng
+    const lam = !!cha.kyNangBo?.length && !tn.chiXem && duocLamChon(p, cs.row);
+    if (cha.kyNangBo?.length) t2.kyNangBo = cha.kyNangBo.map(({ cho, ...k }) => ({ ...k, chonId: cs.row.id, trangThai: cho ? 'cho' : 'bo', han: cho ? cs.the?.[1] ?? null : null, yc: cho ? cs.the?.[0] ?? null : null, xin: cho ? cs.the?.[2] ?? null : null, khoiPhuc: lam }));
+    const chay = cha.cases?.length ?? 0, tong = chay + (cha.kyNangBo?.length ?? 0);
+    if (cs.dem && tong) t2.buoc = t2.buoc.map((b) => (b.khoa === `x${cs.row.id}` ? { ...b, chiTiet: `${cs.dem![0] + chay}/${cs.dem![1] + tong}` } : b));
+  }
+  if (cha) delete cha.kyNangBo;
   return { ...t2, cha: cha && chiNhoCon(p, tn) ? { ...cha, moTa: cha.moTaTuDong ? cha.moTa : null, ketQua: null, lichSu: [] } : cha };
 };
 

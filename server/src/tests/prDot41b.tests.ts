@@ -46,7 +46,7 @@ export async function runPrDot41bTests(t: any) {
     return { sid, luot: all(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no`, sid).slice(-2).map((r) => r.id as number) };
   };
   const { sid, luot: [MT1, MT2] } = taoHv('Chọn kỹ năng HV');
-  const TVV = one(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND u.status = 'active' ORDER BY u.id LIMIT 1`)?.id
+  const TVV = one(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND u.status = 'active' AND ur.branch_id = (SELECT branch_id FROM classes WHERE id = ?) ORDER BY u.id LIMIT 1`, lop)?.id
     ?? one('SELECT consultant_user_id AS id FROM students WHERE consultant_user_id IS NOT NULL LIMIT 1').id;
   chay('UPDATE students SET consultant_user_id = ? WHERE id = ?', TVV, sid);
   const GVCN = P.coreTeacher, HEAD = P.mbManager;
@@ -495,5 +495,53 @@ export async function runPrDot41bTests(t: any) {
     huy(); ve(); goi(() => yc.quetYeuCau(TODAY)); bang([doc(), the().length], [b, 1], 'khôi phục lượt đang chờ Head');
     huy(); goi(() => yc.quetYeuCau(TODAY)); ve();
     const S = caseCua('S'); chayThat(S.id, 'thẻ đã tự đóng lúc huỷ thì S chạy');
+  }));
+
+  // ---------------------------------------------------------------- Việc 8 · tuyến theo vai, tin TVV
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  const KH = () => ({ loai: 'phoi_hop', khoa: String(MT1) });
+  const xemT = (p: any) => goi(() => tuyen.tuyenTheoKhoa(p, KH()));
+  const vai = (key: string, chung = false) => loadPrincipal(one(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = ? AND ur.status = 'active' AND u.status = 'active'
+      AND (? = 1 OR ur.branch_id = (SELECT branch_id FROM classes WHERE id = ?) OR ur.branch_id IS NULL) ORDER BY u.id LIMIT 1`, key, chung ? 1 : 0, lop).id);
+  check('41b-8a · tuyến theo vai: GVCN, GV, TVV, CX, Head thấy kỹ năng đã bỏ kèm lý do, chỉ GVCN và Head có Khôi phục; BPXL: phản hồi không có tên kỹ năng, lý do, kyNangBo; bước đầu đếm cả kỹ năng', thu(() => {
+    m1Chot();
+    const S = caseCua('S').id, gvL = caseCua('L').owner_user_id, KS = than().buoc as string[];
+    const dauCua = (t: any) => t.buoc.find((b: any) => b.khoa === `x${chonId()}`);
+    for (const p of [loadPrincipal(TVV), vai('cx')]) { const x = xemT(p); assert(x, `${p.fullName} ${p.roleKeys} không mở được tuyến`); const b = dauCua(x); bang([b.chiTiet, b.trangThai, !!b.han], ['GV đang chọn', 'dang', true], 'chưa mở'); }
+    mo(GVCN, than([], ['S']));
+    const hop = goi(() => ph.addCoordination(GVCN, MT1, { kind: d.COORDINATION_KINDS.find(d.laMeetingCx) })).id;
+    const bpxl = loadPrincipal(one(`SELECT COALESCE(phu_trach_id, nguoi_luat) AS u FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'`, hop).u);
+    assert(bpxl.roleKeys.includes('scheduler'), `người xếp lịch: ${bpxl.roleKeys}`);
+    const t = the()[0];
+    for (const [ten, p, kp] of [['GVCN', GVCN, true], ['Head', HEAD, true], ['GV', loadPrincipal(gvL), gvL === GVCN.userId], ['TVV', loadPrincipal(TVV), false], ['CX', vai('cx'), null]] as [string, any, boolean | null][]) {
+      const x = xemT(p), k = x.kyNangBo?.[0];
+      bang([x.kyNangBo?.length, k?.caseId, k?.ten, k?.trangThai, k?.lyDo, k?.han, k?.yc], [1, S, 'Speaking', 'cho', LY, t.han_duyet, t.id], ten);
+      if (kp !== null) bang(k.khoiPhuc, kp, `${ten}: Khôi phục`);
+      bang(dauCua(x).chiTiet, `${KS.length + 1}/${KS.length + 2}`, `${ten}: bước đầu`);
+      assert(x.cha?.kyNangBo === undefined, 'kyNangBo chỉ ở tuyến');
+    }
+    const kin = () => { const x = xemT(bpxl); if (!x) return; const j = JSON.stringify(x); assert(!/Speaking|Listening|kyNangBo/.test(j) && !j.includes(LY), `BPXL thấy: ${j.slice(0, 900)}`); return true; };
+    assert(kin(), 'seed: BPXL phải mở được tuyến');
+    goi(() => yc.duyetYeuCau(HEAD, t.id));
+    const k = xemT(GVCN).kyNangBo[0]; bang([k.trangThai, k.han, k.yc, k.khoiPhuc], ['bo', null, null, true], 'đã duyệt'); kin();
+    goi(() => cb.moLaiKyNang(GVCN, chonId(), S)); bang(xemT(GVCN).kyNangBo, undefined, 'sau Khôi phục');
+  }));
+  check('41b-8b · tin TVV: xác nhận PA L → chưa có tin; xác nhận nốt S → đúng một tin ghi PA từng kỹ năng; Hoàn tác thì gỡ; xác nhận lại vẫn một; còn thẻ chờ thì chưa báo; HV chưa có TVV: không lỗi', thu(() => {
+    const tinT = () => all(`SELECT * FROM notifications WHERE dedup_key = ?`, `sos:${MT1}:chon_xong_pa`);
+    const xn = (k: string) => goi(() => { const iv = paCho(caseCua(k).id)[0];
+      if (!one('SELECT 1 FROM case_issues WHERE case_id = ?', iv.case_id)) cases.suaCase(HEAD, iv.case_id, { observation: 'Hay sót ý ở phần 2, cần luyện thêm.', nhom: nhom(iv.category ?? caseCua(k).topic) }); tx(() => sosAuto.xacNhanPaQuyChe(HEAD, iv.id, duXacNhan(conn, iv.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần.' }))); chayHenNgay(); return iv.id as number; });
+    m1Chot(); mo(GVCN, than());
+    xn('L'); bang(tinT().length, 0, 'còn S');
+    const iv = xn('S');
+    const x = tinT(); bang([x.length, x[0]?.user_id, x[0]?.title.startsWith('GV đã chọn xong PA · '), x[0]?.loai_tin ?? 'biet', x[0]?.body.split('\n').map((v: string) => v.split(':')[0])], [1, TVV, true, 'biet', ['Listening', 'Speaking']], 'tin');
+    goi(() => sosAuto.hoanTacXacNhanPa(HEAD, iv)); bang(tinT().length, 0, 'Hoàn tác');
+    xn('S'); bang(tinT().length, 1, 'xác nhận lại');
+    dung(MT1); m1(); chay('DELETE FROM notifications WHERE dedup_key = ?', `sos:${MT1}:chon_xong_pa`);
+    mo(GVCN, than([], ['S'])); xn('L'); bang(tinT().length, 0, 'thẻ còn chờ Head');
+    const t = the()[0].id;
+    goi(() => yc.duyetYeuCau(HEAD, t)); bang(tinT().length, 1, 'Head duyệt bỏ S');
+    goi(() => yc.huyQuyetDinh(HEAD, t)); bang(tinT().length, 0, 'Huỷ quyết định');
+    dung(MT1); m1(); chay('UPDATE students SET consultant_user_id = NULL WHERE id = ?', sid);
+    mo(GVCN, than()); xn('L'); xn('S'); bang(tinT().length, 0, 'chưa có TVV');
   }));
 }

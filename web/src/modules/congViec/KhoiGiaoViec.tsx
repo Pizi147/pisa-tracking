@@ -58,7 +58,7 @@ export type KhoiGv = {
   /** PR-03 (K3-01, mockup v39 `.vt-dn`): người xem Duyệt / Từ chối đề nghị hạn ngay ở khối Hạn (việc tay: người giao · Head / QT chi nhánh). */ coTheDuyetHan?: boolean;
   /** Trao đổi với PH "Chờ GV sửa" (TL-1): hạn tạm dừng — không tô quá hạn. */ tamDung?: boolean;
   /** N362 mục 7: Đề nghị bỏ đang chờ Head, hạn đang lùi. */ choBo?: boolean;
-  /** N434: việc "Chọn bước phối hợp" → lượt của nó. */ chonBuoc?: number;
+  /** N434: việc "Chọn bước SOS" → lượt của nó. */ chonBuoc?: number;
   /** TL-2: hạn do máy tính lại sau khi GV gửi lại (không "đã chỉnh"). */ hanTinhLai?: boolean;
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** Đợt 8 · Việc 2: người xem từng giữ việc, nay người khác giữ — dòng "Đã giao cho …" đầu panel. */ daGiaoCho?: string;

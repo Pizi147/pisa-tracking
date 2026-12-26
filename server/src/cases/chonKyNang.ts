@@ -3,10 +3,10 @@
  * MỌI câu ghi `sos_cases.chon_sos` ở tệp này: `cho` (chờ GVCN, Case tạm hoặc Case đang mở từ MT trước) → NULL (chạy) | `xin_bo` (trong thẻ chờ Head) | `bo` (đã bỏ, Case đóng).
  * Bất biến: Case chưa đóng có `chon_sos` thì lượt `attempt_id` của nó có dòng `chon_buoc_sos` đang `pending`. Mọi hàm ghi gọi TRONG `tx` của nơi gọi.
  */
-import { ENTRY_SKILLS, ENTRY_SKILL_LABEL, KIND_CHON_BUOC, type EntrySkill } from '../../../shared/domain/index.ts';
-import { db } from '../db.ts';
+import { ENTRY_SKILLS, ENTRY_SKILL_LABEL, INTERVENTION_KIND_LABEL, KIND_CHON_BUOC, tenKhac, type EntrySkill, type InterventionKind } from '../../../shared/domain/index.ts';
+import { db, henTruocCommit } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
-import { ghiHanhTrinh, ghiNhatKy } from '../platform/audit.ts';
+import { ghiHanhTrinh, ghiNhatKy, notify } from '../platform/audit.ts';
 import type { DongChup } from '../platform/ghiDao.ts';
 import { resultOf } from '../fasttrack/attempts.ts';
 import { conflict, nowIso } from '../util.ts';
@@ -114,6 +114,7 @@ export function dongKyNangBo(actor: number | null, ds: readonly KyNangXinBo[]): 
     if (!c) continue;
     dongKhongTheoDoi(conn, c, { reasonCode: 'other', reasonText: k.lyDo, note: `GVCN bỏ lúc chọn · ${k.lyDo}` }, actor);
     conn.prepare(`UPDATE sos_cases SET chon_sos = 'bo', dedup_key = NULL WHERE id = ?`).run(k.caseId);
+    xetXongPa({ caseId: k.caseId });
   }
 }
 
@@ -170,5 +171,44 @@ export function chinhKyNangCho(actor: number | null, studentId: number): void {
     if (cua[0].tt === 'done' || (cua[0].ma === 'system_luu_tru' && cua[0].da_mo)) { chayKyNang(actor, luot, ids); continue; }
     xoaCaseTamThua(actor, luot, studentId, cua.filter((x) => x.tam).map((x) => x.id));
     conn.prepare(`UPDATE sos_cases SET chon_sos = NULL, dismiss_reason_text = NULL WHERE status != 'done' AND id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(ids));
+  }
+}
+
+/* ---------------------------------------------------------------- tin cho TVV khi GV đã chọn xong PA */
+
+const choXet = { luot: new Set<number>(), cs: new Map<number, boolean>() };
+/** PA hoặc kỹ năng của lượt vừa đổi: xét MỘT lần trước COMMIT, nhiều Case trong một lần lưu vẫn một tin. `them`: GV thêm PA, chỉ PA đầu của Case mới là "chọn xong". */
+export function xetXongPa(o: { luot?: number; caseId?: number; them?: boolean }): void {
+  if (o.luot) choXet.luot.add(o.luot);
+  if (o.caseId) choXet.cs.set(o.caseId, !!o.them);
+  if (!henTruocCommit('chon-xong-pa', baoXongChonPa)) baoXongChonPa();
+}
+
+/**
+ * Đợt 41b: mọi Case SOS còn mở của lượt đều đã có PA GV xác nhận, không còn gì chờ GVCN, GV hay Head → một tin "để biết" cho TVV của HV, một lần mỗi lượt.
+ * Lùi lại (Hoàn tác xác nhận, thẻ về chờ duyệt) thì gỡ tin chưa đọc.
+ */
+function baoXongChonPa(): void {
+  const luot = JSON.stringify([...choXet.luot]), cs = JSON.stringify([...choXet.cs.keys()]), them = new Set([...choXet.cs].flatMap(([id, x]) => (x ? [id] : [])));
+  choXet.luot.clear(); choXet.cs.clear();
+  const conn = db();
+  const ds = conn.prepare(`SELECT a.id, a.attempt_no AS mt, s.full_name AS ten, s.consultant_user_id AS tvv, n.id AS tin, n.read_at AS doc,
+        (SELECT json_group_array(json_object('id', sc.id, 'kn', sc.topic, 'cho', sc.chon_sos IS NOT NULL OR EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status IN ('planned', 'started')
+              AND (${UNCONFIRMED_PRESET('iv')} OR iv.approval_state = 'pending')),
+            'pa', json((SELECT json_group_array(json_object('kind', iv.kind, 'description', iv.description)) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled'
+              AND NOT ${UNCONFIRMED_PRESET('iv')} AND COALESCE(iv.closed_reason, '') != 'superseded'))))
+          FROM sos_cases sc WHERE sc.attempt_id = a.id AND sc.status != 'done' AND sc.kck = 0 AND ${LA_CASE_MT('sc')}) AS cs
+      FROM assessment_attempts a JOIN students s ON s.id = a.student_id LEFT JOIN notifications n ON n.dedup_key = 'sos:' || a.id || ':chon_xong_pa' AND n.user_id = s.consultant_user_id
+     WHERE a.id IN (SELECT value FROM json_each(?) UNION SELECT attempt_id FROM sos_cases WHERE id IN (SELECT value FROM json_each(?))) AND COALESCE(a.kind, 'mock') = 'mock' AND s.consultant_user_id IS NOT NULL`)
+    .all(luot, cs) as { id: number; mt: number; ten: string; tvv: number; tin: number | null; doc: string | null; cs: string }[];
+  for (const r of ds) {
+    const cases = JSON.parse(r.cs) as { id: number; kn: EntrySkill; cho: number; pa: { kind: InterventionKind; description: string | null }[] }[];
+    if (cases.some((c) => c.cho || !c.pa.length)) {
+      if (r.tin && !r.doc) conn.prepare('DELETE FROM notifications WHERE id = ?').run(r.tin);
+      continue;
+    }
+    if (r.tin || !cases.length || cases.some((c) => them.has(c.id) && c.pa.length > 1)) continue;
+    notify({ nhom: 'biet', userId: r.tvv, kind: 'giao_viec', title: `GV đã chọn xong PA · ${r.ten}`, entityType: 'assessment_attempt', entityId: r.id, dedupKey: `sos:${r.id}:chon_xong_pa`, duong: `/cong-viec?viec=sos_cha:${r.id}`,
+      body: cases.sort((x, y) => ENTRY_SKILLS.indexOf(x.kn) - ENTRY_SKILLS.indexOf(y.kn)).map((c) => `${ENTRY_SKILL_LABEL[c.kn]}: ${c.pa.map((x) => tenKhac(x) ?? INTERVENTION_KIND_LABEL[x.kind]).join(', ')}`).join('\n') });
   }
 }

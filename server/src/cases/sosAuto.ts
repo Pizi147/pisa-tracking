@@ -18,6 +18,7 @@ import { mondayOf } from '../platform/week.ts';
 import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { pbCuaLuot, dongBoBaoPhCuaBai } from '../yThuc/phoiHop.ts';
 import { CHO_DOI_PA, LA_CASE_MT, LY_DO_DU_PA, PA_GV_MO, PA_QUY_CHE_CHUA_GHI, TOI_DA_PA_CHAY, UNCONFIRMED_PRESET, choDoiPa, donPaChoCu, dongBoTrangThaiCase, kiemCoMoTa, soPaDangChay, sosCaseState } from './sosState.ts';
+import { xetXongPa } from './chonKyNang.ts';
 import { COT_PA_XAC_NHAN, chanTraChonPa, chupPa, conPaChay, docChoChonPa, ghiLichSuChon, keoPaToiMoc, ngayTinhMoc, paBiThay, paDangChay, paVuaXong, rutTheCu, sangPaChay, thayPa, theoDoiChon, traChonPa, traPa } from './chonPa.ts';
 import { ghiBanDieuChinh, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chayPaBoTro, mocCuoiKhoa } from './boTro.ts';
@@ -305,6 +306,7 @@ function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown }, o: { c
         ghiLichSuChon(q, 'giu', ds, p.userId);
       });
       dongBoTrangThaiCase(q.case_id);
+      xetXongPa({ caseId: q.case_id });
       /* Cùng nhật ký Xác nhận PA → dải "✓ · Hoàn tác" và `hoanTacXacNhanPa` dùng chung. */
       ghiNhatKy({ actorUserId: p.userId, action: 'case.preset.confirm', entityType: 'case_intervention', entityId: q.id, entityLabel: `Case ${q.case_id} · ${q.kind}`,
         before: { description: q.description, hoanTac: chupPa(q) }, after: { chon: 'giu', lyDo, ...chon } });
@@ -346,6 +348,7 @@ export function apDungGiuPaGv(yc: { doi_tuong_id: number; du_lieu: string | null
     datKy4Tuan(conn, q.id, q.kind, today, q.so_buoi);
   }
   dongBoTrangThaiCase(q.case_id);
+  xetXongPa({ caseId: q.case_id });
 }
 
 /** Quét (`quetYeuCau`): thẻ `giu_pa_gv` quá hạn (hết ngày gửi + 3) QL chưa trả lời → chốt theo PA của GV (`tu_dong`). Trả số thẻ. */
@@ -907,6 +910,7 @@ function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacN
       });
     }
     dongBoTrangThaiCase(iv.case_id);
+    xetXongPa({ caseId: iv.case_id });
     const c = docHvCase();
     ghiHanhTrinh({
       studentId: c.student_id, cycleId: c.cycle_id ?? null, eventType: 'intervention', eventDate: today,
@@ -992,6 +996,7 @@ export function hoanTacXacNhanPa(p: Principal, interventionId: number) {
     if (sau?.revId) conn.prepare('DELETE FROM case_intervention_revisions WHERE id = ? AND intervention_id = ?').run(sau.revId, interventionId);
     conn.prepare('DELETE FROM journey_events WHERE dedup_key = ?').run(`preset-confirm:${interventionId}`);
     dongBoTrangThaiCase(iv.case_id);
+    xetXongPa({ caseId: iv.case_id });
     writeAudit({ actorUserId: p.userId, action: 'case.preset.confirm_undo', entityType: 'case_intervention', entityId: interventionId,
       entityLabel: `Case ${iv.case_id} · ${iv.kind}`, before: sau, after: truoc.hoanTac });
     return caseDetail(p, iv.case_id);
@@ -1021,6 +1026,7 @@ export function traXacNhanNgam(p: Principal, interventionId: number): boolean {
   if (sau.revId) conn.prepare('DELETE FROM case_intervention_revisions WHERE id = ? AND intervention_id = ?').run(sau.revId, interventionId);
   conn.prepare('DELETE FROM journey_events WHERE dedup_key = ?').run(`preset-confirm:${interventionId}`);
   dongBoTrangThaiCase(iv.case_id);
+  xetXongPa({ caseId: iv.case_id });
   writeAudit({ actorUserId: p.userId, action: 'case.preset.confirm_undo', entityType: 'case_intervention', entityId: interventionId,
     entityLabel: `Case ${iv.case_id} · ${iv.kind}`, before: sau, after: truoc.hoanTac });
   return true;

@@ -63,6 +63,10 @@ export function requireLam(p: Principal, r: { id?: number; student_id: number; p
   if (r.id != null && r.kind && lucHanCuaToi(p, [r as any]).has(r.id)) return;   // N83 (PR-B): GVCN lớp em lúc hạn giữ việc quá hạn
   requireManageDiscipline(p, r.student_id, ACT_MESSAGE);
 }
+/** Đợt 41b: người xem có làm được việc của tuyến không (`requireLam`), không ném lỗi 403. */
+export function duocLamChon(p: Principal, r: any): boolean {
+  try { requireLam(p, r); return true; } catch (e: any) { if (e?.status !== 403) throw e; return false; }
+}
 /**
  * N83 (PR-B, rà #2505 (3), như `giuThucHienLucHan`): việc phối hợp của GVCN đang chờ đã QUÁ HẠN → thuộc GVCN lớp em học LÚC HẠN (`nguoiLucHan`). Trả id các việc
  * người xem giữ theo cách đó. MỘT câu chỉ khi có việc quá hạn (không có → 0 câu). Dòng Công việc hiện cho người này ⇒ làm được.
@@ -125,7 +129,7 @@ const luotDaXoaN166 = (): Set<number> => {
 };
 
 /**
- * N434: SOS chốt chỉ sinh việc GVCN "Chọn bước phối hợp". Seed + bộ kiểm cũ bật cờ này để việc con sinh ngay như trước; máy thật LUÔN tắt (N434-1g).
+ * N434: SOS chốt chỉ sinh việc GVCN "Chọn bước SOS". Seed + bộ kiểm cũ bật cờ này để việc con sinh ngay như trước; máy thật LUÔN tắt (N434-1g).
  */
 export const TU_CHON = { bat: false };
 
@@ -134,7 +138,7 @@ type LuotSos = { id: number; student_id: number; attempt_no: number; cycle_id?: 
 export type BuocBo = { code: string; text: string | null; boi?: number | null };
 export const cacDong = (attemptId: number): any[] => db().prepare('SELECT * FROM sos_coordination_actions WHERE attempt_id = ?').all(attemptId) as any[];
 /** N434: dòng chọn chỉ xong bằng "Mở tuyến" — không Hoàn thành / Bỏ / Mở lại / đổi hạn như một bước thường. */
-const CHUA_MO = 'Chọn bước phối hợp rồi bấm "Mở tuyến" trước.';
+const CHUA_MO = 'Chọn bước SOS rồi bấm "Mở tuyến" trước.';
 const chanChon = (r: { kind: string }): void => { if (laChonBuoc(r.kind)) throw badRequest('Bước này chỉ xong khi bấm "Mở tuyến".'); };
 /** N434 Q2: lượt đã mở tuyến = có bước điền sẵn ngoài dòng chọn. */
 export const daChonBuoc = (rows: readonly { kind: string; preset: number }[]): boolean => rows.some((r) => r.preset === 1 && !laChonBuoc(r.kind));

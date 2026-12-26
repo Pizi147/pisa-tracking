@@ -14,7 +14,7 @@ type BuocChon = { kind: string; ten: string; /** Meeting: [người xếp lịch
 type DsChon = { updatedAt: string | null; buoc: BuocChon[]; duocChon: boolean; boThang: boolean };
 
 /**
- * N434 (khung `thiet-ke/v70/chon-buoc-sos.html` ô 1, 2): dữ liệu + nháp của việc "Chọn bước phối hợp". Nháp giữ ở panel (không ở khối) — tích lại, lưu lỗi, 409 hay Hoàn tác
+ * N434 (khung `thiet-ke/v70/chon-buoc-sos.html` ô 1, 2): dữ liệu + nháp của việc "Chọn bước SOS". Nháp giữ ở panel (không ở khối) — tích lại, lưu lỗi, 409 hay Hoàn tác
  * thì ô tích và chữ còn nguyên trong lần mở panel đó. `id` = dòng chọn (`cha.viecChon`), null = lượt đã mở tuyến.
  */
 export function useChonBuoc(id: number | null) {

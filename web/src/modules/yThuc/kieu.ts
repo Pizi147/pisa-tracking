@@ -141,7 +141,7 @@ export type ChaSos = {
   /** PR SOS-chính: chi nhánh HV · người theo dõi · việc con tay · quyền thêm việc con. */
   branchId?: number | null; theoDoi?: { id: number; ten: string | null }[];
   viecCon?: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string }[]; quanViecCon?: boolean;
-  /** N434: lượt chưa chọn bước — id dòng "Chọn bước phối hợp". */ viecChon?: number | null;
+  /** N434: lượt chưa chọn bước — id dòng "Chọn bước SOS". */ viecChon?: number | null;
 };
 
 /** TUYEN-0 `tomTat` — chuỗi chấm một tuyến (bảng nhiều em, hồ sơ). */

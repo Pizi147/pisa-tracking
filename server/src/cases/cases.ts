@@ -55,7 +55,9 @@ import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop
 import { banCuoiCua, dongDiKem, dongKetQuaPa, mocDotToi, paMoiCua, paTruocCua } from './hoanTacKetQua.ts';
 import { LY_DO_TIEP_TUC, NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, dongDieuChinhCuaCase, ghiBanDieuChinh, lichSuDieuChinhCuaCase, moTaSauSua, noiDungKy, noiDungTiepTuc, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
-import { duocLamChon, moLaiKyNang } from '../yThuc/chonBuocSos.ts';
+import { xetXongPa } from './chonKyNang.ts';
+import { moLaiKyNang } from '../yThuc/chonBuocSos.ts';
+import { duocLamChon } from '../yThuc/phoiHop.ts';
 import { resultOf } from '../fasttrack/attempts.ts';
 import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase } from './sosAuto.ts';
 import { tepCaseVaPa, tepCuaNhieu, xoaTepSauGiaoDich } from '../platform/attachments.ts';
@@ -1355,6 +1357,7 @@ export function recordIntervention(p: Principal, caseId: number, input: {
 
     // Có tác động thì Case chuyển sang đang xử lý — trừ khi đã đóng; Case từ SOS theo luật Q28-5.
     dongBoTrangThaiCase(caseId);
+    if (!needsApproval && !c.tam && c.sos_level > 0) xetXongPa({ caseId, them: true });
     addJourney({
       studentId: c.eff_student_id, cycleId: c.eff_cycle_id,
       eventType: 'intervention', eventDate: input.completedDate ?? input.startedDate ?? today,
@@ -2352,6 +2355,7 @@ function goPaTrongTx(conn: any, iv: any, the: { nguoiDuyet?: number; lyDo: strin
   for (const sql of CAU_XOA_PA) if (chup) chup.chay(sql, iv.id); else conn.prepare(sql).run(iv.id);
   if (conn.prepare('SELECT 1 FROM case_interventions WHERE case_id = ? LIMIT 1').get(iv.case_id)) dongBoTrangThaiCase(iv.case_id);
   else conn.prepare(`UPDATE sos_cases SET status = 'open', updated_at = ? WHERE id = ? AND status != 'done'`).run(nowIso(), iv.case_id);   // N37: xoá PA của Case đã hoàn thành không mở lại Case
+  xetXongPa({ caseId: iv.case_id, them: true });
 }
 
 /**

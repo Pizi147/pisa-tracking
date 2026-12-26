@@ -4,7 +4,7 @@
  * Tệp riêng (như `deNghiBo.ts`) để `phoiHop` không nhập `duyet/yeuCau`.
  */
 import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_KHOI_PHUC_BUOC, LY_DO_RUT, LY_DO_THI_GAN, PERMISSIONS, TRAN_CHU_DAI, boTheoThe, duLyDoBuoc, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, maViecHop, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
-import { caseCoNguoiLam, chayKyNang, chinhKyNangCho, dongCaseChup, dongKyNangBo, kyNangCuaLuot, kyNangXinBo, moKyNang, xinBoKyNang, type KyNangChon, type KyNangXinBo } from '../cases/chonKyNang.ts';
+import { caseCoNguoiLam, chayKyNang, chinhKyNangCho, dongCaseChup, dongKyNangBo, kyNangCuaLuot, kyNangXinBo, moKyNang, xetXongPa, xinBoKyNang, type KyNangChon, type KyNangXinBo } from '../cases/chonKyNang.ts';
 import { goChuCase } from '../cases/sos.ts';
 import { chayHenNgay, db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -20,7 +20,7 @@ import { badRequest, conflict, loi, notFound, nowIso } from '../util.ts';
 import { baoHopMoi, chonNguoiLuat, nguoiMeeting } from '../worklist/giaoViec.ts';
 import { gvcnCuaEm } from './access.ts';
 import { CHI_NHANH_EM, dongBoViecTvvLuot, nguoiGiuBaoPh } from './baoPhTvv.ts';
-import { DOI_TUONG_BO, LOAI_BO_PHOI_HOP, boThang, boThiGan, cacDong, chuBuocXinBo, daChonBuoc, dongBoViecTvv, goBuocKhoiThe, hoiDong, kiemPhamVi, loadAction, ghiMoLaiPhoiHop, requireLam, sinhBuoc,
+import { DOI_TUONG_BO, LOAI_BO_PHOI_HOP, boThang, boThiGan, cacDong, chuBuocXinBo, daChonBuoc, dongBoViecTvv, duocLamChon, goBuocKhoiThe, hoiDong, kiemPhamVi, loadAction, ghiMoLaiPhoiHop, requireLam, sinhBuoc,
   viewOf, type BuocBo, type BuocXinBo, type CoordinationAction } from './phoiHop.ts';
 import { KHOA_XONG_SOS, chaCuaLuot, goTinTuXongSos, hoanThanhCha, kiemHocLai } from './sosCha.ts';
 
@@ -30,7 +30,7 @@ const HOAN_TAC_GIAY = 60;
 function loadChon(p: Principal, id: number): any {
   const r = loadAction(id);
   kiemPhamVi(p, r);
-  if (!laChonBuoc(r.kind)) throw badRequest('Việc này không phải bước Chọn bước phối hợp.');
+  if (!laChonBuoc(r.kind)) throw badRequest('Việc này không phải Chọn bước SOS.');
   return r;
 }
 /** Bảng bước của lượt, tính lại từ điểm (cùng luật `syncSosCoordination`) — không tin danh sách web gửi. */
@@ -172,7 +172,7 @@ export function moTuyen(p: Principal, id: number, body: { updatedAt?: unknown; b
     for (const b of dong.length > 1 ? ['sos_coordination_actions', 'viec_bao_ph', 'meeting_phan', 'viec_sos_cha'] : ['viec_sos_cha']) g.boKhongDoi(b);
     g.muc.push(...gKn?.muc ?? []);
     luuGhiDao(conn, { loai: LOAI, bang: 'sos_coordination_actions', id, nguoi: p.userId, ghi: g });
-    writeAudit({ actorUserId: p.userId, action: 'sos_coordination.mo_tuyen', entityType: 'assessment_attempt', entityId: a.id, entityLabel: `MT${a.attempt_no} · Chọn bước phối hợp`,
+    writeAudit({ actorUserId: p.userId, action: 'sos_coordination.mo_tuyen', entityType: 'assessment_attempt', entityId: a.id, entityLabel: `MT${a.attempt_no} · Chọn bước SOS`,
       after: { chay: kinds.filter((k) => !bo.has(k)), bo: [...bo].map(([kind, b]) => ({ kind, code: b.code, text: b.text })), kyNang: chayKn, boKyNang: boKn } });
   });
   return { id, attemptId: a.id, choDuyet: cho.length > 0 || (!thang && boKn.length > 0), hoanTacGiay: HOAN_TAC_GIAY };
@@ -204,7 +204,7 @@ export function moBuocQuaHan(branchId: number, homNay: string): number {
         const kyNang = moKyNang(null, a, muc, kyNangCuaLuot(a.id).flatMap((k) => (k.trangThai === 'cho' ? [k.caseId] : [])));
         db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('sos', ?, 'chon_buoc', ?, ?, NULL, ?)`).run(a.id, ten([...thiGan.keys()]), ten(chayKind), luc);
         db().prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ?, performed_by = NULL, updated_at = ? WHERE id = ?`).run(homNay, luc, r.id);
-        writeAudit({ actorUserId: null, action: 'sos_coordination.may_mo', entityType: 'assessment_attempt', entityId: a.id, entityLabel: `MT${a.attempt_no} · Chọn bước phối hợp`, after: { chay: chayKind, bo: [...thiGan.keys()], kyNang } });
+        writeAudit({ actorUserId: null, action: 'sos_coordination.may_mo', entityType: 'assessment_attempt', entityId: a.id, entityLabel: `MT${a.attempt_no} · Chọn bước SOS`, after: { chay: chayKind, bo: [...thiGan.keys()], kyNang } });
         const c = chaCuaLuot([a.id], undefined, { boMoTa: true }).get(a.id);
         if (c?.phuTrach) notifyLo([{ nhom: 'biet', userId: c.phuTrach.id, kind: 'giao_viec', title: `Máy mở đủ bước · ${c.ten}`, body: 'Quá hạn chọn bước', entityType: 'student', entityId: c.studentId,
           dedupKey: `gv:sos:${a.id}:may_mo:${luc}`, duong: `/cong-viec?viec=sos_cha:${a.id}` }]);
@@ -261,7 +261,7 @@ export function hoanTacMoTuyen(p: Principal, id: number): { id: number; attemptI
     if (them || coNguoiLam(ph, tu) || (cs.length && caseCoNguoiLam(cs, g.luc).size)) throw conflict(DA_LAM);
     try { daoLai(db(), g, p.userId); } catch (e: any) { throw e?.status === 409 ? conflict(DA_LAM) : e; }
     if (cs.length) goChuCase([r.attempt_id]);
-    writeAudit({ actorUserId: p.userId, action: 'sos_coordination.mo_tuyen_hoan_tac', entityType: 'assessment_attempt', entityId: r.attempt_id, entityLabel: 'Chọn bước phối hợp' });
+    writeAudit({ actorUserId: p.userId, action: 'sos_coordination.mo_tuyen_hoan_tac', entityType: 'assessment_attempt', entityId: r.attempt_id, entityLabel: 'Chọn bước SOS' });
   });
   return { id, attemptId: r.attempt_id };
 }
@@ -318,7 +318,7 @@ export const chanDuaVeCho = (yc: YeuCauRow, luc: string): string | null =>
   (coNguoiLam((JSON.parse(yc.du_lieu!) as { buoc: BuocXinBo[] }).buoc.map((b) => b.id), luc) || caseCoNguoiLam(kyNangCuaThe(yc), luc).size ? 'Bước đã có người làm. Đề nghị bỏ từng bước nếu vẫn muốn bỏ.' : null);
 
 /** Thẻ về chờ duyệt: Case của kỹ năng lại đứng yên, gỡ HV khỏi tin Case của GV. */
-export const goTinKyNang = (yc: YeuCauRow): void => { if (kyNangCuaThe(yc).length) goChuCase([luotCuaThe(yc)]); };
+export const goTinKyNang = (yc: YeuCauRow): void => { const a = luotCuaThe(yc); if (kyNangCuaThe(yc).length) goChuCase([a]); xetXongPa({ luot: a }); };
 
 /** Thẻ hết ý nghĩa: lượt huỷ, dòng chọn bị máy đóng (Lưu trữ HV, kết thúc lộ trình, MT mới thay), hoặc điểm đổi hết bước xin bỏ. */
 export const THE_CHET_SQL = `NOT EXISTS (SELECT 1 FROM sos_coordination_actions c JOIN assessment_attempts a ON a.id = c.attempt_id AND a.status != 'cancelled'
@@ -368,10 +368,6 @@ function roiThe(p: Principal, attemptId: number, chonId: number): void {
   khepDongChon(chonId);
 }
 
-/** Đợt 41b: ai Khôi phục được kỹ năng đã bỏ — như mọi bước của tuyến (`requireLam`); GV bộ môn chỉ xem. */
-export function duocLamChon(p: Principal, r: any): boolean {
-  try { requireLam(p, r); return true; } catch (e: any) { if (e?.status !== 403) throw e; return false; }
-}
 /** `POST /phoi-hop-sos/:id/ky-nang/:caseId/khoi-phuc`: kỹ năng đã bỏ / đang chờ duyệt bỏ → chạy, hạn từ hôm nay. */
 export function moLaiKyNang(p: Principal, chonId: number, caseId: number): { caseId: number } {
   tx(() => {

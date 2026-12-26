@@ -6,6 +6,7 @@
  * (`duyetYeuCau` / `tuChoiYeuCau` / `traLoiYeuCau` ở yeuCau.ts) gọi `khiDuyet`/`khiTuChoi`/`khiTraLoi` TRONG giao dịch của hộp.
  * Hàm nguồn tự gọi `chotYeuCau` (idempotent) — đường cũ không qua hộp vẫn chốt đúng thẻ.
  */
+import { xetXongPa } from '../cases/chonKyNang.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
@@ -252,12 +253,14 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         if (caseId && soPaDangChay(caseId, yc.doi_tuong_id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
       }
       respondToPlan(p, yc.doi_tuong_id, { decision: 'approved', note: v.ghiChu }, { khongTraCase: true }); apDungDoiPa(yc, 'duyet', p.userId);
+      xetXongPa({ caseId: caseCuaPa(yc.doi_tuong_id)! });
     },
     tuDuyetKhiHet: [PERMISSIONS.CASE_APPROVE],
     khiTuChoi: (p, yc, lyDo) => { respondToPlan(p, yc.doi_tuong_id, { decision: 'declined', note: lyDo }, { khongTraCase: true }); apDungDoiPa(yc, 'tra'); },
     khiHuy: (p, yc) => {
       if (duLieuDoiPa(yc) && !doiPaHuyDuoc(db(), [yc.id]).has(yc.id)) throw badRequest('PA gốc đã thay đổi sau quyết định (đã xác nhận, đã ghi kết quả hoặc đã có đề xuất mới) — không huỷ quyết định được.');
       huyQuyetDinhPa(p, yc.doi_tuong_id); apDungDoiPa(yc, 'huy');
+      xetXongPa({ caseId: caseCuaPa(yc.doi_tuong_id)! });
     },
     khiRut: (_p, yc) => { rutDoiPa(yc); },
     huyDuoc: (conn, ds) => {
@@ -535,7 +538,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   {
     loai: 'khong_theo_doi',
     /* Đợt 54: thẻ xin Kết thúc Case đang chờ đóng ngay cùng lần duyệt để Huỷ quyết định trả lại được. */
-    khiDuyet: (p, yc) => { apDungKhongTheoDoi(db(), yc, p.userId); chotYeuCau(db(), { loai: 'ket_thuc_case', doiTuongLoai: 'sos_case', doiTuongId: yc.doi_tuong_id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Case đã đóng' }); },
+    khiDuyet: (p, yc) => { apDungKhongTheoDoi(db(), yc, p.userId); chotYeuCau(db(), { loai: 'ket_thuc_case', doiTuongLoai: 'sos_case', doiTuongId: yc.doi_tuong_id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Case đã đóng' }); xetXongPa({ caseId: yc.doi_tuong_id }); },
     tuDuyetKhiHet: [],
     khiTuChoi: (p, yc, lyDo) => tuChoiKhongTheoDoi(db(), yc, p.userId, lyDo),
     khiSua: (_p, yc, v) => suaKhongTheoDoi(db(), yc, v),
@@ -562,6 +565,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           const r = truoc.get(iv.id);
           conn.prepare(`UPDATE case_interventions SET status = ?, closed_reason = ${LY_DO_KHI_MO_LAI}, updated_at = ? WHERE id = ?`).run(r?.status ?? 'planned', new Date().toISOString(), iv.id);
         }
+        xetXongPa({ caseId: yc.doi_tuong_id });
       },
     },
     /* Q-RL2c: Duyệt đóng Case + huỷ PA còn sống + mốc, lịch sử, Hành trình, việc Trao đổi với PH của các bài nối với Case; Từ chối đổi hạn xác nhận + mốc. */
@@ -582,7 +586,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         { bang: 'sos_cases', dk: 'id = ?', args: [yc.doi_tuong_id], k: 'sua' },
         { bang: 'case_milestones', dk: 'case_id = ?', args: [yc.doi_tuong_id], k: 'them' },
       ],
-      sau: (_p, yc) => moiHanTheCuaCase(yc.doi_tuong_id),
+      sau: (_p, yc) => { moiHanTheCuaCase(yc.doi_tuong_id); xetXongPa({ caseId: yc.doi_tuong_id }); },
       /* Duyệt đóng Case → quét-khi-đọc tự đóng thẻ Đề xuất PA / Xin ý kiến của các PA (không trong ảnh chụp; Đổi PA còn trả PA gốc). Đảo sẽ để PA chờ duyệt
          không thẻ → chặn: thẻ còn chờ (sắp tự đóng) hoặc đã tự đóng từ lúc quyết. Cùng mốc `mocNghiepVu` với `xu_ly_luc` của thẻ. */
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(
@@ -1228,7 +1232,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       };
     },
   },
-  /* ------------------------------------------------------------ N434 (chủ SP 24/12) · GVCN bỏ bước lúc mở tuyến SOS — đối tượng = dòng "Chọn bước phối hợp", cả lượt một thẻ */
+  /* ------------------------------------------------------------ N434 (chủ SP 24/12) · GVCN bỏ bước lúc mở tuyến SOS — đối tượng = dòng "Chọn bước SOS", cả lượt một thẻ */
   {
     loai: 'bo_buoc_sos',
     khiDuyet: (p, yc) => duyetBoBuoc(p, yc),

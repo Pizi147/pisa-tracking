@@ -8,7 +8,7 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { DS_JSON, datXetConSos, db, tx } from '../db.ts';
-import { PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, hanPhoiHop, hanSos, issueLabel, tenKhac } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, ENTRY_SKILL_LABEL, PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, type EntrySkill, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, hanPhoiHop, hanSos, issueLabel, tenKhac } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, type Principal } from '../permissions.ts';
 import type { ViecTiepNguoi } from '../cases/caseLop.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -41,6 +41,7 @@ export type ChaSos = {
   phuTrachTay: boolean; phuTrachLuat: { id: number; ten: string | null } | null; coTheDoiPhuTrach: boolean;
   /** E1 (mockup v33 e1): Case của lượt theo kỹ năng — chỉ khi panel việc chính cần + người xem được Case (`kemCase`). */
   cases?: CaseLuot[];
+  /** Đợt 41b: kỹ năng đã bỏ của lượt — `kemCha` (tuyen.ts) đưa lên `Tuyen.kyNangBo`. */ kyNangBo?: { caseId: number; ten: string; cho: boolean; lyDo: string }[];
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
   /** Chủ SP 03/12 (dòng "2/4" ↔ Tuyến "Xong 6/6"): tổng việc con — CÙNG `CON_TONG` với dòng Công việc (`dongChaCongViec`); đầu Tuyến SOS đọc số này. */
   conTong: number;
@@ -148,6 +149,11 @@ export const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c
           AND COALESCE(iv.approval_state, 'approved') = 'approved')) FROM (SELECT * FROM case_interventions WHERE case_id = c.id AND status != 'cancelled' ORDER BY id) iv))))
     FROM (SELECT * FROM sos_cases WHERE tam = 0 AND EXISTS (SELECT 1 FROM case_signals g WHERE g.case_id = sos_cases.id AND g.attempt_id = a.id AND g.status != 'withdrawn')
       ORDER BY category, id) c))`;
+/** Đợt 41b: kỹ năng GVCN đã bỏ / đang xin bỏ của lượt; kỹ năng nay có Case mới ở cùng lượt thì thôi. */
+const KY_NANG_BO_JSON = `json((SELECT json_group_array(json_object('caseId', c.id, 'topic', c.topic, 'cho', json(CASE WHEN c.chon_sos = 'xin_bo' THEN 'true' ELSE 'false' END), 'lyDo', COALESCE(c.dismiss_reason_text, '')))
+    FROM sos_cases c WHERE c.attempt_id = a.id AND c.chon_sos IN ('xin_bo', 'bo') AND NOT EXISTS (SELECT 1 FROM sos_cases m WHERE m.attempt_id = a.id AND m.topic = c.topic AND m.id > c.id)))`;
+const kyNangBoCua = (j: string | null): NonNullable<ChaSos['kyNangBo']> => (JSON.parse(j ?? '[]') as { caseId: number; topic: EntrySkill; cho: boolean; lyDo: string }[])
+  .sort((x, y) => ENTRY_SKILLS.indexOf(x.topic) - ENTRY_SKILLS.indexOf(y.topic)).map(({ topic, ...k }) => ({ ...k, ten: ENTRY_SKILL_LABEL[topic] }));
 /** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ PA · Chờ xác nhận PA · Chờ chọn PA (N331) · Đang chạy · Xong (Đợt 6 N317 ①: + Chờ PA). */
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null;
@@ -235,7 +241,7 @@ const dongChaCuaLuot = (ids: readonly number[], kemCase: boolean): any[] => db()
             -- PR SOS-chính: người theo dõi + việc con tay — cùng câu, 0 câu thêm
             json((SELECT json_group_array(json_object('id', u.id, 'ten', u.full_name)) FROM viec_theo_doi td JOIN users u ON u.id = td.user_id
               WHERE td.loai = 'sos' AND td.ref_id = a.id)) AS td,
-            ${kemCase ? CASE_LUOT_JSON : 'NULL'} AS cs,
+            ${kemCase ? CASE_LUOT_JSON : 'NULL'} AS cs, ${kemCase ? KY_NANG_BO_JSON : 'NULL'} AS kn_bo,
             json((SELECT json_group_array(json_object('id', tk.id, 'ten', tk.title, 'nguoi', tu.full_name, 'han', tk.due_date, 'tienDo', tk.progress))
               FROM (SELECT * FROM tasks WHERE cha_loai = 'sos' AND cha_id = a.id ORDER BY id) tk LEFT JOIN users tu ON tu.id = tk.assignee_user_id)) AS vcon
        FROM assessment_attempts a JOIN students s ON s.id = a.student_id
@@ -289,7 +295,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
       thay: String(r.ly_do ?? '').startsWith(THAY) ? Number(String(r.ly_do).slice(THAY.length)) : null,
       phuTrachTay: r.pt_tay != null, phuTrachLuat: luat ? { id: luat, ten: tenCua.get(luat) ?? null } : null, coTheDoiPhuTrach: !!p && vaiHeadQt(p, r.cn ?? null),
       moTa: r.mo_ta ?? anDiemMoTa(p, r.sid, tuDong.get(r.id) ?? null), moTaTuDong: r.mo_ta == null, conMo: r.con_mo, conTong: Math.max(r.con_tong ?? 0, r.con_mo), coTheSua, lichSu,
-      branchId: r.cn ?? null, theoDoi: td, macDinh: (mdCua.get(r.id) ?? []).map((x) => x.u), viecCon: (JSON.parse(r.vcon ?? '[]') as ChaSos['viecCon']).map((c) => ({ ...c, gio: gioHan('van_hanh', c.id, c.han) })), ...(o.kemCase ? { cases: (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot) } : {}), quanViecCon: coTheSua,
+      branchId: r.cn ?? null, theoDoi: td, macDinh: (mdCua.get(r.id) ?? []).map((x) => x.u), viecCon: (JSON.parse(r.vcon ?? '[]') as ChaSos['viecCon']).map((c) => ({ ...c, gio: gioHan('van_hanh', c.id, c.han) })), ...(o.kemCase ? { cases: (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot), kyNangBo: kyNangBoCua(r.kn_bo) } : {}), quanViecCon: coTheSua,
       ...(r.viec_chon ? { viecChon: r.viec_chon as number } : {}),
       ketQua: r.kq != null ? { noiDung: r.kq, suaBoi: r.kq_ten ?? null, suaLuc: r.kq_luc ?? null } : null,
     });
@@ -521,7 +527,7 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
   if (!lai && db().prepare(`SELECT 1 FROM sos_coordination_actions c WHERE c.attempt_id = ?1 AND c.kind = ?2 AND c.status = 'pending'
       AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions b WHERE b.attempt_id = ?1 AND b.preset = 1 AND b.kind != ?2)`).get(attemptId, KIND_CHON_BUOC)) {
     const g = body.nhanh === true ? timGhiDao(db(), LOAI_MO_LAI_CHON, 'assessment_attempts', attemptId) : null;
-    if (!g || g.nguoi !== p.userId) throw conflict('Chọn bước phối hợp rồi bấm "Mở tuyến" trước.');
+    if (!g || g.nguoi !== p.userId) throw conflict('Chọn bước SOS rồi bấm "Mở tuyến" trước.');
     tx(() => {
       daoLai(db(), g, p.userId);
       thuSuaXong({ loai: 'sos', id: attemptId, tieuDe: c.ten } as any, p, 'mở lại');

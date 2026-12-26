@@ -456,7 +456,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
  */
 function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam?: () => void; onTiep?: (() => void) | null }) {
   const hn = useNgayNghiepVu().homNay ?? '';
-  const luot = it.key.startsWith('sos_cha:') ? soCuaKhoa(it.key) : it.attemptId;   // N434: mở từ việc con "Chọn bước phối hợp" → cùng panel này
+  const luot = it.key.startsWith('sos_cha:') ? soCuaKhoa(it.key) : it.attemptId;   // N434: mở từ việc con "Chọn bước SOS" → cùng panel này
   const { data, error, reload } = useApi<Tuyen>(`/tuyen/phoi_hop/${luot}`, [luot]);
   const [ban, setBan] = useState<ChaSos | null>(null);
   useEffect(() => setBan(null), [data]);
