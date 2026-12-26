@@ -7,7 +7,7 @@ import { Empty, ErrorState, LoiTaiNho, Skeleton } from '../../ui/ui.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { bacDu, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, mucHan, ngayNgan, soHanGio, tabCuaViec, type NhomEm } from '@shared/domain/index.ts';
+import { bacDu, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, laViecYThucLop, mucHan, ngayNgan, soHanGio, type NhomEm } from '@shared/domain/index.ts';
 import { DauHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham, conXuLyDuoc } from './ChiTietViPham.tsx';
@@ -164,9 +164,9 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const khoiPhuc = async (x: Extract<DongThoiGianYt, { loai: 'xu-ly' }>) => { setDangKp(true); try { await khoiPhucLan({ id: x.id, studentId: x.studentId, nhan: x.nhan }); } finally { setDangKp(false); } };
   const ghiBaoPh = (sid: number, b: BaoPhLan) => setBaoPh({ viecId: b.id, studentId: sid, ten: tenEm(sid), han: b.han });
 
-  /* ---------------- Việc của người xem ở lớp (CÙNG nguồn chip "Ý thức · n" / số tab lớn — `ClassOverviewPage`), chia hai tab con ---------------- */
+  /* ---------------- Việc của người xem ở lớp (CÙNG nguồn số tab lớn — `ClassOverviewPage`), chia hai tab con ---------------- */
   const laVaoViec = (w: WorkItem) => w.classId === classId;
-  const dongYt = dongTab((viecLop.data?.dongToi ?? []).filter((x) => !laViecChamCheo(x) && tabCuaViec(x) === 'y-thuc'), moCaDong)
+  const dongYt = dongTab((viecLop.data?.dongToi ?? []).filter((x) => !laViecChamCheo(x) && laViecYThucLop(x)), moCaDong)
     .filter((x) => laVaoViec(x) || !!x.con?.some(laVaoViec));
   const baoPhTh = new Set(d.tinhHinh.flatMap((x) => (x.baoPh ? [x.baoPh.id] : [])));
   /* N282: Meeting của lần xử lý vi phạm (`xuLyId`) thuộc tab Vi phạm, không phải Tình hình học tập. */

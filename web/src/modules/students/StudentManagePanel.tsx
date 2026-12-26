@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link, Navigate } from 'react-router-dom';
@@ -637,7 +638,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
             {/* VH3 (#8): HV đang học lớp nhưng chưa có lộ trình chạy — máy chủ vẫn đòi Tuần bắt đầu (FT: Target); ô sửa chỉ có khi có lộ trình → chỉ bước thật. */}
             {an('lo-trinh') && <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu LT · Target: HV chưa có lộ trình đang chạy —')} <Link className="link font-semibold" to={duongHoSoHocVien(student.id)}>{t('mở Lộ trình mới ở hồ sơ HV ›')}</Link></p>}
             {!chiO && <details className="bg-chi-tiet" open={!thieuLucMo.length || undefined}>
-              <summary><b className="font-semibold text-slate-100">{t('Thông tin khác')}</b></summary>
+              <summary><b className="font-semibold text-slate-100">{t('Thông tin khác')}</b><MuiChev noi mo={false} cl="ml-auto" /></summary>
               <div className="flex flex-col gap-3">{phanDay}</div>
             </details>}
           </div>

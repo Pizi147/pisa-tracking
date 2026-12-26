@@ -512,7 +512,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   /** `gon` (thẻ < 1280, khung K3): chữ màu không viền, vùng bấm vẫn ≥ 44 px ở 375. */
   const nutDiem = (e: Em, chu: ReactNode, dat: boolean | null, nhan: string, gon = false) => (
     <button type="button" aria-label={nhan} aria-expanded={hopDiem === e.id} aria-haspopup="dialog"
-      className={`inline-flex items-center justify-center gap-1 rounded-md bg-transparent text-sm font-semibold tabular-nums hover:bg-[color:var(--accent-soft)] border-0 hover:underline ${dat === null ? '[&>span]:hover:text-[color:var(--accent)]' : ''} ${gon ? `px-0.5 ${HIT}` : 'h-[30px] min-w-[72px] px-2'}`}
+      className={`inline-flex items-center justify-center gap-1 rounded-md bg-transparent text-sm font-semibold tabular-nums border-0 tai-cho ${dat === null ? '[&>span]:hover:text-[color:var(--accent)]' : ''} ${gon ? `px-0.5 ${HIT}` : 'h-[30px] min-w-[72px] px-2'}`}
       style={dat === true ? { color: VIEN_DAT.color } : dat === false ? { color: VIEN_TRUOT.color } : undefined}
       onClick={(ev) => { neoDiem.current = ev.currentTarget; setHopDiem(hopDiem === e.id ? null : e.id); }}>{chu}</button>
   );
@@ -1179,7 +1179,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       <h3 className="m-0 px-3.5 py-2 text-[13px] font-semibold text-dim" style={{ background: 'var(--surface-2)' }}>{t('Đã chuyển')} · {t('{n} HV', { n: d.daChuyen.length })}</h3>
       <ul className="m-0 list-none p-0">{d.daChuyen.map((x) => (
         <li key={x.id} className="grid min-h-[44px] grid-cols-[minmax(0,1fr)_minmax(0,1fr)_max-content] items-center gap-x-4 border-t px-3.5 py-1.5 text-sm" style={{ borderColor: 'var(--line)' }}>
-          <Link className="min-w-0 font-semibold text-slate-100 hover:underline" to={duongHoSoHocVien(x.id)}>{x.ten}</Link>
+          <Link className="min-w-0 font-semibold text-slate-100 di-trang" to={duongHoSoHocVien(x.id)}>{x.ten}</Link>
           <span className="min-w-0">{[chuHuongLenh(x.huong), x.lopDichMa].filter(Boolean).join(' · ')}</span>
           <span className="tabular-nums text-dim">{tuanLich(x.tuan, h)}</span>
         </li>

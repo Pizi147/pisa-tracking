@@ -13,14 +13,14 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
   const mywork: any = await import('../worklist/mywork.ts');
   const svc: any = await import('../fasttrack/attempts.ts');
   const perm: any = await import('../permissions.ts');
-  console.log('\nCV-M1 · Công việc: năm nhóm + mục, thứ tự, gộp dòng, tên việc');
+  console.log('\nCV-M1 · Công việc: bốn nhóm + mục, thứ tự, gộp dòng, tên việc');
 
   /* Ghi chú mockup v30 mục 3 (mã dòng → loại việc máy chủ → nhóm › mục). */
   const BANG: [string, Record<string, unknown>, string, string][] = [
-    ['C1', { group: 'score', key: 'score:1', kind: 'mock' }, 'cham-diem', 'mock'],
-    ['C2', { group: 'score', key: 'score:2', kind: 'final' }, 'cham-diem', 'pf'],
-    ['C3', { group: 'score', key: 'score:3', kind: 'checkpoint' }, 'cham-diem', 'cp'],
-    ['C4', { group: 'score', key: d.KHOA_CHAM_SPEAKING }, 'cham-diem', 'cham-cheo'],
+    ['C1', { group: 'score', key: 'score:1', kind: 'mock' }, 'case-hoc-thuat', 'cham-test'],
+    ['C2', { group: 'score', key: 'score:2', kind: 'final' }, 'case-hoc-thuat', 'cham-test'],
+    ['C3', { group: 'score', key: 'score:3', kind: 'checkpoint' }, 'case-hoc-thuat', 'cham-test'],
+    ['C4', { group: 'score', key: d.KHOA_CHAM_SPEAKING }, 'case-hoc-thuat', 'cham-cheo'],
     ['T1', { group: 'missing_data', key: 'moc:5' }, 'ho-so', 'lich-mt'],
     ['T3', { group: 'missing_data', key: 'mt-thi:6' }, 'ho-so', 'mt-thi'],   // Đợt 8 (chủ SP 23/12): mục riêng "MT sau ngày thi"
     ['K1', { group: 'cause', key: 'cause:1' }, 'case-hoc-thuat', 'mo-ta'],
@@ -34,17 +34,17 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
     ['Y1', { group: 'yt_xu_ly', key: 'yt_xu_ly:1' }, 'y-thuc', 'vi-pham'],
     ['Y2', { group: 'yt_thuc_hien', key: 'yt_thuc_hien:1' }, 'y-thuc', 'vi-pham'],
     ['Y3', { group: 'khai_bac', key: 'khai_bac:1' }, 'y-thuc', 'vi-pham'],
-    ['Y5', { group: 'yt_hoi_tinh_hinh', key: 'tinh_hinh:1' }, 'y-thuc', 'bao-ph'],
+    ['Y5', { group: 'yt_hoi_tinh_hinh', key: 'tinh_hinh:1' }, 'case-hoc-thuat', 'tinh-hinh'],
     ['Y6a', { group: 'yt_tra_lai', key: 'tra_lai:1' }, 'y-thuc', 'vi-pham'],
-    ['N91', { group: 'phoi_hop_sos', key: 'sos_cha:1' }, 'y-thuc', 'phoi-hop'],
+    ['N91', { group: 'phoi_hop_sos', key: 'sos_cha:1' }, 'case-hoc-thuat', 'phoi-hop'],
     ['Y8', { group: 'bao_ph_yt', key: 'baoph:1' }, 'y-thuc', 'bao-ph'],
     ['B6', { group: 'bao_ph_yt', key: 'baoph:2', nhomChuyenLop: { lopId: 1, ma: 'MB FOU 23' } }, 'ho-so', 'chuyen-lop'],
     ['Y9', { group: 'phoi_hop_tvv', key: 'phoi_hop_tvv:1' }, 'y-thuc', 'bao-ph'],
     ['Y10a', { group: 'nhan_tin', key: 'nhan_tin:1' }, 'ho-so', 'chuyen-lop'],
-    ['M2', { group: 'meeting_xep_lich', key: 'meeting_xep_lich:1' }, 'y-thuc', 'phoi-hop'],
-    ['M3', { group: 'meeting_ket_qua', key: 'meeting_ket_qua:1' }, 'y-thuc', 'phoi-hop'],
+    ['M2', { group: 'meeting_xep_lich', key: 'meeting_xep_lich:1' }, 'case-hoc-thuat', 'phoi-hop'],
+    ['M3', { group: 'meeting_ket_qua', key: 'meeting_ket_qua:1' }, 'case-hoc-thuat', 'phoi-hop'],
     ['R1', { group: 'bao_cao_ph', key: 'bc-ph:1:2:3' }, 'van-hanh', 'bc-ph'],
-    ['H1', { group: 'ky_vong_dau_ra', key: 'kyvong:1' }, 'ho-so', 'ky-vong'],
+    ['H1', { group: 'ky_vong_dau_ra', key: 'kyvong:1' }, 'case-hoc-thuat', 'ky-vong'],
     ['H2', { group: 'chot_len_ft', key: 'chotft:1' }, 'ho-so', 'lo-trinh'],
     ['H5', { group: 'thi_that', key: 'thi_that:1' }, 'ho-so', 'thi-that'],
     ['H6', { group: 'buoc_tiep', key: 'buoc_tiep:1' }, 'ho-so', 'thi-that'],
@@ -55,15 +55,15 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
     ['V2', { group: 'mgmt', key: 'mgmt:2', hangMuc: 'vi-pham' }, 'y-thuc', 'vi-pham'],
   ];
 
-  check('CVM1-1 · bảng mockup mục 3: mỗi loại việc đúng nhóm › mục; năm nhóm cho mọi vai; nhãn nhóm / mục mới', () => {
+  check('CVM1-1 · bảng mockup mục 3: mỗi loại việc đúng nhóm › mục (cây Đợt 39a-1); bốn nhóm cho mọi vai; nhãn nhóm / mục mới', () => {
     const sai = BANG.filter(([, it, n, m]) => d.mucCuaViec(it) !== m || d.tabCuaViec(it) !== n || d.nhomCuaViec(it) !== n)
       .map(([ma, it, n, m]) => `${ma}: ${d.tabCuaViec(it)} › ${d.mucCuaViec(it)} (cần ${n} › ${m})`);
     assert(!sai.length, sai.join(' · '));
-    assert(d.TAB_CV.join() === 'cham-diem,case-hoc-thuat,y-thuc,ho-so,van-hanh', `nhóm: ${d.TAB_CV.join()}`);
-    assert(d.TAB_CV.map((k: string) => d.nhanTabCv(k)).join(' · ') === 'Chấm bài · Case & phương án · Ý thức & phối hợp · Hồ sơ & lộ trình · Vận hành', 'tên nhóm');
-    assert(d.nhanMucCv('cham-cheo') === 'Speaking' && d.nhanMucCv('ky-vong') === 'Xét kỳ vọng sau lên FT' && d.nhanMucCv('khac') === 'Khác', 'tên mục');
+    assert(d.TAB_CV.join() === 'case-hoc-thuat,y-thuc,ho-so,van-hanh', `nhóm: ${d.TAB_CV.join()}`);
+    assert(d.TAB_CV.map((k: string) => d.nhanTabCv(k)).join(' · ') === 'Học thuật · Ý thức & PH · Hồ sơ & lộ trình · Vận hành', 'tên nhóm');
+    assert(d.nhanMucCv('cham-cheo') === 'Speaking chung' && d.nhanMucCv('ky-vong') === 'Xét kỳ vọng sau lên FT' && d.nhanMucCv('khac') === 'Khác', 'tên mục');
     /* Link cũ (chuông, hướng dẫn) → nhóm mới chứa mục đó. */
-    assert(d.tabTuThamSo('cham-cheo') === 'cham-diem' && d.tabTuThamSo('xep-lich') === 'y-thuc' && d.tabTuThamSo('sau-thi') === 'ho-so' && d.tabTuThamSo('y-thuc') === 'y-thuc', 'tab cũ');
+    assert(d.tabTuThamSo('cham-cheo') === 'case-hoc-thuat' && d.tabTuThamSo('xep-lich') === 'case-hoc-thuat' && d.tabTuThamSo('sau-thi') === 'ho-so' && d.tabTuThamSo('y-thuc') === 'y-thuc', 'tab cũ');
     /* Hạng mục việc tay: khoá cũ đổi sang mục mới, mục chỉ máy sinh không giao tay được. */
     assert(d.chuanHangMuc('tra-lai') === 'vi-pham' && d.chuanHangMuc('bao-ph-test') === 'bao-ph' && d.laHangMucCv('xep-lich') && !d.laHangMucCv('cham-cheo') && !d.laHangMucCv('lich-mt'), 'hạng mục');
   });

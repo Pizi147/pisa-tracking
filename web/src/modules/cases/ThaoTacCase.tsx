@@ -83,7 +83,7 @@ export function useThemPa({ caseId, studentId, onSaved, v0 }: {
       /* OV-13b: panel ở lại "✓ Đã lưu · Việc tiếp ›" (nơi gọi vẽ) — không toast đè chân. */
       /* M6 6b-2 (Q1): PA vừa thêm = id lớn nhất Case trả về (gửi lại cùng khoá trả đúng PA đó) → Hoàn tác Thêm PA (#623; máy chủ kiểm người thêm + 10 giây). */
       const paId = Math.max(0, ...(c?.interventions ?? []).map((x) => x.id)) || undefined;
-      onSaved(c, { chu: deXuat ? t('Đã gửi Head duyệt') : t('Đã thêm PA'), phu: [dich(INTERVENTION_KIND_LABEL[v.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? v.kind), v.description.trim()].filter(Boolean).join(' · '),
+      onSaved(c, { chu: deXuat ? t('Đã gửi Head duyệt') : t('Đã thêm PA'), phu: [v.kind === 'other_proposal' ? v.ghiRo.trim() : dich(INTERVENTION_KIND_LABEL[v.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? v.kind), v.description.trim()].filter(Boolean).join(' · '),
         paId, hoanTac: paId ? async () => { await api.post(`/interventions/${paId}/hoan-tac-them`); invalidate('/cases'); lamMoiHoSoEm(studentId); invalidate('/tong-quan'); invalidate('/my-work'); } : undefined }, diTiep);
     } catch (e: any) { setLoiLuu(e.message); } finally { setBusy(false); }
   };

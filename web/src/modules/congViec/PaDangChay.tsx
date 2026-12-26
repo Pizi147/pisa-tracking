@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { INTERVENTION_KIND_LABEL, caseTopicLabel, duongHoSoHocVien, kyGhiKetQua, type InterventionKind, type PaDangChay } from '@shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, caseTopicLabel, duongHoSoHocVien, kyGhiKetQua, tenKhac, type InterventionKind, type PaDangChay } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNhapPaMoi, type NhapPaMoi } from '../../lib/nhapPa.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -68,7 +68,7 @@ const chuNhap = (nhap: NhapPaMoi, ngan: (d: string) => string) => {
 };
 
 /** A1-05: tên PA ngắn = loại PA ("Bổ trợ"), mô tả dài của PA nằm ở panel. */
-const tenLoai = (x: PaDangChay) => dich(INTERVENTION_KIND_LABEL[x.kind as InterventionKind] ?? x.kind);
+const tenLoai = (x: PaDangChay) => tenKhac({ kind: x.kind, description: x.tenPa }) ?? dich(INTERVENTION_KIND_LABEL[x.kind as InterventionKind] ?? x.kind);
 /** Thông tin một PA: lượt MT · kỹ năng · loại PA (thứ tự như dòng Case: lượt đứng đầu). */
 const tinPa = (x: PaDangChay) => xepTin([x.dot ?? '', x.topic ? dich(caseTopicLabel(x.topic)) : '', tenLoai(x)], false, null).join(' · ');
 

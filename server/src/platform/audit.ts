@@ -73,8 +73,10 @@ function chenSuKien(e: SuKien) {
          e.refTable ?? null, e.refId ?? null, e.dedupKey ?? null, e.createdBy ?? null, nowIso());
 }
 
-/** Chủ SP 09/12 trưa: chuông "A đã sửa … · việc" gộp 30 phút (`baoSuaXong`, khoá `gv:…:sua:…`) — lần sửa sau đưa chuông lên đầu + về chưa đọc. */
-const MOI_LAI = `(excluded.dedup_key GLOB 'gv:*:sua:*' OR excluded.dedup_key GLOB 'lam_lai_ban_giao:*' OR excluded.dedup_key GLOB 'bl:cx:*')`;
+/** Chủ SP 09/12 trưa: chuông "A đã sửa … · việc" gộp 30 phút (`baoSuaXong`, khoá `gv:…:sua:…`) — lần sửa sau đưa chuông lên đầu + về chưa đọc.
+ * `case-mt:` có HV mới; `vp-…:` id vi phạm được dùng lại sau khi xoá nên trùng khoá vẫn là tin khác;
+ * `yt-bat-buoc:` chỉ gửi lúc HV vừa thành bắt buộc, trùng khoá = trong ngày đã xoá bớt rồi lại đủ 3 vi phạm. */
+const MOI_LAI = `(excluded.dedup_key GLOB 'gv:*:sua:*' OR excluded.dedup_key GLOB 'lam_lai_ban_giao:*' OR excluded.dedup_key GLOB 'bl:cx:*' OR excluded.dedup_key GLOB 'case-mt:*' OR excluded.dedup_key GLOB 'vp-*:*' OR excluded.dedup_key GLOB 'yt-bat-buoc:*')`;
 const LAM_MOI = `, created_at = CASE WHEN ${MOI_LAI} THEN excluded.created_at ELSE notifications.created_at END,
        read_at = CASE WHEN ${MOI_LAI} THEN NULL ELSE notifications.read_at END`;
 /**

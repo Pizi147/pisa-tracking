@@ -86,10 +86,14 @@ export const EN_DOT37B = {
   'Việc Trao đổi với PH vừa được cập nhật — mở lại để xem.': 'The parent call task was just updated — reopen it to see.',
   'Chọn một vi phạm hoặc một lần xử lý để trả lại.': 'Pick an incident or an action to send back.',
   'Vi phạm / lần xử lý không hợp lệ.': 'Invalid incident / action.',
-  'Chỉ TVV, CX hoặc Head của HV trả lại được vi phạm.': 'Only the student’s consultant, CX or Head can send an incident back.',
+  'Chỉ TVV, CX hoặc Head của HV trả lại được cả lần xử lý.': 'Only the student’s consultant, CX or Head can send a whole action back.',
+  'Chỉ GVCN, TVV, CX hoặc Head của HV trả lại được vi phạm.': 'Only the student’s homeroom teacher, consultant, CX or Head can send an incident back.',
+  'Vi phạm này do bạn ghi: sửa hoặc xoá trực tiếp.': 'You recorded this incident: edit or delete it directly.',
+  'Người ghi vi phạm này không còn làm ở chi nhánh: sửa hoặc xoá trực tiếp.': 'The person who recorded this incident no longer works at the branch: edit or delete it directly.',
+  'Yêu cầu đã được rút — mở lại để xem.': 'The request was withdrawn — reopen it to see.',
   'Quá thời gian Hoàn tác — dùng Rút yêu cầu.': 'Undo time has passed — use Withdraw request.',
   'Yêu cầu vừa được cập nhật — mở lại để xem.': 'The request was just updated — reopen it to see.',
-  'Chỉ TVV, CX hoặc Head của HV rút được yêu cầu.': 'Only the student’s consultant, CX or Head can withdraw the request.',
+  'Chỉ người gửi, TVV, CX hoặc Head của HV rút được yêu cầu.': 'Only the sender, the student’s consultant, CX or Head can withdraw the request.',
   'Chỉ người nhận việc, GVCN lớp HV đang học hoặc Head xử lý được yêu cầu trả lại.': 'Only the assignee, the student’s homeroom teacher or a Head can handle a send-back request.',
 
   // Tình hình học tập

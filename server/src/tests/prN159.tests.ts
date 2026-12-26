@@ -83,7 +83,7 @@ export async function runPrN159Tests(t: YThucTestKit) {
     assert(ma(() => sua(gvKhac, mid, { violationIds: [a] })) === 403, 'GV ngoài lớp → 403');
   });
 
-  check('N159-2 · Trao đổi với PH bổ sung: TVV đã báo → thêm vi phạm sinh việc chỉ gồm vi phạm thêm; thêm nữa gộp; bỏ vi phạm thêm rời / hết thì đóng; bỏ vi phạm đã báo → không chuông (PR-TB2); Hoàn tác gỡ việc', () => {
+  check('N159-2 · Trao đổi với PH bổ sung: TVV đã báo → thêm vi phạm sinh việc chỉ gồm vi phạm thêm; thêm nữa gộp; bỏ vi phạm thêm rời / hết thì đóng; bỏ vi phạm đã báo → TVV một tin để biết (N503, thay PR-TB2); Hoàn tác gỡ việc', () => {
     const sid = moiEm();
     const [a, b] = [viPham(sid, -3), viPham(sid, -4)];
     const x = xuLy(sid, [a, b]);
@@ -106,7 +106,7 @@ export async function runPrN159Tests(t: YThucTestKit) {
     assert(ds.length === 1 && ds[0].trang_thai === 'bo' && ds[0].bo_ly_do === 'system_bo_sung_rut', `hết vi phạm thêm → đóng: ${JSON.stringify(ds)}`);
     sua(gvcn, x.mid, { violationIds: [a] }); xoaNho();
     const tin = hang(`SELECT user_id, title FROM notifications WHERE dedup_key >= ? AND dedup_key < ?`, `sua-lan:${x.mid}:`, `sua-lan:${x.mid};`);
-    assert(!tin.some((r) => /^GVCN bỏ 1 vi phạm khỏi /.test(r.title)), `PR-TB2: bỏ vi phạm đã báo = nhật ký, không chuông: ${JSON.stringify(tin)}`);
+    assert(tin.filter((r) => /^GVCN bỏ 1 vi phạm khỏi /.test(r.title)).length === 1 && tin.length === 1, `N503: bỏ vi phạm đã báo → một tin: ${JSON.stringify(tin)}`);
     xu.hoanTacSuaLan(gvcn, x.mid); xoaNho();
     assert(!hang(`SELECT 1 FROM notifications WHERE dedup_key >= ? AND dedup_key < ?`, `sua-lan:${x.mid}:`, `sua-lan:${x.mid};`).length, 'Hoàn tác gỡ chuông');
   });

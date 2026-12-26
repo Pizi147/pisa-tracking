@@ -4,27 +4,29 @@ import { t } from '@shared/i18n/index.ts';
 
 /**
  * HÀNG LỚN / HÀNG CON (PR-UX0, N-2 — mockup 17 phương án A). Kiểu dáng nằm ở `index.css` (`.hang-lon`, `.hang-con`,
- * `.khoi-nhom-*`), màu ở token `--hang-*`. Mũi tên ▸/▾ ở cột riêng 16px, có tooltip "Mở" / "Thu gọn" (G-7).
+ * `.khoi-nhom-*`), màu ở token `--hang-*`. Nút mở (T7) ở cột riêng 26 px, có tooltip "Mở" / "Thu gọn" (G-7).
  * `<details>` nhỏ trong panel KHÔNG dùng thứ này — nó không phải hàng.
  */
 
-/** GD-18 (mockup ⑥ `.mui`, ⑤ H4): mũi mở = chevron nét — "›" khi gập, "⌄" khi mở (xoay 90°); thay tam giác ▸ ▾. `currentColor`, `aria-hidden`. */
-export function MuiChev({ mo, cl = '' }: { mo: boolean; cl?: string }) {
-  return (
+/**
+ * GD-18 (mockup ⑥ `.mui`, ⑤ H4): mũi mở = chevron nét — "›" khi gập, "⌄" khi mở (xoay 90°); thay tam giác ▸ ▾. `currentColor`, `aria-hidden`.
+ * `noi` (T7, N506): dáng nút nổi cho hàng tự là nút hoặc `<summary>` (`mo={false}`, CSS xoay theo `details[open]`). `nho` = 22 px, hàng thấp dưới 36 px.
+ */
+export function MuiChev({ mo, cl = '', noi = false, nho = false }: { mo: boolean; cl?: string; noi?: boolean; nho?: boolean }) {
+  return noi ? <span aria-hidden className={`mui-mo ${nho ? 'nho' : ''} ${cl}`} data-mo={mo || undefined}><MuiChev mo={mo} /></span> : (
     <svg aria-hidden viewBox="0 0 16 16" width="16" height="16" className={`shrink-0 fill-none stroke-current transition-transform motion-reduce:transition-none ${mo ? 'rotate-90' : ''} ${cl}`} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d="M6 3.5 10.5 8 6 12.5" />
     </svg>
   );
 }
 
-/** Nút mũi tên 16px: aria-expanded, tooltip "Mở"/"Thu gọn". */
-export function MuiTenMo({ mo, onMo, nhan }: { mo: boolean; onMo: () => void; nhan: string }) {
+/** T7 (N506): NÚT mở rộng nổi 26 px (`nho` 22 px), dáng ở `.mui-mo` cuối index.css. aria-expanded, tooltip "Mở" / "Thu gọn"; `doc` = tên đọc riêng thay "Mở {nhan}". */
+export function MuiTenMo({ mo, onMo, nhan, doc, nho = false, cl = '', ...them }: { mo: boolean; onMo: () => void; nhan: string; doc?: string; nho?: boolean; cl?: string; 'aria-controls'?: string }) {
   const chu = mo ? t('Thu gọn') : t('Mở');
   return (
-    <button type="button" title={chu} aria-label={`${chu} ${nhan}`} aria-expanded={mo}
+    <button type="button" title={chu} aria-label={doc ?? `${chu} ${nhan}`} aria-expanded={mo} data-mo={mo || undefined} {...them}
       onClick={(e) => { e.stopPropagation(); onMo(); }}
-      className="max-sm:relative max-sm:before:absolute max-sm:before:-inset-3.5 max-sm:before:content-[''] inline-flex h-4 w-4 shrink-0 appearance-none items-center justify-center border-0 bg-transparent p-0 leading-none text-slate-400 hover:text-slate-100">
-      {/* GD-18: chevron nét như mockup (›/⌄) — mockup ⑥ đã duyệt (thay tam giác đặc RA-UI-7). */}
+      className={`mui-mo ${nho ? 'nho' : ''} ${cl}`}>
       <MuiChev mo={mo} />
     </button>
   );
@@ -78,7 +80,7 @@ export function KhoiNhom({ mo, onMo, nhan, tieuDe, dem, demMau, phu, children, i
     return (
       <section>
         <div className={`khoi-nhom-dau dong rong ${phang ? 'max-sm:min-h-[44px]' : ''}`}>
-          <span className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="w-[26px] shrink-0" aria-hidden />
           <span className="text-slate-400">{tieuDe}</span>
           {dem !== undefined && <span className={`${CHIP_TRON} tabular-nums text-slate-400`} style={{ background: 'var(--surface-2)' }}>{dem}</span>}
         </div>

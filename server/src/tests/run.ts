@@ -10709,15 +10709,26 @@ await runPrDot39eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 46: lỗi có sẵn quanh Công việc (Head của lớp đang học, bước báo PH của HV chưa có TVV, lọc, tìm). */
 const { runPrDot46Tests } = bocTep('prDot46', await import('./prDot46.tests.ts'));
 await runPrDot46Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+const { runPrDot39gTests } = bocTep('prDot39g', await import('./prDot39g.tests.ts'));
+await runPrDot39gTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 47a (N499, N500): bỏ việc Nhập điểm MT cũ, Báo cáo PH quá hạn; tin cũ chỉ để đọc. */
 const { runPrDot47aTests } = bocTep('prDot47a', await import('./prDot47a.tests.ts'));
 await runPrDot47aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 39a-1 (N495 ⑫): cây bốn hạng mục, việc chấm nằm trong Học thuật; khoá cũ vẫn đọc được. */
+const { runPrDot39a1Tests } = bocTep('prDot39a1', await import('./prDot39a1.tests.ts'));
+await runPrDot39a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* GIAM-DOC-TURSO (26/12): đọc ít dòng, kết quả giữ nguyên; log mỗi lời gọi có số đo Turso. */
 const { runPrGiamDocTursoTests } = bocTep('prGiamDocTurso', await import('./prGiamDocTurso.tests.ts'));
 await runPrGiamDocTursoTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 52: bảy lỗi nhỏ gom lại. */
 const { runPrDot52Tests } = bocTep('prDot52', await import('./prDot52.tests.ts'));
 await runPrDot52Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 39b (N479, N494): nhãn mẫu, tên phương án "Khác", dòng Bài đã làm. */
+const { runPrDot39bTests } = bocTep('prDot39b', await import('./prDot39b.tests.ts'));
+await runPrDot39bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 49a (N503, N504): tin vi phạm mới cho GVCN / Head, các tin còn thiếu, GVCN trả lại từng vi phạm. */
+const { runPrDot49aTests } = bocTep('prDot49a', await import('./prDot49a.tests.ts'));
+await runPrDot49aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

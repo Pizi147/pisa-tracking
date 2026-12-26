@@ -103,9 +103,10 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
       dongBoTrangThaiCase(caseId);
     }
     if (m.loai === 'ket_qua_pa') dongBoTrangThaiCase(dongGoc(m, 'case_followups').case_id);   // N37: Case đã hoàn thành giữ nguyên (xoá PA không chặn Case xong)
-    if (m.loai === 'vi_pham') { const v = dongGoc(m, 'violations'); if (!laLanLoTrinhCu(v)) chotHanXuLy([v.student_id]); }   // N363: lộ trình cũ — không đụng hạn, việc đang có
+    if (m.loai === 'vi_pham') { const v = dongGoc(m, 'violations'); if (!laLanLoTrinhCu(v)) chotHanXuLy([v.student_id], { tinVe: [Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id)] }); }   // N363: lộ trình cũ — không đụng hạn, việc đang có
     if (m.loai === 'viec') conn.prepare(`DELETE FROM notifications WHERE dedup_key = ?`).run(`xoa-vh:${m.doi_tuong_id}`);   // PR-64: rút tin "đã xoá việc"
     /* P1-03 (AUDIT-2111): yêu cầu trả lại đã về "mở" theo bản chụp → Trao đổi với PH "Chờ GV sửa", hạn như trước, TVV nhận tin. */
+    if (m.loai === 'vi_pham') db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`vp-xoa:${m.doi_tuong_id}`);
     if (m.loai === 'vi_pham') khoiPhucTraLaiKhiXoa(duLieu(m).phu?.traLai as TraLaiKhiXoa | undefined, p.userId, m.id);
     if (m.loai === 'vi_pham') giuMoTaMay(Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id))();   // Đợt 45: câu máy tự ghi của lần kể lại đủ vi phạm
     if (m.loai === 'vi_pham') veViecBaoPh(duLieu(m).phu?.boSung as RoiBoSung[] | undefined, Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id), m.id);   // N384
