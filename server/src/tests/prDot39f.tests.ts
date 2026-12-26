@@ -146,4 +146,10 @@ export async function runPrDot39fTests(t: YThucTestKit) {
     co(doc('web/src/ui/Toast.tsx'), /vung-toast [^"]*max-w-\[min\(24rem,/, 'toast');
     assert(doc('web/src/modules/platform/NhacViec.tsx').split('className="tbc-mo" title={chuCau(c)}').length === 3, 'hai dạng tin góc đều có title');
   });
+
+  check('D39f-9 · cột phải Công việc 320, dưới 1440 còn 300 (ý ⑦); chip lớp một cột, không khoá 480 / 420', () => {
+    co(css, /\.cv-trang \{ --pn-w: min\(60vw, 720px\);[^}]*--rong-ben: 300px; \}/, '1280');
+    co(css, /@media \(min-width: 1440px\) \{ \.cv-trang \{[^}]*--rong-ben: 320px; \} \}/, '1440');
+    co(css, /\.lct li > \.lct-chip \{ grid-area: 1 \/ 2 \/ span 3; \}/, 'chip bên phải');
+  });
 }

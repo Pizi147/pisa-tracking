@@ -3116,14 +3116,14 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cv-trang .cvA-v .cvA-hn { padding-left: 0; }
   }
   /* Khung bên phải (mockup v54 `.ben`): Lớp của tôi phẳng, không thẻ (trang Tổng quan vẫn là thẻ). */
-  .co-ben > .cv-phai { --ben-dem: 4px; }
+  .co-ben > .cv-phai { --ben-dem: 0px; }
   .co-ben > .cv-phai > .card { border: 0; border-radius: 0; background: none; box-shadow: none; }
   .co-ben > .cv-phai > .card > h2 { min-height: 48px; padding: 0 0 12px; border-left: 0; background: none; }
 }
 /* LUẬT V6 (N337, N338; mockup v54 `cong-viec-vuot-khung.html`) — CÔNG VIỆC BA CỘT: `.cv-cot-muc` cột mục 216 (thu gọn 76) · `.cv-giua` đầu trang + lọc + danh sách ·
-   `.cv-phai` khung việc `--pn-w` (KhungPanel đọc) hoặc Lớp / HV của tôi 480. Khung 720 (dưới 1200: 60vw); dưới 1440: cột mục 160 khi mở việc, cột phải 420. Dưới 1024: một cột, mục thành hàng cuộn ngang. */
+   `.cv-phai` khung việc `--pn-w` (KhungPanel đọc) hoặc Lớp / HV của tôi 320 (khung v75). Khung 720 (dưới 1200: 60vw); dưới 1440: cột mục 160 khi mở việc, cột phải 300. Dưới 1024: một cột, mục thành hàng cuộn ngang. */
 @layer components {
-  .cv-trang { --pn-w: min(60vw, 720px); --rong-muc: 216px; --rong-ben: 420px; }
+  .cv-trang { --pn-w: min(60vw, 720px); --rong-muc: 216px; --rong-ben: 300px; }
   .cv-muc-ds { display: flex; }
   .cv-m { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 36px; padding: 0 10px 0 8px; appearance: none; border: 0; border-radius: 8px;
     background: none; font-size: 14px; font-weight: 500; line-height: 1.3; text-align: left; white-space: nowrap; text-decoration: none; color: var(--text-dim); cursor: pointer; }
@@ -3163,6 +3163,16 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     @media (max-height: 620px) { .cv-muc-ds { max-height: calc(100dvh - 52px); overflow-y: auto; } }
   }
   /* Lớp của tôi (N428): Lớp · Dạy trên Test · chip. Chip rộng bằng nhau 92 px, hai cột từ khung 420; một chip đứng cột phải. */
+  /* Máy tính, cột 320 / 300 (Đợt 39f ⑦): trái mã lớp, Dạy, Test xếp dọc; phải chip một cột. */
+  @media (min-width: 1024px) {
+    @container (max-width: 359px) {
+      .lct { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 12px; }
+      .lct li { align-items: start; }
+      .lct li > * { grid-column: 1; }
+      .lct li > .lct-chip { grid-area: 1 / 2 / span 3; }
+      .lct-chip { display: grid; grid-template-columns: minmax(124px, max-content); gap: 4px; }
+    }
+  }
   @container (min-width: 360px) {
     .lct { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 12px; }
     .lct li { row-gap: 2px; }
@@ -3187,7 +3197,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cv-trang.co-pn:not([data-thu]) .cv-dau > h1 { flex: 0 1 auto; max-width: calc(100% - 40px); }
     .cv-trang.co-pn:not([data-thu]) .cv-m:not(.cv-m-thu) { height: auto; min-height: 36px; padding: 6px 6px 6px 8px; gap: 6px; font-size: 13px; white-space: normal; text-wrap: balance; }
   }
-  @media (min-width: 1440px) { .cv-trang { --pn-w: 720px; --rong-ben: 480px; } }
+  @media (min-width: 1440px) { .cv-trang { --pn-w: 720px; --rong-ben: 320px; } }
   @media (max-width: 1023px) {
     .cv-trang { display: flex; flex-direction: column; gap: 12px; }
     .cv-giua { display: contents; }

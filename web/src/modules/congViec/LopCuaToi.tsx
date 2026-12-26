@@ -159,7 +159,7 @@ export function LopCuaToi({ dong, onLoc, dangLoc, dangTai, loi }: {
               <div className={`${COT} min-h-[32px] border-b text-xs font-semibold text-faint [@container(max-width:359px)]:hidden`} style={{ borderColor: 'var(--line)' }} aria-hidden>
                 <span>{t('Lớp')}</span><span>{t('Dạy')} · {t('Test')}</span><span className="text-right">{t('Việc cần làm')}</span>
               </div>
-              <ul className={`${LUOI_CON} m-0 list-none p-0 [@container(max-width:359px)]:block`}>
+              <ul className={`${LUOI_CON} m-0 list-none p-0 max-lg:[@container(max-width:359px)]:block`}>
                 {dong.map((d, i) => <DongLop key={d.classId} d={d} dau={i === 0} onLoc={onLoc} dangLoc={dangLoc} />)}
               </ul>
             </div>}
@@ -171,8 +171,8 @@ function DongLop({ d, dau, onLoc, dangLoc }: { d: Dong; dau: boolean; onLoc: (ta
   const nhat = !d.chip.length && !d.test;
   const day = [d.chuNhiem ? t('GVCN') : null, d.mon.join(d.mon.some((m) => /\p{Ll}/u.test(m)) ? ' · ' : ' ')].filter(Boolean) as string[];
   return (
-    <li className={`${COT} min-h-[44px] py-2 text-[13px] ${dau ? '' : 'border-t'} [@container(max-width:359px)]:flex [@container(max-width:359px)]:flex-wrap [@container(max-width:359px)]:gap-x-2 [@container(max-width:359px)]:gap-y-1 [@container(max-width:359px)]:px-4`} style={{ borderColor: 'var(--line)' }}>
-      <span className={`flex min-w-0 flex-col [@container(max-width:359px)]:flex-row [@container(max-width:359px)]:items-baseline [@container(max-width:359px)]:gap-2`}>
+    <li className={`${COT} min-h-[44px] py-2 text-[13px] ${dau ? '' : 'border-t'} max-lg:[@container(max-width:359px)]:flex max-lg:[@container(max-width:359px)]:flex-wrap max-lg:[@container(max-width:359px)]:gap-x-2 max-lg:[@container(max-width:359px)]:gap-y-1 max-lg:[@container(max-width:359px)]:px-4`} style={{ borderColor: 'var(--line)' }}>
+      <span className={`flex min-w-0 flex-col max-lg:[@container(max-width:359px)]:flex-row max-lg:[@container(max-width:359px)]:items-baseline max-lg:[@container(max-width:359px)]:gap-2`}>
         <Link to={`/hoc-vien/lop/${d.classId}`} className={`whitespace-nowrap font-semibold tabular-nums leading-snug di-trang no-underline hover:!text-[color:var(--accent)] ${nhat || d.ketThuc || d.lopCu ? '!text-[color:var(--text-dim)]' : '!text-[color:var(--text)]'}`}>{d.code}</Link>
         {/* N71: nhãn mờ dưới mã lớp. */}
         {d.ketThuc && <span className="whitespace-nowrap text-xs text-faint" title={t('Kết thúc {ngay}', { ngay: fmtDate(d.ketThuc) })}>{t('Đã kết thúc')}</span>}
@@ -180,9 +180,9 @@ function DongLop({ d, dau, onLoc, dangLoc }: { d: Dong; dau: boolean; onLoc: (ta
       </span>
       {/* PTA 08/12: không cắt vai dạy — chật thì xuống dòng giữa các phần ("GVCN ·" / "Tổng hợp"), mỗi phần nguyên một khối. */}
       <span className={`min-w-0 text-[color:var(--text)] ${nhat ? '!text-dim' : ''}`}>{day.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className="whitespace-nowrap">{p}{i < day.length - 1 && ' ·'}</span></Fragment>)}</span>
-      <span className={`min-w-0 ${d.test?.han ? 'text-[color:var(--text)]' : 'text-dim'} [@container(max-width:359px)]:order-1 [@container(max-width:359px)]:basis-full [@container(max-width:359px)]:empty:hidden`}>{d.test?.chu.replace(/(W\d) /g, '$1\u00a0')}</span>
-      {/* 375: chip thành hàng ngang dưới Test, mép trái thẳng mã lớp (trước: chip xếp dọc bên phải, hàng cao 160 px). */}
-      <span className={`lct-chip [@container(max-width:359px)]:order-2 [@container(max-width:359px)]:flex [@container(max-width:359px)]:basis-full [@container(max-width:359px)]:flex-wrap [@container(max-width:359px)]:items-start [@container(max-width:359px)]:gap-2 [@container(max-width:359px)]:pt-1 [@container(max-width:359px)]:empty:hidden`}>
+      <span className={`min-w-0 ${d.test?.han ? 'text-[color:var(--text)]' : 'text-dim'} max-lg:[@container(max-width:359px)]:order-1 max-lg:[@container(max-width:359px)]:basis-full max-lg:[@container(max-width:359px)]:empty:hidden`}>{d.test?.chu.replace(/(W\d) /g, '$1\u00a0')}</span>
+      {/* 375: chip thành hàng ngang dưới Test (máy tính, cột 320: chip vẫn dọc bên phải, `.lct` ở index.css), mép trái thẳng mã lớp (trước: chip xếp dọc bên phải, hàng cao 160 px). */}
+      <span className={`lct-chip max-lg:[@container(max-width:359px)]:order-2 max-lg:[@container(max-width:359px)]:flex max-lg:[@container(max-width:359px)]:basis-full max-lg:[@container(max-width:359px)]:flex-wrap max-lg:[@container(max-width:359px)]:items-start max-lg:[@container(max-width:359px)]:gap-2 max-lg:[@container(max-width:359px)]:pt-1 max-lg:[@container(max-width:359px)]:empty:hidden`}>
         {d.chip.map((c) => <NutChipLop key={c.tab} c={c} ngu={d.code} dang={dangLoc?.tab === c.tab && dangLoc.lop === d.classId} onBam={() => onLoc(...bamChipLop(dangLoc, c.tab, d.classId))} />)}
       </span>
     </li>
