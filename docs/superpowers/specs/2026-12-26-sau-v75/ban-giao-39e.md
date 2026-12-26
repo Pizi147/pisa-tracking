@@ -15,16 +15,16 @@ Nhánh `claude/dot-39e-admin-lop`, tách từ `origin/main` d7b3679. Luật: `pl
 - Hướng dẫn Admin (`shared/huongDan/admin.ts`): thẻ Thêm lớp, thêm học viên; thẻ Sửa thông tin, lịch lớp; hai panel Thêm HV và Sửa cả lớp; dòng luật Admin làm / không làm. Bản Anh ở `shared/i18n/en/dot39e.ts`.
 - Phép kiểm mới `prDot39e.tests.ts`, tám ca D39e-0 đến D39e-7, qua HTTP thật. Sửa mong đợi theo N496 ⑪ ở `prOv13p`, `prSuaLichLop`.
 
-## Chưa làm, chờ chủ SP
-`origin/main` tới #3553 (N497) chưa có câu trả lời, nên vẫn chặn: Target, kỳ cuối khoá, môn học, tuần bắt đầu, ghi chú; kết thúc / mở lại lớp. Xoá lớp, xoá HV giữ chặn (N143).
+## Chưa làm, để PR kế
+Chủ SP trả lời sau khi check xong (N499 ①, vào main ở #3555): **mở** Target, kỳ cuối khoá, môn học, tuần bắt đầu, ghi chú; kết thúc / mở lại lớp. PR này chưa có phần đó, vẫn chặn. PR kế sửa luôn: D39e-6 và D39e-7 (đang giữ chặn), dòng "Chỉ Head" trong hướng dẫn Admin, nút "+ Học viên" ở lớp đã kết thúc (`classes.ts` `canAddStudents`). Xoá lớp, xoá HV giữ chặn (N143, N499 ①).
 
 ## [XM] cho PTA
-1. **Tuần bắt đầu còn một đường vòng.** Đổi khai giảng lớp FT kéo Tuần bắt đầu của HV vào đúng tuần đó và chưa có điểm MT1 trở lên (luật có sẵn A7, N351). Admin nay đổi được khai giảng nên đổi được Tuần bắt đầu gián tiếp. Gọi thẳng API ba lần (`PATCH /classes/:id/progress`, hai lần kèm `dao: null`) thì dời được riêng một nhóm HV rồi trả khai giảng về như cũ. Chỉ trong chi nhánh của Admin, nhật ký ghi ở lớp, không ghi từng HV. Thấy khi đọc mã, chưa chạy thử. Chưa chặn vì `dao: null` cũng là đường Hoàn tác của mọi vai. Nếu chủ SP mở "tuần bắt đầu" cho Admin (đặc tả khuyên mở) thì hết vướng; nếu không, sửa để lần lưu nào cũng trả một `dao`.
+1. **Tuần bắt đầu còn một đường vòng.** Đổi khai giảng lớp FT kéo Tuần bắt đầu của HV vào đúng tuần đó và chưa có điểm MT1 trở lên (luật có sẵn A7, N351). Admin nay đổi được khai giảng nên đổi được Tuần bắt đầu gián tiếp. Gọi thẳng API ba lần (`PATCH /classes/:id/progress`, hai lần kèm `dao: null`) thì dời được riêng một nhóm HV rồi trả khai giảng về như cũ. Chỉ trong chi nhánh của Admin, nhật ký ghi ở lớp, không ghi từng HV. Thấy khi đọc mã, chưa chạy thử. Chưa chặn vì `dao: null` cũng là đường Hoàn tác của mọi vai. N499 ① đã mở "tuần bắt đầu" cho Admin nên không còn là vượt quyền; chỉ còn việc nhật ký ghi ở lớp.
 2. Admin phân công GV ngay lúc tạo lớp: theo N461 (đổi GV được).
-3. Form thêm HV có ô Target và Tuần bắt đầu lúc nhập: Admin điền được cho HV mới, dù không sửa được về sau.
+3. Form thêm HV có ô Target và Tuần bắt đầu lúc nhập: Admin điền được cho HV mới, PR kế mở cả sửa (N499 ①).
 4. Admin hoàn tác được lô HV do chính mình vừa thêm (trong 15 phút, HV chưa có dữ liệu khác), dù không được xoá HV.
 5. Lớp đã kết thúc: Admin sửa được số lớp, chương trình (như lịch lớp hiện nay), nhưng không có "+ Học viên" vì chưa mở lại được lớp.
-6. Ghi chú lớp: sửa vẫn 403; `POST /classes` có nhận `note` lúc tạo. Web không gửi ô này.
+6. Ghi chú lớp: sửa vẫn 403 tới PR kế (N499 ①); `POST /classes` có nhận `note` lúc tạo. Web không gửi ô này.
 
 ## Tốc độ
 Dữ liệu mẫu, Admin MB, main → nhánh, câu SQL · dòng:
