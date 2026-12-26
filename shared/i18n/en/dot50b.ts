@@ -11,4 +11,5 @@ export const EN_DOT50B = {
   'Hai bài Test không cùng một tuần.': 'Two tests cannot be in the same week.',
   'Đặt bài Test cần chương trình có Test và có số tuần.': 'Named tests need a programme with tests and a set number of weeks.',
   'Chưa đổi được bài Test của chương trình này.': 'The tests of this programme cannot be changed yet.',
+  'Học viên đã có bài này rồi. Đổi tuần thay vì xếp mới.': 'This student already has this test. Change its week instead of adding a new one.',
 } satisfies Record<string, Dich>;
