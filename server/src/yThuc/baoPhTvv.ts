@@ -370,7 +370,7 @@ export function seGiaoBaoLai(studentId: number): ViecSeGiao | null {
  * thay vào (Báo lại PH, đổi bậc: việc đó có tin riêng).
  * Rút xoá lần xử lý → gỡ `measure_id` (việc + lịch sử giữ, `nhan` còn tên bậc).
  */
-export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: string | null, boi: number | null, o: { baoLai?: boolean } = {}): void {
+export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: string | null, boi: number | null, o: { baoLai?: boolean; /** Người vừa nhận tin kết quả trả lại của chính sự kiện này: không thêm tin thứ hai. */ daBiet?: ReadonlySet<number> } = {}): void {
   /* N159: việc Báo PH bổ sung chưa xong của lần này đóng cùng lý do (đã xong thì giữ — lịch sử). */
   db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_ly_do_chu = ?, bo_boi = ?, bo_luc = ? WHERE bao_lai_cua = ? AND vi_pham_them IS NOT NULL AND trang_thai = 'mo'`)
     .run(lyDo, chu?.slice(0, 2000) ?? null, boi, nowIso(), measureId);
@@ -397,7 +397,7 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
   }
   if (bao && !(v.trang_thai === 'xong' && lyDo === 'system_thu_hoi' && o.baoLai)) {
     for (const uid of nguoiGiuBaoPh(v.student_id, v.nguoi_luat)) {
-      if (uid !== boi) notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${LY_DO_HE_THONG[lyDo]} · Trao đổi với PH · ${veGiBaoPh({ nhan: v.nhan, viPham: true })} · ${v.full_name} · để biết`, body: chu?.slice(0, 120) ?? null,
+      if (uid !== boi && !o.daBiet?.has(uid)) notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${LY_DO_HE_THONG[lyDo]} · Trao đổi với PH · ${veGiBaoPh({ nhan: v.nhan, viPham: true })} · ${v.full_name} · để biết`, body: chu?.slice(0, 120) ?? null,
         entityType: 'discipline_measure', entityId: lyDo === 'system_rut' ? null : measureId, dedupKey: `bao-ph-dong:${v.id}`,
         duong: duongHoSoHocVien(v.student_id, { tab: 'y-thuc' }) });
     }

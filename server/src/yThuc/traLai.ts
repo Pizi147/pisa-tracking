@@ -23,7 +23,7 @@ import { gioHan } from '../worklist/hanGio.ts';
 import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
-import { LT_KHAC_SQL, canManageDiscipline, chanLanLoTrinhCu, gvcnCuaEm, quanYThucNho } from './access.ts';
+import { LT_KHAC, LT_KHAC_SQL, canManageDiscipline, chanLanLoTrinhCu, gvcnCuaEm, laLanLoTrinhCu, quanYThucNho } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, nhanChoSua, xuLyCon } from './baoPhTvv.ts';
 import { CN_EM, HOAT_DONG_O, SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
 import { addHistory, editViolation, violationsByIds, type ViolationView } from './violations.ts';
@@ -207,10 +207,10 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
   const id0 = (vid ?? mid)!;
   if (!Number.isInteger(id0) || id0 <= 0) throw badRequest('Vi phạm / lần xử lý không hợp lệ.');
   const lyDo = kiemChu(body.lyDo, 'Lý do');
-  const goc = vid ? db().prepare('SELECT id, student_id, reported_by FROM violations WHERE id = ?').get(vid) as any
+  const goc = vid ? db().prepare(`SELECT m.id, m.student_id, m.reported_by, m.cycle_id, ${LT_KHAC_SQL} FROM violations m WHERE m.id = ?`).get(vid) as any
     : db().prepare(`SELECT m.id, m.student_id, m.kind, m.custom_name, m.cycle_id, ${LT_KHAC_SQL} FROM discipline_measures m WHERE m.id = ?`).get(mid) as any;
   if (!goc) throw notFound(vid ? 'Không tìm thấy vi phạm.' : 'Không tìm thấy lần xử lý.');
-  if (mid) chanLanLoTrinhCu(goc);   // N304
+  chanLanLoTrinhCu(goc);   // N304, N363: cả lần xử lý lẫn từng vi phạm
   const s = db().prepare(`SELECT s.id AS student_id, s.full_name, s.student_code, s.consultant_user_id, ${CHI_NHANH_EM} AS em_branch FROM students s WHERE s.id = ?`).get(goc.student_id) as any;
   if (!coTheTraLai(p, s)) {
     /* N504: GVCN trả từng vi phạm người khác ghi. */
@@ -405,9 +405,9 @@ export function khoiPhucTraLaiKhiXoa(k: TraLaiKhiXoa | undefined, nguoi: number,
 /**
  * TRONG tx: đóng một yêu cầu đang mở — `xong` + kết quả, hoặc `rut`. So-và-đổi (`trang_thai = 'mo'`) → hai người cùng bấm: người sau 409.
  * Bỏ tạm dừng Trao đổi với PH + tính lại hạn · lịch sử vi phạm · tin: TVV người trả (GV đã sửa / trả lời / xoá / thu hồi) · người phụ trách (khi TVV rút / đã báo PH) ·
- * người theo dõi (khung giao việc). Không gửi người thao tác.
+ * người theo dõi (khung giao việc). Không gửi người thao tác. Trả người đã nhận tin: nơi gọi đóng tiếp Trao đổi với PH thì không báo họ lần hai (`dongViecTheoXuLy`).
  */
-export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut'; ketQua?: KetQuaTraLai; traLoi?: string | null; /** N504: GVCN rút (không phải phía TVV). */ gvcnRut?: boolean }): void {
+export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut'; ketQua?: KetQuaTraLai; traLoi?: string | null; /** N504: GVCN rút (không phải phía TVV). */ gvcnRut?: boolean }): Set<number> {
   const phuTrach = docViec('tra_lai', r.id).phuTrach;
   const dungBp = baoPhDangDung(r.id);   // TL-2: đọc TRƯỚC khi gỡ tạm dừng — tin TVV mở đúng panel Trao đổi với PH
   if (!db().prepare(`UPDATE vi_pham_tra_lai SET trang_thai = ?, ket_qua = ?, tra_loi = ?, xong_luc = ?, xong_boi = ? WHERE id = ? AND trang_thai = 'mo'`)
@@ -434,14 +434,17 @@ export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut';
   const tenBoi = !phiaTvv && boi ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(boi) as any)?.full_name ?? null : null;
   const sau = o.ketQua === 'da_sua' && r.violation_id ? db().prepare('SELECT ten, description, category FROM violations WHERE id = ?').get(r.violation_id) as any : null;
   const tm = sau ? tachTenMoTa(sau.ten, sau.description, sau.category) : null;
+  const daNhan = new Set(daBao);
   const noiDung = o.traLoi ?? (tm ? [tm.ten, tm.moTa].filter(Boolean).join(' · ') || null : null);
   for (const uid of den) {
     if (uid === boi || daBao.has(uid) || chuaBiet.includes(uid)) continue;
+    daNhan.add(uid);
     notify({ nhom: 'biet', userId: uid, kind: KIND, title: phiaTvv ? `${chu} · ${tieuDe}` : [chu, r.full_name, tenBoi].filter(Boolean).join(' · '), body: noiDung?.slice(0, 160) ?? null,
       entityType: 'student', entityId: r.student_id, dedupKey: `tra-lai-kq:${r.id}`,
       duong: phiaTvv ? duongTinViec('tra_lai', r.id, true) : duongNguoiTra(r, dungBp[0]) });
   }
   if (o.ketQua === 'tu_rut' && r.violation_id) baoNguoiGhi(r.violation_id, 'vp-rut:', 'Vi phạm đã rút vì chưa phản hồi trả lại', boi, daBao);
+  return daNhan;
 }
 
 /** N503: vi phạm bị máy rút / người khác xoá → người đã ghi một tin để biết (gọi TRƯỚC khi xoá dòng). */
@@ -514,13 +517,13 @@ export function giuNguyenTraLai(p: Principal, id: number, body: { traLoi?: unkno
  * tự chốt; GVCN gửi chờ duyệt thì yêu cầu còn mở, PTA chốt) → yêu cầu mở cả lần đóng "thu hồi" · TVV ghi "Đã báo PH" (`ghiKetQuaBaoPh`, gọi TRƯỚC khi việc
  * sang xong → hạn tính lại trước, lần báo không bị tính trễ) → mọi yêu cầu đang dừng việc đó đóng "TVV đã báo PH".
  */
-export function dongTheoDuongSanCo(o: { violationId?: number; measureId?: number; baoPhId?: number }, ketQua: KetQuaTraLai, boi: number | null): void {
+export function dongTheoDuongSanCo(o: { violationId?: number; measureId?: number; baoPhId?: number }, ketQua: KetQuaTraLai, boi: number | null): Set<number> {
   const rows = o.baoPhId
     ? db().prepare(`SELECT t.id FROM vi_pham_tra_lai t WHERE t.trang_thai = 'mo' AND (t.measure_id IN (SELECT measure_id FROM viec_bao_ph WHERE id = ?1)
         OR t.violation_id = (SELECT nhac_nho_id FROM viec_bao_ph WHERE id = ?1)
         OR t.violation_id IN (SELECT mv.violation_id FROM measure_violations mv WHERE mv.measure_id IN (SELECT measure_id FROM viec_bao_ph WHERE id = ?1)))`).all(o.baoPhId) as any[]
     : db().prepare(`SELECT id FROM vi_pham_tra_lai WHERE ${o.violationId ? 'violation_id' : 'measure_id'} = ? AND trang_thai = 'mo'`).all(o.violationId ?? o.measureId) as any[];
-  for (const x of rows) dong(load(x.id), boi, { trangThai: 'xong', ketQua });
+  return new Set(rows.flatMap((x) => [...dong(load(x.id), boi, { trangThai: 'xong', ketQua })]));
 }
 
 /**
@@ -588,12 +591,13 @@ export function traLaiCuaViPham(p: Principal, violationId: number, s: { consulta
   return traLaiNhieuViPham(p, [violationId], s).get(violationId)!;
 }
 
-/** Trao đổi với PH + thẻ thu hồi của các vi phạm — cùng một câu cho `traLaiNhieuViPham` và lượt đọc trước. */
+/** Trao đổi với PH + thẻ thu hồi của các vi phạm + vi phạm có thể thuộc lộ trình cũ (`cycle_id`) — cùng một câu cho `traLaiNhieuViPham` và lượt đọc trước. */
 const cauPhCuaViPham = (ids: readonly number[]) => db().prepare(`SELECT mv.violation_id AS vid, v.trang_thai AS trang_thai, v.measure_id AS measure_id, v.bao_lai_cua AS bao_lai_cua, v.phoi_hop_id AS phoi_hop_id, v.tinh_hinh_id AS tinh_hinh_id, NULL AS nhac_nho_id, m.status AS xu_ly_status,
-      EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'thu_hoi_y_thuc' AND y.trang_thai = 'cho' AND y.doi_tuong_id = v.measure_id) AS cho_thu_hoi
+      EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'thu_hoi_y_thuc' AND y.trang_thai = 'cho' AND y.doi_tuong_id = v.measure_id) AS cho_thu_hoi, NULL AS cycle_id
     FROM measure_violations mv JOIN viec_bao_ph v ON v.measure_id = mv.measure_id LEFT JOIN discipline_measures m ON m.id = v.measure_id
     WHERE mv.violation_id IN (${DS_JSON})
-    UNION ALL SELECT v.nhac_nho_id, v.trang_thai, NULL, NULL, NULL, NULL, v.nhac_nho_id, NULL, 0 FROM viec_bao_ph v JOIN (SELECT b.id FROM viec_bao_ph b WHERE b.nhac_nho_id IN (${DS_JSON}) AND ${NHAC_CON}) n ON n.id = v.id`).all(JSON.stringify(ids), JSON.stringify(ids)) as any[];
+    UNION ALL SELECT v.nhac_nho_id, v.trang_thai, NULL, NULL, NULL, NULL, v.nhac_nho_id, NULL, 0, NULL FROM viec_bao_ph v JOIN (SELECT b.id FROM viec_bao_ph b WHERE b.nhac_nho_id IN (${DS_JSON}) AND ${NHAC_CON}) n ON n.id = v.id
+    UNION ALL SELECT m.id, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, m.cycle_id FROM violations m WHERE m.id IN (${DS_JSON}) AND ${LT_KHAC}`).all(JSON.stringify(ids), JSON.stringify(ids), JSON.stringify(ids)) as any[];
 /** Người xem trả lại được những vi phạm nào: phía TVV → tất cả (null) · GVCN → vi phạm người khác ghi (N504) · còn lại → rỗng. */
 const traDuoc = (p: Principal, ids: readonly number[], s: { consultant_user_id: number | null; student_id: number }): ReadonlySet<number> | null =>
   (!ids.length ? new Set() : coTheTraLai(p, s) ? null : new Set(quanYThucNho(p, s.student_id) ? ghiKhacConLam(ids, p.userId, s.student_id) : []));
@@ -606,7 +610,8 @@ export function traLaiNhieuViPham(p: Principal, ids: readonly number[], s: { con
   return new Map(ids.map((id): [number, { coThe: boolean; dangMo: TraLaiMo | null }] => {
     const dangMo = mo.get(id) ?? null;
     if (dangMo || !the || (duoc && !duoc.has(id))) return [id, { coThe: false, dangMo }];
-    const bp = the.filter((b) => b.vid === id);
+    const cua = the.filter((b) => b.vid === id), bp = cua.filter((b) => b.cycle_id == null);
+    if (cua.some((b) => laLanLoTrinhCu({ student_id: s.student_id, cycle_id: b.cycle_id }))) return [id, { coThe: false, dangMo }];   // cùng luật `traLai`
     /* Chưa có lần xử lý → trả được. Có: Trao đổi với PH mở hoặc đã xong (N278 ③, cùng luật `traLai`) + lần xử lý còn. PTA chốt (TL-2): lần xử lý đang chờ Head duyệt thu hồi → không trả lại. */
     const moBp = bp.filter((b) => CON_TRA_DUOC.has(b.trang_thai) && xuLyCon(b) === 'con');
     return [id, { coThe: !bp.length || (moBp.length > 0 && !moBp.some((b) => b.cho_thu_hoi)), dangMo }];

@@ -632,7 +632,7 @@ export function deleteViolation(p: Principal, id: number): { ok: true; removedFr
       chup.chupXoa('viec_bao_ph', 'nhac_nho_id = ?', id);   // kèm `viec_bao_ph_lan` (khoá ngoại)
     }
     const traLaiKhiXoa = dongKhiXoaViPham(id, p.userId);
-    baoNguoiGhi(id, 'vp-xoa:', 'Vi phạm đã xoá', p.userId);
+    if (!cu) baoNguoiGhi(id, 'vp-xoa:', 'Vi phạm đã xoá', p.userId);
     if (baoPhIds.length) {
       db().prepare(`DELETE FROM viec_bao_ph_lan WHERE viec_id IN (${DS_JSON})`).run(JSON.stringify(baoPhIds));
       db().prepare('DELETE FROM viec_bao_ph WHERE nhac_nho_id = ?').run(id);

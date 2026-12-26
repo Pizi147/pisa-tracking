@@ -10,6 +10,7 @@ export async function runPrDot49aTests(t: YThucTestKit) {
   console.log('\nĐợt 49a · tin vi phạm mới cho GVCN / Head · tin còn thiếu · GVCN trả lại vi phạm');
 
   const intake: any = await import('../classes/intake.ts');
+  const cycles: any = await import('../fasttrack/cycles.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const rac: any = await import('../platform/khoiPhucRac.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -314,6 +315,50 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     giaoViec.suaHan(gvcn, 'xu_ly', e.sid, { han: addDays(TODAY, 2), hanCu: null }); xoaNho();
     x = viec(sau); assert(x?.urgency === 'normal', `hạn đặt tay: ${JSON.stringify(x)}`);
     tl.giuNguyenTraLai(gvbm, s.id, { traLoi: 'HV thiếu bài đọc số 3' }); xoaNho(); assert(r.id !== s.id && viec(sau)?.urgency === 'overdue', 'GV gửi lại mà chưa tính hạn');
+  });
+
+  // ---------------------------------------------------------------- rà đợt gộp 26/12
+  const TIN_LAN = `(n.dedup_key LIKE 'tra-lai-kq:%' OR n.dedup_key LIKE 'bao-ph-dong:%')`;
+  const tinLan = (u: number, sid: number, tu: number) => hang(`SELECT n.dedup_key k, n.title FROM notifications n WHERE n.user_id = ? AND n.entity_id IN (SELECT ?2 UNION SELECT id FROM discipline_measures WHERE student_id = ?2) AND n.id > ?3 AND ${TIN_LAN} ORDER BY n.id`, u, sid, tu);
+  check('D49a-4 · TVV trả cả lần xử lý, lần đó bị thu hồi → TVV đúng một tin (kết quả trả lại); CX trả thì TVV vẫn có tin để biết', () => {
+    const [a, b] = emMoi(2), ma1 = xacNhan(a.sid, [ghi(a.sid)]); let m = mocTin();
+    tl.traLai(tvv, { measureId: ma1, lyDo: LY }); xoaNho();
+    xu.thuHoiXuLy(gvcn, ma1, { lyDo: 'Ghi nhầm lần xử lý', baoLai: false }); xoaNho();
+    assert(mot('SELECT status s FROM discipline_measures WHERE id = ?', ma1).s === 'thu_hoi', 'GVCN chưa thu hồi được');
+    let ds = tinLan(tvv.userId, a.sid, m); assert(ds.length === 1 && ds[0].k.startsWith('tra-lai-kq:'), JSON.stringify(ds));
+    const mb = xacNhan(b.sid, [ghi(b.sid)]); m = mocTin();
+    tl.traLai(vaiMoi('cx'), { measureId: mb, lyDo: LY }); xoaNho();
+    xu.thuHoiXuLy(gvcn, mb, { lyDo: 'Ghi nhầm lần xử lý', baoLai: false }); xoaNho();
+    ds = tinLan(tvv.userId, b.sid, m); assert(ds.length === 1 && ds[0].k.startsWith('bao-ph-dong:'), `CX trả: ${JSON.stringify(ds)}`);
+  });
+  check('D49a-4 · yêu cầu trả lại đã có kết quả từ trước, về sau lần xử lý mới bị thu hồi → TVV vẫn nhận tin thu hồi', () => {
+    const [e] = emMoi(), v = ghi(e.sid), mid = xacNhan(e.sid, [v]), r = traLai(tvv, v);
+    tl.giuNguyenTraLai(gvbm, r.id, { traLoi: 'HV thiếu bài đọc số 3' }); xoaNho(); const m = mocTin();
+    xu.thuHoiXuLy(P.mbManager, mid, { lyDo: 'Ghi nhầm lần xử lý', baoLai: false }); xoaNho();
+    const ds = tinLan(tvv.userId, e.sid, m); assert(ds.length === 1 && ds[0].k.startsWith('bao-ph-dong:'), JSON.stringify(ds));
+  });
+  check('D49a-4 · lần xử lý chỉ một vi phạm, TVV trả lại, GV im lặng → đêm máy rút, lần xử lý huỷ: TVV đúng một tin', () => {
+    const [e] = emMoi(), v = ghi(e.sid), mid = xacNhan(e.sid, [v]), m = mocTin(), r = traLai(tvv, v);
+    conn.prepare('UPDATE vi_pham_tra_lai SET han = ? WHERE id = ?').run(addDays(TODAY, -5), r.id);
+    tqh.tuyenQuaHanChiNhanh(cn, TODAY); xoaNho();
+    assert(mot('SELECT status s FROM discipline_measures WHERE id = ?', mid).s === 'huy', 'lần xử lý chưa huỷ');
+    const ds = tinLan(tvv.userId, e.sid, m); assert(ds.length === 1 && ds[0].k === `tra-lai-kq:${r.id}`, JSON.stringify(ds));
+  });
+  check('D49a-5 · vi phạm của lộ trình cũ: người khác xoá thì không gửi tin; không trả lại được (403 "chỉ xem"), không nút', () => {
+    const [e] = emMoi(), v = ghi(e.sid), w = ghi(e.sid), s = { consultant_user_id: tvv.userId, student_id: e.sid };
+    assert(tl.traLaiCuaViPham(tvv, v, s).coThe === true, 'lộ trình đang học phải trả được');
+    cycles.createCycle(P.mbManager, { studentId: e.sid, route: 'RF', targetScore: 7, startedAt: TODAY });
+    conn.prepare(`UPDATE learning_cycles SET reset_bac_y_thuc = 1 WHERE student_id = ? AND status = 'active'`).run(e.sid); xoaNho();
+    const n = soTra(), x = ma(() => tl.traLai(tvv, { violationId: v, lyDo: LY }));
+    assert(x.ma === 403 && /lộ trình cũ/.test(x.chu) && soTra() === n, JSON.stringify(x));
+    assert(tl.traLaiCuaViPham(tvv, v, s).coThe === false && tl.traLaiCuaViPham(gvcn, v, s).coThe === false, 'còn nút Trả lại');
+    viol.deleteViolation(P.mbManager, w); xoaNho(); assert(!theoKhoa(gvbm.userId, `vp-xoa:${w}`).length, 'xoá mục lộ trình cũ mà có tin');
+  });
+  check('D49a-6 · đủ 3 vi phạm, GVCN đã đọc tin, GV xoá rồi ghi lại trong ngày → tin Cần xử lý về lại chưa đọc', () => {
+    const [e] = emMoi(); ghi(e.sid); ghi(e.sid); const v = ghi(e.sid), tin = () => theoKhoa(gvcn.userId, `yt-bat-buoc:${e.sid}:`);
+    assert(tin().length === 1, tieuDe(tin())); conn.prepare('UPDATE notifications SET read_at = ? WHERE id = ?').run(TODAY, tin()[0].id);
+    viol.deleteViolation(gvbm, v); xoaNho(); ghi(e.sid);
+    assert(tin().length === 1 && tin()[0].read_at === null, JSON.stringify(tin()));
   });
 
   // ---------------------------------------------------------------- tốc độ

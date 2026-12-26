@@ -1924,8 +1924,8 @@ export function apDungThuHoi(boi: number | null, m: any, hv: { student_code: str
   chotHanXuLy([m.student_id]);
   /* TL-1 (N61, PTA chốt rà #1927): thu hồi CHỐT (Head làm thẳng / duyệt / tự chốt) → yêu cầu trả lại cả lần còn mở đóng "thu hồi" — trước khi Trao đổi với PH đóng.
      GVCN mới gửi chờ duyệt: yêu cầu còn mở, Trao đổi với PH vẫn "Chờ GV sửa". */
-  dongTheoDuongSanCo({ measureId: m.id }, 'thu_hoi', boi);
-  dongViecTheoXuLy(m.id, 'system_thu_hoi', lyDo, boi, { baoLai });
+  const daBiet = dongTheoDuongSanCo({ measureId: m.id }, 'thu_hoi', boi);
+  dongViecTheoXuLy(m.id, 'system_thu_hoi', lyDo, boi, { baoLai, daBiet });
   const daBaoPh = !!db().prepare("SELECT 1 FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv' AND status = 'done' LIMIT 1").get(m.student_id);
   writeAudit({ actorUserId: boi, action: 'discipline.revoke', entityType: 'discipline_measure', entityId: m.id,
     entityLabel: `${hv.student_code} · ${tuChot === 'may' ? 'máy ' : tuChot === 'n125' ? 'áp theo GVCN (N125) · ' : tuChot ? 'tự chốt vì hết hạn duyệt · ' : ''}thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
