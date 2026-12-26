@@ -420,6 +420,7 @@ function useDong(it: WorkItem, { chon, xong, moCaDong, nguoiAn, anNguoi, gach, p
   /* CV-1 (mockup v30 a4): cột Phụ trách (Của GV / Tất cả) — tên người giữ việc ở MỌI dòng, cả việc của chính người xem. */
   const { session } = useSession();
   const pt = cc && !(it.xong && it.mine === false && it.owner) ? t('GV Speaking') :   // N274 (bấm thử PR-59): Speaking đã chấm của người khác — tên người chấm
+    it.nguoiGop?.length ? it.nguoiGop.join(', ') :   // Đợt 39a-2: dòng Điểm của Admin gộp nhiều GV
     it.mine ? session?.user?.fullName ?? '' : it.owner ?? (it.ownerId === null && !viecCaLop ? t('Chưa có người') : '');
   return { con, daXong: xong.has(it.key), dangChon: chon === it.key, nguoi, pt, oLai: !gach && (phien ?? xong).has(it.key) };
 }

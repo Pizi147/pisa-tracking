@@ -224,5 +224,31 @@ export async function runPrDot39a2Tests(t: YThucTestKit) {
     assert(/aria-pressed="true"[^>]*title="3 việc"/.test(html), html.slice(-700));
   });
 
+  /* ------------------------------------------------------------------ Việc 6 · Admin ba góc nhìn */
+  const taiKhoan = (role: string) => loadPrincipal(accounts.createAccount(P.admin, { email: `d39a2.ad${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d39a2', fullName: `Thử D39a2 ${so}`, roles: [{ role, branches: ['MB'] }] }).userId as number);
+  const ngoc = (p: any, nguoi: 'toi' | 'gv' | 'tat-ca') => (viec(p, nguoi === 'toi' ? {} : { nguoi: 'tat-ca', tachCuaToi: true }).items as any[]).filter((x) => d.khopNguoiViec(x, nguoi) && (nguoi !== 'gv' || d.viecGapCuaGv(x, TODAY)));
+  check('D39a2-11 quyền Admin · ở cả ba góc nhìn chỉ có việc chấm, theo dõi Báo cáo PH, việc giao cho chính Admin; không Case, SOS, vi phạm; chi nhánh khác không ra dòng nào', thu(() => {
+    const ad = taiKhoan('office_admin'), CP = all(`SELECT id FROM branches WHERE code = 'CP'`)[0].id;
+    const head = new Set((viec(P.mbManager, { nguoi: 'tat-ca' }).items as any[]).map((x) => x.group));
+    assert(['no_plan', 'cause', 'yt_xu_ly', 'phoi_hop_sos'].some((g) => head.has(g)), `bộ mẫu phải có việc Admin không được xem: ${[...head]}`);
+    for (const n of ['toi', 'gv', 'tat-ca'] as const) {
+      const la = ngoc(ad, n).filter((x) => x.group !== 'score' && x.group !== 'bc_ph_dot' && !(x.group === 'mgmt' && x.mine));
+      nhu(la.map((x) => [n, x.group, x.key]), [], `Admin · ${n}`);
+    }
+    assert(ngoc(ad, 'tat-ca').some((x) => x.group === 'score'), 'Admin phải thấy việc chấm');
+    let loi: any = null, dong: any[] = [];
+    try { dong = viec(ad, { branchId: CP, nguoi: 'tat-ca', tachCuaToi: true }).items; } catch (e) { loi = e; }
+    assert(loi ? loi.status === 403 : !dong.some((x) => x.group === 'score' || x.group === 'bc_ph_dot'), `chi nhánh khác: ${dong.length} dòng`);
+  }));
+  check('D39a2-12 góc nhìn · Của tôi chỉ có việc của mình (đủ như đường "của tôi"); Của GV không có dòng theo dõi Báo cáo PH, không việc của mình, mỗi GV một dòng', thu(() => {
+    const ad = taiKhoan('office_admin');
+    const tatCa = ngoc(ad, 'tat-ca'), toi = ngoc(ad, 'toi'), cuaGv = ngoc(ad, 'gv');
+    assert(toi.every((x) => x.mine), 'Của tôi');
+    nhu(tatCa.filter((x) => d.khopNguoiViec(x, 'toi')).map((x) => x.key).sort(), toi.map((x) => x.key).sort(), 'web lọc từ "Tất cả" = đường của tôi');
+    assert(cuaGv.length > 0 && cuaGv.every((x) => !x.mine && x.group === 'score'), JSON.stringify(cuaGv.map((x) => x.group)));
+    const tab = readFileSync(new URL('../../../../web/src/modules/congViec/HoTroHocVienTab.tsx', import.meta.url), 'utf8');
+    assert(/chiChamDiem && nguoi === 'tat-ca' \? gopDiemAdmin\(ds\) : ds/.test(tab) && /const coPhamVi = laQuanLy;/.test(tab) && /coPt=\{nguoi !== 'toi' && !xemMotGv && laQuanLy\}/.test(tab), 'màn Admin');
+  }));
+
   void fileURLToPath; void classId;
 }
