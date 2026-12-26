@@ -14,17 +14,16 @@ export type LopKetThuc = { classId: number; code: string; ketThuc: string; conXe
 
 /** Chủ SP 14/11 (lời 17, 20): chip "Việc cần làm" theo LOẠI việc, thứ tự cố định; không có Chấm Speaking (chỉ ở tab của nó); Báo cáo PH nằm trong Vận hành. */
 const LOAI_CHIP = [
-  ['cham-diem', t('Chấm bài')], ['case-hoc-thuat', t('Case')], ['y-thuc', t('Ý thức')], /* K2-04: tab có thì chip có */ ['ho-so', t('Hồ sơ')], ['van-hanh', t('Vận hành')],
+  ['case-hoc-thuat', t('Học thuật')], ['y-thuc', t('Ý thức & PH')], /* K2-04: tab có thì chip có */ ['ho-so', t('Hồ sơ')], ['van-hanh', t('Vận hành')],
 ] as const;
-/** Lỗi cẩm nang 03/12 (#2606 lệch 13, N63 ⑤): BPXL không xem Ý thức — chip chỉ có Xếp lịch họp thì gọi đúng tên việc, không "Ý thức". */
-const nhanChip = (tab: string, nhan: string, ds: readonly WorkItem[]) => (tab === 'y-thuc' && ds.length && ds.every((x) => x.group === 'meeting_xep_lich') ? t('Xếp lịch họp') : nhan);
+/** Lỗi cẩm nang 03/12 (#2606 lệch 13, N63 ⑤): BPXL chỉ có Xếp lịch họp — chip gọi đúng tên việc, không tên hạng mục. */
+const nhanChip = (tab: string, nhan: string, ds: readonly WorkItem[]) => (tab === 'case-hoc-thuat' && ds.length && ds.every((x) => x.group === 'meeting_xep_lich') ? t('Xếp lịch họp') : nhan);
 const TEN_BAI: Record<string, string> = { mock: 'MT', mt0: 'MT0', progress: 'Progress', final: 'Final', checkpoint: 'Checkpoint' };
 const nang = (u: WorkItem['urgency']) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
 const xepHan = (a: WorkItem, b: WorkItem) => nang(a.urgency) - nang(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999');
 
-/** `so` = chỉ số trên nút (chủ SP 15/11: "Nhập điểm · 6" như "Case · 2", không chữ "bài"); `doc` = nghĩa đủ cho tooltip / trình đọc màn hình. */
+/** `so` = chỉ số trên nút; `doc` = nghĩa đủ cho tooltip / trình đọc màn hình. */
 /** `ds` = mọi việc (lá) của loại đó ở lớp, quá hạn trước — panel mở từ chip đi hết `ds` bằng "Việc tiếp ›" (hồ sơ lớp, GD-6). */
-/** `viec` = số DÒNG việc của chip (rà 25/11 PR 2: cột Việc cộng `viec`, không cộng `so` — chip Nhập điểm `so` là bài). */
 export type ChipViec = { tab: string; nhan: string; so: number; viec: number; doc: string; quaHan: boolean; dau: WorkItem; ds: WorkItem[] };
 type Chip = ChipViec;
 type Dong = { classId: number; code: string; mon: string[]; chuNhiem: boolean; test: { chu: string; han: WorkItem | null } | null; chip: Chip[];
@@ -33,7 +32,7 @@ type Dong = { classId: number; code: string; mon: string[]; chuNhiem: boolean; t
 
 /**
  * Dựng dòng "Lớp của tôi" — dữ liệu ĐÃ NẠP (phiên + `/my-work`), không request thêm (`04-thiet-ke.md` 11.2). Một lớp một dòng; lớp có việc lên trên.
- * Chip Nhập điểm đếm BÀI (`soBai`, đơn vị dòng Nhập điểm); chip khác đếm DÒNG của tab có lớp đó (`dongTab`, cùng đơn vị badge).
+ * Chip đếm DÒNG việc của hạng mục có lớp đó (`donViDem`, cùng đơn vị badge).
  */
 export function dungLopCuaToi(phanCong: readonly Assignment[], viec: readonly WorkItem[], testSapToi: readonly TestSapToi[] | undefined,
   caDong: (it: WorkItem) => boolean, lopKetThuc: readonly LopKetThuc[] = []): Dong[] {
@@ -85,8 +84,8 @@ export function dungLopCuaToi(phanCong: readonly Assignment[], viec: readonly Wo
 }
 
 /**
- * Chip "Việc cần làm" của MỘT lớp (thứ tự Nhập điểm · Case · Ý thức · Vận hành; bỏ Chấm Speaking) — dùng chung "Lớp của tôi" (Công việc) và đầu hồ sơ lớp.
- * Chip Nhập điểm đếm BÀI (`soBai`); chip khác đếm DÒNG của tab có lớp đó (`dongTab`, cùng đơn vị badge). Dữ liệu đã nạp, không request.
+ * Chip "Việc cần làm" của MỘT lớp (bốn hạng mục của cây; việc chấm cộng vào Học thuật; không đếm Speaking chung) — dùng chung "Lớp của tôi" (Công việc) và đầu hồ sơ lớp.
+ * Mọi chip đếm DÒNG của tab có lớp đó (`dongTab`, cùng đơn vị badge). Dữ liệu đã nạp, không request.
  */
 export function chipViecLop(viec: readonly WorkItem[], classId: number, caDong: (it: WorkItem) => boolean = () => false): ChipViec[] {
   const cuaToi = viec.filter((x) => !laViecChamCheo(x));
@@ -95,12 +94,8 @@ export function chipViecLop(viec: readonly WorkItem[], classId: number, caDong: 
   return LOAI_CHIP.flatMap(([tab, nhan]) => {
     const laTab = la.filter((x) => tabCuaViec(x) === tab).sort(xepHan);
     if (!laTab.length) return [];
-    const bai = tab === 'cham-diem';
-    const soViec = donViDem(dongTab(cuaToi.filter((x) => tabCuaViec(x) === tab), caDong).filter((x) => cuaLop(x) || !!x.con?.some(cuaLop))).length;   // CV-M1: đơn vị đếm như badge
-    /* S8 (PTA 09/12): chip cùng tên + cùng số với tab "Chấm bài" (đếm DÒNG như badge) — số bài chỉ ở title. */
-    const so = soViec, soBai = bai ? laTab.reduce((n, x) => n + (x.soBai ?? x.count ?? 1), 0) : 0;
-    const doc = bai ? t('{n} bài · {m} việc', { n: soBai, m: soViec }) : t('{n} việc', { n: so });   // D-04: chip Nhập điểm đếm BÀI — title nói cả số việc (cùng đơn vị badge tab)
-    return [{ tab, nhan: nhanChip(tab, nhan, laTab), so, viec: soViec, doc, quaHan: laTab.some((x) => x.urgency === 'overdue'), dau: laTab[0], ds: laTab }];
+    const so = donViDem(dongTab(cuaToi.filter((x) => tabCuaViec(x) === tab), caDong).filter((x) => cuaLop(x) || !!x.con?.some(cuaLop))).length;   // CV-M1: đơn vị đếm như badge
+    return [{ tab, nhan: nhanChip(tab, nhan, laTab), so, viec: so, doc: t('{n} việc', { n: so }), quaHan: laTab.some((x) => x.urgency === 'overdue'), dau: laTab[0], ds: laTab }];
   });
 }
 

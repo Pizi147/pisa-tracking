@@ -786,7 +786,7 @@ const EN_B_WEB = {
   'Thi thật · {nhan}': 'Real exam · {nhan}',
 
   /* shared/domain/yeuCauDuyet — loại yêu cầu, trạng thái thẻ */
-  'Học thuật': 'Academic',
+  'Học thuật': 'Academics',
   'Ý thức': 'Conduct',
   'Lịch thi': 'Test schedule',
   'Thông tin HV': 'Student details',

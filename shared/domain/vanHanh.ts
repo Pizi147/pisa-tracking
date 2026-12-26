@@ -38,11 +38,11 @@ export type ViecVh = {
   trongKhung: boolean;
 };
 
-export type SoVhGop = SoVh & { tre: number; xong: number; denHan: number; /** Σ chưa làm 5 nhóm. */ chuaLam: number };
+export type SoVhGop = SoVh & { tre: number; xong: number; denHan: number; /** Σ chưa làm mọi nhóm. */ chuaLam: number };
 export const nhomRong = (): Record<NhomViec, SoNhomVh> => Object.fromEntries(NHOM_VIEC.map((k) => [k, { chua: 0, quaHan: 0 }])) as Record<NhomViec, SoNhomVh>;
-/** Nhóm của một dòng sổ — CÙNG `nhomCuaViec` của tab Công việc: bài → Chấm bài; việc / Báo cáo PH theo `kieu` (= `group`; `bao_cao_ph` → Vận hành).
+/** Nhóm của một dòng sổ — CÙNG `nhomCuaViec` của tab Công việc: bài → Học thuật; việc / Báo cáo PH theo `kieu` (= `group`; `bao_cao_ph` → Vận hành).
  *  ponytail: sổ không lưu `nhomChuyenLop` — "Trao đổi với PH · Chuyển lớp" tính ở Ý thức thay vì Hồ sơ; thêm cột sổ nếu cần tách. */
-export const nhomVh = (loai: string, kieu: string): NhomViec => (loai === 'bai' ? 'cham-diem' : nhomCuaViec({ group: kieu }));
+export const nhomVh = (loai: string, kieu: string): NhomViec => (loai === 'bai' ? 'case-hoc-thuat' : nhomCuaViec({ group: kieu }));
 
 /** Cộng số các vai (`loc` = một vai; null = mọi vai). Trễ = muộn + chưa · Đã xong = đúng + muộn · Đến hạn = đúng + muộn + chưa. */
 export function gopVh(h: Pick<HangVh, 'vai'>, loc: VaiVh | null = null): SoVhGop | null {

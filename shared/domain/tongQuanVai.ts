@@ -29,11 +29,11 @@ const VAI_NGAN: [string, string][] = [['teacher', 'GV'], ['consultant', 'TVV'], 
 export const nhanVaiNguoi = (vai: readonly string[] | null | undefined): string | null =>
   VAI_NGAN.filter(([k]) => vai?.includes(k)).slice(0, 2).map(([, n]) => n).join(' · ') || null;
 
-/** Loại ở Tổng quan = mục của Công việc (`mucCuaViec`), riêng Mock / Progress / Checkpoint gộp "chấm" (mockup "3 chấm · 2 Case");
+/** Loại ở Tổng quan = mục của Công việc (`mucCuaViec`), riêng việc chấm (Chấm Test, Speaking chung, MT cũ) gộp "chấm" (mockup "3 chấm · 2 Case");
  *  N427: việc ở Khác hoặc mục tự thêm đếm chung một ô mang tên hạng mục lớn ("2 Vận hành"). */
 export const loaiTq = (it: Parameters<typeof mucCuaViec>[0]): string => {
   const m = mucCuaViec(it);
-  return m === 'mock' || m === 'pf' || m === 'cp' ? 'cham' : /^(?:khac|nhom:)/.test(m) ? tabCuaViec(it) : m;
+  return m === 'cham-test' || m === 'cham-cheo' || m === 'mt-cu' ? 'cham' : /^(?:khac|nhom:)/.test(m) ? tabCuaViec(it) : m;
 };
 const NHAN_MUC: Record<string, string> = Object.fromEntries(HANG_MUC_CV);
 export const nhanLoaiTq = (k: string): string =>

@@ -259,7 +259,7 @@ function LopCanChuYC({ hang, cot, sos, sosCt, onMo, xemHet }: { hang: HangLop<Do
   const moO = (h: HangLop<Dong>, c: CotLop) => onMo({
     tieuDe: `${h.classCode} · ${NHAN_COT[c]}`, phu: DON_VI[c](h.o[c]!.so || h.o[c]!.viec.length),
     nhom: [{ khoa: `${h.classId}:${c}`, ten: h.classCode, viec: h.o[c]!.viec }],
-    chan: { to: congViec(`nhom=${tabCuaViec(h.o[c]!.viec[0])}`), nhan: t('Công việc · {loai}', { loai: NHAN_COT[c] }) },
+    chan: { to: congViec(c === 'diem' ? 'loai=score' : `nhom=${tabCuaViec(h.o[c]!.viec[0])}`), /* Điểm: chỉ việc chấm, không kéo Case cùng hạng mục */ nhan: t('Công việc · {loai}', { loai: NHAN_COT[c] }) },
   });
   return (
     <Card bodyClass="p-0" className="flex h-full flex-col"
@@ -509,10 +509,10 @@ function PanelDiemAdmin({ diem, onDong }: { diem: Dong[]; onDong: () => void }) 
   }, [diem]);
   const tong = hang.reduce((s, h) => s + h.thieu, 0);
   const soLop = new Set(hang.map((h) => h.classId)).size;
-  if (mo) return <PanelDsViec tieuDe={`${mo.lop} · ${mo.bai}`} phu={t('{n} bài', { n: mo.thieu })} nhom={[{ khoa: mo.khoa, ten: mo.lop, viec: mo.viec }]} chan={{ to: congViec('nhom=cham-diem'), nhan: t('Công việc · Điểm') }} onDong={onDong} />;
+  if (mo) return <PanelDsViec tieuDe={`${mo.lop} · ${mo.bai}`} phu={t('{n} bài', { n: mo.thieu })} nhom={[{ khoa: mo.khoa, ten: mo.lop, viec: mo.viec }]} chan={{ to: congViec('nhom=diem'), nhan: t('Công việc · Điểm') }} onDong={onDong} />;
   return (
     <KhungPanel rong="bang" tieuDe={t('Điểm chưa đủ')} phu={t('{n} lớp · {m} bài', { n: soLop, m: tong })} onDong={onDong}
-      chan={{ huy: null, chinh: <Link to={congViec('nhom=cham-diem')} className="btn min-h-[44px] sm:min-h-[36px]">{t('Công việc · Điểm')} ›</Link> }}>
+      chan={{ huy: null, chinh: <Link to={congViec('nhom=diem')} className="btn min-h-[44px] sm:min-h-[36px]">{t('Công việc · Điểm')} ›</Link> }}>
       <Bang ten={t('Điểm chưa đủ')} khung={false} cot={COT_DIEM} hang={hang} khoa={(h) => h.khoa} onHang={setMo}
         oCua={(h, c) => {
           if (c.key === 'lop') return <b className="whitespace-nowrap font-semibold text-slate-100">{h.lop}</b>;

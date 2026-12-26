@@ -11,7 +11,7 @@ export async function runPrRa20bTests(t: any) {
   const fs = await import('node:fs');
   console.log('\nPR-20b · Công việc: panel');
 
-  check('RA20b-1 · K2-18 / B3-07: tên ngắn Xác nhận cấp bậc vi phạm HV cũ · Nhận Case là mục riêng trong Case & phương án', () => {
+  check('RA20b-1 · K2-18 / B3-07: tên ngắn Xác nhận cấp bậc vi phạm HV cũ · Nhận Case là mục riêng trong Học thuật', () => {
     assert(d.tenNganViec({ key: 'k', group: 'khai_bac' }) === 'Xác nhận cấp bậc vi phạm HV cũ' && d.mucCuaViec({ key: 'k', group: 'nhan_case' }) === 'nhan-case'
       && d.nhanMucCv('nhan-case') === 'Nhận Case' && d.nhomCuaMucCv('nhan-case') === 'case-hoc-thuat' && !d.HANG_MUC_CV.some(([k]: [string]) => k === 'nhan-case'), 'tên ngắn · mục Nhận Case riêng (chỉ máy sinh)');
   });

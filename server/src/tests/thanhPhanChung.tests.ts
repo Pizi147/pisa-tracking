@@ -421,9 +421,9 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/chipViecLop\(data\?\.dongToi \?\? \[\], classId, moCaDong\)/.test(s), 'dải không dùng chipViecLop chung');
     /* NHẸ HƠN PR-2a (v23 ② G1): "Lớp của tôi" cột Việc là MỘT số — cùng hàm đếm `chipViecLop` (tổng chip), không còn nút-chip; hồ sơ lớp giữ `NutChipViec`. */
     assert(/<NutChipViec /.test(s) && /d\.chip = chipViecLop\(/.test(doc('web/src/modules/congViec/LopCuaToi.tsx')), 'chip không dùng chung hàm đếm');
-    assert(doc('web/src/modules/congViec/LopCuaToi.tsx').includes("t('{n} bài · {m} việc', { n: soBai, m: soViec })"), 'D-04: title chip Nhập điểm phải nói cả số bài và số việc');
+    assert(doc('web/src/modules/congViec/LopCuaToi.tsx').includes("doc: t('{n} việc', { n: so })"), 'Đợt 39a-1: mọi chip đếm việc, title cùng số');
     assert(/<DemViecPanel\.Provider value=\{\{ i: mo\.i \+ 1, n: mo\.ds\.length/.test(s), 'thiếu "i / n" ở đầu panel');
-    assert(/c\.tab !== 'cham-diem'/.test(s) && !/<PanelNhapDiemLop /.test(s), 'chip Nhập điểm đã bỏ khỏi dải Việc cần làm (chủ SP 29/11)');
+    assert(!/\.filter\(\(c\) =>/.test(s) && !/<PanelNhapDiemLop /.test(s), 'Đợt 39a-1 (khung v75 lượt 3, thay lời 29/11): dải không bỏ việc chấm, cùng số với "Lớp của tôi"');
     assert(!/việc ở Công việc/.test(s) && !/TOI_DA/.test(s), 'còn lối tắt "+n việc ở Công việc ›"');
     const k = doc('web/src/ui/KhungPanel.tsx');
     assert(/export const DemViecPanel = createContext/.test(k) && /\{oDem\}(?:\{dau\?\.ghim(?: \?\? cvNgoai\?\.ghim)?\}|[\s\S]{0,400}?dau\?\.ghim \?\? cvNgoai\?\.ghim[\s\S]{0,200}?\})?\{nutDong\}/.test(k), 'KhungPanel thiếu ô "i / n" trước ✕');

@@ -114,7 +114,7 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
     return ngu.chayTrongRequest('GET', () => { ngu.datMoc(moc); return fn(); });
   };
 
-  check('VH-9 · N234 PR-B vanHanhTheoNhom: 5 nhóm theo khung — chưa làm (tới hạn + quá hạn) · quá hạn; việc hạn sau khung không đếm; panel cùng số', () => thu(() => {
+  check('VH-9 · N234 PR-B vanHanhTheoNhom: 4 nhóm theo khung — chưa làm (tới hạn + quá hạn) · quá hạn; việc hạn sau khung không đếm; panel cùng số', () => thu(() => {
     const CN = 990_002;
     const gv = P.lrTeacher.userId as number;
     const tu = d.addDaysIso(homNay, -14), den = d.addDaysIso(homNay, 7);
@@ -129,17 +129,17 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
     const kq = docSoDangCo(CN, () => vh.bangVanHanh(P.admin, { cn: CN, tu, den }));
     const s = d.gopVh(kq.hang.find((x: any) => x.id === gv));
     const n = s.nhom;
-    assert(n['cham-diem'].chua === 2 && n['cham-diem'].quaHan === 1, `chấm bài: ${JSON.stringify(n['cham-diem'])}`);
+    assert(n['case-hoc-thuat'].chua === 2 && n['case-hoc-thuat'].quaHan === 1, `bài chấm vào Học thuật, việc hạn sau khung không đếm: ${JSON.stringify(n['case-hoc-thuat'])}`);
     assert(n['van-hanh'].chua === 1 && n['van-hanh'].quaHan === 0, `vận hành: ${JSON.stringify(n['van-hanh'])}`);
     assert(n['y-thuc'].chua === 1 && n['y-thuc'].quaHan === 1, `ý thức: ${JSON.stringify(n['y-thuc'])}`);
-    assert(n['case-hoc-thuat'].chua === 0 && n['ho-so'].chua === 0, `hạn sau khung không đếm: ${JSON.stringify(n)}`);
+    assert(n['ho-so'].chua === 0, `hạn sau khung không đếm: ${JSON.stringify(n)}`);
     assert(s.chuaLam === 4 && s.quaHan === 2, `tổng: chưa làm ${s.chuaLam} · quá hạn ${s.quaHan}`);
-    assert(kq.chuaGiu.chuaLam === 1 && kq.chuaGiu.quaHan === 1 && kq.chuaGiu.nhom['cham-diem'].quaHan === 1, `chưa có người giữ: ${JSON.stringify(kq.chuaGiu)}`);
+    assert(kq.chuaGiu.chuaLam === 1 && kq.chuaGiu.quaHan === 1 && kq.chuaGiu.nhom['case-hoc-thuat'].quaHan === 1, `chưa có người giữ: ${JSON.stringify(kq.chuaGiu)}`);
     /* % quá hạn = (muộn + quá hạn trong khung) ÷ tới hạn trong khung: 1 bài quá hạn trong khung / 1 tới hạn (việc ý thức hạn trước khung không vào mẫu). */
     assert(d.ptQuaHan(s) === 1, `% quá hạn: ${d.ptQuaHan(s)}`);
     const rows = docSoDangCo(CN, () => vh.viecVanHanh(P.admin, { cn: CN, tu, den, nguoi: gv })).rows as any[];
     const chuaPanel = (k: string) => rows.filter((r) => r.nhom === k && r.trangThai !== 'dung' && r.trangThai !== 'muon').length;
-    assert(['cham-diem', 'van-hanh', 'y-thuc'].every((k) => chuaPanel(k) === n[k].chua), `panel ≠ bảng: ${JSON.stringify(rows.map((r) => [r.nhom, r.trangThai]))}`);
+    assert(['case-hoc-thuat', 'van-hanh', 'y-thuc'].every((k) => chuaPanel(k) === n[k].chua), `panel ≠ bảng: ${JSON.stringify(rows.map((r) => [r.nhom, r.trangThai]))}`);
     const toi = rows.find((r) => r.khoa === 'bai:0:n-2');
     assert(toi?.trangThai === 'toi' && toi.treNgay === -2, `việc chưa tới hạn: ${JSON.stringify(toi)}`);
   }));
