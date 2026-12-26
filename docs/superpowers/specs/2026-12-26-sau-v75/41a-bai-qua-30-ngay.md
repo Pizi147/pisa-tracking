@@ -155,7 +155,7 @@ export function giuBaiQuaHan(p: Principal, o: { classId: number; attemptId: numb
 | ④ | GV bộ môn không thấy khối "Thiếu điểm" (40a), vậy tìm bài cũ của mình ở đâu? | Ở Lưu trữ › Công việc, như Việc 6. Không thêm lối vào khác |
 | ⑤ | Hai Progress đang mang dấu 3 có thể đã chốt theo ba môn. | Kết quả tự tính lại khi đọc. Case nếu đã mở thì không tự xoá, ghi mã lượt vào bàn giao |
 
-**PTA 26/12:** ①, ③, ④, ⑤ theo khuyến nghị. ② giữ như nay (chấm bù Progress vẫn theo luật đang chạy), hỏi chủ SP sau.
+**PTA 26/12:** ①, ③, ④, ⑤ theo khuyến nghị. ② **chủ SP chốt 26/12 đêm (N517 ⑤): chỉ ghi điểm, không mở Case, giống MT.**
 
 **Phiếu gốc khác mã:** mã nay đếm 30 ngày từ hạn chấm, không từ tuần thi · `r3-test.md` chỉ nêu Cuối khoá và Kỳ vọng, thật ra mọi kết quả lớp thường và MT0 đều coi dấu 3 là huỷ · chấm bù ở lộ trình đang chạy hiện vẫn mở SOS dù đã có MT sau.
 

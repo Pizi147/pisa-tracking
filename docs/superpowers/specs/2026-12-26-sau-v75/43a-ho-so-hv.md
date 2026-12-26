@@ -102,6 +102,7 @@ Lệnh chung, gọi là **KIỂM**: `npm run build:server && PISA_CHI_TEP=prDot4
 - [ ] **Bấm:** chữ của mốc mở khung sẵn có qua `moBuoc` (`sos_cha`, `xu_ly_xong`, `tinh_hinh`, `mgmt`), Case qua `moCase`; "chờ xử lý" sang tab Ý thức. Mốc không mở được: chữ thường. Mũi (`MuiTenMo`) xổ các bước ngay dưới, 0 request; bước mở theo `moDuocBuoc`.
 - [ ] Mỗi lộ trình một dòng thời gian theo `HangLoTrinh` đang chọn. Đang tải: khung xương ba dòng; lỗi: "Thử lại" tại chỗ; rỗng: "Chưa có mốc nào". Khối gập "Lớp đã học" dời xuống cuối tab này (câu ①), sửa phép quét mã ở `prVaiB.tests.ts` khối 10.
 - [ ] **Phép đỏ** `43a2-6`: MT1 `2026-09-07`, MT2 `2026-10-05`; Case của MT1 mở ngày 08/10 → ở giai đoạn MT1; tình hình 08/10 → MT2; đổi Target 01/09 → `dau`; MT3 tuần sau chưa điểm → `sapToi`; không lượt nào → mọi mốc ở `dau`, không mất mốc (tổng vào bằng tổng ra).
+- [ ] N517 ③: mốc Kết quả PA hiện thêm dòng "bài, dạng bài · kết quả" GV đã ghi (`docBai`, `shared/domain/baiLam.ts`; đọc kèm câu `case_followups` sẵn có, không thêm câu SQL). Vai không xem được Case thì không thấy. Không đưa vào Báo cáo PH.
 - [ ] KIỂM xanh; ảnh GVCN, TVV, BPXL, HV 12 mốc, lớp thường, rỗng. Commit `43a: tab Hành trình`.
 
 #### Việc 7 · Bàn giao, phiếu chuyển lớp
