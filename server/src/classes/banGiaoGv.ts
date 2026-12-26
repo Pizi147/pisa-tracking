@@ -7,7 +7,7 @@
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import {
-  CO_PHIEU_SQL, PERMISSIONS, hanViecBanGiaoGv, laCapBanGiao, nguoiVietBanGiao, nhanCotBg, tenMon,
+  CO_PHIEU_SQL, PERMISSIONS, hanViecBanGiaoGv, laCapBanGiao, nguoiVietBanGiao, nhanCotBg, kyHieuKyNang, tenMon,
   type PhieuBanGiaoGvDto, type SlotPhanCong, type TuDien, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, boVaiCx, can, type Principal } from '../permissions.ts';
@@ -387,7 +387,7 @@ export function hoanTacMoLaiBanGiaoGv(p: Principal, id: number): void {
 
 // ==================================================================== việc (Công việc) — ≤ 3 câu cho mọi việc
 
-export type ViecBanGiaoGv = { id: number; userId: number | null; lopId: number; code: string; monNgan: string[]; nguoiMoi: string; du: number; tong: number; han: string; emIds: number[]; tenHv: string[];
+export type ViecBanGiaoGv = { id: number; userId: number | null; lopId: number; code: string; monNgan: string[]; kyNang: string[]; nguoiMoi: string; du: number; tong: number; han: string; emIds: number[]; tenHv: string[];
   /** LPB-1 (N73 ⑤): việc đã giao — tên người giao (người giữ = `userId`). */ giaoBoi?: string | null };
 
 /**
@@ -430,7 +430,7 @@ export function viecBanGiaoGv(userId: number | null, branchId?: number | null, i
     /* N273 c12: không còn HV nào phải góp ý (cả lớp có lệnh Cuối khoá / đã rời lớp) → không hiện việc, không quá hạn. */
     if (!ds.length) return [];
     return [{
-      id: r.id, userId: r.nguoi_lam ?? null, lopId: r.class_id, code: r.code, monNgan: cot.map((m) => nhanCotBg(r.ct ?? null, m)), nguoiMoi: moi.join(', '),
+      id: r.id, userId: r.nguoi_lam ?? null, lopId: r.class_id, code: r.code, monNgan: cot.map((m) => nhanCotBg(r.ct ?? null, m)), kyNang: kyHieuKyNang(r.ct ?? null, ...cot), nguoiMoi: moi.join(', '),
       du: ds.filter((s) => cot.every((m) => co.has(`${r.id}|${s}|${m}`))).length, tong: ds.length, han: r.han, emIds: ds, tenHv: hv.map((x) => x.ten), ...(r.giao_ten ? { giaoBoi: r.giao_ten } : {}),
     }];
   });

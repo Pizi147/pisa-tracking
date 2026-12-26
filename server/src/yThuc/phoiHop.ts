@@ -1002,7 +1002,7 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
   if (!classIds.length) return [];
   const cuTu = o.cuTu ?? null;
   const rows = db().prepare(
-    `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.phu_trach_id, x.giao_boi, gu.full_name AS giao_ten, x.student_id, s.full_name, e.class_id, e.status != 'active' AS cu,
+    `SELECT x.id, x.attempt_id, a.attempt_no, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, x.phu_trach_id, x.giao_boi, gu.full_name AS giao_ten, x.student_id, s.full_name, e.class_id, e.status != 'active' AS cu,
             CASE WHEN x.kind != '${KIND_CHON_BUOC}' THEN ${NGAY_ROI_LOP_SQL('x.student_id', 'a.class_id')} END AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc   -- N219 A3: HV rời lớp của lượt
        FROM sos_coordination_actions x
        JOIN enrollments e ON e.student_id = x.student_id AND e.class_id IN (${DS_JSON}) AND (e.status = 'active' OR (? IS NOT NULL AND e.status IN ('transferred', 'completed') AND e.ended_at >= ?
@@ -1019,7 +1019,7 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
     daCo.add(r.id);
     if (r.phu_trach_id != null) {   // GV-1 (N58): việc đã giao rời dòng của GVCN — người được giao thấy riêng; "Tất cả" / hồ sơ HV đứng tên người đó
       giao?.push({ loai: 'phoi_hop', id: r.id, student_id: r.student_id, full_name: r.full_name, class_id: r.class_id, class_code: lop.get(r.class_id).code, kind: r.kind, ten: r.custom_name,
-        tao: r.created_at, han_chon: r.han_chon, pb: r.pb_moc, ph_id: r.attempt_id, phu_trach_id: r.phu_trach_id, giao_boi: r.giao_boi, giao_ten: r.giao_ten });
+        tao: r.created_at, han_chon: r.han_chon, pb: r.pb_moc, ph_id: r.attempt_id, so_lan: r.attempt_no, phu_trach_id: r.phu_trach_id, giao_boi: r.giao_boi, giao_ten: r.giao_ten });
       continue;
     }
     const ten = r.kind === 'other' && r.custom_name ? r.custom_name : tenViec(r.kind, r.pb_moc ?? null);
@@ -1029,7 +1029,7 @@ export function dongPhoiHopTheoViec(classIds: number[], emId?: number, giao?: an
     const h = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null);
     const e = d.em.find((x) => x.id === r.student_id) ?? (d.em.push({ id: r.student_id, ten: r.full_name, han: null, viec: [], ...(r.cu ? { cu: true } : {}), ...(r.roi ? { roi: r.roi, cnGoc: r.cn_goc ?? null } : {}) }), d.em.at(-1)!);
     e.viec.push({ loai: 'phoi_hop', id: r.id, student_id: r.student_id, full_name: r.full_name, class_id: r.class_id, class_code: d.className, kind: r.kind, ten: r.custom_name,
-      tao: r.created_at, han_chon: r.han_chon, pb: r.pb_moc, ph_id: r.attempt_id, phu_trach_id: null, giao_boi: null, giao_ten: null });
+      tao: r.created_at, han_chon: r.han_chon, pb: r.pb_moc, ph_id: r.attempt_id, so_lan: r.attempt_no, phu_trach_id: null, giao_boi: null, giao_ten: null });
     if (h && (!e.han || h < e.han)) e.han = h;
     if (h && (!d.han || h < d.han)) d.han = h;
   }

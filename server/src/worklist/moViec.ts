@@ -229,7 +229,8 @@ export function timDongTheoKhoa(dong: readonly WorkItem[], khoa: string): WorkIt
   }
   if (!khoa.startsWith('gop:')) return undefined;
   /* Đợt 39a-1: link gửi trước khi cây hạng mục đổi — khoá mang mã mục cũ. */
-  const moi = khoa.replace(/^gop:(?:mock|pf|cp):score:/, 'gop:cham-test:score:').replace(/^gop:bao-ph:yt_hoi_tinh_hinh:/, 'gop:tinh-hinh:yt_hoi_tinh_hinh:');
+  const moi = khoa.replace(/^gop:(?:mock|pf|cp):score:/, 'gop:cham-test:score:').replace(/^gop:bao-ph:yt_hoi_tinh_hinh:/, 'gop:tinh-hinh:yt_hoi_tinh_hinh:')
+    .replace(/(\|lchuyen_lop)\|t(?:\d{4}-\d{2}-\d{2})?$/, '$1');   // Đợt 39a-3: khoá Chuyển lớp thôi mang tuần vào
   if (moi !== khoa) return timDongTheoKhoa(dong, moi);
   const khopCu = (x: WorkItem) => [x, { ...x, nhomChuyenLop: null }].some((y) => { const k = khoaGopTruocDot16(y); return k !== null && (k === khoa || khoaGopCu(k) === khoa); });
   return dong.find((d) => (d.key.startsWith('gop:') ? d.con ?? [] : [d]).some(khopCu));
