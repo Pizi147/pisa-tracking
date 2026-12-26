@@ -80,7 +80,7 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
   const veDong = (it: WorkItem) => {
     const mor = xoRa(it), moRa = mor && xo.has(it.key), v = tenViecDu(it), cham = it.group === 'score';
     const soHv = it.con?.length ? new Set(it.con.map((c) => c.studentId)).size : it.emIds?.length ?? it.emTen?.length ?? 0;
-    const doi = cham ? t('{n} bài', { n: it.con?.length ? demBai(laCham(it)).n : it.soBai ?? it.count ?? 0 }) : it.studentId != null ? it.studentName : soHv > 1 ? t('{n} HV', { n: soHv }) : it.con?.[0]?.studentName ?? it.hocVienLienQuan ?? '';
+    const doi = cham ? t('{n} bài', { n: it.con?.length ? demBai(laCham(it)).n : it.soBai ?? it.count ?? 0 }) : it.studentId != null ? it.studentName : soHv > 1 ? t('{n} HV', { n: soHv }) : it.con?.[0]?.studentName ?? it.emBoSung?.[0]?.ten ?? it.hocVienLienQuan ?? '';
     const ai = it.mine ? '' : it.owner ?? (it.ownerId == null ? t('Chưa có người phụ trách') : '');
     return (
       <li key={it.key}>

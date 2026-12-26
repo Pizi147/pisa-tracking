@@ -280,7 +280,7 @@ export async function runPrDot41cTests(t: any) {
     assert(!/useApi[^\n]*my-work|api\.get/.test(cot), 'cột gọi thêm /my-work');
     const nho = cot.split('\n').filter((x) => /localStorage\.(set|remove)Item/.test(x));
     assert(nho.length === 1 && nho[0].includes('const bamThu = ') && !/useEffect|useThuCot/.test(cot), 'nhớ thu / mở phải chỉ ghi trong hàm bấm');
-    assert(/chua \|\| thu \? null : `\/classes\/\$\{classId\}\/viec-da-xong`/.test(cot), '"Đã xong" chỉ gọi khi tắt "Chưa làm"');
+    assert(/chuaLam \|\| thu \? null : `\/classes\/\$\{classId\}\/viec-da-xong`/.test(cot), '"Đã xong" chỉ gọi khi tắt "Chưa làm"');
   });
 
   const { daiHocVien }: any = await import('../classes/daiChuyenLop.ts');

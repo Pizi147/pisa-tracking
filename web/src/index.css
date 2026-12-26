@@ -4702,6 +4702,8 @@ button.td-h:hover { background: var(--accent-soft); }
 .lcv-hai > .lcv-vung { flex: 1; min-width: 0; }
 /* Cột mở lấy 320 px: 1280–1439 bảng rộng hơn khung thì cuộn ngang trong khung (`.bang-dinh` bỏ khung cuộn từ 1280, thẻ `overflow-clip` sẽ cắt mất cột cuối). */
 @media (min-width: 1280px) and (max-width: 1439px) { .lcv + .lcv-vung .bang-dinh { overflow-x: auto; overflow-y: hidden; } }
+/* BPXL: cuối dòng là nút chữ "Việc tuỳ chỉnh", bảng còn rộng hơn khung tới 1535. */
+@media (min-width: 1440px) and (max-width: 1535px) { .lcv + .lcv-vung .bang-dinh:has(td[data-kieu='nut'] > .btn-sm) { overflow-x: auto; overflow-y: hidden; } }
 .lcv, .lcv-dai { position: sticky; top: 0; flex: none; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--text); }
 .lcv { width: 304px; max-height: calc(100vh - 150px); overflow: auto; scrollbar-width: thin; }
 .lcv-cho { height: 320px; }
