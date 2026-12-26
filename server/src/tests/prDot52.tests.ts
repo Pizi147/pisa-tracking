@@ -12,7 +12,7 @@ export async function runPrDot52Tests(t: any) {
   console.log('\nĐợt 52 · bảy lỗi nhỏ gom lại');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho, soCauSql, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
-  const { tx } = await import('../db.ts');
+  const { chayHenNgay, tx } = await import('../db.ts');
   const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const intake: any = await import('../classes/intake.ts');
@@ -93,6 +93,8 @@ export async function runPrDot52Tests(t: any) {
 
   // ---------------------------------------------------------------- Việc 2
   const htMon: any = await import('../fasttrack/hoanTacMon.ts');
+  const ghi: any = await import('../platform/ghiDao.ts');
+  const { dongSos } = (await import('../keHoach/hoanTacSos.ts')) as any;
   const deXuat: any = await import('../duyet/deXuatSua.ts');
   const yeuCau: any = await import('../duyet/yeuCau.ts');
   const { ghiSoHocVien } = (await import('../phanTich/soNghiaVu.ts')) as any;
@@ -169,6 +171,46 @@ export async function runPrDot52Tests(t: any) {
     }
     assert(lan >= 12 && dongCase >= 3, `ca thử quá ít: ${lan} lần đổi, ${dongCase} Case đóng`);
   }));
+
+  check('D52-2 · Hoàn tác Môn khi SOS đổi bước (bước có Meeting bị gỡ, bước mới thêm): việc chính SOS còn việc mở thì không tự "Xong"', thu(() => {
+    const a = one(`SELECT id, student_id sid, cycle_id cy FROM assessment_attempts WHERE COALESCE(kind, 'mock') = 'mock' AND status = 'done' AND cycle_id IN (SELECT id FROM learning_cycles WHERE status = 'active') AND student_id IN (SELECT id FROM students WHERE status = 'active')
+      AND id NOT IN (SELECT attempt_id FROM sos_coordination_actions) AND id NOT IN (SELECT attempt_id FROM viec_sos_cha) ORDER BY id LIMIT 1`);
+    const buoc = (kind: string, status: string) => Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, ?, 1, ?, '2026-09-01T00:00:00Z')`).run(a.id, a.sid, kind, status).lastInsertRowid);
+    buoc('talk_student', 'done');
+    const ph = buoc('cx_meeting_family', 'pending');
+    const mp = Number(conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, student_id, tao_luc) VALUES (?, 'xep_lich', ?, '2026-09-01T00:00:00Z')`).run(ph, a.sid).lastInsertRowid);
+    const dem = () => one('SELECT con_mo > 0 AS mo, song FROM v_sos_cha_dem WHERE attempt_id = ?', a.id);
+    assert(dem().mo === 1 && dem().song === 1, `tiền đề: ${JSON.stringify(dem())}`);
+    ghiSoHocVien([a.sid]); const truoc = caDb();
+    const { g } = ghi.chupKhac(conn, dongSos(a.sid), () => {
+      buoc('talk_family', 'pending');
+      conn.prepare(`UPDATE sos_coordination_actions SET status = 'removed' WHERE id = ?`).run(ph);
+      conn.prepare(`UPDATE meeting_phan SET trang_thai = 'bo' WHERE id = ?`).run(mp);
+    });
+    xoaNho(); htMon.hoanTacMon(P.admin, a.cy, ghi.luuGhiDao(conn, { loai: 'lo_trinh.mon', bang: 'learning_cycles', id: a.cy, nguoi: P.admin.userId, ghi: g }));
+    khongLech(truoc, 'SOS đổi bước');
+  }));
+
+  check('D52-2 · đổi Môn làm SOS tự xong: chuông "Xong" gửi trước COMMIT, Hoàn tác gỡ cả chuông', () => {
+    const ds = conn.prepare(`SELECT a.id, a.student_id sid, a.cycle_id cy FROM v_sos_cha_dem d JOIN assessment_attempts a ON a.id = d.attempt_id JOIN learning_cycles c ON c.id = a.cycle_id AND c.status = 'active' AND c.route IS NOT NULL
+      JOIN students s ON s.id = a.student_id AND s.status = 'active' WHERE d.con_mo > 0 AND d.song ORDER BY a.id`).all() as any[];
+    let tuXong = 0;
+    for (const a of ds) for (const m of [['listening', 'reading'], ['speaking'], ['writing1', 'writing2']]) {
+      if (tuXong >= 2) break;
+      const e = cuon(() => {   // `tx` thật: việc hẹn trước COMMIT chỉ chạy khi gọi `chayHenNgay`
+        conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, custom_name, status, performed_on, created_at) VALUES (?, ?, 'other', 'D52 đã làm', 'done', '2026-09-01', '2026-09-01T00:00:00Z')`).run(a.id, a.sid);
+        ghiSoHocVien([a.sid]); chayHenNgay();
+        const truoc = caDb(), chuong = () => one(`SELECT COUNT(*) n FROM notifications WHERE dedup_key LIKE ?`, `gv:sos:${a.id}:xong:%`).n, n0 = chuong();
+        const r = htMon.doiMonCoHoanTac(P.admin, a.cy, m); chayHenNgay(); xoaNho();
+        if (!r.dao || chuong() === n0) return;
+        tuXong += 1;
+        htMon.hoanTacMon(P.admin, a.cy, r.dao); chayHenNgay();
+        khongLech(truoc, `lượt ${a.id} ${m}`);
+      });
+      if (e && e.status !== 400) throw e;
+    }
+    assert(tuXong > 0, 'không có ca SOS tự xong để thử');
+  });
 
   check('D52-2 · Hoàn tác Môn: đã có người đổi môn sau đó → 409, giữ bản mới; GV bộ môn → 403; xem trước không ghi', thu(() => {
     const hv = hvFt();
