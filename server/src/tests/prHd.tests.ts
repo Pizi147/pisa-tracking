@@ -182,7 +182,7 @@ export async function runPrHdTests(t: any) {
       for (const m of h.man) assert(hd.viecOManNay(h, m.id).length > 0, `${vai} ${m.id}: "Việc làm ở đây" rỗng`);
       /* Bảng lối chính đã đối chiếu (ghi chú v14 mục 1 + 3b) — đổi lối chính phải sửa cả bảng. */
       const LOI: Record<string, string> = { 'nhap-diem': 'cong-viec', 'cham-s': 'cong-viec', 'case-xac-nhan': 'cong-viec', 'xem-case': 'ho-so-hv', 'tao-case': 'ho-so-hv',
-        'case-hoan-thanh': 'p-case', 'nhap-mt-cu': 'cong-viec', 'ghi-mini-test': 'cong-viec', 'doi-chu-case': 'p-case', 'de-xuat-chuyen-lop': 'ho-so-hv' };
+        'case-hoan-thanh': 'p-case', 'nhap-mt-cu': 'lich-test', 'ghi-mini-test': 'cong-viec', 'doi-chu-case': 'p-case', 'de-xuat-chuyen-lop': 'ho-so-hv' };
       if (vai === 'gv') for (const [id, man] of Object.entries(LOI)) assert(h.lam.find((v: any) => v.id === id)?.loiChinh.man === man, `gv ${id}: lối chính phải là ${man}`);
     }
     const gv = hd.HUONG_DAN.gv;
