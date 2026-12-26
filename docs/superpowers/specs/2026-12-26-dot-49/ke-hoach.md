@@ -5,6 +5,7 @@ Chương trình tuỳ chỉnh (N505) có đề bài riêng sau khi chủ SP duy�
 
 | Phiếu | Việc | Nhánh | Chờ |
 |---|---|---|---|
+| 49b | Mục 5: Head nhận chuông mọi yêu cầu chờ duyệt | `claude/dot-49b-chuong-duyet` | 49a vào main |
 | 49a | Mục 1 đến 4 dưới đây | `claude/dot-49a-thong-bao` | không; đụng `mywork.ts`, chuông với 47a và PR 3563: ai vào main sau thì gộp main, chạy lại check |
 
 ## 1 · GVCN nhận tin khi có vi phạm mới (N503, sửa N246 luật 5)
@@ -31,7 +32,7 @@ Chương trình tuỳ chỉnh (N505) có đề bài riêng sau khi chủ SP duy�
 | f | Thêm PA cho người dạy khác chủ Case → người dạy | `cases/cases.ts:1296` | Kiểm web còn cho chọn người khác không; không còn thì bỏ dòng này, ghi vào PR |
 | g | GV chọn xong PA mọi kỹ năng → TVV | N479, `luat-moi.md` | Kiểm luật và mã; đã nằm trong phiếu Đợt 39 đến 44 thì để ở đó, ghi vào PR |
 
-**Không làm:** tin chỉ để nhắc (N500); việc hiện theo lịch; Speaking chấm chéo quá hạn; chuông tự hỏi máy chủ theo giờ (tốn compute, N502). Thẻ chờ duyệt của Head: chờ chủ SP, mục 5.
+**Không làm:** tin chỉ để nhắc (N500); việc hiện theo lịch; Speaking chấm chéo quá hạn; chuông tự hỏi máy chủ theo giờ (tốn compute, N502). Thẻ chờ duyệt của Head: phiếu 49b, mục 5.
 
 ## 3 · GVCN trả lại vi phạm (N504, sửa N61)
 
@@ -53,6 +54,18 @@ Chương trình tuỳ chỉnh (N505) có đề bài riêng sau khi chủ SP duy�
 - Bảng câu K19 trong mô tả PR. Tốc độ: ghi vi phạm một HV, 20 HV, mở panel Vi phạm, trước và sau.
 - `npm run check` đầy đủ một lần sau khi gộp main.
 
-## 5 · Chờ chủ SP
+## 5 · 49b · Head nhận chuông cho mọi yêu cầu chờ duyệt (N508)
 
-Head có nhận chuông cho mọi yêu cầu chờ duyệt không (đề xuất PA, chuyển lớp, sửa thông tin HV, xin xoá…)? 11/12 chủ SP chọn bỏ vì quá nhiều tin (N206 Q5, N209); sau đó mở lại cho vi phạm (N279 ②) và Giữ PA (N362 mục 10). PTA khuyên: có, mỗi yêu cầu một tin.
+Chủ SP: "Có, mỗi yêu cầu một tin". Nhánh `claude/dot-49b-chuong-duyet`, cắt từ main **sau khi 49a vào main** (chung `platform/audit.ts`, `tinChuong.ts`, `thongBao.ts`). Opus 5.6 · high (B: Sonnet 5.6 · xhigh). Không migrate, không đổi giao diện.
+
+**Cách làm:** mọi thẻ đều sinh ở MỘT hàm `taoYeuCau` (`server/src/duyet/yeuCau.ts:89`, đang ghi "Không chuông, N206 Q5"). Gửi tin ngay sau khi INSERT thành công ở đó, dùng `baoHeadDuyet` (`platform/audit.ts:159`), rồi bỏ ba chỗ gọi riêng (`cases/sosAuto.ts:291`, `yThuc/xuLy.ts:1325`, `:1661`) để không gửi hai lần. Loại thẻ thêm sau (`ket_thuc_pa` của 39b-2) tự có tin.
+
+- **Người nhận:** đúng những người trả lời được thẻ, lấy từ `nguoiTraLoi` (cùng hàm đang báo lúc tự duyệt vì quá hạn), trừ người gửi. Đề nghị đổi hạn: người giao việc, không phải lúc nào cũng là Head. Không tự viết luật người nhận thứ hai.
+- **Chữ:** "Việc mới · Duyệt {tên loại, chữ thường} · {HV hoặc tên việc}" (`LOAI_YC_META.nhan`, `tenVe`); ba loại đang có tin giữ nguyên chữ như nay. Bấm mở đúng thẻ ở Chờ duyệt.
+- **Một thẻ một tin:** giữ khoá `duyet-yt:{id thẻ}`. Người gửi sửa thẻ, `boSungYeuCau`, Head huỷ quyết định của chính mình: không tin mới. Bị từ chối rồi gửi lại là thẻ mới, nên có tin mới.
+- **Tự mất:** thẻ hết chờ (duyệt, từ chối, rút, tự đóng, quá hạn tự duyệt) mà tin chưa đọc thì không hiện nữa, theo cơ chế đang có ở `thongBao.ts`; kiểm cho đủ mọi loại, cả người còn lại khi hai người cùng duyệt được.
+- **Không gửi:** thẻ loại nhắc (`kieuNut: 'nhac'`); thẻ đang chờ từ trước ngày lên bản (N325).
+- **Yêu cầu không nằm trong `yeu_cau_duyet`** (xin dời lịch Test ở `skill_move_requests`, đăng ký tài khoản): xem đã có tin chưa; dời lịch chưa có thì thêm cùng luật, có rồi thì để nguyên.
+- Chữ "Không chuông (N206 Q5)" ở chú thích, hướng dẫn cho Head và bản Anh: sửa theo.
+
+**Phép kiểm (đỏ trước):** chạy qua TỪNG loại còn tạo được trong `LOAI_YEU_CAU`: mỗi người trả lời được đúng một tin, người gửi không có, mở đúng thẻ · lưu hai lần không ra hai tin · rút rồi gửi lại có tin mới · một Head duyệt thì tin của Head kia mất · Head tự gửi, tự duyệt: không tin · GV của chi nhánh khác, GĐCN không có quyền trả lời loại đó: không tin · giao dịch lỗi thì không còn tin mồ côi. Sửa các phép giữ luật cũ: `prChuongV2`, `prDayTin`, `prDot10`, `prDot23a`, `prMt`, `prMta`, `prN119`, `prN140`, `prQu` (chỉ phần "không chuông"). Đo số câu SQL khi tạo thẻ, trước và sau; `/notifications` không tăng câu.
