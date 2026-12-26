@@ -58,6 +58,8 @@ export type EmYThuc = {
   soXuLyChuoi: number;
   viPham: Map<number, TrangThaiViPhamKq>;
   dsViPham: ViPhamEm[];
+  /** Đợt 40b: vi phạm đang bị trả lại (chờ GV sửa). */
+  biTra: ReadonlySet<number>;
   /** Lần xử lý còn hiệu lực (mọi trạng thái trừ nháp và `thu_hoi`) — MỌI số / bậc / nhãn vi phạm đọc từ đây. */
   xuLy: XuLyEm[];
   /** LUAT-5: lần "Đã thu hồi" — chỉ để hiện dòng thời gian (giữ dòng + lịch sử), không vào bậc, nhãn, số đếm nào. */
@@ -361,7 +363,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
       } : null,
       tungKhai: (kb.get(sid) ?? []).length > 0,
       soXuLyChuoi: xongChuoi.length,
-      viPham, dsViPham: dsVp, xuLy: dsXl, thuHoi: tatCaXl.filter((m) => m.status === 'thu_hoi'),
+      viPham, dsViPham: dsVp, biTra, xuLy: dsXl, thuHoi: tatCaXl.filter((m) => m.status === 'thu_hoi'),
       nhom: nhomEm({ ds, coDeXuatCho: !!dx, xuLyGanNhat: xong }, homNay),
       han: minHan(batBuoc), soMoi: moi.length, soBatBuoc: batBuoc.length, hanXem: minHan(moi), hanXl: minHan([...batBuoc, ...moi]), choGvSua, soYeuCau, theoLuat, batBuocLuat: new Set(luat.keys()),
       deXuat: dx ? { id: dx.id, kind: dx.kind, customName: dx.customName, status: dx.status, han: hanDx, quaHan: dxQuaHan } : null,

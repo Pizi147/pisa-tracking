@@ -17,7 +17,7 @@ import { DS_JSON, db, docTruocGhi, tx } from '../db.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { ngayTheoGioVN,
   NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL,
-  LY_DO_SUA_KHAI_LECH, LY_DO_TU_CHOT_Y_THUC, bacCuaLoai, bacHienTai, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
+  LY_DO_SUA_KHAI_LECH, LY_DO_TU_CHOT_Y_THUC, bacCuaLoai, bacHienTai, khongTangBac, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViecSeGiao, type ViolationCategory,
   TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN,
 } from '../../../shared/domain/index.ts';
@@ -1153,7 +1153,7 @@ export function hoanTacKhoiPhuc(p: Principal, violationId: number): { ok: true; 
 // ---------------------------------------------------------------- "Chỉ ghi nhận" (N246 luật 2, chủ SP 17/12)
 
 /** Câu lý do khi "Chỉ ghi nhận" bị chặn (luật 3 / yêu cầu xử lý) — web hiện cùng câu tại chỗ nút. */
-export const CHU_PHAI_XU_LY = '3 vi phạm trong 2 tuần — phải xử lý';
+export const CHU_PHAI_XU_LY = '3 vi phạm trong 2 tuần, phải xử lý';
 
 /**
  * GVCN (hoặc Head / người giữ việc theo N219 A3) "Chỉ ghi nhận": MỌI vi phạm đang "Chờ GVCN quyết" của em → "Đã ghi nhận" (`ghi_nhan_luc` = bây giờ, `ghi_nhan_boi`),
@@ -1259,8 +1259,6 @@ export function deXuat(p: Principal, studentId: number, v: { kind?: unknown; cus
   return kq;
 }
 
-/** LUAT-5: loại thang ở bậc hiện tại hoặc thấp hơn = "xử lý không tăng bậc" (em chưa có bậc thì không có). */
-const khongTangBac = (kind: string, bac: number): boolean => (THANG as readonly string[]).includes(kind) && bacCuaLoai(kind) <= bac;
 /** TINH-HINH: "Vượt bậc" — bậc thang cao hơn bậc kế (bậc + 1). */
 const vuotBac = (kind: string, bac: number): boolean => (THANG as readonly string[]).includes(kind) && bacCuaLoai(kind) > bac + 1;
 /** Cách khác mặc định cần QL: Không nâng · Vượt bậc · Ngoài thang. */

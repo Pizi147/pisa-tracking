@@ -40,6 +40,7 @@ export async function runPrDot40bTests(t: YThucTestKit) {
   const xu: any = await import('../yThuc/xuLy.ts');
   const board: any = await import('../yThuc/board.ts');
   const pt: any = await import('../phanTich/yThucPhanTich.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
   const { trangThaiYThuc }: any = await import('../yThuc/trangThai.ts');
   const { setConfig } = await import('../demoConfig.ts');
@@ -280,5 +281,66 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     const z = tin(tvv.userId).at(-1); assert(z.entity_type === 'class' && z.body === null && !/vp=/.test(z.duong), JSON.stringify(z));
     const tu = emMoi(); conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(gvbm.userId, tu); xoaNho();
     ghi(tu, { ten: TEN }); assert(!tin(gvbm.userId, tu).length, 'người ghi tự nhận');
+  });
+
+  // ---------------------------------------------------------------- PR 2, Việc 6: nút ở dòng Lịch sử, một hàm
+  const web = (f: string) => fs.readFileSync(path.join(REPO, 'web/src', f), 'utf8').replace(/\r\n/g, '\n');
+  const { nutLichSu, tangCuaDong, conXuLyDuoc } = dm;
+  check('40b-6 · nút ở dòng Lịch sử: đã ghi nhận → Xử lý, máy rút có cờ → Khôi phục, đã xử lý / Dừng / Không xử lý / nhắc nhở / lộ trình cũ → không nút', () => {
+    const nut = (x: any, canManage = true) => { const y = { loai: 'vi-pham', id: 1, trangThai: 'da_ghi_nhan', ...x }; return nutLichSu(y, conXuLyDuoc([y], 1), canManage); };
+    assert(nut({}) === 'xu-ly' && nut({ trongChuoi: true }) === 'xu-ly', 'đã ghi nhận');
+    for (const x of [{ trangThai: 'da_xu_ly' }, { trangThai: 'cho_duyet' }, { rutLuc: 'x' }, { chiNhac: true }, { dung: true }, { khongXuLy: { luc: 'x', lyDo: '', boiName: null } }, { trongChuoi: false }])
+      assert(nut(x) === null, `phải không nút: ${JSON.stringify(x)}`);
+    assert(nut({ rutLuc: 'x', coTheKhoiPhuc: true }) === 'khoi-phuc' && nut({ rutLuc: 'x', coTheKhoiPhuc: true }, false) === 'khoi-phuc' && nut({}, false) === null, 'quyền');
+    assert(nutLichSu({ coTheKhoiPhuc: true }, false, true) === 'khoi-phuc', 'lần đã thu hồi'); assert(dm.khongTangBac('report_1', 1) && !dm.khongTangBac('report_1', 0) && !dm.khongTangBac('wl_3', 6) && web('modules/yThuc/TangViPham.tsx').includes("khongTangBac(x.kind, bac) ? "), 'đề xuất giữ bậc ghi "Không nâng bậc VP"');
+    const tep = (fs.readdirSync(path.join(REPO, 'web/src'), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
+    assert(!tep.some((f) => web(f).includes('Xử lý lại')), 'web có "Xử lý lại" (N494)');
+    for (const f of ['ClassYThucCard', 'StudentYThucSection']) assert(/nutLichSu\(/.test(web(`modules/yThuc/${f}.tsx`) + web('modules/yThuc/TangViPham.tsx')) && /<LichSuVp/.test(web(`modules/yThuc/${f}.tsx`)), `${f} chưa dùng chung Lịch sử`);
+  });
+
+  // ---------------------------------------------------------------- PR 2, Việc 7: bốn tầng ở Hồ sơ Lớp
+  check('40b-7 · bốn tầng: mỗi vi phạm đúng một tầng; người ghi; trả lại → Đang chờ kèm người trả và lý do, GV gửi lại thì về Cần xử lý; hai hồ sơ cùng tầng; số câu', () => {
+    const cho = emMoi(), v1 = ghi(cho), v2 = ghi(cho, { ten: 'Đi muộn D40B' });
+    const gn = emMoi(), v3 = ghi(gn); xu.chiGhiNhan(gvcn, gn); xoaNho();
+    const xong = emMoi(), v4 = ghi(xong), mid = xu.xacNhanXuLy(gvcn, xong, { violationIds: [v4], performedOn: TODAY, note: 'Đã đưa RP 1.1 cho HV' }).id; xoaNho();
+    const { v: v5, sid: rut } = daRut();
+    const bang = (p: any = gvcn) => { xoaNho(); return trongBoNho(() => board.bangYThucLop(p, lop)); };
+    const dong = (sid: number, p: any = gvcn) => bang(p).dongThoiGian.filter((x: any) => x.studentId === sid);
+    const tang = (sid: number, id: number, loai = 'vi-pham') => tangCuaDong(dong(sid).find((x: any) => x.loai === loai && x.id === id));
+    assert(tang(cho, v1) === 'can' && tang(cho, v2) === 'can' && tang(gn, v3) === 'cho' && tang(rut, v5) === 'ls', 'can / cho / ls');
+    assert(tang(xong, v4) === null && tang(xong, mid, 'xu-ly') === 'cho', 'vi phạm đã vào lần đi theo dòng của lần');
+    /* Cả lớp: vi phạm có tầng riêng thì không nằm trong lần nào đang hiện, không có tầng thì phải nằm trong một lần. */
+    const b = bang(), trongLan = new Set(b.dongThoiGian.flatMap((x: any) => (x.loai === 'xu-ly' && x.status !== 'thu_hoi' && x.status !== 'tu_choi' ? x.viPhamIds : [])));
+    for (const x of b.dongThoiGian) if (x.loai === 'vi-pham' && x.trongChuoi !== false) assert((tangCuaDong(x) === null) === trongLan.has(x.id), `lặp hoặc rơi: ${JSON.stringify(x)}`);
+    assert(dong(cho).every((x: any) => x.nguoiGhiId === gvbm.userId), 'người ghi');
+    const cau = (fn: () => unknown) => { xoaNho(); const s = soCauSql(); fn(); return soCauSql() - s; };
+    bang(); const c0 = cau(() => trongBoNho(() => board.bangYThucLop(gvcn, lop)));
+    tl.traLai(gvcn, { violationId: v1, lyDo: 'Ghi rõ buổi nào giúp mình' }); xoaNho();
+    const c1 = cau(() => trongBoNho(() => board.bangYThucLop(gvcn, lop))), t1 = dong(cho).find((x: any) => x.id === v1).traLai;
+    console.log(`    [đo] bảng lớp ${c0} → ${c1} câu khi có vi phạm bị trả lại`);
+    assert(c1 <= c0 + 1 && tang(cho, v1) === 'cho' && tang(cho, v2) === 'can', `trả lại: ${c0} → ${c1}`);
+    assert(t1.lyDo === 'Ghi rõ buổi nào giúp mình' && t1.nguoi === mot('SELECT full_name t FROM users WHERE id = ?', gvcn.userId).t, JSON.stringify(t1));
+    const hs = trongBoNho(() => xu.yThucHocVien(gvcn, cho)).dongThoiGian.find((x: any) => x.id === v1);
+    assert(tangCuaDong(hs) === 'cho' && hs.traLai.lyDo === t1.lyDo, 'hồ sơ HV');
+    tl.giuNguyenTraLai(gvbm, mot("SELECT id FROM vi_pham_tra_lai WHERE violation_id = ? AND trang_thai = 'mo'", v1).id, { traLoi: 'Buổi thứ Ba, có ảnh' });
+    assert(tang(cho, v1) === 'can', 'GV gửi lại');
+  });
+  check('40b-7b · web lớp: bốn tầng theo thứ tự, tầng Bậc gập sẵn, Tìm HV bỏ dấu, nút theo quyền, số trên tab = số HV ở tầng 1 và 2', () => {
+    const s = web('modules/yThuc/ClassYThucCard.tsx'), vt = ['Cần xử lý', 'Đang chờ', 'Bậc của HV', 'Lịch sử'].map((x) => s.indexOf(`<TangVp`) >= 0 ? s.indexOf(`ten={t('${x}')}`) : -1);
+    assert(vt.slice(0, 3).every((x, i) => x > 0 && (!i || x > vt[i - 1])) && s.indexOf('<LichSuVp') > vt[2], `thứ tự tầng ${vt}`);
+    assert(/boDau\(/.test(s) && /const soVp = soHv\(\[\.\.\.can\.map\(\(x\) => x\.sid\), \.\.\.cho\.map\(\(x\) => x\.sid\)\]/.test(s), 'tìm bỏ dấu, số trên tab');
+    assert(/d\.canManage && \(d\.laGvcn \|\| !!viecVp\(sid\)\)/.test(s) && /d\.canRecord && <button/.test(s) && /t\('Khai cấp bậc'\)/.test(s) && /t\('Tôi ghi'\)/.test(s), 'nút theo quyền');
+  });
+
+  // ---------------------------------------------------------------- N487 ⑥: HV chưa có TVV, Head chỉ gán
+  check('40b-8 · bước Trao đổi với PH của HV chưa có TVV: Head thấy "Gán TVV", chi nhánh không có TVV thì vẫn Ghi kết quả, GVCN và HV có TVV không đổi', () => {
+    const o = (p: any, sid: number) => { xoaNho(); return trongBoNho(() => tuyen.tuyenCuaEm(p, sid)).chuoiTuyen.find((x: any) => x.dangO?.viec?.loai === 'bao_ph')?.dangO; };
+    const lam = (tvvId: number | null) => { const s = emMoi(); conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvvId, s); xoaNho(); xu.xacNhanXuLy(gvcn, s, { violationIds: [ghi(s)], performedOn: TODAY, note: 'Đã đưa RP 1.1 cho HV' }); return s; };
+    conn.prepare("UPDATE user_roles SET status = 'revoked' WHERE role_id IN (SELECT id FROM roles WHERE key = 'lead_consultant')").run(); xoaNho();
+    const co = lam(tvv.userId), khong = lam(null);
+    assert(o(P.mbManager, khong)?.ganTvv === true && !o(gvcn, khong)?.ganTvv && !o(P.mbManager, co)?.ganTvv, JSON.stringify(o(P.mbManager, khong)));
+    conn.prepare("UPDATE user_roles SET status = 'revoked' WHERE role_id IN (SELECT id FROM roles WHERE key = 'consultant')").run();
+    assert(o(P.mbManager, khong) && !o(P.mbManager, khong).ganTvv, 'chi nhánh không có TVV');
+    assert(/o\.ganTvv \? t\('Gán TVV'\)/.test(web('modules/yThuc/DongYtHv.tsx')) && !/vua\?: boolean/.test(web('modules/yThuc/DongYtHv.tsx')), 'web');
   });
 }

@@ -11,7 +11,6 @@ export const EN_N246 = {
   'Chỉ ghi nhận': 'Just note',
   'Chỉ ghi nhận {n} vi phạm': 'Just note {n} violations',
   'Đã ghi nhận {n} vi phạm': 'Noted {n} violations',
-  '3 vi phạm trong 2 tuần — phải xử lý': '3 violations in 2 weeks — must be handled',
   'Chỉ ghi nhận vi phạm': 'Noted violations',
   'Hoàn tác Chỉ ghi nhận': 'Undo note',
   'Khôi phục vi phạm (về Chờ xử lý)': 'Restored violation (back to awaiting handling)',

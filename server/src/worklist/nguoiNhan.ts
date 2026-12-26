@@ -116,6 +116,8 @@ const nguoiO = (vai: string, cn: number | null | undefined): number[] => (cn ? [
 export const adminO = (cn: number | null | undefined): number[] => nguoiO('office_admin', cn);
 /** N470: BPXL gán ĐÚNG chi nhánh `cn` (Lead BPXL toàn hệ thống không vào) — theo dõi mặc định Xếp lịch MT. 0 câu. */
 export const bpxlO = (cn: number | null | undefined): number[] => nguoiO('scheduler', cn);
+/** N487 ⑥: chi nhánh có TVV để gán. 0 câu. */
+export const coTvvO = (cn: number | null | undefined): boolean => nguoiO('consultant', cn).length > 0;
 /** N470: TVV còn vai phủ chi nhánh HV — cùng luật `tvvConVai` (viecTvv.ts, không import được vào tệp lá này), từ tập `giuVai` nên 0 câu. */
 export const laTvvO = (u: number, cn: number | null | undefined): boolean => giuVai().some((x) => x.u === u && x.k === 'consultant' && (x.b === null || !cn || x.b === cn));
 /**

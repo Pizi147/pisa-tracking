@@ -230,6 +230,8 @@ export function bacCuaLoai(kind: string): number {
   const i = (THANG as readonly string[]).indexOf(kind);
   return i >= 0 ? i + 1 : soReportTiep(kind);
 }
+/** LUAT-5: loại thang ở bậc hiện tại hoặc thấp hơn = "xử lý không tăng bậc" (em chưa có bậc thì không có). */
+export const khongTangBac = (kind: string, bac: number): boolean => (THANG as readonly string[]).includes(kind) && bacCuaLoai(kind) <= bac;
 
 /**
  * Trạng thái một lần xử lý. `done` = đã xong (tự làm, hoặc QL duyệt rồi GVCN bấm Đã thực hiện) · `nhap` = đề xuất đang soạn để tải
@@ -571,6 +573,17 @@ export function oThang(dong: readonly { kind: string; nhan: string; trangThai: '
 /* PR-D (N280 ④.1): dòng còn cờ `dangCho` nằm ở "Vi phạm đang chờ", không ở Lịch sử. N304: lần chờ Head / đã duyệt luôn mang cờ, trừ khi xem lộ trình cũ → Lịch sử. */
 export const laDongLs = (x: { loai: string; status?: string; trangThai?: string; dangCho?: boolean }) => !x.dangCho
   && (x.loai === 'xu-ly' ? ['done', 'thu_hoi', 'cho_duyet', 'da_duyet'].includes(x.status ?? '') : x.trangThai === 'da_ghi_nhan' || x.trangThai === 'moi');
+
+/** Đợt 40b (N494) — bốn tầng của Hồ sơ Lớp, Hồ sơ HV: Cần xử lý · Đang chờ · Lịch sử. null = vi phạm đã vào một lần xử lý, chỉ hiện ở dòng của lần. */
+export const tangCuaDong = (x: { loai: string; dangCho?: boolean; trangThai?: string; status?: string; traLai?: unknown }): 'can' | 'cho' | 'ls' | null =>
+  x.dangCho ? (x.loai === 'xu-ly' || x.traLai || x.trangThai === 'da_ghi_nhan' ? 'cho' : 'can') : laDongLs(x) ? 'ls' : null;
+type DongVpLs = { loai: string; id: number; trangThai?: string; chiNhac?: boolean; rutLuc?: string; dung?: boolean; trongChuoi?: boolean };
+/** N450: vi phạm đã ghi nhận, chưa vào lần nào → còn xử lý được, kể cả khi đã nằm ở Lịch sử. Không gồm nhắc nhở, đã rút, Dừng, lộ trình cũ. */
+export const conXuLyDuoc = (ds: readonly DongVpLs[], id: number): boolean => ds.some((x) => x.loai === 'vi-pham' && x.id === id
+  && x.trangThai === 'da_ghi_nhan' && !x.chiNhac && !x.rutLuc && !x.dung && x.trongChuoi !== false);
+/** Đợt 40b: nút ở dòng Lịch sử. Đã xử lý, Không xử lý, Dừng, lộ trình cũ: không nút, bấm dòng mở như thường. */
+export const nutLichSu = (x: { coTheKhoiPhuc?: true; khongXuLy?: unknown }, conXuLy: boolean, canManage: boolean): 'khoi-phuc' | 'xu-ly' | null =>
+  x.coTheKhoiPhuc ? 'khoi-phuc' : conXuLy && !x.khongXuLy && canManage ? 'xu-ly' : null;
 
 /** N301: việc nhắc nhở cũ và tin vi phạm cho TVV chỉ áp cho mục GHI từ ngày này. */
 export const CHO_MAI_TU_NGAY_GHI = '2026-12-20';

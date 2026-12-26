@@ -35,7 +35,7 @@ import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
 import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc, vaiQuanLy, vaiQuanLyLam, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
 import { khongTvvCua, tvvConVai, vaiTvvConHieuLuc } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
-import { conVaiO as giuVaiO, headCua, laTvvO } from '../worklist/nguoiNhan.ts';
+import { conVaiO as giuVaiO, coTvvO, headCua, laTvvO } from '../worklist/nguoiNhan.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
 import { caseTrongDong, chaCuaLuot, docChaCuaLuot, type ChaSos } from './sosCha.ts';
@@ -60,7 +60,7 @@ type ViecBuoc = { loai: 'bao_ph' | 'phoi_hop' | 'tinh_hinh' | 'meeting' | 'tra_l
 export type BuocTuyen = {
   khoa: string; ten: string; trangThai: TrangThaiBuoc; chiTiet: string | null;
   /** Người giữ (đang / chưa tới lượt) hoặc người đã làm; null = máy (tự chốt / tự xong). `laToi`: chính người xem (web: "Bạn"). */
-  nguoi: string | null; laToi: boolean;
+  nguoi: string | null; laToi: boolean; /** N487 ⑥: HV chưa có TVV, người xem chỉ gán TVV. */ ganTvv?: true;
   /** Ngày đã làm (YYYY-MM-DD) · hạn của bước đang ở. */
   ngay: string | null; han: string | null; /** N326: giờ của hạn. */ gio?: string | null;
   /** Bước con (Meeting: Xếp lịch họp → Kết quả meeting; Trao đổi với PH của một việc Phối hợp) — khoá bước cha. `cungLuc`: các việc song song của một lượt. */
@@ -99,7 +99,8 @@ export type Tuyen = {
   /** ĐB-1 (mockup v31): `viec` = việc lưu sẵn của bước (tên bước mở panel việc ở hồ sơ) · `laToi` = bước của người xem ("Bạn"). */
   /** `khan` (chỉ ở `tomTat` — dòng hồ sơ): việc của bước đang bật Khẩn cấp (N84 / N102), web hiện nhãn "Khẩn" cạnh hạn. */
   dangO: { ten: string; nguoi: string | null; han: string | null; viec?: ViecBuoc | null; laToi?: boolean; khan?: boolean;
-    /** XM KC-3 (P3-2): bước đang ở có nội dung ngoài quyền xem của người xem (cùng phép `khongQuyen` của bước Tuyến) — web không làm link. */ khongQuyen?: boolean } | null;
+    /** XM KC-3 (P3-2): bước đang ở có nội dung ngoài quyền xem của người xem (cùng phép `khongQuyen` của bước Tuyến) — web không làm link. */ khongQuyen?: boolean;
+    /** N487 ⑥: HV không có TVV, người xem (phía Head) chỉ gán TVV. */ ganTvv?: true } | null;
   ketThuc: boolean; ketThucLuc: string | null;
   /** TUYEN-1 (N74): tên MỘT Head của chi nhánh em (`headCua`) — chỉ tuyến "đang chờ xử lý": web xem trước bước ○ Head duyệt khi GVCN chọn cách khác mặc định. */
   head?: string | null;
@@ -219,7 +220,7 @@ function giuBaoPh(t: TuyenNoi, pt: number | null, ptTen: string | null, tvvTen: 
  * Đợt 46 (N487 ⑥): HV không có TVV, việc Trao đổi với PH còn mở nằm ở Head theo luật chỉ để gán TVV → bước vẫn của TVV, người "Chưa có TVV" / "TVV đã nghỉ", không "Bạn".
  * `ids` giữ Head: quyền đọc, mở việc, Đang theo dõi không đổi.
  */
-const cuaTvv = (t: TuyenNoi, g: ReturnType<typeof giuBaoPh>) => (g.vaiTen === 'Head' ? { ...g, vaiTen: 'TVV', nguoi: khongTvvCua(t.tvv) === 'da_nghi' ? 'TVV đã nghỉ' : 'Chưa có TVV', toi: [] } : g);
+const cuaTvv = (t: TuyenNoi, g: ReturnType<typeof giuBaoPh>) => (g.vaiTen === 'Head' ? { ...g, vaiTen: 'TVV', nguoi: khongTvvCua(t.tvv) === 'da_nghi' ? 'TVV đã nghỉ' : 'Chưa có TVV', toi: [], ganTvv: true as const } : g);
 
 /**
  * Rà 03/12 (chủ SP, N88): bước ĐÃ XONG ghi người phụ trách (như ô Phụ trách của panel) — người bấm hộ (Admin, Head…) chỉ ở Nhật ký. Người giữ theo VAI nhiều người
@@ -1001,9 +1002,9 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     const co = !!nd;
     const doc = xemEm || (hd && !(kin && khongPhaiCon(b)) && (b.docRieng ? b.docRieng(p) : giuBuoc(p, t, b)));
     const duoc = co && doc;
-    const { ids: _i, lam: _l, pt: _p, nd: _n, docRieng: _d, vai: _v, luc: _c, them, nhanNd, ...goc } = b;
+    const { ids: _i, lam: _l, pt: _p, nd: _n, docRieng: _d, vai: _v, luc: _c, them, nhanNd, ganTvv, ...goc } = b;
     const { toi: _t, ...goc2 } = goc as typeof goc & { toi?: number[] };
-    return { ...goc2, ten: tenB(b), ...(kin || (kinVp && b.viec?.loai !== 'meeting') ? { chiTiet: null } : {}), viec: viecMo(b), ...gioCua(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
+    return { ...goc2, ...(ganTvv && t.em && coTvvO(t.cn) && can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: t.em.id }) ? { ganTvv } : {}), ten: tenB(b), ...(kin || (kinVp && b.viec?.loai !== 'meeting') ? { chiTiet: null } : {}), viec: viecMo(b), ...gioCua(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
       coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd!, ...(nhanNd ? { nhanNd } : {}) } : {}), ...(them && doc ? { them } : {}) };   // S11: trường riêng cùng quyền đọc nội dung
   });
   const chinh = t.buoc.filter(khongPhaiCon);
@@ -1018,7 +1019,7 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     ...(t.lanTruoc && xemEm ? { lanTruoc: t.lanTruoc } : {}),   // TUYEN-3: lần xử lý trước — người xem được Ý thức em (Head, GVCN…)
     ...demBuoc(t.buoc), soDang: dang.length,
     dangO: dau ? { ten: tenB(dau), nguoi: dau.nguoi, han: dau.han, ...gioCua(dau), viec: viecMo(dau), laToi: laCua(dau),
-      ...(buocRa[t.buoc.indexOf(dau)]?.khongQuyen ? { khongQuyen: true } : {}) } : dang.length ? { ten: `${dang.length} bước cùng lúc`, nguoi: null, han: null } : null,
+      ...(({ khongQuyen, ganTvv }) => ({ ...(khongQuyen ? { khongQuyen } : {}), ...(ganTvv ? { ganTvv } : {}) }))(buocRa[t.buoc.indexOf(dau)]) } : dang.length ? { ten: `${dang.length} bước cùng lúc`, nguoi: null, han: null } : null,
     ketThuc, ketThucLuc: ketThuc ? t.buoc.map((b) => b.ngay).filter((x): x is string => !!x).sort().at(-1) ?? null : null,
     ...(t.loai === 'vi_pham' && t.khoa.startsWith('em') ? { head: head(t.cn)[0]?.ten ?? null } : {}),
   };
@@ -1316,7 +1317,7 @@ const khanCua = (): Set<string> => nho('tuyen:khan', () => new Set((db().prepare
 const buocDau = (t: Tuyen): Tuyen['dangO'] => {
   if (t.soDang < 2 || t.dangO?.laToi) return t.dangO;
   const b = t.buoc.find((x) => x.trangThai === 'dang' || x.trangThai === 'tam_dung');
-  return b ? { ten: b.ten, nguoi: b.nguoi, han: b.han, ...(b.gio ? { gio: b.gio } : {}), viec: b.viec, laToi: false, ...(b.khongQuyen ? { khongQuyen: true } : {}) } : t.dangO;
+  return b ? { ten: b.ten, nguoi: b.nguoi, han: b.han, ...(b.gio ? { gio: b.gio } : {}), viec: b.viec, laToi: false, ...(b.khongQuyen ? { khongQuyen: true } : {}), ...(b.ganTvv ? { ganTvv: true } : {}) } : t.dangO;
 };
 export const tomTat = (t: Tuyen): TomTuyen => {
   const o = buocDau(t);
