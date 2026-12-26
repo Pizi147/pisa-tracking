@@ -2832,7 +2832,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
   const moiPa = (fn: (iv: any) => unknown) => () => docPa().forEach(fn);
   const caseV4 = (st: ReturnType<typeof sosCaseState>, coPaChay: boolean) => ({
     status: c.status, fromSos: st.fromSos, hasCause: st.hasCause, laMt: st.laMt, dismissed: !!st.dismissed, systemClosed: !!c.system_close_reason,
-    choDuyetKhongTheoDoi: !!st.choDuyetKhongTheoDoi, coPaChoXacNhan: st.coPaChoXacNhan, choDoiPa: st.choDoiPa, hanXacNhan: st.dueOn, tam: st.tam, boTroFinal: st.boTroFinal, coPaChay,
+    choDuyetKhongTheoDoi: !!st.choDuyetKhongTheoDoi, coPaChoXacNhan: st.coPaChoXacNhan, choDoiPa: st.choDoiPa, hanXacNhan: st.dueOn, tam: st.tam, chonSos: st.chonSos, boTroFinal: st.boTroFinal, coPaChay,
     lyDoHeThong: c.system_close_reason ? SYSTEM_CLOSE_REASON_LABEL[c.system_close_reason as keyof typeof SYSTEM_CLOSE_REASON_LABEL] ?? null : null,
     rutSuaDiem: laRutSuaDiem(c),
   });
@@ -4366,7 +4366,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
   const sos = sosCua.get(caseId) ?? sosCaseState(caseId);
   const v4 = {
     status: c.status, fromSos: sos.fromSos, hasCause: sos.hasCause, laMt: sos.laMt, dismissed: !!sos.dismissed, systemClosed: !!c.system_close_reason,
-    choDuyetKhongTheoDoi: !!sos.choDuyetKhongTheoDoi, coPaChoXacNhan: sos.coPaChoXacNhan, choDoiPa: sos.choDoiPa, hanXacNhan: sos.dueOn, tam: sos.tam, boTroFinal: sos.boTroFinal, coPaChay: ivs.some(laPaDeChon),
+    choDuyetKhongTheoDoi: !!sos.choDuyetKhongTheoDoi, coPaChoXacNhan: sos.coPaChoXacNhan, choDoiPa: sos.choDoiPa, hanXacNhan: sos.dueOn, tam: sos.tam, chonSos: sos.chonSos, boTroFinal: sos.boTroFinal, coPaChay: ivs.some(laPaDeChon),
     lyDoHeThong: c.system_close_reason ? SYSTEM_CLOSE_REASON_LABEL[c.system_close_reason as keyof typeof SYSTEM_CLOSE_REASON_LABEL] ?? null : null,
     rutSuaDiem: laRutSuaDiem(c),
   };

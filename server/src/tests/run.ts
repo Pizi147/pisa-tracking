@@ -10764,6 +10764,9 @@ await runPrDot54Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, clas
 /* Đợt 39d (N494, N499): người theo dõi hiện đủ ở mọi khung việc, chuông việc con, tự bỏ theo dõi. */
 const { runPrDot39dTests } = bocTep('prDot39d', await import('./prDot39d.tests.ts'));
 await runPrDot39dTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 41b (N479): GVCN chọn kỹ năng và bước SOS một lần. */
+const { runPrDot41bTests } = bocTep('prDot41b', await import('./prDot41b.tests.ts'));
+await runPrDot41bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
