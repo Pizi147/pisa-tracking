@@ -161,14 +161,15 @@ const cauViPhamXuLy = (json: string): any[] => (db().prepare(
     `SELECT 0 AS loai, id AS id, student_id AS student_id, cycle_id AS cycle_id,
             category AS a, occurred_on AS b, reported_on AS c, ghi_nhan_luc AS d, class_id AS e, yeu_cau_xu_ly AS f, khong_xu_ly_luc AS g, khong_xu_ly_vuot AS h, nhom_ds AS i,
             created_at AS j, khoi_phuc_luc AS k,
-            EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND t.trang_thai = 'mo') AS con_mo
+            EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND t.trang_thai = 'mo') AS con_mo,
+            (SELECT MAX(t.xong_luc) FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND t.trang_thai = 'xong' AND t.ket_qua IN ('da_sua', 'khong_sua', 'giu_nguyen')) AS gui_lai
        FROM violations WHERE student_id IN (${ph}) AND chi_nhac = 0   /* TINH-HINH: nhắc nhở ngoài luật, bậc, việc */
      UNION ALL
      SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, m.custom_name, m.created_at,
             (SELECT y.han_duyet FROM yeu_cau_duyet y WHERE y.loai = 'y_thuc' AND y.doi_tuong_loai = 'discipline_measure'
                 AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'), m.confirmed_at, m.mo_luc, m.thay_cho,
             CASE WHEN m.status = 'done' THEN EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.measure_id = m.id AND b.trang_thai = 'mo')
-              OR EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = m.id AND mp.trang_thai = 'mo') END
+              OR EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = m.id AND mp.trang_thai = 'mo') END, NULL
        FROM discipline_measures m LEFT JOIN measure_violations mv ON mv.measure_id = m.id
       WHERE m.student_id IN (${ph}) AND m.status NOT IN ('nhap', 'rut')
      ORDER BY 1, 6, 2`).all(json, json) as any[]);
@@ -201,16 +202,17 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
    * Vi phạm (`loai` 0) và lần xử lý + liên kết (`loai` 1) chung MỘT câu UNION ALL — mỗi câu trên Turso ~20–50 ms. Cột chung đặt tên
    * trung tính; ý nghĩa theo `loai` ghi ngay dưới.
    *   loai 0: a = category · b = occurred_on · c = reported_on · d = ghi_nhan_luc · e = class_id · f = yeu_cau_xu_ly · g = khong_xu_ly_luc (LG-12) · h = khong_xu_ly_vuot (N50 câu 5) · i = nhom_ds (N82)
-   *           j = created_at · k = khoi_phuc_luc (N158) · con_mo = đang bị trả lại (N504)
+   *           j = created_at · k = khoi_phuc_luc (N158) · con_mo = đang bị trả lại · gui_lai = lúc GV gửi lại gần nhất (N504)
    *   loai 1: a = kind · b = status · c = performed_on · d = quyet_luc · e = violation_id · f = custom_name · g = created_at · h = hạn thẻ chờ · i = confirmed_at (N66)
    *           j = mo_luc (N159) · con_mo (N384)
    */
-  const vp = new Map<number, ViPhamEm[]>(), biTra = new Set<number>();
+  const vp = new Map<number, ViPhamEm[]>(), biTra = new Set<number>(), guiLai = new Map<number, string>();
   const xl = new Map<number, Map<number, XuLyEm>>();
   for (const r of cauViPhamXuLy(json)) {
     if (r.loai === 0) {
       const a = vp.get(r.student_id) ?? []; vp.set(r.student_id, a);
       if (r.con_mo) biTra.add(r.id);
+      if (r.gui_lai) guiLai.set(r.id, r.gui_lai);
       a.push({ id: r.id, category: r.a, categories: nhomViPham({ category: r.a, nhom_ds: r.i }), occurredOn: r.b, reportedOn: r.c, ghiNhanLuc: r.d ?? null, cycleId: r.cycle_id ?? null, classId: r.e ?? null, yeuCau: !!r.f, khongXuLy: r.g ?? null, vuotLuat: !!r.g && !!r.h,
         createdAt: r.j, khoiPhucLuc: r.k ?? null });
       continue;
@@ -290,6 +292,9 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
       yeuCau: v.yeuCau, khongXuLy: v.khongXuLy, vuotLuat: v.vuotLuat,
       dungLuuTru: !!g.ketThuc || (truocQl(v.reportedOn) && !coXuLySau.has(v.id)),
       ...(chuoi.length && v.cycleId != null && !trongChuoi.has(v.cycleId) ? { loTrinhCu: true } : {}), xuLy: theoVp.get(v.id) ?? [] }));
+    /* N504: vi phạm còn ở GV thì theo lần gửi lại mới nhất của HV — GV gửi lại từng vi phạm một, việc không đỏ vì vi phạm chưa gửi. */
+    const guiMoi = vao.map((v) => guiLai.get(v.id)).filter((x): x is string => !!x).sort().pop() ?? null;
+    if (guiMoi) for (const v of vao) v.guiLai = ngayVN(biTra.has(v.id) ? guiMoi : guiLai.get(v.id) ?? null);
     const bb = batBuocTu(vao);
     const mocLop = [g.batDau?.slice(0, 10), quayLai.get(sid)?.slice(0, 10)].filter((x): x is string => !!x).sort().pop() ?? null;
     const dd = xlTinh.filter((m) => (m.status === 'cho_duyet' || m.status === 'da_duyet') && !m.thayCho
