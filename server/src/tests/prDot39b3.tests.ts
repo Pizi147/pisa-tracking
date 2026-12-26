@@ -282,6 +282,7 @@ export async function runPrDot39b3Tests(t: any) {
   const qd = (id: number) => { const l = one('SELECT trang_thai, tuan_bat_dau, ly_do_huy, huy_luc FROM lenh_chuyen_lop WHERE id = ?', id); return [l.trang_thai, l.tuan_bat_dau, l.ly_do_huy, !!l.huy_luc]; };
   const st = () => one('SELECT status FROM students WHERE id = ?', goc.sid).status;
   const quet = (ngay: string) => { sang(ngay); lenh.thiHanhLenhDenHan(ngay); xoaNho(); };
+  const tinHuy = (id: number) => all('SELECT user_id, body FROM notifications WHERE dedup_key = ?', `lenh_huy:${id}`).map((r) => [r.user_id, r.body]);
   /** Mọi cách HV Tạm dừng quay lại học vào ngày 15/02/27 (thứ Hai). */
   const CACH: [string, () => void][] = [
     ['bấm tay, lớp cũ', () => quayLai('2027-02-15')],
@@ -291,12 +292,13 @@ export async function runPrDot39b3Tests(t: any) {
     ['đổi trạng thái ở hồ sơ', () => { sang('2027-02-15'); thv.doiTrangThai(QL, goc.sid, { status: 'active', date: '2027-02-15' }); xoaNho(); }],
   ];
 
-  for (const huong of ['bao_luu', 'dung_hoc']) check(`39b3-14 · Quyết định ${huong} đã tới tuần: quay lại học cách nào HV cũng đang học, quyết định bị bỏ, lượt quét sau không đưa HV đi`, () => {
+  for (const huong of ['bao_luu', 'dung_hoc']) check(`39b3-14 · Quyết định ${huong} đã tới tuần: quay lại học cách nào HV cũng đang học, quyết định bị bỏ, lượt quét sau không đưa HV đi; người ra quyết định có tin (N503)`, () => {
     for (const [ten, lam] of CACH) thu('2027-01-04', () => {
       don();
       const id = raQuyetDinh(huong, '2027-01-11');
       tamDung('2027-01-04'); lam();
       bang([st(), qd(id)], ['active', ['huy', '2027-01-11', 'HV đã quay lại học', true]], ten);
+      bang(tinHuy(id), [[P.admin.userId, 'HV đã quay lại học']], `${ten}, chuông`);
       quet('2027-02-22');
       bang(st(), 'active', `${ten}, sau lượt quét`);
     })();
@@ -318,7 +320,14 @@ export async function runPrDot39b3Tests(t: any) {
     bang([st(), qd(id)[0], one(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, goc.sid).class_id], ['active', 'da_chuyen', B], 'chuyển lớp');
   }));
 
-  check('39b3-17 · Hoàn tác Quay lại học: HV Tạm dừng, quyết định lại chờ đúng tuần cũ; kể cả máy chạy hẹn, quá 15 phút, hoặc hạn đã có người đổi sau; lượt quét sau không đưa HV đi', () => {
+  check('39b3-17 · Người ra quyết định tự cho HV quay lại: không tự báo cho mình', thu('2027-01-04', () => {
+    don();
+    const id = raQuyetDinh('bao_luu', '2027-01-11');
+    tamDung('2027-01-04'); quayLai('2027-02-15', {}, P.admin);
+    bang([qd(id)[0], tinHuy(id)], ['huy', []], 'chuông');
+  }));
+
+  check('39b3-18 · Hoàn tác Quay lại học: HV Tạm dừng, quyết định lại chờ đúng tuần cũ, tin huỷ gỡ; kể cả máy chạy hẹn, quá 15 phút, hoặc hạn đã có người đổi sau; lượt quét sau không đưa HV đi', () => {
     const muon = () => { chay(`UPDATE ghi_dao SET luc = '2020-01-01T00:00:00.000Z'`); };
     const doiSau = () => { chay(`UPDATE case_interventions SET action_due = '2027-03-25' WHERE case_id = ?`, goc.id); };
     for (const [ten, lam] of [...CACH.filter(([t]) => t !== 'sang lớp khác'), ['bấm tay, quá 15 phút', () => { quayLai('2027-02-15'); muon(); }], ['Lộ trình mới, quá 15 phút', () => { quayLai('2027-02-15', { cach: 'lo_trinh_moi' }); muon(); }],
@@ -327,7 +336,7 @@ export async function runPrDot39b3Tests(t: any) {
       const id = raQuyetDinh('bao_luu', '2027-01-11');
       tamDung('2027-01-04'); lam();
       thv.hoanTacQuayLai(QL, goc.sid); xoaNho();
-      bang([st(), qd(id)], ['inactive', ['cho', '2027-01-11', null, false]], ten);
+      bang([st(), qd(id), tinHuy(id)], ['inactive', ['cho', '2027-01-11', null, false], []], ten);
       quet('2027-02-22'); bang([st(), qd(id)[0]], ['inactive', 'cho'], `${ten}, sau lượt quét`);
       quayLai('2027-02-24'); bang([st(), qd(id)[0]], ['active', 'huy'], `${ten}, quay lại lần nữa`);
     })();

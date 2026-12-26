@@ -399,7 +399,7 @@ export function setStudentStatus(
     const caseVe = status === 'active' && s.status === 'inactive' ? khoiPhucCaseRac(p.userId, (viecTrangThaiCuoi(studentId)?.after as any)?.dongLuuTru?.thungRac) : [];
     /* PR-SOS (K3-41): Quay lại học → hạn Case tính lại từ ngày quay lại. */
     const hanDoi = status === 'active' && s.status === 'inactive' ? datLaiHanCase(studentId, date) : [];
-    const lenhBo = status === 'active' && s.status === 'inactive' ? boQuyetDinhNghi(studentId, date) : null;   // Đợt 39b-3 (N499)
+    const lenhBo = status === 'active' && s.status === 'inactive' ? boQuyetDinhNghi(studentId, date, p.userId) : null;   // Đợt 39b-3 (N499)
     let dongCase: ChupCaseDong[] = []; let rutTinHieu: number[] = [];
     if (status === 'finished') {
       const cs = closeCasesBySystem({ actorUserId: p.userId, studentId, reason: 'course_ended', on: date });
@@ -581,7 +581,7 @@ export function hocLai(p: Principal, studentId: number, o: {
       }
     }
     const hanDoi = datLaiHanCase(studentId, date);
-    const lenhBo = boQuyetDinhNghi(studentId, date);   // Đợt 39b-3 (N499)
+    const lenhBo = boQuyetDinhNghi(studentId, date, p.userId);   // Đợt 39b-3 (N499)
     /* CV-LOI: Học lại (lớp mới hoặc khôi phục lớp cũ) — Case chưa có người phụ trách của em gán theo lớp đang học, cùng giao dịch. */
     ganChuCaseThieu({ studentIds: [studentId], actorId: p.userId, luc: nowIso(), ngay: date });
     const journeyId = addJourney({
