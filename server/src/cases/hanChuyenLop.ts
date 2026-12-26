@@ -59,7 +59,7 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
 }
 
 /** Đợt 39b-3: bảng · các cột hạn mà một lượt đổi lớp / quay lại học đặt. */
-const COT_DOI = { xac_nhan: ['sos_cases', ['han_xac_nhan']], them_pa: ['sos_cases', ['han_them_pa']], pa: ['case_interventions', ['action_due', 'ky_4_tuan_tu']], mini_test: ['mini_test', ['ngay_du_kien', 'han']] } as const;
+const COT_DOI = { /* trước `pa`: Hoàn tác gỡ lần kéo mốc sau cùng trước. */ pa_moc: ['case_interventions', ['action_due', 'followup_due']], xac_nhan: ['sos_cases', ['han_xac_nhan']], them_pa: ['sos_cases', ['han_them_pa']], pa: ['case_interventions', ['action_due', 'ky_4_tuan_tu']], mini_test: ['mini_test', ['ngay_du_kien', 'han']] } as const;
 type GiaTri = string | null;
 /** Một dòng đổi hạn: loại · id · giá trị các cột trước · sau. */
 export type HanDoi = [keyof typeof COT_DOI, number, GiaTri[], GiaTri[]];

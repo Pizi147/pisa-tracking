@@ -16,6 +16,9 @@ export async function runPrDot39b3Tests(t: any) {
   const thv: any = await import('../students/trangThaiHv.ts');
   const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
+  const mg: any = await import('../migrate/prDot35Pa4Tuan.ts');
+  const week: any = await import('../platform/week.ts');
+  const { chayHenNgay, tx } = await import('../db.ts');
   const { chenPa }: any = await import('../cases/taoPa.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
@@ -28,8 +31,15 @@ export async function runPrDot39b3Tests(t: any) {
   const chay = (sql: string, ...a: unknown[]) => { conn.prepare(sql).run(...a); xoaNho(); };
   const NGAY_GOC = getConfig('demo_date');
   const sang = (ngay: string) => { setConfig('demo_date', ngay); xoaNho(); };
-  const thu = (homNay: string, fn: () => void) => () => {
+  const CUON = new Error('cuộn lại');
+  /** `that`: mở giao dịch bằng `tx` như máy chủ thật, việc hẹn trước COMMIT (điền mốc PA…) chỉ chạy khi gọi `chayHenNgay`. */
+  const thu = (homNay: string, fn: () => void, that = false) => () => {
+    if (that) { try { tx(() => { chuanBi(homNay, fn); throw CUON; }); } catch (e) { if (e !== CUON) throw e; } finally { donDep(); } return; }
     conn.exec('BEGIN IMMEDIATE');
+    try { chuanBi(homNay, fn); } finally { conn.exec('ROLLBACK'); donDep(); }
+  };
+  const donDep = () => { setConfig('demo_date', NGAY_GOC); ch.xoaNhoHan(); xoaNho(); };
+  const chuanBi = (homNay: string, fn: () => void) => {
     const chanCu = cases.kyGhi.chan; cases.kyGhi.chan = true;
     try {
       conn.exec(`DELETE FROM cau_hinh_phien_ban WHERE loai = 'han_mac_dinh'`);
@@ -37,7 +47,7 @@ export async function runPrDot39b3Tests(t: any) {
       for (const [luc, kyTuan] of [['2026-12-22', 2], ['2026-12-26', 4]] as const) conn.prepare(`INSERT INTO cau_hinh_phien_ban (loai, du_lieu, tao_luc) VALUES ('han_mac_dinh', ?, ?)`)
         .run(JSON.stringify({ ...han.HAN_MAC_DINH_GOC, ghi_kq_pa: { kyTuan, thu: 5 } }), `${luc}T17:00:00.000Z`);
       ch.xoaNhoHan(); sang(homNay); fn();
-    } finally { cases.kyGhi.chan = chanCu; conn.exec('ROLLBACK'); setConfig('demo_date', NGAY_GOC); ch.xoaNhoHan(); xoaNho(); }
+    } finally { cases.kyGhi.chan = chanCu; }
   };
 
   const tenBang = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).map((r) => r.name as string).filter((b) => !['audit_logs', 'ghi_dao', 'demo_config', 'moc_he_thong'].includes(b));
@@ -117,6 +127,14 @@ export async function runPrDot39b3Tests(t: any) {
     const no = d.paKyCua({ kind: 'self_study', action_due: '2027-02-04', started_date: '2026-12-07', cycle_started_on: '2027-01-05', ky_4_tuan_tu: '2027-03-08' });
     bang([d.kyGhiKetQua('2027-02-04', '2027-03-10', no), d.hanKqPaHieuLuc({ kind: 'self_study', action_due: '2027-02-04', started_date: '2026-12-07', cycle_started_on: '2027-01-05', ky_4_tuan_tu: '2027-03-08' }, '2027-03-10')],
       [d.kyGhiKetQua('2027-02-04', '2027-03-10', { ...no, ky4Tu: '2027-01-05' }), '2027-04-08'], 'kỳ đang nợ: chữ kỳ như trước, quá 30 ngày thì kỳ mới');
+  }));
+
+  check('39b3-2c · PA cũ có hạn rơi thứ Hai (dữ liệu thật: 12/10/26): migrate không để mốc rơi thứ Hai, mở lại PA thì hạn tính như trước, không thành "vừa tính lại lưới"', thu('2026-12-26', () => {
+    const id = pa('2026-10-08', '2026-10-12');
+    mg.dienKy4Tuan(conn, '2026-12-26', [id]);
+    const r = iv(id), p = d.paKyCua(r);
+    bang([r.ky_4_tuan_tu, d.tinhLai(r.ky_4_tuan_tu), d.hanKyGhiKetQua(p.batDau, null, p.soBuoi, p.moc, p.ky4Tu), d.hanKyGhiKetQua(p.batDau, '2026-12-26', p.soBuoi, p.moc, p.ky4Tu), d.hanGhiBu('2026-10-12', '2026-12-26', p).length],
+      ['2026-12-22', false, '2026-10-20', '2027-01-21', 6], 'mốc, hạn đầu, hạn kế, số kỳ đã lỡ');
   }));
 
   check('39b3-3 · Đổi lớp sang GV khác: Case ở lại GV cũ tới kỳ cuối, hạn và lưới của kỳ đó không đổi; GV mới nhận thì 4 tuần từ tuần nhận, kỳ sau cũng vậy', thu('2027-01-13', () => {
@@ -204,6 +222,25 @@ export async function runPrDot39b3Tests(t: any) {
       bang([hm(id), ghi(id)], [['2027-03-25', '2027-02-22'], '2027-04-22'], 'quay lại lần nữa');
     })();
   });
+
+  check('39b3-9c · Quay lại học dời lịch MT, mốc PA "đến lúc thi" đi theo và kéo hạn lần nữa: Hoàn tác vẫn trả đúng hạn, mốc PA, mốc lưới', thu('2027-01-04', () => {
+    don();
+    const id = pa('2026-12-07', '2027-01-05', { ky_4_tuan_tu: '2027-01-05', preset: 1, confirmed_at: '2026-12-07T03:00:00.000Z', moc_quy_che: 'until_exam' });
+    const w = week.ensurePeriod('2027-01-25').id, mt = one(`SELECT a.id FROM assessment_attempts a JOIN sos_cases sc ON sc.id = ? AND a.cycle_id = sc.cycle_id WHERE a.kind = 'mock' AND a.status != 'cancelled' ORDER BY a.attempt_no DESC LIMIT 1`, goc.id).id;
+    chay(`DELETE FROM assessment_scores WHERE attempt_id = ?`, mt);
+    chay(`UPDATE assessment_attempts SET status = 'planned', planned_period_id = ? WHERE id = ?`, w, mt);
+    chay(`UPDATE attempt_skills SET planned_period_id = ?, sit_status = 'scheduled', required = 1 WHERE attempt_id = ?`, w, mt);
+    chay(`UPDATE learning_cycles SET exam_date = NULL, exam_month = NULL, exam_period_id = NULL WHERE id = (SELECT cycle_id FROM sos_cases WHERE id = ?)`, goc.id);
+    sosAuto.dienMocQuyChe({ studentIds: [goc.sid] });
+    chay(`UPDATE case_interventions SET action_due = '2027-01-05' WHERE id = ?`, id);
+    const ba = (r: any) => [r.action_due, r.followup_due, r.ky_4_tuan_tu], truoc = ba(iv(id));
+    bang(truoc[1], '2027-01-31', 'tiền đề: mốc = hết tuần MT cuối');
+    tamDung('2027-01-04'); quayLai('2027-01-18'); chayHenNgay(); xoaNho();
+    bang(ba(iv(id)), ['2027-02-18', '2027-02-14', '2027-01-05'], 'tiền đề: lịch, mốc dời hai tuần, hạn theo mốc mới');
+    thv.hoanTacQuayLai(QL, goc.sid); xoaNho();
+    const r = JSON.parse(one(`SELECT du_lieu FROM thung_rac WHERE loai = 'case' AND khoi_phuc_luc IS NULL AND hoc_vien_id = ? ORDER BY id DESC LIMIT 1`, goc.sid).du_lieu).ban.find((b: any) => b.bang === 'case_interventions').dong.find((x: any) => x.id === id);
+    bang(ba(r), truoc, 'Hoàn tác');
+  }, true));
 
   check('39b3-9b · Quay lại sang lớp khác rồi Hoàn tác: mọi bảng như trước', thu('2027-01-04', () => {
     don(); pa(K0, K1); tamDung('2027-01-04'); sang('2027-02-17');

@@ -11,7 +11,7 @@ import { can, classScopeSql, laAdminCua, nhomXuLy, quyenHoanTac, quyenTamXuLy, q
 import { addJourney, ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
 import { CASE_THAT, NOT_UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
-import { datLaiHanCase } from '../cases/sosAuto.ts';
+import { datLaiHanCase, dienMocSauNghi } from '../cases/sosAuto.ts';
 import { ghiHanDoi } from '../cases/hanChuyenLop.ts';
 import { chotHanXuLy, nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
 import { entryBandsOf, kckCuaLuot, scoresOf, skipsOf } from '../fasttrack/attempts.ts';
@@ -423,6 +423,7 @@ export function setStudentStatus(
     /* N198 ⑧: Quay lại học → MT chưa thi từ tuần dừng dời sau đúng số tuần nghỉ (Hoàn tác trả lại — `dichLich` trong nhật ký). */
     const dichLich = status === 'active' && s.status === 'inactive'
       ? dichLichSauNghi(p.userId, studentId, ngayCuoi(studentId, 'pause')!, date) : [];
+    if (dichLich.length && hanDoi.length) hanDoi.push(...dienMocSauNghi(studentId));
     ghiNhatKy({ actorUserId: p.userId, action: 'student.status', entityType: 'student', entityId: studentId,
       entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' || (status === 'finished' && !ghiDanhDung) ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}), ...(caseVe.length ? { caseVe } : {}), ...(hanDoi.length ? { hanDoi } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.buocTiep ? { buocTiep: true } : {}) } });
     /* S5 N177: Kết thúc học bình thường → chỉ chuông GVCN · TVV · BPXL (không việc). Lộ trình mới (`giuViec`) không phải kết thúc thật. */

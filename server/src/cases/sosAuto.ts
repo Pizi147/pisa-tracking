@@ -606,7 +606,7 @@ export const mocTheoMtCuoi = (chuNhatMtCuoi: string | null | undefined, ngayXacN
  * dời MT cuối thì mốc đi theo. Ghi ở ĐƯỜNG GHI lịch (`henDienMoc`, logic-cham-case PR2) + hàm đêm `doi-chieu-so` + migrate `prOv13a`; đường đọc (Công việc) chỉ `keHoachMocQuyChe`, không ghi (PR3).
  * `keHoachMocQuyChe` CHỈ ĐỌC; `dienMocQuyChe` ghi đúng các dòng đó. `theo`: tập Case, mọi Case của một em, hoặc mọi PA (`tatCa`).
  */
-export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; studentIds?: readonly number[]; tatCa?: boolean }): { id: number; moc: string; span: string; han: string | null }[] {
+export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; studentIds?: readonly number[]; tatCa?: boolean }): { id: number; moc: string; span: string; han: string | null; /** hạn, mốc đang có */ cu: [string | null, string | null] }[] {
   const conn = db();
   /* N331: PA của GV được kéo theo MT mới cũng có `moc_tu_luot`; PA "Được thay" chờ Kết quả cuối giữ mốc. */
   const dk = `(iv.preset = 1 OR iv.moc_tu_luot IS NOT NULL) AND iv.status = 'started' AND iv.closed_reason IS NULL AND ((iv.followup_due IS NULL AND iv.moc_quy_che = 'until_next_mt') OR iv.moc_quy_che = 'until_exam')`;
@@ -619,10 +619,10 @@ export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?
     rows.push(...conn.prepare(`${CHON_MOC} WHERE sc.student_id IN (SELECT value FROM json_each(?)) AND sc.status != 'done' AND ${dk}`).all(JSON.stringify(theo.studentIds)) as any[]);
   }
   theoLo([...(theo.caseIds ?? [])], (lo, ph) => { rows.push(...conn.prepare(`${CHON_MOC} WHERE iv.case_id IN (${ph}) AND ${dk}`).all(...lo) as any[]); });
-  const ra: { id: number; moc: string; span: string; han: string | null }[] = [];
+  const ra: ReturnType<typeof keHoachMocQuyChe> = [];
   for (const iv of rows) {
     const moc = mocTuDong(iv, iv.moc_quy_che, iv.started_date ?? iv.cycle_started_on ?? demoToday());
-    if (moc && moc !== iv.followup_due && !ra.some((r) => r.id === iv.id)) ra.push({ id: iv.id, moc, span: iv.moc_quy_che, han: hanKhiDoiMoc(iv, { ...iv, followup_due: moc }, demoToday()) });
+    if (moc && moc !== iv.followup_due && !ra.some((r) => r.id === iv.id)) ra.push({ id: iv.id, moc, span: iv.moc_quy_che, han: hanKhiDoiMoc(iv, { ...iv, followup_due: moc }, demoToday()), cu: [iv.action_due ?? null, iv.followup_due ?? null] });
   }
   return ra;
 }
@@ -755,6 +755,12 @@ export function datLaiHanCase(studentId: number, homNay: string, quayLai = true)
     ...docMiniTest().map((m): HanDoi => ['mini_test', m.id, [m.ngay_du_kien, m.han], [muon(m.ngay_du_kien, homNay), muon(m.han, addDays(homNay, HAN_HANG.mini_test))]]),
   ];
   ghiHanDoi(ds);
+  return ds;
+}
+/** Đợt 39b-3: quay lại học dời lịch MT → mốc PA quy chế đi theo và kéo hạn lần nữa. Điền ngay, không chờ COMMIT (`henDienMoc`), để nhật ký giữ được trước, sau cho Hoàn tác. */
+export function dienMocSauNghi(studentId: number): HanDoi[] {
+  const ds = keHoachMocQuyChe({ studentIds: [studentId] }).map((r): HanDoi => ['pa_moc', r.id, r.cu, [r.han, r.moc]]);
+  if (ds.length) ghiHanDoi(ds);
   return ds;
 }
 
