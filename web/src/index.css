@@ -1505,11 +1505,12 @@
   /* Đợt 40a-2 (khung v75 màn 3, N495 ⑬): nút ghi vắng — nói trước kết quả. Ở lưới lớp thường nó, và "✓ Đã lưu · Hoàn tác", đứng đúng chỗ "/ tổng" của cặp ô
      (`.o-canh` phủ lên, ô tổng chỉ trong suốt nên Tab vẫn sang được); ở hộp Fast Track nó ở chân hộp. */
   .nut-vang { height: 32px; padding: 0 10px; border: 1px solid var(--os-vang-vien); border-radius: var(--bo-6); background: var(--os-vang-nen);
-    color: var(--os-vang-chu); font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
+    color: var(--os-vang-chu); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
   .nut-vang:hover { border-color: var(--os-vang-chu); }
   .che-tong > span:first-child > :is(span, input:last-child) { opacity: 0; }
   .o-canh { position: absolute; inset: 0 -2px 0 51px; z-index: 1; height: auto; padding: 0; font-size: 12px; line-height: 14px; white-space: normal; text-wrap: balance; text-align: center; }
-  .o-da-luu { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; white-space: nowrap; pointer-events: none; }
+  :lang(en) .nut-vang.o-canh { font-size: 11px; letter-spacing: -.02em; }
+  .o-da-luu { left: 46px; right: -4px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; white-space: nowrap; pointer-events: none; }
   .o-da-luu > * { font-size: 12px; line-height: 16px; font-weight: 600; }
   .o-da-luu > button { pointer-events: auto; }
   /* Bảng nửa màn: nửa phải của ô chỉ còn ~48 px, ⋯ gắn mép trên bên phải → nút Vắng nằm dưới ⋯; vừa lưu thì ✓ ở chỗ tổng, "Hoàn tác" gắn mép trên bên trái. */

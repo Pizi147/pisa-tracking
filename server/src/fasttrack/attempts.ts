@@ -1707,16 +1707,17 @@ export function setSkillSkip(p: Principal, attemptId: number, skill: string, ski
     const a = loadAttempt(attemptId);
     const ctx = { classId: a.class_id, studentId: a.student_id };
     /* Người dùng tự xoá (không phải máy bỏ kỹ năng vắng 2 lần) một kỹ năng của lượt chưa chốt → sau khi xoá phải xét có chốt lượt không. */
+    let daXoaDiem = false;   // Đợt 40a-2: web biết để Hoàn tác trả cả điểm (`huy-diem` huy: false)
     const chuaChot = skipped && !opts.khongMockLai && !opts.khiTao && laLuotMt(a.kind) && !resultOf(a).chot;
     if (skipped && (opts.xoaDiem || (daXacNhan(CAU_XOA_DIEM) && duocBoKyNang(p, ctx)))) {
       if (!duocBoKyNang(p, ctx)) require_(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, ctx, 'Chỉ Head, Admin mới đổi được phạm vi kỹ năng của một đợt.');
-      xoaDiemCua(p, attemptId, entrySkillsOf(skill as AssessedSkill), reason?.trim() || 'Bỏ khỏi đợt');
+      daXoaDiem = xoaDiemCua(p, attemptId, entrySkillsOf(skill as AssessedSkill), reason?.trim() || 'Bỏ khỏi đợt');
     }
     const r = setSkillScope(p, attemptId, skill, !skipped, reason ?? null, opts);
     const sau = refreshOutcome(p, attemptId);
     /* Đợt 35d: xoá kỹ năng trống cuối cùng = máy chốt lượt, có thể mở SOS → hỏi (chưa đồng ý thì cả giao dịch lùi, không gì được ghi). */
     if (chuaChot && sau?.chot && sau.scoredRequired > 0) canXacNhan('Lượt đủ điểm, máy sẽ chốt kết quả. Vẫn xoá?', undefined, 'Xoá');
-    return r;
+    return daXoaDiem ? { ...r, daXoaDiem } : r;
   });
 }
 
@@ -1724,12 +1725,13 @@ export function setSkillSkip(p: Principal, attemptId: number, skill: string, ski
  * Xoá mọi ô CÓ ĐIỂM trong `o` (W1 + W2 …) qua `saveScore` — nhật ký RB-5 giữ giá trị cũ, xét SOS MỘT lần sau ô cuối: xét từng ô thì xoá xong W1 là Writing hết
  * band, Case W2 đóng như "đã đạt" và nhập lại điểm không mở lại được. Gọi trong tx của nơi gọi.
  */
-function xoaDiemCua(p: Principal, attemptId: number, o: readonly string[], lyDo: string) {
+function xoaDiemCua(p: Principal, attemptId: number, o: readonly string[], lyDo: string): boolean {
   const ds = scoresOf(attemptId).filter((s) => o.includes(s.skill) && ((s.band ?? null) !== null || (s.raw_score ?? null) !== null)).map((s) => s.skill);
-  if (!ds.length) return;
+  if (!ds.length) return false;
   const chiGhi = luotChiGhiDiem(attemptId, ds);   // N363: hỏi TRƯỚC khi xoá
   for (const k of ds) saveScore(p, attemptId, k, { rawScore: null, criteria: [null, null, null, null], lyDo }, undefined, { xetSau: true });
   refreshOutcome(p, attemptId, false, chiGhi);
+  return true;
 }
 
 /**
@@ -3176,7 +3178,8 @@ export function classScoreSheet(
     /* LG-5c: "GV chấm S" đầu cột đã chọn (người xem × lớp × đợt — `dotGvCham`), 1 câu theo khoá chính. */
     gvChamCot: docGvChamCot(p, classId, dotGvCham(period?.id ?? null, attempts.map((a) => a.attempt_no as number))),
     /* Chủ SP 26/11: cờ quyền cho ⋯ đầu hộp chấm (Dời lịch · Huỷ điểm — `thaoTacKyNang`, một nguồn với hồ sơ Mock); máy chủ vẫn kiểm lại ở từng đường lưu. */
-    quyen: { canPlan: choSuaLichTest(p, { classId }), laGvcn: isCoreTeacherOf(p, classId), diem: !laBpxlXepLich(p, { classId }) },
+    quyen: { canPlan: choSuaLichTest(p, { classId }), laGvcn: isCoreTeacherOf(p, classId), diem: !laBpxlXepLich(p, { classId }),
+      boKyNang: duocBoKyNang(p, { classId }) },   // Đợt 40a-2: ⋯ "Xoá {kỹ năng} khỏi {đợt}"
   };
   /* N71 · Q2: GV cũ — môn có ô họ giữ lúc thi (`canEdit` từng ô) vào `editableSkills`: nút "Nhập điểm" / "Lưu · bài tiếp" như GV đang dạy. */
   if (p.phanCongCu?.length) {

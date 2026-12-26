@@ -69,4 +69,43 @@ export async function runPrDot40a2Tests(t: YThucTestKit) {
     assert(/cu\[0\] !== null \|\| r\?\.tuDong\) return undefined/.test(lt), 'lần lưu có hệ quả: không nút Hoàn tác');
     assert(/thongBaoVang\(/.test(lt) && /key: `xoa-diem:/.test(lt) && /key: `huy-diem:/.test(lt), 'toast vắng, xoá, huỷ giữ');
   });
+
+  // ---------------------------------------------------------------- Việc 10: hộp chấm Fast Track
+  const { classScoreSheet }: any = await import('../fasttrack/attempts.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  check('D40a2-3a · cờ boKyNang của lưới Fast Track: Head, Admin đúng chi nhánh có; GVCN, GV bộ môn, BPXL, Admin chi nhánh khác không', () => {
+    const lop = one("SELECT id, branch_id cn FROM classes WHERE code = 'MB FT 101'");
+    const admin = (dung: boolean) => one(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id AND r.key = 'office_admin' WHERE ur.status = 'active' AND ur.branch_id ${dung ? '=' : '!='} ?
+      AND NOT EXISTS (SELECT 1 FROM user_roles k JOIN roles z ON z.id = k.role_id WHERE k.user_id = ur.user_id AND k.status = 'active' AND (k.branch_id IS NULL OR (k.branch_id = ?) != ?)) LIMIT 1`, lop.cn, lop.cn, dung ? 1 : 0)?.id;
+    const bpxl = one("SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id AND r.key = 'scheduler' WHERE ur.status = 'active' LIMIT 1").id;
+    /* Người không mở được lưới của lớp (403) cũng là không có cờ. */
+    const co = (p: any): boolean => { xoaNho(); try { return classScoreSheet(p, lop.id, null, TODAY).quyen.boKyNang === true; } catch (e: any) { assert(e?.status === 403, String(e)); return false; } };
+    assert(admin(true) && admin(false), 'bộ thử cần Admin MB và Admin chi nhánh khác');
+    for (const [ten, p, ra] of [['Head MB', P.mbManager, true], ['Admin MB', loadPrincipal(admin(true)), true], ['GVCN', P.coreTeacher, false], ['GV bộ môn', P.subjectTeacher, false],
+      ['BPXL', loadPrincipal(bpxl), false], ['Admin chi nhánh khác', loadPrincipal(admin(false)), false], ['Head CP', P.cpManager, false]] as const) assert(co(p) === ra, `${ten}: ${co(p)}`);
+    assert('boKyNang' in classScoreSheet(P.coreTeacher, lop.id, null, TODAY).quyen, 'cờ phải có trong lưới');
+  });
+  check('D40a2-3b · web: chân hộp Vắng · Lưu · đóng · Lưu · bài tiếp; Vắng chỉ ở ô chưa có điểm, gõ điểm thì ẩn mà giữ chỗ; ⋯ có "Xoá {mon} khỏi {dot}" sau Huỷ điểm, chỉ khi có cờ', () => {
+    const hop = doc('web/src/modules/fasttrack/HopNhapDiemHop.tsx'), tt = doc('web/src/modules/cham/thaoTacO.tsx');
+    const chan = hop.slice(hop.indexOf('const chan = '), hop.indexOf('const menuDau')), than = hop.slice(hop.indexOf('const than = '), hop.indexOf('const chan = '));
+    const v = chan.indexOf('onClick={ghiVang}'), dg = chan.indexOf("t('Lưu · đóng')"), tiep = chan.indexOf("t('Lưu · bài tiếp ›')");
+    assert(v > 0 && v < dg && dg < tiep && !than.includes('ghiVang'), `thứ tự chân hộp ${[v, dg, tiep]}`);
+    assert(/nut-vang \$\{doiDiem \? 'invisible' : ''\}/.test(chan), 'đang gõ điểm: Vắng ẩn, giữ chỗ');
+    assert(/key: 'huy-diem'[^\n]*\n\s*\.\.\.\(thaoTac\?\.boKyNang \? \[\{ key: 'bo-ky-nang', nhan: t\('Xoá \{mon\} khỏi \{dot\}'/.test(hop), 'mục Xoá sau Huỷ điểm');
+    assert(/q\?\.boKyNang && tt !== 'khong-yeu-cau'/.test(tt), 'không cờ thì ẩn');
+  });
+  const { setSkillSkip }: any = await import('../fasttrack/attempts.ts');
+  const { huyDiemKn }: any = await import('../fasttrack/absence.ts');
+  check('D40a2-3c · Xoá kỹ năng đã có điểm khỏi MT rồi Hoàn tác (đúng hai lệnh web gửi) → kỹ năng về, điểm và band như trước; web có Hoàn tác ở toast', thu(() => {
+    const a = one("SELECT s.attempt_id id FROM assessment_scores s JOIN assessment_attempts a ON a.id = s.attempt_id AND a.kind = 'mock' AND a.status != 'cancelled' JOIN classes c ON c.id = a.class_id AND c.code = 'MB FT 101' WHERE s.skill = 'reading' AND s.raw_score IS NOT NULL ORDER BY a.id DESC LIMIT 1").id;
+    const xem = () => { xoaNho(); const s = one("SELECT raw_score r, band b FROM assessment_scores WHERE attempt_id = ? AND skill = 'reading'", a), k = one("SELECT required q FROM attempt_skills WHERE attempt_id = ? AND skill = 'reading'", a); return [s?.r ?? null, s?.b ?? null, k?.q ?? 1].join(); };
+    const truoc = xem();
+    const r = setSkillSkip(P.mbManager, a, 'reading', true, 'thử', { xoaDiem: true });
+    assert(r.daXoaDiem === true, 'máy chủ phải báo đã xoá điểm để web trả lại đúng điểm');
+    assert(xem() !== truoc && xem().endsWith(',0'), `sau xoá ${xem()}`);
+    setSkillSkip(P.mbManager, a, 'reading', false); huyDiemKn(P.mbManager, a, 'reading', false);
+    assert(xem() === truoc, `trước ${truoc}, sau Hoàn tác ${xem()}`);
+    const hop = doc('web/src/modules/fasttrack/HopThaoTacMt.tsx');
+    assert(/tt === 'bo-ky-nang' \? \{[^\n]*nhan: t\('Hoàn tác'\), onBam: \(\) => void traLaiKn\(\)/.test(hop) && /skip`, \{ skipped: false \}/.test(hop), 'toast Xoá phải có Hoàn tác');
+  }));
 }

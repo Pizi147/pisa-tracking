@@ -98,10 +98,10 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(/\.luoi-thuong:not\(\[data-pn\] \*\) td\[data-kn\] span:has\(> \[data-phu-odiem\]\) > span:first-child:not\(:has\(input\)\) \{ line-height: 36px; \}/.test(docWeb('web/src/index.css')), 'cả hồ sơ lớp và Lịch Test');
   });
 
-  check('D26-3a · web: hộp Mock có nút "Vắng → …" ngay dưới ô, ⋯ không lặp "Vắng"; "Bỏ vắng, về …" ở ⋯ của cả ô tuần cũ và ô thi bù', () => {
+  check('D26-3a · web: hộp Mock có nút "Vắng → …" ở chân hộp (40a-2), ⋯ không lặp "Vắng"; "Bỏ vắng, về …" ở ⋯ của cả ô tuần cũ và ô thi bù', () => {
     const hop = docWeb('web/src/modules/fasttrack/HopNhapDiemHop.tsx');
     assert(d.chuBoVang('W2 SEP') === 'Bỏ vắng, về W2 SEP' && d.chuBoVang(null) === 'Bỏ vắng', 'chữ Bỏ vắng');
-    assert(/className="nut-vang".*onClick=\{ghiVang\}>\{chuNutVang\(nutVang, homNay\)\}/.test(hop), 'nút trong hộp');
+    assert(/className=\{`nut-vang .*onClick=\{ghiVang\}>\{chuNutVang\(nutVang, homNay\)\}/.test(hop), 'nút trong hộp');
     assert(/nhanVang && !nutVang \? \[\{ key: 'vang'/.test(hop), '⋯ không lặp "Vắng" khi hộp có nút');
     assert(/\(vang \|\| thiBu\) && cell\.daChot!\.goDuoc \? \[\{ key: 'bo-vang', nhan: chuBoVang\(/.test(hop), '"Bỏ vắng" ở ⋯ cả tuần thi bù');
     assert((hop.match(/t\('Bỏ vắng'\)/g) ?? []).length === 0, 'không còn nút "Bỏ vắng" thứ hai trong thân hộp');
