@@ -71,7 +71,7 @@ Số chuông, tính trên bản chép dữ liệu thật (đã xoá), tin từ 2
 | F3 | Gọi thẳng API: người ngoài việc 403; gợi ý bỏ HV không xem được. | 39D-10, 39D-11, `prRa27Quyen` |
 
 ## [XM] cho PTA
-1. Head không còn chỗ thêm người theo dõi đầu tiên cho việc Chấm và Báo cáo PH, vì ô trống đã ẩn. Hai việc này cũng không giao được từ ô đó nữa.
+1. (đã sửa sau khi PTA rà) Head không còn chỗ thêm người theo dõi đầu tiên cho việc Chấm và Báo cáo PH, vì ô trống đã ẩn.
 2. Người biết việc con qua việc chính luôn nhận tin mở việc chính, kể cả khi họ xem được việc con. Làm vậy để không kiểm quyền từng người.
 3. GVCN đã tự bỏ theo dõi thì không nhận tin Họp vi phạm.
 4. Xếp lịch họp vẫn giữ N312 ②, không gửi thêm.
@@ -87,4 +87,10 @@ Số chuông, tính trên bản chép dữ liệu thật (đã xoá), tin từ 2
 - Head: + Task, chọn một HV rồi thêm HV thứ hai, xem ô Theo dõi; bỏ một người rồi thêm HV nữa, ô không đổi. Giao việc rồi mở lại xem đủ người.
 - TVV: + Task tự giao cho mình, ô Theo dõi trống.
 - GVCN xong một bước SOS: Head nhận một tin, bấm mở việc chính.
-- Head: Chấm, Báo cáo PH không có ô Theo dõi trống.
+- Head: Chấm, Báo cáo PH chưa ai theo dõi vẫn có ô "Thêm người"; thêm một người, bỏ, Hoàn tác.
+
+## Sau khi PTA rà (27/12, nhánh `phong/luot-4-ghep`)
+- Chấm, Báo cáo PH chưa ai theo dõi: người thêm được người theo dõi vẫn thấy ô với "Thêm người"; người khác vẫn ẩn (K11). Phép 39D-12, N251c-10. Người chấm cũng có quyền này nên GV cũng thấy ô trống ở việc của mình.
+- Số chuông tính lại trên bản chép (30 ngày, 8992 tin): thêm khoảng 790 tin, 9 %. Nhiều nhất là GĐCN thêm 54, Head thêm 40 tới 43, vì họ theo dõi mặc định mọi việc SOS của chi nhánh. Phần lớn là "Có kết quả" của Trao đổi với PH và họp. Không thấy hai tin trùng ý cho cùng việc chính trong một lần bấm, nên không gộp thêm.
+- Phép đếm lượt mạng (`prDot21a`, `prDot28a`, `prDot28b1`, `prDot28b2`, `prDot28d`) đỏ ở 7 chỗ vì chưa phiên nào chạy. Sửa ở gốc: Việc mới, đổi hạn, đổi người, sửa việc đã xong không đọc người của việc chính nữa (các tin này không tới họ); hai câu đọc người nhận đi chung một lượt.
+- Còn lại là đọc thêm có ích, nâng trần: Hoàn tác Bước tiếp 79 → 81, cập nhật việc tay 19 → 20, tạo việc con 27 → 31, duyệt hạn 25 → 26, Tình hình học tập 26 → 28, Nhắn tin 20 → 22, mở khung Trao đổi với PH 9 → 10. Riêng nhập một ô điểm sinh SOS 25 → 26 là của 41b.

@@ -1541,7 +1541,7 @@ function taoViecVh(p: Principal, input: {
       entityLabel: title,
     });
     /* Mọi câu ghi trên + câu đọc của tin, Khẩn, mã việc con kế: một lượt. */
-    docTruocGhi([...(input.assigneeUserId ? docTheoDoiLo('van_hanh', [id]) : []), ...(khan ? [() => coKhan('van_hanh', id)] : []), ...(noi?.con || dsCon.length ? [() => nextCode(conn, ma)] : [])]);
+    docTruocGhi([...(input.assigneeUserId ? docTheoDoiLo('van_hanh', [id], false) : []), ...(khan ? [() => coKhan('van_hanh', id)] : []), ...(noi?.con || dsCon.length ? [() => nextCode(conn, ma)] : [])]);
     /* N226 tạo gộp: một chuông "giao" mỗi người — người đã nhận ở lần gửi này (việc chính / việc con trước) thì bỏ qua (`daBao`). */
     if (input.assigneeUserId) {
       const nhan = baoTheoDoi('van_hanh', id, p.userId, { suKien: 'giao', tay: true, nhan: 'Việc mới', tieuDe: title, chiTiet: `Được giao cho ${docTen()} · hạn ${due ? hanTin(due, gio) : 'không hạn'}`, khoa: Number(nk.lastInsertRowid),
@@ -2062,7 +2062,7 @@ function suaViecVh(p: Principal, taskId: number, patch: {
       if (uMoi) themTheoDoiChinh(chinh, uMoi, p.userId, luc);   // N287 ④
     }
     /* Mọi câu ghi trên + câu đọc của tin: một lượt. */
-    if (doiNguoi || doiHan) docTruocGhi([...docTheoDoiLo('van_hanh', [taskId]), ...idNguoi(doiNguoi ? t.created_by : null).map((u) => () => laHieuLuc(u))]);
+    if (doiNguoi || doiHan) docTruocGhi([...docTheoDoiLo('van_hanh', [taskId], false), ...idNguoi(doiNguoi ? t.created_by : null).map((u) => () => laHieuLuc(u))]);
     if (doiNguoi) {
       /* N273 c15: người nhận (không phải người giao / quản lý) chuyển việc tay → người giao luôn được báo, kể cả đã bỏ theo dõi. */
       const baoGiao = viecTayVh(t) && !quanLyVh && !nguoiGiao && t.created_by && t.created_by !== p.userId && laHieuLuc(t.created_by, t.branch_id ?? null) ? [t.created_by as number] : [];

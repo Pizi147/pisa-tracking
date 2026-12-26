@@ -946,8 +946,8 @@ function nguoiNhanLo(loai: LoaiTheoDoi, ids: readonly number[]): { id: number; u
       UNION SELECT v.id, ${pt}, 1, 0 FROM ${BANG[loai]} v WHERE v.id IN (SELECT value FROM json_each(?2)) AND ${pt} IS NOT NULL AND ${CON_LAM(pt)}`)
     .all(loai, JSON.stringify(ids)) as { id: number; u: number; la: number; vc: number }[];
 }
-/** Đợt 28b: câu đọc của `baoTheoDoiLo` khai trước. */
-export const docTheoDoiLo = (loai: LoaiTheoDoi, ids: readonly number[]): (() => unknown)[] => [() => nguoiNhanLo(loai, ids), () => nhanTuChinh(loai, ids)];
+/** Đợt 28b: câu đọc của `baoTheoDoiLo` khai trước. `chinh` false: sự kiện không tới người theo dõi (giao, hạn, sửa) thì không đọc việc chính. */
+export const docTheoDoiLo = (loai: LoaiTheoDoi, ids: readonly number[], chinh = true): (() => unknown)[] => [() => nguoiNhanLo(loai, ids), ...(chinh ? [() => nhanTuChinh(loai, ids)] : [])];
 /** Việc con thuộc việc chính nào — câu con theo `j.value` (id việc con), cột (loại, id việc chính). */
 const TU_SOS = (tu: string) => `SELECT 'sos' AS l, x.attempt_id AS i FROM ${tu} AND x.attempt_id IS NOT NULL`;
 const CHINH_LO: Partial<Record<LoaiTheoDoi, string>> = {
@@ -992,15 +992,17 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
   if (!ds.length) return ra;
   const giu = new Set<string>();   // S8: "id:người" phụ trách — link tin `?viec=` của việc (`duongTinViec`) chỉ cho họ; người theo dõi / người giao mở ở Đang theo dõi
   const veCon = new Set<string>();   // theo dõi chỉ vì được giao việc con (hiếm) — chữ tin theo `kinVeCon`
-  for (const r of nguoiNhanLo(loai, ds.map((o) => o.id))) {
+  /* N499 ⑩: chỉ sự kiện người theo dõi được nhận (Có kết quả, Xong, Dừng, Bỏ). Hai câu đọc đi một lượt mạng. */
+  const ids = ds.map((o) => o.id), idChinh = ds.filter((o) => NHOM_SU_KIEN[o.suKien][1] !== 'bo').map((o) => o.id);
+  if (idChinh.length) docTruocGhi([() => nguoiNhanLo(loai, ids), () => nhanTuChinh(loai, idChinh)]);
+  for (const r of nguoiNhanLo(loai, ids)) {
     if (!ra.has(r.id)) ra.set(r.id, new Set());
     ra.get(r.id)!.add(r.u);
     if (r.la) giu.add(`${r.id}:${r.u}`);
     if (r.vc) veCon.add(`${r.id}:${r.u}`);
   }
   const tin: TinMoi[] = [], dau = new Map<string, { tin: TinMoi; viec: TinTheoDoi[]; noi?: string }>();
-  /* N499 ⑩: chỉ sự kiện người theo dõi được nhận (Có kết quả, Xong, Dừng, Bỏ). */
-  const tuChinh = nhanTuChinh(loai, ds.filter((o) => NHOM_SU_KIEN[o.suKien][1] !== 'bo').map((o) => o.id));
+  const tuChinh = nhanTuChinh(loai, idChinh);
   for (const o of ds) {
     const nhan = ra.get(o.id) ?? new Set<number>();
     for (const u of o.them ?? []) nhan.add(u);
@@ -1044,7 +1046,7 @@ const khungSua = (ms: number) => Math.floor(ms / 1_800_000);
 const chuongSua = (v: Viec, khoa: string) => (db().prepare(`SELECT title FROM notifications WHERE dedup_key = ? ORDER BY id DESC LIMIT 1`).get(`gv:${v.loai}:${v.id}:sua:${khoa}`) as { title: string } | undefined)?.title;
 const khoaSua = (p: Principal) => `${p.userId}:${khungSua(Date.now())}`;
 /** Đợt 28b: câu đọc của `baoSuaXong` khai trước. */
-export const docBaoSuaXong = (v: Viec, p: Principal): (() => unknown)[] => [() => chuongSua(v, khoaSua(p)), () => themMacDinh(v), ...docTheoDoiLo(v.loai, [v.id])];
+export const docBaoSuaXong = (v: Viec, p: Principal): (() => unknown)[] => [() => chuongSua(v, khoaSua(p)), () => themMacDinh(v), ...docTheoDoiLo(v.loai, [v.id], false)];
 export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
   const khoa = khoaSua(p), dau = `${p.fullName ?? 'Ai đó'} đã `;
   /* S8 (PTA 09/12): chuông gộp GIỮ đủ việc đã làm trong khung — "A đã sửa kết quả, bỏ hoàn thành · việc" (trước: chữ mới đè chữ cũ). MỘT câu đọc. */
@@ -2088,7 +2090,7 @@ export function docTruocGiaoViec(p: Principal, loai: LoaiGiao, id: number): void
   docTruocSauCong(() => { if (!docNguon(p, nheQ())) cuaGiaoViec(p, loai, id); }, () => [() => xemGiaoViec(p, loai, id), () => gvcnCuaEm(dong().student_id, demoToday()), () => docTheoDoiViec(loai, id, nhe().branchId), () => docMoTaViec(loai, id), () => docLanGiao(loai, id), () => docViecCon(loai, id), () => tepCuaNhieu(`gv_${loai}`, [id]),
     () => macDinhCua(nhe()), () => khoangTamDung([dong().student_id]), () => coTheHoanThanh(p, du()),
     () => { const v = du(); if (conSua(v) && coTheDoiNguoi(p, v)) timGhiDao(db(), LOAI_GHI_DAO, BANG[loai], id); },
-    ...docChaCuaLuot(() => dong().attempt_id, p, () => false), () => khungChinh(loai, nhe()),
+    ...docChaCuaLuot(() => dong().attempt_id, p, () => false), () => { const v = nhe(), k = khungChinh(loai, v); if (k && !v.row.attempt_id) nguoiViecChinh([k.id]); },
     () => viPhamCuaViec(p, loai, nheQ()), () => { const v = nheQ(), ds = xemYThucHv(p, v.studentId!) ? viPhamGoc(loai, v) : []; docPhCuaViPham(p, ds.map((x) => x.id), { consultant_user_id: v.tvv, student_id: v.studentId! }); }, () => { const v = nheQ(), l = lanXl(); if (l?.id && v.row.vi_pham_them != null) viPhamXuLy(l.id); },
     ...docQuyenMoTaLan(p, () => { const l = lanXl(); return l?.id ? { ...l, id: l.id } : null; }),
     () => { const r = dong(); if (r.trang_thai === 'mo' && r.han_chon && r.phoi_hop_id) deNghiBoCua([r.phoi_hop_id]); }],

@@ -2755,13 +2755,15 @@ export const TRAN_VUA_XONG = 30;   // đo hàm 10–13 câu mỗi vai (đường
  * Đợt 21 Việc 5 (N399): trần LƯỢT MẠNG một lần ghi qua Turso (giao dịch gộp `ghiGop`), đo ở prDot21a trên Turso giả. Ô điểm: mục tiêu ≤ 25 (đo 10–25; trước 88–168).
  * Lưu phân công một lớp (đo 50–60) và chuyển lớp một HV (đo 89–129) không có mục tiêu cứng: trần = số đo cao nhất + khoảng 15 %.
  */
-export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
+/* Đợt 41b: +1 lượt khi điểm sinh SOS, hỏi GVCN đã chọn chưa sau khi vừa ghi bước phối hợp (oDiem 25 → 26). */
+export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: 72, chuyenLop: 150,
   /* Đợt 28a Việc 2 (N437), đo ở prDot28a. */
   baoCaoPh: 5,
   /* Lưu lịch Test: mỗi kỹ năng ghi xong phải đọc lại hai lần (thứ tự MT, cờ còn ô chờ) nên không xuống dưới số này nếu không đổi thứ tự ghi. */
   lich: { 'một kỹ năng': 16, 'cả đợt': 24, 'có Hoàn tác': 30, 'kèm ghi chú': 27, 'bỏ một kỹ năng': 17, 'bỏ có Hoàn tác': 24, 'đưa lại': 17, 'kéo lượt sau': 20, 'xếp MT mới': 18, 'áp đề xuất': 27, 'xếp bài lớp thường': 54 },
   /* Bước tiếp: trần = số đo cao nhất. Mỗi Case đưa vào / trả khỏi Thùng rác tốn 3–8 lượt (cần id mới, cần biết dòng còn không); đổi lớp ngay là cả lần chuyển lớp + chụp Hoàn tác. */
-  buocTiep: { 'chọn': 75, 'Hoàn tác': 79, 'đổi': 52, 'hẹn': 9, 'Huỷ hẹn': 12, 'đổi lớp ngay': 95, 'Hoàn tác đổi lớp': 32, 'sửa ô': 24, 'gửi lại': 8 },
+  /* Đợt 39d (N499 ⑩): báo người theo dõi việc chính đọc thêm hai câu nối nhau: người của việc chính, ai còn làm (buocTiep Hoàn tác 79 → 81, viecTay cập nhật 19 → 20). */
+  buocTiep: { 'chọn': 75, 'Hoàn tác': 81, 'đổi': 52, 'hẹn': 9, 'Huỷ hẹn': 12, 'đổi lớp ngay': 95, 'Hoàn tác đổi lớp': 32, 'sửa ô': 24, 'gửi lại': 8 },
   /* Xác nhận PA: trần = số đo cao nhất. Câu trả lời là cả Case, đọc trong giao dịch (7–9 lượt đọc nối nhau); Thay / Giữ đọc lại PA và lịch sử vừa ghi. */
   /* Đợt 41b: +1 lượt đọc trước COMMIT, xét tin "GV đã chọn xong PA" cho TVV (33 → 34). */
   xacNhanPa: { 'xác nhận': 25, 'mở lại Case': 34 },
@@ -2770,7 +2772,7 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
   /* Kết quả PA: Thay còn thêm PA mới (`recordIntervention`, trả lời cả Case một lần nữa); lần cuối còn ghi Mini Test và khép Case. */
   ketQuaPa: { 'giữ nguyên': 21, 'Tutor': 17, 'Thay': 29, 'Kết thúc': 16, 'lần cuối': 23 },
   /* Việc 2g: trần = số đo cao nhất. Trạng thái HV gồm đóng / trả Case, chốt hạn Ý thức, việc Tạo kèm; chuyển lớp gộp từ Đợt 21. Vi phạm nhiều HV: `viPhamNhieu`. */
-  conLai: { trangThai: { 'Tạm dừng': 36, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 19 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } },
+  conLai: { trangThai: { 'Tạm dừng': 36, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 20 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } },
   /* Đợt 28d Việc 1, đo ở prDot28d: không tăng theo số HV; `vào lần xử lý` tăng theo số HV có lần còn dở. */
   viPhamNhieu: { 'ghi': 16, 'gửi lại': 7, 'bị từ chối': 7, 'vào lần xử lý': 25 },
   /* Đợt 28d Việc 2: đổi lựa chọn = đảo lần cũ + cả `updateResult` trong một giao dịch, nên cao hơn `ketQuaPa`; 10 lượt cuối là đọc lại cả Case để trả lời. */
@@ -2779,7 +2781,8 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
   /* Đợt 45 ý 13: Hoàn tác lần ghi kết quả PA, đo ở prDot45: 18–24 (trước 55–83). */
   hoanTacKetQua: 24,
   /* Tạo việc giao tay: trần = số đo cao nhất (kèm 5 việc con). Mỗi việc con 2 lượt: id của nó phải có trước khi ghi người theo dõi, nhật ký, tin. Việc con của việc SOS, Ý thức đọc việc chính trước, trong và sau lần lưu. */
-  taoViec: { 'một việc': 15, 'kèm việc con': 24, 'gửi lại': 9, 'việc con': 27 }, suaViec: { 'chữ, hạn': 13, 'đổi người': 18, 'Hoàn tác đổi người': 17, 'theo dõi, lặp': 13, 'duyệt hạn': 25, 'đổi chi nhánh': 14 } };
+  /* Đợt 39d (N494 ①): khung việc con trả về cả người theo dõi việc chính (việc con 27 → 31, duyệt hạn 25 → 26). */
+  taoViec: { 'một việc': 15, 'kèm việc con': 24, 'gửi lại': 9, 'việc con': 31 }, suaViec: { 'chữ, hạn': 13, 'đổi người': 18, 'Hoàn tác đổi người': 17, 'theo dõi, lặp': 13, 'duyệt hạn': 26, 'đổi chi nhánh': 14 } };
 
 /**
  * Đợt 24d lỗi 6: trần LƯỢT MẠNG lần mở đầu trang Học viên & Lớp (`GET /hoc-vien-lop`) qua Turso giả, vai cao nhất, dùng ở prDot20c DC-3.

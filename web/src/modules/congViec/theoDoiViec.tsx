@@ -48,8 +48,8 @@ export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
      có dữ liệu"); đã có người theo dõi thì vẫn hiện để bỏ được. Nhật ký của việc gom không nhắc Theo dõi, không có dòng nào thì không vẽ. */
   const gom = loai !== 'case';
   const lichSu = dongLichSuGiao(g, homNay ?? '').sort((a, b) => b.luc.localeCompare(a.luc));
-  /* N495 ⑮ (thay Đợt 3 · f, Đợt 7): Chấm và Báo cáo PH chưa ai theo dõi → không vẽ ô; Head xem đủ ở trang Test và Báo cáo. Đã có người thì ô vẫn hiện để bỏ được. */
-  const o = g && !(gom && !g.theoDoi.length) ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
+  /* N495 ⑮: Chấm và Báo cáo PH chưa ai theo dõi → ẩn ô trống, trừ người thêm được người theo dõi (K11: giữ chỗ thêm người đầu tiên). Đã có người thì ô vẫn hiện để bỏ được. */
+  const o = g && !(gom && !g.theoDoi.length && !g.coTheSuaTheoDoi) ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
   const nhatKy = g && !(gom && !lichSu.length) ? (
     <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={gom ? undefined : t('Người giao · Theo dõi · Lịch sử')}>
       <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />

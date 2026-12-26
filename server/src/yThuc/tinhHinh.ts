@@ -8,7 +8,7 @@
  *
  * Sửa / Rút khi chưa có kết quả (người gửi, QL); Hoàn tác ngay sau gửi (≤ 2 phút, chưa có kết quả) xoá hẳn. Mọi đổi ghi `writeAudit`.
  */
-import { DS_JSON, db, docNho, tx } from '../db.ts';
+import { DS_JSON, db, docNho, docTruocGhi, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, PERMISSIONS, addDaysIso, daQuaHan, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc } from '../../../shared/domain/index.ts';
 import { can, lopCnHet30, napTruocPhamVi, type Principal } from '../permissions.ts';
@@ -21,7 +21,7 @@ import { activeClassOf, canManageDiscipline, giuQuanYThuc, gvcnCuaEm, requireRec
 import { chotLeadBaoPh, coTheGhi } from './baoPhTvv.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
-import { baoTheoDoi, conLam, docViec, donViec, ghiLan, macDinhNhanTin, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { baoTheoDoi, conLam, docTheoDoiLo, docViec, donViec, ghiLan, macDinhNhanTin, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
 
@@ -238,6 +238,7 @@ export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }
   const traLoi = kiemChu(v.traLoi, 'Kết quả');
   tx(() => {
     db().prepare(`UPDATE tinh_hinh_hoc_tap SET tra_loi = ?, tra_loi_boi = ?, tra_loi_luc = ?, trang_thai = 'xong' WHERE id = ?`).run(traLoi, p.userId, nowIso(), id);
+    docTruocGhi([() => macDinhNhanTin(docViec('tinh_hinh', id)), ...docTheoDoiLo('tinh_hinh', [id])]);
     baoTheoDoi('tinh_hinh', id, p.userId, { suKien: 'ket_qua', tieuDe: `Tình hình học tập · ${r.full_name}`, chiTiet: traLoi, khoa: nowIso(), studentId: r.student_id, them: macDinhNhanTin(docViec('tinh_hinh', id)), boQua: [r.nguoi_gui] });   // người hỏi nhận tin riêng dưới
     if (r.nguoi_gui !== p.userId) {
       notify({ nhom: 'biet', userId: r.nguoi_gui, kind: 'tinh_hinh', title: `GVCN đã trả lời tình hình học tập · ${r.full_name}`, body: traLoi.slice(0, 120),
