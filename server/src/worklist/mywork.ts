@@ -6,7 +6,7 @@ import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, docTruoc, motLanTinh, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, loTutorDuoc, tenMon, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, laViecHocThuat, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, laChamCheo, vaoChamTest, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, loTutorDuoc, tenMon, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, laViecHocThuat, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { gioNay, demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -17,6 +17,7 @@ import { gioHanLo } from './hanGio.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
+import { boVi30, demChamTest, laChungCua, lopChamChung, lopNhapDiemDuoc } from '../cham/demChamTest.ts';
 import { viecBanGiao } from '../classes/banGiao.ts';
 import { viecBanGiaoGv } from '../classes/banGiaoGv.ts';
 import { coTheRaLenh } from '../classes/quyenChuyenLop.ts';
@@ -930,6 +931,7 @@ export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string
   for (const a of listAttempts(p, { studentId, chiDangHoc: true, chiConO: true }).rows as any[]) {
     if (a.status === 'cancelled') continue;
     for (const c of (a.myPendingDetail ?? []) as any[]) {
+      if (!vaoChamTest(c, mondayOfDate(today))) continue;
       dongs.push({ classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null, kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId,
         studentName: a.studentName, skill: c.skill, deadline: c.deadline, ownerId: p.userId, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null });
     }
@@ -980,12 +982,6 @@ export const hanGhiKetQuaToi = (today: string): string => addDays(today, 2);
  * GV-KIEM-ADMIN (PTA 15/11): tài khoản vừa Admin (`cham-diem`) vừa GV — phần Admin chỉ nhóm Chấm điểm (`phamViXemViec`), phần GV phải ĐỦ như GV thuần. Principal chỉ còn vai GV (bỏ grant Admin;
  * quyền cấp riêng giữ) để mọi `scopeFor` / `can` phía sau ra đúng phạm vi của GV, không rộng theo Admin.
  */
-/** Lớp người xem nhập điểm được ít nhất một kỹ năng (`can` SCORE_EDIT — cùng luật `mySkills` sinh ô "mine"), đọc bộ nhớ (`bangLop`, grants), 0 câu. */
-function lopNhapDiemDuoc(p: Principal): number[] {
-  const kn = [...new Set([...ENTRY_SKILLS, ...[...allProgrammes().values()].flatMap((x) => x.skills)])];
-  /* N71 · Q2: + lớp GV cũ còn bài thi chưa chấm (`giuOCu`) — ô nào của họ do `oCuaToi` quyết. */
-  return [...bangLop().keys()].filter((id) => giuOCu(p, id) || kn.some((skill) => can(p, PERMISSIONS.SCORE_EDIT, { classId: id, skill })));
-}
 const boVaiAdmin = (p: Principal): Principal => ({ ...p, roleKeys: p.roleKeys.filter((k) => k !== 'office_admin'), grants: p.grants.filter((g) => g.roleKey !== 'office_admin') });
 
 /** VAI-0 (N76b): việc TVV Lead TVV đang giữ (em chưa có TVV, chi nhánh mình) — cùng các hàm nhóm TVV, chỉ dòng của tôi. */
@@ -1174,14 +1170,14 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    */
   /* LOP-THUONG-QUYEN (chủ SP 08/11): + lớp thường — chỉ ô S của lượt MT0 (`listAttempts` `phamViCham` đọc lượt `mt0` ở các lớp này, `vaoChamS` lọc `laChamCheo`). */
   const lopCheo = new Set<number>(co('score') && (!tatCa || f.tachCuaToi)
-    ? [...lopFtChoGvSpeaking(p, today), ...lopMt0ChoGvSpeaking(p, today)].filter((id) => !f.cnCheo || f.cnCheo.includes(bangLop().get(id)?.branchId ?? -1)) : []);
+    ? [...lopChamChung(p, today)].filter((id) => !f.cnCheo || f.cnCheo.includes(bangLop().get(id)?.branchId ?? -1)) : []);
   /*
    * CV-SUA-1011 (chủ SP 10/11, thay T18 06/11 phần GVCN): GVCN không là GV Speaking KHÔNG còn dòng "Chấm Speaking" theo dõi bài S chéo quá hạn của lớp
    * mình ("lỗi này rất ngớ ngẩn cần phải bỏ ngay") — S chéo chưa chấm tính cho nhóm GV có S (sổ nghĩa vụ). Việc chỉ của người chấm được (`lopCheo`).
    */
   const tuanHomNay = mondayOfDate(today);
   /** Ô S Mock vào việc Chấm Speaking của người xem: lớp `lopCheo`, từ thứ Hai tuần thi (`canChamCheo`). */
-  const vaoChamS = (a: any, c: any) => lopCheo.has(a.classId) && canChamCheo(laChamCheo(a.kind, c.skill), c.weekStart, tuanHomNay);
+  const vaoChamS = laChungCua(lopCheo, today);
   /*
    * AUDIT-1611 PR 5 (Turso, QL nhiều chi nhánh): không "Tất cả" thì `attempts` chỉ phục vụ ô CỦA MÌNH (`myPendingDetail` — `mySkills` = SCORE_EDIT theo lớp ×
    * kỹ năng) + lớp chấm chéo (`lopCheo`) → đọc lượt đúng các lớp đó, không cả phạm vi xem (QL 5 chi nhánh: ~6 000 dòng / lần → vài trăm). Lớp không có
@@ -1288,8 +1284,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const attempts = docLuot();
 
   // ---------------------------------------------------------------- 1. nhập điểm
-  const gomBaiChuaCham = (dongs: BaiChuaCham[]): WorkItem[] => gomBaiNhapDiem(p, today, ctCua, f.kemQuaHan30 ? dongs
-    : dongs.filter((d) => !(d.overdue && quaHan30(d.deadline, today) && d.classId && lopDayDu().get(d.classId)?.status !== 'active')), true);
+  /* 39a-2: chỉ bài đã là việc Chấm Test (`vaoChamTest`), nên số Head thấy của một GV = số GV đó thấy. */
+  const gomBaiChuaCham = (dongs: BaiChuaCham[]): WorkItem[] => gomBaiNhapDiem(p, today, ctCua,
+    dongs.filter((d) => vaoChamTest(d, tuanHomNay) && (f.kemQuaHan30 || !boVi30(d, today))), true);
 
   const minhDongs: BaiChuaCham[] = [];
   for (const a of attempts as any[]) {
@@ -2599,6 +2596,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     daBoQua: daBoQua.length ? daBoQua : undefined,
     /* CV-TAB b: việc ở > 1 chi nhánh (GV dạy liên chi nhánh) — mã + tên các chi nhánh đó cho dải chọn / thẻ CN ở web; một chi nhánh thì không gửi. */
     chiNhanh: chiNhanhCuaViec(flat),
+    /* 39a-2: số bài Chấm Test của người xem, gập từ `attempts` đã đọc. */
+    chamTest: co('score') ? demChamTest(attempts, { homNay: today, laChung: vaoChamS }) : undefined,
   };
 }
 

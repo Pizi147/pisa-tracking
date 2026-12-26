@@ -7,7 +7,7 @@
  * riêng rồi gọi `listCases(p, {})` KHÔNG lọc phạm vi gì để lấy Case — quét mọi Case trong hệ thống, chậm hàng chục giây
  * trên Turso. Xem `.superpowers/sdd/2026-09-22-pr-qa-hoc-vien-lop/task-17-planning-fix-report.md`.
  */
-import { ATTEMPT_KIND_SHORT, PERMISSIONS, bacHoacNgoaiThang, nhanLoaiXuLy, soThuTuLuot, nhomCuaLoai, viecTiepCuaEm, type AttemptKind, type CaseViec, type NhanYThucEm, type ViecTiepTheo } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, PERMISSIONS, bacHoacNgoaiThang, mondayOfDate, nhanLoaiXuLy, soThuTuLuot, nhomCuaLoai, vaoChamTest, viecTiepCuaEm, type AttemptKind, type CaseViec, type NhanYThucEm, type ViecTiepTheo } from '../../../shared/domain/index.ts';
 import { DS_JSON, db } from '../db.ts';
 import { activeAt, boVaiBpxl, can, giuOCu, isCoreTeacherOf, type Principal } from '../permissions.ts';
 import { emCoBaoPhChuaLam } from '../yThuc/phoiHop.ts';
@@ -45,7 +45,7 @@ export type NhapDiemViec = { kyNang: string[]; dot: string | null; quaHan: boole
 /**
  * PR-UXF-a VN29: việc NHẬP ĐIỂM của CHÍNH người xem theo em — MỘT luật cho cột "Việc tiếp theo" của bảng lớp, chip Cần làm / Quá hạn
  * và badge "n HV quá hạn việc" (Học viên & Lớp, đầu hồ sơ lớp). Nguồn = `myPendingDetail` của `listAttempts` (cùng hàng đợi nhập điểm của trang Công việc),
- * chỉ lớp người xem có việc nhập điểm (không có → rỗng, không câu SQL nào), chỉ em đang học (T65), chỉ lượt ở lớp em ĐANG học (`lopCua`).
+ * lọc `vaoChamTest` (bài đã là việc Chấm Test), chỉ lớp người xem có việc nhập điểm (không có → rỗng, không câu SQL nào), chỉ em đang học (T65), chỉ lượt ở lớp em ĐANG học (`lopCua`).
  */
 export function nhapDiemTheoEm(p: Principal, classIds: readonly number[], homNay: string, lopCua: (sid: number) => number | undefined): Map<number, NhapDiemViec> {
   /* Lớp người xem có VIỆC nhập điểm: đang được phân công, hoặc vai không phải giáo viên có SCORE_EDIT ở lớp (Quản trị) — như `mySkills`. */
@@ -53,8 +53,9 @@ export function nhapDiemTheoEm(p: Principal, classIds: readonly number[], homNay
   const lop = [...new Set(classIds)].filter((id) => day.has(id) || giuOCu(p, id) || can(p, PERMISSIONS.SCORE_EDIT, { classId: id }));
   const out = new Map<number, NhapDiemViec & { hanQua?: string | null }>();
   if (!lop.length) return out;
+  const tuanNay = mondayOfDate(homNay);
   for (const a of listAttempts(p, { classIds: lop, chiDangHoc: true, chiConO: true }).rows as any[]) {
-    const cho = (a.myPendingDetail ?? []) as { skill: string; deadline: string | null; overdue: boolean }[];
+    const cho = ((a.myPendingDetail ?? []) as { skill: string; deadline: string | null; overdue: boolean; weekStart: string | null }[]).filter((c) => vaoChamTest(c, tuanNay));
     if (a.status === 'cancelled' || !cho.length || lopCua(a.studentId) !== a.classId) continue;
     const x = out.get(a.studentId) ?? { kyNang: [], dot: null, quaHan: false, han: null, thuTu: null, hanQua: null };
     for (const c of cho) {

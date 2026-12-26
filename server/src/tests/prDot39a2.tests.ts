@@ -1,0 +1,165 @@
+/**
+ * Đợt 39a-2 (N487, N495 ⑥ ⑫, khung v75): một hàm đếm Chấm Test, dòng Chấm Test gộp theo tuần, chip lớp là lọc, Admin ba góc nhìn, panel 720.
+ * Ca có ghi dữ liệu chạy trong giao dịch cuộn lại; hàm web chạy thật (esbuild).
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+export async function runPrDot39a2Tests(t: YThucTestKit) {
+  const { check, assert, conn, P, TODAY, addDays, classId } = t as any;
+  const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const mywork: any = await import('../worklist/mywork.ts');
+  const theoDoi: any = await import('../worklist/theoDoiViec.ts');
+  const canCham: any = await import('../cham/canCham.ts');
+  const dem: any = await import('../cham/demChamTest.ts');
+  const dhv: any = await import('../classes/dongHocVien.ts');
+  const ss: any = await import('../fasttrack/skillSchedule.ts');
+  const oCho: any = await import('../fasttrack/conOCho.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const week: any = await import('../platform/week.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const d: any = await import('../../../shared/domain/index.ts');
+  console.log('\nĐỢT 39a-2 — Chấm Test một hàm đếm');
+
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const them = (sql: string, ...a: unknown[]) => Number(conn.prepare(sql).run(...a).lastInsertRowid);
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const MB = all(`SELECT id FROM branches WHERE code = 'MB'`)[0].id as number, NOW = new Date().toISOString();
+  const T2 = d.mondayOfDate(TODAY) as string, TRUOC = addDays(T2, -7) as string, CU = addDays(T2, -21) as string;
+  const pid = (w: string) => week.ensurePeriod(w).id as number;
+  const tong = (ds: any[], f: (x: any) => number) => ds.reduce((n, x) => n + f(x), 0);
+  let so = 0;
+  const gv = (skills: string[] = []) => accounts.createAccount(P.admin, { email: `d39a2.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d39a2', fullName: `Thử D39a2 ${so}`, roles: [{ role: 'teacher', branches: ['MB'] }], skills }).userId as number;
+  const lopMoi = (ft: boolean) => { const bat = addDays(T2, -70); const code = `MB D39A2-${++so}`;
+    return { code, id: intake.createClass(P.admin, { code, branchId: MB, kind: ft ? 'FT' : 'FOU', isFastTrack: ft, route: ft ? 'LT1' : null, startDate: bat, startPeriodId: pid(bat) }).id as number }; };
+  const day = (u: number, lop: number, skill: string | null, core = 0) =>
+    them(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, status, effective_from, created_at) VALUES (?,?,?,?, 'active', ?, ?)`, u, lop, skill, core, addDays(T2, -70), NOW);
+  const hv = (lop: number, ct: string) => {
+    const sid = them(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`, `PISA-D39A2-${++so}`, `Học viên D39a2 ${so}`, `hoc vien d39a2 ${so}`, MB, NOW);
+    them(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`, sid, lop, addDays(T2, -70), NOW);
+    const cy = them(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, started_at, status, created_at) VALUES (?, 1, ?, ?, 6, ?, 'active', ?)`, sid, ct === 'FT' ? 'LT1' : null, ct, addDays(T2, -70), NOW);
+    return { sid, cy, lop };
+  };
+  /** Một lượt chưa có điểm: mọi kỹ năng ở `tuan`, `rieng` = tuần riêng của từng kỹ năng. */
+  const bai = (h: { sid: number; cy: number; lop: number }, kind: string, no: number, tuan: string, rieng: Record<string, string> = {}) => {
+    const id = them(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, target_at_attempt, created_at) VALUES (?,?,?,?,?,?, 'planned', 6, ?)`, h.cy, h.sid, no, kind, h.lop, pid(tuan), NOW);
+    ss.ensureSkillRows(id);
+    for (const [k, w] of Object.entries(rieng)) conn.prepare('UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = ?').run(pid(w), id, k);
+    return id;
+  };
+  const nap = () => { oCho.capNhatConOChoTatCa(); xoaNho(); };
+  const lichTest = (p: any) => { xoaNho(); return canCham.lichTest(p, pid(T2), null, TODAY, {}).chamTest; };
+  const viec = (p: any, o: object = {}) => { xoaNho(); return mywork.myWork(p, o); };
+  const diemCuaToi = (p: any, o: object = {}) => (viec(p, o).items as any[]).filter((x) => x.group === 'score' && x.mine && !d.laViecChamCheo(x));
+  /** Bốn nơi: `/my-work` (số gập), các dòng việc, Lịch Test, hàm cho nơi khác. Trả số chung; lệch thì báo. */
+  const bonNoi = (p: any, ten: string) => {
+    const a = viec(p).chamTest, b = tong(diemCuaToi(p), (x) => x.soBai), c = lichTest(p);
+    xoaNho(); const e = dem.demChamTestCua(p, { homNay: TODAY });
+    assert(a.tong === b && a.tong === c.tong && a.tong === e.tong, `${ten}: my-work ${a.tong} · dòng việc ${b} · Lịch Test ${c.tong} · hàm ${e.tong}`);
+    assert(JSON.stringify(a.theoLop) === JSON.stringify(c.theoLop) && JSON.stringify(a.theoLop) === JSON.stringify(e.theoLop), `${ten}, theo lớp: ${JSON.stringify([a.theoLop, c.theoLop, e.theoLop]).slice(0, 600)}`);
+    assert(JSON.stringify(a.chung) === JSON.stringify(c.chung) && JSON.stringify(a.chung) === JSON.stringify(e.chung), `${ten}, chung: ${JSON.stringify([a.chung, c.chung, e.chung])}`);
+    for (const l of a.theoLop) {
+      xoaNho();
+      const rieng = dem.demChamTestCua(p, { classIds: [l.classId], homNay: TODAY });
+      assert(l.bai === rieng.tong && l.bai === tong(l.tuan, (x: any) => x.bai), `${ten} ${l.code}: ${l.bai} · riêng lớp ${rieng.tong}`);
+      assert(l.tuan.map((x: any) => x.weekStart).join() === [...l.tuan.map((x: any) => x.weekStart)].sort().join(), `${ten} ${l.code}: tuần cũ nhất phải đứng đầu`);
+    }
+    return a;
+  };
+
+  // ---------------------------------------------------------------- Việc 3
+  check('D39a2-1 vaoChamTest · quá hạn, tuần trước trở về, Speaking thêm tuần này; bài chưa có tuần vẫn tính', () => {
+    const v = (skill: string, weekStart: string | null, overdue = false) => d.vaoChamTest({ skill, weekStart, overdue }, '2026-12-21');
+    const ca: [string, boolean, boolean][] = [['L 14/12', v('listening', '2026-12-14'), true], ['L 21/12', v('listening', '2026-12-21'), false], ['S 21/12', v('speaking', '2026-12-21'), true],
+      ['S 28/12', v('speaking', '2026-12-28'), false], ['R 28/12 quá hạn', v('reading', '2026-12-28', true), true], ['W chưa có tuần', v('writing1', null), true]];
+    for (const [ten, co, mong] of ca) assert(co === mong, `${ten}: ${co}`);
+  });
+
+  check('D39a2-2 bốn nơi cùng số · GV L R W, GV Speaking, GVCN có dạy, Head cũng dạy, và mọi GV của bộ mẫu', thu(() => {
+    const L = lopMoi(true), M = lopMoi(true), lrw = gv(), cn = gv(), sp = gv(['speaking']);
+    for (const k of ['listening', 'reading']) { day(lrw, L.id, k); day(lrw, M.id, k); }
+    day(lrw, L.id, 'writing1'); day(cn, L.id, 'writing2', 1); day(P.mbManager.userId, M.id, 'writing1'); day(sp, L.id, 'speaking');
+    them(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', ? FROM roles WHERE key = 'teacher'`, P.mbManager.userId, MB, NOW);
+    const h = [hv(L.id, 'FT'), hv(L.id, 'FT'), hv(L.id, 'FT'), hv(M.id, 'FT')];
+    bai(h[0], 'mock', 1, TRUOC); bai(h[1], 'mock', 1, CU); bai(h[2], 'mock', 1, T2); bai(h[3], 'mock', 1, TRUOC);
+    nap();
+    const a = bonNoi(loadPrincipal(lrw), 'GV L R W');
+    const lop = (x: any, l: { id: number }) => x.theoLop.find((y: any) => y.classId === l.id);
+    assert(lop(a, L)?.bai === 6 && lop(a, M)?.bai === 2, `GV L R W: ${JSON.stringify(a.theoLop)}`);   // hai HV × L R W1; HV thi tuần này chưa tính
+    assert(lop(a, L).tuan.map((x: any) => `${x.weekStart}:${x.bai}`).join() === `${CU}:3,${TRUOC}:3`, JSON.stringify(lop(a, L).tuan));
+    assert(lop(bonNoi(loadPrincipal(cn), 'GVCN'), L)?.bai === 2, 'GVCN dạy W2: hai bài');
+    assert(lop(bonNoi(loadPrincipal(P.mbManager.userId), 'Head cũng dạy'), M)?.bai === 1, 'Head dạy W1 lớp M: một bài');
+    const s = bonNoi(loadPrincipal(sp), 'GV Speaking');
+    assert(!lop(s, L) && s.chung.bai >= 4, `Speaking của MT vào phần chung: ${JSON.stringify(s)}`);
+    const ds = all(`SELECT DISTINCT ta.user_id u FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id AND u.status = 'active' WHERE ta.status = 'active' ORDER BY ta.user_id`);
+    let co = 0;
+    for (const { u } of ds.slice(0, 25)) co += bonNoi(loadPrincipal(u), `người ${u}`).tong ? 1 : 0;
+    assert(co > 3, `bộ mẫu phải có GV còn bài chấm: ${co}`);
+  }));
+
+  check('D39a2-2b Của GV · số bài Head thấy của một GV bằng số GV đó thấy', thu(() => {
+    const ql = (viec(P.mbManager, { nguoi: 'tat-ca' }).items as any[]).filter((x) => x.group === 'score' && x.ownerId && !d.laViecChamCheo(x));
+    const nguoi = [...new Set(ql.map((x) => x.ownerId as number))].filter((u) => u !== P.mbManager.userId).slice(0, 12);
+    assert(nguoi.length > 2, `cần vài GV còn bài: ${nguoi.length}`);
+    for (const u of nguoi) {
+      const cuaHo = diemCuaToi(loadPrincipal(u)), khoa = new Map(cuaHo.map((x) => [x.key, x.soBai]));
+      for (const x of ql.filter((y) => y.ownerId === u)) assert(khoa.get(x.key) === x.soBai, `người ${u} ${x.key}: Head ${x.soBai} · GV ${khoa.get(x.key)}`);
+    }
+  }));
+
+  check('D39a2-3 phần chung · Speaking của MT tuần này chỉ ở phần chung; Speaking của Progress tuần này là bài của GV được phân', thu(() => {
+    const F = lopMoi(true), N = lopMoi(false), sp = gv(['speaking']);
+    day(sp, N.id, 'speaking');
+    const p = () => loadPrincipal(sp);
+    nap();
+    const truoc = bonNoi(p(), 'trước');
+    bai(hv(F.id, 'FT'), 'mock', 1, T2); bai(hv(N.id, 'FOU'), 'progress', 1, T2);
+    nap();
+    const sau = bonNoi(p(), 'sau');
+    assert(sau.chung.bai === truoc.chung.bai + 1 && sau.chung.lop === truoc.chung.lop + 1, `chung: ${JSON.stringify([truoc.chung, sau.chung])}`);
+    assert(sau.tong === truoc.tong + 1 && sau.theoLop.find((x: any) => x.classId === N.id)?.bai === 1, `của mình: ${JSON.stringify(sau)}`);
+  }));
+
+  check('D39a2-4 HV đã chuyển lớp · bài MT0 tính cho lớp cũ ở cả bốn nơi, và ở hàng HV thì theo lớp đang học', thu(() => {
+    const A = lopMoi(false), B = lopMoi(true), u = gv();
+    day(u, A.id, 'listening', 1);
+    const x = hv(A.id, 'FOU'), o = hv(A.id, 'FOU');
+    bai(x, 'mt0', 0, TRUOC); bai(o, 'mt0', 0, TRUOC);
+    conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ?`).run(TODAY, x.sid);
+    them(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`, x.sid, B.id, TODAY, NOW);
+    nap();
+    const a = bonNoi(loadPrincipal(u), 'GV lớp cũ');
+    assert(a.theoLop.length === 1 && a.theoLop[0].classId === A.id && a.theoLop[0].bai === 2, JSON.stringify(a.theoLop));
+  }));
+
+  check('D39a2-5 Đang theo dõi · việc chấm tuần này rời Công việc nhưng người theo dõi vẫn thấy "Chưa nhập điểm", không thành đã xong', thu(() => {
+    const L = lopMoi(true), u = gv();
+    day(u, L.id, 'listening', 1);
+    bai(hv(L.id, 'FT'), 'mock', 1, T2);
+    nap();
+    assert(!diemCuaToi(loadPrincipal(u)).some((x) => x.classId === L.id), 'bài L tuần này chưa là việc');
+    const khoa = `score:${L.id}|mock|p${pid(T2)}|u${u}`;
+    const QL = P.mbManager;
+    xoaNho();
+    theoDoi.themTheoDoiViec(QL, 'cham', khoa, { userIds: [QL.userId] });
+    xoaNho();
+    const g = (theoDoi.nhomTheoDoiViec(QL) as any[]).find((y) => y.loai === 'cham'), chu = JSON.stringify(g ?? null);
+    assert(g?.mo.some((y: any) => JSON.stringify(y).includes(khoa)) && /Chưa nhập điểm/.test(chu) && !JSON.stringify(g.vuaXong).includes(khoa), chu.slice(0, 700));
+  }));
+
+  check('D39a2-5b hàng HV · nhãn Nhập điểm theo cùng luật: L tuần này chưa hiện, L tuần trước hiện', thu(() => {
+    const L = lopMoi(true), u = gv();
+    day(u, L.id, 'listening', 1);
+    const a = hv(L.id, 'FT'), b = hv(L.id, 'FT');
+    bai(a, 'mock', 1, T2); bai(b, 'mock', 1, TRUOC);
+    nap();
+    const m = dhv.nhapDiemTheoEm(loadPrincipal(u), [L.id], TODAY, () => L.id);
+    assert(!m.has(a.sid) && m.get(b.sid)?.kyNang.join() === 'listening', JSON.stringify([...m]));
+    xoaNho();
+    assert(!mywork.viecNhapDiemCuaEm(loadPrincipal(u), a.sid, TODAY, L.id).length && mywork.viecNhapDiemCuaEm(loadPrincipal(u), b.sid, TODAY, L.id).length === 1, 'việc của một HV');
+  }));
+
+  void readFileSync; void fileURLToPath; void classId;
+}

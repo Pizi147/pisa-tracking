@@ -20,7 +20,7 @@ export async function runPrN71Tests(t: any) {
   const { TRAN_CHIP_BC, TRAN_MY_WORK_GV_LOP_CU } = await import('./tocDoDuong.ts');
   const lopSvc: any = await import('../classes/classes.ts');
   const htSvc: any = await import('../students/hanhTrinh.ts');
-  const { getConfig, setConfig } = await import('../demoConfig.ts');
+  const { getConfig, demoToday, setConfig } = await import('../demoConfig.ts');
   const { KHOA_MOC_BC_PH_VIEC_GV } = await import('../migrate/prBcPhViecGv.ts');
   const { createApp } = await import('../app.ts');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -105,7 +105,9 @@ export async function runPrN71Tests(t: any) {
           conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, raw_score, raw_total, entered_at) VALUES (?,?,70,100,?)`).run(final(sid), k, new Date().toISOString());
         }
         xoaNho();
-        const truocW = viec(GV[1], ma), truocCn = viec(GV[0], ma);
+        /* 39a-2: Writing của Final 21/09 thành việc Chấm Test từ thứ Hai 28/09. */
+        const viecTu28 = (u: number) => { const nay = demoToday(); datNgay('2026-09-28'); try { return viec(u, ma); } finally { datNgay(nay); xoaNho(); } };
+        const truocW = viecTu28(GV[1]), truocCn = viec(GV[0], ma);
         assert(truocW.includes('bao_cao_ph') && truocW.includes('score') && truocCn.includes('bao_cao_ph'), `tiền đề: ${truocW} | ${truocCn}`);
 
         const tuan = kieu === 'ngay' ? '2026-09-23' : '2026-09-28';
@@ -124,7 +126,7 @@ export async function runPrN71Tests(t: any) {
         assert(!all(`SELECT 1 FROM enrollments WHERE class_id = ? AND status = 'active'`, fou).length, 'tiền đề: không còn HV nào ở lớp cũ');
 
         /* Việc còn của GV lớp cũ. */
-        const sauW = viec(GV[1], ma), sauCn = viec(GV[0], ma);
+        const sauW = viecTu28(GV[1]), sauCn = viec(GV[0], ma);
         for (const g of ['bao_cao_ph', 'score', 'ban_giao']) assert(sauW.includes(g), `GV W lớp cũ mất việc ${g}: ${sauW}`);
         for (const g of ['bao_cao_ph', 'ban_giao']) assert(sauCn.includes(g), `GVCN lớp cũ mất việc ${g}: ${sauCn}`);
         /* GV lớp mới không nhận việc của lớp cũ. */
