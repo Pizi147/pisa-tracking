@@ -10770,6 +10770,9 @@ await runPrDot41bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 40a-1 (N484, N494): trang Test, khối Thiếu điểm. */
 const { runPrDot40a1Tests } = bocTep('prDot40a1', await import('./prDot40a1.tests.ts'));
 await runPrDot40a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 41c (N226 ④, N409): khối Công việc ở Hồ sơ HV và Hồ sơ Lớp, ai thấy việc của ai. */
+const { runPrDot41cTests } = bocTep('prDot41c', await import('./prDot41c.tests.ts'));
+await runPrDot41cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
