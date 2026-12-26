@@ -51,8 +51,8 @@ Phiếu cùng một lượt chạy cùng lúc được; lượt sau chờ các p
 |---|---|
 | 1 | 39a-1 · 39b-1 · 39g · 49a: **XONG** #3578 |
 | 2 | 39a-2 · 39b-3 · 39b-4 · 40b-1 · 40b-2 · 49b · 51 · 52 · 53a · 53e: **XONG** #3586 (26/12 tối). 50a-1: **XONG** #3590. 39b-2: **XONG** #3592 |
-| 3 | 39c, 39b-5: **XONG** #3595. 39a-3 (cloud, account này) · 53b (#3594 nháp, PTA đã rà, còn thử bản chép việc 4) · 50a-2 (#3593 nháp, đang rà trên máy) |
-| 3b | **54** (`../2026-12-26-dot-54/ke-hoach.md`, luật N517), sau 53b, xong trước 41b |
+| 3 | 39c, 39b-5: **XONG** #3595. 50a-2, 53b: **XONG** #3598. 39a-3 (#3597 nháp, đang rà trên máy) |
+| 3b | **54** (`../2026-12-26-dot-54/ke-hoach.md`, luật N517), đang làm trên máy, xong trước 41b · **50b-1** (50a; đưa chủ SP dán 27/12) rồi 50b-2 (`../2026-12-26-chuong-trinh-tu-do/50b.md`), xong trước 44 · 53c (39a-3) |
 | 4 | 39d, 39f (39a-3) · 40a-1 (39a-2, 39a-3, 39c) · 41b (39b, 40b, 49a, 51) |
 | 5 | 40a-2 · 40c-1 (39a-3, 39g, 40a-1) · 41c (39a-3, 40b, 41b) · 42a-1 (39a-3, 39d, 41b, 51); 41c xong trước 42a-1 |
 | 6 | 41a (40a-2) · 40c-2 (40c-1) · 42a-2 (42a-1) |

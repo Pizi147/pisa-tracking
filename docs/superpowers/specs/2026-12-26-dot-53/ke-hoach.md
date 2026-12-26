@@ -146,12 +146,17 @@ Bạn làm phần 53b của Đợt 53 trong repo PISA Tracking: bảy lỗi treo
 - Khôi phục kết quả cuối có Kết thúc Case: đóng lại Case khi từ lúc xoá chưa ai đổi gì ở Case; đã có người đổi thì giữ Case mở và nói rõ trong hộp ([XM] 9 của `ban-giao-39b-2.md`).
 - GVCN bấm "Kết thúc sớm…" sau khi GV đã xin: GV Hoàn tác thì chỉ rút phần của GV, phần GVCN xin còn nguyên ([XM] 10, mới đọc mã, thử lại trước).
 - Lớp của chương trình không có Test (50a) ở Phân tích SOS, bảng "Kỹ năng và phương án": không đếm vào bảng, vì không có MT để đo ([XM] 3 của `ban-giao-39c.md`).
+- KCK: Admin gọi thẳng API gửi Target thường cho HV đang có KCK thì bỏ được KCK; hồ sơ HV vốn cấm cả hai chiều với người không đặt được KCK. Chặn ở `raLenh`, `suaMucTieuLenh` cho cùng luật ([XM] 7 của `ban-giao-53b.md`).
+- `QuayLaiHoc.tsx`: ẩn ô KCK với người không đặt được, dùng cờ `datKck` như panel Chuyển lớp ([XM] 8). Vài dòng "Khi chuyển, web sẽ" chưa có bản Anh ([XM] 9).
+- Xếp hàng loạt: phần lịch (`xepCoHoanTac`) chụp cuối lô, người khác sửa điểm hoặc lịch của HV trước đúng lúc máy còn lưu HV sau thì Hoàn tác ghi đè. Chụp theo từng HV như phần SOS ([XM] 6).
+- Nhật ký quản trị bản Anh còn "Không có Test", "10 tuần" ([XM] 3 của `ban-giao-50a-2.md`).
+- **N518:** Báo cáo tháng của lớp không có Test chỉ đòi môn HV đang học. `classes/baoCaoPh.ts`: hai nơi gọi `phanKhongCan(bo, lopFt(c), monCuaDot(…), …)` nay chỉ lọc cho FT; thêm lớp `khongCoTest(c)`, lấy môn đăng ký ở lộ trình đang học ở lớp đó, không thêm câu SQL cho từng HV. Phép đỏ: HV chỉ học Toán thì số còn thiếu, việc, chuông, người viết, Xuất đều chỉ tính Chung và Toán; đổi môn giữa tháng thì tính lại, chữ đã viết của môn cũ còn; HV học đủ môn và lớp BE, PET, KET, FT không đổi.
 
 ```text
 Bạn làm phần 53c của Đợt 53 trong repo PISA Tracking: nút Trả lại, nút Rút, cột bảng Lớp thường. Model Opus 5.6, effort high (phương án B: Sonnet 5.6, xhigh). Trả lời tiếng Việt.
 
 1. `git fetch`, tạo nhánh `claude/dot-53c-tra-lai` từ `origin/main`. Trên main phải có 40b-2, 39a-3, 39c. Thiếu thì dừng và báo.
-2. Đọc `CLAUDE.md`, `docs/superpowers/specs/2026-12-26-dot-53/ke-hoach.md`, luật N61, N304, N504 trong `plan.md` (grep). Chỉ làm Việc 10, 11, 12 và ba ý "PTA thêm" ở đầu mục 53c.
+2. Đọc `CLAUDE.md`, `docs/superpowers/specs/2026-12-26-dot-53/ke-hoach.md`, luật N61, N304, N504 trong `plan.md` (grep). Chỉ làm Việc 10, 11, 12 và các ý "PTA thêm" ở đầu mục 53c.
 3. Mỗi việc: phép kiểm đỏ trong `server/src/tests/prDot53c.tests.ts`, sửa, chạy phép liên quan và tsc, commit riêng. Không đổi quyền ở máy chủ. Mã đã khác kế hoạch thì theo mã, ghi vào bàn giao. Việc 11, 12 gọi skill `thiet-ke` nếu phiên có, loại sửa nhỏ, chụp màn 1440 và 1280.
 4. Xong: gộp `origin/main`, chạy `npm run check` một lần. Đạt là EXIT 0 và mọi bước `kiem-*` xong.
 5. Ghi `docs/superpowers/specs/2026-12-26-dot-53/ban-giao-53c.md` (từng việc, [XM], "Để bấm thử cuối", kết quả check), đẩy nhánh, mở PR NHÁP; mô tả có bảng câu K19 và dòng "Tốc độ + compute". Rồi dừng, không tự gộp.
