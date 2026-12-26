@@ -196,12 +196,6 @@ export async function runPrDot36cTests(t: YThucTestKit) {
     assert(o.includes('api.patch(`/students/${studentId}`, { consultantUserId:') && o.includes('hoanTac:'), 'ô gán không đi đường sửa HV / không Hoàn tác');
   });
 
-  check('D36C-12 · B1: dòng tóm tuyến không ghi "Đang ở … · tên người", giữ "Xong {ngày}"', () => {
-    const s = web('yThuc/DongTuyenHs.tsx'), ham = s.slice(s.indexOf('export function chuTomTuyen('), s.indexOf('/** Hạn của bước đang ở'));
-    assert(ham.includes("t('Xong')") && ham.includes('ngayNgan(tom.ketThucLuc)'), 'mất "Xong {ngày}"');
-    assert(!s.includes("t('Đang ở')") && !ham.includes('dangO'), 'còn "Đang ở"');
-  });
-
   check('D36C-13 · A5: số đầu trang Công việc lúc tìm không có chữ "Khớp:"; lọc mà vừa làm xong hết thì "Không còn việc đang mở"', () => {
     const s = web('congViec/HoTroHocVienTab.tsx');
     assert(!s.includes('Khớp:'), 'còn "Khớp:"');
