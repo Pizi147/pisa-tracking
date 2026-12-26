@@ -10,10 +10,10 @@ import { suaDuoc } from '../fasttrack/ScoreEntry.tsx';
 import { LuoiFT, type FtSheet } from '../cham/LuoiFT.tsx';
 import { NutGvCham, useGvChamCot } from '../cham/GvCham.tsx';
 import type { NguoiChon } from '@shared/domain/index.ts';
-import { MuiTenGap } from '../yThuc/NhanViPham.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { TinLop } from './TinLop.tsx';
 import { type Dong, type DuLieu, type Lop, duongChamSpeaking, gom, hanSom, laMt0, lopKe, soCho, tuanCuaLop } from './chamSpeakingChung.ts';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 
 /**
  * CHẤM SPEAKING (OV-14c; V6 GD-2; S-CHEO-CN 16/11; KHUÔN A 25/11 — mockup `thiet-ke/v26/cham-speaking.html`) — panel của MỘT LỚP trong việc chung "Chấm Speaking"
@@ -126,9 +126,9 @@ function ThanLop({ n, onDaLuu, onHet, gvChamCot }: {
       {/* CV-4 (mockup b2 `.lc-s`): lưới bài chờ trong khung viền như lưới Nhập điểm — cột HV · S. */}
       {cho.length > 0 && <LuoiTrongPanel className="luoi-trong-panel luoi-khung"><LuoiFT data={sheet(cho)} onReload={onDaLuu} chiCot={['speaking']} gon anKetQua hienTuan={nhieuTuan} gvCham={gv} onHet={onHet} /></LuoiTrongPanel>}
       {daCo.length > 0 && (
-        <details className="group/da mt-1" open={!cho.length || undefined}>
+        <details className="mt-1" open={!cho.length || undefined}>
           <summary className="flex min-h-[44px] cursor-pointer list-none sm:min-h-[40px] items-center gap-2 px-3 text-[13px] font-semibold text-slate-400">
-            {t('Đã có điểm · {n} bài', { n: daCo.length })}<span aria-hidden className="group-open/da:rotate-90"><MuiTenGap mo={false} /></span>
+            {t('Đã có điểm · {n} bài', { n: daCo.length })}<MuiChev noi nho mo={false} />
           </summary>
           <LuoiFT data={sheet(daCo)} onReload={onDaLuu} chiCot={['speaking']} gon anKetQua hienTuan={nhieuTuan} gvCham={gv} />
         </details>

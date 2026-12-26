@@ -18,10 +18,10 @@ export const HD_GV: HuongDan = {
       /* HD3-2: thẻ theo dòng việc "Nhập điểm" (mockup ⑭ K1, sửa theo mã: Vắng · ⋯ Bỏ vắng; gõ trước tuần Test máy dời về tuần này nên bỏ lý do "chưa tới tuần"). */
       id: 'nhap-diem', ten: 'Nhập điểm', nhom: 'diem', tab: 'case-hoc-thuat', viecWeb: ['score'],
       tep: ['web/src/modules/fasttrack/HopNhapDiem.tsx', 'web/src/modules/fasttrack/HopNhapDiemHop.tsx', 'web/src/modules/congViec/PanelViec.tsx', 'web/src/modules/cham/MotKyNang.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Chấm Test', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Dòng <b>Nhập điểm</b> ở <b>Học thuật › Chấm Test</b> — bấm để gõ điểm.' } },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Chấm Test', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Dòng <b>Chấm Test</b> ở <b>Học thuật</b>: bấm là sang trang <b>Test</b>, đúng tuần và lớp.' } },
       loiTat: ['lich-test', 'diem-lop', 'ho-so-lop', 'nhap-diem', 'p-nhap-diem'], tatThem: ['⋯ dòng HV'], cung: 'mở cùng ô điểm.',
-      khiCo: 'Từ thứ Hai tuần Test, cho GV dạy kỹ năng đó ở lớp.',
-      buoc: ['Bấm ô, gõ số câu, tiêu chí hoặc band (lớp thường: điểm đạt).', 'HV vắng: gõ <b>-</b> hoặc bấm nút <b>Vắng → …</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
+      khiCo: 'Từ thứ Hai sau tuần Test (Speaking: từ thứ Hai tuần Test).',
+      buoc: ['Bấm dòng <b>Chấm Test</b> sang trang Test, bấm ô, gõ số câu, tiêu chí hoặc band (lớp thường: điểm đạt).', 'HV vắng: gõ <b>-</b> hoặc bấm nút <b>Vắng → …</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
       xong: 'Mọi ô có điểm hoặc "-".',
       han: 'Hết {han:cham_test}; quá hạn vẫn nhập được.',
       sai: 'Bấm lại ô để sửa; vắng nhầm: <k>⋯</k> rồi <b>Bỏ vắng</b>.',

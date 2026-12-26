@@ -775,6 +775,8 @@ export type AttemptFilters = {
   kemChuaTuan?: boolean;
   /** TD7c: kèm `chiConO` — chỉ lượt có ô chờ thi TRƯỚC thứ Hai này (`o_cho_tu < …`); nơi gọi chỉ dùng ô cũ hơn mốc đó (khối 1 Lịch Test). Không dùng với `kemChuaTuan`. */
   chiTruocTuan?: string;
+  /** 39a-2: kèm `chiTruocTuan` — các lớp này vẫn lấy mọi lượt có ô chờ (số Chấm Test cần cả tuần trước, tuần này). */
+  lopDuTuan?: readonly number[];
 };
 
 /*
@@ -891,7 +893,8 @@ function dongLuot(p: Principal, f: AttemptFilters): { rows: any[] | null; scopeE
       where.push(f.kemChuaTuan ? `(${CON_O_SQL} OR (a.planned_period_id IS NULL AND a.status = 'planned' AND a.lich_su = 0))` : CON_O_SQL);
       params.push(today);
     }
-    if (f.chiTruocTuan) { where.push('a.o_cho_tu < ?'); params.push(f.chiTruocTuan); }
+    if (f.chiTruocTuan && f.lopDuTuan?.length) { where.push(`(a.o_cho_tu < ? OR a.class_id IN (${DS_JSON}))`); params.push(f.chiTruocTuan, JSON.stringify(f.lopDuTuan)); }
+    else if (f.chiTruocTuan) { where.push('a.o_cho_tu < ?'); params.push(f.chiTruocTuan); }
   }
   // Tuần kết quả LUÔN là tuần kế hoạch của lượt, kể cả khi các kỹ năng mock lệch tuần.
   if (f.periodId) { where.push('a.planned_period_id = ?'); params.push(f.periodId); }

@@ -1,6 +1,7 @@
 /** HD-V3-A (13/11) — nội dung Hướng dẫn GV đối chiếu lại với mã main (`shared/huongDan/gv.ts`). Khoá = chữ Việt; `<b>` giữ nguyên chỗ; nhãn = bản Anh trên web. */
 export const EN_HD_V3A = {
-  'Dòng <b>Nhập điểm</b> ở <b>Học thuật › Chấm Test</b> — bấm để gõ điểm.': 'The <b>Enter scores</b> row under <b>Academics › Test marking</b> — tap to type scores.',
+  'Dòng <b>Chấm Test</b> ở <b>Học thuật</b>: bấm là sang trang <b>Test</b>, đúng tuần và lớp.': 'The <b>Test marking</b> row under <b>Academics</b>: click it to open the <b>Test</b> page at that week and class.',
+  'Bấm dòng <b>Chấm Test</b> sang trang Test, bấm ô, gõ số câu, tiêu chí hoặc band (lớp thường: điểm đạt).': 'Click the <b>Test marking</b> row to open the Test page, click a cell, then type correct answers, criteria or a band (normal classes: points scored).',
   'Mở <b>Công việc</b>, tab <b>Chấm điểm</b> (mục Mock Test · Progress / Final Test · Checkpoint).': 'Open <b>Tasks</b>, tab <b>Marking</b> (sections Mock tests · Progress / final tests · Checkpoints).',
   'Gõ điểm; HV vắng gõ <b>-</b>; <b>Lưu · bài tiếp ›</b>, hết lớp: <b>Lớp tiếp</b>.': 'Type scores; absent student: type <b>-</b>; <b>Save & next ›</b>, class done: <b>Next class</b>.',
   'Công việc › Hồ sơ & lộ trình › Lịch MT': 'Tasks › Profiles & pathways › Missing data',

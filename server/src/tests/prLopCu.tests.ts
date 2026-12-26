@@ -10,6 +10,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 export async function runPrLopCuTests(t: YThucTestKit) {
   const { check, assert, assertThrows, conn, P, TODAY, addDays } = t;
   console.log('\nLOP-CU · việc nhập điểm + xem lượt của lớp / khoá cũ');
+  const { getConfig, setConfig } = await import('../demoConfig.ts');
   const week: any = await import('../platform/week.ts');
   const intake: any = await import('../classes/intake.ts');
   const regular: any = await import('../normal/regular.ts');
@@ -106,6 +107,8 @@ export async function runPrLopCuTests(t: YThucTestKit) {
   const noCuaGv = (lop: number) => new Set(scoreDebt.scoreDebtCells(QL, TODAY, null, [lop]).filter((c: any) => c.userId === gv1Id).map((c: any) => c.attemptId));
   /* Em có trong việc Nhập điểm (dòng một em: `studentId`; dòng nhiều em: `emIds`). */
   const viec = (p: any, kind?: string) => new Set((myWork.myWork(p, {}).items ?? []).filter((i: any) => i.group === 'score' && (!kind || i.kind === kind)).flatMap((i: any) => [i.studentId, ...(i.emIds ?? [])]));
+  /* 39a-2: Writing thi tuần này thành việc Chấm Test từ thứ Hai tuần sau. */
+  const viecTuanSau = (p: any, kind: string) => { const cu = getConfig('demo_date'); setConfig('demo_date', thu2(0)); xoaNho(); try { return viec(p, kind); } finally { setConfig('demo_date', cu); xoaNho(); } };
   const lichTest = (p: any, lop: number) => {
     const r = canCham.noQuaHan(p, { classIds: new Set([lop]), lopCuaToi: new Set([lop]) });
     return new Set([...r.dong.flatMap((d: any) => d.attemptIds), ...r.hanRieng.map((h: any) => h.attemptId)]);
@@ -158,7 +161,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     if (!(dong?.cho && dong.cell.canEdit)) loi.push(`hàng Chấm Speaking: ${JSON.stringify(dong ?? null)}`);
     if (soViecS() !== truoc) loi.push(`Công việc GV Speaking: ${soViecS()} bài, cần ${truoc}`);
     if ([...monNo(m0K)].join() !== 'writing') loi.push(`nợ điểm GV lớp cũ: ${[...monNo(m0K)]}`);
-    if (!viec(gv1, 'mt0').has(K)) loi.push('Công việc GV Writing lớp cũ không có MT0');
+    if (!viecTuanSau(gv1, 'mt0').has(K)) loi.push('Công việc GV Writing lớp cũ không có MT0');
     const s = so.tinhBai(m0K).filter((d: any) => !d.xongLuc);
     if (!s.length || s.some((d: any) => d.khongTinh !== null)) loi.push(`sổ nghĩa vụ: ${JSON.stringify(s)}`);
     if (viec(lr, 'mt0').has(K) || viec(gvcnFt, 'mt0').has(K)) loi.push('GV lớp FT nhận MT0 lớp cũ');
@@ -182,7 +185,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
   });
 
   check('N476-4 · nhập điểm xong thì việc rời, xoá điểm thì về lại; HV Kết thúc học / Tạm dừng vẫn ẩn', () => {
-    const con = () => { xoaNho(); return [hangS().rows.some((r: any) => r.attemptId === m0K && r.cho), monNo(m0K).has('writing'), viec(gv1, 'mt0').has(K)].join(); };
+    const con = () => { xoaNho(); return [hangS().rows.some((r: any) => r.attemptId === m0K && r.cho), monNo(m0K).has('writing'), viecTuanSau(gv1, 'mt0').has(K)].join(); };
     const chuanBi = () => { nhapLR(); doi(m0K, ['speaking', 'writing'], thu2(1)); assert(con() === 'true,true,true', `tiền đề: ${con()}`); };
     thu(() => {
       chuanBi();
