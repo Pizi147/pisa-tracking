@@ -35,3 +35,10 @@ Luật: `plan.md` N499, N500. Không thuộc khung v75, làm được ngay. Opus
 - Cùng cách 39e: "quyền cũ HOẶC `laAdminCua`" ở hàm quyền chung, cờ nút và máy chủ hỏi cùng một hàm; không cấp thêm khoá cho vai `office_admin`.
 - Mở lại lớp được thì nút "+ Học viên" ở lớp đã kết thúc cũng hiện với Admin.
 - Phép kiểm: Admin chi nhánh khác, BPXL, vai kép vẫn 403 và không ghi gì; xoá lớp, xoá HV vẫn 403; kết thúc rồi Hoàn tác, mở lại đều đủ; các vai khác không đổi. PTA chạy `/security-review`.
+
+## Để sau (từ lượt rà 47b, 26/12)
+1. Admin dán "6.5 KCK" lúc thêm HV thì HV mới có dấu KCK, dù Admin không được đặt KCK (`intake.ts:345-358, 729`; có từ 39e). Chặn cùng luật `duocDoiKck`.
+2. Đổi Target xong chỉ báo "Đã lưu", không có Hoàn tác, với mọi vai (trái K5); hướng dẫn của Head lại ghi "có Hoàn tác".
+3. Hoàn tác phân công GV, đổi mốc hoặc huỷ lịch đổi GV ở lớp đã kết thúc: không hỏi "Mở lại lớp" (`phanCongGv.ts:653, 670, 709`), như Head.
+4. Thêm phép kiểm: HV ghi danh ở hai chi nhánh; Admin kết thúc lớp có HV hẹn chuyển từ chi nhánh khác tới.
+5. Chờ chủ SP: Admin có chốt Cuối khoá không ("kỳ cuối khoá" ở N499 ①); có cần ô sửa ghi chú lớp, ghi chú lộ trình không.
