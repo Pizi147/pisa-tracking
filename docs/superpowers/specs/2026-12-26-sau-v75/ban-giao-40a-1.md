@@ -53,4 +53,6 @@ Lớp của Đợt 50a, dựng thêm trên bản chép dữ liệu mẫu: lớp 
 - Lớp môn tự đặt: nhập một điểm Toán ở trang Test, số Còn lại và Thiếu điểm cùng giảm.
 
 ## Check
-CHO_CHECK
+`npm run check` trên 90ebbb0, main 52452a9: **CHECK ĐẠT, EXIT 0**, 589 giây, đủ chín `kiem-*`. NỬA 1,2,3/3 · 685 tệp trên 685 · 10176 phép.
+Lượt đầu đỏ bốn phép (`kiem-css`, DB2-8, SANG S4, K-CHU-1), đã sửa rồi chạy lại cả lượt. K-CHU-1 thêm một ngoại lệ hẹp: chữ 15 px ở lớp `lt-` và `.td-h`, theo khung.
+Trong lượt check, bước sqld tự bỏ qua vì máy chưa có sqld. Chạy riêng với sqld thật: 5 kiểm tra đều đạt.
