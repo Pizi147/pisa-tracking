@@ -57,7 +57,10 @@ export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean; /** N326: xo
   thayCho?: string;
   /** PR-68 (N278 ①): bước Phối hợp SOS khép theo việc chính — người bấm Hoàn thành việc chính (`removed_by`): Đã hoàn thành của người đó cũng có. */
   nguoiBam?: number | null };
-type Ky = { cns: readonly number[]; khung: 'ft' | 'thuong'; tu: string; cuoi: string; homNay: string };
+type Ky = { cns: readonly number[]; khung: 'ft' | 'thuong'; tu: string; cuoi: string; homNay: string;
+  /** Chỉ `viecXongCua` (lọc theo NGÀY XONG, mọi hạn): ba mục nặng (Case, Trao đổi với PH, Bàn giao) đọc đúng dòng CÓ THỂ xong trong [tu, den) — tập bao (giờ UTC nới một ngày),
+      lọc đúng vẫn ở JS. `ai` + `khoa` (khoá việc đã chốt người lúc xong): Case chỉ của những người này. Sổ nghĩa vụ và lượt chốt người không truyền. */
+  xong?: { tu: string; den: string; ai: string; khoa: readonly string[] } };
 /** Chi nhánh của câu: MỘT câu cho mọi chi nhánh (TOC-DO-2511c), dòng mang cột `cn_` để chia lại. */
 const CN_IN = 'IN (SELECT value FROM json_each(?))';
 /** PR-68 (N278 ①): ngày xong bước Phối hợp SOS — ngày thực hiện; bước khép theo việc chính (N269 ①) = ngày (giờ VN) bấm Hoàn thành việc chính. */
@@ -109,6 +112,9 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
   let mocDaDoc: ReturnType<typeof docMocLuat> | undefined;
   const mocLuat = () => mocDaDoc ??= docMocLuat();
   const json = JSON.stringify([...new Set(c.cns)]);
+  const x = c.xong;
+  const xongTrong = (cot: string) => (x ? ` AND ${cot} >= ? AND ${cot} < ?` : '');
+  const tsXong = x ? [x.tu, x.den] : [];
   const trong = (han: string | null | undefined): han is string => !!han && han >= c.tu && han <= c.cuoi;
   const gioHan = gioHanLo();
   const them = (r: { cn: number; owner: number | null; han: string | null; xong: string | null; lop: number | null; ma: string | null; ft: number | null; hv?: number | null; ten?: string | null; daXong?: boolean;
@@ -142,8 +148,12 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
        JOIN classes l ON l.id = COALESCE(a.class_id, ${lopEm('sc.student_id', 'NULL')})   -- lớp của lượt trước, như COT_CASE của Công việc
       WHERE s.branch_id ${CN_IN} AND l.branch_id = s.branch_id AND sc.owner_user_id IS NOT NULL
         AND (sc.han_xac_nhan BETWEEN ?2 AND ?3 OR sc.han_them_pa BETWEEN ?2 AND ?3
-          OR date(sc.created_at, '+7 hours') BETWEEN date(?2, '-7 day') AND ?3 OR sc.detected_at BETWEEN date(?2, '-7 day') AND ?3)   -- Thêm PA: từ ngày tạo (N479); Case trước ngày lên bản từ ngày phát hiện`,
-  ).all(json, c.tu, c.cuoi) as any[]) {
+          OR date(sc.created_at, '+7 hours') BETWEEN date(?2, '-7 day') AND ?3 OR sc.detected_at BETWEEN date(?2, '-7 day') AND ?3)   -- Thêm PA: từ ngày tạo (N479); Case trước ngày lên bản từ ngày phát hiện
+        ${x ? `AND sc.id IN (SELECT o.id FROM sos_cases o WHERE o.owner_user_id IN (SELECT value FROM json_each(?6)) UNION SELECT value FROM json_each(?7))
+        AND (sc.mo_ta_luc >= ?4 AND sc.mo_ta_luc < ?5
+          OR EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND (iv.created_at >= ?4 AND iv.created_at < ?5 OR iv.confirmed_at >= ?4 AND iv.confirmed_at < ?5))
+          OR sc.mo_ta_luc IS NULL AND EXISTS (SELECT 1 FROM case_milestones m WHERE m.case_id = sc.id AND m.kind = 'xac_nhan_case' AND m.occurred_on >= ?4 AND m.occurred_on < ?5))` : ''}`,
+  ).all(json, c.tu, c.cuoi, ...(x ? [...tsXong, x.ai, JSON.stringify(x.khoa.flatMap((k) => /^(?:ghi_nhan_xet|cause|xnpa-case|support):(\d+)$/.exec(k)?.slice(1).map(Number) ?? []))] : [])) as any[]) {
     /* `caseSos` + mức SOS: dòng gộp như Công việc (Case SOS FT giữ từng dòng / gộp theo mức SOS). */
     const ca = { href: duongHoSoHocVien(r.hv, { caseId: r.id }), caseSos: !!r.sos, sos: r.sos_level ?? null, caseId: r.id as number };
     /* v35 XM-A3 (PTA 08/12): Case đã xong vẫn ghi lượt · tuần · kỹ năng như khi đang làm (`mywork` dòng Case) — cột đã đọc, 0 câu thêm. */
@@ -183,8 +193,9 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
             (SELECT x.ghi_luc FROM viec_bao_ph_lan x WHERE x.viec_id = v.id AND x.ket_qua = 'da_bao' ORDER BY x.ngay, x.id LIMIT 1) AS ghi_luc,
             CASE WHEN v.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('v.student_id')} END AS dung   -- R1-L2: hạn như panel (Tạm dừng → Quay lại)
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN classes l ON l.id = ${lopEm('v.student_id', 'NULL')}
-      WHERE s.branch_id ${CN_IN} AND v.trang_thai = 'xong' AND COALESCE(v.han_chon, v.han) BETWEEN ? AND ? ORDER BY v.id`,
-  ).all(json, c.tu, c.cuoi) as any[]) {
+      WHERE s.branch_id ${CN_IN} AND v.trang_thai = 'xong' AND COALESCE(v.han_chon, v.han) BETWEEN ? AND ?
+        ${x ? `AND v.id IN (SELECT b.viec_id FROM viec_bao_ph_lan b WHERE b.ket_qua = 'da_bao'${xongTrong('b.ngay')})` : ''} ORDER BY v.id`,
+  ).all(json, c.tu, c.cuoi, ...tsXong) as any[]) {
     if (r.nhac_nho_id) { const k = `${r.hv}|${r.owner}|${r.xong}`; if (nhacDaCo.has(k)) continue; nhacDaCo.add(k); }
     them({ ...lopCua(r), owner: r.owner, han: hanBaoPhHieuLuc(r.han, r.loai_bp, khoangTuSuKien(r.dung), r.han_chon, r.tao_luc), xong: r.xong ? String(r.xong).slice(0, 10) : null, gio: { loai: 'bao_ph', id: r.id, luc: r.ghi_luc } },
       /* rà #2233 vòng 2 P2 (3): nhãn theo nguồn thật — Meeting CX · Trao đổi gia đình (Phối hợp SOS) · kết quả Progress / Final (Trao đổi với PH). */
@@ -228,7 +239,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
             k.student_id AS hv, (SELECT s.full_name FROM students s WHERE s.id = k.student_id) AS ten, (SELECT d.code FROM classes d WHERE d.id = k.lop_dich_id) AS dich
        FROM lenh_chuyen_lop k JOIN classes l ON l.id = k.lop_nguon_id LEFT JOIN viec_ban_giao kg ON kg.id = k.lop_nguon_id AND kg.trang_thai != 'bo'
          AND k.xac_nhan_luc >= kg.tao_luc AND (kg.xong_luc IS NULL OR k.xac_nhan_luc <= kg.xong_luc)   -- rà #2280 P1-B (cùng mốc nghiệp vụ mocNghiepVu, so tới giờ): dòng khung dùng lại cho đợt sau — chỉ quyết định chuyển lớp xác nhận trong đợt của dòng
-      WHERE l.branch_id ${CN_IN} AND k.xac_nhan_luc IS NOT NULL AND COALESCE(${HAN_TAY_BG_SQL('ban_giao', 'kg', 'k')}, k.han_gvcn) BETWEEN ? AND ?
+      WHERE l.branch_id ${CN_IN} AND k.xac_nhan_luc IS NOT NULL AND COALESCE(${HAN_TAY_BG_SQL('ban_giao', 'kg', 'k')}, k.han_gvcn) BETWEEN ? AND ?${xongTrong('k.xac_nhan_luc')}
      UNION ALL
      SELECT 'gvbm', b.id, k.id, COALESCE(${HAN_TAY_BG_SQL('ban_giao_mon', 'km', 'k')}, k.han_gvbm), b.ghi_luc,
             COALESCE(km.phu_trach_id, CASE WHEN b.mon = 'writing' AND b.dien_thay = 0 THEN b.nguoi_ghi ELSE ${gvLop('k.lop_nguon_id', 'k.ngay_ra_lenh', 'b.mon')} END), l.id, l.code, l.is_fast_track, b.mon, l.branch_id, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh), km.id,
@@ -236,12 +247,12 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
        FROM ban_giao_mon b JOIN lenh_chuyen_lop k ON k.id = b.lenh_id JOIN classes l ON l.id = k.lop_nguon_id
        LEFT JOIN viec_ban_giao_mon km ON km.lop_id = k.lop_nguon_id AND km.mon = b.mon AND km.trang_thai != 'bo'
          AND b.ghi_luc >= km.tao_luc AND (km.xong_luc IS NULL OR b.ghi_luc <= km.xong_luc)
-      WHERE l.branch_id ${CN_IN} AND b.lam_lai = 0 AND COALESCE(${HAN_TAY_BG_SQL('ban_giao_mon', 'km', 'k')}, k.han_gvbm) BETWEEN ? AND ?
+      WHERE l.branch_id ${CN_IN} AND b.lam_lai = 0 AND COALESCE(${HAN_TAY_BG_SQL('ban_giao_mon', 'km', 'k')}, k.han_gvbm) BETWEEN ? AND ?${xongTrong('b.ghi_luc')}
      UNION ALL
      SELECT 'gv', g.id, NULL, COALESCE(g.han_chon, g.han), g.xong_luc, COALESCE(g.phu_trach_id, g.nguoi_lam), l.id, l.code, l.is_fast_track, NULL, l.branch_id, NULL, g.id, NULL, NULL, NULL
        FROM ban_giao_gv g JOIN classes l ON l.id = g.class_id
-      WHERE l.branch_id ${CN_IN} AND g.trang_thai = 'xong' AND COALESCE(g.han_chon, g.han) BETWEEN ? AND ?`,
-  ).all(json, c.tu, c.cuoi, json, c.tu, c.cuoi, json, c.tu, c.cuoi) as any[]) {
+      WHERE l.branch_id ${CN_IN} AND g.trang_thai = 'xong' AND COALESCE(g.han_chon, g.han) BETWEEN ? AND ?${xongTrong('g.xong_luc')}`,
+  ).all(...[1, 2, 3].flatMap(() => [json, c.tu, c.cuoi, ...tsXong])) as any[]) {
     them({ ...lopCua(r), owner: r.owner, han: r.han, xong: ngayTheoGioVN(r.xong), ...(r.kh ? { gio: { loai: KHUNG_BG[r.loai as 'gvcn' | 'gvbm' | 'gv'], id: r.kh, luc: r.xong } } : {}) },   // PR-61 ②: Chuyển lớp (GVCN · GVBM) có tên HV như dòng đang mở; đổi GV giữ "Lớp …"
       { key: `ban-giao-xong:${r.loai}:${r.id}${r.mon ? `:${r.mon}` : ''}`, contextLabel: r.dich ? `→ ${r.dich}` : null, group: 'ban_giao', tieuDe: r.loai === 'gvbm' && r.mon ? `Bàn giao môn ${skillShort(r.mon)}` : r.loai === 'gv' ? 'Bàn giao đổi GV' : 'Bàn giao', href: `/hoc-vien/lop/${r.lop}`, lenhId: r.lenh ?? null, neoLo: r.neo ?? null,
         /* N251 ②: khung việc của đợt (chỉ khi khung khớp đợt — `kh` null = đợt không có dòng khung) — panel bọc cùng khung dòng đang mở. */
@@ -500,6 +511,9 @@ function suKienChuyen(caseIds: readonly number[], paIds: readonly number[]): Map
   return out;
 }
 
+/** Chỉ phép kiểm bật: đọc MỌI ngày xong rồi lọc ở JS (cách cũ) — so với cách đọc đúng khoảng (prGiamDocTurso). */
+export const docDuKhiKiem = { bat: false };
+
 /**
  * N142 (v34): việc đã xong của người `p` (người giữ như Công việc) có ngày xong trong [`tu`, `den`] — chung cho "Vừa xong 7 ngày", Đã hoàn thành 30 ngày
  * (`GET /my-work/da-xong`) và Lưu trữ › Công việc (`cu=1`). N175: theo NGÀY XONG, mọi hạn (việc xong sớm hạn còn ở tương lai / xong rất trễ vẫn hiện).
@@ -532,7 +546,8 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
   /* PR-68 (N278 ①): bước khép theo việc chính — cả người bấm Hoàn thành việc chính (`nguoiBam`) có dòng (người làm = người đó khi không phải người phụ trách). */
   const quaBam = (x: ViecXong) => x.group !== 'yt_tra_lai' && !coAi.has(x.ownerId as number) && x.nguoiBam != null && coAi.has(x.nguoiBam);
   /* Đợt 28b (N437): mọi câu đọc không chờ nhau đi một lô; mỗi hàm dùng ở mục của nó bên dưới. */
-  const mucCn = !cns.length ? [] : mucXongCn({ cns, khung: 'ft', tu: hanTu, cuoi: HAN_DOC_DEN, homNay });
+  const du = docDuKhiKiem.bat, xongTu = du ? '' : addDaysIso(w.tu, -1), xongDen = du ? '9999' : addDaysIso(w.den, 1);   // mốc giờ UTC: ngày VN `d` bắt đầu từ chiều `d − 1`
+  const mucCn = !cns.length ? [] : mucXongCn({ cns, khung: 'ft', tu: hanTu, cuoi: HAN_DOC_DEN, homNay, xong: du ? undefined : { tu: xongTu, den: xongDen, ai: jsAi, khoa: [...lucXong.keys()] } });
   const docKq = () => (!cns.length ? [] : db().prepare(
     `SELECT f.intervention_id AS iv, MIN(f.observed_on) AS xong, MIN(f.created_at) AS luc_ghi, MIN(f.cycle_due) AS han, f.cycle_no AS ky, iv.kind, iv.nhom_bo_tro, sc.id AS case_id, sc.topic, sc.owner_user_id,
             sc.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma, COALESCE(l.branch_id, s.branch_id) AS cn_em,
@@ -544,10 +559,14 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
   ).all(w.tu, w.den, JSON.stringify(cns)) as any[]);
   const docCham = () => db().prepare(
     `SELECT n.nguoi, n.kieu, n.han, n.tuan, n.xong_luc, n.s_cheo, n.hoc_vien, s.full_name AS ten, a.id AS aid, a.class_id AS lop, c.code AS ma, a.kind, a.attempt_no, rp.id AS period_id
-       FROM nghia_vu n JOIN assessment_attempts a ON a.id = CAST(substr(n.khoa, 5, instr(substr(n.khoa, 5), ':') - 1) AS INTEGER)
-       LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN students s ON s.id = n.hoc_vien LEFT JOIN report_periods rp ON rp.week_start = n.tuan
-      WHERE n.nguoi IN (SELECT value FROM json_each(?)) AND n.han >= ? AND n.loai = 'bai' AND n.khong_tinh IS NULL AND n.tuan IS NOT NULL`,
-  ).all(jsAi, hanTu) as any[];
+       /* Chỉ (người × tuần) có ô xong trong khoảng, rồi lấy đủ MỌI ô của tuần đó (còn ô chưa xong = nhóm chưa xong) — đi chỉ mục (người, hạn). */
+       FROM (SELECT nguoi, tuan, MIN(han) AS h1, MAX(han) AS h2 FROM nghia_vu
+              WHERE nguoi IN (SELECT value FROM json_each(?)) AND han >= ? AND loai = 'bai' AND khong_tinh IS NULL AND tuan IS NOT NULL
+              GROUP BY nguoi, tuan HAVING MAX(xong_luc >= ? AND xong_luc < ?) = 1) g
+       JOIN nghia_vu n ON n.nguoi = g.nguoi AND n.han BETWEEN g.h1 AND g.h2 AND n.tuan = g.tuan AND n.loai = 'bai' AND n.khong_tinh IS NULL
+       JOIN assessment_attempts a ON a.id = CAST(substr(n.khoa, 5, instr(substr(n.khoa, 5), ':') - 1) AS INTEGER)
+       LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN students s ON s.id = n.hoc_vien LEFT JOIN report_periods rp ON rp.week_start = n.tuan`,
+  ).all(jsAi, hanTu, xongTu, xongDen) as any[];
   const docVtx = motLanTinh(() => viecTayXongCuaToi(ai, addDaysIso(w.tu, -1), homNay));
   const docChinh = () => db().prepare(
     `SELECT * FROM (SELECT 'sos' AS loai, vc.attempt_id AS id, vc.xong_boi AS xong_boi, vc.xong_luc AS xong_luc, vc.han_chon AS han_chon, a.attempt_no AS attempt_no, a.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma, NULL AS n,

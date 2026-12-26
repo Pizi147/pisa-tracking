@@ -54,9 +54,9 @@ export const hanGiu = (han: string | null, roi: string | null | undefined): stri
 /*  PR-63 (N273 24 kèm): Kết thúc học (cả khi lớp kết thúc) đóng ghi danh `completed` mà KHÔNG ghi `ended_at` → ngày rời = ngày em kết thúc học (`students.finished_at`);
  *  trước: không có ngày rời → việc Ý thức của em nhảy về Head thay vì GVCN lớp gốc. */
 const NGAY_ROI = `COALESCE(e_r.ended_at, CASE WHEN e_r.status = 'completed' THEN (SELECT s_r.finished_at FROM students s_r WHERE s_r.id = e_r.student_id AND s_r.status = 'finished') END)`;
-export const ROI_LOP_SQL = (sid: string, lop: string) => `(SELECT CASE WHEN length(MAX(${NGAY_ROI})) > 10 THEN date(MAX(${NGAY_ROI}), '+7 hours') ELSE MAX(${NGAY_ROI}) END FROM enrollments e_r WHERE e_r.student_id = ${sid} AND e_r.class_id = ${lop}
+export const ROI_LOP_SQL = (sid: string, lop: string) => `(SELECT CASE WHEN length(MAX(${NGAY_ROI})) > 10 THEN date(MAX(${NGAY_ROI}), '+7 hours') ELSE MAX(${NGAY_ROI}) END FROM enrollments e_r WHERE e_r.student_id = ${sid} AND +e_r.class_id = ${lop}
   AND e_r.status IN ('transferred', 'completed') AND ${NGAY_ROI} IS NOT NULL
-  AND NOT EXISTS (SELECT 1 FROM enrollments e_d WHERE e_d.student_id = ${sid} AND e_d.class_id = ${lop} AND e_d.status IN ('active', 'paused')))`;
+  AND NOT EXISTS (SELECT 1 FROM enrollments e_d WHERE e_d.student_id = ${sid} AND +e_d.class_id = ${lop} AND e_d.status IN ('active', 'paused')))`;
 /** N219 A3: MỘT hàm người giữ việc GV theo lớp gốc — quá hạn → người lúc hạn; em rời lớp gốc trước hạn → người lớp gốc lúc rời; người đó mất vai / lớp không ai
  *  mà em đã rời → Head chi nhánh lớp gốc làm thay; không Head → không khoá (nơi gọi thả về người giữ hôm nay). Một câu cho cả lô (0 khi không dòng nào cần). */
 export function nguoiGiuGoc<K>(tatCa: readonly { k: K; sid: number; han: string | null; roi: string | null; cnGoc: number | null; mon?: string | null }[], ngay: string): Map<K, number> {

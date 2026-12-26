@@ -112,7 +112,7 @@ function xuLy(url: string, than: any, r: http.ServerResponse): void {
       const ok = (response: object) => ({ type: 'ok', response: { type: q.type, ...response } });
       switch (q.type) {
         case 'close': dong = true; return ok({});
-        case 'execute': dem.cau.push(q.stmt.sql); return ok({ result: { ...chay(c, q.stmt), rows_read: 0, rows_written: 0, query_duration_ms: 0 } });
+        case 'execute': { dem.cau.push(q.stmt.sql); const r = chay(c, q.stmt); return ok({ result: { ...r, rows_read: r.rows.length, rows_written: 0, query_duration_ms: 0 } }); }
         case 'batch': {
           const kq = chayLo(c, q.batch.steps);
           return ok({ result: { step_results: kq.map((k) => k?.q ?? null), step_errors: kq.map((k) => k?.loi ?? null) } });

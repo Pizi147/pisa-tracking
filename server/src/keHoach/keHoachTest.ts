@@ -1887,12 +1887,14 @@ function emCanXepLai(classIds: readonly number[]): Map<number, Set<number>> {
   theoLo([...classIds], (lo, ph) => {
     for (const r of db()
       .prepare(
-        `SELECT DISTINCT a.class_id, a.student_id FROM attempt_skills k
-           JOIN assessment_attempts a ON a.id = k.attempt_id AND a.status = 'planned' AND a.lich_su = 0 AND a.kind = 'mock'
+        /* Tìm lượt có kỹ năng vắng TRƯỚC (vài lượt), rồi mới xét lộ trình / em đang học. */
+        `SELECT DISTINCT a.class_id, a.student_id FROM assessment_attempts a
            JOIN enrollments e ON e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active'
            JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}   -- lỗi chủ SP 28/10: chỉ lượt hiện tại
-          WHERE a.class_id IN (${ph}) AND k.required = 1 AND k.sit_status = 'absent'   -- N38 L2: huỷ vắng 2 lần = đã xong · PTA 07/11 (XEP-MT-NHAC): môn Head tự huỷ = chủ động, không nhắc
-            AND NOT EXISTS (SELECT 1 FROM skill_move_requests r WHERE r.attempt_id = a.id AND r.skill = k.skill AND r.status = 'pending')`,
+          WHERE a.id IN (SELECT k.attempt_id FROM assessment_attempts av JOIN attempt_skills k ON k.attempt_id = av.id
+            WHERE av.class_id IN (${ph}) AND av.status = 'planned' AND av.lich_su = 0 AND av.kind = 'mock'
+              AND k.required = 1 AND k.sit_status = 'absent'   -- N38 L2: huỷ vắng 2 lần = đã xong · PTA 07/11 (XEP-MT-NHAC): môn Head tự huỷ = chủ động, không nhắc
+              AND NOT EXISTS (SELECT 1 FROM skill_move_requests r WHERE r.attempt_id = k.attempt_id AND r.skill = k.skill AND r.status = 'pending'))`,
       )
       .all(...lo) as any[]) (out.get(r.class_id) ?? out.set(r.class_id, new Set()).get(r.class_id)!).add(r.student_id);
   });

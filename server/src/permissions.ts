@@ -242,12 +242,12 @@ export function lopDayDu(): ReadonlyMap<number, any> {
 
 /**
  * N475: mã lớp HV đang học khi KHÁC lớp của bài — cột đi kèm câu đọc lượt, không thêm câu. NULL: còn học ở lớp của bài (kể cả HV hai ghi danh), hoặc
- * không đang học lớp nào. Chỉ là chữ để nhận ra HV, không mở quyền. `a` bí danh lượt. Phải là `function` (không `const`): `attempts.ts` gọi ngay lúc nạp, hai tệp nhập vòng nhau.
+ * không đang học lớp nào. Chỉ là chữ để nhận ra HV, không mở quyền. `+` trước `class_id`: đi chỉ mục theo HV (1–2 dòng), không quét cả lớp mỗi bài. `a` bí danh lượt. Phải là `function` (không `const`): `attempts.ts` gọi ngay lúc nạp, hai tệp nhập vòng nhau.
  */
 export function LOP_NAY_SQL(a: string): string {
   return `(SELECT cn.code FROM enrollments en JOIN classes cn ON cn.id = en.class_id
   WHERE en.student_id = ${a}.student_id AND en.status = 'active'
-    AND NOT EXISTS (SELECT 1 FROM enrollments eb WHERE eb.student_id = ${a}.student_id AND eb.class_id = ${a}.class_id AND eb.status = 'active')
+    AND NOT EXISTS (SELECT 1 FROM enrollments eb WHERE eb.student_id = ${a}.student_id AND +eb.class_id = ${a}.class_id AND eb.status = 'active')
   ORDER BY en.class_id DESC LIMIT 1)`;
 }
 
