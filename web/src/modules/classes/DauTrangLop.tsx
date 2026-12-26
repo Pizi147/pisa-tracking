@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NhanGt } from '../../ui/NhanGt.tsx';
 import { moLuoiDiemLop } from '../cham/moLuoiDiemLop.ts';
@@ -394,7 +395,7 @@ function DongGiaoVien({ gon, du, onDoi, doiGvcn }: { gon: NhomGiaoVien[]; du: Nh
   return (
     <div className="flex flex-col items-start gap-2">
       <button type="button" aria-expanded={mo} onClick={() => setMo((v) => !v)} aria-label={t('Giáo viên của lớp')}
-        className="group inline-flex min-h-7 max-w-full items-center overflow-hidden whitespace-nowrap rounded-md border-0 bg-transparent p-0 text-left text-[13px] leading-[1.35] max-sm:min-h-[44px]">
+        className="tai-cho group inline-flex min-h-7 max-w-full items-center overflow-hidden whitespace-nowrap rounded-md border-0 bg-transparent p-0 text-left text-[13px] leading-[1.35] max-sm:min-h-[44px]">
         {gon.map((g, i) => (
           <span key={`${g.nhan}-${i}`} title={g.title} style={{ borderColor: 'var(--line)' }}
             className={`items-baseline gap-1.5 border-l px-3 first:border-l-0 first:pl-0 max-sm:px-2.5 ${i >= 1 ? 'hidden sm:inline-flex' : 'inline-flex'}`}>
@@ -403,7 +404,7 @@ function DongGiaoVien({ gon, du, onDoi, doiGvcn }: { gon: NhomGiaoVien[]; du: Nh
           </span>
         ))}
         {gon.length > 1 && <span className="border-l pl-2.5 text-xs font-semibold text-dim sm:hidden" style={{ borderColor: 'var(--line)' }}>{t('+{n} người', { n: gon.length - 1 })}</span>}
-        <svg aria-hidden viewBox="0 0 16 16" width="14" height="14" className={`ml-0.5 shrink-0 fill-none stroke-current text-dim transition-transform motion-reduce:transition-none ${mo ? 'rotate-180' : ''}`} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 6L8 10.5 12.5 6" /></svg>
+        <MuiChev noi nho mo={mo} />
       </button>
       {mo && (
         <div className="flex flex-wrap gap-y-2 rounded-lg border px-3.5 py-2.5 text-[13px] [&_.ten-ho-so]:font-semibold [&_.ten-ho-so]:text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>

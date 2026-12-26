@@ -2,7 +2,6 @@ import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'r
 import { buocNgan, mucHan, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { TuyenTaiHs } from './DongTuyenHs.tsx';
-import { MO_LAN } from './DongYt31.tsx';
 import type { TomTuyen } from './kieu.ts';
 import { gioNayCua } from '../../lib/dongHo.ts';
 import { DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
@@ -60,9 +59,9 @@ function DsVpCho({ ds, dangMo, onMo }: { ds: VpCho[]; dangMo: number | null; onM
         <li key={v.id}>
           <button type="button" aria-expanded={dangMo === v.id} aria-label={t('{ten} {ngay}: xem mô tả và tệp', { ten: v.ten, ngay: ngayNgan(v.ngay) })}
             onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
-            className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer flex-wrap items-center gap-x-1.5 rounded border-0 px-1 text-left text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${v.ghi ? 'text-dim' : 'text-[color:var(--text)]'} ${dangMo === v.id ? 'bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]' : 'bg-transparent hover:bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]'}`}>
+            className={`tai-cho -ml-1 inline-flex min-h-6 max-w-full cursor-pointer flex-wrap items-center gap-x-1.5 rounded border-0 px-1 text-left text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${v.ghi ? 'text-dim' : 'text-[color:var(--text)]'} ${dangMo === v.id ? 'bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]' : 'bg-transparent hover:bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]'}`}>
             <span className="shrink-0 text-xs tabular-nums text-dim">{ngayNgan(v.ngay).slice(0, 5)}</span>
-            <span className={`min-w-0 ${MO_LAN} group-hover:decoration-current`}>{v.ten}</span>
+            <span className="min-w-0">{v.ten}</span>
             {v.mon && <span className="inline-flex gap-[3px]">{v.mon.split(' ').map((m) => <span key={m} className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-[3px] text-xs font-bold" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{m}</span>)}</span>}
             {v.ghi && <span className="text-xs text-dim">· <span aria-hidden className="text-ok">✓</span> {v.ghi}</span>}
           </button>

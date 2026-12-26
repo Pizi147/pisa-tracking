@@ -119,14 +119,14 @@ export function LichSapToi({ branchId, ct, duLieu }: { branchId: number | null; 
             {hien.map((d) => (
               <li key={d.key} className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-3 px-4 py-2 text-sm sm:grid-cols-[7rem_minmax(0,1fr)_auto]" style={{ borderColor: 'var(--line)' }}>
                 {d.id !== null
-                  ? <Link to={`/hoc-vien/lop/${d.id}`} className="truncate font-semibold text-slate-200 no-underline hover:underline max-sm:py-3 max-sm:-my-3">{d.code}</Link>
+                  ? <Link to={`/hoc-vien/lop/${d.id}`} className="truncate font-semibold text-slate-200 max-sm:py-3 max-sm:-my-3 di-trang">{d.code}</Link>
                   : <b className="truncate font-semibold text-slate-200">{d.code}</b>}
                 <span className="flex min-w-0 flex-wrap gap-1.5">
                   {d.chip.map((c) => {
                     const noiDung = <>{c.chu}{c.so !== null && <i className="not-italic text-slate-500">· <span className="tabular-nums">{c.so}</span><span className="max-sm:hidden"> {donViHv(c.so)}</span></i>}</>;
                     const cls = 'inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-md border px-[7px] text-xs text-slate-300';
                     return c.den
-                      ? <Link key={c.chu} to={c.den} className={`${cls} no-underline hover:underline`} style={{ borderColor: 'var(--line-strong)' }}>{noiDung}</Link>
+                      ? <Link key={c.chu} to={c.den} className={`${cls} di-trang`} style={{ borderColor: 'var(--line-strong)' }}>{noiDung}</Link>
                       : <span key={c.chu} className={cls} style={{ borderColor: 'var(--line-strong)' }}>{noiDung}</span>;
                   })}
                 </span>

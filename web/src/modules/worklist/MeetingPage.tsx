@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -266,11 +267,11 @@ export function MeetingBoard() {
 
           {/* ── hai khối thu gọn (Q16) — luôn có số ── */}
           <details>
-            <summary className="cursor-pointer text-sm text-slate-300 py-1">{t('Việc được giao ({n})', { n: soVanDaGiao })}</summary>
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden py-1 text-sm text-slate-300"><MuiChev noi mo={false} />{t('Việc được giao ({n})', { n: soVanDaGiao })}</summary>
             <div className="pt-2"><ManagerTaskList periodId={periodId} chiNhanh={cn} /></div>
           </details>
           <details>
-            <summary className="cursor-pointer text-sm text-slate-300 py-1">{t('Việc đang tồn · {n} loại việc', { n: soTinHieuDangTon })}</summary>
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden py-1 text-sm text-slate-300"><MuiChev noi mo={false} />{t('Việc đang tồn · {n} loại việc', { n: soTinHieuDangTon })}</summary>
             <div className="pt-2"><SignalList periodId={periodId} branchId={cnBranchId} /></div>
           </details>
 
@@ -372,7 +373,7 @@ function NganBaoCao({ unit, cell, periodId, editable, editWindow, onClose, onSav
             <div className="flex flex-wrap gap-1.5">
               {cell.linkedTasks.map((lt) => (
                 <span key={lt.id} className={`${CHIP_TRON} gap-1 surface-2 !font-medium`}>
-                  <button type="button" className="appearance-none bg-transparent border-0 p-0 text-slate-200 hover:underline cursor-pointer"
+                  <button type="button" className="appearance-none bg-transparent border-0 p-0 text-slate-200 cursor-pointer tai-cho"
                     onClick={() => navigate(`/cong-viec/van-hanh?open=${lt.id}`)}>
                     {lt.title} · {dich(lt.progressLabel)}{lt.due ? ` · ${fmtDate(lt.due)}` : ''}
                   </button>

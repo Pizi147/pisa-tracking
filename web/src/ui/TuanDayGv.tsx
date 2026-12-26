@@ -112,7 +112,7 @@ function NoiDung({ cycleId, ten, kn: knDau, onDong, ...p }: Props & { kn: KnHop 
   const phanCong = (k: KnTuanDay) => {
     if (!k.trong) return null;
     const l = kh.lop.find((x) => k.trong!.lop.includes(x.ma) && data.phanCong.includes(x.id));
-    return l ? <div className="tg-chan">{t('Sửa ở hồ sơ lớp')}<Link className="ml-auto font-semibold" to={`/hoc-vien/lop/${l.id}?viec=phan-cong`}>{t('Phân công {lop}', { lop: l.ma })} ›</Link></div> : null;
+    return l ? <div className="tg-chan">{t('Sửa ở hồ sơ lớp')}<Link className="di-trang ml-auto font-semibold" to={`/hoc-vien/lop/${l.id}?viec=phan-cong`}>{t('Phân công {lop}', { lop: l.ma })} ›</Link></div> : null;
   };
 
   if (!kn) {

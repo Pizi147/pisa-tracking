@@ -80,7 +80,7 @@ export function PhanTichLopTab({ classId }: { classId: number }) {
             if (d.moRong === false) {
               return (
                 <tr key={d.key} className={d.key === 'overall' ? 'hang-lon' : 'hang-lon dong'}>
-                  <td className="px-3"><span className="flex items-center gap-2"><span className="inline-block h-4 w-4 shrink-0" aria-hidden />
+                  <td className="px-3"><span className="flex items-center gap-2"><span className="inline-block w-[26px] shrink-0" aria-hidden />
                     <abbr className="text-slate-100 no-underline" title={dich(d.tenDayDu)}>{dich(d.nhan)}</abbr></span></td>
                   {oCac}
                 </tr>

@@ -1,3 +1,4 @@
+import { MuiTenMo } from '../../ui/HangNhom.tsx';
 import { NutKhongThi } from './NutKhongThi.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { useState, type ReactNode } from 'react';
@@ -195,12 +196,10 @@ export function CotGhi({ r, khoa, sua, onSua, onLuu, hienNhan }: {
   return <button type="button" className="lt-ghi" title={[gc, tip].filter(Boolean).join(' — ')} onClick={() => onSua(true)}><span>{chuGhi}</span><span className="sr-only"> · {t('Sửa ghi chú lịch thi {ten}', { ten: r.ten })}</span></button>;
 }
 
-/** Nút mở dải (mũi tên xuống, mở = lật lên; không dùng "›" vì "›" = đổi trang). */
+/** Nút mở dải (T7). */
 export function NutMo({ r, mo, onMo }: { r: HangHien; mo: boolean; onMo: () => void }) {
   return (
-    <button type="button" className="lt-mo-ct" aria-expanded={mo} aria-label={mo ? t('Thu gọn {ten}', { ten: r.ten }) : t('Chi tiết {ten}', { ten: r.ten })} onClick={onMo}>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg>
-    </button>
+    <MuiTenMo mo={mo} onMo={onMo} nhan={r.ten} doc={mo ? t('Thu gọn {ten}', { ten: r.ten }) : t('Chi tiết {ten}', { ten: r.ten })} cl="lt-mo-ct" />
   );
 }
 

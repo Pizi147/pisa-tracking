@@ -451,7 +451,7 @@ export default function App() {
               </span>
             )}
             <span className="flex-1" />
-            <button type="button" className="shrink-0 min-h-[32px] max-sm:min-h-[44px] border-0 bg-transparent p-0 text-[13px] cursor-pointer text-[color:var(--accent)] hover:underline"
+            <button type="button" className="shrink-0 min-h-[32px] max-sm:min-h-[44px] border-0 bg-transparent p-0 text-[13px] cursor-pointer text-[color:var(--accent)] tai-cho"
               onClick={() => { doiGocNhin(null).catch((e) => toast.push('error', e instanceof Error ? e.message : t('Không đổi được góc nhìn.'))); }}>{t('Về {vai}', { vai: goc?.nhan ?? t('vai gốc') })}</button>
           </div>
         );

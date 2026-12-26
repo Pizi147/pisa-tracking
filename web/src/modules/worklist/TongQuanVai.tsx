@@ -61,7 +61,7 @@ function OCan({ ten, so, phu, onBam, to, o, nguy }: { ten: string; so: number | 
   }
   const soChu = <span className={`text-[26px] font-bold leading-none tabular-nums ${nguy ? 'text-late' : 'text-slate-100'}`}>{so ?? '…'}</span>;
   /* K1-20: ô có `o` (số mở panel tại chỗ) + `to` → chỉ TÊN là link "›" đổi trang; số vẫn mở tại chỗ (luật: ô số = tại chỗ, "›" = đổi trang). */
-  const tenO = o && to ? <Link to={to} className="self-start text-sm font-semibold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline">{ten} ›</Link>
+  const tenO = o && to ? <Link to={to} className="self-start text-sm font-semibold text-slate-100 di-trang">{ten} ›</Link>
     : <span className="text-sm font-semibold text-slate-100">{ten}{to && so ? ' ›' : ''}</span>;
   const than = <>{tenO}{o ?? soChu}{phu && <span className="text-[13px] text-dim">{phu}</span>}</>;
   if (to && so && !o) return <Link to={to} className={`${lop} ca-o no-underline hover:border-[color:var(--accent)]`}>{than}</Link>;
@@ -154,7 +154,7 @@ function LoaiGv({ loai, onLoai }: { loai: [string, number][]; onLoai: (k: string
       {hien.map(([k, n], i) => (
         <span key={k} className={`inline-flex items-center whitespace-nowrap ${!het && i === hien.length - 1 ? 'sm:min-w-0' : 'shrink-0'}`}>
           {i > 0 && <span className="px-1 text-faint" aria-hidden>·</span>}
-          <button type="button" onClick={() => onLoai(k)} className={`${VUNG_BAM_SO} cursor-pointer max-w-full rounded border-0 bg-transparent px-0.5 text-slate-200 hover:underline`} title={`${n} ${nhanLoaiTq(k)}`}>
+          <button type="button" onClick={() => onLoai(k)} className={`${VUNG_BAM_SO} cursor-pointer max-w-full rounded border-0 bg-transparent px-0.5 text-slate-200 tai-cho`} title={`${n} ${nhanLoaiTq(k)}`}>
             <span className="block truncate"><b className="tabular-nums text-slate-100">{n}</b> {nhanLoaiTq(k)}</span>
           </button>
         </span>
@@ -190,7 +190,7 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
   const tenGvO = (g: (typeof nhom)[number]) => (g.ownerId ? <span className="mb-0.5 inline-flex flex-wrap items-center gap-x-1.5"><Link to={`/giao-vien/${g.ownerId}`} className="ten-ho-so font-semibold">{tenGv(g)}</Link><ChipVai g={g} /></span>
     : <span className="font-semibold italic text-dim">{tenGv(g)}</span>);
   const soGvO = (g: (typeof nhom)[number]) => (
-    <button type="button" onClick={() => moGv(g)} className={`${VUNG_BAM_SO} cursor-pointer rounded border-0 bg-transparent px-2 text-sm font-semibold tabular-nums text-late hover:underline`}
+    <button type="button" onClick={() => moGv(g)} className={`${VUNG_BAM_SO} cursor-pointer rounded border-0 bg-transparent px-2 text-sm font-semibold tabular-nums text-late tai-cho`}
       aria-label={t('{ten}: {n} việc quá hạn', { ten: tenGv(g), n: g.viec.length })}>{g.viec.length}</button>
   );
   const moGv = (g: (typeof nhom)[number], loai?: string) => onMo({
@@ -244,7 +244,7 @@ function OMaTran({ o, cot, lop, onBam }: { o: HangLop<Dong>['o'][CotLop]; cot: C
   const mau = o.muc === 'qua' ? 'text-late' : o.muc === 'sap' ? 'text-soon' : 'text-slate-100';
   return (
     <button type="button" onClick={onBam} aria-label={nhan} title={nhan}
-      className={`${VUNG_BAM_SO} ${mau} cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold tabular-nums hover:underline max-sm:min-h-[36px]`}>
+      className={`${VUNG_BAM_SO} ${mau} cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold tabular-nums max-sm:min-h-[36px] tai-cho`}>
       {so}
     </button>
   );
@@ -264,7 +264,7 @@ function LopCanChuYC({ hang, cot, sos, sosCt, onMo, xemHet }: { hang: HangLop<Do
   return (
     <Card bodyClass="p-0" className="flex h-full flex-col"
       title={<span className="inline-flex items-baseline gap-2">{t('Lớp cần chú ý')}<span className="text-[13px] font-medium text-dim">{t('{n} lớp', { n: hang.length })}</span></span>}
-      action={hang.length > 0 ? <Link to={xemHet} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline sm:min-h-0">{t('Công việc')} ›</Link> : undefined}>
+      action={hang.length > 0 ? <Link to={xemHet} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] sm:min-h-0 di-trang">{t('Công việc')} ›</Link> : undefined}>
       {!ds.length ? <p className="m-0 px-4 py-6 text-sm text-dim">{t('✓ Không lớp nào có việc tới hạn.')}</p> : (
         <div data-hd="tq-lop-chu-y" className="max-sm:[&_th]:whitespace-normal max-sm:[&_th]:text-xs [&_td]:py-1.5">
           {/* Mockup C: 375 GIỮ ma trận (không thành thẻ) — `the375={false}`; độ rộng cơ sở vừa 375 (96 + 4 × 62), ≥ 640 phần dư chia theo tỉ lệ (`deu`). */}
@@ -434,7 +434,7 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
           <div className={cotTq}>
             {coKhoiDuyet && <div className="order-2 max-sm:order-3">{hop.error ? <ErrorState message={hop.error.message} onRetry={hop.reload} /> : !hop.data ? <Skeleton rows={3} /> : (
               <Card bodyClass="p-0" className="h-full" title={t('Chờ duyệt')}
-                action={<Link to="/cong-viec?nhom=duyet" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline sm:min-h-0">{t('Công việc')} ›</Link>}>
+                action={<Link to="/cong-viec?nhom=duyet" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] sm:min-h-0 di-trang">{t('Công việc')} ›</Link>}>
                 <DongDuyet ds={hop.data.the.slice(0, 5)} onMo={(y) => setDuyetMo({ dau: y })} />
                 {hop.data.the.length > 5 && <button type="button" className="link w-full border-0 border-t bg-transparent px-4 py-2.5 text-left text-[13px] max-sm:min-h-[44px]" style={{ borderColor: 'var(--line)' }}
                   onClick={() => setDuyetMo({ dau: null })}>{t('+ {n} yêu cầu', { n: hop.data.the.length - 5 })}</button>}
@@ -564,7 +564,7 @@ export function TongQuanCx({ d, congTac }: { d: TongQuanV5Data; congTac: ReactNo
       </HangO>
       {s2 + s3 > 0 && (
         <Card bodyClass="p-0" title={<span className="inline-flex items-baseline gap-2">{t('HV cần chú ý')}<span className="text-[13px] font-medium text-dim">{t('{n} HV', { n: s2 + s3 })}</span></span>}
-          action={<Link to={`/hoc-vien?view=sos&muc=23${cnQ}`} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline sm:min-h-0">{t('Xem hết')} ›</Link>}>
+          action={<Link to={`/hoc-vien?view=sos&muc=23${cnQ}`} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] sm:min-h-0 di-trang">{t('Xem hết')} ›</Link>}>
           {em.error ? <ErrorState message={em.error.message} onRetry={em.reload} /> : !em.data ? <Skeleton rows={3} className="p-4" /> : (
             /* 375 (mockup T3b): `theRieng` — tên · chip SOS bên phải; lớp · việc còn treo · hạn ở dòng dưới. */
             <Bang ten={t('HV cần chú ý')} khung={false} deu cot={em.data.rows.slice(0, 8).some((r) => treoDau(r.id)) ? COT_EM : COT_EM.filter((c) => c.key !== 'treo' && c.key !== 'han').map((c) => (c.key === 'sos' ? { ...c, kieu: 'nut' as const } : c))} hang={em.data.rows.slice(0, 8)} khoa={(r) => r.id}

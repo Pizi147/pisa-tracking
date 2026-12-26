@@ -11,7 +11,7 @@ import { xuatExcelMock } from './xuatMock.ts';
 import { Card, ErrorState, SCORE_CHIP, Skeleton, Th } from '../../ui/ui.tsx';
 import { CHIP_VUONG } from '../../ui/Nhan.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
-import { HangCon, HangNhom } from '../../ui/HangNhom.tsx';
+import { HangCon, HangNhom, MuiChev } from '../../ui/HangNhom.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { DaiChiSo, DauThe, DINH_TRAI, DOAN, doanNut, NutXemToanBo, NutXuat, RongDau, SO_TRONG_CHIP, SoO as OSo, VaoHangLoc, type ChiSo } from './dungChung.tsx';
 import { NganXuatTest } from '../test/NganXuatTest.tsx';
@@ -284,7 +284,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
     }
     return (
       <tr key={row.khoa} className={`hang-lon dong ${DINH_TRAI} [&>td]:h-[52px]`}>
-        <td className="px-3"><span className="flex min-w-0 items-center gap-2"><span className="inline-block h-4 w-4 shrink-0" aria-hidden />{tenDong(row)}</span></td>
+        <td className="px-3"><span className="flex min-w-0 items-center gap-2"><span className="inline-block w-[26px] shrink-0" aria-hidden />{tenDong(row)}</span></td>
         {oSo(row)}
       </tr>
     );
@@ -329,7 +329,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
           {!!row.con?.length && (
             <button type="button" aria-expanded={mo} aria-label={`${row.nhan} — ${NHAN_MO_CON[theo]}`} onClick={() => toggleOpen(row.khoa)}
               className={`-my-2 ${laThuong ? 'ml-1' : 'ml-auto'} inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[13px] font-medium text-[color:var(--accent)]`}>
-              {theo === 'lop' ? t('{n} đợt', { n: row.con.length }) : t('{n} lớp', { n: row.con.length })}<span aria-hidden>{mo ? '▴' : '▾'}</span>
+              {theo === 'lop' ? t('{n} đợt', { n: row.con.length }) : t('{n} lớp', { n: row.con.length })}<MuiChev noi nho mo={mo} />
             </button>
           )}
         </div>
@@ -435,7 +435,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
               <article className={THE}>
                 <button type="button" aria-expanded={moTong} onClick={() => setMoTong((v) => !v)} className={`${DAU_THE} w-full cursor-pointer border-0 text-left text-[color:var(--text)]`}>
                   {tongNhan}
-                  <span className="ml-auto text-[13px] font-medium">{laThuong ? t('{n} bài', { n: luot }) : t('{n} lượt', { n: luot })} <span aria-hidden>{moTong ? '▴' : '▾'}</span></span>
+                  <span className="ml-auto text-[13px] font-medium">{laThuong ? t('{n} bài', { n: luot }) : t('{n} lượt', { n: luot })} <MuiChev noi nho mo={moTong} /></span>
                 </button>
                 {moTong && tongDong && phanThe(tongDong)}
               </article>

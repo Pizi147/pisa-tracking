@@ -12,7 +12,7 @@ import { Bang, NutXep, OBang, type CotBang } from '../../ui/Bang.tsx';
 import { BangSoPanel, HangSo, type CotSo } from '../../ui/BangSoPanel.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { MuiChev, MuiTenMo, boQuaNutCon } from '../../ui/HangNhom.tsx';
+import { MuiTenMo, boQuaNutCon } from '../../ui/HangNhom.tsx';
 import { ChonLoc } from '../../ui/PeoplePicker.tsx';
 import { VUNG_BAM_SO, mauOSo } from '../../ui/SoLieu.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
@@ -52,14 +52,14 @@ function SoBam({ n, do: d = false, nhan, onClick, lon = false }: { n: number; do
   if (!n) return <span className={`tabular-nums text-[color:var(--text-faint)] ${lon ? 'font-bold' : 'font-normal'}`}>0</span>;
   return (
     <button type="button" aria-haspopup="dialog" aria-label={nhan} onClick={onClick}
-      className={`${VUNG_BAM_SO} ${mauOSo(d ? 'text-bad' : '')} !no-underline hover:!underline`}>{n}</button>
+      className={`${VUNG_BAM_SO} ${mauOSo(d ? 'text-bad' : '')}`}>{n}</button>
   );
 }
 /** Ô nhóm (mockup `oNhom`): "6 (2)" — chưa làm bấm được + quá hạn đỏ trong ngoặc (không chỉ bằng màu); 0 mờ. */
 function SoNhom({ x, nhan, onClick }: { x: SoNhomVh; nhan: string; onClick: () => void }) {
   if (!x.chua) return <span className="tabular-nums text-[color:var(--text-faint)]">0</span>;
   return (
-    <button type="button" aria-haspopup="dialog" onClick={onClick} className={`${VUNG_BAM_SO} ${mauOSo('')} !no-underline hover:!underline`}
+    <button type="button" aria-haspopup="dialog" onClick={onClick} className={`${VUNG_BAM_SO} ${mauOSo('')}`}
       aria-label={x.quaHan ? t('{nhan}: {n} chưa làm, {q} quá hạn', { nhan, n: x.chua, q: x.quaHan }) : t('{nhan}: {n} chưa làm', { nhan, n: x.chua })}>
       {x.chua}{x.quaHan > 0 && <span className="ml-1 font-semibold text-bad">({x.quaHan})</span>}
     </button>
@@ -126,9 +126,8 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
         return (
           <span className="inline-flex items-center gap-1.5">
             {nhieu ? (
-              <button type="button" aria-expanded={tach.has(h.id)} aria-label={t('{ten} — tách {n} vai', { ten: h.ten, n: vaiCua(h).length })} onClick={() => doiTach(h.id)}
-                className="inline-flex h-6 w-5 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-[color:var(--text-dim)] hover:bg-[color:var(--accent-soft)]"><MuiChev mo={tach.has(h.id)} /></button>
-            ) : <span aria-hidden className="inline-block w-5" />}
+              <MuiTenMo nho mo={tach.has(h.id)} onMo={() => doiTach(h.id)} nhan={h.ten} doc={t('{ten} — tách {n} vai', { ten: h.ten, n: vaiCua(h).length })} />
+            ) : <span aria-hidden className="inline-block w-[22px]" />}
             <TenNguoi h={h} khoang={khoang} />
           </span>
         );
@@ -151,7 +150,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
   const hangChan = coChuaGiu && !dienThoai ? (
     <tr className="tong">
       <OBang c={cotCua('ten')}>
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block w-5" />
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block w-[22px]" />
           <span className="grid leading-tight"><span className="font-semibold italic text-[color:var(--text-dim)]">{t('Chưa có người giữ')}</span>
             <span className="whitespace-nowrap text-xs text-[color:var(--text-faint)]" data-phu-odiem="">{t('chưa phân công — Head giao người')}</span></span></span>
       </OBang>
@@ -232,7 +231,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
   const coSo = (data?.hang.length ?? 0) > 0 || (data?.chuaGiu.chuaLam ?? 0) > 0;
   const soBamDai = (n: number, d: boolean, nhan: string, tab: TabVh) => (n
     ? <button type="button" aria-haspopup="dialog" aria-label={nhan} onClick={() => setMo({ nguoi: null, ten: '', vai, tab, nhom: null })}
-      className={`${VUNG_BAM_SO} ${mauOSo(d ? 'text-bad' : '')} !no-underline hover:!underline`}>{n}</button> : <span className="text-[color:var(--text-faint)]">0</span>);
+      className={`${VUNG_BAM_SO} ${mauOSo(d ? 'text-bad' : '')}`}>{n}</button> : <span className="text-[color:var(--text-faint)]">0</span>);
 
   return (
     <div className="space-y-3">
@@ -333,13 +332,13 @@ function PanelVanHanh({ q, mo, nhomCa, gv, nhanKhung, cnTen, khoang, onDong }: {
   };
 
   const tenViec = (r: ViecVh) => (
-    <Link to={r.href} className="font-semibold text-[color:var(--text)] no-underline hover:text-[color:var(--accent)] hover:underline">
+    <Link to={r.href} className="font-semibold text-[color:var(--text)] di-trang">
       {r.ten}{r.phu && <span className="ml-1 font-normal text-[color:var(--text-faint)]">· {r.phu}</span>} ›
     </Link>
   );
   const hv = (r: ViecVh) => (
     <span className="grid min-w-0 leading-tight">
-      {r.hocVien ? <Link to={`/hoc-vien/${r.hocVien.id}`} className="ten-hv font-semibold text-[color:var(--text)]">{r.hocVien.ten}</Link> : <span className="text-[color:var(--text-dim)]">{t('Cả lớp')}</span>}
+      {r.hocVien ? <Link to={`/hoc-vien/${r.hocVien.id}`} className="ten-hv di-trang font-semibold text-[color:var(--text)]">{r.hocVien.ten}</Link> : <span className="text-[color:var(--text-dim)]">{t('Cả lớp')}</span>}
       {r.lop && <small className="truncate text-xs text-[color:var(--text-faint)]">{r.lop}</small>}
     </span>
   );
@@ -362,7 +361,7 @@ function PanelVanHanh({ q, mo, nhomCa, gv, nhanKhung, cnTen, khoang, onDong }: {
   const dongDt = (r: ViecVh, vien: boolean) => (
     <div key={r.khoa} className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 px-4 py-2.5 text-[14px] ${vien ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
       {tenViec(r)}<span className="self-center whitespace-nowrap text-[13px]">{viecMo ? tinhO(r) : treO(r)}</span>
-      <span className="col-span-2 text-[13px] text-[color:var(--text)]">{r.hocVien ? <Link to={`/hoc-vien/${r.hocVien.id}`} className="ten-hv">{r.hocVien.ten}</Link> : t('Cả lớp')}{r.lop ? ` · ${r.lop}` : ''}</span>
+      <span className="col-span-2 text-[13px] text-[color:var(--text)]">{r.hocVien ? <Link to={`/hoc-vien/${r.hocVien.id}`} className="ten-hv di-trang">{r.hocVien.ten}</Link> : t('Cả lớp')}{r.lop ? ` · ${r.lop}` : ''}</span>
       <span className="col-span-2 text-xs tabular-nums text-[color:var(--text-faint)]">{r.vai ? `${r.vai} · ` : ''}{t('hạn {ngay}', { ngay: dm(r.han) })}{viecMo ? '' : <> · {r.xongLuc ? t('xong {ngay}', { ngay: dm(r.xongLuc) }) : <span className="text-bad">{t('chưa xong')}</span>}</>}</span>
     </div>
   );
