@@ -276,8 +276,10 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     if (dichMo.loai === 'xac-nhan-pa') return [dichMo.paId, 'xac-nhan'];
     return null;
   };
+  /* Đợt 42a (khung v75 `noi`): vào Case có PA chờ cùng loại PA đang chạy → khung "SOS mới" mở sẵn, mục Case gập; nhớ lúc mở để xác nhận xong bố cục không nhảy. */
+  const [paCungLoai] = useState<number | null>(() => (data.viewer.canEdit && data.status !== 'done' ? (data.interventions ?? []).find((x: any) => x.chonPa && !x.chonPa.canHead)?.id ?? null : null));
   const [mo, setMo] = useState<Record<number, boolean>>(() => {
-    const id = dichMo && 'paId' in dichMo ? dichMo.paId : null;
+    const id = dichMo && 'paId' in dichMo ? dichMo.paId : dichMo ? null : paCungLoai;
     return id && !dichGhiXong ? { [id]: true } : {};
   });
   const [form, setForm] = useState<Record<number, FormThe | undefined>>(() => { const f = dauForm(); return f ? { [f[0]]: f[1] } : {}; });
@@ -360,7 +362,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* N126 ㉔ (L12, PTA chốt: Mô tả chỉ chặn XÁC NHẬN PA): việc đang làm là Kết quả PA / Mini Test mà Case chưa mô tả → ① gập một dòng (bấm mở), không bày form chồng việc. */
   const viecPa = dichMo?.loai === 'ghi-ket-qua';
   /* Góp ý GV 03/12 C (v33 c1 · c1b · c2): việc Xác nhận PA / Kết quả PA, Case đã mô tả → ① gập MỘT dòng (kỹ năng · thiếu · nguyên nhân · Xem Case ▾), bấm bung / gập tại chỗ. */
-  const viecXn = (dichMo?.loai === 'xac-nhan-pa' || dichMo?.loai === 'ghi-ket-qua' || dichMo?.loai === 'them-pa') && ttCase === 'xong';   // v33 c2 / c1g: Kết quả PA, Thêm PA cũng gập
+  const viecXn = (dichMo?.loai === 'xac-nhan-pa' || dichMo?.loai === 'ghi-ket-qua' || dichMo?.loai === 'them-pa' || (!dichMo && paCungLoai != null)) && ttCase === 'xong';   // v33 c2 / c1g: Kết quả PA, Thêm PA cũng gập
   const [moCase, setMoCase] = useState(() => !(viecPa && (choXacNhan || viecMoTa || !moTaXong)) && !viecXn);
   const phuCase = ttCase === 'xong' && primary ? [primary.byName, primary.createdAt ? ngan(primary.createdAt) : null].filter(Boolean).join(' · ') : t('chờ mô tả');
   const caseGap = !moCase && ttCase === 'dang' ? (
@@ -379,7 +381,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   ) : null;
   /* N331 (mockup v53): MT mới còn SOS mà còn PA đang chạy → SOS cũ → mới, điểm, quy chế ngay ở Case (cả khi gập). */
   const paChon = canDong ? (data.interventions ?? []).find((x: any) => x.chonPa) : null;
-  const dongSos = paChon ? dongSosMoi(paChon.chonPa, paChon.kind, ngan) : [];
+  const dongSos = paChon ? dongSosMoi(paChon.chonPa, paChon.kind, ngan).slice(0, paChon.id === paCungLoai ? 1 : undefined) : [];   // PA cùng loại: điểm + quy chế đã ở khung "SOS mới"
   const caseGon = viecXn && !moCase ? (
     <div className="muc cs-buoc" data-tt="xong" data-case-gap>
       <p className="muc-h">Case<span className="muc-phu">{tomCase}</span>{nutGap}</p>

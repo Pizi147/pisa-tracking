@@ -68,6 +68,7 @@ export function invalidate(prefix: string, luc?: number) {
     if (khopTienTo(key, prefix)) cache.delete(key);
   }
   listeners.forEach((l) => l(prefix, luc));
+  if (prefix === '/cases') invalidate('/tuyen/phoi_hop', luc);   // Đợt 42a: mỗi Case một dòng trong tuyến SOS — Case đổi thì tuyến đang mở tải lại
 }
 /** S5: vô hiệu ĐÚNG các đường (`khopTienTo`) — làm mới một em / một lớp / một Case sau lưu, không đánh thức đường con hay em khác. */
 export function invalidateDung(p: string) { invalidate(`${p}$`); }

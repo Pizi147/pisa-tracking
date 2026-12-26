@@ -616,7 +616,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         if (ph === 'ket_qua') baoPh();
         const r = phan.find((y) => y.phan === ph);
         if (!r) continue;   // N273 c4: hai phần sinh cùng lúc với dòng Meeting — không còn bước ○
-        t.buoc.push(buocMeeting(t, r, `${khoa}:${ph}`, { tvvTen: r0.tvv_ten ?? null, homNay, cungLuc: song, dn: !!x.dn_bo, boChu: luuTru(x) ? DONG_LUU_TRU : thayMt(x) ? x.remove_reason_text : huyHop(x) || x.status === 'done' ? COORDINATION_REMOVE_REASON_LABEL.system_huy_hop : 'GVCN đưa Meeting về Cần xử lý' }));
+        t.buoc.push(buocMeeting(t, r, `${khoa}:${ph}`, { tvvTen: r0.tvv_ten ?? null, homNay, cungLuc: song, dn: !!x.dn_bo, boChu: luuTru(x) ? DONG_LUU_TRU : thayMt(x) ? x.remove_reason_text : huyHop(x) || x.status === 'done' ? COORDINATION_REMOVE_REASON_LABEL.system_huy_hop : x.status === 'removed' ? daBoVi(x.remove_reason_code, x.remove_reason_text) : 'GVCN đưa Meeting về Cần xử lý' }));
       }
     }
     /* S11 (mockup v35 c1): Lịch họp của lượt ở bước Xếp lịch họp · GĐCN/CX ghi kết quả họp · TVV trao đổi với PH (bước còn hiệu lực). */
@@ -1259,7 +1259,8 @@ const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
     nguoi: null, laToi: false, ngay: ngay10(cha?.sosLuc), han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null,
     ...(kemCase ? { them: { diem: { overall: d.overall, kyVong: d.kyVong, mt: d.mt, target: d.target, tam: d.tam }, ...(d.thieu.length ? { thieu: d.thieu } : {}), ...(d.huy.length ? { huy: d.huy } : {}) } } : {}) }] : [];
   /* PTA 09/12: bước máy KHÔNG tính vào "Xong a/b" — cùng số với danh sách / chuỗi chấm (`xuat`) và dòng "SOS · HV" (`demBuocSos`). */
-  const t2: Tuyen = { ...t, buoc: [...len, ...t.buoc] };
+  /* Đợt 42a: người không xem được Case (BPXL, Lead BPXL) thấy bước "Đã bỏ", không thấy lý do. */
+  const t2: Tuyen = { ...t, buoc: [...len, ...(kemCase ? t.buoc : t.buoc.map((b) => (b.trangThai === 'bo' && b.chiTiet?.startsWith('Đã bỏ · ') ? { ...b, chiTiet: 'Đã bỏ' } : b)))] };
   if (cha && chiXepLich(p, tn)) return { ...t2, cha: { ...cha, moTa: null, ketQua: null, lichSu: [], cases: undefined, conCase: undefined, truoc: undefined } };
   const cs = tn.chonSos;
   if (kemCase && cha && cs) {   // Đợt 41b: kỹ năng đã bỏ, và "n/m" của bước chọn tính cả kỹ năng

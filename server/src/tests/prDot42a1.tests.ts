@@ -323,6 +323,17 @@ export async function runPrDot42a1Tests(t: any) {
     doi(HEAD, { thay: thay(HEAD), bo: [], lai: [{ id: v.id }] });
     bang([buocKind(ph).status, one('SELECT trang_thai FROM viec_bao_ph WHERE phoi_hop_id = ?', v.id).trang_thai], ['pending', 'mo'], 'Head lấy lại');
   }));
+  check('42a1-5f · bỏ họp ở Đổi bước: hai phần của họp ghi đúng lý do; BPXL, Lead BPXL không nhận lý do bỏ', thu(() => {
+    cham(MT1, 0, CAO); mo(GVCN);
+    const { gap, hop } = KIND(), g = buocKind(gap), h = buocKind(hop);
+    chay(`UPDATE meeting_phan SET phu_trach_id = ? WHERE phan = 'xep_lich' AND phoi_hop_id = ?`, BPXL, h.id); xoaNho();
+    doi(HEAD, { thay: thay(HEAD), bo: [{ id: g.id, lyDo: LY }, { id: h.id, lyDo: LY }], lai: [] });
+    const ct = (p: any) => doc(p).buoc.filter((b: any) => b.trangThai === 'bo').map((b: any) => b.chiTiet);
+    bang([...new Set(ct(GVCN))], [`Đã bỏ · ${LY}`], 'GVCN: lý do từng bước đã bỏ');
+    assert(ct(GVCN).length === 3, `dựng: ${JSON.stringify(ct(GVCN))}`);
+    const s = JSON.stringify(doc(loadPrincipal(BPXL)));
+    assert(!s.includes(LY) && ct(loadPrincipal(BPXL)).every((x: any) => x === 'Đã bỏ'), `BPXL: ${JSON.stringify(ct(loadPrincipal(BPXL)))}`);
+  }));
   check('42a1-5d · lấy lại phần đang chờ Head: rút đúng thẻ của mình; thẻ "Bỏ bước SOS" lúc mở tuyến chỉ bớt mục đó; người khác gửi thì không rút hộ; có người làm rồi thì không hoàn tác', thu(() => {
     cham(MT1, 0, CAO);
     mo(GVCN, [hopChon()], ['W1']);
@@ -396,5 +407,10 @@ export async function runPrDot42a1Tests(t: any) {
   check('42a1-6c · web: khung xác nhận chỉ khi cùng loại và chưa bấm "Đổi phương án"; hai ô chữ là nháp riêng', () => {
     const w = ma('web/src/modules/yThuc/CaseSosControls.tsx');
     assert(/const cungLoai = !!cp && !cp\.canHead && !doiPa;/.test(w) && w.includes('{cp && !cp.canHead && <SosMoi ') && w.includes('{cp && o && !cungLoai && <KhoiChonPa ') && w.includes('useNhap(`nhan-xet-ky:${pa.id}`'), 'khung xác nhận PA cùng loại');
+  });
+  check('42a1-6d · web: Case đổi thì tuyến SOS đang mở tải lại; vào Case có PA cùng loại thì khung "SOS mới" mở sẵn, không lặp quy chế', () => {
+    assert(ma('web/src/lib/api.ts').includes("if (prefix === '/cases') invalidate('/tuyen/phoi_hop', luc);"), 'lưu Case phải làm mới tuyến SOS');
+    const w = ma('web/src/modules/cases/CasePanel.tsx');
+    assert(w.includes("dichMo ? null : paCungLoai;") && w.includes('(!dichMo && paCungLoai != null)') && w.includes('paChon.id === paCungLoai ? 1 : undefined'), 'khung SOS mới mở sẵn, mục Case gập');
   });
 }

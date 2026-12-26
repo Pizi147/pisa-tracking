@@ -3862,6 +3862,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 .tn-ds > li.tb.chon-b:has(:disabled) > :is(.chon-o, .tb-ten) { cursor: default; }
 .tn-ds > li.tb:is(.chon-b, .chon-chay) .tb-ct { grid-column: 4 / -1; }
 .tn-ds > li.tb.chon-chay .tb-ten { padding-left: 32px; }
+.tn-ds > li.chon-ly > span { padding-left: 32px; }
 .tn-ds > li.tb.chon-b.tat :is(.tb-ten, .tb-ng, .tb-ct, .tb-phu2) { color: var(--text-faint); font-weight: 400; }
 .tn-ds > li.chon-ld { display: block; min-height: 0; padding: 2px 0 8px 78px; contain: inline-size; }
 /* Tuyến SOS: cột chi tiết rộng hơn (khung v75) — "Chờ mô tả Case" một dòng. */
