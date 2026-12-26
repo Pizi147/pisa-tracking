@@ -2,6 +2,8 @@
  * PHÉP KIỂM ĐỢT 41c (N226 ④, N409, N502, `docs/superpowers/specs/2026-12-26-sau-v75/41c-khoi-cong-viec.md`): khối Công việc ở Hồ sơ HV và Hồ sơ Lớp.
  * Ca có ghi dữ liệu chạy trong một giao dịch rồi cuộn lại (`thu`).
  */
+import { readFileSync } from 'node:fs';
+
 export async function runPrDot41cTests(t: any) {
   const { check, assert, conn, P, TODAY, addDays, classId } = t;
   console.log('\nĐợt 41c · khối Công việc ở hai hồ sơ');
@@ -267,6 +269,18 @@ export async function runPrDot41cTests(t: any) {
       const d = dongKhoi(goi(p).cot, TODAY), r = chiaKhoi(d, { haiNhom: p === GVCN, het: false });
       assert(r.nhom.reduce((s: number, n: any) => s + n.so, 0) === demKhoi(d) && r.nhom.reduce((s: number, n: any) => s + demKhoi(n.hien), 0) + r.conLai === demKhoi(d), `${p.fullName}: số nhóm lệch số đầu cột`);
     }
+  });
+
+  check('41c-6 · cột Công việc của lớp: có ở mọi tab, không gọi /my-work, thu / mở chỉ đổi khi bấm, lọc về mặc định khi sang lớp khác', () => {
+    const web = (f: string) => readFileSync(`web/src/modules/${f}`, 'utf8').replace(/\r\n/g, '\n'), trang = web('classes/ClassOverviewPage.tsx'), cot = web('classes/CotViecLop.tsx');
+    assert(!/<ThanhViecLop|thanhViec/.test(trang + web('classes/DauTrangLop.tsx')), 'dải chip cũ còn ở đầu trang');
+    const o = trang.indexOf('<CotViecLop key={data.id}');
+    assert(o > trang.indexOf('<HangTab panelId="ho-so-lop-vung"') && o < trang.indexOf('id="ho-so-lop-vung" role="tabpanel"'), 'cột đứng dưới hàng tab, ngoài vùng tab, `key` theo lớp');
+    assert(/isCoreTeacher \|\| !laGvThuan\(session\?\.roles\)\) \? \{ viecCuaToi/.test(trang), 'GVCN tải `cot` cùng lượt gộp, không thêm lời gọi');
+    assert(!/useApi[^\n]*my-work|api\.get/.test(cot), 'cột gọi thêm /my-work');
+    const nho = cot.split('\n').filter((x) => /localStorage\.(set|remove)Item/.test(x));
+    assert(nho.length === 1 && nho[0].includes('const bamThu = ') && !/useEffect|useThuCot/.test(cot), 'nhớ thu / mở phải chỉ ghi trong hàm bấm');
+    assert(/chua \|\| thu \? null : `\/classes\/\$\{classId\}\/viec-da-xong`/.test(cot), '"Đã xong" chỉ gọi khi tắt "Chưa làm"');
   });
 
   check('41c-8 · việc khác với HV này: bỏ việc đang mở, bỏ HV khác; dòng nhiều HV không có; bước cùng tuyến SOS không lặp', () => {

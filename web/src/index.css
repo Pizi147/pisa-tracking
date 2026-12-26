@@ -4706,3 +4706,63 @@ button.td-h:hover { background: var(--accent-soft); }
 .dai-cs > .hsl-thieu { flex: 1 0 100%; margin-top: 6px; padding: 8px 0 4px; border-top: 1px solid var(--line); }
 .td-du-nut { display: block; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-top: 1px solid var(--line); background: none; font-size: 14px; font-weight: 600; text-align: left; color: var(--accent); cursor: pointer; }
 .td-du-nut:hover { background: var(--accent-soft); }
+/* Đợt 41c: cột Công việc bên trái Hồ sơ Lớp (khung v75 `b-3-lop.css`): mỗi việc hai dòng, hạn thẳng một cột; thu còn dải 48 px. */
+.lcv-hai { display: flex; align-items: flex-start; gap: 16px; }
+.lcv-hai > .lcv-vung { flex: 1; min-width: 0; }
+/* Cột mở lấy 320 px: 1280–1439 bảng rộng hơn khung thì cuộn ngang trong khung (`.bang-dinh` bỏ khung cuộn từ 1280, thẻ `overflow-clip` sẽ cắt mất cột cuối). */
+@media (min-width: 1280px) and (max-width: 1439px) { .lcv + .lcv-vung .bang-dinh { overflow-x: auto; overflow-y: hidden; } }
+.lcv, .lcv-dai { position: sticky; top: 0; flex: none; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--text); }
+.lcv { width: 304px; max-height: calc(100vh - 150px); overflow: auto; scrollbar-width: thin; }
+.lcv-cho { height: 320px; }
+.lcv-dai { display: flex; align-items: center; gap: 10px; width: 48px; min-height: 220px; padding: 14px 0; background: var(--accent-soft); font-size: 14px; font-variant-numeric: tabular-nums; writing-mode: vertical-rl; }
+.lcv-dai > b { font-weight: 700; }
+.lcv-dai > span { font-weight: 600; }
+button.lcv-dai { cursor: pointer; }
+button.lcv-dai:hover { border-color: var(--accent); }
+.lcv-dau:hover, .lcv-v:hover, .lcv-con button:hover, .lcv-them:hover, .vk-hv li button:hover { background: var(--accent-soft); }
+.lcv-dau { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 0 14px; border-bottom: 1px solid var(--line-strong); background: var(--surface); font-size: 14px; text-align: left; white-space: nowrap; cursor: pointer; }
+.lcv-dau > b { font-size: 15px; font-weight: 700; }
+.lcv-dau > span { font-weight: 600; font-variant-numeric: tabular-nums; }
+.lcv-dau > .text-late { font-size: 13px; }
+.lcv-dau > svg { margin-left: auto; }
+.lcv-loc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr); gap: 8px; padding: 10px 14px 4px; }
+.lcv-loc.mot { grid-template-columns: minmax(0, 1fr); }
+.lcv-loc select { height: 34px; padding: 0 22px 0 8px; font-size: 13px; font-weight: 600; text-overflow: ellipsis; }
+.lcv-loc svg { right: 8px; }
+.lcv-gat { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 32px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.lcv-gat .day-cong-tac { margin: 0; }
+.lcv h3 { display: flex; justify-content: space-between; margin: 0; padding: 9px 14px 7px; border-top: 1px solid var(--line); background: var(--surface); font-size: 13px; font-weight: 700; }
+.lcv h3 b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+.lcv ul { margin: 0; padding: 0; list-style: none; background: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
+.lcv li { border-top: 1px solid var(--line); }
+.lcv-v { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 2px 10px; width: 100%; padding: 9px 14px; font-size: 13px; line-height: 18px; text-align: left; cursor: pointer; }
+.lcv [aria-current=true] { background: var(--accent-soft); }
+.lcv-ten { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; line-height: 20px; }
+.lcv-v .min-h-\[22px\] { min-height: 20px; }
+.lcv-xong { font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+.lcv-xong > span { color: rgb(var(--ok-rgb)); }
+.lcv-phu { display: flex; grid-column: 1 / -1; justify-content: space-between; gap: 10px; min-width: 0; }
+.lcv-hv { display: flex; flex: 0 1 auto; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.lcv-hv > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lcv-ai { flex: 0 0 auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--text-dim); }
+.lcv-hv > svg, .lcv-them > svg { width: 12px; height: 12px; color: var(--text-dim); }
+.lcv-con { padding-bottom: 8px; }
+.lcv-con > li { border: 0; }
+.lcv-con button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 30px; padding: 0 14px 0 26px; font-size: 13px; text-align: left; cursor: pointer; }
+.lcv-them { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; cursor: pointer; }
+.lcv-rong { margin: 0; padding: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--text-dim); }
+.lcv > .lcv-rong:first-child { border-top: 0; }
+.lcv button:focus-visible, .lcv-dai:focus-visible, .vk-hv :is(summary, button):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Đợt 41c: "Việc khác với HV này" cuối mọi khung việc (khung v75 `.b-vk`). */
+.vk-hv { margin-top: 16px; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+.vk-hv > summary { display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding: 0 14px; background: var(--surface); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.vk-hv > summary::-webkit-details-marker { display: none; }
+.vk-hv > summary > svg { color: var(--text-dim); transition: transform .15s; }
+.vk-hv[open] > summary > svg { transform: rotate(90deg); }
+.vk-hv ul { margin: 0; padding: 0; list-style: none; background: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
+.vk-hv li { border-top: 1px solid var(--line); }
+.vk-hv li button { display: grid; grid-template-columns: minmax(0, 1fr) max-content 84px; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 6px 14px; font-size: 14px; text-align: left; cursor: pointer; }
+.vk-hv li button > :last-child { justify-self: end; }
+.vk-ten { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.vk-ai { white-space: nowrap; color: var(--text-dim); }

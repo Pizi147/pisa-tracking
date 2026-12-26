@@ -82,13 +82,14 @@ const knCuaO = (h: Moc | null, k: 'l' | 'r' | 'w' | 's'): Kn => {
  * Target · MT gần nhất · Kết quả · Ngày thi. GIỮ Target, cột Phụ huynh của TVV / CX (OV-10b) và ⋯ thao tác từng dòng (V4).
  */
 const cotCua = (theoVai: boolean): DinhNghiaCot[] => [
-  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: theoVai ? 210 : 230 },
-  { key: 'target', nhan: 'Target', kieu: 'so', rong: 80 },
-  { key: 'mt', nhan: t('MT gần nhất'), kieu: 'so', rong: 104 },
-  { key: 'l', nhan: 'L', kieu: 'diem', rong: 76 }, { key: 'r', nhan: 'R', kieu: 'diem', rong: 76 },
-  { key: 'w', nhan: 'W', goiY: 'W = (W1 + 2 × W2) / 3', kieu: 'diem', rong: 76 }, { key: 's', nhan: 'S', kieu: 'diem', rong: 76 },
+  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: theoVai ? 210 : 228 },
+  { key: 'target', nhan: 'Target', kieu: 'so', rong: 66 },
+  { key: 'mt', nhan: t('MT gần nhất'), kieu: 'so', rong: 96 },
+  { key: 'l', nhan: 'L', kieu: 'diem', rong: 68 }, { key: 'r', nhan: 'R', kieu: 'diem', rong: 68 },
+  { key: 'w', nhan: 'W', goiY: 'W = (W1 + 2 × W2) / 3', kieu: 'diem', rong: 68 }, { key: 's', nhan: 'S', kieu: 'diem', rong: 68 },
   { key: 'ovr', nhan: 'Overall', kieu: 'diem', rong: 88 },
-  /* Mockup `.bl td`: mọi ô căn giữa. PR-51 (K9): Ngày thi đủ chip "Dự kiến MM/YYYY" ở 1280 (trước 88 → cắt), lấy từ Kết quả (chip dài nhất ~131 px). */
+  /* Mockup `.bl td`: mọi ô căn giữa. PR-51 (K9): Ngày thi đủ chip "Dự kiến MM/YYYY" ở 1280 (trước 88 → cắt), lấy từ Kết quả (chip dài nhất ~131 px).
+     Đợt 41c: tổng 1076, vừa khung 1078 cạnh cột Công việc ở 1440 để đầu cột vẫn dính. */
   { key: 'kq', nhan: t('Kết quả'), kieu: 'so', rong: 150 }, { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 128 },
   ...(theoVai && HIEN_PH ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
   { key: 'nut', nhan: '', kieu: 'nut' },

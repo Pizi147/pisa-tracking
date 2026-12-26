@@ -3,4 +3,8 @@ import type { Dich } from '../en.ts';
 
 export const EN_DOT41C = {
   'Nhận Case {kn}': 'Take over {kn} case',
+  'Của bạn': 'Yours',
+  'Người khác': 'Others',
+  'Chưa tải được công việc.': 'Could not load tasks.',
+  'Việc khác với HV này · {n}': 'Other tasks for this student · {n}',
 } satisfies Record<string, Dich>;

@@ -108,10 +108,8 @@ export type ViecDauTrang = ViecMenuLop | 'chuyen-tiep' | 'ban-giao' | 'phan-cong
  *   dòng 4  tối đa 2 badge theo vai, phần còn lại "+n" (menu)
  * Mỗi nút chỉ hiện khi người xem làm được (Q9).
  */
-export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, thanhViec, onDoiGv }: {
+export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, onDoiGv }: {
   data: HoSoLop; onViec: (v: ViecDauTrang) => void;
-  /** V8-HSL hàng ⑤: thanh "Việc của tôi" (ThanhViecLop) nằm trong đầu trang, sau dải lớp chuyển. */
-  thanhViec?: ReactNode;
   /** PR-CT: mở panel Bàn giao từ dải (lớp NGUỒN mặc định là lớp đang xem; `mon` = bảng GVBM). */
   onBanGiao: (o: { lop?: number; mon?: string; sap?: boolean }) => void;
   /** PR-B: mở panel bàn giao khi đổi GV (id việc). */
@@ -141,7 +139,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   const gvcn = data.coreTeachers[0] ?? null;
   const tomTat = useTomTatLop(data, homNay);
   /* OV-13b · LOP-1-LOP: badge "n việc quá hạn" = `soQuaHanLop` của viec-theo-em (cùng danh sách việc `myWork` với Công việc, cùng `demDongViec` — S11 đếm dòng; GV chỉ việc
-     của mình) — cùng đường ThanhViecLop nên một GET; QL / QT thôi đọc `/my-work?nguoi=tat-ca` cả chi nhánh (GV vẫn có `/my-work` của khung App). */
+     của mình) — cùng đường cột Công việc nên một GET; QL / QT thôi đọc `/my-work?nguoi=tat-ca` cả chi nhánh (GV vẫn có `/my-work` của khung App). */
   const viec = useViecLop(data.id);
   const soViecQuaHan = viec.data?.soQuaHanLop ?? 0;
   /* Thao tác Case / PA… chỉ vô hiệu `/my-work` — trước PR badge đọc `/my-work` nên tự tải lại; giữ vậy và vô hiệu đúng đường này để badge + thanh "Việc của
@@ -158,7 +156,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   const laQl = laVaiQuanLy(session?.roles) || !!session?.nav?.workOps || !!session?.nav?.workCx;
   const bGoc = badgeLop({
     vai: laQl ? 'ql' : 'gv', needsPlacement: !!s?.needsPlacement, canXepLop: s?.canXepLop ?? 0, missingSkills: s?.missingSkills ?? [],
-    /* GD-6 (XM-2, PTA 14/11): GV không có badge "n việc quá hạn của lớp" — máy chủ đếm việc của chính GV, trùng chip đỏ của Việc cần làm; QL giữ (cả lớp). */
+    /* GD-6 (XM-2, PTA 14/11): GV không có badge "n việc quá hạn của lớp" — máy chủ đếm việc của chính GV, trùng số quá hạn của cột Công việc; QL giữ (cả lớp). */
     phase: s?.phase ?? 'running', soChoDuyet: data.soChoDuyet, soViecQuaHan: laQl ? soViecQuaHan : 0,
     thieuLop: (s?.missing ?? []).map((m) => m.key),
     soChuaLoTrinhTiep: s?.soChuaLoTrinhTiep ?? 0,
@@ -258,7 +256,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
 
   return (
     /* GD-6 (mockup v21 ② K1, R2.1): đầu trang HAI hàng — ① ‹ nguồn · mã · chip · Nhập điểm · + Case · ⋯ │ ‹ n/N › ② GV một dòng (bấm mở đủ) —
-       rồi DẢI SỐ MỎNG (Lượt mới nhất · Đạt ⓘ · SOS │ badge phạm vi lớp "›"), dải lớp chuyển, Việc cần làm. Không mất nút / số / đích nào. */
+       rồi DẢI SỐ MỎNG (Lượt mới nhất · Đạt ⓘ · SOS │ badge phạm vi lớp "›"), dải lớp chuyển. Không mất nút / số / đích nào. */
     <header className="flex flex-col gap-2 pb-1">
       {/* PR-DH (Q-0310-4): Quay lại + Lớp trước/sau theo danh sách vừa mở; mở thẳng bằng link thì theo các lớp cùng khung ở Học viên & Lớp. */}
       <ThanhTruocSau loai="lop" id={data.id} cha={trangCha('lop')} ten={t('Hồ sơ lớp {lop}', { lop: data.code })}
@@ -288,7 +286,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
           </div>} />
       {data.status === 'finished' && (
         /* HL-10 (Q4): Quản lý của lớp vẫn sửa điểm (máy chủ `kiemLopKetThuc`) — "chỉ xem" chỉ cho người khác. */
-        /* N71 (chủ SP 25/11): người xem còn việc ở lớp → nói rõ việc đó vẫn làm được (thanh Việc cần làm ngay dưới), phần khác chỉ xem. */
+        /* N71 (chủ SP 25/11): người xem còn việc ở lớp → nói rõ việc đó vẫn làm được (cột Công việc), phần khác chỉ xem. */
         <DaiChiXem>{t('Lớp đã kết thúc')}{data.finishedAt ? ` ${tuanLich(data.finishedAt, homNay)}` : ''}{data.viewer.coTheMoLaiLop ? ''
           : (viec.data?.dongToi ?? viec.data?.cuaToi ?? []).length ? ` — ${t('chỉ xem; việc còn của bạn vẫn làm được')}` : ` — ${t('chỉ xem')}`}</DaiChiXem>
       )}
@@ -331,8 +329,6 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
       )}
       {!coSo && thieuDiem}
       <DaiLopChuyen dai={data.dai} homNay={homNay} onChuyenTiep={() => onViec('chuyen-tiep')} onBanGiao={onBanGiao} onBanGiaoGv={onBanGiaoGv} />
-      {/* Việc cần làm (ThanhViecLop — nơi gọi truyền vào). */}
-      {thanhViec}
     </header>
   );
 }
