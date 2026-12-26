@@ -1448,7 +1448,7 @@ function viewerLuot(p: Principal, a: any, skillRows: SkillRow[]) {
       /* OV-15i2: bỏ `huyLuot` (hệ quả huỷ) — web không còn hộp huỷ đọc nó (OV-15c: Mock / MT0 Xoá = về Chưa xếp); `heQuaHuyLuot` vẫn dùng khi huỷ. */
       /** Xử lý vắng (dời lần đầu / xin duyệt) — GVCN của lớp và Quản lý; giáo viên bộ môn thì không. */
       canHandleAbsence: canRequestAbsence(p, a),
-      canSkipSkill: duocBoKyNang(p, { classId: a.class_id }),
+      canSkipSkill: duocBoKyNang(p, { classId: a.class_id, studentId: a.student_id }),   // như lúc xoá (`setSkillSkip`): HV đã sang chi nhánh khác thì tắt
       canOverrideDeadline: can(p, PERMISSIONS.DEADLINE_OVERRIDE, { classId: a.class_id }),
       /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL — web không vẽ Vắng / Huỷ điểm / Khôi phục điểm (`QuyenTT.diem`). */
       diem: !laBpxlXepLich(p, { classId: a.class_id }),

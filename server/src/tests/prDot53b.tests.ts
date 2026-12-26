@@ -178,5 +178,28 @@ export async function runPrDot53bTests(t: any) {
       console.log(`      (đo: không thi lại, 1 HV ${k1} · 2 HV ${k3} câu; thi lại, 1 HV ${l1} · 2 HV ${l3} câu)`);
       assert(k3 - k1 <= 65 && l3 - l1 <= 155, `mỗi HV thêm: không thi lại ${k3 - k1} (trần 65) · thi lại ${l3 - l1} (trần 155)`);   // trước Đợt 53b: 60 · 98
     });
+
+    // ---------------------------------------------------------------- Việc 5
+    await checkAsync('D53b-5 · HV đã sang chi nhánh khác, mở MT ở lớp cũ: Head chi nhánh cũ kiêm GV lớp mới, Admin chi nhánh cũ giữ việc MT của HV thấy nút Xoá kỹ năng tắt, đúng với lúc bấm (403); HV còn ở chi nhánh cũ thì sáng và xoá được; Quản trị không đổi', async () => {
+      const h = luot({ listening: 7 }), ad = nguoi('office_admin'), lopMoi = classId('CP FT 110');
+      const headGv = loadPrincipal(accounts.createAccount(P.admin, { email: `d53b.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot53', fullName: `Thử D53b ${so}`, roles: [{ role: 'manager', branches: ['MB'] }, { role: 'teacher', branches: ['CP'] }] }).userId);
+      const mo = (p: any) => goi(p.userId, `/attempts/${h.id}`);
+      const bam = async (p: any, skipped: boolean) => (await goi(p.userId, `/attempts/${h.id}/skills/speaking/skip`, { skipped })).ma;
+      const vai = [['Head kiêm GV lớp mới', headGv, false], ['Admin giữ việc MT', ad, false], ['Quản trị', P.admin, true]] as const;
+      for (const [ten, p] of vai) {
+        const c = (await mo(p)).kq?.viewer?.canSkipSkill, b = await bam(p, true);
+        assert(c === true && b === 200 && await bam(p, false) === 200, `${ten}, HV còn ở MB: cờ ${c} · bấm ${b}`);
+      }
+      conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND status = 'active'`).run(TODAY, h.sid);
+      conn.prepare(`INSERT INTO enrollments (student_id, class_id, started_at, status, created_at) VALUES (?, ?, ?, 'active', ?)`).run(h.sid, lopMoi, TODAY, `${TODAY}T00:00:00Z`);
+      conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?, ?, 'reading', 0, '2026-01-01', 'active', ?)`).run(headGv.userId, lopMoi, `${TODAY}T00:00:00Z`);
+      conn.prepare(`INSERT INTO viec_khoa (loai, khoa, hv_id, phu_trach_id, tao_luc) VALUES ('du_kien_thi', ?, ?, ?, ?)`).run(`d53b:${h.sid}`, h.sid, ad.userId, `${TODAY}T00:00:00Z`);
+      xoaNho();
+      assert((await mo(P.mbManager)).ma === 403, 'Head chỉ ở chi nhánh cũ: vốn không mở được lượt');
+      for (const [ten, p, duoc] of vai) {
+        const r = await mo(p), c = r.kq?.viewer?.canSkipSkill, b = await bam(p, true);
+        assert(r.ma === 200 && c === duoc && b === (duoc ? 200 : 403), `${ten}, HV đã sang CP: mở ${r.ma} ${r.loi ?? ''} · cờ ${c} · bấm ${b}`);
+      }
+    });
   } finally { await new Promise((r) => may.close(r)); }
 }
