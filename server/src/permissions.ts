@@ -956,8 +956,8 @@ function canGoc(p: Principal, permission: string, ctx: Ctx): boolean {
   return false;
 }
 
-/** RA-2511 Q3 (N52): ai đổi được chương trình / lịch MT mặc định của lớp (Thông tin lớp) — `class.edit` KHÔNG tính grant CX. Cờ web `viewer.canDoiChuongTrinh` cùng hàm. */
-export const duocDoiChuongTrinhLop = (p: Principal, classId: number): boolean => can(boVaiCx(p), PERMISSIONS.CLASS_EDIT, { classId });
+/** RA-2511 Q3 (N52): ai đổi được chương trình / lịch MT mặc định của lớp (Thông tin lớp) — `class.edit` KHÔNG tính grant CX; N496 ⑪: + Admin chi nhánh lớp. Cờ web `viewer.canDoiChuongTrinh` cùng hàm. */
+export const duocDoiChuongTrinhLop = (p: Principal, classId: number): boolean => can(boVaiCx(p), PERMISSIONS.CLASS_EDIT, { classId }) || laAdminCua(p, { classId });
 
 /**
  * SUA-LICH-LOP (chủ SP 06/11): ai sửa được LỊCH lớp thường (tuần khai giảng, tuần Progress, tuần Final) — QL / Quản trị (`class.edit`), Admin chi nhánh
@@ -986,6 +986,9 @@ export const phanCongGvDuoc = (p: Principal, ctx: Ctx): boolean => can(p, PERMIS
 
 /** N496 ⑪ (chủ SP 26/12): ai tạo được lớp ở chi nhánh — `class.create`, hoặc Admin phụ trách chi nhánh đó (quyền HẸP suy từ vai, N143: không cấp `class.create`). */
 export const duocTaoLop = (p: Principal, branchId: number): boolean => can(p, PERMISSIONS.CLASS_CREATE, { branchId }) || laAdminCua(p, { branchId });
+
+/** N496 ⑪: ai sửa được số lớp, chương trình ở Thông tin lớp — `class.edit`, hoặc Admin chi nhánh lớp. KHÔNG mở ghi chú lớp, Cuối khoá, kết thúc / mở lại / xoá lớp. */
+export const duocSuaThongTinLop = (p: Principal, classId: number): boolean => can(p, PERMISSIONS.CLASS_EDIT, { classId }) || laAdminCua(p, { classId });
 
 /** N286 (chủ SP 19/12): TVV (`consultant`) được gán chi nhánh của em / lớp — chỉ mở Chuyển lớp (`duocChuyenLop`); tách khỏi `laAdminCua` để không kéo quyền khác của Admin. */
 export function laTvvChiNhanh(p: Principal, ctx: Ctx): boolean {

@@ -102,6 +102,46 @@ export async function runPrDot39eTests(t: any) {
       assert(r.ma === 200 && r.kq.coTheTaoLop === true, `nút "+ Lớp": ${r.ma} ${r.kq?.coTheTaoLop}`);
       assert((await goi(ID.bpxl, 'GET', '/hoc-vien-lop')).kq.coTheTaoLop === false, 'BPXL thấy nút "+ Lớp"');
     });
+
+    await checkAsync('D39e-2 · thông tin lớp: Admin đúng chi nhánh sửa số lớp, chương trình, lịch MT mặc định 200 (có nhật ký, đổi lại được); Admin chi nhánh khác, BPXL, vai kép 403; ghi chú chưa mở', async () => {
+      const id = lopTrong(MB);
+      const url = `/classes/${id}/thong-tin`;
+      const cu = lop(id);
+      for (const [vai, ai] of [['Admin CP', ID.adminCp], ['BPXL', ID.bpxl], ['vai kép', ID.kep], ['TVV', ID.tvv], ['GVBM', P.subjectTeacher.userId]] as const) {
+        const r = await goi(ai, 'PATCH', url, { so: String(++so) });
+        assert(r.ma === 403 && lop(id).code === cu.code, `${vai}: ${r.ma} ${lop(id).code}`);
+      }
+      const soMoi = String(++so);
+      let r = await goi(ID.adminMb, 'PATCH', url, { so: soMoi });
+      assert(r.ma === 200 && lop(id).code.endsWith(soMoi), `số lớp: ${r.ma} ${r.loi}`);
+      r = await goi(ID.adminMb, 'PATCH', url, { loTrinh: 'LT2' });
+      assert(r.ma === 200 && lop(id).route === 'LT2', `lịch MT mặc định: ${r.ma} ${r.loi}`);
+      r = await goi(ID.adminMb, 'PATCH', url, { programmeCode: 'FOU' });
+      assert(r.ma === 200 && lop(id).programme_code === 'FOU' && lop(id).is_fast_track === 0, `chương trình: ${r.ma} ${r.loi}`);
+      r = await goi(ID.adminMb, 'PATCH', url, { programmeCode: 'FT', loTrinh: 'LT2' });
+      assert(r.ma === 200 && lop(id).route === 'LT2', `Hoàn tác = đổi lại: ${r.ma} ${r.loi}`);
+      assert(one(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'class.info' AND entity_id = ? AND actor_user_id = ?`, id, ID.adminMb).n === 4, 'mỗi lần sửa một dòng nhật ký');
+      r = await goi(ID.adminMb, 'PATCH', url, { so: soMoi, note: 'Admin ghi' });
+      assert(r.ma === 403 && lop(id).note === cu.note, `ghi chú: ${r.ma}`);
+      const v = co(ID.adminMb, id), k = co(ID.adminCp, lopTrong(CP));
+      assert(v.canEditProgress && v.canDoiChuongTrinh && k.canEditProgress, 'nút Sửa ở Thông tin lớp');
+      assert(!v.coTheChuyenTiep && !v.coTheXoaKetThuc && !v.coTheKetThucLop && !v.coTheSuaLoTrinh, `mở lây sang Cuối khoá / Kết thúc / Xoá: ${JSON.stringify(v)}`);
+    });
+
+    await checkAsync('D39e-3 · đổi lớp sang chi nhánh khác không lách được quyền: gửi kèm chi nhánh thì bỏ qua, tên lớp không mang mã chi nhánh khác; lớp đã sang CP thì Admin MB hết quyền, Admin CP có', async () => {
+      const id = lopTrong(MB);
+      let r = await goi(ID.adminMb, 'PATCH', `/classes/${id}/thong-tin`, { so: String(++so), branchId: CP, branch_id: CP });
+      assert(r.ma === 200 && lop(id).branch_id === MB && /^MB /.test(lop(id).code), `chi nhánh lớp: ${lop(id).branch_id} ${lop(id).code}`);
+      r = await goi(ID.adminMb, 'PATCH', `/classes/${id}/thong-tin`, { so: 'CP FT 77' });
+      assert(r.ma === 400 && lop(id).branch_id === MB, `số lớp chứa mã chi nhánh: ${r.ma}`);
+      conn.prepare('UPDATE classes SET branch_id = ? WHERE id = ?').run(CP, id);
+      xoaNho();
+      const viec: [string, string, object][] = [['PATCH', `/classes/${id}/thong-tin`, { so: String(++so) }], ['PATCH', `/classes/${id}/progress`, { startPeriodId: tuan(1).id }],
+        ['POST', '/intake/commit', { classId: id, rows: [{ fullName: 'D39e Lách', email: emailThu(), dob: '2010-01-01' }] }], ['POST', `/classes/${id}/sua-ca-lop`, { rows: [] }]];
+      for (const [m, url, body] of viec) assert((await goi(ID.adminMb, m, url, body)).ma === 403, `Admin MB còn quyền ở lớp đã sang CP: ${url}`);
+      r = await goi(ID.adminCp, 'PATCH', `/classes/${id}/thong-tin`, { so: String(++so) });
+      assert(r.ma === 200, `Admin CP: ${r.ma} ${r.loi}`);
+    });
 /*CA*/
   } finally { may.close(); }
 }
