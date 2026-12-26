@@ -10,7 +10,7 @@ import { COT_PRINCIPAL, boVaiCx, can, laAdminCua, laTvvChiNhanh, principalTuDong
 export const coTheRaLenh = (p: Principal, lopNguonId: number): boolean => can(p, PERMISSIONS.CLASS_EDIT, { classId: lopNguonId });
 /**
  * N143 (chủ SP 06/12, Q05): CHUYỂN LỚP (ra / sửa / huỷ / khôi phục quyết định chuyển lớp một em, chọn nhiều em ở lớp FT) — người ra lệnh (`class.edit`) HOẶC
- * Admin vận hành phủ chi nhánh lớp nguồn (quyền hẹp suy từ vai, như `duocSuaLichLop`). Admin KHÔNG sửa lớp, KHÔNG chốt lộ trình (`coTheChotLoTrinh`),
+ * Admin vận hành phủ chi nhánh lớp nguồn (quyền hẹp suy từ vai, như `duocSuaLichLop`). Admin KHÔNG có `class.edit` (sửa lớp đi hàm riêng, N496 ⑪), KHÔNG chốt lộ trình (`coTheChotLoTrinh`),
  * KHÔNG quyền Head ở bàn giao (`coTheRaLenh`). Chủ SP 07/12: lớp đích chi nhánh khác ĐƯỢC (gợi ý cùng chi nhánh trước — `xepLopDich`); HV phải thuộc
  * chi nhánh Admin (lớp nguồn). Huỷ / khôi phục quyết định chuyển lớp: được (trừ quyết định Head chốt — `khoaLenhNguoiKhac`); Xoá HV: không.
  * N286 (chủ SP 19/12): + TVV được gán chi nhánh lớp nguồn — mọi HV của lớp, cùng giới hạn như Admin.

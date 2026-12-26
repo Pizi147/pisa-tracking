@@ -94,6 +94,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
    * PR-OV2a (đặc tả OV mục 2). Admin lo Mock Test của chi nhánh: Test đủ ba tab, xếp/dời lịch (`plan.week`), sửa điểm có lý do
    * (`score.override`), Công việc chỉ nhóm Chấm điểm + Nhắc (`phamViXemViec`). KHÔNG `attempt.cancel` (huỷ / khôi phục lượt, khôi phục
    * kết quả), không `cycle.edit` / `student.edit` (Target, lộ trình, học lại, lưu trữ), không xử lý Case / Ý thức (chỉ xem).
+   * Tạo lớp, thêm HV, sửa thông tin / lịch lớp, sửa cả lớp trong chi nhánh mình: suy từ vai (`laAdminCua`, N496 ⑪), KHÔNG thêm khoá ở đây (N143).
    */
   office_admin: ['attempt.view', 'test.view', 'work.view', 'plan.week', 'schedule.move', 'score.override', 'case.view',
     'student.view', 'student.edit_info', 'analysis.view', 'analysis.view_teacher'],
