@@ -14,6 +14,8 @@ import { forbidden } from '../util.ts';
 import { noDiemKemTuan } from '../worklist/scoreDebt.ts';
 import { dotLabelOf, emCuaTvv } from './canCham.ts';
 
+const THU_TU_KN = ['listening', 'reading', 'writing', 'writing1', 'writing2', 'speaking'];
+
 /** Ai xem Thiếu điểm của lớp: Head, GĐCN, Admin, Quản trị trong phạm vi (`ql`; vai BPXL, CX không tính) · GVCN lớp mình chủ nhiệm (`chuNhiem`). Đọc bộ nhớ, 0 câu. */
 export function lopXemThieuDiem(p: Principal, branchId?: number | null): { ql: number[]; chuNhiem: number[] } {
   const q = boVaiCx(p), ql: number[] = [], chuNhiem: number[] = [];
@@ -89,6 +91,6 @@ export function thieuDiem(p: Principal, o: { branchId?: number | null; classId?:
     Object.assign(d, { periodId: n.periodId, tong: n.phaiThi.get(d.kn)!.size, dot: [...n.dot].sort((a, b) => b[1] - a[1]).map(([x]) => x).join(', ') });
     d.hv.sort((a, b) => soTenViet(a.ten, b.ten));
   }
-  kq.ds = [...dong.values()].sort((a, b) => soSanhLop({ code: a.lop, branchId: a.cn }, { code: b.lop, branchId: b.cn }) || a.tuan.localeCompare(b.tuan));
+  kq.ds = [...dong.values()].sort((a, b) => soSanhLop({ code: a.lop, branchId: a.cn }, { code: b.lop, branchId: b.cn }) || a.tuan.localeCompare(b.tuan) || THU_TU_KN.indexOf(a.kn) - THU_TU_KN.indexOf(b.kn));
   return kq;
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { NhomDau } from './NhomDau.tsx';
 import { Han } from '../../../ui/Han.tsx';
 import { HangCon, HangNhom } from '../../../ui/HangNhom.tsx';
+import { CHAM_CHEO } from '@shared/domain/index.ts';
 import type { DongNoLop } from './kieu.ts';
 import { LuoiNhung } from './LuoiNhung.tsx';
 import { useManHinh } from '../../../ui/TheDong.tsx';
@@ -74,7 +75,9 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
             const dangMo = dongMo?.d.key === d.key;
             const khoa = `no:${d.key}`;
             const conCho = chuConCho(d.gvMon, d.chuongTrinh);   /* ai còn chờ — dòng nhỏ trong phần lớp đã mở */
-            const con = <OConLai l={xong ? { conBai: 0, conBaiCuaToi: 0, phan: null } : { conBai: d.conBai, conBaiCuaToi: conCua(d), phan: d.phan }} chuaLuu={chuaLuu[khoa]} />;
+            /* Chỉ còn Speaking chưa ai nhận thì không ghi "GV khác". */
+            const phan = d.phan && { khac: { chamCheo: d.gvNo.every((x) => x === CHAM_CHEO) } };
+            const con = <OConLai l={xong ? { conBai: 0, conBaiCuaToi: 0, phan: null } : { conBai: d.conBai, conBaiCuaToi: conCua(d), phan }} chuaLuu={chuaLuu[khoa]} />;
             const han = xong ? null : <Han loai="nhap-diem" han={d.han} trongBang={!gon} />;
             const dot = <ODot luot={d.luot} classId={d.classId} kind={d.kind} />;
             const maLop = (

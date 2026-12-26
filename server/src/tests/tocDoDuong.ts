@@ -565,6 +565,9 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Hồ sơ lớp FT', vai: ['QL', 'QT'], url: '/classes/{lopFT}/teachers' },
   { trang: 'Tổng quan V5 · panel', vai: ['ADMIN'], url: '/tong-quan/gv-tre' },
   { trang: 'Tổng quan V5 · panel', vai: ['QL', 'QT'], url: '/tong-quan/gv-tre?gv={gv}' },
+  /* 40a-1: khối Thiếu điểm đầu trang Test (chi nhánh của Head · mọi chi nhánh của Quản trị · lớp chủ nhiệm) + dòng đầu hồ sơ Lớp. */
+  { trang: 'Lịch Test · Thiếu điểm', vai: ['QL', 'QT', 'GVCN'], url: '/cham/thieu-diem' },
+  { trang: 'Hồ sơ lớp FT · Thiếu điểm', vai: ['QL', 'GVCN'], url: '/cham/thieu-diem?classId={lopFT}' },
   { trang: 'Lịch Test', vai: ['QL', 'GVCN'], url: '/cham/lich-test/qua-han' },
   /* TD-CHAM (17/11): web gửi khung đang xem (chờ Lịch Test về) — khung FT chỉ nạp nợ điểm lớp FT. */
   { trang: 'Lịch Test', vai: ['QL', 'GVCN'], url: '/cham/lich-test/qua-han?khung=ft' },
@@ -640,6 +643,7 @@ export const DUONG_DO: MucDo[] = [
  * số "đo …" trong chú thích từng dòng dưới đây là số đo CŨ, trước TD2-d.
  */
 export const TRAN: Record<string, number> = {
+  'QL /cham/thieu-diem': 21, 'QT /cham/thieu-diem': 22, 'GVCN /cham/thieu-diem': 21, 'QL /cham/thieu-diem?classId={lopFT}': 21, 'GVCN /cham/thieu-diem?classId={lopFT}': 21,   // Đợt 40a-1: đo 11 (Quản trị 12) → max(đo + 10, ⌈đo × 1,3⌉)
   'QL /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 15, 'QT /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 15,   // Đợt 3 · Việc 8: đo 5 (QL, QT)
   'QL /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 21, 'QT /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 21,   // N154 PR2: đo 11 · 11 (hộp Đổi người — nạp vai từng ứng viên) → max(đo + 10, ⌈đo × 1,3⌉)
   /* LOC-TVV (28/11): TVV mặc định lọc em của mình (+1 câu em của TVV: 19, bỏ lọc 18) · quá hạn TVV 8 → 9 · CX + ô chọn TVV 22 → 24 · Head chọn TVV 21 ·
@@ -1537,6 +1541,7 @@ export const TRAN: Record<string, number> = {
  * khoá bằng EXPLAIN (không SCAN assessment_attempts, đi idx_attempt_o_cho[_lop]) ở khối "TD7b" của tocDo.run.ts.
  */
 export const TRAN_DONG: Record<string, number> = {
+  'QL /cham/thieu-diem': 830, 'QT /cham/thieu-diem': 1245, 'GVCN /cham/thieu-diem': 606, 'QL /cham/thieu-diem?classId={lopFT}': 309, 'GVCN /cham/thieu-diem?classId={lopFT}': 309,   // Đợt 40a-1: đo 638 · 957 · 466 · 237 · 237 → ⌈đo × 1,3⌉
   'QL /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12, 'QT /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12,   // Đợt 3 · Việc 8: đo 2 (QL, QT)
   'QL /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30, 'QT /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30,   // N154 PR2: đo 15 · 15 dòng
   'QL /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3162,   // B2-14 (TURSO-5): URL trang gửi, đo 2432

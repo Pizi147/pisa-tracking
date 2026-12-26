@@ -244,6 +244,8 @@ export async function runPrDot40a1Tests(t: YThucTestKit) {
       assert(gvcn && kq(P.mbManager) === true && kq(gvcn) === true, 'Head, GVCN');
       const bm = loadPrincipal(P.lrTeacher.userId); assert(kq(bm) === td.lopXemThieuDiem(bm).chuNhiem.includes(lop), 'GV');
       const r = td.thieuDiem(P.mbManager, { classId: lop }, TODAY);
+      const kn = ['listening', 'reading', 'writing1', 'writing2', 'speaking'], luot = d.gomThieuDiem(r.ds, r.tuanNay).lop;
+      assert(luot.every((l: any) => { const x = l.thieu.flatMap((n: any) => n.kn).map((k: string) => kn.indexOf(k)); return x.join() === [...x].sort((a, b) => a - b).join(); }), 'kỹ năng phải theo thứ tự L R W1 W2 S');
       assert(r.ds.length && r.ds.every((x: any) => x.hv.every((h: any) => h.dot && x.dot.split(', ').includes(h.dot))), 'thiếu đợt của HV');
       assert(!td.thieuDiem(P.mbManager, {}, TODAY).ds.some((x: any) => x.hv.some((h: any) => 'dot' in h)), 'trang Test không cần đợt từng HV');
     });
