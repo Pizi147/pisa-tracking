@@ -170,7 +170,20 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
     const cv = (pid: number) => (doc(() => myWork(loadPrincipal(pid), {})).items as any[]).filter((i) => i.key === `meeting_ket_qua:${x.kq.id}`);
     assert(cv(u).length === 1, `Công việc của người giữ: ${cv(u).length}`);
     if (vai.length === 2) assert(!cv(ds.branch_director.userId).length, 'GĐCN không giữ thì không có việc này');
+    /* Việc 3: một tên ở mọi nơi. */
+    const dsTen = (y: any, hv: string) => { const vp = y.xu_ly_id != null, sid = y.student_id;
+      const ten2 = hv + (vp ? ' với PH' : ' với HV'), tenEm = one('SELECT full_name t FROM students WHERE id = ?', sid).t;
+      const k = khoi(P.admin, 'meeting', y.id), ty = doc(() => tuyen.dungTuyen(P.admin, vp ? { loai: 'vi_pham', khoa: String(y.xu_ly_id) } : { loai: 'phoi_hop', khoa: String(L.id) }));
+      const dong = (doc(() => myWork(P.admin, { nguoi: 'tat-ca' })).items as any[]).find((i) => i.key === `meeting_${y.phan}:${y.id}`);
+      assert(k.meeting.ten === ten2, `panel: ${k.meeting.ten}`);
+      assert(doc(() => gv.docViec('meeting', y.id)).tieuDe === `${ten2} · ${tenEm}`, 'tiêu đề tin');
+      assert(ty.buoc.find((i: any) => i.viec?.loai === 'meeting' && i.viec.id === y.id).ten === ten2, `Tuyến: ${ty.buoc.map((i: any) => i.ten)}`);
+      assert(dong && dong.tieuDe === `${ten2} · ${tenEm}` && dong.ten === ten2, `Công việc: ${dong?.tieuDe} | ${dong?.ten}`); };
+    dsTen(x.xep, 'Xếp lịch họp'); dsTen(x.kq, 'Kết quả họp');
+    assert(all(`SELECT title t FROM notifications WHERE id > ? AND title LIKE 'Việc mới%' AND entity_id = ? AND title LIKE '%họp%'`, n0, x.sid).every((r) => /họp với PH/.test(r.t)), 'chuông ghi với PH');
+    assert(bTruoc.ten === 'Kết quả họp với PH', bTruoc.ten);
     xoaTuyen(); dongBo(2, 3);
+    for (const y of all('SELECT * FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan DESC', hop()[0].id)) dsTen({ ...y, student_id: L.sid }, y.phan === 'xep_lich' ? 'Xếp lịch họp' : 'Kết quả họp');
     const s = one(`SELECT id FROM meeting_phan WHERE phan = 'ket_qua' AND phoi_hop_id = ?`, hop()[0].id);
     assert(giuViec('meeting', s.id).join() === String(cn(sosVai)), `SOS: ${giuViec('meeting', s.id).map(ten)}`);
   }));

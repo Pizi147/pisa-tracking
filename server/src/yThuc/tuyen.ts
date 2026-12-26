@@ -27,7 +27,7 @@ import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
-import { LENH_TU_DUYET_SQL, laChoXuLy } from '../../../shared/domain/index.ts';
+import { LENH_TU_DUYET_SQL, laChoXuLy, tenHop } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
 import { quanYThucNho, studentCtx, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, SUA_LA_GVCN_SQL, nhanChoSua } from './baoPhTvv.ts';
@@ -458,7 +458,7 @@ const chuHop = (s: string) => `**Họp ${ngayNgan(s.slice(0, 10))}${s.length > 1
  *  chưa sinh (chờ GVCN xử lý / Head duyệt) → `{ phan }`, bước ○ ghi `boChu` ("sau khi …"). */
 function buocMeeting(t: TuyenNoi, r: any, kp: string, o: { tvvTen: string | null; homNay: string; cungLuc: boolean; dn: boolean; boChu: string }): BuocNoi {
   const ph = r.phan as 'xep_lich' | 'ket_qua', viPham = t.loai === 'vi_pham';
-  const tenP = ph === 'xep_lich' ? 'Xếp lịch họp' : 'Kết quả họp';   // Đợt 3 · Việc 11 (#3228): một tên, không vai trên tên bước — người giữ hiện bên cạnh
+  const tenP = tenHop(ph, viPham);   // Đợt 3 · Việc 11 (#3228), N509: một tên, không vai trên tên bước — người giữ hiện bên cạnh
   /* VAI-0 (N74): một người — cùng nguồn với Công việc / panel. RA-2711 (rà #2290): bước ○ (phần CHƯA sinh) — ghi VAI giữ phần ở chi nhánh em (`VAI_PHAN`;
      người cụ thể chọn lúc sinh theo ít việc — `chonNguoiLuat`), không TVV / Head. */
   /* QUYỀN-DÒNG: phần đã sinh — CÙNG hàm với Công việc / panel (`nguoiMeeting`: TVV hết vai ở CN em không giữ). */

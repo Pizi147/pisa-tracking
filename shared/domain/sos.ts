@@ -118,6 +118,9 @@ export const COORDINATION_KINDS = [
 export type CoordinationKind = (typeof COORDINATION_KINDS)[number];
 /** N509 (chủ SP 26/12): mọi buổi họp SOS gặp HV. Mã cũ `cx_meeting_family` chỉ còn trong dữ liệu: so, đọc cấu hình và hiện như `cx_meeting_student`. */
 export const maViecHop = (kind: string): string => (kind === 'cx_meeting_family' ? 'cx_meeting_student' : kind);
+/** N509: tên hai phần của buổi họp, một nguồn cho mọi nơi ghi tên việc / tên bước — họp SOS gặp HV, họp vi phạm gặp PH. Tên nhóm và bộ lọc giữ "Xếp lịch họp", "Kết quả họp". */
+const TEN_HOP = { xep_lich: [t('Xếp lịch họp với HV'), t('Xếp lịch họp với PH')], ket_qua: [t('Kết quả họp với HV'), t('Kết quả họp với PH')] } as const;
+export const tenHop = (phan: 'xep_lich' | 'ket_qua', viPham: boolean): string => TEN_HOP[phan][viPham ? 1 : 0];
 export const gopMaHop = (ds: readonly string[]): string[] => [...new Set(ds.map(maViecHop))];
 /** N434: việc GVCN "Chọn bước phối hợp" lúc SOS chốt — KHÔNG thuộc `COORDINATION_KINDS` (không phải bước, không chọn được ở "+ Thêm việc"). */
 export const KIND_CHON_BUOC = 'chon_buoc_sos';
