@@ -13,7 +13,7 @@ import { addDaysStr } from '../../lib/format.ts';
 import { Nhan } from '../../ui/Nhan.tsx';
 import {
   CAU_TUAN_DA_QUA, CHU_THAO_TAC, canLyDo, cauDaGhiVang, kiemLyDoThaoTac, kiemTuanXep, laMtCuKyNang, tuanDaQua, cauVangRa, mondayOfDate, ngay, tenMon, tenMonNgan, tuanLich, type KetQuaVang,
-  type LoiTruong, type ThaoTac, type VangRa,
+  HOAN_TAC_VANG_MS, type LoiTruong, type ThaoTac, type VangRa,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -111,7 +111,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
         await api.post(`${goc}/deadline`, { deadline: han, reason: lyDoGui ?? null });
         return t('Đã dời hạn chấm {mon} tới {ngay}', { mon, ngay: ngay(han) });
       case 'bo-ky-nang':
-        await api.post(`${goc}/skip`, { skipped: true, reason: lyDoGui, xoaDiem });
+        diemVua = !!(await api.post<{ daXoaDiem?: boolean }>(`${goc}/skip`, { skipped: true, reason: lyDoGui, xoaDiem }))?.daXoaDiem;
         return t('Đã huỷ {mon}', { mon });
       case 'bao-vang': {
         /* OV-11a (CA3-1): một câu thông báo cho mọi cổng ghi vắng — nói đúng hậu quả máy chủ trả (`cauDaGhiVang`). */
@@ -137,6 +137,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   let vangVua: KetQuaVang | null = null;
   /* NHAP-DIEM-b (PTA 14/11): Vắng trên kỹ năng đã có điểm — máy chủ cất điểm (không hỏi) → Hoàn tác = Khôi phục (điểm về + bỏ vắng). */
   let catVua = false;
+  let diemVua = false;   // Xoá kỹ năng kèm xoá điểm
   const hoanTacVang = async () => {
     try {
       /* NHAP-DIEM-b: lớp thường cũng Hoàn tác (= gỡ "-", trả lịch tuần cũ) như gõ "-" ở lưới. */
@@ -150,6 +151,14 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
       onDone();
     } catch (e: any) { toast.push('error', e.message); }
   };
+  /* Đợt 40a-2 (K5): Xoá kỹ năng có Hoàn tác ngay ở toast, vì lưới chấm không có dòng "Khôi phục" như hồ sơ Mock. Điểm vừa xoá kèm theo cũng về. */
+  const traLaiKn = async () => {
+    try { await api.post(`/attempts/${attemptId}/skills/${encodeURIComponent(skill)}/skip`, { skipped: false }); } catch (e: any) { toast.push('error', e.message); return; }
+    for (const k of ['/attempts', '/classes', '/ke-hoach-test', '/my-work', '/cycles', '/cham']) invalidate(k);
+    if (diemVua) { await guiHuyDiem(toast, { attemptId, skill, mon, tenHv: hocVien, huy: false, onDone }); return; }
+    toast.push('ok', t('Đã khôi phục {x}', { x: mon }), { key: `bo-kn:${attemptId}:${skill}` });
+    onDone();
+  };
   const dong = () => { lf.datLai(); onClose(); };
   const luu = async () => {
     lf.bam();
@@ -160,7 +169,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
       invalidate('/attempts'); invalidate('/tong-quan'); invalidate('/classes'); invalidate('/ke-hoach-test'); invalidate('/my-work'); invalidate('/cycles');
       const traLai = () => void guiHuyDiem(toast, { attemptId, skill, mon, tenHv: hocVien, huy: false, onDone });
       if (vangVua) thongBaoVang(toast, `${attemptId}:${skill}`, mon, hocVien ?? undefined, vangVua, catVua ? traLai : () => void hoanTacVang());
-      else toast.push('ok', cau);
+      else toast.push('ok', cau, tt === 'bo-ky-nang' ? { key: `bo-kn:${attemptId}:${skill}`, ms: HOAN_TAC_VANG_MS, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: () => void traLaiKn() } } : undefined);
       onDone(); dong();
     } catch (e: any) {
       /* T15: cảnh báo (hai đợt quá gần) cần người xác nhận lại — lần bấm sau gửi `force`. */

@@ -180,3 +180,13 @@ export function canLyDo(t: ThaoTacLyDo): boolean {
 export function kiemLyDoThaoTac(tt: ThaoTacLyDo, s: string | null | undefined): string | null {
   return canLyDo(tt) && !(s ?? '').trim() ? t('{x}: cần ghi lý do.', { x: CHU_LY_DO[tt] }) : null;
 }
+
+/**
+ * Đợt 40a-2 (N495 ⑬): chỗ cạnh ô nhập điểm lớp thường vẽ gì. Vừa lưu → "✓ Đã lưu · Hoàn tác"; đứng ở ô trống ghi vắng được → nút Vắng;
+ * đứng ở ô khác → chỉ ⋯; không đứng → tổng số câu như thường (`null`). `ghiVangDuoc` = máy chủ cho ghi (`vangRa`) và ô chưa có chữ đang gõ.
+ */
+export function nutTaiO(o: { dungO: boolean; coDiem: boolean; coVang: boolean; ghiVangDuoc: boolean; vuaLuu: boolean }): 'vang' | 'ba-cham' | 'da-luu' | null {
+  if (o.vuaLuu) return 'da-luu';
+  if (!o.dungO) return null;
+  return o.ghiVangDuoc && !o.coDiem && !o.coVang ? 'vang' : 'ba-cham';
+}

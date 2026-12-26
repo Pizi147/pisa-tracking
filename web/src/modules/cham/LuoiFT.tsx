@@ -29,7 +29,7 @@ export type FtSheet = {
   period: { id: number; code: string; weekStart: string; weekEnd: string } | null;
   editableSkills: string[];
   /** Chủ SP 26/11: cờ quyền máy chủ cho ⋯ đầu hộp chấm (Dời lịch · Huỷ điểm). Nguồn không gửi (panel Chấm Speaking…) → mục ẩn, trừ phần theo quyền ô. */
-  quyen?: { canPlan: boolean; laGvcn: boolean; diem: boolean };
+  quyen?: { canPlan: boolean; laGvcn: boolean; diem: boolean; boKyNang?: boolean };
   /** LG-5c: "GV chấm S" đầu cột đã chọn ở máy chủ (người xem × lớp × đợt); chưa chọn = mặc định theo vai (GV Speaking "Tôi"). */
   gvChamCot?: NguoiChon | null;
   /** 40a-1: GV của từng cột L R W1 W2 (`null` = chưa có GV; thiếu khoá = các hàng khác người, hoặc Speaking chấm chéo). */
