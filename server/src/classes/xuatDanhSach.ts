@@ -11,7 +11,7 @@
 import { db, theoLo } from '../db.ts';
 import {
   MAU_XUAT_DS, PERMISSIONS, vaiXemHocVien, ketLuanHienTai, bangThongTinXuatDs, bangXuatDanhSach, chuTep, chuoiLop, cotXuatDs, ketQuaLuot, tuanNam, nhanLichThi, trangThaiLichThi,
-  type HvXuatDs, type MauXuatDs, soTenViet } from '../../../shared/domain/index.ts';
+  type HvXuatDs, type MauXuatDs, soTenViet, tenMonNgan } from '../../../shared/domain/index.ts';
 import { gioVn } from '../../../shared/domain/xuatMt.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -152,7 +152,7 @@ export function xuatDanhSach(
     const tuan = a && bundle
       ? (bundle.skillRows.get(a.id) ?? []).filter((x: any) => x.required && x.week_start).map((x: any) => String(x.week_start).slice(0, 10)).sort()[0] ?? null : null;
     const sc = sosCua.get(id);
-    const k = (sc?.kyNang ?? []).map((x) => KY_HIEU[x] ?? x);
+    const k = (sc?.kyNang ?? []).map((x) => KY_HIEU[x] ?? tenMonNgan(null, x));
     const luu = luuTuCot(s);
     const plan = examPlanOf(s);
     const target = s?.target_score != null ? `${fmtBand(s.target_score)}${s.khong_cam_ket ? ' KCK' : ''}` : s?.khong_cam_ket ? 'KCK' : null;

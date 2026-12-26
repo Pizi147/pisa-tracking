@@ -2,7 +2,7 @@ import { capNhatConOCho } from './conOCho.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, THAM_SO_TOI_DA, db, docGoi, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
 import {
-  ASSESSED_SKILLS, laBaiTest, laTestTay, CHU_KY_NANG, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
+  ASSESSED_SKILLS, laBaiTest, laTestTay, CHU_KY_NANG, tenMonNgan, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
   gvcnDoiMtCu, khoaCuoiTuan, khungTuanMt0, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
   type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
 import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
@@ -826,7 +826,7 @@ export function checkWeekVsNeighbours(input: {
   }
   const knTai = (g: { rows: Array<{ skill: string; week: string }> }, week: string) => g.rows
     .filter((x) => x.week === week).map((x) => x.skill).sort((a, b) => thuTuKn(a) - thuTuKn(b))
-    .map((k) => (CHU_KY_NANG as Record<string, string>)[k] ?? k).join(' ');
+    .map((k) => (CHU_KY_NANG as Record<string, string>)[k] ?? tenMonNgan(null, k)).join(' ');
   const others = [...byAttempt.values()];
 
   /* Khoá lớp thường: Progress luôn trước Final theo LOẠI — attempt_no chỉ là thứ tự tạo (Final tự tạo khi vào lớp lúc mốc Progress

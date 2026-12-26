@@ -1,6 +1,6 @@
 import { db } from '../db.ts';
 import {
-  PERMISSIONS, ROUTE_KHAC, ROUTE_NAME, chuTargetKck, kindCuaDot, XUAT_TOI_DA_BYTE, XUAT_TOI_DA_LUOT, soTenVi, chuNhomNguyenNhan, docNhomNguyenNhan, tenGvCham, bangBoLoc, bangFT, bangThuong, goiYCuoiKhoa, hangLuot, laBaiDat, dongXemTruoc, dongXemTruocThuong, moTaBoLoc, nhanDot, phanTram,
+  PERMISSIONS, ROUTE_KHAC, ROUTE_NAME, chuTargetKck, kindCuaDot, XUAT_TOI_DA_BYTE, XUAT_TOI_DA_LUOT, soTenVi, chuNhomNguyenNhan, docNhomNguyenNhan, tenGvCham, bangBoLoc, bangFT, bangThuong, goiYCuoiKhoa, hangLuot, laBaiDat, laMonRieng, dongXemTruoc, dongXemTruocThuong, moTaBoLoc, nhanDot, phanTram,
   soSanhLop, tenMon, tenSheetThuong, tenTepXuatMt, trangThaiLuotXuat, ketQuaLuot,
   type BoLocXuatMt, type Cell, type DongFT, type DongThuong, boMonTheoLuot, daGhiLuot, tenRoute
 } from '../../../shared/domain/index.ts';
@@ -95,7 +95,7 @@ export type DuLieuXuat = {
 
 const THU_TU_NHAP = ['listening', 'reading', 'writing1', 'writing2', 'speaking'];
 const nguoiNhapCua = (scores: ScoreRow[]) => {
-  const ten = THU_TU_NHAP.map((k) => scores.find((s) => s.skill === k)?.entered_by_name).filter((x): x is string => !!x);
+  const ten = [...THU_TU_NHAP, ...scores.map((s) => s.skill).filter(laMonRieng)].map((k) => scores.find((s) => s.skill === k)?.entered_by_name).filter((x): x is string => !!x);
   return ten.length ? [...new Set(ten)].join(', ') : null;
 };
 const nhanXetCua = (scores: ScoreRow[], k: string) => scores.find((s) => s.skill === k)?.comment ?? null;

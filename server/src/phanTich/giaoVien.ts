@@ -8,7 +8,7 @@
  */
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import {
-  ratioResult, kyNangDaBo, boMonDaBo, COT_KET_QUA_GV, PERMISSIONS, baiId, khoangPtGv, mondayOfDate, nhanDotNgan, oTuTap, oTuSo3, tenMonNgan, boMonLich, duongHoSoHocVien,
+  ratioResult, laMonRieng, kyNangDaBo, boMonDaBo, COT_KET_QUA_GV, PERMISSIONS, baiId, khoangPtGv, mondayOfDate, nhanDotNgan, oTuTap, oTuSo3, tenMonNgan, boMonLich, duongHoSoHocVien,
   KN_DAY, type KnDay, type ChiSoHoSoGv, type HangPtGv, type KhungPtGv, type OPtGv, type PhanTichGvKq, boMonTheoLuot, daGhiLuot, soTenViet } from '../../../shared/domain/index.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { DS_JSON, db } from '../db.ts';
@@ -343,11 +343,13 @@ function mucKetQua(c: NguCanhPtGv, nap: NapBai): MucKq[] {
  * Q15: mục của `mucKetQua`, gán cho người dạy môn đó ở TUẦN THI (thi thật: ngày thi). `theoLop` (P8, 22/10): cùng mục tách theo LỚP EM HỌC LÚC THI —
  * gom theo lượt của từng HV có tuần thi trong kỳ, không lấy "MT gần nhất của lớp".
  */
+/** Ô Kết quả: các cột cố định của khung + môn riêng có kết quả trong kỳ (Đợt 50b). */
+const cotKq = (khung: KhungPtGv, kq: ReadonlyMap<string, unknown>): string[] => [...COT_KET_QUA_GV[khung], ...[...kq.keys()].filter(laMonRieng)];
 type TapKq = Tap & { lop?: Map<number, Set<number>>; theoLop?: Map<number, Map<number, { dung: number[]; tong: number[] }>> };
 function tapKetQua(c: NguCanhPtGv, muc: readonly MucKq[]): Map<string, TapKq> {
   const out = new Map<string, TapKq>();
   for (const { x, dat: d } of muc) {
-    if (!(COT_KET_QUA_GV[c.khung] as readonly string[]).includes(x.skill)) continue;   // ponytail: Pre FOU "Tổng hợp" không có cột
+    if (!(COT_KET_QUA_GV[c.khung] as readonly string[]).includes(x.skill) && !laMonRieng(x.skill)) continue;   // ponytail: Pre FOU "Tổng hợp" không có cột
     const gv = c.nguoiLuc(x.classId, x.skill, x.tuan);
     if (gv == null) continue;
     const t: TapKq = out.get(x.skill) ?? Object.assign(new Map(), { lop: new Map(), theoLop: new Map() });
@@ -666,7 +668,7 @@ function datCuaNguCanh(c: NguCanhPtGv, nap: NapBai, coSo: Iterable<number> = [])
   for (const id of new Set([...trongKhoang.map((a) => a.gv), ...coSo])) {
     const mon = [...new Set(trongKhoang.filter((a) => a.gv === id && !a.core && a.skill).map((a) => a.skill!))];
     const ketQua: HangPtGv['ketQua'] = {};
-    for (const k of COT_KET_QUA_GV[c.khung]) ketQua[k] = oTuTap(mon.includes(k), kq.get(k)?.get(id));
+    for (const k of cotKq(c.khung, kq)) ketQua[k] = oTuTap(mon.includes(k), kq.get(k)?.get(id));
     out.set(id, { coMon: mon.length > 0, ketQua, ...(c.khung === 'ft' ? { datMt: oTuTap(mon.length > 0, gopTap(...[...kq.values()].map((x) => x.get(id)))) } : {}) });
   }
   return out;
@@ -720,7 +722,7 @@ function ptGvMotCn(p: Principal, f: LocPtGv): PhanTichGvKq {
     const cp = casePa.get(id);
     const coMon = mon.length > 0;
     const ketQua: HangPtGv['ketQua'] = {};
-    for (const k of COT_KET_QUA_GV[c.khung]) {
+    for (const k of cotKq(c.khung, kq)) {
       const t = kq.get(k);
       const o: OPtGv & { lop?: number[] } = oTuTap(mon.includes(k), t?.get(id));
       if (o.k === 'so') o.lop = [...(t?.lop?.get(id) ?? [])];
@@ -967,7 +969,7 @@ function oChiSoCua(p: Principal, c: NguCanhPtGv, gv: number, cot: string, pTap: 
     });
   };
   /* `dat-mt` (UI-PHAN-TICH): CHÍNH tập Kết quả — cùng ô bảng. Thi thật (2F) ở panel hồ sơ GV `thi-that` (`mucThiTheoGv`). */
-  const kq = /^(ket-qua|dat-mt)(?::(\w+))?$/.exec(cot);
+  const kq = /^(ket-qua|dat-mt)(?::(m:.+|\w+))?$/.exec(cot);
   if (kq || cot === 'tien-bo') {
     const nap = napBai(p, c, gv);
     const muc = kq ? mucKetQua(c, nap) : [];
@@ -1145,7 +1147,7 @@ export function chiSoHoSoGv(p: Principal, gvId: number, q: QHoSoGv, chiHocThuat 
       thi.push(m);
       if (m.x.dong.classId != null && c.lop.has(m.x.dong.classId)) hangCua(c, m.x.dong.classId);
     }
-    for (const skill of COT_KET_QUA_GV[c.khung]) {
+    for (const skill of cotKq(c.khung, t)) {
       const khoa = `${c.khung}:${skill}`;
       (kq.get(khoa) ?? kq.set(khoa, { khung: c.khung, skill, tap: [] }).get(khoa)!).tap.push(t.get(skill)?.get(gvId));
       for (const [classId, o] of t.get(skill)?.theoLop?.get(gvId) ?? []) {
@@ -1175,7 +1177,7 @@ export function chiSoHoSoGv(p: Principal, gvId: number, q: QHoSoGv, chiHocThuat 
     ghiKetQuaPa: oTuTap(true, gopTap(...ghi)),
     ketQua: oTuTap(true, gopTap(...[...kq.values()].flatMap((x) => x.tap))),
     ketQuaTheoKyNang: theoKyNang,
-    ketQuaTheoLop: theoLop.sort((a, b) => a.ma.localeCompare(b.ma, 'vi', { numeric: true }) || COT_KET_QUA_GV[a.khung].indexOf(a.skill) - COT_KET_QUA_GV[b.khung].indexOf(b.skill)),
+    ketQuaTheoLop: theoLop.sort((a, b) => a.ma.localeCompare(b.ma, 'vi', { numeric: true }) || (COT_KET_QUA_GV[a.khung].indexOf(a.skill) + 1 || 99) - (COT_KET_QUA_GV[b.khung].indexOf(b.skill) + 1 || 99)),
     tienBo: oTuTap(coFt, gopTap(...tb)),
     paHieuQua: oTuTap(coFt, gopTap(...pa)),
     /* 2F: mục = em × kỹ năng GV từng dạy; Đạt Target = Vượt + Đạt; số to `pt` = số em (V2: không trọng số). */
@@ -1190,7 +1192,7 @@ export function chiSoHoSoGv(p: Principal, gvId: number, q: QHoSoGv, chiHocThuat 
       for (const b of h.luot.values()) bai.set(b, (bai.get(b) ?? 0) + 1);
       return {
         classId, ma: h.ma, khung: h.khung, khai: h.khai, xong: h.xong,
-        kyNang: COT_KET_QUA_GV[h.khung].filter((k) => h.skill.has(k)).map((k) => tenMonNgan(h.ct, k)),
+        kyNang: cotKq(h.khung, new Map([...h.skill].map((k) => [k, 1]))).filter((k) => h.skill.has(k)).map((k) => tenMonNgan(h.ct, k)),
         luot: h.luot.size, theoBai: [...bai].map(([ten, n]) => ({ bai: ten, n })).sort((a, b) => b.n - a.n || b.bai.localeCompare(a.bai, 'vi', { numeric: true })),
         ketQua: oTuTap(true, gopTap(...h.kq)), tienBo: oTuTap(h.khung === 'ft', h.tb),
         thiThat: h.khung === 'ft' ? oThiGv(thi.filter((m) => m.x.dong.classId === classId)) : { k: 'na' } as OPtGv,
@@ -1254,7 +1256,7 @@ function oChiSoHoSoGvDu(p: Principal, gvId: number, q: QHoSoGv & { cot: string; 
     return { n: rows.length, tieuDe: t('{nhan} · {ai} · {dung}/{tong} lượt kỹ năng', { nhan, ai: kyChu, dung: ds.filter((m) => m.muc !== 'fail').length, tong: ds.length }), rows };
   }
   /* GD-15: `ket-qua:<khung>` (không kỹ năng) = dải tab Học thuật hồ sơ GV theo công tắc khung — cùng tập hàng Cộng của bảng Theo lớp. */
-  const m = /^ket-qua:(ft|thuong)(?::([a-z_]\w*))?(?::(\d+))?$/.exec(q.cot);
+  const m = /^ket-qua:(ft|thuong)(?::(m:.+?|[a-z_]\w*))?(?::(\d+))?$/.exec(q.cot);
   /* UI-HO-SO-GV: `ket-qua-lop:<lớp>` · `tien-bo-lop:<lớp>` = ô một hàng bảng Học thuật (`hocThuatTheoLop`) — mọi kỹ năng GV dạy ở lớp đó. */
   const ml = /^(ket-qua|tien-bo)-lop:(\d+)$/.exec(q.cot);
   if (!m && !ml && !['ghi-pa', 'ket-qua', 'tien-bo', 'pa-hieu-qua'].includes(q.cot)) throw badRequest(`Cột "${q.cot}" không có ở hồ sơ.`);

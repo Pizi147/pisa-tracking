@@ -330,6 +330,70 @@ export async function runPrDot50bTests(t: YThucTestKit) {
     assert(!luotCua(z).some((r) => r.kind === 'checkpoint' && r.lop !== c), 'lớp BE không có bài đặt');
   }));
 
+  /* ---------------------------------------------------------------- 50b-3 · môn riêng ở lớp có Test */
+  const phoiHop: any = await import('../yThuc/phoiHop.ts');
+  const cases: any = await import('../cases/cases.ts');
+  const { xuatDanhSach }: any = await import('../classes/xuatDanhSach.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  /** Chữ hiện ra còn khoá môn `m:…`: khoá trần chỉ được nằm ở trường KHOÁ, khoá ghép chỉ ở dạng `987:m:Toán`. */
+  const LA_KHOA = /^(skill|skills|mon|key|khoa|k|kn|kyNang|topic|category|boMon|editableSkills|myPending|kns|kyNangTuan|yeuNhat|kyNangChuaDat|monTruot)$/;   // khoá cho web tra tên bằng `tenMonNgan`
+  const loKhoa = (dau: string, v: unknown, duong: string[] = []): string[] => {
+    if (Array.isArray(v)) return v.flatMap((x) => loKhoa(dau, x, duong));
+    if (v && typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => loKhoa(dau, x, [...duong, k]));
+    if (typeof v !== 'string' || !/\bm:/.test(v)) return [];
+    const ten = duong.at(-2) === 'gvMon' ? 'kn' : duong.at(-1) ?? '';   // `gvMon`: { tên GV: [môn] }
+    return LA_KHOA.test(ten) && /^m:\S+$/.test(v) || ten === 'key' && /^[\w:]+:m:\S+$/.test(v) ? [] : [`${dau} ${duong.join('.')} = ${v.slice(0, 140)}`];
+  };
+  check('50b-3 · HV trượt Toán: SOS 1, tên "Toán" ở mọi đường, không chữ "m:"; sửa điểm, vắng, xuất, Phối hợp, Case chạy như môn chuẩn', thu(() => {
+    luuCt({ taoMoi: true });
+    const lop = taoLop('TOAN2', '95', 5, MON2), hv = themHv(lop, 'Thử Trượt'), hv2 = themHv(lop, 'Thử Vắng');
+    const [a, a2] = [hv, hv2].map((studentId) => { const r = keHoach.xepMoiThuong(P.mbManager, { classId: lop, studentId, kind: 'cp1010', tuan: deu(-1), force: true }); xoaNho(); return r.id as number; });   // bài tuần trước: đã là việc Chấm Test
+    conn.prepare('UPDATE teacher_assignments SET effective_from = ? WHERE class_id = ?').run(W(-4), lop); conn.prepare('UPDATE enrollments SET started_at = ? WHERE class_id = ?').run(W(-4), lop); xoaNho();
+    const gv = loadPrincipal(GV1);
+    const het = () => ({ ...docLop(lop), ...docChung(), 'phối hợp HV': phoiHop.coordinationOfStudent(P.admin, hv), 'phối hợp lớp': phoiHop.coordinationOfClass(P.admin, lop, { includeDone: true }), 'GV /my-work': mywork.myWork(gv, {}),
+      'xuất danh sách': xuatDanhSach(P.admin, { ids: [hv, hv2], mau: d.MAU_XUAT_DS[0], cot: null, boLoc: '', pham: 'loc', xemTruoc: true }) });
+    const cho: any = het(), sot = Object.entries(cho).flatMap(([k, v]) => loKhoa(`chờ · ${k}`, v));
+    assert(/Toán/.test(chuoi(cho['GV /my-work'])), 'GV: việc Chấm Test thiếu tên Toán');
+    /* Nhập: GV của môn, rồi sửa lên đạt, rồi sửa xuống. */
+    const nhap = (ai: any, id: number, k: string, score: number) => { const r = regular.saveRegularScore(ai, id, k, { score, total: 10 }, TODAY); xoaNho(); return r; };
+    nhap(gv, a, 'm:Lý', 8); nhap(gv, a, 'm:Toán', 8);
+    const cl = () => { const x = standing.standingFor([hv]).get(hv); return [x.sosLevel, x.failedSkills.map((b: any) => b.skill)]; };
+    bang(cl(), [0, []], 'đạt cả hai môn');
+    nhap(gv, a, 'm:Toán', 5); bang(cl(), [1, ['m:Toán']], 'sửa xuống: trượt Toán');
+    /* Vắng: chỉ Toán dời sang tuần sau. */
+    const r = regular.reportRegularNoShow(P.admin, a2, 'm:Toán', true, TODAY, 'HV ốm'); xoaNho();
+    bang([r.moved, all('SELECT k.skill, rp.week_start t FROM attempt_skills k JOIN report_periods rp ON rp.id = k.planned_period_id WHERE k.attempt_id = ? ORDER BY k.skill', a2).map((x) => [x.skill, x.t])], [true, [['m:Lý', W(-1)], ['m:Toán', T2]]], 'vắng');
+    const sau: any = het(); sot.push(...Object.entries(sau).flatMap(([k, v]) => loKhoa(`trượt · ${k}`, v)));
+    assert(!sot.length, `${sot.length} chỗ còn khoá môn\n      ${sot.slice(0, 60).join('\n      ')}`);
+    for (const k of ['bảng cp:1010', 'phân tích lớp', 'hồ sơ HV 0', 'hành trình 0', 'đang SOS', 'Học viên & Lớp', 'Xuất Test']) assert(/Toán/.test(chuoi(sau[k])), `${k}: không có Toán`);
+    bang(all('SELECT id FROM sos_cases WHERE student_id = ?', hv), [], 'bài đặt không tự mở Case, như Checkpoint ([XM])');
+    /* Phân tích GV, hồ sơ GV: kết quả môn riêng tính như môn chuẩn. */
+    const ky = { tu: W(-1), den: T2 }, dong = ptGv.phanTichGiaoVien(P.mbManager, { cn: MB, ct: 'thuong', ...ky }).hang.find((h: any) => h.id === GV1);
+    bang([dong.ketQua['m:Toán'], dong.ketQua['m:Lý']].map((o: any) => [o?.k, o?.dung, o?.tong, o?.lop]), [['so', 0, 1, [lop]], ['so', 1, 1, [lop]]], 'Phân tích GV');
+    xoaNho(); const cs = ptGv.chiSoHoSoGv(P.mbManager, GV1, ky);
+    bang(cs.ketQuaTheoKyNang.filter((x: any) => d.laMonRieng(x.skill)).map((x: any) => [x.nhan, x.o.dung, x.o.tong]).sort(), [['Lý', 1, 1], ['Toán', 0, 1]], 'hồ sơ GV theo kỹ năng');
+    bang(cs.hocThuatTheoLop.find((x: any) => x.classId === lop).kyNang, ['Toán', 'Lý'], 'hồ sơ GV theo lớp');
+    for (const cot of ['ket-qua:thuong:m:Toán', `ket-qua:thuong:m:Toán:${lop}`]) { xoaNho(); const o = ptGv.oChiSoHoSoGv(P.mbManager, GV1, { ...ky, cot }); bang([o.n, loKhoa(cot, o)], [1, []], cot); }
+    xoaNho(); bang(ptGv.oChiSoGv(P.mbManager, { cn: MB, ct: 'thuong', ...ky, gv: GV1, cot: 'ket-qua:m:Toán' }).n, 1, 'panel Phân tích GV');
+    const hang = sau['Xuất Test'].sheets.flatMap((x: any) => x.aoa).find((r: any[]) => r[0] === 'Thử Trượt' && r[4] === 'Unit 1');
+    bang([hang.slice(6, 9), hang.at(-1)], [[50, 80, 65], one('SELECT full_name t FROM users WHERE id = ?', GV1).t], 'Xuất Test: điểm, người nhập');
+    /* Chương trình có Progress: trượt Toán → việc Trao đổi với PH ghi đúng tên môn. (Bài đặt không sinh việc này, như Checkpoint: [XM].) */
+    sysconfig.saveProgramme(P.admin, { code: 'TOAN3', name: 'Toán có Progress', skills: ['Toán', 'Lý'], weeks: 12, progressWeek: 6, finalWeek: 12, nguongDat: 70, status: 'active', taoMoi: true }); xoaNho();
+    const lop3 = taoLop('TOAN3', '95', 6, MON2), hv3 = themHv(lop3, 'Thử Phối hợp');
+    cham(luotCua(hv3).find((v) => v.kind === 'progress').id, { 'm:Toán': [5, 10], 'm:Lý': [8, 10] });
+    const ph = { ...docLop(lop3), ...docChung(), 'phối hợp HV': phoiHop.coordinationOfStudent(P.admin, hv3), 'phối hợp lớp': phoiHop.coordinationOfClass(P.admin, lop3, { includeDone: true }) } as any;
+    bang(Object.entries(ph).flatMap(([k, v]) => loKhoa(k, v)), [], 'chữ môn ở lớp có Progress');
+    for (const k of ['phối hợp HV', 'phối hợp lớp']) assert(ph[k].rows.length === 1 && /Toán/.test(chuoi(ph[k])), `${k}: ${chuoi(ph[k]).slice(0, 300)}`);
+    /* Case: tự mở chỉ có ở FOU, BE, ELE (luật cũ); mở tay môn Toán được, chủ là GV Toán của lớp. */
+    cases.reportIssue(P.mbManager, { studentId: hv, topic: 'm:Toán', title: 'Chưa nắm phân số', summary: 'HV làm sai cả bốn bài phân số trong buổi học.', primaryCode: d.issuesForTopic('m:Toán', 'TOAN2')[0].code, urgency: 'attention' }); xoaNho();
+    bang(one('SELECT category c, owner_user_id o FROM sos_cases WHERE student_id = ?', hv), { c: 'm:Toán', o: GV1 }, 'Case mở tay');
+    bang(Object.entries({ ...docLop(lop), 'danh sách Case': cases.listCases(P.admin, { studentId: hv }) }).flatMap(([k, v]) => loKhoa(k, v)), [], 'chữ môn khi có Case');
+    /* Báo trùng tuần đọc tên môn. */
+    const b = luotCua(hv).find((v) => v.so === 1020).id;
+    let canhBao = ''; try { keHoach.luuDot(P.mbManager, { attemptId: b, kyNang: [{ skill: 'm:Lý', periodId: TUAN(-1) }] }); } catch (e: any) { canhBao = chuoi([e.message, e.details]); }
+    assert(/Trùng tuần/.test(canhBao) && /Toán/.test(canhBao) && !/m:/.test(canhBao), canhBao || 'không báo');
+  }));
+
   check('50b-7 · migrate: thiếu cột → thêm hai cột trống, không ghi dòng nào; lần hai không làm gì', thu(() => {
     const bangDem = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`).map((r) => r.name as string);
     const dem = () => bangDem.map((b) => one(`SELECT COUNT(*) n FROM "${b}"`).n);
