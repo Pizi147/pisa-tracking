@@ -478,10 +478,10 @@ export async function runPrBpxlTests(t: any) {
     await checkAsync('BX-13 · (6) thi lại / xoá MT đã có điểm: 403 ngay (trước câu hỏi), không ghi gì', async () => {
       const dem = () => one('SELECT COUNT(*) n FROM assessment_scores WHERE attempt_id = ? AND (band IS NOT NULL OR raw_score IS NOT NULL)', coDiem.a).n as number;
       const truoc = dem();
-      const sai = await sai403([
-        ['POST', '/ke-hoach-test/thi-lai', { attemptId: coDiem.a, skills: [knCua(coDiem.k)], periodId: pid('2026-10-26') }],
-        ['POST', `/attempts/${coDiem.a}/xoa`, {}],
-      ]);
+      const sai = await sai403([['POST', `/attempts/${coDiem.a}/xoa`, {}]]);
+      /* Đợt 52: đường riêng của Thi lại đã bỏ (chỉ còn Xếp hàng loạt gọi) — kiểm thẳng hàm. */
+      const tl = ma(() => kh.thiLai(loadPrincipal(idMb), { attemptId: coDiem.a, skills: [knCua(coDiem.k)], periodId: pid('2026-10-26') }));
+      if (tl !== 403) sai.push(`thiLai: ${tl}`);
       if (dem() !== truoc) sai.push(`điểm đổi ${truoc} → ${dem()}`);
       assert(!sai.length, sai.join(' | '));
     });

@@ -10,7 +10,7 @@ import {
 import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { can, duocSuaLichLop, lopDayDu, phanCongDaNap, type Principal } from '../permissions.ts';
-import { writeAudit } from '../platform/audit.ts';
+import { voiNguon, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { dongDaoLoTrinhNhieu } from '../fasttrack/doiLoTrinh.ts';
 import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
@@ -930,6 +930,8 @@ export function setClassProgress(p: Principal, classId: number, input: {
         const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = 'classes' AND doi_tuong_id = ?`).get(Number(input.dao), LOAI_DAO_KHAI_GIANG, classId) as BanGhiDao | undefined;
         if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
         daoLai(conn, g, p.userId);
+        const lt = (JSON.parse(g.du_lieu) as { bang: string; truoc: any[]; sau: any[] }[]).filter((m) => m.bang === 'learning_cycles');
+        ghiTuanTungHv(p, c.code, lt.flatMap((m) => m.truoc.map((d, i) => ({ id: d.id, cu: m.sau[i].start_period_id, moi: d.start_period_id }))), true);
       }
     } else if (code === 'FT' && c.start_period_id && input.startPeriodId && input.startPeriodId !== c.start_period_id) {
       const cys = lopKhaiGiangCu(classId, c.start_period_id);
@@ -938,6 +940,7 @@ export function setClassProgress(p: Principal, classId: number, input: {
           conn.prepare('UPDATE learning_cycles SET start_period_id = ? WHERE id IN (SELECT value FROM json_each(?))').run(input.startPeriodId!, JSON.stringify(cys.map((x) => x.id)));
           if (input.doiMt === true) hvDoiMt = doiMtTheoTuan(cys.map((x) => x.id), p.userId).size;
         });
+        ghiTuanTungHv(p, c.code, cys.map((x) => ({ id: x.id, cu: c.start_period_id, moi: input.startPeriodId! })));
         if (!g.rong) dao = luuGhiDao(conn, { loai: LOAI_DAO_KHAI_GIANG, bang: 'classes', id: classId, nguoi: p.userId, ghi: g });
       }
     }
@@ -952,6 +955,11 @@ export function setClassProgress(p: Principal, classId: number, input: {
 }
 
 const LOAI_DAO_KHAI_GIANG = 'lop.khai_giang';
+/** Đợt 52: đổi khai giảng kéo Tuần bắt đầu của HV → một dòng ở Lịch sử thay đổi của TỪNG HV (cả lô một câu), như khi đổi ở Sửa thông tin. */
+function ghiTuanTungHv(p: Principal, maLop: string, ds: { id: number; cu: number | null; moi: number | null }[], hoan = false): void {
+  voiNguon(`Đổi khai giảng ${maLop}`, () => writeAuditLo(ds.filter((x) => x.cu !== x.moi).map((x) => ({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: x.id,
+    before: { start_period_id: x.cu }, after: { start_period_id: x.moi, ...(hoan ? { _hoan: true } : {}) } }))));
+}
 /** A7 (N237): HV đang học của lớp FT có Tuần bắt đầu = khai giảng `periodId`, lộ trình đang chạy chưa có điểm MT1 trở lên — đi theo khai giảng mới. N365: điểm đầu vào, MT0 không tính là đã học. */
 function lopKhaiGiangCu(classId: number, periodId: number): { id: number; sid: number }[] {
   return db().prepare(

@@ -10720,9 +10720,15 @@ await runPrDot39a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 39a-2: một hàm đếm Chấm Test, dòng gộp theo tuần, Admin ba góc nhìn. */
 const { runPrDot39a2Tests } = bocTep('prDot39a2', await import('./prDot39a2.tests.ts'));
 await runPrDot39a2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 39b-3 (N499 ⑤): đổi lớp, quay lại học thì hạn Kết quả PA, Thêm PA tính lại; quyết định Bảo lưu / Dừng học đã tới tuần thì bỏ. */
+const { runPrDot39b3Tests } = bocTep('prDot39b3', await import('./prDot39b3.tests.ts'));
+await runPrDot39b3Tests({ check, assert, conn, P } as any);
 /* GIAM-DOC-TURSO (26/12): đọc ít dòng, kết quả giữ nguyên; log mỗi lời gọi có số đo Turso. */
 const { runPrGiamDocTursoTests } = bocTep('prGiamDocTurso', await import('./prGiamDocTurso.tests.ts'));
 await runPrGiamDocTursoTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 52: bảy lỗi nhỏ gom lại. */
+const { runPrDot52Tests } = bocTep('prDot52', await import('./prDot52.tests.ts'));
+await runPrDot52Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 39b (N479, N494): nhãn mẫu, tên phương án "Khác", dòng Bài đã làm. */
 const { runPrDot39bTests } = bocTep('prDot39b', await import('./prDot39b.tests.ts'));
 await runPrDot39bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);

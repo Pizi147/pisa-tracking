@@ -931,6 +931,27 @@ export function thiHanhLenhKhiQuayLai(sid: number, ngay: string): void {
   thongBaoNguoiRaLenh(r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, vi: 'loi' as const, msg: x.loi })));
 }
 
+const DA_QUAY_LAI = 'HV đã quay lại học';
+/** Quyết định Bảo lưu / Dừng học đang chờ của HV (mọi tuần). Riêng một hàm để nơi gọi đọc trước cùng lượt mạng (`docChoTrangThai`). */
+export const docQuyetDinhNghi = (sid: number) => db().prepare(`SELECT l.*, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet FROM lenh_chuyen_lop l
+    WHERE l.student_id = ? AND l.trang_thai = 'cho' AND l.huong IN ('bao_luu', 'dung_hoc')`).get(sid) as any;
+/** Đợt 39b-3 (N499): HV quay lại học ngày `ngay` → bỏ quyết định Bảo lưu / Dừng học chờ đã tới tuần (chưa tới tuần thì giữ). Trong tx nơi gọi. Trả id để nhật ký giữ cho Hoàn tác.
+ *  Người ra quyết định có tin như mọi lần máy huỷ (N503), trừ khi chính họ (`boi`) cho HV quay lại. */
+export function boQuyetDinhNghi(sid: number, ngay: string, boi: number): number | null {
+  const l = docQuyetDinhNghi(sid);
+  if (!l || l.tuan_bat_dau > ngay) return null;
+  huyHeThong([l], DA_QUAY_LAI, ngay);
+  thongBaoNguoiRaLenh([{ l, vi: 'huy', msg: DA_QUAY_LAI }], boi);
+  return l.id;
+}
+/** Hoàn tác Quay lại học: quyết định `boQuyetDinhNghi` đã bỏ thì lại chờ, tin đã gửi gỡ. HV đã có quyết định chờ khác thì thôi (mỗi HV một quyết định chờ). */
+export function traQuyetDinhNghi(id: number, boi: number): void {
+  if (!db().prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'cho', huy_luc = NULL, ly_do_huy = NULL, sua_luc = ?1 WHERE id = ?2 AND trang_thai = 'huy' AND ly_do_huy = ?3
+      AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop k WHERE k.student_id = lenh_chuyen_lop.student_id AND k.trang_thai = 'cho')`).run(nowIso(), id, DA_QUAY_LAI).changes) return;
+  dongBoLienPhongLenh([id], boi, { hoanTac: true });
+  db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`lenh_huy:${id}`);
+}
+
 /** Một câu rẻ NGOÀI tx: đường đọc không xin khoá ghi khi không có gì đến hạn. */
 const docNhomDenHan = (homNay: string) => db().prepare(
   `SELECT DISTINCT lop_nguon_id, tuan_bat_dau, boi_canh FROM lenh_chuyen_lop
@@ -1005,13 +1026,13 @@ function nguoiNhanTinLenh(l: any): number[] {
   return [...new Set([l.nguoi_ra_lenh as number, ...(head.length ? head : [headNhan(cn)].filter((x): x is number => x != null))])];
 }
 /** Người ra lệnh biết lệnh nào bị huỷ / chưa chuyển được (dedup theo lệnh: quét lại không nhắc lần hai). */
-function thongBaoNguoiRaLenh(ds: { l: any; vi: 'huy' | 'loi'; msg: string }[]) {
+function thongBaoNguoiRaLenh(ds: { l: any; vi: 'huy' | 'loi'; msg: string }[], /** Người vừa bấm: không tự báo. */ tru?: number) {
   if (!ds.length) return;
   const ten = new Map<number, string>();
   theoLo([...new Set(ds.map((x) => x.l.student_id as number))], (lo, ph) => {
     for (const r of db().prepare(`SELECT id, full_name FROM students WHERE id IN (${ph})`).all(...lo) as any[]) ten.set(r.id, r.full_name);
   });
-  for (const { l, vi, msg } of ds) for (const userId of nguoiNhanTinLenh(l)) {
+  for (const { l, vi, msg } of ds) for (const userId of nguoiNhanTinLenh(l)) if (userId !== tru) {
     notify({ nhom: vi === 'huy' ? 'biet' : 'viec',
       userId, kind: vi === 'huy' ? 'lenh_huy' : 'lenh_loi',   // 'huy_lenh' cũ nằm trong `KIND_DA_BO_CHUONG` (N503)
       title: vi === 'huy' ? `Đã huỷ quyết định chuyển lớp · ${ten.get(l.student_id) ?? 'học viên'}` : `Chưa chuyển được · ${ten.get(l.student_id) ?? 'học viên'}`,
