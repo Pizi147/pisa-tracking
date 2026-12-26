@@ -1,33 +1,43 @@
-/* Hồ sơ Lớp › Tiến độ trên lớp: thẻ kỹ năng, dòng Cả lớp, hàng bài, bảng mỗi HV một dòng */
-.btd-khung{padding:16px 20px 24px}
-.btd-dau{display:flex;align-items:center;gap:12px;min-height:40px;margin-bottom:12px}
-.btd-tuan select{width:132px;height:40px;padding-block:0;font-size:17px;font-weight:700}
-.btd-the{grid-template-columns:128px repeat(5,minmax(0,1fr))}.btd-the .bbc-o{padding-inline:2px}
-.btd-luu{display:inline-flex;flex:none;align-items:center;gap:8px;font-size:13px;white-space:nowrap}.btd-luu:empty{display:none}
-/* cả lớp, bài: nhãn thẳng cột với nhau */
-.btd-lop,.btd-hang{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px}.btd-lop>b,.btd-hang>b{flex:0 0 56px;font-weight:700}
-.btd-lop{margin-top:16px}.btd-lop>div{display:flex;flex:1;align-items:center;gap:12px;min-width:0}.btd-lop p{margin:0;line-height:22px}
-.btd-khung textarea[rows="1"]{display:block;flex:1;min-width:0;min-height:36px;padding-block:6px;field-sizing:content;font-size:15px!important;line-height:22px;resize:none}
-.btd-hang{padding:6px 0 12px}.btd-hang .b-chip{font-size:14px;color:var(--text)}.btd-hang .b-chip[aria-pressed=true]{font-weight:600}.btd-hang .b-chip i{font-style:normal;font-weight:400;color:var(--text-dim)}
-.btd-them{min-height:32px;padding:0 4px;border:0;border-radius:8px;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--accent);white-space:nowrap;cursor:pointer}.btd-them.sua{color:var(--text-dim)}.btd-them:hover{text-decoration:underline}
-.btd-gop{display:flex;align-items:center;gap:12px;font-size:14px;white-space:nowrap}.btd-gop[hidden]{display:none}.btd-gop .btn{height:32px;font-size:14px;font-weight:600}
-/* bảng HV */
-:is(.btd-bang,.btd-moi){width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px;line-height:20px}
-:is(.btd-bang,.btd-moi) th,:is(.btd-bang,.btd-moi) td{padding:5px 12px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:middle}
-:is(.btd-bang,.btd-moi) thead th{height:36px;border-top:1px solid var(--line);background:var(--surface-2);font-size:13px;font-weight:600;color:var(--text-dim)}
-.btd-bang thead i{font-style:normal;font-weight:400}
-:is(.btd-bang,.btd-moi) tbody th{font-weight:600}.btd-bang tbody tr{height:46px}
-.btd-bang .o{padding-inline:12px 0}.btd-bang .o input{display:block;width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
-.btd-bang .so{text-align:center}.btd-bang td.so{font-variant-numeric:tabular-nums}.btd-bang td.so input{width:60px;height:36px;padding:0 6px;text-align:center;font-size:15px!important;font-weight:700}
-.btd-bang .nx>div{display:flex;align-items:center;gap:12px}.btd-bang small{display:block;font-size:13px;font-weight:600;color:var(--danger)}.btd-bang small:empty{display:none}.btd-bang .loi [data-d]{border-color:var(--danger)}
-.btd-bang .cu{font-size:14px;color:var(--text-dim)}.btd-bang .cu b{font-weight:600}
-.btd-bang .btd-luu:not(:empty)+.btd-truoc{display:none}.btd-bang .btd-luu b{color:inherit}
-.btd-bang tbody tr:hover{background:var(--surface-2)}
-.btd-moi{margin-top:16px}.btd-moi :is(th,td){vertical-align:top!important;padding-block:9px!important}.btd-moi td{font-size:14px}.btd-moi td b{font-weight:700;font-variant-numeric:tabular-nums}
-.btd-moi .lop>:is(th,td){background:var(--accent-soft);border-bottom-color:var(--line-strong)}
+/* Hồ sơ Lớp › Tiến độ trên lớp: một lưới gõ thẳng, hàng ghi chung ở trên, HV ở dưới */
+.btd-khung{padding:14px 16px 20px}
+.btd-dau{margin-bottom:12px}.btd-dau select.field{width:132px;height:40px;padding-block:0;font-size:17px!important;font-weight:700}
+.btd-the{grid-template-columns:120px repeat(5,minmax(0,1fr))}.btd-the .bbc-o{padding-inline:2px}
+/* học đến đâu: một dòng nhỏ trên lưới */
+.btd-hoc{display:flex;align-items:center;gap:12px;min-height:46px;font-size:14px}.btd-hoc>b{flex:none;font-weight:600;color:var(--text-dim)}.btd-hoc textarea{flex:1;border-radius:6px}.btd-khung .btd-hoc textarea{border-bottom:1px solid var(--line)}
+.btd-khung textarea[rows="1"]{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:38px;margin:0;padding:8px 10px;border:0;outline:0;background:none;field-sizing:content;font:inherit;font-size:15px!important;line-height:22px;color:var(--text);resize:none}
+.btd-khung textarea::placeholder,.btd-g input::placeholder{color:var(--text-dim);opacity:.8}
+.btd-hoc textarea:hover,.btd-g tbody td:is(.so,.nx):hover{background:var(--accent-soft)}.btd-hoc textarea:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.btd-bao{flex:none;font-size:13px;white-space:nowrap}.btd-bao:empty{display:none}
+/* lưới: tầng cha là đầu cột và hàng ghi chung, tầng con là HV */
+.btd-cuon{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.btd-g,.btd-moi{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px;line-height:20px}
+.btd-g :is(td,th){height:40px;padding:0;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:middle}.btd-g tbody tr:last-child>*{border-bottom:0}
+.btd-g :is(.so,.rg,.nx){border-left:1px solid var(--line)}
+.btd-g thead>tr>*{height:44px;background:var(--tang-cha);font-size:13px;font-weight:600;line-height:16px;color:var(--text-dim);border-bottom-color:var(--line-strong)}.btd-g thead th:not(.so){padding:0 10px}
+.btd-g thead .so>*{display:grid;justify-items:center;align-content:center;width:100%;min-height:44px;padding:4px 6px;border:0;background:none;font:inherit;color:var(--text);text-align:center}.btd-g thead button{cursor:pointer}.btd-g thead .so>button:hover{background:var(--accent-soft)}
+.btd-g thead .so span{display:-webkit-box;max-width:100%;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}.btd-g thead i{font-style:normal;font-weight:400;color:var(--text-dim)}
+.btd-g tbody tr{background:var(--tang-con)}.btd-g tbody th{padding:0 10px;font-weight:600;white-space:nowrap}
+.btd-g tr.lop{background:var(--tang-cha)}.btd-g tr.lop>*{border-bottom-color:var(--line-strong)}.btd-g tr.lop th{color:var(--accent);font-weight:700}.btd-g tr:is(.nhom,.tich){background:var(--accent-soft)}
+.btd-g .o{text-align:center}.btd-g input[type=checkbox]{display:block;width:17px;height:17px;margin:0 auto;accent-color:var(--accent);cursor:pointer}
+.btd-g td.so{position:relative}.btd-g input:not([type=checkbox]){box-sizing:border-box;width:100%;height:40px;min-height:40px;padding:0 6px;border:0;outline:0;background:none;font:inherit;font-size:15px!important;font-weight:700;text-align:center;color:var(--text);font-variant-numeric:tabular-nums}.btd-g input::placeholder{font-weight:400}
+.btd-g :is(input:not([type=checkbox]),textarea):focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.btd-g .loi{box-shadow:inset 0 0 0 2px var(--danger)}.btd-g .loi input:not([type=checkbox]){height:24px;min-height:24px;color:var(--danger);box-shadow:none}.btd-g .loi:after{content:attr(data-loi);display:block;font-size:11px;font-weight:600;line-height:14px;text-align:center;color:var(--danger)}.btd-g .loi .btd-x{display:none}
+.btd-x{position:absolute;top:50%;right:3px;width:20px;height:24px;margin-top:-12px;padding:0;border:0;border-radius:4px;background:none;font-size:11px;color:var(--text-dim);opacity:0;cursor:pointer}.btd-g td.so:is(:hover,:focus-within) .btd-x{opacity:1}.btd-x:hover{color:var(--danger)}
+.btd-khong{width:100%;min-height:40px;border:0;background:none;font:inherit;color:var(--text-dim);cursor:pointer}
+.btd-g .doc.so{text-align:center;font-variant-numeric:tabular-nums}.btd-g .doc.so b{font-weight:700}.btd-g .doc.nx{padding:8px 10px;line-height:22px}
+.btd-g .rg>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 6px}
+.btd-vien{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:28px;padding:0 8px;border:1px solid var(--line-strong);border-radius:6px;background:var(--tang-cha);font:inherit;font-size:13px;color:var(--text)}.btd-vien span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.btd-vien b{flex:none;font-weight:700;font-variant-numeric:tabular-nums}.btd-vien b:empty{display:none}button.btd-vien{cursor:pointer}button.btd-vien:hover{border-color:var(--accent)}
+.btd-cong{width:28px;height:28px;padding:0;border:0;border-radius:6px;background:none;font-size:18px;line-height:26px;color:var(--text-dim);cursor:pointer}.btd-cong:hover,tr:is(.dang,.nhom) .btd-cong{color:var(--accent)}.btd-cong:hover{background:var(--accent-soft)}
+.btd-g .nx>div{display:flex;align-items:center;gap:10px;padding-right:10px}.btd-g .nx>div textarea{flex:1}
+.btd-cu{display:none;margin:-2px 0 0;padding:0 10px 8px;font-size:13px;line-height:18px;color:var(--text-dim)}.btd-cu b{font-weight:600}.btd-g tr.dang .btd-cu{display:block}
+.btd-g .hs{padding:0 8px;font-size:13px;white-space:nowrap;text-align:right}.btd-g .hs>span{margin-right:4px}.btd-khung .link-nho{font-size:13px}
+.btd-them{min-height:30px;padding:0 10px;border:1px solid var(--accent);border-radius:6px;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap}.btd-them:hover{background:var(--accent-soft)}
+/* mọi kỹ năng: để xem */
+.btd-moi{margin-top:14px}.btd-moi :is(td,th){padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:top}.btd-moi thead th{background:var(--tang-cha);font-size:13px;font-weight:600;color:var(--text-dim)}
+.btd-moi tbody tr{background:var(--tang-con)}.btd-moi tbody th{font-weight:600}.btd-moi td{font-size:14px;overflow-wrap:break-word}.btd-moi td b{font-weight:700;font-variant-numeric:tabular-nums}.btd-moi tbody tr.lop{background:var(--tang-cha)}.btd-moi tr.lop>*{border-bottom-color:var(--line-strong)}
 /* hộp */
-.btd-hop{display:grid;gap:16px;padding:16px}.btd-hop input.field{height:38px;font-size:15px}
+.btd-hop{display:grid;gap:12px;padding:14px}.btd-hop-ten{font-size:14px;font-weight:700}.btd-hang{display:flex;align-items:center;gap:12px}.btd-hop input.field{height:38px;font-size:15px}
 .btd-thang{display:inline-flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}.btd-thang input{width:60px;text-align:center}
 .btd-chan{display:flex;justify-content:flex-end;gap:8px}.btd-chan .btn{height:36px;font-size:14px;font-weight:600}.btd-chan [data-xoa]{margin-right:auto}
 .btd-loi{margin:0;font-size:14px;font-weight:600;color:var(--danger)}
-@media (max-width:1360px){.btd-khung{padding-inline:16px}.btd-the{grid-template-columns:104px repeat(5,minmax(0,1fr))}.btd-the :is(.bbc-p,.bbc-gv){padding-inline:6px;font-size:14px}.btd-the .bbc-p span{font-size:13px}:is(.btd-bang,.btd-moi) th,:is(.btd-bang,.btd-moi) td{padding-inline:8px}}
+@media (max-width:1360px){.btd-khung{padding-inline:12px}.btd-the{grid-template-columns:112px repeat(5,minmax(0,1fr))}.btd-the :is(.bbc-p,.bbc-gv){padding-inline:6px;font-size:14px}.btd-the .bbc-p span{font-size:13px}}

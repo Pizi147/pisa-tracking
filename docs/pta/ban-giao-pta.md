@@ -1,8 +1,8 @@
 # Bàn giao PTA Plan · 26/12/2026 chiều
 
-Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_38d95601-3a0d-41fc-acb6-2867df44d982` (nén 18 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
+Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_38d95601-3a0d-41fc-acb6-2867df44d982` (nén khoảng 19 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N495** · **Đợt 47** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N497** · **Đợt 47** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -14,31 +14,32 @@ Làm theo thứ tự:
 2. Đọc CLAUDE.md, docs/pta/trang-thai.md, docs/pta/ban-giao-pta.md, rồi F18 đến F25 và C23 trong docs/pta/so-tay.md.
 3. Xem git status, git log origin/main -5, gh pr list. Tệp và git khác nhau thì tin git.
 4. Nhắn phiên cũ "đã nhận" kèm các việc đang dở. Phiên cũ trả lời xong thì bỏ ghim và cất phiên cũ.
-5. Làm tiếp mục "Việc dở" trong ban-giao-pta.md, từ trên xuống.
+5. Làm tiếp mục "Việc dở" trong ban-giao-pta.md, từ trên xuống. Khung v75 lượt 4 đã gửi tôi, tôi sẽ góp ý hoặc duyệt ở phiên này.
 
-Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439. CHƯA CODE phần khung v75 khi tôi chưa duyệt hết. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công.
+Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439. CHƯA CODE phần khung v75 khi tôi chưa duyệt hết. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công.
 ```
 
-> **Chủ SP 26/12 chiều: "tôi chưa bàn giao sang session mới đâu".** Chưa mở phiên mới, chưa tự bàn giao dù nén đủ 20 lần, tới khi chủ SP bảo. Lượt 3 của khung v75 (N495, `lan-3.md`) đã vẽ xong và gửi.
+> **Chủ SP 26/12: "xong thì cho tôi prompt bàn giao sang session planning mới nhé".** Xong khung v75 lượt 4 (N496, `lan-4.md`) thì gửi bản vẽ kèm lời bàn giao để chủ SP tự dán.
 
 ## Việc dở, theo thứ tự
 
-1. **Khung v75, bản sửa lần 2: ĐÃ GỬI chủ SP chiều 26/12, chờ duyệt.** Lời góp ý: N493, N494. Đề bài sửa: `docs/superpowers/specs/2026-12-26-gop-y-v75/lan-1.md`, `lan-2.md`. Dựng: `node thiet-ke/v75/dung.mjs <tệp ra>` (124 màn, 1280 và 1440: 0 lỗi, 0 tràn). Có góp ý thêm: ghi `plan.md`, sửa `thiet-ke/v75/y/*` (chia theo nhóm tệp như cuối `lan-2.md`), tự kiểm, gửi lại tệp HTML.
-2. **Chủ SP duyệt xong:** đối chiếu câu trả lời ở mục "Đang chờ chủ SP", sửa phiếu, rồi giao **Đợt 39** theo `docs/superpowers/specs/2026-12-26-sau-v75/loi-giao-39.md` (7 phiên, 4 lượt, dán được ngay). Kế hoạch chi tiết: `39a-cong-viec.md`, `39b-case-pa.md`, `39c-phan-tich.md`, và sẵn cho đợt sau `40b-vi-pham.md`, `41b-chon-buoc-sos.md`, cùng thư mục; 39d ở `../2026-12-26-gop-y-v75/theo-doi.md`.
+1. **Khung v75, bản sửa lần 4: ĐÃ GỬI chủ SP 26/12, chờ duyệt.** Lời góp ý: N493 đến N496. Đề bài từng lượt: `docs/superpowers/specs/2026-12-26-gop-y-v75/lan-1.md` đến `lan-4.md` (luật phân tầng màu ở đầu `lan-4.md`, cũng ở `DESIGN.md` "Luật PHÂN TẦNG"). Dựng: `node thiet-ke/v75/dung.mjs <tệp ra>`. Có góp ý thêm: ghi `plan.md`, viết `lan-5.md`, chia người vẽ theo nhóm tệp: `c-1-*` · (`a-*` trừ `a-2`, `c-0`, `c-2`, `c-4`, `c-12`) · (`c-3`, `c-9`, `c-10`, `a-2`) · (`b-0`, `b-1`, `b-2`) · `b-3`. Tự kiểm, gửi lại tệp HTML. Máy kiểm nền xám: `thiet-ke/v75/nen.mjs`.
+   **Bài học:** khung làm mất thứ web đang có mà chủ SP không bảo bỏ (ô chọn tuần, lọc TVV ở Test) là chủ SP bực; đề bài chỉ ghi "bỏ" khi có lời chủ SP. Xem ở giao diện tối trước.
+2. **Chủ SP duyệt xong:** đối chiếu câu trả lời ở mục "Đang chờ chủ SP", sửa phiếu, rồi giao **Đợt 39** theo `docs/superpowers/specs/2026-12-26-sau-v75/loi-giao-39.md` (9 phiên, 4 lượt; 39e không cần chờ khung). Kế hoạch chi tiết: `39a-cong-viec.md`, `39b-case-pa.md`, `39c-phan-tich.md`, và sẵn cho đợt sau `40b-vi-pham.md`, `41b-chon-buoc-sos.md`, cùng thư mục; 39d ở `../2026-12-26-gop-y-v75/theo-doi.md`.
 3. **Đợt 40 đến 44:** thứ tự, phiếu và đề bài cho người viết chi tiết ở `ke-hoach.md` (mục 2, 4, 6). Viết chi tiết Đợt 40 khi Đợt 39 sắp xong.
 4. **Luật "ba vai chỉ soi lần đầu" (N494)** mới có ở `plan.md`. Sửa K10 trong `CLAUDE.md`, C23 trong `so-tay.md` và tệp nhớ `quy-trinh-lam-viec.md` thì chế độ tự động đã chặn một lần; hỏi chủ SP rồi mới sửa.
 5. Đợt 35 đến 38, 45, 46: XONG, vào main. **35b và 35d phải lên web cùng lần.** Lỗi nhỏ còn lại: `docs/superpowers/specs/2026-12-26-dot-37/de-sau.md`.
 
 ## Đang chờ chủ SP
 
-**Khung v75 lượt 3 (đã gửi 26/12 chiều):** duyệt khung, hoặc góp ý tiếp. Khung Công việc cột trái, Kết thúc sớm qua Head, 3 tháng ở Phân tích SOS, người theo dõi việc chính SOS: đã chốt (N495).
+**Khung v75 lượt 4 (đã gửi 26/12):** duyệt khung, hoặc góp ý tiếp.
 Câu mở, gửi cùng khung, chưa trả lời thì theo khuyến nghị (trừ câu đổi luật, đổi quyền thì giữ như nay):
+0. Admin trong chi nhánh mình: sửa Target, môn, tuần bắt đầu; kết thúc, mở lại lớp? Khuyên mở; xoá lớp, xoá HV giữ như nay. (quyền, phiếu 39e; phần tạo lớp, sửa lớp, thêm HV đã chốt N496 ⑪, giao được ngay không cần chờ khung)
 1. GVCN ở khung Nhập KQ có chọn luôn bước tiếp? Khuyên không, TVV chọn. (quyền)
 2. PA Head đã kết thúc: chỉ Head mở lại? Khuyên có. (quyền)
 3. Khôi phục vi phạm máy đã rút: hạn tính từ ngày khôi phục? Khuyên có. (luật)
 4. HV đổi lớp hoặc quay lại học: kỳ Kết quả PA kế đếm đủ 4 tuần? Khuyên có. (luật) Kèm xác nhận N492; Đang theo dõi thêm một mẩu sau tên việc, khuyên có.
-5. "Mới vào" hiện 4 tuần? Khuyên có.
-6. Người theo dõi: `theo-doi.md` mục 4, câu 3 đến 6.
+5. Người theo dõi: `theo-doi.md` mục 4, câu 3 đến 6.
 
 **Sáu câu nhỏ từ Đợt 45, 46, đều khuyên "có":** HV quay lại học thì bỏ quyết định Bảo lưu / Dừng học đã tới tuần · người chỉ theo dõi việc Vận hành tự bỏ theo dõi · tin "Bạn thôi {lớp}" sau 30 ngày giữ tin, không cho bấm · tin nhập điểm cũ của lớp đã kết thúc còn 1 HV trống cho mở xem · HV quay lại học thì tính lại hạn Thêm PA của Case chưa có PA · chi nhánh chưa có TVV thì Head vẫn ghi được Kết quả báo PH.
 
