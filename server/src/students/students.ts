@@ -26,6 +26,7 @@ import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
+import { boQuyetDinhNghi, traQuyetDinhNghi } from '../classes/lenhChuyen.ts';
 import { cauEmailTrung, emailDangDung } from './emailHocVien.ts';
 
 import { HANH_DONG_TRANG_THAI, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, VIEC_CUOI_SQL, docViecCuoi, type ViecCuoi } from './tamDung.ts';
@@ -398,6 +399,7 @@ export function setStudentStatus(
     const caseVe = status === 'active' && s.status === 'inactive' ? khoiPhucCaseRac(p.userId, (viecTrangThaiCuoi(studentId)?.after as any)?.dongLuuTru?.thungRac) : [];
     /* PR-SOS (K3-41): Quay lại học → hạn Case tính lại từ ngày quay lại. */
     const hanDoi = status === 'active' && s.status === 'inactive' ? datLaiHanCase(studentId, date) : [];
+    const lenhBo = status === 'active' && s.status === 'inactive' ? boQuyetDinhNghi(studentId, date) : null;   // Đợt 39b-3 (N499)
     let dongCase: ChupCaseDong[] = []; let rutTinHieu: number[] = [];
     if (status === 'finished') {
       const cs = closeCasesBySystem({ actorUserId: p.userId, studentId, reason: 'course_ended', on: date });
@@ -422,7 +424,7 @@ export function setStudentStatus(
     const dichLich = status === 'active' && s.status === 'inactive'
       ? dichLichSauNghi(p.userId, studentId, ngayCuoi(studentId, 'pause')!, date) : [];
     ghiNhatKy({ actorUserId: p.userId, action: 'student.status', entityType: 'student', entityId: studentId,
-      entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' || (status === 'finished' && !ghiDanhDung) ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}), ...(caseVe.length ? { caseVe } : {}), ...(hanDoi.length ? { hanDoi } : {}), ...(o.buocTiep ? { buocTiep: true } : {}) } });
+      entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' || (status === 'finished' && !ghiDanhDung) ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}), ...(caseVe.length ? { caseVe } : {}), ...(hanDoi.length ? { hanDoi } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.buocTiep ? { buocTiep: true } : {}) } });
     /* S5 N177: Kết thúc học bình thường → chỉ chuông GVCN · TVV · BPXL (không việc). Lộ trình mới (`giuViec`) không phải kết thúc thật. */
     if (status === 'finished' && !o.giuViec) ghiKetThucHoc(p.userId, studentId, curEnr?.class_id);
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
@@ -579,6 +581,7 @@ export function hocLai(p: Principal, studentId: number, o: {
       }
     }
     const hanDoi = datLaiHanCase(studentId, date);
+    const lenhBo = boQuyetDinhNghi(studentId, date);   // Đợt 39b-3 (N499)
     /* CV-LOI: Học lại (lớp mới hoặc khôi phục lớp cũ) — Case chưa có người phụ trách của em gán theo lớp đang học, cùng giao dịch. */
     ganChuCaseThieu({ studentIds: [studentId], actorId: p.userId, luc: nowIso(), ngay: date });
     const journeyId = addJourney({
@@ -589,7 +592,7 @@ export function hocLai(p: Principal, studentId: number, o: {
     writeAudit({
       actorUserId: p.userId, action: 'student.rejoin', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
       before: { status: 'finished', finishedAt: s.finished_at, archivedAt: s.archived_at, branchId: s.branch_id, ...tgDoi.truoc },
-      after: { ...tgDoi.sau, status: 'active', date, lyDo, classId: lopMoi?.id ?? enr.class_id, lopMoi: !!lopMoi, moLaiLop: !lopMoi && lopDaDong && !o.lopKetThucDuoc, soGhiDanh: khoiPhuc.length, ghiDanhKhoiPhuc, loTrinhKhoiPhuc, lopMoLai, moi, journeyId, ...(dichLich.length ? { dichLich } : {}), ...(hanDoi.length ? { hanDoi } : {}), ...(o.tuTamDung ? { tuTamDung: true } : {}), ...(o.quayLai ? { quayLai: true } : {}) },
+      after: { ...tgDoi.sau, status: 'active', date, lyDo, classId: lopMoi?.id ?? enr.class_id, lopMoi: !!lopMoi, moLaiLop: !lopMoi && lopDaDong && !o.lopKetThucDuoc, soGhiDanh: khoiPhuc.length, ghiDanhKhoiPhuc, loTrinhKhoiPhuc, lopMoLai, moi, journeyId, ...(dichLich.length ? { dichLich } : {}), ...(hanDoi.length ? { hanDoi } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.tuTamDung ? { tuTamDung: true } : {}), ...(o.quayLai ? { quayLai: true } : {}) },
     });
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     /* S3 L32 (lộ trình mới) / L34 (học lại về lộ trình cũ): việc chính + GVCN · BPXL nhận thông tin, hoặc chỉ chuông. */
@@ -660,6 +663,7 @@ export function hoanTacHocLai(p: Principal, studentId: number, o: { daKiem?: boo
     }
     traLichSauNghi(p.userId, a?.dichLich);   // N198 ⑧: trả lịch MT trước khi đóng lại (lượt tuần chưa tới lại huỷ theo ngày kết thúc cũ)
     ghiHanDoi(a?.hanDoi ?? [], true);   // Đợt 39b-3
+    if (a?.lenhBo) traQuyetDinhNghi(a.lenhBo, p.userId);
     ghiBanChup(conn, dongLai, { lyDo: 'ket_thuc', ngay: b.finishedAt ?? demoToday() });
     conn.prepare('UPDATE students SET status = ?, finished_at = ?, archived_at = ?, branch_id = ? WHERE id = ?').run('finished', b.finishedAt, b.archivedAt ?? b.finishedAt ?? demoToday(), b.branchId ?? s.branch_id, studentId);   // NGHI-HOC-LUU-TRU: kết thúc = Lưu trữ (nhật ký cũ của em FT chờ KQ có archivedAt null)
     for (const l of (a.lopMoLai ?? []) as { id: number; finishedAt: string | null }[]) {
@@ -898,6 +902,7 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
     if (cuoi.after?.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'resume'`).run(cuoi.after.journeyId, studentId);
     traLichSauNghi(p.userId, cuoi.after?.dichLich);   // N198 ⑧
     ghiHanDoi(cuoi.after?.hanDoi ?? [], true);   // Đợt 39b-3: hạn Case, PA, Mini Test về như trước, TRƯỚC khi Case vào lại Thùng rác
+    if (cuoi.after?.lenhBo) traQuyetDinhNghi(cuoi.after.lenhBo, p.userId);
     /* N203 (C, N11): em về Lưu trữ → việc sinh sau lần Quay lại học đóng như lúc Tạm dừng (nhật ký giữ để biết đã đóng gì). */
     const dongLuuTru = dongViecLuuTru(p.userId, studentId, demoToday(), 'luu_tru');
     writeAudit({ actorUserId: p.userId, action: 'student.resume_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,

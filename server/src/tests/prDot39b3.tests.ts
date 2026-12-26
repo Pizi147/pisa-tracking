@@ -15,6 +15,7 @@ export async function runPrDot39b3Tests(t: any) {
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const thv: any = await import('../students/trangThaiHv.ts');
   const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
   const { chenPa }: any = await import('../cases/taoPa.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
@@ -268,6 +269,67 @@ export async function runPrDot39b3Tests(t: any) {
       don(); chay('UPDATE sos_cases SET han_them_pa = NULL WHERE id = ?', goc.id); dung();
       tamDung('2027-01-04'); quayLai('2027-02-17');
       bang(one('SELECT han_them_pa FROM sos_cases WHERE id = ?', goc.id).han_them_pa, null, ten);
+    })();
+  });
+
+  /* ================================================= Việc 13 · Quay lại học bỏ quyết định Bảo lưu / Dừng học đã tới tuần */
+  const raQuyetDinh = (huong: string, tuan: string, den: number | null = null) => {
+    const r = lenh.raLenh(P.admin, { lopNguonId: A, boiCanh: 'giua-khoa', tuanChung: tuan, dongs: [{ studentId: goc.sid, huong, toClassId: den, lyDo: 'Thử 39b-3', ngayXemLai: huong === 'bao_luu' ? '2027-06-01' : null }] }); xoaNho();
+    const l = one(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, goc.sid);
+    assert(l, `tiền đề: có quyết định chờ ${JSON.stringify(r.failed)}`);
+    return l.id as number;
+  };
+  const qd = (id: number) => { const l = one('SELECT trang_thai, tuan_bat_dau, ly_do_huy, huy_luc FROM lenh_chuyen_lop WHERE id = ?', id); return [l.trang_thai, l.tuan_bat_dau, l.ly_do_huy, !!l.huy_luc]; };
+  const st = () => one('SELECT status FROM students WHERE id = ?', goc.sid).status;
+  const quet = (ngay: string) => { sang(ngay); lenh.thiHanhLenhDenHan(ngay); xoaNho(); };
+  /** Mọi cách HV Tạm dừng quay lại học vào ngày 15/02/27 (thứ Hai). */
+  const CACH: [string, () => void][] = [
+    ['bấm tay, lớp cũ', () => quayLai('2027-02-15')],
+    ['Lộ trình mới, lớp cũ', () => quayLai('2027-02-15', { cach: 'lo_trinh_moi' })],
+    ['sang lớp khác', () => quayLai('2027-02-15', { lopMoiId: B })],
+    ['hẹn, máy chạy', () => { quayLai('2027-02-10', { tuan: '2027-02-15' }); sang('2027-02-15'); assert(thv.chayHenQuayLai('2027-02-15') === 1, 'tiền đề: máy chạy một hẹn'); xoaNho(); }],
+    ['đổi trạng thái ở hồ sơ', () => { sang('2027-02-15'); thv.doiTrangThai(QL, goc.sid, { status: 'active', date: '2027-02-15' }); xoaNho(); }],
+  ];
+
+  for (const huong of ['bao_luu', 'dung_hoc']) check(`39b3-14 · Quyết định ${huong} đã tới tuần: quay lại học cách nào HV cũng đang học, quyết định bị bỏ, lượt quét sau không đưa HV đi`, () => {
+    for (const [ten, lam] of CACH) thu('2027-01-04', () => {
+      don();
+      const id = raQuyetDinh(huong, '2027-01-11');
+      tamDung('2027-01-04'); lam();
+      bang([st(), qd(id)], ['active', ['huy', '2027-01-11', 'HV đã quay lại học', true]], ten);
+      quet('2027-02-22');
+      bang(st(), 'active', `${ten}, sau lượt quét`);
+    })();
+  });
+
+  check('39b3-15 · Quyết định Bảo lưu chưa tới tuần: quay lại học thì giữ nguyên, tới tuần vẫn thi hành', thu('2027-01-04', () => {
+    don();
+    const id = raQuyetDinh('bao_luu', '2027-01-18');
+    tamDung('2027-01-04'); quayLai('2027-01-13');
+    bang([st(), qd(id)], ['active', ['cho', '2027-01-18', null, false]], 'chưa tới tuần');
+    quet('2027-01-18');
+    bang([st(), qd(id)[0]], ['inactive', 'da_chuyen'], 'tới tuần');
+  }));
+
+  check('39b3-16 · Quyết định chuyển lớp đã tới tuần giữ cách Đợt 37a: vào lớp đích ngay trong lượt quay lại', thu('2027-01-04', () => {
+    don();
+    const id = raQuyetDinh('chuyen_lop', '2027-01-11', B);
+    tamDung('2027-01-04'); quayLai('2027-02-15');
+    bang([st(), qd(id)[0], one(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, goc.sid).class_id], ['active', 'da_chuyen', B], 'chuyển lớp');
+  }));
+
+  check('39b3-17 · Hoàn tác Quay lại học: HV Tạm dừng, quyết định lại chờ đúng tuần cũ; kể cả máy chạy hẹn, quá 15 phút, hoặc hạn đã có người đổi sau; lượt quét sau không đưa HV đi', () => {
+    const muon = () => { chay(`UPDATE ghi_dao SET luc = '2020-01-01T00:00:00.000Z'`); };
+    const doiSau = () => { chay(`UPDATE case_interventions SET action_due = '2027-03-25' WHERE case_id = ?`, goc.id); };
+    for (const [ten, lam] of [...CACH.filter(([t]) => t !== 'sang lớp khác'), ['bấm tay, quá 15 phút', () => { quayLai('2027-02-15'); muon(); }], ['Lộ trình mới, quá 15 phút', () => { quayLai('2027-02-15', { cach: 'lo_trinh_moi' }); muon(); }],
+      ['bấm tay, hạn đổi sau', () => { quayLai('2027-02-15'); doiSau(); }]] as [string, () => void][]) thu('2027-01-04', () => {
+      don(); pa(K0, K1);
+      const id = raQuyetDinh('bao_luu', '2027-01-11');
+      tamDung('2027-01-04'); lam();
+      thv.hoanTacQuayLai(QL, goc.sid); xoaNho();
+      bang([st(), qd(id)], ['inactive', ['cho', '2027-01-11', null, false]], ten);
+      quet('2027-02-22'); bang([st(), qd(id)[0]], ['inactive', 'cho'], `${ten}, sau lượt quét`);
+      quayLai('2027-02-24'); bang([st(), qd(id)[0]], ['active', 'huy'], `${ten}, quay lại lần nữa`);
     })();
   });
 }

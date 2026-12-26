@@ -413,7 +413,7 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
   let mon: string | null | undefined;
   if (o.monDangKy !== undefined) try { mon = luuMon(o.monDangKy as MonVao); } catch (e: any) { throw badRequest(e.message); }
   const dong = [`- Quay lại học từ ${ngayNgan(date)}`];
-  /* Đợt 37a, 45: về lớp cũ mà quyết định chuyển lớp đã tới tuần → thi hành ngay trong lượt này (vào lớp đích, hoặc Bảo lưu / Dừng học), nên cũng chụp để Hoàn tác như sang lớp khác. */
+  /* Đợt 37a, 45: về lớp cũ mà quyết định chuyển lớp đã tới tuần → thi hành ngay trong lượt này (vào lớp đích; Đợt 39b-3: Bảo lưu / Dừng học thì bỏ quyết định), nên cũng chụp để Hoàn tác như sang lớp khác. */
   const theoLenh = chup && tamDung && !lopMoiId && tt.lopCu && tt.tuanLenh && tt.tuanLenh <= date ? [tt.lopCu.id, ...(tt.lenhCho?.lopId ? [tt.lenhCho.lopId] : [])] : null;
   const ghiLopCu = <R>(fn: () => R): R => (theoLenh ? ghiGop(() => tx(() => chupDoiLop(p, studentId, theoLenh, fn))) : tx(fn));
   if (cach === 'lo_trinh_moi') {
@@ -498,16 +498,18 @@ const caseMatGoc = (): boolean => !!db().prepare(`SELECT 1 FROM json_each('["sos
  */
 export function hoanTacQuayLai(p: Principal, studentId: number) {
   const cuoi = viecTrangThaiCuoi(studentId);
-  /* Đợt 45: quyết định Bảo lưu / Dừng học đã tới tuần thi hành ngay trong lượt quay lại → việc cuối là lần đổi trạng thái của quyết định. */
-  const g = cuoi?.action === 'student.transfer' || (cuoi?.action === 'student.status' && cuoi.after?.status !== 'active') ? timGhiDao(db(), LOAI_DOI_LOP, 'students', studentId) : null;
-  if (!cuoi || !g) return hoanTacQuayLaiCu(p, studentId);
+  /* Đợt 39b-3: về lớp cũ, quyết định Bảo lưu / Dừng học bị bỏ (`lenhBo`) → việc cuối là chính lần Quay lại học; quá giờ hoặc dữ liệu đã đổi thì đi đường cũ như mọi lần về lớp cũ. */
+  const veLopCu = !!cuoi?.after?.lenhBo;
+  const g = cuoi?.action === 'student.transfer' || veLopCu ? timGhiDao(db(), LOAI_DOI_LOP, 'students', studentId) : null;
+  const quaGio = !!g && Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000;
+  if (!cuoi || !g || (veLopCu && (quaGio || g.luc < cuoi.luc))) return hoanTacQuayLaiCu(p, studentId);
   /* Nhóm xử lý TRƯỚC lượt này: HV có thể đã sang chi nhánh khác nên hỏi theo lớp cũ; GV thì chỉ gỡ lần mình làm (N224 ⑦: về lớp cũ, quyết định đưa HV sang lớp đích). Đảo xong hỏi lại đúng `quyenHoanTac`.
      Lớp cũ = lần chuyển ĐẦU sau khi HV học lại; `cuoi` có thể là dòng Hoàn tác của một lần chuyển tiếp (mang lớp thứ ba). */
-  const lopCu = db().prepare(cuoi.action !== 'student.transfer' ? `SELECT lop_nguon_id AS classId FROM lenh_chuyen_lop WHERE student_id = ?1 AND trang_thai = 'da_chuyen' ORDER BY id DESC LIMIT 1` : `SELECT json_extract(before_json, '$.classId') AS classId FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action = 'student.transfer'
+  const lopCu = db().prepare(veLopCu ? `SELECT class_id AS classId FROM enrollments WHERE student_id = ?1 AND status = 'active' ORDER BY id DESC LIMIT 1` : `SELECT json_extract(before_json, '$.classId') AS classId FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action = 'student.transfer'
     AND id > (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action IN ('student.status', 'student.rejoin')) ORDER BY id LIMIT 1`).get(studentId) as { classId: number } | undefined;
   if (!lopCu) return hoanTacQuayLaiCu(p, studentId);
   if (!coQuyenBuocTiepCtx(p, lopCu) && !laAdminCua(p, lopCu) && !(g.nguoi === p.userId && can(p, PERMISSIONS.STUDENT_EDIT, lopCu))) throw forbidden(LY_DO_HOAN_TAC);
-  if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — dùng Chuyển lớp hoặc Tạm dừng ở hồ sơ HV.', { n: HOAN_TAC_PHUT });
+  if (quaGio) throw loi(409, 'Đã quá {n} phút — dùng Chuyển lớp hoặc Tạm dừng ở hồ sơ HV.', { n: HOAN_TAC_PHUT });
   try { return ghiGop(() => tx(() => {
     const conn = db();
     conn.pragma('defer_foreign_keys = ON');
@@ -517,8 +519,7 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
     const kt = s.status === 'finished' ? nhatKyKetThucGanNhat(studentId) : null;
     /* Case về lại Thùng rác: giữ `dongLuuTru` của lần Tạm dừng để lần Quay lại học sau còn khôi phục (N276). */
     const truocDo = s.status === 'inactive' ? conn.prepare(`SELECT json_extract(after_json, '$.dongLuuTru.thungRac') AS j FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action IN (${HANH_DONG_TRANG_THAI})
-      AND id < (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action = 'student.status'
-        AND id < (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action IN (${HANH_DONG_TRANG_THAI}))) ORDER BY id DESC LIMIT 1`).get(studentId) as { j: string | null } | undefined : undefined;
+      AND json_extract(after_json, '$.status') = 'inactive' ORDER BY id DESC LIMIT 1`).get(studentId) as { j: string | null } | undefined : undefined;
     if (s.status === 'inactive' && caseMatGoc()) throw loi(409, DA_DOI_SAU);
     const dong = s.status === 'inactive' ? dongViecLuuTru(p.userId, studentId, demoToday(), 'luu_tru') : null;
     writeAudit({ actorUserId: p.userId, action: s.status === 'finished' ? 'student.rejoin_undo' : 'student.resume_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
@@ -530,7 +531,10 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
       traHenQuayLai(p.userId, studentId, s.hen_quay_lai);
     }
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
-  })); } catch (e: any) { throw /FOREIGN KEY/i.test(String(e?.message)) ? loi(409, DA_DOI_SAU) : e; }   // dòng mới trỏ vào dòng lượt này thêm (vd vi phạm trong lộ trình mới): khoá ngoại chặn lúc chốt, không gì đổi
+  })); } catch (e: any) {
+    if (veLopCu && ((e instanceof HttpError && e.status === 409) || /FOREIGN KEY/i.test(String(e?.message)))) return hoanTacQuayLaiCu(p, studentId);
+    throw /FOREIGN KEY/i.test(String(e?.message)) ? loi(409, DA_DOI_SAU) : e;   // dòng mới trỏ vào dòng lượt này thêm (vd vi phạm trong lộ trình mới): khoá ngoại chặn lúc chốt, không gì đổi
+  }
 }
 
 type LopNhe = Pick<ReturnType<typeof danhSachLopDich>['lop'][number], 'id' | 'code' | 'chiNhanhId' | 'ma' | 'ft' | 'route'>;

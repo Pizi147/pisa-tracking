@@ -931,6 +931,22 @@ export function thiHanhLenhKhiQuayLai(sid: number, ngay: string): void {
   thongBaoNguoiRaLenh(r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, vi: 'loi' as const, msg: x.loi })));
 }
 
+const DA_QUAY_LAI = 'HV đã quay lại học';
+/** Đợt 39b-3 (N499): HV quay lại học ngày `ngay` → bỏ quyết định Bảo lưu / Dừng học chờ đã tới tuần (chưa tới tuần thì giữ). Trong tx nơi gọi. Trả id để nhật ký giữ cho Hoàn tác.
+ *  Không gửi chuông: tin huỷ quyết định thuộc nhóm `bo` (không gửi) như mọi lần huỷ. */
+export function boQuyetDinhNghi(sid: number, ngay: string): number | null {
+  const l = db().prepare(`SELECT * FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho' AND huong IN ('bao_luu', 'dung_hoc') AND tuan_bat_dau <= ?`).get(sid, ngay) as any;
+  if (!l) return null;
+  huyHeThong([l], DA_QUAY_LAI, ngay);
+  return l.id;
+}
+/** Hoàn tác Quay lại học: quyết định `boQuyetDinhNghi` đã bỏ thì lại chờ. HV đã có quyết định chờ khác thì thôi (mỗi HV một quyết định chờ). */
+export function traQuyetDinhNghi(id: number, boi: number): void {
+  if (!db().prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'cho', huy_luc = NULL, ly_do_huy = NULL, sua_luc = ?1 WHERE id = ?2 AND trang_thai = 'huy' AND ly_do_huy = ?3
+      AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop k WHERE k.student_id = lenh_chuyen_lop.student_id AND k.trang_thai = 'cho')`).run(nowIso(), id, DA_QUAY_LAI).changes) return;
+  dongBoLienPhongLenh([id], boi, { hoanTac: true });
+}
+
 /** Một câu rẻ NGOÀI tx: đường đọc không xin khoá ghi khi không có gì đến hạn. */
 const docNhomDenHan = (homNay: string) => db().prepare(
   `SELECT DISTINCT lop_nguon_id, tuan_bat_dau, boi_canh FROM lenh_chuyen_lop
