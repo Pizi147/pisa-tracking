@@ -156,6 +156,8 @@ function apTargetLuotChuaDiem(cycleId: number, target: number | null) {
 /** PR-DUYET (T44, Câu 1 = B): GVCN không tự sửa target/lộ trình — gửi Đề xuất sửa. Chuyển lớp vẫn là của GVCN. */
 export const CHI_QL_SUA = 'Target và lộ trình do Head sửa. Bấm "Đề xuất sửa" để gửi Head duyệt.';
 export const CHI_DOI_KCK = 'Chỉ Head, Quản trị và Tư vấn viên tích / bỏ KCK.';
+/** Đợt 52: người không đổi được KCK gõ KCK lúc thêm HV, mở lộ trình mới. */
+export const CHI_DAT_KCK = 'Head hoặc TVV đặt KCK';
 
 export function createCycle(p: Principal, input: {
   studentId: number; route?: Route | null; targetScore?: number | string | null;
@@ -174,6 +176,7 @@ export function createCycle(p: Principal, input: {
   const startedAt = input.startedAt ?? demoToday();
   if (!isIsoDate(startedAt)) throw badRequest('Ngày bắt đầu không hợp lệ.');
   const t = docTarget(input.targetScore);
+  chanThemKck(p, input.studentId, t.kck, false);
 
   return tx(() => {
     const seq = ((conn.prepare('SELECT MAX(seq) AS n FROM learning_cycles WHERE student_id = ?')
@@ -655,6 +658,14 @@ export function loiDoiTarget(p: Principal, c: any, t: { kck: boolean }): HttpErr
   /* P13: khoá KET / PET không có KCK — bỏ qua cờ (Target Cambridge). QUYEN-CN: vai TVV xét ở CHI NHÁNH CỦA EM (`vaiVoiEm`), chỉ đọc khi thật sự đổi KCK. */
   if (!(!c.route && kyThiCuaChuongTrinh(c.programme_code)) && t.kck !== !!c.khong_cam_ket && !duocDoiKck(vaiVoiEm(p, c.student_id), coQuyen(p, PERMISSIONS.CYCLE_EDIT, { studentId: c.student_id }))) return forbidden(CHI_DOI_KCK);
   return null;
+}
+
+/**
+ * Đợt 52: lộ trình mới, Học tiếp, Quay lại học — người không đổi được KCK không thêm dấu KCK cho HV chưa có. Gọi với NGƯỜI BẤM, không với quyền tạm (`nguoiLam`).
+ * Chỉ chặn chiều thêm: Target gợi ý sau thi là số trần, lưu nguyên ô điền sẵn không phải là bỏ KCK.
+ */
+export function chanThemKck(p: Principal, studentId: number, kck: boolean, dangCo: unknown): void {
+  if (kck && !dangCo && !duocDoiKck(vaiVoiEm(p, studentId), coQuyen(p, PERMISSIONS.CYCLE_EDIT, { studentId }))) throw forbidden(CHI_DAT_KCK, { o: 'target' });
 }
 
 /** P13: dòng nhật ký nhớ thang Target (KET / PET) — Lịch sử thay đổi vẫn định dạng đúng khi không tra được lộ trình (`lichSuSua`). */
