@@ -653,8 +653,8 @@ export async function demChuVietGv(ds: string[], en: Record<string, unknown>): P
 
 /** R1-EN-1 EN-LOI-GV: thư mục máy chủ của đường GV (spec 4.3 (c)); câu lỗi chữ Việt (literal / template → `{x}`) mà dichMau EN trả nguyên. */
 const THU_MUC_LOI_GV = ['cham', 'fasttrack', 'normal', 'cases', 'students', 'worklist', 'congViec', 'dich', 'classes', 'duyet', 'loTrinh', 'giaoVien'];
-/** Đợt 53a: ba thư mục này đọc kỹ hơn — cả câu trong `require_`, câu chọn một trong hai, hằng đầu tệp; dịch nửa câu cũng tính là chưa dịch. */
-const LOI_GV_KY = /\/(duyet|loTrinh|giaoVien)\//;
+/** Đợt 53a, 53e: thư mục đường GV đọc kỹ — cả câu trong `require_`, câu chọn một trong hai, hằng đầu tệp; dịch nửa câu cũng tính là chưa dịch. */
+const LOI_GV_KY = new RegExp(`^server/src/(${THU_MUC_LOI_GV.join('|')})/`);
 const TEP_LOI_GV = ['server/src/routes/index.ts', 'server/src/phanTich/xuatMt.ts'];
 export function loiMayChuGv(dichEn: (s: string) => string): { noi: string; chu: string }[] {
   const ts = require_ts();

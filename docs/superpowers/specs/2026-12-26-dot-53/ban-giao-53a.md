@@ -25,7 +25,7 @@ Không thêm request, không thêm câu SQL. Từ điển Anh thêm 42 câu, ch�
 ## [XM]
 1. Kế hoạch bảo co ô Tìm người trước. Chỉ co ô đó thì còn 66 px, không đọc được chữ, nên co cả ô Vai và ô mờ Mọi lớp.
 2. Ở 1280 chọn một người tên dài thì tên trong ô Tìm người bị cắt "…" sớm hơn trước.
-3. Chín thư mục GV cũ còn 58 chỗ câu lỗi loại "chọn một trong hai / hằng / `require_`" mà phép kiểm chưa thấy (nhiều nhất `classes` 23, `cases` 13, `worklist` 8); phần lớn trả nguyên tiếng Việt, vài câu có biến có thể đã dịch theo mẫu. Có câu GV gặp được, ví dụ "Bạn không có quyền xem học viên này." Chưa sửa vì ngoài hai việc. Muốn làm thì cho `LOI_GV_KY` (`prEn.tests.ts`) nhận mọi thư mục rồi dịch.
+3. Chín thư mục GV cũ còn 58 chỗ câu lỗi phép kiểm chưa thấy: đã làm ở 53e, mục cuối tệp.
 4. Không phải câu lỗi nên chưa dịch: tiêu đề danh sách mở từ hồ sơ GV ("3 yêu cầu đang chờ duyệt", "2 lớp đang dạy"), khối "Khi lưu, web sẽ" của panel Lộ trình mới. 40c-2 cho GVCN chọn bước tiếp thì nên dịch khối sau.
 5. Lý do không huỷ được quyết định (`chan` ở `loaiYeuCau.ts`) còn tiếng Việt: chỉ Head thấy (D11).
 6. Tên cột Bảng vận hành bản tiếng Anh bị cắt ở 1280 ("Conduct & parent…"), có từ trước, màn quản lý.
@@ -39,3 +39,15 @@ Không thêm request, không thêm câu SQL. Từ điển Anh thêm 42 câu, ch�
 ## Để bấm thử cuối
 - GV, tiếng Anh: mở hồ sơ một GV khác bằng đường dẫn; gửi đề xuất sửa Target trùng Target hiện tại; gửi đề xuất thứ hai cho cùng một mục. Câu báo phải là tiếng Anh.
 - Head, màn 1280: Phân tích › Bảng vận hành, chọn vai, chọn một người, bấm Xuất Excel.
+
+## 53e · chín thư mục GV cũ
+Nhánh `phong/dot-53e-cau-loi-gv`, nối từ `b89c6658d`.
+
+- Phần "đọc kỹ hơn" của `EN-LOI-GV` nay áp cho mọi thư mục trong `THU_MUC_LOI_GV`. Đỏ 84 chỗ, không phải 58: thêm 26 chỗ do câu mới dịch nửa chừng. Theo thư mục: `classes` 39, `cases` 15, `students` 12, `worklist` 8, `cham` 7, `fasttrack` 3. Nay còn 0.
+- Bản Anh ở `shared/i18n/en/dot53e.ts`, không khoá nào trùng `dot52.ts`.
+- Mã máy chủ chỉ sửa hai chỗ, sang `loi()`: `fasttrack/attempts.ts` (`reopenAttempt`), `classes/phanCongGv.ts` (phân công vừa đổi, 409). Chữ Việt, mã lỗi và `classId` gửi kèm giữ nguyên. Không đụng tám tệp phiên khác đang làm.
+- Ngoài chín thư mục: thêm bản Anh cho câu "Chọn lý do chuyển lớp…" ở `routes/index.ts`, vì GV gặp khi đề xuất chuyển lớp. Tệp đó còn 3 câu tiếng Việt, đều ở đường tài khoản demo và kịch bản demo; phép kiểm chưa đọc kỹ tệp này.
+- Tốc độ + compute: không thêm request, không thêm câu SQL.
+- Phép đã chạy: `prEn`, `prDot37b`, `prLuotKhoiPhuc`, `prPhanCongGv`, `prGocPhanCong`, `prSuaNoRa`, `prSuaN71` đạt 490; `prOv2a`, `prOv15g` đạt; typecheck đạt. Một lượt rộng hơn (60 tệp) quá 295 giây nên bị ngắt: phần đã chạy không có câu đỏ, phần sau chưa chạy.
+- [XM] Câu trả về trong danh sách lỗi từng dòng (`failed[].message`, không ném) nằm ngoài phép kiểm này, chưa rà.
+- Để bấm thử cuối, GV tiếng Anh: mở Case của HV ngoài phạm vi bằng đường dẫn; GVCN đổi GVCN ở Phân công GV. Câu báo phải là tiếng Anh.

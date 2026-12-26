@@ -126,8 +126,8 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
     /* P1-05: đường `PUT /classes/:id/teachers` bắt buộc phiên bản (web gửi từ SUA-NO-RA; lớp chưa ai dạy = chuỗi rỗng, hợp lệ) — kiểm SAU quyền (403 trước 400). */
     if (body.phienBanBatBuoc && l.phienBan == null) throw badRequest('Thiếu phiên bản phân công — mở lại phân công lớp rồi lưu.');
     if (l.phienBan !== undefined && String(l.phienBan) !== phienBanPhanCong(active, cho)) {
-      throw conflict(nhieu ? `${cls.get(l.classId).code}: Phân công lớp vừa đổi bởi người khác. Đã tải lại — chọn lại rồi lưu.`
-        : 'Phân công lớp vừa đổi bởi người khác. Đã tải lại — chọn lại rồi lưu.', { classId: l.classId });
+      throw loi(409, nhieu ? '{x}: Phân công lớp vừa đổi bởi người khác. Đã tải lại — chọn lại rồi lưu.'
+        : 'Phân công lớp vừa đổi bởi người khác. Đã tải lại — chọn lại rồi lưu.', { x: cls.get(l.classId)?.code }, { classId: l.classId });
     }
   };
   /* Kiểm TẤT CẢ trước khi ghi: một lớp sai → không lớp nào được ghi. */

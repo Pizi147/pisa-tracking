@@ -2115,8 +2115,8 @@ export function reopenAttempt(p: Principal, attemptId: number, o: { banId?: numb
     if (a.status !== 'cancelled') {
       const { chan } = khoiPhucCua(a);
       if (chan) throw badRequest(chan);
-      throw badRequest(conn.prepare(`SELECT 1 FROM ket_qua_huy WHERE attempt_id = ? AND loai = 'huy_luot' AND khoi_phuc_luc IS NOT NULL`).get(attemptId)
-        ? `${nhan} đã khôi phục.` : `${nhan} chưa huỷ.`);
+      throw loi(400, conn.prepare(`SELECT 1 FROM ket_qua_huy WHERE attempt_id = ? AND loai = 'huy_luot' AND khoi_phuc_luc IS NOT NULL`).get(attemptId)
+        ? '{x} đã khôi phục.' : '{x} chưa huỷ.', { x: nhan });
     }
     if (thuong) {
       const chan = chanKhoiPhucThuong(a, nhan, p);
