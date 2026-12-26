@@ -39,6 +39,7 @@ export async function runPrDot40bTests(t: YThucTestKit) {
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
   const board: any = await import('../yThuc/board.ts');
+  const pt: any = await import('../phanTich/yThucPhanTich.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
   const { trangThaiYThuc }: any = await import('../yThuc/trangThai.ts');
   const { setConfig } = await import('../demoConfig.ts');
@@ -101,5 +102,25 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     xu.xacNhanXuLy(gvcn, sid, { violationIds: [v], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học D40B' }); xoaNho();
     assert(!viol.loadViolation(v).deXuatNangBac && !dongBoard(gvcn, v)?.deXuatNangBac, 'xử lý xong mà còn cờ');
     assertThrows(() => xu.yThucHocVien(bpxl, sid), /phạm vi/, 'BPXL xem Ý thức');
+  });
+
+  // ---------------------------------------------------------------- Việc 3: câu hay dùng theo nhóm
+  (t as any).check('40b-3a · batTatCau: nối " · ", bấm lại thì gỡ, chỉ so nguyên đoạn, không phân biệt hoa thường, dọn dấu thừa', () => {
+    const bt = dm.batTatCau as (a: string, b: string) => string;
+    for (const [ten, cau, ra] of [['', 'Đi muộn', 'Đi muộn'], ['Đi muộn', 'Không nộp BTVN', 'Đi muộn · Không nộp BTVN'], ['Đi muộn · Không nộp BTVN', 'Đi muộn', 'Không nộp BTVN'],
+      ['Đi muộn 20 phút', 'Đi muộn', 'Đi muộn 20 phút · Đi muộn'], ['đi muộn', 'Đi muộn', ''], ['Đi muộn · ', 'Về sớm', 'Đi muộn · Về sớm'], [' · Đi muộn ·', 'Đi muộn', '']])
+      assert(bt(ten, cau) === ra, `«${ten}» + «${cau}» → «${bt(ten, cau)}»`);
+  });
+  check('40b-3b · hai nhóm một lần ghi = một vi phạm, đếm 1 vào 3 / 2; lọc và Phân tích thấy ở cả hai nhóm; sửa về một nhóm thì nhom_ds rỗng', () => {
+    const sid = emMoi(); ghi(sid, { ngay: -1 });
+    const f = { from: addDays(TODAY, -13), to: TODAY, ct: null, branchId: null };
+    const dem2 = () => { xoaNho(); return ['attendance', 'homework'].map((n) => pt.oYThucPhanTich(P.mbManager, { ...f, dong: `lop:${lop}|${n}`, cot: 'vi-pham' }).n).join(); };
+    const [a0, b0] = dem2().split(',').map(Number), v = ghi(sid, { category: undefined, categories: ['homework', 'attendance'] });
+    const r = mot('SELECT category, nhom_ds FROM violations WHERE id = ?', v);
+    assert(r.category === 'attendance' && r.nhom_ds === 'attendance,homework', JSON.stringify(r));   // thứ tự theo `VIOLATION_CATEGORIES`
+    assert(em(sid).soBatBuoc === 0 && em(sid).soMoi === 2, `đếm ${em(sid).soBatBuoc} / ${em(sid).soMoi}`);
+    for (const n of ['attendance', 'homework']) assert(viol.listViolations(gvcn, { studentId: sid, category: n }).rows.some((x: any) => x.id === v), `lọc ${n}`);
+    assert(dem2() === `${a0 + 1},${b0 + 1}`, `Phân tích: ${a0},${b0} → ${dem2()}`);
+    viol.editViolation(gvbm, v, { categories: ['homework'] }); assert(cot(v, 'nhom_ds') === null, 'sửa về một nhóm');
   });
 }

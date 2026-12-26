@@ -1,5 +1,5 @@
 import { xoaViPham } from './DeleteViolationConfirm.tsx';
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { api } from '../../lib/api.ts';
 import { lamMoiYThuc, type VaoLan } from './kieu.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -14,7 +14,7 @@ import { NutChon } from '../../ui/ui.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import {
   GOI_Y_VI_PHAM, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, VI_PHAM_TEN_TOI_DA, VI_PHAM_TOI_DA_DONG, LO_GHI_VI_PHAM, TOI_DA_EM_GHI_VI_PHAM,
-  monViPham, tenMon, cauCanhBaoTrung, chiaLo, dsLoiGhiViPham, type LoiTruong, type ViolationCategory,
+  batTatCau, coCau, monViPham, tenMon, cauCanhBaoTrung, chiaLo, dsLoiGhiViPham, type LoiTruong, type ViolationCategory,
   quyCheViPham,
   TRAN_CHU_DAI, bacDu,
 } from '@shared/domain/index.ts';
@@ -406,8 +406,8 @@ function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, l
   const monHien = d.daChonMon ? d.mon : (defaultSkill ? [defaultSkill] : d.mon);
   /* Dữ liệu cũ (vd. `pronunciation`, W1 ở lớp thường) vẫn hiện đúng tên khi sửa, dù không còn trong danh sách chọn. */
   const dsMon = [...mon, ...monHien.filter((s) => !mon.includes(s))];
-  /* AUDIT-1611 B3-07: câu hay dùng của MỌI nhóm đã chọn (bỏ trùng). */
-  const goiY = [...new Set(d.nhom.flatMap((c) => GOI_Y_VI_PHAM[c as ViolationCategory] ?? []))];
+  /* AUDIT-1611 B3-07, Đợt 40b: câu hay dùng, mỗi nhóm đã chọn một hàng. */
+  const goiY = VIOLATION_CATEGORIES.filter((c) => d.nhom.includes(c) && GOI_Y_VI_PHAM[c].length);
 
   return (
     <div className="space-y-3">
@@ -431,11 +431,19 @@ function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, l
         <input className="field w-full" {...lf.o(loi, `ten-${n}`)} maxLength={VI_PHAM_TEN_TOI_DA} value={d.ten} onChange={(e) => onSua({ ten: e.target.value })}
           placeholder={t('Ví dụ: Không nộp BTVN Reading')} />
       </Truong>
-      {/* AUDIT-1611 B3-07: chọn Nhóm → câu hay dùng; bấm là điền ô trên (sửa được). */}
+      {/* AUDIT-1611 B3-07, Đợt 40b: bấm là thêm vào ô trên, bấm lại là gỡ; chữ đã gõ giữ. */}
       {!!goiY.length && (
-        <div className="-mt-2 flex flex-wrap gap-1.5" role="group" aria-label={t('Câu hay dùng')}>
-          {goiY.map((c) => (
-            <button key={c} type="button" className="btn btn-sm min-h-[44px] rounded-full px-3 sm:min-h-0" onClick={() => onSua({ ten: dich(c) })}>{dich(c)}</button>
+        <div className="-mt-1 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5" role="group" aria-label={t('Câu hay dùng')}>
+          {goiY.map((nhom) => (
+            <Fragment key={nhom}>
+              <span className="text-[13px] text-dim">{VIOLATION_CATEGORY_LABEL[nhom]}</span>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={VIOLATION_CATEGORY_LABEL[nhom]}>
+                {GOI_Y_VI_PHAM[nhom].map((c) => {
+                  const sau = batTatCau(d.ten, dich(c)), chon = coCau(d.ten, dich(c)), dai = !chon && sau.length > VI_PHAM_TEN_TOI_DA;
+                  return <NutChon key={c} nho className={CHIP} chon={chon} disabled={dai} title={dai ? t('Tối đa {n} ký tự', { n: VI_PHAM_TEN_TOI_DA }) : undefined} onClick={() => onSua({ ten: sau })}>{dich(c)}</NutChon>;
+                })}
+              </div>
+            </Fragment>
           ))}
         </div>
       )}
