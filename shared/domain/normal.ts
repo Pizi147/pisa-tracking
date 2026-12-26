@@ -136,6 +136,12 @@ export const soThuTuLuot = (a: { kind: string; attempt_no: number; id?: number }
  */
 export const moiNhatTruoc = (a: { kind: string; attempt_no: number; id?: number }, b: { kind: string; attempt_no: number; id?: number }): number =>
   Number(a.kind === 'mt0') - Number(b.kind === 'mt0') || soThuTuLuot(b, a);
+/**
+ * Đợt 50b: `ds` đang xếp theo số (cũ → mới). Có bài đặt thì xếp lại theo `soThuTuLuot` (bài cuối đứng cuối dù số nhỏ); không có thì giữ nguyên.
+ * Danh sách nhiều lộ trình: lộ trình cũ trước.
+ */
+export const xepLuot = <T extends { kind: string; attempt_no: number; id?: number; cycle_id?: number | null }>(ds: T[]): T[] =>
+  (ds.some((a) => laBaiDat(a.kind, a.attempt_no)) ? [...ds].sort((a, b) => (a.cycle_id ?? 0) - (b.cycle_id ?? 0) || soThuTuLuot(a, b)) : ds);
 /** Tên LOẠI bài không kèm số ("Checkpoint", "Progress Test"); bài của lớp không có Test → "Test" (Đợt 50a). undefined = loại lạ. */
 export const tenLoaiBai = (kind: string, no: number | null | undefined): string | undefined => (laBaiTest(kind, no) ? 'Test' : ATTEMPT_KIND_SHORT[kind as AttemptKind]);
 /** Tên bài của lớp thường theo `kind` (không phải `final` thì là Progress Test) — một chỗ cho mọi nhãn cứng. `no` (có thì đưa): bài số trên 100 → "Test". */

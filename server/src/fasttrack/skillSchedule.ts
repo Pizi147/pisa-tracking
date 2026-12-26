@@ -2,7 +2,7 @@ import { capNhatConOCho } from './conOCho.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, THAM_SO_TOI_DA, db, docGoi, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
 import {
-  ASSESSED_SKILLS, laBaiTest, CHU_KY_NANG, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
+  ASSESSED_SKILLS, laBaiTest, laTestTay, CHU_KY_NANG, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
   gvcnDoiMtCu, khoaCuoiTuan, khungTuanMt0, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
   type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
 import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
@@ -814,7 +814,7 @@ export function checkWeekVsNeighbours(input: {
   }>();
   for (const r of skillRows) {
     if (input.boQua?.includes(r.id)) continue;
-    if (laBaiTest(r.kind, r.attempt_no) || laBaiTest(input.kind, input.attemptNo)) continue;   // Đợt 50a: bài Head thêm ở lớp không có Test đứng riêng, không trước / sau bài nào
+    if (laTestTay(r.kind, r.attempt_no) || laTestTay(input.kind, input.attemptNo)) continue;   // Đợt 50a: bài Head thêm ở lớp không có Test đứng riêng, không trước / sau bài nào
     if (!r.route && (r.kind === 'mt0') !== (input.kind === 'mt0')) continue;   // PR-MT0: khoá lớp thường — MT0 có luật tuần riêng
     const g = byAttempt.get(r.id);
     if (!g) byAttempt.set(r.id, { attempt_no: r.attempt_no, kind: r.kind, class_id: r.class_id ?? null, route: r.route ?? null, first_week: r.week_start, last_week: r.week_start, rows: [{ skill: r.skill, week: r.week_start }] });

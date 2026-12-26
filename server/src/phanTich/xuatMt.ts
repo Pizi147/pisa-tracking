@@ -1,6 +1,6 @@
 import { db } from '../db.ts';
 import {
-  PERMISSIONS, ROUTE_KHAC, ROUTE_NAME, chuTargetKck, kindCuaDot, XUAT_TOI_DA_BYTE, XUAT_TOI_DA_LUOT, soTenVi, chuNhomNguyenNhan, docNhomNguyenNhan, tenGvCham, bangBoLoc, bangFT, bangThuong, goiYCuoiKhoa, dongXemTruoc, dongXemTruocThuong, moTaBoLoc, nhanDot, phanTram,
+  PERMISSIONS, ROUTE_KHAC, ROUTE_NAME, chuTargetKck, kindCuaDot, XUAT_TOI_DA_BYTE, XUAT_TOI_DA_LUOT, soTenVi, chuNhomNguyenNhan, docNhomNguyenNhan, tenGvCham, bangBoLoc, bangFT, bangThuong, goiYCuoiKhoa, hangLuot, laBaiDat, dongXemTruoc, dongXemTruocThuong, moTaBoLoc, nhanDot, phanTram,
   soSanhLop, tenMon, tenSheetThuong, tenTepXuatMt, trangThaiLuotXuat, ketQuaLuot,
   type BoLocXuatMt, type Cell, type DongFT, type DongThuong, boMonTheoLuot, daGhiLuot, tenRoute
 } from '../../../shared/domain/index.ts';
@@ -223,8 +223,9 @@ export function duLieuXuatMt(p: Principal, f: BoLocXuatMt, toiDa = XUAT_TOI_DA_L
   if (luot.length > toiDa) throw loi(400, 'Quá {n} lượt — thu hẹp chi nhánh hoặc thời gian.', { n: String(toiDa).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') });
   /* PR-S4F #12: trong mỗi chi nhánh × lớp, xếp theo TÊN rồi họ (SQL chỉ xếp được theo chuỗi họ tên đầy đủ). */
   const thuTuKind = (k: string) => (k === 'progress' ? 0 : k === 'final' ? 1 : 2);
+  const hang = (a: any) => (laBaiDat(a.kind, a.attempt_no) ? hangLuot(a.kind, a.attempt_no) - 1 : thuTuKind(a.kind));   // Đợt 50b: bài đặt đứng trước bài cuối
   luot.sort((a, b) => String(a.branch_name ?? '').localeCompare(String(b.branch_name ?? ''), 'vi') || soSanhLop({ code: String(a.class_code ?? '') }, { code: String(b.class_code ?? '') })
-    || soTenVi(a.full_name, b.full_name) || a.student_id - b.student_id || thuTuKind(a.kind) - thuTuKind(b.kind) || a.attempt_no - b.attempt_no);
+    || soTenVi(a.full_name, b.full_name) || a.student_id - b.student_id || hang(a) - hang(b) || a.attempt_no - b.attempt_no);
 
   const bundle = loadBundle(luot.map((a) => a.id));
   const soLuot = new Set<number>(), hv = new Set<number>(), lop = new Set<number>();

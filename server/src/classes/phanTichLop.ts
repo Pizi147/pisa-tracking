@@ -22,7 +22,7 @@ import { diemTuEval } from '../worklist/diemDong.ts';
 import { loi } from '../util.ts';
 import { entryBandsOf, kyVongCuaLuot, loadBundle } from '../fasttrack/attempts.ts';
 import { evaluateAttempt } from '../fasttrack/scoring.ts';
-import { evaluateRegular, nguongDatLop, programmeByCode, tenBaiLop, type ProgrammeInfo } from '../normal/regular.ts';
+import { evaluateRegular, nguongDatLop, programmeByCode, cotBaiLop, tenBaiLop, type ProgrammeInfo } from '../normal/regular.ts';
 
 export type OPhanTich = { dat: number; tong: number };
 export type PhanTichLop = {
@@ -144,8 +144,8 @@ function tinhMotLop(classId: number, prog: ProgrammeInfo | null, nguong: number,
       /* K2-40, PF6: cột theo mốc của chương trình — Pre FOU chỉ Cuối khoá, một dòng Tổng hợp. */
       cot: prog?.lapMoiTuan != null
         ? soCp.map((n) => { const k = khoaBai('checkpoint', n); return { key: k, nhan: tenBaiLop(classId, 'checkpoint', n) ?? nhanBai(k) }; })
-        : (prog?.checkpoints.length ? prog.checkpoints.map((c) => c.kind) : ['progress', 'final'] as const)
-          .map((k) => ({ key: k as string, nhan: tenBaiLop(classId, k, null) ?? ATTEMPT_KIND_SHORT[k as AttemptKind] ?? k })),
+        : cotBaiLop(classId)?.map((b) => ({ key: b.khoa, nhan: b.ten })) ?? (prog?.checkpoints.length ? prog.checkpoints.map((c) => c.kind) : ['progress', 'final'] as const)
+          .map((k) => ({ key: k as string, nhan: ATTEMPT_KIND_SHORT[k as AttemptKind] ?? k })),
       o, ds, soHocVien,
     };
   }

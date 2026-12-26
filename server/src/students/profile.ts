@@ -1,7 +1,7 @@
 import { db, docTruoc, theoLo } from '../db.ts';
 import { tachMaNhom } from '../cases/cases.ts';
 import { datNho } from '../platform/nguCanhRequest.ts';
-import { khongCoTest, monHocCua, ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG } from '../../../shared/domain/index.ts';
+import { khongCoTest, xepLuot, monHocCua, ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG } from '../../../shared/domain/index.ts';
 import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
@@ -676,7 +676,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     ...docBangKyNang(p, studentId, selected?.id ?? null), ...docTrangThai([studentId]).map((f) => () => { if (xemYThucHv(p, studentId)) f(); }), ...docCk, tuanCuoi, ...(s.status === 'active' ? docViecCuaHocVien(p, studentId, current?.class_id ?? null) : [])]);
 
   // --------------------------------------------------------- lượt đánh giá của lộ trình
-  const attemptRows = docLuot();
+  const attemptRows = xepLuot(docLuot().reverse()).reverse();
   for (const a of attemptRows) a.cy_programme_code = selected!.programme_code;   // LECH-KHONG-LOP: mọi lượt thuộc `selected` — `typedResult` chấm lượt không lớp theo lộ trình
 
   const caseByAttempt = new Map<number, any>();

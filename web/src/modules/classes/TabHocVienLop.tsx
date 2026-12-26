@@ -123,7 +123,7 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
         ? <TienDoLop classId={lop.id} ct={lop.programme?.code ?? lop.kind} tuan={tuan} onTuan={onTuan} cachXem={cachXem} daKetThuc={daKetThuc} />
         : thuong
           ? <BangDiemLopThuong classId={lop.id} maLop={lop.code} quyen={quyen} onDoi={onDoi} chon={coTheChon ? chon : undefined}
-              chuongTrinh={lop.programme?.code ?? null} moc={lop.programme?.checkpoints ?? null} lienTuc={!!lop.lienTuc} khongTest={!!lop.khongCoTest} cachXem={cachXem} nutChon={nutChon} daKetThuc={daKetThuc} />
+              chuongTrinh={lop.programme?.code ?? null} moc={lop.programme?.checkpoints ?? null} tenBai={lop.programme?.tenBai} lienTuc={!!lop.lienTuc} khongTest={!!lop.khongCoTest} cachXem={cachXem} nutChon={nutChon} daKetThuc={daKetThuc} />
           : <BangHoSoLop classId={lop.id} maLop={lop.code} loTrinhLop={lop.route} quyen={quyen} onDoi={onDoi} chon={coTheChon ? chon : undefined}
               onThemHocVien={lop.viewer.canAddStudents ? onThemHocVien : undefined} cachXem={cachXem} nutChon={nutChon} daKetThuc={daKetThuc} />}
       {coTheChon && (

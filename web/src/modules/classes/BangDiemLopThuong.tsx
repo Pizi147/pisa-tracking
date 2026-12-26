@@ -78,7 +78,7 @@ type MoNgan = { caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'xac-nhan'
  * Chi tiết Case chỉ đọc khi mở em đầu tiên (một `/classes/:id/can-ho-tro`, dùng lại cho các em khác).
  * Đợt 50a (bản vẽ v76, `khongTest`): lớp không có Test — cột Môn · TVV · Vào lớp · [một cột mỗi bài, 4 bài gần nhất] · Vi phạm · Case; chip Có vi phạm thay Chưa đạt.
  */
-export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = null, moc = null, chon, lienTuc = false, khongTest = false, cachXem, nutChon, daKetThuc = false }: {
+export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = null, moc = null, tenBai, chon, lienTuc = false, khongTest = false, cachXem, nutChon, daKetThuc = false }: {
   classId: number; maLop?: string; quyen: QuyenDong; onDoi: () => void;
   /** Nút đoạn Cách xem (đầu) + "Chọn nhiều" (cuối) trên hàng chip lọc của thẻ bảng — như FT. */
   cachXem?: ReactNode; nutChon?: ReactNode;
@@ -86,6 +86,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   chon?: ChonNhieu;
   /** Mã chương trình lớp (MH2) và mốc kiểm tra của chương trình (`progress`/`final`). */
   chuongTrinh?: string | null; moc?: string[] | null;
+  /** Đợt 50b: tên riêng theo khoá bài (`programme.tenBai`) — có tên cả khi chưa HV nào có bài. */
+  tenBai?: Record<string, string>;
   /** OV-6b2: lớp liên tục (PET, KET…) — cột theo Checkpoint, không Target, không Lộ trình tiếp theo. */
   lienTuc?: boolean;
   /** Đợt 50a: chương trình không có Test (`lienTuc` cũng bật). */
@@ -125,7 +127,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
      shortcut: chỉ 4 Checkpoint gần nhất ở Tổng hợp (đủ ở Test › Điểm theo lớp), thêm cuộn / chọn khi chủ SP cần xem cả năm. */
   const cp = lienTuc ? [...new Set(tatCa.flatMap((s) => s.timeline.filter((t) => t.kind === 'checkpoint').map((t) => t.attemptNo)))].sort((a, b) => a - b).slice(-4) : [];
   /** Đợt 50b: tên riêng của bài ở lớp này. */
-  const tenRieng = (khoa: string) => tatCa.flatMap((s) => s.timeline).find((x) => x.tenBai && khoaBai(x.kind, x.attemptNo) === khoa)?.tenBai;
+  const tenRieng = (khoa: string) => tenBai?.[khoa] ?? tatCa.flatMap((s) => s.timeline).find((x) => x.tenBai && khoaBai(x.kind, x.attemptNo) === khoa)?.tenBai;
   const BAI: { kind: string; nhan: string; tuan?: string | null }[] = khongTest ? baiTestCua(tatCa).slice(-4)
     : lienTuc ? cp.map((n) => ({ kind: khoaBai('checkpoint', n), nhan: tenRieng(khoaBai('checkpoint', n)) ?? nhanBai(khoaBai('checkpoint', n)) }))
     : (moc?.length ? moc : MOC_MAC_DINH).map((kind) => ({ kind, nhan: tenRieng(kind) ?? ATTEMPT_KIND_SHORT[kind as AttemptKind] ?? kind }));

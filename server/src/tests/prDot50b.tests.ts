@@ -195,6 +195,141 @@ export async function runPrDot50bTests(t: YThucTestKit) {
     assert(/Unit Test 1/.test(chuoi(doc4['kế hoạch Test'])) && /Unit Test 1/.test(chuoi(doc4['hồ sơ HV 0'])), 'PET thiếu "Unit Test 1"');
   }));
 
+  /* ---------------------------------------------------------------- 50b-2 · tạo chương trình có bài tự đặt */
+  const luat: any = await import('../classes/luatLoTrinh.ts');
+  const cuoiKhoa: any = await import('../normal/cuoiKhoa.ts');
+  const banChup: any = await import('../loTrinh/banChup.ts');
+  const thongTinLop: any = await import('../classes/thongTinLop.ts');
+  const { nhatKyQuanTri }: any = await import('../platform/nhatKyQuanTri.ts');
+  const BAI2 = [{ ten: 'Unit 1', tuan: 4 }, { ten: 'Unit 2', tuan: 8 }, { ten: 'Cuối kỳ', tuan: 12 }];
+  const MON2 = ['m:Toán', 'm:Lý'];
+  const luuCt = (them: Record<string, unknown> = {}) => { const r = sysconfig.saveProgramme(P.admin, { code: 'TOAN2', name: 'Toán nâng cao', skills: ['Toán', 'Lý'], weeks: 12, bai: BAI2, nguongDat: 70, status: 'active', ...them }); xoaNho(); return r; };
+  const loiCua = (fn: () => unknown): string => { try { fn(); } catch (e: any) { if (e?.status !== 400) throw e; return `${e.details?.o ?? ''}|${e.message}`; } return 'không lỗi'; };
+  const luotCua = (hv: number) => all(`SELECT a.id, a.kind, a.attempt_no so, a.status, a.class_id lop, rp.week_start tuan FROM assessment_attempts a LEFT JOIN report_periods rp ON rp.id = a.planned_period_id WHERE a.student_id = ? ORDER BY rp.week_start, a.id`, hv);
+  const gon = (hv: number) => luotCua(hv).filter((a) => a.status !== 'cancelled').map((a) => `${a.kind === 'checkpoint' ? a.so : a.kind}@${a.tuan}`);
+  const W = (n: number) => addDays(T2, 7 * n);
+  const deu = (n: number) => Object.fromEntries(MON2.map((k) => [k, TUAN(n)]));
+
+  check('50b-2 · TOAN2 12 tuần, ba bài, môn Toán và Lý: HV mới có 3 bài đúng tuần, 6 dòng lịch; vào tuần 6 có 2 bài; Kế hoạch Test 3 cột đúng tên', thu(() => {
+    luuCt({ taoMoi: true });
+    const ct = sysconfig.listProgrammes(P.admin).find((r: any) => r.code === 'TOAN2');
+    bang(ct.bai, [{ k: 'checkpoint', so: 1010, ten: 'Unit 1', tuan: 4 }, { k: 'checkpoint', so: 1020, ten: 'Unit 2', tuan: 8 }, { k: 'final', ten: 'Cuối kỳ', tuan: 12 }], 'bài ở bảng Chương trình');
+    bang([ct.skills, ct.weeks, ct.checkpoints], [MON2, 12, [{ kind: 'final', studyWeek: 12 }]], 'môn, số tuần, mốc cuối');
+    const lop = taoLop('TOAN2', '95', 1, MON2), hv = themHv(lop, 'Thử Đầu khoá');
+    bang(gon(hv), [`1010@${W(3)}`, `1020@${W(7)}`, `final@${W(11)}`], 'ba bài');
+    assert(one('SELECT COUNT(*) n FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id WHERE a.student_id = ?', hv).n === 6, '6 dòng lịch');
+    const lop6 = taoLop('TOAN2', '96', 6, MON2), hv6 = themHv(lop6, 'Thử Vào muộn');
+    bang(gon(hv6), [`1020@${W(2)}`, `final@${W(6)}`], 'vào tuần 6: hai bài');
+    for (const [l, h, dau] of [[lop, hv, 0], [lop6, hv6, -5]] as const) {
+      const kh = keHoach.luoiThuong(P.mbManager, l, TODAY);
+      bang(kh.cot.map((c: any) => [c.kind, c.nhan, c.deXuat]), [['cp1010', 'Unit 1', W(dau + 3)], ['cp1020', 'Unit 2', W(dau + 7)], ['final', 'Cuối kỳ', W(dau + 11)]], `cột Kế hoạch Test lớp ${l}`);
+      bang([kh.boMon, kh.cpTay, kh.hvChuaCoLich, !!kh.hang[0].dot.cp1010.attemptId], [MON2, false, 0, h === hv], 'lưới');
+      const pt = kyNangLop.tabPhanTichLop(P.mbManager, l), hs = classes.classOverview(P.admin, l);
+      assert(/"checkpoint:1010","nhan":"Unit 1"\},\{"key":"checkpoint:1020","nhan":"Unit 2"\},\{"key":"final","nhan":"Cuối kỳ"/.test(chuoi(pt)), `cột Phân tích lớp ${chuoi(pt).slice(0, 400)}`);
+      bang([hs.programme.checkpoints, hs.programme.tenBai], [['checkpoint:1010', 'checkpoint:1020', 'final'], { 'checkpoint:1010': 'Unit 1', 'checkpoint:1020': 'Unit 2', final: 'Cuối kỳ' }], 'cột bảng điểm lớp');
+    }
+    /* Head xếp bài đã qua cho HV vào muộn; số không có ở lớp thì chặn, lớp FOU không nhận bài đặt. */
+    const id = keHoach.xepMoiThuong(P.mbManager, { classId: lop6, studentId: hv6, kind: 'cp1010', tuan: deu(0), force: true }).id;
+    xoaNho(); assert(luotCua(hv6).some((a) => a.id === id && a.so === 1010 && a.tuan === T2), 'xếp tay Unit 1');
+    assert(/không có bài Test đó/.test(loiCua(() => keHoach.xepMoiThuong(P.mbManager, { classId: lop6, studentId: hv6, kind: 'cp1030', tuan: deu(0), force: true }))), 'cp1030');
+    const xem = (kind: string, tuan: Record<string, number>) => keHoach.xepHangLoat(P.mbManager, { classId: lop6, kind, studentIds: [hv6], tuan, xemTruoc: true }, TODAY).dong[0].hanhDong;
+    bang([xem('cp1020', deu(3)), xem('cp1030', deu(3))], ['doi', 'loi'], 'hàng loạt');
+    bang(diemTheoLuot.danhSachLuot(P.admin, lop6, TODAY).luot.map((l: any) => l.nhan), ['Unit 1', 'Unit 2', 'Cuối kỳ'], 'dải lượt đúng thứ tự');
+    /* "Tạo bài còn thiếu" cả lớp tạo đủ mọi bài, chạy lại không trùng. */
+    conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE student_id = ?`).run(hv); xoaNho();
+    regular.planRegularTests(P.mbManager, lop); xoaNho(); bang(gon(hv).slice(0, 6).filter((_, i) => i % 2), [`1010@${W(3)}`, `1020@${W(7)}`, `final@${W(11)}`], 'tạo lại');
+    regular.planRegularTests(P.mbManager, lop); xoaNho(); assert(luotCua(hv).length === 6, 'chạy lại không trùng');
+  }));
+
+  check('50b-2 · "Cuối kỳ" 5/10 chưa đạt, có ở Cuối khoá; "Unit 2" có điểm sau vẫn không che "Cuối kỳ" là bài mới nhất', thu(() => {
+    luuCt({ taoMoi: true });
+    const lop = taoLop('TOAN2', '95', 12, MON2), hv = themHv(lop, 'Thử Cuối');
+    bang(gon(hv), [`final@${T2}`], 'chỉ còn bài cuối');
+    const unit = keHoach.xepMoiThuong(P.mbManager, { classId: lop, studentId: hv, kind: 'cp1020', tuan: deu(-1), force: true }).id; xoaNho();
+    const fin = luotCua(hv).find((a) => a.kind === 'final').id;
+    cham(fin, { 'm:Toán': [5, 10], 'm:Lý': [5, 10] }); cham(unit, { 'm:Toán': [10, 10], 'm:Lý': [10, 10] });
+    const ck = cuoiKhoa.cuoiKhoaTheoHocVien(lop, [hv]).get(hv);
+    bang([ck.tyLe, ck.du, ck.monTruot], [0.5, true, MON2], 'Cuối khoá');
+    const st = standing.standingFor([hv]).get(hv);
+    bang([st.attemptLabel, st.attemptKind], ['Cuối kỳ', 'final'], 'kết quả mới nhất');
+    const hs = chuoi(docLop(lop)); assert(!/"Test"|Final Test|Progress Test/.test(hs), `còn tên cũ: …${hs.slice(Math.max(0, hs.search(/"Test"|Final Test|Progress Test/) - 120), hs.search(/"Test"|Final Test|Progress Test/) + 60)}`);
+  }));
+
+  check('50b-2 · thứ tự lượt: bảng lớp nói bài sắp tới là Unit 1, hồ sơ HV mới nhất trước, hành trình và tổng kết lộ trình có bài cuối đứng cuối', thu(() => {
+    luuCt({ taoMoi: true });
+    const lop = taoLop('TOAN2', '95', 1, MON2), hv = themHv(lop, 'Thử Thứ tự');
+    const h = classes.classRoster(P.admin, lop).find((r: any) => r.id === hv);
+    bang([h.next.kindLabel, h.timeline.map((x: any) => x.kindLabel)], ['Unit 1', ['Unit 1', 'Unit 2', 'Cuối kỳ']], 'bảng lớp');
+    bang(profile.studentProfile(P.admin, hv).attempts.map((a: any) => a.tenBai), ['Cuối kỳ', 'Unit 2', 'Unit 1'], 'hồ sơ HV');
+    const thuTu = (x: unknown) => (chuoi(x).match(/Unit 1|Unit 2|Cuối kỳ/g) ?? []).filter((v, i, m) => v !== m[i - 1]);
+    for (const a of luotCua(hv)) cham(a.id, { 'm:Toán': [8, 10], 'm:Lý': [8, 10] });
+    bang(classes.classRoster(P.admin, lop).find((r: any) => r.id === hv).latest.kindLabel, 'Cuối kỳ', 'mới nhất ở bảng lớp');
+    const cy = one('SELECT id FROM learning_cycles WHERE student_id = ?', hv).id;
+    banChup.ghiBanChup(conn, [cy], { lyDo: 'xong_khoa', ngay: TODAY }); conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE id = ?`).run(cy); xoaNho();
+    bang(tongKet.tongKetLoTrinh(P.admin, cy).luot.map((l: any) => l.nhan), ['Unit 1', 'Unit 2', 'Cuối kỳ'], 'tổng kết lộ trình');
+    bang(thuTu(hanhTrinh.hanhTrinhHocVien(P.admin, hv, null)).slice(0, 3), ['Unit 1', 'Unit 2', 'Cuối kỳ'], 'hành trình');
+  }));
+
+  check('50b-2 · kiểm bài: tên trống / trùng / quá dài, tuần ngoài khoá / trùng, quá 12 bài, không bài nào → 400 ở ô Mốc Test, không ghi gì', thu(() => {
+    const dem = () => one('SELECT COUNT(*) n FROM programmes').n; const truoc = dem();
+    const thuBai = (bai: unknown) => loiCua(() => luuCt({ taoMoi: true, bai }));
+    for (const [ten, bai] of Object.entries({
+      'tên trống': [{ ten: ' ', tuan: 4 }, BAI2[2]], 'tên trùng': [{ ten: 'cuối KỲ', tuan: 4 }, BAI2[2]], 'tên dài': [{ ten: 'x'.repeat(41), tuan: 4 }],
+      'tuần 0': [{ ten: 'A', tuan: 0 }], 'tuần 13': [{ ten: 'A', tuan: 13 }], 'tuần lẻ': [{ ten: 'A', tuan: 4.5 }], 'trùng tuần': [{ ten: 'A', tuan: 4 }, { ten: 'B', tuan: 4 }],
+      'không bài': [], 'không phải mảng': 'x', 'phần tử hỏng': [null], '13 bài': Array.from({ length: 13 }, (_, i) => ({ ten: `B${i}`, tuan: i + 1 })),
+    })) assert(thuBai(bai).startsWith('moc|'), `${ten}: ${thuBai(bai)}`);
+    assert(dem() === truoc, 'có ghi');
+    assert(loiCua(() => luuCt({ taoMoi: true, skills: [] })).startsWith('mon|'), 'có Test phải có môn');
+    luuCt({ taoMoi: true, bai: [...BAI2].reverse() });
+    bang(sysconfig.listProgrammes(P.admin).find((r: any) => r.code === 'TOAN2').bai.map((b: any) => b.ten), ['Unit 1', 'Unit 2', 'Cuối kỳ'], 'xếp theo tuần, bài muộn nhất là bài cuối');
+  }));
+
+  check('50b-2 · sửa: chưa có lớp thì đổi bài được; đã có lớp thì đổi bài bị chặn, sửa ô khác giữ nguyên tên bài; lớp giữ bản chụp; nhật ký ghi tên bài', thu(() => {
+    luuCt({ taoMoi: true });
+    luuCt({ bai: [{ ten: 'Mở đầu', tuan: 2 }, ...BAI2] });
+    const bai = () => sysconfig.listProgrammes(P.admin).find((r: any) => r.code === 'TOAN2').bai.map((b: any) => `${b.so ?? b.k} ${b.ten} ${b.tuan}`);
+    bang(bai(), ['1010 Mở đầu 2', '1020 Unit 1 4', '1030 Unit 2 8', 'final Cuối kỳ 12'], 'chưa có lớp');
+    luuCt({ bai: undefined, name: 'Toán A' }); bang(bai().length, 4, 'không gửi bài: giữ');
+    const lop = taoLop('TOAN2', '95', 1, MON2), chup = () => one('SELECT bai_test b FROM classes WHERE id = ?', lop).b, truoc = chup();
+    assert(loiCua(() => luuCt()).startsWith('moc|') && bai().length === 4, 'đã có lớp: chưa đổi bài được');
+    luuCt({ bai: undefined, name: 'Toán B', finalWeek: 12, nguongDat: 75 }); assert(bai().length === 4 && chup() === truoc, 'sửa ô khác');
+    assert(/"ten":"Bài Test","cu":"Unit 1 tuần 4, Unit 2 tuần 8, Cuối kỳ tuần 12","moi":"Mở đầu tuần 2, Unit 1 tuần 4/.test(chuoi(nhatKyQuanTri(P.admin, { muc: 'chuong-trinh' }))), 'nhật ký thiếu tên bài');
+    /* Lặp n tuần có tên: chụp vào lớp. */
+    sysconfig.saveProgramme(P.admin, { code: 'LAP', name: 'Lặp', skills: ['Toán'], weeks: null, lapMoiTuan: 4, tenLap: 'Unit Test', nguongDat: 70, status: 'active', taoMoi: true }); xoaNho();
+    const lap = taoLop('LAP', '99', 4, ['m:Toán']); bang(regular.tenBaiLop(lap, 'checkpoint', 1), 'Unit Test 1', 'tên chuỗi lặp');
+    /* Đổi chương trình của lớp: bản chụp theo chương trình mới, kể cả về trống. */
+    thongTinLop.capNhatThongTinLop(P.admin, lap, { programmeCode: 'TOAN2', so: '98' }); xoaNho(); bang([regular.tenBaiLop(lap, 'checkpoint', 1), regular.tenBaiLop(lap, 'checkpoint', 1020)], [null, 'Unit 1'], 'sang TOAN2');
+    thongTinLop.capNhatThongTinLop(P.admin, lap, { programmeCode: 'BE' }); xoaNho(); assert(one('SELECT bai_test b FROM classes WHERE id = ?', lap).b === null, 'về BE: trống');
+  }));
+
+  check('50b-2 · dời khai giảng: bài đặt chưa điểm dời theo, bài đã có điểm giữ tuần', thu(() => {
+    luuCt({ taoMoi: true });
+    const lop = taoLop('TOAN2', '95', 4, MON2), hv = themHv(lop, 'Thử Dời');
+    bang(gon(hv), [`1010@${T2}`, `1020@${W(4)}`, `final@${W(8)}`], 'trước');
+    cham(luotCua(hv)[0].id, { 'm:Toán': [8, 10], 'm:Lý': [8, 10] });
+    progress.setClassProgress(P.mbManager, lop, { startPeriodId: TUAN(-2) }); xoaNho();
+    bang(gon(hv), [`1010@${T2}`, `1020@${W(5)}`, `final@${W(9)}`], 'sau');
+    assert(all('SELECT reason r FROM attempt_schedule_history h JOIN assessment_attempts a ON a.id = h.attempt_id WHERE a.student_id = ?', hv).some((r) => /Đổi mốc Unit 2 của lớp/.test(r.r)), 'lịch sử lịch thiếu tên bài');
+    assert(/phải ở sau/.test(loiCua(() => progress.setClassProgress(P.mbManager, lop, { finalWeek: 7 }))), 'bài cuối không đứng trước Unit 2');
+  }));
+
+  check('50b-2 · chuyển lớp: cùng chương trình → bài chưa điểm theo tuần lớp mới, bài lớp mới đã qua thì huỷ, bài còn thiếu thì có; khác chương trình → bài đặt chưa điểm huỷ, bài có điểm ở lại', thu(() => {
+    luuCt({ taoMoi: true });
+    const a = taoLop('TOAN2', '95', 1, MON2), b = taoLop('TOAN2', '96', 6, MON2), c = taoLop('TOAN2', '97', 5, MON2);
+    const chuyen = (sid: number, to: number) => { luat.apDungMotDong(P.admin, { sid, toClassId: to, boiCanh: 'giua-khoa', ngay: TODAY, lyDo: 'thử', nhieu: false }); xoaNho(); };
+    const x = themHv(a, 'Thử Sang'); chuyen(x, b);
+    bang([gon(x), luotCua(x).filter((r) => r.status !== 'cancelled').every((r) => r.lop === b)], [[`1020@${W(2)}`, `final@${W(6)}`], true], 'sang lớp tuần 6');
+    assert(luotCua(x).find((r) => r.so === 1010).status === 'cancelled', 'Unit 1 huỷ');
+    const y = themHv(b, 'Thử Lùi'); bang(gon(y).length, 2, 'lớp b hai bài'); chuyen(y, a);
+    bang(gon(y), [`1010@${W(3)}`, `1020@${W(7)}`, `final@${W(11)}`], 'sang lớp mới mở: có thêm Unit 1');
+    const z = themHv(c, 'Thử Khác'); const unit = keHoach.xepMoiThuong(P.mbManager, { classId: c, studentId: z, kind: 'cp1010', tuan: deu(-1), force: true }).id; xoaNho();
+    cham(unit, { 'm:Toán': [8, 10], 'm:Lý': [8, 10] });
+    chuyen(z, classId('MB BE 08'));
+    const cu = luotCua(z).filter((r) => r.kind === 'checkpoint');
+    bang(cu.map((r) => [r.so, r.status === 'cancelled', r.lop]).sort(), [[1010, false, c], [1020, true, c]], 'sang BE');
+    assert(!luotCua(z).some((r) => r.kind === 'checkpoint' && r.lop !== c), 'lớp BE không có bài đặt');
+  }));
+
   check('50b-7 · migrate: thiếu cột → thêm hai cột trống, không ghi dòng nào; lần hai không làm gì', thu(() => {
     const bangDem = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`).map((r) => r.name as string);
     const dem = () => bangDem.map((b) => one(`SELECT COUNT(*) n FROM "${b}"`).n);

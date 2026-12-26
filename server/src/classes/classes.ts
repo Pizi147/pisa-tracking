@@ -1,7 +1,7 @@
 import { DS_JSON, db } from '../db.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
-import { monHocCua, khongCoTest, tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
+import { monHocCua, xepLuot, khongCoTest, tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
@@ -18,7 +18,7 @@ import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
 export type { DauVaoFt };
 import { dotHoanTatMany, quyenSuaSauHoanTat, type HoanTatInfo } from '../fasttrack/hoanTat.ts';
 import { caseMoTheoEm, diemHvTuStanding, standingFor, standingLine } from '../students/standing.ts';
-import { allProgrammes, evaluateRegular, kemTenBai, nguongDatLop, programmeOfClass, tenBaiLop } from '../normal/regular.ts';
+import { allProgrammes, cotBaiLop, evaluateRegular, kemTenBai, nguongDatLop, programmeOfClass, tenBaiLop } from '../normal/regular.ts';
 import { cuoiKhoaTheoHocVien, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { tomTatLuotCuaLop } from '../cham/diemTheoLuot.ts';
 import { chipBaoCaoPh } from './baoCaoPh.ts';
@@ -517,7 +517,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
      * mở ra được mọi lớp em từng học.
      */
     /* HSL-KET-THUC-SO: lớp đã kết thúc — chỉ bài của CHÍNH lớp này (lộ trình đang chạy là của lớp em đang học). */
-    const list = (byStudent.get(s.id) ?? []).filter((a) => finished || khongTest ? a.class_id === classId : !s.cycle_id || a.cycle_id === s.cycle_id);
+    const list = xepLuot((byStudent.get(s.id) ?? []).filter((a) => finished || khongTest ? a.class_id === classId : !s.cycle_id || a.cycle_id === s.cycle_id));
     const timeline = list.map((a) => {
       const scores = bundle.scores.get(a.id) ?? [];
       const c = bundle.cases.get(a.id);
@@ -907,6 +907,7 @@ function classOverviewThat(p: Principal, classId: number) {
 
   // Bộ kỹ năng của lớp lấy theo CHƯƠNG TRÌNH của lớp đó, không mặc định là bộ IELTS.
   const prog = programmeOfClass(classId);
+  const cotBai = cotBaiLop(classId);
   const classSkills = prog?.skills ?? [...ENTRY_SKILLS];
   /* Đợt 50a: môn tự đặt theo thứ tự Quản trị xếp (bảng `class_skills` trả theo chữ cái). */
   const skills = khongCoTest(cls) ? [...kyNangLop].sort((a, b) => classSkills.indexOf(a.skill) - classSkills.indexOf(b.skill)) : kyNangLop;
@@ -939,7 +940,8 @@ function classOverviewThat(p: Principal, classId: number) {
     programme: prog ? {
       code: prog.code, name: prog.name, weeks: prog.weeks, scoringMode: prog.scoringMode,
       /* K2-12, PF6: nhóm cột bảng điểm lớp theo MỐC của chương trình (Pre FOU chỉ Cuối khoá) — không cố định Giữa/Cuối. */
-      checkpoints: prog.checkpoints.map((c) => c.kind),
+      checkpoints: cotBai?.map((b) => b.khoa) ?? prog.checkpoints.map((c) => c.kind),
+      ...(cotBai ? { tenBai: Object.fromEntries(cotBai.map((b) => [b.khoa, b.ten])) } : {}),   // Đợt 50b
     } : null,
     status: cls.status as string, finishedAt: cls.finished_at ?? null,
     summary,
