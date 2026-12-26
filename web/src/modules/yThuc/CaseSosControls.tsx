@@ -276,7 +276,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
       invalidateCases();
       const yc = (ct?.interventions ?? []).find((x: any) => x.id === pa.id)?.doiPa?.yeuCauId ?? null;
       const x: DaLuuPanel = {
-        chu: yc ? t('Đã gửi Head duyệt') : t('Đã giữ'), phu: cp?.paChay.map((g) => tenPa(g.loai)).join(', '), chonPa: daChon,
+        chu: yc ? t('Đã gửi Head duyệt') : t('Đã giữ'), phu: cp?.paChay.map((g) => tenPa(g.loai, g.ten)).join(', '), chonPa: daChon,
         hoanTac: duongHoanTac(() => api.post(yc ? `/yeu-cau/${yc}/rut` : `/interventions/${pa.id}/hoan-tac-xac-nhan`), traNhap),
       };
       if (diTiep && tiep) tiep.lam(x); else onXong(x);

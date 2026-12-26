@@ -3,7 +3,7 @@ import { badRequest, chuTuDo, nowIso, loi as loiHttp } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
 import { caseAccess } from './cases.ts';
-import { CHU_TOI_THIEU_CASE, MAU_NOI_DUNG_PA, TRAN_CHU, chuThat, coNguoiPa, coSoBuoi, gonMau, kiemSoBuoiPa, nguoiLaChuCase, soBuoiTu } from '../../../shared/domain/index.ts';
+import { CHU_TOI_THIEU_CASE, MAU_NOI_DUNG_PA, TRAN_CHU, chuThat, coNguoiPa, coSoBuoi, ghepPa, gonMau, kiemSoBuoiPa, kiemTenPa, moTaPa, nguoiLaChuCase, soBuoiTu, tenKhac } from '../../../shared/domain/index.ts';
 
 /**
  * LỊCH SỬ ĐIỀU CHỈNH PHƯƠNG ÁN HỌC THUẬT (PR-S2 · S2 · rulebook §18.2 điểm 2, nguồn §7).
@@ -23,6 +23,7 @@ export type DieuChinhPA = {
 };
 export type DieuChinhVao = {
   description?: string | null;
+  /** Đợt 39b: tên phương án của PA "Khác"; không gửi = giữ. */ ghiRoKhac?: string | null;
   performerSelf?: boolean; performerUserId?: number | null; performerName?: string | null;
   followupDue?: string | null;
   /** PR-PA: không gửi = giữ; null / '' = xoá; còn lại 1–60 và ≥ đã dạy. */
@@ -63,6 +64,31 @@ export function nguoiSauSua(p: Principal, iv: any, input: Parameters<typeof chua
 }
 
 /**
+ * Nội dung PA sau Sửa PA / Điều chỉnh; không đổi gì thì trả đúng bản đang lưu. Chỉ kiểm chữ đã đổi. PA "Khác": tên giữ nguyên khi chỉ đổi mô tả
+ * (web mới gửi riêng mô tả; web cũ gửi cả "{tên} — {mô tả}"), đổi tên bằng `ghiRoKhac`; ngưỡng 8 ký tự đếm trên mô tả, không tính tên.
+ */
+export function moTaSauSua(iv: any, vao: { description?: string | null; ghiRoKhac?: string | null }): string | null {
+  const tenCu = tenKhac(iv) ?? '';
+  const moTaCu = moTaPa(iv).trim();
+  let ten = tenCu;
+  if (iv.kind === 'other_proposal' && typeof vao.ghiRoKhac === 'string') {
+    const sai = kiemTenPa(vao.ghiRoKhac, tenCu);
+    if (sai) throw loiHttp(400, 'PA đề xuất "Khác": {loi}.', { loi: sai });
+    ten = vao.ghiRoKhac.trim();
+  }
+  let moTa = moTaCu;
+  if (typeof vao.description === 'string') {
+    const gui = vao.description.trim();
+    const moi = tenCu && gui.startsWith(`${tenCu} — `) ? gui.slice(tenCu.length + 3).trim() : gui;
+    if (moi !== moTaCu) {
+      moTa = gonMau(chuTuDo(moi, 'Mô tả ngắn', TRAN_CHU.noiDungPa) ?? '', MAU_NOI_DUNG_PA);   // N35 (chỉ khi chữ đổi)
+      if (chuThat(moTa, MAU_NOI_DUNG_PA).length < CHU_TOI_THIEU_CASE) throw loiHttp(400, 'Mô tả ngắn phải nói rõ làm gì cho HV — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
+    }
+  }
+  return ten === tenCu && moTa === moTaCu ? iv.description ?? null : ghepPa(iv.kind, ten, moTa);
+}
+
+/**
  * Chuẩn hoá nội dung mới của một lần Điều chỉnh. Trường KHÔNG gửi (hoặc rỗng) = giữ nguyên bản hiện tại —
  * trừ khoá người (`performerSelf/UserId/Name`): gửi bất kỳ khoá nào = đặt lại (cả ba trống = xoá người).
  * Ném lỗi khi mô tả quá ngắn, ngày sai, người không tồn tại, hoặc KHÔNG ĐỔI GÌ (không đổi gì thì là Giữ nguyên).
@@ -70,11 +96,7 @@ export function nguoiSauSua(p: Principal, iv: any, input: Parameters<typeof chua
 export function chuanHoaDieuChinh(p: Principal, iv: any, input: DieuChinhVao | null | undefined, observedOn: string, daDay = 0): DieuChinhPA {
   const a = input ?? {};
   const oldDesc = String(iv.description ?? '').trim();
-  let description = oldDesc;
-  if (typeof a.description === 'string' && a.description.trim() !== oldDesc) {
-    description = gonMau(chuTuDo(a.description, 'Mô tả ngắn', TRAN_CHU.noiDungPa) ?? '', MAU_NOI_DUNG_PA);   // N35 (chỉ khi chữ đổi)
-    if (chuThat(description, MAU_NOI_DUNG_PA).length < CHU_TOI_THIEU_CASE) throw loiHttp(400, 'Mô tả ngắn phải nói rõ làm gì cho HV — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
-  }
+  const description = moTaSauSua(iv, a) ?? '';
   /* Người thực hiện đi qua luật chung (PR-Form F-2). PR-PA (§8): như Sửa PA — gửi BẤT KỲ khoá người nào = đặt lại (cả ba trống = xoá
      người); không gửi khoá nào = giữ người cũ. Tự học không có ô người — bỏ qua. */
   const { performerUserId, performerName } = nguoiSauSua(p, iv, a);

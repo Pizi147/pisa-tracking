@@ -4,7 +4,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
-import { INTERVENTION_KIND_LABEL } from '@shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, tenKhac } from '@shared/domain/index.ts';
 import type { CaseDetail } from './CasePanel.tsx';
 
 /** `GET /cases/:id` → `banGiao` (máy chủ `caseDetail`, N140 PR-A2). */
@@ -92,7 +92,7 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
   const cu = bg.nguoiCu ?? '—';
   /* PTA 07/12: Dừng hẳn huỷ MỌI PA đang chạy (cả PA Bổ trợ GV khác giữ) — hộp nêu đúng PA + người giữ; Hoàn tác khôi phục cả PA. */
   const paHuy = (data.interventions ?? []).filter((x: any) => x.status === 'planned' || x.status === 'started')
-    .map((x: any) => [dichDu(x.description) || dich(INTERVENTION_KIND_LABEL[x.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? x.kind), x.performer].filter(Boolean).join(' · '));
+    .map((x: any) => [tenKhac(x) || dichDu(x.description) || dich(INTERVENTION_KIND_LABEL[x.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? x.kind), x.performer].filter(Boolean).join(' · '));
   const han = ngan(bg.han);
   if (!bg.coTheChon) return <p className="bao-chi-xem m-0 mt-4">{t('Chờ {ten} nhận Case từ {cu} · chọn trước {ngay}', { ten: bg.nguoiNhan ?? '—', cu, ngay: han })}</p>;
   return (

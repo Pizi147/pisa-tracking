@@ -961,7 +961,6 @@ const EN_B_WEB = {
   'buổi {x} chưa có tên tutor': 'session {x} has no tutor name',
   'buổi {x} chưa có nhận xét': 'session {x} has no comment',
   'buổi {x} quá dài (tên ≤ 100, nhận xét ≤ 1000 ký tự)': 'session {x} too long (name ≤ 100, comment ≤ 1000 characters)',
-  'Tên đề xuất': 'Proposal name',
   'Số buổi': 'Sessions',
   'Điều chỉnh': 'Adjust',
   'Sửa khi xác nhận PA': 'Edited at PA confirmation',

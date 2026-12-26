@@ -10,6 +10,8 @@ export async function runPrDot39bTests(t: YThucTestKit) {
   const d: any = await import('../../../shared/domain/index.ts');
   const cases: any = await import('../cases/cases.ts');
   const intake: any = await import('../classes/intake.ts');
+  const duyet: any = await import('../duyet/yeuCau.ts');
+  const hanhTrinh: any = await import('../students/hanhTrinh.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nĐợt 39b · nhãn mẫu · tên phương án · bài đã làm');
@@ -75,6 +77,68 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     for (const outcome of ['partial', 'improved']) cases.suaKetQua(P.lrTeacher, (conn.prepare('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?').get(ivId) as any).id,
       { decision: 'keep', outcome, note: 'Tốt 1', remainingIssue: 'nghe số nhà' });
     bang((conn.prepare('SELECT note, outcome FROM case_followups WHERE intervention_id = ?').all(ivId) as any[]).map((x) => ({ ...x })), [{ note: 'Tốt 1', outcome: 'improved' }], 'chữ cũ 5 ký tự');
+  }));
+
+  // ---------------------------------------------------------------- Việc 2 · tên phương án khi chọn "Khác"
+  const DAI = 'Học nhóm tối thứ Ba với hai bạn cùng lớp ở chi nhánh Mỹ Đình';   // 60 ký tự, PA cũ trước trần 40
+  const paKhac = (o: any = {}) => {
+    const { caseId } = caseMotPa();
+    return { caseId, ivId: themPa(caseId, { kind: 'other_proposal', description: 'Tập trung: nghe chép theo cặp', ghiRoKhac: 'Học nhóm tối thứ Ba', status: undefined, startedDate: undefined, ...o }) };
+  };
+  check('39b-2a · PA "Khác": tên 3 đến 40 ký tự, tách khỏi mô tả; tên cũ dài hơn vẫn sửa được mô tả', () => thu(() => {
+    const { caseId, ivId } = paKhac();
+    const iv = dong('case_interventions', ivId);
+    bang([d.tenKhac(iv), d.moTaPa(iv)], ['Học nhóm tối thứ Ba', 'Tập trung: nghe chép theo cặp'], 'tên, mô tả');
+    bang([d.tenKhac({ kind: 'tutor', description: 'A — B' }), d.moTaPa({ kind: 'tutor', description: 'A — B' }), d.tenKhac({ kind: 'other_proposal', description: 'Không có tên' })], [null, 'A — B', null], 'loại khác, PA cũ không tên');
+    chan400(() => paKhac({ ghiRoKhac: 'x'.repeat(41) }), 'tên 41', /41/);
+    chan400(() => paKhac({ ghiRoKhac: '  ' }), 'tên trống');
+    chan400(() => paKhac({ description: 'Tập trung: \nLưu ý: ' }), 'tên đủ, mô tả chỉ có nhãn');
+    bang(d.tenKhac(dong('case_interventions', paKhac({ ghiRoKhac: 'Học nhóm — tối' }).ivId)), 'Học nhóm - tối', 'gạch dài trong tên');
+    chan400(() => cases.updateResult(P.lrTeacher, themPa(caseId), { decision: 'replace', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn', decisionNote: 'đổi cách học',
+      newPlan: { kind: 'other_proposal', description: 'nghe chép theo cặp', ghiRoKhac: 'y'.repeat(41) } }, { boQuaKy: true }), 'Thay PA, tên 41', /41/);
+    bang(DAI.length, 60, 'tên mẫu');
+    conn.prepare("UPDATE case_interventions SET description = ?, approval_state = 'approved', status = 'started' WHERE id = ?").run(`${DAI} — mô tả cũ của PA`, ivId);
+    cases.suaPa(P.lrTeacher, ivId, { description: 'Tập trung: đọc to mỗi tối', ghiRoKhac: DAI });
+    bang([d.tenKhac(dong('case_interventions', ivId)), d.moTaPa(dong('case_interventions', ivId))], [DAI, 'Tập trung: đọc to mỗi tối'], 'tên 60 ký tự còn đủ');
+  }));
+
+  check('39b-2b · Sửa PA "Khác": đổi mô tả giữ tên; web cũ gửi cả chuỗi không lặp tên; `ghiRoKhac` đổi tên; mô tả chỉ có nhãn thì 400', () => thu(() => {
+    const { ivId } = paKhac();
+    conn.prepare("UPDATE case_interventions SET approval_state = 'approved', status = 'started' WHERE id = ?").run(ivId);
+    const xem = () => { const iv = dong('case_interventions', ivId); return [d.tenKhac(iv), d.moTaPa(iv)]; };
+    cases.suaPa(P.lrTeacher, ivId, { description: 'Tập trung: Part 2 đủ 90 giây' });
+    bang(xem(), ['Học nhóm tối thứ Ba', 'Tập trung: Part 2 đủ 90 giây'], 'chỉ gửi mô tả');
+    cases.suaPa(P.lrTeacher, ivId, { description: 'Học nhóm tối thứ Ba — Tập trung: Part 3 đủ ý' });
+    bang(xem(), ['Học nhóm tối thứ Ba', 'Tập trung: Part 3 đủ ý'], 'web cũ gửi cả chuỗi');
+    cases.suaPa(P.lrTeacher, ivId, { ghiRoKhac: 'Học nhóm tối thứ Tư' });
+    bang(xem(), ['Học nhóm tối thứ Tư', 'Tập trung: Part 3 đủ ý'], 'đổi tên');
+    chan400(() => cases.suaPa(P.lrTeacher, ivId, { ghiRoKhac: 'z'.repeat(41) }), 'tên mới 41', /41/);
+    chan400(() => cases.suaPa(P.lrTeacher, ivId, { description: 'Tập trung: \nLưu ý: ' }), 'chỉ có nhãn, tên không được tính vào 8 ký tự');
+    ghi(ivId, { decision: 'adjust', decisionNote: 'đổi nội dung', adjust: { description: 'Tập trung: Part 1 và 2' } });
+    bang(xem(), ['Học nhóm tối thứ Tư', 'Tập trung: Part 1 và 2'], 'Điều chỉnh giữ tên');
+    const g = d.giaTriCuaPa({ kind: 'other_proposal', description: dong('case_interventions', ivId).description });
+    bang([g.ghiRo, g.description], xem(), 'form Sửa PA tách tên');
+    bang(d.thanSuaPa({ ...g, ghiRo: 'Học đôi' }, g, { moi: '', cu: null }), { ghiRoKhac: 'Học đôi' }, 'thân gửi khi chỉ đổi tên');
+    bang(d.loiFormPa({ ...g, ghiRo: 'a'.repeat(41) }, { goc: g }).map((x: any) => x.khoa), ['ghi-ro'], 'form báo tên quá 40');
+    bang(d.loiFormPa({ ...g, ghiRo: DAI }, { goc: { ...g, ghiRo: DAI } }), [], 'tên cũ dài không đổi thì không báo');
+  }));
+
+  check('39b-2c · nơi hiện PA "Khác" dùng tên phương án: Case, thẻ duyệt, Hành trình, lịch sử', () => thu(() => {
+    const { caseId, ivId } = paKhac();
+    const sid = dong('sos_cases', caseId).student_id as number;
+    const iv = cases.caseDetail(P.lrTeacher, caseId).interventions.find((x: any) => x.id === ivId);
+    bang(d.tenKhac(iv), 'Học nhóm tối thứ Ba', 'Case');
+    const yc = conn.prepare("SELECT * FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND doi_tuong_id = ?").get(ivId) as any;
+    conn.prepare('UPDATE yeu_cau_duyet SET ly_do = NULL WHERE id = ?').run(yc.id);
+    const the = JSON.stringify(duyet.hopChoDuyet(P.admin, {}));
+    assert(the.includes('Học nhóm tối thứ Ba') && !/đề xuất[^"]*“Khác”/.test(the), `thẻ duyệt: ${the.slice(0, 600)}`);
+    conn.prepare("UPDATE case_interventions SET approval_state = 'approved', status = 'started', started_date = ? WHERE id = ?").run(demoToday(), ivId);
+    xoaNho();
+    const ht = JSON.stringify(hanhTrinh.hanhTrinhHocVien(P.admin, sid, null));
+    assert(ht.includes('"Học nhóm tối thứ Ba"') && !ht.includes('"ten":"Khác"') && !ht.includes('Học nhóm tối thứ Ba — '), `Hành trình: ${ht.slice(0, 1200)}`);
+    ghi(ivId);
+    const sk = JSON.stringify(cases.caseDetail(P.lrTeacher, caseId));
+    assert(!sk.includes('"kindLabel":"Khác"'), 'caseDetail còn nhãn Khác');
   }));
   void fs;
 }
