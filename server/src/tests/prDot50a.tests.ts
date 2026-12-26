@@ -2,7 +2,11 @@
  * Đợt 50a (N505, N507): chương trình không có Test, môn tự đặt — phần máy chủ. Mỗi ca trong giao dịch cuộn lại.
  */
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { YThucTestKit } from './yThuc.tests.ts';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 export async function runPrDot50aTests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t as any;
@@ -599,4 +603,25 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     assert(d.chuoiDiem([{ gt: 20, tong: 25, chuaDat: false, nguong: 0.7 }], 'ratio', false)[0].title === '80% (20/25) · Đạt', 'lớp 70 %');
     bang(tongKet.cacLoTrinh(P.admin, hv[0])[0].ketQua, { chinh: '20%', tone: 'muted' }, 'Các lộ trình');
   }));
+  /* ---------------------------------------------------------------- 50a-9 · Quản trị, Tạo lớp (web) */
+  const nguon = (rel: string) => fs.readFileSync(path.join(REPO, rel), 'utf8');
+  check('50a-9 · Mã gợi ý từ tên; gõ chữ ngắn L, R, L+S ở ô Môn ra môn chuẩn', () => {
+    bang(['Ôn vào 10', 'Toán', 'Toán tư duy', 'Đọc hiểu', 'Listening', ' ', '10'].map(d.maGoiY), ['OV10', 'TOAN', 'TTD', 'DH', 'LIST', '', ''], 'mã');
+    bang(['L', 'r', 'L+S', 'Listening', 'Toán', 'm:Toán', 'Lý', 'a,b'].map(d.khoaMonNhap), ['listening', 'reading', 'listening_speaking', 'listening', 'm:Toán', 'm:Toán', 'm:Lý', null], 'môn');
+  });
+  check('50a-9 · Báo cáo PH: Hoàn tác lần tắt gửi lại ngày bật cũ → giữ đúng ngày; đang bật thì ngày gửi lên không đổi được ngày; ngày mai, chữ lạ → 400', thu(() => {
+    taoCt({ baoCaoPh: true });
+    conn.prepare("UPDATE programmes SET bao_cao_ph_tu = '2026-01-05' WHERE code = 'TOAN'").run(); xoaNho();
+    const luu = (v: unknown) => { sysconfig.saveProgramme(P.admin, { code: 'TOAN', name: 'Toán tư duy', skills: ['m:Toán', 'listening'], lapMoiTuan: 0, weeks: null, baoCaoPh: v } as any); xoaNho(); return ct('TOAN').baoCaoPhTu; };
+    assert(luu('2026-03-01') === '2026-01-05', 'đang bật mà đổi ngày');
+    assert(luu(false) === null, 'tắt'); assert(luu('2026-01-05') === '2026-01-05', 'hoàn tác mất ngày cũ');
+    luu(false);
+    for (const v of [addDays(homNay, 1), 'hôm nay', '2026-02-31', '']) assert(loi(() => luu(v))?.status === 400, `nhận ${v}`);
+    assert(ct('TOAN').baoCaoPhTu === null, 'lỗi mà vẫn ghi');
+  }));
+  check('50a-9 · màn Chương trình và Tạo lớp có chỗ cho chương trình không có Test', () => {
+    const qt = nguon('web/src/modules/platform/CatalogAdmin.tsx'), tao = nguon('web/src/modules/classes/ClassCreatePanel.tsx');
+    for (const [ten, re] of [['nút Không có Test', /v: 'khong', nhan: t\('Không có Test'\)/], ['ô tick', /Báo cáo PH hằng tháng/], ['mã gợi ý', /maGoiY\(/], ['gửi 0', /lapMoiTuan: 0/], ['nút Tạo lớp', /nhan: t\('Tạo lớp'\)/]] as const) assert(re.test(qt), `CatalogAdmin thiếu ${ten}`);
+    assert(/Không có Test/.test(tao), 'Tạo lớp chưa nói không có Test');
+  });
 }

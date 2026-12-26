@@ -14,5 +14,9 @@ export const EN_DOT50A = {
   'Tên môn 1 đến 20 ký tự, không dùng dấu , | : ".': 'Subject name: 1 to 20 characters, without , | : ".',
   'Tên môn này không dùng được, đặt tên khác.': 'This subject name cannot be used. Choose another name.',
   'Báo cáo PH mỗi tháng chỉ có ở chương trình không có Test.': 'Monthly parent reports are only for programmes without tests.',
+  'Không chia môn': 'No separate subjects',
+  'Báo cáo PH hằng tháng': 'Monthly parent report',
+  'Thêm “{ten}”': 'Add “{ten}”',
+  'Môn chỉ chọn trong L · R · W · S · L+S · R+W.': 'Choose subjects from L · R · W · S · L+S · R+W only.',
   'Chương trình đã có lớp, chưa đổi được Mốc Test.': 'This programme already has classes, so test milestones cannot be changed yet.',
 } satisfies Record<string, Dich>;

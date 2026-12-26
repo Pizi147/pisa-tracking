@@ -15,7 +15,7 @@ export type KhoangNgay = { kieu: KieuKhoang; tu: string; den: string };
 export const TU_TOAN_BO = '2020-01-06';
 
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
-const laNgay = (s: string | null | undefined): s is string =>
+export const laNgay = (s: string | null | undefined): s is string =>
   !!s && NGAY.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 const soNgay = (tu: string, den: string) => Math.round((Date.parse(`${den}T00:00:00Z`) - Date.parse(`${tu}T00:00:00Z`)) / 86_400_000) + 1;
 

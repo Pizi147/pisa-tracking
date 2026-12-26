@@ -170,6 +170,8 @@ const TEN_CHUNG: Record<string, string> = {
 };
 /** OV-6b2: môn Quản trị chọn được cho chương trình mới — danh sách cố định (không tự đặt môn). L+S / R+W là MỘT ô điểm. */
 export const MON_CHON = ['listening', 'reading', 'writing', 'speaking', 'listening_speaking', 'reading_writing'] as const;
+/** Đợt 50a: tên môn tự đặt hay dùng, gợi ý sẵn ở ô Môn của chương trình không có Test (tên là dữ liệu, không dịch). */
+export const MON_GOI_Y = ['m:Toán', 'm:Văn', 'm:Anh', 'm:Lý', 'm:Hoá'] as const;
 /** Môn gộp → hai môn nó đã gồm (không chọn cùng lúc). */
 export const MON_GOP: Record<string, readonly string[]> = { listening_speaking: ['listening', 'speaking'], reading_writing: ['reading', 'writing'] };
 /**
@@ -206,7 +208,13 @@ export function khoaMonNhap(v: unknown): string | null {
   const ten = (laMonRieng(v) ? v.slice(2) : v).normalize('NFC').trim();
   if (!ten || ten.length > 20 || /[,|:"\r\n]/.test(ten)) return null;
   const thuong = ten.toLowerCase();
-  return MON_CHON.find((k) => k === thuong || TEN_CHUNG[k].toLowerCase() === thuong) ?? `m:${ten}`;
+  return MON_CHON.find((k) => k === thuong || TEN_CHUNG[k].toLowerCase() === thuong || SKILL_SHORT[k]?.toLowerCase() === thuong) ?? `m:${ten}`;
+}
+/** Đợt 50a: Mã gợi ý từ tên chương trình — một từ lấy 4 chữ đầu, nhiều từ lấy chữ đầu mỗi từ, số giữ nguyên: "Toán" → TOAN, "Ôn vào 10" → OV10. Không ra mã hợp lệ → trống. */
+export function maGoiY(ten: string): string {
+  const w = ten.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+  const ma = (w.length > 1 ? w.map((x) => (/^\d+$/.test(x) ? x : x[0])).join('') : (w[0] ?? '').slice(0, 4)).slice(0, 6);
+  return MA_CHUONG_TRINH_MOI.test(ma) ? ma : '';
 }
 /** MH2: MỘT nơi ra tên môn. `ct` = mã chương trình của lớp/lộ trình (null = không rõ → tên chung). */
 export function tenMon(ct: string | null | undefined, o: string): string {
