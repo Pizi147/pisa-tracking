@@ -280,7 +280,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
   const KQ = { outcome: 'improved', note: 'HV viết đúng thì ở phần đặt câu, còn nhầm thì quá khứ.', decision: 'keep' };
   const folCua = (ivId: number) => all('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id', ivId);
 
-  check('LT2a (5) · FOU nhóm 2 PA chạy: GVCN ghi kết quả dòng G+V → dòng P còn nguyên, không bản chép (Đợt 11 · Việc 7); GV không liên quan → 403; quyết định chỉ Giữ nguyên · Điều chỉnh · Xin hỗ trợ QL', () => {
+  check('LT2a (5) · FOU nhóm 2 PA chạy: GVCN ghi kết quả dòng G+V → dòng P còn nguyên, không bản chép (Đợt 11 · Việc 7); GV không liên quan → 403; quyết định chỉ Tiếp tục · Xin hỗ trợ Head · xin Kết thúc PA (Đợt 39b)', () => {
     const { cGv, cP, ha } = dungFouChay('LT2a FOU KQ');
     /* MB FOU 12 đang ở tuần Cuối khoá (mốc < hạn kế) — đẩy mốc xa (OV-12a: qua hai kỳ hai tuần) để hai lần ghi này là kết quả thường, không phải "kết quả cuối". */
     conn.prepare('UPDATE case_interventions SET followup_due = ? WHERE nhom_bo_tro = ?').run(d.addDaysIso(TODAY, 42), paBt(cGv.id).nhom_bo_tro);
@@ -288,7 +288,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(ivGv.status === 'started' && ivP.status === 'started' && ivGv.action_due === ivP.action_due, 'hai PA chạy cùng hạn');
     assert(maLoi(() => cases.updateResult(P.w2Teacher, ivGv.id, KQ)) === 403, 'GV không liên quan ghi kết quả → 403');
     assert(maLoi(() => cases.updateResult(ha, ivGv.id, { ...KQ, decision: 'complete' })) === 400, 'PA theo quy chế không kết thúc sớm');
-    assert(d.quyetDinhChoPa({ preset: true }, false).join() === 'keep,adjust,ask_manager', 'quyết định cho PA bắt buộc');
+    assert(d.quyetDinhChoPa({ preset: true }, false).join() === 'keep,ask_manager,xin_ket_thuc', 'quyết định cho PA bắt buộc');
     cases.updateResult(ha, ivGv.id, KQ);
     assert(folCua(ivGv.id).length === 1 && folCua(ivP.id).length === 0, `chỉ dòng G+V có kết quả: ${folCua(ivGv.id).length}/${folCua(ivP.id).length}`);
     assert(paBt(cGv.id).cycle_no === 2 && JSON.stringify(paBt(cP.id)) === JSON.stringify(ivP), `PA P giữ nguyên kỳ + hạn: ${JSON.stringify([paBt(cP.id).action_due, paBt(cP.id).cycle_no])}`);

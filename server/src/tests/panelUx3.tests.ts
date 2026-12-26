@@ -83,13 +83,13 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     assert(theoDoi === moi, 'nhãn kết quả Case và kết quả PA phải cùng bộ chữ');
   });
 
-  check('UX3 (1) · PLAN_DECISION_NGAN/NGHIA/NUT_LUU_KET_QUA đủ 5 khoá, nghĩa ≤ 45 ký tự, không "Hãy"', () => {
+  check('UX3 (1) · PLAN_DECISION_NGAN/NGHIA đủ khoá, nghĩa ≤ 45 ký tự, không "Hãy"', () => {
     for (const k of d.PLAN_DECISIONS) {
-      assert(d.PLAN_DECISION_NGAN[k] && d.PLAN_DECISION_NGHIA[k] && d.NUT_LUU_KET_QUA[k], `thiếu nhãn ${k}`);
+      assert(d.PLAN_DECISION_NGAN[k] && d.PLAN_DECISION_NGHIA[k], `thiếu nhãn ${k}`);
       assert(d.PLAN_DECISION_NGHIA[k].length <= 45, `nghĩa ${k} dài ${d.PLAN_DECISION_NGHIA[k].length}`);
       assert(!/^Hãy/.test(d.PLAN_DECISION_NGHIA[k]), `nghĩa ${k} mở bằng "Hãy"`);
     }
-    assert(d.PLAN_DECISION_NGAN.ask_manager === 'Xin hỗ trợ Head' && d.NUT_LUU_KET_QUA.keep === 'Lưu', 'chữ chốt');
+    assert(d.PLAN_DECISION_NGAN.ask_manager === 'Xin hỗ trợ Head' && d.nutLuuKetQua({ luaChon: 'tiep_tuc', kindMoi: '', duyetDuoc: false }) === 'Lưu', 'chữ chốt');
   });
 
   check('UX3 (1) · viecTiepCuaEm: động từ + đối tượng, hạn tách riêng; không còn "Cập nhật"/"Xác định nguyên nhân"', () => {
@@ -343,9 +343,8 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     assert(!d.attemptProgressView({ scored: 2, required: 4, passed: null, sos: 0 }).tamThoi, 'SOS 0');
   });
 
-  check('UX3 (1) · PLAN_DECISION_NGAN ngắn (≤ 16 ký tự) và các nhãn nút lưu khác nhau từng quyết định', () => {
+  check('UX3 (1) · PLAN_DECISION_NGAN ngắn (≤ 16 ký tự)', () => {
     for (const k of d.PLAN_DECISIONS) assert(d.PLAN_DECISION_NGAN[k].length <= 16, `${k}: ${d.PLAN_DECISION_NGAN[k]}`);
-    assert(new Set(d.PLAN_DECISIONS.map((k) => d.NUT_LUU_KET_QUA[k])).size === 5, 'nút lưu trùng nhau');
   });
 
   check('UX3 (2) · duongHoSoHocVien: không truyền viec thì URL không có "viec" (hồi quy các đường dẫn cũ)', () => {
@@ -420,7 +419,7 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
 
   check('UX3 (4) · Kết quả: Điều chỉnh chỉ gửi ô đã đổi (thanSuaPa — cùng luật Sửa PA, kiểm hành vi ở PA14 / PA17); không còn ô ngày', () => {
     const src = docSach('web/src/modules/cases/CapNhatTuan.tsx');
-    assert(/thanSuaPa\(dc, gocDc/.test(src) && /body\.adjust = thanDc/.test(src), 'adjust phải gửi thanSuaPa (chỉ ô đã đổi)');
+    assert(/\.\.\.thanGuiKetQua\(form\)/.test(src) && /thanSuaPa\(\{ \.\.\.dc\.v, description: x\.huong \}, dc\.goc/.test(doc('shared/domain/paDongBo.ts')), 'adjust phải gửi thanSuaPa (chỉ ô đã đổi)');
     /* PR-SOS (Q28-4): Điều chỉnh không còn ô ngày. */
     assert(!/followupDue/.test(src), 'adjust còn ngày kết thúc');
   });

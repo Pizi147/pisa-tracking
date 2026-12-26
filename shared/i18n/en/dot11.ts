@@ -2,7 +2,6 @@
 import type { Dich } from '../en.ts';
 
 export const EN_DOT11 = {
-  'Ghi nội dung mới': 'Write new content',
   'Thay bởi MT mới': 'Replaced by a newer MT',
   'Thay bởi MT{n}': 'Replaced by MT{n}',
   'Chọn PA {tenPaGon}': 'Choose {tenPaGon} PA',

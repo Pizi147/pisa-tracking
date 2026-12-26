@@ -3,7 +3,7 @@ import { badRequest, chuTuDo, nowIso, loi as loiHttp } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
 import { caseAccess } from './cases.ts';
-import { CHU_TOI_THIEU_CASE, MAU_NOI_DUNG_PA, TRAN_CHU, chuThat, coNguoiPa, coSoBuoi, ghepPa, gonMau, kiemSoBuoiPa, kiemTenPa, moTaPa, nguoiLaChuCase, soBuoiTu, tenKhac } from '../../../shared/domain/index.ts';
+import { CHU_TOI_THIEU_CASE, MAU_NOI_DUNG_PA, TRAN_CHU, chuThat, coNguoiPa, coSoBuoi, ghepPa, giongMau, gonMau, kiemSoBuoiPa, kiemTenPa, moTaPa, nguoiLaChuCase, soBuoiTu, tenKhac } from '../../../shared/domain/index.ts';
 
 /**
  * LỊCH SỬ ĐIỀU CHỈNH PHƯƠNG ÁN HỌC THUẬT (PR-S2 · S2 · rulebook §18.2 điểm 2, nguồn §7).
@@ -30,8 +30,9 @@ export type DieuChinhVao = {
   soBuoi?: unknown;
 };
 export type MatPA = { description: string | null; performer: string | null; followupDue: string | null; soBuoi: number | null; startedDate: string | null };
+type NguonSua = 'adjust' | 'confirm_edit' | 'sua_pa' | 'tiep_tuc';
 export type BanDieuChinh = {
-  id: number; on: string; source: 'adjust' | 'confirm_edit' | 'sua_pa'; by: string | null; reason: string; before: MatPA; after: MatPA;
+  id: number; on: string; source: NguonSua; by: string | null; reason: string; before: MatPA; after: MatPA;
 };
 
 /** PR-PA (§8): Số buổi mới của PA — không gửi (`undefined`) = giữ; loại không có Số buổi mà gửi số → 400; 1–60, ≥ đã dạy. */
@@ -91,7 +92,7 @@ export function moTaSauSua(iv: any, vao: { description?: string | null; ghiRoKha
 /**
  * Chuẩn hoá nội dung mới của một lần Điều chỉnh. Trường KHÔNG gửi (hoặc rỗng) = giữ nguyên bản hiện tại —
  * trừ khoá người (`performerSelf/UserId/Name`): gửi bất kỳ khoá nào = đặt lại (cả ba trống = xoá người).
- * Ném lỗi khi mô tả quá ngắn, ngày sai, người không tồn tại, hoặc KHÔNG ĐỔI GÌ (không đổi gì thì là Giữ nguyên).
+ * Ném lỗi khi mô tả quá ngắn, ngày sai, người không tồn tại, hoặc KHÔNG ĐỔI GÌ (không đổi gì thì là Tiếp tục).
  */
 export function chuanHoaDieuChinh(p: Principal, iv: any, input: DieuChinhVao | null | undefined, observedOn: string, daDay = 0): DieuChinhPA {
   const a = input ?? {};
@@ -108,7 +109,7 @@ export function chuanHoaDieuChinh(p: Principal, iv: any, input: DieuChinhVao | n
     && performerName === (iv.performer_name ?? null)
     && soBuoi === (iv.so_buoi ?? null);
   if (same) {
-    throw badRequest('Điều chỉnh thì phải đổi ít nhất một thứ: mô tả, Số buổi hoặc người thực hiện. Không đổi gì thì chọn Giữ nguyên.');
+    throw badRequest('Điều chỉnh thì phải đổi ít nhất một thứ: mô tả, Số buổi hoặc người thực hiện. Không đổi gì thì chọn Tiếp tục.');
   }
   /* Mô tả rỗng chỉ xảy ra khi KHÔNG đổi mô tả (mô tả mới phải ≥ 8 ký tự): giữ đúng bản cũ, PA chưa có mô tả thì vẫn NULL. */
   return {
@@ -116,9 +117,21 @@ export function chuanHoaDieuChinh(p: Principal, iv: any, input: DieuChinhVao | n
   };
 }
 
+/** Đợt 39b (N494): lý do của dòng lịch sử khi "Tiếp tục" mà đổi nội dung (cột `reason` NOT NULL). */
+export const LY_DO_TIEP_TUC = 'Nội dung cho đợt tới';
+/** Tiếp tục với nội dung cho đợt tới; null = không gửi hoặc chỉ khác nhãn trống (PA giữ nguyên, không ghi dòng lịch sử). PA "Khác" giữ tên. */
+export function noiDungTiepTuc(iv: any, noiDung: unknown): DieuChinhPA | null {
+  if (typeof noiDung !== 'string' || giongMau(moTaPa(iv), noiDung, MAU_NOI_DUNG_PA)) return null;
+  return { description: moTaSauSua(iv, { description: noiDung }), performerUserId: iv.performer_user_id ?? null, performerName: iv.performer_name ?? null,
+    followupDue: iv.followup_due ?? null, soBuoi: iv.so_buoi ?? null, startedDate: iv.started_date ?? null };
+}
+/** Nội dung PA lúc đang chạy kỳ của lần ghi `f`: bản cũ ở dòng lịch sử đầu tiên gắn với lần ghi hoặc ghi sau nó (`revs` của một PA, theo thứ tự ghi); không có thì bản hiện tại. */
+export const noiDungKy = (revs: readonly any[], f: { id: number; created_at: string }, hienTai: string | null): string | null =>
+  (revs.find((r) => r.followup_id === f.id || r.created_at >= f.created_at) ?? { old_description: hienTai }).old_description ?? null;
+
 /** Ghi MỘT dòng lịch sử. `iv` là dòng `case_interventions` ĐỌC TRƯỚC khi sửa (bản cũ). Trả id dòng vừa ghi. */
 export function ghiBanDieuChinh(input: {
-  iv: any; after: DieuChinhPA; source: 'adjust' | 'confirm_edit' | 'sua_pa'; reason: string; on: string;
+  iv: any; after: DieuChinhPA; source: NguonSua; reason: string; on: string;
   actorUserId: number | null; followupId: number | null;
 }): number {
   const { iv, after } = input;
@@ -140,7 +153,7 @@ export function ghiBanDieuChinh(input: {
 
 /** Điều chỉnh: đưa bản mới vào hàng chính rồi ghi lịch sử. Gọi TRONG giao dịch của `updateResult`. Dòng anh em (bổ trợ nhóm) giữ Ngày bắt đầu của mình. */
 export function apDungDieuChinh(iv: any, patch: DieuChinhPA, ctx: {
-  followupId: number; actorUserId: number | null; reason: string; on: string;
+  followupId: number; actorUserId: number | null; reason: string; on: string; source?: 'adjust' | 'tiep_tuc';
 }): number {
   db()
     .prepare(
@@ -149,7 +162,7 @@ export function apDungDieuChinh(iv: any, patch: DieuChinhPA, ctx: {
     )
     .run(patch.description, patch.performerUserId, patch.performerName, patch.followupDue, patch.soBuoi, nowIso(), iv.id);
   return ghiBanDieuChinh({
-    iv, after: { ...patch, startedDate: iv.started_date ?? null }, source: 'adjust', reason: ctx.reason, on: ctx.on, actorUserId: ctx.actorUserId, followupId: ctx.followupId,
+    iv, after: { ...patch, startedDate: iv.started_date ?? null }, source: ctx.source ?? 'adjust', reason: ctx.reason, on: ctx.on, actorUserId: ctx.actorUserId, followupId: ctx.followupId,
   });
 }
 
@@ -165,8 +178,10 @@ export const NAP_DIEU_CHINH = ['case-dieu-chinh:', `SELECT r.*, a.full_name AS a
          LEFT JOIN users nu ON nu.id = r.new_performer_user_id
         WHERE r.case_id IN (${DS_JSON})
         ORDER BY r.id`] as const;
+/** Dòng thô, theo thứ tự ghi (nhớ trong request, cùng một câu với `lichSuDieuChinhCuaCase`). */
+export const dongDieuChinhCuaCase = (caseId: number): any[] => docNhoTheoId(NAP_DIEU_CHINH[0], [caseId], NAP_DIEU_CHINH[1]).get(caseId) ?? [];
 export function lichSuDieuChinhCuaCase(caseId: number): Map<number, BanDieuChinh[]> {
-  const rows = docNhoTheoId(NAP_DIEU_CHINH[0], [caseId], NAP_DIEU_CHINH[1]).get(caseId) ?? [];
+  const rows = dongDieuChinhCuaCase(caseId);
   const out = new Map<number, BanDieuChinh[]>();
   for (const r of rows) {
     const ban: BanDieuChinh = {

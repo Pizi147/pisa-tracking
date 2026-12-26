@@ -2596,9 +2596,9 @@ export const TRAN_GHI_LO = {
   /** PR-OV4a: Khôi phục lượt (`reopenAttempt` đưa bản cất về: lượt, lịch, điểm, Case / PA / Phối hợp / tín hiệu) — lượt nặng nhất trên dữ liệu cuối run.ts. */
   khoiPhucLuot: 186,   // N239: lượt nặng nhất (161, tuần cũ đảo thứ tự MT) về "Chưa xếp lịch" + tính lại kết quả như N130 — đo 176 → 176 + 10; trước: OV-13l: đo 118 câu (273 lượt; lượt nặng nhất đưa về 12 Case — em chuyển FT → FT giữ lộ trình) → max(118 + 10, ⌈118 × 1,3⌉); trước 81 → 106
   /** OV-7b: POST /followups/:id/sua — sửa lần ghi Kết quả PA gần nhất: đảo hệ quả cũ + chạy lại `updateResult` (Kết thúc → Tiếp tục) trong một giao dịch, trả Case. */
-  suaKetQua: 97,   // N219 A5: rà A2 thêm `chuNghi` / `caseDangGiu` + `giuMatVai` ở `suaDuocCase` — main 92 / 71 → nhánh 96 / 75 câu (sửa đảo / sửa chữ, OV7b-11); đường ghi ít dùng. Trước: 95 — đo 73 câu (~40 là `caseDetail` trả về) → max(73 + 10, ⌈73 × 1,3⌉)
+  suaKetQua: 130,   // Đợt 39b (A10): chụp trước, sau của 14 bảng để hoàn tác lần sửa, đo 120 câu / 20 đến 30 lượt mạng; trước: 97. N219 A5: rà A2 thêm `chuNghi` / `caseDangGiu` + `giuMatVai` ở `suaDuocCase` — main 92 / 71 → nhánh 96 / 75 câu (sửa đảo / sửa chữ, OV7b-11); đường ghi ít dùng. Trước: 95 — đo 73 câu (~40 là `caseDetail` trả về) → max(73 + 10, ⌈73 × 1,3⌉)
   /** OV-7b: cùng đường, chỉ sửa chữ (giữ lựa chọn) — cập nhật dòng, không đảo. */
-  suaKetQuaChu: 76,   // đo 58 câu (gồm kiểm quyền PA) → max(58 + 10, ⌈58 × 1,3⌉)
+  suaKetQuaChu: 107,   // Đợt 39b: như trên, đo 97 câu; trước: 76. đo 58 câu (gồm kiểm quyền PA) → max(58 + 10, ⌈58 × 1,3⌉)
   /** OV-7b: GET /followups/:id/sua — điền sẵn form Sửa kết quả (PA như trước lần ghi, giá trị cũ, câu chặn). */
   moSuaKetQua: 18,   // đo 8 câu → max(8 + 10, ⌈8 × 1,3⌉)
   /** OV-13b: POST /interventions/:id/de-xuat-doi-pa — PA mới chờ duyệt + thẻ "Đề xuất PA" + PA gốc trỏ PA mới, trả Case. */
@@ -2749,7 +2749,8 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
   /* Đợt 28d Việc 1, đo ở prDot28d: không tăng theo số HV; `vào lần xử lý` tăng theo số HV có lần còn dở. */
   viPhamNhieu: { 'ghi': 16, 'gửi lại': 7, 'bị từ chối': 7, 'vào lần xử lý': 25 },
   /* Đợt 28d Việc 2: đổi lựa chọn = đảo lần cũ + cả `updateResult` trong một giao dịch, nên cao hơn `ketQuaPa`; 10 lượt cuối là đọc lại cả Case để trả lời. */
-  suaKetQua: { 'sửa chữ': 17, 'đảo': 27, 'đổi sang Thay': 39, 'Mini Test': 31 },
+  /* Đợt 39b (A10): +3 đến 4 lượt chụp để hoàn tác lần sửa: đọc trước (đi cùng `BEGIN`), đọc sau, ghi `ghi_dao`. Trước: 17, 27, 39, 31. */
+  suaKetQua: { 'sửa chữ': 21, 'đảo': 30, 'đổi sang Thay': 42, 'Mini Test': 35 },
   /* Đợt 45 ý 13: Hoàn tác lần ghi kết quả PA, đo ở prDot45: 18–24 (trước 55–83). */
   hoanTacKetQua: 24,
   /* Tạo việc giao tay: trần = số đo cao nhất (kèm 5 việc con). Mỗi việc con 2 lượt: id của nó phải có trước khi ghi người theo dõi, nhật ký, tin. Việc con của việc SOS, Ý thức đọc việc chính trước, trong và sau lần lưu. */

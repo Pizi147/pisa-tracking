@@ -2448,7 +2448,7 @@ check('[9.3] Hoàn thành Case: một đường duy nhất, có kết luận và
   );
 
   // Kết thúc PA (tab "Kết thúc") → lúc này mới đóng được.
-  cases.updateResult(P.coreTeacher, ivId, {
+  cases.updateResult(P.mbManager, ivId, {   // Đợt 39b: chỉ Head khép ngay
     mode: 'end', outcome: 'improved', nextStep: 'complete', soBuoi: 0,   // OV-12h: PA Tutor ghi Số buổi kỳ này
     note: 'HV nghe bắt ý tốt hơn hẳn, đã hết buổi tutor cuối',
   });
@@ -2469,7 +2469,7 @@ check('[9.3] Hoàn thành Case: một đường duy nhất, có kết luận và
     status: 'started', startedDate: demoToday(),
   }) as any;
   const iv2Id = iv2.interventions.find((i: any) => i.description === 'Nghe 30 phút mỗi ngày').id;
-  cases.updateResult(P.coreTeacher, iv2Id, {
+  cases.updateResult(P.mbManager, iv2Id, {
     mode: 'end', outcome: 'improved', nextStep: 'complete', note: 'HV đã nghe đều hơn hẳn',
   });
   assertThrows(
@@ -2527,13 +2527,13 @@ check('[9.1] Hai tab cập nhật kết quả: theo dõi tiếp thì không ph�
     () => cases.updateResult(P.coreTeacher, ivId, {
       mode: 'end', outcome: 'insufficient', nextStep: 'complete', note: 'Chưa có bài mới để nhìn',
     }),
-    /Giữ nguyên, Điều chỉnh hoặc Thay/, '"Chưa đủ dữ liệu" vẫn kết thúc được phương án',   // RKC-2c: GV giữ luật (QL vượt kèm xác nhận)
+    /cần Head duyệt/, '"Chưa đủ dữ liệu" vẫn kết thúc được phương án',   // Đợt 39b
   );
   assertThrows(
     () => cases.updateResult(P.coreTeacher, ivId, {
       mode: 'end', outcome: 'worse', nextStep: 'complete', note: 'HV kém hơn hẳn tuần trước',
     }),
-    /chỉ kết thúc được bằng/, 'Kết quả "Kém hơn" mà vẫn khép lại được',
+    /cần Head duyệt/, 'Kết quả "Kém hơn" mà vẫn khép lại được',
   );
   assertThrows(
     () => cases.updateResult(P.coreTeacher, ivId, {
@@ -7406,7 +7406,7 @@ check('PR-D · Thẻ case đã hoàn thành không còn lý do chặn nào', () 
     status: 'started', startedDate: TODAY,
   }) as any;
   const ivId = ivInfo.interventions.find((i: any) => i.description === 'Nghe 30 phút mỗi ngày (PR-D)').id;
-  cases.updateResult(P.coreTeacher, ivId, {
+  cases.updateResult(P.mbManager, ivId, {
     mode: 'end', outcome: 'improved', nextStep: 'complete', note: 'HV đã nghe đều hơn hẳn (PR-D)',
   });
   cases.closeCaseOutcome(P.mbManager, c.id, { outcome: 'improved', note: 'Đã xong, HV ổn định lại hẳn (PR-D)' });

@@ -1,7 +1,7 @@
 /** GD-20c LUOI-KET-QUA-PA (mockup ⑫ C1–C4, E3) — lưới Ghi kết quả PA theo lớp × kỳ ở Công việc. Khoá = chữ Việt trên web. */
 export const EN_GD20C_LUOI_KET_QUA = {
-  'Lưu = Giữ nguyên PA, kỳ sau hạn {han} · đổi quyết định: Mở đầy đủ': 'Save = keep the plan, next period due {han} · to change the decision: Open in full',
-  'Lưu = Giữ nguyên PA · đổi quyết định: Mở đầy đủ': 'Save = keep the plan · to change the decision: Open in full',
+  'Lưu = Tiếp tục PA, kỳ sau hạn {han} · đổi quyết định: Mở đầy đủ': 'Save = continue the plan, next period due {han} · to change the decision: Open in full',
+  'Lưu = Tiếp tục PA · đổi quyết định: Mở đầy đủ': 'Save = continue the plan · to change the decision: Open in full',
   'Có bản nháp mới hơn · {gio} · {ten}: “{chu}”': 'A newer draft exists · {gio} · {ten}: “{chu}”',
   'Thử lại {n} dòng': 'Retry {n} rows',
   'Đang lưu {n} dòng…': 'Saving {n} rows…',

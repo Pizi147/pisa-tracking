@@ -112,7 +112,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
   /* OV-7a: người gửi Sửa / Rút thẻ còn chờ; Quản lý sửa câu trả lời đã gửi. Máy chủ kiểm lại quyền. */
   const nguoiGuiSua = cho && yc.nguoiXinId != null && yc.nguoiXinId === session?.user?.id && LOAI_NGUOI_XIN_SUA.includes(yc.loai);
   /* N37: thẻ xin xoá Case / PA — người gửi chỉ Rút (lý do tuỳ chọn, không có gì để sửa). */
-  const chiRut = cho && yc.nguoiXinId != null && yc.nguoiXinId === session?.user?.id && (yc.loai === 'xin_xoa' || yc.loai === 'sua_khai_bac' || yc.loai === 'bo_buoc_sos');   // C-3 (bảng kê 25/11): thẻ Sửa cấp bậc (N70) — người gửi Rút ngay trên thẻ (máy chủ khiRut đã cho); không vào LOAI_NGUOI_XIN_SUA vì không có khiSua
+  const chiRut = cho && yc.nguoiXinId != null && yc.nguoiXinId === session?.user?.id && (yc.loai === 'xin_xoa' || yc.loai === 'sua_khai_bac' || yc.loai === 'bo_buoc_sos' || yc.loai === 'ket_thuc_pa');   // C-3 (bảng kê 25/11): thẻ Sửa cấp bậc (N70) — người gửi Rút ngay trên thẻ (máy chủ khiRut đã cho); không vào LOAI_NGUOI_XIN_SUA vì không có khiSua
   const suaTraLoiDuoc = !!yc.suaTraLoiDuoc && !laNguoiXin;
   const [moPanelSua, setMoPanelSua] = useState(false);
   const [lyDoKtd, setLyDoKtd] = useState<string>('');
@@ -446,7 +446,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
             {panel && cho && (yc.loai === 'y_thuc' || yc.loai === 'thu_hoi_y_thuc') && yc.doiTuongId != null && <KhoiDuyetYThuc measureId={yc.doiTuongId} />}
             {/* CD-GON (M4): "Nếu duyệt" lặp ý tiêu đề → mở bằng "Xem thêm" (và `title` nút Duyệt); panel vẫn có khối "Sau khi duyệt". */}
             {(biCat || moHet || (!!yc.neuDuyet && cho)) && !panel && (
-              <button type="button" className="order-last shrink-0 min-h-[44px] text-[12px] text-[color:var(--accent-strong)] hover:underline sm:min-h-0" onClick={() => setMoHet(!moHet)}
+              <button type="button" className="tai-cho order-last shrink-0 min-h-[44px] text-[12px] text-[color:var(--accent-strong)] sm:min-h-0" onClick={() => setMoHet(!moHet)}
                 aria-expanded={moHet}>{moHet ? t('Thu gọn') : t('Xem thêm')}</button>
             )}
             {/* AUDIT-1611 A2-25: đang soạn Từ chối → không hiện "Sau khi duyệt". */}

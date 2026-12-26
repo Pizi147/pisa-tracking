@@ -104,7 +104,7 @@ export async function runRkcCaseTests(t: any) {
 
   check('RKC2b-2 · Kết quả PA trên Case đã hoàn thành: sửa chữ thẳng (Case giữ xong); đổi lựa chọn → hỏi → Mở lại Case', () => thu(() => {
     const c = taoCase(moiEm()); const iv = themPa(c);
-    cases.updateResult(P.lrTeacher, iv, { ...KQ, decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
+    cases.updateResult(P.mbManager, iv, { ...KQ, decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
     cases.closeCaseOutcome(QL, c, KL);
     const f = fuMoi(iv).id;
     cases.suaKetQua(QL, f, { decision: 'end', outcome: 'improved', note: 'HV nghe số, tên riêng và ngày tháng đúng hết' });
@@ -135,7 +135,7 @@ export async function runRkcCaseTests(t: any) {
     assert(mot('SELECT started_date d FROM case_interventions WHERE id = ?', iv).d === lui, 'ngày bắt đầu trước KQ đầu');
     const sau = new Date(Date.parse(dau) + 864e5).toISOString().slice(0, 10);
     assert(loi(() => cases.suaPa(P.lrTeacher, iv, { startedDate: sau }))?.status === 400, 'sau KQ đầu → 400');
-    cases.updateResult(P.lrTeacher, iv, { ...KQ, decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
+    cases.updateResult(P.mbManager, iv, { ...KQ, decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
     cases.suaPa(P.lrTeacher, iv, { description: 'Tự học Listening — nghe chép 20 phút mỗi ngày' });
     assert(pa(iv).status === 'completed' && /20 phút/.test(mot('SELECT description d FROM case_interventions WHERE id = ?', iv).d), 'sửa PA đã kết thúc');
   }));
@@ -149,11 +149,11 @@ export async function runRkcCaseTests(t: any) {
     assert(mot('SELECT urgency FROM sos_cases WHERE id = ?', c).urgency === 'urgent', 'đổi mức được');
   }));
 
-  check('RKC2c-1 · Kết thúc PA khi "Chưa đủ dữ liệu": GV → 400 chỉ đường nhờ QL; QL → hỏi nêu luật → lưu', () => thu(() => {
+  check('RKC2c-1 · Kết thúc PA khi "Chưa đủ dữ liệu": GV → 400 cần Head duyệt; QL → hỏi nêu luật → lưu', () => thu(() => {
     const c = taoCase(moiEm()); const iv = themPa(c);
     const vao = { ...KQ, decision: 'end', outcome: 'insufficient', note: 'HV vắng hai buổi, chưa đủ bài để nhìn', decisionNote: 'Gia đình xin dừng' };
     const e = loi(() => cases.updateResult(P.lrTeacher, iv, vao));
-    assert(e?.status === 400 && /nhờ Head/.test(e.message), `GV: ${e?.status} ${e?.message}`);
+    assert(e?.status === 400 && /cần Head duyệt/.test(e.message), `GV: ${e?.status} ${e?.message}`);
     const e2 = loi(() => cases.updateResult(QL, iv, vao));
     assert(e2?.status === 409 && e2.details?.canXacNhan, `QL phải hỏi: ${e2?.status} ${e2?.message}`);
     voiXacNhan(() => cases.updateResult(QL, iv, vao));

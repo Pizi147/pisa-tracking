@@ -42,13 +42,14 @@ export async function runPrOv12eTests(t: YThucTestKit) {
     assert(dm.HAN_GAN_NGAY === 2, 'ngưỡng 2 ngày một hằng (luật hạn NHẸ HƠN)');
   });
 
-  check('OV12e-2 · Quyết định 3 nút: PA thường Giữ nguyên · Điều chỉnh · Kết thúc PA, Điều chỉnh chứa Sửa PA · Thay PA · Xin hỗ trợ QL; PA quy chế không Kết thúc; không mất lựa chọn nào', () => {
+  check('OV12e-2 · Đợt 39b: Quyết định hai nút Tiếp tục · Điều chỉnh, Điều chỉnh chứa Thay PA · Xin hỗ trợ Head · Kết thúc PA; PA quy chế không `replace`, Bổ trợ miễn phí không xin Kết thúc; không mất lựa chọn nào', () => {
     const thuong = dm.quyetDinhChoPa({ preset: false }, false);
     const n = dm.nhomQuyetDinh(thuong);
-    assert(JSON.stringify(n.tren) === JSON.stringify(['keep', 'adjust', 'end']), `tren: ${n.tren}`);
-    assert(JSON.stringify(n.dieuChinh) === JSON.stringify(['adjust', 'replace', 'ask_manager']), `dieuChinh: ${n.dieuChinh}`);
+    assert(JSON.stringify(n.tren) === JSON.stringify(['keep', 'adjust']), `tren: ${n.tren}`);
+    assert(JSON.stringify(n.dieuChinh) === JSON.stringify(['replace', 'ask_manager', 'xin_ket_thuc']), `dieuChinh: ${n.dieuChinh}`);
     const quyChe = dm.nhomQuyetDinh(dm.quyetDinhChoPa({ preset: true }, false));
-    assert(JSON.stringify(quyChe.tren) === JSON.stringify(['keep', 'adjust']) && JSON.stringify(quyChe.dieuChinh) === JSON.stringify(['adjust', 'ask_manager']),
+    assert(JSON.stringify(quyChe.tren) === JSON.stringify(['keep', 'adjust']) && JSON.stringify(quyChe.dieuChinh) === JSON.stringify(['ask_manager', 'xin_ket_thuc'])
+      && !dm.quyetDinhChoPa({ preset: true, mienPhi: true }, false).includes('xin_ket_thuc'),
       `quy chế: ${JSON.stringify(quyChe)}`);
     for (const ds of [thuong, dm.quyetDinhChoPa({ preset: true }, false)]) {
       const g = dm.nhomQuyetDinh(ds);

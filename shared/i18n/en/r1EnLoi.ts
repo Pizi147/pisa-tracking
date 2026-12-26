@@ -257,7 +257,7 @@ export const EN_R1_EN_LOI = {
   'Việc giao giáo viên phải chọn kỹ năng.': 'A teacher task needs a skill.',
   'Việc giao giáo viên phải chọn lớp.': 'A teacher task needs a class.',
   'Việc phải cùng chi nhánh với đơn vị báo cáo.': 'The task must be in the same branch as the reporting unit.',
-  'Điều chỉnh thì phải đổi ít nhất một thứ: mô tả, Số buổi hoặc người thực hiện. Không đổi gì thì chọn Giữ nguyên.': 'Adjust must change at least one thing: description, session count or who does it. To change nothing, pick Keep.',
+  'Điều chỉnh thì phải đổi ít nhất một thứ: mô tả, Số buổi hoặc người thực hiện. Không đổi gì thì chọn Tiếp tục.': 'Adjust must change at least one thing: description, session count or who does it. To change nothing, pick Continue.',
   'Đã có một đề xuất chuyển lớp của HV đang chờ Head.': 'There is already a transfer request for this student waiting for a Head.',
   'ghi': 'record',
   /* PTA #599 (3): routes/index.ts + phanTich/xuatMt.ts (đường GV) */

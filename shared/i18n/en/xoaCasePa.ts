@@ -25,7 +25,6 @@ export const EN_XOA_CASE_PA = {
   'Bạn không có quyền xoá kết quả PA này — nhờ người đã ghi hoặc Head.': 'You cannot delete this PA result — ask the person who recorded it or the Head.',
   'Chỉ Head xoá được kết quả PA.': 'Only a Head can delete PA results.',
   'Case đã hoàn thành — Mở lại Case trước khi xoá kết quả gần nhất.': 'The case is complete — reopen it before deleting the latest result.',
-  'Lần ghi này đã Thay PA — dùng Sửa kết quả để bỏ Thay PA.': 'This entry replaced the plan — use Edit result to undo the replacement.',
   'Lần ghi này có Mini Test — dùng Sửa kết quả.': 'This entry has a Mini Test — use Edit result.',
   'PA đang chờ Head trả lời — rút thẻ Chờ duyệt trước khi xoá kết quả.': 'The plan is waiting for a Head reply — withdraw the approval card before deleting the result.',
   'Chỉ Head hoặc người xoá được kết quả PA này mới khôi phục được.': 'Only a Head or someone who can delete this PA result can restore it.',
