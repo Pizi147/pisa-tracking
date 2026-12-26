@@ -1,6 +1,6 @@
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
-import { mocThuong, tutorHvMacDinh, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet, hanChuNhat } from '../../../shared/domain/index.ts';
+import { mocThuong, tutorHvMacDinh, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, tenTin, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet, hanChuNhat } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { closeCasesBySystem } from '../cases/systemClose.ts';
@@ -525,7 +525,7 @@ export function viecPhKetLuanFt(p: Principal, classId: number, ds: readonly { si
   const luc = nowIso();
   for (const u of new Set(nhan.map((n) => n.u))) if (u && u !== p.userId) {
     const cua = nhan.filter((n) => n.u === u);
-    notify({ nhom: 'viec', userId: u, kind: 'giao_viec', title: `Việc mới · ${cua.length === 1 ? cua[0].tieuDe : `Trao đổi với PH · kết luận FT · ${cua.length} HV: ${cua.map((n) => n.tieuDe.split(' · ').at(-1)).join(', ')}`}`.slice(0, 300), entityType: 'task', entityId: cua[0].id,
+    notify({ nhom: 'viec', userId: u, kind: 'giao_viec', title: `Việc mới · ${cua.length === 1 ? tenTin('van_hanh', cua[0].tieuDe) : `Trao đổi với PH · Kết luận FT · ${cua.length} HV: ${cua.map((n) => n.tieuDe.split(' · ').at(-1)).join(', ')}`}`.slice(0, 300), entityType: 'task', entityId: cua[0].id,
       dedupKey: `kl-ft:${cua[0].id}:${luc}`, duong: cua.length === 1 ? `/cong-viec?viec=mgmt:${cua[0].id}` : '/cong-viec' });
   }
   return { tao: nhan.length, dung: dung.length };

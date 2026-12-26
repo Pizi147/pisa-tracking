@@ -636,7 +636,7 @@ const EN_B_WEB = {
   'Số câu đúng là số nguyên, hoặc "-" nếu HV không làm bài.': 'Correct answers must be a whole number, or "-" if the student did not sit.',
   'Tổng số câu là số nguyên lớn hơn 0.': 'Total questions must be a whole number above 0.',
   'Nhập cả tổng số câu.': 'Enter the total questions too.',
-  'Số câu đúng ({d}) không thể lớn hơn tổng ({t}).': 'Correct answers ({d}) cannot exceed the total ({t}).',
+  'Từ 0 đến {n}': '0 to {n}',
   'HV lại không làm bài — môn này dời tiếp sang tuần sau': 'Did not sit again — this subject moves on to next week',
   'HV không làm bài — môn này dời sang tuần sau': 'Did not sit — this subject moves to next week',
   'Đã có điểm ở {x}. Xoá "-" = hết vắng, giữ lịch và điểm.': 'Scored in {x}. Clearing "-" ends the absence and keeps schedule and score.',

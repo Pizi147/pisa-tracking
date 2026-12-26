@@ -247,7 +247,7 @@ export async function runPrEnTests(t: any) {
       ['Ghi nhận vi phạm mới · MB FT 101 · 3 HV', 'Review new incidents · MB FT 101 · 3 students'],
       ['Ghi Mini Test · Vương Bảo Ngọc', 'Record Mini Test · Vương Bảo Ngọc'],
       ['Case mới sau MT2: [MT2] Reading không đạt [SOS 1] · hạn 18/09', 'New case after MT2: [MT2] Reading not passed [SOS 1] · due 18/09'],
-      ['Số câu đúng (35) không thể lớn hơn tổng (30).', 'Correct answers (35) cannot exceed the total (30).'],
+      ['Từ 0 đến 30', '0 to 30'],
       ['Đề xuất sửa lộ trình · Nguyễn Minh An', 'Change request pathway · Nguyễn Minh An'],
       ['Chữ chưa có bản Anh · Nguyễn Minh An', 'Chữ chưa có bản Anh · Nguyễn Minh An'],
       ['Nguyễn Minh An', 'Nguyễn Minh An'],

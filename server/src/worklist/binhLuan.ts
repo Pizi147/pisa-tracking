@@ -12,7 +12,7 @@
 import { DS_JSON, db, tx } from '../db.ts';
 import { can, loadPrincipal, type Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
-import { CAM_XUC, PERMISSIONS, TRAN_CHU_DAI, type CamXuc } from '../../../shared/domain/index.ts';
+import { CAM_XUC, PERMISSIONS, TRAN_CHU_DAI, tenTin, type CamXuc } from '../../../shared/domain/index.ts';
 import { requireViewClass, requireViewStudent } from '../yThuc/access.ts';
 import { headCua, headGdcnO } from './nguoiNhan.ts';
 import { gvcnCuaLop } from './theoDoiMacDinh.ts';
@@ -310,7 +310,7 @@ function apNhac(p: Principal, loai: LoaiBinhLuan, id: number, v: Cong, blId: num
   }
   const ten = p.fullName ?? 'Ai đó';
   const duongU = duongTheoNguoi(loai, id, blId, duong);
-  notifyLo(k.ids.map((u) => ({ nhom: 'viec', userId: u, kind: 'giao_viec', title: `${ten} nhắc bạn trong bình luận · ${(v.chiBl && coTheoDoi(loai) && loai !== 'van_hanh' && kinVeCon(loadPrincipal(u), loai, id)?.ten) || tieuDe}`, body: noiDung.slice(0, 160),
+  notifyLo(k.ids.map((u) => ({ nhom: 'viec', userId: u, kind: 'giao_viec', title: `${ten} nhắc bạn trong bình luận · ${(v.chiBl && coTheoDoi(loai) && loai !== 'van_hanh' && kinVeCon(loadPrincipal(u), loai, id)?.ten) || tenTin(loai, tieuDe)}`, body: noiDung.slice(0, 160),
     entityType: v.studentId ? 'student' : null, entityId: v.studentId, dedupKey: `bl:nhac:${blId}:${u}`, duong: duongU(u) })));
   return tenCua(them);
 }
@@ -496,7 +496,7 @@ function baoCamXuc(p: Principal, blId: number, loai: LoaiBinhLuan, r: { ref_id: 
   try { v = congBinhLuan(nguoiViet, loai, id); } catch (e: any) { if (e?.status === 403 || e?.status === 404) return; throw e; }
   if (loai === 'sos') v.them();   // SOS: tên việc chính nạp khi gọi `them()`
   const vh = loai === 'van_hanh' ? db().prepare('SELECT title, assignee_user_id AS pt FROM tasks WHERE id = ?').get(id) as { title: string; pt: number | null } : null;
-  const ten = vh?.title ?? ((coTheoDoi(loai) && loai !== 'van_hanh' && kinVeCon(nguoiViet, loai, id)?.ten) || v.tieuDe);
+  const ten = (vh && tenTin('van_hanh', vh.title)) ?? ((coTheoDoi(loai) && loai !== 'van_hanh' && kinVeCon(nguoiViet, loai, id)?.ten) || tenTin(loai, v.tieuDe));
   const duong = coTheoDoi(loai) ? `${duongTinViec(loai, id, vh ? vh.pt === u : !!v.pt?.includes(u), u)}&bl=${blId}` : duongTheoNguoi(loai, id, blId, duongBl(loai, id, v, blId))(u);
   notify({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${dau}${ten}`, body: (r.noi_dung || 'Ảnh').slice(0, 160),
     entityType: v.studentId ? 'student' : null, entityId: v.studentId, dedupKey: khoa, duong });

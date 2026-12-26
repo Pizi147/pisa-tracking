@@ -56,19 +56,24 @@ export const chuCau = (c: CauTin) => [c.dau.map((x) => x.chu).join(''), c.viec, 
 /** Dấu "·" và "—" đi theo mẩu trước; tên việc chỉ xuống dòng ở dấu này (`.tbc-viec > span`). */
 const TungMau = ({ chu }: { chu: string }) => <>{chu.split(/(?<= [·—]) /).map((x, i) => <Fragment key={i}>{i > 0 && ' '}<span>{x.replace(/ ([·—])$/, '\u00a0$1')}</span></Fragment>)}</>;
 
-/** Ruột một dòng: ảnh người làm + dấu (máy gửi: ô tròn có dấu; để biết: biểu tượng nhỏ) và câu. Tin góc màn dùng chung; `gon` = câu + mã lớp, và việc. */
+/** Ruột một dòng, tối đa hai hàng (N496 ⑮): việc · HV đậm, dưới là câu · lớp · hạn · lời nhắn; không có việc thì câu đứng trên. Dài thì cắt, đủ chữ ở `title` của dòng.
+ *  Ảnh người làm + dấu (máy gửi: ô tròn có dấu; để biết: biểu tượng nhỏ). Tin góc màn dùng chung; `gon` = câu + mã lớp, và việc. */
 export function ThanTin({ d, c, gon = false }: { d: DongTin; c: CauTin; gon?: boolean }) {
   const n = d.ds[0], dau = <Ic d={IC_TIN[c.bieuTuong]} />, lop = gon ? lopGon(d, c) : null, mui = d.traiDuoc && !gon && <Ic d={IC_XUONG} className="ic tbc-xuong" />;
+  const cau = c.dau.map((x, i) => (x.dam ? <b key={i} className={d.loai === 'sos' ? 'sos' : undefined}>{x.chu}</b> : x.chu));
+  const phu: CauTin['duoi'] = gon ? (lop ? [{ chu: lop }] : []) : [...c.duoi.filter((x) => !x.han), ...(c.loiNhan ? [{ chu: dich(c.loiNhan) }] : [])];
+  const han = gon ? undefined : c.duoi.find((x) => x.han);   // hạn đứng cuối hàng dưới, không bị cắt
+  const noi = phu.map((x, i) => <Fragment key={i}>{(i > 0 || !!c.viec) && ' · '}<span className={x.mau}>{x.chu}</span></Fragment>);
+  const cat = c.viec ? c.viec.lastIndexOf(' · ') : -1;   // mẩu cuối là HV hoặc lớp: tên việc dài thì cắt ở giữa, mẩu này còn đủ
   return (
     <>
       {!d.cuaBan ? <span aria-hidden className={`tbc-ico ${c.mau}`}>{dau}</span>
-        : n.ten_boi ? <span aria-hidden className="tbc-anh"><AnhNguoi id={n.boi} ten={n.ten_boi} co={40} /><em className={c.mau}>{dau}</em></span>
+        : n.ten_boi ? <span aria-hidden className="tbc-anh"><AnhNguoi id={n.boi} ten={n.ten_boi} co={28} /><em className={c.mau}>{dau}</em></span>
         : <span aria-hidden className={`tbc-anh tbc-o ${c.mau}`}>{dau}</span>}
       <span className="tbc-than">
-        <span className="tbc-cau">{c.dau.map((x, i) => (x.dam ? <b key={i} className={d.loai === 'sos' ? 'sos' : undefined}>{x.chu}</b> : x.chu))}{lop && ` · ${lop}`}{!c.viec && mui}</span>
-        {c.viec && <span className="tbc-viec"><TungMau chu={c.viec} />{mui}</span>}
-        {!gon && c.duoi.length > 0 && <span className="tbc-phu">{c.duoi.map((x, i) => <span key={i} className={x.mau}>{x.chu}</span>)}</span>}
-        {!gon && c.loiNhan && <span className="tbc-loi">{dich(c.loiNhan)}</span>}
+        {c.viec ? <span className="tbc-viec"><span>{cat < 0 ? c.viec : c.viec.slice(0, cat)}</span>{cat >= 0 && <span>{c.viec.slice(cat)}</span>}{mui}</span>
+          : <span className={`tbc-viec tbc-cau${phu.length || han ? '' : ' hai'}`}><span>{cau}</span>{mui}</span>}
+        {(c.viec || phu.length > 0 || han) && <span className="tbc-phu"><span>{c.viec && cau}{noi}</span>{han && <span>{' · '}<span className={han.mau}>{han.chu}</span></span>}</span>}
       </span>
     </>
   );
@@ -163,7 +168,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
         aria-label={`${co ? t('Bỏ đánh dấu') : t('Đánh dấu')}: ${nhanSr}`} onClick={() => { void danhDau(n); }}><Ic d={IC_DD} /></button>
     );
   };
-  /* Rê vào dòng: "24/12/26 09:32". Đặt ở cả dòng vì lúc rê, ô giờ nhường chỗ cho ✓ và đánh dấu. */
+  /* Rê vào dòng: đủ chữ của tin (dòng cắt ở hai hàng) + "24/12/26 09:32". Đặt ở cả dòng vì lúc rê, ô giờ nhường chỗ cho ✓ và đánh dấu. */
   const ngayGio = (iso: string) => thoiGianThongBao(iso, '', false);
   const motDong = (d: DongTin) => {
     const n = d.ds[0], c = cauDong(d, homNay, gioNay, tab === 'theo-doi'), nhanSr = chuCau(c), gio = gioDong(d.luc, homNay);
@@ -177,7 +182,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
     /* ✓ biến mất sau khi bấm → focus về dòng, không rơi ra ngoài hộp. */
     const tick = (e: MouseEvent<HTMLButtonElement>) => { e.currentTarget.closest('li')?.querySelector<HTMLElement>('.tbc-mo')?.focus(); void daXem(chuaXem(d)); };
     return (
-      <li key={d.khoa} title={ngayGio(d.luc)} className={`tbc-dong${d.cuaBan ? '' : ' biet'}${d.chuaDoc ? '' : ' doc'}${mo ? ' trai' : ''}`}>
+      <li key={d.khoa} title={`${nhanSr}\n${ngayGio(d.luc)}`} className={`tbc-dong${d.cuaBan ? '' : ' biet'}${d.chuaDoc ? '' : ' doc'}${mo ? ' trai' : ''}`}>
         {!d.traiDuoc && !duongThongBao(n) ? <div className="tbc-mo" tabIndex={-1}>{d.chuaDoc && <span className="sr-only">{t('Chưa đọc: ')}</span>}<ThanTin d={d} c={c} /></div>   /* N405 ⑩: tin không có trang thì không bấm được */
           : <button type="button" className="tbc-mo" aria-expanded={d.traiDuoc ? mo : undefined} aria-label={`${d.chuaDoc ? t('Chưa đọc: ') : ''}${nhanSr}, ${gio}`} onClick={bam}><ThanTin d={d} c={c} /></button>}
         <span aria-hidden className="tbc-p"><time>{gio}</time>{mot && coDd(n) ? <Ic d={IC_DD} className="ic tbc-co" /> : d.chuaDoc && <i className="cham" />}</span>
@@ -220,7 +225,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
       <HangTab<TabChuong> ariaLabel={t('Loại thông báo')} className="tbc-tabs" value={tab} onChange={(k) => { setTab(k); setTrai(null); }}
         tabs={[{ key: 'tat-ca', label: t('Tất cả') }, { key: 'theo-doi', label: t('Đang theo dõi'), so: soTheoDoi }, { key: 'danh-dau', label: t('Đã đánh dấu') }]} />
       {tb.error ? trong(IC_TIN.tam_giac, t('Chưa tải được thông báo'), t('Kiểm tra mạng rồi thử lại.'), <button type="button" className="btn" onClick={tb.reload}>{t('Thử lại')}</button>)
-        : !tb.data ? <div className="tbc-tai" role="status" aria-label={t('Đang tải')}>{[0, 1, 2, 3].map((i) => <div key={i}><i /><span><s /><s /><s /></span></div>)}</div>
+        : !tb.data ? <div className="tbc-tai" role="status" aria-label={t('Đang tải')}>{[0, 1, 2, 3].map((i) => <div key={i}><i /><span><s /><s /></span></div>)}</div>
         : !dong.length ? (tab === 'danh-dau' ? trong(IC_DD, t('Chưa đánh dấu tin nào'), t('Rê vào một tin rồi bấm Đánh dấu để giữ lại ở đây.'))
           : trong(IC_CHUONG, t('Chưa có thông báo'), t('Việc mới và người nhắc bạn sẽ hiện ở đây.')))
         : (

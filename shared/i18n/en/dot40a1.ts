@@ -5,6 +5,7 @@ export const EN_DOT40A1 = {
   'Speaking chưa ai nhận': 'Unclaimed Speaking',
   'Không tải được Thiếu điểm.': 'Could not load missing scores.',
   'Đã chấm đủ': 'All marked',
+  'Xoá {mon} khỏi {dot}': 'Remove {mon} from {dot}',
   'Mở {lop}, {tuan}: thiếu {n} bài': 'Open {lop}, {tuan}: {n} scores missing',
   'Tuần · Đợt': 'Week · Round',
   'Số bài': 'Scores',

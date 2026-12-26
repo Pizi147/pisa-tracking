@@ -166,8 +166,8 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
           onKeyDown={(e) => { if (e.key === 'Escape') setPu(null); }}>
           {pu.ds.map((d) => {
             const c = cauDong(d, homNay, gioNay);
-            if (!d.traiDuoc && !duongThongBao(d.ds[0])) return <div key={d.khoa} className="tbc-mo"><ThanTin d={d} c={c} gon={pu.ds.length > 1} /></div>;
-            return <button key={d.khoa} type="button" className="tbc-mo" aria-label={chuCau(c)} onClick={() => { void moTin(d); }}><ThanTin d={d} c={c} gon={pu.ds.length > 1} /></button>;
+            if (!d.traiDuoc && !duongThongBao(d.ds[0])) return <div key={d.khoa} className="tbc-mo" title={chuCau(c)}><ThanTin d={d} c={c} gon={pu.ds.length > 1} /></div>;
+            return <button key={d.khoa} type="button" className="tbc-mo" title={chuCau(c)} aria-label={chuCau(c)} onClick={() => { void moTin(d); }}><ThanTin d={d} c={c} gon={pu.ds.length > 1} /></button>;
           })}
           {pu.them > 0 && <button type="button" className="tbc-nut-chu" onClick={moChuong}>{t('+{n} tin nữa', { n: pu.them })}</button>}
           <button type="button" className="tbc-vuong" aria-label={t('Đóng')} title={t('Đóng')} onClick={() => setPu(null)}><Ic d={IC_DONG} /></button>
