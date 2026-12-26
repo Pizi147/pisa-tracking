@@ -25,7 +25,7 @@ Bản trên web lúc ghi log là bản deploy 25/12 02:22: có Đợt 19–21, 2
 
 ## 2. Đã làm ở lượt 1
 
-Đo trên máy chủ Turso thật chạy tại chỗ (sqld), bộ demo nhân 4 kèm lịch sử 6 bậc. 25 đường: **1.652.714 → 1.297.874 dòng (−21 %)**, nội dung trả về giống hệt.
+Đo trên máy chủ Turso thật chạy tại chỗ (sqld), bộ demo nhân 4 kèm lịch sử 6 bậc. 25 đường: **1.652.714 → 1.178.778 dòng (−29 %)**, nội dung trả về giống hệt.
 
 | Đường | Trước | Sau | |
 |---|---|---|---|
@@ -35,22 +35,27 @@ Bản trên web lúc ghi log là bản deploy 25/12 02:22: có Đợt 19–21, 2
 | Công việc · Head / GV Speaking / GVCN | 66.231 / 32.474 / 33.046 | 47.862 / 24.254 / 28.331 | −28 / −25 / −14 % |
 | Công việc "Tất cả" · Head / QT | 131.521 / 139.953 | 100.440 / 108.861 | −24 / −22 % |
 | Chấm Speaking | 46.159 | 29.527 | −36 % |
-| Học viên & Lớp · TVV / Head | 71.478 / 150.027 | 58.194 / 136.743 | −19 / −9 % |
-| Kế hoạch Test · Tổng quan · Head | 50.361 · 121.195 | 42.276 · 107.911 | −16 · −11 % |
+| Học viên & Lớp · TVV / Head / QT | 71.478 / 150.027 / 144.849 | 36.745 / 115.294 / 114.222 | −49 / −23 / −21 % |
+| Học viên & Lớp · GVCN / GV Speaking | 45.002 / 13.508 | 37.269 / 11.671 | −17 / −14 % |
+| Tổng quan · Head / QT | 121.195 / 137.680 | 86.438 / 98.613 | −29 / −28 % |
+| Kế hoạch Test · Head / GVCN | 50.361 / 13.608 | 42.276 / 11.721 | −16 / −14 % |
+| Đang theo dõi · Head | 55.601 | 54.033 | −3 % |
+| Lịch Test, TVV theo vai, Công việc TVV | 57.741 | 57.741 | không đổi |
 
 | Chỗ sửa | Đổi gì |
 |---|---|
 | `phanTich/viecDaXong.ts` | Chỉ đọc việc có thể xong trong khoảng ngày đang xem (trước: đọc mọi ngày rồi lọc) |
 | `cases/cases.ts`, `sosState.ts`, `owner.ts` | Danh sách Case đọc phương án một lần, bỏ câu con lặp |
+| `classes/hocVienLop.ts`, `worklist/metrics.ts`, `giaoVien/hoSo.ts` | Học viên & Lớp, Tổng quan, hồ sơ GV chỉ đọc **Case đang mở** (`chiMo`). Trước đọc cả Case đã đóng rồi bỏ, nên càng dùng lâu càng nặng |
 | `fasttrack/attempts.ts` | Chấm Speaking loại bài ngoài tuần / đã chấm trước khi nối bảng khác |
 | `permissions.ts`, `cases/lucHan.ts` | Câu con ghi danh đi theo HV (1–2 dòng), không quét cả lớp |
 | `worklist/mywork.ts`, `keHoach/keHoachTest.ts`, `yThuc/sosCha.ts` | MT trùng tuần, em cần xếp lại, việc chính SOS: tìm phần hiếm trước |
 | `platform/mocHeThong.ts` | Sửa lỗi trong log `[moc-quet] không nhận được lượt quét`: lượt quét bị tính là xong dù chưa chạy, kèm xoá bộ nhớ của lời gọi |
 | `platform/docTurso.ts`, `nguCanhRequest.ts`, `app.ts` | Mỗi dòng log có thêm `· Turso <lượt> lượt <ms> ms <dòng> đọc` → lần sau biết đúng đường nào chờ, đường nào đọc nhiều |
 
-**Tốc độ + compute:** không thêm câu, không thêm request, không đổi database (không migrate). Tổng thời gian câu lệnh trên máy đo giảm khoảng 11 %. Bớt được bao nhiêu giây trên web thì **chưa đo được**: phải có log của bản mới. Chắc nhất là Đã hoàn thành (311 giây một ngày).
+**Tốc độ + compute:** không thêm câu, không thêm request, không đổi database (không migrate). Bớt được bao nhiêu giây trên web thì **chưa đo được**: phải có log của bản mới. Chắc nhất là Đã hoàn thành (311 giây một ngày).
 
-**Kiểm:** `prGiamDocTurso.tests.ts` (4 phép; bản cố ý sai bị bắt) · 3.323 lời gọi, 35 tài khoản, bản cũ so bản mới: chỉ lệch đồng hồ ở `/demo/session` · check đầy đủ: xem cuối tệp.
+**Kiểm:** `prGiamDocTurso.tests.ts` (5 phép; bản cố ý sai bị bắt) · 3.323 lời gọi, 35 tài khoản, bản cũ so bản mới: chỉ lệch đồng hồ ở `/demo/session` · check đầy đủ: xem cuối tệp.
 
 ## 3. Đã thử và bỏ
 
@@ -68,13 +73,13 @@ Không cần hỏi, không đổi gì trên màn hình. Xếp theo số dòng c�
 
 | Câu | Dòng | Hướng |
 |---|---|---|
-| Danh sách Case ở Học viên & Lớp (`cases.ts`) | 94.000 / 4 lượt | Trang chỉ cần số và vài cột: tách câu đếm khỏi câu đủ cột |
-| Lượt mới nhất của từng HV (`danhGia.ts` `attemptsNewestFirstGoc`) | 82.000 / 8 lượt | Lấy lớp và tuần từ bảng đã nhớ, bỏ hai phép nối |
-| Phụ liệu Case (`phuDsCase`) | 76.000 / 7 lượt | Chỉ đọc phần màn đang mở cần |
+| Lượt mới nhất của từng HV (`danhGia.ts` `attemptsNewestFirstGoc`) | 82.000 / 8 lượt | Lấy lớp và tuần từ bảng đã nhớ, bỏ hai phép nối; chỉ đọc lượt của lộ trình đang học nếu nơi gọi không cần lộ trình cũ |
 | Chấm của Đã hoàn thành "Tất cả" | 57.000 / 5 lượt | Đọc theo tuần của khoảng xem |
 | Lịch kỹ năng theo lượt | 56.000 / 25 lượt | Gộp vào câu lượt |
+| Danh sách Case (`cases.ts`) | 51.000 / 4 lượt | Tách câu đếm khỏi câu đủ cột |
 | Đang theo dõi (`/my-work/theo-doi`) | 17.000 mỗi lượt | Đi từ dòng theo dõi của người xem |
 | `/ke-hoach-test/lop`, `/cham/lich-test` | 24.000 · 22.000 | Lọc tuần trước khi nối |
+| Nơi còn đọc cả Case đã đóng: `hocVienSos.ts`, `canHoTro.ts`, `lichThi.ts`, `xuatDanhSach.ts`, `classes.ts` | chưa đo | Thêm `chiMo` ở nơi chỉ dùng Case đang mở |
 | Gói dữ liệu Chấm Speaking 2 MB, "Tất cả" 0,8–0,9 MB | | Bỏ cột màn không dùng: bớt băng thông và phần tính |
 
 ## 5. Đợt 39 đến 44 sẽ làm tốn thêm ở đâu
@@ -107,7 +112,7 @@ Code còn đổi nhiều (Đợt 39 đến 44), nên số ở mục 2 chỉ đú
 
 | Ngưỡng đạt | |
 |---|---|
-| Tổng 25 đường cũ | ≤ 1.300.000 dòng |
+| Tổng 25 đường cũ | ≤ 1.180.000 dòng |
 | Từng đường cũ | ≤ cột "Sau" + 10 % |
 | Đường mới của Đợt 39–44 | có số đo và trần ở `tocDoDuong.ts` |
 | Nội dung trả về | 0 chỗ khác |

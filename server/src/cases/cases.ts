@@ -3153,6 +3153,8 @@ export type CaseFilters = {
   /** OV-15f: chỉ Case của các em này (xuất Excel danh sách — không đọc cả chi nhánh); ≤ 500 em một lần. */
   studentIds?: number[] | null;
   status?: string | null;
+  /** Chỉ Case chưa xong, lọc ngay trong câu: Case đã xong chỉ tăng theo thời gian, nơi chỉ đếm / liệt kê Case đang mở không phải đọc chúng. */
+  chiMo?: boolean;
   origin?: string | null;
   skill?: string | null;
   /** Hàng đợi: new | active | due | review */
@@ -3231,7 +3233,7 @@ export type MappedCase = {
  */
 function khoaDsCase(userId: number, f: CaseFilters): string {
   const fSql: Record<string, unknown> = {};
-  for (const k of ['studentId', 'studentIds', 'classId', 'branchId', 'branchIds', 'status', 'cycleId', 'origin', 'ownerUserId', 'noOwner', 'kemTam'] as const) {
+  for (const k of ['studentId', 'studentIds', 'classId', 'branchId', 'branchIds', 'status', 'cycleId', 'origin', 'ownerUserId', 'noOwner', 'kemTam', 'chiMo'] as const) {
     const v = f[k];
     if (v !== null && v !== undefined && v !== false) fSql[k] = v;
   }
@@ -3351,6 +3353,7 @@ function caseTrongPhamVi(p: Principal, f: CaseFilters): MappedCase[] {
     params.push(j, j, j);
   }
   if (f.status) { where.push('sc.status = ?'); params.push(f.status); }
+  if (f.chiMo) where.push(`sc.status != 'done'`);
   if (f.cycleId) { where.push('COALESCE(sc.cycle_id, a.cycle_id) = ?'); params.push(f.cycleId); }
   if (f.origin) { where.push('sc.origin_kind = ?'); params.push(f.origin); }
   /* Lọc theo NGƯỜI PHỤ TRÁCH — để bảng giáo viên đếm đúng trách nhiệm của từng người. */

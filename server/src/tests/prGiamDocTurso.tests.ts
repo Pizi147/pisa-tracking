@@ -4,6 +4,7 @@
  *  (2) HV có hai MT cùng tuần: câu gom trước = tính lại từng HV từ dữ liệu gốc.
  *  (3) log mỗi lời gọi có lượt mạng, ms chờ và dòng Turso đã đọc.
  *  (4) lượt quét nền gọi trong lúc gom câu đọc (`docTruoc`) không bị tính là đã quét.
+ *  (5) danh sách Case chỉ đọc Case đang mở = đọc hết rồi bỏ Case đã xong.
  */
 import { moTursoGia } from './prDot19.tests.ts';
 import { tepDbDangDung } from './banSaoDb.ts';
@@ -12,6 +13,7 @@ export async function runPrGiamDocTursoTests(t: any) {
   const { check, checkAsync, assert, conn, TODAY, P, addDays } = t;
   const vx: any = await import('../phanTich/viecDaXong.ts');
   const mw: any = await import('../worklist/mywork.ts');
+  const cs: any = await import('../cases/cases.ts');
   const dbMod: any = await import('../db.ts');
   const { HV_DANG_HOC_SQL } = await import('../students/tamDung.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -112,4 +114,18 @@ export async function runPrGiamDocTursoTests(t: any) {
       assert(quet === 1, `lần chạy thật quét ${quet} lần`);
     } finally { console.error = log; dbMod.datKetNoiChoPhepKiem(conn); gia.dong(); }
   });
+
+  check('GIAM-DOC-TURSO (5) · chỉ đọc Case đang mở (`chiMo`) = đọc hết rồi bỏ Case đã xong — mọi người × mọi chi nhánh, cùng thứ tự', thu(() => {
+    run(`UPDATE sos_cases SET status = 'done' WHERE id % 3 = 0`);
+    const cns = [undefined, ...all('SELECT id FROM branches ORDER BY id').map((r) => r.id as number)];
+    const sai: string[] = []; let mo = 0, xong = 0;
+    for (const p of nguoi) for (const branchId of cns) {
+      xoaNho(); const du = cs.listCases(p, { branchId, anSauThi: true }).rows as any[];
+      xoaNho(); const chi = cs.listCases(p, { branchId, anSauThi: true, chiMo: true }).rows as any[];
+      const mong = du.filter((c) => c.status !== 'done');
+      mo += mong.length; xong += du.length - mong.length;
+      if (JSON.stringify(mong) !== JSON.stringify(chi)) sai.push(`u${p.userId} cn ${branchId}: ${mong.length} ≠ ${chi.length}`);
+    }
+    assert(!sai.length && mo > 0 && xong > 0, `mở ${mo}, xong ${xong}, lệch: ${sai.slice(0, 4).join(' | ')}`);
+  }));
 }
