@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_b69f95c5-7172-4282-9a88-722f81904d0a` (26/12 tối nén 8 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N519** · **Đợt 55** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N520** · **Đợt 55** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -24,8 +24,8 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 ## Việc dở, theo thứ tự
 
 1. **Lượt 1 (#3578) và phần lớn lượt 2 (#3586, `484c19e63`, 26/12 22 giờ) đã vào main**: 39a-1, 39a-2, 39b-1, 39b-3, 39b-4, 39g, 40b-1, 40b-2, 49a, 49b, 51, 52, 53a, 53e, nút phẳng N515. Check 9.954 phép đạt.
-2. **39b-2, 50a-1, 39c, 39b-5, 50a-2, 53b đã vào main** (#3592, #3590, #3595, #3598). Đang chạy trên máy: 39a-3 (#3597, worktree `dot-39a-3`, nhánh `phong/dot-39a-3-ghep`, đã ghép 50a-2 và 53b), Đợt 54 (worktree `dot-54`).
-3. **Đợt tới chủ SP dán ở account khác (N514)** hoặc PTA tự mở cloud khi máy hết RAM (N513, N516). Đưa thẳng khối chữ trong chat, chỉ khi phần nó cần đã vào main. Đừng làm trùng phần đã đưa (Đợt 51 bị làm hai lần vì vậy). 50b-1 đã đưa chủ SP 27/12. Chủ SP 27/12: lượt mới, hoặc phần nào chạy được ngay, thì đưa lời giao cho phiên cloud con. Khi 39a-3 và Đợt 54 vào main: đưa 39d, 39f, 40a-1, 41b, 53c.
+2. **39b-2, 50a-1, 39c, 39b-5, 50a-2, 53b đã vào main** (#3592, #3590, #3595, #3598). Đang chạy trên máy: 39a-3 (#3597, worktree `dot-39a-3`, nhánh `phong/dot-39a-3-ghep`, đã ghép 50a-2 và 53b), Đợt 54 (worktree `dot-54`, code xong `bd45d9338`, PTA đã rà mã và quyền, chờ ghép với 39a-3 rồi kiểm chung một lượt; chỉ xung đột ở `tests/run.ts`). Câu cho chủ SP ở báo cáo cuối: "Dừng hẳn" khi nhận bàn giao Case có cần Head không (khuyên giữ như N140).
+3. **Đợt tới chủ SP dán ở account khác (N514)** hoặc PTA tự mở cloud khi máy hết RAM (N513, N516). Đưa thẳng khối chữ trong chat, chỉ khi phần nó cần đã vào main. Đừng làm trùng phần đã đưa (Đợt 51 bị làm hai lần vì vậy). 50b-1 đã đưa chủ SP 27/12. Chủ SP 27/12: lượt mới, hoặc phần nào chạy được ngay, thì đưa lời giao cho phiên cloud con. **27/12 đêm (N519):** cloud (chủ SP dán) 50b-1, 39f, 40a-1; trên máy phiên con 39d, 41b; lời giao ở `2026-12-26-sau-v75/loi-giao-luot-4.md`. 53c mở sau 39d.
 4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
 6. Luật "ba vai chỉ soi lần đầu" (N494): đã sửa K10, C23 (N517 ⑩).

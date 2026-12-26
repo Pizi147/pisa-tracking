@@ -134,6 +134,8 @@ Làm đúng bảng T1 ở `../2026-12-26-gop-y-v75/theo-doi.md` mục 3 (5 việ
 3. Khung "việc vừa giao" là của 42e, KHÔNG làm ở đây (N499 ⑧).
 4. Giữ (K11): tin gộp bấm ra từng HV ngay trong hộp · dòng gợi ý bật thông báo đẩy · "đã lưu n bài" ở hộp "Đã xong phần của bạn" · tin chỉ để đọc của 47a · đánh dấu tin · mũi cuối tin không đóng khung.
 5. Phép kiểm: danh sách tin và số gọi máy chủ không đổi; ảnh cặp trước / sau, 1440 và 1280, tối trước; tin tên dài nhất, tin gộp 20 HV, hộp rỗng; dùng bàn phím đi hết hộp.
+6. **(rà 39a-3, 27/12)** Tin MỚI gọi việc cùng tên với danh sách (`shared/domain/tenViecDu.ts`): nay chuông còn "Trao đổi với PH · Phối hợp SOS · MT2", danh sách là "Trao đổi với PH SOS MT2". Tin cũ giữ nguyên chữ. Đây là chỗ duy nhất được sửa ở máy chủ; khoá gộp tin, người nhận, số tin không đổi.
+7. **(rà 39a-3, 27/12)** Cột "Lớp của tôi" ở Công việc rộng 320 px như khung v75 (nay 480), chip xếp dọc bên phải mỗi lớp, để tên việc ở danh sách không bị cắt ("từ MB FT …" ở TVV). Chỉ đổi dáng, bấm chip vẫn lọc như nay.
 
 ### 40a · Trang Test, hộp chấm, "Chưa chấm đủ", Tổng quan
 > Chi tiết: `40a-trang-test.md`, hai PR (40a-1 trang và khối Thiếu điểm, có đổi quyền GVCN · 40a-2 ô chấm).
