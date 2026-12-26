@@ -272,8 +272,8 @@ export async function runPrDot41cTests(t: any) {
   });
 
   check('41c-6 · cột Công việc của lớp: có ở mọi tab, không gọi /my-work, thu / mở chỉ đổi khi bấm, lọc về mặc định khi sang lớp khác', () => {
-    const web = (f: string) => readFileSync(`web/src/modules/${f}`, 'utf8').replace(/\r\n/g, '\n'), trang = web('classes/ClassOverviewPage.tsx'), cot = web('classes/CotViecLop.tsx');
-    assert(!/<ThanhViecLop|thanhViec/.test(trang + web('classes/DauTrangLop.tsx')), 'dải chip cũ còn ở đầu trang');
+    const doc = (f: string) => readFileSync(`web/src/modules/${f}`, 'utf8').replace(/\r\n/g, '\n'), trang = doc('classes/ClassOverviewPage.tsx'), cot = doc('classes/CotViecLop.tsx');
+    assert(!/<ThanhViecLop|thanhViec/.test(trang + doc('classes/DauTrangLop.tsx')), 'dải chip cũ còn ở đầu trang');
     const o = trang.indexOf('<CotViecLop key={data.id}');
     assert(o > trang.indexOf('<HangTab panelId="ho-so-lop-vung"') && o < trang.indexOf('id="ho-so-lop-vung" role="tabpanel"'), 'cột đứng dưới hàng tab, ngoài vùng tab, `key` theo lớp');
     assert(/isCoreTeacher \|\| !laGvThuan\(session\?\.roles\)\) \? \{ viecCuaToi/.test(trang), 'GVCN tải `cot` cùng lượt gộp, không thêm lời gọi');
@@ -283,6 +283,40 @@ export async function runPrDot41cTests(t: any) {
     assert(/chua \|\| thu \? null : `\/classes\/\$\{classId\}\/viec-da-xong`/.test(cot), '"Đã xong" chỉ gọi khi tắt "Chưa làm"');
   });
 
+  const { daiHocVien }: any = await import('../classes/daiChuyenLop.ts');
+  const { tenViecDu }: any = await import('../../../shared/domain/index.ts');
+  const web = (f: string) => readFileSync(`web/src/modules/${f}`, 'utf8').replace(/\r\n/g, '\n');
+  check('41c-7 · thẻ chuyển lớp ở Hồ sơ HV: từng kỹ năng đã có / chờ, khớp số đã ghi', thu(() => {
+    const l = one(`SELECT l.id, l.student_id AS sid FROM lenh_chuyen_lop l JOIN classes n ON n.id = l.lop_nguon_id JOIN classes d ON d.id = l.lop_dich_id
+      WHERE l.trang_thai = 'cho' AND l.han_gvcn IS NOT NULL AND n.is_fast_track = 1 AND d.is_fast_track = 1 AND n.branch_id = ? LIMIT 1`, CN);
+    assert(l, 'dữ liệu mẫu thiếu lệnh chuyển lớp FT');
+    chay('DELETE FROM ban_giao_mon WHERE lenh_id = ?', l.id); xoaNho();
+    const truoc = daiHocVien(HEAD, l.sid).banGiao, xong = (b: any) => b.mon.filter((x: any) => x.xong).map((x: any) => x.ngan);
+    assert(truoc.mon.length === truoc.soMon && xong(truoc).length === truoc.daGhi, `trước khi ghi: ${JSON.stringify(truoc)}`);
+    for (const m of ['listening', 'reading']) chay(`INSERT INTO ban_giao_mon (lenh_id, mon, noi_dung, nguoi_ghi, ghi_luc) VALUES (?, ?, 'đã học đến bài 5', ?, ?)`, l.id, m, HEAD.userId, TODAY);
+    xoaNho();
+    const sau = daiHocVien(HEAD, l.sid).banGiao;
+    assert(xong(sau).length === sau.daGhi && xong(sau).includes('L') && xong(sau).includes('R'), `sau khi ghi L, R: ${JSON.stringify(sau)}`);
+  }));
+
+  check('41c-7b · tên việc ở Hồ sơ HV cùng tên với cột Công việc của lớp; thẻ chuyển lớp thay ba nút bàn giao ở dải', () => {
+    const cot = new Map(goi(GVCN).cot.map((x: any) => [x.key, x])), lech: string[] = [];
+    let so = 0;
+    for (const { s } of all(`SELECT student_id AS s FROM enrollments WHERE class_id = ? AND status = 'active'`, LOP)) {
+      const d = hoSo(GVCN, s);
+      for (const x of [...d.cuaBan, ...d.nguoiKhac]) {
+        const c: any = cot.get(x.key);
+        if (!c) continue;
+        so += 1;
+        const a = x.goc && tenViecDu({ ...c, tieuDe: '', phu: undefined, contextLabel: null, luot: undefined, attemptNo: null, actionLabel: x.nut, ...x.goc }), b = tenViecDu(c);
+        if (!a || a.viec !== b.viec || a.dau !== b.dau) lech.push(`${x.key}: ${JSON.stringify(a ?? x.chu)} khác ${JSON.stringify(b)}`);
+      }
+    }
+    assert(so >= 15 && !lech.length, `so ${so} việc, lệch ${lech.length}: ${lech.slice(0, 8).join(' | ')}`);
+    const khoi = web('students/hoSo/CanChuY.tsx'), dai = web('classes/DaiChuyenLop.tsx');
+    assert(/t\('Công việc'\)/.test(khoi) && !/Mở Case|Cần chú ý'\)/.test(khoi), 'khối vẫn tên cũ hoặc còn dòng Case đang mở');
+    assert(!/nutBtn\('(doc-)?ban-giao/.test(dai) && ['huy-lenh', 'doi-ngay', 'hoan-tac-chuyen'].every((k) => dai.includes(`nutBtn('${k}'`)), 'dải giữ Đổi ngày, Huỷ, Hoàn tác; nút bàn giao sang thẻ');
+  });
   check('41c-8 · việc khác với HV này: bỏ việc đang mở, bỏ HV khác; dòng nhiều HV không có; bước cùng tuyến SOS không lặp', () => {
     const ds = [v(1), v(1, { key: 'a' }), v(1, { key: 'b' }), v(1, { key: 'c' }), v(2)];
     bang(viecKhacCua(ds, ds[0]).map((x: any) => x.key), ['a', 'b', 'c'], '4 việc');

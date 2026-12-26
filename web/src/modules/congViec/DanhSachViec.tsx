@@ -539,7 +539,7 @@ function tuanDong(it: WorkItem): string | null {
   const tuan = new Set(ds.map((x) => MA_TUAN.exec(x.contextLabel ?? '')?.[1] ?? (x.tuanThi ? tuanLich(x.tuanThi) : null)));
   return tuan.size === 1 ? [...tuan][0] : null;
 }
-function dongDiem(it: WorkItem): { n: number; /** Ô kỹ năng; Đợt 50a: môn tự đặt ghi tên môn ("Toán", "Văn/Sử & Địa"), không mã `m:`. */ mon: string[] } | null {
+export function dongDiem(it: WorkItem): { n: number; /** Ô kỹ năng; Đợt 50a: môn tự đặt ghi tên môn ("Toán", "Văn/Sử & Địa"), không mã `m:`. */ mon: string[] } | null {
   if (it.group !== 'score' || !it.classCode) return null;
   const ds = laCham(it);
   const em = new Set(ds.flatMap((x) => x.emIds ?? (x.studentId !== null ? [x.studentId] : [])));
@@ -604,7 +604,7 @@ function chuO(it: WorkItem, muc: string | null, xong: ReadonlySet<string>, daXon
 }
 const TEN_KN: Record<string, string> = { L: 'Listening', R: 'Reading', W: 'Writing', S: 'Speaking', G: 'Grammar', W1: 'Writing Task 1', W2: 'Writing Task 2' };
 /** N332: việc Case tách theo W1 / W2 thì ô kỹ năng ghi W1 / W2; Case Writing chung và dòng chấm giữ W. Dòng chấm đã xong không có `kyNang` → đọc từ `kns`. */
-function kyNangO(it: WorkItem, diem: ReturnType<typeof dongDiem>): readonly string[] {
+export function kyNangO(it: WorkItem, diem: ReturnType<typeof dongDiem>): readonly string[] {
   if (it.group !== 'score' && (it.kn === 'writing1' || it.kn === 'writing2')) return [it.kn === 'writing1' ? 'W1' : 'W2'];
   /* B3-10: bàn giao môn đã xong — môn chỉ có trong tên máy chủ ("Bàn giao môn R"); ba dòng cùng lớp không giống hệt nhau. */
   return it.kyNang ?? diem?.mon ?? /^Bàn giao môn ([^·]+)/.exec(it.tieuDe)?.[1].trim().split(', ') ?? [];

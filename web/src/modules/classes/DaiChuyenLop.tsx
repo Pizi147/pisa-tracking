@@ -144,22 +144,19 @@ function DaiDoiGv({ dai, h, onMo }: { dai: DaiLop; h: string; onMo?: (id: number
   );
 }
 
-/** Hồ sơ học viên, ngay dưới dòng thông tin đầu trang: E — "Sắp chuyển" (từ lúc có lệnh) hoặc "Đã chuyển" (14 ngày sau khi chuyển). */
+/** Hồ sơ học viên, ngay dưới dòng thông tin đầu trang: E — "Sắp chuyển" (từ lúc có lệnh) hoặc "Đã chuyển" (14 ngày sau khi chuyển).
+ * 41c: phần bàn giao và nút mở phiếu ở thẻ đầu khối Công việc (`CanChuY`). */
 export function DaiHocVienChuyen({ dai, homNay, onLam }: {
   dai: DaiHocVien | null; homNay: string | null; onLam: (viec: DaiHocVien['nut'][number] | 'doi-ngay') => void;
 }) {
   if (!dai) return null;
   const h = homNay ?? '';
-  const bg = dai.banGiao;
   const nutBtn = (k: Parameters<typeof onLam>[0], nhan: string) => (
     <button key={k} type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onLam(k)}>{nhan}</button>
   );
   const nut = [
-    dai.nut.includes('ban-giao') ? nutBtn('ban-giao', t('Bàn giao')) : null,
-    dai.nut.includes('ban-giao-mon') && dai.mon ? nutBtn('ban-giao-mon', t('Bàn giao môn {mon}', { mon: dai.mon.ngan })) : null,
     coDoiNgay(dai) ? nutBtn('doi-ngay', t('Đổi ngày')) : null,
     dai.nut.includes('huy-lenh') ? nutBtn('huy-lenh', dich(CHU_CHUYEN_LOP.huy)) : null,
-    dai.nut.includes('doc-ban-giao') ? nutBtn('doc-ban-giao', t('Đọc bàn giao')) : null,
     dai.nut.includes('hoan-tac-chuyen') ? nutBtn('hoan-tac-chuyen', t('Hoàn tác chuyển lớp')) : null,   // N273 c13: lệnh Chuyển ngay
   ].filter(Boolean);
   if (dai.loai === 'cho-duyet') {
@@ -176,15 +173,12 @@ export function DaiHocVienChuyen({ dai, homNay, onLam }: {
         {dai.loai === 'sap' ? (
           <>
             {lopDen} · {dai.tuDuyet ? t('Tự duyệt · quá hạn') : t('quyết định của {ai}', { ai: dai.nguoiRaLenh ?? t('Head') })}{dai.mt0Tuan && ` · MT0 ${tuanLich(dai.mt0Tuan, h)}`}
-            {bg && <> · {t('Bàn giao:')} {bg.daXacNhan ? t('GVCN đã xác nhận') : t('đã có {a}/{b} môn', { a: bg.daGhi, b: bg.soMon })}{!bg.daXacNhan && bg.hanGvcn && <> · <Han loai="viec-van-hanh" han={bg.hanGvcn} /></>}</>}
           </>
         ) : (
           <>
             {/* OV-13l: chuyển "Ngay hôm nay" (giữa tuần) → ghi ngày chuyển, không mã tuần. */}
             {dai.tuan && mondayOfDate(dai.tuan) !== dai.tuan ? t('Từ {lop} · {ngay}', { lop: dai.lopNguon.code, ngay: thuNgay(dai.tuan, h) })
               : t('Từ {lop} tuần {tuan}', { lop: dai.lopNguon.code, tuan: tuanLich(dai.tuan, h) })}
-            {bg?.daXacNhan && <> · {t('bàn giao của {ai}, xác nhận {ngay}', { ai: bg.nguoiXacNhan ?? t('GVCN'), ngay: ngayNgan(bg.ngayXacNhan) })}</>}
-            {bg && !bg.daXacNhan && <> · {t('GVCN chưa xác nhận bàn giao')}</>}
           </>
         )}
       </Dai>

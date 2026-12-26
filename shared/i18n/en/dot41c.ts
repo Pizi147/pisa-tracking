@@ -6,5 +6,7 @@ export const EN_DOT41C = {
   'Của bạn': 'Yours',
   'Người khác': 'Others',
   'Chưa tải được công việc.': 'Could not load tasks.',
+  '✓ Đã bàn giao': '✓ Handed over',
+  'đã có': 'done',
   'Việc khác với HV này · {n}': 'Other tasks for this student · {n}',
 } satisfies Record<string, Dich>;

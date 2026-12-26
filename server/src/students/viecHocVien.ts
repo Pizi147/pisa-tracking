@@ -21,7 +21,7 @@ import { nguoiO, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { docListAttempts } from '../fasttrack/attempts.ts';
 import type { SauThiEm } from '../loTrinh/thiThat.ts';
-import { duongHoSoHocVien, hanKqThiThat, quaHanBaoPh } from '../../../shared/domain/index.ts';
+import { duongHoSoHocVien, hanKqThiThat, ngay, nhanDotNgan, quaHanBaoPh } from '../../../shared/domain/index.ts';
 import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
 import { gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { dongViecGiao, ganGio, giaoCuaDong, viecGiaoChoToi } from '../worklist/giaoViec.ts';
@@ -30,6 +30,10 @@ import { kem, type Bien } from '../../../shared/i18n/index.ts';
 /** Độ gấp của hạn (V22) — MỘT hàm cho mọi dòng việc của hồ sơ; `quaHan` ép đỏ khi nguồn đã có cờ quá hạn riêng (ô Nhập điểm). */
 const gapCua = (han: string | null, today: string, quaHan = false): ViecHocVien['gap'] =>
   quaHan || (han && han < today) ? 'qua-han' : !han ? null : han <= addDays(today, HAN_GAN_NGAY) ? 'gan' : 'chua';
+
+const TRUONG_GOC = ['tieuDe', 'phu', 'contextLabel', 'actionLabel', 'reason', 'kind', 'luot', 'attemptNo', 'tuanThi', 'ten', 'loaiPa', 'loaiBaoPh', 'noiDung', 'nhomChuyenLop', 'nguoiHoi', 'classCode', 'kyNang', 'kns', 'kn', 'chonBuoc', 'conTong', 'conXong'] as const;
+export type GocViec = Partial<Record<(typeof TRUONG_GOC)[number], any>>;
+const gocCua = (v: any): GocViec => Object.fromEntries(TRUONG_GOC.filter((k) => v[k] != null).map((k) => [k, v[k]]));
 
 export type ViecHocVien = {
   /** Đúng khoá của `myWork` (Q2) — phép kiểm so hai đường theo khoá. Việc "chờ Quản lý duyệt" không có ở Công việc → khoá `cho-duyet:…`. */
@@ -59,6 +63,8 @@ export type ViecHocVien = {
   cuaBan: boolean;
   /** 41c: tầng ở khối Công việc của người thấy việc cả lớp — của bạn · GV bộ môn · TVV · Head · BPXL xếp lịch · GĐCN họp. */
   tang: 'ban' | 'gv' | 'tvv' | 'head' | 'xep-lich' | 'gdcn';
+  /** 41c: phần của dòng Công việc mà `tenViecDu` đọc — khối ở Hồ sơ HV gọi việc cùng một tên với Công việc, cột việc của lớp (N493). */
+  goc?: GocViec;
   /** Nút động từ + chỗ mở (Ngăn Case / tab Ý thức / trang bàn giao). */
   nut: string;
   mo: { loai: 'case'; caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'xac-nhan' | 'xac-nhan-pa' | 'them-pa' }
@@ -142,7 +148,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   const bt: ViecHocVien[] = (n.choBuocTiep === false ? [] : viecBuocTiep(nhin, { today, branchId: null, studentId: sid, tatCa: tatCaTvv })).flatMap((v): ViecHocVien[] => {
     /* UI-HO-SO-HV (nợ #515): câu bắt đầu bằng động từ như mọi việc — "Chọn bước tiếp · OVR 6.5 · Đạt Target" (không "Đã xong · …"). */
     const kq = String(v.contextLabel ?? '').replace(new RegExp(`^${CHU_DA_XONG}( · )?`), '');   // contextLabel = nhanDaXong(…) [· đã gia hạn]
-    const dong = { key: v.key, loai: 'buoc-tiep' as const, chu: kq ? `Chọn bước tiếp · ${kq}` : 'Chọn bước tiếp', ...(kq ? { khoa: 'Chọn bước tiếp · {kq}', bien: { kq } } : {}), kyNang: null, caseId: null, paId: null, han: v.due,
+    const dong = { key: v.key, goc: gocCua(v), loai: 'buoc-tiep' as const, chu: kq ? `Chọn bước tiếp · ${kq}` : 'Chọn bước tiếp', ...(kq ? { khoa: 'Chọn bước tiếp · {kq}', bien: { kq } } : {}), kyNang: null, caseId: null, paId: null, han: v.due,
       nut: 'Chọn bước tiếp ›', mo: { loai: 'duong' as const, href: v.href } };
     if (!v.mine) { ds.push({ ...dong, tone: 'info', nguoiId: v.ownerId }); return []; }
     return [{ ...dong, ...mucHanSt('buoc_tiep', v.cycleId, v.due), nguoi: { id: p.userId, ten: p.fullName, vai: null }, cuaBan: true, tang: 'ban' }];
@@ -157,7 +163,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     ? chuKhung(nhin, tatCaTvv, 'thi_that', st.cycleId, chuViecTvv(nhin, sid, tvvCuaEm([sid]).get(sid) ?? null, tatCaTvv, cnEm)) : null;
   if (st && chuTt && (!chuTt.mine || st.coTheNhap)) {
     const hanTt = hanKqThiThat(st.ngayThi, chuTt.han);   // PR-B (rà #2505 (6)): một hàm hạn với Công việc
-    const dong = { key: `thi_that:${st.cycleId}`, loai: 'thi-that' as const, chu: 'Cập nhật kết quả thi thật', kyNang: null, caseId: null, paId: null, han: hanTt, nut: 'Cập nhật kết quả thi thật ›',
+    const dong = { key: `thi_that:${st.cycleId}`, goc: st.ngayThi ? { contextLabel: ngay(st.ngayThi) } : {}, loai: 'thi-that' as const, chu: 'Cập nhật kết quả thi thật', kyNang: null, caseId: null, paId: null, han: hanTt, nut: 'Cập nhật kết quả thi thật ›',
       mo: { loai: 'duong' as const, href: duongHoSoHocVien(sid, { loTrinh: st.cycleId, viec: 'thi-that' }) } };
     if (chuTt.mine) bt.push({ ...dong, ...mucHanSt('thi_that', st.cycleId, hanTt), nguoi: { id: p.userId, ten: p.fullName, vai: null }, cuaBan: true, tang: 'ban' });
     else ds.push({ ...dong, tone: 'info', nguoiId: chuTt.ownerId });
@@ -175,21 +181,22 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   const { choNhan, paChoNhan } = caseDangGiu();   // N140: Case bàn giao đang chờ người nhận chọn — việc "Nhận Case" thay các bước của Case, như Công việc
   for (const { r, c } of cases) {
     const kn: string = r.label;
-    const nhan = choNhan.get(c.id);
+    const nhan = choNhan.get(c.id), luot = c.attempts?.[0];   // lượt sinh Case; Case tự tạo không có
+    const goc: GocViec = luot ? { contextLabel: nhanDotNgan(luot.attemptKind, luot.attemptNo), tuanThi: luot.week } : { ten: 'Case tự tạo' };
     if (nhan) {
-      ds.push({ key: `nhan_case:${c.id}`, loai: 'nhan-case', ...kem('Nhận Case {kn}', { kn }), kyNang: r.category, caseId: c.id, paId: null, han: nhan.han, tone: 'info', nguoiId: nhan.nguoiMoi,
+      ds.push({ key: `nhan_case:${c.id}`, goc: {}, loai: 'nhan-case', ...kem('Nhận Case {kn}', { kn }), kyNang: r.category, caseId: c.id, paId: null, han: nhan.han, tone: 'info', nguoiId: nhan.nguoiMoi,
         nut: 'Nhận Case', mo: { loai: 'case', caseId: c.id } });
     }
     const v = nhan ? null : c.viecTiep as { chu: string; han: string | null } | null;
     /* OV-12c: Progress "Xác nhận Case" (một bước); Case MT chưa mô tả → "Mô tả Case" (MO-TA-CASE, N8). */
     const xn = !nhan && !!c.sos?.awaitingCause;   // N355 ③: Case đang theo PA bổ trợ sau Final vẫn còn việc Xác nhận Case
     if (xn || v?.chu === 'Mô tả Case') {
-      ds.push({ key: `${xn ? 'cause' : 'ghi_nhan_xet'}:${c.id}`, loai: 'nguyen-nhan', ...(xn ? kem('Xác nhận Case {kn}', { kn }) : kem('Mô tả Case {kn}', { kn })), kyNang: r.category, caseId: c.id, paId: null,
+      ds.push({ key: `${xn ? 'cause' : 'ghi_nhan_xet'}:${c.id}`, goc, loai: 'nguyen-nhan', ...(xn ? kem('Xác nhận Case {kn}', { kn }) : kem('Mô tả Case {kn}', { kn })), kyNang: r.category, caseId: c.id, paId: null,
         han: xn ? c.sos.dueOn : v!.han, tone: 'info', nguoiId: c.ownerId ?? null, nut: xn ? 'Xác nhận Case' : v!.chu, mo: { loai: 'case', caseId: c.id, viec: 'xac-nhan' } });   // Ngăn Case mở đúng khối theo trạng thái
     }
     /* PR-S6F-b (Q5): Case chưa có PA → "Thêm PA" của người phụ trách Case; khoá `support:{caseId}` như Công việc (nhóm no_plan), hạn = hạn lập PA. */
     if (v?.chu === CHU_THEM_PA) {
-      ds.push({ key: `support:${c.id}`, loai: 'de-ra-pa', ...kem('Thêm PA {kn}', { kn }), kyNang: r.category, caseId: c.id, paId: null,
+      ds.push({ key: `support:${c.id}`, goc, loai: 'de-ra-pa', ...kem('Thêm PA {kn}', { kn }), kyNang: r.category, caseId: c.id, paId: null,
         han: v.han, tone: 'info', nguoiId: c.ownerId ?? null, nut: CHU_THEM_PA, mo: { loai: 'case', caseId: c.id, viec: 'them-pa' } });
     }
     if (v?.chu === 'Chờ Head duyệt · không theo dõi') {
@@ -201,17 +208,17 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
       /* P1 G2-02: Case chờ QL duyệt "không theo dõi" — việc ở Quản lý, không giao Xác nhận PA (cùng `viecTiepCuaCase` và `mywork.ts` `CO_THE_KHONG_THEO_DOI`). */
       if (pl.choXacNhan && c.sos?.hasCause && !c.sos?.choDuyetKhongTheoDoi) {
         const chon = !!v?.chu.startsWith('Chọn PA');   // N331: Case còn PA đang chạy
-        ds.push({ key: `xnpa:${pl.id}`, loai: 'xac-nhan-pa', ...kem(chon ? 'Chọn PA {pa} · {kn}' : 'Xác nhận PA {pa} · {kn}', { pa: pl.name, kn }), kyNang: r.category, caseId: c.id, paId: pl.id,
+        ds.push({ key: `xnpa:${pl.id}`, goc: chon ? { ...goc, tieuDe: 'Chọn PA' } : goc, loai: 'xac-nhan-pa', ...kem(chon ? 'Chọn PA {pa} · {kn}' : 'Xác nhận PA {pa} · {kn}', { pa: pl.name, kn }), kyNang: r.category, caseId: c.id, paId: pl.id,
           han: c.sos?.dueOn ?? null, tone: 'info', nguoiId: c.ownerId ?? null, nut: chon ? 'Chọn PA' : 'Xác nhận PA', mo: { loai: 'case', caseId: c.id, paId: pl.id, viec: 'xac-nhan-pa' } });
       }
       /* N71: PA tự tạo trong hạn GV cũ — việc của Người dạy cũ, hạn thứ Ba tuần sau ngày chuyển (cùng Công việc 2b'); chủ Case mới chưa có việc này. */
       if (pl.gvCu) {
-        ds.push({ key: `action:${pl.id}`, loai: 'ghi-ket-qua', ...kem('Ghi kết quả PA · {kn}', { kn }), the: [{ chu: `PA ${pl.name}` }],
+        ds.push({ key: `action:${pl.id}`, goc, loai: 'ghi-ket-qua', ...kem('Ghi kết quả PA · {kn}', { kn }), the: [{ chu: `PA ${pl.name}` }],
           kyNang: r.category, caseId: c.id, paId: pl.id, han: pl.gvCu.han, tone: 'info', nguoiId: pl.gvCu.nguoiId,
           nut: 'Ghi kết quả PA', mo: { loai: 'case', caseId: c.id, paId: pl.id, viec: 'ghi-ket-qua' } });
       } else if (chayDuoc(pl) && !(pl.lanCuoi && pl.id === choMini)) {
         const cuoi = !!pl.lanCuoi;
-        ds.push({ key: `action:${pl.id}`, loai: 'ghi-ket-qua',
+        ds.push({ key: `action:${pl.id}`, goc, loai: 'ghi-ket-qua',
           /* U02 dòng 3, 8: tên việc nói kỹ năng ("Ghi kết quả PA · Writing Task 2"), kỳ + PA thành thẻ phụ; nút cùng tên việc (không nút trần "Kết quả"). */
           ...(cuoi ? kem('Ghi kết quả cuối · {kn}', { kn }) : kem('Ghi kết quả PA · {kn}', { kn })),
           the: [...(cuoi ? [] : [kem('Kỳ {ky}', { ky: kyGhiKetQua(pl.actionDue, today, pl.ky) })]), { chu: `PA ${pl.name}` }],
@@ -237,13 +244,13 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
       if (u == null || (!giuLop && u !== p.userId)) continue;   // GVCN lớp khác: chỉ việc mình giữ lúc hạn
       for (const r of e.viec) {
         const v = dongViecGiao(r, today, u === -2 ? p.userId : u, true);
-        ds.push({ key: v.key, loai: 'phoi-hop-sos', chu: l.ten, kyNang: null, caseId: null, paId: null, viecId: r.id,
+        ds.push({ key: v.key, goc: gocCua(v), loai: 'phoi-hop-sos', chu: l.ten, kyNang: null, caseId: null, paId: null, viecId: r.id,
           han: v.due, tone: 'info', nguoiId: u, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
       }
     }
     for (const r of giaoPh) {
       const v = dongViecGiao(r, today, r.phu_trach_id, r.phu_trach_id === p.userId);
-      ds.push({ key: v.key, loai: 'phoi-hop-sos', chu: v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null, viecId: r.id,
+      ds.push({ key: v.key, goc: gocCua(v), loai: 'phoi-hop-sos', chu: v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null, viecId: r.id,
         han: v.due, tone: 'info', nguoiId: r.phu_trach_id, nut: 'Mở', mo: { loai: 'tab', tab: 'y-thuc', sub: 'phoi-hop' } });
     }
     /* N206 Q3 (chủ SP 11/12): việc chính "SOS · {HV}" không còn dòng một mình khi người giữ hết việc con — như Công việc (chỉ ở Đang theo dõi). */
@@ -253,14 +260,14 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   const coGio = <T extends Parameters<typeof ganGio>[0]>(x: T) => { ganGio(x, today); return x; };   // N326: trước khi gộp
   for (const v of gomBaoPhTheoEm(coGio(nguon.baoPh()))) {   // N223: mỗi em một việc
     const tvv = v.group === 'phoi_hop_tvv';
-    ds.push({ key: v.key, loai: tvv ? 'phoi-hop-tvv' : 'bao-ph-yt', chu: tvv ? 'Trao đổi với PH · Meeting CX/GĐCN' : v.phu ?? v.tieuDe, kyNang: null, caseId: null, paId: null,
+    ds.push({ key: v.key, goc: gocCua(v), loai: tvv ? 'phoi-hop-tvv' : 'bao-ph-yt', chu: tvv ? 'Trao đổi với PH · Meeting CX/GĐCN' : v.phu ?? v.tieuDe, kyNang: null, caseId: null, paId: null,
       viecId: v.viecId ?? undefined, han: v.due, gio: v.gio, tone: 'info', nguoiId: v.ownerId, nut: v.actionLabel === TEN_GAN_TVV ? TEN_GAN_TVV : tvv ? 'Ghi KQ' : 'Ghi báo PH', tamDung: !!v.choGvSua,
       mo: { loai: 'tab', tab: 'y-thuc', ...(tvv ? { sub: 'phoi-hop' as const } : {}) } });
   }
   /* P1-04 (B2-07): Bổ sung hồ sơ thiếu — người giữ như Công việc (`chuViecTvv`: TVV của em, chưa có TVV → QL), khoá dòng tổng của người giữ (`bo-sung-ho-so:{người}`). */
   const chuBs = n.boSung?.thieu.length ? chuKhung(nhin, true, 'bo_sung_ho_so', sid, chuViecTvv(nhin, sid, n.boSung.tvv, true, cnEm)) : null;   // LPB-1 (rà #2280 P1-1)
   if (chuBs) {
-    ds.push({ key: `bo-sung-ho-so:${chuBs.ownerId ?? 'ql'}:${n.lopId ?? 0}`, loai: 'bo-sung',   // d26: khoá dòng (người × lớp) như Công việc
+    ds.push({ key: `bo-sung-ho-so:${chuBs.ownerId ?? 'ql'}:${n.lopId ?? 0}`, goc: { reason: n.boSung!.thieu.join(' · ') }, loai: 'bo-sung',   // d26: khoá dòng (người × lớp) như Công việc
       chu: 'Bổ sung hồ sơ', the: n.boSung!.thieu.map((chu) => ({ chu })), kyNang: null, caseId: null, paId: null,
       han: chuBs.han ?? null, tone: 'info', nguoiId: chuBs.ownerId, nut: 'Bổ sung hồ sơ', mo: { loai: 'duong', href: duongHoSoHocVien(sid) } });
   }
@@ -270,7 +277,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   /* N131: việc = lần ghi cuối Kết quả PA, từ ngày buổi cuối — cùng điều kiện `MINI_TEST_TOI_LUOT_SQL` (Công việc, bảng lớp). */
   if (mt && mt.tyLe === null && !mt.khongLam && mt.ngayDuKien <= today && !board.rows.some((r) => r.cases.some((c: any) => c.id === mt.caseId && c.sauThi))) {
     const gv = mt.gv ?? -1;
-    ds.push({ key: `minitest:${mt.id}`, loai: 'mini-test', chu: 'Kết quả PA · bổ trợ miễn phí', kyNang: null, caseId: mt.caseId, paId: mt.paId,
+    ds.push({ key: `minitest:${mt.id}`, goc: { loaiPa: 'bo_tro_mien_phi' }, loai: 'mini-test', chu: 'Kết quả PA · bổ trợ miễn phí', kyNang: null, caseId: mt.caseId, paId: mt.paId,
       han: mt.han, tone: 'info', nguoiId: gv, nut: 'Kết quả PA',
       mo: mt.caseId ? { loai: 'case', caseId: mt.caseId, paId: mt.paId ?? undefined, viec: 'ghi-ket-qua' } : null });
   }
@@ -282,7 +289,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     const ke = nhanLoaiXuLy(em.keTiep.kind);
     /* N246: chỉ vi phạm chờ GVCN quyết → "Ghi nhận / Xử lý vi phạm" (động từ đầu như mọi việc đầu hồ sơ; nút cùng chữ); có bắt buộc → chữ cũ. Hạn = min(bắt buộc, chờ quyết). */
     const bb = em.soBatBuoc > 0;
-    ds.push({ key: `yt_xu_ly:${sid}`, loai: 'y-thuc', ...(bb ? kem('Xác nhận xử lý Ý thức · {ke}', { ke }) : kem('Ghi nhận / Xử lý vi phạm ({n})', { n: em.soMoi })),
+    ds.push({ key: `yt_xu_ly:${sid}`, goc: { phu: `GV ghi ${bb ? em.soBatBuoc : em.soMoi} vi phạm`, actionLabel: bb ? 'Xác nhận xử lý' : 'Ghi nhận / Xử lý' }, loai: 'y-thuc', ...(bb ? kem('Xác nhận xử lý Ý thức · {ke}', { ke }) : kem('Ghi nhận / Xử lý vi phạm ({n})', { n: em.soMoi })),
       kyNang: null, caseId: null, paId: null,
       han: em.hanXl, tone: 'warn', nguoiId: giuYt?.get(`x:${sid}`) ?? em.gvcnId, nut: bb ? 'Xác nhận xử lý' : 'Ghi nhận / Xử lý', mo: { loai: 'tab', tab: 'y-thuc' } });
   }
@@ -305,7 +312,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
      `viecHoiTinhHinhCuaToi`), cùng khoá → hai nơi không lệch; việc xong thì nguồn không còn trả. Chỉ đọc đúng em này (thêm ~2 câu). */
   for (const v of nguon.nhapDiem()) {
     const nhieu = (v.soBai ?? 0) > 1;
-    ds.push({ key: v.key, loai: 'nhap-diem', chu: 'Nhập điểm',
+    ds.push({ key: v.key, goc: gocCua(v), loai: 'nhap-diem', chu: 'Nhập điểm',
       the: [...(v.kns ?? []).map((k) => ({ chu: tenMon(n.chuongTrinh, k) })), ...(v.contextLabel ? [{ chu: v.contextLabel }] : []),
         ...(nhieu ? [kem('{n} bài', { n: v.soBai! })] : [])],
       kyNang: v.kn ?? null, caseId: null, paId: null, han: v.due, tone: 'info', quaHan: v.urgency === 'overdue', nguoiId: v.ownerId, nut: 'Nhập điểm',
@@ -313,7 +320,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   }
   for (const v of nguon.tinhHinh()) {
     const hoi = String(v.due ? addDays(v.due, -2) : '');   // hạn = ngày hỏi + 2 (`hanHoiTinhHinh`)
-    ds.push({ key: v.key, loai: 'tinh-hinh', chu: 'Trả lời tình hình', the: [{ chu: 'TVV hỏi' }, ...(hoi ? [{ chu: `${hoi.slice(8, 10)}/${hoi.slice(5, 7)}` }] : [])],
+    ds.push({ key: v.key, goc: gocCua(v), loai: 'tinh-hinh', chu: 'Trả lời tình hình', the: [{ chu: 'TVV hỏi' }, ...(hoi ? [{ chu: `${hoi.slice(8, 10)}/${hoi.slice(5, 7)}` }] : [])],
       kyNang: null, caseId: null, paId: null, han: v.due ?? null, tone: 'info', nguoiId: v.ownerId, nut: 'Trả lời',
       mo: v.viecId ? { loai: 'tinh-hinh', viecId: v.viecId, cauHoi: String(v.reason ?? '') } : { loai: 'duong', href: v.href } });
   }
@@ -328,7 +335,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     const hien = ds.find((x) => x.key === v.key);
     if (hien) { if (v.mine) hien.nguoiId = p.userId; continue; }
     if (coKhoa.has(v.key)) continue;
-    ds.push({ key: v.key, loai: LOAI_GIAO_HV[v.group] ?? 'phoi-hop-sos', chu: v.group === 'mgmt' ? v.tieuDe : v.phu ?? v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null, viecId: v.viecId ?? undefined, xuLyId: v.xuLyId ?? undefined, phoiHopId: v.phoiHopId ?? undefined,
+    ds.push({ key: v.key, goc: gocCua(v), loai: LOAI_GIAO_HV[v.group] ?? 'phoi-hop-sos', chu: v.group === 'mgmt' ? v.tieuDe : v.phu ?? v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null, viecId: v.viecId ?? undefined, xuLyId: v.xuLyId ?? undefined, phoiHopId: v.phoiHopId ?? undefined,
       han: v.due, gio: v.gio, tone: 'info', nguoiId: v.mine ? p.userId : v.ownerId, nut: v.actionLabel, tamDung: !!v.choGvSua,   // TL-1 (rà #1927 lần 2): Trao đổi với PH đã giao, đang chờ GV sửa
       mo: v.group === 'mgmt' ? { loai: 'duong', href: v.href }
         : v.group === 'yt_hoi_tinh_hinh' && v.viecId ? { loai: 'tinh-hinh', viecId: v.viecId, cauHoi: String(v.reason ?? '') }

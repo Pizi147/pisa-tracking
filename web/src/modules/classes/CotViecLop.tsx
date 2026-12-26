@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LOAI_HAN_CUA_VIEC, NHOM_VIEC_LABEL, bacDu, chiaKhoi, chuDuTen, demBai, demKhoi, donViDem, dongKhoi, laCham, laChaSos, locKhoi, oLocKhoi, tenViecDu, type LocKhoi, type NhomViec } from '@shared/domain/index.ts';
+import { LOAI_HAN_CUA_VIEC, NHOM_VIEC_LABEL, bacDu, chiaKhoi, chuDuTen, chuTenViec, demBai, demKhoi, donViDem, dongKhoi, laCham, laChaSos, locKhoi, oLocKhoi, tenViecDu, type LocKhoi, type NhomViec } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -12,6 +12,7 @@ import { OChonThuong } from '../../ui/OChonThuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
+import { dongDiem, kyNangO } from '../congViec/DanhSachViec.tsx';
 import { TenGon } from '../congViec/TenGon.tsx';
 import { ViecCungHv } from '../congViec/ViecKhacHv.tsx';
 import { duongDoiTrang, lamTaiCho, moCaDong, moSangTest } from '../congViec/lamTaiCho.ts';
@@ -88,7 +89,7 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
           <span className="lcv-ten">{v.viec && bacDu(v.viec)}{v.dau && ` ${bacDu(v.dau)}`}{cham && v.nhat && ` · ${v.nhat}`}</span>
           {it.xong ? <span className="lcv-xong"><span aria-hidden>✓</span> {ngayHan(it.xong)}</span> : <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} gio={it.gio} />}
           <span className="lcv-phu">
-            <span className="lcv-hv"><span>{doi}</span>{mor && <MuiChev mo={moRa} />}{it.kyNang?.map((k) => <span key={k} className="cv-kn">{k}</span>)}</span>
+            <span className="lcv-hv"><span>{doi}</span>{mor && <MuiChev mo={moRa} />}{kyNangO(it, dongDiem(it)).map((k) => <span key={k} className="cv-kn">{k}</span>)}</span>
             {ai && <span className="lcv-ai"><TenGon ten={ai} /></span>}
           </span>
         </button>
@@ -123,7 +124,7 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
       )}
       {mo && (
         <ViecCungHv.Provider value={{ ds: viec, mo: (it) => setMo({ it, ds: [], truoc: mo }) }}>
-          <QuayLaiPanel.Provider value={mo.truoc ? { nhan: bacDu(chuDuTen(tenViecDu(mo.truoc.it))), khoa: mo.truoc.it.key, onClick: () => setMo(mo.truoc!) } : null}>
+          <QuayLaiPanel.Provider value={mo.truoc ? { nhan: bacDu(chuTenViec(tenViecDu(mo.truoc.it))), khoa: mo.truoc.it.key, onClick: () => setMo(mo.truoc!) } : null}>
             <DemViecPanel.Provider value={i >= 0 ? { i: i + 1, n: mo.ds.length, nhan: t('Công việc') } : null}>
               <PanelViec key={mo.it.key} it={mo.it} onDong={() => setMo(null)} onDaLam={daLam} onTiep={ke ? () => setMo({ it: ke, ds: mo.ds }) : null} />
             </DemViecPanel.Provider>
