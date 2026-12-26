@@ -3718,10 +3718,10 @@ api.get('/students/:id', requireAuth, wrap((req) => {
     if (h) { giaoViecSvc.xemGiaoViec(principalOf(req), 'bo_sung_ho_so', pInt(req, 'id')); return h; }
   }
   const d: any = profileSvc.studentProfile(moXemCaCn(principalOf(req)), pInt(req, 'id'), qInt(req, 'cycleId'), qInt(req, 'attemptId'));
-  /* Người sửa được hồ sơ mà không đổi được Tuần / Target theo vai (Admin, CX): được giao việc này thì điền được ô còn thiếu — cùng luật `updateCycle`. */
+  /* Người sửa được hồ sơ mà không đổi được Tuần / Target theo vai: được giao việc này thì điền được ô còn thiếu — cùng luật `updateCycle`. */
   if (req.query.boSung === '1' && d.cycle && d.viewer) {
     const lt = cycleSvc.truongGiaoLoTrinh(principalOf(req), { id: d.cycle.id, student_id: pInt(req, 'id'), status: 'active' });
-    if (lt.length) d.viewer = { ...d.viewer, doiTuanBatDau: d.viewer.doiTuanBatDau || lt.includes('startWeek'), canEditCycle: d.viewer.canEditCycle || lt.includes('targetScore') };
+    if (lt.length) d.viewer = { ...d.viewer, doiTuanBatDau: d.viewer.doiTuanBatDau || lt.includes('startWeek'), doiTarget: d.viewer.doiTarget || lt.includes('targetScore') };
   }
   return d;
 }));

@@ -1,7 +1,7 @@
 import { db, theoLo } from '../db.ts';
 import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { PERMISSIONS, chuanHoaMaLop, soSanhLopLuuTru, tenRoute, type ProgrammeCode, soTenViet } from '../../../shared/domain/index.ts';
-import { boLopCu, can, classScopeSql, hoanTacDuoc, napTruocPhamVi, nhomXuLy, quyenTrangThai, scopeFor, type Principal } from '../permissions.ts';
+import { boLopCu, can, classScopeSql, duocKetThucLop, hoanTacDuoc, napTruocPhamVi, nhomXuLy, quyenTrangThai, scopeFor, type Principal } from '../permissions.ts';
 import { VIEC_CUOI_SQL, type LoaiHoanTac } from '../students/tamDung.ts';
 
 /**
@@ -77,7 +77,7 @@ export function danhSachLuuTru(p: Principal, f: { branchId?: number | null; q?: 
     .map((r) => ({
     id: r.id, code: r.code, ma: (r.programme_code ?? null) as ProgrammeCode | null, tenChuongTrinh: r.programme_name ?? null,
     chiNhanh: r.branch_name, branchId: r.branch_id, gvcn: r.gvcn ?? null, soHvTungHoc: r.so_hv_tung_hoc, finishedAt: r.finished_at ?? null,
-    coTheMoLai: can(p, PERMISSIONS.CLASS_EDIT, { classId: r.id }),
+    coTheMoLai: duocKetThucLop(p, r.id),
     ft: !!r.is_fast_track,
   }));
 

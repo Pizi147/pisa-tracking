@@ -1,6 +1,6 @@
 /**
  * Đợt 32c (N461, chủ SP 25/12): Admin đổi GV của lớp trong chi nhánh mình — GVCN, GV bộ môn, hẹn tuần, đổi mốc, huỷ hẹn, Hoàn tác, góc Phân công GV.
- * Quyền hẹp `phanCongGvDuoc`, KHÔNG phải `class.assign`: kỹ năng hồ sơ GV, gán BPXL, "Case chưa có người", lớp đã kết thúc, chi nhánh khác đều vẫn đóng.
+ * Quyền hẹp `phanCongGvDuoc`, KHÔNG phải `class.assign`: kỹ năng hồ sơ GV, gán BPXL, "Case chưa có người", chi nhánh khác đều vẫn đóng.
  * Gọi HTTP thật. Tệp độc lập (bản chép DB riêng) nên ghi thẳng.
  */
 export async function runPrDot32cTests(t: any) {
@@ -12,7 +12,7 @@ export async function runPrDot32cTests(t: any) {
   const { caseChuaCoNguoi } = await import('../cases/owner.ts') as any;
   const { chayTrongRequest, soCauSql, xoaNho } = await import('../platform/nguCanhRequest.ts') as any;
   const { createApp } = await import('../app.ts');
-  console.log('\nN461 ADMIN ĐỔI GV CỦA LỚP · đúng chi nhánh · chi nhánh khác, lớp đã kết thúc, kỹ năng GV, gán BPXL 403');
+  console.log('\nN461 ADMIN ĐỔI GV CỦA LỚP · đúng chi nhánh · chi nhánh khác, kỹ năng GV, gán BPXL 403');
 
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -109,12 +109,15 @@ export async function runPrDot32cTests(t: any) {
       assert(duoc(await goi(nhieu, 'GET', '/hoc-vien-lop/phan-cong'), 'hai chi nhánh').canChonChiNhanh === true, 'Admin hai chi nhánh: chọn chi nhánh');
     });
 
-    await checkAsync('D32c-5 · lớp đã kết thúc: Admin 403 ngay (không hỏi Mở lại lớp), không nút Đổi', async () => {
-      const r = await goi(ad, 'POST', '/phan-cong/luu', { lop: [{ classId: XONG, slots: [{ userId: gv1, skill: null, isCore: true }] }], hieuLuc: { loai: 'hom-nay' } });
-      chan(r, 'lưu lớp đã kết thúc');
+    /* N499 ① (chủ SP 26/12): Admin mở lại được lớp trong chi nhánh mình nên đi đường của Head (hỏi Mở lại → lưu: prDot39e D39e-11). */
+    await checkAsync('D32c-5 · lớp đã kết thúc: Admin đúng chi nhánh có nút Đổi, lưu thì hỏi Mở lại lớp (N499 ①); Admin chi nhánh khác 403 ngay', async () => {
+      const gui = { lop: [{ classId: XONG, slots: [] }], hieuLuc: { loai: 'hom-nay' } };
+      chan(await goi(adCp, 'POST', '/phan-cong/luu', gui), 'Admin chi nhánh khác');
+      const r = await goi(ad, 'POST', '/phan-cong/luu', gui);
+      assert(r.status === 409, `Admin: phải hỏi Mở lại lớp, được ${r.status}`);
       const h = duoc(await goi(ad, 'GET', `/classes/${XONG}/overview`), 'hồ sơ lớp');
-      assert(h.viewer.canAssign === false && h.viewer.canAssignSubject === false, 'không nút Đổi');
-      assert(duoc(await goi(ad, 'GET', `/classes/${XONG}/teachers`), 'bức tranh').viewer.canAssign === false, 'panel chỉ xem');
+      assert(h.viewer.canAssign === true && h.viewer.canAssignSubject === true, 'nút Đổi');
+      assert(duoc(await goi(ad, 'GET', `/classes/${XONG}/teachers`), 'bức tranh').viewer.canAssign === true, 'panel sửa được');
     });
 
     await checkAsync('D32c-6 · Admin KHÔNG được mở thêm: kỹ năng hồ sơ GV, gán BPXL, "Case chưa có người", class.assign', async () => {
