@@ -33,7 +33,7 @@ import { DaiChoDuyet, DaiTamDung, DongThongTin, viecSangPanel, type Viec } from 
 import { BinhLuanChiDoc } from '../congViec/BinhLuanViec.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
-import { DemViecPanel, PanelViec60, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
+import { DemViecPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { tenBoEm } from '../congViec/DanhSachViec.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { moBuocChung, type EmTuyen } from '../yThuc/moBuocChung.ts';
@@ -614,8 +614,8 @@ export default function StudentDetailPage() {
 
         {tab === 'y-thuc' && (
           /* UI-Y-THUC-HV: các khối của tab tự là thẻ (mockup v7) — không bọc thêm một thẻ ngoài (thẻ lồng thẻ). */
-          <PanelViec60.Provider value><MoViecBuoc.Provider value={moBuoc}>{xemYt ? <StudentYThucSection studentId={data.id} loTrinh={p.loTrinh} thuong={!!cy?.ratio} />
-            : <PhoiHopHocVien studentId={data.id} thuong={!!cy?.ratio} />}</MoViecBuoc.Provider></PanelViec60.Provider>
+          <MoViecBuoc.Provider value={moBuoc}>{xemYt ? <StudentYThucSection studentId={data.id} loTrinh={p.loTrinh} thuong={!!cy?.ratio} />
+            : <PhoiHopHocVien studentId={data.id} thuong={!!cy?.ratio} />}</MoViecBuoc.Provider>
         )}
       </div>
 
@@ -646,16 +646,14 @@ export default function StudentDetailPage() {
         </LoTrinhCu.Provider>
       )}
 
-      {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn).
-          ĐB-1 (N101 + N115; chủ SP 02/12 "giữ như cũ ở trang học thuật, không thiên về công việc quá mức"): CHỈ việc mở từ "Việc cần làm" (và tab Ý thức, dưới)
-          rộng 60 % như Công việc; Case mở từ tab Học thuật / `?case=`, Bàn giao, Bước tiếp, Lịch MT giữ bề rộng cũ. */}
-      <PanelViec60.Provider value><MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={truocHs && viecMo ? { nhan: tenBoEm(truocHs), khoa: truocHs.key, onClick: () => { setViecMo({ it: truocHs, ds: [] }); setTruocHs(null); } } : null}>{/* KC-3 (N126 ①): Tuyến trong panel cũng bấm được bước */}
+      {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn). */}
+      <MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={truocHs && viecMo ? { nhan: tenBoEm(truocHs), khoa: truocHs.key, onClick: () => { setViecMo({ it: truocHs, ds: [] }); setTruocHs(null); } } : null}>{/* KC-3 (N126 ①): Tuyến trong panel cũng bấm được bước */}
       {/* v31 d2: đầu panel "i / n" như hồ sơ lớp — vị trí việc trong danh sách lúc mở. */}
       {viecMo && <DemViecPanel.Provider value={{ i: viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1, n: viecMo.ds.length, nhan: t('Việc cần làm') }}>
         <PanelViec key={viecMo.it.key} it={viecMo.it} onDong={() => { setViecMo(null); setTruocHs(null); }} onDaLam={daLamViec}
           onTiep={keTiep ? () => lamViec(keTiep, viecMo.ds) : null} />
       </DemViecPanel.Provider>}
-      </QuayLaiPanel.Provider></MoViecBuoc.Provider></PanelViec60.Provider>
+      </QuayLaiPanel.Provider></MoViecBuoc.Provider>
       {!viecMo && !ngan && nutTask('noi')}
 
       {p.banGiao != null && <BanGiaoPanel docLenh={p.banGiao} onClose={() => xoaThamSo('ban-giao')} onDone={() => {}} />}

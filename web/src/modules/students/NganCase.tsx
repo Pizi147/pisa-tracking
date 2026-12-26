@@ -7,7 +7,7 @@ import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { DauViecCongViec, KhungPanel, KhungTrongCot, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { HIEN_PH, URGENCY_LABEL, URGENCY_LEVELS, caseTopicsFor, chuPhuHuynh, duongHoSoHocVien, tenMon, tenMonNgan, tuanLich, viewTuMa, type DeadlineKind } from '@shared/domain/index.ts';
+import { FT_CASE_CATEGORIES, HIEN_PH, URGENCY_LABEL, URGENCY_LEVELS, caseTopicsFor, chuPhuHuynh, duongHoSoHocVien, tenMon, tenMonNgan, tuanLich, viewTuMa, type DeadlineKind } from '@shared/domain/index.ts';
 import { XemCha, useXem } from '../../lib/quayLai.ts';
 import { useSession } from '../../lib/session.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
@@ -262,11 +262,14 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
               : em ? () => onMoSos({ attemptId: s.attemptId, studentId: em.id, ten: em.ten, nhan: tenViec && tenHv ? `${tenViec} · ${tenHv}` : tenCase }) : null;
             /* XM #2660 (e2, v30 `.kn-tabs`): Case của lượt SOS theo kỹ năng — đổi Case ngay trong panel; chữ trạng thái một bộ với khối Case & phương án (N131 ④). */
             const cs = s.cases ?? [];
+            const cotKn: ((typeof cs)[number] | string)[] = cs.every((c) => (FT_CASE_CATEGORIES as readonly string[]).includes(c.kyNang)) ? FT_CASE_CATEGORIES.flatMap((k): ((typeof cs)[number] | string)[] => { const x = cs.filter((c) => c.kyNang === k); return x.length ? x : [k]; }) : cs;
             return <>
               {veSos ? <button type="button" className="sos-dong mt-3" onClick={veSos}>{than}</button> : <div className="sos-dong mt-3">{than}</div>}
               {cs.length > 1 && cs.some((c) => c.id === data.id) && (
                 <div className="kn-tabs" role="tablist" aria-label={t('Case của {ten}', { ten: tenHv ?? '' })} onKeyDown={phimHangTab}>
-                  {cs.map((c) => (
+                  {cotKn.map((c) => typeof c === 'string' ? (
+                    <div key={c} className="kn-khong"><b>{tenMon(null, c)}</b><span>{t('Không có Case')}</span></div>
+                  ) : (
                     <button key={c.id} type="button" role="tab" aria-selected={c.id === data.id} tabIndex={c.id === data.id ? 0 : -1} onClick={() => { if (c.id !== data.id) onDoiCase(c.id); }}>
                       <b>{tenMon(data.chuongTrinh ?? null, c.kyNang)}</b><span>{chuTtCase(c.trangThai)}</span>
                     </button>

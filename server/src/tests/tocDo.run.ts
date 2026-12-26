@@ -1788,7 +1788,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước (9d551a964): QL tat-ca a5a74b9e6b351c06 · QT tat-ca cd95bce48da8b8ab · QT tat-ca cn be3331ec2f160c2e (QL toi như trên) */
     /* Đợt 47a (N500): chụp lại 7 băm, đổi CÓ CHỦ Ý: bỏ việc "Nhập điểm MT cũ" và "Báo cáo PH quá hạn". Đã so JSON từng dòng trước ↔ sau trên bộ demo (35 tài khoản):
        lệch CHỈ mất dòng hai việc và số đếm của chúng. Trước: QL toi 2b189e6698f14735, GVCN toi ab6fe13f033d134c, GVCN_THUONG toi ab6fe13f033d134c, QL tat-ca 9182b5f8f132b4bc, QT tat-ca ce4f9e7d852c4c62, QT tat-ca cn e67d972ef2964de0, QL gvcn ab138e72f6660c3a */
-    'QL toi': '99e926d40b22726a', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'f244858d3339591e', 'GVBM toi': '686edc63980486ce',
+    'QL toi': '08643975825f672b', 'QT toi': '22e838979d9b6730', 'GVCN toi': '3bdbf5f562dd016e', 'GVBM toi': '1255ad999011e86d',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1838,8 +1838,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 34: chụp lại 4 băm (7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ hạn "Kết quả họp" không trước Xếp lịch họp (`hanPhanMeeting`). So JSON ×1 trước ↔ sau theo khoá việc: lệch CHỈ `due`
        của 5 việc (18/09 → 20/09) và thứ tự theo hạn. Đã kiểm: trả đúng hàm đó về cũ trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0).
        Trước: QL toi 0947db62e767fc33 · QL tat-ca 463c7240a17ca82a · QT tat-ca 17ecf6994070878e · QT tat-ca cn 06281fae9b366c62 */
-    'GVCN_THUONG toi': 'f244858d3339591e', 'ADMIN toi': '7ced770f81f031ae', 'QL tat-ca': 'fce5bc428cdb83f9', 'QT tat-ca': '08776df540685e54',
-    'QT tat-ca cn': '1451584fca92a0b2', 'QL gvcn': '31203703fd78e768', 'GVS toi': 'c29d15ef61be587c',
+    'GVCN_THUONG toi': '3bdbf5f562dd016e', 'ADMIN toi': 'c455a0fd7e160061', 'QL tat-ca': 'c8320c6e58a8c147', 'QT tat-ca': '5b0ec5d473e084e1',
+    'QT tat-ca cn': '53856c3ed1b36431', 'QL gvcn': 'ed37c63063cf8391', 'GVS toi': 'a301102876b8360f',
     /* Đợt 36c (N487 ⑥, chủ SP 25/12 "Phải gán TVV thôi"): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ `actionLabel` của việc báo PH Head giữ
        vì HV chưa có TVV: "Ghi báo PH" / "Ghi KQ" → "Gán TVV". Đã kiểm: bỏ đúng nhãn đó trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f (giá trị mới thay tại chỗ ở các dòng băm phía trên)
@@ -1921,6 +1921,10 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 39a-1 (N495 ⑫): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' (8 góc khác giữ) — đổi nhóm / mục: `hangMuc` việc tay "mock" đọc thành "cham-test"
        (Mock Test, Progress / Final, Checkpoint gộp một mục Chấm Test). Đã kiểm: trả ngược đúng chữ đó trước khi băm thì cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: QL tat-ca 7275d555a8cec5ba · QT tat-ca c2202ca0c5253c2e · QT tat-ca cn 9c9e5949f0a97400 */
+    /* Đợt 39a-2 (N495 ⑤): chụp lại cả 11 băm — đổi CÓ CHỦ Ý: bài L R W thi tuần này chưa là việc (`vaoChamTest`, tuần sau mới vào), kết quả thêm `chamTest`
+       (số bài theo lớp, theo tuần). Đã kiểm: chạy mã main 4e7ab8832 và mã này trên cùng bộ demo, 9 vai × Của tôi, 3 vai × Tất cả: mọi việc không phải chấm trùng từng ký tự,
+       chỉ bớt việc chấm tuần này (GVCN 10 → 6 dòng, QT Tất cả 50 → 38); số câu SQL không đổi ở đường nào.
+       Trước: QL toi 99e926d40b22726a · QT toi 4ed1fc3fa34653f2 · GVCN toi f244858d3339591e · GVBM toi 686edc63980486ce · GVCN_THUONG toi f244858d3339591e · ADMIN toi 7ced770f81f031ae · QL tat-ca fce5bc428cdb83f9 · QT tat-ca 08776df540685e54 · QT tat-ca cn 1451584fca92a0b2 · QL gvcn 31203703fd78e768 · GVS toi c29d15ef61be587c */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

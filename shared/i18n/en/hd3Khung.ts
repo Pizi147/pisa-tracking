@@ -46,7 +46,7 @@ export const EN_HD3_KHUNG = {
   '<b>Tuần của tôi</b> thành bộ lọc nhịp ở tab <b>Tôi muốn…</b>.': '<b>My week</b> is now a rhythm filter in <b>I want to…</b>.',
   'ⓘ ở dòng <b>Quy chế</b> mở thẻ việc của panel đang làm.': 'ⓘ on the <b>Rule</b> line opens the card of the open task.',
   /* ---------------------------------------------------------------- thẻ mẫu GV · Nhập điểm (mockup ⑭ K1) */
-  'Từ thứ Hai tuần Test, cho GV dạy kỹ năng đó ở lớp.': 'From Monday of the test week, for the teacher of that skill in the class.',
+  'Từ thứ Hai sau tuần Test (Speaking: từ thứ Hai tuần Test).': 'From the Monday after the test week (Speaking: from Monday of the test week).',
   'Bấm ô, gõ số câu, tiêu chí hoặc band (lớp thường: điểm đạt).': 'Click a cell, type correct answers, criteria or band (regular class: pass score).',
   'HV vắng: gõ <b>-</b> (Mock: lần 1 dời, lần 2 huỷ).': 'Absent: type <b>-</b> (Mock: 1st time moved, 2nd time cancelled).',
   'Bấm <b>Lưu · bài tiếp ›</b>.': 'Click <b>Save & next ›</b>.',

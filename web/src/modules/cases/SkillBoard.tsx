@@ -1,5 +1,4 @@
 
-import { MuiChev } from '../../ui/HangNhom.tsx';
 import { Link, useLocation } from 'react-router-dom';
 import { CHIP_VUONG } from '../../ui/Nhan.tsx';
 import { type BanDieuChinh } from './CapNhatTuan.tsx';
@@ -209,8 +208,6 @@ export function TenCase({ c, luot = null, kn = null, anLuot = false }: { c: Pick
   );
 }
 
-/** Nút mở nổi (T7). Tên cũ giữ cho `ClassOverviewPage` tới khi 39a-2 đổi sang `MuiChev noi`. */
-export const MuiTen = ({ mo }: { mo: boolean }) => <MuiChev noi mo={mo} />;
 /** Ổ khoá 12px nét 1.5 — PA theo quy chế. */
 export function KhoaQuyChe() {
   return (

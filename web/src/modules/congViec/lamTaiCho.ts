@@ -1,4 +1,4 @@
-import { KHOA_CHAM_SPEAKING, laViecChamCheo } from '@shared/domain/index.ts';
+import { duongLichTest, KHOA_CHAM_SPEAKING, laCham, laViecChamCheo } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 
 /* TAI-NHANH-0711: tách khỏi PanelViec.tsx — danh sách việc biết việc nào làm tại chỗ mà không kéo cả mảnh panel (PanelViecLuoi tải lười). */
@@ -31,6 +31,15 @@ export const khopBuoc = (v: { loai: string; id: number; mon?: string }, y: Pick<
  * Công việc chỉ mở panel việc `lamTaiCho`, việc khác (Nhận Case, Thiếu dữ liệu…) bị báo sai "đã xong hoặc không còn".
  */
 export const duongDoiTrang = (it: WorkItem) => (it.group === 'bao_cao_ph' ? `${it.href}&viet=1` : it.href);   /* AU-GON B3-10: "Viết ›" mở thẳng panel viết (`?viet=1`, TabBaoCaoPh) */
+/**
+ * Đợt 39a-2: dòng Chấm Test ở danh sách của chính người chấm → trang Test đúng tuần; một lớp thì lọc sẵn lớp đó, nhiều lớp thì không (lọc một lớp là giấu lớp kia). `null` = mở panel như
+ * cũ: danh sách có cột Phụ trách (Head đổi người, hạn), việc đã xong, Speaking chung, bài không theo tuần. `lamTaiCho('score')` vẫn đúng: chuông, Nhắc việc, Đang theo dõi mở panel.
+ */
+export const moSangTest = (it: WorkItem, coPt: boolean): string | null => {
+  if (coPt || it.xong || it.group !== 'score' || laViecChamCheo(it) || it.key === KHOA_CHAM_SPEAKING) return null;
+  const ds = laCham(it), periodId = ds.find((x) => x.periodId)?.periodId, lop = new Set(ds.map((x) => x.classId));
+  return periodId ? duongLichTest({ periodId, classId: lop.size === 1 ? [...lop][0] : null }) : null;
+};
 export function lamTaiCho(it: WorkItem): boolean {
   if (moCaDong(it) || it.key === KHOA_CHAM_SPEAKING) return true;   // OV-14c: Chấm Speaking — panel hàng đợi từng em
   switch (it.group) {

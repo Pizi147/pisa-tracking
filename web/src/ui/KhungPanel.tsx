@@ -216,9 +216,6 @@ export function useChoHoanTac(con: boolean) {
  * `<main>` (trừ thanh trên). Điện thoại: thẻ thay chỗ danh sách, nơi gọi có "‹ Công việc".
  */
 export const KhungTaiCho = createContext(false);
-/** ĐB-2 (N101 + N115 "bấm bước → panel 60 %"): panel VIỆC mở từ hồ sơ lớp / HV (thanh Việc cần làm, tab Ý thức, Báo cáo PH, Bàn giao) rộng 60vw như Công việc (≥ 1024; dưới đó như cũ).
- *  Nơi gọi bọc đúng vùng mở panel việc — panel khác (Thông tin lớp, thêm HV…) và hộp lồng trong (`longTrong`) giữ bề rộng riêng. */
-export const PanelViec60 = createContext(false);
 /** N241 (PR-31, chủ SP 17/12): panel số `so720` (chỉ đọc) có NỀN MỜ bên trái — bấm nền thì đóng, khoá cuộn trang như panel nổi. Trang báo cáo thuần
  *  (Phân tích) bọc context này; mặc định `false` = như cũ (trang bên trái vẫn bấm được — Tổng quan, hồ sơ lớp). Chỉ áp `so720`: panel có ô nhập không đổi. */
 export const NenMoPanel720 = createContext(false);
@@ -319,7 +316,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   longTrong?: boolean;
   /** `toan`: lưới nhập hàng loạt nhiều cột (Thêm học viên) — rộng theo màn tới 1440px, không ép 10 cột vào ngăn hẹp. */
   /** `vua` 1180 px: panel bàn giao (mockup v11 — bảng hai cột không trải hết 1440). */
-  rong?: 'viec' | 'hep' | 'rong' | 'vua' | 'toan' | /** PT-a (mockup v19 khung 2a): panel sổ nghĩa vụ bài chấm của một GV — 640. */ 'so' | /** PT-PANEL (mockup v13 A1) + chủ SP 09/11: panel bảng số rộng 1040 — cột ngắn co theo nội dung, cột tên / việc thoải mái, không cắt chữ. */ 'bang' | /** TU2-6 (mockup Ⓣ2 P1): panel một người dạy — 880. */ 'nguoi-day' | /** SO-720 (chủ SP 24/11, mockup v24 `phan-tich-panel-so.html` B0): panel số của Phân tích — 720, CAO HẾT như panel Công việc (chủ SP 25/11, #2119: dưới thanh menu tới đáy, danh sách ngắn chừa trống), KHÔNG nền mờ (trang bên trái vẫn đọc / bấm được, bấm số khác thì đổi nội dung); thân sát mép, không chân. ≤ 639 toàn màn. */ 'so720' | /** BC-PH-KY-NANG (chủ SP 28/11 "làm panel rộng hơn cũng được"): panel viết Báo cáo PH — 960 (danh sách em + form + khối "Bạn đã ghi" dưới ô chữ). */ 'viet';
+  rong?: 'viec' | 'hep' | 'rong' | 'vua' | 'toan' | /** PT-a (mockup v19 khung 2a): panel sổ nghĩa vụ bài chấm của một GV — 640. */ 'so' | /** PT-PANEL (mockup v13 A1) + chủ SP 09/11: panel bảng số rộng 1040 — cột ngắn co theo nội dung, cột tên / việc thoải mái, không cắt chữ. */ 'bang' | /** TU2-6 (mockup Ⓣ2 P1): panel một người dạy — 880. */ 'nguoi-day' | /** SO-720 (chủ SP 24/11, mockup v24 `phan-tich-panel-so.html` B0): panel số của Phân tích — 720, CAO HẾT như panel Công việc (chủ SP 25/11, #2119: dưới thanh menu tới đáy, danh sách ngắn chừa trống), KHÔNG nền mờ (trang bên trái vẫn đọc / bấm được, bấm số khác thì đổi nội dung); thân sát mép, không chân. ≤ 639 toàn màn. */ 'so720';
   tabs?: ReactNode; ngCanh?: ReactNode;
   /** DON-NHO-3 (TAB-A11Y): thân cuộn là vùng của `tabs` (`role="tabpanel"`, id = `panelId` của HangTab) — chỉ gắn thuộc tính, không bọc thêm (Khoi `first:` giữ khoảng cách). */
   vungTab?: { id: string; nhan: string };
@@ -394,8 +391,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const kheThe = useKheChan(trongThe && !!chan && !chan.v3);
   const la720 = rong === 'so720';   // SO-720: không nền mờ, không khoá cuộn trang, cao hết như panel Công việc
   const nenMo720 = useContext(NenMoPanel720) && la720;   // N241: trừ khi trang bật nền mờ (Phân tích)
-  const rong60 = useContext(PanelViec60) && !longTrong;   // ĐB-2 / ĐB-1: panel việc ở hồ sơ lớp / HV rộng 60vw (≥ 1024) — vẫn là panel nổi (nền mờ)
-  const laBang = rong === 'bang' || rong === 'vua' || rong === 'so' || rong === 'viet' || la720;
+  const laBang = rong === 'bang' || rong === 'vua' || rong === 'so' || la720;
   const top = useDayThanhTren();
   /* NEN-PANEL (K12): panel ngoài cùng của việc — ô `useNhap` còn chữ → coi là đang sửa như `chan.daSua`. */
   const nhap = useContext(NhapCuaPanel);
@@ -709,7 +705,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     /* NHẸ HƠN (v23): khung bắt đầu NGAY DƯỚI thanh menu (menu không bị phủ), tới đáy. */
     <div className={`fixed inset-x-0 !mt-0 ${z} flex justify-end`} style={{ top, bottom: 'var(--ban-phim, 0px)' }} role="dialog" aria-modal="true" aria-label={tieuDe}>
       <div className="absolute inset-0 bg-black/60" onClick={dong} />
-      <div ref={khung} tabIndex={-1} data-pn={rong === 'toan' ? undefined : laBang ? 'bang' : 'viec'} data-toan={rong === 'toan' || undefined} className={`relative flex h-full w-full flex-col rounded-none border-l shadow-2xl -outline-offset-2 ${rong === 'toan' ? 'max-w-[1440px]' : rong === 'viet' ? 'sm:w-[960px] sm:max-w-full' : 'sm:w-[720px] sm:max-w-full'} ${rong === 'toan' ? '' : rong60 ? 'lg:w-[60vw]' : rong === 'viet' ? 'lg:w-[960px]' : 'lg:w-[720px]'}`}
+      <div ref={khung} tabIndex={-1} data-pn={rong === 'toan' ? undefined : laBang ? 'bang' : 'viec'} data-toan={rong === 'toan' || undefined} className={`relative flex h-full w-full flex-col rounded-none border-l shadow-2xl -outline-offset-2 ${rong === 'toan' ? 'max-w-[1440px]' : 'sm:w-[720px] sm:max-w-full'}`}
         style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>
         {voi(than)}
       </div>

@@ -43,6 +43,16 @@ export function khoiCham(i: { tuanThi: string; tuanHomNay: string; quaHan: boole
   return i.quaHan ? 'qua-han' : 'tuan-nay';
 }
 
+/**
+ * CHẤM TEST (39a ý 3): ô chưa chấm nào là việc của người chấm HÔM NAY — quá hạn, thi từ tuần trước trở về (hoặc chưa có tuần), riêng Speaking thêm tuần này.
+ * L R W thi tuần này chờ hết tuần. Một luật cho Công việc, trang Test, hàng HV, Tổng quan. `weekStart`, `tuanNay` = thứ Hai (ISO).
+ */
+export function vaoChamTest(o: { skill: string; weekStart: string | null; overdue: boolean }, tuanNay: string): boolean {
+  if (o.overdue || !o.weekStart) return true;
+  const thi = o.weekStart.slice(0, 10), nay = tuanNay.slice(0, 10);
+  return thi < nay || (thi === nay && o.skill === 'speaking');
+}
+
 /** T18: Speaking của Mock Test và MT0 (chủ SP 08/11: "MT0 Speaking vẫn là chấm chéo") không có GV mặc định — ai dạy Speaking cùng chi nhánh
  *  cũng chấm được. Progress / Final lớp thường không áp. */
 export const laChamCheo = (kind: string | null | undefined, skill: string): boolean => (kind === 'mock' || kind === 'mt0') && skill === 'speaking';

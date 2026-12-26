@@ -49,7 +49,7 @@ export type ViecGopDuoc = {
   /** CV-M1: trường riêng của dòng (`WorkItem`) — dòng gộp lấy chung / hợp của các việc. */
   ten?: string; kyNang?: string[]; bac?: string;
   gio?: string | null; choGvSua?: boolean; xuLyId?: number;
-  /** Đợt 25d (N409): dòng "n HV" chỉ để nhìn (`gopDeHien`) — bấm thì xổ `con`, không mở panel. */
+  /** Đợt 25d (N409): dòng "n HV" chỉ để nhìn (`gopDeHien`) — bấm thì xổ `con`, không mở panel; dòng Chấm Test nhiều lớp thì sang trang Test (`moSangTest`). */
   gopHien?: true;
 };
 /** Một em (một việc) trong dòng gộp: `conTen` đậm, `conPhu` mờ — mockup phần 4 ("Lý Minh Châu" / "Reading · MT2"). */
@@ -283,13 +283,16 @@ export function gopViecTheoLop<T extends ViecGopDuoc>(items: readonly T[], nhan:
 const khoaHien = (it: ViecGopDuoc & { con?: readonly { khan?: boolean }[] | null }, homNay: string): string | null =>
   (it.classId === null || it.studentId === null || (it.con && !it.chonBuoc) || PANEL_CASE.has(it.group) || it.group === 'score' || it.group === 'mgmt' || (laChaSos(it) && !it.chonBuoc) || it.loaiBaoPh === 'chuyen_lop' || it.nhomChuyenLop ? null
     : `hien:${mucCuaViec(it)}:${it.chonBuoc ? 'chon_buoc' : it.group}:${it.classId}:u${it.ownerId ?? 0}|l${it.loaiBaoPh ?? ''}|n${it.ten ?? ''}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`);
+/** Đợt 39a-2: danh sách của chính người chấm → mỗi tuần thi một dòng Chấm Test (nhiều lớp). Lớp vừa chấm xong đứng riêng cuối mục: dòng này không xổ nên ẩn trong nhóm là mất dấu "Xong". */
+const khoaCham = (it: ViecGopDuoc, homNay: string, xong: ReadonlySet<string>): string | null =>
+  (xong.has(it.key) ? null : `hien:cham:t${it.tuanThi}:u${it.ownerId ?? 0}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`);
 /**
  * Đợt 25d (N409): các dòng ĐÃ XẾP của một mục → cùng danh sách, HV giống cả sáu điều (`khoaHien`) nằm dưới một dòng "n HV" đứng ở chỗ việc đầu tiên. Chỉ để nhìn: `con` là
  * chính các việc đó, mở và lưu riêng. Dòng nhóm chỉ mang trường mọi HV đều giống; phần khác nhau ở dòng từng HV.
- * `xong` = việc vừa xong còn đứng lại: cuối nhóm, không tính vào số và hạn; xong cả nhóm thì ra từng dòng.
+ * `xong` = việc vừa xong còn đứng lại: cuối nhóm, không tính vào số và hạn; xong cả nhóm thì ra từng dòng. `gopCham` = gộp dòng Chấm Test theo tuần (`khoaCham`).
  */
-export function gopDeHien<T extends ViecGopDuoc>(items: readonly T[], nhan: (group: string) => string, homNay: string, xong: ReadonlySet<string> = new Set()): (T | DongGop<T>)[] {
-  const khoa = items.map((it) => khoaHien(it, homNay));
+export function gopDeHien<T extends ViecGopDuoc>(items: readonly T[], nhan: (group: string) => string, homNay: string, xong: ReadonlySet<string> = new Set(), gopCham = false): (T | DongGop<T>)[] {
+  const khoa = items.map((it) => (gopCham && theoTuanThi(it) ? khoaCham(it, homNay, xong) : khoaHien(it, homNay)));
   const theoKhoa = new Map<string, T[]>();
   items.forEach((it, i) => { const k = khoa[i]; if (k) (theoKhoa.get(k) ?? theoKhoa.set(k, []).get(k)!).push(it); });
   return items.flatMap((it, i): (T | DongGop<T>)[] => {
@@ -297,7 +300,7 @@ export function gopDeHien<T extends ViecGopDuoc>(items: readonly T[], nhan: (gro
     const chua = nhom.filter((x) => !xong.has(x.key));
     if (!k || nhom.length < 2 || !chua.length) return [it];
     if (nhom[0] !== it) return [];
-    const chung = Object.fromEntries(Object.entries(it).filter(([ten, gt]) => nhom.every((x) => (x as Record<string, unknown>)[ten] === gt))) as T;
+    const chung = { ...Object.fromEntries(Object.entries(it).filter(([ten, gt]) => nhom.every((x) => (x as Record<string, unknown>)[ten] === gt))), key: k } as T;
     /* Việc đang tạm dừng ("Chờ GV sửa") không quyết hạn của nhóm khi còn việc đang chạy. */
     const chay = chua.filter((x) => !x.choGvSua);
     const som = [...(chay.length ? chay : chua)].sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || (a.gio ?? '99').localeCompare(b.gio ?? '99'))[0];
@@ -355,5 +358,7 @@ export function longViecConSos<T extends ViecSos>(ds: readonly T[]): T[] {
   });
   return out.map((x) => { const c = laChaSos(x) ? con.get(`${x.attemptId}|${x.ownerId}`) : undefined; return c?.length ? { ...x, con: c } : x; });
 }
+/** Dòng Chấm Test → từng việc của máy chủ: dòng nhiều lớp chứa dòng lớp, dòng lớp chứa các loại bài cùng tuần. */
+export const laCham = <T extends { con?: readonly T[] | null }>(d: T): T[] => (d.con?.length ? d.con.flatMap((x) => laCham(x)) : [d]);
 /** Dòng → việc (lá): dòng gộp thay bằng `con`; việc chính SOS giữ CẢ dòng (không `con`) + việc con (YT-3). */
 export const laCuaDong = <T extends { key?: unknown; con?: readonly T[] | null }>(d: T): T[] => (d.con?.length ? (laChaSos(d) ? [{ ...d, con: undefined }, ...d.con] : [...d.con]) : [d]);

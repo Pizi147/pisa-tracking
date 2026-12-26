@@ -730,7 +730,7 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
   const bo = useMemo(() => boPhanBc(data?.lop.ct ?? null) ?? [], [data?.lop.ct]);
   if (error || !data) {
     return (
-      <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="viet" onDong={onDong} dau={{ dong2: [] }}>
+      <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="bang" onDong={onDong} dau={{ dong2: [] }}>
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : <Skeleton rows={4} />}
       </KhungPanel>
     );
@@ -755,7 +755,7 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
   const dong = () => (Object.keys(doi).length ? onXong() : onDong());
   if (!dau || !ph || !data.dot) {
     return (
-      <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="viet" onDong={onDong} dau={{ dong2: [data.lop.ma] }}>
+      <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="bang" onDong={onDong} dau={{ dong2: [data.lop.ma] }}>
         <p role="status" className="m-0 pt-4 text-sm text-slate-400">{t('Chưa có đợt')}</p>
       </KhungPanel>
     );
@@ -932,7 +932,7 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
   };
 
   return (
-    <KhungPanel hd="bao-cao-ph" tieuDe={tieuDe} loai={chiDoc ? t('Báo cáo PH · đọc') : t('Báo cáo PH · viết')} rong="viet" onDong={dongPanel} quayLai={dt || onLui ? { nhan: lopMa, onClick: lui } : undefined}
+    <KhungPanel hd="bao-cao-ph" tieuDe={tieuDe} loai={chiDoc ? t('Báo cáo PH · đọc') : t('Báo cáo PH · viết')} rong="bang" onDong={dongPanel} quayLai={dt || onLui ? { nhan: lopMa, onClick: lui } : undefined}
       dau={{ dong2: ngCanh ?? [], han: hanDau, su: phuTrach ? [[t('Phụ trách'), phuTrach]] : undefined }} chan={chan}>
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : loading || !data ? <Skeleton rows={6} />
@@ -942,7 +942,7 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
           <div className="grid gap-4 pt-4">
           {khoi && <KhoiPtHan pt={khoi.pt} ptId={khoi.ptId} han={khoi.han} loaiHan="viec-van-hanh" theoDoi={khoi.theoDoi} />}
           {chiDoc && <p className="m-0 text-[13px] text-slate-400">{chiDoc}</p>}
-          <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)] sm:items-start">
+          <div className="grid gap-4 sm:grid-cols-[200px_minmax(0,1fr)] sm:items-start">
             {dt ? (
               <div className="mb-3 flex items-center gap-2">
                 <button type="button" className="btn h-11 w-11 justify-center" aria-label={t('HV trước')} disabled={i <= 0} onClick={() => setChon(ds[i - 1].id)}>‹</button>
