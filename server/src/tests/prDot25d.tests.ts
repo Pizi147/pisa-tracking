@@ -79,7 +79,7 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
   });
   check('D25d-1b · đổi một trong sáu điều (lớp, loại việc, lý do, người phụ trách, khoảng hạn, Khẩn) → tách', () => {
     const khac: Record<string, any> = {
-      'lớp': { classId: 11 }, 'loại việc': { group: 'yt_xu_ly' }, 'lý do': { loaiBaoPh: 'sos' }, 'tên việc': { ten: 'Ghi nhận / Xử lý' }, 'người': { ownerId: 8 }, 'chưa có người': { ownerId: null },
+      'lớp': { classId: 11 }, 'loại việc': { group: 'yt_xu_ly' }, 'lý do': { loaiBaoPh: 'sos' }, 'tên việc': { actionLabel: 'Gán TVV' }, 'người': { ownerId: 8 }, 'chưa có người': { ownerId: null },
       'quá hạn': { urgency: 'overdue', due: addDays(TODAY, -1) }, 'tuần sau': { due: addDays(TODAY, 7) }, 'sau đó': { due: addDays(TODAY, 21) }, 'không hạn': { due: null }, 'Khẩn': { khan: true },
     };
     nhu(Object.entries(khac).filter(([, o]) => gop([v('a'), v('b', o)]).length !== 2).map(([k]) => k), [], 'phải tách');
