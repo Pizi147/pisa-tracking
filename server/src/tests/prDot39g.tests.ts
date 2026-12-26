@@ -46,12 +46,12 @@ export async function runPrDot39gTests(t: YThucTestKit) {
     assert(/\.di-trang/.test(khoi) && /\.tai-cho/.test(khoi), 'hai luật phải đứng sau mọi @layer');
   });
 
-  check('D39g-4 · T7: `--nut-noi` khai ở cả tối và sáng; ba trạng thái; giảm chuyển động thì không xoay', () => {
-    assert((css.match(/--nut-noi:/g) ?? []).length === 2 && (css.match(/--nut-noi-vien:/g) ?? []).length === 2 && (css.match(/--nut-noi-bong:/g) ?? []).length === 2, 'token --nut-noi* phải có ở hai giao diện');
+  check('D39g-4 · T7: `--nut-noi-*` khai ở cả tối và sáng; nền cùng màu hàng, ba trạng thái; giảm chuyển động thì không xoay', () => {
+    assert((css.match(/--nut-noi-vien:/g) ?? []).length === 2 && (css.match(/--nut-noi-bong:/g) ?? []).length === 2, 'token --nut-noi* phải có ở hai giao diện');
     const cua = (re: RegExp) => luat.filter(([bo]) => re.test(bo)).map(([, th]) => th).join(';');
-    assert(/width: 26px/.test(cua(/^\.mui-mo,/)) && /var\(--nut-noi\)/.test(cua(/^\.mui-mo,/)) && /var\(--nut-noi-bong\)/.test(cua(/^\.mui-mo,/)), 'đứng yên: 26 px, nền nổi, bóng');
+    assert(/width: 26px/.test(cua(/^\.mui-mo,/)) && /background: none/.test(cua(/^\.mui-mo,/)) && /var\(--nut-noi-bong\)/.test(cua(/^\.mui-mo,/)), 'đứng yên: 26 px, nền cùng màu hàng, bóng mảnh');
     assert(/width: 22px/.test(cua(/^\.mui-mo\.nho,/)), 'hàng thấp: 22 px');
-    assert(/var\(--accent\)/.test(cua(/\.mui-mo:hover/)) && /box-shadow: none/.test(cua(/\.mui-mo:active/)) && /var\(--accent-soft\)/.test(cua(/\.mui-mo\[data-mo\]/)), 'trỏ, bấm, đang mở');
+    assert(/var\(--accent\)/.test(cua(/\.mui-mo:hover/)) && /box-shadow: none/.test(cua(/\.mui-mo:active/)) && /var\(--accent\) 60%/.test(cua(/\.mui-mo\[data-mo\]/)), 'trỏ, bấm, đang mở');
     assert(/prefers-reduced-motion: reduce\) \{\s*\.mui-mo, \.mui-mo > svg \{ transition: none; \}/.test(css), 'giảm chuyển động: mũi đổi chiều ngay, không xoay');
   });
 

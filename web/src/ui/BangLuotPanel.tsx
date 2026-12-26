@@ -209,7 +209,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
 
   /* DEM-QUA-HAN: dòng việc cả lớp (Bàn giao, Phối hợp SOS…) không có em — tên trơn. */
   const lkHv = (id: number, ten: string) => (id ? <Link className={`font-semibold ${LINK}`} to={duongHoSoHocVien(id)}>{ten}</Link> : <b className="font-semibold">{dich(ten)}</b>);
-  const lkLop = (classId: number | null, lop: string) => (classId ? <Link className={`${LINK} text-dim`} to={`/hoc-vien/lop/${classId}`}>{lop}</Link> : <span className="text-dim">{lop}</span>);
+  const lkLop = (classId: number | null, lop: string) => (classId ? <Link className="rounded-sm text-dim di-trang" to={`/hoc-vien/lop/${classId}`}>{lop}</Link> : <span className="text-dim">{lop}</span>);
   const lkMt = (attemptId: number, mt: number, dam = true) => <Link className={`${dam ? 'font-semibold' : ''} ${LINK}`} to={duongDotTest({ id: attemptId, kind: 'mock' })}>MT{mt}</Link>;
   const kv = (v: number | null) => <span className="tabular-nums text-dim">{v === null ? '—' : fmtBand(v)}</span>;
 

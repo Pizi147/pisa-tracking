@@ -122,9 +122,9 @@
        chữ gợi ý 6,8 : 1 (chữ đã gõ 16,5 : 1) — mờ hơn rõ mà vẫn đọc được. Đo: tp.py trong mô tả PR. */
     --o-nhap-goi-y: #8a99b8;
     /* T7 (N506) NÚT MỞ RỘNG NỔI: nền sáng hơn hàng một bậc; viền đo ≥ 3 : 1 với mọi nền hàng (`--line-strong` chỉ 1,7); bóng = vệt sáng mép trên + bóng dưới. */
-    --nut-noi: #2b4067;  --nut-noi-vien: #5a70a0;
-    --nut-noi-bong: inset 0 1px 0 rgb(255 255 255 / .16), 0 1px 1px rgb(0 0 0 / .35), 0 2px 4px rgb(0 0 0 / .4);
-    --nut-noi-bong-tro: inset 0 1px 0 rgb(255 255 255 / .22), 0 2px 2px rgb(0 0 0 / .3), 0 4px 9px rgb(0 0 0 / .45);
+    --nut-noi-vien: #5a70a0;
+    --nut-noi-bong: inset 0 1px 0 rgb(255 255 255 / .1), inset 0 -2px 0 rgb(0 0 0 / .22), 0 1px 1px rgb(0 0 0 / .3);
+    --nut-noi-bong-tro: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 -2px 0 rgb(0 0 0 / .22), 0 1px 2px rgb(0 0 0 / .4);
     --cuon: rgba(148, 189, 242, 0.2);  --cuon-hover: rgba(148, 189, 242, 0.35);
 
     /* Phông tự phục vụ (`@fontsource/be-vietnam-pro`, nạp ở main.tsx) — một giá trị cho cả hai chế độ. */
@@ -184,9 +184,9 @@
     --nut-hover: #f0f2f8;  --o-nhap-nen: #f5f7fb;  --o-nhap-tat: #e9edf4;  --o-nhap-vien: #6e7995;
     /* N136: nền ô khác thẻ trắng (trước TRÙNG #fff); viền 4,4 : 1 với thẻ · 4,0 : 1 với --surface-2; gợi ý 4,6 : 1 (chữ đã gõ 16,2 : 1). */
     --o-nhap-goi-y: #66708c;
-    --nut-noi: #ffffff;  --nut-noi-vien: #7f8aa6;
-    --nut-noi-bong: inset 0 -1px 0 rgb(17 26 66 / .07), 0 1px 1px rgb(17 26 66 / .12), 0 2px 4px rgb(17 26 66 / .16);
-    --nut-noi-bong-tro: inset 0 -1px 0 rgb(17 26 66 / .07), 0 2px 2px rgb(17 26 66 / .1), 0 4px 9px rgb(17 26 66 / .2);
+    --nut-noi-vien: #7f8aa6;
+    --nut-noi-bong: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 -2px 0 rgb(17 26 66 / .08), 0 1px 1px rgb(17 26 66 / .1);
+    --nut-noi-bong-tro: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 -2px 0 rgb(17 26 66 / .08), 0 1px 2px rgb(17 26 66 / .18);
     --cuon: rgba(17, 26, 66, 0.2);  --cuon-hover: rgba(17, 26, 66, 0.35);
   }
   /*
@@ -4549,17 +4549,17 @@ button.o-so:hover:hover:hover { box-shadow: 0 0 0 1px var(--accent-line); }   /*
 button.link.w-full:hover { background-color: var(--accent-soft); }   /* cả dòng là nút: đổi nền dòng */
 
 /*
- * T7 · NÚT MỞ RỘNG (N506, `DESIGN.md` T7). Một thành phần: `MuiTenMo` (nút) và `MuiChev noi` (hàng tự là nút, `<summary>`) ở `ui/HangNhom.tsx`.
+ * T7 · NÚT MỞ RỘNG (N506, `DESIGN.md` T7; chủ SP 26/12: nền cùng màu hàng, khung hơi 3D). Một thành phần: `MuiTenMo` (nút) và `MuiChev noi` (hàng tự là nút, `<summary>`) ở `ui/HangNhom.tsx`.
  * `.mui-pa` (thẻ PA, vùng bấm 36) và `.lsc-mui` (Lịch sử của Case) là nút của `CasePanel`, `CaseLuotKn`: cùng hình, chỉ qua CSS.
  * Không áp cho mũi tên ô chọn, menu, bộ lọc, ‹ › trước sau. Trong nút thật (`.btn`) chỉ còn mũi tên: nút trong nút nhìn rối.
  */
 .mui-mo, .lsc-mui, .mui-pa::before { appearance: none; display: inline-grid; place-items: center; flex: none; box-sizing: border-box; width: 26px; height: 26px; margin: 0; padding: 0; border: 1px solid var(--nut-noi-vien); border-radius: 7px;
-  background: var(--nut-noi); box-shadow: var(--nut-noi-bong); color: var(--text); line-height: 0; vertical-align: middle; cursor: pointer; transition: border-color .12s, box-shadow .12s, background-color .12s; }
+  background: none; box-shadow: var(--nut-noi-bong); color: var(--text); line-height: 0; vertical-align: middle; cursor: pointer; transition: border-color .12s, box-shadow .12s, background-color .12s; }
 .mui-pa::before { content: ''; }  .mui-pa::before, .mui-pa > svg { grid-area: 1 / 1; }  .mui-pa > svg { z-index: 1; }
 .mui-mo.nho, .lsc-mui { width: 22px; height: 22px; border-radius: 6px; }
 .mui-mo > svg, .lsc-mui > svg, .mui-pa > svg { width: 14px; height: 14px; stroke-width: 1.8; transition: transform .15s ease-out; }
 .mui-mo.nho > svg, .lsc-mui > svg { width: 12px; height: 12px; stroke-width: 2; }
-.mui-mo[data-mo], details[open] > summary .mui-mo, .lsc-mui[aria-expanded='true'], .mui-pa[aria-expanded='true']::before { border-color: color-mix(in srgb, var(--accent) 60%, var(--surface)); background: var(--accent-soft); }
+.mui-mo[data-mo], details[open] > summary .mui-mo, .lsc-mui[aria-expanded='true'], .mui-pa[aria-expanded='true']::before { border-color: color-mix(in srgb, var(--accent) 60%, var(--surface)); }
 details[open] > summary .mui-mo > svg, .lsc-mui[aria-expanded='true'] > svg { transform: rotate(90deg); }
 [class*='group-open']:has(> .mui-mo) { transform: none; }   /* hộp bọc tự xoay của tệp chờ 39a-2: chỉ mũi xoay, ô đứng yên */
 .mui-pa > svg { transform: rotate(-90deg); }  .mui-pa[aria-expanded='true'] > svg { transform: none; }   /* hình gốc của nút này là mũi xuống */

@@ -39,7 +39,7 @@ const pt = (a: number, b: number) => (b > 0 ? Math.round((a * 100) / b) : 0);
 const THE_HV = 'grid gap-1 rounded-xl border px-3 py-2.5';
 const nenThe = { background: 'var(--surface)', borderColor: 'var(--line)' };
 const oLop = (lopMa: string | null, classId: number | null) => (lopMa && classId
-  ? <Link to={`/hoc-vien/lop/${classId}`} className={`${LINK_CHU} text-dim`}>{lopMa}</Link> : <span className="text-dim">{lopMa ?? '—'}</span>);
+  ? <Link to={`/hoc-vien/lop/${classId}`} className="rounded-sm text-dim di-trang">{lopMa}</Link> : <span className="text-dim">{lopMa ?? '—'}</span>);
 const thiLai = (kn: string[]) => t('thi lại {kn}', { kn: kn.join(' · ') });
 /** Target số + KCK của một dòng danh sách (`target` "6.0" / "6.0 KCK" / "—"). */
 const targetCua = (r: DongThiThat) => ({ v: Number.parseFloat(r.target), kck: /KCK/.test(r.target) });
