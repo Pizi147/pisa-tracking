@@ -56,7 +56,7 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
 
   if (error && !viec) return <section className="lcv" aria-label={t('Công việc')}><p className="lcv-rong" role="alert">{t('Chưa tải được công việc.')} <button type="button" className="link" onClick={reload}>{t('Thử lại')}</button></p></section>;
   if (!viec) return <div className={thu ? 'lcv-dai' : 'lcv lcv-cho'} aria-busy="true" aria-label={t('Công việc')} />;
-  if (!dong.length && !xong.length && chuaLam) return null;
+  if (!dong.length && !xong.length && chuaLam && !mo) return null;
 
   const quaHan = donViDem(dong).filter((x) => x.urgency === 'overdue').length;
   const ten = <><b>{t('Công việc')}</b><span>{demKhoi(dong)}</span>{quaHan > 0 && <span className="text-late">{t('{n} quá hạn', { n: quaHan })}</span>}</>;

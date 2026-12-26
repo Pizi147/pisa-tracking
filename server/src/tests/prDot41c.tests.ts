@@ -295,6 +295,11 @@ export async function runPrDot41cTests(t: any) {
     assert(/chuaLam \|\| thu \? null : `\/classes\/\$\{classId\}\/viec-da-xong`/.test(cot), '"Đã xong" chỉ gọi khi tắt "Chưa làm"');
   });
 
+  check('41c-6b · xong việc cuối cùng của lớp: khung đang mở ở lại (Hoàn tác, sửa tiếp được), cột chỉ ẩn khi không khung nào mở', () => {
+    const an = readFileSync('web/src/modules/classes/CotViecLop.tsx', 'utf8').split(/\r?\n/).filter((x) => /return null;$/.test(x));
+    assert(an.length === 1 && /&& !mo\)/.test(an[0]), `ẩn cột lúc khung còn mở: ${an.join(' / ')}`);
+  });
+
   const { daiHocVien }: any = await import('../classes/daiChuyenLop.ts');
   const { tenViecDu }: any = await import('../../../shared/domain/index.ts');
   const web = (f: string) => readFileSync(`web/src/modules/${f}`, 'utf8').replace(/\r\n/g, '\n');
