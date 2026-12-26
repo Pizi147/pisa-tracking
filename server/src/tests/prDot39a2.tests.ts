@@ -250,5 +250,24 @@ export async function runPrDot39a2Tests(t: YThucTestKit) {
     assert(/chiChamDiem && nguoi === 'tat-ca' \? gopDiemAdmin\(ds\) : ds/.test(tab) && /const coPhamVi = laQuanLy;/.test(tab) && /coPt=\{nguoi !== 'toi' && !xemMotGv && laQuanLy\}/.test(tab), 'màn Admin');
   }));
 
+  /* ------------------------------------------------------------------ Việc 7 · panel 720, dòng đang mở, hàng kỹ năng */
+  check('D39a2-13 Việc tiếp · A, nhóm 3 HV, B đi A → HV1 → HV2 → HV3 → B; HV2 xong giữa chừng vẫn tới HV3; nhóm đang gập thì vẫn vào HV của nhóm trước khi sang việc khác hạng mục', () => {
+    const v = (key: string, con?: any[]) => ({ key, nhom: 'hoc-thuat', mine: true, ...(con ? { con } : {}) });
+    const di = [v('A'), v('gop', [v('HV1'), v('HV2'), v('HV3')]), v('B')].flatMap((x) => x.con ?? [x]);   // như `thuTu` ở HoTroHocVienTab
+    const ke = (tu: string, xong: string[] = [], an: string[] = []) => d.viecTiepTheo(di, tu, (x: any) => !xong.includes(x.key), (x: any) => !an.includes(x.key))?.key ?? null;
+    nhu(['A', 'HV1', 'HV2', 'HV3'].map((x) => ke(x)), ['HV1', 'HV2', 'HV3', 'B'], 'đi hết nhóm');
+    nhu(ke('HV1', ['A', 'HV1', 'HV2']), 'HV3', 'HV2 xong giữa chừng');
+    nhu(ke('B', ['A', 'B'], ['HV1', 'HV2', 'HV3']), 'HV1', 'nhóm đang gập');
+  });
+  check('D39a2-14 khung việc · mọi nơi 720, chỉ lưới nhiều HV toàn màn; hàng kỹ năng năm cột; nhãn và giá trị kẻ bảng', () => {
+    const doc = (x: string) => readFileSync(new URL(`../../../../web/src/${x}`, import.meta.url), 'utf8');
+    const khung = doc('ui/KhungPanel.tsx'), css = doc('index.css');
+    assert(!/PanelViec60|60vw|960px/.test(khung) && !/PanelViec60/.test(doc('modules/classes/ClassOverviewPage.tsx') + doc('modules/students/StudentDetailPage.tsx')), 'còn bề rộng khác 720');
+    nhu(css.match(/--pn-w: [^;]+/g), ['--pn-w: min(60vw, 720px)', '--pn-w: 720px'], 'khung việc ở Công việc');
+    assert(/\[data-pn\]:has\(\.hs-tk\) \{ width: 720px;/.test(css), 'khung thi thật');
+    assert(/\n  \.kn-tabs, \.cs-lo-tab \{ display: grid; grid-template-columns: repeat\(5, minmax\(0, 1fr\)\);/.test(css), 'hàng kỹ năng');
+    assert(/\.kgv:not\(\.vt-kgv\) > \.kgv-theo \{[^}]*border-top: 1px solid var\(--line\)/.test(css), 'kẻ giữa hai hàng của khối đầu');
+  });
+
   void fileURLToPath; void classId;
 }

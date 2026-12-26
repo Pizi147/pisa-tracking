@@ -1,5 +1,5 @@
 import { TheChoGv } from '../yThuc/TraLai.tsx';
-import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorState, Level } from '../../ui/ui.tsx';
 import { DauHan, GioHan, NhanChoGv, lopSos } from '../../ui/Nhan.tsx';
@@ -194,10 +194,24 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
     if (!m || daMo.current === dong.chon) return;
     daMo.current = dong.chon;
     if (dangGap(m.key)) doiGap(m.key);
+    const vt = m.key.startsWith('xong-') ? -1 : m.items.filter((x) => !dong.xong.has(x.key)).findIndex((y) => y.key === dong.chon || y.con?.some((c) => c.key === dong.chon));
+    if (vt >= soDong(m.key)) setThem((s) => ({ ...s, [m.key]: vt + 1 - soHien }));   // việc đang mở nằm sau "Xem thêm n dòng"
   }, [dong.chon, nhom]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* N495: mở việc / đổi việc thì dòng của nó luôn trong vùng nhìn. Nhóm "n HV" chưa xổ thì tới dòng nhóm trước, xổ xong tới dòng HV; mỗi dòng cuộn một lần nên dữ liệu tải lại không kéo màn. */
+  const dongMo = dong.chon ? nhom.flatMap((x) => x.items).find((y) => y.key === dong.chon || y.con?.some((c) => c.key === dong.chon)) : undefined;
+  const daCuon = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!dong.chon) { daCuon.current = null; return; }
+    if (daCuon.current === dong.chon) return;
+    const tim = (k?: string) => (k ? document.querySelector(`#noi-dung [data-khoa="${CSS.escape(k)}"]`) : null);
+    const rieng = tim(dong.chon), hang = rieng ?? tim(dongMo?.key), khoa = rieng ? dong.chon : `${dong.chon}|${dongMo?.key}`;
+    if (!hang || daCuon.current === khoa) return;
+    daCuon.current = khoa;
+    hang.scrollIntoView({ block: 'nearest' });
+  }, [dong.chon, dongMo?.key, gapSt, them, dongMo ? dong.nhomXo?.mo(dongMo.key) : false]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* KHUÔN A (24/11): bỏ vạch hạn "Quá hạn / Hạn đến… / Hạn sau…" — quá hạn lên đầu nhóm (máy chủ đã xếp), hạn là ngày tô màu ở mỗi dòng. */
   return (
-    <div className="cvA-cq"><div className={`cvA ${dong.coPt ? 'co-pt' : ''} ${mot ? 'cvA-mot' : ''}`} style={mot ? { '--lop-ch': lopCh(nhom.flatMap((m) => m.items)) } as CSSProperties : undefined}>
+    <div className="cvA-cq"><div className={`cvA ${dong.coPt ? 'co-pt' : ''} ${mot ? 'cvA-mot' : ''}`} style={{ '--lop-ch': lopCh(nhom.flatMap((m) => m.items)) } as CSSProperties}>
       {/* N337 (mockup v54): chia theo hạn / tuần xong → MỘT khung liền, tiêu đề cột trong khung (`cvA-mot`); chia theo loại việc → mỗi mục một thẻ. */}
       {/* CV-1 (mockup v30 `.cot-dau`): MỘT tiêu đề cột cho cả danh sách, dính đầu khi cuộn; < 720 px (dòng hai tầng) ẩn. */}
       {/* PTA 08/12 (v34 b6): không còn việc đang làm (chỉ còn Đã hoàn thành) → không tiêu đề cột trơ trọi. */}
@@ -231,7 +245,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
           ))}</Fragment>;
         }
         return (
-          <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label} style={mot ? undefined : { '--lop-ch': lopCh(tatCa) } as CSSProperties}>
+          <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label}>
             {/* v35 (rà A a2 · a3): mục có việc xong — đầu mục đếm việc đang làm, ghi riêng "m xong"; mục chỉ còn việc xong (lọc Đã hoàn thành) chỉ "m xong", không quá hạn. */}
             <DaiNhom nhan={chung ? t('Speaking chung') : m.label} chip={chung ? t('{n} bài', { n: tatCa.reduce((a, x) => a + (x.soBai ?? 0), 0) }) : ghiMuc ? String(mucXong ? `${m.items.length}${cum?.tai.tiep && i === nhom.length - 1 ? '+' : ''}` : qua ? d.quaHan : d.n) : soXong ? (items.length && d.n ? t('{n} việc · {x} xong', { n: d.n, x: soXong }) : t('{x} xong', { x: soXong }))
               : soHvMuc(viecLe) > d.n ? t('{n} việc · {h} HV', { n: d.n, h: soHvMuc(viecLe) }) : t('{n} việc', { n: d.n })} mo={!dongGap} onMo={() => doiGap(m.key)} qua={qua} gan={mauMuc(d) !== 'vang' ? undefined : m.key === 'han-hom-nay' ? 'ca' : 'so'}

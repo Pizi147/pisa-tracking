@@ -745,8 +745,8 @@
   .hs-ht-ten .hs-dm { justify-self: center; width: 11px; height: 11px; border-radius: 3px; }
   .hs-ht .bang > tbody > tr.ht-thi > td.td { border-bottom: 1px solid var(--line-strong); background: var(--surface-3); }
   .hs-ht .bang > tbody > tr.ht-dk > td.td { padding-block: 8px; }  .hs-ht .ht-dk .hs-ht-ten b { font-weight: 500; color: var(--text-dim); }
-  /* Khung thi thật (mockup v57 `.f-thi` `.kq-t` `.huong`): nhập điểm · tổng kết · bước tiếp trong một khung 680. */
-  [data-pn]:has(.hs-tk) { width: 680px; max-width: 100%; }
+  /* Khung thi thật (mockup v57 `.f-thi` `.kq-t` `.huong`): nhập điểm · tổng kết · bước tiếp trong một khung 720. */
+  [data-pn]:has(.hs-tk) { width: 720px; max-width: 100%; }
   [data-pn]:has(.hs-tk) > header { padding: 22px 24px 18px; }  [data-pn]:has(.hs-tk) > header > span:last-child { margin: 0; }  [data-pn]:has(.hs-tk) > header > span:last-child button { width: 36px; height: 36px; min-width: 36px; border: 1px solid var(--line-strong); border-radius: 8px; }
   [data-pn]:has(.hs-tk) > header h2 { min-height: 0; font-size: 18px; line-height: 28px; }
   [data-pn]:has(.hs-tk) > header p { gap: 0 18px; margin: 4px 0 0; font-size: 14px; }  [data-pn]:has(.hs-tk) > header p > span > [aria-hidden]:first-child { display: none; }
@@ -1040,11 +1040,7 @@
   .cs-lo-ten { appearance: none; display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 44px; padding: 0; border: 0;
     background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--text); text-align: left; cursor: pointer; }
   .cs-lo-ten:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .cs-lo-tab { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
-  .cs-lo-tab-o { appearance: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--bo-7);
-    background: var(--surface); font: inherit; font-size: 13px; color: var(--text-dim); cursor: pointer; }
-  .cs-lo-tab-o b { font-weight: 700; color: var(--text); }
-  .cs-lo-tab-o[aria-selected='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text); }
+  .cs-lo-tab { margin-bottom: 4px; }
   @media (max-width: 639px) {
     .cs-lo { grid-template-columns: minmax(0, 1fr); }
     /* 375 (mockup d4b): HV thành hàng chip xuống dòng — không cột dọc đẩy thân Case xuống. */
@@ -1052,7 +1048,6 @@
     .cs-lo-dau { display: none; }
     .cs-lo-hv { padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
     .cs-lo-ten { flex: none; }
-    .cs-lo-tab-o { min-height: 44px; }
   }
   /* CV-5a (mockup v30 d27a, N107): bảng Xét kỳ vọng — HV · L R W S · Overall · Kết luận (hộp chọn Đạt / Không đạt); Không đạt mở hàng Nguyên nhân ngay dưới. */
   .kv-bang { border: 1px solid var(--line); border-radius: var(--bo-10); background: var(--surface); }
@@ -2883,14 +2878,18 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .sos-dong .sd-ph { margin-left: auto; color: var(--text); font-weight: 600; }
   .sos-dong .so { font-variant-numeric: tabular-nums; }
   /* XM #2660 (mockup v33 e2 · v30 `.kn-tabs`): Case của lượt SOS theo kỹ năng — bấm đổi Case ngay trong panel; chữ trạng thái + dấu nhìn cùng khối Case & phương án. */
-  .kn-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .kn-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: none;
-    font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; }
-  .kn-tabs button b { font-weight: 600; color: var(--text); }
-  .kn-tabs button:hover { border-color: var(--accent); }
-  .kn-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .kn-tabs button[aria-selected='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
-  @media (max-width: 639px) { .kn-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .kn-tabs button { flex-wrap: wrap; column-gap: 6px; min-height: 44px; padding: 4px 10px; text-align: left; } }
+  /* N495, góp ý lần 2 B2: năm cột bằng nhau, tên trên, trạng thái dưới; kỹ năng không có Case vẫn giữ ô (`.kn-khong`). Nhóm nhiều HV (`CaseLo`) dùng chung. */
+  .kn-tabs, .cs-lo-tab { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .kn-tabs { margin-top: 10px; }
+  .kn-tabs > *, .cs-lo-tab-o { appearance: none; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 48px; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 8px;
+    background: none; font: inherit; font-size: 13px; font-weight: 500; line-height: 20px; text-align: left; color: var(--text-dim); cursor: pointer; }
+  .kn-tabs > .kn-khong { border-color: transparent; background: var(--lom); cursor: default; }
+  .kn-tabs > .kn-khong b { font-weight: 600; color: var(--text-dim); }
+  .kn-tabs button b, .cs-lo-tab-o b { font-size: 14px; font-weight: 700; color: var(--text); }
+  .kn-tabs button:hover, .cs-lo-tab-o:hover { border-color: var(--accent); }
+  .kn-tabs button:focus-visible, .cs-lo-tab-o:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .kn-tabs button[aria-selected='true'], .cs-lo-tab-o[aria-selected='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+  @media (max-width: 639px) { .kn-tabs, .cs-lo-tab { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .cvA-cq { container-type: inline-size; }
   /* N307 (mockup v45 `danh-sach-viec-3-rong`): MỘT khuôn cho mọi loại việc — Lớp 96 · HV 5fr · Việc 7fr · (Phụ trách 3fr) · Hạn 112. */
   .cvA { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 5fr) minmax(0, 7fr) var(--cot-han, 112px); column-gap: 20px; row-gap: 12px; }
@@ -3029,6 +3028,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   @container (min-width: 641px) { .cv-trang .cvA.cvA-yc { grid-template-columns: minmax(88px, max-content) max-content minmax(0, 1fr) var(--cot-han, 118px); } }
   .cv-trang .cvA-yc .cvA-ct { white-space: normal; }
   .cv-trang :is(.cvA-v, .cv-cot-dau) { padding-inline: 16px; }
+  .cv-trang .cvA-v { scroll-margin-block: 56px 24px; }   /* cuộn tới dòng đang mở: không nằm dưới tiêu đề cột dính */
   .cv-trang .cvA-v { grid-template-rows: minmax(43px, auto); }
   .cv-trang .cvA-mot { row-gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: clip; }
   .cv-trang .cvA-mot > .card { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
@@ -3066,9 +3066,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .co-ben > .cv-phai > .card > h2 { min-height: 48px; padding: 0 0 12px; border-left: 0; background: none; }
 }
 /* LUẬT V6 (N337, N338; mockup v54 `cong-viec-vuot-khung.html`) — CÔNG VIỆC BA CỘT: `.cv-cot-muc` cột mục 216 (thu gọn 76) · `.cv-giua` đầu trang + lọc + danh sách ·
-   `.cv-phai` khung việc `--pn-w` (KhungPanel đọc) hoặc Lớp / HV của tôi 480. Dưới 1440: khung 768, cột mục 160 khi mở việc, cột phải 420. Dưới 1024: một cột, mục thành hàng cuộn ngang. */
+   `.cv-phai` khung việc `--pn-w` (KhungPanel đọc) hoặc Lớp / HV của tôi 480. Khung 720 (dưới 1200: 60vw); dưới 1440: cột mục 160 khi mở việc, cột phải 420. Dưới 1024: một cột, mục thành hàng cuộn ngang. */
 @layer components {
-  .cv-trang { --pn-w: min(60vw, 768px); --rong-muc: 216px; --rong-ben: 420px; }
+  .cv-trang { --pn-w: min(60vw, 720px); --rong-muc: 216px; --rong-ben: 420px; }
   .cv-muc-ds { display: flex; }
   .cv-m { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 36px; padding: 0 10px 0 8px; appearance: none; border: 0; border-radius: 8px;
     background: none; font-size: 14px; font-weight: 500; line-height: 1.3; text-align: left; white-space: nowrap; text-decoration: none; color: var(--text-dim); cursor: pointer; }
@@ -3132,7 +3132,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cv-trang.co-pn:not([data-thu]) .cv-dau > h1 { flex: 0 1 auto; max-width: calc(100% - 40px); }
     .cv-trang.co-pn:not([data-thu]) .cv-m:not(.cv-m-thu) { height: auto; min-height: 36px; padding: 6px 6px 6px 8px; gap: 6px; font-size: 13px; white-space: normal; text-wrap: balance; }
   }
-  @media (min-width: 1440px) { .cv-trang { --pn-w: 800px; --rong-ben: 480px; } }
+  @media (min-width: 1440px) { .cv-trang { --pn-w: 720px; --rong-ben: 480px; } }
   @media (max-width: 1023px) {
     .cv-trang { display: flex; flex-direction: column; gap: 12px; }
     .cv-giua { display: contents; }
@@ -3212,8 +3212,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .kgv-han { grid-column: 1 / -1; }
   .kgv.co-ht .kgv-han { grid-column: 2 / -1; }
   .kgv.chi-han .kgv-han { grid-column: 1 / -1; }
-  .kgv-nhan { flex: none; width: 64px; font-size: 12px; font-weight: 600; color: var(--text-faint); }
-  .kgv-gt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+  .kgv-nhan { flex: none; width: 64px; font-size: 13px; font-weight: 500; color: var(--text-dim); }
+  .kgv-gt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; color: var(--text); }
+  .kgv-han > .kgv-gt > .tabular-nums.text-dim { color: var(--text); }
   .kgv-con { font-size: 12px; font-weight: 500; color: var(--text-dim); }
   .kgv-con.chan { color: rgb(var(--late-rgb)); font-weight: 600; max-width: 13rem; }
   .vb-o[aria-invalid='true'], .vb-o[aria-invalid='true']:focus { border-color: rgb(var(--late-rgb)); }
@@ -3291,7 +3292,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .kgv:not(.vt-kgv) > .kgv-pt { padding-right: 0; }
     .kgv:not(.vt-kgv, .chi-han) > .kgv-han { grid-area: 1 / -2; padding-inline: 8px; }
     .kgv:not(.vt-kgv, .chi-han) > .kgv-han > .kgv-nhan { width: 28px; }
-    .kgv:not(.vt-kgv) > .kgv-theo { grid-area: 2 / 1 / auto / -1; }
+    .kgv:not(.vt-kgv) > .kgv-theo { grid-area: 2 / 1 / auto / -1; border-top: 1px solid var(--line); }
     .kgv.co-ht > .kgv-theo { grid-area: 2 / 2 / auto / -1; }
     .ds-nguoi > .du-hep { display: none; }
   }
