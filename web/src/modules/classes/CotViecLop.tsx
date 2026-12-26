@@ -42,13 +42,13 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
   const [thu, setThu] = useState(() => { try { return localStorage.getItem(khoaNho) === 'thu'; } catch { return false; } });
   const bamThu = () => { const m = !thu; setThu(m); try { if (m) localStorage.setItem(khoaNho, 'thu'); else localStorage.removeItem(khoaNho); } catch { /* trình duyệt chặn: chỉ không nhớ */ } };
   const [loc, setLoc] = useState<LocKhoi>(MOI);
-  const [chua, setChua] = useState(true);
+  const [chuaLam, setChuaLam] = useState(true);
   const [het, setHet] = useState(false);
   const [xo, setXo] = useState<ReadonlySet<string>>(new Set());
   const [mo, setMo] = useState<DangMo | null>(null);
 
-  const daXong = useApi<{ ds: WorkItem[] }>(chua || thu ? null : `/classes/${classId}/viec-da-xong`, [classId]);
-  const xong = useMemo(() => (chua ? [] : (daXong.data?.ds ?? []).map((x) => ({ ...x, mine: x.ownerId === toiId, owner: x.nguoiXong ?? x.owner }))), [chua, daXong.data, toiId]);
+  const daXong = useApi<{ ds: WorkItem[] }>(chuaLam || thu ? null : `/classes/${classId}/viec-da-xong`, [classId]);
+  const xong = useMemo(() => (chuaLam ? [] : (daXong.data?.ds ?? []).map((x) => ({ ...x, mine: x.ownerId === toiId, owner: x.nguoiXong ?? x.owner }))), [chuaLam, daXong.data, toiId]);
   const viec = data?.cot ?? data?.cuaToi;
   const dong = useMemo(() => dongKhoi(viec ?? [], h), [viec, h]);
   const loai = useMemo(() => dongKhoi(locKhoi(viec ?? [], loc), h), [viec, loc, h]);
@@ -56,7 +56,7 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
 
   if (error && !viec) return <section className="lcv" aria-label={t('Công việc')}><p className="lcv-rong" role="alert">{t('Chưa tải được công việc.')} <button type="button" className="link" onClick={reload}>{t('Thử lại')}</button></p></section>;
   if (!viec) return <div className={thu ? 'lcv-dai' : 'lcv lcv-cho'} aria-busy="true" aria-label={t('Công việc')} />;
-  if (!dong.length && !xong.length && chua) return null;
+  if (!dong.length && !xong.length && chuaLam) return null;
 
   const quaHan = donViDem(dong).filter((x) => x.urgency === 'overdue').length;
   const ten = <><b>{t('Công việc')}</b><span>{demKhoi(dong)}</span>{quaHan > 0 && <span className="text-late">{t('{n} quá hạn', { n: quaHan })}</span>}</>;
@@ -114,11 +114,11 @@ export function CotViecLop({ classId, gvcn, onDoi }: { classId: number; gvcn: bo
               {oLoc.nguoi.map((x) => <option key={x.id} value={x.id}>{x.id === toiId ? t('Bạn') : x.ten ?? t('Chưa có người phụ trách')} · {x.so}</option>)}
             </OChonThuong>}
             <label className="lcv-gat"><span>{t('Chưa làm')}</span>
-              <button type="button" role="switch" aria-checked={chua} aria-label={t('Chưa làm')} className="day-cong-tac" onClick={() => { setHet(false); setChua(!chua); }} /></label>
+              <button type="button" role="switch" aria-checked={chuaLam} aria-label={t('Chưa làm')} className="day-cong-tac" onClick={() => { setHet(false); setChuaLam(!chuaLam); }} /></label>
           </div>
           {cl.nhom.map((n) => <div key={n.ten}>{n.ten && <h3>{TEN_NHOM[n.ten]}<b>{n.so}</b></h3>}<ul>{n.hien.map(veDong)}</ul></div>)}
-          {!chua && daXong.error && <p className="lcv-rong" role="alert">{t('Chưa tải được việc đã xong.')} <button type="button" className="link" onClick={daXong.reload}>{t('Thử lại')}</button></p>}
-          {!cl.nhom.length && !(daXong.error && !chua) && <p className="lcv-rong">{!chua && daXong.loading ? t('Đang tải…') : t('Không có việc nào')}</p>}
+          {!chuaLam && daXong.error && <p className="lcv-rong" role="alert">{t('Chưa tải được việc đã xong.')} <button type="button" className="link" onClick={daXong.reload}>{t('Thử lại')}</button></p>}
+          {!cl.nhom.length && !(daXong.error && !chuaLam) && <p className="lcv-rong">{!chuaLam && daXong.loading ? t('Đang tải…') : t('Không có việc nào')}</p>}
           {(cl.conLai > 0 || het) && <button type="button" className="lcv-them" aria-expanded={het} onClick={() => setHet(!het)}>{het ? t('Thu gọn') : t('Xem thêm {n}', { n: cl.conLai })}<MuiChev mo={het} /></button>}
         </section>
       )}
