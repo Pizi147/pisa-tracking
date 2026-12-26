@@ -61,7 +61,8 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
 
   let w: WorkItem[], ca: WorkItem[] | null = null;   // `ca`: việc của mọi người mà người xem được thấy (nguồn của `cot`)
   /* 41c: GVCN — một lần `myWork` ở góc nhìn GĐCN của đúng chi nhánh lớp (không phải Head: việc Head tự giao sẽ lộ); các trường cũ chỉ đọc dòng `mine`. */
-  if (muc === 'het' && lop.branch_id !== null && !can(p, PERMISSIONS.CASE_APPROVE, { classId })) {
+  /* Head, GĐCN kiêm CX cũng đi đường này: "Tất cả" của tài khoản có vai CX bỏ việc học thuật của người khác. */
+  if (muc === 'het' && lop.branch_id !== null && (coVaiCx(p) || !can(p, PERMISSIONS.CASE_APPROVE, { classId }))) {
     ca = itemsCua(myWork(nhinCaLop(p, lop.branch_id), { ...f, nguoi: 'tat-ca' }));
     w = ca.filter((it) => it.mine);
   } else if (!can(p, PERMISSIONS.WORK_VIEW, { anyScope: true })) w = itemsCua(myWork(p, { ...f, chiNhom: NHOM_VIEC_TVV }));

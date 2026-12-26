@@ -151,6 +151,18 @@ export async function runPrDot41cTests(t: any) {
     assert(cxCo > 0 && leadCo > 0, `dữ liệu mẫu: CX ${cxCo}, Lead TVV ${leadCo}`);
   }));
 
+  check('41c-2e · GĐCN, Head kiêm CX: ở lớp của chi nhánh mình thấy cả lớp như người chỉ là GĐCN, Head (tài khoản nhiều vai lấy mức rộng nhất)', thu(() => {
+    const kiem = (ten: string, vai: string) => { const p = taoNguoi(ten, vai, CN); chay(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, NULL, 'active', ? FROM roles WHERE key = 'cx'`, p.userId, `${TODAY}T00:00:00Z`); xoaNho(); return nguoi(p.userId); };
+    for (const vai of ['branch_director', 'manager']) {
+      const thuan = taoNguoi(`thuan-${vai}`, vai, CN), haiVai = kiem(`kiem-${vai}`, vai);
+      for (const { id } of lopGvcn.filter((l) => lopCua(l.id).branchId === CN)) {
+        const a = goi(thuan, id), b = goi(haiVai, id);
+        assert(b.cot, `lớp ${id}: ${vai} kiêm CX không có cột`);
+        bang(khoa(b.cot), khoa(a.cot), `lớp ${id} ${vai} kiêm CX`);
+      }
+    }
+  }));
+
   // ---------------------------------------------------------------- Việc 3
   const { studentProfile }: any = await import('../students/profile.ts');
   const hoSo = (p: any, sid: number) => { xoaNho(); return studentProfile(p, sid).dauHoSo.viec as { cuaBan: any[]; nguoiKhac: any[] }; };
