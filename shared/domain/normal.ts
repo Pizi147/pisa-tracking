@@ -184,14 +184,16 @@ export const daGhiLuot = (lich: readonly { skill: string }[] | null | undefined,
   [...(lich ?? []), ...(diem ?? [])].map((x) => x.skill);
 export const oChuanMon = (o: string) => LEGACY_REGULAR_SKILL_MAP[o] ?? o;
 const oChuan = oChuanMon;       // prep_writing → writing, pronunciation → speaking
+/** Đợt 50a: môn Quản trị tự đặt tên — khoá `m:<tên>` (vd `m:Toán`) lưu thẳng cột `skill`; tên hiện = phần sau `m:`. */
+export const laMonRieng = (k: string): boolean => k.startsWith('m:');
 /** MH2: MỘT nơi ra tên môn. `ct` = mã chương trình của lớp/lộ trình (null = không rõ → tên chung). */
 export function tenMon(ct: string | null | undefined, o: string): string {
   const k = oChuan(o);
-  return TEN_MON_RIENG[programmeOf(ct) ?? '']?.[k]?.ten ?? TEN_CHUNG[k] ?? o;
+  return TEN_MON_RIENG[programmeOf(ct) ?? '']?.[k]?.ten ?? TEN_CHUNG[k] ?? (laMonRieng(o) ? o.slice(2) : o);
 }
 export function tenMonNgan(ct: string | null | undefined, o: string): string {
   const k = oChuan(o);
-  return TEN_MON_RIENG[programmeOf(ct) ?? '']?.[k]?.ngan ?? SKILL_SHORT[k] ?? o;
+  return TEN_MON_RIENG[programmeOf(ct) ?? '']?.[k]?.ngan ?? SKILL_SHORT[k] ?? (laMonRieng(o) ? o.slice(2) : o);
 }
 /**
  * CV-M1 (N109 ①, chủ SP 01/12): ô kỹ năng trên dòng Công việc — MỘT bộ viết tắt L · R · W · S · G (W1 / W2 → W; FOU Grammar + Vocabulary → G,
@@ -229,6 +231,12 @@ export function boMonLich(ct: string | null | undefined, skillsBang?: readonly s
   return skillsBang?.length ? skillsBang : PROGRAMME_TEMPLATES[c as ProgrammeCode]?.skills
     ?? CHUONG_TRINH_LIEN_TUC_CO_SAN.find((x) => x.code === c)?.skills ?? REGULAR_SKILLS;   // KET-PET-4KN: KET / PET mặc định L · S · R · W
 }
+/** Đợt 50a: chương trình không chia môn (chỉ GVCN) — Pre FOU, hoặc bộ môn đúng bằng `['tong_hop']` (chương trình 0 môn). Không truyền `skills` → `boMonLich`. */
+export const khongChiaMon = (ct: string | null | undefined, skills?: readonly string[] | null): boolean => {
+  if (CHUONG_TRINH_KHONG_CHIA_MON.includes(ct ?? '')) return true;
+  const bo = skills ?? boMonLich(ct);
+  return bo.length === 1 && bo[0] === 'tong_hop';
+};
 /** MH6, T55: ô môn của lớp → kỹ năng GV đã khai hợp để dạy ô đó (gợi ý phân công). */
 export function kyNangGoiY(_ct: string | null | undefined, o: string): readonly string[] {
   if (o === 'writing') return ['writing1', 'writing2'];               // BE/ELE W, FOU G+V (T55, MH6)
@@ -335,6 +343,10 @@ export const laChuongTrinhGoc = (ct: string | null | undefined): boolean => !!ct
 export const laLienTuc = (c: { moc_lap?: number | null } | null | undefined): boolean => c?.moc_lap != null;
 /** = `laLienTuc` viết bằng SQL cho bí danh bảng lớp. */
 export const LIEN_TUC_SQL = (lop = 'c') => `${lop}.moc_lap IS NOT NULL`;
+/** Đợt 50a (N505, N507): lớp KHÔNG CÓ TEST = `moc_lap` 0 (vẫn `laLienTuc`: tắt Final, Cuối khoá, Target…). Head thêm bài tay, tên chung "Test". */
+export const khongCoTest = (c: { moc_lap?: number | null } | null | undefined): boolean => c?.moc_lap === 0;
+/** Bài "Test" thêm tay ở lớp không có Test: `kind = 'checkpoint'`, số từ 101 — không đụng khoá (lộ trình, số) với Progress / Final / Checkpoint mang từ lớp cũ sang. */
+export const SO_TEST_GOC = 100;
 export const CAU_LIEN_TUC = {
   loTrinhTiep: t('Chương trình liên tục không có Lộ trình tiếp theo.'),
   target: t('Chương trình liên tục không có Target.'),
@@ -345,8 +357,9 @@ export const CAU_LIEN_TUC = {
  *
  * Ba trạng thái, KHÔNG hai: thiếu điểm KHÁC trượt. Chưa nhập thì chưa kết luận được,
  * không được đếm thành một môn trượt rồi đẩy học viên lên SOS oan.
+ * Đợt 50a: `chi-diem` = có điểm nhưng chương trình không xét đạt (Đạt từ = 0, lớp không có Test) — KHÔNG phải trượt.
  */
-export type RatioOutcome = 'pass' | 'fail' | 'missing';
+export type RatioOutcome = 'pass' | 'fail' | 'missing' | 'chi-diem';
 
 export function ratioResult(score: number | null, total: number | null, nguong: number = RATIO_PASS_THRESHOLD): {
   outcome: RatioOutcome; ratio: number | null;
@@ -356,6 +369,7 @@ export function ratioResult(score: number | null, total: number | null, nguong: 
     return { outcome: 'missing', ratio: null };
   }
   const ratio = score / total;
+  if (nguong === 0) return { outcome: 'chi-diem', ratio };
   // Xét trên tỷ lệ chính xác. Làm tròn % để hiển thị rồi mới so là sai:
   // 23/40 = 57.5% hiển thị "58%" nhưng vẫn dưới ngưỡng.
   return { outcome: ratio >= nguong ? 'pass' : 'fail', ratio };

@@ -275,7 +275,7 @@ export function evaluateRegular(
   });
   const scored = results.filter((r) => r.outcome !== 'missing').length;
   const complete = skills.length > 0 && scored === skills.length;
-  const failedCount = scored > 0 ? results.filter((r) => r.outcome === 'fail').length : null;
+  const failedCount = scored > 0 && nguong !== 0 ? results.filter((r) => r.outcome === 'fail').length : null;   // Đợt 50a: Đạt từ 0 = không xét đạt → không SOS
 
   /*
    * KẾT LUẬN TẠM THỜI CHỈ ĐƯỢC ĐI LÊN, KHÔNG ĐƯỢC ĐI XUỐNG "ĐẠT".

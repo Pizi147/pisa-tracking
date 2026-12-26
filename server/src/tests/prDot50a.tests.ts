@@ -12,6 +12,8 @@ export async function runPrDot50aTests(t: YThucTestKit) {
   const diemTheoLuot: any = await import('../cham/diemTheoLuot.ts');
   const mywork: any = await import('../worklist/mywork.ts');
   const profile: any = await import('../students/profile.ts');
+  const regular: any = await import('../normal/regular.ts');
+  const d: any = await import('../../../shared/domain/index.ts');
   console.log('\nĐỢT 50a — chương trình không có Test, môn tự đặt');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -50,5 +52,21 @@ export async function runPrDot50aTests(t: YThucTestKit) {
       const [a, b] = [cu[k] ?? '', moi[k] ?? '']; let i = 0; while (i < a.length && a[i] === b[i]) i++;
       return `${k}: …${a.slice(Math.max(0, i - 40), i + 60)} → …${b.slice(Math.max(0, i - 40), i + 60)}`;
     }).join('\n      '));
+  });
+
+  /* ---------------------------------------------------------------- 50a-1 · hàm chung */
+  check('50a-1 · Đạt từ 0 = chỉ có điểm: không đạt / chưa đạt, không SOS; môn tự đặt đọc đúng tên; 0 môn = không chia môn', () => {
+    const bang = (a: unknown, b: unknown, m: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)}`);
+    bang(d.ratioResult(18, 25, 0), { outcome: 'chi-diem', ratio: 0.72 }, 'ngưỡng 0');
+    bang(d.ratioResult(0, 25, 0), { outcome: 'chi-diem', ratio: 0 }, 'ngưỡng 0, 0 điểm');
+    assert(d.ratioResult(18, 25, 0.7).outcome === 'pass' && d.ratioResult(null, 25, 0).outcome === 'missing', 'ngưỡng 70 % / thiếu điểm');
+    assert(d.khongCoTest({ moc_lap: 0 }) && !d.khongCoTest({ moc_lap: null }) && !d.khongCoTest({ moc_lap: 6 }) && !d.khongCoTest(null), 'khongCoTest');
+    assert(d.laLienTuc({ moc_lap: 0 }), 'không Test vẫn tắt Final / Target như lớp liên tục');
+    assert(d.tenMon('TOAN', 'm:Toán') === 'Toán' && d.tenMonNgan('TOAN', 'm:Toán') === 'Toán' && d.laMonRieng('m:Toán') && !d.laMonRieng('listening'), 'tên môn');
+    assert(d.khongChiaMon('PREFOU') && d.khongChiaMon('TOAN', ['tong_hop']) && !d.khongChiaMon('TOAN', ['m:Toán']) && !d.khongChiaMon('FOU') && !d.khongChiaMon(null), 'khongChiaMon');
+    const r = regular.evaluateRegular(['m:Toán', 'listening'], [{ skill: 'm:Toán', raw_score: 5, raw_total: 25 }, { skill: 'listening', raw_score: 15, raw_total: 25 }], 'TOAN', 0);
+    assert(r.complete && r.failedCount === null && r.sosLevel === null && r.tyLeTong === 0.4 && r.skills[0].label === 'Toán', JSON.stringify(r));
+    const cu = regular.evaluateRegular(['listening'], [{ skill: 'listening', raw_score: 5, raw_total: 25 }], 'BE', 0.7);
+    assert(cu.failedCount === 1 && cu.sosLevel === 1, 'lớp thường 70 % đổi');
   });
 }
