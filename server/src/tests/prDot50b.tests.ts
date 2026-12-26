@@ -6,7 +6,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot50bTests(t: YThucTestKit) {
   const { check, assert, conn, P, TODAY, addDays, classId } = t as any;
-  const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, voiXacNhan }: any = await import('../platform/nguCanhRequest.ts');
   const { clearScoringModeCache }: any = await import('../fasttrack/skillSchedule.ts');
   const classes: any = await import('../classes/classes.ts');
   const progress: any = await import('../classes/schedule.ts');
@@ -392,6 +392,37 @@ export async function runPrDot50bTests(t: YThucTestKit) {
     const b = luotCua(hv).find((v) => v.so === 1020).id;
     let canhBao = ''; try { keHoach.luuDot(P.mbManager, { attemptId: b, kyNang: [{ skill: 'm:Lý', periodId: TUAN(-1) }] }); } catch (e: any) { canhBao = chuoi([e.message, e.details]); }
     assert(/Trùng tuần/.test(canhBao) && /Toán/.test(canhBao) && !/m:/.test(canhBao), canhBao || 'không báo');
+  }));
+
+  check('50b-R · đổi chương trình của lớp FOU ↔ TOAN2: bài đã có điểm giữ môn cũ, kết quả không đổi, không sinh nợ chấm', thu(() => {
+    luuCt({ taoMoi: true });
+    const FOU = all(`SELECT skill FROM programme_skills WHERE programme_code = 'FOU' ORDER BY seq`).map((r) => r.skill as string), xem = (hv: number) => { xoaNho(); clearScoringModeCache(); const s = standing.standingFor([hv]).get(hv); return [s.sosLevel, s.provisional, s.failedSkills.map((x: any) => x.skill), s.skills]; };
+    const doi = (lop: number, programmeCode: string, so: string) => { voiXacNhan(() => thongTinLop.capNhatThongTinLop(P.admin, lop, { programmeCode, so })); xoaNho(); clearScoringModeCache(); };
+    const f = taoLop('FOU', '94', 2, FOU), h1 = themHv(f, 'Thử Đổi một');
+    cham(luotCua(h1)[0].id, Object.fromEntries(FOU.map((k, i) => [k, i ? [9, 10] : [5, 10]])) as any);
+    const t1 = xem(h1); doi(f, 'TOAN2', '94'); bang(xem(h1), t1, 'FOU → TOAN2');
+    const t = taoLop('TOAN2', '95', 4, MON2), h2 = themHv(t, 'Thử Đổi hai');
+    cham(luotCua(h2)[0].id, { 'm:Toán': [5, 10], 'm:Lý': [9, 10] });
+    const t2 = xem(h2); doi(t, 'FOU', '95'); bang(xem(h2), t2, 'TOAN2 → FOU');
+  }));
+
+  const { lichSu }: any = await import('../platform/lichSu.ts');
+  check('50b-R · Lịch sử lớp ghi đúng tên bài vừa dời; bản chụp có phần tử hỏng không làm sập màn', thu(() => {
+    luuCt({ taoMoi: true });
+    const lop = taoLop('TOAN2', '95', 4, MON2); themHv(lop, 'Thử Lịch sử');
+    progress.setClassProgress(P.mbManager, lop, { startPeriodId: TUAN(-2) }); xoaNho();
+    const ls = chuoi(lichSu(P.admin, { loai: 'lop', id: lop }));
+    for (const ten of ['Unit 1', 'Unit 2', 'Cuối kỳ']) assert(ls.includes(`"Bài ${ten} chưa làm"`), `thiếu ${ten}: ${(ls.match(/"Bài [^"]*chưa làm"/g) ?? []).join()}`);
+    assert(!/Bài (Progress|Final) Test chưa làm/.test(ls), 'còn tên cũ');
+    bang(d.docBaiTest('{"bai":[null,3,{"k":"final","ten":"Cuối kỳ"}]}').bai, [{ k: 'final', ten: 'Cuối kỳ' }], 'phần tử hỏng');
+  }));
+
+  check('50b-R · phiếu Bàn giao: cột Kết quả ghi tên bài cuối của lớp', thu(() => {
+    luuCt({ taoMoi: true });
+    const lop = taoLop('TOAN2', '95', 12, MON2), hv = themHv(lop, 'Thử Bàn giao');
+    cham(luotCua(hv)[0].id, { 'm:Toán': [8, 10], 'm:Lý': [8, 10] });
+    const giu = new Map(); cuoiKhoa.chuCuoiKhoaLo(lop, [hv], giu);
+    bang(giu.get(hv)?.luot, 'Cuối kỳ', 'tên bài');
   }));
 
   check('50b-7 · migrate: thiếu cột → thêm hai cột trống, không ghi dòng nào; lần hai không làm gì', thu(() => {

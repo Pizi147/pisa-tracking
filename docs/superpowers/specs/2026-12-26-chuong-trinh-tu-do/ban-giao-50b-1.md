@@ -86,3 +86,29 @@ Phép cũ sửa: `prMonCt1311` và `prDot50a` (chương trình có Test nay nh�
 - Mốc 50b-0 (221 đường) và 50a-0 (30 đường) so với `7b764bd`: khác 0 byte, chạy trước khi gộp main `52452a91`.
 - `npm run check` lượt 1 (trước khi gộp main `52452a91`): đỏ một phép `GB-1`, đã sửa. Lượt 2 trên bản đã gộp: **EXIT 0**, 685 tệp, 10173 phép, mọi bước `kiem-*` và tsc web đạt.
 - Bước sqld **bỏ qua** vì máy cloud không có sqld: các ca Hrana chưa chạy, PTA chạy trên máy có sqld.
+
+## 11. Sau khi PTA rà
+
+### Lỗi đã sửa (phép `50b-R` trong `prDot50b.tests.ts`, đỏ trước khi sửa)
+
+| Lỗi | Sửa |
+|---|---|
+| Đổi chương trình của **lớp** giữa FOU (BE, ELE…) và chương trình có môn tự đặt: bài đã có điểm đọc theo môn mới, mất kết quả và SOS | `thongTinLop.ts`: chụp môn cũ vào bài (`bo_mon`) khi một trong hai bên có môn tự đặt |
+| Lịch sử lớp ghi "Bài Progress Test chưa làm" cho mọi bài tự đặt khi dời khai giảng | `lichSu.ts`: tên riêng của bài; thêm bản Anh |
+| Phiếu Bàn giao, cột Kết quả ghi "Final Test" thay tên bài cuối | `cuoiKhoa.ts` `chuCuoiKhoaLo` |
+| `bai_test` có phần tử hỏng (null) làm sập nơi đọc tên | `docBaiTest` bỏ phần tử không phải đối tượng |
+
+### Bản chép dữ liệu thật
+
+- Migrate lần một thêm hai cột trống, lần hai không làm gì. So bản main với bản nhánh: 141 bảng, chỉ khác một số đếm phiên bản theo giờ ở `moc_he_thong`; hàm đêm (`chotVangDinhKy`, `doiChieuSo`) ra cùng kết quả.
+- Tạo chương trình ba bài tên riêng, thêm HV đầu khoá và giữa khoá, xếp tay, dời bài, nhập điểm, chuyển lớp cùng và khác chương trình (gồm FT), dời khai giảng, Cuối khoá: thao tác có Hoàn tác thì mọi bảng về như cũ (không so nhật ký).
+
+### Chỗ còn sót cho 50b-2 (ghi "Test" / "Final Test" thay tên riêng)
+
+1. **Công việc:** `/my-work` và `/my-work/da-xong`, `/my-work/vua-xong`, `/classes/:id/viec-theo-em` (`luotNhan`, `contextLabel`: `mywork.ts`, `luotViec` ở `tenViecDu.ts`); dòng việc ở đầu hồ sơ HV (`dauHoSo.viec`); `giaoViec.ts` dòng Meeting.
+2. **Tổng quan:** `tongQuan.ts` `mocThuong` (Lớp của tôi, Lớp tôi dạy) chỉ biết Progress và Final nên lớp có "Unit 1" tuần tới vẫn báo "Final Test"; ô bài quá hạn; `/tong-quan/mock-test`, `/tong-quan/gv-tre`.
+3. **Hồ sơ GV:** ô Chưa nhập điểm, ô Việc (`metrics.ts`).
+4. **Case, Duyệt** (đọc mã, bản thử không dựng đủ ca): `cases.ts` `dot`, `sosAuto.ts` tin Case mới, `loaiYeuCau.ts` `nhanDotNgan`, `metrics.ts` `luot`.
+5. Phân tích tổng hợp "theo đợt" giữ nhãn chung vì gộp nhiều lớp (mục 3.4); dòng bung của ô ("Bài Final Test · HV") là từng bài của một lớp nên đổi được.
+6. Đổi chương trình của lớp: bản chụp tên bị thay, bài tự đặt cũ đọc ra "Test". Có thể giữ dòng cũ với `bo: 1`. Bài tự đặt chưa điểm còn treo, không có cột ở Kế hoạch Test.
+7. `soBaiTheoMoc` (câu báo "n bài sẽ về tuần đã qua") chỉ đếm Progress và Final, chưa đếm bài tự đặt.

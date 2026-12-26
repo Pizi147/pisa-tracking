@@ -263,7 +263,7 @@ function truongLop(r: DongNk, ct: string | null, classId: number): { nguon: stri
       return { nguon: null, lyDo: null, truong: [{ ten: `Tiến độ trên lớp · ${r.label}`, cu: chu(b.noiDung), moi: chu(f.noiDung), n: 'tien-do' }] };
     case 'class.progress.doi_bai':
       /* Cùng lần lưu đổi mốc: bài chưa thi của các em dời theo (PR-LTGON luật 6). */
-      return { nguon: null, lyDo: null, truong: [{ ten: `Bài ${r.label === 'final' ? 'Final' : 'Progress'} Test chưa làm`, cu: chu(b.week), moi: chu(f.week), n: 'tien-do' }] };
+      return { nguon: null, lyDo: null, truong: [{ ten: `Bài ${r.label === 'final' || r.label === 'progress' ? tenBaiLop(classId, r.label, null) ?? (r.label === 'final' ? 'Final Test' : 'Progress Test') : r.label} chưa làm`, cu: chu(b.week), moi: chu(f.week), n: 'tien-do' }] };
     case 'class.assign': {
       const nguon = f.via === 'gvcn' ? 'GVCN đổi GV bộ môn' : f.via === 'tao_lop' ? 'Tạo lớp' : f.via === 'doi_ct' ? 'Đổi chương trình' : null;
       if (!Array.isArray(f.sau)) {

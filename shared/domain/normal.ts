@@ -104,7 +104,7 @@ export type BoBaiTest = { bai: BaiTest[]; lap: string | null };
 /** Trống / JSON hỏng → không bài nào: mọi tên như trước Đợt 50b. */
 export function docBaiTest(json: string | null | undefined): BoBaiTest {
   if (!json) return { bai: [], lap: null };
-  try { const v = JSON.parse(json); return { bai: Array.isArray(v?.bai) ? v.bai : [], lap: typeof v?.lap === 'string' && v.lap ? v.lap : null }; } catch { return { bai: [], lap: null }; }
+  try { const v = JSON.parse(json); return { bai: Array.isArray(v?.bai) ? v.bai.filter((b: unknown) => b && typeof b === 'object') : [], lap: typeof v?.lap === 'string' && v.lap ? v.lap : null }; } catch { return { bai: [], lap: null }; }
 }
 /** Tên riêng của bài; null = bài không đặt tên (nơi gọi dùng tên như trước). Tên là dữ liệu, không dịch. */
 export const tenBaiRieng = (bt: BoBaiTest, k: string, so: number | null | undefined): string | null =>

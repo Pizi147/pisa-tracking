@@ -41,7 +41,7 @@ import { phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
-import { allProgrammes, evaluateRegular, maCtCuaLuot, nguongDatLop } from './regular.ts';
+import { allProgrammes, evaluateRegular, maCtCuaLuot, nguongDatLop, tenBaiLop } from './regular.ts';
 import { tuanFinalCuaKhoa } from '../fasttrack/mt0.ts';
 import { KHONG_DAT_KHI_DAT, emDaSangFt, huyCaseKyVongKhongCon, kiemDongKyVong, viecPhKetLuanFt, luuYGiuCaseKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
 
@@ -155,7 +155,7 @@ export function chuCuoiKhoaLo(classId: number, sids: readonly number[],
     });
     out.set(sid, h.phu ? `${h.chinh} (${h.phu})` : h.chinh);
     giuDiem?.set(sid, {
-      luot: nhanDot('final', null), tuan: null, tam: false, donVi: '%',
+      luot: tenBaiLop(classId, 'final', null) ?? nhanDot('final', null), tuan: null, tam: false, donVi: '%',
       overall: x.tyLe === null ? null : Math.round(x.tyLe * 100),
       soVoi: { nhan: 'ngưỡng', v: Math.round(x.nguong * 100) },
       kn: x.mon.map((m) => ({ k: tenMonNgan(x.ct, m.skill), v: m.ratio === null ? null : Math.round(m.ratio * 100), dat: m.ratio === null ? null : !x.monTruot.includes(m.skill) })),
