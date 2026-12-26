@@ -633,6 +633,32 @@ export async function runPrDot39bTests(t: YThucTestKit) {
   const suaPa = (ivId: number, o: any, p: any = P.lrTeacher) => cases.suaKetQua(p, (conn.prepare('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?').get(ivId) as any).id,
     { decision: 'keep', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn', ...o });
   const THAY = { decision: 'replace', decisionNote: 'đổi sang Tutor', newPlan: TUTOR };
+  check('39b-7c · bấm Lưu khi sửa mà không đổi gì rồi Hoàn tác: lần sửa trước đó còn nguyên', () => thu(() => {
+    const { ivId } = caseMotPa({ pa: { description: ND_A } });
+    const f = ghi(ivId, {}), sua = (note: string) => cases.suaKetQua(P.lrTeacher, f, { decision: 'keep', outcome: dong('case_followups', f).outcome, note });
+    sua('HV nghe tên riêng tốt hơn');
+    sua('HV nghe tên riêng tốt hơn');
+    cases.hoanTacSuaKetQua(P.lrTeacher, ivId);
+    bang(dong('case_followups', f).note, 'HV nghe tên riêng tốt hơn', 'nhận xét');
+  }));
+  check('39b-5e · thẻ Kết thúc PA gửi trước: hoàn tác lần ghi nối vào nó thì thẻ chờ như cũ; xoá kết quả đã khép PA thì thẻ chờ lại, khôi phục thì đóng lại', () => thu(() => {
+    const q = quyChe();
+    cases.ketThucPaQuyChe(P.coreTeacher, q.ivId, { lyDo: LY_KT });
+    const the = () => theKt(q.ivId).map((y) => [y.trang_thai, y.ly_do, y.nguoi_xin, JSON.parse(y.du_lieu ?? '{}').followupId ?? null]);
+    const truoc = the();
+    cases.hoanTacKetQua(P.lrTeacher, xinKt(q.ivId, { decisionNote: 'HV nghỉ dài ngày' }));
+    bang(the(), truoc, 'hoàn tác');
+    const b = caseMotPa({ pa: { description: ND_A } });
+    xinKt(b.ivId);
+    conn.prepare("UPDATE yeu_cau_duyet SET du_lieu = '{}' WHERE id = ?").run(theKt(b.ivId)[0].id);
+    const f = ghi(b.ivId, { decision: 'replace', decisionNote: 'đổi sang Tutor', newPlan: { kind: 'tutor', description: 'Học Tutor hai buổi mỗi tuần' } });
+    const chuong = () => (conn.prepare('SELECT COUNT(*) n FROM notifications WHERE dedup_key = ?').get(`duyet_ket_qua:${theKt(b.ivId)[0].id}`) as any).n;
+    const dong0 = [theKt(b.ivId)[0].trang_thai, chuong()];
+    const r = cases.xoaKetQuaPa(HEAD, f);
+    bang([paIv(b.ivId).status, theKt(b.ivId)[0].trang_thai, chuong()], ['started', 'cho', 0], 'xoá');
+    khoiPhuc.khoiPhucRac(HEAD, r.thungRacId);
+    bang([paIv(b.ivId).status, theKt(b.ivId)[0].trang_thai, chuong()], ['completed', ...dong0], 'khôi phục');
+  }));
   check('39b-7a · sửa kết quả PA kiểu nào cũng hoàn tác được: mọi bảng về như trước lần sửa', () => {
     const NHO = { decision: 'ask_manager', decisionNote: 'Nhờ Head gọi phụ huynh giúp' };
     const KT = { decision: 'xin_ket_thuc', decisionNote: 'HV xin dừng tự học hẳn' };
@@ -681,7 +707,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     suaPa(ivId, { outcome: 'unchanged' });
     suaPa(ivId, { outcome: 'improved' });
     bang([lui(), lui()], [undefined, 409], 'bấm hai lần không lùi thêm lần sửa trước');
-    suaPa(ivId, { outcome: 'unchanged' });
+    suaPa(ivId, { outcome: 'worse' });
     ghi(ivId, { note: 'HV giữ được nhịp học' });
     const sau = anhMoi(caseId);
     bang(lui(), 409, 'đã ghi kỳ sau');

@@ -1996,10 +1996,13 @@ const LY_DO_PA_DA_KHEP = 'PA đã kết thúc';
 /** PA khép bằng đường khác (Thay PA, lần cuối, Head tự khép) → thẻ xin Kết thúc PA còn chờ đóng ngay. */
 const dongTheKetThuc = (conn: any, paId: number, nguoi: number | null) => chotYeuCau(conn, { loai: 'ket_thuc_pa', doiTuongLoai: 'intervention', doiTuongId: paId }, 'tu_dong', { nguoiDuyet: nguoi, lyDo: LY_DO_PA_DA_KHEP });
 /** Lần ghi khép PA bị hoàn tác / sửa → thẻ mà nó đóng chờ lại, chuông "Tự đóng" gỡ. */
-function moLaiTheKetThuc(conn: any, paId: number): void {
-  const the = `SELECT id FROM (SELECT id, trang_thai, ly_do_dong FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ?1 ORDER BY id DESC LIMIT 1) WHERE trang_thai = 'tu_dong' AND ly_do_dong = ?2`;
-  conn.prepare(`DELETE FROM notifications WHERE dedup_key = 'duyet_ket_qua:' || (${the})`).run(paId, LY_DO_PA_DA_KHEP);
-  conn.prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'cho', nguoi_duyet = NULL, ly_do_dong = NULL, xu_ly_luc = NULL WHERE id = (${the})`).run(paId, LY_DO_PA_DA_KHEP);
+function moLaiTheKetThuc(conn: any, paId: number, chup?: BoChup): void {
+  const y = conn.prepare(`SELECT id, trang_thai, ly_do_dong FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`).get(paId) as any;
+  if (y?.trang_thai !== 'tu_dong' || y.ly_do_dong !== LY_DO_PA_DA_KHEP) return;
+  chup?.chupSua('yeu_cau_duyet', 'id = ?', y.id);
+  const xoaChuong = 'DELETE FROM notifications WHERE dedup_key = ?1', khoa = `duyet_ket_qua:${y.id}`;
+  if (chup) chup.chay(xoaChuong, khoa); else conn.prepare(xoaChuong).run(khoa);
+  conn.prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'cho', nguoi_duyet = NULL, ly_do_dong = NULL, xu_ly_luc = NULL WHERE id = ?`).run(y.id);
 }
 /**
  * Dòng mà `khepPaSom` đổi, cho `chayCoChup` (Head tự khép) và `dao.duyet` (Head duyệt thẻ). `them`: loại thẻ của CHÍNH PA mà nơi gọi đóng cùng lúc
@@ -2230,6 +2233,7 @@ function xoaKetQuaTrongTx(p: Principal, followupId: number): { ok: true; caseId:
     const moc = ban && paTruocCua(ban, iv.id);
     if (moc) conn.prepare('UPDATE case_interventions SET followup_due = ?, moc_quy_che = ?, moc_tu_luot = ? WHERE id = ?').run(moc.followup_due, moc.moc_quy_che, moc.moc_tu_luot, iv.id);
     traPaVeTruocLanGhi(conn, f, iv, nowIso());
+    if (f.next_step === 'complete' || f.next_step === 'propose') moLaiTheKetThuc(conn, iv.id, chup);
     chup.chay('DELETE FROM case_intervention_revisions WHERE followup_id = ?1', f.id);
   } else chup.chay('UPDATE case_intervention_revisions SET followup_id = NULL WHERE followup_id = ?1', f.id);
   dongTheCho(conn, 'case_followup', f.id, { lyDo: 'Kết quả PA đã xoá' }, chup);
@@ -5363,7 +5367,8 @@ function suaKetQuaGoc(p: Principal, followupId: number, input: VaoKetQua) {
   const caseId = tx(() => {
     const x = nguCanhSuaKetQua(p, followupId);
     const { g } = chupKhac(conn, dongSua(x), () => suaTrongTx(p, x, input));
-    if (!g.rong) luuGhiDao(conn, { loai: 'sua_ket_qua', bang: 'case_interventions', id: x.iv.id, nguoi: p.userId, ghi: g });
+    /* Bản rỗng cũng lưu: Hoàn tác tìm bản mới nhất của PA, thiếu nó thì đảo nhầm lần sửa trước. */
+    luuGhiDao(conn, { loai: 'sua_ket_qua', bang: 'case_interventions', id: x.iv.id, nguoi: p.userId, ghi: g });
     return x.f.case_id as number;
   });
   // shortcut: tệp của PA thay bị sửa bỏ vẫn nằm trong kho (Hoàn tác cần nó), dọn khi có việc quét tệp không còn dòng `attachments`.
@@ -5468,7 +5473,9 @@ function hoanTacKetQuaGoc(p: Principal, followupId: number) {
     if (!vuaLamTrongHanHoanTac(p, x.chinh.observer_user_id, x.chinh.created_at) && !(x.mt && quyenGhiMiniTest(p, x.mt))) kiemQuyenPa(p, x.iv, x.c);
     if (x.chanDoi) throw badRequest(x.chanDoi);
     moLaiCaseXong(p, x.caseXong, 'Case đã hoàn thành — mở lại Case rồi hoàn tác kết quả PA?');   // RKC-2b
-    if (x.the) chotYeuCau(conn, { loai: x.the.loai, doiTuongLoai: 'intervention', doiTuongId: x.iv.id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
+    /* Lý do lần này nối vào thẻ gửi trước (có thể của người khác): bỏ phần nối, thẻ đó vẫn chờ. */
+    if (x.the && x.lyDoTruoc) conn.prepare(`UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = json_remove(du_lieu, '$.followupId') WHERE id = ?`).run(x.lyDoTruoc, x.the.id);
+    else if (x.the) chotYeuCau(conn, { loai: x.the.loai, doiTuongLoai: 'intervention', doiTuongId: x.iv.id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
     for (const y of choDoi()) {
       chotYeuCau(conn, { loai: 'de_xuat_pa', doiTuongLoai: 'intervention', doiTuongId: y.doi_tuong_id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
       rutDoiPa(y);
