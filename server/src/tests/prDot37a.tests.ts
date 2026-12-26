@@ -218,7 +218,7 @@ export async function runPrDot37aTests(t: any) {
     let c0 = soCauSql(); quayLai(sid, 'MB FT 102'); const luu = soCauSql() - c0;
     c0 = soCauSql(); hoanTac(sid); const ht = soCauSql() - c0;
     console.log(`    (đo 37a: lưu ${luu} câu · Hoàn tác ${ht} câu)`);
-    assert(luu <= 452 && ht <= 90, `vượt trần: lưu ${luu}, Hoàn tác ${ht}`);   // HV nhiều Case trong Thùng rác nhất lớp (HV thường: `TRAN_QUAY_LAI.ngay`, N224-31)
+    assert(luu <= 455 && ht <= 90, `vượt trần: lưu ${luu}, Hoàn tác ${ht}`);   // HV nhiều Case trong Thùng rác nhất lớp (HV thường: `TRAN_QUAY_LAI.ngay`, N224-31). Đợt 39b-3: 452 → 455, ba câu cố định (hạn Thêm PA, kỳ PA khi đổi lớp, quyết định Bảo lưu / Dừng học)
   }));
 
   /* Rà PTA #3536: việc phát sinh GIỮA lượt quay lại và lượt Hoàn tác. */
