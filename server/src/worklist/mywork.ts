@@ -1054,6 +1054,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     () => hanTai('xu_ly_vi_pham', demoToday()), () => getConfig(KHOA_MOC_BC_PH_VIEC_GV)]);
   /* Đợt 28b (N437): TVV, Admin và vai chỉ có việc được giao — bảng dùng chung + câu của nơi gọi. */
   else if (!f.boGiao && (!f.chiNhom || f.chiNhom === NHOM_VIEC_TVV)) docTruoc([docGiaoToi, giaoKhung, ...(p.roleKeys.some((k) => k === 'consultant' || k === 'office_admin') ? [caseDangGiu, ghiDeHieuLuc, nguoiQuanLy] : []), ...(f.doc ?? [])]);
+  /* Đợt 41c: cột Công việc của lớp với CX — mọi người, vài nhóm việc, một lớp (`viecTheoEmCuaLop`): cùng ba lô, chỉ câu của nhóm đó. */
+  const nhomLop = !f.boGiao && !!f.chiLop && !!f.chiNhom && f.chiNhom !== NHOM_VIEC_TVV && f.nguoi === 'tat-ca';
+  if (nhomLop) docTruoc([docGiaoToi, phanCongDangHoatDong, lopDayDu, caseDangGiu, giaoKhung, ghiDeHieuLuc, gioHanLo, nguoiQuanLy, () => hanTai('xu_ly_vi_pham', demoToday())]);
   /* Trước câu đọc thật đầu tiên. `/my-work` đã quét chung với `quetLenhDenHan` nên ở đây 0 câu; `viec-theo-em` quét tại đây. */
   if (!f.boGiao && !f.chiKhung) quetGop(viecQuetCua(p, f), demoToday());
   const giao = f.boGiao ? [] : docGiaoToi()
@@ -1291,6 +1294,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* Đợt 28b (N437): TVV không đọc lượt — chỉ các nhóm việc TVV đi chung lượt. */
   if (!f.boGiao && f.chiNhom === NHOM_VIEC_TVV) docTruoc([docHoSoTvv, () => viecThiThat(p, { today, tatCa, branchId: f.branchId ?? null }), () => viecBuocTiep(p, { today, tatCa, branchId: f.branchId ?? null }),
     () => viecBaoPhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null })]);
+  if (nhomLop) docTruoc([docPhoiHop, docChaSos, docEmMoi, () => trangThaiYThuc([...docUngVien(), ...docEmMoi()].map((r) => r.id as number), today),
+    () => viecBaoPhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null }), () => viecHoiTinhHinhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null })]);
   const attempts = docLuot();
 
   // ---------------------------------------------------------------- 1. nhập điểm
@@ -1521,6 +1526,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const tinhYtLuc = (trang: ReturnType<typeof trangThaiYThuc>) => nguoiGiuYThuc(new Map(uv.flatMap((r) => { const em = trang.get(r.id); return em ? [[r.id, em] as const] : []; })), today);
   if (caTrang && !f.chiNhom) docTruoc([napPhamVi, docGiuKq, docBoVi, docStCho, docGiuPh, docGiuCha, docDemSos, docGiuMt, docGiaoYt, () => tinhYtLuc(trangThaiYThuc([...new Set([...uv, ...docEmMoi()].map((r) => r.id as number))], today)), docNhanCase,
     ...(dsCha.length ? [nguoiGiuVai, nguoiVai, vaiTvvConHieuLuc] : []), ...(f.doc ?? [])]);   // bước của tuyến Phối hợp cần ba bảng vai
+  if (nhomLop) docTruoc([napPhamVi, docGiuPh, docGiuCha, docDemSos, docGiaoYt, () => tinhYtLuc(trangThaiYThuc([...new Set([...uv, ...docEmMoi()].map((r) => r.id as number))], today)), ...(dsCha.length ? [nguoiGiuVai, nguoiVai, vaiTvvConHieuLuc] : [])]);
   napPhamVi();
   /* PR-PA (§8): người giữ việc — cùng hàm với chỉ số `pa-can-cap-nhat` và quyền ghi; tính một lần cho mọi dòng. */
   const { giu, luc: giuLucHan } = docGiuKq();   // N85: `luc` = kỳ quá hạn người giữ lúc hạn ≠ người hôm nay

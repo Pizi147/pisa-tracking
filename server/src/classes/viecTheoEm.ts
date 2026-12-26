@@ -98,7 +98,9 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
 
 /** 41c: danh sách dựng bằng góc nhìn GĐCN → cờ làm thay, đổi người, đổi người chấm, bỏ qua tính lại theo tài khoản thật (GVCN không có nút lưu sẽ 403). Sửa tại chỗ. */
 function ganQuyenThat(p: Principal, branchId: number | null, ds: WorkItem[]): void {
-  const lt = lamThayCua(p, ds.filter((it) => !it.mine)), qlCham = quanLyDoiCham(p, branchId);
+  const cuaNguoiKhac = ds.filter((it) => !it.mine);
+  docTruoc([() => lamThayCua(p, cuaNguoiKhac), () => quanLyDoiCham(p, branchId)]);
+  const lt = lamThayCua(p, cuaNguoiKhac), qlCham = quanLyDoiCham(p, branchId);
   for (const it of ds) {
     if (it.doiNguoi && !doiDuoc(p, branchId, it.doiNguoi.loai as LoaiGhiDe)) delete it.doiNguoi;
     if (it.mine) continue;
