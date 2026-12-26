@@ -597,7 +597,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
 
   check('PR-HVL (6) · 39c: web Phân tích lớp không còn hai bảng nhỏ; số Case của kỹ năng vẫn bấm ra danh sách (SoO nguon=/issue-board/o)', () => {
     const b = web('modules/classes/PhanTichLopTab.tsx');
-    assert(!/VanDeKyNang|Không thành công/.test(b) && /issue-board\/o\?category=\$\{h\.kn\}/.test(b), 'PhanTichLopTab');
+    assert(!/VanDeKyNang|Không thành công/.test(b) && /issue-board\/o\?category=\$\{encodeURIComponent\(h\.kn\)\}/.test(b), 'PhanTichLopTab');
     for (const cot of ['dang-theo-doi', 'da-co-pa', 'da-xong']) assert(b.includes(`'${cot}'`), `thiếu ${cot}`);
   });
 
