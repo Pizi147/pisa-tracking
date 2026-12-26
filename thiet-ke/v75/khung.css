@@ -42,7 +42,8 @@ body.k-soi .k-moi{outline:2px dashed #e0a100;outline-offset:3px;border-radius:6p
 /* Phân tầng (N496 ⑨): hàng cha là mặt thẻ, hàng con lõm tối hơn; không pha màu chữ vào nền */
 :root { --tang-cha: var(--surface); --tang-con: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
 
-/* Trỏ vào chữ bấm được: nổi khung bám quanh, không gạch chân (N498 ③). Khung vẽ bằng bóng nên chữ không xê dịch */
+/* Trỏ vào chữ bấm được (N498 ③, N501 ②): không gạch chân, không nền. Chỉ tên HV, tên lớp và điểm sửa được có khung viền mảnh, trong suốt, bám sát chữ ; chữ khác chỉ sáng lên */
 #root :is(a,button):hover,#root :is(a,button):hover *{text-decoration-line:none!important}
-#root :is(.link,.link-nho,.lk-trang,.ten-ho-so,.b-ten,.c-ten,.c-lk,.bpt-d,.b-mtp-ten,.b-moivao>button,.o-viec-ten,.pc-lk,.nd-lk,.bbc-form header .bbc-gv,.bbc-o .bbc-gv):is(a,button):hover{border-radius:5px;background:var(--tro);box-shadow:0 0 0 4px var(--tro);color:var(--accent-strong)}
-:root{--tro:color-mix(in srgb,var(--accent) 20%,var(--surface))}
+#root :is(.link,.link-nho,.lk-trang,.c-lk,.bpt-d,.b-mtp-ten,.b-moivao>button,.o-viec-ten,.pc-lk,.nd-lk,.b-luot,.b-o,.b-cv-ten,.b3-cv-ten,.b-gd-t,.b-moc-t,.b-case,.b-gap,.b-dn,.b-nx,.bbc-han,.a-nx,.a-quay,.c-so,.c-nkq,.c-nviec,.c-thu,.c-thu-dai):is(a,button):hover{background:none;color:var(--accent-strong)}
+#root :is(.ten-ho-so,.b-ten,.c-ten,.bbc-gv,.b-od,.b3-w :where(button)):is(a,button):hover{border-radius:4px;background:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 65%,transparent)}
+#root :is(.ten-ho-so,.b-ten,.c-ten,.bbc-gv):is(a,button):hover{min-height:0;box-shadow:none;outline:1px solid color-mix(in srgb,var(--accent) 65%,transparent);outline-offset:3px;color:inherit}

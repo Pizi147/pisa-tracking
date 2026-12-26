@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_38d95601-3a0d-41fc-acb6-2867df44d982` (nén khoảng 19 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N501** · **Đợt 48** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N502** · **Đợt 48** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -23,7 +23,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Việc dở, theo thứ tự
 
-1. **Khung v75, bản sửa lần 6: ĐÃ GỬI chủ SP 26/12, chờ duyệt.** Lời góp ý: N493 đến N498. Đề bài từng lượt: `docs/superpowers/specs/2026-12-26-gop-y-v75/lan-1.md` đến `lan-6.md` (luật phân tầng màu ở đầu `lan-4.md`, cũng ở `DESIGN.md` "Luật PHÂN TẦNG"). Dựng: `node thiet-ke/v75/dung.mjs <tệp ra>`. Có góp ý thêm: ghi `plan.md`, viết `lan-7.md`, chia người vẽ theo nhóm tệp: `c-1-*` · (`a-*` trừ `a-2`, `c-0`, `c-2`, `c-4`, `c-12`) · (`c-3`, `c-9`, `c-10`, `a-2`) · (`b-0`, `b-1`, `b-2`) · `b-3`. Tự kiểm, gửi lại tệp HTML. Máy kiểm nền xám: `thiet-ke/v75/nen.mjs` · chữ đè cột: `de-cot.mjs` · lỗi và tràn: `mo-man.mjs`.
+1. **Khung v75, bản sửa lần 7 (N501): ĐÃ GỬI chủ SP 26/12, chờ duyệt.** Lời góp ý: N493 đến N501. Đề bài từng lượt: `docs/superpowers/specs/2026-12-26-gop-y-v75/lan-1.md` đến `lan-7.md` (luật phân tầng màu ở đầu `lan-4.md`, cũng ở `DESIGN.md` "Luật PHÂN TẦNG"). Dựng: `node thiet-ke/v75/dung.mjs <tệp ra>`. Có góp ý thêm: ghi `plan.md`, viết `lan-7.md`, chia người vẽ theo nhóm tệp: `c-1-*` · (`a-*` trừ `a-2`, `c-0`, `c-2`, `c-4`, `c-12`) · (`c-3`, `c-9`, `c-10`, `a-2`) · (`b-0`, `b-1`, `b-2`) · `b-3`. Tự kiểm, gửi lại tệp HTML. Máy kiểm nền xám: `thiet-ke/v75/nen.mjs` · chữ đè cột: `de-cot.mjs` · lỗi và tràn: `mo-man.mjs`.
    **Bài học:** khung làm mất thứ web đang có mà chủ SP không bảo bỏ (ô chọn tuần, lọc TVV ở Test) là chủ SP bực; đề bài chỉ ghi "bỏ" khi có lời chủ SP. Xem ở giao diện tối trước.
 2. **Chủ SP duyệt xong:** đối chiếu câu trả lời ở mục "Đang chờ chủ SP", sửa phiếu, rồi giao **Đợt 39** theo `docs/superpowers/specs/2026-12-26-sau-v75/loi-giao-39.md` (9 phiên, 4 lượt; 39e không cần chờ khung). Kế hoạch chi tiết: `39a-cong-viec.md`, `39b-case-pa.md`, `39c-phan-tich.md`, và sẵn cho đợt sau `40b-vi-pham.md`, `41b-chon-buoc-sos.md`, cùng thư mục; 39d ở `../2026-12-26-gop-y-v75/theo-doi.md`.
 3. **Đợt 40 đến 44:** thứ tự, phiếu và đề bài cho người viết chi tiết ở `ke-hoach.md` (mục 2, 4, 6). Viết chi tiết Đợt 40 khi Đợt 39 sắp xong.
@@ -32,7 +32,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Đang chờ chủ SP
 
-**Khung v75 lượt 6 (đã gửi 26/12):** duyệt khung, hoặc góp ý tiếp.
+**Khung v75 lượt 7 (đã gửi 26/12):** duyệt khung, hoặc góp ý tiếp.
 **10 câu và 6 câu nhỏ: chủ SP đã trả lời (N499).** Ba câu giải thích lại cũng đã xong. Hai việc kiểu nhắc: bỏ (N500).
 
 **39e:** ĐÃ VÀO MAIN 26/12 (#3556), check và rà bảo mật đạt. Nhánh `claude/dot-39e-admin-lop` xoá sau khi 47b có nhánh riêng.
