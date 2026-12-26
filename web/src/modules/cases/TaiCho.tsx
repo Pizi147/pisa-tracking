@@ -4,8 +4,8 @@ import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import type { AnhO } from '../../ui/HangAnh.tsx';
-import { veNhanDau } from '../../ui/OMau.tsx';
-import { TRAN_CHU_DAI, chuThat, dienMau, gioVnHm, gonMau, type Mau } from '@shared/domain/index.ts';
+import { KyNangMau, veNhanDau } from '../../ui/OMau.tsx';
+import { TRAN_CHU_DAI, chuThat, dienMau, gioVnHm, gonMau, viDuMau, type Mau } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /**
@@ -104,6 +104,8 @@ export function OGoTuLuu({ dau, mau, toiThieu, toiDa, nhan, mot = false, placeho
   luu: (v: string, luc?: string) => Promise<unknown>; /** Bấm "Lấy bản mới" — nơi gọi tải lại Case. */ onLayMoi?: () => void; onDong: () => void;
 }) {
   const bao = useContext(BaoLuuCase);
+  const kyNang = useContext(KyNangMau);
+  const viDu = mau && viDuMau(mau, kyNang).map((x, i) => [`${mau[i]}:`, x] as const);
   const dien = (x: string) => (mau && !x.trim() ? dienMau('', mau) : x);
   const gon = (x: string) => (mau ? gonMau(x, mau) : x.trim());
   const [v, setV] = useState(() => dien(dau));
@@ -172,7 +174,7 @@ export function OGoTuLuu({ dau, mau, toiThieu, toiDa, nhan, mot = false, placeho
         <input ref={o} className={lopO} aria-label={nhan} value={v} placeholder={placeholder} onChange={(e) => { setV(e.target.value); if (tt === 'loi') setTt('go'); }}
           onBlur={(e) => void roi(e)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); ban(); } else if (e.key === 'Enter') { e.preventDefault(); void gui().then((ok) => ok && onDong()); } }} />
       ) : anh ? (
-        <OSoan value={v} ariaLabel={nhan} placeholder={placeholder} thap anh={{ o: anh, coTheGo: () => true }} onChange={(x) => { setV(x); if (tt === 'loi') setTt('go'); }}
+        <OSoan value={v} viDu={viDu} ariaLabel={nhan} placeholder={placeholder} thap anh={{ o: anh, coTheGo: () => true }} onChange={(x) => { setV(x); if (tt === 'loi') setTt('go'); }}
           onBlur={() => void roi()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); ban(); } }} />
       ) : (
         <textarea ref={o} className={lopO} rows={3} aria-label={nhan} value={v} placeholder={placeholder} onChange={(e) => { setV(e.target.value); if (tt === 'loi') setTt('go'); }}

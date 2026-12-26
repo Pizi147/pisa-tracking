@@ -1,4 +1,5 @@
 import { chuTron } from './chuDinhDang.ts';
+import { t } from '../i18n/index.ts';
 
 /**
  * NHÃN MẪU (Đợt 39b, N479, N494): ô Mô tả Case, Kết quả PA, Nội dung PA có nhãn điền sẵn ("Nhãn: "). Chỉ có nhãn thì coi như chưa viết gì.
@@ -41,3 +42,23 @@ export function gonMau(chu: string, mau: Mau): string {
 
 /** Hai bản khác nhau chỉ ở nhãn điền sẵn thì coi là một. */
 export const giongMau = (a: string, b: string, mau: Mau): boolean => gonMau(dienMau(a, mau), mau) === gonMau(dienMau(b, mau), mau);
+
+/** Ví dụ mờ sau từng nhãn (khung v75 màn 4), theo kỹ năng; chỉ để nhìn, không lưu. Không rõ kỹ năng: không có ví dụ. */
+export function viDuMau(mau: Mau, kyNang: string | null | undefined): readonly string[] {
+  const i = ['listening', 'reading', 'writing1', 'writing2', 'speaking'].indexOf(kyNang === 'writing' ? 'writing2' : kyNang ?? '');
+  if (mau === MAU_MO_TA_CASE) return [
+    [t('Section 3, điền bảng, đúng 4/10'), t('nghe được từ khoá nhưng không kịp ghi'), t('"accommodation" viết sai 2 lần')],
+    [t('Passage 3, Matching Headings, đúng 2/7'), t('đọc chậm, đoán theo từ giống'), t('câu 31, 33 bỏ trống')],
+    [t('thân bài chỉ kể số, chưa so sánh'), t('chưa biết chọn số nổi bật'), t('viết đủ 12 số của bảng')],
+    [t('thân bài 2 chưa có ví dụ'), t('chưa lập dàn ý, câu phức sai'), t('"people is", lặp "important" 5 lần')],
+    [t('Part 2 nói được 50 giây'), t('thiếu ý, hay dừng để sửa'), t('"he go", bỏ đuôi -s')],
+  ][i] ?? [];
+  if (mau === MAU_NOI_DUNG_PA) return [
+    [t('nghe chép hai đoạn Section 3 mỗi tuần'), t('GV chữa lỗi chính tả')],
+    [t('hai bài Matching Headings mỗi tuần'), t('GV chữa ngay trên lớp')],
+    [t('viết một đoạn so sánh số liệu mỗi tuần'), t('chọn số nổi bật trước khi viết')],
+    [t('viết một dàn ý Task 2 mỗi tuần'), t('mỗi thân bài có một ví dụ')],
+    [t('ghi âm một đề Part 2 mỗi tuần'), t('nói đủ 90 giây, không dừng để sửa')],
+  ][i] ?? [];
+  return [];
+}

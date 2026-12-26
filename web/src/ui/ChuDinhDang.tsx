@@ -232,7 +232,8 @@ const ICON_LINK = <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-n
  */
 const ICON_KEP = <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 4.5 5.6 9.4a1.6 1.6 0 0 0 2.3 2.3l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2l4.2-4.2" /></svg>;
 
-export function OSoan({ id, value, onChange, placeholder, ariaLabel, invalid, describedBy, readOnly, onKeyDown, onBlur, cuoiThanh, thanhThem, thap, toiDa, anh }: {
+export function OSoan({ id, value, onChange, placeholder, ariaLabel, invalid, describedBy, readOnly, onKeyDown, onBlur, cuoiThanh, thanhThem, thap, toiDa, anh, viDu }: {
+  /** Đợt 39b: ví dụ mờ sau dòng chỉ có nhãn — ["Nhãn:", ví dụ]. */ viDu?: readonly (readonly [string, string])[];
   id?: string; value: string; onChange: (v: string) => void; placeholder?: string; ariaLabel?: string; invalid?: boolean; describedBy?: string; readOnly?: boolean;
   onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void; /** Rời CẢ ô (kể cả thanh, ô link) — như onBlur của textarea. */ onBlur?: () => void; cuoiThanh?: ReactNode; /** Nút thêm của nơi dùng ngay sau 🔗 (vd 📎 đính tệp vào việc — chủ SP 03/12). */ thanhThem?: ReactNode; /** Ô gọn (form có nhiều ô): cao tối thiểu 72 thay 96. */ thap?: boolean;
   /** Trần ký tự (thay `maxLength` của textarea): quá thì báo ngay dưới ô (máy chủ vẫn chặn). */ toiDa?: number;
@@ -247,7 +248,16 @@ export function OSoan({ id, value, onChange, placeholder, ariaLabel, invalid, de
   const [bat, setBat] = useState<ReadonlySet<string>>(new Set());
   const [link, setLink] = useState<{ url: string; loi: boolean } | null>(null);
   useLayoutEffect(() => { const el = ref.current; if (el && value !== cuoi.current) { dungDom(value, el); cuoi.current = value; } }, [value]);
-  const doc = () => { const el = ref.current; if (!el) return; const v = docDom(el); cuoi.current = v; if (v !== value) onChange(v); };
+  /** Bật / tắt ví dụ mờ từng dòng. Gọi cả sau mỗi lần gõ: Enter chép luôn thuộc tính sang dòng mới. */
+  const danhVi = () => {
+    if (!viDu) return;
+    for (const d of ref.current?.children ?? []) if (d instanceof HTMLElement) {
+      const v = viDu.find(([n]) => n === d.textContent?.replace(/\u00a0/g, ' ').trim())?.[1];
+      if (v) d.dataset.viDu = v; else delete d.dataset.viDu;
+    }
+  };
+  useLayoutEffect(danhVi);
+  const doc = () => { const el = ref.current; if (!el) return; danhVi(); const v = docDom(el); cuoi.current = v; if (v !== value) onChange(v); };
   const trangThai = () => {
     const s = new Set<string>();
     try { for (const n of nutDinhDang()) if (document.queryCommandState(n.lenh)) s.add(n.lenh); } catch { /* trình duyệt không hỗ trợ: thôi tô */ }
@@ -300,7 +310,7 @@ export function OSoan({ id, value, onChange, placeholder, ariaLabel, invalid, de
        trong nhãn = nút B → mỗi cú bấm bật / tắt đậm. Huỷ hành vi mặc định của click (trừ nút, ô nhập) để bấm chuột chỉ đặt con trỏ. */
     <div className={`vb-soan ${thap ? 'thap' : ''}`} onClick={(e) => { const x = (e.target as Element).closest('button, input, select, textarea, label'); if (!x || !e.currentTarget.contains(x)) e.preventDefault(); }} onBlur={onBlur && ((e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onBlur(); })}>
       <div ref={ref} id={id} role="textbox" aria-multiline="true" aria-label={ariaLabel} aria-invalid={invalid || undefined} aria-describedby={describedBy} aria-readonly={readOnly || undefined}
-        contentEditable={!readOnly} suppressContentEditableWarning tabIndex={0} className={`vb-soan-o ${trong ? 'trong' : ''} ${anh?.o.coAnh ? 'co-anh' : ''}`} data-goi-y={placeholder}
+        contentEditable={!readOnly} suppressContentEditableWarning tabIndex={0} className={`vb-soan-o ${viDu ? '[&>[data-vi-du]]:after:text-[color:var(--o-nhap-goi-y)] [&>[data-vi-du]]:after:content-[attr(data-vi-du)]' : ''} ${trong ? 'trong' : ''} ${anh?.o.coAnh ? 'co-anh' : ''}`} data-goi-y={placeholder}
         onInput={(e) => { if ((e.nativeEvent as InputEvent).inputType === 'insertParagraph') boKieuGo(e.currentTarget); doc(); }} onKeyUp={trangThai} onMouseUp={trangThai}
         onMouseDown={() => { giuKieu.current = false; }} onFocus={() => { giuKieu.current = false; }}
         onPaste={(e) => {

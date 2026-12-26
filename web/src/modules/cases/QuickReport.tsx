@@ -483,7 +483,7 @@ export function QuickReport({
       )}
       <Truong nhan={t('Mô tả và dẫn chứng')} batBuoc loi={loiCua(k('mo-ta'))}
         dem={{ co: chuThat(v.summary, MAU_MO_TA_CASE).length, can: CHU_TOI_THIEU_CASE }}>
-        <OMau mau={MAU_MO_TA_CASE} {...o(k('mo-ta'))} rows={3} value={v.summary} onChange={(x) => sua(kn, { summary: x })} />
+        <OMau kyNang={kn} mau={MAU_MO_TA_CASE} {...o(k('mo-ta'))} rows={3} value={v.summary} onChange={(x) => sua(kn, { summary: x })} />
       </Truong>
     </>);
   };

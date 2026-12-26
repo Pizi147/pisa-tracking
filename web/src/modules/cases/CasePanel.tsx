@@ -42,7 +42,7 @@ import { GhiKetQuaPanel, SuaKetQuaPanel } from './CapNhatTuan.tsx';
 import { HoanThanhCasePanel, ThemPaPanel } from './ThaoTacCase.tsx';
 import { ChonNhom } from '../fasttrack/NhanXet.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
-import { OMau } from '../../ui/OMau.tsx';
+import { KyNangMau, OMau } from '../../ui/OMau.tsx';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
 import { BaoLuuCase, DaDoi, DaiDaXoa, GiaTriSua, LyDoChan, NutXoa, OGoTuLuu, XungDotCase, gioLuu, xungDotCase, type BanCaseMoi } from './TaiCho.tsx';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
@@ -622,11 +622,11 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       {dauKhoi && !dauKhoi.an && dauKhoi.sau}
       {/* CV-3 (N106): MỘT mạch ① Case → ② Phương án · n → ③ Kết luận — vòng số / ✓ theo chặng (`data-tt`). */}
       {data.yeuCauCase && !vw.canApprove && <div className="muc"><ChoHead chu={t('Chờ Head duyệt không theo dõi')} yc={data.yeuCauCase} onXong={lamMoi} /></div>}
-      <div className="cs-mach">
+      <KyNangMau.Provider value={data.topic ?? null}><div className="cs-mach">
         {caseMuc}
         {(dsPa.length > 0 || themPaDuoc || !choXacNhan || boTroXn) && paMuc}
         {ketLuan}
-      </div>
+      </div></KyNangMau.Provider>
       <div className="muc !pt-2"><BinhLuanViec loai="case" id={data.id} /></div>
       <div className="muc !pt-2">
         {/* GD-7 (GD-4c H4 — một kiểu lịch sử): gập "Lịch sử · n" chung; dòng giữ nội dung riêng của Case (điểm, SOS, Xoá kết quả, sửa xem lại). */}
