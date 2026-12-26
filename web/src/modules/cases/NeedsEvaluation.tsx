@@ -5,12 +5,12 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { NganDanhSach, type DongSoLieu } from '../../ui/SoLieu.tsx';
 import { t } from '@shared/i18n/index.ts';
 
-const VI_SAO = t('Không tính vào bảng hiệu quả tới khi có kết quả');
+const VI_SAO = t('PA đã kết thúc, chưa ghi kết quả');
 
 /**
  * "n PA CHƯA CÓ KẾT QUẢ ⓘ" (PANEL-RIENG B6 — tên mới, khớp nút "Ghi kết quả") — phương án đã kết thúc mà chưa có kết quả xác định (F05).
  *
- * Chúng KHÔNG nằm trong bảng hiệu quả và không vào mẫu số (D03), nhưng là việc cần người làm — nên hiện thành MỘT nút chữ ngoài bảng, mở panel số
+ * Bảng kỹ năng đo bằng điểm MT sau nên vẫn tính chúng (39c); đây chỉ là việc cần người ghi — nên hiện thành MỘT nút chữ ngoài bảng, mở panel số
  * chung (`NganDanhSach`): tên em là link hồ sơ, nút "Ghi kết quả" riêng khi người xem ghi được (máy chủ `rowsFor('phuong-an')` + `ghiDuocPaMany`).
  * Cùng bộ lọc phạm vi với bảng vừa xem, nên số ở đây và số dòng trong panel là một.
  */

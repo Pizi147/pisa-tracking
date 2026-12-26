@@ -45,10 +45,11 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
   check('HTC-2 · Đợt 39b (N494): lần cuối của PA cuối chọn Kết thúc Case · Tiếp tục theo dõi trong form, MỘT lần lưu; Hoàn tác đảo cả lần ghi; form Hoàn thành Case ở Kết luận vẫn điền sẵn kết luận', () => {
     const c = web('cases/CapNhatTuan.tsx'), p = web('cases/CasePanel.tsx');
     assert(/const coCuoi = lanCuoi && !ketThucVang && pa\.kind !== 'bo_tro_mien_phi' && !pa\.gvCuCuoi && \(sua \? !!g\?\.cuoi : !!caseCuoi\)/.test(c), 'điều kiện hiện hai nút');
-    assert(/coCuoi \? chon \|\| 'ket_thuc_case'/.test(c), 'chọn sẵn Kết thúc Case');
+    /* Đợt 39b-5: mở nháp thì không tự chọn thay người dùng (`luaChonHien`, phép 39b-12d). */
+    assert(/const luaChon = luaChonHien\(\{ chon, coCuoi, lanCuoi, tuNhap \}\)/.test(c), 'chọn sẵn Kết thúc Case');
     assert(!/\/outcome`/.test(c) && !/mo-lai`/.test(c), 'không gọi thêm lần thứ hai');
     assert(/caseCuoi=\{paCuoiHoanThanh\(data, iv\.id\) \? caseCuoi : null\}/.test(p) && /ketLuanSan=/.test(p), 'CasePanel truyền PA cuối + kết luận sẵn');
-    assert(/useState\(ketLuanSan \?\? ''\)/.test(web('cases/ThaoTacCase.tsx')), 'Hoàn thành Case điền sẵn kết luận (G2-07)');
+    assert(/useState\(chuTron\(ketLuanSan\)\)/.test(web('cases/ThaoTacCase.tsx')), 'Hoàn thành Case điền sẵn kết luận (G2-07)');
   });
 
   check('HTC-3 · dòng Case (G2-04): mọi PA đã khép, Case chưa xong → "n PA xong · chờ Hoàn thành" ở hồ sơ HV + hồ sơ lượt Mock (không "Chưa có PA")', () => {

@@ -762,8 +762,8 @@ export const TAB_HO_SO_LOP_NHAN: Record<TabHoSoLop, string> = {
   'tong-ket': t('Tổng kết'), 'hoc-vien': t('Học viên'), 'y-thuc': t('Ý thức'), 'phan-tich': t('Phân tích lớp'), 'bao-cao-ph': t('Báo cáo PH'),
 };
 /** Tab hiện của hồ sơ lớp: lớp đã kết thúc có thêm "Tổng kết"; BAO-CAO-PH: "Báo cáo PH" cạnh Phân tích lớp khi chương trình có mẫu + người xem có quyền (`coBaoCaoPh`). */
-export const tabHienCuaLop = (daKetThuc: boolean, coBaoCaoPh = false, coYThuc = true): readonly TabHoSoLop[] =>   // N63 ⑤: `coYThuc` false = BPXL
-  TAB_HO_SO_LOP.filter((k) => (k !== 'tong-ket' || daKetThuc) && (k !== 'bao-cao-ph' || coBaoCaoPh) && (k !== 'y-thuc' || coYThuc));
+export const tabHienCuaLop = (daKetThuc: boolean, coBaoCaoPh = false, coYThuc = true): readonly TabHoSoLop[] =>   // N63 ⑤: `coYThuc` false = BPXL (39c: bỏ luôn Phân tích lớp — tab nói Case, phương án)
+  TAB_HO_SO_LOP.filter((k) => (k !== 'tong-ket' || daKetThuc) && (k !== 'bao-cao-ph' || coBaoCaoPh) && ((k !== 'y-thuc' && k !== 'phan-tich') || coYThuc));
 /** Tab mở mặc định: lớp đã kết thúc → "Tổng kết", còn lại "Học viên". Tab lạ / không hiện với lớp này → mặc định. */
 export function tabMacDinhLop(s: string | null | undefined, daKetThuc: boolean, coBaoCaoPh = false, coYThuc = true): TabHoSoLop {
   const t = (TAB_HO_SO_LOP as readonly string[]).includes(s ?? '') ? (s as TabHoSoLop) : null;

@@ -44,7 +44,7 @@ import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from '
 import { CASE_THAT, HAN_KQ_NGOAI_TAM, laCaseSos, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, TOI_DA_PA_CHAY, choDoiPa, conNoCuoi, laPaDeChon, NOT_UNCONFIRMED_PRESET, soPaDangChay, awaitingCauseCaseIds, dongBoTrangThaiCase, kiemCoMoTa, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
 import { khanViecCase } from '../worklist/khanDong.ts';
 import { laTheoDoiCase } from '../worklist/viecKhoa.ts';
-import { kemKy, kyDai, type PaKy, moGhiKqTu, paKyCua, toiKyGhi, CHU_TOI_THIEU_CASE, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, giongMau, gonMau, moTaPa, chuanHoaBai, docBai, type DongBai, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, mtTenCase, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
+import { kemKy, kyDai, type PaKy, moGhiKqTu, paKyCua, toiKyGhi, CHU_TOI_THIEU_CASE, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, type NhapQd, docNhapQd, nhapQdQuaTran, luaChonDaGhi, giaTriCuaPa, coNguoiDay, chuThat, giongMau, gonMau, moTaPa, chuanHoaBai, docBai, type DongBai, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, mtTenCase, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { chenPa, datKy4Tuan } from './taoPa.ts';
 import { ganMoTaTuO } from './nguyenNhanO.ts';
@@ -4969,7 +4969,7 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
  * NHAP-KQ-PA: nháp Ghi kết quả PA lưu trên máy chủ — KHÔNG phải kết quả: việc, hạn, sổ nghĩa vụ không đổi. TU7 (TU2-1): giữ cả phần Tutor — a (`soBuoi`),
  * b (`buoiDuKien`), dòng Tutor (`buoi`); khoá chỉ có khi đã gõ (nháp cũ / PA khác giữ đúng JSON cũ).
  */
-export type NhapKetQuaPa = { outcome: string; note: string; luc: string; boiId: number; boi: string; soBuoi?: number | null; buoiDuKien?: number | null; buoi?: BuoiTutor[]; /** Đợt 39b */ bai?: DongBai[]; /** Nội dung cho đợt tới; chỉ có khi khác nội dung PA. */ noiDung?: string };
+export type NhapKetQuaPa = { outcome: string; note: string; luc: string; boiId: number; boi: string; soBuoi?: number | null; buoiDuKien?: number | null; buoi?: BuoiTutor[]; /** Đợt 39b */ bai?: DongBai[]; /** Nội dung cho đợt tới; chỉ có khi khác nội dung PA. */ noiDung?: string; /** Đợt 39b-5: Quyết định và các ô đi kèm. */ quyetDinh?: NhapQd };
 export const docNhapKetQua = (v: unknown): NhapKetQuaPa | null => {
   if (typeof v !== 'string' || !v) return null;
   try { return JSON.parse(v) as NhapKetQuaPa; } catch { return null; }
@@ -4999,7 +4999,7 @@ function kiemKyVaNhap(interventionId: number, ky: unknown, coSo: unknown, dang: 
   chanLuoiDeNhap(cu, tuLuoi);
   if (coSo === undefined || !cu || cu.luc === coSo) return;
   if (cu.outcome === dang.outcome && nhanXetGon(cu.note) === dang.note && (!dang.bai || JSON.stringify(cu.bai ?? []) === JSON.stringify(dang.bai))
-    && (typeof dang.noiDung !== 'string' || giongMau(cu.noiDung ?? moTaPa(hien), dang.noiDung, MAU_NOI_DUNG_PA))) return;   // nháp mới đúng bằng chữ đang chốt: không mất gì
+    && (typeof dang.noiDung !== 'string' || giongMau(cu.noiDung ?? moTaPa(hien), dang.noiDung, MAU_NOI_DUNG_PA)) && !cu.quyetDinh) return;   // nháp mới đúng bằng chữ đang chốt: không mất gì
   throw conflict(CAU_NHAP_MOI, { nhapMoi: cu });
 }
 
@@ -5012,7 +5012,7 @@ function kiemKyVaNhap(interventionId: number, ky: unknown, coSo: unknown, dang: 
  * đang có (mất phản hồi, hai tab) = đã lưu, không ghi thêm. `luc` tăng ngặt nên dùng được làm bản gốc.
  */
 export function luuNhapKetQua(p: Principal, interventionId: number, input: { outcome?: unknown; note?: unknown; ky?: unknown; coSo?: unknown;
-  soBuoi?: unknown; buoiDuKien?: unknown; buoi?: unknown; bai?: unknown; noiDung?: unknown; tuLuoi?: unknown }): { nhap: NhapKetQuaPa | null } {
+  soBuoi?: unknown; buoiDuKien?: unknown; buoi?: unknown; bai?: unknown; noiDung?: unknown; quyetDinh?: unknown; tuLuoi?: unknown }): { nhap: NhapKetQuaPa | null } {
   const conn = db();
   const outcome = typeof input.outcome === 'string' ? input.outcome : '';
   if (outcome && !(FOLLOWUP_OUTCOMES as readonly string[]).includes(outcome)) throw badRequest('Kết quả không hợp lệ với loại Case này.');
@@ -5023,6 +5023,8 @@ export function luuNhapKetQua(p: Principal, interventionId: number, input: { out
   const baiGui = input.bai === undefined ? null : baiTuThan(input.bai);
   const ndGui = typeof input.noiDung === 'string' ? gonMau(input.noiDung, MAU_NOI_DUNG_PA) : null;
   if (ndGui && vuotTran(ndGui, TRAN_CHU.noiDungPa)) throw loi(400, '{ten}: Tối đa {toiDa} ký tự (đang có {n}).', { ten: 'Nội dung', toiDa: TRAN_CHU.noiDungPa, n: ndGui.length });
+  const qdGui = input.quyetDinh === undefined ? undefined : docNhapQd(input.quyetDinh), qua = nhapQdQuaTran(qdGui ?? null);
+  if (qua) throw loi(400, '{ten}: Tối đa {toiDa} ký tự (đang có {n}).', { ten: qua[0], toiDa: qua[1], n: qua[2] });
   return tx(() => {
     const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
     if (!iv) throw notFound('Không tìm thấy phương án.');
@@ -5034,12 +5036,13 @@ export function luuNhapKetQua(p: Principal, interventionId: number, input: { out
     chanLuoiDeNhap(cu, input.tuLuoi === true);
     const bai = baiGui ?? cu?.bai ?? [];   // không gửi (web cũ, lưới): giữ dòng bài đang có
     const noiDung = ndGui === null ? cu?.noiDung ?? '' : giongMau(moTaPa(iv), ndGui, MAU_NOI_DUNG_PA) ? '' : ndGui;
-    const trong = !outcome && !note && !Object.keys(tutor).length && !bai.length && !noiDung;
-    if (cu ? noiDungNhap(cu) === noiDungNhap({ outcome, note, ...tutor, bai, noiDung }) : trong) return { nhap: cu };
+    const quyetDinh = qdGui === undefined ? cu?.quyetDinh ?? null : qdGui;   // không gửi (web cũ, lưới): giữ
+    const trong = !outcome && !note && !Object.keys(tutor).length && !bai.length && !noiDung && !quyetDinh;
+    if (cu ? noiDungNhap(cu) === noiDungNhap({ outcome, note, ...tutor, bai, noiDung, quyetDinh: quyetDinh ?? undefined }) : trong) return { nhap: cu };
     if (input.coSo !== undefined && (cu?.luc ?? null) !== input.coSo) throw conflict(CAU_NHAP_MOI, { nhapMoi: cu });
     let luc = nowIso();
     if (cu && luc <= cu.luc) luc = new Date(Date.parse(cu.luc) + 1).toISOString();   // cùng mili-giây / đồng hồ lệch: bản gốc vẫn khác nhau
-    const nhap: NhapKetQuaPa | null = trong ? null : { outcome, note, luc, boiId: p.userId, boi: p.fullName, ...tutor, ...(bai.length ? { bai } : {}), ...(noiDung ? { noiDung } : {}) };
+    const nhap: NhapKetQuaPa | null = trong ? null : { outcome, note, luc, boiId: p.userId, boi: p.fullName, ...tutor, ...(bai.length ? { bai } : {}), ...(noiDung ? { noiDung } : {}), ...(quyetDinh ? { quyetDinh } : {}) };
     conn.prepare('UPDATE case_interventions SET nhap_ket_qua = ? WHERE id = ?').run(nhap ? JSON.stringify(nhap) : null, interventionId);
     writeAudit({
       actorUserId: p.userId, action: nhap ? 'case.result.draft' : 'case.result.draft_clear',
@@ -5051,7 +5054,7 @@ export function luuNhapKetQua(p: Principal, interventionId: number, input: { out
 }
 
 /** Nháp so bằng nội dung (không so người / lúc): trùng = đã lưu, không ghi thêm. */
-const noiDungNhap = (n: Partial<NhapKetQuaPa>) => JSON.stringify([n.outcome ?? '', n.note ?? '', n.soBuoi ?? null, n.buoiDuKien ?? null, n.buoi ?? [], n.bai ?? [], n.noiDung ?? '']);
+const noiDungNhap = (n: Partial<NhapKetQuaPa>) => JSON.stringify([n.outcome ?? '', n.note ?? '', n.soBuoi ?? null, n.buoiDuKien ?? null, n.buoi ?? [], n.bai ?? [], n.noiDung ?? '', n.quyetDinh ?? null]);
 const nguyenTu = (v: unknown, tu: number, den: number) => v == null || (Number.isInteger(v) && (v as number) >= tu && (v as number) <= den);
 /** TU7: phần Tutor của nháp — KHÔNG bắt đủ (nháp giữa kỳ), chỉ kiểm kiểu + trần (cùng trần lúc chốt: tên ≤ 100, chữ ≤ 1000, ≤ 60 buổi). Trả khoá có giá trị. */
 function phanTutorNhap(input: { soBuoi?: unknown; buoiDuKien?: unknown; buoi?: unknown }): Pick<NhapKetQuaPa, 'soBuoi' | 'buoiDuKien' | 'buoi'> {
@@ -5350,6 +5353,23 @@ function giongCuoi(cu: VaoCuoi | null, moi: VaoCuoi, outcome: string): boolean {
 const revTiepTuc = (x: Pick<NguCanhSua, 'chinh'>) => docDieuChinh(db(), [x.chinh.id]).find((r) => r.source === 'tiep_tuc') ?? null;
 const noiDungDaGhi = (x: Pick<NguCanhSua, 'chinh' | 'iv'>): string | null => { const r = revTiepTuc(x); return r ? moTaPa({ kind: x.iv.kind, description: r.new_description }) : null; };
 
+/** Đợt 39b-5: lựa chọn, Lý do, Mô tả, PA mới của lần ghi sắp hoàn tác, để trả về nháp. `doi` = thẻ Đề xuất PA khác gửi cùng lần ghi. Kết thúc sớm không có Quyết định, chỉ giữ Lý do. */
+function nhapQdDaGhi(x: NguCanhSua, doi: readonly any[]): NhapQd | null {
+  const f = x.chinh, som = f.next_step === 'complete' && x.iv.closed_reason === 'ket_thuc_som';
+  const ten = (id: number | null) => (id ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? null : null);
+  /* Loại không có ô người trên form thì khỏi đọc tên. */
+  const nguoi = (kind: string, id: number | null, tenCo: string | null) => (coNguoiDay(kind) ? { performerUserId: id, performer: ten(id) ?? tenCo } : {});
+  const cuaPa = (pa: any) => pa && giaTriCuaPa({ kind: pa.kind, description: pa.description, soBuoi: pa.so_buoi, ...nguoi(pa.kind, pa.performer_user_id, pa.performer_name) });
+  const theoDoi = x.cuoi?.ket === 'theo_doi' ? x.cuoi : null, m = theoDoi?.paMoi;
+  const deXuat = doi[0] && docPaTheoId(doi[0].doi_tuong_id);
+  return docNhapQd({
+    chon: som ? '' : deXuat ? 'de_xuat' : luaChonDaGhi({ decision: x.quyetDinh, cuoi: x.cuoi }) ?? '',
+    lyDo: deXuat ? duLieuDoiPa(doi[0])?.lyDo : f.decision_note, muc: x.cuoi?.ket === 'ket_thuc' && f.outcome === 'insufficient' ? x.cuoi.muc : '', moTa: theoDoi?.moTa,
+    paMoi: m ? { ...giaTriCuaPa({ kind: m.kind, soBuoi: m.soBuoi as number | null, ...nguoi(m.kind, m.performerUserId ?? null, m.performerName ?? null) }), description: m.description ?? '', ghiRo: m.ghiRoKhac ?? '' }
+      : cuaPa(deXuat || x.paMoi),
+  });
+}
+
 /** Thân lần sửa đã điền phần không gửi; `giuLuaChon` = chỉ sửa chữ. */
 function vaoSuaKetQua(x: NguCanhSua, input: VaoKetQua): { vao: VaoKetQua; giuLuaChon: boolean } {
   const { chinh, iv } = x;
@@ -5510,7 +5530,8 @@ function hoanTacKetQuaGoc(p: Principal, followupId: number) {
     /* Lý do lần này nối vào thẻ gửi trước (có thể của người khác): bỏ phần nối, thẻ đó vẫn chờ. */
     if (x.the && x.lyDoTruoc) boPhanNoi(conn, x.the, x.lyDoTruoc);
     else if (x.the) chotYeuCau(conn, { loai: x.the.loai, doiTuongLoai: 'intervention', doiTuongId: x.iv.id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
-    for (const y of choDoi()) {
+    const choDoiTruoc = choDoi();
+    for (const y of choDoiTruoc) {
       chotYeuCau(conn, { loai: 'de_xuat_pa', doiTuongLoai: 'intervention', doiTuongId: y.doi_tuong_id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
       rutDoiPa(y);
     }
@@ -5518,14 +5539,14 @@ function hoanTacKetQuaGoc(p: Principal, followupId: number) {
     /* Đợt 25a (a2): dòng Tutor đọc TRƯỚC khi đảo (đảo là xoá dòng). Một dòng thì số buổi của dòng để trống, form lấy theo a. */
     const buoi = canBuoiTutor({ kind: x.iv.kind }) ? docBuoiCu(conn, kq.id).map(buoiTuDong) : [];
     if (buoi.length === 1) buoi[0].soBuoi = null;
-    const noiDung = x.ban ? null : noiDungDaGhi(x);
+    const noiDung = x.ban ? null : noiDungDaGhi(x), quyetDinh = nhapQdDaGhi(x, choDoiTruoc);
     if (x.ban) daoLai(conn, x.ban, p.userId);
     daoKetQua(conn, p, x, khoaTep);
     /* PR-64 (K5): chữ vừa ghi không mất — thành nháp của PA (mở lại "Ghi kết quả" thấy ngay mức + nhận xét + phần Tutor). Đã có nháp thì giữ nháp đó. */
     const bai = docBai(kq.metrics);
-    if (kq.outcome || kq.note || kq.so_buoi != null || buoi.length || bai.length || noiDung) conn.prepare('UPDATE case_interventions SET nhap_ket_qua = ? WHERE id = ? AND nhap_ket_qua IS NULL')
+    if (kq.outcome || kq.note || kq.so_buoi != null || buoi.length || bai.length || noiDung || quyetDinh) conn.prepare('UPDATE case_interventions SET nhap_ket_qua = ? WHERE id = ? AND nhap_ket_qua IS NULL')
       .run(JSON.stringify({ outcome: kq.outcome ?? '', note: kq.note ?? '', luc: nowIso(), boiId: p.userId, boi: p.fullName, ...(kq.so_buoi != null ? { soBuoi: kq.so_buoi } : {}),
-        ...(kq.buoi_du_kien != null ? { buoiDuKien: kq.buoi_du_kien } : {}), ...(buoi.length ? { buoi } : {}), ...(bai.length ? { bai } : {}), ...(noiDung ? { noiDung } : {}) }), x.iv.id);
+        ...(kq.buoi_du_kien != null ? { buoiDuKien: kq.buoi_du_kien } : {}), ...(buoi.length ? { buoi } : {}), ...(bai.length ? { bai } : {}), ...(noiDung ? { noiDung } : {}), ...(quyetDinh ? { quyetDinh } : {}) }), x.iv.id);
     writeAudit({ actorUserId: p.userId, action: 'case.result.undo', entityType: 'case_intervention', entityId: x.iv.id,
       entityLabel: x.iv.description ?? x.iv.kind, before: anhLanGhi(x.chinh), after: null });
     traXacNhanNgam(p, x.iv.id);   // RKC-2b ③: lần ghi đầu đã xác nhận ngầm PA → PA về chờ xác nhận như trước

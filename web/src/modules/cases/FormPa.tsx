@@ -6,7 +6,6 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { useLoiForm } from '../../ui/loiForm.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { OMau } from '../../ui/OMau.tsx';
-import { NutChon } from '../../ui/ui.tsx';
 import { CHU_TOI_THIEU_CASE,
   INTERVENTION_KIND_LABEL, TEN_PA_TOI_DA, MAU_NOI_DUNG_PA, chuThat,
   coNguoiDay, coSoBuoi, interventionKindsFor, khacNguoi, nguoiMacDinh, nhanNguoiDay, nhatKyPa,
@@ -76,17 +75,17 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
     <OKhac hien={v.kind === 'other_proposal'} value={v.ghiRo} onChange={(x) => dat({ ghiRo: x })} nhan={t('Tên phương án')} goiY={t('Ví dụ: Học kèm 1-1 với Tutor')} toiDa={TEN_PA_TOI_DA}
       id={lf.oId(k('ghi-ro'))} onBlur={lf.roi(k('ghi-ro'))} khongBaoLoi={!loi.some((x) => x.khoa === k('ghi-ro'))} loi={lf.loiCua(loi, k('ghi-ro'))} />
   );
+  const canDuyet = (kinds.proposals as readonly string[]).includes(v.kind);
   const loai = chonLoai ? (
     <div>
-      {/* S4-GD (Tutor 20/11, đề xuất 6): chip một hàng (xuống dòng khi hẹp) thay ô thả — chọn là xong; loại cần Head duyệt ghi ngay trên chip. Giá trị gửi lên (`kind`) và mọi nhánh ô theo loại giữ nguyên. */}
+      {/* Khung v75: một hộp chọn như Tiến triển; loại cần duyệt nói bằng một dòng nhỏ khi vừa chọn, không ghi trên từng ô. */}
       <Truong nhan={nhanLoai} batBuoc as="div" loi={lf.loiCua(loi, k('loai'))}>
-        <div {...lf.o(loi, k('loai'))} tabIndex={-1} role="group" aria-label={nhanLoai} className="flex flex-wrap gap-1.5 outline-none">
+        <div {...lf.o(loi, k('loai'))} tabIndex={-1} role="group" aria-label={nhanLoai} className="hop-chon outline-none">
           {(dsLoai ?? [...kinds.selfServe, ...kinds.proposals]).map((k) => (
-            <NutChon key={k} nho chon={v.kind === k} onClick={() => doiLoai(k)}>
-              {(kinds.proposals as readonly string[]).includes(k) ? t('{tenLoai} · cần Head duyệt', { tenLoai: tenLoai(k) }) : tenLoai(k)}
-            </NutChon>
+            <button key={k} type="button" className="hop-chon-o" aria-pressed={v.kind === k} onClick={() => doiLoai(k)}>{tenLoai(k)}</button>
           ))}
         </div>
+        {canDuyet && <span role="status" className="mt-1.5 block text-[13px] text-slate-400">{t('Cần Head duyệt')}</span>}
       </Truong>
       {oTen}
     </div>
@@ -97,8 +96,8 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   </>;
 
   const noiDung = v.kind && (
-    <Truong nhan={t('Nội dung')} batBuoc loi={lf.loiCua(loi, k('noi-dung'))} dem={{ co: chuThat(v.description, MAU_NOI_DUNG_PA).length, can: toiThieu }}>
-      <OMau mau={MAU_NOI_DUNG_PA} rows={2} {...lf.o(loi, k('noi-dung'))} value={v.description} onChange={(x) => dat({ description: x })} />
+    <Truong nhan={t('Nội dung')} batBuoc as="div" loi={lf.loiCua(loi, k('noi-dung'))} dem={{ co: chuThat(v.description, MAU_NOI_DUNG_PA).length, can: toiThieu }}>
+      <OMau mau={MAU_NOI_DUNG_PA} soan={t('Nội dung')} {...lf.o(loi, k('noi-dung'))} value={v.description} onChange={(x) => dat({ description: x })} />
     </Truong>
   );
   /* UI-CONG-VIEC (mockup U01): bỏ câu "Có số buổi thì web đếm…" — không đổi quyết định; giữ câu chặn khi đã dạy. */

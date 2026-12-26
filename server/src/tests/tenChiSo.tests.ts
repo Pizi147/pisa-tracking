@@ -28,7 +28,8 @@ export async function runTenChiSoTests({ check, assert }: { check: (ten: string,
   /* "Đạt kỳ vọng" đứng một mình chỉ còn là TRẠNG THÁI của một kết quả (nhãn lượt / em), không phải tên chỉ số mức HV. */
   check('TEN-CHI-SO · "Đạt kỳ vọng" một mình không làm tên chỉ số (chỉ nhãn trạng thái kết quả)', () => {
     const TRANG_THAI = /(cases\/SkillBoard|students\/ClassRoster|students\/BangHocVienLop|ui\/KetQuaDot|domain\/display|domain\/hanhTrinh|domain\/normal)\.tsx?$/;
-    const o = tim(/t\('Đạt kỳ vọng'\)/, TRANG_THAI);
+    /* 39c: cột "Đạt kỳ vọng" của Kỹ năng và phương án là chữ của khung v75 màn 9 chủ SP duyệt (N506): HV đạt kỳ vọng ở MT sau phương án. */
+    const o = tim(/t\('Đạt kỳ vọng'\)/, new RegExp(`${TRANG_THAI.source}|phanTich/KyNangPhuongAn\\.tsx$|domain/phanTich\\.ts$`));
     assert(!o.length, `"Đạt kỳ vọng" làm tên chỉ số ở: ${o.join(', ')}`);
   });
 

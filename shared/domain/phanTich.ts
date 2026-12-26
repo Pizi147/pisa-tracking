@@ -7,14 +7,15 @@
  * nhóm nguyên nhân chung, "Nên dùng", bước tiếp theo của Ý thức, và cách xuất Excel từ đúng dữ liệu đang hiện.
  */
 import {
-  CASE_CATEGORY_LABEL, CASE_CATEGORY_SHORT, FT_CASE_CATEGORIES, NORMAL_CASE_CATEGORIES,
+  CASE_CATEGORY_LABEL, CASE_CATEGORY_SHORT, FT_CASE_CATEGORIES, NORMAL_CASE_CATEGORIES, SELF_SERVE_KINDS, caseCategoryLabel,
   type CaseCategory,
 } from './cases.ts';
+import { laKhac } from './khac.ts';
 import { mondayOfDate } from './week.ts';
 import { type ChuongTrinh } from './tongQuan.ts';
 import type { TrangThaiCaseV4 } from './sosV4.ts';
 import { khoaBai, nhanBai, nhanBaiThuong } from './normal.ts';
-import { t } from '../i18n/index.ts';
+import { dich, t } from '../i18n/index.ts';
 
 // ------------------------------------------------------------------ góc nhìn (Q1, Q16)
 
@@ -441,6 +442,99 @@ export function loiKhoangTuan(tu: string, den: string | null): string | null {
   return null;
 }
 
+// ------------------------------------------------------------------ hiệu quả PA theo điểm MT sau (39c, `thiet-ke/HOP_DONG_SO_LIEU.md` mục 7)
+
+/** Điểm một kỹ năng ở một lần thi. `lop` lớp của lượt; `lan` 'MT2' · 'Progress' · 'Final'; `v` band hoặc % (0–100); `kv` kỳ vọng của lượt cùng đơn vị. */
+export type DiemCap = { luot: number; lop: number | null; lan: string; tuan: string; v: number; kv: number | null };
+/** HV có PA · có MT sau (mẫu số) · tăng điểm · đạt kỳ vọng. */
+export type SoCap = { hv: number; sau: number; tang: number; dat: number };
+export type DongCap = SoCap & { ma: string; nhan: string };
+/** % HV tăng điểm; dưới `NGUONG_IT_DU_LIEU` HV có MT sau → null (màn ghi "2 / 3"). */
+export const tiLeCap = (x: SoCap): number | null => (x.sau < NGUONG_IT_DU_LIEU ? null : Math.round((x.tang * 100) / x.sau));
+/** Phương án tốt nhất: đủ mẫu, % tăng điểm cao nhất; hoà → nhiều HV có MT sau hơn → theo tên. */
+export function paTotNhat(ds: readonly DongCap[]): DongCap | null {
+  return ds.filter((x) => x.sau >= NGUONG_IT_DU_LIEU)
+    .sort((a, b) => b.tang * a.sau - a.tang * b.sau || b.sau - a.sau || a.nhan.localeCompare(b.nhan))[0] ?? null;
+}
+
+/** Case chưa chọn nhóm nguyên nhân: khoá dòng riêng. */
+export const NHOM_CHUA = 'chua';
+/** Nhóm đứng ở dòng kỹ năng: nhiều HV nhất; "Khác" chỉ khi không có nhóm nào khác, "Chưa chọn nhóm" không bao giờ. */
+export function nhomDung<T extends { ma: string; hv: number }>(ds: readonly T[]): T | null {
+  const that = ds.filter((x) => x.ma !== NHOM_CHUA);
+  const ro = that.filter((x) => !laKhac(x.ma));
+  return [...(ro.length ? ro : that)].sort((a, b) => b.hv - a.hv)[0] ?? null;
+}
+/** Thứ tự loại PA: bốn loại mặc định, "Khác", còn lại theo số HV. */
+export function xepLoaiPa<T extends { ma: string; nhan: string; hv: number }>(ds: readonly T[]): T[] {
+  const thu = (ma: string) => { const i = [...SELF_SERVE_KINDS, 'other_proposal'].indexOf(ma.startsWith('khac:') ? 'other_proposal' : ma); return i < 0 ? 99 : i; };
+  return [...ds].sort((a, b) => thu(a.ma) - thu(b.ma) || b.hv - a.hv || a.nhan.localeCompare(b.nhan));
+}
+/** Màn 9: một kỹ năng. `khongPa` chỉ để so, không vào số của dòng. */
+export type DongKnPa = SoCap & { kn: string; nhom: DongCap[]; pa: DongCap[]; khongPa: SoCap | null; totNhat: DongCap | null };
+export type KyNangPaKq = { hang: DongKnPa[]; chuaGhi: number; loc: HieuQuaPaKetQua['loc']; scopeEmpty: boolean };
+
+/** Excel "Kỹ năng và phương án": dòng 0 = tên cột; mỗi loại PA một dòng, cả kỹ năng đứng đầu, "Không có PA" cuối. Ô % trống khi dưới 5 HV có điểm sau. */
+export function bangXuatKyNangPa(d: KyNangPaKq): (string | number)[][] {
+  const dong = (kn: string, ten: string, x: SoCap) => [caseCategoryLabel(kn), ten, x.hv, x.sau, x.tang, tiLeCap(x) ?? '', x.dat];
+  return [
+    [t('Kỹ năng'), t('Phương án'), 'HV', t('Có MT sau'), t('Tăng điểm'), '%', t('Đạt kỳ vọng')],
+    ...d.hang.flatMap((h) => [
+      dong(h.kn, t('Mọi phương án'), h), ...h.pa.map((x) => dong(h.kn, dich(x.nhan), x)), ...(h.khongPa ? [dong(h.kn, t('Không có PA'), h.khongPa)] : []),
+    ]),
+  ];
+}
+
+/* 39c việc 6 · tab Phân tích lớp: mọi số ở dòng kỹ năng cộng từ `hv` bằng `gopKnLop`, nên luôn bằng số HV mở ra. */
+export type HvKnLop = {
+  id: number; ten: string;
+  /** Đã rời lớp: chỉ có mặt vì PA làm ở lớp này, không vào `co`. */
+  roi: boolean;
+  /** HV ở Lưu trữ (kết thúc học hoặc tạm dừng): màn ghi "Lưu trữ" thay "Đã rời lớp". */
+  luuTru?: true;
+  /** PTA 26/12: người xem không mở được hồ sơ HV (đã sang nơi khác) → tên chữ thường. */
+  xemHoSo?: false;
+  /** Lần thi mới nhất có điểm kỹ năng này và chấm được đạt / chưa (`danhGiaMon`), trừ lượt KCK. */
+  mt: { luot: number; lan: string; v: number; kv: number | null; dat: boolean } | null;
+  lanTruoc: { lan: string; v: number } | null;
+  coCase: boolean; nhom: { ma: string; nhan: string } | null;
+  /** `an`: điểm sau thi ở lớp khác mà người xem không có quyền xem HV — máy chủ bỏ điểm, số ở dòng vẫn đếm. `chuaChay`: PA mới lên kế hoạch, không được đo. */
+  pa: { ma: string; nhan: string; truoc: DiemCap | null; sau: DiemCap | null; dat: boolean | null; an?: true; chuaChay?: true }[];
+};
+/** Case của kỹ năng ở lớp: đang theo dõi · đã có PA · đã xong (máy đóng không tính là xong) — cùng luật `issueBoard`. */
+export type SoCaseKn = { dang: number; coPa: number; xong: number };
+export type DongKnLop = {
+  kn: string; hv: HvKnLop[]; duoi: number; co: number; nhom: { ma: string; nhan: string; hv: number }[]; pa: DongCap[];
+  /** So với lần thi liền trước: số HV tăng / giảm, chênh trung bình (band hoặc điểm %); HV mới có một lần thi không vào. */
+  tang: number; giam: number; chenh: number | null; soCase: SoCaseKn;
+};
+export type KyNangLop = {
+  hang: DongKnLop[]; yeuNhat: string | null; nguyenNhan: { kn: string; nhan: string; hv: number } | null; paTot: DongCap | null; chuaGhi: number;
+};
+export function gopKnLop(kn: string, hv: readonly HvKnLop[], soCase: SoCaseKn): DongKnLop {
+  const nhom = new Map<string, { ma: string; nhan: string; hv: number }>();
+  const pa = new Map<string, DongCap>();
+  for (const h of hv) {
+    if (h.coCase) {
+      const g = h.nhom ?? { ma: NHOM_CHUA, nhan: 'Chưa chọn nhóm' };
+      (nhom.get(g.ma) ?? nhom.set(g.ma, { ...g, hv: 0 }).get(g.ma)!).hv++;
+    }
+    for (const p of h.pa) {
+      const x = pa.get(p.ma) ?? pa.set(p.ma, { ma: p.ma, nhan: p.nhan, hv: 0, sau: 0, tang: 0, dat: 0 }).get(p.ma)!;
+      x.hv++;
+      if (!p.truoc || !p.sau) continue;
+      x.sau++; if (p.sau.v > p.truoc.v) x.tang++; if (p.dat) x.dat++;
+    }
+  }
+  const doi = hv.flatMap((h) => (h.mt && h.lanTruoc ? [h.mt.v - h.lanTruoc.v] : []));
+  return {
+    kn, hv: [...hv], soCase, co: hv.filter((h) => h.mt).length, duoi: hv.filter((h) => h.mt?.dat === false).length,
+    nhom: [...nhom.values()].sort((a, b) => Number(a.ma === NHOM_CHUA) - Number(b.ma === NHOM_CHUA) || b.hv - a.hv || a.nhan.localeCompare(b.nhan)),
+    pa: xepLoaiPa([...pa.values()]),
+    tang: doi.filter((x) => x > 0).length, giam: doi.filter((x) => x < 0).length, chenh: doi.length ? doi.reduce((a, x) => a + x, 0) / doi.length : null,
+  };
+}
+
 // ------------------------------------------------------------------ Ý thức (PR-YT4): bỏ "bước tiếp theo · Sắp Thư CC" (v3)
 /* "Học viên cần chú ý" = nhóm Quá hạn · Bắt buộc xử lý · Chờ QL duyệt của cửa trạng thái (K1-25); cột Bậc hiện tại + Bậc kế đọc từ
    `EmYThuc`. Luật 8 tuần / Thư CC của v3 đã bỏ. */
@@ -482,6 +576,8 @@ export type TongHopKetQua = {
   soHv: number;
   tongCoDot?: CoDot;
   scopeEmpty: boolean;
+  /** 39c: mỗi kỹ năng / môn — HV dưới kỳ vọng ở ít nhất một lượt trong bảng · HV có điểm. Chỉ số về điểm, không Case, không PA (BPXL đọc được đường này). */
+  kyNang: Record<string, { duoi: number; co: number }>;
   tongKhongCase?: boolean;
   tongChiMt1?: boolean;
 };
