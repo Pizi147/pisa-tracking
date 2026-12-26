@@ -145,6 +145,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const thieuTc = motO || vang || bandText.trim() ? 0 : 4 - vals.filter((v) => v.trim() !== '' && v.trim() !== '-').length;
   const nhap = thieuTc > 0 && thieuTc < 4;
   const daGo = !daLuu && !ketThuc && (doiDiem || doiNx || doiGv || doiNhom || lyDo.trim() !== '' || tuanChon !== null);
+  /* Đợt 40a-2 (khung v75 màn 3): ô còn trống, chưa gõ gì → nút Lưu mờ (bấm cũng chỉ nhắc "Ô còn trống"). Enter vẫn nhắc. Bài đã có điểm: "Lưu · bài tiếp ›" sang bài sau, không mờ. */
+  const trong = !daGo && !haiKieu && !nhap && !vang && !daLuu && !ketThuc && !cell.noShow && !coDiemChinhThuc(cell);
   const hoiLyDo = !daLuu && coDiemChinhThuc(cell) && doiDiem && !!diem.patch && !('noShow' in diem.patch);
   const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
   /* Đợt 26 (N410), 40a-2: nói được trước kết quả → nút ở chân hộp, ⋯ thôi mục "Vắng". Đang gõ điểm: ẩn mà giữ chỗ, hàng nút không nhảy. */
@@ -484,9 +486,9 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
         <>
           {nutVang && <button type="button" disabled={busy} className={`nut-vang ${doiDiem ? 'invisible' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={ghiVang}>{chuNutVang(nutVang, homNay)}</button>}
           <span className="flex gap-2">
-            {!onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy} onClick={() => luu(false)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu')}</button>}
-            {onTiep && <button type="button" className={nut} disabled={busy} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}
-            {onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy} onClick={() => luu(true)}>{dangLuu === 'tiep' ? dangLuuChu : tiepEm ? t('Lưu · HV tiếp ›') : t('Lưu · bài tiếp ›')}</button>}
+            {!onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy || trong} onClick={() => luu(false)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu')}</button>}
+            {onTiep && <button type="button" className={nut} disabled={busy || trong} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}
+            {onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy || trong} onClick={() => luu(true)}>{dangLuu === 'tiep' ? dangLuuChu : tiepEm ? t('Lưu · HV tiếp ›') : t('Lưu · bài tiếp ›')}</button>}
           </span>
         </>
       )}

@@ -1508,20 +1508,11 @@
     color: var(--os-vang-chu); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
   .nut-vang:hover { border-color: var(--os-vang-chu); }
   .che-tong > span:first-child > :is(span, input:last-child) { opacity: 0; }
-  .o-canh { position: absolute; inset: 0 -2px 0 51px; z-index: 1; height: auto; padding: 0; font-size: 12px; line-height: 14px; white-space: normal; text-wrap: balance; text-align: center; }
-  :lang(en) .nut-vang.o-canh { font-size: 11px; letter-spacing: -.02em; }
-  .o-da-luu { left: 46px; right: -4px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; white-space: nowrap; pointer-events: none; }
+  .o-canh { position: absolute; top: 0; bottom: 0; left: 48px; z-index: 1; margin-block: auto; }
+  .nut-vang.o-canh { width: 55px; height: 28px; padding: 0; text-align: center; }
+  .o-da-luu { left: 46px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; white-space: nowrap; pointer-events: none; }
   .o-da-luu > * { font-size: 12px; line-height: 16px; font-weight: 600; }
   .o-da-luu > button { pointer-events: auto; }
-  /* Bảng nửa màn: nửa phải của ô chỉ còn ~48 px, ⋯ gắn mép trên bên phải → nút Vắng nằm dưới ⋯; vừa lưu thì ✓ ở chỗ tổng, "Hoàn tác" gắn mép trên bên trái. */
-  [data-pn] .luoi-thuong .o-canh { inset: 0 -3px 0 50px; }
-  [data-pn] .luoi-thuong .nut-vang.o-canh { top: 13px; bottom: -1px; line-height: 13px; }
-  [data-pn] .luoi-thuong .o-da-luu { align-items: center; }
-  [data-pn] .luoi-thuong .o-da-luu > b { font-size: 16px; }
-  [data-pn] .luoi-thuong .o-da-luu > b > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  [data-pn] .luoi-thuong .o-da-luu > button { position: absolute; top: -9px; right: calc(100% - 16px); height: 20px; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: var(--bo-6); background: var(--surface); }
-  [data-pn] .luoi-thuong-pn.o-92 .o-canh { left: 46px; }
-  [data-pn] .pn-than .luoi-thuong td[data-kieu="diem-ti-le"] span:has(> input[aria-invalid='true']):focus-within { border-color: rgb(var(--bad-rgb)); box-shadow: 0 0 0 1px rgb(var(--bad-rgb)); }
   .luoi-thuong td[data-kn] input[aria-invalid='true'] { border-color: rgb(var(--bad-rgb)); }
   .luoi-thuong td[data-kn] span:has(input[aria-invalid='true']:focus) ~ [role='alert'] { margin-top: 3px; }
   .chip-bac { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--bo-6n);
@@ -1642,8 +1633,7 @@
   [data-pn] .pn-than table.bang[data-deu] > tbody > tr:has([data-phu-odiem]:not(:empty)) > td { height: auto; }   /* "29 câu" nằm TRONG ô 44 — không nâng hàng lên 64 */
   [data-pn] .pn-than table.bang[data-deu] > tbody > tr.dong-tach > td { padding: 0 !important; }
   [data-pn] .pn-than table.bang[data-deu] td[data-kieu="ten"] .ten-ho-so { min-height: 0; align-items: center; }   /* 375: tên giữa dòng, không đáy hộp 40 */
-  /* Đợt 26 (mockup v65 k1): lưới lớp thường nửa màn — bề rộng cột do `LuoiThuong` đặt (tên co giãn · ô nhập 106 · chỉ đọc 78 · Kết quả 140), ô 98 × 42, hàng 62
-     căn trên (bốn môn cùng sửa: ô 92, `.o-92`); ⋯ nằm góc trên phải ô nên không chiếm bề ngang và không làm hàng cao lên khi rê chuột (nhường chỗ cho dấu lưu / "Lưu lại"). */
+  /* Đợt 26 (mockup v65 k1): lưới lớp thường nửa màn — bề rộng cột do `LuoiThuong` đặt (tên co giãn · các môn bằng nhau · Kết quả 140), hàng 62 căn trên. */
   @media (min-width: 640px) {
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > tbody > tr:not(.dong-tach) > td { height: 62px; padding: 10px 4px; vertical-align: top; line-height: 42px; }
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > tbody > tr:not(.dong-tach) > td:first-child { line-height: 21px; }
@@ -1652,11 +1642,27 @@
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] td[data-kieu="ten"] .ten-ho-so { display: inline-flex; min-height: 42px; }
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > * > tr > :last-child:not(:first-child) { padding-right: 16px; }
     [data-pn] .pn-than .luoi-thuong-pn th[data-kieu="diem-ti-le"] { padding-inline: 4px; }
-    [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) { width: 98px; height: 42px; min-width: 0; padding: 0 8px; gap: 4px; border-radius: var(--bo-6); }
+    /* Đợt 40a-2 (PTA xem ảnh): ô như ở lưới trang Test — hai ô rời, ⋯ và nút Vắng đứng CẠNH ô nhập, không đè lên. `.o-gon` = từ ba môn. */
+    [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input), [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input):focus-within { width: auto; height: 42px; min-width: 0; padding: 0; gap: 4px; border: 0; background: none; box-shadow: none; }
+    [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input:is(:first-child, :last-child) { width: 44px; height: 42px; border: 1px solid var(--o-nhap-vien) !important; border-radius: var(--bo-6); background: var(--o-nhap-nen) !important; text-align: center; }
+    [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input:focus { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent) !important; }
+    [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input[aria-invalid='true'] { border-color: rgb(var(--bad-rgb)) !important; }
     [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) > :is(span, input:last-child) { font-size: 14px; }
-    [data-pn] .pn-than .luoi-thuong-pn.o-92 td[data-kieu="diem-ti-le"] span:has(> input + span + input) { width: 92px; }
-    .luoi-thuong-pn .o-ba { position: absolute; top: 1px; right: 2px; z-index: 2; }
-    .luoi-thuong-pn .o-ba > button { height: 22px; min-width: 26px; line-height: 1; background: var(--surface); }
+    [data-pn] .pn-than .luoi-thuong-pn.o-gon td[data-kieu="diem-ti-le"] span:has(> input + span + input) { gap: 2px; }
+    [data-pn] .pn-than .luoi-thuong-pn.o-gon td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input:first-child { width: 36px; }
+    [data-pn] .pn-than .luoi-thuong-pn.o-gon td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input:last-child { width: 32px; }
+    .luoi-thuong-pn .o-ba { align-self: flex-start; align-items: center; height: 42px; }
+    .luoi-thuong-pn .o-ba > button { height: 28px; min-width: 26px; line-height: 1; }
+    .luoi-thuong-pn.o-gon .o-ba > button { min-width: 20px; padding: 0; }
+    .luoi-thuong-pn.o-gon td[data-kn] > div { gap: 1px; }
+    [data-pn] .pn-than .luoi-thuong-pn.o-gon table.bang[data-deu] > tbody > tr:not(.dong-tach) > td[data-kn] { padding-inline: 1px; }
+    .luoi-thuong-pn.o-gon .nut-vang.o-canh { left: 38px; width: 39px; font-size: 12px; }
+    :lang(en) .luoi-thuong-pn.o-gon :is(.nut-vang.o-canh, td[data-kn] [data-phu-odiem]) { letter-spacing: -.04em; }
+    :lang(en) .luoi-thuong-pn.o-gon .nut-vang.o-canh { width: 41px; }
+    .luoi-thuong-pn.o-gon .o-da-luu { left: 39px; }
+    .luoi-thuong-pn.o-gon td:has(.o-da-luu) .o-ba { visibility: hidden; }   /* ô gọn: "Hoàn tác" cần cả chỗ của ⋯, tối đa 10 giây */
+    [data-pn] .pn-than .luoi-thuong-pn.vua-khung table.bang[data-deu] { min-width: 640px !important; }
+    [data-pn] .pn-than .luoi-thuong-pn :is(th, td)[data-kieu="phan-tram"] { padding-inline: 4px !important; }
     .luoi-thuong-pn td[data-luu]:not([data-luu="da-luu"]:is(:hover, :focus-within)) .o-ba { visibility: hidden; }
   }
   .kq-mot-dong .kq-ngan { display: none; }

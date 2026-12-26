@@ -751,8 +751,8 @@ export function ODiemThuong({
       {lon && <NutDau title={nutDauTitle} an={!!cell.khongDuThi || (daDoi && !!cell.chuaToiTuan)} tat={busy} onBam={bamVang} />}
     </span>
     {/* Bấm chuột giữ con trỏ ở ô (`onMouseDown` chặn mặc định) nên không kích lưu-khi-rời-ô. Nút Vắng ngoài thứ tự Tab: bàn phím gõ "-", Tab vẫn là điểm → tổng → ⋯. */}
-    {canh === 'vang' && <button type="button" tabIndex={-1} className="nut-vang o-canh" onMouseDown={(e) => e.preventDefault()} onClick={ghiDau}>
-      {chuNutVang(cell.vangRa, homNay).replace(/ (?=\S+$)/, '\u00a0')}</button>}
+    {canh === 'vang' && <button type="button" tabIndex={-1} className="nut-vang o-canh" onMouseDown={(e) => e.preventDefault()} onClick={ghiDau}
+      title={chuNutVang(cell.vangRa, homNay)} aria-label={chuNutVang(cell.vangRa, homNay)}>{t('Vắng')}</button>}
     {canh === 'da-luu' && (
       <span className="o-canh o-da-luu" role="status">
         <b className={LOP_DA_LUU}>✓ <span>{t('Đã lưu')}</span></b>

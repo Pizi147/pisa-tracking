@@ -70,6 +70,13 @@ export async function runPrDot40a2Tests(t: YThucTestKit) {
     assert(/thongBaoVang\(/.test(lt) && /key: `xoa-diem:/.test(lt) && /key: `huy-diem:/.test(lt), 'toast vắng, xoá, huỷ giữ');
   });
 
+  check('D40a2-2d · web (PTA xem ảnh): nút Vắng ở lưới một chữ, tuần dời tới ở title + aria-label; bảng nửa màn mọi cột môn cùng bề rộng, ⋯ đứng cạnh ô chứ không đè lên ô', () => {
+    const se = doc('web/src/modules/fasttrack/ScoreEntry.tsx'), lt = doc('web/src/modules/cham/LuoiThuong.tsx'), css = doc('web/src/index.css');
+    assert(/title=\{chuNutVang\(cell\.vangRa, homNay\)\} aria-label=\{chuNutVang\(cell\.vangRa, homNay\)\}>\{t\('Vắng'\)\}<\/button>/.test(se), 'chữ nút Vắng');
+    assert(/rong: trongPanel \? rongMon : cotSuaDuoc\(k\) \? COT_MON : 128/.test(lt), 'cột môn nửa màn cùng một bề rộng');
+    assert(!/\.luoi-thuong-pn \.o-ba \{[^}]*position: absolute/.test(css), '⋯ không đè lên ô nhập');
+  });
+
   // ---------------------------------------------------------------- Việc 10: hộp chấm Fast Track
   const { classScoreSheet }: any = await import('../fasttrack/attempts.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
@@ -91,6 +98,7 @@ export async function runPrDot40a2Tests(t: YThucTestKit) {
     const v = chan.indexOf('onClick={ghiVang}'), dg = chan.indexOf("t('Lưu · đóng')"), tiep = chan.indexOf("t('Lưu · bài tiếp ›')");
     assert(v > 0 && v < dg && dg < tiep && !than.includes('ghiVang'), `thứ tự chân hộp ${[v, dg, tiep]}`);
     assert(/nut-vang \$\{doiDiem \? 'invisible' : ''\}/.test(chan), 'đang gõ điểm: Vắng ẩn, giữ chỗ');
+    assert(chan.split('disabled={busy || trong}').length === 4 && /const trong = !daGo && !haiKieu && !nhap && !vang && !daLuu && !ketThuc && !cell\.noShow && !coDiemChinhThuc\(cell\);/.test(hop), 'hộp trống chưa gõ gì: hai nút Lưu mờ; bài đã có điểm vẫn bấm "Lưu · bài tiếp" để sang');
     assert(/key: 'huy-diem'[^\n]*\n\s*\.\.\.\(thaoTac\?\.boKyNang \? \[\{ key: 'bo-ky-nang', nhan: t\('Xoá \{mon\} khỏi \{dot\}'/.test(hop), 'mục Xoá sau Huỷ điểm');
     assert(/q\?\.boKyNang && tt !== 'khong-yeu-cau'/.test(tt), 'không cờ thì ẩn');
   });

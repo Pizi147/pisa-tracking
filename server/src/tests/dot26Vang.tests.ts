@@ -73,7 +73,7 @@ export async function runDot26VangTests(t: YThucTestKit) {
   check('D26-2b · web: ô lớp thường vẽ theo oVang, ra lệnh theo lenhDau; nút Vắng giữ con trỏ, ngoài thứ tự Tab; lưới và màn một kỹ năng đếm "đã nhập" / ô tuần khác đúng', () => {
     const se = docWeb('web/src/modules/fasttrack/ScoreEntry.tsx'), lt = docWeb('web/src/modules/cham/LuoiThuong.tsx'), mk = docWeb('web/src/modules/cham/MotKyNang.tsx');
     assert(/oVang\(/.test(lt) && /lenhDau\(/.test(se) && !/cell\.dau \?\? cell\.tuanDoiTu/.test(se), 'ô vẽ theo oVang, lệnh theo lenhDau');
-    assert(/<button type="button" tabIndex=\{-1\} className="nut-vang o-canh" onMouseDown=\{\(e\) => e\.preventDefault\(\)\} onClick=\{ghiDau\}>\s*\{chuNutVang\(/.test(se), 'nút Vắng tại ô');
+    assert(/<button type="button" tabIndex=\{-1\} className="nut-vang o-canh" onMouseDown=\{\(e\) => e\.preventDefault\(\)\} onClick=\{ghiDau\}\s*title=\{chuNutVang\(/.test(se), 'nút Vắng tại ô');
     assert(/oTrongTuanThuong\(/.test(lt), '"Còn trống" của lưới đi qua oTrongTuanThuong');
     assert(/cell\.diem === null && !cell\.dau\)/.test(lt), 'ô của tuần khác tính cả HV vắng đã dời sang tuần thứ ba');
     assert(/daNhap: rs\.filter\(\(r\) => ketQuaCua\(r, k\)\?\.score != null \|\| !!lichCua\(r, k\)\?\.khongDuThi\)/.test(mk), 'lớp thường: chỉ "không dự thi" là xong');
@@ -92,8 +92,8 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(!/\.luoi-thuong-pn td\[data-luu\] \.o-ba/.test(css), 'không giấu ⋯ vô điều kiện');
   });
 
-  check('D26-2f · web: bảng nửa màn, cột môn chỉ đọc có dòng "vắng W2 SEP" rộng 90 (cột 78 cắt mất chữ cuối); cột không có dòng đó giữ 78', () => {
-    assert(/cotSuaDuoc\(k\) \? \(bonMonSua \? 100 : 106\) : cotCoVang\(k\) \? 90 : 78/.test(docWeb('web/src/modules/cham/LuoiThuong.tsx')), 'cột chỉ đọc nới khi có dòng vắng');
+  check('D26-2f · web: bảng nửa màn, mọi cột môn rộng từ 102 (Đợt 40a-2) nên dòng "vắng W2 SEP" ở cột chỉ đọc không mất chữ cuối (cần 90)', () => {
+    assert(/const rongMon = \[[^\n]*\]\[skills\.length\] \?\? 102;/.test(docWeb('web/src/modules/cham/LuoiThuong.tsx')), 'cột môn hẹp nhất 102');
     assert(/\.luoi-thuong-pn td\[data-kn\] span:has\(> \[data-phu-odiem\]\) > span:first-child:not\(:has\(input\)\) \{ line-height: 42px; \}/.test(docWeb('web/src/index.css')), 'dòng "vắng" ở ô chỉ đọc ngang hàng ô nhập');
     assert(/\.luoi-thuong:not\(\[data-pn\] \*\) td\[data-kn\] span:has\(> \[data-phu-odiem\]\) > span:first-child:not\(:has\(input\)\) \{ line-height: 36px; \}/.test(docWeb('web/src/index.css')), 'cả hồ sơ lớp và Lịch Test');
   });

@@ -355,8 +355,6 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   const chuTong = (k: string) => tongGo[k] ?? (tongMacDinh[k] === null ? '' : String(tongMacDinh[k]));
   const soTong = (k: string) => (/^\d+$/.test(chuTong(k).trim()) && Number(chuTong(k)) > 0 ? Number(chuTong(k)) : null);
   const cotSuaDuoc = (k: string) => data.rows.some((r) => lichCua(r, k)?.canEdit);
-  const cotCoVang = (k: string) => data.rows.some((r) => oThuong(r, k, data.today, tuanDangXem).cell.vang);   // nửa màn, cột chỉ đọc: "vắng W2 SEP" cần 90 px, 78 thì cắt chữ cuối
-  const bonMonSua = skills.filter(cotSuaDuoc).length > 3;   // nửa màn: bốn cột ô nhập → ô 92 để cột Kết quả còn đủ "✗ Chưa đạt 58%"
   /* PANEL-GON (v24 P1): trong panel việc 720 — cột Kết quả riêng ở mép phải (luật cột: tên 2 phần, cột môn / Kết quả bằng nhau, index.css) thay
      "Kết quả dưới tên" (G1-11 `gon`); em còn ô trống lên trên, "Đã có điểm · n em" là dòng gập trong CÙNG lưới. Nhóm chốt lúc mở lưới. */
   const trongPanel = useContext(OTrongPanel) && !gon;
@@ -430,6 +428,9 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   /* Đợt 50a: chương trình không xét đạt — cột Kết quả đã ghi tổng điểm và %, không cột "% tổng", không trợ giúp về mức đạt. */
   const khongXet = data.passThreshold === 0;
   const laCp = !khongXet && data.rows.some((r) => r.kind.startsWith('checkpoint'));
+  /* Đợt 40a-2: bảng nửa màn (677 px) — mọi cột môn cùng bề rộng (K9), tên nhận phần còn lại. Từ ba môn: ô gọn (`.o-gon`). */
+  const oGon = skills.length > 2;
+  const rongMon = [0, 240, laCp ? 160 : 170, laCp ? 112 : 129][skills.length] ?? 102;
   const goiYKq = khongXet ? t('Tổng điểm các môn / tổng số câu — khi đủ mọi môn.') : t('Đạt từ 70% trở lên. Thiếu điểm khác chưa đạt: môn chưa chấm không bị tính là chưa đạt.');
   const cotDs: DinhNghiaCot[] = gon ? [
     /* G1-11: tên + Kết quả một cột; môn 118 (sửa được) / 104 (chỉ đọc) → 200 + 4 × 118 = 672 ≤ thân panel 720. */
@@ -443,11 +444,11 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   ] : [
     { key: 'hv', nhan: t('Học viên'), kieu: 'ten', ...(trongPanel ? { linhHoat: true } : { rong: 250 }), goiY: t('Cột này đứng yên khi cuộn ngang.') },   // B8 + N55: tên gốc 250 (tên 5 chữ một dòng ở 1440), cột điểm chia đều
     ...skills.map((k): DinhNghiaCot => ({
-      key: k, nhan: tenMonNgan(data.programme.code, k), kieu: 'diem-ti-le', rong: trongPanel ? (cotSuaDuoc(k) ? (bonMonSua ? 100 : 106) : cotCoVang(k) ? 90 : 78) : cotSuaDuoc(k) ? COT_MON : 128,   /* chỉ đọc: "✗ 17/25" + ⋯ */ sang: kn === k,
+      key: k, nhan: tenMonNgan(data.programme.code, k), kieu: 'diem-ti-le', rong: trongPanel ? rongMon : cotSuaDuoc(k) ? COT_MON : 128,   /* chỉ đọc: "✗ 17/25" + ⋯ */ sang: kn === k,
       phu: soTong(k) !== null ? `/${soTong(k)}` : undefined, goiY: tenMon(data.programme.code, k),
     })),
-    ...(laCp ? [{ key: 'pt', nhan: t('% tổng'), kieu: 'phan-tram', goiY: t('Tổng điểm các môn / tổng số câu — khi đủ mọi môn.') } as const] : []),
-    { key: 'kq', nhan: t('Kết quả'), kieu: 'chip', rong: trongPanel ? (bonMonSua ? 134 : 140) : COT_KQ, goiY: goiYKq },
+    ...(laCp ? [{ key: 'pt', nhan: t('% tổng'), kieu: 'phan-tram', ...(trongPanel ? { rong: 56 } : {}), goiY: t('Tổng điểm các môn / tổng số câu — khi đủ mọi môn.') } as const] : []),
+    { key: 'kq', nhan: t('Kết quả'), kieu: 'chip', rong: trongPanel ? (laCp ? 104 : oGon ? 134 : 140) : COT_KQ, goiY: goiYKq },
   ];
   const cc = Object.fromEntries(cotDs.map((c) => [c.key, c])) as Record<string, DinhNghiaCot>;
   /* BANG-1 (cấm điều khiển trong tiêu đề): tổng số câu từng môn là CÔNG CỤ trên bảng, không ở đầu cột. ô tổng còn trống tự lấy số này.
@@ -486,7 +487,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   const TACH = { attemptId: -1 } as Row;
   const hangLuoi = trongPanel && dsThieu.length > 0 && dsXong.length > 0 ? [...dsThieu, TACH, ...(moXong ? dsXong : [])] : dsHien;
   return (
-    <div className={`luoi-thuong${gon ? ' luoi-thuong-gon' : trongPanel ? ` luoi-thuong-pn${bonMonSua ? ' o-92' : ''}` : ''}`}>
+    <div className={`luoi-thuong${gon ? ' luoi-thuong-gon' : trongPanel ? ` luoi-thuong-pn${oGon ? ' o-gon' : ''}${skills.length < 5 ? ' vua-khung' : ''}` : ''}`}>
       <Bang ten={t('Bảng điểm {x}', { x: data.class.code })} cot={cotDs} hang={hangLuoi} khoa={(r) => r.attemptId} deu the375={false} khung={false} dinh congCu={congCu} phuDau={tenGvCot}
         hangRieng={(r) => {
           if (r === TACH) return <DongTach soCot={cotDs.length} nhan={t('Đã có điểm · {n} HV', { n: dsXong.length })} mo={moXong} onDoi={() => setMoXong((x) => !x)} />;
@@ -618,7 +619,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
         {/* GV-CU-BO-TRO [XM-2]: người dạy bổ trợ chỉ xem lớp — em khác (`xemHoSo: false`) chữ thường, không link tới 403. */}
         {(row as { xemHoSo?: boolean }).xemHoSo === false ? <span className="ten-hv font-semibold" style={{ color: 'var(--text)' }}>{row.studentName}</span>
           : <Link className="ten-hv ten-ho-so max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-end" to={duongHoSoHocVien(row.studentId)}>{row.studentName}</Link>}
-        {panel ? <>{' '}<DauLuu status={status} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} /></> : (
+        {panel ? <>{' '}<DauLuu status={status === 'saved' ? 'idle' : status /* ô đã có ✓; thêm ✓ cạnh tên hai dòng làm hàng cao lên */} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} /></> : (
         <div className="bang-phu !flex flex-wrap items-center gap-x-1.5" data-phu-odiem="">
           <NgaySinh dob={row.dob} />
           {!lichTest && <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id })}>{row.kindLabel} ›</Link>}
