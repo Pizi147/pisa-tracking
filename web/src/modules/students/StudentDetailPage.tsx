@@ -52,7 +52,7 @@ import { PhoiHopHocVien, StudentYThucSection } from '../yThuc/StudentYThucSectio
 import { attemptHref, fmtBand, skillLabel, studentStatusLabel } from '../../lib/format.ts';
 import {
   HO_SO_TAB_LABEL, caseCategoriesFor, tenMonNgan, docThamSoHoSo, duongHoSoHocVien,
-  nhanKetQuaThuong, tenBaiThuong, CHUONG_TRINH_KHONG_CHIA_MON, ngayNgan, tuanLich, trangCha, tuanLoTrinh, type HoSoTab, type LtTuan,
+  nhanKetQuaThuong, tenBaiThuong, khongChiaMon as laKhongChiaMon, ngayNgan, tuanLich, trangCha, tuanLoTrinh, type HoSoTab, type LtTuan,
 } from '@shared/domain/index.ts';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { KetQuaDot } from '../../ui/KetQuaDot.tsx';
@@ -297,9 +297,11 @@ export default function StudentDetailPage() {
   const mucThieu = (r: SkillBoardRow) => (r.ratio ? (r.score != null && r.total ? r.score / r.total : 9) : r.gap ?? 9);
   const macDinh = rowsFt.find((r) => phanCong.some((x) => x.classId === data.currentClass?.id && !!x.skill && khopKn(x.skill, r.category as ChonKn)))
     ?? [...rowsFt].sort((a, b) => mucThieu(a) - mucThieu(b)).find((r) => mucThieu(r) < (r.ratio ? 9 : 0));
-  const chon: ChonKn = chonTay ?? (p.dot != null ? OVERALL : macDinh?.category ?? OVERALL);
+  /* Đợt 50a: chương trình không có Test, chưa có bài → ẩn khối điểm; khối đó là chỗ đổi môn nên Case và Tiến độ hiện đủ mọi môn. */
+  const anDiem = !!cy?.khongCoTest && !data.attempts.length;
+  const chon: ChonKn = anDiem ? OVERALL : chonTay ?? (p.dot != null ? OVERALL : macDinh?.category ?? OVERALL);
   const hangChon = chon === OVERALL ? null : (skillRows ?? []).find((r) => r.category === chon && !r.tuLopTruoc) ?? null;
-  const tenChon = chon === OVERALL ? 'Overall' : hangChon ? dich(hangChon.label) : chon;
+  const tenChon = anDiem ? '' : chon === OVERALL ? 'Overall' : hangChon ? dich(hangChon.label) : chon;
   /** Bấm một mốc Mock Test ở đường tới Target = mở đúng lượt đó ở tab Học thuật (`?dot=`). */
   const moLuot = (id: number) => { const n = new URLSearchParams(params); ['tab', 'kn', 'muc'].forEach((k) => n.delete(k)); n.set('dot', String(id)); setChonTay(OVERALL); setParams(n, { replace: true }); };
   const chonKn = (k: ChonKn) => { setChonTay(k); if (tab !== 'hoc-thuat') setTab('hoc-thuat'); };
@@ -506,7 +508,7 @@ export default function StudentDetailPage() {
           if (k === 'huy-lenh') { import('./ChuyenLopPanel.tsx').then((x) => x.huyQuyetDinhNgay(toast, d.lenhId, data.id, reload)).catch((e: any) => toast.push('error', e?.message ?? t('Không lưu được — thử lại.'))); return; }
           /* BAN-GIAO-NHAN (chủ SP 05/11): đọc phiếu tại hồ sơ — trang lớp cũ 403 với GV lớp mới không dạy lớp cũ. */
           if (k === 'doc-ban-giao') { const n = new URLSearchParams(params); n.set('ban-giao', String(d.lenhId)); setParams(n, { replace: true }); return; }
-          navigate(`/hoc-vien/lop/${d.lopNguon.id}?viec=ban-giao&lenh=${d.lenhId}${k === 'ban-giao-mon' && d.mon ? `&mon=${d.mon.ma}` : ''}`);
+          navigate(`/hoc-vien/lop/${d.lopNguon.id}?viec=ban-giao&lenh=${d.lenhId}${k === 'ban-giao-mon' && d.mon ? `&mon=${encodeURIComponent(d.mon.ma)}` : ''}`);
         }} />
 
       {/* PR-VAI-b (V1/K3-47): Quản lý duyệt ngay trong hồ sơ. */}
@@ -523,14 +525,14 @@ export default function StudentDetailPage() {
               <TomTatLuuTru coDuong={!!cy && !cy.ratio} studentId={data.id} target={cy?.target ?? null} kck={!!cy?.khongCamKet} ketThuc={data.status === 'finished' ? null : data.finishedAt ?? null} onDoi={sauDoiLt} />
               <span className="ml-auto text-sm">{nutDau}</span>
             </div>
-            : <DongThongTin tt={tt} tvv={data.tvv?.ten ?? data.consultantName} mon={cy?.monHoc ?? null}
+            : <DongThongTin tt={tt} tvv={data.tvv?.ten ?? data.consultantName} mon={cy?.monHoc ?? null} khongTest={!!cy?.khongCoTest}
               ten={gLt?.suaLt ? <TenLoTrinh d={gLt} onDoi={sauDoiLt} /> : null}
               thoiGian={gLt?.thoiGian ?? (cy?.startedAt ? khoangTuan(cy.startedAt, cy.endedAt ?? null, homNay ?? cy.startedAt) : null)}
               cu={laCu ? { lop: gLt?.lop ?? null, lopId: lopLt, onVe: () => chonLt(null) } : null}
               coDuong={!!cy && !!homNay}
               yThuc={oYThuc} onYThuc={() => setTab('y-thuc')} phai={nutDau} />}
-          <div className="hs-luoi">
-            {cy && homNay && <DuongToiTarget cy={cy} attempts={data.attempts} rows={skillRows} homNay={homNay} cu={laCu} lichHien={tt?.thiDuKien} dotId={p.dot} onMoLuot={moLuot} onChonKn={chonKn}
+          <div className={`hs-luoi ${cy?.khongCoTest ? 'mot' : ''}`}>
+            {cy && homNay && !cy.khongCoTest && <DuongToiTarget cy={cy} attempts={data.attempts} rows={skillRows} homNay={homNay} cu={laCu} lichHien={tt?.thiDuKien} dotId={p.dot} onMoLuot={moLuot} onChonKn={chonKn}
               lichThi={data.viewer.coTheSuaThongTin ? { cycleId: cy.id, tenHv: data.fullName, onDaLuu: reload } : undefined}
               /* L6 / 2.3 (chủ SP 13/11): người không sửa thẳng Target (GV lớp) có "Đề xuất sửa" tại chỗ, không thành việc. */
               onDienTarget={laCu ? undefined : data.viewer.coTheSuaThongTin ? () => setViecQuanLy('info') : data.viewer.coTheDeXuatSua ? () => setViecQuanLy('de-xuat-sua') : undefined}
@@ -579,12 +581,12 @@ export default function StudentDetailPage() {
               HÀNH TRÌNH THEO KỸ NĂNG ĐANG CHỌN (UI-CHART-D, mockup M5): kỹ năng → chart D | Bảng (`HanhTrinhKn`); Overall (FT) → bảng Mock Test ĐẶT CHỖ CHART
               + hàng Thi thật cuối, nổi nhất (chủ SP 27/10). Tiến độ trên lớp vẫn dưới, thang riêng, không vào MT.
             */}
-            <section id="hanh-trinh-kn" className="card overflow-hidden" aria-label={t('Điểm từng kỹ năng')}>
+            {!anDiem && <section id="hanh-trinh-kn" className="card overflow-hidden" aria-label={t('Điểm từng kỹ năng')}>
               {!skillRows || !homNay ? <div className="p-4"><Skeleton rows={6} /></div>
                 : <DiemKyNang key={cy.id} studentId={data.id} ten={data.fullName} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows} lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} chon={chon} onChon={chonKn}
                   homNay={homNay} dotId={p.dot} tamDung={data.dauHoSo?.thongTin?.khoangDung} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null}
                   onMoCase={(caseId, paId) => moCase(caseId, { paId })} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />} />}
-            </section>
+            </section>}
 
             {/* CASE rồi TIẾN ĐỘ TRÊN LỚP của kỹ năng đang chọn (N373 phần 4, mockup v57 `ca` · `lop`): hai thẻ dưới khối điểm, việc trước. */}
             {!skillRows ? <div className="card p-4"><Skeleton rows={4} /></div>
@@ -598,12 +600,12 @@ export default function StudentDetailPage() {
             {/*
               TÊN KHỐI GỌI ĐÚNG THEO CHƯƠNG TRÌNH (mục 7.11): lớp thường là "Kết quả Test" (cuối tab). FT: bảng Mock Test nay ở chỗ chart khi chọn Overall (UI-CHART-D).
             */}
-            {cy.ratio && (
+            {cy.ratio && !anDiem && (
               <section className="card hs-the hs-test" aria-label={t('Kết quả Test')}>
                 <div className="hs-the-dau"><h2>{t('Kết quả Test')}</h2></div>
                 {data.attempts.length === 0 ? (
                   <Empty title={t('Chưa có lượt đánh giá nào trong lộ trình này')} />
-                ) : <RatioAttempts attempts={data.attempts} dotId={p.dot} homNay={homNay} ct={cy.programmeCode ?? null} onOpen={(a) => navigate(attemptHref(a))} />}
+                ) : <RatioAttempts attempts={data.attempts} dotId={p.dot} homNay={homNay} ct={cy.programmeCode ?? null} khongTest={!!cy.khongCoTest} onOpen={(a) => navigate(attemptHref(a))} />}
                 <GhiChuLoTrinh cy={cy} homNay={homNay} />
               </section>
             )}
@@ -775,17 +777,18 @@ const CHU_KY_NANG = { listening: 'L', reading: 'R', writing1: 'W1', writing2: 'W
  * PR-U12: đọc như bảng Mock Test (K4-33) — ô Bài là liên kết (Tab vào được) kèm `NhanDot`; cả hàng vẫn bấm được; MỘT ô Kết quả
  * nói một lần (`KetQuaThuongO`). Không có chữ SOS (Rulebook §20.6).
  */
-function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null }: {
+function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null, khongTest = false }: {
   attempts: any[]; dotId?: number; homNay: string | null; onOpen: (a: any) => void;
   /** Mã chương trình lộ trình — tên môn FOU G+V/P, Pre FOU Tổng hợp (MH2). */
   ct?: string | null;
+  /** Đợt 50a: chương trình không xét đạt — trợ giúp cột không nói ngưỡng. */ khongTest?: boolean;
 }) {
   const dienThoai = useDienThoai();
   /* Chip điểm từng phần — dùng chung bảng và thẻ điện thoại. */
   const chipMon = (a: any) => (
     <span className="flex flex-wrap gap-1">
       {(a.skills ?? []).map((s: any) => (
-        <Outcome key={s.skill} tone={s.outcome === 'missing' ? 'muted' : s.outcome === 'pass' ? 'dat' : 'danger'}
+        <Outcome key={s.skill} tone={s.outcome === 'missing' || s.outcome === 'chi-diem' ? 'muted' : s.outcome === 'pass' ? 'dat' : 'danger'}
           title={dich(s.label)}>
           {tenMonNgan(ct, s.skill)} {s.score !== null ? `${s.score}/${s.total}` : '—'}
         </Outcome>
@@ -830,11 +833,11 @@ function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null }: {
       <table className="w-full text-sm min-w-[640px]">
         <thead>
           <tr>
-            <Th hint={t('Progress Test hay Final Test của khoá học. Bấm để mở bảng điểm đợt.')}>{t('Bài')}</Th>
+            <Th hint={khongTest ? t('Bấm để mở bảng điểm.') : t('Progress Test hay Final Test của khoá học. Bấm để mở bảng điểm đợt.')}>{t('Bài')}</Th>
             {coCotLop && <Th hint={t('Lớp HV học VÀO LÚC làm bài này — chuyển lớp không viết lại lịch sử.')}>{t('Lớp')}</Th>}
             <Th hint={t('Tuần kế hoạch của lượt này. Một lượt chỉ thuộc đúng một tuần — không có ngày thi cụ thể.')}>{t('Tuần')}</Th>
-            <Th hint={t('Số câu đúng / tổng số câu từng môn. Đạt khi từ 70% trở lên.')}>{t('Điểm từng phần')}</Th>
-            <Th hint={t('Progress Test: số môn đạt trên tổng, kèm môn không đạt. Final Test: % tổng. Môn chưa có điểm không tính là chưa đạt.')}>{t('Kết quả')}</Th>
+            <Th hint={khongTest ? t('Số câu đúng / tổng số câu từng môn.') : t('Số câu đúng / tổng số câu từng môn. Đạt khi từ 70% trở lên.')}>{t('Điểm từng phần')}</Th>
+            <Th hint={khongTest ? t('Tổng điểm các môn / tổng số câu — khi đủ mọi môn.') : t('Progress Test: số môn đạt trên tổng, kèm môn không đạt. Final Test: % tổng. Môn chưa có điểm không tính là chưa đạt.')}>{t('Kết quả')}</Th>
           </tr>
         </thead>
         <tbody>
@@ -864,11 +867,12 @@ function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null }: {
  * lượt đã huỷ mà chưa đủ môn không còn chờ gì → `—` (nhãn `đã huỷ` cạnh tên bài đã nói lý do). Pre FOU (không chia môn) giữ `%`.
  */
 function KetQuaThuongO({ a, ct }: { a: any; ct: string | null }) {
-  const khongChiaMon = !!ct && CHUONG_TRINH_KHONG_CHIA_MON.includes(ct);
+  const khongChiaMon = laKhongChiaMon(ct, (a.skills ?? []).map((s: any) => s.skill as string));
+  const tong = (o: 'score' | 'total') => (a.tyLeTong == null ? null : (a.skills ?? []).reduce((n: number, s: any) => n + (s.score === null ? 0 : s[o] ?? 0), 0));
   const kq = nhanKetQuaThuong({
     kind: a.kind === 'final' ? 'final' : 'progress', ct, scored: a.scored, required: a.required,
     failedSkills: (a.skills ?? []).filter((s: any) => s.outcome === 'fail').map((s: any) => s.skill as string),
-    tyLeTong: a.tyLeTong ?? null, khongChiaMon, nguong: a.passThreshold,
+    tyLeTong: a.tyLeTong ?? null, khongChiaMon, nguong: a.nguongDat, diem: tong('score'), tong: tong('total'),
   });
   /* Lượt đã xong (`done`) mà thiếu môn = môn bị huỷ phần, không còn chờ → nói kết quả các môn đã chấm. */
   if (!khongChiaMon ? a.scored < a.required && a.status !== 'done' : a.sosLevel === null && a.scored === 0) {

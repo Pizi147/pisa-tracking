@@ -653,7 +653,7 @@ export async function runPrDlTests(t: YThucTestKit) {
     const dt = doc('web/src/modules/classes/DauTrangLop.tsx');
     assert(!dt.includes("key: 'diem-lop'") && !/'Điểm (MT|Test) cả lớp'/.test(dt), 'mục ⋯ Điểm cả lớp còn sót');
     const ov = doc('web/src/modules/classes/ClassOverviewPage.tsx');
-    for (const chu of ['aria-expanded', 'Điểm Mock Test của lớp', 'còn {n} ô trống', 'gon', 'duongDiemTheoLuot(', 'data.viewer.coTheXemDiem && <KhoiDiemLop']) assert(ov.includes(chu), `ClassOverviewPage thiếu: ${chu}`);
+    for (const chu of ['aria-expanded', 'Điểm Mock Test của lớp', 'còn {n} ô trống', 'gon', 'duongDiemTheoLuot(', 'data.viewer.coTheXemDiem && !chuaCoBai(data) && <KhoiDiemLop']) assert(ov.includes(chu), `ClassOverviewPage thiếu: ${chu}`);
     assert(/pisa\.khoiDiemLop'\) === '1'; \} catch \{ return false; \}/.test(ov), 'khối điểm phải gập sẵn, nhớ trạng thái');
     assert(/daMo && <DiemTheoLop/.test(ov) && /if \(mo && !daMo\) setDaMo\(true\)/.test(ov) && ov.includes('hidden={!mo}'),
       'thu gọn chỉ ẩn, không gỡ (giữ ô đang gõ)');

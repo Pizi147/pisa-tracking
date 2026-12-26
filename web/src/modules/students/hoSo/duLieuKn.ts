@@ -20,7 +20,7 @@ export type SEx = { diem: number; tuan: string; tuanMa: string };
 export type LuotD = Luot & {
   classId?: number | null; studentId?: number | null; mode?: string;
   diemKn?: Record<string, number | null>; bands?: Record<string, number | null> | null; nhanXet?: Record<string, string>; doiKyNang?: string[]; /** N314 */ huyKn?: Record<string, number>;
-  skills?: { skill: string; score: number | null; total: number | null }[] | null; nguongDat?: number;
+  skills?: { skill: string; score: number | null; total: number | null }[] | null; /** 0 = không xét đạt (Đợt 50a). */ nguongDat?: number;
 };
 /** Phần lộ trình chart D đọc (`cycle` của hồ sơ). */
 export type LoTrinhD = {
@@ -79,7 +79,7 @@ export function duLieuKn({ kn, attempts, cy, sEx, homNay }: { kn: string; attemp
     const v = ratio ? (o?.score != null && o.total ? (100 * o.score) / o.total : null)
       : w ? diemW12((x) => (x === 'writing' ? a.bands?.writing : a.diemKn?.[x]))[w] : a.diemKn?.[kn] ?? null;
     if (v === null && mt0 && tuan <= nay) return [];
-    const kv = ratio ? (a.nguongDat != null ? a.nguongDat * 100 : null) : mt0 ? null : a.expectation;
+    const kv = ratio ? (a.nguongDat ? a.nguongDat * 100 : null) : mt0 ? null : a.expectation;
     /* Vắng (dời / đang vắng) khác chưa có điểm (việc nhập còn nợ): hai chữ. */
     const loai = v !== null ? 'diem' : tuan > nay ? 'sap' : !hocKn ? 'khong' : a.vangCu?.[kn] || a.doiKyNang?.includes(kyNangDot(kn)) ? 'vang' : 'thieu';
     return [{ tuan, v, kv, loai, a, nhanXet: a.nhanXet?.[kn] ?? null, href: duongDotTest(a as any, kyNangDot(kn)) }];

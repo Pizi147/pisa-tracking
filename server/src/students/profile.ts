@@ -1,7 +1,7 @@
 import { db, docTruoc, theoLo } from '../db.ts';
 import { tachMaNhom } from '../cases/cases.ts';
 import { datNho } from '../platform/nguCanhRequest.ts';
-import { ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG } from '../../../shared/domain/index.ts';
+import { khongCoTest, monHocCua, ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG } from '../../../shared/domain/index.ts';
 import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
@@ -576,6 +576,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     ?? allCycles[allCycles.length - 1]
     ?? null;
   if (selected && selected.student_id !== studentId) throw notFound('Lộ trình không thuộc học viên này');
+  const khongTestLt = khongCoTest({ moc_lap: programmeByCode(selected?.programme_code)?.lapMoiTuan });   // Đợt 50a
 
   // NGÂN SÁCH TRUY VẤN (sửa sau rà #75, vấn đề 5): widen JOIN có sẵn để lấy tuần bắt đầu của lớp
   // — tránh gọi riêng `classProgressMany`/`isRatioClass` (bốn câu SQL cho một lớp) ở khối "khoa" dưới.
@@ -1019,14 +1020,15 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     cycle: selected
       ? {
         id: selected.id, studentId, seq: selected.seq, route: selected.route, label: cycleLabel(selected),
-        programmeCode: selected.programme_code, ratio: isRatioCycle(selected),
+        programmeCode: selected.programme_code, ratio: isRatioCycle(selected), ...(khongTestLt ? { khongCoTest: true } : {}),
         /* P8 (N13, N22 ④): môn đăng ký — chỉ lộ trình FT (null = đủ môn); `monHoc` = "L · R · W2 · S" khi thiếu môn (dòng đầu hồ sơ, k7). */
         ...(selected.route ? { monDangKy: selected.mon_dang_ky ? JSON.parse(selected.mon_dang_ky) as string[] : null, monHoc: selected.mon_dang_ky ? chuMon(selected.mon_dang_ky) : null,
           /* LO-TRINH-THEO-HV: ô "Lộ trình đang học" chọn được — cùng bốn vai Môn học; danh sách LT1 · LT2 · RF ở web, máy chủ kiểm danh mục khi lưu (mở hồ sơ không thêm câu). */
           coTheDoiMon: doiMonLt, coTheDoiLoTrinh: doiLt } : {}),
         /* N155 (chủ SP 08/12): lộ trình lớp thường cũng có môn đăng ký — môn của chương trình (`monLop`), NULL = đủ môn. */
         ...(!selected.route ? { monDangKy: selected.mon_dang_ky ? JSON.parse(selected.mon_dang_ky) as string[] : null,
-          monHoc: selected.mon_dang_ky ? chuMonCt(selected.mon_dang_ky, boMonThuong(selected.programme_code), selected.programme_code) : null,
+          monHoc: khongTestLt ? monHocCua(selected.mon_dang_ky, boMonThuong(selected.programme_code)).map((k) => tenMonNgan(selected.programme_code, k)).join(' · ') || null
+            : selected.mon_dang_ky ? chuMonCt(selected.mon_dang_ky, boMonThuong(selected.programme_code), selected.programme_code) : null,
           monLop: boMonThuong(selected.programme_code).map((k) => ({ k, nhan: tenMonNgan(selected.programme_code, k) })), coTheDoiMon: selected.status === 'active' && duocDoiMon(p, { studentId }) } : {}),
         /** P13 KET-PET: kỳ thi Cambridge của lộ trình (KET / PET) — Target + thi thật theo thang này; null = không kỳ thi. */
         kyThi: !selected.route ? kyThiCuaChuongTrinh(selected.programme_code) : null,

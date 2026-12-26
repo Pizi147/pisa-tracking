@@ -50,8 +50,8 @@ export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketT
   const dv = cy.baseline?.dauVao ?? null;
   const fmt = ratio ? pt : (v: number) => fmtBand(v)!;
   const dung = (v: number | null, kv: number | null, con: Partial<O> = {}): O => ({ v, kv, chu: v != null ? fmt(v) : '', duoi: v != null && kv != null && v < kv - 1e-9, khuyet: '–', chuKhuyet: null, ...con });
-  const nguong = luot.find((a) => a.nguongDat != null)?.nguongDat ?? null;
-  const mucDat = ratio && nguong != null ? nguong * 100 : null;
+  const nguong = luot.find((a) => a.nguongDat != null)?.nguongDat;
+  const mucDat = ratio && nguong ? nguong * 100 : null;
   const o = (k: ChonKn, m: Moc): O => {
     if (k === OVERALL) return dung(m.v != null && ratio ? m.v * 100 : m.v, m.loai === 'thi' ? thiCua(m)?.target ?? null : m.loai === 'vao' || m.du ? null : ratio ? mucDat : m.kyVong ?? null, { phu: m.du ? t('{du} kỹ năng', { du: m.du }) : null, chuKhuyet: m.cho ?? null, khuyet: '–' });
     if (m.loai === 'thi' && m.khoa !== 'vao') { const th = thiCua(m), c = KN_THI[k]; return dung(th?.diem[c] ?? null, th?.target ?? null, { phu: th && c && chuLanTruoc(th, c) ? t('Lần thi trước') : null }); }

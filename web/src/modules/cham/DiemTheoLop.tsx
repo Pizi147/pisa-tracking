@@ -17,7 +17,7 @@ import { BaoDangLuuContext } from '../../ui/SaveState.tsx';
 import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import {
   ENTRY_SKILLS, HOI_DOI_LUOT_RONG, buocHoiDoiLuot, cauChanDoiLuot, dongPhuLuot, duongHoSoHocVien, hangThuongConTrong, oTrongLuotFt,
-  yeuCauDoiLuot, type HoiDoiLuot, type TomTatLuot,
+  nhanLuotTuan, yeuCauDoiLuot, type HoiDoiLuot, type TomTatLuot,
 } from '@shared/domain/index.ts';
 import {
   LuoiChamLop, duongDiemTheoLuot, useManHinhHep, type BangTheoLuot, type Cham, type DanhSachLuot,
@@ -61,7 +61,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
 }) {
   const ds = useApi<DanhSachLuot>(duongDiemTheoLuot(classId), [classId]);
   const [chon, setChon] = useState<string | null>(luotBanDau ?? null);
-  const dsLuot = ds.data?.luot ?? [];
+  const dsLuot = (ds.data?.luot ?? []).map((l) => ({ ...l, nhan: nhanLuotTuan(l) }));
   const luot = chon && dsLuot.some((l) => l.ma === chon) ? chon : ds.data?.macDinh ?? null;
   /* Chốt lượt mở ban đầu MỘT lần, theo bản tải mới (không theo bản vừa xem): lưu ô cuối của lượt mặc định làm `macDinh` đổi —
      bảng không được tự nhảy (bỏ qua đường chặn → mất điểm đang gõ, hộp lý do). Sau đó chỉ người dùng đổi lượt, qua `sang`. */
@@ -165,7 +165,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
   /* "MT cũ" chỉ hàng MT cũ — em chưa có lịch lượt này không phải việc nhập bù. */
   const hangMo = useMemo<HangMo[]>(() => (locCu ? [] : b?.chuaCoLich ?? []).map((h) => ({
     studentId: h.studentId, ten: h.fullName, dob: h.dob,
-    chu: <>{t('Chưa có lịch {nhan} —', { nhan: b!.luot.nhan })}{' '}<Link className="link" to={duongHoSoHocVien(h.studentId, { mo: 'lo-trinh' })}>{t('xếp ở panel Lộ trình')}</Link></>,
+    chu: <>{t('Chưa có lịch {nhan} —', { nhan: nhanLuotTuan(b!.luot) })}{' '}<Link className="link" to={duongHoSoHocVien(h.studentId, { mo: 'lo-trinh' })}>{t('xếp ở panel Lộ trình')}</Link></>,
   })), [b, locCu]);
 
   const phimTab = (e: KeyboardEvent<HTMLDivElement>) => {

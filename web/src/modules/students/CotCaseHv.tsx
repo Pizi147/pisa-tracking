@@ -32,7 +32,7 @@ function diemCase(c: CaseCard, kn: string, attempts: LuotD[], ratio: boolean): {
       const o = ratio ? a.skills?.find((x) => x.skill === kn) : null;
       const v = ratio ? (o?.score != null && o.total ? (100 * o.score) / o.total : null) : a.diemKn?.[kn] ?? null;
       if (v == null) return [];
-      const kv = ratio ? (a.nguongDat != null ? a.nguongDat * 100 : null) : a.expectation ?? null, d = kv == null ? 0 : kv - v;
+      const kv = ratio ? (a.nguongDat ? a.nguongDat * 100 : null) : a.expectation ?? null, d = kv == null ? 0 : kv - v;
       return [{ a, o: { ten: ratio ? tenBaiThuong(attempts, a) : `Mock Test ${a.attemptNo}`, chu: ratio ? `${Math.round(v)}%` : fmtBand(v)!, thieu: d > 0 ? `-${ratio ? `${Math.round(d)}%` : fmtBand(d)}` : null, tren: d < 0, iso: a.weekStart! } }];
     });
   const mo = luotMoCase(c), i = mo ? ds.findIndex(({ a }) => mo.attemptNo === a.attemptNo && mo.attemptKind === a.kind) : -1;
@@ -151,12 +151,12 @@ export function CotCaseHv({ rows, attempts, ratio, tenKn, mo, hocVien, lop, onRe
   for (const v of [...vuaXoa].sort((a, b) => a.i - b.i)) hangMo.splice(Math.min(v.i, hangMo.length), 0, daiXoa(v));
   const hienHet = moDong || daDongDs.length <= DONG_HIEN + 1 || daDongDs.some((x) => x.c.id === yeuCau?.caseId);
   const rong = !hangMo.length && !daDongDs.length;
-  const pham = mot ? tenKn : t('Tất cả kỹ năng');
+  const pham = !tenKn ? null : mot ? tenKn : t('Tất cả kỹ năng');   // '' = trang không có chỗ đổi môn (Đợt 50a)
   return (
     <section className={`card hs-the ${rong ? 'gon' : ''}`} aria-label={t('Case & phương án · {kn}', { kn: tenKn })}>
       <div className="hs-the-dau">
         <h2>Case</h2>
-        <span>{khongXem ? t('Bạn không có quyền xem Case / PA của học viên này.') : rong ? `${pham}, ${t('chưa có')}` : pham}</span>
+        <span>{khongXem ? t('Bạn không có quyền xem Case / PA của học viên này.') : rong ? (pham ? `${pham}, ${t('chưa có')}` : t('Chưa có')) : pham}</span>
         {onReport && !khongXem && <button type="button" className="btn btn-sm hs-nut ml-auto" onClick={() => onReport(mot?.category ?? null)}>+ Case</button>}
       </div>
       {daThi && dangMo.length > 0 && <p className="hs-the-ghi">{t('Đã có KQ thi thật · không còn việc Case / PA')}</p>}

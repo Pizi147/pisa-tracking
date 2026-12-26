@@ -122,7 +122,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
     <section className={`card hs-the ${rong ? 'gon' : ''}`} aria-label={t('Tiến độ trên lớp')}>
       <div className="hs-the-dau">
         <h2><span className="hs-tu" title={t('GV ghi tuỳ ý: nhận xét, có thể kèm điểm bài hoặc band · không vào MT, Overall, KPI · góp ý tuần cũ chỉ đọc.')}>{t('Tiến độ trên lớp')}</span></h2>
-        <span>{kn && tenKn ? tenKn : t('Tất cả kỹ năng')}{data && <>, {soBai ? t('{n} bài', { n: soBai }) : t('chưa có')}</>}</span>
+        <span>{tenKn === '' ? data && (soBai ? t('{n} bài', { n: soBai }) : t('Chưa có')) : <>{kn && tenKn ? tenKn : t('Tất cả kỹ năng')}{data && <>, {soBai ? t('{n} bài', { n: soBai }) : t('chưa có')}</>}</>}</span>
         <span className="hs-the-nut">
           {lopNay != null && <Link className="hs-nut-chu" to={duongTienDoLop(lopNay)}>{t('Cả lớp')}<IconSang /></Link>}
           <NutGhiTienDo studentId={studentId} lopNay={lopNay} kn={kn} chiKn ct={ct} homNay={homNay} onXong={xong} />

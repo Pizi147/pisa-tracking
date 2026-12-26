@@ -26,11 +26,11 @@ type Board = {
  * (loại PA · Đang chạy · Đã thực hiện · Thành công · Tỷ lệ). Mọi số bấm được ra danh sách đúng số đó (`SoO nguon=/issue-board/o`).
  */
 export function VanDeKyNang({ classId, category }: { classId: number; category: string }) {
-  const { data, loading, error, reload } = useApi<Board>(`/classes/${classId}/issue-board?category=${category}`, [classId, category]);
+  const { data, loading, error, reload } = useApi<Board>(`/classes/${classId}/issue-board?category=${encodeURIComponent(category)}`, [classId, category]);
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   if (loading || !data) return <Skeleton rows={4} />;
   const mon = dich(caseCategoryLabel(category));
-  const nguon = (cot: string, kind?: string) => `/classes/${classId}/issue-board/o?category=${category}&cot=${cot}${kind ? `&kind=${kind}` : ''}`;
+  const nguon = (cot: string, kind?: string) => `/classes/${classId}/issue-board/o?category=${encodeURIComponent(category)}&cot=${cot}${kind ? `&kind=${kind}` : ''}`;
   const so = (n: number, cot: string, tieuDe: string, kind?: string) => <SoO giaTri={n} nguon={nguon(cot, kind)} tieuDe={tieuDe} />;
   const tg = data.tong;
 
@@ -99,7 +99,7 @@ export function VanDeKyNang({ classId, category }: { classId: number; category: 
 
       {/* F05: phương án đã kết thúc mà chưa ai ghi kết quả KHÔNG nằm trong bảng — liên kết riêng, ngoài bảng. */}
       <NeedsEvaluation count={data.needsEvaluation.count}
-        url={`/classes/${classId}/issue-board/needs-evaluation?category=${category}`} />
+        url={`/classes/${classId}/issue-board/needs-evaluation?category=${encodeURIComponent(category)}`} />
     </div>
   );
 }

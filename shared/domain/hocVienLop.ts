@@ -761,13 +761,13 @@ export type TabHoSoLop = (typeof TAB_HO_SO_LOP)[number];
 export const TAB_HO_SO_LOP_NHAN: Record<TabHoSoLop, string> = {
   'tong-ket': t('Tổng kết'), 'hoc-vien': t('Học viên'), 'y-thuc': t('Ý thức'), 'phan-tich': t('Phân tích lớp'), 'bao-cao-ph': t('Báo cáo PH'),
 };
-/** Tab hiện của hồ sơ lớp: lớp đã kết thúc có thêm "Tổng kết"; BAO-CAO-PH: "Báo cáo PH" cạnh Phân tích lớp khi chương trình có mẫu + người xem có quyền (`coBaoCaoPh`). */
-export const tabHienCuaLop = (daKetThuc: boolean, coBaoCaoPh = false, coYThuc = true): readonly TabHoSoLop[] =>   // N63 ⑤: `coYThuc` false = BPXL
-  TAB_HO_SO_LOP.filter((k) => (k !== 'tong-ket' || daKetThuc) && (k !== 'bao-cao-ph' || coBaoCaoPh) && (k !== 'y-thuc' || coYThuc));
+/** Tab hiện của hồ sơ lớp: lớp đã kết thúc có thêm "Tổng kết"; BAO-CAO-PH: "Báo cáo PH" cạnh Phân tích lớp khi chương trình có mẫu + người xem có quyền (`coBaoCaoPh`). Đợt 50a: `coPhanTich` false = lớp không có Test. */
+export const tabHienCuaLop = (daKetThuc: boolean, coBaoCaoPh = false, coYThuc = true, coPhanTich = true): readonly TabHoSoLop[] =>   // N63 ⑤: `coYThuc` false = BPXL
+  TAB_HO_SO_LOP.filter((k) => (k !== 'tong-ket' || daKetThuc) && (k !== 'bao-cao-ph' || coBaoCaoPh) && (k !== 'y-thuc' || coYThuc) && (k !== 'phan-tich' || coPhanTich));
 /** Tab mở mặc định: lớp đã kết thúc → "Tổng kết", còn lại "Học viên". Tab lạ / không hiện với lớp này → mặc định. */
-export function tabMacDinhLop(s: string | null | undefined, daKetThuc: boolean, coBaoCaoPh = false, coYThuc = true): TabHoSoLop {
+export function tabMacDinhLop(s: string | null | undefined, daKetThuc: boolean, coBaoCaoPh = false, coYThuc = true, coPhanTich = true): TabHoSoLop {
   const t = (TAB_HO_SO_LOP as readonly string[]).includes(s ?? '') ? (s as TabHoSoLop) : null;
-  return t && tabHienCuaLop(daKetThuc, coBaoCaoPh, coYThuc).includes(t) ? t : daKetThuc ? 'tong-ket' : 'hoc-vien';
+  return t && tabHienCuaLop(daKetThuc, coBaoCaoPh, coYThuc, coPhanTich).includes(t) ? t : daKetThuc ? 'tong-ket' : 'hoc-vien';
 }
 export function tabHoSoLop(s: string | null | undefined): TabHoSoLop {
   return (TAB_HO_SO_LOP as readonly string[]).includes(s ?? '') ? (s as TabHoSoLop) : 'hoc-vien';

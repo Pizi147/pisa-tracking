@@ -41,7 +41,7 @@ export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, onClose
 }) {
   const { data, loading, error, reload } = useApi<PhieuBanGiaoDto>(
     /* BAN-GIAO-DOT: `lenh` — em mở thẳng (Cuối khoá, hồ sơ HV) thuộc đợt đã xong vẫn có trong panel (máy chủ thêm đúng đợt đó). */
-    docLenh ? `/lenh-chuyen/${docLenh}/ban-giao` : `/lenh-chuyen/ban-giao?lop=${classId}${dich ? `&dich=${dich}${sap ? '&sap=1' : ''}` : ''}${mon ? `&mon=${mon}` : ''}${lenhId ? `&lenh=${lenhId}` : ''}`, [docLenh, classId, dich, sap, mon, lenhId]);
+    docLenh ? `/lenh-chuyen/${docLenh}/ban-giao` : `/lenh-chuyen/ban-giao?lop=${classId}${dich ? `&dich=${dich}${sap ? '&sap=1' : ''}` : ''}${mon ? `&mon=${encodeURIComponent(mon)}` : ''}${lenhId ? `&lenh=${lenhId}` : ''}`, [docLenh, classId, dich, sap, mon, lenhId]);
   if (error) {
     return (
       <KhungPanel hd="ban-giao" quayLai={quayLai} tieuDe={t('Bàn giao')} onDong={onClose} chan={{ huy: { nhan: t('Đóng'), onClick: onClose } }}>

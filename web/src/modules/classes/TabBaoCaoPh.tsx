@@ -43,7 +43,7 @@ type PhanCot = { khoa: string; ngan: string; ten: string; cuaToi: boolean; /** N
   /** N388 ①: người viết của cột (đã tính đổi người) — tên ở đầu cột; `laToi`: đúng một người và là người xem. */ nguoi: NguoiViet[]; laToi: boolean;
   /** Đợt 32b: mọi người giữ ít nhất một ô của phần (cả người viết riêng một HV) — `phanCuaViecBc`. */ gv: NguoiViet[] };
 export type TrangBc = {
-  lop: { id: number; ma: string; cn: number; ft: boolean; /** Rà #2353 P1-2: chương trình — bộ phần cho panel viết từ Công việc. */ ct: string | null }; dsDot: { ma: string; nhan: string; mo: string; han: string; /** N281: hạn tính khi đợt đã sửa hạn ở lớp này. */ hanGoc?: string | null; them: boolean; ten: string | null }[]; dot: string | null; dotDau: string | null;
+  lop: { id: number; ma: string; cn: number; ft: boolean; /** Rà #2353 P1-2: chương trình — bộ phần cho panel viết từ Công việc. */ ct: string | null; /** Đợt 50a: bộ phần của chương trình không có Test. */ bo?: readonly PhanBc[] }; dsDot: { ma: string; nhan: string; mo: string; han: string; /** N281: hạn tính khi đợt đã sửa hạn ở lớp này. */ hanGoc?: string | null; them: boolean; ten: string | null }[]; dot: string | null; dotDau: string | null;
   /** BC-DOT-QL: đợt đã bỏ (chỉ QL / Admin) · đợt bỏ đang xem · được bỏ / thêm đợt. */
   dsBo: { ma: string; nhan: string }[]; daBo: { ma: string; nhan: string } | null; quyetDot: boolean;
   /** LG-2: đợt thêm chưa tới ngày mở (mọi người xem lớp) · đợt sắp mở đang xem (thẻ, không bảng). */
@@ -115,7 +115,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const { homNay } = useNgayNghiepVu();
   const dt = useDienThoai();
   const toiId = useSession().session?.user?.id ?? null;
-  const bo = useMemo(() => boPhanBc(ct), [ct]);
+  const bo = useMemo(() => data?.lop.bo ?? boPhanBc(ct), [data?.lop.bo, ct]);
   const toast = useToast();
   /* BO-BAO-CAO-PH (chủ SP 26/11 "cho chọn tick nhiều đi"): tick em (Head / Quản trị / Admin) → thanh dính đáy "Không báo cáo · n em" / "Khôi phục · n em". Đổi đợt = bỏ chọn. */
   const chonGoc = useChonNhieu();
@@ -529,7 +529,7 @@ function HopDatNhanh({ neo, lopId, lopMa, dot, bo, phan, onDoi, onDong }: {
   const [loi, setLoi] = useState<string | null>(null);
   const ph = bo.find((x) => x.khoa === khoa)!;   // `phan` lấy từ `bo` (phanDat) — luôn có
   const duong = `/classes/${lopId}/bao-cao-ph`;
-  const { data: dl, loading, error, reload } = useApi<DuLieuPhan>(`${duong}/phan?dot=${encodeURIComponent(dot)}&phan=${khoa}`, [lopId, dot, khoa]);
+  const { data: dl, loading, error, reload } = useApi<DuLieuPhan>(`${duong}/phan?dot=${encodeURIComponent(dot)}&phan=${encodeURIComponent(khoa)}`, [lopId, dot, khoa]);
   /* harden: vừa đổi phần mà bản phần cũ còn trên tay → coi như đang tải (không đếm / gửi ô của phần cũ). */
   const data = dl?.phan === khoa ? { ...dl, em: dl.em.filter((e) => e.viet) } : null;   // Đợt 32b: HV đã giao người khác viết riêng không đặt
   /* Ô trống từng em (BC-PH-KY-NANG: em đủ vẫn có thể còn ô trống — mức không bắt buộc, Đặt nhanh vẫn điền được). */
@@ -727,7 +727,7 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
   const tenToi = phien?.user?.fullName ?? '';
   const [doi, setDoi] = useState<Record<string, OBc>>({});
   const [mo, setMo] = useState<{ phan: string; em: number } | null>(null);
-  const bo = useMemo(() => boPhanBc(data?.lop.ct ?? null) ?? [], [data?.lop.ct]);
+  const bo = useMemo(() => data?.lop.bo ?? boPhanBc(data?.lop.ct ?? null) ?? [], [data?.lop.bo, data?.lop.ct]);
   if (error || !data) {
     return (
       <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="bang" onDong={onDong} dau={{ dong2: [] }}>
@@ -802,7 +802,7 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
   const { homNay } = useNgayNghiepVu();
   const dt = useDienThoai();
   const toiId = useSession().session?.user?.id ?? null;
-  const { data, loading, error, reload } = useApi<DuLieuPhan>(`/classes/${lopId}/bao-cao-ph/phan?dot=${encodeURIComponent(dot)}&phan=${phan.khoa}`, [lopId, dot, phan.khoa]);
+  const { data, loading, error, reload } = useApi<DuLieuPhan>(`/classes/${lopId}/bao-cao-ph/phan?dot=${encodeURIComponent(dot)}&phan=${encodeURIComponent(phan.khoa)}`, [lopId, dot, phan.khoa]);
   const [chon, setChon] = useState(emDau);
   const [xong, setXong] = useState(false);
   const [, ve] = useState(0);
@@ -1208,7 +1208,7 @@ function doiBc(phan: PhanBc, a: AnhBc, b: AnhBc): Truong[] {
 function LichSuO({ lopId, dot, phan, emId, luc }: { lopId: number; dot: string; phan: PhanBc; emId: number; luc: string | null }) {
   const [mo, setMo] = useState(false);
   const { data, error, reload } = useApi<{ dong: DongLsBc[] }>(
-    mo ? `/classes/${lopId}/bao-cao-ph/lich-su?dot=${encodeURIComponent(dot)}&phan=${phan.khoa}&em=${emId}` : null, [mo, luc]);
+    mo ? `/classes/${lopId}/bao-cao-ph/lich-su?dot=${encodeURIComponent(dot)}&phan=${encodeURIComponent(phan.khoa)}&em=${emId}` : null, [mo, luc]);
   const dong = (data?.dong ?? []).map((d) => ({ ...d, truong: doiBc(phan, d.truoc, d.sau) })).filter((d) => d.truong.length);
   return (
     <LichSuGap so={null} onMo={setMo}>

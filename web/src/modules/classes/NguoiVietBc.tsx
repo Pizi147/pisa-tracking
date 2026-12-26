@@ -57,7 +57,7 @@ export function ONguoiViet({ lopId, dot, phan, hv = null, nguoi, ten, lon = fals
 function HopChon({ duong, dot, phan, hv, nguoi, onDong, onXong }: {
   duong: string; dot: string; phan: { khoa: string; ten: string }; hv: { id: number; ten: string } | null; nguoi: readonly NguoiViet[]; onDong: () => void; onXong: (luot: number | null) => void;
 }) {
-  const { data, error, reload } = useApi<DsChon>(`${duong}?dot=${encodeURIComponent(dot)}&phan=${phan.khoa}${hv ? `&em=${hv.id}` : ''}`, [duong, dot, phan.khoa, hv?.id]);
+  const { data, error, reload } = useApi<DsChon>(`${duong}?dot=${encodeURIComponent(dot)}&phan=${encodeURIComponent(phan.khoa)}${hv ? `&em=${hv.id}` : ''}`, [duong, dot, phan.khoa, hv?.id]);
   const [khac, setKhac] = useState(false);
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);

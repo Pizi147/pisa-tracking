@@ -197,8 +197,8 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
     tt.batDau(skill);
     try {
       const r = patch.khoiPhuc
-        ? await api.post<any>(`/attempts/${attemptId}/skills/${skill}/huy-diem`, { huy: false })   // NHAP-DIEM-b: một đường Huỷ điểm ⇄ Khôi phục
-        : await api.put<any>(`/attempts/${attemptId}/scores/${skill}${thamSoHang(hangLuoi)}`, patch, opts.hoi ? { hoi: opts.hoi } : undefined);
+        ? await api.post<any>(`/attempts/${attemptId}/skills/${encodeURIComponent(skill)}/huy-diem`, { huy: false })   // NHAP-DIEM-b: một đường Huỷ điểm ⇄ Khôi phục
+        : await api.put<any>(`/attempts/${attemptId}/scores/${encodeURIComponent(skill)}${thamSoHang(hangLuoi)}`, patch, opts.hoi ? { hoi: opts.hoi } : undefined);
       if (patch.khoiPhuc) toast.push('ok', t('Đã khôi phục điểm {x}{x2}', { x: ((r?.o as string[] | undefined) ?? [skill]).map((k) => ENTRY_SKILL_SHORT[k as EntrySkill]).join(' + '), x2: tenHv ? ` · ${tenHv}` : '' }));
       /* PR-BV: xoá "-" đã chốt — máy chủ trả tuần bài về / giữ (mockup bản 2). */
       if (r?.goVang?.tuanVe) {
@@ -402,7 +402,7 @@ const phanTram = (r: number | null | undefined) =>
   (r === null || r === undefined ? null : `${String(Math.round(r * 1000) / 10).replace('.', ',')}%`);
 
 /** "Đạt · 82,5%" / "Chưa đạt · 67,5%" — chữ kết quả đứng trước (bấm thử C10). Chưa có kết quả thì null. */
-export function datPhanTram(ketQua: 'pass' | 'fail' | 'missing' | undefined, tiLe: number | null | undefined): string | null {
+export function datPhanTram(ketQua: 'pass' | 'fail' | 'missing' | 'chi-diem' | undefined, tiLe: number | null | undefined): string | null {
   const chu = ketQua === 'pass' ? t('Đạt') : ketQua === 'fail' ? t('Chưa đạt') : null;
   const pt = phanTram(tiLe);
   return chu && pt ? `${chu} · ${pt}` : null;
@@ -413,7 +413,7 @@ export function datPhanTram(ketQua: 'pass' | 'fail' | 'missing' | undefined, tiL
  * tranh chỗ với "Quá hạn dd/mm" (chỉ hiện khi CHƯA có điểm). `leading-none` để ô hai dòng vẫn vừa hàng cao 56px — mọi
  * dòng của lưới cao bằng nhau (G-2). Màn điện thoại (`lon`) không vẽ dòng này dưới ô: câu đó nằm ở dòng phụ dưới tên em.
  */
-function DongDatPhanTram({ ketQua, tiLe, chiChu = false }: { ketQua?: 'pass' | 'fail' | 'missing'; tiLe?: number | null; chiChu?: boolean }) {
+function DongDatPhanTram({ ketQua, tiLe, chiChu = false }: { ketQua?: 'pass' | 'fail' | 'missing' | 'chi-diem'; tiLe?: number | null; chiChu?: boolean }) {
   /* `chiChu`: chỉ "Đạt"/"Chưa đạt" (lưới Pre FOU: % đã ở cột Kết quả — không hiện hai lần). */
   const chu = chiChu ? datPhanTram(ketQua, tiLe)?.split(' · ')[0] ?? null : datPhanTram(ketQua, tiLe);
   if (!chu) return null;
@@ -455,7 +455,7 @@ export function ODiemThuong({
     /** Đợt 26: ô HIỆN "-" ở tuần đang xem (`oVang`). Ô ở tuần mới trống dù `tuanDoiTu` có tuần cũ. */
     dau: boolean; chuaToiTuan?: boolean;
     /** Đợt 26: chữ mờ dưới ô — "→ W3 SEP" ở tuần có "-", "vắng W2 SEP" ở tuần mới · ghi vắng bây giờ thì ra sao (nút nổi). */
-    vang?: string | null; vangRa?: VangRa; tiLe?: number | null; ketQua?: 'pass' | 'fail' | 'missing';
+    vang?: string | null; vangRa?: VangRa; tiLe?: number | null; ketQua?: 'pass' | 'fail' | 'missing' | 'chi-diem';
     /** OV-11a (Q1): ô "-" ở tuần thi đã qua ≥ 2 tuần — Không dự thi (không dời). */
     khongDuThi?: boolean;
     /** NHAP-DIEM-b: lượt đã huỷ — ô chỉ đọc ghi đúng lý do. */

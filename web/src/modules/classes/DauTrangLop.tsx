@@ -35,10 +35,12 @@ export type HoSoLop = {
   id: number; code: string; kind: string; route: string | null; isFastTrack: boolean; startDate: string | null; note: string | null;
   /** OV-6b2: lớp liên tục (PET, KET…) — không Lộ trình tiếp theo, nhãn "tuần n". */
   lienTuc?: boolean;
+  /** Đợt 50a: chương trình không có Test; `coBai` = Head đã thêm bài nào chưa. */
+  khongCoTest?: boolean; coBai?: boolean;
   branchId: number; branchCode: string; branchName: string;
   summary: {
     studentCount: number; phase: string;
-    currentWeek: number | null; totalWeeks: number | null; needsPlacement: boolean;
+    currentWeek: number | null; totalWeeks: number | null; /** Đợt 50a: số tuần của lớp không có Test. */ soTuan?: number; needsPlacement: boolean;
     missing: { key: string; label: string; who: string }[]; missingSkills: string[];
     /** PR-LT: số em thật sự cần xếp lớp tiếp (Q9), số em chưa có lộ trình tiếp theo (chỉ hai tuần cuối khoá, Q5). */
     canXepLop: number; soChuaLoTrinhTiep: number;
@@ -214,7 +216,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
     dich(data.programme?.name ?? data.kind),
     <><span className="tabular-nums">{s?.studentCount ?? 0}</span> HV</>,
     /* Lớp đã kết thúc: không đếm tuần (tuần học tính tới hôm nay → "tuần 42/8"); dải "Lớp đã kết thúc W…" bên dưới đã nói mốc. */
-    s?.currentWeek && data.status !== 'finished' ? <span title={khaiGiang}>{t('tuần {n}', { n: '' }).trim()} <span className="tabular-nums">{s.currentWeek}{s.totalWeeks ? `/${s.totalWeeks}` : ''}</span></span>
+    s?.currentWeek && data.status !== 'finished' ? <span title={khaiGiang}>{t('tuần {n}', { n: '' }).trim()} <span className="tabular-nums">{s.currentWeek}{s.totalWeeks ?? s.soTuan ? `/${s.totalWeeks ?? s.soTuan}` : ''}</span></span>
       : khaiGiang ?? null,
   ].filter(Boolean);
   const nutBadge = (x: BadgeLop) => {
@@ -271,7 +273,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
           </span>}
         phai={
           <div className="ml-auto flex items-center gap-2 [[role=group]+&]:ml-0 max-sm:order-3 max-sm:ml-0 max-sm:w-full max-sm:[&>button:not([aria-haspopup])]:flex-1">
-            {data.viewer.canEnterScores && (data.status !== 'finished' || data.viewer.coTheSuaDiemKetThuc) && <button type="button" className={NUT_DAU_HO_SO} onClick={() => moLuoiDiemLop(data.id)}>{t('Nhập điểm')}</button>}
+            {data.viewer.canEnterScores && !(data.khongCoTest && !data.coBai) && (data.status !== 'finished' || data.viewer.coTheSuaDiemKetThuc) && <button type="button" className={NUT_DAU_HO_SO} onClick={() => moLuoiDiemLop(data.id)}>{t('Nhập điểm')}</button>}
             {/* GD-6 (mockup ② K1, R2.2): "+ Task" (Case · Vi phạm · Tình hình học tập) thay "+ Case" — mục theo quyền, chọn em trong lớp
                 từ `/roster` đã nạp ([XM-7], không request). N458: luôn có "Việc tuỳ chỉnh"; lớp đã kết thúc chỉ còn mục đó. */}
             <NutTask noi="dau" lopId={data.id} maLop={data.code} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />
@@ -356,7 +358,7 @@ function useTomTatLop(data: HoSoLop, homNay: string | null) {
   const moiEm = em.map((r) => [r, (r as { standing?: KetQuaVao | null }).standing] as const).filter((x): x is readonly [RosterRow, KetQuaVao] => !!x[1] && x[1].scored >= x[1].required && !!x[1].attemptLabel);
   const moi = moiEm.map(([, k]) => k);
   const nhanLuot = [...new Set(moi.map((k) => k.attemptLabel!))];
-  const dat = moi.length ? {
+  const dat = moi.length && !data.khongCoTest ? {   // Đợt 50a: không xét đạt
     /* Rà 25/11 PR 2 (điểm 10): phạm vi = lượt gần nhất từng em (Phân tích: trong khoảng tuần; Tổng quan: 2 tuần vừa qua) — nhãn nói rõ. */
     nhan: nhanLuot.length === 1 ? t('Đạt {mt}', { mt: dich(nhanLuot[0]) }) : data.isFastTrack ? t('Đạt MT gần nhất') : t('Đạt Test gần nhất'), so: moi.filter((k) => ketQuaGanNhat(k).dat).length, tong: moi.length,
     dong: moiEm.map(([r, k]) => dong(r, r.diemHv ? '' : dich(k.attemptLabel!), ketQuaGanNhat(k).dat ? 'dat' : 'chua')),
@@ -366,7 +368,7 @@ function useTomTatLop(data: HoSoLop, homNay: string | null) {
   const l = (ds.data?.luot ?? []).filter((x) => !x.lichSu && x.ma !== 'mt:0' && x.ma !== 'thuong:mt0' && x.tuanStart && x.tuanStart <= homNayTuan).sort((a, b) => (b.tuanStart ?? '').localeCompare(a.tuanStart ?? ''))[0];
   /* GD-6 "+ Task": em đang học của lớp cho bước chọn em (dòng phụ = tình trạng, như chữ dưới tên ở bảng). */
   const emTask: EmLop[] = em.map((r) => ({ id: r.id, ten: r.fullName, lopId: data.id, lop: data.code, tvv: r.tvv ?? null,
-    phu: (r.sosLevel ?? 0) > 0 ? `SOS ${Math.min(r.sosLevel ?? 0, 3)}` : r.sosLevel === 0 ? t('Đạt') : t('Chưa có kết quả'), dob: r.dob }));
+    phu: data.khongCoTest ? (r.tvv ? `TVV ${r.tvv}` : undefined) : (r.sosLevel ?? 0) > 0 ? `SOS ${Math.min(r.sosLevel ?? 0, 3)}` : r.sosLevel === 0 ? t('Đạt') : t('Chưa có kết quả'), dob: r.dob }));
   return { sos, sosDong, emTask, dat, luot: l ? `${dich(l.nhan)} · ${tuanLich(l.tuanStart!, homNayTuan)}` : null };
 }
 

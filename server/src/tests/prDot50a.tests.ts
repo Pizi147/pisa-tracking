@@ -624,4 +624,52 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     for (const [ten, re] of [['nút Không có Test', /v: 'khong', nhan: t\('Không có Test'\)/], ['ô tick', /Báo cáo PH hằng tháng/], ['mã gợi ý', /maGoiY\(/], ['gửi 0', /lapMoiTuan: 0/], ['nút Tạo lớp', /nhan: t\('Tạo lớp'\)/]] as const) assert(re.test(qt), `CatalogAdmin thiếu ${ten}`);
     assert(/Không có Test/.test(tao), 'Tạo lớp chưa nói không có Test');
   });
+  /* ---------------------------------------------------------------- 50a-10 · Hồ sơ Lớp, Hồ sơ HV (web) */
+  const ghiVp = (sid: number, lop: number) => conn.prepare(`INSERT INTO violations (student_id, cycle_id, class_id, category, occurred_on, reported_on, reported_by, description, created_at)
+    VALUES (?, (SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'), ?, 'homework', ?, ?, ?, '', ?)`).run(sid, sid, lop, TODAY, TODAY, GV1, `${TODAY}T00:00:00Z`);
+  check('50a-10 · đầu Hồ sơ Lớp: `khongCoTest`, `coBai` (chưa xếp → sai, xếp → đúng, huỷ hết → sai); lớp có Test không có hai trường', thu(() => {
+    const { lop, hv } = lopToan(1);
+    const doc = () => { xoaNho(); const o = classes.classOverview(P.mbManager, lop); return [o.khongCoTest, o.coBai, o.lienTuc]; };
+    bang(doc(), [true, false, true], 'chưa bài');
+    const id = xep(lop, hv[0], 'cp101'); bang(doc(), [true, true, true], 'có bài');
+    conn.prepare("UPDATE assessment_attempts SET status = 'cancelled' WHERE id = ?").run(id); bang(doc(), [true, false, true], 'huỷ hết');
+    const pet = classes.classOverview(P.admin, classId('MB PET 01')); assert(!('khongCoTest' in pet) && !('coBai' in pet), 'lớp PET dính trường mới');
+  }));
+  check('50a-10 · bảng Học viên: môn đang học, ngày vào lớp, số vi phạm của chính lớp này; BPXL không thấy vi phạm; chỉ bài của lớp này', thu(() => {
+    const { lop, hv } = lopToan(2), khac = lopToan(1, '02');
+    ghiVp(hv[0], lop); ghiVp(hv[0], lop); ghiVp(hv[0], khac.lop);
+    conn.prepare("UPDATE learning_cycles SET mon_dang_ky = ? WHERE student_id = ? AND status = 'active'").run('["m:Toán"]', hv[1]);
+    const doc = (p: any) => { xoaNho(); return hv.map((id) => { const r = classes.classRoster(p, lop).find((x: any) => x.id === id); return [r.monHoc, r.vaoLop, r.viPham]; }); };
+    bang(doc(P.mbManager), [[MON, T2, 2], [['m:Toán'], T2, 0]], 'bảng');
+    const bpxl = loadPrincipal(one("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler' LIMIT 1").id);
+    xoaNho(); const dsBpxl = classes.classRoster(bpxl, lop);
+    assert(dsBpxl.length === 2 && dsBpxl.every((r: any) => !('viPham' in r)), 'BPXL thấy vi phạm');
+    conn.prepare('UPDATE assessment_attempts SET class_id = ? WHERE id = ?').run(khac.lop, xep(lop, hv[0], 'cp101')); xoaNho();
+    bang(classes.classRoster(P.mbManager, lop).map((r: any) => r.timeline.length), [0, 0], 'bài của lớp khác');
+    assert(classes.classRoster(P.admin, classId('MB FOU 12')).every((r: any) => !('viPham' in r) && !('monHoc' in r)), 'lớp FOU dính cột mới');
+  }));
+  check('50a-10 · tab Phân tích lớp ẩn ở lớp không có Test, link cũ về Học viên; lớp khác giữ nguyên', () => {
+    bang(d.tabHienCuaLop(false, false, true, false), ['hoc-vien', 'y-thuc'], 'tab');
+    assert(d.tabMacDinhLop('phan-tich', false, false, true, false) === 'hoc-vien' && d.tabMacDinhLop('phan-tich', false) === 'phan-tich', 'link');
+  });
+  check('50a-10 · Hồ sơ HV: `khongCoTest` + tên môn đang học (đủ môn cũng ghi tên); bài mang ngưỡng 0; HV lớp có Test không dính', thu(() => {
+    const { lop, hv } = lopToan(2);
+    conn.prepare("UPDATE learning_cycles SET mon_dang_ky = ? WHERE student_id = ? AND status = 'active'").run('["m:Toán"]', hv[1]);
+    xep(lop, hv[0], 'cp101'); xoaNho();
+    const a = profile.studentProfile(P.mbManager, hv[0]), b = profile.studentProfile(P.mbManager, hv[1]);
+    bang([a.cycle.khongCoTest, a.cycle.monHoc, b.cycle.monHoc, a.attempts.map((x: any) => x.nguongDat)], [true, MON.map((k) => d.tenMonNgan(null, k)).join(' · '), 'Toán', [0]], 'hồ sơ');
+    const fou = one("SELECT e.student_id AS id FROM enrollments e WHERE e.class_id = ? AND e.status = 'active' LIMIT 1", classId('MB FOU 12')).id;
+    assert(!('khongCoTest' in profile.studentProfile(P.admin, fou).cycle), 'HV FOU dính trường mới');
+  }));
+  check('50a-10 · ô kỹ năng ở Công việc có tên môn tự đặt, sau L R W S G; nhãn lượt "Test" kèm tuần, lượt khác giữ nguyên', () => {
+    bang(d.kyHieuKyNang(null, 'm:Toán', 'speaking', 'm:Văn', 'listening'), ['L', 'S', 'Toán', 'Văn'], 'ô kỹ năng');
+    bang([d.nhanLuotTuan({ nhan: 'Test', tuanStart: '2026-09-07' }), d.nhanLuotTuan({ nhan: 'Test', tuanStart: null }), d.nhanLuotTuan({ nhan: 'Checkpoint 2', tuanStart: '2026-09-07' })],
+      ['Test · W2 SEP', 'Test', 'Checkpoint 2'], 'nhãn lượt');
+  });
+  check('50a-10 · web: mã môn ghép vào đường API / liên kết luôn qua `encodeURIComponent` (môn tự đặt có dấu `:` và chữ có dấu)', () => {
+    const web = path.resolve('web/src');
+    const tep = (fs.readdirSync(web, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
+    const sot = tep.flatMap((f) => [...fs.readFileSync(path.join(web, f), 'utf8').matchAll(/(?:\/(?:skills|scores|tuan-thi)\/|[?&](?:mon|kn|phan)=)\$\{(?!encodeURIComponent\()[^}]*\}/g)].map((m) => `${f}: ${m[0]}`));
+    assert(tep.length > 200 && !sot.length, sot.join(' | '));
+  });
 }

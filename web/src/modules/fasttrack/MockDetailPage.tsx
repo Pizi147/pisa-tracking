@@ -34,8 +34,8 @@ import {
   attemptHref, attemptStatusLabel, fmtBand, fmtDate, progressLabel, skillLabel,
 } from '../../lib/format.ts';
 import { MAU_MO_TA_CASE,
-  ATTEMPT_KIND_SHORT, canNhomNguyenNhan, CHU_THAO_TAC, CHU_THEM_PA, chipSosMt0, docTuanLich, mondayOfDate, nhanLuot, skillShort, soKyVong, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
-  type AssessedSkill, type AttemptKind, type TheYeuCauDto, type ThaoTac, type LoiTruong,
+  tenLoaiBai, canNhomNguyenNhan, CHU_THAO_TAC, CHU_THEM_PA, chipSosMt0, docTuanLich, mondayOfDate, nhanLuot, skillShort, soKyVong, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
+  type AssessedSkill, type TheYeuCauDto, type ThaoTac, type LoiTruong,
   docKnMock, docNguCanhDs, duongDotTest, keBen, vaiXemHocVien, KY_NANG_KE_HOACH, type KyNangKH, khongDuThiTuO, oKyNangTuLich, type KetQuaHuy, trangCha,
   TRAN_CHU,
   tenRoute, toiKyGhi,
@@ -630,7 +630,7 @@ export function ChonDot({ hienTai, ds, homNay, onChon }: {
   const xep = [...ds].sort((a, b) =>
     (a.period?.weekStart ?? '9999').localeCompare(b.period?.weekStart ?? '9999') || a.attemptNo - b.attemptNo || a.id - b.id);
   const nhan = (r: DotCuaHv) => {
-    const ten = r.kind === 'mock' || !r.kind ? `MT${r.attemptNo}` : ATTEMPT_KIND_SHORT[r.kind as AttemptKind] ?? r.kind;
+    const ten = r.kind === 'mock' || !r.kind ? `MT${r.attemptNo}` : tenLoaiBai(r.kind, r.attemptNo) ?? r.kind;
     const tuan = r.period ? tuanLich(r.period.weekStart, homNay) : t('chưa chốt tuần');
     return `${ten} · ${tuan}${r.status === 'cancelled' ? ` · ${attemptStatusLabel(r.status)}` : ''}`;
   };
@@ -858,7 +858,7 @@ function BangKetQuaLuot({ d, homNay, chiDoc, moKn, onMoKn, moO, onMoO, save, onD
     try {
       if (dangKhoiPhuc.current) return;
       dangKhoiPhuc.current = true;
-      await api.post(`/attempts/${d.id}/skills/${skill}/skip`, { skipped: false });
+      await api.post(`/attempts/${d.id}/skills/${encodeURIComponent(skill)}/skip`, { skipped: false });
       for (const k of ['/attempts', '/ke-hoach-test', '/cham', '/cycles']) invalidate(k);
       toast.push('ok', t('Đã khôi phục {x}', { x: skillLabel(skill) }));
       onDone();
