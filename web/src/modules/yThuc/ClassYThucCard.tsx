@@ -18,7 +18,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { NutLichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ChipBac, TabNho, type VpDong } from './BangLan.tsx';
-import { BangLs31, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, BuocGon, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type HanGio, type VpO } from './DongYt31.tsx';
+import { BangLs31, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, NutKhoiPhucRut, BuocGon, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type HanGio, type VpO } from './DongYt31.tsx';
 import { CauLuat, ChipLuot, DauCotCho, DauCotDang, DongCho, DongDang, DongKhac, DongLuot, DongSos, HanO, KhungLsEm, NhomLop, type VpCho } from './NhomYThucLop.tsx';
 import { useViecLop } from '../classes/ThanhViecLop.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
@@ -323,7 +323,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   /* ---------------- Lịch sử của em — bảng 4 cột Ngày · Vi phạm · Kết quả · Trao đổi với PH (v42 a8) ---------------- */
   const gopTen = (ds: readonly string[]) => [...ds.map(dichDu).reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
   const NUT_LS = 'appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] hover:text-[color:var(--accent)] max-sm:min-h-11';
-  const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc)}</span>
+  const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <><span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc)}</span>{x.coTheKhoiPhuc && <NutKhoiPhucRut id={x.id} ten={x.viPham} onXong={lamMoi} />}</>
     : x.chiNhac ? <span className="text-dim">{t('Chỉ nhắc nhở')}</span>
     : x.khongXuLy ? <span className="text-dim" title={`${ngayNgan(x.khongXuLy.luc)} · «${x.khongXuLy.lyDo}»`}>{t('Không xử lý')}</span>
     /* N308 (chủ SP 21/12): bỏ "○"; chỉ NGÀY hạn tô màu theo mức. */

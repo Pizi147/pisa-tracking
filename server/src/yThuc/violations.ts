@@ -19,6 +19,7 @@ import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { baoNguoiGhi, dongKhiXoaViPham, traLaiCuaViPham } from './traLai.ts';
 import { donViec, dongDotXuLyCu } from '../worklist/giaoViec.ts';
 import { nguoiNhanTin, tinViPhamMoi } from './nhacNho.ts';
+import { khoiPhucRutDuoc } from './khoiPhucRut.ts';
 import {
   EDIT_VIOLATION_MESSAGE, KEY_TAKEN_MESSAGE, activeClassOf, canEditViolation, canManageDiscipline, laLanLoTrinhCu, lopCuoiCuaLoTrinh, lopGanNhat, requireRecordViolation, requireViewClass, requireViewStudent, suaDuocViPhamLoTrinhCu,
 } from './access.ts';
@@ -724,7 +725,7 @@ export function listViolations(p: Principal, f: ViolationFilter): { rows: Violat
 
 export type ViolationDetail = ViolationView & {
   attachmentCount: number;
-  canEdit: boolean;
+  canEdit: boolean; /** Đợt 40b: khôi phục được vi phạm máy rút. */ coTheKhoiPhuc?: true;
   /** Các biện pháp liên quan (nguồn mục 32) — "Đã xử lý" KHÔNG có nghĩa là xoá hay ẩn khỏi lịch sử. */
   measures: Array<{
     id: number; kind: string; kindLabel: string; status: string; statusLabel: string;
@@ -765,6 +766,6 @@ export function violationDetail(p: Principal, id: number): ViolationDetail {
   const attachmentCount = (db()
     .prepare("SELECT COUNT(*) n FROM attachments WHERE owner_type = 'violation' AND owner_id = ?")
     .get(id) as any).n as number;
-  return { ...v, attachmentCount, canEdit: canEditViolation(p, row), measures, history,
+  return { ...v, attachmentCount, canEdit: canEditViolation(p, row), ...(khoiPhucRutDuoc(p, row) ? { coTheKhoiPhuc: true as const } : {}), measures, history,
     traLai: traLaiCuaViPham(p, id, { consultant_user_id: row.em_tvv ?? null, student_id: row.student_id }) };
 }

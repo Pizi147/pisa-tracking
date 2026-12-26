@@ -57,6 +57,7 @@ import { chotYeuCau, ghiLoiTuDuyet, taoYeuCau, theCuaDoiTuong } from '../duyet/y
 import { purgeAttachmentsOf, tepCacViPham, tepLanXuLy, xoaTepSauGiaoDich, type AttachmentRow } from '../platform/attachments.ts';
 import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 import { dongBoNhacNho, duongXuLy } from './nhacNho.ts';
+import { DA_KHOI_PHUC, hoanTacKhoiPhucRut, khoiPhucRut, lanKhoiPhucRut } from './khoiPhucRut.ts';
 import { donViec } from '../worklist/giaoViec.ts';
 import { dong as dongTraLai, dongBoTamDung, dongTheoDuongSanCo, ketQuaGuiLai, load as loadTraLai, moLaiTraLaiKhiHoanTacThuHoi, requireLam as requireLamTraLai, xoaTraLaiCuaXuLy } from './traLai.ts';
 import { MO_TA_TAY_SQL, boSungBaoPh, coTheGhi, docBoSungBaoPh, dongViecTheoXuLy, ghiChuNguoiGo, meetingDaGhi, moLaiViecTheoXuLy, moTaViPham, seGiaoBaoLai, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
@@ -1096,19 +1097,25 @@ export function hoanTacKhongXuLy(p: Principal, violationId: number): { ok: true;
 
 // ---------------------------------------------------------------- Khôi phục từ Lịch sử (N158, PTA chốt 09/12 — mockup B #2752)
 
-const DONG_KP = 'SELECT id, student_id, khoi_phuc_luc FROM violations WHERE id = ?';
-function viPhamKhoiPhuc(p: Principal, violationId: number): any {
+const DONG_KP = 'SELECT id, student_id, khoi_phuc_luc, rut_luc FROM violations WHERE id = ?';
+function dongKhoiPhuc(violationId: number): any {
   const r = db().prepare(DONG_KP).get(violationId) as any;
   if (!r) throw notFound('Không tìm thấy vi phạm');
+  return r;
+}
+function viPhamKhoiPhuc(p: Principal, r: any): any {
   requireLamViecYThuc(p, r.student_id, MANAGE_MESSAGE, ptXuLy(r.student_id), 'xu_ly');   // RC03 (a): người giữ việc (N219 A3) như nút trong panel
   return r;
 }
 
 /** Vi phạm "Đã ghi nhận" (Chỉ ghi nhận / bị bỏ ra) → về "Chờ GVCN quyết", việc sinh lại (N246); mốc bỏ ra tính lại từ lúc này. Lịch sử `khoi_phuc` (cũ → mới) + nhật ký. */
 export function khoiPhucViPham(p: Principal, violationId: number): { ok: true; violation: ViolationView } {
-  const r = viPhamKhoiPhuc(p, violationId);
+  const r = dongKhoiPhuc(violationId);
+  if (r.rut_luc) return khoiPhucRut(p, r.id);   // Đợt 40b: vi phạm máy tự rút, quyền riêng
   const em = emCua(r.student_id);
   const t = em.viPham.get(r.id);
+  if (t?.t !== 'da_ghi_nhan' && lanKhoiPhucRut(r)) throw conflict(DA_KHOI_PHUC);
+  viPhamKhoiPhuc(p, r);
   /* Chỉ "Đã ghi nhận" — không "Không xử lý", không "Dừng — HV vào Lưu trữ" (cùng `da_ghi_nhan`, Khôi phục không đổi gì). */
   if (t?.t !== 'da_ghi_nhan' || t.dung || em.dsViPham.find((v) => v.id === r.id)?.khongXuLy) throw conflict('Vi phạm này không ở trạng thái Đã ghi nhận — mở lại panel.');
   const luc = nowIso();
@@ -1125,8 +1132,11 @@ export function khoiPhucViPham(p: Principal, violationId: number): { ok: true; v
 
 /** Hoàn tác Khôi phục (60 giây, như "Không xử lý"): mốc về giá trị trước (lịch sử `khoi_phuc` mới nhất) — vi phạm về Lịch sử. */
 export function hoanTacKhoiPhuc(p: Principal, violationId: number): { ok: true; violation: ViolationView } {
-  const r = viPhamKhoiPhuc(p, violationId);
-  if (!r.khoi_phuc_luc) throw conflict('Vi phạm này chưa được Khôi phục — mở lại panel.');
+  const r = dongKhoiPhuc(violationId);
+  const rut = lanKhoiPhucRut(r);
+  if (rut) return hoanTacKhoiPhucRut(p, r.id, rut);
+  if (!r.rut_luc) viPhamKhoiPhuc(p, r);
+  if (r.rut_luc || !r.khoi_phuc_luc) throw conflict('Vi phạm này chưa được Khôi phục — mở lại panel.');
   if (Date.now() - Date.parse(r.khoi_phuc_luc) > HOAN_TAC_KHONG_XU_LY_MS) throw conflict('Quá thời gian Hoàn tác — vi phạm đã ở cụm chờ.');
   const ls = db().prepare(`SELECT old_value FROM violation_history WHERE violation_id = ? AND field = 'khoi_phuc' AND new_value = ? ORDER BY id DESC LIMIT 1`).get(r.id, r.khoi_phuc_luc) as any;
   tx(() => {

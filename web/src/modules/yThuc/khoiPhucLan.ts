@@ -25,3 +25,18 @@ export function useKhoiPhucLan(onDone?: () => void): (lan: { id: number; student
     return true;
   };
 }
+
+/** Đợt 40b: KHÔI PHỤC một vi phạm máy đã rút (về Chờ xử lý), có Hoàn tác 15 phút. `xong` chạy sau khi lưu và sau khi hoàn tác. */
+export function useKhoiPhucRut(xong: () => void): (x: { id: number; ten: string }) => Promise<void> {
+  const toast = useToast();
+  return async ({ id, ten }) => {
+    const taiLai = () => { lamMoiYThuc(); xong(); };
+    try { await api.post(`/violations/${id}/khoi-phuc`); }
+    catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); return; }
+    taiLai();
+    toast.hoanTac(t('Đã khôi phục {nhan}', { nhan: dich(ten) }), async () => {
+      try { await api.post(`/violations/${id}/khoi-phuc/hoan-tac`); taiLai(); toast.push('ok', t('Đã hoàn tác')); }
+      catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
+    }, { key: `khoi-phuc-vp-${id}` });
+  };
+}

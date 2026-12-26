@@ -7,6 +7,7 @@ import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
 import { notFound } from '../util.ts';
 import { khoiPhucDuoc, requireViewClass } from './access.ts';
+import { khoiPhucRutDuoc } from './khoiPhucRut.ts';
 import { daVaoLan, docTrangThai, emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { violationsOfStudents } from './violations.ts';
 import { LY_DO_NHAC_ROI_SQL, SUA_LA_GVCN_SQL, nhanChoSua, coTheGhi, coTheSuaHan, nhanTrangThaiBaoPh } from './baoPhTvv.ts';
@@ -65,7 +66,7 @@ export type DongThoiGianYt =
       /** Y-THUC-V2 (mockup 11/11): mã môn (chip) + mô tả cắt ngắn cho hộp rê — từ chính câu đã đọc, không thêm câu. */
       skill: string | null; moTa: string;
       /** TINH-HINH: "Chỉ nhắc nhở" — ngoài luật, không việc (dòng "Nhắc nhở"). N125: `rutLuc` = máy rút (GV không phản hồi trả lại). */
-      chiNhac?: boolean; rutLuc?: string; /** N301: việc Trao đổi với PH của nhắc nhở (TVV); không có = chưa vào việc / đã rời việc. `ngay` = ngày đã báo PH. */ nhacPh?: { trangThai: 'mo' | 'xong' | 'bo'; ngay: string | null }; /** PR-D: `viPhamDangCho` — dòng ở "Vi phạm đang chờ", không ở Lịch sử. */ dangCho?: true; /** Đợt 40b. */ deXuatNangBac?: true }
+      chiNhac?: boolean; rutLuc?: string; /** Đợt 40b: người xem khôi phục được vi phạm máy rút. */ coTheKhoiPhuc?: true; /** N301: việc Trao đổi với PH của nhắc nhở (TVV); không có = chưa vào việc / đã rời việc. `ngay` = ngày đã báo PH. */ nhacPh?: { trangThai: 'mo' | 'xong' | 'bo'; ngay: string | null }; /** PR-D: `viPhamDangCho` — dòng ở "Vi phạm đang chờ", không ở Lịch sử. */ dangCho?: true; /** Đợt 40b. */ deXuatNangBac?: true }
   | { loai: 'xu-ly'; id: number; studentId: number; ten: string; ngay: string; nhan: string; kind: string; status: string;
       statusLabel: string; soViPham: number; nguoi: string | null; soTep: number;
       tenViPham: string[]; baoPh: BaoPhLan | null;
@@ -254,7 +255,8 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
       loai: 'vi-pham', id: v.id, studentId: v.studentId, ten: v.studentName, ngay: v.occurredOn, nhom: v.categoryLabel, category: v.category, categories: v.categories,
       mon: v.skillLabel, viPham: v.ten, trangThai: (v.chiNhac && nhacVaoLan.get(v.id)) || v.trangThai, nhanTrangThai: v.nhanTrangThai, han: v.han, nguoiGhi: v.reportedByName,
       xemBoi: v.ghiNhanBoiName, xemLuc: v.ghiNhanLuc, ...dau(v.studentId, v.cycleId), ...lopCu(v),
-      skill: v.skill, skills: v.skills, moTa: (v.moTa ?? '').slice(0, 240), ...(v.chiNhac ? { chiNhac: true } : {}), ...(v.rutLuc ? { rutLuc: v.rutLuc } : {}), ...(v.khongXuLy ? { khongXuLy: v.khongXuLy } : {}), ...((v as any).dung ? { dung: true } : {}), ...(v.deXuatNangBac ? { deXuatNangBac: true } : {}),
+      skill: v.skill, skills: v.skills, moTa: (v.moTa ?? '').slice(0, 240), ...(v.chiNhac ? { chiNhac: true } : {}), ...(v.rutLuc ? { rutLuc: v.rutLuc } : {}),
+      ...(v.rutLuc && o.p && khoiPhucRutDuoc(o.p, { student_id: v.studentId, reported_by: v.reportedBy, cycle_id: v.cycleId, rut_luc: v.rutLuc }) ? { coTheKhoiPhuc: true as const } : {}), ...(v.khongXuLy ? { khongXuLy: v.khongXuLy } : {}), ...((v as any).dung ? { dung: true } : {}), ...(v.deXuatNangBac ? { deXuatNangBac: true } : {}),
     });
   }
   /* v31 a1: 📎 cạnh vi phạm có tệp — MỘT câu đếm theo lô (chỉ khi có vi phạm). */

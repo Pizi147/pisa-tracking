@@ -395,7 +395,7 @@ function trangThaiChua(v: ViPhamVao, batBuoc: string | null, cho: boolean, n: Ng
   if (batBuoc) {
     const k = 'can_xu_ly';
     if (n.tamDung) return { t: k, nhan: TRANG_THAI_VP_LABEL[k], han: null, quaHanNgay: null, lyDoQuaHan: null };
-    const mocBb = maxNgay(batBuoc, n.mocLop)!;
+    const mocBb = maxNgay(batBuoc, n.mocLop, v.khoiPhuc)!;   // N499 ④: vi phạm khôi phục đếm hạn từ ngày khôi phục
     const hanBb = hoanGuiLai(v, hanTheoNgay(mocBb, hanTai('xu_ly_vi_pham', mocBb).ngay));   // QTV2-HAN
     const hanCho = cho && !v.khongXuLy ? hanChoQuyet(v, n) : null;
     const han = hanCho && hanCho < hanBb ? hanCho : hanBb;   // N246 luật 3: hạn = min(hạn chờ quyết, hạn bắt buộc) — không lùi

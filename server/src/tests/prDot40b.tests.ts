@@ -43,7 +43,8 @@ export async function runPrDot40bTests(t: YThucTestKit) {
   const dm: any = await import('../../../shared/domain/index.ts');
   const { trangThaiYThuc }: any = await import('../yThuc/trangThai.ts');
   const { setConfig } = await import('../demoConfig.ts');
-  const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, trongBoNho }: any = await import('../platform/nguCanhRequest.ts');
+  const { TRAN_GHI_LO }: any = await import('./tocDoDuong.ts');
   const TODAY: string = t.TODAY > dm.CHO_MAI_TU_NGAY_GHI ? t.TODAY : addDays(dm.CHO_MAI_TU_NGAY_GHI, 1);
   const check = (ten: string, fn: () => void) => (t as any).check(ten, () => { conn.exec('BEGIN IMMEDIATE'); try { setConfig('demo_date', TODAY); xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } });
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -122,5 +123,139 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     for (const n of ['attendance', 'homework']) assert(viol.listViolations(gvcn, { studentId: sid, category: n }).rows.some((x: any) => x.id === v), `lọc ${n}`);
     assert(dem2() === `${a0 + 1},${b0 + 1}`, `Phân tích: ${a0},${b0} → ${dem2()}`);
     viol.editViolation(gvbm, v, { categories: ['homework'] }); assert(cot(v, 'nhom_ds') === null, 'sửa về một nhóm');
+  });
+
+  // ---------------------------------------------------------------- Việc 4: Khôi phục vi phạm máy tự rút
+  const tl: any = await import('../yThuc/traLai.ts');
+  const tqh: any = await import('../yThuc/tuyenQuaHan.ts');
+  const cn = mot('SELECT branch_id FROM classes WHERE id = ?', lop).branch_id as number;
+  const NOTE = 'Nhắc nhở HV sau giờ học D40B';
+  const xacNhan = (sid: number, ids: number[]) => { const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, performerName: null, note: NOTE }).id as number; xoaNho(); return m; };
+  /** TVV trả lại `v`, GV im lặng quá mốc → lượt đêm của máy rút. */
+  const mayRut = (v: number) => {
+    const t1 = tl.traLai(tvv, { lyDo: 'Ghi rõ HV thiếu bài nào D40B', violationId: v }).id as number;
+    conn.prepare('UPDATE vi_pham_tra_lai SET han = ? WHERE id = ?').run(addDays(TODAY, -3), t1); xoaNho();
+    tqh.tuyenQuaHanChiNhanh(cn, TODAY); xoaNho();
+    assert(cot(v, 'rut_luc') !== null, 'máy chưa rút');
+  };
+  /** HV có một vi phạm máy đã rút (ghi từ 12 ngày trước), lần xử lý chỉ có nó nên đã huỷ. */
+  const daRut = (o: Record<string, unknown> = {}) => {
+    const sid = emMoi();
+    conn.prepare("UPDATE enrollments SET started_at = ? WHERE student_id = ?").run(addDays(TODAY, -40), sid);
+    const v = ghi(sid, { ngay: -3, ten: 'Vi phạm bị rút D40B', ...o });
+    conn.prepare('UPDATE violations SET reported_on = ? WHERE id = ?').run(addDays(TODAY, -3), v); xoaNho();
+    const mid = xacNhan(sid, [v]); mayRut(v);
+    return { sid, v, mid };
+  };
+  const dongVp = (id: number) => JSON.stringify(mot('SELECT * FROM violations WHERE id = ?', id));
+  const tinKhoa = (k: string) => hang('SELECT * FROM notifications WHERE dedup_key = ?', k);
+  const khoiPhuc = (p: any, id: number) => { const r = xu.khoiPhucViPham(p, id); xoaNho(); return r; };
+  const hoanTac = (p: any, id: number) => { const r = xu.hoanTacKhoiPhuc(p, id); xoaNho(); return r; };
+
+  check('40b-4a · Khôi phục: đủ 3 / 2 → bắt buộc, GVCN đúng một tin, tin "máy rút" chưa đọc gỡ, hạn tính từ hôm nay; Hoàn tác: dòng vi phạm y từng cột, tin về như cũ', () => {
+    const { sid, v } = daRut(); ghi(sid, { ngay: -1 }); ghi(sid);
+    const truoc = dongVp(v), kb = `yt-bat-buoc:${sid}:${TODAY}`, kr = `vp-rut:${v}`;
+    assert(em(sid).soBatBuoc === 0 && em(sid).soMoi === 2, `trước: ${em(sid).soBatBuoc} / ${em(sid).soMoi}`);
+    const rut0 = JSON.stringify(tinKhoa(kr)), tvv0 = mot('SELECT COUNT(*) n FROM notifications WHERE user_id = ?', tvv.userId).n;
+    assert(tinKhoa(kr).length === 1 && tinKhoa(kb).length === 0, 'tin trước');
+    const r = khoiPhuc(gvbm, v);
+    assert(em(sid).soBatBuoc === 3 && r.violation.nhanTrangThai !== 'Đã rút · GV không phản hồi' && !r.violation.rutLuc && cot(v, 'chi_nhac') === 0, `sau: ${em(sid).soBatBuoc} ${r.violation.nhanTrangThai}`);
+    assert(tinKhoa(kb).length === 1 && tinKhoa(kb)[0].user_id === gvcn.userId && tinKhoa(kr).length === 0, 'tin sau');
+    assert(mot('SELECT COUNT(*) n FROM notifications WHERE user_id = ?', tvv.userId).n === tvv0, 'TVV nhận tin lần hai');
+    assert(cot(v, 'phan_hoi_ngay') === JSON.parse(truoc).phan_hoi_ngay, 'đổi phan_hoi_ngay');
+    hoanTac(gvbm, v);
+    assert(dongVp(v) === truoc, `dòng khác:\n${truoc}\n${dongVp(v)}`);
+    assert(em(sid).soBatBuoc === 0 && em(sid).soMoi === 2 && tinKhoa(kb).length === 0 && JSON.stringify(tinKhoa(kr)) === rut0, 'sau Hoàn tác');
+    const ls = hang("SELECT field, old_value o, new_value n, reason r FROM violation_history WHERE violation_id = ? AND field IN ('rut', 'khoi_phuc') ORDER BY id", v);
+    assert(ls.length === 3 && ls[0].field === 'rut' && ls[0].o === '0' && ls[0].n && ls[1].n && ls[2].n === null && ls[2].r === 'Hoàn tác', JSON.stringify(ls));
+    const n = dm.nhanLichSuViPham({ id: 1, field: 'rut', oldValue: '0', newValue: 'x', actorUserId: null, actorName: null, createdAt: '' });
+    assert(n.moi === 'Máy rút · GV không phản hồi' && !n.truong, 'nhãn lịch sử');
+  });
+  check('40b-4a2 · hạn đếm từ ngày Khôi phục dù ghi từ lâu, kể cả khi bắt buộc; Hoàn tác thì HV hết việc, dòng giao việc không còn mở', () => {
+    const { sid, v } = daRut();
+    conn.prepare('UPDATE violations SET occurred_on = ?1, reported_on = ?1, han_xu_ly = ?2 WHERE id = ?3').run(addDays(TODAY, -12), addDays(TODAY, -8), v);
+    conn.prepare("INSERT OR REPLACE INTO viec_xu_ly (id, student_id, tao_luc, trang_thai) VALUES (?, ?, ?, 'xong')").run(sid, sid, new Date().toISOString()); xoaNho();
+    const truoc = dongVp(v), nayVN = dm.ngayTheoGioVN(new Date().toISOString()), moc = nayVN > TODAY ? TODAY : nayVN;
+    khoiPhuc(gvcn, v);
+    const han = dm.hanTheoNgay(moc, 5);
+    assert(em(sid).soMoi === 1 && em(sid).viPham.get(v).t === 'moi' && em(sid).viPham.get(v).han === han && cot(v, 'han_xu_ly') === han, `${JSON.stringify(em(sid).viPham.get(v))} ${cot(v, 'han_xu_ly')} / ${han}`);
+    conn.prepare("UPDATE viec_xu_ly SET trang_thai = 'mo' WHERE id = ?").run(sid);
+    hoanTac(gvcn, v);
+    assert(dongVp(v) === truoc && em(sid).soMoi === 0 && mot('SELECT trang_thai t FROM viec_xu_ly WHERE id = ?', sid).t !== 'mo', 'sau Hoàn tác');
+    for (const n of [-11, -10]) { const w = ghi(sid, { ngay: n }); conn.prepare('UPDATE violations SET reported_on = ?, ghi_nhan_luc = ? WHERE id = ?').run(addDays(TODAY, -9), new Date().toISOString(), w); }
+    khoiPhuc(gvcn, v);
+    const k = em(sid).viPham.get(v);
+    assert(k.t === 'can_xu_ly' && k.han === han, `bắt buộc: ${JSON.stringify(k)} / ${han}`);
+  });
+  check('40b-4b · quyền: người ghi còn dạy, GVCN, Head, Admin được; người ghi đã thôi dạy, GV khác, TVV, BPXL, GVCN lớp khác, Head chi nhánh khác → 403, dòng không đổi; lộ trình cũ 403', () => {
+    const { sid, v } = daRut();
+    const co = (p: any): boolean => { xoaNho(); return !!xu.yThucHocVien(p, sid).dongThoiGian.find((x: any) => x.loai === 'vi-pham' && x.id === v)?.coTheKhoiPhuc; };
+    for (const [ten, p] of [['người ghi', gvbm], ['GVCN', gvcn], ['Head', P.mbManager], ['Admin', P.admin]] as const) {
+      assert(co(p) && !!dongBoard(p, v)?.coTheKhoiPhuc, `${ten}: thiếu cờ`); khoiPhuc(p, v); assert(!co(p), `${ten}: còn cờ`); hoanTac(p, v);
+    }
+    const khac = [P.sTeacher, P.lrTeacher, P.w2Teacher, P.subjectTeacher].find((x: any) => x.userId !== gvbm.userId && x.userId !== gvcn.userId);
+    const gvcnKhac = loadPrincipal(mot(`SELECT a.user_id u FROM teacher_assignments a WHERE a.is_core = 1 AND a.status = 'active' AND a.class_id != ?1
+      AND NOT EXISTS (SELECT 1 FROM teacher_assignments b WHERE b.user_id = a.user_id AND b.class_id = ?1) AND NOT EXISTS (SELECT 1 FROM user_roles r JOIN roles l ON l.id = r.role_id WHERE r.user_id = a.user_id AND l.key != 'teacher') LIMIT 1`, lop).u);
+    const truoc = dongVp(v);
+    const chan = (ten: string, p: any) => { assertThrows(() => xu.khoiPhucViPham(p, v), /./, ten, 403); assert(dongVp(v) === truoc, `${ten}: dòng đổi`); };
+    for (const [ten, p] of [['GV khác', khac], ['TVV', tvv], ['BPXL', bpxl], ['GVCN lớp khác', gvcnKhac], ['Head chi nhánh khác', P.cpManager]] as const) chan(ten, p);
+    assert(!co(khac) && !co(tvv), 'GV khác, TVV có cờ');
+    khoiPhuc(gvcn, v); assertThrows(() => xu.hoanTacKhoiPhuc(khac, v), /./, 'GV khác Hoàn tác', 403); hoanTac(gvcn, v);
+    conn.exec('SAVEPOINT q');
+    conn.prepare("UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND user_id = ?").run(addDays(TODAY, -1), lop, gvbm.userId); xoaNho();
+    chan('người ghi đã thôi dạy', loadPrincipal(gvbm.userId));
+    conn.exec('ROLLBACK TO q'); xoaNho();
+    const c = mot("SELECT * FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid);
+    conn.prepare("UPDATE learning_cycles SET status = 'completed' WHERE id = ?").run(c.id);
+    const { id: _, ...con } = { ...c, seq: c.seq + 1 }, cotLt = Object.keys(con);
+    conn.prepare(`INSERT INTO learning_cycles (${cotLt.join(', ')}) VALUES (${cotLt.map(() => '?').join(', ')})`).run(...Object.values(con)); xoaNho();
+    chan('lộ trình cũ', gvcn); chan('lộ trình cũ, Admin', P.admin);
+    assert(!xu.yThucHocVien(gvcn, sid, { loTrinh: c.id }).dongThoiGian.some((x: any) => x.coTheKhoiPhuc), 'lộ trình cũ có cờ');
+  });
+  check('40b-4c · hai lần → 409; đã xử lý, đã sửa, đã ghi nhận, đang bị trả lại, quá 15 phút → Hoàn tác 409 và giữ nguyên; Hoàn tác xong Khôi phục lại được', () => {
+    const { sid, v } = daRut();
+    const thu = (ten: string, fn: () => void) => { conn.exec('SAVEPOINT s'); xoaNho(); khoiPhuc(gvbm, v); fn(); const sau = dongVp(v); assertThrows(() => xu.hoanTacKhoiPhuc(gvbm, v), /./, ten, 409); assert(dongVp(v) === sau, `${ten}: dòng đổi`); conn.exec('ROLLBACK TO s'); xoaNho(); };
+    thu('đã xử lý', () => { const m = xacNhan(sid, [v]); assertThrows(() => xu.hoanTacKhoiPhuc(gvbm, v), /./, 'đã xử lý', 409); assert(mot('SELECT COUNT(*) n FROM measure_violations WHERE measure_id = ?', m).n === 1, 'lần xử lý mất vi phạm'); });
+    thu('đã sửa tên', () => { viol.editViolation(gvcn, v, { ten: 'Tên sửa giữa chừng D40B' }); xoaNho(); });
+    thu('đã ghi nhận', () => { xu.chiGhiNhan(gvcn, sid); xoaNho(); });
+    thu('đang bị trả lại', () => { tl.traLai(gvcn, { lyDo: 'Ghi rõ HV thiếu bài nào D40B', violationId: v }); xoaNho(); });
+    thu('quá 15 phút', () => {
+      const cu = new Date(Date.now() - 16 * 60_000).toISOString();
+      conn.prepare("UPDATE ghi_dao SET luc = ? WHERE loai = 'khoi_phuc_rut' AND doi_tuong_id = ?").run(cu, v); conn.prepare('UPDATE violations SET khoi_phuc_luc = ? WHERE id = ?').run(cu, v); xoaNho();
+      assertThrows(() => xu.hoanTacKhoiPhuc(gvbm, v), /Quá thời gian/, 'quá 15 phút', 409);
+    });
+    khoiPhuc(gvbm, v);
+    for (const p of [gvbm, gvcn]) assertThrows(() => xu.khoiPhucViPham(p, v), /./, 'lần hai', 409);
+    hoanTac(gvbm, v); assertThrows(() => xu.hoanTacKhoiPhuc(gvbm, v), /./, 'Hoàn tác hai lần', 409);
+    khoiPhuc(gvcn, v); assert(em(sid).soMoi === 1, 'Khôi phục lại');
+    /* Ghi nhận rồi Khôi phục từ Lịch sử (N158): Hoàn tác là của lần sau, không đụng lần máy rút. */
+    xu.chiGhiNhan(gvcn, sid); xoaNho(); khoiPhuc(gvcn, v); hoanTac(gvcn, v);
+    assert(cot(v, 'rut_luc') === null && em(sid).viPham.get(v).t === 'da_ghi_nhan', 'N158 sau Khôi phục');
+  });
+  check('40b-4d · lần đã huỷ vẫn huỷ, bậc không đổi, vi phạm ở Chờ xử lý; nhắc nhở cũ bị rút → về nhắc nhở, 3 / 2 không đổi', () => {
+    const { sid, v, mid } = daRut(), bac = em(sid).bac;
+    khoiPhuc(gvcn, v);
+    assert(em(sid).bac === bac && mot('SELECT status s FROM discipline_measures WHERE id = ?', mid).s === 'huy' && em(sid).viPham.get(v).t === 'moi', `bậc ${bac} → ${em(sid).bac}`);
+    const nhac = (cu: boolean) => {
+      const s = emMoi(), a = ghi(s, { chiNhac: true, ngay: -1 }); ghi(s);
+      conn.prepare('UPDATE violations SET rut_luc = ? WHERE id = ?').run(new Date().toISOString(), a);
+      if (!cu) conn.prepare("INSERT INTO violation_history (violation_id, field, old_value, new_value, created_at) VALUES (?, 'rut', '1', 'x', ?)").run(a, new Date().toISOString());
+      const bb = em(s).soBatBuoc, m = em(s).soMoi; khoiPhuc(gvbm, a);
+      assert(cot(a, 'chi_nhac') === 1 && cot(a, 'rut_luc') === null && em(s).soBatBuoc === bb && em(s).soMoi === m && viol.loadViolation(a).nhanTrangThai === 'Nhắc nhở', `nhắc nhở (dòng ${cu ? 'cũ' : 'mới'})`);
+      hoanTac(gvbm, a); assert(cot(a, 'rut_luc') !== null, 'Hoàn tác nhắc nhở');
+    };
+    nhac(true); nhac(false);
+  });
+  check('40b-4e · số câu: Khôi phục, Hoàn tác dưới trần; cờ ở bảng lớp, hồ sơ không thêm câu theo số vi phạm đã rút của một HV', () => {
+    const { sid, v } = daRut(); ghi(sid); ghi(sid);
+    const dem2 = (fn: () => unknown) => { xoaNho(); const s = soCauSql(); fn(); return soCauSql() - s; };
+    const kp = dem2(() => xu.khoiPhucViPham(gvcn, v)), ht = dem2(() => xu.hoanTacKhoiPhuc(gvcn, v));
+    const bang = () => dem2(() => trongBoNho(() => board.bangYThucLop(gvcn, lop))), hs = () => dem2(() => trongBoNho(() => xu.yThucHocVien(gvcn, sid)));
+    const rut = (dk: string) => { conn.prepare(`UPDATE violations SET chi_nhac = 1, rut_luc = ? WHERE student_id = ? ${dk}`).run(new Date().toISOString(), sid); return [bang(), hs()]; };
+    conn.prepare('DELETE FROM violations WHERE student_id = ? AND id != ? AND id != (SELECT MAX(id) FROM violations)').run(sid, v);
+    const con = ghi(sid); conn.prepare('UPDATE violations SET chi_nhac = 1 WHERE student_id = ? AND id != ?').run(sid, v); bang();
+    const b1 = bang(), h1 = hs(), [b3, h3] = rut(`AND id != ${con}`);
+    console.log(`    [đo] Khôi phục ${kp} · Hoàn tác ${ht} câu · bảng lớp ${b1} (1 dòng rút) → ${b3} (2 dòng) · hồ sơ ${h1} → ${h3}`);
+    assert(kp <= TRAN_GHI_LO.khoiPhucRut && ht <= TRAN_GHI_LO.hoanTacKhoiPhucRut && b3 <= b1 && h3 <= h1, 'vượt trần');
   });
 }

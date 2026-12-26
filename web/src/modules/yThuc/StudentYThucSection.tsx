@@ -13,7 +13,7 @@ import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham, conXuLyDuoc } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
 import { HopTinhHinh, NoiDungTinhHinh, daXuLyTinhHinh, type CheDoHop } from './TinhHinh.tsx';
-import { ChipBacNho, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, badgeCho, nhanLanCho, vpOCua, type VpO } from './DongYt31.tsx';
+import { ChipBacNho, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, NutKhoiPhucRut, badgeCho, nhanLanCho, vpOCua, type VpO } from './DongYt31.tsx';
 import { BacYt, ChuBuoc, DongYtHv, Noi, NutBuoc, TenVp } from './DongYtHv.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
@@ -249,7 +249,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
           <TenVp ds={vpCua([x.id])} dangMo={vpMo?.id ?? null} onMo={moVp} />
           {x.khongXuLy ? <em>{t('Lý do: {lyDo}', { lyDo: x.khongXuLy.lyDo })}</em> : x.rutLuc ? <em>{t('Đã rút · GV không phản hồi')} {ngayNgan(x.rutLuc)}</em> : null}
         </span>
-        <span className="text-[color:var(--text)]">{x.rutLuc ? '' : x.khongXuLy ? `${t('Không xử lý')} ${ngayNgan(x.khongXuLy.luc)}` : x.chiNhac ? t('Nhắc nhở') : t('Đã ghi nhận')}</span>
+        <span className="text-[color:var(--text)]">{x.rutLuc ? x.coTheKhoiPhuc && <NutKhoiPhucRut id={x.id} ten={x.viPham} onXong={lamMoi} /> : x.khongXuLy ? `${t('Không xử lý')} ${ngayNgan(x.khongXuLy.luc)}` : x.chiNhac ? t('Nhắc nhở') : t('Đã ghi nhận')}</span>
         <span>{daBaoPh(x.nhacPh)}</span>
         <span className="hs-yt-cuoi">{nguoiVp(x)}</span>
       </DongYtHv>
