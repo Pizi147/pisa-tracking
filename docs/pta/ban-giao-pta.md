@@ -1,8 +1,8 @@
 # Bàn giao PTA Plan · 26/12/2026 tối
 
-Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_b69f95c5-7172-4282-9a88-722f81904d0a` (26/12 tối nén 7 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
+Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_b69f95c5-7172-4282-9a88-722f81904d0a` (26/12 tối nén 8 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N512** · **Đợt 53** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N513** · **Đợt 54** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -23,15 +23,17 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Việc dở, theo thứ tự
 
-1. **Bốn PR nháp #3572 (39a-1), #3573 (39g), #3574 (49a), #3575 (39b-1):** gộp chung ở worktree `gop-39-l1`, nhánh `phong/gop-39-luot-1`, đang sửa lỗi rà. Xong thì `npm run check` một lần, mở MỘT PR, gộp theo K24, đóng bốn PR kia kèm lời chỉ sang PR gộp, xoá nhánh của chúng, gỡ worktree (`node_modules` là junction: `cmd /c rmdir`).
-2. **Phiên cloud mở 26/12 tối:** Đợt 52, 39b-3 (chạy ngay) · 49b, 39a-2, 39b-2 (tự chờ việc 1 vào main, tối đa 5 giờ). PR nháp về thì rà theo dòng "PTA khi nhận PR" ở `loi-giao-39.md` hoặc kế hoạch của đợt, gộp từng cái.
-3. **Đợt 51 và 50a-1:** lời giao đã đưa chủ SP dán ở account khác, 26/12 tối chưa thấy nhánh. Có nhánh thì đừng mở trùng.
-4. **Lượt sau của Đợt 39:** 39a-3 + 39c, rồi 39d + 39f. Lời giao sẵn ở `loi-giao-39.md`.
-5. **Đợt 40 đến 44:** kế hoạch chi tiết từng phiếu ở `docs/superpowers/specs/2026-12-26-sau-v75/`, phiếu nào chưa có tệp riêng thì viết theo mục 6 của `ke-hoach.md`.
+1. **Lượt 1 XONG, vào main 26/12 18:30 (#3578, `4e7ab8832`):** 39a-1, 39b-1, 39g, 49a. Check 9.826 phép đạt.
+2. **Lượt 2, phiên cloud đang chạy:** Đợt 52 (`claude/dot-52-loi-nho`), 39b-3 (`claude/dot-39b-3-quay-lai-hoc`), 49b (`claude/dot-49b-chuong-duyet`), 39a-2, 39b-2. PR nháp về thì rà theo dòng "PTA khi nhận PR" ở `loi-giao-39.md` hoặc kế hoạch của đợt, gộp từng cái; 39b-3 thêm `/code-review high` và thử trên bản chép (K22). Nhiều PR về cùng lúc thì gộp chung một nhánh, một lượt check như #3578.
+3. **Trên máy, agent của phiên PTA (N512), mỗi cái một worktree cùng tên:** 40b-1 (`phong/dot-40b-1-khoi-phuc`), Đợt 51 (`phong/dot-51-ai-lam-gi`), 50a-1 (`phong/dot-50a-1-may-chu`). Xong thì PTA rà, check, mở PR, gộp; `node_modules` là junction, gỡ bằng `cmd /c rmdir`.
+4. **Lượt 3 trở đi, chưa mở:** 39a-3, 39c (sau 39a-2, 39b-2) rồi theo bảng. Chủ SP điều khiển từ xa thì app không cho mở phiên cloud: làm bằng agent trên máy, nhiều nhất ba cái cùng lúc (RAM). Đợt 53 đủ kế hoạch (`2026-12-26-dot-53/ke-hoach.md`): 53a làm ngay, 53b sau lượt 2, 53c sau 40b-2, 39a-3, 39c, 53d sau Đợt 44. Lượt 2 đã có PR #3581 (52) và nhánh 39b-3: ghép ở `phong/gop-52-39b3`, worktree `gop-2`, đang rà và thử bản chép.
+5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
 6. **Luật "ba vai chỉ soi lần đầu" (N494)** mới có ở `plan.md`. Sửa K10 trong `CLAUDE.md`, C23 và tệp nhớ `quy-trinh-lam-viec.md` thì chế độ tự động đã chặn một lần: hỏi chủ SP rồi mới sửa.
 7. Khi mọi đợt sắp lên web đã vào main: lượt 2 của Đợt 48 (`2026-12-26-giam-doc-turso/ke-hoach.md` mục 6). **35b và 35d phải lên web cùng lần.**
 
 ## Đang chờ chủ SP
+
+**Chủ SP 26/12 tối: "cứ làm tiếp đi, xong hết thì báo tôi"**: không báo từng phần, chỉ nhắn khi có việc chặn hẳn. Sáu câu của Đợt 53 (mục "Phải hỏi chủ SP" trong kế hoạch đó) hỏi một lần ở báo cáo cuối.
 
 Không câu nào chặn việc. Việc 6 ở trên (sửa chữ luật K10) chờ một câu "được".
 
