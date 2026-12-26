@@ -200,4 +200,14 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     conn.prepare('UPDATE vi_pham_tra_lai SET tra_luc = ? WHERE id = ?').run(new Date(Date.now() - 600_000).toISOString(), a.id);
     tl.rutTraLai(gvcn, a.id); xoaNho(); assert(!viol.violationDetail(gvcn, v).traLai.dangMo, 'rút xong mà còn dải');
   });
+  check('D49b-c · TVV đã báo PH, GVCN trả lại → TVV một tin để biết, mở đúng việc; Hoàn tác, Rút thì gỡ; việc còn mở hoặc TVV tự trả thì không tin', () => {
+    const e = emMoi(), x = daBao(e.sid), tin = (id: number) => theoKhoa(tvv.userId, `tra-lai-mo:${id}`), m = mocTin();
+    let r = traLai(gvcn, x.v[0]);
+    const ds = hang('SELECT * FROM notifications WHERE id > ? AND user_id = ?', m, tvv.userId);
+    assert(ds.length === 1 && ds[0].dedup_key === `tra-lai-mo:${r.id}` && ds[0].cua_ban === 1 && ds[0].title === `Trao đổi với PH mở lại · ${e.ten} · GVCN trả lại vi phạm` && decodeURIComponent(ds[0].duong) === `/cong-viec?viec=bao-ph:${x.bp}`, JSON.stringify(ds));
+    tl.hoanTacTraLai(gvcn, r.id); xoaNho(); assert(!tin(r.id).length, 'Hoàn tác');
+    r = traLai(gvcn, x.v[0]); assert(tin(r.id).length === 1, 'trả lần hai'); tl.rutTraLai(gvcn, r.id); xoaNho(); assert(!tin(r.id).length, 'rút');
+    const f = emMoi(), v = ghi(f.sid); xacNhan(f.sid, [v]); assert(!tin(traLai(gvcn, v).id).length, 'việc còn mở');
+    assert(!tin(traLai(tvv, daBao(emMoi().sid).v[0]).id).length, 'TVV tự trả');
+  });
 }

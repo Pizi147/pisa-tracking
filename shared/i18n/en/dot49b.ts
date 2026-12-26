@@ -15,5 +15,7 @@ export const EN_DOT49B = {
   'đề nghị đổi hạn': 'due date change request',
   'đề nghị bỏ bước': 'request to drop a step',
   'bỏ bước SOS': 'drop SOS step',
+  'Trao đổi với PH mở lại': 'Parent talk reopened',
+  'GVCN trả lại vi phạm': 'homeroom teacher returned an incident',
   'Chuông báo từng yêu cầu mới; hoặc tab <b>Chờ duyệt</b>: bấm dòng.': 'The bell reports each new request; or the <b>Pending</b> tab: click the row.',
 } satisfies Record<string, Dich>;
