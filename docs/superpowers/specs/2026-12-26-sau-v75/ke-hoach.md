@@ -56,7 +56,7 @@ Mỗi lúc tối đa ba phiếu, vì cả máy một lượt check (K20). Chạy
 
 - **(N496 ⑨ ⑭) Phân tầng, áp mọi phiếu có giao diện:** ba nền (trang, `--tang-cha`, `--tang-con`), không pha màu chữ vào nền, không dải rộng `surface-2` / `surface-3`; chỗ mở ra có nhãn cột, chính đậm phụ nhạt, hai loại thông tin là hai khối. Chi tiết: `../2026-12-26-gop-y-v75/lan-4.md` mục "Dùng chung"; mẫu: Phân tích › Kỹ năng và phương án. Phiếu soát cả chỗ khung không vẽ trong màn mình đụng, giao diện tối trước. 39a-2 (khung chung) khai hai biến ở `index.css`.
 - **(N496 ④)** Ô Theo dõi chỉ ghi tên, không chữ "việc chính".
-- **(N499) Compute và dòng đọc Turso:** đọc bảng ở `../2026-12-26-giam-doc-turso/ke-hoach.md` mục 5 trước khi code (nặng nhất: 40c, 41c). Đường mới hoặc đổi: đo dòng đọc trước / sau bằng `scripts/do-doc/`. Mọi đợt sẽ lên web cùng lần đó vào main rồi thì làm lượt 2 (mục 6 của tệp đó).
+- **(N500) Compute và dòng đọc Turso:** đọc bảng ở `../2026-12-26-giam-doc-turso/ke-hoach.md` mục 5 trước khi code (nặng nhất: 40c, 41c). Đường mới hoặc đổi: đo dòng đọc trước / sau bằng `scripts/do-doc/`. Mọi đợt sẽ lên web cùng lần đó vào main rồi thì làm lượt 2 (mục 6 của tệp đó).
 
 ## 4. Từng phiếu
 
@@ -72,6 +72,10 @@ Mỗi lúc tối đa ba phiếu, vì cả máy một lượt check (K20). Chạy
 8. Đo `/my-work` trước và sau; câu trợ giúp nút "?", hướng dẫn, bản Anh.
 
 ### 39b · Mô tả Case, Kết quả PA
+
+**(N499 ⑤)** HV đổi lớp hoặc quay lại học thì kỳ Kết quả PA kế đếm đủ 4 tuần từ ngày đó. Cùng PR với phần Kết quả PA.
+
+**(N499, câu nhỏ 1 và 5)** Quay lại học: bỏ quyết định Bảo lưu / Dừng học đã tới tuần (có bản ghi đảo), tính lại hạn Thêm PA của Case chưa có PA. Làm chung một PR riêng, đụng `students/trangThaiHv.ts`.
 **Xong là:** GV gõ vào mẫu có sẵn, chỉ có nhãn thì không lưu được, kỳ thường phải tự chọn quyết định.
 1. Nhãn mẫu: Mô tả = Phần cần cải thiện · Nguyên nhân · Ví dụ. Kết quả = Tiến bộ · Vấn đề tồn đọng. Hàm chung bỏ nhãn rồi đếm chữ, dưới 8 ký tự thì chưa lưu. Dùng cho cả web và máy chủ.
 2. Dòng "Bài / dạng bài + kết quả" nhiều dòng, gõ tự do, gợi ý chữ đã gõ cùng kỹ năng. Lưu vào cột `metrics` đang có, không thêm cột. Lần ghi cũ đọc như trước.
@@ -88,6 +92,8 @@ Mỗi lúc tối đa ba phiếu, vì cả máy một lượt check (K20). Chạy
 4. Phép kiểm: tổng số ở bảng = số HV mở ra; HV không có MT sau thì không vào mẫu.
 
 ### 39d · Người theo dõi (N494 mục 8 ①)
+
+**(N499)** Thêm hai việc ở `theo-doi.md` mục 4: chuông việc con tới người theo dõi việc chính, và tự bỏ theo dõi ở mọi loại việc. Dòng "không thêm chuông" dưới đây hết hiệu lực.
 **Xong là:** mở khung việc nào, chính hay con, cũng thấy ai đang theo dõi; việc đang có trên web tự đủ tên, không cần sửa dữ liệu.
 Làm đúng bảng T1 ở `../2026-12-26-gop-y-v75/theo-doi.md` mục 3 (5 việc có tệp và phép kiểm). Không thêm dòng ở Đang theo dõi, không thêm chuông, không migrate. Trả lời của chủ SP cho 6 câu [HỎI] ở mục 4 của tệp đó thắng khuyến nghị.
 
@@ -111,6 +117,8 @@ Chia hai PR nếu quá 25 tệp: ① trang + khối, ② hộp chấm + lưới.
 5. Phép kiểm: bậc và "3 / 2" của mọi HV trước, sau migrate: 0 khác.
 
 ### 40c · Danh sách Học Viên
+
+**(N499 ②)** Khung Nhập KQ: GVCN của lớp HV cũng chọn được bước tiếp, lưu một lần. Để trống thì việc về TVV như nay. Máy chủ kiểm quyền; chạy `/security-review`.
 **Xong là:** GV mở app thấy ngay lớp nào còn bài, HV nào có việc của mình.
 1. Máy chủ: `HangHv` thêm ngày sinh, đầu vào, trong câu đọc sẵn có, không thêm câu cho từng HV.
 2. Bảng mới, đầu lớp có "Chấm Test n ›"; chip việc mở khung tại chỗ; dòng khoảng 44 px.
