@@ -14,7 +14,7 @@ import { db, tx } from '../db.ts';
 import { CHU_CHUYEN_LOP, PERMISSIONS, laLienTuc, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, loi, notFound } from '../util.ts';
-import { require_, type Principal } from '../permissions.ts';
+import { can, duocKetThucLop, require_, type Principal } from '../permissions.ts';
 import { notifyLo, writeAudit } from '../platform/audit.ts';
 import { XEP_LICH_SQL } from '../worklist/nguoiNhan.ts';
 import { emChuaCoLenh, huyNhieuLenh } from './lenhChuyen.ts';
@@ -28,7 +28,7 @@ import { CO_KET_QUA_THI_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
 import { classProgressMany, mocKetKhoa, type ClassProgress } from './schedule.ts';
 import { lopDuBaoCaoPh } from './baoCaoPh.ts';
 
-const CHI_QL_LOP = 'Chỉ Head của lớp này hoặc Quản trị hệ thống mới kết thúc hoặc mở lại được lớp.';
+const CHI_QL_LOP = 'Chỉ Head của lớp này, Admin chi nhánh hoặc Quản trị hệ thống mới kết thúc hoặc mở lại được lớp.';
 
 /** Bảng có cột `class_id` mà một dòng ở đó nghĩa là "lớp đã có dữ liệu" (`teacher_assignments`, `class_skills` là cấu hình, không tính). */
 const BANG_DU_LIEU: [string, string][] = [
@@ -96,15 +96,15 @@ const lyDoSapNhan = (n: number) => `Còn ${n} quyết định chuyển lớp Đ�
 
 /** GET /classes/:id/xoa-ket-thuc — cho panel biết nên hiện nút nào và vì sao. Quản lý của lớp hoặc Quản trị (OV-12a: cả hai xoá được lớp trống). */
 export function xemXoaKetThuc(p: Principal, classId: number) {
-  require_(p, PERMISSIONS.CLASS_EDIT, { classId }, CHI_QL_LOP);
+  if (!duocKetThucLop(p, classId)) require_(p, PERMISSIONS.CLASS_EDIT, { classId }, CHI_QL_LOP);
   const c = docLop(classId);
   const t = tinhTrangLop(classId);
   const daKetThuc = c.status === 'finished';
   return {
     id: c.id, ma: c.code, chiNhanh: c.branch_name, daKetThuc,
     soDangHoc: t.soDangHoc, soTungGhiDanh: t.soTungGhiDanh, coDuLieu: t.coDuLieu, dangGan: t.gan, conTreo: t.conTreo,
-    /** Xoá: chỉ lớp trống hẳn (đã kiểm `class.edit` ở trên). Kết thúc: lớp còn hoạt động và không còn học viên đang học. */
-    coTheXoa: !t.coDuLieu,
+    /** Xoá: chỉ lớp trống hẳn, người có `class.edit` (Admin không — N143). Kết thúc: lớp còn hoạt động và không còn học viên đang học. */
+    coTheXoa: !t.coDuLieu && can(p, PERMISSIONS.CLASS_EDIT, { classId }),
     /* RKC-4a / 4b: còn quyết định chuyển ĐẾN / còn em đang học → vẫn Kết thúc được (máy chủ hỏi nêu đúng hệ quả). `lyDoConEm` thành lưu ý. */
     coTheKetThuc: !daKetThuc,
     lyDoChanKetThuc: daKetThuc ? 'Lớp đã kết thúc.' : null,
@@ -179,11 +179,11 @@ function baoKetThucLop(p: Principal, c: any, ngay: string) {
 }
 
 /**
- * POST /classes/:id/ket-thuc — kết thúc lớp không còn học viên đang học; lớp vào khu Lưu trữ. Quản lý của lớp hoặc Quản trị.
+ * POST /classes/:id/ket-thuc — kết thúc lớp không còn học viên đang học; lớp vào khu Lưu trữ. Quản lý của lớp, Admin chi nhánh (N499 ①) hoặc Quản trị.
  * `p = null`: HỆ THỐNG (LOP-TRONG `dongLopTrong`) — không kiểm quyền, nhật ký người làm "Hệ thống" + `lyDo`.
  */
 export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: string } = {}) {
-  if (p) require_(p, PERMISSIONS.CLASS_EDIT, { classId }, CHI_QL_LOP);
+  if (p && !duocKetThucLop(p, classId)) require_(p, PERMISSIONS.CLASS_EDIT, { classId }, CHI_QL_LOP);
   const c = docLop(classId);
   if (c.status === 'finished') throw badRequest('Lớp đã kết thúc.');
   const t = tinhTrangLop(classId);
@@ -324,14 +324,14 @@ export const viecQuetLopTrong = (homNay: string): ViecQuet => ({
 });
 
 /**
- * MỞ LẠI LỚP ĐÃ KẾT THÚC (PR-LUI-b, chủ sản phẩm 06/10) — ngược của `ketThucLop`. Quản lý của lớp (`class.edit`) hoặc Quản trị. Học viên đã kết thúc học KHÔNG tự
+ * MỞ LẠI LỚP ĐÃ KẾT THÚC (PR-LUI-b, chủ sản phẩm 06/10) — ngược của `ketThucLop`. Quản lý của lớp (`class.edit`), Admin chi nhánh (N499 ①) hoặc Quản trị. Học viên đã kết thúc học KHÔNG tự
  * quay lại (mỗi học viên Học lại riêng). Gọi được từ giao dịch khác (`hocLai` mở lớp cùng lúc — `tx` lồng = savepoint).
  * N229: lớp mở lại không bị lượt quét ngày (`dongLopTrong`) đóng lại trong `NGAY_LOP_TRONG` ngày; Học lại một học viên vào lớp (ghi danh `active`) thì lớp ở lại.
  */
 export function moLaiLop(p: Principal, classId: number, o: { lyDo?: unknown; /** OV-8b: lớp tự đóng vì việc đang được hoàn tác — nơi gọi đã kiểm quyền việc đó. */ heQua?: true;
   /** RKC-4b: thao tác vòng đời bấm ở lớp đã kết thúc ("thêm học viên", "phân công"…) — hỏi "Mở lại lớp để …?" rồi mở. */
   deViec?: unknown } = {}) {
-  if (!o.heQua) require_(p, PERMISSIONS.CLASS_EDIT, { classId }, CHI_QL_LOP);
+  if (!o.heQua && !duocKetThucLop(p, classId)) require_(p, PERMISSIONS.CLASS_EDIT, { classId }, CHI_QL_LOP);
   const c = docLop(classId);
   if (c.status !== 'finished') throw badRequest('Lớp chưa kết thúc.');
   const deViec = typeof o.deViec === 'string' ? o.deViec.trim().slice(0, 60) : '';

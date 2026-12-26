@@ -10,7 +10,7 @@ import { boVaiBpxl, can, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, napT
 import { diemCuaLuot, entryBandsOf, kckCuaLuot, routeCuaLuot, scoresOf, skipsOf, tuanVangCu } from '../fasttrack/attempts.ts';
 import { assessedBands, boTaskTrong, evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
 import { evaluateRegular, isRatioClass, nguongDatLop, isRatioCycle, programmeByCode, programmeCodeOfCycle, programmeOfClass } from '../normal/regular.ts';
-import { cycleById, cyclesOf, currentCycle, examPlanOf, targetRevisions } from '../fasttrack/cycles.ts';
+import { cycleById, cyclesOf, currentCycle, duocDoiTarget, examPlanOf, targetRevisions } from '../fasttrack/cycles.ts';
 import { docBangKyNang, ghiDuocPaMany, parseMetrics, skillSupportBoard } from '../cases/cases.ts';
 import { missingForStudent } from '../classes/schedule.ts';
 import { lopHocCua } from '../classes/loTrinhTiep.ts';
@@ -1160,11 +1160,13 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         ghiChu: xemGhiChuHv(p, studentId),
         /* PR-DUYET (T44): target / lộ trình — Quản lý. GV của lớp không có quyền này thì gửi "Đề xuất sửa". */
         canEditCycle: can(p, PERMISSIONS.CYCLE_EDIT, { studentId }),
+        /** N499 ①: ô Target sửa thẳng — cùng hàm máy chủ `reviseTarget` (QL, TVV, CX, Admin chi nhánh em). */
+        doiTarget: duocDoiTarget(p, { studentId }),
         /** QUYEN-CN: ô tích KCK — cùng luật máy chủ (`loiDoiTarget`): QL / Quản trị hoặc vai TVV ở CHI NHÁNH EM. */
         doiKck: duocDoiKck(vaiVoiEm(p, studentId), can(p, PERMISSIONS.CYCLE_EDIT, { studentId })),
         /* OV-8b: TVV / CX — Target sửa thẳng (có lý do), Kết quả thi thật (`student.edit_more`). */
         coTheSuaThem: can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }),
-        /** [XM-C1] (chủ SP 13/11): ô Tuần bắt đầu ở Sửa thông tin — cùng luật máy chủ `updateCycle`: QL, Quản trị, GVCN, TVV chi nhánh em (CX, Admin không). */
+        /** [XM-C1] (chủ SP 13/11): ô Tuần bắt đầu ở Sửa thông tin — cùng luật máy chủ `updateCycle`: QL, Quản trị, GVCN, TVV, CX (N52), Admin chi nhánh em. */
         doiTuanBatDau: duocDoiMon(p, { studentId }),
         /* OV-11d (HV-2): cùng hàm máy chủ `guiDeXuatSua` — GV có phân công ở lớp em đang học; Admin / TVV / CX / QL không có nút. */
         coTheDeXuatSua: !can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) && !can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }) && laGvLopDangHoc(p, studentId),

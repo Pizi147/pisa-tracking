@@ -35,9 +35,9 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 **Khung v75 lượt 7 (đã gửi 26/12):** duyệt khung, hoặc góp ý tiếp.
 **10 câu và 6 câu nhỏ: chủ SP đã trả lời (N499).** Ba câu giải thích lại cũng đã xong. Hai việc kiểu nhắc: bỏ (N500).
 
-**39e:** ĐÃ VÀO MAIN 26/12 (#3556), check và rà bảo mật đạt. Nhánh `claude/dot-39e-admin-lop` xoá sau khi 47b có nhánh riêng.
+**39e:** ĐÃ VÀO MAIN 26/12 (#3556), check và rà bảo mật đạt.
 
-**Đợt 47** (`docs/superpowers/specs/2026-12-26-dot-47/ke-hoach.md`): 47a đã xin mở phiên cloud (`task_74b44986`, nhánh `claude/dot-47a-bo-viec-nhac`); 47b do chính phiên cloud 39e làm tiếp (`session_01K3LmCktKrDfANwYritFBcM`, nhánh `claude/dot-47b-admin-lop`). PR nháp về: đọc diff, 47b chạy `/security-review`, rồi gộp. Cloud đã push được. Đọc phiên cloud bằng `mcp__claude-code-remote__list_events`.
+**Đợt 47** (`docs/superpowers/specs/2026-12-26-dot-47/ke-hoach.md`): 47a đã xin mở phiên cloud (`task_74b44986`, nhánh `claude/dot-47a-bo-viec-nhac`); **47b ĐÃ VÀO MAIN 26/12 (#3561)**, check 9745 đạt, rà bảo mật đạt; việc sót ở cuối kế hoạch, mục "Để sau". 47a: PR nháp về thì đọc diff rồi gộp. Cloud đã push được. Đọc phiên cloud bằng `mcp__claude-code-remote__list_events`.
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 

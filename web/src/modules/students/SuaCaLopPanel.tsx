@@ -30,7 +30,7 @@ type DongGoc = {
   nhapLienHe: boolean;
 };
 /** `nhapLienHe` (OV-10b): cột Liên hệ — QL / Quản trị; GVCN không thấy (chủ SP 13/10). QUYEN-CN: hiện khi có em sửa được; em không sửa được → ô chỉ đọc. */
-/** `coTheDoiTuan` ([XM-C1]): cột Tuần bắt đầu — QL, Quản trị, GVCN, TVV chi nhánh lớp; CX khoá. */
+/** `coTheDoiTuan` ([XM-C1]): cột Tuần bắt đầu — QL, Quản trị, GVCN, TVV, Admin chi nhánh lớp; CX khoá. */
 type DuLieu = { lop: { id: number; code: string }; lopThuong: boolean; kyThi?: KyThi | null; coTheSuaTarget: boolean; coTheDoiTuan: boolean; nhapLienHe: boolean; rows: DongGoc[]; tvv: NguoiTrongDs[]; coMonHoc?: boolean; coTheDoiMon?: boolean; monLop?: { k: string; nhan: string }[] | null };
 type XemTruoc = { rows: { studentId: number; issues: VanDeNhap[] }[]; mtSeDoi: MtSeDoi[]; monHoc?: { studentId: number; dong: string[] }[] };
 
@@ -116,9 +116,9 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
     .map((c) => (c.key === 'monDangKy' && d?.monLop ? { ...c, rong: 32 + 44 * d.monLop.length } : c));
   const goc = useMemo(() => new Map((d?.rows ?? []).map((r) => [r.studentId, r])), [d]);
   /** Cả cột khoá theo vai — máy chủ kiểm lại (`duocDoiTarget`, `CHI_SUA_THONG_TIN`). */
-  const khoaCot = (k: Cot) => (k === 'target' && !d?.coTheSuaTarget ? t('Chỉ Head, TVV hoặc CX đổi Target')
-    : k === 'startWeek' && !d?.coTheDoiTuan ? t('Chỉ Head, GVCN hoặc TVV sửa Tuần bắt đầu LT')
-    : k === 'monDangKy' && !d?.coTheDoiMon ? t('Chỉ Head, GVCN hoặc TVV đổi Môn học') : null);
+  const khoaCot = (k: Cot) => (k === 'target' && !d?.coTheSuaTarget ? t('Chỉ Head, Admin, TVV hoặc CX đổi Target')
+    : k === 'startWeek' && !d?.coTheDoiTuan ? t('Chỉ Head, Admin, GVCN hoặc TVV sửa Tuần bắt đầu LT')
+    : k === 'monDangKy' && !d?.coTheDoiMon ? t('Chỉ Head, Admin, GVCN hoặc TVV đổi Môn học') : null);
 
   /** Giá trị gốc của ô: đã lưu ở lô trước (lưu dở) thì lấy giá trị đó. */
   const nen = (g: DongGoc, k: Cot) => luuRoi[g.studentId]?.[k] ?? chuGoc(g, k);

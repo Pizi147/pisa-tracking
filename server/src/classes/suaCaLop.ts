@@ -46,10 +46,10 @@ type DauVao = { rows: DongSua[]; lyDoTarget?: string; hoanTac?: boolean;
 
 export const TOI_DA_DONG_SUA_CA_LOP = 60;
 /** Panel này không có nút "Đề xuất sửa" (khác `CHI_QL_SUA` của đường một em) — chỉ nói ai được đổi. */
-export const CHI_QL_DOI_TARGET = 'Chỉ Head, TVV hoặc CX đổi được Target.';
+export const CHI_QL_DOI_TARGET = 'Chỉ Head, Admin, TVV hoặc CX đổi được Target.';
 /**
  * OV-13i (chủ SP 15/10): ai mở được panel — GVCN / QL (`student.edit`) hoặc TVV / CX (`student.edit_more`) hoặc Admin (N496 ⑪) đúng phạm vi. Một luật cho cờ nút
- * ở hồ sơ lớp (`coTheSuaCaLop`) và máy chủ. TVV / CX chỉ sửa trường của `CHI_SUA_THONG_TIN` + Target (`duocDoiTarget`); Admin chỉ `CHI_SUA_THONG_TIN`, như Sửa thông tin một em; Tuần bắt đầu: [XM-C1] TVV chi nhánh em
+ * ở hồ sơ lớp (`coTheSuaCaLop`) và máy chủ. TVV / CX / Admin chỉ sửa trường của `CHI_SUA_THONG_TIN` + Target (`duocDoiTarget`); Tuần bắt đầu: Admin (N499 ①); [XM-C1] TVV chi nhánh em
  * (`duocDoiMon`, như Sửa thông tin một em), CX → 403.
  */
 export const duocSuaCaLop = (p: Principal, ctx: Ctx) => can(p, PERMISSIONS.STUDENT_EDIT, ctx) || can(p, PERMISSIONS.STUDENT_EDIT_MORE, ctx) || laAdminCua(p, ctx);
@@ -163,9 +163,9 @@ export function duLieuSuaCaLop(p: Principal, classId: number) {
     coMonHoc: true,
     /* N155: lớp thường chọn môn của chương trình (khoá + tên ngắn như Progress / Final Test); null = lớp FT (L · R · W1 · W2 · S). */
     monLop: laLopThuong(cls.programme_code ?? null) ? boMonThuong(cls.programme_code).map((k) => ({ k, nhan: tenMonNgan(cls.programme_code, k) })) : null,
-    /** P8: người xem đổi được Môn học (cột + thanh "Áp cho n em") — QL, Quản trị, GVCN, TVV. */
+    /** P8: người xem đổi được Môn học (cột + thanh "Áp cho n em") — QL, Quản trị, GVCN, TVV, Admin. */
     coTheDoiMon: duocDoiMon(p, { classId: cls.id }),
-    /** OV-13i → [XM-C1] (chủ SP 13/11): cột Tuần bắt đầu — QL, Quản trị, GVCN, TVV chi nhánh lớp (`duocDoiMon`, cùng luật `updateCycle`); CX khoá. */
+    /** OV-13i → [XM-C1] (chủ SP 13/11): cột Tuần bắt đầu — QL, Quản trị, GVCN, TVV, Admin chi nhánh lớp (`duocDoiMon`, cùng luật `updateCycle`); CX khoá. */
     coTheDoiTuan: duocDoiMon(p, { classId: cls.id }),
     /** OV-10b: cột Liên hệ — QL / Quản trị; GVCN không thấy ô nhập (chủ SP 13/10). */
     nhapLienHe: rows.some((r) => r.nhapLienHe),   // QUYEN-CN: cột hiện khi có em sửa được; ô từng em theo `rows[].nhapLienHe`
@@ -232,11 +232,11 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
     const coSua = [...HO_SO, ...LO_TRINH].some((k) => k !== 'target' && k !== 'monDangKy' && r[k] !== undefined);
     if (coSua && !can(p, PERMISSIONS.STUDENT_EDIT, { studentId: s.id })) {
       if (!can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId: s.id }) && !laAdminCua(p, { studentId: s.id })) throw loiHttp(403, 'Bạn không có quyền sửa học viên {full_name}.', { full_name: s.full_name });
-      if (r.startWeek !== undefined && !duocDoiMon(p, { studentId: s.id })) throw forbidden(CHI_SUA_THONG_TIN);   // [XM-C1]: TVV chi nhánh em được
+      if (r.startWeek !== undefined && !duocDoiMon(p, { studentId: s.id })) throw forbidden(CHI_SUA_THONG_TIN);   // [XM-C1]: TVV, Admin chi nhánh em được
     }
     /* QUYEN-LIEN-HE: cột Liên hệ — GV đổi giá trị → 403 ngay ở xem trước (cả lô), như ô web ẩn với GV. */
     chanDoiLienHe(p, r as Record<string, unknown>, s);
-    /* P8 (chủ SP 26/10 đêm): Môn học — QL, Quản trị, GVCN, TVV đúng phạm vi (`duocDoiMon`); CX, GV bộ môn không. */
+    /* P8 (chủ SP 26/10 đêm): Môn học — QL, Quản trị, GVCN, TVV, Admin đúng phạm vi (`duocDoiMon`); CX, GV bộ môn không. */
     if (r.monDangKy !== undefined && !duocDoiMon(p, { studentId: s.id })) throw loi(403, 'Bạn không có quyền đổi môn học của {ten}.', { ten: s.full_name });
     let doiTarget = false;
     if (r.target !== undefined) {

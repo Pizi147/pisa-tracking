@@ -134,7 +134,7 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
     assert(ky(mt(e.cy, 1).id) === 5.5, `MT1 LT: kỳ vọng Target − 1: ${ky(mt(e.cy, 1).id)}`);
   }));
 
-  check('LTHV-5 · quyền: QL, Quản trị, GVCN lớp đang học, TVV, Admin chi nhánh ([XM 2]) đổi được; GV bộ môn, QL / Admin chi nhánh khác 403 (CX N52 đổi được); Admin không đổi Môn học', () => thu(() => {
+  check('LTHV-5 · quyền: QL, Quản trị, GVCN lớp đang học, TVV, Admin chi nhánh ([XM 2]) đổi được; GV bộ môn, QL / Admin chi nhánh khác 403 (CX N52 đổi được); Admin đổi cả Môn học (N499 ①)', () => thu(() => {
     const lop = t.classId('MB FT 101');
     const e = them(lop, W(-7));
     const gvbm = loadPrincipal(one(`SELECT user_id id FROM teacher_assignments WHERE class_id = ? AND skill IS NOT NULL AND status = 'active'
@@ -149,7 +149,7 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
       assert(!hs?.cycle?.coTheDoiLoTrinh, `${ai}: hồ sơ không có ô chọn`);
     }
     const adminMb = nguoiVai('office_admin', 'MB');
-    assert(profile.studentProfile(adminMb, e.sid).cycle.coTheDoiMon === false, 'Admin: không đổi Môn học (chỉ lộ trình)');
+    assert(profile.studentProfile(adminMb, e.sid).cycle.coTheDoiMon === true, 'Admin: đổi được Môn học (N499 ①)');
     const ds = [['QL', P.mbManager], ['Quản trị', P.admin], ['GVCN', P.coreTeacher], ['TVV', nguoiVai('consultant', 'MB')], ['Admin', adminMb]] as const;
     ds.forEach(([ai, ng], i) => {
       assert(profile.studentProfile(ng, e.sid).cycle.coTheDoiLoTrinh === true, `${ai}: hồ sơ có ô chọn`);
