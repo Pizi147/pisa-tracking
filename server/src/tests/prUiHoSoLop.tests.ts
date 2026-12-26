@@ -130,7 +130,7 @@ export async function runPrUiHoSoLopTests(t: any) {
     const tepTen = doc('modules/classes/TenEm.tsx');   // PR-30: TenEm / bamHang tách khỏi BangHoSoLop (dùng chung với Đang SOS)
     const tenEm = tepTen.slice(tepTen.indexOf('export function TenEm'), tepTen.indexOf('const VUNG_BAM'));
     assert(/<Link className="[^"]*ten-ho-so[^"]*"[^>]*to=\{duongHoSoHocVien\(s\.id\)\} state=\{\{ ds \}\}>\{s\.fullName\}<\/Link>/.test(tenEm), 'TenEm: tên phải là <Link> duongHoSoHocVien + state ds');
-    assert(/<button[^>]*aria-expanded=\{mo\}[^>]*onClick=\{onMo\}/.test(tenEm) && !/<button[^>]*>\{s\.fullName\}/.test(tenEm), 'TenEm: mở rộng là nút riêng, không bọc tên');
+    assert(/<MuiTenMo mo=\{mo\} onMo=\{onMo\}/.test(tenEm) && !/<button[^>]*>\{s\.fullName\}/.test(tenEm), 'TenEm: mở rộng là nút riêng, không bọc tên');
     assert((ft.match(/<TenEm s=\{r\}.*?ds=\{ngCanh\}/g) ?? []).length === 2 && /<TenEm s=\{s\}.*?ds=\{ds\}/.test(thuong), 'mọi chỗ dùng TenEm phải truyền ds');
     assert((ft.match(/onClick=\{bamHang\(/g) ?? []).length === 2 && (thuong.match(/onClick=\{bamHang\(/g) ?? []).length === 2, 'hàng / thẻ: bấm phần còn lại = mở rộng (bamHang)');
     assert(/e\.currentTarget\.contains\(vung\)/.test(tepTen), 'bamHang phải bỏ qua bấm trúng link / nút trong hàng');

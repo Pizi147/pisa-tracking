@@ -4566,5 +4566,5 @@ details[open] > summary .mui-mo > svg, .lsc-mui[aria-expanded='true'] > svg { tr
 .mui-mo:hover, .lsc-mui:hover, :is(.lsc-dong, .lsc-moc):hover .lsc-mui, .mui-pa:hover::before, .pa-dau:hover .mui-pa::before, :is(button, summary, [role='button'], .hang-lon, .khoi-nhom-dau, .hl-lop, .hl-kh, .cursor-pointer, li.tb):hover .mui-mo { border-color: var(--accent); box-shadow: var(--nut-noi-bong-tro); }
 .mui-mo:active, :is(button, summary, [role='button']):active .mui-mo, .lsc-mui:active, .mui-pa:active::before { box-shadow: none; }
 .btn .mui-mo { width: auto; height: auto; border: 0; background: none; box-shadow: none; color: inherit; }
-@media (max-width: 639.98px) { button.mui-mo:not(.tb-mo) { position: relative; } button.mui-mo:not(.tb-mo)::before { content: ''; position: absolute; inset: -9px; } }   /* vùng chạm 44 */
+@media (max-width: 639.98px) { button.mui-mo:not(.tb-mo) { position: relative; } button.mui-mo:not(.tb-mo)::before { content: ''; position: absolute; inset: -9px; } button.mui-mo.nho:not(.tb-mo)::before { inset: -11px; } }   /* vùng chạm 44 */
 @media (prefers-reduced-motion: reduce) { .mui-mo, .mui-mo > svg { transition: none; } .lsc-mui, .lsc-mui > svg, .mui-pa::before, .mui-pa > svg { transition: none; } }

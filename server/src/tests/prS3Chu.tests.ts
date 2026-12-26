@@ -289,7 +289,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
   });
   check('S3 (9) · Q10 ô bấm ≥ 44 px trên điện thoại: Thu gọn, Thu tất cả, ← Quay lại, Lộ trình / + Case / ⋮, chip lọc, số "Lớp tôi dạy"', () => {
     const cao = (f: string, mau: RegExp) => assert(mau.test(docNguon(f)), `${f}: ${mau}`);
-    cao('web/src/ui/HangNhom.tsx', /max-sm:before:-inset-3\.5/);
+    cao('web/src/index.css', /button\.mui-mo:not\(\.tb-mo\)::before \{ content: ''; position: absolute; inset: -9px; \} button\.mui-mo\.nho:not\(\.tb-mo\)::before \{ inset: -11px; \}/);   // T7 (N506): 26 + 18, 22 + 22
     /* PR-LT3: nút "Mở tất cả / Thu tất cả" bỏ theo mockup ba khối — đầu khối Lịch Test cao 44 px trên điện thoại. */
     cao('web/src/ui/HangNhom.tsx', /phang \? 'max-sm:min-h-\[44px\]'/);
     /* PR-OV5b: nút Quay lại mọi hồ sơ (HV, lớp, MT, GV, Nhập điểm) là `DuongVe` "‹ {tên nguồn}" — 44 px ở điện thoại, cả menu Các bước. */
