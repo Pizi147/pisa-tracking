@@ -290,4 +290,21 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
       [L('nhan_tin', 'Nhận thông tin · Đổi GV · MB FT 101', { studentName: null }), 'Nhận thông tin | Đổi GV | -'], [L('bao_ph', 'Gọi mẹ bạn An · Lê An'), 'Gọi mẹ bạn An | - | -'], [L('van_hanh', 'In đề Final', { studentName: null }), 'In đề Final | - | -'],
     ]) la3(mong, co, mong);
   });
+
+  check('D39a3-11 · Admin: Của GV gộp dòng như Tất cả; Chọn người chỉ gồm GV đang có việc chấm trong danh sách Admin; dòng gộp xếp L R W S G', thu(() => {
+    const ad = vai('office_admin', 'MB'), ds0 = dong(ad, 'tat-ca'), cham = ds0.filter((x) => x.group === 'score');
+    const khoa = (ds: any[]) => ds.filter((x) => x.group === 'score').map((x) => x.key).sort().join();
+    const gv = ds0.filter((x) => d.khopNguoiViec(x, 'gv'));
+    assert(khoa(d.gopDiemAdmin(gv)) === khoa(d.gopDiemAdmin(ds0)) && d.gopDiemAdmin(gv).length < gv.length, 'Của GV khác Tất cả');
+    const ds = d.nguoiCoViecCham(ds0, ad.userId) as any[];
+    const mong = new Set(cham.filter((x) => x.ownerId && x.ownerId !== ad.userId).map((x) => x.ownerId));
+    assert(ds.length > 2 && ds.length === mong.size && ds.every((n) => mong.has(n.id) && n.ten && n.viec > 0), JSON.stringify(ds));
+    for (const n of ds) assert(n.viec === d.demDongViec(cham.filter((x) => x.ownerId === n.id)).n, `${n.ten}: ${n.viec}`);
+    const g = (kyNang: string[], ownerId: number, owner: string) => ({ key: owner, group: 'score', classId: 1, kind: 'mock', tuanThi: 'W1', studentId: null, urgency: 'normal', kyNang, ownerId, owner });
+    assert(d.gopDiemAdmin([g(['S'], 1, 'A'), g(['W2', 'R'], 2, 'B'), g(['G', 'L', 'W1'], 3, 'C')])[0].kyNang.join() === 'L,R,W1,W2,S,G', 'thứ tự kỹ năng');
+    const tab = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
+    assert(/chiChamDiem && nguoi !== 'toi' \? gopDiemAdmin\(ds\)/.test(tab), 'màn: Của GV chưa gộp');
+    /* Admin đọc "Tất cả" rồi lọc tại máy; Đã xong của một GV chỉ có việc chấm (đường máy chủ còn trả cả vi phạm, Case). */
+    assert(/!chiChamDiem && typeof nguoi === 'number' \? String\(nguoi\) : 'tat-ca'/.test(tab) && /chiChamDiem && xemMotGv \? 'score' : loai/.test(tab), 'màn: Chọn người của Admin');
+  }));
 }

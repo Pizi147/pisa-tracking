@@ -13,7 +13,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
   CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laCham, laKhan, laViecChamCheo, mucHanDong, tuanLich, type MucTab,
   mauMuc, tenViecDu, chuDuTen, type TenViecDu,
-  TEN_GAN_TVV,
+  TEN_GAN_TVV, tenGon,
 } from '@shared/domain/index.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -610,6 +610,10 @@ function kyNangO(it: WorkItem, diem: ReturnType<typeof dongDiem>): readonly stri
   const mon = diem ? diem.mon.split(' ') : /^Bàn giao môn ([^·]+)/.exec(it.tieuDe)?.[1].trim().split(', ') ?? [];
   return it.kyNang ?? mon.filter((k) => /^[LRWSG][12]?(?:\+[LRWSG])?$/.test(k));
 }
+/** Cột Phụ trách. Đợt 39a-3: dòng gộp của Admin có 2, 3 GV thì ghi tên gọn, xuống dòng thay vì cắt; rê chuột thấy đủ họ tên. */
+const OPt = ({ it, ten }: { it: WorkItem; ten: string }) => (it.nguoiGop && it.nguoiGop.length > 1
+  ? <span className="cvA-pt cvA-pt-gop" title={ten}>{it.nguoiGop.map(tenGon).join(', ')}</span>
+  : <span className="cvA-pt" title={ten || undefined}><TenGon ten={ten} /></span>);
 const LA_TUAN = new RegExp(`^${MA_TUAN.source}$`);
 /** `children`: phần thêm cuối ô (người chấm ▾ của dòng Chấm Test). Mã tuần chữ số mờ; dòng chỉ còn mã tuần (mục Chấm Test) thì danh sách hẹp vẫn giữ. */
 export function OViec({ ten, kn, children }: { ten: TenViecDu; kn: readonly string[]; children?: ReactNode }) {
@@ -716,7 +720,7 @@ function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên �
           {kt && <span className="cv-kt-them whitespace-nowrap text-faint">{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv chu={it.statusLabel ?? undefined} /></span>}
           {!dong.coPt && nguoi && !daXong && <span className="cv-kt-them text-faint"><TenGon ten={nguoi} /></span>}
         </span>
-        {dong.coPt && (it.doiNguoi && !daXong ? <OPtGhiDe it={it} ten={pt} /> : <span className="cvA-pt" title={pt || undefined}><TenGon ten={pt} /></span>)}
+        {dong.coPt && (it.doiNguoi && !daXong ? <OPtGhiDe it={it} ten={pt} /> : <OPt it={it} ten={pt} />)}
         <HanA it={it} daXong={daXong} xanh={!dong.gach} />
         {dong.moTrang(it) && !con && !daXong && <MuiDi />}
       </div>
@@ -757,7 +761,7 @@ function DongCon({ it, cha, ...dong }: ChungDong & { it: WorkItem & { conTen: st
         {kt && <span className="cv-kt-them whitespace-nowrap text-faint">{kt}</span>}
         {!dong.coPt && nguoi && !daXong && <span className="cv-kt-them text-faint"><TenGon ten={nguoi} /></span>}
       </span> : <span className="cvA-ct" aria-hidden data-trong="" />}
-      {dong.coPt && (it.doiNguoi && !daXong ? <OPtGhiDe it={it} ten={pt} /> : <span className="cvA-pt" title={pt || undefined}><TenGon ten={pt} /></span>)}
+      {dong.coPt && (it.doiNguoi && !daXong ? <OPtGhiDe it={it} ten={pt} /> : <OPt it={it} ten={pt} />)}
       <HanA it={it} daXong={daXong} xanh={!dong.gach} />
     </div>
   );

@@ -2,7 +2,7 @@
  * NHẸ HƠN PR-2a (chủ SP 22/11, mockup `thiet-ke/v23/cong-viec-*`): luật thuần của trang Công việc — dùng ở web và phép kiểm, không đọc dữ liệu.
  */
 import { mucHan } from './hienThiNgay.ts';
-import { TAB_CV, tabCuaViec } from './tongQuan.ts';
+import { demDongViec, TAB_CV, tabCuaViec, type DongDem } from './tongQuan.ts';
 import { t } from '../i18n/index.ts';
 
 /** Head / QL "Của GV": chỉ việc quá hạn + sắp đến (hôm nay → còn ≤ 2 ngày, cùng mốc tô vàng `mucHan`). Việc không hạn không vào. */
@@ -66,9 +66,17 @@ export function gopDiemAdmin<T extends {
     return {
       /* CV-4 (XM-9): `nguoiGop` — người giữ các phần của dòng gộp (khối đầu panel lưới ghi "Phụ trách"; trước ở bảng `PanelLopAdmin`). */
       ...dau, gopLop: true, owner: null, ownerId: null, studentId: null, emIds: em, count: em.length, nguoiGop: [...new Set(g.map((y) => y.owner).filter((x): x is string => !!x))],
-      kyNang: [...new Set(g.flatMap((y) => y.kyNang ?? []))],
+      kyNang: [...new Set(g.flatMap((y) => y.kyNang ?? []))].sort((a, b) => 'LRWSG'.indexOf(a[0]) - 'LRWSG'.indexOf(b[0]) || a.localeCompare(b)),
       kns: [...new Set(g.flatMap((y) => y.kns ?? []))], knsQuaHan: [...new Set(g.flatMap((y) => y.knsQuaHan ?? []))],
       soBai: g.reduce((n, y) => n + (y.soBai ?? 0), 0), due: g.map((y) => y.due).filter(Boolean).sort()[0] ?? null,
     } as T;
   });
+}
+
+/** Đợt 39a-3: ô "Chọn người" của Admin = GV đang có việc chấm trong danh sách "Tất cả" Admin đã tải. Không thêm ai Admin chưa thấy, không gọi thêm. */
+export function nguoiCoViecCham<T extends DongDem & { group: string; ownerId?: number | null; owner?: string | null }>(ds: readonly T[], uid: number | null) {
+  const theo = new Map<number, T[]>();
+  for (const x of ds) if (x.group === 'score' && x.ownerId && x.ownerId !== uid) (theo.get(x.ownerId) ?? theo.set(x.ownerId, []).get(x.ownerId)!).push(x);
+  return [...theo].map(([id, viec]) => { const s = demDongViec(viec); return { id, ten: viec[0].owner ?? '', loai: 'gv' as const, moTa: '', viec: s.n, quaHan: s.quaHan }; })
+    .sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
 }

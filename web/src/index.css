@@ -2975,6 +2975,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .co-pn .cvA-v .ten-gon { display: inline; }
   }
   /* N154 PR2: tên người phụ trách bấm được (Head / GĐCN / QT, việc tính lúc đọc) — ▾ báo bấm được; bấm mở hộp nhỏ Đổi người. */
+  .cvA-pt.cvA-pt-gop { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.35; }
   .cvA-pt-bam { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; cursor: pointer; }
   .cvA-pt-bam:hover { color: var(--text); }
   .cvA-pt-bam:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 3px; }
