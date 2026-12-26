@@ -10712,6 +10712,9 @@ await runPrDot46Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as 
 /* Đợt 47a (N499, N500): bỏ việc Nhập điểm MT cũ, Báo cáo PH quá hạn; tin cũ chỉ để đọc. */
 const { runPrDot47aTests } = bocTep('prDot47a', await import('./prDot47a.tests.ts'));
 await runPrDot47aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 39b-3 (N499 ⑤): đổi lớp, quay lại học thì hạn Kết quả PA, Thêm PA tính lại; quyết định Bảo lưu / Dừng học đã tới tuần thì bỏ. */
+const { runPrDot39b3Tests } = bocTep('prDot39b3', await import('./prDot39b3.tests.ts'));
+await runPrDot39b3Tests({ check, assert, conn, P } as any);
 /* GIAM-DOC-TURSO (26/12): đọc ít dòng, kết quả giữ nguyên; log mỗi lời gọi có số đo Turso. */
 const { runPrGiamDocTursoTests } = bocTep('prGiamDocTurso', await import('./prGiamDocTurso.tests.ts'));
 await runPrGiamDocTursoTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);

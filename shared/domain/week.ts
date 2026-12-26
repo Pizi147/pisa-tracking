@@ -53,10 +53,21 @@ const lechHanKqPa = (batDau: string) => hanTai('ghi_kq_pa', batDau).thu - 2;
 
 /**
  * ĐỢT 35a (chủ SP 25/12): PA kỳ 2 tuần đang chạy lúc lên bản sang 4 tuần sau lần đang nợ. `ky4Tu` = M = hạn của lần đang nợ (`case_interventions.ky_4_tuan_tu`):
- * hạn ≤ M theo lưới 2 tuần cũ, hạn > M = thứ Năm, 4 tuần một lần kể từ tuần chứa M. PA 1 buổi và PA vốn đã 4 tuần thì bỏ qua M.
+ * hạn ≤ M theo lưới 2 tuần cũ, hạn > M = thứ Năm, 4 tuần một lần kể từ tuần chứa M. PA 1 buổi và PA vốn đã 4 tuần thì bỏ qua M đó.
+ * Đợt 39b-3 (N499 ⑤): HV đổi lớp / quay lại học thì M = THỨ HAI của tuần đó (`tinhLai`), cả với PA vốn 4 tuần: chính M không phải hạn, hạn đầu là thứ Năm sau đủ 4 tuần.
  */
-const doiKy = (batDau: string, soBuoi: number | string | null | undefined, ky4Tu: string | null | undefined): ky4Tu is string => !!ky4Tu && soNgayKyKqPa(batDau, soBuoi) === 14;
+const doiKy = (batDau: string, soBuoi: number | string | null | undefined, ky4Tu: string | null | undefined): ky4Tu is string => !!ky4Tu && (soNgayKyKqPa(batDau, soBuoi) === 14 || (tinhLai(ky4Tu) && nhanMocLuoi(batDau, soBuoi)));
+/** PA mà lưới kỳ tính lại được từ một tuần khác: kỳ gốc 2 hoặc 4 tuần (kỳ Quản trị tự đặt khác đi, PA 1 buổi: không). */
+export const nhanMocLuoi = (batDau: string, soBuoi?: number | string | null): boolean => { const ky = soNgayKyKqPa(batDau, soBuoi); return ky === 14 || ky === KY_SAU_M; };
+/** M do đổi lớp / quay lại học đặt (thứ Hai) — khác M của Đợt 35a (một hạn, thứ Ba hoặc thứ Năm). */
+export const tinhLai = (ky4Tu: string | null | undefined): boolean => !!ky4Tu && ky4Tu === mondayOfDate(ky4Tu);
 const KY_SAU_M = 28, LECH_SAU_M = 3;
+/**
+ * Lưới vừa tính lại thì mốc trước đó (M của Đợt 35a, lần tính lại trước) không còn: hạn `h` ≤ M thuộc kỳ 4 tuần khi PA gốc 4 tuần, hoặc PA cũ đã sang 4 tuần — hạn 2 tuần kế
+ * của nó rơi vào bản 4 tuần (đúng ngày lên bản Đợt 35a). Nhờ vậy số kỳ ở sổ nghĩa vụ của các hạn đã qua không đổi.
+ */
+const cuBonTuan = (pa: PaKy, h: string): boolean => tinhLai(pa.ky4Tu) && h <= pa.ky4Tu! && nhanMocLuoi(pa.batDau, pa.soBuoi)
+  && (soNgayKyKqPa(pa.batDau, pa.soBuoi) === KY_SAU_M || hanTai('ghi_kq_pa', iso(ms(h) + 14 * DAY_MS)).kyTuan === 4);
 
 /** N469: chỉ PA kỳ dài hơn hai tuần (PA bắt đầu từ ngày áp dụng Đợt 33b, hoặc PA cũ có M) mới gộp kỳ cuối theo mốc — PA kỳ 1–2 tuần tính đúng như trước. */
 export const kyDai = (batDau: string, soBuoi?: number | string | null, ky4Tu?: string | null) => soNgayKyKqPa(batDau, soBuoi) > 14 || doiKy(batDau, soBuoi, ky4Tu);
@@ -79,7 +90,7 @@ function hanLuoi(goc: string, ky: number, lech: number, sau: string | null | und
 export function hanKyGhiKetQua(batDau: string, sau?: string | null, soBuoi?: number | string | null, moc?: string | null, ky4Tu?: string | null): string {
   const lech = lechHanKqPa(batDau);
   if (!doiKy(batDau, soBuoi, ky4Tu)) return hanLuoi(batDau, soNgayKyKqPa(batDau, soBuoi), lech, sau, kyDai(batDau, soBuoi) ? moc : null);
-  if (sau && sau >= ky4Tu) return hanLuoi(ky4Tu, KY_SAU_M, LECH_SAU_M, sau, moc && moc > ky4Tu ? moc : null);
+  if (tinhLai(ky4Tu) || (sau && sau >= ky4Tu)) return hanLuoi(ky4Tu, KY_SAU_M, LECH_SAU_M, sau, moc && moc > ky4Tu ? moc : null);
   const cu = hanLuoi(batDau, 14, lech, sau, null);
   return cu < ky4Tu ? cu : ky4Tu;
 }
@@ -99,7 +110,7 @@ export function hanKe(batDau: string, hanHienTai: string | null, ngayGhi: string
 /**
  * N469 — thông tin một PA để tính kỳ: chữ kỳ, ngày mở, "ghi bù n kỳ". `paKyCua` (kyPa.ts) dựng từ dòng DB, máy chủ gửi sẵn trong DTO, web chỉ truyền lại.
  * `dauKy` = lần ghi gần nhất (`cycle_started_on`) · `hanTruoc` = hạn kỳ vừa bị bỏ (N90) · `moc` chỉ có khi tới mốc PA khép bằng Kết quả cuối · `chot` = đã chốt / được thay.
- * `ky4Tu` = M của PA cũ (Đợt 35a).
+ * `ky4Tu` = M của PA cũ (Đợt 35a), hoặc tuần đổi lớp / quay lại học (Đợt 39b-3).
  */
 export type PaKy = { batDau: string; dauKy?: string | null; hanTruoc?: string | null; soBuoi?: number | string | null; moc?: string | null; chot?: boolean; ky4Tu?: string | null };
 
@@ -107,7 +118,7 @@ export type PaKy = { batDau: string; dauKy?: string | null; hanTruoc?: string | 
 export const kemKy = (ky: PaKy | undefined): { ky?: PaKy } => (ky && kyDai(ky.batDau, ky.soBuoi, ky.ky4Tu) ? { ky } : {});
 
 /** Số ngày của kỳ mà hạn `han` đòi: PA cũ có M thì hạn ≤ M là 14, sau M là 28; PA khác theo ngày bắt đầu. */
-export const soNgayKyCuaHan = (pa: PaKy, han: string): number => (doiKy(pa.batDau, pa.soBuoi, pa.ky4Tu) && han.slice(0, 10) > pa.ky4Tu ? KY_SAU_M : soNgayKyKqPa(pa.batDau, pa.soBuoi));
+export const soNgayKyCuaHan = (pa: PaKy, han: string): number => ((doiKy(pa.batDau, pa.soBuoi, pa.ky4Tu) && han.slice(0, 10) > pa.ky4Tu) || cuBonTuan(pa, han.slice(0, 10)) ? KY_SAU_M : soNgayKyKqPa(pa.batDau, pa.soBuoi));
 
 /** Hạn cuối theo mốc của PA kỳ dài; PA kỳ 1–2 tuần, chưa có mốc, hoặc mốc không muộn hơn M → null. */
 export function hanCuoiCuaPa(pa: PaKy): string | null {
@@ -132,6 +143,7 @@ export function hanDaKhep(pa: PaKy, truoc?: string | null): string | null {
   const ky = soNgayKyKqPa(pa.batDau, pa.soBuoi);
   const goc = ms(mondayOfDate(pa.batDau)) + lechHanKqPa(pa.batDau) * DAY_MS;
   let toi = ms(pa.dauKy ?? pa.batDau) + 2 * DAY_MS;
+  if (tinhLai(pa.ky4Tu) && (!truoc || truoc > pa.ky4Tu!)) toi = Math.max(toi, ms(pa.ky4Tu!));   // kỳ sau tuần tính lại đếm từ tuần đó, không từ lần ghi trước lúc nghỉ
   if (truoc) toi = Math.min(toi, ms(truoc) - DAY_MS);
   if (doiKy(pa.batDau, pa.soBuoi, pa.ky4Tu) && toi >= ms(pa.ky4Tu)) {
     const k = Math.floor((toi - ms(mondayOfDate(pa.ky4Tu)) - LECH_SAU_M * DAY_MS) / (KY_SAU_M * DAY_MS));
@@ -159,7 +171,7 @@ export function hanGhiBu(han: string, den: string, pa: PaKy): string[] {
   const ky = soNgayKyKqPa(pa.batDau, pa.soBuoi), M = doiKy(pa.batDau, pa.soBuoi, pa.ky4Tu) ? pa.ky4Tu : null;
   for (;;) {
     const h = ra[ra.length - 1];
-    let ke = ky > 14 ? hanKyGhiKetQua(pa.batDau, h, pa.soBuoi, pa.moc) : iso(ms(h) + ky * DAY_MS);
+    let ke = cuBonTuan(pa, h) ? hanLuoi(h, KY_SAU_M, LECH_SAU_M, h, null) : ky > 14 ? hanKyGhiKetQua(pa.batDau, h, pa.soBuoi, pa.moc) : iso(ms(h) + ky * DAY_MS);
     if (M && ke > M) ke = hanKyGhiKetQua(pa.batDau, h > M ? h : M, pa.soBuoi, pa.moc, M);   // hạn ≤ M cộng 14 ngày như trước để sổ nghĩa vụ cũ không đổi dòng nào
     if (ke > den) return ra;
     ra.push(ke);

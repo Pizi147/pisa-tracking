@@ -5,12 +5,13 @@
  * (cùng điều kiện đặt lại hạn `viecCaseQuaHan`) → hạn MỚI theo luật của loại việc tính từ ngày chuyển:
  *   Xác nhận / Mô tả Case, Xác nhận PA — `hanXacNhan(ngày, mức SOS)` · Thêm PA — `planDueDate(ngày, mức gấp)` · Kết quả PA — `hanKyGhiKetQua(ngày)`.
  * Mỗi việc một dòng `viec_han_lan` (loai `chuyen_lop:<cột>`, hạn cũ → mới, `nguoi_cu`, `ngay`) — sổ nghĩa vụ dựng dòng "GV cũ" từ đây (quá hạn lúc chuyển → Chưa làm,
- * chưa tới hạn → không tính `chuyen-lop`). N83 (chủ SP 02/12): kỳ Kết quả PA đã quá hạn lúc chuyển KHÔNG đặt lại (giữ người lúc hạn). Mini Test không đặt lại (người giữ là GVCN lớp đang học — đi theo em).
+ * chưa tới hạn → không tính `chuyen-lop`). Đợt 39b-3 (N499 ⑤): lưới các kỳ Kết quả PA sau cũng đếm từ tuần đó (`kyMoiTuNgay`).
+ * N83 (chủ SP 02/12): kỳ Kết quả PA đã quá hạn lúc chuyển KHÔNG đặt lại (giữ người lúc hạn). Mini Test không đặt lại (người giữ là GVCN lớp đang học — đi theo em).
  */
 import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhanMeeting, hanPhoiHop, hanTuNgay, paKyCua, type DongPaKy, hanSos, hanThemPa, ngayTheoGioVN, planDueDate, theoHanDot35, urgencyFromSos } from '../../../shared/domain/index.ts';
+import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhanMeeting, hanPhoiHop, hanTuNgay, kyMoiTuNgay, mondayOfDate, paKyCua, tinhLai, type DongPaKy, type PaKy, hanSos, hanThemPa, ngayTheoGioVN, planDueDate, theoHanDot35, urgencyFromSos } from '../../../shared/domain/index.ts';
 import { COT_LOAI, cotLoai, DAT_LOAI, notify, writeAuditLo } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
@@ -38,14 +39,15 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
   const conn = db();
   const cu = new Map(ds.map((x) => [x.caseId, x.nguoiCu]));
   const nhatKy: unknown[][] = [];
-  const ghi: [keyof typeof COT, number, string][] = [];
+  const ghi: [keyof typeof COT, number, string][] = [], ky: HanDoi[] = [];
   for (const v of hanTheoLuat(conn, [...cu.keys()], ngay)) {
     /* N83 (chủ SP 02/12): kỳ Kết quả PA ĐÃ QUÁ HẠN lúc chuyển giữ hạn cũ — việc của người giữ lúc hạn (`nguoiGiuKetQua`), GV mới không nhận. */
-    if ((!caQuaHan && v.loai === 'reset_case:action_due' && v.han < ngay) || v.moi === v.han) continue;
-    ghi.push([v.loai, v.id, v.moi]);
-    nhatKy.push([COT[v.loai][2], v.id, v.han, v.moi, boi, luc, cu.get(v.caseId) ?? null, ngayDoi]);
+    const giu = !caQuaHan && v.loai === 'reset_case:action_due' && v.han < ngay, moi = giu ? v.han : v.ky?.han ?? v.moi;
+    if (v.ky) ky.push(['pa', v.id, [], [moi, v.ky.ky4Tu]]); else if (moi !== v.han) ghi.push([v.loai, v.id, moi]);
+    if (moi !== v.han) nhatKy.push([COT[v.loai][2], v.id, v.han, moi, boi, luc, cu.get(v.caseId) ?? null, ngayDoi]);
   }
   ghiHanMoi(conn, ghi);
+  ghiHanDoi(ky);
   /* N83: mốc chuyển của MỌI Case đổi chủ (`chuyen_lop:moc`, không hạn) — sổ nghĩa vụ chia người theo ngày (`chuLuc`) cả khi không việc nào đặt lại hạn. */
   for (const [caseId, nguoi] of cu) nhatKy.push(['chuyen_lop:moc', caseId, null, ngayDoi, boi, luc, nguoi, ngayDoi]);   // han_moi NOT NULL: ngày chuyển
   if (nhatKy.length) {
@@ -56,6 +58,33 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
   return nhatKy.filter((x) => x[0] !== 'chuyen_lop:moc').length;
 }
 
+/** Đợt 39b-3: bảng · các cột hạn mà một lượt đổi lớp / quay lại học đặt. */
+const COT_DOI = { xac_nhan: ['sos_cases', ['han_xac_nhan']], pa: ['case_interventions', ['action_due', 'ky_4_tuan_tu']], mini_test: ['mini_test', ['ngay_du_kien', 'han']] } as const;
+type GiaTri = string | null;
+/** Một dòng đổi hạn: loại · id · giá trị các cột trước · sau. */
+export type HanDoi = [keyof typeof COT_DOI, number, GiaTri[], GiaTri[]];
+/** Ghi giá trị sau (hoặc trả giá trị trước, chỉ dòng mà mọi cột còn đúng như lượt đó đặt: người khác đã đổi tiếp thì giữ). Mỗi loại một câu, không theo số dòng. */
+export function ghiHanDoi(ds: readonly HanDoi[], tra = false): void {
+  for (const k of Object.keys(COT_DOI) as (keyof typeof COT_DOI)[]) {
+    const nhom = ds.filter((x) => x[0] === k), [bang, cot] = COT_DOI[k];
+    if (!nhom.length) continue;
+    const gt = (o: 2 | 3, i: number) => `json_extract(j.value, '$[${o}][${i}]')`;
+    db().prepare(`UPDATE ${bang} SET ${cot.map((c, i) => `${c} = ${gt(tra ? 2 : 3, i)}`).join(', ')}${bang === 'mini_test' ? '' : ', updated_at = ?2'}
+      FROM json_each(?1) j WHERE ${bang}.id = json_extract(j.value, '$[1]')${tra ? cot.map((c, i) => ` AND ${bang}.${c} IS ${gt(3, i)}`).join('') : ''}`)
+      .run(JSON.stringify(nhom), ...(bang === 'mini_test' ? [] : [nowIso()]));
+  }
+}
+/**
+ * Đợt 39b-3 (N499 ⑤): HV vào lớp mới ngày `ngay` mà Case ở nguyên người (GV vẫn dạy HV, không chờ bàn giao) → PA đang chạy tính lại kỳ từ tuần đó (`kyMoiTuNgay`). Kỳ đang nợ
+ * giữ hạn cũ, chỉ các kỳ sau đếm lại. Case chờ bàn giao không đụng: GV cũ làm nốt kỳ của mình (N219, N465), người nhận thì `giaoChuCase` tính lại. Gọi sau khi Case đã giữ / giao.
+ */
+export function kyMoiKhiDoiLop(studentIds: readonly number[], ngay: string): void {
+  const ds = db().prepare(`SELECT id, kind, ${COT_KY} FROM case_interventions WHERE status = 'started' AND action_due IS NOT NULL AND COALESCE(approval_state, '') != 'pending'
+      AND case_id IN (SELECT sc.id FROM sos_cases sc WHERE sc.student_id IN (SELECT value FROM json_each(?)) AND sc.status != 'done'
+        AND NOT EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai IN ${LOAI_CHO_SQL} AND h.viec_id = sc.id))`).all(JSON.stringify(studentIds)) as any[];
+  ghiHanDoi(ds.flatMap((iv): HanDoi[] => { const k = kyMoiTuNgay(iv, ngay); return k ? [['pa', iv.id, [], [iv.action_due < ngay ? iv.action_due : k.han, k.ky4Tu]]] : []; }));
+}
+
 /** Cột cho `paKyCua` (N469). */
 const COT_KY = 'action_due, started_date, cycle_started_on, so_buoi, followup_due, preset, closed_reason, moc_quy_che, ky_4_tuan_tu';
 /** Việc tuyến Case còn mở của `caseIds` (`viecCaseQuaHan`) + hạn MỚI theo luật loại việc tính từ `ngay` (đầu tệp). */
@@ -63,8 +92,8 @@ function hanTheoLuat(conn: any, caseIds: number[], ngay: string) {
   const ca = new Map((conn.prepare(`SELECT sc.id, sc.sos_level, sc.urgency, sc.han_them_pa, COALESCE(cl.is_fast_track, 1) AS ft FROM sos_cases sc
       LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id LEFT JOIN classes cl ON cl.id = a.class_id WHERE sc.id IN (SELECT value FROM json_each(?))`)
     .all(JSON.stringify(caseIds)) as any[]).map((r) => [r.id as number, r]));
-  const paCua = new Map((conn.prepare(`SELECT id, case_id, ${COT_KY} FROM case_interventions WHERE case_id IN (SELECT value FROM json_each(?))`)
-    .all(JSON.stringify(caseIds)) as any[]).map((r) => [r.id as number, r as { case_id: number } & DongPaKy]));
+  const paCua = new Map((conn.prepare(`SELECT id, case_id, kind, ${COT_KY} FROM case_interventions WHERE case_id IN (SELECT value FROM json_each(?))`)
+    .all(JSON.stringify(caseIds)) as any[]).map((r) => [r.id as number, r as { case_id: number; kind: string } & DongPaKy]));
   return viecCaseQuaHan(conn, ngay, caseIds).filter((v) => v.loai in COT).map((v) => {
     const loai = v.loai as keyof typeof COT;
     const caseId = loai === 'reset_case:action_due' ? paCua.get(v.id)!.case_id : v.id;
@@ -72,7 +101,7 @@ function hanTheoLuat(conn: any, caseIds: number[], ngay: string) {
     const moi = loai === 'reset_case:han_xac_nhan' ? hanXacNhan(ngay, { sosLevel: c?.sos_level ?? null, urgency: c?.urgency ?? null, thuong: c ? !c.ft : false })
       : loai === 'reset_case:han_them_pa' ? planDueDate(ngay, c?.urgency ?? urgencyFromSos(c?.sos_level ?? null))
       : hanTuNgay(ngay, paKyCua(paCua.get(v.id)!));   // rà #2561: PA 1 buổi → kỳ 1 tuần; N469: số tuần theo ngày bắt đầu của chính PA
-    return { loai, id: v.id, caseId, han: v.han, moi, cot: loai === 'reset_case:han_them_pa' ? (c?.han_them_pa ?? null) as string | null : v.han };
+    return { loai, id: v.id, caseId, han: v.han, moi, ky: loai === 'reset_case:action_due' ? kyMoiTuNgay(paCua.get(v.id)!, ngay) : null, cot: loai === 'reset_case:han_them_pa' ? (c?.han_them_pa ?? null) as string | null : v.han };
   });
 }
 
@@ -339,18 +368,21 @@ export function kyCuoiXong(ds: readonly { caseId: number; moc: string }[]): Set<
       WHERE case_id IN (SELECT value FROM json_each(?)) AND status = 'started' AND action_due IS NOT NULL AND kind != 'bo_tro_mien_phi'
         AND COALESCE(approval_state, '') != 'pending'`).all(JSON.stringify([...moc.keys()])) as any[]) {
     const m = moc.get(r.case_id)!, pa = paKyCua(r);
-    if (pa.batDau >= m) continue;   // PA bắt đầu từ mốc: không có kỳ của GV cũ
+    if (pa.batDau >= m || vuaTinhLai(r, pa, m)) continue;   // PA bắt đầu từ mốc: không có kỳ của GV cũ
     if (String(r.action_due).slice(0, 10) <= hanKyGhiKetQua(pa.batDau, m, pa.soBuoi, pa.moc, pa.ky4Tu)) out.delete(r.case_id);
   }
   return out;
 }
+
+/** Đợt 39b-3: lưới PA vừa đếm lại trong chính tuần mốc `m` (quay lại học rồi đổi lớp ngay) và không nợ kỳ nào → cả kỳ là của người nhận, GV cũ không có kỳ cuối. */
+const vuaTinhLai = (iv: { action_due: string }, pa: PaKy, m: string): boolean => tinhLai(pa.ky4Tu) && pa.ky4Tu! >= mondayOfDate(m) && iv.action_due > pa.ky4Tu!;
 
 /** Hạn kỳ cuối của GV cũ (kỳ chứa `moc − 1`, như `kyCuoiXong`) — muộn nhất trong các PA có lịch kỳ bắt đầu trước mốc; không có → null. Một câu. */
 function hanKyCuoi(caseId: number, moc: string): string | null {
   const m = moc.slice(0, 10);
   return (db().prepare(`SELECT ${COT_KY} FROM case_interventions WHERE case_id = ? AND status = 'started'
       AND action_due IS NOT NULL AND kind != 'bo_tro_mien_phi' AND COALESCE(approval_state, '') != 'pending'`).all(caseId) as any[])
-    .map(paKyCua).filter((pa) => pa.batDau < m).map((pa) => hanKyGhiKetQua(pa.batDau, m, pa.soBuoi, pa.moc, pa.ky4Tu)).sort().at(-1) ?? null;
+    .map((iv) => ({ iv, pa: paKyCua(iv) })).filter(({ iv, pa }) => pa.batDau < m && !vuaTinhLai(iv, pa, m)).map(({ pa }) => hanKyGhiKetQua(pa.batDau, m, pa.soBuoi, pa.moc, pa.ky4Tu)).sort().at(-1) ?? null;
 }
 
 /**
