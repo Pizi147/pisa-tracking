@@ -239,7 +239,7 @@ export const EN_HDB = {
   'Bấm dòng HV mở panel một HV.': 'Click a student row to open their panel.',
   'CX nhập được, cả khi HV đã Lưu trữ.': 'CX can enter it, even for archived students.',
   'Bước tiếp: Head hoặc TVV chọn, hạn ngày thi + <b>7 ngày</b> (<b>Gia hạn</b> được); CX chỉ xem.': 'Next step: Head or counsellor chooses, due exam date + <b>7 days</b> (can be <b>Extended</b>); CX only views.',
-  'Buổi gặp HV (có thể cả phụ huynh) với CX hoặc Giám đốc chi nhánh — SOS 3 hoặc Ý thức bậc 4.': 'A meeting with the student (maybe parents too) and CX or the branch director — SOS 3 or Conduct level 4.',
+  'SOS 3: Giám đốc chi nhánh hoặc CX gặp HV. Vi phạm RP 2.1 + M: CX hoặc Giám đốc chi nhánh gặp phụ huynh.': 'SOS 3: the branch director or CX meets the student. RP 2.1 + M incident: CX or the branch director meets the parents.',
   'Mở Tổng quan › Mock Test mỗi sáng': 'Open Home › Mock Test every morning',
   'Khối <b>GV chấm quá hạn</b>: ai còn nợ điểm.': 'The <b>Teachers overdue on marking</b> block: who still owes scores.',
   '<b>Lịch sắp tới</b>: <b>Xem toàn bộ lịch ›</b> mở Kế hoạch Test.': '<b>Upcoming</b>: <b>See full schedule ›</b> opens Test plan.',

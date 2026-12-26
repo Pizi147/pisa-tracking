@@ -311,7 +311,7 @@ export const manHoSoHv = (cx = false): ManHd => ({
     cx ? THI_THAT_CX : THI_THAT_TVV,
     { id: 'tvv-hv-tab', ten: 'Hai tab', buoc: ['<b>Học thuật</b>: điểm, Case, PA, <b>Lớp đã học</b> — chỉ xem.',
       cx ? '<b>Ý thức & Phối hợp</b>: ghi <b>Vi phạm</b>, <b>Ghi kết quả báo PH</b> thay TVV; <b>Phối hợp SOS</b> chỉ xem.'
-        : '<b>Ý thức & Phối hợp</b> › <b>Vi phạm đang chờ</b> › <b>TVV trao đổi với PH</b>.'] },
+        : '<b>Ý thức & Phối hợp</b> › <b>Đang chờ</b> › <b>TVV trao đổi với PH</b>.'] },
   ],
 });
 
@@ -555,7 +555,7 @@ export const LUAT_TVV: MucHd[] = [
   { id: 'tvv-luat-bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['GVCN lưu Nâng 1 bậc → có việc ngay; cách khác → có việc khi Head duyệt / máy chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
     'Chưa gọi được: việc vẫn mở, giữ hạn. Đổi hạn: TVV, GVCN lớp HV, Head; không trần, không xin duyệt.', 'GVCN thu hồi lần xử lý: lần báo của bạn giữ trong lịch sử; có nhờ báo lại thì có việc mới.'] },
   { id: 'tvv-luat-phoi-hop', ten: 'Phối hợp SOS', buoc: ['Phối hợp SOS chỉ GVCN làm; Head theo dõi và sửa được. TVV chỉ xem; CX sửa được phần TVV.',
-    'Meeting CX/GĐCN: BPXL xếp lịch, GĐCN ghi kết quả (không có thì CX, rồi Head), TVV báo PH — không chờ nhau. HV chưa có TVV: Lead TVV báo, không có thì Head gán TVV.'] },
+    'Meeting CX/GĐCN: BPXL xếp lịch, GĐCN gặp HV, ghi kết quả (không có thì CX, rồi Head), TVV báo PH — không chờ nhau. HV chưa có TVV: Lead TVV báo, không có thì Head gán TVV.'] },
   { id: 'tvv-luat-lo-trinh', ten: 'Đổi lộ trình đang học', buoc: ['TVV, GVCN, Head, CX đổi. MT đã có điểm giữ nguyên, MT chưa thi xếp lại theo lộ trình mới.', 'Có nhật ký ở <b>Lịch sử</b>.',
     /* N317 ⑥ */ 'Lộ trình đã kết thúc: chỉ sửa tên (bấm tên ở dòng <b>Lộ trình</b> đầu hồ sơ); lịch, kỳ vọng, SOS giữ nguyên.'] },
   { id: 'tvv-luat-hoc-thuat', ten: 'Học thuật', buoc: ['Điểm, Case, PA, Ý thức: GV và Head ghi; TVV xem.'] },

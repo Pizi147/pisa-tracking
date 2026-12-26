@@ -4,22 +4,24 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api } from '../../lib/api.ts';
 import { Empty, ErrorState, LoiTaiNho, Skeleton } from '../../ui/ui.tsx';
-import { MenuDong } from '../../ui/MenuDong.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { bacDu, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, laViecYThucLop, mucHan, ngayNgan, soHanGio, type NhomEm } from '@shared/domain/index.ts';
-import { DauHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
+import { conXuLyDuoc, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, laViecYThucLop, ngayNgan, soHanGio, tangCuaDong } from '@shared/domain/index.ts';
+import { boDau } from '@shared/huongDan/kieu.ts';
 import { usePanelYThuc } from './panelYThuc.tsx';
-import { ChiTietViPham, conXuLyDuoc } from './ChiTietViPham.tsx';
+import { ChiTietViPham } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
 import { ThangYThuc } from './ThangYThuc.tsx';
 import { ChipLoc } from './khoiYThuc.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { NutLichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { ChipBac, TabNho, type VpDong } from './BangLan.tsx';
-import { BangLs31, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, BuocGon, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type HanGio, type VpO } from './DongYt31.tsx';
-import { CauLuat, ChipLuot, DauCotCho, DauCotDang, DongCho, DongDang, DongKhac, DongLuot, DongSos, HanO, KhungLsEm, NhomLop, type VpCho } from './NhomYThucLop.tsx';
+import { ChipBac, TabNho } from './BangLan.tsx';
+import { ChipBacNho, badgeCho, type HanGio } from './DongYt31.tsx';
+import { ChipLuot, DongLuot, DongSos, HanO, NhomLop } from './NhomYThucLop.tsx';
+import { DauCan, DauCho, DongCan, DongDangCho, DsLichSu, LichSuVp, NutCan, NutDongLs, TangVp, bamDong, cauPhai, tenBac, tenCuaBac, useChiGhiNhan, viPhamTheoId, type LuatCho, type VpDongTg, type XuLyDong } from './TangViPham.tsx';
+import { MuiChev, MuiTenMo } from '../../ui/HangNhom.tsx';
+import { useSession } from '../../lib/session.tsx';
 import { useViecLop } from '../classes/ThanhViecLop.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { khopBuoc, moCaDong } from '../congViec/lamTaiCho.ts';
@@ -29,11 +31,10 @@ import { HopTinhHinh, NoiDungTinhHinh, type CheDoHop } from './TinhHinh.tsx';
 import { duongYThucHv, lamMoiYThucCua, type BangLo, type BangYThucLop, type BaoPhLan, type DongEm, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { dich, dichDu, t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 import { HanNgan } from '../../ui/hanNgan.ts';
 import { moBuocChung, type EmTuyen } from './moBuocChung.ts';
 import { useKhoiPhucLan } from './khoiPhucLan.ts';
-import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { tenBoEm } from '../congViec/DanhSachViec.tsx';
 const KhaiBacLoPanel = lazyHop(() => import('./KhaiBacLoPanel.tsx').then((x) => x.KhaiBacLoPanel));
@@ -47,8 +48,8 @@ const NHOM_TINH_HINH: ReadonlySet<string> = new Set(['yt_hoi_tinh_hinh', 'phoi_h
  * TAB `Ý THỨC` CỦA HỒ SƠ LỚP — N246 · mockup `thiet-ke/v42/v42.html` (chủ SP duyệt 16/12; nền YT-a + v31 a1).
  *
  *   Hai tab con theo VIỆC: "Vi phạm" · "Tình hình học tập" — số = số HV đang chờ (PR-D).
- *   Vi phạm: nhóm "Chờ bạn …" (bước đang ở người xem) → "Chờ bạn quyết" / "Chờ GVCN quyết" (Chỉ ghi nhận · Xử lý trên dòng; bấm dòng = panel việc "Vi phạm · {em}")
- *   → "Vi phạm đang chờ" (PR-D · v44 D6: một HV một dòng — Vi phạm · Hạn · Bước đang làm) → "Các HV khác" (một dòng). Nhóm rỗng không vẽ (U5).
+ *   Vi phạm (Đợt 40b, N494, khung v75 màn 7): bốn tầng Cần xử lý → Đang chờ → Bậc của HV (gập sẵn) → Lịch sử, tầng của mỗi dòng do `tangCuaDong` quyết
+ *   (`TangViPham.tsx`, chung với Hồ sơ HV). Tầng rỗng không vẽ (U5).
  *   Tình hình: lượt Báo / Hỏi tình hình + dòng SOS theo em; lượt chờ người xem lên đầu. Báo tình hình / Hỏi tình hình ở tab này.
  *
  * Việc / thông báo mở `?tab=y-thuc&hv={id}&mo=xu-ly` (hoặc `mo=khai`, `mo=da-thuc-hien&xl={id}` — link cũ, mở xem lần xử lý, `mo=cap-bac&em=…`) → cuộn tới em + panel (một lần);
@@ -77,7 +78,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const [moLs, setMoLs] = useState<ReadonlySet<number>>(new Set());
   const [moHv, setMoHv] = useState<number | null>(() => Number(params.get('hv')) || null);
   /* v31 a2b: hộp mô tả + tệp của MỘT vi phạm (bấm dòng vi phạm) · panel việc của bước (danh sách việc lớp của người xem — `useViecLop`, bản đã tải). */
-  const [vpMo, setVpMo] = useState<{ id: number; neo: RefObject<HTMLElement | null>; /** Dòng vừa bấm ở Lịch sử (có thể chưa nằm trong bảng lớp). */ dong?: DongThoiGianYt } | null>(null);
+  const [vpMo, setVpMo] = useState<{ id: number; neo: RefObject<HTMLElement | null>; /** Dòng vừa bấm ở Lịch sử (có thể chưa nằm trong bảng lớp). */ dong?: VpDongTg } | null>(null);
   const [viecMo, setViecMo] = useState<WorkItem | null>(null);
   const [truocLop, setTruocLop] = useState<WorkItem | null>(null);   // KC-3 (critique P2-1): "‹" về việc trước
   const viecLop = useViecLop(classId);
@@ -90,12 +91,16 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const [hop, setHop] = useState<{ che: CheDoHop; neo: RefObject<HTMLElement | null> } | null>(null);
   const neoBao = useRef<HTMLButtonElement>(null);
   const neoHoi = useRef<HTMLButtonElement>(null);
-  /* Em đang "Chỉ ghi nhận" (một bấm trên dòng) — khoá nút tới khi máy chủ trả. */
-  const [dangGn, setDangGn] = useState<number | null>(null);
+  /* Đợt 40b: tầng Bậc và "n HV chưa có bậc" gập sẵn · nhóm đang lọc ở Lịch sử. */
+  const [moBac, setMoBac] = useState(false);
+  const [moKhong, setMoKhong] = useState(false);
+  const [nhomVp, setNhomVp] = useState('');
+  const toi = useSession().session?.user?.id ?? null;
 
   const lamMoi = () => { board.reload(); lo.reload(); };
   const khoiPhucLan = useKhoiPhucLan(() => lamMoi());
   const [dangKp, setDangKp] = useState(false);
+  const { dang: dangGn, ghi: chiGhiNhan } = useChiGhiNhan(() => { lamMoi(); viecLop.reload(); }, classId);
   const { mo, panels } = usePanelYThuc({
     maLop: board.data?.classCode ?? null, classId,
     onDone: () => { lamMoi(); viecLop.reload(); },
@@ -130,21 +135,22 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   useEffect(() => {
     if (!d || daCuon.current) return;
     daCuon.current = true;
-    if (moHv) cuonToi(document.getElementById(`yt-em-${moHv}`));
+    if (!moHv) return;
+    if (document.getElementById(`yt-em-${moHv}`)) cuonToi(document.getElementById(`yt-em-${moHv}`));
+    else moLichSu(moHv);   // HV không có gì ở hai tầng đầu: mở tầng Bậc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d]);
+
+  /** Mở lịch sử của HV ở tầng Bậc rồi cuộn tới dòng đó. */
+  const moLichSu = (sid: number) => { setMoBac(true); setMoKhong(true); setMoLs((c) => new Set(c).add(sid)); requestAnimationFrame(() => cuonToi(document.getElementById(`yt-bac-${sid}`))); };
 
   /* Dữ liệu đã nạp → bản đồ tra (không thêm request). */
   const tra = useMemo(() => {
     if (!d) return null;
-    const vp = vpTu(d.dongThoiGian);
-    const xl = new Map<number, XuLyDong>();
-    for (const x of d.dongThoiGian) if (x.loai === 'xu-ly') xl.set(x.id, x);
+    const vp = viPhamTheoId(d.dongThoiGian);
     const em = new Map<number, DongEm>();
     for (const ds of [...Object.values(d.nhom), d.choBaoPh, d.choThuHoi]) for (const x of ds) em.set(x.studentId, x);
-    const soTep = new Map<number, number>();
-    for (const x of d.dongThoiGian) if (x.loai === 'vi-pham' && x.soTep) soTep.set(x.id, x.soTep);
-    return { vp, xl, em, soTep };
+    return { vp, em };
   }, [d]);
   if (board.error && !d) return <ErrorState message={board.error.message} hint={board.error.hint} status={board.error.status} onRetry={board.reload} />;
   if (!d || !tra) return <Skeleton rows={4} />;
@@ -152,16 +158,12 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   /* OV-13d: em chưa xác nhận cấp bậc (em mới vào web) — ô chọn hiện khi Chọn nhiều. */
   const soCapBac = (lo.data?.em ?? []).filter((x) => chonN.chon.has(x.studentId) && x.capBac.duoc).length;
   const batLs = (sid: number) => setMoLs((c) => { const n = new Set(c); if (n.has(sid)) n.delete(sid); else n.add(sid); return n; });
-  /* "Lịch sử của em ›" (hộp thang): mở lịch sử của em tại chỗ rồi cuộn tới dòng em. */
-  const moLichSu = (sid: number) => { setMoLs((c) => new Set(c).add(sid)); requestAnimationFrame(() => cuonToi(document.getElementById(`yt-em-${sid}`))); };
 
   const khongMo = new Set((roster.data ?? []).filter((r: any) => r.xemHoSo === false).map((r: any) => r.id as number));
   const emLop = new Map(d.emLop.map((e) => [e.studentId, e]));
   const tenEm = (sid: number) => emLop.get(sid)?.ten ?? tra.em.get(sid)?.ten ?? '';
-  const vpCua = (ids: readonly number[], du?: DongEm['viPhamCho'], vpm: Map<number, VpDong> = tra.vp) => ids.map((id): VpDong => vpm.get(id)
-    ?? (() => { const v = du?.find((u) => u.id === id); return { id, ngay: v?.ngay ?? '', ten: v?.ten ?? '', skill: null, nhom: null, nguoiGhi: null, moTa: '' }; })());
   const xemXl = (id: number) => mo({ loai: 'xem', id });
-  const khoiPhuc = async (x: Extract<DongThoiGianYt, { loai: 'xu-ly' }>) => { setDangKp(true); try { await khoiPhucLan({ id: x.id, studentId: x.studentId, nhan: x.nhan }); } finally { setDangKp(false); } };
+  const khoiPhuc = async (x: XuLyDong) => { setDangKp(true); try { await khoiPhucLan({ id: x.id, studentId: x.studentId, nhan: x.nhan }); } finally { setDangKp(false); } };
   const ghiBaoPh = (sid: number, b: BaoPhLan) => setBaoPh({ viecId: b.id, studentId: sid, ten: tenEm(sid), han: b.han });
 
   /* ---------------- Việc của người xem ở lớp (CÙNG nguồn số tab lớn — `ClassOverviewPage`), chia hai tab con ---------------- */
@@ -208,194 +210,106 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     return moBuocChung(v, { ...em, ten: em.ten || tenEm(em.id), lop: em.lop ?? d.classCode },
       (w) => { if (viecMo && viecMo.key !== w.key) setTruocLop(viecMo); setViecMo(w); }, (chu) => toast.push('error', chu));
   };
-  const moVp = (v: { id: number }, nut: HTMLElement, dong?: DongThoiGianYt) => setVpMo((c) => (c?.id === v.id ? null : { id: v.id, neo: { current: nut }, dong }));
+  const moVp = (v: VpDongTg, nut: HTMLElement) => setVpMo((c) => (c?.id === v.id ? null : { id: v.id, neo: { current: nut }, dong: v }));
 
-  /* ---------------- Ô Học viên (tên · chip bậc · "Lịch sử · n" — v31 a1) ---------------- */
-  const tenBac = (n: string) => bacDu(dich(n));   // N126 ③: nhãn ngắn RP1 · WL1 · RP4+M — một hàm
-  const hvEm = (sid: number, khoa = sid) => {
-    const e = emLop.get(sid);
-    const ten = tenEm(sid);
-    const soLs = thieuLs(sid) ? soLsEm(sid) : lsDaNap(sid).length;
-    return (
-      <span className="flex min-w-0 items-start gap-2">
-        {chonN.bat && <OChon chon={chonN} id={sid} ten={ten} />}
-        {/* v44 D6: bậc cạnh tên, "Lịch sử · n ›" là chữ bấm được ở dòng dưới. */}
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 max-sm:w-full">
-          {/* GV-CU-BO-TRO [XM-2]: người dạy bổ trợ chỉ xem lớp — em không mở được hồ sơ (roster `xemHoSo: false`) là chữ thường, không link tới 403. */}
-          {khongMo.has(sid)
-            ? <span className="block text-[14px] font-bold text-slate-100">{ten}</span>
-            : <Link className="block text-[14px] font-bold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" to={`/hoc-vien/${sid}?tab=y-thuc`}>{ten}</Link>}
-          {/* v31 a1: chip bậc gọn ("RP1" · "WL2" đỏ) — chưa có bậc thì không chip; bấm → thang + Xác nhận / sửa cấp bậc. */}
-          {e && e.bac > 0 && <ChipBac bac={e.bac} ten={ten} ngan={tenBac(e.bacNhan ?? '')}>{(dong) => <ThangEm sid={sid} ten={ten} homNay={homNay} onKhai={() => { dong(); mo({ loai: 'khai', studentId: sid }); }} onLichSu={() => { dong(); moLichSu(sid); }} />}</ChipBac>}
-          {soLs > 0 && <span className="basis-full max-sm:hidden"><NutLichSuGap gon so={soLs} mo={moLs.has(khoa)} nhan={ten} onClick={() => batLs(khoa)} /></span>}
-        </span>
-      </span>
-    );
-  };
+  /* ---------------- Tên HV (link sang hồ sơ) · chip bậc (bấm: thang + Xác nhận / sửa cấp bậc) ---------------- */
+  /* GV-CU-BO-TRO [XM-2]: người dạy bổ trợ chỉ xem lớp, HV không mở được hồ sơ (roster `xemHoSo: false`) là chữ thường, không link tới 403. */
+  const tenHv = (sid: number) => (khongMo.has(sid) ? <span className="ten-hv">{tenEm(sid)}</span> : <Link className="di-trang ten-hv text-[color:inherit]" to={`/hoc-vien/${sid}?tab=y-thuc`}>{tenEm(sid)}</Link>);
+  const chipBac = (sid: number) => { const e = emLop.get(sid); return !!e && e.bac > 0 && <ChipBac bac={e.bac} ten={e.ten} ngan={tenBac(e.bacNhan ?? '')}>{(dong) => <ThangEm sid={sid} ten={e.ten} homNay={homNay} onKhai={() => { dong(); mo({ loai: 'khai', studentId: sid }); }} onLichSu={() => { dong(); moLichSu(sid); }} />}</ChipBac>; };
 
-  /* ---------------- Dữ liệu "Vi phạm đang chờ" (PR-D · N280 ④.2): máy chủ gắn cờ `dangCho`, cùng luật hồ sơ HV ---------------- */
   const toms = d.chuoiTuyen ?? [];
-  const tomCua = (loai: string, khoa: string) => toms.find((x) => x.loai === loai && x.khoa === khoa) ?? null;
-  const vpO = (ids: readonly number[], du?: DongEm['viPhamCho']): VpO[] => vpCua(ids, du).map((v) => vpOCua({ ...v, soTep: tra.soTep.get(v.id) }));
+  const tomCua = (khoa: string) => toms.find((x) => x.loai === 'vi_pham' && x.khoa === khoa) ?? null;
   /* Khay duyệt của Head (v31 a5–a7): Từ chối… · Duyệt — cùng panel duyệt của Hộp duyệt (`PanelDuyetXuLy`). */
   const khayDuyet = (id: number, thuHoi: boolean, ten: string) => (
-    <span className="flex flex-wrap gap-2 px-4 pb-2 pt-1 max-sm:px-3">
-      <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" aria-label={`${t('Từ chối…')} · ${ten}`} onClick={() => setDuyet({ id, thuHoi, moSan: 'tu-choi' })}>{t('Từ chối…')}</button>
-      <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[30px]" aria-label={`${thuHoi ? t('Duyệt thu hồi') : t('Duyệt')} · ${ten}`} onClick={() => setDuyet({ id, thuHoi, moSan: 'duyet' })}>{thuHoi ? t('Duyệt thu hồi') : t('Duyệt')}</button>
+    <span className="flex justify-end gap-2 px-4 pb-2.5">
+      <button type="button" className="btn btn-sm" aria-label={`${t('Từ chối…')} · ${ten}`} onClick={() => setDuyet({ id, thuHoi, moSan: 'tu-choi' })}>{t('Từ chối…')}</button>
+      <button type="button" className="btn btn-sm btn-primary" aria-label={`${thuHoi ? t('Duyệt thu hồi') : t('Duyệt')} · ${ten}`} onClick={() => setDuyet({ id, thuHoi, moSan: 'duyet' })}>{thuHoi ? t('Duyệt thu hồi') : t('Duyệt')}</button>
     </span>
   );
   const thuHoiCho = new Set([...d.nhom.da_xu_ly.filter((x) => x.thuHoi?.cho), ...d.choThuHoi].map((x) => x.thuHoi!.id));
-  type DongV = { key: string; sid: number; moc: string; nhom: { nhan: string; chua?: boolean; ds: VpO[] }[]; tom: TomTuyen | null; han?: string | null; phu?: ReactNode; xl?: number; cuoi?: ReactNode };
-  const theoNgay = (ds: VpO[]) => ds.sort((a, b) => a.ngay.localeCompare(b.ngay));
 
-  /* ---------------- Chờ quyết (N246): em có vi phạm chờ GVCN quyết / bắt buộc / quá hạn, chưa có đề xuất cho chúng ---------------- */
+  /* ---------------- Tầng 1 · Cần xử lý: một HV một dòng, hạn gần nhất trước ---------------- */
   const tuHaiTuan = dauCuaSoLuat3(homNay);   // MỘT hàm cửa sổ luật 3 vi phạm / 2 tuần (shared)
-  const laVp = (x: DongThoiGianYt): x is VpDongTg => x.loai === 'vi-pham' && !x.chiNhac && !x.dung && !x.rutLuc;
-  const CHO_TT: ReadonlySet<string> = new Set(['moi', 'can_xu_ly', 'qua_han']);
-  const emChoQuyet = new Map<number, DongEm | null>();
-  for (const k of ['qua_han', 'bat_buoc', 'moi'] as NhomEm[]) for (const x of d.nhom[k]) if (x.viPhamCho.some((v) => CHO_TT.has(v.trangThai))) emChoQuyet.set(x.studentId, x);
-  for (const x of d.dongThoiGian) if (laVp(x) && x.trangThai === 'moi' && !emChoQuyet.has(x.studentId)) emChoQuyet.set(x.studentId, null);
-  const choQuyet = [...emChoQuyet].map(([sid, em]) => {
-    const tg = d.dongThoiGian.filter((x): x is VpDongTg => laVp(x) && x.studentId === sid);
-    const choIds = em ? em.viPhamCho.filter((v) => CHO_TT.has(v.trangThai)).map((v) => v.id) : tg.filter((x) => x.trangThai === 'moi').map((x) => x.id);
-    const cho: VpCho[] = vpO(choIds, em?.viPhamCho).sort((a, b) => a.ngay.localeCompare(b.ngay));
-    /* Đã ghi nhận / Không xử lý trong 2 tuần — vẫn đếm luật 3, đưa được vào lần xử lý (mờ, "· ✓ Đã ghi nhận"). */
-    const ghi: VpCho[] = tg.filter((x) => !choIds.includes(x.id) && x.ngay >= tuHaiTuan && (x.trangThai === 'da_ghi_nhan' || !!x.khongXuLy))
-      .sort((a, b) => a.ngay.localeCompare(b.ngay)).map((x) => ({ ...vpO([x.id])[0], ghi: x.khongXuLy ? t('Không xử lý') : t('Đã ghi nhận') }));
-    const batBuoc = em ? em.soBatBuoc > 0 : false;
-    const soHai = cho.filter((v) => v.ngay >= tuHaiTuan).length + ghi.length;
-    /* Hạn gần nhất của vi phạm chờ (việc "Vi phạm · {em}" — 5 ngày); em chỉ quá hạn chờ quyết dùng hạn xem. */
-    const han = em?.han ?? em?.hanXem ?? tg.filter((x) => choIds.includes(x.id)).map((x) => x.han).filter((h): h is string => !!h).sort()[0] ?? null;
-    return { sid, em, cho, ghi, han, /* Bắt buộc (máy chủ `soBatBuoc`): đủ 3 / 2 tuần → câu luật; lý do khác (quá hạn xử lý…) → "Phải xử lý" — như panel. */
-      luat: batBuoc ? (soHai >= 3 ? 'phai' as const : 'phai-khac' as const) : soHai === 2 ? 'them1' as const : null };
-  }).filter((x) => x.cho.length).sort((a, b) => (a.han && b.han ? a.han.localeCompare(b.han) : a.han ? -1 : b.han ? 1 : 0));
-  /* Một lần xử lý một khối; ghi nhận / nhắc nhở gộp một khối cuối. Vi phạm chờ quyết: người có quyền quyết có nhóm riêng ở trên, người khác thấy "Chưa xử lý" ở đây. */
-  const kDang: DongV[] = d.canManage ? [] : choQuyet.map((x) => ({ key: `cho${x.sid}`, sid: x.sid, moc: x.cho[x.cho.length - 1].ngay, nhom: [{ nhan: t('Chờ xử lý'), chua: true, ds: x.cho }], tom: tomCua('vi_pham', `em${x.sid}`), han: x.han, phu: <CauLuat luat={x.luat} /> }));
-  const ghiEm = new Map<number, { ghi: number[]; nhac: number[]; ph: number[] }>();
-  /* Mỗi vi phạm một nơi: đã ghi nhận mà dòng "Chờ bạn quyết" đang kèm thì không lặp ở đây. */
-  const oChoQuyet = new Set(d.canManage ? choQuyet.flatMap((x) => x.ghi.map((v) => v.id)) : []);
-  for (const x of d.dongThoiGian) {
-    if (!x.dangCho) continue;
-    if (x.loai === 'xu-ly') {
-      const nhan = tenBac(x.nhan), xin = thuHoiCho.has(x.id);
-      kDang.push({ key: `xl${x.id}`, sid: x.studentId, moc: x.ngay, nhom: [{ nhan: nhanLanCho(x), ds: theoNgay(vpO(x.viPhamIds)) }], tom: tomCua('vi_pham', String(x.id)), xl: x.id,
-        phu: xin ? t('Xin thu hồi {nhan} · chờ Head', { nhan }) : x.status === 'cho_duyet' ? <BadgeDuKien nhan={x.nhan} /> : x.status === 'da_duyet' ? t('Head đã duyệt {nhan}', { nhan }) : x.status === 'thu_hoi' ? <DaThuHoi onMo={() => xemXl(x.id)} khoiPhuc={x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />} /> : null,
-        cuoi: d.coTheDuyet && (xin || x.status === 'cho_duyet') ? khayDuyet(x.id, xin, tenEm(x.studentId)) : undefined });
-    } else if (x.trangThai === 'da_ghi_nhan' && !oChoQuyet.has(x.id)) {
-      const g = ghiEm.get(x.studentId) ?? ghiEm.set(x.studentId, { ghi: [], nhac: [], ph: [] }).get(x.studentId)!;
-      (!x.chiNhac ? g.ghi : x.nhacPh ? g.ph : g.nhac).push(x.id);
-    }
-  }
-  for (const [sid, g] of ghiEm) {
-    const nhom = [{ nhan: t('Đã ghi nhận'), nhat: true, ds: theoNgay(vpO(g.ghi)) }, { nhan: t('Nhắc nhở'), nhat: true, ds: theoNgay(vpO(g.nhac)) }, { nhan: t('Đang trao đổi PH'), nhat: true, ds: theoNgay(vpO(g.ph)) }].filter((x) => x.ds.length);
-    kDang.push({ key: `gn${sid}`, sid, moc: nhom.flatMap((x) => x.ds.map((v) => v.ngay)).sort().pop()!, nhom, tom: null,
-      /* PR-F (N295 ①): ghi nhận rồi vẫn xử lý được — mở form Xử lý, tích sẵn. */
-      cuoi: d.canManage && g.ghi.length ? (
-        <span className="flex flex-wrap gap-2 px-4 pb-2 pt-1 max-sm:px-3">
-          <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" aria-label={`${t('Xử lý')} · ${tenEm(sid)}`} onClick={() => mo({ loai: 'xu-ly', studentId: sid, tick: g.ghi })}>{t('Xử lý')}</button>
-        </span>
-      ) : undefined });
-  }
-  const hanK = (r: DongV): { han: string | null; gio?: string | null } => (r.tom?.dangO?.han ? r.tom.dangO : { han: r.han ?? null });
+  const emCan = new Map<number, VpDongTg[]>();
+  for (const x of tra.vp.values()) if (tangCuaDong(x) === 'can') emCan.set(x.studentId, [...(emCan.get(x.studentId) ?? []), x]);
+  const can = [...emCan].map(([sid, vp]) => {
+    const em = tra.em.get(sid), choIds = new Set(vp.map((v) => v.id));
+    /* Đã ghi nhận / Không xử lý / đang trả lại trong 2 tuần: vẫn đếm luật 3. Hai loại đầu đưa sẵn vào lần xử lý khi bắt buộc. */
+    const them = [...tra.vp.values()].filter((x) => x.studentId === sid && !choIds.has(x.id) && !x.chiNhac && !x.dung && !x.rutLuc && x.ngay >= tuHaiTuan);
+    const ghi = them.filter((x) => !x.traLai && (x.trangThai === 'da_ghi_nhan' || !!x.khongXuLy));
+    const soHai = vp.filter((v) => v.ngay >= tuHaiTuan).length + ghi.length + them.filter((x) => x.traLai).length;
+    /* Hạn gần nhất của vi phạm chờ (việc "Vi phạm · {em}"); em chỉ quá hạn chờ quyết dùng hạn xem. */
+    const han = em?.han ?? em?.hanXem ?? vp.flatMap((x) => x.han ?? []).sort()[0] ?? null;
+    /* Bắt buộc (máy chủ `soBatBuoc`): đủ 3 / 2 tuần → câu luật; lý do khác (quá hạn xử lý…) → "Phải xử lý" — như panel. */
+    const luat: LuatCho = !em?.soBatBuoc ? null : soHai >= 3 ? 'phai' : 'phai-khac';
+    return { sid, em, vp, ghi, han, luat };
+  }).sort((a, b) => (a.han && b.han ? a.han.localeCompare(b.han) : a.han ? -1 : b.han ? 1 : 0));
+
+  /* ---------------- Tầng 2 · Đang chờ: việc của bạn trước, hạn gần trước; bị trả lại, rồi đã ghi nhận (N451) ở cuối ---------------- */
+  const cho = d.dongThoiGian.filter((x) => tangCuaDong(x) === 'cho').map((x) => ({ x, sid: x.studentId, tom: x.loai === 'xu-ly' ? tomCua(String(x.id)) : null }));
+  const hanK = (r: (typeof cho)[number]): HanGio => r.tom?.dangO ?? null;
+  const cuaBan = (r: (typeof cho)[number]) => !!r.tom?.dangO?.laToi;
+  const hangCho = (x: DongThoiGianYt) => (x.loai === 'xu-ly' ? 0 : x.traLai ? 1 : 2);
+  cho.sort((a, b) => hangCho(a.x) - hangCho(b.x) || Number(cuaBan(b)) - Number(cuaBan(a)) || soHanGio(hanK(a)?.han, hanK(a)?.gio, hanK(b)?.han, hanK(b)?.gio) || b.x.ngay.localeCompare(a.x.ngay));
+
   /* Bấm dòng: việc "Vi phạm · {em}" của người xem (Công việc) → panel việc; không phải việc của mình mà có quyền → cùng panel Xác nhận xử lý. */
   const viecVp = (sid: number) => la(viecLop.data?.cuaToi ?? []).find((w) => w.group === 'yt_xu_ly' && w.studentId === sid);
   const moDongCho = (sid: number): (() => void) | null => { const w = viecVp(sid); return w ? () => setViecMo(w) : d.canManage ? () => mo({ loai: 'xu-ly', studentId: sid }) : null; };
-  /** N246 (2) · v42 a6: "Chỉ ghi nhận" ngay trên dòng — mọi vi phạm chờ quyết của em → Đã ghi nhận, việc xong; Hoàn tác trên thông báo (máy chủ kiểm quyền + 60 s). */
-  const chiGhiNhan = async (sid: number) => {
-    const moi = () => { lamMoiYThucCua({ classId }); lamMoi(); viecLop.reload(); };
-    setDangGn(sid);
-    try {
-      const r = await api.post<{ ids: number[] }>(`/students/${sid}/y-thuc/ghi-nhan`);
-      moi();
-      toast.hoanTac(t('Đã ghi nhận · {n} vi phạm · {ten}', { n: r.ids.length, ten: tenEm(sid) }),
-        () => void api.post(`/students/${sid}/y-thuc/ghi-nhan/hoan-tac`).then(moi, (e) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))), { key: `ghi-nhan-${sid}` });
-    } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setDangGn(null); }
-  };
-  const nutCho = (x: (typeof choQuyet)[number]) => {
-    const ten = tenEm(x.sid);
-    return <>
-      {x.luat !== 'phai' && x.luat !== 'phai-khac' && <button type="button" className="btn h-9 max-sm:h-11" disabled={dangGn === x.sid} aria-label={`${t('Chỉ ghi nhận')} · ${ten}`} onClick={() => void chiGhiNhan(x.sid)}>{t('Chỉ ghi nhận')}</button>}
-      <button type="button" className="btn btn-primary h-9 max-sm:h-11" aria-label={`${t('Xử lý')} · ${ten}`} onClick={() => mo({ loai: 'xu-ly', studentId: x.sid, tick: [...x.cho, ...(x.luat === 'phai' || x.luat === 'phai-khac' ? x.ghi : [])].map((v) => v.id) })}>{t('Xử lý')}</button>
-    </>;
-  };
+  /* Nút ở dòng cho GVCN, hoặc người đang giữ việc (lớp chưa có GVCN → Head). Head còn lại bấm dòng để mở khung. */
+  const lamDuoc = (sid: number) => d.canManage && (d.laGvcn || !!viecVp(sid));
+  const nutCho = (x: (typeof can)[number]) => <NutCan ten={tenEm(x.sid)} luat={x.luat} ban={dangGn === x.sid} onGhiNhan={() => void chiGhiNhan(x.sid, tenEm(x.sid))}
+    onXuLy={() => mo({ loai: 'xu-ly', studentId: x.sid, tick: [...x.vp, ...(x.luat ? x.ghi : [])].map((v) => v.id) })} />;
+  const nutDong = (x: DongThoiGianYt) => <NutDongLs x={x} canManage={d.canManage} ban={dangKp} onKhoiPhucLan={(m) => void khoiPhuc(m)} onXong={lamMoi} onXuLy={(v) => mo({ loai: 'xu-ly', studentId: v.studentId, tick: [v.id] })} />;
 
-  /* ---------------- Lịch sử của em — bảng 4 cột Ngày · Vi phạm · Kết quả · Trao đổi với PH (v42 a8) ---------------- */
-  const gopTen = (ds: readonly string[]) => [...ds.map(dichDu).reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
-  const NUT_LS = 'appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] hover:text-[color:var(--accent)] max-sm:min-h-11';
-  const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc)}</span>
-    : x.chiNhac ? <span className="text-dim">{t('Chỉ nhắc nhở')}</span>
-    : x.khongXuLy ? <span className="text-dim" title={`${ngayNgan(x.khongXuLy.luc)} · «${x.khongXuLy.lyDo}»`}>{t('Không xử lý')}</span>
-    /* N308 (chủ SP 21/12): bỏ "○"; chỉ NGÀY hạn tô màu theo mức. */
-    : x.trangThai === 'moi' ? <span className="font-semibold">{t('Chờ xử lý')}{x.han ? <> · {t('hạn')} <span className={LOP_MUC_HAN[mucHan(x.han, homNay)]}><DauHan muc={mucHan(x.han, homNay)} />{ngayNgan(x.han)}</span></> : null}</span>
-    : <span><span className="text-ok">✓ {t('Đã ghi nhận')}</span>{[x.xemBoi, x.xemLuc ? ngayNgan(x.xemLuc).slice(0, 5) : null].filter(Boolean).map((s) => ` · ${s}`).join('')}</span>;
-  const dongLs = (rows: DongThoiGianYt[], vpm: Map<number, VpDong>): DongLs31[] => rows.filter((x) => laDongLs(x)).map((x): DongLs31 => {
-    if (x.loai === 'vi-pham') {
-      const ten = [dichDu(x.nhom || x.viPham), x.mon].filter(Boolean).join(' · ');
-      return { key: `v${x.id}`, ngay: x.ngay, baoPh: x.nhacPh?.trangThai === 'xong' && x.nhacPh.ngay ? { ngay: x.nhacPh.ngay } : null, cu: x.trongChuoi === false ? x.lopCu ?? '' : undefined,
-        viPham: <button type="button" className={NUT_LS} aria-expanded={vpMo?.id === x.id} onClick={(e) => moVp(x, e.currentTarget, x)}>{ten}</button>,
-        daXuLy: ketQuaVp(x) };
-    }
-    const b = x.baoPh;
-    return { key: `x${x.id}`, ngay: x.ngay, cu: x.trongChuoi === false ? rows.flatMap((y) => (y.loai === 'vi-pham' && x.viPhamIds.includes(y.id) && y.lopCu ? [y.lopCu] : []))[0] ?? '' : undefined,
-      viPham: <button type="button" className={NUT_LS} title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds, undefined, vpm).map((v) => v.nhom || v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>,
-      /* N423 (chủ SP 24/12): bậc là badge bấm mở lần xử lý (tuyến, N238), không lặp ngày của cột Ngày; đã thu hồi: `DaThuHoi` (N313 ②). */
-      bac: x.status === 'thu_hoi' ? null : tenBac(x.nhan), moBac: () => xemXl(x.id),
-      daXuLy: x.status === 'thu_hoi' ? <DaThuHoi onMo={() => xemXl(x.id)} khoiPhuc={x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />} />
-        : <>{!!x.soTep && <span className="text-dim">{t('{soTep} tệp', { soTep: x.soTep })}</span>}{x.ketQuaHop && <KetQuaHopDong kq={x.ketQuaHop} />}</>,
-      baoPh: b?.trangThai === 'xong' && b.ngay ? { ngay: b.ngay } : b?.trangThai === 'mo' ? t('chưa báo') : null };
-  }).sort((a, b) => b.ngay.localeCompare(a.ngay));
-  /* v42 ma1: ở 375 nút "Lịch sử" nằm CUỐI thẻ em (dưới nút) — ≥ 640 vẫn dưới tên (`hvEm`). */
-  const khungLs = (sid: number, khoa = sid) => {
-    const soLs = thieuLs(sid) ? soLsEm(sid) : lsDaNap(sid).length;
-    return <>
-      {soLs > 0 && <div className="hidden px-3 pb-3 max-sm:block"><NutLichSuGap gon so={soLs} mo={moLs.has(khoa)} nhan={tenEm(sid)} onClick={() => batLs(khoa)} /></div>}
-      {moLs.has(khoa) && (
-        <KhungLsEm>
-          {thieuLs(sid) ? <LsTai sid={sid} ve={(rows) => <BangLs31 dong={dongLs(rows, vpTu(rows))} />} /> : <BangLs31 dong={dongLs(lsDaNap(sid), tra.vp)} />}
-        </KhungLsEm>
-      )}
-    </>;
-  };
-  /* "Các HV khác": lần gần nhất · kết quả (dữ liệu đã nạp). */
-  const ganNhat = (sid: number): { gan: ReactNode; kq: ReactNode } | null => {
-    const x = lsDaNap(sid).sort((a, b) => b.ngay.localeCompare(a.ngay))[0];
-    if (!x) return null;
-    if (x.loai === 'vi-pham') return { gan: `${ngayNgan(x.ngay).slice(0, 5)} · ${x.chiNhac ? `${t('Nhắc nhở')}: ` : ''}${dichDu(x.nhom || x.viPham)}`, kq: ketQuaVp(x) };
-    return { gan: [ngayNgan(x.ngay).slice(0, 5), gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => v.nhom || v.ten) : x.tenViPham)].filter(Boolean).join(' · '),
-      kq: x.status === 'thu_hoi' ? <DaThuHoi onMo={() => xemXl(x.id)} khoiPhuc={x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />} /> : `${tenBac(x.nhan)} · ${ngayNgan(x.ngay).slice(0, 5)}` };
-  };
-
-  /* ---------------- Nhóm tab Vi phạm ---------------- */
-  const timChu = tim.trim().toLocaleLowerCase('vi');
-  const cuaToiVp = emCua(dongVp), cuaToiTh = emCua(dongTh);
-  const hien = (sid: number, cuaToi: ReadonlySet<number>) => (!timChu || tenEm(sid).toLocaleLowerCase('vi').includes(timChu)) && (locEm === 'tat-ca' || cuaToi.has(sid));
+  /* ---------------- Lọc · tìm HV (bỏ dấu, cả bốn tầng). GV: "Tôi ghi" = vi phạm chính mình ghi ---------------- */
+  const khongDau = (x: string) => boDau(x).toLowerCase();
+  const timChu = khongDau(tim.trim());
+  const laGv = d.canRecord && !d.canManage;
+  const toiGhi = (x: DongThoiGianYt) => (x.loai === 'vi-pham' ? x.nguoiGhiId === toi : x.viPhamIds.some((id) => tra.vp.get(id)?.nguoiGhiId === toi));
+  const cuaToiVp = laGv ? new Set(d.dongThoiGian.filter(toiGhi).map((x) => x.studentId)) : emCua(dongVp), cuaToiTh = emCua(dongTh);
+  const hien = (sid: number, cuaToi: ReadonlySet<number>) => (!timChu || khongDau(tenEm(sid)).includes(timChu)) && (locEm === 'tat-ca' || cuaToi.has(sid));
   const hienVp = (sid: number) => hien(sid, cuaToiVp);
-  /* Bước đang ở người xem (nhãn "Bạn" ở chuỗi chấm) → nhóm đầu "Chờ bạn …" (v42 a3, PTA chốt 16/12). */
-  const cuaBan = (r: DongV) => !!r.tom?.dangO?.laToi;
-  /* Bước của bạn trước, rồi hạn gần trước (không hạn xuống cuối), rồi mới nhất trước — cả khối trong dòng lẫn dòng trong nhóm. */
-  const truoc = (a: DongV, b: DongV) => Number(cuaBan(b)) - Number(cuaBan(a)) || soHanGio(hanK(a).han, hanK(a).gio, hanK(b).han, hanK(b).gio) || Number(!a.xl) - Number(!b.xl) || b.moc.localeCompare(a.moc);
-  kDang.sort(truoc);
-  const dangTheoEm = (ds: DongV[]) => { const m = new Map<number, DongV[]>(); for (const r of ds) m.set(r.sid, [...(m.get(r.sid) ?? []), r]); return [...m].filter(([sid]) => hienVp(sid)); };
-  const emBan = new Set(kDang.filter(cuaBan).map((r) => r.sid));
-  const nhomBan = dangTheoEm(kDang.filter((r) => emBan.has(r.sid)));
-  const nhomDang = dangTheoEm(kDang.filter((r) => !emBan.has(r.sid)));
-  const choHien = d.canManage ? choQuyet.filter((x) => hienVp(x.sid)) : [];
-  const emCho = new Set(choHien.map((x) => x.sid));   // HV có cả dòng chờ quyết lẫn dòng đang chờ: mã dòng + Lịch sử riêng (khoá âm)
-  const daCo = new Set([...emBan, ...choQuyet.map((x) => x.sid), ...kDang.map((r) => r.sid)]);
-  const khac = d.emLop.filter((e) => !daCo.has(e.studentId) && hienVp(e.studentId));
-  const tieuBan = kDang.filter(cuaBan).every((r) => r.tom?.dangO?.viec?.loai === 'bao_ph') ? t('Chờ bạn trao đổi với PH') : t('Chờ bạn');
-  const veDang = ([sid, ds]: [number, DongV[]]) => {
-    const khoa = emCho.has(sid) ? -sid : sid;
+  const canHien = can.filter((x) => hienVp(x.sid) && (locEm === 'tat-ca' || !laGv || x.vp.some(toiGhi)));
+  const choHien = cho.filter((r) => hienVp(r.sid) && (locEm === 'tat-ca' || !laGv || toiGhi(r.x)));
+  const lsHien = d.dongThoiGian.filter((x) => tangCuaDong(x) === 'ls' && hienVp(x.studentId) && (locEm === 'tat-ca' || (laGv && toiGhi(x))));
+
+  /* ---------------- Tầng 3 · Bậc của HV: bậc cao trước ---------------- */
+  const emHien = locEm === 'tat-ca' ? d.emLop.filter((e) => hienVp(e.studentId)) : [];
+  const bacHien = emHien.filter((e) => e.bac > 0).sort((a, b) => b.bac - a.bac), khongBac = emHien.filter((e) => e.bac === 0);
+  const bacMo = moBac || !!timChu || chonN.bat, khongMoRa = moKhong || !!timChu || chonN.bat;
+  const ganNhat = (sid: number) => d.dongThoiGian.find((x): x is XuLyDong => x.loai === 'xu-ly' && x.status === 'done' && x.studentId === sid);
+  /** Thang + lịch sử của một HV, mở dưới dòng. */
+  const khungLs = (sid: number) => {
+    const ve = (rows: DongThoiGianYt[], vp = tra.vp) => { const ds = rows.filter(laDongLs); return ds.length > 0 && <DsLichSu dong={ds} tra={vp} canManage={d.canManage} nut={nutDong} dangMo={vpMo?.id ?? null} onMoVp={moVp} onMoXl={xemXl} />; };
     return (
-      <DongDang key={sid} id={khoa < 0 ? `yt-em-dang-${sid}` : `yt-em-${sid}`} ten={tenEm(sid)} hv={hvEm(sid, khoa)} homNay={homNay} mo={moHv === sid} cuoi={khungLs(sid, khoa)}
-        khoi={ds.map((r) => ({ key: r.key, han: hanK(r).han, gio: hanK(r).gio, cuoi: r.cuoi, buoc: r.tom ? <BuocGon tom={r.tom} /> : null, onMo: r.xl ? () => xemXl(r.xl!) : null,
-          vp: <OVanDe nhom={r.nhom} dangMo={vpMo?.id ?? null} onMo={moVp} phu={r.phu ? <span className="text-[13px] text-dim">{r.phu}</span> : undefined} /> }))} />
+      <div className="vp4-mo">
+        <div className="vp4-trong"><ThangEm sid={sid} ten={tenEm(sid)} homNay={homNay} onKhai={() => mo({ loai: 'khai', studentId: sid })} /></div>
+        {thieuLs(sid) ? <LsTai sid={sid} ve={(rows) => ve(rows, viPhamTheoId(rows))} /> : ve(lsDaNap(sid))}
+      </div>
+    );
+  };
+  const veBac = (e: (typeof d.emLop)[number]) => {
+    const l = ganNhat(e.studentId), dangMo = moLs.has(e.studentId);
+    return (
+      <li key={e.studentId} id={`yt-bac-${e.studentId}`} className="scroll-mt-24" data-chon={moHv === e.studentId || undefined}>
+        <div className="vp4-bac" {...bamDong(() => batLs(e.studentId), t('Bậc và lịch sử · {ten}', { ten: e.ten }))} aria-expanded={dangMo}>
+          <span className="flex min-w-0 items-center gap-2 font-semibold">{chonN.bat && <OChon chon={chonN} id={e.studentId} ten={e.ten} />}{tenHv(e.studentId)}</span>
+          <span className="flex"><ChipBacNho nhan={tenBac(e.bacNhan ?? '')} /></span>
+          <span>{tenCuaBac(e.bac + 1)}</span>
+          <span className="tabular-nums">{l ? ngayNgan(l.ngay) : '–'}</span>
+          <span className="flex items-center justify-between gap-2">{l?.baoPh?.trangThai === 'mo' ? t('Đang báo PH') : l?.baoPh?.trangThai === 'xong' ? t('Đã báo PH') : '–'}<MuiTenMo nho mo={dangMo} onMo={() => batLs(e.studentId)} nhan={e.ten} /></span>
+        </div>
+        {dangMo && khungLs(e.studentId)}
+      </li>
     );
   };
   /* Số trên tab con = số HV đang chờ (cả lớp, mọi người xem thấy cùng số); màu theo hạn gần nhất. */
   const soHv = (ds: readonly number[], han: HanGio[]) => { const so = new Set(ds).size, badge = badgeCho(so, han, homNay); return badge ? { badge } : { so: so || null }; };
-  const soVp = soHv([...choQuyet.map((x) => x.sid), ...kDang.map((r) => r.sid)], [...choQuyet, ...kDang.map(hanK)]);
-  const lopRongVp = !choQuyet.length && !kDang.length && d.emLop.every((e) => soLsEm(e.studentId) === 0);
+  const soVp = soHv([...can.map((x) => x.sid), ...cho.map((x) => x.sid)], [...can, ...cho.map(hanK)]);
+  const lopRongVp = !can.length && !cho.length && d.emLop.every((e) => !e.bac && soLsEm(e.studentId) === 0);
+  /* Neo `yt-em-{id}` (link từ việc, chuông): dòng đầu tiên của HV ở hai tầng đầu. */
+  const daNeo = new Set(canHien.map((x) => x.sid));
+  const neoCho = (sid: number) => { if (daNeo.has(sid)) return undefined; daNeo.add(sid); return `yt-em-${sid}`; };
 
   /* ---------------- Nhóm tab Tình hình học tập ---------------- */
   const laCuaToiTh = (x: TinhHinhView) => x.trangThai === 'mo' && (khoaToi.has(`yt_hoi_tinh_hinh:${x.id}`) || (!!x.baoPh && x.baoPh.trangThai === 'mo' && khoaToi.has(`bao-ph:${x.baoPh.id}`)));
@@ -404,7 +318,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const rutTh = (x: TinhHinhView) => { const moi = () => { lamMoiYThucCua({ classId }); lamMoi(); };
     void api.post(`/tinh-hinh/${x.id}/rut`, {}).then(() => { toast.hoanTac(t('Đã rút'), () => void api.post(`/tinh-hinh/${x.id}/rut/hoan-tac`, {}).then(moi, (e) => toast.push('error', e.message)), { key: `rut-th-${x.id}` }); moi(); }, (e) => toast.push('error', e.message)); };
   const tenLink = (sid: number, ten: string, sub?: string) => khongMo.has(sid) ? <span>{ten}</span>
-    : <Link className="text-[color:var(--text)] no-underline hover:text-[color:var(--accent)] hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center" to={`/hoc-vien/${sid}?tab=y-thuc${sub ? `&sub=${sub}` : ''}`}>{ten}</Link>;
+    : <Link className="text-[color:var(--text)] di-trang no-underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center" to={`/hoc-vien/${sid}?tab=y-thuc${sub ? `&sub=${sub}` : ''}`}>{ten}</Link>;
   const LINK_NHO = 'link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold max-sm:min-h-[44px]';
   const phaiTh = (x: TinhHinhView): ReactNode => {
     const hoi = x.chieu === 'tvv_gvcn';
@@ -486,7 +400,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
       <div className="flex flex-wrap items-center gap-2.5 py-3">
         {cuaToiTab.size > 0 && (
           <ChipLoc ariaLabel={t('Lọc học viên')} value={locEm} onChange={setLocEm}
-            muc={[{ key: 'tat-ca', nhan: t('Tất cả'), so: d.emLop.length }, { key: 'cua-toi', nhan: t('Việc của tôi'), so: cuaToiTab.size }]} />
+            muc={[{ key: 'tat-ca', nhan: t('Tất cả'), so: d.emLop.length }, { key: 'cua-toi', nhan: laGv && phan === 'vi-pham' ? t('Tôi ghi') : t('Việc của tôi'), so: cuaToiTab.size }]} />
         )}
         {d.emLop.length > 0 && !lopRong && <input type="search" className="field h-9 w-[200px] py-1 max-sm:h-11 max-sm:w-full" aria-label={t('Tìm HV')} placeholder={t('Tìm HV')} autoComplete="off" value={tim} onChange={(e) => setTim(e.target.value)} />}
         <span className="ml-auto flex flex-wrap items-center gap-2 max-sm:order-first max-sm:ml-0 max-sm:w-full">
@@ -500,15 +414,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
             </>
           ) : (
             <>
-              {chonN.bat && <span className="text-[13px] font-semibold text-[color:var(--accent)]">✓ {t('Chọn nhiều')}</span>}
+              {d.canManage && <button type="button" className="btn h-9 max-sm:h-11" onClick={() => setLoMo({ ids: null })}>{t('Khai cấp bậc')}</button>}
               {nutGhi}
-              {/* ⋯ Xác nhận / sửa cấp bậc · Chọn nhiều — menu neo ngay dưới nút (N250). */}
-              {d.canManage && (
-                <MenuDong lopNut="btn h-9 min-w-[36px] max-sm:h-11 max-sm:min-w-[44px]" muc={[
-                  { key: 'cap-bac', nhan: t('Xác nhận / sửa cấp bậc'), onChon: () => setLoMo({ ids: null }) },
-                  { key: 'chon-nhieu', nhan: chonN.bat ? t('Tắt chọn nhiều') : t('Chọn nhiều'), onChon: chonN.batTat },
-                ]} />
-              )}
             </>
           )}
         </span>
@@ -530,26 +437,47 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
         )
       ) : lopRongVp ? (
         <p className={CAU_RONG} style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>{t('Lớp chưa có vi phạm nào.')}</p>
-      ) : !nhomBan.length && !choHien.length && !nhomDang.length && !khac.length ? rongLoc : (
-        <div className="pb-4">
-          {nhomBan.length > 0 && <NhomLop tieu={tieuBan} dem={t('{n} HV', { n: nhomBan.length })} dauCot={<DauCotDang />}>{nhomBan.map(veDang)}</NhomLop>}
-          {choHien.length > 0 && (
-            <NhomLop tieu={t('Chờ xử lý')} dem={t('{n} HV', { n: choHien.length })} dauCot={<DauCotCho lam={d.canManage} />}>
-              {choHien.map((x) => (
-                <DongCho key={x.sid} id={`yt-em-${x.sid}`} ten={tenEm(x.sid)} hv={hvEm(x.sid)} cho={x.cho} ghi={x.ghi} luat={x.luat} han={x.han} homNay={homNay}
-                  phu={x.em?.tuChoi ? <span className="mt-1 text-[13px] text-late">{t('Head từ chối')} {tenBac(x.em.tuChoi.nhan)}</span> : undefined}
-                  lam={d.canManage} nut={nutCho(x)} mo={moHv === x.sid} onMo={moDongCho(x.sid)} dangMoVp={vpMo?.id ?? null} onMoVp={moVp} cuoi={khungLs(x.sid)} />
-              ))}
-            </NhomLop>
-          )}
-          {nhomDang.length > 0 && <NhomLop tieu={t('Vi phạm đang chờ')} dem={t('{n} HV', { n: nhomDang.length })} dauCot={<DauCotDang />}>{nhomDang.map(veDang)}</NhomLop>}
-          {khac.length > 0 && (
-            <NhomLop tieu={nhomBan.length || choHien.length || nhomDang.length ? t('Các HV khác') : t('Các HV')} dem={t('{n} HV', { n: khac.length })}>
-              {khac.map((e) => { const g = ganNhat(e.studentId); return (
-                <DongKhac key={e.studentId} id={`yt-em-${e.studentId}`} hv={hvEm(e.studentId)} gan={g?.gan ?? (soLsEm(e.studentId) ? '' : null)} kq={g?.kq} mo={moHv === e.studentId} cuoi={khungLs(e.studentId)} />
+      ) : !canHien.length && !choHien.length && !emHien.length && !lsHien.length ? rongLoc : (
+        <div className="vp4-cac pb-4">
+          {canHien.length > 0 && (() => { const xem = !canHien.some((x) => lamDuoc(x.sid)); return (
+            <TangVp chinh ten={t('Cần xử lý')} so={canHien.length}><ul>
+              <DauCan xem={xem} />
+              {canHien.map((x) => { const e = emLop.get(x.sid); return (
+                <DongCan key={x.sid} id={`yt-em-${x.sid}`} ten={tenEm(x.sid)} vp={x.vp} phai={cauPhai(x.luat, x.em?.tuChoi?.nhan)} han={x.han} homNay={homNay} toi={toi} xem={xem}
+                  hv={<>{tenHv(x.sid)}<span className="vp4-len">{chipBac(x.sid) || t('Chưa có bậc')} <span aria-hidden>→</span> <span title={t('Bậc kế')}>{tenCuaBac((e?.bac ?? 0) + 1)}</span></span></>}
+                  nut={lamDuoc(x.sid) && nutCho(x)} onMo={moDongCho(x.sid)} dangMo={vpMo?.id ?? null} onMoVp={moVp} chon={moHv === x.sid} />
               ); })}
-            </NhomLop>
+            </ul></TangVp>
+          ); })()}
+          {choHien.length > 0 && (
+            <TangVp ten={t('Đang chờ')} so={choHien.length}><ul>
+              <DauCho />
+              {choHien.map(({ x, sid, tom }) => { const xin = x.loai === 'xu-ly' && thuHoiCho.has(x.id); return (
+                <DongDangCho key={`${x.loai}${x.id}`} id={neoCho(sid)} x={x} tra={tra.vp} bac={emLop.get(sid)?.bac ?? 0} tom={tom} xin={xin} homNay={homNay} toi={toi} hv={<>{tenHv(sid)}{x.loai === 'xu-ly' && chipBac(sid)}</>}
+                  nut={nutDong(x)} duoi={x.loai === 'xu-ly' && d.coTheDuyet && (xin || x.status === 'cho_duyet') ? khayDuyet(x.id, xin, tenEm(sid)) : undefined}
+                  onMo={x.loai === 'xu-ly' ? () => xemXl(x.id) : null} onMoXl={xemXl} dangMo={vpMo?.id ?? null} onMoVp={moVp} chon={moHv === sid} />
+              ); })}
+            </ul></TangVp>
           )}
+          {emHien.length > 0 && (
+            <TangVp id={`yt-bac-lop-${classId}`} ten={t('Bậc của HV')} so={bacHien.length} mo={bacMo} onMo={() => setMoBac(!bacMo)}
+              dau={d.canManage && bacMo && <span className="vp4-tang-phai"><button type="button" className="btn btn-sm" aria-pressed={chonN.bat} onClick={chonN.batTat}>{chonN.bat ? t('Tắt chọn nhiều') : t('Chọn nhiều')}</button></span>}>
+              {bacHien.length > 0 && <ul>
+                <li aria-hidden className="vp4-bac vp4-dauc"><span>{t('Học viên')}</span><span>{t('Bậc nay')}</span><span>{t('Bậc kế')}</span><span>{t('Lần gần nhất')}</span><span>{t('PH')}</span></li>
+                {bacHien.map(veBac)}
+              </ul>}
+              {khongBac.length > 0 && <>
+                <button type="button" className="vp4-them" aria-expanded={khongMoRa} onClick={() => setMoKhong(!khongMoRa)}>{t('{n} HV chưa có bậc', { n: khongBac.length })}<MuiChev mo={khongMoRa} /></button>
+                {khongMoRa && <div className="vp4-kc">{khongBac.map((e) => { const so = soLsEm(e.studentId); return (
+                  <span key={e.studentId} id={`yt-bac-${e.studentId}`} className="scroll-mt-24">{chonN.bat && <OChon chon={chonN} id={e.studentId} ten={e.ten} />}{tenHv(e.studentId)}
+                    {so > 0 && <NutLichSuGap gon so={so} mo={moLs.has(e.studentId)} nhan={e.ten} onClick={() => batLs(e.studentId)} />}</span>
+                ); })}</div>}
+                {khongMoRa && khongBac.filter((e) => moLs.has(e.studentId)).map((e) => <section key={e.studentId} aria-label={e.ten}><p className="m-0 px-4 pb-2 text-sm font-semibold text-[color:var(--text)]">{e.ten}</p>{khungLs(e.studentId)}</section>)}
+              </>}
+            </TangVp>
+          )}
+          {lsHien.length > 0 && <LichSuVp dong={lsHien} tra={tra.vp} tenHv={tenEm} nhomVp={nhomVp} onNhom={setNhomVp} canManage={d.canManage} nut={nutDong} dangMo={vpMo?.id ?? null} onMoVp={moVp} onMoXl={xemXl}
+            cuoi={d.catLs && <button type="button" className="vp4-them" onClick={() => { datLai(); setMoBac(true); setMoKhong(true); requestAnimationFrame(() => cuonToi(document.getElementById(`yt-bac-lop-${classId}`))); }}>{t('Xem đủ theo từng HV')}</button>} />}
         </div>
       )}
 
@@ -560,11 +488,11 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
         <HopNeo neo={vpMo.neo} nhan={t('Chi tiết vi phạm')} onNgoai={() => setVpMo(null)}>
           {(() => {
             /* v31 a2b: đầu hộp — vi phạm · môn, ngày · người ghi, ✕ (Esc / bấm ngoài cũng đóng). */
-            const v = tra.vp.get(vpMo.id);
+            const v = vpMo.dong ?? tra.vp.get(vpMo.id);
             return (
               <div className="flex items-start gap-2">
                 <span className="grid min-w-0 gap-0.5">
-                  <b className="text-sm font-bold text-[color:var(--text)]">{v?.ten ?? ''}</b>
+                  <b className="text-sm font-bold text-[color:var(--text)]">{v?.viPham ?? ''}</b>
                   <span className="text-xs text-dim">{[v?.ngay ? ngayNgan(v.ngay) : null, v?.nguoiGhi].filter(Boolean).join(' · ')}</span>
                 </span>
                 <button type="button" className="btn btn-sm ml-auto h-8 w-8 shrink-0 justify-center p-0 max-sm:h-11 max-sm:w-11" aria-label={t('Đóng')} onClick={() => setVpMo(null)}>✕</button>
@@ -574,7 +502,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
           <ChiTietViPham violationId={vpMo.id} onSua={(vv) => { setVpMo(null); mo({ loai: 'sua', v: vv, studentName: tra.vp.get(vpMo.id)?.ten ?? '' }); }}
             onDaXoa={() => { setVpMo(null); lamMoi(); }} onMoXuLy={(id) => { setVpMo(null); xemXl(id); }}
             onXuLy={(() => {
-              const x = vpMo.dong ?? d.dongThoiGian.find((y) => y.loai === 'vi-pham' && y.id === vpMo.id);
+              const x = tra.vp.get(vpMo.id) ?? vpMo.dong;
               return d.canManage && x && conXuLyDuoc([x], vpMo.id) ? () => { setVpMo(null); mo({ loai: 'xu-ly', studentId: x.studentId, tick: [x.id] }); } : undefined;
             })()} />
         </HopNeo>
@@ -600,17 +528,6 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   );
 }
 
-type VpDongTg = Extract<DongThoiGianYt, { loai: 'vi-pham' }>;
-
-
-type XuLyDong = Extract<DongThoiGianYt, { loai: 'xu-ly' }>;
-/** Vi phạm trên dòng — từ dòng thời gian đã nạp (bảng lớp hoặc hồ sơ em), không thêm request. */
-const vpTu = (rows: readonly DongThoiGianYt[]) => {
-  const m = new Map<number, VpDong>();
-  for (const x of rows) if (x.loai === 'vi-pham') m.set(x.id, { id: x.id, ngay: x.ngay, ten: x.viPham, skill: x.skill ?? null, skills: x.skills, nhom: x.nhom, nguoiGhi: x.nguoiGhi, moTa: x.moTa ?? '', nhanTrangThai: x.nhanTrangThai });
-  return m;
-};
-
 /** Lịch sử em khi bảng lớp bị cắt 150 dòng: đọc `/students/:id/y-thuc` (đường có sẵn) CHỈ khi mở. */
 function LsTai({ sid, ve }: { sid: number; ve: (rows: DongThoiGianYt[]) => ReactNode }) {
   /* Cùng URL đầu hồ sơ HV (xem hết, `trongChuoi` + `lopCu`) — mở hồ sơ sau đó không gọi lại. */
@@ -625,14 +542,14 @@ const cuonToi = (el: Element | null | undefined) =>
   el?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
 /** Hộp thang của một em (chip bậc): đọc `/students/:id/y-thuc` CHỈ khi mở. */
-function ThangEm({ sid, ten, homNay, onKhai, onLichSu }: { sid: number; ten: string; homNay: string; onKhai: () => void; onLichSu: () => void }) {
+function ThangEm({ sid, ten, homNay, onKhai, onLichSu }: { sid: number; ten: string; homNay: string; onKhai: () => void; /** Không truyền: đang ở tầng Bậc, lịch sử nằm ngay dưới. */ onLichSu?: () => void }) {
   const { data: hv, error, reload } = useApi<YThucHocVien>(duongYThucHv(sid), [sid]);   // ㉖b: cùng URL hồ sơ HV
   return (
     <>
       {/* NHẸ HƠN PR-6 (v23 ⑧ Y2): hộp thang = thanh bước 7 ô + các lần xử lý (gập khi > 3). */}
-      {error ? <LoiTaiNho chu={error.message} onRetry={reload} className="px-0 py-1" /> : !hv ? <Skeleton rows={2} /> : <ThangYThuc d={hv} homNay={homNay} phu={ten} lanXuLy khung={false} />}
+      {error ? <LoiTaiNho chu={error.message} onRetry={reload} className="px-0 py-1" /> : !hv ? <Skeleton rows={2} /> : <ThangYThuc d={hv} homNay={homNay} phu={ten} lanXuLy={!!onLichSu} khung={false} />}
       <span className="flex items-center justify-between gap-3">
-        <button type="button" className="link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]" onClick={onLichSu}>{t('Lịch sử của HV ›')}</button>
+        {onLichSu && <button type="button" className="link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]" onClick={onLichSu}>{t('Lịch sử của HV ›')}</button>}
         {/* Giao diện đi cùng quyền máy chủ: khai / sửa bậc theo quyền GỐC (`coTheKhai` / `canSuaKhai`), không theo `canManage` (gồm người giữ việc — RC03 a). */}
         {(hv?.coTheKhai || hv?.canSuaKhai) && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onKhai}>{t('Xác nhận / sửa cấp bậc')}</button>}
       </span>

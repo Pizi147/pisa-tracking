@@ -3,7 +3,7 @@
  * `case_interventions.ky_4_tuan_tu` = M cho mọi PA có hạn, kỳ 2 tuần, cả PA đã đóng (mở lại sau này vẫn đúng); không đụng cột nào khác.
  *  · Hạn còn ở phía trước: M = hạn đó. · Đã quá hạn: M = hạn đó cộng từng 14 ngày, lần cuối tới ngày lên bản — các kỳ đã lỡ vẫn là kỳ 2 tuần.
  */
-import { addDaysIso, soNgayKyKqPa } from '../../../shared/domain/index.ts';
+import { addDaysIso, soNgayKyKqPa, tinhLai } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { xoaNhoHan } from '../platform/cauHinh.ts';
 import { nowIso } from '../util.ts';
@@ -28,6 +28,7 @@ export function dienKy4Tuan(conn: any, lenBan: string, ids?: readonly number[]):
     if (soNgayKyKqPa(batDau) !== 14) continue;
     let m = r.action_due.slice(0, 10);
     for (let k = addDaysIso(m, 14); k <= lenBan; k = addDaysIso(k, 14)) m = k;   // cùng cách đếm kỳ trễ của sổ nghĩa vụ (`hanGhiBu`), cả khi hạn lệch lưới
+    if (tinhLai(m)) m = addDaysIso(m, 1);   // Đợt 39b-3: mốc thứ Hai nghĩa là "tính lại lưới"; PA cũ có hạn rơi thứ Hai thì lấy thứ Ba cùng tuần, kỳ sau không đổi
     theoM.set(m, [...(theoM.get(m) ?? []), r.id]);
   }
   for (const [m, ds] of theoM) conn.prepare('UPDATE case_interventions SET ky_4_tuan_tu = ? WHERE id IN (SELECT value FROM json_each(?))').run(m, JSON.stringify(ds));

@@ -8,7 +8,7 @@
  */
 import { dich, NGON_NGU } from '../i18n/index.ts';
 import { ISSUE_TAXONOMY, NHAN_LOAI_PA_GOC, SELF_SERVE_KINDS, ACADEMIC_PROPOSAL_KINDS, type IssueBranch } from './cases.ts';
-import { DEFAULT_ACADEMIC_SUPPORT, DEFAULT_SOS_COORDINATION, NHAN_VIEC_GOC, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, COORDINATION_KINDS,
+import { DEFAULT_ACADEMIC_SUPPORT, DEFAULT_SOS_COORDINATION, NHAN_VIEC_GOC, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, COORDINATION_KINDS, gopMaHop, laMeetingCx, maViecHop,
   type AcademicSupportSpan } from './sos.ts';
 import { programmeOf } from './normal.ts';
 import { laKhac } from './khac.ts';
@@ -84,8 +84,8 @@ export function cauHinhGoc(): DuLieuCauHinh {
       /* PHOI-HOP-V2 XM-1 (chủ SP 11/11 qua PTA): mọi việc GVCN làm (QL làm thẳng); Nội dung BẮT BUỘC khi xác nhận (≥ 1 ký tự) — trừ Meeting CX/GĐCN
          (nội dung gửi TVV tuỳ chọn) và Trao đổi với PH về kết quả Test lớp thường (4 nội dung máy dựng). Meeting CX/GĐCN: GVCN xác nhận → bước TVV báo gia đình,
          sắp họp, ghi kết quả — hạn 5 ngày lịch, Nội dung ≥ 10 ký tự (luật OV-12h chuyển sang bước TVV). */
-      viec: COORDINATION_KINDS.map((k) => {
-        const meeting = k === 'cx_meeting_student' || k === 'cx_meeting_family';
+      viec: COORDINATION_KINDS.filter((k) => k === maViecHop(k)).map((k) => {   // N509: một loại họp
+        const meeting = laMeetingCx(k);
         const batBuoc = !meeting && k !== 'bao_ph_tvv';
         return {
           ma: k, ten: NHAN_VIEC_GOC[k],
@@ -108,6 +108,12 @@ export function cauHinhGoc(): DuLieuCauHinh {
     },
   };
   return goc;
+}
+
+/** N509: bản đã lưu (và bản web cũ gửi) còn hai loại họp → một loại, ở danh mục lẫn mọi ô mốc. Không sửa dòng đã lưu. */
+export function gopHopMocSos(d: MocSos): MocSos {
+  const o = <T extends { viec: string[] }>(ds: Record<string, T>) => Object.fromEntries(Object.entries(ds).map(([k, x]) => [k, x && Array.isArray(x.viec) ? { ...x, viec: gopMaHop(x.viec) } : x]));
+  return { ...d, viec: d.viec.filter((v) => v.ma === maViecHop(v.ma)), ft: Object.fromEntries(Object.entries(d.ft).map(([k, h]) => [k, h && o(h)])) as MocSos['ft'], thuong: o(d.thuong as any) as MocSos['thuong'] };
 }
 
 // ---------------------------------------------------------------- nguồn

@@ -32,7 +32,7 @@ const HD_QL_DAY: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Chờ duyệt', duong: CV, chi: { hd: 'cd-dong', duong: DUYET, chu: 'Tab <b>Chờ duyệt</b> — bấm dòng để duyệt.' } },
       loiTat: ['tong-quan', 'ho-so-hv', 'p-duyet'], cung: 'mở cùng panel duyệt.',
       khiCo: 'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá.',
-      buoc: ['Tab <b>Chờ duyệt</b>: bấm dòng.', 'Đọc "Nếu duyệt", bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.', 'Xin ý kiến: <b>Trả lời…</b>.'],
+      buoc: ['Chuông báo từng yêu cầu mới; hoặc tab <b>Chờ duyệt</b>: bấm dòng.', 'Đọc "Nếu duyệt", bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.', 'Xin ý kiến: <b>Trả lời…</b>.'],
       xong: 'Thẻ rời danh sách; người gửi nhận tin.',
       han: '{han:ql_duyet_pa}, tính cả ngày gửi; quá hạn thì làm theo người gửi.',
       sai: '<b>Hoàn tác</b>; về sau: <b>Huỷ quyết định</b> ở Đã xử lý.',
@@ -131,7 +131,7 @@ const HD_QL_DAY: HuongDan = {
       buoc: ['Mở <b>Công việc</b>, tab <b>Học thuật</b>, mục <b>Phối hợp SOS</b>: mỗi dòng một lớp; chọn <b>Tất cả</b> để thấy mọi GVCN.',
         'Mở việc của HV: gõ <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>; Head sửa được việc GVCN.',
         'Bước GVCN bỏ khi mở tuyến: <b>Duyệt</b> hoặc <b>Từ chối</b> ở <b>Chờ duyệt</b>; quá hạn chưa trả lời thì bước đó bỏ.',
-        'Meeting CX / GĐCN: GĐCN ghi kết quả họp (không có thì CX, rồi Head), TVV báo gia đình không chờ họp; bạn đọc ở cột Kết quả.'],
+        'Meeting CX / GĐCN: GĐCN gặp HV, ghi kết quả họp (không có thì CX, rồi Head), TVV báo gia đình không chờ họp; bạn đọc ở cột Kết quả.'],
       tuKhac: ['phối hợp', 'sos', 'meeting', 'gvcn', 'coordination'],
     },
     /* ---------------------------------------------------------------- Học viên và lớp */
@@ -473,7 +473,7 @@ const HD_QL_DAY: HuongDan = {
         { id: 'hvl-xem-case', viec: 'xem-case', ten: 'Xem mọi Case của HV', buoc: ['Bấm dòng HV: panel một HV mở bên phải, không rời trang.', 'Khối <b>Case & phương án</b>: bấm Case để mở.'] },
         { id: 'ql-hvl-pham-vi', ten: 'Xem, lọc và Lưu trữ', buoc: ['Ô <b>Xem</b>: lớp tôi dạy, chi nhánh hoặc mọi chi nhánh; <b>Fast Track</b> / <b>Lớp thường</b>.', 'Chip <b>Thi tháng này</b> · <b>Có việc quá hạn</b> · <b>Thi thật xong · chờ KQ</b>; <b>Bộ lọc thêm</b> (Thiếu thông tin…).', '<b>Lưu trữ ›</b> ở đầu trang: lớp đã kết thúc, HV đã lưu trữ. Ô <b>Mọi lớp</b> và ô <b>TVV</b> (mặc định <b>Tất cả</b>): gõ để tìm.'],
           chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } },
-        { id: 'ql-hvl-phan-cong', ten: 'Phân công GV', buoc: ['Tab <b>Phân công GV</b>: một bảng một chi nhánh, đổi ở ô <b>Xem</b>; bấm tên GV để tô ô của GV đó.', 'Bấm ô, gõ tên GV. Ô <b>Chưa có</b> hoặc GV đã nghỉ đếm ở chip <b>Thiếu GV</b>.', '<b>Lưu</b> cuối dòng, chọn <b>Hôm nay</b> / <b>Từ tuần</b>; tích <b>Giao việc</b> thì GV cũ bàn giao, BPXL nhận thông tin. Lưu nhiều lớp chung một mốc; lớp cần mốc khác thì bấm Lưu ở dòng lớp đó.', 'GV cũ còn xem lớp ít nhất {han:ban_giao_doi_gv.xemNgay}; điểm đã chấm giữ tên GV cũ.', 'Ô <b>Chờ đổi</b>: <b>Đổi ngày</b> hoặc <b>Huỷ lịch đổi</b> (huỷ cả việc bàn giao, có Hoàn tác).'] },
+        { id: 'ql-hvl-phan-cong', ten: 'Phân công GV', buoc: ['Tab <b>Phân công GV</b>: một bảng một chi nhánh, đổi ở ô <b>Xem</b>; bấm tên GV để tô ô của GV đó.', 'Bấm ô, gõ tên GV. Ô <b>Chưa có</b> hoặc GV đã nghỉ đếm ở chip <b>Thiếu GV</b>.', 'Ô trống: chọn là lưu. Đổi người: <b>Lưu</b> cuối dòng, chọn <b>Hôm nay</b> / <b>Từ tuần</b>; tích <b>Giao việc</b> thì GV cũ bàn giao, BPXL nhận thông tin. Lưu nhiều lớp chung một mốc; lớp cần mốc khác thì bấm Lưu ở dòng lớp đó.', 'GV cũ còn xem lớp ít nhất {han:ban_giao_doi_gv.xemNgay}; điểm đã chấm giữ tên GV cũ.', 'Ô <b>Chờ đổi</b>: <b>Đổi ngày</b> hoặc <b>Huỷ lịch đổi</b> (huỷ cả việc bàn giao, có Hoàn tác).'] },
       ],
     },
     {

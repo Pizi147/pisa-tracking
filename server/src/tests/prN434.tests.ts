@@ -209,7 +209,7 @@ export async function runPrN434Tests(t: any) {
   const anhBang = () => JSON.stringify(BANG_DUNG.map((b) => all(`SELECT * FROM ${b} ORDER BY rowid`)));
 
   /** Người giữ phần Meeting (chi nhánh chưa có CX / GĐCN thì Head giữ). */
-  const giuPhan = (m: any) => giao.nguoiMeeting(m.phan, m.branch_id, m.nguoi_luat, luot.tvv).u;
+  const giuPhan = (m: any) => giao.nguoiMeeting(m.phan, m.branch_id, m.nguoi_luat, luot.tvv, false).u;
   /** Dòng chỉ có ở một phía, theo bảng. */
   const khacNhau = (truoc: string, sau: string) => BANG_DUNG.flatMap((b, i) => {
     const [x, y] = [truoc, sau].map((t) => new Set((JSON.parse(t)[i] as unknown[]).map((r) => JSON.stringify(r))));

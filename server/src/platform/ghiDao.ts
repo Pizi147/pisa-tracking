@@ -243,7 +243,8 @@ export const cauDaoLai = (conn: any, g: BanGhiDao): (() => unknown)[] => {
 
 /**
  * ĐẢO một bản ghi (trong giao dịch của nơi gọi). Mọi dòng hiện tại phải còn đúng "sau", việc nó thêm chưa ai ghi gì vào — kiểm HẾT trước khi ghi gì; rồi xoá dòng thêm, trả dòng sửa.
- * Mỗi câu ghi phải đổi đúng số dòng của nó (thiếu → 409); đọc / xoá theo lô (PC-GV-A). Đánh dấu bản ghi đã đảo.
+ * Trả dòng sửa mà dòng đó đã mất → 409; đọc / xoá theo lô (PC-GV-A). Đánh dấu bản ghi đã đảo.
+ * Đợt 39b-4: xoá dòng thêm KHÔNG đếm lại số dòng: mọi dòng vừa được kiểm còn đủ ở trên, thiếu chỉ vì đã đi theo dòng cha vừa xoá (ON DELETE CASCADE, `donViec`) — đếm thì 409 oan.
  */
 export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   if (g.dao_luc) throw conflict('Thao tác này đã được hoàn tác.');
@@ -260,15 +261,12 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   }
   if (coNguoiGhi(conn, viecThem(muc, g.luc))) throw loi(409, DA_DOI_SAU);
   if (tinMat.size) boDongLuot({ khoa: [...tinMat.values()], chiLuot: true });
-  const kiem: (() => void)[] = [];   // Đợt 28d: các câu xoá dòng thêm đi một lượt, kiểm số dòng ngay sau đó
   for (const m of [...muc].reverse()) {
-    if (m.k !== 'tao') for (const k of kiem.splice(0)) k();
     if (m.k === 'tao') {
       const them = m.bang === 'notifications' ? m.truoc.filter((d) => !tinMat.has(d.__r)) : m.truoc;
       for (let i = 0; i < them.length; i += 500) {
         const lo = them.slice(i, i + 500).map((d) => d.__r);
-        const xoa = conn.prepare(`DELETE FROM ${m.bang} WHERE rowid IN (${lo.map(() => '?').join(',')})`).run(...lo);
-        kiem.push(() => { if (xoa.changes !== lo.length) throw KHAC(m.bang, dongDu(m, i)); });
+        conn.prepare(`DELETE FROM ${m.bang} WHERE rowid IN (${lo.map(() => '?').join(',')})`).run(...lo);
         /* GV-1 (rà PTA A): dòng VIỆC vừa xoá (Hoàn tác duyệt…) → dọn người theo dõi / lịch sử giao / hạn — id được dùng lại. */
         const loai = LOAI_CUA_BANG[m.bang];
         if (loai) donViec(loai, lo.map(Number));
@@ -296,7 +294,6 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       if (m.bang === 'case_interventions' && !('ky_4_tuan_tu' in d)) dienKy4TuanBanChup(conn, [Number(d.__r)]);   // bản chụp trước Đợt 35a: hạn vừa về hạn cũ
     }
   }
-  for (const k of kiem) k();
   conn.prepare('UPDATE ghi_dao SET dao_luc = ?, dao_boi = ? WHERE id = ? AND dao_luc IS NULL').run(nowIso(), nguoi, g.id);
 }
 

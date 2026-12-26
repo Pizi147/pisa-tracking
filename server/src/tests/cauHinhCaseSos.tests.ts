@@ -134,7 +134,7 @@ export async function runCauHinhCaseSosTests(t: YThucTestKit) {
 
   check('CHCS-QUYEN · Quản trị sửa; Quản lý xem, lưu 403; GV xem 403; lưu bị chặn không ghi dòng', () => thu(() => {
     const x = svc.xemCauHinh(P.admin);
-    assert(x.suaDuoc && x.nguyen_nhan.id === 0 && x.moc_sos.du_lieu.ft.mt3['3'].viec.includes('cx_meeting_family') && Array.isArray(x.nhatKy), 'QT xem bản gốc');
+    assert(x.suaDuoc && x.nguyen_nhan.id === 0 && x.moc_sos.du_lieu.ft.mt3['3'].viec.includes('cx_meeting_student') && Array.isArray(x.nhatKy), 'QT xem bản gốc');
     assert(svc.xemCauHinh(P.mbManager).suaDuoc === false, 'QL xem, không sửa');
     assert(loi(() => svc.xemCauHinh(P.lrTeacher))?.status === 403, 'GV xem → 403');
     assert(loi(() => svc.luuCauHinh(P.mbManager, 'nguyen_nhan', { duLieu: themNghe(), tuPhienBan: 0 }))?.status === 403, 'QL lưu → 403');

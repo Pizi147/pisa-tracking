@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_b69f95c5-7172-4282-9a88-722f81904d0a` (26/12 tối nén 8 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N513** · **Đợt 54** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N516** · **Đợt 54** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -23,10 +23,10 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Việc dở, theo thứ tự
 
-1. **Lượt 1 XONG, vào main 26/12 18:30 (#3578, `4e7ab8832`):** 39a-1, 39b-1, 39g, 49a. Check 9.826 phép đạt.
-2. **Lượt 2, phiên cloud đang chạy:** Đợt 52 (`claude/dot-52-loi-nho`), 39b-3 (`claude/dot-39b-3-quay-lai-hoc`), 49b (`claude/dot-49b-chuong-duyet`), 39a-2, 39b-2. PR nháp về thì rà theo dòng "PTA khi nhận PR" ở `loi-giao-39.md` hoặc kế hoạch của đợt, gộp từng cái; 39b-3 thêm `/code-review high` và thử trên bản chép (K22). Nhiều PR về cùng lúc thì gộp chung một nhánh, một lượt check như #3578.
-3. **Trên máy, agent của phiên PTA (N512), mỗi cái một worktree cùng tên:** 40b-1 (`phong/dot-40b-1-khoi-phuc`), Đợt 51 (`phong/dot-51-ai-lam-gi`), 50a-1 (`phong/dot-50a-1-may-chu`). Xong thì PTA rà, check, mở PR, gộp; `node_modules` là junction, gỡ bằng `cmd /c rmdir`.
-4. **Lượt 3 trở đi, chưa mở:** 39a-3, 39c (sau 39a-2, 39b-2) rồi theo bảng. Chủ SP điều khiển từ xa thì app không cho mở phiên cloud: làm bằng agent trên máy, nhiều nhất ba cái cùng lúc (RAM). Đợt 53 đủ kế hoạch (`2026-12-26-dot-53/ke-hoach.md`): 53a làm ngay, 53b sau lượt 2, 53c sau 40b-2, 39a-3, 39c, 53d sau Đợt 44. Lượt 2 đã có PR #3581 (52) và nhánh 39b-3: ghép ở `phong/gop-52-39b3`, worktree `gop-2`, đang rà và thử bản chép.
+1. **Lượt 1 (#3578) và phần lớn lượt 2 (#3586, `484c19e63`, 26/12 22 giờ) đã vào main**: 39a-1, 39a-2, 39b-1, 39b-3, 39b-4, 39g, 40b-1, 40b-2, 49a, 49b, 51, 52, 53a, 53e, nút phẳng N515. Check 9.954 phép đạt.
+2. **39b-2** (PR #3588 từ cloud): rà ra tám lỗi, agent đang ghép và sửa ở worktree `dot-39b-2`, nhánh `phong/dot-39b-2-ghep`, kèm thử Hoàn tác trên bản chép. Xong thì ghép `phong/dot-50a-1-may-chu` (worktree `dot-50a-1`, đã rà, đã so bản chép 0 khác), một lượt check, một PR, gộp; đóng #3588.
+3. **Đợt tới chủ SP dán ở account khác (N514)**: 39c đã đưa. Khi mục 2 vào main thì đưa 39a-3, 53b (`2026-12-26-sau-v75/loi-giao-luot-3.md`) và 50a-2 (`2026-12-26-chuong-trinh-tu-do/loi-giao.md`). Đưa thẳng khối chữ trong chat. Máy giữ việc rà, thử bản chép, ghép, check. Đừng làm trùng phần đã đưa (Đợt 51 bị làm hai lần vì vậy).
+4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
 6. **Luật "ba vai chỉ soi lần đầu" (N494)** mới có ở `plan.md`. Sửa K10 trong `CLAUDE.md`, C23 và tệp nhớ `quy-trinh-lam-viec.md` thì chế độ tự động đã chặn một lần: hỏi chủ SP rồi mới sửa.
 7. Khi mọi đợt sắp lên web đã vào main: lượt 2 của Đợt 48 (`2026-12-26-giam-doc-turso/ke-hoach.md` mục 6). **35b và 35d phải lên web cùng lần.**

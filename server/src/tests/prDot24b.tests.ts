@@ -139,8 +139,8 @@ export async function runPrDot24bTests(t: any) {
     for (const f of ['server/src/cases/hanChuyenLop.ts', 'server/src/worklist/mywork.ts']) assert(!/caseTopicLabel\([^)]*\)+ : 'Case'/.test(doc(f)), `${f}: Case chưa có kỹ năng → "Nhận Case Case"`);
     assert(/v\.chu\.endsWith\('Case'\) \? nhan\.replace\(\/\^Case \?\/, ''\)/.test(doc('web/src/modules/fasttrack/MockDetailPage.tsx')), '"Còn lại" của lượt Test: "Xác nhận Case" + "Case R"');
     assert(/it\.group === 'mgmt' && it\.classCode && it\.hocVienLienQuan\) return \[tenViec\(tenTrongDong\(it\)\)\]/.test(doc('web/src/modules/congViec/DanhSachViec.tsx')), 'ô HV đã là tên HV → ô chi tiết ghi tên việc');
-    assert(/const nhom = v\.nhom && dich\(v\.nhom\)/.test(doc('web/src/modules/yThuc/DongYt31.tsx')), 'nhóm vi phạm ở tab Ý thức');
-    for (const f of ['ClassYThucCard', 'StudentYThucSection']) assert(/const gopTen = \(ds: readonly string\[\]\) => \[\.\.\.ds\.map\(dichDu\)/.test(doc(`web/src/modules/yThuc/${f}.tsx`)), `${f}: cột Vi phạm của lịch sử`);
+    assert(/const TenVpDu = [^\n]*dichDu\(x\.nhom\)/.test(doc('web/src/modules/yThuc/TangViPham.tsx')), 'nhóm vi phạm ở tab Ý thức');
+    assert(/const gopTen = \(ds: readonly string\[\]\) => \[\.\.\.ds\.map\(dichDu\)/.test(doc('web/src/modules/yThuc/TangViPham.tsx')), 'cột Vi phạm của lịch sử (đợt 40b: hai hồ sơ dùng chung)');
   });
 
   check('24B-20 · Chữ xuống dòng không để lại "·" cuối dòng: đầu cột Nhận xét chung (Theo dõi Báo cáo PH), chip SOS ở Tổng kết FT', () => {

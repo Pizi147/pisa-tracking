@@ -180,7 +180,7 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     assert(one('SELECT ghi_nhan_luc = created_at AS b FROM violations WHERE id = ?', sau).b === 1 && xu.lanCuaViecXong(sid)?.id === r.id, 'tự ghi không khép đợt mới');
     xoaNho(); assert(gv.xemGiaoViec(gvcn, 'xu_ly', sid).moTa?.noiDung === 'HV đã cam kết làm bài', 'việc xong: chữ GVCN của lần');
     const tr = em(); xuLy(tr, [ghi(tr)], { note: '' });
-    assert(/^\*\*RP 1\.1\*\* · 1 vi phạm · \d\d\/\d\d$/.test(gv.xemGiaoViec(gvcn, 'xu_ly', tr).moTaTuDong ?? ''), 'để trống Mô tả cho TVV → việc xong vẫn có câu lập sẵn (N251, một dòng N313)');
+    assert(/^\*\*RP 1\.1\*\* · 1 vi phạm · \d\d\/\d\d$/m.test(gv.xemGiaoViec(gvcn, 'xu_ly', tr).moTaTuDong ?? ''), 'để trống Mô tả cho TVV → việc xong vẫn có câu lập sẵn (N251, một dòng N313)');
     conn.prepare("UPDATE violations SET ghi_nhan_luc = '2099-01-01T00:00:00.000Z' WHERE id = ?").run(sau);
     assert(xu.lanCuaViecXong(sid) === null, 'ghi nhận ở form = đợt sau');
     const e2 = em(), a = ghi(e2), dx = xu.deXuat(gvcn, e2, { kind: 'wl_3', violationIds: [a], note: 'Vi phạm nặng, đề nghị Head duyệt' }); xoaNho();
@@ -198,7 +198,8 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     assert(!/ngayTh\b|ChonNguoi|ONgay|performedOn|Ghi chú xử lý/.test(x) && x.includes("t('Mô tả cho TVV')"), 'bỏ Ngày / Người, nhãn Mô tả cho TVV');
     assert(/const tuyenVe = [^\n]*quaHeadDuyet\(tuyenPanel, d\.qlApThang \? null : soNgayQl, /.test(x), 'Tuyến theo bậc đang chọn, cả khi áp thẳng');
     assert(x.includes('!chiGhi && (') && /const tuyenXl: Tuyen \| null = xl && !d\.tuyen && vpTich\.length/.test(x), 'chỉ còn vi phạm đã ghi nhận: không báo trống, vẫn có Tuyến');
-    assert(/nut: d\.canManage && !x\.chiNhac/.test(doc('web/src/modules/yThuc/StudentYThucSection.tsx')) && /cuoi: d\.canManage && g\.ghi\.length/.test(doc('web/src/modules/yThuc/ClassYThucCard.tsx')), 'nút Xử lý theo quyền, không ở nhắc nhở');
+    /* Đợt 40b: luật nút ở `nutLichSu` (shared, phép 40b-6): không quyền hoặc nhắc nhở thì không có nút Xử lý. */
+    assert(doc('web/src/modules/yThuc/TangViPham.tsx').includes('nutLichSu(x, conXuLyDuoc([x], x.id), canManage)') && ['StudentYThucSection', 'ClassYThucCard'].every((f) => doc(`web/src/modules/yThuc/${f}.tsx`).includes('canManage={d.canManage}')), 'nút Xử lý theo quyền, không ở nhắc nhở');
     assert(x.includes('daSua={!!moTa.trim() || anh.coAnh}'), 'bấm Thôi rồi Đóng còn chữ → vẫn hỏi (K5)');
     assert(/some\(\(id\) => !con\.has\(id\)\)\) \{ setChon\([^\n]*gv\.reload\(\); \}/.test(x), 'vi phạm bị xoá khi form mở → Mô tả lập sẵn đọc lại');
   });

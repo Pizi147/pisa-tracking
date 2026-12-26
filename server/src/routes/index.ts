@@ -125,7 +125,7 @@ import { canHoTroLop } from '../classes/canHoTro.ts';
 import * as thongTinLopSvc from '../classes/thongTinLop.ts';
 import * as xoaKetThucLopSvc from '../classes/xoaKetThucLop.ts';
 import * as suaCaLopSvc from '../classes/suaCaLop.ts';
-import * as monDangKySvc from '../fasttrack/monDangKy.ts';
+import * as hoanTacMonSvc from '../fasttrack/hoanTacMon.ts';
 import * as doiLoTrinhSvc from '../fasttrack/doiLoTrinh.ts';
 import * as xoaHocVienSvc from '../students/xoaHocVien.ts';
 import * as xoaTaiKhoanSvc from '../platform/xoaTaiKhoan.ts';
@@ -253,7 +253,7 @@ api.use((req, _res, next) => {
 /*
  * N198 (chủ SP 10/12): MỘT cổng cho mọi đường GHI vào một lượt (`/attempts/:id/…` — điểm, xoá / huỷ điểm, dời, "-", bỏ kỹ năng, hạn, khôi phục): lượt của
  * lộ trình FT đã kết thúc → 403 trừ Head / Quản trị. Phối hợp SOS (việc theo Case, không sửa MT) không qua cổng. Đường theo body (`/ke-hoach-test/dot`,
- * `/thi-lai`, Xếp hàng loạt) chặn trong hàm nghiệp vụ (`luuDot`, `thiLai`) — cùng `chanLuotLtDong`.
+ * Xếp hàng loạt) chặn trong hàm nghiệp vụ (`luuDot`, `thiLai`) — cùng `chanLuotLtDong`.
  * N363: đường chỉ ghi điểm (`DUONG_DIEM`: điểm, nhận xét ô, huỷ / khôi phục điểm) mở thêm cho GV, GVCN của lớp ghi trên lượt.
  */
 const DUONG_DIEM = /^\/attempts\/[^/]+\/(scores\/[^/]+(\/phu-trach)?|skills\/[^/]+\/huy-diem)\/?$/i;
@@ -1282,18 +1282,6 @@ api.post('/attempts/:id/skills/:skill/huy-diem', requireAuth, wrap((req) => {
     typeof req.body?.lyDo === 'string' ? req.body.lyDo : null);
 }));
 
-/** PR-XLMT (T37 "ép vào đợt trùng"): Quản lý cho thi lại kỹ năng đã có điểm — xoá ô (lịch sử giữ), đặt tuần mới. */
-api.post('/ke-hoach-test/thi-lai', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  const b = req.body ?? {};
-  const periodId = toInt(b.periodId);
-  if (!periodId) throw badRequest('Cần chọn tuần thi lại.');
-  return keHoachSvc.thiLai(principalOf(req), {
-    attemptId: toInt(b.attemptId) ?? 0, skills: Array.isArray(b.skills) ? b.skills.map(String) : [],
-    periodId, lyDo: String(b.lyDo ?? ''), force: b.force === true,
-  });
-}));
-
 api.post('/attempts/:id/deadline', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return attemptSvc.setDeadlineOverride(principalOf(req), pInt(req, 'id'),
@@ -1756,6 +1744,8 @@ api.get('/violations/similar', requireAuth, wrap((req) => {
     defaultSkill: violationSvc.defaultSkillFor(p, lop),
     /* PR-F (F1): form ghi có nút "Lưu và xử lý" khi người ghi là GVCN của em. */
     laGvcn: gvcn === p.userId,
+    /* Đợt 40b: ô "Đề xuất nâng bậc" chỉ cho người không tự quyết được bậc. */
+    deXuatDuoc: !accessSvc.canManageDiscipline(p, studentId),
     /* K5-47: form chọn môn theo chương trình lớp em đang học (`monViPham`). */
     chuongTrinh: lop ? regularSvc.programmeOfClass(lop)?.code ?? null : null,
   };
@@ -1767,6 +1757,7 @@ api.post('/violations', requireAuth, wrap((req) => {
   return violationSvc.recordViolation(principalOf(req), {
     studentId: toInt(b.studentId) ?? 0, category: b.category, categories: Array.isArray(b.categories) ? b.categories : undefined, skills: Array.isArray(b.skills) ? b.skills : undefined, ten: b.ten ?? null, description: b.description, occurredOn: b.occurredOn ?? null,
     skill: 'skill' in b ? (b.skill ?? null) : undefined, idempotencyKey: b.idempotencyKey ?? null, cycleId: toInt(b.cycleId) ?? null,
+    deXuatNangBac: b.deXuatNangBac === true,
   });
 }));
 /** PR-LUI-a1: một vi phạm cho nhiều học viên (≤ 8 mỗi lô) HOẶC nhiều vi phạm cho một học viên. Cả lần lưu một giao dịch (Đợt 28d); lỗi từng em trả về `loi`. */
@@ -1777,6 +1768,7 @@ api.post('/violations/nhieu', requireAuth, wrap((req) => {
   return violationSvc.recordViolations(principalOf(req), {
     studentIds: Array.isArray(b.studentIds) ? b.studentIds.map((x: unknown) => toInt(x) ?? 0) : [],
     lines: Array.isArray(b.lines) ? b.lines : [], moTaRieng: b.moTaRieng ?? null, idempotencyKey: String(b.idempotencyKey ?? ''), cycleId: toInt(b.cycleId) ?? null,
+    deXuatNangBac: b.deXuatNangBac === true,
   });
 }));
 /** LG-12: GVCN "Không xử lý" vi phạm được yêu cầu (lý do ≥ 8 ký tự, gửi người ghi) · Hoàn tác. Quyền như Xác nhận xử lý. */
@@ -1818,6 +1810,7 @@ api.patch('/violations/:id', requireAuth, wrap((req) => {
     categories: Array.isArray(b.categories) ? b.categories : undefined, skills: Array.isArray(b.skills) ? b.skills : undefined,
     occurredOn: 'occurredOn' in b ? (b.occurredOn ?? null) : undefined, chiNhac: typeof b.chiNhac === 'boolean' ? b.chiNhac : undefined,
     capNhatLuc: typeof b.capNhatLuc === 'string' ? b.capNhatLuc : undefined,   // N205 A04: phiên bản lúc mở form — lệch → 409
+    deXuatNangBac: typeof b.deXuatNangBac === 'boolean' ? b.deXuatNangBac : undefined,
   });
 }));
 /** XOÁ THẲNG (rulebook v3, V11′–V14′): không lý do, không "đánh dấu không chính xác". Trả số biện pháp đã bị gỡ vi phạm này. */
@@ -2484,8 +2477,10 @@ api.post('/cycles/:id/mon-dang-ky', requireAuth, wrap((req) => {
   const b = (req.body ?? {}) as Record<string, any>;
   if (!('monDangKy' in b)) throw badRequest('Thiếu môn học — gửi danh sách môn (null = đủ môn).');
   if (!b.xemTruoc) maybeSimulateSaveFailure();
-  return monDangKySvc.apMonDangKy(principalOf(req), pInt(req, 'id'), b.monDangKy, { xemTruoc: b.xemTruoc === true });
+  return hoanTacMonSvc.doiMonCoHoanTac(principalOf(req), pInt(req, 'id'), b.monDangKy, { xemTruoc: b.xemTruoc === true });
 }));
+/** Đợt 52: Hoàn tác lần đổi môn { dao } — bài, Case, tín hiệu, việc về y như trước; đã có thay đổi sau đó thì 409. */
+api.post('/cycles/:id/mon-dang-ky/hoan-tac', requireAuth, wrap((req) => hoanTacMonSvc.hoanTacMon(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dao)));
 
 /** LO-TRINH-THEO-HV (chủ SP 11/11): đổi lộ trình của em { route, lyDo? } — lịch MT theo lộ trình mới, lượt có điểm giữ; trả tóm tắt + `dao` (Hoàn tác). */
 api.post('/cycles/:id/lo-trinh', requireAuth, wrap((req) => {
@@ -2584,8 +2579,10 @@ api.post('/students/:id/de-xuat-chuyen-lop', requireAuth, wrap((req) => {
 /** Đổi Target: có hiệu lực từ ngày ghi trở đi, KHÔNG chấm lại các lượt đã chốt. */
 api.post('/cycles/:id/target-revision', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return cycleSvc.reviseTarget(principalOf(req), pInt(req, 'id'), req.body ?? {});
+  return cycleSvc.doiTargetCoHoanTac(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
+/** Đợt 52: Hoàn tác lần đổi Target { dao }. */
+api.post('/cycles/:id/target-revision/hoan-tac', requireAuth, wrap((req) => cycleSvc.hoanTacTuanBatDau(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dao)));
 
 /*
  * "GHI NHẬN NHANH CỦA GIÁO VIÊN" ĐÃ BỎ HẲN Ở VÒNG 4 — cùng với khu "Điểm chính thức".
@@ -3813,7 +3810,7 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
     if (r.failed.length) throw badRequest(r.failed[0].message);
     return r;
   }
-  return studentSvc.transferStudent(principalOf(req), sid, Number(toClassId),
+  return trangThaiHvSvc.xepLopCoHoanTac(principalOf(req), sid, Number(toClassId), () => studentSvc.transferStudent(principalOf(req), sid, Number(toClassId),
     effectiveDate ?? demoToday(), reason ?? '', {
       note: handoverNote ?? null,
       noNote: noHandoverNote === true,
@@ -3821,7 +3818,7 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
       nguoiNhan: nguoiNhan ?? null,
       mucTieu: mucTieu === undefined || mucTieu === null ? null : Number(mucTieu),
       thangThi: thangThi ?? null,
-    });
+    }));
 }));
 
 /** Q3: danh sách chi nhánh + lớp chuyển đến cho panel Chuyển lớp — không lộ học viên lớp khác. */

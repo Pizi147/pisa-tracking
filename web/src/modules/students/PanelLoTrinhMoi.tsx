@@ -212,7 +212,7 @@ export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true }: { bt: TrangTh
   const loiMon = mon?.length === 0 ? t('Chọn ít nhất một môn.') : null;
   const loiSoMt = khac ? null : loiSoMtCua(soMt);   // N329: lộ trình "Khác" không có lịch MT — không hỏi Số lượng MT
   const loiTg = boTarget ? null : loiTargetCua(tg);
-  const loiLop = lopKhac && !lopMoiId ? t('Chọn lớp') : xem.data?.loi && !loiTen && !loiMon ? xem.data.loi : null;
+  const loiLop = lopKhac && !lopMoiId ? t('Chọn lớp') : xem.data?.loi && !loiTen && !loiMon ? dich(xem.data.loi) : null;
   const lyDoTat = loiTen ?? loiMon ?? loiTg ?? loiSoMt ?? (loiLop ? (lopKhac ? t('Chọn lớp để lưu') : r === 'RF' ? t('Chọn lớp RF để lưu') : t('Chọn lớp đúng loại để lưu')) : null);
   const hen = batDau !== 'ngay' ? batDau : null;
   const tenLt = khac ? ten.trim() || t('Khác') : r ?? '';

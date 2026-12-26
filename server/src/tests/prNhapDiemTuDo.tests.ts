@@ -65,14 +65,14 @@ export async function runPrNhapDiemTuDoTests(t: YThucTestKit) {
   const o = (aid: number, s: string) => one('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?', aid, s);
   const banMo = (aid: number) => all(`SELECT * FROM ket_qua_huy WHERE attempt_id = ? AND loai = 'huy_diem' AND khoi_phuc_luc IS NULL`, aid);
 
-  /** Mọi nguồn đếm "còn phải nhập" (Review Focus 1) — số ô (lượt, kỹ năng) đang nợ ở từng nguồn. */
+  /** 39a-2: bài L thi tuần này thành việc Chấm Test từ tuần sau, nên `viecHv` hỏi theo ngày tuần sau. Mọi nguồn đếm "còn phải nhập" (Review Focus 1) — số ô (lượt, kỹ năng) đang nợ ở từng nguồn. */
   const nguonNo = (aid: number, sid: number, skill: string) => {
     xoaNho();
     const r = {
       scoreDebt: debt.scoreDebtCells(QL, HN, null, [lop]).filter((c: any) => c.attemptId === aid && c.skill === skill).length,
       myPending: ((attempts.listAttempts(gvL, { studentId: sid, chiDangHoc: true, chiConO: true }).rows as any[])
         .find((x) => x.id === aid)?.myPendingDetail ?? []).filter((c: any) => c.skill === skill).length,
-      viecHv: (lopViec.nhapDiemTheoEm(gvL, [lop], HN, () => lop).get(sid)?.kyNang ?? []).filter((k: string) => k === skill).length,
+      viecHv: (lopViec.nhapDiemTheoEm(gvL, [lop], W1S, () => lop).get(sid)?.kyNang ?? []).filter((k: string) => k === skill).length,
       lichTest: cham.lichTest(QL, pid(WS), null, HN, { classId: lop }).tongQuan.conPhaiCham as number,
     };
     xoaNho();
