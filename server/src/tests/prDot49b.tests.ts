@@ -85,6 +85,12 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     bang([thay(head.userId, id), thay(head2.userId, id)], [1, 1], 'chuông của hai Head');
     const m = mocTin(); assert(taoThe(loai, e) === null && mocTin() === m, 'gửi lần hai ra thêm tin');
   });
+  check('D49b-5 · một người được gán GĐCN trước rồi Head, chi nhánh còn Head khác → vẫn nhận tin', () => {
+    const r = mot("SELECT id FROM roles WHERE key = 'manager'").id;
+    conn.prepare("INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) VALUES (?, ?, ?, 'active', '2099-01-01T00:00:00.000Z')").run(gdcn.userId, r, cn); xoaNho();
+    const e = emMoi(), id = taoThe('xin_y_kien', e)!;
+    assert(nhan(id).includes(gdcn.userId) && nhan(id).includes(head2.userId), JSON.stringify(nhan(id)));
+  });
   check('D49b-5 · thẻ kiểu nhắc không gửi tin', () => {
     const e = emMoi(), m = mocTin();
     for (const l of (dm.LOAI_YEU_CAU as string[]).filter((x) => dm.LOAI_YC_META[x].kieuNut === 'nhac')) taoThe(l, e, { nguoiXin: null });

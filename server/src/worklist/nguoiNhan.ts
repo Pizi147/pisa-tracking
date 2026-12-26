@@ -110,8 +110,8 @@ export function nguoiVaoLop(lopId: number, cn: number | null): Map<number, boole
 }
 /** Người giữ vai Head / GĐCN / Quản trị (còn hiệu lực) — việc của họ không là việc "GV" ở Tổng quan / Công việc "Của GV". 0 câu thêm (cùng tập `giuVai`). */
 export const nguoiQuanLy = (): Set<number> => new Set(giuVai().filter((x) => x.k === 'manager' || x.k === 'branch_director' || x.k === 'system_admin').map((x) => x.u));
-/** Người giữ vai `vai` gán ĐÚNG chi nhánh `cn` — 0 câu (cùng tập `giuVai`). */
-const nguoiO = (vai: string, cn: number | null | undefined): number[] => (cn ? [...new Set(giuVai().filter((x) => x.k === vai && x.b === cn).map((x) => x.u))] : []);
+/** Người giữ vai `vai` gán ĐÚNG chi nhánh `cn` — 0 câu (cùng tập `giuVai`). Một người giữ cả Head và GĐCN: hỏi vai nào cũng có (`headGdcnO` chỉ giữ vai gán trước). */
+export const nguoiO = (vai: string, cn: number | null | undefined): number[] => (cn ? [...new Set(giuVai().filter((x) => x.k === vai && x.b === cn).map((x) => x.u))] : []);
 /** N173 (chủ SP 08/12): Admin chi nhánh (`office_admin`) gán ĐÚNG chi nhánh `cn` — theo dõi mặc định việc vận hành lớp (`theoDoiMacDinh`). 0 câu (cùng tập `giuVai`). */
 export const adminO = (cn: number | null | undefined): number[] => nguoiO('office_admin', cn);
 /** N470: BPXL gán ĐÚNG chi nhánh `cn` (Lead BPXL toàn hệ thống không vào) — theo dõi mặc định Xếp lịch MT. 0 câu. */

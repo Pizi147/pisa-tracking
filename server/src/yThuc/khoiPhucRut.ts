@@ -13,7 +13,7 @@ import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { conflict, forbidden, nowIso } from '../util.ts';
 import { dongDotXuLyCu } from '../worklist/giaoViec.ts';
 import { canManageDiscipline, chanLanLoTrinhCu, laLanLoTrinhCu, studentCtx } from './access.ts';
-import { nguoiNhanTin } from './nhacNho.ts';
+import { nguoiNhanTin, tinViPhamMoi } from './nhacNho.ts';
 import { chotHanXuLy, trangThaiYThuc } from './trangThai.ts';
 import { addHistory, violationsByIds, type ViolationView } from './violations.ts';
 import { baoKhiGhiViPham } from './xuLy.ts';
@@ -51,13 +51,14 @@ export function khoiPhucRut(p: Principal, id: number): { ok: true; violation: Vi
       { bang: 'violations', dk: 'id = ?', args: [id], k: 'sua' },
       { bang: 'notifications', dk: 'dedup_key = ?', args: [`yt-bat-buoc:${sid}:${demoToday()}`], k: 'ca' },
       { bang: 'notifications', dk: 'dedup_key = ?', args: [tinRut], k: 'sua' },
+      { bang: 'notifications', dk: 'dedup_key = ?', args: [`vp-cn:[${id}]`], k: 'ca' },
     ], () => {
       if (!conn.prepare(`UPDATE violations SET chi_nhac = ?, rut_luc = NULL, khoi_phuc_luc = ?, updated_at = ?, han_xu_ly = NULL WHERE id = ? AND rut_luc = ?`)
         .run(nhac ? 1 : 0, luc, luc, id, r.rut_luc).changes) throw conflict(DA_KHOI_PHUC);
       conn.prepare('DELETE FROM notifications WHERE dedup_key = ? AND read_at IS NULL').run(tinRut);
       xoaNho();
       const trang = trangThaiYThuc([sid]), nhan = nguoiNhanTin([sid]);
-      baoKhiGhiViPham(p, trang.get(sid)!, r.ten, nhan.get(sid)?.giu ?? null, truoc.soBatBuoc > 0);
+      if (!baoKhiGhiViPham(p, trang.get(sid)!, r.ten, nhan.get(sid)?.giu ?? null, truoc.soBatBuoc > 0)) tinViPhamMoi([id], { chiGvcn: true, boi: p.userId, trang, nhan });   // N503: GVCN phải quyết như vi phạm mới
       chotHanXuLy([sid], { trang, nhan });
     });
     luuGhiDao(conn, { loai: LOAI, bang: 'violations', id, nguoi: p.userId, ghi: g });

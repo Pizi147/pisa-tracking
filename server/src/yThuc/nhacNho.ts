@@ -101,6 +101,7 @@ type Dong = { id: number; sid: number; cid: number | null; lop: string | null; c
  * TRONG tx, sau khi ghi cả lượt và chốt hạn: một lượt ghi → mỗi người nhận MỘT tin cho mỗi lớp (nhiều HV: "n HV", mở tab Ý thức của lớp).
  *   · GVCN (chưa có → Head), N503: vi phạm còn chờ người đó quyết → tin việc. HV Tạm dừng, vi phạm đã tự vào lần xử lý: không. `daBao`: HV vừa có tin "Cần xử lý".
  *   · TVV, N301: tin để biết. Trùng người với dòng trên (Head làm thay cả hai) → chỉ tin việc.
+ * `chiGvcn`: chỉ tin việc, vi phạm trở lại chờ GVCN quyết (việc Trao đổi với PH của lần đã huỷ, của nhắc nhở cũ không chặn tin).
  * Người ghi (`boi`: người vừa đổi nhắc nhở thành vi phạm) không tự nhận. `lai`: vi phạm vừa được Hoàn tác / khôi phục → tin chưa đọc đã gỡ trở lại; tin còn (đã đọc) thì thôi. `khoa`: khoá gửi của lần lưu nhiều HV.
  */
 export function tinViPhamMoi(ids: readonly number[], o: { lai?: boolean; chiGvcn?: boolean; boi?: number; trang?: ReadonlyMap<number, EmYThuc>; nhan?: NguoiNhanTin; daBao?: ReadonlySet<number>; khoa?: string } = {}): void {
@@ -108,7 +109,7 @@ export function tinViPhamMoi(ids: readonly number[], o: { lai?: boolean; chiGvcn
   const ds = db().prepare(`SELECT v.id, v.student_id AS sid, v.class_id AS cid, c.code AS lop, v.category, v.nhom_ds, v.ten AS ten_vp, v.description AS mo_ta, v.chi_nhac AS nhac, v.reported_by AS ghi, g.full_name AS ghi_ten, s.full_name AS ten,
         v.phan_hoi_ngay AS phan_hoi, v.reported_on >= ?3 AS tu_moc, EXISTS (SELECT 1 FROM violations t WHERE t.idempotency_key >= ?2 || ':' AND t.idempotency_key < ?2 || ';' AND t.id NOT IN (SELECT value FROM json_each(?1))) AS noi
       FROM violations v JOIN students s ON s.id = v.student_id LEFT JOIN users g ON g.id = v.reported_by LEFT JOIN classes c ON c.id = v.class_id
-      WHERE v.id IN (SELECT value FROM json_each(?1)) AND ${CHUA_VAO_VIEC} ORDER BY v.id`).all(json, o.khoa ?? null, CHO_MAI_TU_NGAY_GHI) as Dong[];
+      WHERE v.id IN (SELECT value FROM json_each(?1)) AND ${o.chiGvcn ? 'v.rut_luc IS NULL' : CHUA_VAO_VIEC} ORDER BY v.id`).all(json, o.khoa ?? null, CHO_MAI_TU_NGAY_GHI) as Dong[];
   if (!ds.length) return;
   const sids = [...new Set(ds.map((r) => r.sid))];
   const nhan = o.nhan ?? nguoiNhanTin(sids), trang = o.trang ?? trangThaiYThuc(sids, demoToday());
@@ -153,6 +154,7 @@ function noiTinLoTruoc(u: number, r0: Dong, khoa: string, rs: readonly Dong[]): 
 /**
  * Tin chưa đọc mà MỌI vi phạm của nó đã hết việc → gỡ, một câu cho cả hai loại. TVV: đã xoá / rút / thành nội dung việc Trao đổi với PH (việc đó có tin riêng).
  * GVCN: đã xoá / rút / ghi nhận / vào lần xử lý (`phan_hoi_ngay`, hoặc trạng thái vừa tính `trang` không còn chờ).
+ * Vi phạm máy rút được khôi phục vẫn giữ `phan_hoi_ngay` cũ nhưng lại chờ GVCN quyết: còn việc hay không do `trang` nói.
  * shortcut: vi phạm bị một lần xử lý bỏ ra chỉ nhận ra ở lượt của chính HV đó; tin nhiều HV có thể còn tới khi đọc — tính thêm trạng thái các HV khác của tin nếu cần.
  */
 function goTinViPham(nhanTin: NguoiNhanTin, trang?: ReadonlyMap<number, EmYThuc>): void {
@@ -160,6 +162,6 @@ function goTinViPham(nhanTin: NguoiNhanTin, trang?: ReadonlyMap<number, EmYThuc>
   const het = [...(trang?.values() ?? [])].flatMap((em) => [...em.viPham].filter(([, x]) => !conCho(x)).map(([id]) => id));
   const cau = (khoa: string, con: string) => `SELECT n.id FROM ${TIN_CUA(khoa)} WHERE n.read_at IS NULL AND NOT EXISTS (SELECT 1 FROM ${VP_CUA_TIN(khoa)} JOIN violations v ON v.id = j.value WHERE ${con})`;
   db().prepare(`DELETE FROM notifications WHERE id IN (${cau(KHOA_TVV, CHUA_VAO_VIEC)}
-      UNION ALL ${cau(KHOA_GVCN, `v.phan_hoi_ngay IS NULL AND v.rut_luc IS NULL AND v.chi_nhac = 0 AND v.id NOT IN (${DS_JSON})`)})`)
+      UNION ALL ${cau(KHOA_GVCN, `(v.phan_hoi_ngay IS NULL OR v.khoi_phuc_luc IS NOT NULL) AND v.rut_luc IS NULL AND v.chi_nhac = 0 AND v.id NOT IN (${DS_JSON})`)})`)
     .run(ai(nhan.map((x) => x.tvv)), ai(nhan.map((x) => x.giu)), JSON.stringify(het));
 }

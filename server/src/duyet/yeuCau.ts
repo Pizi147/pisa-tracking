@@ -31,7 +31,7 @@ import { duongTinViec, type LoaiTheoDoi } from '../worklist/giaoViec.ts';
 import { latestAttempts } from '../worklist/danhGia.ts';
 import { diemTuEval } from '../worklist/diemDong.ts';
 import { diemHvKhiKiem } from '../worklist/metrics.ts';
-import { headCua as headNhan, headGdcnO } from '../worklist/nguoiNhan.ts';
+import { headCua as headNhan, nguoiO } from '../worklist/nguoiNhan.ts';
 import { CHUA_KIP_CHUYEN } from '../classes/lenhChuyen.ts';
 import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 
@@ -333,7 +333,7 @@ export const vaiHeThong = (cn: readonly (number | null)[], quyen: readonly strin
 function nguoiTraLoi(r: any): { ai: 'Head' | 'người giao'; den: number[] } {
   if (choNguoiGiao(r)) return { ai: 'người giao', den: [Number(JSON.parse(r.du_lieu).nguoiGiao)] };
   return { ai: 'Head', den: [...new Set(cnCuaThe(r).flatMap((cn) => {
-    const ds = headGdcnO(cn).filter((x) => x.k === 'manager').map((x) => x.u);
+    const ds = nguoiO('manager', cn);
     return ds.length ? ds : [headNhan(cn)].filter((x): x is number => x != null);
   }))] };
 }

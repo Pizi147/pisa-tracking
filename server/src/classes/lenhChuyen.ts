@@ -17,7 +17,7 @@ import { xepTin } from '../../../shared/domain/tinChuong.ts';
 import { chotYeuCau, taoYeuCau, vaiHeThong } from '../duyet/yeuCau.ts';
 import { applyTransition } from './transition.ts';
 import { apDungMotDong, huongChuyenMotEm, lopDichHopLe, nguoiNhanGoiY } from './luatLoTrinh.ts';
-import { headCua as headNhan, headGdcnO, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
+import { headCua as headNhan, nguoiO, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { cuoiKhoaTheoHocVien, dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import { LOI_KHAC_CHI_NHANH, dongBoTuLenh } from './loTrinhTiep.ts';
@@ -1022,7 +1022,7 @@ const lopCn = (id: number): number | null => (db().prepare('SELECT branch_id AS 
 /** Người nhận tin về một lệnh: người ra lệnh; N334: lệnh tự duyệt = người gửi đề xuất + Head của lớp nguồn (chưa Head nào biết em sẽ chuyển). */
 function nguoiNhanTinLenh(l: any): number[] {
   if (!l.tu_duyet) return [l.nguoi_ra_lenh];
-  const cn = lopCn(l.lop_nguon_id), head = headGdcnO(cn).filter((x) => x.k === 'manager').map((x) => x.u);
+  const cn = lopCn(l.lop_nguon_id), head = nguoiO('manager', cn);
   return [...new Set([l.nguoi_ra_lenh as number, ...(head.length ? head : [headNhan(cn)].filter((x): x is number => x != null))])];
 }
 /** Người ra lệnh biết lệnh nào bị huỷ / chưa chuyển được (dedup theo lệnh: quét lại không nhắc lần hai). */

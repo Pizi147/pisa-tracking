@@ -578,8 +578,9 @@ export function editViolation(p: Principal, id: number, patch: {
       /* Thành nhắc nhở: gỡ hạn xử lý đã chốt (chưa phản hồi) — nhắc nhở ngoài cửa trạng thái nên `chotHanXuLy` không tự gỡ. */
       .prepare(`UPDATE violations SET ten = ?, description = ?, category = ?, nhom_ds = ?, skill = ?, ky_nang_ds = ?, occurred_on = ?, chi_nhac = ?, de_xuat_nang_bac = ?, updated_at = ?,
                   han_xu_ly = CASE WHEN ? = 1 AND phan_hoi_ngay IS NULL THEN NULL ELSE han_xu_ly END,
-                  rut_luc = CASE WHEN ? = 0 THEN NULL ELSE rut_luc END WHERE id = ? AND COALESCE(updated_at, created_at) = ?`)   // N125: vi phạm máy rút đổi lại thành vi phạm thường = ghi lại → tính
-      .run(ten, moTa, ...cotViPham(categories), ...cotViPham(skills), occurredOn, chiNhac ? 1 : 0, deXuat ? 1 : 0, banSau, chiNhac ? 1 : 0, chiNhac ? 1 : 0, id, ban).changes) {
+                  khoi_phuc_luc = CASE WHEN ? = 0 AND rut_luc IS NOT NULL THEN ? ELSE khoi_phuc_luc END,
+                  rut_luc = CASE WHEN ? = 0 THEN NULL ELSE rut_luc END WHERE id = ? AND COALESCE(updated_at, created_at) = ?`)   // N125: vi phạm máy rút đổi lại thành vi phạm thường = ghi lại → tính; N499 ④: hạn đếm từ hôm nay
+      .run(ten, moTa, ...cotViPham(categories), ...cotViPham(skills), occurredOn, chiNhac ? 1 : 0, deXuat ? 1 : 0, banSau, chiNhac ? 1 : 0, chiNhac ? 1 : 0, luc, chiNhac ? 1 : 0, id, ban).changes) {
       throw conflict(VUA_SUA_VP, banMoiVp(loadRow(id)));
     }
     ghiLaiMoTa?.();

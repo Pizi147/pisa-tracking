@@ -187,6 +187,23 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     const k = em(sid).viPham.get(v);
     assert(k.t === 'can_xu_ly' && k.han === han, `bắt buộc: ${JSON.stringify(k)} / ${han}`);
   });
+  check('40b-4f · Khôi phục khi chưa tới mức bắt buộc: GVCN một tin Vi phạm mới, TVV không; Hoàn tác thì gỡ; GVCN tự khôi phục, nhắc nhở cũ: không tin', () => {
+    const { sid, v } = daRut(), kc = `vp-cn:[${v}]`, truoc = JSON.stringify(tinKhoa(kc)), tvv0 = mot('SELECT COUNT(*) n FROM notifications WHERE user_id = ?', tvv.userId).n;
+    khoiPhuc(gvbm, v);
+    const ds = tinKhoa(kc);
+    assert(em(sid).soBatBuoc === 0 && ds.length === 1 && ds[0].user_id === gvcn.userId && ds[0].read_at === null && JSON.stringify(ds) !== truoc, `tin GVCN: ${JSON.stringify(ds)}`);
+    assert(mot('SELECT COUNT(*) n FROM notifications WHERE user_id = ?', tvv.userId).n === tvv0, 'TVV có tin');
+    hoanTac(gvbm, v);
+    assert(JSON.stringify(tinKhoa(kc)) === truoc, 'Hoàn tác chưa trả tin');
+    khoiPhuc(gvcn, v);
+    assert(JSON.stringify(tinKhoa(kc)) === truoc, 'GVCN tự khôi phục mà có tin');
+  });
+  check('40b-4g · sửa thẳng vi phạm máy rút thành vi phạm thường: hạn cũng đếm từ hôm nay, không quá hạn ngay', () => {
+    const { sid, v } = daRut();
+    conn.prepare('UPDATE violations SET occurred_on = ?1, reported_on = ?1, han_xu_ly = ?1 WHERE id = ?2').run(addDays(TODAY, -12), v); xoaNho();
+    viol.editViolation(gvbm, v, { chiNhac: false }); xoaNho();
+    assert(cot(v, 'rut_luc') === null && cot(v, 'khoi_phuc_luc') !== null && em(sid).viPham.get(v).han >= TODAY, `${JSON.stringify(em(sid).viPham.get(v))}`);
+  });
   check('40b-4b · quyền: người ghi còn dạy, GVCN, Head, Admin được; người ghi đã thôi dạy, GV khác, TVV, BPXL, GVCN lớp khác, Head chi nhánh khác → 403, dòng không đổi; lộ trình cũ 403', () => {
     const { sid, v } = daRut();
     const co = (p: any): boolean => { xoaNho(); return !!xu.yThucHocVien(p, sid).dongThoiGian.find((x: any) => x.loai === 'vi-pham' && x.id === v)?.coTheKhoiPhuc; };
