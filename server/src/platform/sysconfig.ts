@@ -3,6 +3,7 @@ import {
   ATTEMPT_KIND_SHORT, MA_CHUONG_TRINH_MOI, MON_GOP, MT_TOI_DA, PERMISSIONS, QUYEN_SUY_RA_GV, RATIO_PASS_THRESHOLD, ROUTES as BUILTIN_ROUTES, ROUTE_NAME, docLichMt,
   khoaMonNhap, laChuongTrinhGoc, SO_BAI_GOC, laNgay, lichMtGoc, lyDoCamVai, laMonRieng, maMonRieng, nhanBaiThuong, programmeOf, docBaiTest, dsBai, ghiBaiTest, hangLuot, type BaiTest,
 } from '../../../shared/domain/index.ts';
+import { createHash } from 'node:crypto';
 import { badRequest, canXacNhan, chuTuDo, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { clearScoringModeCache } from '../fasttrack/skillSchedule.ts';
 import { can, require_, type Principal } from '../permissions.ts';
@@ -97,6 +98,7 @@ export function listProgrammes(p: Principal) {
   /* Số lớp (lộ quy mô, PR-Dọn quét #10) chỉ ở bản Quản trị; Quản lý xem cấu hình không có. */
   const laQt = can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true });
   const conn = db();
+  const dau = new Map(laQt ? (conn.prepare(CAU_DAU).all() as any[]).map((r) => [r.code as string, bamDau(r)]) : []);
   return (conn.prepare('SELECT * FROM programmes ORDER BY code').all() as any[]).map((r) => ({
     code: r.code, name: r.name, weeks: r.weeks, scoringMode: r.scoring_mode, status: r.status,
     skills: (conn.prepare('SELECT skill FROM programme_skills WHERE programme_code = ? ORDER BY seq')
@@ -111,12 +113,19 @@ export function listProgrammes(p: Principal) {
     /* MON-CT-1311: Môn khoá (FT, Pre FOU) → lý do hiện tại ô; null = Quản trị sửa được. */
     khoaMon: lyDoKhoaMon(r.code, r.scoring_mode),
     ...(laQt ? {
+      dau: dau.get(r.code),
       coLop: !!conn.prepare('SELECT 1 FROM classes WHERE programme_code = ? LIMIT 1').get(r.code),
       /* Chỉ lớp ĐANG CHẠY — lớp đã kết thúc không còn chịu ảnh hưởng gì của cấu hình. */
       lopDangChay: (conn.prepare("SELECT COUNT(*) n FROM classes WHERE programme_code = ? AND status = 'active'").get(r.code) as any).n,
     } : {}),
   }));
 }
+
+/** Dấu bản của một chương trình: mọi ô màn Quản trị gửi lại khi lưu. Lệch = người khác vừa sửa. */
+const CAU_DAU = `SELECT code, name, weeks, status, nguong_dat, lap_moi_tuan, bao_cao_ph_tu, bai_test, (SELECT json_group_array(kind || study_week) FROM (SELECT kind, study_week FROM programme_checkpoints WHERE programme_code = p.code ORDER BY kind)) moc,
+  (SELECT json_group_array(skill) FROM (SELECT skill FROM programme_skills WHERE programme_code = p.code ORDER BY seq, skill)) mon FROM programmes p`;
+const bamDau = (r: unknown): string => createHash('sha1').update(JSON.stringify(r ?? null)).digest('hex').slice(0, 16);
+const dauCt = (conn: any, code: string): string => bamDau(conn.prepare(`${CAU_DAU} WHERE code = ?`).get(code));
 
 /**
  * SỬA CHƯƠNG TRÌNH — không thêm mã mới (K1-48).
@@ -150,7 +159,16 @@ export function saveProgramme(p: Principal, input: {
   apCho?: unknown;
   /** Đợt 50b-2: hộp đang sửa (`so-tuan` · `moc` · `nguong`): áp cả ô này cho lớp đang chạy dù chương trình không đổi (lần trước chỉ áp lớp mở sau). */
   o?: unknown;
-}): { ok: true; dao?: number; lop?: number } {
+  /** Dấu bản lúc mở ô (`listProgrammes`). Có gửi mà lệch → 409: màn gửi lại cả dòng, lưu tiếp là đè bản người khác vừa lưu. */
+  dau?: unknown;
+}): { ok: true; dao?: number; lop?: number; dau?: string } {
+  const dauCu = input.taoMoi || input.dau == null ? null : String(input.dau);
+  const kq = luuChuongTrinh(p, input, () => {
+    if (dauCu !== null && dauCt(db(), String(input.code ?? '').trim().toUpperCase()) !== dauCu) throw loi(409, 'Chương trình vừa được người khác sửa, tải lại rồi sửa tiếp.');
+  });
+  return dauCu === null ? kq : { ...kq, dau: dauCt(db(), String(input.code).trim().toUpperCase()) };
+}
+function luuChuongTrinh(p: Principal, input: Parameters<typeof saveProgramme>[1], kiemDau: () => void): { ok: true; dao?: number; lop?: number } {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị hệ thống sửa được chương trình.');
   const conn = db();
   const code = String(input.code ?? '').trim().toUpperCase();
@@ -166,6 +184,7 @@ export function saveProgramme(p: Principal, input: {
 
   const had = conn.prepare('SELECT * FROM programmes WHERE code = ?').get(code) as any;
   if (!had) throw badRequest('Không có chương trình này — thêm mới bằng "+ Chương trình".');
+  kiemDau();
   /* OV-11b (QT-7, "Sửa sau khi lưu" 13/10): chương trình Quản trị tạo, chưa có lớp nào → sửa như lúc tạo (thêm / bỏ Progress, Số tuần ↔ Liên tục). */
   if (!laChuongTrinhGoc(code) && !conn.prepare('SELECT 1 FROM classes WHERE programme_code = ? LIMIT 1').get(code)) return taoChuongTrinh(p, code, input, had);
   /* Cách chấm không đổi sau khi tạo (đổi là đổi ý nghĩa mọi điểm đã nhập). Môn: MON-CT-1311 — `monSuaDuoc`. */
@@ -173,6 +192,7 @@ export function saveProgramme(p: Principal, input: {
   const khongTest = had.lap_moi_tuan === 0;
   if (![undefined, null, 'sau', 'chay'].includes(input.apCho as any)) throw badRequest('Yêu cầu không hợp lệ');
   const chay = input.apCho === 'chay';
+  if (chay && scoring !== 'ratio') throw badRequest('Yêu cầu không hợp lệ');   // FT theo lộ trình, không có gì để áp
   /* Đợt 50b-2 (chốt 26/12): đổi kiểu Mốc Test khi đã có lớp chỉ áp cho lớp mở sau. */
   const kieu = kieuMoc(had.lap_moi_tuan), kieuMoi = kieuMocVao(input, kieu);
   if (kieuMoi !== kieu) {
@@ -229,12 +249,13 @@ export function saveProgramme(p: Principal, input: {
     ...(['so-tuan', 'moc', 'nguong'] as const).filter((x) => x === input.o)]);
   const luu = () => {
     const conn = db();   // kết nối của giao dịch gộp
+    kiemDau();   // hai người bấm Lưu cùng lúc: người sau thấy bản người trước ở đây
     /*
      * Cách chấm quyết định hạn chấm của từng môn, và câu trả lời đó được nhớ lại theo lớp
      * để danh sách không phải hỏi từng dòng. Sửa chương trình thì bỏ hết phần đã nhớ.
      */
     clearScoringModeCache();
-    if (doiDai || doiMoc) chupLopChuaCo(conn, code, cu);
+    if (doiDai || doiMoc || chay) chupLopChuaCo(conn, code, cu);
     conn.prepare('UPDATE programmes SET name=?, weeks=?, scoring_mode=?, status=?, nguong_dat=?, lap_moi_tuan=?, bao_cao_ph_tu=?, bai_test=? WHERE code=?')
       .run(name, weeks, scoring, status, nguong, lap, bcPhTu, baiTest, code);
     const monCu = doiMon ? boMonHien(conn, code) : null;

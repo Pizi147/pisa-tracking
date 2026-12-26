@@ -5,7 +5,7 @@ import { BAI_CHO_DOI_SQL, doiBaiTheoMoc, doiViecTheoMoc } from '../classes/sched
 import { taoBaiThuongMacDinh } from '../normal/regular.ts';
 import { huyLuotChuaDiem } from '../fasttrack/mt0.ts';
 import { capNhatConOCho, capNhatConOChoLop } from '../fasttrack/conOCho.ts';
-import { ghiSoLuot, ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
+import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { clearScoringModeCache } from '../fasttrack/skillSchedule.ts';
 import { xaMoc } from '../cases/sosAuto.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
@@ -53,22 +53,30 @@ export function tinhLop(l: DongLop, moi: CauHinhCt, nhom: ReadonlySet<NhomO>, na
   let ds = cu;
   if (nhom.has('moc')) {
     const khoa = (b: BaiTest) => khoaBai(b.k, b.so);
-    const giuTuan = (o: BaiTest, b: BaiTest, tran = Infinity) => (qua(o.tuan) || qua(b.tuan) || b.tuan! >= tran ? o.tuan : b.tuan);
-    const ghep = (o: BaiTest, b: BaiTest, tuan: number | undefined, headDat: boolean): BaiTest => {
-      const x = { ...b, tuan, ten: coDiem.has(khoa(b)) ? o.ten : b.ten };
-      if (!headDat && tuan !== o.tuan && W(o.tuan) && W(tuan)) ra.doi.push({ b: x, tu: W(o.tuan)!, sang: W(tuan)! });
-      return x;
-    };
-    const cuoiCu = cu.find((b) => b.k === 'final'), cuoiMoi = moi.bai.find((b) => b.k === 'final')!, headCuoi = l.final_week_override;
-    const cuoi = cuoiCu ? ghep(cuoiCu, cuoiMoi, headCuoi ? cuoiMoi.tuan : giuTuan(cuoiCu, cuoiMoi), !!headCuoi) : cuoiMoi;
-    const tran = headCuoi ?? cuoi.tuan!;   // không bài nào đứng cùng tuần hay sau bài cuối của lớp
-    ds = [];
-    for (const b of moi.bai) {
-      if (b.k === 'final') continue;
-      const o = cu.find((x) => khoa(x) === khoa(b)), head = b.k === 'progress' && !!l.progress_week_override;
-      if (o) ds.push(ghep(o, b, head ? b.tuan : giuTuan(o, b, tran), head));
-      else if (!qua(b.tuan) && b.tuan! < tran) { ds.push(b); ra.them.push(khoa(b)); }
+    /* Mỗi bài: `o` = chính bài đó ở lớp (không có = bài mới thêm), `head` = tuần Head đặt riêng. Tuần cũ hoặc tuần mới đã qua: giữ tuần cũ, bài mới thì lớp không nhận. */
+    const hang = moi.bai.flatMap((b) => {
+      const o = cu.find((x) => khoa(x) === khoa(b)), head = b.k === 'progress' ? l.progress_week_override : b.k === 'final' ? l.final_week_override : null;
+      if (!o && b.k !== 'final' && qua(b.tuan)) return [];
+      return [{ b, o, head, tuan: o && !head && (qua(o.tuan) || qua(b.tuan)) ? o.tuan : b.tuan }];
+    });
+    /* Có bài đứng lại thì bài kề nó có thể trùng tuần hoặc nhảy lên trước: bài mới thôi thêm, bài vừa dời về tuần cũ, tới khi tuần của lớp tăng dần. */
+    for (let vuong = true; vuong;) {
+      vuong = false;
+      for (let i = 1; i < hang.length && !vuong; i++) {
+        const doiMot = [hang[i], hang[i - 1]];
+        if ((doiMot[0].head ?? doiMot[0].tuan!) > (doiMot[1].head ?? doiMot[1].tuan!)) continue;
+        const them = doiMot.find((x) => !x.o && x.b.k !== 'final'), lui = doiMot.find((x) => !x.head && x.o?.tuan && x.tuan !== x.o.tuan);
+        if (them) hang.splice(hang.indexOf(them), 1); else if (lui) lui.tuan = lui.o!.tuan; else continue;
+        vuong = true;
+      }
     }
+    ds = hang.map(({ b, o, head, tuan }) => {
+      const x = { ...b, tuan, ten: o && coDiem.has(khoa(b)) ? o.ten : b.ten };
+      if (!o && b.k !== 'final') ra.them.push(khoa(b));
+      if (o && !head && tuan !== o.tuan && W(o.tuan) && W(tuan)) ra.doi.push({ b: x, tu: W(o.tuan)!, sang: W(tuan)! });
+      return x;
+    });
+    const cuoi = ds.pop()!;   // `kiemBai`: bài cuối luôn đứng cuối
     for (const o of cu) {
       if (o.k === 'final' || moi.bai.some((b) => khoa(b) === khoa(o))) continue;
       if (qua((o.k === 'progress' ? l.progress_week_override : null) ?? o.tuan)) { ds.push(o); continue; }   // lớp đã qua bài này: giữ cả bài
@@ -80,8 +88,8 @@ export function tinhLop(l: DongLop, moi: CauHinhCt, nhom: ReadonlySet<NhomO>, na
     ra.sau.tuan_cuoi_khoa = cuoi.tuan ?? null;
     ra.sau.bai_test = ghiBaiTest([...ds, ...daBo]);
   }
-  /* Số tuần của lớp không ngắn hơn bài muộn nhất lớp còn giữ. */
-  ra.sau.so_tuan = Math.max((nhom.has('so-tuan') ? moi.weeks : l.so_tuan) ?? 0, ...ds.map((b) => b.tuan ?? 0), l.final_week_override ?? 0, ra.sau.progress_week_override ?? 0);
+  /* Số tuần của lớp không ngắn hơn bài muộn nhất lớp còn giữ. Chỉ sửa Đạt từ thì đứng yên. */
+  if (nhom.has('so-tuan') || nhom.has('moc')) ra.sau.so_tuan = Math.max((nhom.has('so-tuan') ? moi.weeks : l.so_tuan) ?? 0, ...ds.map((b) => b.tuan ?? 0), l.final_week_override ?? 0, ra.sau.progress_week_override ?? 0);
   return ra;
 }
 
@@ -203,7 +211,9 @@ function hoanTacGop(p: Principal, daoVao: unknown): { ok: true; code: string } {
       clearScoringModeCache();
       daoLai(conn, g, p.userId);
       for (const id of lop) if (luot.length) ghiSoTheoLop(id);
-      ghiSoLuot(cua('assessment_attempts', 'tao').flatMap((m) => m.truoc.map((d) => d.__r as number)));
+      /* Bài vừa thêm bị xoá: xoá luôn dòng sổ. Số bài dùng lại được, để dòng cũ thì bài tạo sau nhận nhầm hạn gốc. */
+      const boBai = cua('assessment_attempts', 'tao').flatMap((m) => m.truoc.map((d) => d.__r as number));
+      if (boBai.length) conn.prepare(`DELETE FROM nghia_vu WHERE khoa IN (SELECT n.khoa FROM json_each(?) j JOIN nghia_vu n ON n.khoa >= 'bai:' || j.value || ':' AND n.khoa < 'bai:' || j.value || ';')`).run(JSON.stringify(boBai));
       writeAudit({ actorUserId: p.userId, action: 'programme_undone', entityType: 'programmes', entityLabel: code });
     });
   } catch (e: any) {

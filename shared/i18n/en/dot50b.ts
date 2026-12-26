@@ -17,6 +17,7 @@ export const EN_DOT50B = {
   'Tên bài lặp chỉ dùng cho Mốc Test lặp mỗi n tuần.': 'A repeating test name is only for tests that repeat every n weeks.',
   'Chương trình có sẵn giữ kiểu Mốc Test.': 'Built-in programmes keep their type of test schedule.',
   'Đổi kiểu Mốc Test chỉ áp cho lớp mở sau.': 'A new type of test schedule applies only to classes opened later.',
+  'Chương trình vừa được người khác sửa, tải lại rồi sửa tiếp.': 'Someone else just changed this programme. Reload, then edit again.',
   'Đổi Môn áp cho mọi lớp, lưu riêng với ô khác.': 'Changing skills applies to every class. Save it separately.',
   'Chỉ người vừa lưu hoàn tác được.': 'Only the person who just saved can undo.',
   'Đã quá {n} phút, sửa trực tiếp ở bảng Chương trình.': 'More than {n} minutes have passed. Edit the Programmes table directly.',
@@ -39,5 +40,9 @@ export const EN_DOT50B = {
   'Bài đã có điểm tính lại đạt, chưa đạt.': 'Pass or not is recalculated for tests with scores.',
   'Đã lưu {ten}, áp cho {n} lớp đang chạy': 'Saved {ten}, applied to {n} running classes',
   'Học viên đã có bài này rồi. Đổi tuần thay vì xếp mới.': 'This student already has this test. Change its week instead of adding a new one.',
+  '{ten} {phanTram}% — bổ trợ miễn phí {soBuoi} buổi · Mini Test hạn {ngay}': '{ten} {phanTram}% — free extra class, {soBuoi} sessions · Mini Test due {ngay}',
+  '{ten} {phanTram}% — bạn ghi kết quả từng kỳ và Mini Test (hạn {ngay}).': '{ten} {phanTram}% — you record each period result and the Mini Test (due {ngay}).',
+  '{ten} {phanTram}% — Mini Test hạn {ngay}.': '{ten} {phanTram}% — Mini Test due {ngay}.',
+  '{ten} {phanTram}% — bổ trợ miễn phí': '{ten} {phanTram}% — free extra class',
   'Bài {ten} chưa làm': '{ten}: not yet taken',
 } satisfies Record<string, Dich>;

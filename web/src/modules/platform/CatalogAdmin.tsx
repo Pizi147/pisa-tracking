@@ -16,7 +16,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 type RouteRow = { code: string; name: string; note: string | null; seq: number; status: string; inUse: number; lichMt: number[]; lopDangChay: number };
 type Programme = {
   code: string; name: string; weeks: number | null; scoringMode: string; status: string;
-  skills: string[]; checkpoints: { kind: string; studyWeek: number }[]; nguongDat: number | null; lopDangChay: number;
+  skills: string[]; checkpoints: { kind: string; studyWeek: number }[]; nguongDat: number | null; lopDangChay: number; dau?: string;
   /** OV-6b2: liên tục — Checkpoint mỗi n tuần · `goc` = chương trình có sẵn (cách chấm khoá) · `coLop` = đã có lớp (độ dài khoá). */
   lapMoiTuan: number | null; goc: boolean; coLop: boolean;
   /** Đợt 50a: `lapMoiTuan` 0 = không có Test; ngày bật Báo cáo PH hằng tháng (null = tắt), chỉ có ở chương trình không có Test. */
@@ -234,6 +234,7 @@ function fCua(d: Dong, suaCauTruc: boolean) {
     tenLap: ct?.tenLap ?? ATTEMPT_KIND_SHORT.checkpoint,
     mt: d.loai === 'ft' ? d.lt.lichMt.map(String) : [],
     conDung: d.loai === 'moi' || conDung(d),
+    dau: ct?.dau,   // bản lúc mở ô: người khác lưu trước thì máy chủ báo, không đè
   };
 }
 type FormCt = ReturnType<typeof fCua>;
@@ -263,7 +264,7 @@ function yeuCauLuu(d: Dong, f: FormCt): [string, Record<string, unknown>] {
   const cauTruc = f.khongTest ? { weeks: f.lienTuc ? null : soTuan, lapMoiTuan: 0, baoCaoPh }  : f.lienTuc ? { nguongDat, weeks: null, lapMoiTuan: Number(f.lap), tenLap: f.tenLap }
     : { ...(thuong ? { nguongDat } : {}), weeks: soTuan, lapMoiTuan: null, bai: f.bai.map((b) => ({ k: b.k, so: b.so, ten: b.ten, tuan: Number(b.tuan) })) };
   if (d.loai === 'moi') return ['/admin/programmes', { taoMoi: true, code: f.ma, name: f.ten, skills: f.mon, scoringMode: 'ratio', status: trangThai, ...cauTruc }];
-  return ['/admin/programmes', { code: d.ct.code, name: f.ten, status: trangThai, ...(suaMon ? { skills: f.mon } : {}), ...cauTruc }];
+  return ['/admin/programmes', { code: d.ct.code, dau: f.dau, name: f.ten, status: trangThai, ...(suaMon ? { skills: f.mon } : {}), ...cauTruc }];
 }
 
 /**
@@ -315,7 +316,7 @@ function useFormCt(d: Dong) {
   /** Gửi dòng; lỗi máy chủ có `details.o` → báo dưới đúng ô (chữ đã gõ giữ nguyên) rồi ném lại cho nơi gọi. */
   const gui = async (them: Record<string, unknown> = {}) => {
     const [duong, than] = yeuCauLuu(d, f);
-    try { return await api.put<{ dao?: number; lop?: number }>(duong, { ...than, ...them }); } catch (e) {
+    try { return await api.put<{ dao?: number; lop?: number; dau?: string }>(duong, { ...than, ...them }); } catch (e) {
       const o = e instanceof ApiError ? (e.details?.o as string | undefined) : undefined;
       if (o && NHAN_O[o]) { lf.bam(); setLoiMay({ khoa: o, nhan: NHAN_O[o], lyDo: (e as Error).message }); }
       throw e;
@@ -634,7 +635,7 @@ function OCt({ d, o, mat, onDaLuu }: { d: DongCo; o: TruongO; mat: ReactNode; on
         onDaLuu();
         const [duong, than] = yeuCauLuu(d, truoc.current), ten = d.loai === 'ft' ? tenDong(d) : kyHieuLop(d.ct.code, null) ?? d.ct.code;
         toast.hoanTac(kq?.lop ? t('Đã lưu {ten}, áp cho {n} lớp đang chạy', { ten, n: kq.lop }) : t('Đã lưu {ten}', { ten }), async () => {
-          try { await (kq?.dao ? api.post('/admin/programmes/hoan-tac', { dao: kq.dao }) : api.put(duong, than)); onDaLuu(); toast.push('ok', t('Đã hoàn tác')); } catch (e) { toast.push('error', (e as Error).message); }
+          try { await (kq?.dao ? api.post('/admin/programmes/hoan-tac', { dao: kq.dao }) : api.put(duong, { ...than, dau: kq?.dau })); onDaLuu(); toast.push('ok', t('Đã hoàn tác')); } catch (e) { toast.push('error', (e as Error).message); }
         }, { key: `ct:${khoaDong(d)}:${o}` });
       }}>
       <div className="[&>*>.label]:sr-only"><TruongCt o={o} form={form} /></div>
@@ -648,13 +649,13 @@ function CongTacConDung({ d, onDaLuu }: { d: DongCo; onDaLuu: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const bat = conDung(d);
-  const dat = async (gt: boolean, hoanTac: boolean) => {
-    const f = { ...fCua(d, coCauTruc(d)), conDung: gt };
+  const dat = async (gt: boolean, hoanTac: boolean, dau?: string) => {
+    const f = { ...fCua(d, coCauTruc(d)), conDung: gt, ...(hoanTac ? { dau } : {}) };
     const [duong, than] = yeuCauLuu(d, f);
-    await api.put(duong, than);
+    const kq = await api.put<{ dau?: string }>(duong, than);
     onDaLuu();
     if (!hoanTac) toast.hoanTac(gt ? t('Đã bật lại {ten}', { ten: tenDong(d) }) : t('Đã ngừng dùng {ten}', { ten: tenDong(d) }),
-      async () => { try { await dat(!gt, true); toast.push('ok', t('Đã hoàn tác')); } catch (e) { toast.push('error', (e as Error).message); } }, { key: `ct-dung:${khoaDong(d)}` });
+      async () => { try { await dat(!gt, true, kq?.dau); toast.push('ok', t('Đã hoàn tác')); } catch (e) { toast.push('error', (e as Error).message); } }, { key: `ct-dung:${khoaDong(d)}` });
   };
   return (
     <button type="button" role="switch" aria-checked={bat} disabled={busy} aria-label={`${t('Còn dùng')} · ${tenDong(d)}: ${bat ? t('Có') : t('Không')}`}
