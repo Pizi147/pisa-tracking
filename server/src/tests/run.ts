@@ -10709,6 +10709,9 @@ await runPrDot39eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 46: lỗi có sẵn quanh Công việc (Head của lớp đang học, bước báo PH của HV chưa có TVV, lọc, tìm). */
 const { runPrDot46Tests } = bocTep('prDot46', await import('./prDot46.tests.ts'));
 await runPrDot46Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 47a (N499, N500): bỏ việc Nhập điểm MT cũ, Báo cáo PH quá hạn; tin cũ chỉ để đọc. */
+const { runPrDot47aTests } = bocTep('prDot47a', await import('./prDot47a.tests.ts'));
+await runPrDot47aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* GIAM-DOC-TURSO (26/12): đọc ít dòng, kết quả giữ nguyên; log mỗi lời gọi có số đo Turso. */
 const { runPrGiamDocTursoTests } = bocTep('prGiamDocTurso', await import('./prGiamDocTurso.tests.ts'));
 await runPrGiamDocTursoTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);

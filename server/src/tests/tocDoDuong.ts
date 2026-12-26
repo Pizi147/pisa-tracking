@@ -140,7 +140,7 @@ export const DUONG_DO: MucDo[] = [
   /* N141 (v34): hộp chọn người — chỉ gọi khi mở hộp; một lần dựng "Tất cả" + hai câu danh sách người. Lead TVV: xem TVV đội. */
   { trang: 'Công việc · chọn người', vai: ['QL', 'QT', 'GDCN', 'LEADTVV'], url: '/my-work/nguoi-chon' },
   /* N154 PR2: hộp Đổi người của việc tính lúc đọc — chỉ gọi khi bấm tên người phụ trách (người hiện tại + ứng viên). */
-  { trang: 'Công việc · đổi người việc tính', vai: ['QL', 'QT'], url: '/ghi-de/mt_cu?khoa=lich-su:{lopFT}' },
+  { trang: 'Công việc · đổi người việc tính', vai: ['QL', 'QT'], url: '/ghi-de/khai_bac?khoa=khai_bac:{lopFT}' },
   /* Đợt 3 · Việc 8: khuôn dòng nhắc theo khoá (mở panel Khai bậc / Kỳ vọng / Theo dõi BC đợt / Chưa có người). */
   { trang: 'Công việc · khuôn dòng nhắc', vai: ['QL', 'QT'], url: '/giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}' },
   { trang: 'Công việc CX', vai: ['CX'], url: '/my-work?nguoi=tat-ca&branchId={cn}' },
@@ -634,7 +634,7 @@ export const DUONG_DO: MucDo[] = [
  */
 export const TRAN: Record<string, number> = {
   'QL /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 15, 'QT /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 15,   // Đợt 3 · Việc 8: đo 5 (QL, QT)
-  'QL /ghi-de/mt_cu?khoa=lich-su:{lopFT}': 21, 'QT /ghi-de/mt_cu?khoa=lich-su:{lopFT}': 21,   // N154 PR2: đo 11 · 11 (hộp Đổi người — nạp vai từng ứng viên) → max(đo + 10, ⌈đo × 1,3⌉)
+  'QL /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 21, 'QT /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 21,   // N154 PR2: đo 11 · 11 (hộp Đổi người — nạp vai từng ứng viên) → max(đo + 10, ⌈đo × 1,3⌉)
   /* LOC-TVV (28/11): TVV mặc định lọc em của mình (+1 câu em của TVV: 19, bỏ lọc 18) · quá hạn TVV 8 → 9 · CX + ô chọn TVV 22 → 24 · Head chọn TVV 21 ·
      lưới lớp lọc TVV 12 → 14 (TVV 12) → đo + 10. */
   'TVV /cham/lich-test?tvv=all': 28, 'QL /cham/lich-test?tvv={tvv}': 31, 'CX /cham/lich-test?tvv={tvv}': 31, 'QL /cham/lich-test/qua-han?tvv={tvv}': 19,
@@ -1522,7 +1522,7 @@ export const TRAN: Record<string, number> = {
  */
 export const TRAN_DONG: Record<string, number> = {
   'QL /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12, 'QT /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12,   // Đợt 3 · Việc 8: đo 2 (QL, QT)
-  'QL /ghi-de/mt_cu?khoa=lich-su:{lopFT}': 30, 'QT /ghi-de/mt_cu?khoa=lich-su:{lopFT}': 30,   // N154 PR2: đo 15 · 15 dòng
+  'QL /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30, 'QT /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30,   // N154 PR2: đo 15 · 15 dòng
   'QL /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3162,   // B2-14 (TURSO-5): URL trang gửi, đo 2432
   'GVCN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3187,   // B2-14 (TURSO-5): URL trang gửi, đo 2451
   'GVBM /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3187,   // B2-14 (TURSO-5): URL trang gửi, đo 2451

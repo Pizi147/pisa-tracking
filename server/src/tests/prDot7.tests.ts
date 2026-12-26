@@ -1,6 +1,6 @@
 /**
  * Đợt 7 (22/12, N287 ③ phần còn lại): giao / theo dõi được BẤT KÌ AI ở mọi loại việc — dòng nhắc MT có khuôn (Theo dõi · Mô tả · Nhật ký), Nhập điểm giao bất kì ai,
- * Nhập MT cũ, Bình luận Theo dõi BC đợt. Mỗi ca ghi trong một giao dịch rồi cuộn lại (`thu`).
+ * Bình luận Theo dõi BC đợt. Mỗi ca ghi trong một giao dịch rồi cuộn lại (`thu`).
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
 
@@ -35,7 +35,6 @@ export async function runPrDot7Tests(t: YThucTestKit) {
      ORDER BY rp.week_start DESC, a.id LIMIT 1`, lop);
   /** Dựng một dòng của loại (trong giao dịch của ca) → khoá + lộ trình mong đợi; `mo` = dòng có ở Công việc của Head. */
   const DUNG: Record<string, () => { key: string; cy: number | null; mo: boolean }> = {
-    mt_cu: () => ({ key: `lich-su:${mot(`SELECT id FROM classes WHERE id IN (SELECT class_id FROM assessment_attempts WHERE lich_su = 1) ORDER BY id LIMIT 1`)?.id ?? 3}`, cy: null, mo: true }),
     mt_thi: () => {
       const a = mtCo();
       conn.prepare(`UPDATE learning_cycles SET exam_date = date(?, '-1 day'), thi_that_ngay = NULL, thi_that_khong_thi = 0, outcome_score = NULL WHERE id = ?`).run(a.w, a.cy);
@@ -60,7 +59,7 @@ export async function runPrDot7Tests(t: YThucTestKit) {
     },
   };
 
-  check('Dot7-1 · dòng nhắc MT (5 loại): Head thêm người theo dõi chi nhánh khác → người đó thấy ở Đang theo dõi (mở panel của việc), khuôn chỉ xem, sửa Mô tả 403; người ngoài 403', () => {
+  check('Dot7-1 · dòng nhắc MT (4 loại): Head thêm người theo dõi chi nhánh khác → người đó thấy ở Đang theo dõi (mở panel của việc), khuôn chỉ xem, sửa Mô tả 403; người ngoài 403', () => {
     for (const [loai, dung] of Object.entries(DUNG)) thu(() => {
       const { key, cy, mo } = dung();
       const it = viecMt(key);
@@ -78,10 +77,10 @@ export async function runPrDot7Tests(t: YThucTestKit) {
       assert(ma(() => td.themTheoDoiKhoa(xa, loai, key, { userIds: [ngoai.userId] })) === 403, `${loai}: người theo dõi thêm được người khác`);
       const d = (td.nhomTheoDoiViec(xa) as any[]).flatMap((g) => [...g.mo, ...g.vuaXong]).find((x: any) => x.khoa === key);
       assert(d && d.loai === loai && d.tieuDe && d.trangThai === (mo ? 'mo' : 'xong'), `${loai}: Đang theo dõi sai: ${JSON.stringify(d)}`);
-      /* Panel của việc mở từ Đang theo dõi: dòng Công việc của việc (Lịch MT cần lộ trình; Nhập MT cũ cần lớp). */
-      assert(d.viec?.key === key && d.viec.group === 'missing_data' && d.viec.mine === false && (loai === 'mt_cu' ? !!d.viec.classId : d.viec.cycleId === cy && d.studentId),
+      /* Panel của việc mở từ Đang theo dõi: dòng Công việc của việc (Lịch MT cần lộ trình). */
+      assert(d.viec?.key === key && d.viec.group === 'missing_data' && d.viec.mine === false && d.viec.cycleId === cy && d.studentId,
         `${loai}: Đang theo dõi thiếu dòng việc để mở panel: ${JSON.stringify(d)}`);
-      if (loai !== 'mt_cu') assert(!d.tieuDe.includes(d.studentName), `${loai}: tên việc lưu kèm tên HV: ${d.tieuDe}`);
+      assert(!d.tieuDe.includes(d.studentName), `${loai}: tên việc lưu kèm tên HV: ${d.tieuDe}`);
       td.suaMoTaKhoa(head, loai, key, { moTa: 'Ghi chú Đợt 7', moTaCu: null });
       xoaNho();
       assert(td.docKhoiKhoa(xa, loai, key).moTa?.noiDung === 'Ghi chú Đợt 7', `${loai}: người theo dõi không thấy Mô tả`);
@@ -94,7 +93,6 @@ export async function runPrDot7Tests(t: YThucTestKit) {
   const sd: any = await import('../worklist/scoreDebt.ts');
   const perm: any = await import('../permissions.ts');
   const cham: any = await import('../cham/canCham.ts');
-  const dl: any = await import('../cham/diemTheoLuot.ts');
   const rg: any = await import('../normal/regular.ts');
   const mv: any = await import('../worklist/moViec.ts');
   const { demoToday } = await import('../demoConfig.ts');
@@ -254,54 +252,6 @@ export async function runPrDot7Tests(t: YThucTestKit) {
     xoaNho();
     assert(luu(la) === 403, 'người không liên quan: 403');
     assert(luu(xa) === 200, 'người được giao lưu điểm lớp thường được');
-  }));
-
-  check('Dot7-3 · Head giao Nhập MT cũ cho GV chi nhánh khác → người đó mở trang Điểm theo lớp đúng lượt MT của lớp, nhập ô MT cũ (ô lượt thường / lớp khác 403); người theo dõi chỉ xem; người ngoài 403; Hoàn tác về như cũ', () => thu(() => {
-    const head = P.mbManager;
-    const LUOT_CU = `SELECT a.id AS aid, a.class_id AS cid, a.attempt_no AS so, k.skill AS kn FROM assessment_attempts a JOIN classes c ON c.id = a.class_id
-        JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 AND k.sit_status != 'cancelled' AND k.skill IN ('listening', 'reading')
-       WHERE a.lich_su = ? AND a.kind = 'mock' AND a.status = 'planned' AND c.status = 'active' AND c.branch_id = (SELECT branch_id FROM classes WHERE id = ?)
-         AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.skill = k.skill) ORDER BY a.id LIMIT 1`;
-    const mb = mot(`SELECT c.id FROM classes c JOIN assessment_attempts a ON a.class_id = c.id WHERE a.lich_su = 1 AND a.kind = 'mock' AND a.status = 'planned' AND c.status = 'active'
-        AND c.branch_id IN (SELECT branch_id FROM user_roles WHERE user_id = ?) ORDER BY c.id LIMIT 1`, head.userId)?.id;
-    assert(mb, 'seed: cần lớp FT có lượt MT cũ ở chi nhánh của Head');
-    const o = mot(LUOT_CU.replace('c.branch_id = (SELECT branch_id FROM classes WHERE id = ?)', 'c.id = ?'), 1, mb);
-    assert(o, 'seed: lượt MT cũ còn ô trống L / R');
-    const key = `lich-su:${o.cid}`;
-    const thuong = mot(LUOT_CU.replace('c.branch_id = (SELECT branch_id FROM classes WHERE id = ?)', 'c.id = ?'), 0, o.cid);
-    const lopKhac = mot(LUOT_CU.replace('c.branch_id = (SELECT branch_id FROM classes WHERE id = ?)', 'c.id != ?'), 1, o.cid);
-    const xa = taiKhoan('giaomtcu7', 'teacher', 'CP'), xem = taiKhoan('tdmtcu7', 'teacher', 'CP'), ngoai = taiKhoan('ngmtcu7', 'teacher', 'CP');
-    const quyen = (q: any, c: any) => perm.scoreEditPath(q, c.cid, c.kn, { lich_su: c === thuong ? 0 : 1, kind: 'mock', id: c.aid });
-    const bang = (q: any) => dl.bangTheoLuot(q, o.cid, `mt:${o.so}`);
-    const oLuoi = (b: any) => (b.ft?.rows ?? []).find((r: any) => r.attemptId === o.aid)?.cells?.find((x: any) => x.skill === o.kn);
-    assert(quyen(xa, o) === null && ma(() => bang(xa)) === 403, 'trước khi giao: GV chi nhánh khác không xem / nhập được');
-    assert(ma(() => gd.doiGhiDe(xa, 'mt_cu', { khoa: key, userId: xa.userId, phuTrachCu: null })) === 403, 'GV tự nhận việc Nhập MT cũ: 403');
-    gd.doiGhiDe(head, 'mt_cu', { khoa: key, userId: xa.userId, phuTrachCu: null });
-    xoaNho();
-    assert(quyen(xa, o) === 'lich_su', `người được giao nhập được ô MT cũ: ${quyen(xa, o)}`);
-    assert(!thuong || quyen(xa, thuong) === null, 'người được giao không nhập ô lượt thường của lớp');
-    assert(!lopKhac || quyen(xa, lopKhac) === null, 'người được giao không nhập ô MT cũ lớp khác');
-    assert(quyen(ngoai, o) === null, 'người ngoài không nhập được');
-    const ds = dl.danhSachLuot(xa, o.cid);
-    assert(ds.luot.some((l: any) => l.ma === `mt:${o.so}`) && ds.luot.every((l: any) => /^mt:[1-9]/.test(l.ma)), `danh sách lượt của trang: chỉ lượt MT, có mt:${o.so}`);
-    const b = bang(xa);
-    assert(oLuoi(b)?.canEdit === true, `trang Điểm theo lớp: ô MT cũ của người được giao phải sửa được: ${JSON.stringify(oLuoi(b))}`);
-    assert(ma(() => att.saveScore(xa, o.aid, o.kn, { band: 6 })) === 200, 'người được giao lưu điểm MT cũ được');
-    if (thuong) assert(ma(() => att.saveScore(xa, thuong.aid, thuong.kn, { band: 6 })) === 403, 'ô lượt thường: 403');
-    xoaNho();
-    assert((mw.myWork(xa, {}).items as any[]).some((x) => x.key === key) || !(mw.myWork(head, { nguoi: 'tat-ca' }).items as any[]).some((x) => x.key === key),
-      'Công việc của người được giao có dòng Nhập MT cũ (khi việc còn mở)');
-    /* Người theo dõi: xem trang, không ô nào sửa được, lưu 403. */
-    td.themTheoDoiKhoa(head, 'mt_cu', key, { userIds: [xem.userId] });
-    xoaNho();
-    const bx = bang(xem);
-    assert(bx.ft?.rows?.length && !JSON.stringify(bx.ft).includes('"canEdit":true'), 'người theo dõi: trang chỉ xem');
-    assert(quyen(xem, o) === null && ma(() => att.saveScore(xem, o.aid, o.kn, { band: 5 })) === 403, 'người theo dõi lưu điểm: 403');
-    assert(ma(() => bang(ngoai)) === 403 && ma(() => dl.danhSachLuot(ngoai, o.cid)) === 403, 'người ngoài mở trang: 403');
-    /* Hoàn tác: về GVCN / Head. */
-    gd.doiGhiDe(head, 'mt_cu', { khoa: key, userId: null, phuTrachCu: xa.userId });
-    xoaNho();
-    assert(quyen(xa, o) === null && ma(() => bang(xa)) === 403, 'Hoàn tác: người được giao hết quyền');
   }));
 
   /* ---------------------------------------------------------------- Việc 4 · Bình luận Theo dõi BC đợt */

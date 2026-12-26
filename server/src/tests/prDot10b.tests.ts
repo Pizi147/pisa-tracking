@@ -192,10 +192,8 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     bc.luuBaoCaoPh(adMb, lop, { dot: tr.dot, phan: 'listening', studentId: e.id, muc: {}, chu: 'x' });
     assert(viecAdmin() === truoc, 'viết hộ xong: việc, chuông không đổi');
     const cn = one('SELECT branch_id b FROM classes WHERE id = ?', lop).b;
-    for (const loai of ['bc_ph', 'bc_ph_qh']) {
-      const c = { loai, classId: lop, branchId: cn, gv: P.lrTeacher.userId };
-      assert(!ghiDe.lamDuoc(adMb, c) && ghiDe.lamDuoc(P.mbManager, c), `${loai}: Admin không vào danh sách nhận việc, Head vẫn có`);
-    }
+    const c = { loai: 'bc_ph', classId: lop, branchId: cn, gv: P.lrTeacher.userId };
+    assert(!ghiDe.lamDuoc(adMb, c) && ghiDe.lamDuoc(P.mbManager, c), 'Admin không vào danh sách nhận việc, Head vẫn có');
     const khoa = `bc-ph:${P.lrTeacher.userId}:${lop}:${tr.dot}`;
     const them = (p: any) => ma(() => theoDoi.themTheoDoiViec(p, 'bc_ph', khoa, { userIds: [P.coreTeacher.userId] }));
     assert(them(adMb) === 403 && them(P.mbManager) === 200, `Admin không thêm người theo dõi khác, Head thêm được: ${loiCuoi}`);
