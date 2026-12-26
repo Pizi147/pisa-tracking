@@ -121,10 +121,10 @@
     /* N136 (chủ SP 03/12): ô nhập "lõm" — nền tối hơn thẻ (1,14 : 1 với --surface, 1,26 : 1 với --surface-2), viền 5,0 : 1 với thẻ · 4,6 : 1 với --surface-2;
        chữ gợi ý 6,8 : 1 (chữ đã gõ 16,5 : 1) — mờ hơn rõ mà vẫn đọc được. Đo: tp.py trong mô tả PR. */
     --o-nhap-goi-y: #8a99b8;
-    /* T7 (N506) NÚT MỞ RỘNG NỔI: nền sáng hơn hàng một bậc; viền đo ≥ 3 : 1 với mọi nền hàng (`--line-strong` chỉ 1,7); bóng = vệt sáng mép trên + bóng dưới. */
+    /* T7 (N506, N515) NÚT MỞ RỘNG: phẳng, nền cùng màu hàng; viền đo ≥ 3 : 1 với mọi nền hàng (`--line-strong` chỉ 1,7); bóng đổ rất nhẹ, không bóng trong. */
     --nut-noi-vien: #5a70a0;
-    --nut-noi-bong: inset 0 1px 0 rgb(255 255 255 / .1), inset 0 -2px 0 rgb(0 0 0 / .22), 0 1px 1px rgb(0 0 0 / .3);
-    --nut-noi-bong-tro: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 -2px 0 rgb(0 0 0 / .22), 0 1px 2px rgb(0 0 0 / .4);
+    --nut-noi-bong: 0 1px 2px rgb(0 0 0 / .35);
+    --nut-noi-bong-tro: 0 1px 3px rgb(0 0 0 / .5);
     --cuon: rgba(148, 189, 242, 0.2);  --cuon-hover: rgba(148, 189, 242, 0.35);
 
     /* Phông tự phục vụ (`@fontsource/be-vietnam-pro`, nạp ở main.tsx) — một giá trị cho cả hai chế độ. */
@@ -185,8 +185,8 @@
     /* N136: nền ô khác thẻ trắng (trước TRÙNG #fff); viền 4,4 : 1 với thẻ · 4,0 : 1 với --surface-2; gợi ý 4,6 : 1 (chữ đã gõ 16,2 : 1). */
     --o-nhap-goi-y: #66708c;
     --nut-noi-vien: #7f8aa6;
-    --nut-noi-bong: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 -2px 0 rgb(17 26 66 / .08), 0 1px 1px rgb(17 26 66 / .1);
-    --nut-noi-bong-tro: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 -2px 0 rgb(17 26 66 / .08), 0 1px 2px rgb(17 26 66 / .18);
+    --nut-noi-bong: 0 1px 2px rgb(17 26 66 / .12);
+    --nut-noi-bong-tro: 0 1px 3px rgb(17 26 66 / .2);
     --cuon: rgba(17, 26, 66, 0.2);  --cuon-hover: rgba(17, 26, 66, 0.35);
   }
   /*
@@ -4554,7 +4554,7 @@ button.o-so:hover:hover:hover { box-shadow: 0 0 0 1px var(--accent-line); }   /*
 button.link.w-full:hover { background-color: var(--accent-soft); }   /* cả dòng là nút: đổi nền dòng */
 
 /*
- * T7 · NÚT MỞ RỘNG (N506, `DESIGN.md` T7; chủ SP 26/12: nền cùng màu hàng, khung hơi 3D). Một thành phần: `MuiTenMo` (nút) và `MuiChev noi` (hàng tự là nút, `<summary>`) ở `ui/HangNhom.tsx`.
+ * T7 · NÚT MỞ RỘNG (N506, `DESIGN.md` T7; chủ SP 26/12: nền cùng màu hàng, phẳng, có khung, bóng rất nhẹ, N515). Một thành phần: `MuiTenMo` (nút) và `MuiChev noi` (hàng tự là nút, `<summary>`) ở `ui/HangNhom.tsx`.
  * `.mui-pa` (thẻ PA, vùng bấm 36) và `.lsc-mui` (Lịch sử của Case) là nút của `CasePanel`, `CaseLuotKn`: cùng hình, chỉ qua CSS.
  * Không đặt `margin`: luật đứng ngoài @layer sẽ đè `ml-auto`, `ml-1.5` nơi gọi truyền. Hàng cha bọc `:where()` để luật nhấn (sau cùng) thắng luật trỏ.
  * Không áp cho mũi tên ô chọn, menu, bộ lọc, ‹ › trước sau. Trong nút thật (`.btn`) chỉ còn mũi tên: nút trong nút nhìn rối.

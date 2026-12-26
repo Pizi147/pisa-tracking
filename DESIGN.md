@@ -148,7 +148,7 @@ Mẫu: Phân tích › Kỹ năng và phương án, mở một kỹ năng.
 | T4 | **Chỗ bấm:** cả dòng hoặc một nút; không rải nhiều chữ cùng mở một nơi |
 | T5 | **Chờ người khác làm thì không vàng** (N501): "chờ Hà", "Còn chờ…", "Chưa có TVV" là chữ mờ. Vàng chỉ cho hạn sắp tới, SOS 1, việc cần xử lý, "Không tiến bộ", trạng thái Case |
 | T6 | **Trỏ vào chữ** (N506, thay N501): sang trang khác (tên HV, tên lớp, tên GV, "Xem tất cả ›") = gạch chân 1 px; mở hoặc sửa tại chỗ (số đếm, điểm, MT, hạn, người phụ trách) = khung bo 6 px nền `--accent-soft`, không gạch; cả dòng bấm được = đổi nền dòng. Đứng yên không gạch chân, không gạch chấm. Thắng G6 và SO-GON |
-| T7 | **Nút mở rộng** (N506): mũi tên mở nội dung bên dưới là một nút vuông 26 px hơi 3D (N511: nền CÙNG màu hàng, khung `--nut-noi-vien`, vệt sáng mảnh mép trên, mép dưới dày 2 px); đang mở thì mũi quay xuống, viền màu nhấn nhạt, nền vẫn cùng màu hàng. Một thành phần ở `ui/HangNhom.tsx`. Không áp cho ô chọn, menu, ‹ › trước sau |
+| T7 | **Nút mở rộng** (N506): mũi tên mở nội dung bên dưới là một nút vuông 26 px phẳng (N515, thay "hơi 3D" của N511: nền CÙNG màu hàng, khung `--nut-noi-vien`, bóng đổ 1 px rất nhẹ, không bóng trong); đang mở thì mũi quay xuống, viền màu nhấn nhạt, nền vẫn cùng màu hàng. Một thành phần ở `ui/HangNhom.tsx`. Không áp cho ô chọn, menu, ‹ › trước sau |
 
 ## Luật V6 · Công việc ba cột (N337, N338, N341 — chủ SP duyệt 22/12, mockup `thiet-ke/v54/cong-viec-vuot-khung.html`; mới nhất, chỉ áp cho màn Công việc)
 
