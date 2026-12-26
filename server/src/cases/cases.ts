@@ -55,6 +55,8 @@ import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop
 import { banCuoiCua, dongDiKem, dongKetQuaPa, mocDotToi, paMoiCua, paTruocCua } from './hoanTacKetQua.ts';
 import { LY_DO_TIEP_TUC, NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, dongDieuChinhCuaCase, ghiBanDieuChinh, lichSuDieuChinhCuaCase, moTaSauSua, noiDungKy, noiDungTiepTuc, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
+import { moKyNang } from './chonKyNang.ts';
+import { resultOf } from '../fasttrack/attempts.ts';
 import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase } from './sosAuto.ts';
 import { tepCaseVaPa, tepCuaNhieu, xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
@@ -452,6 +454,13 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
   const chan = chanMoLai(c);
   if (chan) throw badRequest(chan.loi);
   const today = demoToday();
+  if (c.chon_sos === 'bo') {   // Đợt 41b: kỹ năng GVCN bỏ lúc chọn → về Case SOS có PA quy chế, không thành Case thường bỏ mức
+    return tx(() => {
+      const a = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(c.attempt_id);
+      moKyNang(p.userId, a, resultOf(a).sosLevel, [caseId]);
+      return caseDetail(p, caseId);
+    });
+  }
   return tx(() => {
     /* Không PA nào → "Mới mở"; có PA → trạng thái suy như mọi đường khác (`dongBoTrangThaiCase`). */
     const doi = conn.prepare(`UPDATE sos_cases SET status = 'open', outcome = NULL, outcome_note = NULL, outcome_decision = NULL, outcome_by = NULL, outcome_at = NULL,
@@ -505,11 +514,11 @@ function coTheMoLaiCase(p: Principal, c: any): boolean {
 const vuaLamTrongHanHoanTac = (p: Principal, ai: unknown, luc: unknown): boolean =>
   ai === p.userId && typeof luc === 'string' && Date.now() - Date.parse(luc) <= HOAN_TAC_PHUT * 60_000;
 /** Khoá chống trùng của Case nếu được mở lại (null = Case song song / không khoá). */
-function chanMoLaiKhoa(c: any): string | null {
+export function chanMoLaiKhoa(c: any): string | null {
   return c.parallel ? null : caseDedupKey({ category: c.category ?? categoryOf(c.topic), studentId: c.eff_student_id, cycleId: c.eff_cycle_id });
 }
 /** Vì sao Case `done` KHÔNG mở lại được (null = được). Dùng chung cho `moLaiCase` và cờ `viewer.coTheMoLai`. */
-function chanMoLai(c: any): { loi: string } | null {
+export function chanMoLai(c: any): { loi: string } | null {
   /* RKC-2a: Case hệ thống đóng (em kết thúc học, Overall đạt…) mở lại tay được — PA đã huỷ theo hệ thống giữ huỷ, thêm PA mới nếu cần. */
   const key = chanMoLaiKhoa(c);
   const giu = key ? db().prepare('SELECT id FROM sos_cases WHERE dedup_key = ?').get(key) as any : null;

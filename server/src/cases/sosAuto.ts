@@ -124,7 +124,7 @@ export function resyncUnconfirmedPresets(
               EXISTS (SELECT 1 FROM case_milestones m WHERE m.case_id = sc.id AND m.attempt_id = ?1 AND m.kind = 'opened') AS luot_mo
          FROM case_interventions iv
          JOIN sos_cases sc ON sc.id = iv.case_id
-        WHERE ${PA_QUY_CHE_CHUA_GHI('iv')} AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND NOT ${CHO_DOI_PA('iv')} AND sc.status != 'done' AND sc.attempt_id = ?1
+        WHERE ${PA_QUY_CHE_CHUA_GHI('iv')} AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND NOT ${CHO_DOI_PA('iv')} AND sc.status != 'done' AND sc.attempt_id = ?1 AND sc.chon_sos IS NULL   -- 41b: chờ GVCN chọn
           AND sc.id IN (SELECT m.case_id FROM case_milestones m WHERE m.attempt_id = ?1 AND m.kind IN ('opened', 'repeat'))`,
     )
     /* TURSO-LOG-1311 (Turso Top Queries 12/11: 40 lần × 38,6 K dòng): đi từ mốc của lượt (`idx_milestone_attempt`) — trước quét mọi PA chờ xác nhận;
@@ -1175,8 +1175,11 @@ export function apDungKhongTheoDoi(conn: any, yc: { doi_tuong_id: number; du_lie
   let d: { reasonCode?: string; reasonText?: string | null } = {};
   try { d = JSON.parse(yc.du_lieu ?? '{}'); } catch { d = {}; }
   const code = String(d.reasonCode ?? 'other');
-  const note = `Không cần theo dõi · ${yc.ly_do ?? CASE_DISMISS_REASON_LABEL[code as CaseDismissReason] ?? ''}`;
-  const today = demoToday();
+  dongKhongTheoDoi(conn, c, { reasonCode: code, reasonText: d.reasonText ?? null, note: `Không cần theo dõi · ${yc.ly_do ?? CASE_DISMISS_REASON_LABEL[code as CaseDismissReason] ?? ''}` }, nguoiDuyet);
+}
+/** Lõi đóng Case "không cần theo dõi" — thẻ Head duyệt và kỹ năng GVCN bỏ lúc chọn (`dongKyNangBo`, đợt 41b) dùng chung. TRONG tx, `c` = dòng `sos_cases` chưa đóng. */
+export function dongKhongTheoDoi(conn: any, c: any, { reasonCode: code, reasonText, note }: { reasonCode: string; reasonText: string | null; note: string }, nguoiDuyet: number | null): void {
+  const caseId = c.id as number, today = demoToday();
   const cancelled = conn
     .prepare(`UPDATE case_interventions SET status = 'cancelled', closed_reason = 'khong_theo_doi', updated_at = ?
                WHERE case_id = ? AND status IN ('planned', 'started')`)   // PR-S3F #2: MỌI PA còn sống, kể cả PA GV tự thêm lúc thẻ đang chờ (ngoài hiệu quả PA: chỉ `completed` được đếm)
@@ -1184,7 +1187,7 @@ export function apDungKhongTheoDoi(conn: any, yc: { doi_tuong_id: number; du_lie
   conn
     .prepare(`UPDATE sos_cases SET status = 'done', closed_at = ?, closed_by = ?, dismiss_reason_code = ?, dismiss_reason_text = ?,
                 disposition = COALESCE(disposition, 'no_action'), outcome_note = ?, updated_at = ? WHERE id = ?`)
-    .run(today, nguoiDuyet, code, d.reasonText ?? null, note, nowIso(), caseId);
+    .run(today, nguoiDuyet, code, reasonText, note, nowIso(), caseId);
   conn
     .prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'status', ?, 'done', ?, ?)`)
     .run(caseId, c.status, nguoiDuyet, nowIso());
