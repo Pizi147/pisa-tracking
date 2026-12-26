@@ -1,6 +1,6 @@
 # Bàn giao Đợt 51 · Mỗi việc ghi rõ ai làm gì với ai (N509)
 
-Nhánh `phong/dot-51-ai-lam-gi`, từ main d187604e8. Năm việc, mỗi việc một commit. Không migrate, không đổi quyền, không đổi hạn, không thêm nút hay màn.
+Nhánh `phong/dot-51-ai-lam-gi`, từ main d187604e8, đã gộp `phong/gop-luot-2` (36f961b88, PR 3586). Năm việc, mỗi việc một commit. Không migrate, không đổi quyền, không đổi hạn, không thêm nút hay màn.
 
 ## 1 · Đã đổi gì
 
@@ -82,7 +82,7 @@ Nhánh `phong/dot-51-ai-lam-gi`, từ main d187604e8. Năm việc, mỗi việc 
 
 - Không thêm request, không thêm câu SQL: `tocDo.run` đạt mọi trần số câu (panel, Tuyến, `/my-work`, chuông). Vai của người giữ đọc từ tập vai đã nhớ trong request (`giuVai`).
 - Tập vai đó thêm CX trong cùng câu, nên mỗi CX là thêm 1 dòng đọc. Hai trần dòng nâng theo: `BPXL /my-work` 77 → 79 (đo 78), `TVV /classes/{lopFT}/ho-so` 290 → 292 (đo 291). Bỏ CX khỏi tập đó thì hai đường về dưới trần cũ, đã thử.
-- Băm Công việc (`TD4-a`): chụp lại 4 trong 11 góc (QL toi, QL tat-ca, QT tat-ca, QT tat-ca cn). Thay ngược đúng các chữ đã đổi (tên việc họp, hai câu gợi ý) thì cả 11 băm trùng ảnh trước.
+- Băm Công việc (`TD4-a`): chụp lại 4 trong 11 góc (QL toi, QL tat-ca, QT tat-ca, QT tat-ca cn). Thay ngược đúng các chữ đã đổi (tên việc họp, hai câu gợi ý) thì cả 11 băm trùng ảnh trước. Làm lại trên bản gộp (39a-2 đã đổi cả 11 băm): vẫn đúng 4 góc đó lệch, thay ngược chữ thì 11/11 trùng băm của `gop-luot-2`.
 
 ## 5 · [XM]
 
@@ -112,5 +112,30 @@ Nhánh `phong/dot-51-ai-lam-gi`, từ main d187604e8. Năm việc, mỗi việc 
 - Chín tệp khác (duyệt, SOS, Ý thức, BPXL): 647 đạt.
 - `tocDo.run`: 97 đạt, sau khi chụp lại 4 băm và nâng hai trần dòng ở mục 4.
 - `tsc` máy chủ và web: không lỗi. Máy kiểm giao diện trên bốn tệp web đã sửa: 8 "phải sửa", đều ở dòng có từ trước, đợt này chỉ đổi chữ.
-- CHƯA chạy: `npm run check` đầy đủ, thử trên bản chép dữ liệu (K22), chụp ảnh màn.
+- Trên bản gộp: 107 tệp liên quan (có 49b, 40b, 52, 39a-2), 9 lượt đạt hết; `tocDo.run` 97 đạt; `tsc` máy chủ và web không lỗi.
+- CHƯA chạy: `npm run check` đầy đủ.
 - Chạy lẻ bằng `PISA_NHOM=k/6` cùng `PISA_CHI_TEP` thì nhóm 2 trở đi đỏ 14 phép cũ (PR-T, YT4…). Chạy không chia nhóm thì đạt cả, nên nghi do cách chia nhóm khi chạy lẻ; check đầy đủ sẽ cho kết quả chắc.
+
+## 8 · Bản chép dữ liệu thật (K22)
+
+So hai bản dựng trên cùng bản chép đã migrate: `gop-luot-2` (trước) và nhánh này (sau). Bản chép đã xoá.
+
+| Soi | Kết quả |
+|---|---|
+| Việc đang mở, đọc người giữ | 440 việc mỗi bên, cùng tập, 0 việc không người giữ, **0 việc đổi người** |
+| Việc họp đang mở | 124 (92 Kết quả họp, 32 Xếp lịch họp), đều là họp SOS, tên nay "với HV". Người giữ như cũ vì họp SOS vẫn GĐCN trước, CX sau |
+| Họp vi phạm đang mở | Bản chép không có việc nào, nên dựng thử mỗi chi nhánh một lần xử lý RP 2.1 + M |
+| · dựng bằng bản trước, đọc bằng bản sau | 4 Kết quả họp vẫn ở GĐCN, không nhảy |
+| · dựng bằng bản sau | 4 Kết quả họp về CX, chuông "Kết quả họp với PH" tới đúng CX; Xếp lịch họp vẫn BPXL |
+| Mở `/my-work` 82 tài khoản và Tất cả | danh sách trùng hẳn bản trước (Tất cả 1098 dòng); không bảng nào thêm dòng, không thêm chuông |
+| Dòng họp mã cũ (HV · HV và PH) | 65 dòng, 51 đang chờ; đồng bộ lại 97 lượt SOS: 0 buổi họp, 0 bước, 0 chuông thêm |
+| Hàm đêm hai lần | lần một đổi như bản trước, lần hai không đổi dòng nào |
+| Mô tả của 440 việc | việc nào có câu máy viết cũng có chủ ngữ (hoặc dòng bậc, ở Xử lý vi phạm); 2 việc Xử lý vi phạm không có câu máy viết |
+
+## 9 · Soi màn (dữ liệu mẫu, nền tối, 1440 và 1280)
+
+Chín panel ở vai GVCN, TVV, CX, BPXL, mỗi panel hai cỡ. Không chữ nào tràn, không cuộn ngang, không lỗi trang.
+
+- Nút chính luôn thấy ngay: "Chưa hoàn thành" ở đầu panel (y khoảng 221 đến 294), "Xử lý vi phạm · 3" ở y 510. Không phải sửa gì.
+- Ở việc con (TVV, CX, GVCN), ô Kết quả / ghi chú nằm dưới mép màn 900 px (y 870 ở SOS, 959 ở vi phạm), phải cuộn. Phần thêm của đợt này khoảng 21 px ở SOS, 84 px ở vi phạm; tính ra trước đợt này ô đó cũng đã ở dưới mép.
+- CX trong dữ liệu mẫu là vai toàn hệ thống nên không tự nhận việc (luật N74, không đổi). Để soi vai CX, bản mẫu tạm được gán CX vào chi nhánh 1.
