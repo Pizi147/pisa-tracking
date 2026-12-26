@@ -107,7 +107,7 @@ const NAP_CASE = {
   theoDoi: ['case-theo-doi:', `SELECT fu.*, u.full_name AS observer, pt.full_name AS phu_trach_account FROM case_followups fu
          LEFT JOIN users u ON u.id = fu.observer_user_id LEFT JOIN users pt ON pt.id = fu.phu_trach_user_id
         WHERE fu.case_id IN (${DS_JSON}) ORDER BY fu.observed_on DESC, fu.id DESC`],
-  dot: ['case-dot:', `SELECT m.case_id, m.attempt_no, ${tuanKnSql('a.id', 'sc.topic', 'rp.week_start')} AS week_start, a.kind AS attempt_kind, MAX(m.kind IN ('opened', 'repeat')) AS mo_lap FROM case_milestones m
+  dot: ['case-dot:', `SELECT m.case_id, m.attempt_no, ${tuanKnSql('a.id', 'sc.topic', 'rp.week_start')} AS week_start, a.kind AS attempt_kind, MAX(a.class_id) AS lop_bai, MAX(m.kind IN ('opened', 'repeat')) AS mo_lap FROM case_milestones m
          JOIN sos_cases sc ON sc.id = m.case_id
          LEFT JOIN assessment_attempts a ON a.id = m.attempt_id
          LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
@@ -4391,7 +4391,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
   })), today, hanThemPa(c))   // OV-11c (HV-14);
   /* Lượt đánh giá mà Case này đã đi qua — "MT2 · 17/08" ở chân thẻ (lớp thường: "Giữa khoá"/"Cuối khoá" thay MT{n}). */
   const dot = docNhoTheoId(NAP_CASE.dot[0], [caseId], NAP_CASE.dot[1]).get(caseId) ?? [];
-  const attempts = dot.map((r) => ({ attemptNo: r.attempt_no as number, week: r.week_start ?? null, attemptKind: r.attempt_kind ?? null }));
+  const attempts = dot.map((r) => ({ attemptNo: r.attempt_no as number, week: r.week_start ?? null, attemptKind: r.attempt_kind ?? null, tenBai: tenBaiLop(r.lop_bai, r.attempt_kind, r.attempt_no) }));
 
   return {
     /* Chủ đề gốc của Case (§7.5, PR-K) — để giao diện mở đúng danh mục phân loại (`issuesForTopic`) khi "Xác định nguyên nhân". */

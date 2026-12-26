@@ -182,7 +182,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   for (const { r, c } of cases) {
     const kn: string = r.label;
     const nhan = choNhan.get(c.id), luot = c.attempts?.[0];   // lượt sinh Case; Case tự tạo không có
-    const goc: GocViec = luot ? { contextLabel: nhanDotNgan(luot.attemptKind, luot.attemptNo), tuanThi: luot.week } : { ten: 'Case tự tạo' };
+    const goc: GocViec = luot ? { contextLabel: luot.tenBai ?? nhanDotNgan(luot.attemptKind, luot.attemptNo), tuanThi: luot.week } : { ten: 'Case tự tạo' };
     if (nhan) {
       ds.push({ key: `nhan_case:${c.id}`, goc: {}, loai: 'nhan-case', ...kem('Nhận Case {kn}', { kn }), kyNang: r.category, caseId: c.id, paId: null, han: nhan.han, tone: 'info', nguoiId: nhan.nguoiMoi,
         nut: 'Nhận Case', mo: { loai: 'case', caseId: c.id } });
