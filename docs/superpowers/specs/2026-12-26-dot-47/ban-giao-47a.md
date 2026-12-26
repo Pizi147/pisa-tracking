@@ -1,6 +1,6 @@
 # Bàn giao 47a: bỏ hai việc kiểu "nhắc", tin cũ chỉ để đọc
 
-Nhánh `claude/dot-47a-bo-viec-nhac`, tách từ `origin/main` c869408, đã gộp main có 47b (#3561). Luật: `plan.md` N499, N500. Đề bài: `ke-hoach.md` mục 47a.
+Nhánh `claude/dot-47a-bo-viec-nhac`, tách từ `origin/main` c869408, đã gộp main có 47b (#3561) và Đợt 48 (#3563). Luật: `plan.md` N499, N500. Đề bài: `ke-hoach.md` mục 47a.
 
 ## Đã làm
 | Mục | Kết quả |
@@ -27,7 +27,7 @@ Bỏ phép kiểm của việc đã bỏ: N49, N74 (`prAuViec`), B2-10 (`prSoLie
 7. **Cẩm nang** `docs/cam-nang` (cuốn GV, cuốn Head) còn nói về hai việc này. Kế hoạch chỉ nêu Hướng dẫn trong web nên chưa sửa; cần sửa chữ, thay ảnh `mt-cu.png` và in lại PDF.
 
 ## Tốc độ
-Bộ mẫu, tổng mọi tài khoản mở được, câu SQL · dòng đọc:
+Bộ mẫu, tổng mọi tài khoản mở được, câu SQL · dòng đọc, so với gốc c869408, đo trước khi gộp Đợt 48:
 
 | Đường | Trước | Sau |
 |---|---|---|
@@ -52,4 +52,7 @@ Dữ liệu mẫu có bật nhắc Báo cáo PH, 1440, nền tối: GVCN 44 → 
 - Người từng được giao tay một trong hai việc: không còn việc, trang khác vẫn chạy bình thường.
 
 ## Check
-`npm run check` đang chạy trên commit `e5dda2744`, chưa có kết quả.
+`npm run check` trên commit `7dba0ed3f` (đã gộp main có 47b và Đợt 48): EXIT 0, `CHECK ĐẠT` (682 s), `TẤT CẢ 9754 KIỂM TRA ĐỀU ĐẠT`, 669 tệp trên 669, tốc độ 97 trên 97, mọi bước `kiem-*` và `tsc web` đạt.
+Đây là lượt thứ hai. Lượt đầu (trước khi gộp Đợt 48) đỏ một ca: S1 ở `prSoLieu2511`, điều kiện dữ liệu mẫu so số bài chấm với tổng việc mọi loại; bớt MT cũ thì hết đúng. Đã sửa thành so với số việc Nhập điểm, khẳng định chính giữ nguyên.
+Bước `sqld` bỏ qua vì máy cloud không có `sqld` (các ca Hrana chưa chạy).
+Sau lượt check, main thêm #3565 đến #3568 (chỉ tài liệu và `thiet-ke/`): đã gộp, không check lại theo sổ tay E2.
