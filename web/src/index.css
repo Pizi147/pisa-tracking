@@ -2740,7 +2740,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-bang tr.lt-hang:hover > td { background: color-mix(in srgb, var(--accent-soft) 45%, var(--tang-cha)); }
   .lt-bang tr.lt-hang > td:last-child { padding-right: 20px; }
   .lt-bang tr.lt-hang > td:nth-child(3) > span { font-size: 15px; font-weight: 700; }
-  .lt-bang tr.lt-hang > td:nth-child(3) > .text-dim { color: var(--text); }
+  .lt-bang tr.lt-hang > td:nth-child(3) > [class~='text-dim'] { color: var(--text); }
   @media (min-width: 1024px) { .lt-bang > thead > tr.lt-cot > th:last-child, .lt-bang tr.lt-hang > td:last-child { text-align: right; } }
   .lt-bang.lt-tach { border-collapse: separate; border-spacing: 0; }
   .lt-tach > tbody { position: relative; }
