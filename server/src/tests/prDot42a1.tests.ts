@@ -39,7 +39,7 @@ export async function runPrDot42a1Tests(t: any) {
   const anh = (...bangs: string[]) => JSON.stringify(bangs.map((b) => all(`SELECT * FROM ${b}`).map((r) => JSON.stringify(r)).sort()));
 
   // ---------------------------------------------------------------- bộ mẫu T1: HV lên SOS ở hai lượt MT liền nhau, L và S dưới kỳ vọng 6.5
-  const lop = classId('MB FT 101'), KY = ['2026-11-02', '2026-11-09'].map((w) => week.ensurePeriod(w).id as number), NGAY = ['2026-11-04', '2026-11-11'];
+  const lop = classId('MB FT 101'), KY_TUAN = ['2026-11-02', '2026-11-09'], KY = KY_TUAN.map((w) => week.ensurePeriod(w).id as number), NGAY = ['2026-11-04', '2026-11-11'];
   week.ensurePeriod('2026-11-16');
   const sid = intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: 'Case trong tuyến HV', target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: '42a1' }).studentIds[0] as number;
   const [MT1, MT2] = all(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no`, sid).slice(-2).map((r) => r.id as number);
@@ -194,4 +194,36 @@ export async function runPrDot42a1Tests(t: any) {
     bam(GVCN, { nhanh: true });
     bang([cha1().xong_boi, cha1().xong_luc.slice(0, 19), cha1().ly_do], [HEAD.userId, tay.xong_luc.slice(0, 19), null], 'Hoàn tác về người và ngày xong cũ');
   }));
+
+  // ---------------------------------------------------------------- Việc 3 · mỗi Case một dòng trong tuyến
+  check('42a1-3a · tuyến gửi mỗi Case một dòng đủ người giữ, việc tiếp, hạn; số "Phối hợp x/n" chỉ đếm bước, bỏ hay đóng Case không đổi', thu(() => {
+    cham(MT1, 0);
+    const so = () => { const x = doc(GVCN); return [x.xong, x.tong]; };
+    chay('SAVEPOINT bo'); mo(GVCN, [], ['S']); const boS = so(); chay('ROLLBACK TO bo'); chay('RELEASE bo');
+    mo(GVCN);
+    const c = doc(GVCN).cha.cases;
+    bang(c.map((x: any) => [x.id, x.nguoiGiuId, x.trangThai.startsWith('cho_'), x.tiepMt, !!x.viecTiep?.chu, !!x.viecTiep?.han]), [caseCua('L'), caseCua('S')].map((k) => [k.id, k.owner_user_id, true, null, true, true]), 'dòng Case');
+    bang(so(), [0, buoc().filter((x) => x.status === 'pending').length + all('SELECT 1 FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = ? AND mp.phan = ?', MT1, 'xep_lich').length], 'số bước');
+    bang(boS, so(), 'bỏ một kỹ năng');
+    dongCase('L'); bang(so(), boS, 'đóng một Case');
+  }));
+  check('42a1-3b · "SOS trước": lượt MT liền trước có tuyến; HV lần đầu SOS không có; BPXL không nhận', thu(() => {
+    t1();
+    assert(!('truoc' in doc(GVCN).cha), `lần đầu SOS: ${JSON.stringify(doc(GVCN).cha.truoc)}`);
+    cham(MT2, 1, { L: 1, R: 1, W1: 1, W2: 1, S: 1 }); mo(GVCN, [], [], MT2);
+    const cu = doc(GVCN).cha, truoc = { attemptId: MT1, mt: SO1, sos: cu.sos, tuan: KY_TUAN[0] };
+    assert(cu.sos, 'dựng: MT trước phải có mức SOS');
+    for (const [ten, p] of [['GVCN', GVCN], ['Head', HEAD], ['TVV', loadPrincipal(TVV)]] as [string, any][]) bang(doc(p, MT2).cha.truoc, truoc, ten);
+    assert(!('truoc' in doc(GVCN).cha), 'tuyến MT trước không nối tiếp');
+    chay(`UPDATE meeting_phan SET phu_trach_id = ? WHERE phan = 'xep_lich' AND phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`, BPXL, MT2);
+    assert(!JSON.stringify(doc(loadPrincipal(BPXL), MT2)).includes('"truoc"'), 'BPXL thấy SOS trước');
+    const kin = JSON.stringify(sc.chaCuaLuot([MT2], loadPrincipal(BPXL)).get(MT2));
+    for (const k of ['"truoc"', 'conCase', 'cases']) assert(!kin.includes(k), `việc chính gửi BPXL có ${k}`);
+  }));
+  check('42a1-3c · khối "Case và phương án" chỉ còn ở việc con; tuyến luôn vẽ dòng Case', () => {
+    const kt = ma('web/src/modules/yThuc/KhoiTuyen.tsx'), kv = ma('web/src/modules/congViec/KhungViecChung.tsx');
+    assert(!/<KhoiCasePa/.test(kt) && !/anCase/.test(kt), 'KhoiTuyen còn vẽ KhoiCasePa');
+    assert(/casePa=\{chaLoai !== 'sos' && !!cases\?\.length && <KhoiCasePa/.test(kv), 'ThanViec: việc con giữ khối Case, việc chính SOS thì không');
+    assert(!/<KhoiCasePa/.test(ma('web/src/modules/congViec/PanelViec.tsx')), 'PanelViec tự vẽ KhoiCasePa');
+  });
 }

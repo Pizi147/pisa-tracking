@@ -284,7 +284,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
             onDaXoaCase={(x) => { if (onDaXoa) onDaXoa(x); else setDaXoa(x); onChanged?.(); }} />
           </MenuPaDau.Provider>
         )}
-        {!daXoa && tuyenCase.data && <div className="pt-4"><KhoiTuyen tuyen={tuyenCase.data} anCha anCase /></div>}
+        {!daXoa && tuyenCase.data && <div className="pt-4"><KhoiTuyen tuyen={tuyenCase.data} anCha caseDang={caseId} /></div>}
         {HIEN_PH && laTvvCx && ph && (chuPhuHuynh(ph) || ph.parentPhone) && !daXoa && (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-khung border px-3 py-2.5 text-sm text-slate-200" style={{ borderColor: 'var(--line)' }}>
             <span className="w-full text-[13px] text-slate-500">{t('Phụ huynh')}</span>

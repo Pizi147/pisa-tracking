@@ -46,6 +46,8 @@ export type ChaSos = {
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
   /** Đợt 42a: số Case còn mở của lượt (chỉ gửi cho người xem được Case của HV) · tuyến đã đóng: hết bước và hết Case, hoặc MT mới thay (người không xem được Case: tính theo bước). */
   conCase?: number; dong: boolean;
+  /** Đợt 42a: lượt MT liền trước cùng lộ trình có tuyến SOS (dòng gập "SOS trước") — chỉ khi `kemCase`; không có thì không có khoá này. */
+  truoc?: { attemptId: number; mt: number; sos: number | null; tuan: string | null };
   /** Chủ SP 03/12 (dòng "2/4" ↔ Tuyến "Xong 6/6"): tổng việc con — CÙNG `CON_TONG` với dòng Công việc (`dongChaCongViec`); đầu Tuyến SOS đọc số này. */
   conTong: number;
   /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú (`viec_ket_qua` loai 'sos') — GVCN / Head ghi (`coTheSua`), lưu qua `PUT /giao-viec/sos/:id/chu`. */
@@ -204,6 +206,11 @@ export function tomChaSosCuaHv(studentId: number): { attemptId: number; attemptN
   return { attemptId: r.id, attemptNo: r.attempt_no, tuan: r.w ?? null, sos: r.sos ?? null, xong: tong - r.con_mo, tong, cases };
 }
 
+/** Đợt 42a: "SOS trước" của lượt `a` — lượt MT gần nhất trước nó, cùng lộ trình, có tuyến mở xem được. */
+const SOS_TRUOC_JSON = `(SELECT json_object('attemptId', a0.id, 'mt', a0.attempt_no, 'sos', ${sosLuotSql('a0')}, 'tuan', (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a0.planned_period_id))
+    FROM assessment_attempts a0 WHERE a0.student_id = a.student_id AND a0.cycle_id IS a.cycle_id AND a0.attempt_no < a.attempt_no AND COALESCE(a0.kind, 'mock') = 'mock' AND a0.status != 'cancelled'
+      AND ${LUOT_XEM_DUOC.replace(/\ba\./g, 'a0.')} ORDER BY a0.attempt_no DESC, a0.id DESC LIMIT 1)`;
+
 /** Người xem đọc được điểm / Case của HV (BPXL: không). Không `p` = máy tự hỏi. */
 const xemCaseHv = (p: Principal | undefined, sid: number): boolean => !p || can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: sid });
 /** K6-12 (L14, mockup c1): mô tả LẬP SẴN với người không xem điểm / Case của em (BPXL — như bước "Máy báo SOS" ẩn Overall) bỏ dòng Overall + Kỳ vọng tiếp theo. */
@@ -252,7 +259,7 @@ const dongChaCuaLuot = (ids: readonly number[], kemCase: boolean): any[] => db()
             -- PR SOS-chính: người theo dõi + việc con tay — cùng câu, 0 câu thêm
             json((SELECT json_group_array(json_object('id', u.id, 'ten', u.full_name)) FROM viec_theo_doi td JOIN users u ON u.id = td.user_id
               WHERE td.loai = 'sos' AND td.ref_id = a.id)) AS td,
-            ${kemCase ? CASE_LUOT_JSON : 'NULL'} AS cs, ${kemCase ? KY_NANG_BO_JSON : 'NULL'} AS kn_bo,
+            ${kemCase ? CASE_LUOT_JSON : 'NULL'} AS cs, ${kemCase ? KY_NANG_BO_JSON : 'NULL'} AS kn_bo, ${kemCase ? SOS_TRUOC_JSON : 'NULL'} AS sos_truoc,
             json((SELECT json_group_array(json_object('id', tk.id, 'ten', tk.title, 'nguoi', tu.full_name, 'han', tk.due_date, 'tienDo', tk.progress))
               FROM (SELECT * FROM tasks WHERE cha_loai = 'sos' AND cha_id = a.id ORDER BY id) tk LEFT JOIN users tu ON tu.id = tk.assignee_user_id)) AS vcon
        FROM assessment_attempts a JOIN students s ON s.id = a.student_id
@@ -308,7 +315,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
       phuTrachTay: r.pt_tay != null, phuTrachLuat: luat ? { id: luat, ten: tenCua.get(luat) ?? null } : null, coTheDoiPhuTrach: !!p && vaiHeadQt(p, r.cn ?? null),
       moTa: r.mo_ta ?? anDiemMoTa(p, r.sid, tuDong.get(r.id) ?? null), moTaTuDong: r.mo_ta == null, conMo: r.con_mo, conTong: Math.max(r.con_tong ?? 0, r.con_mo), coTheSua, lichSu,
       branchId: r.cn ?? null, theoDoi: td, macDinh: (mdCua.get(r.id) ?? []).map((x) => x.u), viecCon: (JSON.parse(r.vcon ?? '[]') as ChaSos['viecCon']).map((c) => ({ ...c, gio: gioHan('van_hanh', c.id, c.han) })), ...(o.kemCase ? { cases: (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot), kyNangBo: kyNangBoCua(r.kn_bo) } : {}), quanViecCon: coTheSua,
-      ...(r.viec_chon ? { viecChon: r.viec_chon as number } : {}),
+      ...(r.viec_chon ? { viecChon: r.viec_chon as number } : {}), ...(r.sos_truoc ? { truoc: JSON.parse(r.sos_truoc) } : {}),
       ketQua: r.kq != null ? { noiDung: r.kq, suaBoi: r.kq_ten ?? null, suaLuc: r.kq_luc ?? null } : null,
     });
   }

@@ -97,7 +97,7 @@ export function KhoiChonBuoc({ c, tuyen }: { c: C; tuyen: Tuyen }) {
       </li>}
     </Fragment>;
   };
-  return <KhoiTuyen tuyen={tuyen} anCha anCase chon={{
+  return <KhoiTuyen tuyen={tuyen} anCha chon={{
     id: c.id!,
     tien: <>{t('Chọn')} <b>{c.soChay}/{c.tong}</b></>,
     dong: <>
