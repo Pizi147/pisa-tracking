@@ -296,17 +296,18 @@ export async function runPrDot35PaTests(t: any) {
     bang(hm(id), ['2027-02-04', '2027-01-05'], 'ghi lại');
   }));
 
-  check('35a-29 · Tạm dừng rồi quay lại, chuyển lớp: đủ 4 tuần từ ngày đó, thứ Năm; ghi xong thì kỳ kế cũng là hạn sau đó', () => {
+  /* Đợt 39b-3 (N499 ⑤): các kỳ sau cũng đếm từ tuần đó — M = thứ Hai của tuần quay lại / chuyển (trước: M giữ, kỳ sau còn 3 tuần). */
+  check('35a-29 · Tạm dừng rồi quay lại, chuyển lớp: đủ 4 tuần từ ngày đó, thứ Năm; ghi xong thì kỳ kế cũng đủ 4 tuần', () => {
     for (const [ten, doi] of [['quay lại', (n: string) => sosAuto.datLaiHanCase(caseThu.sid, n)], ['chuyển lớp', (n: string) => hcl.datLaiHanKhiChuyenLop([{ caseId: caseThu.id, nguoiCu: caseThu.gv }], n, null)]] as const) {
       thu(LEN_BAN, () => {
         donCase(); const id = pa('2026-12-07', '2027-01-05'); lenBan();
-        sang('2026-12-30'); doi('2026-12-30'); xoaNho(); bang(hm(id), ['2027-01-28', '2027-01-05'], `${ten} khi chưa tới hạn đang nợ`);
+        sang('2026-12-30'); doi('2026-12-30'); xoaNho(); bang(hm(id), ['2027-01-28', '2026-12-28'], `${ten} khi chưa tới hạn đang nợ`);
       });
       thu(LEN_BAN, () => {
         const id = daGhi();
-        sang('2027-01-13'); doi('2027-01-13'); xoaNho(); bang(hm(id), ['2027-02-11', '2027-01-05'], `${ten} ở kỳ 4 tuần`);
+        sang('2027-01-13'); doi('2027-01-13'); xoaNho(); bang(hm(id), ['2027-02-11', '2027-01-11'], `${ten} ở kỳ 4 tuần`);
         sang('2027-02-11'); cases.updateResult(P.admin, id, KQ); xoaNho();
-        assert(iv(id).action_due > '2027-02-11' && new Date(`${iv(id).action_due}T00:00:00Z`).getUTCDay() === 4, `${ten}, kỳ kế: ${iv(id).action_due}`);
+        bang(iv(id).action_due, '2027-03-11', `${ten}, kỳ kế`);
       });
     }
   });
