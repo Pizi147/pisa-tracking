@@ -19,11 +19,11 @@ import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, nowIso, toInt
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { viecBaoCaoPhGv, type ViecBcGv } from './xuatBaoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
-import { docLop, docTuyChinhDot, dotCuaLop, lopFt, quyenBc, type LopBc } from './baoCaoPh.ts';
+import { boPhanCua, docLop, docTuyChinhDot, dotCuaLop, lopFt, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { dongTheoDoiBcPh, panelCuaLop, type DongBcPh } from './theoDoiBcPh.ts';
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { coGanKhoa, doiKhoa } from '../worklist/viecKhoa.ts';
-import { boPhanBc, ngay, nhanDotBc, type DotBc } from '../../../shared/domain/index.ts';
+import { ngay, nhanDotBc, type DotBc } from '../../../shared/domain/index.ts';
 
 const TOI_DA_LOP = 50;
 const TEN_TOI_DA = 40;
@@ -99,7 +99,7 @@ export function doiDotBaoCaoPh(p: Principal, body: any) {
   /* them */
   const { mo, han } = ngayDot(body);
   const ten = chuTuDo(body?.ten, 'Tên đợt', TEN_TOI_DA);
-  const ap = lop.filter((c) => boPhanBc(c.programme_code ?? c.kind));
+  const ap = lop.filter((c) => boPhanCua(c));
   if (!ap.length) throw badRequest('Chương trình của lớp chưa có mẫu báo cáo PH');
   const dotIds: number[] = [];
   tx(() => {

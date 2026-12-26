@@ -5,7 +5,7 @@
  */
 import { NGON_NGU, t } from '../i18n/index.ts';
 import { addDaysIso } from './sos.ts';
-import { laLienTuc, programmeOf } from './normal.ts';
+import { khongCoTest, laLienTuc, programmeOf, tenMon, tenMonNgan } from './normal.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { soKyVong } from './chipSos.ts';
 import { chuDiem } from './diemDong.ts';
@@ -109,6 +109,9 @@ BO_PHAN.ELE = BO_PHAN.BE;
 BO_PHAN.KET = BO_PHAN.BE;
 BO_PHAN.PET = BO_PHAN.BE;
 
+/** Đợt 50a: bộ phần của chương trình không có Test — Nhận xét chung (GVCN) + mỗi môn một phần chưa có tiêu chí (như Pronunciation của FOU); 0 môn → chỉ Nhận xét chung. */
+export const boPhanMon = (ct: string | null | undefined, skills: readonly string[]): readonly PhanBc[] =>
+  [P_CHUNG, ...skills.filter((k) => k !== 'tong_hop').map((k) => { const ten = tenMon(ct, k); return phan(k, tenMonNgan(ct, k), ten, [], `Giáo viên ${ten}`, `${ten} Teacher`); })];
 export function boPhanBc(ct: string | null | undefined): readonly PhanBc[] | null {
   return BO_PHAN[programmeOf(ct) ?? ''] ?? null;
 }
@@ -249,12 +252,12 @@ export function nhanDotBc(d: Pick<DotBc, 'loai' | 'mo'> & { ten?: string | null 
 }
 
 /** N234 A2: loại lớp cho tên báo cáo — FT · lớp liên tục KET / PET (`laLienTuc`: có `moc_lap`) = Checkpoint · còn lại lớp thường. */
-export type KieuLopBc = 'ft' | 'thuong' | 'checkpoint';
+export type KieuLopBc = 'ft' | 'thuong' | 'checkpoint' | 'thang';
 export const kieuLopBc = (c: { programme_code?: string | null; is_fast_track?: unknown; moc_lap?: number | null }): KieuLopBc =>
-  (c.programme_code ?? '') === 'FT' || !!c.is_fast_track ? 'ft' : laLienTuc(c) ? 'checkpoint' : 'thuong';
+  (c.programme_code ?? '') === 'FT' || !!c.is_fast_track ? 'ft' : khongCoTest(c) ? 'thang' : laLienTuc(c) ? 'checkpoint' : 'thuong';   // Đợt 50a: không có Test → báo cáo tháng
 /** N234 A2: tên tab Báo cáo PH ở hồ sơ lớp theo loại lớp. */
 export const tenTabBaoCaoPh = (kieu: KieuLopBc): string =>
-  kieu === 'ft' ? t('Báo cáo tháng/tuần') : kieu === 'checkpoint' ? t('Báo cáo Checkpoint') : t('Báo cáo');
+  kieu === 'ft' ? t('Báo cáo tháng/tuần') : kieu === 'checkpoint' ? t('Báo cáo Checkpoint') : kieu === 'thang' ? t('Báo cáo tháng') : t('Báo cáo');
 /**
  * N234 A2: TÊN báo cáo (tên việc GV, panel Phân tích, dòng Admin) — "Báo cáo tháng · Tháng 12" · "Báo cáo tuần · W3 DEC" (FT, đợt thêm) ·
  * "Báo cáo Checkpoint · Tháng 12" · "Báo cáo Progress · W3 NOV"; đợt thêm có tên → tên QL đặt. `nhanDotBc` giữ cho PDF / chọn đợt.

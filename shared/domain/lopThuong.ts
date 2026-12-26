@@ -6,7 +6,7 @@
  * LT2b thêm hàm Cuối khoá (% hướng) CUỐI file này.
  */
 import { mocThuong } from './sos.ts';
-import { programmeOf, RATIO_PASS_THRESHOLD, tenMonNgan, nhanBaiThuong } from './normal.ts';
+import { programmeOf, RATIO_PASS_THRESHOLD, tenMonNgan, laBaiTest, nhanBaiThuong } from './normal.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
 
@@ -45,7 +45,8 @@ export function tenCaseThuong(x: { dot: 'progress' | 'final'; giua: string; sos?
 export function tenBaiThuong(
   rows: readonly { kind: string; attemptNo: number }[], a: { kind: string; attemptNo: number },
 ): string {
-  const ten = nhanBaiThuong(a.kind);
+  const ten = nhanBaiThuong(a.kind, a.attemptNo);
+  if (laBaiTest(a.kind, a.attemptNo)) return ten;   // Đợt 50a: "Test" phân biệt bằng tuần, không đánh số
   const cung = rows.filter((r) => (r.kind === 'final') === (a.kind === 'final'));
   return cung.length > 1 ? `${ten} ${cung.filter((r) => r.attemptNo <= a.attemptNo).length}` : ten;
 }
@@ -59,8 +60,14 @@ export function nhanKetQuaThuong(r: {
   failedSkills: string[]; tyLeTong: number | null; khongChiaMon: boolean;
   /** OV-6b1: ngưỡng đạt của lớp (`RegularResult.passThreshold`). */
   nguong?: number;
+  /** Đợt 50a: tổng điểm / tổng tối đa các môn đã chấm — chỉ hiện khi `nguong` = 0 ("18/25 · 72%"). */
+  diem?: number | null; tong?: number | null;
 }): { chinh: string; phu: string | null; pct: string | null; dat: boolean | null } {
   const pct = r.tyLeTong != null ? `${Math.round(r.tyLeTong * 100)}%` : null;
+  if (r.nguong === 0) {   // Đợt 50a: chương trình không xét đạt — chỉ điểm
+    const so = r.scored > 0 && r.diem != null && r.tong != null ? `${r.diem}/${r.tong}` : null;
+    return { chinh: [so, pct].filter(Boolean).join(' · ') || (r.scored > 0 ? t('{a}/{b} môn có điểm', { a: r.scored, b: r.required }) : '—'), phu: null, pct, dat: null };
+  }
   if (r.khongChiaMon) return { chinh: pct ?? '—', phu: null, pct, dat: r.tyLeTong != null ? r.tyLeTong >= (r.nguong ?? RATIO_PASS_THRESHOLD) : null };
   if (r.scored <= 0) return { chinh: '—', phu: null, pct: null, dat: null };
   const truot = r.failedSkills.length;
@@ -101,11 +108,11 @@ export const tenNhomMon = (ct: string | null | undefined, skills: readonly strin
 
 /**
  * OV-6b2 — KẾT QUẢ CHECKPOINT (PET, KET): đủ điểm mọi môn mới kết luận. Đạt mọi môn → "Đạt"; môn chưa đạt → chip "SOS · L+S" (chỉ để nhìn —
- * KHÔNG Case / PA / việc, chủ SP 11/10). Chưa đủ điểm → null.
+ * KHÔNG Case / PA / việc, chủ SP 11/10). Chưa đủ điểm → null. Đợt 50a: bài không xét đạt (`chi-diem`) → null.
  */
 export function chipCheckpoint(r: { complete: boolean; skills: readonly { skill: string; outcome: string }[] }, ct: string | null):
   { chu: string; dat: boolean } | null {
-  if (!r.complete) return null;
+  if (!r.complete || r.skills.some((s) => s.outcome === 'chi-diem')) return null;
   const truot = r.skills.filter((s) => s.outcome === 'fail').map((s) => tenMonNgan(ct, s.skill));
   return truot.length ? { chu: `SOS · ${truot.join(' ')}`, dat: false } : { chu: t('Đạt'), dat: true };
 }

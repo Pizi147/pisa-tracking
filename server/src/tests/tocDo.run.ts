@@ -43,7 +43,7 @@ const { myWork, caseMoTapChaKhiKiem } = await import('../worklist/mywork.ts');  
 const { danhSachHocVienLop, thieuThongTinHocVien } = await import('../classes/hocVienLop.ts');   // GIAM-DOC-0611
 const { mtLichSuChuaNhap } = await import('../cham/canCham.ts');
 const { bangChiNhanh } = await import('../worklist/bangChiNhanh.ts');   // TQ-SOS-CN: `{sos23}`   // GIAM-DOC-0611f
-const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_SAP_GIO, TRAN_CHA_CON, TRAN_N226, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON } = await import('./tocDoDuong.ts');
+const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_SAP_GIO, TRAN_CHA_CON, TRAN_N226, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON, TRAN_KHONG_TEST } = await import('./tocDoDuong.ts');
 const nguCanhTd = await import('../platform/nguCanhRequest.ts');   // TD-GHI
 const { demoToday: demoToday15d } = await import('../demoConfig.ts');
 
@@ -3157,6 +3157,30 @@ await checkAsync(`LPB-2b · TVV mở bảng Trao đổi với PH · Chuyển l�
   assert(nhieu.status === 200 && Object.keys(ra).length === ids.length && ids.every((id) => !!ra[id]?.lopMoi && !!ra[id]?.tuan), `thiếu lớp mới / tuần: ${JSON.stringify(ra)}`);
   assert(nhieu.n <= TRAN_BAO_PH_LO_CL.cau && nhieu.dong <= TRAN_BAO_PH_LO_CL.dong, `${nhieu.n} câu ${nhieu.dong} dòng > ${TRAN_BAO_PH_LO_CL.cau} · ${TRAN_BAO_PH_LO_CL.dong}`);
   assert(nhieu.n <= mot1.n + 2, `N+1: 1 HV ${mot1.n} câu · ${ids.length} HV ${nhieu.n} câu`);
+});
+
+/* Đợt 50a: lớp không có Test (`{lopKhongTest}`) — mỗi đường ≤ trần riêng VÀ ≤ lớp PET cùng số HV, cùng một bài. Lớp dựng ở cuối tệp nên không làm lệch số đo của đường khác. */
+await checkAsync('50a · lớp không có Test: hồ sơ lớp, bảng HV, Kế hoạch Test, Điểm theo lớp không tốn hơn lớp PET', async () => {
+  const [{ loadPrincipal }, cfg, intake, kh, tuan, { emailThu }] = [await import('../permissions.ts'), await import('../platform/sysconfig.ts'), await import('../classes/intake.ts'),
+    await import('../keHoach/keHoachTest.ts'), await import('../platform/week.ts'), await import('../seed/emailThu.ts')];
+  const ql = loadPrincipal(USER.QL), qt = loadPrincipal(USER.QT), t2 = tuan.mondayOf(demoToday15d()), pid = tuan.ensurePeriod(t2).id;
+  const { addDays: addDays50 } = await import('../util.ts');
+  const slots = (mon: readonly string[]) => [{ userId: USER.GVCN, skill: null, isCore: true }, ...mon.map((skill) => ({ userId: USER.GVCN, skill, isCore: false }))];
+  const dung = (ct: string, so: string, mon: readonly string[], kind: string) => {
+    const lop = (intake.taoLopVaPhanCong(ql, { branchId: CN, chuongTrinh: ct, so, startPeriodId: tuan.ensurePeriod(addDays50(t2, -14)).id, slots: slots(mon) } as any) as any).id as number;
+    const hv = (intake.commitIntake(qt, { classId: lop, taoViec: false, rows: [1, 2, 3].map((i) => ({ fullName: `Thử tốc độ ${ct} ${i}`, startWeek: t2, email: emailThu(), dob: '2012-01-01' })) } as any) as any).studentIds as number[];
+    for (const sid of hv) kh.xepMoiThuong(ql, { classId: lop, studentId: sid, kind, tuan: Object.fromEntries(mon.map((k) => [k, pid])) } as any);
+    return lop;
+  };
+  cfg.saveProgramme(qt, { code: 'TOAN', name: 'Toán tư duy', skills: ['Toán', 'Lý', 'listening', 'reading'], weeks: null, lapMoiTuan: 0, status: 'active', taoMoi: true, baoCaoPh: true });
+  const pet = dung('PET', '91', ['listening', 'speaking', 'reading', 'writing'], 'cp1'), toan = dung('TOAN', '91', ['m:Toán', 'm:Lý', 'listening', 'reading'], 'cp101');
+  const sai: string[] = [];
+  for (const [mau, tran] of Object.entries(TRAN_KHONG_TEST)) for (const vai of ['QL', 'GVCN'] as Vai[]) {
+    const a = await doSql(vai, 'GET', mau.replace('{lopKhongTest}', String(pet)).replace('{bai}', 'cp:1')), b = await doSql(vai, 'GET', mau.replace('{lopKhongTest}', String(toan)).replace('{bai}', 'cp:101'));
+    console.log(`      (${vai} ${mau}: PET ${a.n} câu / ${a.dong} dòng · không Test ${b.n} câu / ${b.dong} dòng)`);
+    if (a.status !== 200 || b.status !== 200 || b.n > a.n || b.n > tran) sai.push(`${vai} ${mau}: ${a.status} / ${b.status} · ${a.n} → ${b.n} câu (trần ${tran})`);
+  }
+  assert(!sai.length, sai.join('\n'));
 });
 
 check('PR-DEPLOY (3b) · Giới hạn Turso trên mọi (đường × vai) sau nhân dữ liệu ×3 + mọi đường ghi lô: mỗi câu ≤ 900 tham số, ≤ 20 vế UNION, 0 tham số đặt tên', () => {

@@ -4,7 +4,7 @@
  * Người giữ ô tính ở `nguoiGiuO` (scoreDebt) — Công việc, Nợ điểm, Lịch Test, quyền nhập, sổ nghĩa vụ đi theo. Không mở quyền mới: GV đang dạy đã nhập được cả môn.
  */
 import { db, tx } from '../db.ts';
-import { ENTRY_SKILLS, REGULAR_SKILLS, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, REGULAR_SKILLS, laMonRieng, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { bangLop, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -24,7 +24,7 @@ const traVe = (classId: number, kn: string, tuan: string, lc: LuaChonCham): LuaC
   classId, kn, tuan, lucThi: { id: lc.lucThi.userId, ten: lc.lucThi.ten }, dangDay: { id: lc.dangDay.userId, ten: lc.dangDay.ten }, theoDangDay: lc.theoDangDay,
 });
 
-const KN = new Set<string>([...ENTRY_SKILLS, ...REGULAR_SKILLS]);
+const KN = new Set<string>([...ENTRY_SKILLS, ...REGULAR_SKILLS, 'tong_hop']);
 
 /**
  * POST `/doi-nguoi-cham` `{ classId, kn, tuan, theoDangDay, nguoiGiu, hoanTac? }` — `nguoiGiu` = người giữ nhóm người bấm đang thấy (lệch → 409, hai người
@@ -34,7 +34,7 @@ export function doiNguoiCham(p: Principal, body: Record<string, unknown>): LuaCh
   const classId = Number(body.classId);
   const kn = String(body.kn ?? '');
   const tuan = String(body.tuan ?? '').slice(0, 10);
-  if (!Number.isInteger(classId) || classId <= 0 || !KN.has(kn) || !isIsoDate(tuan) || typeof body.theoDangDay !== 'boolean') throw badRequest('Thông tin đổi người chấm không hợp lệ.');
+  if (!Number.isInteger(classId) || classId <= 0 || !(KN.has(kn) || laMonRieng(kn)) || !isIsoDate(tuan) || typeof body.theoDangDay !== 'boolean') throw badRequest('Thông tin đổi người chấm không hợp lệ.');
   const nguoiGiuVao = body.nguoiGiu == null ? null : Number(body.nguoiGiu);
   const hoanTac = body.hoanTac === true;
   const lop = bangLop().get(classId);

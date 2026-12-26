@@ -288,6 +288,9 @@ export function ketQuaGanNhat(k: KetQuaVao | null): KetQuaHien {
   if (k.mode === 'ratio') {
     /* Cuối khoá (hoặc Pre FOU) đủ điểm → % tổng; còn lại "n/N môn đạt". OV-12c: Progress Test có môn trượt → chip SOS theo số môn trượt. */
     const thieuDiem = k.scored < k.required;
+    if (k.nguong === 0) {   // Đợt 50a: không xét đạt — chỉ có điểm
+      return { chinh: k.tyLeTong != null ? `${Math.round(k.tyLeTong * 100)}%` : k.scored ? t('{a}/{b} môn có điểm', { a: k.scored, b: k.required }) : '—', lech: null, dat: false, sos: null, dong1: k.attemptLabel, dong2: null };
+    }
     const chinh = (k.attemptKind === 'final' || k.khongChiaMon) && k.tyLeTong != null ? `${Math.round(k.tyLeTong * 100)}%`
       : k.khongChiaMon || k.scored === 0 ? '—' : t('{a}/{b} môn đạt', { a: k.scored - (k.failed ?? 0), b: thieuDiem ? k.scored : k.required });
     /* Pre FOU: đạt/không xét trên tỷ lệ chính xác ở máy chủ (`sosLevel === 0`); lớp thường khác: đủ môn và không môn nào trượt. */

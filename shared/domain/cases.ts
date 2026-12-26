@@ -4,7 +4,7 @@ import { hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { hanTai, lechTuThuHai } from './hanMacDinh.ts';
 import { ENTRY_SKILLS } from './skills.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
-import { CHUONG_TRINH_LIEN_TUC_CO_SAN, REGULAR_SKILLS, programmeOf, tenMon } from './normal.ts';
+import { CHUONG_TRINH_LIEN_TUC_CO_SAN, REGULAR_SKILLS, laMonRieng, programmeOf, tenMon } from './normal.ts';
 import { t } from '../i18n/index.ts';
 import { benCua, cauHinh, cauHinhPb, tenHien, type MucNguyenNhan, type NhanhNN } from './cauHinhCaseSos.ts';
 import { theoHanDot35 } from './sos.ts';
@@ -70,13 +70,28 @@ export type CaseCategory = (typeof CASE_CATEGORIES)[number];
  */
 /** Ô điểm của một bài = các hạng mục (OV-11h: L+S, R+W đã nằm cuối `CASE_CATEGORIES`, đúng chỗ cũ 7, 8). Thứ tự cố định: id đã phát ra không đổi. */
 const KY_NANG_BAI: readonly string[] = CASE_CATEGORIES;
+/**
+ * Đợt 50a: môn tự đặt (`m:<tên>`) nằm ngoài 10 chỗ của id cũ → id = (mã băm tên + 1) × 10¹² + lượt × 10 + 9; id cũ không đổi. Đọc ngược cần nhớ mã → tên trong
+ * tiến trình: `baiId` tự nhớ lúc phát id, máy chủ nạp sẵn mọi chương trình (`allProgrammes`).
+ * ponytail: 9.000 mã — hai tên trùng mã thì Quản trị phải đặt tên khác (`kiemMon` kiểm lúc lưu chương trình); cần nhiều hơn thì đổi id sang chuỗi.
+ */
+const TEN_THEO_MA = new Map<number, string>();
+export const maMonRieng = (skill: string): number => [...skill].reduce((h, c) => (h * 131 + c.codePointAt(0)!) % 9000, 7);
+export function nhoMonRieng(skill: string): number {
+  const m = maMonRieng(skill);
+  TEN_THEO_MA.set(m, skill);
+  return m;
+}
 export function baiId(attemptId: number, skill: string): number {
+  if (laMonRieng(skill)) return (nhoMonRieng(skill) + 1) * 1e12 + attemptId * 10 + 9;
   const k = KY_NANG_BAI.indexOf(skill);
   if (k < 0) throw new Error(t('baiId: kỹ năng lạ "{skill}"', { skill }));
   return attemptId * 10 + k;
 }
 /** Ngược của `baiId`. */
-export const tachBaiId = (id: number): { attemptId: number; skill: string } => ({ attemptId: Math.floor(id / 10), skill: KY_NANG_BAI[id % 10] });
+export const tachBaiId = (id: number): { attemptId: number; skill: string } => (id >= 1e12
+  ? { attemptId: Math.floor((id % 1e12) / 10), skill: TEN_THEO_MA.get(Math.floor(id / 1e12) - 1) as string }
+  : { attemptId: Math.floor(id / 10), skill: KY_NANG_BAI[id % 10] });
 
 export const CASE_CATEGORY_LABEL: Record<CaseCategory, string> = {
   listening: 'Listening',
@@ -103,6 +118,12 @@ export const CASE_CATEGORY_SKILL: Record<string, string> = {
   tong_hop: 'tong_hop',
   listening_speaking: 'listening_speaking', reading_writing: 'reading_writing',
 };
+
+/** Ô phân công dạy hạng mục: môn tự đặt là chính nó (Đợt 50a), còn lại theo bảng trên; không có → null (GVCN). */
+export const kyNangHangMuc = (category: string | null | undefined): string | null =>
+  (category && laMonRieng(category) ? category : CASE_CATEGORY_SKILL[category as string] ?? null);
+/** `kyNangHangMuc(cat) != null` bằng SQL. */
+export const CO_KY_NANG_HANG_MUC_SQL = (cat: string): string => `(${cat} IN (${Object.keys(CASE_CATEGORY_SKILL).map((k) => `'${k}'`).join(', ')}) OR ${cat} LIKE 'm:%')`;
 
 export const CASE_CATEGORY_SHORT: Record<CaseCategory, string> = {
   listening: 'L', reading: 'R', writing1: 'W1', writing2: 'W2', writing: 'W', speaking: 'S', tong_hop: t('Tổng hợp'),
@@ -208,12 +229,12 @@ const REGULAR_TO_CATEGORY: Record<string, CaseCategory> = {
 /** Đưa một chủ đề bất kỳ (kỹ năng FT, kỹ năng lớp thường) về đúng một hạng mục. */
 export function categoryOf(topic: string | null | undefined): CaseCategory | null {
   if (!topic) return null;
-  if ((CASE_CATEGORIES as readonly string[]).includes(topic)) return topic as CaseCategory;
+  if ((CASE_CATEGORIES as readonly string[]).includes(topic) || laMonRieng(topic)) return topic as CaseCategory;   // Đợt 50a: môn tự đặt = chính nó
   return REGULAR_TO_CATEGORY[topic] ?? null;
 }
 
 export function caseCategoryLabel(category: string | null | undefined): string {
-  return CASE_CATEGORY_LABEL[category as CaseCategory] ?? String(category ?? '—');
+  return CASE_CATEGORY_LABEL[category as CaseCategory] ?? (category ? tenMon(null, category) : '—');
 }
 
 /**
@@ -476,7 +497,7 @@ export function issueBranchOf(code: string | null | undefined): IssueBranch['key
  */
 export function nhanhPhanLoai(topic: string, ct?: string | null): IssueBranch['key'] | null {
   const c = programmeOf(ct);
-  if (topic === 'tong_hop') return 'tong_hop';
+  if (topic === 'tong_hop' || laMonRieng(topic)) return 'tong_hop';
   if (c === 'FOU' && (topic === 'writing' || topic === 'prep_writing')) return 'gv';
   if (c === 'FOU' && (topic === 'speaking' || topic === 'pronunciation')) return 'phat_am';
   const k = topic === 'writing1' || topic === 'writing2' || topic === 'prep_writing' ? 'writing' : topic === 'pronunciation' ? 'speaking' : topic;

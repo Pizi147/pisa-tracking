@@ -21,7 +21,7 @@ const knTu = (skills: Record<string, SkillEval>, ratio: boolean, ct: string | nu
 const ghep = (luot: string, tuan: string | null, tam: boolean, ratio: boolean, skills: Record<string, SkillEval>, ct: string | null,
   overall: number | null, kyVong: number | null): DiemHv => ({
   luot, tuan, tam, kn: knTu(skills, ratio, ct), overall,
-  soVoi: kyVong === null ? null : { nhan: ratio ? 'ngưỡng' : 'KV', v: kyVong },
+  soVoi: !kyVong ? null : { nhan: ratio ? 'ngưỡng' : 'KV', v: kyVong },
   ...(ratio ? { donVi: '%' as const } : {}),
 });
 

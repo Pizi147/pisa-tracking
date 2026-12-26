@@ -17,7 +17,7 @@ import { refreshOutcome } from './attempts.ts';
 import { demoToday } from '../demoConfig.ts';
 import { programmeByCode } from '../normal/regular.ts';
 import {
-  ATTEMPT_KIND_SHORT, boMonLich, chuanMonCt, chuMonCt, luuMonCt, tenMonNgan, type AttemptKind, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, SYSTEM_CLOSE_REASON_LABEL, PERMISSIONS, boTaskCua, chuMon, kyNangKhongHoc, luuMon, monThieu, type MonVao,
+  tenLoaiBai, boMonLich, chuanMonCt, chuMonCt, luuMonCt, tenMonNgan, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, SYSTEM_CLOSE_REASON_LABEL, PERMISSIONS, boTaskCua, chuMon, kyNangKhongHoc, luuMon, monThieu, type MonVao,
 } from '../../../shared/domain/index.ts';
 
 export type TomTatMon = {
@@ -191,7 +191,7 @@ function apMonThuong(p: Principal, cy: any, monVao: MonVao, o: { xemTruoc?: bool
   };
   if (tom.doi) {
     const ten = (ds: string[]) => ds.map((k) => tenMonNgan(ct, k)).join(' ');
-    const bai = (rs: any[]) => [...new Set(rs.map((r) => ATTEMPT_KIND_SHORT[r.kind as AttemptKind] ?? `Bài ${r.attempt_no}`))].join(', ');
+    const bai = (rs: any[]) => [...new Set(rs.map((r) => tenLoaiBai(r.kind, r.attempt_no) ?? `Bài ${r.attempt_no}`))].join(', ');
     const them = ten(bo.filter((k) => hoc.has(k) && !cuHoc.has(k)));
     if (boMoi.length && tat.length) tom.dong.push(`Bỏ ${ten(boMoi)} khỏi ${bai(tat)} (chưa có điểm) · lịch sử giữ`);
     if (boMoi.length && giu.length) tom.dong.push(`${bai(giu)} đã chấm giữ nguyên`);

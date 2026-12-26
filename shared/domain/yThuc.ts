@@ -13,7 +13,7 @@
 
 import { hanTai } from './hanMacDinh.ts';
 import { ENTRY_SKILLS } from './skills.ts';
-import { CHUONG_TRINH_KHONG_CHIA_MON, boMonLich, programmeOf } from './normal.ts';
+import { boMonLich, khongChiaMon, programmeOf } from './normal.ts';
 import { hanTheoNgay } from './cases.ts';
 import { NGAY_HOAN_VIEC_CON } from './baoPhTvv.ts';
 import { addDaysIso } from './sos.ts';
@@ -156,11 +156,10 @@ export const VIOLATION_SKILL_LABEL: Record<string, string> = {
 
 /** K5-47: DANH SÁCH CHỌN môn vi phạm theo chương trình của lớp. FT/không rõ: 5 ô nhập · lớp thường: bộ môn · Pre FOU: không chọn môn.
  *  `VIOLATION_SKILLS` giữ nguyên để máy chủ vẫn nhận dữ liệu cũ. */
-export function monViPham(ct: string | null | undefined): readonly string[] {
+export function monViPham(ct: string | null | undefined, /** Bộ môn chương trình (máy chủ gửi) — chương trình có môn tự đặt. */ skills?: readonly string[] | null): readonly string[] {
   const c = programmeOf(ct);
   if (!c || c === 'FT') return ENTRY_SKILLS;
-  if (CHUONG_TRINH_KHONG_CHIA_MON.includes(c)) return [];
-  return boMonLich(c);
+  return khongChiaMon(c, skills) ? [] : boMonLich(c, skills);
 }
 
 // ================================================================ LUẬT v4 (PR-YT4, đặc tả 27/09 §5.4) — MỘT HÀM TRẠNG THÁI
