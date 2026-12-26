@@ -1034,6 +1034,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const caseXong = data.status === 'done';
   const nut = nutDongPa(iv, { caseXong, coTheKetThucPa: vw.coTheKetThucPa });
   const tenLoai = dich(INTERVENTION_KIND_LABEL[iv.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? iv.kind);
+  const tenThe = tenKhac(iv) ?? tenLoai;   // đầu thẻ (Đợt 39b): PA "Khác" mang tên GV đặt
   const tenPa = tenKhac(iv) ?? (dichDu(iv.description) || tenLoai);
   const ketQua = data.followups ?? [];
   const fGan = ketQua.find((f: any) => f.interventionId === iv.id && f.outcome) ?? null;
@@ -1241,11 +1242,11 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     <div className={`the-pa ${mo ? 'mo' : ''} ${vua || laDich ? 'moi-doi' : ''}`} data-pa-id={iv.id} style={dangChay || choDuyet || vua || mo ? undefined : { opacity: 0.85 }}>
       <div className="pa-dau">
         <button type="button" className="pa-bam" aria-expanded={mo} onClick={() => { setMo(!mo); if (mo) setForm(null); }}>
-          <span className="ten-pa">{tenLoai}</span>
+          <span className="ten-pa">{tenThe}</span>
           {(phu || chuNhap) && <span className="phu-pa">{phu}{chuNhap && !nhapBam && <>{phu ? ' ' : ''}<span className="nhan-nhap">{chuNhap}</span></>}</span>}
         </button>
         <span className="pa-tt">{nhapBam && <button type="button" className="nhan-nhap min-h-[44px] sm:min-h-[22px]" onClick={() => setForm('ghi')}>{chuNhap}</button>}{trangThai}</span>
-        <button type="button" className="mui-pa" aria-expanded={mo} aria-label={mo ? t('Gập PA {ten}', { ten: tenLoai }) : t('Mở PA {ten}', { ten: tenLoai })}
+        <button type="button" className="mui-pa" aria-expanded={mo} aria-label={mo ? t('Gập PA {ten}', { ten: tenThe }) : t('Mở PA {ten}', { ten: tenThe })}
           onClick={() => { setMo(!mo); if (mo) setForm(null); }}>{IC_PA}</button>
       </div>
       {/* N259 ② (16/12, thay lời 13/11): lưu kết quả xong "✓ Đã lưu · Hoàn tác" 10 giây, rồi "Sửa" mở form Sửa kết quả (lần ghi gần nhất). */}

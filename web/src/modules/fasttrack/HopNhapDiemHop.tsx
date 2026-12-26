@@ -380,7 +380,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
             <span>{nhanNx}</span>
             <DemChu n={nx.trim().length} toiDa={TRAN_CHU.nhanXetMt} />
           </span>
-          <textarea className="field w-full text-sm" rows={2} value={nx} disabled={busy} autoFocus={!!cell.nhanXet?.trim()}
+          <textarea className="field w-full text-sm" rows={canNhom ? 3 : 2} value={nx} disabled={busy} autoFocus={!!cell.nhanXet?.trim()}
             placeholder={viDuNhanXet(cell.skill)} onChange={(e) => setNx(e.target.value)}
             onFocus={(e) => { if (canNhom && !nx.trim()) { setNx(dienMau('', MAU_MO_TA_CASE)); veNhanDau(e.currentTarget); } }}
             onBlur={() => { if (!nxGui) setNx(''); }} />

@@ -81,6 +81,8 @@ function dungDom(chu: string, goc: HTMLElement) {
       const div = document.createElement('div');
       datTang(div, k.tang);
       dungDoan(k.doan, div);
+      const cuoi = div.lastChild;
+      if (cuoi instanceof Text) cuoi.data = cuoi.data.replace(/ $/, '\u00a0');   // nhãn điền sẵn "Nhãn: ": dấu cách thường ở cuối dòng bị trình duyệt nuốt, gõ tiếp dính vào nhãn
       if (!k.doan.length) div.appendChild(document.createElement('br'));
       goc.appendChild(div);
     }
