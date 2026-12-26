@@ -16,3 +16,5 @@
 **Đợt 45 (26/12) đã dựng lại 14 ý "chưa kiểm được" và "chờ Đợt 35":** 10 ý sai thật đã sửa, 4 ý đúng (Hoàn tác đổi người Vận hành, Quá hạn xem lại lớp cũ, BPXL tìm tên HV, sửa báo cáo họp). Bốn câu còn lại chờ chủ SP: HV quay lại học mà quyết định Bảo lưu / Dừng học đã tới tuần thì có bỏ quyết định đó không · người chỉ theo dõi việc Vận hành có tự bỏ được không (N58 nói được, mã chặn) · tin "Bạn thôi {lớp}" sau 30 ngày bấm ra 403 · tin nhập điểm cũ của lớp đã kết thúc còn 1 HV trống không mở được.
 
 **Thêm từ 35c và 36c (26/12), chờ chủ SP:** HV quay lại học thì hạn Thêm PA của Case chưa có PA có tính lại không (khuyên có) · chi nhánh chưa có TVV nào để gán thì Head vẫn ghi được Kết quả báo PH, để việc không kẹt (36c đã làm vậy, khuyên giữ).
+
+**Còn từ Đợt 46 (nhỏ, gom đợt sau):** HV chưa có TVV mà hồ sơ HV vẫn hiện nút "Ghi kết quả" cho Head (`DongYtHv.tsx`), hộp GVCN chọn bước SOS còn ghi tên Head (`chonBuocSos.ts:63`), trái N487 ⑥ · HV đổi lớp cùng chi nhánh: dòng "Xếp lịch MTn" ghi lớp của MT cũ · dọn phần giao diện không ai gọi trong `PhoiHopSosSection.tsx` và đường `POST /attempts/:id/phoi-hop-sos`.
