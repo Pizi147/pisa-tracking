@@ -18,7 +18,7 @@ export type ViecCoTen = {
   studentName?: string | null; classCode?: string | null; hocVienLienQuan?: string | null; kind?: string | null; hangMuc?: string | null; nhomViec?: { id: number; ten: string; thuTu: number } | null;
   loaiBaoPh?: string | null; nhomChuyenLop?: { lopId: number; chiTiet?: string | null } | null; noiDung?: { so: number; moi: boolean } | null; lopCu?: readonly string[] | null;
   luot?: string | null; attemptNo?: number | null; tuanThi?: string | null; loaiPa?: string | null; /** Case tự tạo / loại PA (việc đã xong). */ ten?: string;
-  xuLyId?: number; chonBuoc?: true; conTong?: number; conXong?: number; baiQuaHan?: number; /** N167: tên người dùng đặt lại — luôn thắng. */ tenRieng?: string;
+  xuLyId?: number; chonBuoc?: true; conTong?: number; conXong?: number; baiQuaHan?: number; nguoiHoi?: string; /** N167: tên người dùng đặt lại — luôn thắng. */ tenRieng?: string;
   gopHien?: true; con?: readonly unknown[] | null;
 };
 
@@ -82,7 +82,8 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
     return [tenHop(g === 'meeting_xep_lich' ? 'xep_lich' : 'ket_qua', !!it.xuLyId), it.xuLyId ? t('Vi phạm') : 'SOS', it.xuLyId ? null : it.phu ? dich(it.phu) : null];
   if (g === 'ban_giao') {
     if (it.key.startsWith('ban_giao_gv:') || /^Bàn giao đổi GV$/.test(it.tieuDe)) { const moi = /^cho (.+?) · /.exec(it.contextLabel ?? '')?.[1]; return [t('Bàn giao'), t('Đổi GV'), moi ? `→ ${moi}` : null]; }
-    const sang = it.contextLabel?.startsWith('→') ? it.contextLabel : /→ .+$/.exec(it.tieuDe)?.[0];
+    const n = it.contextLabel?.startsWith('→') ? it.contextLabel.split(' · ').length : 0;   // từ ba lớp trở lên ghi số lớp, như tên tuyến
+    const sang = n > 2 ? t('→ {n} lớp', { n }) : n ? it.contextLabel : /→ .+$/.exec(it.tieuDe)?.[0];
     return [t('Bàn giao'), t('Chuyển lớp'), sang ?? null];
   }
   if (g === 'phoi_hop_sos') {
@@ -94,7 +95,7 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
   if (g === 'khai_bac') return [t('Xác nhận cấp bậc'), t('HV cũ')];
   if (g === 'yt_tra_lai') return [t('Sửa vi phạm'), null, it.phu ? bacNgan(dich(it.phu)) : null];
   if (g === 'yt_thuc_hien') return [t('Thực hiện xử lý')];
-  if (g === 'yt_hoi_tinh_hinh') return [t('Tình hình học')];
+  if (g === 'yt_hoi_tinh_hinh') return [t('Tình hình học tập'), null, it.nguoiHoi ? t('{ten} hỏi', { ten: it.nguoiHoi }) : null];
   if (g === 'missing_data') {
     if (it.key.startsWith('mt-thi:')) return [t('MT sau ngày thi'), /^MT\d+(?:, \d+)*/.exec(it.tieuDe)?.[0] ?? null, it.statusLabel ? dich(it.statusLabel) : null];
     if (it.key.startsWith('mt-trung:')) return [t('Xếp lại'), t('MT trùng tuần'), cacMt(it.phu)];
@@ -145,12 +146,17 @@ export const chuDuTen = (x: TenViecDu): string => ghep(x.viec, x.dau, x.nhat) ??
 
 /** Dòng Đang theo dõi (`GET /my-work/theo-doi`): `tuyen` = dòng một tuyến; `khungTuyen` = việc chính máy tạo của tuyến người xem không mở được. */
 export type DongCoTen = { loai: string; tieuDe: string; studentName?: string | null; classCode?: string | null; tuyen?: { loai: string } | null; khungTuyen?: string; lopCu?: readonly string[]; tuLop?: string | null; viec?: ViecCoTen };
+/** "A → B": ghi "→ B"; HV đã ở B (cột Lớp đang là B) thì ghi "từ A", không lặp mã lớp. */
+function sangLop(con: string, lop?: string | null): string | null {
+  const [, cu, moi] = /^([^→·]+) → ([^·]+)/.exec(con) ?? [];
+  return !moi ? null : moi.trim() === lop ? t('từ {lop}', { lop: cu.trim() }) : `→ ${moi.trim()}`;
+}
 /** Tên ở Đang theo dõi: tuyến đậm + một mẩu ("Vi phạm WL3", "Chuyển lớp → MB BE 09"); việc lẻ cùng chữ với danh sách. Tên người dùng đặt lại (N167) không khớp mẫu của máy → giữ nguyên chữ. */
 export function tenTheoDoi(d: DongCoTen): TenViecDu {
   if (d.viec) return tenViecDu(d.viec);
   const [dau, ...sau] = d.tieuDe.split(' · ').filter((x) => x !== d.studentName && x !== d.classCode), con = sau.join(' · ');
   const tuyen = (d.tuyen || d.khungTuyen) && /^(Vi phạm|Phối hợp SOS|Chuyển lớp|Đổi GV)$/.test(dau);
-  if (tuyen) return { viec: '', dau: dich(dau), nhat: dau === 'Vi phạm' ? dich(bacNgan(con)) || null : dau === 'Phối hợp SOS' ? cacMt(con) : dau === 'Chuyển lớp' ? /→ [^·]+/.exec(con)?.[0].trim() ?? null : null };
+  if (tuyen) return { viec: '', dau: dich(dau), nhat: dau === 'Vi phạm' ? dich(bacNgan(con)) || null : dau === 'Phối hợp SOS' ? cacMt(con) : dau === 'Chuyển lớp' ? sangLop(con, d.classCode) : null };
   const it = (group: string, o: Partial<ViecCoTen> = {}): TenViecDu => tenViecDu({ key: `${d.loai}:`, group, tieuDe: d.tieuDe, studentName: d.studentName, classCode: d.classCode, ...o });
   if (dau === 'Trao đổi với PH bổ sung') return it('bao_ph_yt', { contextLabel: 'Vi phạm · bổ sung' });
   if (dau === 'Trao đổi với PH' && d.loai !== 'van_hanh') return it(sau[0] === 'Meeting CX/GĐCN' ? 'phoi_hop_tvv' : 'bao_ph_yt', { contextLabel: con, ...(d.tuLop ? { nhomChuyenLop: { lopId: 0, chiTiet: d.tuLop } } : {}) });

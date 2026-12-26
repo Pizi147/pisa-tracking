@@ -31,7 +31,7 @@ Nhánh `claude/dot-39a-3-ten-viec`, tách từ `origin/main` e657056, đã gộp
 | Dòng việc người khác giữ không vẽ tên | Có tên, thiếu chỗ thì xuống dòng | đang có (K11) |
 
 ## [XM] cho PTA
-1. **Quyền, có sẵn từ trước:** `GET /my-work/da-xong?nguoi=<GV>` trả cho Admin cả Xử lý vi phạm, Mô tả Case, Bàn giao của GV đó. Web không mở đường này cho Admin (luôn gửi kèm `loai=score`), nhưng gọi thẳng vẫn đọc được. Tôi không sửa vì là đổi quyền xem. Khuyên: chặn ở máy chủ.
+1. **Đã sửa khi rà** (xem "Sau khi PTA rà"): `GET /my-work/da-xong?nguoi=<GV>` không còn trả Case, vi phạm, bàn giao cho Admin.
 2. Admin, Đã xong: chọn một GV thì ra việc chấm của GV đó; "Của GV", "Tất cả" vẫn chỉ ra việc của chính Admin như 39a-2.
 3. Việc chấm tên "Chấm Test" / "Speaking chung" thay "Nhập điểm" (theo khung và PTA ③). Nút và trang vẫn ghi "Nhập điểm".
 4. "Dòng Mô tả Case ghi Chấm Test trước tên bài" (PTA ③): tôi hiểu là dòng nào cũng có đầu việc trước tên bài, nên ghi "Mô tả Case Progress", không ghi "Chấm Test".
@@ -81,3 +81,26 @@ Lượt đầu ĐỎ 9 phép: 1 lỗi thật (việc thiếu tiêu đề làm v�
 - Admin: Của GV, Chọn người, mở một dòng chấm, nhập điểm, đóng: vẫn ở đúng GV đó; bấm ✕ về Của tôi; Đã xong không có Case hay vi phạm.
 - Đổi sang tiếng Anh: danh sách, Nhắc việc, chuông không còn chữ Việt ở tên việc.
 - 1280, danh sách và panel cùng mở: tên việc đủ chữ, mẩu nhạt nhường chỗ trước.
+
+## Sau khi PTA rà (27/12)
+Đã gộp `phong/dot-50a-2-ghep`: bài tên "Test" và môn tự đặt đi qua `tenViecDu`, mỗi môn tự đặt một ô.
+
+**Quyền (lỗi có sẵn trên main, thu hẹp lại đúng luật cũ):**
+- `GET /y-thuc/tra-lai/:id`: BPXL, Lead BPXL đọc được nội dung và bậc vi phạm. Nay 403 (N298 ⑤).
+- `GET /my-work/da-xong?nguoi=<GV>`: Admin chỉ còn việc chấm; Head chỉ thấy việc đã xong ở chi nhánh mình.
+
+**Tên việc:**
+- Nhắc việc gọi đúng tên danh sách (trước: "Thiếu dữ liệu đánh giá", "Nhập điểm", Gán TVV thành "Trao đổi với PH về…").
+- Đang theo dõi: Trao đổi với PH · Chuyển lớp có "từ {lớp cũ}"; HV đã ở lớp mới thì ghi "từ {lớp cũ}", không lặp mã lớp.
+- Bàn giao sang ba lớp trở lên ghi "→ 3 lớp".
+
+**Theo khung v75:** Trao đổi với PH · SOS có nhãn S1 đến S3; "Tình hình học tập" ghi ai hỏi; Báo cáo PH, Chốt lộ trình ghi "Cả lớp" (một HV thì ghi tên); góc một GV ghi "n bài" như Của GV. Phép D39a3-12 đến D39a3-15; ba băm TD4-a chụp lại, chỉ thêm trường `sos`.
+
+**Sửa lời bàn giao trên:** tin trong hộp chuông CHƯA đọc `tenViecDu` (còn "Trao đổi với PH · Phối hợp SOS · MT2"), chỉ Nhắc việc và thư đọc. Để 39f.
+
+**Bản chép dữ liệu thật** (83 tài khoản, 15.517 lượt dòng): 0 thiếu tên, 0 ô trống, 0 "vào W…". 1.594 dòng gộp: 0 khác người giữ, 0 khác loại việc; 8 dòng nhiều lớp đều là Chấm Test gộp theo tuần (chủ ý 39a-2). `/my-work` trung vị 49 ms, `/theo-doi` 33 ms. Bản chép đã xoá.
+
+**[XM] thêm:**
+13. Panel gọi khác dòng: "Nhập điểm" (Chấm Test), "Phương án" (Thêm PA, Xác nhận PA), "Mô tả Case" (Xác nhận Case, Nhận Case), "Vi phạm" (Xử lý); lô Chuyển lớp ghi tên bước Tuyến "TVV trao đổi với PH". Có phép khoá (RC08), không đổi ở đây.
+14. Việc giao tay không gắn HV: tên việc đứng ở cột HV, khung ghi "Cả lớp" ở đó. Giữ vì `ten-viec.md` mục 3 ghi không đổi.
+15. Cột phải ở 1440 rộng 480 px, khung 320 px, nên "từ MB FT …" bị cắt ở TVV.

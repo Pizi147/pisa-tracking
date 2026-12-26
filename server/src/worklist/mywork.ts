@@ -179,7 +179,7 @@ export type WorkItem = {
   /** [XM7] #2070 (SUA-GOP-2511): Bổ sung hồ sơ — lớp · tên · thiếu gì của TỪNG em (chỉ để hiển thị; KHÔNG phải việc con — `con` là việc thật). */
   emBoSung?: { id: number; ten: string; lop: string | null; thieu: string }[];
   /** OV-13c (Q4): thứ Hai tuần thi của lượt (Case SOS FT · Nhập điểm) · mức SOS 1/2/3 của Case — khoá dòng gộp (`gopViec.ts`). */
-  tuanThi?: string | null; sos?: number | null;
+  tuanThi?: string | null; sos?: number | null; /** Tình hình học tập: TVV hỏi. */ nguoiHoi?: string;
   /** OV-13c: Nhập điểm — tuần thi (lưới Lịch Test `LuoiNhung`) + loại bài. */
   periodId?: number | null; kind?: string | null;
   /** OV-13c: Xác nhận PA — loại PA, nội dung máy gán, người dạy đã có (người chung không đè). */

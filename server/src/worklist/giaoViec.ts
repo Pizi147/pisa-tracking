@@ -30,7 +30,7 @@ import { laNangCap, nguoiLam, nho, trongBoNho } from '../platform/nguCanhRequest
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { gvcnCuaEm, nguoiGiuDot, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
 import type { BoChup } from '../platform/thungRac.ts';
-import { chaCuaLuot, chaSua, docChaCuaLuot, giuChinhSos, goTinTuXongSos, themDongTheoDoi, type ChaSos, docGiuChinhSos, mocTuXongSos } from '../yThuc/sosCha.ts';
+import { chaCuaLuot, chaSua, docChaCuaLuot, giuChinhSos, goTinTuXongSos, themDongTheoDoi, type ChaSos, docGiuChinhSos, mocTuXongSos, sosLuotSql } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, CHUA_HT, DA_HT, nhanChoSua, MOI_SQL, coTheGhi, MO_TA_TAY_SQL, daRutBaoPh, ghiChuNguoiGo, moTaViPham, suaHanBaoPh, viPhamThem, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { docPhCuaViPham, traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { deNghiBoCua, dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop, moTaSosTuDong } from '../yThuc/phoiHop.ts';
@@ -2602,7 +2602,8 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
               (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS pb,
               (SELECT l.lop_dich_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS tao,
               CASE WHEN v.lenh_chuyen_id IS NOT NULL THEN COALESCE((SELECT json_array(c.code, l.tuan_bat_dau, l.huong, (SELECT n.code FROM classes n WHERE n.id = l.lop_nguon_id), v.lenh_mau) FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id WHERE l.id = v.lenh_chuyen_id), '[]') END AS phan,
-              NULL AS vai_id, v.tao_luc AS tao_luc,   -- N479: hạn khi HV quay lại học
+              (SELECT CASE WHEN x.kind = 'talk_family' THEN ${sosLuotSql('a')} END FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS vai_id, v.tao_luc AS tao_luc,   -- vai_id của vế bao_ph = mức SOS
+                -- N479: hạn khi HV quay lại học
               ${SU_KIEN_TAM_DUNG_SQL('v.student_id')} AS quay_lai,   -- rà 25/11 PR 2 (N34 ③): Trao đổi với PH = sự kiện Tạm dừng / Quay lại (JSON, khoangTuSuKien); Vận hành dùng cột này cho tên HV
               CASE WHEN v.tra_lai_id IS NOT NULL THEN CASE WHEN ${SUA_LA_GVCN_SQL('v.tra_lai_id', 'v.student_id')} THEN 'gvcn' ELSE 'gv' END END AS cho   -- N295 ⑭ (chữ, không trùng cho = 1 của Vận hành)
          FROM viec_bao_ph v LEFT JOIN discipline_measures m ON m.id = COALESCE(v.measure_id, v.bao_lai_cua) WHERE v.phu_trach_id = ? AND v.trang_thai = 'mo'`, 'v'),
@@ -2614,7 +2615,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     /* BAOPH-0 (4.6): Xử lý vi phạm giao cho tôi (N278 ②: bỏ Đã thực hiện) (chỉ mục một phần `idx_viec_xu_ly_giao` / `idx_dm_giao`) — hạn + còn việc theo `trangThaiYThuc` ở dưới. */
     veToi(`SELECT 'xu_ly', x.id, x.student_id, x.phu_trach_id, x.giao_boi, NULL, x.han_chon, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, x.tao_luc, NULL, NULL, NULL, NULL, NULL
          FROM viec_xu_ly x WHERE x.phu_trach_id = ? AND x.trang_thai = 'mo'`, 'x'),
-    veToi(`SELECT 'tinh_hinh', t.id, t.student_id, t.phu_trach_id, t.giao_boi, t.han, NULL, t.noi_dung, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
+    veToi(`SELECT 'tinh_hinh', t.id, t.student_id, t.phu_trach_id, t.giao_boi, t.han, NULL, t.noi_dung, NULL, NULL, NULL, NULL, (SELECT u.full_name FROM users u WHERE u.id = t.nguoi_gui), NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
          FROM tinh_hinh_hoc_tap t WHERE t.phu_trach_id = ? AND t.trang_thai = 'mo' AND t.chieu = 'tvv_gvcn'`, 't'),
     /* TL-1 (N61): giao cho tôi (chỉ mục `idx_tra_lai_giao`) + người nhận theo luật là tôi, chưa giao ai (chỉ mục một phần `idx_tra_lai_nhan`) — cùng câu, 0 dòng khi không có. */
     veToi(`${COT_TRA_LAI} WHERE t.phu_trach_id = ? AND t.trang_thai = 'mo'`, 't'),
@@ -2908,7 +2909,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
       reason: meeting ? `Đã có kết quả ${nhan} — báo PH kết quả buổi họp và ghi lại` : 'Báo phụ huynh và ghi kết quả',   // B5-04: sinh khi GĐCN/CX ghi kết quả họp
       tieuDe: meeting ? `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}` : `Trao đổi với PH · ${ve} · ${r.full_name}`, phu: meeting ? null : `Trao đổi với PH · ${ve}`,
       actionLabel: meeting ? 'Ghi KQ' : 'Ghi báo PH', href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc', ...(meeting ? { sub: 'phoi-hop' } : {}) }),
-      due: han, statusLabel: r.cho ? nhanChoSua(r.cho === 'gvcn') : CHUA_HT, viecId: r.id, ...(r.cho ? { choGvSua: true } : {}),
+      due: han, statusLabel: r.cho ? nhanChoSua(r.cho === 'gvcn') : CHUA_HT, viecId: r.id, ...(r.vai_id ? { sos: r.vai_id } : {}), ...(r.cho ? { choGvSua: true } : {}),
     };
   }
   if (r.loai === 'tra_lai') {
@@ -2939,7 +2940,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
       due: r.han, statusLabel: r.dung ? CHO_GV_SUA : xl ? 'Bắt buộc xử lý' : 'Đã duyệt · chờ thực hiện', viecId: r.id };
   }
   if (r.loai === 'tinh_hinh') {
-    return { ...chung, key: `yt_hoi_tinh_hinh:${r.id}`, group: 'yt_hoi_tinh_hinh', urgency: urgencyOf(r.han, today), contextLabel: 'Tình hình học tập',
+    return { ...chung, key: `yt_hoi_tinh_hinh:${r.id}`, group: 'yt_hoi_tinh_hinh', urgency: urgencyOf(r.han, today), contextLabel: 'Tình hình học tập', ...(r.ten ? { nguoiHoi: r.ten } : {}),
       reason: r.nhan, tieuDe: `Tình hình học tập · ${r.full_name}`, phu: 'Tình hình học tập', actionLabel: 'Ghi kết quả',
       href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), due: r.han, statusLabel: 'Chờ trả lời', viecId: r.id };
   }

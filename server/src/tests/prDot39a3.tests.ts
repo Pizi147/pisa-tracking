@@ -56,6 +56,7 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
       ['Kết quả họp vi phạm', { key: 'meeting_ket_qua:1', group: 'meeting_ket_qua', tieuDe: 'x', xuLyId: 3, contextLabel: 'WL 3', bac: 'WL 3' }, 'Kết quả họp với PH | Vi phạm | -'],
       ['Kết quả họp SOS', { key: 'meeting_ket_qua:1', group: 'meeting_ket_qua', tieuDe: 'x', phu: 'MT2' }, 'Kết quả họp với HV | SOS | MT2'],
       ['Bàn giao chuyển lớp', { key: 'ban_giao:1', group: 'ban_giao', tieuDe: 'Bàn giao 2 HV · MB FOU 23', contextLabel: '→ MB BE 09' }, 'Bàn giao | Chuyển lớp | → MB BE 09'],
+      ['Bàn giao ba lớp mới', { key: 'ban_giao:1', group: 'ban_giao', tieuDe: 'Bàn giao 3 HV · MB FOU 23', contextLabel: '→ MB BE 09 · MB BE 10 · MB FT 12' }, 'Bàn giao | Chuyển lớp | → 3 lớp'],
       ['Bàn giao nhiều lớp', { key: 'ban_giao:1', group: 'ban_giao', tieuDe: 'Bàn giao 2 HV · MB FOU 23', contextLabel: '2 HV' }, 'Bàn giao | Chuyển lớp | -'],
       ['Bàn giao đổi GV', { key: 'ban_giao_gv:1', group: 'ban_giao', tieuDe: 'Bàn giao MB FT 101 · W, S', contextLabel: 'cho Trần Bình · 1/9 HV' }, 'Bàn giao | Đổi GV | → Trần Bình'],
       ['Chấm MT', { key: 'score:1', group: 'score', tieuDe: 'Nhập điểm Listening', kind: 'mock', luot: 'mt:1', contextLabel: 'W1 JUL' }, 'Chấm Test | MT1 | W1 JUL'],
@@ -90,7 +91,8 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
       ['Theo dõi báo cáo', { key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Báo cáo Progress · W2 SEP' }, 'Theo dõi báo cáo | Progress | W2 SEP'],
       /* mục 3: giữ tên */
       ['Nhận Case', { key: 'nhan_case:1', group: 'nhan_case', tieuDe: 'Nhận Case · Writing · Lê An · từ Trần Bình' }, 'Nhận Case | - | từ Trần Bình'],
-      ['Tình hình học', { key: 'yt_hoi_tinh_hinh:1', group: 'yt_hoi_tinh_hinh', tieuDe: 'x' }, 'Tình hình học | - | -'],
+      ['Tình hình học', { key: 'yt_hoi_tinh_hinh:1', group: 'yt_hoi_tinh_hinh', tieuDe: 'x' }, 'Tình hình học tập | - | -'],
+      ['Tình hình học, ai hỏi', { key: 'yt_hoi_tinh_hinh:1', group: 'yt_hoi_tinh_hinh', tieuDe: 'x', nguoiHoi: 'Lê Thu' }, 'Tình hình học tập | - | Lê Thu hỏi'],
       ['Sửa vi phạm', { key: 'yt_tra_lai:1', group: 'yt_tra_lai', tieuDe: 'x', phu: 'RP 1.1' }, 'Sửa vi phạm | - | RP 1.1'],
       ['Bổ sung hồ sơ', { key: 'bo-sung-ho-so:1:1', group: 'bo_sung_ho_so', tieuDe: 'x', reason: 'Email 1 · Target 1' }, 'Bổ sung hồ sơ | - | Email · Target'],
       ['việc giao tay', { key: 'mgmt:1', group: 'mgmt', tieuDe: 'In đề Final · Lê An', contextLabel: 'Công việc quản lý', hocVienLienQuan: 'Lê An', nhomViec: { id: 1, ten: 'Giáo trình', thuTu: 1 } }, 'In đề Final | - | Giáo trình'],
@@ -285,7 +287,8 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     for (const [co, mong] of [
       [T('vi_pham', 'Vi phạm · WL 3'), ' | Vi phạm | WL3'], [T('vi_pham', 'Vi phạm'), ' | Vi phạm | -'], [T('phoi_hop', 'Phối hợp SOS · MT2 · SOS 3'), ' | Phối hợp SOS | MT2'],
       [T('phoi_hop', 'Trao đổi với PH · Kết quả Progress'), 'Trao đổi với PH | Kết quả Progress | -'], [T('chuyen_lop', 'Chuyển lớp · MB FOU 22 → MB BE 09'), ' | Chuyển lớp | → MB BE 09'],
-      [T('chuyen_lop', 'Chuyển lớp · MB FOU 22 → MB BE 09 · 4 HV', { khoaLo: ['1', '2'] }), ' | Chuyển lớp | → MB BE 09'], [T('doi_gv', 'Đổi GV · MB FT 101'), ' | Đổi GV | -'], [T('tinh_hinh', 'Tình hình học tập'), 'Tình hình học | - | -'],
+      [T('chuyen_lop', 'Chuyển lớp · MB FOU 22 → MB BE 09 · 4 HV', { khoaLo: ['1', '2'] }), ' | Chuyển lớp | → MB BE 09'], [T('chuyen_lop', 'Chuyển lớp · MB FOU 22 → MB FT 101'), ' | Chuyển lớp | từ MB FOU 22'],
+      [T('doi_gv', 'Đổi GV · MB FT 101'), ' | Đổi GV | -'], [T('tinh_hinh', 'Tình hình học tập'), 'Tình hình học tập | - | -'],
       [L('bao_ph', 'Trao đổi với PH · Vi phạm · RP 1.1 · Lê An'), 'Trao đổi với PH | Vi phạm | RP 1.1'], [L('bao_ph', 'Trao đổi với PH bổ sung · Lê An'), 'Trao đổi với PH | Vi phạm | bổ sung'],
       [L('bao_ph', 'Trao đổi với PH · Meeting CX/GĐCN · Lê An'), 'Trao đổi với PH | Kết quả họp | -'], [L('bao_ph', 'Trao đổi với PH · Kết quả Final · Chuyển lớp · Lê An'), 'Trao đổi với PH | Kết quả Final | kèm chuyển lớp'],
       [L('meeting', 'Xếp lịch họp với PH · Lê An'), 'Xếp lịch họp với PH | Vi phạm | -'], [L('meeting', 'Kết quả họp với HV · Lê An'), 'Kết quả họp với HV | SOS | -'], [L('tra_lai', 'Vi phạm bị trả lại · Lê An'), 'Sửa vi phạm | - | -'],
@@ -346,7 +349,7 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     for (const [it, mong] of [
       [{ group: 'missing_data', key: 'thieu-mt:1', tieuDe: 'Xếp lịch MT1 · Lê An' }, 'Xếp lịch'], [{ group: 'mini_test', tieuDe: 'Kết quả PA · Lê An' }, 'Kết quả PA'], [{ group: 'no_plan', tieuDe: 'Thêm PA học thuật · Reading' }, 'Thêm PA'],
       [diemP, 'Chấm Test'], [{ group: 'thi_that', tieuDe: 'Cập nhật kết quả thi thật' }, 'Nhập KQ'], [{ group: 'bao_cao_ph', tieuDe: 'Viết Báo cáo PH', contextLabel: 'Báo cáo Final · W3 SEP' }, 'Báo cáo PH'],
-      [{ ...ph('chuyen_lop', 'Chuyển lớp'), actionLabel: 'Gán TVV' }, 'Gán TVV'], [ph('vi_pham', 'Vi phạm · WL 3'), 'Trao đổi với PH về vi phạm'], [{ group: 'mgmt', tieuDe: 'In đề Final' }, 'Việc được giao'],
+      [{ ...ph('chuyen_lop', 'Chuyển lớp'), actionLabel: 'Gán TVV' }, 'Gán TVV'], [{ ...ph('chuyen_lop', 'Chuyển lớp'), actionLabel: '2 HV', con: [1, 2].map(() => ({ ...ph('chuyen_lop', 'Chuyển lớp'), actionLabel: 'Gán TVV' })) }, 'Gán TVV'], [ph('vi_pham', 'Vi phạm · WL 3'), 'Trao đổi với PH về vi phạm'], [{ group: 'mgmt', tieuDe: 'In đề Final' }, 'Việc được giao'],
       [{ group: 'phoi_hop_sos', key: 'phoi_hop_viec:1', tieuDe: 'Trao đổi ngắn với HV · Lê An' }, 'Phối hợp SOS'], [{ group: 'phoi_hop_sos', key: 'sos_cha:1', tieuDe: 'Chọn bước SOS · Lê An', chonBuoc: true }, 'Chọn bước SOS'],
     ] as [any, string][]) la3(mong, ten(it), it.group);
     /* Trao đổi với PH · Chuyển lớp: Đang theo dõi ghi lớp cũ như danh sách. */
@@ -354,5 +357,20 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     const la0 = vai('office_admin', 'MB'); giao.themTheoDoiDong('bao_ph', cl.viecId, [la0.userId], 'tay', P.admin.userId, one('SELECT branch_id b FROM classes WHERE id = ?', cl.classId).b);
     xoaNho(); const td = giao.viecTheoDoi(la0).nhom.flatMap((g: any) => [...g.mo, ...g.vuaXong]).find((x: any) => x.loai === 'bao_ph' && x.refId === cl.viecId);
     assert(td, 'không theo dõi được'); la3(chu(d.tenViecDu(cl)), chu(d.tenTheoDoi(td)), 'Đang theo dõi');
+  }));
+
+  check('D39a3-15 · khung v75: Trao đổi với PH · SOS mang mức SOS (của mình và khi giao người khác); Tình hình học tập ghi ai hỏi; việc cả lớp ghi "Cả lớp"', thu(() => {
+    const cua = (p: any) => dong(p, 'tat-ca').flatMap(la);
+    const x = cua(P.mbManager).find((v) => v.loaiBaoPh === 'sos' && v.viecId && v.sos); assert(x, 'dòng SOS không có mức');
+    const muc = one("SELECT MAX(c.sos_level) m FROM viec_bao_ph v JOIN sos_coordination_actions p ON p.id = v.phoi_hop_id JOIN case_signals c ON c.attempt_id = p.attempt_id AND c.status != 'withdrawn' WHERE v.id = ?", x.viecId).m; la3(muc, x.sos, 'mức');
+    const la0 = vai('office_admin', 'MB'); conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?').run(la0.userId, x.viecId); xoaNho();
+    la3(muc, giao.viecGiaoChoToi(la0, { today: x.due }).find((v: any) => v.key === x.key)?.sos, 'giao người khác');
+    const hv = one("SELECT e.student_id s, e.class_id c FROM enrollments e JOIN teacher_assignments t ON t.class_id = e.class_id AND t.is_core = 1 AND t.status = 'active' AND t.user_id = ? WHERE e.status = 'active' ORDER BY e.id", P.coreTeacher.userId);
+    conn.prepare("INSERT INTO tinh_hinh_hoc_tap (student_id, class_id, chieu, noi_dung, nguoi_gui, trang_thai, han, tao_luc) VALUES (?, ?, 'tvv_gvcn', 'Hỏi', ?, 'mo', ?, ?)").run(hv.s, hv.c, P.mbManager.userId, x.due, `${x.due}T00:00:00.000Z`); xoaNho();
+    const th = cua(P.mbManager).find((v) => v.group === 'yt_hoi_tinh_hinh'); assert(th?.nguoiHoi, 'không biết ai hỏi');
+    conn.prepare('UPDATE tinh_hinh_hoc_tap SET phu_trach_id = ? WHERE id = ?').run(la0.userId, th.viecId); xoaNho();
+    la3(th.nguoiHoi, giao.viecGiaoChoToi(la0, { today: x.due }).find((v: any) => v.key === th.key)?.nguoiHoi, 'người hỏi khi giao');
+    const o = (it: any) => /class="cvA-ten"[^>]*>(?:<[^>]+>)*([^<]+)/.exec(ve({ muc: [{ key: 'x', label: 'Mục', items: [it] }], dem: new Map([['x', { n: 1, quaHan: 0, ganHan: 0 }]]), soHien: 50, onOpen() {}, chon: null, xong: new Set(), moTrang: () => false, moCaDong: () => false, theoDoi: () => false }) as string)?.[1] ?? '';
+    for (const group of ['chot_len_ft', 'bao_cao_ph']) la3('Cả lớp', o(w(`${group}:1`, { group, tieuDe: 'Chốt lộ trình', classCode: 'MB FOU 21', studentId: null, count: 6 })), group);
   }));
 }

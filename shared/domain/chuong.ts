@@ -4,7 +4,7 @@
  * Việc gấp nằm ở Nhắc việc (`chiaNhacViec`). `gomViecChuong` / `gomViecTheoTab` còn là phép đối chiếu "một số mọi nơi" của badge / Công việc.
  */
 import { dich, t } from '../i18n/index.ts';
-import { donViDem, dongNhinThay, laDuyetHanVh, laGanHan, laKhan, tabCuaViec, nhanTabCv, TAB_CV, TEN_GAN_TVV, type DongDem } from './tongQuan.ts';
+import { donViDem, dongNhinThay, laDuyetHanVh, laGanHan, laKhan, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
 import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
@@ -126,12 +126,10 @@ const TEN_BAO_PH: Record<LoaiBaoPh, string> = {
 const NHOM_THEO_DAU: ReadonlySet<string> = new Set(['nhan_tin', 'meeting_xep_lich', 'meeting_ket_qua', 'ban_giao']);
 /** Các loại này đứng chung một nhóm dưới tên loại: tên từng việc quá riêng (việc giao tay, bước SOS) hoặc thiếu chữ khi tách khỏi số vi phạm. */
 const NHOM_THEO_LOAI: ReadonlySet<string> = new Set(['mgmt', 'phoi_hop_sos', 'yt_xu_ly']);
-export function tenNhomNhac(d: { group: string; loaiBaoPh?: string | null; actionLabel?: string | null; chonBuoc?: true }): string {
-  if (d.actionLabel === TEN_GAN_TVV) return t('Gán TVV');
-  const baoPh = TEN_BAO_PH[d.loaiBaoPh as LoaiBaoPh];
-  if (baoPh) return baoPh;
-  if (!('tieuDe' in d) || (NHOM_THEO_LOAI.has(d.group) && !d.chonBuoc)) return NHAN_LOAI_VIEC[d.group] ?? d.group;
-  const ten = tenViecDu({ ...(d as ViecCoTen), tenRieng: undefined });
+export function tenNhomNhac(d: { group: string; loaiBaoPh?: string | null; chonBuoc?: true }): string {
+  const ten = 'tieuDe' in d ? tenViecDu({ ...(d as ViecCoTen), tenRieng: undefined }) : null, baoPh = TEN_BAO_PH[d.loaiBaoPh as LoaiBaoPh];
+  if (baoPh) return ten?.viec === t('Gán TVV') ? ten.viec : baoPh;
+  if (!ten || (NHOM_THEO_LOAI.has(d.group) && !d.chonBuoc)) return NHAN_LOAI_VIEC[d.group] ?? d.group;
   return NHOM_THEO_DAU.has(d.group) ? chuTenViec(ten) : ten.viec;
 }
 /** Gom một mục theo loại việc: loại có hạn sớm nhất đứng trước, trong loại giữ thứ tự `xepNhacViec`. Không cắt bớt. */
