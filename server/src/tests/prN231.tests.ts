@@ -179,14 +179,13 @@ export async function runPrN231Tests(t: { check: any; assert: any; conn: any; P:
     assert(bc.chipBaoCaoPh(P.mbManager, lop)?.tab === 'Báo cáo tháng/tuần', 'tab HS lớp FT');
   }));
 
-  check('N234 adminKhongThayViecHeadQuaHan · Báo cáo PH quá hạn > 7 ngày: Admin chi nhánh KHÔNG có dòng bc-ph-qh (N231 ③ bỏ); Head vẫn có (N49 / N74)', () => thu(() => {
-    const { ma } = dotMoi(mo, han);
+  check('N234 adminKhongThayViecHeadQuaHan · Báo cáo PH quá hạn > 7 ngày: Admin và Head chi nhánh đều KHÔNG có dòng bc-ph-qh (N231 ③, N500)', () => thu(() => {
+    dotMoi(mo, han);
     const admin = nguoi('office_admin', 'MB');
     assert(admin, 'tiền đề: seed có Admin MB');
     const nhac = (p: any, ngay: string) => { cfg.setConfig('demo_date', ngay); xoaNho(); return mw.myWork(p).items.filter((x: any) => x.group === 'bc_ph_qua_han' || String(x.key).startsWith('bc-ph-qh:')); };
     assert(!nhac(admin, d.addDaysIso(han, 8)).length, 'Admin không có bc-ph-qh');
-    const h = nhac(P.mbManager, d.addDaysIso(han, 8)).filter((x: any) => x.classId === lop && x.key.endsWith(`:${ma}`));
-    assert(h.length === 1 && h[0].mine, 'Head vẫn có: ' + JSON.stringify(h));
+    assert(!nhac(P.mbManager, d.addDaysIso(han, 8)).length, 'Head không có bc-ph-qh');
   }));
 
   check('N234 tinBcPhDuCuDaDoc · tin bc_ph_du cũ chưa đọc → migrate đánh dấu đã đọc, chuông không hiện; chạy lại không đổi', () => {

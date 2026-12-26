@@ -11,15 +11,13 @@ import { demoToday } from '../demoConfig.ts';
 import { lopConViec, lopDayDu, type Principal } from '../permissions.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
-import { headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
-import { nhoTheoGhi } from '../platform/mocHeThong.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { dichLo } from '../dich/dich.ts';
 import { COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, khongCuaEm, lopFt, nguoiPhanDot, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
-  addDaysIso, boPhanBc, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, phanCanLam, soNgayQuaHan, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
+  addDaysIso, boPhanBc, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, phanCanLam, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
   type MucBc, type PhanBc,
 } from '../../../shared/domain/index.ts';
 
@@ -296,27 +294,24 @@ function chuanBiNhieu(p: Principal, body: { ids?: unknown; thang?: unknown; xemT
   return { nds, dung: () => ({ sheets: dungSheets(viecXuat, nds), tenTep: tep(String(body.thang), `${viec.length}-lop`), dem: { hocVien: tong, lop: viec.length }, khongDot, homNay }) };
 }
 
-export type ViecXuatBc = { classId: number; code: string; dot: string; nhanDot: string; han: string; soEm: number; thieu: number; quaHan: number };
 /**
- * Đợt quá hạn > 7 ngày (hạn ≥ ngày bật) kèm số em còn thiếu — nguồn việc QL "Báo cáo PH quá hạn" (N49). KHÔNG trần 30 ngày (giữ tới khi lớp đủ / bỏ đợt /
- * lớp kết thúc) — lọc TRƯỚC câu em / bản ghi. N108 (chủ SP 01/12): bỏ việc Admin "Xuất báo cáo PH" (Admin vẫn xuất ở tab Báo cáo PH, không thành việc).
+ * N234 PR-C: lớp × đợt trong cửa sổ theo dõi của Admin (`theoDoiBcPh.ts`) — đợt đã mở, hạn ≥ mốc bật và ≥ hôm nay − 30 (N203: quá hạn > 30 ngày rời Công việc), kèm số em
+ * còn thiếu + `luc` = lần sửa cuối của lớp × đợt. "Đủ" = `emDuDot`. Đợt 47 (N500): bỏ việc "Báo cáo PH quá hạn" của Head từng dùng chung hàm này.
  * Turso: một câu ghi danh + một câu đếm bản ghi cho mọi lớp đó (+ tiến độ lớp thường); nhớ theo request.
  */
-/** N234 PR-C `theoDoi`: cửa sổ dòng theo dõi của Admin — đợt đã mở, hạn ≥ mốc bật và ≥ hôm nay − 30 (N203: quá hạn > 30 ngày rời Công việc); kèm `luc` = lần sửa cuối của lớp × đợt. */
-const lopBcCuaSo = (cn: ReadonlySet<number | null>, branchId: number | null, batTu: string): LopBc[] => [...lopDayDu().values() as Iterable<LopBc>].filter((c) =>
-  lopBcConViec(c, batTu) && (cn.has(null) || cn.has(c.branch_id)) && (branchId == null || c.branch_id === branchId) && boPhanBc(c.programme_code ?? c.kind));
-function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, homNay: string, batTu: string, theoDoi = false) {
-  return nho(`bc-ph-cua-so:${theoDoi ? 'td:' : ''}${[...cn].join(',')}:${branchId ?? ''}:${batTu}`, () => {
+export function dotBcTheoDoi(cns: readonly number[], homNay: string, batTu: string) {
+  const cn = new Set<number | null>(cns);
+  return nho(`bc-ph-cua-so:${cns.join(',')}:${batTu}`, () => {
     const cap: { c: LopBc; d: DotBc; bo: readonly PhanBc[] }[] = [];
     /* N71 (N49): + lớp đã kết thúc — như việc GV, tới khi xong (`lopBcConViec`). */
-    const lop = lopBcCuaSo(cn, branchId, batTu);
+    const lop = ([...lopDayDu().values()] as LopBc[]).filter((c) => lopBcConViec(c, batTu) && cn.has(c.branch_id) && boPhanBc(c.programme_code ?? c.kind));
     const tienDo = classProgressMany(lop.map((c) => c.id));   // một lô cho mọi lớp (FT: tuần khai giảng — BC-PH-MOC)
     const tuyChinh = docTuyChinhDot(lop.map((c) => c.id));   // BC-DOT-QL: đợt bỏ không thành việc, không tính "thiếu n em"; đợt thêm như đợt thường
     for (const c of lop) {
       const dl = dotCuaLop(c, homNay, tienDo, tuyChinh);
       /* RA-LOI-0711e: lọc theo cửa sổ, không lấy "2 đợt mới nhất" — đợt QL thêm (BC-DOT-QL) mở sau đợt tháng từng đẩy đợt tháng ra khỏi 2 đợt đầu. */
       for (const d of dl?.ds ?? []) {
-        if (dl && d.han >= batTu && (theoDoi ? d.mo <= homNay && d.han >= addDaysIso(homNay, -30) : soNgayQuaHan(d, homNay) > 7)) cap.push({ c, d, bo: dl.bo });
+        if (dl && d.han >= batTu && d.mo <= homNay && d.han >= addDaysIso(homNay, -30)) cap.push({ c, d, bo: dl.bo });
       }
     }
     if (!cap.length) return [];
@@ -336,38 +331,17 @@ function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, hom
       const thieu = em.filter((e) => !emDuDot(bo, e.khong, duCua(e))).length;
       const luc = em.reduce((a, e) => { const l = dem.get(`${d.ma}|${e.id}`)?.luc ?? ''; return l > a ? l : a; }, '');
       /* N234 PR-C panel đợt: mỗi phần — số em cần viết / còn thiếu (cùng luật `phanCanLam`, tính trên dữ liệu đã đọc, 0 câu thêm). */
-      const phan = theoDoi ? bo.map((x) => {
+      const phan = bo.map((x) => {
         const can = em.filter((e) => phanCanLam([x], e.khong).length);
         const hvThieu = can.filter((e) => !duCua(e)(x.khoa)).map((e) => e.id);   // Đợt 32b: người còn thiếu tính theo từng HV
         return { khoa: x.khoa, ngan: x.ngan, ten: x.ten, can: can.length, thieu: hvThieu.length, hvThieu };
-      }) : [];
-      return [{ c, d, soEm: em.length, thieu, qh: soNgayQuaHan(d, homNay), luc, phan }];
+      });
+      return [{ c, d, soEm: em.length, thieu, luc, phan }];
     });
     return ket;
   });
 }
 
-/** N234 PR-C: lớp × đợt trong cửa sổ theo dõi của Admin (`theoDoiBcPh.ts`) — CÙNG câu em / bản ghi / luật "đủ" (`emDuDot`) với việc QL quá hạn. */
-export const dotBcTheoDoi = (cns: readonly number[], homNay: string, batTu: string) => dotBcCuaSo(new Set(cns), null, homNay, batTu, true);
-
-/**
- * N49 (chủ SP 16/11, audit câu 4; N71 25/11): Báo cáo PH quá hạn > 7 ngày mà lớp còn em chưa đủ → MỘT việc nhắc mỗi lớp × đợt cho QL / Quản trị của chi nhánh
- * lớp (tab "Việc quản lý") — GV VẪN giữ việc của mình (`viecBaoCaoPhGv`). Giữ tới khi lớp đủ hoặc QL / Admin chọn "Không báo cáo đợt này" (`docTuyChinhDot`);
- * lớp đã kết thúc vẫn tính (rà #1788: không trần 30 ngày). `batTu`: như việc GV — đợt có hạn trước ngày bật không sinh việc (GV chưa từng có việc đó).
- * PTA 30/11 (N74): MỘT người — `headCua(chi nhánh lớp)`; Head khác / GĐCN không có dòng của mình, chỉ thấy khi `tatCa` ("Tất cả", chủ việc = Head giữ).
- * Turso: tiến độ lớp + tuỳ chỉnh đợt (lớp của chi nhánh), rồi em + bản ghi CHỈ của đợt quá hạn > 7 ngày; nhớ theo tiến trình tới lần ghi kế tiếp
- * (`nhoTheoGhi`) → badge QL mở lại khi chưa ai ghi gì: 0 câu (lọc theo người sau bộ nhớ).
- */
-const cnBcQl = (p: Principal) => new Set(p.grants.filter((g) => g.roleKey === 'manager' || g.roleKey === 'system_admin').map((g) => g.branchId));
-/** PR-21b: lớp mà `viecBcPhQuaHanQl` đọc tiến độ + đợt — `/my-work` đặt vào tập gợi ý `lop-bc` (`datGoiY`). */
-export const lopBcPhQuaHanQl = (p: Principal, branchId: number | null, batTu = ''): number[] => { const cn = cnBcQl(p); return cn.size ? lopBcCuaSo(cn, branchId, batTu).map((c) => c.id) : []; };
-export function viecBcPhQuaHanQl(p: Principal, branchId: number | null, batTu = '', tatCa = false): (ViecXuatBc & { nguoi: number | null })[] {
-  const cn = cnBcQl(p);
-  if (!cn.size) return [];
-  const homNay = demoToday();
-  return nhoTheoGhi(`bc-ph-qh:${[...cn].join(',')}:${branchId ?? ''}:${batTu}`, homNay, () => dotBcCuaSo(cn, branchId, homNay, batTu).filter((x) => x.thieu > 0))
-    .flatMap(({ c, d, soEm, thieu, qh }) => { const nguoi = headCua(c.branch_id); return nguoi === p.userId || tatCa ? [{ classId: c.id, code: c.code, dot: d.ma, nhanDot: nhanDotBc(d, homNay), han: d.han, soEm, thieu, quaHan: qh, nguoi }] : []; });
-}
 /**
  * LG-3 VIỆC GV "Báo cáo PH" (chủ SP 13–14/11 — lời 12, 13, 16): mỗi lớp × đợt một việc cho người có phần phải viết theo phân công HÔM NAY
  * (GV kỹ năng: phần mình · GVCN: Chung · GVCN kiêm kỹ năng: MỘT dòng mọi phần của mình). Đợt: đang mở hoặc quá hạn — N40 sửa theo N71 (chủ SP 25/11 "Giữ tới khi

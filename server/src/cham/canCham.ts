@@ -82,11 +82,9 @@ export function chamSheet(
 
 /* Đợt 3 (N287 ③): người theo dõi đúng việc Nhập điểm (lớp · bài · tuần thi — khoá `score:{lớp}|{bài}|p{tuần}|u{người giữ}`) đọc được lưới tuần đó dù không xem
    được lớp; ô sửa vẫn theo quyền của họ (không có → chỉ xem), tên HV không mở hồ sơ (`emChiXemBoTro`). Một câu, chỉ khi quyền lớp đã hỏng. */
-/* Đợt 7 · Việc 3: người của việc "Nhập điểm MT cũ" (`lich-su:{lớp}` — phụ trách / theo dõi) đọc lưới theo lượt MT của lớp đó (trang Điểm theo lớp). */
-const xemQuaViec = (p: Principal, classId: number, opts: ChonBang): boolean => !coTheXemLuotCham(p, { classId, kind: opts.kind }) && (
-  (opts.periodId != null && !opts.attemptNo && /^[a-z0-9_]+$/.test(opts.kind ?? 'mock')
-    && khoaCuaNguoi(p.userId, ['cham'], `score:${classId}|${opts.kind ?? 'mock'}|p${opts.periodId}|u*`).length > 0)
-  || (!!opts.attemptNo && !opts.kind && khoaCuaNguoi(p.userId, ['mt_cu'], `lich-su:${classId}`).length > 0));
+const xemQuaViec = (p: Principal, classId: number, opts: ChonBang): boolean => !coTheXemLuotCham(p, { classId, kind: opts.kind })
+  && opts.periodId != null && !opts.attemptNo && /^[a-z0-9_]+$/.test(opts.kind ?? 'mock')
+  && khoaCuaNguoi(p.userId, ['cham'], `score:${classId}|${opts.kind ?? 'mock'}|p${opts.periodId}|u*`).length > 0;
 /** Cổng `docTruocSauCong` của `GET /classes/:id/cham`: đúng cửa quyền của lưới mà `bangCham` sẽ mở (404 / 403). */
 export function cuaCham(p: Principal, classId: number, opts: ChonBang): void {
   const quaViec = xemQuaViec(p, classId, opts);
@@ -213,8 +211,8 @@ export type NhacLichSu = {
 };
 
 /**
- * K2-32 — LƯỢT MT LỊCH SỬ CÒN THIẾU ĐIỂM, gom theo lớp: một dòng nhắc MỜ ở Lịch Test và một việc xám ở Việc cần làm (không số đỏ,
- * không vào dải số hay Nợ, không hạn). Chỉ lớp người xem là GVCN hoặc Quản lý (xếp tuần được lớp đó). Một câu cho mọi lớp.
+ * K2-32 — LƯỢT MT LỊCH SỬ CÒN THIẾU ĐIỂM, gom theo lớp: một dòng nhắc MỜ ở Lịch Test (không số đỏ, không vào dải số hay Nợ, không hạn;
+ * Đợt 47, N500: không còn là việc ở Công việc). Chỉ lớp người xem là GVCN hoặc Quản lý (xếp tuần được lớp đó). Một câu cho mọi lớp.
  */
 export function mtLichSuChuaNhap(p: Principal, o: { classIds?: number[] | null; branchId?: number | null; chiEm?: ReadonlySet<number> | null;
   /** TD-VIEC-2: nơi gọi chỉ dùng lớp `loc` trả true (QL "Của tôi" — lớp chưa có GVCN khác) → chỉ đọc lượt các lớp đó. */ loc?: (classId: number) => boolean;
