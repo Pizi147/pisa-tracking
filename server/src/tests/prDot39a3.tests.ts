@@ -305,6 +305,6 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     const tab = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
     assert(/chiChamDiem && nguoi !== 'toi' \? gopDiemAdmin\(ds\)/.test(tab), 'màn: Của GV chưa gộp');
     /* Admin đọc "Tất cả" rồi lọc tại máy; Đã xong của một GV chỉ có việc chấm (đường máy chủ còn trả cả vi phạm, Case). */
-    assert(/!chiChamDiem && typeof nguoi === 'number' \? String\(nguoi\) : 'tat-ca'/.test(tab) && /chiChamDiem && xemMotGv \? 'score' : loai/.test(tab), 'màn: Chọn người của Admin');
+    assert(/!chiChamDiem && typeof nguoi === 'number' \? String\(nguoi\) : 'tat-ca'/.test(tab) && /chiChamDiem && xemMotGv\) qsDx\.set\('loai', 'score'\)/.test(tab), 'màn: Chọn người của Admin');
   }));
 }

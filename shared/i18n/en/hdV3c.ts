@@ -52,7 +52,7 @@ export const EN_HD_V3C = {
   'Cách xếp HV trong lớp: việc quá hạn lên đầu, rồi SOS cao.': 'How students are ordered in a class: overdue tasks first, then high SOS.',
   'Hướng sau thi thật: Lộ trình mới · Học tiếp · Kết thúc.': 'Direction after the real exam: New pathway · Continue studying · Finish.',
   'Việc GVCN làm với HV, gia đình khi HV SOS (trao đổi, meeting); TVV chỉ báo PH, không chờ họp CX/GĐCN.': 'What the core teacher does with the student and family when in SOS (talks, meetings); the consultant only calls the parents, without waiting for the CX/Head meeting.',
-  'Bấm dòng <b>Trao đổi với PH · Meeting CX/GĐCN</b>.': 'Click the <b>Parent call · CX/Head meeting</b> row.',
+  'Bấm dòng <b>Trao đổi với PH · Kết quả họp</b>.': 'Click the <b>Parent call · Meeting result</b> row.',
   'Nút <b>Xuất Excel</b> ở đầu trang.': 'The <b>Export Excel</b> button at the top of the page.',
 
   /* ---------------------------------------------------------------- bước */

@@ -205,7 +205,7 @@ export const EN_HD_V2B = {
   '<b>Của tôi · Của GV · Tất cả</b>; ô <b>▾</b> chọn một GV.': '<b>Mine · Teachers’ · All</b>; the <b>▾</b> picker chooses one teacher.',
   '<b>Việc quản lý</b> cuối (gập) có <b>+ Giao việc</b>, <b>Tất cả việc đã giao ›</b>, <b>Họp đơn vị ›</b>.': '<b>Management tasks</b> at the bottom (collapsed) has <b>+ Assign work</b>, <b>All assigned tasks ›</b>, <b>Unit meeting ›</b>.',
   'Chọn <b>Của GV</b>, nhóm <b>Chấm điểm</b>: dòng quá hạn có ⚠.': 'Choose <b>Teachers’</b>, the <b>Marking</b> group: overdue rows have ⚠.',
-  'Bấm <b>Nhập điểm</b>, gõ điểm; HV vắng gõ <b>-</b>.': 'Press <b>Enter scores</b>, type scores; type <b>-</b> for an absent student.',
+  'Bấm dòng, gõ điểm; HV vắng gõ <b>-</b>.': 'Click the row, type scores; type <b>-</b> for an absent student.',
   'Việc ngoài học viên: giáo trình, tutor… có người phụ trách, hạn.': 'Work outside students: curriculum, tutor… with an owner and a deadline.',
   'Báo cáo tuần / tháng của các đơn vị.': 'Weekly / monthly report of the units.',
   'Case, HV, lớp đã xoá — khôi phục tại đây.': 'Cases, students, classes you deleted — restore them here.',

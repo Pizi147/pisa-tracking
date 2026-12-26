@@ -7,6 +7,7 @@ export const EN_PHOI_HOP_V2 = {
   'Ghi KQ': 'Record result',
   'Mở việc của {ten}': 'Open the task for {ten}',
   'Trao đổi với PH · Meeting CX/GĐCN': 'Parent call · CX/Head meeting',
+  'Trao đổi với PH · Kết quả họp': 'Parent call · Meeting result',
   '{n} HV cần báo': '{n} students to inform',
   '{n} HV cần làm': '{n} students to do',
   'GVCN xác nhận': 'Homeroom confirmed',

@@ -46,7 +46,7 @@ export const HD_GV: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Speaking chung', duong: CV },
       loiTat: ['lich-test', 'p-nhap-diem'], cung: 'mở cùng ô điểm.',
       khiCo: 'Từ thứ Hai tuần Test: ô Speaking Mock FT, MT0 lớp thường, chung cho mọi GV Speaking.',
-      buoc: ['Bấm <b>Nhập điểm</b> ở dòng, tìm HV.', 'Bấm ô, gõ 4 tiêu chí hoặc band; vắng: <b>-</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
+      buoc: ['Bấm dòng <b>Speaking chung</b>, tìm HV.', 'Bấm ô, gõ 4 tiêu chí hoặc band; vắng: <b>-</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
       xong: 'Ô có band hoặc "-", ai trong nhóm chấm cũng được.',
       han: 'Quá {han:cham_test} chỉ ghi chữ quá hạn, không đếm việc, không chuông.',
       sai: 'Bấm lại ô để sửa.',
@@ -228,7 +228,7 @@ export const HD_GV: HuongDan = {
       tuKhac: ['tình hình', 'hỏi', 'tvv'],
     },
     {
-      id: 'tra-lai', ten: 'Vi phạm bị trả lại', nhom: 'hv', tab: 'y-thuc', viecWeb: ['yt_tra_lai'],
+      id: 'tra-lai', ten: 'Sửa vi phạm', nhom: 'hv', tab: 'y-thuc', viecWeb: ['yt_tra_lai'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & PH › Vi phạm', duong: CV },
       khiCo: 'TVV hoặc GVCN trả lại vi phạm bạn ghi (TVV trả lại cả lần xử lý của lớp bạn chủ nhiệm) kèm lý do.',
       buoc: ['Đọc lý do.', 'Chọn: <b>Sửa rồi gửi lại</b>, <b>Giữ nguyên</b> + trả lời, hoặc <b>Xoá vi phạm</b>.'],
@@ -236,7 +236,7 @@ export const HD_GV: HuongDan = {
       han: '{han:tra_lai_vi_pham}, tính cả ngày trả.',
       khongDuoc: ['Yêu cầu đã rút hoặc TVV đã báo PH: việc tự hết.'],
       sau: 'Lịch sử vi phạm ghi đủ.',
-      tuKhac: ['trả lại', 'tvv', 'sửa vi phạm'],
+      tuKhac: ['trả lại', 'tvv', 'vi phạm bị trả lại'],
     },
     {
       id: 'phoi-hop-sos', ten: 'Phối hợp SOS', nhom: 'hv', tab: 'case-hoc-thuat', chiGvcn: true, viecWeb: ['phoi_hop_sos', 'phoi_hop'],
@@ -446,7 +446,7 @@ export const HD_GV: HuongDan = {
       id: 'viec-qua-han', ten: 'Việc quá hạn',
       may: ['Dòng việc đỏ, lên đầu mục; việc vẫn làm được.', 'Head thấy việc quá hạn ở Tổng quan; việc Ý thức, Phối hợp SOS quá hạn từ 7 ngày: Head được báo.'],
       ban: 'Mở dòng làm như thường; lưu xong mọi nơi hết báo quá hạn.',
-      ai: ['Nhập điểm, Mô tả Case, Xác nhận PA, Ghi kết quả PA quá hạn: Head thấy ở Của GV, nhắc hoặc sửa được.'],
+      ai: ['Chấm Test, Mô tả Case, Xác nhận PA, Kết quả PA quá hạn: Head thấy ở Của GV, nhắc hoặc sửa được.'],
       tuKhac: ['quá hạn', 'trễ', 'muộn', 'overdue'],
     },
     {
@@ -484,7 +484,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'em-thi-that', ten: 'HV thi thật xong', the: 'thi-that',
-      may: ['Thi thật không tự kết thúc lộ trình; lộ trình có kết quả thi thật thôi sinh việc Nhập điểm.'],
+      may: ['Thi thật không tự kết thúc lộ trình; lộ trình có kết quả thi thật thôi sinh việc Chấm Test.'],
       ban: 'GVCN có kết quả trước thì ghi ở hồ sơ HV, <k>⋯</k> rồi <b>Kết quả thi thật</b>.',
       ai: ['TVV của HV (chưa có TVV: Lead TVV, không có thì Head) ghi kết quả thi, rồi chọn bước tiếp trong {han:buoc_tiep_sau_thi}.'],
       tuKhac: ['thi thật', 'ielts', 'kết quả thi', 'exam'],

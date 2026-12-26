@@ -535,9 +535,7 @@ export function HoTroHocVienTab() {
   const moCum = tt === 'da' || cumMo || dangTim;
   const qsDx = new URLSearchParams();
   qsDx.set('nhom', tabVe);
-  /* Đợt 39a-3: Admin xem Đã xong của một GV chỉ có việc chấm, như danh sách đang làm. */
-  const loaiDx = chiChamDiem && xemMotGv ? 'score' : loai;
-  if (loaiDx) qsDx.set('loai', loaiDx);
+  if (loai) qsDx.set('loai', loai);
   if (khung !== 'tat-ca') qsDx.set('khung', khung);
   if (loc !== 'tat-ca') qsDx.set('loc', loc);
   if (tim) qsDx.set('q', q.trim());
@@ -545,6 +543,7 @@ export function HoTroHocVienTab() {
   if (xemMotGv) qsDx.set('nguoi', String(nguoi));
   else if (laQuanLy && !chiChamDiem && nguoi !== 'toi') { qsDx.set('nguoi', nguoi); if (branchId) qsDx.set('branchId', String(branchId)); }   // N274: Của GV / TVV / BPXL (`gv`) · Tất cả — máy chủ trả theo phạm vi xem
   if (chiChamDiem) qsDx.set('tabAdmin', '1');
+  if (chiChamDiem && xemMotGv) qsDx.set('loai', 'score');   // Đợt 39a-3: Đã xong của một GV chỉ có việc chấm, như danh sách đang làm
   const taiDx = useDaXong(coMucDx && taiXong ? `/my-work/da-xong?${qsDx}` : null, { xong, moDaXong: !!chon?.xong });
   const maLopLoc = lopLoc ? maLopNho.get(lopLoc) ?? lopCuaCacViec(taiDx.ds ?? []).find((x) => x.id === lopLoc)?.ma ?? null : null;
   /* L24 (XM-10): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày, cùng nhóm / chữ tìm / GV đang xem / lớp đang lọc (Đợt 12 mục 23). */

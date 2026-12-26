@@ -3007,6 +3007,11 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-doi .o-bam b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--text-dim); }
   /* Đợt 12 mục 26: chữ phụ sau ô chi tiết (chưa có TVV, người phụ trách) — có " · " khi phía trước CÓ VẼ gì (tên việc, lượt, ô kỹ năng, chữ phụ), trống thì không. */
   .cv-kt:not(:empty) ~ .cv-kt-them::before, .cv-kt-them ~ .cv-kt-them::before { content: ' · '; }
+  /* Đợt 39a-3: việc người khác giữ (GVCN xem việc cả lớp) — thiếu chỗ thì tên người xuống dòng, không cắt còn "L…". */
+  @container (min-width: 641px) {
+    .cv-trang .cvA-ct:has(> .cv-kt-them) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; line-height: 1.35; }
+    .cv-trang .cvA-ct > .cv-kt-them::before { content: none; }
+  }
   .cv-ten-viec, .cv-them, .cv-tuan { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .cv-them, .cv-tuan { flex-shrink: 1000000; }   /* thiếu chỗ thì cắt mẩu nhạt trước, tên việc và đầu việc giữ đủ chữ (mockup v54) */
   .cv-ten-viec { color: var(--text); }
