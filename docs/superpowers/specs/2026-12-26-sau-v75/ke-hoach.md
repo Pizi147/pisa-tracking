@@ -56,7 +56,7 @@ Mỗi lúc tối đa ba phiếu, vì cả máy một lượt check (K20). Chạy
 
 - **(N496 ⑨ ⑭) Phân tầng, áp mọi phiếu có giao diện:** ba nền (trang, `--tang-cha`, `--tang-con`), không pha màu chữ vào nền, không dải rộng `surface-2` / `surface-3`; chỗ mở ra có nhãn cột, chính đậm phụ nhạt, hai loại thông tin là hai khối. Chi tiết: `../2026-12-26-gop-y-v75/lan-4.md` mục "Dùng chung"; mẫu: Phân tích › Kỹ năng và phương án. Phiếu soát cả chỗ khung không vẽ trong màn mình đụng, giao diện tối trước. 39a-2 (khung chung) khai hai biến ở `index.css`.
 - **(N496 ④)** Ô Theo dõi chỉ ghi tên, không chữ "việc chính".
-- **(N498) Compute và dòng đọc Turso:** đọc bảng ở `../2026-12-26-giam-doc-turso/ke-hoach.md` mục 5 trước khi code (nặng nhất: 40c, 41c). Đường mới hoặc đổi: đo dòng đọc trước / sau bằng `scripts/do-doc/`. Mọi đợt sẽ lên web cùng lần đó vào main rồi thì làm lượt 2 (mục 6 của tệp đó).
+- **(N499) Compute và dòng đọc Turso:** đọc bảng ở `../2026-12-26-giam-doc-turso/ke-hoach.md` mục 5 trước khi code (nặng nhất: 40c, 41c). Đường mới hoặc đổi: đo dòng đọc trước / sau bằng `scripts/do-doc/`. Mọi đợt sẽ lên web cùng lần đó vào main rồi thì làm lượt 2 (mục 6 của tệp đó).
 
 ## 4. Từng phiếu
 
@@ -157,6 +157,7 @@ Thẻ đầu hai cột có TVV ở hàng người; bốn cách xem theo thứ t�
 ### 42d · Tiến độ trên lớp, Báo cáo tháng / tuần (N494 mục 6 ⑤ ⑥)
 
 **(N497)** Tiến độ: làm theo `../2026-12-26-gop-y-v75/lan-5.md` mục 3 (gõ điểm, chọn tuần, tab kỹ năng). Mọi phiếu có bảng: mục 1 (chữ không đè cột ở mọi bề ngang).
+**(N498)** Làm theo `../2026-12-26-gop-y-v75/lan-6.md`: mục 3 và 5 (Báo cáo, cột Tiến độ) cho phiếu này; mục 1 (SOS) cho 42b; mục 2 (Phân tích lớp) cho 39c; mục 4 (Chốt lộ trình) cho 43b. Luật trỏ chuột ở mục 3 đặt vào CSS chung một lần, ở phiếu giao diện đầu tiên.
 Hình theo khung v75 màn 8; tính năng giữ đủ như web nay: **(N496 ⑤) mỗi HV × kỹ năng × tuần có MỘT nhận xét và 0, 1 hoặc nhiều bài; bài chung cả lớp, chung nhóm đã tích, hoặc riêng một HV**; hàng "Cả lớp" điền cho HV còn trống; mọi ô được bỏ trống; thang /10, band, không điểm. Dữ liệu tiến độ nay lưu thế nào, có cần migrate không: xem trước khi viết kế hoạch chi tiết, lưu khi rời ô, Hoàn tác, quyền theo cột; Báo cáo: mức theo tiêu chí, Đặt nhanh, Không báo cáo, Ghi điểm, Chỉ tiếng Anh, Excel, PDF, đợt tháng và đợt Progress / Final, **đổi người phụ trách cho cả một kỹ năng hoặc từng HV, lớp thường và FT (32b, N495 ⑨: không được mất).** Hai màn thì hai PR.
 
 ### 42e, 43c · Khung việc vừa sinh (N494 mục 8 ②)
