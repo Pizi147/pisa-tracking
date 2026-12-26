@@ -220,6 +220,17 @@ export async function runPrDot53bTests(t: any) {
       }
     });
 
+    await checkAsync('D53b-4 · Thi lại hàng loạt khi PA của Case đang chạy: PA khép theo; Hoàn tác thì PA chạy tiếp, Case mở lại, cả DB như trước', async () => {
+      const a = luot(), b = luot(), pa = () => (conn.prepare('SELECT DISTINCT status s FROM case_interventions WHERE case_id IN (?, ?)').all(caseL(a).id, caseL(b).id) as any[]).map((r) => r.s);
+      conn.prepare(`UPDATE case_interventions SET status = 'started', confirmed_at = ?, started_date = ?, action_due = ?, followup_due = ? WHERE case_id IN (?, ?)`)
+        .run(`${TODAY}T01:00:00.000Z`, TODAY, addDays(TODAY, 6), addDays(TODAY, 20), caseL(a).id, caseL(b).id);
+      conn.prepare(`UPDATE sos_cases SET status = 'in_progress' WHERE id IN (?, ?)`).run(caseL(a).id, caseL(b).id); xoaNho();
+      const truoc = caDb(); assert(pa().join() === 'started', `tiền đề: ${pa()}`);
+      const r = await xepLo([a, b]); assert(r.ma === 200 && r.kq.daLuu === 2 && !pa().includes('started'), `lưu: ${r.ma} ${r.loi} · PA ${pa()}`);
+      const h = await hoanTac(r.kq.dao), l = lech(truoc);
+      assert(h.ma === 200 && !l.length, `hoàn tác: ${h.ma} ${h.loi} · còn khác ${inLech(l)}`);
+    });
+
     await checkAsync('D53b-4 · sau lúc lưu có người bình luận ở Case L của một HV: Hoàn tác giữ Case đó, Case của HV kia vẫn mở lại, điểm cả hai về', async () => {
       const a = luot(), b = luot(), r = await xepLo([a, b]);
       conn.prepare(`INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('case', ?, ?, 'Đã gặp HV', ?)`).run(caseL(a).id, P.coreTeacher.userId, new Date(Date.now() + 5).toISOString());

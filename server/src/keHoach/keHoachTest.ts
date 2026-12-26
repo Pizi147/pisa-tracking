@@ -1729,7 +1729,7 @@ export function xepHangLoat(p: Principal, i: {
         });
       }
       };
-      chup.motEm(dong.studentId, luuEm);
+      chup.motEm(dong.studentId, luuEm, dong.viec === 'thi-lai');
       if (sos) sosLo.push(sos);
       if (dong.hanhDong === 'doi' && dong.viec !== 'thi-lai') soEmDoi += 1;   // T11 (lớp thường) · S5 L43 (MT): một chuông cả lớp
       daLuu += 1;

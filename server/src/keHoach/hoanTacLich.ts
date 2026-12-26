@@ -73,8 +73,9 @@ function chupLich<T>(conn: any, ds: DongChup[], fn: () => T): { kq: T; g: GhiDao
 export function chupLichLo(p: Principal, classId: number) {
   const ds: GhiDao[] = [];   // `db()` hỏi trong từng hàm: lô chạy trong `ghiGop` nên kết nối khác lúc tạo
   return {
-    motEm(sid: number, fn: () => void): void {
-      ds.push(tx(() => { const { g } = chupLich(db(), dongLich([sid]), () => { fn(); chayHenNgay(); }); g.chot(); return g; }));
+    /** `coSos`: `fn` tự chụp phần SOS (Thi lại), PA chỉ nằm ở bản đó. Nằm cả hai bản thì lịch trả PA trước, phần SOS tưởng có người sửa PA nên giữ Case đóng. */
+    motEm(sid: number, fn: () => void, coSos: boolean): void {
+      ds.push(tx(() => { const { g } = chupLich(db(), dongLich([sid], coSos), () => { fn(); chayHenNgay(); }); g.chot(); return g; }));
     },
     luu(): number | undefined {
       const conn = db(), g = GhiDao.gop(conn, ds, dongLich([]).map((d) => d.bang));
