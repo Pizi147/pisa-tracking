@@ -17,6 +17,7 @@ export async function runPrDot47aTests(t: YThucTestKit) {
   const td: any = await import('../worklist/theoDoiViec.ts');
   const mo: any = await import('../worklist/moViec.ts');
   const vh: any = await import('../worklist/mgmttasks.ts');
+  const { vaiDong }: any = await import('../phanTich/vaiNghiaVu.ts');
   const { viecTheoEmCuaLop }: any = await import('../classes/viecTheoEm.ts');
   const bc: any = await import('../classes/baoCaoPh.ts');
   const { viecBaoCaoPhGv }: any = await import('../classes/xuatBaoCaoPh.ts');
@@ -234,5 +235,9 @@ export async function runPrDot47aTests(t: YThucTestKit) {
     const k = mw.GROUP_META.missing_data.hint;
     assert(!/MT cũ/.test(k) && dichMau('en', k) !== k, `chú thích nhóm: ${k}`);
     bang(d.nhanHanhDongNhatKy('score.lich_su'), 'Nhập điểm MT cũ', 'nhật ký cũ');
+  });
+
+  check('D47a-10 · Phân tích: dòng "Báo cáo PH quá hạn" còn trong sổ cũ vẫn tính cho Head, không sang GV', () => {
+    bang([vaiDong('viec', 'bc_ph_qua_han', new Set(['Head', 'GV'])), vaiDong('viec', 'bc_ph_qua_han', new Set())], ['Head', 'Head'], 'vai');
   });
 }
