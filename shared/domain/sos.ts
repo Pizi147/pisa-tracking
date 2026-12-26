@@ -248,6 +248,9 @@ export const KHOA_N91 = 'pr_n91_han_da_chay';
 export const KHOA_YT3 = 'pr_yt3_mot_mo_hinh_da_chay';
 export const GHI_CHU_MEETING_TOI_THIEU = CHU_TOI_THIEU;   // N50 (6)
 export const laMeetingCx = (kind: string): boolean => kind === 'cx_meeting_student' || kind === 'cx_meeting_family';
+/** N509: tên một phần họp luôn có "với ai" — họp SOS gặp HV, họp vi phạm (`viPham`) gặp PH. Tên nhóm / bộ lọc vẫn là "Xếp lịch họp", "Kết quả họp". */
+const TEN_HOP = { xep_lich: { HV: t('Xếp lịch họp với HV'), PH: t('Xếp lịch họp với PH') }, ket_qua: { HV: t('Kết quả họp với HV'), PH: t('Kết quả họp với PH') } } as const;
+export const tenHop = (phan: string, viPham: boolean): string => TEN_HOP[phan === 'xep_lich' ? 'xep_lich' : 'ket_qua'][viPham ? 'PH' : 'HV'];
 /**
  * BAOPH-0 (N72 ⑤, chủ SP 26/11): việc phối hợp mà người làm là TVV báo PH — dòng `sos_coordination_actions` chỉ là NGUỒN; việc thật là `viec_bao_ph.phoi_hop_id`
  * (TVV của em, không TVV → Head, hạn 5 ngày N2). GVCN / Head thôi bước này: không xác nhận / bỏ ở Phối hợp SOS, trạng thái dòng theo việc TVV.

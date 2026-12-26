@@ -153,6 +153,7 @@ export async function runPrDot51Tests(t: any) {
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
   const mw: any = await import('../worklist/mywork.ts');
+  const dx: any = await import('../phanTich/viecDaXong.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { emailThu } = await import('../seed/emailThu.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
@@ -236,5 +237,46 @@ export async function runPrDot51Tests(t: any) {
     conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(gd);
     const gd2 = tao('branch_director', ['MB']); xoaNho();
     assert(giuKhoi(x.kq.id).join() === String(cx), `GĐCN hết vai: ${giuKhoi(x.kq.id)}, phải là CX ${cx} (GĐCN mới ${gd2})`);
+  }));
+
+  // ---------------------------------------------------------------- Việc 3: tên việc họp có "với ai"
+  check('51-4 · danh sách, panel, Tuyến, chuông, Đang theo dõi, Đã hoàn thành của cùng một việc họp: cùng tên "… với HV" / "… với PH", cùng người giữ', thu(() => {
+    goVai('cx'); goVai('branch_director');
+    const cx = tao('cx', ['MB']), theo = tao('cx', ['MB']); xoaNho();
+    const cap: [string, any, { loai: string; khoa: string }, string][] = [];
+    const x = lanHop();
+    for (const m of [x.xep, x.kq]) cap.push(['PH', m, tuyenVp(x.mid), x.ten]);
+    xoaViec(); dongBo(3);
+    const tenHv = get('SELECT full_name t FROM students WHERE id = ?', luot.student_id).t as string;
+    for (const m of all('SELECT * FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan DESC', hop()[0].id)) cap.push(['HV', m, { loai: 'phoi_hop', khoa: String(luot.id) }, tenHv]);
+    assert(cap.length === 4, 'thiếu ca');
+    for (const [voi, m, khoa, hv] of cap) {
+      const ten = `${m.phan === 'xep_lich' ? 'Xếp lịch họp' : 'Kết quả họp'} với ${voi}`, nhom = `meeting_${m.phan}`;
+      assert(d.tenHop(m.phan, voi === 'PH') === ten, `hàm chung: ${d.tenHop(m.phan, voi === 'PH')}`);
+      const giu = giuKhoi(m.id)[0];
+      const dg = dongCua(giu).find((i) => i.key === `${nhom}:${m.id}`);
+      assert((dg?.ten ?? ten) === ten && d.tenNganViec(dg) === ten && dg.tieuDe === `${ten} · ${hv}` && dg.mine, `danh sách: ${JSON.stringify([dg?.ten, dg?.tieuDe, dg?.mine])} ≠ ${ten}`);
+      xoaNho();
+      const k = gv.xemGiaoViec(loadPrincipal(giu), 'meeting', m.id);
+      assert(k.tieuDe === `${ten} · ${hv}` && k.meeting.ten === ten && k.phuTrach[0].id === giu, `panel: ${k.tieuDe} · ${k.meeting.ten}`);
+      xoaNho();
+      const b = (tuyen.dungTuyen(P.admin, khoa).buoc as any[]).find((y) => y.viec?.loai === 'meeting' && y.viec.id === m.id);
+      assert(b?.ten === ten && b.nguoi === k.phuTrach[0].ten, `Tuyến: ${JSON.stringify([b?.ten, b?.nguoi])} ≠ ${ten} · ${k.phuTrach[0].ten}`);
+      gv.themTheoDoi(P.admin, 'meeting', m.id, { userIds: [giu === theo ? cx : theo] });
+      const td = theoDoiCua(giu === theo ? cx : theo).find((r) => r.loai === 'meeting' && r.refId === m.id);
+      assert(td?.tieuDe === `${ten} · ${hv}`, `Đang theo dõi: ${td?.tieuDe}`);
+    }
+    const tin = all(`SELECT title FROM notifications WHERE dedup_key LIKE ? OR dedup_key LIKE ?`, `hop-moi:${x.xep.id}:%`, `hop-moi:${x.kq.id}:%`).map((r) => r.title as string).sort();
+    assert(tin.join() === [`Việc mới · Kết quả họp với PH · ${x.ten}`, `Việc mới · Xếp lịch họp với PH · ${x.ten}`].join(), `chuông: ${tin.join(' | ')}`);
+    /* `xepTin` dò chữ "Xếp lịch họp" để chia loại tin sửa kết quả. */
+    for (const [phan, loai] of [['xep_lich', 'hop_doi'], ['ket_qua', 'hop_kq']]) for (const vp of [true, false]) {
+      const r = d.xepTin({ dedupKey: 'gv:meeting:1:doi_ket_qua:2', kind: 'giao_viec', nhom: null, title: `Sửa · ${d.tenHop(phan, vp)} · Lan` });
+      assert(r.loai === loai, `xepTin ${phan}: ${r.loai}`);
+    }
+    xoaNho(); gv.xongPhanMeeting(loadPrincipal(x.kq.nguoi_luat), x.kq.id, { ketQua: 'PH đồng ý theo sát việc nộp bài' }); xoaNho();
+    conn.prepare('UPDATE meeting_phan SET xong_luc = ? WHERE id = ?').run(`${TODAY}T03:00:00.000Z`, x.kq.id); xoaNho();
+    const { vuaXongCuaToi } = dx;
+    const v = (vuaXongCuaToi(loadPrincipal(x.kq.nguoi_luat)) as any[]).find((i) => i.key === `meeting_ket_qua:${x.kq.id}`);
+    assert(v?.tieuDe?.startsWith('Kết quả họp với PH'), `Đã hoàn thành: ${JSON.stringify(v?.tieuDe)}`);
   }));
 }

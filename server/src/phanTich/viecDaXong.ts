@@ -25,7 +25,7 @@ import { COT_SAU_THI, NGAY_CO_KQ, ngayCoKq } from '../loTrinh/cotSauThi.ts';
 import { HV_TUNG_HOC_SQL, tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { LOAI_BP_SQL, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { LOAI_BP_SQL, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, tenHop, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
@@ -349,7 +349,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
     const x = r.l === 'tl' ? { key: `yt_tra_lai:${r.id}`, group: 'yt_tra_lai', nguoiBam: r.phan ?? null /* TVV báo PH / máy khép yêu cầu thay GV: "Hoàn thành · người làm" */, tieuDe: 'Vi phạm bị trả lại', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'th' ? { key: `yt_hoi_tinh_hinh:${r.id}`, group: 'yt_hoi_tinh_hinh', tieuDe: 'Tình hình học tập', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'mp' ? { key: `${r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${r.id}`, group: r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua',
-          tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'Kết quả họp', ...(r.ph < 0 ? { xuLyId: -r.ph } : { phoiHopId: r.ph }) /* panel Meeting tại chỗ (lamTaiCho) */, href: duongHoSoHocVien(r.hv, r.ph < 0 ? { tab: 'y-thuc' } : { tab: 'y-thuc', sub: 'phoi-hop' }) }
+          tieuDe: tenHop(r.phan, r.ph < 0), ...(r.ph < 0 ? { xuLyId: -r.ph } : { phoiHopId: r.ph }) /* panel Meeting tại chỗ (lamTaiCho) */, href: duongHoSoHocVien(r.hv, r.ph < 0 ? { tab: 'y-thuc' } : { tab: 'y-thuc', sub: 'phoi-hop' }) }
       : { key: `nhan_tin:${r.id}`, group: 'nhan_tin', tieuDe: 'Nhận thông tin', href: `/cong-viec?viec=nhan_tin:${r.id}` };
     them({ ...lopCua(r), hv: r.hv ?? null, ten: r.ten ?? null, owner, han, xong: ngay(r.xong), gio: { loai: GIO_N92[r.l as keyof typeof GIO_N92], id: r.id, luc: r.xong } }, x);
   }
