@@ -23,7 +23,7 @@ import { boTaskTrong, expectationFor } from '../fasttrack/scoring.ts';
 import { KHOA_N169, wTronCu } from '../migrate/prN169.ts';
 import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 import type { AttemptResult } from '../fasttrack/scoring.ts';
-import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } from '../normal/regular.ts';
+import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop, tenBaiLop } from '../normal/regular.ts';
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
 import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireViewClass, requireViewStudent, xemYThucHv } from './access.ts';
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh, chiGanTvv } from './baoPhTvv.ts';
@@ -526,7 +526,7 @@ export function theSosTuKetQua(a: any, kq: { ft: AttemptResult } | { thuong: Ret
       truot: r.verdicts.filter((v) => v.passed === false).map((v) => tenMonNgan(null, v.skill)), ...(huy.length ? { huy } : {}) };
   }
   const r = kq.thuong;
-  return { luot: nhanDot(a.kind, a.attempt_no), ovr: r.tyLeTong === null ? null : r.tyLeTong * 100, moc: r.passThreshold * 100, pt: true, tam: r.provisional,
+  return { luot: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no), ovr: r.tyLeTong === null ? null : r.tyLeTong * 100, moc: r.passThreshold * 100, pt: true, tam: r.provisional,
     truot: kq.truot.map((s) => tenMonNgan(a.programme_code, s)) };
 }
 
@@ -877,7 +877,7 @@ function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>
     out.push({
       attemptId, attemptNo: a.attempt_no, studentId: a.student_id, studentName: a.full_name, studentCode: a.student_code,
       classId: a.class_id ?? null, classCode: a.class_code ?? null,
-      sosLevel, nhanDot: laMock ? null : nhanDot(a.kind, a.attempt_no), ketQua,
+      sosLevel, nhanDot: laMock ? null : tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no), ketQua,
       the,
       skills, skillLabels: skills.map((s) => tenMon(a.programme_code, s)), kyNangNgan: skills.map((s) => tenMonNgan(a.programme_code, s)),
       summary: tomTatLuot(list),

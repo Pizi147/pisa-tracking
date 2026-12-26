@@ -4,6 +4,7 @@ import { type Principal } from '../permissions.ts';
 import { badRequest, forbidden, isIsoDate } from '../util.ts';
 import { chonDot, docLop, napChung, quyenBc } from './baoCaoPh.ts';
 import { banGiaoMoCuaToi } from './banGiaoGv.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 import { addDaysIso, chuTron, dotTruoc, nhanDot, type ChuDaGhi, type ChuDaGhiEm, type DuLieuChuDaGhi } from '../../../shared/domain/index.ts';
 
 /** Khoảng đọc tối đa — một đợt tháng / Progress + bàn giao cả khoá ngắn; chặn đọc cả lịch sử. */
@@ -59,7 +60,7 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
   const NGUOI_NX = `CASE WHEN NULLIF(TRIM(s.nhan_xet_phu_trach), '') IS NOT NULL THEN s.nhan_xet_phu_trach_by ELSE COALESCE(s.examiner_user_id, s.entered_by) END`;
 
   for (const r of conn.prepare(
-    `SELECT a.student_id AS student_id, s.skill AS skill, a.kind AS kind, a.attempt_no AS attempt_no, ${tuanKnSql('a.id', 's.skill', 'rp.week_start')} AS tuan, s.band AS band, s.raw_score AS raw, s.raw_total AS tong,
+    `SELECT a.student_id AS student_id, s.skill AS skill, a.kind AS kind, a.attempt_no AS attempt_no, a.class_id AS class_id, ${tuanKnSql('a.id', 's.skill', 'rp.week_start')} AS tuan, s.band AS band, s.raw_score AS raw, s.raw_total AS tong,
             COALESCE(NULLIF(TRIM(s.nhan_xet_phu_trach), ''), s.comment) AS chu, s.nhap_dau_ngay AS ngay, ${NGUOI_NX} AS nguoi_id, u.full_name AS nguoi
        FROM assessment_attempts a JOIN assessment_scores s ON s.attempt_id = a.id
        LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
@@ -69,7 +70,7 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
         AND s.nhap_dau_ngay BETWEEN ? AND ?
       ORDER BY ngay DESC, s.id DESC`,
   ).all(json, tu, den) as any[]) {
-    them(r.student_id, r.skill, { loai: 'nx-mt', ngay: r.ngay, chu: gon(r.chu), tuan: r.tuan ?? null, luot: nhanDot(r.kind, r.attempt_no ?? null),
+    them(r.student_id, r.skill, { loai: 'nx-mt', ngay: r.ngay, chu: gon(r.chu), tuan: r.tuan ?? null, luot: tenBaiLop(r.class_id, r.kind, r.attempt_no) ?? nhanDot(r.kind, r.attempt_no ?? null),
       diem: r.band != null ? so(r.band) : r.raw != null && r.tong ? `${so(r.raw)}/${so(r.tong)}` : null, ...nguoi(r) });
   }
 

@@ -15,14 +15,14 @@ import { demoToday } from '../demoConfig.ts';
 import {
   LOP_NAY_SQL, activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laGvSpeaking, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
-import { ASSESSED_SKILLS, tachBaiId, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
+import { ASSESSED_SKILLS, SO_BAI_GOC, tachBaiId, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
 import { classScoreSheet, conBaiCanCham, cuaLuoiFt, docClassScoreSheet, docListAttempts, listAttempts, type AttemptFilters, type MonDoiLich } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { finalLenFt } from '../fasttrack/mt0.ts';
-import { allProgrammes, cheDoCua, cuaLuoiThuong, docRegularSheet, dongLopLuoi, isRatioClass, programmeOfClass, regularSheet, type CheDo } from '../normal/regular.ts';
+import { allProgrammes, cheDoCua, cuaLuoiThuong, docRegularSheet, dongLopLuoi, isRatioClass, programmeOfClass, regularSheet, tenBaiLop, type CheDo } from '../normal/regular.ts';
 import { ensurePeriod, quaHanNhapDiem, skillScoreDeadline, weekInfo } from '../platform/week.ts';
 import { addDays } from '../util.ts';
 import { overdueScoreBai, rowsFor } from '../worklist/metrics.ts';
@@ -449,7 +449,7 @@ export function noQuaHan(
         const mt0 = a.kind === 'mt0';   // PR-MT0: MT0 ở lớp thường chấm band, tên môn IELTS
         cu = {
           key, classId: a.classId, classCode: a.classCode ?? '—', mode: mt0 ? 'ielts_band' : lopOf(a.classId).mode, chuongTrinh: mt0 ? null : lopOf(a.classId).ct,
-          kind: a.kind, attemptNo: a.attemptNo ?? null, dotLabel: dotLabelOf(a.kind, a.attemptNo ?? null),
+          kind: a.kind, attemptNo: a.attemptNo ?? null, dotLabel: tenBaiLop(a.classId, a.kind, a.attemptNo) ?? dotLabelOf(a.kind, a.attemptNo ?? null),
           periodId: x.periodId, weekStart: x.weekStart,
           kyNang: [], kyNangLabel: '', conBai: 0, soHv: 0, attemptIds: [], tong: 0, daCham: 0, han: null, quaHan: false, luiLich: null,
           cuaToi: false, duocCham: false, coDayLop: f.lopCuaToi.has(a.classId), phan: null, hrefDayDu: '', gvNo: [], gvMon: {},
@@ -782,7 +782,7 @@ function hangLopTuan(
          JOIN classes c ON c.id = a.class_id
          JOIN branches b ON b.id = c.branch_id
         WHERE ${where}
-        ORDER BY c.code, a.kind DESC, a.attempt_no, ${THU_TU_MON}`,
+        ORDER BY c.code, CASE WHEN a.kind = 'checkpoint' AND a.attempt_no > ${SO_BAI_GOC} THEN 'g' ELSE a.kind END DESC, a.attempt_no, ${THU_TU_MON}`,
     )
     .all(...params)
     /* `loc` (khối 2 hạn riêng): chỉ các ô (lượt, kỹ năng đánh giá) được đưa vào — lọc ngay sau câu SQL, mọi đếm phía dưới đi theo. */
@@ -855,7 +855,7 @@ function hangLopTuan(
     }
     /* P13: bộ môn theo dòng lịch của lượt — lượt đã ghi môn gộp cũ thêm L+S / R+W vào hàng lớp. */
     if (mode === 'ratio' && !mt0 && !lop.boMon.includes(r.skill)) lop.boMon.push(r.skill);
-    const dot = dotLabelOf(r.kind, r.attempt_no ?? null);
+    const dot = tenBaiLop(r.class_id, r.kind, r.attempt_no) ?? dotLabelOf(r.kind, r.attempt_no ?? null);
     if (!lop._dot.includes(dot)) lop._dot.push(dot);
     lop._hv.add(r.student_id);
     (lop._luot.get(dot) ?? lop._luot.set(dot, new Set()).get(dot)!).add(r.student_id);

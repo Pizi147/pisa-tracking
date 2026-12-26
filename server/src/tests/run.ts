@@ -10744,6 +10744,9 @@ await runPrDot49aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 50a (N505, N507): chương trình không có Test, môn tự đặt. */
 const { runPrDot50aTests } = bocTep('prDot50a', await import('./prDot50a.tests.ts'));
 await runPrDot50aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 50b (N505, N510): môn và bài tự đặt cho chương trình có Test. */
+const { runPrDot50bTests } = bocTep('prDot50b', await import('./prDot50b.tests.ts'));
+await runPrDot50bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 51 (N509): họp SOS gặp HV, họp vi phạm gặp PH; tên việc và Mô tả ghi rõ ai làm gì với ai. */
 const { runPrDot51Tests } = bocTep('prDot51', await import('./prDot51.tests.ts'));
 await runPrDot51Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);

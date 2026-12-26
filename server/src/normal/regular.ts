@@ -1,14 +1,14 @@
 import { capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { huyLuotChuaDiem } from '../fasttrack/mt0.ts';   // N315
 import { batDauChupDiem, ketThucChupDiem } from '../fasttrack/hoanTacDiem.ts';
-import { THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
+import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { addMilestone, caseKhacChuongTrinh, chuongTrinhCuaLop, followUntilAfter, taoCaseTuDong } from '../cases/sos.ts';
 import { dongBoBaoPh, monBaoPh } from '../yThuc/phoiHop.ts';
 import { nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
 import { raiseSignal, reconcileCorrectedSignals, tinHieuDaCoCase } from '../cases/signals.ts';
 import { loTrinhDaDong } from '../cases/systemClose.ts';
-import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, SO_TEST_GOC, laBaiTest, laMonRieng, nhoMonRieng, tenLoaiBai, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, duocHoanTacVang, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, vangSeRa, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, SO_BAI_GOC, SO_TEST_GOC, laBaiDat, docBaiTest, tenBaiRieng, laBaiTest, laMonRieng, nhoMonRieng, tenLoaiBai, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, duocHoanTacVang, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, vangSeRa, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { CHU_CHAN_NHAP_DIEM, bangLop, boVaiBpxl, can, chiXemCaCn, editableSkills, emChiXemBoTro, giuOCu, isCoreTeacherOf, LOP_NAY_SQL, lopDayDu, qlDiem, require_, scoreEditPath, xemLuotQuaLopDangHoc, type Principal } from '../permissions.ts';
 import { choHuyKhoiPhucLichTest, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
@@ -57,6 +57,8 @@ export type ProgrammeInfo = {
   lapMoiTuan: number | null;
   /** Đợt 50a: ngày bật Báo cáo PH mỗi tháng (chương trình không có Test); không có = tắt. */
   baoCaoPhTu?: string;
+  /** Đợt 50b: tên bài tự đặt (JSON `programmes.bai_test`, đọc bằng `docBaiTest`); không có = tên như trước. Chép vào lớp lúc tạo. */
+  baiTest?: string;
 };
 
 /**
@@ -99,7 +101,7 @@ export function allProgrammes(): Map<string, ProgrammeInfo> {
       out.set(p.code, {
         code: p.code, name: p.name, weeks: p.weeks, scoringMode: p.scoring_mode, active: p.status === 'active',
         skills: mon.map((m) => { if (laMonRieng(m[1])) nhoMonRieng(m[1]); return m[1]; }), checkpoints: moc.map(([studyWeek, kind]) => ({ kind: kind as AttemptKind, studyWeek })),
-        nguongDat: p.nguong_dat ?? null, lapMoiTuan: p.lap_moi_tuan ?? null, ...(p.bao_cao_ph_tu ? { baoCaoPhTu: p.bao_cao_ph_tu } : {}),
+        nguongDat: p.nguong_dat ?? null, lapMoiTuan: p.lap_moi_tuan ?? null, ...(p.bao_cao_ph_tu ? { baoCaoPhTu: p.bao_cao_ph_tu } : {}), ...(p.bai_test ? { baiTest: p.bai_test } : {}),
       });
     }
     return out;
@@ -129,6 +131,8 @@ export function mocChupVaoLop(code: string | null | undefined, route: string | n
   so_tuan: number | null; tuan_giua_khoa: number | null; tuan_cuoi_khoa: number | null; lich_mt: string | null; nguong_dat: number | null;
   /** OV-6b2: Checkpoint mỗi n tuần (lớp liên tục); 0 = lớp không có Test. */
   moc_lap: number | null;
+  /** Đợt 50b: tên bài tự đặt lúc tạo lớp. */
+  bai_test: string | null;
 } {
   const prog = programmeByCode(code);
   const moc = (k: AttemptKind) => prog?.checkpoints.find((x) => x.kind === k)?.studyWeek ?? null;
@@ -138,6 +142,7 @@ export function mocChupVaoLop(code: string | null | undefined, route: string | n
     lich_mt: code === 'FT' ? JSON.stringify(lichMtCua(null, route ?? 'LT1')) : null,
     nguong_dat: prog?.scoringMode === 'ratio' ? prog.nguongDat ?? RATIO_PASS_THRESHOLD : null,
     moc_lap: prog?.scoringMode !== 'ratio' ? null : prog.lapMoiTuan === 0 ? 0 : !prog.weeks ? prog.lapMoiTuan : null,   // Đợt 50a: 0 = không có Test, kể cả khi có số tuần
+    bai_test: prog?.baiTest ?? null,
   };
 }
 
@@ -163,6 +168,29 @@ export function programmeOfClass(classId: number): ProgrammeInfo | null {
   return programmeByCode(coNho() || thamChieuNhoDuoc() ? bangLop().get(classId)?.ct   // TOC-PUT: + request ghi (bảng lớp nhớ theo tiến trình)
     : nhoTheoBang(['classes'], `ct-lop:${classId}`, () => (db().prepare('SELECT programme_code FROM classes WHERE id = ?').get(classId) as any)?.programme_code));   // TD-GHI: request ghi
 }
+
+const baiTestLop = (classId: number): string | null => (coNho() || thamChieuNhoDuoc() ? lopDayDu().get(classId)?.bai_test
+  : nhoTheoBang(['classes'], `bai-test:${classId}`, () => (db().prepare('SELECT bai_test FROM classes WHERE id = ?').get(classId) as any)?.bai_test)) ?? null;
+/**
+ * Đợt 50b: tên riêng của bài ở LỚP CỦA LƯỢT (bản chụp `classes.bai_test`); null = không đặt tên, nơi gọi dùng tên như trước (`tenBaiLop(…) ?? tên cũ`).
+ * Đọc bảng lớp đã nhớ như `programmeOfClass`, không thêm câu ở đường đọc.
+ */
+export function tenBaiLop(classId: number | null | undefined, kind: string | null | undefined, no: number | null | undefined): string | null {
+  if (!classId || !kind || kind === 'mock' || kind === 'mt0') return null;
+  return tenBaiTu(baiTestLop(classId), kind, no);
+}
+/** Như `tenBaiLop` khi nơi gọi đã đọc sẵn cột `classes.bai_test` (hàm ghi: khỏi thêm câu). */
+export const tenBaiTu = (bt: string | null | undefined, kind: string, no: number | null | undefined): string | null => (bt ? tenBaiRieng(docBaiTest(bt), kind, no) : null);
+/** Đợt 50b: các bài của lớp theo thứ tự tuần (bản chụp, bỏ bài đã bỏ) cho cột bảng; null = lớp không đặt tên bài, nơi gọi dùng mốc chương trình như trước. */
+export function cotBaiLop(classId: number): { khoa: string; ten: string }[] | null {
+  const bai = docBaiTest(baiTestLop(classId)).bai.filter((b) => !b.bo);
+  return bai.length ? bai.map((b) => ({ khoa: khoaBai(b.k, b.so), ten: b.ten })) : null;
+}
+/** Trường `tenBai` của dòng gửi web / hàm chung — chỉ có khi bài có tên riêng. */
+export const kemTenBai = (classId: number | null | undefined, kind: string | null | undefined, no: number | null | undefined): { tenBai?: string } => {
+  const ten = tenBaiLop(classId, kind, no);
+  return ten ? { tenBai: ten } : {};
+};
 
 /** Lớp này có chấm theo tỷ lệ điểm đạt/tổng điểm không (tức là lớp thường). */
 export function isRatioClass(classId: number | null | undefined): boolean {
@@ -460,12 +488,16 @@ export function planRegularTests(p: Principal, classId: number, opts: {
         created.push(Number(info.lastInsertRowid));
         addJourney({
           studentId: st.id, eventType: 'mock_scheduled', eventDate: week,
-          title: `${ATTEMPT_KIND_LABEL[kind]} · tuần học ${studyWeek}`,
+          title: `${tenBaiLop(classId, kind, nextNo) ?? ATTEMPT_KIND_LABEL[kind]} · tuần học ${studyWeek}`,
           detail: `${period.code} · lớp ${cls.code}`,
           refTable: 'assessment_attempts', refId: Number(info.lastInsertRowid), createdBy: p.userId,
         });
       }
     }
+    /* Đợt 50b: "Tạo bài còn thiếu" cả lớp gồm bài tự đặt chưa qua tuần. */
+    if (!opts.kinds && progress.baiThem) created.push(...taoBaiThuongMacDinh((conn.prepare(
+      `SELECT id FROM learning_cycles WHERE student_id IN (${DS_JSON}) AND status = 'active' AND route IS NULL`,
+    ).all(JSON.stringify(students.map((x) => x.id))) as any[]).map((r) => r.id as number), p.userId));
     if (loTrinhMoi.length) nhacNhoTheoLoTrinh(loTrinhMoi);   // N301
     writeAudit({ actorUserId: p.userId, action: 'regular.plan', entityType: 'class', entityId: classId,
       entityLabel: cls.code, after: { created: created.length, students: students.length } });
@@ -492,9 +524,9 @@ export function taoBaiThuongMacDinh(cycleIds: readonly number[], actorUserId: nu
     }
   });
   const chuongTrinh = allProgrammes();
-  const ctLop = new Map<number, string | null>();
+  const ctLop = new Map<number, string | null>(), baiLop = new Map<number, string | null>();
   theoLo([...new Set(lopOf.values())], (lo, ph) => {
-    for (const c of conn.prepare(`SELECT id, programme_code FROM classes WHERE id IN (${ph})`).all(...lo) as any[]) ctLop.set(c.id, c.programme_code ?? null);
+    for (const c of conn.prepare(`SELECT id, programme_code, bai_test FROM classes WHERE id IN (${ph})`).all(...lo) as any[]) { ctLop.set(c.id, c.programme_code ?? null); baiLop.set(c.id, c.bai_test ?? null); }
   });
   const lopThuong = [...ctLop].filter(([, ct]) => ct && chuongTrinh.get(ct)?.scoringMode === 'ratio').map(([id]) => id);
   if (!lopThuong.length) return [];
@@ -502,7 +534,7 @@ export function taoBaiThuongMacDinh(cycleIds: readonly number[], actorUserId: nu
   const daCo = new Set<string>(), soLuot = new Map<number, number>();
   theoLo(cys.map((c) => c.id as number), (lo, ph) => {
     for (const a of conn.prepare(`SELECT id, cycle_id, kind, attempt_no FROM assessment_attempts WHERE cycle_id IN (${ph})`).all(...lo) as any[]) {
-      daCo.add(`${a.cycle_id}:${a.kind}`); soLuot.set(a.cycle_id, Math.max(soLuot.get(a.cycle_id) ?? 0, laBaiTest(a.kind, a.attempt_no) ? 0 : a.attempt_no));
+      daCo.add(`${a.cycle_id}:${a.kind}`); daCo.add(`${a.cycle_id}#${a.attempt_no}`); soLuot.set(a.cycle_id, Math.max(soLuot.get(a.cycle_id) ?? 0, laBaiTest(a.kind, a.attempt_no) ? 0 : a.attempt_no));
     }
   });
   const moi: LuotMoi[] = [];
@@ -518,8 +550,11 @@ export function taoBaiThuongMacDinh(cycleIds: readonly number[], actorUserId: nu
       soLuot.set(cy.id, no);
       moi.push({ cycleId: cy.id, studentId: cy.student_id, kind, classId, week, no });
     }
+    for (const b of pr.baiThem ?? []) {   // Đợt 50b: bài tự đặt, số của bài là số chung cả chương trình
+      if (b.weekStart && !daCo.has(`${cy.id}#${b.so}`) && addDays(b.weekStart, 6) >= ngayVao) moi.push({ cycleId: cy.id, studentId: cy.student_id, kind: 'checkpoint', classId, week: b.weekStart, no: b.so });
+    }
   }
-  const ids = ghiLuotThuong(moi, ctLop, actorUserId, 'Tự xếp khi vào lớp');
+  const ids = ghiLuotThuong(moi, ctLop, actorUserId, 'Tự xếp khi vào lớp', baiLop);
   /* OV-6b2: lớp liên tục (PET, KET…) không có Progress / Final — em vào lớp có Checkpoint kế tiếp. */
   const lienTuc = lopThuong.filter((id) => moc.get(id)?.mocLap);
   return lienTuc.length ? [...ids, ...sinhCheckpointKeTiep(lienTuc, ngayVao, actorUserId, cys.map((c) => c.id as number))] : ids;
@@ -540,27 +575,27 @@ export function theoLopMoiKhiChuyen(ids: readonly number[], toClassId: number, n
   const conn = db();
   const luot: any[] = [];
   theoLo([...new Set(ids)], (lo, ph) => {
-    luot.push(...(conn.prepare(`SELECT a.id, a.student_id, a.cycle_id, a.kind, a.planned_period_id,
+    luot.push(...(conn.prepare(`SELECT a.id, a.student_id, a.cycle_id, a.kind, a.attempt_no, a.planned_period_id,
         EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.sit_status != 'cancelled' AND COALESCE(k.planned_period_id, 0) != COALESCE(a.planned_period_id, 0)) lech
-      FROM assessment_attempts a WHERE a.id IN (${ph}) AND a.kind IN ('progress', 'final') AND a.status = 'planned'
+      FROM assessment_attempts a WHERE a.id IN (${ph}) AND (a.kind IN ('progress', 'final') OR (a.kind = 'checkpoint' AND a.attempt_no > ${SO_BAI_GOC})) AND a.status = 'planned'
         AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`).all(...lo) as any[]));
   });
   if (!luot.length) return ra;
   const pr = classProgressMany([toClassId]).get(toClassId);
-  const tuanMoc = (kind: string) => {
-    const w = kind === 'progress' ? pr?.progressWeekStart : pr?.finalWeekStart;
+  const tuanMoc = (a: { kind: string; attempt_no: number }) => {
+    const w = a.kind === 'checkpoint' ? pr?.baiThem?.find((b) => b.so === a.attempt_no)?.weekStart : a.kind === 'progress' ? pr?.progressWeekStart : pr?.finalWeekStart;
     return w && addDays(w, 6) >= ngay ? w : null;
   };
-  const tuan = ensurePeriods([...new Set(luot.map((a) => tuanMoc(a.kind)).filter((w): w is string => !!w))]);
+  const tuan = ensurePeriods([...new Set(luot.map((a) => tuanMoc(a)).filter((w): w is string => !!w))]);
   const theoTuan = new Map<number, any[]>();
   for (const a of luot) {
-    const w = tuanMoc(a.kind);
+    const w = tuanMoc(a);
     if (!w) { ra.huy.push(a.id); continue; }
     const t = tuan.get(w)!;
     if (a.planned_period_id === t.id && !a.lech) continue;
     (theoTuan.get(t.id) ?? theoTuan.set(t.id, []).get(t.id)!).push(a);
   }
-  const ma = (conn.prepare('SELECT code FROM classes WHERE id = ?').get(toClassId) as any)?.code ?? '';
+  const lopMoi = conn.prepare('SELECT code, bai_test FROM classes WHERE id = ?').get(toClassId) as any, ma = lopMoi?.code ?? '';
   const codeCu = tuanTheoId(luot.map((a) => a.planned_period_id).filter(Boolean));
   const now = nowIso();
   for (const [pid, ds] of theoTuan) {
@@ -572,7 +607,7 @@ export function theoLopMoiKhiChuyen(ids: readonly number[], toClassId: number, n
     const code = [...tuan.values()].find((t) => t.id === pid)!.code;
     for (const a of ds) logSchedule(a.id, { action: 'moved', field: 'planned_period', oldValue: codeCu.get(a.planned_period_id)?.code ?? null, newValue: code, reason: `Theo lớp ${ma}`, actor: actorUserId });
     chenNhieuDong('INSERT INTO journey_events (student_id, cycle_id, event_type, event_date, title, detail, ref_table, ref_id, created_by, created_at)',
-      ds.map((a) => [a.student_id, a.cycle_id, 'mock_scheduled', ngay, `${ATTEMPT_KIND_LABEL[a.kind as AttemptKind]} theo lớp ${ma} · ${code}`, null, 'assessment_attempts', a.id, actorUserId, now]));
+      ds.map((a) => [a.student_id, a.cycle_id, 'mock_scheduled', ngay, `${tenBaiTu(lopMoi?.bai_test, a.kind, a.attempt_no) ?? ATTEMPT_KIND_LABEL[a.kind as AttemptKind]} theo lớp ${ma} · ${code}`, null, 'assessment_attempts', a.id, actorUserId, now]));
     ra.doi.push(...dsId);
   }
   capNhatConOCho(ra.doi);
@@ -592,7 +627,8 @@ type LuotMoi = { cycleId: number; studentId: number; kind: 'progress' | 'final' 
  * GHI lượt lớp thường mới (trong tx của nơi gọi): lượt + dòng lịch từng môn (bộ môn theo chương trình lớp) + Hành trình. Số câu SQL không phụ thuộc
  * số em (lô 900). `attempt_no` duy nhất theo lộ trình nên đọc lại id theo (lộ trình, số). Trả id theo đúng thứ tự `moi`.
  */
-function ghiLuotThuong(moi: readonly LuotMoi[], ctLop: Map<number, string | null>, actorUserId: number | null, chiTiet: string): number[] {
+function ghiLuotThuong(moi: readonly LuotMoi[], ctLop: Map<number, string | null>, actorUserId: number | null, chiTiet: string,
+  /** `classes.bai_test` nơi gọi đã đọc. */ baiLop?: ReadonlyMap<number, string | null>): number[] {
   if (!moi.length) return [];
   const conn = db();
   const tuan = ensurePeriods([...new Set(moi.map((m) => m.week))]);
@@ -634,7 +670,7 @@ function ghiLuotThuong(moi: readonly LuotMoi[], ctLop: Map<number, string | null
   chenNhieuDong(
     'INSERT INTO journey_events (student_id, cycle_id, event_type, event_date, title, detail, ref_table, ref_id, created_by, created_at)',
     moi.map((m, i) => [m.studentId, m.cycleId, 'mock_scheduled', m.week,
-      `${m.kind === 'checkpoint' ? nhanBai(khoaBai(m.kind, m.no)) : ATTEMPT_KIND_LABEL[m.kind]} · ${tuan.get(m.week)!.code}`,
+      `${tenBaiTu(baiLop ? baiLop.get(m.classId) : baiTestLop(m.classId), m.kind, m.no) ?? (m.kind === 'checkpoint' ? nhanBai(khoaBai(m.kind, m.no)) : ATTEMPT_KIND_LABEL[m.kind])} · ${tuan.get(m.week)!.code}`,
       chiTiet, 'assessment_attempts', ids[i], actorUserId, now]));
   return ids;
 }
@@ -719,6 +755,7 @@ export function quetCheckpoint(classId: number, homNay = demoToday()): void {
 }
 
 /** Đợt 50a: bài "Test" số n của HV đã có (vd bài ở lớp cũ mang cùng số). */
+export const CAU_DA_CO_BAI = 'Học viên đã có bài này rồi. Đổi tuần thay vì xếp mới.';
 export const CAU_TRUNG_TEST = 'HV đã có bài Test này, xếp ở cột Test mới.';
 
 /**
@@ -729,10 +766,10 @@ export function taoCheckpointTay(classId: number, cycleId: number, studentId: nu
   const conn = db();
   const cu = conn.prepare('SELECT id, kind, status FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = ?').get(cycleId, n) as any;
   if (cu) {
-    if (cu.kind !== 'checkpoint' || cu.status !== 'cancelled') throw n > SO_TEST_GOC ? badRequest(CAU_TRUNG_TEST) : loi(400, 'HV đã có bài số {n} — bấm ô Checkpoint đã có để dời tuần.', { n });
+    if (cu.kind !== 'checkpoint' || cu.status !== 'cancelled') throw laBaiDat('checkpoint', n) ? badRequest(CAU_DA_CO_BAI) : n > SO_TEST_GOC ? badRequest(CAU_TRUNG_TEST) : loi(400, 'HV đã có bài số {n} — bấm ô Checkpoint đã có để dời tuần.', { n });
     conn.prepare(`UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL, class_id = ?, updated_at = ? WHERE id = ?`)
       .run(classId, nowIso(), cu.id);
-    logSchedule(cu.id, { action: 'restored', reason: `Khôi phục ${nhanBai(khoaBai('checkpoint', n))}`, actor: actorUserId });
+    logSchedule(cu.id, { action: 'restored', reason: `Khôi phục ${tenBaiLop(classId, 'checkpoint', n) ?? nhanBai(khoaBai('checkpoint', n))}`, actor: actorUserId });
     return cu.id;
   }
   const ct = (conn.prepare('SELECT programme_code FROM classes WHERE id = ?').get(classId) as any)?.programme_code ?? null;
@@ -1131,7 +1168,7 @@ export function reportRegularNoShow(
         for (const g of conn.prepare(`SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'`).all(a.class_id) as any[]) {
           notify({ nhom: 'viec',
             userId: g.user_id, kind: 'sos', entityType: 'assessment_attempt', entityId: attemptId, dedupKey: `vang-thuong:${attemptId}:${skill}:${lan}`,
-            title: `${hv?.full_name ?? 'Học viên'} vắng ${tenMonNgan(prog.code, skill)} ${tenLoaiBai(a.kind, a.attempt_no) ?? 'bài kiểm tra'} lần ${lan} — đã dời sang ${tuanLich(moi.weekStart, today)}`,
+            title: `${hv?.full_name ?? 'Học viên'} vắng ${tenMonNgan(prog.code, skill)} ${tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? tenLoaiBai(a.kind, a.attempt_no) ?? 'bài kiểm tra'} lần ${lan} — đã dời sang ${tuanLich(moi.weekStart, today)}`,
             body: 'Vắng từ lần hai trở đi — GVCN xem có cần trao đổi với HV / phụ huynh.',
           });
         }
@@ -1576,7 +1613,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
         }),
         /** Khoá bài (`khoaBai`): Progress / Final theo loại, Checkpoint kèm số (`checkpoint:2`) — lưới gom dòng theo khoá này. */
         kind: khoaBai(a.kind, a.attempt_no),
-        kindLabel: a.kind === 'checkpoint' ? nhanBai(khoaBai(a.kind, a.attempt_no)) : ATTEMPT_KIND_LABEL[a.kind as AttemptKind] ?? a.kind,
+        kindLabel: tenBaiLop(classId, a.kind, a.attempt_no) ?? (a.kind === 'checkpoint' ? nhanBai(khoaBai(a.kind, a.attempt_no)) : ATTEMPT_KIND_LABEL[a.kind as AttemptKind] ?? a.kind),
         /** OV-6b2: Checkpoint — chip "Đạt" / "SOS · L+S" (chưa đạt chỉ chip, không Case); null khi chưa đủ điểm hoặc bài khác. */
         chip: a.kind === 'checkpoint' ? chipCheckpoint(result, prog.code) : null,
         studentId: a.student_id, studentName: a.full_name, studentCode: a.student_code,

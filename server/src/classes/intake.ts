@@ -847,15 +847,15 @@ export function createClass(p: Principal, input: {
          */
         `INSERT INTO classes (code, branch_id, kind, programme_code, route, is_fast_track,
                               start_date, start_period_id, previous_class_id, status, note, created_at,
-                              so_tuan, tuan_giua_khoa, tuan_cuoi_khoa, lich_mt, nguong_dat, moc_lap)
-         VALUES (?,?,?,?,?,?,?,?,?, 'active', ?, ?, ?,?,?,?,?,?)`,
+                              so_tuan, tuan_giua_khoa, tuan_cuoi_khoa, lich_mt, nguong_dat, moc_lap, bai_test)
+         VALUES (?,?,?,?,?,?,?,?,?, 'active', ?, ?, ?,?,?,?,?,?,?)`,
       )
       .run(code, input.branchId, (input.kind ?? 'FT').trim(),
            ct, input.route ?? null,
            input.isFastTrack ? 1 : 0, input.startDate ?? null, input.startPeriodId ?? null,
            input.previousClassId ?? null,
            input.note ?? null, nowIso(),
-           chup.so_tuan, chup.tuan_giua_khoa, chup.tuan_cuoi_khoa, chup.lich_mt, chup.nguong_dat, chup.moc_lap);
+           chup.so_tuan, chup.tuan_giua_khoa, chup.tuan_cuoi_khoa, chup.lich_mt, chup.nguong_dat, chup.moc_lap, chup.bai_test);
     const id = Number(info.lastInsertRowid);
     /* Không khai kỹ năng thì lấy ĐÚNG bộ môn của chương trình lớp đó (bảng `programmes`, K5-45), không mặc định bộ FT. */
     const fallback = allProgrammes().get(ct ?? '')?.skills

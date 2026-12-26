@@ -3,7 +3,7 @@ import { henDienMoc, mtDoiTuan, xaMoc } from '../cases/sosAuto.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
-  khongChiaMon, khongCoTest, ROUTE_KHAC, daysBetween, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
+  khongChiaMon, khongCoTest, docBaiTest, tenBaiRieng, ATTEMPT_KIND_SHORT, ROUTE_KHAC, daysBetween, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
   NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, CO_PHIEU_SQL, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
   type ClassPhase, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
@@ -18,7 +18,7 @@ import { chanLtDong } from '../fasttrack/loTrinhDong.ts';
 import { mt0TheoFinal } from '../fasttrack/mt0.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, periodById, weekInfo } from '../platform/week.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, apMonChoLuotMoi, recomputeCompletionWeek, tinhLaiMtCu, tuanTheoId } from '../fasttrack/skillSchedule.ts';
-import { allProgrammes, programmeByCode, taoBaiThuongMacDinh, type ProgrammeInfo } from '../normal/regular.ts';
+import { allProgrammes, programmeByCode, taoBaiThuongMacDinh, tenBaiLop, type ProgrammeInfo } from '../normal/regular.ts';
 import { coNho, goiY, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 
 /**
@@ -468,6 +468,8 @@ export type ClassProgress = {
   /** Tuần lịch của hai mốc, để hiện "Progress Test tuần này". */
   progressWeekStart: string | null;
   finalWeekStart: string | null;
+  /** Đợt 50b: bài tự đặt ngoài Progress / Final, theo tuần học; chỉ có khi chương trình đặt. */
+  baiThem?: { so: number; ten: string; tuan: number; weekStart: string | null }[];
   /** 'progress' | 'final' khi CHÍNH TUẦN NÀY là tuần kiểm tra. */
   checkpointThisWeek: 'progress' | 'final' | null;
   /** Chặng của lớp — thứ quyết định lớp có nổi lên màn hình hay không. */
@@ -661,6 +663,9 @@ function computeProgress(
   const progressWeekStart = weekStartOf(progressWeek);
   const finalWeekStart = weekStartOf(finalWeek);
 
+  const bt = docBaiTest(c.bai_test);
+  const baiThem = khongTest ? [] : bt.bai.flatMap((b) => (b.k === 'checkpoint' && b.so && b.tuan && !b.bo ? [{ so: b.so, ten: b.ten, tuan: b.tuan, weekStart: weekStartOf(b.tuan) }] : []));
+
   const checkpointThisWeek = finalWeekStart === thisMonday ? 'final'
     : progressWeekStart === thisMonday ? 'progress'
     : null;
@@ -678,7 +683,7 @@ function computeProgress(
   const nextMonday = addDays(thisMonday, 7);
   const weeksLeft = currentWeek !== null && totalWeeks !== null ? totalWeeks - currentWeek : null;
 
-  let phase: ClassPhase;
+  let phase: ClassPhase, baiChang: { ten: string } | undefined;
   if (code === 'FT') phase = 'running';
   else if (!start || currentWeek === null) phase = 'unknown';
   else if (currentWeek < 1) phase = 'not_started';
@@ -686,8 +691,14 @@ function computeProgress(
   else if (finalWeekStart === thisMonday) phase = 'final_week';
   else if (finalWeekStart === nextMonday) phase = 'final_soon';
   else if (progressWeekStart === thisMonday) phase = 'progress_week';
+  else if ((baiChang = baiThem.find((b) => b.weekStart === thisMonday))) phase = 'progress_week';   // Đợt 50b: "Unit 1 tuần này"
   else if (progressWeekStart === nextMonday) phase = 'progress_soon';
+  else if ((baiChang = baiThem.find((b) => b.weekStart === nextMonday))) phase = 'progress_soon';
   else phase = 'running';
+
+  /* Đợt 50b: nhãn chặng đọc tên bài của lớp ("Giữa kỳ tuần này"). */
+  const kChang = phase.startsWith('progress') ? 'progress' : phase.startsWith('final') ? 'final' : null;
+  const phaseLabel = kChang ? CLASS_PHASE_LABEL[phase].replace(ATTEMPT_KIND_SHORT[kChang], (cu) => baiChang?.ten ?? tenBaiRieng(bt, kChang, null) ?? cu) : CLASS_PHASE_LABEL[phase];
 
   const needsPlacement = phase === 'finished' && canXepLop > 0;
   const placementOptions = needsPlacement
@@ -707,7 +718,7 @@ function computeProgress(
     } else {
       parts.push(currentWeek !== null ? `tuần ${currentWeek}/${totalWeeks}` : 'chưa khai tuần bắt đầu');
       if (phase !== 'running' && phase !== 'not_started' && phase !== 'unknown') {
-        parts.push(CLASS_PHASE_LABEL[phase]);
+        parts.push(phaseLabel);
       }
     }
     label = parts.join(' · ');
@@ -729,9 +740,9 @@ function computeProgress(
     progressOverridden: c.progress_week_override !== null && c.progress_week_override !== undefined,
     finalOverridden: c.final_week_override !== null && c.final_week_override !== undefined,
     progressWeekMacDinh: defProgress,
-    progressWeekStart, finalWeekStart,
+    progressWeekStart, finalWeekStart, ...(baiThem.length ? { baiThem } : {}),
     checkpointThisWeek,
-    phase, phaseLabel: CLASS_PHASE_LABEL[phase],
+    phase, phaseLabel,
     weeksLeft, needsPlacement, placementOptions, activeStudents, canXepLop,
     label,
     coGiuaKhoa: !khongTest && (defProgress !== null || c.progress_week_override !== null && c.progress_week_override !== undefined),
@@ -793,18 +804,20 @@ export function soBaiTheoMoc(classId: number, pr: { progressWeekStart: string | 
  * PR-LTGON (luật 6): đổi mốc Progress/Final của lớp → bài chưa có điểm của các em đang học dời theo, không hỏi. Chỉ kỹ năng đang ở ĐÚNG tuần mốc cũ
  * (đã dời tay / dời do vắng thì giữ), của bài chưa có điểm và chưa kỹ năng nào đã thi; bài đó giữ nguyên cả bài. Ghi `attempt_schedule_history` một câu cho cả lớp. Số câu SQL không phụ thuộc số em. Final: MT0 chưa thi đi theo.
  */
-function doiBaiTheoMoc(p: Principal, classId: number, kind: 'progress' | 'final', tuCu: string, sangMoi: string) {
+function doiBaiTheoMoc(p: Principal, classId: number, bai: { k: 'progress' | 'final' | 'checkpoint'; so?: number }, tuCu: string, sangMoi: string) {
+  const kind = bai.k;
   const conn = db();
   const cu = ensurePeriods([tuCu]).get(tuCu)!, moi = ensurePeriods([sangMoi]).get(sangMoi)!;
   const now = nowIso();
   /* Bài của các em ĐANG học lớp, chưa có điểm và chưa kỹ năng nào "đã thi" (đã thi = chờ chấm, coi như có điểm) → cả bài giữ nguyên nếu không thoả. */
-  const cua = `SELECT a.id ${BAI_CHO_DOI_SQL} AND a.kind = ?`;
+  const cua = `SELECT a.id ${BAI_CHO_DOI_SQL} AND a.kind = ?${bai.so ? ` AND a.attempt_no = ${Number(bai.so)}` : ''}`;   // Đợt 50b: bài tự đặt theo số
+  const ten = tenBaiLop(classId, kind, bai.so) ?? (kind === 'final' ? 'Final' : 'Progress');
   const dangOCu = `EXISTS (SELECT 1 FROM attempt_skills k0 WHERE k0.attempt_id = a.id AND k0.planned_period_id = ? AND k0.sit_status != 'cancelled')`;
   conn.prepare(
     `INSERT INTO attempt_schedule_history (attempt_id, action, field, old_value, new_value, reason, actor_user_id, created_at)
      SELECT a.id, 'week_set', 'planned_period', ?, ?, 'Đổi mốc ' || ? || ' của lớp', ?, ?
        FROM assessment_attempts a WHERE a.id IN (${cua}) AND ${dangOCu}`,
-  ).run(cu.code, moi.code, kind === 'final' ? 'Final' : 'Progress', p.userId, now, classId, kind, cu.id);
+  ).run(cu.code, moi.code, ten, p.userId, now, classId, kind, cu.id);
   /* K5-05 (N237 ③ · N38 ①: dời = reset): kỹ năng dời theo mốc mới coi như chưa vắng lần nào — dấu "-" (cả Không dự thi) của nó bỏ, lần vắng về 0.
      Kỹ năng không ở tuần mốc cũ (đã dời do "-" / dời tay) không dời nên giữ dấu. */
   conn.prepare(
@@ -831,7 +844,7 @@ function doiBaiTheoMoc(p: Principal, classId: number, kind: 'progress' | 'final'
   henDienMoc({ lop: [classId] });   // mốc PA quy chế (MT kế / MT cuối / Cuối khoá) theo lịch lớp mới
   /* MT0 chưa thi, chưa ai dời tay đi theo Final (N335: luật theo tuần Final MỚI của lớp). */
   if (kind === 'final') mt0TheoFinal(p.userId, (conn.prepare(`SELECT cycle_id FROM assessment_attempts WHERE class_id = ? AND kind = 'final' AND status != 'cancelled'`).all(classId) as any[]).map((r) => r.cycle_id), tuCu);
-  writeAudit({ actorUserId: p.userId, action: 'class.progress.doi_bai', entityType: 'class', entityId: classId, entityLabel: kind,
+  writeAudit({ actorUserId: p.userId, action: 'class.progress.doi_bai', entityType: 'class', entityId: classId, entityLabel: bai.so ? ten : kind,
     before: { week: cu.code }, after: { week: moi.code, kyNang: soKn } });
 }
 
@@ -921,8 +934,14 @@ export function setClassProgress(p: Principal, classId: number, input: {
     if (moi.progressWeekStart && moi.finalWeekStart && moi.progressWeekStart >= moi.finalWeekStart) {
       throw badRequest('Progress Test phải ở trước Final Test.');   // tx cuộn lại, không dời gì
     }
+    if (moi.finalWeekStart && moi.baiThem?.some((b) => b.weekStart! >= moi.finalWeekStart!)) throw loi(400, '{ten} phải ở sau mọi bài khác.', { ten: tenBaiLop(classId, 'final', null) ?? ATTEMPT_KIND_SHORT.final });
     for (const [kind, tuCu, sangMoi] of [['progress', cu.progressWeekStart, moi.progressWeekStart], ['final', cu.finalWeekStart, moi.finalWeekStart]] as const) {
-      if (tuCu && sangMoi && tuCu !== sangMoi) { doiBaiTheoMoc(p, classId, kind, tuCu, sangMoi); doiViecTheoMoc(classId, kind, tuCu, sangMoi); }
+      if (tuCu && sangMoi && tuCu !== sangMoi) { doiBaiTheoMoc(p, classId, { k: kind }, tuCu, sangMoi); doiViecTheoMoc(classId, kind, tuCu, sangMoi); }
+    }
+    /* Đợt 50b: bài tự đặt đi theo khai giảng như Progress / Final. */
+    for (const b of moi.baiThem ?? []) {
+      const tuCu = cu.baiThem?.find((x) => x.so === b.so)?.weekStart;
+      if (tuCu && b.weekStart && tuCu !== b.weekStart) doiBaiTheoMoc(p, classId, { k: 'checkpoint', so: b.so }, tuCu, b.weekStart);
     }
     /* B5-01 (luật cứng 08/10 "đổi mốc thì bài dời theo"): em vào lớp lúc mốc đã qua chưa có bài đó — mốc mới chưa qua thì có bài (cùng luật lúc vào lớp, không trùng). */
     if (code !== 'FT' && (cu.progressWeekStart !== moi.progressWeekStart || cu.finalWeekStart !== moi.finalWeekStart)) {

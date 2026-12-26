@@ -15,7 +15,7 @@ import { capNhatConOCho } from './conOCho.ts';
 import { setSkillScope } from './skillSchedule.ts';
 import { refreshOutcome } from './attempts.ts';
 import { demoToday } from '../demoConfig.ts';
-import { programmeByCode } from '../normal/regular.ts';
+import { programmeByCode, tenBaiLop } from '../normal/regular.ts';
 import {
   tenLoaiBai, boMonLich, chuanMonCt, chuMonCt, luuMonCt, tenMonNgan, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, SYSTEM_CLOSE_REASON_LABEL, PERMISSIONS, boTaskCua, chuMon, kyNangKhongHoc, luuMon, monThieu, type MonVao,
 } from '../../../shared/domain/index.ts';
@@ -172,7 +172,7 @@ function apMonThuong(p: Principal, cy: any, monVao: MonVao, o: { xemTruoc?: bool
   let cuHoc: Set<string>;
   try { cuHoc = chuanMonCt(cy.mon_dang_ky, bo); } catch { cuHoc = new Set(bo); }
   const dong = conn.prepare(
-    `SELECT k.attempt_id, k.skill, k.required, k.scope_reason, k.sit_status, a.attempt_no, a.kind,
+    `SELECT k.attempt_id, k.skill, k.required, k.scope_reason, k.sit_status, a.attempt_no, a.kind, a.class_id,
             EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = k.attempt_id AND sc.skill = k.skill AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL)) AS co_diem
        FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id
       WHERE a.cycle_id = ? AND a.status != 'cancelled' AND a.kind != 'mt0' ORDER BY a.attempt_no, k.id`,
@@ -191,7 +191,7 @@ function apMonThuong(p: Principal, cy: any, monVao: MonVao, o: { xemTruoc?: bool
   };
   if (tom.doi) {
     const ten = (ds: string[]) => ds.map((k) => tenMonNgan(ct, k)).join(' ');
-    const bai = (rs: any[]) => [...new Set(rs.map((r) => tenLoaiBai(r.kind, r.attempt_no) ?? `Bài ${r.attempt_no}`))].join(', ');
+    const bai = (rs: any[]) => [...new Set(rs.map((r) => tenBaiLop(r.class_id, r.kind, r.attempt_no) ?? tenLoaiBai(r.kind, r.attempt_no) ?? `Bài ${r.attempt_no}`))].join(', ');
     const them = ten(bo.filter((k) => hoc.has(k) && !cuHoc.has(k)));
     if (boMoi.length && tat.length) tom.dong.push(`Bỏ ${ten(boMoi)} khỏi ${bai(tat)} (chưa có điểm) · lịch sử giữ`);
     if (boMoi.length && giu.length) tom.dong.push(`${bai(giu)} đã chấm giữ nguyên`);

@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacDu, conXuLyDuoc, khongTangBac, kindCuaBac, mucHan, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, nutLichSu, type ViolationCategory } from '@shared/domain/index.ts';
+import { VIOLATION_CATEGORIES, laMonRieng, tenMonNgan, VIOLATION_CATEGORY_LABEL, bacDu, conXuLyDuoc, khongTangBac, kindCuaBac, mucHan, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, nutLichSu, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { api } from '../../lib/api.ts';
 import { gioNayCua } from '../../lib/dongHo.ts';
@@ -35,7 +35,7 @@ export function TangVp({ ten, so, mo, onMo, dau, chinh, id, children }: { ten: s
 }
 
 const MON1: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W1', writing2: 'W2', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G', listening_speaking: 'L+S', reading_writing: 'R+W' };
-const monCua = (x: VpDongTg) => [...new Set((x.skills?.length ? x.skills : x.skill ? [x.skill] : []).map((k) => MON1[k] ?? k.slice(0, 1).toUpperCase()))].join(' ') || null;
+const monCua = (x: VpDongTg) => [...new Set((x.skills?.length ? x.skills : x.skill ? [x.skill] : []).map((k) => MON1[k] ?? (laMonRieng(k) ? tenMonNgan(null, k).replaceAll(' ', '\u00a0') : k.slice(0, 1).toUpperCase())))].join(' ') || null;
 const Mon = ({ x }: { x: VpDongTg }) => <>{monCua(x)?.split(' ').map((m) => <span key={m} className="vp4-mon">{m}</span>)}</>;
 /** "Nhóm · Tên": nhóm chữ phụ; tên trùng nhóm thì chỉ nhóm. */
 const TenVpDu = ({ x }: { x: VpDongTg }) => (x.viPham && x.viPham !== x.nhom ? <><em>{dichDu(x.nhom)}</em> · {x.viPham}</> : <>{dichDu(x.nhom)}</>);

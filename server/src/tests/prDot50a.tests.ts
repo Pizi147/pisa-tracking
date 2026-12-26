@@ -163,8 +163,8 @@ export async function runPrDot50aTests(t: YThucTestKit) {
       assert(e?.status === 400 && e.details?.o === 'mon', `${vi}: ${e?.status} ${e?.message}`);
     }
     bang(taoCt({ code: 'T2', skills: [' reading ', 'WRITING', 'm:Lý', '  Hoá  '] }).skills, ['reading', 'writing', 'm:Lý', 'm:Hoá'], 'môn chuẩn + gọt khoảng trắng');
-    /* Chương trình CÓ Test: chưa nhận môn tự đặt (50b). */
-    assert(loi(() => taoCt({ code: 'P8', lapMoiTuan: 6, nguongDat: 70 }))?.details?.o === 'mon', 'chương trình có Test nhận môn tự đặt');
+    /* Đợt 50b (N505): chương trình CÓ Test cũng nhận môn tự đặt. */
+    assert(taoCt({ code: 'P8', lapMoiTuan: 6, nguongDat: 70 }).skills.some((k: string) => k.startsWith('m:')), 'chương trình có Test chưa nhận môn tự đặt');
     /* Chưa có lớp: bật Test phải gửi Đạt từ; tắt Test thì Đạt từ về 0 và bỏ mốc. */
     const sua = (x: Record<string, unknown>) => () => { sysconfig.saveProgramme(P.admin, { code: 'T2', name: 'Thử', status: 'active', ...x }); xoaNho(); };
     assert(loi(sua({ weeks: 10, finalWeek: 10, skills: ['reading'] }))?.details?.o === 'nguong', 'bật Test không Đạt từ');

@@ -49,7 +49,7 @@ export type HoSoLop = {
   skills: { skill: string; sessionsPerWeek: number }[];
   coreTeachers: { id: number; name: string }[];
   skillTeachers: { skill: string; id: number; name: string }[];
-  programme: { code: string; name: string; weeks: number | null; scoringMode: string; checkpoints?: string[] } | null;
+  programme: { code: string; name: string; weeks: number | null; scoringMode: string; checkpoints?: string[]; tenBai?: Record<string, string> } | null;
   soCaseMo: number;
   /** B4: cùng hai số với hộp lớp ở Học viên & Lớp (`viecHocVienTheoLop`) — badge `cho-duyet` / `qua-han`. */
   soChoDuyet: number; soEmQuaHan: number;

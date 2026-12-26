@@ -67,7 +67,7 @@ export type LopCuaDong = {
 
 /** "Nhập điểm MT3" / "Nhập điểm Giữa khoá" khi em còn kỹ năng người xem phải chấm; không có thì không có mục (g3-072). */
 export function nhapDiemCua(
-  classId: number, laLopThuong: boolean, timeline: readonly { kind: string; kindLabel: string; myPending: string[]; attemptNo?: number }[],
+  classId: number, laLopThuong: boolean, timeline: readonly { kind: string; kindLabel: string; myPending: string[]; attemptNo?: number; tenBai?: string }[],
 ): DongChoMenu['nhapDiem'] {
   const lu = timeline.find((x) => x.myPending.length > 0);
   if (!lu) return null;
@@ -77,7 +77,7 @@ export function nhapDiemCua(
       : lu.kind === 'progress' || lu.kind === 'final' || lu.kind === 'mt0' ? { loai: 'thuong', kind: lu.kind } : null
     : lu.kind === 'mock' && lu.attemptNo ? { loai: 'mt', so: lu.attemptNo } : null;
   return {
-    nhan: t('Nhập điểm {dot}', { dot: lu.kind === 'checkpoint' ? nhanBai(khoaBai(lu.kind, lu.attemptNo)) : dich(lu.kindLabel) }),   // OV-6b2: "Checkpoint 2"
+    nhan: t('Nhập điểm {dot}', { dot: lu.tenBai ?? (lu.kind === 'checkpoint' ? nhanBai(khoaBai(lu.kind, lu.attemptNo)) : dich(lu.kindLabel)) }),   // OV-6b2: "Checkpoint 2"
     /* `den` cho link "Việc tiếp theo" (đường cũ mở Lịch Test + panel lớp); ⋯ dòng mở panel Nhập điểm lớp tại chỗ (OV-15b) bằng `classId` + `luot`. */
     den: `${DUONG_TAB_TEST['diem-lop']}?lop=${classId}${ma ? `&luot=${encodeURIComponent(vietMaLuot(ma))}` : ''}`,
     classId, luot: ma ? vietMaLuot(ma) : null,

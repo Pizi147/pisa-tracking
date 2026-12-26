@@ -2,7 +2,7 @@ import { capNhatConOCho } from './conOCho.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, THAM_SO_TOI_DA, db, docGoi, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
 import {
-  ASSESSED_SKILLS, laBaiTest, CHU_KY_NANG, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
+  ASSESSED_SKILLS, laBaiTest, laTestTay, CHU_KY_NANG, tenMonNgan, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
   gvcnDoiMtCu, khoaCuoiTuan, khungTuanMt0, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
   type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
 import { t, type Bien, type Khoa } from '../../../shared/i18n/index.ts';
@@ -15,7 +15,7 @@ import { NGUON_THAM_CHIEU, nhoThamChieu, thamChieuDayDuKhiKiem, xoaNhoThamChieu,
 import { notify, notifyLo, ghiNhatKy, writeAudit } from '../platform/audit.ts';
 import { HEAD_CN_SQL, XEP_LICH_SQL, headCua } from '../worklist/nguoiNhan.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { programmeByCode } from '../normal/regular.ts';
+import { programmeByCode, tenBaiLop } from '../normal/regular.ts';
 import { rutDeNghiDoi } from './absence.ts';
 import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
 import { refreshOutcome } from './attempts.ts';
@@ -778,7 +778,9 @@ export type ScheduleCheck = { blockers: string[]; warnings: string[]; thuTu?: st
  * được lúc không tuỳ ô nào bấm trước.
  * R/L/W và Speaking của CÙNG một đợt không bao giờ bị gọi là "hai MT quá gần".
  */
-function labelDot(n: number, kind: string): string {
+function labelDot(n: number, kind: string, classId?: number | null): string {
+  const rieng = tenBaiLop(classId, kind, n);
+  if (rieng) return rieng;
   if (kind === 'mock') return `MT${n}`;
   if (kind === 'progress' || kind === 'final' || laBaiTest(kind, n)) return nhanBaiThuong(kind, n);
   return `đợt ${n}`;
@@ -808,7 +810,7 @@ export function checkWeekVsNeighbours(input: {
      (`laTuanBanMt`) so mọi lộ trình. */
   const tatCaRows = conn
     .prepare(
-      `SELECT a.id, a.attempt_no, a.kind, a.cycle_id, ask.skill, pr.week_start, cy.route, cy.status AS cy_status
+      `SELECT a.id, a.attempt_no, a.kind, a.cycle_id, a.class_id, ask.skill, pr.week_start, cy.route, cy.status AS cy_status
          FROM assessment_attempts a
          JOIN learning_cycles cy ON cy.id = a.cycle_id
          JOIN attempt_skills ask ON ask.attempt_id = a.id AND ${TUAN_BAN_KN_SQL('ask')}
@@ -819,14 +821,14 @@ export function checkWeekVsNeighbours(input: {
   const skillRows = tatCaRows.filter((r) => r.cycle_id === input.cycleId);
   const thuTuKn = (k: string) => (KY_NANG_KE_HOACH as readonly string[]).indexOf(k);
   const byAttempt = new Map<number, {
-    attempt_no: number; kind: string; route: string | null; first_week: string; last_week: string; rows: Array<{ skill: string; week: string }>;
+    attempt_no: number; kind: string; class_id: number | null; route: string | null; first_week: string; last_week: string; rows: Array<{ skill: string; week: string }>;
   }>();
   for (const r of skillRows) {
     if (input.boQua?.includes(r.id)) continue;
-    if (laBaiTest(r.kind, r.attempt_no) || laBaiTest(input.kind, input.attemptNo)) continue;   // Đợt 50a: bài Head thêm ở lớp không có Test đứng riêng, không trước / sau bài nào
+    if (laTestTay(r.kind, r.attempt_no) || laTestTay(input.kind, input.attemptNo)) continue;   // Đợt 50a: bài Head thêm ở lớp không có Test đứng riêng, không trước / sau bài nào
     if (!r.route && (r.kind === 'mt0') !== (input.kind === 'mt0')) continue;   // PR-MT0: khoá lớp thường — MT0 có luật tuần riêng
     const g = byAttempt.get(r.id);
-    if (!g) byAttempt.set(r.id, { attempt_no: r.attempt_no, kind: r.kind, route: r.route ?? null, first_week: r.week_start, last_week: r.week_start, rows: [{ skill: r.skill, week: r.week_start }] });
+    if (!g) byAttempt.set(r.id, { attempt_no: r.attempt_no, kind: r.kind, class_id: r.class_id ?? null, route: r.route ?? null, first_week: r.week_start, last_week: r.week_start, rows: [{ skill: r.skill, week: r.week_start }] });
     else {
       g.rows.push({ skill: r.skill, week: r.week_start });
       if (r.week_start < g.first_week) g.first_week = r.week_start;
@@ -835,7 +837,7 @@ export function checkWeekVsNeighbours(input: {
   }
   const knTai = (g: { rows: Array<{ skill: string; week: string }> }, week: string) => g.rows
     .filter((x) => x.week === week).map((x) => x.skill).sort((a, b) => thuTuKn(a) - thuTuKn(b))
-    .map((k) => (CHU_KY_NANG as Record<string, string>)[k] ?? k).join(' ');
+    .map((k) => (CHU_KY_NANG as Record<string, string>)[k] ?? tenMonNgan(null, k)).join(' ');
   const others = [...byAttempt.values()];
 
   /* Khoá lớp thường: Progress luôn trước Final theo LOẠI — attempt_no chỉ là thứ tự tạo (Final tự tạo khi vào lớp lúc mốc Progress
@@ -846,7 +848,7 @@ export function checkWeekVsNeighbours(input: {
     /* LUAT-NX-MT (chủ SP 22/10, `10` mục 7.3): giữa hai MT không chặn vượt / trùng tuần — chỉ nhắc ở Kế hoạch Test (`sauMt`); cảnh báo
        "cách đúng một tuần" giữ như cũ. RKC (chủ SP 07/11, PTA quyết định 6): MT0 ↔ MT1 và lớp thường (Giữa / Cuối khoá, Checkpoint) không còn CHẶN —
        câu cũ thành CẢNH BÁO cần xác nhận (`warnings`: mọi nơi gọi đã đòi `force` / "Xác nhận lại"); người xếp được lịch vẫn làm được. */
-    const chan = !(o.kind === 'mock' && input.kind === 'mock'), ten = labelDot(o.attempt_no, o.kind);
+    const chan = !(o.kind === 'mock' && input.kind === 'mock'), ten = labelDot(o.attempt_no, o.kind, o.class_id);
 
     if (soSanh(o) < 0) {
       if (input.newWeekStart < o.last_week) {
@@ -979,7 +981,7 @@ export function boTuanLuot(p: Principal, attemptId: number, o: { lyDo?: string |
   const a = conn.prepare(`SELECT * FROM assessment_attempts WHERE id = ?`).get(attemptId) as any;
   if (!a) throw notFound('Không tìm thấy lượt kiểm tra');
   requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, 'Chỉ {vai} mới huỷ lịch được một lượt.');
-  const nhan = nhanDot(a.kind, a.attempt_no);
+  const nhan = tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no);
   if (a.status === 'cancelled') throw loi(400, '{nhan} đã huỷ.', { nhan });
   const rows = ensureSkillRows(attemptId);
   /* RKC (chủ SP 07/11): đã có điểm / đã làm bài một phần → bỏ tuần PHẦN CHƯA THI, phần có điểm giữ nguyên; đề nghị dời cũ còn chờ tự rút (N38 L5). */
@@ -1333,7 +1335,7 @@ export function baoGvcnDoiLichThuong(p: Principal, a: { id: number; class_id: nu
   const ai = (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(p.userId) as any)?.full_name ?? 'Head';
   for (const userId of gv) {
     notify({ nhom: 'bo',
-      userId, kind: 'doi_lich_thuong', title: `${nhanDot(a.kind, a.attempt_no)} · ${em} · dời sang ${tuanLich(tuanMoi, homNay)}`,
+      userId, kind: 'doi_lich_thuong', title: `${tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no)} · ${em} · dời sang ${tuanLich(tuanMoi, homNay)}`,
       body: `${ai} đổi lịch.`, entityType: 'assessment_attempt', entityId: a.id, dedupKey: `doi-thuong:${a.id}:${homNay}`,
       duong: duongDotTest({ id: a.id, kind: a.kind, classId: a.class_id }),
     });
@@ -1384,9 +1386,10 @@ export function baoDoiLichMtLop(p: Principal, classId: number, nhan: string, soE
 export function baoGvcnDoiLichThuongLop(p: Principal, classId: number, kind: string, soEm: number, homNay: string = demoToday()): void {
   const gv = gvcnCua(classId);
   if (!soEm || gv.includes(p.userId)) return;
+  const [k, so] = kind.split(':'), ten = tenBaiLop(classId, k, so ? Number(so) : null);
   for (const userId of gv) {
     notify({ nhom: 'bo',
-      userId, kind: 'doi_lich_thuong', title: `${nhanDot(kind, null)} · ${soEm} HV · đổi lịch`, entityType: 'class', entityId: classId,
+      userId, kind: 'doi_lich_thuong', title: `${ten ?? nhanDot(kind, null)} · ${soEm} HV · đổi lịch`, entityType: 'class', entityId: classId,
       dedupKey: `doi-thuong-lop:${classId}:${homNay}`, duong: duongBangDiemThuong(classId, kind),
     });
   }
