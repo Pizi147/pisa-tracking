@@ -148,6 +148,7 @@ export async function runPrDot53cTests(t: any) {
   // ---------------------------------------------------------------- Xếp hàng loạt: chụp lịch theo từng HV
   const kh: any = await import('../keHoach/keHoachTest.ts');
   const lich: any = await import('../keHoach/hoanTacLich.ts');
+  const att: any = await import('../fasttrack/attempts.ts');
   const week: any = await import('../platform/week.ts');
   const pid = (k: number) => week.ensurePeriod(week.mondayOf(addDays(TODAY, 7 * k))).id as number;
   const FT = classId('MB FT 101');
@@ -174,6 +175,13 @@ export async function runPrDot53cTests(t: any) {
   check('53c-6 · Xếp hàng loạt tạo MT và dời MT cho 6 HV: một lần Hoàn tác trả mọi bảng như trước', that(() => {
     const ds = Array.from({ length: 6 }, hvFt); let truoc = chup(); const r0 = xepLo(ds, 2); xong(lich.hoanTacXep(HEAD, r0.dao)); nhuCu(truoc, 'tạo MT');
     xepLo(ds.slice(0, 3), 2); truoc = chup(); const r = xepLo(ds, 3); bang(r.daLuu, 6, 'dời và tạo'); xong(lich.hoanTacXep(HEAD, r.dao)); nhuCu(truoc, 'lô trộn');
+  }));
+
+  check('53c-6 · Xếp hàng loạt có HV mà MT đã huỷ (máy dùng lại số MT, dựng lại dòng kỹ năng): Hoàn tác được, mọi bảng như trước', that(() => {
+    const ds = [hvFt(), hvFt(), hvFt()]; xepLo(ds.slice(0, 2), 2);
+    for (const s of ds.slice(0, 2)) xong(voiXacNhan(() => att.huyLuot(HEAD, luotMt1(s), { lyDo: 'HV nghỉ' })));
+    const truoc = chup(), r = xepLo(ds, 3); bang([r.daLuu, one('SELECT status FROM assessment_attempts WHERE id = ?', luotMt1(ds[0])).status], [3, 'planned'], 'tiền đề');
+    xong(lich.hoanTacXep(HEAD, r.dao)); nhuCu(truoc, 'MT đã huỷ');
   }));
 
   // ---------------------------------------------------------------- Hoàn tác đổi Tuần bắt đầu, lộ trình, khai giảng: hạn chấm về theo

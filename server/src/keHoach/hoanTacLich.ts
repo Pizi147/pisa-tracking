@@ -61,6 +61,8 @@ function chupLich<T>(conn: any, ds: DongChup[], fn: () => T): { kq: T; g: GhiDao
   const { kq, g } = chayCoChup(conn, ds, fn);
   /* Khôi phục kỹ năng XOÁ dòng bảng cũ này → đảo chèn lại (PTA 26/12: trước đây 409). Chỉ bảng này của `dongLich` có dòng bị xoá; lần lưu không khôi phục thì không thêm câu nào. */
   if (g.muc.some((m) => m.k === 'sua' && m.bang === 'attempt_skill_skips')) g.xoaThat('attempt_skill_skips');
+  /* Đợt 53c: MT đã huỷ được dùng lại số (`hoiSinhLuot`) thì dòng kỹ năng, ô "-" cũ bị xoá rồi dựng lại; không tính là xoá thì Hoàn tác luôn 409. */
+  if (g.muc.some((m) => m.k === 'sua' && m.bang === 'assessment_attempts' && m.truoc.some((d) => d.status === 'cancelled'))) for (const b of ['attempt_skills', 'assessment_scores']) g.xoaThat(b);
   return { kq, g };
 }
 
