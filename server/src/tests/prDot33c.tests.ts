@@ -40,11 +40,11 @@ export async function runPrDot33cTests(t: YThucTestKit) {
     for (const k of [...r.tuyen.flatMap((x: any) => [...new Set(x.viec as string[])]), ...le.map((x: any) => `${x.loai}:${x.refId}`)]) dem.set(k, (dem.get(k) ?? 0) + 1);
     return { p, dem, le, tuyen: r.tuyen as any[], co: (k: string) => dem.get(k) ?? 0, tuyenCo: (loai: string, khoa: unknown) => r.tuyen.filter((x: any) => x.loai === loai && x.khoa === String(khoa)).length };
   };
-  /** Người theo dõi ở panel (id → nhãn vai), đọc bằng tài khoản Quản trị. */
+  /** Người theo dõi ở panel (id → nhãn vai), đọc bằng tài khoản Quản trị. Đợt 39d (N494): người hiện nhờ việc chính và người đang giữ một bước (`giu`) có tên ở panel mà tab không thêm dòng → bỏ ra khi so với tab. */
   const panel = (loai: string, id: number): Map<number, string> => {
     xoaNho();
     const ds = loai === 'sos' ? sos.chaCuaLuot([id], qt).get(id)?.theoDoi ?? [] : loai === 'van_hanh' ? mg.mgmtTaskDetail(qt, id).theoDoi : giao.xemGiaoViec(qt, loai, id).theoDoi;
-    return new Map(ds.map((x: any) => [x.id, x.vai]));
+    return new Map(ds.filter((x: any) => x.nguon !== 'viec_chinh' && !x.giu).map((x: any) => [x.id, x.vai]));
   };
 
   /** SOS đang mở ở chi nhánh 1 mà GVBM + TVV cùng theo dõi: chuyển Case của một GVBM và bước Trao đổi với PH của TVV sang GVCN (seed: ai cũng đang giữ một bước). */
@@ -142,14 +142,14 @@ export async function runPrDot33cTests(t: YThucTestKit) {
     assert(coDu(x.tvv).join() === 'false,0' && coDu(tvvMoi).join() === 'true,1', `đổi TVV: cũ ${coDu(x.tvv)} · mới ${coDu(tvvMoi)}`);
   }));
 
-  check('33c-3 · đang giữ một bước của SOS (GVBM giữ Case, TVV giữ Trao đổi với PH) → không có thêm dòng theo dõi, panel cũng không ghi', () => thu(() => {
+  check('33c-3 · đang giữ một bước của SOS (GVBM giữ Case, TVV giữ Trao đổi với PH) → không có thêm dòng theo dõi; panel vẫn có tên (N494 ④)', () => thu(() => {
     const x = sosMau();
     const n1 = chay(`UPDATE sos_cases SET owner_user_id = ? WHERE status != 'done' AND tam = 0 AND id IN (SELECT case_id FROM case_signals WHERE attempt_id = ? AND status != 'withdrawn')`, x.gv, x.luot).changes;
     const n2 = chay(`UPDATE viec_bao_ph SET phu_trach_id = NULL, trang_thai = 'mo' WHERE phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`, x.luot).changes;
     assert(n1 && n2, `không trả được bước: Case ${n1} · Trao đổi với PH ${n2}`);
     for (const [ten, u] of [['GVBM giữ Case', x.gv], ['TVV giữ Trao đổi với PH', x.tvv]] as const) {
       const t1 = tab(u);
-      assert(!panel('sos', x.luot).has(u) && t1.co(`sos:${x.luot}`) === 0, `${ten}: panel ${panel('sos', x.luot).get(u)} · tab ${t1.co(`sos:${x.luot}`)} dòng SOS`);
+      assert(sos.chaCuaLuot([x.luot], qt).get(x.luot).theoDoi.some((y: any) => y.id === u && y.giu) && t1.co(`sos:${x.luot}`) === 0, `${ten}: panel ${panel('sos', x.luot).get(u)} · tab ${t1.co(`sos:${x.luot}`)} dòng SOS`);
     }
   }));
 

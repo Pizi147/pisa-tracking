@@ -129,7 +129,7 @@ export const EM_VC_SQL = (t: string) => `CASE WHEN ${t}.tuyen_loai IS NOT NULL T
  * (Chuyển lớp: lớp nguồn + lớp đích) · TVV của HV trong việc (N470) · L04a: người giữ việc con giao tay (mọi tiến độ) + người có bước trong tuyến (đã làm / đang làm / chờ tới lượt). Trừ người
  * phụ trách; chưa trừ người đã bỏ (T1 — nơi gọi có lịch sử). Câu: việc con (một — 0 khi nơi gọi đã đọc `con_u`) · lệnh chuyển lớp (khi có) · TVV (một — 0 khi nơi gọi đã đọc `tvv_hv`) · dựng tuyến (khi có tuyến dựng sẵn).
  */
-export function theoDoiViecChinh(ts: readonly ViecChinhTd[]): Map<number, NguoiMacDinh[]> {
+export function theoDoiViecChinh(ts: readonly ViecChinhTd[], /** Khung việc con (N494 ①): bỏ dựng tuyến (~8 câu); người giữ bước đa phần đã là GV lớp / TVV. */ boTuyen = false): Map<number, NguoiMacDinh[]> {
   const ra = new Map<number, NguoiMacDinh[]>();
   const ds = ts.filter((t) => t.tuyen_loai);
   if (!ds.length) return ra;
@@ -144,7 +144,7 @@ export function theoDoiViecChinh(ts: readonly ViecChinhTd[]): Map<number, NguoiM
   const tvv = new Map<number, string | null>(ds.map((t) => [t.id, t.tvv_hv ?? null]));
   if (thieuTvv.length) for (const r of db().prepare(`SELECT t.id, ${TVV_VC_SQL('t')} AS x FROM tasks t WHERE t.id IN (${DS_JSON})`).all(J(thieuTvv)) as { id: number; x: string }[]) tvv.set(r.id, r.x);
   /* N204 H3: bỏ bước Bàn giao môn — GVBM lớp nguồn đã là "GV lớp" của khung (0 câu `viecBanGiao` ở Đang theo dõi). */
-  const tuyen = viecMoCuaTuyen(ds.filter((t) => coTuyenDung(t.tuyen_loai)).map((t) => tuyenCua(t.tuyen_loai, t.tuyen_khoa)), false);
+  const tuyen = viecMoCuaTuyen(boTuyen ? [] : ds.filter((t) => coTuyenDung(t.tuyen_loai)).map((t) => tuyenCua(t.tuyen_loai, t.tuyen_khoa)), false);
   for (const t of ds) {
     ra.set(t.id, theoDoiMacDinh({ nhom: 'van_hanh_lop', cn: t.branch_id, lop: [t.class_id, ...(t.tuyen_loai === 'chuyen_lop' ? lenh.get(t.tuyen_khoa) ?? [] : [])],
       tvv: JSON.parse(tvv.get(t.id) ?? '[]'), giu: [...(con.get(t.id) ?? []), ...(tuyen.get(khoaTuyen(t.tuyen_loai, t.tuyen_khoa))?.nguoi ?? [])], tru: [t.assignee_user_id] }));
@@ -152,15 +152,40 @@ export function theoDoiViecChinh(ts: readonly ViecChinhTd[]): Map<number, NguoiM
   return ra;
 }
 
+/**
+ * N494 ①, N499 ⑩: người giữ + người theo dõi (dòng lưu, rồi mặc định trừ người đã bỏ) của việc chính giao tay / tuyến — cho khung và chuông của việc con. MỘT câu; `ten` của người mặc
+ * định để nơi gọi đọc. Việc tự giao (N226 ④: người giao = người giữ, không tuyến) không đưa ra khung (`rieng`).
+ * ponytail: người giữ một bước của tuyến mà không phải GV lớp / TVV / Head / Admin thì thiếu ở khung việc con; cần đủ thì bỏ `boTuyen` (đổi ~8 câu mỗi lần mở).
+ */
+export type NguoiViecChinh = { id: number; ten: string | null };
+export function nguoiViecChinh(ids: readonly number[]): Map<number, { mo: boolean; rieng: boolean; giu: number | null; ds: NguoiViecChinh[] }> {
+  if (!ids.length) return new Map();
+  const ts = db().prepare(`SELECT t.id, t.tuyen_loai, t.tuyen_khoa, t.branch_id, t.class_id, t.assignee_user_id, t.created_by, t.progress, u.full_name AS giu_ten,
+      ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop, ${TVV_VC_SQL('t')} AS tvv_hv, ${LAN_TD_SQL} AS lan,
+      (SELECT json_group_array(json_array(d.user_id, n.full_name)) FROM viec_theo_doi d JOIN users n ON n.id = d.user_id WHERE d.loai = 'van_hanh' AND d.ref_id = t.id AND d.nguon != 'qua_han') AS td
+      FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id WHERE t.id IN (${DS_JSON})`).all(J(ids)) as (ViecChinhTd & { lan: string; td: string; giu_ten: string | null; created_by: number | null; progress: string })[];
+  const md = theoDoiViecChinh(ts, true);
+  return new Map(ts.map((t) => {
+    const bo = daBoCuaLan(t.lan), ra = new Map<number, string | null>();
+    if (t.assignee_user_id) ra.set(t.assignee_user_id, t.giu_ten);
+    for (const [u, ten] of JSON.parse(t.td) as [number, string][]) if (!ra.has(u)) ra.set(u, ten);
+    for (const x of md.get(t.id) ?? []) if (!ra.has(x.u) && !bo(x.u)) ra.set(x.u, null);
+    return [t.id, { mo: t.progress !== 'done' && t.progress !== 'stopped', rieng: !t.tuyen_loai && t.assignee_user_id != null && t.assignee_user_id === t.created_by, giu: t.assignee_user_id,
+      ds: [...ra].map(([id, ten]) => ({ id, ten })) }];
+  }));
+}
+/** Lịch sử theo dõi của việc chính `t` (JSON, cũ → mới) + hàm "đã bỏ" của nó. */
+const LAN_TD_SQL = `(SELECT json_group_array(json_array(g.truong, g.cu, g.moi)) FROM (SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'van_hanh' AND ref_id = t.id AND truong = 'theo_doi' ORDER BY id) g)`;
+const daBoCuaLan = (lan: string) => daBoTheoLichSu((JSON.parse(lan) as [string, string | null, string | null][]).map(([truong, cu, moi]) => ({ truong, cu, moi })));
+
 /** S5 × PR ① (N167): người theo dõi MẶC ĐỊNH của các việc chính (tính khi đọc, trừ người đã bỏ theo lịch sử) — một câu (+ dựng tuyến khi có tuyến dựng sẵn). */
 function themMacDinhLo(ids: readonly number[]): Map<number, number[]> {
   if (!ids.length) return new Map();
-  const ts = db().prepare(`SELECT t.id, t.tuyen_loai, t.tuyen_khoa, t.branch_id, t.class_id, t.assignee_user_id, ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop, ${TVV_VC_SQL('t')} AS tvv_hv,
-      (SELECT json_group_array(json_array(g.truong, g.cu, g.moi)) FROM (SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'van_hanh' AND ref_id = t.id AND truong = 'theo_doi' ORDER BY id) g) AS lan
+  const ts = db().prepare(`SELECT t.id, t.tuyen_loai, t.tuyen_khoa, t.branch_id, t.class_id, t.assignee_user_id, ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop, ${TVV_VC_SQL('t')} AS tvv_hv, ${LAN_TD_SQL} AS lan
       FROM tasks t WHERE t.id IN (${DS_JSON})`).all(J(ids)) as (ViecChinhTd & { lan: string })[];
   const md = theoDoiViecChinh(ts);
   return new Map(ts.map((t) => {
-    const bo = daBoTheoLichSu((JSON.parse(t.lan) as [string, string | null, string | null][]).map(([truong, cu, moi]) => ({ truong, cu, moi })));
+    const bo = daBoCuaLan(t.lan);
     return [t.id, (md.get(t.id) ?? []).filter((x) => !bo(x.u)).map((x) => x.u)];
   }));
 }

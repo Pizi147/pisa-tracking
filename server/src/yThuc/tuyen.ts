@@ -1522,7 +1522,7 @@ function sosMacDinh(p: Principal, tu: string): number[] {
     .all(JSON.stringify(cn), JSON.stringify(lop), tu, p.userId) as { id: number }[]).map((r) => r.id);
   if (!ids.length) return [];
   const cha = chaCuaLuot(ids, undefined, { boMoTa: true });   // chỉ đọc người theo dõi: không `p` (bỏ quyền sửa / ẩn điểm), không mô tả — 3 câu cho mọi lượt
-  return ids.filter((id) => cha.get(id)?.theoDoi.some((t) => t.id === p.userId && t.nguon === 'mac_dinh'));
+  return ids.filter((id) => cha.get(id)?.theoDoi.some((t) => t.id === p.userId && t.nguon === 'mac_dinh' && !t.giu));
 }
 
 /** Bảng "đã bỏ theo dõi tuyến" (migrate `prTuyen0`, `schema.sql`). */

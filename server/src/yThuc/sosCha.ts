@@ -52,7 +52,8 @@ export type ChaSos = {
   /** PR SOS-chính (PTA 02/12): chi nhánh của HV (người nhận việc con / người theo dõi) · người theo dõi (`viec_theo_doi` loai 'sos') · việc con tay (`tasks.cha_loai` 'sos'). */
   branchId: number | null;
   /** PR ① (N167, L01a) · N258 · N470: `vai` + `nguon: 'mac_dinh'` = người theo dõi mặc định (GVCN · GVBM · TVV · Head CN · GĐCN — tính khi đọc, không dòng). */
-  theoDoi: { id: number; ten: string | null; vai?: VaiMacDinh; nguon?: 'mac_dinh' }[];
+  /** `giu` (N494 ④): đang giữ một bước — có tên ở đây, "Đang theo dõi" không thêm dòng (`sosMacDinh`). */
+  theoDoi: { id: number; ten: string | null; vai?: VaiMacDinh; nguon?: 'mac_dinh'; giu?: true }[];
   /** PR ①: người mặc định kể cả người đã bỏ (T1) — thêm / bỏ dùng, web không cần. */
   macDinh: number[];
   viecCon: { id: number; ten: string; nguoi: string | null; han: string | null; gio?: string | null; tienDo: string }[];
@@ -263,7 +264,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
   const giuGoc = nguoiGiuCha(rows.map((r) => ({ id: r.id, sid: r.sid, han: r.han_chon ?? r.md, roi: r.roi, cnGoc: r.cn_goc })), homNay);
   const gvcnLop = new Map(rows.map((r) => [r.id as number, r.gvcn as number | null]));   // GVCN lớp hôm nay (trước khi thay bằng người giữ)
   for (const r of rows) r.gvcn = giuGoc.get(r.id) ?? r.gvcn;   // người giữ việc chính: lớp gốc (em rời trước hạn / quá hạn) → GVCN hôm nay → Head
-  /* N470 (chủ SP 25/12, sửa N258): người theo dõi mặc định việc chính SOS = GVCN · Head CN · GĐCN · GVBM lớp HV đang học · TVV, trừ người phụ trách; GVBM / TVV đang giữ một bước thì thôi (đã ở "Của tôi") — tên đọc chung câu tên phụ trách (0 câu thêm).
+  /* N470 (chủ SP 25/12, sửa N258): người theo dõi mặc định việc chính SOS = GVCN · Head CN · GĐCN · GVBM lớp HV đang học · TVV, trừ người phụ trách; GVBM / TVV đang giữ một bước mang cờ `giu` (N494 ④) — tên đọc chung câu tên phụ trách (0 câu thêm).
      Bước con của tuyến (Case · PA · Kết quả PA) không tự thêm ai — mỗi SOS một dòng ở "Đang theo dõi". */
   const mdCua = new Map(rows.map((r) => [r.id as number, macDinhSos(r, gvcnLop.get(r.id), r.pt_tay ?? r.gvcn ?? headCua(r.cn))]));
   const nguoi = [...rows.flatMap((r) => [r.gvcn ?? headCua(r.cn), r.pt_tay]), ...[...mdCua.values()].flat().map((x) => x.u)].filter(Boolean) as number[];
@@ -281,7 +282,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
     const coTheSua = !!p && ((quanYThucNho(p, r.sid) && !laCxThuan(p, r.cn ?? null)) || giuQuanYThuc(p, r.sid, giuGoc.get(r.id)) || (r.pt_tay != null && r.pt_tay === p.userId));
     const td: ChaSos['theoDoi'] = JSON.parse(r.td ?? '[]');
     const daBo = daBoTheoLichSu(lichSu);
-    for (const x of mdCua.get(r.id) ?? []) if (!daBo(x.u) && !td.some((t) => t.id === x.u)) td.push({ id: x.u, ten: tenCua.get(x.u) ?? null, vai: x.k, nguon: 'mac_dinh' });
+    for (const x of mdCua.get(r.id) ?? []) if (!daBo(x.u) && !td.some((t) => t.id === x.u)) td.push({ id: x.u, ten: tenCua.get(x.u) ?? null, vai: x.k, nguon: 'mac_dinh', ...(x.giu && { giu: true as const }) });
     out.set(r.id, {
       attemptId: r.id, attemptNo: r.mt_so ?? null, sos: r.sos_muc ?? null, tuanThi: r.tuan_thi ?? null, sosLuc: r.sos_luc ?? null, studentId: r.sid, ten: `SOS · ${r.ten}`, phuTrach: pt ? { id: pt, ten: tenCua.get(pt) ?? null } : null,
       han: r.han_chon ?? md, gio: gioHan('sos', r.id, r.han_chon ?? md), hanMacDinh: md, hanChon: r.han_chon ?? null, trangThai, xongLuc: r.xong_luc ?? null, xongBoi: r.xong_ten ?? null,
@@ -574,7 +575,9 @@ export function themTheoDoiCha(p: Principal, attemptId: number, body: { userIds?
 }
 /** TRONG tx: thêm người theo dõi việc chính SOS + lịch sử; trả người vừa thêm. `tay`: người đang theo dõi chỉ vì việc con thành thêm tay. Nơi tự thêm (N287) bỏ người đang phụ trách trước khi gọi. */
 export function themDongTheoDoi(c: ChaSos, ds: readonly number[], boi: number, luc = nowIso(), tay = false): number[] {
-  const md = new Set(c.macDinh);
+  /* Tự thêm (N287, `tay` false): GVBM / TVV đang giữ một bước vẫn ghi dòng như trước, để việc họ giao còn ở "Đang theo dõi" khi bước của họ xong. */
+  const giu = new Set(tay ? [] : c.theoDoi.filter((t) => t.giu).map((t) => t.id));
+  const md = new Set(c.macDinh.filter((u) => !giu.has(u)));
   /* Người mặc định: không dòng — đã bỏ thì một dòng lịch sử "thêm" (hết bỏ), đang theo dõi thì thôi. */
   const moi = [...(db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'sos', ?1, CAST(value AS INTEGER), 'tay', ?2, ?3 FROM json_each(?4) WHERE true
         ${tay ? LEN_TAY_SQL() : 'ON CONFLICT(loai, ref_id, user_id) DO NOTHING'} RETURNING user_id`).all(c.attemptId, boi, luc, JSON.stringify(ds.filter((u) => !md.has(u)))) as { user_id: number }[]).map((r) => r.user_id),
