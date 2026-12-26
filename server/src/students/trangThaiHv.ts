@@ -8,7 +8,7 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { chayHenNgay, db, docKhiMo, docTruocGhi, ghiGop, theoLo, tx } from '../db.ts';
 import { boChuongKetThuc, docTaoViec, gomKetThucHoc, seGiaoTuyenLe, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
-import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type ViecSeGiao, type MucTieuLenh } from '../../../shared/domain/index.ts';
+import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, tachKck, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type ViecSeGiao, type MucTieuLenh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, loi, nowIso } from '../util.ts';
 import { can, coQuyenBuocTiepCtx, laAdminCua, loadPrincipal, nhomXuLy, quyenHoanTac, quyenTamXuLy, quyenTrangThai, require_, type Principal } from '../permissions.ts';
@@ -20,7 +20,7 @@ import { HANH_DONG_TRANG_THAI } from './tamDung.ts';
 import { LY_DO_HOAN_TAC, apThiMonQuayLai, docChoTrangThai, hoanTacQuayLai as hoanTacQuayLaiCu, hocLai, loTrinhDoKetThuc, nhatKyKetThucGanNhat, setStudentStatus, traHenQuayLai, transferStudent, viecTrangThaiCuoi } from './students.ts';
 import { LOI_LENH_HEAD, huyLenh, khoaLenhNguoiKhac, khoiPhucLenh, quyenLenh, thiHanhLenhKhiQuayLai } from '../classes/lenhChuyen.ts';
 import { danhSachLopDich, docTenKhac, lopDichHopLe } from '../classes/luatLoTrinh.ts';
-import { docTarget } from '../fasttrack/cycles.ts';
+import { chanThemKck, docTarget } from '../fasttrack/cycles.ts';
 import { coTheChonBuocTiep, docThiTiep, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
 
 /** RKC-5b: lý do ghi vào quyết định chuyển lớp bị huỷ CÙNG Tạm dừng / Kết thúc học — Hoàn tác trạng thái tìm đúng quyết định này để trả lại. */
@@ -406,7 +406,12 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
   const tsan = lopMoiId ? (tt.lop.find((l) => l.id === lopMoiId) as { targetSan?: MucTieuLenh | null } | undefined)?.targetSan ?? null : null;
   const mucTieu = (o.mucTieu === undefined || o.mucTieu === null || o.mucTieu === '' ? tsan : o.mucTieu) as number | string | null;
   if (lopDen?.ft && !tt.nguonFt && mucTieu === null) throw badRequest('Lên FT cần Target.');
-  if (o.mucTieu !== undefined && o.mucTieu !== null && o.mucTieu !== '') docTarget(o.mucTieu);   // rà #2939 ⑩-5: Target sai (12) → 400 lúc lưu hẹn, không mang tới tuần   // ⑩: kiểm TRƯỚC (hẹn không được mang lỗi tới tuần đó)
+  /* Rà #2939 ⑩-5: Target sai (12) → 400 lúc lưu hẹn, không mang tới tuần. ⑩: kiểm TRƯỚC (hẹn không được mang lỗi tới tuần đó). */
+  if (o.mucTieu !== undefined && o.mucTieu !== null && o.mucTieu !== '' && docTarget(o.mucTieu).kck) {   // Đợt 52: KCK sẵn có = của lộ trình gần nhất, hoặc hẹn người khác đã đặt
+    const hen = (db().prepare(HEN_CUA).get(studentId) as any)?.j;
+    chanThemKck(p, studentId, true, (db().prepare('SELECT khong_cam_ket k FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(studentId) as any)?.k
+      || (hen && tachKck((JSON.parse(hen) as HenQuayLai).vao.mucTieu).kck));
+  }
   const tamDung = (db().prepare('SELECT status FROM students WHERE id = ?').get(studentId) as any).status === 'inactive';
   /* N224 ⑧ (chủ SP 15/12): Thi tiếp (ngày / tháng) + Kỹ năng học — như Học tiếp ở Bước tiếp; kiểm TRƯỚC khi ghi. */
   const thiTiep = docThiTiep(o.thiTiep, demoToday());
