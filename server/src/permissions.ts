@@ -962,14 +962,15 @@ export const duocDoiChuongTrinhLop = (p: Principal, classId: number): boolean =>
 /**
  * SUA-LICH-LOP (chủ SP 06/11): ai sửa được LỊCH lớp thường (tuần khai giảng, tuần Progress, tuần Final) — QL / Quản trị (`class.edit`), Admin chi nhánh
  * của lớp, và GVCN lớp đó (phân công `is_core` còn hiệu lực). Quyền HẸP, suy từ vai + phân công (như `class.assign_subject`): KHÔNG mở `class.edit`
- * (đổi lớp, chương trình, kết thúc…). Lớp FT vẫn chỉ `class.edit`. Cờ nút `viewer.canEditSchedule` và máy chủ `setClassProgress` dùng chung hàm này.
+ * (đổi lớp, chương trình, kết thúc…). Lớp FT: `class.edit` và Admin chi nhánh lớp (N496 ⑪), không GVCN / BPXL. Cờ nút `viewer.canEditSchedule` và máy chủ `setClassProgress` dùng chung hàm này.
  */
 export function duocSuaLichLop(p: Principal, classId: number): boolean {
   if (can(boVaiCx(p), PERMISSIONS.CLASS_EDIT, { classId })) return true;   // N52: lịch lớp = lịch Test — CX (class.edit để sửa lớp) không đổi
-  if (classIsFastTrack(classId)) return false;
   const ctx = { classId };
+  if (laAdminCua(p, ctx)) return true;
+  if (classIsFastTrack(classId)) return false;
   /* BPXL-1 (N57): Chuyên viên Xếp lịch sửa lịch lớp thường như Admin (lớp FT: không). */
-  return p.grants.some((g) => (g.roleKey === 'scheduler' || grantCovers(g, ctx)) && (g.roleKey === 'office_admin' || g.roleKey === 'scheduler' || (g.roleKey === 'teacher' && isCoreTeacherOf(p, classId))));   // VAI-0 (N77): BPXL mọi chi nhánh
+  return p.grants.some((g) => (g.roleKey === 'scheduler' || grantCovers(g, ctx)) && (g.roleKey === 'scheduler' || (g.roleKey === 'teacher' && isCoreTeacherOf(p, classId))));   // VAI-0 (N77): BPXL mọi chi nhánh
 }
 
 /** [XM 2] chủ SP 11/11: Admin (`office_admin`) có phạm vi phủ ngữ cảnh (chi nhánh của em / lớp) — quyền HẸP suy từ vai, như `duocSuaLichLop`. */

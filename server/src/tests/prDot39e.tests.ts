@@ -142,6 +142,24 @@ export async function runPrDot39eTests(t: any) {
       r = await goi(ID.adminCp, 'PATCH', `/classes/${id}/thong-tin`, { so: String(++so) });
       assert(r.ma === 200, `Admin CP: ${r.ma} ${r.loi}`);
     });
+
+    await checkAsync('D39e-4 · lịch lớp Fast Track: Admin đúng chi nhánh đổi khai giảng 200, HV theo khai giảng, Hoàn tác về y cũ; Admin chi nhánh khác, BPXL, vai kép, GVCN 403', async () => {
+      const id = lopTrong(MB, { startPeriodId: tuan(3).id });
+      const sid = hv(id, 'D39e Lịch FT');
+      const bd = () => one(`SELECT start_period_id s FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).s as number;
+      const url = `/classes/${id}/progress`, moi = tuan(5).id;
+      assert(bd() === tuan(3).id, 'tiền đề: HV bắt đầu đúng tuần khai giảng');
+      for (const [vai, ai] of [['Admin CP', ID.adminCp], ['BPXL', ID.bpxl], ['vai kép', ID.kep], ['GVCN', P.coreTeacher.userId], ['TVV', ID.tvv]] as const) {
+        assert((await goi(ai, 'PATCH', url, { startPeriodId: moi })).ma === 403 && lop(id).start_period_id === tuan(3).id, vai);
+        assert((await goi(ai, 'GET', `${url}/mt-se-doi?startPeriodId=${moi}`)).ma === 403, `${vai} xem trước`);
+      }
+      assert((await goi(ID.adminMb, 'GET', `${url}/mt-se-doi?startPeriodId=${moi}`)).ma === 200, 'xem trước MT sẽ dời');
+      let r = await goi(ID.adminMb, 'PATCH', url, { startPeriodId: moi, doiMt: true });
+      assert(r.ma === 200 && lop(id).start_period_id === moi && bd() === moi, `đổi khai giảng: ${r.ma} ${r.loi}`);
+      r = await goi(ID.adminMb, 'PATCH', url, { startPeriodId: tuan(3).id, dao: r.kq.dao });
+      assert(r.ma === 200 && lop(id).start_period_id === tuan(3).id && bd() === tuan(3).id, `Hoàn tác: ${r.ma} ${r.loi}`);
+      assert(co(ID.adminMb, id).canEditSchedule === true, 'nút Sửa ở Tuần khai giảng');
+    });
 /*CA*/
   } finally { may.close(); }
 }
