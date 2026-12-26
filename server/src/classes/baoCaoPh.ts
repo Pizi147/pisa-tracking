@@ -307,7 +307,7 @@ export function emCuaDot(c: Lop, bo: readonly PhanBc[], d: DotBc, homNay: string
   return (rows ?? docGhiDanhBc(c.id, moc)).filter((r) => r.tu <= moc && emTrongDot(r, d, homNay, kemBo) && !thay.has(r.id) && thay.add(r.id))
     .map((r) => {
       const b = boCuaDot(r.bo, d.ma);
-      const goc = phanKhongCan(bo, lopFt(c), monCuaDot(r.mon, d, homNay), null);
+      const goc = phanKhongCan(bo, hocTheoMon(c), monCuaDot(r.mon, d, homNay), null);
       return { id: r.id, ten: r.full_name, dob: r.dob ?? null, bo: b === 'em', quyet: b === 'em' ? null : b, khong: khongCuaEm(r, c, bo, d, homNay), khongHoc: Object.keys(goc) };
     });
 }
@@ -340,10 +340,12 @@ export const emBoDot = (r: { bo?: string | null }, d: Pick<DotBc, 'ma'>): boolea
 /**
  * BC-PH-KY-NANG (chủ SP 28/11; PTA rà #2335 P1): môn đăng ký (N13) của MỌI lộ trình FT của em, "seq#ngày bắt đầu#môn" cách nhau "|" — cột kèm câu ghi danh
  * (`e` bí danh `enrollments`), không thêm câu. `monCuaDot` chọn lộ trình theo MỐC đợt — em đổi lộ trình (thêm W) không làm đợt cũ đã đủ thành thiếu.
+ * N518: lớp của chương trình không có Test (`moc_lap = 0`) thì lấy lộ trình của chương trình đó, không lấy lộ trình FT.
  * ponytail: đổi môn TRONG cùng một lộ trình (không lưu lịch sử môn) thì đợt cũ đọc theo môn mới — cần lịch sử môn mới sửa được (Việc để sau).
  */
 export const COT_MON_EM = (e: string) => `(SELECT group_concat(lc.seq || '#' || COALESCE(substr(lc.started_at, 1, 10), '') || '#' || COALESCE(lc.mon_dang_ky, ''), '|')
-  FROM learning_cycles lc WHERE lc.student_id = ${e}.student_id AND lc.route IS NOT NULL AND lc.status <> 'abandoned')`;   // PTA rà #2335: lộ trình bỏ dở không tính
+  FROM learning_cycles lc LEFT JOIN classes c_m ON c_m.id = ${e}.class_id AND c_m.moc_lap = 0
+  WHERE lc.student_id = ${e}.student_id AND lc.status <> 'abandoned' AND CASE WHEN c_m.id IS NULL THEN lc.route IS NOT NULL ELSE lc.route IS NULL AND lc.programme_code = c_m.programme_code END)`;   // PTA rà #2335: lộ trình bỏ dở không tính
 /** Môn của lộ trình FT có seq lớn nhất đã bắt đầu tới mốc đợt (hạn; đợt còn mở: hôm nay). Không lộ trình nào → null (đủ môn). */
 export function monCuaDot(raw: string | null | undefined, d: Pick<DotBc, 'han' | 'hanGoc'>, homNay: string): string | null {
   if (!raw) return null;
@@ -357,11 +359,13 @@ export function monCuaDot(raw: string | null | undefined, d: Pick<DotBc, 'han' |
   return chon?.mon || null;
 }
 /** Phần em không cần làm ở đợt `d` (`bo`, `mon` = cột `COT_BO_EM`, `COT_MON_EM`). Mọi nơi đếm đi qua hàm này. */
-export const khongCuaEm = (r: { bo?: string | null; mon?: string | null }, c: Pick<Lop, 'programme_code' | 'is_fast_track'>, bo: readonly PhanBc[], d: Pick<DotBc, 'ma' | 'han' | 'hanGoc'>,
+export const khongCuaEm = (r: { bo?: string | null; mon?: string | null }, c: Pick<Lop, 'programme_code' | 'is_fast_track' | 'moc_lap'>, bo: readonly PhanBc[], d: Pick<DotBc, 'ma' | 'han' | 'hanGoc'>,
   homNay: string): KhongCan => {
   const b = boCuaDot(r.bo, d.ma);
-  return phanKhongCan(bo, lopFt(c), monCuaDot(r.mon, d, homNay), b === 'em' ? null : b);
+  return phanKhongCan(bo, hocTheoMon(c), monCuaDot(r.mon, d, homNay), b === 'em' ? null : b);
 };
+/** Lớp FT · N518: lớp của chương trình không có Test chỉ đòi phần của môn HV đăng ký. */
+const hocTheoMon = (c: Pick<Lop, 'programme_code' | 'is_fast_track' | 'moc_lap'>): boolean | 'mon' => lopFt(c) || (khongCoTest(c) && 'mon');
 /**
  * Em có trong đợt: ghi danh phủ ngày mốc (hạn; đợt còn mở: hôm nay). N71 (chủ SP 25/11): em rời lớp TRONG đợt Progress / Final (Cuối khoá "Ngay hôm nay" /
  * "Từ tuần", chuyển một em) mà bài đợt đó ở lớp này → vẫn trong đợt tới khi GV lớp cũ viết xong — trước: em rơi khỏi đợt ngay ngày rời lớp.

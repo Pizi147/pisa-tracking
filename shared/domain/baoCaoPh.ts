@@ -5,7 +5,7 @@
  */
 import { NGON_NGU, t } from '../i18n/index.ts';
 import { addDaysIso } from './sos.ts';
-import { khongCoTest, laLienTuc, programmeOf, tenMon, tenMonNgan } from './normal.ts';
+import { chuanMonCt, khongCoTest, laLienTuc, programmeOf, tenMon, tenMonNgan } from './normal.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { soKyVong } from './chipSos.ts';
 import { chuDiem } from './diemDong.ts';
@@ -138,17 +138,17 @@ export function phanDu(_p: PhanBc, b: Pick<BanGhiBc, 'muc' | 'chu'> | null | und
 
 /**
  * BC-PH-KY-NANG (chủ SP 28/11): phần KHÔNG cần làm của MỘT em trong một đợt — `khong_hoc`: kỹ năng em không học (lớp FT, môn đăng ký của lộ trình — N13;
- * lớp thường không chia môn, em FT không có dữ liệu môn → đủ); `bo`: Head / Quản trị / Admin bỏ kỹ năng đó. Kỹ năng "không học" mà Head / QT / Admin chọn
+ * N518: lớp của chương trình không có Test cũng vậy, `hocTheo` = 'mon'; lớp thường khác không chia môn, em không có dữ liệu môn → đủ); `bo`: Head / Quản trị / Admin bỏ kỹ năng đó. Kỹ năng "không học" mà Head / QT / Admin chọn
  * "Cần báo cáo" (`q.can`, PTA chốt 28/11) → vẫn cần. "Nhận xét chung" luôn cần (bỏ cả em là việc khác).
  * MỘT hàm cho mọi nơi đếm (tab, n/N, việc GV, việc Admin / QL, chip, xuất) — đi cùng `emDuDot`.
  */
 export type KhongCan = Record<string, 'khong_hoc' | 'bo'>;
 /** Quyết định theo kỹ năng của một em × đợt (`bao_cao_ph_bo_em.phan`): `bo` = không cần · `can` = cần dù không học. */
 export type QuyetKyNang = { bo: string[]; can: string[] };
-export function phanKhongCan(bo: readonly Pick<PhanBc, 'khoa'>[], ft: boolean, mon: MonVao, q: Partial<QuyetKyNang> | null | undefined): KhongCan {
+export function phanKhongCan(bo: readonly Pick<PhanBc, 'khoa'>[], hocTheo: boolean | 'mon', mon: MonVao, q: Partial<QuyetKyNang> | null | undefined): KhongCan {
   const out: KhongCan = {};
   let hoc: ReadonlySet<string> | null = null;
-  if (ft && mon) { try { hoc = chuanMon(mon); } catch { hoc = null; } }   // dữ liệu môn hỏng → coi như đủ môn (không bớt việc nhầm)
+  if (hocTheo && mon) { try { hoc = hocTheo === 'mon' ? chuanMonCt(mon, bo.map((p) => p.khoa)) : chuanMon(mon); } catch { hoc = null; } }   // dữ liệu môn hỏng → coi như đủ môn (không bớt việc nhầm)
   for (const p of bo) {
     if (p.khoa === 'chung') continue;
     if (q?.bo?.includes(p.khoa)) out[p.khoa] = 'bo';
