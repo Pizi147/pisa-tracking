@@ -44,7 +44,7 @@ import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from '
 import { CASE_THAT, HAN_KQ_NGOAI_TAM, laCaseSos, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, TOI_DA_PA_CHAY, choDoiPa, conNoCuoi, laPaDeChon, NOT_UNCONFIRMED_PRESET, soPaDangChay, awaitingCauseCaseIds, dongBoTrangThaiCase, kiemCoMoTa, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
 import { khanViecCase } from '../worklist/khanDong.ts';
 import { laTheoDoiCase } from '../worklist/viecKhoa.ts';
-import { kemKy, kyDai, type PaKy, moGhiKqTu, paKyCua, toiKyGhi, CHU_TOI_THIEU_CASE, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, mtTenCase, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
+import { kemKy, kyDai, type PaKy, moGhiKqTu, paKyCua, toiKyGhi, CHU_TOI_THIEU_CASE, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, gonMau, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, mtTenCase, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { chenPa, datKy4Tuan } from './taoPa.ts';
 import { ganMoTaTuO } from './nguyenNhanO.ts';
@@ -729,8 +729,8 @@ export function reportIssue(p: Principal, input: {
     throw badRequest('Đặt tên cho Case — một câu ngắn nói đúng vấn đề, ví dụ '
       + '"Reading: chưa xử lý được dạng True/False/Not Given".');
   }
-  const summary = chuTuDo(input.summary, 'Mô tả', TRAN_CHU.moTaCase) ?? '';   // N35
-  if (summary.length < CHU_TOI_THIEU_CASE) {   // #4: ngưỡng chung (trước 15)
+  const summary = gonMau(chuTuDo(input.summary, 'Mô tả', TRAN_CHU.moTaCase) ?? '', MAU_MO_TA_CASE);   // N35
+  if (chuThat(summary, MAU_MO_TA_CASE).length < CHU_TOI_THIEU_CASE) {   // #4: ngưỡng chung (trước 15)
     throw badRequest('Cần mô tả vấn đề cụ thể hơn: HV sai ở đâu, sai như thế nào.');
   }
 
@@ -1144,8 +1144,8 @@ export function recordIntervention(p: Principal, caseId: number, input: {
    * tutor dạy gì, bao nhiêu buổi, đến khi nào. Đó chính là thứ mà một lần cập nhật kết quả
    * cần để so.
    */
-  const moTa = chuTuDo(input.description, 'Mô tả ngắn', TRAN_CHU.noiDungPa) ?? '';   // N35: cùng trần với Sửa PA, Điều chỉnh, Xác nhận PA và ô nhập
-  if (moTa.length < CHU_TOI_THIEU_CASE) {
+  const moTa = gonMau(chuTuDo(input.description, 'Mô tả ngắn', TRAN_CHU.noiDungPa) ?? '', MAU_NOI_DUNG_PA);   // N35: cùng trần với Sửa PA, Điều chỉnh, Xác nhận PA và ô nhập
+  if (chuThat(moTa, MAU_NOI_DUNG_PA).length < CHU_TOI_THIEU_CASE) {
     throw loi(400, 'Mô tả ngắn phải nói rõ làm gì cho HV — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
   }
   /* T13: PA đề xuất "Khác" cần ô Ghi rõ ≥ 3 ký tự; không có cột riêng nên ghép `{ghi rõ} — {mô tả}` (Q9). */
@@ -1607,7 +1607,7 @@ function suaCaseGoc(p: Principal, caseId: number, input: {
   const giuMa = maNhomCuaCase(caseId);   // một câu: nhóm đã gắn (kể cả nhóm Quản trị đã ẩn) giữ được khi sửa
   const nd = kiemNoiDungCase(topic, ct, {
     primaryCode: nhom?.[0] ?? input.primaryCode ?? (doiKyNang ? null : chinh?.taxonomy_code ?? null),
-    observation: input.observation !== undefined ? input.observation : chinh?.observation ?? null,
+    observation: input.observation != null ? gonMau(String(input.observation), MAU_MO_TA_CASE) : input.observation === null ? null : chinh?.observation ?? null,
     urgency: input.urgency ?? c.urgency ?? DEFAULT_URGENCY,
     moTa: input.summary ?? c.summary, tenGiua: input.title ?? c.title ?? tenGiuaCua(c),
   }, { moTaCu: c.summary, khongDoiMoTa: st.laMt, boNguyenNhan: (st.laMt || daXong) && !chinh && !guiMoTa, giu: giuMa });   // OV-13a (Q1): Case MT không có ô Mô tả — mô tả là nhận xét của bài; RKC-2b: Case đã xong chưa từng có nguyên nhân — đổi tên / mức không đòi nhóm
@@ -1639,7 +1639,7 @@ function suaCaseGoc(p: Principal, caseId: number, input: {
   const doi = Object.keys(sau).filter((k) => (truoc[k] ?? null) !== (sau[k] ?? null));
   if (!doi.length) return caseDetail(p, caseId);
   const doiMoTa = guiMoTa && (doi.includes('primaryCode') || doi.includes('observation') || doi.includes('nhomPhu') || !chinh);
-  if (st.laMt && doiMoTa && (nd.observation ?? '').length < CHU_TOI_THIEU_CASE) {   // chủ SP 14/11: Case MT / S dùng ngưỡng chung (trước 10)
+  if (st.laMt && doiMoTa && chuThat(nd.observation, MAU_MO_TA_CASE).length < CHU_TOI_THIEU_CASE) {   // chủ SP 14/11: Case MT / S dùng ngưỡng chung (trước 10)
     throw loi(400, 'Mô tả Case cần ít nhất {n} ký tự — vấn đề học thuật của kỹ năng.', { n: CHU_TOI_THIEU_CASE });
   }
   const docLuc = () => conn.prepare('SELECT updated_at FROM sos_cases WHERE id = ?').get(caseId) as any;
@@ -1710,9 +1710,9 @@ export function xacNhanCaseS(p: Principal, caseId: number, body: { cach?: unknow
   const nx = String(o.comment ?? '').trim();
   if (cach === 'dung' && !nx) throw badRequest('Bài chưa có nhận xét chấm chéo — viết mô tả khác.');
   if (cach === 'giu' && !chinh) throw badRequest('Case chưa có mô tả — dùng nhận xét chấm chéo hoặc viết mô tả khác.');
-  const moTa = cach === 'viet' ? String(body.moTa ?? '').trim() : '';
+  const moTa = cach === 'viet' ? gonMau(String(body.moTa ?? ''), MAU_MO_TA_CASE) : '';
   if (cach === 'viet' && moTa.length > TRAN_CHU.moTaCase) throw loi(400, '{ten}: Tối đa {toiDa} ký tự (đang có {n}).', { ten: 'Mô tả', toiDa: TRAN_CHU.moTaCase, n: moTa.length });   // N35
-  if (cach === 'viet' && moTa.length < CHU_TOI_THIEU_CASE) {
+  if (cach === 'viet' && chuThat(moTa, MAU_MO_TA_CASE).length < CHU_TOI_THIEU_CASE) {
     throw loi(400, 'Mô tả Case cần ít nhất {n} ký tự — vấn đề học thuật của kỹ năng.', { n: CHU_TOI_THIEU_CASE });
   }
   return tx(() => {
@@ -2298,7 +2298,7 @@ export function backfillCase(p: Principal, input: {
     if (a.fromDate > a.toDate) throw badRequest('Một dòng "đã làm gì" có ngày bắt đầu sau ngày kết thúc.');
     if (a.toDate > today) throw badRequest('Không ghi được một việc đã xong ở ngày tương lai.');
     /* RA-2511 (N50 ⑥, N35): Nội dung PA nhập bù cùng ngưỡng ≥ 8 / trần 200 với Thêm / Sửa PA. */
-    if ((chuTuDo(a.description, `Dòng PA ${i + 1}`, TRAN_CHU.noiDungPa) ?? '').length < CHU_TOI_THIEU_CASE) {
+    if (chuThat(chuTuDo(a.description, `Dòng PA ${i + 1}`, TRAN_CHU.noiDungPa), MAU_NOI_DUNG_PA).length < CHU_TOI_THIEU_CASE) {
       throw loi(400, 'Dòng PA {x}: nội dung ít nhất {n} ký tự.', { x: i + 1, n: CHU_TOI_THIEU_CASE });
     }
     chuanHoaNguoiThucHien(p, a, { nhom: 'giao_vien', batBuoc: false });   // PR-PA (§8): Người dạy không bắt buộc
@@ -4522,8 +4522,8 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
    */
   /* PTA 03/12 (luật cứng "ít thao tác"): Kết thúc PA vì HV vắng — Lý do kết thúc đủ nói chuyện gì; Nhận xét không bắt buộc, trống thì lưu bằng chính lý do đó. */
   const vangKt = input.ketThucVang === true;
-  const note = (input.note ?? '').trim() || (vangKt ? String(input.decisionNote ?? '').trim() : '');
-  if (note !== opts.noteCu && !vangKt && !tutorKhongBuoi(iv, input.soBuoi, !!opts.giuCu) && note.length < CHU_TOI_THIEU_CASE) throw loi(400, 'Ghi chú phải nói rõ quan sát được gì — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
+  const note = nhanXetGon(input.note, opts.noteCu) || (vangKt ? String(input.decisionNote ?? '').trim() : '');
+  if (note !== opts.noteCu && !vangKt && !tutorKhongBuoi(iv, input.soBuoi, !!opts.giuCu) && chuThat(note, MAU_KET_QUA_PA).length < CHU_TOI_THIEU_CASE) throw loi(400, 'Ghi chú phải nói rõ quan sát được gì — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
   /* N35: nhận xét kết quả PA ≤ 200 — trừ PA Tutor (ghi chú ghép từ nhận xét từng buổi). */
   if (iv.kind !== 'tutor' && vuotTran(note, TRAN_CHU.ketQuaPa)) throw loi(400, '{ten}: Tối đa {toiDa} ký tự (đang có {n}).', { ten: 'Ghi chú', toiDa: TRAN_CHU.ketQuaPa, n: note.length });
 
@@ -4920,6 +4920,9 @@ function phanTutorNhap(input: { soBuoi?: unknown; buoiDuKien?: unknown; buoi?: u
   });
   return { ...(soBuoi != null ? { soBuoi } : {}), ...(buoiDuKien != null ? { buoiDuKien } : {}), ...(buoi.length ? { buoi } : {}) };
 }
+
+/** Đợt 39b: Nhận xét để lưu — bỏ nhãn mẫu chưa viết gì; chữ đang lưu gửi lại y nguyên thì giữ nguyên. */
+const nhanXetGon = (v: unknown, cu?: string | null): string => { const x = String(v ?? '').trim(); return x === (cu ?? '').trim() ? x : gonMau(x, MAU_KET_QUA_PA); };
 
 /** TU6: PA Tutor ghi "0 / b" (0 buổi kỳ này) — không cần Nội dung / ghi chú. */
 const tutorKhongBuoi = (iv: any, soBuoi: unknown, cu: boolean) => canBuoiTutor({ kind: iv.kind, cu }) && soBuoiTu(soBuoi) === 0;
@@ -5390,9 +5393,9 @@ function suaChuKetQua(p: Principal, x: NguCanhSua, vao: VaoKetQua): void {
   const truocBuoi = docBuoiCu(conn, chinh.id);
   const cu = laLanGhiCu(chinh, vao, truocBuoi);   // OV-12h: lần ghi cũ (không số buổi) giữ như trước
   const vangKt = vao.ketThucVang === true;   // PTA 03/12: như `updateResult` — Kết thúc vì vắng: Nhận xét trống = lý do kết thúc
-  const note = (vao.note ?? '').trim() || (vangKt ? String(vao.decisionNote ?? '').trim() : '');
+  const note = nhanXetGon(vao.note, chinh.note) || (vangKt ? String(vao.decisionNote ?? '').trim() : '');
   /* S4-LUAT (a): ghi chú (Tutor: ghép từ Nội dung các dòng) giữ nguyên chữ lần ghi cũ → không chặn ≥ 8 (lần ghi trước luật), như `kiemBuoiTutor`. */
-  if (note !== String(chinh.note ?? '').trim() && !vangKt && !tutorKhongBuoi(iv, vao.soBuoi, cu) && note.length < CHU_TOI_THIEU_CASE) throw loi(400, 'Ghi chú phải nói rõ quan sát được gì — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
+  if (note !== String(chinh.note ?? '').trim() && !vangKt && !tutorKhongBuoi(iv, vao.soBuoi, cu) && chuThat(note, MAU_KET_QUA_PA).length < CHU_TOI_THIEU_CASE) throw loi(400, 'Ghi chú phải nói rõ quan sát được gì — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
   if (iv.kind !== 'tutor' && vuotTran(note, TRAN_CHU.ketQuaPa, chinh.note)) throw loi(400, '{ten}: Tối đa {toiDa} ký tự (đang có {n}).', { ten: 'Ghi chú', toiDa: TRAN_CHU.ketQuaPa, n: note.length });   // N35
   const decisionNote = String(vao.decisionNote ?? '').trim() || null;
   if ((chinh.next_step === 'adjust' || chinh.next_step === 'propose') && !decisionNote) throw badRequest('Điều chỉnh hoặc thay phương án thì phải ghi Lý do.');
@@ -5667,8 +5670,8 @@ export function suaPa(p: Principal, interventionId: number, input: {
   const oldDesc = (iv.description ?? null) as string | null;
   let description = oldDesc;
   if (typeof input.description === 'string' && input.description.trim() !== (oldDesc ?? '').trim()) {
-    description = chuTuDo(input.description, 'Mô tả ngắn', TRAN_CHU.noiDungPa) ?? '';   // N35 (chỉ khi chữ đổi)
-    if (description.length < CHU_TOI_THIEU_CASE) throw loi(400, 'Mô tả ngắn phải nói rõ làm gì cho HV — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
+    description = gonMau(chuTuDo(input.description, 'Mô tả ngắn', TRAN_CHU.noiDungPa) ?? '', MAU_NOI_DUNG_PA);   // N35 (chỉ khi chữ đổi)
+    if (chuThat(description, MAU_NOI_DUNG_PA).length < CHU_TOI_THIEU_CASE) throw loi(400, 'Mô tả ngắn phải nói rõ làm gì cho HV — ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
   }
   const soBuoi = soBuoiMoi(iv, input.soBuoi, daDayCua(interventionId));
   const { performerUserId, performerName } = nguoiSauSua(p, iv, input);
