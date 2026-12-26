@@ -84,6 +84,7 @@ export async function runPrDot42a1Tests(t: any) {
   /** T1: lượt một có điểm, tuyến đã mở đủ bước, hai Case L và S. */
   const t1 = (diem: Partial<Record<string, number>> = {}) => { cham(MT1, 0, diem); mo(GVCN); };
   const dongViecCon = (aid = MT1) => {
+    chay(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) SELECT id, 'da_bao', ?, 'Đã gọi PH', ?, ? FROM viec_bao_ph WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`, TODAY, TVV, `${TODAY}T03:00:00Z`, aid);
     for (const b of ['viec_bao_ph', 'meeting_phan']) chay(`UPDATE ${b} SET trang_thai = 'xong' WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`, aid);
     chay(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE attempt_id = ? AND status = 'pending'`, TODAY, aid);
   };
@@ -226,4 +227,15 @@ export async function runPrDot42a1Tests(t: any) {
     assert(/casePa=\{chaLoai !== 'sos' && !!cases\?\.length && <KhoiCasePa/.test(kv), 'ThanViec: việc con giữ khối Case, việc chính SOS thì không');
     assert(!/<KhoiCasePa/.test(ma('web/src/modules/congViec/PanelViec.tsx')), 'PanelViec tự vẽ KhoiCasePa');
   });
+
+  // ---------------------------------------------------------------- Việc 4 · mở Case ở đâu cũng thấy tuyến
+  const cases: any = await import('../cases/cases.ts');
+  check('42a1-4 · Case luôn kèm tuyến: còn thanh Phối hợp cả khi hết bước; lượt không có Phối hợp thì web không gọi', thu(() => {
+    t1();
+    const thanh = () => { xoaNho(); const x = cases.caseDetail(GVCN, caseCua('L').id); return [x.coTuyenPhoiHop, x.attemptId, x.sosCha && [x.sosCha.attemptId, x.sosCha.attemptNo, x.sosCha.xong === x.sosCha.tong]]; };
+    bang(thanh(), [true, MT1, [MT1, SO1, false]], 'còn bước');
+    dongViecCon(); bang(thanh(), [true, MT1, [MT1, SO1, true]], 'hết bước');
+    const ng = ma('web/src/modules/students/NganCase.tsx'), dong = ng.match(/const luotTuyen = (.*);/)?.[1] ?? '';
+    assert(/data\?\.coTuyenPhoiHop && data\.attemptId/.test(dong) && !/trongCot|tuSos/.test(dong), `NganCase: ${dong}`);
+  }));
 }
