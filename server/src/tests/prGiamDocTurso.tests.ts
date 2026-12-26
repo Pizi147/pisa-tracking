@@ -3,6 +3,7 @@
  *  (1) Đã hoàn thành: đọc đúng khoảng ngày xong = đọc mọi ngày rồi lọc ở JS — mọi người dùng × ba khoảng, kể cả mốc giờ sát ranh ngày VN.
  *  (2) HV có hai MT cùng tuần: câu gom trước = tính lại từng HV từ dữ liệu gốc.
  *  (3) log mỗi lời gọi có lượt mạng, ms chờ và dòng Turso đã đọc.
+ *  (4) lượt quét nền gọi trong lúc gom câu đọc (`docTruoc`) không bị tính là đã quét.
  */
 import { moTursoGia } from './prDot19.tests.ts';
 import { tepDbDangDung } from './banSaoDb.ts';
@@ -15,7 +16,7 @@ export async function runPrGiamDocTursoTests(t: any) {
   const { HV_DANG_HOC_SQL } = await import('../students/tamDung.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL } = await import('../fasttrack/skillSchedule.ts');
-  const { xoaNho, chayTrongRequest, demHienTai, tursoLog } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, chayTrongRequest, datMoc, demHienTai, tursoLog } = await import('../platform/nguCanhRequest.ts');
   console.log('\nGIAM-DOC-TURSO · đọc ít dòng, kết quả giữ nguyên');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -28,15 +29,15 @@ export async function runPrGiamDocTursoTests(t: any) {
     const moc = [TODAY, addDays(TODAY, -1), addDays(TODAY, -7), addDays(TODAY, -8), addDays(TODAY, -30), addDays(TODAY, -31)]
       .flatMap((d) => ['16:59:59.000', '17:00:00.000', '17:01:00.000', '03:00:00.000'].map((g) => `${d}T${g}Z`));
     const js = JSON.stringify(moc), n = moc.length;
-    const chon = (id: string) => `(SELECT value FROM json_each('${js}') WHERE key = ${id} % ${n})`;
-    run(`UPDATE sos_cases SET mo_ta_luc = ${chon('id')} WHERE mo_ta_luc IS NOT NULL OR id % 2 = 0`);
-    run(`UPDATE case_interventions SET created_at = ${chon('id')}, confirmed_at = CASE WHEN confirmed_at IS NOT NULL THEN ${chon('(id + 5)')} END`);
-    run(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id % 3 > 0`);
-    run(`INSERT INTO viec_bao_ph_lan (viec_id, ngay, ket_qua, ghi_boi, ghi_luc) SELECT id, substr(${chon('id')}, 1, 10), 'da_bao', ?, ${chon('id')} FROM viec_bao_ph WHERE trang_thai = 'xong'`, P.admin.userId);
-    run(`UPDATE ban_giao_mon SET ghi_luc = ${chon('id')}`);
-    run(`UPDATE ban_giao_gv SET xong_luc = ${chon('id')} WHERE xong_luc IS NOT NULL`);
-    run(`UPDATE lenh_chuyen_lop SET xac_nhan_luc = ${chon('id')} WHERE xac_nhan_luc IS NOT NULL`);
-    run(`UPDATE nghia_vu SET xong_luc = ${chon('rowid / 3')} WHERE loai = 'bai' AND xong_luc IS NOT NULL`);   // ô cùng nhóm gần nhau: có nhóm xong hết, có nhóm lệch ngày
+    const chon = (id: string) => `(SELECT j.value FROM json_each('${js}') j WHERE j.key = ${id} % ${n})`;   // `id` phải kèm tên bảng: json_each cũng có cột `id`
+    run(`UPDATE sos_cases SET mo_ta_luc = ${chon('sos_cases.id')} WHERE mo_ta_luc IS NOT NULL OR id % 2 = 0`);
+    run(`UPDATE case_interventions SET created_at = ${chon('case_interventions.id')}, confirmed_at = CASE WHEN confirmed_at IS NOT NULL THEN ${chon('(case_interventions.id + 5)')} END`);
+    run(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc) SELECT id, 'Thử', ?, 'xong', ? FROM students WHERE status = 'active' LIMIT 60`, TODAY, `${addDays(TODAY, -40)}T01:00:00.000Z`);
+    run(`INSERT INTO viec_bao_ph_lan (viec_id, ngay, ket_qua, ghi_boi, ghi_luc) SELECT id, substr(${chon('viec_bao_ph.id')}, 1, 10), 'da_bao', ?, ${chon('viec_bao_ph.id')} FROM viec_bao_ph WHERE trang_thai = 'xong'`, P.admin.userId);
+    run(`UPDATE ban_giao_mon SET ghi_luc = ${chon('ban_giao_mon.id')}`);
+    run(`UPDATE ban_giao_gv SET xong_luc = ${chon('ban_giao_gv.id')} WHERE xong_luc IS NOT NULL`);
+    run(`UPDATE lenh_chuyen_lop SET xac_nhan_luc = ${chon('lenh_chuyen_lop.id')} WHERE xac_nhan_luc IS NOT NULL`);
+    run(`UPDATE nghia_vu SET xong_luc = ${chon('nghia_vu.rowid / 3')} WHERE loai = 'bai' AND xong_luc IS NOT NULL`);   // ô cùng nhóm gần nhau: có nhóm xong hết, có nhóm lệch ngày
     const doc = (p: any, w: any, ai: number[], du: boolean) => { vx.docDuKhiKiem.bat = du; try { xoaNho(); return vx.viecXongCua(p, w, ai) as any[]; } finally { vx.docDuKhiKiem.bat = false; } };
     const sap = (ds: any[]) => ds.map((x) => JSON.stringify(x)).sort();
     const sai: string[] = [], coNhom = new Map<string, number>();
@@ -89,5 +90,26 @@ export async function runPrGiamDocTursoTests(t: any) {
         assert(/^ · Turso 2 lượt \d+ ms 3 đọc$/.test(tursoLog(demHienTai()!)), tursoLog(demHienTai()!));
       });
     } finally { gia.dong(); }
+  });
+
+  await checkAsync('GIAM-DOC-TURSO (4) · lượt quét gọi trong lúc gom câu đọc: không báo lỗi thừa, không đánh dấu đã quét — lần chạy thật vẫn quét', async () => {
+    const moc: any = await import('../platform/mocHeThong.ts');
+    const gia = await moTursoGia(tepDbDangDung());
+    const log = console.error; const loi: unknown[] = [];
+    try {
+      const c = dbMod.moKetNoiTurso(gia.url, 'ma-thu');
+      dbMod.datKetNoiChoPhepKiem(c);
+      conn.prepare("UPDATE moc_he_thong SET luc = NULL, ngay = NULL WHERE khoa = 'quet:lenh'").run();
+      console.error = (...a: unknown[]) => { loi.push(a); };
+      let quet = 0;
+      chayTrongRequest('GET', () => {
+        datMoc(moc.docMoc(JSON.stringify({ 'quet:lenh': [null, null, null] })));
+        const lam = () => moc.quetGop([{ khoa: 'quet:lenh', chay: () => { quet++; } }], TODAY);
+        dbMod.docTruoc([lam, () => c.prepare('SELECT 1 AS a').get(), () => c.prepare('SELECT 2 AS a').get()]);
+        assert(quet === 0 && !loi.length, `lúc gom: quét ${quet}, lỗi ghi log ${loi.length}`);
+        lam();
+      });
+      assert(quet === 1, `lần chạy thật quét ${quet} lần`);
+    } finally { console.error = log; dbMod.datKetNoiChoPhepKiem(conn); gia.dong(); }
   });
 }
