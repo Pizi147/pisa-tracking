@@ -6,7 +6,7 @@
  * LT2b thêm hàm Cuối khoá (% hướng) CUỐI file này.
  */
 import { mocThuong } from './sos.ts';
-import { programmeOf, RATIO_PASS_THRESHOLD, tenMonNgan, nhanBaiThuong } from './normal.ts';
+import { programmeOf, RATIO_PASS_THRESHOLD, tenMonNgan, laBaiTest, nhanBaiThuong } from './normal.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
 
@@ -45,7 +45,8 @@ export function tenCaseThuong(x: { dot: 'progress' | 'final'; giua: string; sos?
 export function tenBaiThuong(
   rows: readonly { kind: string; attemptNo: number }[], a: { kind: string; attemptNo: number },
 ): string {
-  const ten = nhanBaiThuong(a.kind);
+  const ten = nhanBaiThuong(a.kind, a.attemptNo);
+  if (laBaiTest(a.kind, a.attemptNo)) return ten;   // Đợt 50a: "Test" phân biệt bằng tuần, không đánh số
   const cung = rows.filter((r) => (r.kind === 'final') === (a.kind === 'final'));
   return cung.length > 1 ? `${ten} ${cung.filter((r) => r.attemptNo <= a.attemptNo).length}` : ten;
 }

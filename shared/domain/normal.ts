@@ -82,10 +82,17 @@ export const dongCuaBai = (khoa: string, kind: string | null | undefined): boole
  * Chủ SP bảo mở lại → đổi `true` (bước migrate `prTatCp` khôi phục các Checkpoint đã ẩn). Đối tượng (không hằng) chỉ để phép kiểm bật / tắt.
  */
 export const CONG_TAC_CP = { tuSinh: false };
-/** Tên bài theo khoá `khoaBai`: `checkpoint:2` → "Checkpoint 2"; còn lại như `ATTEMPT_KIND_SHORT`. */
+/**
+ * Đợt 50a (N507): bài Head thêm tay ở lớp KHÔNG CÓ TEST = `checkpoint` số từ 101, tên chung "Test". Số trên 100 không bao giờ là Checkpoint của lớp có Test
+ * nên tên đọc được từ chính lượt (không cần biết lớp — cả nơi chỉ có mã `cp:101`), và không đụng số Progress / Final HV mang từ lớp cũ (khoá lộ trình + số).
+ */
+// ponytail: lớp "Checkpoint mỗi 1 tuần" chạy quá 100 tuần sẽ bị đọc thành "Test"; gặp thật thì thêm cột loại bài.
+export const SO_TEST_GOC = 100;
+export const laBaiTest = (kind: string | null | undefined, no: number | null | undefined): boolean => kind === 'checkpoint' && (no ?? 0) > SO_TEST_GOC;
+/** Tên bài theo khoá `khoaBai`: `checkpoint:101` → "Test"; `checkpoint:2` → "Checkpoint 2"; còn lại như `ATTEMPT_KIND_SHORT`. */
 export const nhanBai = (khoa: string): string => {
   const cp = /^checkpoint:(\d+)$/.exec(khoa);
-  return cp ? `Checkpoint ${cp[1]}` : ATTEMPT_KIND_SHORT[khoa as AttemptKind] ?? khoa;
+  return cp ? (laBaiTest('checkpoint', Number(cp[1])) ? 'Test' : `Checkpoint ${cp[1]}`) : ATTEMPT_KIND_SHORT[khoa as AttemptKind] ?? khoa;
 };
 /** Tên bài của lớp thường theo `kind` (không phải `final` thì là Progress Test) — một chỗ cho mọi nhãn cứng. */
 /**
@@ -101,9 +108,11 @@ export const soThuTuLuot = (a: { kind: string; attempt_no: number }, b: { kind: 
  */
 export const moiNhatTruoc = (a: { kind: string; attempt_no: number }, b: { kind: string; attempt_no: number }): number =>
   Number(a.kind === 'mt0') - Number(b.kind === 'mt0') || soThuTuLuot(b, a);
-/** Tên bài của lớp thường theo `kind` (không phải `final` thì là Progress Test) — một chỗ cho mọi nhãn cứng. */
-export const nhanBaiThuong = (kind: string): string =>
-  (kind === 'final' ? ATTEMPT_KIND_SHORT.final : kind.startsWith('checkpoint') ? nhanBai(kind) : ATTEMPT_KIND_SHORT.progress);   // OV-6b2: Checkpoint
+/** Tên LOẠI bài không kèm số ("Checkpoint", "Progress Test"); bài của lớp không có Test → "Test" (Đợt 50a). undefined = loại lạ. */
+export const tenLoaiBai = (kind: string, no: number | null | undefined): string | undefined => (laBaiTest(kind, no) ? 'Test' : ATTEMPT_KIND_SHORT[kind as AttemptKind]);
+/** Tên bài của lớp thường theo `kind` (không phải `final` thì là Progress Test) — một chỗ cho mọi nhãn cứng. `no` (có thì đưa): bài số trên 100 → "Test". */
+export const nhanBaiThuong = (kind: string, no?: number | null): string =>
+  (laBaiTest(kind, no) ? 'Test' : kind === 'final' ? ATTEMPT_KIND_SHORT.final : kind.startsWith('checkpoint') ? nhanBai(kind) : ATTEMPT_KIND_SHORT.progress);   // OV-6b2: Checkpoint
 /** Một từ cho cột hẹp (ghim Hành trình): `Progress` / `Final`. */
 export const ATTEMPT_KIND_NGAN = { progress: 'Progress', final: 'Final' } as const;
 
@@ -356,8 +365,6 @@ export const laLienTuc = (c: { moc_lap?: number | null } | null | undefined): bo
 export const LIEN_TUC_SQL = (lop = 'c') => `${lop}.moc_lap IS NOT NULL`;
 /** Đợt 50a (N505, N507): lớp KHÔNG CÓ TEST = `moc_lap` 0 (vẫn `laLienTuc`: tắt Final, Cuối khoá, Target…). Head thêm bài tay, tên chung "Test". */
 export const khongCoTest = (c: { moc_lap?: number | null } | null | undefined): boolean => c?.moc_lap === 0;
-/** Bài "Test" thêm tay ở lớp không có Test: `kind = 'checkpoint'`, số từ 101 — không đụng khoá (lộ trình, số) với Progress / Final / Checkpoint mang từ lớp cũ sang. */
-export const SO_TEST_GOC = 100;
 export const CAU_LIEN_TUC = {
   loTrinhTiep: t('Chương trình liên tục không có Lộ trình tiếp theo.'),
   target: t('Chương trình liên tục không có Target.'),
@@ -431,7 +438,7 @@ export function caseHeadline(c: {
   /* LỚP THƯỜNG (đặc tả §2, §6): tên bài "Giữa khoá / Cuối khoá", đếm theo MÔN, không "MT{n}", không "kỳ vọng". */
   const ratio = !!c.attemptKind && c.attemptKind !== 'mock';
   const where = ratio
-    ? (ATTEMPT_KIND_SHORT[c.attemptKind as AttemptKind] ?? t('Bài kiểm tra'))
+    ? (tenLoaiBai(c.attemptKind!, c.attemptNo) ?? t('Bài kiểm tra'))
     : c.attemptNo ? `MT${c.attemptNo}` : t('Bài kiểm tra');
   const derived = level === null ? t('{where}: chưa đủ căn cứ kết luận', { where })
     : level === 0 ? (ratio ? t('{where}: đạt tất cả các môn', { where }) : t('{where}: đạt kỳ vọng ở mọi kỹ năng', { where }))

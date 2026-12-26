@@ -2,7 +2,7 @@ import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
 import { demoToday } from '../demoConfig.ts';
-import { ASSESSED_SKILLS, khongChiaMon, PROGRAMME_TEMPLATES, SOS_LABEL, DUOI_KY_VONG_KCK, boMonLich, mocKeTiep, mondayOfDate, LUOT_HUY_HET_SQL, kyNangXongThieu, moiNhatTruoc, nhanBaiThuong, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo } from '../../../shared/domain/index.ts';
+import { ASSESSED_SKILLS, khongChiaMon, laBaiTest, PROGRAMME_TEMPLATES, SOS_LABEL, DUOI_KY_VONG_KCK, boMonLich, mocKeTiep, mondayOfDate, LUOT_HUY_HET_SQL, kyNangXongThieu, moiNhatTruoc, nhanBaiThuong, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo } from '../../../shared/domain/index.ts';
 import { entryBandsOf, kckCuaLuot, loadBundle } from '../fasttrack/attempts.ts';
 import { evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
@@ -149,7 +149,7 @@ const EMPTY = (studentId: number, cycleId: number | null): Standing => ({
 });
 
 const labelOf = (kind: string | null, no: number | null) =>
-  kind === 'final' || kind === 'progress' ? nhanBaiThuong(kind) : `MT${no ?? '?'}`;
+  kind === 'final' || kind === 'progress' || laBaiTest(kind, no) ? nhanBaiThuong(kind!, no) : `MT${no ?? '?'}`;
 
 /** TD-HVL-2: CHỈ phép kiểm bật — đọc lượt bằng câu riêng cũ (theo lộ trình) để so với đường đọc chung `attemptsNewestFirst`. */
 export const standingDuongCuKhiKiem = { bat: false };

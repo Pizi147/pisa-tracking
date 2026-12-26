@@ -437,12 +437,12 @@ export function nhanGhim(a: {
     };
   }
   if (a.chiDiem) {   // Đợt 50a: bài không xét đạt — tên bài + %, không "n/N môn đạt"
-    const ten = a.nhanNgan ?? nhanBaiThuong(a.kind);
+    const ten = a.nhanNgan ?? nhanBaiThuong(a.kind, a.attemptNo);
     const pt = a.tyLe != null ? `${Math.round(a.tyLe * 100)}%` : null;
     const so = pt ?? (a.soCoDiem ? t('{a}/{b} môn có điểm', { a: a.soCoDiem, b: a.soYeuCau }) : null);
     return { chu: ghep(ten, so), gon: ten, day: ghep(a.maLop ? `${ten} ${a.maLop}` : ten, so), mau: 'tam', hai: [ten, pt ?? (a.soCoDiem ? `${a.soCoDiem}/${a.soYeuCau}` : '')] };
   }
-  const daiKind = nhanBaiThuong(a.kind);
+  const daiKind = nhanBaiThuong(a.kind, a.attemptNo);
   const ngan = ATTEMPT_KIND_NGAN[a.kind === 'final' ? 'final' : 'progress'];
   const dai = a.maLop ? `${daiKind} ${a.maLop}` : daiKind;
   if (a.soCoDiem === 0) return { chu: ngan, gon: ngan, day: dai, mau: 'tam', hai: [ngan, ''] };

@@ -6,7 +6,7 @@ import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, docTruoc, motLanTinh, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, loTutorDuoc, tenMon, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, laViecHocThuat, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
+import { tenLoaiBai, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, loTutorDuoc, tenMon, nhanLoaiXuLy, soSanhLop, type Khung, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, laViecHocThuat, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { gioNay, demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -831,7 +831,7 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
   const lcCua = kemDoiCham ? luaChonCham([...new Set(dongs.map((d) => d.classId).filter((x): x is number => !!x))], today) : null;
   for (const d of dongs) {
     const testLabel = d.kind && d.kind !== 'mock'
-      ? (ATTEMPT_KIND_SHORT[d.kind as AttemptKind] ?? 'Bài kiểm tra')
+      ? (tenLoaiBai(d.kind, d.attemptNo) ?? 'Bài kiểm tra')
       : `MT${d.attemptNo}`;
     const skillLabel = tenMon(ctCua(d.classId), d.skill);
     /* OV-11c (TQ-1, TE-4): khoá có hạn + cờ quá hạn — bài quá hạn và bài chưa quá hạn (em thi bù tuần này) không chung một việc. */

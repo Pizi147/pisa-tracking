@@ -166,7 +166,7 @@ import * as thiThatTkSvc from '../phanTich/thiThatThongKe.ts';
 import { oSapThiSos } from '../phanTich/sapThiSos.ts';
 import * as tuanDaySvc from '../phanTich/tuanDay.ts';
 import { khungPtGvTuThamSo } from '../../../shared/domain/index.ts';   // PR-Pb2-b: dòng riêng (Hợp đồng a↔b — không sửa import chung)
-import { O_KE_HOACH } from '../../../shared/domain/index.ts';   // MON-CT-1311: ô xếp lịch (cả L+S, R+W)
+import { O_KE_HOACH, laMonRieng } from '../../../shared/domain/index.ts';   // MON-CT-1311: ô xếp lịch (cả L+S, R+W)
 import { locLienHe } from '../../../shared/domain/index.ts';   // PR-27 A1
 import { vaiPhVoiEm, xemGhiChuHv } from '../permissions.ts';   // PR-27 A1
 /** PR-27 A1: đường ghi trả HÀNG `students` — tên / quan hệ / SĐT PH theo luật xem PH (`locLienHe`), Ghi chú theo `xemGhiChuHv` (N412). Vai đọc TRƯỚC khi ghi: chung bộ nhớ chi nhánh em với kiểm quyền, không thêm câu. */
@@ -885,7 +885,7 @@ api.get('/ke-hoach-test/ft', requireAuth, wrap((req) => {
 function tuanTheoKyNang(v: any): Record<string, number> {
   const out: Record<string, number> = {};
   if (!v || typeof v !== 'object') return out;
-  for (const k of O_KE_HOACH) {   // tong_hop: Pre FOU (PF6); L+S, R+W: KET / PET (MON-CT-1311)
+  for (const k of [...O_KE_HOACH, ...Object.keys(v).filter(laMonRieng)]) {   // Đợt 50a: môn tự đặt (môn có thuộc lượt không do dịch vụ kiểm); tong_hop: Pre FOU (PF6); L+S, R+W: KET / PET (MON-CT-1311)
     const n = toInt(v[k]);
     if (n) out[k] = n;
   }

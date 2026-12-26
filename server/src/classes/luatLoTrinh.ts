@@ -4,7 +4,7 @@ import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu } fro
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
-  CO_DIEM_SQL, PERMISSIONS, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich, tuanXemTruoc,
+  CO_DIEM_SQL, PERMISSIONS, khongCoTest, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich, tuanXemTruoc,
   type HuongLenh, type LoaiLop, type LuatDoiLop, type MucTieuLenh, type ProgrammeCode, tenRoute, TEN_LO_TRINH_TOI_DA
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -27,7 +27,7 @@ import { chotHanXuLy, nhacNhoTheoLoTrinh, trangThaiYThuc } from '../yThuc/trangT
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { dongViecLuuTru } from '../students/dongLuuTru.ts';
-import { TUAN_LUOT_SQL, doiMt0KhiVeThuong, huyKhiVeThuong, keHoachVeThuong, noiMt0VaoFt, tuanFinalCuaKhoa, tuanMt0May } from '../fasttrack/mt0.ts';
+import { TUAN_LUOT_SQL, doiMt0KhiVeThuong, huyKhiVeThuong, huyLuotChuaDiem, keHoachVeThuong, noiMt0VaoFt, tuanFinalCuaKhoa, tuanMt0May } from '../fasttrack/mt0.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { evaluateAttempt } from '../fasttrack/scoring.ts';
 import { mocQuyetDinh } from './mocChuyen.ts';
@@ -44,7 +44,7 @@ import { mocQuyetDinh } from './mocChuyen.ts';
 export function lopHienTaiCua(studentId: number): any {
   return db()
     .prepare(
-      `SELECT e.*, c.code, c.programme_code, c.is_fast_track, c.route, c.branch_id, c.status AS class_status,
+      `SELECT e.*, c.code, c.programme_code, c.is_fast_track, c.route, c.branch_id, c.moc_lap, c.status AS class_status,
               b.name AS branch_name
          FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id
         WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`,
@@ -424,6 +424,11 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
    * GVCN gửi `mucTieu` thẳng qua API lúc FT → FT mở lộ trình mới thì BỎ QUA — giữ target cũ như giao diện.
    */
   const mucTieu = luat.canMucTieu || can(p, PERMISSIONS.CYCLE_EDIT, { studentId: d.sid }) ? d.mucTieu : undefined;
+  /* Đợt 50a: rời lớp không có Test → bài "Test" chưa điểm nào của lớp đó huỷ (bài của riêng lớp, lớp mới không có); bài đã có điểm ở lại lớp cũ. */
+  if (khongCoTest(enr)) {
+    huyLuotChuaDiem(p.userId, (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.class_id = ? AND a.kind = 'checkpoint' AND a.status = 'planned' AND NOT ${CO_DIEM_SQL('a')}`)
+      .all(d.sid, enr.class_id) as any[]).map((r) => r.id as number), 'Chuyển lớp');
+  }
   let tg = doiTg(null, null);
   /* OV-13m ("Điểm khi chuyển", chủ SP 15/10): lộ trình ĐÃ XONG (có kết quả thi, Bước tiếp = Lộ trình mới) → đóng hẳn, mở lộ trình MỚI ở lớp đích, điểm cũ ở lại;
      lộ trình chưa xong giữ luật thường (FT → FT chạy tiếp). Em vừa Quay lại học sau Tạm dừng (không còn lộ trình chạy) → cũng mở lộ trình mới. Target của lệnh do QL / TVV

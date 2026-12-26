@@ -253,7 +253,7 @@ function progressOf(
 
   for (const a of asc) {
     const label = ratio
-      ? nhanBaiThuong(a.kind)
+      ? nhanBaiThuong(a.kind, a.attemptNo)
       : `MT${a.attemptNo}`;
     if (ratio) {
       for (const sk of a.skills ?? []) {
@@ -403,7 +403,7 @@ function boOVaCau(i: {
   const kq = ketQuaTestGanNhat(attempts, today);
   const a = kq ? attempts.find((x) => x.id === kq.attemptId) : null;
   const ratio = a?.mode === 'ratio';
-  const dauDot = (x: any) => (x.mode === 'ratio' ? nhanBaiThuong(x.kind) : `MT${x.attemptNo}`);
+  const dauDot = (x: any) => (x.mode === 'ratio' ? nhanBaiThuong(x.kind, x.attemptNo) : `MT${x.attemptNo}`);
   const tenKn = new Map(board.rows.filter((r) => !r.tuLopTruoc).map((r) => [r.category as string, r.label as string]));   // PR-UXF-b (R5-5): nhóm "Case bàn giao" không đè tên hàng chuẩn
   const vi = em?.viPham ? [...em.viPham.values()] as any[] : [];
   const quaHanYt = Math.max(0, ...vi.map((t) => t.quaHanNgay ?? 0)) || null;

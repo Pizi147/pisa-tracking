@@ -197,7 +197,7 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
       if (t.mode === 'ratio') {
         const r = t.ratio!;
         return {
-          ...chung, cheDo: 'ratio' as const, nhanNgan: nhanBaiThuong(a.kind),
+          ...chung, cheDo: 'ratio' as const, nhanNgan: nhanBaiThuong(a.kind, a.attempt_no),
           overall: null, sosLevel: r.sosLevel, ...(r.passThreshold === 0 ? { chiDiem: true } : {}), soDat: r.passThreshold === 0 ? null : r.skills.filter((s) => s.outcome === 'pass').length, soYeuCau: r.required, soCoDiem: r.scored,
           kyVong: null as number | null,
           kyNangChuaDat: r.skills.filter((s) => s.outcome === 'fail').map((s) => s.skill as string),

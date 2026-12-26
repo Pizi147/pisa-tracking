@@ -159,7 +159,7 @@ export function ketQuaTestGanNhat(attempts: readonly LuotTomTat[], homNay?: stri
     .sort((x, y) => moiNhatTruoc({ kind: x.kind, attempt_no: x.attemptNo }, { kind: y.kind, attempt_no: y.attemptNo }))[0];   // lớp thường theo loại
   if (!a) return null;
   const ratio = a.mode === 'ratio';
-  const dau = ratio ? nhanBaiThuong(a.kind) : `MT${a.attemptNo}`;
+  const dau = ratio ? nhanBaiThuong(a.kind, a.attemptNo) : `MT${a.attemptNo}`;
   const nhan = a.weekStart ? `${dau} · ${tuanLich(a.weekStart, homNay)}` : dau;
   const dat = ratio
     ? (a.complete && a.nguongDat !== 0 ? a.sosLevel === 0 : null)
