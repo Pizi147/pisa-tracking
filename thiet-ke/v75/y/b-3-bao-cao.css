@@ -3,14 +3,14 @@
 .bbc-dau{display:flex;align-items:center;gap:16px;min-height:40px;margin-bottom:12px;font-size:15px}
 .bbc-dau>select{width:148px;height:40px;padding-block:0;font-size:17px;font-weight:700}
 .bbc-dau .btn{height:36px;font-size:14px;font-weight:600}
-.bbc-han{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0;border:0;background:none;font:inherit;color:var(--text-dim);white-space:nowrap}.bbc-han b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}button.bbc-han{margin:0 -8px;padding:0 8px;border-radius:8px;cursor:pointer}button.bbc-han:hover{background:var(--surface-2)}
+.bbc-han{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0;border:0;background:none;font:inherit;color:var(--text-dim);white-space:nowrap}.bbc-han b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}button.bbc-han{margin:0 -8px;padding:0 8px;border-radius:8px;cursor:pointer}button.bbc-han:hover{background:var(--accent-soft)}
 .bbc-con{color:rgb(var(--soon-rgb));font-weight:600;font-variant-numeric:tabular-nums}
 /* thẻ từng phần */
 .bbc-the{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border-block:1px solid var(--line)}
 .bbc-o{padding:8px 6px 10px;border-bottom:3px solid transparent;margin-bottom:-1px}.bbc-o.chon{border-color:var(--accent);background:var(--accent-soft)}
 .bbc-p{display:flex;align-items:baseline;gap:8px;width:100%;min-height:30px;padding:2px 8px;border:0;border-radius:8px;background:none;font:inherit;font-size:15px;color:var(--text);cursor:pointer;white-space:nowrap}
 .bbc-p b{font-weight:700;overflow:hidden;text-overflow:ellipsis}.bbc-p span{font-variant-numeric:tabular-nums;font-weight:600}.bbc-p span:not([class*=text-kq]){color:var(--text-dim)}
-.bbc-o:not(.chon):has(.bbc-p:hover){background:var(--surface-2)}
+.bbc-o:not(.chon):has(.bbc-p:hover){background:var(--accent-soft)}
 .bbc-gv{display:block;max-width:100%;min-height:24px;padding:0 8px;border:0;border-radius:4px;background:none;font:inherit;font-size:14px;line-height:24px;text-align:left;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.bbc-gv{cursor:pointer}button.bbc-gv:hover{color:var(--accent);text-decoration:underline}
 /* hai cột */
@@ -19,12 +19,12 @@ button.bbc-gv{cursor:pointer}button.bbc-gv:hover{color:var(--accent);text-decora
 .bbc-tim{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;color:var(--text-dim)}.bbc-tim:focus-within{outline:2px solid var(--accent)}.bbc-tim input{flex:1;min-width:0;border:0;outline:0!important;background:none;font:inherit;font-size:15px;color:var(--text)}
 .bbc-ds li button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:8px;background:none;font:inherit;font-size:15px;text-align:left;color:var(--text);cursor:pointer;white-space:nowrap}
 .bbc-ds li b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.bbc-ds li span{flex:none;font-size:13px;font-weight:600}.bbc-ds li span:not([class]){font-weight:400;color:var(--text-dim)}.bbc-ds .bbc-nhap{color:rgb(var(--soon-rgb))}
-.bbc-ds li button:hover{background:var(--surface-2)}.bbc-ds li button[aria-current=true]{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.bbc-ds li button:hover{background:var(--accent-soft)}.bbc-ds li button[aria-current=true]{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
 .bbc-form{border:1px solid var(--line-strong);border-radius:12px;overflow:clip}
 .bbc-form>header{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 20px;border-bottom:1px solid var(--line);font-size:14px}.bbc-form h3{margin:0;font-size:18px;font-weight:700}
 .bbc-ruot{padding:14px 20px 16px}
 .bbc-hang{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:start;min-height:36px;font-size:15px;line-height:36px}.bbc-hang>span{color:var(--text-dim)}
-.bbc-hang ul{margin:0;padding:0;list-style:none}.bbc-hang li button{display:flex;align-items:center;gap:12px;min-height:36px;max-width:100%;margin-left:-8px;padding:0 8px;border:0;border-radius:8px;background:none;font:inherit;line-height:20px;text-align:left;color:var(--text);cursor:pointer}.bbc-hang li button:hover{background:var(--surface-2)}.bbc-hang li b{font-weight:600}.bbc-hang li button>span:last-child:not(.cv-kn-nhom){color:var(--text-dim)}
+.bbc-hang ul{margin:0;padding:0;list-style:none}.bbc-hang li button{display:flex;align-items:center;gap:12px;min-height:36px;max-width:100%;margin-left:-8px;padding:0 8px;border:0;border-radius:8px;background:none;font:inherit;line-height:20px;text-align:left;color:var(--text);cursor:pointer}.bbc-hang li button:hover{background:var(--accent-soft)}.bbc-hang li b{font-weight:600}.bbc-hang li button>span:last-child:not(.cv-kn-nhom){color:var(--text-dim)}
 .bbc-dd{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;min-height:36px}.bbc-dd b{font-weight:700;font-variant-numeric:tabular-nums}.bbc-so{font-size:20px}
 .bbc-tich{display:inline-flex;align-items:center;gap:8px;min-height:32px;font-size:15px;cursor:pointer}.bbc-tich input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 .bbc-tc{margin:10px 0 0;padding:0;border-top:1px solid var(--line);list-style:none}
@@ -34,7 +34,7 @@ button.bbc-gv{cursor:pointer}button.bbc-gv:hover{color:var(--accent);text-decora
 .bbc-cham{display:inline-block;width:8px;height:8px;margin:0 8px 1px 0;border-radius:50%;background:rgb(var(--soon-rgb))}
 .bbc-tc [role=group]{display:grid;flex:none;grid-template-columns:78px 58px 58px 94px 58px;gap:4px}
 .bbc-tc button{height:32px;padding:0;border:1px solid transparent;border-radius:8px;background:none;font:inherit;font-size:14px;color:var(--text);cursor:pointer;white-space:nowrap}
-.bbc-tc button:not(:disabled):hover{background:var(--surface-3)}.bbc-tc button.cu{border:1px dashed var(--line-strong)}
+.bbc-tc button:not(:disabled):hover{background:var(--accent-soft)}.bbc-tc button.cu{border:1px dashed var(--line-strong)}
 .bbc-tc button[aria-pressed=true]{background:var(--accent);color:var(--surface);font-weight:700}.bbc-tc button:disabled{cursor:default}.bbc-tc button:disabled[aria-pressed=false]{color:var(--text-faint)}
 .bbc-viet{margin-top:16px}.bbc-viet h4{margin:0 0 8px;font-size:15px;font-weight:700}.bbc-viet textarea{width:100%;font-size:15px;line-height:22px}.bbc-viet p{margin:0;font-size:15px;line-height:24px}
 .bbc-luu{display:flex;align-items:center;gap:10px;min-height:28px;font-size:14px}

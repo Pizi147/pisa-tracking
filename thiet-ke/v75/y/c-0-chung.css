@@ -41,10 +41,10 @@ button.c-sos,button.c-bac{cursor:pointer}
 .c-dem{font-size:14px;color:var(--text-dim)}
 .c-khoi>footer{padding:12px 16px;border-top:1px solid var(--line);font-size:14px}
 .c-dong{cursor:pointer}
-.c-dong:hover>td{background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface))}
+.c-dong:hover>td{background:var(--accent-soft)}
 .c-mo{display:inline-flex;align-items:center;gap:10px;min-width:24px;min-height:24px;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer;text-align:left}
 .c-mo:has(>svg:only-child){justify-self:start;justify-content:center;margin-inline:-7px} /* chỉ có mũi: vùng bấm 24, mũi đứng nguyên chỗ */
-.c-bang .c-phu>td{height:auto;padding:0;background:color-mix(in srgb,var(--bg) 55%,var(--surface))}
+.c-bang .c-phu>td{height:auto;padding:0;background:var(--tang-con)}
 .c-phu ul{margin:0;padding:4px 16px 8px 36px;list-style:none}
 .c-phu li{display:grid;grid-template-columns:96px 150px 40px 150px minmax(0,1fr) 80px 50px;align-items:center;gap:12px;min-height:40px;font-size:14px}
 .c-phu li>:last-child{text-align:right}
@@ -60,17 +60,56 @@ button.c-sos,button.c-bac{cursor:pointer}
 /* không chữ nào dưới 13 px trong sáu màn C */
 .c-pt small,.c-pt .chip-vuong,.c-pt .text-xs,.c-than-pt .text-xs,.c-than-pt .chip-vuong,.c-thieu .cv-kn,main dd.text-xs,main [role=tab] .text-xs{font-size:13px}
 /* việc vừa giao: dòng ✓, rồi hàng chọn từng việc */
-.c-vg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:16px;padding:10px 14px;border:1px solid rgb(var(--ok-line-rgb));border-radius:8px;background:rgb(var(--ok-bg-rgb));font-size:15px}
+.c-vg{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-top:14px;font-size:14px;line-height:20px}
 .c-vg>b{font-weight:700;color:rgb(var(--ok-rgb))}
 .c-vg>span{font-weight:500}
 .c-vg>.link-nho{margin-left:auto}
-.c-vg-ds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.c-vg-ds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
 .c-vg-ds[data-n="3"],.c-vg-ds[data-n="6"],.c-vg-ds[data-n="5"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 .c-vg-ds[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-.c-vg-ds button{display:grid;gap:1px;min-width:0;min-height:52px;padding:6px 12px;border:1px solid var(--line-strong);border-radius:8px;background:none;color:var(--text);text-align:left;cursor:pointer}
-.c-vg-ds b{font-size:14px;font-weight:700;line-height:20px}
-.c-vg-ds span{font-size:14px;line-height:20px}
+.c-vg-ds button{display:grid;gap:1px;min-width:0;min-height:44px;padding:4px 10px;border:1px solid var(--line-strong);border-radius:8px;background:none;color:var(--text);text-align:left;cursor:pointer}
+.c-vg-ds b{font-size:14px;font-weight:600;line-height:19px}
+.c-vg-ds span{font-size:13px;line-height:17px}
 .c-vg-ds .cv-kn-nhom{margin-left:4px;vertical-align:1px}
 .c-vg-ds button:hover{border-color:var(--accent)}
 .c-vg-ds button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .c-vg-ds [aria-selected=true]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 -2px 0 var(--accent)}
+/* Thông báo (N496 ⑮): hộp chuông 400, tin nổi 340 ; tiêu đề 16, việc 14, dòng phụ 13, giờ 12 ; mỗi tin hai dòng */
+.tb-hop{display:flex;flex-direction:column;max-height:min(600px,calc(100vh - 130px));font-size:14px;line-height:20px;color:var(--text);font-variant-numeric:tabular-nums}
+:is(.tb-hop,.tb-noi) .ic{flex:none;width:14px;height:14px}
+.tb-hop .tbc-dau{padding:8px 8px 0 14px}
+.tb-hop .tbc-dau:has([data-t=gon]){padding-left:6px}
+.tb-hop .tbc-dau h2{font-size:16px;line-height:22px}
+:is(.tb-hop,.tb-noi) .tbc-vuong{width:28px;height:28px;border-radius:6px}
+.tb-hop .tbc-nut-chu{height:28px;padding:0 8px;border-radius:6px;font-size:13px}
+:is(.tb-hop,.tb-noi) :is(.tbc-vuong,.tbc-nut-chu):hover{background:var(--accent-soft)}
+.tb-tab{display:flex;flex:none;gap:18px;padding:0 14px;border-bottom:1px solid var(--line)}
+.tb-tab button{height:34px;margin-bottom:-1px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:var(--text-dim);font:inherit;font-weight:500;cursor:pointer}
+.tb-tab button:hover{color:var(--text)}
+.tb-tab [aria-selected=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.tb-tab button:focus-visible{outline:none;border-radius:4px 4px 0 0;background:var(--accent-soft)}
+.tb-hop .tbc-ds{padding-bottom:4px}
+.tb-hop .tbc-nhom{padding:8px 14px 2px;font-size:13px;font-weight:600;line-height:18px;color:var(--text-dim)}
+.tb-hop .tbc-dong:hover{background:var(--accent-soft)}
+:is(.tb-hop,.tb-noi) .tbc-mo{grid-template-columns:28px minmax(0,1fr);gap:0 10px;align-items:center;padding:6px 72px 6px 14px}
+:is(.tb-hop,.tb-noi) .anh-nguoi{width:28px;height:28px;font-size:11px}
+:is(.tb-hop,.tb-noi) .tbc-viec{display:flex;min-width:0}
+:is(.tb-hop,.tb-noi) .tbc-viec>span{flex:none}
+:is(.tb-hop,.tb-noi) :is(.tbc-viec>span:first-child,.tbc-cau){display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.tb-hop,.tb-noi) .tbc-viec>span+span{white-space:pre}
+:is(.tb-hop,.tb-noi) .tbc-viec{font-size:14px;line-height:19px;font-weight:600}
+:is(.tb-hop,.tb-noi) .tbc-cau{font-size:13px;line-height:17px;color:var(--text-dim)}
+.tb-hop .tbc-dong.doc .tbc-viec{font-weight:500;color:var(--text-dim)}
+.tb-hop .tbc-p{top:7px;right:14px;gap:5px}
+.tb-hop time{font-size:12px;line-height:17px;color:var(--text-dim)}
+.tb-hop [aria-label="Tuần này"] .tbc-mo{padding-right:102px}
+.k-hop:has(>.tb-hop):focus{outline:none}
+.tb-hop .tbc-p .cham{width:7px;height:7px}
+.tb-hop .tbc-nut{top:8px;right:8px}
+.tb-hop .tbc-chan{padding:4px 8px 4px 14px;font-size:13px}
+.tb-hop .tbc-rong{padding:36px 24px 40px}
+.tb-hop .tbc-rong b{font-size:14px;font-weight:600}
+.tb-noi{position:fixed;right:20px;bottom:84px;z-index:45;width:340px;padding:4px 0;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);box-shadow:0 12px 28px -8px rgb(0 0 0/.5);font-size:14px;color:var(--text)}
+.tb-noi .tbc-mo{padding-right:42px}
+.tb-noi .tbc-mo:hover{background:var(--accent-soft)}
+.tb-noi>.tbc-vuong{position:absolute;top:8px;right:8px}

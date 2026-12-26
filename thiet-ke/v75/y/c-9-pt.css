@@ -16,6 +16,8 @@
 .c-pt tbody td:first-child{padding-left:12px;text-align:left;white-space:nowrap}
 .c-pt tbody td.vach{border-left:1px solid var(--line-strong)}
 .c-pt tbody tr+tr>td{border-top:1px solid var(--line)}
-.c-pt .c-con1>td{background:color-mix(in srgb,var(--bg) 55%,var(--surface))}
+:is(.c-pt .c-con1,.c-khoi .c-bang .c-phu)>td{background:var(--tang-con)}
 .c-pt .c-tong>td{border-top:1px solid var(--line-strong)}
 #root .c-pt .can .c-so{color:rgb(var(--soon-rgb))}
+/* Tổng quan: đầu cột cùng nền với thẻ (N496 ⑨) */
+#root :is([data-hd=tq-gv],[data-hd=tq-lop-chu-y]) :is(thead,thead tr,th){background:var(--tang-cha)}
