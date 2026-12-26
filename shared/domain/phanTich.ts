@@ -188,6 +188,10 @@ export function cotHienDaLuu(moi: string | null, cu: string | null): Set<NhomCot
   } catch { return new Set(NHOM_COT); }
 }
 
+/** Nhóm cột thật sự hiện: chương trình chỉ có một nhóm (lớp thường) thì không có mục "Cột hiện" → hiện hết, không theo lựa chọn của Fast Track. */
+export const nhomCotHien = (ct: ChuongTrinh, chon: ReadonlySet<NhomCot>): ReadonlySet<NhomCot> =>
+  (new Set(cotTongHopFor(ct).map((c) => c.nhom)).size > 1 ? chon : new Set(NHOM_COT));
+
 export type CotTongHop = {
   khoa: string; nhom: NhomCot; donVi: 'dot-test' | 'hoc-vien' | 'case';
   nhan: (ct: ChuongTrinh) => string;
