@@ -13,7 +13,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
 import { duocChuyenLop } from './quyenChuyenLop.ts';
-import { bangLop, can, editableSkills, hasAssignment, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
+import { bangLop, can, duocTaoLop, editableSkills, hasAssignment, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
 import { coNho, nho } from '../platform/nguCanhRequest.ts';
 import { listClassSummaries, lopKhopTim, lopTrongPhamVi, type ClassSummary } from './classes.ts';
 import { lichMtCua, missingForStudent } from './schedule.ts';
@@ -558,10 +558,10 @@ function nhanLocThem(ids: readonly number[], allCases: readonly MappedCase[], st
   }));
 }
 
-/** PR-QU (B): chi nhánh đang hoạt động mà người này tạo lớp được (`class.create` phủ chi nhánh đó). */
+/** PR-QU (B): chi nhánh đang hoạt động mà người này tạo lớp được (`duocTaoLop`: `class.create` phủ chi nhánh đó, hoặc Admin chi nhánh đó). */
 export function chiNhanhTaoLop(p: Principal): number[] {
   return (db().prepare(`SELECT id FROM branches WHERE status = 'active' ORDER BY id`).all() as any[])
-    .map((r) => r.id as number).filter((b) => can(p, PERMISSIONS.CLASS_CREATE, { branchId: b }));
+    .map((r) => r.id as number).filter((b) => duocTaoLop(p, b));
 }
 
 /**

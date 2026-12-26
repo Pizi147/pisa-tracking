@@ -984,6 +984,9 @@ export function laAdminCua(p: Principal, ctx: Ctx): boolean {
 export const phanCongGvDuoc = (p: Principal, ctx: Ctx): boolean => can(p, PERMISSIONS.CLASS_ASSIGN, ctx)
   || (laAdminCua(p, ctx) && !(ctx.classId && lopDayDu().get(ctx.classId)?.status === 'finished'));
 
+/** N496 ⑪ (chủ SP 26/12): ai tạo được lớp ở chi nhánh — `class.create`, hoặc Admin phụ trách chi nhánh đó (quyền HẸP suy từ vai, N143: không cấp `class.create`). */
+export const duocTaoLop = (p: Principal, branchId: number): boolean => can(p, PERMISSIONS.CLASS_CREATE, { branchId }) || laAdminCua(p, { branchId });
+
 /** N286 (chủ SP 19/12): TVV (`consultant`) được gán chi nhánh của em / lớp — chỉ mở Chuyển lớp (`duocChuyenLop`); tách khỏi `laAdminCua` để không kéo quyền khác của Admin. */
 export function laTvvChiNhanh(p: Principal, ctx: Ctx): boolean {
   return p.grants.some((g) => g.roleKey === 'consultant' && grantCovers(g, ctx));

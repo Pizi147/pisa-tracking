@@ -1,0 +1,107 @@
+/**
+ * PHÉP KIỂM ĐỢT 39e (N496 ⑪, bảng `docs/superpowers/specs/2026-12-26-gop-y-v75/admin-lop-hv.md`): Admin vận hành tạo lớp, sửa thông tin lớp, lịch lớp Fast Track,
+ * thêm HV, sửa thông tin cả lớp — CHỈ trong chi nhánh mình phụ trách, quyền suy từ vai (`laAdminCua`). Giữ chặn: Target, môn, tuần bắt đầu, ghi chú, kết thúc /
+ * mở lại lớp (chờ chủ SP), xoá lớp, xoá HV (N143). Mọi ca đi qua HTTP thật.
+ */
+import { emailThu } from '../seed/emailThu.ts';
+
+const MONG_VAI_KHAC: Record<string, string> = {
+  QT: '11111 11111 5', 'Head MB': '11111 11111 1', 'GVCN FT': '10001 10011 0', 'GVBM FT': '00000 00000 0', TVV: '10001 10001 1', CX: '11001 11001 1',
+  BPXL: '00000 00010 0', 'Admin CP kiêm BPXL MB': '00000 00010 1',   // ở lớp MB vẫn chỉ là BPXL; 1 = tạo lớp ở CP (trước 39e: 0)
+};
+
+export async function runPrDot39eTests(t: any) {
+  const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t;
+  console.log('\nĐợt 39e · Admin sửa lớp, HV, tạo lớp trong chi nhánh mình');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { ROLE_PERMISSIONS } = await import('../seed/data.ts');
+  const { createApp } = await import('../app.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const week: any = await import('../platform/week.ts');
+  const classes: any = await import('../classes/classes.ts');
+  const hvLop: any = await import('../classes/hocVienLop.ts');
+  const intake: any = await import('../classes/intake.ts');
+
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const cn = (ma: string) => one('SELECT id FROM branches WHERE code = ?', ma).id as number;
+  const MB = cn('MB'), CP = cn('CP');
+  let seq = 0;
+  const tao = (roles: { role: string; branches: string[] }[]) => accounts.createAccount(P.admin, {
+    email: `d39e.${++seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot39e', fullName: `Thử D39e ${seq}`, roles }).userId as number;
+  const mot = (role: string, ma: string) => tao([{ role, branches: [ma] }]);
+  const ID = {
+    adminMb: mot('office_admin', 'MB'), adminCp: mot('office_admin', 'CP'), tvv: mot('consultant', 'MB'), cx: mot('cx', 'MB'), bpxl: mot('scheduler', 'MB'),
+    /* Vai kép: ở lớp MB chỉ là BPXL, không phải Admin. */
+    kep: tao([{ role: 'office_admin', branches: ['CP'] }, { role: 'scheduler', branches: ['MB'] }]),
+  };
+
+  const may = createApp().listen(0);
+  const goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
+  const nho = new Map<number, string>();
+  const goi = async (ai: number, method: string, url: string, body?: unknown, xacNhan: string[] = []) => {
+    if (!nho.has(ai)) {
+      const s = await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: ai }) });
+      nho.set(ai, (s.headers.get('set-cookie') ?? '').split(';')[0]);
+    }
+    const res = await fetch(`${goc}${url}`, { method, headers: { 'content-type': 'application/json', cookie: nho.get(ai)!,
+      ...(xacNhan.length ? { 'x-xac-nhan': xacNhan.map(encodeURIComponent).join(',') } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const j: any = await res.json().catch(() => null);
+    xoaNho();
+    return { ma: res.status, loi: j?.error as string | undefined, ct: j?.details, kq: j };
+  };
+  let so = 3900;
+  const lopMoi = (branchId: number, them: object = {}) => ({ branchId, chuongTrinh: 'FT', loTrinh: 'LT1', so: String(++so), ...them });
+  /** Lớp FT trống vừa dựng (Quản trị tạo) — mỗi ca một lớp, không đụng dữ liệu seed. */
+  const lopTrong = (branchId: number, them: object = {}) => intake.taoLopVaPhanCong(P.admin, lopMoi(branchId, them)).id as number;
+  const lop = (id: number) => one('SELECT * FROM classes WHERE id = ?', id);
+  const hv = (lopId: number, ten: string, them: object = {}) => {
+    intake.commitIntake(P.admin, { classId: lopId, rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01', ...them }], idempotencyKey: `d39e-${++seq}` });
+    return one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
+  };
+  const co = (ai: number, lopId: number) => { const v = classes.classOverview(loadPrincipal(ai), lopId).viewer; xoaNho(); return v; };
+  const tuan = (n: number) => week.ensurePeriod(week.mondayOf(addDays(TODAY, n * 7)));
+
+  try {
+    /* Ảnh chụp cờ TRƯỚC Đợt 39e (chạy trên main d7b3679fb): vai khác không được đổi. [thêm HV, sửa thông tin lớp, đổi chương trình, sửa lịch, sửa cả lớp] ở FT · lớp thường MB; tạo lớp. */
+    check('D39e-0 · các vai khác giữ nguyên quyền; vai Admin không được cấp thêm quyền nào (N143)', () => {
+      const FT = classId('MB FT 101'), TH = classId('MB FOU 12');
+      const chup = (p: any) => {
+        const mot5 = (id: number) => { const v = classes.classOverview(p, id).viewer; return [v.canAddStudents, v.canEditProgress, v.canDoiChuongTrinh, v.canEditSchedule, v.coTheSuaCaLop].map((x) => (x ? 1 : 0)).join(''); };
+        const ref = [mot5(FT), mot5(TH), hvLop.chiNhanhTaoLop(p).length].join(' ');
+        xoaNho();
+        return ref;
+      };
+      const kq = Object.fromEntries(([['QT', P.admin], ['Head MB', P.mbManager], ['GVCN FT', P.coreTeacher], ['GVBM FT', P.subjectTeacher], ['TVV', loadPrincipal(ID.tvv)], ['CX', loadPrincipal(ID.cx)],
+        ['BPXL', loadPrincipal(ID.bpxl)], ['Admin CP kiêm BPXL MB', loadPrincipal(ID.kep)]] as const).map(([k, p]) => [k, chup(p)]));
+      assert(JSON.stringify(kq) === JSON.stringify(MONG_VAI_KHAC), `đổi quyền vai khác: ${JSON.stringify(kq)}`);
+      for (const q of ['class.create', 'class.edit', 'class.assign', 'student.add', 'student.edit', 'student.edit_more', 'cycle.edit']) assert(!ROLE_PERMISSIONS.office_admin.includes(q), `Admin được cấp ${q}`);
+    });
+
+    await checkAsync('D39e-1 · tạo lớp: Admin đúng chi nhánh 200 (kèm phân công GV như N461); chi nhánh khác, lô có một dòng chi nhánh khác, BPXL 403 và không ghi lớp nào', async () => {
+      const dem = () => one('SELECT COUNT(*) n FROM classes').n as number;
+      let r = await goi(ID.adminMb, 'POST', '/classes', lopMoi(MB));
+      assert(r.ma === 200 && lop(r.kq.id)?.branch_id === MB, `Admin MB: ${r.ma} ${r.loi}`);
+      assert(one(`SELECT actor_user_id a FROM audit_logs WHERE action = 'class.create' AND entity_id = ?`, r.kq.id)?.a === ID.adminMb, 'thiếu nhật ký tạo lớp');
+      const gv = P.subjectTeacher.userId;
+      r = await goi(ID.adminMb, 'POST', '/classes', lopMoi(MB, { slots: [{ skill: 'reading', userId: gv }] }));
+      assert(r.ma === 200 && one(`SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND skill = 'reading' AND status = 'active'`, r.kq?.id)?.u === gv, `kèm phân công: ${r.ma} ${r.loi}`);
+      /* "+ Mở lớp mới…" trong Chuyển nhiều HV: cùng đường, kèm lớp nguồn. */
+      r = await goi(ID.adminMb, 'POST', '/classes', lopMoi(MB, { previousClassId: classId('MB FT 101'), slots: [] }));
+      assert(r.ma === 200, `Mở lớp mới từ Chuyển lớp: ${r.ma} ${r.loi}`);
+      const n0 = dem();
+      for (const [vai, ai, body] of [['Admin MB tạo ở CP', ID.adminMb, lopMoi(CP)], ['Admin CP tạo ở MB', ID.adminCp, lopMoi(MB)], ['BPXL', ID.bpxl, lopMoi(MB)], ['vai kép', ID.kep, lopMoi(MB)], ['GVCN', P.coreTeacher.userId, lopMoi(MB)]] as const) {
+        r = await goi(ai, 'POST', '/classes', body);
+        assert(r.ma === 403, `${vai}: ${r.ma}`);
+      }
+      r = await goi(ID.adminMb, 'POST', '/classes/bulk', { rows: [lopMoi(MB), lopMoi(CP)] });
+      assert(r.ma === 403 && dem() === n0, `lô có dòng CP: ${r.ma}, lớp ${n0} → ${dem()}`);
+      r = await goi(ID.adminMb, 'GET', '/ref/branches?muc=tao-lop');
+      assert(r.ma === 200 && r.kq.map((b: any) => `${b.id}:${b.phanCong}`).join() === `${MB}:true`, `ô chi nhánh: ${JSON.stringify(r.kq)}`);
+      r = await goi(ID.adminMb, 'GET', '/hoc-vien-lop');
+      assert(r.ma === 200 && r.kq.coTheTaoLop === true, `nút "+ Lớp": ${r.ma} ${r.kq?.coTheTaoLop}`);
+      assert((await goi(ID.bpxl, 'GET', '/hoc-vien-lop')).kq.coTheTaoLop === false, 'BPXL thấy nút "+ Lớp"');
+    });
+/*CA*/
+  } finally { may.close(); }
+}

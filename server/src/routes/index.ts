@@ -13,7 +13,7 @@ import {
 import { demoToday, getConfig, mocPhien, scenarioMode, setConfig } from '../demoConfig.ts';
 import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso, toInt } from '../util.ts';
 import { SESSION_COOKIE, createSession, datGocNhin, destroySession, principalOf, requireAuth } from '../auth.ts';
-import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, moXemCaCn, napTruocPhamVi, permissionSummary, require_, scopeFor, xemTestSos, type Principal } from '../permissions.ts';
+import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, moXemCaCn, napTruocPhamVi, permissionSummary, phanCongGvDuoc, require_, scopeFor, xemTestSos, type Principal } from '../permissions.ts';
 import { khungPhamVi, navOf } from '../platform/nav.ts';
 import * as attachmentSvc from '../platform/attachments.ts';
 import * as khoiPhucRacSvc from '../platform/khoiPhucRac.ts';
@@ -517,12 +517,12 @@ api.put('/demo/config', requireAuth, wrap((req) => {
 api.get('/ref/branches', requireAuth, wrap((req) => {
   const p = principalOf(req);
   /*
-   * PR-QU (B): panel "+ Lớp mới" chỉ bày chi nhánh người này có `class.create`. OV-13p: `phanCong` = `class.assign` ở chi nhánh đó — web hiện khối
+   * PR-QU (B): panel "+ Lớp mới" chỉ bày chi nhánh người này tạo lớp được (`duocTaoLop`). OV-13p: `phanCong` = đổi được GV ở chi nhánh đó (`phanCongGvDuoc`) — web hiện khối
    * Phân công theo cờ này (TVV / CX không có), không đoán qua lỗi 403 của `/ref/teachers`.
    */
   if (req.query.muc === 'tao-lop') {
     const all = moiChiNhanh(), duoc = new Set(hocVienLopSvc.chiNhanhTaoLop(p));
-    return all.filter((b) => duoc.has(b.id)).map((b) => ({ ...b, phanCong: can(p, PERMISSIONS.CLASS_ASSIGN, { branchId: b.id }) }));
+    return all.filter((b) => duoc.has(b.id)).map((b) => ({ ...b, phanCong: phanCongGvDuoc(p, { branchId: b.id }) }));
   }
   return chiNhanhXem(p);
 }));

@@ -17,7 +17,7 @@ import { activeRouteCodes } from '../platform/sysconfig.ts';
 import { HttpError, addDays, badRequest, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, padCode, loi as loiHttp } from '../util.ts';
 import { xoaHocVien } from '../students/xoaHocVien.ts';
 import { HOAN_TAC_PHUT } from '../platform/ghiDao.ts';
-import { can, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
+import { can, duocTaoLop, napTruocPhamVi, phanCongGvDuoc, require_, type Principal } from '../permissions.ts';
 import { notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { ensurePeriods, mondayOf, periodById } from '../platform/week.ts';
 import { taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
@@ -814,8 +814,8 @@ export function createClass(p: Principal, input: {
   /** Lớp này học tiếp từ lớp nào — giữ sợi dây FOU → BE → FT. */
   previousClassId?: number | null;
 }) {
-  /* PR-QU (B): tạo lớp cần `class.create` — không còn ké `student.edit`. */
-  require_(p, PERMISSIONS.CLASS_CREATE, { branchId: input.branchId }, 'Bạn không có quyền tạo lớp ở chi nhánh này.');
+  /* PR-QU (B): tạo lớp cần `class.create` — không còn ké `student.edit`; N496 ⑪: hoặc Admin chi nhánh (`duocTaoLop`). */
+  if (!duocTaoLop(p, input.branchId)) require_(p, PERMISSIONS.CLASS_CREATE, { branchId: input.branchId }, 'Bạn không có quyền tạo lớp ở chi nhánh này.');
   const conn = db();
   const branch = conn.prepare('SELECT * FROM branches WHERE id = ?').get(input.branchId) as any;
   if (!branch) throw notFound('Không tìm thấy chi nhánh');
@@ -933,7 +933,7 @@ export type KetQuaTaoLopHangLoat =
 
 /**
  * PR-QU (C): TẠO NHIỀU LỚP MỘT LẦN — tất cả hoặc không gì. Thứ tự (không bao giờ đảo):
- *   1. Lô hợp lệ (1–30 dòng) → kiểm QUYỀN từng dòng theo chi nhánh của dòng (`class.create`; + `class.assign` nếu dòng có phân công) —
+ *   1. Lô hợp lệ (1–30 dòng) → kiểm QUYỀN từng dòng theo chi nhánh của dòng (`duocTaoLop`; + `phanCongGvDuoc` nếu dòng có phân công) —
  *      một dòng ngoài quyền thì 403 cả lô. Quyền kiểm TRƯỚC khi tra khoá: người khác gửi lại đúng khoá không đọc được kết quả cũ.
  *   2. Khoá idempotency `bulkclass:{người gửi}:{khoá}` đã có → trả đúng kết quả cũ, không tạo thêm (bấm đúp, thử lại sau mất mạng).
  *   3. Kiểm từng dòng (`kiemDongTaoLop`) + trùng mã GIỮA các dòng. Có lỗi, hoặc `dryRun` → trả lỗi từng dòng + mã xem trước, không ghi.
@@ -950,8 +950,8 @@ export function taoLopHangLoat(p: Principal, input: { rows: unknown; idempotency
     startPeriodId: r?.startPeriodId == null || r?.startPeriodId === '' ? null : Number(r.startPeriodId),
   }));
   for (const r of rows) {
-    require_(p, PERMISSIONS.CLASS_CREATE, { branchId: r.branchId }, `Dòng ${r.dong}: bạn không có quyền tạo lớp ở chi nhánh này.`);
-    if (Array.isArray(r.slots) && r.slots.length) {
+    if (!duocTaoLop(p, r.branchId)) require_(p, PERMISSIONS.CLASS_CREATE, { branchId: r.branchId }, `Dòng ${r.dong}: bạn không có quyền tạo lớp ở chi nhánh này.`);
+    if (Array.isArray(r.slots) && r.slots.length && !phanCongGvDuoc(p, { branchId: r.branchId })) {
       require_(p, PERMISSIONS.CLASS_ASSIGN, { branchId: r.branchId }, `Dòng ${r.dong}: bạn không có quyền phân công giáo viên ở chi nhánh này.`);
     }
   }
