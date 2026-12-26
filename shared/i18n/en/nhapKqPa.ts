@@ -5,7 +5,6 @@ export const EN_NHAP_KQ_PA = {
   'Lưu nháp': 'Save draft',
   'Có nháp': 'Draft',
   'Nháp lưu {luc} · {ten}': 'Draft saved {luc} · {ten}',
-  'Đã lưu nháp · chưa chốt': 'Draft saved · not final',
   'Đang lưu nháp…': 'Saving draft…',
   'Chưa lưu · có bản nháp mới hơn': 'Not saved · a newer draft exists',
   'Bản nháp mới hơn · {luc} · {ten}': 'Newer draft · {luc} · {ten}',

@@ -1,6 +1,6 @@
 import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MuiChev } from '../../ui/HangNhom.tsx';
-import { DongQuyChe, KhungTrongThe, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
+import { DongQuyChe, KhungTrongThe, Truong, traLaiO, useBaoDangSua, useNhap } from '../../ui/KhungPanel.tsx';
 import { NguoiAnh } from '../../ui/AnhNguoi.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
 import { Han } from '../../ui/Han.tsx';
@@ -21,7 +21,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import {
-  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, type DongBai,
+  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuMotDong, chuThat, tachMau, abBuoi, type Mau, type DongBai,
   chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, demBuoi, moTaPa, tenKhac, dongPhuPa, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, paCuoiHoanThanh, outcomeLabelFor,
   kyGhiKetQua, moGhiKqTu, tenMon, thanSuaPa, toiKyGhi, tuanLich,
   type GiaTriPa, type TrangThai,
@@ -533,6 +533,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const paBatBuoc = ht?.an ? (data.interventions ?? []).find((x: any) => x.batBuoc && (x.status === 'planned' || x.status === 'started')) ?? null : null;
   const lyNgan = ht?.an && ht.dong
     ? (paBatBuoc ? (() => {   // chủ SP 08/12: nói rõ chờ gì + tới khi nào — "được khi PA Bổ trợ xong · đến Cuối khoá (W2 OCT)"
+      const mt = /^đến (MT\d+(?: · .+)?)$/.exec(paBatBuoc.mocChu ?? '')?.[1];
+      if (mt) return t('Khi có điểm {x}', { x: mt });
       const m = paBatBuoc.mocChu ? dich(paBatBuoc.mocChu).split(' · ') : [];
       const moc = m.length > 1 ? `${m[0]} (${m.slice(1).join(', ')})` : m[0] ?? null;
       const ten = dich(INTERVENTION_KIND_LABEL[paBatBuoc.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? paBatBuoc.kind);
@@ -931,7 +933,7 @@ function XoaCase({ data, toi, onXong, onDaXoa, ngoai = null }: { data: CaseDetai
       )}
       {hoi && (
         <div ref={hopHoi} className="hoi-xoa" role="alertdialog" aria-label={t('Xoá Case')}>
-          <span>{t('Xoá Case')} <b>{tenCase}</b> {t('và')} <b>{t('{n} PA', { n: pas.length })}</b> ({pas.map((x: any) => tenKhac(x) || dichDu(x.description) || dich(INTERVENTION_KIND_LABEL[x.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? x.kind)).join(', ')})? {t('Vào Thùng rác, khôi phục được.')}</span>
+          <span>{t('Xoá Case')} <b>{tenCase}</b> {t('và')} <b>{t('{n} PA', { n: pas.length })}</b> ({pas.map((x: any) => tenKhac(x) || chuMotDong(dichDu(x.description)) || dich(INTERVENTION_KIND_LABEL[x.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? x.kind)).join(', ')})? {t('Vào Thùng rác, khôi phục được.')}</span>
           <span className="hang">
             <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => setHoi(false)}>{t('Đóng')}</button>
             <button type="button" className="btn btn-sm nut-do min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void gui()}>{busy ? t('Đang xoá…') : t('Xoá Case + {n} PA', { n: pas.length })}</button>
@@ -964,7 +966,7 @@ function ChoHead({ chu, yc, onXong }: { chu: string; yc: TheYeuCauDto; onXong: (
 }
 
 /** "Xoá kết quả" (v16 d2 · n5) — cờ máy chủ `f.xoa`: 'ngay' vào Thùng rác + toast Hoàn tác; 'xin' (PA quy chế, không phụ trách Case — N420) gửi QL duyệt; đang chờ: dòng trạng thái, người xoá thẳng được vẫn có nút. Bị chặn → câu máy chủ. */
-function NutXoaKetQua({ f, onXong, chiNut = false }: { f: { id: number; xoa: 'ngay' | 'xin' | null; theXoa?: TheYeuCauDto | null }; onXong: () => void; /** N421: dòng gọi đã vẽ "Chờ Head duyệt xoá". */ chiNut?: boolean }) {
+function NutXoaKetQua({ f, onXong, chiNut = false, nho = false }: { /** Chữ "Xoá" cạnh "Sửa" ở kỳ đã ghi. */ nho?: boolean; f: { id: number; xoa: 'ngay' | 'xin' | null; theXoa?: TheYeuCauDto | null }; onXong: () => void; /** N421: dòng gọi đã vẽ "Chờ Head duyệt xoá". */ chiNut?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const cho = f.theXoa && <ChoHead chu={t('Chờ Head duyệt xoá kết quả')} yc={f.theXoa} onXong={onXong} />;
@@ -979,7 +981,8 @@ function NutXoaKetQua({ f, onXong, chiNut = false }: { f: { id: number; xoa: 'ng
       else hoanTacXoa(toast, r?.thungRacId, t('Đã xoá kết quả PA'), lamMoi);
     } catch (e: any) { toast.push('error', e?.message ?? t('Không xoá được')); } finally { setBusy(false); }
   };
-  const nut = <NutXoa busy={busy} onClick={() => void xoa()}>{f.xoa === 'xin' ? t('Đề nghị Head xoá kết quả') : t('Xoá kết quả')}</NutXoa>;
+  const nut = nho ? <button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} title={f.xoa === 'xin' ? t('Đề nghị Head xoá kết quả') : t('Xoá kết quả')} onClick={() => void xoa()}>{busy ? t('Đang xoá…') : t('Xoá')}</button>
+    : <NutXoa busy={busy} onClick={() => void xoa()}>{f.xoa === 'xin' ? t('Đề nghị Head xoá kết quả') : t('Xoá kết quả')}</NutXoa>;
   return cho && !chiNut ? <span className="flex flex-col items-start gap-2">{cho}{nut}</span> : nut;
 }
 
@@ -1030,7 +1033,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const nut = nutDongPa(iv, { caseXong, coTheKetThucPa: vw.coTheKetThucPa });
   const tenLoai = dich(INTERVENTION_KIND_LABEL[iv.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? iv.kind);
   const tenThe = tenKhac(iv) ?? tenLoai;   // đầu thẻ (Đợt 39b): PA "Khác" mang tên GV đặt
-  const tenPa = tenKhac(iv) ?? (dichDu(iv.description) || tenLoai);
+  const tenPa = tenKhac(iv) ?? (chuMotDong(dichDu(iv.description)) || tenLoai);
   const ketQua = data.followups ?? [];
   const fGan = ketQua.find((f: any) => f.interventionId === iv.id && f.outcome) ?? null;
   const fSua = ketQua.find((f: any) => f.interventionId === iv.id && f.nextStep && f.suaDuoc) ?? null;
@@ -1054,7 +1057,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const all: any[] = data.interventions ?? [];
   const thayBang = iv.supersededBy && iv.closedReason ? all.find((x) => x.id === iv.supersededBy) ?? null : null;
   const thayCho = all.find((x) => x.supersededBy === iv.id && x.closedReason) ?? null;
-  const tenCua = (x: any) => tenKhac(x) || dichDu(x.description) || dich(INTERVENTION_KIND_LABEL[x.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? x.kind);
+  const tenCua = (x: any) => tenKhac(x) || chuMotDong(dichDu(x.description)) || dich(INTERVENTION_KIND_LABEL[x.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? x.kind);
   /* Thẻ PA chờ xác nhận mở = form xác nhận (điền sẵn). */
   /* PA đã hết chờ (vừa xác nhận, đang chờ Head, Hoàn tác chưa tải lại xong) → không bày form xác nhận. */
   const formHien: FormThe | null = form && !(form === 'xac-nhan' && !iv.awaitingConfirmation) ? form : mo && xacNhanDuoc ? 'xac-nhan' : null;
@@ -1085,7 +1088,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       : theKt ? vien(t('Chờ Head duyệt'), 'rgb(var(--soon-rgb))')
       : data.tamDungTu && hanGhi ? <NhanTamDung tu={data.tamDungTu} />
       : hanGhi?.tone === 'overdue' ? <Han loai="cap-nhat-pa" han={iv.actionDue ?? null} ky={iv.ky} />
-      : vien(hanGhi && formHien !== 'ghi' ? t('Đang chạy · KQ hạn {ngay}', { ngay: ngan(iv.actionDue) }) : t('Đang chạy'), 'var(--accent)'))
+      : vien(hanGhi ? t('Đang chạy · KQ hạn {ngay}', { ngay: ngan(iv.actionDue) }) : t('Đang chạy'), 'var(--accent)'))
     : fGan ? <span className={`ket ${LOP_KET[OUTCOME_TONE[fGan.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(fGan.outcome))}</span>
     : vien(t('Xong'), 'var(--text-faint)');   // N131 ④: một bộ chữ PA (Đang chạy → Xong)
 
@@ -1133,7 +1136,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
             onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!(iv.ketThucSom ?? vw.coTheKetThucPa)}
             caseCuoi={paCuoiHoanThanh(data, iv.id) ? caseCuoi : null}
             tiep={kyNangTiep ? { ten: kyNangTiep.ten, lam: (x) => { toast.push('ok', x?.chu ?? t('Đã lưu')); lamMoi(); kyNangTiep.di(); } } : undefined} chuTiep={kyNangTiep?.chu ?? t('Lưu · kỹ năng tiếp ›')}
-            boiCanh={[...(fGan ? [[t('Kết quả kỳ trước'), <><b className="font-semibold text-slate-300">{dich(outcomeLabelFor(fGan.outcome))}</b> · {tuanLich(fGan.observedOn, homNay)}</>] as [string, ReactNode]] : []), [t('Điểm'), ketQuaGanNhat(data)]]}
+            diem={ketQuaGanNhat(data)}
             pa={{
               id: iv.id, kind: iv.kind, description: iv.description ?? null, performer: iv.performer ?? null, performerUserId: iv.performerUserId ?? null,
               actionDue: iv.actionDue ?? null, ky: iv.ky, miniTestHan: iv.miniTestHan ?? null, boConPaChay: iv.boConPaChay, miniTestTong: iv.miniTestTong ?? null, cycleNo: iv.cycleNo ?? null,
@@ -1144,7 +1147,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
               buoiKy: laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && f.buoiDuKien != null)?.buoiDuKien ?? (iv.coTongBuoi ? null : iv.soBuoi ?? null) : null,
             }} />
         ) : formHien === 'ket-thuc' ? <KetThucSom iv={iv} duyetDuoc={!!vw.canApprove} onThoi={() => setForm(null)} onXong={() => { setForm(null); lamMoi(); }} />
-        : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} studentId={data.student?.id} caseCuoi={caseCuoi} vuotLuat={!!data.viewer.canApprove} onSaved={onXongForm} />}
+        : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} diem={ketQuaGanNhat(data)} kyDaGhi={kyCuaLanGhi(ketQua.find((f: any) => f.id === formHien.suaKq), homNay)} studentId={data.student?.id} caseCuoi={caseCuoi} vuotLuat={!!data.viewer.canApprove} onSaved={onXongForm} />}
     </KhungTrongThe.Provider>
   );
 
@@ -1197,18 +1200,16 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         : tt('batDau')
           ? <ONgay kieu="ngay" value={iv.startedDate ?? ''} ariaLabel={t('Bắt đầu')} onChange={(x) => { if (x && x !== iv.startedDate) void luuNgay(() => luuTruong({}, x)); }} />
           : <GiaTriSua kieu="go" nhan={t('Đổi ngày bắt đầu')} onClick={() => setSua('batDau')}><span className="tabular-nums">{iv.startedDate ? `${tuanLich(iv.startedDate, homNay)} · ${ngan(iv.startedDate)}` : t('Chưa đặt')}</span></GiaTriSua>}</dd>
-      {!iv.awaitingConfirmation && !(laTutor && fGan) && <>
+      {/* Đã có kết quả: từng kỳ hiện ngay dưới (`KyDaGhi`; PA Tutor: `KetQuaDaGhi`). */}
+      {!iv.awaitingConfirmation && !fGan && <>
         <dt>{t('Kết quả')}</dt>
-        <dd>{fGan ? <>
-          <GiaTriSua kieu="go" nhan={t('Sửa kết quả {tuan}', { tuan: tuanLich(fGan.observedOn, homNay) })} sua={!!fSua && fSua.id === fGan.id} onClick={() => setForm({ suaKq: fGan.id })}>   {/* RKC-2b: Case xong vẫn sửa (đổi lựa chọn: máy chủ hỏi Mở lại) */}
-            <span className={`ket ${LOP_KET[OUTCOME_TONE[fGan.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(fGan.outcome))}</span>
-            <span className="text-[13px] text-slate-300">{tuanLich(fGan.observedOn, homNay)}{fGan.note ? <> · <ChuDich ngoac chu={fGan.note} nguon={{ bang: 'case_followups', id: fGan.id, cot: 'note' }} /></> : null}</span>
-          </GiaTriSua>
-          <NutXoaKetQua f={fGan} onXong={lamMoi} />
-        </> : <span className="text-slate-300">{t('Chưa có')}{hanGhi ? ` · ${t('hạn {ngay}', { ngay: ngan(iv.actionDue) })}` : ''}</span>}</dd>
+        <dd><span className="text-slate-300">{t('Chưa có')}{hanGhi ? ` · ${t('hạn {ngay}', { ngay: ngan(iv.actionDue) })}` : ''}</span></dd>
       </>}
     </dl>
   );
+  /* Khung v75: các kỳ đã ghi nằm trong thẻ PA, trước form của kỳ đang ghi. Đang có form thì chỉ đọc: bấm Sửa sẽ thay form, mất chữ đang gõ. */
+  const kyDaGhi = laTutor ? null : <KyDaGhi ds={ketQua.filter((f: any) => f.interventionId === iv.id && f.outcome && !(formHien && typeof formHien === 'object' && f.id === formHien.suaKq))} homNay={homNay} ngan={ngan} toi={toi}
+    onSua={formHien ? undefined : (id) => setForm({ suaKq: id })} lamMoi={lamMoi} />;
   /* GD-7 (GD-4c H4): Nhật ký PA = gập "Nhật ký · n" chung, dưới các trường của PA. */
   const soNhatKy = nhatKyPa(iv, ketQua, homNay).length;
   const nhatKy = (
@@ -1255,7 +1256,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         <div className="px-3.5 pb-2.5 text-[13px]" data-pa-da-ghi>
           <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1"><span className="text-ok" aria-hidden>✓</span>
             <span className={`ket ${LOP_KET[OUTCOME_TONE[fGan.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(fGan.outcome))}</span>
-            <span className="min-w-0 text-slate-300">{tuanLich(fGan.observedOn, homNay)}{fGan.note ? <> · <ChuDich ngoac chu={fGan.note} nguon={{ bang: 'case_followups', id: fGan.id, cot: 'note' }} /></> : null}</span></p>
+            <span className="min-w-0 text-slate-300">{tuanLich(fGan.observedOn, homNay)}{fGan.note ? ` · ${chuMotDong(fGan.note)}` : ''}</span></p>
           <p className="m-0 mt-1 text-faint">{dangChay && iv.actionDue && !toiKy ? t('Đã ghi kết quả · kỳ sau mở từ {ngay}', { ngay: ngan(moGhiKqTu(iv.actionDue, iv.ky)) })
             : dangChay ? t('Đã ghi kết quả') : t('Đã ghi kết quả · PA đã xong')}
             {fSua && <> · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setForm({ suaKq: fSua.id })}>{t('Sửa')}</button></>}</p>
@@ -1265,28 +1266,32 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       {mo && (
         <div className="pa-than">
           {/* Chủ SP 02/12 (ảnh Ghi Mini Test): đang ghi Mini Test → không câu giải thích PA (mở thẻ / Sửa PA vẫn đọc đủ). */}
-          {formHien && formHien !== 'ghi' && !iv.chonPa && iv.description && <p className="m-0 pt-2.5 text-sm text-slate-300">{dichDu(moTaPa(iv))}</p>}
-          {/* Chủ SP 08/12 (chốt): đang ghi kết quả → câu nội dung PA ngay trên form + "‹ Thông tin PA" xem đủ PA; form chỉ ẩn (không gỡ) nên chữ đang gõ còn nguyên. */}
-          {ghiKq && <div className="pt-2.5">
-            <button type="button" className="link-nho min-h-[44px] sm:min-h-0" aria-expanded={xemPa} onClick={() => setXemPa(!xemPa)}>{xemPa ? t('Trở lại ghi kết quả ›') : t('‹ Thông tin PA')}</button>
-            {!xemPa && iv.description && <p className="m-0 mt-1 text-sm text-slate-300">{dichDu(moTaPa(iv))}</p>}
+          {formHien && !ghiKq && formHien !== 'ghi' && !iv.chonPa && iv.description && <div className="pt-3"><BangMau hang={hangMau(moTaPa(iv), MAU_NOI_DUNG_PA)} /></div>}
+          {/* Khung v75: đang ghi kết quả thì nội dung PA là bảng chỉ đọc ngay trên form. "Thông tin PA" xem đủ PA (chủ SP 08/12); form chỉ ẩn, không gỡ, nên chữ đang gõ còn nguyên. */}
+          {ghiKq && <div className="pt-3">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              {!xemPa && iv.description ? <span className="text-[14px] font-bold text-[color:var(--text)]">{t('Nội dung')}</span> : <span />}
+              <button type="button" className="link-nho min-h-[44px] sm:min-h-0" aria-expanded={xemPa} onClick={() => setXemPa(!xemPa)}>{xemPa ? t('Trở lại ghi kết quả ›') : t('Thông tin PA')}</button>
+            </div>
+            {!xemPa && iv.description && <BangMau hang={hangMau(moTaPa(iv), MAU_NOI_DUNG_PA)} />}
           </div>}
-          {formThan && <div hidden={xemPa && ghiKq}>{formThan}</div>}
+          {formThan && <div hidden={xemPa && ghiKq}>{formHien !== 'xac-nhan' && kyDaGhi}{formThan}</div>}
           {(!formHien || (xemPa && ghiKq)) && <>
+            {/* Head phải thấy lý do xin kết thúc ngay khi mở thẻ; người gửi thấy việc đang chờ. */}
+            {theKt && <div className="pb-1 pt-2.5">{vw.canApprove && iv.yeuCau?.id === theKt.id ? <TheYeuCau gon yc={iv.yeuCau} onXong={lamMoi} />
+              : <p className="cho-xoa m-0 w-full"><span className="min-w-0 whitespace-pre-line"><b>{t('Chờ Head duyệt')}</b> · {t('Kết thúc PA')} · {theKt.lyDo}</span>
+                {theKt.cuaToi && <span className="phai"><RutLai id={theKt.id} onXong={lamMoi} /></span>}</p>}</div>}
             {theXoa && vw.canApprove && <div className="pt-2.5"><TheYeuCau gon yc={theXoa} onXong={lamMoi} /></div>}
             {vw.canApprove && iv.yeuCau && (iv.yeuCau.loai === 'de_xuat_pa' || iv.yeuCau.loai === 'giu_pa_gv') && <div className="pt-2.5"><TheYeuCau gon yc={iv.yeuCau} onXong={lamMoi} /></div>}
             <div className="pt-1"><DongDoiPa iv={iv} data={data} ngan={ngan} onDoi={lamMoi} onViet={vietLai} /></div>
             {fld}{laTutor && fGan && <KetQuaDaGhi ds={ketQua.filter((f: any) => f.interventionId === iv.id && f.outcome)} fGan={fGan} homNay={homNay} ngan={ngan} ct={data.chuongTrinh ?? null}
-              onSua={(id) => setForm({ suaKq: id })} lamMoi={lamMoi} />}{nhatKy}
+              onSua={(id) => setForm({ suaKq: id })} lamMoi={lamMoi} />}{kyDaGhi}{nhatKy}
             {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
             {choDuyet && !(vw.canApprove && iv.yeuCau) && (
               <p className="m-0 text-xs text-slate-400">{t('Chờ Head trả lời{x}', { x: iv.approvalDue ? t(' · hạn {ngan}', { ngan: ngan(iv.approvalDue) }) : '' })}</p>
             )}
             {iv.approvalNote && <p className="m-0 border-l pl-3 text-xs text-slate-300" style={{ borderColor: 'var(--line)' }}>{t('Head{x}: {approvalNote}', { x: iv.approvedBy ? ` (${iv.approvedBy})` : '', approvalNote: iv.approvalNote })}</p>}
             <DongXinYKien x={iv.xinYKien} ngan={ngan} />
-            {theKt && (vw.canApprove && iv.yeuCau?.id === theKt.id ? <TheYeuCau gon yc={iv.yeuCau} onXong={lamMoi} />
-              : <p className="cho-xoa m-0 w-full"><span className="min-w-0 whitespace-pre-line"><b>{t('Chờ Head duyệt')}</b> · {t('Kết thúc PA')} · {theKt.lyDo}</span>
-                {theKt.cuaToi && <span className="phai"><RutLai id={theKt.id} onXong={lamMoi} /></span>}</p>)}
             {iv.kind === 'bo_tro' && data.boTro?.chung && data.boTro.mon.length > 1 && <p className="m-0 text-xs text-slate-400">{t('PA chung · {x}', { x: data.boTro.mon.map((m) => m.tenMon).join(', ') })}</p>}
             {(thayCho || thayBang) && <p className="m-0 text-xs text-slate-400">{[thayCho && t('Thay cho: {tenPA}', { tenPA: tenCua(thayCho) }), thayBang && t('Được thay bằng: {tenPA}', { tenPA: tenCua(thayBang) })].filter(Boolean).join(' · ')}</p>}
           </>}
@@ -1310,8 +1315,44 @@ function KetQuaDaGhi({ ds, fGan, homNay, ngan, ct, onSua, lamMoi }: { ds: any[];
   );
 }
 
-/** TU2: "a / b buổi" (b trống → "a buổi"). */
-const abBuoi = (a: number, b: number | null | undefined) => (b != null ? t('{a} / {b} buổi', { a, b }) : t('{n} buổi', { n: a }));
+/** Kỳ của một lần ghi kết quả. */
+const kyCuaLanGhi = (f: any, homNay: string): string | null => (f ? (f.cycleDue ? kyGhiKetQua(f.cycleDue, homNay, f.ky) : tuanLich(f.observedOn, homNay)) : null);
+/** Chữ có nhãn mẫu thành hàng của bảng; chữ cũ không nhãn mang tên ô (không có tên thì một ô). */
+const hangMau = (chu: string | null | undefined, mau: Mau, ten: string | null = null): [string | null, ReactNode][] => tachMau(dichDu(chu ?? ''), mau).map(([n, x]) => [n ? dich(n) : ten, <ChuNhe chu={x} />]);
+
+/** Bảng hai cột có đường kẻ (khung v75 `.a-bb`): nhãn trên nền nhạt, chữ bên phải. */
+function BangMau({ hang }: { hang: readonly (readonly [string | null, ReactNode])[] }) {
+  return hang.length === 0 ? null : <dl className="bang-mau">{hang.map(([n, x], i) => <Fragment key={i}>{n && <dt>{n}</dt>}<dd className={n ? undefined : 'ca-hang'}>{x}</dd></Fragment>)}</dl>;
+}
+
+const SO_KY_HIEN = 3;
+/** Các kỳ đã ghi của PA trong thẻ (khung v75), cũ trước mới sau; nhiều hơn ba thì gập kỳ cũ. PA Tutor dùng `KetQuaDaGhi` (có dòng tutor). */
+function KyDaGhi({ ds, homNay, ngan, toi, onSua, lamMoi }: { ds: any[]; homNay: string; ngan: (d: string | null | undefined) => string; toi: number | null; /** Không có = chỉ đọc. */ onSua?: (id: number) => void; lamMoi: () => void }) {
+  const [het, setHet] = useState(false);
+  const hien = [...ds].reverse().slice(het ? 0 : -SO_KY_HIEN), an = ds.length - hien.length;
+  return <>
+    {an > 0 && <button type="button" className="link-nho mt-3 min-h-[44px] sm:min-h-0" onClick={() => setHet(true)}>{t('Xem thêm {n}', { n: an })}</button>}
+    {hien.map((f) => {
+      const chu: [string, string | null, string][] = [[f.id, f.note, 'note'], [f.id, f.remainingIssue, 'remaining_issue'], [f.id, f.decisionNote, 'decision_note']];
+      return (
+        <section key={f.id} className="ky-da-ghi" data-ky-da-ghi={f.id}>
+          <div className="ky-dau"><b>{kyCuaLanGhi(f, homNay)}</b><span>{dich(outcomeLabelFor(f.outcome))}</span>
+            {f.nextStep && <span>{dich(NEXT_STEP_LABEL[f.nextStep as keyof typeof NEXT_STEP_LABEL] ?? f.nextStep)}</span>}
+            {onSua && <span className="nut">{f.suaDuoc && f.nextStep && <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => onSua(f.id)}>{t('Sửa')}</button>}<NutXoaKetQua f={f} onXong={lamMoi} chiNut nho /></span>}
+          </div>
+          <BangMau hang={[...hangMau(f.noiDungKy, MAU_NOI_DUNG_PA, t('Nội dung')), ...hangMau(f.note, MAU_KET_QUA_PA, t('Nhận xét')),
+            ...((f.bai ?? []) as DongBai[]).map((b): [string, ReactNode] => [b.bai || t('Bài đã làm'), b.kq || '–']),
+            ...(f.remainingIssue ? [[t('Còn tồn / Ghi chú'), <ChuNhe chu={f.remainingIssue} />] as [string, ReactNode]] : []),
+            ...(f.decisionNote ? [[f.nextStep === 'ask_manager' ? t('Cần Head giúp gì') : t('Lý do'), <ChuNhe chu={f.decisionNote} />] as [string, ReactNode]] : [])]} />
+          {chu.map(([id, x, cot]) => <p key={cot} className="m-0 mt-1 whitespace-pre-line text-[13px] empty:hidden"><ChuDich anGoc chu={x} nguon={{ bang: 'case_followups', id: Number(id), cot }} /></p>)}
+          <p className="m-0 mt-1.5 text-[13px] text-slate-400">{[f.soBuoi != null ? abBuoi(f.soBuoi, f.buoiDuKien) : null, f.observerName ? `${t('{ten} ghi', { ten: f.observerName })} ${ngan(f.observedOn)}` : ngan(f.observedOn),
+            f.nguoiDay ? t('Người dạy: {nguoiDay}', { nguoiDay: f.nguoiDay }) : null].filter(Boolean).join(' · ')}</p>
+          {f.theXoa && <p className="m-0 mt-1 flex flex-wrap items-center gap-2 text-[13px]"><b className="text-soon">{t('Chờ Head duyệt xoá')}</b><span className="text-slate-400">{t('gửi {ngay}', { ngay: ngayNgan(f.theXoa.taoLuc) })}</span>{f.theXoa.nguoiXinId === toi && <RutLai id={f.theXoa.id} onXong={lamMoi} />}</p>}
+        </section>
+      );
+    })}
+  </>;
+}
 
 /** Thẻ gập: đề xuất đổi PA đang chờ vẫn thấy ("Chờ duyệt đổi PA → …") — mở thẻ thấy đủ + Rút. */
 function DongDoiPaGon({ iv, ngan, onViet }: { iv: any; data: CaseDetail; ngan: (d: string | null | undefined) => string; onDoi: () => void; onViet?: () => void }) {
@@ -1338,7 +1379,7 @@ function VietLaiPa({ onViet }: { onViet?: () => void }) {
  */
 function KetThucSom({ iv, duyetDuoc, onThoi, onXong }: { iv: any; duyetDuoc: boolean; onThoi: () => void; onXong: () => void }) {
   const toast = useToast();
-  const [lyDo, setLyDo] = useState('');
+  const [lyDo, setLyDo, daLuuLyDo] = useNhap(`ket-thuc-som:${iv.id}`, '');
   const [thu, setThu] = useState(false);
   const [busy, setBusy] = useState(false);
   const ngan = lyDo.trim().length < LY_DO_KET_THUC_PA_TOI_THIEU;
@@ -1351,12 +1392,13 @@ function KetThucSom({ iv, duyetDuoc, onThoi, onXong }: { iv: any; duyetDuoc: boo
     setBusy(true);
     try {
       const ct = await api.post<CaseDetail>(`/interventions/${iv.id}/ket-thuc`, { lyDo: lyDo.trim() });
+      daLuuLyDo(lyDo);
       const the = (ct.interventions ?? []).find((x: any) => x.id === iv.id)?.theKetThuc as { id: number; cuaToi: boolean } | null | undefined;
       if (the) {
         lamMoi();
         if (!the.cuaToi) toast.push('ok', t('Đã gửi Head duyệt'), { key });   // nối lý do vào thẻ người khác đã gửi: chỉ người gửi rút được
         else toast.hoanTac(t('Đã gửi Head duyệt'), async () => {
-          try { await api.post(`/yeu-cau/${the.id}/rut`); lamMoi(); toast.push('ok', t('Đã rút yêu cầu'), { key }); }
+          try { await api.post(`/yeu-cau/${the.id}/rut`); traLaiO(`ket-thuc-som:${iv.id}`, lyDo); lamMoi(); toast.push('ok', t('Đã rút yêu cầu'), { key }); }
           catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
         }, { key });
         onXong();
@@ -1366,7 +1408,7 @@ function KetThucSom({ iv, duyetDuoc, onThoi, onXong }: { iv: any; duyetDuoc: boo
       toast.hoanTac(t('Đã kết thúc PA'), async () => {
         try {
           await api.post(`/interventions/${iv.id}/hoan-tac-ket-thuc`);
-          lamMoi(); toast.push('ok', t('Đã mở lại PA'), { key });
+          traLaiO(`ket-thuc-som:${iv.id}`, lyDo); lamMoi(); toast.push('ok', t('Đã mở lại PA'), { key });
         } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
       }, { key });
       onXong();

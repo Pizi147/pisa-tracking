@@ -60,6 +60,8 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       if (n === 15 && /(^|\s)(\.lsc|\.lsc-moc > \.lsc-duoi)$/.test(m[1].trim())) continue;
       /* Vi phạm bốn tầng (Đợt 40b, khung v75 màn 6, 7, chủ SP duyệt 26/12, N506): dòng và tên tầng 15, tầng Cần xử lý 18, bậc nay 22. Chỉ lớp `vp4-`. */
       if ([15, 18, 22].includes(n) && m[1].split(',').every((x) => /\.vp4-/.test(x))) continue;
+      /* Kết quả PA (Đợt 39b-5, khung v75 màn 4, chủ SP duyệt 26/12): bảng nội dung và đầu kỳ 15. Chỉ `.bang-mau`, `.ky-dau`. */
+      if (n === 15 && /(^|\s)\.(bang-mau|ky-dau)$/.test(m[1].trim())) continue;
       if (ngoai(n)) hong.push(`index.css ${m[1].trim().slice(-40)} ${n}px`);
     }
     assert(hong.length === 0, tom(hong));

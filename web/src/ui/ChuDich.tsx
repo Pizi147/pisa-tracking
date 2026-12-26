@@ -31,9 +31,10 @@ const NUT = "link relative ml-1.5 appearance-none border-0 bg-transparent p-0 te
  * `anGoc`: chỗ đã có chữ gốc ngay cạnh (ô nhập) — chỉ in nút, và bản dịch khi đã dịch. `doan` (N187): phần GV ghi trong một đoạn máy lập sẵn — một phần
  * khác ngôn ngữ giao diện cũng hiện nút (cả đoạn có khung chữ Việt của máy thì đoán ra "vi"). `ngoac`: chữ trích (nhận xét, ghi chú) — “ ” bọc chữ, nút Dịch đứng ngoài ngoặc.
  */
-export function ChuDich({ chu, nguon, anGoc = false, doan, ngoac = false }: { chu: string | null | undefined; nguon: NguonDich | null | undefined; anGoc?: boolean; doan?: readonly string[]; ngoac?: boolean }) {
+export function ChuDich({ chu, nguon, anGoc = false, doan, ngoac: coNgoac = false }: { chu: string | null | undefined; nguon: NguonDich | null | undefined; anGoc?: boolean; doan?: readonly string[]; ngoac?: boolean }) {
   const { session } = useSession();
   const goc = chu ?? '';
+  const ngoac = coNgoac && !goc.includes('\n');   // chữ nhiều dòng vẽ thành khối: dấu “ ” rơi thành dòng riêng
   const khoa = nguon ? khoaCua(nguon, goc) : '';
   const [xemDich, setXemDich] = useState(false);
   const [dang, setDang] = useState(false);

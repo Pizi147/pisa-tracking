@@ -414,7 +414,8 @@ export async function runPrHk2Tests(t: YThucTestKit) {
     const s = doc('web/src/modules/cases/CapNhatTuan.tsx');
     /* OV-12e (mockup panel v3 §5): tên PA ở dòng 2 đầu panel (`dauViec` ngữ cảnh), hạn là chip ở dòng 1 — dòng 2 xuống dòng tự nhiên (flex-wrap, không cắt). */
     /* CV-LOI (CV-14): chip hạn là hạn Mini Test khi PA còn chờ Mini Test, không thì hạn cập nhật PA. */
-    assert(/dau=\{dauViec\(\{[\s\S]{0,240}ChipHan loai="cap-nhat-pa"[\s\S]{0,120}ngCanh: ngCanh \?\? tenPa/.test(s), 'không thấy tên PA ở đầu panel v3');
+    /* Đợt 39b-5 (khung v75): hạn PA ở đầu thẻ PA, form không lặp; chip hạn Mini Test vẫn ở đầu form. */
+    assert(/dau=\{dauViec\(\{[^}]*ngCanh: ngCanh \?\? tenPa/.test(s) && /ChipHan loai="mini-test"/.test(s), 'không thấy tên PA ở đầu panel v3');
     const kpDau = doc('web/src/ui/KhungPanel.tsx');
     assert(/<p className="m-0 (-ml-5 )?flex flex-wrap items-(?:baseline|center)/.test(kpDau) && !/dau\.dong2[\s\S]{0,200}truncate/.test(kpDau), 'dòng 2 đầu panel v3 phải xuống dòng, không cắt');
     const kp = /\{ngCanh && <div className="([^"]*)"/.exec(doc('web/src/ui/KhungPanel.tsx'));
