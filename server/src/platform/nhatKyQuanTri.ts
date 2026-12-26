@@ -83,6 +83,8 @@ const LA_CHUONG_TRINH = new Set(['programmes', 'routes']);
 const tenTruongCua = (k: string, entity: string): string => (k === 'status' && LA_CHUONG_TRINH.has(entity) ? 'Còn dùng' : tenTruong(k));
 export function giaTriDoc(k: string, v: string | null, entity: string): string | null {
   if (v === null) return null;
+  if (k === 'nguongDat' && Number(v) === 0) return null;   // Đợt 50a: không có Test thì không có Đạt từ
+  if (k === 'lapMoiTuan' && v === '0') return 'Không có Test';
   if (k === 'nguongDat') { const n = Number(v); return Number.isFinite(n) ? `${Math.round(n <= 1 ? n * 100 : n)} %` : v; }
   if (k === 'status' && LA_CHUONG_TRINH.has(entity)) return v === 'active' ? 'Có' : v === 'inactive' ? 'Không' : v;
   if (k === 'bat') return v === 'true' ? 'Có' : v === 'false' ? 'Không' : v;

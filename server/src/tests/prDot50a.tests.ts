@@ -6,7 +6,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot50aTests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t as any;
-  const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, voiXacNhan }: any = await import('../platform/nguCanhRequest.ts');
   const classes: any = await import('../classes/classes.ts');
   const keHoach: any = await import('../keHoach/keHoachTest.ts');
   const diemTheoLuot: any = await import('../cham/diemTheoLuot.ts');
@@ -20,11 +20,34 @@ export async function runPrDot50aTests(t: YThucTestKit) {
   const phoiHop: any = await import('../yThuc/phoiHop.ts');
   const hanhTrinh: any = await import('../students/hanhTrinh.ts');
   const { diemTuStanding }: any = await import('../worklist/diemDong.ts');
+  const sysconfig: any = await import('../platform/sysconfig.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const week: any = await import('../platform/week.ts');
+  const { emailThu } = await import('../seed/emailThu.ts');
   console.log('\nĐỢT 50a — chương trình không có Test, môn tự đặt');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); clearScoringModeCache(); } };
+
+  const loi = (fn: () => unknown): any => { try { fn(); } catch (e: any) { return e; } return null; };
+  const bang = (a: unknown, b: unknown, m: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+  const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  const T2 = week.mondayOf(TODAY) as string;
+  /** Chương trình thử: không Test, môn Toán (tự đặt) + Listening, liên tục. */
+  const TOAN = { code: 'TOAN', name: 'Toán tư duy', skills: ['Toán', 'listening'], weeks: null, lapMoiTuan: 0, status: 'active', taoMoi: true };
+  const ct = (code: string) => sysconfig.listProgrammes(P.admin).find((r: any) => r.code === code);
+  const taoCt = (x: Record<string, unknown> = {}) => { sysconfig.saveProgramme(P.admin, { ...TOAN, ...x }); xoaNho(); return ct((x.code as string) ?? 'TOAN'); };
+  /** Lớp của chương trình `code`, khai giảng `tuan` tuần trước (mặc định 2). */
+  const taoLop = (code = 'TOAN', so = '01', tuan = 2, slots: unknown[] = []) => {
+    const r = intake.taoLopVaPhanCong(P.mbManager, { branchId: MB, chuongTrinh: code, so, startPeriodId: week.ensurePeriod(addDays(T2, -7 * tuan)).id, slots });
+    xoaNho(); return r as { id: number; code: string };
+  };
+  const themHv = (lop: number, ten: string): number => {
+    const r = intake.commitIntake(P.admin, { classId: lop, taoViec: false, rows: [{ fullName: ten, startWeek: T2, email: emailThu(), dob: '2012-01-01' }] });
+    assert(r.added === 1, `thêm ${ten}: ${JSON.stringify(r.failed)}`);
+    xoaNho(); return r.studentIds[0];
+  };
 
   /* ---------------------------------------------------------------- 50a-0 · mốc so
    * `PISA_MOC_50A0=<tệp>`: tệp chưa có → ghi bản chuẩn (chạy ở mã TRƯỚC khi sửa); có rồi → so từng byte. Không đặt biến: chỉ soi lớp cũ không
@@ -63,7 +86,6 @@ export async function runPrDot50aTests(t: YThucTestKit) {
 
   /* ---------------------------------------------------------------- 50a-1 · hàm chung */
   check('50a-1 · Đạt từ 0 = chỉ có điểm: không đạt / chưa đạt, không SOS; môn tự đặt đọc đúng tên; 0 môn = không chia môn', () => {
-    const bang = (a: unknown, b: unknown, m: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)}`);
     bang(d.ratioResult(18, 25, 0), { outcome: 'chi-diem', ratio: 0.72 }, 'ngưỡng 0');
     bang(d.ratioResult(0, 25, 0), { outcome: 'chi-diem', ratio: 0 }, 'ngưỡng 0, 0 điểm');
     assert(d.ratioResult(18, 25, 0.7).outcome === 'pass' && d.ratioResult(null, 25, 0).outcome === 'missing', 'ngưỡng 70 % / thiếu điểm');
@@ -114,5 +136,49 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     const e = ((): any => { try { cauHinh.luuBand(P.admin, 'nguong-thuong', { giaTri: { ...cauHinh.xemBand(P.admin, 'nguong-thuong').v, len: 70 }, tuPhienBan: 0 }); return null; } catch (x) { return x; } })();
     assert(e?.status === 400 && /70 %/.test(e.message), `ngưỡng nhỏ nhất: ${e?.message}`);
     assert(regular.nguongDatLop(null, 'PET') === 0, 'lượt không lớp của chương trình không Test');
+  }));
+
+  /* ---------------------------------------------------------------- 50a-3 · tạo và sửa chương trình */
+  check('50a-3 · tạo chương trình không Test (môn tự đặt, 0 môn, có / không số tuần), lớp chụp đúng; sai → 400 đúng ô; bật Test phải chọn Đạt từ', thu(() => {
+    const c = taoCt();
+    assert(c.lapMoiTuan === 0 && c.weeks === null && c.nguongDat === 0 && !c.checkpoints.length, JSON.stringify(c));
+    bang(c.skills, ['m:Toán', 'listening'], 'môn');
+    const lop = one('SELECT * FROM classes WHERE id = ?', taoLop().id);
+    assert(lop.code === 'MB TOAN 01' && lop.moc_lap === 0 && lop.nguong_dat === 0 && lop.so_tuan === null && lop.tuan_cuoi_khoa === null, JSON.stringify(lop));
+    bang(all('SELECT skill FROM class_skills WHERE class_id = ? ORDER BY id', lop.id).map((r) => r.skill), ['m:Toán', 'listening'], 'môn của lớp');
+    /* 0 môn, 12 tuần. */
+    const v = taoCt({ code: 'VAN9', name: 'Ôn vào 10', skills: [], weeks: 12 });
+    assert(v.weeks === 12 && v.lapMoiTuan === 0 && !v.checkpoints.length, JSON.stringify(v));
+    bang(v.skills, ['tong_hop'], '0 môn');
+    const lv = one('SELECT * FROM classes WHERE id = ?', taoLop('VAN9').id);
+    assert(lv.so_tuan === 12 && lv.moc_lap === 0 && lv.tuan_cuoi_khoa === null && lv.nguong_dat === 0, JSON.stringify(lv));
+    for (const [mon, vi] of [[['Toán', 'toán'], 'trùng hoa thường'], [['Listening', 'listening'], 'trùng môn chuẩn'], [['a,b'], 'dấu phẩy'], [['a:b'], 'hai chấm'], [['x'.repeat(21)], 'quá dài'], [['  '], 'trống'], [['a\nb'], 'xuống dòng'], [[5], 'không phải chữ']] as const) {
+      const e = loi(() => taoCt({ code: 'SAI', skills: mon }));
+      assert(e?.status === 400 && e.details?.o === 'mon', `${vi}: ${e?.status} ${e?.message}`);
+    }
+    bang(taoCt({ code: 'T2', skills: [' reading ', 'WRITING', 'm:Lý', '  Hoá  '] }).skills, ['reading', 'writing', 'm:Lý', 'm:Hoá'], 'môn chuẩn + gọt khoảng trắng');
+    /* Chương trình CÓ Test: chưa nhận môn tự đặt (50b). */
+    assert(loi(() => taoCt({ code: 'P8', lapMoiTuan: 6, nguongDat: 70 }))?.details?.o === 'mon', 'chương trình có Test nhận môn tự đặt');
+    /* Chưa có lớp: bật Test phải gửi Đạt từ; tắt Test thì Đạt từ về 0 và bỏ mốc. */
+    const sua = (x: Record<string, unknown>) => () => { sysconfig.saveProgramme(P.admin, { code: 'T2', name: 'Thử', status: 'active', ...x }); xoaNho(); };
+    assert(loi(sua({ weeks: 10, finalWeek: 10, skills: ['reading'] }))?.details?.o === 'nguong', 'bật Test không Đạt từ');
+    sua({ weeks: 10, finalWeek: 10, skills: ['reading'], nguongDat: 60, lapMoiTuan: null })();
+    assert(ct('T2').nguongDat === 60 && ct('T2').lapMoiTuan === null && ct('T2').checkpoints.length === 1, JSON.stringify(ct('T2')));
+    sua({ weeks: 10, lapMoiTuan: 0 })();
+    assert(ct('T2').nguongDat === 0 && ct('T2').weeks === 10 && ct('T2').lapMoiTuan === 0 && !ct('T2').checkpoints.length, JSON.stringify(ct('T2')));
+    sua({ name: 'Thử 2' })();
+    assert(ct('T2').name === 'Thử 2' && ct('T2').lapMoiTuan === 0 && ct('T2').weeks === 10 && ct('T2').nguongDat === 0, `chỉ đổi tên: ${JSON.stringify(ct('T2'))}`);
+    /* Đã có lớp: đổi tên, môn (áp mọi lớp, hỏi trước); số tuần, Đạt từ, Mốc Test giữ. */
+    const suaV = (x: Record<string, unknown>) => () => { voiXacNhan(() => sysconfig.saveProgramme(P.admin, { code: 'VAN9', name: 'Ôn 10', status: 'active', ...x })); xoaNho(); };
+    suaV({ weeks: null, nguongDat: 70 })();
+    assert(ct('VAN9').weeks === 12 && ct('VAN9').nguongDat === 0 && ct('VAN9').lapMoiTuan === 0 && !ct('VAN9').checkpoints.length && ct('VAN9').name === 'Ôn 10', JSON.stringify(ct('VAN9')));
+    assert(loi(suaV({ lapMoiTuan: 6 }))?.details?.o === 'moc', 'có lớp mà bật được Test');
+    assert(loi(() => sysconfig.saveProgramme(P.admin, { code: 'VAN9', name: 'Ôn 10', skills: ['Văn'] }))?.status === 409, 'đổi môn có lớp phải hỏi');
+    suaV({ skills: ['Văn'] })();
+    bang(ct('VAN9').skills, ['m:Văn'], 'đổi môn');
+    bang(all('SELECT skill FROM class_skills WHERE class_id = ?', lv.id).map((r) => r.skill), ['m:Văn'], 'môn áp lớp đang chạy');
+    suaV({ skills: [] })();
+    bang(ct('VAN9').skills, ['tong_hop'], 'về 0 môn');
+    assert(loi(() => sysconfig.saveProgramme(P.mbManager, TOAN))?.status === 403, 'Head tạo được');
   }));
 }

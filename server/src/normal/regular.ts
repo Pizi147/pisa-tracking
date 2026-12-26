@@ -53,7 +53,7 @@ export type ProgrammeInfo = {
   checkpoints: { kind: AttemptKind; studyWeek: number }[];
   /** OV-6b1: đạt từ (0.7 = 70 %) — chỉ chương trình đúng/tổng; null với FT. Chép vào lớp lúc tạo (`mocChupVaoLop`). */
   nguongDat: number | null;
-  /** OV-6b2: chương trình liên tục — Checkpoint mỗi n tuần; null = có số tuần. Chép vào lớp lúc tạo (`classes.moc_lap`). */
+  /** OV-6b2: chương trình liên tục — Checkpoint mỗi n tuần; null = có số tuần; 0 = không có Test (Đợt 50a, `weeks` có hoặc trống). Chép vào lớp lúc tạo (`classes.moc_lap`). */
   lapMoiTuan: number | null;
 };
 
@@ -125,7 +125,7 @@ export const boMonBanGiaoCt = (ct: string | null | undefined, monDangKy?: string
  */
 export function mocChupVaoLop(code: string | null | undefined, route: string | null | undefined): {
   so_tuan: number | null; tuan_giua_khoa: number | null; tuan_cuoi_khoa: number | null; lich_mt: string | null; nguong_dat: number | null;
-  /** OV-6b2: Checkpoint mỗi n tuần (lớp liên tục). */
+  /** OV-6b2: Checkpoint mỗi n tuần (lớp liên tục); 0 = lớp không có Test. */
   moc_lap: number | null;
 } {
   const prog = programmeByCode(code);
@@ -135,7 +135,7 @@ export function mocChupVaoLop(code: string | null | undefined, route: string | n
     so_tuan: coTuan ? prog!.weeks : null, tuan_giua_khoa: coTuan ? moc('progress') : null, tuan_cuoi_khoa: coTuan ? moc('final') : null,
     lich_mt: code === 'FT' ? JSON.stringify(lichMtCua(null, route ?? 'LT1')) : null,
     nguong_dat: prog?.scoringMode === 'ratio' ? prog.nguongDat ?? RATIO_PASS_THRESHOLD : null,
-    moc_lap: prog?.scoringMode === 'ratio' && !prog.weeks ? prog.lapMoiTuan : null,
+    moc_lap: prog?.scoringMode !== 'ratio' ? null : prog.lapMoiTuan === 0 ? 0 : !prog.weeks ? prog.lapMoiTuan : null,   // Đợt 50a: 0 = không có Test, kể cả khi có số tuần
   };
 }
 

@@ -186,6 +186,17 @@ export const oChuanMon = (o: string) => LEGACY_REGULAR_SKILL_MAP[o] ?? o;
 const oChuan = oChuanMon;       // prep_writing → writing, pronunciation → speaking
 /** Đợt 50a: môn Quản trị tự đặt tên — khoá `m:<tên>` (vd `m:Toán`) lưu thẳng cột `skill`; tên hiện = phần sau `m:`. */
 export const laMonRieng = (k: string): boolean => k.startsWith('m:');
+/**
+ * Đợt 50a: chữ Quản trị gõ ở ô Môn → khoá lưu. Trùng tên / mã môn chuẩn (không kể hoa thường) → khoá chuẩn; còn lại → `m:<tên>`. Tên 1–20 ký tự, không
+ * `,` `|` `:` `"` hay xuống dòng (các dấu này ngăn khoá ở nơi khác). null = tên không hợp lệ. Nhận cả khoá `m:…` gửi lại nguyên.
+ */
+export function khoaMonNhap(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const ten = (laMonRieng(v) ? v.slice(2) : v).normalize('NFC').trim();
+  if (!ten || ten.length > 20 || /[,|:"\r\n]/.test(ten)) return null;
+  const thuong = ten.toLowerCase();
+  return MON_CHON.find((k) => k === thuong || TEN_CHUNG[k].toLowerCase() === thuong) ?? `m:${ten}`;
+}
 /** MH2: MỘT nơi ra tên môn. `ct` = mã chương trình của lớp/lộ trình (null = không rõ → tên chung). */
 export function tenMon(ct: string | null | undefined, o: string): string {
   const k = oChuan(o);
