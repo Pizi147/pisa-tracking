@@ -70,3 +70,14 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - Nâng trần lượt mạng 8 thao tác (1 đến 4 lượt) vì báo thêm cho người theo dõi việc chính.
 - 41c: việc của HV đã chuyển khỏi lớp chỉ ở trang Công việc, không vào cột lớp cũ.
 - 41c: ở 1280, mở cột Công việc thì bảng HV cuộn ngang; 42b làm lại bảng theo khung.
+
+## 27/12, Đợt 41c, 50b-2, 40a-2
+
+- **Hỏi chủ SP:** chương trình mới tạo ở Quản trị, bài giữa trượt có tự mở Case không (nay chỉ FOU, BE, ELE).
+- **Hỏi chủ SP:** lớp đặt tên bài riêng vẫn thấy "Báo cáo PH Progress / Final", vì Admin gom nhiều lớp theo tên này. Có đổi theo tên bài của lớp không.
+- **Hỏi chủ SP:** người kiêm Head và CX: cột việc ở Hồ sơ Lớp hiện việc học thuật của GV, trang Công việc › Tất cả vẫn ẩn (luật CX 03/12). Có cho hiện cả ở Công việc không.
+- Sửa bài khi lớp đang chạy: lớp đã qua tuần của bài thì giữ tuần cũ, không nhận bài mới; đang chặn đảo thứ tự bài cũ và bỏ bài cuối; lớp đã có điểm bài đó thì giữ tên cũ.
+- Hai người cùng sửa một chương trình: người lưu sau phải tải lại, không đè.
+- HV đang Tạm dừng lúc thêm bài thì khi học lại không có bài đó, Head xếp tay, như đổi mốc lớp nay.
+- Xoá kỹ năng ở hộp chấm có Hoàn tác 10 giây; "Xoá Writing" xoá cả Task 1 và Task 2.
+- Nút Vắng ở lưới chỉ ghi "Vắng"; tuần dời tới hiện khi rê chuột và ở dòng báo sau khi bấm.
