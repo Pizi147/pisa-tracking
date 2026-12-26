@@ -1743,6 +1743,8 @@ api.get('/violations/similar', requireAuth, wrap((req) => {
     defaultSkill: violationSvc.defaultSkillFor(p, lop),
     /* PR-F (F1): form ghi có nút "Lưu và xử lý" khi người ghi là GVCN của em. */
     laGvcn: gvcn === p.userId,
+    /* Đợt 40b: ô "Đề xuất nâng bậc" chỉ cho người không tự quyết được bậc. */
+    deXuatDuoc: !accessSvc.canManageDiscipline(p, studentId),
     /* K5-47: form chọn môn theo chương trình lớp em đang học (`monViPham`). */
     chuongTrinh: lop ? regularSvc.programmeOfClass(lop)?.code ?? null : null,
   };
@@ -1754,6 +1756,7 @@ api.post('/violations', requireAuth, wrap((req) => {
   return violationSvc.recordViolation(principalOf(req), {
     studentId: toInt(b.studentId) ?? 0, category: b.category, categories: Array.isArray(b.categories) ? b.categories : undefined, skills: Array.isArray(b.skills) ? b.skills : undefined, ten: b.ten ?? null, description: b.description, occurredOn: b.occurredOn ?? null,
     skill: 'skill' in b ? (b.skill ?? null) : undefined, idempotencyKey: b.idempotencyKey ?? null, cycleId: toInt(b.cycleId) ?? null,
+    deXuatNangBac: b.deXuatNangBac === true,
   });
 }));
 /** PR-LUI-a1: một vi phạm cho nhiều học viên (≤ 8 mỗi lô) HOẶC nhiều vi phạm cho một học viên. Cả lần lưu một giao dịch (Đợt 28d); lỗi từng em trả về `loi`. */
@@ -1764,6 +1767,7 @@ api.post('/violations/nhieu', requireAuth, wrap((req) => {
   return violationSvc.recordViolations(principalOf(req), {
     studentIds: Array.isArray(b.studentIds) ? b.studentIds.map((x: unknown) => toInt(x) ?? 0) : [],
     lines: Array.isArray(b.lines) ? b.lines : [], moTaRieng: b.moTaRieng ?? null, idempotencyKey: String(b.idempotencyKey ?? ''), cycleId: toInt(b.cycleId) ?? null,
+    deXuatNangBac: b.deXuatNangBac === true,
   });
 }));
 /** LG-12: GVCN "Không xử lý" vi phạm được yêu cầu (lý do ≥ 8 ký tự, gửi người ghi) · Hoàn tác. Quyền như Xác nhận xử lý. */
@@ -1805,6 +1809,7 @@ api.patch('/violations/:id', requireAuth, wrap((req) => {
     categories: Array.isArray(b.categories) ? b.categories : undefined, skills: Array.isArray(b.skills) ? b.skills : undefined,
     occurredOn: 'occurredOn' in b ? (b.occurredOn ?? null) : undefined, chiNhac: typeof b.chiNhac === 'boolean' ? b.chiNhac : undefined,
     capNhatLuc: typeof b.capNhatLuc === 'string' ? b.capNhatLuc : undefined,   // N205 A04: phiên bản lúc mở form — lệch → 409
+    deXuatNangBac: typeof b.deXuatNangBac === 'boolean' ? b.deXuatNangBac : undefined,
   });
 }));
 /** XOÁ THẲNG (rulebook v3, V11′–V14′): không lý do, không "đánh dấu không chính xác". Trả số biện pháp đã bị gỡ vi phạm này. */

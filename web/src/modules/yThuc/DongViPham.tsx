@@ -22,8 +22,11 @@ export function DsViPham({ id, children }: { id?: string; children: ReactNode })
 
 /** N451: đã ghi nhận quá 15 ngày — GVCN thấy ở form Xử lý, TVV thấy ở việc Trao đổi với PH. */
 export const NhanQuaCu = () => <span className="vp-cu">{t('Quá cũ')}</span>;
-/** Nhãn ngay sau tên: Nhắc nhở · Quá cũ. */
-export const nhanVp = (v: { chiNhac?: boolean; quaCu?: boolean }) => (v.chiNhac || v.quaCu ? <>{v.chiNhac && t('Nhắc nhở')} {v.quaCu && <NhanQuaCu />}</> : undefined);
+/** Đợt 40b (N479): người ghi đề xuất, GVCN quyết. */
+export const NhanDeXuat = () => <span className="vp-kn inline-block whitespace-nowrap">{t('Đề xuất nâng bậc')}</span>;
+/** Nhãn ngay sau tên: Nhắc nhở · Quá cũ · Đề xuất nâng bậc. */
+export const nhanVp = (v: { chiNhac?: boolean; quaCu?: boolean; deXuatNangBac?: boolean }) => (v.chiNhac || v.quaCu || v.deXuatNangBac
+  ? <>{v.chiNhac && t('Nhắc nhở')} {v.quaCu && <NhanQuaCu />} {v.deXuatNangBac && <NhanDeXuat />}</> : undefined);
 
 /** Hàng tiêu đề nhóm trong khung (vd "Chờ quyết 3"); `cho`: nhóm còn phải làm. */
 export function NhomViPham({ ten, so, cho }: { ten: string; so: number; cho?: boolean }) {

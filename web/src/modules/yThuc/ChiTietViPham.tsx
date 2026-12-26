@@ -11,6 +11,8 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import type { DongThoiGianYt } from './kieu.ts';
+import { NhanDeXuat } from './DongViPham.tsx';
+import { NutKhoiPhucRut } from './DongYt31.tsx';
 import { DaiChoGvSua, DaiDaLam, HOAN_TAC_MS, KhoiTraLai, guiTraLai, hoanTacTraLai, rutTraLai, type TraLaiMo } from './TraLai.tsx';
 
 export type ViolationDetail = {
@@ -19,11 +21,11 @@ export type ViolationDetail = {
   /** N82: mọi nhóm / kỹ năng (`category` / `skill` = giá trị đầu). */ categories: string[]; skills: string[];
   /** TINH-HINH: "Chỉ nhắc nhở". */ chiNhac?: boolean;
   /** N205 A04: phiên bản (`updatedAt ?? createdAt`) gửi kèm khi sửa. */ createdAt: string; updatedAt: string | null;
-  canEdit: boolean; attachmentCount: number;
+  canEdit: boolean; /** Đợt 40b: khôi phục được vi phạm máy rút. */ coTheKhoiPhuc?: true; attachmentCount: number;
   measures: { id: number; kindLabel: string; status: string; statusLabel: string }[];
   history: { id: number; field: string; oldValue: string | null; newValue: string | null; actorUserId: number | null; actorName: string | null; createdAt: string }[];
   /** TL-2 (N61): "Trả lại" cho người xem phía TVV (máy chủ kiểm luật chặn) · yêu cầu đang mở. */
-  reportedByName?: string | null;
+  reportedBy: number; reportedByName?: string | null; /** Đợt 40b. */ deXuatNangBac?: true;
   traLai?: { coThe: boolean; dangMo: TraLaiMo | null };
 };
 
@@ -87,6 +89,7 @@ export function ChiTietViPham({ violationId, chiXem, onSua, onDaXoa, onMoXuLy, o
 
   return (
     <div className="space-y-2.5 text-sm">
+      {d.deXuatNangBac && <NhanDeXuat />}
       {/* VI-PHAM-MO: mô tả + MỘT nút Dịch (dịch cả tên ở dòng cha). Chữ rỗng: không vẽ nút Dịch. */}
       <div>
         <p className="text-xs text-slate-500 m-0 mb-1">{t('Mô tả')}</p>
@@ -142,6 +145,7 @@ export function ChiTietViPham({ violationId, chiXem, onSua, onDaXoa, onMoXuLy, o
       )}
       <div className="flex items-center gap-2 pt-1">
         {onXuLy && !chiXem && <button type="button" className="btn btn-sm btn-primary max-sm:min-h-[44px]" onClick={onXuLy}>{t('Xử lý')}</button>}
+        {d.coTheKhoiPhuc && !chiXem && <NutKhoiPhucRut id={d.id} ten={d.ten} onXong={reload} />}
         {suaDuoc && <button type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => onSua(d)}>{t('Sửa')}</button>}
         {/* B1-10: xoá thẳng + toast Hoàn tác (không hỏi lại). */}
         {xoaDuoc && <button type="button" className="btn btn-sm max-sm:min-h-[44px] btn-ghost text-rose-200" disabled={busy} onClick={xoa}>{t('Xoá')}</button>}

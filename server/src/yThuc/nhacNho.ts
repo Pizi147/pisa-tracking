@@ -11,7 +11,7 @@ import { notifyLo } from '../platform/audit.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { KHONG_TVV_SQL, headCua } from '../worklist/nguoiNhan.ts';
-import { CHO_MAI_TU_NGAY_GHI, duongHoSoHocVien, nhanNhomViPham, nhomViPham, type TrangThaiViPhamKq } from '../../../shared/domain/index.ts';
+import { CHO_MAI_TU_NGAY_GHI, duongHoSoHocVien, nhanNhomViPham, nhomViPham, tachTenMoTa, type TrangThaiViPhamKq } from '../../../shared/domain/index.ts';
 import { CHI_NHANH_EM, type LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { dongBoTamDung } from './traLai.ts';
 import { GVCN_LOP_SQL, datDongBoNhacNho, daVaoLan, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
@@ -96,7 +96,7 @@ export function nguoiNhanTin(sids: readonly number[]): NguoiNhanTin {
 }
 export const duongXuLy = (sid: number): string => `${duongHoSoHocVien(sid, { tab: 'y-thuc' })}&mo=xu-ly`;
 
-type Dong = { id: number; sid: number; cid: number | null; lop: string | null; category: string; nhom_ds: string | null; nhac: number; ghi: number; ghi_ten: string; ten: string; phan_hoi: string | null; tu_moc: number; noi: number };
+type Dong = { id: number; sid: number; cid: number | null; lop: string | null; category: string; nhom_ds: string | null; nhac: number; ghi: number; ghi_ten: string; ten: string; ten_vp: string | null; mo_ta: string | null; phan_hoi: string | null; tu_moc: number; noi: number };
 /**
  * TRONG tx, sau khi ghi cả lượt và chốt hạn: một lượt ghi → mỗi người nhận MỘT tin cho mỗi lớp (nhiều HV: "n HV", mở tab Ý thức của lớp).
  *   · GVCN (chưa có → Head), N503: vi phạm còn chờ người đó quyết → tin việc. HV Tạm dừng, vi phạm đã tự vào lần xử lý: không. `daBao`: HV vừa có tin "Cần xử lý".
@@ -105,7 +105,7 @@ type Dong = { id: number; sid: number; cid: number | null; lop: string | null; c
  */
 export function tinViPhamMoi(ids: readonly number[], o: { lai?: boolean; chiGvcn?: boolean; boi?: number; trang?: ReadonlyMap<number, EmYThuc>; nhan?: NguoiNhanTin; daBao?: ReadonlySet<number>; khoa?: string } = {}): void {
   const json = JSON.stringify(ids);
-  const ds = db().prepare(`SELECT v.id, v.student_id AS sid, v.class_id AS cid, c.code AS lop, v.category, v.nhom_ds, v.chi_nhac AS nhac, v.reported_by AS ghi, g.full_name AS ghi_ten, s.full_name AS ten,
+  const ds = db().prepare(`SELECT v.id, v.student_id AS sid, v.class_id AS cid, c.code AS lop, v.category, v.nhom_ds, v.ten AS ten_vp, v.description AS mo_ta, v.chi_nhac AS nhac, v.reported_by AS ghi, g.full_name AS ghi_ten, s.full_name AS ten,
         v.phan_hoi_ngay AS phan_hoi, v.reported_on >= ?3 AS tu_moc, EXISTS (SELECT 1 FROM violations t WHERE t.idempotency_key >= ?2 || ':' AND t.idempotency_key < ?2 || ';' AND t.id NOT IN (SELECT value FROM json_each(?1))) AS noi
       FROM violations v JOIN students s ON s.id = v.student_id LEFT JOIN users g ON g.id = v.reported_by LEFT JOIN classes c ON c.id = v.class_id
       WHERE v.id IN (SELECT value FROM json_each(?1)) AND ${CHUA_VAO_VIEC} ORDER BY v.id`).all(json, o.khoa ?? null, CHO_MAI_TU_NGAY_GHI) as Dong[];
@@ -133,8 +133,9 @@ export function tinViPhamMoi(ids: readonly number[], o: { lai?: boolean; chiGvcn
     const dau = `${r0.nhac ? 'Nhắc nhở' : 'Vi phạm mới'} · ${mot ? hv[0][1] : `${hv.length} HV`}`;
     return [{ nhom: viec ? 'viec' as const : 'biet' as const, userId: u, kind: viec ? 'discipline' : 'discipline_de_biet', entityType: mot ? 'student' : 'class', entityId: mot ? hv[0][0] : r0.cid,
       title: viec && !mot ? [dau, r0.lop].filter(Boolean).join(' · ') : `${dau} · ${nhanNhomViPham([...new Set(rs.flatMap((r) => nhomViPham(r)))])} · ${r0.ghi_ten} ghi`,
+      ...(!viec && mot ? { body: rs.map((r) => tachTenMoTa(r.ten_vp, r.mo_ta, r.category).ten).filter(Boolean).join(' · ').slice(0, 160) || null } : {}),   // Đợt 40b (N494): TVV đọc được vi phạm nào ngay ở tin
       dedupKey: khoa + JSON.stringify(rs.map((r) => r.id)), hv: hv.map(([id]) => id),
-      duong: mot || !r0.cid ? (viec ? duongXuLy(hv[0][0]) : duongHoSoHocVien(hv[0][0], { tab: 'y-thuc' })) : duongLop(r0.cid) }];
+      duong: mot || !r0.cid ? (viec ? duongXuLy(hv[0][0]) : duongHoSoHocVien(hv[0][0], { tab: 'y-thuc', ...(mot ? { vp: rs.at(-1)!.id } : {}) })) : duongLop(r0.cid) }];
   }));
 }
 const duongLop = (cid: number) => `/hoc-vien/lop/${cid}?tab=y-thuc`;
