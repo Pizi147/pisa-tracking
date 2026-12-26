@@ -4,7 +4,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { voiNguon, writeAudit } from '../platform/audit.ts';
-import { can, napTruocPhamVi, require_, vaiTaiChiNhanh, vaiVoiEm, type Ctx, type Principal } from '../permissions.ts';
+import { can, laAdminCua, napTruocPhamVi, require_, vaiTaiChiNhanh, vaiVoiEm, type Ctx, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, kiemKieuO, loi, loi as loiHttp, notFound, nowIso } from '../util.ts';
 import { chanDoiLienHe, chuanHoaSuaHoSo, docDauVao, docGrammar, dsTvv, kiemTvvCungChiNhanh, updateStudent } from '../students/students.ts';
 import {
@@ -48,11 +48,11 @@ export const TOI_DA_DONG_SUA_CA_LOP = 60;
 /** Panel này không có nút "Đề xuất sửa" (khác `CHI_QL_SUA` của đường một em) — chỉ nói ai được đổi. */
 export const CHI_QL_DOI_TARGET = 'Chỉ Head, TVV hoặc CX đổi được Target.';
 /**
- * OV-13i (chủ SP 15/10): ai mở được panel — GVCN / QL (`student.edit`) hoặc TVV / CX (`student.edit_more`) đúng phạm vi. Một luật cho cờ nút
- * ở hồ sơ lớp (`coTheSuaCaLop`) và máy chủ. TVV / CX chỉ sửa trường của `CHI_SUA_THONG_TIN` + Target (`duocDoiTarget`); Tuần bắt đầu: [XM-C1] TVV chi nhánh em
+ * OV-13i (chủ SP 15/10): ai mở được panel — GVCN / QL (`student.edit`) hoặc TVV / CX (`student.edit_more`) hoặc Admin (N496 ⑪) đúng phạm vi. Một luật cho cờ nút
+ * ở hồ sơ lớp (`coTheSuaCaLop`) và máy chủ. TVV / CX chỉ sửa trường của `CHI_SUA_THONG_TIN` + Target (`duocDoiTarget`); Admin chỉ `CHI_SUA_THONG_TIN`, như Sửa thông tin một em; Tuần bắt đầu: [XM-C1] TVV chi nhánh em
  * (`duocDoiMon`, như Sửa thông tin một em), CX → 403.
  */
-export const duocSuaCaLop = (p: Principal, ctx: Ctx) => can(p, PERMISSIONS.STUDENT_EDIT, ctx) || can(p, PERMISSIONS.STUDENT_EDIT_MORE, ctx);
+export const duocSuaCaLop = (p: Principal, ctx: Ctx) => can(p, PERMISSIONS.STUDENT_EDIT, ctx) || can(p, PERMISSIONS.STUDENT_EDIT_MORE, ctx) || laAdminCua(p, ctx);
 const HO_SO = ['fullName', 'dob', 'email', 'consultantUserId', 'phone', 'parentName', 'parentRelation', 'parentPhone'] as const;
 const LO_TRINH = ['startWeek', 'examDate', 'target', 'baseline', 'monDangKy', 'dvL', 'dvR', 'dvW1', 'dvW2', 'dvW', 'dvS', 'dvGrammar'] as const;
 const NHAN: Record<string, string> = { monDangKy: 'Môn học', fullName: 'Họ tên', dob: 'Ngày sinh', email: 'Email', consultantUserId: 'TVV', startWeek: 'Tuần bắt đầu LT', examDate: 'Dự kiến thi', target: 'Target', baseline: 'Đầu vào Overall', dvL: 'Đầu vào L', dvR: 'Đầu vào R', dvW1: 'Đầu vào W1', dvW2: 'Đầu vào W2', dvW: 'Đầu vào W', dvS: 'Đầu vào S', dvGrammar: 'Đầu vào Grammar', ...NHAN_LIEN_HE };
@@ -227,11 +227,11 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
         return undefined;
       }
     };
-    /* QUYỀN THEO TRƯỜNG, trước mọi lần ghi: hồ sơ + lộ trình (trừ Target) cần `student.edit` — OV-13i: hoặc TVV / CX trong `CHI_SUA_THONG_TIN`;
+    /* QUYỀN THEO TRƯỜNG, trước mọi lần ghi: hồ sơ + lộ trình (trừ Target) cần `student.edit` — OV-13i: hoặc TVV / CX / Admin trong `CHI_SUA_THONG_TIN`;
        đổi Target THẬT cần `duocDoiTarget`. */
     const coSua = [...HO_SO, ...LO_TRINH].some((k) => k !== 'target' && k !== 'monDangKy' && r[k] !== undefined);
     if (coSua && !can(p, PERMISSIONS.STUDENT_EDIT, { studentId: s.id })) {
-      if (!can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId: s.id })) throw loiHttp(403, 'Bạn không có quyền sửa học viên {full_name}.', { full_name: s.full_name });
+      if (!can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId: s.id }) && !laAdminCua(p, { studentId: s.id })) throw loiHttp(403, 'Bạn không có quyền sửa học viên {full_name}.', { full_name: s.full_name });
       if (r.startWeek !== undefined && !duocDoiMon(p, { studentId: s.id })) throw forbidden(CHI_SUA_THONG_TIN);   // [XM-C1]: TVV chi nhánh em được
     }
     /* QUYEN-LIEN-HE: cột Liên hệ — GV đổi giá trị → 403 ngay ở xem trước (cả lô), như ô web ẩn với GV. */

@@ -1,6 +1,6 @@
 /**
  * SUA-LICH-LOP (chủ SP 06/11) — GVCN lớp đó + Admin chi nhánh + QL sửa được LỊCH lớp thường (khai giảng, tuần Progress, tuần Final):
- *  SL-a  quyền hẹp: GVCN lớp mình · Admin cùng chi nhánh · QL → được; GV bộ môn, GVCN lớp KHÁC, Admin chi nhánh khác → 403; lớp FT vẫn chỉ `class.edit`;
+ *  SL-a  quyền hẹp: GVCN lớp mình · Admin cùng chi nhánh · QL → được; GV bộ môn, GVCN lớp KHÁC, Admin chi nhánh khác → 403; lớp FT: `class.edit` và Admin chi nhánh (N496 ⑪);
  *        quyền này KHÔNG mở `class.edit`.
  *  SL-b  đổi tuần Final / Progress → đợt Báo cáo PH đã viết (`bao_cao_ph.dot`) theo mốc mới, không mồ côi.
  *  SL-c  đổi tuần Final → hạn bàn giao của lệnh Cuối khoá đang chờ tính lại; lệnh đã xác nhận giữ nguyên.
@@ -32,7 +32,7 @@ export async function runPrSuaLichLopTests(t: YThucTestKit) {
   const gvcnKhac = perm.loadPrincipal(gvcnKhacId);
   const adminMb = adminCua('MB'), adminKhac = adminCua('MB', true);
 
-  check('SL-a · quyền: GVCN lớp, Admin chi nhánh, QL sửa được; GVBM, GVCN lớp khác, Admin chi nhánh khác → 403; FT chỉ QL', () => {
+  check('SL-a · quyền: GVCN lớp, Admin chi nhánh, QL sửa được; GVBM, GVCN lớp khác, Admin chi nhánh khác → 403; FT: QL, Admin chi nhánh', () => {
     const cp = schedule.classProgress(LOP);
     assert(perm.duocSuaLichLop(P.normalCoreTeacher, LOP), 'GVCN của lớp phải sửa được');
     assert(perm.duocSuaLichLop(P.mbManager, LOP) && perm.duocSuaLichLop(P.admin, LOP), 'QL / Quản trị sửa được');
@@ -41,10 +41,10 @@ export async function runPrSuaLichLopTests(t: YThucTestKit) {
     assert(!perm.can(P.normalCoreTeacher, perm.PERMISSIONS?.CLASS_EDIT ?? 'class.edit', { classId: LOP }), 'quyền hẹp KHÔNG mở class.edit');
     if (adminMb) {
       assert(perm.duocSuaLichLop(perm.loadPrincipal(adminMb), LOP), 'Admin cùng chi nhánh sửa được');
-      assert(!perm.duocSuaLichLop(perm.loadPrincipal(adminMb), FT), 'Admin không sửa được lớp FT');
+      assert(perm.duocSuaLichLop(perm.loadPrincipal(adminMb), FT), 'Admin cùng chi nhánh sửa được lớp FT (N496 ⑪)');
     }
-    if (adminKhac) assert(!perm.duocSuaLichLop(perm.loadPrincipal(adminKhac), LOP), 'Admin chi nhánh khác không sửa được');
-    assert(!perm.duocSuaLichLop(P.coreTeacher, FT), 'GVCN lớp FT không sửa được lớp FT (chỉ class.edit)');
+    if (adminKhac) assert(!perm.duocSuaLichLop(perm.loadPrincipal(adminKhac), LOP) && !perm.duocSuaLichLop(perm.loadPrincipal(adminKhac), FT), 'Admin chi nhánh khác không sửa được');
+    assert(!perm.duocSuaLichLop(P.coreTeacher, FT), 'GVCN lớp FT không sửa được lớp FT (class.edit, Admin)');
 
     /* GVCN lưu được; GVBM, GVCN lớp khác → 403; không ai đổi gì ngoài chính lớp. */
     schedule.setClassProgress(P.normalCoreTeacher, LOP, { finalWeek: cp.finalWeek });

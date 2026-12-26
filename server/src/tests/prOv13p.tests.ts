@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM OV-13p — TVV / CX tạo lớp + thêm học viên (chủ SP 16/10), qua HTTP thật. TVV theo chi nhánh của grant, CX mọi chi nhánh; KHÔNG phân công GV,
- * KHÔNG chuyển lớp / lưu trữ. GVBM / Admin không tạo lớp, không thêm HV; GVCN vẫn thêm HV lớp mình (student.add siết như student.edit); QL / QT như trước.
+ * KHÔNG chuyển lớp / lưu trữ. GVBM không tạo lớp, không thêm HV; Admin tạo lớp, thêm HV ở chi nhánh mình (N496 ⑪, `prDot39e`); GVCN vẫn thêm HV lớp mình (student.add siết như student.edit); QL / QT như trước.
  * Migrate prOv13p: DB cũ → cấp đúng vai, chạy lần hai không đổi.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -98,7 +98,7 @@ export async function runPrOv13pTests(t: YThucTestKit) {
     const ql = await vao(P.cpManager.userId); const qt = await vao(P.admin.userId);
     let lopTvv = 0;
 
-    await checkAsync('OV13p-2 · tạo lớp: TVV chi nhánh mình 200, chi nhánh khác 403; CX 200 (mọi chi nhánh); QL / QT 200; GVBM / Admin 403; TVV kèm phân công GV 403', async () => {
+    await checkAsync('OV13p-2 · tạo lớp: TVV chi nhánh mình 200, chi nhánh khác 403; CX 200 (mọi chi nhánh); QL / QT 200; Admin chi nhánh mình 200, chi nhánh khác 403 (N496 ⑪); GVBM 403; TVV kèm phân công GV 403', async () => {
       let r = await goi('POST', '/classes', tv, lopMoi(CP));
       assert(r.status === 200 && r.json?.id, `TVV CP: ${r.status} ${r.json?.error}`);
       lopTvv = r.json.id;
@@ -106,11 +106,11 @@ export async function runPrOv13pTests(t: YThucTestKit) {
       assert(r.status === 403, `TVV MB: ${r.status}`);
       r = await goi('POST', '/classes/bulk', tv, { rows: [lopMoi(CP), lopMoi(MB)] });
       assert(r.status === 403, `TVV lô có dòng MB: ${r.status}`);
-      for (const [ten, ck, b] of [['CX MB', cx, MB], ['CX CP', cx, CP], ['Head CP', ql, CP], ['QT MB', qt, MB]] as const) {
+      for (const [ten, ck, b] of [['CX MB', cx, MB], ['CX CP', cx, CP], ['Head CP', ql, CP], ['QT MB', qt, MB], ['Admin CP', ad, CP]] as const) {
         r = await goi('POST', '/classes', ck, lopMoi(b));
         assert(r.status === 200, `${ten}: ${r.status} ${r.json?.error}`);
       }
-      for (const [ten, ck, b] of [['GVBM', gvbm, MB], ['Admin', ad, CP]] as const) {
+      for (const [ten, ck, b] of [['GVBM', gvbm, MB], ['Admin CP tạo ở MB', ad, MB]] as const) {
         r = await goi('POST', '/classes', ck, lopMoi(b));
         assert(r.status === 403, `${ten}: ${r.status}`);
       }
@@ -126,7 +126,7 @@ export async function runPrOv13pTests(t: YThucTestKit) {
       }
     });
 
-    await checkAsync('OV13p-3 · thêm HV: TVV / CX một HV + lô (xem trước + lưu) vào lớp trong phạm vi 200; TVV lớp ngoài chi nhánh 403; GVBM / Admin 403; GVCN lớp mình, QL, QT vẫn 200', async () => {
+    await checkAsync('OV13p-3 · thêm HV: TVV / CX một HV + lô (xem trước + lưu) vào lớp trong phạm vi 200; TVV lớp ngoài chi nhánh 403; GVBM 403; Admin lớp chi nhánh mình 200, lớp khác 403 (N496 ⑪); GVCN lớp mình, QL, QT vẫn 200', async () => {
       const dem = () => one(`SELECT COUNT(*) n FROM enrollments WHERE class_id = ? AND status = 'active'`, lopTvv).n as number;
       let r = await goi('POST', '/intake/preview', tv, { classId: lopTvv, ...mot('OV13p Một') });
       assert(r.status === 200 && !(r.json.issues ?? []).some((i: any) => i.muc === 'loi'), `TVV xem trước: ${r.status} ${JSON.stringify(r.json?.issues)}`);
@@ -137,11 +137,11 @@ export async function runPrOv13pTests(t: YThucTestKit) {
       assert(r.status === 200 && dem() === 3, `CX nhập lô: ${r.status} ${r.json?.error} · ${dem()}`);
       r = await goi('POST', '/intake/preview', tv, { classId: lopMb, ...mot('OV13p Ngoài') });
       assert(r.status === 200 && r.json.issues?.[0]?.field === 'classId' && !r.json.rows.length, `TVV xem trước lớp MB: ${JSON.stringify(r.json)}`);
-      for (const [ten, ck, lop] of [['TVV lớp MB', tv, lopMb], ['GVBM', gvbm, lopMb], ['Admin', ad, lopTvv]] as const) {
+      for (const [ten, ck, lop] of [['TVV lớp MB', tv, lopMb], ['GVBM', gvbm, lopMb], ['Admin CP lớp MB', ad, lopMb]] as const) {
         r = await goi('POST', '/intake/commit', ck, { classId: lop, ...mot(`OV13p ${ten}`) });
         assert(r.status === 403, `${ten}: ${r.status}`);
       }
-      for (const [ten, ck, lop] of [['GVCN', gvcn, lopMb], ['QL', ql, lopTvv], ['QT', qt, lopMb]] as const) {
+      for (const [ten, ck, lop] of [['GVCN', gvcn, lopMb], ['QL', ql, lopTvv], ['QT', qt, lopMb], ['Admin CP', ad, lopTvv]] as const) {
         r = await goi('POST', '/intake/commit', ck, { classId: lop, ...mot(`OV13p ${ten}`), idempotencyKey: `ov13p-${ten}` });
         assert(r.status === 200, `${ten}: ${r.status} ${r.json?.error}`);
       }
@@ -161,7 +161,7 @@ export async function runPrOv13pTests(t: YThucTestKit) {
       assert(!sai.length, sai.join(' | '));
     });
 
-    await checkAsync('OV13p-5 · nút theo quyền: trang TVV / CX có "+ Lớp mới" · "+ Học viên"; hồ sơ lớp TVV: + Học viên có, sửa HV (student.edit) không; Admin không', async () => {
+    await checkAsync('OV13p-5 · nút theo quyền: trang TVV / CX có "+ Lớp mới" · "+ Học viên"; hồ sơ lớp TVV: + Học viên có, sửa HV (student.edit) không; Admin có "+ Lớp", "+ Thêm học viên" (N496 ⑪)', async () => {
       for (const [ten, ck] of [['TVV', tv], ['CX', cx]] as const) {
         const r = await goi('GET', '/hoc-vien-lop/theo-vai', ck);
         assert(r.status === 200 && r.json.coTheTaoLop === true && r.json.coTheThemHocVien === true, `${ten}: ${r.status} ${JSON.stringify({ a: r.json?.coTheTaoLop, b: r.json?.coTheThemHocVien })}`);
@@ -170,7 +170,7 @@ export async function runPrOv13pTests(t: YThucTestKit) {
       assert(h.status === 200 && h.json.viewer.canAddStudents === true && h.json.viewer.coTheSuaHocVien === false && h.json.viewer.canAssign === false,
         `hồ sơ lớp TVV: ${h.status} ${JSON.stringify(h.json?.viewer)}`);
       const a = await goi('GET', '/hoc-vien-lop', ad);
-      assert(a.status === 200 && a.json.coTheTaoLop === false && a.json.coTheThemHocVien === false, `Admin: ${JSON.stringify({ a: a.json?.coTheTaoLop, b: a.json?.coTheThemHocVien })}`);
+      assert(a.status === 200 && a.json.coTheTaoLop === true && a.json.coTheThemHocVien === true, `Admin: ${JSON.stringify({ a: a.json?.coTheTaoLop, b: a.json?.coTheThemHocVien })}`);
     });
   } finally {
     may.close();

@@ -47,7 +47,7 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
 }) {
   const toast = useToast();
   const navigate = useNavigate();
-  /* PR-QU (B): chỉ chi nhánh người này có `class.create`. */
+  /* PR-QU (B): chỉ chi nhánh người này tạo lớp được (máy chủ `duocTaoLop`). */
   const branches = useApi<Branch[]>('/ref/branches?muc=tao-lop');
   const routes = useApi<{ code: string; name: string }[]>('/ref/routes');
   const programmes = useApi<Programme[]>('/ref/programmes');
@@ -83,7 +83,7 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
      NGOÀI quyền tạo lớp (`macDinh.branchId` không có trong danh sách) → báo rõ, không tự đổi sang chi nhánh khác. */
   const cnDangTai = !branches.data && !branches.error;
   const cnNgoaiQuyen = !!branches.data && branchId !== null && !branch;
-  /* OV-13p: khối Phân công theo cờ máy chủ `phanCong` (`class.assign` ở chi nhánh) — TVV / CX, GV được cấp riêng `class.create` không có. */
+  /* OV-13p: khối Phân công theo cờ máy chủ `phanCong` (`phanCongGvDuoc` ở chi nhánh: Head, Admin) — TVV / CX, GV được cấp riêng `class.create` không có. */
   const ganDuoc = !!branch?.phanCong;
   const teachers = useApi<{ id: number; name: string; classCount: number; skills?: string[] }[]>(
     ganDuoc && branchId ? `/ref/teachers?branchId=${branchId}` : null, [branchId, ganDuoc]);

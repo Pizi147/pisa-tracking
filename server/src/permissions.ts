@@ -956,20 +956,21 @@ function canGoc(p: Principal, permission: string, ctx: Ctx): boolean {
   return false;
 }
 
-/** RA-2511 Q3 (N52): ai đổi được chương trình / lịch MT mặc định của lớp (Thông tin lớp) — `class.edit` KHÔNG tính grant CX. Cờ web `viewer.canDoiChuongTrinh` cùng hàm. */
-export const duocDoiChuongTrinhLop = (p: Principal, classId: number): boolean => can(boVaiCx(p), PERMISSIONS.CLASS_EDIT, { classId });
+/** RA-2511 Q3 (N52): ai đổi được chương trình / lịch MT mặc định của lớp (Thông tin lớp) — `class.edit` KHÔNG tính grant CX; N496 ⑪: + Admin chi nhánh lớp. Cờ web `viewer.canDoiChuongTrinh` cùng hàm. */
+export const duocDoiChuongTrinhLop = (p: Principal, classId: number): boolean => can(boVaiCx(p), PERMISSIONS.CLASS_EDIT, { classId }) || laAdminCua(p, { classId });
 
 /**
  * SUA-LICH-LOP (chủ SP 06/11): ai sửa được LỊCH lớp thường (tuần khai giảng, tuần Progress, tuần Final) — QL / Quản trị (`class.edit`), Admin chi nhánh
  * của lớp, và GVCN lớp đó (phân công `is_core` còn hiệu lực). Quyền HẸP, suy từ vai + phân công (như `class.assign_subject`): KHÔNG mở `class.edit`
- * (đổi lớp, chương trình, kết thúc…). Lớp FT vẫn chỉ `class.edit`. Cờ nút `viewer.canEditSchedule` và máy chủ `setClassProgress` dùng chung hàm này.
+ * (đổi lớp, chương trình, kết thúc…). Lớp FT: `class.edit` và Admin chi nhánh lớp (N496 ⑪), không GVCN / BPXL. Cờ nút `viewer.canEditSchedule` và máy chủ `setClassProgress` dùng chung hàm này.
  */
 export function duocSuaLichLop(p: Principal, classId: number): boolean {
   if (can(boVaiCx(p), PERMISSIONS.CLASS_EDIT, { classId })) return true;   // N52: lịch lớp = lịch Test — CX (class.edit để sửa lớp) không đổi
-  if (classIsFastTrack(classId)) return false;
   const ctx = { classId };
+  if (laAdminCua(p, ctx)) return true;
+  if (classIsFastTrack(classId)) return false;
   /* BPXL-1 (N57): Chuyên viên Xếp lịch sửa lịch lớp thường như Admin (lớp FT: không). */
-  return p.grants.some((g) => (g.roleKey === 'scheduler' || grantCovers(g, ctx)) && (g.roleKey === 'office_admin' || g.roleKey === 'scheduler' || (g.roleKey === 'teacher' && isCoreTeacherOf(p, classId))));   // VAI-0 (N77): BPXL mọi chi nhánh
+  return p.grants.some((g) => (g.roleKey === 'scheduler' || grantCovers(g, ctx)) && (g.roleKey === 'scheduler' || (g.roleKey === 'teacher' && isCoreTeacherOf(p, classId))));   // VAI-0 (N77): BPXL mọi chi nhánh
 }
 
 /** [XM 2] chủ SP 11/11: Admin (`office_admin`) có phạm vi phủ ngữ cảnh (chi nhánh của em / lớp) — quyền HẸP suy từ vai, như `duocSuaLichLop`. */
@@ -983,6 +984,14 @@ export function laAdminCua(p: Principal, ctx: Ctx): boolean {
  */
 export const phanCongGvDuoc = (p: Principal, ctx: Ctx): boolean => can(p, PERMISSIONS.CLASS_ASSIGN, ctx)
   || (laAdminCua(p, ctx) && !(ctx.classId && lopDayDu().get(ctx.classId)?.status === 'finished'));
+
+/** N496 ⑪ (chủ SP 26/12): ai tạo được lớp ở chi nhánh — `class.create`, hoặc Admin phụ trách chi nhánh đó (quyền HẸP suy từ vai, N143: không cấp `class.create`). */
+export const duocTaoLop = (p: Principal, branchId: number): boolean => can(p, PERMISSIONS.CLASS_CREATE, { branchId }) || laAdminCua(p, { branchId });
+
+/** N496 ⑪: ai thêm được HV vào lớp — `student.add` (GVCN: lớp mình), hoặc Admin chi nhánh lớp. Xoá HV vẫn `cycle.edit`. */
+export const duocThemHv = (p: Principal, classId: number): boolean => can(p, PERMISSIONS.STUDENT_ADD, { classId }) || laAdminCua(p, { classId });
+/** N496 ⑪: ai sửa được số lớp, chương trình ở Thông tin lớp — `class.edit`, hoặc Admin chi nhánh lớp. KHÔNG mở ghi chú lớp, Cuối khoá, kết thúc / mở lại / xoá lớp. */
+export const duocSuaThongTinLop = (p: Principal, classId: number): boolean => can(p, PERMISSIONS.CLASS_EDIT, { classId }) || laAdminCua(p, { classId });
 
 /** N286 (chủ SP 19/12): TVV (`consultant`) được gán chi nhánh của em / lớp — chỉ mở Chuyển lớp (`duocChuyenLop`); tách khỏi `laAdminCua` để không kéo quyền khác của Admin. */
 export function laTvvChiNhanh(p: Principal, ctx: Ctx): boolean {
