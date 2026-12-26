@@ -854,7 +854,7 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anCase = 
       {/* OV-11e (CA3-11): dòng phụ xuống dòng, không cắt. */}
       {/* BADGE-QUA-HAN XM-5 (PTA 15/11): dòng phụ quá hạn giữ chữ đỏ (ô nhỏ, không badge) nhưng xuống dòng, không cắt "…". */}
       {/* LECH-BANG: dòng phụ lùi 8 px (`px-2`) như chữ trong chip — thẳng chữ tiêu đề "Kết quả" (`th[data-kieu="chip"]` đệm 20). */}
-      {phu && <span className={`block max-w-full px-2 ${phu.xuong ? 'break-words' : 'truncate'} text-xs leading-4 ${phu.tone}`} data-phu-odiem="" title={phu.title}>{dich(phu.chu)}</span>}
+      {phu && <span className={`block max-w-full px-2 ${phu.xuong ? 'whitespace-normal break-words' : 'truncate'} text-xs leading-4 ${phu.tone}`} data-phu-odiem="" title={phu.title}>{dich(phu.chu)}</span>}
     </div>
   );
 }

@@ -554,7 +554,7 @@ function ThemChuongTrinh({ onClose, onDone, onTaoLop }: { onClose: () => void; o
         conThieu: form.lf.conThieu(form.loi),
         chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luu} disabled={busy}>{busy ? t('Đang lưu…') : t('Lưu')}</button>,
       }}>
-      <div className="space-y-4 pt-3">
+      <div className="space-y-5 pt-4">
         <div className="flex gap-4 max-sm:flex-col">
           <div className="min-w-0 flex-1"><TruongCt o="ten" form={form} /></div>
           <TruongCt o="ma" form={form} />

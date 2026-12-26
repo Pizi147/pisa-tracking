@@ -7,7 +7,7 @@
  */
 import { db } from '../db.ts';
 import { can, type Principal } from '../permissions.ts';
-import { PERMISSIONS, PERMISSION_LABEL, laMaHanNhatKy, lonCuaHangMuc, nhanTabCv, nhanTruongHan, roleLabel, tenMon } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, PERMISSION_LABEL, laMaHanNhatKy, lonCuaHangMuc, nhanTabCv, nhanTruongHan, roleLabel, shortDate, tenMon } from '../../../shared/domain/index.ts';
 import { badRequest, forbidden } from '../util.ts';
 import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
 
@@ -86,7 +86,7 @@ export function giaTriDoc(k: string, v: string | null, entity: string): string |
   if (k === 'nguongDat' && Number(v) === 0) return null;   // Đợt 50a: không có Test thì không có Đạt từ
   if (k === 'lapMoiTuan' && v === '0') return 'Không có Test';
   if (k === 'mon' && v === 'Tổng hợp' && LA_CHUONG_TRINH.has(entity)) return 'Không chia môn';   // cùng chữ với bảng Chương trình
-  if (k === 'baoCaoPhTu') return v.split('-').reverse().join('/');
+  if (k === 'baoCaoPhTu') return shortDate(v);
   if (k === 'nguongDat') { const n = Number(v); return Number.isFinite(n) ? `${Math.round(n <= 1 ? n * 100 : n)} %` : v; }
   if (k === 'status' && LA_CHUONG_TRINH.has(entity)) return v === 'active' ? 'Có' : v === 'inactive' ? 'Không' : v;
   if (k === 'bat') return v === 'true' ? 'Có' : v === 'false' ? 'Không' : v;

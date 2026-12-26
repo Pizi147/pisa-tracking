@@ -321,7 +321,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   /* Các ô sau cột tên — hàng HV đang học và hàng HV cũ (N359 ③) cùng một chỗ dựng. */
   const oSauTen = (s: DongThuong, nut: ReactNode) => (khongTest ? <>
     {cotRieng.map((c) => <td key={c.key} className={`td ${c.giua ? 'text-center' : ''}`}>{c.o(s)}</td>)}
-    <td className="td text-center">{nut}</td>
+    <td className="td text-right">{nut}</td>
   </> : <>
     {!lienTuc && <td className="td text-center tabular-nums whitespace-nowrap"><OTarget c={s.cycle} /></td>}
     {BAI.flatMap((b) => {

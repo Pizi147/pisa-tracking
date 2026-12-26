@@ -125,7 +125,7 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
   const moc = (k: string) => mau?.checkpoints.find((c) => c.kind === k)?.studyWeek;
   const lopSeCo = ct === 'FT'
     ? t('Lịch MT theo từng HV')
-    : prog?.lapMoiTuan === 0 ? `${prog.weeks ? t('{n} tuần', { n: prog.weeks }) : t('Liên tục')} · ${t('Không có Test')}`
+    : prog?.lapMoiTuan === 0 ? prog.weeks && t('{n} tuần', { n: prog.weeks })
     : prog?.lapMoiTuan ? t('Liên tục · Checkpoint mỗi {n} tuần', { n: prog.lapMoiTuan })
     : [mau?.weeks && t('{n} tuần', { n: mau.weeks }), moc('progress') && t('Progress Test tuần {n}', { n: moc('progress') }), moc('final') && t('Final Test tuần {n}', { n: moc('final') })]
       .filter(Boolean).join(' · ');

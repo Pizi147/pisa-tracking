@@ -286,7 +286,7 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string, ghiDanh?: numb
   const params: unknown[] = [classId];
   /* Đợt 50a: bảng lớp không có Test có cột Môn, Vi phạm — cùng câu; BPXL không xem Ý thức (N63 ⑤) nên không có số vi phạm. */
   const khongTest = khongCoTest(cls), xemViPham = khongTest && can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId });
-  const cotKhongTest = khongTest ? `, cy.mon_dang_ky${xemViPham ? ', (SELECT COUNT(*) FROM violations v WHERE v.student_id = s.id AND v.class_id = e.class_id) AS so_vi_pham' : ''}` : '';
+  const cotKhongTest = khongTest ? `, cy.mon_dang_ky${xemViPham ? ', (SELECT COUNT(*) FROM violations v WHERE v.student_id = s.id AND v.class_id = e.class_id AND v.chi_nhac = 0) AS so_vi_pham' : ''}` : '';
   /*
    * LỚP ĐÃ KẾT THÚC (Q22): bảng học viên đọc MỌI em từng học (mọi trạng thái enrollment), dòng
    * MỚI NHẤT mỗi em — chứ không chỉ em còn `active` (lớp finished thì không còn ai active).
@@ -902,13 +902,15 @@ function classOverviewThat(p: Principal, classId: number) {
   };
   const summary = finished ? tomTatToiThieu() : listClassSummaries(p, { classId }).rows.find((r) => r.id === classId) ?? tomTatToiThieu();
   const assignments = docPhanCongLop(classId);
-  const skills = docKyNangLop(classId);
+  const kyNangLop = docKyNangLop(classId);
   /* PR-D: lịch đổi phân công đang chờ (hàng GV + Thông tin lớp › Phân công) + cờ "có góp ý tuần cũ" — MỘT câu (vế 2 là dòng cờ `gy`), không thêm lượt đọc. */
   const choVaGopY = docDoiChoVaGopY(classId);
 
   // Bộ kỹ năng của lớp lấy theo CHƯƠNG TRÌNH của lớp đó, không mặc định là bộ IELTS.
   const prog = programmeOfClass(classId);
   const classSkills = prog?.skills ?? [...ENTRY_SKILLS];
+  /* Đợt 50a: môn tự đặt theo thứ tự Quản trị xếp (bảng `class_skills` trả theo chữ cái). */
+  const skills = khongCoTest(cls) ? [...kyNangLop].sort((a, b) => classSkills.indexOf(a.skill) - classSkills.indexOf(b.skill)) : kyNangLop;
 
   /* Em ĐANG HỌC của lớp + Case của họ (lọc quyền) — dùng cho `soCaseMo` và badge `cho-duyet`/`qua-han` (cùng hàm với trang Học viên & Lớp). */
   const emDangHoc = emDangHocCua(classId);

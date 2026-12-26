@@ -297,11 +297,12 @@ export default function StudentDetailPage() {
   const mucThieu = (r: SkillBoardRow) => (r.ratio ? (r.score != null && r.total ? r.score / r.total : 9) : r.gap ?? 9);
   const macDinh = rowsFt.find((r) => phanCong.some((x) => x.classId === data.currentClass?.id && !!x.skill && khopKn(x.skill, r.category as ChonKn)))
     ?? [...rowsFt].sort((a, b) => mucThieu(a) - mucThieu(b)).find((r) => mucThieu(r) < (r.ratio ? 9 : 0));
-  /* Đợt 50a: chương trình không có Test, chưa có bài → ẩn khối điểm; khối đó là chỗ đổi môn nên Case và Tiến độ hiện đủ mọi môn. */
-  const anDiem = !!cy?.khongCoTest && !data.attempts.length;
-  const chon: ChonKn = anDiem ? OVERALL : chonTay ?? (p.dot != null ? OVERALL : macDinh?.category ?? OVERALL);
+  /* Đợt 50a: chương trình không có Test, chưa có bài → ẩn khối điểm; Case và Tiến độ luôn hiện đủ mọi môn (bản vẽ v76: không có hàng Overall để quay lại "tất cả"). */
+  const khongTest = !!cy?.khongCoTest, anDiem = khongTest && !data.attempts.length;
+  const chonDiem: ChonKn = chonTay ?? (p.dot != null ? OVERALL : macDinh?.category ?? OVERALL);
+  const chon: ChonKn = khongTest ? OVERALL : chonDiem;
   const hangChon = chon === OVERALL ? null : (skillRows ?? []).find((r) => r.category === chon && !r.tuLopTruoc) ?? null;
-  const tenChon = anDiem ? '' : chon === OVERALL ? 'Overall' : hangChon ? dich(hangChon.label) : chon;
+  const tenChon = khongTest ? '' : chon === OVERALL ? 'Overall' : hangChon ? dich(hangChon.label) : chon;
   /** Bấm một mốc Mock Test ở đường tới Target = mở đúng lượt đó ở tab Học thuật (`?dot=`). */
   const moLuot = (id: number) => { const n = new URLSearchParams(params); ['tab', 'kn', 'muc'].forEach((k) => n.delete(k)); n.set('dot', String(id)); setChonTay(OVERALL); setParams(n, { replace: true }); };
   const chonKn = (k: ChonKn) => { setChonTay(k); if (tab !== 'hoc-thuat') setTab('hoc-thuat'); };
@@ -583,7 +584,7 @@ export default function StudentDetailPage() {
             */}
             {!anDiem && <section id="hanh-trinh-kn" className="card overflow-hidden" aria-label={t('Điểm từng kỹ năng')}>
               {!skillRows || !homNay ? <div className="p-4"><Skeleton rows={6} /></div>
-                : <DiemKyNang key={cy.id} studentId={data.id} ten={data.fullName} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows} lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} chon={chon} onChon={chonKn}
+                : <DiemKyNang key={cy.id} studentId={data.id} ten={data.fullName} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows} lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} chon={chonDiem} onChon={chonKn}
                   homNay={homNay} dotId={p.dot} tamDung={data.dauHoSo?.thongTin?.khoangDung} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null}
                   onMoCase={(caseId, paId) => moCase(caseId, { paId })} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />} />}
             </section>}

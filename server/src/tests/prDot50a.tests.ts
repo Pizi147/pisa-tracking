@@ -636,10 +636,9 @@ export async function runPrDot50aTests(t: YThucTestKit) {
       assert(/dichTenBai\(l\.nhan\)/.test(s) && !/\bdich\((l|luot)\.nhan\)/.test(s), `${f} dịch tên bài bằng dich()`);
     }
   });
-  check('50a-9 · màn Chương trình và Tạo lớp có chỗ cho chương trình không có Test', () => {
-    const qt = nguon('web/src/modules/platform/CatalogAdmin.tsx'), tao = nguon('web/src/modules/classes/ClassCreatePanel.tsx');
+  check('50a-9 · màn Chương trình có chỗ cho chương trình không có Test', () => {
+    const qt = nguon('web/src/modules/platform/CatalogAdmin.tsx');
     for (const [ten, re] of [['nút Không có Test', /v: 'khong', nhan: t\('Không có Test'\)/], ['ô tick', /Báo cáo PH hằng tháng/], ['mã gợi ý', /maGoiY\(/], ['gửi 0', /lapMoiTuan: 0/], ['nút Tạo lớp', /nhan: t\('Tạo lớp'\)/]] as const) assert(re.test(qt), `CatalogAdmin thiếu ${ten}`);
-    assert(/Không có Test/.test(tao), 'Tạo lớp chưa nói không có Test');
   });
   /* ---------------------------------------------------------------- 50a-10 · Hồ sơ Lớp, Hồ sơ HV (web) */
   const ghiVp = (sid: number, lop: number) => conn.prepare(`INSERT INTO violations (student_id, cycle_id, class_id, category, occurred_on, reported_on, reported_by, description, created_at)
@@ -655,6 +654,7 @@ export async function runPrDot50aTests(t: YThucTestKit) {
   check('50a-10 · bảng Học viên: môn đang học, ngày vào lớp, số vi phạm của chính lớp này; BPXL không thấy vi phạm; chỉ bài của lớp này', thu(() => {
     const { lop, hv } = lopToan(2), khac = lopToan(1, '02');
     ghiVp(hv[0], lop); ghiVp(hv[0], lop); ghiVp(hv[0], khac.lop);
+    conn.prepare('UPDATE violations SET chi_nhac = 1 WHERE id = ?').run(ghiVp(hv[0], lop).lastInsertRowid);   // nhắc nhở (vi phạm đã rút) không phải vi phạm
     conn.prepare("UPDATE learning_cycles SET mon_dang_ky = ? WHERE student_id = ? AND status = 'active'").run('["m:Toán"]', hv[1]);
     const doc = (p: any) => { xoaNho(); return hv.map((id) => { const r = classes.classRoster(p, lop).find((x: any) => x.id === id); return [r.monHoc, r.vaoLop, r.viPham]; }); };
     bang(doc(P.mbManager), [[MON, T2, 2], [['m:Toán'], T2, 0]], 'bảng');
@@ -665,6 +665,23 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     bang(classes.classRoster(P.mbManager, lop).map((r: any) => r.timeline.length), [0, 0], 'bài của lớp khác');
     assert(classes.classRoster(P.admin, classId('MB FOU 12')).every((r: any) => !('viPham' in r) && !('monHoc' in r)), 'lớp FOU dính cột mới');
   }));
+  check('50a-10 · hàng GV đầu lớp theo thứ tự môn Quản trị xếp, không theo chữ cái', thu(() => {
+    const mon = ['m:Toán', 'm:Văn', 'm:Anh']; taoCt({ skills: mon });
+    const lop = taoLop().id;
+    bang(classes.classOverview(P.mbManager, lop).skills.map((x: any) => x.skill), mon, 'thứ tự');
+  }));
+  check('50a-10 · Lịch Test: hai bài "Test" quá hạn của một lớp không cộng chung số HV; nhật ký ghi ngày dd/mm/yy', () => {
+    const dong = (attemptNo: number, weekStart: string, soHv: number, attemptIds: number[]) => ({ key: 'x', classId: 1, mode: 'ratio', kind: 'checkpoint', attemptNo, dotLabel: 'Test', periodId: 1, weekStart,
+      kyNang: ['m:Toán'], kyNangLabel: 'Toán', conBai: soHv, soHv, attemptIds, han: '2026-07-12', quaHan: true, luiLich: null, cuaToi: false, duocCham: true, coDayLop: false, gvNo: ['A'], phan: null });
+    bang(d.gopNoTheoLop([dong(102, '2026-08-31', 2, [3, 4]), dong(101, '2026-08-24', 1, [1])], 'GV chấm chéo')[0].luot.map((x: any) => [x.dot, x.soHv]), [['Test · W1 SEP', 2], ['Test · W4 AUG', 1]], 'đợt');
+    bang(nhatKy.giaTriDoc('baoCaoPhTu', '2026-09-14', 'programmes'), '14/09/26', 'ngày');
+  });
+  check('50a-10 · Hồ sơ HV: không hàng Overall; Case và Tiến độ luôn đủ mọi môn; Tạo lớp chỉ nói số tuần (bản vẽ v76)', () => {
+    const hs = nguon('web/src/modules/students/StudentDetailPage.tsx');
+    assert(/coOvr = ratio \? ds\.length > 1 && !cy\.khongCoTest/.test(nguon('web/src/modules/students/hoSo/oDiem.tsx')), 'còn Overall');
+    assert(/const chon: ChonKn = khongTest \? OVERALL : chonDiem;/.test(hs) && /chon=\{chonDiem\}/.test(hs), 'Case bị lọc theo môn');
+    assert(/lapMoiTuan === 0 \? prog\.weeks && t\('\{n\} tuần'/.test(nguon('web/src/modules/classes/ClassCreatePanel.tsx')), 'Tạo lớp');
+  });
   check('50a-10 · tab Phân tích lớp ẩn ở lớp không có Test, link cũ về Học viên; lớp khác giữ nguyên', () => {
     bang(d.tabHienCuaLop(false, false, true, false), ['hoc-vien', 'y-thuc'], 'tab');
     assert(d.tabMacDinhLop('phan-tich', false, false, true, false) === 'hoc-vien' && d.tabMacDinhLop('phan-tich', false) === 'phan-tich', 'link');
