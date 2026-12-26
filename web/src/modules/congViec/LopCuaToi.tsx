@@ -179,7 +179,7 @@ function DongLop({ d, dau, onLoc, dangLoc }: { d: Dong; dau: boolean; onLoc: (ta
         {d.lopCu && <span className="whitespace-nowrap text-xs text-faint">{t('Lớp cũ')}</span>}
       </span>
       {/* PTA 08/12: không cắt vai dạy — chật thì xuống dòng giữa các phần ("GVCN ·" / "Tổng hợp"), mỗi phần nguyên một khối. */}
-      <span className={`min-w-0 text-[color:var(--text)] ${nhat ? '!text-dim' : ''}`}>{day.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className="whitespace-nowrap">{p}{i < day.length - 1 && ' ·'}</span></Fragment>)}</span>
+      <span className={`min-w-0 text-[color:var(--text)] ${nhat ? '!text-dim' : ''}`}>{day.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className={p.length > 16 ? '' : 'whitespace-nowrap'}>{p}{i < day.length - 1 && ' ·'}</span></Fragment>)}</span>
       <span className={`min-w-0 ${d.test?.han ? 'text-[color:var(--text)]' : 'text-dim'} [@container(max-width:359px)]:order-1 [@container(max-width:359px)]:basis-full [@container(max-width:359px)]:empty:hidden`}>{d.test?.chu.replace(/(W\d) /g, '$1\u00a0')}</span>
       {/* 375: chip thành hàng ngang dưới Test, mép trái thẳng mã lớp (trước: chip xếp dọc bên phải, hàng cao 160 px). */}
       <span className={`lct-chip [@container(max-width:359px)]:order-2 [@container(max-width:359px)]:flex [@container(max-width:359px)]:basis-full [@container(max-width:359px)]:flex-wrap [@container(max-width:359px)]:items-start [@container(max-width:359px)]:gap-2 [@container(max-width:359px)]:pt-1 [@container(max-width:359px)]:empty:hidden`}>

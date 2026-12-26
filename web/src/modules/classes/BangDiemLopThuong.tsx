@@ -322,6 +322,9 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   /* Vạch dọc tách nhóm mốc (mockup B `.g`) — đầu mỗi nhóm và cột Lộ trình. */
   const VACH = { boxShadow: 'inset 1px 0 0 var(--line)' };
   const soCot = khongTest ? cotRieng.length + 2 : 1 + (lienTuc ? 0 : 1) + BAI.reduce((n, b) => n + monCua(b.kind).length + cotPhu(b.kind).length, 0) + (lienTuc ? 0 : 1) + (cotPh ? 1 : 0) + 1;
+  /* Đợt 50b: từ ba bài, hoặc môn tự đặt → cột môn rộng theo chữ ("21/25", "Hình học"); bảng rộng hơn khung hẹp nhất thì cuộn ngang, cột tên đứng yên. */
+  const cotBai = BAI.flatMap((b) => [...monCua(b.kind), ...cotPhu(b.kind)].map((k) => ({ key: `${b.kind}-${k}`, w: k === '%' ? 60 : Math.max(64, 8 * tenMonNgan(chuongTrinh, k).length + 28) })));
+  const rongBai = !khongTest && !lienTuc && (BAI.length > 2 || mon.some((k) => k.startsWith('m:'))) ? 516 + (cotPh ? 160 : 0) + cotBai.reduce((n, c) => n + c.w, 0) : 0;
   /* Các ô sau cột tên — hàng HV đang học và hàng HV cũ (N359 ③) cùng một chỗ dựng. */
   const oSauTen = (s: DongThuong, nut: ReactNode) => (khongTest ? <>
     {cotRieng.map((c) => <td key={c.key} className={`td ${c.giua ? 'text-center' : ''}`}>{c.o(s)}</td>)}
@@ -349,8 +352,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   return (
     <section className="card overflow-clip">
     {thanh}
-    {rongLoc || <div className="table-scroll bang-dinh xl:overflow-clip">
-      <table className="w-full min-w-[1040px] table-fixed text-sm">
+    {rongLoc || <div className={`table-scroll ${rongBai > 1240 ? '' : 'bang-dinh xl:overflow-clip'}`}>
+      <table className="w-full min-w-[1040px] table-fixed text-sm" style={rongBai ? { minWidth: rongBai } : undefined}>
         {khongTest ? <>
           <colgroup>{[24, ...cotRieng.map((c) => c.rong), 6].map((w, i) => <col key={i} style={{ width: `${(w / tongRong) * 100}%` }} />)}</colgroup>
           <thead><tr>
@@ -359,11 +362,11 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
             <th className="th"><span className="sr-only">{t('Thao tác')}</span></th>
           </tr></thead>
         </> : <>
-        <colgroup>
+        {rongBai ? <colgroup>{[228, 64, ...cotBai.map((c) => c.w), 168, ...(cotPh ? [160] : []), 56].map((w, i) => <col key={i} style={{ width: `${(w / rongBai) * 100}%` }} />)}</colgroup> : <colgroup>
           <col className="w-[19%]" />{!lienTuc && <col className="w-[6%]" />}
           {BAI.flatMap((b) => [...monCua(b.kind), ...cotPhu(b.kind)].map((k) => <col key={`${b.kind}-${k}`} className={k === '%' ? 'w-16' : ''} />))}
           {!lienTuc && <col className="w-[13rem]" />}{cotPh && <col className="w-[10rem]" />}<col className="w-14" />
-        </colgroup>
+        </colgroup>}
         <thead>
           <tr>
             <th className="th sticky-col align-bottom" rowSpan={2} aria-sort={sapXep('ten')}>{chon?.bat && <span className="mr-2 inline-flex align-middle"><OChonTatCa chon={chon} ids={rows.map((s) => s.id)} /></span>}{nutXep('ten', t('Học viên'), '-ml-1 justify-items-start text-left')}</th>
