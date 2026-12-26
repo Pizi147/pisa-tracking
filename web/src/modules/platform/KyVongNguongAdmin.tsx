@@ -45,7 +45,7 @@ export function KyVongNguongAdmin() {
         them={(v) => (
           <>
             <DongChiXem nhan={t('Cân nhắc')} gia={`${v.hocLai}–${v.len - 1} %`} />
-            <DongChiXem nhan={t('Đạt từ')} gia={<Link to="/quan-tri?tab=catalog" className="text-accent">{t('theo chương trình')} ›</Link>} />
+            <DongChiXem nhan={t('Đạt từ')} gia={<Link to="/quan-tri?tab=catalog" className="di-trang text-accent">{t('theo chương trình')} ›</Link>} />
           </>
         )} />
       <p className="m-0 flex items-center gap-1.5 text-[13px] text-slate-400 md:col-span-2">

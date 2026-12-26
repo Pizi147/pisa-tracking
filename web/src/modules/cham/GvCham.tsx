@@ -113,7 +113,7 @@ export function NutGvCham({ value, onChange, lon = false, hang = false, oChon = 
     <>
       <button ref={neo} type="button" onClick={() => setMo((x) => !x)} aria-haspopup="dialog" aria-expanded={mo}
         title={t('GV chấm Speaking: {x} — {goiY}', { x: ten ?? t('chưa chọn'), goiY })} aria-label={t('GV chấm Speaking: {x}', { x: ten ?? t('chưa chọn') })}
-        className={`inline-flex max-w-full items-start gap-1 text-left font-normal normal-case tracking-normal text-xs text-slate-400 hover:text-slate-200 ${lon ? 'min-h-[44px] items-center px-1' : 'max-sm:py-3 max-sm:-my-3'}`}>
+        className={`inline-flex max-w-full items-start gap-1 text-left font-normal normal-case tracking-normal text-xs text-slate-400 tai-cho hover:text-slate-200 ${lon ? 'min-h-[44px] items-center px-1' : 'max-sm:py-3 max-sm:-my-3'}`}>
         {/* Mũi tên cùng dòng chữ (không phải cột flex riêng): ô S hẹp nên tên xuống dòng chiếm trọn bề rộng. */}
         <span className="min-w-0 whitespace-normal break-words">{`${nhan}: `}{dau}<span className="whitespace-nowrap">{cuoi}{' '}<span className="inline-block align-middle text-slate-500"><MuiChev mo cl="inline-block !h-3 !w-3" /></span></span></span>
       </button>

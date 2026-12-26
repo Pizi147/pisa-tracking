@@ -21,7 +21,7 @@ export function TepTuViPham({ studentId, ids, bo, onBo, khoa }: { studentId: num
           <span key={x.id} className={`inline-flex h-[26px] max-w-full items-center gap-1 rounded-md border pl-2 pr-0.5 text-xs font-medium ${da ? 'opacity-60' : ''}`}
             style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
             <svg aria-hidden viewBox="0 0 16 16" className="h-3 w-3 shrink-0 fill-none stroke-current text-dim" strokeWidth={1.5}><path d="M10.5 4.5l-5 5a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a3 3 0 0 0-4.3-4.3L3.4 7.6a4.3 4.3 0 0 0 6.1 6.1l4-4" /></svg>
-            <a href={x.href} target="_blank" rel="noreferrer" className={`min-w-0 truncate text-[color:var(--text)] no-underline hover:underline ${da ? 'line-through' : ''}`} title={x.displayName}>{x.displayName}</a>
+            <a href={x.href} target="_blank" rel="noreferrer" className={`min-w-0 truncate text-[color:var(--text)] ${da ? 'line-through' : ''} di-trang`} title={x.displayName}>{x.displayName}</a>
             <button type="button" disabled={khoa} onClick={() => doi(x.id)} aria-label={da ? t('Lấy lại tệp {ten}', { ten: x.displayName }) : t('Bỏ tệp {ten} khỏi lần xử lý', { ten: x.displayName })}
               className="grid h-[22px] w-[22px] place-items-center rounded border-0 bg-transparent text-dim hover:text-[color:var(--text)] max-sm:h-11 max-sm:w-11">{da ? '↺' : '✕'}</button>
           </span>

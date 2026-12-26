@@ -28,7 +28,7 @@ import {
  * Mọi số bấm → panel bảng `/phan-tich/thi-that/o` (kiểu 'thi-that', số = số dòng). Màu: Exceed xanh lá · Đạt xanh dương · Fail đỏ (`lopKq`).
  */
 /** Link chữ thường (U08-6): rê / focus mới báo. */
-const LINK_CHU = 'rounded-sm text-[color:var(--text)] no-underline hover:text-[color:var(--accent)] hover:underline hover:underline-offset-[3px] focus-visible:text-[color:var(--accent)] focus-visible:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]';
+const LINK_CHU = 'rounded-sm text-[color:var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] di-trang';
 type TabThiThat = KetQuaThiThatKq & { thongKe: ThongKeThiThatWeb; chuaCoKq: number; /** GD-12b-a: ô Sắp thi · còn SOS (hiện tại). */ sapThi?: SapThiSosSo };
 const KN4: readonly KnThiThat[] = ['l', 'r', 'w', 's'];
 const MUC: readonly MucThi[] = ['exceed', 'dat', 'fail'];
@@ -39,7 +39,7 @@ const pt = (a: number, b: number) => (b > 0 ? Math.round((a * 100) / b) : 0);
 const THE_HV = 'grid gap-1 rounded-xl border px-3 py-2.5';
 const nenThe = { background: 'var(--surface)', borderColor: 'var(--line)' };
 const oLop = (lopMa: string | null, classId: number | null) => (lopMa && classId
-  ? <Link to={`/hoc-vien/lop/${classId}`} className={`${LINK_CHU} !text-dim`}>{lopMa}</Link> : <span className="text-dim">{lopMa ?? '—'}</span>);
+  ? <Link to={`/hoc-vien/lop/${classId}`} className={`${LINK_CHU} text-dim`}>{lopMa}</Link> : <span className="text-dim">{lopMa ?? '—'}</span>);
 const thiLai = (kn: string[]) => t('thi lại {kn}', { kn: kn.join(' · ') });
 /** Target số + KCK của một dòng danh sách (`target` "6.0" / "6.0 KCK" / "—"). */
 const targetCua = (r: DongThiThat) => ({ v: Number.parseFloat(r.target), kck: /KCK/.test(r.target) });

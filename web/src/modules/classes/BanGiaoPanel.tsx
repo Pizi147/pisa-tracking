@@ -310,7 +310,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
         /* CV-5b (d17): "Tự lưu khi rời ô" ở chân trái; "Môn còn trống: GVBM vẫn ghi sau xác nhận" vào ⓘ (bỏ chú thích tĩnh). */
         /* PTA rà #2449 (v30 mục 7 dòng 21): nút không mờ câm — bấm khi thiếu thì lý do ở chân + "Tới ô". */
         trai: daBam && thieu && em && (ghi || suaPhieu) ? (
-          <span className="text-[13px] font-semibold text-late" role="status">{t('Thiếu nhận xét')} · <button type="button" className="border-0 bg-transparent p-0 font-semibold text-[color:var(--accent)] hover:underline"
+          <span className="text-[13px] font-semibold text-late" role="status">{t('Thiếu nhận xét')} · <button type="button" className="border-0 bg-transparent p-0 font-semibold text-[color:var(--accent)] tai-cho"
             onClick={() => { const o = document.getElementById('o-nhan-xet'); o?.scrollIntoView({ block: 'center' }); o?.focus(); }}>{t('Tới ô')}</button></span>
         ) : (ghi && em && !em.xacNhan) || suaPhieu ? <span className="text-[13px] text-dim">{t('Tự lưu khi rời ô')}</span> : undefined,
         phu: gopTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void xacNhan()} disabled={busy}>{dich(CHU_CHUYEN_LOP.banGiao)}</button>
@@ -403,7 +403,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
                 {em.monBo.map((m) => (
                   <li key={`bo-${m.ma}`} className="bg-mon-hang bg-mon-da-bo">
                     <abbr title={m.ten} className="no-underline">{m.ngan}</abbr>
-                    <span className="text-faint">{t('Đã bỏ khỏi bàn giao')}{boDuoc && <> · <button type="button" className="border-0 bg-transparent p-0 font-semibold text-[color:var(--accent)] hover:underline disabled:opacity-60"
+                    <span className="text-faint">{t('Đã bỏ khỏi bàn giao')}{boDuoc && <> · <button type="button" className="border-0 bg-transparent p-0 font-semibold text-[color:var(--accent)] disabled:opacity-60 tai-cho"
                       disabled={busy} aria-label={t('Khôi phục môn {mon} vào bàn giao {ten}', { mon: m.ngan, ten: em.ten })} onClick={() => void boMon(em, m, false)}>{t('Khôi phục')}</button></>}</span>
                   </li>
                 ))}
@@ -656,7 +656,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
                     {!om && e.monBo.some((x) => x.ma === m) ? (
                       <span className="flex min-h-[44px] items-center gap-1 rounded-lg border border-dashed px-2.5 text-[13px] text-slate-500 sm:min-h-[40px]" style={{ borderColor: 'var(--line-strong)' }}>
                         <s className="mr-1 font-semibold">{mDs[i].ngan}</s>{t('Đã bỏ khỏi bàn giao')}
-                        {boDuoc(e) && <> · <button type="button" className="min-h-[44px] border-0 bg-transparent p-0 font-semibold text-[color:var(--accent)] hover:underline disabled:opacity-60 sm:min-h-0"
+                        {boDuoc(e) && <> · <button type="button" className="min-h-[44px] border-0 bg-transparent p-0 font-semibold text-[color:var(--accent)] disabled:opacity-60 sm:min-h-0 tai-cho"
                           disabled={boBan} aria-label={t('Khôi phục môn {mon} vào bàn giao {ten}', { mon: mDs[i].ngan, ten: e.ten })} onClick={() => void boMon(e, mDs[i], false)}>{t('Khôi phục')}</button></>}
                       </span>
                     ) : !om ? oTrong(`${mDs[i].ngan}  ${t('Không học {mon} · không cần bàn giao', { mon: mDs[i].ngan })}`)

@@ -30,7 +30,7 @@ export async function runPrDot39gTests(t: YThucTestKit) {
     for (const f of tep) {
       if (f.endsWith('ui/ChuDinhDang.tsx')) continue;   // nút Gạch chân của ô soạn: chữ người dùng tự gạch
       boChuThich(doc(f)).split('\n').forEach((dong, i) => {
-        const cho = CHO_39A2_39B2.test(f);
+        const cho = CHO_39A2_39B2.test(f) || f.endsWith('MockDetailPage.tsx');   // 39b-1 cũng sửa tệp này: 39g chỉ đụng hàm MuiMoDong
         if (/(?<![\w:-])!?underline(?![\w-])/.test(dong) && !cho) loi.push(`${f}:${i + 1} underline`);
         if (/hover:!?underline/.test(dong) && !cho) loi.push(`${f}:${i + 1} hover:underline`);
       });

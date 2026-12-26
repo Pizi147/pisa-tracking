@@ -193,7 +193,7 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
     <div role="row" className={`${gop ? tom ? HANG_TUYEN : HANG_GOP : HANG} border-b ${nen}`} style={{ borderColor: 'var(--line)' }}>
       <span role="cell" className="min-w-0 py-2.5 pr-2.5 max-sm:pb-1">
         <span className="flex flex-wrap items-center gap-2">
-          <Link to={`/hoc-vien/${luot.studentId}?tab=y-thuc&sub=phoi-hop`} className="text-[14px] font-semibold text-[color:var(--text)] no-underline hover:text-[color:var(--accent)] hover:underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center">{luot.studentName}</Link>
+          <Link to={`/hoc-vien/${luot.studentId}?tab=y-thuc&sub=phoi-hop`} className="text-[14px] font-semibold text-[color:var(--text)] max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center di-trang">{luot.studentName}</Link>
           {tom && <MuiTenMo mo={khay} onMo={() => setKhay((x) => !x)} nhan={luot.studentName} doc={khay ? t('Thu gọn tuyến {ten}', { ten: luot.studentName }) : t('Mở tuyến {ten}', { ten: luot.studentName })} />}
           {luot.sosLevel !== null && <ChipSos muc={luot.sosLevel} kyNang={luot.kyNangNgan} hienKyNang={false} dot={`MT${luot.attemptNo}`} ten={luot.studentName} tinh />}
         </span>

@@ -173,7 +173,7 @@ export function LinkLuot({ luot, kn = null }: { luot: LuotCase; kn?: string | nu
   const den = duongDotTest({ id: luot.id, kind: luot.kind, classId: luot.classId }, kn);
   if (den.split('?')[0] === pathname) return <span className={CHIP_LUOT}>{luot.dot}</span>;
   return (
-    <Link to={den} className="relative shrink-0 whitespace-nowrap text-[13px] font-semibold tabular-nums text-[color:var(--accent)] underline underline-offset-[3px] after:absolute after:-inset-x-1 after:-inset-y-[14px] after:content-[''] sm:after:hidden"
+    <Link to={den} className="relative shrink-0 whitespace-nowrap text-[13px] font-semibold tabular-nums text-[color:var(--accent)] after:absolute after:-inset-x-1 after:-inset-y-[14px] after:content-[''] sm:after:hidden di-trang"
       title={t('Mở lượt {x}', { x: luot.dot })}>{[luot.dot, luot.tuan ? tuanLich(luot.tuan) : null].filter(Boolean).join(' · ')}</Link>
   );
 }

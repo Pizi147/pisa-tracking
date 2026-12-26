@@ -373,7 +373,7 @@ function NganBaoCao({ unit, cell, periodId, editable, editWindow, onClose, onSav
             <div className="flex flex-wrap gap-1.5">
               {cell.linkedTasks.map((lt) => (
                 <span key={lt.id} className={`${CHIP_TRON} gap-1 surface-2 !font-medium`}>
-                  <button type="button" className="appearance-none bg-transparent border-0 p-0 text-slate-200 hover:underline cursor-pointer"
+                  <button type="button" className="appearance-none bg-transparent border-0 p-0 text-slate-200 cursor-pointer tai-cho"
                     onClick={() => navigate(`/cong-viec/van-hanh?open=${lt.id}`)}>
                     {lt.title} · {dich(lt.progressLabel)}{lt.due ? ` · ${fmtDate(lt.due)}` : ''}
                   </button>

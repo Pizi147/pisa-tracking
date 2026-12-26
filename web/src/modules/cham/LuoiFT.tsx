@@ -339,7 +339,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
       ))}
       cuoi={<>{dongHetHv && <tr><td className="td py-2" colSpan={cotDs.length}>{dongHetHv}</td></tr>}{chiSEx.map((d) => <DongSExHv key={`sex-${d.id}`} d={d} ten={d.ten} studentId={d.studentId} cotDs={cotDs} cc={cc} rieng />)}{hangMo.map((h) => (
         <tr key={`mo-${h.studentId}`} data-hv={h.studentId}>
-          <OBang c={cc.hv} className="text-slate-500"><Link className="text-slate-500 no-underline hover:underline" title={h.ten} to={`/hoc-vien/${h.studentId}`}>{h.ten}</Link><NgaySinh dob={h.dob} /></OBang>
+          <OBang c={cc.hv} className="text-slate-500"><Link className="text-slate-500 di-trang" title={h.ten} to={`/hoc-vien/${h.studentId}`}>{h.ten}</Link><NgaySinh dob={h.dob} /></OBang>
           <td className="td text-xs text-slate-400" colSpan={cotDs.length - 1}>{h.chu}</td>
         </tr>
       ))}</>} />
@@ -497,7 +497,7 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
         {(row as { xemHoSo?: boolean }).xemHoSo === false
           ? <span className="ten-hv font-semibold" style={{ color: 'var(--text)' }}>{row.studentName}</span>
           : <Link className="ten-hv ten-ho-so font-semibold" to={duongHoSoHocVien(row.studentId)}>{row.studentName}</Link>}
-        <div className={`bang-phu !flex flex-wrap items-center gap-x-1.5 ${lich ? '[&>a.link]:!text-slate-100 [&>a.link]:no-underline [&>a.link:hover]:underline' : ''}`} data-phu-odiem="">
+        <div className={`bang-phu !flex flex-wrap items-center gap-x-1.5 ${lich ? '[&>a.link]:text-slate-100' : ''}`} data-phu-odiem="">
           <NgaySinh dob={row.dob} />
           {hienLuot && ((row as { xemHoSo?: boolean }).xemHoSo === false
             ? <span className="shrink-0 whitespace-nowrap text-[13px] text-slate-400">MT{row.attemptNo}</span>
@@ -794,7 +794,7 @@ export function DauLuu({ status, error, onRetry, soLoi = 0, lon = false }: {
         {/* Điện thoại: dòng chỉ một kỹ năng, nút "Lưu lại" 44px nằm ngay ở ô — không lặp hai nút sát nhau. */}
         {onRetry && !lon && (
           <button type="button" onClick={onRetry}
-            className="appearance-none border-0 bg-transparent p-0 font-semibold text-bad underline">
+            className="appearance-none border-0 bg-transparent p-0 font-semibold text-bad tai-cho">
             {t('Lưu lại')}
           </button>
         )}
@@ -821,7 +821,7 @@ export function DauO({ tt, loi, onLuuLai, lon = false }: {
   if (tt === 'loi') {
     return (
       <button type="button" onClick={onLuuLai} title={t('Không lưu được{x}. Bấm để lưu lại.', { x: loi ? `: ${loi}` : '' })}
-        className={`${cho} appearance-none border-0 bg-transparent p-0 text-xs font-semibold text-bad underline ${lon ? 'min-h-[44px] px-1 text-xs' : ''}`}>
+        className={`${cho} appearance-none border-0 bg-transparent p-0 text-xs font-semibold text-bad ${lon ? 'min-h-[44px] px-1 text-xs' : ''} tai-cho`}>
         {t('Lưu lại')}
       </button>
     );

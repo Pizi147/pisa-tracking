@@ -132,7 +132,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
     loai: t('Học viên'),
     tieu: (
       <>
-        <Link className="min-w-0 text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline max-sm:-my-[11px] max-sm:py-[11px]" to={duongHoSoHocVien(studentId)}>{ten}</Link>
+        <Link className="min-w-0 text-slate-100 max-sm:-my-[11px] max-sm:py-[11px] di-trang" to={duongHoSoHocVien(studentId)}>{ten}</Link>
         {l?.sosLevel ? <ChipSos muc={l.sosLevel} tam={l.tam} kyNang={l.kyNang} hienKyNang={false} ten={ten} dot={l.nhan ? dich(l.nhan) : null}
           soLieu={l.soLieu.map(([a, b]) => [dich(a), b] as [string, string])} /> : null}
       </>

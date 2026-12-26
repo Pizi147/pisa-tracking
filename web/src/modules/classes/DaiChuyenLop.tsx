@@ -82,7 +82,7 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
           {/* b5: mỗi tuần vào lớp một dòng — HV vào khác tuần không gộp dưới tuần sớm nhất. */}
           {dai.sapNhan.dot.map((d, k) => (
             <span key={d.tuan} className={k > 0 ? 'block' : undefined}>
-              {d.hv.length ? d.hv.map((x, i) => <span key={x.id}>{i > 0 && ', '}{x.mo ? <Link className="font-semibold text-slate-100 hover:underline" to={duongHoSoHocVien(x.id)}>{x.ten}</Link> : <b className="text-slate-100">{x.ten}</b>}</span>)
+              {d.hv.length ? d.hv.map((x, i) => <span key={x.id}>{i > 0 && ', '}{x.mo ? <Link className="font-semibold text-slate-100 di-trang" to={duongHoSoHocVien(x.id)}>{x.ten}</Link> : <b className="text-slate-100">{x.ten}</b>}</span>)
                 : <b className="tabular-nums text-slate-100">{t('{n} HV', { n: d.n })}</b>} {t('từ {lop} vào lớp từ {tuan}', { lop: d.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(d.tuan, h) })}
             </span>
           ))}

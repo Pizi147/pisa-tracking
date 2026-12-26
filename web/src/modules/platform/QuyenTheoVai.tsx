@@ -153,7 +153,7 @@ export function QuyenTheoVai({ onDaLuu }: { onDaLuu: () => void }) {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 px-4 py-3">
               <span className="text-[16px] font-bold text-slate-100">{tenVai(vai)}</span>
-              {vai !== GVCN && <Link className="text-[13px] font-semibold" to={`/quan-tri?vai=${vai}`}>{t('{n} tài khoản', { n: d.vai.find((v) => v.key === vai)?.soNguoi ?? 0 })} ›</Link>}
+              {vai !== GVCN && <Link className="di-trang text-[13px] font-semibold" to={`/quan-tri?vai=${vai}`}>{t('{n} tài khoản', { n: d.vai.find((v) => v.key === vai)?.soNguoi ?? 0 })} ›</Link>}
               <input type="search" className="field ml-auto w-full sm:w-56" placeholder={t('Tìm quyền…')} aria-label={t('Tìm quyền')} value={tim} maxLength={60}
                 onChange={(e) => setTim(e.target.value)} />
             </div>

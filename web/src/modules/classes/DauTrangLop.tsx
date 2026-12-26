@@ -395,7 +395,7 @@ function DongGiaoVien({ gon, du, onDoi, doiGvcn }: { gon: NhomGiaoVien[]; du: Nh
   return (
     <div className="flex flex-col items-start gap-2">
       <button type="button" aria-expanded={mo} onClick={() => setMo((v) => !v)} aria-label={t('Giáo viên của lớp')}
-        className="group inline-flex min-h-7 max-w-full items-center overflow-hidden whitespace-nowrap rounded-md border-0 bg-transparent p-0 text-left text-[13px] leading-[1.35] max-sm:min-h-[44px]">
+        className="tai-cho group inline-flex min-h-7 max-w-full items-center overflow-hidden whitespace-nowrap rounded-md border-0 bg-transparent p-0 text-left text-[13px] leading-[1.35] max-sm:min-h-[44px]">
         {gon.map((g, i) => (
           <span key={`${g.nhan}-${i}`} title={g.title} style={{ borderColor: 'var(--line)' }}
             className={`items-baseline gap-1.5 border-l px-3 first:border-l-0 first:pl-0 max-sm:px-2.5 ${i >= 1 ? 'hidden sm:inline-flex' : 'inline-flex'}`}>
