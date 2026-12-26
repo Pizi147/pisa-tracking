@@ -1995,9 +1995,11 @@ function guiKetThucPa(conn: any, iv: any, c: any, o: { nguoiXin: number; lyDo: s
 const LY_DO_PA_DA_KHEP = 'PA đã kết thúc';
 /** PA khép bằng đường khác (Thay PA, lần cuối, Head tự khép) → thẻ xin Kết thúc PA còn chờ đóng ngay. */
 const dongTheKetThuc = (conn: any, paId: number, nguoi: number | null) => chotYeuCau(conn, { loai: 'ket_thuc_pa', doiTuongLoai: 'intervention', doiTuongId: paId }, 'tu_dong', { nguoiDuyet: nguoi, lyDo: LY_DO_PA_DA_KHEP });
+const docTheKetThuc = (conn: any, paId: number): any => conn.prepare(`SELECT id, trang_thai, ly_do_dong FROM yeu_cau_duyet
+  WHERE loai = 'ket_thuc_pa' AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`).get(paId);
 /** Lần ghi khép PA bị hoàn tác / sửa → thẻ mà nó đóng chờ lại, chuông "Tự đóng" gỡ. */
 function moLaiTheKetThuc(conn: any, paId: number, chup?: BoChup): void {
-  const y = conn.prepare(`SELECT id, trang_thai, ly_do_dong FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`).get(paId) as any;
+  const y = docTheKetThuc(conn, paId);
   if (y?.trang_thai !== 'tu_dong' || y.ly_do_dong !== LY_DO_PA_DA_KHEP) return;
   chup?.chupSua('yeu_cau_duyet', 'id = ?', y.id);
   const xoaChuong = 'DELETE FROM notifications WHERE dedup_key = ?1', khoa = `duyet_ket_qua:${y.id}`;
@@ -5344,7 +5346,8 @@ function docTruocSuaKetQua(p: Principal, followupId: number, input: VaoKetQua | 
   const lan = () => quyenSuaKetQua(p, followupId).f, ngu = () => nguCanhSuaKetQua(p, followupId);
   const dao = (viec: (x: NguCanhSua) => unknown) => () => { const x = ngu(); if (!x.chanDoi && !(input && vaoSuaKetQua(x, input).giuLuaChon)) viec(x); };
   docKhiMo([ngu, () => quanhLanGhi(lan()), () => docPaTheoId(lan().intervention_id), () => docBuoiCu(db(), lan().id), () => docDieuChinh(db(), [lan().id]),
-    ...tungCau(24, (i) => dao((x) => { if (x.ban) cauDaoLai(db(), x.ban)[i]?.(); })), dao((x) => kiemQuyenPa(p, x.iv, x.c)), dao((x) => docLanGhiTruoc(db(), x.iv.id, x.chinh.id)), ...them]);
+    ...tungCau(24, (i) => dao((x) => { if (x.ban) cauDaoLai(db(), x.ban)[i]?.(); })), dao((x) => kiemQuyenPa(p, x.iv, x.c)), dao((x) => docLanGhiTruoc(db(), x.iv.id, x.chinh.id)),
+    dao((x) => { if (x.chinh.next_step === 'complete' || x.chinh.next_step === 'propose') docTheKetThuc(db(), x.iv.id); }), ...them]);
 }
 
 /**
