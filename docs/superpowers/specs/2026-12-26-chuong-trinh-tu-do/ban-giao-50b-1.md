@@ -1,6 +1,6 @@
 # Bàn giao Đợt 50b-1 · Chương trình có Test đặt được môn và bài tên tuỳ ý (Việc 0 đến 3, migrate)
 
-Nhánh `claude/dot-50b-1-bai-tu-dat`, cắt từ `7b764bd`, đã gộp `d168241`. Phần máy chủ và chữ trên màn; Việc 4 đến 7 ("Áp cho", Hoàn tác, màn Quản trị) thuộc 50b-2.
+Nhánh `claude/dot-50b-1-bai-tu-dat`, cắt từ `7b764bd`, đã gộp main `52452a91` (39a-3, 54). Phần máy chủ và chữ trên màn; Việc 4 đến 7 ("Áp cho", Hoàn tác, màn Quản trị) thuộc 50b-2.
 **Chưa có ô nhập bài ở màn Quản trị**, nên gộp phần này vào main người dùng chưa thấy gì khác, trừ hai chỗ sửa lỗi ở mục 3.
 
 ## 1. Đã làm
@@ -41,8 +41,8 @@ Phép cũ sửa: `prMonCt1311` và `prDot50a` (chương trình có Test nay nh�
 
 ## 4. [XM]
 
-1. **Công việc** (`worklist/{diemDong,metrics,mywork,tongQuan,gvTre}`, web `congViec/**`) còn ghi "Test" / "Progress Test" / "Final Test" thay tên riêng. Chưa sửa vì 39a-3 đang làm ở đó.
-2. **Case và Duyệt** (`cases/**`, `duyet/{loaiYeuCau,yeuCau}`) như trên, vì Đợt 54 đang làm.
+1. **Công việc** (`worklist/{diemDong,metrics,mywork,tongQuan,gvTre}`, web `congViec/**`) còn ghi "Test" / "Progress Test" / "Final Test" thay tên riêng. Lúc làm thì 39a-3 đang sửa ở đó nên để lại; nay 39a-3 đã vào main, phần sau làm được bằng `tenBaiLop`.
+2. **Case và Duyệt** (`cases/**`, `duyet/{loaiYeuCau,yeuCau}`) như trên, Đợt 54 cũng đã vào main.
 3. Bài giữa tự đặt theo luật Checkpoint: có SOS, không tự mở Case, không sinh việc Trao đổi với PH. Chủ SP muốn khác thì là luật mới.
 4. Nhãn môn của GV và biểu đồ điểm hồ sơ HV xếp môn riêng trước môn chuẩn, có từ 50a. Đổi thì lớp không có Test đổi theo nên để nguyên.
 5. Tên sheet khi xuất vẫn là "TOAN2 · Progress–Final Test".
@@ -66,7 +66,7 @@ Phép cũ sửa: `prMonCt1311` và `prDot50a` (chương trình có Test nay nh�
 
 - Bộ đo `tocDo.run` trên mã gốc và nhánh, 1127 cặp (vai × đường đọc): **số câu và số dòng đọc bằng nhau ở cả 1127**. 98 phép trần đều đạt ở hai bên.
 - `/my-work` (câu, trước → sau): Head 37 → 37 · GVCN 51 → 51 · GV bộ môn 43 → 43 · TVV 16 → 16. `/hoc-vien-lop`: Head 44 → 44 · GVCN 52 → 52. Hồ sơ lớp thường: Head 36 → 36, bảng HV 29 → 29.
-- Tên bài lấy từ cột trong bảng lớp đã nhớ sẵn của request. Ghi (vào lớp, chuyển lớp, chốt cuối khoá): lấy từ câu lớp đang có, không thêm câu.
+- Tên bài lấy từ cột trong bảng lớp đã nhớ sẵn của request. Ghi (vào lớp, chuyển lớp, chốt cuối khoá): lấy từ câu lớp đang có, không thêm câu. Check lượt đầu bắt được một chỗ sót (sửa điểm ở Báo cáo PH, 7 lượt mạng, trần 6), đã sửa.
 
 ## 8. Migrate
 
@@ -81,3 +81,7 @@ Phép cũ sửa: `prMonCt1311` và `prDot50a` (chương trình có Test nay nh�
 5. Chuyển HV giữa hai lớp cùng chương trình và sang FOU khi còn bài chưa điểm.
 6. Chương trình lặp 6 tuần đặt tên "Unit Test": hiện "Unit Test 1", "Unit Test 2".
 
+## 10. Phép đã chạy
+
+- Mốc 50b-0 (221 đường) và 50a-0 (30 đường) so với `7b764bd`: khác 0 byte, chạy trước khi gộp main `52452a91`.
+- `npm run check` lượt 1 (trước khi gộp main `52452a91`): đỏ một phép `GB-1`, đã sửa. Lượt 2 trên bản đã gộp: đang chạy, chưa có kết quả.
