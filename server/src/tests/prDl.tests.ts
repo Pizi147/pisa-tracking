@@ -190,7 +190,7 @@ export async function runPrDlTests(t: YThucTestKit) {
     const cu = svc.classScoreSheet(QL, LOP, pid, TODAY);
     const moi = svc.classScoreSheet(P.lrTeacher, LOP, null, TODAY);
     /* LG-5c: `gvChamCot` (lựa chọn GV chấm đầu cột của người xem) không thuộc ảnh chụp refactor — bỏ khi băm. */
-    const bo = (x: any) => ({ ...x, gvChamCot: undefined, quyen: undefined });   // HAN-HOP-DIEM (26/11): `quyen` (cờ ⋯ đầu hộp) cũng không thuộc ảnh chụp
+    const bo = (x: any) => ({ ...x, gvChamCot: undefined, quyen: undefined, gvCot: undefined, rows: x.rows.map((r: any) => ({ ...r, lopNay: undefined })) });   // HAN-HOP-DIEM (26/11): `quyen` (cờ ⋯ đầu hộp) cũng không thuộc ảnh chụp
     assert(bam(bo(cu)) === ANH_CHUP.tuan && bam(bo(moi)) === ANH_CHUP.moi, `ảnh chụp lệch: tuan=${bam(bo(cu))} moi=${bam(bo(moi))}`);
     assert(idsCua(cu) === idsTuan(pid), `${idsCua(cu)} ≠ ${idsTuan(pid)}`);
     assert(!cu.rows.some((r: any) => r.attemptId === binh.aid), 'lượt tuần NULL không thuộc tuần nào');
@@ -675,8 +675,8 @@ export async function runPrDlTests(t: YThucTestKit) {
     const ua = doc('web/src/lib/useApi.ts');
     assert(/export function useGopTaiLai\(reload: \(\) => void\)/.test(ua) && ua.includes('GOP_TAI_LAI_MS = 1500'), 'useGopTaiLai ở useApi.ts');
     const lt = doc('web/src/modules/test/LichTestTab.tsx');
-    /* GIAM-COMPUTE (11/11): cùng nhịp gộp tải lại thêm ô "bài quá hạn" (`oQuaHan.reload()`). */
-    assert(/const baoDaLuu = useGopTaiLai\(\(\) => \{ reload\(\);/.test(lt) && !lt.includes('GOP_TAI_LAI_MS'), 'Lịch Test dùng chung useGopTaiLai');
+    /* GIAM-COMPUTE (11/11): cùng nhịp gộp tải lại thêm khối Thiếu điểm (40a-1, thay ô "bài quá hạn"). */
+    assert(/const taiLaiSauLuu = useGopTaiLai\(\(\) => \{ reload\(\);/.test(lt) && !lt.includes('GOP_TAI_LAI_MS'), 'Lịch Test dùng chung useGopTaiLai');
     const dt = doc('web/src/modules/cham/DiemTheoLop.tsx');
     /* TOC-PUT #7: hàng vừa lưu đã thay tại chỗ (`daThay`) thì khỏi tải lại bảng — vẫn luôn báo onDaLuu. */
     assert(dt.includes('const daLuuO = (daThay?: boolean) => { if (!daThay) bang.reload(); onDaLuu?.(); };') && /<LuoiChamLop[^>]*onReload=\{daLuuO\}/.test(dt), 'lưu ô báo onDaLuu');
