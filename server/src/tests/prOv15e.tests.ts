@@ -260,7 +260,8 @@ export async function runPrOv15eTests(t: YThucTestKit) {
     assert(/PhanTichPage/.test(doc('web/src/App.tsx')), 'App gắn PhanTichPage');
     assert(!/<PhanTich \/>/.test(doc('web/src/modules/worklist/OverviewPage.tsx')), 'Tổng quan không còn tab Phân tích');
     /* UI-PHAN-TICH: Báo cáo HV không còn danh sách dài (bảng 5 hàng cố định) — bỏ khỏi danh sách phân trang. */
-    for (const f of ['KetQuaThi.tsx', 'TongHopTestSos.tsx', 'HieuQuaPa.tsx', 'PhanTichGiaoVien.tsx', 'YThucPhoiHop.tsx']) {
+    /* 39c: Kỹ năng và phương án = bảng cố định 5 dòng (Fast Track) / 4 môn — không phân trang. */
+    for (const f of ['KetQuaThi.tsx', 'TongHopTestSos.tsx', 'PhanTichGiaoVien.tsx', 'YThucPhoiHop.tsx']) {
       assert(/PhanTrang|usePhanTrang/.test(doc(`web/src/modules/phanTich/${f}`)), `${f} chưa phân trang`);
     }
     /* B13 (audit-ui 08/11): panel số không phân trang — 20 dòng đầu + "Xem thêm", không còn chọn số dòng mỗi trang. */

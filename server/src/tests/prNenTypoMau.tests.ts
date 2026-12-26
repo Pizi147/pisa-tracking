@@ -60,6 +60,9 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       if (n === 15 && /(^|\s)(\.lsc|\.lsc-moc > \.lsc-duoi)$/.test(m[1].trim())) continue;
       /* Vi phạm bốn tầng (Đợt 40b, khung v75 màn 6, 7, chủ SP duyệt 26/12, N506): dòng và tên tầng 15, tầng Cần xử lý 18, bậc nay 22. Chỉ lớp `vp4-`. */
       if ([15, 18, 22].includes(n) && m[1].split(',').every((x) => /\.vp4-/.test(x))) continue;
+      /* 39c (khung v75 màn 8, 9, chủ SP duyệt N506; PTA 26/12: "theo khung, mỗi màn một ngoại lệ hẹp"): số ở dòng kỹ năng 17, ba ô trả lời 22 (chỉ lớp `knl-`), tên khối màn 9 17, nút chi nhánh 15. */
+      if ([17, 22].includes(n) && m[1].split(',').every((x) => /\.knl-/.test(x))) continue;
+      if ((n === 17 && m[1].trim() === '[data-hd=kn-pa] h2') || (n === 15 && m[1].trim() === '.o-cn:has(> .o-cn-ic)')) continue;
       if (ngoai(n)) hong.push(`index.css ${m[1].trim().slice(-40)} ${n}px`);
     }
     assert(hong.length === 0, tom(hong));

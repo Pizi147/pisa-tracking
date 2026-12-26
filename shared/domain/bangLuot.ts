@@ -23,7 +23,7 @@ export type DongLuotDiem = {
 /** N426: MT liền trước của một lượt FT (`muc` 0 = Đạt, 1–3 = SOS) và mức của chính lượt (`mucSau`); điểm của lượt sau nằm ở `luotDiem`. */
 export type DongSoTruoc = { attemptId: number; mt: number; tuan: string; muc: number; mucSau: number; ovr: number | null };
 /** Nhóm trong danh sách "So với MT trước", theo thứ tự hiện. */
-export const NHOM_SO_TRUOC = { het: t('Hết SOS'), nhe: t('Nhẹ hơn'), tang: t('Vẫn SOS, tăng điểm'), chua: t('Vẫn SOS, chưa tăng'), dat: t('Vẫn đạt'), nang: t('Nặng hơn'), moi: t('Mới SOS') } as const;
+export const NHOM_SO_TRUOC = { het: t('Không SOS'), nhe: t('Nhẹ hơn'), tang: t('Vẫn SOS, tăng điểm'), chua: t('Vẫn SOS, chưa tăng'), dat: t('Vẫn đạt'), nang: t('Nặng hơn'), moi: t('Mới SOS') } as const;
 export type NhomSoTruoc = keyof typeof NHOM_SO_TRUOC;
 export const nhomSoTruoc = (s: DongSoTruoc, ovrSau: number | null): NhomSoTruoc =>
   s.mucSau < s.muc ? (s.mucSau === 0 ? 'het' : 'nhe')

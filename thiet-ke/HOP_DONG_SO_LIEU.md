@@ -199,6 +199,22 @@ Bỏ `vi-pham-khong-hieu-luc`. Thêm `phoi-hop-luot-sos` · `phoi-hop-dang-xu-ly
 `case-cho-xac-dinh-nguyen-nhan`. Định nghĩa: `SOS_VA_PHOI_HOP_V3.md` §8. Phương án điền sẵn **chưa xác nhận**
 không vào `pa-co-ket-qua`, `ty-le-co-cai-thien`, `dung-han-cap-nhat`.
 
+### Hiệu quả PA theo điểm MT sau (39c) — "Kỹ năng và phương án" (Phân tích › SOS), tab Phân tích lớp
+Đơn vị: HỌC VIÊN. Hàm duy nhất: `capDiemPa` (`server/src/phanTich/capDiemPa.ts`).
+| Số | Định nghĩa |
+|---|---|
+| Điểm trước | Lần thi gần nhất có điểm kỹ năng đó, tuần thi của kỹ năng ≤ ngày bắt đầu PA, cùng lộ trình |
+| Điểm sau | Lần thi ĐẦU TIÊN có điểm kỹ năng đó, tuần thi của kỹ năng ≥ ngày bắt đầu PA + 7 ngày, cùng lộ trình. Vắng ở MT kế thì lấy MT sau nữa |
+| Có MT sau (mẫu số) | HV có cả hai điểm. Thiếu một điểm là "Chưa có MT sau": ngoài mẫu, không tính là không tiến bộ |
+| HV tăng điểm ở MT sau | Điểm sau > điểm trước |
+| HV đạt kỳ vọng ở MT sau | `danhGiaMon` của lần thi sau: Overall đạt kỳ vọng, hoặc band kỹ năng ≥ kỳ vọng của lượt. Thiếu Overall: không tính đạt, vẫn xét tăng điểm |
+Fast Track chỉ MT (`kind = 'mock'`), không MT0, không MT thêm. Lớp thường: Progress, Final, Checkpoint, so % của môn, đạt theo ngưỡng của lớp.
+Ngày bắt đầu PA = `started_date`, trống thì `planned_date`. PA thuộc khoảng thời gian, lớp, chi nhánh theo ngày này (F03).
+Được tính: PA đang chạy, đã xong, đã bị thay. Ngoài phép đo: PA huỷ, chờ duyệt, quy chế chưa xác nhận; Case tạm, nhập bù; HV KCK.
+Một HV có nhiều PA trong ô đang đếm: lấy PA bắt đầu muộn nhất đã có MT sau, chưa có thì PA bắt đầu muộn nhất. Cộng các loại PA vì vậy có thể lớn hơn dòng kỹ năng.
+"Không có PA" = Case thật không có PA nào được tính, mốc là ngày mở Case; chỉ để so, không vào số của dòng kỹ năng.
+Mẫu dưới 5 HV: ghi "2 / 3", không ghi %, không được đứng "tốt nhất". KHÔNG thay `ty-le-co-cai-thien`.
+
 ## PR-MT — MT lịch sử và "mới nhất" (29/09/2026)
 
 | Luật | Áp cho |

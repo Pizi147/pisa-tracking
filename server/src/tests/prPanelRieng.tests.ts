@@ -20,7 +20,7 @@ export async function runPrPanelRiengTests(t: YThucTestKit & { P: any; checkAsyn
   console.log('\nPANEL-RIENG · panel một HV · PA chưa có kết quả · Xét lại · đầu panel số · "Hà chấm"');
   const motEm = doc('web/src/modules/students/PanelMotEm.tsx');
   const canBoSung = doc('web/src/modules/cases/NeedsEvaluation.tsx');
-  const hieuQua = doc('web/src/modules/phanTich/HieuQuaPa.tsx');
+  const hieuQua = doc('web/src/modules/phanTich/KyNangPhuongAn.tsx');
   const solieu = doc('web/src/ui/SoLieu.tsx');
   const khung = doc('web/src/ui/KhungPanel.tsx');
   const gvTre = doc('web/src/modules/worklist/PanelGvTre.tsx');
@@ -73,7 +73,8 @@ export async function runPrPanelRiengTests(t: YThucTestKit & { P: any; checkAsyn
     const con = quet('web/src').filter((f) => /Cần bổ sung đánh giá|PA chờ kết quả/.test(doc(f)));
     assert(!con.length, `còn chữ cũ: ${con.join(', ')}`);
     assert(/<NganDanhSach /.test(canBoSung) && /<NutLuat /.test(canBoSung) && canBoSung.includes("t('{n} PA chưa có kết quả'"), 'NeedsEvaluation chưa theo B6');
-    assert(/'PA chưa có kết quả'\), t\('Không tính vào bảng hiệu quả tới khi có kết quả'\)/.test(hieuQua), 'thẻ Chưa tính thiếu ⓘ ở dòng PA chưa có kết quả');
+    /* 39c: khối mới đo bằng điểm MT sau, PA chưa ghi kết quả vẫn được tính → bỏ ⓘ "Không tính vào bảng hiệu quả…", giữ số bấm ra danh sách để ghi. */
+    assert(/dong=chua-ghi-ket-qua/.test(hieuQua) && hieuQua.includes("t('PA chưa có kết quả')"), 'Phân tích › SOS thiếu dòng PA chưa có kết quả');
   });
 
   /* R3 (PanelXetLai) gỡ ở N108 — bỏ Xét lại lộ trình. */
