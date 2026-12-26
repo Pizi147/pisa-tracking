@@ -10,7 +10,7 @@ import { t } from '@shared/i18n/index.ts';
 /** Máy chủ `server/src/worklist/theoDoiViec.ts` — việc có luồng riêng (chấm · Báo cáo PH · Case). */
 export type LoaiTheoDoiViec = 'cham' | 'bc_ph' | 'case';
 type TdViec = {
-  loai: LoaiTheoDoiViec; khoa: string; theoDoi: { id: number; ten: string | null }[];
+  loai: LoaiTheoDoiViec; khoa: string; theoDoi: { id: number; ten: string | null; vai?: string | null; nguon?: string }[];
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string; ten: string | null }[];
   coTheSua: boolean; branchId: number | null;
 };
@@ -23,7 +23,7 @@ const LOI = () => Promise.reject(new Error(t('Không lưu được')));
 const sangKhoi = (v: TdViec): KhoiGv => ({
   loai: v.loai as unknown as KhoiGv['loai'], id: 0, tieuDe: '', studentId: 0, mo: true, branchId: v.branchId,
   phuTrach: [], macDinh: [], duocGiao: false, giaoBoi: null, giaoLuc: null, han: null, hanMacDinh: null, hanChon: null, coTheSuaHan: false,
-  theoDoi: v.theoDoi.map((n) => ({ ...n, nguon: 'tay', vai: null })), toiTheoDoi: false, coTheDoiNguoi: false, coTheSuaTheoDoi: v.coTheSua, hoanTacDuoc: false,
+  theoDoi: v.theoDoi.map((n) => ({ nguon: 'tay', vai: null, ...n })), toiTheoDoi: false, coTheDoiNguoi: false, coTheSuaTheoDoi: v.coTheSua, hoanTacDuoc: false,
   moTa: null, coTheSuaMoTa: false,
   lichSu: v.lichSu.map((l) => ({ truong: l.truong, cu: l.cu, moi: l.moi, cuTen: l.cu ? l.ten : null, moiTen: l.moi ? l.ten : null, nguoi: l.nguoi, luc: l.luc })),
 });
@@ -48,9 +48,8 @@ export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
      có dữ liệu"); đã có người theo dõi thì vẫn hiện để bỏ được. Nhật ký của việc gom không nhắc Theo dõi, không có dòng nào thì không vẽ. */
   const gom = loai !== 'case';
   const lichSu = dongLichSuGiao(g, homNay ?? '').sort((a, b) => b.luc.localeCompare(a.luc));
-  /* Đợt 3 · f (PTA 22/12, N287): Báo cáo PH luôn có ô Theo dõi như mọi panel việc — không có ô thì không giao được. Đợt 7 (bấm thử): Nhập điểm cũng vậy khi người xem
-     thêm được (Head / QT thêm người theo dõi đầu tiên); không thêm được và chưa ai theo dõi → không vẽ. */
-  const o = g && !(loai === 'cham' && !g.theoDoi.length && !g.coTheSuaTheoDoi) ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
+  /* N495 ⑮ (thay Đợt 3 · f, Đợt 7): Chấm và Báo cáo PH chưa ai theo dõi → không vẽ ô; Head xem đủ ở trang Test và Báo cáo. Đã có người thì ô vẫn hiện để bỏ được. */
+  const o = g && !(gom && !g.theoDoi.length) ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
   const nhatKy = g && !(gom && !lichSu.length) ? (
     <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={gom ? undefined : t('Người giao · Theo dõi · Lịch sử')}>
       <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />

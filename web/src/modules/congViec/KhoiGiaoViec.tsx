@@ -996,10 +996,12 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
   };
   const vaiCua = (n: Nguoi & { nguon: string; vai: string | null }) =>
     n.id === toi ? t('bạn') : NHAN_VAI[n.vai ?? n.nguon] ? dich(NHAN_VAI[n.vai ?? n.nguon]) : null;   /* đường không trả vai (Vận hành /mgmt-tasks) → nhãn theo nguồn như trước */
-  const nutBo = (n: Nguoi, lop?: string) => (suaDuoc || n.id === toi) && <button type="button" className={lop}
+  /* N494 ①: người hiện nhờ việc chính (`viec_chinh`) chỉ có tên — bỏ theo dõi ở việc chính. */
+  const boDuoc = (n: { id: number; nguon: string }) => n.nguon !== 'viec_chinh' && (suaDuoc || n.id === toi);
+  const nutBo = (n: Nguoi & { nguon: string }, lop?: string) => boDuoc(n) && <button type="button" className={lop}
     aria-label={n.id === toi ? t('Bỏ theo dõi') : t('Bỏ {ten} khỏi theo dõi', { ten: n.ten ?? '' })} onClick={() => void bo(n)}>✕</button>;
   const chip = (n: Nguoi & { nguon: string; vai: string | null }) => {
-    const xBo = suaDuoc || n.id === toi;
+    const xBo = boDuoc(n);
     const vai = vaiCua(n);
     return (
       <span key={n.id} className={`${CHIP_NGUOI} !pl-px ${xBo ? 'pr-[3px]' : 'pr-2.5'}`}
@@ -1010,6 +1012,7 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
     );
   };
   const ds1 = [...nguoi.values()];
+  const daCo = new Set(ds1.filter((n) => n.nguon !== 'viec_chinh').map((n) => n.id));   // người của việc chính vẫn thêm riêng vào việc này được
   const coThem = suaDuoc;   // chủ SP 09/12 trưa: việc đã xong vẫn thêm theo dõi
   if (gon) {
     const ngan = (n: Nguoi) => (n.ten ?? '').trim().split(/\s+/).pop() ?? '';
@@ -1027,7 +1030,7 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
           {hop && (
             <HopNho nhan={t('Theo dõi')} nut={nut} onDong={dong}>
               {moHet && coThem
-                ? <HopThemTheoDoi ds={ds} da={new Set(nguoi.keys())} onDong={() => setMoHet(false)}
+                ? <HopThemTheoDoi ds={ds} da={daCo} onDong={() => setMoHet(false)}
                   onThem={async (ids) => { await goi((g) => (g.coTheSuaTheoDoi ? thaoTac.themTheoDoi(g, ids) : null)); setMoHet(false); }} />
                 : <>
                   {/* N438 (mockup v71): mỗi người một hàng ảnh · tên · vai · ✕; không có quyền bỏ thì để trống cột ✕. */}
@@ -1054,7 +1057,7 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
       aria-expanded={moHet} onClick={() => setMoHet((x) => !x)}>{moHet ? t('Thu gọn') : t('+{n} người', { n: an })}</button>}
     {hop && (
       <HopNho nhan={t('Thêm người theo dõi')} nut={nut} onDong={() => { setHop(false); nut.current?.focus(); }}>
-        <HopThemTheoDoi ds={ds} da={new Set(nguoi.keys())} onDong={() => { setHop(false); nut.current?.focus(); }}
+        <HopThemTheoDoi ds={ds} da={daCo} onDong={() => { setHop(false); nut.current?.focus(); }}
           onThem={async (ids) => { await goi((g) => (g.coTheSuaTheoDoi ? thaoTac.themTheoDoi(g, ids) : null)); setHop(false); nut.current?.focus(); }} />
       </HopNho>
     )}

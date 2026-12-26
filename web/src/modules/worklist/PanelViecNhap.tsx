@@ -41,7 +41,7 @@ export function PanelViecNhap({ onGiao, ...props }: { onDong: () => void; onDone
 
 type LapNhap = { kieu: 'khong' | 'ngay' | 'tuan' | 'thang'; thu: number[]; ngay: string };
 /** Liên quan: id âm = lớp (máy chủ giữ MỘT lớp), dương = học viên. */
-type Nhap = { ten: string; nguoi: NguoiChon | null; han: string; /** N326: giờ của hạn. */ gio: string | null; theo: NguoiTrongDs[]; khan: boolean; moTa: string; lq: NguoiTrongDs[]; lap: LapNhap };
+type Nhap = { ten: string; nguoi: NguoiChon | null; han: string; /** N326: giờ của hạn. */ gio: string | null; theo: NguoiTrongDs[]; /** Người dùng đã sửa ô Theo dõi → thôi điền sẵn theo HV. */ theoSua?: boolean; khan: boolean; moTa: string; lq: NguoiTrongDs[]; lap: LapNhap };
 type Con = Nhap & { k: number };
 
 const thuIso = (d: string) => ((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
@@ -82,6 +82,13 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
   const lapMoi = (): LapNhap => ({ kieu: 'khong', thu: [thuIso(homNay)], ngay: String(Number(homNay.slice(8, 10))) });
   const [v, setV] = useState<Nhap>(() => ({ ten: '', nguoi: null, han: '', gio: null, theo: [], khan: false, moTa: '', lq: lienQuan, lap: lapMoi() }));
   const sua = (x: Partial<Nhap>) => setV((c) => ({ ...c, ...x }));
+  /* N478 câu 20: chọn HV ở Liên quan → Theo dõi điền sẵn (GVCN, GVBM, TVV của HV, Head, GĐCN), bỏ ra được. Người dùng đã sửa ô (`theoSua`) thì không điền đè.
+     Việc tự giao cho mình: không điền (N226 ④). Người nhận việc không theo dõi việc của mình. */
+  const idCua = (n: NguoiChon | null) => (n?.kieu === 'toi' ? toi?.id ?? null : n?.kieu === 'tai_khoan' ? n.id : null);
+  const hvLq = v.lq.filter((x) => x.id > 0).map((x) => x.id).join();
+  const duongGoiY = hvLq && !v.theoSua && (!v.nguoi || idCua(v.nguoi) !== toi?.id) ? `/mgmt-tasks/theo-doi-goi-y?hv=${hvLq}` : null;
+  const goiY = useApi<NguoiTrongDs[]>(duongGoiY, [duongGoiY]);
+  const theoCua = (ds: NguoiTrongDs[] | null | undefined) => (v.theoSua ? v.theo : duongGoiY ? (ds ?? []).filter((x) => x.id !== idCua(v.nguoi)) : []);
   /* N427: không chọn → Vận hành › Khác (null). Mở từ báo cáo kỳ họp: nhóm đã biết (đọc nhóm một lần). */
   const [noi, setNoi] = useState<Noi | null>(null);
   const nhomSan = useApi<{ rows: NhomViec[] }>(defaultGroup && !noi ? '/mgmt-tasks/nhom' : null, [defaultGroup, !noi]);
@@ -104,7 +111,6 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
   const khoa = useRef(moiKhoaGui('cv'));
   const seq = useRef(0);
   const tepInput = useRef<HTMLInputElement>(null);
-  const idCua = (n: NguoiChon | null) => (n?.kieu === 'toi' ? toi?.id ?? null : n?.kieu === 'tai_khoan' ? n.id : null);
   /* Người giao nhiều chi nhánh: Theo dõi + việc con xếp người cùng chi nhánh với Phụ trách lên trước (N287: chỉ là thứ tự). */
   const timCung = useTimNguoi(cnMot, idCua(v.nguoi));
 
@@ -112,7 +118,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
   const conLoi = (c: Con) => !c.ten.trim() || !!lapLoi(c.lap);
   const thieu = [...thieuCua(v, t('Phụ trách')), ...con.flatMap((c, i) => (conLoi(c) ? [t('Việc con {n}', { n: i + 1 })] : []))];
   const loiLap = lapLoi(v.lap);
-  const daSua = !!(v.ten || v.moTa || v.nguoi || v.han || v.theo.length || v.lq.some((x) => !lienQuan.some((y) => y.id === x.id)) || v.khan || con.length || tep.length || noi || anh.coAnh) || v.lap.kieu !== 'khong';
+  const daSua = !!(v.ten || v.moTa || v.nguoi || v.han || v.theoSua || v.lq.some((x) => !lienQuan.some((y) => y.id === x.id)) || v.khan || con.length || tep.length || noi || anh.coAnh) || v.lap.kieu !== 'khong';
   const conMo = con.find((c) => c.k === moCon) ?? null;
   const tepDang = conMo ? tepCon[conMo.k] ?? [] : tep;
   const datTep = (f: (ds: TepChoMuc[]) => TepChoMuc[]) => (conMo ? setTepCon((m) => ({ ...m, [conMo.k]: f(m[conMo.k] ?? []) })) : setTep(f));
@@ -132,9 +138,11 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
     if (tepMoi.some((x) => x.loi && !x.daGui)) { setLoi({ chu: t('Bỏ tệp lỗi trước khi giao.'), mang: false }); return; }
     setBusy(true); setLoi(null);
     try {
+      /* Bấm Giao việc trước khi gợi ý về: chờ gợi ý; gợi ý lỗi thì giao bình thường, không chặn. */
+      const theo = theoCua(goiY.data ?? (duongGoiY ? await api.get<NguoiTrongDs[]>(duongGoiY).catch(() => []) : []));
       const r = await api.post<{ id: number }>('/mgmt-tasks', {
         title: v.ten.trim(), assigneeUserId: idCua(v.nguoi), due: v.han, gio: v.gio, khan: v.khan,
-        theoDoiIds: v.theo.map((x) => x.id), note: v.moTa.trim() || null,
+        theoDoiIds: theo.map((x) => x.id), note: v.moTa.trim() || null,
         hangMuc: noiHl.hangMuc, groupId: noiHl.groupId, lap: lapGui(v.lap), ...lqGui(v.lq),
         viecCon: con.map((c) => ({ title: c.ten.trim(), assigneeUserId: idCua(c.nguoi ?? v.nguoi), due: c.han || v.han, gio: c.han ? c.gio : v.gio, khan: c.khan, note: c.moTa.trim() || null,
           theoDoiIds: c.theo.map((x) => x.id), lap: lapGui(c.lap), ...lqGui(c.lq) })),
@@ -192,7 +200,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
       aria-invalid={(bam && !gt.trim()) || undefined} onChange={(e) => doi(e.target.value.replace(/\n/g, ' '))} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} /></span>
   );
   const dc = conMo ? (x: Partial<Nhap>) => suaCon(conMo.k, x) : sua;
-  const cur = conMo ?? v;
+  const cur = conMo ?? { ...v, theo: theoCua(goiY.data) };
 
   return (
     <KhungPanel tieuDe={conMo ? t('Việc con: {x}', { x: conMo.ten.trim() || '…' }) : v.ten.trim() || t('Việc mới')} onDong={onDong}
@@ -274,7 +282,7 @@ function KhoiDau({ v, doi, con, bam, homNay, tim, timTheo, toi }: {
         <span className="kgv-gt">
           <ONutNguoi key={String(con)} chu={theo || null} trong={t('Thêm người')} nhan={t('Người theo dõi')}>
             {(_, roi) => <ChonNguoi value={null} onBlur={roi} onChange={() => {}} nhom="nhan_vien" tim={timTheo} tinh tuMo choToi={false} choNgoai={false}
-              nhieu={{ chon: v.theo, toiDa: 20, onDoi: (ds) => doi({ theo: ds.filter((x) => x.id !== toi?.id) }), donVi: t('người'), coDinh: !con && toi ? [toi] : undefined }}
+              nhieu={{ chon: v.theo, toiDa: 20, onDoi: (ds) => doi({ theo: ds.filter((x) => x.id !== toi?.id), theoSua: true }), donVi: t('người'), coDinh: !con && toi ? [toi] : undefined }}
               placeholder={t('Gõ tên người')} ariaLabel={t('Người theo dõi')} tieuDe={t('Người theo dõi')} />}
           </ONutNguoi>
         </span></span>
