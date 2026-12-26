@@ -106,6 +106,15 @@ export class GhiDao {
     }
     this.muc = [...mat, ...this.muc].filter((m) => m.truoc.length);
   }
+  /** Đợt 53c: gộp các bản chụp ĐÃ `chot` của nhiều HV thành một, mỗi (kiểu, bảng) một mục; `bang` = thứ tự bảng lúc chụp (cha trước con). */
+  static gop(conn: any, ds: readonly GhiDao[], bang: readonly string[]): GhiDao {
+    const g = new GhiDao(conn), muc = ds.flatMap((x) => x.muc);
+    for (const k of ['xoa', 'sua', 'tao'] as const) for (const b of new Set(bang)) {
+      const cung = muc.filter((m) => m.k === k && m.bang === b);
+      if (cung.length) g.muc.push({ k, bang: b, truoc: cung.flatMap((m) => m.truoc), sau: cung.flatMap((m) => m.sau) });
+    }
+    return g;
+  }
   /** Có ghi gì không (thao tác không đổi dòng nào thì khỏi lưu). */
   get rong() { return !this.muc.length; }
 }
@@ -166,8 +175,8 @@ export function chupKhac<T>(conn: any, ds: readonly DongChup[], fn: () => T): { 
 }
 
 /** Lưu một bản ghi đảo (cùng giao dịch, NGAY SAU thao tác — tự chụp trạng thái sau). Trả id. */
-export function luuGhiDao(conn: any, o: { loai: string; bang: string; id: number; nguoi: number | null; ghi: GhiDao }): number {
-  o.ghi.chot();
+export function luuGhiDao(conn: any, o: { loai: string; bang: string; id: number; nguoi: number | null; ghi: GhiDao; /** Đã `chot` trong giao dịch của từng HV (Đợt 53c). */ daChot?: boolean }): number {
+  if (!o.daChot) o.ghi.chot();
   return Number(conn.prepare(`INSERT INTO ghi_dao (loai, bang, doi_tuong_id, du_lieu, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?)`)
     .run(o.loai, o.bang, o.id, JSON.stringify(o.ghi.muc), o.nguoi, nowIso()).lastInsertRowid);
 }

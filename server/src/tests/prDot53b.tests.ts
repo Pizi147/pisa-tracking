@@ -285,7 +285,7 @@ export async function runPrDot53bTests(t: any) {
       } finally { k.dong(); }
     });
 
-    check('D53b-4 · số câu: lô không có Thi lại không đổi; mỗi HV thi lại thêm trong trần', () => {
+    check('D53b-4 · số câu mỗi HV của lô, có và không có Thi lại, trong trần', () => {
       const ba = [luot(), luot(), luot()], trong = [luot({ reading: 7 }), luot({ reading: 7 }), luot({ reading: 7 })];
       const dem = (ds: Hv[], lai: boolean) => chayTrongRequest('POST', () => {
         const d = soCauSql();
@@ -296,7 +296,7 @@ export async function runPrDot53bTests(t: any) {
       });
       const [k1, k3, l1, l3] = [dem(trong.slice(0, 1), false), dem(trong.slice(1), false), dem(ba.slice(0, 1), true), dem(ba.slice(1), true)];
       console.log(`      (đo: không thi lại, 1 HV ${k1} · 2 HV ${k3} câu; thi lại, 1 HV ${l1} · 2 HV ${l3} câu)`);
-      assert(k3 - k1 <= 65 && l3 - l1 <= 155, `mỗi HV thêm: không thi lại ${k3 - k1} (trần 65) · thi lại ${l3 - l1} (trần 155)`);   // trước Đợt 53b: 60 · 98
+      assert(k3 - k1 <= 95 && l3 - l1 <= 185, `mỗi HV thêm: không thi lại ${k3 - k1} (trần 95) · thi lại ${l3 - l1} (trần 185)`);   // trước Đợt 53b: 60 · 98; Đợt 53c chụp lịch riêng từng HV: 91 · 181, đi gộp lượt mạng
     });
 
     // ---------------------------------------------------------------- Việc 5

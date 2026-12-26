@@ -145,6 +145,37 @@ export async function runPrDot53cTests(t: any) {
     pa = paMoi(); f = gvXin(pa); xong(cases.hoanTacKetQua(GVBM, f)); bang(the(pa).map((y) => y.tt), ['tu_dong'], 'chỉ GV xin: thẻ đóng như cũ');
   }));
 
+  // ---------------------------------------------------------------- Xếp hàng loạt: chụp lịch theo từng HV
+  const kh: any = await import('../keHoach/keHoachTest.ts');
+  const lich: any = await import('../keHoach/hoanTacLich.ts');
+  const week: any = await import('../platform/week.ts');
+  const pid = (k: number) => week.ensurePeriod(week.mondayOf(addDays(TODAY, 7 * k))).id as number;
+  const FT = classId('MB FT 101');
+  const hvFt = () => { const ten = `Thử D53c lô ${++so}`; intake.commitIntake(P.admin, { classId: FT, rows: [{ fullName: ten, target: 6.5, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `d53c-l-${so}` }); xong(0); return one('SELECT id FROM students WHERE full_name = ?', ten).id as number; };
+  const xepLo = (ds: number[], k: number) => xong(voiXacNhan(() => kh.xepHangLoat(HEAD, { classId: FT, attemptNo: 1, studentIds: ds, tuan: { listening: pid(k), reading: pid(k), writing: pid(k), speaking: pid(k) }, force: true, lyDo: 'Đổi phòng' })));
+  const luotMt1 = (sid: number) => one(`SELECT id FROM assessment_attempts WHERE student_id = ? AND attempt_no = 1 ORDER BY id DESC`, sid).id as number;
+  /** `lam` chạy đúng lúc máy lưu lượt `luot` (người khác ghi giữa lô). */
+  const xen = (luot: number, lam: string, fn: () => void) => {
+    conn.exec(`CREATE TEMP TRIGGER d53c_xen AFTER UPDATE OF planned_period_id ON main.attempt_skills WHEN old.attempt_id = ${luot} AND old.skill = 'listening' BEGIN ${lam}; END`);
+    try { fn(); } finally { conn.exec('DROP TRIGGER IF EXISTS temp.d53c_xen'); }
+  };
+  check('53c-6 · Xếp hàng loạt: máy đang lưu HV sau thì người khác đổi tuần, thêm lượt của HV trước: Hoàn tác không ghi đè, không xoá phần của họ', that(() => {
+    const [a, b] = [hvFt(), hvFt()]; bang(xepLo([a, b], 2).daLuu, 2, 'xếp lần đầu');
+    const [la, lb] = [luotMt1(a), luotMt1(b)], tuan = (l: number, k: string) => one('SELECT planned_period_id p FROM attempt_skills WHERE attempt_id = ? AND skill = ?', l, k).p;
+    let r: any; xen(lb, `UPDATE attempt_skills SET planned_period_id = ${pid(5)} WHERE attempt_id = ${la} AND skill = 'reading'`, () => { r = xepLo([a, b], 3); });
+    bang([r.daLuu, !!r.dao, tuan(la, 'reading')], [2, true, pid(5)], 'tiền đề');
+    let loi: any = null; try { lich.hoanTacXep(HEAD, r.dao); } catch (e) { loi = e; } xoaNho();
+    bang([loi?.status, tuan(la, 'reading'), tuan(la, 'listening'), tuan(lb, 'listening')], [409, pid(5), pid(3), pid(3)], 'có người đổi tuần: từ chối, giữ nguyên');
+    const c = hvFt(), e = hvFt(); xepLo([c, e], 2); const [lc, le] = [luotMt1(c), luotMt1(e)];
+    xen(le, `INSERT INTO journey_events (student_id, event_type, event_date, title, created_at) VALUES (${c}, 'note', '${TODAY}', 'Người khác ghi giữa lô', '${TODAY}T01:00:00.000Z')`, () => { r = xepLo([c, e], 3); });
+    xong(lich.hoanTacXep(HEAD, r.dao));
+    bang([tuan(lc, 'listening'), tuan(le, 'listening'), one(`SELECT COUNT(*) n FROM journey_events WHERE student_id = ? AND title = 'Người khác ghi giữa lô'`, c).n], [pid(2), pid(2), 1], 'dòng người khác thêm còn');
+  }));
+  check('53c-6 · Xếp hàng loạt tạo MT và dời MT cho 6 HV: một lần Hoàn tác trả mọi bảng như trước', that(() => {
+    const ds = Array.from({ length: 6 }, hvFt); let truoc = chup(); const r0 = xepLo(ds, 2); xong(lich.hoanTacXep(HEAD, r0.dao)); nhuCu(truoc, 'tạo MT');
+    xepLo(ds.slice(0, 3), 2); truoc = chup(); const r = xepLo(ds, 3); bang(r.daLuu, 6, 'dời và tạo'); xong(lich.hoanTacXep(HEAD, r.dao)); nhuCu(truoc, 'lô trộn');
+  }));
+
   // ---------------------------------------------------------------- Việc 12 · cột bảng Lớp thường
   check('53c-12 · tắt nhóm "Kết quả" ở Fast Track: bảng và Excel Lớp thường vẫn đủ cột, Fast Track giữ lựa chọn', () => {
     const chon = d.cotHienDaLuu(JSON.stringify(['ky-nang', 'xu-ly']), null);

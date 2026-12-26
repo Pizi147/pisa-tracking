@@ -10,7 +10,7 @@
 import { chayHenNgay, db, ghiGop, tx } from '../db.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
-import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
+import { GhiDao, HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 export { HOAN_TAC_PHUT };
 import { duocBoKyNang, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -47,17 +47,38 @@ function dongLich(sids: readonly number[], /** Phần SOS chụp riêng (`chupSo
 }
 
 /**
- * Chạy lần xếp `fn` có chụp để Hoàn tác (không mở giao dịch — lô xếp mỗi em một `tx`, lỗi em này không cuộn em khác). `doi` = lớp (lô) hoặc em
+ * Chạy lần xếp `fn` có chụp để Hoàn tác (không mở giao dịch). `doi` = lớp hoặc em
  * (`/dot`, `/xep-moi`). `daLuu(kq)` false → không lưu bản chụp. Trả kết quả + `dao`.
  */
 export function xepCoHoanTac<T extends object>(p: Principal, doi: { bang: 'classes' | 'students'; id: number }, sids: readonly number[], fn: () => T,
   daLuu: (kq: T) => boolean = () => true, coSos = false): T & { dao?: number } {
   const conn = db();
-  const { kq, g } = chayCoChup(conn, dongLich(sids, coSos), fn);
-  /* Khôi phục kỹ năng XOÁ dòng bảng cũ này → đảo chèn lại (PTA 26/12: trước đây 409). Chỉ bảng này của `dongLich` có dòng bị xoá; lần lưu không khôi phục thì không thêm câu nào. */
-  if (g.muc.some((m) => m.k === 'sua' && m.bang === 'attempt_skill_skips')) g.xoaThat('attempt_skill_skips');
+  const { kq, g } = chupLich(conn, dongLich(sids, coSos), fn);
   if (!daLuu(kq) || g.rong) return kq;
   return { ...kq, dao: luuGhiDao(conn, { loai: LOAI, bang: doi.bang, id: doi.id, nguoi: p.userId, ghi: g }) };
+}
+function chupLich<T>(conn: any, ds: DongChup[], fn: () => T): { kq: T; g: GhiDao } {
+  const { kq, g } = chayCoChup(conn, ds, fn);
+  /* Khôi phục kỹ năng XOÁ dòng bảng cũ này → đảo chèn lại (PTA 26/12: trước đây 409). Chỉ bảng này của `dongLich` có dòng bị xoá; lần lưu không khôi phục thì không thêm câu nào. */
+  if (g.muc.some((m) => m.k === 'sua' && m.bang === 'attempt_skill_skips')) g.xoaThat('attempt_skill_skips');
+  return { kq, g };
+}
+
+/**
+ * Lô nhiều HV (Xếp hàng loạt), Đợt 53c: chụp lịch của MỘT HV trong chính giao dịch của HV đó, như phần SOS (`chupSosMotEm`). Chụp cả lô một lần thì người khác sửa lịch, điểm của HV
+ * trước lúc máy còn lưu HV sau lẫn vào bản chụp, Hoàn tác ghi đè mất. `fn` ném lỗi → HV đó cuộn lại, không vào bản chụp. Xong lô: `luu` gộp thành một bản ghi.
+ */
+export function chupLichLo(p: Principal, classId: number) {
+  const ds: GhiDao[] = [];   // `db()` hỏi trong từng hàm: lô chạy trong `ghiGop` nên kết nối khác lúc tạo
+  return {
+    motEm(sid: number, fn: () => void): void {
+      ds.push(tx(() => { const { g } = chupLich(db(), dongLich([sid]), () => { fn(); chayHenNgay(); }); g.chot(); return g; }));
+    },
+    luu(): number | undefined {
+      const conn = db(), g = GhiDao.gop(conn, ds, dongLich([]).map((d) => d.bang));
+      return g.rong ? undefined : luuGhiDao(conn, { loai: LOAI, bang: 'classes', id: classId, nguoi: p.userId, ghi: g, daChot: true });
+    },
+  };
 }
 
 /** `/dot`, `/xep-moi` một em: chỉ chụp khi web xin (`hoanTac: true` — Xếp theo học viên); ô lẻ không tốn thêm câu nào. `attemptId` → em của lượt. */
