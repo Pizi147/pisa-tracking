@@ -23,7 +23,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
  */
 
 /** Yêu cầu trả lại đang mở (`traLaiDangMo` máy chủ) — panel Trao đổi với PH / chi tiết vi phạm đọc cùng câu. */
-export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; /** N394: giờ của hạn. */ gio?: string | null; nguoiTra: number; lyDo: string; traLuc: string; nhan?: string; nguoiNhan: string | null };
+export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; /** N394: giờ của hạn. */ gio?: string | null; nguoiTra: number; lyDo: string; traLuc: string; nhan?: string; nguoiNhan: string | null; /** Người xem rút được (chi tiết vi phạm). */ coTheRut?: boolean };
 /** `GET /y-thuc/tra-lai/:id` (máy chủ `xemTraLai`). */
 export type TraLaiView = {
   id: number; studentId: number; tenEm: string; violationId: number | null; measureId: number | null; nhanXuLy: string | null;

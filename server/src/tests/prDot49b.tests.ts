@@ -193,4 +193,11 @@ export async function runPrDot49bTests(t: YThucTestKit) {
       tl.giuNguyenTraLai(gvbm, b.id, { traLoi: 'HV thiếu bài đọc số 3' }); bang(viec(b.sid).due, addDays(tre, 2), 'gửi lại');
     });
   });
+  check('D49b-b · cờ Rút theo từng yêu cầu: GVCN chỉ yêu cầu mình gửi, TVV rút được cả hai, GV ghi không; rút quá 60 giây vẫn được', () => {
+    const e = emMoi(), v = ghi(e.sid), w = ghi(e.sid), a = traLai(gvcn, v); traLai(tvv, w);
+    const rut = (p: any, id: number) => { xoaNho(); return viol.violationDetail(p, id).traLai.dangMo?.coTheRut; };
+    bang([rut(gvcn, v), rut(gvcn, w), rut(tvv, v), rut(tvv, w), rut(gvbm, v)], [true, false, true, true, false], 'cờ');
+    conn.prepare('UPDATE vi_pham_tra_lai SET tra_luc = ? WHERE id = ?').run(new Date(Date.now() - 600_000).toISOString(), a.id);
+    tl.rutTraLai(gvcn, a.id); xoaNho(); assert(!viol.violationDetail(gvcn, v).traLai.dangMo, 'rút xong mà còn dải');
+  });
 }

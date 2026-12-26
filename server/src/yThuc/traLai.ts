@@ -595,7 +595,7 @@ export function xoaTraLaiCuaXuLy(measureId: number): void {
 }
 
 /** Yêu cầu mở của các vi phạm / lần xử lý (panel Trao đổi với PH, tab Ý thức) — MỘT câu. */
-export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; /** N394: giờ của hạn. */ gio: string | null; nguoiTra: number; lyDo: string; traLuc: string; nguoiNhan: string | null; /** N295 ⑭ "Chờ GVCN sửa" / "Chờ GV sửa" */ nhan: string };
+export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; /** N394: giờ của hạn. */ gio: string | null; nguoiTra: number; lyDo: string; traLuc: string; nguoiNhan: string | null; /** N295 ⑭ "Chờ GVCN sửa" / "Chờ GV sửa" */ nhan: string; /** Người xem rút được (chỉ có ở `traLaiNhieuViPham`). */ coTheRut?: boolean };
 /* TL-2 (mockup v22 T3a / T7b): dải "Chờ GV sửa" cần lý do + người đang giữ việc — đọc CÙNG câu (người được giao trước, không thì người nhận theo luật). */
 export function traLaiDangMo(o: { violationIds: readonly number[]; measureIds: readonly number[] }): TraLaiMo[] {
   if (!o.violationIds.length && !o.measureIds.length) return [];
@@ -627,8 +627,9 @@ const traDuoc = (p: Principal, ids: readonly number[], s: { consultant_user_id: 
 export const docPhCuaViPham = (p: Principal, ids: readonly number[], s: { consultant_user_id: number | null; student_id: number }): void => { if (traDuoc(p, ids, s)?.size !== 0) cauPhCuaViPham(ids); };
 /** L61: `traLaiCuaViPham` cho cả danh sách vi phạm CÙNG một em — yêu cầu mở một câu; người xem trả lại được (phía TVV, GVCN) đọc thêm Trao đổi với PH + thẻ thu hồi của mọi vi phạm một câu. */
 export function traLaiNhieuViPham(p: Principal, ids: readonly number[], s: { consultant_user_id: number | null; student_id: number }): Map<number, { coThe: boolean; dangMo: TraLaiMo | null }> {
-  const mo = new Map(traLaiDangMo({ violationIds: ids, measureIds: [] }).filter((t) => t.violationId != null).map((t) => [t.violationId!, t]));
-  const duoc = traDuoc(p, ids, s), the = duoc?.size !== 0 ? cauPhCuaViPham(ids) : null;
+  const duoc = traDuoc(p, ids, s);
+  const mo = new Map(traLaiDangMo({ violationIds: ids, measureIds: [] }).filter((t) => t.violationId != null).map((t) => [t.violationId!, { ...t, coTheRut: duoc === null || (t.nguoiTra === p.userId && quanYThucNho(p, s.student_id)) }]));   // cùng luật `rutDuoc`
+  const the = duoc?.size !== 0 ? cauPhCuaViPham(ids) : null;
   return new Map(ids.map((id): [number, { coThe: boolean; dangMo: TraLaiMo | null }] => {
     const dangMo = mo.get(id) ?? null;
     if (dangMo || !the || (duoc && !duoc.has(id))) return [id, { coThe: false, dangMo }];
