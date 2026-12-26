@@ -1,11 +1,12 @@
 /**
  * Đợt 46: lỗi có sẵn quanh Công việc. Tệp chạy trên DB riêng, mỗi ca trong giao dịch cuộn lại; phần web soi hàm thuần và nguồn.
  */
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot46Tests(t: YThucTestKit) {
-  const { check, assert, conn, TODAY, P, addDays } = t as any;
+  const { check, checkAsync, assert, conn, TODAY, P, addDays } = t as any;
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const mywork: any = await import('../worklist/mywork.ts');
@@ -13,6 +14,7 @@ export async function runPrDot46Tests(t: YThucTestKit) {
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const accounts: any = await import('../platform/accounts.ts');
+  const { createApp } = await import('../app.ts');
   const { headCua } = await import('../worklist/nguoiNhan.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const d: any = await import('../../../shared/domain/index.ts');
@@ -155,5 +157,38 @@ export async function runPrDot46Tests(t: YThucTestKit) {
     const viecDiem = (kind: string, skill: string) => mywork.gomBaiNhapDiem(P.admin, TODAY, () => null, [{ classId: null, classCode: null, attemptNo: 0, kind, attemptId: 1, studentId: 1, studentName: 'Học viên D46', skill, deadline: null, ownerId: 1, overdue: false, periodId: 1, weekStart: T2 }])[0];
     for (const kn of ['listening', 'reading', 'writing1']) assert(d.khopTimViec(viecDiem('mt0', kn), 'mt0'), `MT0 ${kn} không ra`);
     for (const k of ['mock', 'final']) assert(!d.khopTimViec(viecDiem(k, 'reading'), 'mt0'), `${k} không được ra`);
+  });
+
+  const web = (tep: string) => readFileSync(`${goc}web/src/modules/${tep}`, 'utf8');
+  check('D46-9 · đang lọc lớp + chữ tìm → Lưu trữ mang cả hai và máy chủ nhận; lớp hết việc vẫn có tên ở ô lọc', () => {
+    const cv = web('congViec/HoTroHocVienTab.tsx'), lt = web('students/LuuTruPage.tsx');
+    const khoi = cv.slice(cv.indexOf('const duongLuuTru'), cv.indexOf('return `/hoc-vien/luu-tru?'));
+    for (const x of ["s.set('q', q.trim())", "s.set('lopViec', String(lopLoc))", "s.set('maLop', maLopLoc)"]) assert(khoi.includes(x), `đường sang Lưu trữ thiếu ${x}`);
+    assert(lt.includes("s.set('lop', params.get('lopViec')!)") && /tuCv[\s\S]{0,200}navigate\(-1\)/.test(lt), 'Lưu trữ không lọc theo lớp, hoặc Quay lại không về đúng địa chỉ cũ');
+    assert(/^const maLopNho = new Map/m.test(cv) && cv.includes('maLopNho.get(lopLoc) ?? lopCuaCacViec(taiDx.ds ?? [])') && cv.includes("maCu={maLopLoc ?? t('Một lớp')}"), 'lớp hết việc: ô lọc về "—"');
+  });
+
+  check('D46-10 · nhóm Chuyển lớp: "đã xong" cả dòng chỉ báo khi mọi HV xong, còn lại thì tải lại danh sách', () => {
+    const pn = web('congViec/PanelBaoPhNhieu.tsx');
+    const goi = [...pn.matchAll(/\bonDaLam\(\)/g)].map((m) => pn.slice(pn.lastIndexOf('\n', m.index) + 1, m.index).trim());
+    assert(goi.length === 1 && goi[0].startsWith('if (!moLai && vuaXong.length && conMo.every('), `gọi "đã xong" ngoài baoLo: ${goi.join(' ; ')}`);
+    assert(/baoDoi\(\{[^}]*taiLai: true, moLai \}\)/.test(pn), 'còn HV mở mà không tải lại danh sách');
+  });
+
+  await checkAsync('D46-11 · nhóm Chuyển lớp: HV có TVV đã nghỉ mang lý do "da_nghi", HV chưa có TVV "chua_co"; panel ghi đúng chữ', async () => {
+    boLead();
+    const L = lop(), nghi = nguoi('consultant'), ds = [em(L), em(L, nghi)];
+    conn.prepare(`UPDATE users SET status = 'deleted' WHERE id = ?`).run(nghi);
+    const lenh = (sid: number) => them(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc) VALUES (?,?,?, 'chuyen_lop', 'giua-khoa', ?, ?, ?, 'cho', ?)`, sid, L, lop(), addDays(T2, 7), QL.userId, TODAY, NOW);
+    const ids = ds.map((sid) => viec({ student_id: sid, nhan: 'Chuyển lớp', lenh_chuyen_id: lenh(sid) }));
+    xoaNho();
+    const may = createApp().listen(0);
+    try {
+      const g = `http://127.0.0.1:${(may.address() as any).port}/api`;
+      const cookie = (await fetch(`${g}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: HEAD }) })).headers.get('set-cookie')!.split(';')[0];
+      const x = (await (await fetch(`${g}/y-thuc/bao-ph-lo?ids=${ids.join()}`, { headers: { cookie } })).json()) as Record<string, any>;
+      assert(ids.map((id) => x[id]?.ganTvv).join() === 'chua_co,da_nghi', JSON.stringify(ids.map((id) => x[id]?.ganTvv)));
+    } finally { may.close(); }
+    assert(web('congViec/PanelBaoPhNhieu.tsx').includes("em.ganTvv === 'da_nghi' ? t('TVV đã nghỉ') : t('Chưa có TVV')"), 'panel vẫn ghi cứng "Chưa có TVV"');
   });
 }

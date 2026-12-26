@@ -160,7 +160,7 @@ export async function runPrDot36cTests(t: YThucTestKit) {
     assert(khong - co <= 1, `không TVV ${khong} câu, có TVV ${co} câu`);
   }));
 
-  await checkAsync('D36C-10 · lô Chuyển lớp 3 HV, một HV không TVV: HV đó coThe = false, ganTvv = true; hai HV kia như cũ; gán xong thì cả lô như nhau', async () => {
+  await checkAsync('D36C-10 · lô Chuyển lớp 3 HV, một HV không TVV: HV đó coThe = false, ganTvv = lý do; hai HV kia như cũ; gán xong thì cả lô như nhau', async () => {
     const ds = [em(TVV), em(), em(TVV)], ids = ds.map((e) => chuyenLop(e.sid));
     xoaNho();
     const may = createApp().listen(0);
@@ -173,7 +173,7 @@ export async function runPrDot36cTests(t: YThucTestKit) {
       const doc = (x: Record<string, any>) => ids.map((id) => `${x[id]?.coThe}/${x[id]?.ganTvv ?? '-'}`).join(' ');
       await lo();   // lần đọc đầu của máy chủ vừa bật tốn thêm câu khởi động
       const a = doc(await lo());
-      assert(a === 'true/- false/true true/-', a);
+      assert(a === 'true/- false/chua_co true/-', a);
       const cauKhong = cau;
       const gv = doc(await lo(await vao(GVCN)));
       assert(gv === 'false/- false/- false/-', `GVCN chỉ xem: ${gv}`);

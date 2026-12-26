@@ -97,16 +97,22 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const dong2 = [t('Chuyển lớp'), motLop('lopCu') && motLop('lopMoi') ? `${motLop('lopCu')} → ${motLop('lopMoi')}` : motLop('lopCu') ? t('từ {lop}', { lop: motLop('lopCu')! }) : null,
     tuanChinh ? t('vào {tuan}', { tuan: tuanChinh }).replace(/ /g, '\u00a0') : null].filter(Boolean).join(' · ');   // mã tuần một dòng
   const dau = dauViec({ lop: it.classCode, ngCanh: dong2 });
+  /* Đợt 46: báo danh sách Công việc sau khi `vuaXong` xong / mở lại (`moLai`) — tải lại để số HV của dòng nhóm giảm / tăng theo; "✓" cả dòng CHỈ khi mọi HV đã xong. */
+  const baoLo = (vuaXong: readonly number[], moLai = false) => {
+    if (!baoDoi) invalidate('/my-work');   // mở từ ngoài Công việc (Nhắc việc, hồ sơ lớp…): nơi mở tự tải lại theo đường này
+    else baoDoi({ loai: 'bao_ph', id: gv.g?.id ?? dai.viecId!, khan: !!gv.g?.khan, han: gv.g ? gv.g.han : dai.due, taiLai: true, moLai });
+    if (!moLai && vuaXong.length && conMo.every((c) => vuaXong.includes(c.viecId!))) onDaLam();
+  };
   const sauDoi = (k: number) => (doi: boolean, xong?: boolean, ngay?: string | null) => {
-    if (!doi || xong === undefined) { if (doi && baoDoi && gv.g) baoDoi({ loai: 'bao_ph', id: gv.g.id, khan: !!gv.g.khan, han: gv.g.han, taiLai: true }); else if (doi) onDaLam(); reload(); if (doi) setMo(k); return; }   // chưa xong cả việc: tải lại, không tô "✓"
-    onDaLam(); setDoiTt((d) => ({ ...d, [k]: { trangThai: xong ? 'xong' : 'mo', ngayBao: ngay ?? null } }));
+    if (!doi || xong === undefined) { if (doi) baoLo([]); reload(); if (doi) setMo(k); return; }   // chưa xong cả việc: tải lại, không tô "✓"
+    baoLo([k], !xong); setDoiTt((d) => ({ ...d, [k]: { trangThai: xong ? 'xong' : 'mo', ngayBao: ngay ?? null } }));
     if (xong) setMo(conMo.find((c) => c.viecId !== k && ds.indexOf(c) > ds.findIndex((x) => x.viecId === k))?.viecId ?? conMo.find((c) => c.viecId !== k)?.viecId ?? null);
     else setMo(k);
   };
 
   /* Đợt 36c: vừa gán TVV cho một HV của lô → tải lại danh sách (HV khác còn chờ gán), không tô "✓" cả dòng. */
   if (le) return (
-    <PanelBaoPhTvv it={{ ...it, ...le, con: undefined } as WorkItem} onDaLam={() => { if (le.actionLabel === TEN_GAN_TVV) sauDoi(le.viecId!)(true); else { onDaLam(); reload(); } }} onTiep={null}
+    <PanelBaoPhTvv it={{ ...it, ...le, con: undefined } as WorkItem} onDaLam={() => { if (le.actionLabel === TEN_GAN_TVV) sauDoi(le.viecId!)(true); else { baoLo([le.viecId!], lo?.[le.viecId!]?.trangThai === 'xong'); reload(); } }} onTiep={null}
       quayLai={{ nhan: t('Về nhóm'), giu: true, onClick: () => { setMo(le.actionLabel === TEN_GAN_TVV ? null : le.viecId!); setLe(null); reload(); } }} onDong={onDong} />
   );
   const tien = <span className={`lo-tien ${du ? 'du' : ''}`}>{du && <svg aria-hidden viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>}<b>{daBao}/{tong}</b>&nbsp;{t('HV xong')}</span>;
@@ -131,9 +137,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     for (const k of KHOA_BAO_PH) invalidate(k);
     lamMoiGiaoViec(vua.map((x) => x.sid));
     setDoiTt((d) => { const n = { ...d }; for (const x of vua) delete n[x.viecId]; return n; });
-    onDaLam();
-    /* Như Hoàn tác một HV (`KhoiGiaoViec` · `moLai`): danh sách bỏ giữ dòng "✓ đã xong" của nhóm. */
-    if (gv.g) baoDoi?.({ loai: 'bao_ph', id: gv.g.id, khan: !!gv.g.khan, han: gv.g.han, moLai: true });
+    baoLo([], true);
     const hong = ra.filter((r) => r.status === 'rejected').length;
     if (hong) toast.push('error', t('{n} HV chưa mở lại được — mở HV đó để mở lại.', { n: hong }));
   };
@@ -159,7 +163,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     setMo(null);
     for (const k of KHOA_BAO_PH) invalidate(k);
     lamMoiGiaoViec(gui.map((c) => c.studentId ?? lo?.[c.viecId!]?.emId));
-    onDaLam();
+    baoLo(gui.map((c) => c.viecId!).filter((id) => !(id in loi)));
     if (vua.length) toast.hoanTac(t('Đã báo PH · {n} HV', { n: vua.length }), () => void hoanTacChung(vua, chuChung), { key: `bao-ph-chung:${it.key}` });
     else toast.push('ok', t('Việc đã xong từ trước — đã tải lại'));
   };
@@ -230,7 +234,7 @@ function DongEm({ c, em, mo, tuanChinh, dauLop, goiY, onMo, onDoi, onLe, onGan, 
   const o = useRef<HTMLTextAreaElement>(null);
   const bo = em.trangThai === 'bo';
   const ngan = chanDau && e.chan && !e.xong ? <span role="alert" className="lo-ngan lo-khac">{e.chan}</span>
-    : em.ganTvv ? <span className="lo-ngan">{t('Chưa có TVV')}</span>
+    : em.ganTvv ? <span className="lo-ngan">{em.ganTvv === 'da_nghi' ? t('TVV đã nghỉ') : t('Chưa có TVV')}</span>
     : bo ? <span className="lo-ngan">{t('Đã bỏ việc')}</span>
       : e.xong ? <span className="lo-ngan"><span className="text-dim">{e.ngayBao ? t('Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) }) : t('Đã báo PH')} ·</span> {e.chu}</span>
         : coChon && nhieu ? <span className="lo-ngan">{t('{n} nội dung', { n: nds.length })} · <b className="lo-khac">{t('có thêm nội dung — ghi riêng')}</b></span>
