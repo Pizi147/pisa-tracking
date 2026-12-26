@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_38d95601-3a0d-41fc-acb6-2867df44d982` (nén khoảng 19 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N506** · **Đợt 50** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N506** · **Đợt 51** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -37,9 +37,9 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 **39e:** ĐÃ VÀO MAIN 26/12 (#3556), check và rà bảo mật đạt.
 
-**Đợt 47** (`docs/superpowers/specs/2026-12-26-dot-47/ke-hoach.md`): 47a đã xin mở phiên cloud (`task_74b44986`, nhánh `claude/dot-47a-bo-viec-nhac`); **47b ĐÃ VÀO MAIN 26/12 (#3561)**, check 9745 đạt, rà bảo mật đạt; việc sót ở cuối kế hoạch, mục "Để sau". 47a: PR nháp về thì đọc diff rồi gộp. Cloud đã push được. Đọc phiên cloud bằng `mcp__claude-code-remote__list_events`.
+**Đợt 47** (`docs/superpowers/specs/2026-12-26-dot-47/ke-hoach.md`): 47a code xong, `ban-giao-47a.md` trên nhánh `claude/dot-47a-bo-viec-nhac`, đang check, chưa mở PR; vướng `server/src/tests/run.ts` với main sau #3563 (gộp main, chạy lại check); **47b ĐÃ VÀO MAIN 26/12 (#3561)**, check 9745 đạt, rà bảo mật đạt; việc sót ở cuối kế hoạch, mục "Để sau". 47a: PR nháp về thì đọc diff rồi gộp. Cloud đã push được. Đọc phiên cloud bằng `mcp__claude-code-remote__list_events`.
 
-**Đợt 49** (`docs/superpowers/specs/2026-12-26-dot-49/ke-hoach.md`, N503, N504): 49a thông báo và GVCN trả lại vi phạm, giao cloud, nhánh `claude/dot-49a-thong-bao`. **N505 chương trình tuỳ chỉnh:** đang vẽ mockup, chưa duyệt. Số kế: **N506**, **Đợt 50** (N502, Đợt 48 của phiên giảm compute, PR 3563).
+**Đợt 49** (`docs/superpowers/specs/2026-12-26-dot-49/ke-hoach.md`, N503, N504): 49a thông báo và GVCN trả lại vi phạm, thẻ đã được bấm mở, nhánh `claude/dot-49a-thong-bao` (26/12 chiều chưa đẩy lên). **N505 chương trình tuỳ chỉnh:** bản vẽ `thiet-ke/v76/` đã gửi, chờ duyệt; duyệt thì viết kế hoạch Đợt 50 (50a, 50b) theo `docs/superpowers/specs/2026-12-26-chuong-trinh-tu-do/thiet-ke.md`. Số kế: **N506**, **Đợt 51**. Đợt 48 lượt 1 ĐÃ VÀO MAIN (#3563).
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 
