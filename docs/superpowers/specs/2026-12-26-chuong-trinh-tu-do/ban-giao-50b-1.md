@@ -84,4 +84,5 @@ Phép cũ sửa: `prMonCt1311` và `prDot50a` (chương trình có Test nay nh�
 ## 10. Phép đã chạy
 
 - Mốc 50b-0 (221 đường) và 50a-0 (30 đường) so với `7b764bd`: khác 0 byte, chạy trước khi gộp main `52452a91`.
-- `npm run check` lượt 1 (trước khi gộp main `52452a91`): đỏ một phép `GB-1`, đã sửa. Lượt 2 trên bản đã gộp: đang chạy, chưa có kết quả.
+- `npm run check` lượt 1 (trước khi gộp main `52452a91`): đỏ một phép `GB-1`, đã sửa. Lượt 2 trên bản đã gộp: **EXIT 0**, 685 tệp, 10173 phép, mọi bước `kiem-*` và tsc web đạt.
+- Bước sqld **bỏ qua** vì máy cloud không có sqld: các ca Hrana chưa chạy, PTA chạy trên máy có sqld.
