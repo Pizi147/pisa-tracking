@@ -9,14 +9,14 @@ Lời chủ SP và mô tả ảnh: `plan.md` N498. Khung đã sửa xong; phần
 
 | Đợt này so với đợt ngay trước | Chữ | Màu |
 |---|---|---|
-| không còn SOS | ✓ Hết SOS | xanh |
+| không còn SOS | ✓ Không SOS (N506 ④) | xanh |
 | mức nhẹ hơn, hoặc cùng mức mà ít kỹ năng hơn | Tiến bộ | xanh |
 | cùng mức, số kỹ năng bằng hoặc nhiều hơn | Không tiến bộ | vàng |
 | mức nặng hơn | Nặng hơn | đỏ |
 | chưa có đợt trước | Đợt đầu | nhạt |
 
   W1 và W2 tính là một kỹ năng Writing. Dòng nhỏ dưới chữ ghi số thật: "SOS 2 → SOS 1", "2 → 1 kỹ năng".
-- **Đã hết SOS:** nhóm riêng cuối bảng, cho HV từng SOS mà MT gần nhất không còn. Thêm theo ý "có cải thiện hay không"; chủ SP chưa nhắc riêng nhóm này.
+- **Không SOS** (N506 ④, tên cũ "Đã hết SOS"): nhóm riêng cuối bảng, cho HV từng SOS mà MT gần nhất không còn. Thêm theo ý "có cải thiện hay không"; chủ SP chưa nhắc riêng nhóm này.
 - Hồ sơ HV giữ thanh gập "SOS các đợt trước" như nay.
 
 ## 2 · Phân tích lớp

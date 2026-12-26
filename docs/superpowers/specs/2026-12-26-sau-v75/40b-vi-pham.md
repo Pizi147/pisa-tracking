@@ -1,6 +1,6 @@
 # 40b · Vi phạm: bốn tầng, chọn nhiều nhóm, đề xuất nâng bậc, Khôi phục vi phạm máy tự rút
 
-> Phiên code: dùng `superpowers:subagent-driven-development` hoặc `superpowers:executing-plans`, làm từng việc, đánh dấu ô `- [ ]`. Đọc kèm: `ke-hoach.md` mục 3 và 40b · N492 ①, N494, N495 ⑥ ở `plan.md` · `../2026-12-26-gop-y-v75/lan-2.md` mục D · `../2026-12-25-gop-y-buoi-hop/luat-moi.md` mục 4.
+> Phiên code: dùng `superpowers:subagent-driven-development` hoặc `superpowers:executing-plans`, làm từng việc, đánh dấu ô `- [ ]`. Đọc kèm: `ke-hoach.md` mục 3 và 40b · N492 ①, N494, N495 ⑥, N499 ④, N503, N504, N506 ④ ở `plan.md` · `../2026-12-26-dot-49/ke-hoach.md` và bàn giao 49a · `../2026-12-26-gop-y-v75/lan-2.md` mục D · `../2026-12-25-gop-y-buoi-hop/luat-moi.md` mục 4.
 
 ## 1. Đích
 
@@ -10,7 +10,7 @@ Mở Hồ sơ Lớp hoặc Hồ sơ HV là thấy ngay vi phạm nào đang cầ
 
 - **Nhánh:** `claude/dot-40b-vi-pham`. **Model:** Opus 5.6 · high. **Phương án B:** Sonnet 5.6 · xhigh.
 - **Migrate:** có, một cột `violations.de_xuat_nang_bac`. **Đổi quyền:** có (ai Khôi phục được, ai thấy ô đề xuất).
-- **Phải vào main trước:** 35b (#3527), 37b (#3533), đều đã vào. **Không chạy cùng lúc:** 41b, 41c, 42c, 42e và phiếu nào đụng `xuLy.ts`, `violations.ts`, `ClassYThucCard.tsx`, `StudentYThucSection.tsx`, `migrate.ts`.
+- **Phải vào main trước:** 35b (#3527), 37b (#3533), đều đã vào; **49a** (sửa `xuLy.ts`, `violations.ts`, `nhacNho.ts`, `traLai.ts`, `trangThai.ts`; số dòng dưới đây lệch, tìm theo tên hàm). **Không chạy cùng lúc:** 41b, 41c, 42c, 42e và phiếu nào đụng `xuLy.ts`, `violations.ts`, `ClassYThucCard.tsx`, `StudentYThucSection.tsx`, `migrate.ts`.
 - **Khung:** màn 7, `thiet-ke/v75/y/b-2-vi-pham.js` (`veTang`, `moCu`, `panelXl`, `formGhi`). Khung "việc vừa sinh" (`vuaGiao`) là của 42e, không làm ở đây.
 
 **Đề bài hỏi, xem trên mã**
@@ -75,6 +75,8 @@ Lệnh chung, gọi là **KIỂM**: `npm run build:server && PISA_CHI_TEP=prDot4
 - [ ] **Rẽ nhánh:** `khoiPhucViPham` gặp `rut_luc` khác NULL thì gọi `khoiPhucRut` trước khi kiểm quyền cũ; `hoanTacKhoiPhuc` tìm `timGhiDao(conn, 'khoi_phuc_rut', 'violations', id)` còn hạn thì gọi `hoanTacKhoiPhucRut`, không thì đường N158 như cũ. Web giữ hai đường URL sẵn có.
 - [ ] **Khôi phục, một giao dịch** bọc `chayCoChup` (`violations` sửa; `violation_history` thêm; `notifications` thêm theo `dedup_key = 'yt-bat-buoc:{HV}:{hôm nay}'`), lưu `luuGhiDao` loại `khoi_phuc_rut`: `chi_nhac = 0`, `rut_luc = NULL`, `khoi_phuc_luc = updated_at = nowIso()`; `xoaNho`, `chotHanXuLy([HV])`; lịch sử `khoi_phuc` (cũ → mới); nhật ký `violation.khoi_phuc_rut`. Vừa chạm "3 / 2" mà người bấm không phải GVCN thì GVCN nhận tin qua `baoKhiGhiViPham` như lúc ghi.
   **Không làm:** không dựng lại lần xử lý đã bị `huy`, không tự nhét vào lần đang dở, không đổi `phan_hoi_ngay`, không gửi tin TVV lần hai.
+  **Hạn tính lại từ ngày Khôi phục (N499 ④):** hạn việc Vi phạm của GVCN và hạn từng vi phạm vừa về đếm từ `khoi_phuc_luc`, không từ ngày ghi; Hoàn tác trả hạn cũ.
+  **Tin "máy rút" gửi người ghi (49a mục 2d):** Khôi phục thì gỡ tin nếu chưa đọc, Hoàn tác thì tin về lại; không gửi tin mới cho người ghi.
 - [ ] **Nhắc nhở cũ bị rút** (trước khi rút đã `chi_nhac = 1`): chỉ `rut_luc = NULL`, giữ `chi_nhac = 1`. Nhận biết: từ nay `mayRutViPham` ghi lịch sử `field = 'rut'`, `old_value` = `chi_nhac` cũ, `new_value` = lúc rút; dòng rút trước bản này thì tra `viec_bao_ph.nhac_nho_id` hoặc nhật ký `violation.record` có `chiNhac: true`. Nhãn lịch sử: "Máy rút · GV không phản hồi".
 - [ ] **Hoàn tác:** trong `HOAN_TAC_PHUT` (15 phút), cùng quyền với Khôi phục. Chặn 409 trước khi đảo nếu vi phạm đang nằm trong một lần `done` / `cho_duyet` / `da_duyet` hoặc `ghi_nhan_luc` khác lúc khôi phục; rồi `daoLai`, `xoaNho`, `chotHanXuLy`, `dongDotXuLyCu([trạng thái HV])`; lịch sử `khoi_phuc` với giá trị mới rỗng, lý do "Hoàn tác".
 - [ ] **Phép đỏ** `40b-4a`: HV có 2 vi phạm chờ trong hai tuần và 1 vi phạm máy rút cùng cửa sổ. Trước: `soBatBuoc === 0`. Khôi phục: `soBatBuoc === 3`, trạng thái không còn "Đã rút", GVCN có đúng 1 tin. Hoàn tác: `SELECT *` của dòng `violations` giống từng cột với trước khi bấm (cả `rut_luc`, `han_xu_ly`, `updated_at`), `soBatBuoc === 0`, tin chưa đọc đã gỡ, `viec_xu_ly` của HV không còn `mo`.
@@ -101,6 +103,7 @@ Lệnh chung, gọi là **KIỂM**: `npm run build:server && PISA_CHI_TEP=prDot4
 - [ ] **Xếp lại từ dữ liệu sẵn có** của `ClassYThucCard`:
   1. **Cần xử lý** = `choQuyet`, hạn gần nhất trước: HV, bậc nay → bậc kế, từng vi phạm, câu luật "3 vi phạm trong 2 tuần, phải xử lý", hạn. `canManage` và là GVCN: "Chỉ ghi nhận" (ẩn khi bắt buộc), "Xử lý". Head: không nút ở dòng, bấm dòng mở khung và làm được như nay. Người khác: chỉ xem.
   2. **Đang chờ** = dòng có `dangCho` (chờ Head, chờ thực hiện, TVV báo PH, họp): cách xử lý, số vi phạm, đang ở bước nào, ai, hạn. Head còn Từ chối / Duyệt ngay dòng (`khayDuyet`). Vi phạm đã ghi nhận chưa quá 15 ngày nằm cuối tầng, chữ mờ, có nút Xử lý (câu ① mục 7).
+     Vi phạm đang bị trả lại (49a, "Chờ GV sửa", không hạn) nằm ở tầng này, ghi người đã trả và lý do; GV gửi lại thì về tầng 1. `tangCuaDong` có ca này, phép `40b-7` kiểm.
   3. **Bậc của HV**, gập sẵn: bậc nay, bậc kế, lần gần nhất, PH; bậc cao trước; cuối là "n HV chưa có bậc" gập. Bấm HV mở thang và lịch sử từng HV (`ThangEm`, `khungLs`, `LsTai` giữ nguyên). Đầu tầng có "Chọn nhiều" cho người `canManage`.
   4. **Lịch sử** cả lớp = `LichSuVp`. `catLs` (quá 150 dòng): cuối danh sách "Xem đủ theo từng HV", bấm thì mở tầng Bậc.
 - [ ] **Thanh trên:** Tất cả / Việc của tôi (GV: "Tôi ghi") · Tìm HV (bỏ dấu, có ở cả bốn tầng, đang tìm thì tầng Bậc mở sẵn) · "Khai cấp bậc" (mở `KhaiBacLoPanel` như mục ⋯ cũ) · "+ Vi phạm" theo `canRecord` (TVV, BPXL không có). `board.ts` dòng `vi-pham` thêm `nguoiGhiId` để lọc "Tôi ghi".
@@ -111,7 +114,7 @@ Lệnh chung, gọi là **KIỂM**: `npm run build:server && PISA_CHI_TEP=prDot4
 ### Việc 8 · Hồ sơ HV bốn tầng, chốt phiếu
 - [ ] `StudentYThucSection`: Bậc (thang đang có, Khai / Sửa) · Cần xử lý · Đang chờ · Lịch sử, cùng `TangVp`, `LichSuVp`. Vi phạm đã xoá (N406) vẫn đúng chỗ theo ngày, có Khôi phục. Bộ lọc Tất cả / Vi phạm / Nhắc nhở: chỉ hiện khi HV có nhắc nhở cũ. Lộ trình cũ (`chiXem`) không có nút nào mới.
 - [ ] Khung Xử lý, form Ghi, Khai cấp bậc: đều qua `KhungPanel` 720 px (N495 ⑥; đã đúng trên mã), chỉ soi ảnh xem có chỗ nào chật hay tràn. Lần đã xong: không nút xử lý, còn Thu hồi, Hoàn tác, Lịch sử (`XuLyDaXong`).
-- [ ] **Bản chép thật:** chép `D:\Github\pisa-mig\mig.sqlite` ra scratchpad. Ghi `trangThaiYThuc` mọi HV (`bac`, `soBatBuoc`, `theoLuat`, trạng thái và hạn từng vi phạm), chạy migrate hai lần (lần hai không áp gì), ghi lại: **0 khác**. Đếm vi phạm có `rut_luc`, trong đó bao nhiêu là nhắc nhở cũ. Khôi phục rồi Hoàn tác từng cái: `SELECT *` khác 0 cột. Đếm bao nhiêu cái vừa Khôi phục đã "Quá hạn" ngay (câu ③).
+- [ ] **Bản chép thật:** chép `D:\Github\pisa-mig\mig.sqlite` ra scratchpad. Ghi `trangThaiYThuc` mọi HV (`bac`, `soBatBuoc`, `theoLuat`, trạng thái và hạn từng vi phạm), chạy migrate hai lần (lần hai không áp gì), ghi lại: **0 khác**. Đếm vi phạm có `rut_luc`, trong đó bao nhiêu là nhắc nhở cũ. Khôi phục rồi Hoàn tác từng cái: `SELECT *` khác 0 cột. Số cái vừa Khôi phục đã "Quá hạn" ngay phải bằng 0 (N499 ④).
 - [ ] Phép cũ quanh đây: `PISA_CHI_TEP=yThuc,nhacNho,prYt4,prE,prF,prTinhHinh,prTuyenQuaHan,prTraLai,prDonB,prDot24b,prDot25a,prDot35Vp,panelUx3,prRa20b`. Rồi gộp main, `npm run check` một lần (K20), `/security-review`, `/code-review high`, `/ponytail-review`.
 - [ ] `khop-khac.md` (bảng thao tác, bảng khung → thành phần → ảnh), `ban-giao-40b.md` có "Để bấm thử cuối"; ghi "[N494 SỬA]" ở `luat-moi.md` mục 4 dòng "bấm vi phạm nào cũng có Xử lý"; mô tả PR có bảng K19. Commit `40b: Hồ sơ HV bốn tầng`. Mở PR 2.
 
@@ -125,7 +128,7 @@ Lệnh chung, gọi là **KIỂM**: `npm run build:server && PISA_CHI_TEP=prDot4
 | Xử lý vi phạm đã ghi nhận: mở hộp rồi bấm | Nút ngay ở dòng Lịch sử; trong hộp vẫn còn | N494, N451 |
 | "Đã rút · GV không phản hồi" chỉ để đọc | Khôi phục, Hoàn tác 15 phút | N492 ① |
 | ⋯ Xác nhận / sửa cấp bậc, Chọn nhiều | Nút "Khai cấp bậc" trên thanh; Chọn nhiều ở đầu tầng Bậc | K4 |
-| Chỉ ghi nhận, Trả lại, Không xử lý, Đề xuất Head, Thu hồi, Khôi phục lần thu hồi | Giữ nguyên | K11 |
+| Chỉ ghi nhận, Trả lại (TVV, CX, Head; GVCN từng vi phạm, N504), Không xử lý, Đề xuất Head, Thu hồi, Khôi phục lần thu hồi | Giữ nguyên | K11 |
 | Head Từ chối / Duyệt tại dòng, tuyến bung trong dòng, tệp, Dịch, Tìm HV | Giữ nguyên | K11 |
 | Khôi phục vi phạm đã xoá (Hồ sơ HV, Đã xoá) | Giữ nguyên | N406 |
 | Lọc Nhắc nhở ở Hồ sơ HV | Chỉ hiện khi HV có nhắc nhở cũ | N479 |

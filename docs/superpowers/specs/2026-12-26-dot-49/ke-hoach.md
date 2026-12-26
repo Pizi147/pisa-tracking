@@ -6,7 +6,7 @@ Chương trình tuỳ chỉnh (N505) có đề bài riêng sau khi chủ SP duy�
 | Phiếu | Việc | Nhánh | Chờ |
 |---|---|---|---|
 | 49b | Mục 5: Head nhận chuông mọi yêu cầu chờ duyệt | `claude/dot-49b-chuong-duyet` | 49a vào main |
-| 49a | Mục 1 đến 4 dưới đây | `claude/dot-49a-thong-bao` | không; đụng `mywork.ts`, chuông với 47a và PR 3563: ai vào main sau thì gộp main, chạy lại check |
+| 49a | Mục 1 đến 4 dưới đây | `claude/dot-49a-thong-bao` | không; XONG phần code, PR #3574 |
 
 ## 1 · GVCN nhận tin khi có vi phạm mới (N503, sửa N246 luật 5)
 
@@ -69,3 +69,16 @@ Chủ SP: "Có, mỗi yêu cầu một tin". Nhánh `claude/dot-49b-chuong-duyet
 - Chữ "Không chuông (N206 Q5)" ở chú thích, hướng dẫn cho Head và bản Anh: sửa theo.
 
 **Phép kiểm (đỏ trước):** chạy qua TỪNG loại còn tạo được trong `LOAI_YEU_CAU`: mỗi người trả lời được đúng một tin, người gửi không có, mở đúng thẻ · lưu hai lần không ra hai tin · rút rồi gửi lại có tin mới · một Head duyệt thì tin của Head kia mất · Head tự gửi, tự duyệt: không tin · GV của chi nhánh khác, GĐCN không có quyền trả lời loại đó: không tin · giao dịch lỗi thì không còn tin mồ côi. Sửa các phép giữ luật cũ: `prChuongV2`, `prDayTin`, `prDot10`, `prDot23a`, `prMt`, `prMta`, `prN119`, `prN140`, `prQu` (chỉ phần "không chuông"). Đo số câu SQL khi tạo thẻ, trước và sau; `/notifications` không tăng câu.
+
+### Lời giao 49b
+
+```text
+Bạn làm phần 49b trong repo PISA Tracking: Head nhận chuông cho mọi yêu cầu chờ duyệt (N508). Model Opus 5.6, effort high (phương án B: Sonnet 5.6, xhigh). Trả lời tiếng Việt.
+
+1. `git fetch`, tạo nhánh `claude/dot-49b-chuong-duyet` từ `origin/main`. Trên main phải có `server/src/tests/prDot49a.tests.ts` (49a đã gộp).
+2. Đọc `CLAUDE.md`, mục 5 của `docs/superpowers/specs/2026-12-26-dot-49/ke-hoach.md`, bàn giao 49a cùng thư mục, luật N508, N206, N209, N325, N500 trong `plan.md` (tìm bằng grep). Chỉ làm mục 5.
+3. Phép kiểm đỏ trước, sửa, chạy phép liên quan và tsc, commit riêng từng việc. Trên main đã có loại thẻ `ket_thuc_pa` thì thêm ca cho nó. Không migrate, không đổi quyền, không đổi giao diện.
+4. Xong: gộp `origin/main`, chạy `npm run check` một lần. Đạt là EXIT 0 và mọi bước `kiem-*` xong.
+5. Ghi `docs/superpowers/specs/2026-12-26-dot-49/ban-giao-49b.md` (đã làm gì, [XM], "Để bấm thử cuối", kết quả check), đẩy nhánh, mở PR NHÁP; mô tả có bảng câu K19 và dòng "Tốc độ + compute" kèm số đo. Rồi dừng, không tự gộp.
+6. Không deploy, không ghi DB thật, không đọc `.env`, không commit ảnh. Kho công khai: không ghi tên thật của HV. Commit và PR không có dòng ghi công.
+```
