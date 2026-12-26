@@ -74,7 +74,7 @@ export type HoSoLop = {
     coTheSuaThongTin?: boolean; coTheSuaThem?: boolean; coTheSuaLoTrinh?: boolean; coTheNhapThiThat?: boolean; laGvLop?: boolean;
     /** OV-13i: Sửa thông tin cả lớp — GVCN / QL / TVV / CX đúng phạm vi (máy chủ `duocSuaCaLop`). */
     coTheSuaCaLop?: boolean;
-    /** PR-LT: nút Chuyển tiếp lớp/badge — cùng luật CLASS_EDIT với canEditProgress, tên riêng cho rõ ý. */
+    /** PR-LT: nút Chuyển tiếp lớp/badge — `class.edit`; Admin có canEditProgress (N496 ⑪) nhưng không có cờ này. */
     coTheChuyenTiep: boolean;
     /** N143: Chuyển lớp (một em / chọn nhiều em lớp FT) — `class.edit` hoặc Admin chi nhánh (máy chủ `duocChuyenLop`). */
     coTheChuyenLop?: boolean;

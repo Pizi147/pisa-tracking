@@ -856,7 +856,7 @@ function doiViecTheoMoc(classId: number, kind: 'progress' | 'final', tuCu: strin
 
 /**
  * Đổi tuần bắt đầu và mốc kiểm tra của lớp. Quyền (SUA-LICH-LOP, chủ SP 06/11): QL / Quản trị, Admin chi nhánh, GVCN lớp đó — `duocSuaLichLop`
- * (lớp FT chỉ `class.edit`). Mốc đổi → mọi thứ gắn mốc dời theo, không hỏi lại (bài, MT0, đợt Báo cáo PH, hạn bàn giao Cuối khoá) + báo GV lớp.
+ * (lớp FT: `class.edit` và Admin chi nhánh). Mốc đổi → mọi thứ gắn mốc dời theo, không hỏi lại (bài, MT0, đợt Báo cáo PH, hạn bàn giao Cuối khoá) + báo GV lớp.
  *
  * Đặt mốc về TRỐNG là quay lại mốc mặc định của chương trình — không phải xoá mốc. Cần có
  * đường quay lại, nếu không thì một lần gõ nhầm là lớp đó vĩnh viễn lệch chuẩn.

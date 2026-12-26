@@ -56,7 +56,7 @@ Mỗi lúc tối đa ba phiếu, vì cả máy một lượt check (K20). Chạy
 
 - **(N496 ⑨ ⑭) Phân tầng, áp mọi phiếu có giao diện:** ba nền (trang, `--tang-cha`, `--tang-con`), không pha màu chữ vào nền, không dải rộng `surface-2` / `surface-3`; chỗ mở ra có nhãn cột, chính đậm phụ nhạt, hai loại thông tin là hai khối. Chi tiết: `../2026-12-26-gop-y-v75/lan-4.md` mục "Dùng chung"; mẫu: Phân tích › Kỹ năng và phương án. Phiếu soát cả chỗ khung không vẽ trong màn mình đụng, giao diện tối trước. 39a-2 (khung chung) khai hai biến ở `index.css`.
 - **(N496 ④)** Ô Theo dõi chỉ ghi tên, không chữ "việc chính".
-- **(N500) Compute và dòng đọc Turso:** đọc bảng ở `../2026-12-26-giam-doc-turso/ke-hoach.md` mục 5 trước khi code (nặng nhất: 40c, 41c). Đường mới hoặc đổi: đo dòng đọc trước / sau bằng `scripts/do-doc/`. Mọi đợt sẽ lên web cùng lần đó vào main rồi thì làm lượt 2 (mục 6 của tệp đó).
+- **(N501) Compute và dòng đọc Turso:** đọc bảng ở `../2026-12-26-giam-doc-turso/ke-hoach.md` mục 5 trước khi code (nặng nhất: 40c, 41c). Đường mới hoặc đổi: đo dòng đọc trước / sau bằng `scripts/do-doc/`. Mọi đợt sẽ lên web cùng lần đó vào main rồi thì làm lượt 2 (mục 6 của tệp đó).
 
 ## 4. Từng phiếu
 

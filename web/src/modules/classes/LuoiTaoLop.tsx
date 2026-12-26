@@ -71,7 +71,7 @@ export function LuoiTaoLop({ cheDo, luoi, setLuoi, branches, onClose }: {
   /** Nút chọn Một lớp / Nhiều lớp ở đầu thân. */
   cheDo: ReactNode;
   luoi: TrangThaiLuoi; setLuoi: (f: (l: TrangThaiLuoi) => TrangThaiLuoi) => void;
-  /** Chỉ chi nhánh có `class.create` (`/ref/branches?muc=tao-lop`). */
+  /** Chỉ chi nhánh tạo lớp được, máy chủ `duocTaoLop` (`/ref/branches?muc=tao-lop`). */
   branches: Branch[];
   onClose: () => void;
 }) {

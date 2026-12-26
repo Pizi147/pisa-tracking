@@ -7,7 +7,7 @@ import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu, type NhanViec } from '../cases/owner.ts';
 import {
-  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
+  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, duocSuaThongTinLop, duocThemHv, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -978,10 +978,11 @@ function classOverviewThat(p: Principal, classId: number) {
       /* RKC-4b (PTA 07/11): thao tác VÒNG ĐỜI theo quyền như lớp đang chạy — bấm thì hỏi "Mở lại lớp để …?" rồi mở (web `DauTrangLop`, phân công:
          máy chủ `luuPhanCong`). Xếp tuần MT giữ tắt (Kế hoạch Test chỉ lớp đang chạy). */
       canPlanWeek: false,
+      /* Admin (N496 ⑪) chưa mở lại được lớp đã kết thúc nên không có nút ở đây — hỏi `student.add`, không phải `duocThemHv`. */
       canAddStudents: can(p, PERMISSIONS.STUDENT_ADD, { classId }),
       canAssign: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }),
       canAssignSubject: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }) || can(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId }),
-      canEditProgress: can(p, PERMISSIONS.CLASS_EDIT, { classId }),
+      canEditProgress: duocSuaThongTinLop(p, classId),
       /** RA-2511 Q3 (N52): ô Chương trình / Lịch MT mặc định ở Thông tin lớp — CX không đổi (`duocDoiChuongTrinhLop`). */
       canDoiChuongTrinh: duocDoiChuongTrinhLop(p, classId),
       coTheChuyenTiep: can(p, PERMISSIONS.CLASS_EDIT, { classId }),
@@ -1003,16 +1004,16 @@ function classOverviewThat(p: Principal, classId: number) {
       canPlanWeek: can(p, PERMISSIONS.PLAN_WEEK, { classId }),
       /** Chọn nhiều ở bảng lớp (Lưu trữ / Kết thúc…) — máy chủ đòi `cycle.edit` đúng chi nhánh lớp. */
       canSuaLoTrinh: can(p, PERMISSIONS.CYCLE_EDIT, { classId }),
-      /* OV-13p: "+ Học viên" = `student.add`; `coTheSuaHocVien` = `student.edit` (thao tác dòng GVCN / QL: đề xuất chuyển lớp, lộ trình). */
-      canAddStudents: can(p, PERMISSIONS.STUDENT_ADD, { classId }),
+      /* OV-13p: "+ Học viên" = `duocThemHv`; `coTheSuaHocVien` = `student.edit` (thao tác dòng GVCN / QL: đề xuất chuyển lớp, lộ trình). */
+      canAddStudents: duocThemHv(p, classId),
       coTheSuaHocVien: can(p, PERMISSIONS.STUDENT_EDIT, { classId }),
       canAssign: phanCongGvDuoc(p, { classId }),
       /** N461: ô Xếp lịch (gán BPXL) theo `class.assign` — Admin đổi được GV nhưng không gán BPXL. */
       canGanXepLich: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }),
       /** PR-QU (A): GVCN đổi được GV bộ môn lớp mình — nút Phân công hiện khi `canAssign || canAssignSubject`. */
       canAssignSubject: phanCongGvDuoc(p, { classId }) || can(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId }),
-      /** Sửa tuần khai giảng và hai mốc kiểm tra — Admin CN và Quản lý CN (mục 7.6). */
-      canEditProgress: can(p, PERMISSIONS.CLASS_EDIT, { classId }),
+      /** Nút Sửa phần Lớp ở Thông tin lớp (số lớp, chương trình) — `class.edit` hoặc Admin chi nhánh (N496 ⑪). */
+      canEditProgress: duocSuaThongTinLop(p, classId),
       /** RA-2511 Q3 (N52): ô Chương trình / Lịch MT mặc định ở Thông tin lớp — CX không đổi (`duocDoiChuongTrinhLop`). */
       canDoiChuongTrinh: duocDoiChuongTrinhLop(p, classId),
       /** SUA-LICH-LOP (chủ SP 06/11): sửa tuần khai giảng + Progress + Final — thêm GVCN lớp và Admin chi nhánh (`duocSuaLichLop`, hẹp hơn `class.edit`). */
@@ -1025,7 +1026,7 @@ function classOverviewThat(p: Principal, classId: number) {
       /** Rà 11/11 BD-1: ⋯ dòng HV "Xác nhận xử lý" theo đúng quyền máy chủ đòi (`discipline.manage` — GVCN / QL), không theo quyền ghi vi phạm. */
       canManageDiscipline: can(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId }),
       canEnterScores: editableSkills(p, classId, classSkills).length > 0,
-      /** Cùng luật với `canEditProgress` (Q2) — tên riêng để nút Chuyển tiếp lớp/badge/việc đỏ dùng chung một cờ. */
+      /** `class.edit` (Q2; Admin không có, khác `canEditProgress`) — tên riêng để nút Chuyển tiếp lớp/badge/việc đỏ dùng chung một cờ. */
       coTheChuyenTiep: can(p, PERMISSIONS.CLASS_EDIT, { classId }),
       /** N143: Chuyển lớp (một em, chọn nhiều em ở lớp FT) — `class.edit` hoặc Admin chi nhánh; KHÔNG kéo Cuối khoá / Lộ trình (vẫn `coTheChuyenTiep`). */
       coTheChuyenLop: duocChuyenLop(p, classId),

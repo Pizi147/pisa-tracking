@@ -1,6 +1,7 @@
 /**
  * Hướng dẫn ADMIN — HD-V2 (b), HD-V3-B (13/11), HD3-5 (15/11: thẻ Xuất báo cáo PH / Nhập hộ, sửa theo GD-14 · GD-19 · lời 49). Admin chi nhánh lo lịch và điểm Test: Tổng quan (không chữ "Mock Test"), Test đủ hai tab,
- * Công việc chỉ nhóm Chấm điểm (N108 bỏ việc Xuất báo cáo PH — xuất ở tab Báo cáo PH của lớp). Không dời hạn chấm, không đổi Target / môn học, Case / Ý thức chỉ xem; ĐƯỢC đổi lộ trình (chủ SP 11/11), xoá / khôi phục MT, sửa lịch lớp thường
+ * Công việc chỉ nhóm Chấm điểm (N108 bỏ việc Xuất báo cáo PH — xuất ở tab Báo cáo PH của lớp). Không dời hạn chấm, không đổi Target / môn học, Case / Ý thức chỉ xem; ĐƯỢC đổi lộ trình (chủ SP 11/11), xoá / khôi phục MT; trong chi nhánh mình: tạo lớp, thêm HV,
+ * sửa số lớp / chương trình / lịch lớp (cả Fast Track), sửa thông tin cả lớp (N496 ⑪)
  * (seed/data.ts `office_admin`, `monDangKy.ts`, `permissions.ts`). `lam` là MỘT nguồn (xem `ql.ts`); mục chung của màn GV lấy qua `mucGv`.
  */
 import { HD_GV } from './gv.ts';
@@ -95,10 +96,18 @@ export const HD_ADMIN: HuongDan = {
       tuKhac: ['báo cáo ph', 'theo dõi', 'đợt', 'parent report', 'tracking'],
     },
     {
-      id: 'sua-lich-lop', ten: 'Sửa lịch lớp thường', nhom: 'hv',
+      /* N496 ⑪ (chủ SP 26/12): Admin tạo lớp, thêm HV trong chi nhánh mình. */
+      id: 'them-hv', ten: 'Thêm lớp, thêm học viên', nhom: 'hv',
+      loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › + Thêm học viên · + Lớp', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } },
+      loiTat: ['ho-so-lop', 'p-them-hv'],
+      buoc: ['Mở <b>Danh sách học sinh</b>: hai nút <b>+ Thêm học viên</b> và <b>+ Lớp</b> ở đầu trang.', '<b>⋯ › + Học viên</b>: thêm HV vào lớp (dán Excel được).', 'Chỉ lớp trong chi nhánh của bạn; lớp đã kết thúc: nhờ Head mở lại.'],
+      tuKhac: ['lớp mới', 'tạo lớp', 'dán excel', 'import', 'new student', 'new class'],
+    },
+    {
+      id: 'sua-lich-lop', ten: 'Sửa thông tin, lịch lớp', nhom: 'hv',
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › ⋯ › Thông tin lớp' },
-      buoc: ['Mở hồ sơ lớp thường, bấm <b>⋯ › Thông tin lớp</b>.', 'Đổi tuần khai giảng, tuần Progress, tuần Final; lớp Fast Track nhờ Head.'],
-      tuKhac: ['lịch lớp', 'tuần final', 'tuần progress', 'khai giảng', 'class schedule'],
+      buoc: ['Mở hồ sơ lớp, bấm <b>⋯ › Thông tin lớp</b>.', 'Đổi <b>Số lớp</b>, <b>Chương trình</b>.', 'Đổi tuần khai giảng; lớp thường thêm tuần Progress, tuần Final.'],
+      tuKhac: ['lịch lớp', 'số lớp', 'đổi tên lớp', 'chương trình', 'tuần final', 'tuần progress', 'khai giảng', 'class schedule'],
     },
     {
       /* N461 (chủ SP 25/12): Admin đổi GVCN và GV bộ môn của lớp trong chi nhánh, như Head. */
@@ -116,7 +125,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'sua-hv', ten: 'Sửa thông tin học viên, đổi lộ trình', nhom: 'hv',
       loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Sửa thông tin' },
-      loiTat: ['p-sua-thong-tin'],
+      loiTat: ['ho-so-lop', 'p-sua-thong-tin', 'p-sua-ca-lop'], cung: 'sửa cả lớp một lần.',
       buoc: ['Ở hồ sơ HV, bấm <b>⋯ › Sửa thông tin</b>: họ tên, ngày sinh, liên hệ.', '<b>Lộ trình đang học</b> là của HV, không theo lớp: Admin đổi được (LT1 · LT2 · LT3 · RF). Target, môn học: nhờ Head / TVV.'],
       tuKhac: ['họ tên', 'ngày sinh', 'liên hệ', 'lộ trình', 'edit student'],
     },
@@ -238,6 +247,7 @@ export const HD_ADMIN: HuongDan = {
       dangO: { cau: 'Tìm HV, lớp trong chi nhánh; xem nhanh một HV.', sau: { chu: 'Lịch Test tuần', duong: TEST } },
       khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }],
       muc: [mucGv('hoc-vien', 'hv-tim'), { id: 'ad-hvl-goc', ten: 'Xem và lọc', buoc: ['Ô <b>Xem</b>: phạm vi chi nhánh của bạn; tab <b>Tất cả</b> · <b>Lịch thi</b> · <b>Phân công GV</b>.', 'Bấm dòng HV mở panel một HV.'], chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } },
+        { id: 'ad-hvl-them', viec: 'them-hv', ten: 'Thêm lớp, thêm học viên', buoc: ['<b>+ Lớp</b>: chọn <b>Chi nhánh</b>, <b>Chương trình</b>, gõ <b>Số lớp</b>.', '<b>+ Thêm học viên</b>: dán vùng bảng từ Excel (chỉ chỗ này dán được) hoặc gõ từng HV.'] },
         { id: 'ad-hvl-phan-cong', viec: 'doi-gv-lop', ten: 'Phân công GV', buoc: ['Tab <b>Phân công GV</b>: mọi lớp đang chạy của chi nhánh; bấm ô, chọn GV.', '<b>Lưu</b> cuối dòng, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.', 'Ô <b>Chờ đổi</b>: <b>Đổi ngày</b> hoặc <b>Huỷ lịch đổi</b>.'] }],
     },
     {
@@ -246,7 +256,9 @@ export const HD_ADMIN: HuongDan = {
       khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }],
       muc: [
         { id: 'ad-lop-xem', ten: 'Xem lớp', buoc: ['Tab <b>Học viên</b>: bảng HV của lớp.', 'Cuối trang: <b>Điểm Mock Test của lớp</b>.'] },
-        { id: 'ad-lop-sua-lich', viec: 'sua-lich-lop', ten: 'Sửa lịch lớp thường', buoc: ['<b>⋯ › Thông tin lớp</b>: tuần khai giảng, Progress, Final.'] },
+        { id: 'ad-lop-sua-lich', viec: 'sua-lich-lop', ten: 'Sửa thông tin, lịch lớp', buoc: ['<b>⋯ › Thông tin lớp</b>: số lớp, chương trình, tuần khai giảng; lớp thường thêm Progress, Final.'] },
+        { id: 'ad-lop-them-hv', viec: 'them-hv', ten: 'Thêm học viên', buoc: ['<b>⋯ › + Học viên</b>: thêm HV vào lớp (dán Excel được).'] },
+        { id: 'ad-lop-sua', viec: 'sua-hv', ten: 'Sửa thông tin cả lớp', buoc: ['<b>⋯ › Sửa thông tin học viên</b>: bảng cả lớp, sửa nhiều HV một lần.'] },
         { id: 'ad-lop-doi-gv', viec: 'doi-gv-lop', ten: 'Đổi GV của lớp', buoc: ['Bấm hàng tên GV đầu trang, bấm <b>Đổi</b> cạnh tên.', 'Chọn GV mới, lưu, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.'] },
         { id: 'ad-lop-bc-ph', viec: 'xuat-bc-ph', ten: 'Báo cáo PH của lớp', buoc: ['Tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>): chọn <b>Đợt báo cáo</b>; <b>Xuất PDF lớp</b> · <b>Xuất Excel lớp</b>.', '<b>+ Đợt báo cáo</b> · <b>Không báo cáo đợt này</b>.'] },
       ],
@@ -336,6 +348,18 @@ export const HD_ADMIN: HuongDan = {
       muc: [{ id: 'pst-sua', viec: 'sua-hv', ten: 'Sửa thông tin học viên, đổi lộ trình', buoc: ['Sửa họ tên, ngày sinh, liên hệ; <b>Lộ trình đang học</b> đổi được (LT1 · LT2 · LT3 · RF).', 'Target, môn học: nhờ Head / TVV; <b>Lưu</b>.'] }],
     },
     {
+      id: 'p-sua-ca-lop', ten: 'Sửa thông tin cả lớp đang mở', duong: [], panel: 'sua-ca-lop', the: 'sua-hv',
+      dangO: { cau: 'Bảng cả lớp: sửa thông tin nhiều HV một lần.' },
+      khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }],
+      muc: [{ id: 'psl-sua', viec: 'sua-hv', ten: 'Sửa thông tin cả lớp', buoc: ['Sửa ô trong bảng.', '<b>Lưu</b> một lần cho cả lớp.'] }],
+    },
+    {
+      id: 'p-them-hv', ten: 'Thêm học viên đang mở', duong: [], panel: 'them-hv', the: 'them-hv',
+      dangO: { cau: 'Thêm một hoặc nhiều học viên vào lớp.' },
+      khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }],
+      muc: [{ id: 'pth-them', viec: 'them-hv', ten: 'Thêm học viên', buoc: ['Chọn <b>Thêm vào lớp</b>, gõ từng HV hoặc <b>Dán vùng bảng từ Excel / Google Sheets</b> › <b>Đọc nội dung đã dán</b>.', 'Kiểm lại dòng đỏ, bấm nút <b>Thêm học viên</b>.'] }],
+    },
+    {
       id: 'p-xuat-ds', ten: 'Xuất Excel học viên đang mở', duong: [], panel: 'xuat-ds', the: 'lich-thi',
       dangO: { cau: 'Xuất danh sách hoặc báo cáo PH của học viên theo bộ lọc.' },
       khongLam: [{ ten: 'Xuất điểm Test', den: { chu: 'Test › Kế hoạch Test › Xuất Excel…', duong: KH } }],
@@ -350,7 +374,7 @@ export const HD_ADMIN: HuongDan = {
   ],
   luat: [
     ...luatGv('han-cham', 'dau-gach'),
-    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, viết hộ báo cáo PH, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), chuyển lớp HV chi nhánh bạn, sửa lịch lớp thường, đổi GV của lớp chi nhánh bạn, xuất Excel và báo cáo PH.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, Target, môn học, quyết định lộ trình tiếp theo.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
+    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, viết hộ báo cáo PH, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), xuất Excel và báo cáo PH.', 'Trong chi nhánh bạn: tạo lớp, thêm HV, sửa số lớp, chương trình, lịch lớp, thông tin cả lớp, đổi GV, chuyển lớp HV.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, Target, môn học, quyết định lộ trình tiếp theo, kết thúc / mở lại lớp, xoá lớp, xoá HV.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
   ],
   tu: HD_GV.tu.filter((x) => ['MT (Mock Test)', 'Lớp thường (không phải FT)', 'Kỳ vọng', 'SOS 1 · 2 · 3', 'GVCN · GVBM', 'Chấm Speaking', 'KCK', 'Mã tuần', 'Head'].includes(x.ten)),
 };

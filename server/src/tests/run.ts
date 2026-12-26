@@ -10703,6 +10703,9 @@ await runPrDot36cTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as
 /* Đợt 36a: Số lượng MT lớp thường, HV thiếu MT thì Head có việc Xếp lịch. */
 const { runPrDot36aTests } = bocTep('prDot36a', await import('./prDot36a.tests.ts'));
 await runPrDot36aTests({ check, assert, conn, P } as any);
+/* Đợt 39e (N496 ⑪): Admin tạo lớp, sửa lớp, lịch lớp FT, thêm HV, sửa cả lớp — chỉ trong chi nhánh mình. */
+const { runPrDot39eTests } = bocTep('prDot39e', await import('./prDot39e.tests.ts'));
+await runPrDot39eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 46: lỗi có sẵn quanh Công việc (Head của lớp đang học, bước báo PH của HV chưa có TVV, lọc, tìm). */
 const { runPrDot46Tests } = bocTep('prDot46', await import('./prDot46.tests.ts'));
 await runPrDot46Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);

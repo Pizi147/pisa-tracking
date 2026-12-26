@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_38d95601-3a0d-41fc-acb6-2867df44d982` (nén khoảng 19 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N501** · **Đợt 48** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N502** · **Đợt 49** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -33,9 +33,11 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 ## Đang chờ chủ SP
 
 **Khung v75 lượt 6 (đã gửi 26/12):** duyệt khung, hoặc góp ý tiếp.
-**10 câu và 6 câu nhỏ: chủ SP đã trả lời (N499).** Ba câu giải thích lại cũng đã xong. Còn hỏi: bỏ hai việc "Nhập điểm MT cũ" (GVCN) và "Báo cáo PH quá hạn" (Head, N49) không.
+**10 câu và 6 câu nhỏ: chủ SP đã trả lời (N499).** Ba câu giải thích lại cũng đã xong. Hai việc kiểu nhắc: bỏ (N500).
 
-**39e:** xong trên cloud, 8 commit, KHÔNG push được vì phiên cloud nối tài khoản GitHub chỉ có quyền đọc. Chờ chủ SP tải `dot-39e.bundle`, `pr.md` về Downloads; PTA fetch bundle, push, mở PR, `/security-review`, gộp. Sau đó làm tiếp phần N499 ① (hai dòng mới mở ở `admin-lop-hv.md`). Chưa nối tài khoản chủ kho thì đừng giao việc code lên cloud.
+**39e:** ĐÃ VÀO MAIN 26/12 (#3556), check và rà bảo mật đạt. Nhánh `claude/dot-39e-admin-lop` xoá sau khi 47b có nhánh riêng.
+
+**Đợt 47** (`docs/superpowers/specs/2026-12-26-dot-47/ke-hoach.md`): 47a đã xin mở phiên cloud (`task_74b44986`, nhánh `claude/dot-47a-bo-viec-nhac`); 47b do chính phiên cloud 39e làm tiếp (`session_01K3LmCktKrDfANwYritFBcM`, nhánh `claude/dot-47b-admin-lop`). PR nháp về: đọc diff, 47b chạy `/security-review`, rồi gộp. Cloud đã push được. Đọc phiên cloud bằng `mcp__claude-code-remote__list_events`.
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 
