@@ -4,7 +4,8 @@ import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import type { AnhO } from '../../ui/HangAnh.tsx';
-import { TRAN_CHU_DAI, gioVnHm } from '@shared/domain/index.ts';
+import { veNhanDau } from '../../ui/OMau.tsx';
+import { TRAN_CHU_DAI, chuThat, dienMau, gioVnHm, gonMau, type Mau } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /**
@@ -87,8 +88,10 @@ export function XungDotCase({ ban, onDe, onLay }: { ban: BanCaseMoi; onDe: () =>
   );
 }
 
-export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, anh, luu, onLayMoi, onDong }: {
+export function OGoTuLuu({ dau, mau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, anh, luu, onLayMoi, onDong }: {
   dau: string; toiThieu: number; /** Trần riêng (vd Số buổi) — có thì hiện "n / trần"; không có = N138, chỉ trần kỹ thuật `TRAN_CHU_DAI`, không bộ đếm. */ toiDa?: number; nhan: string;
+  /** Đợt 39b: nhãn điền sẵn khi ô trống; chỉ có nhãn thì không lưu, không báo dở. Chữ cũ không nhãn giữ nguyên. */
+  mau?: Mau;
   /** Ô một dòng (Enter = lưu + đóng). */
   mot?: boolean; placeholder?: string;
   /** Lý do chưa lưu được nằm NGOÀI ô (vd "Chọn Nguyên nhân để lưu") — hết lý do thì tự lưu chữ đang chờ. */
@@ -101,8 +104,10 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
   luu: (v: string, luc?: string) => Promise<unknown>; /** Bấm "Lấy bản mới" — nơi gọi tải lại Case. */ onLayMoi?: () => void; onDong: () => void;
 }) {
   const bao = useContext(BaoLuuCase);
-  const [v, setV] = useState(dau);
-  const daLuu = useRef(dau.trim());
+  const dien = (x: string) => (mau && !x.trim() ? dienMau('', mau) : x);
+  const gon = (x: string) => (mau ? gonMau(x, mau) : x.trim());
+  const [v, setV] = useState(() => dien(dau));
+  const daLuu = useRef(gon(dau));
   const [tt, setTt] = useState<'go' | 'dang' | 'da' | 'loi'>('go');
   const [loi, setLoi] = useState<string | null>(null);
   const [luc, setLuc] = useState<string | null>(null);
@@ -111,19 +116,22 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
   const khung = useRef<HTMLDivElement>(null);
   const o = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
   const n = v.trim().length;
-  const ngan = n < toiThieu;
+  const nThat = mau ? chuThat(v, mau).length : n;
+  const ngan = nThat < toiThieu;
   const tran = toiDa ?? TRAN_CHU_DAI;
   const dai = n > tran;
-  const chuaLuu = v.trim() !== daLuu.current;
+  const chuaLuu = gon(v) !== daLuu.current;
   useBaoDangSua(chuaLuu);
   useEffect(() => {
     const el = o.current;
     if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } else khung.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
+    if (!mau || dau.trim()) return;
+    if (el) veNhanDau(el); else window.getSelection()?.modify('move', 'forward', 'lineboundary');   // gõ tiếp ngay sau nhãn đầu
   }, []);
 
   /** Gửi bản đang gõ; `true` = máy chủ đã có đúng chữ này. */
   const gui = async (de?: string): Promise<boolean> => {
-    const x = v.trim();
+    const x = gon(v);
     if (x === daLuu.current) return true;
     if (khac && !de) return false;   // chờ chọn "Lưu đè" / "Lấy bản mới"
     if (ngan || dai || chan || dang.current) return false;
@@ -154,7 +162,7 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
     if (!chuotDangNhan) onDong();
     else document.addEventListener('pointerup', () => { setTimeout(onDong, 0); }, { once: true });
   };
-  const layMoi = () => { const x = khac?.moTa ?? ''; setV(x); daLuu.current = x.trim(); setKhac(null); setTt('go'); onLayMoi?.(); };
+  const layMoi = () => { const x = khac?.moTa ?? ''; setV(dien(x)); daLuu.current = gon(x); setKhac(null); setTt('go'); onLayMoi?.(); };
   const ban = () => { setV(daLuu.current); void anh?.huyMoi(); onDong(); };
   const lopO = 'field w-full';
   const coLoi = dai || tt === 'loi';
@@ -176,7 +184,7 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
           : tt === 'loi' ? <><span className="tt-luu loi">⚠ {cauLoiLuu(loi)}</span>
             <button type="button" className="link-nho" onClick={() => void gui()}>{t('Thử lại')}</button></>
           : dai ? <span className="tt-luu loi">⚠ {t('Dài quá {toiDa} — rút bớt {n} ký tự để lưu', { toiDa: tran, n: n - tran })}</span>
-          : chuaLuu && n > 0 && ngan ? <span className="tt-luu nhap">{t('Cần ít nhất {n} ký tự để lưu', { n: toiThieu })}</span>
+          : chuaLuu && nThat > 0 && ngan ? <span className="tt-luu nhap">{t('Cần ít nhất {n} ký tự để lưu', { n: toiThieu })}</span>
           : chuaLuu && chan ? <span className="tt-luu nhap">{chan}</span>
           : tt === 'da' && !chuaLuu ? <span className="tt-luu da">✓ {t('Đã lưu')} {luc}</span>
           : goiY ? <span>{goiY}</span> : null}   {/* RC17 (PR-36): không chú thích tĩnh "Tự lưu khi ngừng gõ" — trạng thái lưu hiện khi có */}

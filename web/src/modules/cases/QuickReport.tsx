@@ -11,6 +11,7 @@ import { BangChung } from '../../ui/BangChung.tsx';
 import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
+import { OMau } from '../../ui/OMau.tsx';
 import { ChonNhom } from '../fasttrack/NhanXet.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { ComponentsField, componentsPayload } from './ChiTietKyNang.tsx';
@@ -19,7 +20,7 @@ import {
   URGENCY_LEVELS, URGENCY_LABEL, issuesForTopic, FOLLOWUP_OUTCOMES, GOI_Y_MO_TA_PA, outcomeLabelFor,
   CASE_OUTCOMES, CASE_OUTCOME_LABEL, CHU_THEM_PA, tenMon, tenMonNgan,
   categoryOf, componentsFor, componentsAreCounts,
-  nguoiThanhPayload, nguoiThieu, tuanLich, type NguoiChon, dsLoi, type LuatTruong, TRAN_CHU, laKhac, kiemGhiRoKhac, KHAC_TOI_THIEU, CHU_TOI_THIEU_CASE, quyCheBaoCase,
+  nguoiThanhPayload, nguoiThieu, tuanLich, type NguoiChon, dsLoi, type LuatTruong, TRAN_CHU, laKhac, kiemGhiRoKhac, KHAC_TOI_THIEU, CHU_TOI_THIEU_CASE, MAU_MO_TA_CASE, chuThat, quyCheBaoCase,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { GhiVaoLtCu } from '../students/hoSo/loTrinhCu.tsx';
@@ -389,7 +390,7 @@ export function QuickReport({
   for (const kn of theKiem) {
     const v = cua(kn);
     const tien = tienCua(kn);
-    Object.assign(giaTri, { [`${tien}phan-loai`]: v.primaryCode, [`${tien}ghi-ro`]: v.ghiRo, [`${tien}ten`]: tenGui(kn), [`${tien}mo-ta`]: v.summary });
+    Object.assign(giaTri, { [`${tien}phan-loai`]: v.primaryCode, [`${tien}ghi-ro`]: v.ghiRo, [`${tien}ten`]: tenGui(kn), [`${tien}mo-ta`]: chuThat(v.summary, MAU_MO_TA_CASE) });
   }
   const loi = dsLoi(LUAT, giaTri);
   if (mode === 'backfill' && bfFrom && bfTo && bfFrom > bfTo) loi.push({ khoa: 'den-tuan', nhan: t('Đến tuần'), lyDo: t('Không được trước Từ tuần') });
@@ -481,9 +482,8 @@ export function QuickReport({
         </Truong>
       )}
       <Truong nhan={t('Mô tả và dẫn chứng')} batBuoc loi={loiCua(k('mo-ta'))}
-        dem={{ co: v.summary.trim().length, can: CHU_TOI_THIEU_CASE }}>
-        <textarea className="field w-full" {...o(k('mo-ta'))} rows={3} value={v.summary} onChange={(e) => sua(kn, { summary: e.target.value })}
-          placeholder={t('Ví dụ: Progress Test sai 4/5 câu Not Given')} />
+        dem={{ co: chuThat(v.summary, MAU_MO_TA_CASE).length, can: CHU_TOI_THIEU_CASE }}>
+        <OMau mau={MAU_MO_TA_CASE} {...o(k('mo-ta'))} rows={3} value={v.summary} onChange={(x) => sua(kn, { summary: x })} />
       </Truong>
     </>);
   };

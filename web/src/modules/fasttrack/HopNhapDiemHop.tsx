@@ -5,7 +5,7 @@
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CAU_THIEU_NHAN_XET, CHU_THAO_TAC, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, chuBoVang, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
+import { MAU_MO_TA_CASE, dienMau, gonMau, CAU_THIEU_NHAN_XET, CHU_THAO_TAC, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, chuBoVang, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useApi } from '../../lib/useApi.ts';
@@ -24,6 +24,7 @@ import { NutVangNoi } from './NutVangNoi.tsx';
 import {
   bandBanDau, chanDau, coDiemChinhThuc, diemLucMoCua, laGiuDiem, suaDuoc, type SavePatch} from './ScoreEntry.tsx';
 import { GiaTriSua } from '../cases/TaiCho.tsx';
+import { veNhanDau } from '../../ui/OMau.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useHoiTaiCho } from '../../ui/HangHoiO.tsx';
@@ -128,7 +129,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   /* BAND-THANG: gõ cả tiêu chí lẫn Band → đỏ cả năm ô + chữ nhỏ ngay khi gõ; không lưu, chữ giữ; xoá một phía là hết đỏ. */
   const haiKieu = !motO && caHaiKieu(vals, bandText);
   const dauLai = vang && diem.doi && diem.patch?.noShow === true;
-  const doiNx = nx.trim() !== (cell.nhanXet ?? '').trim();
+  const nxGui = gonMau(nx, MAU_MO_TA_CASE);   // Đợt 39b: chỉ có nhãn = chưa viết gì
+  const doiNx = nxGui !== gonMau(cell.nhanXet ?? '', MAU_MO_TA_CASE);
   const doiGv = laS && !cungGvCham(gv, gv0, session?.user?.id);
   /* OV-12b: trạng thái SAU khi lưu (điểm đang gõ hoặc điểm cũ) — một luật với máy chủ (`thieuNhanXetMt`). */
   const kv = theoBand ? null : ctx.kyVong ?? cell.kyVong ?? null;
@@ -149,11 +151,11 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   /* Đợt 26 (N410): nói được trước kết quả → nút ngay dưới ô, ⋯ thôi mục "Vắng". Đang gõ điểm: ẩn mà giữ chỗ, hộp không co lại. */
   const nutVang = nhapDuoc && !vang && !chanDau(cell) && !daLuu ? cell.vangRa ?? null : null;
   /* N35: nhận xét MT ≤ 500 khi đã sửa (thành mô tả Case) — báo tại hộp, không gửi, chữ giữ. */
-  const loiNx = doiNx && nx.trim().length > TRAN_CHU.nhanXetMt
-    ? `${t('Nhận xét')}: ${t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.nhanXetMt, n: nx.trim().length })}` : null;
+  const loiNx = doiNx && nxGui.length > TRAN_CHU.nhanXetMt
+    ? `${t('Nhận xét')}: ${t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.nhanXetMt, n: nxGui.length })}` : null;
   /** Phần ngoài điểm đã sửa — đi cùng điểm, hoặc thành lệnh sau "-". */
   const themCua = (coDiemMoi: boolean): SavePatch => ({
-    ...(doiNx ? { nhanXet: nx.trim() || null } : {}),
+    ...(doiNx ? { nhanXet: nxGui || null } : {}),
     ...(doiNhom ? { nhomNguyenNhan: nhom } : {}),
     ...(laS && (doiGv || (coDiemMoi && !cungGvCham(gv, gvCu, session?.user?.id))) ? { gvCham: gvChamPayload(gv) } : {}),
   });
@@ -379,7 +381,9 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
             <DemChu n={nx.trim().length} toiDa={TRAN_CHU.nhanXetMt} />
           </span>
           <textarea className="field w-full text-sm" rows={2} value={nx} disabled={busy} autoFocus={!!cell.nhanXet?.trim()}
-            placeholder={viDuNhanXet(cell.skill)} onChange={(e) => setNx(e.target.value)} />
+            placeholder={viDuNhanXet(cell.skill)} onChange={(e) => setNx(e.target.value)}
+            onFocus={(e) => { if (canNhom && !nx.trim()) { setNx(dienMau('', MAU_MO_TA_CASE)); veNhanDau(e.currentTarget); } }}
+            onBlur={() => { if (!nxGui) setNx(''); }} />
         </label>
       ) : (
         <div className="text-[13px]">

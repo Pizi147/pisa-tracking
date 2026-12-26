@@ -5,6 +5,7 @@
 import { dsLoi, type LoiTruong } from './loiForm.ts';
 import { nguoiThanhPayload, nguoiThieu, type NguoiChon } from './nguoiThucHien.ts';
 import type { DongBai } from './baiLam.ts';
+import { MAU_NOI_DUNG_PA, chuThat } from './mauNhan.ts';
 import { kiemTenPa, moTaPa, tenKhac } from './khac.ts';
 import { TRAN_CHU, TRAN_CHU_DAI } from './nhanXet.ts';
 import { CHU_TOI_THIEU_CASE, INTERVENTION_KIND_LABEL, mucPaCua } from './cases.ts';
@@ -296,7 +297,7 @@ export function loiFormPa(v: GiaTriPa, o: { toiThieu?: number; daDay?: number; g
   const tenSai = v.kind === 'other_proposal' && !(goc && v.ghiRo.trim() === goc.ghiRo.trim()) ? kiemTenPa(v.ghiRo) : null;
   const loi: LoiTruong[] = [...(tenSai ? [{ khoa: `${tien}ghi-ro`, nhan: t('Tên phương án'), lyDo: tenSai }] : []), ...dsLoi([
     ...(doi('description') ? [{ khoa: `${tien}noi-dung`, nhan: t('Nội dung'), toiThieu: o.toiThieu ?? CHU_TOI_THIEU_CASE, toiDa: TRAN_CHU.noiDungPa }] : []),   // N35
-  ], { [`${tien}noi-dung`]: v.description })];
+  ], { [`${tien}noi-dung`]: chuThat(v.description, MAU_NOI_DUNG_PA) })];
   /* TU11: Xác nhận PA Tutor thôi bắt Số buổi — Số buổi (Tổng số buổi) luôn tuỳ chọn. */
   const sb = coSoBuoi(v.kind) && doi('soBuoi') ? kiemSoBuoiPa(v.soBuoi, o.daDay ?? 0) : null;
   if (sb) loi.push({ khoa: `${tien}so-buoi`, nhan: t('Số buổi'), lyDo: sb });

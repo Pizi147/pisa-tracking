@@ -4,9 +4,10 @@ import { Khoi, Truong } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { useLoiForm } from '../../ui/loiForm.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
+import { OMau } from '../../ui/OMau.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { CHU_TOI_THIEU_CASE,
-  GOI_Y_MO_TA_PA, INTERVENTION_KIND_LABEL, TEN_PA_TOI_DA,
+  INTERVENTION_KIND_LABEL, TEN_PA_TOI_DA, MAU_NOI_DUNG_PA, chuThat,
   coNguoiDay, coSoBuoi, interventionKindsFor, khacNguoi, nguoiMacDinh, nhanNguoiDay, nhatKyPa,
   type GiaTriPa, type KetQuaNhatKy, type LoiTruong, type PaNhatKy,
 } from '@shared/domain/index.ts';
@@ -93,9 +94,8 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   </>;
 
   const noiDung = (
-    <Truong nhan={t('Nội dung')} batBuoc loi={lf.loiCua(loi, k('noi-dung'))} dem={{ co: v.description.trim().length, can: toiThieu }}>
-      <textarea className="field w-full" rows={2} {...lf.o(loi, k('noi-dung'))} value={v.description}
-        onChange={(e) => dat({ description: e.target.value })} placeholder={GOI_Y_MO_TA_PA} />
+    <Truong nhan={t('Nội dung')} batBuoc loi={lf.loiCua(loi, k('noi-dung'))} dem={{ co: chuThat(v.description, MAU_NOI_DUNG_PA).length, can: toiThieu }}>
+      <OMau mau={MAU_NOI_DUNG_PA} rows={2} {...lf.o(loi, k('noi-dung'))} value={v.description} onChange={(x) => dat({ description: x })} />
     </Truong>
   );
   /* UI-CONG-VIEC (mockup U01): bỏ câu "Có số buổi thì web đếm…" — không đổi quyết định; giữ câu chặn khi đã dạy. */

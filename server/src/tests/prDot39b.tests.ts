@@ -1,6 +1,8 @@
 /**
  * ĐỢT 39b (chủ SP 26/12, N479, N494): nhãn mẫu chỉ có nhãn thì chưa lưu · tên phương án "Khác" · dòng "Bài / dạng bài + kết quả" trong Kết quả PA.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { emailThu } from '../seed/emailThu.ts';
 
@@ -11,6 +13,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
   const intake: any = await import('../classes/intake.ts');
   const duyet: any = await import('../duyet/yeuCau.ts');
   const hanhTrinh: any = await import('../students/hanhTrinh.ts');
+  const attempts: any = await import('../fasttrack/attempts.ts');
   const profile: any = await import('../students/profile.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -214,5 +217,25 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     bang(cases.goiYBai(P.lrTeacher, caseId).length, 20, 'tối đa 20');
     const e = loiCua(() => cases.goiYBai(P.cpManager, caseId));
     bang(e?.status, 403, 'không xem được Case');
+  }));
+
+  // ---------------------------------------------------------------- Việc 9 · nhận xét MT, ô có nhãn trên web
+  check('39b-9 · nhận xét MT chỉ có nhãn = chưa viết: nhắc như ô trống, máy chủ lưu NULL và Case MT vẫn chờ mô tả; có chữ thì bỏ nhãn trống; ô có chữ cũ không bị chèn nhãn', () => thu(() => {
+    const chiNhan = d.dienMau('', MT);
+    const o = (nhanXet: string) => d.thieuNhanXetMt({ nenCo: true, coDiem: true, band: 5, kyVong: 6, nhanXet, nhom: ['x'] });
+    bang([o(chiNhan), o(`${chiNhan}ngắn`), o('Nguyên nhân: đọc chậm, đoán nghĩa')], ['ghi-nhan-xet', 'nhan-xet-ngan', null], 'nhắc');
+    const luot = (conn.prepare(`SELECT a.id FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.status = 'active' AND s.archived_at IS NULL
+      WHERE a.class_id = ? AND a.kind = 'mock' AND a.status != 'cancelled' AND a.lich_su = 0 AND a.target_at_attempt IS NOT NULL ORDER BY a.id DESC LIMIT 1`).get(classId('MB FT 101')) as any).id as number;
+    const cot = (k: string, c: string) => (conn.prepare(`SELECT ${c} v FROM assessment_scores WHERE attempt_id = ? AND skill = ?`).get(luot, k) as any)?.v ?? null;
+    attempts.saveScore(P.admin, luot, 'listening', { nhanXet: chiNhan }, demoToday());
+    bang(cot('listening', 'comment'), null, 'người chấm');
+    attempts.saveScore(P.admin, luot, 'listening', { nhanXet: 'Phần cần cải thiện: Section 3\nNguyên nhân: \nVí dụ: ' }, demoToday());
+    bang(cot('listening', 'comment'), 'Phần cần cải thiện: Section 3', 'bỏ nhãn trống');
+    attempts.luuNhanXetPhuTrach(P.admin, luot, { nhanXetPhuTrach: chiNhan });
+    bang(cot('speaking', 'nhan_xet_phu_trach'), null, 'GV phụ trách');
+    const web = (f: string) => fs.readFileSync(path.join(process.cwd(), 'web/src', f), 'utf8');
+    assert(/mau && !x\.trim\(\) \? dienMau\('', mau\) : x/.test(web('modules/cases/TaiCho.tsx')), 'OGoTuLuu chỉ điền ô trống');
+    assert(/value=\{value\.trim\(\) \? value : trong\}/.test(web('ui/OMau.tsx')), 'OMau chỉ điền ô trống');
+    assert(/if \(mau && !nhap\.trim\(\)\)/.test(web('modules/fasttrack/NhanXet.tsx')) && /if \(canNhom && !nx\.trim\(\)\)/.test(web('modules/fasttrack/HopNhapDiemHop.tsx')), 'nhận xét MT chỉ điền ô trống');
   }));
 }

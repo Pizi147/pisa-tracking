@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DongQuyChe, KhungTrongThe, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { NguoiAnh } from '../../ui/AnhNguoi.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
@@ -21,7 +21,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import {
-  CASE_OUTCOMES, CASE_OUTCOME_LABEL, FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU,
+  CASE_OUTCOMES, CASE_OUTCOME_LABEL, FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, type DongBai,
   chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, demBuoi, moTaPa, tenKhac, dongPhuPa, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, outcomeLabelFor,
   kyGhiKetQua, moGhiKqTu, tenMon, thanSuaPa, toiKyGhi, tuanLich,
   type GiaTriPa, type TrangThai,
@@ -42,6 +42,7 @@ import { GhiKetQuaPanel, SuaKetQuaPanel } from './CapNhatTuan.tsx';
 import { HoanThanhCasePanel, ThemPaPanel } from './ThaoTacCase.tsx';
 import { ChonNhom } from '../fasttrack/NhanXet.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
+import { OMau } from '../../ui/OMau.tsx';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
 import { BaoLuuCase, DaDoi, DaiDaXoa, GiaTriSua, LyDoChan, NutXoa, OGoTuLuu, XungDotCase, gioLuu, xungDotCase, type BanCaseMoi } from './TaiCho.tsx';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
@@ -786,7 +787,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, reload, onXong, tep,
   /* Rà 25/11 (việc 5a): S chấm chéo chờ xác nhận — chữ đang gõ là NHÁP (không tự lưu: tự lưu 1 s từng gửi "xác nhận" với nửa câu, gửi hai lần).
      Xác nhận chỉ khi bấm "Xác nhận với mô tả này"; nháp giữ khi đóng panel hỏi "Bỏ chữ?" (`useBaoDangSua`). */
   const [nhapS, setNhapS] = useState('');
-  const nS = nhapS.trim().length;
+  const nS = chuThat(nhapS, MAU_MO_TA_CASE).length;
   useBaoDangSua(!!s && nS > 0);
   const vietS = async () => {
     setBusy(true); setLoi(null);
@@ -813,8 +814,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, reload, onXong, tep,
   const hoanTacS = async () => { await api.post(`/cases/${data.id}/hoan-tac-xac-nhan-s`); onXong(); };
   const o = go && s ? (
     <div className={`o-mo ${nS > TRAN_CHU.moTaCase ? 'loi' : ''}`}>
-      <textarea className="field w-full" rows={3} autoFocus aria-label={t('Mô tả')} value={nhapS} placeholder={t('HV vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
-        onChange={(e) => setNhapS(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setNhapS(''); setGo(false); } }} />
+      <OMau mau={MAU_MO_TA_CASE} rows={3} autoFocus aria-label={t('Mô tả')} value={nhapS} onChange={setNhapS} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setNhapS(''); setGo(false); } }} />
       <div className="duoi-o" aria-live="polite">
         {nS > TRAN_CHU.moTaCase ? <span className="tt-luu loi">⚠ {t('Dài quá {toiDa} — rút bớt {n} ký tự để lưu', { toiDa: TRAN_CHU.moTaCase, n: nS - TRAN_CHU.moTaCase })}</span>
           : nS > 0 && nS < toiThieu ? <span className="tt-luu nhap">{t('Cần ít nhất {n} ký tự để lưu', { n: toiThieu })}</span>
@@ -822,7 +822,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, reload, onXong, tep,
       </div>
     </div>
   ) : go ? (
-    <OGoTuLuu dau={chu} toiThieu={toiThieu} nhan={t('Mô tả')} placeholder={t('HV vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
+    <OGoTuLuu dau={chu} mau={MAU_MO_TA_CASE} toiThieu={toiThieu} nhan={t('Mô tả')}
       chan={!chinh && !s && !nhomNhap.length ? t('Chọn Nguyên nhân ở trên để lưu') : null} goiY={viec} anh={anh} luu={luu} onLayMoi={reload} onDong={() => setGo(false)} />
   ) : chu && !s ? (
     sua ? <GiaTriSua kieu="chu" nhan={t('Sửa mô tả')} onClick={() => setGo(true)}><ChuDich chu={chu} nguon={laMt && chinh ? { bang: 'case_issues', id: chinh.id, cot: 'observation' } : { bang: 'sos_cases', id: data.id, cot: 'summary' }} /></GiaTriSua>
@@ -1020,7 +1020,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
 }) {
   const toast = useToast();
   const bao = useContext(BaoLuuCase);
-  const [sua, setSua] = useState<'noiDung' | 'buoi' | 'nguoi' | 'batDau' | null>(null);
+  const [sua, setSua] = useState<'ten' | 'noiDung' | 'buoi' | 'nguoi' | 'batDau' | null>(null);
   const [xemPa, setXemPa] = useState(false);
   /* N244 ④ (PR-39): ảnh của ô Nội dung PA — tệp đọc cùng chi tiết Case (`iv.tep`, một câu cho mọi PA). */
   const anhPa = useAnhO({ ownerType: 'case_intervention', ownerId: iv.id, khoi: 'noi_dung', tenO: t('Nội dung PA'), tep: iv.tep ?? [], onDoi: lamMoi });
@@ -1154,9 +1154,15 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       <dt>{t('Loại')}</dt>
       <dd><span>{tenLoai}</span>{iv.preset && <span className="the-phu nhat">{t('theo quy chế')}{iv.mocChu ? ` · ${dich(iv.mocChu)}` : ''}</span>}
         {nut.sua && <NutLuat label={t('Đổi loại PA')}>{iv.preset ? t('Loại không sửa được. PA quy chế: Đề xuất PA khác.') : t('Loại không sửa được. Đổi loại: Ghi kết quả › Điều chỉnh › Thay PA.')}</NutLuat>}</dd>
+      {iv.kind === 'other_proposal' && <>
+        <dt>{t('Tên phương án')}</dt>
+        <dd>{tt('ten')
+          ? <OGoTuLuu mot dau={goc.ghiRo} toiThieu={KHAC_TOI_THIEU} toiDa={Math.max(TEN_PA_TOI_DA, goc.ghiRo.length)} nhan={t('Tên phương án')} luu={(x) => luuTruong({ ghiRo: x })} onDong={() => setSua(null)} />
+          : <GiaTriSua kieu="go" nhan={t('Sửa tên phương án')} sua={nut.sua} onClick={() => setSua('ten')}>{goc.ghiRo || <span className="text-faint">{t('Chưa có')}</span>}</GiaTriSua>}</dd>
+      </>}
       <dt>{t('Nội dung')}</dt>
       <dd>{tt('noiDung')
-        ? <OGoTuLuu dau={moTaPa(iv)} toiThieu={CHU_TOI_THIEU_CASE} nhan={t('Nội dung PA')} anh={anhPa} luu={(x) => luuTruong({ description: x })} onDong={() => setSua(null)} />
+        ? <OGoTuLuu dau={moTaPa(iv)} mau={MAU_NOI_DUNG_PA} toiThieu={CHU_TOI_THIEU_CASE} nhan={t('Nội dung PA')} anh={anhPa} luu={(x) => luuTruong({ description: x })} onDong={() => setSua(null)} />
         : <>{iv.description
           ? <GiaTriSua kieu="chu" nhan={t('Sửa nội dung PA')} sua={nut.sua} onClick={() => setSua('noiDung')}><ChuDich chu={moTaPa(iv)} nguon={{ bang: 'case_interventions', id: iv.id, cot: 'description' }} /></GiaTriSua>
           : <GiaTriSua kieu="chu" nhan={t('Sửa nội dung PA')} sua={nut.sua} onClick={() => setSua('noiDung')}><span className="text-faint">{t('Chưa có')}</span></GiaTriSua>}
@@ -1597,6 +1603,8 @@ function DongKetQua({ f, homNay, ngan, ct, moSan = false, onSua, lamMoi }: { f: 
       {mo && !theoBuoi && dongBuoi}
       {mo && f.remainingIssue && <p className="lsc-duoi"><span className="lsc-mo">{t('Còn tồn / Ghi chú')}:</span> <ChuDich chu={f.remainingIssue} nguon={{ bang: 'case_followups', id: f.id, cot: 'remaining_issue' }} /></p>}
       {mo && f.metrics?.length > 0 && <div className="lsc-duoi"><MetricPills metrics={f.metrics} ct={ct} /></div>}
+      {mo && f.bai?.length > 0 && <dl className="lsc-duoi grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-3 gap-y-0.5" aria-label={t('Bài đã làm')}>
+        {(f.bai as DongBai[]).map((b, i) => <Fragment key={i}><dt className="lsc-mo break-words">{b.bai || '–'}</dt><dd className="m-0 break-words">{b.kq || '–'}</dd></Fragment>)}</dl>}
       {coChu && quyetDinh && <p className="lsc-duoi">{quyetDinh}</p>}
       {f.theXoa && <p className="lsc-duoi lsc-cho"><b>{t('Chờ Head duyệt xoá')}</b>{mo && <span className="lsc-mo">{t('gửi {ngay}', { ngay: ngayNgan(f.theXoa.taoLuc) })}</span>}
         {f.theXoa.nguoiXinId === toi && <RutLai id={f.theXoa.id} onXong={lamMoi} />}</p>}

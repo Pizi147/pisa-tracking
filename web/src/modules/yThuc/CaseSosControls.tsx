@@ -7,6 +7,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { DongQuyChe, KhungPanel, KhungTrongThe, Truong, traLaiO, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
+import { OMau } from '../../ui/OMau.tsx';
 import { FormPa, NgayKhoa } from '../cases/FormPa.tsx';
 import type { CaseDetail } from '../cases/CasePanel.tsx';
 import { NutChon } from '../../ui/ui.tsx';
@@ -18,7 +19,7 @@ import { ChipHan } from '../../ui/Nhan.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ChonNhom } from '../fasttrack/NhanXet.tsx';
 import { skillShort } from '../../lib/format.ts';
-import { CHU_TOI_THIEU_CASE,
+import { CHU_TOI_THIEU_CASE, MAU_MO_TA_CASE, chuThat,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, HOAN_TAC_PA_MS, INTERVENTION_KIND_LABEL, TRAN_CHU,
   dsLoi, duongHoSoHocVien, kiemGhiRoKhac, tenMonNgan, tuanLich, reasonNeedsText,
   loiFormPa, nguoiCuaPa, nguoiMacDinh, paMoi, thanSuaPa, type GiaTriPa,
@@ -144,7 +145,7 @@ export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & 
   const lf = useLoiForm();
   const loi = [
     ...dsLoi([{ khoa: 'nguyen-nhan', nhan: t('Nhóm nguyên nhân'), chon: true }, { khoa: 'mo-ta', nhan: t('Mô tả ngắn'), toiThieu: CHU_TOI_THIEU_CASE, toiDa: TRAN_CHU.moTaCase }],   // N35 · #4 ngưỡng chung
-      { 'nguyen-nhan': nhom[0] ?? '', 'mo-ta': moTa }),
+      { 'nguyen-nhan': nhom[0] ?? '', 'mo-ta': chuThat(moTa, MAU_MO_TA_CASE) }),
     ...(sua && v && goc ? loiFormPa(v, { goc }) : []),
   ];
   const daSua = !!(nhom.length || moTa.trim() || sua);
@@ -198,9 +199,8 @@ export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & 
             <div id={lf.oId('nguyen-nhan')} tabIndex={-1}><ChonNhom skill={topic} ct={ct} value={nhom} onChange={setNhom} disabled={busy} nhanId={`nn-${caseId}`} /></div>
             {lf.loiCua(loi, 'nguyen-nhan') && <p className="m-0 mt-1 text-xs text-bad" role="alert">{lf.loiCua(loi, 'nguyen-nhan')}</p>}
           </div>
-          <Truong nhan={t('Mô tả ngắn')} batBuoc loi={lf.loiCua(loi, 'mo-ta')} dem={{ co: moTa.trim().length, can: CHU_TOI_THIEU_CASE }}>
-            <textarea className="field w-full" rows={2} {...lf.o(loi, 'mo-ta')} value={moTa} disabled={busy} onChange={(e) => setMoTa(e.target.value)}
-              placeholder={t('Ví dụ: Đọc chậm, đoán nghĩa từ mới yếu; bỏ trống 5 câu cuối phần Reading')} />
+          <Truong nhan={t('Mô tả ngắn')} batBuoc loi={lf.loiCua(loi, 'mo-ta')} dem={{ co: chuThat(moTa, MAU_MO_TA_CASE).length, can: CHU_TOI_THIEU_CASE }}>
+            <OMau mau={MAU_MO_TA_CASE} rows={3} {...lf.o(loi, 'mo-ta')} value={moTa} disabled={busy} onChange={setMoTa} />
           </Truong>
           {/* Chủ SP 08/12 (PTA): panel Case có bước ② Phương án → PA Bổ trợ vẽ VÀO bước ② (portal: cùng trạng thái form, Xác nhận Case gửi kèm phần sửa) — câu đọc được, "Sửa" ở hàng tiêu đề. */}
           {pa && v && (buoc2?.than ? createPortal(khoiPa, buoc2.than) : <div><span className="mb-1 flex items-center gap-2 text-[13px] font-semibold text-slate-300">{t('Phương án')}{nutSua}</span>{khoiPa}</div>)}
