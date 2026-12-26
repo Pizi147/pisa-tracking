@@ -504,10 +504,13 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     bang([khong(), viec(GV1), viec(GV2)], [['listening', 'listening'], 1, 0], 'cả hai chỉ học Toán: GV Listening hết việc');
     assert(so().length < du0.length, `sổ: ${chuoi(du0)} → ${chuoi(so())}`);
     for (const s of [a, b]) for (const k of ['chung', 'm:Toán']) ghi(s, k);
-    xoaNho(); bang([viec(GV1), bc.lopDuBaoCaoPh([lop], n25).has(lop)], [0, true], 'viết xong Chung, Toán là đủ');
+    /* Chuông và dòng Theo dõi của Admin: cùng nguồn `dongTheoDoiBcPh`. */
+    const theo = () => { xoaNho(); return theoDoi.dongTheoDoiBcPh([MB], n25).flatMap((x: any) => x.lop).find((l: any) => l.id === lop)?.du; };
+    xoaNho(); bang([viec(GV1), bc.lopDuBaoCaoPh([lop], n25).has(lop), theo()], [0, true, true], 'viết xong Chung, Toán là đủ');
     const nd = chuoi(xuat.xuatLopBaoCaoPh(P.mbManager, lop, ma, a, 'pdf', false)); assert(/Chữ thử/.test(nd) && !/"khoa":"listening"/.test(nd), `Xuất: ${nd.slice(0, 400)}`);
     doi(a, ['listening']);
     bang([khong(), viec(GV2), bc.lopDuBaoCaoPh([lop], n25).has(lop), one(`SELECT chu FROM bao_cao_ph WHERE student_id = ? AND phan = 'm:Toán'`, a).chu], [['m:Toán', 'listening'], 1, false, 'Chữ thử'], 'đổi môn giữa tháng');
+    bang(theo(), false, 'chuông theo dõi khi đổi môn');
     doi(a, null); bang(khong(), ['', 'listening'], 'A học đủ lại');
     /* Lộ trình của chương trình khác (đã xong, seq lớn hơn) không quyết môn ở lớp này. */
     conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, status, mon_dang_ky, created_at) VALUES (?, 9, 'LT1', 'FT', ?, 'completed', '["reading"]', ?)`).run(a, addDays(T2, -200), `${n25}T00:00:00Z`);
