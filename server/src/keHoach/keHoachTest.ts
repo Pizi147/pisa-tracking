@@ -9,7 +9,7 @@
  * Quyền: MỌI hàm ở đây gọi `require_(PLAN_WEEK, { classId })` TRƯỚC khi đọc gì của lớp/em (QL chi nhánh khác → 403).
  */
 import { DA_THI_THAT_SQL, HV_DANG_HOC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, LUOT_XUAT_SQL } from '../students/tamDung.ts';
-import { db, docKhiMo, docTruocGhi, theoLo, tx } from '../db.ts';
+import { db, docKhiMo, docTruocGhi, ghiGop, theoLo, tx } from '../db.ts';
 import { CONG_TAC_CP, SO_TEST_GOC, khongCoTest, laBaiTest, laMonRieng, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, finalRoiMt0, khungTuanMt0, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, lechThuTuMt, viPhamThuTuMt, type MtTuanXong, khoaBai, nhanBai, nhanBaiThuong, coMt0, kiemTuanMt0, tuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, vangSeRa, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, normalizeName, notFound, nowIso } from '../util.ts';
 import { donKhoaGuiCu } from '../classes/intake.ts';
@@ -32,6 +32,7 @@ import { effectiveSkillDeadline, ensurePeriod, ensurePeriods, mondayOf } from '.
 import { VANG_TUAN_SQL, VANG_TUAN_THUONG_SQL, laVangTuan, laVangTuanThuong } from './tinVang.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { xepCoHoanTac } from './hoanTacLich.ts';
+import { chupSosKem } from './hoanTacSos.ts';
 import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock } from '../classes/schedule.ts';
 import { planRegularTests, programmeByCode, programmeOfClass, CAU_TRUNG_TEST, taoCheckpointTay } from '../normal/regular.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
@@ -1714,7 +1715,10 @@ export function xepHangLoat(p: Principal, i: {
       return { ...dong, hanhDong: 'loi' as const, loi: e?.message ?? 'Không lưu được.' };
     }
   });
-  const { dong: ketQua, dao } = xepCoHoanTac(p, { bang: 'classes', id: i.classId }, studentIds, () => ({ dong: luuLo() }), () => daLuu > 0);
+  const xep = (): { dong: DongHangLoat[]; dao?: number } => xepCoHoanTac(p, { bang: 'classes', id: i.classId }, studentIds, () => ({ dong: luuLo() }), () => daLuu > 0);
+  /* Đợt 53: Thi lại đóng Case, PA, việc SOS của HV — chụp kèm từng HV để Hoàn tác trả lại (như Xoá kỹ năng ở hộp MT). Gộp lượt mạng vì mỗi HV thêm khoảng 47 câu. */
+  const lai = xet.filter((x) => x.dong.viec === 'thi-lai' && x.dong.hanhDong === 'doi').map((x) => x.dong.studentId);
+  const { dong: ketQua, dao } = lai.length ? ghiGop(lai.reduce((f, sid) => () => chupSosKem(p, sid, f), xep)) : xep();
 
   const nhanMt = i.attemptNo === 'moi' ? 'MT mới' : `MT${mt0 ? 0 : i.attemptNo}`;
   if (theoBai) baoGvcnDoiLichThuongLop(p, i.classId, i.kind!.replace(/^cp(\d+)$/, 'checkpoint:$1'), soEmDoi, today);   // T11: một chuông cả lớp (bài mới tạo không tính)

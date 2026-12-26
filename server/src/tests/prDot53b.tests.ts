@@ -1,14 +1,18 @@
 /**
  * PHÉP KIỂM ĐỢT 53b (`docs/superpowers/specs/2026-12-26-dot-53/ke-hoach.md`, việc 3 đến 7): năm lỗi treo. Mỗi ca ghi trong một giao dịch rồi cuộn lại (`thu`).
  */
+import { emailThu } from '../seed/emailThu.ts';
+import { tieuChiThu } from '../seed/tieuChiThu.ts';
+
 export async function runPrDot53bTests(t: any) {
-  const { check, assert, conn, P, TODAY, addDays, classId } = t;
+  const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t;
   console.log('\nĐợt 53b · năm lỗi treo');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
   const { tx } = await import('../db.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
+  const intake: any = await import('../classes/intake.ts');
 
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const thu = (fn: () => void) => () => {
@@ -81,4 +85,98 @@ export async function runPrDot53bTests(t: any) {
     console.log(`      (đo, ba HV một lô: Admin ${adSo} → ${adKck} câu · Head ${hSo} → ${hKck} câu)`);
     assert(adKck - adSo === 1 && hKck === hSo, `Admin ${adSo} → ${adKck} · Head ${hSo} → ${hKck}`);
   }));
+
+  // ---------------------------------------------------------------- Việc 4 (ghi thật qua HTTP: `tx` của từng HV phải COMMIT như trên web)
+  const { createApp } = await import('../app.ts');
+  const { boLichTuTao, luotThu } = await import('./luotThu.ts');
+  const week: any = await import('../platform/week.ts');
+  const svc: any = await import('../fasttrack/attempts.ts');
+  const kh: any = await import('../keHoach/keHoachTest.ts');
+  const scoring: any = await import('../fasttrack/scoring.ts');
+  const may = createApp().listen(0);
+  const goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
+  const phien = new Map<number, string>();
+  const goi = async (ai: number, url: string, body?: unknown) => {
+    if (!phien.has(ai)) {
+      const s = await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: ai }) });
+      phien.set(ai, (s.headers.get('set-cookie') ?? '').split(';')[0]);
+    }
+    const r = await fetch(`${goc}${url}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', cookie: phien.get(ai)! }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const kq: any = await r.json().catch(() => null);
+    xoaNho();
+    return { ma: r.status, loi: kq?.error as string | undefined, kq };
+  };
+  const HEAD = P.mbManager.userId;
+  const pid = (k: number) => week.ensurePeriod(week.mondayOf(addDays(TODAY, 7 * k))).id as number;
+  /** HV mới ở MB FT 101, MT1 đủ điểm từ hai tuần trước: L (và môn khác) dưới kỳ vọng nên có Case, PA quy chế, việc SOS. */
+  const luot = (diem: Record<string, number> = { listening: 4, reading: 5, writing1: 5, writing2: 5, speaking: 5 }) => {
+    const ten = `D53b HV ${++so}`;
+    intake.commitIntake(P.admin, { classId: ft, rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `d53b-${so}` });
+    const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
+    const cy = one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid).id as number;
+    boLichTuTao(conn, cy);
+    const id = luotThu(conn, svc.createAttempt, P.admin, { studentId: sid, cycleId: cy, classId: ft, no: 1, periodId: pid(-2) }).id as number;
+    conn.prepare('UPDATE assessment_attempts SET lich_su = 0 WHERE id = ?').run(id);   // MT ở tuần trước khi HV vào web thành MT cũ, không thi lại được (T37)
+    for (const [k, b] of Object.entries(diem)) svc.saveScore(P.admin, id, k, { ...(k === 'listening' ? { rawScore: scoring.LISTENING_BY_RAW.indexOf(b) } : k === 'reading' ? { rawScore: scoring.READING_BY_RAW.indexOf(b) } : { criteria: tieuChiThu(b) }), lyDo: 'Phép kiểm' });
+    xoaNho();
+    return { sid, id };
+  };
+  type Hv = ReturnType<typeof luot>;
+  const caseL = (h: Hv) => one(`SELECT id, status s FROM sos_cases WHERE student_id = ? AND category = 'listening' ORDER BY id DESC LIMIT 1`, h.sid);
+  const bandL = (h: Hv) => one(`SELECT band b FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, h.id)?.b ?? null;
+  /** Xếp hàng loạt Listening của MT1: HV trong `lai` thi lại, HV còn lại chỉ xếp. */
+  const xepLo = (ds: Hv[], lai: Hv[] = ds) => goi(HEAD, '/ke-hoach-test/hang-loat', { classId: ft, attemptNo: 1, kyNang: ['listening'], studentIds: ds.map((h) => h.sid), tuan: { listening: pid(1) },
+    dotTheoEm: Object.fromEntries(lai.map((h) => [h.sid, 1])), thiLai: Object.fromEntries(lai.map((h) => [h.sid, ['listening']])), lyDo: 'Đề L lỗi', force: true });
+  const hoanTac = (dao: number | number[]) => goi(HEAD, '/ke-hoach-test/hoan-tac', { dao });
+  /** Mọi bảng trừ nhật ký, bản ghi Hoàn tác, phiên, bộ đếm phiên bản: rowid → cả dòng. */
+  const caDb = () => new Map((conn.prepare(`SELECT name n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao', 'demo_sessions', 'moc_he_thong')`).all() as { n: string }[])
+    .map(({ n }) => [n, new Map((conn.prepare(`SELECT rowid AS r_, * FROM ${n}`).all() as any[]).map((d) => [d.r_, JSON.stringify(d)]))]));
+  const lech = (a: ReturnType<typeof caDb>) => { const b = caDb(); return [...a].flatMap(([n, x]) => [...new Set([...x.keys(), ...b.get(n)!.keys()])].filter((r) => x.get(r) !== b.get(n)!.get(r)).map((r) => `${n}#${r}: ${x.get(r)} → ${b.get(n)!.get(r)}`)); };
+  const inLech = (l: string[]) => `${l.length} dòng\n      ${l.join('\n      ').slice(0, 3000)}`;
+
+  try {
+    await checkAsync('D53b-4 · Xếp hàng loạt có Thi lại L cho hai HV: Case L của cả hai đóng; Hoàn tác thì điểm, Case, PA, việc SOS và cả DB y như trước lúc lưu; lưu lại rồi Hoàn tác lần nữa cũng vậy', async () => {
+      const a = luot(), b = luot(), truoc = caDb();
+      assert(caseL(a)?.s === 'open' && caseL(b)?.s === 'open', `chưa có Case L: ${JSON.stringify([caseL(a), caseL(b)])}`);
+      for (const lan of [1, 2]) {
+        const r = await xepLo([a, b]);
+        assert(r.ma === 200 && r.kq.daLuu === 2 && r.kq.dao && [a, b].every((h) => bandL(h) === null && caseL(h).s === 'done'), `lần ${lan}, lưu: ${r.ma} ${r.loi} ${JSON.stringify(r.kq?.dong?.map((d: any) => d.loi))} ${JSON.stringify([caseL(a), caseL(b)])}`);
+        const h = await hoanTac(r.kq.dao), l = lech(truoc);
+        assert(h.ma === 200 && !l.length, `lần ${lan}, hoàn tác: ${h.ma} ${h.loi} · còn khác ${inLech(l)}`);
+      }
+    });
+
+    await checkAsync('D53b-4 · sau lúc lưu có người bình luận ở Case L của một HV: Hoàn tác giữ Case đó, Case của HV kia vẫn mở lại, điểm cả hai về', async () => {
+      const a = luot(), b = luot(), r = await xepLo([a, b]);
+      conn.prepare(`INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('case', ?, ?, 'Đã gặp HV', ?)`).run(caseL(a).id, P.coreTeacher.userId, new Date(Date.now() + 5).toISOString());
+      const h = await hoanTac(r.kq.dao);
+      assert(h.ma === 200 && caseL(a).s === 'done' && caseL(b).s === 'open' && bandL(a) === 4 && bandL(b) === 4, `${h.ma} ${h.loi} · A ${caseL(a).s} ${bandL(a)} · B ${caseL(b).s} ${bandL(b)}`);
+    });
+
+    await checkAsync('D53b-4 · lô không có Thi lại thì không chụp thêm phần SOS; lô trộn chỉ chụp cho HV thi lại, Hoàn tác vẫn trả cả lô', async () => {
+      const chup = () => one(`SELECT COUNT(*) n FROM ghi_dao WHERE loai = 'ke_hoach.lich.sos'`).n as number;
+      const a = luot(), b = luot({ reading: 7 }), truoc = caDb(), n0 = chup();
+      const r = await xepLo([b], []);
+      assert(r.ma === 200 && r.kq.daLuu === 1 && chup() === n0, `không thi lại: ${r.ma} ${r.loi} · thêm ${chup() - n0} bản chụp`);
+      assert((await hoanTac(r.kq.dao)).ma === 200 && !lech(truoc).length, 'hoàn tác lô không thi lại');
+      const r2 = await xepLo([a, b], [a]);
+      assert(r2.kq.daLuu === 2 && chup() === n0 + 1, `lô trộn: ${JSON.stringify(r2.kq?.dong)} · thêm ${chup() - n0}`);
+      const h2 = await hoanTac(r2.kq.dao), l = lech(truoc);
+      assert(h2.ma === 200 && !l.length, `lô trộn, hoàn tác: ${h2.ma} ${h2.loi} · còn khác ${inLech(l)}`);
+    });
+
+    check('D53b-4 · số câu: lô không có Thi lại không đổi; mỗi HV thi lại thêm trong trần', () => {
+      const ba = [luot(), luot(), luot()], trong = [luot({ reading: 7 }), luot({ reading: 7 }), luot({ reading: 7 })];
+      const dem = (ds: Hv[], lai: boolean) => chayTrongRequest('POST', () => {
+        const d = soCauSql();
+        const r = kh.xepHangLoat(P.mbManager, { classId: ft, attemptNo: 1, kyNang: ['listening'], studentIds: ds.map((h) => h.sid), tuan: { listening: pid(1) }, force: true,
+          ...(lai ? { dotTheoEm: Object.fromEntries(ds.map((h) => [h.sid, 1])), thiLai: Object.fromEntries(ds.map((h) => [h.sid, ['listening']])) } : {}) });
+        assert(r.daLuu === ds.length, JSON.stringify(r.dong));
+        return soCauSql() - d;
+      });
+      const [k1, k3, l1, l3] = [dem(trong.slice(0, 1), false), dem(trong.slice(1), false), dem(ba.slice(0, 1), true), dem(ba.slice(1), true)];
+      console.log(`      (đo: không thi lại, 1 HV ${k1} · 2 HV ${k3} câu; thi lại, 1 HV ${l1} · 2 HV ${l3} câu)`);
+      assert(k3 - k1 <= 65 && l3 - l1 <= 155, `mỗi HV thêm: không thi lại ${k3 - k1} (trần 65) · thi lại ${l3 - l1} (trần 155)`);   // trước Đợt 53b: 60 · 98
+    });
+  } finally { await new Promise((r) => may.close(r)); }
 }

@@ -73,11 +73,13 @@ function caseCoNguoiLam(ids: readonly number[], luc: string): Set<number> {
     .all(JSON.stringify(ids), luc) as { id: number }[]).map((r) => Number(r.id)));
 }
 
-/** Đảo phần SOS đi kèm bản ghi lịch `dao` (SAU khi lịch đã đảo, cùng giao dịch). Trả false = có phần phải giữ vì đã có người làm. */
+/** Đảo phần SOS đi kèm bản ghi lịch `dao` (SAU khi lịch đã đảo, cùng giao dịch): Xếp hàng loạt có Thi lại thì mỗi HV một bản ghi. Trả false = có phần phải giữ vì đã có người làm. */
 export function daoSosKem(p: Principal, dao: number): boolean {
+  const ds = db().prepare(`SELECT * FROM ghi_dao WHERE loai = ? AND bang = 'ghi_dao' AND doi_tuong_id = ? AND dao_luc IS NULL ORDER BY id DESC`).all(LOAI, dao) as BanGhiDao[];
+  return ds.map((g) => daoMot(p, dao, g)).every(Boolean);   // rỗng = lần lưu không đụng SOS
+}
+function daoMot(p: Principal, dao: number, g: BanGhiDao): boolean {
   const conn = db();
-  const g = conn.prepare(`SELECT * FROM ghi_dao WHERE loai = ? AND bang = 'ghi_dao' AND doi_tuong_id = ? AND dao_luc IS NULL`).get(LOAI, dao) as BanGhiDao | undefined;
-  if (!g) return true;   // lần lưu không đụng SOS
   const muc = JSON.parse(g.du_lieu) as Muc[], cua = caseCuaDong(muc);
   const nhom = [...new Set(muc.flatMap((m) => m.truoc.map((_, i) => cua(m, i))))];
   const loc = (giu: (c: number) => boolean): BanGhiDao => ({ ...g, du_lieu: JSON.stringify(muc
