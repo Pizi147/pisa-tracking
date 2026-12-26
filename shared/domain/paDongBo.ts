@@ -435,8 +435,9 @@ export function thanGuiKetQua(x: FormKetQua): Record<string, unknown> {
 /** Lựa chọn này có gửi thẻ cho Head không: chữ nút và chữ báo sau khi lưu dùng chung. */
 export const guiHeadDuyet = (x: { luaChon: LuaChonKq | '' | null; kindMoi: string; duyetDuoc: boolean }): boolean =>
   x.luaChon === 'de_xuat' || (x.luaChon === 'ket_thuc_pa' && !x.duyetDuoc) || ((x.luaChon === 'thay' || x.luaChon === 'theo_doi') && isProposalKind(x.kindMoi));
-export const nutLuuKetQua = (x: { luaChon: LuaChonKq | '' | null; kindMoi: string; duyetDuoc: boolean }): string =>
-  guiHeadDuyet(x) ? t('Lưu, gửi Head duyệt') : x.luaChon === 'ket_thuc_case' ? t('Lưu, kết thúc Case') : x.luaChon === 'theo_doi' ? t('Lưu và chạy PA mới') : t('Lưu');
+/** `conPaChay` (Đợt 54): Case còn PA khác đang chạy → người không có quyền duyệt chỉ xin kết thúc Case, Head duyệt. */
+export const nutLuuKetQua = (x: { luaChon: LuaChonKq | '' | null; kindMoi: string; duyetDuoc: boolean; conPaChay?: boolean }): string =>
+  guiHeadDuyet(x) ? t('Lưu, gửi Head duyệt') : x.luaChon === 'ket_thuc_case' ? (x.conPaChay && !x.duyetDuoc ? t('Lưu, xin kết thúc Case') : t('Lưu, kết thúc Case')) : x.luaChon === 'theo_doi' ? t('Lưu và chạy PA mới') : t('Lưu');
 
 // ------------------------------------------------------------------ Nhật ký PA (Sửa PA; dòng PA — "Nhật ký PA (n)")
 

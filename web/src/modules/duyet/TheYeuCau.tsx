@@ -90,7 +90,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
   const [baoLai, setBaoLai] = useState(true);
   const giaoBaoLai = yc.loai === 'thu_hoi_y_thuc' && yc.trangThai === 'cho' && yc.duLieu?.daBaoPh === true && baoLai;
   const conKhoa = useKhoaGiay(giaoBaoLai);
-  const [moHet, setMoHet] = useState(!!panel || (!!gon && yc.loai === 'ket_thuc_pa'));   // trong Case: Head đọc đủ lý do trước khi bấm
+  const [moHet, setMoHet] = useState(!!panel || (!!gon && (yc.loai === 'ket_thuc_pa' || yc.loai === 'ket_thuc_case')));   // trong Case: Head đọc đủ lý do trước khi bấm
   /* PR-CT: Duyệt thẻ Đề xuất chuyển lớp = mở panel ra lệnh điền sẵn (Quản lý sửa lớp, tuần rồi `Duyệt và quyết định`). */
   const [moChuyenLop, setMoChuyenLop] = useState(false);
   const nutMo = useRef<HTMLButtonElement | null>(null);
@@ -112,7 +112,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
   /* OV-7a: người gửi Sửa / Rút thẻ còn chờ; Quản lý sửa câu trả lời đã gửi. Máy chủ kiểm lại quyền. */
   const nguoiGuiSua = cho && yc.nguoiXinId != null && yc.nguoiXinId === session?.user?.id && LOAI_NGUOI_XIN_SUA.includes(yc.loai);
   /* N37: thẻ xin xoá Case / PA — người gửi chỉ Rút (lý do tuỳ chọn, không có gì để sửa). */
-  const chiRut = cho && yc.nguoiXinId != null && yc.nguoiXinId === session?.user?.id && (yc.loai === 'xin_xoa' || yc.loai === 'sua_khai_bac' || yc.loai === 'bo_buoc_sos' || yc.loai === 'ket_thuc_pa');   // C-3 (bảng kê 25/11): thẻ Sửa cấp bậc (N70) — người gửi Rút ngay trên thẻ (máy chủ khiRut đã cho); không vào LOAI_NGUOI_XIN_SUA vì không có khiSua
+  const chiRut = cho && yc.nguoiXinId != null && yc.nguoiXinId === session?.user?.id && (yc.loai === 'xin_xoa' || yc.loai === 'sua_khai_bac' || yc.loai === 'bo_buoc_sos' || yc.loai === 'ket_thuc_pa' || yc.loai === 'ket_thuc_case');   // C-3 (bảng kê 25/11): thẻ Sửa cấp bậc (N70) — người gửi Rút ngay trên thẻ (máy chủ khiRut đã cho); không vào LOAI_NGUOI_XIN_SUA vì không có khiSua
   const suaTraLoiDuoc = !!yc.suaTraLoiDuoc && !laNguoiXin;
   const [moPanelSua, setMoPanelSua] = useState(false);
   const [lyDoKtd, setLyDoKtd] = useState<string>('');

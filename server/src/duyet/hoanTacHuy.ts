@@ -11,8 +11,9 @@ import { dinhNghiaCua, type YeuCauRow } from './loaiYeuCau.ts';
 export function dongHuy(yc: YeuCauRow): DongChup[] {
   const sid = yc.hoc_vien_id, em = (dk: string, bang: string): DongChup => ({ bang, dk, args: [sid], k: 'ca' });
   const cuaThe: DongChup[] = [{ bang: 'yeu_cau_duyet', dk: 'id = ?1 OR hoc_vien_id = ?2', args: [yc.id, sid], k: 'ca' },
-    /* Bản ghi đảo của chính quyết định (thẻ hoặc dòng nguồn, vd Bỏ bước Phối hợp SOS): huỷ đánh dấu "đã đảo" — trả lại thì mới Huỷ được lần nữa. */
-    { bang: 'ghi_dao', dk: `loai != 'huy_quyet_dinh' AND ((bang = 'yeu_cau_duyet' AND doi_tuong_id = ?1) OR (bang = 'sos_coordination_actions' AND ?2 AND doi_tuong_id = ?3))`, args: [yc.id, Number(yc.doi_tuong_loai === DOI_TUONG_BO), yc.doi_tuong_id], k: 'ca' }];
+    /* Bản ghi đảo của chính quyết định (thẻ hoặc dòng nguồn, vd Bỏ bước Phối hợp SOS; Đợt 54: bản khép Case, Mở lại Case cần nó): huỷ đánh dấu "đã đảo" — trả lại thì mới Huỷ được lần nữa. */
+    { bang: 'ghi_dao', dk: `loai != 'huy_quyet_dinh' AND ((bang = 'yeu_cau_duyet' AND doi_tuong_id = ?1) OR (bang = 'sos_coordination_actions' AND ?2 AND doi_tuong_id = ?3)
+      OR (bang = 'sos_cases' AND loai = 'hoan_thanh_case' AND ?4 AND doi_tuong_id = ?3))`, args: [yc.id, Number(yc.doi_tuong_loai === DOI_TUONG_BO), yc.doi_tuong_id, Number(yc.loai === 'ket_thuc_case')], k: 'ca' }];
   const khoaTin = JSON.stringify([`duyet_ket_qua:${yc.id}`, `tu_duyet:${yc.id}`, ...(dinhNghiaCua(yc.loai)?.khoaTinKetQua?.(yc as any) ?? [])]);
   const tin: DongChup = { bang: 'notifications', dk: `(entity_type = 'yeu_cau_duyet' AND (entity_id = ?1 OR entity_id IN (SELECT id FROM yeu_cau_duyet WHERE hoc_vien_id = ?2))) OR dedup_key IN (SELECT value FROM json_each(?3))
       OR (entity_type = 'student' AND entity_id = ?2) OR (entity_type = 'sos_case' AND entity_id IN (SELECT id FROM sos_cases WHERE student_id = ?2))

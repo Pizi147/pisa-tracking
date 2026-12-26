@@ -420,4 +420,183 @@ export async function runPrDot54Tests(t: any) {
       hoanTac(dao); bang(mocHan(id), cu, `Hoàn tác${co ? ' (Case có bình luận)' : ''}`);
     }
   }));
+
+  // ---------------------------------------------------------------- Việc 2 · Kết thúc Case khi còn PA đang chạy thì qua Head
+  const cases: any = await import('../cases/cases.ts');
+  const khoiPhuc: any = await import('../platform/khoiPhucRac.ts');
+  const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
+  const { KHOA_TU_DUYET } = await import('../migrate/prDot10Han.ts');
+  const HEAD = P.mbManager, GV = P.lrTeacher, KL = 'HV nghe số đúng nhiều hơn', KET = { outcome: 'improved', note: KL };
+  const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e) { return e; } };
+  const that2 = (fn: () => void) => () => { try { tx(() => { fn(); throw CUON; }); } catch (e) { if (e !== CUON) throw e; } finally { xoaNho(); } };
+  let soCase = 0;
+  const caseGv = (topic = 'listening', p: any = GV) => {
+    const sid = hvMt({ 1: 6 }).sid;
+    const id = xong(cases.reportIssue(p, { studentId: sid, topic, primaryCode: d.issuesForTopic(topic)[0].code, title: 'Thử D54', summary: 'HV bỏ sót số ở Section 2.', idempotencyKey: `d54-c-${++soCase}` })).id as number;
+    return { sid, id };
+  };
+  const them1Pa = (caseId: number, x: object = {}, p: any = GV) => {
+    cases.recordIntervention(p, caseId, { kind: 'self_study', description: 'Tự học nghe chép 15 phút', status: 'started', startedDate: TODAY, ...x }); xong(0);
+    return one('SELECT MAX(id) id FROM case_interventions WHERE case_id = ?', caseId).id as number;
+  };
+  /** PA quy chế đang chạy, mốc hôm qua: lần ghi tới là kết quả cuối. */
+  const paCuoi = (caseId: number) => { const id = them1Pa(caseId); chay(`UPDATE case_interventions SET preset = 1, confirmed_at = ?, followup_due = ?, action_due = ?, moc_quy_che = 'one_month' WHERE id = ?`, `${TODAY}T01:00:00.000Z`, addDays(TODAY, -1), addDays(TODAY, -1), id); return id; };
+  const ca = (id: number) => one('SELECT * FROM sos_cases WHERE id = ?', id);
+  const paCua = (id: number) => all('SELECT id, status, closed_reason FROM case_interventions WHERE case_id = ? ORDER BY id', id).map((r) => [r.status, r.closed_reason]);
+  const the = (id: number) => all(`SELECT * FROM yeu_cau_duyet WHERE loai = 'ket_thuc_case' AND doi_tuong_loai = 'sos_case' AND doi_tuong_id = ? ORDER BY id`, id);
+  const xin = (id: number, x: object = {}, p: any = GV) => xong(voiXacNhan(() => cases.closeCaseOutcome(p, id, { ...KET, ...x })));
+  const ghiCuoi = (paId: number, x: object = {}, p: any = GV) => { xong(cases.updateResult(p, paId, { outcome: 'partial', note: KL, cuoi: { ket: 'ket_thuc' }, ...x }, { boQuaKy: true })); return one('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?', paId).id as number; };
+  const haiPa = () => { const c = caseGv(); return { ...c, pa: [them1Pa(c.id), them1Pa(c.id)] }; };
+
+  check('54-2a · GV kết thúc Case còn PA đang chạy: hỏi, rồi một thẻ chờ Head; Case, PA không đổi; bấm hai lần vẫn một thẻ', that2(() => {
+    const { id } = haiPa(), truoc = chup(TB.filter((b) => !['yeu_cau_duyet', 'notifications'].includes(b)));
+    const e = loiCua(() => cases.closeCaseOutcome(GV, id, KET));
+    bang([e?.status, e?.message, e?.details?.canXacNhan, e?.details?.nut, the(id).length], [409, 'Còn 2 PA đang chạy, cần Head duyệt', true, 'Xin kết thúc Case', 0], 'hộp hỏi');
+    const ct = xin(id); xin(id);
+    nhuCu(truoc, 'Case, PA không đổi');
+    bang(the(id).map((y) => [y.trang_thai, y.nguoi_xin, y.ly_do, JSON.parse(y.du_lieu)]), [['cho', GV.userId, KL, { outcome: 'improved', note: KL, closedOn: TODAY }]], 'một thẻ');
+    bang([ct.status !== 'done', ct.yeuCauKetThuc?.id, ct.yeuCauKetThuc?.nguoiXinId], [true, the(id)[0].id, GV.userId], 'trả cho web');
+    const khac = loiCua(() => xin(id, { note: 'Kết luận khác hẳn lần trước' }));
+    bang([khac?.status, the(id).length, JSON.parse(the(id)[0].du_lieu).note], [409, 1, KL], 'gửi nội dung khác: báo đang chờ, không đè');
+    const tin = all('SELECT user_id u, title FROM notifications WHERE dedup_key = ?', `duyet-yt:${the(id)[0].id}`);
+    assert(tin.some((x) => x.u === HEAD.userId && /Duyệt kết thúc Case · /.test(x.title)) && tin.length === new Set(tin.map((x) => x.u)).size, `tin cho Head: ${JSON.stringify(tin)}`);
+    const w = caseGv(); them1Pa(w.id);
+    bang([loiCua(() => xin(w.id, {}, P.w1Teacher))?.status, the(w.id).length], [403, 0], 'GV không kết thúc được Case: 403, không có thẻ');
+    bang([loiCua(() => xin(w.id, { note: 'ngắn' }))?.status, loiCua(() => xin(w.id, { closedOn: addDays(TODAY, 1) }))?.status, the(w.id).length], [400, 400, 0], 'vẫn kiểm như cũ');
+  }));
+
+  check('54-2b · Head duyệt: mọi bảng như Head tự khép, nhật ký ghi người xin; GV, Head chi nhánh khác không duyệt được', that2(() => {
+    const { id, pa } = haiPa();
+    const doiPaThe = () => all(`SELECT * FROM yeu_cau_duyet WHERE loai != 'ket_thuc_case' ORDER BY id`).map((r) => JSON.stringify({ ...r, xu_ly_luc: null }));
+    const BO = ['updated_at', 'outcome_at', 'created_at', '__r', 'id', 'luc', 'tao_luc'];
+    const anh = () => JSON.stringify([...chup(TB.filter((b) => !['yeu_cau_duyet', 'notifications'].includes(b)))].map(([b, ds]) => [b, ds.map((x) => { const r = JSON.parse(x); for (const k of BO) delete r[k]; return r; })]).concat([['the', doiPaThe()]]));
+    xong(cases.updateResult(GV, pa[1], { decision: 'xin_ket_thuc', outcome: 'worse', note: KL, decisionNote: 'HV đổi lịch, ngừng PA này.' }, { boQuaKy: true }));
+    const LUI = new Error('lùi'); let a = '';
+    try { tx(() => { xin(id, {}, HEAD); a = anh(); throw LUI; }); } catch (e) { if (e !== LUI) throw e; } xoaNho();
+    bang(ca(id).status !== 'done', true, 'tiền đề');
+    xin(id); const y = the(id)[0].id;
+    bang([loiCua(() => yeuCau.duyetYeuCau(GV, y))?.status, loiCua(() => yeuCau.duyetYeuCau(P.cpManager, y))?.status, ca(id).status !== 'done'], [403, 403, true], 'không đủ quyền');
+    const kq = xong(yeuCau.duyetYeuCau(HEAD, y));
+    bang([ca(id).status, ca(id).outcome, ca(id).outcome_by, ca(id).closed_at, paCua(id), the(id)[0].trang_thai, kq.coTheHuy],
+      ['done', 'improved', HEAD.userId, TODAY, [['cancelled', 'case_hoan_thanh'], ['cancelled', 'case_hoan_thanh']], 'duyet', true], 'duyệt');
+    assert(anh() === a, 'mọi bảng như Head tự khép');
+    bang(JSON.parse(one(`SELECT after_json a FROM audit_logs WHERE action = 'case.outcome' AND entity_id = ? ORDER BY id DESC LIMIT 1`, id).a).nguoiXin, GV.userId, 'nhật ký ghi người xin');
+  }));
+
+  check('54-2c · Từ chối, rút, Hoàn tác rút: Case, PA không đổi gì', that2(() => {
+    const ngoai = TB.filter((b) => !['yeu_cau_duyet', 'notifications'].includes(b));
+    const a = haiPa(); xin(a.id); let truoc = chup(ngoai);
+    xong(yeuCau.tuChoiYeuCau(HEAD, the(a.id)[0].id, 'Chạy thêm một kỳ nữa')); nhuCu(truoc, 'từ chối'); bang(the(a.id)[0].trang_thai, 'tu_choi', 'từ chối');
+    xin(a.id); bang(the(a.id).map((y) => y.trang_thai), ['tu_choi', 'cho'], 'gửi lại sau khi bị từ chối');
+    const y = the(a.id)[1].id;
+    bang(loiCua(() => yeuCau.rutYeuCau(P.w1Teacher, y))?.status, 403, 'người khác không rút được');
+    xong(yeuCau.rutYeuCau(GV, y)); nhuCu(truoc, 'rút'); bang(the(a.id)[1].trang_thai, 'tu_dong', 'rút');
+    xong(yeuCau.boRutYeuCau(GV, y)); nhuCu(truoc, 'hoàn tác rút'); bang(the(a.id)[1].trang_thai, 'cho', 'hoàn tác rút');
+    bang(loiCua(() => yeuCau.rutYeuCau(GV, y)), null, 'rút lại được'); xong(0);
+    truoc = chup(ngoai); xin(a.id); nhuCu(truoc, 'gửi lại sau rút');
+  }));
+
+  check('54-2d · Huỷ quyết định trả đủ Case, PA, thẻ của PA, tin; Hoàn tác huỷ thì khép lại; Mở lại Case rồi thì nói rõ', that2(() => {
+    const { id, pa } = haiPa();
+    xong(cases.updateResult(GV, pa[1], { decision: 'xin_ket_thuc', outcome: 'worse', note: KL, decisionNote: 'HV đổi lịch, ngừng PA này.' }, { boQuaKy: true }));
+    yeuCau.taoYeuCau(conn, { loai: 'khong_theo_doi', doiTuongLoai: 'sos_case', doiTuongId: id, hocVienId: ca(id).student_id, nguoiXin: GV.userId, lyDo: 'HV chuyển trường', duLieu: { reasonCode: 'other' } });
+    xin(id); const y = the(id)[0].id, truoc = chup();
+    xong(yeuCau.duyetYeuCau(HEAD, y));
+    chay(`UPDATE moc_he_thong SET luc = NULL WHERE khoa = 'quet:yeu-cau'`); xoaNho(); yeuCau.quetYeuCau(); xong(0);   // ngoài đời lượt quét chạy ở lần đọc kế
+    const duyet = chup();
+    bang(all(`SELECT trang_thai t FROM yeu_cau_duyet WHERE doi_tuong_loai = 'intervention' AND doi_tuong_id = ?`, pa[1]).map((r) => r.t), ['tu_dong'], 'thẻ của PA đóng theo');
+    xong(yeuCau.huyQuyetDinh(HEAD, y));
+    bang(one('SELECT loi_tu_duyet l FROM yeu_cau_duyet WHERE id = ?', y).l, d.HEAD_DA_HUY, 'không tự duyệt lại'); chay('UPDATE yeu_cau_duyet SET loi_tu_duyet = NULL WHERE id = ?', y);
+    nhuCu(truoc, 'huỷ quyết định');
+    chay('UPDATE yeu_cau_duyet SET loi_tu_duyet = ? WHERE id = ?', d.HEAD_DA_HUY, y);
+    xong(yeuCau.boHuyQuyetDinh(HEAD, y)); nhuCu(duyet, 'hoàn tác huỷ');
+    xong(cases.moLaiCase(HEAD, id));
+    bang([paCua(id).map((r) => r[0]), all(`SELECT trang_thai t FROM yeu_cau_duyet WHERE doi_tuong_loai = 'intervention' AND doi_tuong_id = ?`, pa[1]).map((r) => r.t)], [['started', 'started'], ['cho']], 'Mở lại Case sau khi duyệt trả PA, thẻ');
+    const e = loiCua(() => yeuCau.huyQuyetDinh(HEAD, y));
+    assert(e?.status === 409 && /Case đã được mở lại/.test(e.message), `Case đã mở lại: ${e?.message}`);
+  }));
+
+  check('54-2k · Head duyệt "Không cần theo dõi" lúc thẻ Kết thúc Case đang chờ: thẻ đóng ngay; Huỷ quyết định trả lại', that2(() => {
+    const { id } = haiPa(); xin(id);
+    const k = yeuCau.taoYeuCau(conn, { loai: 'khong_theo_doi', doiTuongLoai: 'sos_case', doiTuongId: id, hocVienId: ca(id).student_id, nguoiXin: GV.userId, lyDo: 'HV chuyển trường', duLieu: { reasonCode: 'other' } });
+    xong(yeuCau.duyetYeuCau(HEAD, k)); bang([ca(id).status, the(id)[0].trang_thai], ['done', 'tu_dong'], 'duyệt');
+    xong(yeuCau.huyQuyetDinh(HEAD, k)); bang([ca(id).status !== 'done', the(id)[0].trang_thai, paCua(id).map((r) => r[0])], [true, 'cho', ['started', 'started']], 'huỷ');
+  }));
+
+  check('54-2e · Quá hạn thì tự làm theo người gửi; Huỷ quyết định sau đó thẻ chờ Head, không tự duyệt lại', that2(() => {
+    const { id } = haiPa(); xin(id); const y = the(id)[0].id;
+    const quet = () => { chay(`UPDATE moc_he_thong SET luc = NULL WHERE khoa = 'quet:yeu-cau'`); xoaNho(); yeuCau.quetYeuCau(); xong(0); };
+    chay(`UPDATE yeu_cau_duyet SET han_duyet = NULL WHERE trang_thai = 'cho' AND id != ?`, y); chay('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?', addDays(TODAY, -1), y);
+    chay(`INSERT INTO demo_config (key, value) VALUES ('${KHOA_TU_DUYET}', '2020-01-01') ON CONFLICT(key) DO UPDATE SET value = excluded.value`); quet();
+    bang([ca(id).status, the(id)[0].trang_thai, the(id)[0].tra_loi, ca(id).outcome_by, paCua(id).map((r) => r[1])], ['done', 'duyet', d.LY_DO_TU_DUYET, null, ['case_hoan_thanh', 'case_hoan_thanh']], 'quá hạn');
+    xong(yeuCau.huyQuyetDinh(HEAD, y)); quet();
+    bang([ca(id).status !== 'done', the(id)[0].trang_thai, paCua(id).map((r) => r[0])], [true, 'cho', ['started', 'started']], 'huỷ rồi quét lại');
+  }));
+
+  check('54-2f · Không chặn: không còn PA đang chạy, PA chờ duyệt chưa chạy, Head; Case khép đường khác thì thẻ tự đóng, mở lại thì thẻ chờ với hạn mới', that2(() => {
+    const a = caseGv(); xin(a.id); bang([ca(a.id).status, the(a.id).length], ['done', 0], 'Case không PA');
+    const b = caseGv(); them1Pa(b.id, { kind: 'other_proposal', ghiRoKhac: 'Gặp tâm lý', description: 'Gặp chuyên viên hai buổi' });
+    bang(paCua(b.id).map((r) => r[0]), ['planned'], 'tiền đề: PA chờ duyệt'); xin(b.id); bang([ca(b.id).status, the(b.id).length], ['done', 0], 'PA chờ duyệt');
+    const c = haiPa(); xin(c.id, {}, HEAD); bang([ca(c.id).status, the(c.id).length], ['done', 0], 'Head');
+    const e = haiPa(); xin(e.id); const y = the(e.id)[0].id;
+    chay('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?', addDays(TODAY, -2), y);
+    chay(`INSERT INTO demo_config (key, value) VALUES ('${KHOA_TU_DUYET}', '2020-01-01') ON CONFLICT(key) DO UPDATE SET value = excluded.value`);
+    xin(e.id, {}, HEAD); bang([ca(e.id).status, the(e.id)[0].trang_thai], ['done', 'tu_dong'], 'Head tự khép: thẻ đóng');
+    xong(cases.moLaiCase(HEAD, e.id));
+    bang([the(e.id)[0].trang_thai, the(e.id)[0].han_duyet >= TODAY, paCua(e.id).map((r) => r[0])], ['cho', true, ['started', 'started']], 'mở lại');
+    /* PA khép hết trong lúc chờ, GV rút rồi hoàn thành thẳng. */
+    chay(`UPDATE case_interventions SET status = 'completed', closed_reason = 'done' WHERE case_id = ?`, e.id); xoaNho();
+    xong(yeuCau.rutYeuCau(GV, y)); xin(e.id); bang([ca(e.id).status, the(e.id).length], ['done', 1], 'hết PA chạy');
+  }));
+
+  check('54-2g · Xoá Case rồi Khôi phục: thẻ về chờ, hạn mới nếu đã qua', that2(() => {
+    const { id } = haiPa(); xin(id); const truoc = chup(TB.filter((b) => b !== 'thung_rac'));
+    const r = xong(cases.xoaCase(HEAD, id));
+    bang(the(id).map((y) => y.trang_thai), ['tu_dong'], 'xoá: thẻ đóng');
+    xong(khoiPhuc.khoiPhucRac(HEAD, r.thungRacId)); nhuCu(truoc, 'khôi phục');
+  }));
+
+  check('54-2h · Kết quả cuối kèm Kết thúc Case: một PA thì khép ngay; còn PA khác chạy thì kết quả lưu, Case chờ Head; Hoàn tác trả đủ', that2(() => {
+    const m = caseGv(), p1 = paCuoi(m.id); ghiCuoi(p1); bang([ca(m.id).status, the(m.id).length], ['done', 0], 'một PA');
+    const c = caseGv(), k1 = paCuoi(c.id); them1Pa(c.id);
+    const bo = (x: Map<string, string[]>) => { x.set('case_interventions', x.get('case_interventions')!.map((r) => JSON.stringify({ ...JSON.parse(r), updated_at: null, nhap_ket_qua: null }))); x.set('sos_cases', x.get('sos_cases')!.map((r) => JSON.stringify({ ...JSON.parse(r), updated_at: null }))); return x; };
+    const truoc = bo(chup()), f = ghiCuoi(k1);
+    bang([ca(c.id).status !== 'done', paCua(c.id), the(c.id).map((y) => [y.trang_thai, JSON.parse(y.du_lieu)])],
+      [true, [['completed', 'het_moc'], ['started', null]], [['cho', { outcome: 'improved', note: KL, closedOn: TODAY, followupId: f }]]], 'hai PA');
+    bang(cases.moSuaKetQua(GV, f).giaTri.cuoi, { ket: 'ket_thuc', muc: 'improved' }, 'form Sửa điền sẵn');
+    assert(/Chờ duyệt/.test(loiCua(() => cases.xoaKetQuaPa(HEAD, f))?.message ?? ''), 'xoá kết quả khi thẻ còn chờ: rút trước');
+    xong(cases.hoanTacKetQua(GV, f));
+    const sau = bo(chup()); for (const [b, cu] of truoc) { const n = sau.get(b)!; assert(JSON.stringify(cu) === JSON.stringify(n), `hoàn tác: ${b} còn khác\n${n.filter((x) => !cu.includes(x)).slice(0, 3).join('\n')}\n− ${cu.filter((x) => !n.includes(x)).slice(0, 3).join('\n')}`); }
+    /* Head duyệt rồi: đổi lựa chọn, hoàn tác thì hỏi mở lại Case như Case đã hoàn thành. */
+    const f2 = ghiCuoi(k1); xong(yeuCau.duyetYeuCau(HEAD, the(c.id)[0].id)); bang([ca(c.id).status, paCua(c.id)], ['done', [['completed', 'het_moc'], ['cancelled', 'case_hoan_thanh']]], 'duyệt');
+    bang(loiCua(() => cases.hoanTacKetQua(GV, f2))?.details?.canXacNhan, true, 'hỏi mở lại');
+    xong(voiXacNhan(() => cases.hoanTacKetQua(GV, f2)));
+    bang([ca(c.id).status !== 'done', paCua(c.id).map((r) => r[0]), the(c.id).filter((y) => y.trang_thai === 'cho').length], [true, ['started', 'started'], 0], 'mở lại rồi hoàn tác');
+    /* Head duyệt rồi Huỷ quyết định: hoàn tác lần ghi thì thẻ nó gửi cũng đóng, không để Head duyệt một kết quả đã mất. */
+    const f3 = ghiCuoi(k1), y3 = the(c.id).at(-1).id; xong(yeuCau.duyetYeuCau(HEAD, y3)); xong(yeuCau.huyQuyetDinh(HEAD, y3)); bang(the(c.id).at(-1).trang_thai, 'cho', 'tiền đề');
+    xong(cases.hoanTacKetQua(GV, f3)); bang([the(c.id).at(-1).trang_thai, paCua(c.id).map((r) => r[0])], ['tu_dong', ['started', 'started']], 'huỷ quyết định rồi hoàn tác');
+  }));
+
+  check('54-2i · Sửa kết quả cuối đang chờ Head: đổi chữ, đổi mức thì thẻ theo; sang Tiếp tục theo dõi thì thẻ mất; Hoàn tác lần sửa trả thẻ cũ; sửa để lách không được', that2(() => {
+    const c = caseGv(), k1 = paCuoi(c.id); them1Pa(c.id);
+    let f = ghiCuoi(k1); const y0 = the(c.id)[0].id;
+    const sua = (x: object) => { xong(cases.suaKetQua(GV, f, { outcome: 'partial', note: KL, cuoi: { ket: 'ket_thuc' }, ...x })); f = one('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?', k1).id; };
+    const duLieu = () => the(c.id).filter((y) => y.trang_thai === 'cho').map((y) => { const x = JSON.parse(y.du_lieu); return [x.outcome, x.note, x.followupId === f, y.ly_do]; });
+    sua({ note: 'HV nghe số đúng gần hết' }); bang([duLieu(), the(c.id)[0].id], [[['improved', 'HV nghe số đúng gần hết', true, 'HV nghe số đúng gần hết']], y0], 'đổi chữ');
+    sua({ note: KL, outcome: 'improved' }); bang([duLieu(), ca(c.id).status !== 'done'], [[['much_better', KL, true, KL]], true], 'đổi mức: vẫn một thẻ chờ');
+    sua({ outcome: 'improved', cuoi: { ket: 'theo_doi', moTa: 'Nghe được số, còn sót tên riêng ở Section 2.', paMoi: { kind: 'tutor', description: 'Học Tutor hai buổi mỗi tuần' } } });
+    bang([duLieu(), paCua(c.id).map((r) => r[0])], [[], ['completed', 'started', 'started']], 'sang Tiếp tục theo dõi');
+    xong(cases.hoanTacSuaKetQua(GV, k1)); f = one('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?', k1).id;
+    bang([duLieu(), paCua(c.id).map((r) => r[0])], [[['much_better', KL, true, KL]], ['completed', 'started']], 'hoàn tác lần sửa');
+    /* GVCN đã xin trước: lần ghi cuối chọn Kết thúc Case giữ thẻ đó; hoàn tác lần ghi không đụng thẻ. */
+    const g = caseGv(), k2 = paCuoi(g.id); them1Pa(g.id); xin(g.id, { note: 'Xin kết thúc từ khối Kết luận' }); const cu = JSON.stringify(the(g.id));
+    const f3 = ghiCuoi(k2); bang(JSON.stringify(the(g.id)), cu, 'thẻ có trước giữ nguyên'); xong(cases.hoanTacKetQua(GV, f3)); bang(JSON.stringify(the(g.id)), cu, 'hoàn tác không đụng thẻ có trước');
+  }));
+
+  check('54-2j · Thẻ Kết thúc Case ở Chờ duyệt: tên, kết quả, kết luận, hệ quả; bản Anh đủ', that2(() => {
+    const { id } = haiPa(); xin(id);
+    const t2 = yeuCau.hopChoDuyet(HEAD, {}).the.find((x: any) => x.id === the(id)[0].id), chu = JSON.stringify(t2);
+    assert(/^Kết thúc Case · /.test(t2.tieuDe) && chu.includes(KL) && chu.includes('Tiến bộ một phần') && t2.neuDuyet === '2 PA đang chạy sẽ dừng, Case hoàn thành', chu);
+    xong(yeuCau.tuChoiYeuCau(HEAD, t2.id, 'Chạy thêm một kỳ nữa'));
+  }));
 }
