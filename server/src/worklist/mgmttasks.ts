@@ -1,7 +1,7 @@
 import { DS_JSON, db, docKhiMo, docTruocGhi, docTruocSauCong, ghiGop, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
 import { CHA_TUYEN_COT, coTuyenDung, docTuyenCha, dongBoViecChinh, goTin, theoDoiViecChinh, tuyenCua, type NguoiViecChinh } from './tuyenChinh.ts';
 import { lucTuXong } from './tuXong.ts';
-import { daBoTheoLichSu, type NguoiMacDinh } from './theoDoiMacDinh.ts';
+import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
   TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh, lonCuaHangMuc, mucNhoCua,
@@ -19,11 +19,11 @@ import { ensurePeriod } from '../platform/week.ts';
 import { ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, coKhan, damBaoDong, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, nguoiCuaCha, nguoiCuaChinh, themConDuoc, themTheoDoiChinh, themTuChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, coKhan, damBaoDong, tuTheoDoiVh, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, nguoiCuaCha, nguoiCuaChinh, nguoiVaTheoDoi, themConDuoc, themTheoDoiChinh, themTuChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { nguoiO } from './nguoiNhan.ts';
-import { CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
+import { CN_EM, CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
 import { GhiDao, cauDaoLai, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
 import { DUNG_GOM, nho } from '../platform/nguCanhRequest.ts';
@@ -858,7 +858,7 @@ function chaViecCua(p: Principal, loai: string, id: number) {
     /* Rà PTA #3225: tên máy của Đã thực hiện · Trao đổi với PH · Meeting mang mức xử lý → người chỉ nhận việc con thấy tên loại việc · HV. */
     const ten = c ? `SOS · ${c.ten}` : qt?.kin ? tenKin(v!) : v!.tieuDe;
     return { loai: c ? 'sos_cha' : loai, id, moDuoc: doc || !!xem, xem, ten, tuyen: kt, ...(v && laKhung(loai) ? { khoa: khoaKhung(loai, id, v.row), ...(kt ? {} : { don: donKhung(v) }) } : {}),
-      em: c ? { id: c.studentId, ten: c.ten } : v!.studentId ? { id: v!.studentId, ten: v!.tenEm } : null, con, ...(c && { nguoi: nguoiCuaCha(c) }) };
+      em: c ? { id: c.studentId, ten: c.ten } : v!.studentId ? { id: v!.studentId, ten: v!.tenEm } : null, con, nguoi: c ? nguoiCuaCha(c) : nguoiVaTheoDoi(v!) };
   } catch { return null; }
 }
 const VIEC_Y_THUC = new Set(['xu_ly', 'da_thuc_hien', 'tra_lai']);
@@ -915,8 +915,9 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     return { t, q };
   };
   const soNguoi = (v: unknown) => (v != null && /^\d+$/.test(String(v)) ? Number(v) : null);
-  /* N494 ①: người của việc chính (việc tay, SOS, việc có khối giao, dòng nhắc). Việc chính tự giao không lộ người (N226 ④). SOS: `chaViecCua` đã đọc sẵn (0 câu). */
-  const docNguoiChinh = (t: any): NguoiViecChinh[] => {
+  /* N494 ①: người của việc chính (việc tay, SOS, việc có khối giao, dòng nhắc). Việc chính tự giao không lộ người (N226 ④). Việc chính khác loại: `chaViecCua` đã đọc sẵn. */
+  const docNguoiChinh = (t: any, cha: ReturnType<typeof chaViecCua>): NguoiViecChinh[] => {
+    if (cha && 'nguoi' in cha) return cha.nguoi ?? [];
     const c = chinhCuaVh(t.parent_task_id, t.cha_loai, t.cha_id)[0], n = c && nguoiCuaChinh([c]).get(`${c.loai}:${c.id}`);
     return !n || n.rieng ? [] : n.ds;
   };
@@ -931,15 +932,14 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   const xoaDuoc = (t: any) => quyenXoaViec(p, t) && chanXoaViec(t) === null;
   docTruocSauCong(cua, () => [gioHanLo, cua, () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
     docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase, demoToday,
-    () => { const t = docTask(taskId), lan = docLanTd(); docTen(t, docSubs(), docHist(), lan, mdCua(t, docTd(), lan), docNguoiChinh(t)); }, () => docSubs().length && docConXoa(), () => xoaDuoc(docTask(taskId))]);
+    () => { const t = docTask(taskId), lan = docLanTd(); docTen(t, docSubs(), docHist(), lan, mdCua(t, docTd(), lan), docNguoiChinh(t, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null)); }, () => docSubs().length && docConXoa(), () => xoaDuoc(docTask(taskId))]);
   const gioHan = gioHanLo();
   const { t, q } = cua();
   const coQuyen = q.quanLy, capNhat = coTheCapNhat(p, t);
 
   const subs = docSubs(), td = docTd(), hist = docHist(), lanTd = docLanTd();
   const chaViec = t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null;
-  const { nguoi: nguoiSos, ...chaViecRa } = chaViec ?? {} as { nguoi?: NguoiViecChinh[] };
-  const nguoiChinh = nguoiSos ?? docNguoiChinh(t);
+  const nguoiChinh = docNguoiChinh(t, chaViec);
   const md = mdCua(t, td, lanTd), names = docTen(t, subs, hist, lanTd, md, nguoiChinh);
   const today = demoToday();
   const openSubs = subs.filter((x) => !closed(x.progress));
@@ -1010,7 +1010,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
         cha: cha ? { id: cha.id as number, title: cha.title as string, tuyen: docTuyenCha(cha.id, cha.title, cha) } : null };
     })(),
     /** N222 ② (B2): việc con tay gắn việc chính KHÁC loại (`cha_loai`) — "‹ Quay lại việc chính" + khối Tuyến của việc chính (cùng khoá tuyến panel việc chính đọc). */
-    chaViec: chaViec ? chaViecRa as Omit<typeof chaViec, 'nguoi'> : null,
+    chaViec: chaViec && { ...chaViec, nguoi: undefined },   // người của việc chính đã ở `theoDoi`
     /** PR-C: + lớp đang học — đầu panel việc một HV ghi "HV · lớp" như việc máy. */
     hocVien: docHv(),
     taskType: t.task_type,
@@ -2086,6 +2086,23 @@ function macDinhVh(t: any, lan: readonly { truong: string; cu: string | null; mo
   const tat = theoDoiViecChinh([t]).get(t.id) ?? [];
   const bo = daBoTheoLichSu(lan);
   return { tat, con: tat.filter((x) => !bo(x.u)) };
+}
+
+/** N499: chính mình bỏ theo dõi / Hoàn tác ở việc Vận hành — không đòi quyền sửa việc. Không còn quyền xem → `{ ok }`. */
+export function tuTheoDoi(p: Principal, taskId: number, them: boolean): ReturnType<typeof mgmtTaskDetail> | { ok: true } {
+  const t = docTask(taskId);
+  tuTheoDoiVh(p.userId, taskId, them, () => macDinhVh(t, []).tat.some((x) => x.u === p.userId));
+  try { return mgmtTaskDetail(p, taskId); } catch { return { ok: true }; }
+}
+/** N478 câu 20: chọn HV ở ô Liên quan → người theo dõi điền sẵn của việc tay: Head, GĐCN, GVCN, GVBM, TVV của HV (nhiều HV: hợp), trừ người giao. HV người gọi không xem được thì bỏ qua. */
+export function goiYTheoDoi(p: Principal, ids: readonly number[]): { id: number; ten: string }[] {
+  const ds = [...new Set(ids)].filter((x) => Number.isInteger(x) && x > 0).slice(0, TRAN_HV_LIEN_QUAN).filter((x) => can(boLopCu(p), PERMISSIONS.STUDENT_VIEW, { studentId: x }));
+  if (!ds.length) return [];
+  const hv = db().prepare(`SELECT s.consultant_user_id AS tvv, ${CN_EM('s.id')} AS cn, (SELECT json_group_array(class_id) FROM (SELECT class_id FROM enrollments WHERE student_id = s.id AND status = 'active' ORDER BY id DESC)) AS lop
+      FROM students s WHERE s.id IN (${DS_JSON}) ORDER BY s.id`).all(JSON.stringify(ds)) as { tvv: number | null; cn: number | null; lop: string }[];
+  const u = [...new Set(hv.flatMap((h) => { const lop = JSON.parse(h.lop) as number[]; return theoDoiMacDinh({ nhom: 'vi_pham', cn: h.cn, lop, gvcn: gvcnCuaLop(lop[0]), tvv: [h.tvv], tru: [p.userId] }).map((x) => x.u); }))].slice(0, TRAN_THEO_DOI);
+  const ten = new Map((db().prepare(`SELECT id, full_name AS ten FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify(u)) as { id: number; ten: string }[]).map((r) => [r.id, r.ten]));
+  return u.flatMap((id) => (ten.has(id) ? [{ id, ten: ten.get(id)! }] : []));
 }
 
 /** N287 ④: việc chính trực tiếp của một việc tay — chỉ loại có danh sách theo dõi riêng (việc tay, việc có khối giao, SOS); loại khác (Case…) → []. */

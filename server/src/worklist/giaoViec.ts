@@ -765,14 +765,16 @@ export function nguoiCuaChinh(ds: readonly Chinh[]): Map<string, CuaChinh> {
   for (const c of ds) {
     const k = `${c.loai}:${c.id}`;
     if (ra.has(k) || c.loai === 'sos' || c.loai === 'van_hanh') continue;
-    const dong = db().prepare(`SELECT u.id, u.full_name AS ten FROM viec_theo_doi t JOIN users u ON u.id = t.user_id WHERE t.loai = ? AND t.ref_id = ? AND t.nguon != 'qua_han' ORDER BY t.id`).all(c.loai, c.id) as NguoiViecChinh[];
-    let giu: number[] = [], md: number[] = [], mo = true;
-    if (c.loai.startsWith('k:')) giu = [(db().prepare('SELECT phu_trach_id AS u FROM viec_khoa WHERE id = ?').get(c.id) as { u: number | null } | undefined)?.u ?? 0].filter(Boolean);
-    else try { const v = docViec(c.loai as LoaiGiao, c.id); giu = v.phuTrach; md = themMacDinh(v); mo = v.mo; } catch { continue; }   // việc chính không còn
-    ra.set(k, { mo, giu: giu[0] ?? null, ds: [...giu.map((id) => ({ id, ten: null })), ...dong, ...md.map((id) => ({ id, ten: null }))] });
+    if (c.loai.startsWith('k:')) {
+      const giu = (db().prepare('SELECT phu_trach_id AS u FROM viec_khoa WHERE id = ?').get(c.id) as { u: number | null } | undefined)?.u ?? null;
+      ra.set(k, { mo: true, giu, ds: [...(giu ? [{ id: giu, ten: null }] : []), ...dongTd(c.loai, c.id)] });
+    } else try { const v = docViec(c.loai as LoaiGiao, c.id); ra.set(k, { mo: v.mo, giu: v.phuTrach[0] ?? null, ds: nguoiVaTheoDoi(v) }); } catch { /* việc chính không còn */ }
   }
   return ra;
 }
+const dongTd = (loai: string, id: number) => db().prepare(`SELECT u.id, u.full_name AS ten FROM viec_theo_doi t JOIN users u ON u.id = t.user_id WHERE t.loai = ? AND t.ref_id = ? AND t.nguon != 'qua_han' ORDER BY t.id`).all(loai, id) as NguoiViecChinh[];
+/** Người giữ + người theo dõi (dòng, mặc định) của việc chính có khối giao đã đọc. */
+export const nguoiVaTheoDoi = (v: Viec): NguoiViecChinh[] => [...v.phuTrach.map((id) => ({ id, ten: null })), ...dongTd(v.loai, v.id), ...themMacDinh(v).map((id) => ({ id, ten: null }))];
 /** Người giữ + người theo dõi của việc chính SOS đã đọc (0 câu). */
 export const nguoiCuaCha = (c: ChaSos): NguoiViecChinh[] => [...(c.phuTrach ? [c.phuTrach] : []), ...c.theoDoi];
 /** Người của việc chính thêm vào ô Theo dõi của việc con: chỉ tên (`nguon: 'viec_chinh'`), không nhãn vai (N496 ④); bỏ người đã có, đang làm việc con (`tru`), đã tự bỏ. Không ghi dòng, không cấp quyền. */
@@ -1162,21 +1164,39 @@ export function themTheoDoi(p: Principal, loai: LoaiGiao, id: number, body: { us
   return traKhoi();
 }
 
+/** TRONG tx: xoá dòng theo dõi của `uid` + lịch sử + bản chụp để Hoàn tác thêm lại đúng nguồn. Không có dòng → false. */
+function boDongTheoDoi(loai: LoaiTheoDoi, id: number, uid: number, boi: number): boolean {
+  const g = new GhiDao(db());
+  g.xoa('viec_theo_doi', 'loai = ? AND ref_id = ? AND user_id = ?', loai, id, uid);
+  if (!db().prepare('DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ?').run(loai, id, uid).changes) return false;
+  ghiLan(loai, id, 'theo_doi', uid, null, boi);
+  luuGhiDao(db(), { ...GD_BO_TD(loai, uid), id, nguoi: boi, ghi: g });
+  return true;
+}
+/**
+ * N499: ai cũng TỰ bỏ theo dõi được ở việc Vận hành, kể cả người mặc định của việc chính tuyến (`macDinh`: không dòng → chỉ lịch sử); `them` = Hoàn tác lần chính mình
+ * vừa bỏ (`vuaBo`). Bỏ / thêm người khác đi đường sửa việc, quyền như cũ (`editMgmtTask`).
+ */
+export function tuTheoDoiVh(uid: number, id: number, them: boolean, macDinh: () => boolean): void {
+  if (!them) return void tx(() => { if (!boDongTheoDoi('van_hanh', id, uid, uid) && macDinh()) ghiLan('van_hanh', id, 'theo_doi', uid, null, uid); });
+  if (db().prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?`).get(id, uid)) return;   // bấm Hoàn tác hai lần
+  const cu = vuaBo('van_hanh', id, [uid], uid).get(uid);
+  if (!cu) throw forbidden('Chỉ người phụ trách, người giao, Head hoặc CX thêm được người theo dõi.');
+  tx(() => {
+    if (cu.gd !== null || !macDinh()) db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('van_hanh', ?, ?, ?, ?, ?)`).run(id, uid, cu.nguon, cu.them_boi, cu.luc);
+    ghiLan('van_hanh', id, 'theo_doi', null, uid, uid);
+    if (cu.gd !== null) db().prepare('UPDATE ghi_dao SET dao_luc = ?, dao_boi = ? WHERE id = ?').run(nowIso(), uid, cu.gd);
+  });
+}
 /** Bỏ một người theo dõi — tự bỏ (ai cũng được), người khác: như thêm. */
 export function boTheoDoi(p: Principal, loai: LoaiGiao, id: number, uid: number): KhoiGiaoViec | { ok: true } {
   const v = docViec(loai, id);
   if (uid !== p.userId) requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi (tự bỏ theo dõi chính mình giữ đường cũ)
   if (uid !== p.userId && !coTheSuaTheoDoi(p, v)) throw forbidden('Chỉ người phụ trách, người giao, Head hoặc CX bỏ được người theo dõi khác.');
   tx(() => {
-    const g = new GhiDao(db());
-    g.xoa('viec_theo_doi', 'loai = ? AND ref_id = ? AND user_id = ?', loai, id, uid);
-    if (db().prepare('DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ?').run(loai, id, uid).changes) {
-      ghiLan(loai, id, 'theo_doi', uid, null, p.userId);
-      luuGhiDao(db(), { ...GD_BO_TD(loai, uid), id, nguoi: p.userId, ghi: g });   // để Hoàn tác thêm lại đúng nguồn
-    } else if (macDinhCua(v, undefined, true).some((x) => x.u === uid)) {
-      if (v.mo) damBaoDong(loai, id);   // N494 ②: việc khung chưa có dòng — lịch sử "bỏ" phải theo dòng của đợt này (giao sau đó không dọn mất)
-      ghiLan(loai, id, 'theo_doi', uid, null, p.userId);   // PTA 28/11 (a): bỏ người theo dõi MẶC ĐỊNH (không dòng) — lịch sử "bỏ" là điều kiện ẩn; Hoàn tác thêm lại thành dòng `tay`
-    }
+    if (boDongTheoDoi(loai, id, uid, p.userId) || !macDinhCua(v, undefined, true).some((x) => x.u === uid)) return;
+    if (v.mo) damBaoDong(loai, id);   // N494 ②: việc khung chưa có dòng — lịch sử "bỏ" phải theo dòng của đợt này (giao sau đó không dọn mất)
+    ghiLan(loai, id, 'theo_doi', uid, null, p.userId);   // PTA 28/11 (a): bỏ người theo dõi MẶC ĐỊNH (không dòng) — lịch sử "bỏ" là điều kiện ẩn
   });
   /* Tự bỏ theo dõi mà không còn quyền xem việc → không trả khối (tránh 403 ngay sau thao tác thành công). */
   try { return xemGiaoViec(p, loai, id); } catch { return { ok: true }; }

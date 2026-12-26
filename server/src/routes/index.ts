@@ -3368,6 +3368,9 @@ api.delete('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
   return xoaBanGiao(principalOf(req), loai, pInt(req, 'id'));
 }));
 /* { userIds: số[] } — thêm người theo dõi. DELETE …/theo-doi/:userId — bỏ (tự bỏ: ai cũng được). */
+/* N499: việc Vận hành — chỉ chính mình bỏ / Hoàn tác (người khác: PATCH /mgmt-tasks/:id, quyền như cũ). */
+api.post('/mgmt-tasks/:id/tu-theo-doi', requireAuth, wrap((req) => { maybeSimulateSaveFailure(); return mgmtSvc.tuTheoDoi(principalOf(req), pInt(req, 'id'), true); }));
+api.delete('/mgmt-tasks/:id/tu-theo-doi', requireAuth, wrap((req) => { maybeSimulateSaveFailure(); return mgmtSvc.tuTheoDoi(principalOf(req), pInt(req, 'id'), false); }));
 api.post('/giao-viec/:loai/:id/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const p = principalOf(req), loai = giaoViecSvc.docLoai(req.params.loai), id = pInt(req, 'id');
@@ -4085,6 +4088,7 @@ api.get('/mgmt-tasks', requireAuth, wrap((req) => mgmtSvc.listMgmtTasks(principa
 
 /* VH-1 (N59): nhóm tự đặt — Head / Quản trị / CX (phạm vi chi nhánh). ĐẶT TRƯỚC `/mgmt-tasks/:id`. */
 api.get('/mgmt-tasks/nhom', requireAuth, wrap((req) => mgmtSvc.listNhom(principalOf(req), qInt(req, 'branchId'), qStr(req, 'dem') === '1')));   // `dem` (N427): Quản trị › Hạng mục
+api.get('/mgmt-tasks/theo-doi-goi-y', requireAuth, wrap((req) => mgmtSvc.goiYTheoDoi(principalOf(req), (qStr(req, 'hv') ?? '').split(',').map(Number))));   // N478 câu 20: trước `/:id`
 api.post('/mgmt-tasks/nhom', requireAuth, wrap((req) => {
   const b = req.body ?? {};
   return mgmtSvc.taoNhom(principalOf(req), { ten: b.ten, branchId: b.branchId ? Number(b.branchId) : null, hangMuc: b.hangMuc });

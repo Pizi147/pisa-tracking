@@ -167,6 +167,41 @@ export async function runPrDot39dTests(t: any) {
     }
   }));
 
+  check('39D-10 · N499: ở việc Vận hành ai cũng tự bỏ theo dõi được (người thêm tay, người mặc định của việc chính tuyến), bỏ rồi không tự vào lại, có Hoàn tác về đúng như cũ; bỏ hộ người khác vẫn đòi quyền', thu(() => {
+    const [a, c] = [P.coreTeacher, P.subjectTeacher];
+    const viec = mt.createMgmtTask(P.mbManager, { title: 'Tự bỏ 39d', assigneeUserId: a.userId, theoDoiIds: [c.userId], due: t.TODAY, idempotencyKey: '39d-tu-bo' });
+    const td = (id: number) => { xoaNho(); return mt.mgmtTaskDetail(P.admin, id).theoDoi as any[]; };
+    const n0 = dongTd(), dong = () => one(`SELECT nguon, them_boi, luc FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?`, viec.id, c.userId), cu = dong();
+    assert(ma(() => mt.tuTheoDoi(P.lrTeacher, viec.id, true)) === 403, 'chưa từng theo dõi mà tự thêm mình được');
+    mt.tuTheoDoi(c, viec.id, false);
+    assert(!td(viec.id).some((x) => x.id === c.userId) && !dong(), 'tự bỏ mà còn');
+    mt.tuTheoDoi(c, viec.id, true); mt.tuTheoDoi(c, viec.id, true);
+    assert(JSON.stringify(dong()) === JSON.stringify(cu) && dongTd() === n0, `Hoàn tác: ${JSON.stringify([cu, dong()])}`);
+    assert(ma(() => mt.editMgmtTask(c, viec.id, { theoDoiIds: [] })) === 403, 'người theo dõi bỏ hộ người khác được');
+    /* Người mặc định của việc chính tuyến: không có dòng. */
+    const vc = all(`SELECT id FROM tasks WHERE tuyen_loai IS NOT NULL AND tuyen_loai != 'ket_luan_ft' AND progress NOT IN ('done', 'stopped') ORDER BY id`).map((r) => ({ id: r.id, md: td(r.id).filter((x) => x.nguon === 'mac_dinh') })).find((x) => x.md.length);
+    assert(vc, 'seed: cần việc chính tuyến có người theo dõi mặc định');
+    const u = nguoi(vc!.md[0].id);
+    mt.tuTheoDoi(u, vc!.id, false);
+    assert(!td(vc!.id).some((x) => x.id === u.userId), 'người mặc định tự bỏ mà còn');
+    mt.tuTheoDoi(u, vc!.id, true);
+    assert(td(vc!.id).some((x) => x.id === u.userId && x.nguon === 'mac_dinh') && dongTd() === n0, 'Hoàn tác người mặc định phải về mặc định, không sinh dòng');
+  }));
+
+  check('39D-11 · N478 câu 20: chọn HV ở Liên quan → gợi ý Head, GĐCN, GVCN, GVBM, TVV của HV; nhiều HV lấy hợp; trừ người giao; HV không xem được thì không lộ ai', thu(() => {
+    const hv = one(`SELECT s.id, s.consultant_user_id AS tvv FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.code = 'MB FT 101' ORDER BY s.id LIMIT 1`);
+    const khac = one(`SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.branch_id = (SELECT branch_id FROM classes WHERE code = 'MB FT 101') AND c.code != 'MB FT 101' ORDER BY s.id LIMIT 1`);
+    const ids = (p: any, ds: number[]) => { xoaNho(); return mt.goiYTheoDoi(p, ds).map((x: any) => x.id) as number[]; };
+    const g = ids(P.admin, [hv.id]);
+    for (const u of [P.coreTeacher.userId, P.subjectTeacher.userId, P.mbManager.userId, ...(hv.tvv ? [hv.tvv] : [])]) assert(g.includes(u), `thiếu ${u}: ${g}`);
+    assert(!ids(P.coreTeacher, [hv.id]).includes(P.coreTeacher.userId), 'gồm cả người giao');
+    const hai = ids(P.admin, [hv.id, khac.id]);
+    assert(new Set(hai).size === hai.length && g.every((u) => hai.includes(u)) && hai.length <= 20, `hợp hai HV: ${hai}`);
+    const hvCp = one(`SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.branch_id != (SELECT branch_id FROM classes WHERE code = 'MB FT 101') ORDER BY s.id LIMIT 1`);
+    assert(ids(P.coreTeacher, [hvCp.id]).length === 0, 'HV chi nhánh khác mà vẫn lộ người');
+    const n0 = dongTd(); ids(P.admin, [hv.id]); assert(dongTd() === n0, 'gợi ý không được ghi');
+  }));
+
   /** Mỗi loại việc khung máy sinh có việc đang mở chưa giao ai (seed). */
   const khungMo = () => (['buoc_tiep', 'thi_that', 'ban_giao', 'ban_giao_mon', 'ban_giao_gv', 'bo_sung_ho_so', 'chot_lo_trinh', 'xep_lich_mt'] as const).flatMap((loai) => {
     const ids: Record<string, string> = { buoc_tiep: 'SELECT id FROM learning_cycles', thi_that: 'SELECT id FROM learning_cycles', ban_giao: 'SELECT DISTINCT lop_nguon_id AS id FROM lenh_chuyen_lop', ban_giao_mon: 'SELECT id FROM viec_ban_giao_mon',
