@@ -9,7 +9,7 @@
  *     Môn bỏ: dòng phân công kết thúc, trừ khi lượt cũ còn ô chưa chấm / Case mở ở môn đó (`monGopConCanMany`).
  * `keHoachDoiMon` chỉ đọc (hộp xác nhận); `apDoiMon` ghi — gọi trong `tx` của nơi gọi.
  */
-import { MON_GOP, boMonTheoLuot, docBoMonLuot, type SlotPhanCong } from '../../../shared/domain/index.ts';
+import { MON_GOP, boMonTheoLuot, docBoMonLuot, khongChiaMon, type SlotPhanCong } from '../../../shared/domain/index.ts';
 import { ghiPhanCong } from '../classes/classes.ts';
 import { traVeGiu } from '../cases/hanChuyenLop.ts';
 import { capNhatConOCho } from '../fasttrack/conOCho.ts';
@@ -92,7 +92,8 @@ function chiTiet(conn: any, code: string, moi: readonly string[], tc: TuyChon = 
     let thieu = false;
     for (const k of moi.filter((x) => !cu.includes(x))) {
       if (gv.has(k)) continue;                                     // đã có dòng môn này (dòng cũ còn giữ)
-      const u = gvCua(k, cu, gv);
+      const core = khongChiaMon(code, moi) ? active.filter((r) => r.is_core) : [];   // chương trình về 0 môn: GVCN nhận ô Tổng hợp (như `moRongPhanCong`)
+      const u = core.length === 1 ? core[0].user_id : gvCua(k, cu, gv);
       if (u == null) thieu = true; else them.push({ userId: u, skill: k, isCore: false });
     }
     if (thieu && !chiThuTu) lopChonLaiGv += 1;

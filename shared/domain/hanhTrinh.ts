@@ -350,7 +350,7 @@ export function chuoiDiem(
     let phan: (string | null)[];
     if (cheDo === 'ratio') {
       const cauDung = d.tong ? ` (${d.gt}/${d.tong})` : '';
-      phan = [nhan, `${chu}${cauDung}`, d.chuaDat ? t('Chưa đạt — ngưỡng {pt}%', { pt: Math.round((d.nguong ?? RATIO_PASS_THRESHOLD) * 100) }) : t('Đạt')];
+      phan = [nhan, `${chu}${cauDung}`, d.nguong === 0 ? null : d.chuaDat ? t('Chưa đạt — ngưỡng {pt}%', { pt: Math.round((d.nguong ?? RATIO_PASS_THRESHOLD) * 100) }) : t('Đạt')];
     } else {
       const ky = d.kyVong != null ? (d.chuaDat ? t('dưới kỳ vọng {kv}', { kv: fmtBand(d.kyVong) }) : t('kỳ vọng {kv}', { kv: fmtBand(d.kyVong) })) : null;
       phan = [nhan, chu, ky];

@@ -138,6 +138,6 @@ export function nhanHanhDongNhatKy(ma: string): string {
 
 /** OV-11b (QT-5): đối tượng "PET · reading_writing" (mã môn thô, ghi ở đường điểm lớp thường) → "PET · R+W"; nhãn khác giữ nguyên. */
 export function nhanDoiTuongNhatKy(nhan: string): string {
-  const m = /^(\S+) · ([a-z][a-z0-9_]*)$/.exec(nhan);
+  const m = /^(\S+) · ([a-z][a-z0-9_]*|m:.+)$/.exec(nhan);
   return m ? `${m[1]} · ${tenMonNgan(m[1], m[2])}` : nhan;
 }

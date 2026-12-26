@@ -271,7 +271,7 @@ function truongLop(r: DongNk, ct: string | null): { nguon: string | null; lyDo: 
       }
       const theoO = (ds: unknown) => {
         const m = new Map<string, string[]>();
-        for (const x of Array.isArray(ds) ? ds : []) { const [o, u] = String(x).split(':'); m.set(o, [...(m.get(o) ?? []), `@${u}`]); }
+        for (const x of Array.isArray(ds) ? ds : []) { const [, o = String(x), u] = /^(.*):([^:]*)$/s.exec(String(x)) ?? []; m.set(o, [...(m.get(o) ?? []), `@${u}`]); }
         return m;
       };
       const cu = theoO(b.truoc ?? f.truoc), moi = theoO(f.sau);

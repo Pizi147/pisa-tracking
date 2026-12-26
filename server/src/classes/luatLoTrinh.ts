@@ -424,10 +424,12 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
    * GVCN gửi `mucTieu` thẳng qua API lúc FT → FT mở lộ trình mới thì BỎ QUA — giữ target cũ như giao diện.
    */
   const mucTieu = luat.canMucTieu || can(p, PERMISSIONS.CYCLE_EDIT, { studentId: d.sid }) ? d.mucTieu : undefined;
-  /* Đợt 50a: rời lớp không có Test → bài "Test" chưa điểm nào của lớp đó huỷ (bài của riêng lớp, lớp mới không có); bài đã có điểm ở lại lớp cũ. */
+  /* Đợt 50a: rời lớp không có Test → bài "Test" chưa điểm nào của lớp đó huỷ (bài của riêng lớp, lớp mới không có); bài đã có điểm ở lại lớp cũ.
+     Bài còn chờ điểm từ tuần test TRƯỚC tuần chuyển (đã làm) cũng ở lại cho GV lớp cũ chấm (N71, cùng điều kiện `diTheo` dưới). */
   if (khongCoTest(enr)) {
-    huyLuotChuaDiem(p.userId, (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.class_id = ? AND a.kind = 'checkpoint' AND a.status = 'planned' AND NOT ${CO_DIEM_SQL('a')}`)
-      .all(d.sid, enr.class_id) as any[]).map((r) => r.id as number), 'Chuyển lớp');
+    huyLuotChuaDiem(p.userId, (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.class_id = ? AND a.kind = 'checkpoint' AND a.status = 'planned' AND NOT ${CO_DIEM_SQL('a')}
+        AND NOT COALESCE(${O_CHO_TU_SQL} < ?, 0)`)
+      .all(d.sid, enr.class_id, mondayOf(d.ngay)) as any[]).map((r) => r.id as number), 'Chuyển lớp');
   }
   let tg = doiTg(null, null);
   /* OV-13m ("Điểm khi chuyển", chủ SP 15/10): lộ trình ĐÃ XONG (có kết quả thi, Bước tiếp = Lộ trình mới) → đóng hẳn, mở lộ trình MỚI ở lớp đích, điểm cũ ở lại;

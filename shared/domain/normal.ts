@@ -98,15 +98,17 @@ export const nhanBai = (khoa: string): string => {
 /**
  * Thứ tự lượt trong MỘT lộ trình: lớp thường Progress → Final → MT0 theo LOẠI (attempt_no chỉ là thứ tự tạo — Final tự tạo khi vào lớp
  * có thể mang số nhỏ hơn Progress xếp sau); cùng hạng (Mock FT) theo attempt_no. Dùng làm hàm so sánh của `sort`.
+ * Đợt 50a: lớp đổi giữa chương trình có và không có Test → bài "Test" (số từ 101) so với Progress / Final theo `id` (thứ tự tạo), không theo số.
  */
 export const hangLuot = (kind: string | null | undefined): number => (kind === 'progress' ? 1 : kind === 'final' ? 2 : kind === 'mt0' ? 3 : 0);
-export const soThuTuLuot = (a: { kind: string; attempt_no: number }, b: { kind: string; attempt_no: number }): number =>
-  (hangLuot(a.kind) && hangLuot(b.kind) && hangLuot(a.kind) !== hangLuot(b.kind) ? hangLuot(a.kind) - hangLuot(b.kind) : a.attempt_no - b.attempt_no);
+export const soThuTuLuot = (a: { kind: string; attempt_no: number; id?: number }, b: { kind: string; attempt_no: number; id?: number }): number =>
+  (a.id && b.id && laBaiTest(a.kind, a.attempt_no) !== laBaiTest(b.kind, b.attempt_no) ? a.id - b.id
+    : hangLuot(a.kind) && hangLuot(b.kind) && hangLuot(a.kind) !== hangLuot(b.kind) ? hangLuot(a.kind) - hangLuot(b.kind) : a.attempt_no - b.attempt_no);
 /**
  * "Mới nhất trước" cho kết quả gần nhất: `soThuTuLuot` đảo dấu (lớp thường Final trước Progress dù số nhỏ hơn; FT theo attempt_no như cũ).
  * MT0 (attempt_no 0) vẫn ở CUỐI như trước — MT0 không là kết quả gần nhất (PR-MT0).
  */
-export const moiNhatTruoc = (a: { kind: string; attempt_no: number }, b: { kind: string; attempt_no: number }): number =>
+export const moiNhatTruoc = (a: { kind: string; attempt_no: number; id?: number }, b: { kind: string; attempt_no: number; id?: number }): number =>
   Number(a.kind === 'mt0') - Number(b.kind === 'mt0') || soThuTuLuot(b, a);
 /** Tên LOẠI bài không kèm số ("Checkpoint", "Progress Test"); bài của lớp không có Test → "Test" (Đợt 50a). undefined = loại lạ. */
 export const tenLoaiBai = (kind: string, no: number | null | undefined): string | undefined => (laBaiTest(kind, no) ? 'Test' : ATTEMPT_KIND_SHORT[kind as AttemptKind]);

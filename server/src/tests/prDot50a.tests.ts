@@ -487,4 +487,110 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     migratePrDot50a(conn, b); assert(!b.length, `lần hai ${b}`);
     bang(dem(), truoc, 'số dòng'); assert(!one('SELECT 1 x FROM programmes WHERE bao_cao_ph_tu IS NOT NULL'), 'ghi dòng');
   }));
+  /* ---------------------------------------------------------------- 50a-8 · rà trước khi ghép */
+  const thongTinLop: any = await import('../classes/thongTinLop.ts');
+  const lichSu: any = await import('../platform/lichSu.ts');
+  const moViec: any = await import('../worklist/moViec.ts');
+  const giaoViec: any = await import('../worklist/giaoViec.ts');
+  const doiCham: any = await import('../worklist/doiNguoiCham.ts');
+  const khacGv = (id: number) => one(`SELECT DISTINCT ta.user_id AS id FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id JOIN classes c ON c.id = ta.class_id
+    JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' AND ur.branch_id = c.branch_id
+    WHERE c.branch_id = ? AND ta.status = 'active' AND u.status = 'active' AND ta.user_id != ? ORDER BY ta.user_id LIMIT 1`, MB, id).id as number;
+  const doiMon: any = await import('../platform/doiMonCt.ts');
+  const tongKet: any = await import('../loTrinh/tongKet.ts');
+  const lopSang = (lop: number, code: string) => { voiXacNhan(() => thongTinLop.capNhatThongTinLop(P.mbManager, lop, { programmeCode: code })); xoaNho(); clearScoringModeCache(); };
+  check('50a-8 · chữ môn tự đặt đi vào khoá có dấu ":": hồ sơ HV (tuần vắng cũ), Lịch sử phân công, mở việc và cờ Khẩn của Bàn giao môn, Nhật ký', thu(() => {
+    const { lop, hv } = lopToan(1);
+    const a = xep(lop, hv[0], 'cp101');
+    conn.prepare(`INSERT INTO attempt_schedule_history (attempt_id, action, field, old_value, created_at) VALUES (?, 'skill_week_moved_absence', 'm:Toán', 'W1 SEP 2026', ?)`).run(a, `${TODAY}T00:00:00Z`);
+    conn.prepare(`UPDATE attempt_skills SET absence_move_count = 1 WHERE attempt_id = ? AND skill = 'm:Toán'`).run(a);
+    xoaNho();
+    bang(profile.studentProfile(P.admin, hv[0]).attempts.find((x: any) => x.id === a).vangCu, { 'm:Toán': 'W1 SEP 2026' }, 'tuần vắng cũ');
+    xoaNho();
+    const ls = chuoi(lichSu.lichSu(P.admin, { loai: 'lop', id: lop }));
+    assert(/"Toán"/.test(ls) && !/"ten":"m"/.test(ls), `Lịch sử phân công: ${/.{80}"ten":"m".{80}/.exec(ls)?.[0] ?? 'thiếu Toán'}`);
+    conn.prepare(`INSERT INTO viec_ban_giao_mon (lop_id, mon, tao_luc) VALUES (?, 'm:Toán', ?)`).run(lop, `${TODAY}T00:00:00Z`);
+    const it = { key: `ban_giao_mon:${lop}:m:Toán,listening`, group: 'ban_giao', khungViec: { loai: 'ban_giao_mon', id: null } } as any;
+    xoaNho(); giaoViec.ganKhan([it]);
+    assert(it.khungViec.id != null, 'cờ Khẩn không tìm thấy dòng Bàn giao môn Toán');
+    xoaNho(); assert(moViec.moViecTheoKhoa(P.mbManager, `ban_giao_mon:${lop}:m:Toán`).khungViec.id === it.khungViec.id, 'mở việc Bàn giao môn Toán');
+    assert(d.nhanDoiTuongNhatKy('TOAN · m:Toán') === 'TOAN · Toán', d.nhanDoiTuongNhatKy('TOAN · m:Toán'));
+  }));
+  check('50a-8 · đổi người chấm: môn tự đặt và ô Tổng hợp của lớp 0 môn đổi được như môn chuẩn', thu(() => {
+    const GV2 = khacGv(GV1);
+    for (const [code, mon, skills] of [['TOAN', 'm:Toán', ['Toán']], ['VAN9', 'tong_hop', []]] as const) {
+      taoCt({ code, skills });
+      const lop = taoLop(code, '01', 4, [{ userId: GV1, skill: null, isCore: true }, ...(code === 'TOAN' ? [{ userId: GV1, skill: mon, isCore: false }] : [])]).id;
+      const hv = themHv(lop, `Thử ${code}`);
+      keHoach.xepMoiThuong(P.mbManager, { classId: lop, studentId: hv, kind: 'cp101', tuan: { [mon]: TUAN(-1) }, force: true });
+      conn.prepare('UPDATE teacher_assignments SET effective_from = ? WHERE class_id = ?').run(addDays(T2, -28), lop);
+      conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND skill = ?`).run(T2, lop, mon);
+      conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?, ?, ?, 0, ?, 'active', ?)`).run(GV2, lop, mon, T2, `${TODAY}T00:00:00Z`);
+      xoaNho();
+      const e = loi(() => doiCham.doiNguoiCham(P.mbManager, { classId: lop, kn: mon, tuan: addDays(T2, -7), theoDangDay: true, nguoiGiu: GV1 }));
+      assert(!e, `${mon}: ${e?.message}`);
+    }
+  }));
+  check('50a-8 · chương trình / lớp về 0 môn: GVCN tự nhận ô Tổng hợp như lúc tạo lớp, chấm được bài', thu(() => {
+    const phanCong = (lop: number) => all(`SELECT user_id u, skill, is_core c FROM teacher_assignments WHERE class_id = ? AND status = 'active' ORDER BY is_core DESC, skill`, lop);
+    const { lop, hv } = lopToan(1);
+    const kh = doiMon.keHoachDoiMon(conn, 'TOAN', ['tong_hop']);
+    assert(kh.lopChonLaiGv === 0, `hộp hỏi báo chọn lại GV: ${chuoi(kh)}`);
+    voiXacNhan(() => sysconfig.saveProgramme(P.admin, { code: 'TOAN', name: 'Toán tư duy', skills: [] })); xoaNho(); clearScoringModeCache();
+    bang(phanCong(lop), [{ u: GV1, skill: null, c: 1 }, { u: GV1, skill: 'tong_hop', c: 0 }], 'chương trình bỏ hết môn');
+    const a = keHoach.xepMoiThuong(P.mbManager, { classId: lop, studentId: hv[0], kind: 'cp101', tuan: { tong_hop: TUAN() } }).id; xoaNho();
+    regular.saveRegularScore(loadPrincipal(GV1), a, 'tong_hop', { score: 7, total: 10 }, TODAY);
+    taoCt({ code: 'BE2', name: 'Có môn', skills: ['listening'] });
+    const lop2 = taoLop('BE2', '07', 2, [{ userId: GV1, skill: null, isCore: true }, { userId: GV1, skill: 'listening', isCore: false }]).id;
+    taoCt({ code: 'KHONG', name: 'Không môn', skills: [] });
+    lopSang(lop2, 'KHONG');
+    bang(phanCong(lop2), [{ u: GV1, skill: null, c: 1 }, { u: GV1, skill: 'tong_hop', c: 0 }], 'lớp sang chương trình 0 môn');
+  }));
+  check('50a-8 · lớp không Test đổi sang chương trình có Test: bài cũ (đã / chưa chấm) giữ môn cũ, chấm tiếp được; kết quả gần nhất là bài xếp sau', thu(() => {
+    const { lop, hv } = lopToan(2);
+    const [a, b] = [xep(lop, hv[0], 'cp101'), xep(lop, hv[1], 'cp101')];
+    cham(a, { 'm:Toán': [5, 25] });
+    lopSang(lop, 'BE');
+    const tt = (id: number) => one('SELECT status s, bo_mon m FROM assessment_attempts WHERE id = ?', id);
+    for (const id of [a, b]) bang([tt(id).s, JSON.parse(tt(id).m ?? 'null')], ['planned', MON], 'bài cũ');
+    cham(a, { listening: [20, 25] }); cham(b, { 'm:Toán': [20, 25], listening: [20, 25] });
+    let st = standing.standingFor([hv[0]]).get(hv[0]);
+    assert(st.attemptId === a && st.scored === 2 && st.required === 2, chuoi(st).slice(0, 400));
+    regular.planRegularTests(P.mbManager, lop, { studentIds: [hv[0]], kinds: ['progress'] }); xoaNho();
+    const pg = one(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'progress'`, hv[0]).id;
+    cham(pg, { listening: [20, 25], reading: [20, 25] });
+    st = standing.standingFor([hv[0]]).get(hv[0]);
+    assert(st.attemptId === pg, `kết quả gần nhất vẫn là ${st.attemptLabel}`);
+    const hs = profile.studentProfile(P.admin, hv[0]);
+    const gn = d.ketQuaTestGanNhat(hs.attempts);   // không truyền hôm nay: bài Progress nằm ở tuần sau
+    assert(gn?.attemptId === pg, `hồ sơ HV: ${chuoi(gn)}`);
+  }));
+  check('50a-8 · lớp có Test đổi sang không Test: bài Progress đang chờ giữ đủ môn cũ, vẫn chấm được', thu(() => {
+    taoCt();
+    taoCt({ code: 'BE2', name: 'Có Test', skills: ['listening', 'reading'], weeks: 10, lapMoiTuan: null, progressWeek: 5, finalWeek: 10, nguongDat: 70 });
+    const lop = taoLop('BE2', '08', 2, [{ userId: GV1, skill: null, isCore: true }, { userId: GV1, skill: 'listening', isCore: false }]).id;
+    const hv = themHv(lop, 'Thử đổi 1');
+    const pg = one(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'progress' AND status = 'planned'`, hv).id;
+    lopSang(lop, 'TOAN');
+    cham(pg, { listening: [20, 25], reading: [10, 25] });
+    assert(regular.regularResultOf(pg).complete, chuoi(regular.regularResultOf(pg)));
+  }));
+  check('50a-8 · chuyển lớp: bài Test tuần trước chưa chấm (đã thi) ở lại lớp cũ cho GV chấm (N71), tuần này và sau mới huỷ', thu(() => {
+    const { lop, hv } = lopToan(2);
+    const [cu, moi] = [xep(lop, hv[0], 'cp101', -1, { force: true }), xep(lop, hv[0], 'cp102', 1)];
+    const cu2 = xep(lop, hv[1], 'cp101', -1, { force: true });
+    const { lop: lop2 } = lopToan(0, '02');
+    for (const [sid, to] of [[hv[0], classId('MB BE 08')], [hv[1], lop2]]) { luat.apDungMotDong(P.admin, { sid, toClassId: to, boiCanh: 'giua-khoa', ngay: TODAY, lyDo: 'thử', nhieu: false }); xoaNho(); }
+    bang([cu, moi, cu2].map((id) => one('SELECT status s, class_id c FROM assessment_attempts WHERE id = ?', id)), [{ s: 'planned', c: lop }, { s: 'cancelled', c: lop }, { s: 'planned', c: lop }], 'bài');
+    const v = mywork.myWork(P.mbManager, { nguoi: 'tat-ca' }).items.filter((x: any) => x.classId === lop && x.group === 'score');
+    assert(v.reduce((n: number, x: any) => n + x.count, 0) === 2, `việc chấm của lớp cũ: ${chuoi(v).slice(0, 400)}`);
+  }));
+  check('50a-8 · không chữ "Đạt" ở hành trình, không màu đạt ở Các lộ trình khi chương trình không xét đạt', thu(() => {
+    const { lop, hv } = lopToan(1);
+    cham(xep(lop, hv[0], 'cp101'), { 'm:Toán': [5, 25], listening: [5, 25] });
+    const m = d.chuoiDiem([{ gt: 5, tong: 25, chuaDat: false, nguong: 0, attemptNo: 101, kind: 'checkpoint' }], 'ratio', false)[0];
+    assert(m.title === 'Test · 20% (5/25)', m.title);
+    assert(d.chuoiDiem([{ gt: 20, tong: 25, chuaDat: false, nguong: 0.7 }], 'ratio', false)[0].title === '80% (20/25) · Đạt', 'lớp 70 %');
+    bang(tongKet.cacLoTrinh(P.admin, hv[0])[0].ketQua, { chinh: '20%', tone: 'muted' }, 'Các lộ trình');
+  }));
 }

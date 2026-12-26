@@ -149,7 +149,7 @@ function moViecGoc(p: Principal, khoa: string): Dong {
   }
   /* PR-38c ([XM] PR-38b): Bàn giao môn `ban_giao_mon:{lớp}:{môn,…}` — cùng cổng `moBanGiaoMon` (đọc được bàn giao lớp nguồn); khung theo môn đầu
      (như web `khungCua`), chưa có dòng khung → id null, panel tạo khi mở. Một câu đọc khung + một câu lớp. */
-  const bgm = /^ban_giao_mon:(\d+):([a-z0-9_]+(?:,[a-z0-9_]+)*)$/.exec(khoa);
+  const bgm = /^ban_giao_mon:(\d+):((?:m:[^,:|"]+|[a-z0-9_]+)(?:,(?:m:[^,:|"]+|[a-z0-9_]+))*)$/.exec(khoa);
   if (bgm) {
     const lop = Number(bgm[1]);
     if (!quyenBanGiao(p, { lop_nguon_id: lop }).doNguon) throw forbidden('Bàn giao của lớp này ngoài phạm vi của bạn.');

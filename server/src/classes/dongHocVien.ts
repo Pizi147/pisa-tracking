@@ -64,7 +64,7 @@ export function nhapDiemTheoEm(p: Principal, classIds: readonly number[], homNay
       if (c.overdue && c.deadline && (!x.hanQua || c.deadline < x.hanQua)) x.hanQua = c.deadline;
     }
     /* Đợt = lượt còn nợ SỚM NHẤT (như bảng lớp đọc timeline từ đầu). */
-    const luot = { kind: a.kind as string, attempt_no: a.attemptNo as number };
+    const luot = { id: a.id as number, kind: a.kind as string, attempt_no: a.attemptNo as number };
     if (!x.thuTu || soThuTuLuot(luot, x.thuTu) < 0) { x.thuTu = luot; x.dot = a.kind === 'mock' ? `MT${a.attemptNo}` : tenLoaiBai(a.kind, a.attemptNo) ?? a.kind; }
     out.set(a.studentId, x);
   }

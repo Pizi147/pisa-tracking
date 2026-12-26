@@ -2836,8 +2836,7 @@ export function ganKhan(items: WorkItem[]): void {
     const id = new Map((db().prepare(`SELECT id, lop_id || ':' || mon AS k FROM viec_ban_giao_mon WHERE lop_id IN (SELECT value FROM json_each(?))`)
       .all(JSON.stringify(lop)) as { id: number; k: string }[]).map((r) => [r.k, r.id]));
     for (const it of thieu) {
-      const [, l, mon] = it.key.split(':');
-      const x = id.get(`${l}:${(mon ?? '').split(',')[0]}`);
+      const x = id.get(it.key.slice('ban_giao_mon:'.length).split(',')[0]);   // `<lớp>:<môn đầu>`; môn tự đặt có dấu ":"
       if (x) it.khungViec = { loai: 'ban_giao_mon', id: x };
     }
   }

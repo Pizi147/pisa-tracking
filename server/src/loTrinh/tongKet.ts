@@ -72,7 +72,7 @@ function ketQuaSong(c: any, attempts: any[], scores: Map<number, any[]>, lich: M
     if (laFt) {
       return { chinh: `MT${a.attempt_no} · ${t.overall !== null ? fmtBand(t.overall) : '—'}`, tone: t.sos && t.sos > 0 ? 'soon' : 'ok', phu: t.sos && t.sos > 0 ? `SOS ${t.sos}` : undefined };
     }
-    if (t.tyLeTong !== null) return { chinh: phanTram(t.tyLeTong), tone: t.tyLeTong >= nguong ? 'ok' : 'soon' };
+    if (t.tyLeTong !== null) return { chinh: phanTram(t.tyLeTong), tone: nguong === 0 ? 'muted' : t.tyLeTong >= nguong ? 'ok' : 'soon' };
   }
   return null;
 }
