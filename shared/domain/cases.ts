@@ -73,7 +73,7 @@ const KY_NANG_BAI: readonly string[] = CASE_CATEGORIES;
 /**
  * Đợt 50a: môn tự đặt (`m:<tên>`) nằm ngoài 10 chỗ của id cũ → id = (mã băm tên + 1) × 10¹² + lượt × 10 + 9; id cũ không đổi. Đọc ngược cần nhớ mã → tên trong
  * tiến trình: `baiId` tự nhớ lúc phát id, máy chủ nạp sẵn mọi chương trình (`allProgrammes`).
- * ponytail: 9.000 mã — hai tên trùng mã thì Quản trị phải đặt tên khác (`monTrungMa`, kiểm lúc lưu chương trình); cần nhiều hơn thì đổi id sang chuỗi.
+ * ponytail: 9.000 mã — hai tên trùng mã thì Quản trị phải đặt tên khác (`kiemMon` kiểm lúc lưu chương trình); cần nhiều hơn thì đổi id sang chuỗi.
  */
 const TEN_THEO_MA = new Map<number, string>();
 export const maMonRieng = (skill: string): number => [...skill].reduce((h, c) => (h * 131 + c.codePointAt(0)!) % 9000, 7);

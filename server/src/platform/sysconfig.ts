@@ -228,7 +228,7 @@ export function saveProgramme(p: Principal, input: {
     writeAudit({
       actorUserId: p.userId, action: 'programme_updated',
       entityType: 'programmes', entityLabel: code,
-      before: { nguongDat: had.nguong_dat, lapMoiTuan: had.lap_moi_tuan, ...(kqMon ? { mon: monCu } : {}) },
+      before: { nguongDat: had.nguong_dat, lapMoiTuan: had.lap_moi_tuan, ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: had.bao_cao_ph_tu ?? null } : {}), ...(kqMon ? { mon: monCu } : {}) },
       after: { name, weeks, scoring, status, nguongDat: nguong, lapMoiTuan: lap, ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: bcPhTu } : {}),
         ...(kqMon ? { mon: doiMon, lopDangChay: kqMon.lopDangChay, luotDoi: kqMon.luotDoi, luotGiu: kqMon.luotGiu, lopChonLaiGv: kqMon.lopChonLaiGv } : {}) },
     });
@@ -347,7 +347,7 @@ function taoChuongTrinh(p: Principal, code: string, input: Parameters<typeof sav
     ghiMon(conn, code, mon);
     for (const [k, w] of moc) conn.prepare('INSERT INTO programme_checkpoints (programme_code, kind, study_week) VALUES (?,?,?)').run(code, k, w);
     writeAudit({ actorUserId: p.userId, action: had ? 'programme_updated' : 'programme_created', entityType: 'programmes', entityLabel: code,
-      ...(had ? { before: { weeks: had.weeks, nguongDat: had.nguong_dat, lapMoiTuan: had.lap_moi_tuan } } : {}),
+      ...(had ? { before: { weeks: had.weeks, nguongDat: had.nguong_dat, lapMoiTuan: had.lap_moi_tuan, ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: had.bao_cao_ph_tu ?? null } : {}) } } : {}),
       after: { name, mon, weeks, lapMoiTuan: lap, nguongDat: khongTest ? 0 : pt, status, ...(bcPhTu !== (had?.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: bcPhTu } : {}) } });
     return { ok: true };
   });

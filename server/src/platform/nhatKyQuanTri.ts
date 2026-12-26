@@ -30,7 +30,7 @@ const tenTruong = (k: string): string => {
 };
 const TEN_TRUONG: Record<string, string> = {
   name: 'Tên', fullName: 'Họ tên', email: 'Email', phone: 'Số điện thoại', title: 'Chức danh', diaChi: 'Địa chỉ', soDienThoai: 'Số điện thoại',
-  status: 'Trạng thái', weeks: 'Số tuần', scoringMode: 'Cách chấm', nguongDat: 'Đạt từ', lapMoiTuan: 'Checkpoint mỗi', lichMt: 'Lịch MT', roles: 'Vai trò', skills: 'Kỹ năng',
+  status: 'Trạng thái', weeks: 'Số tuần', scoringMode: 'Cách chấm', nguongDat: 'Đạt từ', lapMoiTuan: 'Checkpoint mỗi', baoCaoPhTu: 'Báo cáo PH từ', lichMt: 'Lịch MT', roles: 'Vai trò', skills: 'Kỹ năng',
   granted: 'Có quyền', permission: 'Quyền', bat: 'Mở', scoring: 'Cách chấm', trangThai: 'Trạng thái', soNguoiAnhHuong: 'Số tài khoản ảnh hưởng',
   /* K8-03 (rà 16/12): khoá còn lộ thô trên Nhật ký chung. */
   them: 'Cấp thêm', bot: 'Gỡ', quyenRieng: 'Quyền cấp riêng', lyDo: 'Lý do', mon: 'Môn', vai: 'Vai trò', chuyen: 'Việc đã chuyển', chuyenMoi: 'Việc đã chuyển',
@@ -85,6 +85,7 @@ export function giaTriDoc(k: string, v: string | null, entity: string): string |
   if (v === null) return null;
   if (k === 'nguongDat' && Number(v) === 0) return null;   // Đợt 50a: không có Test thì không có Đạt từ
   if (k === 'lapMoiTuan' && v === '0') return 'Không có Test';
+  if (k === 'baoCaoPhTu') return v.split('-').reverse().join('/');
   if (k === 'nguongDat') { const n = Number(v); return Number.isFinite(n) ? `${Math.round(n <= 1 ? n * 100 : n)} %` : v; }
   if (k === 'status' && LA_CHUONG_TRINH.has(entity)) return v === 'active' ? 'Có' : v === 'inactive' ? 'Không' : v;
   if (k === 'bat') return v === 'true' ? 'Có' : v === 'false' ? 'Không' : v;

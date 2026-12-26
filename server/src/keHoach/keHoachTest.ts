@@ -1146,9 +1146,13 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
   /* K4-16, PF6: cột theo MỐC của chương trình — Pre FOU chỉ Cuối khoá. */
   const kinds: string[] = prog.checkpoints.map((c) => c.kind).filter((k) => k === 'progress' || k === 'final');
 
+  const khongTest = progress.mocLap === 0;
+  /* Đợt 50a: lớp không có Test — số bài Test lớn nhất của lớp và của HV trong lớp (kể cả bài đã huỷ, bài ở lớp cũ), đọc kèm câu HV. */
+  const testCuoi = khongTest ? `, (SELECT MAX(x.attempt_no) FROM assessment_attempts x WHERE x.kind = 'checkpoint'
+            AND (x.class_id = e.class_id OR x.student_id IN (SELECT y.student_id FROM enrollments y WHERE y.class_id = e.class_id AND y.status = 'active'))) AS test_cuoi` : '';
   const students = conn
     .prepare(
-      `SELECT s.id, s.full_name, s.student_code
+      `SELECT s.id, s.full_name, s.student_code${testCuoi}
          FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
         WHERE e.class_id = ? AND ${HV_DANG_HOC_SQL('s')}
         ORDER BY s.full_name`,
@@ -1200,14 +1204,12 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
   for (const a of attempts) { const key = `${a.student_id}:${cotCua(a)}`; if (!theoEm.has(key)) theoEm.set(key, a); }
   /* OV-6b2: lớp liên tục — mỗi Checkpoint đã có của lớp một cột (số chung cả lớp, tuần học n × mỗi-n-tuần); không Progress / Final. */
   const homNay = demoToday();
-  const lienTuc = progress.mocLap != null, khongTest = progress.mocLap === 0;
+  const lienTuc = progress.mocLap != null;
   const tuanCp = (n: number) => (progress.startWeekStart && progress.mocLap ? addDays(progress.startWeekStart, 7 * (n * progress.mocLap - 1)) : null);
   /* TAT-CHECKPOINT: tắt tự sinh → thêm cột Checkpoint KẾ TIẾP (tuần thi chưa qua) để QL xếp tay bằng ô "Xếp {tuần}". */
-  /* Đợt 50a: lớp không có Test → luôn có cột "Test mới" (Head tự chọn tuần, không cần tuần khai giảng); số mới lớn hơn mọi bài Test của lớp và của HV
-     trong lớp (kể cả bài đã huỷ, bài ở lớp cũ) nên không đụng khoá (lộ trình, số). */
+  /* Đợt 50a: lớp không có Test → luôn có cột "Test mới" (Head tự chọn tuần, không cần tuần khai giảng); số mới lớn hơn `test_cuoi` nên không đụng khoá (lộ trình, số). */
   const cpTay = khongTest || (!!progress.mocLap && !CONG_TAC_CP.tuSinh && !!progress.startWeekStart);
-  let nKe = !khongTest ? 1 : 1 + Math.max(SO_TEST_GOC, (conn.prepare(`SELECT MAX(attempt_no) m FROM assessment_attempts
-    WHERE kind = 'checkpoint' AND (class_id = ?1 OR student_id IN (SELECT student_id FROM enrollments WHERE class_id = ?1 AND status = 'active'))`).get(classId) as any)?.m ?? 0);
+  let nKe = !khongTest ? 1 : 1 + Math.max(SO_TEST_GOC, students[0]?.test_cuoi ?? 0);
   while (!khongTest && cpTay && addDays(tuanCp(nKe)!, 6) < homNay) nKe += 1;
   const soCp = lienTuc
     ? [...new Set([...attempts.filter((a) => a.kind === 'checkpoint').map((a) => a.attempt_no as number), ...(cpTay ? [nKe] : [])])].sort((x, y) => x - y) : [];
