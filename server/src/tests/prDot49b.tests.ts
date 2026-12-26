@@ -232,4 +232,9 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     const f = emMoi(), w = ghi(f.sid); cu(w); doi(gvcn, w); assert(!theoKhoa(gvcn.userId, `vp-cn:[${w}]`).length, 'tự đổi');
     const g = emMoi(), y = ghi(g.sid, { ai: gvcn }); cu(y); doi(head, y); assert(theoKhoa(gvcn.userId, `vp-cn:[${y}]`).length === 1, 'Head đổi vi phạm GVCN ghi');
   });
+  check('D49b-f · tin gửi cho chính người bấm không đẩy ra máy của họ; người khác và việc máy làm vẫn đẩy', () => {
+    const ds = [gvcn, tvv].map((p: any) => ({ nhom: 'viec', userId: p.userId, kind: 'thu', title: 'x', dedupKey: `d49b-${p.userId}` }));
+    const den = (method: string) => chayTrongRequest(method, () => { datNguoiLam(gvcn.userId); return tinDayViec(ds).map((x: any) => x.userId); });
+    bang(den('POST'), [tvv.userId], 'người bấm'); bang(den('GET'), [gvcn.userId, tvv.userId], 'máy làm khi đọc');
+  });
 }

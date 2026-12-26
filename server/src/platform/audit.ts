@@ -126,8 +126,8 @@ const tinDay = (n: TinMoi): TinDay => ({
 });
 
 export type TinMoi = Parameters<typeof notify>[0];
-/** PR-TB2: chỉ tin nhóm `viec` được đẩy (push) — `biet` chỉ vào chuông. */
-export const tinDayViec = (ds: readonly TinMoi[]): TinDay[] => ds.filter((n) => n.nhom === 'viec').map(tinDay);
+/** PR-TB2: chỉ tin nhóm `viec` được đẩy (push) — `biet` chỉ vào chuông. Người đang bấm (vd Hoàn tác, tin của mình về lại): không đẩy ra máy của chính họ. */
+export const tinDayViec = (ds: readonly TinMoi[]): TinDay[] => ds.filter((n) => n.nhom === 'viec' && n.userId !== nguoiLam()).map(tinDay);
 /** S5 (L44): nhiều thông báo trong MỘT câu (một thao tác nhiều người / nhiều việc) — cùng luật dedup, cùng chữ như `notify`. */
 export function notifyLo(tat: readonly TinMoi[]): void {
   const ds = tat.filter((n) => n.nhom !== 'bo');
