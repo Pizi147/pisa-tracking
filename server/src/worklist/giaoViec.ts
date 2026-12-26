@@ -1802,7 +1802,7 @@ export type KhoiGiaoViec = {
       mô tả việc chính như SOS; `traLai` yêu cầu đang mở · `coTheTraLai` người xem bấm Trả lại tại chỗ (CÙNG luật `traLai`). null = không phải việc vi phạm / không xem được Ý thức em. */
   viPham: (ViPhamXuLy & { traLai: TraLaiMo | null; coTheTraLai: boolean })[] | null;
   /** Phần Meeting (loai meeting). */
-  meeting?: { phan: PhanMeeting; ten: string; phoiHopId: number | null; /** N282: phần Meeting của lần xử lý vi phạm (thay `phoiHopId`) · lần đó đã thu hồi / huỷ. */ xuLyId: number | null; hetHieuLuc: boolean; /** Chủ SP 03/12: Meeting CX/GĐCN có PH (`cx_meeting_family`) — false = họp với HV. */ coPh: boolean; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; /** Đợt 3 · e: giờ họp của phần Xếp lịch (đầu panel Kết quả họp). */ gioHop: string | null; ketQua: string | null;
+  meeting?: { phan: PhanMeeting; ten: string; phoiHopId: number | null; /** N282: phần Meeting của lần xử lý vi phạm (thay `phoiHopId`) · lần đó đã thu hồi / huỷ. */ xuLyId: number | null; hetHieuLuc: boolean; /** N509: họp vi phạm gặp PH — false = họp SOS, gặp HV. */ coPh: boolean; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; /** Đợt 3 · e: giờ họp của phần Xếp lịch (đầu panel Kết quả họp). */ gioHop: string | null; ketQua: string | null;
     xongBoi: string | null; xongLuc: string | null; nhapHoBoi: string | null; coTheLam: boolean;
     /** Họp đã huỷ trong dữ liệu cũ (lý do · ai · lúc) · được Khôi phục họp. */ huy: { lyDo: string | null; nguoi: string | null; luc: string } | null; coTheKhoiPhuc: boolean };
 };
@@ -2077,7 +2077,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     ...coTheoTrangThai(p, v, !!mt.khan),
     lichSu: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: CHU_LICH_SU.has(l.truong) ? null : tenSo(l.cu), moiTen: CHU_LICH_SU.has(l.truong) ? null : tenSo(l.moi),   /* VH-1b: mô tả "12" không phải id người */ nguoi: l.nguoi ?? null, luc: l.luc })),
     ...(loai === 'meeting' ? { meeting: {
-      phan: r.phan, ten: TEN_PHAN[r.phan as PhanMeeting], phoiHopId: r.phoi_hop_id ?? null, xuLyId: r.xu_ly_id ?? null, hetHieuLuc: hetHieuLuc(r), coPh: r.xu_ly_id != null || r.kind === 'cx_meeting_family', trangThai: r.trang_thai, ngayGio: r.ngay_gio ?? null, gioHop: r.gio_hop ?? null, ketQua: r.ket_qua ?? null,
+      phan: r.phan, ten: TEN_PHAN[r.phan as PhanMeeting], phoiHopId: r.phoi_hop_id ?? null, xuLyId: r.xu_ly_id ?? null, hetHieuLuc: hetHieuLuc(r), coPh: r.xu_ly_id != null, trangThai: r.trang_thai, ngayGio: r.ngay_gio ?? null, gioHop: r.gio_hop ?? null, ketQua: r.ket_qua ?? null,
       xongBoi: r.xong_boi ? tenCua.get(r.xong_boi) ?? null : null, xongLuc: r.xong_luc ?? null, nhapHoBoi: r.nhap_ho_boi ? tenCua.get(r.nhap_ho_boi) ?? null : null,
       coTheLam: r.trang_thai !== 'bo' && coTheLamMeeting(p, v),
       /* Khôi phục họp (phần đang bỏ vì huỷ — lần ghi mới nhất `huy_hop`). */

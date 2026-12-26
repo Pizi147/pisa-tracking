@@ -73,7 +73,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     const BANG: Record<number, string[]> = {
       1: ['talk_student,talk_family', 'talk_family', 'talk_family,gvcn_meeting'],
       2: ['talk_student,talk_family', 'talk_family,gvcn_meeting', 'talk_family,gvcn_meeting,cx_meeting_student'],
-      3: ['talk_student,talk_family', 'talk_family,gvcn_meeting', 'talk_family,gvcn_meeting,cx_meeting_family'],
+      3: ['talk_student,talk_family', 'talk_family,gvcn_meeting', 'talk_family,gvcn_meeting,cx_meeting_student'],
       4: ['talk_student,talk_family', 'talk_family,gvcn_meeting', 'talk_family,gvcn_meeting,cx_meeting_student'],
     };
     for (const mt of [1, 2, 3, 4]) for (const lv of [1, 2, 3]) {
@@ -83,12 +83,12 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(domain.COORDINATION_KINDS.includes('talk_student'), '"+ Thêm việc" vẫn có Trao đổi ngắn với HV');
   });
 
-  check('PR-T · T1 MT3 SOS3 là dòng DUY NHẤT có cx_meeting_family (meeting có phụ huynh)', () => {
+  check('PR-T · T1 → N509: không dòng nào còn cx_meeting_family (mọi buổi họp SOS gặp HV)', () => {
     const hits: string[] = [];
     for (const mt of [1, 2, 3, 4, 5, 6]) for (const lv of SOS_LEVELS) {
       if (domain.sosCoordinationFor(mt, lv).includes('cx_meeting_family')) hits.push(`MT${mt}·SOS${lv}`);
     }
-    assert(hits.join() === 'MT3·SOS3', `cx_meeting_family xuất hiện ở: ${hits.join() || 'không đâu'}`);
+    assert(!hits.length, `cx_meeting_family xuất hiện ở: ${hits.join()}`);
   });
 
   check('PR-T · T1 Sáu loại việc phối hợp đúng thứ tự + nhãn §5.2; không có `Report cho gia đình` (đó là biện pháp Ý thức)', () => {
@@ -96,7 +96,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(JSON.stringify(domain.COORDINATION_KINDS) === JSON.stringify(
       ['talk_student', 'talk_family', 'gvcn_meeting', 'cx_meeting_student', 'cx_meeting_family', 'other', 'bao_ph_tvv']), `Loại sai: ${domain.COORDINATION_KINDS}`);
     assert(JSON.stringify(domain.COORDINATION_KINDS.slice(0, 6).map((k: string) => domain.COORDINATION_KIND_LABEL[k])) === JSON.stringify([
-      'Trao đổi ngắn với HV', 'Trao đổi với PH', 'GVCN meeting với HV', 'Meeting CX/GĐCN (sau Mock) · HV', 'Meeting CX/GĐCN (sau Mock) · HV / PH', 'Khác']),
+      'Trao đổi ngắn với HV', 'Trao đổi với PH', 'GVCN meeting với HV', 'Meeting CX/GĐCN (sau Mock) · HV', 'Meeting CX/GĐCN (sau Mock) · HV', 'Khác']),
     'Nhãn sáu loại sai');
     assert(!domain.COORDINATION_KINDS.some((k: string) => /report|family_report/.test(k)), 'Không dùng Report cho gia đình');
   });
@@ -852,13 +852,13 @@ export async function runSosV3Tests(t: YThucTestKit) {
   check('PR-T · P03 SOS hết hẳn: mọi việc điền sẵn `pending` tự bỏ, việc `done` giữ, việc GVCN tự thêm (không phải điền sẵn) KHÔNG bị máy đụng; SOS lên lại thì việc bị bỏ vì hệ thống được HỒI LẠI (việc bị người bỏ thì không)', () => {
     const f = freshSos('P03b');
     xongViec(rowOf(f.a.id, 'talk_family'));   // BAOPH-0: TVV báo xong
-    phoiHop.addCoordination(gvcn, f.a.id, { kind: 'cx_meeting_family' });
+    phoiHop.addCoordination(gvcn, f.a.id, { kind: 'cx_meeting_student' });
     enter(P.admin, f.a, 'speaking', 7);                                  // SOS1 → talk_student điền sẵn (OV-13n) để GVCN bỏ
     phoiHop.removeCoordination(P.admin, rowOf(f.a.id, 'talk_student').id, { reasonCode: 'not_needed' });   // N170: việc hệ thống — Head / QT bỏ thẳng
     enter(P.admin, f.a, 'writing2', 7);                                  // hết SOS
     assert(rowOf(f.a.id, 'gvcn_meeting').remove_reason_code === 'system_sos_changed', 'Việc điền sẵn pending phải tự bỏ');
     assert(rowOf(f.a.id, 'talk_family').status === 'done', 'Việc đã xong giữ nguyên');
-    assert(rowOf(f.a.id, 'cx_meeting_family').status === 'pending' && rowOf(f.a.id, 'cx_meeting_family').preset === 0, 'Việc GVCN tự thêm không bị hệ thống bỏ');
+    assert(rowOf(f.a.id, 'cx_meeting_student').status === 'pending' && rowOf(f.a.id, 'cx_meeting_student').preset === 0, 'Việc GVCN tự thêm không bị hệ thống bỏ');
     assert(rowOf(f.a.id, 'talk_student').remove_reason_code === 'not_needed', 'Việc người bỏ giữ lý do của người');
     enter(P.admin, f.a, 'speaking', 5);                                  // trượt lại → SOS1 → bảng: HS + gia đình
     assert(rowOf(f.a.id, 'gvcn_meeting').status === 'removed', 'SOS1 không có GVCN meeting — vẫn bỏ');
@@ -930,14 +930,15 @@ export async function runSosV3Tests(t: YThucTestKit) {
   check('PR-T · P05 GVCN THÊM việc bất kỳ trong sáu loại (`Khác` bắt buộc có tên), không trùng (lượt, loại, tên); BỎ được việc `pending` bất kỳ, không bỏ được việc đã xong', () => {
     const f = freshSos('P05');
     const add = (kind: string, customName?: string) => phoiHop.addCoordination(gvcn, f.a.id, { kind, customName });
-    add('cx_meeting_student'); add('cx_meeting_family');
+    add('cx_meeting_student');
+    assertThrows(() => add('cx_meeting_family'), /đã có/, 'N509: hai mã họp là một');
     add('other', 'Gặp riêng phụ huynh'); add('other', 'Nhờ CS nhắc lịch học');
     assertThrows(() => add('other'), /tên|Ghi rõ/, '`Khác` không tên');
     assertThrows(() => add('other', 'Gặp riêng phụ huynh'), /đã có/, 'Trùng tên');
     assertThrows(() => add('talk_family'), /đã có/, 'Trùng loại đã điền sẵn');
     assertThrows(() => add('report_gia_dinh'), /loại/, 'Loại lạ (Report cho gia đình không phải việc SOS)');
-    assert(coordOf(f.a.id).length === 7, `Ba điền sẵn + bốn thêm = 7, có ${coordOf(f.a.id).length}`);
-    assert(coordOf(f.a.id).filter((r) => r.preset === 0).length === 4, 'Việc thêm tay phải `preset = 0`');
+    assert(coordOf(f.a.id).length === 6, `Ba điền sẵn + ba thêm = 6, có ${coordOf(f.a.id).length}`);
+    assert(coordOf(f.a.id).filter((r) => r.preset === 0).length === 3, 'Việc thêm tay phải `preset = 0`');
     const done = rowOf(f.a.id, 'gvcn_meeting');   // BAOPH-0: việc GVCN
     phoiHop.confirmCoordination(gvcn, done.id, { performedOn: TODAY, note: 'Đã làm' });
     phoiHop.removeCoordination(P.admin, done.id, { reasonCode: 'not_needed' });   // N170: Head / QT bỏ thẳng · RKC-3a: việc đã xong bỏ được (Khôi phục trả về xong)

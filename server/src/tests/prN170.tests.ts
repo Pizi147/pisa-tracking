@@ -593,7 +593,7 @@ export async function runPrN170Tests(t: any) {
     const moi = get(`SELECT * FROM cau_hinh_phien_ban WHERE loai = 'moc_sos' ORDER BY id DESC LIMIT 1`);
     const dm = JSON.parse(moi.du_lieu);
     assert(moi.id > id0 && moi.nguoi_id == null && ap.length === 1 && /mt3, mt4, mt5, rf/.test(ap[0]), `bản mới: ${moi.id} · ${ap}`);
-    assert(['mt3', 'mt4', 'mt5', 'rf'].every((h) => dm.ft[h]['3'].viec[0] === 'talk_family' && dm.ft[h]['3'].viec.includes('cx_meeting_family') === cu.ft[h]['3'].viec.includes('cx_meeting_family')),
+    assert(['mt3', 'mt4', 'mt5', 'rf'].every((h) => dm.ft[h]['3'].viec[0] === 'talk_family' && dm.ft[h]['3'].viec.includes('cx_meeting_student') === cu.ft[h]['3'].viec.includes('cx_meeting_student')),
       `ô SOS3: ${JSON.stringify(Object.fromEntries(Object.entries(dm.ft).map(([h, v]: any) => [h, v['3'].viec])))}`);
     assert(JSON.stringify(dm.ft.mt1) === JSON.stringify(cu.ft.mt1) && JSON.stringify(dm.thuong) === JSON.stringify(cu.thuong), 'ô khác bị đổi');
     assert((d.sosCoordinationFor(3, 3, null, undefined) as string[]).includes('talk_family') && !(d.sosCoordinationFor(3, 3, null, id0) as string[]).includes('talk_family'), 'lượt mới / lượt giữ bản cũ');

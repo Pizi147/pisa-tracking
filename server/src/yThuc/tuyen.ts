@@ -539,7 +539,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       else {
         const [cu, moi, boi, ten, luc] = chon.lan_chon ? JSON.parse(chon.lan_chon) as [string | null, string | null, number | null, string | null, string] : [null, null, null, null, chon.updated_at];
         /* Tên bước có thể chứa " · " ("Meeting CX/GĐCN · HV") nên đếm theo bước của lượt, không cắt chuỗi. */
-        const n = (s: string | null) => luot.filter((x) => x.preset === 1 && !laChonBuoc(x.kind) && ` · ${s ?? ''} · `.includes(` · ${tenViec(x.kind, x.pb_moc ?? null)} · `)).length;
+        const n = (s: string | null) => luot.filter((x) => x.preset === 1 && !laChonBuoc(x.kind) && ` · ${(s ?? '').replace('· HV / PH', '· HV')} · `.includes(` · ${tenViec(x.kind, x.pb_moc ?? null)} · `)).length;
         t.buoc.push(buoc({ ...k, trangThai: 'xong', chiTiet: chon.lan_chon ? `${n(moi)}/${n(moi) + n(cu)} bước` : null, nguoi: ten, ...(boi ? { ids: [boi], lam: [boi] } : { may: true }), ...moc(luc), khongDem: true }));
       }
     }

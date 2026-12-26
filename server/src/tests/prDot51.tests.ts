@@ -1,0 +1,109 @@
+/**
+ * Đợt 51 (N509, chủ SP 26/12): mỗi việc ghi rõ ai làm gì với ai. Họp SOS gặp HV (GĐCN → CX → Head), họp vi phạm gặp PH (CX → GĐCN → Head); tên việc có "với ai",
+ * Mô tả có chủ ngữ. Mọi ca ghi chạy trong giao dịch cuộn lại.
+ */
+import { emailThu } from '../seed/emailThu.ts';
+
+export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string; classId: (c: string) => number }) {
+  const { check, assert, conn, P, TODAY } = t;
+  console.log('\nĐợt 51 · N509: ai làm gì với ai');
+  const d: any = await import('../../../shared/domain/index.ts');
+  const ph: any = await import('../yThuc/phoiHop.ts');
+  const chon: any = await import('../yThuc/chonBuocSos.ts');
+  const cfg: any = await import('../platform/cauHinhCaseSos.ts');
+  const gv: any = await import('../worklist/giaoViec.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts') as any;
+  void emailThu; void chon;
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); cfg.quenNhoCauHinh(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); cfg.quenNhoCauHinh(); } };
+  const doc = <T = any>(fn: () => T): T => { xoaNho(); const x = fn(); xoaNho(); return x; };
+
+  /* Lượt Mock có SOS của HV đang học ở lớp có GVCN. */
+  const L = one(`SELECT a.id, a.student_id AS sid, a.attempt_no AS no, a.cycle_id AS cy, c.branch_id AS cn FROM assessment_attempts a JOIN classes c ON c.id = a.class_id
+      JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL AND s.status = 'active' JOIN enrollments e ON e.student_id = s.id AND e.class_id = c.id AND e.status = 'active'
+     WHERE COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled' AND EXISTS (SELECT 1 FROM sos_cases k WHERE k.attempt_id = a.id)
+       AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending')
+       AND EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active') ORDER BY a.id LIMIT 1`);
+  const xoaTuyen = () => {
+    const viec = `SELECT id FROM sos_coordination_actions WHERE attempt_id = ${Number(L.id)}`;
+    conn.exec(`DELETE FROM meeting_phan WHERE phoi_hop_id IN (${viec}); DELETE FROM viec_bao_ph WHERE phoi_hop_id IN (${viec}); DELETE FROM sos_coordination_actions WHERE attempt_id = ${Number(L.id)}; DELETE FROM viec_sos_cha WHERE attempt_id = ${Number(L.id)}`);
+  };
+  const dongBo = (no: number, muc: number) => doc(() => ph.syncSosCoordination({ id: L.id, student_id: L.sid, attempt_no: no, cycle_id: L.cy }, muc));
+  const hop = () => all(`SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND kind LIKE 'cx_meeting%' ORDER BY id`, L.id);
+  const phanMo = () => one(`SELECT COUNT(*) n FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`, L.id).n as number;
+
+  /** Bản cấu hình đã lưu trước Đợt 51: còn hai loại họp, ô MT3 SOS 3 dùng loại "HV / PH". */
+  const luuBanCu = (): number => {
+    const cu = JSON.parse(JSON.stringify(d.cauHinhGoc().moc_sos));
+    const i = cu.viec.findIndex((v: any) => v.ma === 'cx_meeting_student');
+    cu.viec.splice(i + 1, 0, { ...cu.viec[i], ma: 'cx_meeting_family', ten: 'Meeting CX/GĐCN (sau Mock) · HV / PH' });
+    for (const h of ['mt3', 'rf']) cu.ft[h]['3'].viec = ['talk_family', 'gvcn_meeting', 'cx_meeting_family'];
+    const id = Math.max(Number(one('SELECT MAX(id) m FROM cau_hinh_phien_ban').m ?? 0), 1) + 1;
+    conn.prepare(`INSERT INTO cau_hinh_phien_ban (id, loai, du_lieu, tao_luc) VALUES (?, 'moc_sos', ?, 'x')`).run(id, JSON.stringify(cu));
+    cfg.quenNhoCauHinh(); xoaNho();
+    return id;
+  };
+
+  // ------------------------------------------------------------------ Việc 1: SOS chỉ gặp HV
+  check('Đ51-1a · MT1 – MT5 và RF, SOS 3: buổi họp mới gặp HV, cả khi cấu hình đã lưu còn mã cũ; Quản trị thấy một loại họp và lưu lại được', thu(() => {
+    const kiem = (khi: string, pb?: number) => {
+      for (const [no, route] of [[1, null], [2, null], [3, null], [4, null], [5, null], [6, null], [3, 'RF']] as const) {
+        const ds = d.sosCoordinationFor(no, 3, route, pb) as string[];
+        assert(!ds.includes('cx_meeting_family') && (no === 1 || ds.filter((k) => k === 'cx_meeting_student').length === 1), `${khi} MT${no} ${route ?? ''}: ${ds}`);
+      }
+    };
+    kiem('gốc');
+    const id = luuBanCu();
+    kiem('đang dùng'); kiem('theo bản', id);
+    const x = cfg.xemCauHinh(P.admin).moc_sos;
+    assert(x.id === id && !JSON.stringify(x.du_lieu).includes('cx_meeting_family') && !JSON.stringify(x.du_lieu).includes('HV / PH'), 'Quản trị còn thấy loại họp cũ');
+    const moi = JSON.parse(JSON.stringify(x.du_lieu)); moi.thuong.progress.fou = 3;
+    const r = cfg.luuCauHinh(P.admin, 'moc_sos', { duLieu: moi, tuPhienBan: id });
+    assert(r.moc_sos.du_lieu.thuong.progress.fou === 3, 'lưu lại được');
+    /* Trang mở từ trước khi lên bản còn gửi hai loại. */
+    const cu = JSON.parse(one(`SELECT du_lieu FROM cau_hinh_phien_ban WHERE id = ?`, id).du_lieu); cu.thuong.progress.fou = 4;
+    const r2 = cfg.luuCauHinh(P.admin, 'moc_sos', { duLieu: cu, tuPhienBan: r.moc_sos.id });
+    assert(r2.moc_sos.du_lieu.thuong.progress.fou === 4 && !JSON.stringify(r2.moc_sos.du_lieu).includes('cx_meeting_family'), 'bản web cũ gửi: gộp khi lưu');
+    xoaTuyen(); dongBo(3, 3);
+    assert(hop().length === 1 && hop()[0].kind === 'cx_meeting_student' && phanMo() === 2, JSON.stringify(hop()));
+  }));
+
+  check('Đ51-1b · HV có buổi họp mã cũ đang mở / đã xong / người đã bỏ / máy rút: đồng bộ, đổi mức, thêm tay đều không sinh buổi thứ hai; máy rút thì hồi đúng dòng cũ', thu(() => {
+    for (const [st, ly] of [['pending', null], ['done', null], ['removed', 'not_needed'], ['removed', 'system_sos_changed']] as const) {
+      xoaTuyen();
+      dongBo(3, 2);
+      const id = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, remove_reason_code, performed_on, created_at) VALUES (?, ?, 'cx_meeting_family', 1, ?, ?, ?, ?)`)
+        .run(L.id, L.sid, st, ly, st === 'done' ? TODAY : null, new Date().toISOString()).lastInsertRowid);
+      if (st === 'pending') doc(() => ph.dongBoViecTvv(id, null));
+      const khi = `${st} ${ly ?? ''}`;
+      dongBo(3, 3); dongBo(4, 3); dongBo(3, 3);
+      assert(hop().length === 1 && hop()[0].id === id, `${khi}: ${JSON.stringify(hop().map((r) => [r.id, r.kind, r.status]))}`);
+      assert(hop()[0].status === (ly === 'system_sos_changed' ? 'pending' : st), `${khi} → ${hop()[0].status}`);
+      if (st === 'pending') { dongBo(3, 1); assert(hop()[0].status === 'removed' && phanMo() === 0, `${khi}: hết cần thì rút`); dongBo(2, 3); assert(hop().length === 1 && hop()[0].status === 'pending' && phanMo() === 2, `${khi}: cần lại thì hồi dòng cũ`); }
+      for (const kind of ['cx_meeting_student', 'cx_meeting_family']) {
+        let loi: any = null; try { doc(() => ph.addCoordination(P.admin, L.id, { kind })); } catch (e) { loi = e; }
+        assert(/đã có/.test(loi?.message ?? ''), `${khi}: thêm tay ${kind} phải báo đã có, được ${loi?.message}`);
+      }
+      assert(d.tenViec('cx_meeting_family') === d.tenViec('cx_meeting_student') && !/PH/.test(d.tenViec('cx_meeting_family')), d.tenViec('cx_meeting_family'));
+      assert(!/HV \/ PH|HV và PH/.test(JSON.stringify(doc(() => ph.coordinationOfStudent(P.admin, L.sid)))), `${khi}: hồ sơ còn chữ "PH" ở buổi họp`);
+    }
+    /* Dữ liệu cũ có cả hai mã: dòng đang mở thắng dòng máy đã rút, không mở thêm. */
+    xoaTuyen();
+    const them = (kind: string, st: string, ly: string | null) => conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, remove_reason_code, created_at) VALUES (?, ?, ?, 1, ?, ?, ?)`).run(L.id, L.sid, kind, st, ly, new Date().toISOString());
+    them('gvcn_meeting', 'pending', null); them('cx_meeting_family', 'removed', 'system_sos_changed'); them('cx_meeting_student', 'pending', null);
+    dongBo(3, 3);
+    assert(hop().filter((r) => r.status === 'pending').length === 1, JSON.stringify(hop().map((r) => [r.kind, r.status])));
+  }));
+
+  check('Đ51-1c · việc họp SOS mã cũ: khối việc và Mô tả SOS chỉ nói gặp HV', thu(() => {
+    xoaTuyen(); dongBo(3, 3);
+    conn.prepare(`UPDATE sos_coordination_actions SET kind = 'cx_meeting_family' WHERE id = ?`).run(hop()[0].id);
+    for (const m of all('SELECT id FROM meeting_phan WHERE phoi_hop_id = ?', hop()[0].id)) {
+      const k = doc(() => gv.xemGiaoViec(P.admin, 'meeting', m.id));
+      assert(k.meeting.coPh === false && /HV/.test(k.moTaTuDong) && !/PH/.test(k.moTaTuDong), k.moTaTuDong);
+    }
+    const s = doc(() => ph.moTaSosTuDong([L.id])).get(L.id) as string;
+    assert(!/HV và PH|HV \/ PH/.test(s), s);
+  }));
+}

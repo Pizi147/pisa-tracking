@@ -399,7 +399,9 @@ export async function runPrLoi4Tests(t: any) {
     /* Trao đổi gia đình xong → Meeting thứ hai không sinh Trao đổi với PH. */
     const v = get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', t2.id);
     bp.ghiKetQuaBaoPh(pT, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo gia đình kết quả và lịch họp.' });
-    const m2 = ph.addCoordination(pG, tf.attempt_id, { kind: 'cx_meeting_student' });
+    /* N509: hai mã họp là một nên không thêm tay buổi thứ hai được — dòng cũ có sẵn trong dữ liệu. */
+    const m2 = { id: Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_family', 0, 'pending', ?)`)
+      .run(tf.attempt_id, tf.student_id, new Date().toISOString()).lastInsertRowid) };
     ph.confirmCoordination(pG, m2.id, { performedOn: TODAY, note: GHI });
     assert(!get('SELECT 1 AS c FROM viec_bao_ph WHERE phoi_hop_id = ?', m2.id), 'Meeting sau Trao đổi gia đình xong vẫn sinh Trao đổi với PH');
   }));

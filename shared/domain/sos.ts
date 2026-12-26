@@ -116,6 +116,9 @@ export const COORDINATION_KINDS = [
   'bao_ph_tvv',
 ] as const;
 export type CoordinationKind = (typeof COORDINATION_KINDS)[number];
+/** N509 (chủ SP 26/12): mọi buổi họp SOS gặp HV. Mã cũ `cx_meeting_family` chỉ còn trong dữ liệu: so, đọc cấu hình và hiện như `cx_meeting_student`. */
+export const maViecHop = (kind: string): string => (kind === 'cx_meeting_family' ? 'cx_meeting_student' : kind);
+export const gopMaHop = (ds: readonly string[]): string[] => [...new Set(ds.map(maViecHop))];
 /** N434: việc GVCN "Chọn bước phối hợp" lúc SOS chốt — KHÔNG thuộc `COORDINATION_KINDS` (không phải bước, không chọn được ở "+ Thêm việc"). */
 export const KIND_CHON_BUOC = 'chon_buoc_sos';
 export const laChonBuoc = (kind: string): boolean => kind === KIND_CHON_BUOC;
@@ -130,7 +133,7 @@ export const NHAN_VIEC_GOC: Record<CoordinationKind, string> = {
   gvcn_meeting: t('GVCN meeting với HV'),
   /* EN-e: cùng tên ở Công việc (K3-38: "sau Mock" tách khỏi Meeting CX/GĐCN của Ý thức). */
   cx_meeting_student: t('Meeting CX/GĐCN (sau Mock) · {x}', { x: 'HV' }),
-  cx_meeting_family: t('Meeting CX/GĐCN (sau Mock) · {x}', { x: 'HV / PH' }),
+  cx_meeting_family: t('Meeting CX/GĐCN (sau Mock) · {x}', { x: 'HV' }),   // N509
   other: t('Khác'),
   bao_ph_tvv: t('Trao đổi với PH về kết quả Test'),
 };
@@ -147,7 +150,7 @@ export const thiGanBoMeeting = (ngaySos: string, ngayThi: string | null | undefi
 };
 
 /** CAU-HINH-CASE-SOS: việc trong danh mục của bản `pb` (dòng việc chụp lúc sinh; null → đang dùng). */
-export const viecCua = (kind: string, pb?: number | null): Viec | null => cauHinhPb('moc_sos', pb).du_lieu.viec.find((v) => v.ma === kind) ?? null;
+export const viecCua = (kind: string, pb?: number | null): Viec | null => cauHinhPb('moc_sos', pb).du_lieu.viec.find((v) => v.ma === maViecHop(kind)) ?? null;
 export function tenViec(kind: string, pb?: number | null): string {
   if (laChonBuoc(kind)) return t('Chọn bước phối hợp');
   const v = viecCua(kind, pb);
@@ -331,12 +334,12 @@ const GD_GVCN: readonly CoordinationKind[] = [...GD, 'gvcn_meeting'];
 /**
  * BẢNG §5.3 — hàng là SỐ MT (MT4 và MT5 trở đi dùng chung hàng 4), cột là mức SOS. Dấu `+` của đặc tả là CỘNG THÊM vào cột bên trái.
  * Chủ SP 16/10 (OV-13n): SOS2 / SOS3 KHÔNG điền sẵn "Trao đổi ngắn với HV" (GVCN vẫn tự thêm được); SOS1 giữ HV + gia đình.
- * MT3 SOS3 là ngoại lệ DUY NHẤT dùng meeting có phụ huynh.
+ * N509: buổi họp của mọi ô là với HV (trước đó MT3 SOS3 có phụ huynh).
  */
 export const DEFAULT_SOS_COORDINATION: Record<1 | 2 | 3 | 4, Record<SosLevelKey, readonly CoordinationKind[]>> = {
   1: { 1: HS_GD, 2: GD, 3: GD_GVCN },
   2: { 1: HS_GD, 2: GD_GVCN, 3: [...GD_GVCN, 'cx_meeting_student'] },
-  3: { 1: HS_GD, 2: GD_GVCN, 3: [...GD_GVCN, 'cx_meeting_family'] },
+  3: { 1: HS_GD, 2: GD_GVCN, 3: [...GD_GVCN, 'cx_meeting_student'] },
   4: { 1: HS_GD, 2: GD_GVCN, 3: [...GD_GVCN, 'cx_meeting_student'] },
 };
 
@@ -351,7 +354,7 @@ export const hoanTacXacNhanDuoc = (truoc: string, laGhiTvv: boolean): boolean =>
 export function sosCoordinationFor(attemptNo: number, sosLevel: number | null | undefined, route?: string | null, pb?: number | null): readonly CoordinationKind[] {
   if (!Number.isInteger(attemptNo) || attemptNo < 1) throw new Error(t('Số MT không hợp lệ: {attemptNo}', { attemptNo }));
   if (sosLevel !== 1 && sosLevel !== 2 && sosLevel !== 3) return [];
-  return oMocFt(attemptNo, sosLevel, route, pb).viec as CoordinationKind[];
+  return gopMaHop(oMocFt(attemptNo, sosLevel, route, pb).viec) as CoordinationKind[];   // N509: bản cấu hình đã lưu còn mã cũ
 }
 /** Mốc lớp thường của bản `pb` (số buổi Bổ trợ, Tutor, việc phối hợp). */
 export const mocThuong = (pb?: number | null): MocSos['thuong'] => cauHinhPb('moc_sos', pb).du_lieu.thuong;

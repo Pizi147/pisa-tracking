@@ -179,9 +179,9 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
       const chu = JSON.stringify(o);
       for (const cam of ['Không làm bài PRC', 'RP 2.1', 'RP 2.1', CHU]) assert(!chu.includes(cam), `${ten} lộ "${cam}"`);
     }
-    assert(k.viecChinh === null && k.viPham === null && k.moTaTuDong === 'Xếp lịch họp CX/GĐCN với HV và PH về vi phạm.', JSON.stringify([k.viecChinh, k.viPham, k.moTaTuDong]));
+    assert(k.viecChinh === null && k.viPham === null && k.moTaTuDong === 'Xếp lịch họp CX/GĐCN với PH về vi phạm.', JSON.stringify([k.viecChinh, k.viPham, k.moTaTuDong]));
     const q = khoi(P.admin, 'meeting', x.kq.id);
-    assert(q.viecChinh?.loai === 'xu_ly' && q.viecChinh.moTa === CHU && q.viPham.length === 1 && q.viecChinh.bac && q.moTaTuDong === 'Họp với HV và PH về 1 vi phạm, ghi kết quả họp.', JSON.stringify([q.viecChinh, q.moTaTuDong]));
+    assert(q.viecChinh?.loai === 'xu_ly' && q.viecChinh.moTa === CHU && q.viPham.length === 1 && q.viecChinh.bac && q.moTaTuDong === 'Họp với PH về 1 vi phạm, ghi kết quả họp.', JSON.stringify([q.viecChinh, q.moTaTuDong]));
   }));
 
   check('PRC-7 · N297: Hoàn thành không gửi giờ → giữ `ngay_gio` đã có; sửa Kết quả việc họp ĐÃ XONG → mỗi người MỘT tin "Đổi kết quả" (TVV, GVCN, người giữ Kết quả họp; không gửi người sửa); chưa xong → không tin', thu(() => {

@@ -10,7 +10,7 @@ import { BangChung } from '../../ui/BangChung.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import {
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_USER_REMOVE_REASONS,
-  type CoordinationKind, type NguoiChon, type TheSosLuot, GHI_CHU_MEETING_TOI_THIEU, kiemGhiRoKhac, laMeetingCx, loiLyDoBo, nguoiThieu, trangThaiPhoiHop,
+  type CoordinationKind, type NguoiChon, type TheSosLuot, GHI_CHU_MEETING_TOI_THIEU, gopMaHop, kiemGhiRoKhac, laMeetingCx, loiLyDoBo, nguoiThieu, trangThaiPhoiHop,
 } from '@shared/domain/index.ts';
 import { fmtDate, sosLabel } from '../../lib/format.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -334,7 +334,7 @@ function ConfirmCoordinationForm({ a, onClose, onChanged }: {
   const meeting = laMeetingCx(a.kind);
   return (
     <div className="mb-2 mt-1"><CanLam>
-      {meeting && <span className="text-[14px] font-bold text-slate-100">{a.kind === 'cx_meeting_family' ? t('CX / GĐCN gặp HV và PH') : t('CX / GĐCN gặp HV')}</span>}
+      {meeting && <span className="text-[14px] font-bold text-slate-100">{t('GĐCN / CX gặp HV')}</span>}
       <Hang2>
         <Truong nhan={meeting ? t('Ngày') : t('Ngày thực hiện')} batBuoc>
           <span className="block w-[11.5rem]"><ONgay kieu="ngay" value={performedOn} onChange={setPerformedOn} toiDa={today} /></span>
@@ -428,9 +428,9 @@ export function AddCoordinationForm({ attemptId, existing, onClose, onChanged }:
   return (
     <div className="rounded-lg p-2.5 space-y-2" style={{ background: 'var(--surface-2)' }}>
       <div className="flex flex-wrap gap-1.5">
-        {COORDINATION_KINDS.map((k) => (
-          <NutChon key={k} nho chon={kind === k} disabled={k !== 'other' && existing.includes(k)} onClick={() => setKind(k)}
-            title={k !== 'other' && existing.includes(k) ? t('Đã có việc {loai} — mở việc đó để sửa', { loai: COORDINATION_KIND_LABEL[k as CoordinationKind] }) : undefined}>
+        {gopMaHop(COORDINATION_KINDS).map((k) => (
+          <NutChon key={k} nho chon={kind === k} disabled={k !== 'other' && gopMaHop(existing).includes(k)} onClick={() => setKind(k)}
+            title={k !== 'other' && gopMaHop(existing).includes(k) ? t('Đã có việc {loai} — mở việc đó để sửa', { loai: COORDINATION_KIND_LABEL[k as CoordinationKind] }) : undefined}>
             {COORDINATION_KIND_LABEL[k as CoordinationKind]}
           </NutChon>
         ))}

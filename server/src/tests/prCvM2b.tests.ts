@@ -248,10 +248,10 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(/ngoai\.current\.set\(x\.key, x\)/.test(tab), 'bấm dòng máy chủ trả (không có trong /my-work) vẫn mở panel');
   });
 
-  /* Chủ SP 03/12: "xếp lịch họp với HV thôi nhé không phải với PH" — câu Meeting theo LOẠI (cx_meeting_student = HV · cx_meeting_family = HV và PH) ở Mô tả SOS + việc Meeting. */
-  check('CVM2b-12 · Meeting CX/GĐCN theo loại: Mô tả SOS "Lên lịch meeting với HV" (HV) / "với HV và PH" (HV + PH); việc Meeting mang cờ `coPh`; web không còn câu cứng "HV / PH"', () => {
+  /* Chủ SP 03/12: "xếp lịch họp với HV thôi nhé không phải với PH" — N509: cả hai mã họp SOS đều gặp HV, ở Mô tả SOS + việc Meeting. */
+  check('CVM2b-12 · Meeting CX/GĐCN theo loại: Mô tả SOS "Lên lịch meeting với HV" (HV) / cả mã cũ (N509); việc Meeting mang cờ `coPh`; web không còn câu cứng "HV / PH"', () => {
     const gv: any = gvMod;
-    for (const [kind, voi, coPh] of [['cx_meeting_student', 'HV', false], ['cx_meeting_family', 'HV và PH', true]] as const) {
+    for (const [kind, voi, coPh] of [['cx_meeting_student', 'HV', false], ['cx_meeting_family', 'HV', false]] as const) {   // N509
       const x = conn.prepare(`SELECT x.id, x.attempt_id FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id AND s.archived_at IS NULL
           WHERE x.kind = ? AND x.status != 'removed' ORDER BY x.id LIMIT 1`).get(kind) as any;
       if (!x) continue;

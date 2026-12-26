@@ -54,7 +54,7 @@ export function dongMacDinh(v: NguonDong): string | null {
       return `Trao đổi với PH về ${viPham}${v.bac ? `, xử lý ${bacNgan(v.bac)}` : ''}.`;
     }
     case 'meeting': {
-      const voi = r.xu_ly_id != null || r.kind === 'cx_meeting_family' ? 'với HV và PH' : 'với HV';
+      const voi = r.xu_ly_id != null ? 'với PH' : 'với HV';
       if (r.phan === 'xep_lich') return `Xếp lịch họp CX/GĐCN ${voi}${r.xu_ly_id != null ? ' về vi phạm' : sauMt}.`;   // BPXL không nhận bậc / số vi phạm
       return `Họp ${voi} về ${r.xu_ly_id != null ? viPham : s}, ghi kết quả họp.`;
     }
