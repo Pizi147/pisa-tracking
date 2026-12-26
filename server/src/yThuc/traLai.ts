@@ -312,11 +312,32 @@ function ghiDaoGv(r: any, boi: number, fn: () => void): void {
   g.sua('vi_pham_tra_lai', 'id = ?', r.id);
   if (r.violation_id) g.sua('violations', 'id = ?', r.violation_id);
   g.sua('viec_bao_ph', `id IN (${DS_JSON})`, bp);
+  g.sua('viec_xu_ly', 'id = ?', r.student_id);
   /* Tin của lần đóng: `tra-lai-kq:{id}` (TVV) + `gv:tra_lai:{id}:…` (người theo dõi) — khoảng khoá theo chỉ mục `dedup_key`, không quét bảng. */
   g.theoDoi('violation_history', `violation_id IN (${DS_JSON})`, [vids], () =>
-    g.theoDoi('viec_han_lan', `loai = 'bao_ph' AND viec_id IN (${DS_JSON})`, [bp], () =>
+    g.theoDoi('viec_han_lan', `(loai = 'bao_ph' AND viec_id IN (${DS_JSON})) OR (loai = 'xu_ly' AND viec_id = ?)`, [bp, r.student_id], () =>
       g.theoDoi('notifications', 'dedup_key = ? OR (dedup_key >= ? AND dedup_key < ?)', [`tra-lai-kq:${r.id}`, `gv:tra_lai:${r.id}:`, `gv:tra_lai:${r.id};`], fn)));
+  g.boKhongDoi('viec_xu_ly');   // không dời hạn thì GVCN sửa việc sau đó không chặn Hoàn tác
   luuGhiDao(db(), { loai: LOAI_DAO_GV, bang: 'vi_pham_tra_lai', id: r.id, nguoi: boi, ghi: g });
+}
+
+/**
+ * TRONG `ghiDaoGv`, sau `dong`: GV gửi lại một vi phạm GVCN còn phải quyết → việc Vi phạm có 3 ngày tính cả hôm nay (chủ SP 26/12), như `dongBoTamDung`: MAX(hạn đang có, hạn mới),
+ * không rút ngắn. Hạn theo luật tự tính (`guiLai` ở trangThai.ts); ở đây chốt lại `han_xu_ly` cho Phân tích và dời hạn đặt tay.
+ */
+function hoanHanXuLy(r: any, boi: number): void {
+  if (!r.violation_id) return;
+  const conn = db(), moi = hanTheoNgay(demoToday(), NGAY_HOAN_VIEC_CON);
+  const v = conn.prepare(`SELECT (SELECT han_chon FROM viec_xu_ly WHERE id = ?1 AND trang_thai = 'mo') AS chon,
+      EXISTS (SELECT 1 FROM violations WHERE id = ?2 AND phan_hoi_ngay IS NULL AND (han_xu_ly IS NULL OR han_xu_ly < ?3)) AS chot`).get(r.student_id, r.violation_id, moi) as { chon: string | null; chot: number };
+  if (v.chot) {
+    conn.prepare('UPDATE violations SET han_xu_ly = NULL WHERE id = ?').run(r.violation_id);
+    chotHanXuLy([r.student_id]);
+  }
+  if (v.chon && v.chon < moi) {
+    conn.prepare('UPDATE viec_xu_ly SET han_chon = ? WHERE id = ?').run(moi, r.student_id);
+    conn.prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,2,?,?)').run('xu_ly', r.student_id, v.chon, moi, boi, nowIso());
+  }
 }
 
 /** Người dùng bấm thử PR-39: "Sửa rồi gửi lại" cả lần đi qua Sửa lần xử lý (`suaLanXuLy` đóng yêu cầu, bản đảo `xu_ly.sua_lan`, không `tra_lai.gv`) →
@@ -496,6 +517,7 @@ export function guiLaiTraLai(p: Principal, id: number, body: { sua?: unknown }):
       categories: Array.isArray(b.categories) ? b.categories : undefined, skills: Array.isArray(b.skills) ? b.skills : undefined,
       capNhatLuc: typeof b.capNhatLuc === 'string' ? b.capNhatLuc : undefined });   // N205 A04: bản cũ → 409, yêu cầu còn mở (cả tx huỷ)
     dong(r, p.userId, { trangThai: 'xong', ketQua: ketQuaGuiLai(r) });
+    hoanHanXuLy(r, p.userId);
   }));
   return xemTraLai(p, id);
 }
@@ -505,7 +527,7 @@ export function giuNguyenTraLai(p: Principal, id: number, body: { traLoi?: unkno
   const r = load(id);
   requireLam(p, r);
   const traLoi = kiemChu(body.traLoi, 'Trả lời');
-  tx(() => ghiDaoGv(r, p.userId, () => dong(r, p.userId, { trangThai: 'xong', ketQua: 'giu_nguyen', traLoi })));
+  tx(() => ghiDaoGv(r, p.userId, () => { dong(r, p.userId, { trangThai: 'xong', ketQua: 'giu_nguyen', traLoi }); hoanHanXuLy(r, p.userId); }));
   return xemTraLai(p, id);
 }
 

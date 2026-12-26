@@ -26,11 +26,11 @@ Hoàn tác xoá kỹ năng (lần xoá đã làm máy chốt lượt, mở Case 
 - GVCN đang quản HV trả lại được MỘT vi phạm do người khác ghi, khi người ghi còn làm ở chi nhánh. Tự ghi, hoặc người ghi đã nghỉ: không nút, máy chủ 403 nói rõ lý do.
 - Cả lần xử lý: vẫn chỉ TVV, CX, Head. GVCN chỉ rút yêu cầu do mình gửi, Hoàn tác 60 giây như cũ, không tự trả lời thay GV.
 - `coTheTraLai` không đổi, nên quyền của TVV, CX, Head và các vai khác giữ nguyên.
-- MỌI vi phạm chờ của HV đều đang bị trả lại (GVCN hay TVV trả): việc Vi phạm còn đó, nhãn "Chờ GV sửa", không hạn và không quá hạn, kể cả hạn đặt tay. GV gửi lại thì hạn cũ tính tiếp.
+- MỌI vi phạm chờ của HV đều đang bị trả lại (GVCN hay TVV trả): việc Vi phạm còn đó, nhãn "Chờ GV sửa", không hạn và không quá hạn, kể cả hạn đặt tay. GV gửi lại (sửa hoặc giữ nguyên) thì GVCN có 3 ngày tính cả ngày gửi, hoặc hạn đang có nếu muộn hơn; kể cả hạn đặt tay. Vi phạm chưa trả lại vẫn theo hạn của nó. Hoàn tác thì hạn về như trước. Phân tích đếm đúng hạn theo hạn mới.
 - Chữ "TVV" cố định ở panel Vi phạm bị trả lại đổi thành tên người đã trả. Hướng dẫn GVCN và GV, bản Anh sửa theo.
 
 ## [XM] cho PTA
-1. **GV gửi lại sau khi hạn gốc đã qua thì việc Vi phạm của GVCN đỏ ngay.** Trao đổi với PH được cộng thêm 3 ngày, việc này thì chưa vì kế hoạch chỉ nói "không tính quá hạn tới khi GV gửi lại". Đề xuất cộng như Trao đổi với PH.
+1. **Hạn khi GV gửi lại: ĐÃ CHỐT 26/12, cộng 3 ngày** (N504), đã làm. Còn một trường hợp chưa hỏi: yêu cầu bị RÚT (TVV hoặc GVCN rút) sau khi hạn gốc đã qua thì việc của GVCN vẫn theo hạn cũ, có thể đỏ ngay.
 2. **GVCN không có nút Rút trên web.** Máy chủ cho rút; trên màn chỉ có Hoàn tác 60 giây. Chưa thêm vì đề bài dặn không thêm nút.
 3. **PH đã được báo rồi GVCN mới trả lại:** việc Trao đổi với PH của TVV mở lại (luật N278 ② sẵn có), TVV không có tin riêng.
 4. Một lượt ghi vừa có mục vào lần đang xử lý vừa có mục chờ: vẫn gửi "Vi phạm mới" cho mục chờ.
@@ -52,6 +52,7 @@ Mã có hai giới hạn ghi tại chỗ ở `yThuc/nhacNho.ts`: `shortcut:` tin
 | Lưu điểm làm MT chốt SOS (5 Case) | 197 | 200 |
 | Thu hồi · Hoàn tác thu hồi | 55 · 50 | 59 · 51 |
 | Sửa cả lần · Hoàn tác | 77 · 63 | 77 · 67 |
+| GV giữ nguyên, gửi lại (hạn chưa qua) | 50 | 52 |
 
 Không thêm lượt hỏi máy chủ định kỳ. Phần tăng là câu cố định, không theo số HV; bốn trần nâng ở `tocDoDuong.ts` kèm lý do: `TRAN_THU_HOI`, `TRAN_SUA_LAN`; `TRAN_QUAY_LAI.ngay` 372 → 373 (hỏi Head một lần khi lớp đích chưa có GVCN); `chuyenCaLopSangFT` 328 → 329 (đọc ngày của bản mẫu, bản chính không tốn câu này).
 

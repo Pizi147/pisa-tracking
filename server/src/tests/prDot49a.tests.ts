@@ -304,7 +304,7 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     assert(!theoKhoa(tvv.userId, `tra-lai-kq:${r.id}`).length, 'TVV không trả mà có tin');
     const w = ghi(b.sid), s = traLai(gvcn, w); viol.deleteViolation(gvbm, w); xoaNho(); assert(theoKhoa(gvcn.userId, `tra-lai-kq:${s.id}`).length === 1, 'xoá mà không tin');
   });
-  check('D49a-3 · mọi vi phạm chờ của HV đang bị trả lại → việc Vi phạm còn đó nhưng không quá hạn; còn một vi phạm chưa trả, hoặc GV gửi lại → tính hạn như cũ', () => {
+  check('D49a-3 · mọi vi phạm chờ của HV đang bị trả lại → việc Vi phạm còn đó nhưng không quá hạn; còn một vi phạm chưa trả → tính hạn như cũ', () => {
     const [e] = emMoi(), v = ghi(e.sid), w = ghi(e.sid), sau = addDays(TODAY, 12);
     const viec = (ngay: string) => { setConfig('demo_date', ngay); xoaNho(); const x = (mywork.myWork(gvcn, {}).items as any[]).find((i) => i.key === `yt_xu_ly:${e.sid}`); setConfig('demo_date', TODAY); xoaNho(); return x; };
     assert(viec(sau)?.urgency === 'overdue', `chưa trả: ${JSON.stringify(viec(sau))}`);
@@ -313,7 +313,37 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     setConfig('demo_date', sau); xoaNho(); assert(giaoViec.xemGiaoViec(gvcn, 'xu_ly', e.sid).tamDung === true, 'panel còn tô quá hạn'); setConfig('demo_date', TODAY); xoaNho();
     giaoViec.suaHan(gvcn, 'xu_ly', e.sid, { han: addDays(TODAY, 2), hanCu: null }); xoaNho();
     x = viec(sau); assert(x?.urgency === 'normal', `hạn đặt tay: ${JSON.stringify(x)}`);
-    tl.giuNguyenTraLai(gvbm, s.id, { traLoi: 'HV thiếu bài đọc số 3' }); xoaNho(); assert(r.id !== s.id && viec(sau)?.urgency === 'overdue', 'GV gửi lại mà chưa tính hạn');
+  });
+  check('D49a-3 · GV gửi lại sau khi hạn đã qua → GVCN có 3 ngày tính cả ngày gửi (như Trao đổi với PH), mọi nơi cùng hạn; hạn cũ muộn hơn thì giữ; vi phạm chưa trả vẫn theo hạn của nó', () => {
+    const [a, b, c, d] = emMoi(4), tre = addDays(TODAY, 12), moi = addDays(tre, 2);
+    /* Bản chính: "hôm nay" và đồng hồ là một → giả cả hai. */
+    const Goc = Date, o = (ngay: string, fn: () => void) => {
+      const lech = Goc.parse(`${ngay}T03:00:00.000Z`) - Goc.now();
+      (globalThis as any).Date = class extends Goc { constructor(...a: any[]) { if (a.length) super(...(a as [any])); else super(Goc.now() + lech); } static now() { return Goc.now() + lech; } };
+      setConfig('demo_date', ngay); xoaNho(); try { fn(); } finally { globalThis.Date = Goc; setConfig('demo_date', TODAY); xoaNho(); }
+    };
+    const viec = (sid: number): any => { xoaNho(); return (mywork.myWork(gvcn, {}).items as any[]).find((i) => i.key === `yt_xu_ly:${sid}`); };
+    const dong = (id: number) => { tl.giuNguyenTraLai(gvbm, id, { traLoi: 'HV thiếu bài đọc số 3' }); xoaNho(); };
+    const chot = (id: number) => mot('SELECT han_xu_ly h FROM violations WHERE id = ?', id).h as string | null;
+    /* Trả hết hai vi phạm; GV gửi lại một, một còn ở GV: không đỏ ngay. */
+    const v = ghi(a.sid), w = ghi(a.sid), r = traLai(gvcn, v), s = traLai(gvcn, w);
+    o(tre, () => {
+      dong(r.id); let x = viec(a.sid); assert(x.due === moi && x.urgency !== 'overdue' && x.statusLabel !== 'Chờ GV sửa', `gửi lại một: ${JSON.stringify(x)}`);
+      dong(s.id); x = viec(a.sid); const p: any = giaoViec.xemGiaoViec(gvcn, 'xu_ly', a.sid);
+      assert(x.due === moi && p.han === moi && p.tamDung === false && chot(v) === moi && chot(w) === moi, `gửi lại hết: ${x.due} ${p.han} ${chot(v)} ${chot(w)}`);
+    });
+    o(addDays(moi, 1), () => assert(viec(a.sid).urgency === 'overdue', 'hết 3 ngày vẫn phải quá hạn'));
+    /* Gửi lại ngay trong ngày: hạn cũ muộn hơn → giữ. */
+    const y = ghi(b.sid), cu = viec(b.sid).due; o(TODAY, () => dong(traLai(gvcn, y).id)); assert(viec(b.sid).due === cu && chot(y) === cu && cu > addDays(TODAY, 2), `rút ngắn hạn: ${cu} → ${viec(b.sid).due}`);
+    /* Một vi phạm chưa trả: hạn của nó vẫn tính. */
+    ghi(c.sid); const z = traLai(gvcn, ghi(c.sid)); o(tre, () => { dong(z.id); assert(viec(c.sid).urgency === 'overdue', 'vi phạm chưa trả mất hạn'); });
+    /* Hạn đặt tay đã qua: cũng thành 3 ngày; đặt lại sớm hơn sau đó thì theo người đặt; Hoàn tác trả hạn đặt tay cũ. */
+    const t = traLai(gvcn, ghi(d.sid)); giaoViec.suaHan(gvcn, 'xu_ly', d.sid, { han: addDays(TODAY, 2), hanCu: null }); xoaNho();
+    o(tre, () => {
+      tl.giuNguyenTraLai(gvbm, t.id, { traLoi: 'HV thiếu bài đọc số 3' }); xoaNho(); assert(viec(d.sid).due === moi, `hạn đặt tay: ${viec(d.sid).due}`);
+      tl.hoanTacTraLai(gvbm, t.id); xoaNho(); assert(mot('SELECT han_chon h FROM viec_xu_ly WHERE id = ?', d.sid).h === addDays(TODAY, 2) && viec(d.sid).statusLabel === 'Chờ GV sửa', 'Hoàn tác');
+      dong(t.id); giaoViec.suaHan(gvcn, 'xu_ly', d.sid, { han: addDays(tre, 1), hanCu: moi }); xoaNho(); assert(viec(d.sid).due === addDays(tre, 1), `đặt sớm hơn: ${viec(d.sid).due}`);
+    });
   });
 
   // ---------------------------------------------------------------- tốc độ
@@ -325,6 +355,8 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     console.log(`    [đo] ghi 1 HV: ${m1} câu · 20 HV: ${lo.join(' + ')} = ${lo.reduce((x, y) => x + y, 0)} câu`);
     const gv: any = giaoViec, [e] = emMoi(); for (let i = 0; i < 3; i += 1) ghi(e.sid);
     const panel = (p: any) => cau(() => gv.xemGiaoViec(p, 'xu_ly', e.sid));
+    const lai = traLai(gvcn, ghi(e.sid)).id;
+    console.log(`    [đo] GV giữ nguyên, gửi lại: ${cau(() => tl.giuNguyenTraLai(gvbm, lai, { traLoi: 'HV thiếu bài đọc số 3' }))} câu`);
     const lm = mt(a.sid); for (const k of ['listening', 'reading', 'writing2', 'speaking']) { attempts.saveScore(P.mbManager, lm, k, k === 'listening' || k === 'reading' ? { band: 3 } : { criteria: tieuChiThu(3) }, TODAY); xoaNho(); }
     const chot = cau(() => attempts.saveScore(P.mbManager, lm, 'writing1', { criteria: tieuChiThu(3) }, TODAY));
     console.log(`    [đo] panel Vi phạm (3 vi phạm): GVCN ${panel(gvcn)} · TVV ${panel(tvv)} · Head ${panel(P.mbManager)} câu · lưu điểm làm MT chốt SOS (5 Case): ${chot} câu`);
