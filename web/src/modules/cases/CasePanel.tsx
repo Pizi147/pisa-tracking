@@ -1129,7 +1129,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     <KhungTrongThe.Provider value>
       {formHien === 'xac-nhan' ? <XacNhanPaPanel key="xn" {...chung} pa={iv as PaQuyChe} data={data} onXong={onXongForm} chonDau={chonDau} />   /* N151 (chủ SP 07/12, thay RKC-2b ③): xác nhận PA trước, ghi kết quả khi tới kỳ — form xác nhận không còn lối "Ghi kết quả…" */
         : formHien === 'ghi' || ketThucMt ? (
-          <GhiKetQuaPanel key={ketThucMt ? 'ket-thuc-mt' : taiLaiKy != null && (iv.cycleNo ?? 1) !== taiLaiKy ? `ghi:k${iv.cycleNo ?? 1}` : 'ghi'} ketThucNgay={ketThucMt} {...chung} studentId={data.student?.id} onSaved={(x) => { setTaiLaiKy(null); onXongForm(x); }} onTaiLai={() => setTaiLaiKy(iv.cycleNo ?? 1)}
+          <GhiKetQuaPanel key={ketThucMt ? 'ket-thuc-mt' : taiLaiKy != null && (iv.cycleNo ?? 1) !== taiLaiKy ? `ghi:k${iv.cycleNo ?? 1}` : 'ghi'} ketThucNgay={ketThucMt} {...chung} caseId={data.id} studentId={data.student?.id} onSaved={(x) => { setTaiLaiKy(null); onXongForm(x); }} onTaiLai={() => setTaiLaiKy(iv.cycleNo ?? 1)}
             onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!(iv.ketThucSom ?? vw.coTheKetThucPa)}
             hoanThanhCase={paCuoiHoanThanh(data, iv.id) ? { caseId: data.id } : null} onCoOHt={onCoOHt}
             tiep={kyNangTiep ? { ten: kyNangTiep.ten, lam: (x) => { toast.push('ok', x?.chu ?? t('Đã lưu')); lamMoi(); kyNangTiep.di(); } } : undefined} chuTiep={kyNangTiep?.chu ?? t('Lưu · kỹ năng tiếp ›')}

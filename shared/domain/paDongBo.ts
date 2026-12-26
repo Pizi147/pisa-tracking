@@ -4,6 +4,7 @@
  */
 import { dsLoi, type LoiTruong } from './loiForm.ts';
 import { nguoiThanhPayload, nguoiThieu, type NguoiChon } from './nguoiThucHien.ts';
+import type { DongBai } from './baiLam.ts';
 import { kiemTenPa, moTaPa, tenKhac } from './khac.ts';
 import { TRAN_CHU, TRAN_CHU_DAI } from './nhanXet.ts';
 import { CHU_TOI_THIEU_CASE, INTERVENTION_KIND_LABEL, mucPaCua } from './cases.ts';
@@ -244,12 +245,12 @@ const kemHeQua = (x: BanKetQua): boolean => ['adjust', 'replace', 'ask_manager']
  */
 export function thanHoanTacSua(pa: PaKetQua, cu: BanKetQua & {
   outcome: string; note: string; remainingIssue: string; decisionNote: string; observedOn: string; completedOn: string | null; soBuoi: number | null;
-  buoiDuKien?: number | null; buoi?: BuoiTutor[]; nguoiDay: { userId: number | null; ten: string } | null; ketThucVang?: boolean;
+  buoiDuKien?: number | null; buoi?: BuoiTutor[]; nguoiDay: { userId: number | null; ten: string } | null; ketThucVang?: boolean; bai?: DongBai[];
 }, moi: BanKetQua, caseDoi: boolean) {
   if (caseDoi || kemHeQua(cu) || kemHeQua(moi)) return null;
   return {
     decision: cu.decision ?? undefined, outcome: cu.outcome, note: cu.note, observedOn: cu.observedOn, completedOn: cu.completedOn ?? undefined,
-    remainingIssue: cu.remainingIssue || undefined, decisionNote: cu.decisionNote || undefined, ...(cu.ketThucVang ? { ketThucVang: true } : {}),
+    remainingIssue: cu.remainingIssue || undefined, decisionNote: cu.decisionNote || undefined, bai: cu.bai ?? [], ...(cu.ketThucVang ? { ketThucVang: true } : {}),
     ...thanKetQuaTuan(pa, String(cu.soBuoi ?? ''), nguoiCuaPa({ performerUserId: cu.nguoiDay?.userId, performer: cu.nguoiDay?.ten })),
     ...(canBuoiTutor(pa) ? { buoiDuKien: cu.buoiDuKien ?? null, buoi: cu.buoi ?? [] } : {}),
   };

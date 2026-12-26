@@ -2990,6 +2990,9 @@ api.get('/tong-quan/chi-nhanh/sos23', requireAuth, wrap((req) => {
 api.post('/dich', requireAuth, wrap((req) => dichSvc.dich(moXemCaCn(principalOf(req)), req.body ?? {})));
 api.get('/cases/:id', requireAuth, wrap((req) => caseSvc.caseDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'), true)));
 
+/** Đợt 39b: gợi ý ô "Bài, dạng bài" của Kết quả PA — web chỉ gọi khi bấm vào ô. */
+api.get('/cases/:id/goi-y-bai', requireAuth, wrap((req) => caseSvc.goiYBai(moXemCaCn(principalOf(req)), pInt(req, 'id'))));
+
 /** Ghi một tác động. Một Case có nhiều tác động. */
 api.post('/cases/:id/interventions', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

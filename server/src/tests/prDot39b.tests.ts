@@ -1,7 +1,6 @@
 /**
  * ĐỢT 39b (chủ SP 26/12, N479, N494): nhãn mẫu chỉ có nhãn thì chưa lưu · tên phương án "Khác" · dòng "Bài / dạng bài + kết quả" trong Kết quả PA.
  */
-import fs from 'node:fs';
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { emailThu } from '../seed/emailThu.ts';
 
@@ -12,6 +11,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
   const intake: any = await import('../classes/intake.ts');
   const duyet: any = await import('../duyet/yeuCau.ts');
   const hanhTrinh: any = await import('../students/hanhTrinh.ts');
+  const profile: any = await import('../students/profile.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nĐợt 39b · nhãn mẫu · tên phương án · bài đã làm');
@@ -30,11 +30,11 @@ export async function runPrDot39bTests(t: YThucTestKit) {
   };
   const baoCase = (o: any = {}) => cases.reportIssue(o.p ?? P.lrTeacher, { studentId: o.sid ?? hvMoi(), topic: o.topic ?? 'listening', primaryCode: d.issuesForTopic(o.topic ?? 'listening')[0].code,
     title: 'Listening · thử', summary: o.summary ?? 'HV bỏ sót số ở Section 2.', idempotencyKey: `d39b-c-${++seq}` });
-  const themPa = (caseId: number, o: any = {}) => {
-    cases.recordIntervention(P.lrTeacher, caseId, { kind: 'self_study', description: 'Tự học nghe chép 15 phút', status: 'started', startedDate: demoToday(), ...o });
+  const themPa = (caseId: number, o: any = {}, p: any = P.lrTeacher) => {
+    cases.recordIntervention(p, caseId, { kind: 'self_study', description: 'Tự học nghe chép 15 phút', status: 'started', startedDate: demoToday(), ...o });
     return (conn.prepare('SELECT MAX(id) id FROM case_interventions WHERE case_id = ?').get(caseId) as any).id as number;
   };
-  const caseMotPa = (o: any = {}) => { const caseId = baoCase(o).id as number; return { caseId, ivId: themPa(caseId, o.pa) }; };
+  const caseMotPa = (o: any = {}) => { const caseId = baoCase(o).id as number; return { caseId, ivId: themPa(caseId, o.pa, o.p) }; };
   const ghi = (ivId: number, o: any = {}) => {
     cases.updateResult(o.p ?? P.lrTeacher, ivId, { decision: 'keep', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn', ...o }, { boQuaKy: true });
     return (conn.prepare('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?').get(ivId) as any).id as number;
@@ -140,5 +140,79 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     const sk = JSON.stringify(cases.caseDetail(P.lrTeacher, caseId));
     assert(!sk.includes('"kindLabel":"Khác"'), 'caseDetail còn nhãn Khác');
   }));
-  void fs;
+
+  // ---------------------------------------------------------------- Việc 3 · bài đã làm
+  const BAI = [{ bai: 'Matching Headings', kq: '4/7, trước 2/7' }];
+  check('39b-3a · dòng bài: lưu, đọc, sửa chữ, đổi lựa chọn, nháp, Hoàn tác đều không mất; không lẫn vào điểm tự chấm', () => thu(() => {
+    const { caseId, ivId } = caseMotPa();
+    const sid = dong('sos_cases', caseId).student_id as number;
+    const xem = () => cases.caseDetail(P.lrTeacher, caseId).followups.find((x: any) => x.interventionId === ivId);
+    const diemBieuDo = () => { xoaNho(); return profile.studentProfile(P.admin, sid, null).progress.skills.flatMap((s: any) => s.points).length; };
+    const truoc = diemBieuDo();
+    const f = ghi(ivId, { bai: [...BAI, { bai: ' ', kq: '' }] });
+    bang([xem().bai, xem().metrics], [BAI, null], 'ghi rồi đọc lại');
+    bang(diemBieuDo(), truoc, 'biểu đồ tiến bộ không thêm điểm');
+    bang(cases.moSuaKetQua(P.lrTeacher, f).giaTri.bai, BAI, 'form Sửa điền sẵn');
+    const goc = { decision: 'keep', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn' };
+    cases.suaKetQua(P.lrTeacher, f, { ...goc, note: 'HV nghe số và tên riêng khá hơn' });
+    bang([xem().bai, xem().note], [BAI, 'HV nghe số và tên riêng khá hơn'], 'sửa nhận xét, không gửi bài');
+    const HAI = [...BAI, { bai: 'True / False / Not Given', kq: '6/7' }];
+    cases.suaKetQua(P.lrTeacher, f, { ...goc, bai: HAI });
+    bang(xem().bai, HAI, 'chỉ đổi bài cũng lưu');
+    cases.suaKetQua(P.lrTeacher, f, { ...goc, outcome: 'improved' });
+    bang([xem().bai, xem().outcome], [HAI, 'improved'], 'đổi Tiến triển (đảo rồi ghi lại), không gửi bài');
+    cases.suaKetQua(P.lrTeacher, xem().id, { ...goc, outcome: 'improved', bai: [] });
+    bang(xem().bai, [], 'gửi danh sách trống là xoá');
+    /* Lần ghi có điểm tự chấm: bài và điểm cùng cột, sửa phần này không mất phần kia. */
+    const DIEM = [{ skill: 'reading', score: 32, total: 40 }];
+    conn.prepare('UPDATE case_followups SET metrics = ? WHERE id = ?').run(JSON.stringify(DIEM), xem().id);
+    bang([xem().metrics, xem().bai], [DIEM, []], 'lần ghi cũ có điểm');
+    cases.suaKetQua(P.lrTeacher, xem().id, { ...goc, outcome: 'improved', bai: BAI });
+    bang([xem().metrics, xem().bai], [DIEM, BAI], 'thêm bài giữ điểm');
+    cases.suaKetQua(P.lrTeacher, xem().id, goc);
+    bang([xem().metrics, xem().bai], [DIEM, BAI], 'đảo rồi ghi lại: giữ cả điểm lẫn bài');
+    cases.hoanTacKetQua(P.lrTeacher, xem().id);
+    bang(cases.docNhapKetQua(dong('case_interventions', ivId).nhap_ket_qua)?.bai, BAI, 'Hoàn tác: bài về nháp');
+    chan400(() => ghi(ivId, { bai: [{ bai: 'x'.repeat(201), kq: '' }] }), 'ô 201 ký tự', /200/);
+    chan400(() => ghi(ivId, { bai: Array.from({ length: 21 }, (_, i) => ({ bai: `Bài ${i}`, kq: '' })) }), '21 dòng', /20/);
+    chan400(() => ghi(ivId, { bai: 'Matching' }), 'không phải danh sách');
+  }));
+  check('39b-3a · nháp: bài lưu cùng nháp; lưới không gửi bài thì giữ; chốt mà không gửi bài thì lấy từ nháp; phiên khác thêm bài vào nháp thì báo', () => thu(() => {
+    const { ivId } = caseMotPa();
+    const nhap = () => cases.docNhapKetQua(dong('case_interventions', ivId).nhap_ket_qua);
+    const luc = cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: '', note: '', bai: BAI }).nhap.luc;
+    bang(nhap().bai, BAI, 'chỉ có bài cũng là nháp');
+    bang(cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: '', note: '', bai: BAI }).nhap.luc, luc, 'gửi lại y nguyên: không ghi thêm');
+    cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: 'partial', note: 'nghe khá hơn' });
+    bang(nhap().bai, BAI, 'web cũ, lưới không gửi bài');
+    const cu = nhap().luc;
+    cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: 'partial', note: 'Tiến bộ: nghe khá hơn\nVấn đề tồn đọng: ', bai: [...BAI, { bai: 'Section 2', kq: '7/10' }] });
+    const e = loiCua(() => ghi(ivId, { note: 'Tiến bộ: nghe khá hơn\nVấn đề tồn đọng: ', bai: BAI, nhapCoSo: cu })) as any;
+    bang([e?.status, e?.details?.nhapMoi?.bai?.length], [409, 2], 'nháp phiên khác có thêm bài');
+    const f = ghi(ivId, { note: 'Tiến bộ: nghe khá hơn\nVấn đề tồn đọng: ', bai: undefined, nhapCoSo: cu });
+    bang(d.docBai(dong('case_followups', f).metrics).length, 2, 'chốt không gửi bài: lấy từ nháp');
+    bang(nhap(), null, 'chốt xong hết nháp');
+    const g = d.thanHoanTacSua({ kind: 'self_study' }, { outcome: 'partial', note: 'a', remainingIssue: '', decisionNote: '', observedOn: '', completedOn: null, soBuoi: null, nguoiDay: null, bai: BAI }, {}, false);
+    bang(g.bai, BAI, 'Hoàn tác lần sửa gửi lại bài cũ');
+  }));
+
+  check('39b-3b · gợi ý bài: chữ của chính mình hoặc có ở từ hai Case, cùng kỹ năng; không trả kết quả; Case không xem được thì 403', () => thu(() => {
+    const kho = (topic: string, p: any, bai: string) => {
+      const { caseId, ivId } = caseMotPa({ topic, p: P.admin });
+      const f = ghi(ivId, { p: P.admin, bai: [{ bai, kq: 'KQ rieng' }] });
+      conn.prepare('UPDATE case_followups SET observer_user_id = ? WHERE id = ?').run(p.userId, f);
+      return caseId;
+    };
+    const caseId = kho('listening', P.admin, 'Cambridge 15 Test 2 HV An');
+    kho('listening', P.admin, 'Map labelling'); kho('listening', P.admin, 'map Labelling');
+    kho('listening', P.lrTeacher, 'Form completion của tôi');
+    kho('reading', P.admin, 'Matching Headings'); kho('reading', P.admin, 'Matching Headings');
+    const ds = cases.goiYBai(P.lrTeacher, caseId) as string[];
+    bang([...ds].sort(), ['Form completion của tôi', 'map Labelling'], 'gợi ý');
+    assert(!JSON.stringify(ds).includes('KQ rieng'), 'trả cả kết quả');
+    for (let i = 0; i < 25; i++) kho('listening', P.lrTeacher, `Bài số ${i}`);
+    bang(cases.goiYBai(P.lrTeacher, caseId).length, 20, 'tối đa 20');
+    const e = loiCua(() => cases.goiYBai(P.cpManager, caseId));
+    bang(e?.status, 403, 'không xem được Case');
+  }));
 }
