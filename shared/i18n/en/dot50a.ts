@@ -13,5 +13,6 @@ export const EN_DOT50A = {
   'Lớp không chia môn, chỉ có GVCN': 'This class has no separate subjects, homeroom teacher only',
   'Tên môn 1 đến 20 ký tự, không dùng dấu , | : ".': 'Subject name: 1 to 20 characters, without , | : ".',
   'Tên môn này không dùng được, đặt tên khác.': 'This subject name cannot be used. Choose another name.',
+  'Báo cáo PH mỗi tháng chỉ có ở chương trình không có Test.': 'Monthly parent reports are only for programmes without tests.',
   'Chương trình đã có lớp, chưa đổi được Mốc Test.': 'This programme already has classes, so test milestones cannot be changed yet.',
 } satisfies Record<string, Dich>;

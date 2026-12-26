@@ -14,10 +14,10 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { dichLo } from '../dich/dich.ts';
-import { COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, khongCuaEm, lopFt, nguoiPhanDot, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
+import { boPhanCua, COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, khongCuaEm, lopFt, nguoiPhanDot, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
-  addDaysIso, boPhanBc, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, phanCanLam, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
+  addDaysIso, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, phanCanLam, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
   type MucBc, type PhanBc,
 } from '../../../shared/domain/index.ts';
 
@@ -112,7 +112,7 @@ function emTheoLo(ds: readonly { c: LopBc; d: DotBc }[], homNay: string): Map<st
   rows.sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123): cùng thứ tự tab Báo cáo PH (`docGhiDanhBc`)
   for (const { c, d } of ds) {
     const thay = new Set<number>();
-    const bo = boPhanBc(c.programme_code ?? c.kind) ?? [];
+    const bo = boPhanCua(c) ?? [];
     out.set(`${c.id}|${d.ma}`, rows.filter((r) => r.class_id === c.id && emTrongDot(r, d, homNay) && !thay.has(r.id) && thay.add(r.id))
       .map((r) => ({ id: r.id, ten: r.full_name, khong: khongCuaEm(r, c, bo, d, homNay) })));
   }
@@ -304,7 +304,7 @@ export function dotBcTheoDoi(cns: readonly number[], homNay: string, batTu: stri
   return nho(`bc-ph-cua-so:${cns.join(',')}:${batTu}`, () => {
     const cap: { c: LopBc; d: DotBc; bo: readonly PhanBc[] }[] = [];
     /* N71 (N49): + lớp đã kết thúc — như việc GV, tới khi xong (`lopBcConViec`). */
-    const lop = ([...lopDayDu().values()] as LopBc[]).filter((c) => lopBcConViec(c, batTu) && cn.has(c.branch_id) && boPhanBc(c.programme_code ?? c.kind));
+    const lop = ([...lopDayDu().values()] as LopBc[]).filter((c) => lopBcConViec(c, batTu) && cn.has(c.branch_id) && boPhanCua(c));
     const tienDo = classProgressMany(lop.map((c) => c.id));   // một lô cho mọi lớp (FT: tuần khai giảng — BC-PH-MOC)
     const tuyChinh = docTuyChinhDot(lop.map((c) => c.id));   // BC-DOT-QL: đợt bỏ không thành việc, không tính "thiếu n em"; đợt thêm như đợt thường
     for (const c of lop) {
@@ -376,7 +376,7 @@ function capNguoiDot(nguoi: readonly NguoiBc[], ngayDot: string, homNay: string,
   const lop = lopDayDu();
   const coMau = (id: number) => {
     const c = lop.get(id) as LopBc | undefined;
-    return !!c && lopBcConViec(c, batTu) && !!boPhanBc(c.programme_code ?? c.kind);
+    return !!c && lopBcConViec(c, batTu) && !!boPhanCua(c);
   };
   const lopPc = [...new Set(nguoi.flatMap((n) => [...n.assignments.map((a) => a.classId), ...(n.lopCu ?? [])]))].filter(coMau);
   const uids = (tatCa ? nguoi.slice(0, 1) : nguoi).map((n) => n.userId).filter(Boolean);
@@ -389,7 +389,7 @@ function capNguoiDot(nguoi: readonly NguoiBc[], ngayDot: string, homNay: string,
   const out: { userId: number; ten: string; c: LopBc; d: DotBc; phan: PhanBc[]; giu: (phan: string, hv: number) => boolean; rieng: ReadonlySet<string>; giaoBoi: string | null }[] = [];
   for (const id of ids) {
     const c = lop.get(id) as LopBc;
-    const bo = boPhanBc(c.programme_code ?? c.kind)!;
+    const bo = boPhanCua(c)!;
     const dg = dong.filter((r) => r.classId === id);
     for (const d of (dotCuaLop(c, ngayDot, tienDo, tuyChinh)?.ds ?? []).filter(chonDot)) {
       const nv = nguoiVietDot(id, d, homNay, { dong: dg, doi });

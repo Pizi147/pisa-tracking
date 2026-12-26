@@ -428,4 +428,63 @@ export async function runPrDot50aTests(t: YThucTestKit) {
       'Hồ sơ GV': () => hoSoGv.hoSoGiaoVien(P.mbManager, GV1),
     } as Record<string, () => unknown>)) { xoaNho(); const e = loi(fn); assert(!e, `${ten}: ${e?.message}`); }
   }));
+
+  /* ---------------------------------------------------------------- 50a-7 · Báo cáo PH hằng tháng, migrate */
+  const bc: any = await import('../classes/baoCaoPh.ts');
+  const theoDoi: any = await import('../classes/theoDoiBcPh.ts');
+  const { migratePrDot50a }: any = await import('../migrate/prDot50a.ts');
+  const homNay = TODAY as string, thangNay = homNay.slice(0, 7), n25 = homNay > `${thangNay}-25` ? homNay : `${thangNay}-25`;   // đợt tháng mở ngày 20
+  const { setConfig }: any = await import('../demoConfig.ts');
+  check('50a-7 · Báo cáo PH mỗi tháng: tắt → không tab / đợt / việc; bật hôm nay ở lớp khai giảng 3 tháng trước → đúng 1 đợt tháng này, 0 quá hạn; tắt giữ chữ, bật lại đọc được', thu(() => {
+    const { lop, hv } = lopToan(1); conn.prepare('UPDATE classes SET start_period_id = ? WHERE id = ?').run(TUAN(-13), lop);
+    const dot = () => { xoaNho(); return bc.dotCuaLop(bc.docLop(lop), homNay); };
+    const bat = (v: boolean | undefined) => { sysconfig.saveProgramme(P.admin, { code: 'TOAN', name: 'Toán tư duy', baoCaoPh: v }); xoaNho(); return ct('TOAN').baoCaoPhTu; };
+    const ngoai = () => { xoaNho(); return { chip: bc.chipBaoCaoPh(P.admin, lop), viec: mywork.myWork(P.mbManager, { nguoi: 'tat-ca' }).items.filter((x: any) => x.classId === lop && x.group === 'bao_cao_ph').length,
+      theoDoi: theoDoi.dongTheoDoiBcPh([MB], homNay).filter((x: any) => chuoi(x).includes(`"${one('SELECT code FROM classes WHERE id = ?', lop).code}"`)).length }; };
+    assert(ct('TOAN').baoCaoPhTu === null && dot() === null, 'mặc định phải tắt');
+    bang(ngoai(), { chip: null, viec: 0, theoDoi: 0 }, 'tắt');
+    assert(loi(() => bc.trangBaoCaoPh(P.mbManager, lop))?.status === 400, 'gọi thẳng khi tắt');
+    assert(bat(true) === homNay, `ngày bật ${ct('TOAN').baoCaoPhTu}`);
+    const d1 = dot();
+    bang(d1.bo.map((x: any) => [x.khoa, x.ngan, x.nhom.length > 0]), [['chung', 'Chung', true], ['m:Toán', 'Toán', false], ['listening', 'L', false]], 'phần');
+    bang([...d1.ds, d1.dau].filter(Boolean).map((x: any) => x.ma), [`thang:${thangNay}`], 'đợt');
+    const n1 = ngoai();
+    assert(n1.chip?.tab === 'Báo cáo tháng' && n1.chip.quaHan === 0, chuoi(n1));
+    assert(d.kieuLopBc(bc.docLop(lop)) === 'thang' && /^Báo cáo tháng · Tháng/.test(d.tenBaoCaoPh(d.dotThang(2026, 12), 'thang', homNay)), 'tên báo cáo');
+    const ma = `thang:${thangNay}`, d25 = bc.dotCuaLop(bc.docLop(lop), n25);
+    bang(d25.ds.map((x: any) => x.ma), [ma], 'ngày 25');
+    const nv = bc.nguoiVietDot(lop, d25.ds[0], n25);
+    bang(['chung', 'm:Toán', 'listening'].map((k) => nv.nguoi(k, null).map((x: any) => x.id)), [[GV1], [GV1], [GV1]], 'người viết');
+    setConfig('demo_date', n25); xoaNho();
+    const v25 = mywork.myWork(loadPrincipal(GV1), {}).items.filter((x: any) => x.classId === lop && x.group === 'bao_cao_ph');
+    assert(v25.length === 1 && /Báo cáo tháng · Tháng/.test(chuoi(v25)) && !/Checkpoint|quá hạn/.test(chuoi(v25)), `việc GV: ${chuoi(v25).slice(0, 500)}`);
+    const tr = bc.trangBaoCaoPh(P.mbManager, lop);
+    bang([tr.lop.bo.map((x: any) => x.khoa), tr.phan.map((x: any) => x.ngan)], [['chung', 'm:Toán', 'listening'], ['Chung', 'Toán', 'L']], 'web nhận bộ phần');
+    bc.luuBaoCaoPh(loadPrincipal(GV1), lop, { dot: ma, phan: 'm:Toán', studentId: hv[0], muc: {}, chu: 'Con làm tốt phép chia.' });
+    setConfig('demo_date', homNay); xoaNho();
+    assert(bat(undefined) === homNay, 'sửa ô khác mất ngày bật');
+    assert(bat(false) === null && dot() === null, 'tắt');
+    bang(ngoai(), { chip: null, viec: 0, theoDoi: 0 }, 'tắt lại');
+    assert(one('SELECT chu FROM bao_cao_ph WHERE student_id = ?', hv[0])?.chu === 'Con làm tốt phép chia.', 'mất chữ');
+    bat(true); assert(dot().bo.length === 3, 'bật lại');
+    setConfig('demo_date', n25); xoaNho();
+    assert(/phép chia/.test(chuoi(bc.phanBaoCaoPh(P.mbManager, lop, ma, 'm:Toán'))), 'bật lại không đọc được chữ');
+  }));
+  check('50a-7 · 0 môn → chỉ phần Chung của GVCN; chương trình có Test không bật được; lớp cũ giữ bộ phần và tên tab', thu(() => {
+    taoCt({ code: 'KHAC', name: 'Khác', skills: [], baoCaoPh: true });
+    const lop = taoLop('KHAC', '01', 2, [{ userId: GV1, skill: null, isCore: true }]).id;
+    bang(bc.dotCuaLop(bc.docLop(lop), homNay).bo.map((x: any) => x.khoa), ['chung'], '0 môn');
+    assert(loi(() => taoCt({ code: 'COT', name: 'Có Test', skills: ['listening'], weeks: 10, lapMoiTuan: null, progressWeek: 5, finalWeek: 10, nguongDat: 70, baoCaoPh: true }))?.status === 400, 'có Test');
+    assert(d.boPhanBc('TOAN') === null && d.boPhanBc('PET') === d.boPhanBc('BE') && d.kieuLopBc({ programme_code: 'PET', moc_lap: 6 }) === 'checkpoint', 'lớp cũ');
+  }));
+  check('50a-7 · migrate: thiếu cột → thêm, không ghi dòng nào; lần hai không làm gì', thu(() => {
+    const dem = () => ['programmes', 'classes', 'assessment_attempts'].map((b) => one(`SELECT COUNT(*) n FROM ${b}`).n);
+    const cot = () => all(`SELECT name FROM pragma_table_info('programmes')`).some((r) => r.name === 'bao_cao_ph_tu');
+    assert(cot(), 'schema.sql thiếu cột');
+    const truoc = dem(); conn.exec('ALTER TABLE programmes DROP COLUMN bao_cao_ph_tu'); assert(!cot(), 'gỡ cột');
+    const a: string[] = [], b: string[] = [];
+    migratePrDot50a(conn, a); assert(cot() && a.length === 1, `lần một ${a}`);
+    migratePrDot50a(conn, b); assert(!b.length, `lần hai ${b}`);
+    bang(dem(), truoc, 'số dòng'); assert(!one('SELECT 1 x FROM programmes WHERE bao_cao_ph_tu IS NOT NULL'), 'ghi dòng');
+  }));
 }

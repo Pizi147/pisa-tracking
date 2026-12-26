@@ -55,6 +55,8 @@ export type ProgrammeInfo = {
   nguongDat: number | null;
   /** OV-6b2: chương trình liên tục — Checkpoint mỗi n tuần; null = có số tuần; 0 = không có Test (Đợt 50a, `weeks` có hoặc trống). Chép vào lớp lúc tạo (`classes.moc_lap`). */
   lapMoiTuan: number | null;
+  /** Đợt 50a: ngày bật Báo cáo PH mỗi tháng (chương trình không có Test); không có = tắt. */
+  baoCaoPhTu?: string;
 };
 
 /**
@@ -97,7 +99,7 @@ export function allProgrammes(): Map<string, ProgrammeInfo> {
       out.set(p.code, {
         code: p.code, name: p.name, weeks: p.weeks, scoringMode: p.scoring_mode, active: p.status === 'active',
         skills: mon.map((m) => { if (laMonRieng(m[1])) nhoMonRieng(m[1]); return m[1]; }), checkpoints: moc.map(([studyWeek, kind]) => ({ kind: kind as AttemptKind, studyWeek })),
-        nguongDat: p.nguong_dat ?? null, lapMoiTuan: p.lap_moi_tuan ?? null,
+        nguongDat: p.nguong_dat ?? null, lapMoiTuan: p.lap_moi_tuan ?? null, ...(p.bao_cao_ph_tu ? { baoCaoPhTu: p.bao_cao_ph_tu } : {}),
       });
     }
     return out;

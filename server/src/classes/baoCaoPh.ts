@@ -16,13 +16,13 @@ import { ghiNhatKy, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
-import { allProgrammes } from '../normal/regular.ts';
+import { allProgrammes, programmeByCode } from '../normal/regular.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { khoaCuaNguoi, type VaiCuaViec } from '../worklist/viecKhoa.ts';
 import { doiDuoc } from '../worklist/ghiDe.ts';
 import { CON_LAM } from '../worklist/hieuLuc.ts';
 import {
-  MUC_BC, RATIO_PASS_THRESHOLD, khoaBai, nhanBai, addDaysIso, laLienTuc, mondayOfDate, nguoiVietO, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, kieuLopBc, nhanDotBc, phanDu, tenTabBaoCaoPh, phanKhongCan, soNgayQuaHan,
+  MUC_BC, RATIO_PASS_THRESHOLD, khoaBai, nhanBai, addDaysIso, laLienTuc, khongCoTest, boPhanMon, mondayOfDate, nguoiVietO, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, kieuLopBc, nhanDotBc, phanDu, tenTabBaoCaoPh, phanKhongCan, soNgayQuaHan,
 
   tieuChiPhan, tieuChiTrong, type BanGhiBc, type DiemGocBc, type DoiNguoiViet, type DotBc, type KhongCan, type MucBc, type NguoiViet, type PhanBc, type QuyetKyNang, type TuyChinhDot,
 } from '../../../shared/domain/index.ts';
@@ -187,11 +187,18 @@ function tinhTuyChinhDot(classIds: readonly number[]): Map<number, TuyChinhDot> 
   return out;
 }
 
+/** Bộ phần của MỘT lớp: mẫu có sẵn theo chương trình; chương trình không có Test đã bật Báo cáo PH (Đợt 50a) → Chung + từng môn; còn lại null (không tab, không việc). */
+export function boPhanCua(c: Pick<Lop, 'programme_code' | 'kind' | 'moc_lap'>): readonly PhanBc[] | null {
+  const mau = boPhanBc(c.programme_code ?? c.kind);
+  if (mau || !khongCoTest(c)) return mau;
+  const g = programmeByCode(c.programme_code);
+  return g?.baoCaoPhTu ? boPhanMon(g.code, g.skills) : null;
+}
 /** Lịch lớp → mọi đợt + bộ phần. Chương trình chưa có mẫu (PET, KET, Pre FOU) → null (không có tab). */
 /** `tienDo`: tiến độ lớp đã đọc theo lô (`classProgressMany`) · `tuyChinh`: quyết định đợt đã đọc theo lô (`docTuyChinhDot`) — nơi đọc nhiều lớp truyền vào, không đọc từng lớp. */
 export function dotCuaLop(c: Lop, homNay = demoToday(), tienDo?: Map<number, { progressWeekStart: string | null; finalWeekStart: string | null; startWeekStart: string | null }>,
   tuyChinh?: Map<number, TuyChinhDot>): { bo: readonly PhanBc[]; ds: DotBc[]; dau: DotBc | null; daBo: DotBc[]; sapMo: DotBc[] } | null {
-  const bo = boPhanBc(c.programme_code ?? c.kind);
+  const bo = boPhanCua(c);
   if (!bo) return null;
   const ft = lopFt(c);
   const thang = ft || laLienTuc(c);   // KET-PET-BC: lớp liên tục (KET / PET) không Progress / Final → đợt tháng như FT
@@ -200,7 +207,8 @@ export function dotCuaLop(c: Lop, homNay = demoToday(), tienDo?: Map<number, { p
   const pr = (tienDo ?? classProgressMany([c.id])).get(c.id) ?? null;
   const khaiGiang = (pr?.startWeekStart ?? c.start_date ?? c.created_at).slice(0, 10);
   /* KET-PET-BC (PTA rà #2350): lớp liên tục không có đợt tháng trước mốc bật — deploy không sinh việc quá hạn cho tháng cũ. */
-  const batDau = ft ? khaiGiang : thang ? [khaiGiang, MOC_BC_THANG_LIEN_TUC].sort()[1] : null;
+  /* Đợt 50a: chương trình không có Test tính từ ngày Quản trị bật. */
+  const batDau = ft ? khaiGiang : thang ? [khaiGiang, khongCoTest(c) ? programmeByCode(c.programme_code)?.baoCaoPhTu ?? homNay : MOC_BC_THANG_LIEN_TUC].sort()[1] : null;
   const kq = dsDotLop({ ft: thang, batDau,
     progress: pr?.progressWeekStart ?? null, final: pr?.finalWeekStart ?? null }, homNay, (tuyChinh ?? docTuyChinhDot([c.id])).get(c.id));
   /* N273 24 (Q4): lớp đã kết thúc → bỏ đợt MỞ SAU ngày kết thúc (không việc, chip, nhắc); đợt mở trước vẫn làm tới khi xong (N71). */
@@ -509,7 +517,8 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
   const dsBo = q.quyetDot ? daBo.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay) })) : [];
   /* LG-2: đợt thêm chưa tới ngày mở — mọi người xem lớp đều thấy "sắp mở {ngày}"; QL / Admin sửa / xoá. `id` = dòng `bao_cao_ph_dot`. */
   const dsSapMo = sapMo.map((x) => ({ ma: x.ma, id: Number(x.ma.slice(5)), nhan: nhanDotBc(x, homNay), ten: x.ten ?? null, mo: x.mo, han: x.han }));
-  const chungTrang = { lop: { id: c.id, ma: c.code, cn: c.branch_id, ft: lopFt(c), ct: c.programme_code ?? c.kind }, dsDot, dsBo, dsSapMo, quyetDot: q.quyetDot, vietHo: q.vietHo, xuat: q.xuat, doiNguoi };
+  /* Đợt 50a: chương trình không có mẫu sẵn → gửi kèm bộ phần (web không tự dựng được). */
+  const chungTrang = { lop: { id: c.id, ma: c.code, cn: c.branch_id, ft: lopFt(c), ct: c.programme_code ?? c.kind, ...(khongCoTest(c) ? { bo } : {}) }, dsDot, dsBo, dsSapMo, quyetDot: q.quyetDot, vietHo: q.vietHo, xuat: q.xuat, doiNguoi };
   const daChon = dotMa ? dsBo.find((x) => x.ma === dotMa) ?? null : null;
   const sapChon = dotMa ? dsSapMo.find((x) => x.ma === dotMa) ?? null : !ds.length ? dsSapMo[0] ?? null : null;
   if (!ds.length || daChon || sapChon) {
@@ -890,6 +899,6 @@ export function boEmBaoCaoPh(p: Principal, classId: number, body: any) {
 
 /** GET /bao-cao-ph/lop?branchId= — lớp cùng chi nhánh người xem quyết được đợt (hộp "Áp thêm lớp" của BC-DOT-QL). Một câu (`lopDayDu`, nhớ theo request). */
 export function lopChoQuyetDot(p: Principal, branchId: number): { id: number; ma: string; ft: boolean; ct: string }[] {
-  return [...lopDayDu().values() as Iterable<Lop>].filter((c) => c.branch_id === branchId && c.status === 'active' && boPhanBc(c.programme_code ?? c.kind) && quyenBc(p, c).quyetDot)
+  return [...lopDayDu().values() as Iterable<Lop>].filter((c) => c.branch_id === branchId && c.status === 'active' && boPhanCua(c) && quyenBc(p, c).quyetDot)
     .sort((a, b) => a.code.localeCompare(b.code)).map((c) => ({ id: c.id, ma: c.code, ft: lopFt(c), ct: c.programme_code ?? c.kind }));
 }

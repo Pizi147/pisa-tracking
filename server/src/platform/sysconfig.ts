@@ -105,7 +105,7 @@ export function listProgrammes(p: Principal) {
     /* OV-6b1: đạt từ (%) — chỉ chương trình đúng/tổng. */
     nguongDat: r.scoring_mode === 'ratio' ? Math.round((r.nguong_dat ?? RATIO_PASS_THRESHOLD) * 1000) / 10 : null,   // 0.725 → 72.5
     /* OV-6b2: liên tục — Checkpoint mỗi n tuần; `goc` = chương trình có sẵn trong mã (môn, cách chấm khoá); `coLop` = đã có lớp (môn khoá, mã không đổi). */
-    lapMoiTuan: r.lap_moi_tuan ?? null, goc: laChuongTrinhGoc(r.code),
+    lapMoiTuan: r.lap_moi_tuan ?? null, ...(r.lap_moi_tuan === 0 ? { baoCaoPhTu: r.bao_cao_ph_tu ?? null } : {}), goc: laChuongTrinhGoc(r.code),
     /* MON-CT-1311: Môn khoá (FT, Pre FOU) → lý do hiện tại ô; null = Quản trị sửa được. */
     khoaMon: lyDoKhoaMon(r.code, r.scoring_mode),
     ...(laQt ? {
@@ -138,6 +138,8 @@ export function saveProgramme(p: Principal, input: {
   skills?: unknown;
   /** OV-6b2: liên tục (`weeks` trống) — Checkpoint mỗi n tuần (1–52). Đợt 50a: 0 = không có Test (`weeks` có hoặc trống), Đạt từ luôn 0. */
   lapMoiTuan?: number | null;
+  /** Đợt 50a: Báo cáo PH mỗi tháng — chỉ chương trình không có Test; bật = tính từ hôm nay, tắt = giữ mọi chữ đã viết. Không gửi = giữ. */
+  baoCaoPh?: boolean;
 }) {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị hệ thống sửa được chương trình.');
   const conn = db();
@@ -169,6 +171,7 @@ export function saveProgramme(p: Principal, input: {
   if (weeks !== null && (!Number.isInteger(weeks) || weeks < 1 || weeks > 104)) {
     throw loiO('so-tuan', 'Số tuần phải là số nguyên từ 1 đến 104, hoặc để trống nếu khoá không cố định.');
   }
+  const bcPhTu = kiemBaoCaoPh(input.baoCaoPh, khongTest, had);
   const status = input.status === 'inactive' ? 'inactive' : 'active';
   /* Tuần Cuối khoá bỏ trống = số tuần. Chương trình không có bài Giữa khoá (Pre FOU) không nhận tuần Giữa khoá;
      chương trình có thì bắt buộc — bỏ trống là xoá mất mốc mà màn này không thêm lại được. */
@@ -207,8 +210,8 @@ export function saveProgramme(p: Principal, input: {
      * để danh sách không phải hỏi từng dòng. Sửa chương trình thì bỏ hết phần đã nhớ.
      */
     clearScoringModeCache();
-    conn.prepare('UPDATE programmes SET name=?, weeks=?, scoring_mode=?, status=?, nguong_dat=?, lap_moi_tuan=? WHERE code=?')
-      .run(name, weeks, scoring, status, nguong, lap, code);
+    conn.prepare('UPDATE programmes SET name=?, weeks=?, scoring_mode=?, status=?, nguong_dat=?, lap_moi_tuan=?, bao_cao_ph_tu=? WHERE code=?')
+      .run(name, weeks, scoring, status, nguong, lap, bcPhTu, code);
     const monCu = doiMon ? boMonHien(conn, code) : null;
     const kqMon = doiMon ? apDoiMon(conn, p, code, doiMon, demoToday()) : null;
 
@@ -226,7 +229,7 @@ export function saveProgramme(p: Principal, input: {
       actorUserId: p.userId, action: 'programme_updated',
       entityType: 'programmes', entityLabel: code,
       before: { nguongDat: had.nguong_dat, lapMoiTuan: had.lap_moi_tuan, ...(kqMon ? { mon: monCu } : {}) },
-      after: { name, weeks, scoring, status, nguongDat: nguong, lapMoiTuan: lap,
+      after: { name, weeks, scoring, status, nguongDat: nguong, lapMoiTuan: lap, ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: bcPhTu } : {}),
         ...(kqMon ? { mon: doiMon, lopDangChay: kqMon.lopDangChay, luotDoi: kqMon.luotDoi, luotGiu: kqMon.luotGiu, lopChonLaiGv: kqMon.lopChonLaiGv } : {}) },
     });
     return { ok: true };
@@ -277,6 +280,13 @@ function kiemMonSua(conn: any, code: string, scoring: string, v: unknown, choRon
   return mon.join() === hien.join() ? null : mon;
 }
 
+/** Đợt 50a: ngày bật Báo cáo PH sau lần lưu. Đang bật thì giữ ngày cũ. */
+function kiemBaoCaoPh(v: unknown, khongTest: boolean, had?: any): string | null {
+  if (v !== undefined && typeof v !== 'boolean') throw loiO('bao-cao-ph', 'Yêu cầu không hợp lệ');
+  if (v && !khongTest) throw loiO('bao-cao-ph', 'Báo cáo PH mỗi tháng chỉ có ở chương trình không có Test.');
+  const cu = khongTest ? had?.bao_cao_ph_tu ?? null : null;
+  return v === undefined ? cu : v ? cu ?? demoToday() : null;
+}
 function kiemLap(v: unknown): number {
   const n = Number(v);
   if (v === null || v === undefined || v === '' || !Number.isInteger(n) || n < 1 || n > 52) throw loiO('moc', 'Lặp mỗi 1–52 tuần.');
@@ -322,22 +332,23 @@ function taoChuongTrinh(p: Principal, code: string, input: Parameters<typeof sav
     if (pr !== null && pr >= fi) throw loiO('moc', 'Progress Test phải ở trước Final Test.');
     moc = [...(pr !== null ? [['progress', pr] as [string, number]] : []), ['final', fi]];
   }
+  const bcPhTu = kiemBaoCaoPh(input.baoCaoPh, khongTest, had);
   const status = input.status === 'inactive' ? 'inactive' : 'active';
   return tx(() => {
     clearScoringModeCache();
     if (had) {
-      conn.prepare('UPDATE programmes SET name=?, weeks=?, nguong_dat=?, lap_moi_tuan=?, status=? WHERE code=?')
-        .run(name, weeks, khongTest ? 0 : Math.round(pt * 100) / 10000, lap, status, code);
+      conn.prepare('UPDATE programmes SET name=?, weeks=?, nguong_dat=?, lap_moi_tuan=?, bao_cao_ph_tu=?, status=? WHERE code=?')
+        .run(name, weeks, khongTest ? 0 : Math.round(pt * 100) / 10000, lap, bcPhTu, status, code);
       conn.prepare('DELETE FROM programme_checkpoints WHERE programme_code = ?').run(code);
     } else {
-      conn.prepare(`INSERT INTO programmes (code, name, weeks, scoring_mode, nguong_dat, lap_moi_tuan, status, created_at) VALUES (?,?,?, 'ratio', ?,?,?,?)`)
-        .run(code, name, weeks, khongTest ? 0 : Math.round(pt * 100) / 10000, lap, status, nowIso());
+      conn.prepare(`INSERT INTO programmes (code, name, weeks, scoring_mode, nguong_dat, lap_moi_tuan, bao_cao_ph_tu, status, created_at) VALUES (?,?,?, 'ratio', ?,?,?,?,?)`)
+        .run(code, name, weeks, khongTest ? 0 : Math.round(pt * 100) / 10000, lap, bcPhTu, status, nowIso());
     }
     ghiMon(conn, code, mon);
     for (const [k, w] of moc) conn.prepare('INSERT INTO programme_checkpoints (programme_code, kind, study_week) VALUES (?,?,?)').run(code, k, w);
     writeAudit({ actorUserId: p.userId, action: had ? 'programme_updated' : 'programme_created', entityType: 'programmes', entityLabel: code,
       ...(had ? { before: { weeks: had.weeks, nguongDat: had.nguong_dat, lapMoiTuan: had.lap_moi_tuan } } : {}),
-      after: { name, mon, weeks, lapMoiTuan: lap, nguongDat: khongTest ? 0 : pt, status } });
+      after: { name, mon, weeks, lapMoiTuan: lap, nguongDat: khongTest ? 0 : pt, status, ...(bcPhTu !== (had?.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: bcPhTu } : {}) } });
     return { ok: true };
   });
 }
