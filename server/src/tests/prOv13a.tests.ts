@@ -268,7 +268,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     const sau = one('SELECT * FROM case_interventions WHERE id = ?', pa.id);
     assert(sau.status === 'completed' && sau.closed_reason === 'ket_thuc_som', `PA kết thúc sớm: ${sau.status} · ${sau.closed_reason}`);
     const moc = one(`SELECT * FROM case_milestones WHERE case_id = ? AND kind = 'ket_thuc_pa'`, cL.id);
-    assert(moc?.note?.includes(LY) && moc.created_by === GVCN.userId, `mốc nhật ký: ${JSON.stringify(moc)}`);
+    assert(moc?.note?.includes(LY) && moc.created_by === QL.userId, `mốc nhật ký: ${JSON.stringify(moc)}`);
     assert(one(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'case.intervention.complete' AND entity_id = ?`, pa.id).n === 1, 'nhật ký hệ thống');
     assert(cases.caseDetail(QL, cL.id).viecTiep?.chu === 'Hoàn thành Case', 'PA khép → Hoàn thành Case');
     const paS2 = xacNhanPa(cS.id);
