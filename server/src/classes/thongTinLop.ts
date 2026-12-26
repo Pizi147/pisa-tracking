@@ -5,7 +5,7 @@
  */
 import { db, tx } from '../db.ts';
 import {
-  CHO_TAO_PRE_FOU, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop, programmeOf, tachSoLop,
+  CHO_TAO_PRE_FOU, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, khongCoTest, kiemSoLop, moRongPhanCong, programmeOf, tachSoLop, type SlotPhanCong,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, notFound, loi } from '../util.ts';
@@ -103,16 +103,22 @@ export function capNhatThongTinLop(
       /* Kỹ năng lớp đi theo CHƯƠNG TRÌNH (như lúc tạo lớp); phân công kỹ năng không còn thì kết thúc, không xoá (giữ lịch sử). */
       const kyNang = [...(programmeByCode(chuongTrinh)?.skills
         ?? PROGRAMME_TEMPLATES[chuongTrinh as keyof typeof PROGRAMME_TEMPLATES]?.skills ?? [])] as string[];
+      /* Đợt 50a: từ / sang chương trình không có Test → bài cũ giữ môn cũ (câu hỏi ở trên đã hứa) — chụp `bo_mon` như khi Quản trị đổi môn. */
+      const monCu = programmeByCode(cu)?.scoringMode === 'ratio' ? programmeByCode(cu)!.skills : [];
+      if (monCu.length && (khongCoTest(c) || khongCoTest(moi)) && [...monCu].sort().join() !== [...kyNang].sort().join()) {
+        conn.prepare(`UPDATE assessment_attempts SET bo_mon = ? WHERE class_id = ? AND kind NOT IN ('mock', 'mt0') AND bo_mon IS NULL`).run(JSON.stringify(monCu), classId);
+      }
       conn.prepare('DELETE FROM class_skills WHERE class_id = ?').run(classId);
       for (const k of kyNang) conn.prepare('INSERT INTO class_skills (class_id, skill, sessions_per_week) VALUES (?,?,1)').run(classId, k);
       /* OV-15i1: kết thúc qua `ghiPhanCong` (giữ dòng còn khớp) — Lịch sử lớp có mục phân công trước → sau, nguồn "Đổi chương trình". */
-      const cu = (conn.prepare(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(classId) as any[])
+      const pcCu = (conn.prepare(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(classId) as any[])
         .map((a) => ({ userId: a.user_id as number, skill: a.skill as string | null, isCore: a.is_core === 1 }));
-      const giu = cu.filter((a) => a.skill === null || kyNang.includes(a.skill));
-      const tom = (ds: typeof cu) => ds.map((x) => `${x.isCore ? 'GVCN' : x.skill}:${x.userId}`).sort();
-      if (giu.length < cu.length) {
-        ghiPhanCong(p, classId, giu, today, { via: 'doi_ct', truoc: tom(cu), sau: tom(giu) });
-        traVeGiu(cu.filter((a) => !giu.includes(a)).map((a) => ({ classId, userId: a.userId })));   // Đợt 34: như gỡ GV
+      const giu = moRongPhanCong(chuongTrinh, kyNang, pcCu.filter((a) => a.skill === null || kyNang.includes(a.skill)));   // lớp 0 môn: GVCN nhận ô Tổng hợp
+      const tom = (ds: SlotPhanCong[]) => ds.map((x) => `${x.isCore ? 'GVCN' : x.skill}:${x.userId}`).sort();
+      const sau = tom(giu);
+      if (tom(pcCu).join() !== sau.join()) {
+        ghiPhanCong(p, classId, giu, today, { via: 'doi_ct', truoc: tom(pcCu), sau });
+        traVeGiu(pcCu.filter((a) => !giu.some((g) => g.userId === a.userId && g.skill === a.skill)).map((a) => ({ classId, userId: a.userId })));   // Đợt 34: như gỡ GV
       }
     }
     writeAudit({

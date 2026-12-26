@@ -25,7 +25,7 @@ import { CHI_NHANH_EM, dongViecTheoXuLy } from './baoPhTvv.ts';
 import { NHAN_MAY_THU_HOI, dong, load } from './traLai.ts';
 import { apDungThuHoi, rutThayThe } from './xuLy.ts';
 import { chotHanXuLy, trangThaiYThuc } from './trangThai.ts';
-import { noteMeasureChange } from './violations.ts';
+import { addHistory, noteMeasureChange } from './violations.ts';
 
 const XU_LY_CON = `('done', 'da_duyet', 'cho_duyet')`;
 const tenBac = (b: number) => (b > 0 ? `bậc ${b}` : 'chưa có bậc');
@@ -41,7 +41,9 @@ function mayRutViPham(r: any): void {
     noteMeasureChange(vid, mid, null, null);
   }
   db().prepare('UPDATE vi_pham_tra_lai SET rut_khoi_id = ? WHERE id = ?').run(mids[0] ?? null, r.id);
-  db().prepare('UPDATE violations SET chi_nhac = 1, rut_luc = ?, updated_at = ? WHERE id = ?').run(nowIso(), nowIso(), vid);
+  const luc = nowIso(), nhac = (db().prepare('SELECT chi_nhac AS n FROM violations WHERE id = ?').get(vid) as { n: number }).n;
+  db().prepare('UPDATE violations SET chi_nhac = 1, rut_luc = ?, updated_at = ? WHERE id = ?').run(luc, luc, vid);
+  addHistory(vid, 'rut', String(nhac), luc, null);   // Đợt 40b: Khôi phục đọc `chi_nhac` cũ
   chotHanXuLy([r.student_id]);
   for (const mid of mids) huyNeuHetViPham(mid, daBiet);
 }

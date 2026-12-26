@@ -9,7 +9,7 @@
 import { studyWeekOf } from './fasttrack.ts';
 import { tuanKhoa, tuanLich } from './hienThiNgay.ts';
 import { kiemMt0Moi, kiemSoMtMoi, soMtKeTiep, type LuotSo } from './lichMt.ts';
-import { tenMonNgan } from './normal.ts';
+import { laMonRieng, tenMonNgan } from './normal.ts';
 import type { VangRa } from './vang.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
@@ -101,8 +101,14 @@ export function laVaoMuon(vaoLop: string | null, khaiGiang: string | null): bool
 export const KY_NANG_KE_HOACH = ['listening', 'reading', 'writing', 'speaking'] as const;
 /** Mọi ô xếp lịch được: 4 kỹ năng (FT, FOU/BE/ELE) + ô `tong_hop` của Pre FOU (PF6) + môn gộp L+S, R+W (KET / PET — MON-CT-1311). Lớp thường dùng đúng bộ môn chương trình. */
 export const O_KE_HOACH = [...KY_NANG_KE_HOACH, 'tong_hop', 'listening_speaking', 'reading_writing'] as const;
-export type KyNangKH = (typeof O_KE_HOACH)[number];
-export const CHU_KY_NANG: Record<KyNangKH, string> = {
+/** Đợt 50a: + môn Quản trị tự đặt (`m:<tên>`) của chương trình không có Test. */
+export type KyNangKH = (typeof O_KE_HOACH)[number] | `m:${string}`;
+/** Các ô có trong một lượt, đúng thứ tự vẽ: L → S như cũ; lượt có môn tự đặt thì theo thứ tự môn của chương trình (thứ tự máy chủ gửi). */
+export function oCuaLuot(kn: Partial<Record<KyNangKH, unknown>>): KyNangKH[] {
+  const co = (Object.keys(kn) as KyNangKH[]).filter((k) => kn[k]);
+  return co.some(laMonRieng) ? co : O_KE_HOACH.filter((k) => kn[k]);
+}
+export const CHU_KY_NANG: Record<(typeof O_KE_HOACH)[number], string> = {
   listening: 'L', reading: 'R', writing: 'W', speaking: 'S', tong_hop: 'Tổng hợp', listening_speaking: 'L+S', reading_writing: 'R+W',
 };
 
@@ -150,7 +156,7 @@ export function trangThaiKyNang(k: Parameters<typeof trangThaiNhom>[0][number]):
 export function gomChip(kn: Partial<Record<KyNangKH, OKyNang>>): {
   xong: boolean; tuanXong: string | null; chip: ChipKH[]; them: number;
 } {
-  const co = O_KE_HOACH
+  const co = oCuaLuot(kn)
     .map((k) => ({ k, o: kn[k] }))
     .filter((x): x is { k: KyNangKH; o: OKyNang } => !!x.o && x.o.trangThai !== 'khong-yeu-cau');
   if (co.length === 0) return { xong: false, tuanXong: null, chip: [], them: 0 };
@@ -224,9 +230,9 @@ export function emGiuLaiSauLuu(dong: DongHangLoat[]): number[] {
 
 /** Gộp bài cùng `tu` + `den` + `ghiChu` thành một dòng xem trước (`L R W — → W1 OCT`), thứ tự L→S. */
 export function gomBaiXemTruoc(bai: BaiXemTruoc[]): Array<Omit<BaiXemTruoc, 'skill'> & { kyNang: KyNangKH[] }> {
-  const thuTu = (k: KyNangKH) => O_KE_HOACH.indexOf(k);
+  const thuTu = (k: KyNangKH) => (O_KE_HOACH as readonly string[]).indexOf(k);
   const nhom = new Map<string, Omit<BaiXemTruoc, 'skill'> & { kyNang: KyNangKH[] }>();
-  for (const b of [...bai].sort((x, y) => thuTu(x.skill) - thuTu(y.skill))) {
+  for (const b of bai.some((x) => laMonRieng(x.skill)) ? bai : [...bai].sort((x, y) => thuTu(x.skill) - thuTu(y.skill))) {
     const key = `${b.tu ?? ''}|${b.den ?? ''}|${b.ghiChu}`;
     const c = nhom.get(key);
     if (c) { c.kyNang.push(b.skill); if (!c.cau && b.cau) c.cau = b.cau; }

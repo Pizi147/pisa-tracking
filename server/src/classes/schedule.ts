@@ -3,14 +3,14 @@ import { henDienMoc } from '../cases/sosAuto.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
-  CHUONG_TRINH_KHONG_CHIA_MON, ROUTE_KHAC, daysBetween, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
+  khongChiaMon, khongCoTest, ROUTE_KHAC, daysBetween, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
   NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, CO_PHIEU_SQL, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
   type ClassPhase, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { can, duocSuaLichLop, lopDayDu, phanCongDaNap, type Principal } from '../permissions.ts';
-import { writeAudit } from '../platform/audit.ts';
+import { voiNguon, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { dongDaoLoTrinhNhieu } from '../fasttrack/doiLoTrinh.ts';
 import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
@@ -492,8 +492,10 @@ export type ClassProgress = {
   coGiuaKhoa: boolean;
   /** OV-6b1: tuần học của từng MT (bản chụp của lớp FT); lớp thường rỗng. */
   lichMt: number[];
-  /** OV-6b2: lớp liên tục — Checkpoint mỗi n tuần (bản chụp `classes.moc_lap`); null = lớp có số tuần. */
+  /** OV-6b2: lớp liên tục — Checkpoint mỗi n tuần (bản chụp `classes.moc_lap`); null = lớp có số tuần; 0 = lớp không có Test (Đợt 50a). */
   mocLap: number | null;
+  /** Đợt 50a: lớp không có Test mà có số tuần — CHỈ để hiện "tuần 3/12". `totalWeeks` để trống nên mọi nơi hiểu là không hết khoá, không Cuối khoá. */
+  soTuan?: number;
 };
 
 /**
@@ -645,11 +647,12 @@ function computeProgress(
 
   /* MỘT NGUỒN (PF1): lớp đã chụp số tuần lúc tạo thì giữ số đó; lớp chưa chụp đọc bảng `programmes`. */
   const chup = c.so_tuan !== null && c.so_tuan !== undefined;
-  const totalWeeks: number | null = chup ? c.so_tuan : prog?.weeks ?? null;
-  const defProgress = chup ? c.tuan_giua_khoa ?? null : prog?.checkpoints.find((k) => k.kind === 'progress')?.studyWeek ?? null;
-  const defFinal = chup ? c.tuan_cuoi_khoa ?? c.so_tuan : prog?.checkpoints.find((k) => k.kind === 'final')?.studyWeek ?? null;
-  const progressWeek = c.progress_week_override ?? defProgress;
-  const finalWeek = c.final_week_override ?? defFinal;
+  const khongTest = khongCoTest(c);   // Đợt 50a: không mốc, không hết khoá
+  const totalWeeks: number | null = khongTest ? null : chup ? c.so_tuan : prog?.weeks ?? null;
+  const defProgress = khongTest ? null : chup ? c.tuan_giua_khoa ?? null : prog?.checkpoints.find((k) => k.kind === 'progress')?.studyWeek ?? null;
+  const defFinal = khongTest ? null : chup ? c.tuan_cuoi_khoa ?? c.so_tuan : prog?.checkpoints.find((k) => k.kind === 'final')?.studyWeek ?? null;
+  const progressWeek = khongTest ? null : c.progress_week_override ?? defProgress;
+  const finalWeek = khongTest ? null : c.final_week_override ?? defFinal;
 
   const weekStartOf = (n: number | null) =>
     (start && n ? addDays(start.weekStart, 7 * (n - 1)) : null);
@@ -710,7 +713,8 @@ function computeProgress(
     label = c.route ? `Fast Track · ${c.route}` : 'Fast Track';
   } else if (laLienTuc(c)) {
     /* OV-6b2: lớp liên tục — "PET · tuần 6", không "/tổng", không chặng (không bao giờ hết khoá). */
-    label = [kyHieuLop(code, null) ?? prog?.name ?? '', currentWeek !== null ? `tuần ${currentWeek}` : 'chưa khai tuần bắt đầu'].join(' · ');
+    const tong = khongTest && c.so_tuan && currentWeek !== null && currentWeek <= c.so_tuan ? `/${c.so_tuan}` : '';   // Đợt 50a: có số tuần thì kèm; quá số tuần chỉ còn "tuần 15"
+    label = [kyHieuLop(code, null) ?? prog?.name ?? '', currentWeek !== null ? `tuần ${currentWeek}${tong}` : 'chưa khai tuần bắt đầu'].join(' · ');
   }
 
   return {
@@ -728,9 +732,10 @@ function computeProgress(
     phase, phaseLabel: CLASS_PHASE_LABEL[phase],
     weeksLeft, needsPlacement, placementOptions, activeStudents, canXepLop,
     label,
-    coGiuaKhoa: defProgress !== null || c.progress_week_override !== null && c.progress_week_override !== undefined,
+    coGiuaKhoa: !khongTest && (defProgress !== null || c.progress_week_override !== null && c.progress_week_override !== undefined),
     lichMt: code === 'FT' ? lichMtCua(c, c.route ?? 'LT1') : [],
     mocLap: c.moc_lap ?? null,
+    ...(khongTest && c.so_tuan ? { soTuan: c.so_tuan as number } : {}),
   };
 }
 
@@ -885,6 +890,8 @@ export function setClassProgress(p: Principal, classId: number, input: {
     const doi = (k: 'progressWeek' | 'finalWeek', cu: number | null) => k in input && input[k] != null && input[k] !== cu;
     if (doi('progressWeek', c.progress_week_override ?? null) || doi('finalWeek', c.final_week_override ?? null)) throw badRequest('Lớp FT không có Progress / Final Test.');
   }
+  /* Đợt 50a: lớp không có Test — không có mốc để đặt (gọi thẳng cũng chặn); xoá mốc cũ (null) vẫn qua. */
+  if (khongCoTest(c) && (input.progressWeek || input.finalWeek)) throw badRequest('Lớp không có Progress / Final Test.');
   const progress = 'progressWeek' in input ? checkWeek(input.progressWeek, 'Tuần Progress Test') : undefined;
   const final = 'finalWeek' in input ? checkWeek(input.finalWeek, 'Tuần Final Test') : undefined;
   if (progress && c.so_tuan !== null && c.so_tuan !== undefined && (c.tuan_giua_khoa === null || c.tuan_giua_khoa === undefined)) {
@@ -930,6 +937,8 @@ export function setClassProgress(p: Principal, classId: number, input: {
         const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = 'classes' AND doi_tuong_id = ?`).get(Number(input.dao), LOAI_DAO_KHAI_GIANG, classId) as BanGhiDao | undefined;
         if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
         daoLai(conn, g, p.userId);
+        const lt = (JSON.parse(g.du_lieu) as { bang: string; truoc: any[]; sau: any[] }[]).filter((m) => m.bang === 'learning_cycles');
+        ghiTuanTungHv(p, c.code, lt.flatMap((m) => m.truoc.map((d, i) => ({ id: d.id, cu: m.sau[i].start_period_id, moi: d.start_period_id }))), true);
       }
     } else if (code === 'FT' && c.start_period_id && input.startPeriodId && input.startPeriodId !== c.start_period_id) {
       const cys = lopKhaiGiangCu(classId, c.start_period_id);
@@ -938,6 +947,7 @@ export function setClassProgress(p: Principal, classId: number, input: {
           conn.prepare('UPDATE learning_cycles SET start_period_id = ? WHERE id IN (SELECT value FROM json_each(?))').run(input.startPeriodId!, JSON.stringify(cys.map((x) => x.id)));
           if (input.doiMt === true) hvDoiMt = doiMtTheoTuan(cys.map((x) => x.id), p.userId).size;
         });
+        ghiTuanTungHv(p, c.code, cys.map((x) => ({ id: x.id, cu: c.start_period_id, moi: input.startPeriodId! })));
         if (!g.rong) dao = luuGhiDao(conn, { loai: LOAI_DAO_KHAI_GIANG, bang: 'classes', id: classId, nguoi: p.userId, ghi: g });
       }
     }
@@ -952,6 +962,11 @@ export function setClassProgress(p: Principal, classId: number, input: {
 }
 
 const LOAI_DAO_KHAI_GIANG = 'lop.khai_giang';
+/** Đợt 52: đổi khai giảng kéo Tuần bắt đầu của HV → một dòng ở Lịch sử thay đổi của TỪNG HV (cả lô một câu), như khi đổi ở Sửa thông tin. */
+function ghiTuanTungHv(p: Principal, maLop: string, ds: { id: number; cu: number | null; moi: number | null }[], hoan = false): void {
+  voiNguon(`Đổi khai giảng ${maLop}`, () => writeAuditLo(ds.filter((x) => x.cu !== x.moi).map((x) => ({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: x.id,
+    before: { start_period_id: x.cu }, after: { start_period_id: x.moi, ...(hoan ? { _hoan: true } : {}) } }))));
+}
 /** A7 (N237): HV đang học của lớp FT có Tuần bắt đầu = khai giảng `periodId`, lộ trình đang chạy chưa có điểm MT1 trở lên — đi theo khai giảng mới. N365: điểm đầu vào, MT0 không tính là đã học. */
 function lopKhaiGiangCu(classId: number, periodId: number): { id: number; sid: number }[] {
   return db().prepare(
@@ -1097,7 +1112,7 @@ export function missingForClasses(classIds: number[]): Map<number, { items: Miss
     const assigned = byClass.get(c.id) ?? [];
     const have = new Set(assigned.map((a) => a.skill));
     /* Lớp không chia môn (Pre FOU): GVCN dạy luôn — chỉ nhắc thiếu GVCN, không "thiếu GV tong_hop" (K2 §4b). */
-    const missingSkills = CHUONG_TRINH_KHONG_CHIA_MON.includes(code ?? '') ? []
+    const missingSkills = khongChiaMon(code, prog?.skills) ? []
       : (prog?.skills ?? []).filter((sk) => !have.has(sk));
     if (missingSkills.length) items.push(miss('teachers'));
     if (!assigned.some((a) => a.is_core)) items.push(miss('core_teacher'));

@@ -50,8 +50,8 @@ Phiếu cùng một lượt chạy cùng lúc được; lượt sau chờ các p
 | Lượt | Phiếu |
 |---|---|
 | 1 | 39a-1 · 39b-1 · 39g · 49a: **XONG** #3578 |
-| 2 | 39a-2 · 39b-2 · 39b-3 · 49b · 52 · 51 · 50a-1 · 40b-1 (49a) |
-| 3 | 39a-3 (39a-2, 39b-2) · 39c (39b-2) · 40b-2 (40b-1) |
+| 2 | 39a-2 · 39b-3 · 39b-4 · 40b-1 · 40b-2 · 49b · 51 · 52 · 53a · 53e: **XONG** #3586 (26/12 tối). Còn 39b-2 (rà ra tám lỗi, đang sửa trên máy) · 50a-1 (đã rà, chờ gộp cùng 39b-2) |
+| 3 | 39a-3 (39a-2, 39b-2) · 39c (39b-1; chủ SP dán ở account khác 26/12 tối) · 53b (39b-2, 50a-1) · 50a-2 (50a-1) |
 | 4 | 39d, 39f (39a-3) · 40a-1 (39a-2, 39a-3, 39c) · 41b (39b, 40b, 49a, 51) |
 | 5 | 40a-2 · 40c-1 (39a-3, 39g, 40a-1) · 41c (39a-3, 40b, 41b) · 42a-1 (39a-3, 39d, 41b, 51); 41c xong trước 42a-1 |
 | 6 | 41a (40a-2) · 40c-2 (40c-1) · 42a-2 (42a-1) |
@@ -59,6 +59,12 @@ Phiếu cùng một lượt chạy cùng lúc được; lượt sau chờ các p
 | 8 | 42c (39b-2, 40b, 41b, 49b) · 42d-1 rồi 42d-2 (42b) · 42e (40b, 41b), lần lượt nếu đụng `PanelViec.tsx` |
 | 9 | 43b-2 (43b-1, 42b-2) · 43a-1 rồi 43a-2 (42a-2, 42b-2, 42d) · 43c (42e, 43b, 39d, 40c-2) |
 | 10 | 44 (43a) |
+
+**PTA quyết sau khi rà 40b-2:** Head, GĐCN, CX, Lead TVV, Admin vẫn giữ nút Xử lý ở dòng Đã ghi nhận (K11) · tầng Bậc của lớp gập sẵn · số cạnh tab Vi phạm chỉ đếm Cần xử lý như khung: làm cùng 41c (Hồ sơ HV) và 42b (Hồ sơ Lớp) · ô "Chọn TVV" ngay trong dòng lớp: 42b · Khôi phục vi phạm người xoá chưa có Hoàn tác (K5), nút "Khai cấp bậc" mở khung tên "Xác nhận / sửa cấp bậc": 53c.
+
+**Cỡ chữ các màn v75:** theo khung (15, 18, 22 px), mỗi màn một ngoại lệ hẹp ở `prNenTypoMau` như `.vp4-`; khung đã duyệt thắng dòng "làm 16 / 22" cũ ở `trang-thai.md`.
+
+**Lỗi, chỗ hở PTA ghi 26/12 tối, cho 53b hoặc 53c:** câu lỗi trả theo từng dòng (`failed[].message`) chưa có bản Anh · khối "Khi lưu, web sẽ" ở Lộ trình dịch cùng 40c-2 · hướng dẫn QL còn câu "TVV chỉ báo PH khi có Meeting CX / GĐCN" · HV Tạm dừng xếp thẳng lớp khác chưa có nút Hoàn tác trên web · cẩm nang (`docs/cam-nang`) còn chữ họp cũ, in lại sau Đợt 44 · web ghép tên môn thẳng vào đường API (50a-2, mục 7 của `ban-giao-50a-1.md`).
 
 **Để sau, chưa có phiếu:** đính kèm bảng điểm ở khung Nhập KQ (bỏ khỏi 40c) · đường `/cham/lich-test/qua-han` web thôi gọi · in lại cẩm nang sau Đợt 44 · nút Xuất Excel tràn mép ở 1280 · Nội dung PA lúc thêm chưa có B / I / U · dòng bài đã làm chưa có ở Hành trình, Báo cáo · link cũ `?nhom=kq-meeting` không gồm họp vi phạm · mũi mở vẫn hiện khi in hướng dẫn (chưa thử) · nút trả lại cả lần xử lý ở lộ trình cũ bấm ra 403 (`baoPhTvv.ts`).
 
@@ -105,7 +111,7 @@ Phiếu cùng một lượt chạy cùng lúc được; lượt sau chờ các p
 5. Sửa PA (Điều chỉnh, Thay PA, Mini Test) có Hoàn tác (A10). Thử trên bản chép thật: đảo xong mọi bảng như trước.
 6. Nhãn ở ô nhận xét MT chỉ chèn khi bấm vào ô trống và điểm dưới kỳ vọng.
 
-**39a-3 thêm (rà 26/12):** HV đổi lớp cùng chi nhánh thì dòng "Xếp lịch MTn" ghi lớp HV đang học, không phải lớp của MT cũ (`worklist/mocQuyChe.ts:17`).
+**39a-3 thêm (rà 26/12):** HV đổi lớp cùng chi nhánh thì dòng "Xếp lịch MTn" ghi lớp HV đang học, không phải lớp của MT cũ (`worklist/mocQuyChe.ts:17`). **PTA quyết sau khi rà 39a-2 (26/12):** ① Admin "Của GV" gộp dòng như "Tất cả" (trước đó 22 và 16 dòng, dễ gây hỏi). ② Admin có ô "Chọn người" như khung. ③ Việc chấm bài lớp thường ở màn Head / Admin và dòng Mô tả Case ghi "Chấm Test" trước tên bài, như FT. ④ Mục Chấm Test: dòng gộp nhiều GV xếp kỹ năng L R W S G, cột Phụ trách 2 tới 3 GV không cắt. Nút "‹ Công việc" ở trang Test mở từ Công việc: để 40a-1.
 
 ### 39c · Phân tích SOS, Phân tích lớp
 **Xong là:** Head trả lời được "kỹ năng nào yếu, vấn đề gì, phương án nào có tác dụng" mà không mở từng HV.

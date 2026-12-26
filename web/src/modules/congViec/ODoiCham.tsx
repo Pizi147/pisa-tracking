@@ -3,7 +3,7 @@ import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { BaoDaGiao, HopNho } from './KhoiGiaoViec.tsx';
-import { tuanLich } from '@shared/domain/index.ts';
+import { laCham, tuanLich } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { NguoiAnh } from '../../ui/AnhNguoi.tsx';
@@ -13,13 +13,13 @@ const giu = (m: Mon) => (m.theoDangDay ? m.dangDay : m.lucThi);
 
 /** N225: các nhóm bài (môn × tuần, mỗi lớp) của việc chấm người xem đổi được người chấm — rỗng = tên chữ trơn. */
 export const nhomDoiCham = (it: Pick<WorkItem, 'doiCham' | 'classId' | 'classCode' | 'con'>): Mon[] =>
-  (it.con?.length ? it.con : [it]).flatMap((x) => (x.classId ? (x.doiCham ?? []).map((m) => ({ ...m, classId: x.classId!, classCode: x.classCode ?? null })) : []));
+  laCham(it as WorkItem).flatMap((x) => (x.classId ? (x.doiCham ?? []).map((m) => ({ ...m, classId: x.classId!, classCode: x.classCode ?? null })) : []));
 
 /**
  * N225 (chủ SP 17/12): ô Phụ trách của việc chấm — bài đã thi chưa chấm mà GV lúc thi ≠ GV đang dạy: tên thành ô bấm ▾ (như Phụ trách việc giao tay, TUYEN-1),
  * hộp nhỏ hai lựa chọn mỗi nhóm "{tên} · GV lúc thi" / "{tên} · GV đang dạy môn {môn}". Chọn là lưu, toast Hoàn tác. Máy chủ ép quyền + 409 khi người khác vừa đổi.
  */
-export function ODoiCham({ ds: dau, chu, ptId, onTaiLai }: { /** N369 */ ptId?: number | null; ds: Mon[]; /** Người giữ CẢ việc (Phụ trách) — nhóm đã chuyển đi không đổi tên việc. */ chu: string;
+export function ODoiCham({ ds: dau, chu, ptId, onTaiLai, ghiLop = false }: { /** Dòng Chấm Test nhiều lớp: luôn ghi mã lớp, kể cả khi chỉ một lớp đổi được. */ ghiLop?: boolean; /** N369 */ ptId?: number | null; ds: Mon[]; /** Người giữ CẢ việc (Phụ trách) — nhóm đã chuyển đi không đổi tên việc. */ chu: string;
   /** Danh sách Công việc đọc lại NGAY (T8 hoãn tải khi panel mở): chuyển một phần bỏ môn khỏi việc này — cột / dòng phụ theo máy chủ, không lọc ở web. */ onTaiLai?: () => void }) {
   const toast = useToast();
   const baoDaGiao = useContext(BaoDaGiao);
@@ -28,7 +28,7 @@ export function ODoiCham({ ds: dau, chu, ptId, onTaiLai }: { /** N369 */ ptId?: 
   const [dang, setDang] = useState<string | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   const nut = useRef<HTMLButtonElement>(null);
-  const nhieuLop = new Set(ds.map((m) => m.classId)).size > 1;
+  const nhieuLop = ghiLop || new Set(ds.map((m) => m.classId)).size > 1;
   const khoa = (m: Mon) => `${m.classId}|${m.kn}|${m.tuan}`;
   /* PTA rà 15/12: Phụ trách = người giữ việc (không theo người giữ nhóm); không dòng nhỏ tạm cho nhóm vừa chuyển — toast + Hoàn tác đã báo. */
   const ten = chu;

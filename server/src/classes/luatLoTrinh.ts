@@ -1,10 +1,10 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
-import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu } from '../cases/hanChuyenLop.ts';
+import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu, kyMoiKhiDoiLop } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
-  CO_DIEM_SQL, PERMISSIONS, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich, tuanXemTruoc,
+  CO_DIEM_SQL, PERMISSIONS, khongCoTest, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich, tuanXemTruoc,
   type HuongLenh, type LoaiLop, type LuatDoiLop, type MucTieuLenh, type ProgrammeCode, tenRoute, TEN_LO_TRINH_TOI_DA
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -18,6 +18,7 @@ import { can, require_, type Principal } from '../permissions.ts';
 import { addJourney, notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { closeCasesBySystem, closeCasesOnProgrammeSwitch, dongPhoiHopLoTrinh, programmeOfCase } from '../cases/systemClose.ts';
 import { datLaiHanCase } from '../cases/sosAuto.ts';
+import { boQuyetDinhNghi } from './lenhChuyen.ts';
 import { taoMtMacDinh, taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { isRatioClass, programmeByCode, taoBaiThuongMacDinh, theoLopMoiKhiChuyen } from '../normal/regular.ts';
@@ -27,7 +28,7 @@ import { chotHanXuLy, nhacNhoTheoLoTrinh, trangThaiYThuc } from '../yThuc/trangT
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { dongViecLuuTru } from '../students/dongLuuTru.ts';
-import { TUAN_LUOT_SQL, doiMt0KhiVeThuong, huyKhiVeThuong, keHoachVeThuong, noiMt0VaoFt, tuanFinalCuaKhoa, tuanMt0May } from '../fasttrack/mt0.ts';
+import { TUAN_LUOT_SQL, doiMt0KhiVeThuong, huyKhiVeThuong, huyLuotChuaDiem, keHoachVeThuong, noiMt0VaoFt, tuanFinalCuaKhoa, tuanMt0May } from '../fasttrack/mt0.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { evaluateAttempt } from '../fasttrack/scoring.ts';
 import { mocQuyetDinh } from './mocChuyen.ts';
@@ -44,7 +45,7 @@ import { mocQuyetDinh } from './mocChuyen.ts';
 export function lopHienTaiCua(studentId: number): any {
   return db()
     .prepare(
-      `SELECT e.*, c.code, c.programme_code, c.is_fast_track, c.route, c.branch_id, c.status AS class_status,
+      `SELECT e.*, c.code, c.programme_code, c.is_fast_track, c.route, c.branch_id, c.moc_lap, c.status AS class_status,
               b.name AS branch_name
          FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id
         WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`,
@@ -389,6 +390,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       if (quayLai) {
         addJourney({ studentId: d.sid, eventType: 'resume', eventDate: d.ngay, title: 'Quay lại học', detail: `vào lớp ${toClass.code}`, createdBy: p.userId });
         datLaiHanCase(d.sid, d.ngay);
+        boQuyetDinhNghi(d.sid, d.ngay, p.userId);   // Đợt 39b-4 (N499), Hoàn tác: `xepLopCoHoanTac`
         chotHanXuLy([d.sid], { ghiDe: true });   // như Quay lại học (Lưu trữ 26/11: vi phạm cũ dừng hẳn, còn bắt buộc thì chốt lại)
       }
       thongBaoChuyenVao({
@@ -424,6 +426,13 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
    * GVCN gửi `mucTieu` thẳng qua API lúc FT → FT mở lộ trình mới thì BỎ QUA — giữ target cũ như giao diện.
    */
   const mucTieu = luat.canMucTieu || can(p, PERMISSIONS.CYCLE_EDIT, { studentId: d.sid }) ? d.mucTieu : undefined;
+  /* Đợt 50a: rời lớp không có Test → bài "Test" chưa điểm nào của lớp đó huỷ (bài của riêng lớp, lớp mới không có); bài đã có điểm ở lại lớp cũ.
+     Bài còn chờ điểm từ tuần test TRƯỚC tuần chuyển (đã làm) cũng ở lại cho GV lớp cũ chấm (N71, cùng điều kiện `diTheo` dưới). */
+  if (khongCoTest(enr)) {
+    huyLuotChuaDiem(p.userId, (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.class_id = ? AND a.kind = 'checkpoint' AND a.status = 'planned' AND NOT ${CO_DIEM_SQL('a')}
+        AND NOT COALESCE(${O_CHO_TU_SQL} < ?, 0)`)
+      .all(d.sid, enr.class_id, mondayOf(d.ngay)) as any[]).map((r) => r.id as number), 'Chuyển lớp');
+  }
   let tg = doiTg(null, null);
   /* OV-13m ("Điểm khi chuyển", chủ SP 15/10): lộ trình ĐÃ XONG (có kết quả thi, Bước tiếp = Lộ trình mới) → đóng hẳn, mở lộ trình MỚI ở lớp đích, điểm cũ ở lại;
      lộ trình chưa xong giữ luật thường (FT → FT chạy tiếp). Em vừa Quay lại học sau Tạm dừng (không còn lộ trình chạy) → cũng mở lộ trình mới. Target của lệnh do QL / TVV
@@ -524,6 +533,8 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     giuVaTha(giu, p.userId);
     goChuongNhanCu(giu.map((x) => x.caseId).filter((id) => mo.get(id).cho === 'cho_nhan'));
   }
+
+  kyMoiKhiDoiLop([d.sid], d.ngay);   // Đợt 39b-3: Case ở nguyên GV — kỳ Kết quả PA đếm lại từ tuần vào lớp mới
 
   /* PR-S6F-a Q1 (D1): lớp đổi → mốc vào lớp đổi → hạn xử lý vi phạm chưa phản hồi chốt LẠI (như Quay lại học) — hạn ở màn Ý thức = hạn bảng GV. */
   chotHanXuLy([d.sid], { ghiDe: true });
@@ -896,6 +907,7 @@ export function apDungCaLop(p: Principal, o: {
   if (isRatioClass(o.fromClass.id)) {
     sauChuyenCuoiKhoa(p, o.dongs.map((d) => ({ sid: d.sid, fromClassId: o.fromClass.id, toClassId: d.toClassId, toFt: d.toClass.ft, huong: d.huong, ngay: o.ngay })));
   }
+  kyMoiKhiDoiLop(o.dongs.map((d) => d.sid), o.ngay);   // Đợt 39b-3: như Chuyển lớp một em
   /* N215: bài Progress ở lại lớp cũ (Q12) — Trao đổi với PH chưa làm của bài đó rút (TVV báo theo lớp em đang học). */
   rutBaoPhRoiLop({ studentIds: o.dongs.map((d) => d.sid) });
   nhacNhoTheoLoTrinh(o.dongs.map((d) => d.sid));   // N301

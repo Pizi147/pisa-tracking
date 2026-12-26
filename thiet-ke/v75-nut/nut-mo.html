@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="vi" data-nen="toi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Nút mở rộng: ba kiểu</title>
+<style>
+:root{--bg:#050a16;--sf:#111c33;--hang:#172440;--line:#22324f;--text:#e7edf7;--dim:#bac6de;--ac:#9cbde7;--do:#e89a8c;--vien:#5a70a0;--vien-phang:#4d6090;
+--b0:inset 0 1px 0 rgb(255 255 255/.1),inset 0 -2px 0 rgb(0 0 0/.22),0 1px 1px rgb(0 0 0/.3);--b2:0 1px 2px rgb(0 0 0/.35);--b2h:0 1px 3px rgb(0 0 0/.5)}
+[data-nen=sang]{--bg:#f3f5f9;--sf:#fff;--hang:#f2f4f9;--line:#d9deea;--text:#141a2b;--dim:#4a536c;--ac:#273c8f;--do:#9b2c1f;--vien:#7f8aa6;--vien-phang:#97a1ba;
+--b0:inset 0 1px 0 rgb(255 255 255/.9),inset 0 -2px 0 rgb(17 26 66/.08),0 1px 1px rgb(17 26 66/.1);--b2:0 1px 2px rgb(17 26 66/.12);--b2h:0 1px 3px rgb(17 26 66/.2)}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--text);font:15px/1.4 "Be Vietnam Pro",system-ui,sans-serif}
+.dau{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 0 20px}h1{font-size:20px;margin:0}
+.doi{font:inherit;font-weight:600;color:var(--text);background:var(--hang);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+.luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:20px}
+h2{font-size:16px;margin:0 0 10px}h2 small{font-weight:500;color:var(--dim);font-size:14px;margin-left:6px}
+.the{border:1px solid var(--line);border-radius:12px;background:var(--sf);overflow:hidden}
+.nhom,.dong{display:flex;align-items:center;gap:8px;padding:0 12px;min-height:44px;border-top:1px solid var(--line)}.nhom{background:var(--hang);cursor:pointer;font-weight:700;min-height:40px}.the>:first-child .nhom,.the>.nhom:first-child{border-top:0}
+.nhom .n{color:var(--do)}.dong .lop{color:var(--dim);width:86px;flex:none}.dong b{font-weight:600}.dong .h{margin-left:auto;color:var(--do);font-weight:600;font-variant-numeric:tabular-nums}
+.con{padding-left:106px}
+.m{appearance:none;display:inline-grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:1px solid var(--vien);border-radius:7px;background:none;color:var(--text);cursor:pointer;transition:border-color .12s,box-shadow .12s;box-shadow:var(--b0)}
+.m.nho{width:22px;height:22px;border-radius:6px}.m svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s ease-out}.m.nho svg{width:12px;height:12px;stroke-width:2}
+.m[aria-expanded=true] svg{transform:rotate(90deg)}.m[aria-expanded=true]{border-color:color-mix(in srgb,var(--ac) 60%,var(--sf))}
+.k1 .m,.k2 .m{border-color:var(--vien-phang)}.k1 .m[aria-expanded=true],.k2 .m[aria-expanded=true]{border-color:color-mix(in srgb,var(--ac) 60%,var(--sf))}.k1 .m{box-shadow:none}.k2 .m{box-shadow:var(--b2)}
+.m:hover,.nhom:hover .m{border-color:var(--ac)!important}.k2 .m:hover,.k2 .nhom:hover .m{box-shadow:var(--b2h)}
+.m:focus-visible,.doi:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.to{display:flex;gap:28px;align-items:center;justify-content:center;padding:22px;border-top:1px solid var(--line)}.to .m{zoom:2.4}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="dau"><h1>Nút mở rộng</h1><button class="doi" id="doi">Xem nền sáng</button></div>
+<div class="luoi" id="luoi"></div>
+<script>
+const V='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+const nut=(mo,nho,ten)=>`<button class="m ${nho?'nho':''}" aria-expanded="${mo}" aria-label="Mở ${ten}">${V}</button>`;
+const K=[['k0','Đang có',''],['k1','① Phẳng hẳn','chỉ khung'],['k2','② Phẳng, bóng rất nhẹ','khuyên dùng']];
+luoi.innerHTML=K.map(([c,t,p])=>`<section class="${c}"><h2>${t}<small>${p}</small></h2><div class="the">
+<div class="nhom">${nut(true,0,'Quá hạn')}<span class="n">Quá hạn</span><span class="n">2</span></div>
+<div class="ds"><div class="dong"><span class="lop">MB FT 101</span><b>2 HV</b>${nut(false,1,'2 HV')}<span class="h">15/09/26</span></div>
+<div class="kem" hidden><div class="dong con"><b>Học viên A</b></div><div class="dong con"><b>Học viên B</b></div></div>
+<div class="dong"><span class="lop">MB FOU 12</span><b>Học viên C</b><span class="h">16/09/26</span></div></div>
+<div class="nhom">${nut(false,0,'Tuần này')}<span>Tuần này</span><span>5</span></div>
+<div class="to">${nut(false,0,'cỡ lớn')}${nut(true,0,'cỡ lớn')}</div></div></section>`).join('');
+document.addEventListener('click',e=>{const h=e.target.closest('.nhom'),b=e.target.closest('.m')||(h&&h.querySelector('.m'));if(!b)return;const mo=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',mo);
+if(h&&h.nextElementSibling?.classList.contains('ds'))h.nextElementSibling.hidden=!mo;else if(b.classList.contains('nho'))b.closest('.dong').nextElementSibling.hidden=!mo});
+doi.onclick=()=>{const s=document.documentElement.dataset.nen==='toi';document.documentElement.dataset.nen=s?'sang':'toi';doi.textContent=s?'Xem nền tối':'Xem nền sáng'};
+</script></body></html>

@@ -126,6 +126,8 @@ export type LuotTomTat = {
   skills?: { outcome: string }[] | null;
   /** Chỉ lớp thường: % tổng (chưa làm tròn) — Cuối khoá đủ điểm thì ô ghi `66%` như hộp Kết luận khoá (PR-S5F-a). */
   tyLeTong?: number | null;
+  /** Chỉ lớp thường: ngưỡng đạt; 0 = không xét đạt (Đợt 50a) — chỉ hiện %. */
+  nguongDat?: number;
 };
 export type KetQuaTestGanNhat = {
   attemptId: number; nhan: string; coDiem: number; yeuCau: number;
@@ -154,19 +156,19 @@ export function ketQuaTestGanNhat(attempts: readonly LuotTomTat[], homNay?: stri
     .filter((x) => x.status !== 'cancelled' && x.scored > 0 && x.kind !== 'mt0')   // PR-MT0: không là kết quả gần nhất
     /* PR-18 (K4-17): lượt có tuần SAU hôm nay (điểm nhập trước / dữ liệu lạc) không là "gần nhất" — đầu hồ sơ từng ghi "MT5 · W1 FEB" khi MT4 W4 DEC còn trống. */
     .filter((x) => !homNay || !x.weekStart || x.weekStart <= homNay)
-    .sort((x, y) => moiNhatTruoc({ kind: x.kind, attempt_no: x.attemptNo }, { kind: y.kind, attempt_no: y.attemptNo }))[0];   // lớp thường theo loại
+    .sort((x, y) => moiNhatTruoc({ id: x.id, kind: x.kind, attempt_no: x.attemptNo }, { id: y.id, kind: y.kind, attempt_no: y.attemptNo }))[0];   // lớp thường theo loại
   if (!a) return null;
   const ratio = a.mode === 'ratio';
-  const dau = ratio ? nhanBaiThuong(a.kind) : `MT${a.attemptNo}`;
+  const dau = ratio ? nhanBaiThuong(a.kind, a.attemptNo) : `MT${a.attemptNo}`;
   const nhan = a.weekStart ? `${dau} · ${tuanLich(a.weekStart, homNay)}` : dau;
   const dat = ratio
-    ? (a.complete ? a.sosLevel === 0 : null)
+    ? (a.complete && a.nguongDat !== 0 ? a.sosLevel === 0 : null)
     : (a.complete && a.overall !== null && a.expectation !== null ? a.overall >= a.expectation : null);
   const soMonChuaDat = ratio ? (a.skills ?? []).filter((s) => s.outcome === 'fail').length : null;
   return {
     attemptId: a.id, nhan, coDiem: a.scored, yeuCau: a.required, dat, sos: a.sosLevel, kckDuoi: !!a.kckDuoi, soMonChuaDat, chot: a.chot ?? a.complete,
     dungKetQuaDot: a.required >= 1 && a.required <= ATTEMPT_SKILL_UNITS,
-    phanTram: ratio && a.kind === 'final' && a.complete && a.tyLeTong != null ? Math.round(a.tyLeTong * 100) : null,
+    phanTram: ratio && (a.kind === 'final' || a.nguongDat === 0) && a.complete && a.tyLeTong != null ? Math.round(a.tyLeTong * 100) : null,
   };
 }
 
@@ -190,7 +192,8 @@ export type DauVaoCau = {
     dau: string; ratio: boolean; sos: number | null; dat: boolean | null; overall: number | null; kck: boolean;
     /** OV-9: em KCK dưới kỳ vọng — mảnh trung tính "MT1 dưới kỳ vọng · KCK" (không SOS, không đỏ). */
     kckDuoi?: boolean;
-    soDat: number; soMon: number; monTruot: string[]; phanTram: number | null;
+    /** null = bài không xét đạt (Đợt 50a): chưa đủ điểm thì câu nói số môn có điểm. */
+    soDat: number | null; soMon: number; monTruot: string[]; phanTram: number | null;
     /** Số kỹ năng đã có điểm (FT). */
     coDiem?: number;
     /** OV-1c: lượt chưa chốt thì SOS chỉ là số tạm → câu phải ghi "tạm thời" (UX-G G1). Thiếu = theo `coDiem < soMon`. */
@@ -261,7 +264,8 @@ export function cauTomTat(i: DauVaoCau): ManhCau[] {
   let m1: ManhCau | null = null;
   if (!k) m1 = hoTro ? { ...hoTro, tone: null } : null;
   else if (k.ratio) {
-    const dau = k.phanTram !== null ? { chu: `${k.dau} ${k.phanTram}%` } : kem('{dau} {dat}/{mon} môn đạt', { dau: k.dau, dat: k.soDat, mon: k.soMon });
+    const dau = k.phanTram !== null ? { chu: `${k.dau} ${k.phanTram}%` }
+      : k.soDat === null ? kem('{dau} {a}/{b} môn có điểm', { dau: k.dau, a: k.coDiem ?? 0, b: k.soMon }) : kem('{dau} {dat}/{mon} môn đạt', { dau: k.dau, dat: k.soDat, mon: k.soMon });
     m1 = { ...(k.monTruot.length ? kem('{dau}: không đạt {ds}', { dau, ds: noiVaK(k.monTruot) }) : dau), tone: k.monTruot.length ? 'warn' : null };
   } else if (k.kck && k.kckDuoi) m1 = { ...voiHoTro(kem(kckRieng ? '{dau} dưới kỳ vọng' : '{dau} dưới kỳ vọng · KCK', { dau: k.dau })), tone: null };   // OV-9: không SOS, không màu; mảnh 0 đã nói KCK thì không lặp
   else if (k.kck && k.sos === null && !k.dat) m1 = { ...voiHoTro({ chu: k.overall !== null ? `${k.dau} OVR ${fmtBand(k.overall)}` : k.dau }), tone: null };   // KCK chưa có Target (không kỳ vọng)

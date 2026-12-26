@@ -2,7 +2,7 @@ import { DS_JSON, db, docKhiMo, docTruocGhi, theoLo, theoLoJson, tx } from '../d
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL, loiLyDoBo, nhanLyDoBo,
-  CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
+  khongChiaMon, COORDINATION_SYNC_REVIVE_REASONS, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, gopMaHop, maViecHop, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
   type CoordinationKind, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPh, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
 import { INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
@@ -164,7 +164,9 @@ export function sinhBuoc(attempt: LuotSos, sosLevel: number, { bo, coSan }: { bo
   const pb = pbCuaLuot(existing), want = sosCoordinationFor(attempt.attempt_no, sosLevel, routeCuaLuot(attempt), pb);
   const chay: number[] = [];
   for (const kind of want) {
-    const row = existing.find((r) => r.kind === kind && !(r.custom_name ?? '').length);
+    /* N509: hai mã họp là một. Có dòng đang mở / đã xong / người đã bỏ thì thôi; chỉ khi mọi dòng đều do máy rút mới hồi. */
+    const cung = existing.filter((r) => maViecHop(r.kind) === kind && !(r.custom_name ?? '').length);
+    const row = cung.find((r) => r.status !== 'removed' || !COORDINATION_SYNC_REVIVE_REASONS.includes(r.remove_reason_code)) ?? cung[0];
     if (!row) {
       const b = bo.get(kind);
       const moi = conn
@@ -226,20 +228,21 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
     else if (!want.length && chon?.status === 'pending') { rutDong(chon.id, now); removed = 1; }
   } else {
     /* Bước cũ rút rồi bước mới mới có việc: giữa hai lúc đó trigger đếm 0 việc con, khép việc chính và N284 không mở lại → cuối hàm gỡ. Chỉ hỏi khi có bước sẽ đổi trạng thái. */
-    const dangMo = existing.some((r) => r.status !== 'done' && (r.status === 'pending') !== want.includes(r.kind))
+    const can = (r: any) => want.includes(maViecHop(r.kind) as CoordinationKind);
+    const dangMo = existing.some((r) => r.status !== 'done' && (r.status === 'pending') !== can(r))
       && !db().prepare('SELECT 1 FROM viec_sos_cha WHERE attempt_id = ? AND xong_luc IS NOT NULL').get(attempt.id);
     for (const row of existing) {
-      if (row.preset === 1 && row.status === 'pending' && !want.includes(row.kind) && !laChonBuoc(row.kind)) {   // N434 Q3: dòng chọn chờ duyệt đóng theo thẻ
+      if (row.preset === 1 && row.status === 'pending' && !can(row) && !laChonBuoc(row.kind)) {   // N434 Q3: dòng chọn chờ duyệt đóng theo thẻ
         rutDong(row.id, now);
         if (laMeetingCx(row.kind)) dongPhanMeeting(row.id);   // N91: phần Meeting sinh lúc lên SOS — mức SOS đổi bỏ việc thì phần đóng theo
         removed += 1;
-      } else if (row.status === 'removed' && row.remove_reason_code === LY_DO_CHO_DUYET_BO && !want.includes(row.kind)) {   // N434: điểm đổi, bước hết cần → thôi xin bỏ
+      } else if (row.status === 'removed' && row.remove_reason_code === LY_DO_CHO_DUYET_BO && !can(row)) {   // N434: điểm đổi, bước hết cần → thôi xin bỏ
         rutDong(row.id, now);
         goBuocKhoiThe(attempt.id, row.id);
         removed += 1;
       }
     }
-    const thieu = want.filter((k) => !existing.some((r) => r.kind === k && !(r.custom_name ?? '').length));
+    const thieu = want.filter((k) => !existing.some((r) => maViecHop(r.kind) === k && !(r.custom_name ?? '').length));
     const chay = sinhBuoc(attempt, sosLevel, { bo: boThiGan(attempt.id, thieu), coSan: existing });
     added = thieu.length; revived = chay.filter((id) => existing.some((r) => r.id === id)).length;
     if (dangMo && (removed || revived)) goTuXongSos(attempt.id);
@@ -465,7 +468,7 @@ export function phanMeetingCuaHanhDong(ids: readonly number[]): Map<number, { xe
       WHERE mp.phoi_hop_id IN (${DS_JSON})`,
   ).all(JSON.stringify(ids)) as any[]) {
     const xep = r.phan === 'xep_lich';
-    const g = nguoiMeeting(r.phan, r.cn_em ?? r.branch_id ?? null, r.nguoi_luat, r.tvv);   // QUYỀN-DÒNG: cùng hàm với Công việc / panel / Tuyến (CN HV)
+    const g = nguoiMeeting(r.phan, r.cn_em ?? r.branch_id ?? null, r.nguoi_luat, r.tvv, false);   // QUYỀN-DÒNG: cùng hàm với Công việc / panel / Tuyến (CN HV)
     const luat = g.luat;
     const vaiTen = luat?.ten ?? null;
     const vai = luat ? (xep ? 'BPXL' : luat.vai === 'branch_director' ? 'GĐCN' : 'CX') : g.laTvv ? 'TVV' : 'Head';
@@ -598,15 +601,17 @@ export function diemSosLuot(id: number): DiemSos | null {
   return { sos: r.sosLevel!, mt: a.attempt_no, overall: r.overall, kyVong: r.expectation, target: a.target_at_attempt ?? null, tam: r.provisional || !r.chot, thieu, huy: huyCuaLuot(k.rows, r) };
 }
 
+const VAI_SOS = ['GVCN', 'TVV', 'BPXL', 'GĐCN/CX'] as const;
+type VaiSos = (typeof VAI_SOS)[number];
 export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
   const out = new Map<number, string>();
   if (!ids.length) return out;
   const kq = ketQuaLuotSos(ids);
-  /* N103: việc con của lượt theo vai — MỘT câu cho mọi lượt. Nguồn TVV (`VIEC_TVV_BAO_PH`) → TVV; Meeting CX/GĐCN → CX/GĐCN (+ TVV báo gia đình khi có bước TVV); còn lại GVCN. */
-  const viecTheoVai = new Map<number, Partial<Record<'GVCN' | 'TVV' | 'CX/GĐCN', Set<string>>>>();
+  /* N103: việc con của lượt theo vai — MỘT câu cho mọi lượt. Nguồn TVV (`VIEC_TVV_BAO_PH`) → TVV; Meeting CX/GĐCN → BPXL xếp lịch, GĐCN/CX gặp HV (+ TVV báo gia đình khi có bước TVV); còn lại GVCN. N509: mỗi dòng ghi làm gì với ai. */
+  const viecTheoVai = new Map<number, Partial<Record<VaiSos, Set<string>>>>();
   /* Chủ SP 03/12 (mockup v30 `MO_TA_SOS`): tuần thi của lượt + tuần lượt kế (cùng lộ trình) đi CÙNG câu (cột con) — 0 câu thêm. */
   const tuan = new Map<number, { w: string | null; wn: string | null }>();
-  for (const x of db().prepare(`SELECT x.attempt_id, x.kind, x.custom_name, x.pb_moc, x.status, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w,
+  for (const x of db().prepare(`SELECT x.attempt_id, x.kind, x.custom_name, x.pb_moc, x.status, a.attempt_no, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w,
         (SELECT r2.week_start FROM assessment_attempts n JOIN report_periods r2 ON r2.id = n.planned_period_id
           WHERE n.cycle_id = a.cycle_id AND n.attempt_no = a.attempt_no + 1 AND n.status != 'cancelled' ORDER BY n.id LIMIT 1) AS wn
       FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.attempt_id IN (SELECT value FROM json_each(?))
@@ -614,13 +619,15 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     .all(JSON.stringify([...ids])) as any[]) {
     if (!tuan.has(x.attempt_id)) tuan.set(x.attempt_id, { w: x.w ?? null, wn: x.wn ?? null });
     const m = viecTheoVai.get(x.attempt_id) ?? {};
-    const them = (k: 'GVCN' | 'TVV' | 'CX/GĐCN', ten: string) => { (m[k] ??= new Set()).add(ten); };
+    const them = (k: VaiSos, ten: string) => { (m[k] ??= new Set()).add(ten); };
     const ten = x.kind === 'other' && x.custom_name ? x.custom_name : tenViec(x.kind, x.pb_moc ?? null);
-    /* Chủ SP 03/12 (mockup v30 `MO_TA_SOS`): dòng vai là câu đủ ý — TVV gọi PH; CX/GĐCN họp theo LOẠI Meeting (HV · HV và PH — "xếp lịch họp với HV thôi"). */
-    const hopVoi = x.kind === 'cx_meeting_family' ? 'HV và PH' : 'HV';
-    if (laViecTvvBaoPh(x.kind)) them('TVV', 'Trao đổi với Phụ huynh HV');
-    else if (laMeetingCx(x.kind)) { if (x.status !== 'removed') them('CX/GĐCN', `Lên lịch meeting với ${hopVoi} để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ`); if (buocTvvViec(x)) them('TVV', 'Trao đổi với Phụ huynh HV'); }
-    else if (!laChonBuoc(x.kind)) them('GVCN', ten);   // N434: bước chọn ở Tuyến, không phải việc phối hợp để mô tả
+    /* Chủ SP 03/12 (mockup v30 `MO_TA_SOS`): dòng vai là câu đủ ý — ai làm gì với ai (N509). */
+    if (laViecTvvBaoPh(x.kind)) them('TVV', 'trao đổi với PH');
+    else if (laMeetingCx(x.kind)) {
+      if (x.status !== 'removed') { them('BPXL', 'xếp lịch để GĐCN/CX gặp HV'); them('GĐCN/CX', 'gặp HV để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ, ghi kết quả họp'); }
+      if (buocTvvViec(x)) them('TVV', 'trao đổi với PH');
+    }
+    else if (!laChonBuoc(x.kind)) them('GVCN', x.kind === 'gvcn_meeting' ? `gặp HV về kết quả MT${x.attempt_no}` : x.kind === 'talk_student' ? ten.charAt(0).toLowerCase() + ten.slice(1) : ten);   // N434: bước chọn ở Tuyến, không phải việc phối hợp để mô tả
     viecTheoVai.set(x.attempt_id, m);
   }
   const homNay = demoToday();
@@ -642,7 +649,7 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
       kn.length ? (r.overall != null ? `- Overall **${fmtBand(r.overall)}:** ${kn.join(' · ')}` : `- ${kn.join(' · ')}`) : `- Overall **${r.overall != null ? fmtBand(r.overall) : '—'}**`,   // PTA 21/12: không Overall thì không "Overall —:"
       huy ? `- **${huy.nhan}:** ${huy.chu}` : null,
       kvKe != null ? `- Kỳ vọng tiếp theo: MT${a.attempt_no + 1}${ma(tw?.wn)} · **${fmtBand(kvKe)}**${a.target_at_attempt != null ? ` · Target **${fmtBand(a.target_at_attempt)}**` : ''}` : null,
-      ...(['GVCN', 'TVV', 'CX/GĐCN'] as const).filter((k) => vai?.[k]?.size).map((k) => `- **${k}:** ${[...vai![k]!].join(' · ')}.`)].filter(Boolean).join('\n'));
+      ...VAI_SOS.filter((k) => vai?.[k]?.size).map((k) => `- **${k}:** ${[...vai![k]!].join(' · ')}.`)].filter(Boolean).join('\n'));
   }
   return out;
 }
@@ -851,7 +858,7 @@ function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>
       the = theSosTuKetQua(a, { thuong: r, truot: skills });
       const kq = ketQua = nhanKetQuaThuong({
         kind: a.kind, ct: a.programme_code ?? null, scored: r.scored, required: r.required, failedSkills: skills, tyLeTong: r.tyLeTong,
-        khongChiaMon: CHUONG_TRINH_KHONG_CHIA_MON.includes(a.programme_code), nguong: r.passThreshold,
+        khongChiaMon: khongChiaMon(a.programme_code, r.skills.map((x) => x.skill)), nguong: r.passThreshold,
       });
       /* R5-4: Trao đổi với PH theo CASE — môn đã "Không cần theo dõi" / rút vì sửa điểm không nằm trong "môn khó khăn". Việc đã làm: chỉ môn đóng trước ngày làm. */
       const truot = skills;
@@ -1122,9 +1129,9 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
   if (a.status === 'cancelled') throw badRequest('Lượt Mock Test này đã huỷ — không thêm việc phối hợp được.');
   const dong = cacDong(attemptId);
   if (dong.some((r) => laChonBuoc(r.kind)) && !daChonBuoc(dong)) throw conflict(CHUA_MO);
-  const kind = String(input.kind ?? '');
+  const kind = maViecHop(String(input.kind ?? ''));   // N509
   if (!(COORDINATION_KINDS as readonly string[]).includes(kind)) {
-    throw loi(400, 'Chọn loại việc: {ds}.', { ds: COORDINATION_KINDS.map((k) => COORDINATION_KIND_LABEL[k]).join(' · ') });
+    throw loi(400, 'Chọn loại việc: {ds}.', { ds: (gopMaHop(COORDINATION_KINDS) as CoordinationKind[]).map((k) => COORDINATION_KIND_LABEL[k]).join(' · ') });
   }
   const name = capText(input.customName, 100, 'Tên việc');
   if (kind === 'other') {
@@ -1135,10 +1142,7 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
   if ((a.kind ?? 'mock') !== 'mock' || !(resultOf(a).sosLevel && resultOf(a).sosLevel! >= 1)) {
     throw badRequest('Chỉ lượt Mock Test Fast Track có SOS mới có Phối hợp SOS.');
   }
-  const dup = db()
-    .prepare(`SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind = ? AND COALESCE(custom_name, '') = ?`)
-    .get(attemptId, kind, name) as any;
-  if (dup) throw badRequest('Việc này đã có ở lượt này — mở việc đó; đã bỏ thì bấm Khôi phục.');
+  if (dong.some((r) => maViecHop(r.kind) === kind && (r.custom_name ?? '') === name)) throw badRequest('Việc này đã có ở lượt này — mở việc đó; đã bỏ thì bấm Khôi phục.');
   const id = tx(() => {
     const info = db()
       .prepare(
@@ -1438,7 +1442,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
           ...(tinh.length ? [{ nhan: 'Phương án hỗ trợ', chu: moTaBoTro(cts, tinh[0]) || 'chưa có PA bổ trợ' }] : []),
           ...(hocLai ? [{ nhan: 'Lưu ý', chu: hocLai }] : []),
         ],
-        datMon,
+        datMon: r.passThreshold === 0 ? null : datMon,
       });
     }
   }
@@ -1455,7 +1459,7 @@ export function ketQuaLuotThuongLo(ids: readonly number[]): Map<number, { pct: n
   const nguongKhac = nguongDatKhacMacDinh();
   for (const [id, a] of luot) {
     const r = evaluateRegular(boMonTheoLuot(chuongTrinh.get(a.programme_code)?.skills ?? [], daGhiLuot(bundle.skillRows.get(id), bundle.scores.get(id)), a.bo_mon), bundle.scores.get(id) ?? [], a.programme_code, nguongDatLop(a.class_id, a.programme_code, nguongKhac), a.created_at, bundle.skillRows.get(id));
-    ra.set(id, { pct: r.tyLeTong == null ? null : Math.round(r.tyLeTong * 100), dat: r.complete ? r.failedCount === 0 : null });
+    ra.set(id, { pct: r.tyLeTong == null ? null : Math.round(r.tyLeTong * 100), dat: r.complete && r.failedCount !== null ? r.failedCount === 0 : null });
   }
   return ra;
 }
@@ -1647,7 +1651,7 @@ export const pbGhi = (pb: number | null | undefined): number | null => (pb === u
 function dongBoViecKhac(conn: any, attempt: { id: number; student_id: number }, kinds: readonly string[], coSan: any[], can: boolean, pb: number | null | undefined) {
   const now = nowIso();
   for (const k of kinds) {
-    const r = coSan.find((x) => x.kind === k && !(x.custom_name ?? '').length);
+    const r = coSan.find((x) => maViecHop(x.kind) === k && !(x.custom_name ?? '').length);
     if (can && !r) {
       conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, custom_name, preset, status, created_at, pb_moc) VALUES (?,?,?, NULL, 1, 'pending', ?, ?)`)
         .run(attempt.id, attempt.student_id, k, now, pbGhi(pb));

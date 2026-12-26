@@ -51,7 +51,7 @@ export default function OverviewPage() {
   );
 
   /* LG-7: không quyền Công việc (GV chưa phân công) → khung "Lớp của tôi" của trang đầu GV, rỗng đúng chữ ("Chưa được phân công lớp nào"), không request. */
-  if (vai === 'rong') return trang(<LopCuaToi dong={[]} dangTai={false} loi={null} onMo={() => {}} />);
+  if (vai === 'rong') return trang(<LopCuaToi dong={[]} dangTai={false} loi={null} onLoc={() => {}} />);
   /*
    * NHẸ HƠN PR-3 (mockup v23 T1–T4): Head / QL · Quản trị · Admin · CX cùng khung "Cần xử lý" + khối chính; một GET `/tong-quan/v5` (SOS, Tình hình) +
    * `/my-work` Công việc "Tất cả" (Head / QT / Admin) — Admin bỏ khối Mock Test + Lịch sắp tới ([XM-P3-3]; Lịch tuần ở link đầu trang).

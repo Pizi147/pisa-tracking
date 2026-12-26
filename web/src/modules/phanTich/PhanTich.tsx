@@ -151,7 +151,7 @@ export function PhanTich() {
           <span ref={setDau} className={goc === 'ket-qua-thi' ? LOP_DOAN : 'contents'} />
           <BoChonThoiGian khoang={khoang} onChange={setKhoang} toanBo macDinh={mdPt} />
           {!coLop && (
-            <div role="combobox" aria-disabled="true" aria-expanded="false" aria-label={t('Lớp — báo cáo này không lọc theo lớp')} className="oc gon oc-tat w-[200px] min-w-[140px] shrink max-sm:hidden">
+            <div role="combobox" aria-disabled="true" aria-expanded="false" aria-label={t('Lớp — báo cáo này không lọc theo lớp')} className="oc gon oc-tat w-[200px] min-w-[104px] shrink max-sm:hidden">
               <span className="oc-goi">{t('Mọi lớp')}</span>
               <svg aria-hidden className="ml-auto shrink-0" width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M1 1l4 4 4-4" /></svg>
             </div>

@@ -2,7 +2,7 @@ import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
 import { demoToday } from '../demoConfig.ts';
-import { ASSESSED_SKILLS, CHUONG_TRINH_KHONG_CHIA_MON, PROGRAMME_TEMPLATES, SOS_LABEL, DUOI_KY_VONG_KCK, boMonLich, mocKeTiep, mondayOfDate, LUOT_HUY_HET_SQL, kyNangXongThieu, moiNhatTruoc, nhanBaiThuong, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo } from '../../../shared/domain/index.ts';
+import { ASSESSED_SKILLS, khongChiaMon, laBaiTest, PROGRAMME_TEMPLATES, SOS_LABEL, DUOI_KY_VONG_KCK, boMonLich, mocKeTiep, mondayOfDate, LUOT_HUY_HET_SQL, kyNangXongThieu, moiNhatTruoc, nhanBaiThuong, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo } from '../../../shared/domain/index.ts';
 import { entryBandsOf, kckCuaLuot, loadBundle } from '../fasttrack/attempts.ts';
 import { evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
@@ -112,6 +112,8 @@ export function standingLine(s: Standing): string {
   let head: string;
   if (s.kckDuoi) {
     head = `${s.attemptLabel}: ${DUOI_KY_VONG_KCK}`;   // OV-9: không SOS
+  } else if (s.attemptId !== null && s.nguong === 0) {   // Đợt 50a: không xét đạt — chỉ có điểm
+    head = `${s.attemptLabel}: ${s.tyLeTong !== null ? `${Math.round(s.tyLeTong * 100)}%` : `${s.scored}/${s.required} môn có điểm`}`;
   } else if (s.sosLevel === null) {
     head = s.attemptId === null
       ? (ratio ? 'Chưa có kết quả trong khoá này' : 'Chưa có kết quả trong lộ trình này')
@@ -147,7 +149,7 @@ const EMPTY = (studentId: number, cycleId: number | null): Standing => ({
 });
 
 const labelOf = (kind: string | null, no: number | null) =>
-  kind === 'final' || kind === 'progress' ? nhanBaiThuong(kind) : `MT${no ?? '?'}`;
+  kind === 'final' || kind === 'progress' || laBaiTest(kind, no) ? nhanBaiThuong(kind!, no) : `MT${no ?? '?'}`;
 
 /** TD-HVL-2: CHỈ phép kiểm bật — đọc lượt bằng câu riêng cũ (theo lộ trình) để so với đường đọc chung `attemptsNewestFirst`. */
 export const standingDuongCuKhiKiem = { bat: false };
@@ -387,11 +389,11 @@ function tinhStanding(studentIds: number[], lopKetThuc?: number): Map<number, St
       s.failed = r.failedCount;
       s.tyLeTong = r.tyLeTong;
       s.nguong = r.passThreshold;
-      s.khongChiaMon = CHUONG_TRINH_KHONG_CHIA_MON.includes(ct ?? '');
+      s.khongChiaMon = khongChiaMon(ct, r.skills.map((x) => x.skill));
       s.failedSkills = r.skills
         .filter((x) => x.outcome === 'fail' && x.score !== null && x.total !== null)
         .map((x) => ({ skill: x.skill, score: x.score as number, total: x.total as number }));
-      s.skills = Object.fromEntries(r.skills.map((x) => [x.skill, { evaluable: x.outcome !== 'missing', under: x.outcome === 'fail', v: x.ratio === null ? null : x.ratio * 100 }]));
+      s.skills = Object.fromEntries(r.skills.map((x) => [x.skill, { evaluable: x.outcome === 'pass' || x.outcome === 'fail', under: x.outcome === 'fail', v: x.ratio === null ? null : x.ratio * 100 }]));
     } else {
       const r = ri!;
       s.sosLevel = r.sosLevel;

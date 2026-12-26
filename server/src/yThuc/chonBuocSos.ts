@@ -3,7 +3,7 @@
  * trừ khi người mở bỏ thẳng được (Head / QT) hoặc máy bỏ sẵn vì thi thật gần.
  * Tệp riêng (như `deNghiBo.ts`) để `phoiHop` không nhập `duyet/yeuCau`.
  */
-import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_KHOI_PHUC_BUOC, LY_DO_RUT, LY_DO_THI_GAN, TRAN_CHU_DAI, boTheoThe, duLyDoBuoc, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
+import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_KHOI_PHUC_BUOC, LY_DO_RUT, LY_DO_THI_GAN, TRAN_CHU_DAI, boTheoThe, duLyDoBuoc, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, maViecHop, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
 import { chayHenNgay, db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import type { DongDao, YeuCauRow } from '../duyet/loaiYeuCau.ts';
@@ -59,7 +59,7 @@ function nguoiBuoc(sid: number, kinds: readonly string[]): BuocChon['nguoi'][] {
   const g = gvcnCuaEm(sid, demoToday());
   const hv = db().prepare('SELECT consultant_user_id AS tvv, branch_id AS cn FROM students WHERE id = ?').get(sid) as { tvv: number | null; cn: number | null };
   const cn = g.branchId ?? hv.cn;
-  const ids = kinds.map((k) => (laMeetingCx(k) ? ['xep_lich', 'ket_qua'].map((phan) => nguoiMeeting(phan, cn, chonNguoiLuat(phan, cn, sid, g.lopId), hv.tvv).u)
+  const ids = kinds.map((k) => (laMeetingCx(k) ? ['xep_lich', 'ket_qua'].map((phan) => nguoiMeeting(phan, cn, chonNguoiLuat(phan, cn, sid, false, g.lopId), hv.tvv, false).u)
     : laViecTvvBaoPh(k) ? nguoiGiuBaoPh(sid).slice(0, 1) : [g.gvcn]));
   const ten = new Map((db().prepare('SELECT id, full_name AS ten FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ids.flat().filter(Boolean))) as { id: number; ten: string }[]).map((u) => [u.id, u]));
   return ids.map((x) => x.flatMap((u) => ten.get(u!) ?? []));
@@ -120,7 +120,7 @@ export function moTuyen(p: Principal, id: number, body: { updatedAt?: unknown; b
     let yc: number | null = null;
     if (cho.length) {
       const nguoi = trongBoNho(() => nguoiBuoc(r.student_id, cho));
-      const buoc: BuocXinBo[] = cho.map((k, i) => ({ id: sau.find((x) => x.kind === k).id, ten: tenViec(k, r.pb_moc ?? null), lyDo: lyDo.get(k)!, nguoi: nguoi[i][0] ?? null }));
+      const buoc: BuocXinBo[] = cho.map((k, i) => ({ id: sau.find((x) => maViecHop(x.kind) === k).id, ten: tenViec(k, r.pb_moc ?? null), lyDo: lyDo.get(k)!, nguoi: nguoi[i][0] ?? null }));
       yc = taoYeuCau(conn, { loai: 'bo_buoc_sos', doiTuongLoai: DOI_TUONG_BO, doiTuongId: id, hocVienId: r.student_id, nguoiXin: p.userId, lyDo: chuBuocXinBo(buoc),
         duLieu: { attemptId: a.id, mt: a.attempt_no, buoc } });
       if (yc === null) throw conflict('Bước bị bỏ đang chờ Head duyệt — tải lại.');
@@ -130,8 +130,8 @@ export function moTuyen(p: Principal, id: number, body: { updatedAt?: unknown; b
     chayHenNgay();   // Head bỏ hết → việc chính tự xong: tin Xong phải nằm trong bản chụp
     const them = conn.prepare(`SELECT 'viec_bao_ph' AS b, id AS id FROM viec_bao_ph WHERE ${CON} UNION ALL SELECT 'meeting_phan', id FROM meeting_phan WHERE ${CON}
         UNION ALL SELECT 'viec_sos_cha', rowid FROM viec_sos_cha WHERE attempt_id = ? UNION ALL SELECT 'viec_giao_lan', id FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND id >= ?
-        UNION ALL SELECT 'notifications', id FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND created_at >= ?`)
-      .all(a.id, a.id, a.id, a.id, lan, KHOA_XONG_SOS(a.id), `gv:sos:${a.id}:xong;`, luc) as { b: string; id: number }[];
+        UNION ALL SELECT 'notifications', id FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND created_at >= ? UNION ALL SELECT 'notifications', id FROM notifications WHERE dedup_key = ?`)
+      .all(a.id, a.id, a.id, a.id, lan, KHOA_XONG_SOS(a.id), `gv:sos:${a.id}:xong;`, luc, `duyet-yt:${yc}`) as { b: string; id: number }[];
     const cu = new Set(g.muc.flatMap((m) => m.truoc.map((d) => `${m.bang}:${d.__r}`)));
     for (const [bang, ids] of [['sos_coordination_actions', sau.map((x) => x.id)], ...['viec_bao_ph', 'meeting_phan', 'viec_sos_cha', 'viec_giao_lan', 'notifications'].map((b) => [b, them.filter((x) => x.b === b).map((x) => x.id)]),
       ['yeu_cau_duyet', yc === null ? [] : [yc]]] as [string, number[]][]) {   // cha trước con: Hoàn tác đi ngược
@@ -200,7 +200,7 @@ export function coNguoiLam(ph: readonly number[], tu: string, luot?: readonly nu
 function baoMeeting(ph: readonly number[], studentId: number): void {
   const phan = db().prepare(`SELECT id, phan, nguoi_luat AS u, branch_id AS cn FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`)
     .all(JSON.stringify(ph)) as { id: number; phan: string; u: number | null; cn: number | null }[];
-  if (phan.length) baoHopMoi(phan, studentId, phan[0].cn);
+  if (phan.length) baoHopMoi(phan, studentId, phan[0].cn, false);
 }
 
 const DA_LAM = 'Việc đã có người làm. Khôi phục hoặc đề nghị bỏ từng bước.';

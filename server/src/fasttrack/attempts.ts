@@ -2,7 +2,7 @@ import { capNhatConOCho, lopDangHocCua } from './conOCho.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { docChoSoNghiaVu, ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, docGoi, docKhiMo, docNho, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
-import { MAU_MO_TA_CASE, gonMau, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
+import { MAU_MO_TA_CASE, gonMau, caseCategoryLabel, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { giaoCham, giuOGhi, nguoiGiuO, oCuaToi, phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
@@ -775,6 +775,8 @@ export type AttemptFilters = {
   kemChuaTuan?: boolean;
   /** TD7c: kèm `chiConO` — chỉ lượt có ô chờ thi TRƯỚC thứ Hai này (`o_cho_tu < …`); nơi gọi chỉ dùng ô cũ hơn mốc đó (khối 1 Lịch Test). Không dùng với `kemChuaTuan`. */
   chiTruocTuan?: string;
+  /** 39a-2: kèm `chiTruocTuan` — các lớp này vẫn lấy mọi lượt có ô chờ (số Chấm Test cần cả tuần trước, tuần này). */
+  lopDuTuan?: readonly number[];
 };
 
 /*
@@ -891,7 +893,8 @@ function dongLuot(p: Principal, f: AttemptFilters): { rows: any[] | null; scopeE
       where.push(f.kemChuaTuan ? `(${CON_O_SQL} OR (a.planned_period_id IS NULL AND a.status = 'planned' AND a.lich_su = 0))` : CON_O_SQL);
       params.push(today);
     }
-    if (f.chiTruocTuan) { where.push('a.o_cho_tu < ?'); params.push(f.chiTruocTuan); }
+    if (f.chiTruocTuan && f.lopDuTuan?.length) { where.push(`(a.o_cho_tu < ? OR a.class_id IN (${DS_JSON}))`); params.push(f.chiTruocTuan, JSON.stringify(f.lopDuTuan)); }
+    else if (f.chiTruocTuan) { where.push('a.o_cho_tu < ?'); params.push(f.chiTruocTuan); }
   }
   // Tuần kết quả LUÔN là tuần kế hoạch của lượt, kể cả khi các kỹ năng mock lệch tuần.
   if (f.periodId) { where.push('a.planned_period_id = ?'); params.push(f.periodId); }
@@ -1937,7 +1940,7 @@ function paGanLuot(attemptId: number, boCase: number[]): { dong: { id: number; t
         AND sc.id IN (SELECT m.case_id FROM case_milestones m WHERE m.attempt_id = ?)   -- TURSO-LOG-1311: đi từ mốc của lượt (trước SCAN mọi PA, ~38 K dòng / lần)
       ORDER BY iv.id`).all(attemptId) as any[]).filter((r) => !boCase.includes(r.case_id) && r.kq);
   const ten = (r: any) => `PA ${tenKhac(r) || (r.description ?? '').trim() || INTERVENTION_KIND_LABEL[r.kind as InterventionKind] || r.kind} ${
-    CASE_CATEGORY_LABEL[(r.category ?? categoryOf(r.topic)) as CaseCategory] ?? ''}`.trim();
+    (r.category ?? categoryOf(r.topic)) ? caseCategoryLabel(r.category ?? categoryOf(r.topic)) : ''}`.trim();
   return {
     dong: ds.filter((r) => r.kq === 'insufficient').map((r) => ({ id: r.id as number, ten: ten(r) })),
     giu: ds.filter((r) => r.kq !== 'insufficient').map((r) => ({ id: r.id as number, ten: ten(r) })),
@@ -2115,8 +2118,8 @@ export function reopenAttempt(p: Principal, attemptId: number, o: { banId?: numb
     if (a.status !== 'cancelled') {
       const { chan } = khoiPhucCua(a);
       if (chan) throw badRequest(chan);
-      throw badRequest(conn.prepare(`SELECT 1 FROM ket_qua_huy WHERE attempt_id = ? AND loai = 'huy_luot' AND khoi_phuc_luc IS NOT NULL`).get(attemptId)
-        ? `${nhan} đã khôi phục.` : `${nhan} chưa huỷ.`);
+      throw loi(400, conn.prepare(`SELECT 1 FROM ket_qua_huy WHERE attempt_id = ? AND loai = 'huy_luot' AND khoi_phuc_luc IS NOT NULL`).get(attemptId)
+        ? '{x} đã khôi phục.' : '{x} chưa huỷ.', { x: nhan });
     }
     if (thuong) {
       const chan = chanKhoiPhucThuong(a, nhan, p);
@@ -2140,7 +2143,7 @@ export function reopenAttempt(p: Principal, attemptId: number, o: { banId?: numb
       for (const id of cs.boQua) {
         const c = conn.prepare('SELECT category, topic, dedup_key FROM sos_cases WHERE id = ?').get(id) as any;
         const trung = tra.dong.case.find((x) => x.id === id)?.dedup_key;
-        const ten = CASE_CATEGORY_LABEL[(c?.category ?? categoryOf(c?.topic)) as CaseCategory] ?? '';
+        const ten = (c?.category ?? categoryOf(c?.topic)) ? caseCategoryLabel(c.category ?? categoryOf(c.topic)) : '';
         cau.push(trung && conn.prepare('SELECT 1 FROM sos_cases WHERE dedup_key = ? AND id != ?').get(trung, id)
           ? `1 Case không mở lại: đã có Case ${ten} mới.` : `1 Case ${ten} không mở lại: đã được xử lý sau khi huỷ.`);
       }

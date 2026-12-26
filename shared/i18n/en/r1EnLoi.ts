@@ -273,7 +273,6 @@ export const EN_R1_EN_LOI = {
   'Có lớp nằm ngoài phạm vi bạn được xuất.': 'Some classes are outside what you can export.',
   'Cần chọn lớp chuyển đến.': 'Pick the target class.',
   'Cần chọn tuần Test cho kỹ năng này.': 'Pick a Test week for this skill.',
-  'Cần chọn tuần thi lại.': 'Pick a retake week.',
   'Cần chọn tuần.': 'Pick a week.',
   'Cần chọn tài khoản demo.': 'Pick a demo account.',
   'Cần lớp (lop).': 'Class needed (lop).',

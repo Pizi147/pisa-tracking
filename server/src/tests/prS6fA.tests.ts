@@ -215,13 +215,14 @@ export async function runPrS6fATests(t: YThucTestKit) {
     for (const [han, tuan, hom, ky] of ca) assert(week.quaHanNhapDiem(han, tuan, hom) === ky, `${han} · ${tuan} · ${hom}`);
     assert(week.mocTreNhapDiem?.('2026-09-13', '2026-09-16') === '2026-09-20' && week.mocTreNhapDiem('2026-09-22', '2026-09-14') === '2026-09-22', 'mocTreNhapDiem');
   });
-  check('S6F-a (3b) · tuần thi CHƯA hết, hạn đè đã qua: việc "Nhập điểm L" của GV không "Quá hạn", không vào summary.overdue; cột Việc tiếp theo không đỏ', () => {
+  check('S6F-a (3b) · tuần thi CHƯA hết, hạn đè đã qua: chưa thành việc Nhập điểm, ô L chưa quá hạn, cột Việc tiếp theo không có', () => {
+    /* 39a-2 (phiếu 39a ý 3): L R W thi tuần này chưa là việc Chấm Test, nên không dòng nào, càng không đỏ. */
     const it = viecL(eW.sid);
-    assert(it && it.urgency !== 'overdue', `việc: ${JSON.stringify(it && { urgency: it.urgency, due: it.due })}`);
+    assert(!it, `việc: ${JSON.stringify(it && { urgency: it.urgency, due: it.due })}`);
     const nd = dhv.nhapDiemTheoEm(gvL(), [MB_FT], TODAY, () => MB_FT).get(eW.sid);
-    assert(nd && !nd.quaHan, `nhapDiemTheoEm: ${JSON.stringify(nd)}`);
-    const v = d.viecTiepCuaEm({ nhapDiem: nd, cases: [], yThuc: null, homNay: TODAY })[0];
-    assert(v && v.tone !== 'danger' && v.quaHanNgay === null && !/quá hạn/.test(v.title), `Việc tiếp theo: ${JSON.stringify(v)}`);
+    assert(!nd, `nhapDiemTheoEm: ${JSON.stringify(nd)}`);
+    const o = (svc.listAttempts(gvL(), { studentId: eW.sid, chiDangHoc: true, chiConO: true }).rows as any[]).flatMap((a) => a.myPendingDetail ?? []).find((x: any) => x.skill === 'listening');
+    assert(o && !o.overdue, `ô L: ${JSON.stringify(o)}`);
   });
   check('S6F-a (3c) · bảng GV: ô tuần chưa hết chưa tính; nhập 19/09 (còn trong tuần) → đúng hạn; nhập 21/09 → trễ 1 ngày (đếm từ Chủ nhật 20/09)', () => {
     assert(!dongCham(TODAY).has(d.baiId(aW.id, 'listening')), 'ô tuần đang chạy đã bị tính');

@@ -7,6 +7,7 @@
  */
 import { ngay } from './hienThiNgay.ts';
 import { TRANG_THAI_VP, type TrangThaiVp, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, VIOLATION_SKILL_LABEL, type ViolationCategory } from './yThuc.ts';
+import { tenMon } from './normal.ts';
 import { t } from '../i18n/index.ts';
 
 // ---------------------------------------------------------------- Q8: đếm lần sửa + nhãn lịch sử vi phạm
@@ -16,8 +17,8 @@ export type LichSuViPhamRow = {
   actorUserId: number | null; actorName: string | null; createdAt: string;
 };
 
-/** Bốn trường nội dung tính vào "Đã sửa {n} lần" (Q8) — KHÔNG gồm `measure` (gắn/bỏ khỏi lần xử lý không phải sửa vi phạm). */
-const TRUONG_DEM_LAN_SUA = new Set(['ten', 'description', 'category', 'skill', 'occurred_on']);
+/** Các trường người ghi sửa tính vào "Đã sửa {n} lần" (Q8) — KHÔNG gồm `measure` (gắn/bỏ khỏi lần xử lý không phải sửa vi phạm). */
+const TRUONG_DEM_LAN_SUA = new Set(['ten', 'description', 'category', 'skill', 'occurred_on', 'de_xuat_nang_bac']);
 
 /**
  * Q8 — số LẦN sửa, không phải số DÒNG lịch sử: một lần sửa có thể đổi nhiều trường cùng lúc (`editViolation` ghi mỗi
@@ -53,12 +54,14 @@ export function nhanLichSuViPham(h: LichSuViPhamRow, homNay?: string | null): { 
   const tl = NHAN_TRA_LAI[h.field];
   /* N158: Khôi phục từ Lịch sử / Hoàn tác — mốc giờ không hiện. */
   if (h.field === 'khoi_phuc') return { truong: '', cu: '', moi: h.newValue ? t('Khôi phục từ Lịch sử') : t('Hoàn tác Khôi phục') };
+  if (h.field === 'rut') return { truong: '', cu: '', moi: t('Máy rút · GV không phản hồi') };
+  if (h.field === 'de_xuat_nang_bac') return { truong: '', cu: '', moi: h.newValue === '1' ? t('Đề xuất nâng bậc') : t('Bỏ đề xuất nâng bậc') };
   if (tl) return { truong: '', cu: '', moi: h.newValue ? `${tl} «${h.newValue}»` : tl };
   const dich = (v: string | null): string => {
     if (v === null) return '—';
     /* N82: nhiều nhóm / kỹ năng lưu "a,b" — dịch từng mã, nối " · ". */
     if (h.field === 'category') return v.split(',').map((x) => VIOLATION_CATEGORY_LABEL[x as ViolationCategory] ?? x).join(' · ');
-    if (h.field === 'skill') return v.split(',').map((x) => VIOLATION_SKILL_LABEL[x] ?? x).join(' · ');
+    if (h.field === 'skill') return v.split(',').map((x) => VIOLATION_SKILL_LABEL[x] ?? tenMon(null, x)).join(' · ');
     if (h.field === 'occurred_on') return ngay(v, homNay);
     return v;
   };

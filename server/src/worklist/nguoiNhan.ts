@@ -95,9 +95,11 @@ export const HEAD_CN_SQL = (cn: string) => `(SELECT json_group_array(DISTINCT ur
 
 /** Người giữ vai Head / Quản trị / Lead TVV / GĐCN / Admin chi nhánh / BPXL / TVV (N470) (mọi chi nhánh) — MỘT câu mỗi request; sắp theo lúc được gán. Kiểm "còn hiệu lực" lúc đọc, Head lùi một người. */
 const giuVai = () => nhoTheoBang(['user_roles', 'roles', 'users'], 'nguoi-nhan:giu-vai', () => db().prepare(`SELECT r.key AS k, ur.user_id AS u, ur.branch_id AS b, (u.requested_role = 'manager' AND u.approved_by IS NULL) AS tu FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-    JOIN users u ON u.id = ur.user_id WHERE r.key IN ('manager', 'system_admin', 'lead_consultant', 'branch_director', 'office_admin', 'scheduler', 'consultant') AND ${HOAT_DONG} ORDER BY ur.created_at, ur.id`).all() as { k: string; u: number; b: number | null; tu: number | null }[]);
+    JOIN users u ON u.id = ur.user_id WHERE r.key IN ('manager', 'system_admin', 'lead_consultant', 'branch_director', 'office_admin', 'scheduler', 'consultant', 'cx') AND ${HOAT_DONG} ORDER BY ur.created_at, ur.id`).all() as { k: string; u: number; b: number | null; tu: number | null }[]);
 /** `u` còn giữ vai `vai` gán ĐÚNG chi nhánh `cn`. */
 export const conVaiO = (u: number | null | undefined, vai: string, cn: number | null | undefined): boolean => !!u && !!cn && giuVai().some((x) => x.u === u && x.k === vai && x.b === cn);
+/** `u` còn giữ vai `vai` ở chi nhánh `cn` hoặc toàn hệ thống (bỏ `cn` = ở đâu cũng được) — 0 câu (cùng tập `giuVai`). */
+export const coVai = (u: number, vai: string, cn?: number | null): boolean => giuVai().some((x) => x.u === u && x.k === vai && (cn === undefined || x.b === null || x.b === cn));
 /** PTA 28/11 (a): Head + GĐCN gán ĐÚNG chi nhánh `cn` (mọi người, như theo dõi Trao đổi với PH) — 0 câu (cùng tập `giuVai`). */
 export const headGdcnO = (cn: number | null | undefined): { u: number; k: string }[] =>
   (cn ? giuVai().filter((x) => (x.k === 'manager' || x.k === 'branch_director') && x.b === cn).filter((x, i, a) => a.findIndex((y) => y.u === x.u) === i) : []);
@@ -110,12 +112,14 @@ export function nguoiVaoLop(lopId: number, cn: number | null): Map<number, boole
 }
 /** Người giữ vai Head / GĐCN / Quản trị (còn hiệu lực) — việc của họ không là việc "GV" ở Tổng quan / Công việc "Của GV". 0 câu thêm (cùng tập `giuVai`). */
 export const nguoiQuanLy = (): Set<number> => new Set(giuVai().filter((x) => x.k === 'manager' || x.k === 'branch_director' || x.k === 'system_admin').map((x) => x.u));
-/** Người giữ vai `vai` gán ĐÚNG chi nhánh `cn` — 0 câu (cùng tập `giuVai`). */
-const nguoiO = (vai: string, cn: number | null | undefined): number[] => (cn ? [...new Set(giuVai().filter((x) => x.k === vai && x.b === cn).map((x) => x.u))] : []);
+/** Người giữ vai `vai` gán ĐÚNG chi nhánh `cn` — 0 câu (cùng tập `giuVai`). Một người giữ cả Head và GĐCN: hỏi vai nào cũng có (`headGdcnO` chỉ giữ vai gán trước). */
+export const nguoiO = (vai: string, cn: number | null | undefined): number[] => (cn ? [...new Set(giuVai().filter((x) => x.k === vai && x.b === cn).map((x) => x.u))] : []);
 /** N173 (chủ SP 08/12): Admin chi nhánh (`office_admin`) gán ĐÚNG chi nhánh `cn` — theo dõi mặc định việc vận hành lớp (`theoDoiMacDinh`). 0 câu (cùng tập `giuVai`). */
 export const adminO = (cn: number | null | undefined): number[] => nguoiO('office_admin', cn);
 /** N470: BPXL gán ĐÚNG chi nhánh `cn` (Lead BPXL toàn hệ thống không vào) — theo dõi mặc định Xếp lịch MT. 0 câu. */
 export const bpxlO = (cn: number | null | undefined): number[] => nguoiO('scheduler', cn);
+/** N487 ⑥: chi nhánh có TVV để gán. 0 câu. */
+export const coTvvO = (cn: number | null | undefined): boolean => nguoiO('consultant', cn).length > 0;
 /** N470: TVV còn vai phủ chi nhánh HV — cùng luật `tvvConVai` (viecTvv.ts, không import được vào tệp lá này), từ tập `giuVai` nên 0 câu. */
 export const laTvvO = (u: number, cn: number | null | undefined): boolean => giuVai().some((x) => x.u === u && x.k === 'consultant' && (x.b === null || !cn || x.b === cn));
 /**

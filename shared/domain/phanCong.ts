@@ -1,13 +1,12 @@
 /** PHÂN CÔNG (L3, MH6, T55, T56, M-09): ô nào có theo chương trình + luật kiểm TRƯỚC khi ghi. Web vẽ lỗi tại ô, máy chủ từ chối — cùng hàm. */
-import { CHUONG_TRINH_KHONG_CHIA_MON, kyNangGoiY, programmeOf, tenMonNgan } from './normal.ts';
+import { khongChiaMon, kyNangGoiY, programmeOf, tenMonNgan } from './normal.ts';
 
 /** `gop`: ô GỘP nhiều môn một người (Q31-5, FOU "L · R · G+V") — web trải thành một dòng mỗi môn (`slotsTuO`), máy chủ nhận dạng cũ. */
 export type OPhanCong = { khoa: string; skill: string | null; laGvcn: boolean; nhan: string; gop?: readonly string[] };
 export type SlotPhanCong = { userId: number; skill: string | null; isCore: boolean };
 export type LoiPhanCong = { khoa: string; lyDo: string };
 
-/** T56 (chủ sản phẩm 28/09): lớp không chia môn (Pre FOU) chỉ có MỘT ô — GVCN, và GVCN dạy luôn. */
-const khongChiaMon = (ct: string | null) => CHUONG_TRINH_KHONG_CHIA_MON.includes(ct ?? '');
+/* T56 (chủ sản phẩm 28/09): lớp không chia môn (Pre FOU, Đợt 50a: chương trình 0 môn) chỉ có MỘT ô — GVCN, và GVCN dạy luôn (`khongChiaMon`). */
 
 /** Q31-5: lớp FOU thường hai giáo viên — một người L · R · G+V, một người P. */
 const GOP_FOU: readonly string[] = ['listening', 'reading', 'writing'];
@@ -18,7 +17,7 @@ const GOP_FOU: readonly string[] = ['listening', 'reading', 'writing'];
  */
 export function oPhanCong(chuongTrinh: string | null, kyNangLop: readonly string[], o: { tach?: boolean } = {}): OPhanCong[] {
   const gvcn: OPhanCong = { khoa: 'gvcn', skill: null, laGvcn: true, nhan: 'GVCN' };
-  if (khongChiaMon(chuongTrinh)) return [gvcn];
+  if (khongChiaMon(chuongTrinh, kyNangLop)) return [gvcn];
   const mon: OPhanCong[] = kyNangLop.map((k) => ({ khoa: k, skill: k, laGvcn: false, nhan: tenMonNgan(chuongTrinh, k) }));
   const gop = o.tach === false && programmeOf(chuongTrinh) === 'FOU' ? GOP_FOU.filter((k) => kyNangLop.includes(k)) : [];
   if (gop.length < 2) return [gvcn, ...mon];
@@ -116,7 +115,7 @@ export function gopChonSau409(cu: Record<string, number | ''>, moi: Record<strin
 /** Máy chủ gọi TRƯỚC khi kiểm + ghi: Pre FOU → GVCN tự nhận ô môn duy nhất (`tong_hop`), để quyền nhập điểm / xử lý Case
  *  đi theo phân công môn như mọi lớp (M-09) — không cần nhánh quyền riêng. Lớp khác: trả nguyên. */
 export function moRongPhanCong(chuongTrinh: string | null, kyNangLop: readonly string[], slots: readonly SlotPhanCong[]): SlotPhanCong[] {
-  if (!khongChiaMon(chuongTrinh)) return [...slots];
+  if (!khongChiaMon(chuongTrinh, kyNangLop)) return [...slots];
   const core = slots.filter((s) => s.isCore);
   return core.length === 1 ? [...core, ...kyNangLop.map((k) => ({ userId: core[0].userId, skill: k, isCore: false }))] : core;
 }
@@ -132,8 +131,8 @@ export function kiemPhanCong(chuongTrinh: string | null, kyNangLop: readonly str
     theoMon.set(s.skill, (theoMon.get(s.skill) ?? new Set<number>()).add(s.userId));
   }
   for (const [mon, nguoi] of theoMon) if (nguoi.size > 1) loi.push({ khoa: mon, lyDo: 'Mỗi môn một người' });
-  if (khongChiaMon(chuongTrinh)) {
-    if (slots.some((s) => !s.isCore && s.skill && s.userId !== gvcn[0])) loi.push({ khoa: 'gvcn', lyDo: 'Lớp Pre FOU chỉ có GVCN — GVCN dạy luôn' });
+  if (khongChiaMon(chuongTrinh, kyNangLop)) {
+    if (slots.some((s) => !s.isCore && s.skill && s.userId !== gvcn[0])) loi.push({ khoa: 'gvcn', lyDo: programmeOf(chuongTrinh) === 'PREFOU' ? 'Lớp Pre FOU chỉ có GVCN — GVCN dạy luôn' : 'Lớp không chia môn, chỉ có GVCN' });
   } else if (gvcn.length === 1 && !slots.some((s) => !s.isCore && s.skill && s.userId === gvcn[0])) {
     loi.push({ khoa: 'gvcn', lyDo: 'Phải dạy ít nhất một kỹ năng — chọn kỹ năng cho cô/thầy này' });
   }

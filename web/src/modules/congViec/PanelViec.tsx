@@ -480,7 +480,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   const dauSos = {
     ...dauViec({ em: null, lop: it.classCode, ngCanh: it.contextLabel?.replace(/^MT\d+(?: · )?/, '') || (cha?.tuanThi ? tuanLich(cha.tuanThi, hn) : null) }),
     tieu: <>{!!mucSos && <ChipSos muc={mucSos} dot={mt} ten={tenHv} />}
-      <span>{mt && `${mt} – `}{hvId != null ? <Link className="text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(hvId)}>{tenHv}</Link> : tenHv}</span></>,
+      <span>{mt && `${mt} – `}{hvId != null ? <Link className="text-slate-100 di-trang no-underline" to={duongHoSoHocVien(hvId)}>{tenHv}</Link> : tenHv}</span></>,
   };
   const duong = (x: string) => `/phoi-hop-sos/luot/${cha?.attemptId}/viec-chinh/${x}`;
   /* N434: Mở lại / Hoàn tác mở lại lượt chưa chọn bước → Tuyến đọc lại (dòng chọn đổi trạng thái). */

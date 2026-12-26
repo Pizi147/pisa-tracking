@@ -13,7 +13,7 @@ import path from 'node:path';
 import * as XLSX from 'xlsx';
 import { chayHenNgay, db, laDbTuXa, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
-import { ATTEMPT_KIND_LABEL, STUDENT_STATUS_LABEL, tenMon } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_LABEL, laBaiTest, STUDENT_STATUS_LABEL, tenMon } from '../../../shared/domain/index.ts';
 import { dungXlsxSheet, type SheetXuat } from '../../../shared/xlsxSheet.ts';
 import { docNguoi, xoaTaiKhoanTrongGd } from '../platform/xoaTaiKhoan.ts';
 import { bangCuaLoai } from '../platform/thungRac.ts';
@@ -260,7 +260,7 @@ function trangTomTat(m: Mat): SheetXuat {
   const theo = new Map(diem.map((d) => [`${d.attempt_id}|${d.skill}`, d.d]));
   return { ten: 'Tóm tắt', aoa: [['Mã HV', 'Họ tên', 'Trạng thái', 'Lớp', 'Lộ trình', 'Target', 'Bài', 'Tuần (thứ Hai)', ...mon.map((k) => tenMon(null, k))],
     ...luot.map((r) => [r.student_code, r.full_name, (STUDENT_STATUS_LABEL as Record<string, string>)[r.status] ?? r.status, r.lop, r.route_ten ?? r.route ?? r.ct, r.target,
-      r.aid ? `${(ATTEMPT_KIND_LABEL as Record<string, string>)[r.kind] ?? 'Test'} ${r.attempt_no}` : null, r.week_start, ...mon.map((k) => theo.get(`${r.aid}|${k}`) ?? null)].map(o))] };
+      r.aid ? laBaiTest(r.kind, r.attempt_no) ? 'Test' : `${(ATTEMPT_KIND_LABEL as Record<string, string>)[r.kind] ?? 'Test'} ${r.attempt_no}` : null, r.week_start, ...mon.map((k) => theo.get(`${r.aid}|${k}`) ?? null)].map(o))] };
 }
 
 /** `HD-du-lieu.xlsx`: Tóm tắt · Tệp · mỗi bảng mất dòng một trang đủ cột. Ghi rồi MỞ LẠI, so số dòng từng trang. */

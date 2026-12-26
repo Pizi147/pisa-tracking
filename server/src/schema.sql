@@ -36,6 +36,7 @@ CREATE TABLE programmes (
   scoring_mode TEXT NOT NULL,         -- ielts_band | ratio
   nguong_dat REAL,                    -- OV-6b1: đạt từ (0.7 = 70 %), chỉ chương trình đúng/tổng; chép vào lớp lúc tạo
   lap_moi_tuan INTEGER,               -- OV-6b2: chương trình LIÊN TỤC — Checkpoint mỗi n tuần (weeks NULL); chép vào lớp lúc tạo (classes.moc_lap)
+  bao_cao_ph_tu TEXT,                 -- Đợt 50a: ngày bật Báo cáo PH mỗi tháng (chương trình không có Test); trống = tắt
   status TEXT NOT NULL DEFAULT 'active',
   created_at TEXT NOT NULL
 );
@@ -2012,7 +2013,9 @@ CREATE TABLE violations (
   rut_luc TEXT,
   -- N158 (PTA chốt 09/12): lúc vi phạm VỀ cụm chờ — Khôi phục từ Lịch sử, hoặc bị bỏ khỏi lần xử lý khi Sửa (`suaViPhamXuLy`) — chỉ lần xử lý ghi SAU mốc
   -- này mới tính "bị bỏ ra + 14 ngày" lại. NULL = chưa / đã Hoàn tác (lịch sử Khôi phục: violation_history field 'khoi_phuc').
-  khoi_phuc_luc TEXT
+  khoi_phuc_luc TEXT,
+  -- Đợt 40b (N479): 1 = người ghi (không phải người xử lý) đề xuất nâng bậc. GVCN thấy ở khung Xử lý rồi tự quyết: không việc, không tin, không vào luật 3 / 2 tuần, bậc, hạn.
+  de_xuat_nang_bac INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_violation_student ON violations(student_id, occurred_on);
 CREATE INDEX idx_violation_class ON violations(class_id, occurred_on);

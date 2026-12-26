@@ -123,7 +123,8 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'user_roles_set': 'Đổi vai tài khoản', 'user_roles_hoan_tac': 'Hoàn tác đổi vai tài khoản', 'user_permissions_set': 'Đổi quyền tài khoản', 'user_skills_set': 'Sửa kỹ năng tài khoản', 'password_reset': 'Đặt lại mật khẩu',
   'violation.delete': 'Xoá vi phạm', 'violation.edit': 'Sửa vi phạm', 'violation.record': 'Ghi vi phạm',
   'violation.khong_xu_ly': 'Không xử lý vi phạm', 'violation.khong_xu_ly.hoan_tac': 'Hoàn tác Không xử lý',   // LG-12
-  'violation.khoi_phuc': 'Khôi phục vi phạm (về Chờ xử lý)', 'violation.khoi_phuc.hoan_tac': 'Hoàn tác Khôi phục vi phạm',   // N158
+  'violation.khoi_phuc': 'Khôi phục vi phạm (về Chờ xử lý)', 'violation.khoi_phuc.hoan_tac': 'Hoàn tác Khôi phục vi phạm',
+  'violation.khoi_phuc_rut': 'Khôi phục vi phạm máy rút', 'violation.khoi_phuc_rut.hoan_tac': 'Hoàn tác Khôi phục vi phạm máy rút',   // N158
   'violation.ghi_nhan': 'Chỉ ghi nhận vi phạm', 'violation.ghi_nhan.hoan_tac': 'Hoàn tác Chỉ ghi nhận',   // N246
   'work.remind': 'Nhắc việc',
   /* TU-b: trang Tutor. */
@@ -138,6 +139,6 @@ export function nhanHanhDongNhatKy(ma: string): string {
 
 /** OV-11b (QT-5): đối tượng "PET · reading_writing" (mã môn thô, ghi ở đường điểm lớp thường) → "PET · R+W"; nhãn khác giữ nguyên. */
 export function nhanDoiTuongNhatKy(nhan: string): string {
-  const m = /^(\S+) · ([a-z][a-z0-9_]*)$/.exec(nhan);
+  const m = /^(\S+) · ([a-z][a-z0-9_]*|m:.+)$/.exec(nhan);
   return m ? `${m[1]} · ${tenMonNgan(m[1], m[2])}` : nhan;
 }

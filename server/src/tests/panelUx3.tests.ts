@@ -386,16 +386,14 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
   });
 
   check('N423 · Lịch sử vi phạm: dòng đã xử lý bấm vào Vi phạm hay Kết quả đều mở lần xử lý (có Tuyến), ở hồ sơ HV và hồ sơ lớp', () => {
-    const hv = docSach('web/src/modules/yThuc/StudentYThucSection.tsx');
-    const dong = /<DongYtHv key=\{`x\$\{x\.id\}`\}[\s\S]*?<\/DongYtHv>/.exec(hv)?.[0] ?? '';
-    assert(/^<DongYtHv [^\n]*onMo=\{\(\) => xemXl\(x\.id\)\}>/.test(dong), 'hồ sơ HV: bấm cả dòng phải mở lần xử lý');
-    assert(/className="hs-yt-vp"[^\n]*onClick=\{\(\) => xemXl\(x\.id\)\}/.test(dong) && /<ChipBacNho [^\n]*onMo=\{\(\) => xemXl\(x\.id\)\}/.test(dong), 'hồ sơ HV: vi phạm là nút, bậc là badge bấm được');
-    const le = /<DongYtHv key=\{`v\$\{x\.id\}`\}[^\n]*/.exec(hv)?.[0] ?? '';
-    assert(le && !le.includes('onMo'), 'vi phạm lẻ không có tuyến, giữ hộp chi tiết');
-    assert(/!tuNut\(e\) && !window\.getSelection\(\)\?\.toString\(\)/.test(docSach('web/src/modules/yThuc/DongYtHv.tsx')), 'bấm nút trong dòng hoặc bôi chữ không được mở');
-    const lop = docSach('web/src/modules/yThuc/ClassYThucCard.tsx'); const i = lop.indexOf('return { key: `x${x.id}`');
-    assert(i > 0 && /viPham: <button type="button" className=\{NUT_LS\}[^\n]*onClick=\{\(\) => xemXl\(x\.id\)\}/.test(lop.slice(i, i + 1500)) && /moBac: \(\) => xemXl\(x\.id\)/.test(lop.slice(i, i + 1500)), 'hồ sơ lớp: ô Vi phạm và badge bậc phải mở lần xử lý');
-    assert(!/NUT_LS = '[^']*underline/.test(lop) && /\[data-kieu=ls\] \.hs-yt-vp:is\(:hover, \[aria-expanded=true\]\) \{ text-decoration: none/.test(docSach('web/src/index.css')), 'cột Vi phạm của Lịch sử không gạch dưới');
+    /* Đợt 40b: hai hồ sơ dùng chung bảng Lịch sử (`DsLichSu`). Cả dòng bấm = bấm nút Vi phạm của dòng; bậc là badge bấm được. */
+    const tang = docSach('web/src/modules/yThuc/TangViPham.tsx'), i = tang.indexOf('<li key={`x${x.id}`} className="vp4-ls"'), dong = tang.slice(i, tang.indexOf('</li>', i));
+    assert(i > 0 && /^<li [^\n]*onClick=\{bamTen\}/.test(dong), 'bấm cả dòng phải mở lần xử lý');
+    assert(/className="tai-cho vp4-ten"[^\n]*onClick=\{\(\) => onMoXl\(x\.id\)\}/.test(dong) && /<ChipBacNho [^\n]*onMo=\{\(\) => onMoXl\(x\.id\)\}/.test(dong), 'vi phạm là nút, bậc là badge bấm được');
+    const k = tang.indexOf('<li key={`v${x.id}`} className="vp4-ls"'), le = tang.slice(k, tang.indexOf('</li>', k));
+    assert(k > 0 && le.includes('onMo={onMoVp}') && !le.includes('onMoXl'), 'vi phạm lẻ không có tuyến, giữ hộp chi tiết');
+    assert(/const bamTen = [^\n]*!tuNut\(e\) && !window\.getSelection\(\)\?\.toString\(\)/.test(tang), 'bấm nút trong dòng hoặc bôi chữ không được mở');
+    for (const f of ['StudentYThucSection', 'ClassYThucCard']) assert(/<LichSuVp [\s\S]{0,400}?onMoXl=\{xemXl\}/.test(docSach(`web/src/modules/yThuc/${f}.tsx`)), `${f}: Lịch sử mở lần xử lý`);
   });
 
   check('N415 · Công việc: mã lớp chữ thường màu phụ, tên HV đậm; HV của tôi: dòng lớp nền nhạt, tên HV thụt vào', () => {

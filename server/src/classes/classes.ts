@@ -1,7 +1,7 @@
 import { DS_JSON, db } from '../db.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
-import { ATTEMPT_KIND_SHORT, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type AttemptKind, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
+import { tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
@@ -110,6 +110,7 @@ function progressMapOf(classIds: number[]) {
   const out = new Map<number, {
     progressLabel: string | null; phase: string; phaseLabel: string;
     currentWeek: number | null; totalWeeks: number | null;
+    /** Đợt 50a: lớp không có Test mà có số tuần, chỉ để hiện. */ soTuan?: number;
     /** PR-S5F-a: mốc để `mocKetKhoa` so HÔM NAY với tuần Cuối khoá / tuần kết thúc (dải, số đủ điểm Cuối khoá). */
     startWeekStart: string | null; finalWeekStart: string | null;
     needsPlacement: boolean; placementOptions: { code: string; name: string }[];
@@ -127,6 +128,7 @@ function progressMapOf(classIds: number[]) {
       phaseLabel: pr?.phaseLabel ?? '',
       currentWeek: pr?.currentWeek ?? null,
       totalWeeks: pr?.totalWeeks ?? null,
+      ...(pr?.soTuan ? { soTuan: pr.soTuan } : {}),
       startWeekStart: pr?.startWeekStart ?? null, finalWeekStart: pr?.finalWeekStart ?? null,
       needsPlacement: pr?.needsPlacement ?? false,
       placementOptions: (pr?.placementOptions ?? []) as { code: string; name: string }[],
@@ -531,14 +533,14 @@ function dongRoster(p: Principal, classId: number, { conn, finished, students, l
         const regViews = regularSkillViews(a, bundle.skillRows.get(a.id), scores, today, mon);
         return {
           id: a.id, attemptNo: a.attempt_no, cycleSeq: a.cycle_seq, route: null,
-          kind: a.kind, kindLabel: ATTEMPT_KIND_SHORT[a.kind as AttemptKind] ?? a.kind,
+          kind: a.kind, kindLabel: tenLoaiBai(a.kind, a.attempt_no) ?? a.kind,
           periodCode: a.period_code, weekStart: (a.week_start ?? null) as string | null, lichSu: false,
           status: a.status,
           scoredRequired: r.scored, requiredCount: r.required,
           // Lớp thường KHÔNG có Overall IELTS — để trống thay vì dựng một con số giả.
           overall: null,
           expectation: null, writing: null,
-          passedCount: r.complete ? r.required - (r.failedCount ?? 0) : null,
+          passedCount: r.complete && r.failedCount !== null ? r.required - r.failedCount : null,
           failedCount: r.failedCount,
           sosLevel: r.sosLevel, evaluable: r.complete,
           /*
@@ -888,7 +890,7 @@ function classOverviewThat(p: Principal, classId: number) {
     const studentCount = new Set(ghiDanhLop(classId).filter((e) => finished || e.status === 'active').map((e) => e.studentId)).size;
     return {
       studentCount, workScope: defaultWorkScope(p) as WorkScope,
-      phase: pr?.phase ?? 'finished', currentWeek: pr?.currentWeek ?? null, totalWeeks: pr?.totalWeeks ?? null,
+      phase: pr?.phase ?? 'finished', currentWeek: pr?.currentWeek ?? null, totalWeeks: pr?.totalWeeks ?? null, ...(pr?.soTuan ? { soTuan: pr.soTuan } : {}),
       needsPlacement: false, missing: [] as { key: string; label: string; who: string }[], missingSkills: [] as string[],
       canXepLop: 0, soChuaLoTrinhTiep: 0,
     };
