@@ -10735,6 +10735,9 @@ await runPrDot39bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 49a (N503, N504): tin vi phạm mới cho GVCN / Head, các tin còn thiếu, GVCN trả lại từng vi phạm. */
 const { runPrDot49aTests } = bocTep('prDot49a', await import('./prDot49a.tests.ts'));
 await runPrDot49aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 51 (N509): họp SOS gặp HV, họp vi phạm gặp PH; tên việc và Mô tả ghi rõ ai làm gì với ai. */
+const { runPrDot51Tests } = bocTep('prDot51', await import('./prDot51.tests.ts'));
+await runPrDot51Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 const { runPrDot49bTests } = bocTep('prDot49b', await import('./prDot49b.tests.ts'));
 await runPrDot49bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 40b PR 1 (N479, N492, N499): đề xuất nâng bậc, câu hay dùng, Khôi phục vi phạm máy rút, tin TVV. */

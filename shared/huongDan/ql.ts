@@ -131,7 +131,7 @@ const HD_QL_DAY: HuongDan = {
       buoc: ['Mở <b>Công việc</b>, tab <b>Học thuật</b>, mục <b>Phối hợp SOS</b>: mỗi dòng một lớp; chọn <b>Tất cả</b> để thấy mọi GVCN.',
         'Mở việc của HV: gõ <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>; Head sửa được việc GVCN.',
         'Bước GVCN bỏ khi mở tuyến: <b>Duyệt</b> hoặc <b>Từ chối</b> ở <b>Chờ duyệt</b>; quá hạn chưa trả lời thì bước đó bỏ.',
-        'Meeting CX / GĐCN: GĐCN ghi kết quả họp (không có thì CX, rồi Head), TVV báo gia đình không chờ họp; bạn đọc ở cột Kết quả.'],
+        'Meeting CX / GĐCN: GĐCN gặp HV, ghi kết quả họp (không có thì CX, rồi Head), TVV báo gia đình không chờ họp; bạn đọc ở cột Kết quả.'],
       tuKhac: ['phối hợp', 'sos', 'meeting', 'gvcn', 'coordination'],
     },
     /* ---------------------------------------------------------------- Học viên và lớp */

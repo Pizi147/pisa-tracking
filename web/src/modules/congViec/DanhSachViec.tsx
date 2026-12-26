@@ -723,7 +723,7 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
   /* N427: việc giao tay cũng ghi tên mục nhỏ (chia theo loại thì đầu mục đã ghi); "Khác" đứng một mình ở dòng không nói gì nên bỏ. */
   const tenMuc = !ghiMuc || viec || (it.group === 'mgmt' && mk.startsWith('khac')) || (ten && it.group !== 'ghi_ket_qua_pa') || (luot && !/^MT/.test(luot)) ? null : mk === 'khac' ? tenLoaiNgan(it) : tenMucCua(it);
   const them = mtThi ? mtThi[2] ?? '' : cha ? (it.conTong && !it.chonBuoc ? `· ${it.conXong ?? 0}/${it.conTong}` : '') : luot ? '' : chu.split(' · ')
-    .map((x) => (ten && /họp$/i.test(ten) ? x.replace(/^họp\s+/i, '') : x))   // chủ SP 03/12: "Kết quả họp · họp 26/11" → "Kết quả họp · 26/11"
+    .map((x) => (ten && /họp( với (HV|PH))?$/i.test(ten) ? x.replace(/^họp\s+/i, '') : x))   // chủ SP 03/12: "Kết quả họp · họp 26/11" → "Kết quả họp · 26/11"
     .filter((x) => x && x !== viec && !trungTenViec(ten, x) && !trungTenViec(tenMuc, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
   /* N428 (B2): lý do trao đổi và "Nhận thông tin" là chữ cần đọc — tên việc đứng trước mờ đi. */
   const chinh = (tenMuc ?? ten) === t('Trao đổi với PH') || (it.group === 'mgmt' && them.startsWith(t('Nhận thông tin')));

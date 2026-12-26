@@ -46,7 +46,7 @@ export const EN_GIAO_VIEC = {
   'Meeting này chưa có phần Xếp lịch họp / Kết quả meeting.': 'This meeting has no Schedule meeting / Meeting result parts yet.',
   'Chỉ TVV, GVCN lớp HV đang học, người phụ trách, người giao hoặc Head sửa được hạn báo phụ huynh.': 'Only the counsellor, the homeroom teacher, the owner, the assigner or Head can change the parent call deadline.',
   'Chỉ GVCN lớp HV đang học, người được giao hoặc Head ghi được kết quả.': 'Only the homeroom teacher, the assignee or Head can record the result.',
-  'Chỉ CX, TVV của HV hoặc Head ghi được kết quả meeting.': 'Only CX, the student\'s counsellor or Head can record the meeting result.',
+  'Chỉ GĐCN, CX, TVV của HV hoặc Head ghi được kết quả họp.': 'Only the branch director, CX, the student\'s counsellor or Head can record the meeting result.',
   'Chỉ BPXL, người được giao hoặc Head xếp được lịch họp.': 'Only the scheduler, the assignee or Head can schedule the meeting.',
   /* N91: việc chính SOS */
   'Không tìm thấy việc chính của lần lên SOS này.': 'No main task found for this SOS.',

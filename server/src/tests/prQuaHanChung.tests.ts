@@ -148,7 +148,7 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     hopDaHuy(conn, x.kq, P.admin.userId, 'Gia đình bận, không họp được');
     xoaNho();
     const lot = mot('SELECT attempt_id AS a FROM sos_coordination_actions WHERE id = ?', x.id).a, cau = phoiHop.moTaSosTuDong([lot]).get(lot) as string;
-    assert(cau.includes('**TVV:** Trao đổi với Phụ huynh HV') && !cau.includes('**CX/GĐCN:**'), `huỷ họp: Mô tả còn dòng TVV, hết dòng họp:\n${cau}`);
+    assert(cau.includes('**TVV:** trao đổi với PH.') && !/\*\*(GĐCN\/CX|BPXL):/.test(cau), `huỷ họp: Mô tả còn dòng TVV, hết dòng họp:\n${cau}`);
     gv.khoiPhucHop(P.admin, x.kq);
     assert(mot('SELECT status FROM sos_coordination_actions WHERE id = ?', x.id).status === 'pending', 'khôi phục họp → dòng về chờ');
   }));

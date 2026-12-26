@@ -146,7 +146,7 @@ export async function runPrDot45Tests(t: any) {
 
   /* Ý 10 */
   const xu: any = await import('../yThuc/xuLy.ts'), vi: any = await import('../yThuc/violations.ts'), gv: any = await import('../worklist/giaoViec.ts');
-  check('45-10 · mô tả máy tự ghi của lần xử lý đi theo vi phạm (N313 ①): bỏ, thêm, đổi tên, xoá, khôi phục vẫn một dòng đúng số; Hoàn tác về như trước; chữ người gõ giữ', () => {
+  check('45-10 · mô tả máy tự ghi của lần xử lý đi theo vi phạm (N313 ①): bỏ, thêm, đổi tên, xoá, khôi phục vẫn đúng số; Hoàn tác về như trước; chữ người gõ giữ', () => {
     const g = P.coreTeacher, L = lop('MB FT 101');
     const hv = all(`SELECT e.student_id AS id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.consultant_user_id IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM violations v WHERE v.student_id = s.id) ORDER BY s.id LIMIT 2`, L).map((x) => x.id as number);
