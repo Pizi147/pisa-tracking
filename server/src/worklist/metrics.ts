@@ -645,7 +645,7 @@ function obligations(caseIds: number[], today: string, from: string | null, to: 
 /**
  * SỔ NGHĨA VỤ: mọi nghĩa vụ Kết quả PA (đã đến hạn) của Case học thuật một chi nhánh — CHÍNH tập `dung-han-cap-nhat` (cùng `obligations`, không khoảng),
  * kèm hạn + ngày ghi. `p`: người xem có quyền các chi nhánh `cns` (QL chi nhánh). TOC-DO-2511c: nhiều chi nhánh MỘT lượt — Case trong phạm vi chia theo
- * chi nhánh Case (`branchId` = `CN_CUA_CASE`, cùng điều kiện lọc `branchId`); `cnCase`: Case → chi nhánh.
+ * chi nhánh Case (`branchId`, cùng điều kiện lọc `CASE_CN_SQL`); `cnCase`: Case → chi nhánh.
  */
 export function nghiaVuKetQuaPa(p: Principal, cns: readonly number[], today: string): { ct: Map<number, CtNghiaVuPa>; cnCase: Map<number, number> } {
   const rows = cns.length === 1 ? listCases(p, { branchId: cns[0] }).rows : listCases(p).rows.filter((c: any) => cns.includes(c.branchId));

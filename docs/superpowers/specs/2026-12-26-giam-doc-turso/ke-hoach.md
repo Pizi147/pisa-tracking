@@ -2,7 +2,7 @@
 
 Nối tiếp `../2026-12-24-giam-compute-triet-de/` (Đợt 28). Đợt 28 giảm **số lượt đi về** tới Turso; đợt này giảm **số dòng mỗi câu phải đọc**.
 
-**Trạng thái:** lượt 1 xong trên nhánh `claude/dazzling-dirac-9d4bhk` (chưa mở PR). **Lượt 2 bắt buộc làm lại trên code mới nhất, trước khi đưa lên web: mục 6.**
+**Trạng thái:** lượt 1 xong trên nhánh `claude/dazzling-dirac-9d4bhk`. **Lượt 2 bắt buộc làm lại trên code mới nhất, trước khi đưa lên web: mục 6.**
 
 ## 1. Log 24 giờ (25/12 14:14 đến 26/12) nói gì
 
@@ -98,10 +98,10 @@ Phiếu nào thêm hoặc đổi đường API: ghi dòng đọc trước / sau 
 
 ## 6. LƯỢT 2: làm lại trên code mới nhất, trước khi đưa lên web (bắt buộc)
 
-Code còn đổi nhiều (Đợt 39 đến 44), nên số ở mục 2 chỉ đúng cho main `7aba62a`. **Khi nào:** mọi đợt sẽ lên web cùng lần đó đã vào main. Chưa xong lượt 2 thì chưa coi là sẵn sàng.
+Code còn đổi nhiều (Đợt 39 đến 44), nên số ở mục 2 chỉ đúng cho main `c869408`. **Khi nào:** mọi đợt sẽ lên web cùng lần đó đã vào main. Chưa xong lượt 2 thì chưa coi là sẵn sàng.
 
 1. **Lấy số thật mới:** log hàm Netlify 24 giờ và ảnh Turso Top Queries. `python3 scripts/do-doc/log.py <log>` xếp đường theo giây. Bản trên web đã có đợt này thì log có thêm ba cột Turso.
-2. **Xem có gì mới:** `git diff 7aba62a..origin/main -- server/src/tests/tocDoDuong.ts server/src/routes`. Đường mới, hoặc đường trong top 10 của log mà chưa có trong `scripts/do-doc/duong.json`, thì thêm vào.
+2. **Xem có gì mới:** `git diff c869408..origin/main -- server/src/tests/tocDoDuong.ts server/src/routes`. Đường mới, hoặc đường trong top 10 của log mà chưa có trong `scripts/do-doc/duong.json`, thì thêm vào.
 3. **Đo:** cách chạy ghi ở đầu `scripts/do-doc/chay.mjs`. Hai bộ dữ liệu:
    - bộ demo nhân 4 (cloud làm được);
    - **bản chép dữ liệu thật** `mig.sqlite` (chép ra scratchpad, chạy migrate; chỉ có trên máy chủ SP, nên bước này chạy local).
@@ -125,7 +125,7 @@ Code còn đổi nhiều (Đợt 39 đến 44), nên số ở mục 2 chỉ đú
 
 ## 8. Kết quả check
 
-- Check đầy đủ trên `80cc748` (đã gộp main `7aba62a`): **EXIT 0**, 9.738 phép kiểm, tốc độ 97, sqld 5, đủ 9 bước `kiem-*`.
-- Sau đó gộp main `93dca6d`: chỉ tài liệu và khung vẽ, không đụng mã chạy, nên không check lại (E2).
+- Check đầy đủ trên `13d244e` (đã gộp main `c869408`, có Đợt 39e): **EXIT 0**, 9.746 phép kiểm, tốc độ 97, sqld 5, đủ 9 bước `kiem-*`. Sau đó chỉ sửa một dòng chú thích ở `metrics.ts`.
+- So main `c869408` với bản này: 3.323 lời gọi, 35 tài khoản, 0 chỗ lệch.
 - Trần dòng "Đã hoàn thành" hạ theo số mới. Trần câu `/tuyen/phoi_hop` có Case 22 → 23: thêm một câu đọc bảng lớp, chỉ ở lần đọc đầu của tiến trình.
 - **Chưa kiểm:** `mig.sqlite` (chỉ có trên máy chủ SP), số giây trên web (cần log của bản mới), bấm thử theo vai (gộp vào lượt cuối, K13).
