@@ -28,6 +28,8 @@ const b0 = (ten) => (CHUNG.b?.HV[ten] ? ['–', ''] : undefined); /* HV chưa c�
 A.diemKn = (ten, k) => { const l = luotCua(ten); return l ? [l.kn[k]?.diem || '–', lech(l.kn[k]?.diem, l.kv)] : b0(ten); };
 /* điểm và MT kế của HV, không dựng tuyến */
 A.hvGoc = (ten, k) => { const l = luotCua(ten), ds = CHUNG.b?.HV[ten]?.luot, ke = l && ds[ds.indexOf(l) + 1]; return l ? { luot: l.mt, tuan: l.tuan, kv: l.kv, ke: ke ? `${ke.mt} · ${ke.tuan}` : '', kn: { [k]: A.diemKn(ten, k) } } : { luot: '', tuan: '', kv: '', ke: '', kn: { [k]: ['', ''] } }; };
+/* BPXL đã xếp lịch: đúng một ô chữ, ghi tự do */
+const LICH_HOP = (A.LICH_HOP = 'Họp chiều 18/09, 15:00, phòng 3. PH và HV đều nhận lời.');
 const BUOC_MUC = (m) => ['ph', 'gap', 'hop'].slice(0, m);
 A.dung = (ten, k) => {
   if (GOC[ten]) A.HV[ten] = structuredClone(GOC[ten]);
@@ -48,7 +50,7 @@ A.dung = (ten, k) => {
   if (b) s.tvv = b.tvv || undefined; else if ((ngoai() || !goc1) && c.tvv != null) s.tvv = c.tvv; if (dinh) s.cl = { tich: 1, khop: 1 };
   /* bước không còn dòng việc = đã xong ; họp thì xét theo hạn của tuyến */
   if (!chon) ['ph', 'gap', 'lich', 'hop'].filter((y) => h.buoc.includes(y === 'lich' ? 'hop' : y)).forEach((y) => { const v = tim(y), han = v?.han || chuNhat(moNgay, y === 'hop' ? 1 : 0); s.hanB[y] = han; if (v) return; if (y !== 'hop' || so(han) < so(NAY)) s.xong[y] = daQua(B.daXong.find((x) => x.viec === 'Trao đổi với PH · SOS' && y === 'ph' && x.hv[0][0] === ten)?.han || cong(moNgay, { ph: 3, gap: 2, lich: 1, hop: 11 }[y])); });
-  if (h.buoc.includes('hop') && s.xong.lich) s.kq.lich = `${s.xong.hop || '18/09/26'} · 15:00`;
+  if (h.buoc.includes('hop') && s.xong.lich) s.kq.lichChu = LICH_HOP;
   Object.keys(h.kn).forEach((x) => {
     const v = viecCs.find((y) => y.kn.includes(x)), hs = PA_HS[ten]?.[x], cu = v ? v.viec !== 'Mô tả Case' : b ? !chon && (b.sosKn.includes(x[0]) || !!hs || dinh) : !chon && ((c.sos?.[1] || []).includes(x[0]) || viecCs.some((y) => y.viec === 'Kết quả PA')), cs = A.caseMoi(cu ? 'chay' : 'mota', x, h.ke), p = cs.pa[0];
     s.k[x] = true; s.c[x] = cs; if ((x === k && !v && !cu) || (v && /^(Mô tả Case|Thêm PA)$/.test(v.viec))) cs.moNgay = A.ngayLuot(h); if (v) { cs.han = v.han; cs.gv = v.ai; } if (hs) { p.nd = hs[0]; if (hs[1]) p.ky = [{ ky: 'Kỳ đang chạy', han: hs[1], tt: 'cho' }]; }
@@ -63,9 +65,13 @@ A.dung = (ten, k) => {
   daGhi[ten] = canLam(ten); return true;
 };
 /* việc còn phải làm của HV theo khung ; so với lần ghi trước thì biết dòng nào xong, dòng nào mới */
-const canLam = (ten) => { const h = A.HV[ten], s = A.ST[ten]; if (!h || !s) return []; const d = (viec, ai, han, mo, k = '') => ({ viec, ai, han, mo, k, ma: [viec, k].join('|') }), gvcn = A.nguoi(h.lop).gvcn;
+const canLam = A.canLam = (ten) => { const h = A.HV[ten], s = A.ST[ten]; if (!h || !s) return []; const d = (viec, ai, han, mo, k = '') => ({ viec, ai, han, mo, k, ma: [viec, k].join('|') }), gvcn = A.nguoi(h.lop).gvcn;
   if (s.cl?.khop) return s.bg && A.bgXong(ten, HA) ? [] : [d('Bàn giao sang MB FT RF 12', HA, '20/09/26', 'bg')]; if (h.m && !s.mo) return [d(BUOC_VIEC.chon, gvcn, A.hanSos(ten), 'sos')];
-  return [...h.buoc.filter((y) => s.b[y]).flatMap((y) => (y === 'hop' ? ['lich', 'hop'] : [y])).filter((y) => !s.xong[y]).map((y) => d(y === 'ph' ? 'Trao đổi với PH · SOS' : BUOC_VIEC[y], { ph: A.tvv(ten) || 'Chưa có TVV', gap: gvcn, lich: XEPLICH, hop: BINH }[y], A.hanB(ten, y), y === 'ph' ? 'ph' : 'sos')), ...Object.keys(h.kn).filter((k) => s.k[k] && A.viecCase(ten, k)[2] === 'lam').map((k) => d(A.viecCase(ten, k)[0], A.gv(ten, k), A.viecCase(ten, k)[1], 'case', k))]; };
+  return [...h.buoc.filter((y) => s.b[y]).flatMap((y) => (y === 'hop' ? ['lich', 'hop'] : [y])).filter((y) => !s.xong[y]).map((y) => d(y === 'ph' ? 'Trao đổi với PH · SOS' : BUOC_VIEC[y], { ph: A.tvv(ten) || 'Chưa có TVV', gap: gvcn, lich: XEPLICH, hop: BINH }[y], A.hanB(ten, y), y === 'ph' ? 'ph' : 'sos')), ...Object.keys(h.kn).filter((k) => s.k[k] && A.viecDs(ten, k)[2] === 'lam').map((k) => d(A.viecDs(ten, k)[0], A.gv(ten, k), A.viecDs(ten, k)[1], 'case', k))]; };
+/* vừa gõ mô tả xong mà khung còn mở: danh sách giữ nguyên dòng Mô tả Case, rời khung mới đổi sang Xác nhận PA */
+A.viecDs = (ten, k) => { const r = A.viecCase(ten, k); return A.ST[ten].c[k].vuaTa && r[0] === 'Xác nhận PA' ? ['Mô tả Case', r[1], r[2], r[3]] : r; };
+A.roiTa = (v) => { const u = A.vua; if (!u || (v && v.ten === u.ten && v.kn === u.kn)) return; A.vua = null; const c = A.ST[u.ten]?.c[u.kn]; if (c?.vuaTa) { delete c.vuaTa; A.dongBo(u.ten); } };
+document.addEventListener('dongkhung', () => A.roiTa(), true);
 A.dongBo = (ten) => {
   if ((!ngoai() && !A.gan) || !daGhi[ten] || !A.ST[ten]) return; const cu = daGhi[ten], nay = canLam(ten), het = cu.filter((x) => !nay.some((y) => y.ma === x.ma)), moi = nay.filter((x) => !cu.some((y) => y.ma === x.ma)); if (!het.length && !moi.length) return; daGhi[ten] = nay;
   const B = CHUNG.b, h = A.HV[ten], coC = new Set(); /* việc trả lại đúng dòng có sẵn ở danh sách C thì không thêm dòng thứ hai */ Object.values(CHUNG.c?.VIEC || {}).flat().forEach((v) => { const nhom = v.ca || v.ds; if (!nhom.includes(ten)) return; const trung = (x) => x.viec.startsWith(v.viec) && (!x.k || v.kn?.includes(x.k)), x = het.some(trung), y = moi.some(trung); if (!x && !y) return; if (y) moi.filter(trung).forEach((o) => coC.add(o.ma)); /* dòng n HV: ai xong thì rút tên người đó */ if (nhom.length > 1) { v.ca = nhom; v.ds = nhom.filter((t) => (t === ten ? y : v.ds.includes(t))); v.xong = !v.ds.length; } else v.xong = x; });

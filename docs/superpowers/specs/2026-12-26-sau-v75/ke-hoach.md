@@ -53,7 +53,9 @@ Mỗi lúc tối đa ba phiếu, vì cả máy một lượt check (K20). Chạy
 3. Dòng Chấm Test gộp theo tuần: 1 hoặc 2 lớp ghi mã, từ 3 lớp ghi số lớp; hạn sớm nhất; bấm sang trang Test, mở tuần cũ nhất còn bài. Speaking chung là dòng riêng.
 4. Cột "Lớp của tôi": chip Chấm Test · Học thuật · Ý thức & PH · Hồ sơ · Vận hành.
 5. Admin có ba góc nhìn: của tôi · của GV · tất cả (N487).
-6. Đo `/my-work` trước và sau; câu trợ giúp nút "?", hướng dẫn, bản Anh.
+6. (N493) Dòng "n HV": mũi tên sau chữ, tên HV thẳng lề với dòng khác. Cột hạng mục không có mục con. Panel giữ cách chia đôi của web, rộng 720 px ở 1280 và 1440; số ở cột thu lại không đè chữ.
+7. (N493) Tên việc rõ đầu việc chính, bỏ "vào W4 SEP": theo bảng `../2026-12-26-gop-y-v75/ten-viec.md`, một chỗ dựng chữ dùng cho dòng, đầu panel, chuông, Nhắc việc, Đang theo dõi.
+8. Đo `/my-work` trước và sau; câu trợ giúp nút "?", hướng dẫn, bản Anh.
 
 ### 39b · Mô tả Case, Kết quả PA
 **Xong là:** GV gõ vào mẫu có sẵn, chỉ có nhãn thì không lưu được, kỳ thường phải tự chọn quyết định.
@@ -92,7 +94,7 @@ Chia hai PR nếu quá 25 tệp: ① trang + khối, ② hộp chấm + lưới.
 **Xong là:** GV mở app thấy ngay lớp nào còn bài, HV nào có việc của mình.
 1. Máy chủ: `HangHv` thêm ngày sinh, đầu vào, trong câu đọc sẵn có, không thêm câu cho từng HV.
 2. Bảng mới, đầu lớp có "Chấm Test n ›"; chip việc mở khung tại chỗ; dòng khoảng 44 px.
-3. Hộp Lọc ô tích có số (hoặc cột bên trái nếu chủ SP chọn ②). Nhớ loại lớp chọn cuối; lần đầu "Tất cả".
+3. (N493) Cột ô tích bên trái, mỗi trang con một bộ, không Kỹ năng yếu / MT gần nhất / Case; loại lớp mặc định "Tất cả", không ghi quá hạn. Hai cột Ý thức (màu thang ý thức, viền nét đứt khi đang xử lý nâng bậc) và SOS. Đang SOS chia mục theo mức; Lịch thi chia mục theo tháng, chỉ mở tháng này, sửa ngày thi và ghi chú tại dòng. TVV xem được cả chi nhánh. Giữ ô chi nhánh. Bản vẽ: đề bài `../2026-12-26-gop-y-v75/lan-1.md` phần A.
 4. Trang đầu của GV là Danh sách; GV chưa có lớp vào Công việc; vai khác giữ như cũ. Tab Đang SOS, Lịch thi, Lưu trữ, Xuất, + Thêm học viên giữ đủ.
 
 ### 41a · Bài test quá 30 ngày
@@ -115,7 +117,7 @@ Theo mục "35e" ở `../2026-12-25-dot-35/ke-hoach.md` và `ghi-chep/r3-test.md
 
 ### 42a · Case trong tuyến, Đang theo dõi
 1. Tuyến có khối Case của từng kỹ năng; việc chính bỏ nút Hoàn thành, đóng khi hết bước và hết Case. Chỉ còn Case thì không hạn, không đỏ.
-2. Đang theo dõi: "Đang phối hợp" mở, "Chỉ còn Case · n" gập, Head gộp theo lớp, số trên tab không đếm phần gập. Người theo dõi Xử lý vi phạm có dòng (A9).
+2. Đang theo dõi: "Đang phối hợp" mở, "Chỉ còn Case · n" gập, Head gộp theo lớp, số trên tab không đếm phần gập. Người theo dõi Xử lý vi phạm có dòng (A9). (N493) Bỏ nút "Đã giao": việc mình giao là mục "Bạn giao · n" đứng đầu danh sách.
 3. PA quy chế cùng loại: chỉ bấm Xác nhận, cạnh đó "Đổi phương án".
 4. Thử trên bản chép thật: tuyến đã hoàn thành trước ngày lên bản không tự mở lại.
 
@@ -125,7 +127,7 @@ Thẻ đầu hai cột có TVV ở hàng người; bốn cách xem theo thứ t�
 ### 42c · Trang Duyệt
 1. Kê đủ loại thẻ: mã có 21 khoá (`shared/domain/yeuCauDuyet.ts`), ghi loại nào còn sinh mới, loại nào chỉ còn thẻ cũ. Thẻ cũ vẫn mở được.
 2. Máy chủ trả theo trường: Hiện tại · Đề nghị · Lý do · Căn cứ · Duyệt thì · Từ chối thì · Quá hạn. Dòng "Quá hạn" đọc từ N334, loại nào không tự xử thì ghi "vẫn chờ".
-3. Danh sách mở tại dòng (hoặc hai cột nếu chủ SP chọn ②); chọn nhiều chỉ ở loại đang cho duyệt nhiều; giữ Trả lời, Đã xử lý, Huỷ quyết định.
+3. (N493) Hai cột; khối đầu thẻ như panel việc, Duyệt / Từ chối ở ô bên trái; hàng lọc: tìm · Mọi loại · Mọi lớp · Chờ duyệt / Đã xử lý; chọn nhiều chỉ ở loại đang cho duyệt nhiều; giữ Trả lời, Đã xử lý, Huỷ quyết định.
 4. Quyền không đổi: Head, GĐCN, QT; CX chỉ thẻ Ý thức; Admin không.
 
 ### 43a · Đầu Hồ sơ HV, Hành trình

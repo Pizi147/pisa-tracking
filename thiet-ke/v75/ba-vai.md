@@ -12,13 +12,27 @@ Dựng: `node thiet-ke/v75/dung.mjs <tệp ra>`. 106 màn, 12 mục. Ba người
 | Head | Bấm đúp duyệt hai thẻ · lý do bị cắt · Tổng quan bị khối chấm bài chiếm nửa màn · chưa thấy phương án nào hiệu quả | Khoá bấm đúp · lý do hiện đủ · chỉ 5 dòng gần hạn nhất · thêm cột "Phương án tốt nhất" |
 | GĐCN, CX, BPXL, Admin | BPXL thấy Ý thức, Case · dòng họp mở nhầm HV · Admin có nút Duyệt | Ẩn theo quyền · mở đúng HV · Admin không còn khối Chờ duyệt |
 
+## Lượt 2 · sau góp ý N493 (26/12 trưa): Danh sách Học Viên, Công việc, Đang theo dõi, Duyệt
+
+Một người không phải người vẽ bấm 34 màn: 33 lỗi, đã sửa. Còn báo "Mở như web đang dùng" ở vài nút không đổi so với web.
+
+| Vai | Vướng | Đã sửa |
+|---|---|---|
+| GV, GVCN | ⋯ cạnh HV thiếu mục · mở việc cuối danh sách thì mất dòng đang mở · Việc tiếp bỏ sót HV | Đủ mục như web · dòng đang mở luôn thấy và được tô · đi đúng thứ tự |
+| TVV | Bổ sung ngày thi không có ô nhập · hai việc cùng tên khó phân biệt | Có ô nhập · tên việc ghi rõ lý do |
+| BPXL | Thấy bậc, nội dung vi phạm khi quay lại việc chính · thừa bộ lọc của quản lý | Ẩn hết theo quyền · bỏ bộ lọc |
+| Head | Chốt lộ trình, Phân công GV mở ra không có bảng · việc mình giao chỉ đọc | Đủ bảng và ô chọn · sửa được người, hạn, mô tả, đóng việc |
+| GĐCN | "Kết quả họp" không rõ họp vì gì | "Kết quả họp Vi phạm", "Kết quả họp SOS" |
+
 ## Chủ SP quyết
 
-1. Danh sách Học Viên: ① hộp Lọc (khuyên) hay ② cột ô tích bên trái.
-2. Hồ sơ Lớp: ① khung Công việc riêng (khuyên) hay ② cột phải.
-3. Duyệt: ② hai cột (khuyên) hay ① mở tại dòng. Đọc kỹ 20 thẻ: ② 23 lần bấm, ① 43.
-4. HV đổi lớp hoặc quay lại học: kỳ Kết quả PA kế có khi chỉ còn 1 tuần. Khuyên đếm đủ 4 tuần từ hạn vừa đặt.
-5. Xác nhận N492: nút Khôi phục vi phạm máy tự rút; xoá kỹ năng rồi Hoàn tác thì rút Case chưa ai làm.
+Đã quyết (N493): Danh sách = cột ô tích bên trái · Duyệt = hai cột.
+
+Còn chờ:
+1. Hồ sơ Lớp: ① khung Công việc riêng (khuyên) hay ② cột phải.
+2. HV đổi lớp hoặc quay lại học: kỳ Kết quả PA kế có khi chỉ còn 1 tuần. Khuyên đếm đủ 4 tuần từ hạn vừa đặt.
+3. Xác nhận N492: nút Khôi phục vi phạm máy tự rút; xoá kỹ năng rồi Hoàn tác thì rút Case chưa ai làm.
+4. Đang theo dõi thêm một mẩu sau tên việc (bậc, MT, lớp mới), khác N358 "chỉ tên việc chính". Khuyên thêm.
 
 ## PTA đã chọn, không ý kiến thì giữ
 

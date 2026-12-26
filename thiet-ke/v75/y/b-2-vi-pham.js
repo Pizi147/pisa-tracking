@@ -104,7 +104,10 @@ function khaiBac(neo, chi) {
 }
 
 /* ---- Bấm một vi phạm: mở đúng khung theo vai ---- */
+/* BPXL chỉ xem các bước, không bậc, không nội dung (N218) */
+B.buocVp = (t) => { const h = VP[t]; return h && { vp: h.vp, gvcn: h.cn || HA, han: h.han, xl: h.xong?.ngay, duyet: h.xong?.head ? h.han : '' }; };
 CHUNG.moVp = ({ ten, vai = 'GVCN', toi = TOI[vai], moi }) => {
+  if (vai === 'BPXL') return CHUNG.A.moKhung({ loai: 'vp', ten, toi, vai });
   const h = VP[ten]; if (h?.cn === toi) vai = 'GVCN'; if (moi) return formGhi({ vai, toi, ten }); if (!h?.vp.length && CHUNG.A?.vpNgoai(ten)) return CHUNG.A.moKhung({ loai: 'vp', ten, toi, vai }); if (!h?.vp.length) return vai === 'TVV' || vai === 'BPXL' ? bao(`${ten} chưa có vi phạm`) : formGhi({ vai, toi, ten });
   if (laHead(vai) && h.xong?.head) { const v = B.viec.find((x) => x.viec === 'Xử lý vi phạm' && x.cho && x.hv.some(([t]) => t === ten)); if (v) return B.khungDuyet(v, ten, vai); }
   if (!quyen(vai)) return khungDoc(ten, vai, toi);
