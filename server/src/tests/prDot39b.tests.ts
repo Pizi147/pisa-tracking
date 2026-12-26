@@ -235,7 +235,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     bang(cot('speaking', 'nhan_xet_phu_trach'), null, 'GV phụ trách');
     const web = (f: string) => fs.readFileSync(path.join(process.cwd(), 'web/src', f), 'utf8');
     assert(/mau && !x\.trim\(\) \? dienMau\('', mau\) : x/.test(web('modules/cases/TaiCho.tsx')), 'OGoTuLuu chỉ điền ô trống');
-    assert(/value=\{value\.trim\(\) \? value : trong\}/.test(web('ui/OMau.tsx')), 'OMau chỉ điền ô trống');
+    assert(/const hien = value\.trim\(\) \? value : trong;/.test(web('ui/OMau.tsx')), 'OMau chỉ điền ô trống');
     assert(/if \(mau && !nhap\.trim\(\)\)/.test(web('modules/fasttrack/NhanXet.tsx')) && /if \(canNhom && !nx\.trim\(\)\)/.test(web('modules/fasttrack/HopNhapDiemHop.tsx')), 'nhận xét MT chỉ điền ô trống');
   }));
 }

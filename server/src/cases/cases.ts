@@ -5507,7 +5507,7 @@ export function moSuaKetQua(p: Principal, followupId: number) {
 
 /**
  * GỢI Ý ô "Bài, dạng bài" (Đợt 39b): chữ đã gõ ở 300 lần ghi mới nhất cùng kỹ năng — của chính người xem, hoặc có ở từ hai Case (chữ một GV khác gõ cho một HV
- * thì không ra). Chỉ trả tên bài, không trả kết quả. Quyền như mở Case.
+ * thì không ra). Chỉ trả tên bài, không trả kết quả. Quyền xem Case thường, không kèm quyền chỉ xem cả chi nhánh.
  */
 export function goiYBai(p: Principal, caseId: number): string[] {
   const { c } = kiemXemCase(p, caseId);

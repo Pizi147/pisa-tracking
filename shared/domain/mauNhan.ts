@@ -54,7 +54,7 @@ export function viDuMau(mau: Mau, kyNang: string | null | undefined): readonly s
     [t('Part 2 nói được 50 giây'), t('thiếu ý, hay dừng để sửa'), t('"he go", bỏ đuôi -s')],
   ][i] ?? [];
   if (mau === MAU_NOI_DUNG_PA) return [
-    [t('nghe chép hai đoạn Section 3 mỗi tuần'), t('GV chữa lỗi chính tả')],
+    [t('nghe chép hai đoạn Section 3 mỗi tuần'), t('GV chữa chính tả')],
     [t('hai bài Matching Headings mỗi tuần'), t('GV chữa ngay trên lớp')],
     [t('viết một đoạn so sánh số liệu mỗi tuần'), t('chọn số nổi bật trước khi viết')],
     [t('viết một dàn ý Task 2 mỗi tuần'), t('mỗi thân bài có một ví dụ')],

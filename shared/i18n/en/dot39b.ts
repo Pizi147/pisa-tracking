@@ -26,7 +26,7 @@ export const EN_DOT39B = {
   'thiếu ý, hay dừng để sửa': 'short of ideas, often stops to correct',
   '"he go", bỏ đuôi -s': '"he go", drops the final -s',
   'nghe chép hai đoạn Section 3 mỗi tuần': 'dictation of two Section 3 extracts a week',
-  'GV chữa lỗi chính tả': 'teacher corrects spelling',
+  'GV chữa chính tả': 'teacher corrects spelling',
   'hai bài Matching Headings mỗi tuần': 'two Matching Headings sets a week',
   'GV chữa ngay trên lớp': 'teacher corrects in class',
   'viết một đoạn so sánh số liệu mỗi tuần': 'one data comparison paragraph a week',
