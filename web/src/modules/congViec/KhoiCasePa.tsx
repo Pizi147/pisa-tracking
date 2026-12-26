@@ -6,6 +6,7 @@ import type { CaseLuot } from '../yThuc/kieu.ts';
 import { tenPa } from '../yThuc/KhoiChonPa.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { ChuDich, ChuViecTiep } from '../../ui/ChuDich.tsx';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 
 /** E1 (mockup v33 e1): panel việc chính mở Case tại chỗ — view `case-{id}` trong ngăn xếp panel việc (‹ về việc chính). Null = nơi không hỗ trợ (chỉ xem). */
 /* N179 ② (chủ SP 08/12 khuya: "chưa thấy list phương án / case đang chạy"): khối MỞ SẴN; gập một lần thì nhớ theo trình duyệt (khoá mới — bỏ trạng thái gập 03/12). */
@@ -45,9 +46,9 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
         const thieu = c.band != null && c.kyVong != null && c.band < c.kyVong ? c.kyVong - c.band : null;
         const tt = TT[c.trangThai];
         const dangCho = c.trangThai === 'cho_chon' || c.trangThai === 'cho_xac_nhan';
-        const dsPa = (day: boolean) => c.cacPa.map((x, i) => {
+        const dsPa = (dayDu: boolean) => c.cacPa.map((x, i) => {
           const cho = x.cho && dangCho && c.cacPa.length > 1;   // PA chờ: dòng gọn chữ nhạt (cột Trạng thái đã ghi), bung ra thì ghi "chờ"
-          return <span key={i} className={day ? 'block' : `block truncate ${cho ? 'text-dim' : ''}`} title={day ? undefined : x.ten ?? tenPa(x.loai)}>{x.ten ?? tenPa(x.loai)}{day && cho && <span className="text-dim"> · {t('chờ')}</span>}</span>;
+          return <span key={i} className={`block ${!dayDu && cho ? 'text-dim' : ''}`} title={dayDu ? undefined : x.ten ?? tenPa(x.loai)}>{x.ten ?? tenPa(x.loai)}{dayDu && cho && <span className="text-dim"> · {t('chờ')}</span>}</span>;
         });
         const kn = tenMon(null, c.kyNang);
         return (
@@ -63,7 +64,7 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
                 : <i className={`cp-dau tt-${tt.dau}`} aria-hidden />}{tt.chu()}</span>
               {/* N179 ②: hạn việc tiếp (thường là Ghi kết quả PA) ngay trên dòng — không phải bung mới thấy. */}
               <span className="cp-han">{tt.dau !== 'xong' && c.viecTiep?.han && c.viecTiep.loaiHan ? <ChipHan loai={c.viecTiep.loaiHan as DeadlineKind} han={c.viecTiep.han} ky={c.viecTiep.ky} /> : null}</span>
-              <svg className="chev" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+              <MuiChev noi nho mo={bung} cl="chev" />
             </div>
             {bung && (
               <div className="cp-ct">
@@ -100,7 +101,7 @@ export function KhungCasePa({ tt, nhanLuot = null, mo, onDoi, children }: { tt: 
       <button type="button" className="cpa-dau" aria-expanded={mo} onClick={onDoi}>
         <h4>{t('Case & phương án')}</h4><span className="text-dim">{[t('{n} kỹ năng', { n: tt.length }), nhanLuot].filter(Boolean).join(' · ')}</span>
         {!mo && <span className="cpa-tom">{tom}</span>}{/* Đợt 6 (v48 khung 1): mở thì bảng đã đủ, không lặp */}
-        <svg className="chev" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+        <MuiChev noi nho mo={mo} cl="chev" />
       </button>
       {children}
     </section></div>

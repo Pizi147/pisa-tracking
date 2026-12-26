@@ -18,6 +18,7 @@ import { DauEmBaoPh, DauXong, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, useEmBaoPh, ty
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { useKhungCua } from './MucViecCon.tsx';
 import { soHanGio } from '../../../../shared/domain/hienThiNgay.ts';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 type Con = NonNullable<WorkItem['con']>[number];
 /**
  * N171 (mockup v35 `bao-ph-lo`, chủ SP 08/12): TRAO ĐỔI VỚI PH CỦA MỘT LẦN CHUYỂN LỚP, nhiều HV (N374: mọi việc Trao đổi với PH khác mỗi HV một việc) — tiêu đề nói việc; Phụ trách · Hạn · Theo dõi MỘT lần cho lô (đổi = mọi HV chưa xong, [XM-1]);
@@ -250,7 +251,7 @@ function DongEm({ c, em, mo, tuanChinh, dauLop, goiY, onMo, onDoi, onLe, onGan, 
         <button type="button" className="lo-dong" aria-expanded={em.ganTvv ? undefined : mo} onClick={em.ganTvv ? onGan : () => { setChanDau(false); onMo(!mo); }}>
           {em.ma ? <span className="lo-ten-ma"><span className="lo-ten" title={c.studentName}>{c.studentName}</span><span className="lo-ma">{em.ma}</span></span>
             : <span className="lo-ten" title={c.studentName}>{c.studentName}</span>}{ngan}
-          <svg aria-hidden viewBox="0 0 16 16" className="lo-chev" style={em.ganTvv && { transform: 'none' }}><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+          <MuiChev noi={!em.ganTvv} nho mo={!em.ganTvv && mo} cl="lo-chev" />
         </button>
       </div>
       {loi && <p role="alert" className="lo-loi">⚠ {loi}</p>}

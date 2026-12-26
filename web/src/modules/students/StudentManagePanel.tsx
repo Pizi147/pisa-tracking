@@ -295,21 +295,37 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
     } finally { setBusy(false); }
   }));
 
+  /**
+   * Đợt 52 (K5): một lần lưu = một nút Hoàn tác. `lui` = các phần đã lưu, theo thứ tự lưu; trả NGƯỢC thứ tự vì máy chủ so cả dòng lộ trình với lúc vừa lưu
+   * (người khác sửa sau đó → 409, phần ấy giữ nguyên và báo tên). `khongLui` = phần đã lưu mà Hoàn tác không trả.
+   */
+  const baoXong = (cau: (string | null)[], lui: { ten: string; tra: () => Promise<unknown> }[], khongLui: string[], lamMoi: () => void) => {
+    const chu = [...cau, lui.length && khongLui.length ? t('Hoàn tác không gồm {ds}', { ds: khongLui.join(', ') }) : null].filter(Boolean).join(' · ');
+    if (!lui.length) { toast.push('ok', chu); return; }
+    toast.hoanTac(chu, () => void (async () => {
+      const hong: { ten: string; loi: string }[] = [];
+      for (const x of [...lui].reverse()) try { await x.tra(); } catch (e: any) { hong.push({ ten: x.ten, loi: e?.message ?? t('Không lưu được') }); }
+      lamMoi();
+      if (hong.length) toast.push('error', t('Chưa hoàn tác {ds}: {loi}', { ds: hong.map((x) => x.ten).join(', '), loi: hong[0].loi }));
+      else toast.push('ok', t('Đã hoàn tác'));
+    })(), { key: `sua-hv:${student.id}` });
+  };
+
   /** N287: người được giao — chỉ gửi ô được điền (máy chủ từ chối cả lần lưu nếu có ô khác). */
   const luuChiO = async (doiMt: boolean) => {
     const hs = { ...(dob !== (student.dob ?? '') ? { dob } : {}), ...(email.trim() !== (student.email ?? '') ? { email: email.trim() } : {}) };
     const lt = { ...(doiTuanBd ? { startWeek: tuan, ...(doiMt ? { doiMt } : {}) } : {}), ...(doiTarget ? { targetScore: Number(target), lyDo: lyDo.trim() } : {}), ...(doiSoMt ? { soMt: soMt.trim() || null } : {}) };
     const coHs = Object.keys(hs).length > 0, coLt = Object.keys(lt).length > 0;
     const taiLai = () => { for (const k of ['/students', '/cycles', '/giao-viec']) invalidate(k); invalidateGop('/my-work'); };
+    let dao: number | null = null;
     try {
       if (coHs) await api.patch(`/students/${student.id}`, hs);
-      if (coLt) await api.patch(`/cycles/${cycle.id}`, lt);
+      if (coLt) dao = (await api.patch<{ dao?: number }>(`/cycles/${cycle.id}`, lt))?.dao ?? null;
     } finally { taiLai(); }
-    if (coHs) toast.hoanTac(coLt ? `${t('Đã lưu')} · ${t('Hoàn tác chỉ phần thông tin')}` : t('Đã lưu'), () => {
-      api.patch(`/students/${student.id}`, Object.fromEntries(Object.keys(hs).map((k) => [k, (student as any)[k] ?? ''])))
-        .then(() => { taiLai(); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
-    }, { key: `sua-hv:${student.id}` });
-    else toast.push('ok', [t('Đã lưu'), doiTuanBd ? cauGiu() : null].filter(Boolean).join(' · '));
+    baoXong([t('Đã lưu'), doiTuanBd ? cauGiu() : null], [
+      ...(coHs ? [{ ten: t('Thông tin'), tra: () => api.patch(`/students/${student.id}`, Object.fromEntries(Object.keys(hs).map((k) => [k, (student as any)[k] ?? '']))) }] : []),
+      ...(dao ? [{ ten: t('Lộ trình'), tra: () => api.post(`/cycles/${cycle.id}/tuan-bat-dau/hoan-tac`, { dao }) }] : []),
+    ], coLt && !dao ? [t('Số lượng MT')] : [], taiLai);
     onDone();
   };
   const luu = async () => {
@@ -323,7 +339,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
       try { await luuChiO(doiMt); } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
       return;
     }
-    const xong: string[] = [];
+    const xong: string[] = [], lui: { ten: string; tra: () => Promise<unknown> }[] = [];
     let phan = t('Thông tin');
     try {
       const so = (x: string) => (x === '' ? null : Number(x));
@@ -338,67 +354,59 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
         ...(nhapLienHe ? Object.fromEntries(lhDoi.map((k) => [k, lh[k].trim() || null])) : {}),
       };
       await api.patch(`/students/${student.id}`, { ...moiTt, ...(dauVao !== undefined ? { dauVao } : {}), ...(doiGrammar ? { dauVaoGrammar: grammar.trim() || null } : {}) });
-      /* Hoàn tác chỉ phần thông tin / liên hệ: gửi lại giá trị cũ của ĐÚNG các ô vừa đổi (máy chủ ghi nhật ký cả hai lần). */
+      /* Hoàn tác phần thông tin / liên hệ: gửi lại giá trị cũ của ĐÚNG các ô vừa đổi (máy chủ ghi nhật ký cả hai lần). */
       const cuTt: Record<string, unknown> = { fullName: student.name, dob: student.dob ?? '', email: student.email ?? '', consultantUserId: student.tvv?.id ?? null,
         note: student.note ?? null, ...Object.fromEntries(TRUONG_LIEN_HE.map((k) => [k, student.lienHe?.[k] ?? null])) };
       const khoaDoi = Object.keys(moiTt).filter((k) => JSON.stringify(moiTt[k]) !== JSON.stringify(cuTt[k]));
       xong.push(t('thông tin'));
+      if (khoaDoi.length) lui.push({ ten: phan, tra: () => api.patch(`/students/${student.id}`, Object.fromEntries(khoaDoi.map((k) => [k, cuTt[k]]))) });
       /* Lộ trình — chỉ trường đã đổi (máy chủ kiểm lại). */
       /* B5-07: Tuần bắt đầu LT gửi RIÊNG để Hoàn tác chỉ đảo đúng lần đổi tuần (máy chủ trả `dao`); đổi cả Số lượng MT thì đi cùng, để MT mới xếp theo tuần mới. */
       const doiThi = !!(cycle && thi !== thiCu);
-      let daoTuan: number | null = null, mtDoi: number[] = [];
+      let mtDoi: number[] = [];
       if (doiThi || doiTuanBd || doiSoMt) {
         phan = t('Lộ trình');
         const oSo = doiSoMt ? { soMt: soMt.trim() || null } : {};
         if (doiThi || (doiSoMt && !doiTuanBd)) await api.patch(`/cycles/${cycle.id}`, { ...(doiThi ? { examDate: thi } : {}), ...(doiTuanBd ? {} : oSo) });
         if (doiTuanBd) {
           const r = await api.patch<{ dao?: number; mtDoi?: number[] }>(`/cycles/${cycle.id}`, { startWeek: tuan, ...oSo, ...(doiMt ? { doiMt } : {}) });
-          daoTuan = r?.dao ?? null; mtDoi = r?.mtDoi ?? [];
+          mtDoi = r?.mtDoi ?? [];
+          if (r?.dao) lui.push({ ten: t('Tuần bắt đầu LT'), tra: () => api.post(`/cycles/${cycle.id}/tuan-bat-dau/hoan-tac`, { dao: r.dao }) });
         }
         xong.push(t('lộ trình'));
       }
       if (doiTarget) {
         phan = 'Target';
         const moi = kt ? (target === '' ? null : Number(target)) : kck ? chuTargetKck(target === '' ? null : Number(target), true) : Number(target);
-        if (targetThang) { await api.post(`/cycles/${cycle.id}/target-revision`, { newTarget: moi, reason: lyDo.trim() }); xong.push('Target'); }
-        else { await api.post(`/students/${student.id}/de-xuat-sua`, { truong: 'target', moi: moi ?? '', lyDo: lyDo.trim() }); invalidate('/yeu-cau'); xong.push(t('đề xuất Target')); }
+        if (targetThang) {
+          const r = await api.post<{ dao?: number }>(`/cycles/${cycle.id}/target-revision`, { newTarget: moi, reason: lyDo.trim() });
+          if (r?.dao) lui.push({ ten: phan, tra: () => api.post(`/cycles/${cycle.id}/target-revision/hoan-tac`, { dao: r.dao }) });
+          xong.push('Target');
+        } else {
+          const r = await api.post<{ id: number }>(`/students/${student.id}/de-xuat-sua`, { truong: 'target', moi: moi ?? '', lyDo: lyDo.trim() });
+          lui.push({ ten: t('đề xuất Target'), tra: () => api.post(`/yeu-cau/${r.id}/rut`, {}).finally(() => invalidate('/yeu-cau')) });
+          invalidate('/yeu-cau'); xong.push(t('đề xuất Target'));
+        }
       }
       if (doiMon) {
         phan = t('Môn học');
-        await api.post(`/cycles/${cycle.id}/mon-dang-ky`, { monDangKy: mon });
+        const r = await api.post<{ dao?: number }>(`/cycles/${cycle.id}/mon-dang-ky`, { monDangKy: mon });
+        if (r?.dao) lui.push({ ten: phan, tra: () => api.post(`/cycles/${cycle.id}/mon-dang-ky/hoan-tac`, { dao: r.dao }) });
         xong.push(t('môn học'));
       }
-      let daLt: { dao: number; cau: string; cu: string; moi: string } | null = null;
+      let cauLt: (string | null)[] = [];
       if (doiLt) {
         phan = t('Lộ trình');
-        daLt = await api.post<{ dao: number; cau: string; cu: string; moi: string }>(`/cycles/${cycle.id}/lo-trinh`, { route: lt });
+        const r = await api.post<{ dao: number; cau: string; cu: string; moi: string }>(`/cycles/${cycle.id}/lo-trinh`, { route: lt });
+        cauLt = [t('Đã đổi lộ trình {cu} → {moi}', { cu: r.cu, moi: r.moi }), r.cau];
+        lui.push({ ten: phan, tra: () => api.post(`/cycles/${cycle.id}/lo-trinh/hoan-tac`, { dao: r.dao }) });
         xong.push(t('lộ trình'));
       }
       const hep = lamMoiSuaHoSo(student, khoaDoi, xong.length > 1 || dauVao !== undefined || doiGrammar);
-      const cau = targetDeXuat && doiTarget ? t('Đã lưu · Target gửi Head duyệt') : t('Đã lưu');
-      if (khoaDoi.length) {
-        toast.hoanTac(xong.length > 1 ? `${cau} · ${t('Hoàn tác chỉ phần thông tin')}` : cau, () => {
-          api.patch(`/students/${student.id}`, Object.fromEntries(khoaDoi.map((k) => [k, cuTt[k]])))
-            .then(() => { lamMoiSuaHoSo(student, khoaDoi, false); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
-        }, { key: `sua-hv:${student.id}` });
-      } else if (!daLt && !daoTuan) toast.push('ok', cau);
-      if (daoTuan) {
-        const dao = daoTuan;
-        toast.hoanTac([!khoaDoi.length && !daLt && targetDeXuat && doiTarget ? cau : null, mtDoi.length ? t('Đã đổi Tuần bắt đầu LT, dời {ds}', { ds: mtDoi.map((x) => `MT${x}`).join(', ') }) : t('Đã đổi Tuần bắt đầu LT'), cauGiu(), doiSoMt ? t('Đã đổi Số lượng MT') : null].filter(Boolean).join(' · '), () => {
-          api.post(`/cycles/${cycle.id}/tuan-bat-dau/hoan-tac`, { dao })
-            .then(() => { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop', '/ke-hoach-test']) invalidate(k); toast.push('ok', t('Đã hoàn tác')); },
-              (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
-        }, { key: `doi-tuan:${cycle.id}` });
-      }
-      if (daLt) {
-        const r = daLt;
-        /* Không ô thông tin nào đổi → toast chung không hiện; giữ câu "Target gửi Quản lý duyệt" ở đây. */
-        toast.hoanTac([!khoaDoi.length && targetDeXuat && doiTarget ? cau : null, t('Đã đổi lộ trình {cu} → {moi}', { cu: r.cu, moi: r.moi }), r.cau].filter(Boolean).join(' · '), () => {
-          api.post(`/cycles/${cycle.id}/lo-trinh/hoan-tac`, { dao: r.dao })
-            .then(() => { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); toast.push('ok', t('Đã hoàn tác')); },
-              (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
-        }, { key: `doi-lt:${cycle.id}` });
-      }
+      baoXong([targetDeXuat && doiTarget ? t('Đã lưu · Target gửi Head duyệt') : t('Đã lưu'),
+        ...(doiTuanBd ? [mtDoi.length ? t('Đã đổi Tuần bắt đầu LT, dời {ds}', { ds: mtDoi.map((x) => `MT${x}`).join(', ') }) : null, cauGiu()] : []), ...cauLt], lui,
+        [doiThi && t('Dự kiến thi'), doiSoMt && !doiTuanBd && t('Số lượng MT'), (dauVao !== undefined || doiGrammar) && t('Điểm đầu vào')].filter((x): x is string => !!x),
+        () => { lamMoiSuaHoSo(student, khoaDoi, xong.length > 1); if (doiTuanBd || doiLt || doiMon) invalidate('/ke-hoach-test'); });
       onDone(hep);
     } catch (e: any) {
       if (xong.length) { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); }

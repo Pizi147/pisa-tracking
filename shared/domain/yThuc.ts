@@ -51,6 +51,14 @@ export const GOI_Y_VI_PHAM: Record<ViolationCategory, readonly string[]> = {
   classroom: [t('Không mang tài liệu'), t('Làm việc riêng'), t('Không tham gia hoạt động')],
   other: [],
 };
+/** Đợt 40b: ô "Vi phạm" tách theo " · " (dấu thừa bị bỏ) · bấm một câu hay dùng: chưa có thì nối thêm, có rồi thì gỡ. */
+const doanTen = (ten: string): string[] => ten.split(/(?:^|\s)·(?=\s|$)/).map((x) => x.trim()).filter(Boolean);
+const cungCau = (cau: string) => (x: string) => x.toLocaleLowerCase('vi') === cau.trim().toLocaleLowerCase('vi');
+export const coCau = (ten: string, cau: string): boolean => doanTen(ten).some(cungCau(cau));
+export function batTatCau(ten: string, cau: string): string {
+  const ds = doanTen(ten);
+  return (coCau(ten, cau) ? ds.filter((x) => !cungCau(cau)(x)) : [...ds, cau]).join(' · ');
+}
 
 /** Đổi nhóm của dữ liệu cũ: `Tham gia trên lớp` (participation) đã bỏ, đổi sang `Thái độ / hành vi` (Y04). */
 export function legacyTopicToViolationCategory(topic: string | null | undefined): ViolationCategory {
@@ -387,7 +395,7 @@ function trangThaiChua(v: ViPhamVao, batBuoc: string | null, cho: boolean, n: Ng
   if (batBuoc) {
     const k = 'can_xu_ly';
     if (n.tamDung) return { t: k, nhan: TRANG_THAI_VP_LABEL[k], han: null, quaHanNgay: null, lyDoQuaHan: null };
-    const mocBb = maxNgay(batBuoc, n.mocLop)!;
+    const mocBb = maxNgay(batBuoc, n.mocLop, v.khoiPhuc)!;   // N499 ④: vi phạm khôi phục đếm hạn từ ngày khôi phục
     const hanBb = hoanGuiLai(v, hanTheoNgay(mocBb, hanTai('xu_ly_vi_pham', mocBb).ngay));   // QTV2-HAN
     const hanCho = cho && !v.khongXuLy ? hanChoQuyet(v, n) : null;
     const han = hanCho && hanCho < hanBb ? hanCho : hanBb;   // N246 luật 3: hạn = min(hạn chờ quyết, hạn bắt buộc) — không lùi

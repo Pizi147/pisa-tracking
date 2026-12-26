@@ -24,7 +24,7 @@ import { ngayTheoGioVN,
 import { boVaiCx, can, duyetYThuc, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { baoHeadDuyet, notify, notifyLo, quanLyCua, writeAudit } from '../platform/audit.ts';
+import { notify, notifyLo, quanLyCua, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, LT_KHAC_SQL, chanLanLoTrinhCu, duocGiaoViPham, laLanLoTrinhCu, vaiKhaiBacEm, giuLanXuLy, giuQuanYThuc, lamXuLyDuocGiao, lanChiXemGvcnCu, measureOwner, quyenSuaXuLyGoc, suaDuocViPhamLoTrinhCu, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
 import { DE_XUAT_CUA_DONG_SQL, baoSuaXong, conLam, damBaoDong, docViec, duongTinViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
@@ -57,6 +57,7 @@ import { chotYeuCau, ghiLoiTuDuyet, taoYeuCau, theCuaDoiTuong } from '../duyet/y
 import { purgeAttachmentsOf, tepCacViPham, tepLanXuLy, xoaTepSauGiaoDich, type AttachmentRow } from '../platform/attachments.ts';
 import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 import { dongBoNhacNho, duongXuLy } from './nhacNho.ts';
+import { DA_KHOI_PHUC, hoanTacKhoiPhucRut, khoiPhucRut, lanKhoiPhucRut } from './khoiPhucRut.ts';
 import { donViec } from '../worklist/giaoViec.ts';
 import { dong as dongTraLai, dongBoTamDung, dongTheoDuongSanCo, ketQuaGuiLai, load as loadTraLai, moLaiTraLaiKhiHoanTacThuHoi, requireLam as requireLamTraLai, xoaTraLaiCuaXuLy } from './traLai.ts';
 import { MO_TA_TAY_SQL, boSungBaoPh, coTheGhi, docBoSungBaoPh, dongViecTheoXuLy, ghiChuNguoiGo, meetingDaGhi, moLaiViecTheoXuLy, moTaViPham, seGiaoBaoLai, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
@@ -1096,19 +1097,25 @@ export function hoanTacKhongXuLy(p: Principal, violationId: number): { ok: true;
 
 // ---------------------------------------------------------------- Khôi phục từ Lịch sử (N158, PTA chốt 09/12 — mockup B #2752)
 
-const DONG_KP = 'SELECT id, student_id, khoi_phuc_luc FROM violations WHERE id = ?';
-function viPhamKhoiPhuc(p: Principal, violationId: number): any {
+const DONG_KP = 'SELECT id, student_id, khoi_phuc_luc, rut_luc FROM violations WHERE id = ?';
+function dongKhoiPhuc(violationId: number): any {
   const r = db().prepare(DONG_KP).get(violationId) as any;
   if (!r) throw notFound('Không tìm thấy vi phạm');
+  return r;
+}
+function viPhamKhoiPhuc(p: Principal, r: any): any {
   requireLamViecYThuc(p, r.student_id, MANAGE_MESSAGE, ptXuLy(r.student_id), 'xu_ly');   // RC03 (a): người giữ việc (N219 A3) như nút trong panel
   return r;
 }
 
 /** Vi phạm "Đã ghi nhận" (Chỉ ghi nhận / bị bỏ ra) → về "Chờ GVCN quyết", việc sinh lại (N246); mốc bỏ ra tính lại từ lúc này. Lịch sử `khoi_phuc` (cũ → mới) + nhật ký. */
 export function khoiPhucViPham(p: Principal, violationId: number): { ok: true; violation: ViolationView } {
-  const r = viPhamKhoiPhuc(p, violationId);
+  const r = dongKhoiPhuc(violationId);
+  if (r.rut_luc) return khoiPhucRut(p, r.id);   // Đợt 40b: vi phạm máy tự rút, quyền riêng
   const em = emCua(r.student_id);
   const t = em.viPham.get(r.id);
+  if (t?.t !== 'da_ghi_nhan' && lanKhoiPhucRut(r)) throw conflict(DA_KHOI_PHUC);
+  viPhamKhoiPhuc(p, r);
   /* Chỉ "Đã ghi nhận" — không "Không xử lý", không "Dừng — HV vào Lưu trữ" (cùng `da_ghi_nhan`, Khôi phục không đổi gì). */
   if (t?.t !== 'da_ghi_nhan' || t.dung || em.dsViPham.find((v) => v.id === r.id)?.khongXuLy) throw conflict('Vi phạm này không ở trạng thái Đã ghi nhận — mở lại panel.');
   const luc = nowIso();
@@ -1125,8 +1132,11 @@ export function khoiPhucViPham(p: Principal, violationId: number): { ok: true; v
 
 /** Hoàn tác Khôi phục (60 giây, như "Không xử lý"): mốc về giá trị trước (lịch sử `khoi_phuc` mới nhất) — vi phạm về Lịch sử. */
 export function hoanTacKhoiPhuc(p: Principal, violationId: number): { ok: true; violation: ViolationView } {
-  const r = viPhamKhoiPhuc(p, violationId);
-  if (!r.khoi_phuc_luc) throw conflict('Vi phạm này chưa được Khôi phục — mở lại panel.');
+  const r = dongKhoiPhuc(violationId);
+  const rut = lanKhoiPhucRut(r);
+  if (rut) return hoanTacKhoiPhucRut(p, r.id, rut);
+  if (!r.rut_luc) viPhamKhoiPhuc(p, r);
+  if (r.rut_luc || !r.khoi_phuc_luc) throw conflict('Vi phạm này chưa được Khôi phục — mở lại panel.');
   if (Date.now() - Date.parse(r.khoi_phuc_luc) > HOAN_TAC_KHONG_XU_LY_MS) throw conflict('Quá thời gian Hoàn tác — vi phạm đã ở cụm chờ.');
   const ls = db().prepare(`SELECT old_value FROM violation_history WHERE violation_id = ? AND field = 'khoi_phuc' AND new_value = ? ORDER BY id DESC LIMIT 1`).get(r.id, r.khoi_phuc_luc) as any;
   tx(() => {
@@ -1309,12 +1319,11 @@ export function guiDeXuat(p: Principal, measureId: number, v: { taoMoi?: unknown
     xongViecXuLy([m.student_id]);   // BAOPH-0 (4.6): Xử lý vi phạm rời việc cần làm khi chờ Head — khối giao việc của đợt này kết thúc
     dongBoSauQuyet(m.student_id);   // N301
     noiTheoDoiTuyen([[m.student_id, measureId]]);
-    const the = taoYeuCau(db(), {
+    taoYeuCau(db(), {
       loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: measureId, hocVienId: m.student_id, lopId: em.lopId,
       nguoiXin: p.userId, lyDo: m.note, bangChung: tep,
       duLieu: { kind: m.kind, customName: m.custom_name ?? null, bacKe: nhanLoaiXuLy(em.keTiep.kind), soViPham: vIds.length, soTep: tep.length, cach: cachDeXuat(m.kind, em.bac), giao },
     });
-    baoHeadDuyet(the, p.userId, m.student_id, `xử lý vi phạm · ${nhanLoaiXuLy(m.kind, m.custom_name)}`);
     /* N1 (sửa 12/11): lần chờ QL KHÔNG sinh việc TVV — sinh khi QL duyệt hoặc tự chốt (`chotDeXuatYThuc`). */
     writeAudit({ actorUserId: p.userId, action: 'discipline.propose', entityType: 'discipline_measure', entityId: measureId,
       entityLabel: `${hv.student_code} · gửi Head ${nhanLoaiXuLy(m.kind, m.custom_name)}`, after: { bangChung: tep } });
@@ -1644,13 +1653,12 @@ function guiThayThe(p: Principal, m: any, hv: { student_code: string }, r: any, 
     const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
     for (const vid of d.moi) link.run(id, vid, p.userId, nowIso());
     const em = emCua(m.student_id);
-    const the = taoYeuCau(db(), {
+    taoYeuCau(db(), {
       loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: id, hocVienId: m.student_id, lopId: em.lopId,
       nguoiXin: p.userId, lyDo: d.note ?? '', bangChung: [],
       duLieu: { kind: d.kind, customName: d.customName, bacKe: nhanLoaiXuLy(em.keTiep.kind), soViPham: d.moi.length, soTep: 0, cach: cachDeXuat(d.kind, em.bac),
         giao: ptXuLy(m.student_id)() ?? null, thayCho: m.id, nhanCu: nhanLoaiXuLy(m.kind, m.custom_name) },
     });
-    baoHeadDuyet(the, p.userId, m.student_id, `xử lý vi phạm · ${nhanLoaiXuLy(d.kind, d.customName)}`);
     if (r) dongTraLai(r, p.userId, { trangThai: 'xong', ketQua: 'da_sua' });
     writeAudit({ actorUserId: p.userId, action: 'discipline.propose_replace', entityType: 'discipline_measure', entityId: id,
       entityLabel: `${hv.student_code} · đổi ${nhanLoaiXuLy(m.kind, m.custom_name)} → ${nhanLoaiXuLy(d.kind, d.customName)} (gửi Head)`,

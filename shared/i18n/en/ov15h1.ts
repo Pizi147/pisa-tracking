@@ -26,7 +26,7 @@ export const EN_OV15H1 = {
   '{n} bài': (b) => `${b.n} items`,
   'Ẩn {n} lớp không có việc': (b) => `${b.n} classes with nothing to do hidden`,
   'Lớp thường: Tổng quan › <b>Cần bạn quyết</b> › <b>Chốt lộ trình</b> (hạn trong 7 ngày; có thông báo) → nút <b>Chốt lộ trình</b> mở bảng lộ trình cả lớp ngay tại chỗ.':
-    'Normal classes: Home › <b>Needs your decision</b> › <b>Finalise pathway</b> (due within 7 days; you get a notification) → <b>Finalise pathway</b> opens the whole-class pathway table in place.',
+    'Normal classes: Home › <b>Needs your decision</b> › <b>Set pathway</b> (due within 7 days; you get a notification) → <b>Set pathway</b> opens the whole-class pathway table in place.',
   'Dải đầu trang: <b>chưa điểm</b> · <b>HV · Case chưa chốt PA</b> (⚠ quá hạn) · <b>bài trễ chấm · n GV</b>.':
     'Top strip: <b>no score</b> · <b>students · Cases without a set PA</b> (⚠ overdue) · <b>late marking · n teachers</b>.',
   'Bấm một số để mở đúng danh sách.': 'Press a number to open its exact list.',

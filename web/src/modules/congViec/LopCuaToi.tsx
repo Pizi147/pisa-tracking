@@ -128,6 +128,11 @@ export function NutChipViec({ c, ngu, onBam }: { c: ChipViec; ngu?: string; onBa
   );
 }
 
+type DangLoc = { tab: string; lop: number | null };
+/** Đợt 39a-2 (khung v75): bấm chip = lọc danh sách theo hạng mục + lớp; bấm lại chip đang chọn = bỏ cả hai. */
+export const bamChipLop = (dang: DangLoc | undefined, tab: string, classId: number): [tab: string, classId: number | null] =>
+  (dang?.tab === tab && dang.lop === classId ? ['tat-ca', null] : [tab, classId]);
+
 /* N428 (B2, thay bốn cột của mockup v30 a1): ba cột Lớp · Dạy (Test ngay dưới) · Việc cần làm; bề rộng cột và chip ở `.lct` (`index.css`). Khung < 360 px (375): mỗi lớp hai hàng.
  * THẲNG CỘT (chủ SP 08/12): MỘT lưới cho cả bảng — `.lct` trên khung, tiêu đề + mọi dòng là subgrid, nên mép trái mỗi cột thẳng mọi dòng. */
 const LUOI_CON = 'col-span-full grid grid-cols-subgrid';
@@ -138,8 +143,8 @@ const COT = `${LUOI_CON} items-center px-[var(--ben-dem,16px)]`;
  * Cột: Lớp (link hồ sơ lớp) · Dạy ("GVCN · L R") · Test (bài gần hạn nhất của tôi, không thì Test kế) · Việc cần làm (chip "{loại} {số}" mỗi loại một chip, đỏ khi quá hạn).
  * Bấm chip = việc đầu (hạn sớm nhất) của loại đó ở lớp đó: mở panel tại chỗ, hoặc sang trang khi việc không làm tại chỗ (`onMo`).
  */
-export function LopCuaToi({ dong, onMo, dangTai, loi }: {
-  dong: Dong[]; onMo: (x: WorkItem) => void; dangTai: boolean; loi: React.ReactNode;
+export function LopCuaToi({ dong, onLoc, dangLoc, dangTai, loi }: {
+  dong: Dong[]; onLoc: (tab: string, classId: number | null) => void; dangLoc?: DangLoc; dangTai: boolean; loi: React.ReactNode;
 }) {
   const { session } = useSession();
   const chuaPhanCong = !dangTai && !loi && !dong.length;
@@ -155,20 +160,20 @@ export function LopCuaToi({ dong, onMo, dangTai, loi }: {
                 <span>{t('Lớp')}</span><span>{t('Dạy')} · {t('Test')}</span><span className="text-right">{t('Việc cần làm')}</span>
               </div>
               <ul className={`${LUOI_CON} m-0 list-none p-0 [@container(max-width:359px)]:block`}>
-                {dong.map((d, i) => <DongLop key={d.classId} d={d} dau={i === 0} onMo={onMo} />)}
+                {dong.map((d, i) => <DongLop key={d.classId} d={d} dau={i === 0} onLoc={onLoc} dangLoc={dangLoc} />)}
               </ul>
             </div>}
     </section>
   );
 }
 
-function DongLop({ d, dau, onMo }: { d: Dong; dau: boolean; onMo: (x: WorkItem) => void }) {
+function DongLop({ d, dau, onLoc, dangLoc }: { d: Dong; dau: boolean; onLoc: (tab: string, classId: number | null) => void; dangLoc?: DangLoc }) {
   const nhat = !d.chip.length && !d.test;
   const day = [d.chuNhiem ? t('GVCN') : null, d.mon.join(' ')].filter(Boolean) as string[];
   return (
     <li className={`${COT} min-h-[44px] py-2 text-[13px] ${dau ? '' : 'border-t'} [@container(max-width:359px)]:flex [@container(max-width:359px)]:flex-wrap [@container(max-width:359px)]:gap-x-2 [@container(max-width:359px)]:gap-y-1 [@container(max-width:359px)]:px-4`} style={{ borderColor: 'var(--line)' }}>
       <span className={`flex min-w-0 flex-col [@container(max-width:359px)]:flex-row [@container(max-width:359px)]:items-baseline [@container(max-width:359px)]:gap-2`}>
-        <Link to={`/hoc-vien/lop/${d.classId}`} className={`whitespace-nowrap font-semibold tabular-nums leading-snug no-underline hover:!text-[color:var(--accent)] hover:underline ${nhat || d.ketThuc || d.lopCu ? '!text-[color:var(--text-dim)]' : '!text-[color:var(--text)]'}`}>{d.code}</Link>
+        <Link to={`/hoc-vien/lop/${d.classId}`} className={`whitespace-nowrap font-semibold tabular-nums leading-snug di-trang no-underline hover:!text-[color:var(--accent)] ${nhat || d.ketThuc || d.lopCu ? '!text-[color:var(--text-dim)]' : '!text-[color:var(--text)]'}`}>{d.code}</Link>
         {/* N71: nhãn mờ dưới mã lớp. */}
         {d.ketThuc && <span className="whitespace-nowrap text-xs text-faint" title={t('Kết thúc {ngay}', { ngay: fmtDate(d.ketThuc) })}>{t('Đã kết thúc')}</span>}
         {d.lopCu && <span className="whitespace-nowrap text-xs text-faint">{t('Lớp cũ')}</span>}
@@ -178,19 +183,19 @@ function DongLop({ d, dau, onMo }: { d: Dong; dau: boolean; onMo: (x: WorkItem) 
       <span className={`min-w-0 ${d.test?.han ? 'text-[color:var(--text)]' : 'text-dim'} [@container(max-width:359px)]:order-1 [@container(max-width:359px)]:basis-full [@container(max-width:359px)]:empty:hidden`}>{d.test?.chu.replace(/(W\d) /g, '$1\u00a0')}</span>
       {/* 375: chip thành hàng ngang dưới Test, mép trái thẳng mã lớp (trước: chip xếp dọc bên phải, hàng cao 160 px). */}
       <span className={`lct-chip [@container(max-width:359px)]:order-2 [@container(max-width:359px)]:flex [@container(max-width:359px)]:basis-full [@container(max-width:359px)]:flex-wrap [@container(max-width:359px)]:items-start [@container(max-width:359px)]:gap-2 [@container(max-width:359px)]:pt-1 [@container(max-width:359px)]:empty:hidden`}>
-        {d.chip.map((c) => <NutChipLop key={c.tab} c={c} ngu={d.code} onBam={() => onMo(c.dau)} />)}
+        {d.chip.map((c) => <NutChipLop key={c.tab} c={c} ngu={d.code} dang={dangLoc?.tab === c.tab && dangLoc.lop === d.classId} onBam={() => onLoc(...bamChipLop(dangLoc, c.tab, d.classId))} />)}
       </span>
     </li>
   );
 }
 
 /** Chip "Nhập điểm 11" (mockup v30 `.viec-c .chip`): viền nhạt, số đậm; quá hạn → đỏ (chỉ màu + tên đọc màn "Quá hạn"). */
-function NutChipLop({ c, ngu, onBam }: { c: ChipViec; ngu: string; onBam: () => void }) {
+function NutChipLop({ c, ngu, dang, onBam }: { c: ChipViec; ngu: string; dang: boolean; onBam: () => void }) {
   return (
-    <button type="button" onClick={onBam} title={c.doc} aria-label={[`${c.quaHan ? `${t('Quá hạn')}: ` : ''}${c.nhan} · ${c.so}`, ngu, c.doc].join(' · ')}
+    <button type="button" onClick={onBam} aria-pressed={dang} title={c.doc} aria-label={[`${c.quaHan ? `${t('Quá hạn')}: ` : ''}${c.nhan} · ${c.so}`, ngu, c.doc].join(' · ')}
       className={`inline-flex h-6 items-center justify-between gap-1.5 whitespace-nowrap rounded border px-2 text-[12px] font-semibold max-sm:h-11 max-sm:px-3 ${c.quaHan
-        ? 'border-late-line bg-late-bg text-late hover:brightness-110' : 'bg-transparent text-dim hover:border-[color:var(--accent)] hover:bg-[color:var(--accent-soft)]'}`}
-      style={c.quaHan ? undefined : { borderColor: 'var(--line-strong)' }}>
+        ? 'border-late-line bg-late-bg text-late hover:brightness-110' : 'bg-transparent text-dim hover:border-[color:var(--accent)] hover:bg-[color:var(--accent-soft)]'} aria-pressed:border-[color:var(--accent)] aria-pressed:shadow-[inset_0_0_0_1px_var(--accent)]`}
+      style={c.quaHan || dang ? undefined : { borderColor: 'var(--line-strong)' }}>
       {c.nhan}<b className={`tabular-nums ${c.quaHan ? '' : 'text-[color:var(--text)]'}`}>{c.so}</b>
     </button>
   );

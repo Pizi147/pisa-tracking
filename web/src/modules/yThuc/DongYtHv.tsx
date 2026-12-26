@@ -55,7 +55,7 @@ export function NutBuoc({ tom, moRieng }: { tom: TomTuyen; moRieng?: MoRieng }) 
 export function TenVp({ ds, dangMo, onMo }: { ds: readonly VpO[]; dangMo: number | null; onMo: (v: VpO, nut: HTMLElement) => void }) {
   const nhieuNgay = new Set(ds.map((v) => v.ngay)).size > 1;
   return <>{ds.map((v) => (
-    <button key={v.id} type="button" className="hs-yt-vp" data-vua={v.vua || undefined} aria-haspopup="dialog" aria-expanded={dangMo === v.id} onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}>
+    <button key={v.id} type="button" className="hs-yt-vp" data-vp={v.id} data-vua={v.vua || undefined} aria-haspopup="dialog" aria-expanded={dangMo === v.id} onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}>
       {nhieuNgay && <span className="mr-2 font-normal tabular-nums text-dim">{ngayNgan(v.ngay)}</span>}{v.ten}{v.mon ? ` ${v.mon}` : ''}{!!v.soTep && <span className="ml-1.5 inline-block align-[-2px]" title={t('{soTep} tệp', { soTep: v.soTep })}>{KEP}</span>}
     </button>
   ))}</>;

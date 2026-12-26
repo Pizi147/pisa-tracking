@@ -8,18 +8,18 @@
 import { DS_JSON, chayHenNgay, db, ghiGop, theoLo, tx } from '../db.ts';
 import { kem, t, type Khoa } from '../../../shared/i18n/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, addDays, todayInBusinessTz, canXacNhan } from '../util.ts';
+import { badRequest, chuTuDo, conflict, forbidden, loi, loi as loiHttp, notFound, nowIso, addDays, todayInBusinessTz, canXacNhan } from '../util.ts';
 import { fmtDateGioVn } from '../../../shared/domain/display.ts';
 import { branchesOfStudent, can, duyetYThuc, loadPrincipal, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { navOf } from '../platform/nav.ts';
-import { notify, notifyLo, writeAudit } from '../platform/audit.ts';
+import { baoHeadDuyet, notify, notifyLo, writeAudit } from '../platform/audit.ts';
 import { DA_GUI_LAI } from '../platform/thongBao.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { quetGop, type ViecQuet } from '../platform/mocHeThong.ts';
 import { GhiDao, HOAN_TAC_PHUT, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import {
   PERMISSIONS, HEAD_DA_HUY, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, LY_DO_TU_DUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetChuyenLop, hanDuyetMacDinh, laPhanLoai, laTuDuyet, duongThe,
-  nhanHanhDongNhatKy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
+  nhanHanhDongNhatKy, nhanLoaiXuLy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
   type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type VaiNguoiXin,
   tuChoiChungDuoc,
 } from '../../../shared/domain/index.ts';
@@ -84,7 +84,7 @@ export type TaoYeuCauVao = {
 
 /**
  * Tạo MỘT thẻ đang chờ. Đã có thẻ chờ cho (loại, đối tượng) → `null`, không tạo, không báo lại (`ux_ycd_dang_cho` + ON CONFLICT —
- * không SELECT rồi INSERT: hai request cùng lúc sẽ tạo đôi). Không chuông (N206 Q5: thẻ đã ở Công việc, N210 đếm "Chờ bạn duyệt" ở chuông).
+ * không SELECT rồi INSERT: hai request cùng lúc sẽ tạo đôi). Mỗi thẻ mới một tin cho người trả lời được (N508, thay N206 Q5).
  */
 export function taoYeuCau(conn: any, v: TaoYeuCauVao): number | null {
   const meta = metaCua(v.loai);
@@ -111,12 +111,25 @@ export function taoYeuCau(conn: any, v: TaoYeuCauVao): number | null {
   ).run(v.loai, meta.phanLoai, v.doiTuongLoai, v.doiTuongId, hocVienId, lopId, chiNhanhId, v.nguoiXin,
     v.lyDo?.trim() || null, json(v.bangChung), json(v.duLieu), han, mocNghiepVu());
   if (!info.changes) return null;
-  return Number(info.lastInsertRowid);
+  const id = Number(info.lastInsertRowid);
+  baoYeuCauMoi(conn, id, { loai: v.loai, nguoi_xin: v.nguoiXin, hoc_vien_id: hocVienId, lop_id: lopId, chi_nhanh_id: chiNhanhId, doi_tuong_loai: v.doiTuongLoai, trang_thai: 'cho', du_lieu: json(v.duLieu) });
+  return id;
+}
+
+/** N508: tin "Việc mới · Duyệt …". Không gửi: thẻ chỉ nhắc · loại áp ngay, thẻ chỉ là lịch sử (`huyThanhDong`) · hạn việc tay (người giao đã có tin "Đề nghị hạn mới", `deNghiHan`). */
+function baoYeuCauMoi(conn: any, id: number, r: DongThe & { nguoi_xin: number | null; doi_tuong_loai: string; trang_thai: string; du_lieu: string | null }): void {
+  const meta = metaCua(r.loai);
+  if (meta.kieuNut === 'nhac' || dinhNghiaCua(r.loai)?.huyThanhDong || choNguoiGiao(r)) return;
+  const den = nguoiTraLoi(r).den.filter((u) => u !== r.nguoi_xin);
+  if (!den.length) return;
+  const ten = /^\p{Lu}\p{Ll}/u.test(meta.nhan) ? meta.nhan[0].toLowerCase() + meta.nhan.slice(1) : meta.nhan;   // "PA khác quy chế" giữ hoa
+  const d = r.loai === 'y_thuc' ? JSON.parse(r.du_lieu ?? '{}') : null;
+  baoHeadDuyet(id, den, [ten, d && nhanLoaiXuLy(d.kind, d.customName), tenVe(r, tenHocVien(conn, r.hoc_vien_id))].filter(Boolean).join(' · '));
 }
 
 /**
  * BỔ SUNG vào thẻ ĐANG CHỜ của (loại, đối tượng) — khi luồng nguồn gửi lại lúc thẻ cũ chưa được quyết (ví dụ GV bấm "Xin hỗ trợ QL"
- * lần 2 trên cùng PA). Nối lý do mới vào thẻ (giữ câu cũ), trộn `duLieu` (không chuông — N206 Q5). Không có thẻ
+ * lần 2 trên cùng PA). Nối lý do mới vào thẻ (giữ câu cũ), trộn `duLieu` (không tin mới — N508). Không có thẻ
  * chờ → `null` (nơi gọi dùng `taoYeuCau`).
  */
 export function boSungYeuCau(conn: any, doiTuong: { loai: LoaiYeuCau; doiTuongLoai: string; doiTuongId: number },
@@ -952,7 +965,7 @@ export function tuChoiNhieu(p: Principal, ids: unknown, lyDo: unknown): { ok: nu
 function lamNhieu(p: Principal, ids: unknown, viec: 'duyệt' | 'từ chối', lam: (id: number) => void): { ok: number[]; loi: { id: number; loi: string; ma: number }[] } {
   /* PR-Dọn (Q1): kiểm quyền TRƯỚC mọi bước đọc thân yêu cầu (GV → 403, không phải 400). Từng thẻ vẫn kiểm theo phạm vi ở `duyetYeuCau`. */
   require_(p, P_DUYET, { anyScope: true }, `Chỉ Head và Quản trị hệ thống ${viec} được yêu cầu.`);
-  if (!Array.isArray(ids) || !ids.length || ids.length > TRAN_HANG_LOAT) throw badRequest(`Chọn từ 1 đến ${TRAN_HANG_LOAT} yêu cầu để ${viec}.`);
+  if (!Array.isArray(ids) || !ids.length || ids.length > TRAN_HANG_LOAT) throw loiHttp(400, 'Chọn từ 1 đến {TRAN_HANG_LOAT} yêu cầu để {viec}.', { TRAN_HANG_LOAT, viec });
   const ok: number[] = [];
   const loi: { id: number; loi: string; ma: number }[] = [];
   /* Mã sai dạng chỉ lỗi riêng dòng đó (trả lại nguyên giá trị đã gửi), các mã đúng vẫn duyệt. */
@@ -967,7 +980,7 @@ function lamNhieu(p: Principal, ids: unknown, viec: 'duyệt' | 'từ chối', l
   /* Thẻ không tồn tại chỉ lỗi riêng thẻ đó — không làm hỏng cả lô. */
   for (const id of ds) if (!theo.has(id)) loi.push({ id, loi: 'Không tìm thấy yêu cầu này.', ma: 404 });
   const loai = new Set(theo.values());
-  if (loai.size > 1 || (loai.size === 1 && !metaCua([...loai][0]).hangLoat)) throw badRequest(`Chỉ ${viec} hàng loạt các yêu cầu cùng một loại.`);
+  if (loai.size > 1 || (loai.size === 1 && !metaCua([...loai][0]).hangLoat)) throw loiHttp(400, 'Chỉ {viec} hàng loạt các yêu cầu cùng một loại.', { viec });
   if (viec === 'từ chối' && dong.length && !tuChoiChungDuoc(dong.map((r) => ({ ...r, duLieu: { kyNang: r.kyNang } })))) throw badRequest('Từ chối chung: chọn các thẻ cùng kỹ năng và cùng lớp.');
   for (const id of ds) {
     if (!theo.has(id)) continue;

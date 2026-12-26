@@ -38,7 +38,7 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
   const [moKhac, setMoKhac] = useState(false);
   const id = `muc-cham-cheo-${stt}`;
   /* CV-4 (mockup v30 b2, N104): mục "Speaking" của Chấm bài — đếm VIỆC (= dòng lớp, N102), không đếm bài; "Speaking CN khác" gập sẵn + ô chi nhánh. */
-  const ten = gv ? `${t('Speaking')} · ${gv}` : t('Speaking');
+  const ten = gv ? `${t('Speaking chung')} · ${gv}` : t('Speaking chung');
   const [cn, setCn] = useState('');
   const [gapChinh, setGapChinh] = useState(false);
   const khac = useApi<DuLieu>(moKhac ? duongChamSpeaking(nguoi, true) : null, [nguoi, moKhac], { chiNghe: true });

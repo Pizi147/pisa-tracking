@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM ĐỢT 39g (N506 ý 1, 2 · `DESIGN.md` T6, T7): trỏ vào chữ và nút mở rộng. Thành phần web không chạy được ở đây → đọc mã nguồn.
- * `CHO_39A2_39B2`: tệp phiên 39a-1, 39b-1 đang sửa cùng lúc, 39g chỉ chạm qua CSS chung. 39a-2, 39b-2 sửa xong tệp nào thì gỡ tệp đó khỏi danh sách.
+ * `CHO_39A2_39B2`: tệp 39g chỉ chạm qua CSS chung vì phiên khác đang sửa. Phần của 39a-2 đã xong; còn phần của 39b-2, sửa xong tệp nào thì gỡ tệp đó.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8').replace(/\r\n/g, '\n');
 const boChuThich = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ''));   // giữ số dòng
-const CHO_39A2_39B2 = /modules\/(congViec\/|classes\/(ClassOverviewPage|ThanhVienLop)|yThuc\/(ClassYThucCard|CaseSosControls)|students\/DanhSachHvLop|cases\/(CapNhatTuan|CasePanel|FormPa|TaiCho|QuickReport)|fasttrack\/(HopNhapDiemHop|NhanXet)|duyet\/TheYeuCau)/;
+const CHO_39A2_39B2 = /modules\/(yThuc\/CaseSosControls|cases\/(CapNhatTuan|CasePanel|FormPa|TaiCho|QuickReport)|fasttrack\/(HopNhapDiemHop|NhanXet)|duyet\/TheYeuCau)/;
 
 export async function runPrDot39gTests(t: YThucTestKit) {
   const { check, assert } = t;
@@ -60,11 +60,11 @@ export async function runPrDot39gTests(t: YThucTestKit) {
     assert(/noi \? <span aria-hidden className=\{`mui-mo/.test(hn) && /className=\{`mui-mo /.test(hn), 'MuiChev noi / MuiTenMo dùng lớp .mui-mo');
     const ve = tep.filter((f) => f !== 'web/src/ui/HangNhom.tsx' && /className=[^>]*\bmui-mo\b/.test(boChuThich(doc(f))));
     assert(!ve.length, `tự vẽ .mui-mo ngoài HangNhom: ${ve.join(', ')}`);
-    for (const [f, ten] of [['cases/SkillBoard', 'MuiTen'], ['yThuc/NhanViPham', 'MuiTenGap'], ['fasttrack/MockDetailPage', 'MuiMoDong']] as const) {
+    for (const [f, ten] of [['yThuc/NhanViPham', 'MuiTenGap'], ['fasttrack/MockDetailPage', 'MuiMoDong']] as const) {
       const s = doc(`web/src/modules/${f}.tsx`);
       assert(new RegExp(`export const ${ten} = \\(\\{ mo \\}: \\{ mo: boolean \\}\\) => <MuiChev noi`).test(s), `${f}: ${ten} phải gọi MuiChev noi`);
     }
-    assert(!/function MuiTen\b/.test(doc('web/src/modules/students/IntakePanel.tsx')), 'IntakePanel còn MuiTen riêng');
+    assert(!/\bMuiTen\b/.test(doc('web/src/modules/students/IntakePanel.tsx') + doc('web/src/modules/cases/SkillBoard.tsx')), 'còn MuiTen riêng');
   });
 
   check('D39g-6 · mũi mở nội dung bên dưới không còn ký tự ▾ ▴ › xoay hay svg xoay tự vẽ (ngoài tệp chờ)', () => {
