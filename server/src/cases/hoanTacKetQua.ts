@@ -11,7 +11,7 @@ const PA = `(SELECT id FROM case_interventions WHERE case_id IN ${CASE})`;
 const THE = `SELECT id FROM yeu_cau_duyet WHERE doi_tuong_loai = 'intervention' AND doi_tuong_id IN ${PA}`;
 /** Chuông của các Case, PA, thẻ này: tìm theo khoá (chỉ mục `ix_notifications_dedup`), không quét cả bảng theo đối tượng. */
 const CHUONG = `dedup_key IN (SELECT 'pa_moi:' || id FROM case_interventions WHERE case_id IN ${CASE}
-    UNION ALL SELECT k.value || y.id FROM (${THE}) y, json_each('["duyet_ket_qua:","tu_duyet:"]') k)
+    UNION ALL SELECT k.value || y.id FROM (${THE}) y, json_each('["duyet_ket_qua:","tu_duyet:","duyet-yt:"]') k)
   OR id IN (SELECT n.id FROM json_each(?1) j CROSS JOIN notifications n ON n.dedup_key >= 'case_dong_gv:' || j.value || ':' AND n.dedup_key < 'case_dong_gv:' || j.value || ';')`;
 
 /** Dòng mà phần đi kèm lần ghi cuối của PA `paId` có thể đổi (bảng cha trước bảng con). `cungPa`: PA chạy tiếp với mốc mới nên cả dòng PA đó cũng chụp. */
