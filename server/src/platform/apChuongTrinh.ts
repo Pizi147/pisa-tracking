@@ -1,10 +1,10 @@
-import { DS_JSON, db, tx } from '../db.ts';
+import { DS_JSON, db, docKhiMo, ghiGop, tx } from '../db.ts';
 import { docBaiTest, dsBai, ghiBaiTest, khoaBai, type BaiTest } from '../../../shared/domain/index.ts';
-import { DA_DOI_SAU, HOAN_TAC_PHUT, chupKhac, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from './ghiDao.ts';
+import { DA_DOI_SAU, HOAN_TAC_PHUT, cauDaoLai, chupKhac, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from './ghiDao.ts';
 import { BAI_CHO_DOI_SQL, doiBaiTheoMoc, doiViecTheoMoc } from '../classes/schedule.ts';
 import { taoBaiThuongMacDinh } from '../normal/regular.ts';
 import { huyLuotChuaDiem } from '../fasttrack/mt0.ts';
-import { capNhatConOCho } from '../fasttrack/conOCho.ts';
+import { capNhatConOCho, capNhatConOChoLop } from '../fasttrack/conOCho.ts';
 import { ghiSoLuot, ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { clearScoringModeCache } from '../fasttrack/skillSchedule.ts';
 import { xaMoc } from '../cases/sosAuto.ts';
@@ -12,7 +12,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { require_, type Principal } from '../permissions.ts';
 import { writeAudit } from './audit.ts';
-import { mondayOf } from './week.ts';
+import { ensurePeriods, mondayOf } from './week.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, loi, notFound } from '../util.ts';
 
@@ -122,10 +122,12 @@ export function apChoLopDangChay(conn: any, p: Principal, code: string, moi: Cau
     const k = [khoaBai(d.b.k, d.b.so), d.tu, d.sang, d.b.ten].join('|');
     (nhomDoi.get(k) ?? nhomDoi.set(k, { ...d, lop: [] }).get(k)!).lop.push(x.l.id);
   }
+  const ky = ensurePeriods([...nhomDoi.values()].flatMap((d) => [d.tu, d.sang]));
   for (const { b, tu, sang, lop: ids } of nhomDoi.values()) {
-    doiBaiTheoMoc(p, ids, { k: b.k, so: b.so }, tu, sang, true);
+    doiBaiTheoMoc(p, ids, { k: b.k, so: b.so }, tu, sang, { ky, ten: b.ten });
     if (b.k !== 'checkpoint') doiViecTheoMoc(ids, b.k, tu, sang);
   }
+  if (nhomDoi.size) capNhatConOChoLop([...nhomDoi.values()].flatMap((d) => d.lop));
 
   const khoaLop = (chon: 'bo' | 'them') => kq.flatMap((x) => x[chon].map((k) => `${x.l.id}:${k}`));
   const bo = khoaLop('bo'), them = khoaLop('them');
@@ -176,8 +178,9 @@ export function voiHoanTacCt<T extends object>(conn: any, p: Principal, code: st
 }
 
 type Muc = { k: string; bang: string; truoc: any[]; sau: any[] };
+export const hoanTacChuongTrinh = (...a: Parameters<typeof hoanTacGop>): ReturnType<typeof hoanTacGop> => ghiGop(() => hoanTacGop(...a));
 /** POST /admin/programmes/hoan-tac { dao }: chỉ người vừa lưu, trong `HOAN_TAC_PHUT`. Có gì đổi sau đó (kể cả điểm vừa nhập) → 409, không đảo một phần. */
-export function hoanTacChuongTrinh(p: Principal, daoVao: unknown): { ok: true; code: string } {
+function hoanTacGop(p: Principal, daoVao: unknown): { ok: true; code: string } {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị hệ thống sửa được chương trình.');
   const conn = db();
   const g = conn.prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai = ?').get(Number(daoVao), LOAI_DAO_CT) as BanGhiDao | undefined;
@@ -189,11 +192,13 @@ export function hoanTacChuongTrinh(p: Principal, daoVao: unknown): { ok: true; c
   const luot = cua('assessment_attempts').flatMap((m) => m.truoc.map((d) => d.__r as number)), lop = cua('classes').flatMap((m) => m.truoc.map((d) => d.__r as number));
   const doiBai = cua('classes', 'sua').flatMap((m) => m.truoc.filter((d, i) => ['bai_test', 'tuan_giua_khoa', 'tuan_cuoi_khoa'].some((c) => d[c] !== m.sau[i][c])).map((d) => d.__r as number));
   const code = (conn.prepare('SELECT code FROM programmes WHERE rowid = ?').get(g.doi_tuong_id) as any)?.code as string;
+  const coDiemSau = () => conn.prepare(`SELECT 1 FROM assessment_scores WHERE attempt_id IN (${DS_JSON}) AND (raw_score IS NOT NULL OR band IS NOT NULL) LIMIT 1`).get(JSON.stringify(luot));
+  const coBaiSau = () => conn.prepare(`SELECT 1 FROM assessment_attempts WHERE class_id IN (${DS_JSON}) AND created_at > ? LIMIT 1`).get(JSON.stringify(doiBai), g.luc);
+  docKhiMo([coDiemSau, coBaiSau, ...cauDaoLai(conn, g)]);
   try {
     tx(() => {
       /* Mọi lượt lần lưu chạm tới lúc đó đều chưa có điểm: nay có điểm = nhập sau. HV vào lớp sau đó đã nhận bài theo bản mới. */
-      if (conn.prepare(`SELECT 1 FROM assessment_scores WHERE attempt_id IN (${DS_JSON}) AND (raw_score IS NOT NULL OR band IS NOT NULL) LIMIT 1`).get(JSON.stringify(luot))
-        || conn.prepare(`SELECT 1 FROM assessment_attempts WHERE class_id IN (${DS_JSON}) AND created_at > ? LIMIT 1`).get(JSON.stringify(doiBai), g.luc)) throw loi(409, DA_DOI_SAU);
+      if (coDiemSau() || coBaiSau()) throw loi(409, DA_DOI_SAU);
       conn.pragma('defer_foreign_keys = ON');
       clearScoringModeCache();
       daoLai(conn, g, p.userId);

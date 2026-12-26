@@ -2796,7 +2796,7 @@ export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: 72, chuyenLop: 150,
 export const TRAN_LUOT_HV_LOP = { mac: 13, kemSos: 12, tim: 12 };
 /** Đợt 50a: trần câu SQL của lớp không có Test (`tocDo.run` '50a ·', cao nhất trong QL / GVCN), kèm luật không hơn lớp PET cùng cỡ. */
 /** Đợt 50b-2: PUT /admin/programmes "Cả lớp đang chạy" (dời, thêm, bỏ bài, Đạt từ) · POST /admin/programmes/hoan-tac: số câu không theo số lớp hay HV. */
-export const TRAN_SUA_CT = { chay: 175, hoanTac: 65 };   // đo 133 · 50 (ba bài, một cặp tuần mỗi bài, 6 lớp × 9 HV)
+export const TRAN_SUA_CT = { chay: 175, hoanTac: 65, luotChay: 55, luotHoanTac: 25 };   // câu: đo 128 · 48 (ba bài, một cặp tuần mỗi bài, 6 lớp × 9 HV) · lượt mạng Turso: đo 49 · 22
 export const TRAN_KHONG_TEST: Record<string, number> = {
   '/classes/{lopKhongTest}/overview': 34, '/classes/{lopKhongTest}/roster': 30, '/ke-hoach-test/thuong/{lopKhongTest}': 18,   // đo 29 · 25 · 14
   '/classes/{lopKhongTest}/diem-theo-luot': 16, '/classes/{lopKhongTest}/diem-theo-luot/{bai}': 21,   // đo 12 · 17

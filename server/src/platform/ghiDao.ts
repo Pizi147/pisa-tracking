@@ -284,10 +284,10 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       }
       continue;
     }
-    /* Đợt 50b-2: sửa chương trình đổi hàng nghìn dòng lịch → trả theo lô 500 dòng một câu; ít dòng vẫn từng dòng như trước (bước SOS cần đúng thứ tự). */
-    const doi = m.truoc.filter((d, i) => JSON.stringify(d) !== JSON.stringify(m.sau[i]));
-    if (doi.length > 50 && !['sos_coordination_actions', 'case_interventions'].includes(m.bang)) {
-      const cot = Object.keys(doi[0]).filter((c) => c !== '__r');
+    /* Đợt 50b-2: sửa chương trình đổi hàng nghìn dòng lịch → trả theo lô 500 dòng một câu. Vài dòng thì từng dòng như trước; bước SOS cần đúng thứ tự, PA có phần điền thêm. */
+    const sauCua = new Map(m.sau.map((s) => [s.__r, s])), doi = m.truoc.filter((d) => JSON.stringify(d) !== JSON.stringify(sauCua.get(d.__r)));
+    if (doi.length > 3 && !['sos_coordination_actions', 'case_interventions'].includes(m.bang)) {
+      const cot = Object.keys(doi[0]).filter((c) => doi.some((d) => d[c] !== sauCua.get(d.__r)?.[c]));   // chỉ cột đã đổi: ghi lại cả `id` thì SQLite quét mọi bảng trỏ tới
       for (let i = 0; i < doi.length; i += 500) {
         const lo = doi.slice(i, i + 500);
         const { changes } = conn.prepare(`UPDATE ${m.bang} SET ${cot.map((c, n) => `${c} = json_extract(j.value, '$[${n + 1}]')`).join(', ')} FROM json_each(?) j WHERE ${m.bang}.rowid = json_extract(j.value, '$[0]')`)

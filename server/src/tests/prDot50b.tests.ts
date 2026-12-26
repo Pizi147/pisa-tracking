@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot50bTests(t: YThucTestKit) {
-  const { check, assert, conn, P, TODAY, addDays, classId } = t as any;
+  const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t as any;
   const { xoaNho, voiXacNhan }: any = await import('../platform/nguCanhRequest.ts');
   const { clearScoringModeCache }: any = await import('../fasttrack/skillSchedule.ts');
   const classes: any = await import('../classes/classes.ts');
@@ -526,6 +526,28 @@ export async function runPrDot50bTests(t: YThucTestKit) {
     const t0 = chupHet(), r = luuTu('TOAN', { weeks: 14, apCho: 'chay' }); bang([lopNay(lop).so_tuan, r.lop], [14, 1], 'đang chạy');
     apCt.hoanTacChuongTrinh(P.admin, r.dao); xoaNho(); bang(khacHet(t0, chupHet()), [], 'sau Hoàn tác');
   }));
+
+  const { moKhungGhiGop } = await import('./khungGhiGop.ts');
+  const { TRAN_SUA_CT } = await import('./tocDoDuong.ts');
+  const { createSession } = await import('../auth.ts');
+  await checkAsync(`50b-4 · giao dịch gộp trên Turso: lưu và Hoàn tác ra đúng như từng câu, mất kết nối giữa chừng thì không bảng nào đổi; ≤ ${TRAN_SUA_CT.luotChay} và ${TRAN_SUA_CT.luotHoanTac} lượt mạng`, async () => {
+    const r0 = ctNay('BE'), ai = createSession(P.admin.userId), k = await moKhungGhiGop(t, 'dot50b');
+    const put = (tuan: number) => ({ ai, method: 'PUT', url: '/admin/programmes', body: { code: 'BE', name: r0.name, status: r0.status, skills: r0.skills, weeks: 12, nguongDat: 80, lapMoiTuan: null, apCho: 'chay',
+      bai: [{ k: 'progress', ten: 'Giữa kỳ', tuan }, { ten: 'Unit 1', tuan: 3 }, { ten: 'Unit 3', tuan: 9 }, { k: 'final', ten: 'Cuối kỳ', tuan: 12 }] } });
+    const hoan = (dao: number) => ({ ai, method: 'POST', url: '/admin/programmes/hoan-tac', body: { dao } });
+    try {
+      const luot: number[] = [];
+      const { sai, ma } = await k.chayDoi(async (lam) => {
+        const [a] = await lam(put(6)); const dao = JSON.parse(a.than).dao; if (process.env.PISA_VET) console.log(k.vet(a));
+        const [b] = await lam(hoan(dao)); luot.push(a.luot, b.luot); if (process.env.PISA_VET) console.log(k.vet(b));
+      });
+      bang([sai, ma], [[], { 200: 2 }], 'so với từng câu'); console.log(`      (lưu ${luot[0]} lượt mạng, Hoàn tác ${luot[1]})`);
+      const x = await k.matLuong(put(7)); bang(x.sai, [], 'mất kết nối khi lưu');
+      const dao = (k.moi.tep.prepare('SELECT MAX(id) n FROM ghi_dao').get() as any).n, y = await k.matLuong(hoan(dao)); bang(y.sai, [], 'mất kết nối khi Hoàn tác');
+      assert(x.hong > 3 && y.hong > 3, `số lần hỏng thật ${x.hong}, ${y.hong}`);
+      assert(luot[0] <= TRAN_SUA_CT.luotChay && luot[1] <= TRAN_SUA_CT.luotHoanTac, `quá trần: ${luot}`);
+    } finally { k.dong(); xoaNho(); clearScoringModeCache(); }
+  });
 
   check('50b-R · đổi chương trình của lớp FOU ↔ TOAN2: bài đã có điểm giữ môn cũ, kết quả không đổi, không sinh nợ chấm', thu(() => {
     luuCt({ taoMoi: true });

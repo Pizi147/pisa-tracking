@@ -1,4 +1,4 @@
-import { db, tx } from '../db.ts';
+import { db, ghiGop, tx } from '../db.ts';
 import {
   ATTEMPT_KIND_SHORT, MA_CHUONG_TRINH_MOI, MON_GOP, MT_TOI_DA, PERMISSIONS, QUYEN_SUY_RA_GV, RATIO_PASS_THRESHOLD, ROUTES as BUILTIN_ROUTES, ROUTE_NAME, docLichMt,
   khoaMonNhap, laChuongTrinhGoc, SO_BAI_GOC, laNgay, lichMtGoc, lyDoCamVai, laMonRieng, maMonRieng, nhanBaiThuong, programmeOf, docBaiTest, dsBai, ghiBaiTest, hangLuot, type BaiTest,
@@ -228,6 +228,7 @@ export function saveProgramme(p: Principal, input: {
   const nhom = new Set<NhomO>([...(doiDai ? ['so-tuan' as const] : []), ...(doiMoc ? ['moc' as const] : []), ...(nguong !== (had.nguong_dat ?? null) ? ['nguong' as const] : []),
     ...(['so-tuan', 'moc', 'nguong'] as const).filter((x) => x === input.o)]);
   const luu = () => {
+    const conn = db();   // kết nối của giao dịch gộp
     /*
      * Cách chấm quyết định hạn chấm của từng môn, và câu trả lời đó được nhớ lại theo lớp
      * để danh sách không phải hỏi từng dòng. Sửa chương trình thì bỏ hết phần đã nhớ.
@@ -251,7 +252,7 @@ export function saveProgramme(p: Principal, input: {
     });
     return { ok: true as const, ...(chay ? { lop: lopAp } : {}) };
   };
-  return tx(() => (doiMon ? luu() : voiHoanTacCt(conn, p, code, chay, luu)));   // Môn: Hoàn tác bằng lưu lại bộ cũ như trước
+  return doiMon ? tx(luu) : ghiGop(() => tx(() => voiHoanTacCt(db(), p, code, chay, luu)));   // Môn: Hoàn tác bằng lưu lại bộ cũ như trước
 }
 /** Đợt 50b-2: kiểu Mốc Test của lần gửi. Không nói gì tới mốc → kiểu đang có. */
 function kieuMocVao(i: Parameters<typeof saveProgramme>[1], cu: ReturnType<typeof kieuMoc>): ReturnType<typeof kieuMoc> {
