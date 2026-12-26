@@ -19,6 +19,7 @@ export async function runPrDot53bTests(t: any) {
   const intake: any = await import('../classes/intake.ts');
   const { chotCaLop } = await import('../classes/hoanTacChuyenNgay.ts');
   const { xemChuyenLop } = await import('../classes/luatLoTrinh.ts');
+  const { thongTinQuayLai } = await import('../students/trangThaiHv.ts');
   const { docOTarget } = await import('../../../shared/domain/index.ts');
   const { duyetYeuCau } = await import('../duyet/yeuCau.ts');
 
@@ -119,13 +120,41 @@ export async function runPrDot53bTests(t: any) {
     assert(!sai.length, sai.join(' · '));
   }));
 
-  check('D53b-3 · số câu: không gửi KCK, hoặc người được đặt KCK, thì không thêm câu; Admin gửi KCK thêm đúng một câu cho cả lô', thu(() => {
+  check('D53b-3 · số câu: người đặt được KCK thì không thêm câu; Admin gửi Target thêm đúng một câu cho cả lô', thu(() => {
     const { lop, hv } = nguonKck(), ad = nguoi('office_admin');
-    conn.prepare(`UPDATE learning_cycles SET khong_cam_ket = 1, target_score = 6.5 WHERE id IN (${hv.map((x: any) => x.cy).join()})`).run();   // sẵn KCK: hai lượt cùng đi hết đường ghi
-    const dem = (p: any, chu: string | number) => { let n = 0; cuon(() => chayTrongRequest('POST', () => { const d = soCauSql(); lenFt(p, lop, hv.map((x: any) => [x.sid, chu]), thuHai(1)); n = soCauSql() - d; })); return n; };
-    const [adSo, adKck, hSo, hKck] = [dem(ad, 6.5), dem(ad, '6.5 KCK'), dem(P.mbManager, 6.5), dem(P.mbManager, '6.5 KCK')];
-    console.log(`      (đo, ba HV một lô: Admin ${adSo} → ${adKck} câu · Head ${hSo} → ${hKck} câu)`);
-    assert(adKck - adSo === 1 && hKck === hSo, `Admin ${adSo} → ${adKck} · Head ${hSo} → ${hKck}`);
+    conn.prepare(`UPDATE learning_cycles SET khong_cam_ket = 1, target_score = 6.5 WHERE id IN (${hv.map((x: any) => x.cy).join()})`).run();   // sẵn KCK: mọi lượt cùng đi hết đường ghi
+    const dem = (p: any, chu: string | number | null) => { let n = 0; cuon(() => chayTrongRequest('POST', () => { const d = soCauSql(); lenFt(p, lop, hv.map((x: any) => [x.sid, chu]), thuHai(1)); n = soCauSql() - d; })); return n; };
+    const [adKck, hSo, hKck] = [dem(ad, '6.5 KCK'), dem(P.mbManager, 6.5), dem(P.mbManager, '6.5 KCK')];
+    console.log(`      (đo, ba HV một lô: Head ${hSo} → ${hKck} câu · Admin ${adKck} câu)`);
+    assert(adKck - hKck === 1 && hKck === hSo, `Head ${hSo} → ${hKck} · Admin ${adKck}`);
+  }));
+
+  check('53c-4 · KCK hai chiều: HV đang có KCK (lộ trình, hoặc quyết định Head đặt) mà gửi Target thường thì Admin bị chặn, HV khác cùng lô vẫn chuyển; Head, TVV, CX, Quản trị bỏ được; bỏ trống Target, đổi tuần không chặn', thu(() => {
+    const { lop, hv: [a, b, c] } = nguonKck(), ad = nguoi('office_admin'), BO = 'Chỉ Head, Quản trị và Tư vấn viên tích / bỏ KCK.', T1 = thuHai(1);
+    conn.prepare('UPDATE learning_cycles SET khong_cam_ket = 1, target_score = 6.5 WHERE id = ?').run(a.cy);
+    for (const [vai, p, duoc] of [['QT', P.admin, true], ['Head', P.mbManager, true], ['TVV', nguoi('consultant'), true], ['CX', nguoi('cx'), true], ['Admin', ad, false]] as const) cuon(() => {
+      const r = lenFt(p, lop, [[a.sid, 6.5], [b.sid, 6.5]], T1), loi = r.failed.map((f: any) => `${f.studentId === a.sid ? 'A' : 'B'} ${f.message}`).join();
+      assert(loi === (duoc ? '' : `A ${BO}`) && kckLenh(a.sid) === (duoc ? 0 : null) && kckLenh(b.sid) === 0, `${vai}: "${loi}" · KCK A ${kckLenh(a.sid)} B ${kckLenh(b.sid)}`);
+    });
+    cuon(() => { const r = lenFt(ad, lop, [[a.sid, null], [b.sid, 6]], T1); assert(!r.failed.length && kckLenh(a.sid) === 1, `bỏ trống Target: ${JSON.stringify(r.failed)} · KCK ${kckLenh(a.sid)}`); });
+    /* Quyết định Head đặt KCK cho HV chưa có: Admin không bỏ được, đổi tuần được. Head đã bỏ KCK trong quyết định: Admin đổi tuần được. */
+    lenFt(P.mbManager, lop, [[c.sid, '6.5 KCK'], [a.sid, 6.5]], T1);
+    const id = (sid: number) => one(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, sid).id;
+    let loi = ''; xoaNho(); try { lenh.suaLenh(ad, id(c.sid), { mucTieu: 6.5 }); } catch (e: any) { loi = e.message; }
+    assert(loi === BO && kckLenh(c.sid) === 1, `sửa quyết định: "${loi}" · ${kckLenh(c.sid)}`);
+    for (const [h, k] of [[c, 1], [a, 0]] as const) { xoaNho(); lenh.suaLenh(ad, id(h.sid), { tuan: thuHai(2) }); assert(kckLenh(h.sid) === k, `đổi tuần: ${kckLenh(h.sid)}, mong ${k}`); }
+  }));
+
+  check('53c-5 · hộp Quay lại học: lớp FT mà HV chưa có Target thì máy chủ trả cờ `datKck`; Admin không thấy ô KCK, Head, TVV, CX, Quản trị thấy; hẹn đã ghi KCK thì ai cũng thấy', thu(() => {
+    const { hv: [a] } = nguonKck(), ad = nguoi('office_admin');
+    conn.prepare('UPDATE learning_cycles SET target_score = NULL WHERE id = ?').run(a.cy);
+    conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(a.sid);
+    const xem = (p: any) => { xoaNho(); return thongTinQuayLai(p, a.sid) as any; };
+    assert(xem(ad).lop.some((l: any) => l.targetSan === null), 'không có lớp FT phải ghi Target');
+    const co = [P.admin, P.mbManager, nguoi('consultant'), nguoi('cx'), ad].map((p) => xem(p).datKck);
+    assert(co.join() === 'true,true,true,true,false', `QT, Head, TVV, CX, Admin: ${co}`);
+    conn.prepare('UPDATE students SET hen_quay_lai_tuan = ?, hen_quay_lai = ? WHERE id = ?').run(thuHai(1), JSON.stringify({ vao: { cach: 'hoc_tiep', lopMoiId: ft, mucTieu: '6.5 KCK' } }), a.sid);
+    assert(xem(ad).datKck === true, 'hẹn đã ghi KCK');
   }));
 
   // ---------------------------------------------------------------- Việc 4 (ghi thật qua HTTP: `tx` của từng HV phải COMMIT như trên web)

@@ -20,7 +20,7 @@ import { HANH_DONG_TRANG_THAI } from './tamDung.ts';
 import { LY_DO_HOAN_TAC, apThiMonQuayLai, docChoTrangThai, hoanTacQuayLai as hoanTacQuayLaiCu, hocLai, loTrinhDoKetThuc, nhatKyKetThucGanNhat, setStudentStatus, traHenQuayLai, transferStudent, viecTrangThaiCuoi } from './students.ts';
 import { LOI_LENH_HEAD, huyLenh, khoaLenhNguoiKhac, khoiPhucLenh, quyenLenh, thiHanhLenhKhiQuayLai } from '../classes/lenhChuyen.ts';
 import { danhSachLopDich, docTenKhac, lopDichHopLe } from '../classes/luatLoTrinh.ts';
-import { chanThemKck, docTarget } from '../fasttrack/cycles.ts';
+import { chanThemKck, docTarget, duocDatKck } from '../fasttrack/cycles.ts';
 import { coTheChonBuocTiep, docThiTiep, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
 
 /** RKC-5b: lý do ghi vào quyết định chuyển lớp bị huỷ CÙNG Tạm dừng / Kết thúc học — Hoàn tác trạng thái tìm đúng quyết định này để trả lại. */
@@ -242,6 +242,8 @@ export function thongTinQuayLai(p: Principal, studentId: number, /** Rà #2939 �
     return { duoc: !lyDo, lyDo };
   };
   const hocTiep = cach('hoc_tiep'), loTrinhMoi = cach('lo_trinh_moi');
+  /* Đợt 53c: ẩn ô KCK với người không đặt được, như panel Chuyển lớp. Đang có KCK (lộ trình gần nhất, hẹn) thì ai cũng thấy: cùng luật `lamQuayLai`. Chỉ hỏi khi có lớp FT phải ghi Target. */
+  const hoiKck = ds.some((l) => (l as { targetSan?: MucTieuLenh | null }).targetSan === null);
   /* `tamDung` (giữ cho web cũ). */
   const [ltRoute, ltMon] = enr?.lt_cuoi ? JSON.parse(enr.lt_cuoi) as [string | null, string | null] : [null, null];
   const loTrinhCuoi = { route: ltRoute, mon: ltMon ? JSON.parse(ltMon) as string[] : null, routeGoiY: routeGoiYLoTrinhMoi(ltRoute) };
@@ -253,7 +255,7 @@ export function thongTinQuayLai(p: Principal, studentId: number, /** Rà #2939 �
   /* Đợt 13 (N367): việc sẽ giao nếu Lộ trình mới ngay hôm nay, theo từng lớp chọn được, cho hộp báo — chỉ GET, một lần đọc cho cả danh sách lớp. */
   const viecMoi: Record<number, ViecSeGiao[]> = chiLop === undefined && !cycleId && loTrinhMoi.duoc
     ? Object.fromEntries(seGiaoTuyenLe(p.userId, 'lo_trinh_moi', [...new Set([...(lopCu && !chonLop ? [lopCu.id] : []), ...ds.map((l) => l.id)])])) : {};
-  return { viecMoi, lopCu, cycleId, chonLop, doiLop: xuLy, hen, lenhCho, tuanLenh: lc?.tuan ?? null, tamDung: s.status === 'inactive', nguonFt, loTrinhCuoi, lop: ds, goiYId: goiY?.id ?? null, hocTiep, loTrinhMoi,
+  return { viecMoi, lopCu, cycleId, chonLop, doiLop: xuLy, hen, lenhCho, tuanLenh: lc?.tuan ?? null, tamDung: s.status === 'inactive', nguonFt, ...(hoiKck ? { datKck: !!cyc?.khong_cam_ket || tachKck(vaoHen?.mucTieu).kck || duocDatKck(p, studentId) } : {}), loTrinhCuoi, lop: ds, goiYId: goiY?.id ?? null, hocTiep, loTrinhMoi,
     duoc: hocTiep.duoc || loTrinhMoi.duoc, lyDo: hocTiep.duoc || loTrinhMoi.duoc ? null : loTrinhMoi.lyDo };
 }
 

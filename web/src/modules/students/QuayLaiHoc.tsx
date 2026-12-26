@@ -24,6 +24,7 @@ type ThongTin = {
   /** Lớp cũ đã kết thúc (hoặc chưa có) → chọn lớp. */ chonLop: boolean; lop: LopDich[]; goiYId: number | null;
   tamDung: boolean;
   /** N224 ⑦: lớp cũ là FT — chọn lớp FT không cần Target. */ nguonFt?: boolean;
+  /** Đợt 53c: false = người này không đặt được KCK (ẩn ô KCK, như Chuyển lớp). */ datKck?: boolean;
   /** N224 ⑧: lộ trình gần nhất — mặc định Kỹ năng học (môn) + Lộ trình (gợi ý như Bước tiếp). `route` null = lớp thường. */
   loTrinhCuoi?: { route: string | null; mon: string[] | null; routeGoiY: string };
   /** N224 ⑥: từng cách làm được không (cùng cổng POST) + lý do khi không. */
@@ -131,7 +132,8 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
   /* N224 ⑦ (bấm nhầm): lớp thường → lớp FT mà em chưa có Target → hỏi Target ngay trong hộp (như Chuyển lớp); có sẵn thì máy chủ dùng Target đó. */
   const [mucTieu, setMucTieu] = useState(h?.mucTieu != null ? String(h.mucTieu) : '');
   const hoiTarget = !!lop && canHoiTarget(!!tt.nguonFt, lop.ft, lop.targetSan ?? null);
-  const oTarget = hoiTarget ? docOTarget(mucTieu) : null;
+  const coKck = tt.datKck !== false;
+  const oTarget = hoiTarget ? docOTarget(mucTieu, coKck) : null;
   const [daBam, setDaBam] = useState(false);
   /* N224 ⑧ (chủ SP 15/12): như Học tiếp ở Bước tiếp — Thi tiếp (ngày / tháng, trống = giữ lịch) + Kỹ năng học; Lộ trình mới thêm Lộ trình LT1 · LT2 · RF · Khác (+ Tên).
      Lộ trình + môn chỉ khi lộ trình FT (Học tiếp: lộ trình dở; Lộ trình mới: lớp đích). */
@@ -220,7 +222,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
         )}
         {hoiTarget && (
           <Truong nhan="Target" as="div" batBuoc loi={daBam && oTarget?.loi ? dich(oTarget.loi) : undefined}>
-            <OTarget value={mucTieu} onChange={setMucTieu} ariaLabel="Target" disabled={busy} oProps={{ id: 'o-target-quay-lai', 'aria-invalid': daBam && !!oTarget?.loi }} />
+            <OTarget value={mucTieu} onChange={setMucTieu} ariaLabel="Target" coKck={coKck} disabled={busy} oProps={{ id: 'o-target-quay-lai', 'aria-invalid': daBam && !!oTarget?.loi }} />
           </Truong>
         )}
         {!tt.cycleId && (

@@ -687,8 +687,9 @@ export function loiDoiTarget(p: Principal, c: any, t: { kck: boolean }): HttpErr
  * Chỉ chặn chiều thêm: Target gợi ý sau thi là số trần, lưu nguyên ô điền sẵn không phải là bỏ KCK.
  */
 export function chanThemKck(p: Principal, studentId: number, kck: boolean, dangCo: unknown): void {
-  if (kck && !dangCo && !duocDoiKck(vaiVoiEm(p, studentId), coQuyen(p, PERMISSIONS.CYCLE_EDIT, { studentId }))) throw forbidden(CHI_DAT_KCK, { o: 'target' });
+  if (kck && !dangCo && !duocDatKck(p, studentId)) throw forbidden(CHI_DAT_KCK, { o: 'target' });
 }
+export const duocDatKck = (p: Principal, studentId: number): boolean => duocDoiKck(vaiVoiEm(p, studentId), coQuyen(p, PERMISSIONS.CYCLE_EDIT, { studentId }));
 
 /** P13: dòng nhật ký nhớ thang Target (KET / PET) — Lịch sử thay đổi vẫn định dạng đúng khi không tra được lộ trình (`lichSuSua`). */
 export const kyThiAudit = (c: { route?: string | null; programme_code?: string | null }) => {
