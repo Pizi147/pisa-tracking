@@ -203,4 +203,91 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     const c = xong(w('chotft:9', { group: 'chot_len_ft', tieuDe: 'Chốt lộ trình', studentId: null, contextLabel: '1 HV chờ duyệt', xong: TODAY }));
     assert(/Chốt lộ trình/.test(c) && !/chờ duyệt/.test(c), c);
   });
+
+  /* ------------------------------------------------------------------ Việc 11 · đầu panel, chuông, thư, Đang theo dõi */
+  const giao: any = await import('../worklist/giaoViec.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  const thuNhac: any = await import('../ops/thuNhacViec.ts');
+  const fs = await import('node:fs');
+  const theoDoi = (p: any) => { xoaNho(); const v = tuyen.voiTuyen(p, giao.viecTheoDoi(p)); xoaNho(); /* như web: việc có trong `viec` của một dòng tuyến thì không thành dòng riêng */
+    const gom = new Set(v.tuyen.flatMap((x: any) => x.viec)); return { ...v, le: (v.nhom.flatMap((g: any) => [...g.mo, ...g.vuaXong]) as any[]).filter((x) => !gom.has(`${x.loai}:${x.refId}`)) }; };
+  const lead = () => { const bp = vai('scheduler', 'MB'); conn.prepare('UPDATE user_roles SET branch_id = NULL WHERE user_id = ?').run(bp.userId); xoaNho(); return loadPrincipal(bp.userId) as any; };
+
+  check('D39a3-7 · BPXL, Lead BPXL kín bậc và số vi phạm ở danh sách, Đang theo dõi, mở việc, panel, tuyến, chuông, thư; GVCN vẫn thấy WL3 (N298 ⑤)', thu(() => {
+    const h = one(`SELECT mp.id, mp.xu_ly_id x, mp.nguoi_luat u FROM meeting_phan mp WHERE mp.phan = 'xep_lich' AND mp.xu_ly_id IS NOT NULL AND mp.trang_thai = 'mo'`);
+    assert(h, 'dữ liệu mẫu thiếu Xếp lịch họp vi phạm');
+    conn.prepare("UPDATE discipline_measures SET kind = 'wl_3' WHERE id = ?").run(h.x); xoaNho();
+    const BAC = /\b(WL|RP)\s?\d|\d+ vi phạm|vi phạm \d/i, khoa = `meeting_xep_lich:${h.id}`;
+    const doc = (p: any, nhan: string) => {
+      const ds = dong(p).concat(p.grants.some((g: any) => g.branchId === null) ? dong(p, 'tat-ca') : []), it = ds.flatMap(la).find((x) => x.key === khoa);
+      assert(it, `${nhan} không thấy ${khoa}`);
+      giao.themTheoDoiDong('meeting', h.id, [p.userId], 'tay', P.admin.userId, one('SELECT branch_id b FROM meeting_phan WHERE id = ?', h.id).b); xoaNho();
+      const nguon: Record<string, unknown> = { 'my-work': ds, 'theo-doi': theoDoi(p), mo: moViec.moViecTheoKhoa(p, khoa), panel: giao.xemGiaoViec(p, 'meeting', h.id), tuyen: tuyen.dungTuyen(p, { loai: 'vi_pham', khoa: String(h.x) }),
+        chuong: all('SELECT title, body FROM notifications WHERE user_id = ?', p.userId), thu: thuNhac.dongThu(ds) };
+      for (const [k, v] of Object.entries(nguon)) { xoaNho(); const m = BAC.exec(JSON.stringify(v)); assert(!m, `${nhan} · ${k} lộ "${m?.[0]}"`); }
+      la3('Xếp lịch họp với PH | Vi phạm | -', chu(d.tenViecDu(it)), nhan);
+    };
+    doc(loadPrincipal(h.u), 'BPXL'); doc(lead(), 'Lead BPXL');
+    const gvcn = theoDoi(P.coreTeacher).tuyen.find((x: any) => x.loai === 'vi_pham' && x.khoa === String(h.x));
+    la3('- | Vi phạm | WL3', chu({ ...d.tenTheoDoi({ loai: 'tuyen', tieuDe: gvcn.tieuDe, tuyen: gvcn }), viec: '-' }), 'GVCN');
+  }));
+
+  check('D39a3-8 · việc Nhận thông tin: danh sách, Nhắc việc, thư, hộp giao việc, tiêu đề panel, Đang theo dõi cùng "Nhận thông tin · Chuyển lớp"', thu(() => {
+    const bp = loadPrincipal(one("SELECT nguoi_luat u FROM viec_nhan_tin WHERE trang_thai = 'mo' AND loai = 'chuyen_lop' AND nguoi_luat IS NOT NULL ORDER BY id").u) as any;
+    const it = dong(bp).flatMap(la).find((x) => x.group === 'nhan_tin' && x.phu === 'Chuyển lớp'), MONG = 'Nhận thông tin · Chuyển lớp';
+    assert(it, 'BPXL không có việc Nhận thông tin');
+    la3(MONG, d.chuTenViec(d.tenViecDu(it)), 'danh sách');
+    la3(MONG, d.tenNhomNhac(it), 'Nhắc việc');
+    assert(thuNhac.dongThu([{ ...it, mine: true }])[0].ten.startsWith(MONG), `thư: ${thuNhac.dongThu([{ ...it, mine: true }])[0].ten}`);
+    la3(MONG, d.TEN_VIEC_NHAN_TIN.chuyen_lop, 'hộp giao việc'); la3('Nhận thông tin · Đổi GV', d.TEN_VIEC_NHAN_TIN.doi_gv, 'hộp giao việc');
+    assert(giao.xemGiaoViec(P.admin, 'nhan_tin', it.viecId).tieuDe.startsWith(`${MONG} · `), 'tiêu đề panel');
+    giao.themTheoDoiDong('nhan_tin', it.viecId, [P.coreTeacher.userId], 'tay', P.admin.userId, one('SELECT branch_id b FROM viec_nhan_tin WHERE id = ?', it.viecId).b);
+    const td = theoDoi(P.coreTeacher).le.find((x: any) => x.loai === 'nhan_tin' && x.refId === it.viecId);
+    assert(td, 'GVCN không theo dõi việc Nhận thông tin');
+    la3(chu(d.tenViecDu(it)), chu(d.tenTheoDoi(td)), 'Đang theo dõi');
+    assert(td.tenHv?.length === it.tenHv.length, `số HV: ${JSON.stringify(td.tenHv)}`);
+    /* Nhắc việc tách nhóm theo đầu việc chính. */
+    const n = (group: string, o: any) => d.tenNhomNhac({ key: `${group}:1`, group, tieuDe: 'x', ...o });
+    assert(n('meeting_xep_lich', { xuLyId: 3 }) === 'Xếp lịch họp với PH · Vi phạm' && n('meeting_xep_lich', {}) === 'Xếp lịch họp với HV · SOS', n('meeting_xep_lich', {}));
+    assert(n('meeting_ket_qua', {}) === 'Kết quả họp với HV · SOS' && n('nhan_tin', { phu: 'Đổi GV' }) === 'Nhận thông tin · Đổi GV', n('meeting_ket_qua', {}));
+    assert(d.tenNhomNhac({ key: 'ban_giao_gv:1', group: 'ban_giao', tieuDe: 'x' }) === 'Bàn giao · Đổi GV' && n('ban_giao', {}) === 'Bàn giao · Chuyển lớp', n('ban_giao', {}));
+    /* Tin một lượt chuyển: chữ cũ trong thân tin vẫn đọc được, đầu tin theo tên mới. */
+    const dp = (f: string) => fs.readFileSync(f, 'utf8');
+    for (const f of ['PanelBaoPhTvv', 'PanelBaoPhNhieu', 'PanelNhanTin']) assert(!/ngCanh[^\n]*vào \{tuan\}/i.test(dp(`web/src/modules/congViec/${f}.tsx`)), `${f}: đầu panel còn "vào tuần"`);
+    assert(/t\('Sửa vi phạm'\)/.test(dp('web/src/modules/congViec/PanelTraLai.tsx')), 'panel Sửa vi phạm');
+  }));
+
+  check('D39a3-9 · Đang theo dõi: một lần chuyển lớp một dòng; người không thấy tuyến vẫn còn dòng việc chính', thu(() => {
+    const khung = all("SELECT id, tuyen_khoa k, (SELECT l.lop_nguon_id || ':' || l.ngay_ra_lenh FROM lenh_chuyen_lop l WHERE l.id = tuyen_khoa) lo FROM tasks WHERE tuyen_loai = 'chuyen_lop' AND progress NOT IN ('done', 'stopped')");
+    assert(khung.length > 2, 'dữ liệu mẫu thiếu việc chính Chuyển lớp');
+    let gop = 0, giu = 0;
+    for (const p of [P.mbManager, P.admin, P.coreTeacher, vai('cx')]) {
+      const goc = (xoaNho(), giao.viecTheoDoi(p).nhom.flatMap((g: any) => [...g.mo, ...g.vuaXong])).filter((x: any) => x.loai === 'van_hanh').map((x: any) => x.refId), v = theoDoi(p);
+      for (const t of khung.filter((x) => goc.includes(x.id))) {
+        const coTuyen = v.tuyen.some((x: any) => x.lo === t.lo), con = v.le.some((x: any) => x.loai === 'van_hanh' && x.refId === t.id);
+        assert(con === !coTuyen, `${p.userId} · khung ${t.id}: tuyến ${coTuyen}, dòng việc chính ${con}`);
+        if (con) giu++; else gop++;
+      }
+    }
+    assert(gop > 0, 'chưa thử ca gộp');
+    /* Người thêm tay ngoài phạm vi: không thấy tuyến, còn dòng việc chính với chữ của tuyến. */
+    const la0 = P.subjectTeacher; giao.themTheoDoiDong('van_hanh', khung[0].id, [la0.userId], 'tay', P.admin.userId, one('SELECT branch_id b FROM tasks WHERE id = ?', khung[0].id).b);
+    const v = theoDoi(la0), r = v.le.find((x: any) => x.loai === 'van_hanh' && x.refId === khung[0].id);
+    assert(v.tuyen.some((x: any) => x.lo === khung[0].lo) ? !r : r && d.tenTheoDoi(r).dau === 'Chuyển lớp' && /^→ /.test(d.tenTheoDoi(r).nhat ?? ''), `thêm tay: ${JSON.stringify(r)}`);
+    if (r) giu++;
+    assert(giu > 0, 'chưa thử ca giữ');
+  }));
+
+  check('D39a3-10 · Đang theo dõi: chữ từng loại dòng, đúng chữ của danh sách', () => {
+    const T = (loai: string, tieuDe: string, o: any = {}) => chu(d.tenTheoDoi({ loai: 'tuyen', tieuDe, studentName: 'Lê An', classCode: 'MB FT 101', tuyen: { loai, ...o } })), L = (loai: string, tieuDe: string, o: any = {}) => chu(d.tenTheoDoi({ loai, tieuDe, studentName: 'Lê An', classCode: 'MB FT 101', ...o }));
+    for (const [co, mong] of [
+      [T('vi_pham', 'Vi phạm · WL 3'), ' | Vi phạm | WL3'], [T('vi_pham', 'Vi phạm'), ' | Vi phạm | -'], [T('phoi_hop', 'Phối hợp SOS · MT2 · SOS 3'), ' | Phối hợp SOS | MT2'],
+      [T('phoi_hop', 'Trao đổi với PH · Kết quả Progress'), 'Trao đổi với PH | Kết quả Progress | -'], [T('chuyen_lop', 'Chuyển lớp · MB FOU 22 → MB BE 09'), ' | Chuyển lớp | → MB BE 09'],
+      [T('chuyen_lop', 'Chuyển lớp · MB FOU 22 → MB BE 09 · 4 HV', { khoaLo: ['1', '2'] }), ' | Chuyển lớp | → MB BE 09'], [T('doi_gv', 'Đổi GV · MB FT 101'), ' | Đổi GV | -'], [T('tinh_hinh', 'Tình hình học tập'), 'Tình hình học | - | -'],
+      [L('bao_ph', 'Trao đổi với PH · Vi phạm · RP 1.1 · Lê An'), 'Trao đổi với PH | Vi phạm | RP 1.1'], [L('bao_ph', 'Trao đổi với PH bổ sung · Lê An'), 'Trao đổi với PH | Vi phạm | bổ sung'],
+      [L('bao_ph', 'Trao đổi với PH · Meeting CX/GĐCN · Lê An'), 'Trao đổi với PH | Kết quả họp | -'], [L('bao_ph', 'Trao đổi với PH · Kết quả Final · Chuyển lớp · Lê An'), 'Trao đổi với PH | Kết quả Final | kèm chuyển lớp'],
+      [L('meeting', 'Xếp lịch họp với PH · Lê An'), 'Xếp lịch họp với PH | Vi phạm | -'], [L('meeting', 'Kết quả họp với HV · Lê An'), 'Kết quả họp với HV | SOS | -'], [L('tra_lai', 'Vi phạm bị trả lại · Lê An'), 'Sửa vi phạm | - | -'],
+      [L('nhan_tin', 'Nhận thông tin · Đổi GV · MB FT 101', { studentName: null }), 'Nhận thông tin | Đổi GV | -'], [L('bao_ph', 'Gọi mẹ bạn An · Lê An'), 'Gọi mẹ bạn An | - | -'], [L('van_hanh', 'In đề Final', { studentName: null }), 'In đề Final | - | -'],
+    ]) la3(mong, co, mong);
+  });
 }

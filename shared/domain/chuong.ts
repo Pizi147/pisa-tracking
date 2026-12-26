@@ -12,6 +12,7 @@ import { addDaysIso } from './sos.ts';
 import { bacNgan } from './yThuc.ts';
 import { daQuaHan, soHanGio } from './hienThiNgay.ts';
 import type { LoaiBaoPh } from './baoPhTvv.ts';
+import { chuTenViec, tenViecDu, type ViecCoTen } from './tenViecDu.ts';
 
 /** Tên loại việc — CÙNG chữ `GROUP_META.label` của máy chủ (`mywork.ts`; phép kiểm CHUONG-V2-1 so hai bảng). */
 export const NHAN_LOAI_VIEC: Record<string, string> = {
@@ -121,7 +122,10 @@ const TEN_BAO_PH: Record<LoaiBaoPh, string> = {
   test: t('Trao đổi với PH về kết quả Test'), vi_pham: t('Trao đổi với PH về vi phạm'), nhac_nho: t('Trao đổi với PH về nhắc nhở'), tinh_hinh: t('Trao đổi với PH về tình hình học tập'),
   sos: t('Trao đổi với PH về Phối hợp SOS'), meeting: t('Trao đổi với PH sau họp'), chuyen_lop: t('Trao đổi với PH về chuyển lớp'),
 };
-export const tenNhomNhac = (d: { group: string; loaiBaoPh?: string | null }): string => TEN_BAO_PH[d.loaiBaoPh as LoaiBaoPh] ?? NHAN_LOAI_VIEC[d.group] ?? d.group;
+/** N493: bốn loại này tách nhóm theo đầu việc chính ("Nhận thông tin · Chuyển lớp"), cùng chữ với danh sách. */
+const NHOM_THEO_DAU: ReadonlySet<string> = new Set(['nhan_tin', 'meeting_xep_lich', 'meeting_ket_qua', 'ban_giao']);
+export const tenNhomNhac = (d: { group: string; loaiBaoPh?: string | null }): string => TEN_BAO_PH[d.loaiBaoPh as LoaiBaoPh]
+  ?? (NHOM_THEO_DAU.has(d.group) && 'tieuDe' in d ? chuTenViec(tenViecDu(d as ViecCoTen)) : NHAN_LOAI_VIEC[d.group] ?? d.group);
 /** Gom một mục theo loại việc: loại có hạn sớm nhất đứng trước, trong loại giữ thứ tự `xepNhacViec`. Không cắt bớt. */
 export function gomNhacViec<T extends DongNhacViec>(ds: readonly T[]): { ten: string; ds: T[] }[] {
   const ra = new Map<string, T[]>();

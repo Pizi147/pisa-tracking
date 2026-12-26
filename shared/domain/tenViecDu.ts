@@ -142,6 +142,25 @@ export const chuTenViec = (x: TenViecDu): string => ghep(x.viec, x.dau) ?? '';
 /** Đủ ba phần thành một chuỗi — `title` khi rê chuột, trình đọc màn hình. */
 export const chuDuTen = (x: TenViecDu): string => ghep(x.viec, x.dau, x.nhat) ?? '';
 
+/** Dòng Đang theo dõi (`GET /my-work/theo-doi`): `tuyen` = dòng một tuyến; `khungTuyen` = việc chính máy tạo của tuyến người xem không mở được. */
+export type DongCoTen = { loai: string; tieuDe: string; studentName?: string | null; classCode?: string | null; tuyen?: { loai: string } | null; khungTuyen?: string; lopCu?: readonly string[]; viec?: ViecCoTen };
+/** Tên ở Đang theo dõi: tuyến đậm + một mẩu ("Vi phạm WL3", "Chuyển lớp → MB BE 09"); việc lẻ cùng chữ với danh sách. Tên người dùng đặt lại (N167) không khớp mẫu của máy → giữ nguyên chữ. */
+export function tenTheoDoi(d: DongCoTen): TenViecDu {
+  if (d.viec) return tenViecDu(d.viec);
+  const [dau, ...sau] = d.tieuDe.split(' · ').filter((x) => x !== d.studentName && x !== d.classCode), con = sau.join(' · ');
+  const tuyen = (d.tuyen || d.khungTuyen) && /^(Vi phạm|Phối hợp SOS|Chuyển lớp|Đổi GV)$/.test(dau);
+  if (tuyen) return { viec: '', dau: dich(dau), nhat: dau === 'Vi phạm' ? dich(bacNgan(con)) || null : dau === 'Phối hợp SOS' ? cacMt(con) : dau === 'Chuyển lớp' ? /→ [^·]+/.exec(con)?.[0].trim() ?? null : null };
+  const it = (group: string, o: Partial<ViecCoTen> = {}): TenViecDu => tenViecDu({ key: `${d.loai}:`, group, tieuDe: d.tieuDe, studentName: d.studentName, classCode: d.classCode, ...o });
+  if (dau === 'Trao đổi với PH bổ sung') return it('bao_ph_yt', { contextLabel: 'Vi phạm · bổ sung' });
+  if (dau === 'Trao đổi với PH' && d.loai !== 'van_hanh') return it(sau[0] === 'Meeting CX/GĐCN' ? 'phoi_hop_tvv' : 'bao_ph_yt', { contextLabel: con });
+  if (d.loai === 'nhan_tin' && dau === 'Nhận thông tin') return it('nhan_tin', { phu: sau[0], lopCu: d.lopCu });
+  if (d.loai === 'meeting') for (const viPham of [true, false]) for (const phan of ['xep_lich', 'ket_qua'] as const)
+    if (dau === tenHop(phan, viPham)) return { viec: dich(dau), dau: viPham ? t('Vi phạm') : 'SOS', nhat: null };
+  if (d.loai === 'tra_lai' && /^(Vi phạm|Lần xử lý) bị trả lại$/.test(dau)) return it('yt_tra_lai');
+  if (dau === 'Tình hình học tập') return it('yt_hoi_tinh_hinh');
+  return { viec: [dau, ...sau].filter(Boolean).map((x) => dich(x)).join(' · '), dau: null, nhat: null };
+}
+
 /** Dòng "n HV": phần nào mọi HV giống hệt mới giữ. Số đếm của từng HV ("3 vi phạm", "0/2", "2 nội dung") không lên dòng nhóm — đứng cạnh "n HV" dễ đọc thành tổng (N409). */
 export function tenViecNhom(ds: readonly TenViecDu[]): TenViecDu {
   if (ds.length < 2) return ds[0] ?? { viec: '', dau: null, nhat: null };

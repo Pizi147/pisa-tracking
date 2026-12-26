@@ -1088,6 +1088,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     gomBaoPhTheoEm(giao);   // N223: mỗi em một việc Trao đổi với PH
     ganTenNguoi(giao, p.userId, f.kemVai);
     ganKhan(giao);   // KHAN (N84)
+    for (const it of giao) { const ten = tenNganViec(it); if (ten) it.ten ??= ten; }   // N493: người chỉ có việc được giao (BPXL) đọc cùng tên với CX, GĐCN
     const dong = dungDong(giao);
     const groups = [...new Set(giao.map((i) => i.group))].map((g) => {
       const list = giao.filter((i) => i.group === g);

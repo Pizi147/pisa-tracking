@@ -8,8 +8,8 @@ import { mondayOfDate } from './week.ts';
  * `vai` đứng trước tên ("TVV Lan"); `nguoi` thêm GV bộ môn ở dòng Bàn giao ("GV Lan"); `han` = ngày ISO.
  */
 export type ViecSeGiao = { viec: string; vai: string; nguoi: string[]; han: string };
-/** N401 ⑧: tên việc BPXL nhận thông tin, một chỗ cho hộp báo giao việc, chuông và tiêu đề việc — đúng tên ở Công việc (nhóm "Chuyển lớp"). */
-export const TEN_VIEC_NHAN_TIN = { chuyen_lop: 'Chuyển lớp', doi_gv: 'Chuyển lớp · Đổi GV' } as const;
+/** N401 ⑧, N493: tên việc BPXL nhận thông tin, một chỗ cho hộp báo giao việc, chuông và tiêu đề việc — cùng chữ với danh sách Công việc (`tenViecDu`). */
+export const TEN_VIEC_NHAN_TIN = { chuyen_lop: 'Nhận thông tin · Chuyển lớp', doi_gv: 'Nhận thông tin · Đổi GV' } as const;
 
 /** Nhiều HV / nhiều thao tác → một bảng: cùng việc + vai + hạn là một dòng, tên không lặp. Số việc ghi ở tiêu đề hộp = số dòng. */
 export function gopViecSeGiao(ds: readonly ViecSeGiao[]): ViecSeGiao[] {

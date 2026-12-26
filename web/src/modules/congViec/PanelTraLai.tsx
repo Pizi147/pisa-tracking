@@ -79,7 +79,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   /* N244: ảnh Ghi chú GVCN — lần xử lý đã có (ô chỉ hiện khi lần đã thực hiện): ảnh tải ngay vào lần, chữ lưu khi Gửi lại. */
   const anhGhiChu = useAnhO({ ownerType: 'discipline_measure', ownerId: lan?.status === 'done' ? lan.id : null, khoi: 'noi_dung', tenO: t('Ghi chú GVCN') });
 
-  const tieuDe = caLan && d ? t('Lần xử lý bị trả lại') : t('Vi phạm bị trả lại');
+  const tieuDe = caLan && d ? t('Lần xử lý bị trả lại') : t('Sửa vi phạm');
   /* TUYEN-1: hạn chỉ ở khối Phụ trách · Hạn (đầu panel không lặp ngày; còn chip khi khối không tải được). */
   const dau = dauViec({ han: d && d.trangThai === 'mo' && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={d.han} gio={d.gio} /> : null, em: d ? { id: d.studentId, ten: d.tenEm } : null, lop,
     ngCanh: caLan && d?.nhanXuLy ? <ChipBacNho nhan={bacDu(d.nhanXuLy)} /> : d?.lanXuLy ? <ChipBacNho nhan={bacDu(d.lanXuLy.nhan)} /> : null });

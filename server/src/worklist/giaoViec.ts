@@ -55,7 +55,7 @@ import { mocNghiepVu } from '../duyet/yeuCau.ts';
 import { tepCuaNhieu, type AttachmentRow } from '../platform/attachments.ts';
 import { LEN_TAY_SQL, VE_CON_SQL, XL_CUA_VI_PHAM, khoaCuaViec, kiemDocTuyen, theoDoiVeCon, viecChinhQuaTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
 import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.ts';
-import { CHA_TUYEN_COT, CON_VC_SQL, EM_VC_SQL, LENH_VC_SQL, TVV_VC_SQL, docTuyenCha, theoDoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
+import { CHA_TUYEN_COT, CON_VC_SQL, EM_VC_SQL, KHUNG_TUYEN_SQL, LENH_VC_SQL, TVV_VC_SQL, docTuyenCha, theoDoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
 import { noiChuyenLopTuyenLe } from './tuyenLe.ts';
 import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh, type NhomTheoDoi } from './theoDoiMacDinh.ts';
 
@@ -392,6 +392,10 @@ export function docViecLo(loai: LoaiKhung, ids: readonly number[]): Map<number, 
 /** N240: tên lớp đích của việc Nhận thông tin — lớp của việc + lớp đích khác của dòng còn trong bảng (việc gộp: "CP FT 150, CP BE 75"). Bí danh việc `v`, lớp `c`. */
 export const LOP_NT_SQL = `c.code || COALESCE(', ' || (SELECT replace(group_concat(DISTINCT c2.code), ',', ', ') FROM viec_nhan_tin_dong d2 JOIN classes c2 ON c2.id = d2.lop_dich_id
     WHERE d2.viec_id = v.id AND d2.lop_dich_id != v.class_id AND COALESCE(d2.mau, '') != 'x'), '')`;
+/** Chi tiết dòng Nhận thông tin (JSON, `v` = viec_nhan_tin): Chuyển lớp {"hv","cu"} · Đổi GV {"mon"}. */
+const CHI_TIET_NT_SQL = `CASE v.loai WHEN 'doi_gv' THEN (SELECT json_object('mon', json_group_array(p.khoa)) FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id WHERE d.viec_id = v.id)
+          ELSE (SELECT json_object('hv', json_group_array(DISTINCT s.full_name), 'cu', json_group_array(DISTINCT (SELECT n_.code FROM classes n_ WHERE n_.id = l.lop_nguon_id))) FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id AND l.trang_thai != 'huy' JOIN students s ON s.id = l.student_id AND s.archived_at IS NULL
+            WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x') END`;
 function docViecNhanTin(id: number): Viec {
   const r = db().prepare(`SELECT v.*, ${LOP_NT_SQL} AS lop_code, c.code AS lop_chinh, xu.full_name AS xong_ten,
       CASE WHEN v.phu_trach_id IS NOT NULL AND ${CON_LAM('v.phu_trach_id')} THEN v.phu_trach_id END AS pt_con
@@ -2686,9 +2690,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
   if (!o.studentId) {
     /* LPB-2a (PTA rà #2292): ô `ten` (NULL ở vế này) mang chi tiết dòng — Chuyển lớp: {"hv","cu"} (lệnh còn hiệu lực, HV không Lưu trữ; tên HV để tìm, mã lớp cũ) · Đổi GV: {"mon"} — cùng câu. */
     const COT_NT = `SELECT 'nhan_tin', v.id, NULL, v.phu_trach_id, v.giao_boi, v.han, v.han_chon, ${LOP_NT_SQL}, NULL, NULL, v.class_id, v.loai,
-        CASE v.loai WHEN 'doi_gv' THEN (SELECT json_object('mon', json_group_array(p.khoa)) FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id WHERE d.viec_id = v.id)
-          ELSE (SELECT json_object('hv', json_group_array(DISTINCT s.full_name), 'cu', json_group_array(DISTINCT (SELECT n_.code FROM classes n_ WHERE n_.id = l.lop_nguon_id))) FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id AND l.trang_thai != 'huy' JOIN students s ON s.id = l.student_id AND s.archived_at IS NULL
-            WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x') END,
+        ${CHI_TIET_NT_SQL},
         CASE v.loai WHEN 'doi_gv' THEN (SELECT COUNT(DISTINCT e.student_id) FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = v.class_id AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')})
           ELSE (SELECT COUNT(*) FROM viec_nhan_tin_dong d LEFT JOIN lenh_chuyen_lop l ON l.id = d.lenh_id LEFT JOIN students s ON s.id = l.student_id   -- RA-2711: bỏ HV Lưu trữ như panel xemNhanTin
           WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x' AND s.archived_at IS NULL) END, v.branch_id, v.tao_luc, NULL, v.nguoi_luat, NULL, NULL, NULL FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id`;
@@ -3028,7 +3030,9 @@ export type DongTheoDoi = { loai: LoaiTheoDoi; refId: number; tieuDe: string; st
   /** N287 ①: việc TÔI giao cho người khác — chip "Đã giao". */ toiGiao?: true;
   /** Theo dõi chỉ vì được giao việc con (`kinVeCon`) → mở khối chỉ đọc qua tuyến `loại:khoá`. */ xem?: string;
   /** N279 ⑥: việc của TÔI đang chờ GVCN sửa (rời Cần làm) — panel mở như việc của tôi (Rút yêu cầu, ghi kết quả), không phải chỉ xem. */ giuCho?: true;
-  /** N298 ⑦: lần xử lý vi phạm của việc (`vi_pham:{id}`; N470: Tình hình học tập của TVV `tinh_hinh:{id}`) — Đang theo dõi gộp các việc cùng lần vào MỘT dòng tuyến (`voiTuyen`). Tên riêng: web dùng `tuyen` cho dòng tuyến. */ xlTuyen?: string };
+  /** N298 ⑦: lần xử lý vi phạm của việc (`vi_pham:{id}`; N470: Tình hình học tập của TVV `tinh_hinh:{id}`) — Đang theo dõi gộp các việc cùng lần vào MỘT dòng tuyến (`voiTuyen`). Tên riêng: web dùng `tuyen` cho dòng tuyến. */ xlTuyen?: string;
+  /** N493: tuyến của việc chính máy tạo (`KHUNG_TUYEN_SQL`) — `voiTuyen` gom dòng vào dòng tuyến đó. */ khungTuyen?: string;
+  /** N493: Nhận thông tin Chuyển lớp — HV và lớp cũ. */ tenHv?: string[]; lopCu?: string[] };
 
 /**
  * Tab "Đang theo dõi" (chỉ gọi khi mở tab, không vào /my-work, không số đếm): việc tôi theo dõi còn mở + xong trong 7 ngày (lọc TRONG câu), chia theo loại,
@@ -3116,6 +3120,8 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
             (${CAY_VH('vh.id')} SELECT COUNT(*) FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')) AS vh_con_mo,
             nt.trang_thai AS nt_tt, COALESCE(nt.han_chon, nt.han) AS nt_han, COALESCE(nt.xong_luc, nt.bo_luc) AS nt_luc, nt.loai AS nt_loai, nt.nguoi_luat AS nt_nl,
             CASE WHEN nt.id IS NOT NULL THEN (SELECT ${LOP_NT_SQL} FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id WHERE v.id = nt.id) END AS nt_lop,   -- N240: tên lớp nhận như panel
+            CASE WHEN nt.loai = 'chuyen_lop' THEN (SELECT ${CHI_TIET_NT_SQL} FROM viec_nhan_tin v WHERE v.id = nt.id) END AS nt_ct,   -- N493: "n HV", lớp cũ như danh sách
+            CASE WHEN vh.id IS NOT NULL THEN ${KHUNG_TUYEN_SQL('vh')} END AS vh_tuyen,
             CASE WHEN nt.id IS NOT NULL THEN (SELECT nlu.full_name FROM users nlu WHERE nlu.id = nt.nguoi_luat) END AS nt_nl_ten,
             COALESCE(b.phu_trach_id, x.phu_trach_id, th.phu_trach_id, mp.phu_trach_id, tl.phu_trach_id, vh.assignee_user_id, nt.phu_trach_id) AS pt, pu.full_name AS pt_ten,
             COALESCE(b.giao_boi, x.giao_boi, th.giao_boi, mp.giao_boi, tl.giao_boi, nt.giao_boi, CASE WHEN vh.assignee_user_id IS NOT NULL AND vh.tuyen_loai IS NULL THEN vh.created_by END) AS giao_boi,   -- N287 ①
@@ -3275,7 +3281,8 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     /* (11) việc tôi đang phụ trách (giao cho tôi / theo luật) nằm ở "Của tôi" — không lặp ở đây. */
     if (r.md !== 2 && (r.pt ? r.pt === p.userId : luatLaToi)) continue;
     if (!r.pt && ptLuat === 'Head chi nhánh') ptIds = nho(`gv2:ql:${r.em_branch ?? 0}`, () => ql(r.em_branch ?? null));
-    const d: DongTheoDoi = { loai, refId: r.ref_id, tieuDe: apTen(tieuDe, tenRieng.get(`${loai}:${r.ref_id}`), r.full_name), studentId: r.sid, studentName: r.full_name, classCode: r.class_code ?? null,
+    const ct = r.nt_ct ? JSON.parse(r.nt_ct) as { hv: string[]; cu: (string | null)[] } : null;
+    const d: DongTheoDoi = { ...(ct ? { tenHv: ct.hv, lopCu: ct.cu.filter((x): x is string => !!x).sort() } : {}), ...(r.vh_tuyen ? { khungTuyen: r.vh_tuyen as string } : {}), loai, refId: r.ref_id, tieuDe: apTen(tieuDe, tenRieng.get(`${loai}:${r.ref_id}`), r.full_name), studentId: r.sid, studentName: r.full_name, classCode: r.class_code ?? null,
       phuTrach: r.pt ? r.pt_ten ?? null : ptLuat, ...hanGio(loai, r.ref_id, han, tt === 'mo' && !(loai === 'bao_ph' && r.b_cho)), trangThai: tt, nhanTrangThai: nhan, xongLuc: tt === 'mo' ? null : luc, cn: r.em_branch ?? r.vh_cn ?? r.nt_cn ?? r.mp_cn ?? null, ...(r.khan && tt === 'mo' ? { khan: true } : {}), ...(r.giao_boi === p.userId || r.giao_lai === p.userId ? { toiGiao: true as const } : {}), ...(r.md === 2 ? { giuCho: true as const } : r.xl_tuyen ? { xlTuyen: `vi_pham:${r.xl_tuyen}` } : loai === 'tinh_hinh' && r.tvv === p.userId ? { xlTuyen: `tinh_hinh:${r.ref_id}` } : {}) };   // N470: TVV thường là người hỏi → đã có dòng tuyến, gom một dòng
       che(d, r);
     /* N301: nhiều nhắc nhở của một HV = MỘT việc → một dòng: việc mở gộp như `gomBaoPhTheoEm` (nội dung chờ GV sửa đứng sau, hạn sớm nhất), việc đã báo mỗi ngày báo một dòng
@@ -3298,7 +3305,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
      theo dõi (T1). Việc con + lần theo dõi cuối của tôi đọc CÙNG câu (0 câu thêm khi có việc chính). ponytail: tính mọi việc chính của chi nhánh (dựng tuyến một lô) — số việc chính mở lớn thì lọc ứng viên theo vai trước. */
   const vcCo = new Set(rows.filter((r) => r.loai === 'van_hanh').map((r) => r.ref_id as number));
   const cnToi = p.grants.some((g) => g.branchId === null) ? null : JSON.stringify([...new Set(p.grants.map((g) => g.branchId))]);
-  const vc = (db().prepare(`SELECT t.id, t.title, t.tuyen_loai, t.tuyen_khoa, t.branch_id, t.class_id, t.assignee_user_id, t.progress, t.due_date, t.updated_at, u.full_name AS pt_ten,
+  const vc = (db().prepare(`SELECT t.id, t.title, t.tuyen_loai, t.tuyen_khoa, t.branch_id, t.class_id, t.assignee_user_id, t.progress, t.due_date, t.updated_at, u.full_name AS pt_ten, ${KHUNG_TUYEN_SQL('t')} AS khung_tuyen,
         (${CAY_VH('t.id')} SELECT COUNT(*) FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')) AS con_mo, ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop, ${TVV_VC_SQL('t')} AS tvv_hv, ${EM_VC_SQL('t')} AS vh_em,
         (SELECT x.moi IS NULL FROM viec_giao_lan x WHERE x.loai = 'van_hanh' AND x.ref_id = t.id AND x.truong = 'theo_doi' AND (x.cu = ?3 OR x.moi = ?3) ORDER BY x.id DESC LIMIT 1) AS da_bo
       FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id
@@ -3310,7 +3317,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     if (t.assignee_user_id !== p.userId && !mdVc.get(t.id)?.some((x) => x.u === p.userId)) continue;
     const tt: 'mo' | 'xong' | 'bo' = t.progress === 'done' ? 'xong' : t.progress === 'stopped' ? 'bo' : 'mo';
     const [ten, lop] = (t.vh_em ? JSON.parse(t.vh_em) : [null, null]) as [string | null, string | null];
-    const d: DongTheoDoi = { loai: 'van_hanh', refId: t.id, tieuDe: t.title, studentId: null, studentName: ten, classCode: lop,
+    const d: DongTheoDoi = { ...(t.khung_tuyen ? { khungTuyen: t.khung_tuyen as string } : {}), loai: 'van_hanh', refId: t.id, tieuDe: t.title, studentId: null, studentName: ten, classCode: lop,
       phuTrach: t.pt_ten ?? 'Chưa giao', ...hanGio('van_hanh', t.id, t.due_date ?? null, tt === 'mo'), trangThai: tt,
       nhanTrangThai: nhanTienDoVh(t.progress, TASK_PROGRESS_LABEL[t.progress as TaskProgress] ?? t.progress, t.con_mo ?? 0), xongLuc: tt === 'mo' ? null : t.updated_at ?? null, cn: t.branch_id ?? null };
     const g = theoLoai.get('van_hanh') ?? theoLoai.set('van_hanh', { mo: [], vuaXong: [] }).get('van_hanh')!;

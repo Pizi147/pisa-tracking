@@ -560,7 +560,7 @@ export async function runPrDot13Tests(t: any) {
       else if (v.loai === 'gvbm' && v.emIds.includes(sid)) ra.set(`bgm${v.userId}`, { viec: 'Bàn giao', nguoi: `GV ${ten(v.userId)}`, han: hanBg.mon });
     for (const v of all("SELECT * FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo' AND lenh_chuyen_id IS NOT NULL", sid)) ra.set(`ph${v.id}`, { viec: 'Trao đổi với PH', nguoi: ten(v.phu_trach_id ?? bph.nguoiGiuBaoPh(sid, v.nguoi_luat)[0])!, han: v.han_chon ?? v.han });
     for (const v of all(`SELECT v.*, d.lop_dich_id dich FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id JOIN lenh_chuyen_lop l ON l.id = d.lenh_id
-      WHERE l.student_id = ? AND v.trang_thai = 'mo' AND COALESCE(d.mau, '') NOT IN ('x', 'huy', 'ngay', 'tat')`, sid)) ra.set(`nt${v.id}:${v.dich}`, { viec: 'Chuyển lớp', nguoi: ten(v.phu_trach_id ?? v.nguoi_luat)!, han: v.han_chon ?? v.han });
+      WHERE l.student_id = ? AND v.trang_thai = 'mo' AND COALESCE(d.mau, '') NOT IN ('x', 'huy', 'ngay', 'tat')`, sid)) ra.set(`nt${v.id}:${v.dich}`, { viec: 'Nhận thông tin · Chuyển lớp', nguoi: ten(v.phu_trach_id ?? v.nguoi_luat)!, han: v.han_chon ?? v.han });
     xoaNho();
     return ra;
   };
@@ -588,7 +588,7 @@ export async function runPrDot13Tests(t: any) {
   };
   const emLop = (lop: number, n = 1) => all(`SELECT e.student_id id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.archived_at IS NULL
     AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id AND l.trang_thai = 'cho') ORDER BY e.student_id LIMIT ?`, lop, n).map((r) => r.id as number);
-  const BA = ['Bàn giao', 'Trao đổi với PH', 'Chuyển lớp'];
+  const BA = ['Bàn giao', 'Trao đổi với PH', 'Nhận thông tin · Chuyển lớp'];
 
   for (const [tu, den] of [['MB FT 101', 'MB FT 102'], ['MB BE 03', 'MB BE 04'], ['MB BE 03', 'MB FT 101'], ['MB FT 102', 'MB BE 04']] as const) {
     check(`N367 · Chuyển lớp ${tu} → ${den}: việc trong hộp = việc thật sinh ra (tên, người, hạn), từ tuần sau và Ngay hôm nay`, () => {
@@ -606,7 +606,7 @@ export async function runPrDot13Tests(t: any) {
     const x0 = llt.xemChuyenLop(P.mbManager, sid, ld), T = x0.tuanChon as string[];
     const lenhId = () => one("SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'", sid).id as number;
     thu(() => { chuyen(P.mbManager, sid, ld, T[0], true); soChuyen('đổi tuần', sid, L, ld, 2, []); })();
-    thu(() => { chuyen(P.mbManager, sid, ld, T[0], true); soChuyen('đổi lớp', sid, L, ld2, 2, ['Chuyển lớp']); })();
+    thu(() => { chuyen(P.mbManager, sid, ld, T[0], true); soChuyen('đổi lớp', sid, L, ld2, 2, ['Nhận thông tin · Chuyển lớp']); })();
     thu(() => { chuyen(P.mbManager, sid, ld, T[0], false); soChuyen('bật lại', sid, L, ld, 1, BA); })();
     thu(() => { chuyen(P.mbManager, sid, ld, T[0], true); chuyen(P.mbManager, sid, ld, T[0], false); soChuyen('tắt rồi bật', sid, L, ld, 2, BA); })();
     thu(() => { chuyen(P.mbManager, sid2, ld, T[0], true); soChuyen('vào việc đang mở', sid, L, ld, 3, BA); })();
@@ -803,7 +803,7 @@ export async function runPrDot13Tests(t: any) {
     assert(JSON.stringify(hai.map((x: any) => x.nguoi)) === '[["N1","GVCN N5","Head H"],["X","Y"]]', JSON.stringify(hai));
     const cu = { ...goc, cotMo: { nguoiCuViec: 7, veLai: false } };
     assert(v([{ ...goc, giao: false }]).length === 0 && v([{ ...cu, giao: false }]).length === 0 && v([{ ...cu, bpxl: null }]).length === 0, 'bỏ tích vẫn kể việc');
-    assert(v([cu]).map((x: any) => `${x.viec} ${x.nguoi}`).join() === 'Chuyển lớp · Đổi GV X', `việc cũ còn mở: chỉ BPXL nhận việc · ${JSON.stringify(v([cu]))}`);
+    assert(v([cu]).map((x: any) => `${x.viec} ${x.nguoi}`).join() === 'Nhận thông tin · Đổi GV X', `việc cũ còn mở: chỉ BPXL nhận việc · ${JSON.stringify(v([cu]))}`);
     /* N430 (chủ SP 24/12): BPXL theo ngày lưu, không theo tuần GV mới dạy; Bàn giao giữ N333. */
     assert(JSON.stringify(v([goc], sau).map((x: any) => x.han)) === JSON.stringify([addDays(sau, -1), dm.hanChuNhat(TODAY)]) && hai[0].han === dm.hanViecBanGiaoGv(TODAY, TODAY) && hai[1].han === dm.hanChuNhat(TODAY), 'hạn khác hàm máy chủ');
     const c = (ngayNay: boolean) => JSON.stringify(dm.casePaLuuPc([goc, goc], [{ nguoi: 2, soCase: 1, soPa: 0 }], ngayNay).map((x: any) => [x.loai, x.ai, x.soCase, x.soPa]));   // Đợt 25b b10: "nhận" = số ở tin nhận lớp; Case GV cũ thả ra thì chờ nhận

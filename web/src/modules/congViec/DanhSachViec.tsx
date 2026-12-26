@@ -612,7 +612,7 @@ function kyNangO(it: WorkItem, diem: ReturnType<typeof dongDiem>): readonly stri
 }
 const LA_TUAN = new RegExp(`^${MA_TUAN.source}$`);
 /** `children`: phần thêm cuối ô (người chấm ▾ của dòng Chấm Test). Mã tuần chữ số mờ; dòng chỉ còn mã tuần (mục Chấm Test) thì danh sách hẹp vẫn giữ. */
-function OViec({ ten, kn, children }: { ten: TenViecDu; kn: readonly string[]; children?: ReactNode }) {
+export function OViec({ ten, kn, children }: { ten: TenViecDu; kn: readonly string[]; children?: ReactNode }) {
   const chiTuan = !ten.viec && !!ten.dau && LA_TUAN.test(ten.dau);
   return (
     <span className="cv-kt">

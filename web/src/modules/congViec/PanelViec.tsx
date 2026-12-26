@@ -12,7 +12,7 @@ import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { duongHoSoHocVien, khoaGopCua } from '@shared/domain/index.ts';
+import { duongHoSoHocVien, khoaGopCua, tenViecDu } from '@shared/domain/index.ts';
 import { XemCaseViec, useXem } from '../../lib/quayLai.ts';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { chonNguoi, phuGv } from '../classes/ClassCreatePanel.tsx';
@@ -348,11 +348,11 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLa
             onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
         }
         return <StudentPlanPanel key={it.key} cycleId={it.cycleId} studentName={it.studentName} ratio={false} onClose={onDong} onDone={doi} onTiep={onTiep}
-          tieuDe={it.key.startsWith('mt-thi:') ? t('MT sau ngày thi') : undefined} />;
+          tieuDe={tenViecDu(it).viec} />;
       }
       /* Sửa N287 (Đợt 3): người được giao không xem được HV (ngoài chi nhánh) — Lịch MT của lộ trình, không mở Sửa thông tin HV.
          Đợt 7 · Việc 1: Xếp lại MT trùng tuần / Xếp lại lịch — Lịch MT tại chỗ cho mọi người (trước: đổi trang sang hồ sơ HV); người theo dõi thấy chỉ xem (`canPlanWeek`). */
-      if ((it.ngoaiHv || it.key.startsWith('mt-trung:') || it.key.startsWith('xep-lai-vang:')) && it.cycleId) return <StudentPlanPanel key={it.key} cycleId={it.cycleId} studentName={it.studentName} ratio={false} onClose={onDong} onDone={doi} onTiep={onTiep} />;
+      if ((it.ngoaiHv || it.key.startsWith('mt-trung:') || it.key.startsWith('xep-lai-vang:')) && it.cycleId) return <StudentPlanPanel key={it.key} cycleId={it.cycleId} studentName={it.studentName} ratio={false} onClose={onDong} onDone={doi} onTiep={onTiep} tieuDe={tenViecDu(it).viec} />;
       return <SuaThongTinMotEm key={it.key} studentId={it.studentId!} studentName={it.studentName} lop={lop} onClose={onDong} onDone={doi} />;
     case 'bo_sung_ho_so':
       return <PanelBoSungHoSo key={it.key} emIds={it.emIds ?? []} lop={(id) => it.emBoSung?.find((e) => e.id === id)?.lop ?? lop}
