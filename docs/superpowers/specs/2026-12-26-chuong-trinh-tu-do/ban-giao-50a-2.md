@@ -89,3 +89,42 @@ Phép cũ sửa theo mã mới, hành vi giữ nguyên: `thanhPhanChung` GD-17b,
 ## 9. Check
 
 `npm run check` đầy đủ trên `3d0c30b6a` (đã gộp `origin/main` `e657056`; sau đó chỉ thêm tệp bàn giao này): EXIT 0, `CHECK ĐẠT`, `TẤT CẢ 10020 KIỂM TRA ĐỀU ĐẠT`, `TỐC ĐỘ: 98 KIỂM TRA ĐỀU ĐẠT`, chín bước `kiem-*` và `tsc` web đạt. `sqld` không có trên máy cloud nên các ca Hrana chưa chạy.
+
+## 10. Sau khi PTA rà (26/12)
+
+Rà mã, rồi mở app dữ liệu mẫu bằng Admin, Head, GVCN, GV môn, TVV, BPXL, CX. Ba chương trình thử: Ôn vào 10 (Toán, Văn, Anh), một chương trình có môn tên "Văn/Sử & Địa", "50% Lý #1?", và một chương trình 0 môn.
+
+### Lỗi đã sửa (nặng trước)
+
+| Lỗi | Sửa ở | Phép kiểm |
+|---|---|---|
+| Cột Vi phạm và lọc "Có vi phạm" đếm cả nhắc nhở và vi phạm đã rút | `classes.ts` | 50a-10, đỏ trước |
+| Lịch Test, khối Quá hạn chấm: hai bài "Test" của một lớp bị cộng chung ("Test · 9 HV" ở lớp 8 HV). Nay ghi kèm tuần, mỗi bài một số | `khungLichTest.ts` | 50a-10, đỏ trước |
+| Công việc: chip ghi mã thô "m:Văn"; bài "Test" ghi "Checkpoint"; tên môn nhiều chữ vỡ thành nhiều chip; "Đạt từ 0 %"; panel Theo dõi báo cáo không mở được ô môn tự đặt | `congViec/**`, commit riêng | 50a-10 |
+| Hồ sơ HV có bài: còn hàng Overall (khung không có); Case và Tiến độ bị lọc theo một môn, HV có Case môn khác thì không thấy | `StudentDetailPage.tsx`, `oDiem.tsx`, `KhungThiThat.tsx` | 50a-10, đỏ trước |
+| Hàng GV đầu lớp xếp môn theo chữ cái ("Anh, Văn"), không theo thứ tự Quản trị xếp | `classes.ts` | 50a-10, đỏ trước |
+| Cột Kết quả ở lưới nhúng cắt chữ "còn Anh chưa chấm · quá hạn" | `LuoiThuong.tsx` | ảnh |
+| Nhật ký ghi năm bốn số "14/09/2026" (K7) | `nhatKyQuanTri.ts` | 50a-10 |
+| Lệch khung: giãn dòng panel Chương trình mới; Tạo lớp thừa chữ "Không có Test"; nút ⋯ không sát mép phải | `CatalogAdmin`, `ClassCreatePanel`, `BangDiemLopThuong` | 50a-10, ảnh |
+
+`PanelTraLai.tsx:340` không cần sửa: web đã nhận bộ môn từ phiên đăng nhập (`datNguonBoMon`), `monViPham(ct)` trả đúng môn tự đặt.
+
+### Lớp cũ
+
+So với bản trước nhánh, cùng dữ liệu: API của lớp FT, FOU, BE, PET, hồ sơ HV, Kế hoạch Test, Lịch Test khác 0. 15 trong 18 ảnh trùng từng điểm ảnh; 2 ảnh lệch vài điểm ở viền, mắt không thấy; ảnh còn lại là bảng Chương trình (đổi chủ ý).
+
+### Còn khác khung, giữ
+
+Hàng bảng HV thấp hơn khung vài px, nút › mở hàng, mũi tên xếp cột, Chọn nhiều, Lớp trước / sau, Xếp lịch: thành phần chung hoặc thao tác cũ. Độ dài và Môn của Pre FOU là chữ thường khi không sửa được. Chương trình xếp theo mã. Khung chỉ vẽ lúc chưa có bài; lúc có bài không có khung để so.
+
+### [XM]
+
+1. HV chỉ học một môn vẫn phải có báo cáo tháng đủ mọi môn: chỉ FT lọc theo môn đăng ký, mọi lớp thường đang vậy. Chương trình môn tự đặt gặp nhiều hơn. Đề xuất: lọc theo môn đăng ký ở lớp không có Test.
+2. Tên môn có "/" hoặc "%": máy dev chạy đủ (nhập điểm, huỷ, khôi phục, vắng). Trên Netlify chưa kiểm được, đường dẫn API có thể bị giải mã trước. Đề xuất: không cho hai dấu này trong tên môn.
+3. Bản Anh: giá trị trong Nhật ký quản trị còn tiếng Việt ("Không có Test", "10 tuần"), có sẵn từ trước với "Có".
+
+### Đã chạy
+
+`tsc` máy chủ và web; 147 tệp phép có nhắc tới tệp vừa sửa (gồm `prDot50a`, `prEn`), chia bốn lượt, đều đạt; chín `kiem-*` không cần app đạt. `kiem-chong-cat`, `kiem-o-soan`, `kiem-t8-cong-viec`, `kiem-tran-chu` thiếu gói `playwright` nên chưa chạy. `kiem.mjs`: các mục "phải sửa" đều ở dòng có sẵn. Chưa chạy `npm run check` đầy đủ. Panel Theo dõi báo cáo với môn tự đặt chưa mở được trên màn (dữ liệu mẫu không có đợt tháng ở Admin).
+
+Ảnh: scratchpad của phiên PTA, `50a2-ra/anh/` (cặp web | khung `cap-1` đến `cap-5`, mỗi màn 1440 tối, 1440 sáng, 1280 tối). Không commit.
