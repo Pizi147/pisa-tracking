@@ -195,7 +195,8 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     ['+ Công việc', /\+ Công việc(?! con)/],
     /* CHU-THI (Rulebook §21.4 T6, 21/10): "Bỏ khỏi đợt" là tên nút bỏ kỹ năng khỏi đợt — gỡ khỏi danh sách cấm của bảng 01/10. */
     ['Dời lịch / Lùi lịch', /Lùi lịch thi|Dời lịch một kỹ năng|Đổi tuần thi kỹ năng|Ghi vắng thi|Huỷ lượt (MT|Test)/],
-    ['Tiếp tục theo dõi / Hoàn thành case', /Tiếp tục theo dõi|Hoàn thành case/],
+    /* Đợt 39b (khung v75, N494): "Tiếp tục theo dõi" là tên lựa chọn ở kết quả cuối của PA — gỡ khỏi danh sách cấm. */
+    ['Hoàn thành case', /Hoàn thành case/],
     /* PR-PA (§8, mockup pa-dong-bo §7): nút lưu panel Kết quả là "Lưu kết quả" — bỏ khỏi danh sách cấm (D-047 cũ). */
     ['Chọn tuần…', /Chọn tuần…|Tuần khác…|xoá điểm/],
   ], KY_THUAT);

@@ -559,6 +559,20 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     casesMod.suaKetQua(y.gvA, lanGhiCua(y.a.id), { outcome: 'partial', note: '', observedOn: TODAY, soBuoi: 1, ketThucVang: true, decisionNote: 'HV nghỉ hẳn từ tuần này', miniTest: { khongLam: 'HV nghỉ hẳn từ tuần này' } });
     assert((conn.prepare('SELECT khong_lam k FROM mini_test WHERE id = ?').get(y.mt.id) as any).k === 'HV nghỉ hẳn từ tuần này', 'sửa lần ghi cũ: giữ Không làm');
   });
+  check('39b-7a · sửa điểm Mini Test (dưới mức sang đạt, đạt sang dưới mức) rồi hoàn tác: Mini Test, Case và PA cả bộ, thẻ, chuông về như trước', () => {
+    for (const [dau, sau] of [[13, 18], [13, 15], [18, 13]]) {
+      const x = haiGv();
+      const mini = (dung: number) => ({ outcome: 'improved', note: 'HV làm bài tốt hơn hẳn', observedOn: TODAY, soBuoi: conLai(x.a.id), miniTest: { dung, tong: 20, ngay: TODAY } });
+      casesMod.updateResult(x.gvA, x.a.id, mini(dau));
+      const anh = () => Object.fromEntries(['sos_cases', 'case_interventions', 'case_followups', 'case_followup_buoi', 'case_intervention_revisions', 'case_milestones', 'case_issues', 'sos_case_history', 'mini_test', 'yeu_cau_duyet', 'journey_events', 'notifications']
+        .map((b) => [b, (conn.prepare(`SELECT * FROM ${b}`).all() as any[]).map((r) => JSON.stringify({ ...r, updated_at: undefined })).sort().join('\n')]));
+      const truoc: any = anh(), khac = () => { const n: any = anh(); return Object.keys(truoc).filter((k) => truoc[k] !== n[k]); };
+      casesMod.suaKetQua(x.gvA, lanGhiCua(x.a.id), { ...mini(sau), soBuoi: 1 });
+      assert(khac().includes('mini_test'), 'tiền đề: điểm đổi');
+      casesMod.hoanTacSuaKetQua(x.gvA, x.a.id);
+      assert(!khac().length, `${dau} → ${sau}: ${khac()}`);
+    }
+  });
   check('D11-37 · migrate: lần ghi cũ có Mini Test được đánh dấu một dòng mỗi bộ; chạy lại không đổi', () => {
     const x = haiGv();
     ghiCuoi(x.gvA, x.a.id, { tyLe: 80, ngay: TODAY });

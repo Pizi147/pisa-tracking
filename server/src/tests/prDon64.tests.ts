@@ -146,7 +146,7 @@ export async function runPrDon64Tests(t: { check: any; assert: any; conn: any; P
 
   check('PR-64 (K5) · Hoàn thành Case có "✓ Đã hoàn thành Case · Hoàn tác" tại Kết luận; lưu kết quả + hoàn thành Case cùng lần bấm cũng Hoàn tác được', thu(() => {
     const { caseId, ivId } = caseMotPa();
-    xoaNho(); const ct = cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
+    xoaNho(); const ct = cases.updateResult(P.mbManager, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
     const f = (ct.followups ?? []).find((x: any) => x.interventionId === ivId);
     xoaNho(); cases.closeCaseOutcome(P.lrTeacher, caseId, { outcome: 'much_better', note: 'HV nghe số đúng hết' });
     xoaNho(); cases.moLaiCase(P.lrTeacher, caseId, { hoanTac: true });
@@ -156,6 +156,6 @@ export async function runPrDon64Tests(t: { check: any; assert: any; conn: any; P
     const tt = doc('web/src/modules/cases/ThaoTacCase.tsx'), cp = doc('web/src/modules/cases/CasePanel.tsx'), cn = doc('web/src/modules/cases/CapNhatTuan.tsx');
     assert(/onSaved\(\{ chu: t\('Đã hoàn thành Case'\), hoanTac:/.test(tt) && !/toast\.hoanTac\(t\('Đã hoàn thành Case'\)/.test(tt), 'form Hoàn thành Case trả Hoàn tác cho nơi gọi, không toast');
     assert(/\{vuaHt && <DaiVuaDoi/.test(cp) && /setVuaHt\(x \?\? null\)/.test(cp), 'Kết luận vẽ "✓ … · Hoàn tác"');
-    assert(/if \(moCase\) await api\.post\(`\/cases\/\$\{moCase\}\/mo-lai`, \{ hoanTac: true \}\)/.test(cn) && /const fMoi = sua \? null :/.test(cn), 'ghi kết quả + hoàn thành Case: Hoàn tác mở lại Case rồi đảo lần ghi');
+    assert(/const fMoi = sua \? null :/.test(cn) && /\/hoan-tac`, \{\}\); lamMoi\(true\); \}/.test(cn), 'kết quả cuối kèm kết thúc Case: một lần Hoàn tác đảo cả hai (Đợt 39b)');
   }));
 }

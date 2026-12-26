@@ -1,6 +1,5 @@
 /**
  * PHÉP KIỂM ĐỢT 39g (N506 ý 1, 2 · `DESIGN.md` T6, T7): trỏ vào chữ và nút mở rộng. Thành phần web không chạy được ở đây → đọc mã nguồn.
- * `CHO_39A2_39B2`: tệp 39g chỉ chạm qua CSS chung vì phiên khác đang sửa. Phần của 39a-2 đã xong; còn phần của 39b-2, sửa xong tệp nào thì gỡ tệp đó.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +9,6 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8').replace(/\r\n/g, '\n');
 const boChuThich = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ''));   // giữ số dòng
-const CHO_39A2_39B2 = /modules\/(yThuc\/CaseSosControls|cases\/(CapNhatTuan|CasePanel|FormPa|TaiCho|QuickReport)|fasttrack\/(HopNhapDiemHop|NhanXet)|duyet\/TheYeuCau)/;
 
 export async function runPrDot39gTests(t: YThucTestKit) {
   const { check, assert } = t;
@@ -25,14 +23,13 @@ export async function runPrDot39gTests(t: YThucTestKit) {
     assert(!loi.length, `còn gạch chân lúc đứng yên: ${loi.join(' | ')}`);
   });
 
-  check('D39g-2 · TSX: không lớp `underline` lúc đứng yên; `hover:underline` chỉ còn ở tệp chờ 39a-2, 39b-2', () => {
+  check('D39g-2 · TSX: không lớp `underline` lúc đứng yên; không `hover:underline`', () => {
     const loi: string[] = [];
     for (const f of tep) {
       if (f.endsWith('ui/ChuDinhDang.tsx')) continue;   // nút Gạch chân của ô soạn: chữ người dùng tự gạch
       boChuThich(doc(f)).split('\n').forEach((dong, i) => {
-        const cho = CHO_39A2_39B2.test(f) || f.endsWith('MockDetailPage.tsx');   // 39b-1 cũng sửa tệp này: 39g chỉ đụng hàm MuiMoDong
-        if (/(?<![\w:-])!?underline(?![\w-])/.test(dong) && !cho) loi.push(`${f}:${i + 1} underline`);
-        if (/hover:!?underline/.test(dong) && !cho) loi.push(`${f}:${i + 1} hover:underline`);
+        if (/(?<![\w:-])!?underline(?![\w-])/.test(dong)) loi.push(`${f}:${i + 1} underline`);
+        if (/hover:!?underline/.test(dong)) loi.push(`${f}:${i + 1} hover:underline`);
       });
     }
     assert(!loi.length, `${loi.length} chỗ: ${loi.slice(0, 8).join(' · ')}`);
@@ -68,10 +65,10 @@ export async function runPrDot39gTests(t: YThucTestKit) {
     assert(!/\bMuiTen\b/.test(doc('web/src/modules/students/IntakePanel.tsx') + doc('web/src/modules/cases/SkillBoard.tsx')), 'còn MuiTen riêng');
   });
 
-  check('D39g-6 · mũi mở nội dung bên dưới không còn ký tự ▾ ▴ › xoay hay svg xoay tự vẽ (ngoài tệp chờ)', () => {
+  check('D39g-6 · mũi mở nội dung bên dưới không còn ký tự ▾ ▴ › xoay hay svg xoay tự vẽ', () => {
     const loi: string[] = [];
     for (const f of tep) {
-      if (CHO_39A2_39B2.test(f) || f === 'web/src/ui/HangNhom.tsx' || f === 'web/src/ui/BieuTuong.tsx') continue;   // IconGap: mũi của ô chọn, bộ lọc
+      if (f === 'web/src/ui/HangNhom.tsx' || f === 'web/src/ui/BieuTuong.tsx') continue;   // IconGap: mũi của ô chọn, bộ lọc
       const s = boChuThich(doc(f));
       if (/\? '▴' : '▾'/.test(s)) loi.push(`${f}: ▴ ▾`);
       if (/<span aria-hidden className=[^>]*rotate-90[^>]*>›/.test(s)) loi.push(`${f}: › xoay`);

@@ -25,7 +25,7 @@ import { COT_SAU_THI, NGAY_CO_KQ, ngayCoKq } from '../loTrinh/cotSauThi.ts';
 import { HV_TUNG_HOC_SQL, tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { LOAI_BP_SQL, tenHop, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { LOAI_BP_SQL, tenHop, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, tenKhac, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
@@ -549,7 +549,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
   const du = docDuKhiKiem.bat, xongTu = du ? '' : addDaysIso(w.tu, -1), xongDen = du ? '9999' : addDaysIso(w.den, 1);   // mốc giờ UTC: ngày VN `d` bắt đầu từ chiều `d − 1`
   const mucCn = !cns.length ? [] : mucXongCn({ cns, khung: 'ft', tu: hanTu, cuoi: HAN_DOC_DEN, homNay, xong: du ? undefined : { tu: xongTu, den: xongDen, ai: jsAi, khoa: [...lucXong.keys()] } });
   const docKq = () => (!cns.length ? [] : db().prepare(
-    `SELECT f.intervention_id AS iv, MIN(f.observed_on) AS xong, MIN(f.created_at) AS luc_ghi, MIN(f.cycle_due) AS han, f.cycle_no AS ky, iv.kind, iv.nhom_bo_tro, sc.id AS case_id, sc.topic, sc.owner_user_id,
+    `SELECT f.intervention_id AS iv, MIN(f.observed_on) AS xong, MIN(f.created_at) AS luc_ghi, MIN(f.cycle_due) AS han, f.cycle_no AS ky, iv.kind, iv.description, iv.nhom_bo_tro, sc.id AS case_id, sc.topic, sc.owner_user_id,
             sc.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma, COALESCE(l.branch_id, s.branch_id) AS cn_em,
             (SELECT f2.observer_user_id FROM case_followups f2 WHERE f2.intervention_id = f.intervention_id AND f2.cycle_no = f.cycle_no ORDER BY f2.observed_on, f2.id LIMIT 1) AS nguoi_ghi
        FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id JOIN sos_cases sc ON sc.id = f.case_id JOIN students s ON s.id = sc.student_id
@@ -650,7 +650,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
     motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
       classCode: r.ma ?? null, ownerId: nguoi, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`,
       /* v35 a3: Chi tiết như mockup — loại PA (ngắn, không mô tả dài) · kỳ · ô kỹ năng; cột đã đọc, 0 câu thêm. */
-      ten: INTERVENTION_KIND_LABEL[r.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? r.kind, kyNang: kyHieuKyNang(ctCua(r.lop), r.topic ?? ''), contextLabel: r.ky ? `kỳ ${r.ky}` : null, count: null, actionLabel: '',
+      ten: tenKhac(r) ?? INTERVENTION_KIND_LABEL[r.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? r.kind, kyNang: kyHieuKyNang(ctCua(r.lop), r.topic ?? ''), contextLabel: r.ky ? `kỳ ${r.ky}` : null, count: null, actionLabel: '',
       href: duongHoSoHocVien(r.hv, { caseId: r.case_id, paId: r.iv }), caseId: r.case_id, paId: r.iv, ...(thayO.has(i) ? { thayCho: thayO.get(i)! } : {}) }, xong));
   }
   out.push(...motPa.values());

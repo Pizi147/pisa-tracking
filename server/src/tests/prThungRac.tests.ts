@@ -154,7 +154,7 @@ export async function runPrThungRacTests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- rà sâu PTA #700
   const dongCase = (caseId: number, ivId: number) => {
-    cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết', soBuoi: 0 });
+    cases.updateResult(P.mbManager, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết', soBuoi: 0 });
     cases.closeCaseOutcome(QL, caseId, { outcome: 'much_better', note: 'MT3 Listening lên 6.0, không còn sai dạng điền số' });
   };
 

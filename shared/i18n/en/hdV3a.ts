@@ -138,9 +138,9 @@ export const EN_HD_V3A = {
   'Ghi kết quả PA đang mở': 'PA result open',
   'Kết quả một kỳ PA (hoặc Kết quả cuối) của một HV.': 'One PA period result (or the final result) of a student.',
   'Duyệt đổi PA': 'Approve a PA change',
-  'Ghi <b>Tiến triển</b>, <b>Nhận xét</b>; chọn <b>Quyết định</b> (giữ, điều chỉnh, thay PA, kết thúc, cần Head).': 'Fill <b>Progress</b>, <b>Comment</b>; choose a <b>Decision</b> (keep, adjust, replace PA, end, need Head).',
+  'Ghi <b>Tiến triển</b>, <b>Nhận xét</b>; chọn <b>Quyết định</b> (Tiếp tục hoặc Điều chỉnh; lần cuối: Kết thúc Case hoặc Tiếp tục theo dõi).': 'Fill <b>Progress</b>, <b>Comment</b>; choose a <b>Decision</b> (Continue or Adjust; final result: End Case or Keep following).',
   '<b>Lưu nháp</b>: ghi tạm sau từng buổi, chưa chốt, không đổi hạn.': '<b>Save draft</b>: jot notes after each lesson, not final, due date unchanged.',
-  'Nút lưu ở chân là chốt — không Hoàn tác; cần đổi: <b>Sửa kết quả</b> ở thẻ PA.': 'The save button in the footer is final — no Undo; to change: <b>Edit result</b> on the PA card.',
+  'Lưu nhầm: <b>Hoàn tác</b> ngay; đổi sau: <b>Sửa kết quả</b> ở thẻ PA, cũng hoàn tác được.': 'Saved by mistake: <b>Undo</b> right away; to change later: <b>Edit result</b> on the PA card, which can be undone too.',
   'Phối hợp SOS đang mở': 'SOS coordination open',
   'Việc phối hợp theo mức SOS của các HV một lớp.': 'Coordination steps for the SOS level of a class’s students.',
   'việc của GĐCN / CX': "branch director / CX's task",   // N164 ③

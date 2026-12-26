@@ -5,10 +5,10 @@
 import { dsLoi, type LoiTruong } from './loiForm.ts';
 import { nguoiThanhPayload, nguoiThieu, type NguoiChon } from './nguoiThucHien.ts';
 import type { DongBai } from './baiLam.ts';
-import { MAU_NOI_DUNG_PA, chuThat } from './mauNhan.ts';
+import { MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, type Mau } from './mauNhan.ts';
 import { kiemTenPa, moTaPa, tenKhac } from './khac.ts';
 import { TRAN_CHU, TRAN_CHU_DAI } from './nhanXet.ts';
-import { CHU_TOI_THIEU_CASE, INTERVENTION_KIND_LABEL, mucPaCua } from './cases.ts';
+import { CHU_TOI_THIEU_CASE, INTERVENTION_KIND_LABEL, isProposalKind, mucPaCua } from './cases.ts';
 import { kyGhiKetQua, ngayTheoGioVN } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { addDaysIso } from './sos.ts';
@@ -95,7 +95,7 @@ export function demSauKetQua(daDay: number, tong: number, tuan: string) {
 export type PaKetQua = { kind: string; soBuoi?: number | null; cu?: boolean };
 export const coSoBuoiKy = (pa: PaKetQua): boolean => pa.soBuoi != null || (pa.kind === 'tutor' ? !pa.cu : pa.kind !== 'self_study' && coSoBuoi(pa.kind));
 /**
- * OV-13b (mockup OV-13 §1): GHI NHANH trên dòng (Tiến triển + Nhận xét, Giữ nguyên) — chỉ PA không đếm buổi, không phải lần ghi cuối, không Mini Test.
+ * OV-13b (mockup OV-13 §1): GHI NHANH trên dòng (Tiến triển + Nhận xét, Tiếp tục) — chỉ PA không đếm buổi, không phải lần ghi cuối, không Mini Test.
  * Còn lại (Tutor n buổi, Số buổi kỳ này, Kết quả cuối, Bổ trợ miễn phí) luôn mở panel. Công việc (máy chủ) và Case / panel một em (web) cùng hàm.
  */
 export const ghiNhanhDuoc = (pa: { kind: string; soBuoi?: number | null; lanCuoi?: boolean }): boolean =>
@@ -235,28 +235,6 @@ export function thanKetQuaTuan(pa: PaKetQua, tuan: string, nguoi: NguoiChon | nu
   };
 }
 
-/** Một bản của lần ghi Kết quả PA (đang lưu, hoặc vừa sửa) — phần quyết định "Hoàn tác được không". */
-type BanKetQua = { decision?: unknown; adjust?: unknown; newPlan?: unknown; miniTest?: unknown; deXuatPa?: unknown };
-/** Bản kèm việc ở nơi khác (Điều chỉnh, PA thay, Xin hỗ trợ, Mini Test, đề xuất PA) — gửi lại thân cũ không dựng lại đủ. */
-const kemHeQua = (x: BanKetQua): boolean => ['adjust', 'replace', 'ask_manager'].includes(String(x.decision))
-  || !!x.adjust || !!x.newPlan || !!x.miniTest || !!x.deXuatPa;
-/**
- * Đợt 27 (K5): Hoàn tác một lần SỬA kết quả PA = gửi lại thân này (bản trước khi sửa) vào `POST /followups/:id/sua`.
- * null = không trả lại được trọn vẹn (bản cũ hoặc mới kèm hệ quả, Case đổi trạng thái) → web không đưa nút.
- */
-export function thanHoanTacSua(pa: PaKetQua, cu: BanKetQua & {
-  outcome: string; note: string; remainingIssue: string; decisionNote: string; observedOn: string; completedOn: string | null; soBuoi: number | null;
-  buoiDuKien?: number | null; buoi?: BuoiTutor[]; nguoiDay: { userId: number | null; ten: string } | null; ketThucVang?: boolean; bai?: DongBai[];
-}, moi: BanKetQua, caseDoi: boolean) {
-  if (caseDoi || kemHeQua(cu) || kemHeQua(moi)) return null;
-  return {
-    decision: cu.decision ?? undefined, outcome: cu.outcome, note: cu.note, observedOn: cu.observedOn, completedOn: cu.completedOn ?? undefined,
-    remainingIssue: cu.remainingIssue || undefined, decisionNote: cu.decisionNote || undefined, bai: cu.bai ?? [], ...(cu.ketThucVang ? { ketThucVang: true } : {}),
-    ...thanKetQuaTuan(pa, String(cu.soBuoi ?? ''), nguoiCuaPa({ performerUserId: cu.nguoiDay?.userId, performer: cu.nguoiDay?.ten })),
-    ...(canBuoiTutor(pa) ? { buoiDuKien: cu.buoiDuKien ?? null, buoi: cu.buoi ?? [] } : {}),
-  };
-}
-
 // ------------------------------------------------------------------ form PA (web: FormPa — Thêm · Sửa · Thay · Xác nhận PA)
 
 /** Giá trị form PA. Số buổi giữ dạng chữ người gõ; `ghiRo` = Tên phương án, chỉ với PA "Khác" (`description` khi đó là phần mô tả sau tên). */
@@ -332,6 +310,83 @@ export function thanSuaPa(v: GiaTriPa, goc: GiaTriPa, ngay: { moi: string; cu: s
   return body;
 }
 
+// ------------------------------------------------------------------ Quyết định ở form Kết quả PA (Đợt 39b, khung v75)
+
+/** Lựa chọn trên form. 'dieu_chinh' = đã mở Điều chỉnh mà chưa chọn cách; 'de_xuat' = Thay PA của PA quy chế (Head duyệt, PA cũ chạy tới khi duyệt). */
+export type LuaChonKq = 'tiep_tuc' | 'dieu_chinh' | 'thay' | 'de_xuat' | 'xin_ho_tro' | 'ket_thuc_pa' | 'ket_thuc_case' | 'theo_doi';
+export type FormKetQua = {
+  /** '' = chưa chọn · null = lần ghi không có Quyết định. */
+  luaChon: LuaChonKq | '' | null;
+  outcome: string;
+  /** null = không có ô Nhận xét chung, hoặc ô đó không bắt buộc. */
+  nhanXet: string | null;
+  /** Nội dung PA đang chạy · nội dung cho đợt tới. */
+  noiDungPa: string; huong: string;
+  lyDo: string;
+  /** Kết thúc Case khi "Chưa đủ dữ liệu". */
+  muc: string;
+  moTa: string; luc?: string | null;
+  /** `kind` trống = chưa chọn loại. */
+  paMoi: GiaTriPa;
+  /** Sửa lần ghi cũ: giá trị lúc mở (ô không đổi thì không kiểm lại) · `dc` = lần Điều chỉnh cũ: PA sau và trước lần đó. */
+  cu?: { luaChon: LuaChonKq | null; nhanXet: string; huong: string; lyDo: string; moTa: string; paMoi: GiaTriPa; dc?: { v: GiaTriPa; goc: GiaTriPa } | null } | null;
+};
+const dongPaMoi = (x: LuaChonKq | '' | null) => x === 'thay' || x === 'de_xuat' || x === 'theo_doi';
+
+/** Ô có nhãn mẫu: tối thiểu đếm chữ thật, trần đếm chữ gửi đi; giữ nguyên chữ cũ (`cu`) thì không kiểm. */
+function loiOMau(khoa: string, nhan: string, chu: string, mau: Mau, toiDa: number, cu?: string): LoiTruong[] {
+  if (cu !== undefined && chu.trim() === cu.trim()) return [];
+  const ngan = dsLoi([{ khoa, nhan, toiThieu: CHU_TOI_THIEU_CASE }], { [khoa]: chuThat(chu, mau) });
+  return ngan.length ? ngan : dsLoi([{ khoa, nhan, toiDa }], { [khoa]: chu });
+}
+
+/** Ô còn thiếu của form Kết quả PA, theo thứ tự trên form (Mini Test, số buổi, dòng Tutor kiểm riêng). */
+export function loiChonKetQua(x: FormKetQua): LoiTruong[] {
+  const cu = x.cu && x.cu.luaChon === x.luaChon ? x.cu : null;
+  const loi = dsLoi([{ khoa: 'ket-qua', nhan: t('Tiến triển'), chon: true }], { 'ket-qua': x.outcome });
+  if (x.nhanXet !== null) loi.push(...loiOMau('tien-trien', t('Nhận xét'), x.nhanXet, MAU_KET_QUA_PA, TRAN_CHU.ketQuaPa, x.cu?.nhanXet));
+  if (x.luaChon === '') loi.push(...dsLoi([{ khoa: 'quyet-dinh', nhan: t('Quyết định'), chon: true }], {}));
+  if (x.luaChon === 'dieu_chinh') loi.push(...dsLoi([{ khoa: 'cach', nhan: t('Cách điều chỉnh'), chon: true }], {}));
+  if (x.luaChon === 'tiep_tuc') loi.push(...loiOMau('huong', t('Hướng cải thiện'), x.huong, MAU_NOI_DUNG_PA, TRAN_CHU.noiDungPa, cu?.huong));
+  if (x.luaChon === 'ket_thuc_case' && x.outcome === 'insufficient') loi.push(...dsLoi([{ khoa: 'muc-case', nhan: t('Kết quả của Case'), chon: true }], { 'muc-case': x.muc }));
+  if (x.luaChon === 'theo_doi') loi.push(...loiOMau('mo-ta', t('Mô tả Case'), x.moTa, MAU_MO_TA_CASE, TRAN_CHU.moTaCase, cu?.moTa));
+  if (dongPaMoi(x.luaChon)) {
+    loi.push(...(x.paMoi.kind ? loiFormPa(x.paMoi, { tienTo: 'moi-', goc: cu?.paMoi.kind === x.paMoi.kind ? cu.paMoi : undefined })
+      : dsLoi([{ khoa: 'moi-loai', nhan: t('Phương án mới'), chon: true }], {})));
+  }
+  const toiThieu = x.luaChon === 'thay' ? 1 : x.luaChon === 'de_xuat' || x.luaChon === 'xin_ho_tro' || x.luaChon === 'ket_thuc_pa' ? CHU_TOI_THIEU_CASE : 0;
+  if (toiThieu && !(cu && x.lyDo.trim() === cu.lyDo.trim())) {
+    loi.push(...dsLoi([{ khoa: 'ly-do', nhan: x.luaChon === 'xin_ho_tro' ? t('Cần Head giúp gì') : t('Lý do'), toiThieu }], { 'ly-do': x.lyDo }));
+  }
+  return loi;
+}
+
+/** Phần Quyết định của thân `POST /interventions/:id/result` và `/followups/:id/sua`. Kết thúc PA gửi `xin_ket_thuc` ở mọi vai; máy chủ khép ngay khi người gửi có quyền duyệt. */
+export function thanGuiKetQua(x: FormKetQua): Record<string, unknown> {
+  const lyDo = x.lyDo.trim() || undefined;
+  switch (x.luaChon) {
+    case 'tiep_tuc': {
+      /* Lần Điều chỉnh cũ: giữ số buổi, người đã ghi, nội dung đang gõ. */
+      const dc = x.cu?.dc, adjust = dc ? thanSuaPa({ ...dc.v, description: x.huong }, dc.goc, { moi: '', cu: null }) : {};
+      return Object.keys(adjust).length ? { decision: 'adjust', adjust, decisionNote: x.cu!.lyDo.trim() || undefined } : { decision: 'keep', noiDung: x.huong.trim() };
+    }
+    case 'thay': return { decision: 'replace', newPlan: paPayload(x.paMoi), decisionNote: lyDo };
+    /* Gửi nội dung đang chạy: không gửi thì máy chủ lấy Hướng cải thiện còn trong nháp. */
+    case 'de_xuat': return { decision: 'keep', noiDung: x.noiDungPa, deXuatPa: { ...paPayload(x.paMoi), lyDo } };
+    case 'xin_ho_tro': return { decision: 'ask_manager', decisionNote: lyDo };
+    case 'ket_thuc_pa': return { decision: 'xin_ket_thuc', decisionNote: lyDo };
+    case 'ket_thuc_case': return { cuoi: { ket: 'ket_thuc', ...(x.outcome === 'insufficient' ? { muc: x.muc } : {}) } };
+    case 'theo_doi': return { cuoi: { ket: 'theo_doi', moTa: x.moTa.trim(), luc: x.luc, paMoi: paPayload(x.paMoi) } };
+    default: return {};
+  }
+}
+
+/** Lựa chọn này có gửi thẻ cho Head không: chữ nút và chữ báo sau khi lưu dùng chung. */
+export const guiHeadDuyet = (x: { luaChon: LuaChonKq | '' | null; kindMoi: string; duyetDuoc: boolean }): boolean =>
+  x.luaChon === 'de_xuat' || (x.luaChon === 'ket_thuc_pa' && !x.duyetDuoc) || ((x.luaChon === 'thay' || x.luaChon === 'theo_doi') && isProposalKind(x.kindMoi));
+export const nutLuuKetQua = (x: { luaChon: LuaChonKq | '' | null; kindMoi: string; duyetDuoc: boolean }): string =>
+  guiHeadDuyet(x) ? t('Lưu, gửi Head duyệt') : x.luaChon === 'ket_thuc_case' ? t('Lưu, kết thúc Case') : x.luaChon === 'theo_doi' ? t('Lưu và chạy PA mới') : t('Lưu');
+
 // ------------------------------------------------------------------ Nhật ký PA (Sửa PA; dòng PA — "Nhật ký PA (n)")
 
 type MatNhatKy = { description: string | null; performer: string | null; soBuoi?: number | null; startedDate?: string | null };
@@ -347,7 +402,7 @@ export type KetQuaNhatKy = {
 /** Một dòng: `ngay` ISO, `ai` (đậm cùng ngày), `chu` phần sau. */
 export type DongNhatKyPa = { khoa: string; ngay: string; ai: string; chu: string };
 
-const NGUON_SUA_PA: Record<string, string> = { adjust: t('Điều chỉnh'), confirm_edit: t('Sửa khi xác nhận PA'), sua_pa: t('Sửa PA') };
+const NGUON_SUA_PA: Record<string, string> = { adjust: t('Điều chỉnh'), confirm_edit: t('Sửa khi xác nhận PA'), sua_pa: t('Sửa PA'), tiep_tuc: t('Nội dung đợt tới') };
 
 /**
  * NHẬT KÝ PA (mockup pa-dong-bo §6), mới nhất lên trên: dòng Tạo (giá trị LÚC TẠO = bản cũ của lần sửa đầu) · mỗi lần Kết quả
@@ -382,7 +437,7 @@ export function nhatKyPa(pa: PaNhatKy, ketQua: readonly KetQuaNhatKy[], homNay: 
       a.description !== b.description ? t('Nội dung đổi') : null,
       a.performer !== b.performer ? `${nhanNguoi} ${a.performer ?? t('trống')} → ${b.performer ?? t('trống')}` : null,
       (a.startedDate ?? null) !== (b.startedDate ?? null) ? t('Bắt đầu {tuan} → {tuan2}', { tuan: tuan(a.startedDate), tuan2: tuan(b.startedDate) }) : null,
-      r.source !== 'sua_pa' && r.reason ? t('Lý do: {reason}', { reason: r.reason }) : null,
+      r.source !== 'sua_pa' && r.source !== 'tiep_tuc' && r.reason ? t('Lý do: {reason}', { reason: r.reason }) : null,
     ];
     dong.push({ khoa: `sua-${r.id}`, ngay: r.on, ai: r.by ?? 'Web', chu: [NGUON_SUA_PA[r.source] ?? t('Điều chỉnh'), ...doi].filter(Boolean).join(' · '), hang: 2, id: r.id });
   }
@@ -400,7 +455,9 @@ type PaDong = { kind: string; status: string; preset?: boolean; confirmedAt?: st
   /** N37: cờ máy chủ (`cachXoaPa`) — 'ngay' xoá vào Thùng rác · 'xin' gửi QL duyệt (PA theo quy chế) · null không quyền. */
   xoa?: 'ngay' | 'xin' | null;
   /** N273 c18: cờ máy chủ từng PA — người xem "Kết thúc sớm…" / Mở lại PA này (GV phụ trách · GVCN · Head · QT). */
-  ketThucSom?: boolean };
+  ketThucSom?: boolean;
+  /** Đợt 39b: thẻ xin Kết thúc PA đang chờ Head → ẩn "Kết thúc sớm…"; Kết quả vẫn ghi được. */
+  theKetThuc?: object | null };
 
 /** PA đang chạy — cùng chặn với máy chủ (`chanPaChuaChay`): chưa khép, không chờ Quản lý duyệt, PA quy chế đã xác nhận. */
 export const paDangChay = (pa: PaDong): boolean =>
@@ -418,7 +475,16 @@ export function nutDongPa(pa: PaDong, xem: { caseXong: boolean; coTheKetThucPa?:
   /* RKC-2b: ⋯ Sửa PA cả khi PA đã kết thúc (máy chủ `suaPa` mở) — chỉ PA chưa chạy / đã huỷ không sửa. */
   return {
     ketQua: ghi, sua: ghi || (!!pa.ghiDuoc && pa.status === 'completed'), xoa: !!pa.xoa,
-    ketThuc: !xem.caseXong && !!pa.preset && pa.kind !== 'bo_tro' && pa.status === 'started' && paDangChay(pa)
+    ketThuc: !xem.caseXong && !pa.theKetThuc && (!!pa.preset || pa.kind === 'bo_tro_mien_phi') && pa.kind !== 'bo_tro' && pa.status === 'started' && paDangChay(pa)
       && (pa.kind === 'bo_tro_mien_phi' ? ghi : !!(pa.ketThucSom ?? xem.coTheKetThucPa)),
   };
+}
+
+/**
+ * #3 (G2-05): PA `paId` là PA cuối còn chạy của Case, Case chưa xong, người xem hoàn thành được Case (cùng điều kiện nút Hoàn thành Case: `canClose`, không Case tạm).
+ * `hoanThanh.an` (PA quy chế chưa khép) không xét: PA đó chính là PA đang ghi.
+ */
+export function paCuoiHoanThanh(data: { status: string; viewer: { canClose?: boolean }; sos?: { tam?: boolean } | null; interventions?: readonly { id: number; status: string }[] | null }, paId: number): boolean {
+  if (data.status === 'done' || !data.viewer.canClose || data.sos?.tam) return false;
+  return !(data.interventions ?? []).some((x) => x.id !== paId && (x.status === 'planned' || x.status === 'started'));
 }

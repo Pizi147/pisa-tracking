@@ -59,7 +59,13 @@ export async function runPrOv7bTests(t: YThucTestKit) {
       newPlan: { kind: 'extra_support', description: 'Học kèm 1-1 với Tutor 2 buổi/tuần' } },
     ask_manager: { decision: 'ask_manager', outcome: 'unchanged', note: 'Không tiến bộ sau hai tuần', decisionNote: 'Cần Head xếp tutor buổi tối cho HV' },
   };
-  const ghi = (ivId: number, k: string, p = GV) => cases.updateResult(p, ivId, LUA_CHON[k]);
+  /** Đợt 39b: chỉ Head khép PA ở form → lần "end" do Head ghi, đổi người ghi về GV để phần sau (GV sửa lần của mình) như cũ. */
+  const ghiVao = (p: any, ivId: number, vao: any) => {
+    if (vao.decision !== 'end') return cases.updateResult(p, ivId, vao);
+    cases.updateResult(QL, ivId, vao);
+    conn.prepare('UPDATE case_followups SET observer_user_id = ? WHERE id = ?').run(p.userId, fuMoi(ivId).id);
+  };
+  const ghi = (ivId: number, k: string, p = GV) => ghiVao(p, ivId, LUA_CHON[k]);
   const fuMoi = (ivId: number) => get('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', ivId);
 
   /** Ảnh chụp mọi thứ một lần ghi Kết quả có thể chạm của MỘT em — không id, không giờ ghi. */
@@ -87,10 +93,10 @@ export async function runPrOv7bTests(t: YThucTestKit) {
   /** Hai em giống hệt: em A ghi `cu` rồi sửa thành `moi`; em B chỉ ghi `moi`. Trả hai ảnh chụp. */
   const soSanh = (dung: (sid: number) => { ivId: number }, cu: () => Record<string, unknown>, moi: () => Record<string, unknown>, p = GV) => {
     const a = em(); const pa = dung(a);
-    cases.updateResult(GV, pa.ivId, cu());
-    cases.suaKetQua(p, fuMoi(pa.ivId).id, moi());
+    ghiVao(GV, pa.ivId, cu());
+    cases.suaKetQua(moi().decision === 'end' ? QL : p, fuMoi(pa.ivId).id, moi());
     const b = em(); const pb = dung(b);
-    cases.updateResult(GV, pb.ivId, moi());
+    ghiVao(GV, pb.ivId, moi());
     return [chup(a), chup(b)];
   };
 

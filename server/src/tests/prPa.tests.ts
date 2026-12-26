@@ -363,7 +363,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     const sr = get('SELECT * FROM case_interventions WHERE id = ?', ss);
     assert(sr.so_buoi === 6 && sr.performer_user_id === null && sr.performer_name === null, `Tự học: ${JSON.stringify(sr)}`);
     /* RKC-2b: PA đã kết thúc vẫn sửa Số buổi được (nhật ký sua_pa). */
-    cases.updateResult(P.lrTeacher, moi.iv, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết', soBuoi: 1, nguoiDay: { performerUserId: GV_L } });
+    cases.updateResult(P.mbManager, moi.iv, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết', soBuoi: 1, nguoiDay: { performerUserId: GV_L } });
     cases.suaPa(P.lrTeacher, moi.iv, { soBuoi: 11 });
     assert(get('SELECT so_buoi FROM case_interventions WHERE id = ?', moi.iv).so_buoi === 11, 'PA đã kết thúc: sửa số buổi được');
   });
@@ -682,7 +682,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     cases.updateResult(P.lrTeacher, iv, { ...KQ, soBuoi: 3, nguoiDay: { performerUserId: GV_L } });
     const dto = paDto(c, iv);
     assert(d.nutDongPa(dto, xem).sua === true, JSON.stringify({ ghiDuoc: dto.ghiDuoc, status: dto.status }));
-    cases.updateResult(P.lrTeacher, iv, { ...KQ, decision: 'end', soBuoi: 1, nguoiDay: { performerUserId: GV_L } });
+    cases.updateResult(P.mbManager, iv, { ...KQ, decision: 'end', soBuoi: 1, nguoiDay: { performerUserId: GV_L } });
     const xong = paDto(c, iv);
     assert(xong.status === 'completed' && d.nutDongPa(xong, xem).sua, JSON.stringify({ status: xong.status }));
     /* RKC-2b: PA đã kết thúc sửa được (nhật ký sua_pa), PA vẫn đã kết thúc. */

@@ -20,6 +20,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
   const skillSchedule: any = await import('../fasttrack/skillSchedule.ts');
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const cases: any = await import('../cases/cases.ts');
+  const duyet: any = await import('../duyet/yeuCau.ts');
   const sosState: any = await import('../cases/sosState.ts');
   const mywork: any = await import('../worklist/mywork.ts');
   const metrics: any = await import('../worklist/metrics.ts');
@@ -244,7 +245,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     assert(/^đến lúc thi/.test(chu), `chữ mốc theo ngày thi: ${chu}`);
   }));
 
-  check('OV13a-8 · C: GVCN / QL "Kết thúc PA" quy chế đang chạy, lý do ≥ 8 ký tự (N50-6), nhật ký lý do + người; GV khác 403; PA chờ xác nhận 400', () => thu(() => {
+  check('OV13a-8 · C: "Kết thúc PA" quy chế đang chạy, lý do ≥ 8 ký tự (N50-6): GVCN gửi thẻ, Head duyệt mới khép (N495 ⑮), Head tự khép ngay; nhật ký lý do + người; GV khác 403; PA chờ xác nhận 400', () => thu(() => {
     dung(luot);
     chotSos2(luot);
     const cL = caseKn(luot, 'listening'), cS = caseKn(luot, 'speaking');
@@ -260,10 +261,14 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     const LY = 'HV chuyển sang lịch học khác, ngừng Tutor.';
     cases.ketThucPaQuyChe(GVCN, pa.id, { lyDo: LY });
     xoaNho();
+    const the = one("SELECT * FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND doi_tuong_id = ?", pa.id);
+    assert(the?.trang_thai === 'cho' && one('SELECT status FROM case_interventions WHERE id = ?', pa.id).status === 'started', `GVCN gửi thẻ, PA vẫn chạy: ${JSON.stringify(the)}`);
+    duyet.duyetYeuCau(QL, the.id, {});
+    xoaNho();
     const sau = one('SELECT * FROM case_interventions WHERE id = ?', pa.id);
     assert(sau.status === 'completed' && sau.closed_reason === 'ket_thuc_som', `PA kết thúc sớm: ${sau.status} · ${sau.closed_reason}`);
     const moc = one(`SELECT * FROM case_milestones WHERE case_id = ? AND kind = 'ket_thuc_pa'`, cL.id);
-    assert(moc?.note?.includes(LY) && moc.created_by === GVCN.userId, `mốc nhật ký: ${JSON.stringify(moc)}`);
+    assert(moc?.note?.includes(LY) && moc.created_by === QL.userId, `mốc nhật ký: ${JSON.stringify(moc)}`);
     assert(one(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'case.intervention.complete' AND entity_id = ?`, pa.id).n === 1, 'nhật ký hệ thống');
     assert(cases.caseDetail(QL, cL.id).viecTiep?.chu === 'Hoàn thành Case', 'PA khép → Hoàn thành Case');
     const paS2 = xacNhanPa(cS.id);
