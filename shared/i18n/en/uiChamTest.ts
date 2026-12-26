@@ -1,6 +1,6 @@
 /** UI-CHAM-TEST (V5 Chấm Test + Kế hoạch Test): tab Chấm Test, nhóm theo hạn chấm, lý do "Đã huỷ" (Rulebook §21.4 T5), S Ex. */
 export const EN_UI_CHAM_TEST = {
-  'Chấm Test': 'Marking',
+  'Chấm Test': 'Test marking',
   'vắng MT cũ': 'absent, old MT',
   'vắng 2 lần': 'absent twice',
   'quá hạn chấm': 'marking overdue',

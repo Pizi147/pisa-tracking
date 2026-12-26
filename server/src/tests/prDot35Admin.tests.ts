@@ -199,6 +199,18 @@ export async function runPrDot35AdminTests(t: any) {
       assert((await hoanTac(r2.kq.dao)).ma === 200 && !lech(truoc, caDb()).length, 'hoàn tác lần hai');
     });
 
+    await checkAsync('49a · 2a · tin Case SOS chung của lớp: HV khác vào tin sau thì Hoàn tác HV trước vẫn được, tin còn đúng HV khác; hai HV cùng Hoàn tác → cả DB y như trước', async () => {
+      const a: { sid?: number } = {}, b: { sid?: number } = {}, ia = luot(BA, a), ib = luot(BA, b), truoc = caDb();
+      const tin = () => conn.prepare(`SELECT title, hv FROM notifications WHERE dedup_key LIKE 'case-mt:%' AND EXISTS (SELECT 1 FROM json_each(hv) j WHERE j.value IN (?, ?))`).all(a.sid, b.sid) as { title: string; hv: string }[];
+      const co = (sid: number) => tin().filter((x) => JSON.parse(x.hv).includes(sid)).length;
+      const [ra, rb] = [await boS(ia, [CAU_CHOT]), await boS(ib, [CAU_CHOT])];
+      assert(co(a.sid!) > 0 && co(b.sid!) > 0, `chốt hai HV: ${JSON.stringify(tin())}`);
+      const h = await hoanTac(ra.kq.dao);
+      assert(h.ma === 200 && co(a.sid!) === 0 && co(b.sid!) > 0 && tin().every((x) => JSON.parse(x.hv).length === 1 || x.title.includes(` ${JSON.parse(x.hv).length} HV `)), `Hoàn tác HV trước: ${h.ma} ${h.loi} ${JSON.stringify(tin())}`);
+      const h2 = await hoanTac(rb.kq.dao), l = lech(truoc, caDb());
+      assert(h2.ma === 200 && !l.length, `Hoàn tác HV sau: ${h2.ma} ${h2.loi}\n      ${l.join('\n      ').slice(0, 2000)}`);
+    });
+
     await checkAsync('D35-13 · HV còn việc SOS và Case của MT1: MT2 chốt nhờ xoá kỹ năng → việc MT1 "Thay bởi MT2"; Hoàn tác → việc MT1 mở lại, cả DB y như trước; chốt lại → đóng lại', async () => {
       const ad: { sid?: number } = {};
       const id1 = luot({ ...BA, speaking: 5 }, ad);

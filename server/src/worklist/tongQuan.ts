@@ -136,7 +136,7 @@ export function tongQuanQuanLy(p: Principal, f: { branchId?: number | null; ct?:
         const a = Math.min(...ngay), b = Math.max(...ngay);
         return { ...x, phu: tachTheoLop(r.unit, r.ids), nguoi,
           han: ngay.length ? { chu: a === b ? `quá hạn ${a} ngày` : `quá hạn ${a}–${b} ngày`, quaHan: true as const } : chuaCoHan,
-          den: `/cong-viec?nhom=cham-diem&loc=qua-han&nguoi=tat-ca&khung=${khung}${cn}` };
+          den: `/cong-viec?loai=score&loc=qua-han&nguoi=tat-ca&khung=${khung}${cn}` };
       }
       /* UX-2 (2): Case chưa chốt PA quá hạn — cùng cách ghi hạn; nút mở danh sách Case của chỉ số (panel, `den` null). */
       if (x.metricId === 'phoi-hop-qua-han' || x.metricId === 'case-xac-dinh-nguyen-nhan-qua-han') {

@@ -218,7 +218,7 @@ export async function runPrS3fTests(t: YThucTestKit) {
     /* OV-13b (chủ SP 15/10, mockup OV-13 §9): thay "bấm thẳng" của OV-12c — ô Nội dung trống (`paMoi`), không gửi mô tả máy gán. */
     const xn = c.slice(c.indexOf('export function XacNhanPaPanel'), c.indexOf('export function MoTaCasePanel'));
     assert(/\.\.\.paMoi\(pa\.kind\)/.test(xn) && !/description: pa\.description/.test(xn) && /\.\.\.thanSuaPa\(v, goc, .*batDau,/.test(xn), 'Xác nhận PA phải bắt đầu ô Nội dung trống và gửi Bắt đầu');
-    assert(/toiThieu: CHU_TOI_THIEU_CASE/.test(xn) && /<FormPa/.test(xn) && /placeholder=\{GOI_Y_MO_TA_PA\}/.test(web('cases/FormPa.tsx')), 'mất ràng buộc ngưỡng chữ / gợi ý');
+    assert(/toiThieu: CHU_TOI_THIEU_CASE/.test(xn) && /<FormPa/.test(xn) && /<OMau mau=\{MAU_NOI_DUNG_PA\}/.test(web('cases/FormPa.tsx')), 'mất ràng buộc ngưỡng chữ / gợi ý');
     /* PR-VAI-b (Task 3): ô "Case đang mở" cũ → ô Học thuật, mỗi Case một dòng — Case có PA chờ xác nhận nói "xác nhận PA", tách khỏi Case đang theo dõi. */
     const o = d.oHocThuat([{ short: 'L', label: 'Listening', category: 'listening', missed: true, cases: [
       { status: 'open', trangThaiV4: { t: 'can-lam' }, viecTiep: { chu: 'Xác nhận PA Tutor' } },

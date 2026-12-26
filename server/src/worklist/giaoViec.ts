@@ -339,6 +339,7 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
     r.han_luat = loai === 'xu_ly' ? em?.hanXl ?? dot?.h ?? null   // N246: hạn chờ quyết + bắt buộc — cùng `due` của /my-work
       : em?.daDuyet.find((x) => x.id === id)?.han ?? (r.status === 'done' ? hanXong(r, em?.mocLop ?? null) : null);   // PR-20b K2-20: lần đã xong vẫn hiện hạn lúc làm
     /* L61: cụm vi phạm của việc Xử lý vi phạm = mọi vi phạm Mới / bắt buộc (cùng cụm panel Xử lý tích sẵn) — dùng lại `em`, không tính lại ở khối. */
+    if (loai === 'xu_ly') r.cho_gv = !!em?.choGvSua;   // N504
     if (loai === 'xu_ly') r.bac_ke = em?.keTiep.kind ?? null;   // N174: bậc kế cho Mô tả lập sẵn — dùng lại `em`
     if (loai === 'xu_ly') r.vp_cum = em ? [...em.viPham].filter(([, k]) => laChoXuLy(k)).map(([vid]) => vid) : [];
     tieuDe = loai === 'xu_ly' ? `Xử lý vi phạm · ${ten(r)}` : `Đã thực hiện · ${nhanLoaiXuLy(r.kind, r.custom_name ?? null)} · ${ten(r)}`;
@@ -603,7 +604,7 @@ export const themConDuoc = (p: Principal, v: Viec): boolean => v.phuTrach.includ
   || (laBuocViPham(v) && quanYtCua(p, v) && !laCxThuan(p, v.branchId));
 /** N284 ①: cờ của khối đổi theo trạng thái việc — khối đầy đủ (`dungKhoi`) và phần trả sau khi bấm Hoàn thành / Bỏ hoàn thành (`phanDoi`) cùng hàm, panel không phải tải lại. */
 export const coTheoTrangThai = (p: Principal, v: Viec, khan: boolean): Pick<KhoiGiaoViec, 'tamDung' | 'khan' | 'coTheKhan' | 'coTheXoa' | 'quanViecCon'> => ({
-  tamDung: v.loai === 'bao_ph' && v.mo && !!v.row.tra_lai_id,
+  tamDung: v.mo && ((v.loai === 'bao_ph' && !!v.row.tra_lai_id) || (v.loai === 'xu_ly' && !!v.row.cho_gv)),
   khan: khan && v.mo, coTheKhan: v.mo && coTheKhan(p, v),   // rà #2373: chỉ việc còn mở
   coTheXoa: v.mo && (v.loai === 'ban_giao' || v.loai === 'ban_giao_mon' || v.loai === 'ban_giao_gv') && quanViec(p, v),   // N189: + Bàn giao môn · N203 ②: Bàn giao = học thuật (không CX)
   quanViecCon: themConDuoc(p, v),
@@ -2714,7 +2715,8 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
   for (const r of yt) {
     const e = emYt!.get(r.student_id);
     r.con = r.loai === 'xu_ly' ? !!e?.conViecXuLy : true;
-    r.han = r.han_chon ?? (r.loai === 'xu_ly' ? e?.hanXl : e?.daDuyet.find((x) => x.id === r.id)?.han) ?? null;
+    r.dung = r.loai === 'xu_ly' && !!e?.choGvSua;   // N504
+    r.han = r.dung ? null : r.han_chon ?? (r.loai === 'xu_ly' ? e?.hanXl : e?.daDuyet.find((x) => x.id === r.id)?.han) ?? null;
   }
   const coVai = (key: string, b: number | null) => p.grants.some((g) => laVaiThat(g, key) && (g.branchId === null || g.branchId === b));
   const giu = giuViecQl(p);
@@ -2929,7 +2931,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
       reason: xl ? 'Vi phạm bắt buộc xử lý' : `Head đã duyệt ${nhan}`, tieuDe: xl ? `Xử lý vi phạm · ${r.full_name}` : `Ghi "Đã thực hiện" ${nhan} · ${r.full_name}`, phu: nhan,
       actionLabel: xl ? 'Xác nhận xử lý' : 'Đã thực hiện',
       href: r.class_id ? `/hoc-vien/lop/${r.class_id}?tab=y-thuc&hv=${r.student_id}${xl ? '&mo=xu-ly' : `&mo=da-thuc-hien&xl=${r.id}`}` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }),
-      due: r.han, statusLabel: xl ? 'Bắt buộc xử lý' : 'Đã duyệt · chờ thực hiện', viecId: r.id };
+      due: r.han, statusLabel: r.dung ? CHO_GV_SUA : xl ? 'Bắt buộc xử lý' : 'Đã duyệt · chờ thực hiện', viecId: r.id };
   }
   if (r.loai === 'tinh_hinh') {
     return { ...chung, key: `yt_hoi_tinh_hinh:${r.id}`, group: 'yt_hoi_tinh_hinh', urgency: urgencyOf(r.han, today), contextLabel: 'Tình hình học tập',

@@ -11,7 +11,7 @@ export const EN_N108 = {
   'Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.': 'Tab <b>Exam dates</b>: students with <b>Exam date not set</b> are at the top.',
   'Bấm ô lịch thi: gõ <b>dd/mm/yyyy</b> (ngày thi) hoặc <b>mm/yyyy</b> (tháng dự kiến).': 'Click the exam cell: type <b>dd/mm/yyyy</b> (exam date) or <b>mm/yyyy</b> (expected month).',
   'Bấm ô lịch thi: gõ <b>dd/mm/yyyy</b> rồi <b>Chốt ngày</b>, hoặc <b>mm/yyyy</b> rồi <b>Đặt tháng</b>.': 'Click the exam cell: type <b>dd/mm/yyyy</b> then <b>Set date</b>, or <b>mm/yyyy</b> then <b>Set month</b>.',
-  'Việc TVV về Lead TVV; chi nhánh không có Lead TVV thì về Head, ở Ý thức & phối hợp và Hồ sơ & lộ trình.': 'Consultant tasks go to the Lead consultant; without one they go to the Head, under Conduct & coordination and Profiles & pathways.',
+  'Việc TVV về Lead TVV; chi nhánh không có Lead TVV thì về Head, ở Ý thức & PH và Hồ sơ & lộ trình.': 'Consultant tasks go to the Lead consultant; without one they go to the Head, under Conduct & parents and Profiles & pathways.',
   'Mở <b>Công việc</b>: <b>Trao đổi với PH</b> · <b>Sau thi</b> · <b>Bổ sung hồ sơ</b>; nhóm trống ẩn.': 'Open <b>Tasks</b>: <b>Parent call</b> · <b>After exam</b> · <b>Complete profile</b>; empty groups are hidden.',
   'HV vào Lưu trữ: Trao đổi với PH ẩn, hạn dừng; Bổ sung hồ sơ hết.': 'The student goes to Archive: parent calls hide and deadlines stop; profile tasks end.',
   'Trang đầu của bạn: năm chỉ số, việc của bạn (Trao đổi với PH, sau thi, bổ sung hồ sơ) và HV của tôi.': 'Your home page: five numbers, your tasks (parent calls, after the exam, missing details) and My students.',

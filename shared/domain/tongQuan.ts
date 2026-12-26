@@ -29,14 +29,16 @@ export function ctTuyChon(s: string | null | undefined): ChuongTrinh | null {
 export const thamSoCt = (ct: ChuongTrinh | null, dau: '?' | '&' = '&'): string => (ct ? `${dau}ct=${ct}` : '');
 
 // ------------------------------------------------------------------ 4 nhóm việc của GV (§3.2)
-/* CV-M1 (N93, N108 ①, N109 ⑥, mockup v30 mục 3): NĂM nhóm cho MỌI vai (cả TVV) — khoá cũ giữ (link `?nhom=` cũ vẫn đúng), thêm `ho-so`. */
-export const NHOM_VIEC = ['cham-diem', 'case-hoc-thuat', 'y-thuc', 'ho-so', 'van-hanh'] as const;
+/* CV-M1 (N93, N108 ①, N109 ⑥): một bộ nhóm cho MỌI vai (cả TVV). Đợt 39a-1 (N495 ⑫): còn BỐN — việc chấm nằm trong Học thuật (`laViecCham` khi cần riêng việc chấm). */
+export const NHOM_VIEC = ['case-hoc-thuat', 'y-thuc', 'ho-so', 'van-hanh'] as const;
 export type NhomViec = (typeof NHOM_VIEC)[number];
 export const NHOM_VIEC_LABEL: Record<NhomViec, string> = {
-  'cham-diem': t('Chấm bài'), 'case-hoc-thuat': t('Case & phương án'), 'y-thuc': t('Ý thức & phối hợp'), 'ho-so': t('Hồ sơ & lộ trình'), 'van-hanh': t('Vận hành'),
+  'case-hoc-thuat': t('Học thuật'), 'y-thuc': t('Ý thức & PH'), 'ho-so': t('Hồ sơ & lộ trình'), 'van-hanh': t('Vận hành'),
 };
 /** CV-M1: nhóm của LOẠI việc = nhóm của mục mặc định của loại (`MUC_CUA_LOAI` → `NHOM_CUA_MUC`) — một bảng. Loại lạ → Vận hành. */
 export function nhomViecCua(loai: string): NhomViec { return NHOM_CUA_MUC[MUC_CUA_LOAI[loai] ?? 'khac']; }
+/** Tab mở từ link `?loai=`: họp nằm ở hai tab (SOS ở Học thuật, vi phạm ở Ý thức & PH) nên mở "Mọi việc"; loại khác mở tab chứa nó. */
+export const tabCuaLoai = (loai: string): NhomViec | 'tat-ca' => (loai.startsWith('meeting_') ? 'tat-ca' : nhomViecCua(loai));
 /** Nhóm của MỘT việc = nhóm của mục của nó (`tabCuaViec`); mọi số đếm theo nhóm đi qua đây (một nguồn với tab). */
 export const nhomCuaViec = (it: { group: string; key?: string; hangMuc?: string | null }): NhomViec => tabCuaViec({ ...it, key: it.key ?? '' }) as NhomViec;
 
@@ -193,30 +195,32 @@ export function gomNhomViec<T extends ViecGom>(items: T[], tvv = false): NhomVie
   }).filter((g) => g.n > 0);
 }
 
-// ------------------------------------------------------------------ CV-TAB → CV-M1: tab = NĂM nhóm (`NHOM_VIEC`), mọi vai cùng một bộ
+// ------------------------------------------------------------------ CV-TAB → CV-M1: tab = nhóm (`NHOM_VIEC`), mọi vai cùng một bộ
 /** CV-M1 (N108 ⑦, chủ SP 01/12): Đang theo dõi + Chờ duyệt là hai ô cuối do web thêm; Speaking / Xếp lịch họp / Nhận thông tin… là MỤC, không còn tab riêng. */
 export const TAB_CV = NHOM_VIEC;
 export const tabCuaViec = (it: { group: string; key: string; kind?: string | null; hangMuc?: string | null; nhomChuyenLop?: unknown }): string => NHOM_CUA_MUC[mucSanCua(it)];
 export const nhanTabCv = (k: string): string => NHOM_VIEC_LABEL[k as NhomViec] ?? k;
 /** CV-M1: link cũ (`?nhom=cham-cheo`, chuông / hướng dẫn trước CV-M1) → nhóm mới chứa mục đó. Khoá lạ giữ nguyên (web tự về tab mặc định). */
 const TAB_CU: Record<string, NhomViec> = {
-  'cham-cheo': 'cham-diem', 'xep-lich': 'y-thuc', 'kq-meeting': 'y-thuc', 'nhan-tin': 'ho-so', 'bao-ph': 'y-thuc', 'sau-thi': 'ho-so', 'chot-ngay-thi': 'ho-so', 'bo-sung': 'ho-so',
+  'cham-diem': 'case-hoc-thuat', 'cham-cheo': 'case-hoc-thuat', mock: 'case-hoc-thuat', pf: 'case-hoc-thuat', cp: 'case-hoc-thuat',
+  'xep-lich': 'case-hoc-thuat', 'kq-meeting': 'case-hoc-thuat', 'phoi-hop': 'case-hoc-thuat', 'tinh-hinh': 'case-hoc-thuat', 'ky-vong': 'case-hoc-thuat',
+  'nhan-tin': 'ho-so', 'bao-ph': 'y-thuc', 'sau-thi': 'ho-so', 'chot-ngay-thi': 'ho-so', 'bo-sung': 'ho-so',
 };
 export const tabTuThamSo = (k: string): string => TAB_CU[k] ?? k;
 
 /**
  * MỤC trong nhóm (CV-M1 — N106, N108, N109 ⑥, mockup v30 mục 3 + 13 + 14): thứ tự `MUC_CV`, mục rỗng ẩn; mỗi mục thuộc MỘT nhóm (`NHOM_CUA_MUC`).
- * Chấm bài theo loại bài. Loại lạ → "Khác" (không bao giờ mất việc). N427: mỗi hạng mục lớn có một "Khác" ở cuối; việc tay không hạng mục → Vận hành › Khác;
+ * Loại lạ → "Khác" (không bao giờ mất việc). N427: mỗi hạng mục lớn có một "Khác" ở cuối; việc tay không hạng mục → Vận hành › Khác;
  * việc tay ở mục tự thêm → mục `nhom:<id>` (không có trong bảng này, vị trí ở `thuTuMuc`).
  */
-const MUC_CV = [
-  ['mock', t('Mock Test'), 'cham-diem'], ['pf', t('Progress / Final'), 'cham-diem'], ['cp', t('Checkpoint'), 'cham-diem'], ['cham-cheo', t('Speaking'), 'cham-diem'],
-  ['khac-cham', t('Khác'), 'cham-diem'],
+export const MUC_CV = [
+  ['cham-test', t('Chấm Test'), 'case-hoc-thuat'], ['cham-cheo', t('Speaking chung'), 'case-hoc-thuat'],
   ['nhan-case', t('Nhận Case'), 'case-hoc-thuat'], ['mo-ta', t('Mô tả Case'), 'case-hoc-thuat'], ['pa', t('Phương án'), 'case-hoc-thuat'], ['kq-pa', t('Kết quả PA'), 'case-hoc-thuat'],
+  ['phoi-hop', t('Phối hợp SOS'), 'case-hoc-thuat'], ['tinh-hinh', t('Tình hình học tập'), 'case-hoc-thuat'], ['ky-vong', t('Xét kỳ vọng sau lên FT'), 'case-hoc-thuat'],
   ['khac-case', t('Khác'), 'case-hoc-thuat'],
-  ['vi-pham', t('Vi phạm'), 'y-thuc'], ['phoi-hop', t('Phối hợp SOS'), 'y-thuc'], ['bao-ph', t('Trao đổi với PH'), 'y-thuc'], ['khac-yt', t('Khác'), 'y-thuc'],
+  ['vi-pham', t('Vi phạm'), 'y-thuc'], ['bao-ph', t('Trao đổi với PH'), 'y-thuc'], ['khac-yt', t('Khác'), 'y-thuc'],
   /* RC15 (PR-35): mục "Lộ trình" = việc QL "Chốt lộ trình · lớp" + tuyến Lộ trình mới (GVCN / BPXL nhận thông tin — `HANG_MUC` PTA 09/12); tên cũ "Chốt lộ trình" đọc như việc của Head. */
-  ['chuyen-lop', t('Chuyển lớp'), 'ho-so'], ['lo-trinh', t('Lộ trình'), 'ho-so'], ['ky-vong', t('Xét kỳ vọng sau lên FT'), 'ho-so'], ['thi-that', t('Thi thật'), 'ho-so'],
+  ['chuyen-lop', t('Chuyển lớp'), 'ho-so'], ['lo-trinh', t('Lộ trình'), 'ho-so'], ['thi-that', t('Thi thật'), 'ho-so'],
   /* Đợt 8 · Việc 4 (chủ SP 23/12, K6 một việc một tên): "MT sau ngày thi" mục riêng — cùng tên với dòng gộp, đầu panel, chuông giao việc. */
   ['lich-mt', t('Lịch MT'), 'ho-so'], ['mt-thi', t('MT sau ngày thi'), 'ho-so'], ['bo-sung', t('Bổ sung hồ sơ'), 'ho-so'], ['phan-cong', t('Phân công'), 'ho-so'],
   ['khac-hs', t('Khác'), 'ho-so'],
@@ -228,28 +232,29 @@ export const nhanMucCv = (k: string): string => MUC_CV.find(([m]) => m === k)?.[
 /** Hạng mục lớn của một mục nhỏ (`MUC_CV`). */
 export const nhomCuaMucCv = (k: string): NhomViec | undefined => NHOM_CUA_MUC[k as MaMuc];
 const MUC_CUA_LOAI: Record<string, MaMuc> = {
-  score: 'mock',
+  score: 'cham-test',
   cause: 'mo-ta', ghi_nhan_xet: 'mo-ta', xem_nx_s: 'mo-ta',
   nhan_case: 'nhan-case',   // B3-07 (rà 16/12): Nhận Case (N140 PR-A2, bước của cả Case) là mục riêng, không nằm dưới "Mô tả Case"
   no_plan: 'pa', xac_nhan_pa: 'pa',
   ghi_ket_qua_pa: 'kq-pa', mini_test: 'kq-pa',   // N106: Mini Test là một dạng kết quả PA
   yt_xu_ly: 'vi-pham', yt_thuc_hien: 'vi-pham', khai_bac: 'vi-pham', yt_tra_lai: 'vi-pham',
   phoi_hop_sos: 'phoi-hop', meeting_xep_lich: 'phoi-hop', meeting_ket_qua: 'phoi-hop',
-  bao_ph_yt: 'bao-ph', phoi_hop: 'bao-ph', phoi_hop_tvv: 'bao-ph', yt_hoi_tinh_hinh: 'bao-ph',
+  bao_ph_yt: 'bao-ph', phoi_hop: 'bao-ph', phoi_hop_tvv: 'bao-ph', yt_hoi_tinh_hinh: 'tinh-hinh',
   ban_giao: 'chuyen-lop', nhan_tin: 'chuyen-lop',
   chot_len_ft: 'lo-trinh', ky_vong_dau_ra: 'ky-vong', thi_that: 'thi-that', buoc_tiep: 'thi-that',
   missing_data: 'lich-mt', bo_sung_ho_so: 'bo-sung', no_owner: 'phan-cong',
   bao_cao_ph: 'bc-ph', bc_ph_dot: 'bc-ph', mgmt: 'khac',
 };
 /**
- * VH-1b (N62; N108 ⑥): HẠNG MỤC của việc tay = mọi mục đang có (`MUC_CV`), trừ mục chỉ máy sinh (Speaking, Lịch MT…) và "Khác" của Vận hành
+ * VH-1b (N62; N108 ⑥): HẠNG MỤC của việc tay = mọi mục đang có (`MUC_CV`), trừ mục chỉ máy sinh (Speaking chung, Lịch MT…) và "Khác" của Vận hành
  * (N427: lưu `hang_muc` NULL). Máy chủ kiểm khoá bằng danh sách này.
  */
 export const HANG_MUC_CV: readonly (readonly [string, string])[] = MUC_CV
   .filter(([k]) => !['khac', 'cham-cheo', 'lich-mt', 'mt-thi', 'nhan-case'].includes(k)).map(([k, ten]) => [k, ten] as const);
 /** Khoá hạng mục trước CV-M1 (việc tay đã lưu, web cũ gửi) → mục mới chứa nó. */
 const HANG_MUC_CU: Record<string, string> = {
-  'bao-ph-test': 'bao-ph', 'tinh-hinh': 'bao-ph', 'tra-lai': 'vi-pham', 'xep-lich': 'phoi-hop', 'kq-meeting': 'phoi-hop', 'nhan-tin': 'chuyen-lop', 'ban-giao': 'chuyen-lop',
+  mock: 'cham-test', pf: 'cham-test', cp: 'cham-test', 'khac-cham': 'khac-case',   // Đợt 39a-1
+  'bao-ph-test': 'bao-ph', 'tra-lai': 'vi-pham', 'xep-lich': 'phoi-hop', 'kq-meeting': 'phoi-hop', 'nhan-tin': 'chuyen-lop', 'ban-giao': 'chuyen-lop',
   'sau-thi': 'thi-that', thieu: 'bo-sung', 'chot-ngay': 'bo-sung',
 };
 export const chuanHangMuc = (k: string): string => HANG_MUC_CU[k] ?? k;
@@ -304,12 +309,22 @@ function mucSanCua(it: ViecCoMuc): MaMuc {
   /* VH-1b (N62): việc tay nằm trong mục của hạng mục (khoá cũ đổi sang mục mới). */
   if (it.hangMuc && laHangMucCv(it.hangMuc)) return chuanHangMuc(it.hangMuc) as MaMuc;
   if (laViecChamCheo(it)) return 'cham-cheo';
-  if (it.group === 'score') return it.kind === 'progress' || it.kind === 'final' ? 'pf' : it.kind === 'checkpoint' ? 'cp' : 'mock';
   if (laViecLichMt(it)) return 'mt-thi';
   if (it.group === 'bao_ph_yt' && it.nhomChuyenLop) return 'chuyen-lop';   // B6: Trao đổi với PH · Chuyển lớp
   if (it.xuLyId && it.group.startsWith('meeting_')) return 'vi-pham';   // N282: Meeting của lần xử lý vi phạm — không nằm dưới "Phối hợp SOS"
   return MUC_CUA_LOAI[it.group] ?? 'khac';
 }
+/* Đợt 39a-1: nhóm Học thuật nay gồm cả chấm, Case, SOS, tình hình, kỳ vọng — chỗ nào cần ĐÚNG việc chấm hoặc đúng "chấm + Case" (quyền, ẩn / hiện) hỏi hai hàm này,
+   không so nhóm. Đọc `mucSanCua`: mục tự thêm theo hạng mục nó gắn vào. */
+const MUC_CHAM: ReadonlySet<MaMuc> = new Set(['cham-test', 'cham-cheo']);
+const MUC_CASE: ReadonlySet<MaMuc> = new Set(['nhan-case', 'mo-ta', 'pa', 'kq-pa', 'khac-case']);
+/** Việc chấm (Chấm Test, Speaking chung). */
+export const laViecCham = (it: ViecCoMuc): boolean => MUC_CHAM.has(mucSanCua(it));
+/** Việc chấm hoặc Case, PA — KHÔNG gồm Phối hợp SOS, Tình hình học tập, Xét kỳ vọng. */
+export const laViecHocThuat = (it: ViecCoMuc): boolean => laViecCham(it) || MUC_CASE.has(mucSanCua(it));
+/** Khối Ý thức ở trang lớp: Vi phạm, Trao đổi với PH + Phối hợp SOS, Tình hình học tập (hai mục này ở Công việc nằm dưới Học thuật). */
+const MUC_YT_LOP: ReadonlySet<MaMuc> = new Set(['vi-pham', 'bao-ph', 'khac-yt', 'phoi-hop', 'tinh-hinh']);
+export const laViecYThucLop = (it: ViecCoMuc): boolean => MUC_YT_LOP.has(mucSanCua(it));
 
 /**
  * Dòng NHÌN THẤY của một tab (cùng luật `xepTheoEm` / `dongNhinThay`): dòng gộp mà mọi việc là của MỘT em tách thành từng việc, trừ dòng làm cả dòng

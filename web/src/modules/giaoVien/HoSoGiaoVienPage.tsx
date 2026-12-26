@@ -154,7 +154,7 @@ export function HoSoGiaoVienPage() {
           {lopCn.length > 0 && (
             <NhanDau nhan="GVCN">
               <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
-                {lopCn.map((l, i) => <Fragment key={l.id}>{i > 0 && <span className="text-faint" aria-hidden>·</span>}<Link to={`/hoc-vien/lop/${l.id}`} className="text-slate-100 no-underline hover:underline">{l.ma}</Link></Fragment>)}
+                {lopCn.map((l, i) => <Fragment key={l.id}>{i > 0 && <span className="text-faint" aria-hidden>·</span>}<Link to={`/hoc-vien/lop/${l.id}`} className="text-slate-100 di-trang">{l.ma}</Link></Fragment>)}
               </span>
             </NhanDau>
           )}
@@ -309,7 +309,7 @@ function ChipBanGiaoLop({ l }: { l: LopHs }) {
   const b = l.banGiao;
   if (!b) return null;
   return (
-    <Link to={`/hoc-vien/lop/${l.id}?viec=ban-giao${b.maMon ? `&mon=${b.maMon}` : ''}`} className={`${CHIP_TRON} bg-soon-bg tabular-nums text-soon no-underline hover:underline`}
+    <Link to={`/hoc-vien/lop/${l.id}?viec=ban-giao${b.maMon ? `&mon=${b.maMon}` : ''}`} className={`${CHIP_TRON} bg-soon-bg tabular-nums text-soon di-trang`}
       title={b.loai === 'gvcn' ? t('Phiếu bàn giao đã xác nhận / số HV có quyết định chuyển lớp') : t('Môn {mon}: số HV đã ghi bàn giao / số HV cần ghi', { mon: b.mon })}>
       {t('Bàn giao{mon} {da}/{n} HV', { mon: b.mon ? ` ${b.mon} ·` : '', da: b.da, n: b.n })}
     </Link>
@@ -662,7 +662,7 @@ function KhoiViec({ gvId, nguoiXem, homNay, viec }: { gvId: number; nguoiXem: { 
   const oCua = (h: HangViec, c: CotBang): ReactNode => {
     if (c.key === 'nhom') {
       return h.tong ? <b className="font-bold">{ten(h)}</b>
-        : <Link to={duongViecCuaGv(gvId, nguoiXem, h.nhom)} className="font-semibold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline">{ten(h)} ›</Link>;
+        : <Link to={duongViecCuaGv(gvId, nguoiXem, h.nhom)} className="font-semibold text-slate-100 di-trang">{ten(h)} ›</Link>;
     }
     if (c.key === 'viec') return <OSo giaTri={h.n} tieuDe={`${t('Việc đang tồn')} · ${ten(h)}`} nguon={nguon(gvId, `cot=viec${loc(h)}`)} />;
     return <OSo giaTri={h.quaHan} className={h.quaHan ? 'text-bad' : ''} tieuDe={`${t('Việc quá hạn')} · ${ten(h)}`} nguon={nguon(gvId, `cot=viec${loc(h)}&qh=1`)} />;
@@ -793,13 +793,13 @@ function KhoiCase({ data, homNay, linkPa, onDoi }: { data: HoSo; homNay: string;
                       <span className="flex min-w-0 items-start gap-3">
                         <span aria-hidden className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--accent-soft)] text-[color:var(--accent)]"><IconNhom k="ca-lop" /></span>
                         <span className="min-w-0">
-                          <button type="button" className="block max-w-full truncate border-0 bg-transparent p-0 text-left text-[14px] font-medium text-slate-100 hover:text-[color:var(--accent)]"
+                          <button type="button" className="tai-cho block max-w-full truncate border-0 bg-transparent p-0 text-left text-[14px] font-medium text-slate-100 hover:text-[color:var(--accent)]"
                             onClick={(e) => { e.stopPropagation(); moViec(); }} title={v?.title}>
                             {[c.maLop, chinh].filter(Boolean).join(' · ')}
                           </button>
                           <span className="mt-[3px] flex min-w-0 flex-wrap items-center gap-[3px] text-xs font-medium text-dim">
                             <Link to={duongHoSoHocVien(c.studentId, { caseId: c.id })} onClick={(e) => e.stopPropagation()}
-                              className="h-5 rounded-md px-1.5 leading-5 text-dim no-underline hover:underline" style={{ background: 'var(--surface-2)' }}>{c.hocVien}</Link>
+                              className="h-5 rounded-md px-1.5 leading-5 text-dim di-trang" style={{ background: 'var(--surface-2)' }}>{c.hocVien}</Link>
                             <span className="inline-flex h-5 min-w-0 max-w-full items-center rounded-md px-1.5" style={{ background: 'var(--surface-2)' }}>
                               <TenCase c={{ title: dich(c.tieuDe), tenSos: c.tenSos && { ...c.tenSos, giua: dich(c.tenSos.giua) } }} />
                             </span>

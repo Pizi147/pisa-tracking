@@ -7,7 +7,7 @@ import { useToast } from '../../../ui/Toast.tsx';
 import type { BaoPhLan, YThucHocVien } from '../../yThuc/kieu.ts';
 
 /** Nút chữ ở cuối dòng thông tin đầu hồ sơ (Ghi chú, Liên hệ). */
-export const LOP_NUT_DAU = 'inline-flex min-h-[28px] appearance-none items-center gap-1 rounded border-0 bg-transparent p-0 font-medium text-[color:var(--accent)] hover:underline';
+export const LOP_NUT_DAU = 'inline-flex min-h-[28px] appearance-none items-center gap-1 rounded border-0 bg-transparent p-0 font-medium text-[color:var(--accent)] tai-cho';
 
 export type BaoGanNhat = { ngay: string; viec: string; ketQua: string | null };
 

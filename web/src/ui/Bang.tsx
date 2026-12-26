@@ -15,7 +15,7 @@ export function NutXep({ nhan, phu, dang, chieu, onClick, className = '' }: { nh
   return (
     <button type="button" onClick={onClick}
       aria-label={`${t('Xếp theo cột {cot}', { cot: typeof nhan === 'string' ? nhan : '' })}${dang ? (chieu === 'tang' ? `, ${t('đang tăng dần')}` : `, ${t('đang giảm dần')}`) : ''}`.trim()}
-      className={`nut-xep inline-grid cursor-pointer gap-0 rounded border-0 bg-transparent px-1 py-0.5 text-[length:inherit] leading-[1.3] [font-weight:inherit] hover:text-[color:var(--text)] hover:underline hover:underline-offset-[3px] ${dang ? 'text-[color:var(--text)]' : 'text-inherit'} ${className}`}>
+      className={`nut-xep inline-grid cursor-pointer gap-0 rounded border-0 bg-transparent px-1 py-0.5 text-[length:inherit] leading-[1.3] [font-weight:inherit] hover:text-[color:var(--text)] ${dang ? 'text-[color:var(--text)]' : 'text-inherit'} ${className} tai-cho`}>
       <span className="whitespace-nowrap">{nhan}{dang && <span aria-hidden className="ml-1 text-xs text-[color:var(--accent)]">{chieu === 'tang' ? '▲' : '▼'}</span>}</span>
       {phu && <small className="block text-xs font-normal text-[color:var(--text-faint)]">{phu}</small>}
     </button>
@@ -228,7 +228,7 @@ export function DongTach({ soCot, nhan, mo, onDoi }: { soCot: number; nhan: stri
   return (
     <tr className="dong-tach">
       <td colSpan={soCot}>
-        <button type="button" aria-expanded={mo} onClick={onDoi}><MuiChev mo={mo} cl="text-faint" />{nhan}</button>
+        <button type="button" aria-expanded={mo} onClick={onDoi}><MuiChev noi nho mo={mo} />{nhan}</button>
       </td>
     </tr>
   );

@@ -205,7 +205,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     const ds = lay();
     assert(ds.length === 1 && ds[0].key.startsWith(`score:${g.lop}|`) && ds[0].key.endsWith(`|u${g.nguoi}`) && ds[0].ownerId === g.nguoi && ds[0].xong === TODAY
       && /^Nhập điểm /.test(ds[0].tieuDe) && ds[0].soBai === g.so, `dòng chấm: ${JSON.stringify(ds)}`);
-    assert(domain.nhomViecCua(ds[0].group) === 'cham-diem', 'nhóm Chấm bài');
+    assert(domain.nhomViecCua(ds[0].group) === 'case-hoc-thuat', 'nhóm Học thuật');
     khongAiKhac(ds[0].key, g.nguoi);
     conn.prepare(`UPDATE nghia_vu SET xong_luc = NULL WHERE id = (SELECT MIN(n.id) FROM nghia_vu n WHERE ${o})`).run(g.nguoi, g.tuan, g.lop);
     assert(lay().length === 0, 'còn ô trống mà đã vừa xong');

@@ -24,7 +24,7 @@ export function NeedsEvaluation({ count, url }: { count: number; url: string }) 
     <>
       <span className="inline-flex items-center gap-1.5 text-sm">
         <button type="button" onClick={() => setOpen(true)}
-          className="min-h-[44px] cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-semibold text-[color:var(--accent)] underline decoration-1 underline-offset-[3px] sm:min-h-0">
+          className="min-h-[44px] cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-semibold text-[color:var(--accent)] sm:min-h-0 tai-cho">
           {t('{n} PA chưa có kết quả', { n: count })}
         </button>
         <NutLuat label={VI_SAO}>{VI_SAO}</NutLuat>

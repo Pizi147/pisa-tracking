@@ -6,7 +6,7 @@
  */
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import {
-  ENTRY_SKILLS, ENTRY_SKILL_SHORT, NHOM_VIEC, PERMISSIONS, TRANG_THAI, baiId, dongCuaToi, dongNhinThay, laViecChamCheo, nhomCuaViec, chuongTrinhTuThamSo, ctTuyChon, demViecTheoNhom, duongThe, laCotOGv, nhanVaiLop, roleLabel, soSanhLop, tenMonNgan,
+  ENTRY_SKILLS, ENTRY_SKILL_SHORT, NHOM_VIEC, PERMISSIONS, TRANG_THAI, baiId, dongCuaToi, dongNhinThay, laViecCham, laViecChamCheo, nhomCuaViec, tabTuThamSo, chuongTrinhTuThamSo, ctTuyChon, demViecTheoNhom, nhomViecCua, duongThe, laCotOGv, nhanVaiLop, roleLabel, soSanhLop, tenMonNgan,
   type ChipBanGiao, type ChuongTrinh, type CotOGv, type NhomViec, soTenViet } from '../../../shared/domain/index.ts';
 import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -29,14 +29,17 @@ const theoLo = <T>(ds: readonly T[]) => Array.from({ length: Math.ceil(ds.length
 
 // ------------------------------------------------------------------ việc (Q3, Q4)
 
+/** Admin xem hồ sơ GV khác: chỉ việc chấm (`laViecCham`). */
+const chiXemCham = (p: Principal, gvId: number): boolean => p.userId !== gvId && phamViXemViec(p) === 'cham-diem';
 /**
  * Khối "Việc đang có": chính mình → `myWork(p)` (không `tatCa`: đúng "việc của tôi"); người khác → `viecCuaNguoi` (đã kiểm quyền xem).
  * Cùng nguồn (`dong`) với Công việc nên số ở ô = số dòng khi bấm.
  */
 export function viecCuaGv(p: Principal, gvId: number): { nhom: NhomViec; n: number; quaHan: number }[] {
-  /* OV-11c (PT-7): chỉ ô nhóm người xem được xem — Admin chỉ Chấm điểm (không bày ô "0" của nhóm mình không thấy). */
-  const chiChamDiem = p.userId !== gvId && phamViXemViec(p) === 'cham-diem';
-  return demViecTheoNhom(dongViecGv(p, gvId)).filter((x) => !chiChamDiem || x.nhom === 'cham-diem');
+  /* OV-11c (PT-7): chỉ ô nhóm người xem được xem — Admin chỉ việc chấm (không bày ô "0" của nhóm mình không thấy). Đợt 39a-1: việc chấm nằm trong Học thuật
+     cùng Case, SOS nên lọc TỪNG DÒNG trước khi đếm, không lọc theo nhóm. */
+  const chiCham = chiXemCham(p, gvId);
+  return demViecTheoNhom(dongViecGv(p, gvId).filter((i) => !chiCham || laViecCham(i))).filter((x) => !chiCham || x.nhom === nhomViecCua('score'));
 }
 /**
  * S11 (chủ SP 05/11): DÒNG việc như đầu nhóm Công việc (`dong`, dòng gộp "Cả lớp" = 1) — một nguồn cho số đếm (`viecCuaGv`) và panel (`cot=viec`).
@@ -327,10 +330,11 @@ export function oHoSoGv(p: Principal, gvId: number, q: ThamSoO): { n: number; ti
   }
   /* GD-15 (GD-4c D3): "Việc đang tồn" mở panel tại chỗ — CÙNG dòng + CÙNG lọc với số đếm (`demViecTheoNhom` → `demDongViec`), đọc khi bấm. */
   if (cot === 'viec') {
-    if (q.nhom != null && !(NHOM_VIEC as readonly string[]).includes(q.nhom)) throw badRequest('Nhóm việc không hợp lệ.');
-    const chiChamDiem = p.userId !== gvId && phamViXemViec(p) === 'cham-diem';
+    const nhom = q.nhom ? tabTuThamSo(q.nhom) : null;   // link cũ `nhom=cham-diem`
+    if (nhom && !(NHOM_VIEC as readonly string[]).includes(nhom)) throw badRequest('Nhóm việc không hợp lệ.');
+    const chiCham = chiXemCham(p, gvId);
     const dong = dongNhinThay(dongViecGv(p, gvId)).filter((i) => !laViecChamCheo(i)
-      && (!q.nhom || nhomCuaViec(i) === q.nhom) && (!chiChamDiem || nhomCuaViec(i) === 'cham-diem') && (!q.qh || i.urgency === 'overdue'));
+      && (!nhom || nhomCuaViec(i) === nhom) && (!chiCham || laViecCham(i)) && (!q.qh || i.urgency === 'overdue'));
     const rows: MetricRow[] = dong.map((i, k) => ({
       id: k + 1, title: i.tieuDe, sub: '', href: i.href,
       /* Dòng em: panel vẽ tên em + lớp — việc gì nằm ở ngữ cảnh ("Thêm PA R · Progress Test"). */

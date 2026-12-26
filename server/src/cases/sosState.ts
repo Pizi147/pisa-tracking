@@ -182,6 +182,10 @@ const SOS_STATE_RONG: SosCaseState = { fromSos: false, hasCause: false, laMt: fa
  */
 export const kiemCoMoTa = (st: Pick<SosCaseState, 'hasCause'>): void => { if (!st.hasCause) throw badRequest('Viết Mô tả Case trước rồi mới chọn PA.'); };
 
+/** Case MT còn việc của GV: chưa có mô tả (Mô tả Case), hoặc có PA quy chế chờ (Xác nhận PA / Chọn PA) — như `choNhanXet`, `coPaChoXacNhan` dưới. */
+export const CHO_GV_LAM = (sc = 'sc') => `(NOT EXISTS (SELECT 1 FROM case_issues ci_g WHERE ci_g.case_id = ${sc}.id AND ci_g.role = 'primary')
+  OR EXISTS (SELECT 1 FROM case_interventions iv_g WHERE iv_g.case_id = ${sc}.id AND ${UNCONFIRMED_PRESET('iv_g')} AND iv_g.status = 'planned' AND iv_g.kind != 'bo_tro' AND NOT ${CHO_DOI_PA('iv_g')}))`;
+
 /** Trạng thái SOS của NHIỀU Case một lượt (PR-HVL): một câu SELECT (một tham số JSON — S5), không hỏi từng Case. Case không tồn tại → trạng thái rỗng. */
 export function sosCaseStateMany(caseIds: readonly number[]): Map<number, SosCaseState> {
   const out = new Map<number, SosCaseState>();

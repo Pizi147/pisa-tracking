@@ -173,7 +173,7 @@ export default function LuotThuongPage() {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h1 className="m-0 min-w-0 break-words text-xl font-bold text-slate-100">
               <span className="sr-only">{t('Hồ sơ lượt Test ·')} </span>
-              <Link to={`/hoc-vien/${r.studentId}`} className="text-inherit no-underline hover:underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" title={t('Hồ sơ học viên')}>
+              <Link to={`/hoc-vien/${r.studentId}`} className="text-inherit max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center di-trang" title={t('Hồ sơ học viên')}>
                 {r.studentName}
               </Link>
             </h1>

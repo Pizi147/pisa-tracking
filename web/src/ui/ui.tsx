@@ -452,7 +452,7 @@ export function Th({ children, hint, align = 'left', sort, className = '' }: {
       aria-sort={sort ? (sort.active ? (sort.dir === 'desc' ? 'descending' : 'ascending') : 'none') : undefined}>
       {sort ? (
         <button type="button" onClick={sort.onSort}
-          className="appearance-none bg-transparent border-0 p-0 font-[inherit] text-[inherit]  cursor-pointer hover:text-slate-200">
+          className="tai-cho appearance-none bg-transparent border-0 p-0 font-[inherit] text-[inherit] cursor-pointer hover:text-slate-200">
           {inner}
         </button>
       ) : inner}
@@ -471,7 +471,7 @@ export function TargetText({ band, kck, kyThi }: { band: number | null | undefin
   if (!kck) return <>{fmtBand(band)}</>;
   return (
     <span className="whitespace-nowrap">{fmtBand(band)} · <abbr title={GIAI_THICH_KCK} aria-label={`${KCK}: ${GIAI_THICH_KCK}`}
-      className="cursor-help underline decoration-dotted decoration-slate-500 underline-offset-2">{KCK}</abbr></span>
+      className="cursor-help">{KCK}</abbr></span>
   );
 }
 

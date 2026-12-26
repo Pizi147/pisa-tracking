@@ -468,7 +468,7 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(vid(record(gvbm, a.id, { idempotencyKey: 'pj-v07-scope' })) === vid(first), 'Người ghi gửi lại đúng khoá cho đúng HV vẫn phải nhận lại bản cũ');
   });
 
-  check('PR-J · V08 (PR-YT4) Ghi vi phạm KHÔNG sinh biện pháp, case, tín hiệu, việc — N246 luật 5: KHÔNG tin "Vi phạm mới" (việc thay tin)', () => {
+  check('PR-J · V08 (PR-YT4) Ghi vi phạm KHÔNG sinh biện pháp, case, tín hiệu, việc — N503: GVCN một tin "Vi phạm mới" mỗi lần ghi, không tin khoá cũ', () => {
     const st = makeStudent('V08');
     const count = () => ['discipline_measures', 'measure_violations', 'sos_cases', 'case_signals', 'tasks', 'case_interventions']
       .map((tb) => `${tb}=${one(`SELECT COUNT(*) n FROM ${tb}`)}`).join(' ');
@@ -476,7 +476,8 @@ export async function runYThucTests(t: YThucTestKit) {
     record(gvbm, st.id, { occurredOn: addDays(TODAY, -8), description: 'Vi phạm cũ hơn năm ngày, vẫn không sinh gì' });
     record(gvbm, st.id, { category: 'attendance', description: 'Nghỉ không phép ba buổi liên tiếp' });
     assert(count() === before, `Ghi vi phạm đã sinh dữ liệu ở nơi khác:\n  trước: ${before}\n  sau:   ${count()}`);
-    assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'discipline_de_biet' AND entity_id = ? AND dedup_key LIKE 'yt-moi:%'`, st.id) === 0, 'N246: không còn tin "Vi phạm mới"');
+    assert(one(`SELECT COUNT(*) n FROM notifications WHERE entity_id = ? AND dedup_key LIKE 'yt-moi:%'`, st.id) === 0, 'còn tin khoá cũ');
+    assert(one(`SELECT COUNT(*) n FROM notifications WHERE user_id = ${gvcn.userId} AND kind = 'discipline' AND entity_id = ? AND dedup_key LIKE 'vp-cn:%'`, st.id) === 2, 'GVCN không nhận tin');
   });
 
   console.log('\nPR-J · 4. Sửa vi phạm (V09–V10) — phần xoá (V11′–V14′) do PR-T thay, xem sosV3.tests.ts');

@@ -244,7 +244,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
   check('S3 (6) · Tiêu đề thông báo theo mẫu "việc · HV · lớp" (dấu · , không còn "— tên")', () => {
     const yc = docNguon('server/src/duyet/yeuCau.ts');
     for (const mau of ['Yêu cầu ${meta.nhan}']   /* N206 Q5: tin "Chờ duyệt" / "Bổ sung" / "Quá hạn duyệt" đã bỏ */) assert(yc.includes(mau), mau);
-    assert(/Nhắc nhở · \$\{hv\.full_name\}/.test(docNguon('server/src/yThuc/xuLy.ts')), 'xuLy');   // N246 luật 5: tin "Vi phạm mới" đã bỏ (việc thay tin) — còn tin Nhắc nhở cùng mẫu
+    assert(/Cần xử lý · \$\{tenHv\} · /.test(docNguon('server/src/yThuc/xuLy.ts')), 'xuLy');
     /* BAOPH-0 (N72 ⑤): tin "Trao đổi với PH về kết quả Test" cho GVCN đã bỏ (việc TVV) — tiêu đề việc TVV theo mẫu "Trao đổi với PH · {nguồn} · em". */
     assert(/Trao đổi với PH · \$\{nguon\} · \$\{r\.full_name\}/.test(docNguon('server/src/yThuc/baoPhTvv.ts')), 'baoPhTvv');
     assert(/Bị từ chối · Không cần theo dõi/.test(docNguon('server/src/cases/sosAuto.ts')), 'sosAuto');
@@ -289,7 +289,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
   });
   check('S3 (9) · Q10 ô bấm ≥ 44 px trên điện thoại: Thu gọn, Thu tất cả, ← Quay lại, Lộ trình / + Case / ⋮, chip lọc, số "Lớp tôi dạy"', () => {
     const cao = (f: string, mau: RegExp) => assert(mau.test(docNguon(f)), `${f}: ${mau}`);
-    cao('web/src/ui/HangNhom.tsx', /max-sm:before:-inset-3\.5/);
+    cao('web/src/index.css', /button\.mui-mo:not\(\.tb-mo\)::before \{ content: ''; position: absolute; inset: -9px; \} button\.mui-mo\.nho:not\(\.tb-mo\)::before \{ inset: -11px; \}/);   // T7 (N506): 26 + 18, 22 + 22
     /* PR-LT3: nút "Mở tất cả / Thu tất cả" bỏ theo mockup ba khối — đầu khối Lịch Test cao 44 px trên điện thoại. */
     cao('web/src/ui/HangNhom.tsx', /phang \? 'max-sm:min-h-\[44px\]'/);
     /* PR-OV5b: nút Quay lại mọi hồ sơ (HV, lớp, MT, GV, Nhập điểm) là `DuongVe` "‹ {tên nguồn}" — 44 px ở điện thoại, cả menu Các bước. */

@@ -78,7 +78,7 @@ export const EN_HD_V2B = {
   'Ô còn trống: gõ điểm; HV vắng gõ <b>-</b>.': 'Empty cell: type the score; type <b>-</b> for an absent student.',
   'Sửa hoặc xoá một điểm đã có (chỉ Head): bấm ô, sửa, ghi <b>Lý do sửa</b> (tuỳ chọn); nhật ký ghi lại.': 'Edit or delete an existing score (Head only): press the cell, edit, write a <b>Reason for edit</b> (optional); the log records it.',
   'Xác nhận PA, ghi kết quả thay GV': 'Confirm PA, record PA results for the teacher',
-  'Công việc › Của GV › Case & phương án': 'Tasks › Teachers’ › Academic Cases',
+  'Công việc › Của GV › Học thuật': 'Tasks › Teachers’ › Academics',
   'Chọn <b>Của GV</b>, việc Case nằm ở nhóm <b>Case học thuật</b>.': 'Choose <b>Teachers’</b>, Case tasks are in the <b>Academic Cases</b> group.',
   'Mở <b>Công việc</b>, chọn <b>Của GV</b>, nhóm <b>Case học thuật</b>.': 'Open <b>Tasks</b>, choose <b>Teachers’</b>, the <b>Academic Cases</b> group.',
   'Bấm dòng: <b>Xác nhận Case</b>, <b>Mô tả Case</b>, <b>Xác nhận PA</b> hoặc <b>Ghi kết quả PA</b>.': 'Press a row: <b>Confirm Case</b>, <b>Describe Case</b>, <b>Confirm PA</b> or <b>Record PA result</b>.',

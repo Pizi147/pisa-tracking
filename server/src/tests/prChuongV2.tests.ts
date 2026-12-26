@@ -167,14 +167,14 @@ export async function runPrChuongV2Tests(t: any) {
     assert(JSON.parse(tt('case_giao', 'Nhận Case Pronunciation · Nông Gia Phúc', 'Nông Gia Phúc')).loai === 'Case', 'case_giao có tên loại');
   });
 
-  check('GD-9 · chuông: bấm một loại → Công việc ĐÚNG TAB (cả tab, mockup ⑤ G2) — Báo cáo PH → Vận hành, Bàn giao → Hồ sơ & lộ trình; "Trao đổi với PH về kết quả Test", Xử lý vi phạm, Phối hợp SOS → Ý thức & Phối hợp; không dòng Chấm Speaking', () => {
-    const tab = { score: 'cham-diem', no_plan: 'case-hoc-thuat', ghi_ket_qua_pa: 'case-hoc-thuat', yt_xu_ly: 'y-thuc', phoi_hop_sos: 'y-thuc', phoi_hop: 'y-thuc', bao_cao_ph: 'van-hanh', ban_giao: 'ho-so' };   // CV-M1: Bàn giao ở Hồ sơ & lộ trình › Chuyển lớp
+  check('GD-9 · chuông: bấm một loại → Công việc ĐÚNG TAB (cả tab, mockup ⑤ G2) — Báo cáo PH → Vận hành, Bàn giao → Hồ sơ & lộ trình; "Trao đổi với PH về kết quả Test", Xử lý vi phạm → Ý thức & PH; việc chấm, Phối hợp SOS → Học thuật (Đợt 39a-1); không dòng Chấm Speaking', () => {
+    const tab = { score: 'case-hoc-thuat', no_plan: 'case-hoc-thuat', ghi_ket_qua_pa: 'case-hoc-thuat', yt_xu_ly: 'y-thuc', phoi_hop_sos: 'case-hoc-thuat', phoi_hop: 'y-thuc', bao_cao_ph: 'van-hanh', ban_giao: 'ho-so' };   // CV-M1: Bàn giao ở Hồ sơ & lộ trình › Chuyển lớp
     for (const [l, k] of Object.entries(tab)) assert(d.nhomViecCua(l) === k, `${l} → ${d.nhomViecCua(l)}, cần ${k}`);
     assert(/demDongViec\(laQuanLy \? (?:items|ds) : dongCuaToi\((?:items|ds)\)\)/.test(nguon('web/src/modules/congViec/HoTroHocVienTab.tsx')), '[XM-9a] đầu Công việc GV phải đếm dongCuaToi (cùng chuông)');
     /* GD-19 (mockup ⑪ K1): `gomViecTheoTab` — cùng `tabCuaViec` trang Công việc (TB3 B2: hộp chuông bỏ khối việc; hàm còn là phép đối chiếu một số mọi nơi). */
     const tabs = d.gomViecTheoTab([{ key: 'a', group: 'score', urgency: 'overdue', mine: true, studentId: 1, con: null }, { key: 'b', group: 'yt_xu_ly', urgency: 'today', mine: true, studentId: 2, con: null },
       { key: 'c', group: 'ban_giao', urgency: 'normal', mine: true, studentId: null, con: null }, { key: 'score:9|cc', group: 'score', urgency: 'overdue', mine: true, studentId: null, con: null }] as any);
-    assert(tabs.map((x: any) => `${x.tab}:${x.n}:${x.quaHan}:${x.ganHan}`).join() === 'cham-diem:1:1:0,y-thuc:1:0:1,ho-so:1:0:0', JSON.stringify(tabs.map((x: any) => [x.tab, x.n])));
+    assert(tabs.map((x: any) => `${x.tab}:${x.n}:${x.quaHan}:${x.ganHan}`).join() === 'case-hoc-thuat:1:1:0,y-thuc:1:0:1,ho-so:1:0:0', JSON.stringify(tabs.map((x: any) => [x.tab, x.n])));
     const cheo = d.gomViecChuong([{ key: 'score:1|cc', group: 'score', urgency: 'overdue', mine: true, studentId: null, con: null }] as any);
     assert(!cheo.length, 'chuông không có dòng Chấm Speaking (việc chung)');
   });
