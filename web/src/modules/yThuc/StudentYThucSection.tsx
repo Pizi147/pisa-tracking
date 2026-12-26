@@ -8,7 +8,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { TEN_GHI_NHAN_XU_LY, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacDu, laDongLs, ngayNgan, ngayTheoGioVN, quaHanChiXem, type BadgeTab, type ViolationCategory } from '@shared/domain/index.ts';
+import { TEN_GHI_NHAN_XU_LY, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacDu, docThamSoHoSo, laDongLs, ngayNgan, ngayTheoGioVN, quaHanChiXem, type BadgeTab, type ViolationCategory } from '@shared/domain/index.ts';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham, conXuLyDuoc } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
@@ -135,6 +135,18 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
     setParams(p, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.get('mo'), studentId]);
+  /* Đợt 40b (N494): tin vi phạm mới (`?vp=`) → cuộn tới vi phạm (đã xử lý thì dòng lần xử lý) và mở chi tiết, một lần. Bản đang có chưa có vi phạm đó thì tải lại một lần. */
+  const vpLink = docThamSoHoSo((k) => params.get(k)).vp ?? null;
+  const daTaiVp = useRef<number | null>(null);
+  useEffect(() => {
+    if (!vpLink || !d || loading) return;
+    const nut = document.querySelector<HTMLElement>(`[data-vp~="${vpLink}"]`);
+    if (!nut && daTaiVp.current !== vpLink) { daTaiVp.current = vpLink; reload(); return; }
+    if (nut) { nut.scrollIntoView({ block: 'center' }); setVpMo({ id: vpLink, neo: { current: nut } }); }
+    const p = new URLSearchParams(params); p.delete('vp');
+    setParams(p, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vpLink, d, loading]);
   /* PR-D: hai tab con như hồ sơ lớp; `sub=phoi-hop` (chuông, việc cũ) mở tab Tình hình học tập — Phối hợp SOS nằm ở đó. */
   const phan: 'vi-pham' | 'tinh-hinh' = params.get('sub') === 'tinh-hinh' || params.get('sub') === 'phoi-hop' ? 'tinh-hinh' : 'vi-pham';
   const setPhan = (k: 'vi-pham' | 'tinh-hinh') => {
@@ -259,7 +271,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
       <DongYtHv key={`x${x.id}`} cu={cu} onMo={() => xemXl(x.id)}>
         {oNgay(x, x.viPhamIds.map((id) => lopVp.get(id)).find(Boolean) ?? '')}
         <span className="hs-yt-hai">
-          <button type="button" className="hs-yt-vp" title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => nhomVpCua.get(v.id) ?? v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>
+          <button type="button" className="hs-yt-vp" data-vp={x.viPhamIds.join(' ')} title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => nhomVpCua.get(v.id) ?? v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>
           {x.ketQuaHop && <em><KetQuaHopDong kq={x.ketQuaHop} /></em>}
           {lan?.noiDung && <em>{t('Kết quả: {x}', { x: lan.noiDung })}</em>}
         </span>

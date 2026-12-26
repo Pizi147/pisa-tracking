@@ -258,4 +258,27 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     console.log(`    [đo] Khôi phục ${kp} · Hoàn tác ${ht} câu · bảng lớp ${b1} (1 dòng rút) → ${b3} (2 dòng) · hồ sơ ${h1} → ${h3}`);
     assert(kp <= TRAN_GHI_LO.khoiPhucRut && ht <= TRAN_GHI_LO.hoanTacKhoiPhucRut && b3 <= b1 && h3 <= h1, 'vượt trần');
   });
+
+  // ---------------------------------------------------------------- Việc 5: tin cho TVV nói rõ vi phạm nào
+  check('40b-5 · tin TVV: thân = tên vi phạm, mở đúng vi phạm; chưa có TVV → Lead; xoá vi phạm → tin mất; TVV tự ghi không tự nhận; nhiều vi phạm một HV, nhiều HV', () => {
+    const tin = (u: number, sid?: number) => hang(`SELECT * FROM notifications WHERE user_id = ? AND dedup_key LIKE 'vp-tvv:%' ${sid ? 'AND entity_type = \'student\' AND entity_id = ' + sid : ''} ORDER BY id`, u);
+    const soViec = () => mot("SELECT COUNT(*) n FROM viec_bao_ph WHERE trang_thai = 'mo'").n as number;
+    const TEN = 'Không nộp BTVN Reading', a = emMoi(), v0 = soViec(), v = ghi(a, { ten: TEN, skill: 'reading' });
+    const [x, ...du] = tin(tvv.userId, a);
+    assert(x && !du.length && x.body === TEN && x.duong === `/hoc-vien/${a}?tab=y-thuc&vp=${v}` && soViec() === v0, JSON.stringify(x));
+    assert(dm.docThamSoHoSo((k: string) => new URL(`http://x${x.duong}`).searchParams.get(k)).vp === v, 'đọc lại vp');
+    assert(!hang("SELECT body, duong FROM notifications WHERE user_id = ? AND entity_id = ? AND dedup_key LIKE 'vp-cn:%'", gvcn.userId, a).some((y: any) => /vp=/.test(y.duong)), 'tin GVCN đổi đường');
+    viol.deleteViolation(gvbm, v); xoaNho(); assert(!tin(tvv.userId, a).length, 'xoá mà tin còn');
+    const lead = taiKhoan('lead_consultant', 'lead'), b = emMoi();
+    conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(b); xoaNho();
+    conn.prepare("UPDATE user_roles SET created_at = '2000-01-01' WHERE user_id = ?").run(lead.userId); xoaNho();
+    ghi(b, { ten: TEN }); assert(tin(lead.userId, b).length === 1 && tin(lead.userId, b)[0].body === TEN, 'Lead không nhận');
+    const c = emMoi(), e = emMoi();
+    const r = viol.recordViolations(gvbm, { studentIds: [c], lines: [{ category: 'homework', ten: 'Tên một D40B', occurredOn: TODAY }, { category: 'conduct', ten: 'Tên hai D40B', occurredOn: TODAY }], idempotencyKey: 'd40b-5-c' });
+    const y = tin(tvv.userId, c); assert(y.length === 1 && y[0].body === 'Tên một D40B · Tên hai D40B' && y[0].duong.endsWith(`&vp=${Math.max(...r.ok[0].ids)}`), JSON.stringify(y));
+    viol.recordViolations(gvbm, { studentIds: [c, e], lines: [{ category: 'homework', ten: TEN, occurredOn: TODAY }], idempotencyKey: 'd40b-5-ce' });
+    const z = tin(tvv.userId).at(-1); assert(z.entity_type === 'class' && z.body === null && !/vp=/.test(z.duong), JSON.stringify(z));
+    const tu = emMoi(); conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(gvbm.userId, tu); xoaNho();
+    ghi(tu, { ten: TEN }); assert(!tin(gvbm.userId, tu).length, 'người ghi tự nhận');
+  });
 }
