@@ -43,7 +43,9 @@ Việc 5, 6, 7 không thêm request, không thêm câu SQL.
 - Theo K30, PTA nên chạy `/code-review high` cho việc 4 (hoàn tác) và `/security-review` cho việc 3 (quyền).
 
 ## Kiểm
-- `npm run check` đầy đủ: đang chạy, chưa có kết quả. Chín bước `kiem-*` và `tsc` web đã đạt; còn phép kiểm máy chủ và sqld.
+- `npm run check` một lượt trên bản đã có `origin/main` `e657056`: EXIT 0, 765 giây. 10.018 phép kiểm máy chủ, 5 phép sqld (chạy thật trên máy chủ `sqld`), `tsc` web, chín bước `kiem-*` đều đạt.
+- Mở app dữ liệu mẫu ở 1440 và 1280, nền tối rồi sáng: hộp chuyển lớp báo KCK, hộp lịch MT của HV đã sang chi nhánh khác, thẻ hướng dẫn Admin, tab Ý thức ở hồ sơ HV và hồ sơ lớp. Không tràn ngang, mép phải thẳng, chữ không đè.
+- Phiên cloud không có skill `thiet-ke`; đợt này không đổi bố cục nên không vẽ mockup. Chưa mở màn cho việc 4, chỉ có phép kiểm và số đo `sqld`.
 
 ## Để bấm thử cuối
 - Admin, lớp FOU, Chuyển lớp lên FT cho HV chưa có Target, tích KCK: hộp báo "Head hoặc TVV đặt KCK", HV ở lại lớp. Bỏ tích, gõ 6.5: chuyển được.
