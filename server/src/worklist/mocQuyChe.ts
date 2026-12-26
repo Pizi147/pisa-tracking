@@ -14,8 +14,8 @@ export const TUAN_MT_CUOI_SQL = (lc: string) => `(SELECT MAX(pr.week_start) FROM
                 WHERE x.cycle_id = ${lc}.id AND x.kind = 'mock' AND x.status != 'cancelled')`;
 
 export const SQL_MOC = `SELECT iv.id, iv.case_id, iv.moc_quy_che, COALESCE(sc.student_id, a.student_id) AS sid, s.full_name,
-              COALESCE(ac.id, cc.id) AS class_id, COALESCE(ac.code, cc.code) AS class_code,
-              COALESCE(ac.branch_id, cc.branch_id) AS branch_id, a.attempt_no, a.cycle_id, iv.bo_qua_moc, iv.bo_qua_luc, ub.full_name AS bo_qua_ten,
+              COALESCE(cc.id, ac.id) AS class_id, COALESCE(cc.code, ac.code) AS class_code,
+              COALESCE(cc.branch_id, ac.branch_id) AS branch_id, a.attempt_no, a.cycle_id, iv.bo_qua_moc, iv.bo_qua_luc, ub.full_name AS bo_qua_ten,
               cc.lich_mt AS lop_lich_mt, cc.route AS lop_route, lc.route,   -- XEP-MT-NHAC: thieuMt (lịch lớp đang học, như danhSachLop)
               (SELECT COUNT(*) FROM assessment_attempts x WHERE x.cycle_id = lc.id AND ${LUOT_MT_DA_CO_SQL('x')}) AS so_mt_co,
               /* N239: Số lượng MT + ngày thi cụ thể + tuần hoàn thành MT muộn nhất — MT kế không còn tuần trước ngày thi thì việc ghi lý do. */
@@ -27,8 +27,8 @@ export const SQL_MOC = `SELECT iv.id, iv.case_id, iv.moc_quy_che, COALESCE(sc.st
          LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
          LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active'
          LEFT JOIN classes cc ON cc.id = cur.class_id
-         /* Đợt 46: lớp của MT cũ chỉ tính khi cùng chi nhánh với lớp đang học — HV đã đổi chi nhánh thì việc ở Head của lớp đang học. */
-         LEFT JOIN classes ac ON ac.id = a.class_id AND (cc.id IS NULL OR ac.branch_id IS cc.branch_id)
+         /* Đợt 39a-3: việc ghi lớp HV đang học; lớp của MT cũ chỉ dùng khi HV không còn lớp nào. */
+         LEFT JOIN classes ac ON ac.id = a.class_id AND cc.id IS NULL
          LEFT JOIN users ub ON ub.id = iv.bo_qua_boi
          LEFT JOIN learning_cycles lc ON lc.id = a.cycle_id   -- cùng lộ trình với điều kiện MT sau (nx.cycle_id = a.cycle_id)
         WHERE iv.preset = 1 AND iv.status = 'started' AND iv.followup_due IS NULL AND iv.moc_quy_che IN ('until_next_mt', 'until_exam')

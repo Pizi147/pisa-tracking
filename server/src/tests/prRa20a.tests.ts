@@ -58,9 +58,7 @@ export async function runPrRa20aTests(t: any) {
     assert(bg.every((x: any) => !/^Bàn giao môn [^·]+ · [A-Z]\d? ·/.test(x.tieuDe)), 'môn không còn tách " · ": ' + JSON.stringify(bg.map((x: any) => x.tieuDe)));
     const dx = doc('server/src/phanTich/viecDaXong.ts');
     assert(/`Bàn giao môn \$\{skillShort\(r\.mon\)\}`/.test(dx) && /'Bàn giao đổi GV'/.test(dx), 'viecDaXong: tên bàn giao đã xong phân biệt');
-    const ds2 = doc('web/src/modules/congViec/DanhSachViec.tsx');
-    assert(/B3-10/.test(ds2) && /if \(boNgucCanh\) return \[lead, tenBg\]\.filter\(Boolean\)/.test(ds2), 'dòng bàn giao đã xong giữ tên việc');
-    assert(/B3-08/.test(ds2) && /x\.includes\(' → '\)/.test(ds2), 'dòng bàn giao đang chờ giữ tên em → lớp đích');
+    /* Chữ trên dòng (đang chờ một HV, đã xong theo môn): D39a3-6c. */
     void conn;
   });
 
@@ -68,7 +66,6 @@ export async function runPrRa20aTests(t: any) {
     const ds = doc('web/src/modules/congViec/DanhSachViec.tsx');
     assert(!/\$\{tuanTin\} - /.test(ds) && /\$\{tuanTin\} · \$\{phan\[0\]\}/.test(ds) && !/' - '/.test(ds), 'K3-26: không còn " - " sau tuần');
     assert(/const tenEm = gop && emCon === 1 \? it\.con!\[0\]\.studentName : it\.studentName/.test(ds) && /motEm \? tenEm : tenNut/.test(ds), 'K2-11: tên em');
-    assert(/x\.toLowerCase\(\) !== t\('quá hạn'\)\.toLowerCase\(\)/.test(ds), 'K2-11: bỏ mẩu Quá hạn');
     assert(!/sr-only">\{t\('Đã hoàn thành'\)\}/.test(ds) && (ds.match(/sr-only">\{t\('Xong'\)\}/g) ?? []).length === 2, 'K2-19: một nhãn Xong');
     const tab = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(/const nguoiMacDinh = chiChamDiem \? 'tat-ca' : laCx \|\| laGdcn \|\| laLeadBpxl \? macDinhCx : 'toi'/.test(tab) && /coPhamVi && nguoi !== nguoiMacDinh/.test(tab), 'K3-25: so mặc định theo vai');

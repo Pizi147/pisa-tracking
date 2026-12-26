@@ -171,10 +171,12 @@ export function ThemPaPanel({ caseId, studentId, coPaBatBuoc, giaoCho, hocVien, 
  * HOÀN THÀNH CASE — MỘT NÚT, MỘT PANEL (mục 9.3). Sau cả đợt, em tiến bộ đến đâu (bốn mức, bấm một cái) · kết luận (BẮT BUỘC —
  * ba tháng sau chính người viết cũng cần đọc lại) · ngày hoàn thành. Điểm chi tiết theo kỹ năng: tuỳ chọn, đúng kỹ năng của Case.
  */
-export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paGanNhat, ketLuanSan, soPaChay = 0, hocVien, lop, quayLai, onClose, onSaved }: ChungPanel & {
+export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paGanNhat, ketLuanSan, soPaChay = 0, choHead = 0, hocVien, lop, quayLai, onClose, onSaved }: ChungPanel & {
   caseId: number; category: string | null; categoryLabel: string | null; ratio: boolean;
   /** GD-4b Q31: số PA còn chạy (chờ / đang theo dõi) — dừng khi hoàn thành Case. */
   soPaChay?: number;
+  /** Đợt 54: số PA đang chạy mà người xem không có quyền duyệt → gửi Head thay vì hoàn thành ngay. */
+  choHead?: number;
   /** #3 (G2-07): Nhận xét của Kết quả PA gần nhất — điền sẵn ô kết luận (sửa được), không gõ lại cùng một ý. */
   ketLuanSan?: string | null;
   /** C6: kết quả cuối của PA gần nhất — gợi ý khi chọn mức. */
@@ -204,12 +206,23 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
     if (thieu.length > 0) return;
     setBusy(true);
     try {
-      await api.post(`/cases/${caseId}/outcome`, {
+      const ct = await api.post<any>(`/cases/${caseId}/outcome`, {
         outcome, note, closedOn: closedOn || undefined,
         metrics: componentsPayload(category, metrics, counts),
       });
-      const lamMoi = () => { invalidate('/cases'); invalidate('/my-work'); invalidate('/students'); };
+      const lamMoi = () => { invalidate('/cases'); invalidate('/my-work'); invalidate('/students'); invalidate('/yeu-cau'); invalidate('/tong-quan'); };
       lamMoi();
+      /* Đợt 54: còn PA đang chạy, người gửi không có quyền duyệt → thẻ chờ Head, Case chưa đổi. Hoàn tác = Rút. */
+      const the = ct?.status !== 'done' ? ct?.yeuCauKetThuc : null;
+      if (the) {
+        const key = `ket-thuc-case-${caseId}`;
+        toast.hoanTac(t('Đã gửi Head duyệt'), async () => {
+          try { await api.post(`/yeu-cau/${the.id}/rut`); lamMoi(); toast.push('ok', t('Đã rút yêu cầu'), { key }); }
+          catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
+        }, { key });
+        onSaved();
+        return;
+      }
       /* Rà 25/11 (5c): Hoàn tác ngắn — máy chủ chỉ nhận người vừa hoàn thành, trong cửa sổ ngắn (`moLaiCase` `hoanTac`); trả cả PA đã dừng cùng lần.
          PR-64 (K5): "✓ Đã hoàn thành Case · Hoàn tác" tại khối Kết luận (nơi gọi vẽ), không toast. */
       onSaved({ chu: t('Đã hoàn thành Case'), hoanTac: async () => { await api.post(`/cases/${caseId}/mo-lai`, { hoanTac: true }); lamMoi(); } });
@@ -220,7 +233,7 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
 
   return (
     <KhungPanel tieuDe={t('Hoàn thành Case')} hocVien={hocVien} lop={lop} quayLai={quayLai} onDong={onClose}
-      quyChe={quyCheHoanThanhCase(soPaChay, CHU_TOI_THIEU_CASE)}
+      quyChe={quyCheHoanThanhCase(soPaChay, CHU_TOI_THIEU_CASE, choHead)}
       chan={{
         daSua: !!note.trim() || Object.keys(metrics).length > 0,   // "← …" hỏi trước khi bỏ chữ đang gõ (rà #395)
         conThieu: lf.conThieu(loi),

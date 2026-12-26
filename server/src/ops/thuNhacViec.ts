@@ -17,10 +17,10 @@ import { guiThu, khungThu, type Thu } from '../platform/guiThu.ts';
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addDays, nowIso } from '../util.ts';
 import { NHOM_VIEC_TVV, myWork, type WorkItem } from '../worklist/mywork.ts';
-import { tenNhomNhac } from '../../../shared/domain/chuong.ts';
+import { chuTenViec, tenViecDu } from '../../../shared/domain/tenViecDu.ts';
 import { ngayNgan } from '../../../shared/domain/display.ts';
 import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
-import { laChaSos, laViecChamCheo, tachViec } from '../../../shared/domain/gopViec.ts';
+import { laChaSos, laViecChamCheo } from '../../../shared/domain/gopViec.ts';
 import { PERMISSIONS } from '../../../shared/domain/people.ts';
 import { donViDem, laDuyetHanVh, laTheoDoiBc, tenNganViec } from '../../../shared/domain/tongQuan.ts';
 import { mondayOfDate } from '../../../shared/domain/week.ts';
@@ -43,8 +43,8 @@ export function dongThu(dong: readonly WorkItem[]): DongThu[] {
     return dv.length === 1 ? [{ ...d, due: dv[0].due, gio: dv[0].gio }] : dv;
   }).map((d) => {
     const gop = !!d.con?.length && !laChaSos(d);
-    /* N376 ③: tên như trang Công việc — tên ngắn của dòng, không có thì tên loại việc; việc được giao giữ tên người giao đặt. */
-    const ten = d.group === 'mgmt' ? tachViec(d).ten : d.ten ?? tenNganViec(d) ?? tenNhomNhac(d);
+    /* N376 ③, N493: tên như trang Công việc — việc · đầu việc chính; việc được giao giữ tên người giao đặt. */
+    const ten = chuTenViec(tenViecDu(d));
     const monBanGiao = /^Bàn giao môn (.+?)(?: · |$)/.exec(d.tieuDe)?.[1];
     const mt = /^mt:(\d+)$/.exec(d.luot ?? '')?.[1];   // hai kỳ, hai bài Writing của cùng HV không ra hai dòng giống hệt nhau
     const kn = d.kn === 'writing1' ? ['W1'] : d.kn === 'writing2' ? ['W2'] : d.kyNang ?? [];

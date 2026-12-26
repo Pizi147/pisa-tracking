@@ -41,7 +41,7 @@ export { SUA_LA_GVCN_SQL };
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
 import { dsTvv } from '../students/students.ts';
-import { giuChinhSos, goTinTuXongSos, mocTuXongSos } from './sosCha.ts';
+import { giuChinhSos, goTinTuXongSos, mocTuXongSos, sosLuotSql } from './sosCha.ts';
 import { docTuyen, khoaCuaViec, type KhoaTuyen } from './tuyen.ts';
 /** LPB-0: tên việc nguồn chuyển lớp (khớp `NHAN_BAO_PH_CL.moi`, lienPhongBan — hằng chữ để không đọc vòng import lúc nạp). */
 const NHAN_CHUYEN_LOP = 'Chuyển lớp';
@@ -1307,7 +1307,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
   const COT = `SELECT v.id, v.student_id, ${SUA_GVCN_COT}, ${MOI_SQL('v')} AS moi, v.phu_trach_id, v.nguoi_luat, v.tra_lai_id, v.nhan, v.bao_lai_cua, v.vi_pham_them, v.phoi_hop_id, v.tinh_hinh_id, v.nhac_nho_id, (SELECT u.full_name FROM tinh_hinh_hoc_tap th JOIN users u ON u.id = th.nguoi_gui WHERE th.id = v.tinh_hinh_id) AS th_nguoi, m.kind AS m_kind, m.custom_name AS m_custom, v.tao_luc, v.han, v.han_chon, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id,
             e.class_id, c.code AS class_code, 
             ${SU_KIEN_TAM_DUNG_SQL('s.id')} AS dung,   -- rà 25/11 PR 2 (N34 ③): ĐỦ khoảng Tạm dừng như panel / bảng lớp (khoangTuSuKien), không ghép một khoảng
-            ph.kind AS ph_kind, pa.kind AS ph_a_kind, pa.attempt_no AS ph_luot,   -- BAOPH-0: nguồn của việc TVV (Trao đổi gia đình · kết quả Progress / Final)
+            ph.kind AS ph_kind, pa.kind AS ph_a_kind, pa.attempt_no AS ph_luot, CASE WHEN ph.kind = 'talk_family' THEN ${sosLuotSql('pa')} END AS sos,   -- BAOPH-0: nguồn của việc TVV (Trao đổi gia đình · kết quả Progress / Final)
             pa.class_id AS pa_class_id, (SELECT c5.code FROM classes c5 WHERE c5.id = pa.class_id) AS pa_class_code,   -- N215: dòng kết quả Test ghi lớp của bài
             v.lenh_chuyen_id, v.lenh_mau, (SELECT l.lop_nguon_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_nguon_id,   -- LPB-0
             (SELECT c2.code FROM lenh_chuyen_lop l JOIN classes c2 ON c2.id = l.lop_nguon_id WHERE l.id = v.lenh_chuyen_id) AS lc_nguon,
@@ -1366,7 +1366,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         tieuDe: `Trao đổi với PH · ${nguon} · ${r.full_name}`, phu: `Trao đổi với PH · ${nguon}`, actionLabel: 'Ghi báo PH',   // N126 ⑰: nguồn rõ (Phối hợp SOS · MT2)
         href: traoDoi && r.class_id ? `/hoc-vien/lop/${r.class_id}?tab=y-thuc&sub=phoi-hop` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }),
         ownerId, owner: null, mine: ownerId === p.userId,
-        due: han, statusLabel: CHUA_HT, viecId: r.id, ...kt, _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.moi, loai },
+        due: han, statusLabel: CHUA_HT, viecId: r.id, ...(r.sos ? { sos: r.sos } : {}), ...kt, _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.moi, loai },
       });
       continue;
     }

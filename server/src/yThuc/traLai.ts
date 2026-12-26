@@ -16,7 +16,7 @@
  */
 import { DS_JSON, db, tx } from '../db.ts';
 import { CHU_TOI_THIEU, NGAY_HOAN_VIEC_CON, PERMISSIONS, duongHoSoHocVien, hanBaoPhHieuLuc, hanTheoNgay, hanTraLai, nhanLoaiXuLy, tachTenMoTa } from '../../../shared/domain/index.ts';
-import { can, coQuyenBuocTiep, laTvvCuaEm, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, coQuyenBuocTiep, laTvvCuaEm, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHan } from '../worklist/hanGio.ts';
@@ -144,7 +144,7 @@ export function xemTraLai(p: Principal, id: number): TraLaiView {
   const r = load(id);
   const v = docViec('tra_lai', id);
   const tvv = coTheTraLai(p, r);
-  if (!tvv && !v.phuTrach.includes(p.userId) && !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }) && !(laNguoiTheoDoi('tra_lai', id, p.userId, r.em_branch ?? null) && !kinVeCon(p, 'tra_lai', id, v))) {
+  if (!tvv && !v.phuTrach.includes(p.userId) && !can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }) /* N298 ⑤: BPXL không đọc vi phạm */ && !(laNguoiTheoDoi('tra_lai', id, p.userId, r.em_branch ?? null) && !kinVeCon(p, 'tra_lai', id, v))) {
     throw forbidden('Học viên ngoài phạm vi của bạn.');
   }
   const m = r.measure_id ? db().prepare('SELECT kind, custom_name, status FROM discipline_measures WHERE id = ?').get(r.measure_id) as any : null;
@@ -335,13 +335,13 @@ function ghiDaoGv(r: any, boi: number, fn: () => void): void {
 }
 
 /**
- * TRONG `ghiDaoGv`, sau `dong`: GV gửi lại một vi phạm GVCN còn phải quyết → việc Vi phạm có 3 ngày tính cả hôm nay (chủ SP 26/12), như `dongBoTamDung`: MAX(hạn đang có, hạn mới),
+ * Sau `dong` (GV gửi lại: trong `ghiDaoGv`; N517 ⑥: người trả rút): một vi phạm GVCN còn phải quyết → việc Vi phạm có 3 ngày tính cả hôm nay (chủ SP 26/12), như `dongBoTamDung`: MAX(hạn đang có, hạn mới),
  * không rút ngắn. Hạn theo luật tự tính (`guiLai` ở trangThai.ts); ở đây chốt lại `han_xu_ly` cho Phân tích và dời hạn đặt tay.
  */
 function hoanHanXuLy(r: any, boi: number): void {
   if (!r.violation_id) return;
   const conn = db(), moi = hanTheoNgay(demoToday(), NGAY_HOAN_VIEC_CON);
-  const v = conn.prepare(`SELECT (SELECT han_chon FROM viec_xu_ly WHERE id = ?1 AND trang_thai = 'mo') AS chon,
+  const v = conn.prepare(`SELECT (SELECT han_chon FROM viec_xu_ly WHERE id = ?1 AND trang_thai = 'mo' AND EXISTS (SELECT 1 FROM violations WHERE id = ?2 AND phan_hoi_ngay IS NULL)) AS chon,
       EXISTS (SELECT 1 FROM violations WHERE id = ?2 AND phan_hoi_ngay IS NULL AND (han_xu_ly IS NULL OR han_xu_ly < ?3)) AS chot`).get(r.student_id, r.violation_id, moi) as { chon: string | null; chot: number };
   if (v.chot) {
     conn.prepare('UPDATE violations SET han_xu_ly = NULL WHERE id = ?').run(r.violation_id);
@@ -495,7 +495,7 @@ export function rutTraLai(p: Principal, id: number): TraLaiView {
   const tvv = coTheTraLai(p, r);
   if (!rutDuoc(p, r, tvv)) throw forbidden('Chỉ người gửi, TVV, CX hoặc Head của HV rút được yêu cầu.');
   if (r.trang_thai !== 'mo') throw conflict(DA_DOI);
-  tx(() => { const dung = baoPhDangDung(id); dong(r, p.userId, { trangThai: 'rut', gvcnRut: !tvv }); veXongSauTraLai(dung, id, p.userId); db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(KHOA_MO_LAI(id)); });
+  tx(() => { const dung = baoPhDangDung(id); dong(r, p.userId, { trangThai: 'rut', gvcnRut: !tvv }); hoanHanXuLy(r, p.userId); veXongSauTraLai(dung, id, p.userId); db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(KHOA_MO_LAI(id)); });
   return xemTraLai(p, id);
 }
 

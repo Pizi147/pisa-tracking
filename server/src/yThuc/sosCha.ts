@@ -73,8 +73,10 @@ const THAY = 'thay:';
    hệ thống bỏ, chưa ai làm) → không việc chính, không "Tự xong" (Công việc, Tuyến, panel); lượt chốt lại thì việc hồi → việc chính về. */
 /** Đợt 6 (lỗi SOS 2 / SOS 1, HV id 195): mức SOS của lượt = tín hiệu chưa thu hồi mà kỹ năng CÒN điểm — kỹ năng đã huỷ điểm / ghi vắng giữ tín hiệu cũ
  *  (Case xoá để lại 'linked') không còn đẩy mức; cùng mức Mô tả / Tuyến tính lại từ điểm. Đầu panel, dòng Công việc, panel Case cùng câu này. */
-const SOS_LUOT = `(SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn'
+/** Mức SOS của lượt `a` (bí danh `assessment_attempts`), cùng mức chip hồ sơ. */
+export const sosLuotSql = (a: string): string => `(SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = ${a}.id AND cs.status != 'withdrawn'
   AND EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = cs.attempt_id AND sc.skill = cs.skill AND sc.band IS NOT NULL))`;
+const SOS_LUOT = sosLuotSql('a');
 const VIEC_SONG = `(x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%' OR x.remove_reason_code = 'system_theo_cha')`;
 const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND ${VIEC_SONG})`;   // N269 ①: khép theo việc chính vẫn là việc của lượt
 /** N434: lượt chưa mở tuyến mà dòng chọn đóng theo Lưu trữ HV — việc chính coi như tự xong, HV học lại thì Mở lại được. */

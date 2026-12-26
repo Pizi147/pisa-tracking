@@ -12,6 +12,7 @@ import { addDaysIso } from './sos.ts';
 import { bacNgan } from './yThuc.ts';
 import { daQuaHan, soHanGio } from './hienThiNgay.ts';
 import type { LoaiBaoPh } from './baoPhTvv.ts';
+import { chuTenViec, tenViecDu, type ViecCoTen } from './tenViecDu.ts';
 
 /** Tên loại việc — CÙNG chữ `GROUP_META.label` của máy chủ (`mywork.ts`; phép kiểm CHUONG-V2-1 so hai bảng). */
 export const NHAN_LOAI_VIEC: Record<string, string> = {
@@ -121,7 +122,16 @@ const TEN_BAO_PH: Record<LoaiBaoPh, string> = {
   test: t('Trao đổi với PH về kết quả Test'), vi_pham: t('Trao đổi với PH về vi phạm'), nhac_nho: t('Trao đổi với PH về nhắc nhở'), tinh_hinh: t('Trao đổi với PH về tình hình học tập'),
   sos: t('Trao đổi với PH về Phối hợp SOS'), meeting: t('Trao đổi với PH sau họp'), chuyen_lop: t('Trao đổi với PH về chuyển lớp'),
 };
-export const tenNhomNhac = (d: { group: string; loaiBaoPh?: string | null }): string => TEN_BAO_PH[d.loaiBaoPh as LoaiBaoPh] ?? NHAN_LOAI_VIEC[d.group] ?? d.group;
+/** N493: tên nhóm = tên việc ở danh sách (`tenViecDu`); bốn loại này tách thêm theo đầu việc chính ("Nhận thông tin · Chuyển lớp"). */
+const NHOM_THEO_DAU: ReadonlySet<string> = new Set(['nhan_tin', 'meeting_xep_lich', 'meeting_ket_qua', 'ban_giao']);
+/** Các loại này đứng chung một nhóm dưới tên loại: tên từng việc quá riêng (việc giao tay, bước SOS) hoặc thiếu chữ khi tách khỏi số vi phạm. */
+const NHOM_THEO_LOAI: ReadonlySet<string> = new Set(['mgmt', 'phoi_hop_sos', 'yt_xu_ly']);
+export function tenNhomNhac(d: { group: string; loaiBaoPh?: string | null; chonBuoc?: true }): string {
+  const ten = 'tieuDe' in d ? tenViecDu({ ...(d as ViecCoTen), tenRieng: undefined }) : null, baoPh = TEN_BAO_PH[d.loaiBaoPh as LoaiBaoPh];
+  if (baoPh) return ten?.viec === t('Gán TVV') ? ten.viec : baoPh;
+  if (!ten || (NHOM_THEO_LOAI.has(d.group) && !d.chonBuoc)) return NHAN_LOAI_VIEC[d.group] ?? d.group;
+  return NHOM_THEO_DAU.has(d.group) ? chuTenViec(ten) : ten.viec;
+}
 /** Gom một mục theo loại việc: loại có hạn sớm nhất đứng trước, trong loại giữ thứ tự `xepNhacViec`. Không cắt bớt. */
 export function gomNhacViec<T extends DongNhacViec>(ds: readonly T[]): { ten: string; ds: T[] }[] {
   const ra = new Map<string, T[]>();

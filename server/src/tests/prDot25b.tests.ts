@@ -412,7 +412,7 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
     const l = [hv, h2, h3].map((h) => chuyen(h, X, Y, sau));
     const id = get(`SELECT id FROM viec_nhan_tin WHERE class_id = ? AND loai != 'doi_gv' AND trang_thai = 'mo'`, Y).id as number;
     const ra = () => { const d = dongCn(id); return [hv, h2, h3].map((h) => !!d && khopTimViec(d, boDau(tenHv(h)).toLowerCase())); };
-    bang([ra(), dongCn(id).count, dongCn(id).contextLabel], [[true, true, true], 3, `Chuyển lớp · vào ${maT(sau)}`], 'ba HV');
+    bang([ra(), dongCn(id).count, dongCn(id).contextLabel], [[true, true, true], 3, `Chuyển lớp · từ ${get('SELECT code FROM classes WHERE id = ?', X).code}`], 'ba HV');
     xoaNho(); lenh.huyLenh(QL, l[1]);
     chay('UPDATE students SET archived_at = ? WHERE id = ?', TODAY, h3);
     bang(ra(), [true, false, false], 'huỷ, Lưu trữ');

@@ -24,11 +24,14 @@ import { demoToday } from '../demoConfig.ts';
 import { CO_DIEM_SQL, ROUTE_KHAC, tuanLich, tenRoute } from '../../../shared/domain/index.ts';
 import type { DongDao } from '../duyet/loaiYeuCau.ts';
 import { mondayOf } from '../platform/week.ts';
+import { xaMoc } from '../cases/sosAuto.ts';
 
 export type TomTatDoiLoTrinh = { cu: string; moi: string; doi: string[]; tao: string[]; huy: string[]; giu: number };
 
 const TRONG = 'IN (SELECT value FROM json_each(?))';
 const LUOT = `attempt_id IN (SELECT id FROM assessment_attempts WHERE cycle_id ${TRONG})`;
+/** Đợt 54: PA đang chạy của các HV (`sids`: JSON), dời MT thì mốc và hạn đi theo (`xaMoc` gọi cuối vùng chụp). */
+export const MOC_PA = (sids: string): DongDao => ({ bang: 'case_interventions', dk: `status = 'started' AND case_id IN (SELECT id FROM sos_cases WHERE student_id ${TRONG})`, args: [sids], k: 'sua' });
 /** Bảng + điều kiện đổi lộ trình chạm — MỘT nguồn cho Hoàn tác (Sửa thông tin) và Huỷ quyết định (đề xuất "lộ trình" ở Chờ duyệt). */
 export function dongDaoDoiLoTrinh(cycleId: number, studentId: number): DongDao[] {
   return dongDaoLoTrinhNhieu([cycleId], [studentId]);
@@ -42,6 +45,7 @@ export function dongDaoLoTrinhNhieu(cycleIds: readonly number[], studentIds: rea
     { bang: 'attempt_skills', dk: LUOT, args: [cy], k: 'ca' },
     { bang: 'attempt_schedule_history', dk: LUOT, args: [cy], k: 'them' },
     { bang: 'case_milestones', dk: `case_id IN (SELECT id FROM sos_cases WHERE cycle_id ${TRONG})`, args: [cy], k: 'them' },
+    MOC_PA(sid),
     { bang: 'journey_events', dk: `student_id ${TRONG}`, args: [sid], k: 'them' },
   ];
 }
@@ -158,9 +162,10 @@ export function doiLoTrinh(p: Principal, cycleId: number, body: { route?: unknow
     const ds = dongDaoDoiLoTrinh(cycleId, c.student_id);
     for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
     const tom = ds.filter((d) => d.k !== 'sua')
-      .reduce<() => TomTatDoiLoTrinh>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), () => apDoiLoTrinh(p.userId, cycleId, body.route, { lyDo }))();
+      .reduce<() => TomTatDoiLoTrinh>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), () => { const r = apDoiLoTrinh(p.userId, cycleId, body.route, { lyDo }); xaMoc(); return r; })();
     g.boKhongDoi('assessment_attempts');
     g.boKhongDoi('attempt_skills');
+    g.boKhongDoi('case_interventions');
     const dao = luuGhiDao(conn, { loai: LOAI_DAO, bang: 'learning_cycles', id: cycleId, nguoi: p.userId, ghi: g });
     return { ...tom, dao, cau: cauTomTat(tom) };
   });

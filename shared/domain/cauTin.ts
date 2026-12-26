@@ -189,7 +189,9 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
     }
     case 'chuyen_luot': {
       const dau = x.dau, mot = hvs.length === 1 ? hvs[0] : null;
-      if (d.cuaBan) return ra(t('Việc mới'), mot ? noi(dau, mot.ten) : nguyen, mau_(...(mot?.chu?.split(' · ') ?? [])));
+      /* N493: tên việc hai phần ("Nhận thông tin · Chuyển lớp") — bỏ đúng mẩu tên HV ở cuối, không cắt sau phần đầu. */
+      const ten = (n.title ?? '').split(' · ').slice(0, -1).join(' · ') || dau;
+      if (d.cuaBan) return ra(t('Việc mới'), mot ? noi(ten, mot.ten) : nguyen, mau_(...(mot?.chu?.split(' · ') ?? [])));
       return hvs.length && dau === 'Chuyển lớp' ? biet(CAU_HV.chuyen_luot!(mot?.ten ?? t('{n} HV', { n: d.soHv })), mot?.chu?.split(' · ')) : nguyenChu();
     }
     case 'yc_kq': {

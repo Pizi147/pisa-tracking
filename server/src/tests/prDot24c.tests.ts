@@ -146,7 +146,7 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
   const dm: any = await import('../../../shared/domain/index.ts');
   const pcg: any = await import('../classes/phanCongGv.ts');
   const { myWork }: any = await import('../worklist/mywork.ts');
-  const TEN = { doi_gv: 'Chuyển lớp · Đổi GV', chuyen_lop: 'Chuyển lớp' };
+  const TEN = { doi_gv: 'Nhận thông tin · Đổi GV', chuyen_lop: 'Nhận thông tin · Chuyển lớp' };
   const { boDongLuot }: any = await import('../classes/tinLuotChuyen.ts');
   /** Dòng chuông của một tin: phần đầu + phần việc. */
   const dong = (n: any) => { const c = dm.cauDong(dm.gopTin([{ id: 1, read_at: null, danh_dau: 0, created_at: NOW, body: null, ...n }], true)[0], TODAY, '09:00'); return `${c.dau.map((x: any) => x.chu).join('')} | ${c.viec} | ${c.duoi.map((x: any) => x.chu).join(' · ')}`; };
@@ -166,14 +166,14 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     assert(dong(n).startsWith(`Việc mới | ${TEN.doi_gv}`), `câu: ${dong(n)}`);
     assert(xemGiaoViec(P.admin, 'nhan_tin', v.id).tieuDe === `${TEN.doi_gv} · ${ma}`, xemGiaoViec(P.admin, 'nhan_tin', v.id).tieuDe); xoaNho();
     const it = myWork(p(v.u)).items.find((x: any) => x.key === `nhan_tin:${v.id}`);
-    assert(it && `${dm.nhanMucCv('chuyen-lop')} · ${it.contextLabel.split(' · ')[0]}` === TEN.doi_gv && it.tieuDe === `${TEN.doi_gv} · ${ma}`, `Công việc: ${JSON.stringify([it?.contextLabel, it?.tieuDe])}`);
+    assert(it && dm.chuTenViec(dm.tenViecDu(it)) === TEN.doi_gv && it.tieuDe === `${TEN.doi_gv} · ${ma}`, `Công việc: ${JSON.stringify([it?.contextLabel, it?.tieuDe])}`);
   }));
 
-  check('D24c-8b · Chuyển lớp: hộp trang Cuối khoá, việc và tên dùng chung = nhóm "Chuyển lớp" ở Công việc', thu(() => {
-    assert(JSON.stringify(dm.TEN_VIEC_NHAN_TIN) === JSON.stringify({ chuyen_lop: dm.nhanMucCv('chuyen-lop'), doi_gv: `${dm.nhanMucCv('chuyen-lop')} · Đổi GV` }), JSON.stringify(dm.TEN_VIEC_NHAN_TIN));
+  check('D24c-8b · Chuyển lớp: hộp trang Cuối khoá, việc và tên dùng chung = tên ở danh sách Công việc (N493)', thu(() => {
+    assert(JSON.stringify(dm.TEN_VIEC_NHAN_TIN) === JSON.stringify({ chuyen_lop: TEN.chuyen_lop, doi_gv: TEN.doi_gv }), JSON.stringify(dm.TEN_VIEC_NHAN_TIN));
     const l = lop('MB D24C-N', true, A);
     const id = them(`INSERT INTO viec_nhan_tin (loai, class_id, branch_id, nguoi_luat, han, trang_thai, tao_luc) VALUES ('chuyen_lop',?,?,?,?,'mo',?)`, l, MB, HEAD, addDays(TODAY, 5), NOW); xoaNho();
-    assert(xemGiaoViec(P.admin, 'nhan_tin', id).tieuDe === `Chuyển lớp · MB D24C-N`, xemGiaoViec(P.admin, 'nhan_tin', id).tieuDe);
+    assert(xemGiaoViec(P.admin, 'nhan_tin', id).tieuDe === `${TEN.chuyen_lop} · MB D24C-N`, xemGiaoViec(P.admin, 'nhan_tin', id).tieuDe);
   }));
 
   check('D24c-8c · Tin cũ "Nhận thông tin…" đã gửi vẫn đọc được, không viết lại; tin mới cùng loại ra cùng kiểu câu', () => {
@@ -183,7 +183,7 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     assert(dong({ ...viec, title: `Việc mới · ${TEN.doi_gv} · MB FT 01` }) === `Việc mới | ${TEN.doi_gv} · MB FT 01 | `, dong({ ...viec, title: `Việc mới · ${TEN.doi_gv} · MB FT 01` }));
     assert(dong({ ...viec, ...HV, title: 'Việc mới · Nhận thông tin · Thử D24C' }) === 'Việc mới | Nhận thông tin · Thử D24C | ', 'cũ, một HV');
     assert(dong({ ...viec, ...HV, title: 'Việc mới · Chuyển lớp · Thử D24C' }) === 'Việc mới | Chuyển lớp · Thử D24C | ', 'mới, một HV');
-    for (const ten of ['Nhận thông tin', 'Chuyển lớp']) {
+    for (const ten of ['Nhận thông tin', 'Chuyển lớp', TEN.chuyen_lop]) {
       const n = { ...viec, loai: 'chuyen_luot', kind: 'cl_luot' }, d = (sid: number) => ({ sid, hv: `HV ${sid}`, luc: NOW, tin: { [`cl-nt:1:${sid}`]: 'vào MB FT 01' } });
       assert(dong({ ...n, title: `${ten} · 2 HV`, body: JSON.stringify({ ds: [d(1), d(2)] }) }).startsWith(`Việc mới | ${ten} · 2 HV`), dong({ ...n, title: `${ten} · 2 HV`, body: JSON.stringify({ ds: [d(1), d(2)] }) }));
       assert(dong({ ...n, title: `${ten} · HV 1`, body: JSON.stringify({ ds: [d(1)] }) }) === `Việc mới | ${ten} · HV 1 | vào MB FT 01`, `${ten}, lượt một HV`);
@@ -195,10 +195,10 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     const id = them(`INSERT INTO notifications (user_id, kind, title, body, dedup_key, created_at, loai, cua_ban) VALUES (?, 'cl_luot', 'Chuyển lớp · 2 HV', ?, 'cl-luot:1:d24c-luot', ?, 'chuyen_luot', 1)`, HEAD, JSON.stringify({ ds: [d(1), d(2)] }), NOW);
     boDongLuot({ khoa: ['cl-bg:1:1', 'cl-nt:1:1'] });
     const n = get('SELECT title, body FROM notifications WHERE id = ?', id);
-    assert(n.title === 'Chuyển lớp · HV 2' && Object.values(JSON.parse(n.body).ds[0].tin).join('|') === 'Bàn giao · MB FT 01|Chuyển lớp · vào MB FT 02', JSON.stringify(n));
+    assert(n.title === 'Chuyển lớp · HV 2' && Object.values(JSON.parse(n.body).ds[0].tin).join('|') === `Bàn giao · MB FT 01|${TEN.chuyen_lop} · vào MB FT 02`, JSON.stringify(n));
     boDongLuot({ khoa: ['cl-bg:1:2'] });
     const n2 = get('SELECT title, body FROM notifications WHERE id = ?', id);
-    assert(n2.title === 'Chuyển lớp · HV 2' && Object.values(JSON.parse(n2.body).ds[0].tin).join('|') === 'vào MB FT 02', JSON.stringify(n2));
+    assert(n2.title === `${TEN.chuyen_lop} · HV 2` && Object.values(JSON.parse(n2.body).ds[0].tin).join('|') === 'vào MB FT 02', JSON.stringify(n2));
   }));
 
   /* ------------------------------------------------------------------ ⑩ tin cảm xúc kèm chữ bình luận */

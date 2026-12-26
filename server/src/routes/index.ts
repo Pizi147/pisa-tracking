@@ -792,8 +792,7 @@ api.get('/my-work/da-xong', requireAuth, wrap((req) => {
     return viecDaXongSvc.daXongCua(p, { ...loc, ai: kieu === 'tat-ca' ? [p.userId, ...ai] : ai, boQl: kieu === 'gv', cn: qInt(req, 'branchId') });
   }
   const nguoi = qInt(req, 'nguoi');
-  const x = !nguoi || nguoi === p.userId ? p : gvDangXem(p, nguoi).x;
-  return viecDaXongSvc.daXongCua(x, { ...loc, boTuGiao: x !== p });
+  return !nguoi || nguoi === p.userId ? viecDaXongSvc.daXongCua(p, loc) : viecDaXongSvc.daXongCuaNguoi(p, nguoi, loc);
 }));
 /** N251 ① (PR-38a): mở MỘT việc theo khoá dòng (chuông, `?viec=`) khi không có trong danh sách đã nạp — việc đã xong / người khác / qua tuyến; 403 · 404 khi không mở được. */
 api.get('/my-work/mo', requireAuth, wrap((req) => {

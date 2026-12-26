@@ -2,7 +2,7 @@
  * NHẸ HƠN PR-2a (chủ SP 22/11, mockup `thiet-ke/v23/cong-viec-*`): luật thuần của trang Công việc — dùng ở web và phép kiểm, không đọc dữ liệu.
  */
 import { mucHan } from './hienThiNgay.ts';
-import { TAB_CV, tabCuaViec } from './tongQuan.ts';
+import { demDongViec, TAB_CV, tabCuaViec, type DongDem } from './tongQuan.ts';
 import { t } from '../i18n/index.ts';
 
 /** Head / QL "Của GV": chỉ việc quá hạn + sắp đến (hôm nay → còn ≤ 2 ngày, cùng mốc tô vàng `mucHan`). Việc không hạn không vào. */
@@ -38,6 +38,8 @@ export const NHAN_TAB_ADMIN: Record<string, string> = {
   'tat-ca': t('Mọi việc'), diem: t('Điểm'), 'bao-cao-ph': t('Báo cáo PH'), 'lich-thi': t('Lịch thi'), 'ho-so': t('Hồ sơ'), 'van-hanh': t('Vận hành'),
 };
 
+/** Thứ tự ô kỹ năng L R W S G; môn tự đặt ("Toán", "Lý", "Sử") đứng sau, giữ thứ tự vào (Đợt 50a). */
+const hangKn = (k: string): number => (/^[LRWSG](?:$|[12+])/.test(k) ? 'LRWSG'.indexOf(k[0]) : 9);
 /**
  * Admin (v23 ④ A1, PTA rà #2001): danh sách Điểm GỘP một dòng mỗi lớp · loại bài · tuần thi ("MB FT 101 · thiếu 6 bài" + chip L R W1 W2 S) — máy chủ trả
  * một dòng mỗi người phụ trách (khoá việc, làm thay theo người). Dòng gộp giữ khoá của dòng gấp nhất (bấm mở panel lớp — panel đọc lại mọi dòng gốc cùng lớp).
@@ -66,9 +68,17 @@ export function gopDiemAdmin<T extends {
     return {
       /* CV-4 (XM-9): `nguoiGop` — người giữ các phần của dòng gộp (khối đầu panel lưới ghi "Phụ trách"; trước ở bảng `PanelLopAdmin`). */
       ...dau, gopLop: true, owner: null, ownerId: null, studentId: null, emIds: em, count: em.length, nguoiGop: [...new Set(g.map((y) => y.owner).filter((x): x is string => !!x))],
-      kyNang: [...new Set(g.flatMap((y) => y.kyNang ?? []))],
+      kyNang: [...new Set(g.flatMap((y) => y.kyNang ?? []))].sort((a, b) => hangKn(a) - hangKn(b) || (hangKn(a) < 9 ? a.localeCompare(b) : 0)),
       kns: [...new Set(g.flatMap((y) => y.kns ?? []))], knsQuaHan: [...new Set(g.flatMap((y) => y.knsQuaHan ?? []))],
       soBai: g.reduce((n, y) => n + (y.soBai ?? 0), 0), due: g.map((y) => y.due).filter(Boolean).sort()[0] ?? null,
     } as T;
   });
+}
+
+/** Đợt 39a-3: ô "Chọn người" của Admin = GV đang có việc chấm trong danh sách "Tất cả" Admin đã tải. Không thêm ai Admin chưa thấy, không gọi thêm. */
+export function nguoiCoViecCham<T extends DongDem & { group: string; ownerId?: number | null; owner?: string | null }>(ds: readonly T[], uid: number | null) {
+  const theo = new Map<number, T[]>();
+  for (const x of ds) if (x.group === 'score' && x.ownerId && x.ownerId !== uid) (theo.get(x.ownerId) ?? theo.set(x.ownerId, []).get(x.ownerId)!).push(x);
+  return [...theo].map(([id, viec]) => { const s = demDongViec(viec); return { id, ten: viec[0].owner ?? '', loai: 'gv' as const, moTa: '', viec: s.n, quaHan: s.quaHan }; })
+    .sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
 }

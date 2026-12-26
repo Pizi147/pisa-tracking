@@ -21,7 +21,7 @@ const NHAN_NHAT_KY: Record<string, string> = {
   /* N140 PR-A2 */ 'case.nhan_tiep_tuc': 'Nhận Case (Tiếp tục)', 'case.nhan_dung': 'Dừng Case sau bàn giao', 'case.nhan_hoan_tac': 'Hoàn tác nhận Case',
   'case.ban_giao_ngay': 'Bàn giao Case ngay', 'case.ban_giao_ngay_hoan_tac': 'Hoàn tác bàn giao Case ngay', 'case.ve_lai_nguoi_cu': 'Trả Case về GV cũ',
   'case.classify': 'Phân loại Case', 'case.close': 'Đóng Case', 'case.disposition': 'Kết luận Case', 'case.dismiss': 'Không cần theo dõi',
-  'case.intervention': 'Thêm PA', 'case.intervention.complete': 'Kết thúc PA', 'case.intervention.reopen': 'Mở lại PA đã kết thúc', 'pa.xep_bu': 'Xếp bù tuần sau (HV vắng)', 'pa.xep_bu_hoan_tac': 'Hoàn tác xếp bù', 'case.outcome': 'Hoàn thành Case',
+  'case.intervention': 'Thêm PA', 'case.intervention.complete': 'Kết thúc PA', 'case.intervention.reopen': 'Mở lại PA đã kết thúc', 'pa.xep_bu': 'Xếp bù tuần sau (HV vắng)', 'pa.xep_bu_hoan_tac': 'Hoàn tác xếp bù', 'case.outcome': 'Hoàn thành Case', 'case.outcome_request': 'Xin kết thúc Case',
   'case.reopen': 'Mở lại Case', 'case.edit': 'Sửa Case', 'case.xac_nhan_s': 'Xác nhận Case Speaking', 'case.delete': 'Xoá Case', 'case.follow_until': 'Đổi hạn theo dõi Case', 'intervention.delete': 'Xoá PA', 'xin_xoa.request': 'Xin xoá Case / PA', 'intervention.undo_add': 'Hoàn tác thêm PA',
   'case.plan.approved': 'Duyệt đề xuất PA', 'case.plan.declined': 'Từ chối đề xuất PA', 'case.plan.comment': 'Góp ý đề xuất PA',
   'case.preset.confirm': 'Xác nhận PA theo quy chế', 'case.preset.replace': 'Thay PA theo quy chế', 'case.confirm': 'Xác nhận Case',

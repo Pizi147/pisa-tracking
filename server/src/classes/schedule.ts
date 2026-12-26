@@ -1,5 +1,5 @@
 import { capNhatConOCho, capNhatConOChoLop } from '../fasttrack/conOCho.ts';
-import { henDienMoc } from '../cases/sosAuto.ts';
+import { henDienMoc, mtDoiTuan, xaMoc } from '../cases/sosAuto.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
@@ -320,7 +320,9 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
           .run(s.periodId, nowIso(), had.id);
       }
       /* N239: dời HẾT rồi mới tính lại (tuần các MT khác đã ở trạng thái cuối — không vướng thứ tự giữa chừng); `luiTheo`: máy dời, không chặn lệch sẵn. */
-      for (const { had } of doi) {
+      for (const { had, s } of doi) {
+        mtDoiTuan(had.id, s.weekStart);   // tuần đã ghi thẳng ở trên, `recomputeCompletionWeek` không thấy đổi
+        henDienMoc({ hv: [cy.student_id] });
         recomputeCompletionWeek(had.id, actorUserId, undefined, { luiTheo: true });
         /* Dời theo tuần bắt đầu → tính lại cờ MT cũ so với NGÀY XẾP (T1, PR-MTa). */
         tinhLaiMtCu(had.id, ngayTao);
@@ -965,6 +967,7 @@ export function setClassProgress(p: Principal, classId: number, input: {
         const { g } = chayCoChup(conn, dongDaoLoTrinhNhieu(cys.map((x) => x.id), cys.map((x) => x.sid)), () => {
           conn.prepare('UPDATE learning_cycles SET start_period_id = ? WHERE id IN (SELECT value FROM json_each(?))').run(input.startPeriodId!, JSON.stringify(cys.map((x) => x.id)));
           if (input.doiMt === true) hvDoiMt = doiMtTheoTuan(cys.map((x) => x.id), p.userId).size;
+          xaMoc();
         });
         ghiTuanTungHv(p, c.code, cys.map((x) => ({ id: x.id, cu: c.start_period_id, moi: input.startPeriodId! })));
         if (!g.rong) dao = luuGhiDao(conn, { loai: LOAI_DAO_KHAI_GIANG, bang: 'classes', id: classId, nguoi: p.userId, ghi: g });

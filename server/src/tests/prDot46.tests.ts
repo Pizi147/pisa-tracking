@@ -66,12 +66,12 @@ export async function runPrDot46Tests(t: YThucTestKit) {
     assert(!dongMoc(P.cpManager, v.key), 'Head mới Bỏ qua không được');
   }));
 
-  check('D46-2 · cùng chi nhánh, hoặc không còn lớp đang học: việc ở Head cũ, lớp ghi như cũ (lớp của MT)', thu(() => {
-    const v = dungMoc();
-    for (const [ten, l] of [['đổi lớp cùng chi nhánh', lop()], ['không còn lớp', null]] as [string, number | null][]) {
+  check('D46-2 · cùng chi nhánh: việc ở Head cũ, lớp ghi là lớp HV đang học (Đợt 39a-3); không còn lớp đang học thì ghi lớp của MT', thu(() => {
+    const v = dungMoc(), L = lop();
+    for (const [ten, l, id] of [['đổi lớp cùng chi nhánh', L, L], ['không còn lớp', null, one("SELECT id FROM classes WHERE code = 'MB FT 101'").id]] as [string, number | null, number][]) {
       doiLop(v.sid, l);
       const x = dongMoc(QL, v.key);
-      assert(x?.mine && x.classCode === 'MB FT 101' && !dongMoc(P.cpManager, v.key), `${ten}: ${JSON.stringify(x)}`);
+      assert(x?.mine && x.classId === id && x.classCode === one('SELECT code FROM classes WHERE id = ?', id).code && !dongMoc(P.cpManager, v.key), `${ten}: ${JSON.stringify(x)}`);
     }
   }));
 

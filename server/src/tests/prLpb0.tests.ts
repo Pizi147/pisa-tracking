@@ -672,8 +672,8 @@ export async function runPrLpb0Tests(t: any) {
           const id = Number(String(d.key).split(':')[1]);
           const pn = await goi(ck, `/giao-viec/nhan_tin/${id}`);
           assert(pn.s === 200 && pn.j?.nhanTin?.id === id && Array.isArray(pn.j.nhanTin.em), `${ten}: panel ${d.key} → ${pn.s}`);
-          /* PTA rà #2292 (mockup L3a): dòng ghi "Chuyển lớp · vào {tuần}", không lặp "Nhận thông tin". */
-          assert(/^Chuyển lớp( · vào W\d [A-Z]{3}(, W\d [A-Z]{3})*)?$/.test(   // lỗi cẩm nang 03/12: em vào nhiều tuần ghi đủ tuần
+          /* Đợt 39a-3: dòng ghi "Chuyển lớp · từ {lớp cũ}"; tuần vào ghi ở từng HV trong panel. */
+          assert(/^Chuyển lớp( · từ [^·]+)?$/.test(
 d.contextLabel ?? ''), `${ten}: chữ dòng "${d.contextLabel}"`);
         }
       }
@@ -685,7 +685,7 @@ d.contextLabel ?? ''), `${ten}: chữ dòng "${d.contextLabel}"`);
       assert(bang.every((x: any) => !('lichMock' in x)) && bang.find((x: any) => x.studentId === e1)?.ma, `N249: không cột lịch, có mã HV: ${JSON.stringify(bang[0])}`);
       const gvDich = get('SELECT full_name FROM users WHERE id = ?', GV[1]).full_name;
       assert(pn0.gvLopMoi.length === 1 && pn0.gvLopMoi[0].lop.id === dich && pn0.gvLopMoi[0].gv[0].mon === 'GVCN' && pn0.gvLopMoi[0].gv[0].ten === gvDich, `N249 GV lớp mới: ${JSON.stringify(pn0.gvLopMoi)}`);
-      assert(/^Chuyển lớp · vào W\d [A-Z]{3}$/.test(((await goi(ck, '/my-work')).j?.dong ?? []).find((i: any) => i.key === `nhan_tin:${nt.id}`)?.contextLabel ?? ''), 'chữ dòng CVXL');
+      assert(/^Chuyển lớp · từ [^·]+$/.test(((await goi(ck, '/my-work')).j?.dong ?? []).find((i: any) => i.key === `nhan_tin:${nt.id}`)?.contextLabel ?? ''), 'chữ dòng CVXL');
       const coDong = async () => ((await goi(ck, '/my-work')).j?.dong ?? []).some((i: any) => i.key === `nhan_tin:${nt.id}`);
       assert(await coDong(), 'CVXL lớp đích không có dòng việc lớp đích');
       const xn = await goi(ck, `/giao-viec/nhan_tin/${nt.id}/xac-nhan`, 'POST');

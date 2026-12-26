@@ -372,7 +372,7 @@ export function viecHoiTinhHinhCuaToi(p: Principal, o: { today: string; tatCa: b
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: NHAN_VIEC_TINH_HINH, count: null,
       reason: r.noi_dung, tieuDe: `Tình hình học tập · ${r.full_name}`, phu: NHAN_VIEC_TINH_HINH, actionLabel: 'Ghi kết quả',
       href: r.lop ? `/hoc-vien/lop/${r.lop}?tab=y-thuc&hv=${r.student_id}` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }),
-      ownerId, owner: null, mine: ownerId === p.userId, due: r.han, statusLabel: 'Chờ trả lời', viecId: r.id,
+      ownerId, owner: null, mine: ownerId === p.userId, due: r.han, statusLabel: 'Chờ trả lời', viecId: r.id, ...(r.nguoi_gui_ten ? { nguoiHoi: r.nguoi_gui_ten } : {}),
     } as WorkItem);
   }
   return items;

@@ -286,7 +286,7 @@ export function mucNhoCua<N extends { id: number; ten: string; hangMuc: string |
  */
 const TEN_NGAN: Record<string, string> = {
   yt_xu_ly: t('Xử lý'), yt_thuc_hien: t('Thực hiện xử lý'), yt_tra_lai: t('Sửa vi phạm'), khai_bac: t('Xác nhận cấp bậc vi phạm HV cũ'),   // K2-18 (rà 16/12): một tên với panel, chuông, hướng dẫn
-  yt_hoi_tinh_hinh: t('Tình hình học'), ban_giao: t('Bàn giao'), nhan_tin: t('Nhận thông tin'),
+  yt_hoi_tinh_hinh: t('Tình hình học tập'), ban_giao: t('Bàn giao'), nhan_tin: t('Nhận thông tin'),
 };
 /* RC08 · N246 (PTA rà #3047): việc chỉ có vi phạm chờ GVCN quyết — MỘT tên "Ghi nhận / Xử lý" ở dòng, đầu panel, bước Tuyến, nút tab lớp / hồ sơ (dấu: `actionLabel`). */
 export const TEN_GHI_NHAN_XU_LY = t('Ghi nhận / Xử lý');
