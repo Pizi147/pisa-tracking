@@ -229,11 +229,10 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
     const p = doc('yThuc/XuLyDaXong.tsx');
     assert(p.includes('const suaVp = !!m?.coTheSua && !m.thayThe;') && p.includes('{m && suaVp && <GopViPham'), 'khoá đổi bậc thì ẩn khối thêm');
     assert(p.includes("rutDuoc && <button") && p.includes('m?.coTheThuHoi && <button') && p.includes('m?.coTheKhoiPhuc && <button'), 'đủ Rút đề xuất · Thu hồi · Khôi phục');
-    for (const f of ['yThuc/StudentYThucSection.tsx', 'yThuc/ClassYThucCard.tsx']) {
-      const x = doc(f);
-      assert(x.includes('x.coTheKhoiPhuc && <NutKhoiPhucLan') && x.includes('useKhoiPhucLan(') && x.includes('<KetQuaHopDong'), `${f}: Khôi phục + kết quả họp ở dòng`);
-      assert(x.includes('<BadgeDuKien nhan={x.nhan} />'), `${f}: badge Dự kiến`);
-    }
+    /* Đợt 40b: dòng Lịch sử và Đang chờ của hai hồ sơ ở `TangViPham.tsx`. */
+    const tang = doc('yThuc/TangViPham.tsx');
+    assert(tang.includes('x.coTheKhoiPhuc && <NutKhoiPhucLan') && tang.includes('<KetQuaHopDong') && tang.includes('<BadgeDuKien nhan={x.nhan} />'), 'Khôi phục + kết quả họp + badge Dự kiến ở dòng');
+    for (const f of ['yThuc/StudentYThucSection.tsx', 'yThuc/ClassYThucCard.tsx']) assert(doc(f).includes('useKhoiPhucLan(') && doc(f).includes('<NutDongLs '), `${f}: Khôi phục một đường`);
     assert(!doc('yThuc/XacNhanXuLyPanel.tsx').includes("t('Thôi')"), 'form xử lý chỉ còn Đóng');
   });
 }

@@ -697,7 +697,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
                 ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" disabled={busy} onClick={() => void chiGhiNhan()}>{t('Chỉ ghi nhận')}</button>
                 /* N386: có lần còn dở thì form đứng sau hộp hỏi — "Không xử lý" bấm được ngay ở đây. */
                 : d.lanDo && yc.length > 0 ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" disabled={busy} onClick={() => { setLoiDi('khong'); lf.datLai(); }}>{t('Không xử lý')}</button>
-                : soHaiTuan >= 3 && !yc.length && <span className="vp-phai">{t('3 vi phạm trong 2 tuần — phải xử lý')}</span>}
+                : soHaiTuan >= 3 && !yc.length && <span className="vp-phai">{t('3 vi phạm trong 2 tuần, phải xử lý')}</span>}
               <button ref={nutXl} type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[32px]" onClick={moXl}>{t('Xử lý vi phạm · {n}', { n: cho.length })}</button>
             </span>
           )} />

@@ -3,7 +3,7 @@ import { buocNgan, mucHan, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CHEV, KEP, tuNut, type VpO } from './DongYt31.tsx';
+import { CHEV, tuNut } from './DongYt31.tsx';
 import { TuyenTaiHs } from './DongTuyenHs.tsx';
 import { MoViecBuoc } from './KhoiTuyen.tsx';
 import type { TomTuyen } from './kieu.ts';
@@ -47,32 +47,17 @@ export function NutBuoc({ tom, moRieng }: { tom: TomTuyen; moRieng?: MoRieng }) 
   const mo = moViec?.(o.viec, em) ?? moRieng?.({ ...o.viec, han: o.han }, em) ?? null;
   if (!mo) return null;
   const loai = o.viec.loai;
-  const nhan = loai === 'xu_ly' ? t('Xử lý') : loai === 'bao_ph' ? t('Ghi kết quả') : loai === 'tinh_hinh' ? t('Trả lời') : t('Mở việc');
+  const nhan = loai === 'xu_ly' ? t('Xử lý') : loai === 'bao_ph' ? (o.ganTvv ? t('Gán TVV') : t('Ghi kết quả')) : loai === 'tinh_hinh' ? t('Trả lời') : t('Mở việc');
   return <button type="button" className={o.laToi || loai === 'xu_ly' ? 'btn btn-primary hs-nut' : 'btn hs-nut'} onClick={(e) => { e.stopPropagation(); mo(); }}>{nhan}</button>;
 }
 
-/** Tên vi phạm: mỗi vi phạm một nút, bấm mở hộp chi tiết (mô tả, tệp, Sửa, Xoá). Nhiều vi phạm khác ngày thì ghi ngày trước tên. */
-export function TenVp({ ds, dangMo, onMo }: { ds: readonly VpO[]; dangMo: number | null; onMo: (v: VpO, nut: HTMLElement) => void }) {
-  const nhieuNgay = new Set(ds.map((v) => v.ngay)).size > 1;
-  return <>{ds.map((v) => (
-    <button key={v.id} type="button" className="hs-yt-vp" data-vp={v.id} data-vua={v.vua || undefined} aria-haspopup="dialog" aria-expanded={dangMo === v.id} onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}>
-      {nhieuNgay && <span className="mr-2 font-normal tabular-nums text-dim">{ngayNgan(v.ngay)}</span>}{v.ten}{v.mon ? ` ${v.mon}` : ''}{!!v.soTep && <span className="ml-1.5 inline-block align-[-2px]" title={t('{soTep} tệp', { soTep: v.soTep })}>{KEP}</span>}
-    </button>
-  ))}</>;
-}
-
-/** Bậc gạch chấm, bấm mở lần xử lý; rê chuột thấy tên đủ. */
-export const BacYt = ({ nhan, day, onMo }: { nhan: string; day?: string; onMo: () => void }) => (
-  <button type="button" className="hs-tu text-[color:var(--text)]" title={day} aria-label={t('Xem lần xử lý · {nhan}', { nhan })} onClick={(e) => { e.stopPropagation(); onMo(); }}>{nhan}</button>
-);
-
 /** Một dòng. `tom` có thì bấm dòng (Enter, Space) bung Tuyến ngay dưới; `onMo` (N423) = bấm chuột vào đâu trên dòng cũng mở, bàn phím dùng nút trong dòng; `cuoi` = nút bên phải; `cu` = lớp / lộ trình cũ (tên nhạt). */
-export function DongYtHv({ tom = null, onMo, cuoi, vua, cu, children }: { tom?: TomTuyen | null; onMo?: () => void; cuoi?: ReactNode; vua?: boolean; cu?: boolean; children: ReactNode }) {
+export function DongYtHv({ tom = null, onMo, cuoi, cu, children }: { tom?: TomTuyen | null; onMo?: () => void; cuoi?: ReactNode; cu?: boolean; children: ReactNode }) {
   const [mo, setMo] = useState(false);
   const bat = (e: MouseEvent | KeyboardEvent) => { if (!tom || tuNut(e)) return; if ('key' in e) { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); } setMo((x) => !x); };
   const moDong = onMo && ((e: MouseEvent) => { if (!tuNut(e) && !window.getSelection()?.toString()) onMo(); });   // đang bôi chữ để chép thì không mở
   return (
-    <li className="hs-yt-d" data-vua={vua || undefined} data-cu={cu || undefined}>
+    <li className="hs-yt-d" data-cu={cu || undefined}>
       <div className="hs-yt-o" data-bam={onMo ? '' : undefined} role={tom ? 'button' : undefined} tabIndex={tom ? 0 : undefined} aria-expanded={tom ? mo : undefined} onClick={moDong ?? bat} onKeyDown={bat}>
         {children}
         {(cuoi || tom) && <span className="hs-yt-cuoi">{cuoi}{tom && CHEV(mo)}</span>}

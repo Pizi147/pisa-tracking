@@ -48,6 +48,7 @@ export async function runPrDot39gTests(t: YThucTestKit) {
 
   check('D39g-4 · T7: `--nut-noi-*` khai ở cả tối và sáng; nền cùng màu hàng, ba trạng thái; giảm chuyển động thì không xoay', () => {
     assert((css.match(/--nut-noi-vien:/g) ?? []).length === 2 && (css.match(/--nut-noi-bong:/g) ?? []).length === 2, 'token --nut-noi* phải có ở hai giao diện');
+    assert(!/--nut-noi-bong[^:]*:[^;]*inset/.test(css), 'N515: nút phẳng, không bóng trong');
     const cua = (re: RegExp) => luat.filter(([bo]) => re.test(bo)).map(([, th]) => th).join(';');
     assert(/width: 26px/.test(cua(/^\.mui-mo,/)) && /background: none/.test(cua(/^\.mui-mo,/)) && /var\(--nut-noi-bong\)/.test(cua(/^\.mui-mo,/)), 'đứng yên: 26 px, nền cùng màu hàng, bóng mảnh');
     assert(/width: 22px/.test(cua(/^\.mui-mo\.nho,/)), 'hàng thấp: 22 px');
