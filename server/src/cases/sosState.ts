@@ -99,6 +99,8 @@ export const PA_QUY_CHE_CHUA_GHI = (a = 'iv') => `(${a}.preset = 1 AND ${a}.conf
 /* OV-9: Case nhẹ của em KCK (`kck = 1`) là Case từ SOS dù không có PA quy chế — vẫn chờ xác nhận nguyên nhân (không hạn); có nguyên nhân là đang xử lý. */
 export const LA_CASE_SOS = (sc = 'sc') =>
   `((EXISTS (SELECT 1 FROM case_interventions p_s WHERE p_s.case_id = ${sc}.id AND p_s.preset = 1) OR ${sc}.kck = 1) AND COALESCE(${sc}.origin_kind, '') != 'chuyen_cap')`;   // PR-LT2b: Case Final Test không chờ nguyên nhân
+/** `LA_CASE_SOS` cho dòng đã đọc (danh sách Case đọc PA một lần). */
+export const laCaseSos = (coPaQuyChe: boolean, sc: { kck: number | null; origin_kind: string | null }): boolean => (coPaQuyChe || sc.kck === 1) && sc.origin_kind !== 'chuyen_cap';
 /** OV-12c: Case theo lượt MOCK TEST (`sc.attempt_id` là lượt `mock`) — nguyên nhân lấy từ nhận xét + nhóm của ô, không có bước Xác nhận Case. */
 export const LA_CASE_MT = (sc = 'sc') => `EXISTS (SELECT 1 FROM assessment_attempts a_mt WHERE a_mt.id = ${sc}.attempt_id AND a_mt.kind = 'mock')`;
 export const CASE_SOS_DANG_XU_LY = (sc = 'sc') => `(EXISTS (SELECT 1 FROM case_issues ci_s WHERE ci_s.case_id = ${sc}.id AND ci_s.role = 'primary')

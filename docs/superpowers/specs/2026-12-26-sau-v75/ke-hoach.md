@@ -1,6 +1,6 @@
 # Kế hoạch code sau khung v75 (Đợt 39 đến 44)
 
-> **CHƯA GIAO.** Chủ SP chưa duyệt khung v75 (K10). Duyệt xong thì PTA sửa phần bị đổi, viết bước chi tiết của đợt sắp mở rồi mới giao. Phiên code đọc: tệp này · `../2026-12-25-gop-y-buoi-hop/luat-moi.md` (luật thắng) · khung `thiet-ke/v75/` · `ban-do-code.md` cùng thư mục (tệp, hàm, phép kiểm của từng phần).
+> **KHUNG v75 ĐÃ DUYỆT 26/12 (N506).** Đợt 39 đang giao; đợt sau PTA viết bước chi tiết rồi mới giao. Phiên code đọc: tệp này · `../2026-12-25-gop-y-buoi-hop/luat-moi.md` (luật thắng) · khung `thiet-ke/v75/` · `ban-do-code.md` cùng thư mục (tệp, hàm, phép kiểm của từng phần).
 
 **Đích:** web chạy đúng 12 màn của khung v75, giữ mọi thao tác đang có.
 
@@ -21,6 +21,7 @@
 | 40 | **40a** Trang Test, hộp chấm, khối "Chưa chấm đủ", Tổng quan | P6, P7, P22 | 3, 10 | 39a, 35d, 37d | không | có (GVCN) | Opus 5.6 · high |
 | 39 | **39e** Admin sửa lớp, HV, tạo lớp (N496 ⑪) | `../2026-12-26-gop-y-v75/admin-lop-hv.md` | không cần khung | không | không | có | Opus 5.6 · high |
 | 39 | **39f** Hộp chuông, tin góc màn gọn (N496 ⑮); dọn tin cũ quá hạn giữ, xem trước hàm dọn đã có chưa | N496 ⑮ | chuông | 39a-3 | xem | không | Opus 5.6 · high |
+| 39 | **39g** Khung hay gạch chân, nút mở rộng nổi (chi tiết `39g-khung-gach-nut-mo.md`) | N506 ①② | mọi màn | không | không | không | Opus 5.6 · high |
 | 40 | **40b** Vi phạm, nút Khôi phục | P19 | 7 | 35b, 37b | **có** | có (ô đề xuất, Khôi phục) | Opus 5.6 · high |
 | 40 | **40c** Danh sách Học Viên, trang đầu của GV | P1 | 1 | 39a | không | không | Opus 5.6 · high |
 | 41 | **41a** Bài test quá 30 ngày | 35e | 3 | 40a | không | có | Opus 5.6 · high |
@@ -56,6 +57,7 @@ Mỗi lúc tối đa ba phiếu, vì cả máy một lượt check (K20). Chạy
 
 - **(N496 ⑨ ⑭) Phân tầng, áp mọi phiếu có giao diện:** ba nền (trang, `--tang-cha`, `--tang-con`), không pha màu chữ vào nền, không dải rộng `surface-2` / `surface-3`; chỗ mở ra có nhãn cột, chính đậm phụ nhạt, hai loại thông tin là hai khối. Chi tiết: `../2026-12-26-gop-y-v75/lan-4.md` mục "Dùng chung"; mẫu: Phân tích › Kỹ năng và phương án. Phiếu soát cả chỗ khung không vẽ trong màn mình đụng, giao diện tối trước. 39a-2 (khung chung) khai hai biến ở `index.css`.
 - **(N496 ④)** Ô Theo dõi chỉ ghi tên, không chữ "việc chính".
+- **(N502) Compute và dòng đọc Turso:** đọc bảng ở `../2026-12-26-giam-doc-turso/ke-hoach.md` mục 5 trước khi code (nặng nhất: 40c, 41c). Đường mới hoặc đổi: đo dòng đọc trước / sau bằng `scripts/do-doc/`. Mọi đợt sẽ lên web cùng lần đó vào main rồi thì làm lượt 2 (mục 6 của tệp đó).
 
 ## 4. Từng phiếu
 
@@ -123,7 +125,7 @@ Chia hai PR nếu quá 25 tệp: ① trang + khối, ② hộp chấm + lưới.
 2. Bảng mới, đầu lớp có "Chấm Test n ›"; chip việc mở khung tại chỗ; dòng khoảng 44 px.
 3. (N493) Cột ô tích bên trái, mỗi trang con một bộ, không Kỹ năng yếu / MT gần nhất / Case; loại lớp mặc định "Tất cả", không ghi quá hạn. Hai cột Ý thức (màu thang ý thức, viền nét đứt khi đang xử lý nâng bậc) và SOS. Đang SOS chia mục theo mức; Lịch thi chia mục theo tháng, chỉ mở tháng này, sửa ngày thi và ghi chú tại dòng. TVV xem được cả chi nhánh. Giữ ô chi nhánh. Bản vẽ: đề bài `../2026-12-26-gop-y-v75/lan-1.md` phần A.
    **(N494)** Đầu lớp chỉ còn thông tin căn bản và số SOS; Đang SOS xếp theo lớp, ba mức tích sẵn, 20 HV một trang, chọn tới 50, có sang trang; **(N495)** KHÔNG có dòng Chuyển lớp ở Danh sách; tên trang con cỡ chữ thường; Lịch thi: đã thi thì nút Nhập KQ rõ, bấm ra một panel gồm kết quả và bước tiếp, Môn học, Số MT, Thi tiếp luôn hiện, cả ba lựa chọn có ô tích Giao việc (N496 ⑬); cột lọc có nút thu; Hồ sơ HV là nút chính.
-4. Trang đầu của GV là Danh sách; GV chưa có lớp vào Công việc; vai khác giữ như cũ. Tab Đang SOS, Lịch thi, Lưu trữ, Xuất, + Thêm học viên giữ đủ.
+4. Trang đầu của GV là Danh sách; GV chưa có lớp vào Công việc; vai khác giữ như cũ. **(N506 ③) Vào Danh sách thì mọi lớp đều gập, kể cả khi chỉ có một lớp;** chỉ mở lớp khi tham số `mo` có sẵn (Quay lại từ hồ sơ) hoặc đang tìm. Tab Đang SOS, Lịch thi, Lưu trữ, Xuất, + Thêm học viên giữ đủ.
 
 ### 41a · Bài test quá 30 ngày
 Theo mục "35e" ở `../2026-12-25-dot-35/ke-hoach.md` và `ghi-chep/r3-test.md`. Mốc, kết quả, quyền và chỗ tìm lại phải cùng một PR. Lượt còn ô "GV chưa chấm" không chốt, không SOS (N484); chấm bù khi HV đã thi MT sau thì chỉ ghi điểm.
@@ -164,7 +166,7 @@ Thẻ đầu hai cột có TVV ở hàng người; bốn cách xem theo thứ t�
 ### 42d · Tiến độ trên lớp, Báo cáo tháng / tuần (N494 mục 6 ⑤ ⑥)
 
 **(N497)** Tiến độ: làm theo `../2026-12-26-gop-y-v75/lan-5.md` mục 3 (gõ điểm, chọn tuần, tab kỹ năng). Mọi phiếu có bảng: mục 1 (chữ không đè cột ở mọi bề ngang).
-**(N501, thắng N498)** Làm theo `../2026-12-26-gop-y-v75/lan-7.md`: mục 3 (ô chấm) và mục 2 (trỏ chuột, CSS chung) cho phiếu này; mục 4 (Đã hết SOS) cho 42b; mục 5 (ô chờ chấm không vàng) cho phiếu có bảng Mock Test, Bàn giao; mục 1: giữ khung điểm Hồ sơ HV của web, không code bảng tạm. **(N498)** Làm theo `../2026-12-26-gop-y-v75/lan-6.md`: mục 3 và 5 (Báo cáo, cột Tiến độ) cho phiếu này; mục 1 (SOS) cho 42b; mục 2 (Phân tích lớp) cho 39c; mục 4 (Chốt lộ trình) cho 43b. Luật trỏ chuột ở mục 3 đặt vào CSS chung một lần, ở phiếu giao diện đầu tiên.
+**(N501, thắng N498)** Làm theo `../2026-12-26-gop-y-v75/lan-7.md`: mục 3 (ô chấm) và mục 2 (trỏ chuột) đã được 39g thay (N506); mục 4 cho 42b, **chữ ghi "Không SOS", không ghi "Đã hết SOS" / "Hết SOS" (N506 ④)**: đầu khối "✓ Không SOS n", cột ngày "Không SOS từ", kết quả từng đợt "✓ Không SOS"; mục 5 (ô chờ chấm không vàng) cho phiếu có bảng Mock Test, Bàn giao; mục 1: giữ khung điểm Hồ sơ HV của web, không code bảng tạm. **(N498)** Làm theo `../2026-12-26-gop-y-v75/lan-6.md`: mục 3 và 5 (Báo cáo, cột Tiến độ) cho phiếu này; mục 1 (SOS) cho 42b; mục 2 (Phân tích lớp) cho 39c; mục 4 (Chốt lộ trình) cho 43b. Luật trỏ chuột: 39g.
 Hình theo khung v75 màn 8; tính năng giữ đủ như web nay: **(N496 ⑤) mỗi HV × kỹ năng × tuần có MỘT nhận xét và 0, 1 hoặc nhiều bài; bài chung cả lớp, chung nhóm đã tích, hoặc riêng một HV**; hàng "Cả lớp" điền cho HV còn trống; mọi ô được bỏ trống; thang /10, band, không điểm. Dữ liệu tiến độ nay lưu thế nào, có cần migrate không: xem trước khi viết kế hoạch chi tiết, lưu khi rời ô, Hoàn tác, quyền theo cột; Báo cáo: mức theo tiêu chí, Đặt nhanh, Không báo cáo, Ghi điểm, Chỉ tiếng Anh, Excel, PDF, đợt tháng và đợt Progress / Final, **đổi người phụ trách cho cả một kỹ năng hoặc từng HV, lớp thường và FT (32b, N495 ⑨: không được mất).** Hai màn thì hai PR.
 
 ### 42e, 43c · Khung việc vừa sinh (N494 mục 8 ②)

@@ -26,7 +26,7 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   type CaseOutcome, type FollowUpOutcome, type InterventionKind,
 } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
-import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, vaiPhVoiEm, type Principal } from '../permissions.ts';
+import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, lopDayDu, napTruocPhamVi, require_, scopeFor, vaiPhVoiEm, type Principal } from '../permissions.ts';
 import { demoToday, nowNghiepVu } from '../demoConfig.ts';
 import { coNho, daXacNhan, datNho, nho, nhoTheoBang, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, ghiHanhTrinh, ghiNhatKy, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
@@ -41,7 +41,7 @@ import { KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOw
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
 import { duLieuChonPa } from './chonPa.ts';
 import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from './doiPa.ts';
-import { CASE_THAT, HAN_KQ_NGOAI_TAM, LA_CASE_SOS, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, TOI_DA_PA_CHAY, choDoiPa, conNoCuoi, laPaDeChon, NOT_UNCONFIRMED_PRESET, soPaDangChay, awaitingCauseCaseIds, dongBoTrangThaiCase, kiemCoMoTa, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
+import { CASE_THAT, HAN_KQ_NGOAI_TAM, laCaseSos, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, TOI_DA_PA_CHAY, choDoiPa, conNoCuoi, laPaDeChon, NOT_UNCONFIRMED_PRESET, soPaDangChay, awaitingCauseCaseIds, dongBoTrangThaiCase, kiemCoMoTa, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
 import { khanViecCase } from '../worklist/khanDong.ts';
 import { laTheoDoiCase } from '../worklist/viecKhoa.ts';
 import { kemKy, kyDai, type PaKy, moGhiKqTu, paKyCua, toiKyGhi, CHU_TOI_THIEU_CASE, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, mtTenCase, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
@@ -3153,6 +3153,8 @@ export type CaseFilters = {
   /** OV-15f: chỉ Case của các em này (xuất Excel danh sách — không đọc cả chi nhánh); ≤ 500 em một lần. */
   studentIds?: number[] | null;
   status?: string | null;
+  /** Chỉ Case chưa xong, lọc ngay trong câu: Case đã xong chỉ tăng theo thời gian, nơi chỉ đếm / liệt kê Case đang mở không phải đọc chúng. */
+  chiMo?: boolean;
   origin?: string | null;
   skill?: string | null;
   /** Hàng đợi: new | active | due | review */
@@ -3231,7 +3233,7 @@ export type MappedCase = {
  */
 function khoaDsCase(userId: number, f: CaseFilters): string {
   const fSql: Record<string, unknown> = {};
-  for (const k of ['studentId', 'studentIds', 'classId', 'branchId', 'branchIds', 'status', 'cycleId', 'origin', 'ownerUserId', 'noOwner', 'kemTam'] as const) {
+  for (const k of ['studentId', 'studentIds', 'classId', 'branchId', 'branchIds', 'status', 'cycleId', 'origin', 'ownerUserId', 'noOwner', 'kemTam', 'chiMo'] as const) {
     const v = f[k];
     if (v !== null && v !== undefined && v !== false) fSql[k] = v;
   }
@@ -3247,7 +3249,8 @@ function khoaDsCase(userId: number, f: CaseFilters): string {
  * Bí danh cố định của câu `caseTrongPhamVi`: `cur` ghi danh đang học, `a` lượt, `cc`/`ac` lớp tương ứng.
  */
 const LOP_CUA_CASE = 'COALESCE(cur.class_id, a.class_id)';
-const CN_CUA_CASE = 'COALESCE(cc.branch_id, ac.branch_id)';
+/** Lớp quyền của Case thuộc chi nhánh (lớp luôn có chi nhánh — `classes.branch_id` NOT NULL). */
+const CASE_CN_SQL = (cn: string) => `${LOP_CUA_CASE} IN (SELECT id FROM classes WHERE branch_id ${cn})`;
 
 /**
  * PHỤ LIỆU DÒNG CASE — lượt MT mới nhất (tên Case tự sinh), PHƯƠNG ÁN ĐANG CHẠY, KẾT QUẢ GẦN NHẤT: hai ô "đang làm gì"
@@ -3310,7 +3313,7 @@ function caseTrongPhamVi(p: Principal, f: CaseFilters): MappedCase[] {
   const emCua = f.studentId ? [f.studentId] : f.studentIds?.length ? f.studentIds : null;
   if (emCua) {
     where.push(`sc.id IN (SELECT x.id FROM json_each(?) j JOIN sos_cases x ON x.student_id = j.value
-                          UNION SELECT x.id FROM json_each(?) j JOIN assessment_attempts a2 ON a2.student_id = j.value JOIN sos_cases x ON x.attempt_id = a2.id)`);
+                          UNION ALL SELECT x.id FROM json_each(?) j JOIN assessment_attempts a2 ON a2.student_id = j.value JOIN sos_cases x ON x.attempt_id = a2.id)`);
     params.push(JSON.stringify(emCua), JSON.stringify(emCua));
   }
   if (f.studentId) { where.push('COALESCE(sc.student_id, a.student_id) = ?'); params.push(f.studentId); }
@@ -3332,24 +3335,25 @@ function caseTrongPhamVi(p: Principal, f: CaseFilters): MappedCase[] {
    */
   if (f.classId) {
     where.push(`sc.id IN (SELECT x.id FROM enrollments e JOIN sos_cases x ON x.student_id = e.student_id WHERE e.class_id = ? AND e.status = 'active'
-                          UNION SELECT x.id FROM assessment_attempts a2 JOIN sos_cases x ON x.attempt_id = a2.id WHERE a2.class_id = ?
-                          UNION SELECT x.id FROM sos_cases x WHERE x.student_id IS NULL)`, `${LOP_CUA_CASE} = ?`);
+                          UNION ALL SELECT x.id FROM assessment_attempts a2 JOIN sos_cases x ON x.attempt_id = a2.id WHERE a2.class_id = ?
+                          UNION ALL SELECT x.id FROM sos_cases x WHERE x.student_id IS NULL)`, `${LOP_CUA_CASE} = ?`);
     params.push(f.classId, f.classId, f.classId);
   }
   if (f.branchId) {
     where.push(`sc.id IN (SELECT x.id FROM classes k JOIN enrollments e ON e.class_id = k.id AND e.status = 'active' JOIN sos_cases x ON x.student_id = e.student_id WHERE k.branch_id = ?
-                          UNION SELECT x.id FROM classes k JOIN assessment_attempts a2 ON a2.class_id = k.id JOIN sos_cases x ON x.attempt_id = a2.id WHERE k.branch_id = ?
-                          UNION SELECT x.id FROM sos_cases x WHERE x.student_id IS NULL)`, `${CN_CUA_CASE} = ?`);
+                          UNION ALL SELECT x.id FROM classes k JOIN assessment_attempts a2 ON a2.class_id = k.id JOIN sos_cases x ON x.attempt_id = a2.id WHERE k.branch_id = ?
+                          UNION ALL SELECT x.id FROM sos_cases x WHERE x.student_id IS NULL)`, CASE_CN_SQL('= ?'));
     params.push(f.branchId, f.branchId, f.branchId);
   }
   if (f.branchIds?.length) {
     where.push(`sc.id IN (SELECT x.id FROM classes k JOIN enrollments e ON e.class_id = k.id AND e.status = 'active' JOIN sos_cases x ON x.student_id = e.student_id WHERE k.branch_id IN (${DS_JSON})
-                          UNION SELECT x.id FROM classes k JOIN assessment_attempts a2 ON a2.class_id = k.id JOIN sos_cases x ON x.attempt_id = a2.id WHERE k.branch_id IN (${DS_JSON})
-                          UNION SELECT x.id FROM sos_cases x WHERE x.student_id IS NULL)`, `${CN_CUA_CASE} IN (${DS_JSON})`);
+                          UNION ALL SELECT x.id FROM classes k JOIN assessment_attempts a2 ON a2.class_id = k.id JOIN sos_cases x ON x.attempt_id = a2.id WHERE k.branch_id IN (${DS_JSON})
+                          UNION ALL SELECT x.id FROM sos_cases x WHERE x.student_id IS NULL)`, CASE_CN_SQL(`IN (${DS_JSON})`));
     const j = JSON.stringify(f.branchIds);
     params.push(j, j, j);
   }
   if (f.status) { where.push('sc.status = ?'); params.push(f.status); }
+  if (f.chiMo) where.push(`sc.status != 'done'`);
   if (f.cycleId) { where.push('COALESCE(sc.cycle_id, a.cycle_id) = ?'); params.push(f.cycleId); }
   if (f.origin) { where.push('sc.origin_kind = ?'); params.push(f.origin); }
   /* Lọc theo NGƯỜI PHỤ TRÁCH — để bảng giáo viên đếm đúng trách nhiệm của từng người. */
@@ -3369,14 +3373,15 @@ function caseTrongPhamVi(p: Principal, f: CaseFilters): MappedCase[] {
    * `idx_student_branch`) ∪ phần lớp có phân công / chỉ xem như trên (grant vai Giáo viên) ∪ Case chưa gắn em. `can()` vẫn lọc như cũ.
    */
   const pv = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
-  if (!pv.all && !f.classId && !f.studentId && !f.studentIds?.length && !f.ownerUserId && !tapChaTheoLopKhiKiem.tat) {
+  /* Đang lọc một chi nhánh người xem có quyền: tập cha chi nhánh ở trên đã hẹp bằng — không lọc thêm lần nữa. */
+  if (!pv.all && !(f.branchId && pv.branchIds.includes(f.branchId)) && !f.classId && !f.studentId && !f.studentIds?.length && !f.ownerUserId && !tapChaTheoLopKhiKiem.tat) {
     const lop = [...new Set([...p.assignments.map((a) => a.classId), ...(p.xemTam ?? []).map((x) => x.classId)])];
     const ph = lop.map(() => '?').join(',');
     where.push(`sc.id IN (${lop.length ? `SELECT x.id AS id FROM enrollments e JOIN sos_cases x ON x.student_id = e.student_id WHERE e.class_id IN (${ph})
-                          UNION SELECT x.id AS id FROM assessment_attempts a2 JOIN sos_cases x ON x.attempt_id = a2.id WHERE a2.class_id IN (${ph})
-                          UNION ` : ''}${pv.branchIds.length ? `SELECT x.id AS id FROM students s2 JOIN sos_cases x ON x.student_id = s2.id WHERE s2.branch_id IN (${DS_JSON})
-                          UNION SELECT x.id AS id FROM students s2 JOIN sos_cases x ON x.student_id = s2.id WHERE s2.branch_id IS NULL
-                          UNION ` : ''}SELECT x.id AS id FROM sos_cases x WHERE x.student_id IS NULL)`);
+                          UNION ALL SELECT x.id AS id FROM assessment_attempts a2 JOIN sos_cases x ON x.attempt_id = a2.id WHERE a2.class_id IN (${ph})
+                          UNION ALL ` : ''}${pv.branchIds.length ? `SELECT x.id AS id FROM students s2 JOIN sos_cases x ON x.student_id = s2.id WHERE s2.branch_id IN (${DS_JSON})
+                          UNION ALL SELECT x.id AS id FROM students s2 JOIN sos_cases x ON x.student_id = s2.id WHERE s2.branch_id IS NULL
+                          UNION ALL ` : ''}SELECT x.id AS id FROM sos_cases x WHERE x.student_id IS NULL)`);
     params.push(...lop, ...lop, ...(pv.branchIds.length ? [JSON.stringify(pv.branchIds)] : []));
   }
 
@@ -3389,38 +3394,40 @@ function caseTrongPhamVi(p: Principal, f: CaseFilters): MappedCase[] {
               COALESCE(sc.cycle_id, a.cycle_id) AS eff_cycle_id,
               COALESCE(a.class_id, cur.class_id) AS eff_class_id,
               ${LOP_CUA_CASE} AS lop_quyen_id,
-              ${CN_CUA_CASE} AS eff_branch_id,
               cur.class_id AS home_class_id,
-              cc.branch_id AS home_branch_id,
-              COALESCE(ac.code, cc.code) AS class_code,
-              COALESCE(ac.is_fast_track, cc.is_fast_track) AS class_is_ft,
-              COALESCE(sc.goc_programme_code, ac.programme_code, cc.programme_code) AS class_ct,
+              a.class_id AS lop_bai, sc.goc_programme_code,
               s.full_name, s.student_code,
               a.attempt_no, a.kind AS attempt_kind,
               u.full_name AS reporter_name,
               ${TEN_CHU_SQL('sc.owner_user_id')} AS owner_name,
-              (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = sc.id) AS intervention_count,
               ${CASE_SAU_THI_SQL('sc', 'COALESCE(sc.student_id, a.student_id)')} AS sau_thi,   /* D-01 (N46): cờ chung cho mọi số "Case đang mở / chưa có PA" */
-              ${LA_CASE_SOS('sc')} AS tu_sos,
-              /* PR-N1 (Task 13, K3-02/T53 Q1): hạn tiếp theo = hạn GHI KẾT QUẢ TUẦN (action_due, hết Thứ Hai) của PA đang
-                 chạy — KHÔNG phải dự kiến kết thúc (followup_due, không bao giờ là hạn). Cùng luật với ô "Việc cần làm tiếp". */
-              (SELECT MIN(iv.action_due) FROM case_interventions iv
-                WHERE iv.case_id = sc.id AND iv.action_due IS NOT NULL AND iv.status IN ('planned','started')
-                  AND ${NOT_UNCONFIRMED_PRESET('iv')}) AS next_due,
+              /* PA của Case đọc MỘT lần: [số PA, có PA quy chế, hạn tiếp theo]. PR-N1 (Task 13, K3-02/T53 Q1): hạn tiếp theo = hạn GHI KẾT QUẢ TUẦN (action_due, hết Thứ Hai)
+                 của PA đang chạy — KHÔNG phải dự kiến kết thúc (followup_due, không bao giờ là hạn). Cùng luật với ô "Việc cần làm tiếp". */
+              (SELECT json_array(COUNT(*), MAX(iv.preset = 1), MIN(CASE WHEN iv.status IN ('planned','started') AND ${NOT_UNCONFIRMED_PRESET('iv')} THEN iv.action_due END))
+                 FROM case_interventions iv WHERE iv.case_id = sc.id) AS pa,
               (SELECT ci.taxonomy_code || '|' || ci.taxonomy_version FROM case_issues ci
                 WHERE ci.case_id = sc.id AND ci.role = 'primary' ORDER BY ci.id LIMIT 1) AS primary_ref
          FROM sos_cases sc
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
          LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
          LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active'
-         LEFT JOIN classes ac ON ac.id = a.class_id
-         LEFT JOIN classes cc ON cc.id = cur.class_id
          LEFT JOIN users u ON u.id = sc.reported_by
         WHERE ${where.join(' AND ')}
         GROUP BY sc.id
         ORDER BY COALESCE(sc.detected_at, DATE(sc.created_at)) DESC, sc.id DESC`,
     )
     .all(...params) as any[];
+  /* Bốn cột của lớp lấy từ bảng lớp đã nhớ (`lopDayDu`), không nối `classes` hai lần mỗi Case. */
+  const lop = rows.length ? lopDayDu() : null;
+  for (const r of rows) {
+    const ac = lop!.get(r.lop_bai), cc = lop!.get(r.home_class_id);
+    const [soPa, coQuyChe, hanTiep] = JSON.parse(r.pa) as [number, number | null, string | null];
+    Object.assign(r, {
+      eff_branch_id: cc?.branch_id ?? ac?.branch_id ?? null, home_branch_id: cc?.branch_id ?? null, class_code: ac?.code ?? cc?.code ?? null,
+      class_is_ft: ac?.is_fast_track ?? cc?.is_fast_track, class_ct: r.goc_programme_code ?? ac?.programme_code ?? cc?.programme_code ?? null,
+      intervention_count: soPa, next_due: hanTiep, tu_sos: laCaseSos(!!coQuyChe, r),
+    });
+  }
 
   /*
    * PR-TD: nạp trước chi nhánh/lớp của MỌI HV trong một lô, để `can()` dưới đây không hỏi DB từng dòng một.

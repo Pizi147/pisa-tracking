@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_38d95601-3a0d-41fc-acb6-2867df44d982` (nén khoảng 19 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N502** · **Đợt 48** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N509** · **Đợt 51** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -16,30 +16,29 @@ Làm theo thứ tự:
 4. Nhắn phiên cũ "đã nhận" kèm các việc đang dở. Phiên cũ trả lời xong thì bỏ ghim và cất phiên cũ.
 5. Làm tiếp mục "Việc dở" trong ban-giao-pta.md, từ trên xuống. Khung v75 lượt 4 đã gửi tôi, tôi sẽ góp ý hoặc duyệt ở phiên này.
 
-Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439. CHƯA CODE phần khung v75 khi tôi chưa duyệt hết. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công.
+Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công.
 ```
 
 > **Chủ SP 26/12: "xong thì cho tôi prompt bàn giao sang session planning mới nhé".** Xong khung v75 lượt 4 (N496, `lan-4.md`) thì gửi bản vẽ kèm lời bàn giao để chủ SP tự dán.
 
 ## Việc dở, theo thứ tự
 
-1. **Khung v75, bản sửa lần 7 (N501): ĐÃ GỬI chủ SP 26/12, chờ duyệt.** Lời góp ý: N493 đến N501. Đề bài từng lượt: `docs/superpowers/specs/2026-12-26-gop-y-v75/lan-1.md` đến `lan-7.md` (luật phân tầng màu ở đầu `lan-4.md`, cũng ở `DESIGN.md` "Luật PHÂN TẦNG"). Dựng: `node thiet-ke/v75/dung.mjs <tệp ra>`. Có góp ý thêm: ghi `plan.md`, viết `lan-7.md`, chia người vẽ theo nhóm tệp: `c-1-*` · (`a-*` trừ `a-2`, `c-0`, `c-2`, `c-4`, `c-12`) · (`c-3`, `c-9`, `c-10`, `a-2`) · (`b-0`, `b-1`, `b-2`) · `b-3`. Tự kiểm, gửi lại tệp HTML. Máy kiểm nền xám: `thiet-ke/v75/nen.mjs` · chữ đè cột: `de-cot.mjs` · lỗi và tràn: `mo-man.mjs`.
-   **Bài học:** khung làm mất thứ web đang có mà chủ SP không bảo bỏ (ô chọn tuần, lọc TVV ở Test) là chủ SP bực; đề bài chỉ ghi "bỏ" khi có lời chủ SP. Xem ở giao diện tối trước.
-2. **Chủ SP duyệt xong:** đối chiếu câu trả lời ở mục "Đang chờ chủ SP", sửa phiếu, rồi giao **Đợt 39** theo `docs/superpowers/specs/2026-12-26-sau-v75/loi-giao-39.md` (9 phiên, 4 lượt; 39e không cần chờ khung). Kế hoạch chi tiết: `39a-cong-viec.md`, `39b-case-pa.md`, `39c-phan-tich.md`, và sẵn cho đợt sau `40b-vi-pham.md`, `41b-chon-buoc-sos.md`, cùng thư mục; 39d ở `../2026-12-26-gop-y-v75/theo-doi.md`.
+1. **Khung v75 và bản vẽ chương trình v76: ĐÃ DUYỆT 26/12 (N506, N507).** Lượt 1 Đợt 39 giao cloud: 39a-1 `claude/dot-39a-1-cay`, 39b-1 `claude/dot-39b-1-case-pa`, 39g `claude/dot-39g-khung-nut-mo`. PR nháp về thì rà theo dòng "PTA khi nhận PR" ở `loi-giao-39.md`, gộp, rồi mở lượt sau (lời giao có sẵn trong tệp đó).
+2. **Đợt 50 (chương trình):** `docs/superpowers/specs/2026-12-26-chuong-trinh-tu-do/50a.md`, `50b.md`; 50a giao được khi hai tệp đó đã rà, xem đụng tệp với Đợt 39 trước.
 3. **Đợt 40 đến 44:** thứ tự, phiếu và đề bài cho người viết chi tiết ở `ke-hoach.md` (mục 2, 4, 6). Viết chi tiết Đợt 40 khi Đợt 39 sắp xong.
 4. **Luật "ba vai chỉ soi lần đầu" (N494)** mới có ở `plan.md`. Sửa K10 trong `CLAUDE.md`, C23 trong `so-tay.md` và tệp nhớ `quy-trinh-lam-viec.md` thì chế độ tự động đã chặn một lần; hỏi chủ SP rồi mới sửa.
 5. Đợt 35 đến 38, 45, 46: XONG, vào main. **35b và 35d phải lên web cùng lần.** Lỗi nhỏ còn lại: `docs/superpowers/specs/2026-12-26-dot-37/de-sau.md`.
 
 ## Đang chờ chủ SP
 
-**Khung v75 lượt 7 (đã gửi 26/12):** duyệt khung, hoặc góp ý tiếp.
+**Khung v75:** đã duyệt (N506).
 **10 câu và 6 câu nhỏ: chủ SP đã trả lời (N499).** Ba câu giải thích lại cũng đã xong. Hai việc kiểu nhắc: bỏ (N500).
 
 **39e:** ĐÃ VÀO MAIN 26/12 (#3556), check và rà bảo mật đạt.
 
-**Đợt 47** (`docs/superpowers/specs/2026-12-26-dot-47/ke-hoach.md`): 47a đã xin mở phiên cloud (`task_74b44986`, nhánh `claude/dot-47a-bo-viec-nhac`); **47b ĐÃ VÀO MAIN 26/12 (#3561)**, check 9745 đạt, rà bảo mật đạt; việc sót ở cuối kế hoạch, mục "Để sau". 47a: PR nháp về thì đọc diff rồi gộp. Cloud đã push được. Đọc phiên cloud bằng `mcp__claude-code-remote__list_events`.
+**Đợt 47** (`docs/superpowers/specs/2026-12-26-dot-47/ke-hoach.md`): 47a code xong, `ban-giao-47a.md` trên nhánh `claude/dot-47a-bo-viec-nhac`, đang check, chưa mở PR; vướng `server/src/tests/run.ts` với main sau #3563 (gộp main, chạy lại check); **47b ĐÃ VÀO MAIN 26/12 (#3561)**, check 9745 đạt, rà bảo mật đạt; việc sót ở cuối kế hoạch, mục "Để sau". 47a: PR nháp về thì đọc diff rồi gộp. Cloud đã push được. Đọc phiên cloud bằng `mcp__claude-code-remote__list_events`.
 
-**Đợt 49** (`docs/superpowers/specs/2026-12-26-dot-49/ke-hoach.md`, N503, N504): 49a thông báo và GVCN trả lại vi phạm, giao cloud, nhánh `claude/dot-49a-thong-bao`. **N505 chương trình tuỳ chỉnh:** đang vẽ mockup, chưa duyệt. Số kế: **N506**, **Đợt 50** (N502, Đợt 48 của phiên giảm compute, PR 3563).
+**Đợt 49** (`docs/superpowers/specs/2026-12-26-dot-49/ke-hoach.md`, N503, N504): 49a thông báo và GVCN trả lại vi phạm, thẻ đã được bấm mở, nhánh `claude/dot-49a-thong-bao` (26/12 chiều chưa đẩy lên). **N505 chương trình tuỳ chỉnh:** bản vẽ `thiet-ke/v76/` đã duyệt (N507); kế hoạch Đợt 50 (50a, 50b) theo `docs/superpowers/specs/2026-12-26-chuong-trinh-tu-do/thiet-ke.md`. Số kế: **N509**, **Đợt 51**. **49b** (Head nhận chuông mọi yêu cầu, N508): mở phiên cloud ngay khi 49a vào main, phiếu ở mục 5 cùng tệp. Đợt 48 lượt 1 ĐÃ VÀO MAIN (#3563).
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 

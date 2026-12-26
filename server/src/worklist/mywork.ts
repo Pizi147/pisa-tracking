@@ -2143,15 +2143,17 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
   function docMtTrung(): any[] {
     const pv = pvMtQl();
-    return !pv ? [] : docNho(`SELECT t.*, c.code ma_lop, c.branch_id cn FROM (
-        SELECT a.student_id sid, s.full_name, pr.week_start w, MIN(a.cycle_id) cy, GROUP_CONCAT(DISTINCT a.attempt_no) mt,
-               (SELECT e.class_id FROM enrollments e WHERE e.student_id = a.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) lop
-          FROM report_periods pr CROSS JOIN attempt_skills ask ON ask.planned_period_id = pr.id AND ${TUAN_BAN_KN_SQL('ask')}
-          JOIN assessment_attempts a ON a.id = ask.attempt_id JOIN students s ON s.id = a.student_id AND ${HV_DANG_HOC_SQL('s')}
-         WHERE ${TUAN_BAN_LUOT_SQL('a')} AND pr.week_start >= ?
-         GROUP BY a.student_id, pr.week_start HAVING COUNT(DISTINCT a.id) > 1) t
-       JOIN classes c ON c.id = t.lop
-      WHERE ${pv.sql}${f.branchId ? ' AND c.branch_id = ?' : ''} ORDER BY t.w`, mondayOfDate(today), ...pv.params, ...(f.branchId ? [f.branchId] : [])) as any[];
+    /* Gom HV × tuần có hơn một lượt TRƯỚC (hầu như luôn rỗng), rồi mới tra HV / lớp — trước tra từng ô kỹ năng của mọi tuần tới. */
+    return !pv ? [] : docNho(`SELECT t.*, s.full_name, c.code ma_lop, c.branch_id cn FROM (
+        SELECT g.*, (SELECT e.class_id FROM enrollments e WHERE e.student_id = g.sid AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) lop FROM (
+          SELECT a.student_id sid, k.w, MIN(a.cycle_id) cy, GROUP_CONCAT(DISTINCT a.attempt_no) mt
+            FROM (SELECT DISTINCT ask.attempt_id, pr.week_start w FROM report_periods pr CROSS JOIN attempt_skills ask ON ask.planned_period_id = pr.id AND ${TUAN_BAN_KN_SQL('ask')}
+                   WHERE pr.week_start >= ?) k
+            JOIN assessment_attempts a ON a.id = k.attempt_id
+           WHERE ${TUAN_BAN_LUOT_SQL('a')}
+           GROUP BY a.student_id, k.w HAVING COUNT(DISTINCT a.id) > 1) g) t
+       JOIN students s ON s.id = t.sid AND ${HV_DANG_HOC_SQL('s')} JOIN classes c ON c.id = t.lop
+      WHERE ${pv.sql}${f.branchId ? ' AND c.branch_id = ?' : ''} ORDER BY t.w, t.sid`, mondayOfDate(today), ...pv.params, ...(f.branchId ? [f.branchId] : [])) as any[];
   }
   function docXepLaiVang(): any[] {
     const pv = pvMtQl();

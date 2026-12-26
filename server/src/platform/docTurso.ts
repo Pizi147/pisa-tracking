@@ -7,6 +7,7 @@
  */
 import { MessageChannel, receiveMessageOnPort, Worker, type MessagePort } from 'node:worker_threads';
 import Database from 'libsql';
+import { demTurso } from './nguCanhRequest.ts';
 
 export type CauDoc = { sql: string; args: unknown[] };
 export type BoDoc = {
@@ -114,19 +115,27 @@ export function moDocTurso(url: string, token: string): BoDoc {
   /** Gửi các thân (thân i đi kết nối i), chờ đủ câu trả lời; trả nội dung JSON từng thân. */
   const gui = (than: string[], hanMs: number, motLan = false, toi: string | null = null): any[] => {
     const t = (tho ??= mo());
-    const so = ++t.so;
+    const so = ++t.so, batDau = performance.now();
     t.cong.postMessage({ so, than, motLan, toi });
-    const hetLuc = performance.now() + hanMs;
+    const hetLuc = batDau + hanMs;
     while (Atomics.load(t.co, 0) !== so) {
       const con = hetLuc - performance.now();
       if (con <= 0) { dong(); throw new Error(`Turso không trả lời trong ${Math.round(hanMs)} ms`); }   // bỏ cả Worker: lời gọi dở không trả lời lẫn vào câu sau
       Atomics.wait(t.co, 0, so - 1, con);
     }
-    return (receiveMessageOnPort(t.cong)!.message as { loi?: string; ma?: number; than?: string }[]).map((m) => {
+    const ms = performance.now() - batDau;
+    const kq = (receiveMessageOnPort(t.cong)!.message as { loi?: string; ma?: number; than?: string }[]).map((m) => {
       if (m.loi !== undefined) throw new Error(`Hrana(Http(${JSON.stringify(m.loi)}))`);   // khớp LOI_MAT_KET_NOI (db.ts)
       if (m.ma !== 200) throw new Error(`Hrana(Api(${JSON.stringify(`status=${m.ma}, body=${(m.than ?? '').slice(0, 300)}`)}))`);
       return JSON.parse(m.than!);
     });
+    let doc = 0;
+    for (const r of kq.flatMap((k) => k.results ?? [])) {   // câu lẻ, hoặc lô ghi (`step_results`)
+      const x = r.response?.result;
+      for (const c of [x, ...(x?.step_results ?? [])]) doc += c?.rows_read ?? 0;
+    }
+    demTurso(ms, doc);
+    return kq;
   };
   return {
     dong,

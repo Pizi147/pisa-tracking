@@ -1,6 +1,6 @@
 # 39a · Trang Công việc: cây hạng mục, một hàm đếm Chấm Test, tên việc rõ, Admin ba góc nhìn
 
-> **CHƯA GIAO** tới khi chủ SP duyệt hết khung v75 (K10). Làm bằng `superpowers:subagent-driven-development` hoặc `superpowers:executing-plans`, từng việc một; skill `karpathy-guidelines`, `ponytail` (lite ở phần giao diện). Số dòng ghi theo main `38167cc47`, lệch thì tìm theo tên hàm.
+> **Khung v75 đã duyệt 26/12 (N506).** Chỗ bấm và nút mở theo `DESIGN.md` T6, T7 (phiếu 39g làm). Làm bằng `superpowers:subagent-driven-development` hoặc `superpowers:executing-plans`, từng việc một; skill `karpathy-guidelines`, `ponytail` (lite ở phần giao diện). Số dòng ghi theo main `38167cc47`, lệch thì tìm theo tên hàm.
 
 ## 1. Đích và cách làm
 

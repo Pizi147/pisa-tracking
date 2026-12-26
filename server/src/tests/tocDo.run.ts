@@ -2258,7 +2258,7 @@ await checkAsync('TD7 (×3) · chỉ mục một phần + câu dùng chung một
   const MAU = {
     lichSu: /a\.lich_su = 1 AND a\.status = 'planned'/, choKq: /AS class_id\s+FROM learning_cycles c JOIN students s/,
     buocTiep: /AS branch_id\s+FROM learning_cycles c JOIN students s/, phuCase: /FROM case_milestones\s+WHERE attempt_no IS NOT NULL GROUP BY case_id/,
-    dsCase: /AS intervention_count/, lich: /FROM attempt_skills ask\b/,
+    dsCase: /AS primary_ref\b/, lich: /FROM attempt_skills ask\b/,
   };
   const loi: string[] = [];
   const daXet = new Set<string>();
@@ -2271,7 +2271,7 @@ await checkAsync('TD7 (×3) · chỉ mục một phần + câu dùng chung một
     const dem = (re: RegExp) => ghi.filter((g) => re.test(g.sql)).length;
     for (const k of ['choKq', 'buocTiep', 'phuCase'] as const) if (dem(MAU[k]) > 1) loi.push(`${vai} ${url}: câu ${k} chạy ${dem(MAU[k])} lần`);
     /* Danh sách Case lọc chi nhánh: đi tập cha theo chỉ mục, không SCAN mọi Case (CX hỏi lần lượt 5 chi nhánh). */
-    for (const { sql, args } of ghi.filter((g) => MAU.dsCase.test(g.sql) && /COALESCE\(cc\.branch_id, ac\.branch_id\) = \?/.test(g.sql)).slice(0, 1)) {
+    for (const { sql, args } of ghi.filter((g) => MAU.dsCase.test(g.sql) && /IN \(SELECT id FROM classes WHERE branch_id = \?\)/.test(g.sql)).slice(0, 1)) {
       const plan = (conn.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...args) as any[]).map((r) => r.detail as string);
       if (plan.some((d) => /^SCAN sc\b/.test(d))) loi.push(`${vai} ${url}: danh sách Case lọc chi nhánh vẫn SCAN sos_cases`);
       daXet.add(sql);
