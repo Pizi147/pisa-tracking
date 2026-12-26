@@ -16,6 +16,7 @@ export const EN_DOT39E = {
   'Chỉ Head: dời hạn chấm, quyết định lộ trình tiếp theo, xoá lớp, xoá HV.':
     'Heads only: extend marking due, next-pathway decisions, delete classes, delete students.',
   'Lớp đã kết thúc: mở lại lớp trước.': 'Finished class: reopen it first.',
+  'Đổi Target: ghi <b>Lý do đổi Target</b>, rồi <b>Lưu</b>.': 'Changing Target: write a <b>Reason for Target change</b>, then <b>Save</b>.',
   'Kết thúc, mở lại lớp': 'Finish, reopen a class',
   'Hồ sơ lớp › ⋯ › Kết thúc lớp / Mở lại lớp': 'Class profile › ⋯ › Finish class / Reopen class',
   'Mở hồ sơ lớp, bấm <b>⋯ › Kết thúc lớp</b>; lớp còn HV thì web hỏi trước.': 'Open the class profile, click <b>⋯ › Finish class</b>; if students remain, the web asks first.',

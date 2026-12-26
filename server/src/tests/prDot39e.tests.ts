@@ -303,6 +303,13 @@ export async function runPrDot39eTests(t: any) {
       for (const [vai, ai] of [['Admin CP', ID.adminCp], ['BPXL', ID.bpxl], ['vai kép', ID.kep]] as const) assert((await goi(ai, 'POST', ml, {})).ma === 403 && lop(id).status === 'finished', `${vai} mở lại`);
       r = await goi(ID.adminMb, 'POST', ml, {});
       assert(r.ma === 200 && lop(id).status === 'active', `mở lại: ${r.ma} ${r.loi}`);
+      /* Nút Hoàn tác của hộp báo = Mở lại lớp rồi trả các HV vừa Kết thúc học (`XoaKetThucLopPanel`). */
+      const tra = { viec: 'hoan-tac-ket-thuc', studentIds: [sid], chiCuaToi: true };
+      const tt = () => one('SELECT s.status s, e.status e FROM students s JOIN enrollments e ON e.student_id = s.id WHERE s.id = ? AND e.class_id = ?', sid, id);
+      await goi(ID.adminCp, 'POST', '/hang-loat-hoc-vien', tra);
+      assert(tt().s === 'finished', 'Admin CP trả HV của lớp MB');
+      r = await goi(ID.adminMb, 'POST', '/hang-loat-hoc-vien', tra);
+      assert(r.ma === 200 && r.kq.ok.length === 1 && tt().s === 'active' && tt().e === 'active', `Hoàn tác: HV về lớp: ${r.ma} ${JSON.stringify(r.kq)} ${JSON.stringify(tt())}`);
     });
 
     await checkAsync('D39e-10 · tạo lớp nối từ lớp trước (`previousClassId`): lớp trước phải có thật và ở chi nhánh mình tạo lớp được; ngoài chi nhánh 403, không ghi lớp nào, không đụng lớp kia; Head hai đầu như cũ', async () => {
