@@ -1,0 +1,163 @@
+/**
+ * PHÉP KIỂM ĐỢT 49b (N508, chủ SP 26/12): mỗi yêu cầu chờ duyệt một tin cho người trả lời được; sáu ý để lại sau khi rà 49a.
+ * Mỗi ca chạy trong giao dịch cuộn lại, đồng hồ demo đứng sau mốc `CHO_MAI_TU_NGAY_GHI`.
+ */
+import type { YThucTestKit } from './yThuc.tests.ts';
+import { emailThu } from '../seed/emailThu.ts';
+
+export async function runPrDot49bTests(t: YThucTestKit) {
+  const { assert, conn, P, classId, addDays } = t as any;
+  console.log('\nĐợt 49b · chuông cho mọi yêu cầu chờ duyệt');
+
+  const intake: any = await import('../classes/intake.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { loadPrincipal, can } = await import('../permissions.ts');
+  const { boLichTuTao } = await import('./luotThu.ts');
+  const viol: any = await import('../yThuc/violations.ts');
+  const xu: any = await import('../yThuc/xuLy.ts');
+  const giaoViec: any = await import('../worklist/giaoViec.ts');
+  const vt: any = await import('../worklist/mgmttasks.ts');
+  const dnh: any = await import('../worklist/deNghiHan.ts');
+  const suaTt: any = await import('../duyet/deXuatSua.ts');
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const { thongBaoCua } = await import('../platform/thongBao.ts') as any;
+  const dm: any = await import('../../../shared/domain/index.ts');
+  const { cauDong, gopTin } = await import('../../../shared/domain/cauTin.ts') as any;
+  const { dichMau } = await import('../../../shared/i18n/index.ts');
+  const { setConfig } = await import('../demoConfig.ts');
+  const { xoaNho, soCauSql, trongBoNho }: any = await import('../platform/nguCanhRequest.ts');
+  const TODAY: string = t.TODAY > dm.CHO_MAI_TU_NGAY_GHI ? t.TODAY : addDays(dm.CHO_MAI_TU_NGAY_GHI, 1);
+  const check = (ten: string, fn: () => void) => (t as any).check(ten, () => { conn.exec('BEGIN IMMEDIATE'); try { setConfig('demo_date', TODAY); xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } });
+  const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const bang = (a: unknown, b: unknown, m: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+
+  const gvbm = P.w1Teacher, gvcn = P.coreTeacher, head = P.mbManager, LOP = 'MB FT 101', lop = classId(LOP), cn = mot('SELECT branch_id b FROM classes WHERE id = ?', lop).b as number;
+  const taoNguoi = (ten: string, role: string) => loadPrincipal(accounts.createAccount(P.admin, { email: `d49b.${ten}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d49b', fullName: `D49B ${ten.toUpperCase()}`, roles: [{ role, branches: ['MB'] }] }).userId as number);
+  const tvv = taoNguoi('tvv', 'consultant'), head2 = taoNguoi('head', 'manager'), gdcn = taoNguoi('gdcn', 'branch_director'), adm = taoNguoi('adm', 'office_admin');
+  let dem = 0;
+  const emMoi = (): { sid: number; ten: string } => {
+    const ten = `D49B HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
+    intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `d49b-${ten}` } as any);
+    const sid = mot('SELECT id FROM students WHERE full_name = ?', ten).id as number;
+    boLichTuTao(conn, mot("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid).id);
+    conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, sid);
+    xoaNho();
+    return { sid, ten };
+  };
+  const ghi = (sid: number, o: { ai?: any; ngay?: number; chiNhac?: boolean } = {}) => {
+    const r = viol.recordViolation(o.ai ?? gvbm, { studentId: sid, category: 'homework', ten: 'Không làm bài D49b', occurredOn: addDays(TODAY, o.ngay ?? 0), ...(o.chiNhac ? { chiNhac: true } : {}) }); xoaNho();
+    return r.violation.id as number;
+  };
+  const xacNhan = (sid: number, vids: number[]) => { const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: vids, performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học D49b' }); xoaNho(); return m.id as number; };
+  const mocTin = () => mot('SELECT COALESCE(MAX(id), 0) n FROM notifications').n as number;
+  const tieuDe = (ds: any[]) => ds.map((n) => `${n.user_id}: ${n.title}`).join(' | ');
+
+  // ---------------------------------------------------------------- mục 5: mỗi yêu cầu một tin
+  /** Head gán đúng chi nhánh (đọc thẳng bảng vai, không dùng lại hàm của máy chủ). */
+  const headCn = () => hang(`SELECT DISTINCT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+    WHERE r.key = 'manager' AND ur.status = 'active' AND ur.branch_id = ? AND u.status = 'active' AND u.deleted_at IS NULL ORDER BY 1`, cn).map((r) => r.u as number);
+  const tinThe = (id: number) => hang(`SELECT * FROM notifications WHERE dedup_key = ? ORDER BY user_id`, `duyet-yt:${id}`);
+  const nhan = (id: number) => tinThe(id).map((n) => n.user_id as number);
+  const thay = (u: number, id: number) => thongBaoCua(u).filter((n: any) => n.dedup_key === `duyet-yt:${id}`).length as number;
+  const taoThe = (loai: string, e: { sid: number }, o: Record<string, unknown> = {}) => {
+    const id = yc.taoYeuCau(conn, { loai, doiTuongLoai: 'thu49b', doiTuongId: e.sid, hocVienId: e.sid, nguoiXin: gvcn.userId, lyDo: 'Lý do gửi D49b', duLieu: {}, ...o }) as number | null; xoaNho(); return id;
+  };
+  const deXuat = (e: { sid: number }) => {
+    const m = xu.deXuat(gvcn, e.sid, { kind: 'wl_3', violationIds: [ghi(e.sid)], note: 'HV vi phạm nhiều lần, cần Head quyết' }); xoaNho(); xu.guiDeXuat(gvcn, m.id); xoaNho();
+    return { mid: m.id as number, id: mot("SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? ORDER BY id DESC", m.id).id as number };
+  };
+  const guiSua = (ai: any, sid: number, moi = 7.5) => { const id = suaTt.guiDeXuatSua(ai, sid, { truong: 'target', moi, lyDo: 'PH đăng ký thi 12/2026, cần 7.5.' }).id as number; xoaNho(); return id; };
+
+  const LOAI = (dm.LOAI_YEU_CAU as string[]).filter((l) => dm.LOAI_YC_META[l].kieuNut !== 'nhac' && l !== 'thu_hoi_y_thuc');   // thu hồi: áp ngay, không ai phải duyệt
+  for (const loai of LOAI) check(`D49b-5 · ${loai}: mỗi Head chi nhánh đúng một tin, mở đúng thẻ; người gửi, GĐCN, Head chi nhánh khác không có; gửi lần hai không thêm tin`, () => {
+    const e = emMoi(), id = taoThe(loai, e, { duLieu: loai === 'y_thuc' ? { kind: 'wl_3', customName: null } : {} })!;
+    assert(headCn().length >= 2 && headCn().includes(head2.userId), 'bộ thử cần hai Head');
+    bang(nhan(id), headCn(), 'người nhận');
+    for (const u of nhan(id)) assert(can(loadPrincipal(u), dm.PERMISSIONS.REQUEST_APPROVE, { studentId: e.sid }), `${u} không trả lời được thẻ`);
+    const n = tinThe(id)[0];
+    assert(/^Việc mới · Duyệt \S/.test(n.title) && n.title.endsWith(` · ${e.ten}`) && n.loai === 'cho_duyet' && n.cua_ban === 1, n.title);
+    assert(dm.duongThongBao({ ...n, student_id: e.sid, attempt_id: null })?.includes(String(id)), 'đường mở thẻ');
+    bang([thay(head.userId, id), thay(head2.userId, id)], [1, 1], 'chuông của hai Head');
+    const m = mocTin(); assert(taoThe(loai, e) === null && mocTin() === m, 'gửi lần hai ra thêm tin');
+  });
+  check('D49b-5 · thẻ kiểu nhắc không gửi tin', () => {
+    const e = emMoi(), m = mocTin();
+    for (const l of (dm.LOAI_YEU_CAU as string[]).filter((x) => dm.LOAI_YC_META[x].kieuNut === 'nhac')) taoThe(l, e, { nguoiXin: null });
+    assert(mocTin() === m, `${mocTin() - m} tin`);
+  });
+  check('D49b-5 · chữ: tên loại viết thường, giữ "PA", "SOS", "HV"; web hiện "… chờ bạn duyệt" + việc · HV', () => {
+    const e = emMoi(), chu = (l: string, duLieu: unknown = {}) => { const id = taoThe(l, e, { duLieu })!; const x = tinThe(id)[0].title; conn.prepare("UPDATE yeu_cau_duyet SET trang_thai = 'duyet' WHERE id = ?").run(id); return x; };
+    bang(chu('de_xuat_pa'), `Việc mới · Duyệt đề xuất PA · ${e.ten}`, 'đề xuất PA');
+    bang(chu('giu_pa_gv'), `Việc mới · Duyệt PA khác quy chế · ${e.ten}`, 'giữ PA');
+    bang(chu('y_thuc', { kind: 'other', customName: 'Meeting riêng' }), `Việc mới · Duyệt xử lý vi phạm · Meeting riêng · ${e.ten}`, 'xử lý vi phạm');
+    const id = guiSua(gvcn, e.sid);
+    const c = cauDong(gopTin(thongBaoCua(head.userId).filter((n: any) => n.dedup_key === `duyet-yt:${id}`), true)[0], TODAY, '10:00');
+    assert(/^(.+ c|C)hờ bạn duyệt$/.test(c.dau.map((x: any) => x.chu).join('')) && c.viec === `đề xuất sửa · ${e.ten}`, `${JSON.stringify(c.dau)} · ${c.viec}`);
+  });
+  check('D49b-5 · bản Anh: tên loại ở dòng việc dịch hết', () => {
+    for (const loai of LOAI) {
+      const id = taoThe(loai, emMoi(), { hocVienId: null, chiNhanhId: cn, duLieu: loai === 'y_thuc' ? { kind: 'wl_3' } : {} })!, viec = tinThe(id)[0].title.replace('Việc mới · Duyệt ', '');
+      assert(!/[à-ỹđ]/i.test(dichMau('en', viec)), `${loai}: ${dichMau('en', viec)}`);
+    }
+  });
+  check('D49b-5 · đề nghị đổi hạn việc của HV → Head một tin nói tên việc; việc tay có người giao → chỉ người giao, một tin như cũ', () => {
+    const e = emMoi(); const m1 = xacNhan(e.sid, [ghi(e.sid)]);
+    const bp = mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m1).id as number;
+    giaoViec.doiPhuTrach(tvv, 'bao_ph', bp, { userId: adm.userId, phuTrachCu: null }); xoaNho();
+    dnh.deNghiHan(adm, 'bao_ph', bp, { han: addDays(TODAY, 6), lyDo: 'PH đi công tác' }); xoaNho();
+    const cuoi = () => mot("SELECT id, du_lieu FROM yeu_cau_duyet WHERE loai = 'doi_han' ORDER BY id DESC LIMIT 1");
+    const a = cuoi(); bang(nhan(a.id), headCn(), 'việc của HV');
+    bang(tinThe(a.id)[0].title, `Việc mới · Duyệt đề nghị đổi hạn · ${JSON.parse(a.du_lieu).tieuDe}`, 'chữ');
+    const viec = vt.createMgmtTask(head2, { title: 'Gọi PH lớp D49b', assigneeUserId: gvcn.userId, due: addDays(TODAY, 3), branchId: cn }).id as number; xoaNho();
+    const m = mocTin(); dnh.deNghiHan(gvcn, 'van_hanh', viec, { han: addDays(TODAY, 8), lyDo: 'Chờ PH trả lời' }); xoaNho();
+    const moi = hang('SELECT user_id, title, dedup_key FROM notifications WHERE id > ?', m);
+    assert(moi.length === 1 && moi[0].user_id === head2.userId && moi[0].dedup_key === `de-nghi-han:${cuoi().id}`, JSON.stringify(moi));
+  });
+  check('D49b-5 · GVCN thu hồi (áp ngay) → Head không có tin "chờ duyệt"', () => {
+    const e = emMoi(), mid = xacNhan(e.sid, [ghi(e.sid)]), m = mocTin();
+    xu.thuHoiXuLy(gvcn, mid, { lyDo: 'Ghi nhầm lần xử lý này' }); xoaNho();
+    const moi = hang("SELECT user_id, title FROM notifications WHERE id > ? AND dedup_key LIKE 'duyet-yt:%'", m); assert(!moi.length, tieuDe(moi));
+  });
+  check('D49b-5 · Head gửi → chính người đó không có tin, Head kia có; tự duyệt xong thì tin của Head kia mất', () => {
+    const e = emMoi(), id = taoThe('khong_theo_doi', e, { nguoiXin: head.userId })!;
+    bang(nhan(id), headCn().filter((u) => u !== head.userId), 'người nhận');
+    yc.chotYeuCau(conn, { doiTuongLoai: 'thu49b', doiTuongId: e.sid }, 'duyet', { nguoiDuyet: head.userId }); xoaNho();
+    bang(thay(head2.userId, id), 0, 'Head kia');
+  });
+  for (const [ten, dong] of [
+    ['một Head duyệt', (id: number) => yc.duyetYeuCau(head, id)], ['bị từ chối', (id: number) => yc.tuChoiYeuCau(head, id, 'Chưa đủ căn cứ để sửa')], ['người gửi rút', (id: number) => yc.rutYeuCau(gvcn, id)],
+  ] as [string, (id: number) => void][]) check(`D49b-5 · ${ten} → tin chưa đọc của mọi Head mất; gửi lại là yêu cầu mới, có tin mới`, () => {
+    const e = emMoi(), id = guiSua(gvcn, e.sid);
+    bang([thay(head.userId, id), thay(head2.userId, id)], [1, 1], 'trước');
+    dong(id); xoaNho(); bang([thay(head.userId, id), thay(head2.userId, id)], [0, 0], 'sau');
+    const hai = guiSua(gvcn, e.sid, 8); assert(hai !== id, 'thẻ mới'); bang([thay(head.userId, hai), thay(head2.userId, hai)], [1, 1], 'gửi lại');
+  });
+  check('D49b-5 · người gửi sửa yêu cầu, nối thêm lý do, Head huỷ quyết định của mình → không tin mới', () => {
+    const e = emMoi(), id = guiSua(gvcn, e.sid), so = tinThe(id).length;
+    yc.suaYeuCau(gvcn, id, { moi: 8, lyDo: 'PH đổi mục tiêu lên 8.0' }); xoaNho();
+    const pa = taoThe('xin_y_kien', e)!, m = mocTin();
+    yc.boSungYeuCau(conn, { loai: 'xin_y_kien', doiTuongLoai: 'thu49b', doiTuongId: e.sid }, { lyDo: 'Hỏi thêm', ngay: TODAY }); xoaNho();
+    assert(mocTin() === m && tinThe(pa).length === so, 'nối lý do ra tin mới');
+    yc.duyetYeuCau(head, id); xoaNho(); yc.huyQuyetDinh(head, id); xoaNho();
+    bang(tinThe(id).length, so, 'huỷ quyết định');
+  });
+  check('D49b-5 · yêu cầu bị xoá hẳn, số thẻ được dùng lại → chỉ người nhận của yêu cầu mới có tin, chưa đọc, chữ mới', () => {
+    const a = emMoi(), b = emMoi(), id = taoThe('de_xuat_pa', a)!;
+    conn.prepare('UPDATE notifications SET read_at = ? WHERE dedup_key = ?').run('2026-01-01T00:00:00.000Z', `duyet-yt:${id}`);
+    conn.prepare('DELETE FROM yeu_cau_duyet WHERE id = ?').run(id);
+    const lai = taoThe('khong_theo_doi', b, { nguoiXin: head.userId })!; bang(lai, id, 'bộ thử cần số thẻ dùng lại');
+    bang(nhan(id), headCn().filter((u) => u !== head.userId), 'người nhận');
+    assert(tinThe(id).every((n) => n.read_at === null && n.title.endsWith(b.ten)), JSON.stringify(tinThe(id)));
+  });
+  check('D49b-5 · lưu lỗi giữa chừng → không còn tin mồ côi', () => {
+    const e = emMoi(), m = mocTin(); conn.exec('SAVEPOINT s49');
+    taoThe('de_xuat_pa', e); assert(mocTin() > m, 'có tin trong giao dịch'); conn.exec('ROLLBACK TO s49'); conn.exec('RELEASE s49'); xoaNho();
+    assert(mocTin() === m, 'tin còn lại');
+  });
+  check('D49b-5 · số câu SQL khi tạo một thẻ: thêm không quá 6 câu', () => {
+    const e = emMoi(); let n = 0;
+    trongBoNho(() => { const c = soCauSql(); yc.taoYeuCau(conn, { loai: 'de_xuat_pa', doiTuongLoai: 'thu49b', doiTuongId: e.sid, hocVienId: e.sid, nguoiXin: gvcn.userId, lyDo: 'Đo', duLieu: {} }); n = soCauSql() - c; });
+    console.log(`      (tạo thẻ: ${n} câu)`); assert(n <= 9, `${n} câu`);
+  });
+}

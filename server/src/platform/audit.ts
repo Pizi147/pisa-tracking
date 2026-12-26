@@ -155,14 +155,12 @@ export function quanLyCua(studentId: number): number[] {
 }
 
 /**
- * N279 ② (chủ SP 19/12): đề xuất xử lý (N362: cả Giữ PA khác quy chế) vào Chờ duyệt → một tin cho mỗi Head của HV (trừ người gửi). Thẻ hết chờ mà tin chưa đọc → chuông không hiện nữa (`thongBao.ts`).
- * Tin loại `giao_viec` như mọi "Việc mới": `duyet_moi` là loại đã bỏ chuông (N206).
+ * N508 (mở rộng N279 ②, N362): yêu cầu mới vào Chờ duyệt → mỗi người trả lời được một tin; chỉ `taoYeuCau` gọi. Thẻ hết chờ mà tin chưa đọc → chuông không hiện nữa (`thongBao.ts`).
+ * Tin loại `giao_viec` như mọi "Việc mới": `duyet_moi` là loại đã bỏ chuông (N206). Số thẻ dùng lại sau khi xoá hẳn → gỡ tin của thẻ cũ trước.
  */
-export function baoHeadDuyet(the: number | null, nguoiXin: number, sid: number, viec: string): void {
-  if (the == null) return;
-  const ten = (db().prepare('SELECT full_name AS ten FROM students WHERE id = ?').get(sid) as { ten: string }).ten;
-  notifyLo(quanLyCua(sid).filter((u) => u !== nguoiXin).map((u) => ({ nhom: 'viec' as const, userId: u, kind: 'giao_viec', title: `Việc mới · Duyệt ${viec} · ${ten}`.slice(0, 200),
-    entityType: 'yeu_cau_duyet', entityId: the, dedupKey: `duyet-yt:${the}` })));
+export function baoHeadDuyet(the: number, den: readonly number[], viec: string): void {
+  db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`duyet-yt:${the}`);
+  notifyLo(den.map((u) => ({ nhom: 'viec' as const, userId: u, kind: 'giao_viec', title: `Việc mới · Duyệt ${viec}`.slice(0, 200), entityType: 'yeu_cau_duyet', entityId: the, dedupKey: `duyet-yt:${the}` })));
 }
 
 /** Quản lý của một chi nhánh (kể cả Quản lý toàn hệ thống) còn hoạt động — người nhận thông báo "để biết" (PR-QU: GVCN phân công, GV đóng Case). */
