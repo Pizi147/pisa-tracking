@@ -828,10 +828,10 @@
   .hs-yt-tuyen { padding: 10px 0 14px; }
   /* Đợt 40b (N494, khung v75 màn 7): Vi phạm bốn tầng, chữ nhỏ dần; Hồ sơ lớp và Hồ sơ HV (`data-mot`) dùng chung (`TangViPham.tsx`). */
   .vp4-thanh { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }  .vp4-thanh .btn { height: 36px; }  .vp4-cac { display: grid; gap: 20px; }
-  .vp4-tang { min-width: 0; overflow: clip; }  .vp4-tang.chinh { border-color: var(--line-strong); }
+  .vp4-tang { min-width: 0; overflow: clip; }  .vp4-tang.vp4-chinh { border-color: var(--line-strong); }
   .vp4-tang ul { margin: 0; padding: 0; list-style: none; }
   .vp4-tang-dau { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; }
-  .vp4-tang-dau > h3 { margin: 0; font-size: 15px; font-weight: 700; line-height: 24px; color: var(--text); }  .chinh > .vp4-tang-dau > h3 { font-size: 18px; }
+  .vp4-tang-dau > h3 { margin: 0; font-size: 15px; font-weight: 700; line-height: 24px; color: var(--text); }  .vp4-chinh > .vp4-tang-dau > h3 { font-size: 18px; }
   .vp4-tang-dau > h3 b { margin-left: 10px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   .vp4-tang-gap { display: inline-flex; align-items: center; font: inherit; color: inherit; }  .vp4-tang-gap > .mui-mo { margin-left: 10px; }
   .vp4-tang-phai { display: flex; align-items: center; gap: 12px; margin-left: auto; }
@@ -863,7 +863,7 @@
   .vp4-nut { display: flex; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap; }  .vp4-can .vp4-nut { align-self: start; }  .vp4-can .vp4-nut > .btn { height: 36px; }
   .vp4-tang .btn-sm, .vp4-cho .hs-nut { min-height: 0; height: 32px; padding-inline: 10px; font-size: 14px; }
   .vp4-cach { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }  .vp4-cach small, .vp4-ngay small { display: block; font-size: 13px; line-height: 18px; color: var(--text-dim); }  .vp4-cach small > button { font: inherit; color: inherit; }
-  .vp4-cach > .text-\[13px\] { gap: 0; font-size: 15px; }  .vp4-cach > .text-\[13px\] > :last-child { font-size: 13px; line-height: 18px; }  .vp4-cach > .text-\[13px\] > button { min-height: 0; font-size: 15px; font-weight: inherit; color: inherit; }  .vp4-cach > .text-\[13px\] > .font-semibold { font-weight: inherit; }  .vp4-ls .line-through .vp4-ten { text-decoration: line-through; }
+  .vp4-cach > [class~='text-[13px]'] { gap: 0; font-size: 15px; }  .vp4-cach > [class~='text-[13px]'] > :last-child { font-size: 13px; line-height: 18px; }  .vp4-cach > [class~='text-[13px]'] > button { min-height: 0; font-size: 15px; font-weight: inherit; color: inherit; }  .vp4-cach > [class~='text-[13px]'] > [class~='font-semibold'] { font-weight: inherit; }  .vp4-ls .line-through .vp4-ten { text-decoration: line-through; }
   .vp4-dong1 { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
   [data-nhat] .vp4-cho, [data-nhat] .vp4-ten, .vp4-ls[data-cu] .vp4-ten { color: var(--text-dim); }  [data-nhat] .vp4-hv { font-weight: 400; }
   .vp4-ngay { font-variant-numeric: tabular-nums; white-space: nowrap; }

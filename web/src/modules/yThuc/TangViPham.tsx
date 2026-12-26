@@ -27,7 +27,7 @@ export const viPhamTheoId = (ds: readonly DongThoiGianYt[]) => new Map(ds.flatMa
 export function TangVp({ ten, so, mo, onMo, dau, chinh, id, children }: { ten: string; so?: number; mo?: boolean; onMo?: () => void; dau?: ReactNode; chinh?: boolean; id?: string; children: ReactNode }) {
   const chu = <>{ten}{so != null && <b>{so}</b>}</>;
   return (
-    <section id={id} className={`card vp4-tang scroll-mt-24${chinh ? ' chinh' : ''}`} aria-label={ten}>
+    <section id={id} className={`card vp4-tang scroll-mt-24${chinh ? ' vp4-chinh' : ''}`} aria-label={ten}>
       <div className="vp4-tang-dau"><h3>{onMo ? <button type="button" className="vp4-tang-gap" aria-expanded={!!mo} onClick={onMo}>{chu}<MuiChev noi mo={!!mo} /></button> : chu}</h3>{dau}</div>
       {(!onMo || mo) && children}
     </section>
