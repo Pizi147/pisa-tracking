@@ -1,7 +1,7 @@
 # Bàn giao Đợt 55c (nhánh `phong/dot-55c-mo-ta-tvv`)
 
 ## Trạng thái
-Xong Việc 6 · 10 · 8 · 9 · 7 và ba quyết định N525. Rà bảo mật Việc 8, 9 và phần N525: không lỗ hổng. Rà gọn mã: không cắt gì, không có chú thích `ponytail:`. Không migrate.
+Xong Việc 6 · 10 · 8 · 9 · 7 và ba quyết định N525. Rà bảo mật Việc 8, 9 và phần N525: không lỗ hổng. Rà gọn mã: không cắt gì, không có chú thích `ponytail:`. Không migrate. `npm run check` đầy đủ: EXIT 0, CHECK ĐẠT.
 Ảnh trước / sau (tối, 1440 và 1920, trái là trước): `docs/anh/dot-55c/` trong worktree của nhánh, không commit.
 
 ## N525 (PTA quyết đêm 28/12, chờ chủ SP xem)
@@ -16,6 +16,8 @@ Xong Việc 6 · 10 · 8 · 9 · 7 và ba quyết định N525. Rà bảo mật 
 - 151 khung việc báo PH đang mở: chỉ câu mô tả đổi.
 - Nhãn bậc trên 303 lần xử lý: 28 lần "Không nâng bậc VP" và 6 lần "Vượt bậc" lưu thẳng nay đọc "Nâng bậc"; 1 lần có thẻ duyệt đọc "Vượt bậc". Còn lại giữ nguyên.
 - tocDo (bộ mẫu): 99 phép đạt. CX `/my-work` 7 → 9 câu và CX `/classes/3/ho-so` 35 → 37 (họp vi phạm của bộ mẫu nay về CX toàn hệ thống). Sửa cả lần xử lý 77 → 78 (đọc "hôm nay", nhớ theo request).
+- Số câu khi chuyển lớp cả lô: check đầy đủ bắt được hai chỗ đọc "hôm nay" lặp theo từng HV (báo tin, dựng Tuyến), đã đưa ra ngoài vòng lặp; 3 HV và 30 HV nay cùng số câu.
+- Trần lượt mạng của CX: `/my-work?nguoi=tat-ca&cuaToi=0` 19 → 22, `/classes/3/viec-theo-em` 13 → 17 (đo 20 và 15), vì CX toàn hệ thống nay giữ việc họp của bộ mẫu. Giao việc đó lại cho Head thì vẫn trong trần cũ.
 - Máy kiểm trên các tệp vừa sửa: 62 phải sửa · 21 nên xem, bản gốc cũng đúng từng ấy, không mã nào mới.
 
 ## Câu mô tả TRƯỚC → SAU
