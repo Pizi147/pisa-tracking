@@ -142,7 +142,7 @@ export async function runPrRa20bTests(t: any) {
     /* Mọi tuyến vi phạm của một LẦN có khoá là số (lần) — điều kiện để nút Quay lại mở được khi đợt đã khép. */
     const tu = fs.readFileSync('server/src/yThuc/tuyen.ts', 'utf8');
     assert(/loai: 'vi_pham', khoa: String\(m\.id\)/.test(tu), 'tuyến vi phạm của lần: khoa = id lần');
-    assert(/\{\(g\.mo \|\| g\.han\) && <span className="kgv-o kgv-han">/.test(fs.readFileSync('web/src/modules/congViec/KhoiGiaoViec.tsx', 'utf8')), 'việc đã xong không hạn: không ô Hạn');
+    assert(/\{\(g\.mo \|\| g\.han\) && !ht\?\.chiCase && <span className="kgv-o kgv-han">/.test(fs.readFileSync('web/src/modules/congViec/KhoiGiaoViec.tsx', 'utf8')), 'việc đã xong không hạn: không ô Hạn');
     assert(/khung \? than : <BaoDuongCha\.Provider value=\{null\}>\{than\}/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8')), 'lô Trao đổi với PH (không khung): không báo "Việc chính: SOS"; lô khung Chuyển lớp giữ Quay lại (PR-28 XM-A7)');
   });
   check('RA20b-7 · N242: Quay lại việc chính đủ nơi — SOS cha mở được, Bàn giao đã xong (tuyến lô) về khung Vận hành, Theo dõi mở tại chỗ; Bàn giao không HV không "0/0"', () => {

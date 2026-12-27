@@ -119,9 +119,9 @@ for (const [ten, loai, them, y] of MAU) {
   if (y.ht && !o.includes('ketQua')) sai('việc có nút Hoàn thành mà thiếu ô Kết quả');
   if (/BƯỚC KHÁC/.test(c)) sai('có bước Tuyến mở sẵn — nội dung việc khác lộ ra thân (N296 ②)');
 }
-/* Việc chính: Mô tả › Case › Kết quả (N293 ①) — Case của việc con thì đi cùng Mô tả việc chính, đứng trước Mô tả việc con. */
-const coCase = { ...tuyen, loai: 'phoi_hop', cha: { cases: [{ id: 1, kyNang: 'L', skill: 'L', status: 'active', plans: [], pas: [] }] } };
-for (const [ten, them, chaLoai, dung] of [['Việc chính SOS', {}, 'sos', /Câu việc mẫu[\s\S]*Case &amp; phương án[\s\S]*Kết quả/], ['TVV · SOS có Case', { viecChinh: sos }, undefined, /Chữ việc chính mẫu[\s\S]*Case &amp; phương án[\s\S]*Câu việc mẫu/]]) {
+/* Việc chính SOS (Đợt 42a, N479): Mô tả › Kết quả › Tuyến, mỗi Case một dòng "Kỹ năng cần PA" trong Tuyến, không còn khối "Case & phương án". Việc con giữ khối (N293 ①) — Case của việc con thì đi cùng Mô tả việc chính, đứng trước Mô tả việc con. */
+const coCase = { ...tuyen, loai: 'phoi_hop', buoc: [buoc(70, { khoa: 'len_sos', trangThai: 'xong' }), ...tuyen.buoc], cha: { cases: [{ id: 1, kyNang: 'L', skill: 'L', status: 'active', trangThai: 'dang', cacPa: [], plans: [], pas: [] }] } };
+for (const [ten, them, chaLoai, dung] of [['Việc chính SOS', {}, 'sos', /^(?![\s\S]*Case &amp; phương án)[\s\S]*Câu việc mẫu[\s\S]*Kết quả[\s\S]*Kỹ năng cần PA/], ['TVV · SOS có Case', { viecChinh: sos }, undefined, /Chữ việc chính mẫu[\s\S]*Case &amp; phương án[\s\S]*Câu việc mẫu/]]) {
   let h = '';
   try { h = ve(goc('phoi_hop', them), coCase, undefined, chaLoai); } catch (e) { loi.push(`${ten}: không dựng được — ${String(e?.message ?? e).split('\n')[0]}`); continue; }
   if (!dung.test(h)) loi.push(`${ten}: Case & phương án sai chỗ`);

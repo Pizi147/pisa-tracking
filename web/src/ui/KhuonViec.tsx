@@ -51,6 +51,10 @@ export function TruongDoc({ dong }: { dong: [string, ReactNode][] }) {
     </dl>
   );
 }
+/** Bảng hai cột có đường kẻ (khung v75 `.a-bb`): nhãn trên nền nhạt, chữ bên phải. */
+export function BangMau({ hang }: { hang: readonly (readonly [string | null, ReactNode])[] }) {
+  return hang.length === 0 ? null : <dl className="bang-mau">{hang.map(([n, x], i) => <Fragment key={i}>{n && <dt>{n}</dt>}<dd className={n ? undefined : 'ca-hang'}>{x}</dd></Fragment>)}</dl>;
+}
 export function MucH({ children }: { children: ReactNode }) {
   return (
     <h3 className="m-0 mb-1.5 flex flex-wrap items-center gap-2 text-[14px] font-bold leading-snug text-[color:var(--text)]">

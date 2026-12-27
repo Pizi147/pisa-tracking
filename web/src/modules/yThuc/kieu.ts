@@ -111,12 +111,14 @@ export type BuocTuyen = {
     /** N434: bước GVCN bỏ lúc mở tuyến, chờ duyệt — thẻ · hạn duyệt · lý do · người gửi. */ choBo?: { yc: number; han: string | null; lyDo: string; xin: number };
   };
 };
+export type BuocDoi = { id: number; ten: string; trangThai: 'mo' | 'xong' | 'bo' | 'cho'; lyDo: string | null; /** Hạn Head duyệt của phần đang chờ. */ han: string | null; /** Tích / bỏ tích được. */ sua: boolean; /** Bỏ thẳng, không qua Head. */ thang: boolean };
 export type Tuyen = {
   loai: string; khoa: string; tieuDe: string; em: { id: number; ten: string; lop: string | null };
   buoc: BuocTuyen[]; xong: number; tong: number; soDang: number; ketThuc: boolean;
   /** Tên một Head chi nhánh em (`headCua`, N74) — tuyến "đang chờ xử lý". */ head?: string | null;
   /** PR-47 (b): id người có bước trong tuyến — chỉ `GET /tuyen/:loai/:khoa`; ô người phụ trách "+ Việc con" đưa họ lên đầu. */ nguoiIds?: number[];
   /** TUYEN-3 (mockup v27 T9): "Lần trước: {bậc} · {ngày} · đã báo PH {ngày}" — tuyến Vi phạm, người xem được Ý thức em. */ lanTruoc?: string;
+  /** Đợt 42a: bước ở khung "Đổi bước" — chỉ người sửa được việc chính (`BuocDoi` ở `server/src/yThuc/tuyen.ts`). */ doiBuoc?: BuocDoi[];
   /** Đợt 41b: kỹ năng GVCN bỏ lúc chọn; `cho` = chờ Head duyệt (thẻ `yc`, hạn duyệt, người gửi). BPXL không nhận. */
   kyNangBo?: { caseId: number; chonId: number; ten: string; trangThai: 'cho' | 'bo'; lyDo: string; han: string | null; yc: number | null; xin: number | null; khoiPhuc: boolean }[];
   /** N91: việc chính "SOS · {HV}" của tuyến Phối hợp SOS (chỉ đường đọc một tuyến). */ cha?: ChaSos | null;
@@ -125,7 +127,8 @@ export type Tuyen = {
 /** E1 (mockup v33 e1): Case của lượt theo kỹ năng — khớp `CaseLuot` ở `server/src/yThuc/sosCha.ts`. */
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null; /** N331: mọi PA đang chạy + PA chờ (`cho`). */ cacPa: { loai: string; cho: boolean; ten?: string }[];
-  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'xong';
+  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'cho_ket' | 'xong';
+  /** Đợt 42a: Case đã đi tiếp sang MT này (khác lượt của tuyến) — dòng xong, "Tiếp ở MT{n}". */ tiepMt: number | null;
   /** Đợt 6 (N317 ①): người giữ Case. */ nguoiGiu?: string | null; nguoiGiuId?: number | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế · người · hạn (chỉ panel việc chính). */ viecTiep?: { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null; paId: number | null; paMoTa: string | null; ky?: PaKy } | null };
@@ -138,6 +141,8 @@ export type ChaSos = {
   /** N273 c9: khép vì lượt SOS mới (số MT) · c19: Head đổi người phụ trách (người theo luật, quyền đổi). */
   thay?: number | null; phuTrachTay?: boolean; phuTrachLuat?: { id: number; ten: string | null } | null; coTheDoiPhuTrach?: boolean;
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
+  /** Đợt 42a: số Case của lượt chưa xong (người không xem được Case: không có) · tuyến đã đóng = hết bước và hết Case. */ conCase?: number; dong: boolean;
+  /** Đợt 42a: lượt MT liền trước cùng lộ trình có tuyến — dòng gập "SOS trước". */ truoc?: { attemptId: number; mt: number; sos: number | null; tuan: string | null };
   /** CV-M2b: Kết quả / ghi chú việc chính (`PUT /giao-viec/sos/:lượt/chu`). */ ketQua?: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null;
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string; ten?: string | null; cuTen?: string | null; moiTen?: string | null }[];
   /** PR SOS-chính: chi nhánh HV · người theo dõi · việc con tay · quyền thêm việc con. */

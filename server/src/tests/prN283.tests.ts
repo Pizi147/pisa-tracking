@@ -780,6 +780,7 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
       sua(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE attempt_id = ? AND status = 'pending' AND id != ?`, TODAY, luot, cuoi);
     };
     dongHet();
+    sua(`UPDATE sos_cases SET status = 'done' WHERE attempt_id = ? AND status != 'done'`, luot);   // Đợt 42a (N479): còn Case thì tuyến chưa đóng, không hỏi "Để mở" (`prDot42a1` 42a1-1c)
     const trangThai = () => sc.chaCuaLuot([luot]).get(luot).trangThai;
     assert(trangThai() === 'mo', `dựng: ${trangThai()}`);
     const xong = (p: any) => bam(p, () => { const xet = sc.xetTuXongSos(p.userId); sua(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = ?`, TODAY, cuoi); xet(); });

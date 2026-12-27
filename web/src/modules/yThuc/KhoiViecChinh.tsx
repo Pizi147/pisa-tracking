@@ -11,9 +11,12 @@ import { HangAnh, useAnhO } from '../../ui/HangAnh.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { TrangThaiViec } from '../../ui/TrangThaiViec.tsx';
 
+/** Đợt 42a: phối hợp đã xong, tuyến còn Case (người không xem được Case: máy chủ không gửi `conCase` → coi là đã đóng). */
+export const chiConCase = (c: ChaSos): boolean => c.trangThai !== 'mo' && !c.thay && !c.conMo && !!c.conCase;
+
 /**
  * N91 (chủ SP 30/11) — VIỆC CHÍNH "SOS · {HV}" đầu khối Tuyến Phối hợp SOS (mọi việc con thấy mô tả). GVCN / Head: bấm chữ mô tả là sửa, bấm hạn là gia hạn
- * (N97 — không nút Sửa / Gia hạn riêng; gia hạn KHÔNG dời hạn việc con), Hoàn thành bất cứ lúc nào (việc con còn mở giữ nguyên — N86) + Hoàn tác.
+ * (N97 — không nút Sửa / Gia hạn riêng; gia hạn KHÔNG dời hạn việc con). Đợt 42a (N479): tuyến tự đóng, không nút Hoàn thành; đã xong hoặc chỉ còn Case thì Mở lại + Hoàn tác.
  * Chỉ dùng mẫu sẵn có (khối viền nhạt, ô hạn `DongHan`, nút nhỏ) — overhaul v30 vẽ lại.
  */
 export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuyến — cùng số với "Xong a/b". */ conMo: number }) {
@@ -35,8 +38,10 @@ export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuy�
       return true;
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); return false; } finally { setDang(false); }
   };
+  const moLai = () => void goi('hoan-thanh', { hoanTac: true }).then((ok) => { if (ok) toast.hoanTac(`${t('Mở lại')} · ${dich(cha.ten)}`, () => void goi('hoan-thanh', { nhanh: true })); });
   /* N292 ③: "Hoàn thành / Chưa hoàn thành" ở ô `TrangThaiViec`; dòng phụ chỉ còn điều riêng của việc chính. */
-  const trangThai = cha.trangThai === 'xong' ? null : cha.trangThai === 'tu_xong' ? (cha.thay ? t('Thay bởi {mt}', { mt: `MT${cha.thay}` }) : t('Tự xong theo việc con')) : t('Còn {n} việc con', { n: conMo });
+  const chiCase = chiConCase(cha);
+  const trangThai = chiCase || cha.trangThai === 'xong' ? null : cha.trangThai === 'tu_xong' ? (cha.thay ? t('Thay bởi {mt}', { mt: `MT${cha.thay}` }) : t('Tự xong theo việc con')) : t('Còn {n} việc con', { n: conMo });
   const daXong = cha.trangThai !== 'mo';   // N284: tự xong cũng là xong (máy chủ chặn Hoàn thành lần hai)
   const sua0 = cha.coTheSua && cha.trangThai !== 'xong';
   return (
@@ -45,11 +50,12 @@ export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuy�
         <h3 className="m-0 text-[14px] font-bold">{t('Việc chính')} · {dich(cha.ten)}</h3>
         <span className="min-w-0 text-[13px] text-dim">{[cha.phuTrach?.ten ? t('Phụ trách {ten}', { ten: cha.phuTrach.ten }) : null, trangThai].filter(Boolean).join(' · ')}</span>
         <span className="ml-auto flex flex-wrap items-center gap-2">
-          {sua0 ? <DongHan gon han={cha.han} gio={cha.gio ?? null} hanMacDinh={cha.hanMacDinh} hanChon={cha.hanChon} suaDuoc
+          {sua0 && !chiCase ? <DongHan gon han={cha.han} gio={cha.gio ?? null} hanMacDinh={cha.hanMacDinh} hanChon={cha.hanChon} suaDuoc
             onTaiLai={() => void api.get<Tuyen>(`/tuyen/phoi_hop/${cha.attemptId}`).then((x) => { if (x.cha) setCha(x.cha); }, () => {})}
             onLuu={async (han, hanCu, _ht, gio, gioCu) => { setCha(await api.post<ChaSos>(`/phoi-hop-sos/luot/${cha.attemptId}/viec-chinh/han`, { han, hanCu, gio, gioCu })); invalidate('/my-work'); }} />
-            : cha.han ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: kemGio(ngayHan(cha.han), cha.gio) })}</span> : null}
-          <TrangThaiViec xong={daXong} dang={dang} onClick={cha.coTheSua ? () => void goi('hoan-thanh', daXong ? { hoanTac: true } : {}).then((ok) => { if (ok && !daXong) toast.push('ok', t('Xong')); }) : undefined} />
+            : cha.han && !chiCase ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: kemGio(ngayHan(cha.han), cha.gio) })}</span> : null}
+          {daXong && <TrangThaiViec xong={!chiCase} moLai={chiCase} chu={t('Chỉ còn Case')} dang={dang} onClick={cha.coTheSua ? moLai : undefined} />}
+          {!daXong && !conMo && <TrangThaiViec xong={false} dang={dang} onClick={cha.coTheSua ? () => void goi('hoan-thanh', { nhanh: true }) : undefined} />}
         </span>
       </div>
       {sua ? (

@@ -5,7 +5,7 @@ import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 
 /** Dải "chờ Head duyệt bỏ · hết dd/mm · lý do" (N170, N434) — người gửi Rút lại (Hoàn tác ngắn). `nut` null = thẻ này đã có nút Rút ở dải khác. */
-export function DaiChoBo({ yc, han, lyDo, xin, nhan, nut = t('Rút lại'), onXong }: { yc: number; han: string | null; lyDo: string | null; xin: number | null; nhan: string; nut?: string | null; onXong?: () => void }) {
+export function DaiChoBo({ yc, han, lyDo, xin, nhan, nut = t('Rút lại'), onXong, onSua }: { /** null = nhiều thẻ, không rút một lần được */ yc: number | null; han: string | null; lyDo: string | null; xin: number | null; nhan: string; nut?: string | null; onXong?: () => void; /** Đợt 42a: mở khung Đổi bước. */ onSua?: () => void }) {
   const toast = useToast();
   const toi = useSession().session?.user?.id ?? null;
   const [busy, setBusy] = useState(false);
@@ -22,7 +22,9 @@ export function DaiChoBo({ yc, han, lyDo, xin, nhan, nut = t('Rút lại'), onXo
   return (
     <span className="cho-xoa w-full">
       <span><b>{nhan}</b>{han ? ` · ${t('hết {ngay}', { ngay: `${han.slice(8, 10)}/${han.slice(5, 7)}` })}` : ''}{lyDo ? ` · ${lyDo}` : ''}</span>
-      {nut && xin === toi && <span className="phai"><button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : nut}</button></span>}
+      {(onSua || (yc && nut && xin === toi)) && <span className="phai flex gap-3">
+        {onSua && <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={onSua}>{t('Sửa')}</button>}
+        {yc && nut && xin === toi && <button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : nut}</button>}</span>}
     </span>
   );
 }

@@ -62,8 +62,7 @@ try {
   const ctxG = await phien(GVCN), ctxPt = await phien(TVV_PT);
   await goi(ctxG, 'post', `/giao-viec/bao_ph/${BAO_PH}/theo-doi`, { userIds: [TVV_TD] });
   await goi(ctxG, 'post', `/phoi-hop-sos/luot/${LUOT}/viec-chinh/theo-doi`, { userIds: [TVV_TD] });
-  await goi(ctxG, 'post', `/phoi-hop-sos/luot/${LUOT}/viec-chinh/hoan-thanh`, {});
-  await goi(ctxG, 'post', `/phoi-hop-sos/luot/${LUOT}/viec-chinh/hoan-thanh`, { hoanTac: true });   // "… đã bỏ hoàn thành · SOS · <em>"
+  await goi(ctxG, 'post', `/phoi-hop-sos/luot/${LUOT}/viec-chinh/hoan-thanh`, { hoanTac: true }).catch((e) => console.log('  (Mở lại:', e.message.slice(0, 120), ')'));   // Đợt 42a: không còn Hoàn thành; Mở lại chỉ khi tuyến đã xong
   await goi(ctxG, 'post', `/binh-luan/sos/${LUOT}`, { noiDung: 'Thử bình luận SOS' });
   await goi(ctxPt, 'put', `/giao-viec/bao_ph/${BAO_PH}/chu`, { khoi: 'ket_qua', noiDung: 'Đã gọi PH (thử)', noiDungCu: null }).catch((e) => console.log('  (ghi Kết quả:', e.message.slice(0, 120), ')'));
   const thuGoi = (...a) => goi(...a).catch((e) => console.log('  (bỏ qua:', e.message.slice(0, 140), ')'));

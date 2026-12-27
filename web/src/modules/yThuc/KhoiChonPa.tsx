@@ -16,6 +16,8 @@ export type DlChonPa = {
   mtCu: number | null; mtMoi: number | null; sosCu: number | null; sosMoi: number | null; suaDiem: string | null;
   themKyNang: string[]; botKyNang: string[]; diemCu: number | null; diemMoi: number | null; kyVong: number | null; quyChe: string;
 };
+/** Đợt 42a: quy chế mới cùng loại PA đang chạy → chỉ cần xác nhận, không phải chọn (máy chủ: `canHeadDuyetGiu`). */
+export const chiXacNhanPa = (iv: { chonPa?: DlChonPa | null }): boolean => !!iv.chonPa && !iv.chonPa.canHead;
 export type ODaChon = { chon: LuaChonPa | null; thay: number[] };
 
 export const tenPa = (loai: string, moTa?: string | null): string => tenKhac({ kind: loai, description: moTa }) ?? dich(INTERVENTION_KIND_LABEL[loai as keyof typeof INTERVENTION_KIND_LABEL] ?? loai);

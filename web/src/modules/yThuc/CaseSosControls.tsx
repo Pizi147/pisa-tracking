@@ -6,20 +6,21 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { DongQuyChe, KhungPanel, KhungTrongThe, Truong, traLaiO, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
+import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { OMau } from '../../ui/OMau.tsx';
 import { FormPa, NgayKhoa } from '../cases/FormPa.tsx';
 import type { CaseDetail } from '../cases/CasePanel.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { BaoHoanTacCase, CanLam, DiemKq, DongTiep, MucH, NutChu, NutVaTiep, TheMuc, TrangThaiLuu, Trich, TruongDoc, ViecVuaLuu, type DaLuuPanel, type TiepViec } from '../../ui/KhuonViec.tsx';
+import { BangMau, BaoHoanTacCase, CanLam, DiemKq, DongTiep, MucH, NutChu, NutVaTiep, TheMuc, TrangThaiLuu, Trich, TruongDoc, ViecVuaLuu, type DaLuuPanel, type TiepViec } from '../../ui/KhuonViec.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { FormDoiPa, useDoiPa } from '../cases/DoiPa.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ChonNhom } from '../fasttrack/NhanXet.tsx';
 import { skillShort } from '../../lib/format.ts';
-import { CHU_TOI_THIEU_CASE, MAU_MO_TA_CASE, chuThat,
+import { CHU_TOI_THIEU_CASE, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, TRAN_CHU_DAI, chuThat, gonMau, tachMau,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, HOAN_TAC_PA_MS, INTERVENTION_KIND_LABEL, TRAN_CHU,
   dsLoi, duongHoSoHocVien, kiemGhiRoKhac, tenMonNgan, tuanLich, reasonNeedsText,
   loiFormPa, nguoiCuaPa, nguoiMacDinh, paMoi, thanSuaPa, type GiaTriPa,
@@ -27,10 +28,10 @@ import { CHU_TOI_THIEU_CASE, MAU_MO_TA_CASE, chuThat,
 } from '@shared/domain/index.ts';
 import { laCauMauPaCu } from '@shared/domain/index.ts';
 import { hanDuyetNgay, quyCheChonPa, quyCheKhongTheoDoi, quyCheXacNhanCase, quyCheXacNhanPa, soNgayKyKqPa } from '@shared/domain/index.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { fmtBand } from '../../lib/format.ts';
-import { KhoiChonPa, dongSosMoi, oChonPa, tenPa, type DlChonPa, type ODaChon } from './KhoiChonPa.tsx';
+import { KhoiChonPa, chiXacNhanPa, dongSosMoi, oChonPa, tenPa, type DlChonPa, type ODaChon } from './KhoiChonPa.tsx';
 
 /**
  * HOAN-TAC-XN: chỗ xác nhận không có dải (lưu xong về Case / sang bước kế) — toast "✓ … · Hoàn tác (n)" 10 giây như dải panel. Lỗi đảo (403 / 409)
@@ -242,7 +243,11 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
   /* N331 (mockup v53 Cách 1): Chọn PA — ba ô, máy chủ chọn sẵn; form + nút chính đổi theo ô đang chọn. */
   const [daBam, setDaBam] = useNhap<ODaChon | null>(`chon-pa:${pa.id}`, null);
   useEffect(() => { if (chonDau) setDaBam(chonDau); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  const cp = pa.chonPa ?? null, o = cp && oChonPa(cp, daBam), giuPa = o?.chon === 'giu';
+  /* Đợt 42a (khung v75 màn 3 `noiSos`): quy chế mới cùng loại PA đang chạy → chỉ xác nhận chạy tiếp (= Giữ, không qua Head); "Đổi phương án" mới mở ba ô. */
+  const cp = pa.chonPa ?? null, [doiPa, setDoiPa] = useState(!!(chonDau ?? daBam));
+  const cungLoai = chiXacNhanPa(pa) && !doiPa;
+  const o: ODaChon | null = cp && (cungLoai ? { chon: 'giu', thay: cp.thayIds } : oChonPa(cp, daBam)), giuPa = o?.chon === 'giu';
+  const [nxKy, setNxKy] = useNhap(`nhan-xet-ky:${pa.id}`, ''), nxGui = gonMau(nxKy, MAU_KET_QUA_PA), nxDai = nxGui.length > TRAN_CHU_DAI;
   /* Lý do Giữ — không bắt buộc (Q3), ≤ 500 ký tự (N35, máy chủ cũng chặn); nháp của việc như Nội dung PA. */
   const [lyDoGiu, setLyDoGiu] = useNhap(`giu-pa-ly-do:${pa.id}`, '');
   const doi = useDoiPa(pa.kind);
@@ -262,21 +267,22 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
   /** Hoàn tác Xác nhận / Chọn PA: PA về chờ, chữ đã gõ về lại ô khi mở lại việc. */
   const duongHoanTac = (goi: () => Promise<unknown>, traNhap: () => void) => async () => {
     await goi();
-    traNhap(); traLaiO(`xac-nhan-pa:${pa.id}`, v); traLaiO(`xac-nhan-pa-bat-dau:${pa.id}`, batDau); traLaiO(`giu-pa-ly-do:${pa.id}`, lyDoGiu); traLaiO(`chon-pa:${pa.id}`, daBam);
+    traNhap(); traLaiO(`xac-nhan-pa:${pa.id}`, v); traLaiO(`xac-nhan-pa-bat-dau:${pa.id}`, batDau); traLaiO(`giu-pa-ly-do:${pa.id}`, lyDoGiu); traLaiO(`nhan-xet-ky:${pa.id}`, nxKy); traLaiO(`chon-pa:${pa.id}`, daBam);
     invalidateCases();
   };
+  const guiNx = (chiXacNhanPa(pa) && nxGui) || undefined;
   const daChon = cp && o ? { cp, loai: pa.kind, o } : undefined;
   /* Giữ: cùng loại quy chế mới thì xong luôn; khác loại → Head duyệt, quá hạn chốt theo GV (N334). */
   const giu = async (diTiep = false) => {
-    if (lyDoGiu.trim().length > 500) return;   // báo tại ô, chữ giữ
+    if (lyDoGiu.trim().length > 500 || nxDai) return;   // báo tại ô, chữ giữ
     setBusy(true); setLoiLuu(null); setBam(diTiep ? 'tiep' : 'luu');
     try {
-      const ct = await api.post<any>(`/interventions/${pa.id}/giu-pa-gv`, { lyDo: (cp?.canHead && lyDoGiu.trim()) || undefined });
+      const ct = await api.post<any>(`/interventions/${pa.id}/giu-pa-gv`, { lyDo: (cp?.canHead && lyDoGiu.trim()) || undefined, nhanXet: guiNx });
       const traNhap = xoaNhap();
       invalidateCases();
       const yc = (ct?.interventions ?? []).find((x: any) => x.id === pa.id)?.doiPa?.yeuCauId ?? null;
       const x: DaLuuPanel = {
-        chu: yc ? t('Đã gửi Head duyệt') : t('Đã giữ'), phu: cp?.paChay.map((g) => tenPa(g.loai, g.ten)).join(', '), chonPa: daChon,
+        chu: yc ? t('Đã gửi Head duyệt') : cungLoai ? t('Đã xác nhận') : t('Đã giữ'), phu: cp?.paChay.map((g) => [tenPa(g.loai, g.ten), cungLoai && g.mocMoi && dich(g.mocMoi)].filter(Boolean).join(' · ')).join(', '), chonPa: cungLoai ? undefined : daChon,
         hoanTac: duongHoanTac(() => api.post(yc ? `/yeu-cau/${yc}/rut` : `/interventions/${pa.id}/hoan-tac-xac-nhan`), traNhap),
       };
       if (diTiep && tiep) tiep.lam(x); else onXong(x);
@@ -284,7 +290,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
   };
   const luu = async (diTiep = false) => {
     lf.bam();
-    if (loi.length > 0 || chuaChon) return;
+    if (loi.length > 0 || chuaChon || nxDai) return;
     setBusy(true); setLoiLuu(null); setBam(diTiep ? 'tiep' : 'luu');
     try {
       if (cheDo === 'doi') {
@@ -301,7 +307,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
       } else {
         /* Người, Số buổi: chỉ gửi khi đổi (N339: số máy gán còn nguyên; người máy gán đã nghỉ mà không đụng thì không bị 400); đổi thì đủ ba khoá — trống = xoá. */
         const ct = await api.post<any>(`/interventions/${pa.id}/xac-nhan-pa`, {
-          ...thanSuaPa(v, goc, { moi: '', cu: null }), description: v.description.trim(), batDau, ...(o ? { chon: o.chon, ...(o.chon === 'thay' ? { thayIds: o.thay } : {}) } : {}),
+          ...thanSuaPa(v, goc, { moi: '', cu: null }), description: v.description.trim(), batDau, ...(o ? { chon: o.chon, nhanXet: guiNx, ...(o.chon === 'thay' ? { thayIds: o.thay } : {}) } : {}),
         });
         invalidateCases();
         const iv = (ct?.interventions ?? []).find((x: any) => x.id === pa.id);
@@ -337,9 +343,9 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
     <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={busy} onClick={() => void luu()}>
       {busy ? t('Đang gửi…') : t('Gửi Head duyệt')}
     </button>
-  ) : <NutVaTiep chu={guiHead ? t('Gửi Head duyệt') : cp ? t('Xác nhận') : t('Xác nhận PA')} chuTiep={guiHead ? t('Gửi · việc tiếp ›') : t('Xác nhận · việc tiếp ›')}
+  ) : <NutVaTiep chu={guiHead ? t('Gửi Head duyệt') : cungLoai ? chuChayTiep(cp!, pa.kind) : cp ? t('Xác nhận') : t('Xác nhận PA')} chuTiep={guiHead ? t('Gửi · việc tiếp ›') : t('Xác nhận · việc tiếp ›')}
     busy={busy} tat={chuaChon} bam={bam} tiep={tiep} luu={lam} />;
-  const daSua = cheDo === 'doi' ? doi.daSua : giuPa ? guiHead && !!lyDoGiu.trim() : !!v.description.trim();
+  const daSua = cheDo === 'doi' ? doi.daSua : !!guiNx || (giuPa ? guiHead && !!lyDoGiu.trim() : !!v.description.trim());
   const theoLuot = data.nguyenNhanTheoLuot ?? [];
   const tuChoi = pa.doiPa?.trangThai === 'tu_choi' ? pa.doiPa : null;
   /* Nguyên nhân chính trước (cùng thứ tự `DongNguyenNhan`); "Xem Case" của panel việc nằm dưới Mô tả (mockup A1), không ở đầu panel. */
@@ -348,7 +354,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
   /* CASE-PA-UI: form nằm trong thẻ PA của panel Case — Case và tên PA đã ở ngay trên, không lặp. */
   const trongThe = useContext(KhungTrongThe);
   return (
-    <KhungPanel tieuDe={cp ? t('Chọn PA · {kn}', { kn: data.categoryLabel ?? '' }) : t('Xác nhận PA · {kn}', { kn: data.categoryLabel ?? '' })} {...chung} quayLai={xemCase ? undefined : chung.quayLai} onDong={chung.onClose}
+    <KhungPanel tieuDe={cp?.canHead ? t('Chọn PA · {kn}', { kn: data.categoryLabel ?? '' }) : t('Xác nhận PA · {kn}', { kn: data.categoryLabel ?? '' })} {...chung} quayLai={xemCase ? undefined : chung.quayLai} onDong={chung.onClose}
       /* GD-4b: Q16 / Q17 Chọn PA · Q14 Xác nhận PA (ngày Bắt đầu đang chọn) · Không cần theo dõi: câu Q15 nằm trong form đó. */
       quyChe={cheDo !== 'xac-nhan' ? null : cp ? quyCheChonPa(o?.chon ?? null, cp.canHead) : quyCheXacNhanPa(batDau && batDau !== homNay ? ngan(batDau) : null, soNgayKyKqPa(batDau || homNay, v.soBuoi) / 7)}
       dau={dauCase(data, chung.lop, [`MT${data.tenSos?.mt ?? data.attemptNo ?? ''}`, data.categoryLabel ?? ''].filter(Boolean).join(' · '), true)}
@@ -388,14 +394,20 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
               <div className="flex flex-wrap items-center gap-2">
                 <MucH>{t('Đề xuất PA khác')}</MucH>
                 <span className="flex-1" />
-                <NutChu onClick={() => { setCheDo('xac-nhan'); lf.datLai(); }}>{cp ? t('‹ Chọn PA') : t('‹ Xác nhận PA gốc')}</NutChu>
+                <NutChu onClick={() => { setCheDo('xac-nhan'); lf.datLai(); }}>{cp?.canHead ? t('‹ Chọn PA') : t('‹ Xác nhận PA gốc')}</NutChu>
               </div>
               <FormDoiPa d={doi} lf={lf} studentId={data.student?.id} chuNgay={t('ngày Head duyệt')} />
               <p className="m-0 text-xs text-slate-400">{t('Nếu gửi: {goc} chờ, chưa chạy · Case "Chờ duyệt đổi PA"', { goc: tenLoai })}</p>
             </>
           ) : (
             <>
-              {cp && o && <KhoiChonPa cp={cp} loai={pa.kind} o={o} dat={setDaBam} ten={`chon-pa-${pa.id}`} khoa={busy} />}
+              {cp && chiXacNhanPa(pa) && <SosMoi cp={cp} loai={pa.kind} kn={data.categoryLabel ?? ''} tuan={(data.milestones ?? []).filter((m: any) => m.attemptNo === cp.mtMoi && m.tuanThi).at(-1)?.tuanThi ?? null}>
+                <Truong nhan={t('Nhận xét kỳ này')} as="div" loi={nxDai ? t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU_DAI, n: nxGui.length }) : undefined}>
+                  <OMau mau={MAU_KET_QUA_PA} soan={t('Nhận xét kỳ này')} kyNang={data.topic} layLai value={nxKy} readOnly={busy} onChange={setNxKy} />
+                </Truong>
+                <div><NutChu onClick={() => { setDoiPa(!doiPa); setDaBam(null); lf.datLai(); }}>{doiPa ? t('Không đổi nữa') : t('Đổi phương án')}</NutChu></div>
+              </SosMoi>}
+              {cp && o && !cungLoai && <KhoiChonPa cp={cp} loai={pa.kind} o={o} dat={setDaBam} ten={`chon-pa-${pa.id}`} khoa={busy} />}
               {guiHead && (
                 <Truong nhan={t('Lý do')} dem={{ co: lyDoGiu.trim().length, toiDa: 500 }}
                   loi={lyDoGiu.trim().length > 500 ? t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: 500, n: lyDoGiu.trim().length }) : undefined}>
@@ -419,6 +431,29 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
         </section>
       </div>
     </KhungPanel>
+  );
+}
+
+/** "Xác nhận, chạy tiếp tới MT4": mốc mới của PA cùng loại quy chế. */
+function chuChayTiep(cp: DlChonPa, loai: string): string {
+  const mt = /MT\d+/.exec(cp.paChay.find((x) => x.loai === loai)?.mocMoi ?? '')?.[0];
+  return mt ? t('Xác nhận, chạy tiếp tới {mt}', { mt }) : t('Xác nhận, chạy tiếp');
+}
+/** Đợt 42a (khung v75 màn 3): "SOS mới" — điểm lượt này, PA đang chạy kèm nội dung, quy chế của mức SOS mới. */
+function SosMoi({ cp, loai, kn, tuan, children }: { cp: DlChonPa; loai: string; kn: string; tuan: string | null; children: ReactNode }) {
+  const { homNay } = useNgayNghiepVu();
+  const cung = cp.paChay.find((x) => x.loai === loai);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="ky-dau m-0">
+        <b className="text-[16px]">{[t('SOS mới'), cp.mtMoi != null && `MT${cp.mtMoi}`, tuan && tuanLich(tuan, homNay)].filter(Boolean).join(' · ')}</b>
+        {cp.diemMoi != null && <span className="text-dim tabular-nums">{dich(kn)} <b className="font-semibold text-kq-duoi">✗ {fmtBand(cp.diemMoi)}</b>{cp.kyVong != null && <> {t('kỳ vọng {kv}', { kv: fmtBand(cp.kyVong) })}</>}</span>}
+      </div>
+      <BangMau hang={[[t('PA đang chạy'), cp.paChay.map((x) => tenPa(x.loai, x.ten)).join(', ')],
+        ...(cung?.ten ? tachMau(dichDu(cung.ten), MAU_NOI_DUNG_PA).map(([n, chu]) => [n ? dich(n) : t('Nội dung'), <ChuNhe chu={chu} />] as const) : []),
+        [cp.sosMoi ? t('Quy chế SOS {n}', { n: cp.sosMoi }) : t('Quy chế'), [tenPa(loai), dich(cp.quyChe)].join(' · ')]]} />
+      {children}
+    </div>
   );
 }
 

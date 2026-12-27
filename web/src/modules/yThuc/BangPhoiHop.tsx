@@ -27,6 +27,7 @@ import { ChuoiCham } from './KhoiTuyen.tsx';
 import type { TomTuyen, Tuyen } from './kieu.ts';
 import { KhoiGiaoViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
+import { KhoiCasePa } from '../congViec/KhoiCasePa.tsx';
 import { OGanTvv, useGanTvv, type GanTvv } from '../congViec/OGanTvv.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 
@@ -266,6 +267,7 @@ function KhayEm({ a, attemptId, onChanged }: { a: CoordAction; attemptId: number
   return (
     <div className="grid gap-3 rounded-khung px-3 py-3" style={{ background: 'color-mix(in srgb, var(--accent-soft) 38%, var(--surface))' }}>
       {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onChanged} />}
+      {!!tuyen?.cha?.cases?.length && <KhoiCasePa cases={tuyen.cha.cases} nhanLuot={null} gapSan />}
       <TuyenViec g={gv.g} tuyen={tuyen} anCha />   {/* chủ SP 03/12: việc con không lặp khối Việc chính */}
       {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!tuyen} />}
     </div>
