@@ -16,8 +16,9 @@ import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, loi, notFound } from '../util.ts';
 import { can, duocKetThucLop, require_, type Principal } from '../permissions.ts';
 import { notifyLo, writeAudit } from '../platform/audit.ts';
-import { XEP_LICH_SQL } from '../worklist/nguoiNhan.ts';
-import { emChuaCoLenh, huyNhieuLenh } from './lenhChuyen.ts';
+import { XEP_LICH_SQL, headCua } from '../worklist/nguoiNhan.ts';
+import { conLam } from '../worklist/hieuLuc.ts';
+import { emChuaCoLenh, huyNhieuLenh, khoaLenhNguoiKhac, quyenLenh } from './lenhChuyen.ts';
 import { doiTrangThai } from '../students/trangThaiHv.ts';
 import { quetMoiNgay, type ViecQuet } from '../platform/mocHeThong.ts';
 import { docTruocKhung, dongKhungHetViec, donTheoDoiCu } from '../worklist/giaoViec.ts';
@@ -178,6 +179,16 @@ function baoKetThucLop(p: Principal, c: any, ngay: string) {
     entityType: 'class', entityId: c.id, dedupKey: `ket-thuc-lop:${c.id}:${ngay}`, duong: `/hoc-vien/lop/${c.id}` })));
 }
 
+/** 43b: quyết định chuyển ĐẾN lớp mà người bấm không huỷ được → báo ngay, trước mọi câu hỏi, nêu đúng người phải nhờ: Head đã chốt lộ trình (còn làm), không thì Head chi nhánh lớp cũ. */
+function chanLenhNgoaiQuyen(p: Principal, classId: number): void {
+  const sai = (db().prepare(`SELECT l.*, c.code AS lop, c.branch_id AS cn FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_nguon_id WHERE l.lop_dich_id = ? AND l.trang_thai = 'cho' ORDER BY l.id`)
+    .all(classId) as any[]).filter((l) => !quyenLenh(p, l));
+  if (!sai.length) return;
+  const nho = new Set(sai.map((l) => (khoaLenhNguoiKhac(p, l) && conLam(l.nguoi_ra_lenh) ? l.nguoi_ra_lenh as number : headCua(l.cn))));
+  const ten = [...nho].map((u) => (u && (db().prepare('SELECT full_name FROM users WHERE id = ?').get(u) as any)?.full_name) || 'Head');
+  throw loi(400, '{n} HV hẹn chuyển từ {lop} sang lớp này. Nhờ {ten} huỷ trước.', { n: sai.length, lop: [...new Set(sai.map((l) => l.lop))].join(', '), ten: ten.join(', ') });
+}
+
 /**
  * POST /classes/:id/ket-thuc — kết thúc lớp không còn học viên đang học; lớp vào khu Lưu trữ. Quản lý của lớp, Admin chi nhánh (N499 ①) hoặc Quản trị.
  * `p = null`: HỆ THỐNG (LOP-TRONG `dongLopTrong`) — không kiểm quyền, nhật ký người làm "Hệ thống" + `lyDo`.
@@ -187,6 +198,7 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
   const c = docLop(classId);
   if (c.status === 'finished') throw badRequest('Lớp đã kết thúc.');
   const t = tinhTrangLop(classId);
+  if (p && t.soSapNhan > 0) chanLenhNgoaiQuyen(p, classId);
   /*
    * RKC-4b (PTA 07/11 ①; trước: chặn "Còn n em đang học"): người làm được HỎI một câu nêu số em, rồi Kết thúc học từng em (vào Lưu trữ; lệnh chuyển lớp
    * chờ của em huỷ có dấu → Hoàn tác Kết thúc học trả lại). Lớp thường: em ĐÃ chốt Lộ trình tiếp (có quyết định chờ tới tuần chuyển) KHÔNG đụng — lớp

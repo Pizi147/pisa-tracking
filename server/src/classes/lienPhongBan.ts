@@ -17,6 +17,7 @@
  * Không chặn, không làm chậm lệnh / lưu: chạy TRONG tx của nơi gọi, theo LÔ (số câu không theo số em).
  */
 import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
+import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -690,21 +691,38 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHa
   return { moi, roi };
 }
 
+type MucHan = { bang: string; truoc: any[]; sau: any[] };
 /**
  * D27-10: Hoàn tác một lượt lưu → hạn việc Nhận thông tin mà lượt đó tính lại (`muc` của bản ghi đảo) về như trước. Gọi TRƯỚC khi trả quyết định / cặp đổi. Việc đã nhận thêm HV / cặp
  * của lượt sau (dòng thêm sau dòng của lượt này, lưu sau `luc`) thì giữ hạn đang có. Hạn tự chọn nằm ở `han_chon`, không đụng.
- * shortcut: hai lượt cùng thêm vào một việc mà hoàn tác lượt TRƯỚC rồi mới lượt sau → hạn dừng ở hạn lượt trước đã đặt; cần đúng cả ca này thì ghi hạn cũ theo từng dòng của việc.
+ * 43b: giữ hạn vì còn lượt sau → lượt sau gần nhất nhận "hạn trước" của lượt này, để lúc hoàn tác nốt lượt sau thì về đúng hạn gốc.
  */
-export function traHanNhanTin(muc: readonly { bang: string; truoc: any[]; sau: any[] }[], luc: string): void {
+export function traHanNhanTin(g: Pick<BanGhiDao, 'id' | 'du_lieu' | 'luc'>): void {
+  const muc = JSON.parse(g.du_lieu) as MucHan[];
   const cap = muc.filter((m) => m.bang === 'viec_nhan_tin').flatMap((m) => m.truoc.map((d, i) => [d.id, d.han, m.sau[i]?.han])).filter(([, truoc, sau]) => truoc !== sau);
   if (!cap.length) return;
   const cua = (bang: string) => J(muc.filter((m) => m.bang === bang).flatMap((m) => m.sau.map((d) => d.id)));
-  db().prepare(`UPDATE viec_nhan_tin SET han = json_extract(j.value, '$[1]') FROM json_each(?1) j
+  const da = new Set((db().prepare(`UPDATE viec_nhan_tin SET han = json_extract(j.value, '$[1]') FROM json_each(?1) j
       WHERE viec_nhan_tin.id = json_extract(j.value, '$[0]') AND viec_nhan_tin.han = json_extract(j.value, '$[2]') AND viec_nhan_tin.trang_thai = 'mo'
         AND NOT EXISTS (SELECT 1 FROM viec_nhan_tin_dong d LEFT JOIN lenh_chuyen_lop l ON l.id = d.lenh_id LEFT JOIN doi_phan_cong p ON p.id = d.doi_id
           WHERE d.viec_id = viec_nhan_tin.id AND ${CON_DONG('d')} AND COALESCE(d.mau, '') != 'huy' AND COALESCE(l.sua_luc, p.tao_luc) > ?2
-            AND d.id > (SELECT MAX(x.id) FROM viec_nhan_tin_dong x WHERE x.viec_id = d.viec_id AND (x.lenh_id IN (SELECT value FROM json_each(?3)) OR x.doi_id IN (SELECT value FROM json_each(?4)))))`)
-    .run(J(cap), luc, cua('lenh_chuyen_lop'), cua('doi_phan_cong'));
+            AND d.id > (SELECT MAX(x.id) FROM viec_nhan_tin_dong x WHERE x.viec_id = d.viec_id AND (x.lenh_id IN (SELECT value FROM json_each(?3)) OR x.doi_id IN (SELECT value FROM json_each(?4))))) RETURNING id`)
+    .all(J(cap), g.luc, cua('lenh_chuyen_lop'), cua('doi_phan_cong')) as { id: number }[]).map((r) => r.id));
+  const con = new Map(cap.filter(([id, truoc]) => truoc && !da.has(id)).map(([id, truoc, sau]) => [id as number, { truoc: truoc as string, sau }]));
+  if (!con.size) return;
+  /* Chỉ bản ghi SAU lượt này (đi theo id), và chỉ lượt gần nhất của mỗi việc. */
+  for (const s of db().prepare(`SELECT id, du_lieu FROM ghi_dao WHERE id > ? AND dao_luc IS NULL AND bang IN ('doi_phan_cong', 'students', 'classes') AND instr(du_lieu, '"viec_nhan_tin"') > 0 ORDER BY id`)
+    .all(g.id) as { id: number; du_lieu: string }[]) {
+    const m = JSON.parse(s.du_lieu) as MucHan[];
+    let doi = false;
+    for (const x of m) if (x.bang === 'viec_nhan_tin') for (const d of x.truoc) {
+      const c = con.get(d.id);
+      if (!c || !con.delete(d.id) || d.han !== c.sau) continue;
+      d.han = c.truoc; doi = true;
+    }
+    if (doi) db().prepare('UPDATE ghi_dao SET du_lieu = ? WHERE id = ?').run(J(m), s.id);
+    if (!con.size) return;
+  }
 }
 
 /** N287: người ra lệnh / lưu = 'tay'; người máy thêm theo vai (GVCN lớp nguồn, CVXL, phụ trách chính) = 'head' → hết vai đó là thôi đọc (`THEO_DOI_CON`).

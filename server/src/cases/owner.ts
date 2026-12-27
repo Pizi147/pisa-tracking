@@ -661,9 +661,9 @@ export function baoNhanLop(o: { classId: number; ct: string | null; code: string
       entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? `${o.classId}:${o.luc}`}`, duong: `/hoc-vien/lop/${o.classId}` });
   }
 }
-/** `g` (N140 PR-A2): Case GIỮ ở người nghỉ (không chuyển) — Khôi phục / Hoàn tác bỏ dòng giữ (`moi` = 0). `n` (Đợt 34): Case đang chờ người nghỉ NHẬN — `cho` = dòng chờ cũ để trả lại đúng. */
+/** `g` (N140 PR-A2): Case GIỮ ở người nghỉ (không chuyển) — Khôi phục / Hoàn tác bỏ dòng giữ (`moi` = 0); 43b: Case lúc đó đang mời người nhận thì `cho` = lời mời cũ, trả lại đúng. `n` (Đợt 34): Case đang chờ người nghỉ NHẬN — `cho` = dòng chờ cũ để trả lại đúng. */
 export type GomGiu = { ds: Parameters<typeof giuVaTha>[0][number][] };
-type DongCho = { hid: number; loai: 'cho_chuyen' | 'cho_nhan'; han: string; boi: number | null; luc: string; /** Đợt 38: GV cũ, mốc giữ và lớp HV đang học lúc nghỉ. */ cu: number; ngay: string; lop: number | null };
+type DongCho = { /** người được mời (`g`) */ moi?: number; hid: number; loai: 'cho_chuyen' | 'cho_nhan'; han: string; boi: number | null; luc: string; /** Đợt 38: GV cũ, mốc giữ và lớp HV đang học lúc nghỉ. */ cu: number; ngay: string; lop: number | null };
 /** Lớp HV đang học (ghi danh active / paused mới nhất) — cùng lớp `banGiaoCaseCho` chọn người nhận. */
 const LOP_HV_SQL = "(SELECT e.class_id FROM enrollments e WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1)";
 export type MucChuyen = { k: 'c' | 'p' | 't' | 'x' | 'g' | 'n'; id: number; moi: number; luc: string; caseId: number | null; cho?: DongCho };
@@ -718,11 +718,13 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
      Khôi phục ≤ 15 phút bỏ dòng (`g`); cấp lại vai → `veLaiNguoiCu`. */
   const giuCase = rows.filter((r) => r.k === 'c' && trongCn(r));
   const daGiu = giuCase.length ? caseDangGiu().theoCase : new Map<number, number>();   // không Case: 0 câu (xoá tài khoản trống)
-  const moiGiu = giuCase.filter((r) => !daGiu.has(r.id));
+  const loiMoi = new Map((giuCase.length ? conn.prepare(`SELECT h.viec_id AS id, json_object('hid', h.id, 'loai', h.loai, 'han', h.han_moi, 'boi', h.boi, 'luc', h.luc, 'cu', h.nguoi_cu, 'ngay', h.ngay, 'moi', h.nguoi_moi, 'lop', ${LOP_HV_SQL}) AS cho
+      FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE h.loai = 'cho_nhan' AND h.viec_id IN (SELECT value FROM json_each(?))`)
+    .all(JSON.stringify(giuCase.map((r) => r.id))) as { id: number; cho: string }[] : []).map((r) => [r.id, JSON.parse(r.cho) as DongCho]));
   giuVaTha(giuCase.map((r) => ({ caseId: r.id, nguoiCu: userId, moc: demoToday() })), actorId, luc);
   const choNhan = rows.filter((r) => r.k === 'n' && trongCn(r));
   kq.soCaseGiu = giuCase.length + choNhan.length;
-  for (const r of moiGiu) kq.ds.push({ k: 'g', id: r.id, moi: 0, luc, caseId: r.id });
+  for (const r of giuCase) if (loiMoi.has(r.id) || !daGiu.has(r.id)) kq.ds.push({ k: 'g', id: r.id, moi: 0, luc, caseId: r.id, ...(loiMoi.has(r.id) ? { cho: loiMoi.get(r.id) } : {}) });
   for (const r of choNhan) kq.ds.push({ k: 'n', id: r.id, moi: 0, luc, caseId: r.id, cho: JSON.parse(r.kind!) });
   boNguoiNhan(choNhan.map((r) => r.id));   // Đợt 34: Case đang chờ người này nhận → về giữ ở GV cũ, lượt quét mời người theo lớp
   const caseGiu = new Set(giuCase.map((r) => r.id));
@@ -775,6 +777,15 @@ export function traLaiViecNguoiNghi(userId: number, actorId: number, ds: readonl
   const moiLai: number[] = [];
   for (const m of ds) {
     let doi = 0;
+    if (m.k === 'g' && m.cho) {   // 43b: lời mời cũ về y như trước lúc nghỉ, khi mới chỉ có máy viết lại (người thao tác thì `boi` khác) và HV còn ở lớp đó
+      const x = m.cho;
+      const doi = conn.prepare(`UPDATE viec_han_lan SET loai = 'cho_nhan', nguoi_moi = ?1, han_moi = ?2, boi = ?3, luc = ?4, ngay = ?5 WHERE loai IN ('cho_chuyen', 'cho_nhan') AND viec_id = ?6 AND nguoi_cu = ?7
+          AND (luc = ?8 OR boi IS NULL) AND EXISTS (SELECT 1 FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+            WHERE sc.id = viec_id AND sc.status != 'done' AND sc.owner_user_id = nguoi_cu AND ${LOP_HV_SQL} IS ?9)`).run(x.moi, x.han, x.boi, x.luc, x.ngay, m.id, userId, m.luc, x.lop).changes;
+      if (!doi) continue;
+      traLai += 1; moiLai.push(m.id); baoNhanCase(m.id, x.moi!);
+      continue;
+    }
     if (m.k === 'g') {   // N140 PR-A2: bỏ dòng giữ / chờ nhận do lần nghỉ này ghi — Case về như cũ ở người được khôi phục
       const h = conn.prepare(`DELETE FROM viec_han_lan WHERE loai IN ${LOAI_CHO_SQL} AND viec_id = ? AND nguoi_cu = ? AND luc = ? RETURNING loai, han_cu`).get(m.id, userId, m.luc) as any;
       if (h && h.loai !== 'cho_khep') dungLaiKhoa(m.id, h.han_cu);

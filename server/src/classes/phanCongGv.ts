@@ -247,7 +247,7 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
     });
     if (homNay) thuTinNhanLop(ids, g);
     if (homNay ? ntThay.length : moi.length) dongBoTinSapNhan(ids, p.userId);
-    const ntMo: ReturnType<typeof viecDoiGvMo> = ntLo.some((x) => x.doi.length) ? viecDoiGvMo(ids) : new Map();
+    const ntMo: ReturnType<typeof viecDoiGvMo> = ntLo.some((x) => x.doi.length) ? viecDoiGvMo(ntLo.filter((x) => x.doi.length).map((x) => x.lop.id)) : new Map();
     if (ntMo.size) g.sua('viec_nhan_tin', `id IN (SELECT value FROM json_each(?))`, JSON.stringify([...ntMo.values()].map((v) => v.id)));   // D27-10: Hoàn tác trả hạn
     sinhNhanTinDoiGv(p, ntLo, ntMo);   // LPB-0: theo lô cả lần lưu
     /* Đợt 24a mục 5: đổi ngay làm việc Nhận thông tin của lần đổi TRƯỚC ở cùng ô sai người — về GV cũ thì tự đóng, sang người khác thì ghi người đang dạy. */
@@ -264,7 +264,6 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
       dongBoTinThoi(ids, p.userId, [...sau.cho.values()].flat().map((c) => c.hieu_luc as string));
       g.boKhongDoi('sos_cases');
       g.boKhongDoi('teacher_assignments');   // Đợt 36b: chụp mọi dòng của lớp — dòng không đổi mà giữ thì ô lưu sau chặn Hoàn tác ô này
-      g.boKhongDoi('viec_nhan_tin');
       luuGhiDao(conn, { loai: 'phan_cong.luu', bang: 'doi_phan_cong', id: lo, nguoi: p.userId, ghi: g });
     }
     /* Phiên bản sau lưu (2 câu cho cả lô): web sửa lại dòng vừa lưu trước lần khớp lại không bị 409 với chính mình. */
@@ -778,7 +777,7 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
       throw conflict('Không hoàn tác được: việc bàn giao vừa tạo đã có góp ý — sửa trực tiếp ở bảng phân công.');
     }
     conn.pragma('defer_foreign_keys = ON');   // A → B → C: cột bàn giao trỏ lần đổi này được trả về sau khi xoá lần đổi; khoá ngoại kiểm lúc chốt
-    traHanNhanTin(muc, g.luc);
+    traHanNhanTin(g);
     const lops = [...new Set(dong.map((d) => d.class_id as number))];
     try {
       daoLai(conn, boNhanTin(g), p.userId);

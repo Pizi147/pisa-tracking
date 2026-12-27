@@ -517,4 +517,48 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     assert(xem(t.cid).bg?.trangThai === 'giu', `treo: ${JSON.stringify(xem(t.cid))}`);
     assert([x, z, t].every((v) => cau(v.cid) <= c0 + 2), `số câu: ${c0} → ${[x, z, t].map((v) => cau(v.cid))}`);
   }));
+  /* ------------------------------------------------------------------ Việc 6 · ba lỗi quanh chuyển lớp */
+  const ktLop: any = await import('../classes/xoaKetThucLop.ts');
+  const xoaTk: any = await import('../platform/xoaTaiKhoan.ts');
+  const { voiXacNhan } = await import('../platform/nguCanhRequest.ts') as any;
+  const { headCua } = await import('../worklist/nguoiNhan.ts');
+  const loiCua = (fn: () => unknown): any => { xoaNho(); try { fn(); return null; } catch (e: any) { return e; } finally { xoaNho(); } };
+
+  check('43b-6a · Admin kết thúc lớp có HV hẹn chuyển tới từ chi nhánh khác: báo ngay, đúng tên Head phải nhờ, không hỏi, không ghi; người có quyền cả hai: hỏi như cũ', thu(() => {
+    const cp = get(`SELECT b.id, b.code FROM branches b WHERE b.code != 'MB' ORDER BY b.id LIMIT 1`);
+    const ad = loadPrincipal(get(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'office_admin' AND ur.branch_id = ? AND ur.status = 'active'
+      AND ur.user_id NOT IN (SELECT x.user_id FROM user_roles x WHERE x.branch_id = ? OR x.branch_id IS NULL) ORDER BY 1 LIMIT 1`, MB, cp.id).id);
+    const X = lop(W(A)), Y = lop(W(B)), Z = lop(W(C)), x = hv(X), y = hv(Z);
+    const hen = (v: { sid: number }, tu: number) => {
+      const r: any = lenh.raLenh(P.admin, { lopNguonId: tu, boiCanh: 'giua-khoa', tuanChung: null, dongs: [{ studentId: v.sid, huong: 'chuyen_lop', toClassId: Y, tuan: '2026-12-07', lyDo: 'Phép kiểm 43b' }] });
+      assert(r.ok.includes(v.sid), `tiền đề: hẹn chuyển — ${JSON.stringify(r)}`); xoaNho();
+    };
+    hen(y, Z);
+    const e0 = loiCua(() => ktLop.ketThucLop(ad, Y));
+    assert(e0?.status === 409 && e0.details?.canXacNhan, `cùng chi nhánh: hỏi như cũ — ${e0?.status} ${e0?.message}`);
+    hen(x, X);
+    conn.prepare('UPDATE classes SET branch_id = ? WHERE id = ?').run(cp.id, X); xoaNho();
+    const goc = chup(), e = loiCua(() => ktLop.ketThucLop(ad, Y)), head = ten(headCua(cp.id)!);
+    assert(e?.status === 400 && e.message === `1 HV hẹn chuyển từ ${ma(X)} sang lớp này. Nhờ ${head} huỷ trước.`, `báo: ${e?.status} ${e?.message}`);
+    giongTruoc(goc, 'chưa ghi gì');
+    conn.prepare(`UPDATE lenh_chuyen_lop SET boi_canh = 'cuoi-khoa', nguoi_ra_lenh = ? WHERE student_id = ? AND trang_thai = 'cho'`).run(QL.userId, x.sid);
+    assert(loiCua(() => ktLop.ketThucLop(ad, Y))?.message.includes(`Nhờ ${ten(QL.userId)} huỷ trước`), 'Head chốt: nhờ đúng Head đó');
+    const q = loiCua(() => ktLop.ketThucLop(P.admin, Y));
+    assert(q?.status === 409 && q.details?.canXacNhan, `đủ quyền: hỏi như cũ — ${q?.status} ${q?.message}`);
+  }));
+
+  check('43b-6b · Case đang chờ B nhận, GV cũ A nghỉ rồi được khôi phục ngay: vẫn chờ B, đúng hạn, người mời như cũ, một chuông; Case A đang giữ chờ kỳ cuối vẫn như cũ', thu(() => {
+    const X = lop(W(A)), x = hv(X), y = hv(X);
+    for (const v of [x, y]) { chuyen(v, lop([['W', B], [null, C]]), T1); treo(v.cid, A, T1); }
+    conn.prepare(`UPDATE case_interventions SET action_due = date(action_due, '+14 days') WHERE id = ?`).run(x.pa); xoaNho(); ss.dongBoTrangThaiCase(x.cid); xoaNho();   // A ghi xong kỳ cuối
+    const cu = giu(x.cid), giuY = giu(y.cid);
+    assert(cu.loai === 'cho_nhan' && cu.nguoi_moi === B && chuongNhan(x.cid) === 1 && giuY.loai === 'cho_chuyen', `tiền đề: ${JSON.stringify([cu, giuY])}`);
+    ngay(T2);
+    xoaNho(); voiXacNhan(() => xoaTk.xoaTaiKhoan(P.admin, A)); quet();
+    assert(giu(x.cid)?.loai === 'cho_nhan' && giu(x.cid).luc !== cu.luc, `tiền đề: lời mời viết lại lúc A nghỉ — ${JSON.stringify(giu(x.cid))}`);
+    xoaNho(); xoaTk.khoiPhucTaiKhoan(P.admin, A); quet();
+    const bo = (r: any) => { const { id: _, ...k } = r ?? {}; return JSON.stringify(k); };
+    assert(bo(giu(x.cid)) === bo(cu) && giuDs(x.cid).length === 1 && chuongNhan(x.cid) === 1 && cs(x.cid).u === A, `khôi phục: ${JSON.stringify([giu(x.cid), cu, chuongNhan(x.cid)])}`);
+    assert(giu(y.cid)?.loai === 'cho_chuyen' && giu(y.cid).nguoi_moi === giuY.nguoi_moi && giu(y.cid).ngay === giuY.ngay, `còn kỳ cuối: ${JSON.stringify([giu(y.cid), giuY])}`);
+  }));
 }
