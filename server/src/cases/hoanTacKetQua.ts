@@ -2,9 +2,10 @@
  * Đợt 39b — bản ghi đảo của lần ghi kết quả PA: phần đi kèm lần ghi CUỐI (Kết thúc Case, hoặc Tiếp tục theo dõi: mô tả Case + PA mới / mốc mới) lưu `ghi_dao` loại
  * `ket_qua_cuoi` theo id PA. Dòng kết quả và dòng PA vừa khép không nằm trong bản này: `daoKetQua` tự trả, nên sửa chữ hay sửa nội dung PA đã khép không làm hỏng bản.
  */
+import { createHash } from 'node:crypto';
 import { MOC_DAT_KY_VONG } from '../../../shared/domain/index.ts';
-import { db } from '../db.ts';
-import { type BanGhiDao, type DongChup, timGhiDao } from '../platform/ghiDao.ts';
+import { db, guiHetGhi, tx } from '../db.ts';
+import { type BanGhiDao, type DongChup, chupKhac, coNguoiGhi, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 
 const CASE = '(SELECT value FROM json_each(?1))';
 const PA = `(SELECT id FROM case_interventions WHERE case_id IN ${CASE})`;
@@ -50,6 +51,38 @@ export function dongKetQuaPa(sid: number, caseIds: readonly number[]): DongChup[
     { bang: 'notifications', dk: CHUONG, args: a, k: 'ca' },
     { bang: 'ghi_dao', dk: `(bang = 'case_interventions' AND loai = 'ket_qua_cuoi' AND doi_tuong_id IN ${PA}) OR (bang = 'sos_cases' AND loai = 'hoan_thanh_case' AND doi_tuong_id IN ${CASE})`, args: a, k: 'ca' },
   ];
+}
+
+/**
+ * Đợt 53c: xoá kết quả của Case đã hoàn thành thì Case phải mở lại. `dao` = bản đảo của lần mở lại đó, `dau` = dấu mọi dòng của Case ngay sau khi xoá: lúc Khôi phục kết quả
+ * mà Case còn y vậy thì đóng lại như trước lúc xoá, đã có người đổi thì giữ. `dao` null = Case mở lại bằng đường riêng (kỹ năng GVCN bỏ, máy đóng), chỉ báo.
+ */
+export type CaseLucXoa = { caseId: number; hv: number; dao: number | null; dau: string; luc: string };
+export function moLaiCoChup(nguoi: number, hv: number, c: { id: number; chon_sos: string | null; system_close_reason: string | null }, moLai: () => void): number | null {
+  if (c.chon_sos || c.system_close_reason) { moLai(); return null; }
+  const { g } = chupKhac(db(), dongKetQuaPa(hv, [c.id]), moLai);
+  return luuGhiDao(db(), { loai: 'xoa_ket_qua', bang: 'sos_cases', id: c.id, nguoi, ghi: g });
+}
+const NGOAI_CASE = new Set(['mini_test', 'task_students', 'notifications', 'ghi_dao']);
+export const dauCase = (hv: number, caseId: number): string => createHash('sha1').update(JSON.stringify(dongKetQuaPa(hv, [caseId]).filter((d) => !NGOAI_CASE.has(d.bang))
+  .map((d) => db().prepare(`SELECT * FROM ${d.bang} WHERE ${d.dk}`).all(...d.args)))).digest('hex');
+/** Gọi TRƯỚC khi chép kết quả lại: từ lúc xoá chưa ai đổi gì ở Case. */
+export const caseChuaDoi = (x: CaseLucXoa): boolean => dauCase(x.hv, x.caseId) === x.dau && !coNguoiGhi(db(), [['sos_cases', x.caseId, x.luc]]);
+/** Trong giao dịch khôi phục, SAU khi chép kết quả lại: đóng lại Case. false = không đóng được, Case giữ đang mở. */
+export function dongLaiCase(x: CaseLucXoa, nguoi: number): boolean {
+  const conn = db(), g = x.dao == null ? undefined : conn.prepare('SELECT * FROM ghi_dao WHERE id = ?').get(x.dao) as BanGhiDao | undefined;
+  const ca = g && (JSON.parse(g.du_lieu) as { k: string; bang: string; sau: Record<string, unknown>[] }[]).find((m) => m.k === 'sua' && m.bang === 'sos_cases')?.sau[0];
+  if (!g || !ca) return false;
+  try {
+    tx(() => {
+      /* Sau lần mở lại, lần xoá chỉ đổi trạng thái suy từ PA của dòng Case (`caseChuaDoi` đã xét) → về đúng dòng lúc vừa mở lại cho `daoLai` so. */
+      const cot = Object.keys(ca).filter((k) => k !== '__r');
+      conn.prepare(`UPDATE sos_cases SET ${cot.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...cot.map((k) => ca[k]), x.caseId);
+      daoLai(conn, g, nguoi);
+      guiHetGhi();
+    });
+    return true;
+  } catch (e: any) { if (e?.status !== 409) throw e; return false; }
 }
 
 /** Bản đi kèm của lần ghi `f` (lần gần nhất của PA). Bản lưu trước lúc ghi `f` là của lần ghi đã xoá, không tính. */

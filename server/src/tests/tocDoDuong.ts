@@ -2608,14 +2608,14 @@ export const TRAN_GHI_LO = {
   /** PR-12 B5-07: PATCH /cycles/:id { startWeek } có Hoàn tác (Sửa thông tin) — đường `doiTuanBatDau` + chụp `ghi_dao` 6 bảng của MỘT lộ trình; đo trong prDoiMoc DM-7. */
   doiTuanBatDauHoanTac: 156,   // đo PR-12: 120 câu, 326 dòng (lớp mới, dời cả 3 MT; cùng ca không chụp 98 câu → chụp + 22) → max(120 + 10, ⌈120 × 1,3⌉)
   /** PR-12 B5-07: POST /cycles/:id/tuan-bat-dau/hoan-tac — quyền + daoLai một bản ghi + nhật ký; đo trong prDoiMoc DM-7. */
-  hoanTacTuanBatDau: 36,
+  hoanTacTuanBatDau: 41,   // Đợt 53c: 36 → 41 (đo 41), tính lại hạn chấm (`ghiSoTheoDao`) một lần cho mọi MT vừa về tuần cũ
   /** Đợt 52: POST /cycles/:id/target-revision · /mon-dang-ky (HV nhiều Case mở nhất) có Hoàn tác, và hai đường …/hoan-tac; đo trong prDot52 D52-2. */
   doiTargetHoanTac: 45, hoanTacTarget: 24, doiMonHoanTac: 414, hoanTacMon: 77,   // đo 34 · 14 · 318 · 59 câu → max(đo + 10, ⌈đo × 1,3⌉)
   /** N351: GET /cycles/:id/mt-se-doi · GET /classes/:id/progress/mt-se-doi (cả lớp, câu không theo số HV); đo trong prDot10b Dot10-10g. */
   xemMtSeDoi: 18, xemMtKhaiGiang: 15,   // đo 15 · 12 (lớp 6 HV) → + 3
   /** PR-12 K5-13: POST /ke-hoach-test/dot từ hộp kỹ năng luôn `hoanTac` — dời một kỹ năng MT1 + chụp `ghi_dao`; đo PR-12: 115 câu (không chụp 83) → ⌈115 × 1,3⌉. */
   dotCoHoanTac: 150,   // đo PR-12: 26 câu, 20 dòng → max(26 + 10, ⌈26 × 1,3⌉)
-  hoanTacDoiLoTrinh: 31,   // đo 21 câu, 14 dòng → max(21 + 10, ⌈21 × 1,3⌉)
+  hoanTacDoiLoTrinh: 36,   // Đợt 53c: 31 → 36 (đo 36), tính lại hạn chấm một lần cho mọi MT như `hoanTacTuanBatDau` · đo 21 câu, 14 dòng → max(21 + 10, ⌈21 × 1,3⌉)
   /** PC-GV-A: POST /phan-cong/luu 8 lớp (trần một lần lưu) mỗi lớp một ô + 1 Case + 1 PA chuyển, hôm nay — lõi chung (kiểm + ghi_dao + áp + chuyển + nhật ký); đo trong prPhanCongGv. */
   luuPhanCong8Lop: 179,   // Đợt 36b: +1 câu CỐ ĐỊNH (bỏ dòng phân công không đổi khỏi bản ghi Hoàn tác), đo 178 → 179 · Đợt 32d (N464): +2 câu CỐ ĐỊNH cho cả lần lưu (tin GV cũ thôi dạy, `dongBoTinThoi`), đo 176 → 178, một lượt mạng · Đợt 13 (N367): đo 172 — một tin mỗi người nhận việc cho cả lần lưu (đọc theo lô + ghi tin), không theo số lớp · LUU-PC-LO: đo 127 câu (trước gom theo lô: 241, ~30 / lớp; nay ~16 / lớp, phần còn lại chủ yếu là câu GHI mỗi lớp) → max(127 + 10, ⌈127 × 1,3⌉)
   /** PC-GV-A: POST /phan-cong/hoan-tac cả lô 8 lớp trên (daoLai đọc / xoá theo lô, bỏ dòng không đổi). */

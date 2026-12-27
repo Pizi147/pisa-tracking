@@ -10770,6 +10770,9 @@ await runPrDot41bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 40a-1 (N484, N494): trang Test, khối Thiếu điểm. */
 const { runPrDot40a1Tests } = bocTep('prDot40a1', await import('./prDot40a1.tests.ts'));
 await runPrDot40a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 53c: nút Trả lại của lộ trình cũ, cột bảng Lớp thường, các ý treo, Báo cáo tháng theo môn HV học (N518). */
+const { runPrDot53cTests } = bocTep('prDot53c', await import('./prDot53c.tests.ts'));
+await runPrDot53cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 41c (N226 ④, N409): khối Công việc ở Hồ sơ HV và Hồ sơ Lớp, ai thấy việc của ai. */
 const { runPrDot41cTests } = bocTep('prDot41c', await import('./prDot41c.tests.ts'));
 await runPrDot41cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);

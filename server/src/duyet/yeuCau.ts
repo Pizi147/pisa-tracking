@@ -131,10 +131,11 @@ function baoYeuCauMoi(conn: any, id: number, r: DongThe & { nguoi_xin: number | 
 /**
  * BỔ SUNG vào thẻ ĐANG CHỜ của (loại, đối tượng) — khi luồng nguồn gửi lại lúc thẻ cũ chưa được quyết (ví dụ GV bấm "Xin hỗ trợ QL"
  * lần 2 trên cùng PA). Nối lý do mới vào thẻ (giữ câu cũ), trộn `duLieu` (không tin mới — N508). Không có thẻ
- * chờ → `null` (nơi gọi dùng `taoYeuCau`).
+ * chờ → `null` (nơi gọi dùng `taoYeuCau`). `nguoi`: phần nối không kèm lần ghi kết quả (nút Kết thúc sớm…) thì nhớ ai nối (`noiBoi`), để lần ghi của
+ * người khác hoàn tác không kéo phần này theo (Đợt 53c).
  */
 export function boSungYeuCau(conn: any, doiTuong: { loai: LoaiYeuCau; doiTuongLoai: string; doiTuongId: number },
-  v: { lyDo: string | null; duLieu?: Record<string, unknown>; ngay: string }): number | null {
+  v: { lyDo: string | null; duLieu?: Record<string, unknown>; ngay: string; nguoi?: number }): number | null {
   const r = conn.prepare(
     `SELECT y.id, y.ly_do, y.du_lieu FROM yeu_cau_duyet y
       WHERE y.trang_thai = 'cho' AND y.loai = ? AND y.doi_tuong_loai = ? AND y.doi_tuong_id = ?`,
@@ -145,17 +146,18 @@ export function boSungYeuCau(conn: any, doiTuong: { loai: LoaiYeuCau; doiTuongLo
   const them = v.lyDo?.trim();
   const lyDo = them ? (r.ly_do ? `${r.ly_do}\nBổ sung ${v.ngay.slice(8, 10)}/${v.ngay.slice(5, 7)}: ${them}` : them) : r.ly_do;
   /* Phần nối bị bỏ (`boPhanNoi`) thì thẻ về đúng lần ghi trước. */
-  const truoc = v.duLieu && 'followupId' in v.duLieu ? { followupTruoc: [...((cu.followupTruoc as unknown[]) ?? []), cu.followupId ?? null] } : {};
+  const truoc = v.duLieu && 'followupId' in v.duLieu ? { followupTruoc: [...((cu.followupTruoc as unknown[]) ?? []), cu.followupId ?? null] }
+    : v.nguoi && them ? { noiBoi: [...((cu.noiBoi as unknown[]) ?? []), v.nguoi] } : {};
   conn.prepare('UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ? WHERE id = ?').run(lyDo, JSON.stringify({ ...cu, ...(v.duLieu ?? {}), ...truoc }), r.id);
   return r.id as number;
 }
-/** Bỏ phần lần ghi kết quả mới nhất đã nối vào thẻ: `lyDo` = chữ trước khi nối; thẻ nhận lại lần ghi trước (thẻ gửi không kèm lần ghi thì không có). */
-export function boPhanNoi(conn: any, the: { id: number; du_lieu: string | null }, lyDo: string): void {
+/** Bỏ phần lần ghi kết quả mới nhất khỏi thẻ: `lyDo` = chữ còn lại; thẻ nhận lại lần ghi trước (thẻ gửi không kèm lần ghi thì không có). `nguoiXin`: phần bỏ là phần đầu thẻ, thẻ đứng tên người nối kế. */
+export function boPhanNoi(conn: any, the: { id: number; du_lieu: string | null }, lyDo: string, nguoiXin?: number | null): void {
   let d: Record<string, unknown> = {};
   try { d = JSON.parse(the.du_lieu ?? '{}'); } catch { d = {}; }
   const { followupId: _, followupTruoc, ...con } = d, ds = [...((followupTruoc as unknown[]) ?? [])], id = ds.pop();
-  conn.prepare('UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ? WHERE id = ?')
-    .run(lyDo, JSON.stringify({ ...con, ...(id != null ? { followupId: id } : {}), ...(ds.length ? { followupTruoc: ds } : {}) }), the.id);
+  conn.prepare('UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ?, nguoi_xin = COALESCE(?, nguoi_xin) WHERE id = ?')
+    .run(lyDo, JSON.stringify({ ...con, ...(id != null ? { followupId: id } : {}), ...(ds.length ? { followupTruoc: ds } : {}) }), nguoiXin ?? null, the.id);
 }
 
 /** Case / PA của thẻ (Xin xoá: Case đã vào Thùng rác → không). */

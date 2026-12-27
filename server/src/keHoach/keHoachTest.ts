@@ -31,7 +31,7 @@ import { ketQuaHuyCua } from '../fasttrack/ketQuaHuy.ts';
 import { effectiveSkillDeadline, ensurePeriod, ensurePeriods, mondayOf } from '../platform/week.ts';
 import { VANG_TUAN_SQL, VANG_TUAN_THUONG_SQL, laVangTuan, laVangTuanThuong } from './tinVang.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
-import { xepCoHoanTac } from './hoanTacLich.ts';
+import { chupLichLo } from './hoanTacLich.ts';
 import { chupSosMotEm, noiSosLo } from './hoanTacSos.ts';
 import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock } from '../classes/schedule.ts';
 import { planRegularTests, programmeByCode, programmeOfClass, CAU_DA_CO_BAI, CAU_TRUNG_TEST, taoCheckpointTay, kemTenBai, tenBaiLop } from '../normal/regular.ts';
@@ -1705,7 +1705,8 @@ export function xepHangLoat(p: Principal, i: {
   let daLuu = 0;
   let soEmDoi = 0;
   const sosLo: number[] = [];
-  /* R2 C2: chụp lịch các em của lô (`ghi_dao`) — Hoàn tác cả lô trả về y như trước (`hoanTacLich.ts`). */
+  /* R2 C2: chụp lịch từng em của lô (`ghi_dao`) — Hoàn tác cả lô trả về y như trước (`hoanTacLich.ts`). */
+  const chup = chupLichLo(p, i.classId);
   const luuLo = () => xet.map(({ dong, attemptId, ...x }) => {
     const tuanDung = (('tuan' in x && x.tuan) || tuan) as typeof tuan;   // N130: tuần riêng của em (đã nhảy khỏi tuần bận)
     if (dong.hanhDong === 'giu' || dong.hanhDong === 'loi') return dong;
@@ -1713,7 +1714,9 @@ export function xepHangLoat(p: Principal, i: {
     if (canhBao.length && !i.force) return { ...dong, hanhDong: 'loi' as const, loi: `${canhBao.join(' ')} ${CAU_XAC_NHAN}` };
     const doi = dong.bai.filter((b) => b.ghiChu !== 'giu' && b.ghiChu !== 'chan');
     try {
-      /* Mỗi em một `tx` riêng (bên trong các hàm dưới): lỗi của em này không huỷ các em khác (R9b, Q1). */
+      /* Mỗi em một `tx` riêng (`motEm`): lỗi của em này không huỷ các em khác (R9b, Q1). */
+      let sos: number | null = null;
+      const luuEm = () => {
       if (dong.hanhDong === 'tao') {
         if (theoBai) xepMoiThuong(p, { classId: i.classId, studentId: dong.studentId, kind: i.kind!, tuan, force: true });
         else xepMoi(p, { studentId: dong.studentId, attemptNo: dong.attemptNo, tuan: tuanDung, bo: bo.filter((k) => !kyChon.includes(k)), force: true });   // Q3: kỹ năng bỏ tick → bỏ khỏi đợt mới
@@ -1721,8 +1724,7 @@ export function xepHangLoat(p: Principal, i: {
         const theoTuan = new Map<number, KyNangKH[]>();
         for (const b of doi) theoTuan.set(tuan[b.skill]!, [...(theoTuan.get(tuan[b.skill]!) ?? []), b.skill]);
         /* Đợt 53: Thi lại đóng Case, PA, việc SOS của HV — chụp kèm để Hoàn tác trả lại (như Xoá kỹ năng ở hộp MT). */
-        const sos = tx(() => chupSosMotEm(p, dong.studentId, () => { for (const [periodId, skills] of theoTuan) thiLai(p, { attemptId: attemptId!, skills, periodId, lyDo: i.lyDo ?? '', force: true }); }));
-        if (sos) sosLo.push(sos);
+        sos = chupSosMotEm(p, dong.studentId, () => { for (const [periodId, skills] of theoTuan) thiLai(p, { attemptId: attemptId!, skills, periodId, lyDo: i.lyDo ?? '', force: true }); });
       } else {
         luuDot(p, {
           attemptId: attemptId!, force: true, reason: i.lyDo?.trim() || null, khongBaoGvcn: theoBai, khongBaoMt: true,
@@ -1730,8 +1732,11 @@ export function xepHangLoat(p: Principal, i: {
           kyNang: doi.map((b) => ({ skill: b.skill, periodId: tuanDung[b.skill]!,
             ...(lo?.rows.get(attemptId!)?.some((r: any) => r.skill === b.skill && !r.required) ? { bo: false } : {}) })),
         });
-        soEmDoi += 1;   // T11 (lớp thường) · S5 L43 (MT): một chuông cả lớp
       }
+      };
+      chup.motEm(dong.studentId, luuEm, dong.viec === 'thi-lai');
+      if (sos) sosLo.push(sos);
+      if (dong.hanhDong === 'doi' && dong.viec !== 'thi-lai') soEmDoi += 1;   // T11 (lớp thường) · S5 L43 (MT): một chuông cả lớp
       daLuu += 1;
       return dong;
     } catch (e: any) {
@@ -1743,9 +1748,8 @@ export function xepHangLoat(p: Principal, i: {
       return { ...dong, hanhDong: 'loi' as const, loi: e?.message ?? 'Không lưu được.' };
     }
   });
-  const xep = (): { dong: DongHangLoat[]; dao?: number } => xepCoHoanTac(p, { bang: 'classes', id: i.classId }, studentIds, () => ({ dong: luuLo() }), () => daLuu > 0);
-  /* Đợt 53: có Thi lại thì gộp lượt mạng, mỗi HV thêm khoảng 47 câu chụp phần SOS. */
-  const { dong: ketQua, dao } = xet.some((x) => x.dong.viec === 'thi-lai' && x.dong.hanhDong === 'doi') ? ghiGop(xep) : xep();
+  /* Gộp lượt mạng: mỗi HV chụp lịch riêng (Đợt 53c), Thi lại chụp thêm phần SOS (Đợt 53). */
+  const { dong: ketQua, dao } = ghiGop(() => { const dong = luuLo(); return { dong, dao: chup.luu() }; });
   if (dao) noiSosLo(dao, sosLo);
 
   const nhanMt = i.attemptNo === 'moi' ? 'MT mới' : `MT${mt0 ? 0 : i.attemptNo}`;

@@ -25,6 +25,7 @@ import { CO_DIEM_SQL, ROUTE_KHAC, tuanLich, tenRoute } from '../../../shared/dom
 import type { DongDao } from '../duyet/loaiYeuCau.ts';
 import { mondayOf } from '../platform/week.ts';
 import { xaMoc } from '../cases/sosAuto.ts';
+import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 
 export type TomTatDoiLoTrinh = { cu: string; moi: string; doi: string[]; tao: string[]; huy: string[]; giu: number };
 
@@ -48,6 +49,15 @@ export function dongDaoLoTrinhNhieu(cycleIds: readonly number[], studentIds: rea
     MOC_PA(sid),
     { bang: 'journey_events', dk: `student_id ${TRONG}`, args: [sid], k: 'them' },
   ];
+}
+
+/**
+ * Đợt 53c: hạn chấm (`nghia_vu`) ghi trước COMMIT của lần đổi nên bản chụp không có. Gọi sau `daoLai`: tính lại hạn của đúng các lượt vừa trả về (lượt vừa xoá thì dòng sổ thôi tính).
+ * Không chụp `nghia_vu` vào bản ghi: sổ được hàm đêm và thao tác khác ghi lại, chụp thì Hoàn tác bị từ chối oan.
+ */
+export function ghiSoTheoDao(g: BanGhiDao): void {
+  const muc = JSON.parse(g.du_lieu) as { bang: string; truoc: { id: number; attempt_id: number; __r: number }[]; sau: { id: number; attempt_id: number }[] }[];
+  ghiSoLuot(muc.flatMap((m) => (m.bang === 'assessment_attempts' ? m.truoc.map((d) => d.__r) : m.bang === 'attempt_skills' ? m.sau.map((d) => d.attempt_id) : [])));
 }
 
 /** Lộ trình chọn được ở ô (thứ tự danh mục): lộ trình FT đang dùng, trừ "Khác" (cần tên — Lộ trình mới). */
@@ -211,6 +221,7 @@ export function hoanTacDoiLoTrinh(p: Principal, cycleId: number, daoId: unknown)
     const cu = (JSON.parse(g.du_lieu) as { bang: string; truoc: any[] }[]).find((m) => m.bang === 'learning_cycles')?.truoc[0] as { route?: string; route_ten?: string | null } | undefined;
     if (!cu?.route) throw conflict('Không hoàn tác được — chọn lại lộ trình cũ ở ô.');
     daoLai(conn, g, p.userId);
+    ghiSoTheoDao(g);
     writeAudit({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId, before: { route: c.route }, after: { route: cu.route, route_ten: cu.route_ten ?? null, _hoan: true } });
     return { route: cu.route };
   });
