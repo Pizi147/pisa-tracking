@@ -15,7 +15,7 @@ Khung duyệt: `thiet-ke/v75` màn 8, "Tiến độ trên lớp · GVCN" và "Ti
 | Khung | Thành phần web | Kết quả |
 |---|---|---|
 | Thanh tuần | `ThanhTuan` (dùng chung với Lịch Test) | KHỚP; tuần sau tuần này thì khoá nút › (không ghi trước được) |
-| Thẻ kỹ năng, "n/33" | `TienDoLop` `.btd-the` | KHỚP; 1280 thì tên GV nhỏ hơn nửa px để đứng một dòng |
+| Thẻ kỹ năng, "n/33" | `TienDoLop` `.btd-the` | KHỚP; 1280 thì tên GV cỡ 12 để đứng một dòng |
 | Học đến đâu, + Bài | `OHoc`, `LuoiTienDo` | KHỚP; người ghi ở chú thích khi rê chuột |
 | Cột bài chung, hàng Cả lớp | `OChung`, `ODiem`, `OLam` | KHỚP |
 | Bài riêng, nhận xét, tuần trước | `HopBai`, `ONhanXet`, `TomTat` | KHỚP |
@@ -46,3 +46,7 @@ Khung duyệt: `thiet-ke/v75` màn 8, "Tiến độ trên lớp · GVCN" và "Ti
 ## 4. Máy đo
 - `do-thang-cot.mjs` (HEP=1) ở 1280, 1440, 1920, sáng và tối như nhau, ba màn: 0 cột lệch, 0 tràn, 0 ô đè. Còn vài tên bài và nhận xét dài xuống dòng ở "Mọi kỹ năng".
 - `kiem.mjs --tu 1280 --bo 63,19`: 5 "phải sửa" đều báo nhầm: viền focus đặt ở `index.css`; dấu ⚠ ở `TienDoTrenLop.tsx` có từ trước.
+
+## 5. Danh sách miễn đã thêm (theo khung duyệt)
+- Cỡ chữ 15 px, chỉ các lớp `btd-` (`prNenTypoMau` K-CHU-1). Khung dùng 15; dấu + của khung 18 đổi thành 16.
+- `<table>` tự viết ở `LuoiTienDo`, `TienDoLop`; nút trong đầu cột ở `LuoiTienDo` (`prBang0` BANG-2, BANG-3): khung cho bấm tên bài ở đầu cột để sửa bài.

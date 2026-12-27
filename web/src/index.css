@@ -2005,7 +2005,7 @@
   .btd-vien b { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
   button.btd-vien { cursor: pointer; }
   button.btd-vien:hover { border-color: var(--accent); }
-  .btd-cong { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; font-size: 18px; line-height: 26px; color: var(--text-dim); cursor: pointer; }
+  .btd-cong { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; font-size: 16px; line-height: 26px; color: var(--text-dim); cursor: pointer; }
   .btd-g .btd-cong:first-child { margin-left: -9px; }   /* chưa có bài riêng: dấu + thẳng mép chữ đầu cột */
   .btd-cong:hover, tr:is([data-dang], .nhom) .btd-cong { color: var(--accent); }
   .btd-cong:hover { background: var(--accent-soft); }
@@ -2050,7 +2050,7 @@
     .btd-moi :is(td, th) { padding-inline: 7px; }
     .btd-moi tbody th { font-size: 14px; }
     .btd-kn .so { font-size: 13px; }
-    .btd-kn .gv { white-space: normal; font-size: 12.5px; }
+    .btd-kn .gv { white-space: normal; font-size: 12px; }
   }
   /* HTT-3: hàng bấm được nhận focus phím — vòng 2 px quanh cả hàng (vẽ trong ô, không bị khung cuộn cắt). */
   .bang > tbody > tr.bam:focus-visible { outline: none; }
