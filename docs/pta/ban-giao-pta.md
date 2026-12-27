@@ -25,8 +25,8 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 (Cập nhật 27/12 sáng, phiên cũ đã nén 15 lần. Nén 20 lần thì bàn giao.)
 
-1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613), 42a-3 (#3615), 40c-1 và 42a-2 (#3616).
-2. **Đang chạy, đều là trợ lý trong phiên PTA** (phiên mới không nối được: đọc `ban-giao-<phiếu>.md` trong worktree rồi mở trợ lý mới): 40c-2 ở `dot-40c-2`, 42b-1 ở `dot-42b-1`, cùng nền `07e42042e`: khi ghép dùng `git rebase --onto origin/main 07e42042e`. Kế đó theo bảng "Các lượt chạy" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`.
+1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613), 42a-3 (#3615), 40c-1 và 42a-2 (#3616), 42b-1 (#3618), 40c-2 (#3619), 42b-2 (#3620).
+2. **Không có gì đang chạy. Chủ SP 27/12 bảo TẠM DỪNG** ("làm xong đợt này tạm dừng lại nhé"): không mở việc mới tới khi được bảo làm tiếp. Khi được bảo: theo bảng "Các lượt chạy" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`.
 3. **Giao việc:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, dùng trợ lý (Agent) trong worktree riêng; tối đa hai, ba cái cùng lúc, cả máy một lượt check. Phần chạy cloud ở account khác: đưa khối chữ trong chat (N514, N519). Đừng làm trùng phần đã đưa.
 4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.

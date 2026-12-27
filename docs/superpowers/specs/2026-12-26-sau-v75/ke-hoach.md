@@ -55,11 +55,13 @@ Phiếu cùng một lượt chạy cùng lúc được; lượt sau chờ các p
 | 3b | **54: XONG** #3601 · **50b-1: XONG** #3604 · **50b-2: XONG** #3606 · **53c: XONG** #3610 (27/12) |
 | 4 | 39d, 41b, 40a-1: **XONG** #3604 (27/12) · 39f: **XONG** #3609 (27/12) |
 | 5 | **41c: XONG** #3606 (27/12) · 40a-2: **XONG** #3609 (27/12) · **42a-1: XONG** #3612 (27/12) · **40c-1: XONG** #3616 (27/12) |
-| 6 | 41a: **XONG** #3613 (27/12) · **42a-3** panel Case bốn bước (N520, N521): **XONG** #3615 (27/12) · **42a-2: XONG** #3616 (27/12) · 40c-2 đang làm (`phong/dot-40c-2-lich-thi`, nền `07e42042e`) |
-| 7 | 42b-1 đang làm (`phong/dot-42b-1-mock-test`, nền `07e42042e`) rồi 42b-2 · 43b-1 (39b-3, 42a) không cùng lúc với 42b |
+| 6 | 41a: **XONG** #3613 (27/12) · **42a-3** panel Case bốn bước (N520, N521): **XONG** #3615 (27/12) · **42a-2: XONG** #3616 (27/12) · **40c-2: XONG** #3619 (27/12) |
+| 7 | **42b-1: XONG** #3618 (27/12) · **42b-2: XONG** #3620 (27/12) · 43b-1 (39b-3, 42a) không cùng lúc với 42b |
 | 8 | 42c (39b-2, 40b, 41b, 49b) · 42d-1 rồi 42d-2 (42b) · 42e (40b, 41b), lần lượt nếu đụng `PanelViec.tsx` |
 | 9 | 43b-2 (43b-1, 42b-2) · 43a-1 rồi 43a-2 (42a-2, 42b-2, 42d) · 43c (42e, 43b, 39d, 40c-2) |
 | 10 | 44 (43a) |
+
+**TẠM DỪNG (chủ SP 27/12, nguyên văn):** "làm xong đợt này tạm dừng lại nhé". 42b-2 đã xong và gộp 27/12: ĐANG DỪNG, KHÔNG mở lượt 8 trở đi tới khi chủ SP bảo làm tiếp.
 
 **PTA quyết sau khi rà 40b-2:** Head, GĐCN, CX, Lead TVV, Admin vẫn giữ nút Xử lý ở dòng Đã ghi nhận (K11) · tầng Bậc của lớp gập sẵn · số cạnh tab Vi phạm chỉ đếm Cần xử lý như khung: làm cùng 41c (Hồ sơ HV) và 42b (Hồ sơ Lớp) · ô "Chọn TVV" ngay trong dòng lớp: 42b · Khôi phục vi phạm người xoá chưa có Hoàn tác (K5), nút "Khai cấp bậc" mở khung tên "Xác nhận / sửa cấp bậc": 53c.
 
