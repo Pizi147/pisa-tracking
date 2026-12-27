@@ -609,6 +609,9 @@ export function bamTrangThaiCha(p: Principal, attemptId: number, body: { hoanTac
     const c = hoanThanhCha(p, attemptId, { nhanh: true });
     /* Lượt chưa mở tuyến (`moLaiChon`): `hoanThanhCha` đã trả nguyên bản chụp, dòng mở lại không còn. */
     if (!cu || !db().prepare('SELECT 1 FROM viec_giao_lan WHERE id = ?').get(mo.id)) return c;
+    /* Từ lúc mở lại tuyến có thêm bước chờ (lấy lại, việc con mới): hoàn tác thì khép luôn bước đó mà không qua Head → chặn. */
+    if ((cu.truong === 'tu_xong_con' && c.conMo) || db().prepare(`SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ? AND remove_reason_code = 'system_theo_cha' AND removed_at >= ?`).get(attemptId, mo.luc))
+      throw conflict('Tuyến đã có bước mới từ lúc mở lại nên không hoàn tác được. Làm hoặc bỏ bước đó thì tuyến tự đóng.');
     db().prepare('UPDATE viec_sos_cha SET xong_luc = ?, xong_boi = ?, ly_do = ? WHERE attempt_id = ?')
       .run(cu.luc, cu.truong === 'xong' ? cu.boi : null, cu.truong === 'xong' ? null : cu.truong === 'thay' ? `${THAY}${cu.moi?.slice(2)}` : LY_DO_TU_XONG_SOS, attemptId);
     /* Dòng hạn: chỉ bỏ cặp "dời ra lúc mở, trả về lúc hoàn tác"; người đó tự đổi hạn ở giữa thì hạn và dòng lịch sử giữ. */

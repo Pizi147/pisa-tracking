@@ -426,4 +426,18 @@ export async function runPrDot42a1Tests(t: any) {
     const w = ma('web/src/modules/cases/CasePanel.tsx');
     assert(w.includes("dichMo ? null : paCungLoai;") && w.includes('(!dichMo && paCungLoai != null)') && w.includes('paChon.id === paCungLoai ? 1 : undefined'), 'khung SOS mới mở sẵn, mục Case gập');
   });
+
+  // ---------------------------------------------------------------- PTA rà
+  check('42a1-7a · Hoàn tác "Mở lại" sau khi tuyến có bước mới (lấy lại bước đã bỏ): 409, bước đang chờ không bị khép, tuyến không đóng', thu(() => {
+    cham(MT1, 0, CAO);
+    const gap = cb.xemChon(GVCN, chonId()).buoc.map((b: any) => b.kind).find((k: string) => k !== 'talk_family' && !d.laMeetingCx(k)) as string;
+    mo(HEAD, [gap]); dongViecCon();
+    bang(tt(GVCN)[0], 'tu_xong', 'dựng: hết bước');
+    bam(GVCN, { hoanTac: true });
+    doi(HEAD, { thay: thay(HEAD), bo: [], lai: [{ id: buocKind(gap).id }] });
+    const truoc = caDb();
+    bang(loiCua(() => bam(GVCN, { nhanh: true }))?.status, 409, 'Hoàn tác "Mở lại" khi còn bước chờ');
+    const k = khacDb(truoc, caDb()); assert(!k, `bị 409 mà vẫn ghi:\n${k}`);
+    bang([buocKind(gap).status, tt(GVCN)[0]], ['pending', 'mo'], 'bước vừa lấy lại');
+  }));
 }
