@@ -614,7 +614,7 @@ export function chuyenViecKhiDoi(o: {
     const ds = cap.filter((d) => d.khoa === khoa);
     const giuO = (v.giu ?? []).filter((g) => !daGom.has(g.caseId));
     const giu = giuO.map((g) => ({ caseId: g.caseId, nguoiCu: g.u, moc: g.moc, nguoiMoi: g.nguoiMoi, thang: g.thang }));
-    if (o.gomGiu) o.gomGiu.ds.push(...giu); else if (giu.length) giuVaTha(giu, o.actorId, o.luc);
+    if (o.gomGiu) o.gomGiu.ds.push(...giu); else if (giu.length) giuVaTha(giu, o.actorId, o.luc, { khongTin: true });
     const moi = khoa === GVCN_LOP ? o.gvcnSau! : o.doi.find((d) => d.khoa === khoa)?.nguoiMoi;
     if (moi == null || !(ds.length || giu.length || khoa === GVCN_LOP)) continue;   // ô vừa để trống: Case chờ người kế, không ai nhận
     const cu = khoa === GVCN_LOP ? [...new Set(cap.map((d) => d.nguoiCu!))] : ds.map((d) => d.nguoiCu!);

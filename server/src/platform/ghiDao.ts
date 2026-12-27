@@ -1,6 +1,7 @@
 import { db, docTruocGhi } from '../db.ts';
 import { boDongLuot } from '../classes/tinLuotChuyen.ts';
 import { conflict, loi, nowIso } from '../util.ts';
+import { demLaiNhanCase, tinNhanCaseCua } from '../cases/tinNhanCase.ts';
 import { LOAI_CUA_BANG, donViec } from '../worklist/giaoViec.ts';
 import { dienKy4TuanBanChup } from '../migrate/prDot35Pa4Tuan.ts';
 
@@ -25,10 +26,12 @@ function docTheoRowid(conn: any, bang: string, rowids: readonly unknown[]): Map<
   return co;
 }
 
+/** 43b: tin "Nhận Case · n HV" đếm lại sau khi đảo (`demLaiNhanCase`), không chụp — HV khác sang cùng ngày không chặn Hoàn tác. */
+const loc = (bang: string, dk: string) => (bang === 'notifications' ? `(${dk}) AND dedup_key NOT GLOB 'nhan_case:*'` : dk);
 /* `mot`: chụp trước thao tác, dùng một lần (db.ts `docKhiMo`). */
-const CHUP = (bang: string, dk: string) => `SELECT rowid AS __r, * FROM ${bang} WHERE ${dk} /* mot */`;
-const ROWID = (bang: string, dk: string) => `SELECT rowid AS r FROM ${bang} WHERE ${dk} /* mot */`;
-const ROWID_SAU = (bang: string, dk: string) => `SELECT rowid AS __r FROM ${bang} WHERE ${dk}`;
+const CHUP = (bang: string, dk: string) => `SELECT rowid AS __r, * FROM ${bang} WHERE ${loc(bang, dk)} /* mot */`;
+const ROWID = (bang: string, dk: string) => `SELECT rowid AS r FROM ${bang} WHERE ${loc(bang, dk)} /* mot */`;
+const ROWID_SAU = (bang: string, dk: string) => `SELECT rowid AS __r FROM ${bang} WHERE ${loc(bang, dk)}`;
 
 export class GhiDao {
   muc: Muc[] = [];
@@ -141,7 +144,7 @@ export function chayCoChup<T>(conn: any, ds: readonly DongChup[], fn: () => T): 
 const SO_PHU = /^(viec_(theo_doi|giao_lan|han_lan|mo_ta|ten|ket_qua|khan|binh_luan)|task_\w+|notifications)$/;
 
 /** Câu đọc của `chupKhac` trước thao tác, để khai cho `docKhiMo`. */
-export const docChupKhac = (conn: any, d: DongChup): Dong[] => conn.prepare(`SELECT rowid AS __r, * FROM ${d.bang} WHERE ${d.dk}`).all(...d.args) as Dong[];
+export const docChupKhac = (conn: any, d: DongChup): Dong[] => conn.prepare(`SELECT rowid AS __r, * FROM ${d.bang} WHERE ${loc(d.bang, d.dk)}`).all(...d.args) as Dong[];
 /**
  * N279 ⑦: như `chayCoChup` nhưng tự SO trước | sau thay vì khai từng kiểu ghi — dùng khi `fn` đi nhiều đường (Huỷ quyết định: mỗi loại một đường đảo). Mỗi nhóm hai câu đọc:
  * dòng đổi → "sửa", dòng mất → "xoá", dòng mới → "thêm" (nhóm khai `sua` thì không tính dòng mới). Điều kiện `dk` phải BỀN qua `fn` (theo khoá, không theo trạng thái) — dòng
@@ -272,6 +275,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   }
   if (coNguoiGhi(conn, viecThem(muc, g.luc))) throw loi(409, DA_DOI_SAU);
   if (tinMat.size) boDongLuot({ khoa: [...tinMat.values()], chiLuot: true });
+  const tinNhan = tinNhanCaseCua(muc.flatMap((m) => (m.k === 'tao' && m.bang === 'viec_han_lan' ? m.sau.filter((s) => s.loai === 'chuyen_lop:moc').map((s) => s.viec_id as number) : [])));
   for (const m of [...muc].reverse()) {
     if (m.k === 'tao') {
       const them = m.bang === 'notifications' ? m.truoc.filter((d) => !tinMat.has(d.__r)) : m.truoc;
@@ -317,6 +321,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       if (m.bang === 'case_interventions' && !('ky_4_tuan_tu' in d)) dienKy4TuanBanChup(conn, [Number(d.__r)]);   // bản chụp trước Đợt 35a: hạn vừa về hạn cũ
     }
   }
+  demLaiNhanCase(tinNhan);
   conn.prepare('UPDATE ghi_dao SET dao_luc = ?, dao_boi = ? WHERE id = ? AND dao_luc IS NULL').run(nowIso(), nguoi, g.id);
 }
 

@@ -456,7 +456,7 @@ function giuCaLo(g: GhiDao, gom: GomGiu, boi: number, luc: string): void {
   if (!gom.ds.length) return;
   /* PR-08: một Case gom ở hai lớp của lô (HV hai ghi danh), lớp trước chưa có ai nhận → theo lớp sau, như lưu lẻ lần lượt. */
   const ds = [...new Map(gom.ds.map((x) => [x.caseId, x])).values()];
-  giuCoDao(g, ds.map((x) => x.caseId), () => giuVaTha(ds, boi, luc));
+  giuCoDao(g, ds.map((x) => x.caseId), () => giuVaTha(ds, boi, luc, { khongTin: true }));
 }
 
 /** Ô vừa để trống (người cũ → không ai) của một lớp. */

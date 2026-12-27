@@ -411,4 +411,58 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     oHan(x, B, 'tới ngày');
     assert(JSON.stringify(tinLop(B, t0)) === JSON.stringify([`Bạn nhận ${ma(X)} · W1 · 1 Case · 1 PA`]), `tin: ${JSON.stringify(tinLop(B, t0))}`);
   }));
+  /* ------------------------------------------------------------------ Việc 4 · một tin "Nhận Case · n HV" mỗi GV mỗi lớp mỗi ngày */
+  const tinNhan = (u: number) => all(`SELECT title, body, kind, entity_type et, entity_id ei, duong, loai, cua_ban cb, hv, read_at doc, dedup_key k FROM notifications WHERE user_id = ? AND dedup_key LIKE 'nhan_case:%' AND entity_id IN (SELECT id FROM classes WHERE code LIKE 'MB 43B-%') ORDER BY id`, u);
+  const docHet = () => { conn.prepare(`UPDATE notifications SET read_at = ? WHERE read_at IS NULL`).run(NOW); xoaNho(); };
+  const tieuDe = (u: number) => tinNhan(u).map((t) => t.title as string);
+
+  check('43b-4a · 3 HV (4 Case) sang lớp của B lần lượt cùng ngày: B đúng một tin, đếm HV, tin đã đọc thành chưa đọc khi có HV mới; Hoàn tác thứ tự nào cũng được, số đếm lại, hết thì mất tin; HV không Case không tin', thu(() => {
+    const X = lop(W(A)), Y = lop(W(B)), ds = [hv(X), hv(X), hv(X)], tron = hvTron(X);
+    themCase(ds[0].sid, null, 'writing1');
+    const goc = chup();
+    const dao = ds.map((x, i) => {
+      const id = chuyen(x, Y, T1);
+      const t = tinNhan(B);
+      assert(t.length === 1 && t[0].title === `Nhận Case · ${i + 1} HV` && t[0].doc === null, `HV ${i + 1}: ${JSON.stringify(t)}`);
+      docHet();
+      return id;
+    });
+    const t = tinNhan(B)[0], tenA = get('SELECT full_name n FROM users WHERE id = ?', A).n;
+    assert(t.body === `${ma(Y)} · từ ${tenA}` && t.kind === 'case_giao' && t.et === 'class' && t.ei === Y && t.duong === `/hoc-vien/lop/${Y}` && t.loai === 'viec_moi' && t.cb === 1 && t.k === `nhan_case:${Y}:${B}:${T1}`
+      && JSON.stringify(JSON.parse(t.hv)) === JSON.stringify(ds.map((x) => x.sid)), `tin: ${JSON.stringify(t)}`);
+    const d0 = chuyen({ sid: tron }, Y, T1);
+    assert(tieuDe(B)[0] === 'Nhận Case · 3 HV' && tinNhan(B)[0].doc !== null, 'HV không Case: tin không đổi');
+    lui(tron, d0);
+    lui(ds[2].sid, dao[2]); assert(tieuDe(B).join() === 'Nhận Case · 2 HV', `Hoàn tác HV cuối: ${tieuDe(B)}`);
+    lui(ds[0].sid, dao[0]); assert(tieuDe(B).join() === 'Nhận Case · 1 HV', `Hoàn tác HV đầu trước: ${tieuDe(B)}`);
+    lui(ds[1].sid, dao[1]); assert(!tinNhan(B).length, `Hoàn tác hết: ${tieuDe(B)}`);
+    giongTruoc(goc, 'Hoàn tác hết', ['notifications']);
+  }));
+
+  check('43b-4b · Cả lớp cuối khoá một lượt: mỗi GV lớp mới một tin đúng số HV; Hoàn tác cả lượt: hết tin', thu(() => {
+    const X = lop(W(A), 'FOU'), Y = lop(W(B), 'FOU'), ds = [hv(X, 'FOU'), hv(X, 'FOU'), hv(X, 'FOU')];
+    hv(X, 'FOU');   // lớp còn HV khác, không tự kết thúc
+    ngay(T1);
+    const dao = htcn.chotCaLop(QL, X, { tuanChung: null, dongs: ds.map((x) => ({ studentId: x.sid, huong: 'hoc_lai', toClassId: Y, tuan: T1, lyDo: 'Phép kiểm 43b' })) }).dao; xoaNho();
+    assert(tieuDe(B).join() === 'Nhận Case · 3 HV', `tin: ${JSON.stringify(tinNhan(B))}`);
+    lui(X, dao, 'classes');
+    assert(!tinNhan(B).length, `Hoàn tác: ${tieuDe(B)}`);
+  }));
+
+  check('43b-4c · Lớp chưa có GV: không tin; Case sang lúc lưu phân công thì chỉ tin nhận lớp; sang lúc quét thì có tin. Người bấm nhận Case của chính mình: không tin. A → B → A: A có tin, đếm theo hiện tại', thu(() => {
+    const X = lop(W(A)), Y = lop(), Z = lop(), x = hv(X), y = hv(X);
+    chuyen(x, Y, T1); chuyen(y, Z, T1);
+    assert(![Y, Z].some((l) => all('SELECT 1 FROM notifications WHERE dedup_key LIKE ?', `nhan_case:${l}:%`).length), 'chưa có GV');
+    luu(Y, W(B));
+    oHan(x, B, 'lưu phân công'); assert(!tinNhan(B).length, 'lưu phân công: tin nhận lớp đã nói');
+    conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, 'writing1', 0, '2026-09-01', 'active', ?)`).run(C, Z, NOW);
+    quet();
+    oHan(y, C, 'quét'); assert(tieuDe(C).join() === 'Nhận Case · 1 HV', `quét: ${tieuDe(C)}`);
+    conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', ? FROM roles WHERE key = 'teacher'`).run(QL.userId, MB, NOW); xoaNho();
+    const V = lop(W(QL.userId)), v = hv(X);
+    chuyen(v, V, T1);
+    assert(cs(v.cid).u === QL.userId && !tinNhan(QL.userId).length, 'chính người bấm');
+    chuyen(y, X, T1);
+    assert(tieuDe(A).join() === 'Nhận Case · 1 HV' && tinNhan(A)[0].body.endsWith(`từ ${get('SELECT full_name n FROM users WHERE id = ?', C).n}`), `về A: ${JSON.stringify(tinNhan(A))}`);
+  }));
 }

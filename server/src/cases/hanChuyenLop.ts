@@ -13,6 +13,7 @@ import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { kyNangHangMuc, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhanMeeting, hanPhoiHop, hanTuNgay, kyMoiTuNgay, mondayOfDate, paKyCua, tinhLai, type DongPaKy, type PaKy, hanSos, hanThemPa, ngayTheoGioVN, planDueDate, theoHanDot35, urgencyFromSos } from '../../../shared/domain/index.ts';
 import { COT_LOAI, cotLoai, DAT_LOAI, notify, writeAuditLo } from '../platform/audit.ts';
+import { baoNhanCaseLop, type HvNhanCase } from './tinNhanCase.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { CHO_THEM_PA_SQL, viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
 import { BUOC_HAN, CHON_DA_MO, CHO_DOI_PA, CHUA_CHON, SOS_LUC, UNCONFIRMED_PRESET, hanCha } from './sosState.ts';
@@ -423,7 +424,7 @@ function hanKyCuoi(ds: readonly { caseId: number; moc: string }[]): Map<number, 
  * lúc giữ (Case không còn gì của GV cũ thả luôn) và ở lượt quét khi đọc.
  */
 export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** người thao tác khi thả NGAY lúc giữ (`giuVaTha`); quét / đường ghi → máy (null) */ boi: number | null = null,
-  o: { ngay?: boolean } = {}): number {
+  o: { ngay?: boolean; /** đổi GV của lớp: tin nhận lớp đã ghi số Case (`baoNhanLop`) */ khongTin?: boolean } = {}): number {
   const conn = db();
   /* N219 A2 (đảo rà #2683 (1)): GV cũ nghỉ / mất vai vẫn GIỮ tới hết kỳ cuối — Head làm thay (`giuMatVai`), hoặc Head "Bàn giao ngay" (K2). */
   const cho = conn.prepare(`SELECT t.*, (SELECT c.is_fast_track FROM classes c WHERE c.id = t.lop) AS ft_lop, COALESCE((SELECT c.branch_id FROM classes c WHERE c.id = t.lop), t.cn) AS cn_em,
@@ -486,7 +487,12 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
   }
   if (sang.size) chotTruoc?.({ caseIds: [...sang.values()].flat().map((x) => x.caseId) });   // N142: người lúc xong, trước khi đổi chủ
   if (bo.length) conn.prepare(`DELETE FROM viec_han_lan WHERE id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(bo));
-  for (const [n0, ds] of sang) giaoCaseLo(ds, boi, luc, n0);
+  const hvSang: HvNhanCase[] = [], dong = new Map(cho.map((r) => [r.case_id as number, r]));
+  for (const [n0, ds] of sang) {
+    const xong = new Set(giaoCaseLo(ds, boi, luc, n0));
+    for (const x of ds) { const r = dong.get(x.caseId); if (xong.has(x.caseId) && r.lop != null && r.sid != null) hvSang.push({ lop: r.lop, gv: x.moi, ngay: n0 < homNay ? n0 : homNay, sid: r.sid }); }
+  }
+  if (!o.khongTin) baoNhanCaseLop(hvSang, boi);
   dungLaiKhoaLo([...khoa]);
   if (nhan.length) {
     conn.prepare(`UPDATE viec_han_lan SET loai = 'cho_nhan', nguoi_moi = json_extract(j.value, '$[1]'), han_moi = json_extract(j.value, '$[2]'), han_cu = json_extract(j.value, '$[3]'),
@@ -551,10 +557,10 @@ export function giaoChuCase(caseId: number, cu: number, moi: number, boi: number
 }
 
 /** N140: giữ các Case rồi thả NGAY Case không còn gì của GV cũ (kỳ cuối đã xong / không có — K1): như bàn giao cũ, không để Case treo vô cớ. Trả số Case thả ngay. */
-export function giuVaTha(ds: Parameters<typeof henChuyenCase>[0], boi: number | null, luc = nowIso()): number {
+export function giuVaTha(ds: Parameters<typeof henChuyenCase>[0], boi: number | null, luc = nowIso(), o: { khongTin?: boolean } = {}): number {
   if (!ds.length) return 0;
   henChuyenCase(ds, boi, luc);
-  return banGiaoCaseCho(ds.map((x) => x.caseId), luc, boi);
+  return banGiaoCaseCho(ds.map((x) => x.caseId), luc, boi, o);
 }
 
 /**

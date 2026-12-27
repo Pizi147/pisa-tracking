@@ -14,6 +14,7 @@ export const treoCu = (conn: any, hcl: any, xoaNho: () => void) => (cid: number,
     run('UPDATE case_interventions SET performer_user_id = ? WHERE case_id = ? AND performer_user_id = ?', cu, cid, moi);
     run('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?', cu, cid);
     run(`DELETE FROM viec_han_lan WHERE loai LIKE 'chuyen_lop:%' AND (viec_id = ?1 OR viec_id IN (SELECT id FROM case_interventions WHERE case_id = ?1))`, cid);
+    run(`DELETE FROM notifications WHERE user_id = ? AND dedup_key LIKE 'nhan_case:%'`, moi);
     run(`DELETE FROM sos_case_history WHERE case_id = ? AND field IN ('owner_user_id', 'pa_performer')`, cid);
   }
   xoaNho(); hcl.giuVaTha([{ caseId: cid, nguoiCu: cu, moc, nguoiMoi: moi !== cu ? moi : null }], null); xoaNho();
