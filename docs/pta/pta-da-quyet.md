@@ -112,3 +112,10 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - 42b-2 rà độc lập: MT còn thiếu điểm thì cột So với đợt trước ghi "Thiếu điểm", không ghi "Tiến bộ" (chấm thêm chỉ làm nặng lên); HV tạm dừng còn quyết định chuyển lớp thì dải ghi "Tạm dừng", không ai bị báo nợ.
 - **[Đã trả lời 27/12, N522] Hỏi chủ SP:** HV đã hết SOS rồi SOS lại thì cột So với đợt trước đang so với đợt SOS trước đó, nên có thể ra "Tiến bộ" (bản chép 25/12: 10 HV có MT không SOS xen giữa, 5 HV ra Tiến bộ hoặc Không tiến bộ). Khuyên ghi "SOS lại".
 - [XM] 42b-2: đổi GV bộ môn sau khi ra quyết định chuyển lớp thì dải gọi tên GV mới, còn việc Bàn giao vẫn ở GV cũ. Xem khi làm tiếp 43b.
+
+## 28/12, đêm (N525)
+
+- **Hỏi chủ SP:** vi phạm đã "Báo PH, không nâng bậc" có đếm vào "3 trong 2 tuần" không. Đang làm: có đếm, chỉ để xét phải qua Head.
+- **Hỏi chủ SP:** không nâng bậc ở HV đang RP 2.1 thì có họp với PH không. Đang làm: không họp.
+- 55c: nhãn "(Không nâng bậc VP)" gán sai 39 lần xử lý cũ, nay đọc theo quyết định đã ghi; dữ liệu không đổi.
+- 43b-1: ô GV để trống thì Case chờ GV đúng môn, GVCN không nhận thay; web thêm dòng "Chờ phân công GV"; A sang B sang C cùng ngày thì tin đã gửi B để nguyên.
