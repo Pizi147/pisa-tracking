@@ -68,4 +68,163 @@ export async function runPrDot42d1Tests(t: any) {
     const k = (b: object) => d.kieuBai({ diem: null, thang: null, band: null, ...b });
     bang([k({ diem: 7, thang: 10 }), k({ thang: 10 }), k({ band: 6 }), k({ thang: 0 }), k({})], ['diem', 'diem', 'band', 'band', 'khong'], 'kiểu bài');
   });
+
+  /* ----------------------------------------------------- Việc 3, 4: máy chủ */
+  const svc: any = await import('../classes/ghiTienDo.ts');
+  const tdl: any = await import('../classes/tienDoLop.ts');
+  const hs: any = await import('../students/baiTrenLop.ts');
+  const { lichSu }: any = await import('../platform/lichSu.ts');
+  const { xoaNho, chayTrongRequest, soCauSql }: any = await import('../platform/nguCanhRequest.ts');
+  const { demoToday }: any = await import('../demoConfig.ts');
+  const { mondayOf }: any = await import('../platform/week.ts');
+  const { addDays }: any = await import('../util.ts');
+  const { TRAN_GHI_LO }: any = await import('./tocDoDuong.ts');
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const LOP = classId('MB FT 101'), tuan = mondayOf(demoToday()) as string;
+  const ems = (conn.prepare('SELECT DISTINCT student_id AS id FROM enrollments WHERE class_id = ? ORDER BY 1').all(LOP) as any[]).map((r) => r.id as number);
+  /* Mốc là giờ ghi (mili-giây): sang mili-giây mới để hai lần ghi liền nhau không trùng mốc. */
+  const cho = () => { const t0 = Date.now(); while (Date.now() < t0 + 2) { /* chờ */ } };
+  const ghi = (p: any, b: object, lop = LOP) => { cho(); return svc.ghiLoTienDo(p, lop, { skill: 'listening', tuan, ...b }); };
+  const lui = (p: any, luot: number) => { cho(); return svc.hoanTacLuotTienDo(p, LOP, { luot }); };
+  const loi = (fn: () => unknown): any => { try { fn(); return { status: 'không ném' }; } catch (e: any) { return e; } };
+  const dong = () => (conn.prepare(`SELECT id, student_id, ten_bai, diem, thang, band, nhan_xet, ghi_boi, ghi_luc, sua_boi, sua_luc, bai_chung_id, khong_lam FROM bai_tren_lop WHERE class_id = ? AND skill = 'listening' AND tuan = ? ORDER BY id`).all(LOP, tuan) as any[])
+    .map(({ _metadata, ...r }) => r);
+  const bcs = () => (conn.prepare(`SELECT * FROM bai_chung WHERE class_id = ? ORDER BY id`).all(LOP) as any[]).map(({ _metadata, ...r }) => r);
+  const sach = () => { conn.prepare('DELETE FROM bai_tren_lop WHERE class_id = ?').run(LOP); conn.prepare('DELETE FROM bai_chung WHERE class_id = ?').run(LOP); conn.prepare('DELETE FROM tien_do_lop WHERE class_id = ?').run(LOP); };
+  const nk = (viec: string) => (conn.prepare('SELECT COUNT(*) AS n FROM audit_logs WHERE action LIKE ?').get(viec) as any).n as number;
+  const GV = P.coreTeacher, QL = P.mbManager;
+  const baiMoi = (p: any = GV, them: object = {}) => ghi(p, { viec: 'bai', ten: 'Section 4', kieu: 'diem', thang: 10, ...them }).baiMoi as number;
+
+  check('42d1-3a · 21 HV trống gõ 8 → một lần ghi: 21 dòng, 21 nhật ký HV, 1 lượt; Hoàn tác → 0 dòng; ghi đè 10 HV rồi Hoàn tác → đúng 10 số cũ, người ghi và giờ cũ; Hoàn tác lần hai 409', thu(() => {
+    sach();
+    const ds = ems.slice(0, 21), bai = baiMoi(), a0 = nk('bai_tren_lop.%'), l0 = nk('tien_do_lop.luot');
+    assert(ds.length === 21, `lớp thử có ${ems.length} HV`);
+    const r = ghi(GV, { viec: 'diem', bai, o: ds.map((hv) => ({ hv, gt: 8, moc: null })) });
+    bang([r.ghi.length, r.bo.length, dong().length, nk('bai_tren_lop.%') - a0, nk('tien_do_lop.luot') - l0], [21, 0, 21, 21, 1], 'ghi cả lớp');
+    assert(r.bai.length === 21 && r.bai.every((x: any) => x.diem === 8 && x.thang === 10 && x.baiChungId === bai && x.tenBai === 'Section 4' && !x.khongLam), 'trả về');
+    lui(GV, r.luot);
+    bang([dong().length, bcs().length], [0, 1], 'Hoàn tác');
+    const muoi = ds.slice(0, 10), cu = ghi(QL, { viec: 'diem', bai, o: muoi.map((hv, i) => ({ hv, gt: i % 7 })) }), truoc = JSON.stringify(dong());
+    const de = ghi(GV, { viec: 'diem', bai, o: cu.bai.map((x: any) => ({ hv: x.studentId, gt: 9, moc: x.suaLuc ?? x.ghiLuc })) });
+    assert(dong().every((x) => x.diem === 9 && x.ghi_boi === QL.userId && x.sua_boi === GV.userId), 'ghi đè');
+    lui(GV, de.luot);
+    assert(JSON.stringify(dong()) === truoc, `Hoàn tác ghi đè\n${JSON.stringify(dong())}\n${truoc}`);
+    bang(loi(() => lui(GV, de.luot)).status, 409, 'Hoàn tác lần hai');
+    const ls = lichSu(QL, { loai: 'bai-lop', id: muoi[1] }).dong.flatMap((x: any) => x.truong);
+    assert(ls.some((x: any) => x.ten === 'Điểm' && x.cu === '1 / 10' && x.moi === '9 / 10'), `Lịch sử HV ${JSON.stringify(ls.slice(0, 4))}`);
+  }));
+
+  check('42d1-3b · người khác sửa 1 HV giữa chừng → ghi 20, bỏ 1 kèm tên; một ô lệch mốc → 409 kèm số mới; Hoàn tác sau khi có người sửa → 409, không trả ô nào', thu(() => {
+    sach();
+    const ds = ems.slice(0, 21), bai = baiMoi();
+    ghi(QL, { viec: 'diem', bai, o: [{ hv: ds[4], gt: 5, moc: null }] });
+    const r = ghi(GV, { viec: 'diem', bai, o: ds.map((hv) => ({ hv, gt: 8, moc: null })) });
+    bang([r.ghi.length, r.bo.length, r.bo[0].hv, r.bo[0].nguoi], [20, 1, ds[4], QL.fullName], 'lô');
+    bang(dong().find((x) => x.student_id === ds[4]).diem, 5, 'số người khác còn nguyên');
+    const e = loi(() => ghi(GV, { viec: 'diem', bai, o: [{ hv: ds[4], gt: 9, moc: null }] }));
+    assert(e.status === 409 && e.details.xungDot && e.details.nguoi === QL.fullName && e.details.o[0].diem === 5, `một ô ${e.status} ${JSON.stringify(e.details?.o)}`);
+    ghi(QL, { viec: 'diem', bai, o: [{ hv: ds[0], gt: 1 }] });
+    const truoc = JSON.stringify(dong());
+    bang(loi(() => lui(GV, r.luot)).status, 409, 'Hoàn tác');
+    assert(JSON.stringify(dong()) === truoc, 'không trả ô nào');
+    /* Xoá điểm rồi người khác ghi tiếp vào đúng ô đó → Hoàn tác 409. */
+    const x = ghi(GV, { viec: 'diem', bai, o: [{ hv: ds[1], gt: null }] });
+    ghi(QL, { viec: 'diem', bai, o: [{ hv: ds[1], gt: 3 }] });
+    bang(loi(() => lui(GV, x.luot)).status, 409, 'ô vừa xoá đã có số mới');
+    /* Đổi thang ở máy khác: số gõ theo thang cũ không được ghi. */
+    ghi(QL, { viec: 'bai', id: bai, ten: 'Section 4', kieu: 'diem', thang: 40 });
+    bang(loi(() => ghi(GV, { viec: 'diem', bai, kieu: 'diem', thang: 10, o: [{ hv: ds[2], gt: 6 }] })).status, 409, 'thang vừa đổi');
+  }));
+
+  check('42d1-3c · quyền: GV kỹ năng khác 403, người ngoài lớp 403, HV lớp khác 400, tuần tới 400, vượt thang / band lẻ 400; GV khác Hoàn tác lượt của mình 403', thu(() => {
+    sach();
+    const bai = baiMoi(), o = [{ hv: ems[0], gt: 8 }];
+    bang(loi(() => ghi(P.w1Teacher, { viec: 'diem', bai, o })).status, 403, 'GV W1 ghi L');
+    bang(loi(() => ghi(P.cpManager, { viec: 'diem', bai, o })).status, 403, 'ngoài phạm vi');
+    const ngoai = (conn.prepare('SELECT id FROM students WHERE id NOT IN (SELECT student_id FROM enrollments WHERE class_id = ?) LIMIT 1').get(LOP) as any).id;
+    bang([[{ hv: ngoai, gt: 8 }], [{ hv: ems[0], gt: 11 }], [{ hv: ems[0], gt: 'x' }], [], [o[0], o[0]]].map((x) => loi(() => ghi(GV, { viec: 'diem', bai, o: x })).status), [400, 400, 400, 400, 400], 'đầu vào');
+    bang(loi(() => svc.ghiLoTienDo(GV, LOP, { skill: 'listening', tuan: addDays(tuan, 7), viec: 'diem', bai, o })).status, 400, 'tuần tới');
+    bang([{ ten: '', kieu: 'diem', thang: 10 }, { ten: 'x', kieu: 'diem', thang: 0 }, { ten: 'x', kieu: 'la' }].map((x) => loi(() => ghi(GV, { viec: 'bai', ...x })).status), [400, 400, 400], 'bài sai');
+    const r = ghi(GV, { viec: 'diem', bai, o });
+    bang(loi(() => lui(QL, r.luot)).status, 403, 'Hoàn tác lượt người khác');
+    assert(dong().length === 1 && !nk('tien_do_lop.hoan_tac'), 'không đổi gì');
+  }));
+
+  check('42d1-3d · một nhận xét: ô cũ hai nhận xét, sửa → một chữ, Hoàn tác về hai dòng; xoá bài có 5 điểm, 2 nhận xét → còn 2 dòng nhận xét, Hoàn tác đủ; đổi thang thấp hơn điểm 400; sửa một dòng ở Hồ sơ HV → bài riêng, bài chung không đổi', thu(() => {
+    sach();
+    const [a, b, c, d1, e] = ems;
+    for (const [ten, nx] of [['Bài 1', 'Nghe kịp.'], ['Bài 2', 'Sai chính tả.']]) hs.themBaiTrenLop(GV, a, { classId: LOP, skill: 'listening', tuan, tenBai: ten, diem: 7, thang: 10, nhanXet: nx });
+    hs.themBaiTrenLop(GV, b, { classId: LOP, skill: 'listening', tuan, nhanXet: 'Chỉ nhận xét.' });
+    const hai = JSON.stringify(dong());
+    const r = ghi(QL, { viec: 'nhan-xet', o: [{ hv: a, chu: 'Nghe kịp, sai chính tả.' }, { hv: b, chu: null }, { hv: c, chu: 'Mới.' }] });
+    bang(dong().map((x) => [x.student_id, x.ten_bai, x.nhan_xet]), [[a, 'Bài 1', 'Nghe kịp, sai chính tả.'], [a, 'Bài 2', null], [c, null, 'Mới.']], 'gộp');
+    lui(QL, r.luot);
+    assert(JSON.stringify(dong()) === hai, `Hoàn tác nhận xét ${JSON.stringify(dong())}`);
+    sach();
+    const bai = baiMoi();
+    ghi(GV, { viec: 'diem', bai, o: [a, b, c, d1, e].map((hv, i) => ({ hv, gt: i === 4 ? '-' : 5 + i })) });
+    for (const hv of [a, b]) { const x = dong().find((y) => y.student_id === hv); hs.suaBaiTrenLop(GV, x.id, { skill: 'listening', tuan, tenBai: x.ten_bai, diem: x.diem, thang: x.thang, nhanXet: `NX ${hv}` }); }
+    assert(dong().every((x) => x.bai_chung_id === bai), 'chỉ thêm nhận xét ở Hồ sơ HV: vẫn là bài chung');
+    bang([dong()[4].khong_lam, dong()[4].diem], [1, null], 'không làm bài');
+    bang(loi(() => ghi(GV, { viec: 'bai', id: bai, ten: 'Section 4', kieu: 'diem', thang: 6 })).message, '2 HV có điểm trên 6', 'thang thấp hơn điểm');
+    const du = JSON.stringify([dong(), bcs()]);
+    const x = ghi(GV, { viec: 'xoa-bai', id: bai });
+    bang([dong().map((y) => [y.student_id, y.ten_bai, y.diem, y.nhan_xet, y.bai_chung_id]), bcs().length], [[[a, null, null, `NX ${a}`, null], [b, null, null, `NX ${b}`, null]], 0], 'xoá bài');
+    lui(GV, x.luot);
+    assert(JSON.stringify([dong(), bcs()]) === du, `Hoàn tác xoá bài\n${JSON.stringify([dong(), bcs()])}\n${du}`);
+    const doi = ghi(GV, { viec: 'bai', id: bai, ten: 'Section 3', kieu: 'diem', thang: 20 });
+    assert(dong().every((y) => y.ten_bai === 'Section 3' && y.thang === 20 && y.bai_chung_id === bai) && bcs()[0].ten === 'Section 3', 'đổi tên cả bài');
+    lui(GV, doi.luot);
+    assert(JSON.stringify([dong(), bcs()]) === du, 'Hoàn tác đổi tên');
+    const kieu = ghi(GV, { viec: 'bai', id: bai, ten: 'Section 4', kieu: 'band' });
+    bang(dong().map((y) => [y.student_id, y.bai_chung_id, y.khong_lam, d.kieuBai(y)]), [[a, null, 0, 'khong'], [b, null, 0, 'khong'], [e, bai, 1, 'band']], 'đổi cách chấm: bỏ điểm cũ, giữ nhận xét và "không làm"');
+    lui(GV, kieu.luot);
+    assert(JSON.stringify([dong(), bcs()]) === du, 'Hoàn tác đổi cách chấm');
+    const m = dong().find((y) => y.student_id === c);
+    hs.suaBaiTrenLop(GV, m.id, { skill: 'listening', tuan, tenBai: 'Tên khác', diem: 7, thang: 10, nhanXet: null });
+    bang([dong().find((y) => y.id === m.id).bai_chung_id, dong().filter((y) => y.bai_chung_id === bai).length, bcs()[0].ten], [null, 4, 'Section 4'], 'sửa ở Hồ sơ HV');
+    hs.suaBaiTrenLop(GV, m.id, { skill: 'listening', tuan, tenBai: 'Section 4', diem: 7, thang: 10, nhanXet: null, baiChungId: bai });
+    bang(dong().find((y) => y.id === m.id).bai_chung_id, bai, 'Hoàn tác ở Hồ sơ HV: về bài chung');
+  }));
+
+  check('42d1-3e · bài riêng: thêm cho 1 HV kèm điểm, cho nhóm HV chưa điểm; sửa, xoá, Hoàn tác; bài chung chưa ai có điểm vẫn còn; band chưa chấm vẫn là band; id cũ đã bị dùng lại vẫn trả đúng dòng', thu(() => {
+    sach();
+    const [a, b] = ems;
+    ghi(GV, { viec: 'bai', ten: 'Section 1', kieu: 'diem', thang: 10, hv: [a], gt: 8 });
+    ghi(GV, { viec: 'bai', ten: 'Discussion', kieu: 'band', hv: [a, b] });
+    ghi(GV, { viec: 'bai', ten: 'Chép', kieu: 'khong', hv: [b] });
+    bang(dong().map((x) => [x.student_id, x.ten_bai, x.diem, x.band, d.kieuBai(x), x.bai_chung_id]),
+      [[a, 'Section 1', 8, null, 'diem', null], [a, 'Discussion', null, null, 'band', null], [b, 'Discussion', null, null, 'band', null], [b, 'Chép', null, null, 'khong', null]], 'thêm');
+    const x = dong()[1];
+    const s = ghi(GV, { viec: 'bai', dong: x.id, ten: 'Discussion', kieu: 'band', gt: 6.5, moc: x.ghi_luc });
+    bang([dong()[1].band, dong()[1].thang], [6.5, null], 'chấm');
+    bang(loi(() => ghi(GV, { viec: 'bai', dong: x.id, ten: 'D', kieu: 'band', gt: 6, moc: x.ghi_luc })).status, 409, 'mốc cũ');
+    lui(GV, s.luot);
+    assert(JSON.stringify(dong()[1]) === JSON.stringify(x), 'Hoàn tác sửa bài riêng');
+    const cuoi = dong()[3], xoa = ghi(GV, { viec: 'xoa-rieng', dong: cuoi.id });
+    hs.themBaiTrenLop(GV, a, { classId: LOP, skill: 'reading', tuan, nhanXet: 'dùng lại id' });
+    lui(GV, xoa.luot);
+    bang(dong().map((y) => [y.student_id, y.ten_bai]), [[a, 'Section 1'], [a, 'Discussion'], [b, 'Discussion'], [b, 'Chép']], 'Hoàn tác xoá khi id đã dùng lại');
+    bang((conn.prepare(`SELECT nhan_xet FROM bai_tren_lop WHERE class_id = ? AND skill = 'reading' AND tuan = ?`).all(LOP, tuan) as any[]).map((y) => y.nhan_xet), ['dùng lại id'], 'dòng kỹ năng khác không bị đè');
+  }));
+
+  check('42d1-4 · đọc: bài chung chưa HV nào có điểm vẫn trả về, tuần đó không tính là rỗng; tuần trước ở truocBai / truocLop, không lẫn; Hồ sơ HV trả khongLam; số câu không theo số HV', thu(() => {
+    sach();
+    const t0 = addDays(tuan, -7), [a] = ems;
+    hs.themBaiTrenLop(GV, a, { classId: LOP, skill: 'listening', tuan: t0, tenBai: 'Tuần trước', diem: 6, thang: 10 });
+    tdl.ghiTienDoLop(GV, LOP, { skill: 'listening', tuan: t0, noiDung: 'Part 1.' });
+    const bai = baiMoi(), r = tdl.tienDoLop(P.w1Teacher, LOP, tuan);
+    bang(r.baiChung.map((x: any) => [x.id, x.skill, x.ten, x.kieu, x.thang, x.sua]), [[bai, 'listening', 'Section 4', 'diem', 10, false]], 'bài chung');
+    bang([r.bai.length, r.lop.length, r.ganNhat, r.truocBai.map((x: any) => x.tenBai), r.truocLop], [0, 0, null, ['Tuần trước'], [{ skill: 'listening', noiDung: 'Part 1.' }]], 'tuần trước');
+    assert(tdl.tienDoLop(GV, LOP, tuan).baiChung[0].sua, 'GVCN sửa được');
+    ghi(GV, { viec: 'diem', bai, o: [{ hv: a, gt: '-' }] });
+    const h = hs.dsBaiTrenLop(GV, a).bai.find((x: any) => x.tenBai === 'Section 4');
+    assert(h.khongLam && h.diem === null, `Hồ sơ HV ${JSON.stringify(h)}`);
+    const dem = (kieu: string, fn: () => unknown) => { xoaNho(); let n = 0; chayTrongRequest(kieu, () => { const c0 = soCauSql(); fn(); n = soCauSql() - c0; }); return n; };
+    const mot = dem('POST', () => ghi(GV, { viec: 'diem', bai, o: [{ hv: ems[1], gt: 7 }] })), lo = dem('POST', () => ghi(GV, { viec: 'diem', bai, o: ems.slice(2).map((hv) => ({ hv, gt: 7 })) }));
+    let luot = 0; const de = dem('POST', () => { luot = ghi(GV, { viec: 'diem', bai, o: ems.map((hv) => ({ hv, gt: 9 })) }).luot; }), ht = dem('POST', () => lui(GV, luot)), doc1 = dem('GET', () => tdl.tienDoLop(GV, LOP, tuan));
+    console.log(`    đo: ghi 1 HV ${mot} · ${ems.length - 2} HV ${lo} · ghi đè ${ems.length} HV ${de} · Hoàn tác ${ht} · GET ${doc1} câu`);
+    assert(mot === lo, `số câu theo số HV: ${mot} ≠ ${lo}`);
+    assert(Math.max(mot, lo, de) <= TRAN_GHI_LO.ghiTienDoLop && ht <= TRAN_GHI_LO.hoanTacTienDoLop, `trần ${de} ${ht}`);
+  }));
 }

@@ -109,6 +109,7 @@ import * as viecDaXongSvc from '../phanTich/viecDaXong.ts';
 import { moViecTheoKhoa } from '../worklist/moViec.ts';
 import * as gopYSvc from '../classes/gopYTuan.ts';
 import * as tienDoLopSvc from '../classes/tienDoLop.ts';
+import * as ghiTienDoSvc from '../classes/ghiTienDo.ts';
 import * as baiLopSvc from '../students/baiTrenLop.ts';
 import * as sExSvc from '../cham/sExpert.ts';
 import { viecTheoEmCuaLop, viecXongCuaLop } from '../classes/viecTheoEm.ts';
@@ -2326,6 +2327,15 @@ api.get('/classes/:id/tien-do', requireAuth, wrap((req) => {
 api.put('/classes/:id/tien-do', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return tienDoLopSvc.ghiTienDoLop(principalOf(req), pInt(req, 'id'), req.body ?? {});
+}));
+/** Đợt 42d-1: lưới Tiến độ ghi điểm, nhận xét, bài (một HV hoặc cả lớp) bằng một request; Hoàn tác theo lượt ghi. */
+api.post('/classes/:id/tien-do/ghi', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return ghiTienDoSvc.ghiLoTienDo(principalOf(req), pInt(req, 'id'), req.body ?? {});
+}));
+api.post('/classes/:id/tien-do/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return ghiTienDoSvc.hoanTacLuotTienDo(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 // R1-NO-NHO (D14, chủ SP 27/10): góp ý tuần chỉ đọc — ghi khoá với mọi vai, dữ liệu cũ + Lịch sử giữ.
 api.put('/classes/:id/gop-y', requireAuth, wrap(() => {

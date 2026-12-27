@@ -8,7 +8,7 @@
  * Quản lý / Quản trị (`class.edit` của lớp) → mọi kỹ năng. Đọc = quyền xem hồ sơ HV (`student.view`). Lịch sử: `audit_logs` bai_tren_lop.*.
  */
 import { db, tx } from '../db.ts';
-import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, PERMISSIONS, kiemBand, tuanLich } from '../../../shared/domain/index.ts';
+import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, PERMISSIONS, THANG_BAND_TRONG, kieuBai, kiemBand, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, isIsoDate, notFound, nowIso, toInt, loi } from '../util.ts';
 import { napTruocPhamVi, require_, type Principal } from '../permissions.ts';
@@ -16,7 +16,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { mondayOf } from '../platform/week.ts';
 import { cotCua, docLop, gvCuaLopGopY } from '../classes/gopYTuan.ts';
 
-type Dong = { id: number; student_id: number; class_id: number; skill: string; ten_bai: string | null; diem: number | null; thang: number | null; band: number | null; tuan: string; nhan_xet: string | null };
+type Dong = { id: number; student_id: number; class_id: number; skill: string; ten_bai: string | null; diem: number | null; thang: number | null; band: number | null; tuan: string; nhan_xet: string | null; bai_chung_id: number | null; khong_lam: number };
 
 const coLop = (sid: number, classId: number) =>
   !!db().prepare('SELECT 1 AS c FROM enrollments WHERE student_id = ? AND class_id = ? LIMIT 1').get(sid, classId);
@@ -70,6 +70,7 @@ export function dsBaiTrenLop(p: Principal, studentId: number) {
     id: r.id as number, classId: r.class_id as number, lop: r.lop as string, skill: r.skill as string,
     tenBai: (r.ten_bai ?? null) as string | null, diem: (r.diem ?? null) as number | null, thang: (r.thang ?? null) as number | null, band: (r.band ?? null) as number | null,
     tuan: r.tuan as string, tuanMa: tuanLich(r.tuan, today), nhanXet: (r.nhan_xet ?? null) as string | null,
+    khongLam: !!r.khong_lam, baiChungId: (r.bai_chung_id ?? null) as number | null,
     ghiBoi: (r.ghi_ten ?? null) as string | null, ghiLuc: r.ghi_luc as string, suaBoi: (r.sua_ten ?? null) as string | null, suaLuc: (r.sua_luc ?? null) as string | null,
     sua: ghi.get(r.class_id)?.has(r.skill) ?? false,
   }));
@@ -86,7 +87,8 @@ export function dsBaiTrenLop(p: Principal, studentId: number) {
   return { bai, gopY, lopGhi, lop: lop.map(({ nhan: _n, ...l }) => l) };
 }
 
-/** Đọc + kiểm thân yêu cầu (dùng cho thêm và sửa). Kết quả tuỳ chọn: điểm / thang của bài (không quy đổi band) HOẶC band; cần ít nhất một trong nhận xét / x/y / band. */
+/** Đọc + kiểm thân yêu cầu (dùng cho thêm và sửa). Kết quả tuỳ chọn: điểm / thang của bài (không quy đổi band) HOẶC band; cần ít nhất một trong nhận xét / x/y / band / tên bài.
+ * Đợt 42d-1: bài chỉ có tên = đã làm; `khongLam` = HV không làm. Hai loại này (và bài chưa chấm) không có điểm, `thang` giữ cách chấm (`kieuBai`). */
 function docThan(body: Record<string, unknown>, today: string) {
   const tenBai = chuTuDo(body.tenBai ?? null, 'Tên bài', BAI_LOP_TEN_TOI_DA);
   const so = (v: unknown, ten: string) => {
@@ -97,7 +99,10 @@ function docThan(body: Record<string, unknown>, today: string) {
   const diem = so(body.diem, 'Điểm');
   const thang = so(body.thang, 'Thang điểm');
   const band = so(body.band, 'Band');
-  if ((diem === null) !== (thang === null)) throw badRequest('Điểm và thang điểm phải nhập cùng nhau.');
+  const khongLam = body.khongLam === true;
+  if (khongLam && (diem !== null || band !== null)) throw badRequest('HV không làm bài thì không có điểm.');
+  const chuaCham = diem === null && band === null && thang !== null && !!tenBai && thang >= THANG_BAND_TRONG && thang <= BAI_LOP_THANG_TOI_DA;
+  if ((diem === null) !== (thang === null) && !chuaCham) throw badRequest('Điểm và thang điểm phải nhập cùng nhau.');
   if (diem !== null && thang !== null) {
     if (band !== null) throw badRequest('Chọn một kiểu kết quả: điểm / thang hoặc band.');
     if (thang <= 0 || thang > BAI_LOP_THANG_TOI_DA) throw loi(400, 'Thang điểm phải lớn hơn 0 và không quá {BAI_LOP_THANG_TOI_DA}.', { BAI_LOP_THANG_TOI_DA });
@@ -108,9 +113,17 @@ function docThan(body: Record<string, unknown>, today: string) {
   const tuan = mondayOf(body.tuan);
   if (tuan > mondayOf(today)) throw badRequest('Chưa tới tuần này — chỉ ghi bài từ tuần này trở về trước.');
   const nhanXet = chuTuDo(body.nhanXet ?? null, 'Nhận xét', BAI_LOP_NHAN_XET_TOI_DA);
-  if (!nhanXet && diem === null && band === null) throw badRequest('Nhập nhận xét hoặc kết quả (điểm / thang hoặc band).');
+  if (!nhanXet && !tenBai && diem === null && band === null) throw badRequest('Nhập nhận xét, tên bài hoặc kết quả (điểm / thang hoặc band).');
   if (typeof body.skill !== 'string') throw badRequest('Thiếu kỹ năng.');
-  return { skill: body.skill, tenBai, diem, thang, band, tuan, nhanXet };
+  return { skill: body.skill, tenBai, diem, thang, band, tuan, nhanXet, ...(khongLam ? { khongLam: true } : {}) };
+}
+type Than = Omit<ReturnType<typeof docThan>, 'khongLam'> & { khongLam?: boolean };
+/** Hoàn tác trả dòng về bài chung cũ (`body.baiChungId`): chỉ khi bài đó còn đúng tên, cách chấm, thang và HV chưa có dòng khác ở bài đó; không thì là bài riêng. */
+function ganLai(id: unknown, classId: number, studentId: number, t: Than): number | null {
+  if (typeof id !== 'number') return null;
+  const kieu = kieuBai(t);
+  return (db().prepare(`SELECT c.id FROM bai_chung c WHERE c.id = ? AND c.class_id = ? AND c.skill = ? AND c.tuan = ? AND c.ten IS ? AND c.kieu = ? AND (c.kieu <> 'diem' OR c.thang = ?)
+      AND NOT EXISTS (SELECT 1 FROM bai_tren_lop b WHERE b.bai_chung_id = c.id AND b.student_id = ?)`).get(id, classId, t.skill, t.tuan, t.tenBai, kieu, t.thang, studentId) as { id: number } | undefined)?.id ?? null;
 }
 
 /** Kỹ năng phải là cột của lớp; người ghi phải được ghi kỹ năng đó. */
@@ -122,8 +135,10 @@ function kiemGhi(p: Principal, classId: number, skill: string, today: string) {
   return { c, nhan: k.nhan };
 }
 
-const tuDong = (d: Dong) => ({ skill: d.skill, tenBai: d.ten_bai, diem: d.diem, thang: d.thang, band: d.band, tuan: d.tuan, nhanXet: d.nhan_xet });
-const anh = ({ skill: _s, ...t }: ReturnType<typeof tuDong>, nhan: string) => ({ kyNang: nhan, ...t });
+const tuDong = (d: Dong) => ({ skill: d.skill, tenBai: d.ten_bai, diem: d.diem, thang: d.thang, band: d.band, tuan: d.tuan, nhanXet: d.nhan_xet, ...(d.khong_lam ? { khongLam: true } : {}) });
+const anh = ({ skill: _s, ...t }: Than, nhan: string) => ({ kyNang: nhan, ...t });
+/** Ảnh một dòng cho nhật ký HV (dùng chung với lưới của lớp, `classes/ghiTienDo.ts`). */
+export const anhBai = (d: Dong, nhan: string) => anh(tuDong(d), nhan);
 
 /** POST /students/:id/bai-tren-lop { classId, skill, tuan, nhanXet, tenBai?, diem? + thang? | band? } — thêm một dòng. */
 export function themBaiTrenLop(p: Principal, studentId: number, body: Record<string, unknown>) {
@@ -136,8 +151,8 @@ export function themBaiTrenLop(p: Principal, studentId: number, body: Record<str
   const luc = nowIso();
   return tx(() => {
     const id = Number(db().prepare(
-      `INSERT INTO bai_tren_lop (student_id, class_id, skill, ten_bai, diem, thang, band, tuan, nhan_xet, ghi_boi, ghi_luc) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-    ).run(studentId, classId, t.skill, t.tenBai, t.diem, t.thang, t.band, t.tuan, t.nhanXet, p.userId, luc).lastInsertRowid);
+      `INSERT INTO bai_tren_lop (student_id, class_id, skill, ten_bai, diem, thang, band, tuan, nhan_xet, ghi_boi, ghi_luc, bai_chung_id, khong_lam) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    ).run(studentId, classId, t.skill, t.tenBai, t.diem, t.thang, t.band, t.tuan, t.nhanXet, p.userId, luc, ganLai(body.baiChungId, classId, studentId, t), t.khongLam ? 1 : 0).lastInsertRowid);
     writeAudit({
       actorUserId: p.userId, action: 'bai_tren_lop.them', entityType: 'student', entityId: studentId,
       entityLabel: `${c.code} · ${tuanLich(t.tuan, today)} · ${nhan}`, before: null, after: { id, ...anh(t, nhan) },
@@ -147,7 +162,7 @@ export function themBaiTrenLop(p: Principal, studentId: number, body: Record<str
 }
 
 function docBai(id: number): Dong {
-  const r = db().prepare('SELECT id, student_id, class_id, skill, ten_bai, diem, thang, band, tuan, nhan_xet FROM bai_tren_lop WHERE id = ?').get(id) as Dong | undefined;
+  const r = db().prepare('SELECT id, student_id, class_id, skill, ten_bai, diem, thang, band, tuan, nhan_xet, bai_chung_id, khong_lam FROM bai_tren_lop WHERE id = ?').get(id) as Dong | undefined;
   if (!r) throw notFound('Không tìm thấy tiến độ trên lớp.');
   return r;
 }
@@ -163,9 +178,12 @@ export function suaBaiTrenLop(p: Principal, id: number, body: Record<string, unk
   const sau = anh(t, nhan);
   if (JSON.stringify(truoc) === JSON.stringify(sau)) return { id, doi: false };
   const luc = nowIso();
+  /* Đợt 42d-1: đổi tên, cách chấm, thang, kỹ năng hoặc tuần của một dòng thuộc bài chung → thành bài riêng của HV; bài chung và HV khác không đổi. */
+  const kieu = kieuBai(t);
+  const conChung = t.skill === cu.skill && t.tuan === cu.tuan && t.tenBai === cu.ten_bai && kieu === kieuBai(cu) && (kieu !== 'diem' || t.thang === cu.thang);
   return tx(() => {
-    db().prepare('UPDATE bai_tren_lop SET skill = ?, ten_bai = ?, diem = ?, thang = ?, band = ?, tuan = ?, nhan_xet = ?, sua_boi = ?, sua_luc = ? WHERE id = ?')
-      .run(t.skill, t.tenBai, t.diem, t.thang, t.band, t.tuan, t.nhanXet, p.userId, luc, id);
+    db().prepare('UPDATE bai_tren_lop SET skill = ?, ten_bai = ?, diem = ?, thang = ?, band = ?, tuan = ?, nhan_xet = ?, sua_boi = ?, sua_luc = ?, bai_chung_id = ?, khong_lam = ? WHERE id = ?')
+      .run(t.skill, t.tenBai, t.diem, t.thang, t.band, t.tuan, t.nhanXet, p.userId, luc, cu.bai_chung_id !== null && conChung ? cu.bai_chung_id : ganLai(body.baiChungId, cu.class_id, cu.student_id, t), t.khongLam ? 1 : 0, id);
     writeAudit({
       actorUserId: p.userId, action: 'bai_tren_lop.sua', entityType: 'student', entityId: cu.student_id,
       entityLabel: `${c.code} · ${tuanLich(t.tuan, today)} · ${nhan}`, before: { id, ...truoc }, after: { id, ...sau },
