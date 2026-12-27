@@ -1,8 +1,8 @@
-# Bàn giao PTA Plan · 27/12/2026 sáng
+# Bàn giao PTA Plan · 27/12/2026 chiều
 
-Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_b69f95c5-7172-4282-9a88-722f81904d0a` (26/12 tối nén 8 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
+Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_b69f95c5-7172-4282-9a88-722f81904d0a` (nén 18 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N520** · **Đợt 55** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N522** · **Đợt 55** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -13,17 +13,17 @@ Làm theo thứ tự:
 1. Đặt tên phiên này là "PTA Plan" và bật Remote Control cho nó (tôi hay đi vắng, theo dõi từ điện thoại).
 2. Đọc CLAUDE.md, docs/pta/trang-thai.md, docs/pta/ban-giao-pta.md, rồi F18 đến F25 và C23 trong docs/pta/so-tay.md.
 3. Xem git status, git log origin/main -5, gh pr list. Tệp và git khác nhau thì tin git.
-4. Nhắn phiên cũ "đã nhận" kèm các việc đang dở. Phiên cũ trả lời xong thì cất phiên cũ.
-5. Làm tiếp mục "Việc dở" trong ban-giao-pta.md, từ trên xuống.
+4. Cất phiên cũ (không còn gì đang chạy ở đó).
+5. Đang TẠM DỪNG theo lời tôi 27/12: báo tôi trong vài dòng đang ở đâu và các câu chờ tôi trả lời, rồi đợi. Tôi nhắn "làm tiếp" thì mới làm mục "Việc dở" trong ban-giao-pta.md, từ trên xuống.
 
-Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công.
+Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công.
 ```
 
 > **Chủ SP 26/12, đi vắng (N511):** "bảo các session và bạn làm tiếp đi nhé, giờ tôi đi vắng, chủ động làm mọi thứ, nếu chuyển sang session planning mới thì cũng bận remote control lên nhé". PTA tự rà, tự gộp PR đạt, tự mở phiên. Bàn giao thì phiên MỚI bật Remote Control (`mcp__ccd_session_mgmt__set_remote_control`; phiên phải chạy một lượt trước).
 
 ## Việc dở, theo thứ tự
 
-(Cập nhật 27/12 sáng, phiên cũ đã nén 15 lần. Nén 20 lần thì bàn giao.)
+(Cập nhật 27/12 chiều. Chủ SP bảo cất mọi thứ và bàn giao phiên mới.)
 
 1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613), 42a-3 (#3615), 40c-1 và 42a-2 (#3616), 42b-1 (#3618), 40c-2 (#3619), 42b-2 (#3620).
 2. **Không có gì đang chạy. Chủ SP 27/12 bảo TẠM DỪNG** ("làm xong đợt này tạm dừng lại nhé"): không mở việc mới tới khi được bảo làm tiếp. Khi được bảo: theo bảng "Các lượt chạy" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`.
@@ -35,9 +35,9 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Đang chờ chủ SP
 
-**Chủ SP 26/12 tối: "cứ làm tiếp đi, xong hết thì báo tôi"**: không báo từng phần, chỉ nhắn khi có việc chặn hẳn. Mười câu chờ đã trả lời hết (N517).
+Mười câu chờ đã trả lời hết (N517).
 
-Câu chờ (không chặn): các dòng "Hỏi chủ SP" ngày 27/12 ở `docs/pta/pta-da-quyet.md`. Phiên cloud của PR 3584, 3593, 3594, 3597, 3602, 3603, 3608 và phiên máy 39d, 41b nhờ chủ SP cất.
+Câu chờ (không chặn): các dòng "Hỏi chủ SP" ngày 27/12 ở `docs/pta/pta-da-quyet.md`. Hai câu nên hỏi trước: dọn 315 dòng thừa ở sổ nghĩa vụ (Phân tích) khỏi dữ liệu thật; HV hết SOS rồi SOS lại ghi "SOS lại" thay "Tiến bộ". Phiên cloud của PR 3584, 3593, 3594, 3597, 3602, 3603, 3608 nhờ chủ SP cất (PTA không cất được); phiên máy 39d, 41b đã cất 27/12.
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 
@@ -87,4 +87,5 @@ Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đ
 - Bộ skill dọn lại tối 25/12: `kiem.mjs` và các skill trùng cũ có bản lùi ở `~/.claude/backups/skills-trung-2026-12-25/`. Quy trình chung mọi dự án: `~/.claude/quy-trinh.md`.
 - Phiên cloud nhắn bằng `SendMessage` tới id `session_…` (id `task_…` không nhắn được); không dùng được lệnh đọc nội dung phiên cloud, theo qua GitHub.
 - Gộp PR (K24): `CLEAN` + đúng sha, kiểm MERGED rồi mới xoá nhánh. Commit và mô tả PR không có dòng ghi công. Không commit `docs/anh/`.
-- Không push nhánh cục bộ `docs/pta-ban-giao-19-12`. Không đụng worktree `giao-dien-dong-bo`, `hvl-ds-1-51756c`, `hvl-lop-c-5ca490`, `pr-d-ho-so-hv-dang-cho-b3a438`.
+- Không push nhánh cục bộ `docs/pta-ban-giao-19-12`. Không đụng worktree `giao-dien-dong-bo`, `hvl-ds-1-51756c`. Hai worktree `hvl-lop-c-5ca490`, `pr-d-ho-so-hv-dang-cho-b3a438` là của phiên 41b, 39d đã cất 27/12, app tự dọn.
+- Đồ nghề 27/12 ở `C:\Users\Admin\AppData\Local\Temp\claude\s\686234071038\scratchpad\`: `go-en-run.py` (gỡ xung đột `en.ts`, `run.ts`), `quet-nhanh.py` (quét tên HV trên nhánh), `42b2\` (dựng CSDL mẫu, mở app cổng 4860 / 5860, chụp ảnh: `mo.sh`, `tat.ps1`, `lib.mjs`), `pr-*.md` (mẫu mô tả PR).
