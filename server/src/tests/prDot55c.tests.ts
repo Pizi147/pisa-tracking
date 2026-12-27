@@ -263,6 +263,8 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
     assert(d.tenViecDu(it).nhat === 'RP 1.1' && m1.id, d.chuDuTen(d.tenViecDu(it)));
     const n2 = tbMax(), h = lanHop();
     moiCho(viecTvv(h.sid)[0].id, 'họp', 'TVV báo PH các vi phạm của con, xử lý lần này: RP 2.1, có họp với CX. BPXL xếp lịch họp.', n2);
+    conn.prepare('DELETE FROM meeting_phan WHERE xu_ly_id = ?').run(h.mid); xoaNho();   // lần cũ, có trước việc họp (N282): không có họp thật thì câu không nhắc
+    moiCho(viecTvv(h.sid)[0].id, 'RP 2.1 cũ không có việc họp', 'TVV báo PH các vi phạm của con, xử lý lần này: RP 2.1.');
     const KN = 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**';
     const a = emVp(2), n3 = tbMax(); khongNang(a.sid, a.ids);
     const b = emVp(1, 2), mb = xu.deXuat(gvcn, b.sid, { kind: 'report_2', violationIds: b.ids, note: 'HV đã hứa sửa, xin giữ bậc' }); xoaNho();

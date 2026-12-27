@@ -56,11 +56,11 @@ export const CACH_LAN_SQL = (m: string) => `COALESCE(CASE WHEN ${m}.kind = 'othe
   (SELECT json_extract(kn_.after_json, '$.cach') FROM audit_logs kn_ WHERE kn_.entity_type = 'discipline_measure' AND kn_.action = 'discipline.apply' AND kn_.entity_id = ${m}.id ORDER BY kn_.id DESC LIMIT 1))`;
 export const KHONG_NANG_SQL = (m: string) => `(${CACH_LAN_SQL(m)} IS 'khong_nang')`;
 /** Dữ kiện của câu Mô tả việc Trao đổi với PH. Cờ 1 / 0 từ SQL. */
-export type CauPh = { loai: LoaiBaoPh; nhan?: string | null; /** MTn của lượt nguồn. */ luot?: number | null; kind?: string | null; ten?: string | null; khongNang?: unknown;
+export type CauPh = { loai: LoaiBaoPh; nhan?: string | null; /** MTn của lượt nguồn. */ luot?: number | null; kind?: string | null; ten?: string | null; khongNang?: unknown; /** Lần có việc họp thật (lần cũ trước N282 thì không); bỏ trống = theo bậc (form chưa lưu). */ hop?: unknown;
   /** Báo lại vì thu hồi · báo bổ sung vi phạm thêm sau. */ lai?: unknown; them?: unknown; /** Lớp mới, tuần vào (thứ Hai) của lệnh chuyển lớp. */ lop?: string | null; tuan?: string | null };
 /** `CauPh` của một hàng `viec_bao_ph` (bí danh `v`) dạng JSON — cột con trong câu đọc việc sẵn có, không thêm câu. */
 export const CAU_PH_SQL = (v: string) => `(SELECT json_object('loai', ${LOAI_BP_SQL(v)}, 'nhan', ${v}.nhan, 'luot', (SELECT a_.attempt_no FROM sos_coordination_actions x_ JOIN assessment_attempts a_ ON a_.id = x_.attempt_id WHERE x_.id = ${v}.phoi_hop_id),
-  'kind', m_.kind, 'ten', m_.custom_name, 'khongNang', CASE WHEN m_.id IS NULL THEN 0 ELSE ${KHONG_NANG_SQL('m_')} END, 'lai', ${v}.bao_lai_cua IS NOT NULL AND ${v}.vi_pham_them IS NULL, 'them', ${v}.vi_pham_them IS NOT NULL,
+  'kind', m_.kind, 'ten', m_.custom_name, 'khongNang', CASE WHEN m_.id IS NULL THEN 0 ELSE ${KHONG_NANG_SQL('m_')} END, 'hop', EXISTS (SELECT 1 FROM meeting_phan h_ WHERE h_.xu_ly_id = m_.id AND h_.trang_thai <> 'bo'), 'lai', ${v}.bao_lai_cua IS NOT NULL AND ${v}.vi_pham_them IS NULL, 'them', ${v}.vi_pham_them IS NOT NULL,
   'lop', (SELECT c_.code FROM classes c_ WHERE c_.id = l_.lop_dich_id), 'tuan', l_.tuan_bat_dau)
   FROM (SELECT 1) LEFT JOIN discipline_measures m_ ON m_.id = COALESCE(${v}.measure_id, ${v}.bao_lai_cua) LEFT JOIN lenh_chuyen_lop l_ ON l_.id = ${v}.lenh_chuyen_id)`;
 const CHI_NHAC = '**Chỉ nhắc nhở, không report.**';
@@ -79,7 +79,7 @@ export function cauBaoPh(o: CauPh, homNay: string, ai = 'TVV'): string {
     case 'chuyen_lop': return /Huỷ chuyển lớp$/.test(o.nhan ?? '') ? `${ai} báo lại PH: con không chuyển lớp nữa.` : `${ai} ${/^Báo lại/.test(o.nhan ?? '') ? 'báo lại' : 'báo'} PH: con ${chuyen}.`;
     case 'nhac_nho': return `${ai} báo PH các vi phạm của con. ${CHI_NHAC}`;
   }
-  const nhac = !!o.khongNang || laKhongNang(o.kind ?? '', o.ten ?? null), hop = BAC_CO_MEETING.includes(o.kind ?? '');
+  const nhac = !!o.khongNang || laKhongNang(o.kind ?? '', o.ten ?? null), hop = BAC_CO_MEETING.includes(o.kind ?? '') && (o.hop === undefined || !!o.hop);
   const bac = o.kind ? bacNgan(nhanLoaiXuLy(o.kind, o.ten ?? null)).replace(/ \+ M$/, '') : '';
   if (o.lai) return nhac ? `${ai} báo lại PH: lần nhắc nhở đã thu hồi.` : bac ? `${ai} báo lại PH: ${bac} đã thu hồi.` : `${ai} báo lại PH các vi phạm của con.`;
   if (o.them) return `${ai} báo PH các vi phạm mới thêm của con.${nhac ? ` ${CHI_NHAC}` : ''}`;

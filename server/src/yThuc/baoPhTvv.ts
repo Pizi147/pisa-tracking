@@ -215,6 +215,11 @@ export function sinhViecBaoPh(m: { id: number; studentId: number; kind: string; 
           OR t.violation_id IN (SELECT mv.violation_id FROM measure_violations mv WHERE mv.measure_id = ?1)) ORDER BY t.id DESC LIMIT 1))
      ON CONFLICT(measure_id) DO NOTHING`,
   ).run(m.id, m.studentId, nhan, han, nowIso());
+  /* Họp trước, tin của TVV sau: câu trong tin chỉ nhắc họp khi có việc họp thật (`CAU_PH_SQL.hop`). */
+  if (BAC_CO_MEETING.includes(m.kind) && !laLanKhongNang(m.id)) {   // N525: không nâng bậc thì không họp · N282: + Xếp lịch họp · Kết quả meeting; duyệt lại sau khi Head huỷ quyết định → phần cũ mở lại
+    moPhanMeetingXuLy(m.id, m.studentId);
+    moLaiMeetingTheoLyDo(m.id, 'system_huy_duyet');
+  }
   chotLeadBaoPh([m.id], 'measure_id');   // VAI-0 (N76b)
   /* GV-1 (N58): người theo dõi mặc định của Trao đổi với PH về vi phạm — GVCN lớp em + GV đã ghi vi phạm (nhận tin "Cập nhật" khi có kết quả; thay tin riêng N41). */
   /* MỘT câu (lô xác nhận xử lý: +1 câu / em): GVCN đang hiệu lực của lớp em đang học (nguồn `gvcn` — đổi GVCN thì chuyển theo) + người ghi các vi phạm
@@ -233,10 +238,6 @@ export function sinhViecBaoPh(m: { id: number; studentId: number; kind: string; 
      GROUP BY n.uid
      ON CONFLICT(loai, ref_id, user_id) DO NOTHING`,
   ).run(nowIso(), m.id, m.studentId, homNay);
-  if (BAC_CO_MEETING.includes(m.kind) && !laLanKhongNang(m.id)) {   // N525: không nâng bậc thì không họp · N282: + Xếp lịch họp · Kết quả meeting; duyệt lại sau khi Head huỷ quyết định → phần cũ mở lại
-    moPhanMeetingXuLy(m.id, m.studentId);
-    moLaiMeetingTheoLyDo(m.id, 'system_huy_duyet');
-  }
 }
 
 const docViecGoc = (lanId: number) => db().prepare('SELECT id, trang_thai, nguoi_luat FROM viec_bao_ph WHERE measure_id = ?').get(lanId) as { id: number; trang_thai: string; nguoi_luat: number | null } | undefined;
