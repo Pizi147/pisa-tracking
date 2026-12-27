@@ -19,7 +19,7 @@ import { ngayTheoGioVN,
   NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL,
   LY_DO_SUA_KHAI_LECH, LY_DO_TU_CHOT_Y_THUC, bacCuaLoai, bacHienTai, khongTangBac, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViecSeGiao, type ViolationCategory,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN, CHU_DU_BA, TEN_KHONG_NANG,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN, CHU_DU_BA, TEN_KHONG_NANG, KHONG_NANG_SQL,
 } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, duyetYThuc, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -514,8 +514,8 @@ export function suaXuLy(p: Principal, measureId: number, v: { note?: unknown; pe
  * PR-C (N293): chữ GVCN của MỘT lần xử lý — "Mô tả việc chính" ở việc con vi phạm và Mô tả của việc Xử lý đã xong. Một chữ, một nơi: `discipline_measures.note`;
  * dòng `viec_mo_ta('xu_ly', HV)` gõ ở việc chính (một dòng cho cả HV) còn che `note` thì đọc trước (`MO_TA_TAY_SQL`) và được dọn khi sửa.
  */
-export type LanMoTa = { id: number; student_id: number; kind: string; custom_name?: string | null; status: string; note: string | null; created_by: number | null; tay: string | null };
-const COT_LAN = () => `m.*, ${MO_TA_TAY_SQL} AS tay`;
+export type LanMoTa = { id: number; student_id: number; kind: string; custom_name?: string | null; status: string; note: string | null; created_by: number | null; tay: string | null; /** `KHONG_NANG_SQL`. */ khongNang?: unknown };
+const COT_LAN = () => `m.*, ${MO_TA_TAY_SQL} AS tay, ${KHONG_NANG_SQL('m')} AS khongNang`;
 /** Lần xử lý mà việc "Xử lý vi phạm" đã xong của HV đang giữ chữ — null: chưa có lần nào, hoặc đợt sau khép mà không sinh lần ("Không xử lý", "Chỉ ghi nhận"; GVCN tự ghi có dấu = lúc tạo, không tính — cùng luật `dotDaXong`). */
 export function lanCuaViecXong(studentId: number): LanMoTa | null {
   const m = db().prepare(`SELECT ${COT_LAN()}, EXISTS (SELECT 1 FROM violations w WHERE w.student_id = m.student_id
@@ -627,7 +627,7 @@ export type XuLyView = {
 
 export function xemXuLy(p: Principal, id: number): XuLyView {
   const m = db().prepare(
-    `SELECT m.*, s.full_name AS ten, COALESCE(m.performer_name, pu.full_name) AS nguoi, cu.full_name AS tao_boi,
+    `SELECT m.*, ${KHONG_NANG_SQL('m')} AS khong_nang, s.full_name AS ten, COALESCE(m.performer_name, pu.full_name) AS nguoi, cu.full_name AS tao_boi,
             (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep,
             (SELECT c.code FROM classes c WHERE c.id = m.class_id) AS lop_lan,
             (SELECT e.class_id FROM enrollments e WHERE e.student_id = m.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop_hien,
@@ -660,7 +660,7 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
     id, studentId: m.student_id, ten: m.ten, kind: m.kind, nhan: nhanLoaiXuLy(m.kind, m.custom_name), customName: m.custom_name ?? null,
     status: m.status, statusLabel: (XU_LY_STATUS_LABEL as Record<string, string>)[m.status] ?? m.status, bac: bacCuaLoai(m.kind),
     lopCu: m.class_id != null && m.class_id !== m.lop_hien ? m.lop_lan ?? null : null,
-    note: m.note ?? null, moTaMay: m.note?.trim() && vp.length && !ghiChuNguoiGo(m, vp.map((x) => x.ten)) ? moTaViPham(vp.map((x) => ({ ngay: x.occurredOn })), nhanLoaiXuLy(m.kind, m.custom_name), null, m.kind) : null, performedOn: m.performed_on ?? null, nguoi: m.status === 'done' || m.status === 'thu_hoi' ? m.nguoi ?? null : null,
+    note: m.note ?? null, moTaMay: m.note?.trim() && vp.length && !ghiChuNguoiGo(m, vp.map((x) => x.ten)) ? moTaViPham(vp.map((x) => ({ ngay: x.occurredOn })), nhanLoaiXuLy(m.kind, m.custom_name), null, m.kind, m.khong_nang) : null, performedOn: m.performed_on ?? null, nguoi: m.status === 'done' || m.status === 'thu_hoi' ? m.nguoi ?? null : null,
     nguoiId: m.performed_by ?? null, nguoiNgoai: m.performer_name ?? null,
     quyetLuc: m.quyet_luc ?? null, createdAt: m.created_at, taoBoi: m.tao_boi ?? null, capNhatLuc: m.updated_at ?? m.created_at,
     thayThe: tt ? { id: tt.id, nhan: nhanLoaiXuLy(tt.kind, tt.custom_name) } : null, thayCho: m.thay_cho ?? null,

@@ -70,7 +70,7 @@ export async function runPrN187Tests(t: YThucTestKit) {
     const dt = gv.xemGiaoViec(gvcn, 'da_thuc_hien', x.mid); xoaNho();
     assert(/^\*\*.+\*\* \(Nâng bậc\)$/.test(bac(dt.moTaTuDong)), `Đã thực hiện: ${bac(dt.moTaTuDong)}`);
     const kb = gv.xemGiaoViec(gvcn, 'bao_ph', x.bp); xoaNho();
-    assert(kb.moTaTuDong === 'TVV trao đổi với PH về 1 vi phạm, xử lý RP 1.1.' && kb.viecChinh.moTa === 'Nhắc nhở HV sau giờ học, HV hứa sửa', `Trao đổi với PH: ${kb.moTaTuDong} | ${kb.viecChinh.moTa}`);
+    assert(kb.moTaTuDong === 'TVV báo PH các vi phạm của con, xử lý lần này: RP 1.1.' && kb.viecChinh.moTa === 'Nhắc nhở HV sau giờ học, HV hứa sửa', `Trao đổi với PH: ${kb.moTaTuDong} | ${kb.viecChinh.moTa}`);
     const r = tl.traLai(tvv, { measureId: x.mid, lyDo: 'Ghi rõ lần xử lý này gồm những vi phạm nào' }).id as number; xoaNho();
     const kt = gv.xemGiaoViec(gvcn, 'tra_lai', r); xoaNho();
     assert(kt.moTaTuDong === 'GVCN sửa lần xử lý bị trả lại, gửi lại TVV.', `trả lại cả lần: ${kt.moTaTuDong}`);

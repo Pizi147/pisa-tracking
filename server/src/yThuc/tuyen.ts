@@ -20,7 +20,7 @@ import { gioHanLo } from '../worklist/hanGio.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, nhanLyDoBo, tenViec,
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
-  BAC_CO_MEETING, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc,
+  BAC_CO_MEETING, CAU_PH_SQL, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiQuaBpxl, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -169,7 +169,7 @@ const emCot = () => `s.id AS sid, s.full_name AS em_ten, s.consultant_user_id AS
 const daBoVi = (code: string | null, chu: string | null) => !code || code.startsWith('system') ? 'Đã bỏ' : `Đã bỏ · ${nhanLyDoBo(code, chu)}`;
 /** Câu con json: việc Trao đổi với PH (bí danh `b`) + mọi lần ghi — điều kiện `dk` trên `b`. */
 const BAO_PH_JSON = (dk: string) => `json((SELECT json_group_array(json_object('id', b.id, 'loai', ${LOAI_BP_SQL('b')}, 'tt', b.trang_thai, 'han', b.han, 'hanChon', b.han_chon, 'pt', b.phu_trach_id, 'ptTen', bu.full_name,
-    'cho', CASE WHEN b.tra_lai_id IS NOT NULL THEN CASE WHEN ${SUA_LA_GVCN_SQL('b.tra_lai_id', 'b.student_id')} THEN 'gvcn' ELSE 'gv' END END, 'bo', b.bo_ly_do, 'boChu', b.bo_ly_do_chu, 'boLuc', b.bo_luc, 'taoLuc', b.tao_luc, 'measure', b.measure_id, 'baoLai', b.bao_lai_cua, 'them', b.vi_pham_them, 'phoiHop', b.phoi_hop_id, 'nl', b.nguoi_luat,
+    'cho', CASE WHEN b.tra_lai_id IS NOT NULL THEN CASE WHEN ${SUA_LA_GVCN_SQL('b.tra_lai_id', 'b.student_id')} THEN 'gvcn' ELSE 'gv' END END, 'bo', b.bo_ly_do, 'boChu', b.bo_ly_do_chu, 'boLuc', b.bo_luc, 'taoLuc', b.tao_luc, 'measure', b.measure_id, 'baoLai', b.bao_lai_cua, 'them', b.vi_pham_them, 'cau', ${CAU_PH_SQL('b')}, 'phoiHop', b.phoi_hop_id, 'nl', b.nguoi_luat,
     'dung', CASE WHEN b.trang_thai = 'mo' AND b.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('b.student_id')} END,
     'lan', json((SELECT json_group_array(json_object('id', l.id, 'kq', l.ket_qua, 'ngay', l.ngay, 'ghiChu', l.ghi_chu, 'boi', l.ghi_boi, 'boiTen', lu.full_name, 'luc', l.ghi_luc))
       FROM viec_bao_ph_lan l LEFT JOIN users lu ON lu.id = l.ghi_boi WHERE l.viec_id = b.id))))
@@ -258,7 +258,7 @@ function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: st
     const han = hanBaoPhHieuLuc(b.han, b.loai, khoangTuSuKien(b.dung == null ? null : typeof b.dung === 'string' ? b.dung : JSON.stringify(b.dung)), b.hanChon ?? null, b.taoLuc);
     const dung = b.cho || o.dn;   // N179 ①: tạm dừng — không hiện hạn tạm
     ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: dung ? 'tam_dung' : 'dang', chiTiet: b.cho ? nhanChoSua(b.cho === 'gvcn') : o.dn ? DN_BO : dau.length ? `Chưa liên hệ được · lần ${dau.length + 1}` : null,
-      ...cuaTvv(t, giu), han: dung ? null : han, cha: o.cha ?? null, viec }));
+      ...cuaTvv(t, giu), han: dung ? null : han, cha: o.cha ?? null, viec, nd: cauBaoPh(typeof b.cau === 'string' ? JSON.parse(b.cau) : b.cau, demoToday(), giu.vaiTen === 'Lead TVV' ? giu.vaiTen : 'TVV') }));   // N524 ②
   }
   /* Quyền đọc sẵn có của việc Trao đổi với PH (`xemViecBaoPh`): TVV của em, người có mặt, người theo dõi việc (`theoDoiTay`). */
   for (const x of ra) { x.pt = b.pt ? [b.pt] : []; x.docRieng = (p) => giuBuoc(p, t, x) || laTvvCuaEm(p, { consultant_user_id: t.tvv, student_id: t.em!.id, em_branch: t.cn }) || theoDoiCon(p, t.cn, `bao_ph:${b.id}`); }

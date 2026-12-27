@@ -194,6 +194,7 @@ export type WorkItem = {
   _em?: { lop: { id: number; code: string } | null; moi: boolean; loai: LoaiBaoPh };
   /** N280 ② (chủ SP 19/12): loại việc Trao đổi với PH (`loaiBaoPh`) — chỉ gộp cùng loại (dòng một HV ở máy chủ, dòng nhóm nhiều HV ở web). */
   loaiBaoPh?: LoaiBaoPh;
+  /** N524 ②: Trao đổi với PH của lần không nâng bậc — dòng dưới ghi "Chỉ nhắc nhở". */ chiNhac?: true;
   /** TL-1 (N61): việc Trao đổi với PH có yêu cầu trả lại đang mở — "Chờ GV sửa", hạn tạm dừng (urgency luôn normal). Chỉ có khi đúng. */
   choGvSua?: true;
   /** TL-2 (mockup v22 T4a): việc "Vi phạm bị trả lại" — tên người trả (thẻ "{tên} trả"). */

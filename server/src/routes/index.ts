@@ -5,7 +5,7 @@ import { db, docTruoc, docTruocSauCong, isInitialised, motLanTinh, tx } from '..
 import { cauHinhDay, cauHinhDich, laBanChinh, moDuongDemo } from '../moiTruong.ts';
 import { dangKyDay, docDangKy, huyDay } from '../platform/dayTin.ts';
 import {
-  ENTRY_SKILLS, THEO_DONG, ghepMucTieu, tenMonNgan, canNamGan, docBoLocXuatMt, kiemGhiRoKhac, laKhac, soSanhLop, chuanHoaMaLop, transferReasonText,
+  CAU_PH_SQL, cauBaoPh, ENTRY_SKILLS, THEO_DONG, ghepMucTieu, tenMonNgan, canNamGan, docBoLocXuatMt, kiemGhiRoKhac, laKhac, soSanhLop, chuanHoaMaLop, transferReasonText,
   PERMISSIONS, ROLE_LABEL, coTheDoiGocNhin, vaiGocCua, WORK_SCOPES, chuongTrinhTuThamSo, ctTuyChon, khoangTuThamSo, thamSoNguoi, tuDauKhoang,
   khoangChiNhanhMacDinh, khoangTuUrl, loiKhoang, mondayOfDate,
   type Role, type TheoDong, type WorkScope,
@@ -2043,7 +2043,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
   /* LPB-2b: + việc nguồn Chuyển lớp (`lenh_chuyen_id`; gộp với Kết quả Final thì có cả hai) — cùng câu, cùng quyền. */
   /* N171 (mockup v35): + trạng thái · Kết quả (khối Kết quả, chưa có thì lần ghi cuối) · ngày báo · quyền ghi của từng em — CÙNG câu. Em đã xong rời danh sách việc
      của tôi nhưng ở lại trong lô (✓ + Mở lại) → việc không còn mở đọc được khi người xem ghi được (`coTheGhi`). */
-  const nguon = (db().prepare(`SELECT v.id, v.phoi_hop_id AS ph, x.attempt_id AS luot, x.kind AS ph_kind, x.preset AS ph_preset, v.lenh_chuyen_id AS lenh, v.tinh_hinh_id, v.nhac_nho_id, v.trang_thai, v.han_chon, v.student_id, v.phu_trach_id, s.full_name AS ten, s.student_code AS ma,
+  const nguon = (db().prepare(`SELECT v.id, v.phoi_hop_id AS ph, x.attempt_id AS luot, x.kind AS ph_kind, x.preset AS ph_preset, ${CAU_PH_SQL('v')} AS cau, v.lenh_chuyen_id AS lenh, v.tinh_hinh_id, v.nhac_nho_id, v.trang_thai, v.han_chon, v.student_id, v.phu_trach_id, s.full_name AS ten, s.student_code AS ma,
         s.consultant_user_id, ${baoPhSvc.CHI_NHANH_EM} AS em_branch, v.nguoi_luat, ${KHONG_TVV_SQL('s')} AS khong_tvv, kq.noi_dung AS kq, lc.ghi_chu AS kq_cu, lc.ngay AS ngay_bao,
         (v.id IN (SELECT value FROM json_each(?2)) OR v.phu_trach_id = ?3) AS cua
       FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
@@ -2077,11 +2077,11 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
     const l = r.lenh != null ? cl[r.lenh] : undefined;
     const f = l?.finalId != null ? fin.get(l.finalId) : undefined;
     const moTa = l ? {
-      cauDau: `**${r.ten}** ${f?.dat ? 'đạt Final, ' : ''}chuyển **${l.lopCu ?? '—'} → ${l.lopMoi ?? '—'}**.`,
+      cauDau: cauBaoPh(JSON.parse(r.cau), demoToday()),   // N524 ②
       luot: '', chuaDat: false,   // dòng 2 lô chuyển lớp = tuần vào lớp (`tuan`)
       dong: [
-        ...(f?.pct != null ? [{ nhan: 'Thực trạng', chu: `Final **${f.pct} %**${f.dat ? ', đạt' : f.dat === false ? ', chưa đạt' : ''}` }] : []),
-        { nhan: 'Lớp mới', chu: `**${l.lopMoi ?? '—'}**` },
+        ...(f?.pct != null ? [{ nhan: 'Thực trạng', chu: `Final **${f.pct} %**${f.dat ? ', đạt' : f.dat === false ? ', chưa đạt' : ''}` }] : f?.dat ? [{ nhan: 'Thực trạng', chu: 'Đạt Final' }] : []),
+        { nhan: 'Lớp', chu: `**${l.lopCu ?? '—'} → ${l.lopMoi ?? '—'}**` },
         ...(l.tuan ? [{ nhan: 'Vào lớp', chu: `**${l.tuan}**${l.ngayVao ? ` (thứ Hai ${ngayDu(l.ngayVao)})` : ''}` }] : []),
         { nhan: 'GVCN lớp mới', chu: l.gvcnMoi ?? '*chưa phân công*' },
       ],

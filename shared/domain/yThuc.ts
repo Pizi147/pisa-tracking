@@ -15,7 +15,7 @@ import { hanTai } from './hanMacDinh.ts';
 import { ENTRY_SKILLS } from './skills.ts';
 import { boMonLich, khongChiaMon, programmeOf } from './normal.ts';
 import { hanTheoNgay } from './cases.ts';
-import { NGAY_HOAN_VIEC_CON } from './baoPhTvv.ts';
+import { NGAY_HOAN_VIEC_CON, cauBaoPh } from './baoPhTvv.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
 import { ngayTheoGioVN } from './display.ts';
@@ -626,18 +626,19 @@ export function locCanLam<T extends { sid: number; cuaToi: boolean }, X extends 
 /**
  * N313 ① (thay khung N174 / N190): MÔ TẢ LẬP SẴN của việc vi phạm một dòng "**bậc** · n vi phạm · ngày" — danh sách vi phạm ngay dưới Mô tả đã kể tên, mô tả GV, người ghi.
  * Bậc kèm ngoặc ("(bậc kế)", "(Nâng bậc)") chỉ đậm tên bậc. `ghiChu` = chữ GVCN người gõ (câu máy tự ghi lọc trước bằng `ghiChuNguoiGo`). `vp` ngày tăng dần.
- * N509: `kind` (việc chính — bậc của lần, bậc kế; null = chưa có bậc) → thêm mỗi vai một dòng làm gì với ai. Chỉ để hiện, không ghi vào `note`.
+ * N509: `kind` (việc chính — bậc của lần, bậc kế; null = chưa có bậc) → thêm mỗi vai một dòng làm gì với ai (dòng TVV: `cauBaoPh`, `khongNang` = lần không nâng bậc). Chỉ để hiện, không ghi vào `note`.
  */
-export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, ghiChu?: string | null, kind?: string | null): string | null {
+export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, ghiChu?: string | null, kind?: string | null, khongNang?: unknown): string | null {
   if (!vp.length) return ghiChu?.trim() || null;
   const ngay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
   const tu = ngay(vp[0].ngay), den = ngay(vp[vp.length - 1].ngay);
   const dau = [bac?.replace(/^(.+?)( \([^)]*\))?$/, '**$1**$2'), `${vp.length} vi phạm`, tu === den ? tu : `${tu} – ${den}`].filter(Boolean).join(' · ');
   const chu = ghiChu ? ghiChu.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ') : '';
-  return [dau, chu && `- **Ghi chú GVCN:** ${chu}`, ...(kind === undefined ? [] : ['- **GVCN:** xử lý vi phạm với HV, chọn bậc.', '- **TVV:** trao đổi với PH.',
+  return [dau, chu && `- **Ghi chú GVCN:** ${chu}`, ...(kind === undefined ? [] : ['- **GVCN:** xử lý vi phạm với HV, chọn bậc.', cauBaoPh({ loai: 'vi_pham', kind, ten: bac, khongNang }, '', '- **TVV:**'),
     ...(BAC_CO_MEETING.includes(kind ?? '') ? ['- **BPXL:** xếp lịch để CX/GĐCN gặp PH.', '- **CX/GĐCN:** gặp PH, ghi kết quả họp.'] : [])])].filter(Boolean).join('\n');
 }
 
 /** Cùng câu của {@link moTaViPham}, đếm theo các vi phạm ĐANG TÍCH ở panel Xử lý (`ngay` bất kì thứ tự). */
-export const moTaDangTich = (ngay: readonly string[], bacKe: string | null, kind?: string | null): string | null =>
-  moTaViPham([...ngay].sort().map((d) => ({ ngay: d })), bacKe && `${bacKe} (bậc kế)`, null, kind);
+/** `cach`: cách khác mặc định đang chọn ở form (null = Nâng 1 bậc, `bac` là bậc kế). */
+export const moTaDangTich = (ngay: readonly string[], bac: string | null, kind?: string | null, cach?: string | null): string | null =>
+  moTaViPham([...ngay].sort().map((d) => ({ ngay: d })), bac && (cach ? bac : `${bac} (bậc kế)`), null, kind, cach === 'giu');
