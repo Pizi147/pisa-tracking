@@ -409,7 +409,7 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
   };
 
   const n = baiChung.length, phan = [20, ...baiChung.map(() => 14), ems.some((e) => rieng(e.id).length) ? 24 : 18, 36], tong = phan.reduce((a, b) => a + b, 0);
-  const rongToiThieu = (s ? 44 : 0) + 170 + n * 104 + 170 + 270;
+  const rongToiThieu = (s ? 44 : 0) + 170 + n * 104 + 170 + 240;   // bốn bài vừa khung ở 1440
   useEffect(() => {
     const o = new ResizeObserver(([x]) => setVuaKhung(x.contentRect.width >= rongToiThieu));
     o.observe(khung.current!);
