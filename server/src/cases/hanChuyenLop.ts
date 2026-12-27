@@ -261,18 +261,18 @@ export function henChuyenCase(ds: readonly { caseId: number; nguoiCu: number; mo
   const conn = db();
   const ids = JSON.stringify(ds.map((x) => x.caseId));
   /* K4: Case đang `cho_nhan` (GV đầu đã xong kỳ cuối) chuyển tiếp → giữ lại như `cho_chuyen` cùng người cũ + mốc; `giuVaTha` thả ngay cho người nhận mới. */
-  const cu = new Map((conn.prepare(`SELECT viec_id, loai, han_cu, nguoi_cu, ngay, nguoi_moi, mac_dinh FROM viec_han_lan WHERE loai IN ${LOAI_CHO_SQL} AND viec_id IN (SELECT value FROM json_each(?))`)
-    .all(ids) as any[]).map((r) => [r.viec_id as number, r]));
+  const cu = new Map((conn.prepare(`SELECT sc.id, sc.dedup_key AS khoa, h.loai, h.han_cu, h.nguoi_cu, h.ngay, h.nguoi_moi, h.mac_dinh FROM sos_cases sc
+      LEFT JOIN viec_han_lan h ON h.loai IN ${LOAI_CHO_SQL} AND h.viec_id = sc.id WHERE sc.id IN (SELECT value FROM json_each(?))`)
+    .all(ids) as any[]).map((r) => [r.id as number, r]));
   /* 43b: Case đang chờ nhận (GV cũ đã xong kỳ cuối) chuyển tiếp → đổi người từ ngày sau kỳ cuối đó, kỳ khoảng chờ không là nợ của GV cũ. */
   const cuoi = hanKyCuoi(ds.flatMap((x) => { const c = x.thang && cu.get(x.caseId); return c && c.loai === 'cho_nhan' ? [{ caseId: x.caseId, moc: c.ngay as string }] : []; }));
-  const khoa = new Map((conn.prepare(`SELECT id, dedup_key FROM sos_cases WHERE id IN (SELECT value FROM json_each(?))`).all(ids) as any[]).map((r) => [r.id as number, r.dedup_key as string | null]));
   const j = JSON.stringify(ds.map((x) => {
     const c = cu.get(x.caseId);
     const khep = x.khep ?? (c?.loai === 'cho_khep' ? c.han_cu : null);
     const sauCuoi = cuoi.has(x.caseId) ? addDaysIso(cuoi.get(x.caseId)!, 1) : x.moc;
     return [x.caseId, c?.nguoi_cu ?? x.nguoiCu, x.thang && !khep ? (sauCuoi < x.moc ? sauCuoi : x.moc) : c?.ngay ?? x.moc, x.nguoiMoi !== undefined ? x.nguoiMoi : c?.loai === 'cho_chuyen' ? c.nguoi_moi : null,   // giữ lại người chọn tay khi lần sau không chọn (N69)
       khep ? 'cho_khep' : 'cho_chuyen',
-      khep ?? c?.han_cu ?? khoa.get(x.caseId) ?? null, khep ? 0 : x.thang ?? c?.mac_dinh ?? 0];
+      khep ?? c?.han_cu ?? c?.khoa ?? null, khep ? 0 : x.thang ?? c?.mac_dinh ?? 0];
   }));
   conn.prepare(`DELETE FROM viec_han_lan WHERE loai IN ${LOAI_CHO_SQL} AND viec_id IN (SELECT value FROM json_each(?))`).run(ids);
   conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay, nguoi_moi)
@@ -540,13 +540,14 @@ export function giaoCaseLo(ds: readonly CaseSang[], boi: number | null, luc: str
       WHERE case_interventions.case_id = ${o(0)} AND case_interventions.performer_user_id = ${o(1)} AND case_interventions.status IN ('planned', 'started')
         AND case_interventions.kind NOT IN (SELECT value FROM json_each(?3)) RETURNING id, case_id`)
     .all(luc, JSON.stringify(doi.map((x) => [x.caseId, x.cu, x.moi])), JSON.stringify([...PA_KHONG_THEO_CHU])) as { id: number; case_id: number }[];
-  const ten = new Map(pas.length ? (conn.prepare('SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify([...new Set(doi.flatMap((x) => [x.cu, x.moi]))])) as any[])
-    .map((u) => [u.id as number, u.full_name as string]) : []);
   const cua = new Map(doi.map((x) => [x.caseId, x]));
-  chenNhieuDong('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)', [
-    ...doi.map((x) => [x.caseId, 'owner_user_id', String(x.cu), String(x.moi), boi, luc]),
-    ...pas.map((pa) => { const x = cua.get(pa.case_id)!, tCu = ten.get(x.cu) ?? '—'; return [x.caseId, 'pa_performer', tCu, `${tCu} → ${ten.get(x.moi) ?? '—'} (${viSao} · PA ${pa.id})`, boi, luc]; }),
-  ]);
+  chenNhieuDong('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)',
+    doi.map((x) => [x.caseId, 'owner_user_id', String(x.cu), String(x.moi), boi, luc]));
+  /* Tên người lấy ngay trong câu ghi: bớt một lượt mạng. */
+  if (pas.length) conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)
+      SELECT ${o(0)}, 'pa_performer', COALESCE(c.full_name, '—'), COALESCE(c.full_name, '—') || ' → ' || COALESCE(m.full_name, '—') || ${o(3)}, ?1, ?2
+        FROM json_each(?3) j LEFT JOIN users c ON c.id = ${o(1)} LEFT JOIN users m ON m.id = ${o(2)} ORDER BY j.key`)
+    .run(boi, luc, JSON.stringify(pas.map((pa) => { const x = cua.get(pa.case_id)!; return [x.caseId, x.cu, x.moi, ` (${viSao} · PA ${pa.id})`]; })));
   datLaiHanKhiChuyenLop(doi.map((x) => ({ caseId: x.caseId, nguoiCu: x.cu })), homNay, boi, luc, true, ngayDoi && ngayDoi < homNay ? ngayDoi : homNay);
   return doi.map((x) => x.caseId);
 }

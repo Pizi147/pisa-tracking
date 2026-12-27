@@ -24,10 +24,10 @@ Mỗi ca chạy trong một giao dịch rồi cuộn lại, so cả DB trước 
 - Ô GV để trống: Case chờ GV đúng môn, GVCN không nhận thay (cờ 2). Đề xuất: giữ.
 - Case có cờ giữ khoá chống trùng (kế hoạch: xoá), để SOS / Case mới gộp đúng Case. Đề xuất: giữ.
 - Tin của người giữ giữa chừng (A → B → C cùng ngày) để nguyên. Đề xuất: giữ.
-- Đổi GV bộ môn sau quyết định chuyển lớp: dải gọi tên GV mới, việc Bàn giao vẫn ở GV cũ (`pta-da-quyet.md`). Chưa kiểm, sơ bộ không nằm trong đường Case này.
+- Đổi GV bộ môn sau quyết định chuyển lớp: dải gọi tên GV mới, việc Bàn giao vẫn ở GV cũ (`pta-da-quyet.md`): việc nằm ĐÚNG người, N83 giao cho người giữ môn ngày ra quyết định (`giuMon`, `viecBanGiaoGoc`). Sai là dải Hồ sơ Lớp, vì `gvMonBanGiao` gọi tên theo phân công đang chạy. Bản chép: 0 trong 33 quyết định đang chờ bị lệch, 14 quyết định cũ ở 5 lớp. Để 43b-2: `daiChuyenLop.ts` đọc thêm phân công đã hết (`PC_CU_LENH_SQL`) và chọn người theo ngày ra quyết định từng HV. Không nằm trong đường Case nên không sửa ở đây.
 
 ## Tốc độ (trần đã nới, lý do ở `tocDoDuong.ts`)
-Case đổi chủ ngay trong lần lưu, trước đây lúc GV mới bấm nhận. Câu SQL: quay lại ngay 377 → 386 (đo 380) · `chuyenNgay` 252 → 269 (đo 263) · `luuPhanCong8Lop` 179 → 210 (đo 204) · `hoanTacPhanCong8Lop` 76 → 82 (đo 78) · 37a-11 456 → 465 (đo 459). Lượt mạng: lưu phân công 72 → 80 (đo 74 đến 76) · 37a-13 140 → 156 và 130 → 144 (đo 150, 138). Số câu không theo số Case (1 Case 234 = 4 Case 234, đo trước Việc 4).
+Case đổi chủ ngay trong lần lưu, trước đây lúc GV mới bấm nhận. Câu SQL: quay lại ngay 377 → 386 (đo 380) · `chuyenNgay` 252 → 269 (đo 263) · `luuPhanCong8Lop` 179 → 210 (đo 203) · `hoanTacPhanCong8Lop` 76 → 82 (đo 79) · 37a-11 456 → 465 (đo 458). Lượt mạng: lưu phân công 72 → 76 (đo 73 đến 75; đã gộp hai câu đọc, phần còn lại là hai câu đổi chủ phải có kết quả mới tính hạn tiếp) · 37a-13 140 → 152 và 130 → 140 (đo 148, 136). Số câu không theo số Case (1 Case 236 = 4 Case 236).
 `GET /cases/:id`: câu đọc bàn giao vẫn là một câu.
 
 ## Để bấm thử cuối

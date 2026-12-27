@@ -256,11 +256,11 @@ export async function runPrDot37aTests(t: any) {
         };
         for (const [sid, st, den1] of [[td, 'inactive', 'MB FT 102'], [kt, 'finished', 'MB BE 04']] as const) {
           await luu(`${st} · vào Lưu trữ`, 200, 45, gui(sid, 'status', { status: st, date: addDays(TODAY, -7), reason: 'Thử 37a', huyLenh: true }));
-          await luu(`${st} · quay lại, lớp khác`, 200, 156, gui(sid, 'quay-lai', den(den1, { taoViec: true })));
+          await luu(`${st} · quay lại, lớp khác`, 200, 152, gui(sid, 'quay-lai', den(den1, { taoViec: true })));
           await luu(`${st} · GVCN Hoàn tác`, 403, 5, gui(sid, 'hoan-tac-quay-lai', {}, gv));
           await luu(`${st} · Hoàn tác`, 200, 70, gui(sid, 'hoan-tac-quay-lai'));   // 15 câu + 6 lượt để đóng việc mới như đường cũ (`dongViecLuuTru`)
           await luu(`${st} · Hoàn tác lần hai`, 409, 8, gui(sid, 'hoan-tac-quay-lai'));
-          await luu(`${st} · quay lại lần nữa`, 200, 144, gui(sid, 'quay-lai', den(den1)));
+          await luu(`${st} · quay lại lần nữa`, 200, 140, gui(sid, 'quay-lai', den(den1)));
         }
         /* Rà PTA #3536: lượt quay lại mở lộ trình mới (lên FT), GV báo Case trong đó → Hoàn tác báo đúng câu, không ra lỗi ràng buộc dữ liệu, không đổi gì. */
         const duLieu = () => JSON.stringify([...k.bang(k.moi)].filter(([b]) => !/moc_he_thong|sessions/.test(b)));
