@@ -14,6 +14,7 @@ export const EN_DOT42A = {
   'Xác nhận, chạy tiếp tới {mt}': 'Confirm, continue to {mt}',
   'Xác nhận, chạy tiếp': 'Confirm, continue',
   'Nhận xét không hợp lệ.': 'Invalid comment.',
+  'Meeting CX / GĐCN': 'Meeting CX / BD',
   'Đổi bước': 'Change steps',
   'Đổi bước SOS': 'Change SOS steps',
   'Đã đổi bước': 'Steps changed',

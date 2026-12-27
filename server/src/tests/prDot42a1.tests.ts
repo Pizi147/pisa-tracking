@@ -404,6 +404,8 @@ export async function runPrDot42a1Tests(t: any) {
     bang([all(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'giu_pa_gv' AND doi_tuong_id = ?`, q.id).length, cu2.status, cu2.moc_tu_luot, q2.status, q2.closed_reason], [0, 'started', MT2, 'completed', 'doi_pa'], 'sau khi xác nhận');
     const dong = lsPa(id).at(-1)!;
     assert(new RegExp(`^Giữ .+ · MT${SO2} SOS \\d · ${NX}$`).test(dong), `lịch sử: ${dong}`);
+    const tach = new RegExp(/const tachChonPa = [^\n]*const m = \/(.+)\/\.exec\(x\)/.exec(ma('web/src/modules/cases/CasePanel.tsx'))![1]);
+    bang([tach.exec(dong)?.[2], tach.exec(`${dong}\n**dòng hai** · MT9 SOS 1 · x`)?.[2], tach.exec(dong.slice(0, -NX.length - 3))], [NX, `${NX}\n**dòng hai** · MT9 SOS 1 · x`, null], 'web tách nhận xét khỏi dòng lịch sử');
     goi(HEAD, () => sosAuto.hoanTacXacNhanPa(HEAD, q.id));
     const k = khacDb(truoc, caDb()); assert(!k, `Hoàn tác còn khác:\n${k}`);
     goi(HEAD, () => sosAuto.giuPaGv(HEAD, q.id, {}));
@@ -419,11 +421,35 @@ export async function runPrDot42a1Tests(t: any) {
   });
   check('42a1-6c · web: khung xác nhận chỉ khi cùng loại và chưa bấm "Đổi phương án"; hai ô chữ là nháp riêng', () => {
     const w = ma('web/src/modules/yThuc/CaseSosControls.tsx');
-    assert(/const cungLoai = !!cp && !cp\.canHead && !doiPa;/.test(w) && w.includes('{cp && !cp.canHead && <SosMoi ') && w.includes('{cp && o && !cungLoai && <KhoiChonPa ') && w.includes('useNhap(`nhan-xet-ky:${pa.id}`'), 'khung xác nhận PA cùng loại');
+    assert(ma('web/src/modules/yThuc/KhoiChonPa.tsx').includes('!!iv.chonPa && !iv.chonPa.canHead') && w.includes('const cungLoai = chiXacNhanPa(pa) && !doiPa;') && w.includes('{cp && chiXacNhanPa(pa) && <SosMoi ')
+      && w.includes('{cp && o && !cungLoai && <KhoiChonPa ') && w.includes('useNhap(`nhan-xet-ky:${pa.id}`'), 'khung xác nhận PA cùng loại');
+    assert(w.includes("<OMau mau={MAU_KET_QUA_PA} soan={t('Nhận xét kỳ này')}") && w.includes('gonMau(nxKy, MAU_KET_QUA_PA)') && !w.includes('value={nxKy} readOnly={busy} onChange={(e)'), 'nhận xét kỳ này: cùng ô soạn với Kết quả PA, nhãn chưa viết gì không gửi');
   });
   check('42a1-6d · web: Case đổi thì tuyến SOS đang mở tải lại; vào Case có PA cùng loại thì khung "SOS mới" mở sẵn, không lặp quy chế', () => {
     assert(ma('web/src/lib/api.ts').includes("if (prefix === '/cases') invalidate('/tuyen/phoi_hop', luc);"), 'lưu Case phải làm mới tuyến SOS');
     const w = ma('web/src/modules/cases/CasePanel.tsx');
     assert(w.includes("dichMo ? null : paCungLoai;") && w.includes('(!dichMo && paCungLoai != null)') && w.includes('paChon.id === paCungLoai ? 1 : undefined'), 'khung SOS mới mở sẵn, mục Case gập');
+  });
+  check('42a1-6e · web (khung v75): khung "SOS mới" trên mục Case, PA chờ đó không lặp ở danh sách; Tuyến ngay sau Kết luận, trước Bình luận', () => {
+    const w = ma('web/src/modules/cases/CasePanel.tsx'), n = ma('web/src/modules/students/NganCase.tsx');
+    const thuTu = ['{paSos && the(paSos, true)}', '<div className="cs-mach">', '{ketLuan}', '{tuyen && ', '<BinhLuanViec loai="case"'].map((x) => w.indexOf(x));
+    assert(thuTu.every((x, i) => x > (thuTu[i - 1] ?? 0)), `thứ tự: ${thuTu}`);
+    assert(w.includes('!(x.id === paSos?.id && x.awaitingConfirmation)'), 'PA chờ còn lặp ở danh sách');
+    assert(/tuyen=\{tuyenCase\.data && <MoCaseTaiCho\.Provider [^\n]*<KhoiTuyen /.test(n) && n.match(/<KhoiTuyen /g)!.length === 1, 'Tuyến vẽ một lần, trong thân Case');
+  });
+  check('42a1-6f · web: PA cùng loại ghi "Xác nhận PA" ở thẻ kỹ năng, dòng Tuyến, nhãn PA; khác loại vẫn "Chọn PA"; trạng thái máy chủ không đổi', () => {
+    const w = ma('web/src/modules/cases/CasePanel.tsx'), k = ma('web/src/modules/congViec/KhoiCasePa.tsx');
+    bang(sc.CHU_TT_CASE.cho_chon, 'Chờ chọn PA', 'máy chủ');
+    const cung = new Function('cacPa', `return ${/export const cungLoaiPa = \(cacPa[^)]*\): boolean => (.+);/.exec(k)![1]}`) as (x: object[]) => boolean;
+    bang([[{ loai: 'tutor', cho: false }, { loai: 'tutor', cho: true }], [{ loai: 'self_study', cho: false }, { loai: 'tutor', cho: true }], [{ loai: 'tutor', cho: true }], [{ loai: 'tutor', cho: false }, { loai: 'tutor', cho: false }], []].map(cung), [true, false, false, false, false], 'cùng loại');
+    assert(k.includes("k === 'cho_chon' && chiXacNhan ? 'xac_nhan' : k") && ma('web/src/modules/yThuc/KhoiTuyen.tsx').includes('chuTtCase(c.trangThai, cungLoaiPa(c.cacPa))') && ma('web/src/modules/students/NganCase.tsx').includes('chuTtCase(c.trangThai, c.id === data.id ? '), 'thẻ kỹ năng, dòng Tuyến');
+    assert(w.includes("iv.chonPa?.canHead ? t('Chọn PA') : t('Xác nhận PA')") && w.includes("(chiXacNhanPa(iv) ? t('Xác nhận PA') : t('Chờ chọn PA'))"), 'nhãn PA');
+  });
+  check('42a1-6g · web: "Việc này" chỉ cho trình đọc màn hình; tên bước họp ở Chọn bước, Đổi bước ghi gọn "Meeting CX / GĐCN"', () => {
+    const w = ma('web/src/modules/yThuc/KhoiTuyen.tsx'), c = ma('web/src/modules/yThuc/KhoiChonBuoc.tsx');
+    bang([w.split(`<span className="sr-only"> {t('Việc này')}</span>`).length - 1, (w.match(/t\('Việc này'\)/g) ?? []).length], [2, 2], 'Việc này');
+    const dau = new RegExp(/\(\/(\^Meeting .+?)\/\.test\(ten\)/.exec(c)![1]);
+    for (const x of ['cx_meeting_student', 'cx_meeting_family'] as const) assert(dau.test(d.NHAN_VIEC_GOC[x]), `tên gốc ${x}: ${d.NHAN_VIEC_GOC[x]}`);
+    bang((c.match(/ten: tenBuoc\(b\.ten\)/g) ?? []).length, 2, 'hai khung cùng một tên');
   });
 }

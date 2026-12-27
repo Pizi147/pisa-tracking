@@ -1004,6 +1004,9 @@
   .tt-pa::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--cham, var(--text-faint)); }
   /* CV-3 (mockup v30 d4–d6, N106): Case MỘT MẠCH — ① Case → ② Phương án · n → ③ Kết luận. Vòng chặng bên trái (số · ✓ đã xong · nét đứt chưa tới), đường nối dọc;
      dải điểm, ô Nguyên nhân / Bối cảnh, nhãn Mô tả trên ô. Token sẵn có (accent · ok · cs-bad), không màu mới. */
+  /* Đợt 42a (khung v75 `a-noi`): "SOS mới" đứng riêng trên mục Case. */
+  .khung-sos { margin-top: 16px; padding: 0 18px 18px; border: 1px solid var(--line-strong); border-radius: var(--bo-10); }
+  .khung-sos > p { border-top: 0; padding-top: 16px; }
   .cs-mach { counter-reset: buoc; }
   .cs-mach > .muc.cs-buoc { counter-increment: buoc; position: relative; padding: 18px 0 4px 40px; margin-top: 0; border-top: 0; }
   .cs-mach > .muc.cs-buoc + .muc.cs-buoc { margin-top: 0; border-top: 0; }
@@ -3821,7 +3824,6 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 .tb.nay:is(.xong, .bo, .tam) .tb-dau::after { display: none; }
 .tb.nay .tb-ten { font-weight: 700; }
 .tb.nay .tb-ct { color: var(--text); font-weight: 600; }
-.chip-nay { display: inline-flex; align-items: center; height: 20px; margin-left: 8px; padding: 0 7px; border-radius: 4px; background: var(--accent); color: var(--bg); font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; vertical-align: 1px; }
 .tb .ban { color: var(--text); font-weight: 600; }
 .tb.cho .tb-ten, .tb.cho .tb-ng { color: var(--text-faint); font-weight: 500; }
 .tb.cho .tb-ngay { color: var(--text-faint); font-weight: 400; }

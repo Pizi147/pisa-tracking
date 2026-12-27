@@ -20,6 +20,8 @@ type DsChon = { updatedAt: string | null; buoc: BuocChon[]; kyNang: KyNangChon[]
 /** Một dòng có ô tích: bước phối hợp (`b:{kind}`; Đổi bước: `b:{id}`) hoặc kỹ năng (`k:{caseId}`). */
 type Muc = { khoa: string; ten: string; tichSan: boolean; /** Bỏ mà không cần lý do. */ mienLyDo: boolean };
 
+/** Đợt 42a (khung v75 màn 5): tên bước ở khung chọn, "Meeting CX/GĐCN (sau Mock) · HV" xuống hai dòng nên ghi gọn. */
+const tenBuoc = (ten: string): string => (/^Meeting CX\/GĐCN \(sau Mock\)/.test(ten) ? t('Meeting CX / GĐCN') : dich(ten));
 /** Nháp ô tích và lý do bỏ — chung cho Chọn bước và Đổi bước. */
 function useNhapTich(muc: Muc[], bat: boolean) {
   const [tich, setTich] = useState<Record<string, boolean>>({});
@@ -49,7 +51,7 @@ export function useChonBuoc(id: number | null) {
   const [dang, setDang] = useState(false);
   const toast = useToast();
   const buoc = data?.buoc ?? [], kyNang = data?.kyNang ?? [];
-  const mucBuoc = (b: BuocChon): Muc => ({ khoa: `b:${b.kind}`, ten: dich(b.ten), tichSan: b.tich, mienLyDo: b.thiGan });
+  const mucBuoc = (b: BuocChon): Muc => ({ khoa: `b:${b.kind}`, ten: tenBuoc(b.ten), tichSan: b.tich, mienLyDo: b.thiGan });
   const mucKn = (k: KyNangChon): Muc => ({ khoa: `k:${k.caseId}`, ten: k.ten, tichSan: true, mienLyDo: false });
   const coO = kyNang.filter((k) => k.coO), muc = [...buoc.map(mucBuoc), ...coO.map(mucKn)];
   const n = useNhapTich(muc, !!id), { con, chuCua } = n;
@@ -146,7 +148,7 @@ export function useDoiBuoc(tuyen: Tuyen | null) {
   const [dang, setDang] = useState(false);
   const toast = useToast();
   const ds = tuyen?.doiBuoc ?? [], bo = tuyen?.kyNangBo ?? [], cases = tuyen?.cha?.cases ?? [];
-  const mucBuoc = (b: BuocDoi): Muc => ({ khoa: `b:${b.id}`, ten: dich(b.ten), tichSan: b.trangThai === 'mo', mienLyDo: b.trangThai !== 'mo' });
+  const mucBuoc = (b: BuocDoi): Muc => ({ khoa: `b:${b.id}`, ten: tenBuoc(b.ten), tichSan: b.trangThai === 'mo', mienLyDo: b.trangThai !== 'mo' });
   const mucKn = (k: { caseId: number; ten: string }): Muc => ({ khoa: `k:${k.caseId}`, ten: k.ten, tichSan: false, mienLyDo: true });
   const coO = ds.filter((b) => b.sua), knO = bo.filter((k) => k.khoiPhuc), dangMo = !!tuyen?.doiBuoc && mo === tuyen.khoa;
   const n = useNhapTich([...coO.map(mucBuoc), ...knO.map(mucKn)], dangMo), { con } = n;

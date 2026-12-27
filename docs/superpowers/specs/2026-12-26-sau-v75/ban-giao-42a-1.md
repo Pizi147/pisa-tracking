@@ -84,17 +84,22 @@ Mọi phép trên chạy trên mã cuối cùng của máy chủ. Chưa chạy: 
 Máy kiểm `kiem.mjs --tu 1280 --bo 63,19`: 24 "phải sửa", không cái nào do phần này: dấu ⚠ dùng cả app, viền focus nằm ở `index.css`, hai chỗ ở `KhoiGiaoViec.tsx` có từ trước.
 
 ## [XM]
-1. Dòng và chip Case ghi "Chờ chọn PA" cả khi chỉ cần bấm Xác nhận (khung ghi "Xác nhận PA"). Giữ bộ chữ sẵn có N331. Muốn đổi thì đổi cả ở Công việc.
-2. Dòng "TVV trao đổi với PH" cộng nhãn "Việc này" xuống hai dòng ở panel của TVV, có từ trước. Khung không có nhãn này.
+1. Trong Case, Tuyến đã ghi "Xác nhận PA" khi chỉ cần xác nhận. **Dòng ở danh sách Công việc và tiêu đề panel nhiều HV vẫn ghi "Chọn PA"**: chữ do máy chủ sinh, dính cách gộp nhóm.
+2. (Xong ở lượt sửa hình: "Việc này" chỉ còn cho trình đọc màn hình.)
 3. Khung cho bỏ kỹ năng chưa có PA ngay ở "Đổi bước". Làm theo PTA chốt câu ④: không, dùng "Không cần theo dõi" ở Case.
-4. "Nhận xét kỳ này" là ô chữ thường; khung là ô soạn có nhãn "Tiến bộ", "Vấn đề tồn đọng".
+4. "Nhận xét kỳ này" dùng ô soạn của Kết quả PA (39b); ô đó không có nút tệp, khung có.
 5. Khối Case ở việc của TVV: khung vẽ bảng mở sẵn có nội dung PA; phiếu bảo giữ khối cũ.
 6. Bước bị bỏ vì thi thật gần: BPXL cũng chỉ thấy "Đã bỏ", không thấy "Thi thật trong 21 ngày".
+7. Người chỉ xem Case không có khung "SOS mới"; PA chờ vẫn là một thẻ ở danh sách, ghi "Xác nhận PA".
+
+## Còn hỏng, chưa sửa (ngoài phần giao diện được giao)
+- `suaLoiNong` N1 (11) đỏ: thiếu nhãn nhật ký cho `sos_coordination.doi_buoc_hoan_tac` (Hoàn tác Đổi bước, thêm ở phần này). Thêm nhãn ở `shared/domain/nhatKy.ts` cạnh dòng 107 và bản Anh của nhãn đó. Chưa thêm thì Nhật ký ghi "Thao tác hệ thống" và lượt kiểm đầy đủ sẽ đỏ.
+- Có từ trước: làm Case mở từ việc chính SOS thì dòng "Phối hợp SOS" bên trái hiện "✓ Xong" sai tới khi tải lại trang. Chỗ: `PanelViec.tsx` khoảng dòng 147, `onChanged` gọi `onDaLam()` cả khi đang mở Case khác.
 
 ## Để bấm thử cuối
 1. GVCN: tuyến SOS › ⋯ › Đổi bước, bỏ một bước và lấy lại một bước, Gửi Head duyệt, Head **từ chối** một bước ở trang Duyệt rồi xem lại tuyến.
 2. Hai người mở cùng một tuyến, một người đổi trước: người sau lưu phải gặp "Tuyến vừa đổi", chữ lý do còn.
 3. GV bộ môn: MT mới vẫn SOS, quy chế **khác** loại: vẫn ba ô và thẻ Head.
-4. Panel nhiều HV ở Công việc: khung "SOS mới" trong từng HV.
+4. Panel nhiều HV ở Công việc: khung "SOS mới" trong từng HV, có "Đổi phương án" và ⋯ (đã bấm với 2 HV trên bản mẫu).
 5. Mở Case từ Hồ sơ HV, từ chuông, từ trang Test: có thanh Phối hợp và Tuyến.
-6. Giao diện sáng và bản tiếng Anh của khung Đổi bước, khung SOS mới (mới chụp bản tối, tiếng Việt).
+6. Bản tiếng Anh: chữ trạng thái dài ("Awaiting PA confirmation") xuống hai dòng ở thẻ kỹ năng và Tuyến.

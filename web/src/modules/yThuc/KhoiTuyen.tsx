@@ -12,7 +12,7 @@ import type { BuocTuyen, CaseLuot, TrangThaiBuoc, Tuyen } from './kieu.ts';
 import type { EmTuyen } from './moBuocChung.ts';
 import { moDuocBuoc, type XemCon } from './viecCuaBuoc.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
-import { MoCaseTaiCho, chuTtCase } from '../congViec/KhoiCasePa.tsx';
+import { MoCaseTaiCho, chuTtCase, cungLoaiPa } from '../congViec/KhoiCasePa.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
@@ -193,7 +193,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, ca
       <li key={b.khoa} className={`tb ${choBo ? 'bo' : LOP[b.trangThai]}${con ? ' con' : ''}${b.cha && (trongDai(b) || laCon.has(b.cha)) ? ' chau' : ''}${nay(b) ? ' nay' : ''}`} aria-current={nay(b) ? 'step' : undefined} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
         <Dau tt={choBo ? 'bo' : b.trangThai} />
         <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !khop.has(b.khoa) && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, gio: b.gio, ten: tenB, nguoi: b.nguoi }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = dich(tenDu ? tenB : b.chiTiet ? [tenChinh, ...tenPhu.filter((x) => !trongTieuDe.has(x))].join(' · ') : tenChinh); return f
-          ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenBan })}>{ten}</button> : ten; })()}{nay(b) && <span className="chip-nay">{t('Việc này')}</span>}</span>
+          ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenBan })}>{ten}</button> : ten; })()}{nay(b) && <span className="sr-only"> {t('Việc này')}</span>}</span>
         {/* PR nhỏ (mockup v41 a7, PTA rà PR-28): người TRƯỚC chi tiết ("0/3 việc con xong"). */}
         <span className="tb-ng">{nguoi}</span>
         <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
@@ -222,7 +222,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, ca
         <span className="phai">
           <span className="tien">{chon ? chon.tien : laSos ? tienSos(tuyen) : <>{t('Xong')} <b>{tuyen.xong}/{tuyen.tong}</b></>}</span>
           <NutLuat label={t('Về tuyến')} phai>
-            <p className="m-0">{t('Xong ✓ · đang làm ◉ · chưa tới lượt ○ · đã bỏ × · tạm dừng ⏸. "Việc này" = việc bạn đang mở.')}</p>
+            <p className="m-0">{t('Xong ✓ · đang làm ◉ · chưa tới lượt ○ · đã bỏ × · tạm dừng ⏸. Dòng tô nền = việc bạn đang mở.')}</p>
             <p className="m-0">{t('Bấm một bước đã xong để xem nội dung, nếu bạn được xem phần đó.')}</p>
           </NutLuat>
         </span>
@@ -241,10 +241,10 @@ export function DongCase({ c, nay = false }: { c: CaseLuot; nay?: boolean }) {
   const toi = useSession().session?.user?.id;
   const moCase = useContext(MoCaseTaiCho);
   const kn = tenMon(null, c.kyNang), xong = c.trangThai === 'xong' || c.tiepMt != null, han = xong ? null : c.viecTiep?.han ?? null;
-  const muc = han && homNay ? mucHan(han, homNay, null, gioNay) : 'xa', ng = c.nguoiGiuId != null && c.nguoiGiuId === toi ? t('Bạn') : c.nguoiGiu, ct = c.tiepMt != null ? t('Tiếp ở {mt}', { mt: `MT${c.tiepMt}` }) : chuTtCase(c.trangThai);
+  const muc = han && homNay ? mucHan(han, homNay, null, gioNay) : 'xa', ng = c.nguoiGiuId != null && c.nguoiGiuId === toi ? t('Bạn') : c.nguoiGiu, ct = c.tiepMt != null ? t('Tiếp ở {mt}', { mt: `MT${c.tiepMt}` }) : chuTtCase(c.trangThai, cungLoaiPa(c.cacPa));
   const ngayVe = han && <>{muc === 'qua' && <DauQuaHan />}<span className="sr-only">{t('hạn')} </span>{ngay(han)}</>, mau = muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : '';
   return <li className={`tb con ${xong ? 'xong' : 'dang'}${nay ? ' nay' : ''}`} aria-current={nay ? 'step' : undefined}><Dau tt={xong ? 'xong' : 'dang'} />
-    <span className="tb-ten">{moCase && !nay ? <button type="button" className="tb-lk" onClick={() => moCase(c.id)} aria-label={t('Mở Case {kn} ›', { kn })}>{kn}</button> : kn}{nay && <span className="chip-nay">{t('Việc này')}</span>}</span>
+    <span className="tb-ten">{moCase && !nay ? <button type="button" className="tb-lk" onClick={() => moCase(c.id)} aria-label={t('Mở Case {kn} ›', { kn })}>{kn}</button> : kn}{nay && <span className="sr-only"> {t('Việc này')}</span>}</span>
     <span className="tb-ng">{ng === t('Bạn') ? <span className="ban">{ng}</span> : ng}</span><span className="tb-ct">{ct}</span><span className={`tb-ngay${mau}`}>{ngayVe}</span><span />
     <span className="tb-phu2"><span className="tb-phu2-t">{[ng, ct].filter(Boolean).join(' · ')}</span>{ngayVe && <span className={`tb-ngay2${mau}`}>{ngayVe}</span>}</span></li>;
 }

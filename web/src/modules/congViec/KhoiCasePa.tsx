@@ -14,17 +14,22 @@ const KHOA_GAP = 'pisa-cpa-gap';
 export const MoCaseTaiCho = createContext<((caseId: number) => void) | null>(null);
 
 /* N131 ④: MỘT bộ chữ trạng thái Case / PA. Dấu nhìn kèm chữ: vòng nét đứt = chờ · chấm đặc = đang chạy · ✓ = xong. */
-const TT: Record<CaseLuot['trangThai'], { chu: () => string; dau: 'cho' | 'dang' | 'xong' }> = {
+type Tt = CaseLuot['trangThai'] | 'xac_nhan';
+const TT: Record<Tt, { chu: () => string; dau: 'cho' | 'dang' | 'xong' }> = {
   cho_mo_ta: { chu: () => t('Chờ mô tả Case'), dau: 'cho' },
   cho_pa: { chu: () => t('Chờ PA'), dau: 'cho' },   // Đợt 6 (N317 ①): có nguyên nhân / mô tả, chưa có PA
   cho_xac_nhan: { chu: () => t('Chờ xác nhận PA'), dau: 'cho' },
   cho_chon: { chu: () => t('Chờ chọn PA'), dau: 'cho' },   // N331: MT mới còn SOS, PA cũ còn chạy
+  xac_nhan: { chu: () => t('Xác nhận PA'), dau: 'cho' },   // Đợt 42a: `cho_chon` mà PA chờ cùng loại PA đang chạy — chỉ là chữ hiện, máy chủ không có trạng thái này
   dang: { chu: () => t('Đang chạy'), dau: 'dang' },
   cho_ket: { chu: () => t('Chờ kết quả cuối'), dau: 'cho' },   // Đợt 42a: mọi PA xong, Case còn mở
   xong: { chu: () => t('Xong'), dau: 'xong' },
 };
-/** XM #2660 (e2): chữ trạng thái Case một bộ (N131 ④) — hàng chip kỹ năng ở panel Case dùng chung. */
-export const chuTtCase = (k: CaseLuot['trangThai']) => TT[k].chu();
+/** Đợt 42a (khung v75 màn 5): PA chờ cùng loại một PA đang chạy của Case → chỉ cần xác nhận (cùng luật `chiXacNhanPa`). */
+export const cungLoaiPa = (cacPa: CaseLuot['cacPa'] = []): boolean => cacPa.some((x) => x.cho && cacPa.some((y) => !y.cho && y.loai === x.loai));
+/** XM #2660 (e2): chữ trạng thái Case một bộ (N131 ④) — thẻ kỹ năng ở panel Case và dòng Case trong Tuyến. */
+export const chuTtCase = (k: CaseLuot['trangThai'], chiXacNhan = false) => TT[k === 'cho_chon' && chiXacNhan ? 'xac_nhan' : k].chu();
+const ttHien = (c: CaseLuot): Tt => (c.trangThai === 'cho_chon' && cungLoaiPa(c.cacPa) ? 'xac_nhan' : c.trangThai);
 
 /**
  * E1 (mockup v33 e1, thiết kế E · N91 · N95 · N103): khối "Case & phương án" trong panel việc chính SOS — mỗi kỹ năng một dòng: kỹ năng + điểm thiếu · nguyên nhân · PA ·
@@ -39,13 +44,13 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
   const doiKhoi = () => { const v = !moKhoi; setMoKhoi(v); if (gapSan) return; try { if (v) localStorage.removeItem(KHOA_GAP); else localStorage.setItem(KHOA_GAP, '1'); } catch { /* không lưu được: lần sau mở */ } };
   if (!cases.length) return null;
   return (
-    <KhungCasePa tt={cases.map((c) => c.trangThai)} nhanLuot={nhanLuot} mo={moKhoi} onDoi={doiKhoi}>
+    <KhungCasePa tt={cases.map(ttHien)} nhanLuot={nhanLuot} mo={moKhoi} onDoi={doiKhoi}>
       {moKhoi && <>
       <div className="cpa-cot" aria-hidden><span>{t('Kỹ năng')}</span><span>{t('Nguyên nhân')}</span><span>{t('Phương án')}</span><span>{t('Người giữ')}</span><span>{t('Trạng thái')}</span><span>{t('Hạn')}</span><span /></div>
       {cases.map((c) => {
         const bung = mo === c.id;
         const thieu = c.band != null && c.kyVong != null && c.band < c.kyVong ? c.kyVong - c.band : null;
-        const tt = TT[c.trangThai];
+        const tt = TT[ttHien(c)];
         const dangCho = c.trangThai === 'cho_chon' || c.trangThai === 'cho_xac_nhan';
         const dsPa = (dayDu: boolean) => c.cacPa.map((x, i) => {
           const cho = x.cho && dangCho && c.cacPa.length > 1;   // PA chờ: dòng gọn chữ nhạt (cột Trạng thái đã ghi), bung ra thì ghi "chờ"
@@ -94,9 +99,9 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
 }
 
 /** Khung + thanh gập "Case & phương án · n kỹ năng · tóm tắt trạng thái" — khối trên và Case của từng HV trong việc nhóm (N323) dùng chung. */
-export function KhungCasePa({ tt, nhanLuot = null, mo, onDoi, children }: { tt: CaseLuot['trangThai'][]; nhanLuot?: string | null; mo: boolean; onDoi: () => void; children: ReactNode }) {
-  const dem = (k: CaseLuot['trangThai']) => tt.filter((x) => x === k).length;
-  const tom = (['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'cho_chon', 'dang', 'cho_ket', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
+export function KhungCasePa({ tt, nhanLuot = null, mo, onDoi, children }: { tt: Tt[]; nhanLuot?: string | null; mo: boolean; onDoi: () => void; children: ReactNode }) {
+  const dem = (k: Tt) => tt.filter((x) => x === k).length;
+  const tom = (['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'xac_nhan', 'cho_chon', 'dang', 'cho_ket', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
   return (
     <div className="cpa-bo"><section className={`cpa ${mo ? '' : 'gap'}`} aria-label={t('Case và phương án')}>
       <button type="button" className="cpa-dau" aria-expanded={mo} onClick={onDoi}>
