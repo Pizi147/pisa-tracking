@@ -475,6 +475,47 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     }
   }));
 
+  /* PTA rà PR 3629: `kyMoiKhiDoiLop` chạy sau từng tính lại hạn của người nhận theo ngày lùi — kỳ 2 tuần không lộ, kỳ 4 tuần thì B nhận PA đã quá hạn. */
+  const hanSvc: any = await import('../../../shared/domain/hanMacDinh.ts');
+  const chSvc: any = await import('../platform/cauHinh.ts');
+  const bonTuan = (fn: () => void) => () => {
+    try {
+      thu(() => {
+        conn.exec(`DELETE FROM cau_hinh_phien_ban WHERE loai = 'han_mac_dinh'`);
+        /* Ba bản hạn như DB thật; 17:00 UTC hôm trước = 00:00 giờ VN ngày hiệu lực. */
+        for (const [luc, kyTuan] of [['2026-12-22', 2], ['2026-12-26', 4]] as const) conn.prepare(`INSERT INTO cau_hinh_phien_ban (loai, du_lieu, tao_luc) VALUES ('han_mac_dinh', ?, ?)`)
+          .run(JSON.stringify({ ...hanSvc.HAN_MAC_DINH_GOC, ghi_kq_pa: { kyTuan, thu: 5 } }), `${luc}T17:00:00.000Z`);
+        chSvc.xoaNhoHan(); fn();
+      })();
+    } finally { chSvc.xoaNhoHan(); xoaNho(); }
+  };
+  /** HV có PA bắt đầu 28/12/26, hạn kỳ đang chạy `han`. */
+  const hv4 = (lopId: number, han: string, ma?: string) => {
+    const x = hv(lopId, ma);
+    conn.prepare('UPDATE case_interventions SET started_date = ?, action_due = ? WHERE id = ?').run('2026-12-28', han, x.pa); xoaNho();
+    return x;
+  };
+  check('43b-2t · PA kỳ 4 tuần, chuyển một HV lùi ngày: hạn của B đếm từ hôm nay, không từ ngày lùi; Case ở nguyên GV vẫn đếm từ ngày vào lớp', bonTuan(() => {
+    for (const [nay, tu, han, mong] of [['2027-02-24', '2027-01-20', '2027-02-25', '2027-03-25'], ['2027-01-20', '2027-01-11', '2027-01-28', '2027-02-18']] as const) for (const den of nay === '2027-01-20' ? [B, A] : [B]) {
+      ngay(nay);
+      const X = lop(W(A)), Y = lop(W(den)), x = hv4(X, han);
+      hocVien.transferStudent(QL, x.sid, Y, tu, 'Phép kiểm 43b', { note: 'Phép kiểm 43b' }); xoaNho();
+      assert(cs(x.cid).u === den && paCua(x.pa).h === (den === B ? mong : '2027-02-11'), `${nay}, chuyển từ ${tu}, ${den === B ? 'sang B' : 'ở nguyên A'}: ${JSON.stringify([cs(x.cid), paCua(x.pa)])}`);
+    }
+  }));
+  check('43b-2t2 · PA kỳ 4 tuần, lệnh hẹn thi hành trễ (một HV, cả lớp cuối khoá): hạn của B đếm từ hôm thi hành', bonTuan(() => {
+    for (const kieu of ['một HV', 'cả lớp'] as const) {
+      ngay('2027-01-20');
+      const ma = kieu === 'cả lớp' ? 'BE' : undefined, X = lop(W(A), ma), Y = lop(W(B), ma), x = hv4(X, '2027-02-25', ma), n = '2027-01-25';
+      hv(X, ma); hv(Y, ma);
+      const enr = llt.lopHienTaiCua(x.sid);
+      const { boiCanh, huong } = ma ? { boiCanh: 'cuoi-khoa', huong: 'hoc_lai' } : llt.huongChuyenMotEm(enr, llt.lopDichHopLe(Y, enr.class_id), n, llt.tuCuoiKhoaCua(enr, n, undefined));
+      lenh.raLenh(QL, { lopNguonId: X, boiCanh, tuanChung: n, dongs: [lenh.dongTuBody({ studentId: x.sid, huong, toClassId: Y, lyDo: 'Phép kiểm 43b', mucTieu: 6, tuan: n })] });
+      ngay('2027-02-10'); lenh.quetLenhDenHan(); xoaNho();
+      assert(cs(x.cid).u === B && paCua(x.pa).h === '2027-03-11', `${kieu}: ${JSON.stringify([cs(x.cid), paCua(x.pa), get('SELECT trang_thai, loi FROM lenh_chuyen_lop WHERE student_id = ?', x.sid)])}`);
+    }
+  }));
+
   /* ------------------------------------------------------------------ Việc 5 · Case ghi nhận từ ai, kỳ lúc chuyển, chờ phân công GV */
   const xem = (cid: number, u = QL.userId) => { xoaNho(); const r: any = cases.caseDetail(u === QL.userId ? QL : loadPrincipal(u), cid); xoaNho(); return { bg: r.banGiao, tu: r.nhanTu, ky: r.kyChuyen, mon: r.choGvMon, sua: r.viewer.canEdit }; };
   const tenCua = (u: number) => get('SELECT full_name n FROM users WHERE id = ?', u).n as string;
