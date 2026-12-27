@@ -133,6 +133,8 @@ export function ganChuCaseThieu(o: {
   ngay?: string;
   /** Đợt 24d: cộng vào đây Case mỗi người vừa đứng tên (không tính Case tạm) — tin nhận lớp (`baoNhanLop`). */
   nhan?: NhanViec;
+  /** 43b: Case → người nhận chọn tay lúc chuyển lớp — Case sang thẳng người đó, không qua GV lớp mới. */
+  nguoiNhan?: Record<number, number> | null;
 }): number {
   const conn = db();
   /* Em đang học (không Tạm dừng / Lưu trữ), Case không tạm (Case tạm chưa là việc — OV-13a). `studentIds`: chỉ các em vừa xếp / chuyển lớp.
@@ -236,9 +238,11 @@ export function chuCaseTamTheoLop(o: { classId?: number; studentIds?: readonly n
  * một câu phân công mỗi lớp đích chỉ khi có Case có chủ (thường một). Không trả số (rà #2683: Case chỉ giữ không đổi chủ — không nơi gọi nào dùng số).
  */
 function doiChuTheoLopMoi(rows: { id: number; topic: string | null; goc_programme_code: string | null; owner_user_id: number; full_name: string | null;
-  con_day: number; moi_mon: number | null; moi_cn: number | null; cho: string | null; chu_con_vai: number; chon_con: number | null }[], o: { actorId: number | null; luc: string; ngay?: string }): void {
+  con_day: number; moi_mon: number | null; moi_cn: number | null; cho: string | null; treo: number; chu_con_vai: number; chon_con: number | null }[], o: { actorId: number | null; luc: string; ngay?: string; nguoiNhan?: Record<number, number> | null }): void {
   const homNay = o.ngay ?? demoToday();   // ngày chuyển (PTA rà #2475), không có → hôm nay
-  /* N140 (chủ SP 06/12, sửa N83): Case GIỮ ở GV cũ tới hết kỳ cuối (`henChuyenCase`); Case không còn gì của GV cũ thả ngay về chủ theo lớp mới (`giuVaTha`). */
+  /* 43b (thay N140): Case sang chủ theo lớp mới đúng ngày chuyển (`thang`); lớp chưa ai nhận → ở GV cũ tới khi lớp có người. Case treo từ trước 43b mà HV vẫn ở lớp đó
+     (`treo`: Tạm dừng rồi quay lại) chạy nốt luật cũ (N325). */
+  const thang = (r: (typeof rows)[number]) => (r.treo ? {} : { thang: 1 as const });
   const moi = (r: (typeof rows)[number]) => r.moi_mon ?? r.moi_cn;
   /* HV hai ghi danh: một lớp có người là đủ, không tính "lớp chưa có GV" của lớp kia. */
   const coNguoi = new Set(rows.filter((r) => r.con_day || moi(r) != null).map((r) => r.id));
@@ -247,9 +251,9 @@ function doiChuTheoLopMoi(rows: { id: number; topic: string | null; goc_programm
   /* Đợt 34: đổi lớp lúc Case đang chờ bàn giao → người hẹn trước không dạy lớp đang học thì bỏ, chọn theo lớp đang học; chủ lại dạy lớp đang học
      (hoặc là GVCN mà lớp không có GV môn của Case) → người nhận = chủ = bỏ dòng giữ. */
   const ve = rows.filter((r) => r.cho && (moi(r) === r.owner_user_id || (r.con_day && r.chu_con_vai)) && !ds.some((x) => x.id === r.id));
-  giuVaTha([...ds.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay, nguoiMoi: r.chon_con })),
-    ...ve.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay, nguoiMoi: r.owner_user_id })),
-    ...chua.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay, nguoiMoi: null }))], o.actorId, o.luc);
+  giuVaTha([...ds.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay, nguoiMoi: o.nguoiNhan?.[r.id] ?? r.chon_con, ...thang(r) })),
+    ...ve.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay, nguoiMoi: r.owner_user_id, ...thang(r) })),
+    ...chua.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay, nguoiMoi: o.nguoiNhan?.[r.id] ?? null, ...thang(r) }))], o.actorId, o.luc);
   goChuongNhanCu([...chua, ...[...ds, ...ve].filter((r) => r.cho === 'cho_nhan')].map((r) => r.id));
 }
 
@@ -266,6 +270,7 @@ const CHU_THEO_LOP_SQL = `EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.cl
     ${MOI_MON_SQL} AS moi_mon,
     (SELECT t.user_id FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.is_core = 1 AND ${CON_VAI_LOP_SQL} ORDER BY t.id LIMIT 1) AS moi_cn,
     (SELECT h.loai FROM viec_han_lan h WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.viec_id = sc.id) AS cho,
+    EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.viec_id = sc.id AND h.mac_dinh = 0 AND h.ngay >= substr(cur.started_at, 1, 10)) AS treo,
     EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.user_id = sc.owner_user_id AND ${CON_VAI_LOP_SQL}) AS chu_con_vai,
     (SELECT h.nguoi_moi FROM viec_han_lan h JOIN teacher_assignments t ON t.user_id = h.nguoi_moi AND t.class_id = cur.class_id AND t.status = 'active' AND ${CON_VAI_LOP_SQL}
       WHERE h.loai = 'cho_chuyen' AND h.viec_id = sc.id AND (${O_CUA_HANG_MUC_SQL('t.skill', 'sc.category')} OR ${MOI_MON_SQL} IS NULL
@@ -441,8 +446,12 @@ export function caseThieuChuLop(classId: number): number[] {
  * mà chưa có chủ hoặc chủ là một trong `nguoiCu`, và PA `planned | started` của các GV đó. Dòng đủ cột (`rowid AS __r, *`) để chụp `ghi_dao` không đọc lại;
  * `__cid` = lớp, `__cat` = hạng mục Case của PA (bỏ khi chụp — `bo`). Cùng điều kiện lớp / em đang học với các câu từng lớp.
  */
-export type ViecLop = { cases: any[]; pas: any[]; /** N140: Case GV cũ đã xong kỳ cuối với mốc `xongMoc` — tính MỘT lần cho cả lô (`kyCuoiXong`). */ xong?: ReadonlySet<number>; xongMoc?: string;
-  /** PR-08 (B3-01): Case đang giữ / chờ nhận mà NGƯỜI NHẬN (`__nhan`) là một trong `nguoiCu` — đổi tiếp ô đó thì người nhận theo người mới. */ giuNhan?: any[] };
+export type ViecLop = { cases: any[]; pas: any[];
+  /** PR-08 (B3-01): Case đang giữ / chờ nhận mà NGƯỜI NHẬN (`__nhan`) là một trong `nguoiCu` — đổi tiếp ô đó thì người nhận theo người mới. */ giuNhan?: any[];
+  /** 43b: Case sang thẳng đang chờ lớp HV ĐANG HỌC có người (`choGvSql`). */ cho?: any[] };
+/** 43b: Case đang chờ lớp có GV (dòng cờ sang thẳng, chưa ai nhận) — theo lớp HV đang học, không theo lớp của lượt. */
+const choGvSql = (lop: string) => `SELECT sc.rowid AS __r, sc.*, cur.class_id AS __cid, h.mac_dinh AS __co FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id ${NOI_CASE_MO}
+  AND h.loai = 'cho_chuyen' AND h.mac_dinh > 0 AND h.nguoi_moi IS NULL AND cur.class_id IN (${lop}) ORDER BY sc.id`;
 export function docViecLo(classIds: readonly number[], nguoiCu: readonly number[]): Map<number, ViecLop> {
   const conn = db();
   const kq = new Map<number, ViecLop>(classIds.map((id) => [id, { cases: [], pas: [] }]));
@@ -455,6 +464,7 @@ export function docViecLo(classIds: readonly number[], nguoiCu: readonly number[
   ).all(...classIds, ...nguoiCu) as any[]) {
     if (!da.has(`${r.id}|${r.__cid}`)) { da.add(`${r.id}|${r.__cid}`); kq.get(r.__cid)?.cases.push(r); }
   }
+  for (const r of conn.prepare(choGvSql(lop)).all(...classIds) as any[]) { const v = kq.get(r.__cid); if (v) (v.cho ??= []).push(r); }
   da.clear();
   if (nguoiCu.length) {
     for (const r of conn.prepare(
@@ -474,10 +484,11 @@ export function docViecLo(classIds: readonly number[], nguoiCu: readonly number[
   return kq;
 }
 /** Dòng đọc ở `docViecLo` → dạng `rowid AS __r, *` của bảng (bỏ cột phụ `__cid` / `__cat` / `__khong_chu`). */
-export const boCotPhu = (r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== '__cid' && k !== '__cat' && k !== '__khong_chu' && k !== '__nhan'));
+export const boCotPhu = (r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== '__cid' && k !== '__cat' && k !== '__khong_chu' && k !== '__nhan' && k !== '__co'));
 
 /**
- * Case / PA SẼ chuyển khi đổi người (KHÔNG ghi) — dùng chung cho xem trước hộp Lưu và lúc áp. Chỉ cặp có người giao + người nhận khác nhau.
+ * Case / PA SẼ chuyển khi đổi người (KHÔNG ghi) — dùng chung cho xem trước hộp Lưu và lúc áp. Chỉ cặp có người giao + người nhận khác nhau; ô vừa để trống (43b): Case của
+ * người cũ chờ người kế ở ô đó (`giu` không người nhận), PA riêng ở nguyên.
  * Case mở `owner = GV cũ` thuộc ô (`caseThuocO`; ô môn ưu tiên trước ô GVCN); PA `planned | started` GV cũ thực hiện, Case thuộc lớp + ô.
  * PTA 30/10: PA của GV cũ trên Case KHÔNG kỹ năng mà GV cũ không còn dạy lớp (không môn, không GVCN) → GVCN sau đổi (khoá `GVCN_LOP`).
  * `conDay(u)` = kỹ năng u CÒN dạy ở lớp sau đổi. Hai câu đọc cho cả lớp.
@@ -485,42 +496,48 @@ export const boCotPhu = (r: Record<string, unknown>) => Object.fromEntries(Objec
 export const GVCN_LOP = '_gvcn';
 /** Id Case / PA sẽ chuyển + người cũ đã đọc (`c{id}` / `p{id}`) — lúc áp dùng lại, không đọc lại từng dòng. */
 export type ViecChuyen = { caseIds: number[]; paIds: number[]; cu: Map<string, { u: number; caseId?: number }>;
-  /** N140 (sửa N83 / N79): Case của GV cũ GIỮ ở GV cũ tới hết kỳ cuối — lúc áp ghi "chờ chuyển" (`henChuyenCase`), thả khi xong (`banGiaoCaseCho`) cho người nhận của ô. */
-  giu?: { caseId: number; u: number; moc: string; nguoiMoi: number | null }[]; /** kỳ cuối đã tính cho cả lô (`ViecLop.xong`) */ xong?: ReadonlySet<number> };
+  /** 43b (thay N140): Case của GV cũ ở ô đổi — lúc áp đi `giuVaTha` với cờ `thang`: tới mốc là sang người nhận của ô; ô để trống thì chờ người kế. */
+  giu?: { caseId: number; u: number; moc: string; nguoiMoi: number | null; thang: 1 | 2 }[] };
+/** Ô mà người cũ thôi dạy: có người nhận, hoặc để trống. */
+export const roiO = (d: DoiO) => d.nguoiCu !== null && d.nguoiCu !== d.nguoiMoi;
 export function chonViecChuyen(classId: number, ct: string | null, doi: readonly DoiO[], conDay: (userId: number) => ReadonlySet<string>,
   gvcnSau: number | null = null,
   /** Lưu nhiều lớp: Case / PA của lớp đã đọc sẵn (`docViecLo`) — không đọc lại. */
   san?: ViecLop,
-  /** N140: mốc đổi (hiệu lực) — kỳ cuối của GV cũ là kỳ chứa ngày trước mốc (`kyCuoiXong`). */
+  /** Mốc đổi (hiệu lực). */
   moc = demoToday()): Map<string, ViecChuyen> {
-  const cap = doi.filter(laCapBanGiao);
-  const m = new Map<string, ViecChuyen>(cap.map((d) => [d.khoa, { caseIds: [], paIds: [], cu: new Map() }]));
-  if (!cap.length) return m;
-  const cu = [...new Set(cap.map((d) => d.nguoiCu!))];
+  const roi = doi.filter(roiO), cap = roi.filter(laCapBanGiao), vao = doi.filter((d) => d.nguoiMoi !== null && d.nguoiMoi !== d.nguoiCu);
+  const m = new Map<string, ViecChuyen>([...roi, ...vao].map((d) => [d.khoa, { caseIds: [], paIds: [], cu: new Map() }]));
+  if (!m.size) return m;
+  const cuRoi = [...new Set(roi.map((d) => d.nguoiCu!))], cu = [...new Set(cap.map((d) => d.nguoiCu!))];
   const ph = cu.map(() => '?').join(',');
-  const theoO = (u: number, category: string | null) => {
+  const theoO = (u: number, category: string | null, ds: readonly DoiO[] = cap) => {
     const skill = kyNangHangMuc(category);
     const hop = (d: DoiO) => d.nguoiCu === u && caseThuocO(ct, d.khoa, conDay(u), skill);
-    return cap.find((d) => d.khoa !== 'gvcn' && hop(d)) ?? cap.find((d) => d.khoa === 'gvcn' && hop(d));
+    return ds.find((d) => d.khoa !== 'gvcn' && hop(d)) ?? ds.find((d) => d.khoa === 'gvcn' && hop(d));
   };
   const conn = db();
   const da = new Set<number>();
-  const dongCase = san ? san.cases.filter((r) => cu.includes(r.owner_user_id)).map((r) => ({ id: r.id, u: r.owner_user_id, category: r.category }))
-    : conn.prepare(`SELECT sc.id, sc.owner_user_id AS u, sc.category ${CASE_MO_CUA_LOP} AND sc.owner_user_id IN (${ph}) ORDER BY sc.id`).all(classId, ...cu) as any[];
-  const giuCase = new Set<number>();
-  const ve = dongCase.flatMap((r) => { const d = !da.has(r.id) && theoO(r.u, r.category); if (!d) return []; da.add(r.id); return [{ r, d }]; });
-  /* N140 PR-A2 (K1): MỌI Case của GV cũ ở ô đổi GIỮ (`giuVaTha`) — còn việc thì tới hết kỳ cuối; không còn gì thì thả ngay sang `cho_nhan` (người nhận chọn
-     Tiếp tục / Dừng hẳn). Lưu lô: kỳ cuối đã tính MỘT lần cho cả lô (`san.xong`) — thả không tính lại. */
-  const xong = san?.xong && san.xongMoc === moc ? san.xong : undefined;
+  /* 43b: ô vừa có người → Case đang chờ lớp có GV sang người đó ngay trong lần lưu này (lượt quét chỉ còn lo vai trả lại, lớp mới tạo) — Hoàn tác lưu trả cả Case. */
+  for (const r of vao.length ? (san ? san.cho ?? [] : conn.prepare(choGvSql('?')).all(classId) as any[]) : []) {
+    const skill = kyNangHangMuc(r.category);
+    const d = !da.has(r.id) && (vao.find((x) => x.khoa !== 'gvcn' && caseThuocO(ct, x.khoa, new Set(), skill)) ?? (r.__co === 1 ? vao.find((x) => x.khoa === 'gvcn') : undefined));
+    if (!d || r.owner_user_id == null) continue;
+    da.add(r.id);
+    (m.get(d.khoa)!.giu ??= []).push({ caseId: r.id, u: r.owner_user_id, moc, nguoiMoi: d.nguoiMoi, thang: 1 });
+  }
+  const dongCase = !roi.length ? [] : san ? san.cases.filter((r) => cuRoi.includes(r.owner_user_id)).map((r) => ({ id: r.id, u: r.owner_user_id, category: r.category }))
+    : conn.prepare(`SELECT sc.id, sc.owner_user_id AS u, sc.category ${CASE_MO_CUA_LOP} AND sc.owner_user_id IN (${inHang(cuRoi)}) ORDER BY sc.id`).all(classId, ...cuRoi) as any[];
+  const giuCase = new Set<number>(da);
+  const ve = dongCase.flatMap((r) => { const d = !da.has(r.id) && theoO(r.u, r.category, roi); if (!d) return []; da.add(r.id); return [{ r, d }]; });
+  /* 43b (thay N140 PR-A2): MỌI Case của GV cũ ở ô đổi đi `giuVaTha` — tới mốc là sang người nhận của ô. Ô môn để trống: chỉ chờ GV đúng môn (cờ 2). */
   for (const { r, d } of ve) {
     const v = m.get(d.khoa)!;
-    (v.giu ??= []).push({ caseId: r.id, u: r.u, moc, nguoiMoi: d.nguoiMoi ?? null });
-    if (xong) v.xong = xong;
+    (v.giu ??= []).push({ caseId: r.id, u: r.u, moc, nguoiMoi: d.nguoiMoi, thang: d.nguoiMoi === null && d.khoa !== 'gvcn' ? 2 : 1 });
     giuCase.add(r.id);
   }
-  /* PR-08 (rà 16/12 B3-01): Case của người KHÁC đang giữ / chờ nhận mà người nhận là GV cũ của ô (A → B rồi B → A / B → C cùng ngày) → giữ lại với người nhận mới
-     (`henChuyenCase` giữ người cũ + mốc lần đầu; người nhận = chủ thì `banGiaoCaseCho` bỏ dòng giữ). Chỉ cặp có người nhận — B → Chưa có giữ người nhận B. */
-  const dongNhan = san ? (san.giuNhan ?? []).filter((r) => cu.includes(r.__nhan)).map((r) => ({ id: r.id, chu: r.owner_user_id, u: r.__nhan, category: r.category }))
+  /* PR-08 (rà 16/12 B3-01): Case của người KHÁC đang giữ / chờ nhận mà người nhận là GV cũ của ô → theo người nhận mới (người nhận = chủ thì `banGiaoCaseCho` bỏ dòng giữ). Chỉ cặp có người nhận — B → Chưa có giữ người nhận B. */
+  const dongNhan = !cap.length ? [] : san ? (san.giuNhan ?? []).filter((r) => cu.includes(r.__nhan)).map((r) => ({ id: r.id, chu: r.owner_user_id, u: r.__nhan, category: r.category }))
     : conn.prepare(`SELECT sc.id, sc.owner_user_id AS chu, h.nguoi_moi AS u, sc.category FROM sos_cases sc JOIN viec_han_lan h ON h.viec_id = sc.id AND h.loai IN ${LOAI_CHO_SQL}
         AND h.nguoi_moi IN (${ph}) ${NOI_CASE_LOP} ORDER BY sc.id`).all(...cu, classId) as any[];
   for (const r of dongNhan) {
@@ -528,13 +545,12 @@ export function chonViecChuyen(classId: number, ct: string | null, doi: readonly
     if (!d) continue;
     da.add(r.id);
     const v = m.get(d.khoa)!;
-    (v.giu ??= []).push({ caseId: r.id, u: r.chu, moc, nguoiMoi: d.nguoiMoi ?? null });
-    if (xong) v.xong = xong;
+    (v.giu ??= []).push({ caseId: r.id, u: r.chu, moc, nguoiMoi: d.nguoiMoi, thang: 1 });
     giuCase.add(r.id);
   }
   da.clear();
   const roiLop = (u: number) => gvcnSau !== null && gvcnSau !== u && conDay(u).size === 0;
-  const dongPa = san ? san.pas.filter((r) => cu.includes(r.performer_user_id)).map((r) => ({ id: r.id, case_id: r.case_id, u: r.performer_user_id, category: r.__cat }))
+  const dongPa = !cap.length ? [] : san ? san.pas.filter((r) => cu.includes(r.performer_user_id)).map((r) => ({ id: r.id, case_id: r.case_id, u: r.performer_user_id, category: r.__cat }))
     : conn.prepare(
       `SELECT iv.id, iv.case_id, iv.performer_user_id AS u, sc.category FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
          ${NOI_CASE_LOP} AND iv.status IN ('planned', 'started') AND iv.performer_user_id IN (${ph}) ORDER BY iv.id`,
@@ -566,7 +582,7 @@ export function chuyenViecKhiDoi(o: {
   ten?: (ids: readonly number[]) => ReadonlyMap<number, string>;
   /** Đợt 24d: cộng vào đây Case / PA mỗi người vừa đứng tên (Case giữ ở GV cũ không tính) — tin nhận lớp. */
   nhan?: NhanViec;
-  /** N140 PR-A2 (PTA: gom cả lô): lưu nhiều lớp — Case giữ của lớp này GOM vào đây, nơi gọi giữ + thả MỘT lần cho cả lô (`giuVaTha`) sau vòng lớp. */
+  /** Lưu nhiều lớp — Case của lớp này GOM vào đây, nơi gọi đổi chủ MỘT lần cho cả lô (`giuVaTha`) sau vòng lớp. */
   gomGiu?: GomGiu;
 }): Map<string, { soCase: number; soPa: number }> {
   const conn = db();
@@ -575,7 +591,7 @@ export function chuyenViecKhiDoi(o: {
   const nhan = (khoa: string) => (khoa === 'gvcn' || khoa === GVCN_LOP ? 'GVCN' : tenMonNgan(o.ct, khoa));
   const cap = o.doi.filter(laCapBanGiao);
   const nhanMoi = o.doi.filter((d) => d.nguoiMoi !== null && d.nguoiMoi !== d.nguoiCu);
-  if (!nhanMoi.length) return kq;
+  if (!nhanMoi.length && ![...chon.values()].some((v) => v.giu)) return kq;
   const coPa = [...chon.values()].some((v) => v.paIds.length);
   const nguoi = coPa ? [...new Set([...cap.flatMap((d) => [d.nguoiCu!, d.nguoiMoi!]), ...(o.gvcnSau ? [o.gvcnSau] : [])])] : [];
   const ten = o.ten ? o.ten(nguoi) : new Map(nguoi.length ? (conn.prepare(`SELECT id, full_name FROM users WHERE id IN (${inHang(nguoi)})`).all(...nguoi) as any[])
@@ -586,7 +602,10 @@ export function chuyenViecKhiDoi(o: {
   chotTruocDoiNguoi({ caseIds: [...chon.values()].flatMap((v) => v.caseIds) });   // XM-2 N142
   for (const [khoa, v] of chon) {
     const ds = cap.filter((d) => d.khoa === khoa);
-    const moi = khoa === GVCN_LOP ? o.gvcnSau! : ds[0].nguoiMoi!;
+    const giu = (v.giu ?? []).map((g) => ({ caseId: g.caseId, nguoiCu: g.u, moc: g.moc, nguoiMoi: g.nguoiMoi, thang: g.thang }));
+    if (o.gomGiu) o.gomGiu.ds.push(...giu); else if (giu.length) giuVaTha(giu, o.actorId, o.luc);
+    const moi = khoa === GVCN_LOP ? o.gvcnSau! : o.doi.find((d) => d.khoa === khoa)?.nguoiMoi;
+    if (moi == null || !(ds.length || giu.length || khoa === GVCN_LOP)) continue;   // ô vừa để trống: Case chờ người kế, không ai nhận
     const cu = khoa === GVCN_LOP ? [...new Set(cap.map((d) => d.nguoiCu!))] : ds.map((d) => d.nguoiCu!);
     /* Người cũ đọc ở `chonViecChuyen` cùng tx (không ai ghi chen) → một UPDATE mỗi loại; số dòng đổi phải khớp, không thì 409 (cuộn cả lần lưu). */
     const caseCu = v.caseIds.filter((id) => cu.includes(v.cu.get(`c${id}`)?.u ?? -1));
@@ -606,9 +625,6 @@ export function chuyenViecKhiDoi(o: {
       }));
     }
     if (o.nhan) congNhan(o.nhan, moi, caseCu.length, paCu.length);
-    /* N140 PR-A2: Case giữ không đổi chủ lúc lưu (chờ kỳ cuối / chờ người nhận chọn — chuông "Nhận Case" riêng) → chỉ vào nhật ký, không vào tin nhận lớp. */
-    const giu = (v.giu ?? []).map((g) => ({ caseId: g.caseId, nguoiCu: g.u, moc: g.moc, nguoiMoi: g.nguoiMoi }));
-    if (o.gomGiu) { o.gomGiu.ds.push(...giu); if (v.xong) o.gomGiu.xong = v.xong; } else if (giu.length) giuVaTha(giu, o.actorId, o.luc, v.xong);
     kq.set(khoa, { soCase: caseCu.length + giu.filter((x) => x.nguoiCu !== x.nguoiMoi).length, soPa: paCu.length });   // PR-08: Case về lại chủ (sửa nhầm) không tính
   }
   for (let i = 0; i < ls.length; i += 100) {   // ≤ 600 tham số một câu
@@ -634,7 +650,7 @@ export function baoNhanLop(o: { classId: number; ct: string | null; code: string
   }
 }
 /** `g` (N140 PR-A2): Case GIỮ ở người nghỉ (không chuyển) — Khôi phục / Hoàn tác bỏ dòng giữ (`moi` = 0). `n` (Đợt 34): Case đang chờ người nghỉ NHẬN — `cho` = dòng chờ cũ để trả lại đúng. */
-export type GomGiu = { ds: Parameters<typeof giuVaTha>[0][number][]; xong?: ReadonlySet<number> };
+export type GomGiu = { ds: Parameters<typeof giuVaTha>[0][number][] };
 type DongCho = { hid: number; loai: 'cho_chuyen' | 'cho_nhan'; han: string; boi: number | null; luc: string; /** Đợt 38: GV cũ, mốc giữ và lớp HV đang học lúc nghỉ. */ cu: number; ngay: string; lop: number | null };
 /** Lớp HV đang học (ghi danh active / paused mới nhất) — cùng lớp `banGiaoCaseCho` chọn người nhận. */
 const LOP_HV_SQL = "(SELECT e.class_id FROM enrollments e WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1)";

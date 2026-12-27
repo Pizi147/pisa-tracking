@@ -617,7 +617,10 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
    * Một Case "Xác nhận Case" mở (Công việc) của MB: đặt hạn `han`, chuyển em sang lớp FT khác có GV môn khác chủ cũ (đường thật: ganChuCaseThieu theo em, K8).
    * Trả { caseId, cu, moi, hanMoi } — null khi seed không có lớp đích phù hợp.
    */
-  const chuyenEm = (han: string, doiChu = true) => {
+  /** Dòng sổ của việc Xác nhận Case: việc đang mở + việc của GV cũ trước lần chuyển (khoá `chuyen:{dòng hạn cũ}`). */
+  const dongCua = (caseId: number): any[] => conn.prepare(`SELECT khoa, nguoi, han, khong_tinh, xong_luc FROM nghia_vu WHERE khoa GLOB ?1 OR khoa GLOB ?1 || '[^0-9]*'
+    OR khoa IN (SELECT 'viec:chuyen:' || id FROM viec_han_lan WHERE loai = 'chuyen_lop:han_xac_nhan' AND viec_id = ?2)`).all(`viec:cause:${caseId}`, caseId) as any[];
+  const chuyenEm = (han: string) => {
     const it = mo0.find((x: any) => /^cause:\d+$/.test(x.key) && x.ownerId > 0 && x.studentId);
     assert(it, 'seed phải có việc Xác nhận Case mở có chủ');
     const caseId = Number(it.key.split(':')[1]);
@@ -632,29 +635,29 @@ export async function runSoNghiaVuTests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', ?, ?)`).run(c.student_id, dich.id, TODAY, TODAY);
     ownerMod.ganChuCaseThieu({ studentIds: [c.student_id], actorId: P.admin.userId, luc: `${TODAY}T03:00:00.000Z` });
     const sau = get('SELECT owner_user_id, han_xac_nhan FROM sos_cases WHERE id = ?', caseId);
-    assert((sau.owner_user_id !== c.owner_user_id) === doiChu, `chủ Case ${doiChu ? 'phải' : 'không được'} đổi theo lớp mới: ${sau.owner_user_id}`);
+    assert(sau.owner_user_id !== c.owner_user_id, `chủ Case phải đổi theo lớp mới: ${sau.owner_user_id}`);
     nv.ghiSoViecChiNhanh(MB);
     return { caseId, cu: c.owner_user_id as number, moi: sau.owner_user_id as number, hanMoi: sau.han_xac_nhan as string };
   };
 
-  check('NV-CHUYEN-QUA-HAN · N83 (PTA 01/12, thay 10/11): HV chuyển lớp khi việc GV cũ ĐÃ quá hạn chưa làm → GV cũ GIỮ Case + việc (hạn cũ, Chưa làm ở sổ), chờ chuyển; GV mới không nhận', () => thu(() => {
+  check('NV-CHUYEN-QUA-HAN · 43b thay N140: HV chuyển lớp khi việc GV cũ ĐÃ quá hạn chưa làm → Case sang GV mới, hạn đặt lại; sổ vẫn MỘT Chưa làm của GV cũ ở hạn cũ, GV mới không bị đòi việc đó', () => thu(() => {
     const hanCu = get(`SELECT date(?, '-3 day') d`, TODAY).d;
-    const x = chuyenEm(hanCu, false);
-    assert(x.hanMoi === hanCu && !get(`SELECT 1 FROM viec_han_lan WHERE loai LIKE 'chuyen_lop:%' AND viec_id = ?`, x.caseId), `hạn giữ, không nhật ký chuyển: ${x.hanMoi}`);
-    assert(get(`SELECT nguoi_cu FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`, x.caseId)?.nguoi_cu === x.cu, 'Case chờ chuyển');
-    const dong = so(nv.khoaViec(`cause:${x.caseId}`));
-    assert(dong && dong.nguoi === x.cu && dong.han === hanCu && dong.khong_tinh === null && dong.xong_luc === null, `dòng GV cũ: ${JSON.stringify(dong)}`);
+    const x = chuyenEm(hanCu);
+    assert(x.hanMoi > TODAY && !get(`SELECT 1 FROM viec_han_lan WHERE loai LIKE 'cho_%' AND viec_id = ?`, x.caseId), `hạn đặt lại, không dòng chờ: ${x.hanMoi}`);
+    const dong = dongCua(x.caseId).filter((r) => r.khong_tinh === null), cu = dong.filter((r) => r.nguoi === x.cu), moi = dong.filter((r) => r.nguoi === x.moi);
+    assert(cu.length === 1 && cu[0].han === hanCu && cu[0].xong_luc === null, `dòng GV cũ: ${JSON.stringify(dong)}`);
+    assert(moi.length === 1 && moi[0].han === x.hanMoi && moi[0].xong_luc === null, `dòng GV mới: ${JSON.stringify(dong)}`);
     const m = dem.demTheoNguoi({ chiNhanh: MB, tu: '2026-08-01', den: '2026-12-31', loai: 'viec', homNay: TODAY });
     assert((m.get(x.cu)?.chua ?? 0) >= 1, `GV cũ phải có Chưa làm: ${JSON.stringify(m.get(x.cu))}`);
   }));
 
-  check('NV-CHUYEN-CHUA-HAN · N140 (chủ SP 06/12, thay 10/11): HV chuyển lớp khi việc GV cũ CHƯA tới hạn → GV cũ vẫn GIỮ Case + việc tới hết kỳ cuối (hạn cũ, dòng sổ của GV cũ, không nhật ký chuyển)', () => thu(() => {
+  check('NV-CHUYEN-CHUA-HAN · 43b thay N140: HV chuyển lớp khi việc GV cũ CHƯA tới hạn → Case sang GV mới, hạn đặt lại; sổ không tính cho GV cũ', () => thu(() => {
     const hanCu = get(`SELECT date(?, '+3 day') d`, TODAY).d;
-    const x = chuyenEm(hanCu, false);
-    assert(x.hanMoi === hanCu && !get(`SELECT 1 FROM viec_han_lan WHERE loai LIKE 'chuyen_lop:%' AND viec_id = ?`, x.caseId), `hạn giữ, không nhật ký chuyển: ${x.hanMoi}`);
-    assert(get(`SELECT nguoi_cu FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`, x.caseId)?.nguoi_cu === x.cu, 'Case chờ chuyển');
-    const dong = so(nv.khoaViec(`cause:${x.caseId}`));
-    assert(dong && dong.nguoi === x.cu && dong.han === hanCu && dong.khong_tinh === null, `dòng GV cũ: ${JSON.stringify(dong)}`);
+    const x = chuyenEm(hanCu);
+    assert(x.hanMoi > TODAY && !get(`SELECT 1 FROM viec_han_lan WHERE loai LIKE 'cho_%' AND viec_id = ?`, x.caseId), `hạn đặt lại, không dòng chờ: ${x.hanMoi}`);
+    const dong = dongCua(x.caseId);
+    assert(!dong.some((r) => r.nguoi === x.cu && r.khong_tinh === null), `GV cũ không bị tính: ${JSON.stringify(dong)}`);
+    assert(dong.filter((r) => r.nguoi === x.moi && r.khong_tinh === null && r.han === x.hanMoi).length === 1, `dòng GV mới: ${JSON.stringify(dong)}`);
   }));
   // ------------------------------------------------------------------ PR-2 · khoá đơn vị (mục 2) · làm mới sổ việc theo lần ghi (Task 7a) · đọc sổ (Task 7)
   check('NV-KHOA-DON-VI · Xác nhận PA theo Case, Bàn giao theo lệnh (lớp + hạn), Phối hợp SOS theo lớp + hạn: một khoá một việc như Công việc; khoá cũ không còn', () => thu(() => {

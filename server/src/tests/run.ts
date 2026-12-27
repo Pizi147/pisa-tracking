@@ -5219,8 +5219,6 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
 
   /* Có ghi chú và người nhận thì chuyển được, và case đổi người phụ trách. */
   const receiver = (conn.prepare(`SELECT id FROM users WHERE status='active' ORDER BY id LIMIT 1`).get() as any).id;
-  /* N140 (chủ SP 06/12, thay N83): Case còn việc của người cũ (kỳ cuối) ở lại người cũ, chờ chuyển cho ĐÚNG người nhận đã chọn (`banGiaoCaseCho`). */
-  const chuTruoc = new Map(brief.cases.map((c: any) => [c.id, (conn.prepare('SELECT owner_user_id u FROM sos_cases WHERE id = ?').get(c.id) as any).u]));
   /* PR-LT: `target` có thể là lớp Fast Track (Q7) — truyền sẵn mucTieu để không vỡ nếu rơi đúng trường hợp đó. */
   students.transferStudent(P.admin, row.sid, target, demoToday(), 'Đổi lớp', {
     note: 'HV đang dở phương án Reading, tuần sau có buổi tutor.',
@@ -5229,10 +5227,10 @@ check('Chuyển lớp khi còn case dở thì BẮT BUỘC có thông tin bàn g
   for (const c of brief.cases) {
     const now = conn.prepare('SELECT owner_user_id, status FROM sos_cases WHERE id = ?').get(c.id) as any;
     if (now.status !== 'done') {
-      /* N140 PR-A2: Case ở lại người cũ — giữ tới hết kỳ cuối (`cho_chuyen`, người nhận = người chọn) hoặc đã xong thì chờ người nhận chọn (`cho_nhan`). */
+      /* 43b thay N140: Case sang thẳng ĐÚNG người nhận đã chọn, không chờ kỳ cuối (trừ Case đổi chương trình chờ khép). */
       const cho = conn.prepare(`SELECT loai, nguoi_moi FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id = ?`).get(c.id) as any;
-      assert(cho && now.owner_user_id === chuTruoc.get(c.id) && (cho.loai === 'cho_khep' || cho.nguoi_moi === receiver),
-        `Case ${c.id} ở lại người cũ + chờ người nhận: ${JSON.stringify({ cho, chu: now.owner_user_id })}`);
+      assert(cho ? cho.loai === 'cho_khep' : now.owner_user_id === receiver,
+        `Case ${c.id} sang người nhận đã chọn: ${JSON.stringify({ cho, chu: now.owner_user_id })}`);
     }
   }
   /* Và ghi chú bàn giao nằm trong hành trình của em, không biến mất. */

@@ -75,7 +75,7 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
     return { sid, ...themCase(sid, khoa, o.cat !== undefined ? o.cat : o.ma ? 'writing' : 'writing1'), khoa };
   };
   /** Head chuyển MỘT HV "Ngay hôm nay" (như POST /students/:id/transfer) → `dao`. */
-  const chuyen = (x: Hv, den: number, n: string): number => {
+  const chuyenMoi = (x: Hv, den: number, n: string): number => {
     ngay(n);
     const enr = llt.lopHienTaiCua(x.sid);
     const { boiCanh, huong } = llt.huongChuyenMotEm(enr, llt.lopDichHopLe(den, enr.class_id), n, llt.tuCuoiKhoaCua(enr, n, undefined));
@@ -140,7 +140,13 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
   const thv: any = await import('../students/trangThaiHv.ts');
   const ttl: any = await import('../classes/thongTinLop.ts');
   const doiMon: any = await import('../platform/doiMonCt.ts');
+  const { treoCu } = await import('./treoCu.ts');
   const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
+  /* 43b thay N140: lời mời nhận chỉ còn ở Case treo từ trước và GV nghỉ → lần chuyển dựng tiền đề để Case ở đúng trạng thái treo; HV đổi lớp tiếp thì Case sang thẳng. */
+  const treo = treoCu(conn, own, xoaNho);
+  const chuyen = (x: Hv, den: number, n: string): number => { const id = chuyenMoi(x, den, n); for (const c of all(`SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done'`, x.sid)) treo(c.id, A, n); return id; };
+  const sang = (x: Hv, u: number, luc: string) => assert(cs(x.cid).u === u && cs(x.cid).k === x.khoa && paCua(x.pa).u === u && !giu(x.cid) && !chuong(x.cid, u),
+    `${luc}: phải sang hẳn ${u} — ${JSON.stringify([cs(x.cid), paCua(x.pa), giuDs(x.cid), !!chuong(x.cid, u)])}`);
   const matVai = (u: number) => conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?`).run(u);
   const chuTheo = (lopId: number, cat: string) => { xoaNho(); return llt.nguoiNhanGoiY([{ id: 1, category: cat }], lopId).get(1)?.id ?? null; };
 
@@ -164,18 +170,18 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
     thv.doiTrangThai(QL, x.sid, { status: 'inactive', date: n }); xoaNho();
     assert(!cs(x.cid), 'tiền đề: Tạm dừng → Case vào Thùng rác');
     thv.quayLaiHoc(QL, x.sid, { cach: 'hoc_tiep', lopMoiId: den, mucTieu: 6 }); xoaNho();
-    assert(cs(x.cid)?.status !== 'done' && cs(x.cid).u === A && get(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, x.sid).c === den, 'tiền đề: Case về, HV ở lớp mới');
+    assert(cs(x.cid) && cs(x.cid).status !== 'done' && get(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, x.sid).c === den, 'tiền đề: Case về, HV ở lớp mới');
   };
   for (const xongKy of [false, true]) {
     const luc = xongKy ? 'đang chờ GV lớp trước nhận' : 'GV cũ còn kỳ cuối';
-    check(`d34-3 · HV nghỉ rồi vào lớp có GV khác, ${luc}: Case mời GV lớp đang học, không mời GV lớp trước`, thu(() => {
+    check(`d34-3 · HV nghỉ rồi vào lớp có GV khác, ${luc}: Case sang GV lớp đang học (43b), không mời GV lớp trước`, thu(() => {
       const Y = lop(W(B)), Z = lop(W(C)), x = hv(lop(W(A)));
       chuyen(x, Y, T1);
       if (xongKy) { ghiKyCuoi(x); choNhan(x, B, 'tiền đề'); } else assert(giu(x.cid).nguoi_moi === B, 'tiền đề: hẹn B');
       nghiRoiVao(x, Z, T2);
-      if (!xongKy) ghiKyCuoi(x);
+      sang(x, C, 'vào lớp C');
       quet();
-      choNhan(x, C, 'vào lớp C');
+      sang(x, C, 'quét');
       assert(!chuong(x.cid, B), 'chuông Nhận Case của GV lớp trước còn');
     }));
     for (const [ma, ten, o] of [['4', 'GV cũ dạy', W(A)], ['4b', 'GV cũ là GVCN, không ai dạy môn của Case', [[null, A]]]] as [string, string, O[]][]) check(`d34-${ma} · HV nghỉ rồi vào lớp ${ten}, ${luc}: Case ở hẳn GV cũ`, thu(() => {
@@ -189,16 +195,14 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
     }));
   }
 
-  check('d34-4c · HV nghỉ rồi vào lớp mà người hẹn trước dạy môn khác: lớp có GV đúng môn → mời GV đó; không có → giữ người hẹn; người Head chọn tay → giữ', thu(() => {
+  check('d34-4c · HV nghỉ rồi vào lớp mà người hẹn trước dạy môn khác: lớp có GV đúng môn → sang GV đó (43b); không có → sang người hẹn; người Head chọn tay → người đó', thu(() => {
     const [x, y, tay] = [hv(lop(W(A))), hv(lop(W(A))), hv(lop(W(A)))];
     chuyen(x, lop(W(B)), T1); chuyen(y, lop(W(B)), T1); chuyen(tay, lop(W(C)), T1);
     own.giuVaTha([{ caseId: tay.cid, nguoiCu: A, moc: T1, nguoiMoi: B }], QL.userId);
     nghiRoiVao(x, lop([['reading', B], ['W', C]]), T2);
     nghiRoiVao(y, lop([['reading', B], [null, C]]), T2);
     nghiRoiVao(tay, lop([['reading', B], ['W', C]]), T2);
-    for (const v of [x, y, tay]) ghiKyCuoi(v);
-    quet();
-    choNhan(x, C, 'lớp có GV Writing'); choNhan(y, B, 'lớp không có GV Writing'); choNhan(tay, B, 'Head chọn tay');
+    sang(x, C, 'lớp có GV Writing'); sang(y, B, 'lớp không có GV Writing'); sang(tay, B, 'Head chọn tay');
   }));
   for (const [ten, ve] of [['Quay lại học', (sid: number) => thv.quayLaiHoc(QL, sid, { cach: 'hoc_tiep' })], ['Hoàn tác Tạm dừng', (sid: number) => st.hoanTacTamDung(QL, sid)]] as [string, (sid: number) => void][]) {
     check(`d34-4d · người được mời hết vai lúc HV Tạm dừng, ${ten}: Case mời người theo lớp, không mời người đã hết vai`, thu(() => {
@@ -264,18 +268,16 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
   }
   /* Đợt 38: trả lại lời mời đọc dòng chờ theo số id — số id cũ có thể đã sang lần chuyển lớp khác, hoặc dòng chờ đã bị lượt quét bỏ. */
   for (const [ten, nghi, ve] of NGHI) {
-    check(`d38-1a · người nhận ${ten}, HV chuyển tiếp sang lớp khác, rồi được trả lại ngay: lời mời ở GV lớp mới, không về người cũ`, thu(() => {
+    check(`d38-1a · người nhận ${ten}, HV chuyển tiếp sang lớp khác (Case sang thẳng, 43b), rồi được trả lại ngay: Case ở GV lớp mới, không về người cũ`, thu(() => {
       /* B còn đứng tên Case khác thì lúc nghỉ có thêm dòng giữ, số id cũ không được cấp lại */
       conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE owner_user_id = ?').run(C, B); xoaNho();
       const x = hv(lop(W(A)));
       chuyen(x, lop(W(B)), T1);
-      const cu = giu(x.cid).id;
       nghi(B);
-      chuyen(x, lop(W(C)), T1);
-      assert(giu(x.cid).id === cu, `tiền đề: dòng chờ mới trúng số id cũ — ${[cu, giu(x.cid).id]}`);
-      ghiKyCuoi(x); quet(); choNhan(x, C, 'tiền đề');
+      chuyenMoi(x, lop(W(C)), T1);
+      sang(x, C, 'tiền đề');
       ve(B); quet();
-      choNhan(x, C, 'sau khi trả lại B');
+      sang(x, C, 'sau khi trả lại B');
       assert(!chuong(x.cid, B), 'B không dạy HV mà vẫn có chuông Nhận Case');
     }));
     for (const xongKy of [true, false]) check(`d38-1b · người nhận ${ten}, GV cũ là GVCN lớp mới (lượt quét bỏ dòng chờ, ${xongKy ? 'đã mời' : 'còn kỳ cuối'}), rồi được trả lại ngay: lời mời về đúng người, đúng hạn`, thu(() => {
@@ -300,7 +302,7 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
       luu(yXep, [['W', A], [null, A]]);
       quet();
       for (const v of [khac, xep2, dong]) oA(v, 'tiền đề');
-      chuyen(khac, lop(W(A)), T1);
+      chuyenMoi(khac, lop(W(A)), T1);
       conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(dong.cid);
       ve(B); quet();
       oA(khac, 'HV sang lớp khác'); oA(xep2, 'Head xếp A dạy Writing');

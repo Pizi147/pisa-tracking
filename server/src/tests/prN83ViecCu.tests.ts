@@ -145,7 +145,7 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     capNhatMoTaLuc(conn, cid);   // đường ghi Mô tả / Xác nhận Case
   };
 
-  check('N83VC-6b · đổi GV áp: Case có bước quá hạn GIỮ ở A + ghi "chờ chuyển"; A làm xong bước → Case về C NGAY trong đường ghi (không chờ quét, không giới hạn 14 ngày)', thu(() => {
+  check('N83VC-6b (43b thay N140) · đổi GV áp: Case có bước quá hạn vẫn sang C ngay, bước đó thành hạn mới của C, hạn cũ còn ở nhật ký dưới tên A', thu(() => {
     pc(A, X, 'writing', '2026-09-01', '2026-11-22', 'ended'); pc(C, X, 'writing', T);
     const q = dung({ chu: A, han: '2026-12-08' });
     conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run('2026-11-18', q.cid);
@@ -153,14 +153,12 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     const doi = [{ khoa: 'writing', nguoiCu: A, nguoiMoi: C }];
     own.chuyenViecKhiDoi({ classId: X, ct: 'BE', doi, conDay: () => new Set(), actorId: null, luc: NOW, code: 'MB N83VC-1',
       chon: own.chonViecChuyen(X, 'BE', doi, () => new Set(), null, undefined, T) });
-    assert(chuCua(q.cid) === A && cho(q.cid)?.nguoi_cu === A, `giữ A + chờ: ${chuCua(q.cid)} ${JSON.stringify(cho(q.cid))}`);
-    setConfig('demo_date', '2027-01-20'); xoaNho();   // > 14 ngày sau mốc
-    assert(own.banGiaoCaseCho() === 0 && chuCua(q.cid) === A, 'chưa xong bước quá hạn → vẫn chờ (quét an toàn không chuyển)');
-    moTaXong(q.cid);
-    assert(nhanLa(q.cid) === C && !cho(q.cid), `xong bước → chờ C nhận ngay: ${nhanLa(q.cid)}`);
+    assert(chuCua(q.cid) === C && !cho(q.cid) && !nhanLa(q.cid), `sang C: ${chuCua(q.cid)} ${JSON.stringify(cho(q.cid))}`);
+    const h = get(`SELECT han_cu, han_moi, nguoi_cu FROM viec_han_lan WHERE loai = 'chuyen_lop:han_xac_nhan' AND viec_id = ?`, q.cid);
+    assert(h?.han_cu === '2026-11-18' && h.nguoi_cu === A && h.han_moi > T && get('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?', q.cid).h === h.han_moi, `hạn đặt lại: ${JSON.stringify(h)}`);
   }));
 
-  check('N83VC-9 (N140) · chuyển LỚP: Case còn bước chờ (quá hạn hay chưa) GIỮ GV cũ, không đặt lại hạn; GV cũ làm xong → về GV lớp mới', thu(() => {
+  check('N83VC-9 (43b thay N140) · chuyển LỚP: Case còn bước chờ (quá hạn hay chưa) sang GV lớp mới ngay, hạn đặt lại từ ngày chuyển, hạn cũ còn ở nhật ký dưới tên GV cũ', thu(() => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const q = dung({ chu: A, han: '2026-12-30' }), c = dung({ chu: A, han: '2026-12-30' });
     conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run('2026-11-18', q.cid);
@@ -172,10 +170,11 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     xoaNho();
     own.ganChuCaseThieu({ studentIds: [q.sid, c.sid], actorId: null, luc: NOW });
     const han = (cid: number) => get('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?', cid).h;
-    assert(chuCua(q.cid) === A && han(q.cid) === '2026-11-18' && cho(q.cid)?.nguoi_cu === A, `quá hạn: chủ ${chuCua(q.cid)} hạn ${han(q.cid)}`);
-    assert(chuCua(c.cid) === A && han(c.cid) === '2026-12-04' && cho(c.cid)?.nguoi_cu === A, `chưa tới hạn vẫn giữ GV cũ (N140): ${chuCua(c.cid)} ${han(c.cid)}`);
-    moTaXong(q.cid);
-    assert(nhanLa(q.cid) === B, `GV cũ làm xong bước → chờ GV lớp mới nhận: ${nhanLa(q.cid)}`);
+    for (const [x, cu] of [[q, '2026-11-18'], [c, '2026-12-04']] as const) {
+      const h = get(`SELECT han_cu, han_moi, nguoi_cu FROM viec_han_lan WHERE loai = 'chuyen_lop:han_xac_nhan' AND viec_id = ?`, x.cid);
+      assert(chuCua(x.cid) === B && !cho(x.cid) && !nhanLa(x.cid), `chủ ${chuCua(x.cid)} ${JSON.stringify(cho(x.cid))}`);
+      assert(h?.han_cu === cu && h.nguoi_cu === A && han(x.cid) === h.han_moi && h.han_moi > HOM_NAY, `hạn ${cu}: ${JSON.stringify(h)} · ${han(x.cid)}`);
+    }
   }));
 
   check('N83VC-9b · Case chờ chuyển giữ NGƯỜI NHẬN chọn tay (PTA rà #2475): bước quá hạn xong → về đúng người đã chọn, không chọn lại theo lớp', thu(() => {

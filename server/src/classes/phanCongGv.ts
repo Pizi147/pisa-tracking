@@ -18,7 +18,7 @@ import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, 
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
-import { GVCN_LOP, baoNhanLop, caseThieuSeVe, tenCacO, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
+import { GVCN_LOP, baoNhanLop, caseThieuSeVe, tenCacO, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, roiO, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
 import { CHUONG_NHAN_CU_SQL, LOAI_CHO_SQL, kyCuoiXong, traVeGiu } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
@@ -456,7 +456,7 @@ function giuCaLo(g: GhiDao, gom: GomGiu, boi: number, luc: string): void {
   if (!gom.ds.length) return;
   /* PR-08: một Case gom ở hai lớp của lô (HV hai ghi danh) → lớp sau thắng, như lưu lẻ lần lượt (không hai dòng chờ nhận một Case). */
   const ds = [...new Map(gom.ds.map((x) => [x.caseId, x])).values()];
-  giuCoDao(g, ds.map((x) => x.caseId), () => giuVaTha(ds, boi, luc, gom.xong));
+  giuCoDao(g, ds.map((x) => x.caseId), () => giuVaTha(ds, boi, luc));
 }
 
 /** Ô vừa để trống (người cũ → không ai) của một lớp. */
@@ -495,8 +495,7 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
   const conDay = (u: number) => new Set(slots.filter((s) => s.userId === u && !s.isCore && s.skill).map((s) => s.skill!));
   const gvcnSau = slots.find((s) => s.isCore)?.userId ?? null;
   const viec = o.san?.lo.viec().get(classId);
-  /* N140 (chủ SP 06/12, thay N79 "GV cũ giữ tới thứ Ba"): Case của GV cũ ở ô đổi GIỮ ở GV cũ tới khi xong KỲ CUỐI rồi về người nhận (`chonViecChuyen` → `giu`);
-     không còn chuyển theo ngày. Case không còn gì của GV cũ thả ngay trong lần lưu này (`giuVaTha`). */
+  /* 43b (thay N140): Case của GV cũ ở ô đổi sang người nhận ngay trong lần lưu này (`chonViecChuyen` → `giu` → `giuVaTha`); ô để trống thì chờ người kế. */
   const chon = chonViecChuyen(classId, ct, doi, conDay, gvcnSau, viec, ngay);
   const giuIds = [...chon.values()].flatMap((v) => (v.giu ?? []).map((x) => x.caseId));
   const caseThieu = viec?.cases.filter((r) => r.__khong_chu)   // L1: chủ đã nghỉ = chưa có người;
@@ -507,7 +506,7 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
       /* Ảnh chụp từ dòng đã đọc cả lô — cùng dòng, cùng thứ tự rowid như câu `WHERE id IN (…)`. */
       const chup = (rs: any[], ids: number[]) => { const co = new Set(ids); return rs.filter((r) => co.has(r.id)).sort((a, b) => a.__r - b.__r).map(boCotPhu); };
       const daCo = new Set(viec.cases.map((r) => r.id));
-      o.g.suaDong('sos_cases', chup([...viec.cases, ...(viec.giuNhan ?? []).filter((r) => !daCo.has(r.id))], caseIds));
+      o.g.suaDong('sos_cases', chup([...viec.cases, ...[...(viec.giuNhan ?? []), ...(viec.cho ?? [])].filter((r) => !daCo.has(r.id))], caseIds));
       o.g.suaDong('case_interventions', chup(viec.pas, paIds));
       o.g.suaDong('teacher_assignments', [...o.san!.active].sort((a, b) => a.__r - b.__r));
     } else {
@@ -519,7 +518,7 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
     if (tamIds.length) o.g.sua('sos_cases', `id IN (${inHang(tamIds.length)})`, ...tamIds);
   }
   /* N140: lưu nhiều lớp — Case giữ gom cho cả lô (`giuCaLo` sau vòng lớp: ảnh chụp + giữ + thả một lần). Lớp lẻ: giữ / thả ngay, Hoàn tác đảo dòng giữ cũ (thay) +
-     dòng `viec_han_lan` mới (giữ, chờ nhận). PA của Case giữ không đổi lúc lưu (đi theo khi người nhận chọn Tiếp tục). */
+     dòng `viec_han_lan` mới. PA đi theo Case. */
   const nhan: NhanViec = new Map();
   const doiId = rows.map((r, i) => ({ ...doi[i], id: r.id }));
   const chay = () => chuyenViecKhiDoi({ classId, ct, doi: doiId, conDay, actorId: p.userId, luc: nowIso(), code: c.code, chon, gvcnSau, nhan,
@@ -544,7 +543,7 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
  */
 function boLopChungCase(m: Map<number, ViecLop>): Map<number, ViecLop> {
   const lopCua = new Map<number, Set<number>>();
-  for (const [lop, v] of m) for (const id of [...v.cases.map((r) => r.id as number), ...v.pas.map((r) => r.case_id as number), ...(v.giuNhan ?? []).map((r) => r.id as number)]) {
+  for (const [lop, v] of m) for (const id of [...v.cases.map((r) => r.id as number), ...v.pas.map((r) => r.case_id as number), ...(v.giuNhan ?? []).map((r) => r.id as number), ...(v.cho ?? []).map((r) => r.id as number)]) {
     lopCua.set(id, (lopCua.get(id) ?? new Set()).add(lop));
   }
   for (const lops of lopCua.values()) if (lops.size > 1) for (const lop of lops) m.delete(lop);
@@ -554,18 +553,11 @@ type SanLo = { daDay: ReadonlySet<string>; viec: () => Map<number, ViecLop>; gop
   /** N140 PR-A2: Case giữ của mọi lớp — giữ + thả MỘT lần sau vòng lớp (`giuCaLo`). */ giu: GomGiu };
 function sanLo(lop: readonly LopChuan[], active: ReadonlyMap<number, any[]>, daDay: ReadonlySet<string>): SanLo {
   const ids = lop.map((l) => l.classId);
-  const nguoiCu = [...new Set(lop.flatMap((l) => l.doi.filter(laCapBanGiao).map((d) => d.nguoiCu!)))];
+  const nguoiCu = [...new Set(lop.flatMap((l) => l.doi.filter(roiO).map((d) => d.nguoiCu!)))];
   let viec: Map<number, ViecLop> | undefined, gop: Map<number, Set<string>> | undefined, ten: Map<number, string> | undefined;
   return {
     daDay, giu: { ds: [] },
-    viec: () => (viec ??= (() => {
-      const m = boLopChungCase(docViecLo(ids, nguoiCu));
-      /* N140: một lần `kyCuoiXong` cho mọi Case có chủ của cả lô (mốc hôm nay) thay vì mỗi lớp một lượt. */
-      const homNay = demoToday();
-      const xong = kyCuoiXong([...m.values()].flatMap((v) => [...v.cases, ...(v.giuNhan ?? [])].filter((r) => r.owner_user_id != null).map((r) => ({ caseId: r.id as number, moc: homNay }))));
-      for (const v of m.values()) { v.xong = xong; v.xongMoc = homNay; }
-      return m;
-    })()),
+    viec: () => (viec ??= boLopChungCase(docViecLo(ids, nguoiCu))),
     gop: () => (gop ??= monGopConCanMany(ids)),
     ten: (can) => {
       if (!ten) {

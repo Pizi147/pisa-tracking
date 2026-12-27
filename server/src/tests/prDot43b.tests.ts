@@ -24,7 +24,7 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
   const { myWork } = await import('../worklist/mywork.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
-  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const QL = P.mbManager;
@@ -130,5 +130,241 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     assert(hcl.giaoChuCase(x.cid, C, B, null, NOW) === false && cs(x.cid).u === A, 'chủ khác → false, không ghi');
     assert(hcl.giaoChuCase(x.cid, A, B, null, NOW) === true && cs(x.cid).u === B, 'đúng chủ → đổi');
   }));
-  void own; void cases; void ss; void nhanSvc; void pcg; void soNv; void myWork; void loadPrincipal; void T2; void giu; void chuyen; void lui;
+
+  /* ——— Việc 2 */
+  const quet = () => { xoaNho(); hcl.banGiaoCaseCho(); xoaNho(); };
+  const viecCua = (u: number, cid: number) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).filter((it) => it.caseId === cid).map((it) => it.key as string); };
+  const suaDuoc = (u: number, cid: number) => { xoaNho(); return cases.suaDuocCase(loadPrincipal(u), cases.loadCase(cid)) as boolean; };
+  const soKq = (sid: number) => { xoaNho(); return (soNv.tinhViecChiNhanh(MB) as any[]).filter((r) => r.kieu === 'ghi_ket_qua_pa' && r.hocVien === sid && !r.xongLuc); };
+  /** Kỳ chưa ghi, đã tới hạn, tính cho ai (`Chưa làm`). */
+  const chuaLam = (sid: number, homNay: string) => soKq(sid).filter((r) => r.khongTinh == null && r.han < homNay).map((r) => [r.nguoi, r.han]);
+  const chuongNhan = (cid: number) => all(`SELECT * FROM notifications WHERE dedup_key LIKE ?`, `case_nhan:${cid}:%`).length;
+  const hanMoi = (n: string) => d.hanTuNgay(n, d.paKyCua({ started_date: BD, cycle_started_on: null, so_buoi: null, followup_due: null, preset: 0, closed_reason: null, moc_quy_che: null, ky_4_tuan_tu: null })) as string;
+  /** Case, PA ở hẳn `u`: không dòng giữ, không chuông "Nhận Case", khoá chống trùng đúng. */
+  const oHan = (x: Hv, u: number, luc: string, khoa = x.khoa) => assert(cs(x.cid).u === u && paCua(x.pa).u === u && !giuDs(x.cid).length && cs(x.cid).k === khoa && cs(x.cid).status !== 'done' && !chuongNhan(x.cid),
+    `${luc}: Case phải ở hẳn ${u} — ${JSON.stringify([cs(x.cid), paCua(x.pa), giuDs(x.cid), chuongNhan(x.cid)])}`);
+  /** Chờ lớp có GV: ở A, MỘT dòng cờ `co`, không người nhận; A còn làm được. */
+  const choGv = (x: Hv, luc: string, co = 1) => assert(cs(x.cid).u === A && paCua(x.pa).u === A && giuDs(x.cid).length === 1 && giu(x.cid).loai === 'cho_chuyen' && giu(x.cid).mac_dinh === co && giu(x.cid).nguoi_moi === null && !!cs(x.cid).k
+    && suaDuoc(A, x.cid) && !suaDuoc(B, x.cid), `${luc}: phải chờ GV ở A — ${JSON.stringify([cs(x.cid), giuDs(x.cid)])}`);
+  const khoaNay = (sid: number, cat = 'writing') => d.caseDedupKey({ category: cat, studentId: sid, cycleId: get(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id });
+  /* So CẢ DB (kể cả chuông) trước / sau Hoàn tác. */
+  const BO = new Set(['audit_logs', 'ghi_dao', 'moc_he_thong', 'demo_config', 'viec_xong_nguoi']);
+  const bang = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).map((r) => r.name as string).filter((b) => !BO.has(b));
+  const chup = () => new Map(bang.map((b) => [b, JSON.stringify(all(`SELECT rowid AS __r, * FROM "${b}" ORDER BY rowid`))]));
+  const giongTruoc = (truoc: Map<string, string>, luc: string, boQua: readonly string[] = []) => {
+    const sau = chup(), khac = bang.filter((b) => truoc.get(b) !== sau.get(b) && !boQua.includes(b));
+    assert(!khac.length, `${luc}: còn khác ở ${khac.map((b) => { const [a, z] = [truoc.get(b)!, sau.get(b)!].map((s) => (JSON.parse(s) as unknown[]).map((r) => JSON.stringify(r)));
+      return `${b}: ${a.filter((r) => !z.includes(r))} → ${z.filter((r) => !a.includes(r))}`.slice(0, 700); }).join('\n        ')}`);
+  };
+  /* Hoàn tác lượt lưu phân công giữ lại nhật ký việc Đổi GV (đóng, không xoá) — có từ trước 43b, xem 43b-2p. */
+  const VIEC_DOI_GV = ['tasks', 'task_history', 'viec_theo_doi', 'viec_nhan_tin', 'viec_nhan_tin_dong'];
+  /** Head lưu phân công (hôm nay, hoặc từ tuần `tuan`) — nguyên bức tranh `o` của một hay nhiều lớp. */
+  const luuNhieu = (ds: [number, O[]][], tuan?: string): number => {
+    xoaNho();
+    const r = pcg.luuPhanCong(QL, { lop: ds.map(([id, o]) => ({ classId: id, slots: o.map(([skill, userId]) => ({ userId, skill: oW(id, skill), isCore: !skill })) })), ...(tuan ? { hieuLuc: { loai: 'tuan', tuanId: week.ensurePeriod(tuan).id } } : {}) });
+    xoaNho();
+    return r.lo;
+  };
+  const luu = (id: number, o: O[], tuan?: string) => luuNhieu([[id, o]], tuan);
+  const luiLuu = (lo: number) => { xoaNho(); pcg.hoanTacLuu(QL, { lo }); xoaNho(); };
+
+  for (const bg of [true, false]) {
+    const kieu = bg ? 'có tạo bàn giao' : 'không tạo bàn giao';
+    check(`43b-2a · A → B giữa kỳ, ${kieu}: Case + PA về B ngay hôm chuyển, hạn tính từ hôm đó, không dòng chờ; A hết việc, B có; kỳ dở không tính thiếu cho ai`, thu(() => {
+      const X = lop(W(A)), Y = lop(W(B)), x = hv(X);
+      chuyen(x, Y, T1, bg);
+      oHan(x, B, 'sau chuyển');
+      assert(paCua(x.pa).h === hanMoi(T1), `hạn mới: ${paCua(x.pa).h} ≠ ${hanMoi(T1)}`);
+      const l = lanChuyen(x.cid).filter((r) => r.loai === 'chuyen_lop:action_due');
+      assert(l.length === 1 && l[0].han_cu === HAN && l[0].nguoi_cu === A && l[0].ngay === T1, `dòng đổi hạn: ${JSON.stringify(l)}`);
+      assert(suaDuoc(B, x.cid) && !suaDuoc(A, x.cid), 'B sửa được, A chỉ xem');
+      const h = paCua(x.pa).h;
+      ngay(h);
+      assert(!viecCua(A, x.cid).length && viecCua(B, x.cid).includes(`action:${x.pa}`), `việc: A ${viecCua(A, x.cid)} · B ${viecCua(B, x.cid)}`);
+      assert(!chuaLam(x.sid, h).length, `không "Chưa làm": ${JSON.stringify(chuaLam(x.sid, h))}`);
+    }));
+    check(`43b-2b · A quá hạn rồi HV mới chuyển, ${kieu}: đúng một "Chưa làm" của A; A hết việc; B không bị đòi kỳ đó`, thu(() => {
+      const X = lop(W(A)), Y = lop(W(B)), x = hv(X), n = d.addDaysIso(HAN, 1);
+      chuyen(x, Y, n, bg);
+      oHan(x, B, 'sau chuyển');
+      assert(JSON.stringify(chuaLam(x.sid, n)) === JSON.stringify([[A, HAN]]), `Chưa làm: ${JSON.stringify(chuaLam(x.sid, n))}`);
+      assert(!viecCua(A, x.cid).length && paCua(x.pa).h > n, `A còn việc ${viecCua(A, x.cid)}; hạn của B ${paCua(x.pa).h}`);
+    }));
+    check(`43b-2c · A → B → A, ${kieu}: Case về A, hạn tính từ ngày về; Hoàn tác từng lần: cả DB y như trước`, thu(() => {
+      const X = lop(W(A)), Y = lop(W(B)), x = hv(X);
+      const goc = chup(), d1 = chuyen(x, Y, T1, bg), giua = chup(), d2 = chuyen(x, X, T2, bg);
+      oHan(x, A, 'về A');
+      assert(paCua(x.pa).h === hanMoi(T2), `hạn: ${paCua(x.pa).h}`);
+      lui(x.sid, d2); giongTruoc(giua, 'Hoàn tác lần 2');
+      lui(x.sid, d1); giongTruoc(goc, 'Hoàn tác lần 1');
+    }));
+    check(`43b-2d · Lớp mới chưa có GV, ${kieu}: Case ở A (một dòng cờ 1), A vẫn ghi được, vẫn có việc; xếp B → quét một lượt là sang B, không cần kỳ cuối; Hoàn tác lần chuyển trả nguyên`, thu(() => {
+      const X = lop(W(A)), Y = lop(), x = hv(X);
+      const goc = chup(), d1 = chuyen(x, Y, T1, bg);
+      choGv(x, 'sau chuyển');
+      quet(); choGv(x, 'quét');
+      lui(x.sid, d1); giongTruoc(goc, 'Hoàn tác');
+      chuyen(x, Y, T1, bg);
+      ngay(HAN); assert(viecCua(A, x.cid).includes(`action:${x.pa}`), `A còn việc: ${viecCua(A, x.cid)}`);
+      ngay(T2);
+      luu(Y, W(B)); quet();
+      oHan(x, B, 'B có GV');
+      assert(lanChuyen(x.cid).every((r) => r.ngay === T2) && paCua(x.pa).h === hanMoi(T2), `đổi người đúng ngày Case sang: ${JSON.stringify(lanChuyen(x.cid))}`);
+    }));
+    check(`43b-2g · (N261) lớp nguồn có 2 HV đi 2 lớp, ${kieu}: mỗi Case về đúng GV lớp mình`, thu(() => {
+      const X = lop(W(A)), Y = lop(W(B)), Z = lop(W(C)), x = hv(X), y = hv(X), o = hv(X);
+      chuyen(x, Y, T1, bg); chuyen(y, Z, T1, bg);
+      oHan(x, B, 'HV 1'); oHan(y, C, 'HV 2'); oHan(o, A, 'HV ở lại');
+    }));
+  }
+
+  check('43b-2d2 · Lớp mới có GVCN mà thiếu GV Writing: GVCN nhận ngay (32f-6)', thu(() => {
+    const X = lop(W(A)), Y = lop([[null, B]]), x = hv(X);
+    chuyen(x, Y, T1);
+    oHan(x, B, 'GVCN nhận');
+  }));
+
+  check('43b-2d3 · A quá hạn trong lúc chờ lớp có GV: kỳ đó của A, B nhận từ ngày được xếp', thu(() => {
+    const X = lop(W(A)), Y = lop(), x = hv(X), n = d.addDaysIso(HAN, 1);
+    chuyen(x, Y, T1);
+    ngay(n);
+    luu(Y, W(B)); quet();
+    oHan(x, B, 'B có GV');
+    assert(JSON.stringify(chuaLam(x.sid, n)) === JSON.stringify([[A, HAN]]), `Chưa làm: ${JSON.stringify(chuaLam(x.sid, n))}`);
+  }));
+
+  check('43b-2e · Hẹn thứ Hai 30/11: trước đó Case ở A, không dòng chờ; tới ngày quét là B', thu(() => {
+    const X = lop(W(A)), Y = lop(W(B)), x = hv(X);
+    const enr = llt.lopHienTaiCua(x.sid), n = '2026-11-30';
+    const { boiCanh, huong } = llt.huongChuyenMotEm(enr, llt.lopDichHopLe(Y, enr.class_id), n, llt.tuCuoiKhoaCua(enr, n, undefined));
+    lenh.raLenh(QL, { lopNguonId: X, boiCanh, tuanChung: n, dongs: [lenh.dongTuBody({ studentId: x.sid, huong, toClassId: Y, lyDo: 'Phép kiểm 43b', mucTieu: 6, tuan: n })] });
+    quet();
+    oHan(x, A, 'trước ngày hẹn');
+    ngay(n); lenh.quetLenhDenHan(); xoaNho();
+    oHan(x, B, 'tới ngày hẹn');
+    assert(lanChuyen(x.cid).every((r) => r.ngay === n), `mốc: ${JSON.stringify(lanChuyen(x.cid))}`);
+  }));
+
+  const chot = (v: Hv, tu: number, den: number, n: string, huong = 'hoc_lai'): number => {
+    ngay(n);
+    const r = htcn.chotCaLop(QL, tu, { tuanChung: null, dongs: [{ studentId: v.sid, huong, toClassId: den, tuan: n, lyDo: 'Phép kiểm 43b' }] });
+    assert(r.dao && r.daChuyen.includes(v.sid), `tiền đề: chốt — ${JSON.stringify(r).slice(0, 300)}`);
+    xoaNho();
+    return r.dao;
+  };
+  check('43b-2h · Cuối khoá cả lớp (`chotCaLop`) A → B → A và sang lớp chưa có GV: Case sang ngay, khoá theo lộ trình mới; Hoàn tác từng lần y như trước', thu(() => {
+    const X = lop(W(A), 'BE'), Y = lop(W(B), 'BE'), Z = lop([], 'BE'), x = hv(X, 'BE'), y = hv(X, 'BE');
+    hv(X, 'BE'); hv(Y, 'BE'); hv(Z, 'BE');   // lớp còn HV khác, không tự kết thúc
+    const goc = chup(), d1 = chot(x, X, Y, T1);
+    oHan(x, B, 'cả lớp sang B', khoaNay(x.sid));
+    assert(paCua(x.pa).h === hanMoi(T1), `hạn: ${paCua(x.pa).h}`);
+    const giua = chup(), d2 = chot(x, Y, X, T2);
+    oHan(x, A, 'cả lớp về A', khoaNay(x.sid));
+    lui(Y, d2, 'classes'); giongTruoc(giua, 'Hoàn tác lần 2');
+    lui(X, d1, 'classes'); giongTruoc(goc, 'Hoàn tác lần 1');
+    chot(y, X, Z, T1);
+    choGv(y, 'lớp chưa có GV');
+    assert(giu(y.cid).han_cu === khoaNay(y.sid), `khoá cất ở dòng giữ: ${giu(y.cid).han_cu}`);
+    luu(Z, W(C)); quet();
+    oHan(y, C, 'Z có GV', khoaNay(y.sid));
+  }));
+
+  check('43b-2i · A nghỉ, mất vai: giữ y luật cũ — Case ở A tới hết kỳ cuối (Head làm thay), dòng cờ 0, xong kỳ cuối mới mời B', thu(() => {
+    const X = lop([['W', A], [null, B]]), x = hv(X);
+    conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(A);
+    xoaNho(); own.chuyenViecNguoiNghi(A, P.admin.userId, NOW, { chiNhanhIds: [MB] }); quet();
+    assert(cs(x.cid).u === A && giu(x.cid)?.loai === 'cho_chuyen' && giu(x.cid).mac_dinh === 0, `giữ ở A: ${JSON.stringify([cs(x.cid), giuDs(x.cid)])}`);
+    conn.prepare(`UPDATE case_interventions SET action_due = date(action_due, '+28 days') WHERE id = ?`).run(x.pa);
+    quet();
+    assert(cs(x.cid).u === A && giu(x.cid)?.loai === 'cho_nhan' && giu(x.cid).nguoi_moi === B && giu(x.cid).mac_dinh === 0 && chuongNhan(x.cid) === 1, `chờ B nhận: ${JSON.stringify(giuDs(x.cid))}`);
+  }));
+
+  check('43b-2k · Case đang treo từ trước (dòng cờ 0): vẫn chờ kỳ cuối rồi mời nhận, Tiếp tục mới sang', thu(() => {
+    const X = lop(W(B)), x = hv(X);
+    own.henChuyenCase([{ caseId: x.cid, nguoiCu: A, moc: T1 }], null);
+    quet();
+    assert(cs(x.cid).u === A && giu(x.cid)?.loai === 'cho_chuyen' && giu(x.cid).mac_dinh === 0, `chờ kỳ cuối: ${JSON.stringify(giuDs(x.cid))}`);
+    conn.prepare(`UPDATE case_interventions SET action_due = date(action_due, '+28 days') WHERE id = ?`).run(x.pa);
+    xoaNho(); ss.dongBoTrangThaiCase(x.cid); xoaNho();
+    assert(cs(x.cid).u === A && giu(x.cid)?.loai === 'cho_nhan' && giu(x.cid).nguoi_moi === B, `chờ nhận: ${JSON.stringify(giuDs(x.cid))}`);
+    nhanSvc.nhanCase(loadPrincipal(B), x.cid, { chon: 'tiep_tuc' }); xoaNho();
+    assert(cs(x.cid).u === B && !giuDs(x.cid).length && cs(x.cid).k === x.khoa, `B nhận: ${JSON.stringify(cs(x.cid))}`);
+  }));
+
+  for (const loai of ['cho_chuyen', 'cho_nhan']) {
+    check(`43b-2m · Case đang treo (${loai}, cờ 0) mà HV chuyển tiếp: sang thẳng GV lớp mới, chuông cũ gỡ; Hoàn tác → dòng treo cũ y nguyên`, thu(() => {
+      const X = lop(W(B)), Z = lop(W(C)), x = hv(X), n = d.addDaysIso(HAN, 8);
+      own.henChuyenCase([{ caseId: x.cid, nguoiCu: A, moc: T1 }], null);
+      if (loai === 'cho_nhan') { conn.prepare(`UPDATE case_interventions SET action_due = date(action_due, '+28 days') WHERE id = ?`).run(x.pa); quet(); }
+      assert(giu(x.cid)?.loai === loai, `tiền đề: ${JSON.stringify(giuDs(x.cid))}`);
+      /* So đúng Case này: tới ngày `n` việc quá hạn khác của DB mẫu cũng tự chạy. */
+      const canh = () => JSON.stringify([giuDs(x.cid), cs(x.cid), paCua(x.pa), lanChuyen(x.cid), all(`SELECT id, user_id, title, read_at FROM notifications WHERE dedup_key LIKE ?`, `case_nhan:${x.cid}:%`), doiChu(x.cid)]);
+      const goc = canh(), dao = chuyen(x, Z, n);
+      oHan(x, C, 'chuyển tiếp');
+      const cua = chuaLam(x.sid, n);
+      assert(loai === 'cho_nhan' ? !cua.length : JSON.stringify(cua) === JSON.stringify([[A, HAN]]), `Chưa làm của A: ${JSON.stringify(cua)}`);
+      lui(x.sid, dao);
+      assert(canh() === goc, `Hoàn tác: ${goc} → ${canh()}`);
+    }));
+  }
+  check('43b-2m2 · A đã xong kỳ cuối, kỳ kế quá hạn trong lúc chờ B nhận rồi HV chuyển tiếp: kỳ khoảng chờ không tính cho ai', thu(() => {
+    const X = lop(W(B)), Z = lop(W(C)), x = hv(X);
+    own.henChuyenCase([{ caseId: x.cid, nguoiCu: A, moc: T1 }], null);
+    conn.prepare(`UPDATE case_interventions SET action_due = date(action_due, '+28 days') WHERE id = ?`).run(x.pa);
+    quet();
+    const ke = paCua(x.pa).h, n = d.addDaysIso(ke, 1);
+    chuyen(x, Z, n);
+    oHan(x, C, 'chuyển tiếp');
+    assert(!chuaLam(x.sid, n).length, `Chưa làm: ${JSON.stringify(chuaLam(x.sid, n))}`);
+  }));
+
+  check('43b-2n · Người nhận chọn tay (`receiverUserId`): Case đi thẳng A → C, không qua GV lớp mới', thu(() => {
+    const X = lop(W(A)), Y = lop(W(B)), x = hv(X);
+    llt.apDungMotDong(QL, { sid: x.sid, toClassId: Y, ngay: T1, lyDo: 'Phép kiểm 43b', boiCanh: 'giua-khoa', nguoiNhan: { [x.cid]: C } }); xoaNho();
+    oHan(x, C, 'chọn tay');
+    assert(doiChu(x.cid).length === 1 && lanChuyen(x.cid).filter((r) => r.loai === 'chuyen_lop:moc').length === 1, `một lần đổi chủ: ${JSON.stringify(doiChu(x.cid))}`);
+  }));
+
+  check('43b-2p · Đổi GV hôm nay: Case + PA sang B ngay; Hoàn tác lượt lưu trả nguyên; A → B → A trong ngày: Case ở A; lưu một lượt hai lớp cũng vậy', thu(() => {
+    const X = lop(W(A)), Y = lop(W(A)), x = hv(X), y = hv(Y);
+    const T = lop(W(A)); hvTron(T);
+    const nen = chup(); luiLuu(luu(T, W(B)));
+    const sau = chup(), khac = bang.filter((b) => nen.get(b) !== sau.get(b));
+    assert(khac.every((b) => VIEC_DOI_GV.includes(b)), `lớp không Case, Hoàn tác: ${khac}`);
+    const goc = chup(), lo = luu(X, W(B));
+    oHan(x, B, 'B nhận lớp'); oHan(y, A, 'lớp kia');
+    luiLuu(lo); giongTruoc(goc, 'Hoàn tác lưu', VIEC_DOI_GV);
+    luu(X, W(B)); luu(X, W(A));
+    oHan(x, A, 'A → B → A');
+    const giua = chup(), lo2 = luuNhieu([[X, W(B)], [Y, W(C)]]);
+    oHan(x, B, 'lưu 2 lớp'); oHan(y, C, 'lưu 2 lớp');
+    luiLuu(lo2); giongTruoc(giua, 'Hoàn tác lưu 2 lớp', [...VIEC_DOI_GV, 'notifications']);   // tin nhận / thôi lớp của lượt lưu trước ghi lại giờ — như trước 43b
+  }));
+
+  check('43b-2q · Ô GV để trống (câu ⑤): Case ở A chờ GV đúng môn, GVCN không nhận thay; A về lại → hết chờ; xếp B → sang B; Hoàn tác trả nguyên', thu(() => {
+    const CN: O[] = [[null, C], ['listening', C]], X = lop([...CN, ['W', A]]), Y = lop(W(A)), x = hv(X), y = hv(Y);
+    const goc = chup(), lo = luu(X, CN);
+    choGv(x, 'để trống', 2);
+    quet(); choGv(x, 'quét', 2);
+    luiLuu(lo); giongTruoc(goc, 'Hoàn tác', VIEC_DOI_GV);
+    luu(X, CN); luu(X, [...CN, ['W', A]]); quet();
+    oHan(x, A, 'A dạy lại');
+    luu(X, CN); luu(X, [...CN, ['W', B]]); quet();
+    oHan(x, B, 'xếp B');
+    const g2 = chup(), lo2 = luuNhieu([[X, CN], [Y, []]]);
+    assert(giu(y.cid)?.mac_dinh === 2 && giu(x.cid)?.mac_dinh === 2, `lưu nhiều lớp: ${JSON.stringify([giuDs(x.cid), giuDs(y.cid)])}`);
+    luiLuu(lo2); giongTruoc(g2, 'Hoàn tác lưu 2 lớp', [...VIEC_DOI_GV, 'notifications']);
+  }));
+
+  check('43b-2r · Chuyển 1 Case và 4 Case tốn cùng số câu', thu(() => {
+    const dem = (them: number) => {
+      const X = lop(W(A)), Y = lop(W(B)), x = hv(X);
+      for (let i = 0; i < them; i++) themCase(x.sid, null, 'writing1');
+      return chayTrongRequest('POST', () => { const c0 = soCauSql(); chuyen(x, Y, T1); return soCauSql() - c0; });   // nhớ câu đọc như request thật
+    };
+    dem(0);
+    const [m, b] = [dem(0), dem(3)];
+    console.log(`    (đo: chuyển ngay 1 Case ${m} câu · 4 Case ${b} câu)`);
+    assert(b <= m, `số câu theo số Case: ${m} → ${b}`);
+  }));
 }

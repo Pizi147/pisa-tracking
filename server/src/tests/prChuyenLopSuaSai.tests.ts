@@ -20,7 +20,7 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
   const { loadPrincipal } = await import('../permissions.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const { TRAN_GHI_LO, TRAN_XOA_BAN_GIAO } = await import('./tocDoDuong.ts');
-  const { xoaNho, soCauSql, soDongSql } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, soDongSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
   console.log('\n#8 CHUYỂN LỚP SỬA SAI · Huỷ một bấm · Hoàn tác "Ngay hôm nay" · bàn giao một phiếu · xếp lớp chuyển đến');
 
   const thuLong = <T>(fn: () => T): T => { conn.exec('SAVEPOINT do_khong'); try { return fn(); } finally { conn.exec('ROLLBACK TO do_khong'); conn.exec('RELEASE do_khong'); xoaNho(); } };
@@ -182,7 +182,7 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
   check('CLSS-6 · đo câu SQL: chuyển ngay KHÔNG chụp vs CÓ chụp (FT → FT) · Hoàn tác', () => thu(() => {
     const sid = emCua('MB FT 101');
     xoaNho(); let s0 = soCauSql(); let d0 = soDongSql();
-    const r = chuyenNgay(P.mbManager, sid, 'MB FT 102');
+    const r = chayTrongRequest('POST', () => chuyenNgay(P.mbManager, sid, 'MB FT 102'));   // như lúc chạy thật: trong một request câu lặp không đọc lại
     const n = soCauSql() - s0, dong = soDongSql() - d0;
     xoaNho(); s0 = soCauSql(); d0 = soDongSql();
     htcn.hoanTacChuyenNgay(P.mbManager, sid, r.dao);

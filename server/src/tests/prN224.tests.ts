@@ -631,7 +631,7 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     assert(get(`SELECT COUNT(*) n FROM notifications WHERE kind = 'hen_quay_lai_loi' AND entity_id = ? AND user_id = ?`, a.sid, P.admin.userId).n === 1, 'chuông cho người hẹn');
   }));
   /* ---- Rà sâu PTA #2939 ⑩ (8 lỗi) — mỗi lỗi một phép kiểm. */
-  const { soCauSql } = await import('../platform/nguCanhRequest.ts');
+  const { soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
   const { TRAN_QUAY_LAI } = await import('./tocDoDuong.ts');
   const rac: any = await import('../platform/khoiPhucRac.ts');
   const xoaHV: any = await import('../students/xoaHocVien.ts');
@@ -715,7 +715,7 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     const [, cGet] = dem(() => thv.thongTinQuayLai(P.admin, sid));
     const [r, cHen] = dem(() => thv.quayLaiHoc(P.admin, sid, { cach: 'hoc_tiep', lopMoiId: khac.id, mucTieu: 6.5, tuan: t1 }));
     const [, cSua] = dem(() => thv.suaHenQuayLai(P.admin, sid, 'hoan_tac', r.luc));
-    const [, cNgay] = dem(() => thv.quayLaiHoc(P.admin, sid, { cach: 'hoc_tiep', lopMoiId: khac.id, mucTieu: 6.5 }));
+    const [, cNgay] = dem(() => chayTrongRequest('POST', () => thv.quayLaiHoc(P.admin, sid, { cach: 'hoc_tiep', lopMoiId: khac.id, mucTieu: 6.5 })));   // như lúc chạy thật: trong một request câu lặp không đọc lại
     console.log(`    đo rà ⑩-6: GET ${cGet} · lưu hẹn ${cHen} · Hoàn tác hẹn ${cSua} · quay lại ngay (lớp khác) ${cNgay} câu`);
     const T = TRAN_QUAY_LAI;
     assert(cGet <= T.get && cHen <= T.hen && cSua <= T.sua && cNgay <= T.ngay, `vượt trần ${JSON.stringify(T)}: ${[cGet, cHen, cSua, cNgay]}`);

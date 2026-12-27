@@ -22,6 +22,7 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
   const dao: any = await import('../platform/ghiDao.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
   const { chayHenNgay } = await import('../db.ts');
+  const { treoCu } = await import('./treoCu.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
@@ -82,6 +83,9 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
     xoaNho();
     return r.dao;
   };
+  /** 43b thay N140: Case treo từ trước (chờ kỳ cuối / chờ nhận) sau lần chuyển này — chuyển mới thì Case sang thẳng (`prDot43b`). */
+  const treo = treoCu(conn, own, xoaNho);
+  const chuyenCu = (x: Hv, den: number, n: string): number => { const id = chuyen(x, den, n); for (const c of all(`SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done'`, x.sid)) treo(c.id, A, n); return id; };
   const giu = (cid: number) => get(`SELECT * FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id = ?`, cid);
   const cs = (cid: number) => get('SELECT owner_user_id u, dedup_key k, status FROM sos_cases WHERE id = ?', cid);
   /** Khoá chống trùng đúng của Case Writing theo lộ trình ĐANG học (lên lớp / học lại mở lộ trình mới). */
@@ -115,7 +119,7 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
 
   check('32e-1 · A → B → A lúc chờ chuyển (kỳ cuối chưa xong): Case ở A, hết dòng giữ, khoá về đúng, PA + hạn nguyên; A ghi kỳ cuối SAU khi về → vẫn ở A, B không có chuông / việc', thu(() => {
     const X = lop(A), Y = lop(B), x = hv(X);
-    chuyen(x, Y, T1);
+    chuyenCu(x, Y, T1);
     assert(giu(x.cid)?.loai === 'cho_chuyen' && giu(x.cid).nguoi_moi === B && cs(x.cid).k === null, `tiền đề: đang giữ — ${JSON.stringify(giu(x.cid))}`);
     chuyen(x, X, T2);
     oA(x, HAN, 'về lớp A');
@@ -129,7 +133,7 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
   for (const daDoc of [false, true]) {
     check(`32e-2 · A → B → A lúc chờ nhận (kỳ cuối xong TRƯỚC khi về), chuông "Nhận Case" của B ${daDoc ? 'đã đọc → giữ' : 'chưa đọc → gỡ'}: Case ở A, B hết việc Nhận Case`, thu(() => {
       const X = lop(A), Y = lop(B), x = hv(X);
-      chuyen(x, Y, T1);
+      chuyenCu(x, Y, T1);
       ghiKyCuoi(x);
       const han = paCua(x.pa).h;
       assert(giu(x.cid)?.loai === 'cho_nhan' && chuong(x.cid, B) && viecCua(B, x.cid).includes(`nhan_case:${x.cid}`), `tiền đề: chờ B nhận — ${JSON.stringify(giu(x.cid))}`);
@@ -142,31 +146,24 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
     }));
   }
 
-  check('32e-3 · B đã Tiếp tục rồi HV về lớp A: Case của B bàn giao tiếp về A như chuyển thường (giữ ở B tới hết kỳ cuối của B, người nhận A)', thu(() => {
+  check('32e-3 (43b thay N140) · B đã Tiếp tục rồi HV về lớp A: Case của B sang thẳng về A như chuyển thường', thu(() => {
     const X = lop(A), Y = lop(B), x = hv(X);
-    chuyen(x, Y, T1);
+    chuyenCu(x, Y, T1);
     ghiKyCuoi(x);
     nhan(B, x.cid);
     assert(cs(x.cid).u === B && !giu(x.cid), 'tiền đề: B đã nhận');
     chuyen(x, X, T2);
-    const g = giu(x.cid);
-    assert(cs(x.cid).u === B && g?.nguoi_cu === B && g.nguoi_moi === A && ['cho_chuyen', 'cho_nhan'].includes(g.loai), `bàn giao B → A: ${JSON.stringify(g)}`);
-    if (g.loai === 'cho_chuyen') { ghiKyCuoi(x); own.banGiaoCaseCho(); xoaNho(); }
-    nhan(A, x.cid);
     assert(cs(x.cid).u === A && paCua(x.pa).u === A && !giu(x.cid) && cs(x.cid).k === x.khoa, `A nhận lại: ${JSON.stringify([cs(x.cid), paCua(x.pa)])}`);
   }));
 
   for (const xong of [false, true]) {
-    check(`32e-4 · A → B → C lúc ${xong ? 'chờ nhận' : 'chờ chuyển'}: người nhận là C, vẫn giữ ở A theo mốc đầu${xong ? '; chuông chưa đọc của B gỡ, C có chuông' : ''}`, thu(() => {
+    check(`32e-4 (43b thay N140) · A → B (treo) → C lúc ${xong ? 'chờ nhận' : 'chờ chuyển'}: Case sang thẳng C${xong ? '; chuông chưa đọc của B gỡ' : ''}, không mời C`, thu(() => {
       const X = lop(A), Y = lop(B), Z = lop(C), x = hv(X);
-      chuyen(x, Y, T1);
-      if (xong) ghiKyCuoi(x);
+      chuyenCu(x, Y, T1);
+      if (xong) { ghiKyCuoi(x); assert(chuong(x.cid, B), 'tiền đề: B được mời'); }
       chuyen(x, Z, T2);
-      const g = giu(x.cid);
-      assert(cs(x.cid).u === A && g?.loai === (xong ? 'cho_nhan' : 'cho_chuyen') && g.nguoi_moi === C && g.nguoi_cu === A && g.ngay === T1, `người nhận C: ${JSON.stringify(g)}`);
-      assert(!chuong(x.cid, B) && !!chuong(x.cid, C) === xong, `chuông B ${!!chuong(x.cid, B)} · C ${!!chuong(x.cid, C)}`);
-      if (xong) nhan(C, x.cid);
-      if (xong) assert(cs(x.cid).u === C && cs(x.cid).k === x.khoa, 'C nhận được');
+      assert(cs(x.cid).u === C && cs(x.cid).k === x.khoa && paCua(x.pa).u === C && !giu(x.cid), `sang thẳng C: ${JSON.stringify([cs(x.cid), giu(x.cid)])}`);
+      assert(!chuong(x.cid, B) && !chuong(x.cid, C), `chuông B ${!!chuong(x.cid, B)} · C ${!!chuong(x.cid, C)}`);
     }));
   }
 
@@ -184,17 +181,17 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
     assert(JSON.stringify(giu(x.cid)) === JSON.stringify(truoc), `dòng chờ khép đổi: ${JSON.stringify([truoc, giu(x.cid)])}`);
   }));
 
-  for (const luc of ['chờ chuyển', 'chờ nhận'] as const) for (const den of ['A', 'C'] as const) {
+  for (const luc of ['sang thẳng', 'treo chờ chuyển', 'treo chờ nhận'] as const) for (const den of ['A', 'C'] as const) {
     check(`32e-7 · Hoàn tác từng lần chuyển A → B → ${den} lúc ${luc}: cả DB (dòng giữ, chuông, khoá, PA) về y như trước mỗi lần`, thu(() => {
       const X = lop(A), Y = lop(B), Z = lop(C), x = hv(X);
       const goc = chup();
-      const dao1 = chuyen(x, Y, T1);
-      if (luc === 'chờ nhận') ghiKyCuoi(x);
+      const dao1 = (luc === 'sang thẳng' ? chuyen : chuyenCu)(x, Y, T1);
+      if (luc === 'treo chờ nhận') ghiKyCuoi(x);
       const giua = chup();
       const dao2 = chuyen(x, den === 'A' ? X : Z, T2);
       lui(x.sid, dao2);
       giongTruoc(giua, 'Hoàn tác lần 2');
-      if (luc === 'chờ nhận') return;   // A đã ghi kỳ cuối sau lần 1 → lần 1 không còn đảo được (luật cũ)
+      if (luc !== 'sang thẳng') return;   // trạng thái treo dựng tay, không có lần 1 để đảo
       lui(x.sid, dao1);
       giongTruoc(goc, 'Hoàn tác lần 1');
     }));
@@ -202,7 +199,7 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
 
   check('32e-8 · Hoàn tác lần về lớp A vẫn được khi HV KHÁC vừa chuyển sau đó (dòng giữ mới dùng lại id cũ): Case lại chờ B nhận, chuông B về', thu(() => {
     const X = lop(A), Y = lop(B), x = hv(X), y = hv(X);
-    chuyen(x, Y, T1);
+    chuyenCu(x, Y, T1);
     ghiKyCuoi(x);
     const truoc = giu(x.cid);
     const dao2 = chuyen(x, X, T2);
@@ -210,7 +207,7 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
     lui(x.sid, dao2);
     const g = giu(x.cid);
     assert(g?.loai === 'cho_nhan' && g.nguoi_moi === B && g.ngay === truoc.ngay && g.han_cu === truoc.han_cu && g.han_moi === truoc.han_moi && chuong(x.cid, B), `trả dòng giữ + chuông: ${JSON.stringify(g)}`);
-    assert(giu(y.cid)?.nguoi_moi === B, 'dòng giữ của HV kia còn nguyên');
+    assert(cs(y.cid).u === B && !giu(y.cid), 'Case của HV kia vẫn ở B (43b: sang thẳng)');
   }));
 
   check('32e-9 · Đọc dòng giữ một câu cho cả lần chuyển: về lớp A với 1 Case và 4 Case đang giữ tốn cùng số câu', thu(() => {
@@ -218,7 +215,7 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
     const dem = (them: number) => {
       const x = hv(X);
       for (let i = 0; i < them; i++) themCase(x.sid, `32e:${x.sid}:${i}`);
-      chuyen(x, Y, T1);
+      chuyenCu(x, Y, T1);
       const c0 = soCauSql();
       chuyen(x, X, T2);
       const n = soCauSql() - c0;
@@ -232,7 +229,7 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
 
   check('32e-13 · Học tiếp đổi lớp (`chayCoChup`) A → B → A lúc chờ nhận: đảo bản chụp → cả DB y như trước', thu(() => {
     const X = lop(A), Y = lop(B), x = hv(X);
-    chuyen(x, Y, T1);
+    chuyenCu(x, Y, T1);
     ghiKyCuoi(x);
     ngay(T2);
     const enr = llt.lopHienTaiCua(x.sid), { boiCanh, huong } = llt.huongChuyenMotEm(enr, llt.lopDichHopLe(X, enr.class_id), T2, llt.tuCuoiKhoaCua(enr, T2, undefined));
@@ -250,7 +247,7 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
   check('32e-14 · Duyệt đề xuất chuyển lớp về A lúc chờ nhận → Case ở A; Huỷ quyết định → Case lại chờ B nhận, đúng dòng giữ và chuông', thu(() => {
     const X = lop(A), Y = lop(B), x = hv(X);
     conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, NULL, 1, '2026-09-01', 'active', ?)`).run(B, Y, NOW);
-    chuyen(x, Y, T1);
+    chuyenCu(x, Y, T1);
     ghiKyCuoi(x);
     ngay(T2);
     const { id } = lenh.guiDeXuatChuyenLop(loadPrincipal(B), x.sid, { toClassId: X, tuan: T2, lyDo: 'Phép kiểm 32e' });
@@ -279,29 +276,25 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
     xoaNho();
   };
   for (const xong of [false, true]) {
-    check(`32e-10 · Cả lớp (cuoiKhoa) lúc ${xong ? 'chờ nhận' : 'chờ chuyển'}: A → B → A Case ở A; A → B → C người nhận là C, không giữ B`, thu(() => {
+    check(`32e-10 (43b thay N140) · Cả lớp (cuoiKhoa), Case treo ${xong ? 'chờ nhận' : 'chờ chuyển'}: A → B → A Case ở A; A → B → C sang thẳng C`, thu(() => {
       const X = lop(A, 'BE'), Y = lop(B, 'BE'), Z = lop(C, 'BE');
       const x = hv(X, 'BE'), y = hv(X, 'BE');
-      for (const v of [x, y]) { sangKhoa(v, X, Y, T1); if (xong) ghiKyCuoi(v); }
+      for (const v of [x, y]) { sangKhoa(v, X, Y, T1); treo(v.cid, A, T1); if (xong) ghiKyCuoi(v); }
       assert(giu(x.cid)?.loai === (xong ? 'cho_nhan' : 'cho_chuyen') && !!chuong(x.cid, B) === xong, `tiền đề: ${JSON.stringify(giu(x.cid))}`);
       const han = paCua(x.pa).h;
       sangKhoa(x, Y, X, T2);
       oA(x, han, 'cả lớp về A', khoaNay(x.sid));
       assert(!chuong(x.cid, B), 'chuông chưa đọc của B gỡ');
       sangKhoa(y, Y, Z, T2);
-      if (!xong) ghiKyCuoi(y);
-      const g = giu(y.cid);
-      assert(cs(y.cid).u === A && g?.loai === 'cho_nhan' && g.nguoi_moi === C && g.ngay === T1 && !chuong(y.cid, B) && chuong(y.cid, C), `người nhận C: ${JSON.stringify(g)}`);
-      nhan(C, y.cid);
-      assert(cs(y.cid).u === C && cs(y.cid).k === khoaNay(y.sid), `C nhận: ${JSON.stringify(cs(y.cid))} ≠ ${khoaNay(y.sid)}`);
+      assert(cs(y.cid).u === C && cs(y.cid).k === khoaNay(y.sid) && !giu(y.cid) && !chuong(y.cid, B), `sang C: ${JSON.stringify([cs(y.cid), giu(y.cid)])} ≠ ${khoaNay(y.sid)}`);
     }));
   }
 
-  check('32e-11 · Cả lớp A → B → C mà lần đầu Head chọn tay B (chuyển từng HV): sau khi lên lớp C, người nhận là C', thu(() => {
+  check('32e-11 (43b thay N140) · Case treo ở A mà Head từng chọn tay B: lên lớp C thì sang thẳng C, không về B', thu(() => {
     const X = lop(A, 'BE'), Y = lop(B, 'BE'), Z = lop(C, 'BE'), x = hv(X, 'BE');
     own.henChuyenCase([{ caseId: x.cid, nguoiCu: A, moc: T1, nguoiMoi: B }], null);
     sangKhoa(x, Y, Z, T2);
-    assert(giu(x.cid)?.loai === 'cho_chuyen' && giu(x.cid).nguoi_moi === C && giu(x.cid).nguoi_cu === A, `người nhận: ${JSON.stringify(giu(x.cid))}`);
+    assert(cs(x.cid).u === C && !giu(x.cid), `sang C: ${JSON.stringify([cs(x.cid), giu(x.cid)])}`);
   }));
 
   check('32e-12 · Chốt cả lớp "Ngay hôm nay" (`chotCaLop`) A → B → A: Case ở A; Hoàn tác từng lần → cả DB y như trước', thu(() => {
@@ -316,7 +309,7 @@ export async function runPrDot32eTests(t: { check: any; assert: any; conn: any; 
     };
     const goc = chup();
     const dao1 = chot(X, Y, T1);
-    assert(giu(x.cid)?.nguoi_cu === A, `tiền đề: giữ ở A — ${JSON.stringify(giu(x.cid))}`);
+    assert(cs(x.cid).u === B && !giu(x.cid), `43b: sang thẳng B — ${JSON.stringify([cs(x.cid), giu(x.cid)])}`);
     const giua = chup();
     const dao2 = chot(Y, X, T2);
     assert(cs(x.cid).u === A && !giu(x.cid) && cs(x.cid).k === khoaNay(x.sid), `về A: ${JSON.stringify([cs(x.cid), giu(x.cid)])}`);
