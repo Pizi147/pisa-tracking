@@ -4,7 +4,7 @@ import type { Dich } from '../en.ts';
 export const EN_DOT55C = {
   'Báo PH, không nâng bậc': 'Tell the parents, keep level',
   'HV vừa đủ 3 vi phạm / 2 tuần: không nâng bậc thì ghi lý do và gửi Head duyệt.': 'This student has just reached 3 incidents / 2 weeks: to keep the level, give a reason and send it to the Head.',
-  'Chỉ nhắc nhở: chọn <b>Báo PH, không nâng bậc</b>, TVV có việc ngay; đủ 3 vi phạm thì ghi lý do, gửi Head duyệt.': 'Reminder only: choose <b>Tell the parents, keep level</b>, the consultant gets the task at once; with 3 incidents, give a reason and send it to the Head.',
+  'Bấm <b>Xử lý vi phạm</b>, chọn bậc (nhắc nhở: <b>Báo PH, không nâng bậc</b>), <b>Lưu xử lý</b> / <b>Gửi Head duyệt</b>.': 'Click <b>Handle incident</b>, pick the level (reminder only: <b>Tell the parents, keep level</b>), <b>Save action</b> / <b>Send to Head</b>.',
   /* `cauBaoPh` */
   '{ai} báo PH điểm {mt} của con và những gì trung tâm đang hỗ trợ.': '{ai} tells the parents the {mt} scores and what the centre is doing to help.',
   '{ai} báo PH điểm của con và những gì trung tâm đang hỗ trợ.': '{ai} tells the parents the scores and what the centre is doing to help.',

@@ -137,7 +137,7 @@ export function chotLeadBaoPh(ids: readonly number[], theo: 'id' | 'measure_id' 
  */
 function chuongViecMoi(ds: readonly any[]): void {
   if (laNangCap()) return;
-  const boi = nguoiLam();
+  const boi = nguoiLam(), homNay = demoToday();   // ngày đọc một lần: lượt ghi không nhớ `demoToday`, đọc trong vòng lặp là một câu mỗi HV
   /* Không TVV, không Lead TVV vừa chốt → Lead TVV ghi sẵn / Head: tra MỘT lần mỗi (người, chi nhánh) — câu không theo số HV của lô, kể cả ngoài request (LC-i). */
   const daTra = new Map<string, number | null>();
   const giuLuat = (luat: number | null, cn: number | null) => {
@@ -152,7 +152,7 @@ function chuongViecMoi(ds: readonly any[]): void {
     if (!u || u === boi) continue;
     const ve = veGiBaoPh({ phKind: r.ph_kind, phLuot: r.ph_luot, nhan: r.nhan, meeting: r.loai === 'meeting', viPham: r.loai === 'vi_pham' });
     const k = `${u}|${r.loai}`;
-    const n = nhom.get(k), cau = cauBaoPh(JSON.parse(r.cau), demoToday(), u === r.leadMoi ? 'Lead TVV' : 'TVV');
+    const n = nhom.get(k), cau = cauBaoPh(JSON.parse(r.cau), homNay, u === r.leadMoi ? 'Lead TVV' : 'TVV');
     if (n) { n.ten.set(r.sid, r.ten); n.moi ||= !r.co_viec; if (n.cau !== cau) n.cau = null; }
     else nhom.set(k, { u, id: r.id, luc: r.tao_luc, ve, han: r.han, ten: new Map([[r.sid, r.ten]]), moi: !r.co_viec, cau });
   }
