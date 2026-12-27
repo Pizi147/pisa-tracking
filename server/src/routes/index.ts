@@ -139,6 +139,7 @@ import * as meetingSvc from '../worklist/meeting.ts';
 import {
   PERIOD_WINDOW_PLANNING_FORWARD_WEEKS,
   ensurePeriod, listPeriods, periodById, periodWindow, reportEditWindow,
+  mondayOf,
 } from '../platform/week.ts';
 import * as keHoachSvc from '../keHoach/keHoachTest.ts';
 import * as xepLichLopSvc from '../classes/xepLichLop.ts';
@@ -1499,13 +1500,15 @@ api.get('/classes/:id/roster', requireAuth, wrap((req) => {
   return rosterTrang(principalOf(req), pInt(req, 'id'), qStr(req, 'q'));
 }));
 /*
- * AUDIT-1611 gói 13 (B2-15, Turso — dữ liệu gửi): lớp FT — web chỉ đọc `timeline` để biết mục "Nhập điểm" của menu ⋯ (`nhapDiemCua`: lượt ĐẦU còn ô của
- * người xem) → trả đúng lượt đó, bốn trường (~30 % JSON / lần mở hồ sơ lớp). Lớp thường giữ đủ (bảng điểm lớp thường đọc cả tiến trình). 0 câu thêm.
+ * Đợt 42b (thay AUDIT-1611 gói 13): lớp FT — bảng Mock Test đọc mọi MT đã tới tuần của HV từ `timeline`. Bỏ lượt đã huỷ, lượt tuần sau, trường bảng không đọc
+ * và trường rỗng để JSON nhẹ (web đọc thiếu = rỗng). Lớp thường giữ đủ (bảng điểm lớp thường đọc cả tiến trình). 0 câu thêm.
  */
+const TL_BO = new Set(['cycleSeq', 'route', 'ratios', 'passedCount', 'failedCount', 'caseStatus', 'overdueSkills']);
+const tlGon = (x: any) => Object.fromEntries(Object.entries(x).filter(([k, v]) => !TL_BO.has(k) && v !== null && v !== false && !(typeof v === 'object' && !Object.keys(v as object).length)));
 function rosterTrang(p: Principal, classId: number, q?: string, rows: any[] = classSvc.classRoster(p, classId, q)) {
   if (!bangLop().get(classId)?.isFastTrack) return rows;
-  return rows.map((r: any) => ({ ...r, timeline: r.timeline.filter((x: any) => x.myPending?.length).slice(0, 1)
-    .map((x: any) => ({ kind: x.kind, kindLabel: x.kindLabel, attemptNo: x.attemptNo, myPending: x.myPending })) }));
+  const tuanNay = mondayOf(demoToday());
+  return rows.map((r: any) => ({ ...r, timeline: r.timeline.filter((x: any) => x.status !== 'cancelled' && (x.weekStart ?? '') <= tuanNay).map((x: any) => ({ cho: [], myPending: [], ...tlGon(x) })) }));
 }
 
 /** N359 ③: nhóm "HV cũ" cuối bảng HV — GV, GVCN đang dạy lớp. */
@@ -1538,7 +1541,8 @@ const PHAN_HO_SO_LOP: Record<string, (p: Principal, classId: number) => unknown>
  */
 const boQuaPhanHoSo = (k: string, id: number) => {
   const lop = lopDayDu().get(id);
-  return (k === 'viecCuaToi' || k === 'cases') && lop?.status === 'finished' || (k === 'cases' && !!lop && !lop.is_fast_track);
+  return (k === 'viecCuaToi' || k === 'cases') && lop?.status === 'finished' || (k === 'cases' && !!lop && !lop.is_fast_track)
+    || (k === 'diemTheoLuot' && !!lop?.is_fast_track);   // Đợt 42b: lưới điểm cuối trang chỉ còn ở lớp thường
 };
 api.get('/classes/:id/ho-so', requireAuth, wrap((req) => {
   maybeSimulateReadError();
@@ -1547,7 +1551,7 @@ api.get('/classes/:id/ho-so', requireAuth, wrap((req) => {
   const phan = (qStr(req, 'phan') ?? '').split(',').filter(Boolean);
   if (!phan.length || phan.some((k) => !(k in PHAN_HO_SO_LOP))) throw badRequest('Phần hồ sơ lớp không hợp lệ.');
   lenhSvc.quetLenhDenHan();
-  if (phan.includes('diemTheoLuot')) regularSvc.quetCheckpoint(id);
+  if (phan.includes('diemTheoLuot') && !(tuy && boQuaPhanHoSo('diemTheoLuot', id))) regularSvc.quetCheckpoint(id);
   /*
    * Đợt 20 Việc 3 (N387): câu đọc của các phần được xin không chờ nhau đi chung lượt mạng — chỉ sau khi người xem có quyền xem lớp; mỗi phần vẫn tự kiểm quyền.
    */

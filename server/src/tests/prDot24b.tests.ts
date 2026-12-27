@@ -137,7 +137,7 @@ export async function runPrDot24bTests(t: any) {
     assert(dichMau('en', loi[0].lyDo) !== loi[0].lyDo, 'câu có bản Anh');
     assert(dichSang('en', '{n} lần', { n: 1 }) === '1 time' && dichSang('en', '{n} lần', { n: 3 }) === '3 times', 'số lần đứng một mình');
     for (const f of ['server/src/cases/hanChuyenLop.ts', 'server/src/worklist/mywork.ts']) assert(!/caseTopicLabel\([^)]*\)+ : 'Case'/.test(doc(f)), `${f}: Case chưa có kỹ năng → "Nhận Case Case"`);
-    assert(/v\.chu\.endsWith\('Case'\) \? nhan\.replace\(\/\^Case \?\/, ''\)/.test(doc('web/src/modules/fasttrack/MockDetailPage.tsx')), '"Còn lại" của lượt Test: "Xác nhận Case" + "Case R"');
+    assert(/v\.chu\.endsWith\('Case'\) \? nhan\.replace\(\/\^Case \?\/, ''\)/.test(doc('web/src/modules/fasttrack/PhieuMt.tsx')), '"Còn lại" của lượt Test: "Xác nhận Case" + "Case R"');
     assert(t.dm.tenViecDu({ key: 'mgmt:1', group: 'mgmt', tieuDe: 'Gọi PH · Lê An', contextLabel: 'Việc con của: Bảo lưu', hocVienLienQuan: 'Lê An', classCode: 'MB FT 101' }).viec === 'Gọi PH', 'ô HV đã là tên HV → ô Việc ghi tên việc');
     assert(/const TenVpDu = [^\n]*dichDu\(x\.nhom\)/.test(doc('web/src/modules/yThuc/TangViPham.tsx')), 'nhóm vi phạm ở tab Ý thức');
     assert(/const gopTen = \(ds: readonly string\[\]\) => \[\.\.\.ds\.map\(dichDu\)/.test(doc('web/src/modules/yThuc/TangViPham.tsx')), 'cột Vi phạm của lịch sử (đợt 40b: hai hồ sơ dùng chung)');

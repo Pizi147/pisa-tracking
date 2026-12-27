@@ -58,7 +58,7 @@ export async function runPrDot39gTests(t: YThucTestKit) {
     assert(/noi \? <span aria-hidden className=\{`mui-mo/.test(hn) && /className=\{`mui-mo /.test(hn), 'MuiChev noi / MuiTenMo dùng lớp .mui-mo');
     const ve = tep.filter((f) => f !== 'web/src/ui/HangNhom.tsx' && /className=[^>]*\bmui-mo\b/.test(boChuThich(doc(f))));
     assert(!ve.length, `tự vẽ .mui-mo ngoài HangNhom: ${ve.join(', ')}`);
-    for (const [f, ten] of [['yThuc/NhanViPham', 'MuiTenGap'], ['fasttrack/MockDetailPage', 'MuiMoDong']] as const) {
+    for (const [f, ten] of [['yThuc/NhanViPham', 'MuiTenGap'], ['fasttrack/PhieuMt', 'MuiMoDong']] as const) {
       const s = doc(`web/src/modules/${f}.tsx`);
       assert(new RegExp(`export const ${ten} = \\(\\{ mo \\}: \\{ mo: boolean \\}\\) => <MuiChev noi`).test(s), `${f}: ${ten} phải gọi MuiChev noi`);
     }
@@ -77,11 +77,10 @@ export async function runPrDot39gTests(t: YThucTestKit) {
     assert(!loi.length, loi.join(' · '));
   });
 
-  check('D39g-7 · nút mở không tự đặt lề: `ml-auto`, `ml-1.5`, `mr-1` truyền qua `cl` có tác dụng (Hồ sơ Lớp: khe tên và nút 2 + 6 = 8 px)', () => {
+  check('D39g-7 · nút mở không tự đặt lề: `ml-auto`, `ml-1.5`, `mr-1` truyền qua `cl` có tác dụng (Hồ sơ Lớp, Đợt 42b: mũi đứng đầu dòng trong ô 28 px)', () => {
     const dat = luat.filter(([bo, than]) => bo.split(',').some((x) => x.trim() === '.mui-mo') && /(^|[;\s])margin/.test(than)).map(([bo]) => bo);
     assert(!dat.length, `.mui-mo còn đặt margin: ${dat.join(' | ')}`);
-    const ten = doc('web/src/modules/classes/TenEm.tsx');
-    assert(/items-center gap-0\.5">/.test(ten) && /<MuiTenMo [^>]*[^>]*cl="ml-1\.5"/.test(ten), 'khe tên và nút ở Hồ sơ Lớp');
+    assert(/\.ten-em \{[^}]*grid-template-columns: 28px minmax\(0, auto\)/.test(doc('web/src/index.css')) && /<span className="ten-em">/.test(doc('web/src/modules/classes/TenEm.tsx')), 'ô mũi ở Hồ sơ Lớp');
   });
 
   check('D39g-8 · nhấn xuống thì hết bóng: luật trỏ của hàng cha không mạnh hơn luật nhấn', () => {

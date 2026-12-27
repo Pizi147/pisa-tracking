@@ -260,8 +260,8 @@ export async function runSuaLoiNongTests(t: YThucTestKit) {
   });
   check('N1 (9) · A8: "Bình thường" không tô màu cảnh báo; K2-10: bảng điểm FT so kỳ vọng của đúng mốc, có cột W', () => {
     assert(d.URGENCY_TONE.attention === 'neutral', 'Bình thường còn vàng');
-    const ros = docSach('web/src/modules/classes/BangHoSoLop.tsx');   // UI-HO-SO-LOP: bảng FT mới
-    assert(!/target=\{s\.cycle/.test(ros) && /kyVong=\{h\.expectation/.test(ros) && /'writing'/.test(ros), 'Band còn so target / thiếu cột W');
+    const ros = docSach('web/src/modules/classes/BangMockTest.tsx');   // Đợt 42b: điểm từng kỹ năng ở cách xem Mock Test
+    assert(!/target=\{|cycle\?\.target/.test(ros) && /soKyVong\(v, x\.expectation\)/.test(ros) && /diem\(x\.writing, x\)/.test(ros), 'Band còn so target / thiếu cột W');
     assert(/expectation: t\.expectation/.test(docSach('server/src/classes/classes.ts')), 'history chưa có kỳ vọng từng mốc');
     assert(/\\b\/\.exec\(text\)/.test(fs.readFileSync(path.join(REPO, 'web/src/lib/format.ts'), 'utf8')), 'toneTheoNhan chưa có \\b');
   });

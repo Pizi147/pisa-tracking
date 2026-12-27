@@ -632,12 +632,12 @@ export async function runPrMtTests(t: YThucTestKit) {
     assert(!cham.lichTest(P.sTeacher, week.ensurePeriod(tuanNay).id, null, TODAY, { phamVi: 'tat-ca' }).nhacLichSu.length, 'GVBM không phải GVCN mà thấy dòng nhắc');
   });
   check('PR-MT (9) · Quét mã: hồ sơ Mock không vẽ hạn cho MT lịch sử; ô "lich_su" ra "Nhập bù, không tính hạn"; không chữ "lich_su" lọt ra màn', () => {
-    const mock = docSach('web/src/modules/fasttrack/MockDetailPage.tsx');
+    const mock = docSach('web/src/modules/fasttrack/PhieuMt.tsx');
     assert(/prog !== 'scored' && [^\n]*!d\.lichSu && <div><DeadlinePill/.test(mock), 'MockDetailPage vẽ DeadlinePill cho MT lịch sử');  // PR-MTb audit thay: thêm điều kiện bỏ chip huỷ trùng, vẫn bắt !d.lichSu
     /* HSL-FT (M4 khung A): ô MT đầu trang bỏ — MT lịch sử nói bằng nhãn "Nhập bù, không tính hạn" cạnh tên. */
     assert(/d\.lichSu && <Tag>\{t\('Nhập bù, không tính hạn'\)\}<\/Tag>/.test(mock), 'đầu trang thiếu nhãn MT lịch sử');
     assert(/progress === 'lich_su'\) return <Info pending>\{t\('Nhập bù, không tính hạn'\)\}<\/Info>/.test(docSach('web/src/modules/fasttrack/ScoreEntry.tsx')), 'DeadlinePill thiếu nhánh lịch sử');
-    for (const f of ['web/src/modules/test/lichTest/KhoiNo.tsx', 'web/src/modules/test/LichTestTab.tsx', 'web/src/modules/fasttrack/MockDetailPage.tsx',
+    for (const f of ['web/src/modules/test/lichTest/KhoiNo.tsx', 'web/src/modules/test/LichTestTab.tsx', 'web/src/modules/fasttrack/PhieuMt.tsx',
       'web/src/modules/test/keHoach/ChipKyNang.tsx', 'web/src/modules/students/StudentDetailPage.tsx', 'web/src/ui/Nhan.tsx']) {
       assert(!/>[^<{]*lich_su[^<]*</.test(docSach(f)), `${f}: chữ "lich_su" lọt vào JSX`);
     }

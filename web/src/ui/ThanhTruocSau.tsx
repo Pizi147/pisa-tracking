@@ -54,7 +54,7 @@ export function ThanhTruocSau({ loai, id, duong, dsDuPhong, cha, ten, chiTiet, g
   cha: Cha; ten?: string | null; chiTiet?: string | null;
   /** GD-6 (mockup v21 ② hàng 1): nội dung giữa nút ‹ nguồn và ‹ n/N › (mã lớp, chip, nút) — một hàng; ‹ n/N › sát phải (v60), tên danh sách chỉ ở `title`. */
   giua?: ReactNode;
-  /** Cụm nút SAU ‹ n/N › (hồ sơ lớp) — cùng thứ tự với hồ sơ HV. */
+  /** Phần SAU ‹ n/N › (hồ sơ lớp, khung v75): có thì ‹ n/N › đứng ngay cạnh tên, không sát phải. */
   phai?: ReactNode;
   /** K4-23: nguồn của danh sách dự phòng (vd id lớp của em) — đổi (Chuyển lớp ngay) thì bỏ danh sách cũ, nạp lại `dsDuPhong`. */
   nguon?: string | number | null;
@@ -95,7 +95,7 @@ export function ThanhTruocSau({ loai, id, duong, dsDuPhong, cha, ten, chiTiet, g
     <DuongVe cha={cha} ten={ten} chiTiet={chiTiet} tieuDe={ten?.replace(loai === 'lop' ? /^Hồ sơ lớp / : /^Hồ sơ /, '')}>
       {giua}
       {ben && ds && (
-        <span className={`ml-auto flex items-center gap-1 text-[13px] font-semibold text-dim ${giua ? 'max-sm:order-1' : ''}`} role="group" aria-label={t('Chuyển trong danh sách {ds}', { ds: ds.nhan })}>
+        <span className={`${phai ? '-ml-1' : 'ml-auto'} flex items-center gap-1 text-[13px] font-semibold text-dim ${giua ? 'max-sm:order-1' : ''}`} role="group" aria-label={t('Chuyển trong danh sách {ds}', { ds: ds.nhan })}>
           <button type="button" className="nut-mui" disabled={ben.truoc === null} onClick={() => sang(ben.truoc)} aria-label={t('Trước')} title={t('Trước ( [ )')}>‹</button>
           <span className="px-1.5 tabular-nums" title={ds.nhan}>{ben.viTri}/{ben.tong}<span className={giua ? 'sr-only' : 'max-sm:sr-only'}> · {ds.nhan}</span></span>
           <button type="button" className="nut-mui" disabled={ben.sau === null} onClick={() => sang(ben.sau)} aria-label="Sau" title="Sau ( ] )">›</button>

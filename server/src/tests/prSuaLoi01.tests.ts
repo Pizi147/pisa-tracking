@@ -43,7 +43,7 @@ export async function runPrSuaLoi01Tests(t: { check: any; assert: any }) {
     assert(n.includes('catch { setChan(true); }') && n.includes("nhanRieng ?? t('Sao chép việc quá hạn của {gv} để nhắn'"), 'NutSaoChep mất nhánh lỗi / nhãn riêng');
   });
   check('B7 · Mock / lượt lớp thường: danh sách đợt lỗi báo tại chỗ + Thử lại; tải lại chung gọi lại danh sách đợt khi nó lỗi', () => {
-    for (const f of ['web/src/modules/fasttrack/MockDetailPage.tsx', 'web/src/modules/fasttrack/LuotThuongPage.tsx']) {
+    for (const f of ['web/src/modules/fasttrack/PhieuMt.tsx', 'web/src/modules/fasttrack/LuotThuongPage.tsx']) {
       const s = doc(f);
       assert(s.includes("{dsDot.error && !dsDot.data && <LoiTaiNho chu={t('Không tải được các đợt khác.')} onRetry={dsDot.reload}"), `${f}: lỗi đợt bị ẩn`);
       assert(s.includes('if (bang.data) bang.reload(); if (dsDot.error) dsDot.reload(); };'), `${f}: tải lại chung bỏ sót danh sách đợt`);

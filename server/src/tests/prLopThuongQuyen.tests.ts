@@ -157,7 +157,7 @@ export async function runPrLopThuongQuyenTests(t: YThucTestKit) {
     const q = { nhapDiem: true, quanLy: false, gvcn: false, laFt: false, dotHoanTat: false, khongTuHuy: true };
     assert(d.thaoTacKyNang('dang-thi', { ...q, vang: true }).menu.includes('huy-diem') && d.thaoTacKyNang('dang-thi', { ...q, vang: false }).menu.includes('huy-diem'), 'menu Huỷ điểm (NHAP-DIEM-a: cả khi chưa vắng)');
     assert(d.thaoTacKyNang('da-huy', { ...q, huyTay: true }).menu.includes('khoi-phuc-diem'), 'menu Khôi phục');
-    const hop = fs.readFileSync('web/src/modules/fasttrack/MockDetailPage.tsx', 'utf8');
+    const hop = fs.readFileSync('web/src/modules/fasttrack/PhieuMt.tsx', 'utf8');
     assert(!hop.includes('khongTuHuy'), 'trang MT không có Huỷ môn');
   }));
 

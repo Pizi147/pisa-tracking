@@ -92,7 +92,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     ],
     [['server/src/migrate.ts', '']]);
   check('S3 (1) · Hồ sơ Mock Test là tên trang FT; lớp thường dùng "Bảng điểm đợt" (không có chữ Mock/MT); tab Hỗ trợ học viên', () => {
-    assert(/Hồ sơ Mock Test ·/.test(docNguon('web/src/modules/fasttrack/MockDetailPage.tsx')), 'tiêu đề MockDetailPage');
+    assert(/Hồ sơ Mock Test ·/.test(docNguon('web/src/modules/fasttrack/PhieuMt.tsx')), 'tiêu đề MockDetailPage');
     const sd = docNguon('web/src/modules/students/StudentDetailPage.tsx');
     // PR-U12: bỏ link riêng "Bảng điểm đợt ›" — ô Bài là liên kết; tên trang vẫn là "bảng điểm đợt" (gợi ý cột Bài)
     assert(!sd.includes('Bảng điểm đợt ›') && /mở bảng điểm đợt/.test(sd), 'link lớp thường');
@@ -296,7 +296,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     /* PR-LT3: nút "Mở tất cả / Thu tất cả" bỏ theo mockup ba khối — đầu khối Lịch Test cao 44 px trên điện thoại. */
     cao('web/src/ui/HangNhom.tsx', /phang \? 'max-sm:min-h-\[44px\]'/);
     /* PR-OV5b: nút Quay lại mọi hồ sơ (HV, lớp, MT, GV, Nhập điểm) là `DuongVe` "‹ {tên nguồn}" — 44 px ở điện thoại, cả menu Các bước. */
-    cao('web/src/modules/fasttrack/MockDetailPage.tsx', /<DuongVe /);
+    cao('web/src/modules/fasttrack/PhieuMt.tsx', /<DuongVe /);
     /* B11 (audit-ui 08/11, thay V8-HSL `gon`): mọi hồ sơ một dáng `.nut-ve` "‹ nguồn" + `.nut-mui` ‹ / › — cao 32, điện thoại 44. */
     cao('web/src/ui/ThanhTruocSau.tsx', /className="nut-ve" onClick=\{\(\) => ve\(/);
     cao('web/src/ui/ThanhTruocSau.tsx', /<MenuDong chu=\{t\('Các bước[^\n]*lopNut="btn btn-sm btn-ghost min-h-\[44px\] sm:min-h-\[32px\]"/);   // GD-4c: Menu gộp vào MenuDong

@@ -1,11 +1,10 @@
-import { MuiChev } from '../../ui/HangNhom.tsx';
-import { useEffect, useState, type ReactNode } from 'react';
+import { MuiTenMo } from '../../ui/HangNhom.tsx';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { NhanGt } from '../../ui/NhanGt.tsx';
 import { moLuoiDiemLop } from '../cham/moLuoiDiemLop.ts';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DaiChiXem } from '../../ui/ui.tsx';
 import { CHIP_SOS, ChipBadgeLop, lopSos } from '../../ui/Nhan.tsx';
-import { DaiChiSo, ODai, SoTinh } from '../../ui/DaiChiSo.tsx';
 import { OSo } from '../../ui/OSo.tsx';
 import type { DongSoLieu } from '../../ui/SoLieu.tsx';
 import { MenuDong, NUT_BA_CHAM, NUT_DAU_HO_SO, type MucMenu } from '../../ui/MenuDong.tsx';
@@ -21,7 +20,7 @@ import { TenGiaoVien } from './TenGiaoVien.tsx';
 import { DongChoDoi, type ChoDoiLop } from './TeacherAssignPanel.tsx';
 import { DaiLopChuyen } from './DaiChuyenLop.tsx';
 import type { TinhTrangXoaKetThuc } from './XoaKetThucLopPanel.tsx';
-import { TAB_HO_SO_LOP_NHAN, duongLichTest, tomTatThieuLop, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
+import { TAB_HO_SO_LOP_NHAN, duongLichTest, tomTatThieuLop, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, tuanChamLop, xemYThucTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
 import { dich, dichTenBai, t } from '@shared/i18n/index.ts';
 import { duongViecLop, useViecLop } from './ThanhViecLop.tsx';
 import { NutTask, type EmLop } from '../congViec/NutTask.tsx';
@@ -56,6 +55,7 @@ export type HoSoLop = {
   /** Lớp thường ở Cuối khoá / hết khoá: số em có đủ điểm bài Cuối khoá (null ở chặng khác). */
   cuoiKhoa: { du: number; tong: number; canQl?: number } | null;
   canhBaoYThuc: number;
+  /** Đợt 42b: HV có bậc Ý thức (ô Ý thức của thẻ đầu lớp). */ soHvCoBac: number;
   /** BAO-CAO-PH: có tab "Báo cáo PH" (chương trình có mẫu + người xem có quyền) + chip đợt đang mở / vừa quá hạn. */
   baoCaoPh?: { coTab: true; /** N234 A2: tên tab theo loại lớp (`tenTabBaoCaoPh`). */ tab: string; dot: string | null; nhan: string | null; han: string | null; quaHan: number } | null;
   /** P3: lớp có góp ý hàng tuần cũ → ⋯ › Lịch sử góp ý tuần. */
@@ -215,7 +215,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, o
   const khaiGiang = data.startDate ? t('khai giảng {ngay}', { ngay: data.status === 'finished' ? tuanLich(data.startDate, homNay) : ngay(data.startDate) }) : undefined;
   const meta: ReactNode[] = [
     dich(data.programme?.name ?? data.kind),
-    <><span className="tabular-nums">{s?.studentCount ?? 0}</span> HV</>,
+    t('{n} HV', { n: s?.studentCount ?? 0 }),
     /* Lớp đã kết thúc: không đếm tuần (tuần học tính tới hôm nay → "tuần 42/8"); dải "Lớp đã kết thúc W…" bên dưới đã nói mốc. */
     s?.currentWeek && data.status !== 'finished' ? <span title={khaiGiang}>{t('tuần {n}', { n: '' }).trim()} <span className="tabular-nums">{s.currentWeek}{s.totalWeeks ?? s.soTuan ? `/${s.totalWeeks ?? s.soTuan}` : ''}</span></span>
       : khaiGiang ?? null,
@@ -226,26 +226,25 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, o
     return <ChipBadgeLop key={x.key} x={x} nhan={x.key === 'qua-han' ? t('Quá hạn của lớp · {n} việc', { n: x.so ?? 0 }) : undefined} onClick={bam ?? undefined} />;
   };
 
-  /* GD-6 (mockup v21 ② K1, lời 25): GV một dòng gộp theo người — GVCN dạy luôn kỹ năng thì một nhãn "GVCN, L, R"; KHÔNG ô TVV (TVV ở phần mở rộng em). */
+  /* GV một dòng gộp theo người — GVCN dạy luôn kỹ năng thì một nhãn "GVCN · L R" (khung v75). */
   const nhomGon: NhomGiaoVien[] = (() => {
-    const ds = nhom.map((g) => ({ ...g, nhan: g.nhan.replace(/ · /g, ', ') }));
+    const ds = nhom.map((g) => ({ ...g, nhan: g.nhan.replace(/ · /g, ' ') }));
     if (!gvcn) return ds;
     const cung = ds.find((g) => g.id === gvcn.id);
-    const dau: NhomGiaoVien = cung ? { ...cung, nhan: `${t('GVCN')}, ${cung.nhan}`, title: `${t('Giáo viên chủ nhiệm')} · ${cung.title}` }
+    const dau: NhomGiaoVien = cung ? { ...cung, nhan: `${t('GVCN')} · ${cung.nhan}`, title: `${t('Giáo viên chủ nhiệm')} · ${cung.title}` }
       : { nhan: t('GVCN'), title: t('Giáo viên chủ nhiệm'), id: gvcn.id, ten: gvcn.name, kyNang: [] };
     return [dau, ...ds.filter((g) => g !== cung)];
   })();
   const nhomDu: NhomGiaoVien[] = [...(gvcn ? [{ nhan: t('GVCN'), title: t('Giáo viên chủ nhiệm'), id: gvcn.id, ten: gvcn.name, kyNang: [] }] : []), ...nhom];
   const loaiTask: LoaiTask[] = data.status === 'finished' ? [] : [...(data.viewer.canReportCase ? ['case' as const] : []), ...(data.viewer.canRecordViolation ? ['vi-pham' as const, 'tinh-hinh' as const] : [])];
-  const coSo = !!tomTat && (!!tomTat.luot || !!tomTat.dat || tomTat.sos.length > 0);
-  /* Khung v75: nằm trong thẻ số của lớp, dưới một vạch; lớp chưa có số nào thì đứng riêng. */
+  const coYThuc = xemYThucTheoVai(session?.roles) && data.status !== 'finished';
+  const coSo = !!tomTat && (!!tomTat.luot || !!tomTat.dat || tomTat.sos.length > 0 || (data.isFastTrack && !!tomTat.ke)) || (coYThuc && data.soHvCoBac > 0);
+  /* Khung v75: nằm trong thẻ của lớp, dưới một vạch. */
   const thieuDiem = data.viewer.coThieuDiem && <DongThieuDiem classId={data.id} ft={data.isFastTrack} />;
   const coBadge = bConLai.hien.length > 0 || bConLai.an.length > 0;
 
-  /* AUDIT-2111 A2-12: không có số nào để vẽ thì dải không có khung — chỉ còn hàng chip. */
   const chipBadge = coBadge && (
-            /* GD-6 (mockup v21 ② K1 ③): badge phạm vi lớp "›" dời từ hàng 1 xuống cuối dải số (XM-5). */
-            <span className="ml-auto flex flex-wrap items-center gap-1.5 self-center pl-2.5 max-sm:col-span-2 max-sm:ml-0 max-sm:pl-0">
+            <span className="flex flex-wrap items-center gap-1.5 max-sm:order-2">
               {bConLai.hien.map(nutBadge)}
               {bConLai.an.length > 0 && (
                 <MenuDong kieu="chip" bieuTuong={`+${bConLai.an.length}`} nhan={t('{n} việc khác của lớp', { n: bConLai.an.length })}
@@ -255,8 +254,8 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, o
   );
 
   return (
-    /* GD-6 (mockup v21 ② K1, R2.1): đầu trang HAI hàng — ① ‹ nguồn · mã · chip · Nhập điểm · + Case · ⋯ │ ‹ n/N › ② GV một dòng (bấm mở đủ) —
-       rồi DẢI SỐ MỎNG (Lượt mới nhất · Đạt ⓘ · SOS │ badge phạm vi lớp "›"), dải lớp chuyển. Không mất nút / số / đích nào. */
+    /* Khung v75 màn 8 (N506): ① ‹ nguồn · mã lớp · ‹ n/N › · chương trình · HV · tuần │ Chấm Test · + Task · ⋯ ② một thẻ cùng dáng đầu Hồ sơ HV: người
+       (TVV đứng trước, GVCN, GV), bốn số, dòng Thiếu điểm; rồi dải lớp chuyển. Không mất nút / số / đích nào. */
     <header className="flex flex-col gap-2 pb-1">
       {/* PR-DH (Q-0310-4): Quay lại + Lớp trước/sau theo danh sách vừa mở; mở thẳng bằng link thì theo các lớp cùng khung ở Học viên & Lớp. */}
       <ThanhTruocSau loai="lop" id={data.id} cha={trangCha('lop')} ten={t('Hồ sơ lớp {lop}', { lop: data.code })}
@@ -269,21 +268,22 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, o
         giua={
           <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 max-sm:order-2 max-sm:basis-full">
             <h1 className="m-0 whitespace-nowrap text-[20px] font-bold leading-[1.3] text-slate-100 sm:ml-1">{data.code}</h1>
-            {/* U03 (mockup `.tags .tag.nhat`): chương trình · HV · tuần thành chip nền phụ. */}
-            <span className="flex flex-wrap items-center gap-1.5 max-sm:basis-full">
-              {meta.map((m, i) => <span key={i} className="inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-md bg-[color:var(--surface-2)] px-2 text-xs font-medium text-dim">{m}</span>)}
-            </span>
           </span>}
-        phai={
+        phai={<>
+          <span className="whitespace-nowrap text-sm tabular-nums text-dim max-sm:order-2 max-sm:basis-full">{meta.map((m, i) => <Fragment key={i}>{i > 0 && ' · '}{m}</Fragment>)}</span>
+          {chipBadge}
           <div className="ml-auto flex items-center gap-2 [[role=group]+&]:ml-0 max-sm:order-3 max-sm:ml-0 max-sm:w-full max-sm:[&>button:not([aria-haspopup])]:flex-1">
-            {data.viewer.canEnterScores && !(data.khongCoTest && !data.coBai) && (data.status !== 'finished' || data.viewer.coTheSuaDiemKetThuc) && <button type="button" className={NUT_DAU_HO_SO} onClick={() => moLuoiDiemLop(data.id)}>{t('Nhập điểm')}</button>}
+            {data.viewer.canEnterScores && !(data.khongCoTest && !data.coBai) && (data.status !== 'finished' || data.viewer.coTheSuaDiemKetThuc) && (data.isFastTrack
+              /* PTA 26/12 (câu ①): Fast Track nhập cả đợt ở trang Test, đúng lớp, đúng tuần còn phải chấm. Lớp đã kết thúc không còn ở đó → bảng Mock Test, sửa tại ô. */
+              ? <Link className={`${NUT_DAU_HO_SO} no-underline`} to={data.status === 'finished' ? '?tab=hoc-vien&che-do=mock-test' : duongLichTest({ classId: data.id, periodId: tomTat?.tuanCham })}>{t('Chấm Test')}</Link>
+              : <button type="button" className={NUT_DAU_HO_SO} onClick={() => moLuoiDiemLop(data.id)}>{t('Nhập điểm')}</button>)}
             {/* GD-6 (mockup ② K1, R2.2): "+ Task" (Case · Vi phạm · Tình hình học tập) thay "+ Case" — mục theo quyền, chọn em trong lớp
                 từ `/roster` đã nạp ([XM-7], không request). N458: luôn có "Việc tuỳ chỉnh"; lớp đã kết thúc chỉ còn mục đó. */}
             <NutTask noi="dau" lopId={data.id} maLop={data.code} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />
             {/* 375 (K8, R2.9): "+ Task" nút tròn nổi trên thanh tab dưới — như trang đầu ①. */}
             <NutTask noi="noi" lopId={data.id} maLop={data.code} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />
             <MenuDong muc={menu} nhan={t('Thao tác khác')} lopNut={NUT_BA_CHAM} />
-          </div>} />
+          </div></>} />
       {data.status === 'finished' && (
         /* HL-10 (Q4): Quản lý của lớp vẫn sửa điểm (máy chủ `kiemLopKetThuc`) — "chỉ xem" chỉ cho người khác. */
         /* N71 (chủ SP 25/11): người xem còn việc ở lớp → nói rõ việc đó vẫn làm được (cột Công việc), phần khác chỉ xem. */
@@ -291,60 +291,64 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, o
           : (viec.data?.dongToi ?? viec.data?.cuaToi ?? []).length ? ` — ${t('chỉ xem; việc còn của bạn vẫn làm được')}` : ` — ${t('chỉ xem')}`}</DaiChiXem>
       )}
 
-      {/* ② GV theo kỹ năng MỘT dòng (bấm mở bản đủ — tên GV ở bản đủ là link hồ sơ GV). VAI-1 (mockup v29 V2): + cụm "Xếp lịch {tên}" cùng dòng. */}
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
-        <DongGiaoVien gon={nhomGon} du={nhomDu}
-          onDoi={onDoiGv && (data.viewer.canAssign || data.viewer.canAssignSubject) ? onDoiGv : undefined} doiGvcn={!!data.viewer.canAssign} />
-        <XepLichDau classId={data.id} code={data.code} hien={data.status !== 'finished' && (!!session?.roles?.includes('scheduler') || !!data.viewer.canGanXepLich)} />
-      </div>
       <DongChoDoi cho={data.phanCongCho ?? []} ct={data.programme?.code ?? null} homNay={homNay} />
-
-            {/* GD-4 e (mockup v21 H3, ⓪ dòng 21): MỘT dải chỉ số cao 44 — Lượt mới nhất (chữ) · Đạt MT (ô số → panel em trong mẫu, tab Chưa đạt · Đạt) ·
-          SOS (ô số → panel em SOS, chip mức giữ sau). Panel dựng từ roster đã nạp, không request. "0 %" có mẫu > 0 vẫn bấm ([XM-D2]). Luật lời 40: ô chưa có dữ liệu không vẽ. */}
-      {!coSo && coBadge && <div className="flex flex-wrap items-center gap-1.5 [&>span]:!ml-0 [&>span]:!pl-0">{chipBadge}</div>}
-      {coSo && (
-        <DaiChiSo nhan={t('Số của lớp')}>
-          {tomTat?.luot && <ODai nhan={t('Lượt mới nhất')}><SoTinh n={tomTat.luot} /></ODai>}
-          {tomTat?.dat && (
-            <ODai nhan={tomTat.dat.nhan} phu={`${tomTat.dat.so}/${tomTat.dat.tong} HV`}
-              luat={t('HV đạt kỳ vọng ở lượt gần nhất đã đủ điểm của từng HV / số HV có lượt đủ điểm. Cùng kết luận với cột Kết quả.')}>
-              {/* PTA Plan quyết [XM-D2]: 0 % mà mẫu số > 0 VẪN bấm (có danh sách em chưa đạt để xem); "0 không bấm" chỉ khi không có gì để mở. */}
-              {tomTat.dat.tong > 0
-                ? <OSo giaTri={tomTat.dat.tong} nhan={`${Math.round((tomTat.dat.so / tomTat.dat.tong) * 100)} %`} dong={tomTat.dat.dong} khoa={`lop-${data.id}-dat`} tieuDe={`${tomTat.dat.nhan} · ${data.code}`} />
-                : <SoTinh n="0 %" />}
-            </ODai>
-          )}
-          {!!tomTat?.sos.length && (
-            <ODai nhan="SOS">
-              <OSo giaTri={tomTat.sosDong.length} dong={tomTat.sosDong} khoa={`lop-${data.id}-sos`} tieuDe={`SOS · ${data.code}`} />
-              {/* Số theo mức giữ ở chip nhỏ sau (không mất thông tin). */}
-              {tomTat.sos.map(([muc, n]) => (
-                <span key={muc} className={`${CHIP_SOS} ${lopSos(muc)} self-center tabular-nums`} title={t('SOS {muc}: {n} HV', { muc, n })}>SOS {muc} · {n}</span>
-              ))}
-            </ODai>
-          )}
-          {chipBadge}
-          {thieuDiem}
-        </DaiChiSo>
-      )}
-      {!coSo && thieuDiem}
+      <section className="card hs-dau" aria-label={t('Thông tin lớp')}>
+        <DongNguoi tvv={tomTat?.tvv ?? []} gon={nhomGon} du={nhomDu}
+          onDoi={onDoiGv && (data.viewer.canAssign || data.viewer.canAssignSubject) ? onDoiGv : undefined} doiGvcn={!!data.viewer.canAssign}>
+          <XepLichDau classId={data.id} code={data.code} hien={data.status !== 'finished' && (!!session?.roles?.includes('scheduler') || !!data.viewer.canGanXepLich)} />
+        </DongNguoi>
+        {coSo && (
+          <dl className="lop-so" aria-label={t('Số của lớp')}>
+            {tomTat?.luot && <div><dt>{t('Lượt mới nhất')}</dt><dd><b>{tomTat.luot}</b></dd></div>}
+            {tomTat?.dat && (
+              <div>
+                <dt title={t('HV đạt kỳ vọng ở lượt gần nhất đã đủ điểm của từng HV / số HV có lượt đủ điểm. Cùng kết luận với cột Kết quả.')}>{data.isFastTrack ? 'Mock Test' : tomTat.dat.nhan}</dt>
+                <dd><OSo giaTri={tomTat.dat.tong} nhan={`${tomTat.dat.so}/${tomTat.dat.tong}`} dong={tomTat.dat.dong} khoa={`lop-${data.id}-dat`} tieuDe={`${tomTat.dat.nhan} · ${data.code}`} /> {data.isFastTrack ? t('đạt kỳ vọng') : t('{n} HV', { n: '' }).trim()}</dd>
+              </div>
+            )}
+            {tomTat && (tomTat.dat || tomTat.sos.length > 0) && (
+              <div>
+                <dt>SOS</dt>
+                <dd><OSo giaTri={tomTat.sosDong.length} dong={tomTat.sosDong} khoa={`lop-${data.id}-sos`} tieuDe={`SOS · ${data.code}`} /> {t('{n} HV', { n: '' }).trim()}
+                  {tomTat.sos.map(([muc, n]) => (
+                    <span key={muc} className={`${CHIP_SOS} ${lopSos(muc)} tabular-nums`} title={t('SOS {muc}: {n} HV', { muc, n })}>S{muc} · {n}</span>
+                  ))}
+                </dd>
+              </div>
+            )}
+            {data.isFastTrack && tomTat?.ke && <div><dt>{t('Mock Test kế')}</dt><dd><b>{tomTat.ke.ten}</b> {tomTat.ke.tuan}</dd></div>}
+            {coYThuc && (
+              <div>
+                <dt>{t('Ý thức')}</dt>
+                <dd><Link to={`/hoc-vien/lop/${data.id}?tab=y-thuc`}><b>{data.soHvCoBac}</b> {t('HV có bậc')}{data.canhBaoYThuc > 0 && <span className="font-semibold text-soon">{t('{n} cần xử lý', { n: data.canhBaoYThuc })}</span>}</Link></dd>
+              </div>
+            )}
+          </dl>
+        )}
+        {thieuDiem}
+      </section>
       <DaiLopChuyen dai={data.dai} homNay={homNay} onChuyenTiep={() => onViec('chuyen-tiep')} onBanGiao={onBanGiao} onBanGiaoGv={onBanGiaoGv} />
     </header>
   );
 }
 
-/** 40a-1 (N484, khung v75 `.b-thieu`): "Thiếu điểm 6 HV · MT3 · 4 HV › …" — bấm một đợt → trang Test đúng lớp, đúng tuần. Đủ điểm thì không vẽ. */
+/** 40a-1 (N484, khung v75 `.b-thieu`): "Thiếu điểm 6 HV · MT3 · 4 HV › …". Fast Track (42b): bấm thì mở bảng Mock Test, lọc đúng đợt; lớp thường: sang trang
+ *  Test đúng lớp, đúng tuần. Đủ điểm thì không vẽ. */
 function DongThieuDiem({ classId, ft }: { classId: number; ft: boolean }) {
   const duong = `/cham/thieu-diem?classId=${classId}&tvv=all`;   // cả lớp, kể cả khi người xem còn là TVV
   const { data } = useApi<ThieuDiem>(duong);
   /* Lưu điểm ngay ở hồ sơ Lớp vô hiệu `/my-work` → số ở đây theo cùng nhịp gộp. */
   useEffect(() => onInvalidate((x) => { if (x === '/my-work') invalidateGop(duong); }), [duong]);
+  const [sp] = useSearchParams();
   const x = data && tomTatThieuLop(data.ds, data.tuanNay);
   if (!x?.hv) return null;
+  const loc = sp.get('che-do') === 'mock-test' ? sp.get('loc') : null;
+  const denLoc = (k: string) => ({ to: `/hoc-vien/lop/${classId}?che-do=mock-test&loc=${k}`, replace: true, 'aria-current': loc === k ? 'true' as const : undefined });
   return (
     <p className="hsl-thieu">
-      <span className="text-soon">{t('Thiếu điểm')} <b>{t('{n} HV', { n: x.hv })}</b></span>
-      {x.dot.map((d) => <Link key={d.dot} to={duongLichTest({ classId, periodId: d.periodId })} className="di-trang">{dichTenBai(d.dot)} · {t('{n} HV', { n: d.hv })} ›</Link>)}
+      {ft ? <Link {...denLoc('thieu')} className="tong">{t('Thiếu điểm')} <b>{t('{n} HV', { n: x.hv })}</b></Link>
+        : <span className="text-soon">{t('Thiếu điểm')} <b>{t('{n} HV', { n: x.hv })}</b></span>}
+      {x.dot.map((d) => <Link key={d.dot} {...(ft ? denLoc(`thieu-${/\d+/.exec(d.dot)?.[0] ?? ''}`) : { to: duongLichTest({ classId, periodId: d.periodId }), className: 'di-trang' })}>{dichTenBai(d.dot)} · {t('{n} HV', { n: d.hv })} ›</Link>)}
       {x.tu2 > 0 && <span className="text-dim">{ft ? t('{n} HV thiếu từ 2 MT', { n: x.tu2 }) : t('{n} HV thiếu từ 2 đợt', { n: x.tu2 })}</span>}
     </p>
   );
@@ -360,7 +364,7 @@ const FACT = 'flex min-w-0 flex-col gap-0.5 whitespace-nowrap border-l px-[18px]
  */
 function useTomTatLop(data: HoSoLop, homNay: string | null) {
   const roster = useApi<RosterRow[]>(`/classes/${data.id}/roster`, [data.id]);
-  const ds = useApi<DanhSachLuot>(data.viewer.coTheXemDiem ? duongDiemTheoLuot(data.id) : null, [data.id]);
+  const ds = useApi<DanhSachLuot>(data.viewer.coTheXemDiem && !data.isFastTrack ? duongDiemTheoLuot(data.id) : null, [data.id]);   // lớp FT: bảng Mock Test nói rồi, không gọi (42b)
   if (!roster.data) return null;
   const em = roster.data.filter((r) => r.status === 'active' && !r.archived);
   const sos = ([1, 2, 3] as const).map((m) => [m, em.filter((r) => (r.sosLevel ?? 0) === m || (m === 3 && (r.sosLevel ?? 0) > 3)).length] as [number, number]).filter(([, n]) => n > 0);
@@ -388,7 +392,14 @@ function useTomTatLop(data: HoSoLop, homNay: string | null) {
   /* GD-6 "+ Task": em đang học của lớp cho bước chọn em (dòng phụ = tình trạng, như chữ dưới tên ở bảng). */
   const emTask: EmLop[] = em.map((r) => ({ id: r.id, ten: r.fullName, lopId: data.id, lop: data.code, tvv: r.tvv ?? null,
     phu: data.khongCoTest ? (r.tvv ? `TVV ${r.tvv}` : undefined) : (r.sosLevel ?? 0) > 0 ? `SOS ${Math.min(r.sosLevel ?? 0, 3)}` : r.sosLevel === 0 ? t('Đạt') : t('Chưa có kết quả'), dob: r.dob }));
-  return { sos, sosDong, emTask, dat, luot: l ? `${dichTenBai(l.nhan)} · ${tuanLich(l.tuanStart!, homNayTuan)}` : null };
+  /* Mock Test kế của lớp = tuần gần nhất trong mốc kế của từng HV; cùng tuần nhiều MT thì MT đông HV nhất. */
+  const ke = em.map((r) => r.next as { kindLabel: string; weekStart?: string | null } | null).filter((x) => !!x?.weekStart);
+  const tuanKe = ke.map((x) => x!.weekStart!).sort()[0];
+  const dem = new Map<string, number>();
+  for (const x of ke) if (x!.weekStart === tuanKe) dem.set(x!.kindLabel, (dem.get(x!.kindLabel) ?? 0) + 1);
+  const tvv = [...new Set(em.map((r) => r.tvv).filter((x): x is string => !!x))];
+  return { sos, sosDong, emTask, dat, tvv, tuanCham: data.isFastTrack ? tuanChamLop(roster.data) : null,
+    ke: tuanKe ? { ten: dich([...dem].sort((a, b) => b[1] - a[1])[0][0]), tuan: tuanLich(tuanKe, homNayTuan) } : null, luot: l ? `${dichTenBai(l.nhan)} · ${tuanLich(l.tuanStart!, homNayTuan)}` : null };
 }
 
 /** VAI-1 (N77, mockup v29 V2): CVXL của lớp ở đầu hồ sơ — chỉ BPXL (Nhận lớp / Bỏ nhận) và người gán hộ được (Head / GĐCN / Quản trị — ô tên mở hộp chọn BPXL). */
@@ -403,38 +414,29 @@ function XepLichDau({ classId, code, hien }: { classId: number; code: string; hi
 }
 
 /**
- * GV THEO KỸ NĂNG MỘT DÒNG (GD-6, mockup v21 ② `.gv-dong` / `.gv-du`): cả dòng là MỘT nút — "GVCN, L, R Đinh Thu Hằng │ S … │ W1 …" 13 px, không
- * xuống hàng; bấm mở bản đủ (ô nhãn trên – tên dưới, tên là link hồ sơ GV — XM-3). 375: hai người đầu + "+n người". Chưa phân công: tên màu sắp hạn.
+ * HÀNG NGƯỜI CỦA THẺ ĐẦU LỚP (khung v75): TVV (gom từ roster) │ GVCN · môn │ GV từng môn, tên GV là link hồ sơ GV; không đủ chỗ thì xuống dòng.
+ * AUDIT-1611 B3-11 (thang G5 bậc 2): người đổi được phân công có nút mở bản đủ, nút "Đổi" cạnh từng người mở panel Phân công đang sửa đúng ô đó. GVCN chỉ đổi ô bộ môn.
  */
-/**
- * AUDIT-1611 B3-11 (thang G5 bậc 2): QL đổi GV một kỹ năng từ thẻ GV — nút "Đổi" cạnh từng người (nút làm việc tách link hồ sơ GV) mở panel Phân công
- * ĐANG SỬA, ô đó mở sẵn danh sách chọn: chọn người → Lưu phân công → hộp hiệu lực + bàn giao (giữ nguyên). 8 bấm → 5. GVCN chỉ đổi ô bộ môn.
- */
-function DongGiaoVien({ gon, du, onDoi, doiGvcn }: { gon: NhomGiaoVien[]; du: NhomGiaoVien[]; onDoi?: (khoa: string) => void; doiGvcn?: boolean }) {
+function DongNguoi({ tvv, gon, du, onDoi, doiGvcn, children }: { tvv: string[]; gon: NhomGiaoVien[]; du: NhomGiaoVien[]; onDoi?: (khoa: string) => void; doiGvcn?: boolean; children?: ReactNode }) {
   const [mo, setMo] = useState(false);
-  if (!gon.length) return null;
   return (
-    <div className="flex flex-col items-start gap-2">
-      <button type="button" aria-expanded={mo} onClick={() => setMo((v) => !v)} aria-label={t('Giáo viên của lớp')}
-        className="tai-cho group inline-flex min-h-7 max-w-full items-center overflow-hidden whitespace-nowrap rounded-md border-0 bg-transparent p-0 text-left text-[13px] leading-[1.35] max-sm:min-h-[44px]">
+    <>
+      <div className="hs-tt">
+        {tvv.length > 0 && <><span className="nv flex-wrap"><u>TVV</u>{tvv.map((x) => <b key={x}>{x}</b>)}</span><span aria-hidden className="lop-vach" /></>}
         {gon.map((g, i) => (
-          <span key={`${g.nhan}-${i}`} title={g.title} style={{ borderColor: 'var(--line)' }}
-            className={`items-baseline gap-1.5 border-l px-3 first:border-l-0 first:pl-0 max-sm:px-2.5 ${i >= 1 ? 'hidden sm:inline-flex' : 'inline-flex'}`}>
-            <i className="text-xs font-semibold not-italic text-faint">{g.nhan}</i>
-            <b className={`font-semibold group-hover:text-[color:var(--accent)] ${g.id === null ? 'text-soon' : 'text-slate-100'}`}>{g.ten}</b>
-          </span>
+          <span key={`${g.nhan}-${i}`} className="nv" title={g.title}><u>{g.nhan}</u><b>{g.id !== null ? <TenGiaoVien id={g.id} ten={g.ten} /> : <span className="text-soon">{g.ten}</span>}</b></span>
         ))}
-        {gon.length > 1 && <span className="border-l pl-2.5 text-xs font-semibold text-dim sm:hidden" style={{ borderColor: 'var(--line)' }}>{t('+{n} người', { n: gon.length - 1 })}</span>}
-        <MuiChev noi nho mo={mo} />
-      </button>
-      {mo && (
-        <div className="flex flex-wrap gap-y-2 rounded-lg border px-3.5 py-2.5 text-[13px] [&_.ten-ho-so]:font-semibold [&_.ten-ho-so]:text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
+        {onDoi && gon.length > 0 && <MuiTenMo nho mo={mo} onMo={() => setMo((v) => !v)} nhan={t('Đổi giáo viên')} doc={t('Đổi giáo viên')} />}
+        {children}
+      </div>
+      {mo && onDoi && (
+        <div className="mt-2 flex flex-wrap gap-y-2 rounded-lg border px-3.5 py-2.5 text-[13px]" style={{ borderColor: 'var(--line)', background: 'var(--tang-con)' }}>
           {du.map((g, i) => (
             <span key={`${g.nhan}-${i}`} className={FACT} style={{ borderColor: 'var(--line)' }}>
               <abbr className="text-xs font-medium leading-[1.3] text-faint no-underline" title={g.title}>{g.nhan}</abbr>
               <span className="inline-flex items-center gap-2 text-sm font-semibold leading-[1.35] text-slate-100">
-                {g.id !== null ? <TenGiaoVien id={g.id} ten={g.ten} /> : <span className="text-soon">{g.ten}</span>}
-                {onDoi && (g.kyNang.length ? true : doiGvcn) && (
+                {g.id !== null ? g.ten : <span className="text-soon">{g.ten}</span>}
+                {(g.kyNang.length ? true : doiGvcn) && (
                   <button type="button" className="btn btn-sm min-h-[44px] px-2 text-xs sm:min-h-0" aria-label={t('Đổi giáo viên {nhan}', { nhan: g.nhan })}
                     onClick={() => onDoi(g.kyNang[0] ?? 'gvcn')}>{t('Đổi')}</button>
                 )}
@@ -443,6 +445,6 @@ function DongGiaoVien({ gon, du, onDoi, doiGvcn }: { gon: NhomGiaoVien[]; du: Nh
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -152,7 +152,7 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(/luoi-thuong-pn/.test(luoi) && /col:where\(:not\(\.luoi-thuong-pn col\)\) \{ width: auto !important; \}/.test(css), 'lưới nửa màn tự đặt bề rộng');
   });
   check('D26-5a · web: hộp kỹ năng Kế hoạch Test — Vắng mở hộp nhỏ ngay dưới nút vừa bấm, dưới chip tuần có "vắng W…"; hồ sơ Mock đưa cùng kết quả vào hộp', () => {
-    const hop = docWeb('web/src/modules/test/keHoach/HopKyNang.tsx'), hs = docWeb('web/src/modules/fasttrack/MockDetailPage.tsx');
+    const hop = docWeb('web/src/modules/test/keHoach/HopKyNang.tsx'), hs = docWeb('web/src/modules/fasttrack/PhieuMt.tsx');
     assert(/onClick=\{\(e\) => \{ if \(m\.duoc && !busy\) onMuc\(m\.muc, e\.currentTarget\); \}\}/.test(hop), 'nút đưa chính nó làm ô neo');
     assert(/cauHeQua\(tt, tenMonNgan\(ct, skill\), laThuong, row, homNay\)/.test(docWeb('web/src/modules/fasttrack/HopThaoTacMt.tsx')), 'mockup: "huỷ bài L", không "Listening"');
     assert(/setThaoTac\(\{ t: muc, k, neo: nut \}\)/.test(hop) && /<HopThaoTacMt[\s\S]{0,500}?neo=\{thaoTac\.neo\}/.test(hop), 'chuyền ô neo tới HopThaoTacMt');

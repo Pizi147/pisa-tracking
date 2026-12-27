@@ -364,6 +364,7 @@ export type SkillCell = {
   weekStart: string | null;
   weekRange: string | null;
   sitStatus: string;
+  /** N484: ô "chưa chấm". */ huyQuaHan?: boolean;
   /**
    * DẤU '-' CỦA Ô NÀY (PR-G) — `null` khi không có dấu nào còn hiệu lực. Trạng thái là HÀM THUẦN theo
    * (dấu, tuần của bài, ngày nghiệp vụ) chứ không phải thứ được cập nhật bởi một tác vụ nền.

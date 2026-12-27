@@ -20,9 +20,9 @@ export function NhomHvCu<H extends HvCu & { id: number; fullName: string; xemHoS
         return (
           <tr key={h.id} className="hang-cu">
             <td className="td sticky-col !h-12 !overflow-visible !py-2">
-              <span className="flex min-w-0 flex-col items-start">
+              <span className="ml-[34px] flex min-w-0 flex-col items-start">
                 {h.xemHoSo === false ? <span>{h.fullName}</span> : <Link className="ten-ho-so" to={duongHoSoHocVien(h.id)} state={{ ds: nguCanh }}>{h.fullName}</Link>}
-                {phu && <span className="whitespace-nowrap text-[13px]">{phu}</span>}
+                {phu && <span className="text-[13px] leading-[18px]">{phu}</span>}
               </span>
             </td>
             {o(h)}

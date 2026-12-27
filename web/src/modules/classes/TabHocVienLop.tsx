@@ -6,6 +6,7 @@ import { Nhan } from '../../ui/Nhan.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { NoiDungThongTinLop } from './ThongTinLopPanel.tsx';
 import { BangHoSoLop } from './BangHoSoLop.tsx';
+import { BangMockTest } from './BangMockTest.tsx';
 import { BangDiemLopThuong } from './BangDiemLopThuong.tsx';
 import { BangKqdrLopFt } from './BangKqdrLopFt.tsx';
 import { TienDoLop } from './TienDoLop.tsx';
@@ -13,7 +14,7 @@ import { ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import { HopTamDungKetThuc } from '../students/HopTamDungKetThuc.tsx';
 import type { HoSoLop } from './DauTrangLop.tsx';
 import type { QuyenDong } from './thaoTacDongHocVien.tsx';
-import { vaiXemHocVien, type ViecHangLoat } from '@shared/domain/index.ts';
+import { cacCheDoLop, vaiXemHocVien, type CheDoHocVien, type ViecHangLoat } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
@@ -21,9 +22,10 @@ const ChuyenLopNhieuEm = lazyHop(() => import('../students/ChuyenLopPanel.tsx').
 const XemTruocHangLoatPanel = lazyHop(() => import('../students/XemTruocHangLoatPanel.tsx').then((x) => x.XemTruocHangLoatPanel));
 
 /**
- * TAB HỌC VIÊN CỦA HỒ SƠ LỚP (đặc tả §3.7): hai chế độ.
- *   Tổng hợp   (PR-OV3a: tên mới của "Điểm"; khoá URL vẫn `diem`) FT: bảng đợt MT như hiện có · lớp thường: Progress | Final × L R W S,
+ * TAB HỌC VIÊN CỦA HỒ SƠ LỚP: các cách xem ở `cacCheDoLop` (khung v75 màn 8).
+ *   Tổng hợp   (khoá URL `diem`) FT: một HV một dòng, không điểm từng kỹ năng · lớp thường: Progress | Final × L R W S,
  *              ô đúng/tổng (10b phương án A) + cột Lộ trình tiếp theo (hướng Quản lý đã chốt)
+ *   Mock Test  (Đợt 42b, chỉ lớp FT) điểm từng HV, mở dòng ra MT cũ
  *   (P9b: "Lộ trình tiếp theo" thành trang con Cuối khoá `?xem=cuoi-khoa` của hồ sơ lớp — `?che-do=lo-trinh` cũ chuyển sang đó.)
  *   (Góp ý hàng tuần OV-12g gỡ 24/10 — chủ SP; link cũ `?che-do=gop-y` mở Tổng hợp; dữ liệu cũ: ⋯ › Lịch sử góp ý tuần.)
  *   (Cần hỗ trợ bỏ: FT ở U03 03/11, lớp thường 04/11 — Case xem ở mở rộng dưới hàng em; link cũ của cách xem này mở Tổng hợp.)
@@ -32,10 +34,10 @@ const XemTruocHangLoatPanel = lazyHop(() => import('../students/XemTruocHangLoat
  * PR-LUI-b (06/10): Quản lý / Quản trị có nút "Chọn nhiều học viên" ở cách xem Tổng hợp — ô chọn hiện ngay trên danh sách, thanh thao tác dính đáy
  * (Lưu trữ · Kết thúc học · Huỷ chuyển lớp · Bỏ chọn), bấm một việc ra panel xem trước rồi xác nhận.
  */
-export type CheDoHocVien = 'diem' | 'ket-qua' | 'tien-do' | 'thong-tin';
+export type { CheDoHocVien } from '@shared/domain/index.ts';
 /** Tên cách xem — cũng là chi tiết của nút "‹ Hồ sơ lớp …" khi đi từ hồ sơ lớp sang hồ sơ khác (PR-OV5b). */
 export const CHE_DO_NHAN: Record<CheDoHocVien, string> = {
-  diem: t('Tổng hợp'), 'ket-qua': t('Kết quả đầu ra'), 'tien-do': t('Tiến độ trên lớp'), 'thong-tin': t('Thông tin lớp'),
+  diem: t('Tổng hợp'), 'tien-do': t('Tiến độ trên lớp'), 'mock-test': 'Mock Test', 'ket-qua': t('Kết quả đầu ra LT Normal'), 'thong-tin': t('Thông tin lớp'),
 };
 export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, onThemHocVien, tuan = null, onTuan = () => {} }: {
   lop: HoSoLop; cheDo: CheDoHocVien; moChon?: boolean; onCheDo: (m: CheDoHocVien) => void;
@@ -51,14 +53,8 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
    * lớp (đọc); Admin — Tổng hợp · Thông tin lớp. QL / GV không đổi.
    */
   const vai = vaiXemHocVien(session?.roles);
-  const cacCheDo: CheDoHocVien[] = [
-    /* U03 (chủ SP 03/11) + lớp thường (04/11): bỏ hẳn bảng "Cần hỗ trợ" — Case xem ở mở rộng dưới hàng em. */
-    'diem',
-    /* KET-QUA-DAU-RA-b: việc QL "Kỳ vọng" mở `?che-do=ket-qua` — có em chưa chốt quá 4 tuần thì 0 đợt vẫn mở được (máy chủ trả em chưa chốt). */
-    ...((soDot || cheDoUrl === 'ket-qua') && vai !== 'admin' ? ['ket-qua' as const] : []),
-    /* S12 (mockup v37, chủ SP 09/12): Tiến độ trên lớp — ai xem được lớp đều đọc (máy chủ `attempt.view`); Admin không xem học thuật. */
-    ...(vai !== 'admin' ? ['tien-do' as const] : []), ...(vai ? ['thong-tin' as const] : []),
-  ];
+  /* KET-QUA-DAU-RA-b: việc QL "Kỳ vọng" mở `?che-do=ket-qua` — có em chưa chốt quá 4 tuần thì 0 đợt vẫn mở được (máy chủ trả em chưa chốt). */
+  const cacCheDo = cacCheDoLop({ vai, thuong, coDot: soDot > 0 || cheDoUrl === 'ket-qua' });
   const cheDo: CheDoHocVien = cacCheDo.includes(cheDoUrl) ? cheDoUrl : 'diem';
   const quyen: QuyenDong = {
     coTheSuaHocVien: !!lop.viewer.coTheSuaHocVien, coTheBaoCase: lop.viewer.canReportCase,
@@ -96,13 +92,13 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
   /* Chỉ một cách xem (không còn Cần hỗ trợ / chưa có đợt KQĐR) → không vẽ nút đoạn một mục (mockup U03). */
   const cachXem = cacCheDo.length < 2 ? null : (
     <BoLocDoan v8 ariaLabel={t('Cách xem')} value={cheDo} onChange={doiCheDo}
-      muc={cacCheDo.map((k) => ({ key: k, nhan: CHE_DO_NHAN[k], ...(k === 'ket-qua' && soDot ? { so: t('{n} đợt', { n: soDot }) } : {}) }))} />
+      muc={cacCheDo.map((k) => ({ key: k, nhan: CHE_DO_NHAN[k] }))} />
   );
   const nutChon = coTheChon ? (
     <button type="button" aria-pressed={chon.bat} onClick={chon.batTat}
       className={`btn h-8 px-2.5 text-[13px] max-sm:h-11 ${chon.bat ? 'bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`}>{chon.bat ? '✓ ' : ''}{t('Chọn nhiều')}</button>
   ) : null;
-  const trongThe = cheDo === 'diem' || cheDo === 'tien-do';
+  const trongThe = cheDo === 'diem' || cheDo === 'tien-do' || cheDo === 'mock-test';
   /* HSL-LUU-TRU (chủ SP 10/11): lớp đã kết thúc hiện cả em đã lưu trữ (nhãn "Lưu trữ") — số dòng = "n HV" đầu trang = tab Tổng kết. */
   const daKetThuc = lop.status === 'finished';
   return (
@@ -119,13 +115,15 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
         )
         : cheDo === 'ket-qua'
         ? <BangKqdrLopFt classId={lop.id} />
+        : cheDo === 'mock-test'
+        ? <BangMockTest lop={lop} cachXem={cachXem} daKetThuc={daKetThuc} />
         : cheDo === 'tien-do'
         ? <TienDoLop classId={lop.id} ct={lop.programme?.code ?? lop.kind} tuan={tuan} onTuan={onTuan} cachXem={cachXem} daKetThuc={daKetThuc} />
         : thuong
           ? <BangDiemLopThuong classId={lop.id} maLop={lop.code} quyen={quyen} onDoi={onDoi} chon={coTheChon ? chon : undefined}
               chuongTrinh={lop.programme?.code ?? null} moc={lop.programme?.checkpoints ?? null} tenBai={lop.programme?.tenBai} lienTuc={!!lop.lienTuc} khongTest={!!lop.khongCoTest} cachXem={cachXem} nutChon={nutChon} daKetThuc={daKetThuc} />
           : <BangHoSoLop classId={lop.id} maLop={lop.code} loTrinhLop={lop.route} quyen={quyen} onDoi={onDoi} chon={coTheChon ? chon : undefined}
-              onThemHocVien={lop.viewer.canAddStudents ? onThemHocVien : undefined} cachXem={cachXem} nutChon={nutChon} daKetThuc={daKetThuc} />}
+              onThemHocVien={lop.viewer.canAddStudents ? onThemHocVien : undefined} coThieu={!!lop.viewer.coThieuDiem} cachXem={cachXem} nutChon={nutChon} daKetThuc={daKetThuc} />}
       {coTheChon && (
         <ThanhChonNhieu chon={chon}
           viec={[...(coChuyen ? [{ key: 'chuyen-lop', nhan: t('Chuyển lớp…') }] : []),

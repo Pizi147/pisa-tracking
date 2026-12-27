@@ -466,7 +466,7 @@ export async function runPrXlmtMayChu(t: YThucTestKit) {
   });
 
   check('PR-XLMT (5) · Hồ sơ Mock: thao tác theo `thaoTacKyNang`, không còn chữ cũ / hộp trùng; đề nghị dời mở thẻ Lịch thi (T38, #117)', () => {
-    const mock = docSach('web/src/modules/fasttrack/MockDetailPage.tsx');
+    const mock = docSach('web/src/modules/fasttrack/PhieuMt.tsx');
     for (const cu of ["'Ghi nhận vắng'", 'Hẹn xử lý', 'Đổi lịch cả đợt', 'DecideMoveModal', 'SkillWeekModal', 'SkillDeadlineModal', 'RestoreModal']) {
       assert(!mock.includes(cu), `còn "${cu}"`);
     }

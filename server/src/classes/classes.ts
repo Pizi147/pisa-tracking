@@ -1,7 +1,7 @@
 import { DS_JSON, db } from '../db.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
-import { baiQuaHan30, monHocCua, xepLuot, khongCoTest, tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
+import { baiQuaHan30, conThieuFt, monHocCua, xepLuot, khongCoTest, tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
@@ -580,6 +580,10 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
       const result = resultOf(a, scores, skips, bundle.skillRows.get(a.id) ?? []);
       const cells = skillCells(p, a, scores, skips, today, bundle.skillRows.get(a.id),
         hoanTatOf.get(a.id) ?? { hoanTat: false, chuNhatCuoi: null });
+      /* Đợt 42b (bảng Mock Test): ô phải thi còn thiếu điểm, gồm ô "chưa chấm" quá 30 ngày (N484); không tính vắng, huỷ, không học. */
+      const oCho = cells.filter((x) => x.required && !x.xong && !x.noShow && (awaitingScore(x.progress) || x.huyQuaHan));
+      const qua30 = oCho.filter((x) => x.huyQuaHan || baiQuaHan30({ tuan: x.weekStart, han: x.deadline }, today));
+      const hv = huyVangKn(bundle.skillRows.get(a.id), scores);   // N314: ô không điểm ghi "Đã huỷ" / "Vắng" như hồ sơ HV
       return {
         id: a.id, attemptNo: a.attempt_no, cycleSeq: a.cycle_seq, route: a.route,
         periodCode: a.period_code, weekStart: (a.week_start ?? null) as string | null, lichSu: !!a.lich_su,
@@ -589,7 +593,15 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
         overall: result.overall,
         /* PR-N1 K2-10: kỳ vọng của ĐÚNG mốc này (không phải target) + Writing tổng (SOS xét cột này, §5.7). */
         expectation: result.expectation, writing: result.bands?.writing ?? null,
-        ...huyVangKn(bundle.skillRows.get(a.id), scores),   // N314: ô không điểm ghi "Đã huỷ" / "Vắng" như hồ sơ HV
+        ...hv, huyKn: { ...hv.huyKn, ...Object.fromEntries(qua30.map((x) => [x.skill, 3])) },   // 3 = "chưa chấm", kể cả trước lượt quét đêm
+        periodId: (a.planned_period_id ?? null) as number | null,
+        cho: oCho.map((x) => x.skill as string),
+        /* Ô chờ thi tuần nào (nút "Chấm ›") · ô thiếu từ tuần trước, cùng luật dòng "Thiếu điểm" đầu trang · ô MT nhập bù người xem nhập được. */
+        choTuan: Object.fromEntries(oCho.map((x) => [x.skill, x.periodId])) as Record<string, number | null>,
+        thieu: oCho.filter((x) => !qua30.includes(x) && !!x.weekStart && x.weekStart < dauTuanNay).map((x) => x.skill as string),
+        nhap: a.lich_su ? cells.filter((x) => conThieuFt(x)).map((x) => x.skill as string) : [],
+        gvS: cells.find((x) => x.skill === 'speaking')?.gvCham?.ten || null,
+        truot: result.verdicts.filter((v) => v.passed === false).map((v) => v.skill), vangCu: vangCu.get(a.id) ?? null,
         /* P8 (N13): ô em không học + Overall "Không đủ bộ môn" — bảng lớp vẽ theo cờ máy chủ. */
         khongHoc: cells.filter((x) => x.khongHoc).map((x) => x.skill), khongDuBoMon: result.khongDuBoMon,
         /*
@@ -972,6 +984,8 @@ function classOverviewThat(p: Principal, classId: number) {
      */
     soCaseMo: caseCuaLop.filter((c) => c.status !== 'done' && !c.sauThi && c.studentId !== null && emDangHoc.includes(c.studentId)).length,   // D-01 (N46)
     /** B4: cùng hai số với hộp lớp ở trang Học viên & Lớp (`viecHocVienTheoLop`). */
+    /** Đợt 42b: HV có chip bậc Ý thức (cùng `yThucHop` của Danh sách HV); người không xem Ý thức thì 0. */
+    soHvCoBac: vl.yThucHop.size,
     soChoDuyet: vl.soChoDuyet.get(classId) ?? 0, soEmQuaHan: vl.soEmQuaHan.get(classId) ?? 0,
     /** Lớp thường ở Cuối khoá / hết khoá: số em có đủ điểm bài Cuối khoá (null ở chặng khác và với FT). */
     cuoiKhoa,

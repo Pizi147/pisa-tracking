@@ -53,7 +53,7 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
   });
 
   check('HTC-3 · dòng Case (G2-04): mọi PA đã khép, Case chưa xong → "n PA xong · chờ Hoàn thành" ở hồ sơ HV + hồ sơ lượt Mock (không "Chưa có PA")', () => {
-    assert(/\{n\} PA xong · chờ Hoàn thành/.test(web('students/CotCaseHv.tsx')) && /\{n\} PA xong · chờ Hoàn thành/.test(web('fasttrack/MockDetailPage.tsx')), 'chữ mới');
+    assert(/\{n\} PA xong · chờ Hoàn thành/.test(web('students/CotCaseHv.tsx')) && /\{n\} PA xong · chờ Hoàn thành/.test(web('fasttrack/PhieuMt.tsx')), 'chữ mới');
   });
   check('HTC-4 · Đợt 39b (N494): "Kết thúc sớm…" chỉ kết thúc PA, không kèm ô chốt Case; Hoàn tác mở lại PA', () => {
     const p = web('cases/CasePanel.tsx');

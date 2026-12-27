@@ -598,7 +598,7 @@ export async function runPrMtaTests(t: YThucTestKit) {
     const loiChu = (s: string) => s.split('\n').filter((x) => /MT lịch sử/.test(x) && !/^\s*(\*|\/\/|\/\*|\{\/\*)/.test(x));
     for (const f of ['web/src/ui/Nhan.tsx', 'web/src/modules/students/ClassRoster.tsx', 'web/src/modules/students/IntakePanel.tsx',
       'web/src/modules/students/StudentPlanPanel.tsx', 'web/src/modules/test/keHoach/HopKyNang.tsx', 'web/src/modules/test/LichTestTab.tsx',
-      'web/src/modules/platform/WelcomePage.tsx', 'web/src/modules/cham/DiemTheoLop.tsx', 'web/src/modules/fasttrack/MockDetailPage.tsx',
+      'web/src/modules/platform/WelcomePage.tsx', 'web/src/modules/cham/DiemTheoLop.tsx', 'web/src/modules/fasttrack/PhieuMt.tsx',
       'server/src/worklist/mywork.ts', 'server/src/classes/intake.ts', 'server/src/classes/schedule.ts', 'server/src/fasttrack/absence.ts',
       'server/src/fasttrack/attempts.ts', 'shared/domain/keHoachTest.ts', 'shared/domain/lichMt.ts', 'shared/domain/hanhTrinh.ts']) {
       assert(!loiChu(nguon(f)).length, `${f}: ${loiChu(nguon(f)).join(' | ')}`);

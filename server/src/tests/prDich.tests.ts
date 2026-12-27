@@ -91,7 +91,7 @@ export async function runPrDichTests(t: any) {
       assert(en.includes(`'${k}':`), `thiếu khoá EN "${k}"`);
     }
     const noi: [string, string[]][] = [
-      ['web/src/modules/fasttrack/MockDetailPage.tsx', ['assessment_scores.comment', 'assessment_scores.nhan_xet_phu_trach']],
+      ['web/src/modules/fasttrack/PhieuMt.tsx', ['assessment_scores.comment', 'assessment_scores.nhan_xet_phu_trach']],
       ['web/src/modules/fasttrack/HopNhapDiemHop.tsx', ['assessment_scores.nhan_xet_phu_trach']],
       ['web/src/modules/cham/LuoiThuong.tsx', ['assessment_scores.comment']],
       ['web/src/modules/cham/MotKyNang.tsx', ['assessment_scores.comment']],

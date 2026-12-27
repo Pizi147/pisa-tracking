@@ -58,7 +58,7 @@ export async function runPrDot18aTests(t: YThucTestKit) {
   }));
 
   check('18a-2 · màn phiếu điểm không còn chỗ nào in tuần gốc', () => {
-    const s = fs.readFileSync('web/src/modules/fasttrack/MockDetailPage.tsx', 'utf8');
+    const s = fs.readFileSync('web/src/modules/fasttrack/PhieuMt.tsx', 'utf8');
     const sot = s.match(/TuanGoc|tuanGoc\w*|\bgoc\b|Lịch gốc/g);
     assert(!sot, `còn: ${[...new Set(sot)].join(', ')}`);
   });
