@@ -5,9 +5,9 @@
 import { cacBanHan, hanTai } from './hanMacDinh.ts';
 import { addDaysIso, laViecTvvBaoPh, theoHanDot35 } from './sos.ts';
 import { hanChuNhat, ngayTheoGioVN } from './display.ts';
-import { daQuaHan } from './hienThiNgay.ts';
+import { daQuaHan, tuanLich } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
-import { bacNgan } from './yThuc.ts';
+import { BAC_CO_MEETING, TEN_KHONG_NANG, THANG, bacNgan, laKhongNang, nhanLoaiXuLy } from './yThuc.ts';
 
 
 /** Hạn từ lúc lưu (ngày `YYYY-MM-DD` hoặc ISO có giờ — đổi về ngày giờ VN trước, 23:30 VN không lệch sang ngày UTC). */
@@ -46,6 +46,48 @@ export const loaiBaoPh = (r: { phoiHopId?: number | null; phKind?: string | null
 /** `v` = bí danh `viec_bao_ph`; kind của Phối hợp nguồn đọc theo `v.phoi_hop_id` (một câu con, chỉ hàng có Phối hợp). */
 export const LOAI_BP_SQL = (v: string) => `(CASE WHEN ${v}.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
   FROM sos_coordination_actions k WHERE k.id = ${v}.phoi_hop_id), 'meeting') WHEN ${v}.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN ${v}.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN ${v}.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END)`;
+/**
+ * N524 ②, N525: cách của lần xử lý `m` ('khong_nang' | 'vuot' | 'ngoai'; null = nâng một bậc, lưu thẳng) — đọc QUYẾT ĐỊNH ĐÃ GHI: tên lần · thẻ gửi Head (`y_thuc`) · Head áp thẳng
+ * (nhật ký `discipline.apply`). Không so với bậc: bậc khai lại sau đó làm lần đã nâng thật đọc thành "không nâng". Thẻ cũ không ghi cách: loại trên thang = không nâng (LUAT-5).
+ */
+export const CACH_LAN_SQL = (m: string) => `COALESCE(CASE WHEN ${m}.kind = 'other' AND ${m}.custom_name = '${TEN_KHONG_NANG}' THEN 'khong_nang' END,
+  (SELECT COALESCE(json_extract(kn_.du_lieu, '$.cach'), CASE WHEN ${m}.kind IN (${THANG.map((k) => `'${k}'`).join(', ')}) THEN 'khong_nang' ELSE 'ngoai' END) FROM yeu_cau_duyet kn_
+    WHERE kn_.doi_tuong_loai = 'discipline_measure' AND kn_.doi_tuong_id = ${m}.id AND kn_.loai = 'y_thuc' ORDER BY kn_.id DESC LIMIT 1),
+  (SELECT json_extract(kn_.after_json, '$.cach') FROM audit_logs kn_ WHERE kn_.entity_type = 'discipline_measure' AND kn_.action = 'discipline.apply' AND kn_.entity_id = ${m}.id ORDER BY kn_.id DESC LIMIT 1))`;
+export const KHONG_NANG_SQL = (m: string) => `(${CACH_LAN_SQL(m)} IS 'khong_nang')`;
+/** Dữ kiện của câu Mô tả việc Trao đổi với PH. Cờ 1 / 0 từ SQL. */
+export type CauPh = { loai: LoaiBaoPh; nhan?: string | null; /** MTn của lượt nguồn. */ luot?: number | null; kind?: string | null; ten?: string | null; khongNang?: unknown; /** Lần có việc họp thật (lần cũ trước N282 thì không); bỏ trống = theo bậc (form chưa lưu). */ hop?: unknown;
+  /** Báo lại vì thu hồi · báo bổ sung vi phạm thêm sau. */ lai?: unknown; them?: unknown; /** Lớp mới, tuần vào (thứ Hai) của lệnh chuyển lớp. */ lop?: string | null; tuan?: string | null };
+/** `CauPh` của một hàng `viec_bao_ph` (bí danh `v`) dạng JSON — cột con trong câu đọc việc sẵn có, không thêm câu. */
+export const CAU_PH_SQL = (v: string) => `(SELECT json_object('loai', ${LOAI_BP_SQL(v)}, 'nhan', ${v}.nhan, 'luot', (SELECT a_.attempt_no FROM sos_coordination_actions x_ JOIN assessment_attempts a_ ON a_.id = x_.attempt_id WHERE x_.id = ${v}.phoi_hop_id),
+  'kind', m_.kind, 'ten', m_.custom_name, 'khongNang', CASE WHEN m_.id IS NULL THEN 0 ELSE ${KHONG_NANG_SQL('m_')} END, 'hop', EXISTS (SELECT 1 FROM meeting_phan h_ WHERE h_.xu_ly_id = m_.id AND h_.trang_thai <> 'bo'), 'lai', ${v}.bao_lai_cua IS NOT NULL AND ${v}.vi_pham_them IS NULL, 'them', ${v}.vi_pham_them IS NOT NULL,
+  'lop', (SELECT c_.code FROM classes c_ WHERE c_.id = l_.lop_dich_id), 'tuan', l_.tuan_bat_dau)
+  FROM (SELECT 1) LEFT JOIN discipline_measures m_ ON m_.id = COALESCE(${v}.measure_id, ${v}.bao_lai_cua) LEFT JOIN lenh_chuyen_lop l_ ON l_.id = ${v}.lenh_chuyen_id)`;
+const CHI_NHAC = '**Chỉ nhắc nhở, không report.**';
+/**
+ * N524 ② ③ (chủ SP 27/12): MỘT câu cho Mô tả việc Trao đổi với PH — khung việc, thẻ nội dung, danh sách, Tuyến, chuông, dòng TVV ở việc chính vi phạm. Nói ai báo gì với PH;
+ * điểm, phương án, danh sách vi phạm đã ở khối bên dưới. Dữ kiện nào không có thì bỏ vế đó. `ai` là dòng việc chính ("- **TVV:**") thì không kể việc của BPXL (có dòng riêng).
+ */
+export function cauBaoPh(o: CauPh, homNay: string, ai = 'TVV'): string {
+  const mt = o.luot ? `MT${o.luot} ` : '', tuan = o.tuan ? ` từ ${tuanLich(o.tuan, homNay)}` : '';
+  const chuyen = `chuyển ${o.lop ? `sang lớp ${o.lop}` : 'lớp'}${tuan}`;
+  switch (o.loai) {
+    case 'sos': return `${ai} báo PH điểm ${mt}của con và những gì trung tâm đang hỗ trợ.`;
+    case 'meeting': return `${ai} báo PH điểm ${mt}của con, kết quả buổi họp và những gì trung tâm đang hỗ trợ.`;
+    case 'test': return `${ai} báo PH kết quả ${/^Kết quả ([^·]+)/.exec(o.nhan ?? '')?.[1].trim() || 'Test'} của con${o.lop || o.tuan ? ` và việc ${chuyen}` : ''}.`;
+    case 'tinh_hinh': return `${ai} báo PH tình hình học tập GV đã gửi.`;
+    case 'chuyen_lop': return /Huỷ chuyển lớp$/.test(o.nhan ?? '') ? `${ai} báo lại PH: con không chuyển lớp nữa.` : `${ai} ${/^Báo lại/.test(o.nhan ?? '') ? 'báo lại' : 'báo'} PH: con ${chuyen}.`;
+    case 'nhac_nho': return `${ai} báo PH các vi phạm của con. ${CHI_NHAC}`;
+  }
+  const nhac = !!o.khongNang || laKhongNang(o.kind ?? '', o.ten ?? null), hop = BAC_CO_MEETING.includes(o.kind ?? '') && (o.hop === undefined || !!o.hop);
+  const bac = o.kind ? bacNgan(nhanLoaiXuLy(o.kind, o.ten ?? null)).replace(/ \+ M$/, '') : '';
+  if (o.lai) return nhac ? `${ai} báo lại PH: lần nhắc nhở đã thu hồi.` : bac ? `${ai} báo lại PH: ${bac} đã thu hồi.` : `${ai} báo lại PH các vi phạm của con.`;
+  if (o.them) return `${ai} báo PH các vi phạm mới thêm của con.${nhac ? ` ${CHI_NHAC}` : ''}`;
+  const xep = hop && !ai.startsWith('-') ? ' BPXL xếp lịch họp.' : '';
+  if (nhac) return `${ai} báo PH các vi phạm của con. ${CHI_NHAC}`;   // N525: không nâng bậc thì không họp
+  const xuLy = o.kind === 'meeting_cx' ? 'họp với CX' : [bac, hop && 'có họp với CX'].filter(Boolean).join(', ');
+  return `${ai} báo PH các vi phạm của con${xuLy ? `, xử lý lần này: ${xuLy}` : ''}.${xep}`;
+}
 export function nguonBaoPh(r: { phKind?: string | null; phLuot?: number | null; nhan: string; lenh?: boolean; lopMoi?: { id: number; code: string } | null; tuan?: string | null }):
   { nguon: string; lop: { id: number; code: string } | null } | null {
   if (r.phKind && laViecTvvBaoPh(r.phKind)) {
@@ -122,12 +164,11 @@ export type KetQuaBaoPh = (typeof KET_QUA_BAO_PH)[number];
 
 /**
  * PR-85 khung ⑤ (N292, unslop 20/12 đã duyệt): ô Mô tả của MỘT HV trong panel nhóm Chuyển lớp lặp nguyên văn đầu panel — dòng phụ "Chuyển lớp · A → B",
- * dòng HV ghi tên — thì bỏ tên ở đầu ô, câu đầu "**HV** chuyển **A → B**." và dòng "Lớp mới". Chỉ khi đầu panel ghi đúng một lớp cũ VÀ một lớp mới, và
- * trùng lớp của HV. Câu đầu có "đạt Final" mà không có dòng "Thực trạng" → giữ (thông tin riêng). SOS / Test (đạt / chưa đạt, lượt) → luôn giữ.
+ * dòng HV ghi tên — thì bỏ tên ở đầu ô, câu đầu "TVV báo PH: con chuyển…" và dòng "Lớp". Chỉ khi đầu panel ghi đúng một lớp cũ VÀ một lớp mới, và
+ * trùng lớp của HV. Báo lại (đổi / huỷ lệnh) → giữ (đầu panel không nói). SOS / Test (đạt / chưa đạt, lượt) → luôn giữ.
  */
 export function moTaLapDauPanel(moTa: { cauDau: string; dong: { nhan: string }[] }, em: { lopCu?: string | null; lopMoi?: string | null },
   dau: { lopCu: string | null; lopMoi: string | null } | null): boolean {
   if (!dau?.lopCu || !dau.lopMoi || em.lopCu !== dau.lopCu || em.lopMoi !== dau.lopMoi) return false;
-  if (!moTa.cauDau.includes(`chuyển **${dau.lopCu} → ${dau.lopMoi}**.`)) return false;
-  return !moTa.cauDau.includes('đạt Final') || moTa.dong.some((d) => d.nhan === 'Thực trạng');
+  return !moTa.cauDau.includes(' báo lại PH') && moTa.dong.some((d) => d.nhan === 'Lớp');
 }

@@ -181,7 +181,7 @@ export type YThucHocVien = {
   /** `thang`: 'YYYY-MM' hoặc 'YYYY-MM-DD' (N70). `cho`: yêu cầu sửa bậc đang chờ Head — bậc ở đây vẫn là bậc cũ. */
   khai: { bac: number; thang: string | null; ghiChu: string; boi: string | null; luc: string; coTheSua: boolean;
     cho?: { id: number; bac: number; thang: string | null; ghiChu: string; han: string | null; nguoiXin: number | null } | null } | null;
-  nhom: NhomEm | null; han: string | null; hanXem: string | null; soBatBuoc: number; soMoi: number; quaHanNgay: number | null;
+  nhom: NhomEm | null; han: string | null; hanXem: string | null; soBatBuoc: number; /** N524 ⑤: đủ 3 vi phạm / 2 tuần (máy chủ). */ duBa?: boolean; soMoi: number; quaHanNgay: number | null;
   deXuat: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet'; han: string | null; quaHan: boolean } | null;
   /** N184: lần xử lý đang đi — có thì "Xử lý vi phạm" mở lần này, vi phạm mới gộp vào (không tạo lần mới). Máy chủ cũ không trả → undefined. */
   lanDangDi?: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet' } | null;

@@ -19,11 +19,11 @@ export const KHONG_TVV_SQL = (s: string) => `(${s}.consultant_user_id IS NULL OR
     AND (t_.branch_id IS NULL OR t_.branch_id = ${CN_EM(`${s}.id`)})))`;
 const HOAT_DONG = `u.status = 'active' AND u.deleted_at IS NULL AND ur.status = 'active'`;
 
-/** Người giữ vai `vai` ĐÚNG chi nhánh `cn` (không tính grant toàn hệ thống), sắp theo lúc được gán (sớm trước). Nhớ theo request. */
-export function nhomVaiCn(vai: string, cn: number): number[] {
+/** Người giữ vai `vai` ĐÚNG chi nhánh `cn` (không tính grant toàn hệ thống; `cn` null = chỉ grant toàn hệ thống — N524), sắp theo lúc được gán (sớm trước). Nhớ theo request. */
+export function nhomVaiCn(vai: string, cn: number | null): number[] {
   return nho(`nguoi-nhan:nhom:${vai}:${cn}`, () => (db().prepare(
     `SELECT ur.user_id AS u, MIN(ur.created_at) AS luc, MIN(ur.id) AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
-      WHERE r.key = ? AND ur.branch_id = ? AND ${HOAT_DONG} GROUP BY ur.user_id ORDER BY luc, id`,
+      WHERE r.key = ? AND ur.branch_id IS ? AND ${HOAT_DONG} GROUP BY ur.user_id ORDER BY luc, id`,
   ).all(vai, cn) as { u: number }[]).map((r) => r.u));
 }
 

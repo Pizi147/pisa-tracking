@@ -137,12 +137,12 @@ export async function runPrCongViecMoiTests(t: YThucTestKit) {
   check('CVM-15 · tên gọn = tên đệm + tên gọi; Thị / Văn thì họ + tên gọi; chữ không phải tên người giữ nguyên', () => {
     const ca: Record<string, string> = {
       'Trần Nguyễn Thử Mẫu': 'Thử Mẫu', 'Lê Thị Mẫu Thử': 'Mẫu Thử', 'Đoàn Thử Tên': 'Thử Tên', 'Nguyễn Thị Hà': 'Nguyễn Hà', 'Trần Văn Nam': 'Trần Nam', 'Lê Nam': 'Lê Nam',
-      'Example Jay Name': 'Example', 'Foo Examplename': 'Foo', 'Chưa có người': 'Chưa có người', '13 HV': '13 HV', 'GV Speaking': 'GV Speaking', 'HV mới · Lê Bảo An': 'HV mới · Lê Bảo An', 'Lê Bảo An 2K9': 'Lê Bảo An 2K9', '': '',
+      'Example Jay Name': 'Example', 'Foo Examplename': 'Foo', 'Chưa có người': 'Chưa có người', '13 HV': '13 HV', 'GV Speaking': 'GV Speaking', 'HV mới · Lê Bảo An': 'HV mới · Lê Bảo An', 'Lê Bảo An 2K9': 'Lê Bảo An 2K9', 'Lê Bảo An (part time)': 'Bảo An', '': '',
     };
     for (const [ten, gon] of Object.entries(ca)) assert(d.tenGon(ten) === gon, `${ten} → ${d.tenGon(ten)}`);
     assert(d.tenGon('Nguyễn Thị Hà'.normalize('NFD')) === 'Nguyễn Hà', 'chữ dấu rời');
   });
-  check('CVM-16 · danh sách chỉ gọn khi khung việc đang mở; tên đủ vẫn ở title', () => {
+  check('CVM-16 · tên chỉ gọn khi khung việc đang mở (N524: mọi bề rộng danh sách, xem Đ55c-6a); tên đủ vẫn ở title', () => {
     const css = readFileSync('web/src/index.css', 'utf8'), ds = readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
     assert(/\.co-pn \.cvA-v \.ten-du/.test(css) && /\.co-pn \.cvA-v \.ten-gon \{ display: inline; \}/.test(css) && !/^\s*\.cvA-v \.ten-/m.test(css), 'chỉ trong .co-pn');
     assert(ds.includes('title={(motEm ? tenEm : tenNut) || undefined}') && ds.includes('title={ten || undefined}><TenGon'), 'title');

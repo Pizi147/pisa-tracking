@@ -194,6 +194,7 @@ export type WorkItem = {
   _em?: { lop: { id: number; code: string } | null; moi: boolean; loai: LoaiBaoPh };
   /** N280 ② (chủ SP 19/12): loại việc Trao đổi với PH (`loaiBaoPh`) — chỉ gộp cùng loại (dòng một HV ở máy chủ, dòng nhóm nhiều HV ở web). */
   loaiBaoPh?: LoaiBaoPh;
+  /** N524 ②: Trao đổi với PH của lần không nâng bậc — dòng dưới ghi "Chỉ nhắc nhở". */ chiNhac?: true;
   /** TL-1 (N61): việc Trao đổi với PH có yêu cầu trả lại đang mở — "Chờ GV sửa", hạn tạm dừng (urgency luôn normal). Chỉ có khi đúng. */
   choGvSua?: true;
   /** TL-2 (mockup v22 T4a): việc "Vi phạm bị trả lại" — tên người trả (thẻ "{tên} trả"). */
@@ -391,7 +392,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   meeting_ket_qua: {
     label: 'Kết quả họp',
-    hint: 'Ghi kết quả buổi họp rồi bấm Hoàn thành. Họp SOS với HV: mặc định GĐCN, rồi CX. Họp vi phạm với PH: mặc định CX, rồi GĐCN. GĐCN / Head / Quản trị đổi được sang GĐCN hoặc CX. TVV cũng ghi được. Chi nhánh chưa có GĐCN / CX thì Head ghi.',   // N164 ③
+    hint: 'Ghi kết quả buổi họp rồi bấm Hoàn thành. Họp SOS với HV: mặc định GĐCN, rồi CX. Họp vi phạm với PH: mặc định CX toàn hệ thống, rồi CX chi nhánh, rồi GĐCN. GĐCN / Head / Quản trị đổi được sang GĐCN hoặc CX. TVV cũng ghi được. Chi nhánh chưa có GĐCN / CX thì Head ghi.',   // N164 ③
   },
   nhan_tin: {
     label: 'Nhận thông tin',

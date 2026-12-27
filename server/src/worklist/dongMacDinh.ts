@@ -4,7 +4,7 @@
  * Xử lý vi phạm / Đã thực hiện giữ câu lập sẵn (N174), Tình hình học tập (hỏi GVCN) giữ câu hỏi → null.
  */
 import { db } from '../db.ts';
-import { bacNgan, laChonBuoc, laMeetingCx, loaiBaoPh, tenMon, tenViec, tuanLich } from '../../../shared/domain/index.ts';
+import { bacNgan, cauBaoPh, laChonBuoc, laMeetingCx, tenMon, tenViec, tuanLich, type CauPh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CON_DONG } from '../classes/lienPhongBan.ts';
 import { coVai } from './nguoiNhan.ts';
@@ -67,16 +67,9 @@ export function dongMacDinh(v: NguonDong): string | null {
       if (r.kind === 'talk_student' || laChonBuoc(r.kind)) return `${ai} ${thuong(ten)} về ${s}.`;
       return `${ai}: ${ten}${/về kết quả/i.test(ten) ? '' : ` về ${s}`}.`;
     }
-    case 'bao_ph': {
-      const k = loaiBaoPh({ phoiHopId: r.phoi_hop_id, phKind: r.ph_kind, lenhChuyenId: r.lenh_chuyen_id, tinhHinhId: r.tinh_hinh_id, nhacNhoId: r.nhac_nho_id });
-      if (k === 'nhac_nho') return `${ai} trao đổi với PH về nhắc nhở.`;
-      if (k === 'sos' || k === 'meeting') return `${ai} trao đổi với PH về ${s}.`;
-      if (k === 'test') return `${ai} trao đổi với PH về ${r.ph_luot && !/final/i.test(r.nhan ?? '') ? `kết quả MT${r.ph_luot}` : /^kết quả/i.test(r.nhan ?? '') ? `kết quả${r.nhan.slice('kết quả'.length)}` : r.nhan || 'kết quả Test'}.`;
-      if (k === 'tinh_hinh') return `${ai} trao đổi với PH về tình hình học tập.`;
-      if (k === 'chuyen_lop') { const m = maLop(JSON.parse(r.md_lenh ?? '[]')?.[1]); return `${ai} trao đổi với PH về ${m ? `chuyển sang lớp ${m}` : 'chuyển lớp'}.`; }
-      if (r.bao_lai_cua && !r.vi_pham_them) return `${ai} báo lại PH: xử lý ${bacNgan(r.nhan ?? 'vi phạm')}.`;   // nhãn đã có "… đã thu hồi"
-      if (r.vi_pham_them) return `${ai} trao đổi với PH về vi phạm bổ sung.`;
-      return `${ai} trao đổi với PH về ${viPham}${v.bac ? `, xử lý ${bacNgan(v.bac)}` : ''}.`;
+    case 'bao_ph': {   // N524 ②: câu chung với danh sách, Tuyến, chuông; người xem không đọc được Ý thức HV thì không thấy cách xử lý
+      const c = JSON.parse(r.md_cau) as CauPh;
+      return cauBaoPh(c.loai === 'vi_pham' && !v.soVp ? { loai: 'vi_pham', lai: c.lai, them: c.them } : c, demoToday(), ai);
     }
     case 'meeting': {
       const vp = r.xu_ly_id != null;

@@ -677,10 +677,10 @@ export const NHAN_LOAI_PA_GOC: Record<InterventionKind, string> = {
   /** PR-LT2b (T47, M-05): sau Cuối khoá — miễn phí học viên, không tính lương GV; kết quả cuối là Mini Test. */
   bo_tro_mien_phi: t('Bổ trợ miễn phí'),
 };
-/** CAU-HINH-CASE-SOS: tên loại PA theo cấu hình (bản `pb` của PA, null → đang dùng); mã hệ thống / mã cũ chỉ đọc → nhãn gốc; mã lạ → chính mã. */
+/** CAU-HINH-CASE-SOS: tên loại PA theo cấu hình (bản `pb` của PA, null → đang dùng); mã hệ thống / mã cũ chỉ đọc → nhãn gốc; mã lạ → "Khác" (N524: không hiện mã). */
 export function tenLoaiPa(kind: string, pb?: number | null): string {
   const m = cauHinhPb('phuong_an', pb).du_lieu.muc.find((x) => x.ma === kind);
-  return m ? tenHien(m) : NHAN_LOAI_PA_GOC[kind as InterventionKind] ?? kind;
+  return m ? tenHien(m) : NHAN_LOAI_PA_GOC[kind as InterventionKind] ?? t('Khác');
 }
 /**
  * `INTERVENTION_KIND_LABEL[kind]` giữ nguyên cho ~60 chỗ đọc, nhưng tra cấu hình đang dùng (Quản trị đổi tên → mọi nơi đổi theo).
@@ -689,6 +689,12 @@ export function tenLoaiPa(kind: string, pb?: number | null): string {
 export const INTERVENTION_KIND_LABEL: Record<InterventionKind, string> = new Proxy(NHAN_LOAI_PA_GOC, {
   get: (goc, k) => (typeof k === 'string' ? tenLoaiPa(k) : Reflect.get(goc, k)),
 });
+
+/** Đợt 55c (việc 10): dấu bước Phương án ở khung Case. ✓ chỉ khi có PA đã chạy; Case đóng mà PA chưa chạy thì để trống. `cho` = còn PA chờ xác nhận / duyệt / đang thêm. */
+export function ttBuocPa(o: { canDong: boolean; ds: readonly { awaitingConfirmation?: boolean; chuaChay?: boolean }[]; cho: boolean; dangLam: boolean }): 'xong' | 'dang' | 'cho' {
+  if (o.ds.some((x) => !x.awaitingConfirmation && !x.chuaChay) && !(o.canDong && o.cho)) return 'xong';
+  return o.canDong && (o.dangLam || o.ds.some((x) => !x.awaitingConfirmation)) ? 'dang' : 'cho';
+}
 
 /**
  * Tên PA trong câu VIỆC TIẾP (`Ghi kết quả PA …`): PA do hệ thống tạo nói tên loại ("Bổ trợ", "Bổ trợ miễn phí") — mô tả dài của nó

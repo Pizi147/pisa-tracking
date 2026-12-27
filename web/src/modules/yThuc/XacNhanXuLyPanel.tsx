@@ -13,7 +13,7 @@ import { BoLocDoan, ErrorState, NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
   CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, luuRoiTiep, hanBaoPh, hanDuyetNgay, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngayNgan, quyCheXuLy,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy, dotDaXong, TEN_GHI_NHAN_XU_LY, VI_PHAM_TOI_DA_LAN, moTaDangTich,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy, dotDaXong, TEN_GHI_NHAN_XU_LY, VI_PHAM_TOI_DA_LAN, moTaDangTich, TEN_KHONG_NANG,
 } from '@shared/domain/index.ts';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { MuiTenGap } from './NhanViPham.tsx';
@@ -52,6 +52,13 @@ function quaHeadDuyet(tuyen: Tuyen | null | undefined, soNgay: number | null, ba
   /* N278 ② (PR-70, chủ SP 18/12): Head duyệt = lần xử lý xong — sau đó chỉ còn việc TVV (không "Thực hiện xử lý", không "Cùng lúc"), như máy chủ dựng khi đã gửi. */
   const sau = tuyen.buoc.slice(i + 1).map((b) => (b.trangThai === 'cho' && !b.cha ? { ...b, chiTiet: t('sau khi duyệt') } : b));
   return { ...tuyen, buoc: [...truoc, head, ...sau], tong: tuyen.tong + 1 };
+}
+
+/** N524 ⑤, N525: không nâng bậc — Tuyến xem trước không có bước họp (họp chỉ theo bậc kế); `ten` = chữ của cách đang chọn ở bước Xử lý. */
+function khongNangBac(tuyen: Tuyen | null | undefined, ten: string): Tuyen | null | undefined {
+  if (!tuyen?.buoc.some((b) => b.khoa === 'xu_ly' && b.trangThai === 'dang')) return tuyen;
+  const buoc = tuyen.buoc.filter((b) => !(b.khoa.startsWith('meeting:') && !b.viec)).map((b) => (b.khoa === 'xu_ly' ? { ...b, chiTiet: ten } : b));
+  return { ...tuyen, buoc, tong: tuyen.tong - (tuyen.buoc.length - buoc.length) };
 }
 
 /** N158: vi phạm thuộc cụm "Chờ xử lý" (chưa xử lý, chưa vào Lịch sử, không Dừng). */
@@ -123,9 +130,10 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const gv = useGiaoViec('xu_ly', vaoLan ? null : studentId);
   const lamMoi = () => lamMoiYThucTheo(DUONG_LAM_MOI_Y_THUC, { classId, studentIds: [studentId] });
   const traLai = useTraLaiViPham(() => { gv.reload(); lamMoi(); onDone?.(); });
-  /* Một form (bỏ chế độ "Đề xuất QL duyệt" riêng): `cheDo` suy từ cách — Nâng 1 bậc = Xác nhận xử lý, cách khác = Đề xuất. */
+  /* Một form (bỏ chế độ "Đề xuất QL duyệt" riêng): `cheDo` suy từ cách — Nâng 1 bậc = Xác nhận xử lý, cách khác = Đề xuất.
+     N524 ⑤: HV chưa đủ 3 vi phạm / 2 tuần thì "Báo PH, không nâng bậc" cũng lưu ngay, không qua Head (máy chủ kiểm lại lúc lưu). */
   const [cach, setCach] = useState<Cach>(cheDoMo === 'de-xuat' ? 'ngoai' : 'nang');
-  const cheDo: 'xu-ly' | 'de-xuat' = cach === 'nang' ? 'xu-ly' : 'de-xuat';
+  const cheDo: 'xu-ly' | 'de-xuat' = cach === 'nang' || (cach === 'giu' && !!d && !d.duBa) ? 'xu-ly' : 'de-xuat';
   const [chon, setChon] = useState<Set<number>>(new Set());
   /** N158 (mockup v35 v3c): nhóm gập "Lịch sử" của khối vi phạm. */
   const [moLs, setMoLs] = useState(false);
@@ -192,6 +200,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     const con = new Set([...d.viPham, ...ghiNhac(d)].map((v) => v.id));
     /* Đợt 40b: vi phạm vừa khôi phục được tích sẵn, chữ và ô tích đang dở giữ nguyên. */
     const ve = vuaVe.current;
+    if (d.duBa && !d.bac && cach === 'giu') setCach('nang');   // N524 ⑤: vừa đủ 3 vi phạm mà chưa có bậc để giữ
     if (ve && d.viPham.some((v) => v.id === ve && laCho(v))) { vuaVe.current = null; setChon((c) => (c.size < VI_PHAM_TOI_DA_LAN ? new Set([...c, ve]) : c)); return; }
     if ([...chon].some((id) => !con.has(id))) { setChon(new Set([...chon].filter((id) => con.has(id)))); gv.reload(); }   // Mô tả lập sẵn đếm vi phạm → đọc lại
     if (tickThem?.length && !vua && !daLuu && !tickThem.some((id) => con.has(id)) && !d.viPham.some(laCho) && !ghiNhac(d).length) onClose();
@@ -314,7 +323,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       }
       const m = await api.post<XuLyView>(`/students/${studentId}/y-thuc/xu-ly`, {
         violationIds: [...chon], note: moTa.trim(), idempotencyKey, bacDaThay: d.bac,
-        tepBo: [...tepBo], nhapId, moLuc: moLuc.current, taoMoi,
+        tepBo: [...tepBo], nhapId, moLuc: moLuc.current, taoMoi, khongNang: cach === 'giu' || undefined,
       });
       nhapDo.current = null;
       await taiAnh(m.id);
@@ -326,6 +335,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     } catch (e: any) {
       /* N386: vừa có lần khác đang đi (người khác lưu / gửi) → tải lại = hiện hộp hỏi, chữ và tệp giữ, không báo lỗi suông. */
       if (e instanceof ApiError && e.status === 409 && e.details?.lanDangDi) { setTaoMoi(false); reload(); }
+      else if (e instanceof ApiError && e.status === 409 && e.details?.duBa) { toast.push('error', e.message); reload(); }   // N524 ⑤: vi phạm thứ ba vừa ghi → form thành "gửi Head", chữ và tệp giữ
       else if (e instanceof ApiError && e.status === 409) {
         toast.push('error', t('Bậc vừa đổi — đã mở lại với bậc mới.'));
         reload();
@@ -459,10 +469,13 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   /* ---------------------------------------------------------------- bước 1 */
   const bacKe = d.keTiep;
   /* "Chèn" và chữ máy tự ghi khi Mô tả trống (N56 ③, `moTaTuDong` máy chủ) — cùng một câu: bậc kế · các vi phạm đang chọn. */
-  const cauChen = chon.size ? [bacKe ? `**${dich(bacKe.nhan)}**` : null,   // N156: ĐÚNG câu máy ghi (`xuLy.ts` moTaTuDong) — bậc đậm
+  const khongNang = cach === 'giu' && cheDo === 'xu-ly';
+  const cauChen = chon.size ? [khongNang ? `**${dich(TEN_KHONG_NANG)}**` : bacKe ? `**${dich(bacKe.nhan)}**` : null,   // N156: ĐÚNG câu máy ghi (`xuLy.ts` moTaTuDong) — bậc đậm
     [...new Set([...chon].map((id) => theoId.get(id)?.ten).filter(Boolean))].join(', ')].filter(Boolean).join(' · ') : '';
-  /* Mô tả lập sẵn của máy chủ đếm MỌI mục đang chờ; đang tích thì đếm đúng số mục sẽ vào lần này (cùng hàm, cùng câu). */
-  const moTaTich = xl && chon.size ? moTaDangTich([...chon].flatMap((id) => theoId.get(id)?.occurredOn ?? []), bacKe?.nhan ?? null, bacKe?.kind ?? null) : null;
+  /* Mô tả lập sẵn của máy chủ đếm MỌI mục đang chờ; đang tích thì đếm đúng số mục sẽ vào lần này (cùng hàm, cùng câu). N524: theo cách đang chọn. */
+  const [bacTich, kindTich] = khongNang ? [TEN_KHONG_NANG, 'other'] : cach === 'nang' ? [bacKe?.nhan ?? null, bacKe?.kind ?? null]
+    : [loai ? (loai === 'other' && tenKhac.trim()) || MEASURE_KIND_LABEL[loai as keyof typeof MEASURE_KIND_LABEL] : null, loai || null];
+  const moTaTich = xl && chon.size ? moTaDangTich([...chon].flatMap((id) => theoId.get(id)?.occurredOn ?? []), bacTich, kindTich, cach === 'nang' ? null : cach) : null;
   const gvTich = moTaTich && gv.g?.moTaTuDong ? { ...gv, g: { ...gv.g, moTaTuDong: moTaTich } } : gv;
   const du = chon.size >= VI_PHAM_TOI_DA_LAN;   // N384: đủ 8 mục → ô chưa tích mờ đi
   const doi = (id: number) => setChon((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < VI_PHAM_TOI_DA_LAN) n.add(id); return n; });
@@ -599,10 +612,10 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const tenBac = (k: string) => bacDu(dich(MEASURE_KIND_LABEL[k as keyof typeof MEASURE_KIND_LABEL] ?? k));
   const soNgayQl = hanDuyetNgay(homNay);   // Hạn mặc định › QL trả lời Chờ duyệt — cùng số máy chủ dùng (`hanDuyetMacDinh`)
   const hanQl = hanTheoNgay(homNay, soNgayQl);
-  const tuyenVe = xl && cach !== 'nang' ? quaHeadDuyet(tuyenPanel, d.qlApThang ? null : soNgayQl, loai === 'other' ? tenKhac.trim() || tenBac(loai) : loai ? tenBac(loai) : null) : tuyenPanel;
+  const tuyenVe = xl && khongNang ? khongNangBac(tuyenPanel, TEN_KHONG_NANG) : xl && cheDo === 'de-xuat' ? quaHeadDuyet(cach === 'giu' ? khongNangBac(tuyenPanel, '') : tuyenPanel, d.qlApThang ? null : soNgayQl, loai === 'other' ? tenKhac.trim() || tenBac(loai) : loai ? tenBac(loai) : null) : tuyenPanel;
   const CACH: { k: Cach; ten: string; phu: string; tat?: boolean }[] = [
     { k: 'nang', ten: t('Nâng 1 bậc'), phu: bacKe ? `${d.bacNhan ? bacDu(dich(d.bacNhan)) : t('Chưa có')} → ${bacDu(dich(bacKe.nhan))}` : '' },
-    { k: 'giu', ten: t('Không nâng bậc VP'), phu: d.bacNhan ? t('Giữ {nhan}', { nhan: bacDu(dich(d.bacNhan)) }) : t('Chưa có bậc'), tat: !bacGiu.length },
+    { k: 'giu', ten: d.duBa ? t('Không nâng bậc VP') : t('Báo PH, không nâng bậc'), phu: d.bacNhan ? t('Giữ {nhan}', { nhan: bacDu(dich(d.bacNhan)) }) : t('Chưa có bậc'), tat: d.duBa && !bacGiu.length },
     { k: 'vuot', ten: t('Vượt bậc'), phu: bacVuot.length ? t('Lên {nhan} trở lên', { nhan: tenBac(bacVuot[0]) }) : '—', tat: !bacVuot.length },
     { k: 'ngoai', ten: t('Ngoài thang'), phu: t('WL3 · Meeting · Đình chỉ · Khác') },
   ];
@@ -613,9 +626,9 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
 
   /* N158 · L61 (mockup v35 v1–v4, v9): KHỐI VI PHẠM nổi ngay dưới Mô tả — "Chờ xử lý · n" + nút "Xử lý vi phạm · n" → ô tích trên dòng (tích sẵn cả cụm) + form;
      nhóm gập "Lịch sử" (Khôi phục · trong chế độ xử lý: tích lại = đưa vào lần này). Trả lại trên dòng (người có quyền, ngoài chế độ xử lý). */
-  const coLoai = cach !== 'nang' && (cach !== 'giu' || chipCua.giu.length > 1);
+  const coLoai = cach !== 'nang' && cheDo === 'de-xuat' && (cach !== 'giu' || chipCua.giu.length > 1);
   /* Hậu quả đặt ngay dưới lựa chọn (chủ SP 12/11) — không chỉ bằng màu: có ⚠ + chữ. */
-  const quaHead = cach !== 'nang' && (
+  const quaHead = cheDo === 'de-xuat' && (
     <p role="note" className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 rounded-lg border border-soon-line bg-soon-bg px-3 py-2.5 text-sm leading-snug text-slate-100">
       <span aria-hidden className="font-bold text-soon">⚠</span>
       <span><b className="font-semibold">{t('Khác mặc định → sẽ gửi Head duyệt.')}</b> {t('Head duyệt trong {n} ngày (tới {ngay}); quá hạn giữ: {nhan}.', { n: soNgayQl, ngay: ngayNgan(hanQl), nhan: loai ? (loai === 'other' && tenKhac.trim() ? tenKhac.trim() : tenBac(loai)) : '—' })}</span>
@@ -630,7 +643,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
         <Truong nhan={t('Bậc xử lý')} as="div">
           <div className="grid gap-2">
             <div><BoLocDoan v8 ariaLabel={t('Bậc xử lý')} value={cach} onChange={(k) => { if (!busy) chonCach(k); }}
-              /* N126 ⑲ (chủ SP chọn A): "Không nâng" LUÔN hiện; HV chưa có bậc → mờ + lý do (không ẩn). Vượt bậc không có thì vẫn ẩn. */
+              /* N126 ⑲ (chủ SP chọn A): "Không nâng" LUÔN hiện; đủ 3 vi phạm mà HV chưa có bậc → mờ + lý do (không ẩn). Vượt bậc không có thì vẫn ẩn. */
               muc={CACH.filter((c) => c.k === 'giu' || !c.tat).map((c) => ({ key: c.k, title: c.phu ? bacDu(c.phu) : undefined, tat: c.k === 'giu' && c.tat ? lyDoKhongGiu : undefined,
                 nhan: c.k === 'nang' ? (bacKe ? t('{nhan} · kế tiếp', { nhan: bacDu(dich(bacKe.nhan)) }) : c.ten) : c.ten }))} /></div>
             {d.chuoi.soXuLy === 0 && !d.khai && d.coTheKhai && onKhai && (
@@ -745,7 +758,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       daSua={!!moTa.trim() || anh.coAnh}   /* K5: Đóng khi còn chữ chưa lưu thì hỏi */
       dau={dau(yc.length > 0 || cheDo === 'xu-ly')}   /* RC03 (b) · N230: bỏ "{người} yêu cầu" ở đầu — tên người ghi đã ở khối yêu cầu */
       /* TUYEN-1: bước sau (TVV báo PH · Head duyệt) nay ở khối Tuyến — chỉ giữ câu hậu quả khi Head / Quản trị áp thẳng. */
-      quyChe={xl && d.qlApThang && cach !== 'nang' ? quyCheXuLy(cach, { tvv: d.tvv ?? null, han: ngayNgan(hanBaoPh(homNay, 'vi_pham')), soNgay: soNgayQl, qlAp: true }) : null}
+      quyChe={xl && d.qlApThang && cheDo === 'de-xuat' ? quyCheXuLy(cach, { tvv: d.tvv ?? null, han: ngayNgan(hanBaoPh(homNay, 'vi_pham')), soNgay: soNgayQl, qlAp: true }) : null}
       chan={xl ? {
         huy: { nhan: t('Đóng'), onClick: onDong, disabled: busy }, chinh: nutChinh,
         /* mockup v42 c1: chân form xử lý vẫn có "Chỉ ghi nhận · n vi phạm" (HV chưa bắt buộc). N305 ④: không nút "Thôi" — chỉ "Đóng". */

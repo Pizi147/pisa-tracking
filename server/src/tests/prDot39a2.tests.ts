@@ -267,7 +267,7 @@ export async function runPrDot39a2Tests(t: YThucTestKit) {
     assert(/\[data-pn\]:has\(\.hs-tk\) \{ width: 720px;/.test(css), 'khung thi thật');
     assert(/\n  \.kn-tabs, \.cs-lo-tab \{ display: grid; grid-template-columns: repeat\(5, minmax\(0, 1fr\)\);/.test(css), 'hàng kỹ năng');
     assert(/\.kgv:not\(\.vt-kgv\) > \.kgv-theo \{[^}]*border-top: 1px solid var\(--line\)/.test(css), 'kẻ giữa hai hàng của khối đầu');
-    assert(/\.cv-trang\.co-pn \.cvA-v \.cvA-pt \.ten-gon \{ display: inline; \}/.test(css), 'khung 720: người phụ trách dưới mã lớp ghi tên gọn');
+    assert(/\.co-pn \.cvA-v \.ten-gon \{ display: inline; \}/.test(css), 'khung 720: người phụ trách dưới mã lớp ghi tên gọn');
     assert(/ghiLop=\{maLopCham\.length > 1\}/.test(doc('modules/congViec/DanhSachViec.tsx')) && /nhieuLop = ghiLop \|\|/.test(doc('modules/congViec/ODoiCham.tsx')), 'dòng nhiều lớp: hộp đổi người chấm ghi mã lớp');
   });
 
