@@ -58,7 +58,7 @@ Bản chép chưa có lớp nào không có Test, nên dòng cuối là lớp th
 - Việc 11 đã có sẵn.
 
 ## [XM]
-1. Rút ở lộ trình cũ: vẫn cho rút, không mời Hoàn tác. Khung nhiều nội dung và chi tiết vi phạm sau khi rút vẫn hiện Hoàn tác, bấm thì báo "chỉ xem".
+1. Rút ở lộ trình cũ: vẫn cho rút, không mời Hoàn tác. Khung nhiều nội dung và chi tiết vi phạm đã sửa theo khi PTA rà (mục cuối).
 2. GV bấm Rút cả thẻ Kết thúc PA vẫn rút luôn phần GVCN nối vào.
 3. Khôi phục kết quả cuối: Case mở lại do GVCN bỏ kỹ năng hoặc do máy đóng thì giữ mở và báo. Kết quả xoá trước bản này không có dấu nên chạy như cũ.
 4. Câu chặn bỏ KCK dùng "Chỉ Head, Quản trị và Tư vấn viên tích / bỏ KCK.". Head đã bỏ KCK trong quyết định thì Admin vẫn đổi được tuần.
@@ -83,3 +83,26 @@ Bản chép chưa có lớp nào không có Test, nên dòng cuối là lớp th
 - Đổi Tuần bắt đầu có Dời MT theo, Hoàn tác: hạn chấm về tuần cũ.
 - Admin, Quay lại học, HV lớp thường chọn lớp FT: chỉ có ô Target. Head: có thêm KCK.
 - Lớp không có Test, HV chỉ học Toán: Báo cáo tháng ghi "Không học" ở môn khác, GV môn đó không có việc của HV này.
+
+## Sau khi PTA rà (27/12)
+
+Phiên rà riêng, không phải phiên viết. Mỗi lỗi có phép đỏ trước khi sửa.
+
+| Lỗi | Ảnh hưởng | Đã sửa | Commit | Phép |
+|---|---|---|---|---|
+| Xếp hàng loạt có Thi lại, Case đang có PA chạy, bấm Hoàn tác | PA chạy lại nhưng Case vẫn đóng. Có từ trước 53c | PA của HV thi lại chỉ chụp một lần, ở phần SOS (`chupLichLo.motEm`, `coSos`) | `b8139567c` | D53b-4 "PA của Case đang chạy" |
+| Khôi phục kết quả cuối đúng lúc người khác sửa Case | Phần người đó vừa sửa bị ghi đè | Hỏi "chưa ai đổi Case" trong cùng giao dịch với lúc đóng lại (`khoiPhucRac`) | `95d313d75` | 53c-a "đúng lúc máy đang khôi phục" |
+| [XM] 1: khung nhiều nội dung, chi tiết vi phạm mời Hoàn tác sau khi Rút ở lộ trình cũ | Bấm thì báo "chỉ xem" | Máy chủ trả cờ `guiLai` theo cùng luật với Trả lại; không gửi lại được thì chỉ báo "Đã rút" | `14027de64` | 53c-10 |
+
+Thêm phép, không có lỗi: hạn chấm Head đặt tay còn nguyên sau Hoàn tác dời tuần, đổi lộ trình, khai giảng (`80d493506`, 53c-8).
+
+**Bản chép thật (đã xoá), so mọi bảng:** Thi lại hàng loạt 14 lô, 78 HV: 14 lô khớp. Dời tuần và đổi lộ trình có hạn đặt tay: 40 ca khớp; có hàm đêm chạy trước và sau lần đổi: 8 ca khớp. Xếp MT mới cả lớp 4 lớp: Hoàn tác khớp, kể cả sau hàm đêm và sau hai lần xếp; có HV nghỉ ở giữa thì cả lần Hoàn tác bị từ chối, không đổi gì. Hoàn tác lần hai: 62 trên 62 ca bị từ chối. Khôi phục kết quả cuối 19 ca khớp, 19 ca có người sửa xen vào giữ chữ của họ.
+
+**[XM] thêm**
+
+8. Head đã bỏ KCK trong quyết định chuyển lớp, lộ trình đang học còn KCK: Admin đặt lại KCK vào quyết định đó được (ô KCK cũng hiện). Đọc mã thấy, chưa thử; có từ Đợt 53b, chưa đổi vì là luật quyền.
+9. GVCN nối vào thẻ xin Kết thúc PA đúng y câu của GV trong cùng ngày: GV Hoàn tác thì thẻ còn đứng tên GV. Đọc mã thấy, chưa thử.
+
+**Kiểm:** `build:server`, `tsc` web đạt; sáu nhóm phép, 100 tệp gọi các hàm vừa sửa, EXIT 0; `tocDo.run` 98 phép đạt, không nâng thêm trần nào. Chưa mở app xem hai chỗ web vừa sửa. Chưa chạy `npm run check` đầy đủ.
+
+**Khi ghép với main `dfb934fec`:** ba tệp xung đột, có từ trước lượt rà: dòng `import` ở `baoPhTvv.ts` (giữ cả hai bên: `tenTin` và `LT_KHAC`, `laLanLoTrinhCu`, `trangThaiYThuc`), danh sách tệp ở `tests/run.ts`, `i18n/en.ts`.
