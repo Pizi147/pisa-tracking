@@ -22,7 +22,7 @@ import {
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
   BAC_CO_MEETING, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc,
 } from '../../../shared/domain/index.ts';
-import { boVaiBpxl, can, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, chiQuaBpxl, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
@@ -986,6 +986,8 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
   const kinVp = t.loai === 'vi_pham' && (kin || chiXepLich(p, t));
   const xemEm = t.em ? xemYThucHv(p, t.em.id) : false;
   const hd = conVaiO(p);
+  /* Đợt 42a: BPXL, Lead BPXL thấy bước "Đã bỏ" / chờ duyệt bỏ, không nhận lý do, ở mọi đường đọc tuyến. */
+  const kinLyDo = t.loai === 'phoi_hop' && !!t.em && chiQuaBpxl(p, t.em.id);
   /* T4 (TB-5): bước mở thẳng panel việc khi người xem qua cổng đọc của panel (`requireDoc`, Bàn giao). N152 (chủ SP 07/12): người xem được tuyến mà không đọc
      được việc người khác (BPXL — N57 / N63 ⑤) vẫn bấm được bước → panel CHỈ ĐỌC qua tuyến (`xem`, `xemViecQuaTuyen`) — không còn bước người khác là chữ thường.
      0 câu với người đọc hết; BPXL thêm tối đa một câu theo dõi (nhớ theo request). */
@@ -1013,8 +1015,8 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     const duoc = co && doc;
     const { ids: _i, lam: _l, pt: _p, nd: _n, docRieng: _d, vai: _v, luc: _c, them, nhanNd, ganTvv, ...goc } = b;
     const { toi: _t, ...goc2 } = goc as typeof goc & { toi?: number[] };
-    return { ...goc2, ...(ganTvv && t.em && coTvvO(t.cn) && can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: t.em.id }) ? { ganTvv } : {}), ten: tenB(b), ...(kin || (kinVp && b.viec?.loai !== 'meeting') ? { chiTiet: null } : {}), viec: viecMo(b), ...gioCua(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
-      coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd!, ...(nhanNd ? { nhanNd } : {}) } : {}), ...(them && doc ? { them } : {}) };   // S11: trường riêng cùng quyền đọc nội dung
+    return { ...goc2, ...(ganTvv && t.em && coTvvO(t.cn) && can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: t.em.id }) ? { ganTvv } : {}), ten: tenB(b), ...(kin || (kinVp && b.viec?.loai !== 'meeting') ? { chiTiet: null } : kinLyDo && b.trangThai === 'bo' && b.chiTiet?.startsWith('Đã bỏ · ') ? { chiTiet: 'Đã bỏ' } : {}), viec: viecMo(b), ...gioCua(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
+      coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd!, ...(nhanNd ? { nhanNd } : {}) } : {}), ...(them && doc && !(kinLyDo && them.choBo) ? { them } : {}) };   // S11: trường riêng cùng quyền đọc nội dung
   });
   const chinh = t.buoc.filter(khongPhaiCon);
   const moHet = chinh.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung'), dangChay = moHet.filter((b) => !b.khongDem);
@@ -1259,8 +1261,7 @@ const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
     nguoi: null, laToi: false, ngay: ngay10(cha?.sosLuc), han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null,
     ...(kemCase ? { them: { diem: { overall: d.overall, kyVong: d.kyVong, mt: d.mt, target: d.target, tam: d.tam }, ...(d.thieu.length ? { thieu: d.thieu } : {}), ...(d.huy.length ? { huy: d.huy } : {}) } } : {}) }] : [];
   /* PTA 09/12: bước máy KHÔNG tính vào "Xong a/b" — cùng số với danh sách / chuỗi chấm (`xuat`) và dòng "SOS · HV" (`demBuocSos`). */
-  /* Đợt 42a: người không xem được Case (BPXL, Lead BPXL) thấy bước "Đã bỏ", không thấy lý do. */
-  const t2: Tuyen = { ...t, buoc: [...len, ...(kemCase ? t.buoc : t.buoc.map((b) => (b.trangThai === 'bo' && b.chiTiet?.startsWith('Đã bỏ · ') ? { ...b, chiTiet: 'Đã bỏ' } : b)))] };
+  const t2: Tuyen = { ...t, buoc: [...len, ...t.buoc] };
   if (cha && chiXepLich(p, tn)) return { ...t2, cha: { ...cha, moTa: null, ketQua: null, lichSu: [], cases: undefined, conCase: undefined, truoc: undefined } };
   const cs = tn.chonSos;
   if (kemCase && cha && cs) {   // Đợt 41b: kỹ năng đã bỏ, và "n/m" của bước chọn tính cả kỹ năng

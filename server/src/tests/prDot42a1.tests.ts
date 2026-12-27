@@ -440,4 +440,45 @@ export async function runPrDot42a1Tests(t: any) {
     const k = khacDb(truoc, caDb()); assert(!k, `bị 409 mà vẫn ghi:\n${k}`);
     bang([buocKind(gap).status, tt(GVCN)[0]], ['pending', 'mo'], 'bước vừa lấy lại');
   }));
+  check('42a1-7c · họp xin bỏ ngay lúc mở tuyến: người giữ bước là BPXL thì không nhận lý do, Đang theo dõi cũng vậy', thu(() => {
+    cham(MT1, 0, CAO); mo(GVCN, [hopChon()]);
+    const the = one(`SELECT du_lieu FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND hoc_vien_id = ? AND trang_thai = 'cho'`, sid);
+    const p = loadPrincipal(JSON.parse(the.du_lieu).buoc[0].nguoi.id);
+    assert(p.roleKeys.includes('scheduler'), `dựng: người giữ bước họp phải là BPXL (${p.roleKeys})`);
+    const s = JSON.stringify([doc(p), tuyen.dungTuyenLo(p, [{ loai: 'phoi_hop', khoa: String(MT1) }])]);
+    assert(!s.includes(LY), `thấy lý do: …${s.slice(Math.max(0, s.indexOf(LY) - 200), s.indexOf(LY) + 60)}`);
+    assert(JSON.stringify(doc(GVCN)).includes(`"lyDo":"${LY}"`), 'GVCN vẫn thấy lý do đang chờ duyệt');
+  }));
+  const { createApp }: any = await import('../app.ts');
+  await t.checkAsync('42a1-7b · API thật: BPXL, Lead BPXL không nhận lý do bỏ, Case ở mọi đường đọc; tuyến, việc, bình luận không có tên kỹ năng', async () => {
+    const RIENG = 'Lý do riêng tư ZQX';
+    ph.TU_CHON.bat = false; xoaNho();
+    cham(MT1, 0, CAO); mo(GVCN);
+    const { gap, hop } = KIND(), g = buocKind(gap), h = buocKind(hop);
+    const xep = one(`SELECT id FROM meeting_phan WHERE phan = 'xep_lich' AND phoi_hop_id = ?`, h.id).id, kq = one(`SELECT id FROM meeting_phan WHERE phan = 'ket_qua' AND phoi_hop_id = ?`, h.id).id;
+    chay('UPDATE meeting_phan SET phu_trach_id = ? WHERE id = ?', BPXL, xep); xoaNho();
+    const may = createApp().listen(0), goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
+    const quet = async (luc: string) => {
+      const res = await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: BPXL }) });
+      const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0], lo: string[] = [];
+      const bp = all('SELECT v.id FROM viec_bao_ph v WHERE v.phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)', MT1).map((x) => x.id);
+      const T = `/tuyen/phoi_hop/${MT1}`, mo200 = new Set<string>();
+      for (const u of [T, '/my-work', '/my-work/theo-doi', '/my-work/vua-xong', '/my-work/da-xong', '/notifications', `/giao-viec/meeting/${xep}`, `/giao-viec/meeting/${kq}`, `/giao-viec/phoi_hop/${g.id}`, `/giao-viec/phoi_hop/${h.id}`,
+        `${T}/viec/meeting/${xep}`, `${T}/viec/meeting/${kq}`, `${T}/viec/phoi_hop/${g.id}`, `${T}/viec/phoi_hop/${h.id}`, ...bp.flatMap((x) => [`${T}/viec/bao_ph/${x}`, `/y-thuc/bao-ph/${x}`]), `/phoi-hop-sos/${h.id}/meeting`, `/phoi-hop-sos/${chonId()}/chon-buoc`,
+        `/students/${sid}`, `/students/${sid}/phoi-hop-sos`, `/classes/${lop}/phoi-hop-sos`, `/students/${sid}/y-thuc`, `/students/${sid}/lich-su-sua`, `/lich-su?loai=hv&id=${sid}`, `/binh-luan/sos/${MT1}`, `/binh-luan/meeting/${xep}`, `/binh-luan/phoi_hop/${g.id}`,
+        `/cases/${caseCua('L').id}`, `/cases?studentId=${sid}`, `/classes/${lop}/viec-da-xong`, `/meeting/board`, ...theBo().map((y) => `/yeu-cau/${y.id}`)]) {
+        const r = await fetch(goc + u, { headers: { cookie } }), s = await r.text(); if (r.status === 200) mo200.add(u.split('/')[1]);
+        for (const x of [RIENG, '"conCase"', '"cases":[{', '"doiBuoc"', '"kyNangBo"', ...(/^\/(tuyen|giao-viec|binh-luan|my-work|phoi-hop-sos)/.test(u) ? ['istening', 'peaking'] : [])]) if (r.status === 200 && s.includes(x)) lo.push(`${u}: "${x}" …${s.slice(Math.max(0, s.indexOf(x) - 160), s.indexOf(x) + 50)}…`);
+      }
+      for (const x of ['tuyen', 'giao-viec', 'notifications', 'students']) assert(mo200.has(x), `${luc}: BPXL không mở được đường /${x} nào nên phép không đo gì`);
+      if (lo.length) loLy.push(`[${luc}]\n        ${lo.join('\n        ')}`);
+    };
+    const loLy: string[] = [];
+    try {
+      doi(GVCN, { thay: thay(), bo: [{ id: g.id, lyDo: RIENG }, { id: h.id, lyDo: RIENG }], lai: [] }); await quet('chờ Head duyệt bỏ');
+      for (const y of theBo()) goi(HEAD, () => yc.duyetYeuCau(HEAD, y.id)); await quet('Head đã duyệt bỏ');
+      chay(`UPDATE user_roles SET branch_id = NULL WHERE user_id = ? AND status = 'active'`, BPXL); xoaNho(); await quet('Lead BPXL');
+    } finally { may.close(); ph.TU_CHON.bat = true; }
+    assert(!loLy.length, loLy.join('\n      '));
+  });
 }
