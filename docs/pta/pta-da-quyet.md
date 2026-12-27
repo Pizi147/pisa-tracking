@@ -81,3 +81,20 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - HV đang Tạm dừng lúc thêm bài thì khi học lại không có bài đó, Head xếp tay, như đổi mốc lớp nay.
 - Xoá kỹ năng ở hộp chấm có Hoàn tác 10 giây; "Xoá Writing" xoá cả Task 1 và Task 2.
 - Nút Vắng ở lưới chỉ ghi "Vắng"; tuần dời tới hiện khi rê chuột và ở dòng báo sau khi bấm.
+
+## 27/12, Đợt 53c, 39f, 42a-1
+
+- **Hỏi chủ SP:** Head đã bỏ KCK trong quyết định chuyển lớp, Admin có được đặt lại không (nay được). Khuyên chặn, vì Head quyết sau.
+- Xếp lịch hàng loạt mà có người sửa một HV ở giữa: từ chối cả lần Hoàn tác, nói tên HV đó.
+- GV bấm Rút thẻ Kết thúc PA thì phần GVCN nối vào thẻ cũng rút.
+- Tin "Vi phạm bị trả lại" giữ tên sự kiện, danh sách ghi "Sửa vi phạm".
+- Đổi bước SOS: không bỏ kỹ năng ở đây, chỉ bước phối hợp; Trao đổi với PH của TVV không bỏ được.
+- 42a-1: BPXL chỉ thấy "Đã bỏ", không thấy lý do.
+- 42a-1: tuyến mở lại mà đã hết bước thì ai sửa được việc chính cũng đóng lại được, không chỉ người vừa mở.
+- **Hỏi chủ SP:** BPXL mở danh sách phối hợp của HV vẫn thấy tên kỹ năng dưới kỳ vọng và Overall khi gọi thẳng (có từ trước, web không vẽ). Khuyên ẩn.
+- 42a-1, để sau: PA đang chờ Head duyệt Kết thúc mà GV bấm "Xác nhận, chạy tiếp" thì thẻ còn nguyên, Head duyệt sau vẫn dừng PA. Hướng: rút thẻ khi xác nhận, làm ở 42a-2.
+- 42a-1, để sau: tuyến cũ đã thay bằng MT mới mà còn Case mở thì Case đó không hiện ở tuyến mới (2 tuyến trên bản chép).
+- 41a (#3613): giữ GV Speaking xem lượt MT0 chi nhánh khác khi còn ô mình chấm; giữ theo phiếu với lộ trình FT đã kết thúc; giữ Case tạm.
+- **Hỏi chủ SP:** chấm bù Final khi HV đã học tiếp có vẫn sinh Case, bổ trợ, gọi PH không. Nay vẫn sinh theo luật cũ (24 lượt trên bản chép). Khuyên: HV đã có điểm bài sau thì chỉ ghi điểm.
+- 42a-3 (N520, N521): "Hoàn thành Case", "Kết thúc Case", "Kết luận" gom một tên "Chốt Case" (K6), cả hướng dẫn; chữ đã lưu trong nhật ký cũ giữ nguyên. Bước Kết quả bỏ nút "Ghi kết quả" mờ lúc chưa tới kỳ, còn "Nháp kỳ này" và "mở từ".
+- **Hỏi chủ SP:** "Dừng hẳn" khi nhận bàn giao Case có cần qua Head không. Khuyên giữ N140.

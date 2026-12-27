@@ -150,6 +150,12 @@ Mẫu: Phân tích › Kỹ năng và phương án, mở một kỹ năng.
 | T6 | **Trỏ vào chữ** (N506, thay N501): sang trang khác (tên HV, tên lớp, tên GV, "Xem tất cả ›") = gạch chân 1 px; mở hoặc sửa tại chỗ (số đếm, điểm, MT, hạn, người phụ trách) = khung bo 6 px nền `--accent-soft`, không gạch; cả dòng bấm được = đổi nền dòng. Đứng yên không gạch chân, không gạch chấm. Thắng G6 và SO-GON |
 | T7 | **Nút mở rộng** (N506): mũi tên mở nội dung bên dưới là một nút vuông 26 px phẳng (N515, thay "hơi 3D" của N511: nền CÙNG màu hàng, khung `--nut-noi-vien`, bóng đổ 1 px rất nhẹ, không bóng trong); đang mở thì mũi quay xuống, viền màu nhấn nhạt, nền vẫn cùng màu hàng. Một thành phần ở `ui/HangNhom.tsx`. Không áp cho ô chọn, menu, ‹ › trước sau |
 
+## Luật BỐN BƯỚC của Case (N521, chủ SP 27/12; mẫu `thiet-ke/v77/case-mot-tuyen.html`, thắng khung v75 `a-noi`)
+
+- Thân Case luôn bốn bước: Case → Phương án → Kết quả → Chốt Case. Xử lý phần nào thì hiện ở đúng bước đó, không bảng riêng phía trên.
+- Bước đang làm: vòng số tô đặc, mở sẵn. Bước xong: ✓, còn một dòng, bấm để xem. Bước chưa tới: vòng nét đứt, chữ phụ nói chờ gì.
+- Mỗi PA một dòng ở Phương án, một dòng ở Kết quả; form mở ngay dưới dòng đó.
+
 ## Luật V6 · Công việc ba cột (N337, N338, N341 — chủ SP duyệt 22/12, mockup `thiet-ke/v54/cong-viec-vuot-khung.html`; mới nhất, chỉ áp cho màn Công việc)
 
 THAY N181, N322 (hàng nhóm gạch chân, cặp nút Đang theo dõi / Chờ duyệt, chip Khẩn cấp, chữ Lưu trữ trên hàng lọc).

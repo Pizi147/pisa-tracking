@@ -54,8 +54,8 @@ Phiếu cùng một lượt chạy cùng lúc được; lượt sau chờ các p
 | 3 | 39c, 39b-5: **XONG** #3595. 50a-2, 53b: **XONG** #3598. 39a-3: **XONG** #3601 |
 | 3b | **54: XONG** #3601 · **50b-1: XONG** #3604 · **50b-2: XONG** #3606 · **53c: XONG** #3610 (27/12) |
 | 4 | 39d, 41b, 40a-1: **XONG** #3604 (27/12) · 39f: **XONG** #3609 (27/12) |
-| 5 | **41c: XONG** #3606 (27/12) · 40a-2: **XONG** #3609 (27/12) · 42a-1 xong mã, đang sửa hình (`phong/dot-42a-1-tuyen-case`, nền main `dfb934fec`) và rà máy chủ (`phong/dot-42a-1-ra`) · 40c-1 chờ 42a-1 (chung `StudentsPage`, `tuyen.ts`) |
-| 6 | 41a đang làm (`phong/dot-41a-qua-30-ngay`, nền ghép `80ccef925` = 41c + 50b-2 + 40a-2) · 40c-2 (40c-1) · 42a-2 (42a-1) |
+| 5 | **41c: XONG** #3606 (27/12) · 40a-2: **XONG** #3609 (27/12) · **42a-1: XONG** #3612 (27/12) · 40c-1 đang làm (`phong/dot-40c-1-danh-sach`, nền `dd68a4855`) |
+| 6 | 41a: **XONG** #3613 (27/12) · **42a-3** panel Case bốn bước (N520, N521) xong mã, đang check (`phong/dot-42a-3-ten-viec`) · 40c-2 (40c-1) · 42a-2 đang làm (`phong/dot-42a-2-theo-doi`, nền `dd68a4855`) |
 | 7 | 42b-1 (41a, 41b, 41c, 40a-1, 40c-1, 39c) rồi 42b-2 · 43b-1 (39b-3, 42a) không cùng lúc với 42b |
 | 8 | 42c (39b-2, 40b, 41b, 49b) · 42d-1 rồi 42d-2 (42b) · 42e (40b, 41b), lần lượt nếu đụng `PanelViec.tsx` |
 | 9 | 43b-2 (43b-1, 42b-2) · 43a-1 rồi 43a-2 (42a-2, 42b-2, 42d) · 43c (42e, 43b, 39d, 40c-2) |
