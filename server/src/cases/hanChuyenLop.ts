@@ -493,27 +493,34 @@ export function dungLaiKhoa(caseId: number, khoa: string | null | undefined): vo
  */
 /** PA không đi theo chủ Case khi nhận (`giaoChuCase`): Bổ trợ / Bổ trợ miễn phí — Người dạy giữ (GV-CU-BO-TRO). Tự học thường không người; có người (= chủ cũ) thì đi theo chủ. */
 export const PA_KHONG_THEO_CHU: ReadonlySet<string> = new Set(['bo_tro', 'bo_tro_mien_phi']);
+export type CaseSang = { caseId: number; cu: number; moi: number };
+/** Đổi chủ cả lô: Case, PA đi theo (trừ `PA_KHONG_THEO_CHU`), lịch sử, hạn tính lại từ hôm nay, mốc `ngayDoi`. Chủ vừa đổi tay thì bỏ qua. Trả id Case đổi được. Số câu không theo số Case. */
+export function giaoCaseLo(ds: readonly CaseSang[], boi: number | null, luc: string, /** ngày đổi người ở sổ nghĩa vụ */ ngayDoi?: string, viSao = 'theo Case'): number[] {
+  if (!ds.length) return [];
+  const conn = db(), homNay = demoToday(), j = JSON.stringify(ds.map((x) => [x.caseId, x.cu, x.moi]));
+  const o = (i: number) => `json_extract(j.value, '$[${i}]')`;
+  const xong = new Set((conn.prepare(`UPDATE sos_cases SET owner_user_id = ${o(2)}, updated_at = ?1 FROM json_each(?2) j
+      WHERE sos_cases.id = ${o(0)} AND sos_cases.owner_user_id = ${o(1)} RETURNING id`).all(luc, j) as any[]).map((r) => r.id as number));
+  const doi = ds.filter((x) => xong.has(x.caseId));
+  if (!doi.length) return [];
+  const pas = conn.prepare(`UPDATE case_interventions SET performer_user_id = ${o(2)}, performer_name = NULL, updated_at = ?1 FROM json_each(?2) j
+      WHERE case_interventions.case_id = ${o(0)} AND case_interventions.performer_user_id = ${o(1)} AND case_interventions.status IN ('planned', 'started')
+        AND case_interventions.kind NOT IN (SELECT value FROM json_each(?3)) RETURNING id, case_id`)
+    .all(luc, JSON.stringify(doi.map((x) => [x.caseId, x.cu, x.moi])), JSON.stringify([...PA_KHONG_THEO_CHU])) as { id: number; case_id: number }[];
+  const ten = new Map(pas.length ? (conn.prepare('SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify([...new Set(doi.flatMap((x) => [x.cu, x.moi]))])) as any[])
+    .map((u) => [u.id as number, u.full_name as string]) : []);
+  const cua = new Map(doi.map((x) => [x.caseId, x]));
+  chenNhieuDong('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)', [
+    ...doi.map((x) => [x.caseId, 'owner_user_id', String(x.cu), String(x.moi), boi, luc]),
+    ...pas.map((pa) => { const x = cua.get(pa.case_id)!, tCu = ten.get(x.cu) ?? '—'; return [x.caseId, 'pa_performer', tCu, `${tCu} → ${ten.get(x.moi) ?? '—'} (${viSao} · PA ${pa.id})`, boi, luc]; }),
+  ]);
+  datLaiHanKhiChuyenLop(doi.map((x) => ({ caseId: x.caseId, nguoiCu: x.cu })), homNay, boi, luc, true, ngayDoi && ngayDoi < homNay ? ngayDoi : homNay);
+  return doi.map((x) => x.caseId);
+}
 export function giaoChuCase(caseId: number, cu: number, moi: number, boi: number | null, luc = nowIso(), /** mốc giữ (`ngay` của dòng chờ nhận) */ moc?: string): boolean {
-  const conn = db();
-  if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?').run(moi, luc, caseId, cu).changes !== 1) return false;
-  conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'owner_user_id', ?, ?, ?, ?)`)
-    .run(caseId, String(cu), String(moi), boi, luc);
-  const pas = conn.prepare(`UPDATE case_interventions SET performer_user_id = ?, performer_name = NULL, updated_at = ? WHERE case_id = ? AND performer_user_id = ?
-      AND status IN ('planned', 'started') AND kind NOT IN (SELECT value FROM json_each(?)) RETURNING id`).all(moi, luc, caseId, cu, JSON.stringify([...PA_KHONG_THEO_CHU])) as any[];
-  if (pas.length) {   // rà #2683: tên đọc một lần, lịch sử PA một câu
-    const ten = new Map((conn.prepare('SELECT id, full_name FROM users WHERE id IN (?, ?)').all(cu, moi) as any[]).map((u) => [u.id as number, u.full_name as string]));
-    const tCu = ten.get(cu) ?? '—', tMoi = ten.get(moi) ?? '—';
-    conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)
-      SELECT ?, 'pa_performer', ?, value, ?, ? FROM json_each(?)`)
-      .run(caseId, tCu, boi, luc, JSON.stringify(pas.map((pa) => `${tCu} → ${tMoi} (nhận Case sau kỳ cuối · PA ${pa.id})`)));
-  }
-  /* Chủ SP 10/11: người nhận làm với hạn tính lại từ hôm nay (cả kỳ đã quá hạn trong khoảng chờ) + mốc `chuyen_lop:moc` cho sổ nghĩa vụ.
-     A3 (spec A mục 3): mốc đổi người = ngày SAU hạn kỳ cuối của GV cũ (không quá hôm nay) — kỳ khoảng chờ không là "Chưa làm" của GV cũ, kỳ GV cũ bỏ dở vẫn là của họ. */
-  const homNay = demoToday();
+  /* A3 (spec A mục 3): mốc đổi người = ngày SAU hạn kỳ cuối của GV cũ (không quá hôm nay) — kỳ khoảng chờ không là "Chưa làm" của GV cũ, kỳ GV cũ bỏ dở vẫn là của họ. */
   const cuoi = moc ? hanKyCuoi(caseId, moc) : null;
-  const doi = !moc ? homNay : [cuoi ? addDaysIso(cuoi, 1) : moc.slice(0, 10), homNay].sort()[0];
-  datLaiHanKhiChuyenLop([{ caseId, nguoiCu: cu }], homNay, boi, luc, true, doi);
-  return true;
+  return giaoCaseLo([{ caseId, cu, moi }], boi, luc, moc && (cuoi ? addDaysIso(cuoi, 1) : moc.slice(0, 10)), 'nhận Case sau kỳ cuối').length === 1;
 }
 
 /** N140: giữ các Case rồi thả NGAY Case không còn gì của GV cũ (kỳ cuối đã xong / không có — K1): như bàn giao cũ, không để Case treo vô cớ. Trả số Case thả ngay. */
