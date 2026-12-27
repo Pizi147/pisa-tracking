@@ -3,6 +3,10 @@ import type { Dich } from '../en.ts';
 
 export const EN_DOT42A = {
   'Chỉ còn Case': 'Cases only',
+  'Bạn giao': 'Assigned by me',
+  'Đang phối hợp': 'In coordination',
+  'Đình chỉ': 'Suspended',
+  'Việc khác {n}': 'Other {n}',
   'SOS trước': 'Previous SOS',
   'Tiếp ở {mt}': 'Continues in {mt}',
   'Phối hợp xong': 'Coordination done',
@@ -38,4 +42,5 @@ export const EN_DOT42A = {
   'Đã quá thời gian hoàn tác. Mở Đổi bước để sửa lại.': 'The time to undo has passed. Open Change steps to edit again.',
   'Tuyến tự đóng khi hết bước và hết Case.': 'The flow closes by itself when no step and no Case is left.',
   'Tuyến đã có bước mới từ lúc mở lại nên không hoàn tác được. Làm hoặc bỏ bước đó thì tuyến tự đóng.': 'The flow has a new step since it was reopened, so this cannot be undone. Finish or drop that step and the flow closes by itself.',
+  'GV xác nhận PA chạy tiếp': 'Teacher confirmed the plan continues',
 } satisfies Record<string, Dich>;

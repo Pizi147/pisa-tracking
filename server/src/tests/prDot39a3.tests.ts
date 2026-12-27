@@ -233,7 +233,7 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     };
     doc(loadPrincipal(h.u), 'BPXL'); doc(lead(), 'Lead BPXL');
     const gvcn = theoDoi(P.coreTeacher).tuyen.find((x: any) => x.loai === 'vi_pham' && x.khoa === String(h.x));
-    la3('- | Vi phạm | WL3', chu({ ...d.tenTheoDoi({ loai: 'tuyen', tieuDe: gvcn.tieuDe, tuyen: gvcn }), viec: '-' }), 'GVCN');
+    la3('- | Vi phạm | -', chu({ ...d.tenTheoDoi({ loai: 'tuyen', tieuDe: gvcn.tieuDe, tuyen: gvcn }), viec: '-' }), 'GVCN'); la3('WL3', d.bacNgan(gvcn.bac?.ten), 'GVCN: bậc ở nhãn cạnh tên HV (Đợt 42a)');
   }));
 
   check('D39a3-8 · việc Nhận thông tin: danh sách, Nhắc việc, thư, hộp giao việc, tiêu đề panel, Đang theo dõi cùng "Nhận thông tin · Chuyển lớp"', thu(() => {
@@ -285,7 +285,9 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
   check('D39a3-10 · Đang theo dõi: chữ từng loại dòng, đúng chữ của danh sách', () => {
     const T = (loai: string, tieuDe: string, o: any = {}) => chu(d.tenTheoDoi({ loai: 'tuyen', tieuDe, studentName: 'Lê An', classCode: 'MB FT 101', tuyen: { loai, ...o } })), L = (loai: string, tieuDe: string, o: any = {}) => chu(d.tenTheoDoi({ loai, tieuDe, studentName: 'Lê An', classCode: 'MB FT 101', ...o }));
     for (const [co, mong] of [
-      [T('vi_pham', 'Vi phạm · WL 3'), ' | Vi phạm | WL3'], [T('vi_pham', 'Vi phạm'), ' | Vi phạm | -'], [T('phoi_hop', 'Phối hợp SOS · MT2 · SOS 3'), ' | Phối hợp SOS | MT2'],
+      [T('vi_pham', 'Vi phạm · WL 3'), ' | Vi phạm | WL3'], [T('vi_pham', 'Vi phạm'), ' | Vi phạm | -'], [T('vi_pham', 'Vi phạm · WL 3', { bac: { ten: 'WL 3' }, nhan: 'Đang ở Trao đổi với PH · Lê Bình' }), 'Trao đổi với PH | Vi phạm | -'],
+      [T('vi_pham', 'Vi phạm · chờ xử lý', { bac: { ten: 'RP 1.1' }, nhan: 'Đang ở Xử lý vi phạm · Lê Bình' }), 'Xử lý | Vi phạm | -'], [T('vi_pham', 'Vi phạm · WL 3', { bac: { ten: 'WL 3' }, nhan: 'Xong 01/09/26' }), ' | Vi phạm | -'],
+      [T('phoi_hop', 'Phối hợp SOS · MT2 · SOS 3', { chiConCase: true, nhan: 'Chỉ còn Case' }), ' | Case | MT2'], [T('phoi_hop', 'Phối hợp SOS · MT2 · SOS 3', { choSos: 'chon' }), 'Chọn bước SOS | MT2 | -'], [T('phoi_hop', 'Phối hợp SOS · MT2 · SOS 3'), ' | Phối hợp SOS | MT2'],
       [T('phoi_hop', 'Trao đổi với PH · Kết quả Progress'), 'Trao đổi với PH | Kết quả Progress | -'], [T('chuyen_lop', 'Chuyển lớp · MB FOU 22 → MB BE 09'), ' | Chuyển lớp | → MB BE 09'],
       [T('chuyen_lop', 'Chuyển lớp · MB FOU 22 → MB BE 09 · 4 HV', { khoaLo: ['1', '2'] }), ' | Chuyển lớp | → MB BE 09'], [T('chuyen_lop', 'Chuyển lớp · MB FOU 22 → MB FT 101'), ' | Chuyển lớp | từ MB FOU 22'],
       [T('doi_gv', 'Đổi GV · MB FT 101'), ' | Đổi GV | -'], [T('tinh_hinh', 'Tình hình học tập'), 'Tình hình học tập | - | -'],

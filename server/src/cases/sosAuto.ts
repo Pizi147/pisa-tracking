@@ -11,7 +11,7 @@ import { addJourney, ghiHanhTrinh, ghiNhatKy, notify, writeAudit } from '../plat
 import { suggestCaseOwner } from './owner.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
-import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, ctCuaCase, docChoQuyenCase, maNhomCuaCase, moLaiRoiLam, suaPa, trangThaiCaseCuaPa } from './cases.ts';
+import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, ctCuaCase, docChoQuyenCase, maNhomCuaCase, moLaiRoiLam, paChoKetThuc, rutTheKetThuc, suaPa, trangThaiCaseCuaPa } from './cases.ts';
 import { chenPa, datKy4Tuan } from './taoPa.ts';
 import { ghiHanDoi, hanThemPaTuNgay, type HanDoi } from './hanChuyenLop.ts';
 import { mondayOf } from '../platform/week.ts';
@@ -254,6 +254,7 @@ function datHanPaTuNgay(ds: readonly any[], ngay: string): void {
  * GIỮ PA đang chạy khi MT mới còn SOS (N331, N334) — đường `chon: 'giu'` của Xác nhận PA, và `/giu-pa-gv` của web cũ.
  *   · Có PA cùng loại quy chế mới → xong ngay, không qua Head: PA quy chế chờ "Đổi PA", PA đã tới mốc kéo theo quy chế mới, PA GV cùng loại mang dấu quy chế.
  *   · Không PA nào cùng loại → thẻ `giu_pa_gv` cho Head (đối tượng = PA quy chế chờ, hạn 3 ngày — quá hạn chốt theo GV); mốc kéo lúc duyệt.
+ *   · Xong ngay mà PA cùng loại đang có thẻ chờ Kết thúc → thẻ đó tự rút cùng giao dịch, Hoàn tác trả lại (Đợt 42a).
  * Lý do không bắt buộc (Q3), ≤ 500 ký tự (N35). Đợt 42a: `nhanXet` (nhận xét kỳ này, không bắt buộc) vào dòng lịch sử Case; thành thẻ Head thì làm lý do khi chưa có lý do. Quyền như Xác nhận PA.
  */
 export function giuPaGv(p: Principal, qId: number, input: { lyDo?: unknown; nhanXet?: unknown } = {}, o: { chiGhi?: boolean } = {}) {
@@ -287,7 +288,7 @@ function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown; nhanXet?
   const lyDo = typeof input.lyDo === 'string' ? input.lyDo.trim() || null : null;
   if (lyDo && lyDo.length > 500) throw badRequest('Lý do tối đa 500 ký tự.');
   const nhanXet = docNhanXetKy(input.nhanXet);
-  docKhiMo([docQ, ...docChoCase(p, () => q0.case_id), ...docChoChonPa(p, q0), () => dongBoTrangThaiCase(q0.case_id)]);
+  docKhiMo([docQ, ...docChoCase(p, () => q0.case_id), ...docChoChonPa(p, q0), () => paChoKetThuc(conn, paDangChay(p, q0.case_id).map((g) => g.id)), () => dongBoTrangThaiCase(q0.case_id)]);
   return tx(() => {
     const q = kiem();
     rutTheCu([q.case_id], p.userId);
@@ -313,11 +314,12 @@ function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown; nhanXet?
         conn.prepare(`UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = 'doi_pa', superseded_by = ?, updated_at = ? WHERE id = ?`).run(demoToday(), cung[0].id, nowIso(), q.id);
         ghiLichSuChon(q, 'giu', ds, p.userId, null, nhanXet);
       });
+      const theRut = rutTheKetThuc(conn, cung.map((g) => g.id), p.userId);
       dongBoTrangThaiCase(q.case_id);
       xetXongPa({ caseId: q.case_id });
       /* Cùng nhật ký Xác nhận PA → dải "✓ · Hoàn tác" và `hoanTacXacNhanPa` dùng chung. */
       ghiNhatKy({ actorUserId: p.userId, action: 'case.preset.confirm', entityType: 'case_intervention', entityId: q.id, entityLabel: `Case ${q.case_id} · ${q.kind}`,
-        before: { description: q.description, hoanTac: chupPa(q) }, after: { chon: 'giu', lyDo, ...chon } });
+        before: { description: q.description, hoanTac: chupPa(q) }, after: { chon: 'giu', lyDo, ...chon, ...(theRut.length ? { theRut } : {}) } });
     }
     return o.chiGhi ? null : caseDetail(p, q.case_id);
   });

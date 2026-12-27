@@ -21,7 +21,7 @@ export const EN_HD5 = {
   'Bấm chuông: tin mới ở trên, bấm tin mở đúng việc; số trên tab trình duyệt là tin chưa đọc.': 'Click the bell: newest first, click a notice to open its task; the number on the browser tab is unread notices.',
   'Tab <b>Tất cả</b> · <b>Đang theo dõi</b> (việc bạn theo dõi xong, dừng, quá hạn) · <b>Đã đánh dấu</b>.': 'Tabs <b>All</b> · <b>Tracking</b> (tasks you follow that are done, stopped or overdue) · <b>Bookmarked</b>.',
   'Giữ tin để xem lại: <b>Đánh dấu</b>; đọc xong: <b>Đã xem</b> hoặc <b>Đã xem hết</b>.': 'Keep a notice for later: <b>Bookmark</b>; done reading: <b>Seen</b> or <b>Mark all seen</b>.',
-  'Cột bên trái: mục <b>Đang theo dõi</b>, nút <b>Đã giao</b> chỉ hiện việc bạn giao cho người khác.': 'Left column: <b>Tracking</b>; its <b>Assigned by me</b> button shows only tasks you gave to others.',
+  'Cột bên trái: mục <b>Đang theo dõi</b>, việc bạn giao cho người khác ở <b>Bạn giao</b>.': 'Left column: <b>Tracking</b>; tasks you gave to others are under <b>Assigned by me</b>.',
   'Hàng lọc: ô tìm, <b>Mọi lớp</b>, <b>Trạng thái</b> (<b>Chưa xong</b> · <b>Đã xong</b> · <b>Tất cả</b>); đang mở việc thì gom vào <b>Lọc</b>.': 'Filter row: search box, <b>All classes</b>, <b>Status</b> (<b>Not done</b> · <b>Done</b> · <b>All</b>); with a task open they move into <b>Filter</b>.',
   'Cột bên trái: <b>Khẩn cấp</b> khi có việc khẩn; việc xong hơn 30 ngày ở <b>Lưu trữ ›</b>.': 'Left column: <b>Urgent</b> when there are urgent tasks; tasks done over 30 days ago are in <b>Archive ›</b>.',
   'Chuông: tin việc của bạn; tab <b>Đang theo dõi</b> trong chuông cho việc bạn theo dõi.': 'Bell: news about your tasks; the <b>Tracking</b> tab in the bell for tasks you follow.',

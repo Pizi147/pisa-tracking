@@ -39,6 +39,6 @@ export const MUC_LOC_CV: MucHd = {
   id: 'cv-loc', ten: 'Lọc việc',
   buoc: ['Hàng lọc: ô tìm, <b>Mọi lớp</b>, <b>Trạng thái</b> (<b>Chưa xong</b> · <b>Đã xong</b> · <b>Tất cả</b>); đang mở việc thì gom vào <b>Lọc</b>.',
     'Cột bên trái: <b>Khẩn cấp</b> khi có việc khẩn; việc xong hơn 30 ngày ở <b>Lưu trữ ›</b>.',
-    'Cột bên trái: mục <b>Đang theo dõi</b>, nút <b>Đã giao</b> chỉ hiện việc bạn giao cho người khác.'],
+    'Cột bên trái: mục <b>Đang theo dõi</b>, việc bạn giao cho người khác ở <b>Bạn giao</b>.'],
   chi: { hd: 'cv-pham-vi', duong: CV, chu: 'Lọc việc ở hàng này.' },
 };

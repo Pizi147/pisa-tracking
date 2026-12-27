@@ -859,7 +859,7 @@ export function HoTroHocVienTab() {
   /* AUDIT-UI B6 (mockup `.hang-loc`): hàng lọc Hộp duyệt hết bề ngang ngay dưới hàng tab — `HopChoDuyet` vẽ vào ô này. */
   const [khuLocDuyet, setKhuLocDuyet] = useState<HTMLDivElement | null>(null);
   const [khuLocTheo, setKhuLocTheo] = useState<HTMLDivElement | null>(null);
-  const [demTheo, setDemTheo] = useState<number | null>(null);   // số của Đang theo dõi — danh sách tự nạp nên báo lên đầu trang
+  const [demTheo, setDemTheo] = useState<{ loc: number; tat: number; cn: number | null } | null>(null);   // số của Đang theo dõi — danh sách tự nạp nên báo lên đầu trang và cột mục; chưa mở lần nào thì cột không số
   /* CV-1 (mockup v30 b10): "Vừa xong" — mục gập cuối nhóm (thay chip "✓ n xong hôm nay"); dòng còn dải "✓ Đã lưu" thì chưa vào.
      ponytail: việc đã lưu trong phiên này (`giu`), mất khi tải lại trang — đủ "7 ngày" cần máy chủ trả việc đã xong ([XM-2] khop-khac CV-1). */
   const vuaXong = useMemo(() => [...giu.values()].filter((x) => xong.has(x.key) && !dai.has(x.key) && !oLai.has(x.key) && trongTabK(x, tabVe)),
@@ -1040,7 +1040,7 @@ export function HoTroHocVienTab() {
   const soDau = tt === 'da' ? { n: xongKhop, quaHan: 0 } : { n: xongKhop === null ? null : tong.n + xongKhop, quaHan: tong.quaHan };
   /* N337 (mockup v54): số đầu trang nói rõ đang đếm gì; Đang theo dõi / Chờ duyệt đếm danh sách của nó. */
   const dem = tab === 'duyet' ? { n: demDuyet?.cho ?? null, chu: t('chờ duyệt'), quaHan: demDuyet?.quaHan ?? 0 }
-    : tab === 'theo-doi' ? { n: demTheo, chu: t('việc đang theo dõi'), quaHan: 0 }
+    : tab === 'theo-doi' ? { n: demTheo?.loc ?? null, chu: t('việc đang theo dõi'), quaHan: 0 }
     : !laViec ? null
       : { n: soDau.n, chu: tt === 'da' ? t('việc đã xong · 30 ngày') : tt === 'tat' ? t('việc') : t('việc đang làm'), quaHan: soDau.quaHan };
   /* Đợt 34: số việc không đếm mục Speaking (luật cũ) — số 0 mà mục Speaking còn dòng khớp thì không vẽ số 0. */
@@ -1152,7 +1152,7 @@ export function HoTroHocVienTab() {
   );
   /* Số trên ô nhóm = số việc (dòng, cùng đơn vị đầu trang) trong phạm vi đang nhìn — chip Khẩn cấp bật thì theo chip; đỏ khi có quá hạn. */
   const soO = (k: string, b: BadgeTab | null): { so: number | null; mau?: MauMuc; mo?: boolean } => {
-    if (k === 'theo-doi') return { so: null };
+    if (k === 'theo-doi') return { so: demTheo && demTheo.cn === (cnLoc ?? branchId) ? demTheo.tat : null };
     if (k === 'duyet') return { so: b?.n ?? 0, mau: mauMuc(b) };
     if (k === 'yeu-cau') return { so: (demToi?.cuaToiCho ?? 0) + (demToi?.cuaToiTuChoi ?? 0), mau: demToi?.cuaToiTuChoi ? 'do' : null };
     if (!data) return { so: null };
@@ -1270,7 +1270,7 @@ export function HoTroHocVienTab() {
           {/* RA-LOI-0711i: tab đang hiện chính danh sách bài chấm chéo thì không ghi "không có việc" ngay trên danh sách đó. */}
           {chiCc && laViec && !trongTab.some(laViecChamCheo) && <p className="m-0 mb-3 text-sm text-slate-400">{t('Bạn không có việc đang mở.')}</p>}
           {tab === 'theo-doi' && <DsTheoDoi chon={theo} onMo={(d) => boChuRoi(() => moTheo(d))} onCo={(d) => { setTheoDong(d); if (khoaTheo(d) !== theo) setParam('theo', khoaTheo(d)); }} onThieu={moTheoDoiThieu} nho={uid != null ? `u${uid}:theo-doi` : undefined}
-            cn={cnLoc ?? branchId} khuLoc={khuLocTheo} onDem={setDemTheo} onXoaLoc={xoaLoc} />}
+            cn={cnLoc ?? branchId} khuLoc={khuLocTheo} onDem={(n) => setDemTheo(n && { ...n, cn: cnLoc ?? branchId })} onXoaLoc={xoaLoc} theoLop={laQuanLy && !laLeadBpxl} />}
           {data && !data.scopeEmpty && laViec && mucHien.length === 0 && tt !== 'da' && !dxDangTai && (
             /* Tab "Việc quản lý" rỗng: một dòng + "Hạng mục…" (N128 ④: bảng giao việc riêng đã bỏ); "+ Task" đã ở đầu trang. */
             /* PTA 08/12 (v34 b6): hộp rỗng không viền — mẫu a6 / b6. v35 a4 (rà A): đang tìm — chỉ thẳng ô nhóm còn việc khớp, rồi việc đã hoàn thành khớp. */

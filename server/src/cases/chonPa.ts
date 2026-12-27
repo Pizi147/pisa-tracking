@@ -11,7 +11,7 @@ import { badRequest, conflict, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { resultOf, scoresOf } from '../fasttrack/attempts.ts';
-import { caseAccess, mtKeTheoPa } from './cases.ts';
+import { caseAccess, mtKeTheoPa, traTheKetThuc } from './cases.ts';
 import { rutDoiPa, tenLoaiPa } from './doiPa.ts';
 import { apDungGiuPaGv, mocPaQuyChe } from './sosAuto.ts';
 import { CASE_CUNG_KY_NANG, PA_DE_CHON, TOI_DA_PA_CHAY, donPaChoCu, dongBoTrangThaiCase } from './sosState.ts';
@@ -157,6 +157,7 @@ export function chanTraChonPa(conn: any, nk: { id: number; created_at: string },
 /** Đảo phần PA khác. `paGvThay` = nhật ký trước N157 (PA GV từng khép "Được thay thế", 4 cột). */
 export function traChonPa(conn: any, sau: any): void {
   for (const x of [...(sau?.paDoi ?? []), ...(sau?.paGvThay ?? [])] as NhatKyChon['paDoi']) traPa(conn, x.id, x.truoc);
+  if (sau?.theRut?.length) traTheKetThuc(conn, sau.theRut);
   if (sau?.lichSu?.length) conn.prepare('DELETE FROM sos_case_history WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(sau.lichSu));
   for (const id of new Set(((sau?.paDoi ?? []) as NhatKyChon['paDoi']).map((x) => x.caseId))) dongBoTrangThaiCase(id);
 }

@@ -529,6 +529,8 @@ export const bacNgan = (s: string | null | undefined): string => (s ?? '')   // 
   .replace(/\bWL (\d+)/g, 'WL$1');
 /** Chỗ HIỂN THỊ: như `bacNgan` + dấu cách không ngắt để "RP" và "1.1" không rời dòng. Dữ liệu, tệp xuất, phép so dùng `bacNgan`. */
 export const bacDu = (s: string | null | undefined): string => bacNgan(s).replace(/\bRP (\d+\.\d+)( \+ M\b)?/g, (_, so, m) => `RP\u00A0${so}${m ? '\u00A0+\u00A0M' : ''}`);
+/** Nhãn cạnh tên HV: "RP 1.1", "WL2", "Đình chỉ"; cách xử lý ngoài thang (họp, tự đặt) không thành nhãn. */
+export const nhanBacGon = (ten: string): string | null => (/^(RP|WL)/.test(ten) ? bacDu(ten) : /^Đình chỉ/.test(ten) ? t('Đình chỉ') : null);
 /** Nhãn bậc đã có (đã dịch) → mốc dưới tên HV, viết hoa. */
 export const mocTuNhan = (nhan: string): string => bacNgan(nhan).toUpperCase();
 

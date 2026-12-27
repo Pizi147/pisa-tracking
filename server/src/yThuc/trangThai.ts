@@ -431,6 +431,9 @@ export function ghiPhanHoi(violationIds: readonly number[], homNay = demoToday()
 
 
 
+/** Vi phạm `v` chưa vào lần xử lý nào còn hiệu lực. */
+export const VP_CHUA_XU_LY = `v.chi_nhac = 0 AND NOT EXISTS (SELECT 1 FROM measure_violations mv JOIN discipline_measures m ON m.id = mv.measure_id
+                                         WHERE mv.violation_id = v.id AND m.status IN ('done', 'cho_duyet', 'da_duyet'))`;
 /**
  * Em có việc Ý thức (vi phạm chưa xử lý / biện pháp chờ) — MỘT câu. N206 Q1: bỏ thẻ Báo QL Ý thức → không còn kèm em có thẻ.
  */
@@ -464,8 +467,6 @@ export function ungVienVaThe(f: { branchId?: number | null; lopIds?: readonly nu
   /* TD6: lọc bằng `s.id IN (…)` thay `EXISTS … = s.id` lồng OR — câu cũ quét MỌI học viên; nay chỉ đọc vi phạm / biện pháp / thẻ đang mở. */
   /* TD-VIEC-2: có `lopIds` (GV: vài lớp) → đi từ em của lớp, tra vi phạm theo em (`idx_violation_student`); trước quét CẢ bảng `violations` mỗi lần.
      Không lớp (QL / Quản trị cả chi nhánh) giữ đi từ `violations` (ít dòng hơn bảng em). */
-  const VP_CHUA_XU_LY = `v.chi_nhac = 0 AND NOT EXISTS (SELECT 1 FROM measure_violations mv JOIN discipline_measures m ON m.id = mv.measure_id
-                                         WHERE mv.violation_id = v.id AND m.status IN ('done', 'cho_duyet', 'da_duyet'))`;
   return (db().prepare(
     `SELECT s.id, s.full_name AS ten,
             (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id

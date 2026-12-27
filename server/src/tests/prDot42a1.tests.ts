@@ -430,6 +430,33 @@ export async function runPrDot42a1Tests(t: any) {
     assert(!/t\('SOS mới'\)/.test(ma('web/src/modules/yThuc/CaseSosControls.tsx') + ma('web/src/modules/cases/CasePanel.tsx')), 'còn chữ "SOS mới"');
     assert(ma('web/src/modules/students/NganCase.tsx').includes("!viec ? (moXn ? t('Xác nhận PA') : null)"), 'mở từ Tuyến: tiêu đề là tên việc');
   });
+  check('42a2-k1 · PA đang chờ Head duyệt Kết thúc mà GV "Xác nhận, chạy tiếp": thẻ tự rút cùng lúc, Head không duyệt được nữa, PA chạy; Hoàn tác trả thẻ đúng từng cột; đã gửi thẻ mới hoặc PA đã khép thì không trả', thu(() => {
+    const { cu, q } = sosMoi(CAO, CAO);
+    goi(GVCN, () => cases.ketThucPaQuyChe(GVCN, cu.id, { lyDo: 'HV xin dừng để ôn thi học kỳ' }));
+    const the = () => all(`SELECT id, trang_thai, ly_do_dong, nguoi_duyet FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND doi_tuong_id = ? ORDER BY id`, cu.id);
+    const t0 = the(); bang(t0.map((x) => x.trang_thai), ['cho'], 'dựng: thẻ chờ Head');
+    const truoc = caDb();
+    goi(HEAD, () => sosAuto.giuPaGv(HEAD, q.id, {}));
+    bang(the().map((x) => [x.trang_thai, x.ly_do_dong, x.nguoi_duyet]), [['tu_dong', 'GV xác nhận PA chạy tiếp', HEAD.userId]], 'thẻ tự rút');
+    bang(one('SELECT status AS s FROM case_interventions WHERE id = ?', cu.id).s, 'started', 'PA chạy tiếp');
+    assert(loiCua(() => yc.duyetYeuCau(HEAD, t0[0].id)), 'Head còn duyệt được thẻ đã rút');
+    bang(one('SELECT status AS s FROM case_interventions WHERE id = ?', cu.id).s, 'started', 'PA vẫn chạy');
+    goi(HEAD, () => sosAuto.hoanTacXacNhanPa(HEAD, q.id));
+    const k = khacDb(truoc, caDb()); assert(!k, `Hoàn tác còn khác:\n${k}`);
+  }));
+  check('42a2-k2 · Hoàn tác xác nhận khi GV đã gửi thẻ Kết thúc mới, hoặc PA đã khép: không dựng lại thẻ cũ', () => {
+    for (const [kieu, con] of [['thẻ mới', ['tu_dong', 'cho']], ['PA đã khép', ['tu_dong']]] as [string, string[]][]) thu(() => {
+      const { cu, q } = sosMoi(CAO, CAO), xin = (lyDo: string) => goi(GVCN, () => cases.ketThucPaQuyChe(GVCN, cu.id, { lyDo }));
+      xin('HV xin dừng để ôn thi học kỳ');
+      goi(HEAD, () => sosAuto.giuPaGv(HEAD, q.id, {}));
+      /* PA chưa tới mốc thì không nằm trong `paDoi` nên thay đổi sau đó không chặn Hoàn tác. */
+      const nk = one(`SELECT id, after_json AS a FROM audit_logs WHERE entity_type = 'case_intervention' AND entity_id = ? AND action = 'case.preset.confirm' ORDER BY id DESC`, q.id);
+      chay('UPDATE audit_logs SET after_json = ? WHERE id = ?', JSON.stringify({ ...JSON.parse(nk.a), paDoi: [] }), nk.id);
+      if (kieu === 'thẻ mới') xin('HV xin dừng lần nữa vì trùng lịch'); else chay(`UPDATE case_interventions SET status = 'completed' WHERE id = ?`, cu.id);
+      goi(HEAD, () => sosAuto.hoanTacXacNhanPa(HEAD, q.id));
+      bang(all(`SELECT trang_thai AS s FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND doi_tuong_id = ? ORDER BY id`, cu.id).map((x) => x.s), con, kieu);
+    })();
+  });
   check('42a1-6c · web: khung xác nhận chỉ khi cùng loại và chưa bấm "Đổi phương án"; hai ô chữ là nháp riêng', () => {
     const w = ma('web/src/modules/yThuc/CaseSosControls.tsx');
     assert(ma('web/src/modules/yThuc/KhoiChonPa.tsx').includes('!!iv.chonPa && !iv.chonPa.canHead') && w.includes('const cungLoai = chiXacNhanPa(pa) && !doiPa;') && w.includes('{cp && chiXacNhanPa(pa) && <SosMoi ')
