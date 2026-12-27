@@ -74,3 +74,7 @@ Nguồn chung: `server/src/worklist/dongMacDinh.ts` (`dongMacDinh`), `moTaSosTuD
 - Kết quả lưu như lần xử lý không nâng bậc đã duyệt: bậc giữ nguyên, vào Lịch sử, có Hoàn tác, Thu hồi, Trả lại như mọi lần. Thẻ chờ Head đang có trước bản này giữ luật cũ.
 - Phép đỏ trước: 1 và 2 vi phạm → không thẻ duyệt, một việc TVV · 3 vi phạm → thẻ duyệt, chưa có việc TVV · vi phạm thứ ba vừa được ghi lúc đang mở form → máy chủ báo lại, không mất chữ · Hoàn tác thu việc TVV.
 - Hướng dẫn "?" của GVCN, TVV, Head sửa theo.
+
+### Việc 10 · Hai lỗi thấy khi soi tuyến Case (27/12)
+- Bước Phương án có dấu ✓ xanh trong khi PA duy nhất còn "Chưa bắt đầu" (Case đang xin không theo dõi, lớp thường, bản mẫu Case 57): chỉ ✓ khi có ít nhất một PA đã chạy hoặc đã xong. `CasePanel.tsx`.
+- PA loại cũ hiện mã thô `teacher_change_request` thay tên (bản mẫu Case 16): loại không có trong `INTERVENTION_KIND_LABEL` thì hiện "Khác"; đếm trên bản chép xem dữ liệu thật có loại nào như vậy.
