@@ -1,4 +1,4 @@
-# Bàn giao PTA Plan · 26/12/2026 tối
+# Bàn giao PTA Plan · 27/12/2026 sáng
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_b69f95c5-7172-4282-9a88-722f81904d0a` (26/12 tối nén 8 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
@@ -23,9 +23,11 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Việc dở, theo thứ tự
 
-1. **Lượt 1 (#3578) và phần lớn lượt 2 (#3586, `484c19e63`, 26/12 22 giờ) đã vào main**: 39a-1, 39a-2, 39b-1, 39b-3, 39b-4, 39g, 40b-1, 40b-2, 49a, 49b, 51, 52, 53a, 53e, nút phẳng N515. Check 9.954 phép đạt.
-2. **Lượt 3, Đợt 54, 39d, 40a-1, 41b, 50b-1, 41c, 50b-2 đã vào main** (#3601, #3604, #3606). Câu cho chủ SP ở báo cáo cuối: `pta-da-quyet.md`, các dòng "Hỏi chủ SP" ngày 27/12. Đang chạy và sẵn sàng ghép: bảng lượt ở `2026-12-26-sau-v75/ke-hoach.md` mục 2. Trợ lý (Agent) làm trong worktree riêng, PTA xem ảnh, rà, ghép, một check, một PR. Nhánh xếp chồng: `git rebase --onto origin/main <sha nền>`; xung đột quen ở `tests/run.ts`, `shared/i18n/en.ts`, `index.css`, `tocDoDuong.ts` là giữ cả hai bên.
-3. **Đợt tới chủ SP dán ở account khác (N514)** hoặc PTA tự mở cloud khi máy hết RAM (N513, N516). Đưa thẳng khối chữ trong chat, chỉ khi phần nó cần đã vào main. Đừng làm trùng phần đã đưa (Đợt 51 bị làm hai lần vì vậy). 50b-1 đã đưa chủ SP 27/12. Chủ SP 27/12: lượt mới, hoặc phần nào chạy được ngay, thì đưa lời giao cho phiên cloud con. **27/12 đêm (N519):** cloud (chủ SP dán) 50b-1, 39f, 40a-1; trên máy phiên con 39d, 41b; lời giao ở `2026-12-26-sau-v75/loi-giao-luot-4.md`. 53c mở sau 39d.
+(Cập nhật 27/12 sáng, phiên cũ đã nén 15 lần. Nén 20 lần thì bàn giao.)
+
+1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613).
+2. **Đang chạy, đều là trợ lý trong phiên PTA** (phiên mới không nối được: đọc `ban-giao-<phiếu>.md` trong worktree rồi mở trợ lý mới): 42a-3 (panel Case bốn bước, N521) ở worktree `dot-42a-3`, đang check (`phong/dot-41a-qua-30-ngay`, nền ghép cũ `80ccef925`, khi ghép: `git rebase --onto origin/main 80ccef925`), rà 41a ở `dot-41a-ra`. 40c-1 ở `dot-40c-1`, 42a-2 ở `dot-42a-2` (nền `dd68a4855`, khi ghép: `git rebase --onto origin/main dd68a4855`). Kế đó theo bảng "Các lượt chạy" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`.
+3. **Giao việc:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, dùng trợ lý (Agent) trong worktree riêng; tối đa hai, ba cái cùng lúc, cả máy một lượt check. Phần chạy cloud ở account khác: đưa khối chữ trong chat (N514, N519). Đừng làm trùng phần đã đưa.
 4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
 6. Luật "ba vai chỉ soi lần đầu" (N494): đã sửa K10, C23 (N517 ⑩).
@@ -35,7 +37,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 **Chủ SP 26/12 tối: "cứ làm tiếp đi, xong hết thì báo tôi"**: không báo từng phần, chỉ nhắn khi có việc chặn hẳn. Mười câu chờ đã trả lời hết (N517).
 
-Không còn câu nào chờ.
+Câu chờ (không chặn): các dòng "Hỏi chủ SP" ngày 27/12 ở `docs/pta/pta-da-quyet.md`. Phiên cloud của PR 3584, 3593, 3594, 3597, 3602, 3603, 3608 và phiên máy 39d, 41b nhờ chủ SP cất.
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 
