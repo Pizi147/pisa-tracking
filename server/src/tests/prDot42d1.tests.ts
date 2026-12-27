@@ -227,4 +227,14 @@ export async function runPrDot42d1Tests(t: any) {
     assert(mot === lo, `số câu theo số HV: ${mot} ≠ ${lo}`);
     assert(Math.max(mot, lo, de) <= TRAN_GHI_LO.ghiTienDoLop && ht <= TRAN_GHI_LO.hoanTacTienDoLop, `trần ${de} ${ht}`);
   }));
+
+  check('42d1-5a · web: bấm ô điểm chọn cả số ngay lúc nhấn (không setTimeout), xem tuần không gọi resolveWeek, ghi cả lớp một request (không gọi /bai-tren-lop theo HV), sau lưu không tải lại', () => {
+    const luoi = doc('web/src/modules/classes/LuoiTienDo.tsx'), man = doc('web/src/modules/classes/TienDoLop.tsx'), loc = doc('web/src/ui/Filters.tsx');
+    assert(/onMouseDown: nhanChon/.test(luoi) && /nhanChon = [^\n]*preventDefault\(\)[^\n]*focus\(\)[^\n]*select\(\)/.test(luoi), 'chọn số ngay lúc nhấn');
+    assert(!/setTimeout\([^\n]*\.select\(/.test(luoi), 'setTimeout quanh select: gõ nhanh mất chữ số đầu');
+    assert(!/resolveWeek/.test(man + luoi) && /<ThanhTuan /.test(man) && /if \(gon\) return <ThanhTuan /.test(loc), 'một thanh tuần dùng chung, xem tuần không tạo dòng report_periods');
+    assert(!/api\.\w+[^\n]*bai-tren-lop/.test(man + luoi), 'ghi theo từng HV');
+    assert(!/taiLai|td\.reload\(\)/.test(man), 'sau lưu tải lại');
+    assert(/useChanRoiNhap\(/.test(luoi) && /taoOLuu\(/.test(luoi), 'chữ chưa lưu');
+  });
 }

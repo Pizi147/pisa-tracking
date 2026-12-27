@@ -55,6 +55,48 @@ export function resolveWeek(weekStart: string): Promise<{ id: number }> {
 }
 
 /**
+ * MỘT kiểu thanh tuần gọn "‹ [W3 SEP 14/09 – 20/09] › Tuần này" (UI-CON-LAI k2): nơi gọi giữ thứ Hai của tuần, ở đây chỉ vẽ và mở lịch, không gọi máy chủ.
+ * `WeekPicker gon` (Lịch Test, tuần = dòng `report_periods`) và Tiến độ trên lớp (Đợt 42d-1, tuần nằm trên URL) dùng chung.
+ */
+export function ThanhTuan({ tuan, onTuan, toiThieu, toiDa, tat }: {
+  tuan: string | null; onTuan: (weekStart: string) => void; toiThieu?: string; toiDa?: string; tat?: boolean;
+}) {
+  const homNay = useNgayNghiepVu().homNay;
+  const nay = homNay ? mondayOfDate(homNay) : '';
+  const [mo, setMo] = useState(false);
+  const o = useRef<HTMLButtonElement>(null);
+  const canh = (n: number) => addDaysStr(tuan ?? nay, 7 * n);
+  const lui = tuan ? t('Tuần trước · {tuan}', { tuan: tuanLich(canh(-1), homNay) }) : t('Tuần trước');
+  const toi = tuan ? t('Tuần sau · {tuan}', { tuan: tuanLich(canh(1), homNay) }) : t('Tuần sau');
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <button type="button" className="btn btn-sm h-9 w-9 flex-none justify-center !px-0 max-sm:h-11 max-sm:w-11" disabled={tat || (!!toiThieu && !!tuan && tuan <= toiThieu)}
+        onClick={() => onTuan(canh(-1))} aria-label={lui} title={lui}>‹</button>
+      <button ref={o} type="button" aria-haspopup="dialog" aria-expanded={mo} onClick={() => setMo((v) => !v)} disabled={tat}
+        className="field inline-flex h-9 w-auto min-w-0 items-baseline gap-2.5 !px-3 tabular-nums max-sm:h-11">
+        {tuan ? (
+          <>
+            <b className="whitespace-nowrap font-bold text-slate-100">{tuanLich(tuan, homNay)}</b>
+            {/* 375: chỉ mã tuần (ô không xuống dòng); ngày trong lịch khi bấm. */}
+            <span className="whitespace-nowrap text-xs text-slate-500 max-sm:hidden">{khoangTuan(tuan)}</span>
+          </>
+        ) : <span className="text-slate-500">{t('Đang tải…')}</span>}
+      </button>
+      <button type="button" className="btn btn-sm h-9 w-9 flex-none justify-center !px-0 max-sm:h-11 max-sm:w-11" disabled={tat || (!!toiDa && canh(1) > toiDa)}
+        onClick={() => onTuan(canh(1))} aria-label={toi} title={toi}>›</button>
+      {/* Nút luôn ở chỗ cũ, khoá khi đang xem tuần này (không nhảy bố cục). */}
+      {nay && (
+        <button type="button" className="btn btn-sm h-9 flex-none whitespace-nowrap max-sm:h-11" disabled={tat || tuan === nay} onClick={() => onTuan(nay)}>{t('Tuần này')}</button>
+      )}
+      {mo && (
+        <LichNho kieu="tuan" goNgay value={tuan} homNay={homNay} luat={{ ...(toiThieu ? { toiThieu } : {}), ...(toiDa ? { toiDa } : {}) }} neo={o}
+          onChon={(w) => { setMo(false); onTuan(mondayOfDate(w)); }} onDong={() => setMo(false)} />
+      )}
+    </div>
+  );
+}
+
+/**
  * Chọn tuần: nút Trước · trường tuần (bấm mở popover) · nút Sau · Tuần này.
  *
  *   [ ‹ ]  [ 14/09 – 20/09          W3 SEP 2026 ]  [ › ]  [ Tuần này ]
@@ -157,32 +199,7 @@ export function WeekPicker({ periodId, onPeriod, label = t('Tuần'), scope, cle
     <LichNho kieu="tuan" goNgay value={shown?.weekStart ?? null} homNay={today} luat={toiThieu ? { toiThieu } : {}} neo={field}
       onChon={(t2) => { if (!busy) void pick(t2); }} onDong={() => setOpen(false)} />
   );
-  if (gon) {
-    return (
-      <div className="flex min-w-0 items-center gap-2">
-        <button type="button" className="btn btn-sm h-9 w-9 flex-none justify-center !px-0 max-sm:h-11 max-sm:w-11" disabled={busy || (!!toiThieu && !!shown && shown.weekStart <= toiThieu)}
-          onClick={() => goAdjacent(-1)} aria-label={lui} title={lui}>‹</button>
-        <button ref={field} type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((v) => !v)} disabled={busy}
-          className="field inline-flex h-9 w-auto min-w-0 items-baseline gap-2.5 !px-3 tabular-nums max-sm:h-11">
-          {shown ? (
-            <>
-              <b className="whitespace-nowrap font-bold text-slate-100">{tuanLich(shown.weekStart, today)}</b>
-              {/* 375: chỉ mã tuần (ô không xuống dòng); ngày trong lịch khi bấm. */}
-              <span className="whitespace-nowrap text-xs text-slate-500 max-sm:hidden">{khoangTuan(shown.weekStart)}</span>
-            </>
-          ) : <span className="text-slate-500">{t('Đang tải…')}</span>}
-        </button>
-        <button type="button" className="btn btn-sm h-9 w-9 flex-none justify-center !px-0 max-sm:h-11 max-sm:w-11" disabled={busy}
-          onClick={() => goAdjacent(1)} aria-label={toi} title={toi}>›</button>
-        {/* UI-CON-LAI k2: MỘT kiểu chọn tuần "‹ W3 SEP › Tuần này" — nút luôn ở chỗ cũ, khoá khi đang xem tuần này (không nhảy bố cục). */}
-        {todayWeekStart && (
-          <button type="button" className="btn btn-sm h-9 flex-none whitespace-nowrap max-sm:h-11" disabled={busy || shown?.weekStart === todayWeekStart}
-            onClick={() => void pick(todayWeekStart)}>{t('Tuần này')}</button>
-        )}
-        {lich}
-      </div>
-    );
-  }
+  if (gon) return <ThanhTuan tuan={shown?.weekStart ?? null} onTuan={(w) => void pick(w)} toiThieu={toiThieu} tat={busy} />;
 
   return (
     <div className="block min-w-0">
