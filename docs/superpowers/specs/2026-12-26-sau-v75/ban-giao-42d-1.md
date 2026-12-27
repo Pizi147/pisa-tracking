@@ -2,10 +2,7 @@
 
 Nhánh `phong/dot-42d-1-tien-do`, đã gộp main `10387c9f0`. Phiếu `42d-tien-do-bao-cao.md`, khung `thiet-ke/v75` màn 8.
 
-## Còn phải làm (phiên dừng giữa chừng vì hết hạn mức)
-1. `npm run check` đầy đủ một lần: **CHƯA chạy**.
-2. Viết `khop-khac-42d-1.md` (bảng khung → web, bảng thao tác trước → sau) từ mục "Khác khung" dưới đây.
-3. Chụp lại ảnh cặp khung | web tối 1440 sau các sửa cuối. Push, mở PR nháp (bảng K19, tốc độ, đo cột, máy kiểm, dòng cuối của check). Không tự gộp.
+Khung → web và bảng thao tác: `khop-khac-42d-1.md`.
 
 ## Đã làm
 - Bảng `bai_chung`, cột `bai_chung_id`, `khong_lam`; gom bài cũ trùng tên một lần.
@@ -27,7 +24,7 @@ Nhánh `phong/dot-42d-1-tien-do`, đã gộp main `10387c9f0`. Phiếu `42d-tien
 - "Mọi kỹ năng" chỉ xem, hiện cả bài riêng chưa chấm và "–" (khung ẩn); giữ Dịch và tên người ghi.
 - Đổi cách chấm thì bỏ điểm cũ, có toast và Hoàn tác. Hộp bài: Esc bỏ, bấm ngoài lưu, sai thì ở lại.
 - Hoàn tác tại dòng ở lại tới lần ghi kế (web cũ 10 giây).
-- Lưới phải kéo ngang (4 bài ở 1280) thì đầu cột không dính khi cuộn dọc.
+- Lưới phải kéo ngang (từ năm bài ở 1440, ba bài ở 1280) thì đầu cột không dính khi cuộn dọc.
 - Nút Nhắc việc nổi có thể che "Hoàn tác" ở dòng sát đáy; cuộn thêm là thấy.
 - [XM] Bài band chưa chấm lưu `thang = 0`, không thêm cột. Đề xuất: giữ.
 
