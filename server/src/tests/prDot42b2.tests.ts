@@ -120,6 +120,15 @@ export async function runPrDot42b2Tests(t: any) {
     gan(c.moi, c.gl, 'listening'); conn.prepare(`DELETE FROM teacher_assignments WHERE class_id = ? AND skill = 'listening' AND user_id = ?`).run(c.moi, c.cnMoi);
     bang(cho(daiCua(c.cn, c.cu).sapChuyen[0]), [[null, true]], 'bỏ Reading, Listening cùng GV');
   }));
+  check('42b2-2d · HV tạm dừng mà quyết định còn chờ: không ai nợ bàn giao, dải ghi Tạm dừng; người dạy bổ trợ chỉ mở được hồ sơ HV mình dạy', thu(() => {
+    const c = canh(), s1 = em(c.cu), s2 = em(c.cu); chuyen(c.cu, c.moi, [s1, s2]);
+    conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(s1);
+    const cua = (u: number, sid: number) => daiCua(u, c.cu).sapChuyen.find((x: any) => x.studentId === sid);
+    bang([cua(c.gr, s1).cho, cua(c.gr, s1).nghi, d.nutBanGiao(cua(c.gr, s1)) === 'viet'], [[], true, false], 'HV tạm dừng');
+    bang([cho(cua(c.gr, s2)).some((x: any) => x[1]), cua(c.gr, s2).nghi, cua(c.gr, s2).mo], [true, false, true], 'HV đang học, GV dạy lớp');
+    xoaNho(); const p = { ...loadPrincipal(nguoi()), boTro: [{ classId: c.cu, studentId: s2 }] };
+    bang(dai.daiLop(p, c.cu, { pr: PR, ft: true, ct: 'FT' }).sapChuyen.map((x: any) => [x.studentId, x.mo]).sort(), [[s1, false], [s2, true]].sort(), 'người dạy bổ trợ');
+  }));
   check('42b2-3 · số câu của daiLop: 1 hay 10 HV như nhau, một câu UNION (cộng một câu quyền tạm của GV lớp đến); bảng tham chiếu nhớ theo tiến trình không tính', thu(() => {
     const demCau = (fn: () => void) => { let n = 0; const goc = conn.prepare.bind(conn); (conn as any).prepare = (s: string) => { if (!/^\s*SELECT (value FROM demo_config|\* FROM classes$|p\.\*)/.test(s)) n += 1; return goc(s); }; try { fn(); } finally { (conn as any).prepare = goc; } return n; };
     const c = canh(), so = (u: number, l: number) => { const p = loadPrincipal(u); xoaNho(); return demCau(() => chayTrongRequest('GET', () => dai.daiLop(p, l, { pr: PR, ft: true, ct: 'FT' }))); };
@@ -159,10 +168,18 @@ export async function runPrDot42b2Tests(t: any) {
     const so = (a: [number, string[]] | null, b: [number, string[]]) => d.soDotSos(a && dot(...a), { muc: b[0], kn: b[1] });
     bang([so([3, ['L', 'R', 'W']], [1, ['L']]), so([3, ['L', 'R', 'W', 'S']], [3, ['L', 'R', 'W']]), so([2, ['L', 'R']], [2, ['L', 'W']]), so([1, ['L']], [2, ['L', 'R']]), so(null, [2, ['L']]), so([2, ['L']], [0, []])],
       [{ loai: 'tien-bo', phu: 'SOS 3 → SOS 1' }, { loai: 'tien-bo', phu: '4 → 3 kỹ năng' }, { loai: 'khong-tien-bo', phu: '2 → 2 kỹ năng' }, { loai: 'nang-hon', phu: 'SOS 1 → SOS 2' }, { loai: 'dau', phu: null }, { loai: 'khong', phu: null }], 'so đợt');
+    const tam = (a: [number, string[]], b: [number, string[]]) => d.soDotSos(dot(...a), { muc: b[0], kn: b[1], thieu: true }).loai;
+    bang([tam([3, ['L', 'R', 'W', 'S']], [1, ['R']]), tam([2, ['L', 'R']], [2, ['L']]), tam([1, ['L']], [2, ['L', 'R']]), tam([2, ['L', 'R']], [2, ['L', 'W']])], ['thieu', 'thieu', 'nang-hon', 'khong-tien-bo'], 'MT còn thiếu điểm chưa kết luận tiến bộ');
+    bang(d.dotSosCua([{ id: 9, kind: 'mock', status: 'done', sosLevel: 1, truot: ['reading'], thieu: ['listening'] }])[0].thieu, true, 'cờ thiếu điểm theo lượt');
     const mt = (id: number, sosLevel: number | null, them = {}) => ({ id, kind: 'mock', status: 'done', sosLevel, truot: ['writing', 'listening'], ...them });
     bang(d.dotSosCua([mt(1, 1), mt(2, 0), mt(3, 2, { status: 'planned', truot: ['writing2', 'writing1'] }), mt(4, null), mt(5, 3, { status: 'cancelled' }), mt(6, 1, { kind: 'mt0' })]).map((x: any) => [x.attemptId, x.muc, x.kn.join('')]),
       [[1, 1, 'LW'], [3, 2, 'W']], 'các đợt');
     for (const f of ['web/src/modules/yThuc/BangSosLop.tsx', 'web/src/modules/yThuc/ClassYThucCard.tsx', 'web/src/modules/yThuc/NhomYThucLop.tsx', 'web/src/modules/classes/BangHoSoLop.tsx', 'shared/domain/soSos.ts', 'shared/domain/bangLuot.ts']) assert(!/Hết SOS|hết SOS/.test(doc(f)), f);
+  });
+
+  check('42b2-6b · lớp đã kết thúc: từ Kết quả đầu ra đổi cách xem vẫn ở tab Học viên, không nhảy sang Tổng kết', () => {
+    bang([d.tabMacDinhLop('hoc-vien', true), d.tabMacDinhLop(null, true)], ['hoc-vien', 'tong-ket'], 'tab');
+    assert(/cuoiKhoa \? \{ tab: daKetThuc \? 'hoc-vien' : null, xem: null/.test(doc('web/src/modules/classes/ClassOverviewPage.tsx')), 'đổi cách xem không giữ tab');
   });
 
   // ---------------------------------------------------------------- Việc 10

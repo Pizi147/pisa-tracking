@@ -262,7 +262,7 @@ export default function ClassOverviewPage() {
       {tab === 'hoc-vien' && (
         <TabHocVienLop lop={data} cheDo={cuoiKhoa ? 'ket-qua' : cheDo} emMo={Number(params.get('em')) || null} onDaMoEm={() => doiThamSo({ em: null })} moChon={moChon}
           onCheDo={(m) => (m === 'ket-qua' && thuong ? doiThamSo({ 'che-do': null, em: null, tuan: null, loc: null, xem: 'cuoi-khoa' })
-            : doiThamSo({ 'che-do': m === 'diem' ? null : m, em: null, tuan: null, ...(cuoiKhoa ? { xem: null, loc: null } : {}) }))}
+            : doiThamSo({ 'che-do': m === 'diem' ? null : m, em: null, tuan: null, ...(cuoiKhoa ? { tab: daKetThuc ? 'hoc-vien' : null, xem: null, loc: null } : {}) }))}
           tuan={params.get('tuan')} onTuan={(w) => doiThamSo({ tuan: w })}
           onDoi={xong} onThemHocVien={() => setViec('hoc-vien')} onBanGiao={moBanGiao} onDocBanGiao={(id) => doiThamSo({ 'ban-giao': String(id) })} />
       )}

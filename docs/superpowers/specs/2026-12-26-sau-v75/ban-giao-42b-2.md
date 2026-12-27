@@ -90,3 +90,12 @@ Dữ liệu mẫu, trước → sau. Chưa đo trên Turso.
 - GVCN: nhận xét ở Kết quả đầu ra, Lưu, tải lại trang.
 - ⋯ ở dòng HV với từng vai, ở Hồ sơ HV với HV tạm dừng và HV đã kết thúc (có "Hoàn tác", "Tổng kết").
 - Link cũ: `?tab=y-thuc&sub=phoi-hop&hv=`, `?tab=dau-ra&em=`, `?che-do=lo-trinh`, `?nhap-diem=`.
+
+## Rà độc lập (27/12) và phần đã sửa
+- MT còn thiếu điểm ghi "Thiếu điểm", không ghi "Tiến bộ" (`soDotSos`, `42b2-6`).
+- HV tạm dừng còn quyết định chuyển lớp: dải ghi "Tạm dừng", không ai bị báo nợ bàn giao (`42b2-2d`).
+- Người dạy bổ trợ chỉ mở được hồ sơ HV mình dạy từ dải Sắp chuyển (`42b2-2d`).
+- Lớp thường đã kết thúc: từ Kết quả đầu ra đổi cách xem vẫn ở tab Học viên (`42b2-6b`).
+- Bảng trong dải dùng `Bang` chung.
+
+Để bấm thử cuối, thêm: đổi GV bộ môn sau khi ra quyết định chuyển lớp thì GV mới thấy "Viết bàn giao" còn việc vẫn ở GV cũ ([XM], chưa rõ có phải lỗi).

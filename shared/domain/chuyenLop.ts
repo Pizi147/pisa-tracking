@@ -352,9 +352,9 @@ export type DaiLop = {
   /** N407 ②: người xem chưa dạy lớp, có lịch đổi GV đang chờ (chỉ xem): các ô của lần gần nhất. */
   sapDay: { monNgan: string[]; tu: string } | null;
   /** Đợt 42b (N497 ②): HV sắp đi / sắp đến của lớp, tuần gần trước. `lop` = lớp kia. `cho` = ai còn nợ câu bàn giao (`mon` null = phần GVCN; `ten` null = lớp cũ
-   *  chưa có người). `phieu` = quyết định có bàn giao, `doc` = người xem đọc được phiếu lúc này, `mo` = mở được hồ sơ HV. */
+   *  chưa có người). `phieu` = quyết định có bàn giao, `doc` = người xem đọc được phiếu lúc này, `mo` = mở được hồ sơ HV, `nghi` = HV đang tạm dừng: không ai nợ bàn giao tới khi học lại. */
   sapChuyen: { lenhId: number; studentId: number; ten: string; chieu: 'den' | 'di'; lopId: number; lop: string; huong: string; tuan: string;
-    phieu: boolean; doc: boolean; mo: boolean; cho: { ten: string | null; toi: boolean; mon: string | null }[] }[];
+    phieu: boolean; doc: boolean; mo: boolean; nghi: boolean; cho: { ten: string | null; toi: boolean; mon: string | null }[] }[];
   /** Đợt 42b (N498): HV mới vào lớp có phiếu bàn giao, còn trong hạn của nhãn (`hienMoiVao`). `phieu` = người xem đọc được. */
   moiVao: { studentId: number; lenhId: number; phieu: boolean }[];
   /** Đợt 42b: mọi HV của dải cũ đã nằm ở Sắp chuyển hoặc Mới vào → web không vẽ dải đó (`banGiao` gồm cả Bàn giao môn). */

@@ -4960,11 +4960,9 @@ button.tcl:hover { border-color: var(--accent); }
 .sap-chuyen-dau > b { margin-left: -8px; font-size: 16px; font-weight: 700; color: var(--lop-c); }
 .sap-chuyen-dau strong { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sap-chuyen-cho { margin-left: auto; font-weight: 700; }
-.sap-chuyen table { width: 100%; min-width: 640px; border-collapse: collapse; table-layout: fixed; font-size: 14px; text-align: left; }
-.sap-chuyen :is(th, td) { height: 46px; padding: 6px 12px; border-top: 1px solid color-mix(in srgb, var(--lop) 32%, var(--lop-n)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sap-chuyen :is(th, td):first-child { padding-left: 16px; }
-.sap-chuyen thead th { height: 34px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
-.sap-chuyen tbody th { font-weight: 600; color: var(--text); }
+.sap-chuyen .bang > :is(thead, tbody) > tr > :is(th, td) { height: 46px; padding: 6px 12px; border-top: 1px solid color-mix(in srgb, var(--lop) 32%, var(--lop-n)); border-bottom: 0; background: transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sap-chuyen .bang > :is(thead, tbody) > tr > :is(th, td):first-child { position: static; padding-left: 16px; box-shadow: none; font-weight: 600; }
+.sap-chuyen .bang > thead > tr > th { height: 34px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
 .sap-chuyen td b { font-weight: 600; }
 /* Nhãn chuyển lớp dưới tên HV: Mới vào · Đọc bàn giao · Chuyển đi. */
 .nhan-moi-vao { padding: 1px 7px; border-radius: 4px; background: var(--accent-soft); font-size: 12px; font-weight: 600; line-height: 18px; color: var(--accent); white-space: nowrap; }

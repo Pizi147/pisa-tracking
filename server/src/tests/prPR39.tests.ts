@@ -125,7 +125,7 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
 
   check('N261: lớp nguồn có 2 HV đi 2 lớp khác nhau — mở từ lớp đích nào (dải Đã nhận / Sắp nhận) chỉ thấy HV vào lớp đó; HV không có phiếu không hiện (N268 ②)', () => {
     const w = doc('web/src/modules/classes/ClassOverviewPage.tsx'), r = doc('server/src/routes/index.ts');
-    assert(/<BanGiaoPanel classId=\{bg\.lop \?\? data\.id\} dich=\{bg\.lop \? data\.id : null\} sap=\{bg\.sap\}/.test(w), 'dải lớp đích truyền dich + sap');
+    assert(/<BanGiaoPanel classId=\{bg\.lop \?\? data\.id\} dich=\{bg\.lop && !bg\.viet \? data\.id : null\} sap=\{bg\.sap\}/.test(w), 'dải lớp đích truyền dich + sap');
     assert(/dich: qInt\(req, 'dich'\), sap: qStr\(req, 'sap'\) === '1' \}\);/.test(r), 'route nhận dich + sap');
     assert(/if \(!con\.length\) onDone\(\);/.test(doc('web/src/modules/classes/BanGiaoPanel.tsx')) && /toast\.hoanTac\(t\('Đã xác nhận bàn giao \{ten\}'/.test(doc('web/src/modules/classes/BanGiaoPanel.tsx')), 'xác nhận: Hoàn tác + còn HV chờ thì chưa báo xong');
     assert(/const theoDich = dsDichMon\.length > 1/.test(doc('web/src/modules/classes/BanGiaoPanel.tsx')) && /dauKhoi && <div role="row" className=\{`px-3\.5 py-2\.5 text-sm font-semibold text-slate-100[^\n]*\n\s*<span role="cell">→ \{e\.lopDich\?\.code \?\? '–'\} · [^\n]*'\{n\} HV'/.test(doc('web/src/modules/classes/BanGiaoPanel.tsx')) && /bg-mon mt-4 divide-y !pt-0/.test(doc('web/src/modules/classes/BanGiaoPanel.tsx')), 'GVBM: HV đi nhiều lớp đích → khối "→ lớp đích"');
