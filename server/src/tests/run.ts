@@ -10806,6 +10806,9 @@ await runPrDot40c2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 42b-2 (N497 ②, N506): Sắp chuyển, SOS so từng đợt, ⋯ chia tầng. */
 const { runPrDot42b2Tests } = bocTep('prDot42b2', await import('./prDot42b2.tests.ts'));
 await runPrDot42b2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 55c (N524): tên hai chữ, mô tả rõ việc, CX toàn hệ thống, báo PH không nâng bậc. */
+const { runPrDot55cTests } = bocTep('prDot55c', await import('./prDot55c.tests.ts'));
+await runPrDot55cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
