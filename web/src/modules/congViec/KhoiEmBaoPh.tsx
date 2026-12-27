@@ -9,7 +9,7 @@ import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { TRAN_CHU_DAI, fmtBand, loiLyDoBo, moTaLapDauPanel, ngayNgan, noiCau } from '@shared/domain/index.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dichDu, t } from '@shared/i18n/index.ts';
 import type { CaseLuot, TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { KhungCasePa } from './KhoiCasePa.tsx';
 import { lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
@@ -188,7 +188,7 @@ function DongNhanXet({ x }: { x: NhanXet }) {
 export type DauLop = { lopCu: string | null; lopMoi: string | null };
 
 /** Mô tả theo khung SOS: câu đầu + mỗi mục một dòng nhãn đậm; nhận xét dài → "Xem thêm" mở hết. */
-export function MoTaEmBaoPh({ moTa, ten, phai, tran, boLap }: { moTa: MoTaBaoPh; ten: string; /** PR-85 khung ⑤: đầu panel đã ghi HV + lớp cũ → mới — bỏ tên ở đầu ô, câu đầu, dòng "Lớp mới". */ boLap?: boolean; /** PR-C: chỉ các dòng điểm, dưới ô Mô tả của khuôn chung. */ tran?: boolean; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
+export function MoTaEmBaoPh({ moTa, ten, phai, tran, boLap }: { moTa: MoTaBaoPh; ten: string; /** PR-85 khung ⑤: đầu panel đã ghi HV + lớp cũ → mới — bỏ tên ở đầu ô, câu đầu, dòng "Lớp". */ boLap?: boolean; /** PR-C: chỉ các dòng điểm, dưới ô Mô tả của khuôn chung. */ tran?: boolean; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
   const [het, setHet] = useState(false);
   /* N323: lượt Mock (việc con SOS) — Nhận xét GV và Case tách khỏi Mô tả thành khối riêng, đúng thứ tự Mô tả › Nhận xét GV › Case. */
   const nx = moTa.dong.find((d) => d.du && d.nhanXet), cs = moTa.dong.find((d) => d.tt);
@@ -198,9 +198,9 @@ export function MoTaEmBaoPh({ moTa, ten, phai, tran, boLap }: { moTa: MoTaBaoPh;
     <div className="vb lo-mota">
       {!tran && <div className="vb-dau"><span className="lo-mota-nhan">{t('Mô tả')}</span>{!boLap && <span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span>}{phai && <span className="ml-auto shrink-0">{phai}</span>}</div>}
       <div className="vb-nd">
-        {!tran && !boLap && <div className="m-0"><ChuNhe chu={moTa.cauDau} /></div>}
+        {!tran && !boLap && <div className="m-0"><ChuNhe chu={dichDu(moTa.cauDau)} /></div>}
         <ul className="lo-mt-ds">
-          {moTa.dong.filter((d) => d !== nx && d !== cs && !(boLap && d.nhan === 'Lớp mới')).map((d, i) => (
+          {moTa.dong.filter((d) => d !== nx && d !== cs && !(boLap && d.nhan === 'Lớp')).map((d, i) => (
             <li key={i}><b>{d.nhan}:</b>{' '}
               {d.chu && <ChuNhe chu={d.chu} />}
               {d.thieu?.map((x, j) => <span key={j}>{j > 0 && ' · '}{x.kn} <b>{fmtBand(x.b)}</b> <span className="so-thieu">−{fmtBand(x.x)}</span></span>)}

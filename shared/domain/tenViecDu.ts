@@ -9,14 +9,14 @@ import { tuanLich } from './hienThiNgay.ts';
 import { tenLoaiBai } from './normal.ts';
 import { tenHop } from './sos.ts';
 import { TEN_GAN_TVV, TEN_GHI_NHAN_XU_LY, nhanMucCv, mucCuaViec, tenMucCua } from './tongQuan.ts';
-import { bacNgan, nhanBacGon } from './yThuc.ts';
+import { TEN_KHONG_NANG, bacNgan, nhanBacGon } from './yThuc.ts';
 
 export type TenViecDu = { viec: string; dau: string | null; nhat: string | null };
 /** Trường tên việc đọc (`WorkItem`, dòng Đã hoàn thành, dòng Đang theo dõi đều đủ). */
 export type ViecCoTen = {
   key: string; group: string; tieuDe: string; phu?: string | null; contextLabel?: string | null; statusLabel?: string | null; actionLabel?: string | null; reason?: string | null;
   studentName?: string | null; classCode?: string | null; hocVienLienQuan?: string | null; kind?: string | null; hangMuc?: string | null; nhomViec?: { id: number; ten: string; thuTu: number } | null;
-  loaiBaoPh?: string | null; nhomChuyenLop?: { lopId: number; chiTiet?: string | null } | null; noiDung?: { so: number; moi: boolean } | null; lopCu?: readonly string[] | null;
+  loaiBaoPh?: string | null; /** N524 ②: lần không nâng bậc. */ chiNhac?: true; nhomChuyenLop?: { lopId: number; chiTiet?: string | null } | null; noiDung?: { so: number; moi: boolean } | null; lopCu?: readonly string[] | null;
   luot?: string | null; attemptNo?: number | null; tuanThi?: string | null; loaiPa?: string | null; /** Case tự tạo / loại PA (việc đã xong). */ ten?: string;
   xuLyId?: number; chonBuoc?: true; conTong?: number; conXong?: number; baiQuaHan?: number; nguoiHoi?: string; /** N167: tên người dùng đặt lại — luôn thắng. */ tenRieng?: string;
   gopHien?: true; con?: readonly unknown[] | null;
@@ -51,7 +51,7 @@ function veBaoPh(it: ViecCoTen): [string | null, string | null] {
   if (it.loaiBaoPh === 'chuyen_lop' || (!it.loaiBaoPh && /(^| · )(Chuyển lớp|Huỷ chuyển lớp)$/.test(nhan) && !/^Kết quả/.test(nhan)))
     return [/Huỷ chuyển lớp$/.test(nhan) ? t('Huỷ chuyển lớp') : t('Chuyển lớp'), nd ?? ghep(/^Báo lại/.test(nhan) && t('báo lại'), it.nhomChuyenLop?.chiTiet && dich(it.nhomChuyenLop.chiTiet))];
   if (it.loaiBaoPh === 'sos' || /^Phối hợp SOS/.test(nhan)) return ['SOS', nd ?? cacMt(nhan)];
-  if (it.loaiBaoPh === 'vi_pham' || /^Vi phạm/.test(nhan)) return [t('Vi phạm'), nd ?? (dich(bacNgan(sauDau(nhan))) || null)];
+  if (it.loaiBaoPh === 'vi_pham' || /^Vi phạm/.test(nhan)) return [t('Vi phạm'), nd ?? (it.chiNhac || sauDau(nhan) === TEN_KHONG_NANG ? t('Chỉ nhắc nhở') : dich(bacNgan(sauDau(nhan))) || null)];
   if (it.loaiBaoPh === 'tinh_hinh' || /^Tình hình học/.test(nhan)) return [t('Tình hình học'), nd];
   if (it.loaiBaoPh === 'nhac_nho') return [t('Nhắc nhở'), nd];
   const [dau, kem] = nhan.split(' · ');

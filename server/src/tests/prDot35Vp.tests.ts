@@ -143,7 +143,7 @@ export async function runPrDot35VpTests(t: { check: any; checkAsync: any; assert
 
   check('35B-6 · nút, thẻ duyệt, câu lỗi, hướng dẫn: "Không nâng bậc VP"; bản Anh có khoá mới', () => {
     const lay = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    for (const f of ['web/src/modules/yThuc/XacNhanXuLyPanel.tsx', 'server/src/duyet/loaiYeuCau.ts', 'server/src/yThuc/xuLy.ts', 'server/src/yThuc/trangThai.ts', 'shared/huongDan/ql.ts']) {
+    for (const f of ['web/src/modules/yThuc/XacNhanXuLyPanel.tsx', 'server/src/duyet/loaiYeuCau.ts', 'server/src/yThuc/xuLy.ts', 'shared/domain/yThuc.ts', 'shared/huongDan/ql.ts']) {
       const s = lay(f);
       assert(s.includes('Không nâng bậc VP') && !/['\s]Không nâng(?! bậc VP)/.test(s), `${f}: ${s.match(/.{20}Không nâng(?! bậc VP).{20}/)?.[0] ?? 'thiếu chữ mới'}`);
     }

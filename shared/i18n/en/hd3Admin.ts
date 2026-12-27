@@ -32,7 +32,7 @@ export const EN_HD3_ADMIN = {
   'HV tạm dừng hoặc kết thúc học thì không sinh việc nhập điểm.': 'Paused or ended students create no score tasks.',
   'GV bộ môn, GVCN lớp cũ làm Bàn giao.': 'Subject teachers and the old core teacher do the Handover.',
   'GV có phần thiếu vẫn có việc Viết Báo cáo PH; bạn viết hộ thì phần đó xong luôn.': 'Teachers with missing parts still have Write parent report; a part you write for them is done.',
-  'GVCN lưu Nâng 1 bậc → có việc ngay; cách khác → có việc khi Head duyệt / máy chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.': 'Core teacher saves One level up → task at once; other actions → task once the Head approves / it auto-settles. Due {han:bao_ph_vi_pham}, counting the save day.',
+  'GVCN lưu Nâng 1 bậc hoặc Báo PH, không nâng bậc → có việc ngay; cách khác → có việc khi Head duyệt / máy chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.': 'Core teacher saves One level up or Tell the parents, keep level → task at once; other actions → task once the Head approves / it auto-settles. Due {han:bao_ph_vi_pham}, counting the save day.',
   'Gõ vào <b>Tìm lớp, học viên hoặc email</b>: chọn HV → lớp mở, hàng HV được đánh dấu.': 'Type in <b>Search class, student or email</b>: pick a student → the class opens with the row marked.',
   'Gõ điểm trước tuần Test: máy tự dời kỹ năng về tuần này.': 'Scores typed before the test week: the system moves the skill to this week.',
   'Gửi tệp cho phụ huynh ngoài web.': 'Send the file to parents outside the web.',

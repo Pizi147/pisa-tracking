@@ -2,7 +2,7 @@ import { MuiTenMo, MuiChev } from '../../ui/HangNhom.tsx';
 import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
-import { ENTRY_SKILLS, type EntrySkill, bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan, tenMon } from '@shared/domain/index.ts';
+import { ENTRY_SKILLS, type EntrySkill, TEN_KHONG_NANG, bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan, tenMon } from '@shared/domain/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -196,7 +196,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, ca
           ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenBan })}>{ten}</button> : ten; })()}{nay(b) && <span className="sr-only"> {t('Việc này')}</span>}</span>
         {/* PR nhỏ (mockup v41 a7, PTA rà PR-28): người TRƯỚC chi tiết ("0/3 việc con xong"). */}
         <span className="tb-ng">{nguoi}</span>
-        <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
+        <span className={`tb-ct${chiTietGoc === TEN_KHONG_NANG ? ' whitespace-nowrap' : ''}`} title={chiTiet ?? undefined}>{chiTiet}</span>
         <span className={`tb-ngay${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span>
         {coNd
           ? <MuiTenMo nho mo={moNd} onMo={() => doi(b.khoa)} nhan={tenBan} doc={moNd ? t('Thu gọn {ten}', { ten: tenBan }) : t('Xem nội dung {ten}', { ten: tenBan })} cl="tb-mo" />

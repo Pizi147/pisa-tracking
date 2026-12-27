@@ -23,14 +23,14 @@ export function tabCuaAdmin(ds: readonly { group: string; key: string; hangMuc?:
 }
 /**
  * N352 (chủ SP 22/12): tên HV / nhân viên ở danh sách gọn = tên đệm + tên gọi ("Trần Nguyễn Thử Mẫu" → "Thử Mẫu"); tên đệm là "Thị" / "Văn" thì họ + tên gọi ("Nguyễn Thị Hà" → "Nguyễn Hà").
- * Chỉ rút khi MỌI từ viết hoa chữ đầu và chỉ có chữ — "Chưa có người", "3 người", "HV mới · …", tên kèm năm sinh giữ nguyên.
+ * Chú thích trong ngoặc cuối tên ("… (part time)") bỏ trước khi rút, tên đủ ở `title`. Chỉ rút khi MỌI từ viết hoa chữ đầu và chỉ có chữ — "Chưa có người", "3 người", "HV mới · …", tên kèm năm sinh giữ nguyên.
  * ponytail: tên nước ngoài đoán bằng chữ (không dấu, có f / j / w / z hoặc từ ≥ 7 chữ) → từ đầu (tên gọi); đoán sai thì vẫn đủ tên khi rê chuột.
  */
 export function tenGon(ten: string): string {
-  const x = ten.normalize('NFC').trim(), w = x.split(/\s+/), cuoi = w[w.length - 1];
+  const x = ten.normalize('NFC').replace(/\s*\([^()]*\)\s*$/, '').trim(), w = x.split(/\s+/), cuoi = w[w.length - 1];
   if (w.length < 2 || !w.every((k) => /^\p{Lu}[\p{L}'’-]*$/u.test(k))) return ten;
   if (/^[\x20-\x7e]+$/.test(x) && /[fjwz]|[a-z]{7}/i.test(x)) return /[a-z]/.test(w[0]) ? w[0] : ten;
-  if (w.length < 3) return ten;
+  if (w.length < 3) return x === ten.normalize('NFC').trim() ? ten : x;
   const dem = w[w.length - 2];
   return `${/^(thị|văn)$/i.test(dem) ? w[0] : dem} ${cuoi}`;
 }

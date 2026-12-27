@@ -12,7 +12,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, tichNoiDung, type KetQuaBaoPh, ngayTheoGioVN, tenViecDu } from '@shared/domain/index.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { BaoDoiViec, DaiChiXem, HopNho, hoanThanhGv, thaoTacChung, useGiaoViec, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
@@ -125,7 +125,7 @@ export function KhoiNoiDung({ ds, dangTich, tich, daBao, onTich, onTuyen, trongL
               </div>
               {x.traLai.map((y) => <div key={y.id} className="nd-mt"><DaiChoGvSua y={y} hn={homNay ?? ''} onRut={onDoi ? () => rut(x, y) : null} moTa={y.measureId ? t('Cả lần xử lý') : t('1 vi phạm')} /></div>)}
               {moTra === x.id && <div className="nd-mt"><KhoiTraLai khoa={x.nhacNhoId ? `vp-${x.nhacNhoId}` : `ca-lan-${x.measureId}`} nhan={t('Lý do')} goiY={x.nhacNhoId ? t('Ghi rõ cần GV sửa gì — PH sẽ hỏi') : t('Ghi rõ cần GVCN sửa gì — PH sẽ hỏi')} veAi={null} hn={homNay ?? ''} onHuy={() => setMoTra(null)} onGui={(lyDo) => traLai(x, lyDo)} /></div>}
-              {x.moTa && <div className="nd-mt"><ChuNhe chu={x.moTa} /></div>}
+              {x.moTa && <div className="nd-mt"><ChuNhe chu={x.moTa.split('\n').map(dichDu).join('\n')} /></div>}
               {!!x.viPham?.length && <div className="nd-mt"><DsViPhamBaoPh viPham={x.viPham} mo={[]} coTheTraLai={false} hn={homNay ?? ''} onTraLai={async () => {}} moSan={!daBao} /></div>}
             </div>
           );

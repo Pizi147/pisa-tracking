@@ -181,9 +181,8 @@ export async function runPrN298Tests(t: any) {
   check('N312 ② · BPXL Hoàn thành Xếp lịch họp vi phạm: người giữ Kết quả họp + GVCN mỗi người một tin mở được việc, TVV không, người bấm không; Hoàn tác gỡ tin chưa đọc; Hoàn thành lại → vẫn một tin', thu(() => {
     const x = lanHop(), moc = mocTin();
     const tin = () => tinHop(moc, `gv:meeting:${x.xep.id}:ket_qua`);
-    /* Người theo dõi (CX chi nhánh) đã nhận tin này từ trước — không đổi. */
+    /* Người theo dõi (CX) đã nhận tin này từ trước — không đổi. N524: CX giữ luôn Kết quả họp → vẫn một tin, mở việc của mình. */
     const theo = all(`SELECT user_id FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ?`, x.xep.id).map((r) => r.user_id as number);
-    assert(!theo.includes(x.gd), 'dữ liệu thử: người giữ Kết quả họp không phải người theo dõi');
     const du = [...new Set([x.gd, gvcn.userId, ...theo])].filter((u) => u !== x.bpxl).sort((a, b) => a - b).join();
     assert(!du.split(',').includes(String(x.tvv)), 'TVV không nhận');
     xepXong(x);
