@@ -1,8 +1,10 @@
 # Bàn giao phần 42d-1: Tiến độ trên lớp (Việc 1 đến 6)
 
-Nhánh `phong/dot-42d-1-tien-do`, đã gộp main `10387c9f0`. Phiếu `42d-tien-do-bao-cao.md`, khung `thiet-ke/v75` màn 8.
+Nhánh `phong/dot-42d-1-tien-do`, đã gộp main `d5c0bfe29`. Phiếu `42d-tien-do-bao-cao.md`, khung `thiet-ke/v75` màn 8.
 
 Khung → web và bảng thao tác: `khop-khac-42d-1.md`.
+
+`npm run check` trên mã `0afc27221` (đã gộp main `d5c0bfe29`): EXIT 0, 10.451 phép và 99 phép tốc độ đều đạt.
 
 ## Đã làm
 - Bảng `bai_chung`, cột `bai_chung_id`, `khong_lam`; gom bài cũ trùng tên một lần.
