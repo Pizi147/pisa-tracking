@@ -84,7 +84,9 @@ export function KhoiNoiDung({ ds, dangTich, tich, daBao, onTich, onTuyen, trongL
   };
   const rut = async (x: NoiDung, y: TraLaiMo) => {
     await rutTraLai(y.id); onDoi?.();
-    toast.hoanTac(x.han ? t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: ngayHan(x.han) }) : t('Đã rút'), () => {
+    const chu = x.han ? t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: ngayHan(x.han) }) : t('Đã rút');
+    if (!y.guiLai) { toast.push('ok', chu); return; }
+    toast.hoanTac(chu, () => {
       guiTraLai(y.violationId ? { violationId: y.violationId } : { measureId: y.measureId! }, y.lyDo).then(onDoi, loiToast);
     }, { key: `tra-lai:${x.id}`, ms: HOAN_TAC_MS });
   };
@@ -253,7 +255,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const rut = async (y: TraLaiMo) => {
     await rutTraLai(y.id);
     sauTraLai();
-    setVua({ chu: t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: ngayHan(v.han) }), rut: true, het: Date.now() + HOAN_TAC_MS, hoanTac: async () => {
+    setVua({ chu: t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: ngayHan(v.han) }), rut: true, het: Date.now() + HOAN_TAC_MS, hoanTac: !v.coTheTraLai ? null : async () => {
       await guiTraLai(y.violationId ? { violationId: y.violationId } : { measureId: y.measureId! }, y.lyDo); setVua(null); sauTraLai();
     } });
   };
@@ -312,7 +314,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
       <div className="relative flex flex-col gap-4 pt-4">
         {chiXem && <DaiChiXem g={g} onBo={onDong} />}
         {vua && <DaiDaLam chu={vua.rut && v.trangThai === 'xong' ? t('Đã rút · việc về đã xong') : vua.chu} het={vua.het} onHet={() => setVua(null)} onHoanTac={vua.hoanTac} />}
-        {!nhieuThe && dsMo.map((y) => <DaiChoGvSua key={y.id} y={y} hn={hn} onRut={v.coTheTraLai && !chiXem ? () => rut(y) : null}
+        {!nhieuThe && dsMo.map((y) => <DaiChoGvSua key={y.id} y={y} hn={hn} onRut={y.coTheRut && !chiXem ? () => rut(y) : null}
           moTa={y.measureId ? t('Cả lần xử lý') : t('1 vi phạm')} />)}
         {hopCaLan && (v.measureId || v.nhacNhoId) && (
           <HopNho nhan={v.nhacNhoId ? t('Trả lại') : t('Trả lại cả lần xử lý')} tren="top-4" onDong={() => setHopCaLan(false)}>

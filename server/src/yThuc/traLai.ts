@@ -611,7 +611,7 @@ export function xoaTraLaiCuaXuLy(measureId: number): void {
 }
 
 /** Yêu cầu mở của các vi phạm / lần xử lý (panel Trao đổi với PH, tab Ý thức) — MỘT câu. */
-export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; /** N394: giờ của hạn. */ gio: string | null; nguoiTra: number; lyDo: string; traLuc: string; nguoiNhan: string | null; /** N295 ⑭ "Chờ GVCN sửa" / "Chờ GV sửa" */ nhan: string; /** Người xem rút được (chỉ có ở `traLaiNhieuViPham`). */ coTheRut?: boolean };
+export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; /** N394: giờ của hạn. */ gio: string | null; nguoiTra: number; lyDo: string; traLuc: string; nguoiNhan: string | null; /** N295 ⑭ "Chờ GVCN sửa" / "Chờ GV sửa" */ nhan: string; /** Người xem rút được (có ở `traLaiNhieuViPham`, `xemViecBaoPh`). */ coTheRut?: boolean; /** Rút xong gửi lại được (nút Hoàn tác): lộ trình cũ thì không. */ guiLai?: boolean };
 /* TL-2 (mockup v22 T3a / T7b): dải "Chờ GV sửa" cần lý do + người đang giữ việc — đọc CÙNG câu (người được giao trước, không thì người nhận theo luật). */
 export function traLaiDangMo(o: { violationIds: readonly number[]; measureIds: readonly number[] }): TraLaiMo[] {
   if (!o.violationIds.length && !o.measureIds.length) return [];
@@ -648,11 +648,12 @@ export function traLaiNhieuViPham(p: Principal, ids: readonly number[], s: { con
   const the = duoc?.size !== 0 ? cauPhCuaViPham(ids) : null;
   return new Map(ids.map((id): [number, { coThe: boolean; dangMo: TraLaiMo | null }] => {
     const dangMo = mo.get(id) ?? null;
-    if (dangMo || !the || (duoc && !duoc.has(id))) return [id, { coThe: false, dangMo }];
+    const ra = (coThe: boolean): [number, { coThe: boolean; dangMo: TraLaiMo | null }] => [id, dangMo ? { coThe: false, dangMo: { ...dangMo, guiLai: coThe } } : { coThe, dangMo }];
+    if (!the || (duoc && !duoc.has(id))) return ra(false);
     const cua = the.filter((b) => b.vid === id), bp = cua.filter((b) => b.cycle_id == null);
-    if (cua.some((b) => laLanLoTrinhCu({ student_id: s.student_id, cycle_id: b.cycle_id }))) return [id, { coThe: false, dangMo }];   // cùng luật `traLai`
+    if (cua.some((b) => laLanLoTrinhCu({ student_id: s.student_id, cycle_id: b.cycle_id }))) return ra(false);   // cùng luật `traLai`
     /* Chưa có lần xử lý → trả được. Có: Trao đổi với PH mở hoặc đã xong (N278 ③, cùng luật `traLai`) + lần xử lý còn. PTA chốt (TL-2): lần xử lý đang chờ Head duyệt thu hồi → không trả lại. */
     const moBp = bp.filter((b) => CON_TRA_DUOC.has(b.trang_thai) && xuLyCon(b) === 'con');
-    return [id, { coThe: !bp.length || (moBp.length > 0 && !moBp.some((b) => b.cho_thu_hoi)), dangMo }];
+    return ra(!bp.length || (moBp.length > 0 && !moBp.some((b) => b.cho_thu_hoi)));
   }));
 }

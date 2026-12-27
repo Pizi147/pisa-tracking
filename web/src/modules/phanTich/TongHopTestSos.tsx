@@ -22,7 +22,7 @@ import type { SheetDep } from '../../lib/xlsxDep.ts';
 import { NGON_NGU, dich, t } from '@shared/i18n/index.ts';
 import {
   CHUONG_TRINH_LABEL, GOI_Y_XU_LY, THEO_DONG, THEO_DONG_COT_DAU, THEO_DONG_DANH_TU,
-  NHAN_NHOM_CON, NHOM_COT, bangXuatTongHop, cotHienDaLuu, cotSoLieu, cotTheoDuLieu, cotTongHopFor, mauOKetQua, mondayOfDate, ngay, nhanKhoang, nhomCotLabel, nhomCotNhanNgan, oKhongApDung, bangXuatKyNangPa,
+  NHAN_NHOM_CON, NHOM_COT, bangXuatTongHop, cotHienDaLuu, cotSoLieu, cotTheoDuLieu, cotTongHopFor, mauOKetQua, mondayOfDate, ngay, nhanKhoang, nhomCotHien, nhomCotLabel, nhomCotNhanNgan, oKhongApDung, bangXuatKyNangPa,
   type ChuongTrinh, type CotTongHop, type KyNangPaKq, type DongTongHop, type KhoangNgay, type MauOKetQua, type NhomCot, type TheoDong, type TongHopKetQua,
 } from '@shared/domain/index.ts';
 
@@ -129,7 +129,8 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   /* PT-b (mockup v19 khung 5a): cột ghép "HV - Case" tách thành hai cột có sẵn HV có Case · Case (mỗi ô một số). Excel giữ cột cũ (`bangXuatTongHop`). */
   const allCols = cotTheoDuLieu(cotTongHopFor(ct), data?.tongCoDot).filter((c) => !BO_SOS.has(c.khoa))
     .flatMap((c) => (c.gop ? cotSoLieu(ct).filter((x) => c.gop!.includes(x.khoa)) : [c]));   // OV-11h: nhóm Checkpoint chỉ khi bảng có PET / KET
-  const cols = allCols.filter((c) => cotHien.has(c.nhom));
+  const hien = nhomCotHien(ct, cotHien);   // màn và Excel cùng một bộ cột
+  const cols = allCols.filter((c) => hien.has(c.nhom));
   /*
    * Tầng đầu đề trên: FT theo nhóm cột (Kết quả · Dưới kỳ vọng · HV · Xử lý). Lớp thường (PR-Pb2-a, P4) theo nhóm con — Giữa khoá (theo môn) ·
    * Cuối khoá (% tổng) · Mini Test; cột Kết quả đứng riêng (Bài, Chưa đủ điểm) chiếm cả hai tầng.
@@ -197,7 +198,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
       branchName ?? t('Tất cả chi nhánh'), CHUONG_TRINH_LABEL[ct], nhanKy,
       className, t('dữ liệu đến {ngay}', { ngay: ngayTep(demoDate) }),
     ].filter(Boolean).join(' · ');
-    const aoa = bangXuatTongHop(goc!, cotHien, moTa);   // Excel: dữ liệu đủ (kể cả dòng chỉ Checkpoint)
+    const aoa = bangXuatTongHop(goc!, hien, moTa);   // Excel: dữ liệu đủ (kể cả dòng chỉ Checkpoint)
     const pa = anPhanRieng ? null : paRef.current;
     const bangPa = (d: KyNangPaKq): SheetDep => { const [dau, ...hang] = bangXuatKyNangPa(d); return { ten: ct === 'thuong' ? t('Môn và bổ trợ') : t('Kỹ năng và phương án'), dau: [dau.map(String)], hang }; };
     const ds = await napDanhSach(`/phan-tich/tong-hop/o?${query}&khoa=tong&cot=luot`);

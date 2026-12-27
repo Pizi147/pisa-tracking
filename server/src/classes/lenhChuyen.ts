@@ -10,7 +10,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { quetGop, type ViecQuet } from '../platform/mocHeThong.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
 import { mondayOf } from '../platform/week.ts';
-import { CHI_DAT_KCK, reviseTarget } from '../fasttrack/cycles.ts';
+import { CHI_DAT_KCK, CHI_DOI_KCK, reviseTarget } from '../fasttrack/cycles.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { xepTin } from '../../../shared/domain/tinChuong.ts';
@@ -120,12 +120,23 @@ export function raLenh(p: Principal, v: {
         `SELECT * FROM lenh_chuyen_lop WHERE trang_thai = 'cho' AND student_id IN (${ph})`,
       ).all(...lo) as any[]) daCo.set(r.student_id, r);
     });
-    /* Đợt 53 (N52): người không đặt được KCK thêm KCK cho HV chưa có → dòng đó báo. Lúc thi hành `datKck` không hỏi lại quyền nên chặn ở đây; KCK máy tự điền (dưới) và lệnh máy ra thì không. */
-    const themKck = new Set(p.userId == null ? [] : dongs.filter((d) => hopLe.has(d.studentId) && tachMucTieu(d.mucTieu).kck && !daCo.get(d.studentId)?.khong_cam_ket).map((d) => d.studentId));
-    if (themKck.size && datKckKhiChuyen(p, nguon)) themKck.clear();
-    theoLo([...themKck], (lo, ph) => {
-      for (const r of conn.prepare(`SELECT student_id FROM learning_cycles WHERE status = 'active' AND khong_cam_ket = 1 AND student_id IN (${ph})`).all(...lo) as any[]) themKck.delete(r.student_id);
+    /*
+     * Đợt 53 (N52), 53c hai chiều: người không đặt được KCK gửi Target thêm KCK cho HV chưa có, hoặc Target thường cho HV đang có KCK → dòng đó báo. Đang có = theo quyết định
+     * đang chờ (đã ghi Target), không thì theo lộ trình. Lúc thi hành `datKck` không hỏi lại quyền nên chặn ở đây; bỏ trống Target (máy mang KCK theo, dưới) và lệnh máy ra thì không.
+     */
+    const lenhKck = (sid: number): boolean | null => { const l = daCo.get(sid); return l?.khong_cam_ket ? true : l?.muc_tieu != null ? false : null; };
+    const loiKck = new Map<number, string>();
+    for (const d of p.userId == null ? [] : dongs) {
+      if (d.mucTieu == null || !hopLe.has(d.studentId)) continue;
+      const { kck } = tachMucTieu(d.mucTieu);
+      if (lenhKck(d.studentId) !== kck) loiKck.set(d.studentId, kck ? CHI_DAT_KCK : CHI_DOI_KCK);
+    }
+    if (loiKck.size && datKckKhiChuyen(p, nguon)) loiKck.clear();
+    const coKck = new Set<number>();
+    theoLo([...loiKck.keys()], (lo, ph) => {
+      for (const r of conn.prepare(`SELECT student_id FROM learning_cycles WHERE status = 'active' AND khong_cam_ket = 1 AND student_id IN (${ph})`).all(...lo) as any[]) coKck.add(r.student_id);
     });
+    for (const [sid, cau] of loiKck) if (cau === CHI_DAT_KCK ? coKck.has(sid) : !(lenhKck(sid) || coKck.has(sid))) loiKck.delete(sid);
     /* Lớp chuyển đến đọc THEO LÔ: đang hoạt động, khác lớp nguồn. */
     const dich = new Map<number, any>();
     theoLo([...new Set(dongs.map((d) => d.toClassId).filter((x): x is number => !!x))], (lo, ph) => {
@@ -172,7 +183,7 @@ export function raLenh(p: Principal, v: {
     for (let d of dongs) {
       const loi = (message: string) => { failed.push({ studentId: d.studentId, message }); };
       if (!hopLe.has(d.studentId)) { loi('Học viên không thuộc lớp này.'); continue; }
-      if (themKck.has(d.studentId)) { loi(CHI_DAT_KCK); continue; }
+      if (loiKck.has(d.studentId)) { loi(loiKck.get(d.studentId)!); continue; }
       if (!HUONG_THEO_BOI_CANH[v.boiCanh].includes(d.huong)) { loi('Hướng này không dùng được ở bối cảnh chuyển lớp này.'); continue; }
       const canDich = canLopDich(d.huong);
       const lopDich = canDich && d.toClassId ? dich.get(d.toClassId) ?? null : null;

@@ -4,10 +4,10 @@
  * chính `tinh()`. Quyền: `docLoc` (`analysis.view`, đúng chi nhánh) — Chuyên viên Xếp lịch, GV, TVV 403.
  */
 import {
-  PERMISSIONS, fmtBand, INTERVENTION_KIND_LABEL, KN_LUOT_CUA, NHOM_CHUA, baiId, caseCategoryLabel, kyNangTheoCt, paTotNhat, xepLoaiPa,
+  PERMISSIONS, fmtBand, INTERVENTION_KIND_LABEL, KN_LUOT_CUA, NHOM_CHUA, baiId, caseCategoryLabel, khongCoTest, kyNangTheoCt, paTotNhat, xepLoaiPa,
   type DongCap, type InterventionKind, type KyNangPaKq,
 } from '../../../shared/domain/index.ts';
-import { can, moXemCaCn, napTruocPhamVi, type Principal } from '../permissions.ts';
+import { can, lopDayDu, moXemCaCn, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { addDays, badRequest } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { historicStudentsOf, inAttribution } from '../cases/effectiveness.ts';
@@ -35,7 +35,7 @@ function tinh(p: Principal, f: FilterHieuQuaPa) {
   const pv = { classId: l.classId, branchIds: l.branchIds, ratio: l.ct === 'thuong' };
   const rong = d.rong || (Array.isArray(l.branchIds) && !l.branchIds.length && !l.classId);
   const cap = rong ? [] : capDiemPa({ hv: historicStudentsOf(pv), tu: l.tu, den: l.den ? addDays(l.den, 6) : demoToday(), gv: l.gv })
-    .filter((c) => inAttribution({ classId: c.classId, branchId: c.branchId, ratio: c.thuong }, pv));
+    .filter((c) => inAttribution({ classId: c.classId, branchId: c.branchId, ratio: c.thuong }, pv) && !khongCoTest(lopDayDu().get(c.classId)));   // Đợt 53c: lớp không có Test không có MT để đo
   const co = cap.filter((c) => c.ivId !== null);
   const o = new Map([
     ...moiHvMotCap(co, (c) => `${c.kn}|`),

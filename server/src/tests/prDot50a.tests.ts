@@ -482,6 +482,40 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     setConfig('demo_date', n25); xoaNho();
     assert(/phép chia/.test(chuoi(bc.phanBaoCaoPh(P.mbManager, lop, ma, 'm:Toán'))), 'bật lại không đọc được chữ');
   }));
+
+  const mon: any = await import('../fasttrack/monDangKy.ts');
+  const xuat: any = await import('../classes/xuatBaoCaoPh.ts');
+  check('53c-9 · N518: Báo cáo tháng chỉ đòi môn HV học: phần viết, việc và người viết, số còn thiếu, sổ, Xuất; đổi môn giữa tháng thì tính lại, chữ môn cũ còn; HV học đủ môn, lộ trình ở lớp khác không ảnh hưởng', thu(() => {
+    taoCt({ baoCaoPh: true });
+    const GV2 = one(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND u.status = 'active' AND ur.branch_id = ? AND u.id <> ? ORDER BY u.id LIMIT 1`, MB, GV1).id as number;
+    const lop = taoLop('TOAN', '01', 2, [{ userId: GV1, skill: null, isCore: true }, { userId: GV1, skill: 'm:Toán', isCore: false }, { userId: GV2, skill: 'listening', isCore: false }]).id, [a, b] = [themHv(lop, 'Thử Toán A'), themHv(lop, 'Thử Toán B')];
+    setConfig('demo_date', n25); xoaNho();
+    const ma = `thang:${thangNay}`, cy = (sid: number) => one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id;
+    const doi = (sid: number, ds: string[] | null) => { mon.apMonDangKy(P.mbManager, cy(sid), ds); xoaNho(); };
+    const khong = () => { xoaNho(); return bc.trangBaoCaoPh(P.mbManager, lop).em.map((e: any) => Object.keys(e.khong).join()); };
+    const viec = (gv: number) => { xoaNho(); return mywork.myWork(loadPrincipal(gv), {}).items.filter((x: any) => x.classId === lop && x.group === 'bao_cao_ph').length; };
+    const so = () => { xoaNho(); return xuat.nghiaVuBcPh([MB], n25, '').filter((x: any) => x.lop === lop || x.classId === lop).map((x: any) => x.nguoi ?? x.userId).sort(); };
+    const ghi = (sid: number, phan: string) => conn.prepare(`INSERT INTO bao_cao_ph (dot, student_id, class_id, phan, muc, chu, du, sua_luc) VALUES (?, ?, ?, ?, '{}', 'Chữ thử', 1, ?)`).run(ma, sid, lop, phan, `${n25}T01:00:00.000Z`);
+    bang([khong(), viec(GV1), viec(GV2)], [['', ''], 1, 1], 'học đủ môn');
+    const du0 = so();
+    doi(a, ['m:Toán']);
+    bang([khong(), viec(GV2)], [['listening', ''], 1], 'A chỉ học Toán, B đủ môn');
+    doi(b, ['m:Toán']);
+    bang([khong(), viec(GV1), viec(GV2)], [['listening', 'listening'], 1, 0], 'cả hai chỉ học Toán: GV Listening hết việc');
+    assert(so().length < du0.length, `sổ: ${chuoi(du0)} → ${chuoi(so())}`);
+    for (const s of [a, b]) for (const k of ['chung', 'm:Toán']) ghi(s, k);
+    /* Chuông và dòng Theo dõi của Admin: cùng nguồn `dongTheoDoiBcPh`. */
+    const theo = () => { xoaNho(); return theoDoi.dongTheoDoiBcPh([MB], n25).flatMap((x: any) => x.lop).find((l: any) => l.id === lop)?.du; };
+    xoaNho(); bang([viec(GV1), bc.lopDuBaoCaoPh([lop], n25).has(lop), theo()], [0, true, true], 'viết xong Chung, Toán là đủ');
+    const nd = chuoi(xuat.xuatLopBaoCaoPh(P.mbManager, lop, ma, a, 'pdf', false)); assert(/Chữ thử/.test(nd) && !/"khoa":"listening"/.test(nd), `Xuất: ${nd.slice(0, 400)}`);
+    doi(a, ['listening']);
+    bang([khong(), viec(GV2), bc.lopDuBaoCaoPh([lop], n25).has(lop), one(`SELECT chu FROM bao_cao_ph WHERE student_id = ? AND phan = 'm:Toán'`, a).chu], [['m:Toán', 'listening'], 1, false, 'Chữ thử'], 'đổi môn giữa tháng');
+    bang(theo(), false, 'chuông theo dõi khi đổi môn');
+    doi(a, null); bang(khong(), ['', 'listening'], 'A học đủ lại');
+    /* Lộ trình của chương trình khác (đã xong, seq lớn hơn) không quyết môn ở lớp này. */
+    conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, status, mon_dang_ky, created_at) VALUES (?, 9, 'LT1', 'FT', ?, 'completed', '["reading"]', ?)`).run(a, addDays(T2, -200), `${n25}T00:00:00Z`);
+    bang(khong(), ['', 'listening'], 'lộ trình FT không lẫn vào');
+  }));
   check('50a-7 · 0 môn → chỉ phần Chung của GVCN; chương trình có Test không bật được; lớp cũ giữ bộ phần và tên tab', thu(() => {
     taoCt({ code: 'KHAC', name: 'Khác', skills: [], baoCaoPh: true });
     const lop = taoLop('KHAC', '01', 2, [{ userId: GV1, skill: null, isCore: true }]).id;

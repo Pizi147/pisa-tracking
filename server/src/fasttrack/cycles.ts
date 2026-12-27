@@ -17,7 +17,7 @@ import { taoMtMacDinh } from './mtMacDinh.ts';
 import { activeRouteCodes } from '../platform/sysconfig.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { dauVaoLoTrinhMoi } from '../classes/luatLoTrinh.ts';
-import { apDoiLoTrinh, dongDaoDoiLoTrinh } from './doiLoTrinh.ts';
+import { apDoiLoTrinh, dongDaoDoiLoTrinh, ghiSoTheoDao } from './doiLoTrinh.ts';
 import { chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { duocDoiLoTrinh, duocDoiMon } from './monDangKy.ts';
 import { programmeByCode } from '../normal/regular.ts';
@@ -347,6 +347,7 @@ export function hoanTacTuanBatDau(p: Principal, cycleId: number, daoId: unknown)
     const chan = doiTarget && lt ? loiDoiTarget(p, { ...c, khong_cam_ket: lt.sau[0].khong_cam_ket }, { kck: !!lt.truoc[0].khong_cam_ket }) : null;
     if (chan) throw chan;
     daoLai(conn, g, p.userId);
+    if (doiTuan) ghiSoTheoDao(g);   // chỉ đổi Target thì hạn chấm không đổi
     const nay = cycleById(cycleId);
     if (doiTuan) writeAudit({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId,
       before: { start_period_id: c.start_period_id }, after: { start_period_id: nay?.start_period_id ?? null, _hoan: true } });
@@ -686,8 +687,9 @@ export function loiDoiTarget(p: Principal, c: any, t: { kck: boolean }): HttpErr
  * Chỉ chặn chiều thêm: Target gợi ý sau thi là số trần, lưu nguyên ô điền sẵn không phải là bỏ KCK.
  */
 export function chanThemKck(p: Principal, studentId: number, kck: boolean, dangCo: unknown): void {
-  if (kck && !dangCo && !duocDoiKck(vaiVoiEm(p, studentId), coQuyen(p, PERMISSIONS.CYCLE_EDIT, { studentId }))) throw forbidden(CHI_DAT_KCK, { o: 'target' });
+  if (kck && !dangCo && !duocDatKck(p, studentId)) throw forbidden(CHI_DAT_KCK, { o: 'target' });
 }
+export const duocDatKck = (p: Principal, studentId: number): boolean => duocDoiKck(vaiVoiEm(p, studentId), coQuyen(p, PERMISSIONS.CYCLE_EDIT, { studentId }));
 
 /** P13: dòng nhật ký nhớ thang Target (KET / PET) — Lịch sử thay đổi vẫn định dạng đúng khi không tra được lộ trình (`lichSuSua`). */
 export const kyThiAudit = (c: { route?: string | null; programme_code?: string | null }) => {

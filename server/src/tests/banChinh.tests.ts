@@ -567,9 +567,9 @@ async function chayNua(t: BanChinhTestKit, nua: 1 | 2) {
       const f = pathMod.join(o.dir, 'x.sqlite');
       const r = cp.spawnSync(process.execPath,
         ['--input-type=module', '-e', `const m = await import(${JSON.stringify(migrateLibJs)}); console.log(JSON.stringify(m.migrate().applied));`], {
-          env: { ...process.env, TURSO_DATABASE_URL: urlFile(f), TURSO_AUTH_TOKEN: 'x', BAN_CHINH: '', PISA_DB: '' }, encoding: 'utf8', timeout: 60_000,
+          env: { ...process.env, TURSO_DATABASE_URL: urlFile(f), TURSO_AUTH_TOKEN: 'x', BAN_CHINH: '', PISA_DB: '' }, encoding: 'utf8', timeout: 120_000,   /* máy chạy thêm phiên khác: 60 giây từng không đủ (27/12) */
         });
-      assert(r.status === 0, `migrate lỗi: ${String(r.stderr).slice(-300)}`);
+      assert(r.status === 0, `migrate lỗi: ${r.error?.message ?? ''} ${String(r.stderr).slice(-300)}`);
       assert(!/Ngưỡng đạt lớp Normal/.test(r.stdout), `migrate lần đầu vẫn chạy bước đổi ngưỡng: ${String(r.stdout).slice(-300)}`);
       o.conn = new Database(f);
       const audit = o.conn.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action = 'rule.changed'").get() as any;
