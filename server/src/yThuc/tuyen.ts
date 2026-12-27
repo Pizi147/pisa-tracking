@@ -1196,9 +1196,10 @@ export function viecChinhQuaTuyen(p: Principal, k: KhoaTuyen, loai: string, id: 
     return t && xemKhung(p, t) ? { mo: !!buocXem(p, t, loai, id), kin: chiNhoCon(p, t) } : { mo: false, kin: true };
   });
 }
-/** Tệp của việc chính SOS: xem được tuyến, trừ người có mặt chỉ nhờ việc con (chỉ đọc khung, không nội dung). */
+/** Tệp của việc chính SOS: xem được tuyến, trừ người có mặt chỉ nhờ việc con (chỉ đọc khung, không nội dung) và BPXL (không nhận chữ Mô tả, Kết quả việc chính: `kemCha`). */
 export function kiemDocTuyen(p: Principal, k: KhoaTuyen): void {
-  if (chiNhoCon(p, tuyenXem(p, k))) throw forbidden('Việc này ngoài phạm vi của bạn.');
+  const t = tuyenXem(p, k);
+  if (chiNhoCon(p, t) || chiXepLich(p, t)) throw forbidden('Việc này ngoài phạm vi của bạn.');
 }
 export function kiemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: number) {
   const t = tuyenXem(p, k);

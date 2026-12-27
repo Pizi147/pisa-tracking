@@ -471,6 +471,8 @@ export async function runPrDot42a1Tests(t: any) {
       const res = await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: BPXL }) });
       const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0], lo: string[] = [];
       const bp = all('SELECT v.id FROM viec_bao_ph v WHERE v.phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)', MT1).map((x) => x.id);
+      const tep = await fetch(`${goc}/attachments?ownerType=gv_sos&ownerId=${MT1}`, { headers: { cookie } });
+      if (tep.status !== 403) lo.push(`tệp ở Mô tả, Kết quả việc chính: ${tep.status}`);   // chữ của hai ô này đã ẩn với BPXL (PR-C)
       const T = `/tuyen/phoi_hop/${MT1}`, mo200 = new Set<string>();
       for (const u of [T, '/my-work', '/my-work/theo-doi', '/my-work/vua-xong', '/my-work/da-xong', '/notifications', `/giao-viec/meeting/${xep}`, `/giao-viec/meeting/${kq}`, `/giao-viec/phoi_hop/${g.id}`, `/giao-viec/phoi_hop/${h.id}`,
         `${T}/viec/meeting/${xep}`, `${T}/viec/meeting/${kq}`, `${T}/viec/phoi_hop/${g.id}`, `${T}/viec/phoi_hop/${h.id}`, ...bp.flatMap((x) => [`${T}/viec/bao_ph/${x}`, `/y-thuc/bao-ph/${x}`]), `/phoi-hop-sos/${h.id}/meeting`, `/phoi-hop-sos/${chonId()}/chon-buoc`,
