@@ -22,7 +22,8 @@ import { TabBaoCaoPh } from './TabBaoCaoPh.tsx';
 import { DOT_XUAT_FT, DOT_XUAT_THUONG, TAB_HO_SO_LOP_NHAN, badgeTab, dongTab, laViecChamCheo, laViecYThucLop, ngay, nhanLuotTuan, tabHienCuaLop, tabMacDinhLop, vaiXemHocVien, xemYThucTheoVai, type TabHoSoLop } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { TabTongKetLop } from './TabTongKetLop.tsx';
-import { ThanhViecLop, duongViecLop, laGvThuan, useViecLop } from './ThanhViecLop.tsx';
+import { CotViecLop } from './CotViecLop.tsx';
+import { duongViecLop, laGvThuan, useViecLop } from './ThanhViecLop.tsx';
 import { moCaDong } from '../congViec/lamTaiCho.ts';
 import { BocThan } from '../congViec/KhungViecChung.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
@@ -98,7 +99,7 @@ export default function ClassOverviewPage() {
     ]);
   }, [classId]);
   const { data, loading, error, reload } = useApi<HoSoLop>(classId ? `/classes/${classId}/overview` : null);
-  /* GD-6 (lời 35, V22): badge tab = SỐ, đỏ khi có việc quá hạn của tôi — đọc từ `viec-theo-em` mà dải Việc cần làm đã tải (cùng URL, không thêm lời gọi). */
+  /* GD-6 (lời 35, V22): badge tab = SỐ, đỏ khi có việc quá hạn của tôi — đọc từ `viec-theo-em` mà cột Công việc đã tải (cùng URL, không thêm lời gọi). */
   const viecLop = useViecLop(data?.id ?? null, !!data && data.status !== 'finished' && params.get('xem') !== 'cuoi-khoa');
   /* TAI-NHANH-0711c: lớp đã gọi sớm `/cases?classId` (một lần mỗi lớp — dựng lại không gọi thêm). */
   const daGoiSom = useRef<number | null>(null);
@@ -142,7 +143,7 @@ export default function ClassOverviewPage() {
   }, [data]);
 
   /*
-   * "NHẬP ĐIỂM" = CUỘN TỚI LƯỚI (chủ SP 26/11, bỏ panel Nhập điểm lớp ở hồ sơ lớp): nút đầu trang, chip Việc cần làm, ⋯ dòng em (`moLuoiDiemLop`)
+   * "NHẬP ĐIỂM" = CUỘN TỚI LƯỚI (chủ SP 26/11, bỏ panel Nhập điểm lớp ở hồ sơ lớp): nút đầu trang, việc Nhập điểm, ⋯ dòng em (`moLuoiDiemLop`)
    * và link `?nhap-diem=<lượt|1>[&trong=1|cu]` đều vào đây — mở khối điểm, sang đúng lượt (không có → lượt mở sẵn), con trỏ vào ô trống đầu.
    * Tab Ý thức / Báo cáo PH không có khối điểm → về tab mặc định.
    */
@@ -187,7 +188,7 @@ export default function ClassOverviewPage() {
   const coPhanTich = !data.khongCoTest;   // Đợt 50a: không có khái niệm Đạt
   const tab: TabHoSoLop = tabMacDinhLop(params.get('tab'), daKetThuc, !!bc, coYThuc, coPhanTich);
   /*
-   * TAI-NHANH-0711c: các đường chỉ biết điều kiện sau `/overview` — việc của tôi (`ThanhViecLop`), Xoá / Kết thúc lớp
+   * TAI-NHANH-0711c: các đường chỉ biết điều kiện sau `/overview` — việc của lớp (`CotViecLop`), Xoá / Kết thúc lớp
    * (`DauTrangLop`), Case cả lớp (bảng FT `BangHoSoLop`, tab Học viên · cách xem Tổng hợp) — trước chỉ gọi khi effect của lần dựng đầu chạy, sau khi
    * cả trang lớn dựng xong (~30–100 ms sau `/overview`). Gọi NGAY lúc `/overview` về, CÙNG URL, CÙNG điều kiện gắn → hook dùng lại lời gọi đang bay
    * (`dangBay`), không thêm lần đọc nào. Điều kiện hẹp hơn thực tế (vd `?che-do=ket-qua` bị đổi về Tổng hợp) chỉ là không gọi sớm.
@@ -197,7 +198,7 @@ export default function ClassOverviewPage() {
     const trangChinh = !(params.get('xem') === 'cuoi-khoa' && thuong && !data.lienTuc);   // trang con Cuối khoá không gắn đầu trang / bảng
     /* TD-QUET (đề xuất 2): các đường này đi MỘT lời gọi `/classes/:id/ho-so` (cùng điều kiện, cùng URL lẻ cho khối con). */
     taiTruocGop(`/classes/${data.id}/ho-so`, {
-      ...(trangChinh && !laGvThuan(session?.roles) ? { viecCuaToi: duongViecLop(data.id) } : {}),   // N71: cả lớp đã kết thúc   // AUDIT-1611 gói 13: GV thuần dựng từ /my-work đã nạp
+      ...(trangChinh && (data.viewer.isCoreTeacher || !laGvThuan(session?.roles)) ? { viecCuaToi: duongViecLop(data.id) } : {}),   // N71: cả lớp đã kết thúc   // AUDIT-1611 gói 13: GV thuần dựng từ /my-work đã nạp
       ...(trangChinh && (data.viewer.coTheXoaKetThuc || data.viewer.coTheKetThucLop) ? { xoaKetThuc: `/classes/${data.id}/xoa-ket-thuc` } : {}),
       ...(trangChinh && !thuong && tab === 'hoc-vien' && cheDo === 'diem' ? { cases: `/cases?classId=${data.id}&kemTam=1` } : {}),
     });
@@ -233,13 +234,17 @@ export default function ClassOverviewPage() {
 
   return (
     <div className="page space-y-4 max-sm:space-y-3 max-sm:pb-[100px]">
-      <DauTrangLop data={data} onViec={moViec} onDoiGv={(k) => { setOPc(k); moViec('phan-cong'); }} thanhViec={/* N71: lớp đã kết thúc vẫn hiện việc còn của người xem */ <ThanhViecLop classId={data.id} onDoi={xong} />}
+      <DauTrangLop data={data} onViec={moViec} onDoiGv={(k) => { setOPc(k); moViec('phan-cong'); }}
         onBanGiao={(o) => { setBg({ mon: o.mon ?? null, lenhId: null, lop: o.lop ?? null, sap: o.sap }); setViec('ban-giao'); }} onBanGiaoGv={setBgGv} />
 
       <HangTab panelId="ho-so-lop-vung" ariaLabel={t('Hồ sơ lớp')} value={tab}
         onChange={(k: TabHoSoLop) => doiThamSo({ tab: k === tabMacDinh ? null : k, 'che-do': null, dot: null })}
         tabs={dsTab.map((k) => ({ key: k, label: nhanTab(k), ...badgeTabLop(k) }))} />
 
+      {/* Đợt 41c: cột Công việc đứng trái ở mọi tab. N71: lớp đã kết thúc vẫn hiện việc còn của người xem. */}
+      <div className="lcv-hai">
+      <CotViecLop key={data.id} classId={data.id} gvcn={data.viewer.isCoreTeacher} onDoi={xong} />
+      <div className="lcv-vung space-y-4 max-sm:space-y-3">
       <div id="ho-so-lop-vung" role="tabpanel" aria-label={nhanTab(tab)} className="space-y-4 max-sm:space-y-3 empty:hidden">
       {tab === 'tong-ket' && <TabTongKetLop classId={data.id} />}
       {tab === 'hoc-vien' && (
@@ -254,6 +259,8 @@ export default function ClassOverviewPage() {
       </div>
 
       {tab !== 'y-thuc' && tab !== 'bao-cao-ph' && data.viewer.coTheXemDiem && !chuaCoBai(data) && <KhoiDiemLop key={data.id} classId={data.id} thuong={thuong} mo={moDiem} onDoi={() => setMoDiem((m) => !m)} yeuCau={yeuCauDiem} />}
+      </div>
+      </div>
 
       {viec === 'lich-su' && <LichSuThayDoi loai="lop" id={data.id} dong2={[data.code]} onClose={dong} />}
       {viec === 'lich-su-gop-y' && <LichSuThayDoi loai="gop-y" id={data.id} dong2={[t('Góp ý hàng tuần'), data.code]} onClose={dong} />}

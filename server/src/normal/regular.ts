@@ -165,8 +165,19 @@ function duongGhiLuot(p: Principal, a: { id: number; class_id: number | null; st
 
 export function programmeOfClass(classId: number): ProgrammeInfo | null {
   /* TL-HVL: GET đọc bảng lớp đã nhớ — hồ sơ HV hỏi lại cùng lớp cho từng lượt (`typedResult`), mỗi lần một lượt mạng Turso. */
-  return programmeByCode(coNho() || thamChieuNhoDuoc() ? bangLop().get(classId)?.ct   // TOC-PUT: + request ghi (bảng lớp nhớ theo tiến trình)
-    : nhoTheoBang(['classes'], `ct-lop:${classId}`, () => (db().prepare('SELECT programme_code FROM classes WHERE id = ?').get(classId) as any)?.programme_code));   // TD-GHI: request ghi
+  const c = coNho() || thamChieuNhoDuoc() ? lopDayDu().get(classId)   // TOC-PUT: + request ghi (bảng lớp nhớ theo tiến trình)
+    : nhoTheoBang(['classes'], `ct-lop:${classId}`, () => db().prepare(`SELECT ${COT_CT_LOP} FROM classes WHERE id = ?`).get(classId) as any);   // TD-GHI: request ghi
+  return ctTheoLop(programmeByCode(c?.programme_code), c);
+}
+export const COT_CT_LOP = 'programme_code, so_tuan, tuan_giua_khoa, tuan_cuoi_khoa, moc_lap, nguong_dat, bai_test';
+/**
+ * Đợt 50b-2: chương trình NHƯ LỚP NÀY ĐANG HỌC — số tuần, mốc, kiểu Mốc Test, Đạt từ, tên bài theo bản chụp của lớp (`COT_CT_LOP`), để Quản trị sửa "Lớp mở sau" không đổi gì ở
+ * lớp cũ. Tên, môn, cách chấm vẫn của chương trình. Lớp chưa có bản chụp / FT: nguyên bảng chương trình.
+ */
+export function ctTheoLop(prog: ProgrammeInfo | null, c: any): ProgrammeInfo | null {
+  if (!prog || prog.scoringMode !== 'ratio' || !c || (c.so_tuan == null && c.moc_lap == null)) return prog;
+  const moc = ([['progress', c.tuan_giua_khoa], ['final', c.tuan_cuoi_khoa ?? c.so_tuan]] as const).flatMap(([kind, studyWeek]) => (studyWeek ? [{ kind, studyWeek: studyWeek as number }] : []));
+  return { ...prog, weeks: c.so_tuan ?? null, lapMoiTuan: c.moc_lap ?? null, checkpoints: c.moc_lap == null ? moc : [], nguongDat: c.nguong_dat ?? prog.nguongDat, baiTest: c.bai_test ?? undefined };
 }
 
 const baiTestLop = (classId: number): string | null => (coNho() || thamChieuNhoDuoc() ? lopDayDu().get(classId)?.bai_test
@@ -190,6 +201,12 @@ export function cotBaiLop(classId: number): { khoa: string; ten: string }[] | nu
 export const kemTenBai = (classId: number | null | undefined, kind: string | null | undefined, no: number | null | undefined): { tenBai?: string } => {
   const ten = tenBaiLop(classId, kind, no);
   return ten ? { tenBai: ten } : {};
+};
+
+/** Tên riêng của Progress / Final ở một lớp cho nhãn cột, đầu mục (null = lớp không có bài đó); lớp không đặt tên bài → không có trường. */
+export const kemTenMoc = (classId: number): { tenMoc?: { progress: string | null; final: string | null } } => {
+  const progress = tenBaiLop(classId, 'progress', null), final = tenBaiLop(classId, 'final', null);
+  return progress || final ? { tenMoc: { progress, final } } : {};
 };
 
 /** Lớp này có chấm theo tỷ lệ điểm đạt/tổng điểm không (tức là lớp thường). */
@@ -511,7 +528,8 @@ export function planRegularTests(p: Principal, classId: number, opts: {
  * (lớp không có mốc thì bỏ). Việc HỆ THỐNG: KHÔNG kiểm quyền (như `taoMtMacDinh`), gọi TRONG tx của nơi mở lộ trình. Số câu SQL KHÔNG phụ thuộc số em
  * (lô 900). Chạy lại không tạo trùng. `planRegularTests` (Quản lý xếp tay, kể cả tuần đã qua) không đổi. Trả id các lượt mới.
  */
-export function taoBaiThuongMacDinh(cycleIds: readonly number[], actorUserId: number | null, ngayVao: string = demoToday()): number[] {
+export function taoBaiThuongMacDinh(cycleIds: readonly number[], actorUserId: number | null, ngayVao: string = demoToday(),
+  /** Đợt 50b-2: chỉ tạo các bài này (`<lớp>:<khoaBai>`), `chu` ghi ở lịch sử lịch và Hành trình. */ o?: { chi: ReadonlySet<string>; chu: string }): number[] {
   if (!cycleIds.length) return [];
   const conn = db();
   const cys: any[] = [];
@@ -545,16 +563,17 @@ export function taoBaiThuongMacDinh(cycleIds: readonly number[], actorUserId: nu
     if (!pr) continue;
     for (const kind of ['progress', 'final'] as const) {
       const week = kind === 'progress' ? pr.progressWeekStart : pr.finalWeekStart;
-      if (!week || daCo.has(`${cy.id}:${kind}`) || addDays(week, 6) < ngayVao) continue;   // không tạo bài quá hạn
+      if (!week || daCo.has(`${cy.id}:${kind}`) || addDays(week, 6) < ngayVao || (o && !o.chi.has(`${classId}:${kind}`))) continue;   // không tạo bài quá hạn
       const no = (soLuot.get(cy.id) ?? 0) + 1;
       soLuot.set(cy.id, no);
       moi.push({ cycleId: cy.id, studentId: cy.student_id, kind, classId, week, no });
     }
     for (const b of pr.baiThem ?? []) {   // Đợt 50b: bài tự đặt, số của bài là số chung cả chương trình
-      if (b.weekStart && !daCo.has(`${cy.id}#${b.so}`) && addDays(b.weekStart, 6) >= ngayVao) moi.push({ cycleId: cy.id, studentId: cy.student_id, kind: 'checkpoint', classId, week: b.weekStart, no: b.so });
+      if (b.weekStart && !daCo.has(`${cy.id}#${b.so}`) && addDays(b.weekStart, 6) >= ngayVao && (!o || o.chi.has(`${classId}:${khoaBai('checkpoint', b.so)}`))) moi.push({ cycleId: cy.id, studentId: cy.student_id, kind: 'checkpoint', classId, week: b.weekStart, no: b.so });
     }
   }
-  const ids = ghiLuotThuong(moi, ctLop, actorUserId, 'Tự xếp khi vào lớp', baiLop);
+  const ids = ghiLuotThuong(moi, ctLop, actorUserId, o?.chu ?? 'Tự xếp khi vào lớp', baiLop);
+  if (o) return ids;
   /* OV-6b2: lớp liên tục (PET, KET…) không có Progress / Final — em vào lớp có Checkpoint kế tiếp. */
   const lienTuc = lopThuong.filter((id) => moc.get(id)?.mocLap);
   return lienTuc.length ? [...ids, ...sinhCheckpointKeTiep(lienTuc, ngayVao, actorUserId, cys.map((c) => c.id as number))] : ids;

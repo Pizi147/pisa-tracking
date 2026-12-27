@@ -11,6 +11,7 @@ import { tenMon, tenMonNgan } from './normal.ts';
  */
 const chuan = (s: string) => s
   .replace(/\[[^\]]*\]/g, ' ')
+  .replace(/^.{1,40}? - (?=.+ dưới kỳ vọng$)/i, ' ')   // Đợt 50b: "Giữa kỳ - Listening dưới kỳ vọng"
   .replace(/\b(?:MT\d+|Progress Test|Final Test|Mock Test)\s*-\s*/gi, ' ')
   .replace(/\b(?:Progress Test|Final Test|Mock Test)\b/gi, ' ')
   .replace(/\s+(?:không đạt|chưa đạt|dưới kỳ vọng)\s*$/i, '')

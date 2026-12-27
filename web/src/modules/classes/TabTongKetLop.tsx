@@ -19,7 +19,7 @@ type Dong = {
   cuoiKhoa: { dat: number; tong: number; tyLe: number | null; huy: boolean; dai?: string | null } | null;
 };
 type TongKetLop = {
-  lop: { id: number; code: string; loai: 'ft' | 'thuong' };
+  lop: { id: number; code: string; loai: 'ft' | 'thuong'; /** Đợt 50b: tên riêng của bài giữa khoá / cuối khoá (`progress` null = lớp không có). */ tenMoc?: { progress: string | null; final: string | null } };
   dai: { hocVien: number; datTarget?: number; chuaDat?: number; choKetQua?: number; lenFt?: number; lenLop?: number; hocLai?: number };
   dong: Dong[];
 };
@@ -66,7 +66,7 @@ export function TabTongKetLop({ classId }: { classId: number }) {
   const [mo, setMo] = useState<number | null>(null);
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   if (loading || !data) return <Skeleton rows={6} />;
-  const ft = data.lop.loai === 'ft';
+  const ft = data.lop.loai === 'ft', tenMoc = data.lop.tenMoc, coGiua = !tenMoc || !!tenMoc.progress || data.dong.some((d) => d.giuaKhoa);
   const mot = (d: Dong) => (d.loTrinhId ? setMo(d.loTrinhId) : navigate(`/hoc-vien/${d.studentId}`));
   const ten = (d: Dong): ReactNode => (
     /* TEN-HV-LINK (chủ SP 07/11): tên = hồ sơ HV; bấm phần còn lại của hàng = panel Tổng kết như cũ. */
@@ -128,13 +128,13 @@ export function TabTongKetLop({ classId }: { classId: number }) {
                 <table className="w-full min-w-[620px] text-[13px]">
                   <thead>
                     <tr className="text-left text-[12px] text-slate-400" style={{ background: 'var(--surface-2)' }}>
-                      <th className="px-3 py-2 font-semibold">{t('Học viên')}</th><th className="px-3 py-2 font-semibold">Progress Test</th><th className="px-3 py-2 font-semibold">Final Test</th><th className="px-3 py-2 font-semibold">{t('Kết luận khoá')}</th>
+                      <th className="px-3 py-2 font-semibold">{t('Học viên')}</th>{coGiua && <th className="px-3 py-2 font-semibold">{tenMoc?.progress ?? 'Progress Test'}</th>}<th className="px-3 py-2 font-semibold">{tenMoc?.final ?? 'Final Test'}</th><th className="px-3 py-2 font-semibold">{t('Kết luận khoá')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.dong.map((d) => (
                       <tr key={d.studentId} onClick={() => mot(d)} className={`h-11 cursor-pointer border-t hover:bg-[color:var(--accent-soft)] ${d.roiSom ? 'hang-mo' : ''}`} style={{ borderColor: 'var(--line)' }}>
-                        <td className="px-3">{ten(d)}</td><td className="px-3"><Giua g={d.giuaKhoa} /></td><td className="px-3"><Cuoi c={d.cuoiKhoa} /></td>
+                        <td className="px-3">{ten(d)}</td>{coGiua && <td className="px-3"><Giua g={d.giuaKhoa} /></td>}<td className="px-3"><Cuoi c={d.cuoiKhoa} /></td>
                         <td className="px-3">{d.roiSom ? Gach : <Huong d={d} />}</td>
                       </tr>
                     ))}
@@ -163,8 +163,8 @@ export function TabTongKetLop({ classId }: { classId: number }) {
                         </>
                       ) : (
                         <>
-                          <dt className="text-slate-500">Progress Test</dt><dd className="m-0"><Giua g={d.giuaKhoa} /></dd>
-                          <dt className="text-slate-500">Final Test</dt><dd className="m-0"><Cuoi c={d.cuoiKhoa} /></dd>
+                          {coGiua && <><dt className="text-slate-500">{tenMoc?.progress ?? 'Progress Test'}</dt><dd className="m-0"><Giua g={d.giuaKhoa} /></dd></>}
+                          <dt className="text-slate-500">{tenMoc?.final ?? 'Final Test'}</dt><dd className="m-0"><Cuoi c={d.cuoiKhoa} /></dd>
                         </>
                       )}
                     </dl>

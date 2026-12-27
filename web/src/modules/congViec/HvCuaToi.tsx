@@ -61,7 +61,7 @@ function tinhTrangCua(e: EmTvv, homNay: string) {
 /* THẲNG CỘT (chủ SP 08/12): MỘT lưới cho cả bảng (tiêu đề, mọi nhóm lớp, "n HV khác") — dòng em là subgrid, cột Trạng thái rộng theo chip dài nhất của
  * CẢ bảng, nên chip trạng thái thẳng mép trái mọi dòng (trước: `auto` mỗi dòng tự co → lệch tới 60 px). */
 // Rãnh cuối = cột Việc 32 / 44 px (N153) + 16 px đệm phải của dòng (dòng subgrid có px-4 — đệm nằm TRONG rãnh mép).
-const LUOI = 'grid grid-cols-[minmax(0,1fr)_max-content_48px] gap-x-2 sm:grid-cols-[minmax(0,1fr)_max-content_60px] sm:gap-x-3';
+const LUOI = 'grid grid-cols-[minmax(0,1fr)_max-content_48px] gap-x-2 sm:grid-cols-[minmax(0,1fr)_max-content_60px] sm:gap-x-3 lg:grid-cols-[minmax(0,1fr)_max-content_44px] lg:gap-x-2';
 const LUOI_CON = 'col-span-full grid grid-cols-subgrid';
 const COT = `${LUOI_CON} items-center px-1`;
 
@@ -95,7 +95,7 @@ export function HvCuaToi({ em, viec, onMo, dangTai, loi }: {
           {!!em?.length && <span className="text-[13px] font-medium tabular-nums text-dim">{t('{n} HV', { n: em.length })}</span>}
         </h2>
         {!!em?.length && (
-          <label className="ml-auto flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border px-2.5 text-faint focus-within:border-[color:var(--accent)] focus-within:shadow-[0_0_0_3px_var(--accent-soft)] max-sm:ml-0 max-sm:h-11 max-sm:w-full"
+          <label className="ml-auto flex h-[34px] w-[120px] items-center gap-1.5 rounded-lg border px-2.5 text-faint focus-within:border-[color:var(--accent)] focus-within:shadow-[0_0_0_3px_var(--accent-soft)] max-sm:ml-0 max-sm:h-11 max-sm:w-full"
             style={{ borderColor: 'var(--o-nhap-vien)', background: 'var(--o-nhap-nen)' }}>
             <IconNhom k="tim" />
             <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder={t('Tìm HV')} aria-label={t('Tìm HV')} autoComplete="off"

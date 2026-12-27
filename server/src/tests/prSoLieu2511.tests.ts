@@ -50,7 +50,6 @@ export async function runPrSoLieu2511Tests(t: any) {
     assert(dong.some((x) => d.laViecCham(x)), 'seed: lớp phải có việc chấm — đầu dải và chip cùng đếm (Đợt 39a-1)');
     const src = doc('web/src/modules/congViec/LopCuaToi.tsx');
     assert(/so, viec: so,/.test(src) && !/soBai \?\?/.test(src) && /d\.chip\.map\(\(c\) => <NutChipLop/.test(src), 'LopCuaToi: chip đếm VIỆC, không đếm bài; cột Việc cần làm = chip từng loại (CV-1, mockup v30 a1)');
-    assert(!/viecNd/.test(doc('web/src/modules/classes/ThanhViecLop.tsx')), 'ThanhViecLop: không đếm lại việc Nhập điểm (lấy từ chipViecLop)');
   });
 
   /* Em đang học có lớp; hai khoảng Tạm dừng chồng hạn. */

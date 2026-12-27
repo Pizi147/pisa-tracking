@@ -195,7 +195,7 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     const id = them(`INSERT INTO notifications (user_id, kind, title, body, dedup_key, created_at, loai, cua_ban) VALUES (?, 'cl_luot', 'Chuyển lớp · 2 HV', ?, 'cl-luot:1:d24c-luot', ?, 'chuyen_luot', 1)`, HEAD, JSON.stringify({ ds: [d(1), d(2)] }), NOW);
     boDongLuot({ khoa: ['cl-bg:1:1', 'cl-nt:1:1'] });
     const n = get('SELECT title, body FROM notifications WHERE id = ?', id);
-    assert(n.title === 'Chuyển lớp · HV 2' && Object.values(JSON.parse(n.body).ds[0].tin).join('|') === `Bàn giao · MB FT 01|${TEN.chuyen_lop} · vào MB FT 02`, JSON.stringify(n));
+    assert(n.title === 'Chuyển lớp · HV 2' && Object.values(JSON.parse(n.body).ds[0].tin).join('|') === `Bàn giao · Chuyển lớp · MB FT 01|${TEN.chuyen_lop} · vào MB FT 02`, JSON.stringify(n));
     boDongLuot({ khoa: ['cl-bg:1:2'] });
     const n2 = get('SELECT title, body FROM notifications WHERE id = ?', id);
     assert(n2.title === `${TEN.chuyen_lop} · HV 2` && Object.values(JSON.parse(n2.body).ds[0].tin).join('|') === 'vào MB FT 02', JSON.stringify(n2));

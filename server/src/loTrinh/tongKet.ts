@@ -16,7 +16,7 @@ import { tinhLuot, type NguCanhLuot } from './banChup.ts';
 import { coTheNhapThiThat } from './thiThat.ts';
 import { trangThaiBuocTiep, type TrangThaiBuocTiep } from './buocTiep.ts';
 import { caseVaGhiNhanLoTrinh } from './ghiNhan.ts';
-import { nguongDatLop, programmeByCode, tenBaiLop } from '../normal/regular.ts';
+import { kemTenBai, kemTenMoc, nguongDatLop, programmeByCode, tenBaiLop } from '../normal/regular.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { duocDoiLoTrinh } from '../fasttrack/monDangKy.ts';
 
@@ -212,7 +212,7 @@ export function tongKetLoTrinh(p: Principal, cycleId: number) {
           nhan: daCoKq ? (b.ket_luan === 'reached' ? 'Đạt Target' : b.ket_luan === 'not_reached' ? 'Chưa đạt Target' : '') : kq!.nhan, ketLuan: b.ket_luan as string | null,
           choNhap: !khongCoThi && !daCoKq && (kq!.nhan === 'Chờ kết quả thi thật' || kq!.nhan === 'Chờ đủ 4 kỹ năng'),
           coTheNhap: !khongCoThi && coTheNhapThiThat(p, { id: cycleId, student_id: c.student_id }) }
-      : { loai: 'thuong' as const, tyLe: b.ty_le_cuoi_khoa as number | null, dai: b.dai_cuoi_khoa as string | null, kyVongDat: kqdr ? kqdr.dat : null, kqdr },
+      : { loai: 'thuong' as const, tyLe: b.ty_le_cuoi_khoa as number | null, dai: b.dai_cuoi_khoa as string | null, kyVongDat: kqdr ? kqdr.dat : null, kqdr, ...kemTenBai(b.class_id, 'final', null) },
     huongTiep: { khoa: b.huong_tiep as string, nhan: nhanHuong(b.huong_tiep) },
     /** OV-8a: mục Bước tiếp (FT có kết quả thi thật) — null khi không có. */
     buocTiep: laFt ? trangThaiBuocTiep(p, cycleId) : null,
@@ -268,7 +268,7 @@ export function tongKetLop(p: Principal, classId: number) {
   }).sort((x, y) => Number(x.roiSom) - Number(y.roiSom) || soTenViet(x.ten, y.ten));   // L41 (N123)
   const dem = (f: (d: any) => boolean) => dong.filter((d) => !d.roiSom && f(d)).length;
   return {
-    lop: { id: lop.id as number, code: lop.code as string, loai: laFt ? 'ft' as const : 'thuong' as const, programmeCode: lop.programme_code as string | null },
+    lop: { id: lop.id as number, code: lop.code as string, loai: laFt ? 'ft' as const : 'thuong' as const, programmeCode: lop.programme_code as string | null, ...kemTenMoc(classId) },
     dai: laFt
       ? { hocVien: dem(() => true), datTarget: dem((d) => d.ketLuan === 'reached'), chuaDat: dem((d) => d.ketLuan === 'not_reached'), choKetQua: dem((d) => !!d.thiThat && !d.thiThat.khongThi && d.thiThat.ovr === null && d.ketLuan !== 'reached' && d.ketLuan !== 'not_reached') }
       : { hocVien: dem(() => true), lenFt: dem((d) => d.huongKhoa === 'len_ft'), lenLop: dem((d) => d.huongKhoa === 'len_lop'), hocLai: dem((d) => d.huongKhoa === 'hoc_lai') },

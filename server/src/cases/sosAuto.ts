@@ -373,13 +373,13 @@ export function announceAutoCase(input: {
   /** OV-9: Case nhẹ của em KCK — không hạn, không PA quy chế. */
   kck?: boolean;
   /** PR-LT2a: Giữa khoá lớp thường — tên Case dựng sẵn (không `[MT n]`/`[SOS n]`) + chữ hành trình riêng. */
-  ten?: string; dot?: 'giua-khoa';
+  ten?: string; dot?: 'giua-khoa'; tenDot?: string;
 }) {
   const st = tenHvCua(input.studentId);
   const ten = input.ten ?? tenCaseSos({ mt: input.attemptNo, giua: `${input.skillLabel} không đạt`, sos: input.sosLevel, kck: input.kck });
   ghiHanhTrinh({
     studentId: input.studentId, cycleId: input.cycleId, eventType: 'case_opened', eventDate: input.detectedOn,
-    title: input.dot === 'giua-khoa' ? `Progress Test tự tạo Case ${ten}` : `SOS tự tạo Case ${ten}`,
+    title: input.dot === 'giua-khoa' ? `${input.tenDot ?? 'Progress Test'} tự tạo Case ${ten}` : `SOS tự tạo Case ${ten}`,
     detail: input.kck ? (input.dot === 'giua-khoa' ? 'HV KCK dưới kỳ vọng — Case nhẹ: GV xác nhận Case, không hạn, không PA Bổ trợ.'
         : 'HV KCK dưới kỳ vọng — Case nhẹ: nguyên nhân từ nhận xét MT, không hạn, không PA quy chế.')
       : input.dot === 'giua-khoa' ? 'Chờ GV xác nhận Case — nhóm nguyên nhân, mô tả và PA Bổ trợ.' : 'Nguyên nhân từ nhận xét MT — PA theo quy chế chờ xác nhận.',
@@ -398,7 +398,7 @@ export function announceAutoCase(input: {
     notify({ nhom: 'viec',
       userId: input.ownerUserId, kind: 'sos',
       title: `Xác nhận Case ${input.skillLabel} · ${[st?.full_name, lop].filter(Boolean).join(' · ')}`,
-      body: `Case mới sau ${nhanBaiThuong('progress')}: ${ten}${input.hanXacNhan ? ` · hạn ${ngay(input.hanXacNhan, demoToday())}` : ' · KCK, không hạn'}`,
+      body: `Case mới sau ${input.tenDot ?? nhanBaiThuong('progress')}: ${ten}${input.hanXacNhan ? ` · hạn ${ngay(input.hanXacNhan, demoToday())}` : ' · KCK, không hạn'}`,
       entityType: 'sos_case', entityId: input.caseId, dedupKey: `sos-case:${input.caseId}`,
     });
   }

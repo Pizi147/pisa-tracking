@@ -63,7 +63,7 @@ function HopToast({ x, bo }: { x: Toast; bo: () => void }) {
   return (
     <div
       /* PR-N1 C1: ok/info trung tính (xanh dương chỉ còn cho ô điểm, A8); lỗi giữ đỏ. */
-      className={`card flex items-center gap-3 border py-3 pl-4 pr-2 text-sm shadow-xl ${goc.current === null ? 'transition-[transform,opacity] duration-150 motion-reduce:transition-none' : ''} ${
+      className={`card flex items-center gap-2 border py-2 pl-3 pr-1.5 text-sm shadow-xl ${goc.current === null ? 'transition-[transform,opacity] duration-150 motion-reduce:transition-none' : ''} ${
         x.kind === 'error' ? 'border-bad-line text-bad' : 'touch-pan-y select-none border-[color:var(--line-strong)] text-slate-100'
       }`}
       style={dx ? { transform: `translateX(${dx}px)`, opacity: Math.max(0.3, 1 - Math.abs(dx) / 240) } : undefined}
@@ -129,7 +129,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={value}>
       {children}
-      <div className="vung-toast fixed bottom-20 md:bottom-4 right-4 z-[100] flex max-w-[min(28rem,calc(100vw-2rem))] flex-col gap-2" role="status" aria-live="polite">
+      <div className="vung-toast fixed bottom-20 md:bottom-4 right-4 z-[100] flex max-w-[min(24rem,calc(100vw-2rem))] flex-col gap-2" role="status" aria-live="polite">
         {items.map((x) => <HopToast key={x.id} x={x} bo={() => setItems((s) => s.filter((y) => y.id !== x.id))} />)}
       </div>
     </ToastCtx.Provider>

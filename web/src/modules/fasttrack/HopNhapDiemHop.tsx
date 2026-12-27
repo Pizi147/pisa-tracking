@@ -5,7 +5,7 @@
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { MAU_MO_TA_CASE, dienMau, gonMau, CAU_THIEU_NHAN_XET, CHU_THAO_TAC, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, chuBoVang, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
+import { MAU_MO_TA_CASE, dienMau, gonMau, CAU_THIEU_NHAN_XET, CHU_THAO_TAC, chuNutVang, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, chuBoVang, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useApi } from '../../lib/useApi.ts';
@@ -20,7 +20,6 @@ import { MuiTenKyVong } from '../../ui/BieuTuong.tsx';
 import { useBaoHopLyDoMo } from '../../ui/SaveState.tsx';
 import { cungGvCham, gvChamPayload, gvChamThanhChon } from '../cham/GvCham.tsx';
 import { ChonNhom, viDuNhanXet } from './NhanXet.tsx';
-import { NutVangNoi } from './NutVangNoi.tsx';
 import {
   bandBanDau, chanDau, coDiemChinhThuc, diemLucMoCua, laGiuDiem, suaDuoc, type SavePatch} from './ScoreEntry.tsx';
 import { GiaTriSua } from '../cases/TaiCho.tsx';
@@ -146,9 +145,11 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const thieuTc = motO || vang || bandText.trim() ? 0 : 4 - vals.filter((v) => v.trim() !== '' && v.trim() !== '-').length;
   const nhap = thieuTc > 0 && thieuTc < 4;
   const daGo = !daLuu && !ketThuc && (doiDiem || doiNx || doiGv || doiNhom || lyDo.trim() !== '' || tuanChon !== null);
+  /* Đợt 40a-2 (khung v75 màn 3): ô còn trống, chưa gõ gì → nút Lưu mờ (bấm cũng chỉ nhắc "Ô còn trống"). Enter vẫn nhắc. Bài đã có điểm: "Lưu · bài tiếp ›" sang bài sau, không mờ. */
+  const trong = !daGo && !haiKieu && !nhap && !vang && !daLuu && !ketThuc && !cell.noShow && !coDiemChinhThuc(cell);
   const hoiLyDo = !daLuu && coDiemChinhThuc(cell) && doiDiem && !!diem.patch && !('noShow' in diem.patch);
   const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
-  /* Đợt 26 (N410): nói được trước kết quả → nút ngay dưới ô, ⋯ thôi mục "Vắng". Đang gõ điểm: ẩn mà giữ chỗ, hộp không co lại. */
+  /* Đợt 26 (N410), 40a-2: nói được trước kết quả → nút ở chân hộp, ⋯ thôi mục "Vắng". Đang gõ điểm: ẩn mà giữ chỗ, hàng nút không nhảy. */
   const nutVang = nhapDuoc && !vang && !chanDau(cell) && !daLuu ? cell.vangRa ?? null : null;
   /* N35: nhận xét MT ≤ 500 khi đã sửa (thành mô tả Case) — báo tại hộp, không gửi, chữ giữ. */
   const loiNx = doiNx && nxGui.length > TRAN_CHU.nhanXetMt
@@ -365,7 +366,6 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
           )}
         </div>
       ))}
-      {nutVang && <div className={doiDiem ? 'invisible' : ''}><NutVangNoi trongHop vangRa={nutVang} tat={busy} onBam={ghiVang} /></div>}
       {laS && !vang && nhapDuoc && (
         <div className="flex items-center gap-2" data-chon-nguoi ref={oNguoiChamRef}>
           <span className="shrink-0 text-xs font-medium text-slate-300">{t('Người chấm')}{canChonGv && <span aria-hidden className="text-bad"> *</span>}</span>
@@ -469,7 +469,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   ) : (
     <>
       {onTiep && nhanTiep && <span className="ten-hv basis-full text-xs text-slate-400">{t('Tiếp: {x}', { x: nhanTiep })}</span>}
-      {/* Chủ SP 26/11: ⋯ (Vắng · Khôi phục điểm · Bỏ vắng · Dời lịch · Huỷ điểm) ở ĐẦU hộp; chân chỉ còn "Lưu · bài tiếp ›" + "Lưu · đóng" bên phải. */}
+      {/* Chủ SP 26/11: ⋯ (Vắng · Khôi phục điểm · Bỏ vắng · Dời lịch · Huỷ điểm) ở ĐẦU hộp; chân: Vắng (ô chưa có điểm) · Lưu · đóng · Lưu · bài tiếp ›
+          (khung v75 màn 3). Hẹp quá thì hai nút Lưu xuống hàng, không cắt chữ. */}
       <span className="flex-1" />
       <LyDoThieu thieu={thieu} />
       {daLuu ? (
@@ -483,15 +484,18 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
         </>
       ) : (
         <>
-          {!onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy} onClick={() => luu(false)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu')}</button>}
-          {onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy} onClick={() => luu(true)}>{dangLuu === 'tiep' ? dangLuuChu : tiepEm ? t('Lưu · HV tiếp ›') : t('Lưu · bài tiếp ›')}</button>}
-          {onTiep && <button type="button" className={nut} disabled={busy} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}
+          {nutVang && <button type="button" disabled={busy} className={`nut-vang ${doiDiem ? 'invisible' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={ghiVang}>{chuNutVang(nutVang, homNay)}</button>}
+          <span className="flex gap-2">
+            {!onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy || trong} onClick={() => luu(false)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu')}</button>}
+            {onTiep && <button type="button" className={nut} disabled={busy || trong} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}
+            {onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy || trong} onClick={() => luu(true)}>{dangLuu === 'tiep' ? dangLuuChu : tiepEm ? t('Lưu · HV tiếp ›') : t('Lưu · bài tiếp ›')}</button>}
+          </span>
         </>
       )}
     </>
   );
 
-  /* Chủ SP 26/11: nút ⋯ ở đầu hộp — việc ít dùng của MỘT ô. Vắng · Bỏ vắng · Khôi phục là của chính hộp (cờ `cell`); Dời lịch · Huỷ điểm do nơi gọi báo
+  /* Chủ SP 26/11: nút ⋯ ở đầu hộp — việc ít dùng của MỘT ô. Vắng · Bỏ vắng · Khôi phục là của chính hộp (cờ `cell`); Dời lịch · Huỷ điểm · Xoá do nơi gọi báo
      (`thaoTacKyNang`, cờ máy chủ — BPXL / người không có quyền thì mục ẩn). Hết bài / vừa lưu: không menu. */
   const menuDau: MucMenu[] = (ketThuc || daLuu || chiXem ? [] : [
     ...(nhanVang && !nutVang ? [{ key: 'vang', nhan: t('Vắng'), onChon: ghiVang }] : []),
@@ -505,6 +509,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       ]),
     ...(thaoTac?.doiLich ? [{ key: 'doi-lich', nhan: CHU_THAO_TAC['doi-lich'], onChon: () => { thaoTac.doiLich!(); onDong(); } }] : []),
     ...(thaoTac?.huyDiem ? [{ key: 'huy-diem', nhan: CHU_THAO_TAC['huy-diem'], nguyHiem: true, onChon: () => setHoiHuy(true) }] : []),
+    ...(thaoTac?.boKyNang ? [{ key: 'bo-ky-nang', nhan: t('Xoá {mon} khỏi {dot}', { mon: skillLabel(cell.assessedSkill), dot: ctx.luot }), nguyHiem: true, onChon: () => { thaoTac.boKyNang!(); onDong(); } }] : []),
   ]).map((m) => ({ ...m, tat: busy, title: busy ? dangLuuChu : undefined }));
   const nutBaCham = menuDau.length > 0 && !hoiHuy ? (
     <MenuDong mat="⋯" nhan={t('Thao tác · {tenMon} · {studentName}', { tenMon: skillLabel(cell.skill), studentName: ctx.tenHv })} muc={menuDau}

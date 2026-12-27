@@ -12,7 +12,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { LuoiTaoLop, chuongTrinhThuong, dongMoi, type TrangThaiLuoi } from './LuoiTaoLop.tsx';
 import {
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PROGRAMME_TEMPLATES,
-  chonKhiDoiTach, dienTheoGvcn, chuanHoaMaLop, dsLoi, ghepMaLop, kiemPhanCong, kiemSoLop, kyHieuLop, kyNangGoiY, locSoLop, nhanDayDuoc, oPhanCong, slotsTuO,
+  ATTEMPT_KIND_SHORT, chonKhiDoiTach, dienTheoGvcn, docBaiTest, dsBai, chuanHoaMaLop, dsLoi, ghepMaLop, kiemPhanCong, kiemSoLop, kyHieuLop, kyNangGoiY, locSoLop, nhanDayDuoc, oPhanCong, slotsTuO,
   type LoiPhanCong, type LoiTruong, type NguoiChon, type OPhanCong,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -22,6 +22,8 @@ type Programme = {
   code: string; name: string; weeks: number | null; skills: readonly string[]; checkpoints: readonly { kind: string; studyWeek: number }[];
   /** OV-6b2: liên tục — Checkpoint mỗi n tuần. Đợt 50a: 0 = không có Test. */
   lapMoiTuan?: number | null;
+  /** Đợt 50b: tên bài Test tự đặt (JSON, `docBaiTest`). */
+  baiTest?: string;
 };
 type Kieu = 'FT' | 'THUONG';
 
@@ -126,8 +128,8 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
   const lopSeCo = ct === 'FT'
     ? t('Lịch MT theo từng HV')
     : prog?.lapMoiTuan === 0 ? prog.weeks && t('{n} tuần', { n: prog.weeks })
-    : prog?.lapMoiTuan ? t('Liên tục · Checkpoint mỗi {n} tuần', { n: prog.lapMoiTuan })
-    : [mau?.weeks && t('{n} tuần', { n: mau.weeks }), moc('progress') && t('Progress Test tuần {n}', { n: moc('progress') }), moc('final') && t('Final Test tuần {n}', { n: moc('final') })]
+    : prog?.lapMoiTuan ? t('Liên tục · {ten} mỗi {n} tuần', { ten: docBaiTest(prog.baiTest).lap ?? ATTEMPT_KIND_SHORT.checkpoint, n: prog.lapMoiTuan })
+    : [mau?.weeks && t('{n} tuần', { n: mau.weeks }), ...dsBai(docBaiTest(prog?.baiTest), moc('progress'), moc('final')).map((b) => t('{ten} tuần {n}', { ten: b.ten, n: b.tuan! }))]
       .filter(Boolean).join(' · ');
 
   /* Lỗi 6: "đang sửa" = khác GIÁ TRỊ MẶC ĐỊNH lúc mở (như `cases/CapNhatTuan.tsx` F06). Gốc dựng từ mặc định + hai ô máy tự điền: chi nhánh duy nhất

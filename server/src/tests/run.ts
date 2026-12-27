@@ -10773,6 +10773,15 @@ await runPrDot40a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 53c: nút Trả lại của lộ trình cũ, cột bảng Lớp thường, các ý treo, Báo cáo tháng theo môn HV học (N518). */
 const { runPrDot53cTests } = bocTep('prDot53c', await import('./prDot53c.tests.ts'));
 await runPrDot53cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 41c (N226 ④, N409): khối Công việc ở Hồ sơ HV và Hồ sơ Lớp, ai thấy việc của ai. */
+const { runPrDot41cTests } = bocTep('prDot41c', await import('./prDot41c.tests.ts'));
+await runPrDot41cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 40a-2 (N495 ⑬): ô nhập điểm lớp thường, chân hộp chấm Fast Track. */
+const { runPrDot40a2Tests } = bocTep('prDot40a2', await import('./prDot40a2.tests.ts'));
+await runPrDot40a2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 39f (N496 ⑮): tin mới gọi việc cùng tên với danh sách. */
+const { runPrDot39fTests } = bocTep('prDot39f', await import('./prDot39f.tests.ts'));
+await runPrDot39fTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

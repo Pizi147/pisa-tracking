@@ -33,6 +33,7 @@ import { HvCuaToi, type EmTvv } from './HvCuaToi.tsx';
 import { phuHv } from '../classes/TenEm.tsx';
 import type { ChiSoTvv } from '../worklist/TongQuanV5.tsx';
 import { khungDaNho, nhoKhung, phamViCoHaiKhung, type KhungLoc } from '../../ui/CongTacKhung.tsx';
+import { ViecCungHv } from './ViecKhacHv.tsx';
 import { DauViecCongViec, KhungTaiCho, NUT_DONG, NhanTruongDam, QuayLaiPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { PanelViec } from './PanelViecLuoi.tsx';
@@ -66,6 +67,7 @@ import {
   NHAN_LOAI_VIEC, giaoCuaDong, type PaDangChay, viecGapCuaGv, tabCuaAdmin, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, nguoiCoViecCham, addDaysIso, coDichLienKetCongViec,
   khoaDongGiao, khopTimViec, lopCuaCacViec, viecCuaLop,
   quaHanMuc,
+  bacDu, chuTenViec, tenViecDu,
 } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -681,6 +683,9 @@ export function HoTroHocVienTab() {
       setParams(next);
     }
   };
+  /* 41c: "Việc khác với HV này" cuối panel, lấy từ danh sách đã nạp; bấm thì đổi việc tại chỗ, "Quay lại" về việc trước. */
+  const [truocVk, setTruocVk] = useState<{ it: WorkItem; den: string } | null>(null);
+  const viecCungHv = useMemo(() => ({ ds: phang(dsGoc), mo: (x: WorkItem) => { if (chon) setTruocVk({ it: chon, den: x.key }); mo(x); } }), [dsGoc, chon?.key, params]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* KHUÔN A: bấm dòng lớp — panel đang mở đúng việc Chấm Speaking thì chỉ đổi lớp, không thì mở việc kèm lớp. */
   const moLopCham = (it: WorkItem, lc: number) => {
     const ln = it.mine ? null : it.ownerId ?? null;
@@ -1324,7 +1329,8 @@ export function HoTroHocVienTab() {
               {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
               <button type="button" autoFocus className="link flex min-h-[44px] items-center gap-1.5 appearance-none border-0 bg-transparent p-0 text-[13px] lg:hidden" onClick={() => boChuRoi(dong)}>{t('‹ Công việc')}</button>
               <KhungTaiCho.Provider value><NhanTruongDam.Provider value><BaoSoBuoc.Provider value={baoSoBuoc}><MoViecBuoc.Provider value={moBuoc}>
-                <QuayLaiPanel.Provider value={null}>
+                <ViecCungHv.Provider value={viecCungHv}>
+                <QuayLaiPanel.Provider value={truocVk?.den === chon.key ? { nhan: bacDu(chuTenViec(tenViecDu(truocVk.it))), khoa: truocVk.it.key, onClick: () => { setTruocVk(null); mo(truocVk.it); } } : null}>
                 {/* KC-2 (N88, N126 ⑧⑬): MỌI việc mở CÙNG panel thật (bỏ tóm tắt "Chỉ … hoặc Head làm được") — không quyền thì máy chủ chặn khi lưu, lý do tại nút. */}
                 {/* CV-4 (XM-9): Admin mở thẳng lưới điểm như GV — HV thiếu lên trước, "Đã có điểm · n HV" gập (bỏ panel bảng `PanelLopAdmin`). */}
                 <>
@@ -1344,7 +1350,7 @@ export function HoTroHocVienTab() {
                   </div>
                 </DauViecCongViec.Provider></KhanDongCtx.Provider>
                 </>
-                </QuayLaiPanel.Provider>
+                </QuayLaiPanel.Provider></ViecCungHv.Provider>
               </MoViecBuoc.Provider></BaoSoBuoc.Provider></NhanTruongDam.Provider></KhungTaiCho.Provider>
             </>
           ) : coBaoMat && !riengBl ? baoViecMat : laGv && tab !== 'duyet' && !data?.scopeEmpty ? (

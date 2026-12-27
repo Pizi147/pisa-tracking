@@ -24,6 +24,7 @@ export const viecTuPa = (x: PaDangChay, uid: number | null): WorkItem => ({
   reason: x.tenPa, actionLabel: t('Ghi kết quả PA'), href: duongHoSoHocVien(x.studentId, { caseId: x.caseId, paId: x.paId, viec: 'ghi-ket-qua' }),
   tieuDe: t('Ghi kết quả PA'), ownerId: uid, owner: null, mine: true, due: x.han, statusLabel: t('Chờ kết quả'), contextLabel: x.dot, count: null, paId: x.paId,
   ghiNhanh: false,   // lưới tự quyết từ PA (`ghiNhanhDuoc` + PA Tutor), không từ cờ này
+  ...(x.tenBai ? { tenBai: x.tenBai } : {}),
   ...(x.topic ? { kn: x.topic } : {}),   // PR-45: tab / dòng kỹ năng của khung lô ghi "Writing Task 1" — không rơi về tên HV (hai tab cùng tên)
 });
 const khoaLop = (g: Nhom) => `pdc-lop:${g.khoa}`;

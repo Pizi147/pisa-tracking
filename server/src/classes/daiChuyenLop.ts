@@ -243,7 +243,7 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
     loai: l.trang_thai === 'cho' ? 'sap' : 'da', lenhId: l.id, lopNguon: { id: l.lop_nguon_id, code: l.nguon },
     lopDich: l.lop_dich_id ? { id: l.lop_dich_id, code: l.dich } : null, huong: l.huong, tuan: l.tuan_bat_dau, nguoiRaLenh: l.tu_duyet ? null : l.ra ?? null, tuDuyet: !!l.tu_duyet, ngayRaLenh: l.ngay_ra_lenh, mt0Tuan: l.mt0_tuan ?? null,
     banGiao: phieu ? {   // N273 c1: HV Tạm dừng — mọi hạn dừng (hạn GVCN không hiện)
-      soMon: mons.length, daGhi: daGhi.size, hanGvcn: l.hv_status === 'inactive' ? null : l.han_gvcn ?? null, daXacNhan: !!l.xac_nhan_luc, nguoiXacNhan: l.xn_ten ?? null,
+      soMon: mons.length, daGhi: daGhi.size, mon: mons.map((m) => ({ ngan: tenMonNgan(l.ct, m), xong: daGhi.has(m) })), hanGvcn: l.hv_status === 'inactive' ? null : l.han_gvcn ?? null, daXacNhan: !!l.xac_nhan_luc, nguoiXacNhan: l.xn_ten ?? null,
       ngayXacNhan: l.xac_nhan_luc ?? null, thay: !!l.xac_nhan_thay,
     } : null,
     loi: ra || suaDuoc ? l.loi ?? null : null,   // "Chưa chuyển được: …" chỉ cho người sửa được quyết định

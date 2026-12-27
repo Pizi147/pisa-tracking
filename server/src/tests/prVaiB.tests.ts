@@ -182,17 +182,21 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     assert(so > 0, 'phép kiểm không rỗng: có ít nhất một việc ở Công việc để so');
   });
 
-  check('VAI-b (2) · PHỦ ĐỊNH: giáo viên khác của lớp KHÔNG có việc Xác nhận nguyên nhân của GVBM môn đó ở "Việc của bạn" — nằm ở "việc của người khác" kèm tên', () => {
+  check('VAI-b (2) · PHỦ ĐỊNH: giáo viên khác của lớp KHÔNG có việc Xác nhận nguyên nhân của GVBM môn đó ở "Việc của bạn" — 41c: cũng không ở "việc của người khác"; GVCN thấy kèm tên', () => {
     let so = 0;
     for (const sid of [...emLop('MB FT 101'), ...emLop('MB FOU 12')]) {
       const x = [...viecCua(P.admin, sid).nguoiKhac].find((y) => y.loai === 'nguyen-nhan' && y.nguoi.id);
       if (!x) continue;
       const lop = get(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, sid).class_id;
-      const khac = get(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND user_id != ? AND is_core = 0 AND skill IS NOT NULL LIMIT 1`, lop, x.nguoi.id);
+      const khac = get(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND user_id != ? AND is_core = 0 AND skill IS NOT NULL
+        AND user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND is_core = 1) LIMIT 1`, lop, x.nguoi.id, lop);
       if (!khac) continue;
       const v = viecCua(loadPrincipal(khac.user_id), sid);
       assert(!v.cuaBan.some((y) => y.key === x.key), `GV ${khac.user_id} thấy ${x.key} là việc của mình`);
-      const o = v.nguoiKhac.find((y) => y.key === x.key);
+      assert(v.nguoiKhac.length === 0, `GV bộ môn ${khac.user_id} thấy việc của người khác: ${JSON.stringify(v.nguoiKhac.map((y) => y.key))}`);
+      const cn = get(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND is_core = 1 LIMIT 1`, lop).user_id;
+      if (cn === x.nguoi.id) continue;
+      const o = viecCua(loadPrincipal(cn), sid).nguoiKhac.find((y) => y.key === x.key);
       assert(o && o.nguoi.id === x.nguoi.id && o.nguoi.ten && o.nguoi.ten !== '—', `việc của người khác thiếu ${x.key} hoặc sai tên: ${JSON.stringify(o)}`);
       so++;
     }
@@ -297,7 +301,7 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     assert(st({ ketLuan: 'Đạt Target' }).gt === 'Kết luận: Đạt Target', 'kết luận');
   });
 
-  check('VAI-b (3) · HAI ĐƯỜNG: ô Học thuật = số hàng Case mở của /skill-board (bốn vai); câu tóm tắt nêu việc quá hạn của NGƯỜI KHÁC cho mọi người xem (Q31-8)', () => {
+  check('VAI-b (3) · HAI ĐƯỜNG: ô Học thuật = số hàng Case mở của /skill-board (bốn vai); câu tóm tắt nêu việc quá hạn của NGƯỜI KHÁC cho người thấy việc cả lớp (Q31-8, sửa theo 41c)', () => {
     const vai = [P.mbManager, P.admin, P.coreTeacher, P.w2Teacher];
     let coQuaHan = 0;
     for (const sid of emLop('MB FT 101')) {
@@ -307,8 +311,8 @@ export async function runPrVaiBTests(t: YThucTestKit) {
         const mo = (skillSupportBoard(p, sid, pr.cycle?.id ?? null) as any).rows.reduce((n: number, r: any) => n + r.cases.filter((c: any) => c.status !== 'done').length, 0);
         assert(pr.dauHoSo.o.hocThuat.so === mo, `HV ${sid}: ô Học thuật ${pr.dauHoSo.o.hocThuat.so} ≠ ${mo} Case mở của bảng kỹ năng`);
         const cauNay = JSON.stringify(pr.dauHoSo.tomTat);
-        assert(cauTruoc === null || cauTruoc === cauNay, `HV ${sid}: câu tóm tắt khác theo người xem`);
-        cauTruoc = cauNay;
+        /* 41c: GV bộ môn không nhận việc của người khác nên câu của họ không nêu; GVCN, Head, Quản trị vẫn một câu. */
+        if (p !== P.w2Teacher) { assert(cauTruoc === null || cauTruoc === cauNay, `HV ${sid}: câu tóm tắt khác theo người xem`); cauTruoc = cauNay; }
         const tatCa = [...pr.dauHoSo.viec.cuaBan, ...pr.dauHoSo.viec.nguoiKhac];
         if (tatCa.some((v: any) => v.quaHanNgay !== null && ['ghi-ket-qua', 'nguyen-nhan', 'xac-nhan-pa', 'mini-test'].includes(v.loai))) {
           assert(pr.dauHoSo.tomTat.some((m: any) => m.tone === 'danger' && /quá hạn/.test(m.chu)),`HV ${sid}: có việc quá hạn mà câu không nêu: ${cauNay}`);

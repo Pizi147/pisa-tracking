@@ -20,11 +20,13 @@ export type ViecCoTen = {
   luot?: string | null; attemptNo?: number | null; tuanThi?: string | null; loaiPa?: string | null; /** Case tự tạo / loại PA (việc đã xong). */ ten?: string;
   xuLyId?: number; chonBuoc?: true; conTong?: number; conXong?: number; baiQuaHan?: number; nguoiHoi?: string; /** N167: tên người dùng đặt lại — luôn thắng. */ tenRieng?: string;
   gopHien?: true; con?: readonly unknown[] | null;
+  /** Đợt 50b: tên riêng của bài (lớp có bài tự đặt). */ tenBai?: string;
 };
 
 const MA_TUAN = /\b(W[1-5] [A-Z]{3}(?: \d{4})?)\b/;
 /** Lượt của việc chấm / Case: MT n · Progress · Final · Checkpoint · Test · MT0; không có → null. */
 export function luotViec(it: ViecCoTen): string | null {
+  if (it.tenBai) return it.tenBai;
   const cham = it.group === 'score';
   if (cham && it.kind === 'progress') return 'Progress';
   if (cham && it.kind === 'final') return 'Final';
@@ -143,6 +145,29 @@ export function tenViecDu(it: ViecCoTen, o: { dauMuc?: string | null } = {}): Te
 export const chuTenViec = (x: TenViecDu): string => ghep(x.viec, x.dau) ?? '';
 /** Đủ ba phần thành một chuỗi — `title` khi rê chuột, trình đọc màn hình. */
 export const chuDuTen = (x: TenViecDu): string => ghep(x.viec, x.dau, x.nhat) ?? '';
+
+/** Tên máy đặt ở máy chủ → nhóm việc của danh sách. */
+const NHOM_TEN_MAY: Record<string, string> = { 'Cập nhật KQ thi thật': 'thi_that', 'Chọn bước tiếp': 'buoc_tiep', 'Bổ sung hồ sơ thiếu': 'bo_sung_ho_so', 'Bàn giao': 'ban_giao', 'Bàn giao đổi GV': 'ban_giao',
+  'Vi phạm bị trả lại': 'yt_tra_lai', 'Lần xử lý bị trả lại': 'yt_tra_lai' };
+const VE_PH_MAY = /^(?:|Phối hợp SOS(?: · MT\d+)?|Tình hình học tập|Kết quả (?:Progress|Final) · Chuyển lớp)$/;
+/** Đợt 39f (N496 ⑮): `tieuDe` ở máy chủ ("Trao đổi với PH · Phối hợp SOS · MT2 · {HV}") → chữ trong tin, cùng tên với danh sách. Không phải mẫu của máy (N167, việc tay) → giữ nguyên.
+ *  Không truyền tên đã kín (`tenKin`): "Trao đổi với PH · {HV}" ở đây là việc sau họp. */
+export function tenTin(loai: string, tieuDe: string): string {
+  const [dau, ...sau] = tieuDe.split(' · '), ve = sau.slice(0, -1).join(' · ');
+  if (!sau.length) return tieuDe;
+  const ten = (group: string) => chuDuTen(tenViecDu({ key: '', group, tieuDe: dau, contextLabel: ve }));
+  if (loai === 'van_hanh') return tieuDe.replace(/^(?:GVCN|BPXL) nhận thông tin · /, 'Nhận thông tin · ').replace(/^Trao đổi với PH · kết luận FT · /, 'Trao đổi với PH · Kết luận FT · ');
+  if (loai === 'bao_ph' && dau === 'Trao đổi với PH') return VE_PH_MAY.test(ve) ? `${ten(ve ? 'bao_ph_yt' : 'phoi_hop_tvv')} · ${sau.at(-1)}` : tieuDe;
+  return NHOM_TEN_MAY[dau] ? [ten(NHOM_TEN_MAY[dau]), ...sau].join(' · ') : tieuDe;
+}
+/** Tin về một dòng danh sách: tên của dòng · kỹ năng (danh sách để ở cột riêng) · HV hoặc lớp. */
+export function tenTinDong(it: ViecCoTen & { studentId?: number | null; luotNhan?: string }): string {
+  if (it.group === 'mgmt' && !it.tenRieng) return tenTin('van_hanh', it.tieuDe);
+  const [dau, mon] = it.tieuDe.split(' · '), hv = it.studentId ? it.studentName : it.classCode;
+  const kyNang = it.tenRieng ? null : it.group === 'score' ? /^Nhập điểm (.+)$/.exec(dau)?.[1] : (CASE_VIEC[it.group] || it.group === 'nhan_case') && mon !== hv && !/^MT\d/.test(mon ?? '') ? mon : null;
+  const ten = tenViecDu(it);
+  return ghep(chuDuTen(it.luotNhan?.includes(', ') ? { ...ten, dau: it.luotNhan } : ten), kyNang, hv) ?? it.tieuDe;
+}
 
 /** Dòng Đang theo dõi (`GET /my-work/theo-doi`): `tuyen` = dòng một tuyến; `khungTuyen` = việc chính máy tạo của tuyến người xem không mở được. */
 export type DongCoTen = { loai: string; tieuDe: string; studentName?: string | null; classCode?: string | null; tuyen?: { loai: string } | null; khungTuyen?: string; lopCu?: readonly string[]; tuLop?: string | null; viec?: ViecCoTen };

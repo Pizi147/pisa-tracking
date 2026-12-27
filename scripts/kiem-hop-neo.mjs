@@ -6,6 +6,8 @@ const s = fs.readFileSync(f, 'utf8');
 const loi = [];
 if (/const cao = hop\.current\?\.scrollHeight/.test(s)) loi.push('cao hộp đo thẳng bằng scrollHeight (gồm mũi) — vòng lặp vị trí ↔ cao');
 if (!/offsetHeight/.test(s)) loi.push('thiếu đo offsetHeight khi hộp chưa bị kẹp maxHeight');
+// Đợt 50b: đang kẹp thì `scrollHeight` thiếu 2 px viền — chỗ trống hụt đúng 1–2 px thì kẹp / thả luân phiên, sập trang (Quản trị › Mốc Test của BE, màn cao 899–902).
+if (!/scrollHeight \+ h\.offsetHeight - h\.clientHeight/.test(s)) loi.push('cao hộp đang kẹp maxHeight không cộng viền — lặp vô tận khi hụt 1–2 px');
 // Đổi vai tại dòng tài khoản cuối bảng sập trang 26/11: `useLayoutEffect(datViTri)` (không deps) + `setViTri(v => …)` — còn cập nhật treo ở làn thấp
 // (ResizeObserver / cuộn) thì React tính lại từ trạng thái cũ, hàm luôn trả object mới → vẽ lại → effect lại đặt → lặp vô tận. So với vị trí ĐÃ VẼ.
 if (/setViTri\(\s*\(/.test(s)) loi.push('setViTri dạng hàm trong effect chạy mỗi lần vẽ — lặp vô tận khi còn cập nhật treo; so với viTriDang rồi đặt giá trị thẳng');

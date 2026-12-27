@@ -290,7 +290,7 @@ export const VAI_KHAC_TVV: ViecVaiKhac[] = [
 /* ---------------------------------------------------------------- Màn dùng chung TVV / CX */
 
 const THI_THAT_CX: MucHd = { id: 'cx-hv-thi-that', viec: 'thi-that', ten: 'Ghi kết quả thi thật', buoc: ['Đầu hồ sơ: <b>⋯ › Kết quả thi thật</b> (lộ trình FT hoặc KET / PET).', 'Gõ <b>Ngày thi</b>, điểm L R W S, bấm <b>Lưu điểm</b>; HV không thi: tích <b>Không thi</b> cạnh Ngày thi, bấm <b>Lưu</b>.', 'Có kết quả: <b>Bước tiếp</b> ngay trong cùng panel — việc của Head hoặc TVV; CX chọn thay được.'] };
-const THI_THAT_TVV: MucHd = { id: 'tvv-hv-thi-that', viec: 'thi-that', ten: 'Cập nhật kết quả thi thật', buoc: ['Đầu hồ sơ: <b>⋯ › Kết quả thi thật</b> (lộ trình FT hoặc KET / PET), hoặc <b>Cập nhật kết quả thi thật ›</b> ở khối <b>Cần chú ý</b>.', 'Gõ <b>Ngày thi</b>, điểm L R W S, bấm <b>Lưu điểm</b>; HV không thi: tích <b>Không thi</b> cạnh Ngày thi, bấm <b>Lưu</b>.', 'Có kết quả: <b>Bước tiếp</b> ngay trong cùng panel (Lộ trình mới · Học tiếp · Kết thúc).'] };
+const THI_THAT_TVV: MucHd = { id: 'tvv-hv-thi-that', viec: 'thi-that', ten: 'Cập nhật kết quả thi thật', buoc: ['Đầu hồ sơ: <b>⋯ › Kết quả thi thật</b> (lộ trình FT hoặc KET / PET), hoặc dòng <b>Nhập KQ</b> thi thật ở khối <b>Công việc</b>.', 'Gõ <b>Ngày thi</b>, điểm L R W S, bấm <b>Lưu điểm</b>; HV không thi: tích <b>Không thi</b> cạnh Ngày thi, bấm <b>Lưu</b>.', 'Có kết quả: <b>Bước tiếp</b> ngay trong cùng panel (Lộ trình mới · Học tiếp · Kết thúc).'] };
 
 /** Phần CHỈ của TVV (CX không có): mảng literal được gõ theo kiểu đích — spread `cx ? [] : […]` làm chuỗi thành `string`. */
 /* ponytail: hai hàm chỉ để TypeScript gõ literal theo `ManHd` / `MucHd` (spread `cx ? [] : […]` làm chuỗi thành `string`); gộp khi vai thứ ba dùng chung. */
@@ -306,7 +306,7 @@ export const manHoSoHv = (cx = false): ManHd => ({
     { id: 'tvv-hv-nut', ten: 'Nút trên đầu hồ sơ', buoc: cx
       ? ['<b>⋯</b>: <b>Sửa thông tin</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Kết quả thi thật</b> · <b>Lịch sử</b>; HV đang Tạm dừng: <b>Quay lại học</b>.', 'CX sửa được việc TVV: đổi Lộ trình đang học, Môn học, chọn Bước tiếp.']
       : ['<b>⋯</b>: <b>Sửa thông tin</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Kết quả thi thật</b> · <b>Lịch sử</b>; HV tạm dừng: <b>Quay lại học</b>.',
-        'Khối <b>Cần chú ý</b> đầu hồ sơ: bấm dòng mở panel ngay tại hồ sơ.',
+        'Khối <b>Công việc</b> đầu hồ sơ: bấm dòng mở panel ngay tại hồ sơ.',
         '<b>+ Task</b> đầu hồ sơ: <b>Hỏi tình hình học tập</b> — gửi GVCN của HV.'] },
     cx ? THI_THAT_CX : THI_THAT_TVV,
     { id: 'tvv-hv-tab', ten: 'Hai tab', buoc: ['<b>Học thuật</b>: điểm, Case, PA, <b>Lớp đã học</b> — chỉ xem.',

@@ -345,7 +345,8 @@ export type DaiHocVien = {
   lenhId: number; lopNguon: { id: number; code: string }; lopDich: { id: number; code: string } | null; huong: string; tuan: string;
   nguoiRaLenh: string | null; ngayRaLenh: string; /** N334: web tự ra vì Head quá hạn trả lời — không có người ra lệnh. */ tuDuyet?: boolean;
   /** N355: tuần của lượt MT0 đang có — quyết định lên FT chưa tới tuần chuyển. */ mt0Tuan?: string | null;
-  banGiao: { soMon: number; daGhi: number; hanGvcn: string | null; daXacNhan: boolean; nguoiXacNhan: string | null; ngayXacNhan: string | null; thay: boolean } | null;
+  /** `mon` (41c): từng kỹ năng của phiếu, `xong` = đã có câu bàn giao hoặc cùng GV ở lớp mới. */
+  banGiao: { soMon: number; daGhi: number; mon: { ngan: string; xong: boolean }[]; hanGvcn: string | null; daXacNhan: boolean; nguoiXacNhan: string | null; ngayXacNhan: string | null; thay: boolean } | null;
   loi: string | null;
   /** Nút theo vai: bàn giao (GVCN / Quản lý thay) · bàn giao môn (GVBM) · huỷ quyết định (Quản lý, lệnh còn chờ — kể cả chưa chuyển được) · đọc bàn giao (đã xác nhận / đã chuyển). */
   nut: ('ban-giao' | 'ban-giao-mon' | 'huy-lenh' | 'doc-ban-giao' | 'hoan-tac-chuyen')[];

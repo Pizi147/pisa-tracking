@@ -377,7 +377,8 @@ async function congViecMotLuot(t: YThucTestKit) {
       ['/my-work/da-xong?q=ng', { GVCN: 14 }],
     ],
     '5a-3 · Học viên theo vai': [['/hoc-vien-lop/theo-vai', { TVV: 13, CX: 13 }], ['/hoc-vien-lop/theo-vai?theoTrang=1', { TVV: 14, CX: 14 }]],
-    '5a-4 · Việc của một lớp': [[`/classes/${lop}/viec-theo-em`, { QL: 18, QT: 18, GV: 15, GVCN: 15, CX: 7 }], [`/classes/${lop}/viec-theo-em?chi=toi`, { QL: 18, GVCN: 15, CX: 7 }]],
+    /* Đợt 41c: GVCN (GV ở đây cũng chủ nhiệm lớp này) thấy việc cả lớp như QL + một lượt tính lại quyền làm thay; CX có việc của lớp (trước không dựng): ba lô `nhomLop` ở `myWork`, trước lô là 27. */
+    '5a-4 · Việc của một lớp': [[`/classes/${lop}/viec-theo-em`, { QL: 18, QT: 18, GV: 19, GVCN: 19, CX: 13 }], [`/classes/${lop}/viec-theo-em?chi=toi`, { QL: 18, GVCN: 19, CX: 13 }]],
   };
   const k = await moKhungGhiGop(t, 'dot28b1-5a');
   const thang = { ...k.moi, c: k.moi.tep };

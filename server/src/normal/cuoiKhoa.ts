@@ -41,7 +41,7 @@ import { phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
-import { allProgrammes, evaluateRegular, maCtCuaLuot, nguongDatLop, tenBaiLop } from './regular.ts';
+import { allProgrammes, evaluateRegular, kemTenBai, maCtCuaLuot, nguongDatLop, tenBaiLop, tenBaiTu } from './regular.ts';
 import { tuanFinalCuaKhoa } from '../fasttrack/mt0.ts';
 import { KHONG_DAT_KHI_DAT, emDaSangFt, huyCaseKyVongKhongCon, kiemDongKyVong, viecPhKetLuanFt, luuYGiuCaseKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
 
@@ -145,13 +145,13 @@ export function chuCuoiKhoaLo(classId: number, sids: readonly number[],
           AND ${LUOT_LO_TRINH_CUOI_SQL('a')} ORDER BY a.id`,   // lỗi chủ SP 28/10: Cuối khoá của lộ trình hiện tại
     ).all(classId, ...lo) as any[]) luot.set(r.student_id, r.id);
   });
-  const t = tyLeTongLo([...luot.values()]);
+  const t = tyLeTongLo([...luot.values()]), ten = kemTenBai(classId, 'final', null);
   for (const [sid, id] of luot) {
     const x = t.get(id);
     if (!x) continue;
     const h = chuHopKetLuan({
       ct: x.ct, tyLe: x.tyLe, scored: x.scored, required: x.required, mon: x.mon,
-      goiY: goiYCuoiKhoa({ ct: x.ct, tyLe: x.tyLe, monTruot: x.monTruot, nguong: x.nguong, moc: x.mocNguong }), quyetDinh: null, ketLuanFt: null,
+      goiY: goiYCuoiKhoa({ ct: x.ct, tyLe: x.tyLe, monTruot: x.monTruot, nguong: x.nguong, moc: x.mocNguong }), quyetDinh: null, ketLuanFt: null, ...ten,
     });
     out.set(sid, h.phu ? `${h.chinh} (${h.phu})` : h.chinh);
     giuDiem?.set(sid, {
@@ -165,6 +165,7 @@ export function chuCuoiKhoaLo(classId: number, sids: readonly number[],
 }
 
 export type EmCuoiKhoa = {
+  /** Đợt 50b: tên riêng của bài cuối. */ tenBai?: string;
   attemptId: number | null; tyLe: number | null; scored: number; required: number; monTruot: string[];
   /** SV-LOP (R3a): bài Final đủ điểm mọi môn + ngưỡng đạt của lớp — `danhGiaDauRa`. */
   du: boolean; nguong: number | null;
@@ -223,13 +224,14 @@ export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o
   const tuanFinalLop = o.tuanFinal !== undefined ? o.tuanFinal : [...tyLe.values()].some((t) => t.monTruot.length) ? tuanFinalCuaLop(classId) : null;   // chỉ bổ trợ khi lên FT cần
   const dinhKem = new Map<number, any>();
   for (const r of dinhKemCuaLop(classId)) dinhKem.set(r.student_id, r);
+  const ten = kemTenBai(classId, 'final', null);
   for (const [sid, attemptId] of luotCuaEm) {
     const t = attemptId ? tyLe.get(attemptId) : undefined;
     out.set(sid, {
       attemptId, tyLe: t?.tyLe ?? null, scored: t?.scored ?? 0, required: t?.required ?? 0, monTruot: t?.monTruot ?? [], mon: t?.mon ?? [],
       du: t?.du ?? false, nguong: t?.nguong ?? null,
       goiY: t ? goiYCuaLuot(t, tuanFinalLop) : null,
-      ...ketLuanCuaDong(dinhKem.get(sid)),
+      ...ketLuanCuaDong(dinhKem.get(sid)), ...ten,
     });
   }
   return out;
@@ -457,9 +459,9 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
     ).all(...lo) as any[]) daCoMt.add(`${r.student_id}:${String(r.nhom).slice(3)}`);
   });
   const lopDich = [...new Set(dongs.map((x) => x.toClassId))];
-  const khaiGiang = new Map<number, string | null>();
-  theoLo(lopDich, (lo, ph) => {
-    for (const r of conn.prepare(`SELECT c.id, rp.week_start FROM classes c LEFT JOIN report_periods rp ON rp.id = c.start_period_id WHERE c.id IN (${ph})`).all(...lo) as any[]) khaiGiang.set(r.id, r.week_start ?? null);
+  const khaiGiang = new Map<number, string | null>(), baiLop = new Map<number, string | null>();   // Đợt 50b: tên riêng của bài cuối đọc chung câu này
+  theoLo([...new Set([...lopDich, ...dongs.map((x) => x.fromClassId)])], (lo, ph) => {
+    for (const r of conn.prepare(`SELECT c.id, c.bai_test, rp.week_start FROM classes c LEFT JOIN report_periods rp ON rp.id = c.start_period_id WHERE c.id IN (${ph})`).all(...lo) as any[]) { khaiGiang.set(r.id, r.week_start ?? null); baiLop.set(r.id, r.bai_test ?? null); }
   });
   const chuNhiem = new Map<number, number[]>();
   theoLo(lopDich, (lo, ph) => {
@@ -477,13 +479,13 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
   };
   const tuanFinal = tuanFinalCuaKhoa(dongs.flatMap((x) => (x.b.buoiMon ? [x.cycFinal] : [])));
   const homNay = demoToday();
-  type O = { x: DongBoTroFinal; soBuoi: number; moTa: string; mon: string; skill: string; category: string; batDau: string; lich: { ngayMiniTest: string; hanMiniTest: string }; phanTram: number };
+  type O = { x: DongBoTroFinal; soBuoi: number; moTa: string; mon: string; skill: string; category: string; batDau: string; lich: { ngayMiniTest: string; hanMiniTest: string }; phanTram: number; ten: string };
   const o: O[] = [];
   const mtRows: unknown[][] = [], nhatKy: unknown[][] = [], thongBao: unknown[][] = [];
   const emCoBoTro: number[] = [];
   for (const x of dongs) {
     if (daCoMt.has(`${x.sid}:${x.luot.id}`)) continue;
-    const b = x.b, phanTram = Math.round(x.tyLe * 100);
+    const b = x.b, phanTram = Math.round(x.tyLe * 100), ten = tenBaiTu(baiLop.get(x.fromClassId), 'final', null) ?? 'Final Test';
     const monDay = mondayOf(x.ngay) === x.ngay ? x.ngay : mondayOf(addDays(x.ngay, 7));
     const sauFinal = b.buoiMon ? addDays(mondayOf(tuanFinal.get(x.cycFinal)?.cuoi ?? x.ngay), 7) : null;
     const batDau = sauFinal ? (sauFinal > homNay ? sauFinal : homNay)
@@ -494,12 +496,12 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
       const moTa = sauFinal ? `Bổ trợ miễn phí · ${soBuoi} buổi · trong tuần ${tuanLich(mondayOf(batDau), homNay)}. Tuần này đã đủ ${b.soBuoi} buổi.`
         : CHU_BO_TRO(b.soBuoi, b.soTuan, b.theoMon ? chuMonTruot(x.ct, b.mon) : null);
       const skill = kyNangLopDich(mon, x.toFt);
-      o.push({ x, soBuoi, moTa, mon, skill, category: categoryOf(skill) ?? skill, batDau, lich, phanTram });
+      o.push({ x, soBuoi, moTa, mon, skill, category: categoryOf(skill) ?? skill, batDau, lich, phanTram, ten });
     }
     mtRows.push([x.sid, x.cycleId, x.luot.id, `mt:${x.luot.id}`, b.soBuoi, lich.ngayMiniTest, lich.hanMiniTest, sauFinal ? 1 : 0]);
-    nhatKy.push([x.sid, x.cycleId, 'intervention', x.ngay, `Final Test ${phanTram}% — bổ trợ miễn phí ${b.soBuoi} buổi · Mini Test hạn ${ngay(lich.hanMiniTest, x.ngay)}`, p.userId, nowIso(), `bo-tro-final:${x.sid}:${x.luot.id}`]);
+    nhatKy.push([x.sid, x.cycleId, 'intervention', x.ngay, `${ten} ${phanTram}% — bổ trợ miễn phí ${b.soBuoi} buổi · Mini Test hạn ${ngay(lich.hanMiniTest, x.ngay)}`, p.userId, nowIso(), `bo-tro-final:${x.sid}:${x.luot.id}`]);
     if (!sauFinal) for (const g of chuNhiem.get(x.toClassId) ?? []) {   // N335: bộ lên FT xong trước khi HV sang, không "Mang theo"
-      thongBao.push([g, 'bo_tro_mien_phi', 'Mang theo PA Bổ trợ miễn phí', `Final Test ${phanTram}% — Mini Test hạn ${ngay(lich.hanMiniTest, x.ngay)}.`, 'student', x.sid, `bo-tro-mien-phi:${x.luot.id}:${g}`, nowIso(), null]);
+      thongBao.push([g, 'bo_tro_mien_phi', 'Mang theo PA Bổ trợ miễn phí', `${ten} ${phanTram}% — Mini Test hạn ${ngay(lich.hanMiniTest, x.ngay)}.`, 'student', x.sid, `bo-tro-mien-phi:${x.luot.id}:${g}`, nowIso(), null]);
     }
     emCoBoTro.push(x.sid);
   }
@@ -522,7 +524,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
   theoLo(caseMoi, (lo) => {
     /* `attempt_id` NULL: quyền xem/ghi Case theo LỚP ĐANG HỌC của em (không theo lớp cũ của bài Cuối khoá); bài gốc ở mốc `opened` + `mini_test.tu_attempt_id`. */
     const rows = lo.map((y) => [null, y.x.sid, y.x.cycleId, y.skill, y.category, y.x.ngay, khoaCua(y),
-      `Final Test ${kyHieuLop(y.x.ct, null) ?? y.x.ct} · ${tenMon(y.x.ct, y.mon)} không đạt`, coSan.get(khoaCua(y))?.id ?? null, nguoiPhuTrach(y.x.ownerClassId, y.category), nowIso(), 'chuyen_cap', 'in_progress']);
+      `${y.ten} ${kyHieuLop(y.x.ct, null) ?? y.x.ct} · ${tenMon(y.x.ct, y.mon)} không đạt`, coSan.get(khoaCua(y))?.id ?? null, nguoiPhuTrach(y.x.ownerClassId, y.category), nowIso(), 'chuyen_cap', 'in_progress']);
     for (const r of conn.prepare(
       `INSERT INTO sos_cases (attempt_id, student_id, cycle_id, topic, category, detected_at, dedup_key, title, previous_case_id, owner_user_id, created_at, origin_kind, status)
        VALUES ${rows.map(() => `(${Array(COT_CASE).fill('?').join(',')})`).join(',')} RETURNING id, dedup_key`,
@@ -536,7 +538,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
     const laMoi = caseMoi.includes(y);
     /* Case Giữa khoá đi theo em nhận PA mới: lịch sử Case vẫn có mốc Cuối khoá (PR-S5F-a) — `repeat` = trượt lại ở bài sau. */
     if (!daMo.has(khoa)) {
-      mocRows.push([caseId, laMoi ? 'opened' : 'repeat', y.x.luot.id, y.x.luot.attemptNo, y.x.ngay, `Final Test ${y.phanTram}% — bổ trợ miễn phí`, p.userId, nowIso(), `cuoi-khoa:${y.x.luot.id}:${caseId}`]);
+      mocRows.push([caseId, laMoi ? 'opened' : 'repeat', y.x.luot.id, y.x.luot.attemptNo, y.x.ngay, `${y.ten} ${y.phanTram}% — bổ trợ miễn phí`, p.userId, nowIso(), `cuoi-khoa:${y.x.luot.id}:${caseId}`]);
       if (!laMoi) canDongBo.push(caseId);
       daMo.add(khoa);
       if (y.x.daSangFt) canGiu.push({ caseId, nguoiCu: nguoiPhuTrach(y.x.ownerClassId, y.category) ?? dayCua(y), han: y.lich.hanMiniTest, ngay: y.x.ngay });
@@ -547,7 +549,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
       daBaoDay.add(`${y.x.luot.id}:${nguoiDay}`);
       /* PTA 22/12: lớp nhiều GV — tin của bộ lên FT nêu đúng kỹ năng người đó dạy và mở thẳng Case có PA của họ. */
       const mon = y.x.b.buoiMon ? ` · ${chuMonTruot(y.x.ct, o.filter((z) => z.x === y.x && dayCua(z) === nguoiDay).map((z) => z.mon))} · ` : ' — ';
-      thongBao.push([nguoiDay, 'bo_tro_mien_phi', 'Bạn dạy PA Bổ trợ miễn phí', `Final Test ${y.phanTram}%${mon}bạn ghi kết quả từng kỳ và Mini Test (hạn ${ngay(y.lich.hanMiniTest, y.x.ngay)}).`,
+      thongBao.push([nguoiDay, 'bo_tro_mien_phi', 'Bạn dạy PA Bổ trợ miễn phí', `${y.ten} ${y.phanTram}%${mon}bạn ghi kết quả từng kỳ và Mini Test (hạn ${ngay(y.lich.hanMiniTest, y.x.ngay)}).`,
         'student', y.x.sid, `bo-tro-mien-phi:${y.x.luot.id}:day:${nguoiDay}`, nowIso(), y.x.b.buoiMon ? duongHoSoHocVien(y.x.sid, { caseId }) : null]);
     }
     paRows.push({

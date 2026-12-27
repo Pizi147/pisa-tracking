@@ -258,7 +258,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
     <HanNgan.Provider value>{/* PTA rà #3047: Ý thức dd/mm/yy như Công việc — cả Tuyến bung trong dòng. */}
     <section ref={dauRef} className="hs-yt scroll-mt-24" aria-label={t('Ý thức & Phối hợp')}>
       <div className="hs-yt-tab vp4-thanh"><TabNho value={phan} onChange={setPhan}
-        muc={[{ key: 'vi-pham', nhan: t('Vi phạm'), ...soTab(soVp, badgeCho(soVp, [can.length ? { han: d.han ?? d.hanXem } : null, ...hanTom(cho.map((x) => x.tom))], homNay)) },
+        muc={[{ key: 'vi-pham', nhan: t('Vi phạm'), ...soTab(can.length, badgeCho(can.length, [{ han: d.han ?? d.hanXem }], homNay)) },   // 41c: chỉ đếm tầng Cần xử lý
           { key: 'tinh-hinh', nhan: t('Tình hình học tập'), ngan: t('Tình hình'), ...soTab(soTh, badgeCho(soTh, hanTom([...dongTh.map((x) => x.tom), ...(coord.data?.rows ?? []).filter((r) => !r.summary.complete).map((r) => coord.data?.chuoiTuyen?.[r.attemptId])]), homNay)) }]} />
         {phan === 'vi-pham' && <span className="ml-auto flex items-center gap-3">
           {d.khai?.cho && <span className="text-[13px] text-dim">{t('chờ Head duyệt')}</span>}

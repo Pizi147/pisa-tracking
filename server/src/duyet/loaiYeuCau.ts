@@ -50,6 +50,7 @@ import { THE_CHET_SQL, chanDuaVeCho, chayBuocBiBo, dongCuaThe, dongTheoThe, duye
 import { apDungDeNghiBo, chayLaiSauDung, huyQuyetDinhBo, phuDungCua } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 
 /**
  * PR-YT4 — vì sao em cần Báo QL (null = không): bắt buộc quá hạn · đã duyệt chưa thực hiện quá 5 ngày. Chủ SP 06/11: vi phạm Mới quá 5 ngày chưa xem
@@ -235,8 +236,8 @@ const ngay = (iso: string | null | undefined, ngu: NguCanhThe) => shortDate(iso 
 const nguoiXin = (yc: YeuCauRow, ngu: NguCanhThe) => (yc.nguoi_xin == null ? 'Hệ thống' : ngu.nguoi.get(yc.nguoi_xin) ?? 'Giáo viên');
 /** Dòng Chờ duyệt (mockup v24 H1): chip LOẠI PA "Kèm 1-1" / "Bổ trợ" trước chip đợt — chỉ hai loại có người dạy / buổi riêng, loại khác chỉ chip đợt. */
 const nhanPaDong = (kind: string | null | undefined) => (kind === 'tutor' ? 'Kèm 1-1' : kind === 'bo_tro' || kind === 'bo_tro_mien_phi' ? 'Bổ trợ' : null);
-const phuPa = (kind: string | null | undefined, x: { attempt_kind: string | null; attempt_no: number | null } | undefined) =>
-  [nhanPaDong(kind), x ? nhanDotNgan(x.attempt_kind, x.attempt_no) : null].filter(Boolean).join(' · ') || null;
+const phuPa = (kind: string | null | undefined, x: { attempt_kind: string | null; attempt_no: number | null; lop_bai?: number | null } | undefined) =>
+  [nhanPaDong(kind), x ? tenBaiLop(x.lop_bai, x.attempt_kind, x.attempt_no) ?? nhanDotNgan(x.attempt_kind, x.attempt_no) : null].filter(Boolean).join(' · ') || null;
 
 /** N469: kỳ Kết quả của PA bắt đầu hôm nay; 2 tuần giữ chữ cũ. */
 const chuSoTuan = (n: number) => (n === 2 ? 'hai' : n);
@@ -280,7 +281,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       sau: (yc) => apDungDoiPa(yc, 'tra'),
     },
     nap: (conn, ds) => napTheoDoiTuong(conn, ds,
-      `SELECT iv.id, iv.kind, iv.case_id, iv.description, iv.so_buoi, sc.topic, sc.category, a.attempt_no, a.kind AS attempt_kind, COALESCE(u.full_name, iv.performer_name) AS nguoi_day
+      `SELECT iv.id, iv.kind, iv.case_id, iv.description, iv.so_buoi, sc.topic, sc.category, a.attempt_no, a.kind AS attempt_kind, a.class_id AS lop_bai, COALESCE(u.full_name, iv.performer_name) AS nguoi_day
          FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
          LEFT JOIN users u ON u.id = iv.performer_user_id
         WHERE iv.id IN (?)`),
@@ -349,7 +350,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     moTa: (yc, ngu) => {
       const x = ngu.them.get(yc.id);
       const kn = x ? tenMonNgan(x.ct ?? null, x.skill) : 'kỹ năng';   // MH2: G+V / P / Tổng hợp theo chương trình lớp
-      const dot = x ? nhanDotNgan(x.kind, x.attempt_no) : null;
+      const dot = x ? tenBaiLop(x.class_id, x.kind, x.attempt_no) ?? nhanDotNgan(x.kind, x.attempt_no) : null;
       return {
         /* PR-MT (K4-04): thẻ Mock nói đủ trong một dòng — `Dời L · MT1 · lần 2 · Duyệt = L thi W1 OCT` (chuTheDoiLan2). */
         tieuDe: x?.kind === 'mock'
@@ -874,7 +875,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     nap: (conn, ds) => {
       const ids = ds.map((y) => y.id);
       return new Map((conn.prepare(
-        `SELECT y.id, GROUP_CONCAT(sc.topic) AS mon, MIN(sc.id) AS case_id, MIN(COALESCE(u.full_name, iv.performer_name)) AS nguoi_day, MIN(cy.programme_code) AS ct
+        `SELECT y.id, GROUP_CONCAT(sc.topic) AS mon, MIN(sc.id) AS case_id, MIN(COALESCE(u.full_name, iv.performer_name)) AS nguoi_day, MIN(cy.programme_code) AS ct, MIN((SELECT a.class_id FROM assessment_attempts a WHERE a.id = sc.attempt_id)) AS lop_bai
            FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.nhom_bo_tro = json_extract(y.du_lieu, '$.nhom') AND iv.kind = 'bo_tro' AND iv.status != 'cancelled'
            JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN users u ON u.id = iv.performer_user_id LEFT JOIN learning_cycles cy ON cy.id = sc.cycle_id
           WHERE y.id IN (${ids.map(() => '?').join(',')}) GROUP BY y.id`).all(...ids) as any[]).map((r) => [r.id as number, r]));
@@ -886,7 +887,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const ten = mon.map((m) => tenMonNgan(x?.ct ?? null, m)).join(', ');
       return {
         tieuDe: `Kế hoạch bổ trợ${ten ? ` · ${ten}` : ''}`,
-        phu: 'Progress Test',
+        phu: tenBaiLop(x?.lop_bai, 'progress', null) ?? 'Progress Test',
         dong: [
           `Người dạy bổ trợ: ${x?.nguoi_day ?? 'chưa chọn'}${mon[0] ? ` · ${moTaBoTro(x?.ct ?? null, mon[0])}` : ''}`,
           `Nội dung yếu: ${d.noiDungYeu ?? ''}`,
@@ -944,13 +945,13 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       lyDo: 'Bài đã có điểm đủ, đã huỷ hoặc HV vào Lưu trữ',
     },
     nap: (conn, ds) => napNguoiNhac(conn, ds, napTheoDoiTuong(conn, ds,
-      `SELECT a.id, s.full_name, rp.week_start FROM assessment_attempts a JOIN students s ON s.id = a.student_id LEFT JOIN report_periods rp ON rp.id = a.planned_period_id WHERE a.id IN (?)`)),
+      `SELECT a.id, a.class_id, s.full_name, rp.week_start FROM assessment_attempts a JOIN students s ON s.id = a.student_id LEFT JOIN report_periods rp ON rp.id = a.planned_period_id WHERE a.id IN (?)`)),
     moTa: (yc, ngu) => {
-      const x = ngu.them.get(yc.id);
+      const x = ngu.them.get(yc.id), ten = tenBaiLop(x?.class_id, 'final', null) ?? 'Final Test';
       return {
-        tieuDe: 'Final Test dời quá tuần Final Test',
+        tieuDe: `${ten} dời quá tuần ${ten}`,
         phu: x?.full_name ?? null,
-        dong: [`Bài Final Test bị dời tới ${x?.week_start ? tuanLich(x.week_start, ngu.homNay) : 'tuần sau'} — sau tuần Final Test của lớp.`],
+        dong: [`Bài ${ten} bị dời tới ${x?.week_start ? tuanLich(x.week_start, ngu.homNay) : 'tuần sau'} — sau tuần ${ten} của lớp.`],
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id) : undefined,
         duLieu: { tenGv: x?.ten_gv ?? null },
       };
@@ -1099,7 +1100,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     },
     quet: (conn, homNay) => quetGiuPaGv(conn, homNay),
     nap: (conn, ds) => napTheoDoiTuong(conn, ds,
-      `SELECT q.id, q.kind, q.description, q.case_id, sc.topic, a.attempt_no, a.kind AS attempt_kind,
+      `SELECT q.id, q.kind, q.description, q.case_id, sc.topic, a.attempt_no, a.kind AS attempt_kind, a.class_id AS lop_bai,
               (SELECT g.description FROM case_interventions g WHERE g.id = json_extract(y.du_lieu, '$.paGv[0]')) AS mo_ta_gv,
               (SELECT COALESCE(u.full_name, g.performer_name) FROM case_interventions g LEFT JOIN users u ON u.id = g.performer_user_id
                  WHERE g.id = json_extract(y.du_lieu, '$.paGv[0]')) AS nguoi_gv
@@ -1273,7 +1274,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     nap: (conn, ds) => {
       const ids = ds.map((y) => y.id);
       return new Map((conn.prepare(
-        `SELECT y.id, iv.kind, iv.description, iv.case_id, sc.topic, a.attempt_no, a.kind AS attempt_kind, fu.outcome, fu.note, fu.observed_on
+        `SELECT y.id, iv.kind, iv.description, iv.case_id, sc.topic, a.attempt_no, a.kind AS attempt_kind, a.class_id AS lop_bai, fu.outcome, fu.note, fu.observed_on
            FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.id = y.doi_tuong_id JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
            LEFT JOIN case_followups fu ON fu.id = COALESCE(json_extract(y.du_lieu, '$.followupId'), (SELECT MAX(f.id) FROM case_followups f WHERE f.intervention_id = iv.id))
           WHERE y.id IN (${ids.map(() => '?').join(',')})`).all(...ids) as any[]).map((r) => [r.id as number, r]));

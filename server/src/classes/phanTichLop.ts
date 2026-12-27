@@ -22,7 +22,7 @@ import { diemTuEval } from '../worklist/diemDong.ts';
 import { loi } from '../util.ts';
 import { entryBandsOf, kyVongCuaLuot, loadBundle } from '../fasttrack/attempts.ts';
 import { evaluateAttempt } from '../fasttrack/scoring.ts';
-import { evaluateRegular, nguongDatLop, programmeByCode, cotBaiLop, tenBaiLop, type ProgrammeInfo } from '../normal/regular.ts';
+import { evaluateRegular, nguongDatLop, programmeByCode, ctTheoLop, COT_CT_LOP, cotBaiLop, tenBaiLop, type ProgrammeInfo } from '../normal/regular.ts';
 
 export type OPhanTich = { dat: number; tong: number };
 export type PhanTichLop = {
@@ -67,8 +67,8 @@ export function napBaiLop(classIds: readonly number[], diemDot?: DiemDot): BaiLo
   const hvCua = new Map<number, any[]>();
   const ketThuc: number[] = [];
   for (const l of lo(classIds)) {
-    for (const r of conn.prepare(`SELECT id, programme_code, status FROM classes WHERE id IN (${cho(l.length)})`).all(...l) as any[]) {
-      progCua.set(r.id, programmeByCode(r.programme_code));
+    for (const r of conn.prepare(`SELECT id, ${COT_CT_LOP}, status FROM classes WHERE id IN (${cho(l.length)})`).all(...l) as any[]) {
+      progCua.set(r.id, ctTheoLop(programmeByCode(r.programme_code), r));
       if (r.status === 'finished') ketThuc.push(r.id);
     }
     for (const r of conn.prepare(

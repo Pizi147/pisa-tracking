@@ -121,7 +121,7 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     doiKhoa('cham', it.key, null, nhan);
     const [m] = tinMan(nhan, 'ghi-de:');
     const mt = [...new Set(all('SELECT DISTINCT a.attempt_no AS n FROM assessment_attempts a WHERE a.id = ?', it.attemptId).map((r) => `MT${r.n}`))];
-    assert(m.title.startsWith(`Việc mới · ${it.tieuDe} · `) && mt.every((x) => m.title.includes(x)) && m.title.includes(it.contextLabel) && m.title.endsWith(maLop(it.classId)), m.title);
+    assert(m.title.startsWith('Việc mới · Chấm Test · ') && m.title.includes(` · ${it.phu} · `) && mt.every((x) => m.title.includes(x)) && m.title.includes(it.contextLabel) && m.title.endsWith(maLop(it.classId)), m.title);
     assert(m.han === it.due, `hạn ${m.han}, việc ${it.due}`);
     const c = chuDong([{ ...m, ten_boi: 'Lan' }]);
     assert(!/Việc được giao|Việc mới/.test(c) && c.includes('giao bạn') && /hạn/.test(c), c);
@@ -193,7 +193,7 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     const k = ketThucCoViec('Người Thử L'), [a, b] = k.con;
     doc(TVV, `gv:van_hanh:${a.id}:giao:*`);
     k.lui();
-    nhu(k.tinViec(), [`${TVV}: Việc mới · ${a.title} [đã đọc]`, `${TVV}: Dừng hẳn · ${a.title}`], 'tin');
+    nhu(k.tinViec(), [`${TVV}: Việc mới · ${a.title.replace(' · ', ' · Kết thúc học · ')} [đã đọc]`, `${TVV}: Dừng hẳn · ${a.title}`], 'tin');
     const m = tinMan(TVV, `gv:van_hanh:${a.id}:dung:`)[0];
     assert(m.body === 'Hoàn tác Kết thúc học' && !!duongThongBao(m), `${m.body} | ${duongThongBao(m)}`);
     assert(!tinCua(`gv:van_hanh:${b.id}:*`).length, 'BPXL chưa đọc');

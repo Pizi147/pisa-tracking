@@ -29,6 +29,6 @@ export type PaDangChay = {
   topic: string | null; kind: string; tenPa: string; han: string;
   /** N469: kỳ của PA 4 tuần — chữ kỳ. */ ky?: PaKy;
   /** Lượt MT của Case ("MT2"); không có → null. TU2-4: thẻ "kỹ năng · MT" ở khối PA đang chạy — cùng hàng đã đọc, 0 câu. */
-  dot: string | null;
+  dot: string | null; /** Đợt 50b: tên riêng của bài. */ tenBai?: string;
   nhap: { soBuoi: number | null; buoiDuKien: number | null; luc: string } | null;
 };
