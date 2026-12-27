@@ -27,7 +27,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613), 42a-3 (#3615), 40c-1 và 42a-2 (#3616), 42b-1 (#3618), 40c-2 (#3619), 42b-2 (#3620).
 2. **Hết tạm dừng 27/12 chiều (N523).** Thứ tự: dòng "LÀM TIẾP" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`. PR khó tự duyệt thì gửi ảnh cho chủ SP trước.
-   - Đang chạy từ 27/12 tối: 43b-1 `local_e1b7bf18-e293-4e2d-8317-61b27ae31b2f`, 42d-1 `local_6104a9d9-c8b1-4a6c-b5f0-95bbefab2fde`. 55c `local_f12a0a38-bdad-42ed-ac10-85e2db41ac07`. Cả ba dừng vì hết hạn mức tối 27/12, đã nhắn làm tiếp 28/12. Xong một phiên thì rà, gộp, rồi giao: 55a, 42d-2, 55b, 43b-2, 42c, 42e. Trang xem 20 trường hợp tuyến Case đã gửi chủ SP: `docs/anh/tuyen-case-27-12/tuyen-case.html` (không commit), đồ nghề dựng ở scratchpad `319416104101/scratchpad/case`.
+   - 28/12 đêm: 55c đã vào main (#3630). 42d-1 `local_6104a9d9-c8b1-4a6c-b5f0-95bbefab2fde` (PR 3628) PTA rà đạt, đang gộp main và check, đạt thì gộp trước. 43b-1 `local_e1b7bf18-e293-4e2d-8317-61b27ae31b2f` (PR 3629) đang sửa một lỗi: chuyển lớp chọn ngày lùi thì hạn PA kỳ 4 tuần của GV mới bị tính theo ngày lùi; chỉ check sau khi 42d-1 vào main, PTA nhắn. 55a: thẻ đề xuất đã để ở chat (app không cho tự mở phiên ở lượt do phiên con gọi). Còn phải giao: 42d-2 và 55b sau 42d-1, 43b-2 sau 43b-1, rồi 42c, 42e. Tuyến Case đã duyệt (N521), trang xem ở `docs/anh/tuyen-case-27-12/` (không commit).
 3. **Giao việc:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, dùng trợ lý (Agent) trong worktree riêng; tối đa hai, ba cái cùng lúc, cả máy một lượt check. Phần chạy cloud ở account khác: đưa khối chữ trong chat (N514, N519). Đừng làm trùng phần đã đưa.
 4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
@@ -56,6 +56,8 @@ Web có mà khung chưa vẽ, lúc code phải GIỮ: "Mở tất cả lớp" v�
 
 **Rà lại 26/12 trên mã: `docs/superpowers/specs/2026-12-26-dot-37/de-sau.md` thắng danh sách dưới khi hai bên khác nhau.**
 
+- Sau 55c: Tuyến và Lịch sử của lần không nâng do Head duyệt vẫn ghi bậc cũ, nên đổi thành "Không nâng bậc VP" · "Họp với CX" ghi cố định cả khi người họp là GĐCN hoặc Head, đề xuất giữ.
+- Sau 42d-1: từ năm bài một kỹ năng ở 1440 thì đầu cột không dính khi cuộn; nút Nhắc việc có thể che Hoàn tác ở dòng sát đáy.
 - Đợt 33c, lệch có từ trước giữa ô Theo dõi ở panel và tab Đang theo dõi: tin "Có kết quả" không tới người theo dõi mặc định · Xử lý vi phạm, Đã thực hiện: panel ghi Head, GVBM, GVCN mà tab không có · người giữ một bước SOS vẫn còn tên ở panel · GVBM lớp đích ở Chuyển lớp có ở panel, không ở tab · bỏ theo dõi cả tuyến thì panel vẫn ghi tên.
 - Đợt 33a: dải "Của bạn · Quá hạn" ở trang Test của GV Speaking đếm mọi lớp, đề xuất chỉ đếm phần của mình, làm cùng khung v74 · `DESIGN.md` G11 còn "Học viên & Lớp" và "Tutor", hạn NH4 còn "dd/mm/yyyy" · ảnh trong sổ tay còn tên trang cũ · DB demo cũ còn tài khoản Head tutor thì migrate dừng.
 - Gõ "MT0" ở ô tìm không ra dòng Mock Test L R W (giữ như nay). Trên Linux `npm run check` in thiếu cuối log của `chayNhom`.
