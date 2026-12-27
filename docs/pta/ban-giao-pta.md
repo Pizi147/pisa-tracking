@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_b69f95c5-7172-4282-9a88-722f81904d0a` (nén 18 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N524** · **Đợt 56** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N525** · **Đợt 56** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -27,6 +27,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613), 42a-3 (#3615), 40c-1 và 42a-2 (#3616), 42b-1 (#3618), 40c-2 (#3619), 42b-2 (#3620).
 2. **Hết tạm dừng 27/12 chiều (N523).** Thứ tự: dòng "LÀM TIẾP" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`. PR khó tự duyệt thì gửi ảnh cho chủ SP trước.
+   - Đang chạy từ 27/12 tối: 43b-1 `local_e1b7bf18-e293-4e2d-8317-61b27ae31b2f`, 42d-1 `local_6104a9d9-c8b1-4a6c-b5f0-95bbefab2fde`. Xong một phiên thì mở **55c** trước (TVV đang kêu), rồi 55a. Trang xem 20 trường hợp tuyến Case đã gửi chủ SP: `docs/anh/tuyen-case-27-12/tuyen-case.html` (không commit), đồ nghề dựng ở scratchpad `319416104101/scratchpad/case`.
 3. **Giao việc:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, dùng trợ lý (Agent) trong worktree riêng; tối đa hai, ba cái cùng lúc, cả máy một lượt check. Phần chạy cloud ở account khác: đưa khối chữ trong chat (N514, N519). Đừng làm trùng phần đã đưa.
 4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
@@ -37,7 +38,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 Mười câu chờ đã trả lời hết (N517).
 
-11 câu chờ đã trả lời (N522). Còn một câu: BPXL có xem được Case, PA, Ý thức không (chỉ xem). Phiên cloud của PR 3584, 3593, 3594, 3597, 3602, 3603, 3608 nhờ chủ SP cất.
+11 câu chờ đã trả lời (N522). Câu BPXL đã trả lời (N524 ⑥). Phiên cloud của PR 3584, 3593, 3594, 3597, 3602, 3603, 3608 nhờ chủ SP cất.
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 
