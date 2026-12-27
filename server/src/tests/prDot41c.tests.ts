@@ -288,7 +288,7 @@ export async function runPrDot41cTests(t: any) {
     assert(!/<ThanhViecLop|thanhViec/.test(trang + doc('classes/DauTrangLop.tsx')), 'dải chip cũ còn ở đầu trang');
     const o = trang.indexOf('<CotViecLop key={data.id}');
     assert(o > trang.indexOf('<HangTab panelId="ho-so-lop-vung"') && o < trang.indexOf('id="ho-so-lop-vung" role="tabpanel"'), 'cột đứng dưới hàng tab, ngoài vùng tab, `key` theo lớp');
-    assert(/isCoreTeacher \|\| !laGvThuan\(session\?\.roles\)\) \? \{ viecCuaToi/.test(trang), 'GVCN tải `cot` cùng lượt gộp, không thêm lời gọi');
+    assert(/isCoreTeacher \|\| !laGvThuan\(session\?\.roles\) \? \{ viecCuaToi/.test(trang), 'GVCN tải `cot` cùng lượt gộp, không thêm lời gọi');
     assert(!/useApi[^\n]*my-work|api\.get/.test(cot), 'cột gọi thêm /my-work');
     const nho = cot.split('\n').filter((x) => /localStorage\.(set|remove)Item/.test(x));
     assert(nho.length === 1 && nho[0].includes('const bamThu = ') && !/useEffect|useThuCot/.test(cot), 'nhớ thu / mở phải chỉ ghi trong hàm bấm');

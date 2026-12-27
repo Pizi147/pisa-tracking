@@ -479,7 +479,7 @@ export async function runPrTkTests(t: YThucTestKit) {
     assert(d.docThamSoHoSo((k: string) => (k === 'tong-ket' ? 'abc' : null)).tongKet === undefined, 'tham số lạ bỏ qua');
   });
   check('TK-9 · tab hồ sơ lớp: "Tổng kết" chỉ khi lớp đã kết thúc, đứng đầu và là mặc định; lớp đang học không đổi', () => {
-    assert(d.tabHienCuaLop(true).join() === 'tong-ket,hoc-vien,y-thuc,phan-tich' && d.tabHienCuaLop(false).join() === 'hoc-vien,y-thuc,phan-tich', 'danh sách tab');
+    assert(d.tabHienCuaLop(true).join() === 'tong-ket,hoc-vien,y-thuc,tinh-hinh,phan-tich' && d.tabHienCuaLop(false).join() === 'hoc-vien,y-thuc,tinh-hinh,phan-tich', 'danh sách tab');
     assert(d.tabMacDinhLop(null, true) === 'tong-ket' && d.tabMacDinhLop(null, false) === 'hoc-vien', 'mặc định');
     assert(d.tabMacDinhLop('hoc-vien', true) === 'hoc-vien' && d.tabMacDinhLop('phan-tich', true) === 'phan-tich', 'tab ghi rõ trên URL thắng');
     assert(d.tabMacDinhLop('tong-ket', false) === 'hoc-vien' && d.tabMacDinhLop('giao-vien', true) === 'tong-ket', 'tab không hiện / lạ → mặc định');

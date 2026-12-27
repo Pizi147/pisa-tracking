@@ -231,7 +231,10 @@ const failures: string[] = [];
 function check(name: string, fn: () => void) {
   if (imLang()) { if (BO_NEN) return; try { fn(); } catch { /* nhóm 1 in + đếm */ } return; }
   demPhep();
-  try { fn(); passed++; console.log(`  ✓ ${name}`); }
+  try {
+    if ((fn() as unknown) instanceof Promise) throw new Error('hàm async phải gọi qua checkAsync (gọi qua check thì hỏng vẫn báo đạt)');
+    passed++; console.log(`  ✓ ${name}`);
+  }
   catch (e: any) {
     failures.push(`${tepHienTai ? `[${tepHienTai}] ` : ''}${name}: ${e.message}`);
     console.log(`  ✗ ${name}\n      ${e.message}`);
@@ -9764,7 +9767,7 @@ const { runPrKhungNganXepTests } = bocTep('prKhungNganXep', await import('./prKh
 await runPrKhungNganXepTests({ check, assert } as any);
 // ==================================================================== M6 6b-2 PILOT-CASE (nhóm theo bước, việc trong dòng, Case A, lưu về Case)
 const { runPrPilotCaseTests } = bocTep('prPilotCase', await import('./prPilotCase.tests.ts'));
-await runPrPilotCaseTests({ check, assert, conn, P } as any);
+await runPrPilotCaseTests({ check, checkAsync, assert, conn, P } as any);
 // ==================================================================== M6 6b-3 PILOT-VIEC (Xem Case trong panel việc, Xác nhận · việc tiếp ›, dải Hoàn tác)
 const { runPrPilotViecTests } = bocTep('prPilotViec', await import('./prPilotViec.tests.ts'));
 await runPrPilotViecTests({ check, assert } as any);
@@ -10402,7 +10405,7 @@ const { runPrN298HanTests } = bocTep('prN298Han', await import('./prN298Han.test
 await runPrN298HanTests({ check, assert, conn, P, TODAY, classId } as any);
 /* PR-85 (N292 · N298 ⑦ · N307 · N308 · N295 ⑭): nhãn trạng thái, dòng việc một kiểu, hạn chỉ bằng màu. */
 const { runPrNhanTrangThaiTests } = bocTep('prNhanTrangThai', await import('./prNhanTrangThai.tests.ts'));
-await runPrNhanTrangThaiTests({ check, assert, conn } as any);
+await runPrNhanTrangThaiTests({ check, checkAsync, assert, conn } as any);
 /* PR-27 (rà toàn web 16/12, A1 + A8): lọc liên hệ PH ở máy chủ · ma trận quyền tự động (mọi đường có tham số × vai MB × đối tượng HD). */
 const { runPrRa27QuyenTests } = bocTep('prRa27Quyen', await import('./prRa27Quyen.tests.ts'));
 await runPrRa27QuyenTests({ check, checkAsync, assert, conn, P } as any);
@@ -10800,6 +10803,9 @@ await runPrDot42b1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 40c-2 (N493, N495 ①, N496 ⑬, N499 ②): Lịch thi theo tháng, GVCN chọn bước tiếp, Giao việc, khung Nhập KQ. */
 const { runPrDot40c2Tests } = bocTep('prDot40c2', await import('./prDot40c2.tests.ts'));
 await runPrDot40c2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 42b-2 (N497 ②, N506): Sắp chuyển, SOS so từng đợt, ⋯ chia tầng. */
+const { runPrDot42b2Tests } = bocTep('prDot42b2', await import('./prDot42b2.tests.ts'));
+await runPrDot42b2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

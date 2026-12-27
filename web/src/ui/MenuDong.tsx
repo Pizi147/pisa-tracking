@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { buocDanhSach } from '@shared/domain/index.ts';
+import { buocDanhSach, tangMenuHv } from '@shared/domain/index.ts';
 import { CHIP_TRON } from './Nhan.tsx';
 import { IconDat, IconGap } from './BieuTuong.tsx';
 import { useBamNgoai } from './useBamNgoai.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 
 /**
  * NÚT ⋯ ĐẦU TRANG (chủ SP 07/11 "cho cân đối"): ô vuông cùng khung nút cạnh, ký tự ⋯ căn giữa, 17 px (thang chữ). Nơi gọi chỉ thêm cỡ ô
@@ -34,6 +34,12 @@ export type MucMenu = {
   /** GD-4a (mockup ⑤ F1, [XM-7]): biểu tượng 16 px màu nhấn trước chữ (menu "+ Task") — nút-chip thì không có biểu tượng (lời 20). */
   bieuTuong?: ReactNode;
 };
+
+/** ⋯ của HV chia tầng (Đợt 42b, `tangMenuHv`): tên tầng, vạch giữa các tầng; Lịch sử và Xoá không có tên. */
+export const menuHvTheoTang = (muc: readonly MucMenu[]): MucMenu[] => tangMenuHv(muc).flatMap(({ tang, muc: ds }, i) => [
+  ...(tang ? [{ key: `tang-${i}`, nhan: dich(tang), tieuDe: true, onChon: () => undefined }] : []),
+  ...ds.map((m, j): MucMenu => ({ ...m, keTruoc: tang === null && j === 0 && i > 0 ? (m.nguyHiem ? 'do' : true) : undefined })),
+]);
 
 /** Dòng phụ dưới nhãn: `goi`, hoặc lý do của mục tắt (⑤ H2). */
 const dongPhu = (m: MucMenu) => m.goi ?? (m.tat ? m.title : undefined);

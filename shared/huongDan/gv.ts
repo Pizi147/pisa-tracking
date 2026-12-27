@@ -188,7 +188,7 @@ export const HD_GV: HuongDan = {
       id: 'vi-pham', ten: 'Ghi vi phạm', nhom: 'hv',
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › ⋯ dòng HV › + Vi phạm' },
       loiTat: ['ho-so-hv', 'p-vi-pham'], cung: 'mở cùng panel ghi vi phạm.',
-      buoc: ['Hồ sơ lớp, ở dòng HV bấm <b>⋯ › + Vi phạm</b> (hoặc tab <b>Ý thức & Phối hợp</b> › <b>+ Vi phạm</b>).', 'Ghi <b>Vi phạm</b>, <b>Nhóm</b>, <b>Môn</b>, <b>Ngày</b>; <b>+ Thêm vi phạm</b> nếu nhiều.', '<b>Lưu vi phạm</b>: GVCN có việc <b>Xử lý vi phạm</b> (GVCN tự ghi thì không có việc).'],
+      buoc: ['Hồ sơ lớp, ở dòng HV bấm <b>⋯ › + Vi phạm</b> (hoặc tab <b>Ý thức - Vi phạm</b> › <b>+ Vi phạm</b>).', 'Ghi <b>Vi phạm</b>, <b>Nhóm</b>, <b>Môn</b>, <b>Ngày</b>; <b>+ Thêm vi phạm</b> nếu nhiều.', '<b>Lưu vi phạm</b>: GVCN có việc <b>Xử lý vi phạm</b> (GVCN tự ghi thì không có việc).'],
       tuKhac: ['ý thức', 'kỷ luật', 'vi phạm', 'violation'],
     },
     {
@@ -589,7 +589,7 @@ export const HD_GV: HuongDan = {
       khongLam: [KHONG_XEP_MT],
       muc: [
         { id: 'lop-nhap-diem', viec: 'nhap-diem', ten: 'Nhập điểm MT · Progress · Final', buoc: ['Lớp thường: nút <b>Nhập điểm</b> đầu trang, hoặc <b>⋯</b> ở dòng HV › <b>Nhập điểm</b>; chọn lượt và môn, gõ điểm.', 'Fast Track: nút <b>Chấm Test</b> mở trang Test đúng lớp, đúng tuần. Sửa một ô: cách xem <b>Mock Test</b>, bấm điểm.'] },
-        { id: 'lop-hoc-vien', ten: 'Các tab của lớp', buoc: ['Cột <b>Công việc</b> bên trái, ở mọi tab: việc của bạn, dưới là việc của người khác trong lớp; bấm dòng làm ngay tại trang. Lớp thường ghi tuần 5/8 (tuần đang học / số tuần).', 'Tab <b>Học viên</b> · <b>Ý thức & Phối hợp</b> · <b>Phân tích lớp</b> · <b>Báo cáo</b> (Fast Track: <b>Báo cáo tháng/tuần</b>); lớp đã kết thúc có <b>Tổng kết</b>.', '<b>Phân tích lớp</b>: kỹ năng yếu nhất đứng đầu; bấm một dòng xem từng HV, nguyên nhân, phương án và điểm tăng hay giảm.', 'Cách xem <b>Mock Test</b> (Fast Track): mỗi HV một dòng, mũi đầu dòng mở các MT cũ; W1 · W2 riêng, bấm điểm để sửa hoặc xem điểm thành phần.', 'Cách xem <b>Tổng hợp</b>: mũi đầu dòng mở Case + PA của HV.'] },
+        { id: 'lop-hoc-vien', ten: 'Các tab của lớp', buoc: ['Cột <b>Công việc</b> bên trái, ở mọi tab: việc của bạn, dưới là việc của người khác trong lớp; bấm dòng làm ngay tại trang. Lớp thường ghi tuần 5/8 (tuần đang học / số tuần).', 'Tab <b>Học viên</b> · <b>Ý thức - Vi phạm</b> · <b>Tình hình học tập - SOS</b> · <b>Phân tích lớp</b> · <b>Báo cáo</b> (Fast Track: <b>Báo cáo tháng/tuần</b>); lớp đã kết thúc có <b>Tổng kết</b>.', '<b>Phân tích lớp</b>: kỹ năng yếu nhất đứng đầu; bấm một dòng xem từng HV, nguyên nhân, phương án và điểm tăng hay giảm.', 'Cách xem <b>Mock Test</b> (Fast Track): mỗi HV một dòng, mũi đầu dòng mở các MT cũ; W1 · W2 riêng, bấm điểm để sửa hoặc xem điểm thành phần.', 'Cách xem <b>Tổng hợp</b>: mũi đầu dòng mở Case + PA của HV.'] },
         { id: 'lop-menu', ten: 'Nút ⋯ của lớp', buoc: ['GVCN: <b>Thông tin lớp</b> · <b>Sửa thông tin học viên</b> · <b>+ Học viên</b> · <b>Cuối khoá…</b> (lớp thường) · <b>Xuất Excel</b>.', 'Mọi GV: <b>Lịch sử</b> — mỗi lần lưu: ai · lúc · nguồn · lý do · trước → sau.'] },
       ],
     },

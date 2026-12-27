@@ -1419,10 +1419,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(d.nhanLichSuViPham({ id: 1, field: 'measure', oldValue: null, newValue: '3', actorUserId: 1, actorName: null, createdAt: '2026-09-01T00:00:00Z' }, TODAY).moi === 'Gắn vào lần xử lý', 'lịch sử');
     assert(d.cauCanhBaoTrung([{ category: 'homework', occurredOn: TODAY, trangThai: 'cho_duyet' }], TODAY) === `Đã có 1 vi phạm BTVN ngày ${d.ngay(TODAY, TODAY)}`, 'chờ duyệt không "chưa xử lý"');
   });
-  check('YT4 (11) · PR-34 N246 (v42): số tab con = số HV đang chờ (H1), nhóm rỗng không vẽ (U5), dòng chờ quyết mở việc của người xem (D1), Chỉ ghi nhận có Hoàn tác (E1)', () => {
+  check('YT4 (11) · PR-34 N246 (v42): nhóm rỗng không vẽ (U5), dòng chờ quyết mở việc của người xem (D1), Chỉ ghi nhận có Hoàn tác (E1)', () => {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
-    /* PR-D (N291 ①): số trên tab lớp = số HV đang chờ (một HV nhiều dòng đếm 1), màu theo hạn gần nhất. */
-    assert(/const soHv = [^\n]*new Set\(ds\)\.size[^\n]*badgeCho\(so, han, homNay\)/.test(s), 'H1: số tab con = số HV đang chờ, màu theo hạn');
+    /* Đợt 42b: hết tab con; số cạnh tab lớn là việc của người xem (`42b2-5`). */
     /* Đợt 40b: mỗi vi phạm đúng một tầng do `tangCuaDong` (phép 40b-6), không còn đếm lặp. */
     assert(/tangCuaDong\(x\) === 'can'/.test(s) && /tangCuaDong\(x\) === 'cho'/.test(s) && /tangCuaDong\(x\) === 'ls'/.test(s), 'một vi phạm một tầng');
     assert(/\{canHien\.length > 0 && \(/.test(s) && /\{lsHien\.length > 0 && </.test(s) && /\{choHien\.length > 0 && \(/.test(s), 'U5: nhóm rỗng không vẽ');

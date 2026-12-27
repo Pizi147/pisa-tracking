@@ -3,6 +3,7 @@ import { buocNgan, mucHan, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { TuyenTaiHs } from './DongTuyenHs.tsx';
 import type { TomTuyen } from './kieu.ts';
+import { bamHang } from '../classes/TenEm.tsx';
 import { gioNayCua } from '../../lib/dongHo.ts';
 import { DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 
@@ -41,11 +42,11 @@ export function ChipLuot({ hoi }: { hoi: boolean }) {
 }
 
 const LUOI_TH = '[@container(min-width:640px)]:grid-cols-[clamp(200px,22cqw,260px)_minmax(0,1fr)_260px]';
-/** Dòng một lượt (Tình hình · SOS) — v42 b1: Học viên | chip + nội dung + người · ngày | kết quả / nút / hạn. `duoi`: khối mở dưới dòng (tuyến SOS). */
-export function DongLuot({ ten, giua, phai, mo = false, duoi }: { ten: ReactNode; giua: ReactNode; phai: ReactNode; mo?: boolean; duoi?: ReactNode }) {
+/** Dòng một lượt (Tình hình · SOS) — v42 b1: Học viên | chip + nội dung + người · ngày | kết quả / nút / hạn. `duoi`: khối mở dưới dòng (tuyến SOS). `onMo`: bấm cả dòng (bàn phím: nút trong `giua`). */
+export function DongLuot({ ten, giua, phai, mo = false, duoi, onMo }: { ten: ReactNode; giua: ReactNode; phai: ReactNode; mo?: boolean; duoi?: ReactNode; onMo?: () => void }) {
   return (
     <div className="border-t first:border-t-0" style={VIEN}>
-      <div className={`grid min-h-14 gap-x-4 gap-y-2 px-4 py-2.5 max-sm:px-3 [@container(min-width:640px)]:items-baseline ${LUOI_TH} ${mo ? 'shadow-[inset_0_-2px_0_var(--accent)]' : ''}`}>
+      <div className={`grid min-h-14 gap-x-4 gap-y-2 px-4 py-2.5 max-sm:px-3 [@container(min-width:640px)]:items-baseline ${LUOI_TH} ${mo ? 'shadow-[inset_0_-2px_0_var(--accent)]' : ''} ${onMo ? 'cursor-pointer hover:bg-[color:var(--accent-soft)]' : ''}`} onClick={onMo && bamHang(onMo)}>
         <span className="min-w-0 text-[14px] font-bold">{ten}</span>
         <span className="flex min-w-0 flex-col items-start gap-1">{giua}</span>
         <span className="flex min-w-0 flex-col items-stretch gap-1.5 text-[13px]">{phai}</span>

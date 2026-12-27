@@ -16,8 +16,8 @@ function tepNguon(dir: string, duoi = /\.(tsx?|css)$/): string[] {
 }
 const boChuThich = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 
-export async function runPrNhanTrangThaiTests(t: { check: any; assert: any; conn: any }) {
-  const { check, assert, conn } = t;
+export async function runPrNhanTrangThaiTests(t: { check: any; checkAsync: any; assert: any; conn: any }) {
+  const { check, checkAsync, assert, conn } = t;
   const td: any = await import('../classes/theoDoiBcPh.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const hl: any = await import('../worklist/hieuLuc.ts');
@@ -129,7 +129,7 @@ export async function runPrNhanTrangThaiTests(t: { check: any; assert: any; conn
     } finally { conn.exec('ROLLBACK'); }
   });
 
-  check('PR85-K5 khung ⑤: Mô tả HV trong nhóm Chuyển lớp bỏ phần lặp đầu panel — chỉ khi lặp nguyên văn; SOS / Test / Final không kèm Thực trạng thì giữ', async () => {
+  await checkAsync('PR85-K5 khung ⑤: Mô tả HV trong nhóm Chuyển lớp bỏ phần lặp đầu panel — chỉ khi lặp nguyên văn; SOS / Test / Final không kèm Thực trạng thì giữ', async () => {
     const { moTaLapDauPanel: lap } = await import('../../../shared/domain/baoPhTvv.ts');
     const cl = (dat = false, tt = false) => ({ cauDau: `**HV 01** ${dat ? 'đạt Final, ' : ''}chuyển **CP FT 141 → CP FT 142**.`,
       dong: [...(tt ? [{ nhan: 'Thực trạng' }] : []), { nhan: 'Lớp mới' }, { nhan: 'Vào lớp' }, { nhan: 'GVCN lớp mới' }] });
@@ -145,8 +145,7 @@ export async function runPrNhanTrangThaiTests(t: { check: any; assert: any; conn
     const kh = doc('web/src/modules/congViec/KhoiEmBaoPh.tsx');
     assert(/!tran && !boLap && /.test(kh) && /boLap && d\.nhan === 'Lớp mới'/.test(kh) && /\{!boLap && <span/.test(kh), 'MoTaEmBaoPh ẩn câu đầu, dòng Lớp mới, tên đầu ô khi boLap');
     assert(/dauLop=\{\{ lopCu: /.test(doc('web/src/modules/congViec/PanelBaoPhNhieu.tsx')), 'panel nhóm truyền lớp chung của dòng 2 "Chuyển lớp · A → B"');
-    /* N312 ③: dòng "Vào lớp" chỉ khi tuần của HV khác tuần chung ở đầu panel. */
-    assert(/boTuan && d\.nhan === 'Vào lớp'/.test(kh) && /boTuan=\{!!dauLop\?\.tuan && em\.tuan === dauLop\.tuan\}/.test(kh)
-      && /tuan: tuanChinh \}\}/.test(doc('web/src/modules/congViec/PanelBaoPhNhieu.tsx')), 'bỏ dòng "Vào lớp" khi trùng tuần chung');
+    /* Đợt 39a-3: đầu panel không còn ghi tuần chung nên dòng "Vào lớp" luôn hiện ở từng HV (thay N312 ③). */
+    assert(!/d\.nhan === 'Vào lớp'/.test(kh), 'dòng "Vào lớp" bị ẩn trong khi đầu panel không ghi tuần');
   });
 }

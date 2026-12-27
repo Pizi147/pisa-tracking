@@ -115,6 +115,7 @@ export * from './chipSos.ts';
 export * from './khungLichTest.ts';
 export * from './thieuDiem.ts';
 export * from './hoSoLopMt.ts';
+export * from './soSos.ts';
 export * from './khoangThoiGian.ts';
 export * from './phanTrang.ts';
 export * from './locDanhSach.ts';

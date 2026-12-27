@@ -38,9 +38,9 @@ export function locThieu(loc: string): ((tl: readonly { attemptNo?: number; thie
 export type CheDoHocVien = 'diem' | 'tien-do' | 'mock-test' | 'ket-qua' | 'thong-tin';
 /**
  * Cách xem theo vai (khung v75 màn 8): Tổng hợp · Tiến độ trên lớp · Mock Test · Kết quả đầu ra LT Normal. Admin không xem học thuật ở lớp nên chỉ Tổng hợp, Mock Test;
- * lớp thường không có Mock Test; Kết quả đầu ra chỉ khi còn đợt (`coDot`); TVV, CX, Admin có thêm Thông tin lớp ở cuối (PTA câu ③).
+ * lớp thường không có Mock Test; Kết quả đầu ra chỉ khi còn đợt (`coDot`; lớp thường: đã tới bước chốt lộ trình, ai xem lớp cũng mở được như dải "Chốt lộ trình"); TVV, CX, Admin có thêm Thông tin lớp ở cuối (PTA câu ③).
  */
 export function cacCheDoLop(o: { vai: string | null; thuong: boolean; coDot: boolean }): CheDoHocVien[] {
   const hocThuat = o.vai !== 'admin';
-  return ['diem', ...(hocThuat ? ['tien-do' as const] : []), ...(o.thuong ? [] : ['mock-test' as const]), ...(o.coDot && hocThuat ? ['ket-qua' as const] : []), ...(o.vai ? ['thong-tin' as const] : [])];
+  return ['diem', ...(hocThuat ? ['tien-do' as const] : []), ...(o.thuong ? [] : ['mock-test' as const]), ...(o.coDot && (hocThuat || o.thuong) ? ['ket-qua' as const] : []), ...(o.vai ? ['thong-tin' as const] : [])];
 }

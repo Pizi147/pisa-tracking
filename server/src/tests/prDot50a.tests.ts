@@ -725,7 +725,7 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     assert(/lapMoiTuan === 0 \? prog\.weeks && t\('\{n\} tuần'/.test(nguon('web/src/modules/classes/ClassCreatePanel.tsx')), 'Tạo lớp');
   });
   check('50a-10 · tab Phân tích lớp ẩn ở lớp không có Test, link cũ về Học viên; lớp khác giữ nguyên', () => {
-    bang(d.tabHienCuaLop(false, false, true, false), ['hoc-vien', 'y-thuc'], 'tab');
+    bang(d.tabHienCuaLop(false, false, true, false), ['hoc-vien', 'y-thuc', 'tinh-hinh'], 'tab');
     assert(d.tabMacDinhLop('phan-tich', false, false, true, false) === 'hoc-vien' && d.tabMacDinhLop('phan-tich', false) === 'phan-tich', 'link');
   });
   check('50a-10 · Hồ sơ HV: `khongCoTest` + tên môn đang học (đủ môn cũng ghi tên); bài mang ngưỡng 0; HV lớp có Test không dính', thu(() => {

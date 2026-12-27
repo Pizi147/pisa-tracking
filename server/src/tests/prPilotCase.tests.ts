@@ -11,7 +11,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 import { docSach } from './panelUx3.tests.ts';
 
 export async function runPrPilotCaseTests(t: YThucTestKit) {
-  const { check, assert, conn, P } = t as any;
+  const { check, checkAsync, assert, conn, P } = t as any;
   const d: any = await import('../../../shared/domain/index.ts');
   const bang: any = await import('../worklist/bangChiNhanh.ts');
   console.log('\nM6 · 6b-2 PILOT-CASE — nhóm theo bước, việc trong dòng, Case A, lưu về Case, Case tiếp');
@@ -97,7 +97,7 @@ export async function runPrPilotCaseTests(t: YThucTestKit) {
     assert(/caseTiep\(/.test(sl) && /Case tiếp ›/.test(docSach('web/src/modules/students/NganCase.tsx')), 'không có Case tiếp ›');
   });
 
-  check('GD-21 · đề mục Case chỉ khi GV đã sửa tên: tên mặc định (kỹ năng / "{kỹ năng} không đạt", dài · ngắn) → null; tên riêng → hiện; dòng Case có mô tả + kỹ năng + lượt', async () => {
+  await checkAsync('GD-21 · đề mục Case chỉ khi GV đã sửa tên: tên mặc định (kỹ năng / "{kỹ năng} không đạt", dài · ngắn) → null; tên riêng → hiện; dòng Case có mô tả + kỹ năng + lượt', async () => {
     const { deMucRieng } = d;
     assert(deMucRieng({ title: null, mon: 'writing', ct: 'ft' }) === null, 'trống phải là null');
     assert(deMucRieng({ title: 'Writing Task 2 không đạt', mon: 'writing', ct: 'ft' }) === null, 'mặc định dài bị coi là tên riêng');

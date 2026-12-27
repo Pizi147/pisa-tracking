@@ -342,10 +342,10 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     tl.giuNguyenTraLai(gvbm, mot("SELECT id FROM vi_pham_tra_lai WHERE violation_id = ? AND trang_thai = 'mo'", v1).id, { traLoi: 'Buổi thứ Ba, có ảnh' });
     assert(tang(cho, v1) === 'can', 'GV gửi lại');
   });
-  check('40b-7b · web lớp: bốn tầng theo thứ tự, tầng Bậc gập sẵn, Tìm HV bỏ dấu, nút theo quyền, số trên tab = số HV ở tầng 1 và 2', () => {
+  check('40b-7b · web lớp: bốn tầng theo thứ tự, tầng Bậc gập sẵn, Tìm HV bỏ dấu, nút theo quyền', () => {
     const s = web('modules/yThuc/ClassYThucCard.tsx'), vt = ['Cần xử lý', 'Đang chờ', 'Bậc của HV', 'Lịch sử'].map((x) => s.indexOf(`<TangVp`) >= 0 ? s.indexOf(`ten={t('${x}')}`) : -1);
     assert(vt.slice(0, 3).every((x, i) => x > 0 && (!i || x > vt[i - 1])) && s.indexOf('<LichSuVp') > vt[2], `thứ tự tầng ${vt}`);
-    assert(/boDau\(/.test(s) && /const soVp = soHv\(\[\.\.\.can\.map\(\(x\) => x\.sid\), \.\.\.cho\.map\(\(x\) => x\.sid\)\]/.test(s), 'tìm bỏ dấu, số trên tab');
+    assert(/boDau\(/.test(s), 'tìm bỏ dấu');   // Đợt 42b: hết tab con, số cạnh tab lớn ở phép 42b2-5
     assert(/d\.canManage && \(d\.laGvcn \|\| !!viecVp\(sid\)\)/.test(s) && /d\.canRecord && <button/.test(s) && /t\('Khai cấp bậc'\)/.test(s) && /t\('Tôi ghi'\)/.test(s), 'nút theo quyền');
   });
 

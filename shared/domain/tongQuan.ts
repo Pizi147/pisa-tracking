@@ -327,6 +327,12 @@ export const laViecHocThuat = (it: ViecCoMuc): boolean => laViecCham(it) || MUC_
 /** Khối Ý thức ở trang lớp: Vi phạm, Trao đổi với PH + Phối hợp SOS, Tình hình học tập (hai mục này ở Công việc nằm dưới Học thuật). */
 const MUC_YT_LOP: ReadonlySet<MaMuc> = new Set(['vi-pham', 'bao-ph', 'khac-yt', 'phoi-hop', 'tinh-hinh']);
 export const laViecYThucLop = (it: ViecCoMuc): boolean => MUC_YT_LOP.has(mucSanCua(it));
+/** Đợt 42b: trong các việc đó, việc thuộc tab "Tình hình học tập - SOS" (còn lại: tab Vi phạm). Meeting của lần xử lý vi phạm (N282, `xuLyId`) thuộc Vi phạm; Trao đổi với PH theo
+ *  nguồn: Báo tình hình, SOS, Test, Meeting. MỘT hàm cho số trên tab và lọc "Việc của tôi" trong tab. */
+const BAO_PH_TINH_HINH: ReadonlySet<string> = new Set(['tinh_hinh', 'sos', 'test', 'meeting']);
+const NHOM_TINH_HINH: ReadonlySet<string> = new Set(['yt_hoi_tinh_hinh', 'phoi_hop_sos', 'phoi_hop', 'phoi_hop_tvv', 'meeting_xep_lich', 'meeting_ket_qua']);
+export const laViecTinhHinhLop = (it: { group: string; xuLyId?: number | null; loaiBaoPh?: string }): boolean =>
+  !it.xuLyId && (NHOM_TINH_HINH.has(it.group) || (it.group === 'bao_ph_yt' && BAO_PH_TINH_HINH.has(it.loaiBaoPh ?? '')));
 
 /**
  * Dòng NHÌN THẤY của một tab (cùng luật `xepTheoEm` / `dongNhinThay`): dòng gộp mà mọi việc là của MỘT em tách thành từng việc, trừ dòng làm cả dòng

@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
@@ -34,15 +34,16 @@ const NGAN: Record<string, string> = { listening: 'L', reading: 'R', writing: 'W
 const b1 = (n: number | null) => (n === null ? null : fmtBand(n));
 const BAN_GIAO_DAI = 110;   // hơn ~2 dòng ở cột Bàn giao → "Xem" mở đủ chữ
 
+/** `rong` = bề ngang ít nhất, vừa khung 918 cạnh cột Công việc ở 1280; phần dư chia theo tỉ lệ (`deu`). */
 const COT: CotBang[] = [
-  { key: 'ten', nhan: t('Học viên'), kieu: 'ten' },
-  { key: 'final', nhan: 'Final', kieu: 'phan-tram', goiY: t('Final Test lớp cũ · % tổng') },
+  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 152 },
+  { key: 'final', nhan: 'Final', kieu: 'phan-tram', rong: 62, goiY: t('Final Test lớp cũ · % tổng') },
   /* Chủ SP 14/11: bỏ hàng nhóm "MT0" — tiêu đề khối đã ghi "mốc MT0"; tên đủ ở `goiY`. */
-  ...REGULAR_SKILLS.map((k): CotBang => ({ key: k, nhan: NGAN[k], kieu: 'diem', rong: 60, goiY: `MT0 · ${dich(tenMon(null, k))}` })),
-  { key: 'overall', nhan: 'Overall', kieu: 'diem', rong: 76, goiY: 'MT0 · Overall' },
-  { key: 'kq', nhan: t('Kết quả đầu ra'), kieu: 'chip', rong: 236 },
-  { key: 'ho-tro', nhan: t('Hỗ trợ'), kieu: 'chu', rong: 150 },
-  { key: 'ban-giao', nhan: t('Bàn giao từ GV cũ'), kieu: 'chu' },
+  ...REGULAR_SKILLS.map((k): CotBang => ({ key: k, nhan: NGAN[k], kieu: 'diem', rong: 46, goiY: `MT0 · ${dich(tenMon(null, k))}` })),
+  { key: 'overall', nhan: 'Overall', kieu: 'diem', rong: 72, goiY: 'MT0 · Overall' },
+  { key: 'kq', nhan: t('Kết quả đầu ra'), kieu: 'chip', rong: 206 },
+  { key: 'ho-tro', nhan: 'Case', kieu: 'chu', rong: 82 },
+  { key: 'ban-giao', nhan: t('Bàn giao từ GV cũ'), kieu: 'chu', rong: 160 },
 ];
 
 /**
@@ -51,15 +52,17 @@ const COT: CotBang[] = [
  * QL / Quản trị chốt / sửa ngay ở ô Kết quả (hộp nhỏ neo ô, `PUT /students/:id/ket-luan-ft`); em tự Đạt theo MT0 không cần chốt. GV chỉ xem.
  * 375: mỗi em một thẻ (tên · lớp cũ · Final · lưới MT0 5 ô · kết quả + nút · hỗ trợ / bàn giao).
  */
-export function BangKqdrLopFt({ classId }: { classId: number }) {
+export function BangKqdrLopFt({ classId, cachXem }: { classId: number; cachXem?: ReactNode }) {
   const { data, loading, error, reload } = useApi<{ bang: Bang_[] }>(`/classes/${classId}/ket-qua-dau-ra`, [classId]);
   const { homNay } = useNgayNghiepVu();
   const dt = useDienThoai();
   const [chot, setChot] = useState<{ em: Em; ct: string; neo: HTMLElement } | null>(null);
   const [xem, setXem] = useState<{ em: Em; neo: HTMLElement } | null>(null);
-  if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
-  if (loading && !data) return <Skeleton rows={5} />;
-  if (!data?.bang.length) return <div className="card"><Empty title={t('Không còn đợt nào trong 4 tuần')} hint={t('Tra Kết quả đầu ra ở Hồ sơ học viên › Tổng kết.')} /></div>;
+  /* Nút Cách xem ở đầu thẻ, còn cả khi đang tải, lỗi, hết đợt. */
+  const the = (nd: ReactNode) => <section className="card bang-mt overflow-clip">{cachXem && <div data-khong-che="" className="px-4 py-2.5">{cachXem}</div>}{nd}</section>;
+  if (error) return the(<ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />);
+  if (loading && !data) return the(<div className="p-4"><Skeleton rows={5} /></div>);
+  if (!data?.bang.length) return the(<Empty title={t('Không còn đợt nào trong 4 tuần')} hint={t('Tra Kết quả đầu ra ở Hồ sơ học viên › Tổng kết.')} />);
   const tuan = (d: string) => <span className="tabular-nums">{tuanLich(d, homNay)}</span>;
 
   const oBand = (e: Em, k: RegularSkill | 'overall', nguong: number) => {
@@ -101,15 +104,13 @@ export function BangKqdrLopFt({ classId }: { classId: number }) {
       </span>
     );
   };
-  /* Một dòng gọn: "Case Tutor · L, R" — mỗi chữ kỹ năng là link Case của kỹ năng đó. */
+  /* Mỗi kỹ năng một link tới Case của nó. */
   const oCase = (e: Em) => (e.case.length ? (
-    <span className="text-[13px] text-slate-300">
-      {e.kqdr?.nguyenNhan === 'trung_tam' ? t('Case Tutor') : 'Case'}{' · '}
-      {e.case.map((c, i) => (
-        <span key={c.id}>{i > 0 && ', '}<Link className="link" to={duongCase(e.id, c.id)} title={dich(tenMon(null, c.mon))}>{NGAN[c.mon] ?? c.mon}</Link></span>
-      ))}
+    <span className="inline-flex flex-wrap gap-1">
+      {e.case.map((c) => <Link key={c.id} className="cv-kn" to={duongCase(e.id, c.id)} aria-label={`Case ${dich(tenMon(null, c.mon))} · ${e.ten}`}
+        title={`${e.kqdr?.nguyenNhan === 'trung_tam' ? t('Case Tutor') : 'Case'} · ${dich(tenMon(null, c.mon))}`}>{NGAN[c.mon] ?? c.mon}</Link>)}
     </span>
-  ) : <span className="text-faint">—</span>);
+  ) : <span className="text-faint">–</span>);
   const oBanGiao = (e: Em) => (e.banGiao
     ? (
       <span className="flex min-w-0 items-start gap-1.5">
@@ -129,8 +130,8 @@ export function BangKqdrLopFt({ classId }: { classId: number }) {
     </span>
   );
 
-  return (
-    <div className="space-y-3">
+  return the(
+    <>
       {data.bang.map((b) => {
         const nguong = NGUONG_KY_VONG[b.ct] ?? 0;
         const hang: Hang[] = b.dot.flatMap((d) => [{ loai: 'dot' as const, dot: d }, ...d.em.map((em) => ({ loai: 'em' as const, em }))]);
@@ -149,12 +150,12 @@ export function BangKqdrLopFt({ classId }: { classId: number }) {
           }
         };
         return (
-          <section key={b.ct} className="card overflow-clip" aria-label={t('Kết quả đầu ra {ct}', { ct: b.ct })}>
-            <h3 className="m-0 flex flex-wrap items-baseline gap-x-2 px-3.5 py-3 text-[14px] font-bold text-slate-100">
+          <section key={b.ct} aria-label={t('Kết quả đầu ra {ct}', { ct: b.ct })}>
+            <h3 className="m-0 flex flex-wrap items-baseline gap-x-3 border-t px-4 py-3.5 text-[14px] font-bold text-slate-100" style={{ borderColor: 'var(--line)' }}>
               {t('Kết quả đầu ra {ct}', { ct: b.ct })}
               <span className="text-[13px] font-normal text-slate-400">{t('mốc MT0 {n}', { n: b1(nguong) ?? '' })}{!dt && ` · ${b.lop.map((l) => l.code).join(', ')}`}</span>
             </h3>
-            <Bang ten={t('Kết quả đầu ra {ct}', { ct: b.ct })} cot={COT} hang={hang} khung={false}
+            <Bang deu ten={t('Kết quả đầu ra {ct}', { ct: b.ct })} cot={COT} hang={hang} khung={false}
               khoa={(h) => (h.loai === 'dot' ? `dot-${h.dot.vao}` : h.em.id)} oCua={oCua}
               lopHang={(h) => (h.loai === 'dot' ? '!py-2 bg-[color:var(--surface-2)]' : '')}
               hangRieng={(h) => (h.loai === 'dot'
@@ -181,7 +182,7 @@ export function BangKqdrLopFt({ classId }: { classId: number }) {
                     ))}
                   </div>
                   <div className="flex min-h-[44px] flex-wrap items-center gap-2">{oKq(h.em, b.ct)}</div>
-                  {h.em.case.length > 0 && <div className="text-[13px]"><span className="text-slate-400">{t('Hỗ trợ')} </span>{oCase(h.em)}</div>}
+                  {h.em.case.length > 0 && <div className="text-[13px]">{oCase(h.em)}</div>}
                   {h.em.banGiao && <div className="grid gap-0.5"><span className="text-[13px] font-medium text-slate-400">{t('Bàn giao từ GV cũ')}</span>{oBanGiao(h.em)}</div>}
                 </div>
               ))} />
@@ -196,7 +197,7 @@ export function BangKqdrLopFt({ classId }: { classId: number }) {
           <div className="flex justify-end"><button type="button" className="btn" onClick={() => setXem(null)}>{t('Đóng')}</button></div>
         </HopNeo>
       )}
-    </div>
+    </>,
   );
 }
 

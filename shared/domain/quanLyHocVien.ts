@@ -140,3 +140,20 @@ const PHU_VIEC: Partial<Record<ViecQuanLy, string>> = {
   'quay-lai': t('hạn tính lại từ ngày quay lại'),
   'xoa-hoc-vien': t('khôi phục được trong 30 ngày'),
 };
+
+/** Tầng của menu ⋯ HV (Đợt 42b, khung v75): dòng HV ở hồ sơ Lớp, Danh sách Học Viên và ⋯ Hồ sơ HV cùng một cách chia. */
+const TANG_MENU: readonly (readonly [string | null, readonly string[]])[] = [
+  [t('+ Task'), ['viec-rieng', 'case', 'vi-pham', 'xu-ly-y-thuc', 'tinh-hinh']],
+  [t('Học tập'), ['nhap-diem', 'lo-trinh', 'outcome', 'ghi-kq-thi', 'buoc-tiep', 'lo-trinh-tiep']],
+  [t('Hồ sơ'), ['info', 'de-xuat-sua', 'tam-dung-ket-thuc', 'hoan-tac', 'quay-lai', 'tong-ket', 'ho-so']],
+  [t('Lớp'), ['chuyen-lop', 'de-xuat-chuyen-lop']],
+  [null, ['lich-su-sua']],
+];
+/** Tầng rỗng không có; khoá lạ vào cuối tầng Hồ sơ (không mất); mục nguy hiểm (Xoá) đứng riêng cuối cùng. `tang` null = không có tên tầng, chỉ vạch. */
+export function tangMenuHv<T extends { key: string; nguyHiem?: boolean }>(muc: readonly T[]): { tang: string | null; muc: T[] }[] {
+  const biet = new Set(TANG_MENU.flatMap(([, k]) => k)), thuong = muc.filter((m) => !m.nguyHiem);
+  return [
+    ...TANG_MENU.map(([tang, khoa]) => ({ tang, muc: [...khoa.flatMap((k) => thuong.filter((m) => m.key === k)), ...(khoa.includes('info') ? thuong.filter((m) => !biet.has(m.key)) : [])] })),
+    { tang: null, muc: muc.filter((m) => m.nguyHiem) },
+  ].filter((x) => x.muc.length > 0);
+}
