@@ -101,4 +101,14 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - 40c-1: tên trang giữ "Danh sách học sinh" (N473, lời chủ SP) dù khung vẽ "Danh sách Học Viên"; BPXL, Admin giữ quyền cũ (không mở Đang SOS); GV chưa có lớp vào Công việc và Công việc đứng đầu thanh; ô Mọi lớp, TVV giữ kiểu gõ tìm.
 - 42a-2: tuyến SOS cũ từng bấm Hoàn thành khi còn bước chưa làm (54 tuyến trên bản chép) vẫn hiện hạn, vì bước đó chưa ai làm thật. Dòng vi phạm ở Đang theo dõi ghi bước đang ở, số đầu mục không tô màu hạn: theo khung v75, thay N358 và N349 ở riêng tab này.
 - 42a-2: Head duyệt xong lần xử lý mới có dòng cho TVV, GV bộ môn (như trước). Thẻ Kết thúc PA chỉ tự rút khi quy chế cùng loại với PA đang chạy.
-- Việc để sau: phép `prNhanTrangThai` PR85-K5 là hàm async gọi qua `check` thường nên hỏng mà vẫn báo đạt; sửa phép và chỗ nó canh (`PanelBaoPhNhieu.tsx`) ở lượt 7.
+- 42b-1: giữ nút Chấm Test ở đầu lớp (web đang có, khung không vẽ); chip Thiếu điểm cùng luật với dòng đầu lớp; phiếu MT tại chỗ bỏ nút "Sửa điểm" từng dòng vì bấm ô điểm là sửa; "SOS n tạm" giữ mức.
+- 40c-2: Lịch thi giữ nút Fast Track / Lớp thường và khoảng hai tháng; lưu xong khung Nhập KQ ở lại với "✓ Đã lưu · Hoàn tác" (K5); GVCN chỉ chọn bước tiếp cho HV đang học lớp mình, tự Hoàn tác trong 15 phút.
+- 40c-2, lỗi có từ trước đã sửa: Hoàn tác Kết thúc học không dời hạn PA nữa; hạn đã trễ từ trước lúc Kết thúc thì sau Hoàn tác vẫn trễ.
+- Việc để sau: BPXL gọi thẳng API Lịch thi vẫn nhận MT, điểm, Case (có từ trước, màn không vẽ): gộp vào câu hỏi BPXL đọc Overall ở trên.
+- **Hỏi chủ SP** (vì có dọn dữ liệu thật): Hoàn tác Lộ trình mới xoá MT nhưng sổ nghĩa vụ (nguồn đếm đúng hạn, trễ ở Phân tích) còn dòng của MT đã xoá: 315 dòng, 32 HV trên bản chép 25/12. Khuyên sửa mã và dọn các dòng thừa ở lần lên web kế, kèm so trước sau trên bản chép.
+- 42b-2: dải Sắp chuyển hiện cả ở lớp thường; số cạnh tab là việc của người xem; Fast Track lọc "Việc của tôi" thay hai nhóm cũ.
+- Phép kiểm async gọi qua `check` nay báo hỏng ngay (sửa kèm 42b-2); N312 ③ hết hiệu lực vì đầu panel Trao đổi với PH không còn ghi tuần chung, dòng "Vào lớp" luôn hiện.
+- Việc để sau: Kết quả đầu ra lớp thường có nút Chốt, Nhận xét ngay từng dòng như khung · ô "Chọn TVV" trong dòng lớp · cách xem "Điểm test" ở lớp thường · GV lớp mới đọc bàn giao khi phiếu chưa xác nhận đủ (đổi quyền, hỏi chủ SP).
+- 42b-2 rà độc lập: MT còn thiếu điểm thì cột So với đợt trước ghi "Thiếu điểm", không ghi "Tiến bộ" (chấm thêm chỉ làm nặng lên); HV tạm dừng còn quyết định chuyển lớp thì dải ghi "Tạm dừng", không ai bị báo nợ.
+- **Hỏi chủ SP:** HV đã hết SOS rồi SOS lại thì cột So với đợt trước đang so với đợt SOS trước đó, nên có thể ra "Tiến bộ" (bản chép 25/12: 10 HV có MT không SOS xen giữa, 5 HV ra Tiến bộ hoặc Không tiến bộ). Khuyên ghi "SOS lại".
+- [XM] 42b-2: đổi GV bộ môn sau khi ra quyết định chuyển lớp thì dải gọi tên GV mới, còn việc Bàn giao vẫn ở GV cũ. Xem khi làm tiếp 43b.
