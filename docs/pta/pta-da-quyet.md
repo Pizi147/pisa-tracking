@@ -98,3 +98,7 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - **Hỏi chủ SP:** chấm bù Final khi HV đã học tiếp có vẫn sinh Case, bổ trợ, gọi PH không. Nay vẫn sinh theo luật cũ (24 lượt trên bản chép). Khuyên: HV đã có điểm bài sau thì chỉ ghi điểm.
 - 42a-3 (N520, N521): "Hoàn thành Case", "Kết thúc Case", "Kết luận" gom một tên "Chốt Case" (K6), cả hướng dẫn; chữ đã lưu trong nhật ký cũ giữ nguyên. Bước Kết quả bỏ nút "Ghi kết quả" mờ lúc chưa tới kỳ, còn "Nháp kỳ này" và "mở từ".
 - **Hỏi chủ SP:** "Dừng hẳn" khi nhận bàn giao Case có cần qua Head không. Khuyên giữ N140.
+- 40c-1: tên trang giữ "Danh sách học sinh" (N473, lời chủ SP) dù khung vẽ "Danh sách Học Viên"; BPXL, Admin giữ quyền cũ (không mở Đang SOS); GV chưa có lớp vào Công việc và Công việc đứng đầu thanh; ô Mọi lớp, TVV giữ kiểu gõ tìm.
+- 42a-2: tuyến SOS cũ từng bấm Hoàn thành khi còn bước chưa làm (54 tuyến trên bản chép) vẫn hiện hạn, vì bước đó chưa ai làm thật. Dòng vi phạm ở Đang theo dõi ghi bước đang ở, số đầu mục không tô màu hạn: theo khung v75, thay N358 và N349 ở riêng tab này.
+- 42a-2: Head duyệt xong lần xử lý mới có dòng cho TVV, GV bộ môn (như trước). Thẻ Kết thúc PA chỉ tự rút khi quy chế cùng loại với PA đang chạy.
+- Việc để sau: phép `prNhanTrangThai` PR85-K5 là hàm async gọi qua `check` thường nên hỏng mà vẫn báo đạt; sửa phép và chỗ nó canh (`PanelBaoPhNhieu.tsx`) ở lượt 7.
