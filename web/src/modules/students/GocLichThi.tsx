@@ -1,20 +1,21 @@
-import { useThamSoUrl } from '../../lib/quayLai.ts';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
-import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NhanLich } from '../../ui/Nhan.tsx';
 import { Bang, OBang, type CotBang } from '../../ui/Bang.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
+import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
+import { CotLoc } from './CotLoc.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
   CotGhi, CotLich, CotMt, MUC_DICH_GHI_CHU, CotSos, CotTarget, ChuLop, DaiMo, HopLich, NutMo, TenEm, laHop, locThiCua,
-  type Hanh, type Hang, type HangHien, type LocThi, type LuuBody,
+  type Hanh, type Hang, type HangHien, type LuuBody,
 } from './HangLichThi.tsx';
 import {
-  datKv, dsThangLichThi, nhanThang, thangTrongKhoang, nhanThangDuKien, shortDate, thangKeTiep, tuanLich, xepLichThiTheoLop,
+  datKv, demTich, dsThangLichThi, khopTich, nhomLichThi, nhomTrenTrang, nhanThang, thangTrongKhoang, nhanThangDuKien, shortDate, thangKeTiep, tuanLich, xepLichThiTheoLop,
   type NguCanhDs, type ThaoTacLichThi, type LichThi,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -58,11 +59,8 @@ const COT_LICH: CotBang[] = [
 ];
 const [C_TEN, C_LICH, C_TARGET, C_MT, C_SOS, C_GHI, C_MO] = COT_LICH;
 const HOAN_TAC_MS = 10_000;
-/** Đoạn lọc trạng thái thi ([XM-1], lời 37). */
-const LOC_THI: { key: LocThi | null; nhan: () => string }[] = [
-  { key: null, nhan: () => t('Tất cả') }, { key: 'chua-chot', nhan: () => t('Chưa chốt ngày') }, { key: 'da-chot', nhan: () => t('Đã chốt') },
-  { key: 'cho-kq', nhan: () => t('Thi thật xong · chờ KQ') }, { key: 'co-kq', nhan: () => t('Có KQ') },
-];
+/** Ô tích trạng thái thi (N493). */
+const NHOM_THI = nhomLichThi<HangHien>(locThiCua);
 
 /** Hợp dữ liệu mới tải với hàng đang hiện: giữ việc làm tại chỗ (`tt`, `doiSang`) — em vừa dời tháng ra khỏi khoảng đang xem vẫn ở lại tới khi rời trang. */
 const hopNhat = (cu: readonly HangHien[], moi: readonly Hang[]): HangHien[] => {
@@ -86,7 +84,7 @@ const bodyHoanTac = (r: HangHien, da: LuuBody): LuuBody => {
  * Người có quyền bấm thẳng giá trị lịch thi để sửa (hộp dưới hàng) hoặc làm việc Sau thi (panel CÓ SẴN). Lưu ngay (`PUT /hoc-vien-lop/lich-thi/:cycleId`, có nhật ký);
  * lưu xong chỉ sửa hàng đó tại chỗ — không xếp lại, không biến khỏi bộ lọc đang xem. `duongGoc`: đuôi truy vấn của trang. Khoảng tháng trên URL (`thang=từ,đến`).
  */
-export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren, locLop, dangLocLop, loc, onMoCase }: {
+export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren, locLop, dangLocLop, loc, tich, onTich, dangLoc, onBoLoc, onMoCase }: {
   duongGoc: string; thangUrl: string | null; onDoiThang: (thang: string[]) => void;
   /** Bộ lọc Lớp / khung của trang (cùng `trongLoc` của các góc khác) — chủ SP 29/10: chọn CP FT 116 mà còn em CP FT 130 là lỗi. */
   loc?: (classId: number, ft: boolean) => boolean;
@@ -95,6 +93,7 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
   ds?: NguCanhDs;
   /** Ô Tìm + ô Mọi lớp của trang, đặt đầu hàng lọc của góc (375: Mọi lớp vào nút "Lọc" như tab Tất cả — B26). */
   locTren?: ReactNode; locLop?: ReactNode; dangLocLop?: boolean;
+  /** Ô tích của trang (`tich` trên URL) · trang đang tìm / lọc lớp · Bỏ lọc. */ tich: ReadonlySet<string>; onTich: (k: string) => void; dangLoc: boolean; onBoLoc: () => void;
   /** Tên kỹ năng ở "Hỗ trợ đang mở" bấm → panel Case của em (lối mở sẵn có của trang). */
   onMoCase?: (studentId: number, caseId: number) => void;
 }) {
@@ -114,10 +113,6 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
   const [mo, setMo] = useState<Set<number>>(new Set());
   const [hop, setHop] = useState<Hanh['hop']>(null);
   const [panel, setPanel] = useState<{ id: number; cycleId: number; ten: string; lop: string; nut: ThaoTacLichThi } | null>(null);
-  /* LICH-THI-NOI-THI (Việc để sau GD-13b): lọc trạng thái thi trên URL (replace) — Quay lại / F5 giữ bộ lọc. HV-LOC-TVV: TVV ở ô "TVV ▾" đầu trang (máy chủ lọc). */
-  const [locThiUrl, datLocThi] = useThamSoUrl('locThi', '');
-  const locThi: LocThi | null = (['chua-chot', 'da-chot', 'cho-kq', 'co-kq'] as const).find((k) => k === locThiUrl) ?? null;
-  const setLocThi = (k: LocThi | null) => datLocThi(k ?? '');
   const [suaGhi, setSuaGhi] = useState<number | null>(null);
   const [moLoc, setMoLoc] = useState(false);
   const hen = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -127,26 +122,21 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
   const idsKey = rows.map((r) => r.studentId).sort((a, b) => a - b).join(',');
   const thuTu = useMemo(() => new Map(xepLichThiTheoLop(rows).map((r, i) => [r.studentId, i])), [idsKey]);   // eslint-disable-line react-hooks/exhaustive-deps
   const trongPham = rows.filter((r) => !loc || loc(r.classId, !r.thuong));
-  const soLoc = (k: LocThi | null) => (k ? trongPham.filter((r) => locThiCua(r) === k).length : trongPham.length);
   /* Hàng vừa đổi trạng thái (vd chốt ngày khi đang lọc "Chưa chốt ngày") ở lại tới khi đổi bộ lọc — không biến mất giữa lúc làm. */
-  const daHien = useRef(new Set<number>());
-  const hien = trongPham.filter((r) => !locThi || locThiCua(r) === locThi || daHien.current.has(r.studentId))
+  const khoaTich = [...tich].join(), daHien = useRef({ khoa: khoaTich, ids: new Set<number>() });
+  if (daHien.current.khoa !== khoaTich) daHien.current = { khoa: khoaTich, ids: new Set() };
+  const hien = trongPham.filter((r) => khopTich(r, NHOM_THI, tich) || daHien.current.ids.has(r.studentId))
     .sort((a, b) => (thuTu.get(a.studentId) ?? 0) - (thuTu.get(b.studentId) ?? 0));
-  useEffect(() => { for (const r of hien) daHien.current.add(r.studentId); });
-  const chonLoc = (k: LocThi | null) => { daHien.current = new Set(); setLocThi(k); };
+  useEffect(() => { for (const r of hien) daHien.current.ids.add(r.studentId); });
+  const pt = usePhanTrang(hien.length, `${khoaTich}|${duong}|${dangLocLop}`, t('HV'), undefined, { co: [20, 50], macDinh: 20, khoa: 'hvl' });
+  const lat = pt.cat(hien);
   const hienKey = hien.map((r) => r.studentId).join(',');
   useEffect(() => { onIds?.(hien.map((r) => r.studentId)); }, [hienKey]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* Dải nhóm lớp: mã lớp · số em — đếm từ dữ liệu đã nạp. */
-  const dauLop = useMemo(() => {
-    const m = new Map<number, { lop: string; classId: number; n: number }>();
-    const dau = new Map<number, number>();
-    for (const r of hien) {
-      const x = m.get(r.classId) ?? { lop: r.classCode, classId: r.classId, n: 0 };
-      x.n += 1; m.set(r.classId, x);
-      if (!dau.has(r.classId)) dau.set(r.classId, r.studentId);
-    }
-    return new Map([...dau].map(([lop, id]) => [id, m.get(lop)!]));
-  }, [hienKey]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* Dải nhóm lớp: mã lớp · số em của cả lớp (không chỉ trang này); lớp bị cắt trang thì dải lặp lại, ghi "tiếp". */
+  const dauLop = new Map([...nhomTrenTrang(hien, lat, (r) => r.classId)].map(([classId, g]) => {
+    const dau = lat.find((r) => r.classId === classId)!;
+    return [dau.studentId, { lop: dau.classCode, classId: dau.classId, n: g.tatCa.length, tiep: g.tiep }];
+  }));
 
   const sua = (id: number, f: (r: HangHien) => HangHien) => setRows((x) => x.map((r) => (r.studentId === id ? f(r) : r)));
   const xoaTtSau = (id: number) => {
@@ -240,23 +230,13 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
   const oThang = (v: string, ten: string, f: (m: string) => void) => <ONgay kieu="thang" gon value={v} ariaLabel={ten} onChange={(m) => m && f(m.slice(0, 7))} />;
   const oTu = oThang(tu, t('Từ tháng'), (m) => onDoiThang(m > den ? [m, m] : [m, den]));
   const oDen = oThang(den, t('Đến tháng'), (m) => onDoiThang(m < tu ? [m, m] : [tu, m]));
-  /* Số 0 không bấm (như chip lọc tab Tất cả) — trừ đoạn đang chọn. */
-  const doan = (
-    <span className="doan lt-loc-thi" role="group" aria-label={t('Trạng thái thi')}>
-      {LOC_THI.map((x) => {
-        const n = soLoc(x.key);
-        return <button key={x.key ?? 'tat-ca'} type="button" aria-pressed={locThi === x.key} disabled={n === 0 && locThi !== x.key} onClick={() => chonLoc(x.key)}>{x.nhan()}<b className="tabular-nums">{n}</b></button>;
-      })}
-    </span>
-  );
   /* 375: số bộ lọc đang bật trên nút "Lọc" (lớp · trạng thái thi). */
-  const soDangLoc = Number(!!dangLocLop) + Number(!!locThi);
-  const tenLoc = LOC_THI.find((x) => x.key === locThi)?.nhan();
+  const oDangTich = NHOM_THI.flatMap((n) => n.muc).filter((m) => tich.has(m.k)), soDangLoc = Number(!!dangLocLop) + oDangTich.length;
 
   return (
-    <div className="card overflow-hidden !p-0">
+    <div className="space-y-3">
       {/* GD-13a / ⑥ R6.2: MỘT thứ tự hàng lọc mọi tab — Tìm · Mọi lớp · Mọi TVV · lọc riêng của tab · phải. */}
-      <div className="loc-hvl flex flex-wrap items-center gap-2 border-b p-3" style={{ borderColor: 'var(--line)' }} data-hd="hvl-lich-thi">
+      <div className="loc-hvl flex flex-wrap items-center gap-2" data-hd="hvl-lich-thi">
         {locTren}
         {dienThoai && (
           <button type="button" className={`btn btn-sm min-h-[44px] ${moLoc || soDangLoc ? 'nut-loc-dang' : ''}`} aria-expanded={moLoc} onClick={() => setMoLoc(!moLoc)}>
@@ -269,28 +249,31 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, onIds, ds, locTren,
             <span className="text-[13px] font-medium text-faint max-sm:hidden">{t('Tháng thi')}</span>
             <span className="w-[134px]">{oTu}</span><span aria-hidden className="text-faint max-sm:!flex-none">→</span><span className="w-[134px]">{oDen}</span>
           </span>
-          {data && <span className="ml-auto max-sm:ml-0 max-sm:w-full max-sm:overflow-x-auto">{doan}</span>}
         </>}
       </div>
+      <div className="hvl-hai">
+      {(!dienThoai || moLoc) && <CotLoc nhom={NHOM_THI} tich={tich} dem={demTich(trongPham, NHOM_THI, tich)} soHv={hien.length} soLoc={oDangTich.length} dangLoc={dangLoc || oDangTich.length > 0} onTich={onTich} onBoLoc={onBoLoc} />}
+      <div className="card hvl-bang">
       {error && <div className="p-3"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></div>}
       {loading && !data && <div className="p-3"><Skeleton rows={5} /></div>}
       {data && hien.length === 0 && (
-        <Card>
           <div className="lt-rong">
-            {locThi && trongPham.length > 0
-              ? <><span className="lt-rong-t">{t('Không HV nào “{loc}” trong {khoang}.', { loc: tenLoc ?? '', khoang })}</span>
-                <button type="button" className="btn btn-sm nut-nho" onClick={() => chonLoc(null)}>{t('Xem tất cả · {n}', { n: trongPham.length })}</button></>
+            {oDangTich.length > 0 && trongPham.length > 0
+              ? <><span className="lt-rong-t">{t('Không HV nào “{loc}” trong {khoang}.', { loc: oDangTich.map((m) => m.nhan).join(', '), khoang })}</span>
+                <button type="button" className="btn btn-sm nut-nho" onClick={onBoLoc}>{t('Bỏ lọc')}</button></>
               : <span className="lt-rong-t">{t('Không có HV có lịch thi trong {khoang}.', { khoang })}</span>}
           </div>
-        </Card>
       )}
       {data && hien.length > 0 && (
         <div className={`lt-bang ${cu ? 'dang-tai-lai' : ''}`} aria-busy={cu || undefined}>
           {dienThoai
-            ? <ul className="lt-the" aria-label={t('Lịch thi')}>{hien.map(the)}</ul>
-            : <Bang ten={t('Lịch thi')} cot={COT_LICH} hang={hien} khoa={(r) => r.studentId} khung={false} the375={false} dinh hangRieng={dongBang} />}
+            ? <ul className="lt-the" aria-label={t('Lịch thi')}>{lat.map(the)}</ul>
+            : <Bang ten={t('Lịch thi')} cot={COT_LICH} hang={lat} khoa={(r) => r.studentId} khung={false} the375={false} dinh hangRieng={dongBang} />}
+          <PhanTrang {...pt.thanh} duoi />
         </div>
       )}
+      </div>
+      </div>
       {panel && (
         <PanelSauThi key={panel.cycleId} cycleId={panel.cycleId} em={{ id: panel.id, ten: panel.ten }} lop={panel.lop} onDong={() => setPanel(null)} onDaLam={() => undefined} onTiep={null} />
       )}

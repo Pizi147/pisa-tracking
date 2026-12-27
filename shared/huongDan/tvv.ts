@@ -162,8 +162,8 @@ export const VIEC_TVV: ViecHd[] = [
   {
     id: 'loc-hv', ten: 'Lọc nhóm HV cần theo dõi', nhom: 'hv',
     loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › lọc', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Góc nhìn và lọc phụ ở hàng này.' } },
-    buoc: ['Ô <b>Xem</b>: <b>HV của tôi</b> (mặc định, khi bạn có HV được gán) hoặc một chi nhánh; đoạn <b>Tất cả</b> · <b>Đang SOS</b> · <b>Lịch thi</b>.',
-      'Chip: <b>Thi tháng này</b> · <b>Tạm dừng</b> · <b>Sắp thi</b> · <b>Có việc quá hạn</b>; <b>Bộ lọc thêm</b> › <b>Theo vai</b>: <b>Thiếu thông tin</b> · <b>Chờ chọn bước tiếp</b>.',
+    buoc: ['Ô cạnh tên trang: <b>HV của tôi</b> (mặc định, khi bạn có HV được gán) hoặc mọi HV của một chi nhánh; đoạn <b>Tất cả</b> · <b>Đang SOS</b> · <b>Lịch thi</b>.',
+      'Tích ô ở cột <b>Lọc</b>: SOS, <b>Có việc</b>, <b>Quá hạn</b>, <b>Thi tháng này</b>, <b>Tạm dừng</b>, <b>Sắp thi</b>, <b>Thiếu thông tin</b>, <b>Chờ bước tiếp</b>.',
       'Bấm <b>tên</b> HV mở hồ sơ; <b>⋯</b> cuối dòng: <b>Hỏi tình hình học tập</b>, <b>Sửa thông tin</b>, <b>Kết quả thi thật</b>…'],
     tuKhac: ['quá hạn', 'sos', 'hv của tôi', 'filter', 'chi nhánh'],
   },

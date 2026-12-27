@@ -45,24 +45,24 @@ export async function runPrHvLopViecTests(t: YThucTestKit) {
     assert(/\n\.o-bam \{[^}]*border: 1px solid var\(--line-strong\)/.test(css) && !/\.vt-kgv \.o-bam \{[^}]*border: 0/.test(css), 'việc nháp (và ô bấm chỗ khác) phải còn viền');
   });
 
-  /* U04 (mockup V11 duyệt 03/11, chủ SP "vừa 1280"): ⋯ cột cuối, Việc của tôi giãn, các cột khác cố định — thay H1 cũ (Việc 300 mép phải). */
-  check('U04 · COT_HV: Việc của tôi giãn ngay trước ⋯ (cột cuối); cột cố định cộng ≤ 960 (vừa 1280)', () => {
+  /* Đợt 40c-1 (N493, N497, khung v75) thay U04: mọi cột có bề ngang ít nhất, phần dư chia đều; tổng vừa 1280 khi cột lọc đang mở (1040). */
+  check('40c1 · COT_HV: Việc của bạn ngay trước ⋯ (cột cuối), rộng nhất; tổng bề ngang ít nhất ≤ 1040 (vừa 1280)', () => {
     const m = /const COT_HV: CotBang\[\] = \[([\s\S]*?)\n\];/.exec(ds);
     assert(m, 'thiếu COT_HV');
     const keys = [...m![1].matchAll(/key: '(\w+)'/g)].map((x) => x[1]);
     assert(keys.at(-1) === 'nut' && keys.at(-2) === 'viec', `thứ tự cột ${keys.join(',')}`);
-    assert(!/key: 'viec'[^}]*rong:/.test(m![1]), 'Việc phải giãn');
-    const tong = [...m![1].matchAll(/rong: (\d+)/g)].reduce((n, x) => n + Number(x[1]), 0);
-    assert(tong <= 960, `cột cố định ${tong} px > 960`);
+    const rong = [...m![1].matchAll(/rong: (\d+)/g)].map((x) => Number(x[1]));
+    assert(rong.length === keys.length && Math.max(...rong) === rong[keys.indexOf('viec')], 'cột nào cũng có bề ngang ít nhất, Việc rộng nhất');
+    assert(rong.reduce((a, b) => a + b, 0) <= 1040, `tổng ${rong} > 1040`);
   });
 
-  /* GD-13a (mockup v21 ⑥ R6.3): ô "+n việc" thay bằng nút-chip mỗi loại việc ("{loại} · {số}", chung Công việc / hồ sơ lớp); dải dưới hàng vẫn liệt kê từng việc. */
-  check('GD-13a · OViecCan: nút-chip chuẩn mỗi loại (chipViecEm + NutChipViec), bấm = việc gấp nhất, panel đi hết loại; không còn "+n việc" / "Xem thêm"', () => {
+  /* Đợt 40c-1 (N493, khung v75) thay GD-13a: chip việc gấp nhất ghi TÊN việc, việc thứ hai trở đi gộp "+n" mở menu; dải dưới dòng vẫn liệt kê từng việc. */
+  check('40c1 · OViecCan: chip việc gấp nhất mở tại chỗ, panel đi hết việc của HV; "+n" là menu các việc còn lại', () => {
     const o = than(ds, 'export function OViecCan');
     assert(o.length > 150, 'thiếu OViecCan');
-    assert(o.includes('chipViecEm(') && o.includes('<NutChipViec') && /onMo\(c\.dau, c\.ds\)/.test(o), 'chip phải mở việc đầu + cả loại');
+    assert(o.includes('<ChipViec') && /onMo\(hien\[0\]\.it, ds\)/.test(o) && /<MenuDong/.test(o) && /onMo\(x\.it, ds\)/.test(o), 'chip mở việc đầu, "+n" mở từng việc còn lại');
     assert(!o.includes("'+{n} việc'") && !o.includes("'Xem thêm {n}'"), 'còn "+n việc" / Xem thêm');
-    assert(/key: 'viec', nhan: t\('Việc cần làm'\)/.test(ds) && !/t\('Việc tiếp'\), kieu/.test(ds), 'một tên cột "Việc cần làm" ở Tất cả + Đang SOS');
+    assert((ds.match(/key: 'viec', nhan: t\('Việc của bạn'\)/g) ?? []).length === 2 && !/t\('Việc (tiếp|cần làm)'\), kieu/.test(ds), 'một tên cột "Việc của bạn" ở Tất cả + Đang SOS');
     assert(!/function HanViec/.test(ds), 'bỏ HanViec');
   });
 
@@ -98,11 +98,11 @@ export async function runPrHvLopViecTests(t: YThucTestKit) {
     assert(!hang.includes('bg-bad-bg'), 'còn nền đỏ ô');
   });
 
-  check('U04 [XM] PTA 04/11 · Fast Track / Lớp thường hai trạng thái: luôn một mục chọn, mặc định FT, URL khung + nhớ phiên', () => {
+  check('N493 · Tất cả / Fast Track / Lớp thường: luôn một mục chọn, mặc định Tất cả, URL khung + nhớ phiên', () => {
     const sp = doc('web/src/modules/students/StudentsPage.tsx');
-    assert(/const khung = coHaiKhung \? khungMuon \?\? 'ft' : 'tat-ca';/.test(sp), 'mặc định Fast Track khi có cả hai loại lớp');
+    assert(/const khung = coHaiKhung \? khungMuon \?\? 'tat-ca' : 'tat-ca';/.test(sp), 'mặc định Tất cả');
     assert(/aria-pressed=\{khung === k\} onClick=\{\(\) => \{ if \(khung !== k\)/.test(sp), 'bấm mục đang chọn không bỏ chọn (không còn "cả hai")');
-    assert(/khungUrl === 'ft' \|\| khungUrl === 'thuong' \? khungUrl : docKhungDaNho\(\)/.test(sp) && sp.includes('sessionStorage.setItem(KHOA_KHUNG'), 'URL khung trước, rồi lần chọn trong phiên');
+    assert(/laKhung\(khungUrl\) \? khungUrl : docKhungDaNho\(\)/.test(sp) && sp.includes('sessionStorage.setItem(KHOA_KHUNG'), 'URL khung trước, rồi lần chọn trong phiên');
   });
 
   check('H1 · OMtGan: Overall ODiem', () => {

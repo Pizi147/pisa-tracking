@@ -280,7 +280,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
     const s = doc('web/src/modules/students/StudentsPage.tsx');
     /* UI-HV-LOP (khu d): ô tìm "Tìm học viên, lớp"; đầu trang Xuất + "+ Thêm học viên" (max-sm:hidden, vào ⋯ ở < 640 px); "+ Lớp mới" trong ⋯. */
     assert(/placeholder=\{t\('Tìm học viên, lớp'\)\}/.test(s), 'placeholder ô tìm');
-    assert(/className="btn btn-primary[^"]*max-sm:hidden"[^]*?>\{t\('\+ Thêm học viên'\)\}</.test(s), 'nút thêm HV ngoài phải max-sm:hidden');
+    assert(/\{!dienThoai && data\?\.coTheThemHocVien && <button type="button" className="btn btn-primary[^]*?>\{t\('\+ Thêm học viên'\)\}</.test(s), 'nút thêm HV ngoài chỉ ≥ 640 px (Đợt 40c-1: nút chính, ngoài cùng)');
     /* U04: mục ⋯ trang dựng sẵn trong `menuTrang` (375 có cả Xuất + Thêm) rồi mới truyền vào MenuDong. */
     assert(/<MenuDong nhan=\{t\('Thao tác trang'\)\} muc=\{menuTrang\}[^>]*\/>/.test(s), 'MenuDong Thao tác trang dùng menuTrang');
     const mn = s.slice(s.indexOf('const menuTrang: MucMenu[] = ['), s.indexOf('const menuTrang: MucMenu[] = [') + 900);

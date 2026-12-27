@@ -68,10 +68,10 @@ export type Hanh = {
 export type GiaiDoanThi = 'chua-thi' | 'cho-kq' | 'co-kq';
 export const giaiDoanThi = (r: Hang): GiaiDoanThi => (r.buoc === 'cho-kq' ? 'cho-kq' : r.buoc === 'cho-buoc-tiep' || r.buoc === 'xong' ? 'co-kq' : 'chua-thi');
 /** Lọc trạng thái thi ([XM-1] chủ SP duyệt lời 37): "Chưa chốt ngày" = có tháng, chưa ngày; "Có KQ" = chờ bước tiếp + xong.
- * AUDIT-2111 B2-04 (N63): em chưa có lịch cũng vào "Chưa chốt ngày" (chưa có ngày) — tổng các chip = "Tất cả". */
-export type LocThi = 'chua-chot' | 'da-chot' | 'cho-kq' | 'co-kq';
+ * N493: "Chưa có lịch" là ô riêng (trước gộp vào "Chưa chốt ngày") — tổng các ô vẫn = mọi HV (AUDIT-2111 B2-04). */
+export type LocThi = 'chua-chot' | 'da-chot' | 'chua-lich' | 'cho-kq' | 'co-kq';
 export const locThiCua = (r: Hang): LocThi => (r.buoc === 'da-chot-ngay' ? 'da-chot' : r.buoc === 'cho-kq' ? 'cho-kq'
-  : r.buoc === 'cho-buoc-tiep' || r.buoc === 'xong' ? 'co-kq' : 'chua-chot');
+  : r.buoc === 'cho-buoc-tiep' || r.buoc === 'xong' ? 'co-kq' : r.buoc === 'chua-co' ? 'chua-lich' : 'chua-chot');
 
 const MO_HOP: ThaoTacLichThi[] = ['chot-ngay', 'doi-thang', 'dat-thang', 'sua-ngay'];
 export const laHop = (nut: ThaoTacLichThi) => MO_HOP.includes(nut);
@@ -400,6 +400,6 @@ export function TenEm({ r, ds }: { r: HangHien; ds?: NguCanhDs }) {
 }
 
 /** Dải nhóm lớp (mockup `.ltt-lop`): mã lớp (link hồ sơ lớp) · n em — tab thông tin, không đếm việc (lời 35). */
-export function ChuLop({ lop, classId, n }: { lop: string; classId: number; n: number }) {
-  return <><Link className="lt-lop-ma" to={`/hoc-vien/lop/${classId}`}>{lop}</Link> <span className="lt-lop-n">· {t('{n} HV', { n })}</span></>;
+export function ChuLop({ lop, classId, n, tiep }: { lop: string; classId: number; n: number; tiep?: boolean }) {
+  return <><Link className="lt-lop-ma" to={`/hoc-vien/lop/${classId}`}>{lop}</Link> <span className="lt-lop-n">· {t('{n} HV', { n })}{tiep && ` · ${t('tiếp')}`}</span></>;
 }

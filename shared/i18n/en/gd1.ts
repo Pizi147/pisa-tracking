@@ -11,7 +11,7 @@ export const EN_GD1 = {
   'Không có lớp nào đang mở.': 'No open classes.',
   'chủ nhiệm': 'homeroom',
   '{n} bài chờ nhập điểm': '{n} tests awaiting scores',
-  'Trang đầu của bạn: việc theo tab bên trái, Lớp của tôi bên phải.': 'Your start page: tasks by tab on the left, My classes on the right.',
+  'Việc theo tab bên trái, Lớp của tôi bên phải.': 'Tasks by tab on the left, My classes on the right.',
   'Khung phải khi chưa chọn việc (điện thoại: nút <b>Lớp của tôi</b>): mỗi lớp một dòng — bạn dạy gì, Test, <b>Việc cần làm</b>.':
     'Right pane when no task is open (phone: the <b>My classes</b> button): one row per class — what you teach, Test, <b>To do</b>.',
   'Bấm một nút việc (Học thuật, Ý thức & PH, Hồ sơ, Vận hành) mở đúng việc đó; bấm tên lớp mở hồ sơ lớp.': 'Tap a task button (Academics, Conduct & parents, Profiles, Operations) to open that task; tap the class code to open the class profile.',

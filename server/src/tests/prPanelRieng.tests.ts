@@ -64,7 +64,7 @@ export async function runPrPanelRiengTests(t: YThucTestKit & { P: any; checkAsyn
     }
     assert(coHai > 0, 'demo phải có em SOS có 2 lượt điểm');
     const bang = doc('web/src/modules/students/DanhSachHvLop.tsx');
-    assert(bang.includes('<MoRongSos r={r}') && bang.includes('hangRieng={hangCua}') && bang.includes('onClick={() => doiMo(r)}'), 'BangSosGon chưa mở rộng tại chỗ (ô Case · PA = mở rộng)');
+    assert(bang.includes('<MoRongSos r={r}') && bang.includes('hangRieng={hangCua}') && bang.includes('onClick={bamHang(() => doiMo(r))}'), 'BangSosGon chưa mở rộng tại chỗ (bấm dòng = mở rộng)');
   });
 
   check('R2 · không còn "Cần bổ sung đánh giá" / "PA chờ kết quả" trong web; NeedsEvaluation dùng NganDanhSach + ⓘ', () => {

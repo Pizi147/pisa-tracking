@@ -91,6 +91,7 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
   if (g === 'phoi_hop_sos') {
     const mt = it.attemptNo ? `MT${it.attemptNo}` : cacMt(it.contextLabel);
     if (laChaSos(it)) return it.chonBuoc ? [t('Chọn bước SOS'), mt] : [t('Phối hợp SOS'), mt, it.conTong ? `${it.conXong ?? 0}/${it.conTong}` : null];
+    if (dauTen === 'Chọn bước SOS') return [t('Chọn bước SOS'), mt];   // tên đã có SOS, không lặp
     return dauTen === 'Phối hợp SOS' ? [t('Phối hợp SOS'), mt] : [dich(boTenEm(it.tieuDe, it.studentName)), 'SOS', mt];
   }
   if (g === 'yt_xu_ly') { const n = /(\d+) vi phạm/.exec(it.phu ?? '')?.[1]; return [it.actionLabel === 'Ghi nhận / Xử lý' ? TEN_GHI_NHAN_XU_LY : t('Xử lý'), n ? t('{n} vi phạm', { n: Number(n) }) : t('Vi phạm')]; }

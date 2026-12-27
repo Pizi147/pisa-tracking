@@ -7,6 +7,7 @@
 //   (x) nút ✕ / ⋯ cùng danh sách lệch mép phải > 1 px, hoặc lệch tâm dọc so với hàng > 1 px.
 // Chạy: npm run dev (PORT / WEB_PORT riêng) rồi
 //   THANG_COT_BASE=http://localhost:5611 node scripts/do-thang-cot.mjs [lọc tên màn] [--ra báo-cáo.md]
+//   (h) HEP=1 (N497): mở trang ở 360 rồi mới kéo ra bề rộng đo — ô bảng nào hẹp dưới 8 px, hoặc chữ đè sang chữ ô bên.
 // RONG=1440,375 (mặc định) · GIAO_DIEN=sang|toi (mặc định sáng; cột như nhau ở hai chế độ). Thoát 1 khi còn lỗi.
 // Playwright không nằm trong package.json: `npm i --no-save playwright` hoặc trỏ PW=<đường tới playwright>.
 import fs from 'node:fs';
@@ -20,7 +21,7 @@ const iRa = args.indexOf('--ra');
 const RA = iRa >= 0 ? args.splice(iRa, 2)[1] : null;
 const LOC = args[0] ?? '';
 const RONG = (process.env.RONG ?? '1440,375').split(',').map(Number);
-const SANG = process.env.GIAO_DIEN !== 'toi';
+const SANG = process.env.GIAO_DIEN !== 'toi', HEP = process.env.HEP === '1';
 
 /** Bấm lần lượt mọi tab của hàng tab đầu tiên trong #noi-dung (Công việc) — đo sau mỗi tab. */
 const moiTab = 'moi-tab';
@@ -29,6 +30,8 @@ const MAN = [
   ['cv-gv', 7, '/cong-viec', moiTab], ['cv-gvbm', 9, '/cong-viec', moiTab], ['cv-tvv', 23, '/cong-viec', moiTab],
   ['cv-ql', 2, '/cong-viec', moiTab], ['cv-head', 26, '/cong-viec', moiTab], ['cv-qt', 1, '/cong-viec', moiTab], ['cv-bpxl', 32, '/cong-viec', moiTab],
   ['hvl-ql', 2, '/hoc-vien'], ['hvl-qt-moi-cn', 1, '/hoc-vien?phamVi=tat-ca'], ['hvl-gv', 7, '/hoc-vien'], ['hvl-tvv', 23, '/hoc-vien'],
+  ['hvl-gv-mo', 7, '/hoc-vien?mo=3'], ['hvl-gv-sos', 7, '/hoc-vien?view=sos'], ['hvl-gv-thi', 7, '/hoc-vien?view=lich-thi'],
+  ['hvl-ql-mo', 2, '/hoc-vien?mo=3'], ['hvl-ql-sos', 2, '/hoc-vien?view=sos'], ['hvl-ql-thi', 2, '/hoc-vien?view=lich-thi'], ['hvl-tvv-mo', 26, '/hoc-vien?mo=3'],
   ['lop-ft', 7, '/hoc-vien/lop/3?tab=hoc-vien'], ['lop-ft-phan-tich', 7, '/hoc-vien/lop/3?tab=phan-tich'], ['lop-ft-y-thuc', 7, '/hoc-vien/lop/3?tab=y-thuc'],
   ['lop-thuong', 2, '/hoc-vien/lop/6?tab=hoc-vien'],
   ['hv-hoc-thuat', 7, '/hoc-vien/3'], ['hv-y-thuc', 7, '/hoc-vien/3?tab=y-thuc'], ['hv-thuong', 2, '/hoc-vien/8'],
@@ -36,7 +39,7 @@ const MAN = [
 ];
 
 /** Chạy trong trang — tự đủ. Trả mảng { bang, cot, loi, lech }. */
-function doTrang() {
+function doTrang(hep) {
   const out = [];
   const r1 = (v) => Math.round(v * 10) / 10;
   const thay = (el) => { if (!el.isConnected) return false; const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false;
@@ -154,6 +157,16 @@ function doTrang() {
     }
   }
 
+  /* (h) ô bảng co về 0, chữ hai ô cạnh nhau đè lên nhau. */
+  if (hep) for (const tb of vung.flatMap((v) => [...v.querySelectorAll('table')]).filter(thay)) for (const tr of tb.rows) {
+    const o = [...tr.cells].filter((c) => c.textContent.trim() && c.getBoundingClientRect().height);
+    for (const [i, c] of o.entries()) {
+      if (c.getBoundingClientRect().width < 8) { out.push({ bang: ten(tb), cot: chu(c), loi: 'h', lech: 0, mau: 'cột rộng dưới 8 px' }); continue; }
+      const m = muc(c), k = o[i + 1] && muc(o[i + 1]);
+      if (m && k && m.r > k.l + 0.5) out.push({ bang: ten(tb), cot: `${chu(c)} | ${chu(o[i + 1])}`, loi: 'h', lech: r1(m.r - k.l), mau: 'chữ hai ô đè nhau' });
+    }
+  }
+
   /* (d) xuống dòng: chữ ngắn (≤ 20 ký tự, không phải tiêu đề) gãy dòng trong ô lưới / ô bảng / nút / chip; mã tuần gãy dòng ở mọi nơi. */
   const dongCua = (n) => { const rg = document.createRange(); rg.selectNodeContents(n);
     const tops = [...rg.getClientRects()].filter((x) => x.width > 0.5).map((x) => Math.round(x.top));
@@ -218,7 +231,7 @@ function doTrang() {
   return [...m.values()];
 }
 
-const TEN_LOI = { c: 'cột lệch', d: 'xuống dòng', t: 'tràn / cắt', x: '✕ / ⋯ lệch' };
+const TEN_LOI = { c: 'cột lệch', d: 'xuống dòng', t: 'tràn / cắt', x: '✕ / ⋯ lệch', h: 'ô đè / co' };
 const trinh = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' })).catch(() => chromium.launch());
 const ketQua = [];
 for (const rong of RONG) {
@@ -229,8 +242,10 @@ for (const rong of RONG) {
     if (!r.ok()) { ketQua.push({ man, rong, bang: '-', cot: '-', loi: 'm', lech: 0, mau: `đăng nhập vai ${vai}: ${r.status()}` }); await ctx.close(); continue; }
     const p = await ctx.newPage();
     try {
+      if (HEP) await p.setViewportSize({ width: 360, height: 900 });
       await p.goto(`${BASE}${duong}`, { waitUntil: 'networkidle', timeout: 30000 });
       await p.evaluate(() => document.fonts.ready);
+      if (HEP) await p.setViewportSize({ width: rong, height: 900 });
       await p.waitForTimeout(500);
       const buoc = [['', null]];
       if (them === moiTab) {
@@ -246,7 +261,7 @@ for (const rong of RONG) {
           tenTab = ((await tab.innerText()).split('\n')[0] || nhan).trim();
           await tab.click(); await p.waitForTimeout(700);
         }
-        for (const x of await p.evaluate(doTrang)) ketQua.push({ man: tenTab ? `${man} › ${tenTab}` : man, rong, ...x });
+        for (const x of await p.evaluate(doTrang, HEP)) ketQua.push({ man: tenTab ? `${man} › ${tenTab}` : man, rong, ...x });
       }
       /* 375: khung "Lớp / HV của tôi" nằm sau nút chuyển (Việc | Lớp của tôi) — tải lại trang (bấm tab có thể đã mở việc) rồi bấm sang, đo. */
       const chuyen = p.locator('#noi-dung button:visible', { hasText: /^\s*(Lớp|HV) của tôi\s*$/ }).first();
@@ -254,7 +269,7 @@ for (const rong of RONG) {
         await p.goto(`${BASE}${duong}`, { waitUntil: 'networkidle', timeout: 30000 }); await p.evaluate(() => document.fonts.ready);
         const tenK = (await chuyen.innerText()).trim();
         await chuyen.click(); await p.waitForTimeout(700);
-        for (const x of await p.evaluate(doTrang)) ketQua.push({ man: `${man} › ${tenK}`, rong, ...x });
+        for (const x of await p.evaluate(doTrang, HEP)) ketQua.push({ man: `${man} › ${tenK}`, rong, ...x });
       }
     } catch (e) { ketQua.push({ man, rong, bang: '-', cot: '-', loi: 'm', lech: 0, mau: `không mở được: ${String(e.message).split('\n')[0]}` }); }
     await ctx.close();

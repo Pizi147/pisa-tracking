@@ -1,0 +1,32 @@
+/** Đợt 40c (N493): Danh sách Học Viên, cột ô tích, Đang SOS theo lớp. */
+import type { Dich } from '../en.ts';
+
+export const EN_DOT40C = {
+  'Việc của bạn': 'Your tasks',
+  'Có việc': 'Has tasks',
+  'Thi xong, chờ KQ': 'Exam done, awaiting result',
+  '{dv} một trang': '{dv} per page',
+  'một trang': 'per page',
+  'Trang {n}': 'Page {n}',
+  'Mở cột lọc': 'Open filters',
+  'Mở cột lọc, đang lọc {n} ô': 'Open filters, {n} on',
+  'Thu cột lọc': 'Collapse filters',
+  'Xếp HV': 'Sort students',
+  'Mọi HV {cn}': 'All {cn} students',
+  'Chưa có lớp nào': 'No classes yet',
+  '{n} chưa có PA': '{n} without a plan',
+  '{n} chờ xác nhận': '{n} awaiting confirmation',
+  'tiếp': 'continued',
+  'Thêm {n} việc': '{n} more tasks',
+  'Chờ bước tiếp': 'Next step due',
+  'Chưa mở Case': 'No case open',
+  'Bước': 'Step',
+  'Tuyến SOS': 'SOS track',
+  'Kỹ năng yếu': 'Weak skills',
+  'Kỹ năng khác': 'Other skills',
+  'Môn khác': 'Other subjects',
+  'chờ KQ': 'awaiting result',
+  'chờ bước tiếp': 'awaiting next step',
+  'Chưa có HV': 'No students yet',
+  'Chờ duyệt {n}': '{n} to approve',
+} satisfies Record<string, Dich>;

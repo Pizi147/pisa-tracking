@@ -30,3 +30,18 @@ export function nhomTrenTrang<T>(tatCa: readonly T[], lat: readonly T[], khoa: (
   for (const [k, g] of out) if (!g.tatCa.some((x) => tren.has(x))) out.delete(k);
   return out;
 }
+
+/**
+ * CẮT TRANG THEO NHÓM GẬP ĐƯỢC (Đợt 40c-1, N494 — Đang SOS theo lớp): trang đếm dòng của nhóm đang MỞ (`dau`–`cuoi` của `catTrang`); nhóm bị cắt lặp lại ở trang sau
+ * (`tiep`); nhóm GẬP không tính dòng, đầu nhóm đứng đúng chỗ của nó, đúng một trang.
+ */
+export function catTheoNhom<T, K>(nhom: readonly { k: K; ds: readonly T[]; mo: boolean }[], t: { dau: number; cuoi: number; trang: number; soTrang: number }): { k: K; ds: readonly T[]; mo: boolean; hien: T[]; tiep: boolean }[] {
+  let i = 0;
+  return nhom.flatMap((g) => {
+    const a = i;
+    if (!g.mo) return a >= t.dau && (a < t.cuoi || t.trang >= t.soTrang) ? [{ ...g, hien: [], tiep: false }] : [];
+    i += g.ds.length;
+    const hien = g.ds.slice(Math.max(0, t.dau - a), Math.max(0, t.cuoi - a));
+    return hien.length ? [{ ...g, hien, tiep: a < t.dau }] : [];
+  });
+}

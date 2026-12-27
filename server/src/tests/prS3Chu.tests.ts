@@ -235,7 +235,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     ['Công việc con', /[Cc]ông việc con|Công việc được giao|Việc đã giao/],
     ['Các vấn đề khác', /Các vấn đề khác|Lớp & vận hành|Thiếu dữ liệu cần cho đánh giá/],
     ['Xử lý lịch thi', /Xử lý lịch thi|Case chờ nguyên nhân quá hạn/],
-    ['của bạn', /Việc của bạn|việc khác của bạn/],
+    ['của bạn', /việc khác của bạn/],   // Đợt 40c-1 (N493, khung v75 màn 1): cột và nhóm ô "Việc của bạn" ở Danh sách Học Viên
     ['chưa có vai', /chưa có vai(?! trò)|\+ Thêm vai(?! trò)/],
     ['Học tutor / trợ giảng', /Học tutor|trợ giảng/],
     ['Tiêu đề thông báo cũ', /Vi phạm mới —|Xem lại case|Xác nhận nguyên nhân \S+ —|Đăng ký tài khoản mới —/],
@@ -312,7 +312,7 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     assert(((docNguon('web/src/modules/congViec/PanelViec.tsx') + docNguon('web/src/modules/congViec/PanelNhapDiemTuan.tsx')).match(/<LuoiTrongPanel className=/g) ?? []).length === 2, 'PanelViec: cả hai lưới trong panel dùng LuoiTrongPanel');
     cao('web/src/index.css', /\.luoi-trong-panel \.table-scroll\[data-con-phai\] \{ mask-image/);
     cao('web/src/index.css', /\.luoi-trong-panel \.table-scroll > table > :is\(thead, tbody\) > tr > :first-child \{ position: sticky; left: 0;/);   // cột tên HV đứng yên
-    cao('web/src/modules/students/StudentsPage.tsx', /className="nut-loc"/);   // PR-HK2: lớp .nut-loc giữ 44 px ở điện thoại
+    cao('web/src/modules/students/StudentsPage.tsx', /className="nut-loc nut-loc-dang"/);   // PR-HK2: lớp .nut-loc giữ 44 px ở điện thoại
     cao('web/src/index.css', /\.nut-loc \{[^}]*max-sm:min-h-\[44px\]/);
     cao('web/src/modules/congViec/LopCuaToi.tsx', /max-sm:h-11 max-sm:px-3/);   // GD-1: nút-chip "Việc cần làm" cao 44 ở 375 (thay ô số "Lớp tôi dạy")
   });

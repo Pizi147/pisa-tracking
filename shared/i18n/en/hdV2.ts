@@ -136,7 +136,7 @@ export const EN_HD_V2 = {
   'Điểm một lượt Test của một HV.': 'One student’s scores for one Test round.',
   'Gõ điểm; Enter sang ô còn nhập kế.': 'Type scores; Enter moves to the next empty cell.',
   'MT mới nhất: ô thiếu <b>nhận xét</b> viền vàng — nên ghi, không chặn lưu.': 'Latest MT: cells missing a <b>comment</b> are outlined yellow — please add one; saving is not blocked.',
-  'Tìm HV, lớp; xem nhanh một HV không rời trang.': 'Find students, classes; preview a student without leaving.',
+  'Trang đầu của bạn: mở một lớp, thấy HV nào có việc của bạn, bấm là làm.': 'Your start page: open a class, see which students have a task for you, click to do it.',
   'Một lớp: HV, điểm các lượt, việc của lớp.': 'One class: students, round scores, class tasks.',
   'Bấm nút <b>Nhập điểm</b> đầu trang, hoặc <b>⋯</b> ở dòng HV › <b>Nhập điểm</b>.': 'Click <b>Enter scores</b> at the top, or <b>⋯</b> on a student row › <b>Enter scores</b>.',
   'Chọn lượt và môn, gõ điểm.': 'Pick the round and subject, type scores.',

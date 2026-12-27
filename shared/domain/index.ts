@@ -115,6 +115,7 @@ export * from './khungLichTest.ts';
 export * from './thieuDiem.ts';
 export * from './khoangThoiGian.ts';
 export * from './phanTrang.ts';
+export * from './locDanhSach.ts';
 export * from './ketQuaThi.ts';
 export * from './thiThatThongKe.ts';
 export * from './tuanDay.ts';
