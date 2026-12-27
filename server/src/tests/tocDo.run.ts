@@ -1846,8 +1846,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 0947db62e767fc33 · QL tat-ca 463c7240a17ca82a · QT tat-ca 17ecf6994070878e · QT tat-ca cn 06281fae9b366c62 */
     /* Đợt 39a-3 (PTA rà 27/12): chụp lại 3 băm (8 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ thêm `sos` (mức SOS) ở dòng Trao đổi với PH · SOS, theo khung v75. Đã kiểm: bỏ trường đó
        trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0). Trước: QL tat-ca 76d2e92973d58cb7 · QT tat-ca 9836c89b68db2c71 · QT tat-ca cn 0cd218a43edff850 */
-    'GVCN_THUONG toi': '1d355c4514ec7b57', 'ADMIN toi': 'c455a0fd7e160061', 'QL tat-ca': 'b0bbd07935db1357', 'QT tat-ca': 'd9a3b1b2ce0c1a20',
-    'QT tat-ca cn': '94c5d34d1cafebb5', 'QL gvcn': '9e8f6b4897edcadb', 'GVS toi': '9d009d12770f268a',
+    'GVCN_THUONG toi': '1d355c4514ec7b57', 'ADMIN toi': 'c455a0fd7e160061', 'QL tat-ca': '1f8876368761aaf1', 'QT tat-ca': 'c8228b899475770f',
+    'QT tat-ca cn': '33d7f9a625e37d9e', 'QL gvcn': '9e8f6b4897edcadb', 'GVS toi': 'dcafd1308797ba9d',
     /* Đợt 36c (N487 ⑥, chủ SP 25/12 "Phải gán TVV thôi"): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ `actionLabel` của việc báo PH Head giữ
        vì HV chưa có TVV: "Ghi báo PH" / "Ghi KQ" → "Gán TVV". Đã kiểm: bỏ đúng nhãn đó trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f (giá trị mới thay tại chỗ ở các dòng băm phía trên)
@@ -1936,6 +1936,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 51 (N509): chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' (7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ chữ: tên việc họp thêm "với HV" / "với PH", câu gợi ý hai nhóm họp.
        Đã kiểm: thay ngược đúng các chữ đó trước khi băm thì cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước (main có 39a-2): QL toi 08643975825f672b · QL tat-ca c8320c6e58a8c147 · QT tat-ca 5b0ec5d473e084e1 · QT tat-ca cn 53856c3ed1b36431 */
+    /* Đợt 43b (43b thay N140): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' / 'GVS toi' (7 góc khác giữ) — đổi CÓ CHỦ Ý: 4 Case demo sang MB BE 05 (GV 8 → GV S 9) thuộc
+       GV 9 ngay hôm chuyển, không chờ nhận. So JSON ×3 main d5c0bfe29 ↔ nhánh, 11 góc: mất CHỈ 4 việc `nhan_case` (2 dòng gộp) và số đếm của chúng.
+       Trước: QL tat-ca b0bbd07935db1357 · QT tat-ca d9a3b1b2ce0c1a20 · QT tat-ca cn 94c5d34d1cafebb5 · GVS toi 9d009d12770f268a */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
