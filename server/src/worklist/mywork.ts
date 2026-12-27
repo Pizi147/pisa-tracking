@@ -391,7 +391,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   meeting_ket_qua: {
     label: 'Kết quả họp',
-    hint: 'Ghi kết quả buổi họp rồi bấm Hoàn thành. Họp SOS với HV: mặc định GĐCN, rồi CX. Họp vi phạm với PH: mặc định CX, rồi GĐCN. GĐCN / Head / Quản trị đổi được sang GĐCN hoặc CX. TVV cũng ghi được. Chi nhánh chưa có GĐCN / CX thì Head ghi.',   // N164 ③
+    hint: 'Ghi kết quả buổi họp rồi bấm Hoàn thành. Họp SOS với HV: mặc định GĐCN, rồi CX. Họp vi phạm với PH: mặc định CX toàn hệ thống, rồi CX chi nhánh, rồi GĐCN. GĐCN / Head / Quản trị đổi được sang GĐCN hoặc CX. TVV cũng ghi được. Chi nhánh chưa có GĐCN / CX thì Head ghi.',   // N164 ③
   },
   nhan_tin: {
     label: 'Nhận thông tin',

@@ -322,7 +322,7 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
   check('Đ51-5 · câu quy chế, gợi ý loại việc, chữ mờ trong ô, hướng dẫn: họp SOS chỉ gặp HV (GĐCN/CX), họp vi phạm gặp PH (CX/GĐCN)', () => {
     assert(d.quyChePhoiHopSos('meeting', null).chu.includes('GĐCN/CX gặp HV, ghi kết quả'), d.quyChePhoiHopSos('meeting', null).chu);
     const g = GROUP_META as any;
-    assert(/GĐCN\/CX gặp HV \(SOS\) hoặc CX\/GĐCN gặp PH \(vi phạm\)/.test(g.meeting_xep_lich.hint) && /SOS với HV: mặc định GĐCN, rồi CX\. Họp vi phạm với PH: mặc định CX, rồi GĐCN/.test(g.meeting_ket_qua.hint), 'gợi ý loại việc họp');
+    assert(/GĐCN\/CX gặp HV \(SOS\) hoặc CX\/GĐCN gặp PH \(vi phạm\)/.test(g.meeting_xep_lich.hint) && /SOS với HV: mặc định GĐCN, rồi CX\. Họp vi phạm với PH: mặc định CX toàn hệ thống, rồi CX chi nhánh, rồi GĐCN/.test(g.meeting_ket_qua.hint), 'gợi ý loại việc họp');
     const cu = /HV, PH nói gì|mời ai họp|hẹn họp ngày nào|gặp: đã thống nhất gì với HV \/ |gặp HV \(có thể cả|· CX ghi kết quả|HV hoặc HV \/ PH|BPXL xếp lịch họp · /;
     for (const t of ['web/src/modules/congViec/KhoiGiaoViec.tsx', 'web/src/modules/yThuc/BangPhoiHop.tsx', 'server/src/duyet/loaiYeuCau.ts', 'shared/domain/metrics.ts',
       'shared/domain/quyCheYThuc.ts', 'shared/huongDan/bpxl.ts', 'shared/huongDan/cx.ts', 'shared/huongDan/ql.ts', 'shared/huongDan/tvv.ts']) {
