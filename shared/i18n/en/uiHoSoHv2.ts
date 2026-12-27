@@ -15,7 +15,6 @@ export const EN_UI_HO_SO_HV_2 = {
   'Góp ý tuần': 'Weekly feedback',
   'Lớn hơn 0, không quá {n}': 'Greater than 0, at most {n}',
   'Từ 0 tới thang': 'From 0 to the scale',
-  'Nhập nhận xét — hoặc chọn kết quả Điểm / Band': 'Enter a comment — or choose a Score / Band result',
   'Đã xoá {tuan}': 'Deleted {tuan}',
   'Sửa tiến độ': 'Edit progress',
   'Ghi tiến độ': 'Record progress',
