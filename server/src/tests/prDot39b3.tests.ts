@@ -10,7 +10,6 @@ export async function runPrDot39b3Tests(t: any) {
   const ch: any = await import('../platform/cauHinh.ts');
   const cases: any = await import('../cases/cases.ts');
   const hcl: any = await import('../cases/hanChuyenLop.ts');
-  const nhan: any = await import('../cases/nhanCase.ts');
   const students: any = await import('../students/students.ts');
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const thv: any = await import('../students/trangThaiHv.ts');
@@ -20,7 +19,6 @@ export async function runPrDot39b3Tests(t: any) {
   const week: any = await import('../platform/week.ts');
   const { chayHenNgay, tx } = await import('../db.ts');
   const { chenPa }: any = await import('../cases/taoPa.ts');
-  const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
   console.log('\nĐỢT 39b-3 · Đổi lớp, quay lại học thì hạn tính lại');
