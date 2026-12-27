@@ -185,10 +185,10 @@ function DongNhanXet({ x }: { x: NhanXet }) {
 }
 
 /** Điều đầu panel nhóm Chuyển lớp đã ghi chung (lớp cũ → mới · tuần vào) — Mô tả của HV không nói lại. */
-export type DauLop = { lopCu: string | null; lopMoi: string | null; tuan: string | null };
+export type DauLop = { lopCu: string | null; lopMoi: string | null };
 
 /** Mô tả theo khung SOS: câu đầu + mỗi mục một dòng nhãn đậm; nhận xét dài → "Xem thêm" mở hết. */
-export function MoTaEmBaoPh({ moTa, ten, phai, tran, boLap, boTuan }: { moTa: MoTaBaoPh; ten: string; /** PR-85 khung ⑤: đầu panel đã ghi HV + lớp cũ → mới — bỏ tên ở đầu ô, câu đầu, dòng "Lớp mới". */ boLap?: boolean; /** N312 ③: tuần vào trùng tuần chung ở đầu panel — bỏ dòng "Vào lớp". */ boTuan?: boolean; /** PR-C: chỉ các dòng điểm, dưới ô Mô tả của khuôn chung. */ tran?: boolean; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
+export function MoTaEmBaoPh({ moTa, ten, phai, tran, boLap }: { moTa: MoTaBaoPh; ten: string; /** PR-85 khung ⑤: đầu panel đã ghi HV + lớp cũ → mới — bỏ tên ở đầu ô, câu đầu, dòng "Lớp mới". */ boLap?: boolean; /** PR-C: chỉ các dòng điểm, dưới ô Mô tả của khuôn chung. */ tran?: boolean; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
   const [het, setHet] = useState(false);
   /* N323: lượt Mock (việc con SOS) — Nhận xét GV và Case tách khỏi Mô tả thành khối riêng, đúng thứ tự Mô tả › Nhận xét GV › Case. */
   const nx = moTa.dong.find((d) => d.du && d.nhanXet), cs = moTa.dong.find((d) => d.tt);
@@ -200,7 +200,7 @@ export function MoTaEmBaoPh({ moTa, ten, phai, tran, boLap, boTuan }: { moTa: Mo
       <div className="vb-nd">
         {!tran && !boLap && <div className="m-0"><ChuNhe chu={moTa.cauDau} /></div>}
         <ul className="lo-mt-ds">
-          {moTa.dong.filter((d) => d !== nx && d !== cs && !(boLap && d.nhan === 'Lớp mới') && !(boTuan && d.nhan === 'Vào lớp')).map((d, i) => (
+          {moTa.dong.filter((d) => d !== nx && d !== cs && !(boLap && d.nhan === 'Lớp mới')).map((d, i) => (
             <li key={i}><b>{d.nhan}:</b>{' '}
               {d.chu && <ChuNhe chu={d.chu} />}
               {d.thieu?.map((x, j) => <span key={j}>{j > 0 && ' · '}{x.kn} <b>{fmtBand(x.b)}</b> <span className="so-thieu">−{fmtBand(x.x)}</span></span>)}
@@ -235,7 +235,7 @@ export function MucNhanXetGv({ moTa }: { moTa: MoTaBaoPh }) {
  */
 export function ThanEmBaoPh({ e, em, ten, viecId, goiY, oRef, onLe, onDaBo, noiDung, dauLop }: {
   e: EmBaoPh; em: EmLo; ten: string; viecId: number; goiY: string;
-  /** PR-85 khung ⑤, N312 ③. */ dauLop?: DauLop | null;
+  /** PR-85 khung ⑤. */ dauLop?: DauLop | null;
   /** N223 (mockup ①): khối "Nội dung" (thẻ từng nội dung) thay Mô tả một nguồn — trên ô Kết quả. */ noiDung?: React.ReactNode;
   oRef?: React.Ref<HTMLTextAreaElement>; onLe?: () => void; onDaBo: () => void;
 }) {
@@ -253,7 +253,7 @@ export function ThanEmBaoPh({ e, em, ten, viecId, goiY, oRef, onLe, onDaBo, noiD
         : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) })}</span> : null;
   return (
     <div className="lo-than">
-      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${t('Chuyển lớp')} · ${ten}`} phai={lkTuyen} boLap={moTaLapDauPanel(em.moTa, em, dauLop ?? null)} boTuan={!!dauLop?.tuan && em.tuan === dauLop.tuan} />)}
+      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${t('Chuyển lớp')} · ${ten}`} phai={lkTuyen} boLap={moTaLapDauPanel(em.moTa, em, dauLop ?? null)} />)}
       <div className="vb lo-kq">
         <div className="vb-dau"><label htmlFor={id} className="vb-nhan">{t('Kết quả trao đổi với PH · {ten}', { ten })}</label>{nhanTt}</div>
         {sua ? (

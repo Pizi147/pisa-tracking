@@ -185,7 +185,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     <ul className="lo-ds" aria-label={t('Học viên trong nhóm')}>
       {/* PTA 16/12 (mockup v41 a7 `.be-h`): hàng tiêu đề chữ "Học viên | Kết quả" — chỉ chữ, không điều khiển; 375 ẩn (dòng xếp chồng). */}
       <li className="lo-tieu" aria-hidden><span className="lo-dau" /><span>{t('Học viên')}</span><span>{t('Kết quả')}</span></li>
-      {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={coTen(c)} em={lo[c.viecId!]} mo={moThat === c.viecId && !lo[c.viecId!].ganTvv} dauLop={{ lopCu: motLop('lopCu') ?? null, lopMoi: motLop('lopMoi') ?? null, tuan: null }} goiY={goiY}
+      {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={coTen(c)} em={lo[c.viecId!]} mo={moThat === c.viecId && !lo[c.viecId!].ganTvv} dauLop={{ lopCu: motLop('lopCu') ?? null, lopMoi: motLop('lopMoi') ?? null }} goiY={goiY}
         onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={khung ? undefined : () => setLe(c)} onGan={() => setLe({ ...c, actionLabel: TEN_GAN_TVV })}
         hang={hang} chon={duocChung.includes(c) ? chonCua(c) : undefined} khoaChon={dangChung} loi={lo[c.viecId!].trangThai === 'mo' ? loiChung[c.viecId!] : undefined}
         onChon={(v) => setDoiChon((d) => ({ ...d, [c.viecId!]: v }))} />)}
