@@ -367,4 +367,48 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     console.log(`    (đo: chuyển ngay 1 Case ${m} câu · 4 Case ${b} câu)`);
     assert(b <= m, `số câu theo số Case: ${m} → ${b}`);
   }));
+  const treo = (await import('./treoCu.ts')).treoCu(conn, hcl, xoaNho);
+  /* ------------------------------------------------------------------ Việc 3 · số trong tin nhận lớp và hộp Lưu */
+  const tinLop = (u: number, tu: number) => all(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'phan_cong_moi' AND id > ? ORDER BY id`, u, tu).map((r) => r.title as string);
+  const tinCuoi = () => get('SELECT COALESCE(MAX(id), 0) n FROM notifications').n as number;
+  const slot = (id: number, o: O[]) => ({ classId: id, slots: o.map(([skill, userId]) => ({ userId, skill: oW(id, skill), isCore: !skill })) });
+  const hop = (ds: [number, O[]][]) => { xoaNho(); const r = pcg.xemTruocLuu(QL, { lop: ds.map(([id, o]) => slot(id, o)) }); xoaNho(); return d.casePaLuuPc(r.lop.flatMap((l: any) => l.cap), r.lop.flatMap((l: any) => l.nhanThem)); };
+  const ma = (id: number) => get('SELECT code c FROM classes WHERE id = ?', id).c as string;
+
+  check('43b-3a · Đổi GV hôm nay: hộp Lưu, tin nhận lớp và Case thật cùng số (PA Bổ trợ ở lại A); B một tin, không lời mời; Hoàn tác trả nguyên; A → B → A thì về A', thu(() => {
+    const X = lop(W(A)), x = hv(X), y = hv(X);
+    themPa(x.cid, A, 'bo_tro');
+    const goc = chup(), t0 = tinCuoi();
+    assert(JSON.stringify(hop([[X, W(B)]])) === JSON.stringify([{ ai: B, soCase: 2, soPa: 2 }]), `hộp: ${JSON.stringify(hop([[X, W(B)]]))}`);
+    giongTruoc(goc, 'xem trước không ghi');
+    const lo = luu(X, W(B));
+    oHan(x, B, 'x'); oHan(y, B, 'y');
+    assert(JSON.stringify(tinLop(B, t0)) === JSON.stringify([`Bạn nhận ${ma(X)} · W1 · 2 Case · 2 PA`]), `tin: ${JSON.stringify(tinLop(B, t0))}`);
+    assert(!chuongNhan(x.cid) && !chuongNhan(y.cid), 'không lời mời từng Case');
+    luiLuu(lo); giongTruoc(goc, 'Hoàn tác lưu', VIEC_DOI_GV);
+    luu(X, W(B)); luu(X, W(A));
+    oHan(x, A, 'A → B → A'); oHan(y, A, 'A → B → A');
+  }));
+
+  check('43b-3b · Hộp và tin đếm cả Case đang chờ lớp có GV, Case treo của người khác (kèm PA); lưu hai lớp mỗi lớp một tin đúng số', thu(() => {
+    const X = lop(W(A)), Y = lop([[null, A]]), Z = lop(W(C)), x = hv(X), y = hv(X), z = hv(X);
+    chuyen(y, Y, T1); oHan(y, A, 'GVCN lớp Y');
+    luu(Y, []); choGv(y, 'Y chưa có GV', 1);
+    chuyen(z, Z, T1); treo(z.cid, A, T1);
+    const t0 = tinCuoi();
+    const h = hop([[X, W(B)], [Y, W(B)], [Z, W(B)]]);
+    assert(JSON.stringify(h) === JSON.stringify([{ ai: B, soCase: 3, soPa: 3 }]), `hộp: ${JSON.stringify(h)}`);
+    luuNhieu([[X, W(B)], [Y, W(B)], [Z, W(B)]]);
+    for (const v of [x, y, z]) oHan(v, B, 'B nhận');
+    assert(JSON.stringify(tinLop(B, t0)) === JSON.stringify([X, Y, Z].map((l) => `Bạn nhận ${ma(l)} · W1 · 1 Case · 1 PA`)), `tin: ${JSON.stringify(tinLop(B, t0))}`);
+  }));
+
+  check('43b-3c · Hẹn từ tuần sau: trước ngày đó Case ở A, chưa tin; tới ngày thì sang B, tin đúng số', thu(() => {
+    const X = lop(W(A)), x = hv(X), t0 = tinCuoi();
+    luu(X, W(B), '2026-11-30');
+    quet(); oHan(x, A, 'trước ngày hẹn'); assert(!tinLop(B, t0).some((t) => /Case/.test(t)), 'chưa tới ngày mà báo số Case');
+    ngay('2026-11-30'); pcg.apDoiDenHan('2026-11-30'); xoaNho();
+    oHan(x, B, 'tới ngày');
+    assert(JSON.stringify(tinLop(B, t0)) === JSON.stringify([`Bạn nhận ${ma(X)} · W1 · 1 Case · 1 PA`]), `tin: ${JSON.stringify(tinLop(B, t0))}`);
+  }));
 }

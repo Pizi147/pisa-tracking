@@ -18,8 +18,8 @@ import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, 
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
-import { GVCN_LOP, baoNhanLop, caseThieuSeVe, tenCacO, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, roiO, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
-import { CHUONG_NHAN_CU_SQL, LOAI_CHO_SQL, kyCuoiXong, traVeGiu } from '../cases/hanChuyenLop.ts';
+import { GVCN_LOP, baoNhanLop, caseThieuSeVe, tenCacO, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, roiO, soSang, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
+import { CHUONG_NHAN_CU_SQL, LOAI_CHO_SQL, traVeGiu } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
@@ -454,7 +454,7 @@ function giuCoDao<T>(g: GhiDao | undefined, giuIds: readonly number[], fn: () =>
 /** N140 PR-A2 (PTA: gom cả lô, trần lưu 8 lớp giữ 166): giữ + thả MỘT lần mọi Case giữ đã gom của lần lưu nhiều lớp. */
 function giuCaLo(g: GhiDao, gom: GomGiu, boi: number, luc: string): void {
   if (!gom.ds.length) return;
-  /* PR-08: một Case gom ở hai lớp của lô (HV hai ghi danh) → lớp sau thắng, như lưu lẻ lần lượt (không hai dòng chờ nhận một Case). */
+  /* PR-08: một Case gom ở hai lớp của lô (HV hai ghi danh), lớp trước chưa có ai nhận → theo lớp sau, như lưu lẻ lần lượt. */
   const ds = [...new Map(gom.ds.map((x) => [x.caseId, x])).values()];
   giuCoDao(g, ds.map((x) => x.caseId), () => giuVaTha(ds, boi, luc));
 }
@@ -919,9 +919,6 @@ export function xemTruocLuu(p: Principal, body: { lop?: unknown }): XemTruocLuu 
     return { classId, c, ct, doi, cu, sau, chon: chonViecChuyen(classId, ct, doi, conDay, sau.find((s) => s.isCore)?.userId ?? null) };
   });
   const caseVe = caseThieuSeVe(new Map(lop.map((l) => [l.classId, l.sau])));   // Đợt 25b b10: Case chưa có người về ai, như lúc lưu
-  /* N140 (PR-08 B3-02): Case sẽ về người nhận (không tính Case về lại chính chủ — sửa nhầm) — kỳ cuối xét MỘT lần cho cả lô, mốc hôm nay (cùng hàm lúc lưu). */
-  const veNguoiNhan = (v: ViecChuyen | undefined) => (v?.giu ?? []).filter((x) => x.u !== x.nguoiMoi);
-  const xong = kyCuoiXong(lop.flatMap((l) => [...l.chon.values()].flatMap((v) => veNguoiNhan(v).map((x) => ({ caseId: x.caseId, moc: homNay })))));
   /* Đợt 13 (N367): BPXL nhận việc của từng lớp — chọn như `sinhNhanTinDoiGv`, tên đọc một câu. */
   const coCap = lop.filter((l) => l.doi.some(laCapBanGiao));
   const moNt = viecDoiGvMo(coCap.map((l) => l.classId));   // Đợt 25b b2: lớp còn việc Đổi GV mở → người đang giữ việc đó
@@ -939,15 +936,16 @@ export function xemTruocLuu(p: Principal, body: { lop?: unknown }): XemTruocLuu 
         classId, code: c.code, soEm: tienDo.get(classId)?.activeStudents ?? 0, bpxl: tenNt.get(nhanTin.get(classId) ?? 0) ?? null, head: tenNt.get(head.get(c.branch_id) ?? 0) ?? null,
         doiKhac: doi.filter((d) => !laCapBanGiao(d)).map((d) => ({ ...d, nhan: nhanO(d.khoa) })),
         nhanThem: [...new Set(doi.flatMap((d) => (d.nguoiMoi !== null ? [d.nguoiMoi] : [])))]
-          .map((u) => ({ nguoi: u, soCase: caseVe.get(classId)?.get(u) ?? 0, soPa: u === gvcnSau ? paGvcn : 0 })).filter((x) => x.soCase || x.soPa),
+          .map((u) => {
+            const cho = doi.filter((d) => d.nguoiMoi === u && !laCapBanGiao(d)).map((d) => soSang(chon.get(d.khoa)?.giu));   // 43b: Case đang chờ ô trống này có GV
+            return { nguoi: u, soCase: cho.reduce((n, x) => n + x.soCase, caseVe.get(classId)?.get(u) ?? 0), soPa: cho.reduce((n, x) => n + x.soPa, u === gvcnSau ? paGvcn : 0) };
+          }).filter((x) => x.soCase || x.soPa),
         cap: cap.map((d) => {
           const v = chon.get(d.khoa);
-          const giu = veNguoiNhan(v);
-          const soTha = giu.filter((x) => xong.has(x.caseId)).length;   // N140: mọi Case đi đường giữ (caseIds luôn rỗng)
-          const soGiu = giu.length - soTha;
+          const s = soSang(v?.giu);
           return {
             ...d, nhan: nhanO(d.khoa),
-            soCase: soGiu + soTha, soGiu, soTha, nguoiGiu: [...new Set(giu.map((x) => x.u))], soPa: v?.paIds.length ?? 0,
+            soCase: s.soCase, soPa: s.soPa + (v?.paIds.length ?? 0),
             nguoiViet: nguoiVietBanGiao({ cuNghi: xep.get(d.nguoiCu!) === 'nghi', nguoiCu: d.nguoiCu!, gvcn, gvcnNghi: gvcn !== null && xep.get(gvcn) === 'nghi' }),
             cotMo: ((c) => (c ? { nguoiCuViec: c.nguoi_cu as number, veLai: c.nguoi_cu === d.nguoiMoi } : null))(
               cotMo.find((c) => c.class_id === classId && c.mon === d.khoa && c.nguoi_moi === d.nguoiCu)),

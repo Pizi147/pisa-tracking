@@ -51,7 +51,6 @@ export const EN_PHAN_CONG_GV = {
   "Đổi người nhận": "Change recipient",
   "Từ {tuan}": "From {tuan}",
   "Giao việc {mon} cho {gv}": "Assign the {mon} task to {gv}",
-  "Tới hết kỳ cuối": "Until last period",
   "Nhận ngay": "From today",
   "Việc cũ": "Existing task",
   "Huỷ sửa {lop}": "Discard edits to {lop}",
