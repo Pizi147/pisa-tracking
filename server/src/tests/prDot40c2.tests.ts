@@ -5,6 +5,80 @@
 import { readFileSync } from 'node:fs';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
+/** React tối giản: đủ cho `PanelSauThi` / `useThiThat` chạy thật ngoài trình duyệt (khối con là phần tử, không vẽ tiếp). */
+const REACT_GIA = `
+const S = globalThis.__W40;
+const o = (f) => { const k = S.i++; if (!(k in S.h)) S.h[k] = f(); return k; };
+const doi = (k, v) => { if (!Object.is(S.h[k], v)) { S.h[k] = v; S.doi = true; } };
+export const useState = (v) => { const k = o(() => (typeof v === 'function' ? v() : v)); return [S.h[k], (x) => doi(k, typeof x === 'function' ? x(S.h[k]) : x)]; };
+export const useReducer = (r, v) => { const k = o(() => v); return [S.h[k], (a) => doi(k, r(S.h[k], a))]; };
+export const useRef = (v) => S.h[o(() => ({ current: v }))];
+export const useMemo = (f) => { o(() => 0); return f(); }, useCallback = (f) => { o(() => 0); return f; };
+export const useEffect = (f, d) => { const k = o(() => null), cu = S.h[k]; if (!cu || !d || d.some((x, i) => !Object.is(x, cu[i]))) { S.h[k] = d ?? []; S.eff.push(f); } };
+export const useLayoutEffect = useEffect, useInsertionEffect = useEffect, useImperativeHandle = () => {}, useId = () => 'id' + o(() => 0), useSyncExternalStore = (_, g) => g();
+export const useContext = (c) => c.v ?? { session: S.phien }, createContext = (v) => ({ v, Provider: 'P', Consumer: 'C' });
+export const forwardRef = (f) => f, memo = (f) => f, lazy = (f) => f, startTransition = (f) => f(), useTransition = () => [false, (f) => f()], useDeferredValue = (v) => v, createPortal = (x) => x, flushSync = (f) => f();
+export const Suspense = 'S', Fragment = 'F', version = '18.3.1';
+export const jsx = (type, props) => ({ type, props }), jsxs = jsx, createElement = (type, p, ...c) => ({ type, props: { ...p, children: c.length ? c : p?.children } });
+export const isValidElement = (x) => !!x?.type, cloneElement = (e, p) => ({ ...e, props: { ...e.props, ...p } }), Children = { toArray: (x) => [x].flat(), map: (x, f) => [x].flat().map(f), count: (x) => [x].flat().length };
+export class Component {}
+export const PureComponent = Component;
+export default { useState, useReducer, useRef, useMemo, useCallback, useEffect, useLayoutEffect, useId, useContext, useSyncExternalStore, createContext, forwardRef, memo, lazy, createElement, isValidElement, cloneElement, Children, Component, PureComponent, Fragment, Suspense, version };`;
+const API_GIA = `
+const S = globalThis.__W40;
+export const api = { get: (u) => S.api('GET', u), put: (u, b) => S.api('PUT', u, b), post: (u, b) => S.api('POST', u, b), del: (u) => S.api('DELETE', u) };
+export const invalidate = () => S.doc.clear(), invalidateGop = invalidate, invalidateDung = invalidate, LAM_MOI_VIEC_CHINH = [];
+export class ApiError extends Error {}
+export const cauHetPhien = () => {}, datKhiHoanTac = () => {}, datKhiTuXong = () => {}, onInvalidate = () => () => {};
+export const useApi = (u) => { if (u && !S.doc.has(u)) S.can.add(u); return { data: u ? S.doc.get(u) ?? null : null, loading: !!u && !S.doc.has(u), error: null, reload() { S.doc.delete(u); S.doi = true; } }; };
+export const getChung = async () => null, ngheBanMoi = () => () => {};
+export const useToast = () => ({ push() {}, hoanTac: (chu, fn) => { S.toast = { chu, fn }; } });`;
+/** Khung Thi thật và hook của web, chạy thật (đóng gói bằng esbuild) với máy chủ thử: thân yêu cầu trong phép là thân web gửi. `loi(m, url)` true = lượt gọi đó hỏng. */
+async function napWebThiThat(goi: (m: string, url: string, body?: unknown) => Promise<{ ma: number; than: any }>, today: string) {
+  const g = globalThis as any, { build } = await import('esbuild' as string);
+  const S = (g.__W40 = { h: [] as any[], i: 0, eff: [] as (() => void)[], doi: false, doc: new Map<string, any>(), can: new Set<string>(), toast: null as any, loi: (_m: string, _u: string): boolean => false, gui: [] as any[],
+    phien: { demoToday: today, homNay: today, today, user: { id: 1 } }, api: async (m: string, u: string, b?: unknown) => {
+      if (m !== 'GET') S.gui.push({ m, u, b: b === undefined ? undefined : JSON.parse(JSON.stringify(b)) });
+      if (S.loi(m, u)) throw new Error('Máy chủ hỏng');
+      const r = await goi(m, u, b); if (r.ma !== 200) throw new Error(r.than?.error ?? String(r.ma)); return r.than;
+    } });
+  const thay: Record<string, unknown> = { addEventListener() {}, removeEventListener() {}, location: { pathname: '/', search: '', href: 'http://x/' }, innerWidth: 1440, window: g, requestAnimationFrame: () => 0, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    document: { addEventListener() {}, removeEventListener() {}, querySelector: () => null, documentElement: {}, body: {} }, ...Object.fromEntries(['localStorage', 'sessionStorage'].map((k) => [k, { getItem: () => null, setItem() {}, removeItem() {} }])) };
+  const cu = Object.fromEntries(Object.keys(thay).map((k) => [k, Object.getOwnPropertyDescriptor(g, k)]));
+  for (const k of Object.keys(thay)) Object.defineProperty(g, k, { value: thay[k], configurable: true, writable: true });
+  const don = () => { for (const k of Object.keys(thay)) { if (cu[k]) Object.defineProperty(g, k, cu[k]!); else delete g[k]; } delete g.__W40; };
+  try {
+    const goc = process.cwd().replace(/\\/g, '/');
+    const ra = await build({
+      stdin: { resolveDir: goc, loader: 'ts', contents: `export { PanelSauThi } from './web/src/modules/congViec/PanelSauThi.tsx'; export { useThiThat } from './web/src/modules/students/hoSo/useThiThat.ts';` },
+      bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}' }, loader: { '.css': 'empty', '.woff2': 'empty', '.svg': 'empty', '.png': 'empty' }, alias: { '@shared': `${goc}/shared` },
+      plugins: [{ name: 'gia', setup(b: any) {
+        b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, () => ({ path: 'react', namespace: 'gia' }));
+        b.onResolve({ filter: /(lib\/(api|useApi)\.ts|Toast\.tsx)$/ }, () => ({ path: 'api', namespace: 'gia' }));
+        b.onLoad({ filter: /.*/, namespace: 'gia' }, (a: any) => ({ contents: a.path === 'react' ? REACT_GIA : API_GIA, loader: 'js' }));
+      } }],
+    });
+    const m = await import(`data:text/javascript;base64,${Buffer.from(ra.outputFiles[0].text).toString('base64')}`);
+    /** Vẽ tới khi đứng yên (nạp đủ dữ liệu, chạy hết effect). */
+    const mo = (f: (m: any) => any) => {
+      S.h = []; S.doc.clear(); S.gui = []; S.toast = null; S.loi = () => false;
+      return async () => {
+        for (let n = 0; n < 40; n++) {
+          await new Promise((r) => setTimeout(r, 0));
+          S.i = 0; S.eff = []; S.doi = false; S.can.clear();
+          const r = f(m); S.eff.forEach((e) => e());
+          if (!S.can.size && !S.doi) return r;
+          for (const u of S.can) S.doc.set(u, (await goi('GET', u)).than);
+        }
+        throw new Error('vẽ mãi không đứng yên');
+      };
+    };
+    return { S, mo, don };
+  } catch (e) { don(); throw e; }
+}
+/** Mọi phần tử khớp trong cây phần tử (cả `props.chan` của khung). */
+const timPt = (e: any, f: (y: any) => boolean, ds: any[] = []): any[] => { for (const y of [e].flat(9)) if (y && typeof y === 'object') { if (y.props && f(y)) ds.push(y); if (y.props) for (const v of Object.values(y.props)) if (v && typeof v === 'object') timPt(v, f, ds); } return ds; };
+
 export async function runPrDot40c2Tests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, TODAY, P, addDays } = t as any;
   const { xoaNho, soCauSql }: any = await import('../platform/nguCanhRequest.ts');
@@ -42,6 +116,7 @@ export async function runPrDot40c2Tests(t: YThucTestKit) {
   };
 
   const may = createApp().listen(0);
+  let webDaNap: Awaited<ReturnType<typeof napWebThiThat>> | null = null;
   try {
     const cong = (may.address() as any).port as number, phien = new Map<number, string>();
     const goi = async (u: number, method: string, url: string, body?: unknown): Promise<{ ma: number; than: any }> => {
@@ -54,6 +129,7 @@ export async function runPrDot40c2Tests(t: YThucTestKit) {
       return { ma: r.status, than: await r.json().catch(() => null) };
     };
     const ok = async (...a: Parameters<typeof goi>) => { const r = await goi(...a); if (r.ma !== 200) throw new Error(`${a[1]} ${a[2]} ${JSON.stringify(a[3] ?? '')}: ${r.ma} ${JSON.stringify(r.than).slice(0, 300)}`); return r.than; };
+    const web = async () => (webDaNap ??= await napWebThiThat((m, u, b) => goi(HEAD, m, u, b), TODAY));
     const BT = (cy: number) => `/cycles/${cy}/buoc-tiep`;
     const KQ = { ngayThi: addDays(TODAY, -5), l: 7, r: 6.5, w: 6, s: 6.5 };
     /** Lớp X (GVCN G, GV Reading R), lớp Y cùng chi nhánh, HV ở X đã có KQ thi thật. */
@@ -183,17 +259,28 @@ export async function runPrDot40c2Tests(t: YThucTestKit) {
         for (const v of ds) bang(tin(v.u, tu).filter((n) => !n.read_at && n.k.startsWith(`gv:van_hanh:${v.id}:giao`)).length, 0, `${chon}: tin giao việc còn lại`);
       }
     });
+    /** Sửa một ô như web: Kết thúc, Tạm dừng qua chính `useThiThat` (nút Đổi ở Hồ sơ HV); Học tiếp gửi lại `vao` như `PanelBuocTiep`. */
+    const suaNhuWeb = async (x: { cy: number }, chon: string, them: object, sua: any) => {
+      if (chon === 'hoc_tiep') return void await ok(HEAD, 'POST', BT(x.cy), { chon, ...them, ...sua, taoViec: true, sua: true });
+      const w = await web(), ve = w.mo((m) => m.useThiThat(x.cy, () => {}));
+      let h = await ve();
+      const vao = h.b.chiTiet.vao;
+      h.setChon('dung'); h.setDung({ ngay: vao.date, lyDo: sua.lyDo ?? vao.lyDo ?? '', quayLai: (sua.chon ?? chon) === 'tam_dung' });
+      h = await ve();
+      assert(await h.chot(true), `web không lưu được: ${(await ve()).loi}`);
+      return w.S.gui[0].b;
+    };
     await checkAsync('40c2-9d · sửa một ô của lựa chọn đã lưu, và Hoàn tác lần sửa đó: việc và tin giữ nguyên; Hoàn tác cả lựa chọn sau đó vẫn dừng hết việc', async () => {
       for (const [chon, them, sua] of [['ket_thuc', { lyDo: 'A' }, { lyDo: 'B' }], ['tam_dung', { lyDo: 'A' }, { lyDo: 'B' }], ['hoc_tiep', {}, { mucTieu: '7' }]] as [string, object, object][]) {
         const x = await dung(), tu = mocTin();
         await ok(HEAD, 'POST', BT(x.cy), { chon, ...them, taoViec: true });
         const anh = () => [con(chon, x).map((v) => [v.id, v.progress]), con(chon, x).map((v) => tin(v.u, tu).map((n) => n.k)), all('SELECT user_id, dedup_key FROM notifications WHERE id > ? AND dedup_key LIKE ? ORDER BY user_id', tu, `ket-thuc-hoc:%,${x.sid},%`)];
         const truoc = anh();
-        await ok(HEAD, 'POST', BT(x.cy), { chon, ...them, ...sua, taoViec: true, sua: true });
+        await suaNhuWeb(x, chon, them, sua);
         bang(anh(), truoc, `${chon}: sau khi sửa`);
         await ok(HEAD, 'DELETE', `${BT(x.cy)}?sua=1`);
         bang(anh(), truoc, `${chon}: Hoàn tác lần sửa`);
-        await ok(HEAD, 'POST', BT(x.cy), { chon, ...them, ...sua, taoViec: true, sua: true });
+        await suaNhuWeb(x, chon, them, sua);
         for (let i = 0; i < 3 && one('SELECT buoc_tiep b FROM learning_cycles WHERE id = ?', x.cy).b; i++) await ok(HEAD, 'DELETE', BT(x.cy));
         bang([mo(chinh(chon, x)), mo(con(chon, x))], [0, 0], `${chon}: Hoàn tác hết`);
       }
@@ -259,7 +346,6 @@ export async function runPrDot40c2Tests(t: YThucTestKit) {
       assert(luu.indexOf('oDiem.length || oBuoc.length') > 0 && luu.indexOf('oDiem.length || oBuoc.length') < luu.indexOf('hop.mo(') && luu.indexOf('hop.mo(') < luu.lastIndexOf('gui()'), 'phải kiểm ô → hỏi giao việc → gửi');
       const mot = hk.slice(hk.indexOf('const luuCaHai = async'), hk.indexOf('return {\n    cy, bt,'));
       assert(mot.indexOf('guiDiem(diem, true)') > 0 && mot.indexOf('guiDiem(diem, true)') < mot.indexOf('gopChot(giao)') && mot.includes('CAU_LUU_NUA'), 'điểm trước, bước tiếp sau, lỗi nói rõ');
-      assert(/await go\(\); for \(const id of daGui\?\.ids \?\? \[\]\) await khoiPhuc\(id, true\)/.test(mot), 'Hoàn tác: gỡ bước tiếp trước, rồi trả điểm');
       for (const [f, s] of [['PanelSauThi', ps], ['KhungThiThat', readFileSync('web/src/modules/students/hoSo/KhungThiThat.tsx', 'utf8')]]) assert((s.match(/<OGiaoViec /g) ?? []).length >= 2 && !/Tạo việc ·/.test(s), `${f}: ô Giao việc`);
     });
     await checkAsync('40c2-11b · nhập KQ + bước tiếp rồi Hoàn tác (gỡ bước tiếp, rồi trả điểm): ba bảng như trước từng cột, không việc nào còn mở', async () => {
@@ -280,5 +366,137 @@ export async function runPrDot40c2Tests(t: YThucTestKit) {
         bang(one(`SELECT COUNT(*) n FROM tasks t JOIN task_students ts ON ts.task_id = t.id WHERE ts.student_id = ? AND t.progress NOT IN ('done', 'stopped')`, x.sid).n, 0, `${chon}: việc còn mở`);
       }
     });
-  } finally { may.close(); }
+    // ---------------------------------------------------------------- Sửa sau rà quyền (27/12)
+    /** Khung Thi thật mở từ Công việc: gõ đủ điểm, chọn Kết thúc, tích Giao việc, bấm nút chính → hộp giao việc. */
+    const moPanel = async (x: { sid: number; cy: number }, onTiep: () => void) => {
+      const w = await web(), ve = w.mo((m) => m.PanelSauThi({ cycleId: x.cy, em: { id: x.sid, ten: 'HV' }, lop: 'L', onDong() {}, onDaLam() {}, onTiep }));
+      const o = async (n: string) => timPt(await ve(), (y) => y.type === 'input' && String(y.props['aria-label'] ?? '').endsWith(n))[0];
+      for (const [n, v] of [['Listening', '7'], ['Reading', '6.5'], ['Writing', '6'], ['Speaking', '6.5']]) (await o(n)).props.onChange({ target: { value: v } });
+      timPt(await ve(), (y) => y.type === 'button' && y.props.children === 'Kết thúc')[0].props.onClick();
+      timPt(await ve(), (y) => typeof y.type === 'function' && 'onCo' in y.props)[0].props.onCo(true);
+      const nut = timPt((await ve()).props.chan.chinh, (y) => y.type === 'button' && /việc tiếp/.test(String(y.props.children)))[0];
+      assert(nut && !nut.props.disabled, 'nút "Lưu · việc tiếp ›"');
+      nut.props.onClick();
+      const hop = async () => timPt(await ve(), (y) => typeof y.type === 'function' && 'luu' in y.props && 'chinh' in y.props)[0];
+      return { S: w.S, ve, o, hop };
+    };
+    await checkAsync('40c2-12a · khung mở từ Công việc, "Lưu · việc tiếp ›" có Giao việc mà lưu điểm hỏng: hộp ở lại báo lỗi, không sang việc kế, điểm còn trong ô; bấm lại thì lưu đủ rồi mới sang', async () => {
+      const x = await dung({ kq: false }); let tiep = 0;
+      const p = await moPanel(x, () => { tiep++; });
+      p.S.loi = (m) => m === 'PUT';
+      let loi = ''; await (await p.hop()).props.luu(true).catch((e: Error) => { loi = e.message; });
+      bang([loi, tiep, (await p.o('Listening')).props.value, one('SELECT buoc_tiep b FROM learning_cycles WHERE id = ?', x.cy).b], ['Máy chủ hỏng', 0, '7', null], 'điểm hỏng');
+      p.S.loi = (m) => m === 'POST';
+      loi = ''; await (await p.hop()).props.luu(true).catch((e: Error) => { loi = e.message; });
+      bang([/Máy chủ hỏng/.test(loi), tiep], [true, 0], 'bước tiếp hỏng');
+      p.S.loi = () => false;
+      await (await p.hop()).props.luu(true);
+      bang([tiep, one('SELECT buoc_tiep b, thi_that_l l FROM learning_cycles WHERE id = ?', x.cy), con('ket_thuc', x).length], [1, { b: 'ket_thuc', l: 7 }, 2], 'lưu lại');
+    });
+    await checkAsync('40c2-12b · Hồ sơ HV › Đổi, chỉ sửa Lý do lúc HV ở Lưu trữ: web gửi lại đúng Giao việc của lựa chọn cũ; đổi Kết thúc sang Tạm dừng thì không', async () => {
+      for (const chon of ['ket_thuc', 'tam_dung']) for (const cu of [true, false, undefined]) {
+        const x = await dung();
+        await ok(HEAD, 'POST', BT(x.cy), { chon, lyDo: 'A', ...(cu === undefined ? {} : { taoViec: cu }) });
+        const gui: any = await suaNhuWeb(x, chon, {}, { lyDo: 'B' });
+        bang([gui.taoViec, gui.sua, mo(con(chon, x))], [cu, true, cu ? 2 : 0], `${chon}, Giao việc ${cu}`);
+        const khac = chon === 'ket_thuc' ? 'tam_dung' : 'ket_thuc', doi: any = await suaNhuWeb(x, chon, {}, { chon: khac });
+        bang([doi.chon, doi.taoViec, mo(con(chon, x))], [khac, false, 0], `${chon} → ${khac}`);
+      }
+    });
+    await checkAsync('40c2-12c · Hoàn tác cả điểm và bước tiếp mà trả điểm hỏng: bấm lại chỉ trả điểm, không gỡ thêm lựa chọn trước đó', async () => {
+      const x = await dung();
+      await ok(HEAD, 'POST', BT(x.cy), { chon: 'ket_thuc', lyDo: 'A' });
+      const w = await web(), ve = w.mo((m) => m.useThiThat(x.cy, () => {}));
+      let h = await ve();
+      h.setChon('dung'); h.setDung({ ngay: TODAY, lyDo: 'Nghỉ hè', quayLai: true });
+      h = await ve();
+      assert(await h.luuCaHai({ khongThi: false, ...KQ, l: 7.5 }, (giao?: boolean) => h.chot(false, giao, true)), 'lưu một lần');
+      const nay = () => one('SELECT buoc_tiep b, thi_that_l l FROM learning_cycles WHERE id = ?', x.cy);
+      bang(nay(), { b: 'tam_dung', l: 7.5 }, 'đã lưu');
+      w.S.loi = (_m, u) => u.endsWith('/khoi-phuc');
+      assert(await (await ve()).hoanTac(), 'phải báo lỗi');
+      bang(nay(), { b: 'ket_thuc', l: 7.5 }, 'gỡ bước tiếp, điểm chưa trả');
+      w.S.loi = () => false;
+      bang(await (await ve()).hoanTac(), null, 'bấm lại');
+      bang(nay(), { b: 'ket_thuc', l: 7 }, 'trả điểm, lựa chọn trước còn');
+    });
+    await checkAsync('40c2-12d · Học tiếp có Giao việc → sang lớp khác ngay (Học tiếp, Lộ trình mới) → Hoàn tác: việc, lịch sử việc, tin trả về như trước', async () => {
+      for (const them of [{ chon: 'hoc_tiep', sua: true }, { chon: 'lo_trinh_moi', route: 'LT2' }]) {
+        const x = await dung(), tu = mocTin();
+        await ok(HEAD, 'POST', BT(x.cy), { chon: 'hoc_tiep', taoViec: true });
+        const ds = [...chinh('hoc_tiep', x), ...con('hoc_tiep', x)].map((v) => v.id), vs = JSON.stringify(ds);
+        conn.prepare('UPDATE notifications SET read_at = ? WHERE id = (SELECT MIN(id) FROM notifications WHERE id > ? AND user_id = ?)').run(NOW, tu, x.G);
+        const anh = () => [all('SELECT * FROM tasks WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id', vs), all('SELECT * FROM task_history WHERE task_id IN (SELECT value FROM json_each(?)) ORDER BY id', vs), all('SELECT * FROM notifications WHERE id > ? ORDER BY id', tu)];
+        const truoc = anh();
+        const r = await ok(HEAD, 'POST', BT(x.cy), { ...them, lopMoiId: x.Y, batDau: 'ngay' });
+        bang([lopHv(x.sid), mo(con('hoc_tiep', x))], [x.Y, 0], `${them.chon}: đã sang lớp`);
+        await ok(HEAD, 'POST', `${BT(x.cy)}/hoan-tac-doi-lop`, { dao: r.dao });
+        const sau = anh();
+        for (const [i, b] of ['tasks', 'task_history', 'notifications'].entries()) bang(sau[i], truoc[i], `${them.chon} · ${b}`);
+        await ok(HEAD, 'DELETE', BT(x.cy));
+        bang([lopHv(x.sid), mo(con('hoc_tiep', x))], [x.X, 0], `${them.chon}: Hoàn tác tiếp`);
+      }
+    });
+    await checkAsync('40c2-12e · quyền: 15 phút của GVCN vừa chọn hết ngay khi người khác đổi HV (Học lại ở lớp khác, Hoàn tác rồi Kết thúc, Tạm dừng ở lớp mới)', async () => {
+      const HUONG: Record<string, (x: any) => Promise<unknown>> = {
+        'Kết thúc, Head cho Học lại ở Y': async (x) => { await ok(x.G, 'POST', BT(x.cy), { chon: 'ket_thuc' }); await ok(HEAD, 'POST', `/students/${x.sid}/hoc-lai`, { lopMoiId: x.Y }); },
+        'Tạm dừng, Head Hoàn tác rồi cho Kết thúc học': async (x) => { await ok(x.G, 'POST', BT(x.cy), { chon: 'tam_dung' }); await ok(HEAD, 'POST', `/students/${x.sid}/hoan-tac-tam-dung`, {}); await ok(HEAD, 'POST', `/students/${x.sid}/status`, { status: 'finished', date: TODAY }); },
+        'Học tiếp sang Y, Head cho Tạm dừng': async (x) => { await ok(x.G, 'POST', BT(x.cy), { chon: 'hoc_tiep', lopMoiId: x.Y }); await ok(HEAD, 'POST', `/students/${x.sid}/status`, { status: 'inactive', date: TODAY }); },
+      };
+      for (const [ten, lam] of Object.entries(HUONG)) {
+        const x = await dung();
+        await lam(x);
+        const nay = () => JSON.stringify([one('SELECT status s, archived_at a FROM students WHERE id = ?', x.sid), lopHv(x.sid), all('SELECT id, status, buoc_tiep FROM learning_cycles WHERE student_id = ? ORDER BY id', x.sid)]), truoc = nay();
+        assert(bt.coTheChonBuocTiep(loadPrincipal(x.G), x.cy) === false, `${ten}: cờ`); xoaNho();
+        for (const [chon, them] of BA) bang((await goi(x.G, 'POST', BT(x.cy), { chon, ...them })).ma, 403, `${ten}: GVCN X chọn ${chon}`);
+        bang((await goi(x.G, 'DELETE', BT(x.cy))).ma, 403, `${ten}: GVCN X Hoàn tác`);
+        bang(nay(), truoc, `${ten}: không đổi gì`);
+      }
+      /* Chính người chọn thì vẫn đổi, Hoàn tác được trong 15 phút: còn Lưu trữ, hoặc đã sang lớp chọn. */
+      const x = await dung();
+      await ok(x.G, 'POST', BT(x.cy), { chon: 'ket_thuc' }); await ok(x.G, 'POST', BT(x.cy), { chon: 'tam_dung' });
+      await ok(x.G, 'POST', BT(x.cy), { chon: 'lo_trinh_moi', route: 'LT2', batDau: addDays(T2, 7) });
+      for (let i = 0; i < 4 && one('SELECT buoc_tiep b FROM learning_cycles WHERE id = ?', x.cy).b; i++) await ok(x.G, 'DELETE', BT(x.cy));
+      bang([one('SELECT status s FROM students WHERE id = ?', x.sid).s, lopHv(x.sid)], ['active', x.X], 'GVCN lùi hết chuỗi của mình');
+    });
+    await checkAsync('40c2-12f · Kết thúc, Tạm dừng có việc → sửa Lý do → mọi đường Hoàn tác (Huỷ hẹn rồi lùi, Lưu trữ, hàng loạt) đều dừng hết việc, không giao lại', async () => {
+      const lui = async (x: any) => { for (let i = 0; i < 6 && one('SELECT buoc_tiep b FROM learning_cycles WHERE id = ?', x.cy).b; i++) await ok(HEAD, 'DELETE', BT(x.cy)); };
+      const DUONG: [string, string, (x: any) => Promise<unknown>][] = [
+        ['ket_thuc', 'hẹn Lộ trình mới, Huỷ hẹn, lùi hết', async (x) => { await ok(HEAD, 'POST', BT(x.cy), { chon: 'lo_trinh_moi', route: 'LT2', batDau: addDays(T2, 7) }); await lui(x); }],
+        ['ket_thuc', 'hẹn, dời hẹn, lùi hết', async (x) => { for (const [n, them] of [[7, {}], [14, { sua: true }]] as const) await ok(HEAD, 'POST', BT(x.cy), { chon: 'lo_trinh_moi', route: 'LT2', batDau: addDays(T2, n), ...them }); await lui(x); }],
+        ['ket_thuc', 'hàng loạt', (x) => ok(HEAD, 'POST', '/hang-loat-hoc-vien', { viec: 'hoan-tac-ket-thuc', studentIds: [x.sid] })],
+        ['tam_dung', 'Lưu trữ', (x) => ok(HEAD, 'POST', `/students/${x.sid}/hoan-tac-tam-dung`, {})],
+        ['tam_dung', 'lùi hết', lui],
+      ];
+      for (const [chon, ten, lam] of DUONG) for (const sua of [false, true]) {
+        const x = await dung();
+        await ok(HEAD, 'POST', BT(x.cy), { chon, lyDo: 'A', taoViec: true });
+        if (sua) await suaNhuWeb(x, chon, {}, { lyDo: 'B' });
+        await lam(x);
+        bang([one('SELECT status s FROM students WHERE id = ?', x.sid).s, chinh(chon, x).length, mo([...chinh(chon, x), ...con(chon, x)])], ['active', 1, 0], `${chon} · ${ten} · sửa ${sua}`);
+      }
+    });
+    await checkAsync('40c2-12g · Học tiếp lần hai tích Giao việc khi việc lần trước còn mở: không tạo việc mới, GVCN vẫn có một tin; Hoàn tác lần hai không đụng việc lần trước', async () => {
+      const x = await dung();
+      await ok(HEAD, 'POST', BT(x.cy), { chon: 'hoc_tiep', taoViec: true });
+      await ok(HEAD, 'PUT', `/cycles/${x.cy}/outcome`, { ...KQ, l: 7.5, ngayThi: addDays(TODAY, -1) });
+      const viec = JSON.stringify(con('hoc_tiep', x)), tu = mocTin();
+      await ok(HEAD, 'POST', BT(x.cy), { chon: 'hoc_tiep', taoViec: true });
+      bang([JSON.stringify(con('hoc_tiep', x)), tin(x.G, tu).filter((n) => n.title.startsWith('Học tiếp')).length, 'viecLuc' in JSON.parse(one('SELECT buoc_tiep_json j FROM learning_cycles WHERE id = ?', x.cy).j)], [viec, 1, false], 'lần hai');
+      await ok(HEAD, 'DELETE', BT(x.cy));
+      bang(JSON.stringify(con('hoc_tiep', x)), viec, 'Hoàn tác lần hai');
+    });
+    await checkAsync('40c2-12h · Kết thúc học rồi Hoàn tác: hạn Case, PA, Mini Test giữ đúng ngày cũ; chỉ hạn trôi qua trong lúc nghỉ mới tính lại', async () => {
+      const x = await dung(), luc = NOW, n = (k: number) => addDays(TODAY, k);
+      const ca = (han: string) => Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, title, status, han_xac_nhan, created_at, updated_at) VALUES (?, ?, 'thử', 'in_progress', ?, ?, ?)`).run(x.sid, x.cy, han, luc, luc).lastInsertRowid);
+      const pa = (c: number, han: string) => Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, status, needs_approval, cycle_no, preset, action_due, created_at) VALUES (?, 'tu_hoc', 'started', 0, 1, 0, ?, ?)`).run(c, han, luc).lastInsertRowid);
+      const HAN = [-20, -1, 0, 9], cs = HAN.map((k) => ca(n(k))), ps = HAN.map((k) => pa(cs[0], n(k)));
+      const han = () => [cs.map((id) => one('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?', id).h), ps.map((id) => one('SELECT action_due h FROM case_interventions WHERE id = ?', id).h)], truoc = han();
+      await ok(HEAD, 'POST', BT(x.cy), { chon: 'ket_thuc', lyDo: 'Nhầm' }); await ok(HEAD, 'DELETE', BT(x.cy));
+      bang(han(), truoc, 'Hoàn tác trong ngày');
+      await ok(HEAD, 'POST', BT(x.cy), { chon: 'ket_thuc', lyDo: 'Nhầm', date: n(-3) }); await ok(HEAD, 'DELETE', BT(x.cy));
+      const sau = han();
+      for (const [i, ten] of ['Case', 'PA'].entries()) { bang([sau[i][0], sau[i][2], sau[i][3]], [truoc[i][0], truoc[i][2], truoc[i][3]], `${ten}: hạn trễ từ trước, hạn chưa tới`); assert(sau[i][1] > TODAY, `${ten}: hạn trôi trong lúc nghỉ phải tính lại: ${sau[i][1]}`); }
+    });
+  } finally { (webDaNap as any)?.don(); may.close(); }
 }

@@ -101,7 +101,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   /* `diemDaGui`: điểm vừa lưu ở lần bấm này mà bước tiếp chưa xong — bấm lại không gửi điểm lần nữa, Hoàn tác vẫn trả được điểm. */
   const diemDaGui = useRef<{ than: string; ids: number[] } | null>(null);
   const htBuoc = useRef<(() => Promise<unknown>) | undefined>(undefined);   // Hoàn tác riêng của bước tiếp vừa lưu
-  /** `kem`: còn gửi bước tiếp ngay sau — chưa tải lại, chưa hiện toast riêng (một lần lưu, một toast). */
+  /** `kem`: còn gửi bước tiếp ngay sau — chưa tải lại, chưa hiện toast riêng (một lần lưu, một toast); lỗi thì ném lại cho `luuCaHai`. */
   const guiDiem = async (than: object, kem = false): Promise<boolean> => {
     if (kem && diemDaGui.current?.than === JSON.stringify(than)) return true;
     setTtDiem('dang'); setLoiDiem(null);
@@ -115,7 +115,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
       const id = r?.khoiPhucId ?? null;
       if (id) toast.hoanTac((than as { khongThi?: boolean }).khongThi ? t('Đã lưu · Không thi') : t('Đã lưu kết quả thi thật'), () => { khoiPhuc(id, true).catch((e: any) => toast.push('error', e?.message ?? t('Không lưu được'))); }, { key: `thi-that:${cycleId}` });
       return true;
-    } catch (e: any) { setTtDiem('loi'); setLoiDiem(e?.message ?? null); return false; }
+    } catch (e: any) { setTtDiem('loi'); setLoiDiem(e?.message ?? null); if (kem) throw e; return false; }
   };
   const loiNgay = ngayNhap !== '' && !!homNay && ngayNhap > homNay;
   const loiD = [
@@ -164,7 +164,9 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
     if (viecGiao.length && giao === undefined && !khongHoi) { moHop(sua); return false; }
     /* Đã chuyển lớp lúc lưu lần trước: "Giữ lớp" = lớp mới đang học, gửi lại đúng lớp đó để máy chủ không trả HV về lớp cũ. */
     const suaHt = !cu ? {} : { sua: true, ...(!b.hen && cu.lopMoiId && !hocTiep.lopKhac ? { lopMoiId: cu.lopMoiId } : {}), ...(sangLop && giao === undefined && cu.taoViec === false ? { taoViec: false } : {}) };
-    const giaoLe = sangLop ? (giao === false ? { taoViec: false } : {}) : { taoViec: tich && giao !== false };
+    /* HV ở Lưu trữ: ô Giao việc không hiện, sửa ô của đúng lựa chọn đó thì giữ câu trả lời cũ (gửi `false` là máy chủ dừng hết việc đã giao). */
+    const giuGiao = !!cu && !!b.luuTru && cu.chon === (chon === 'hoc_tiep' ? chon : dung.quayLai ? 'tam_dung' : 'ket_thuc');
+    const giaoLe = giuGiao ? { taoViec: cu.taoViec } : sangLop ? (giao === false ? { taoViec: false } : {}) : { taoViec: tich && giao !== false };
     setTt('dang'); setLoi(null);
     try {
       /* "Tạm dừng / Kết thúc học": ô bật → `tam_dung`, tắt → `ket_thuc` (máy chủ ghi như cũ). N51 Học tiếp: hai ô tuỳ chọn Target / Lớp. */
@@ -205,7 +207,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   const luuCaHai = async (diem: object | null, gopChot: ((giao?: boolean) => Promise<boolean>) | null, giao?: boolean): Promise<boolean> => {
     if (!gopChot) return diem ? guiDiem(diem) : true;
     setLoi(null);
-    if (diem && !(await guiDiem(diem, true))) return false;
+    if (diem) try { await guiDiem(diem, true); } catch (e) { if (giao !== undefined) throw e; return false; }
     const daGui = diemDaGui.current;
     let xong = false, cau: string | null = null;
     try { xong = await gopChot(giao); } catch (e: any) { cau = e?.message ?? t('Không lưu được'); }
@@ -217,7 +219,9 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
     }
     diemDaGui.current = null; setSuaDiem(false); setSuaKq(false); setChon(null); setTaoViec(false); setGhiChu(''); lf.datLai(); lfD.datLai(); if (daGui) cy.reload();
     const go = htBuoc.current ?? (() => api.del(`/cycles/${cycleId}/buoc-tiep`));
-    const ht = async () => { await go(); for (const id of daGui?.ids ?? []) await khoiPhuc(id, true); };
+    /* Trả điểm hỏng mà bấm lại: phần đã gỡ không gỡ lần nữa (gỡ hai lần là mất luôn lựa chọn trước đó). */
+    const con = [go, ...(daGui?.ids ?? []).map((id) => () => khoiPhuc(id, true))];
+    const ht = async () => { while (con.length) { await con[0](); con.shift(); } };
     setDaChot((x) => x && { ...x, ht });
     toast.hoanTac(daGui ? t('Đã lưu KQ và bước tiếp') : t('Đã lưu bước tiếp'), () => { void hoanTac(ht).then((e) => { if (e) toast.push('error', e); }); }, { key: `buoc-tiep:${cycleId}` });
     return true;

@@ -761,10 +761,10 @@ export function xaMoc(): void {
  * EM QUAY LẠI HỌC (K3-41, Q14): Tạm dừng dừng hạn Case bằng cách LỌC em `inactive` khỏi Việc / Báo QL; quay lại thì hạn tính lại từ ngày
  * quay lại — Case còn chờ (nguyên nhân / xác nhận PA) nhận hạn xác nhận mới, Case chưa có PA nhận hạn Thêm PA mới, PA đang chạy nhận hạn ghi kết quả mới. Chạy trong tx của nơi gọi.
  * Đợt 39b-3 (N499 ⑤): các kỳ PA SAU cũng đủ 4 tuần (`kyMoiTuNgay`). Trả mọi hạn đã đổi (trước, sau) — nhật ký giữ để Hoàn tác trả đúng (`ghiHanDoi(ds, true)`).
- * `quayLai` = false (Hoàn tác Kết thúc học): chỉ dời hạn, lưới PA giữ nguyên. Số câu không theo số Case, số PA.
+ * `ketThucTu` (Hoàn tác Kết thúc học: ngày đã Kết thúc): trả nguyên trạng, chỉ hạn TRÔI QUA trong lúc nghỉ mới tính lại; hạn chưa tới, hạn trễ từ trước và lưới PA giữ nguyên. Số câu không theo số Case, số PA.
  */
-export function datLaiHanCase(studentId: number, homNay: string, quayLai = true): HanDoi[] {
-  const conn = db();
+export function datLaiHanCase(studentId: number, homNay: string, ketThucTu?: string): HanDoi[] {
+  const conn = db(), quayLai = ketThucTu === undefined;
   const docCase = () => conn.prepare(`SELECT id, sos_level, urgency, han_xac_nhan, NOT ${LA_CASE_MT('sos_cases')} AS thuong FROM sos_cases WHERE student_id = ? AND status != 'done' AND han_xac_nhan IS NOT NULL
       AND (NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sos_cases.id AND ci.role = 'primary')
            OR EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sos_cases.id AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND iv.kind != 'bo_tro'))`)
@@ -790,7 +790,7 @@ export function datLaiHanCase(studentId: number, homNay: string, quayLai = true)
       return ['pa', iv.id, [iv.action_due, iv.ky_4_tuan_tu], [han, k?.ky4Tu ?? iv.ky_4_tuan_tu ?? (canKy4Tuan(iv.kind, pa.batDau, iv.so_buoi) ? han : null)]];
     }),
     ...docMiniTest().map((m): HanDoi => ['mini_test', m.id, [m.ngay_du_kien, m.han], [muon(m.ngay_du_kien, homNay), muon(m.han, addDays(homNay, HAN_HANG.mini_test))]]),
-  ];
+  ].filter(([loai, , truoc]) => { const han = String(truoc[loai === 'mini_test' ? 1 : 0]); return quayLai || (han >= ketThucTu && han < homNay); });
   ghiHanDoi(ds);
   return ds;
 }

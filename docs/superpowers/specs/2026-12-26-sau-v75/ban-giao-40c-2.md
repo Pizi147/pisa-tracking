@@ -17,7 +17,7 @@ Việc 8, 9, 10 phần máy chủ chung một commit vì cùng sửa `buocTiep.t
 |---|---|---|
 | GVCN của lớp HV đang học | xem, 403 khi chọn | chọn, đổi, Hoàn tác được |
 | GVCN lớp khác, GVCN cũ, GV bộ môn, BPXL, Admin | 403 | 403 |
-| GVCN với HV ở Lưu trữ | 403 | 403, trừ khi chính GVCN đó vừa chọn trong 15 phút (để Hoàn tác, chọn lại) |
+| GVCN với HV ở Lưu trữ | 403 | 403, trừ khi chính GVCN đó vừa chọn trong 15 phút (để Hoàn tác, chọn lại) và chưa ai khác đổi trạng thái hay lớp HV |
 | GVCN: Gia hạn, Lộ trình mới từ Lưu trữ | 403 | 403 |
 | GVCN đọc danh sách lớp chuyển tới của HV mình | 403 | đọc được, vì cần cho ô Lớp |
 | TVV của HV, Head, GĐCN, CX, Lead TVV, Quản trị | chọn được | như cũ |
@@ -39,8 +39,24 @@ Việc 8, 9, 10 phần máy chủ chung một commit vì cùng sửa `buocTiep.t
 14. "Không thi" trong khung là ô tích rồi Lưu; ở dòng Lịch thi vẫn một lần bấm.
 15. Lưu xong khung ở lại với "✓ Đã lưu · Hoàn tác", trước đây tự đóng.
 16. Panel Bước tiếp (mở lại lựa chọn cũ) chưa có ô Giao việc ở Học tiếp, Kết thúc. Hộp Tạm dừng / Kết thúc học ở Hồ sơ HV vẫn ghi "Tạo việc · …".
-17. **Lỗi có từ nền, chưa sửa:** Kết thúc học rồi Hoàn tác, hạn của một PA đang chạy lùi từ 29/12 sang 21/01. Bản nền chạy cùng HV cũng ra đúng như vậy.
+17. Lỗi có từ nền, đã sửa: Kết thúc học rồi Hoàn tác làm hạn PA đang chạy lùi từ 29/12 sang 21/01 (mục Sửa sau rà quyền, dòng 8). Nay hạn đã trễ từ trước lúc Kết thúc cũng giữ nguyên là trễ; trước đây Hoàn tác cho hạn mới.
 18. `mien-do.json` thêm một dòng cho Lịch thi: chữ trong ô thẳng đầu cột đúng khung, viền ô bấm nhô ra 9 px và máy đo lấy mép viền.
+19. Lỗi có từ nền, chưa sửa: Hoàn tác Lộ trình mới xoá các MT của lộ trình đó nhưng sổ nghĩa vụ còn dòng của chúng. Bản chép CSDL chính ngày 25/12 đã có 315 dòng như vậy, của 32 HV. SQLite dùng lại số thứ tự nên dòng thừa có thể gắn sang bài của HV khác tới lần tính lại.
+
+## Sửa sau rà quyền (27/12)
+| # | Lỗi | Sửa | Phép |
+|---|---|---|---|
+| 1 | Mở từ Công việc, lưu điểm hỏng mà hộp Giao việc đóng, sang việc kế, mất điểm | Hộp ở lại báo lỗi, chữ còn; lưu xong mới sang | `40c2-12a` |
+| 2 | HV ở Lưu trữ, sửa Lý do: việc đã giao bị Dừng hẳn | Web gửi lại câu trả lời Giao việc cũ khi sửa cùng lựa chọn | `40c2-9d`, `12b` |
+| 3 | Học tiếp có việc, sang lớp khác rồi Hoàn tác: việc vẫn dừng, tin mất | Chụp thêm việc, lịch sử việc, tin; Hoàn tác trả đúng từng cột | `40c2-12d` |
+| 4 | **Quyền:** GVCN cũ còn đổi được HV trong 15 phút dù Head đã cho học lại ở lớp khác | 15 phút hết ngay khi người khác đổi trạng thái hoặc HV không còn ở lớp do lựa chọn đó | `40c2-12e` |
+| 5 | Kết thúc có việc, sửa Lý do, hẹn, Huỷ hẹn, Hoàn tác hết: việc còn mở | Nhật ký giữ lúc giao việc gốc; Hoàn tác ở Hồ sơ, Lưu trữ, hàng loạt cũng đọc nó | `40c2-12f` |
+| 6 | Học tiếp lần hai khi việc cũ còn mở: không việc mới mà GVCN cũng không có tin | Chỉ bỏ tin khi thật sự tạo việc | `40c2-12g` |
+| 7 | Hoàn tác cả hai phần, trả điểm hỏng, bấm lại thì gỡ luôn lựa chọn trước đó | Bấm lại chỉ làm phần còn thiếu | `40c2-12c` |
+| 8 | [XM] 17: Hoàn tác Kết thúc học dời mọi hạn Case, PA | `datLaiHanCase` chỉ tính lại hạn trôi qua trong lúc nghỉ | `40c2-12h` |
+| 9 | Gặp khi viết phép 5: Kết thúc, hẹn, dời hẹn, lùi hết thì HV kẹt ở Lưu trữ (có từ nền) | Dời hẹn vẫn nhớ lần Kết thúc trước hẹn | `40c2-12f` |
+
+Phép 12a, 12b, 12c, 9d chạy chính mã web (`PanelSauThi`, `useThiThat`) với máy chủ thử, nên thân yêu cầu là thân web gửi.
 
 ## Câu kiểm (K19)
 | Mã | Trả lời | Phép kiểm |
@@ -75,8 +91,8 @@ Chọn Lộ trình mới hoặc Học tiếp thì khung tải thêm danh sách l
 ## Phép kiểm
 - Mới: `prDot40c2`. Phép cũ sửa theo khung mới, không bỏ phép quyền, dữ liệu hay hoàn tác: `prN224`, `prPr06SauThi`, `prDot36b`, `prN251a`, `thanhPhanChung`, `prN108`, `prUiHvLop`, `prNoiThi`, `prRa2511Sua`, `prHvLopViec`.
 - Đạt: các tệp trên cùng `prDot3`, `prLpb1`, `prMyWork`, `prTuyenLe`, `prLuiB`, `prDot13`, `prSvLoTrinh`, `prOv12a`, `prOv15f`, `prSuaLuuTruC`, `prOv11d`, `prMonDangKy`, `prDot17`, `prDot28a`, `pr6cPanelAp`, `prN35`, `prRaLuong`, `prHk2`, `prChonLop`, `prSuaLoi01`, `suaLoiNong`, `prViecNho`, `prEn`, `prHd`, `prDot40c1`; `tocDo.run` 99 phép; chín `kiem-*`; `tsc` web.
-- **Còn đỏ hai phép, đều do dòng của nền:** `fixDtlOmt` DTL1 (`hocVienLop.ts`, main đã thêm AS) và `prNenTypoMau` K-CHU-1 (năm lớp chữ của 40c-1, PTA khai ngoại lệ). Sau khi ghép cần chạy lại hai phép này.
-- Bản chép CSDL chính (K22): sáu HV, sáu lớp, tài khoản GVCN; ba hướng, có và không Giao việc: 36 lần lưu rồi Hoàn tác đều 200. Dữ liệu về như cũ, trừ nhật ký, tin báo, việc đã dừng và [XM] 17.
+- Lượt sửa sau rà: 136 tệp phép dính tệp sửa hoặc nhắc Bước tiếp đều đạt, gồm `fixDtlOmt`, `prViecNho`, `prNenTypoMau`. `prOv8a`, `prOv13m` còn ghi luật cũ "GVCN chỉ xem", lượt trước chưa chạy; đã sửa theo N499 ②, vẫn giữ 403 của GV bộ môn và TVV chi nhánh khác.
+- Bản chép CSDL chính (K22): sáu HV, sáu lớp, tài khoản GVCN; ba hướng, có và không Giao việc: 36 lần lưu rồi Hoàn tác đều 200. Dữ liệu về như cũ, trừ nhật ký, tin báo, việc đã dừng và [XM] 17. Chạy lại sau khi sửa: tám HV, 48 lần, hạn Case và PA không đổi nữa; chỉ còn việc đã dừng và [XM] 19.
 - Chưa chạy `npm run check` đầy đủ.
 
 ## Để bấm thử cuối

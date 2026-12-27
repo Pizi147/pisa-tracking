@@ -334,7 +334,8 @@ export function setStudentStatus(
   /** PR-LT: "Kết thúc vì" của dòng enrollment đóng lại (Q18). Mặc định theo `status` khi không truyền. */
   endKind?: 'bao_luu' | 'dung_hoc' | 'ket_thuc' | null,
   /** `giuViec` (rà #2219 P1-1): Kết thúc chỉ là bước nối của Lộ trình mới (Học lại ngay sau) — em vẫn đang học, không đóng việc Lưu trữ. */
-  o: { lopKetThucDuoc?: boolean; giuViec?: boolean; /** N224 ⑦: việc do Bước tiếp làm — hoàn tác ở Bước tiếp, không có nút Hoàn tác cố định (`loaiHoanTac`). */ buocTiep?: boolean } = {},
+  o: { lopKetThucDuoc?: boolean; giuViec?: boolean; /** N224 ⑦: việc do Bước tiếp làm — hoàn tác ở Bước tiếp, không có nút Hoàn tác cố định (`loaiHoanTac`). */ buocTiep?: boolean;
+    /** Đợt 40c-2: sửa một ô của lựa chọn đang có việc — lúc giao việc đó, vào nhật ký để mọi đường Hoàn tác còn tìm ra việc giao TRƯỚC lần ghi này. */ viecLuc?: string } = {},
 ) {
   /* N224 (thay N143 "Admin không Quay lại học"): nhóm xử lý Lưu trữ (`nhomXuLy`) mọi hướng; GV theo `student.edit` (OV-11d). Cùng hàm cờ web `quyenTrangThai`. */
   if (!nhomXuLy(p, studentId)) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });
@@ -429,7 +430,7 @@ export function setStudentStatus(
       ? dichLichSauNghi(p.userId, studentId, ngayCuoi(studentId, 'pause')!, date) : [];
     if (dichLich.length && hanDoi.length) hanDoi.push(...dienMocSauNghi(studentId));
     ghiNhatKy({ actorUserId: p.userId, action: 'student.status', entityType: 'student', entityId: studentId,
-      entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' || (status === 'finished' && !ghiDanhDung) ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}), ...(caseVe.length ? { caseVe } : {}), ...(hanDoi.length ? { hanDoi } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.buocTiep ? { buocTiep: true } : {}) } });
+      entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(o.viecLuc ? { viecLuc: o.viecLuc } : {}), ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' || (status === 'finished' && !ghiDanhDung) ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}), ...(caseVe.length ? { caseVe } : {}), ...(hanDoi.length ? { hanDoi } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.buocTiep ? { buocTiep: true } : {}) } });
     /* S5 N177: Kết thúc học bình thường → chỉ chuông GVCN · TVV · BPXL (không việc). Lộ trình mới (`giuViec`) không phải kết thúc thật. */
     if (status === 'finished' && !o.giuViec) ghiKetThucHoc(p.userId, studentId, curEnr?.class_id);
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
@@ -449,9 +450,10 @@ type NhatKyKetThuc = {
   /** Mốc "Kết thúc học" của lần này (nhật ký trước rà #2939 không có). */ journeyId: number | null;
   /** N224 ⑦: người Kết thúc — GV chỉ hoàn tác việc mình làm (`quyenHoanTac`). */ actor: number | null;
   /** Kết thúc do panel Bước tiếp — Hoàn tác ở panel đó. */ buocTiep: boolean;
+  /** Việc dừng học của lần này giao từ lúc đó: lúc ghi nhật ký, hoặc lúc giao trước lần sửa ô (`viecLuc`). */ viecTu: string;
 };
 export function nhatKyKetThucGanNhat(studentId: number): NhatKyKetThuc | null {
-  const r = db().prepare(`SELECT before_json, after_json, actor_user_id FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action = 'student.status' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
+  const r = db().prepare(`SELECT before_json, after_json, actor_user_id, created_at AS luc FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action = 'student.status' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
   try {
     const a = JSON.parse(r?.after_json ?? 'null');
     if (a?.status !== 'finished' || !Array.isArray(a.ghiDanhDong)) return null;
@@ -459,7 +461,7 @@ export function nhatKyKetThucGanNhat(studentId: number): NhatKyKetThuc | null {
       ghiDanhDong: a.ghiDanhDong.map((x: any) => (typeof x === 'number' ? { id: x, truoc: 'active' } : x)), loTrinhDong: a.loTrinhDong ?? [],
       dongCase: a.dongCase ?? [], rutTinHieu: a.rutTinHieu ?? [], truocStatus: JSON.parse(r.before_json ?? '{}')?.status ?? 'active',
       truocArchivedAt: JSON.parse(r.before_json ?? '{}')?.archivedAt ?? null, dongLuuTru: a.dongLuuTru ?? null, lopDaKetThuc: a.lopDaKetThuc ?? [], journeyId: a.journeyId ?? null,
-      actor: r.actor_user_id ?? null, buocTiep: !!a.buocTiep,
+      actor: r.actor_user_id ?? null, buocTiep: !!a.buocTiep, viecTu: a.viecLuc ?? r.luc,
     };
   } catch { return null; }
 }
@@ -766,10 +768,10 @@ export function hoanTacKetThuc(p: Principal, studentId: number, o: { /** Kết t
     const moLaiLt = nk.loTrinhDong.filter((id) => conn.prepare(`UPDATE learning_cycles SET status = 'active', ended_at = NULL WHERE id = ? AND student_id = ? AND status = 'abandoned'`).run(id, studentId).changes);
     moLaiMtLoTrinh(p.userId, moLaiLt, 'Hoàn tác Kết thúc học');   // N182 mở rộng: MT đã huỷ "Kết thúc lộ trình" về như trước
     const cs = moLaiCaseHeThongDong({ actorUserId: p.userId, studentId, reason: 'course_ended', chup: nk.dongCase, tinHieu: nk.rutTinHieu });
-    if (cs.moLai.length) datLaiHanCase(studentId, date, false);
+    if (cs.moLai.length) datLaiHanCase(studentId, date, s.finished_at ?? date);
     moLaiViecLuuTru(p.userId, studentId, nk.dongLuuTru, 'Hoàn tác Kết thúc học');
     nhacNhoTheoLoTrinh([studentId]);   // N301: Hoàn tác Lộ trình mới gỡ lộ trình lúc HV còn ở Lưu trữ — nay việc về lại
-    if (o.viecTu !== null) dungTuyenLe('dung_hoc', studentId, 'Hoàn tác Kết thúc học', o.viecTu ?? cuoi!.luc, p.userId);   // N177: việc dừng học giữa chừng của lần này Dừng hẳn
+    if (o.viecTu !== null) dungTuyenLe('dung_hoc', studentId, 'Hoàn tác Kết thúc học', o.viecTu ?? nk.viecTu, p.userId);   // N177: việc dừng học giữa chừng của lần này Dừng hẳn
     /* N224 ⑦: về Tạm dừng → không mốc "Hoàn tác Kết thúc học" (mốc resume đóng sớm khoảng tạm dừng — `khoangTamDung`), gỡ mốc Kết thúc như Hoàn tác Tạm dừng. */
     if (!o.boMoc && !veTamDung) addJourney({ studentId, eventType: 'resume', eventDate: date, title: 'Hoàn tác Kết thúc học', detail: null, createdBy: p.userId });
     else if (nk.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'finish'`).run(nk.journeyId, studentId);
@@ -850,7 +852,7 @@ export function hoanTacTamDung(p: Principal, studentId: number, o: { /** PR-09: 
     }
     ghiNhatKy({ actorUserId: p.userId, action: 'student.pause_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
       before: { status: 'inactive', ...cuoi.after }, after: { status: 'active' } });
-    if (o.viecTu !== null) dungTuyenLe('tam_dung', studentId, 'Hoàn tác Tạm dừng', o.viecTu ?? cuoi.luc, p.userId);   // S3 L34
+    if (o.viecTu !== null) dungTuyenLe('tam_dung', studentId, 'Hoàn tác Tạm dừng', o.viecTu ?? cuoi.after?.viecLuc ?? cuoi.luc, p.userId);   // S3 L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em ra khỏi Lưu trữ — ô của em tính lại (rà #2217 P2-2)
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
