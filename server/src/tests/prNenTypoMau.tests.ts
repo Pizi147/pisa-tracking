@@ -69,6 +69,9 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       if (n === 15 && m[1].split(',').every((x) => /\.lt-|\.td-h$/.test(x.trim()))) continue;
       /* Khối Công việc ở hai hồ sơ (Đợt 41c, khung v75 màn 6, 8, chủ SP duyệt 26/12): đầu cột 15, tên lớp 17. Chỉ `.lcv-dau`, `.tcl-dau`, `.tcl-lop`. */
       if ((n === 15 && /^\.(lcv|tcl)-dau > b$/.test(m[1].trim())) || (n === 17 && m[1].trim() === '.tcl-lop')) continue;
+      /* Danh sách Học Viên (Đợt 40c-1, khung v75 màn 1, chủ SP duyệt 26/12): hàng lớp, tab, số trang, dòng HV ở bảng rộng 15; mã lớp 17. */
+      if (n === 15 && ['.hl-lop', '.hvl-tab > [role=tab]', '.chan-trang-so > button', '.bang-hv .bang > tbody > tr:not(.hang-dai) > td'].includes(m[1].trim())) continue;
+      if (n === 17 && m[1].trim() === '.hvl-ma') continue;
       if (ngoai(n)) hong.push(`index.css ${m[1].trim().slice(-40)} ${n}px`);
     }
     assert(hong.length === 0, tom(hong));
