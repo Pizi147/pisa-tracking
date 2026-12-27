@@ -16,15 +16,16 @@ Mỗi ca chạy trong một giao dịch rồi cuộn lại, so cả DB trước 
 - Tin `nhan_case:{lớp}:{GV}:{ngày}` không vào bản ghi Hoàn tác, đảo xong thì đếm lại. Đổi GV của lớp không gửi tin này vì tin nhận lớp đã ghi số Case.
 - `vi` (Việc 5) xét lớp HV học ngày đổi người, không phải lớp đang học như kế hoạch: HV về lại lớp cũ thì kỳ cũ vẫn là "Chuyển lớp".
 - Web chỉ thêm một dòng "Chờ phân công GV · {lớp}" cho `cho_gv`, vì không có thì hiện nhầm nút Tiếp tục / Dừng hẳn. Màn đầy đủ là Việc 7.
+- PTA rà PR 3629: `kyMoiKhiDoiLop` (39b-3) bỏ qua Case vừa đổi chủ trong chính lần chuyển (mốc `chuyen_lop:moc` ghi từ lúc HV vào lớp mới). Trước đó chuyển lùi ngày, hoặc lệnh thi hành trễ, thì PA kỳ 4 tuần của GV mới bị tính lại từ ngày lùi, có thể quá hạn ngay lúc nhận. Case ở nguyên GV không đổi. Phép kiểm 43b-2t, 43b-2t2.
 
-## [XM] cần quyết
+## [XM] để 43b-2 (PTA đồng ý 28/12)
 - **Đổi GV bỏ sót Case có lượt Test ở lớp cũ.** Máy tìm Case theo lớp của lượt trước, lớp HV đang học sau. HV đã chuyển lớp mà Case sinh từ MT ở lớp cũ thì đổi GV ở lớp mới, Case vẫn ở GV vừa thôi dạy, không có dòng chờ. Bản chép: 27 Case đang mở của 16 HV thuộc diện này. Main cũng vậy, kế hoạch không nhắc. Đề xuất: Case đã có chủ thì tìm theo lớp HV đang học trước (như quyền xem Case, `LOP_CUA_CASE`), Case đang treo giữ như nay; làm một phần riêng có phép kiểm, trước hoặc cùng 43b-2. Chỗ sửa: `NOI_CASE_LOP`, `docViecLo` (`cases/owner.ts`).
+- Đổi GV bộ môn sau quyết định chuyển lớp: dải gọi tên GV mới, việc Bàn giao vẫn ở GV cũ (`pta-da-quyet.md`): việc nằm ĐÚNG người, N83 giao cho người giữ môn ngày ra quyết định (`giuMon`, `viecBanGiaoGoc`). Sai là dải Hồ sơ Lớp, vì `gvMonBanGiao` gọi tên theo phân công đang chạy. Bản chép: 0 trong 33 quyết định đang chờ bị lệch, 14 quyết định cũ ở 5 lớp. Để 43b-2: `daiChuyenLop.ts` đọc thêm phân công đã hết (`PC_CU_LENH_SQL`) và chọn người theo ngày ra quyết định từng HV. Không nằm trong đường Case nên không sửa ở đây.
 
 ## [XM] đã theo đề xuất (ba ý 1, 3 và dòng "Chờ phân công GV" PTA đã nhận ở N525)
 - Ô GV để trống: Case chờ GV đúng môn, GVCN không nhận thay (cờ 2). Đề xuất: giữ.
 - Case có cờ giữ khoá chống trùng (kế hoạch: xoá), để SOS / Case mới gộp đúng Case. Đề xuất: giữ.
 - Tin của người giữ giữa chừng (A → B → C cùng ngày) để nguyên. Đề xuất: giữ.
-- Đổi GV bộ môn sau quyết định chuyển lớp: dải gọi tên GV mới, việc Bàn giao vẫn ở GV cũ (`pta-da-quyet.md`): việc nằm ĐÚNG người, N83 giao cho người giữ môn ngày ra quyết định (`giuMon`, `viecBanGiaoGoc`). Sai là dải Hồ sơ Lớp, vì `gvMonBanGiao` gọi tên theo phân công đang chạy. Bản chép: 0 trong 33 quyết định đang chờ bị lệch, 14 quyết định cũ ở 5 lớp. Để 43b-2: `daiChuyenLop.ts` đọc thêm phân công đã hết (`PC_CU_LENH_SQL`) và chọn người theo ngày ra quyết định từng HV. Không nằm trong đường Case nên không sửa ở đây.
 
 ## Tốc độ (trần đã nới, lý do ở `tocDoDuong.ts`)
 Case đổi chủ ngay trong lần lưu, trước đây lúc GV mới bấm nhận. Câu SQL: quay lại ngay 377 → 386 (đo 380) · `chuyenNgay` 252 → 269 (đo 263) · `luuPhanCong8Lop` 179 → 210 (đo 203) · `hoanTacPhanCong8Lop` 76 → 82 (đo 79) · 37a-11 456 → 465 (đo 458). Lượt mạng: lưu phân công 72 → 76 (đo 73 đến 75; đã gộp hai câu đọc, phần còn lại là hai câu đổi chủ phải có kết quả mới tính hạn tiếp) · 37a-13 140 → 152 và 130 → 140 (đo 148, 136). Số câu không theo số Case (1 Case 236 = 4 Case 236).
