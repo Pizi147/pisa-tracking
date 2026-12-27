@@ -18,7 +18,7 @@ import { CHE_DO_NHAN, type CheDoHocVien } from './TabHocVienLop.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { TenGiaoVien } from './TenGiaoVien.tsx';
 import { DongChoDoi, type ChoDoiLop } from './TeacherAssignPanel.tsx';
-import { DaiLopChuyen } from './DaiChuyenLop.tsx';
+import { DaiLopChuyen, type MoBanGiao } from './DaiChuyenLop.tsx';
 import type { TinhTrangXoaKetThuc } from './XoaKetThucLopPanel.tsx';
 import { TAB_HO_SO_LOP_NHAN, duongLichTest, tomTatThieuLop, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, tuanChamLop, xemYThucTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
 import { dich, dichTenBai, t } from '@shared/i18n/index.ts';
@@ -108,10 +108,11 @@ export type ViecDauTrang = ViecMenuLop | 'chuyen-tiep' | 'ban-giao' | 'phan-cong
  *   dòng 4  tối đa 2 badge theo vai, phần còn lại "+n" (menu)
  * Mỗi nút chỉ hiện khi người xem làm được (Q9).
  */
-export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, onDoiGv }: {
+export function DauTrangLop({ data, oCuoiKhoa = false, onViec: onViecGoc, onBanGiao, onBanGiaoGv, onDoiGv }: {
+  /** Đang mở Kết quả đầu ra lớp thường: số đã chốt và hạn ở đầu thẻ, không vẽ lại dải "Chốt lộ trình". */ oCuoiKhoa?: boolean;
   data: HoSoLop; onViec: (v: ViecDauTrang) => void;
   /** PR-CT: mở panel Bàn giao từ dải (lớp NGUỒN mặc định là lớp đang xem; `mon` = bảng GVBM). */
-  onBanGiao: (o: { lop?: number; mon?: string; sap?: boolean }) => void;
+  onBanGiao: (o: MoBanGiao) => void;
   /** PR-B: mở panel bàn giao khi đổi GV (id việc). */
   onBanGiaoGv?: (id: number) => void;
   /** AUDIT-1611 B3-11: bấm "Đổi" ở thẻ GV đầu trang → panel Phân công mở sẵn ô đó ("gvcn" | mã kỹ năng). */
@@ -327,7 +328,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, o
         )}
         {thieuDiem}
       </section>
-      <DaiLopChuyen dai={data.dai} homNay={homNay} onChuyenTiep={() => onViec('chuyen-tiep')} onBanGiao={onBanGiao} onBanGiaoGv={onBanGiaoGv} />
+      <DaiLopChuyen dai={oCuoiKhoa && data.dai ? { ...data.dai, loTrinh: null } : data.dai} homNay={homNay} onChuyenTiep={() => onViec('chuyen-tiep')} onBanGiao={onBanGiao} onBanGiaoGv={onBanGiaoGv} />
     </header>
   );
 }

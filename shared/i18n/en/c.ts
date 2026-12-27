@@ -514,7 +514,6 @@ export const EN_C = {
   'bàn giao của {ai}, xác nhận {ngay}': 'handover by {ai}, confirmed {ngay}',
   'GVCN chưa xác nhận bàn giao': 'Core teacher has not confirmed handover',
   'Chưa chuyển được: {loi} — sửa quyết định sang tuần mới hoặc huỷ quyết định.': 'Not transferred: {loi} — move the decision to a new week or cancel it.',
-  'mới vào': 'new',
   'Lên FOU': 'Move to FOU',
 
   /* ---------------------------------------------------------------- hồ sơ học viên */

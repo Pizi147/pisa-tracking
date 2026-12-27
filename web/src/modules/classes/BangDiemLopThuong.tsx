@@ -1,5 +1,5 @@
 import { MuiChev } from '../../ui/HangNhom.tsx';
-import type { NguCanhDs, NhanYThucEm } from '@shared/domain/index.ts';
+import type { DaiLop, NguCanhDs, NhanYThucEm } from '@shared/domain/index.ts';
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useThamSoUrl } from '../../lib/quayLai.ts';
@@ -7,6 +7,7 @@ import { ODiem } from '../../ui/ODiem.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { ChipLoc, KHOI, MUC_H, NgaySinh, NutHoSoEm, TenEm, bamHang } from './BangHoSoLop.tsx';
 import { NhomHvCu, type HvCu } from './HvCu.tsx';
+import { laLopMoi, type NhanChuyen } from './DaiChuyenLop.tsx';
 import { tachViec, viecCase, type CanHoTro, type CaseCua } from './BangCanHoTro.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
@@ -78,7 +79,8 @@ type MoNgan = { caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'xac-nhan'
  * Chi tiết Case chỉ đọc khi mở em đầu tiên (một `/classes/:id/can-ho-tro`, dùng lại cho các em khác).
  * Đợt 50a (bản vẽ v76, `khongTest`): lớp không có Test — cột Môn · TVV · Vào lớp · [một cột mỗi bài, 4 bài gần nhất] · Vi phạm · Case; chip Có vi phạm thay Chưa đạt.
  */
-export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = null, moc = null, tenBai, chon, lienTuc = false, khongTest = false, cachXem, nutChon, daKetThuc = false }: {
+export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = null, moc = null, tenBai, chon, lienTuc = false, khongTest = false, cachXem, nutChon, daKetThuc = false, dai, nhanChuyen, sapChuyen }: {
+  /** Đợt 42b: dải Sắp chuyển đứng trên bảng, nhãn Mới vào / Chuyển đi dưới tên. */ dai: DaiLop | null | undefined; nhanChuyen: NhanChuyen; sapChuyen: ReactNode;
   classId: number; maLop?: string; quyen: QuyenDong; onDoi: () => void;
   /** Nút đoạn Cách xem (đầu) + "Chọn nhiều" (cuối) trên hàng chip lọc của thẻ bảng — như FT. */
   cachXem?: ReactNode; nutChon?: ReactNode;
@@ -116,9 +118,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   if (loading || !data) return <Skeleton rows={4} />;
   const tatCa = dongTabHocVien(data, daKetThuc);
   /* Cả lớp cùng mới vào tuần này: ẩn nhãn "mới vào" (như `BangHoSoLop`). */
-  const dangHoc = tatCa.filter((s) => s.status === 'active');
-  const caLopMoi = dangHoc.length > 1 && dangHoc.every((s) => s.moiVao);
-  if (!tatCa.length && !cu.length) return <Empty title={t('Lớp chưa có học viên')} />;
+  const caLopMoi = laLopMoi(tatCa, dai);
+  if (!tatCa.length && !cu.length) return <>{sapChuyen}<Empty title={t('Lớp chưa có học viên')} /></>;
   const mon = (tatCa[0] ?? cu[0]).skills ?? [];
   const coViPham = tatCa.some((s) => s.viPham !== undefined);
   const cacLoc: Loc[] = khongTest ? ['tat-ca', ...(coViPham ? ['vi-pham' as const] : []), 'case'] : ['tat-ca', 'chua-dat', 'case'];
@@ -230,12 +231,13 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   /* HSL-THUONG (như FT `nhanPhu`): dòng dưới tên — TVV khác TVV chính của lớp · "mới vào W3 SEP" chữ mờ · thiếu thông tin · Ý thức · Kết thúc vì. */
   /* GD-6 (lời 25 ý 3): không TVV dưới tên — TVV ở phần mở rộng em. */
   const dongPhu = (s: DongThuong) => {
-    if (!s.dob && !s.archived && (!s.moiVao || caLopMoi) && !s.missing.length && !s.canhBaoYThuc && !s.ketThucVi && !s.dangBoTro) return null;
+    const chuyen = nhanChuyen(s, caLopMoi);
+    if (!s.dob && !s.archived && !chuyen && !s.missing.length && !s.canhBaoYThuc && !s.ketThucVi && !s.dangBoTro) return null;
     return (
       <>
         <NgaySinh dob={s.dob} />
         {s.archived && <Nhan tone="muted">{t('Lưu trữ')}</Nhan>}
-        {s.moiVao && !caLopMoi && <span className="whitespace-nowrap text-[12px] text-faint">{t('mới vào')} {tuanLich(homNay, homNay)}</span>}
+        {chuyen}
         <MissingBadge items={s.missing} gon /><CanhBaoYThuc cb={s.canhBaoYThuc} />
         {s.ketThucVi && !s.dangBoTro && <span className="text-xs text-faint">{dich(s.ketThucVi)}</span>}
       </>
@@ -277,7 +279,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
     const luoi = { gridTemplateColumns: `minmax(62px, max-content) repeat(${cotMon.length}, minmax(0,1fr))${coPt ? ' 40px' : ''}` };
     return (
       <div className="card overflow-hidden">
-        {thanh}{rongLoc}
+        {thanh}{sapChuyen}{rongLoc}
         <div>
         {rows.map((s) => {
           /* Chân thẻ một dòng (mockup C): mỗi trường "nhãn giá trị", cùng thứ tự cột bảng. */
@@ -352,6 +354,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   return (
     <section className="card overflow-clip">
     {thanh}
+    {sapChuyen}
     {rongLoc || <div className={`table-scroll ${rongBai > 1240 ? '' : 'bang-dinh xl:overflow-clip'}`}>
       <table className="w-full min-w-[1040px] table-fixed text-sm" style={rongBai ? { minWidth: rongBai } : undefined}>
         {khongTest ? <>

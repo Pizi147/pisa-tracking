@@ -176,11 +176,11 @@ export function docPhanCongLop(ids: readonly number[]): PhanCongLop {
  * N367: GV bộ môn sẽ có việc Bàn giao môn nếu HV rời lớp `lop` (môn → người) — cùng luật `viecBanGiaoGoc`: môn đã giao tay theo người được giao, GVCN ghi môn mình ngay trong phiếu của mình.
  * Môn HV không học, môn cùng GV ở lớp mới (`cungGvTuPhanCong`): nơi gọi lọc. Không thêm câu (`pc` = `docPhanCongLop`).
  */
-export function gvMonBanGiao(lop: number, pc: PhanCongLop): Map<string, number[]> {
+export function gvMonBanGiao(lop: number, pc: PhanCongLop, giao: (loai: 'ban_giao' | 'ban_giao_mon', id: number | string) => number | null | undefined = (loai, id) => giaoCua(loai, id)?.pt): Map<string, number[]> {
   const { ct, rows } = pc.get(lop) ?? { ct: null, rows: [] };
-  const cn = new Set([...rows.filter((r) => r.is_core).map((r) => r.user_id), giaoCua('ban_giao', lop)?.pt]);
+  const cn = new Set([...rows.filter((r) => r.is_core).map((r) => r.user_id), giao('ban_giao', lop)]);
   return new Map(boMonBanGiaoCt(ct).map((m) => {
-    const pt = giaoCua('ban_giao_mon', `${lop}:${m}`)?.pt;
+    const pt = giao('ban_giao_mon', `${lop}:${m}`);
     const ds = pt ? [pt] : rows.filter((r) => !r.is_core && !!r.skill && kyNangPhuTrach(ct, m).includes(r.skill)).map((r) => r.user_id);
     return [m, [...new Set(ds)].filter((u) => !cn.has(u))];
   }));

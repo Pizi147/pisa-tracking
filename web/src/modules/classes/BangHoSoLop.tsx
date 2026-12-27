@@ -27,7 +27,7 @@ import { useViecLop } from './ThanhViecLop.tsx';
 import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
   CASE_CATEGORY_LABEL, GIAI_THICH_KCK, locThieu, tenGon, xemYThucTheoVai, INTERVENTION_KIND_LABEL, KCK, tenKhac, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat,
-  lyDoChuaDu, tenRoute, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
+  lyDoChuaDu, tenRoute, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DaiLop, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
   HIEN_PH, khoaLichThi, oWDauVao, tenMt0DauVao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -37,6 +37,7 @@ const PanelPhieuMt = lazyHop(() => import('../fasttrack/PhieuMt.tsx').then((x) =
 import { NutDiemMt, OChuaChamMt } from '../fasttrack/NutDiemMt.tsx';
 import { TenEm, NgaySinh, bamHang } from './TenEm.tsx';
 import { NhomHvCu, type HvCu } from './HvCu.tsx';
+import { laLopMoi, type NhanChuyen } from './DaiChuyenLop.tsx';
 
 /** Một dòng `GET /cases?classId=` (MappedCase) — phần bảng lớp đọc. */
 type CaseLop = {
@@ -68,7 +69,7 @@ export const TAG = 'inline-flex h-[22px] items-center gap-1 whitespace-nowrap ro
 /** Lượt hiện của em (P8 — lượt của TỪNG HV): lượt máy chủ kết luận (`standing`, cùng `standingFor` của Học viên & Lớp); chưa có → lượt mới nhất có điểm. */
 const mocCua = (r: Hang): Moc | null => (r.history.find((h) => h.id === r.standing?.attemptId) ?? r.history[0] ?? null) as Moc | null;
 /** Kết quả = kết luận máy chủ (`ketQuaGanNhat(standing)` — cùng hàm ô Kết quả gần nhất ở Học viên & Lớp), web không tự so điểm. */
-const ketQua = (r: Hang): 'sos' | 'dat' | 'thieu' | 'khac' => {
+export const ketQua = (r: Hang): 'sos' | 'dat' | 'thieu' | 'khac' => {
   if (r.status !== 'active' || r.kckDuoi || (!r.standing && r.cycle?.khongCamKet)) return 'khac';
   const k = ketQuaGanNhat(r.standing ?? null);
   return k.sos ? 'sos' : k.dat ? 'dat' : 'thieu';
@@ -134,7 +135,8 @@ export const soDauVao = (r: Hang): number | null => r.timeline.find((x) => x.kin
  * TỔNG HỢP · LỚP FAST TRACK (Đợt 42b, khung v75 màn 8): Học viên · Đầu vào · Target · Kết quả (+ MT) · Case đang mở · Ngày thi · TVV · ⋯. Bấm mũi đầu dòng hoặc chỗ trống
  * trên hàng → MỞ RỘNG ngay dưới (`MoRongEm`): Điểm theo lượt + 5 ô kỹ năng; "Xem chi tiết" và ô Case → panel Case phải (`NganCase`). < 640 px: mỗi em một thẻ.
  */
-export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, onThemHocVien, cachXem, nutChon, daKetThuc = false, coThieu = false }: {
+export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, onThemHocVien, cachXem, nutChon, daKetThuc = false, coThieu = false, dai, nhanChuyen, sapChuyen }: {
+  /** Đợt 42b: dải Sắp chuyển đứng trên bảng, nhãn Mới vào / Chuyển đi dưới tên. */ dai: DaiLop | null | undefined; nhanChuyen: NhanChuyen; sapChuyen: ReactNode;
   classId: number; maLop: string;
   /** Người xem có dòng "Thiếu điểm" ở đầu lớp (`coThieuDiem`) thì có chip Thiếu điểm. */ coThieu?: boolean;
   /** #9: lộ trình (lịch MT mặc định) của lớp — em khác lộ trình lớp ghi mã lộ trình dưới tên. */
@@ -189,11 +191,8 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   const ltKhac = (r: Hang) => (loTrinhLop && r.cycle?.route && r.cycle.route !== loTrinhLop ? r.cycle.route : null);
   const chuLt = (r: Hang) => ltKhac(r) && <span className="tvv">{t('Lộ trình')} {tenRoute(r.cycle!)}</span>;
   const xong = () => { invalidate(`/cases?classId=${classId}&kemTam=1`); cases.reload(); roster.reload(); onDoi(); };
-  /* `moiVao` = vào lớp từ đầu tuần này → tuần của hôm nay. Cả lớp cùng mới vào thì nhãn không phân biệt được ai: ẩn (N428). */
-  const dangHoc = tatCa.filter((r) => r.status === 'active');
-  const caLopMoi = dangHoc.length > 1 && dangHoc.every((r) => r.moiVao);
-  const hienMoi = (r: Hang) => !!r.moiVao && !caLopMoi;
-  const nhanPhu = (r: Hang) => <>{r.archived && <Nhan tone="muted">{t('Lưu trữ')}</Nhan>}{hienMoi(r) && <span className="whitespace-nowrap text-[12px] text-faint">{t('mới vào')} {tuanLich(homNay, homNay)}</span>}<MissingBadge items={r.missing} gon /><CanhBaoYThuc cb={r.canhBaoYThuc} /></>;
+  const caLopMoi = laLopMoi(tatCa, dai), chuyenCua = (r: Hang) => nhanChuyen(r, caLopMoi);
+  const nhanPhu = (r: Hang) => <>{r.archived && <Nhan tone="muted">{t('Lưu trữ')}</Nhan>}{chuyenCua(r)}<MissingBadge items={r.missing} gon /><CanhBaoYThuc cb={r.canhBaoYThuc} /></>;
   /* Bấm tên: mở / đóng; mở thì chọn sẵn kỹ năng đầu tiên có Case (đỡ một bấm), không có Case → chưa chọn. */
   /* GD-6 (mockup ② mục 0): không Case thì kỹ năng trượt thấp nhất so kỳ vọng ở lượt mới nhất (đỡ một bấm); không trượt → chưa chọn. */
   const knTruot = (r: Hang): Kn | null => {
@@ -221,7 +220,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         <span className="inline-flex min-w-0 items-center gap-1.5">
           {chon?.bat && <OChon chon={chon} id={r.id} ten={r.fullName} />}
           {/* Dòng dưới tên: ngày sinh · lộ trình khác lớp · mới vào · thiếu thông tin · Ý thức — chỉ việc cần làm có màu. */}
-          <TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} duoi={(r.dob || ltKhac(r) || r.archived || hienMoi(r) || r.missing.length > 0 || r.canhBaoYThuc) && <><NgaySinh dob={r.dob} />{chuLt(r)}{nhanPhu(r)}</>} />
+          <TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} duoi={(r.dob || ltKhac(r) || r.archived || !!chuyenCua(r) || r.missing.length > 0 || r.canhBaoYThuc) && <><NgaySinh dob={r.dob} />{chuLt(r)}{nhanPhu(r)}</>} />
         </span>
       );
       /* AUDIT-UI HSL2 (G6): KCK không gạch chấm; chưa có Target thì chỉ "KCK" (không "— · KCK"); nghĩa ở title. */
@@ -242,7 +241,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   const cotTheo = new Map(COT.map((c) => [c.key, c]));
   const o = (r: Hang, k: string) => oCua(r, cotTheo.get(k)!);
   const theEm = (r: Hang): ReactNode => {
-    const coNhan = r.archived || hienMoi(r) || r.missing.length > 0 || !!r.canhBaoYThuc;
+    const coNhan = r.archived || !!chuyenCua(r) || r.missing.length > 0 || !!r.canhBaoYThuc;
     return (
       <div className="flex cursor-pointer flex-col gap-2" onClick={bamHang(() => moTen(r))}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
@@ -291,6 +290,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   return (
     <section className="card overflow-clip">
       <HangLocLop loc={loc} cachXem={cachXem} nutChon={nutChon} onDoi={() => setMo(null)} />
+      {sapChuyen}
       {/* V8-HSL: cột chia đều như mockup (`deu`) — cột tên không nuốt hết phần dư; ô căn giữa dọc (tên ngang hàng điểm). */}
       <Bang deu ten={t('Học viên lớp {lop}', { lop: maLop })} cot={COT} hang={ds} khoa={(r) => r.id} xep={xep}
         oCua={oCua} hangRieng={hangCua} theRieng={theEm} lopHang={lopHang} dangMo={(r) => mo?.sid === r.id}

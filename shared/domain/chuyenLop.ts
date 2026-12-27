@@ -15,6 +15,7 @@ import type { ProgrammeCode } from './normal.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { hanChuNhat, shortDate } from './display.ts';
 import { mondayOfDate } from './week.ts';
+import { addDaysIso } from './sos.ts';
 import { NGON_NGU, t } from '../i18n/index.ts';
 import { kyHieuLop } from './tenLop.ts';
 import type { DiemHv } from './diemDong.ts';
@@ -311,6 +312,20 @@ export function trangThaiPhieu(x: { soMonDaGhi: number; soMon: number; daXacNhan
   return { khoa: 'chua-lam', nhan: 'Chưa làm' };
 }
 
+/**
+ * N498 (đợt 42b): nhãn "Mới vào" cạnh tên HV. Đã đủ bàn giao: 14 ngày kể từ ngày muộn hơn giữa vào lớp và đủ. Chưa đủ: hết 1 tháng kể từ ngày vào; đã mất thì
+ * không hiện lại. `du` = ngày câu bàn giao cuối cùng được ghi, null = còn thiếu.
+ */
+export function hienMoiVao(o: { vao: string; du: string | null; homNay: string }): boolean {
+  const [y, m, d] = o.vao.split('-').map(Number), cuoi = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();   // tháng sau không có ngày đó → ngày cuối tháng
+  const het = new Date(Date.UTC(y, m, Math.min(d, cuoi))).toISOString().slice(0, 10);
+  if (!o.du) return o.homNay <= het;
+  return o.du <= het && o.homNay <= addDaysIso(o.du > o.vao ? o.du : o.vao, 14);
+}
+
+/** Nút ở một dòng Sắp chuyển: mình còn nợ → Viết bàn giao; đọc được phiếu → Đọc bàn giao. */
+export const nutBanGiao = (x: Pick<DaiLop['sapChuyen'][number], 'cho' | 'doc'>): 'viet' | 'doc' | null => (x.cho.some((c) => c.toi) ? 'viet' : x.doc ? 'doc' : null);
+
 // ---------------------------------------------------------------- dữ liệu các dải (máy chủ trả, web vẽ — mockup 20: A, E, H)
 
 export type DaiLop = {
@@ -336,6 +351,14 @@ export type DaiLop = {
   xemTam: { /** Từng người nhận: các môn được giao, từ ngày nào (một người nhận khác ngày: mỗi ngày một mục). */ giao: { id: number; ten: string; monNgan: string[]; tu: string }[]; den: string; banGiao: { id: number; du: number; tong: number } | null } | null;
   /** N407 ②: người xem chưa dạy lớp, có lịch đổi GV đang chờ (chỉ xem): các ô của lần gần nhất. */
   sapDay: { monNgan: string[]; tu: string } | null;
+  /** Đợt 42b (N497 ②): HV sắp đi / sắp đến của lớp, tuần gần trước. `lop` = lớp kia. `cho` = ai còn nợ câu bàn giao (`mon` null = phần GVCN; `ten` null = lớp cũ
+   *  chưa có người). `phieu` = quyết định có bàn giao, `doc` = người xem đọc được phiếu lúc này, `mo` = mở được hồ sơ HV. */
+  sapChuyen: { lenhId: number; studentId: number; ten: string; chieu: 'den' | 'di'; lopId: number; lop: string; huong: string; tuan: string;
+    phieu: boolean; doc: boolean; mo: boolean; cho: { ten: string | null; toi: boolean; mon: string | null }[] }[];
+  /** Đợt 42b (N498): HV mới vào lớp có phiếu bàn giao, còn trong hạn của nhãn (`hienMoiVao`). `phieu` = người xem đọc được. */
+  moiVao: { studentId: number; lenhId: number; phieu: boolean }[];
+  /** Đợt 42b: mọi HV của dải cũ đã nằm ở Sắp chuyển hoặc Mới vào → web không vẽ dải đó (`banGiao` gồm cả Bàn giao môn). */
+  gop: { banGiao: boolean; sapNhan: boolean; daNhan: boolean };
   viewer: { coTheRaLenh: boolean; laGvcn: boolean; xacNhanDuoc: boolean };
 };
 

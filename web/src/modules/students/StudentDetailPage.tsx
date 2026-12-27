@@ -46,7 +46,7 @@ import { StudentPlanPanel } from './StudentPlanPanel.tsx';
 import type { ViecQuanLy } from './StudentManagePanel.tsx';
 import { thongTinEmCua } from './thongTinEm.ts';
 import { TomTatLuuTru } from './TomTatLuuTru.tsx';
-import { MenuDong, NUT_BA_CHAM, NUT_DAU_HO_SO, type MucMenu } from '../../ui/MenuDong.tsx';
+import { MenuDong, NUT_BA_CHAM, NUT_DAU_HO_SO, menuHvTheoTang, type MucMenu } from '../../ui/MenuDong.tsx';
 import { NHAN_HOAN_TAC, hoanTacTrangThai, type LoaiHoanTac } from './hangLoatEm.ts';
 import { duongYThucHv, type YThucHocVien } from '../yThuc/kieu.ts';
 import { PhoiHopHocVien, StudentYThucSection } from '../yThuc/StudentYThucSection.tsx';
@@ -479,22 +479,16 @@ export default function StudentDetailPage() {
             const nutHoanTac = ht && data.lopHoc?.chiXem
               ? <button type="button" className={NUT_DAU_HO_SO} disabled={dangHoanTac} onClick={() => void hoanTacNgay()}>{dangHoanTac ? t('Đang lưu…') : NHAN_HOAN_TAC[ht]}</button> : null;
             const mucMenu: MucMenu[] = conLai.map((m) => ({
-              key: m.key, nhan: m.nhan, nguyHiem: m.nguyHiem, keTruoc: m.keTruoc, goi: m.phu, onChon: () => mo(m.key),
+              key: m.key, nhan: m.nhan, nguyHiem: m.nguyHiem, goi: m.phu, onChon: () => mo(m.key),
             }));
-            if (ht && !nutHoanTac) {
-              const i = mucMenu.findIndex((m) => m.key === 'tam-dung-ket-thuc');
-              mucMenu.splice(i < 0 ? mucMenu.length : i + 1, 0, { key: 'hoan-tac', nhan: NHAN_HOAN_TAC[ht], onChon: () => void hoanTacNgay() });
-            }
+            if (ht && !nutHoanTac) mucMenu.push({ key: 'hoan-tac', nhan: NHAN_HOAN_TAC[ht], onChon: () => void hoanTacNgay() });   // chỗ đứng do `tangMenuHv`
             /* N454: Tổng kết — xem lộ trình đã đóng hoặc HV ở Lưu trữ thì nút thường; lộ trình đang học thì trong ⋯ (⋯ trống thì vẫn nút thường, K4). */
             const coTongKet = !!cy && (!!cy.route || (!!gLt && !gLt.dangHoc));
             const nutTongKet = coTongKet && (cy.status !== 'active' || laCu || !!data.archivedAt || !mucMenu.length)
               ? <button type="button" className={NUT_DAU_HO_SO} onClick={() => moTongKet(cy.id)}>{t('Tổng kết')}</button> : null;
-            if (coTongKet && !nutTongKet) {
-              const i = mucMenu.findIndex((m) => m.key === 'lich-su-sua' || m.key === 'xoa-hoc-vien');
-              mucMenu.splice(i < 0 ? mucMenu.length : i, 0, { key: 'tong-ket', nhan: t('Tổng kết'), onChon: () => moTongKet(cy.id) });
-            }
+            if (coTongKet && !nutTongKet) mucMenu.push({ key: 'tong-ket', nhan: t('Tổng kết'), onChon: () => moTongKet(cy.id) });
             return <>{nutTongKet}{nutHoanTac}{nutQuayLai}{mucMenu.length > 0 && (
-              <MenuDong lopNut={NUT_BA_CHAM} muc={mucMenu} />
+              <MenuDong lopNut={NUT_BA_CHAM} muc={menuHvTheoTang(mucMenu)} />
             )}</>;
           })()}
         </div>

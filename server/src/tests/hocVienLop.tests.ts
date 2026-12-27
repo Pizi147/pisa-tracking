@@ -233,9 +233,9 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     eq(d.laVaiQuanLy(['manager']), true, 'QL');
   });
 
-  check('PR-Qa · Q4 hồ sơ lớp 3 tab, không còn tab Giáo viên; OV-13f Thiếu email tách riêng; dòng phụ ≤ 60 ký tự', () => {
-    /* PR-TK: lớp ĐANG HỌC vẫn 3 tab; lớp đã kết thúc có thêm "Tổng kết" đứng đầu (`tabHienCuaLop`). */
-    eq(d.tabHienCuaLop(false).map((k: string) => d.TAB_HO_SO_LOP_NHAN[k]), ['Học viên', 'Ý thức', 'Phân tích lớp'], 'Tab');
+  check('PR-Qa · Q4 hồ sơ lớp 4 tab (Đợt 42b tách Ý thức), không còn tab Giáo viên; OV-13f Thiếu email tách riêng; dòng phụ ≤ 60 ký tự', () => {
+    /* PR-TK: lớp ĐANG HỌC 4 tab; lớp đã kết thúc có thêm "Tổng kết" đứng đầu (`tabHienCuaLop`). */
+    eq(d.tabHienCuaLop(false).map((k: string) => d.TAB_HO_SO_LOP_NHAN[k]), ['Học viên', 'Ý thức - Vi phạm', 'Tình hình học tập - SOS', 'Phân tích lớp'], 'Tab');
     eq(d.tabHoSoLop('giao-vien'), 'hoc-vien', 'Link cũ tab Giáo viên về tab Học viên');
     eq(d.tabHoSoLop('phan-tich'), 'phan-tich', 'Tab Phân tích lớp');
     eq(d.tachThieuEmail(['Email', 'Ngày sinh']).map((x: any) => `${x.viec}|${x.phu}`), ['Thiếu email|null', 'Thiếu thông tin|Ngày sinh'], 'OV-13f: Thiếu email tách riêng');

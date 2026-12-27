@@ -536,7 +536,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
   check('PL-W1 · tab Phân tích lớp ẩn với Xếp lịch, vai khác không đổi', () => {
     bang([...hvLop.tabHienCuaLop(false, false, false)], ['hoc-vien'], 'Xếp lịch');
     bang(hvLop.tabMacDinhLop('phan-tich', false, false, false), 'hoc-vien', 'link cũ của Xếp lịch');
-    bang([...hvLop.tabHienCuaLop(true, true)], ['tong-ket', 'hoc-vien', 'y-thuc', 'phan-tich', 'bao-cao-ph'], 'vai khác');
+    bang([...hvLop.tabHienCuaLop(true, true)], ['tong-ket', 'hoc-vien', 'y-thuc', 'tinh-hinh', 'phan-tich', 'bao-cao-ph'], 'vai khác');
   });
   check('PL-W2 · web: tab có ba ô trả lời, bảng dùng `Bang`, phần gập giữ ô Overall bấm được, "PA chưa có kết quả", `?ky-nang=`; không "Thiếu TB"', () => {
     const tab = doc('web/src/modules/classes/PhanTichLopTab.tsx');

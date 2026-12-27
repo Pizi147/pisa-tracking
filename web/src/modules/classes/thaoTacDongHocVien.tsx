@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { invalidate } from '../../lib/api.ts';
 import { HopTinhHinh } from '../yThuc/TinhHinh.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import type { MucMenu } from '../../ui/MenuDong.tsx';
+import { menuHvTheoTang, type MucMenu } from '../../ui/MenuDong.tsx';
 import {
   DUONG_TAB_TEST, khoaBai, nhanBai, vietMaLuot, type MaLuot, MUC_MENU_DONG_NHAN, duongHoSoHocVien, duongLoTrinhLop, mucQuanLyDong, mucMenuDongHocVien, type MucMenuDong, type ViecQuanLy,
 } from '@shared/domain/index.ts';
@@ -20,8 +20,7 @@ const PanelSauThi = lazyHop(() => import('../congViec/PanelSauThi.tsx').then((x)
 const PanelViecNhap = lazyHop(() => import('../worklist/PanelViecNhap.tsx').then((x) => x.PanelViecNhap));
 const PanelNhapDiemLop = lazyHop(() => import('../cham/PanelNhapDiemLop.tsx').then((x) => x.PanelNhapDiemLop));
 
-/** GD-13a: mục thuộc nhóm "+ Task" của ⋯ dòng — tên như menu nút "+ Task" (chủ SP 14/11, lời 17). */
-const LA_TASK = new Set<string>(['viec-rieng', 'case', 'vi-pham', 'tinh-hinh']);
+/** Tên mục như menu nút "+ Task" (chủ SP 14/11, lời 17). */
 const TEN_TASK: Partial<Record<string, string>> = { 'viec-rieng': t('Việc tuỳ chỉnh'), case: t('Case'), 'vi-pham': t('Vi phạm'), 'tinh-hinh': t('Tình hình học tập') };
 
 /**
@@ -110,8 +109,8 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
   const daLamKq = useRef(false);
   const daDoi = (id: number) => { invalidate('/hoc-vien-lop'); invalidate(`/students/${id}`); onDone(); };
   /*
-   * F14 (chủ SP 06/12): ⋯ dòng = việc HẰNG NGÀY (`mucMenuDongHocVien`: + Task Case · Vi phạm · Tình hình, Xác nhận xử lý, Nhập điểm, Ghi KQ thi thật) │ vạch │
-   * việc QUẢN LÝ = đúng bộ ⋯ hồ sơ HV (`mucQuanLyDong` → `mucQuanLyHocVien`, mọi vai) — một nguồn, không hai danh sách. Mở tại chỗ; panel như hồ sơ.
+   * F14 (chủ SP 06/12): ⋯ dòng = việc HẰNG NGÀY (`mucMenuDongHocVien`: + Task Case · Vi phạm · Tình hình, Xác nhận xử lý, Nhập điểm, Ghi KQ thi thật) +
+   * việc QUẢN LÝ = đúng bộ ⋯ hồ sơ HV (`mucQuanLyDong` → `mucQuanLyHocVien`, mọi vai) — một nguồn, không hai danh sách; chia tầng bằng `menuHvTheoTang`. Mở tại chỗ; panel như hồ sơ.
    */
   const quanLyCua = (d: DongChoMenu, { quyen, laLopThuong, kyThiLop = false }: LopCuaDong) => mucQuanLyDong({
     suaHocVien: quyen.coTheSuaHocVien, chuyenTiep: !!quyen.coTheChuyenTiep, suaThongTin: d.suaThongTin ?? !!quyen.coTheSuaThongTin,
@@ -137,13 +136,10 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
         coTheXuLyYThuc: (quyen.coTheXuLyYThuc ?? quyen.coTheGhiViPham) && !!d.xuLyYThuc, coTheNhapDiem: quyen.coTheNhapDiem && d.nhapDiem !== null,
         coTheGhiKqThi: ghiKq,
       }).flatMap((k): string[] => (k === 'vi-pham' && d.dangHoc ? [k, 'tinh-hinh'] : [k])))];   // HVL-TINH-HINH: GV / QL BÁO TVV — cùng quyền ghi vi phạm
-    const hangNgay = ngay.flatMap((k, i): MucMenu[] => [
-      /* GD-13a (mockup ⑥ K1, ⑤ H2): Case · Vi phạm · Tình hình dưới tiêu đề nhóm "+ Task"; mục sau nhóm kẻ vạch. N458: đầu nhóm "Việc tuỳ chỉnh", mọi vai. */
-      ...(i === 0 ? [{ key: 'nhom-task', nhan: t('+ Task'), tieuDe: true, keTruoc: false, onChon: () => undefined }] : []),
+    const hangNgay = ngay.map((k): MucMenu => (
       {
         key: k,
         nhan: k === 'nhap-diem' && d.nhapDiem ? d.nhapDiem.nhan : k === 'tinh-hinh' && quyen.theoVai ? t('Hỏi tình hình học tập') : TEN_TASK[k] ?? MUC_MENU_DONG_NHAN[k as MucMenuDong],
-        keTruoc: i === 1 || (i > 1 && LA_TASK.has(ngay[i - 1]) && !LA_TASK.has(k)),   // N458: vạch dưới "Việc tuỳ chỉnh", vạch sau nhóm + Task
         onChon: () => {
           /* Nhập điểm: ở hồ sơ lớp cuộn tới lưới điểm (đúng lượt); trang khác (Học viên & Lớp) mở panel lớp tại chỗ (OV-15b). */
           if (k === 'ghi-kq-thi') { if (d.ghiKqThi) setMo({ viec: 'ghi-kq-thi', id: d.id, ten: d.ten, lop: d.maLop, cycleId: d.ghiKqThi.cycleId }); }
@@ -151,14 +147,10 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
           else if (k === 'tinh-hinh') moTinhHinh(d, !!quyen.theoVai);
           else setMo({ viec: k as 'viec-rieng' | 'case' | 'vi-pham' | 'xu-ly-y-thuc', id: d.id, ten: d.ten, lop: d.maLop });
         },
-      },
-    ]);
-    /* Quản lý: thứ tự + vạch của hồ sơ (`keTruoc` 'dam' / 'do' trước Xoá); mục đầu kẻ vạch thường khi trên có việc hằng ngày. */
-    const quanLy = ql.map((m, i): MucMenu => ({
-      key: m.key, nhan: m.nhan, nguyHiem: m.nguyHiem, keTruoc: i === 0 ? hangNgay.length > 0 : m.keTruoc, onChon: () => moQuanLy(d, m.key, lop.classId),
-    }));
+      }));
+    const quanLy = ql.map((m): MucMenu => ({ key: m.key, nhan: m.nhan, nguyHiem: m.nguyHiem, onChon: () => moQuanLy(d, m.key, lop.classId) }));
     /* TVV / CX / Admin (OV-10b): lối "Mở hồ sơ" cuối (vai này không có tên em là liên kết ở mọi bảng). */
-    return [...hangNgay, ...quanLy, ...(quyen.theoVai ? [{ key: 'ho-so', nhan: t('Mở hồ sơ'), keTruoc: true, onChon: () => navigate(duongHoSoHocVien(d.id)) }] : [])];
+    return menuHvTheoTang([...hangNgay, ...quanLy, ...(quyen.theoVai ? [{ key: 'ho-so', nhan: t('Mở hồ sơ'), onChon: () => navigate(duongHoSoHocVien(d.id)) }] : [])]);
   };
 
   const xong = () => { setMo(null); onDone(); };

@@ -3765,7 +3765,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .ck-fin :is(button, span) { white-space: nowrap; }
   .ck-lg[data-m="trang"] { --ck-g: 2px; --ck-kc: 14px; --ck-fin: 96px; }
   .ck-lg[data-m="pan"][data-k="3"] { --ck-ten: minmax(176px, 1fr); --ck-sau: 106px 122px 138px; }   /* Đợt 22b: đủ chữ "MB ELE 102" (74 px) và mã tuần rộng nhất "W1 MAR 2027" (98 px) */
-  .ck-lg[data-m="trang"][data-k="3"] { --ck-ten: minmax(260px, 1fr); --ck-sau: minmax(150px, 200px) minmax(150px, 200px) 150px; }   /* NH9: tên co giãn, Bước tiếp = Lớp mới, Tuần vừa đủ mã có năm "W3 JAN 2027" + nút lịch (Đợt 22b) — cột cuối sát mép phải, không chừa khoảng trống */
+  .ck-lg[data-m="trang"][data-k="3"] { --ck-ten: minmax(200px, 1fr); --ck-sau: minmax(150px, 200px) minmax(150px, 200px) 150px; }   /* NH9: tên co giãn, Bước tiếp = Lớp mới, Tuần vừa đủ mã có năm "W3 JAN 2027" + nút lịch (Đợt 22b) — cột cuối sát mép phải, không chừa khoảng trống */
   .ck-lg[data-k="doc"] { --ck-sau: minmax(170px, 1fr) minmax(200px, 2fr); }
   /* ô tìm lớp trong ô 112 px: bỏ kính lúp + dòng phụ để đủ chữ "Chọn lớp" / mã lớp (dòng phụ vẫn ở danh sách xổ) — chủ SP: không cắt chữ. */
   .ck-lg .oc { min-height: 34px; padding: 0 4px 0 8px; gap: 4px; font-size: 13px; }
@@ -4952,3 +4952,38 @@ button.tcl:hover { border-color: var(--accent); }
 .mt-luoi-pn .mt-dong > [data-nhom='lich'][data-trong] + [data-nhom='nx'] { grid-row: 1 / span 2; }
 .mt-luoi-pn .mt-dong [data-cot='nx'][data-trong], .mt-luoi-pn .mt-dong [data-cot='case'][data-trong] { display: none; }
 .mt-luoi-pn .mt-dong > [data-cot='act'] { grid-column: 4; grid-row: 1 / span 2; }
+/* Đợt 42b (N497 ②): dải Sắp chuyển trên bảng HV — nền, viền màu lớp học: ngoại lệ có chủ ý của luật ba nền. Mở ra là bảng nhỏ. */
+.sap-chuyen { overflow: hidden; margin: 12px 16px 14px; border: 1px solid var(--lop); border-radius: 8px; background: color-mix(in srgb, var(--lop-n) 42%, var(--surface)); }
+.sap-chuyen-dau { display: flex; align-items: center; gap: 18px; width: 100%; min-height: 48px; padding: 0 16px 0 12px; border: 0; background: var(--lop-n); font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer; }
+.sap-chuyen-dau:hover { background: color-mix(in srgb, var(--lop) 16%, var(--lop-n)); }
+.sap-chuyen-dau:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.sap-chuyen-dau > b { margin-left: -8px; font-size: 16px; font-weight: 700; color: var(--lop-c); }
+.sap-chuyen-dau strong { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sap-chuyen-cho { margin-left: auto; font-weight: 700; }
+.sap-chuyen table { width: 100%; min-width: 640px; border-collapse: collapse; table-layout: fixed; font-size: 14px; text-align: left; }
+.sap-chuyen :is(th, td) { height: 46px; padding: 6px 12px; border-top: 1px solid color-mix(in srgb, var(--lop) 32%, var(--lop-n)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sap-chuyen :is(th, td):first-child { padding-left: 16px; }
+.sap-chuyen thead th { height: 34px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
+.sap-chuyen tbody th { font-weight: 600; color: var(--text); }
+.sap-chuyen td b { font-weight: 600; }
+/* Nhãn chuyển lớp dưới tên HV: Mới vào · Đọc bàn giao · Chuyển đi. */
+.nhan-moi-vao { padding: 1px 7px; border-radius: 4px; background: var(--accent-soft); font-size: 12px; font-weight: 600; line-height: 18px; color: var(--accent); white-space: nowrap; }
+.nhan-chuyen-di { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.nut-doc-bg { position: relative; min-height: 24px; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; cursor: pointer; }
+.nut-doc-bg:hover { text-decoration: underline; }
+/* Đợt 42b (N506): bảng SOS của hồ sơ Lớp — hàng của bảng Mock Test, vạch màu ở đợt cũ theo so với đợt trước; bảng Không SOS lùi một tầng nền. */
+.bang-sos { border-top: 1px solid var(--line); }
+.bang-sos .sos-mo > span { cursor: pointer; }
+.sos-mo { padding: 0; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; cursor: pointer; }
+.sos-mo:hover { filter: brightness(1.08); }
+.vp4-tang:has(> .bang-sos.khong) { background: var(--tang-con); }
+.vp4-tang:has(> .bang-sos.khong) h3::before { content: '✓ '; color: rgb(var(--kq-vuot-rgb)); }
+.bang-sos.khong .bang > tbody > tr > td { height: 46px; background: none; }
+.bang-sos.khong .bang > thead > tr > th { background: none; }
+.sos-tung { display: inline-flex; align-items: center; gap: 10px; }
+.sos-cu { padding: 1px 7px; border: 1px solid var(--line-strong); border-radius: 5px; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--text-dim); }
+.bang-sos .mt-cu > td:first-child { position: relative; }
+.sos-vach { position: absolute; inset: 6px auto 6px 26px; width: 4px; border-radius: 2px; background: var(--line-strong); }
+.sos-vach.tien-bo { background: rgb(var(--kq-vuot-rgb)); }
+.sos-vach.khong-tien-bo { background: rgb(var(--soon-rgb)); }
+.sos-vach.nang-hon { background: rgb(var(--kq-duoi-rgb)); }

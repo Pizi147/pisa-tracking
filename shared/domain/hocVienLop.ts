@@ -760,16 +760,17 @@ export function duongHoSoGiaoVien(
 // ---------------------------------------------------------------- tab hồ sơ lớp (§3.7)
 
 /** PR-TK: `tong-ket` chỉ có khi lớp ĐÃ KẾT THÚC (đứng đầu, mặc định) — `tabHienCuaLop`. */
-export const TAB_HO_SO_LOP = ['tong-ket', 'hoc-vien', 'y-thuc', 'phan-tich', 'bao-cao-ph'] as const;
+export const TAB_HO_SO_LOP = ['tong-ket', 'hoc-vien', 'y-thuc', 'tinh-hinh', 'phan-tich', 'bao-cao-ph'] as const;
 export type TabHoSoLop = (typeof TAB_HO_SO_LOP)[number];
 export const TAB_HO_SO_LOP_NHAN: Record<TabHoSoLop, string> = {
-  'tong-ket': t('Tổng kết'), 'hoc-vien': t('Học viên'), 'y-thuc': t('Ý thức'), 'phan-tich': t('Phân tích lớp'), 'bao-cao-ph': t('Báo cáo PH'),
+  'tong-ket': t('Tổng kết'), 'hoc-vien': t('Học viên'), 'y-thuc': t('Ý thức - Vi phạm'), 'tinh-hinh': t('Tình hình học tập - SOS'), 'phan-tich': t('Phân tích lớp'), 'bao-cao-ph': t('Báo cáo PH'),
 };
 /** Tab hiện của hồ sơ lớp: lớp đã kết thúc có thêm "Tổng kết"; BAO-CAO-PH: "Báo cáo PH" cạnh Phân tích lớp khi chương trình có mẫu + người xem có quyền (`coBaoCaoPh`). Đợt 50a: `coPhanTich` false = lớp không có Test. */
 export const tabHienCuaLop = (daKetThuc: boolean, coBaoCaoPh = false, coYThuc = true, coPhanTich = true): readonly TabHoSoLop[] =>   // N63 ⑤: `coYThuc` false = BPXL (39c: bỏ luôn Phân tích lớp — tab nói Case, phương án)
-  TAB_HO_SO_LOP.filter((k) => (k !== 'tong-ket' || daKetThuc) && (k !== 'bao-cao-ph' || coBaoCaoPh) && (k !== 'y-thuc' || coYThuc) && (k !== 'phan-tich' || (coPhanTich && coYThuc)));
-/** Tab mở mặc định: lớp đã kết thúc → "Tổng kết", còn lại "Học viên". Tab lạ / không hiện với lớp này → mặc định. */
-export function tabMacDinhLop(s: string | null | undefined, daKetThuc: boolean, coBaoCaoPh = false, coYThuc = true, coPhanTich = true): TabHoSoLop {
+  TAB_HO_SO_LOP.filter((k) => (k !== 'tong-ket' || daKetThuc) && (k !== 'bao-cao-ph' || coBaoCaoPh) && ((k !== 'y-thuc' && k !== 'tinh-hinh') || coYThuc) && (k !== 'phan-tich' || (coPhanTich && coYThuc)));
+/** Tab mở mặc định: lớp đã kết thúc → "Tổng kết", còn lại "Học viên". Tab lạ / không hiện với lớp này → mặc định. Đợt 42b: link cũ `?tab=y-thuc&sub=tinh-hinh | phoi-hop` mở tab Tình hình học tập - SOS. */
+export function tabMacDinhLop(s: string | null | undefined, daKetThuc: boolean, coBaoCaoPh = false, coYThuc = true, coPhanTich = true, sub: string | null = null): TabHoSoLop {
+  if (s === 'y-thuc' && (sub === 'tinh-hinh' || sub === 'phoi-hop')) s = 'tinh-hinh';
   const t = (TAB_HO_SO_LOP as readonly string[]).includes(s ?? '') ? (s as TabHoSoLop) : null;
   return t && tabHienCuaLop(daKetThuc, coBaoCaoPh, coYThuc, coPhanTich).includes(t) ? t : daKetThuc ? 'tong-ket' : 'hoc-vien';
 }

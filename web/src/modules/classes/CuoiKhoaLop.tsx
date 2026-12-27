@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useThamSoUrl } from '../../lib/quayLai.ts';
@@ -90,27 +90,25 @@ function lopTheoHuong(ds: readonly Lop[], huong: ChonHuong, ma: ProgrammeCode | 
 }
 
 /**
- * TRANG CUỐI KHOÁ · LỚP THƯỜNG (P9b, N17 · N20 · N22; mockup ĐÃ DUYỆT `thiet-ke/v6/cuoi-khoa.html`) — trang con `?xem=cuoi-khoa` của hồ sơ lớp,
+ * CUỐI KHOÁ · LỚP THƯỜNG (P9b, N17 · N20 · N22) — cách xem Kết quả đầu ra của tab Học viên (Đợt 42b, khung v75 màn 8; `?xem=cuoi-khoa`),
  * thay tab "Lộ trình tiếp theo", tab "Đánh giá đầu ra", hộp Kết quả đầu ra và hộp "Lộ trình · em". MỘT lời gọi (`GET /classes/:id/transition`).
  * QL: chọn tất cả / nhóm → thanh "Áp cho n em" (Hướng · Lớp cùng chi nhánh + "+ Mở lớp mới…" · Tuần · Kỳ vọng FT) → sửa ngoại lệ trên dòng →
  * chân dính tóm tắt (`tacDongChot`, cùng luật máy chủ lúc thi hành) → "Chốt · n em" CHỈ các em được tích (Đợt 35d, `locSeChot`; một bước, theo lô; em lỗi giữ dòng + lý do, "Thử lại n em").
  * GVCN: xem + Nhận xét (không bắt buộc). Người khác: chỉ xem lộ trình đã chốt. 375: mỗi em một thẻ, thanh áp thành tấm dưới.
  *
  * CHOT-LO-TRINH-PANEL (mockup v25 `thiet-ke/v25/chot-lo-trinh-panel.html`, chủ SP duyệt 25/11): CÙNG thân này mở được làm PANEL trong khe 720 của Công việc (`panel`):
- * bấm dòng việc Chốt lộ trình → panel, không đổi trang; Bàn giao / Mở lớp mới THAY nội dung khe ("‹ Chốt lộ trình", phần đang sửa giữ nguyên). Trang giữ cho lối vào từ
- * đường khác. Bảng 5 cột (☐ · Học viên · Final % · Bước tiếp · Lớp mới · Tuần), MT0 + Kỳ vọng FT gập vào hộp dưới dòng của em Lên FT. Chốt "Ngay hôm nay" có Hoàn tác, không hộp hỏi (DUONG-LUI-2).
+ * bấm dòng việc Chốt lộ trình → panel, không đổi trang; Bàn giao / Mở lớp mới THAY nội dung khe ("‹ Chốt lộ trình", phần đang sửa giữ nguyên). Bảng 5 cột (☐ · Học viên · Final % · Bước tiếp · Lớp mới · Tuần), MT0 + Kỳ vọng FT gập vào hộp dưới dòng của em Lên FT. Chốt "Ngay hôm nay" có Hoàn tác, không hộp hỏi (DUONG-LUI-2).
  */
 /** Panel ở Công việc: giữ chỗ nháp khi đổi việc / đóng (cùng `viec` trên URL = vẫn ở đây). */
 const conTrongPanel = (tu: { pathname: string; search: string }, den: { pathname: string; search: string }) =>
   tu.pathname === den.pathname && new URLSearchParams(tu.search).get('viec') === new URLSearchParams(den.search).get('viec');
 
-export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { classId: number; emMo: number | null; onDaMoEm: () => void; theoVai: boolean; panel?: { onDong: () => void; onDone?: () => void; maLop?: string | null } }) {
+export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }: { classId: number; emMo: number | null; onDaMoEm: () => void; theoVai: boolean; /** Nút Cách xem của tab Học viên, ở đầu thẻ. */ cachXem?: ReactNode; panel?: { onDong: () => void; onDone?: () => void; maLop?: string | null } }) {
   const { homNay } = useNgayNghiepVu();
   const dt = useDienThoai();
   const bang = useManHinh(panel ? '(min-width: 768px)' : '(min-width: 1280px)');
   const toast = useToast();
   const navigate = useNavigate();
-  const location = useLocation();
   const kh = useApi<KeHoach>(`/classes/${classId}/transition`, [classId]);
   const [sua, setSua] = useState<Record<number, Sua>>({});
   const [chon, setChon] = useState<ReadonlySet<number>>(new Set());
@@ -186,8 +184,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   /* Không mất phần đang sửa: số em có thay đổi chưa lưu (hướng / lớp / Kỳ vọng / nhận xét) — ‹, link, Back, đổi tài khoản hỏi một lần (CHAN-ROI-NHAP-2). */
   const soDoi = new Set([...Object.keys(sua).filter((k) => Object.keys(sua[Number(k)]).some((x) => x !== 'mo')).map(Number), ...nxKhac(kh.data?.students ?? [], nhanXet, nxDaGui.current).map((e) => e.id)]).size;
   useChanRoiNhap(soDoi > 0, t('Thay đổi lộ trình của {n} HV chưa lưu — rời đi sẽ mất.', { n: soDoi }), panel ? conTrongPanel : conTrongCuoiKhoa);
-  const quayLai = () => { if (location.key !== 'default') navigate(-1); else navigate(`/hoc-vien/lop/${classId}`); };
-  const trongKhung = (nd: ReactNode) => (panel ? <KhungPanel tieuDe={t('Chốt lộ trình')} onDong={panel.onDong}>{nd}</KhungPanel> : nd);
+  const dauThe = cachXem && <div data-khong-che="" className="border-b px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>{cachXem}</div>;
+  const trongKhung = (nd: ReactNode) => (panel ? <KhungPanel tieuDe={t('Chốt lộ trình')} onDong={panel.onDong}>{nd}</KhungPanel> : <section className="card overflow-clip">{dauThe}<div className="p-4">{nd}</div></section>);
   /* N287: việc Chốt lộ trình giao cho người không chốt được — nói ai chốt, không hộp lỗi. */
   if (panel && kh.error?.status === 403) return (
     <KhungPanel tieuDe={t('Chốt lộ trình')} dau={{ dong2: panel.maLop ? [panel.maLop] : [] }} onDong={panel.onDong}>
@@ -195,7 +193,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     </KhungPanel>
   );
   if (kh.error) return trongKhung(<ErrorState message={kh.error.message} hint={kh.error.hint} status={kh.error.status} onRetry={kh.reload} />);
-  if (kh.loading || !d) return trongKhung(panel ? <Skeleton rows={8} /> : <div className="page"><Skeleton rows={8} /></div>);
+  if (kh.loading || !d) return trongKhung(<Skeleton rows={8} />);
 
   const h = homNay ?? '';
   const laQl = d.coTheRaLenh;
@@ -1249,7 +1247,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
         /* N126 ⑭ (v25 A1 + v30 d19): dòng phụ CHỈ "a/b HV đã chốt" — hạn ở khối đầu (không lặp), "Mở ở trang riêng" vào ⋯. */
         dau={{ dong2: laQl && !ds.length ? [d.from.code] : laQl ? [d.from.code, <span key="dem" className="tabular-nums">{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>]
           : [d.from.code, ...(d.nguoiChot ? [t('{ten} sẽ chốt', { ten: d.nguoiChot })] : [])],   /* N295 ⑯: việc giao cho người không chốt được — nói ai chốt */
-          ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'trang', nhan: t('Mở ở trang riêng'), onChon: () => navigate(`/hoc-vien/lop/${classId}?xem=cuoi-khoa`) }]} /> }}
+          ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'trang', nhan: t('Mở ở Hồ sơ Lớp'), onChon: () => navigate(`/hoc-vien/lop/${classId}?xem=cuoi-khoa`) }]} /> }}
         chan={chan ? { trai: <span className="min-w-0 text-[13px] text-slate-300">{chanTrai}</span>, chinh: <span className="flex items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">{chanNut}</span>, dongTren: dt && chon.size > 0 ? apSheet : undefined } : {}}>
         <div className="mt-3 grid gap-2.5">{!ds.length ? thanHet : than}</div>
         {hopCon}
@@ -1258,24 +1256,18 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   }
 
   return (
-    <div className="page flex min-h-full flex-col items-stretch gap-3">
-      <button type="button" className="link min-h-[44px] self-start border-0 bg-transparent p-0 sm:min-h-0 text-sm" onClick={quayLai}>‹ {d.from.code}</button>
-      {/* b7: thẻ cao hết màn, thanh nút luôn sát chân dù còn ít HV. */}
-      <section className="card flex flex-1 flex-col overflow-clip" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })}>
-        {/* Đầu trang (khung `pn-dau`, PTA XM-C: giữ trang con): tiêu đề · meta · n/n đã chốt. */}
-        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 px-4 pb-3 pt-3.5">
-          <h1 className="m-0 text-xl font-bold text-slate-100">{t('Cuối khoá · {lop}', { lop: d.from.code })}</h1>
-          <span className="flex flex-wrap items-center gap-x-2 text-[13px] tabular-nums text-dim">
-            {[ma, t('{n} HV', { n: ds.length }), d.tuanCuoiKhoa ? `Final ${tuanLich(d.tuanCuoiKhoa, h)}` : null, d.gvcn ? `GVCN ${d.gvcn}` : null].filter(Boolean).join(' · ')}
-            {chipHan && <><span aria-hidden className="text-faint">·</span>{chipHan}</>}
-          </span>
-          <span className="flex items-center gap-2 sm:ml-auto">
-            {laQl && ds.length > 0 && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{daChot}/{ds.length}</b> {t('HV đã chốt')}</span>}
-          </span>
+    <>
+      <section className="card overflow-clip" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })}>
+        {dauThe}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5 text-sm tabular-nums text-dim">
+          {d.tuanCuoiKhoa && <b className="text-slate-100">Final {tuanLich(d.tuanCuoiKhoa, h)}</b>}
+          <span>{t('{n} HV', { n: ds.length })}</span>
+          {laQl && ds.length > 0 && <span>{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>}
+          {chipHan}
         </div>
         <div className="grid gap-2.5 px-4 pb-4 max-sm:px-3">{!ds.length ? thanHet : than}</div>
         {((chan && ds.length > 0) || (dt && chon.size > 0)) && (
-          <div className="ck-chan sticky bottom-0 z-20 mt-auto border-t shadow-xl" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
+          <div className="ck-chan sticky bottom-0 z-20 border-t shadow-xl" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
             {dt && chon.size > 0 && (laQl ? apSheet : <div className="grid grid-cols-2 items-center gap-2 border-b px-3 py-2.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>
               <span className="col-span-2 flex items-center justify-between gap-2 text-sm font-semibold tabular-nums">{t('{n} HV đã chọn', { n: chon.size })}{boChon}</span>{nxChungO}</div>)}
             {chan && <div className="flex flex-wrap items-center gap-2.5 px-4 py-3 max-sm:[&>span:first-child]:basis-full max-sm:[&>button]:flex-1">{chan}</div>}
@@ -1285,7 +1277,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       </section>
       {moLop && lopMoiProps && <ClassCreatePanel moHoSo={false} {...lopMoiProps} />}
       {banGiao !== null && <BanGiaoPanel classId={classId} mon={null} lenhId={banGiao} onClose={() => setBanGiao(null)} onDone={lamMoi} />}
-    </div>
+    </>
   );
 }
 

@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Han } from '../../ui/Han.tsx';
-import { CHU_CHUYEN_LOP, coDoiNgay, duongHoSoHocVien, mondayOfDate, ngay, ngayNgan, shortDate, thuNgay, tuanLich, type DaiHocVien, type DaiLop } from '@shared/domain/index.ts';
+import { MuiChev } from '../../ui/HangNhom.tsx';
+import { CHU_CHUYEN_LOP, coDoiNgay, duongHoSoHocVien, mondayOfDate, ngay, ngayNgan, nutBanGiao, shortDate, tenGon, thuNgay, tuanLich, type DaiHocVien, type DaiLop } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /**
@@ -21,12 +22,15 @@ function Dai({ nhan, do: doHan, children, nut }: { nhan: string; do?: boolean; c
   );
 }
 
+/** Mở panel Bàn giao ở hồ sơ lớp. `lop` = lớp nguồn (mặc định lớp đang xem) · `mon` = bảng GVBM của môn đó · `lenhId` = chọn sẵn HV · `viet` = lớp nguồn khác, mở để viết. */
+export type MoBanGiao = { lop?: number; mon?: string; sap?: boolean; lenhId?: number; viet?: boolean };
+
 /** Hồ sơ lớp, dải ngay dưới đầu trang: A (nguồn — Kết thúc khoá / Bàn giao) và H (đích — Sắp nhận). */
 export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv }: {
   dai: DaiLop | null; homNay: string | null;
   onChuyenTiep: () => void;
   /** Mở panel Bàn giao: `lop` = lớp NGUỒN (mặc định lớp đang xem), `mon` = mở bảng GVBM của môn đó. */
-  onBanGiao: (o: { lop?: number; mon?: string; sap?: boolean }) => void;
+  onBanGiao: (o: MoBanGiao) => void;
   /** PR-B: mở panel bàn giao khi đổi GV. */
   onBanGiaoGv?: (id: number) => void;
 }) {
@@ -50,12 +54,13 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
           <b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: lt.daChot, b: lt.tong })}</b> {t('đã chốt')}{lt.hanChot && <> · <Han loai="viec-van-hanh" han={lt.hanChot} /></>}
         </Dai>
       )}
-      {dai.banGiao && (v.laGvcn || v.xacNhanDuoc) && (
+      {/* Đợt 42b: HV của dải đã nằm ở Sắp chuyển (trên bảng) hoặc có nhãn Mới vào thì dải không lặp lại (`gop`). */}
+      {dai.banGiao && !dai.gop.banGiao && (v.laGvcn || v.xacNhanDuoc) && (
         <Dai nhan={t('Bàn giao')} nut={<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({})}>{t('Mở phiếu')}</button>}>
           <b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: dai.banGiao.daXacNhan, b: dai.banGiao.tong })}</b> {t('đã xác nhận')}{dai.banGiao.hanGvcn && <> · <Han loai="viec-van-hanh" han={dai.banGiao.hanGvcn} /></>}
         </Dai>
       )}
-      {dai.banGiao && !v.laGvcn && !v.xacNhanDuoc && v.coTheRaLenh && (
+      {dai.banGiao && !dai.gop.banGiao && !v.laGvcn && !v.xacNhanDuoc && v.coTheRaLenh && (
         <Dai nhan={t('Bàn giao')} nut={<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({})}>{t('Xem')}</button>}>
           {t('GVCN đang bàn giao')} · <b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: dai.banGiao.daXacNhan, b: dai.banGiao.tong })}</b> {t('đã xác nhận')}{dai.banGiao.hanGvcn && <> · <Han loai="viec-van-hanh" han={dai.banGiao.hanGvcn} /></>}
         </Dai>
@@ -66,7 +71,7 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
           <b className="tabular-nums text-slate-100">{t('{a}/{b} HV', { a: dai.daChuyen.daXacNhan, b: dai.daChuyen.tong })}</b> {t('đã xác nhận')}
         </Dai>
       )}
-      {dai.banGiaoMon.map((m) => (
+      {!dai.gop.banGiao && dai.banGiaoMon.map((m) => (
         <Dai key={m.mon} nhan={t('Bàn giao môn {mon}', { mon: m.monNgan })} nut={<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({ mon: m.mon })}>{t('Ghi bàn giao')}</button>}>
           {/* AUDIT-1611 A1-22: nhiều môn → số từng môn (cùng chữ dòng Công việc, cùng đếm panel) — không cộng ô thành "n em". */}
           {(m.tung ?? [{ monNgan: '', daGhi: m.daGhi, tong: m.tong }]).map((x, i) => (
@@ -76,7 +81,7 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
       ))}
       <DaiDoiGv dai={dai} h={h} onMo={onBanGiaoGv} />
       {dai.sapDay && <Dai nhan={t('Chỉ xem')}>{t('Bạn nhận {mon} từ {tuan}', { mon: dai.sapDay.monNgan.join(', '), tuan: tuanLich(dai.sapDay.tu, h) })}</Dai>}
-      {dai.sapNhan && (
+      {dai.sapNhan && !dai.gop.sapNhan && (
         <Dai nhan={t('Sắp nhận')}
           nut={dai.sapNhan.lopXem ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({ lop: dai.sapNhan!.lopXem!, sap: true })}>{t('Xem')}</button> : undefined}>
           {/* b5: mỗi tuần vào lớp một dòng — HV vào khác tuần không gộp dưới tuần sớm nhất. */}
@@ -91,7 +96,7 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
         </Dai>
       )}
       {/* BAN-GIAO-2: em đã vào lớp ≤ 14 ngày — GV lớp mới đọc bàn giao (mỗi lớp cũ một nút; thường chỉ một). */}
-      {dai.daNhan && (
+      {dai.daNhan && !dai.gop.daNhan && (
         <Dai nhan={t('Đã nhận')}
           nut={<>{dai.daNhan.tuLop.map((l) => (
             <button key={l.id} type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({ lop: l.id })}>
@@ -187,9 +192,78 @@ export function DaiHocVienChuyen({ dai, homNay, onLam }: {
   );
 }
 
-/** Nhãn nhỏ cạnh tên em trong tuần đầu ở lớp mới (mockup 20 — H). Viền mảnh, chữ xám: thông tin, không phải cảnh báo. */
-export function MoiVao() {
+/**
+ * Đợt 42b (N497 ②, khung v75 màn 8): HV sắp đi / sắp đến, đứng trên bảng HV. Gập sẵn; mở ra là bảng nhỏ. Nền và viền màu lớp học: ngoại lệ có chủ ý của luật ba nền.
+ * Mình còn nợ thì Viết bàn giao; đọc được phiếu thì Đọc bàn giao (người viết và Head mở đúng panel làm được việc, người khác mở bản chỉ đọc).
+ */
+export function DaiSapChuyen({ dai, maLop, homNay, onBanGiao, onDoc }: { dai: DaiLop; maLop: string; homNay: string | null; onBanGiao: (o: MoBanGiao) => void; onDoc: (lenhId: number) => void }) {
+  const [mo, setMo] = useState(false);
+  const id = useId();
+  const ds = dai.sapChuyen, v = dai.viewer, no = ds.filter((x) => x.cho.length).length;
+  if (!ds.length) return null;
+  const dem = (chieu: 'den' | 'di') => ds.filter((x) => x.chieu === chieu).length;
+  const bam = (x: DaiLop['sapChuyen'][number]) => {
+    const cuaToi = x.cho.filter((c) => c.toi), lop = x.chieu === 'den' ? { lop: x.lopId, viet: true } : {};
+    if (cuaToi.length) return onBanGiao({ ...lop, lenhId: x.lenhId, ...(cuaToi.every((c) => c.mon) ? { mon: cuaToi.map((c) => c.mon).join(',') } : {}) });
+    if (x.chieu === 'di' && (v.laGvcn || v.xacNhanDuoc || v.coTheRaLenh)) return onBanGiao({ lenhId: x.lenhId });
+    if (x.chieu === 'di' && dai.banGiaoMon.length) return onBanGiao({ lenhId: x.lenhId, mon: dai.banGiaoMon.map((m) => m.mon).join(',') });
+    return onDoc(x.lenhId);
+  };
+  const choAi = (x: DaiLop['sapChuyen'][number]) => [...new Set([...(x.cho.some((c) => c.toi) ? [t('bạn')] : []), ...x.cho.filter((c) => !c.toi).map((c) => (c.ten ? tenGon(c.ten) : x.chieu === 'den' ? x.lop : maLop))])].join(', ');
   return (
-    <span className="ml-1.5 inline-flex items-center whitespace-nowrap rounded border border-muted-line px-[5px] align-middle text-[12px] font-normal leading-4 text-muted">{t('mới vào')}</span>
+    <div className="sap-chuyen">
+      <button type="button" className="sap-chuyen-dau" aria-expanded={mo} aria-controls={id} onClick={() => setMo(!mo)}>
+        <MuiChev mo={mo} /><b>{t('Sắp chuyển')}</b>
+        {dem('den') > 0 && <span>{t('Đến')} <strong>{dem('den')}</strong></span>}{dem('di') > 0 && <span>{t('Đi')} <strong>{dem('di')}</strong></span>}
+        {no ? <span className="sap-chuyen-cho">{t('{n} chờ bàn giao', { n: no })}</span> : <span className="sap-chuyen-cho text-kq-vuot">✓ {t('Đã bàn giao')}</span>}
+      </button>
+      {mo && (
+        <div id={id} className="overflow-x-auto">
+          <table>
+            <colgroup><col style={{ width: '22%' }} /><col style={{ width: '20%' }} /><col style={{ width: '12%' }} /><col /><col style={{ width: 148 }} /></colgroup>
+            <thead><tr><th scope="col">{t('Học viên')}</th><th scope="col">{t('Từ / Sang')}</th><th scope="col">{t('Tuần')}</th><th scope="col">{t('Bàn giao')}</th><th scope="col"><span className="sr-only">{t('Thao tác')}</span></th></tr></thead>
+            <tbody>
+              {ds.map((x) => {
+                const nut = nutBanGiao(x);
+                return (
+                  <tr key={x.lenhId}>
+                    <th scope="row">{x.mo ? <Link className="di-trang" to={duongHoSoHocVien(x.studentId)}>{x.ten}</Link> : x.ten}</th>
+                    <td>{x.chieu === 'den' ? t('từ {lop}', { lop: x.lop }) : t('sang {lop}', { lop: x.lop })}</td>
+                    <td className="tabular-nums">{tuanLich(x.tuan, homNay ?? '')}</td>
+                    <td>{!x.phieu ? <span className="text-dim">{t('Không cần')}</span> : x.cho.length ? <b>{t('Chờ {ai}', { ai: choAi(x) })}</b> : <span className="text-kq-vuot">✓ {t('Đủ')}</span>}</td>
+                    <td className="text-right">{nut && <button type="button" className={nut === 'viet' ? 'btn btn-sm btn-primary' : 'btn btn-sm'} aria-label={`${nut === 'viet' ? t('Viết bàn giao') : t('Đọc bàn giao')} · ${x.ten}`} onClick={() => bam(x)}>{nut === 'viet' ? t('Viết bàn giao') : t('Đọc bàn giao')}</button>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
+
+/**
+ * Đợt 42b (N498): nhãn dưới tên HV ở bảng lớp. HV sắp đi: "Chuyển đi W3 SEP". HV mới vào: "Mới vào" + Đọc bàn giao khi đọc được phiếu; vào không có phiếu thì nhãn đứng trong
+ * tuần đầu (`moiVao` của roster). Cả lớp cùng mới vào thì chữ "Mới vào" không phân biệt được ai: chỉ còn nút đọc (N428).
+ */
+export type NhanChuyen = (r: { id: number; moiVao?: boolean }, caLopMoi: boolean) => ReactNode;
+export const nhanChuyenCua = (dai: DaiLop | null | undefined, homNay: string | null, onDoc: (lenhId: number) => void): NhanChuyen => {
+  const di = new Map(dai?.sapChuyen.filter((x) => x.chieu === 'di').map((x) => [x.studentId, x.tuan])), moi = new Map(dai?.moiVao.map((x) => [x.studentId, x]));
+  return (r, caLopMoi) => {
+    const m = moi.get(r.id), tuan = di.get(r.id), nhan = !caLopMoi && (!!m || !!r.moiVao);
+    if (!tuan && !nhan && !m?.phieu) return null;
+    return (
+      <>
+        {tuan && <span className="nhan-chuyen-di">{t('Chuyển đi {tuan}', { tuan: tuanLich(tuan, homNay ?? '') })}</span>}
+        {nhan && <span className="nhan-moi-vao">{t('Mới vào')}</span>}
+        {m?.phieu && <button type="button" className="nut-doc-bg" onClick={() => onDoc(m.lenhId)}>{t('Đọc bàn giao')}</button>}
+      </>
+    );
+  };
+};
+/** Cả lớp đang học đều mới vào. */
+export const laLopMoi = (ds: readonly { id: number; status: string; moiVao?: boolean }[], dai: DaiLop | null | undefined): boolean => {
+  const dang = ds.filter((r) => r.status === 'active'), moi = new Set(dai?.moiVao.map((x) => x.studentId));
+  return dang.length > 1 && dang.every((r) => r.moiVao || moi.has(r.id));
+};
