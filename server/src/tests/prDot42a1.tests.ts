@@ -339,8 +339,13 @@ export async function runPrDot42a1Tests(t: any) {
     const ct = (p: any) => doc(p).buoc.filter((b: any) => b.trangThai === 'bo').map((b: any) => b.chiTiet);
     bang([...new Set(ct(GVCN))], [`Đã bỏ · ${LY}`], 'GVCN: lý do từng bước đã bỏ');
     assert(ct(GVCN).length === 3, `dựng: ${JSON.stringify(ct(GVCN))}`);
-    const s = JSON.stringify(doc(loadPrincipal(BPXL)));
-    assert(!s.includes(LY) && ct(loadPrincipal(BPXL)).every((x: any) => x === 'Đã bỏ'), `BPXL: ${JSON.stringify(ct(loadPrincipal(BPXL)))}`);
+    for (const lead of [false, true]) {
+      if (lead) { chay(`UPDATE user_roles SET branch_id = NULL WHERE user_id = ? AND status = 'active'`, BPXL); xoaNho(); }   // Lead BPXL = BPXL toàn hệ thống (N76)
+      const p = loadPrincipal(BPXL);
+      const s = JSON.stringify(doc(p));
+      assert(ct(p).length === 3 && ct(p).every((x: any) => x === 'Đã bỏ'), `${lead ? 'Lead BPXL' : 'BPXL'}: ${JSON.stringify(ct(p))}`);
+      for (const x of ['conCase', 'cases', 'kyNang', 'doiBuoc', 'istening', 'peaking', LY]) assert(!s.includes(x), `${lead ? 'Lead BPXL' : 'BPXL'} thấy "${x}"`);
+    }
   }));
   check('42a1-5d · lấy lại phần đang chờ Head: rút đúng thẻ của mình; thẻ "Bỏ bước SOS" lúc mở tuyến chỉ bớt mục đó; người khác gửi thì không rút hộ; có người làm rồi thì không hoàn tác', thu(() => {
     cham(MT1, 0, CAO);
