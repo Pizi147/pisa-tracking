@@ -46,7 +46,7 @@ import { tenBaiLop } from '../normal/regular.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, itViecNhat, nguoiNhanTuDong, nhomVaiCn } from './nguoiNhan.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
-import { CAU_PH_SQL, KHONG_NANG_SQL, type CauPh, LY_DO_CHO_DUYET_BO, laChonBuoc, BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, tenTin, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, kyHieuKyNang, tenMon, TEN_VIEC_NHAN_TIN, tuLopCu } from '../../../shared/domain/index.ts';
+import { CAU_PH_SQL, KHONG_NANG_SQL, TEN_KHONG_NANG, type CauPh, LY_DO_CHO_DUYET_BO, laChonBuoc, BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, tenTin, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, kyHieuKyNang, tenMon, TEN_VIEC_NHAN_TIN, tuLopCu } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
 import { dongMacDinh } from './dongMacDinh.ts';
 import { chuCuaLan, docQuyenMoTaLan, lanCuaViecXong, quyenMoTaLan, suaMoTaLan } from '../yThuc/xuLy.ts';
@@ -2139,7 +2139,8 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const viPham = viPhamCuaViec(p, loai, v);
   /* N187: Trao đổi với PH — tên lưu lúc sinh + quyết định của lần xử lý nguồn (một câu, chỉ khi mở panel). */
   /* N174: bậc — Xử lý vi phạm: bậc kế · Đã thực hiện: lần này (kèm quyết bậc) · Trao đổi với PH, họp: tên trần trong dòng mặc định. */
-  const bac = !viPham?.length ? null : loai === 'xu_ly' ? (r.bac_ke ? `${nhanLoaiXuLy(r.bac_ke, null)} (bậc kế)` : null)
+  const cauPh = r.md_cau ? JSON.parse(r.md_cau) as CauPh : null;
+  const bac = !viPham?.length ? null : cauPh?.khongNang && !cauPh.lai ? TEN_KHONG_NANG : loai === 'xu_ly' ? (r.bac_ke ? `${nhanLoaiXuLy(r.bac_ke, null)} (bậc kế)` : null)
     : loai === 'da_thuc_hien' ? nhanCoQuyetBac(nhanLoaiXuLy(r.kind, r.custom_name ?? null), r) : loai === 'bao_ph' ? (r.nhan ? bacNgan(r.nhan) : null) : loai === 'meeting' && r.xl_kind ? nhanLoaiXuLy(r.xl_kind, r.xl_ten ?? null) : null;
   /* N174: Xử lý vi phạm / Đã thực hiện giữ câu lập sẵn kể vi phạm; PR-C: loại khác một dòng mặc định (`dongMacDinh`). */
   const lanXong = loai === 'xu_ly' && !v.mo ? lanCuaViecXong(id) : null, vpXong = lanXong && viPhamXuLy(lanXong.id);
@@ -2167,7 +2168,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     ketQua: mt.kq != null ? { noiDung: mt.kq, suaBoi: mt.kq_ten ?? null, suaLuc: mt.kq_luc ?? null } : kqCu ? { noiDung: kqCu, suaBoi: null, suaLuc: null } : null,
     coTheSuaKetQua: htDuoc,
     viecChinh: laPhanXepLich(v) ? null : cha ? { loai: 'sos', id: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua, sos: cha.sos ?? null }
-      : lanXl && viPham ? { loai: 'xu_ly', id: lanXl, moTa: chuLan ?? moTaViPham(viPham, bac, null, r.mt_kind ?? r.xl_kind ?? null, r.mt_kn ?? (r.md_cau && (JSON.parse(r.md_cau) as CauPh).khongNang)), tuDong: chuLan == null, bac, ...quyenMoTaLan(p, { id: lanXl, student_id: v.studentId!, status: loai === 'meeting' ? r.xl_status : r.xu_ly_status }) }
+      : lanXl && viPham ? { loai: 'xu_ly', id: lanXl, moTa: chuLan ?? moTaViPham(viPham, bac, null, r.mt_kind ?? r.xl_kind ?? null, r.mt_kn ?? cauPh?.khongNang), tuDong: chuLan == null, bac, ...quyenMoTaLan(p, { id: lanXl, student_id: v.studentId!, status: loai === 'meeting' ? r.xl_status : r.xu_ly_status }) }
         : loai === 'bao_ph' && r.tinh_hinh_id != null && r.th_nd ? { loai: 'tinh_hinh', id: r.tinh_hinh_id, moTa: r.th_nd, tuDong: false, coTheSua: false } : null,
     ...(lanXong ? { lanMoTa: lanXong.id, ...(qLan!.khoa ? { khoaMoTa: qLan!.khoa } : {}) } : {}),
     khungChinh: khung,

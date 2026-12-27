@@ -272,6 +272,7 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
     xu.guiDeXuat(gvcn, mb.id); xoaNho();
     const y = the(b.sid)[0].id as number; doc(() => duyet.duyetYeuCau(P.mbManager, y, {}));
     const itB = moiCho(viecTvv(b.sid)[0].id, 'Head duyệt không nâng', KN);
+    assert(khoi(pTvv(), 'bao_ph', viecTvv(b.sid)[0].id).viecChinh.bac === 'Không nâng bậc VP', 'nhãn bậc đầu khung không cãi câu "không report"');
     const c = emVp(1, 2), mc = xu.deXuat(P.mbManager, c.sid, { kind: 'report_2', violationIds: c.ids, note: 'Giữ bậc, đã trao đổi' }); xoaNho(); xu.guiDeXuat(P.mbManager, mc.id); xoaNho();
     const itC = moiCho(viecTvv(c.sid)[0].id, 'Head áp thẳng', KN);
     for (const x of [itA, itB, itC]) assert(d.tenViecDu(x).nhat === 'Chỉ nhắc nhở', `dòng dưới: ${d.chuDuTen(d.tenViecDu(x))}`);
