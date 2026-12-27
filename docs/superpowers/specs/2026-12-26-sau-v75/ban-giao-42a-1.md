@@ -102,9 +102,7 @@ Máy kiểm `kiem.mjs --tu 1280 --bo 63,19`: 24 "phải sửa", không cái nào
 3. GV bộ môn: MT mới vẫn SOS, quy chế **khác** loại: vẫn ba ô và thẻ Head.
 4. Panel nhiều HV ở Công việc: khung "SOS mới" trong từng HV, có "Đổi phương án" và ⋯ (đã bấm với 2 HV trên bản mẫu).
 5. Mở Case từ Hồ sơ HV, từ chuông, từ trang Test: có thanh Phối hợp và Tuyến.
-<<<<<<< HEAD
 6. Bản tiếng Anh: chữ trạng thái dài ("Awaiting PA confirmation") xuống hai dòng ở thẻ kỹ năng và Tuyến.
-=======
 6. Giao diện sáng và bản tiếng Anh của khung Đổi bước, khung SOS mới (mới chụp bản tối, tiếng Việt).
 
 ## Sau khi PTA rà
@@ -129,4 +127,3 @@ Rà độc lập trên nhánh `phong/dot-42a-1-ra` (từ `502d8c986`), chỉ s�
 3. `GET /students/:id/phoi-hop-sos` vẫn gửi BPXL tên kỹ năng dưới kỳ vọng và Overall (có từ nền). Chưa đổi vì là quyền xem sẵn có.
 4. Hai tuyến "Thay bởi MTn" còn Case mở ở lượt cũ: tuyến cũ tính đã đóng, Case không vào tuyến MT mới.
 5. Nhận xét kỳ này dài quá 500 ký tự vẫn thành lý do của thẻ Head khi khác loại.
->>>>>>> phong/dot-42a-1-ra
