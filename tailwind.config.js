@@ -13,7 +13,9 @@ export default {
    * trong `@media` bản chép mất selector (`{ grid-… }` — 14 cảnh báo css-syntax-error khi build). Chặn đúng các chữ này; phép kiểm
    * `scripts/kiem-css.mjs` (trong `npm run check`) báo chữ mới trùng tên lớp để thêm vào đây.
    */
-  blocklist: ['!bam', '!tran', '!cho', '!bao', '!chan', '!thu', '!bang', '!bc', '!san', '!du', '!cham', '!chon', '!ct', '!cu', '!cua', '!doi', '!dong', '!gon', '!h', '!k', '!loi', '!lu', '!moi', '!nhat', '!hai', '!nguon', '!nhap', '!p', '!pt',
+  /* Đợt 42d-1: lớp lưới Tiến độ (.ngang .gv .nx .tich .nhom) và biến `chua` / `xd` trùng phủ định JS. */
+  blocklist: ['!ngang', '!gv', '!nx', '!tich', '!nhom', '!chua', '!xd',
+    '!bam', '!tran', '!cho', '!bao', '!chan', '!thu', '!bang', '!bc', '!san', '!du', '!cham', '!chon', '!ct', '!cu', '!cua', '!doi', '!dong', '!gon', '!h', '!k', '!loi', '!lu', '!moi', '!nhat', '!hai', '!nguon', '!nhap', '!p', '!pt',
     '!qua', '!rong', '!so', '!t', '!td', '!th', '!thieu', '!trong', '!tvv', '!ls', '!dau', '!cuoi',
     /* CASE-PA-UI: lớp mới của panel Case (v16) trùng phủ định JS. */ '!muc', '!dem', '!ban', '!chu', '!da', '!dang', '!mo', '!hang', '!ngay', '!nhan',
     /* GD-20a: lớp khối "Bạn đã ghi" (.viet-ghi.mot, .da-ghi .cau, .da-ghi.gap) + biến `gan` trùng phủ định JS. */ '!mot', '!cau', '!gap', '!gan',

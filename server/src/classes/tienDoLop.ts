@@ -2,17 +2,36 @@
  * TIẾN ĐỘ TRÊN LỚP Ở HỒ SƠ LỚP (S12, mockup `thiet-ke/v37/tien-do-lop.html`, chủ SP 09/12) — cách xem thứ tư của tab Học viên.
  * KHÔNG BẮT BUỘC: không sinh việc, không nhắc, không đếm "chưa ghi", không vào MT / Overall / KPI.
  *  · Ô của LỚP (bảng `tien_do_lop`): mỗi lớp × kỹ năng × tuần một ô chữ; chữ rỗng = xoá. Nhật ký `tien_do_lop.ghi / .xoa` (entity lớp, Lịch sử loai=lop).
- *  · Ô của EM = `bai_tren_lop` (đường cũ của hồ sơ HV, không đổi).
+ *  · Ô của EM = `bai_tren_lop`, bài của cả lớp = `bai_chung` (Đợt 42d-1: ghi cả lớp một lần ở `ghiTienDo.ts`; đường cũ của hồ sơ HV vẫn dùng).
  * Quyền ghi = `cotCua(…, tach)` (N263: FT W1 · W2 riêng; GV kỹ năng → cột mình; GVCN, Quản lý / Quản trị → mọi cột) — cùng luật với bài của em. Đọc = xem lớp (`attempt.view`).
  */
 import { db, tx } from '../db.ts';
-import { BAI_LOP_NHAN_XET_TOI_DA, PERMISSIONS, gioVnHm, tuanLich } from '../../../shared/domain/index.ts';
+import { BAI_LOP_NHAN_XET_TOI_DA, PERMISSIONS, gioVnHm, tuanLich, type KieuBai } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, chuTuDo, isIsoDate, loi, nowIso } from '../util.ts';
 import { require_, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { mondayOf } from '../platform/week.ts';
 import { cotCua, docLop } from './gopYTuan.ts';
+
+/** Dòng `bai_tren_lop` của lớp ở các tuần cho trước (kèm tên người ghi, sửa); `skill` = chỉ một kỹ năng (đường ghi của lưới). */
+export const cauBaiLop = (classId: number, tuan: readonly string[], skill?: string) => db().prepare(
+  `SELECT b.*, g.full_name AS ghi_ten, s.full_name AS sua_ten FROM bai_tren_lop b LEFT JOIN users g ON g.id = b.ghi_boi LEFT JOIN users s ON s.id = b.sua_boi
+    WHERE b.class_id = ? AND b.tuan IN (${tuan.map(() => '?').join(', ')})${skill ? ' AND b.skill = ?' : ''} ORDER BY b.id`,
+).all(classId, ...tuan, ...(skill ? [skill] : [])) as any[];
+export const cauBaiChung = (classId: number, tuan: string, skill?: string) => db().prepare(
+  `SELECT * FROM bai_chung WHERE class_id = ? AND tuan = ?${skill ? ' AND skill = ?' : ''} ORDER BY id`,
+).all(classId, tuan, ...(skill ? [skill] : [])) as any[];
+export const traBaiLop = (r: any, sua: boolean) => ({
+  id: r.id as number, studentId: r.student_id as number, skill: r.skill as string,
+  tenBai: (r.ten_bai ?? null) as string | null, diem: (r.diem ?? null) as number | null, thang: (r.thang ?? null) as number | null, band: (r.band ?? null) as number | null,
+  baiChungId: (r.bai_chung_id ?? null) as number | null, khongLam: !!r.khong_lam,
+  nhanXet: (r.nhan_xet ?? null) as string | null, ghiBoi: (r.ghi_ten ?? null) as string | null, ghiLuc: r.ghi_luc as string,
+  suaBoi: (r.sua_ten ?? null) as string | null, suaLuc: (r.sua_luc ?? null) as string | null, sua,
+});
+export const traBaiChung = (r: any, sua: boolean) => ({
+  id: r.id as number, skill: r.skill as string, ten: r.ten as string, kieu: r.kieu as KieuBai, thang: (r.thang ?? null) as number | null, moc: (r.sua_luc ?? r.ghi_luc) as string, sua,
+});
 
 /** GET /classes/:id/tien-do?tuan=YYYY-MM-DD — một tuần (mặc định / tương lai → tuần này): cột, ô lớp, bài của các em, tuần gần nhất có ghi khi tuần rỗng. */
 export function tienDoLop(p: Principal, classId: number, tuan?: string | null) {
@@ -24,31 +43,29 @@ export function tienDoLop(p: Principal, classId: number, tuan?: string | null) {
   const cot = cotCua(p, c, today, true);
   const ghi = new Set(cot.filter((k) => k.ghiDuoc).map((k) => k.skill));
   const conn = db();
-  const lop = (conn.prepare(
-    `SELECT t.id, t.skill, t.noi_dung, g.full_name AS ghi_ten, t.ghi_luc, s.full_name AS sua_ten, t.sua_luc FROM tien_do_lop t
-       LEFT JOIN users g ON g.id = t.ghi_boi LEFT JOIN users s ON s.id = t.sua_boi WHERE t.class_id = ? AND t.tuan = ?`,
-  ).all(classId, xem) as any[]).map((r) => ({
+  /* Đợt 42d-1: đọc kèm tuần trước (chữ nhạt ở dòng đang đứng) trong cùng câu; bài chung thêm đúng một câu. */
+  const tuanTruoc = addDays(xem, -7);
+  const lopHai = conn.prepare(
+    `SELECT t.id, t.skill, t.tuan, t.noi_dung, g.full_name AS ghi_ten, t.ghi_luc, s.full_name AS sua_ten, t.sua_luc FROM tien_do_lop t
+       LEFT JOIN users g ON g.id = t.ghi_boi LEFT JOIN users s ON s.id = t.sua_boi WHERE t.class_id = ? AND t.tuan IN (?, ?)`,
+  ).all(classId, xem, tuanTruoc) as any[];
+  const lop = lopHai.filter((r) => r.tuan === xem).map((r) => ({
     id: r.id as number, skill: r.skill as string, noiDung: r.noi_dung as string, ghiBoi: (r.ghi_ten ?? null) as string | null, ghiLuc: r.ghi_luc as string,
     suaBoi: (r.sua_ten ?? null) as string | null, suaLuc: (r.sua_luc ?? null) as string | null,
   }));
-  const bai = (conn.prepare(
-    `SELECT b.id, b.student_id, b.skill, b.ten_bai, b.diem, b.thang, b.band, b.nhan_xet, g.full_name AS ghi_ten, b.ghi_luc, s.full_name AS sua_ten, b.sua_luc
-       FROM bai_tren_lop b LEFT JOIN users g ON g.id = b.ghi_boi LEFT JOIN users s ON s.id = b.sua_boi
-      WHERE b.class_id = ? AND b.tuan = ? ORDER BY b.id`,
-  ).all(classId, xem) as any[]).map((r) => ({
-    id: r.id as number, studentId: r.student_id as number, skill: r.skill as string,
-    tenBai: (r.ten_bai ?? null) as string | null, diem: (r.diem ?? null) as number | null, thang: (r.thang ?? null) as number | null, band: (r.band ?? null) as number | null,
-    nhanXet: (r.nhan_xet ?? null) as string | null, ghiBoi: (r.ghi_ten ?? null) as string | null, ghiLuc: r.ghi_luc as string,
-    suaBoi: (r.sua_ten ?? null) as string | null, suaLuc: (r.sua_luc ?? null) as string | null, sua: ghi.has(r.skill),
-  }));
+  const truocLop = lopHai.filter((r) => r.tuan === tuanTruoc).map((r) => ({ skill: r.skill as string, noiDung: r.noi_dung as string }));
+  const baiHai = cauBaiLop(classId, [xem, tuanTruoc]);
+  const bai = baiHai.filter((r) => r.tuan === xem).map((r) => traBaiLop(r, ghi.has(r.skill)));
+  const truocBai = baiHai.filter((r) => r.tuan === tuanTruoc).map((r) => traBaiLop(r, false));
+  const baiChung = cauBaiChung(classId, xem).map((r) => traBaiChung(r, ghi.has(r.skill)));
   /* Tuần rỗng → tuần gần nhất trước đó có ghi (link nhỏ "Xem W2 DEC" — K5); không đếm, không chữ "chưa có". */
-  const gan = lop.length || bai.length ? null : conn.prepare(
+  const gan = lop.length || bai.length || baiChung.length ? null : conn.prepare(
     `SELECT MAX(tuan) AS tuan FROM (SELECT MAX(tuan) AS tuan FROM tien_do_lop WHERE class_id = ?1 AND tuan < ?2
        UNION ALL SELECT MAX(tuan) FROM bai_tren_lop WHERE class_id = ?1 AND tuan < ?2)`,
   ).get(classId, xem) as { tuan: string | null } | undefined;
   return {
-    tuan: xem, code: tuanLich(xem, today), truoc: addDays(xem, -7), sau: xem < nay ? addDays(xem, 7) : null,
-    cot, lop, bai,
+    tuan: xem, code: tuanLich(xem, today), truoc: tuanTruoc, truocCode: tuanLich(tuanTruoc, today), sau: xem < nay ? addDays(xem, 7) : null,
+    cot, lop, bai, baiChung, truocBai, truocLop,
     ganNhat: gan?.tuan ? { weekStart: gan.tuan, code: tuanLich(gan.tuan, today) } : null,
   };
 }

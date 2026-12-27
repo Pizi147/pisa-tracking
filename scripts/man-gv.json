@@ -50,6 +50,7 @@
  "web/src/modules/classes/HopLuuPhanCong.tsx",
  "web/src/modules/classes/HvCu.tsx",
  "web/src/modules/classes/LuoiTaoLop.tsx",
+ "web/src/modules/classes/LuoiTienDo.tsx",
  "web/src/modules/classes/NguoiVietBc.tsx",
  "web/src/modules/classes/PhanTichLopTab.tsx",
  "web/src/modules/classes/TabBaoCaoPh.tsx",

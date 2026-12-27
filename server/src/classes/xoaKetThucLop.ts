@@ -145,6 +145,7 @@ export function xoaLop(p: Principal, classId: number) {
     chup.chay('DELETE FROM teacher_assignments WHERE class_id = ?', classId);
     chup.chay('DELETE FROM class_skills WHERE class_id = ?', classId);
     chup.chay('DELETE FROM ghi_chu_lich_thi WHERE class_id = ?', classId);
+    chup.chay('DELETE FROM bai_chung WHERE class_id = ?', classId);   // Đợt 42d-1: bài chung chưa HV nào có điểm của lớp trống
     chup.chay('DELETE FROM tien_do_lop WHERE class_id = ?', classId);   // S12: ô Tiến độ trên lớp của lớp trống   // OV-15c: ghi chú lớp của lớp trống
     chup.chay('DELETE FROM bao_cao_ph_dot WHERE class_id = ?', classId);
     chup.chay('DELETE FROM bao_cao_ph_han WHERE class_id = ?', classId);   // N281: hạn đợt đã sửa của lớp trống

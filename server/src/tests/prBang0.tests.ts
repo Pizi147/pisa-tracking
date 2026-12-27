@@ -21,6 +21,8 @@ const taiTsx = (dir: string, out: string[] = []): string[] => {
 
 /** BANG-3: tệp còn tự viết `<table>` (chưa vào `Bang`). Chỉ được GIẢM. */
 const MIEN_TABLE: string[] = [
+  'web/src/modules/classes/LuoiTienDo.tsx',   // 42d-1: lưới gõ thẳng, ô tích và cột tên đứng yên khi kéo ngang (khung v75)
+  'web/src/modules/classes/TienDoLop.tsx',   // 42d-1: bảng "Mọi kỹ năng", cột thẳng thẻ kỹ năng ở trên (khung v75)
   'web/src/modules/cham/PanelQuaHan30.tsx',   // 41a: bảng cột cố định trong panel, ô Điểm chấm tại chỗ (khung v75)
   'web/src/ui/BangSoPanel.tsx',   // SO-720: bảng panel số 720 (cột cố định, không lớp co giãn của Bang)
   'web/src/modules/classes/BangDiemLopThuong.tsx',
@@ -66,6 +68,7 @@ const MIEN_CAN: string[] = [
 ];
 /** BANG-2: tệp còn ô nhập / nút trong `<th>` (trừ `ui/ui.tsx` — nút sắp xếp của `Th`). Chỉ được GIẢM. */
 const MIEN_TH_DIEU_KHIEN: string[] = [
+  'web/src/modules/classes/LuoiTienDo.tsx',   // 42d-1: bấm tên bài ở đầu cột để sửa bài, "Bỏ chọn" ở tên hàng (khung v75)
   'web/src/modules/platform/AccountsAdmin.tsx',
   'web/src/modules/test/keHoach/NganXepLichMt.tsx',
 ];
