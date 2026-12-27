@@ -125,7 +125,8 @@ export async function runPrOv15eTests(t: YThucTestKit) {
     assert(bc.test.hvDaThi > 0 && bc.test.hvDaThi === o('hv-da-thi').n && o('hv-da-thi').rows.length === bc.test.hvDaThi, `HV đã thi ${bc.test.hvDaThi}`);
     assert(bc.test.baiDaCham === o('bai-da-cham').n, 'bài đã chấm');
     assert(bc.test.quaHan === o('bai-qua-han').n && bc.test.baiTong === bc.test.baiDaCham + bc.test.quaHan, 'bài quá hạn / tổng');
-    const tre = new Set(metrics.overdueScoreBai(QL, MB, TODAY).ids);
+    const tre = new Set(metrics.overdueScoreBai(QL, MB, TODAY, undefined, false, true).ids), qh = o('bai-qua-han').rows.map((r: any) => r.id);   // 41a: Báo cáo kèm bài quá 30 ngày (N480 ⑥)
+    assert(new Set(qh).size === qh.length, 'một bài đếm hai lần');
     for (const r of o('bai-qua-han').rows) assert(tre.has(r.id), `bài ${r.id} không có trong Trễ chấm Tổng quan`);
     assert(bc.test.gvQuaHan.reduce((s: number, g: any) => s + g.bai, 0) >= bc.test.quaHan, 'theo GV phủ đủ bài quá hạn');
     for (const g of bc.test.gvQuaHan) assert(o(`gv:${g.khoa}`).n === g.bai, `GV ${g.ten}: ${g.bai}`);

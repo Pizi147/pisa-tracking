@@ -23,7 +23,11 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
   xoaNho();
   const dong = (mw.myWork(P.coreTeacher, {}).dong as any[]).flatMap((x) => [x, ...(x.con ?? [])]);
   const kCham = dong.find((x) => /^score:\d+\|[a-z0-9_]+\|p\d+\|u\d+$/.test(x.key) && x.ownerId === P.coreTeacher.userId && x.classCode === 'MB FT 101')?.key as string;
-  /* TDV-4: việc chấm còn hạn (tab) — kCham seed quá hạn > 30 ngày (N81: rời tab). */
+  /* TDV-4: việc chấm còn hạn (tab). kChamCu: đợt Listening chưa chấm, quá 30 ngày từ tuần thi (N81 → N480 ⑥, Đợt 41a) — đã rời Công việc nên dựng khoá từ DB. */
+  const pCu = (conn.prepare(`SELECT MIN(rp.id) AS id FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.skill = 'listening' JOIN report_periods rp ON rp.id = k.planned_period_id
+      WHERE a.class_id = (SELECT id FROM classes WHERE code = 'MB FT 101') AND a.kind = 'mock' AND a.status != 'cancelled' AND a.lich_su = 0 AND a.o_cho_tu IS NOT NULL AND rp.week_start < date(?, '-36 days')
+        AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = 'listening' AND s.band IS NOT NULL)`).get((t as any).TODAY) as any)?.id as number;
+  const kChamCu = kCham?.replace(/\|p\d+\|/, `|p${pCu}|`);
   const kChamMo = dong.find((x) => /^score:\d+\|[a-z0-9_]+\|p\d+\|u\d+$/.test(x.key) && x.ownerId === P.coreTeacher.userId && x.urgency !== 'overdue')?.key as string;
   const kBc = dong.find((x) => x.group === 'bao_cao_ph' && String(x.key).startsWith(`bc-ph:${P.coreTeacher.userId}:`))?.key as string;
   const caseId = (conn.prepare(`SELECT sc.id FROM sos_cases sc JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active'
@@ -81,7 +85,8 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
   check('TDV-4 · tab Đang theo dõi: người theo dõi thấy việc chấm (kèm dòng Công việc cùng khoá) / Báo cáo PH / Case; người giữ việc không thấy lại; câu riêng — mọi câu ≤ 20 vế UNION, trần câu', () => thu(() => {
     const gv: any = td; const giao = giaoViec, ng = P.subjectTeacher;   // người theo dõi KHÁC người giữ (lrTeacher seed = GVCN = người giữ)
     assert(kChamMo, 'seed: cần việc chấm còn hạn của GVCN');
-    for (const k of [kCham, kChamMo]) td.themTheoDoiViec(P.coreTeacher, 'cham', k, { userIds: [ng.userId] });
+    assert(pCu && !dong.some((x) => x.key === kChamCu), 'seed: cần đợt chấm quá 30 ngày đã rời Công việc');
+    for (const k of [kChamCu, kChamMo]) td.themTheoDoiViec(P.coreTeacher, 'cham', k, { userIds: [ng.userId] });
     td.themTheoDoiViec(P.mbManager, 'cham', kChamMo, { userIds: [P.coreTeacher.userId] });   // người giữ tự theo dõi việc mình → vẫn chỉ ở "Của tôi"
     if (kBc) td.themTheoDoiViec(P.coreTeacher, 'bc_ph', kBc, { userIds: [ng.userId] });
     td.themTheoDoiViec(P.mbManager, 'case', String(caseId), { userIds: [ng.userId] });
@@ -100,7 +105,7 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     assert(n <= TRAN.tab, `tab vượt trần câu: ${n}/${TRAN.tab}`);
     const tim = (l: string, k: string) => r.find((g) => g.loai === l)?.mo.find((d: any) => d.khoa === k);
     const c = tim('cham', kChamMo);
-    assert(!tim('cham', kCham), 'N81: việc chấm quá hạn > 30 ngày vẫn ở tab');
+    assert(!tim('cham', kChamCu), 'N81: việc chấm quá hạn > 30 ngày vẫn ở tab');
     assert(c && c.viec?.key === kChamMo && c.viec.mine === false && c.phuTrach, `chấm: ${JSON.stringify(r)}`);
     if (kBc) assert(tim('bc_ph', kBc)?.classCode, `Báo cáo PH: ${JSON.stringify(r)}`);
     const chu = (conn.prepare('SELECT owner_user_id AS u FROM sos_cases WHERE id = ?').get(caseId) as any)?.u;

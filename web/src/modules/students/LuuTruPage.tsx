@@ -24,6 +24,7 @@ import { DanhSachLuuTru } from '../congViec/DanhSachViec.tsx';
 import { useDaXong } from '../congViec/useDaXong.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 const SuaThongTinMotEm = lazyHop(() => import('./StudentManagePanel.tsx').then((x) => x.SuaThongTinMotEm));
+const PanelQuaHan30 = lazyHop(() => import('../cham/PanelQuaHan30.tsx').then((x) => x.PanelQuaHan30));
 const HopTamDungKetThuc = lazyHop(() => import('./HopTamDungKetThuc.tsx').then((x) => x.HopTamDungKetThuc));
 
 type LopLuuTru = {
@@ -131,6 +132,9 @@ export default function LuuTruPage() {
     const k = NHOM_VIEC.find((x) => (viec.dem![x] ?? 0) > 0);
     if (k) setNhomTu(k);
   }, [viec.dem]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* 41a (N484): bài test quá 30 ngày chưa chấm, đủ phạm vi của người xem (tab này không có ô chi nhánh). */
+  const qua30 = useApi<{ n: number }>(tab === 'viec' ? '/cham/qua-30-ngay' : null);
+  const [mo30, setMo30] = useState(false);
   const tongViec = viec.dem ? Object.values(viec.dem).reduce((a, b) => a + b, 0) : null;
   const tuCv = params.get('nguon') === 'cv';
 
@@ -342,6 +346,10 @@ export default function LuuTruPage() {
             onClick={() => setParam({ lopViec: null, maLop: null })}>{params.get('maLop') ?? t('Một lớp')} <span aria-hidden>✕</span></button>}
         </div>
       )}
+      {tab === 'viec' && !!qua30.data?.n && (
+        <button type="button" className="card flex min-h-[44px] w-full items-center gap-1.5 px-4 text-left text-[14px] font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)]" onClick={() => setMo30(true)}>{t('Bài quá 30 ngày')} · {t('{n} bài', { n: qua30.data.n })} ›</button>
+      )}
+      {mo30 && <PanelQuaHan30 onDong={() => setMo30(false)} />}
       {tab === 'viec' && (
         <NhomLuuTru panelId="luu-tru-viec" value={nhom} onChange={(k) => setParam({ nhom: k })}
           nhom={NHOM_VIEC.map((k) => ({ key: k, nhan: NHOM_VIEC_LABEL[k], so: viec.dem ? viec.dem[k] ?? 0 : null, mo: !!viec.dem && !viec.dem[k] }))} />

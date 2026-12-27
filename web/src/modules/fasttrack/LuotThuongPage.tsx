@@ -309,9 +309,9 @@ function thaoTacMon(d: ChiTiet, k: string, homNay: string): { chinh: ThaoTac | n
   const s = d.dong.skillSchedule.find((x) => x.skill === k);
   if (d.dong.status === 'cancelled' || !s) return { chinh: null, menu: [] };
   const coDiem = (d.dong.result.skills.find((x) => x.skill === k)?.score ?? null) !== null;
-  const tt = trangThaiTT({ batBuoc: true, tuanBatDau: s.weekStart ?? null, coDiem, sit: s.sitStatus ?? null, choDuyet: false, lichSu: false, homNay });
+  const tt = trangThaiTT({ batBuoc: true, tuanBatDau: s.weekStart ?? null, coDiem, sit: s.sitStatus ?? null, choDuyet: false, lichSu: false, homNay, huyQuaHan: s.huyQuaHan });
   const tat = thaoTacKyNang(tt, { nhapDiem: s.canEdit, quanLy: d.canPlan, gvcn: !!d.laGvcn, laFt: false, dotHoanTat: !!d.dong.hoanTat, doiLich: s.doiLich, quaTuan: tuanDaQua(s.weekStart, homNay),
-    han: d.han, diemHuy: !!s.diemHuy, diem: d.diem });   // RA-2511 (N57): cờ máy chủ theo lớp
+    han: d.han, diemHuy: !!s.diemHuy, diem: d.diem, chuaCham: s.huyQuaHan });   // RA-2511 (N57): cờ máy chủ theo lớp
   const chinh = tat.chinh && THAO_TAC_CO_HOP.includes(tat.chinh) ? tat.chinh : null;
   return { chinh, menu: tat.menu };
 }
@@ -397,7 +397,7 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
           <span className="inline-flex flex-col items-end gap-0.5 md:items-start">
             <span className="inline-flex flex-wrap items-center gap-1">
               {hep && dauO}
-              {dung ? <span className="text-xs text-slate-500">—</span> : (
+              {dung && !(s.huyQuaHan && canEdit) ? <span className="text-xs text-slate-500">—</span> : (
                 <ODiemThuong lon={hep} tongLaySan cell={cell} tongCot={null} canEdit={canEdit && !chiDoc} tenMon={ten} tenHv={r.studentName}
                   onSave={(p, o) => luu.luu(k, p, o)} onDau={(bat, ht) => luu.dau(k, bat, ht)} onLoiNhap={(x) => luu.loiNhap(k, x)} />
               )}

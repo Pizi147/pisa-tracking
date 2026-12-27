@@ -17,7 +17,7 @@ import {
   ENTRY_SKILLS, tenMon, tenMonNgan, tuanLich, type NguoiChon,
 } from '@shared/domain/index.ts';
 import { conThieuFt, dotGvCham, duongDotTest, duongHoSoHocVien, lyDoHuy, type NguCanhDs } from '@shared/domain/index.ts';
-import { ChipDaHuy } from '../../ui/Nhan.tsx';
+import { ChipDaHuy, OChuaCham } from '../../ui/Nhan.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { Level } from '../../ui/ui.tsx';
 import {
@@ -381,7 +381,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
       <div className={`shrink-0 flex items-center justify-end gap-1 rounded-md ${o[k] === 'loi' ? VIEN_LOI : ''}`} data-kn={k}
         data-trong={trong ? '1' : undefined} data-luu={o[k]}>
         <DauO lon tt={o[k]} loi={loi[k]} onLuuLai={() => luuLai(k)} />
-        {huy && !canEdit ? <span className="inline-flex min-h-11 items-center"><ChipDaHuy ly={lyHuy} /></span>
+        {huy && !canEdit ? <span className="inline-flex min-h-11 items-center">{s!.huyQuaHan ? <OChuaCham /> : <ChipDaHuy ly={lyHuy} />}</span>
         : (dung && !canEdit) || !s ? (
           <span className="inline-flex items-center gap-1">
             <span className="text-xs text-slate-500" title={`${tenMonO}: ${chuDung ?? t('không có lịch')}`}>
@@ -393,10 +393,10 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
         ) : (
           (() => {
             const o = <ODiemThuong lon tongLaySan cell={cell} tongCot={tongCot} canEdit={canEdit} tenMon={tenMonO} tenHv={row.studentName}
-              onSave={(p, o) => (huy ? luuHuy : luu)(k, p, o)} onDau={(bat, ht) => dau(k, bat, ht)} onLoiNhap={(x) => loiNhap(k, x)}
+              onSave={(p, o) => (huy && !s.huyQuaHan ? luuHuy : luu)(k, p, o)} onDau={(bat, ht) => dau(k, bat, ht)} onLoiNhap={(x) => loiNhap(k, x)}
               inputRef={inputRef} onKeyDown={onKeyDown} />;
             /* PTA [XM] 22/11: môn đã huỷ — chip, bấm thành ô nhập; gõ điểm = tự khôi phục (Hoàn tác ở toast). */
-            return huy ? <OHuyGo ly={lyHuy}>{o}</OHuyGo> : o;
+            return huy ? <OHuyGo ly={lyHuy} chuaCham={s.huyQuaHan}>{o}</OHuyGo> : o;
           })()
         )}
         {/* NHAP-DIEM-b: Nhận xét + ⋯ thẳng hàng ô nhập (cao 44) — không theo giữa khối khi dưới ô có dòng "Đạt · %". */}

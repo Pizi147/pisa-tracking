@@ -21,7 +21,7 @@
  */
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { OKhongHoc } from '../../ui/ODiem.tsx';
-import { ChipDaHuy } from '../../ui/Nhan.tsx';
+import { ChipDaHuy, LOP_CHUA_CHAM, OChuaCham } from '../../ui/Nhan.tsx';
 import { useContext, useState, type ReactNode } from 'react';
 import { OHaiTang, OTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { gioVnHm, CHU_O_THIEU, chuDoiVang, demNguocSuaDau, laChamCheo, lyDoHuy, ngay, tenMt0DauVao, type NguoiChon } from '@shared/domain/index.ts';
@@ -128,6 +128,7 @@ export const oVangCua = (c: Cell, tuanXem?: string | null) =>
 function hienO(c: Cell, vangGoc: boolean): { chu: ReactNode; phu?: string; doc: string; kieu: keyof typeof KIEU_O | null } {
   /* BANG-1: chữ thứ hai thành dòng phụ dưới ô (ô giữ 32 px, hàng 64). */
   const hai = (a: string, b: string) => ({ chu: a, phu: b });
+  if (c.progress === 'cancelled' && c.huyQuaHan) return { chu: t('chưa chấm'), doc: t('chưa chấm'), kieu: 'chua' };   // N484
   if (c.progress === 'cancelled') {
     const ly = lyDoHuyO(c);   // Rulebook §21.4 T5: "Đã huỷ" kèm lý do
     /* SUA-2211-B (chủ SP 22/11 ý 11): MỘT dòng — chip "Đã huỷ" giữa ô, cùng hàng ô khác; lý do ở title / tên đọc màn (không dòng chữ dưới ô). */
@@ -180,6 +181,7 @@ const KIEU_O = {
   vang: 'border-[color:rgb(var(--muted-line-rgb))] text-[13px] text-[color:rgb(var(--muted-rgb))]',
   trong: 'border-dashed border-[color:var(--accent)]',
   nhap: 'border-dashed !border-[color:rgb(var(--soon-rgb))] text-[13px] text-[color:var(--text-dim)]',
+  chua: `!border-transparent !bg-transparent hover:!border-[color:var(--line-strong)] ${LOP_CHUA_CHAM}`,   // N484, N501: chữ mờ, không khung, không vàng; rê mới thấy viền ô bấm được
   huy: '!border-muted-line bg-muted-bg text-xs font-semibold text-muted',   // SUA-2211-B: cùng dáng `ChipDaHuy`
 } as const;
 
@@ -240,7 +242,7 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
     const noi = (
       <span className={`inline-flex items-baseline gap-1 tabular-nums ${vang || h.kieu ? 'text-xs text-slate-500' : ''} ${lon ? 'text-base' : ''}`}
         title={h.kieu === 'huy' ? h.doc : cell.noShow?.text ?? lyDoChiDoc(cell)}>
-        {vang ? t('Vắng') : h.kieu === 'huy' ? <ChipDaHuy ly={lyDoHuyO(cell)} /> : h.kieu === 'trong' ? <span className="sr-only">{t('Chưa có')}</span>
+        {vang ? t('Vắng') : h.kieu === 'chua' ? <OChuaCham /> : h.kieu === 'huy' ? <ChipDaHuy ly={lyDoHuyO(cell)} /> : h.kieu === 'trong' ? <span className="sr-only">{t('Chưa có')}</span>
           /* Ảnh chủ SP 06/12 ①: chỗ ✓ bên trái có khoảng đệm cân bên phải → số đúng tâm cột (trước lệch 9 px); ô có "· n/40" không đệm (cột 132 không đủ). */
           : <>{kyHieu}{haiDong ? <span className={`text-[14px] font-bold ${lopKq(kq)}`}>{h.chu}</span> : so}{kyHieu && !soCau && <span className="inline-block w-[14px] shrink-0" aria-hidden />}</>}
       </span>

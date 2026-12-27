@@ -111,7 +111,7 @@ export function lenhDau(o: { chu: string; hienDau: boolean; daDoi: boolean; chua
  * từ chối / hết hạn — dữ liệu trước N38) → "QL từ chối dời". MT cũ "-" không phải huỷ (Không dự thi, N38 L3). Cả lượt huỷ → null.
  */
 export function lyDoHuy(o: { huyVang?: boolean; huyTay?: boolean; huyQuaHan?: boolean; sit?: string | null }): string | null {
-  if (o.huyQuaHan) return t('quá hạn chấm');   // N81: chưa chấm quá hạn > 30 ngày (`huy_vang = 3`)
+  if (o.huyQuaHan) return t('chưa chấm');   // N484: quá 30 ngày chưa chấm (`huy_vang = 3`) — còn thiếu điểm, không phải huỷ
   if (o.huyVang) return t('vắng 2 lần');
   if (o.huyTay) return null;   // NHAP-DIEM-b: Huỷ điểm tay — chỉ "huỷ"
   return o.sit === 'cancelled' ? t('Head từ chối dời') : null;
@@ -119,7 +119,7 @@ export function lyDoHuy(o: { huyVang?: boolean; huyTay?: boolean; huyQuaHan?: bo
 
 /** N342: mã riêng cho ô "-" ở MT cũ (`no_show_cu`), không có trong `attempt_skills.huy_vang`. */
 const MA_KHONG_THI = 4;
-/** N314: lý do từ mã `attempt_skills.huy_vang` của kỹ năng đã huỷ (1 vắng 2 lần · 2 huỷ tay · 3 quá hạn chấm · 4 "-" ở MT cũ · khác: dữ liệu trước N38). Chip rê thấy lý do nên huỷ tay cũng có chữ. */
+/** N314: lý do từ mã `attempt_skills.huy_vang` của kỹ năng đã huỷ (1 vắng 2 lần · 2 huỷ tay · 3 chưa chấm · 4 "-" ở MT cũ · khác: dữ liệu trước N38). Chip rê thấy lý do nên huỷ tay cũng có chữ. */
 export const lyDoHuyTuMa = (ma: number | null | undefined): string =>
   ma === MA_KHONG_THI ? t('không thi') : lyDoHuy({ huyVang: ma === 1, huyTay: ma === 2, huyQuaHan: ma === 3, sit: 'cancelled' }) ?? t('huỷ tay');
 

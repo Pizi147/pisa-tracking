@@ -28,6 +28,12 @@ const daysBetweenIso = (from: string, to: string): number =>
 export const NGAY_QUA_HAN_BO = 30;
 export const quaHan30 = (han: string | null | undefined, homNay: string): boolean => !!han && daysBetweenIso(han, homNay) > NGAY_QUA_HAN_BO;
 /**
+ * N480 ⑥: bài CHƯA CHẤM rời việc khi quá 30 ngày từ Chủ nhật tuần thi (`tuan` = thứ Hai) VÀ đã hết hạn chấm hiệu lực (Head dời hạn xa hơn thì chờ).
+ * Chỉ cho bài test; việc khác vẫn đếm từ hạn (`quaHan30`).
+ */
+export const baiQuaHan30 = (o: { tuan: string | null | undefined; han?: string | null }, homNay: string): boolean =>
+  !!o.tuan && daysBetweenIso(addDaysIso(o.tuan, 6), homNay) > NGAY_QUA_HAN_BO && !(o.han && o.han.slice(0, 10) >= homNay.slice(0, 10));
+/**
  * Loại việc KHÔNG ẩn sau 30 ngày quá hạn — Kết quả PA (N90: tự sang kỳ kế) · Chọn bước tiếp + Cập nhật KQ thi thật (N237 ② chủ SP 17/12: "như N90" —
  * HV có KQ mà chưa có bước tiếp không được biến khỏi Công việc) · Trao đổi với PH, kể cả sau Meeting (N295 ③). MỘT tập cho Công việc (`boQua30`) và Đang theo dõi.
  */

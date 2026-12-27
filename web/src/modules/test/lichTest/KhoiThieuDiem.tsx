@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
 import { duongLichTest, gomThieuDiem, ngayNgan, tenMonNgan, tuanLich, type DongThieu, type HangThieuGv, type HangThieuLop } from '@shared/domain/index.ts';
 import { dich, dichTenBai, t } from '@shared/i18n/index.ts';
-import type { ApiState } from '../../../lib/useApi.ts';
+import { useApi, type ApiState } from '../../../lib/useApi.ts';
+import { lazyHop } from '../../../ui/lazyHop.tsx';
 import { useSession } from '../../../lib/session.tsx';
 import { Han } from '../../../ui/Han.tsx';
 import { MuiChev } from '../../../ui/HangNhom.tsx';
 import { IconDat } from '../../../ui/BieuTuong.tsx';
 import { BoLocDoan, LoiTaiNho } from '../../../ui/ui.tsx';
+
+const PanelQuaHan30 = lazyHop(() => import('../../cham/PanelQuaHan30.tsx').then((x) => x.PanelQuaHan30));
 
 /** Trả lời của `GET /cham/thieu-diem`. */
 export type ThieuDiem = { chiChuNhiem: boolean; tuanNay: string; ds: DongThieu[] };
@@ -18,8 +21,8 @@ const HIEN = 8, DU = 11;
  * THIẾU ĐIỂM (Đợt 40a-1, N484, N494; khung v75 `c-3-thieu.js`): một thanh ở đầu trang Test, gập sẵn mỗi lần vào. Theo lớp: mỗi lượt thi một dòng · Theo GV: mỗi GV
  * một dòng, mở ra từng lượt kèm tên HV. Bấm cả dòng lượt → đúng lớp, đúng tuần ngay trang này. Hết bài thiếu → một dòng "✓ Đã chấm đủ".
  */
-export function KhoiThieuDiem({ api, khung, onToi }: {
-  api: Pick<ApiState<ThieuDiem>, 'data' | 'error' | 'reload'>; khung: 'ft' | 'thuong' | null; onToi: (duong: string) => void;
+export function KhoiThieuDiem({ api, khung, qs, onToi }: {
+  api: Pick<ApiState<ThieuDiem>, 'data' | 'error' | 'reload'>; khung: 'ft' | 'thuong' | null; /** Chi nhánh, TVV đang lọc. */ qs: string; onToi: (duong: string) => void;
 }) {
   const { session } = useSession();
   const toi = session?.user?.id ?? null;
@@ -30,9 +33,18 @@ export function KhoiThieuDiem({ api, khung, onToi }: {
   const { data, error, reload } = api;
   const g = useMemo(() => data && gomThieuDiem(data.ds.filter((d) => !khung || d.khung === khung), data.tuanNay), [data, khung]);
 
+  /* 41a (N484): chỉ hỏi khi khối đang mở hoặc đã chấm đủ. */
+  const [mo30, setMo30] = useState(false);
+  const { data: cu } = useApi<{ n: number; nFt: number }>(g && (mo || !g.bai) ? `/cham/qua-30-ngay?khoi=1&${qs}` : null);
+  const n30 = !cu ? 0 : khung === 'ft' ? cu.nFt : khung === 'thuong' ? cu.n - cu.nFt : cu.n;
+  const nut30 = <>
+    {n30 > 0 && <button type="button" className="td-du-nut" onClick={() => setMo30(true)}>{t('Quá 30 ngày')} · {t('{n} bài', { n: n30 })} ›</button>}
+    {mo30 && <PanelQuaHan30 qs={`khoi=1&${qs}`} khung={khung} onDong={() => setMo30(false)} />}
+  </>;
+
   if (error && !data) return <LoiTaiNho chu={t('Không tải được Thiếu điểm.')} onRetry={reload} className="px-0 py-2.5" />;
   if (!g || !data) return <div className="td-cho" aria-busy="true"><span className="sr-only">{t('Đang tải…')}</span></div>;
-  if (!g.bai) return <p className="td-du" data-hd="test-thieu-diem"><IconDat size={14} />{t('Đã chấm đủ')}</p>;
+  if (!g.bai) return <div className="td-du-hang" data-hd="test-thieu-diem"><p className="td-du"><IconDat size={14} />{t('Đã chấm đủ')}</p>{nut30}</div>;
 
   const ten = (x: { gvId: number | null; ten: string }) => (x.gvId !== null && x.gvId === toi ? t('Bạn') : x.ten);
   const cat = <T,>(ds: T[]) => (het || ds.length <= DU ? ds : ds.slice(0, HIEN));
@@ -99,7 +111,7 @@ export function KhoiThieuDiem({ api, khung, onToi }: {
               {cat(g.gv).map(dongGv)}{nutDu(g.gv.length, t('Còn {n} GV', { n: g.gv.length - HIEN }))}
             </>
           )}
-          {/* 41a: dòng "Quá 30 ngày · n bài ›" đặt ở đây. */}
+          {nut30}
         </div>
       )}
     </section>

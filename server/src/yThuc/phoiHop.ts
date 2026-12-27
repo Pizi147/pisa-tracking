@@ -4,7 +4,7 @@ import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL, loiLyDoBo, nhanLyDoBo,
   khongChiaMon, COORDINATION_SYNC_REVIVE_REASONS, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, gopMaHop, maViecHop, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
   type CoordinationKind, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPh, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
-import { INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI, daHuyThat } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiQuaBpxl, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday, getConfig, gioNay, nowNghiepVu } from '../demoConfig.ts';
@@ -106,13 +106,13 @@ export const tieuDeViec = (r: any): string => `${r.kind === 'other' && r.custom_
  * ponytail: hai cách tròn W cùng tồn tại cho lượt cũ (chỉ ở đây) — gỡ khi mọi lượt đã chụp hết hiệu lực (lộ trình kết thúc / lưu trữ).
  */
 let chupN169: { v: string; m: Record<string, [number, number]> } | null = null;
-export function ketQuaWCu(attempt: any, result: AttemptResult): { result: AttemptResult; rows: any[] } | null {
+export function ketQuaWCu(attempt: any, result: AttemptResult, diem?: ReturnType<typeof scoresOf>): { result: AttemptResult; rows: any[] } | null {
   if (result.sosLevel === null) return null;
   const v = getConfig(KHOA_N169);
   if (chupN169?.v !== v) { let m = {}; try { const x = JSON.parse(v || '{}'); if (x && typeof x === 'object') m = x; } catch { /* mốc cũ dạng ngày: không ảnh chụp */ } chupN169 = { v, m }; }
   const chup = chupN169.m[attempt.id];
   if (!chup) return null;
-  const rows = scoresOf(attempt.id);
+  const rows = diem ?? scoresOf(attempt.id);
   const [w1, w2] = (['writing1', 'writing2'] as const).map((k) => rows.find((r) => r.skill === k));
   if (w1?.band !== chup[0] || w2?.band !== chup[1] || boTaskTrong(result.boQua)) return null;
   const wCu = wTronCu(w1.band, w2.band);
@@ -538,7 +538,7 @@ export function theSosTuKetQua(a: any, kq: { ft: AttemptResult } | { thuong: Ret
 
 /** N314: kỹ năng phải học bị huỷ, không điểm, của một lượt — từ dòng kỹ năng đã nạp, 0 câu. */
 const huyCuaLuot = (rows: readonly any[] | undefined, r: AttemptResult): NonNullable<TheSosLuot['huy']> =>
-  (rows ?? []).filter((k) => k.required === 1 && k.sit_status === 'cancelled' && r.verdicts.find((v) => v.skill === k.skill)?.band == null)
+  (rows ?? []).filter((k) => k.required === 1 && daHuyThat(k) && r.verdicts.find((v) => v.skill === k.skill)?.band == null)
     .map((k) => ({ kn: tenMonNgan(null, k.skill), ma: k.huy_vang ?? 0 }));
 
 /** Hàng lượt + tên em + chương trình / lộ trình — MỘT câu cho cả tập (dùng chung `turnsOf` và `dongPhoiHopLop`, không N+1). */

@@ -72,7 +72,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const [gv, setGv] = useState<NguoiChon | null>(gv0);
   const [lyDo, setLyDo] = useState('');
   /* Đợt 9: phần đã huỷ mà HV có làm bài → "Thi tuần" (máy chủ chọn sẵn tuần gần nhất đã qua chưa có MT khác) — lưu điểm thì phần thi về đúng tuần đó. */
-  const daHuy = cell.progress === 'cancelled' && nhapDuoc;
+  const daHuy = cell.progress === 'cancelled' && !cell.huyQuaHan && nhapDuoc;   // N484: ô "chưa chấm" giữ tuần thi cũ, không hỏi
   const goiYTuan = useApi<{ tuan: string }>(daHuy && ctx.attemptId ? `/attempts/${ctx.attemptId}/tuan-thi/${encodeURIComponent(cell.skill)}` : null).data?.tuan ?? null;
   const [tuanChon, setTuanChon] = useState<string | null>(null);
   const tuanThi = tuanChon ?? goiYTuan;

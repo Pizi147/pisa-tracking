@@ -12,7 +12,7 @@ import { OTuanDay } from './TuanDayGv.tsx';
 import { HangTab } from './HangTab.tsx';
 import { XemThem, useXemThem } from './PhanTrang.tsx';
 import { ErrorState, Skeleton } from './ui.tsx';
-import { ChipDaHuy, CHIP_SOS, DauQuaHan, LOP_MUC_HAN } from './Nhan.tsx';
+import { OHuyTheoMa, CHIP_SOS, DauQuaHan, LOP_MUC_HAN } from './Nhan.tsx';
 import { ChipSos } from './ChipSos.tsx';
 import { Han } from './Han.tsx';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
@@ -20,12 +20,12 @@ import { useSession } from '../lib/session.tsx';
 import { fmtBand } from '../lib/format.ts';
 import type { ApiError } from '../lib/api.ts';
 import {
-  KN_LUOT_BANG, bacDu, lyDoHuyTuMa, NHAN_KN_LUOT, OUTCOME_MARK, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, OUTCOME_TONE, dongTieuChi, duongDotTest, duongHoSoHocVien, khoangTuUrl, mucHan, nhanKhoang, ngay, NHOM_SO_TRUOC, nhomSoTruoc, outcomeLabelFor, tuanLich,
+  KN_LUOT_BANG, bacDu, NHAN_KN_LUOT, OUTCOME_MARK, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, OUTCOME_TONE, dongTieuChi, duongDotTest, duongHoSoHocVien, khoangTuUrl, mucHan, nhanKhoang, ngay, NHOM_SO_TRUOC, nhomSoTruoc, outcomeLabelFor, tuanLich,
   type DinhNghiaCot, type DongBaiThuong, type DongPa, type DongViecHan, type TabViecHan, type DongViPham, type DongViPhamEm, type DongViPhamLop, type TrangThaiVp, type DongLuotDiem, type DongTangGiam, type DongThiThatBang, type KnThiBang, type EntrySkill, type KieuBangLuot, type KnLuot, type NhomSoTruoc, type ODiemLuot, type DongSoTruoc,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { chuLamMuon } from '@shared/i18n/chuTre.ts';
-import { NutDiemMt } from '../modules/fasttrack/NutDiemMt.tsx';
+import { NutDiemMt, OChuaChamMt } from '../modules/fasttrack/NutDiemMt.tsx';
 
 /** Cột bảng lượt → ô `assessment_scores` (N120: mở hộp chấm). */
 const O_KY_NANG: Record<KnLuot, string> = { l: 'listening', r: 'reading', w1: 'writing1', w2: 'writing2', s: 'speaking' };
@@ -230,7 +230,8 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     const v = h.kn[k];
     const o = v
       ? <NutDiemMt attemptId={h.attemptId} skill={O_KY_NANG[k]} nhan={`MT${h.mt} · ${NHAN_KN_LUOT[k]} ${fmtBand(v.v)}`}><ODiem so={fmtBand(v.v)} kq={v.kq} nhan={NHAN_KN_LUOT[k]} /></NutDiemMt>
-      : h.huyKn?.[k] !== undefined ? <ChipDaHuy ly={lyDoHuyTuMa(h.huyKn[k])} />   // N314
+      : h.huyKn?.[k] === 3 ? <OChuaChamMt attemptId={h.attemptId} skill={O_KY_NANG[k]} nhan={`MT${h.mt} · ${NHAN_KN_LUOT[k]}`} />   // N484
+      : h.huyKn?.[k] !== undefined ? <OHuyTheoMa ma={h.huyKn[k]} />   // N314
       : <ODiemO kn={k} o={v} nhan={NHAN_KN_LUOT[k]} />;
     return h.knCua?.includes(k) ? <span className={CUA}>{o}</span> : o;
   };

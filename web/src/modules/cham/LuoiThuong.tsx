@@ -16,7 +16,7 @@ import { Empty, Level, Status } from '../../ui/ui.tsx';
 import { Bang, DongTach, OBang } from '../../ui/Bang.tsx';
 import { OTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { chuBoVang, chuNutVang, docBaiTest, lyDoHuy, nhanKetQuaLuoi, type DinhNghiaCot } from '@shared/domain/index.ts';
-import { ChipDaHuy } from '../../ui/Nhan.tsx';
+import { ChipDaHuy, OChuaCham } from '../../ui/Nhan.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { HangLuoiCtx, ODiemThuong, duongLopLuu, laGiuDiem, laTuChoi, thamSoHang, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
 import { caseStatusLabel } from '../../lib/format.ts';
@@ -55,7 +55,7 @@ type SkillSchedule = {
   vangRa?: VangRa;
   /** LG-9: môn đã Huỷ tay — menu ⋯ có "Khôi phục". */
   huyTay?: boolean;
-  /** N81: huỷ vì quá hạn chấm > 30 ngày. */
+  /** N484: quá 30 ngày chưa chấm — ô ghi "chưa chấm". */
   huyQuaHan?: boolean;
   /** LUAT-34 (T20b): ô trống có điểm đã huỷ còn cất → ⋯ "Khôi phục điểm". */
   diemHuy?: boolean;
@@ -136,7 +136,7 @@ export function oThuong(r: Row, k: string, homNay: string, tuanXem: string | nul
   const trong = canEdit && diem === null && !dau && s?.progress !== 'upcoming'
     && s?.progress !== 'cancelled' && s?.progress !== 'absent' && !s?.khongDuThi;
   const dung = diem === null && (s?.progress === 'absent' || s?.progress === 'cancelled');
-  const chuDung = !dung ? null : s!.progress === 'absent' ? t('Đã vắng') : t('Đã huỷ');
+  const chuDung = !dung ? null : s!.progress === 'absent' ? t('Đã vắng') : s!.huyQuaHan ? t('chưa chấm') : t('Đã huỷ');
   /* Quá hạn chấm của CHÍNH môn này (hạn riêng từng môn, mục 10.5), ngày dạng dd/mm. */
   const quaHan = diem === null && s?.overdue && s.deadline ? t('Quá hạn {ngay}', { ngay: ngay(s.deadline, homNay) }) : null;
   const cell = {
@@ -178,11 +178,11 @@ const COT_MON_GON = 118;
  * Ô MÔN ĐÃ HUỶ, NGƯỜI XEM NHẬP ĐƯỢC (PTA [XM] 22/11): chip "Đã huỷ" khi ô trống; bấm / Tab vào chip → ô nhập (con trỏ vào ô đúng), gõ điểm = tự khôi phục
  * (`luuHuy`). Rời ô mà chưa gõ → về chip. Dùng ở lưới lớp thường và màn 375 một môn.
  */
-export function OHuyGo({ ly, children }: { ly: string | null; children: ReactNode }) {
+export function OHuyGo({ ly, chuaCham = false, children }: { ly: string | null; /** N484: ô quá 30 ngày chưa chấm. */ chuaCham?: boolean; children: ReactNode }) {
   const [mo, setMo] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => { if (mo) ref.current?.querySelector('input')?.focus(); }, [mo]);
-  if (!mo) return <ChipDaHuy ly={ly} onMo={() => setMo(true)} />;
+  if (!mo) return chuaCham ? <OChuaCham onMo={() => setMo(true)} /> : <ChipDaHuy ly={ly} onMo={() => setMo(true)} />;
   return (
     <span ref={ref} className="contents" onBlur={(e) => {
       const o = e.currentTarget;
@@ -224,13 +224,13 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
          tải lại mỗi ô làm nặng Turso. Lưới (`/classes/:id/cham`) vẫn tải lại qua `/classes`. */
       /* W1: điểm thường → gộp vô hiệu 1,5 s; "-" (vắng, đổi lịch) → ngay. PR-S6F-a: badge /my-work vẫn tải lại sau khi nhập điểm. */
       /* Đợt 20b (N387, D20B-8): sửa đè điểm không hệ quả (`dao`) không đổi việc nào → khỏi gọi lại /my-work. */
-      const ds = ['/regular', ...duongLopLuu(hangLuoi), '/attempts', '/students', '/tong-quan', ...(r?.dao && !r.tuDong ? [] : ['/my-work'])];
-      if ('noShow' in body) ds.forEach(invalidate); else invalidateGop(...ds);
+      const ds = ['/regular', ...duongLopLuu(hangLuoi), '/attempts', '/students', '/tong-quan', ...(r?.dao && !r.tuDong ? [] : ['/my-work']), ...(r?.tuDong?.chamBu ? ['/cham/qua-30-ngay'] : [])];
+      if ('noShow' in body) ds.forEach((p) => invalidate(p)); else invalidateGop(...ds);
       tt.thanhCong(skill);
-      thongBaoTuDong(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r?.tuDong);   // rà chặn cứng ⑤
+      if (!r?.tuDong?.chamBu) thongBaoTuDong(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r?.tuDong);   // rà chặn cứng ⑤
       /* Rà chặn cứng ④: điểm đè điểm cũ, không hệ quả ngoài ô → Hoàn tác ngắn (`dao`, máy chủ trả ô về nguyên như trước). */
       if (datVuaLuu) datVuaLuu(typeof body.score === 'number' ? { o: `${attemptId}:${skill}`, diem: body.score, lui: luiCua(skill, body, r) } : null);
-      else if (r?.dao) thongBaoSuaDiem(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r.dao, () => onReload());
+      else if (r?.dao) thongBaoSuaDiem(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r.dao, () => onReload(), !!r.tuDong?.chamBu);
       onReload(!!(r?.hang && hangLuoi?.thay(r.hang)));   // TOC-PUT #7: SAU vô hiệu gộp — đã thay hàng thì nơi gọi khỏi tải lại lưới
       /* NHAP-DIEM-b: xoá một điểm đã có (ô trống + Lưu) — điểm được cất; Hoàn tác 10 s = Khôi phục (điểm, người nhập, ngày nhập đầu về đủ). */
       if (opts.xoaDiem) {
@@ -512,9 +512,9 @@ function thaoTacO(row: Row, k: string, sheet: ThuongSheet): ThaoTac[] {
   const homNay = sheet.today;
   const s = lichCua(row, k);
   const coDiem = (ketQuaCua(row, k)?.score ?? null) !== null;
-  const tt = trangThaiTT({ batBuoc: true, tuanBatDau: s?.weekStart ?? null, coDiem, sit: s?.sitStatus ?? null, choDuyet: false, lichSu: false, homNay });
+  const tt = trangThaiTT({ batBuoc: true, tuanBatDau: s?.weekStart ?? null, coDiem, sit: s?.sitStatus ?? null, choDuyet: false, lichSu: false, homNay, huyQuaHan: s?.huyQuaHan });
   const tat = thaoTacKyNang(tt, { nhapDiem: s?.canEdit ?? false, quanLy: sheet.canPlan, gvcn: !!sheet.laGvcn, laFt: false, dotHoanTat: !!row.hoanTat, doiLich: s?.doiLich, quaTuan: tuanDaQua(s?.weekStart, homNay),
-    han: sheet.han, diemHuy: !!s?.diemHuy, diem: sheet.diem });
+    han: sheet.han, diemHuy: !!s?.diemHuy, diem: sheet.diem, chuaCham: s?.huyQuaHan });
   return [...(tat.chinh && THAO_TAC_CO_HOP.includes(tat.chinh) ? [tat.chinh] : []), ...tat.menu];
 }
 
@@ -660,7 +660,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
           return (
             <OBang key={k} c={cc[k]} className="group relative" data-kn={k} tabIndex={0}>
               <span className="inline-flex items-center justify-center gap-1">
-                <ChipDaHuy ly={lyHuy} />
+                {s!.huyQuaHan ? <OChuaCham /> : <ChipDaHuy ly={lyHuy} />}
                 {menuO(k, true)}
               </span>
             </OBang>
@@ -694,7 +694,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
             chiChuKetQua={laKhongChiaMon(sheet.programme.code, sheet.programme.skills)}
             tenMon={tenMon(sheet.programme.code, k)}
             tenHv={row.studentName}
-            onSave={(p, o) => (huy ? luuHuy : luu)(k, p, o)}
+            onSave={(p, o) => (huy && !s!.huyQuaHan ? luuHuy : luu)(k, p, o)}
             onDau={(bat, ht) => dau(k, bat, ht)}
             onLoiNhap={(c) => loiNhap(k, c)}
             moTaId={dung && !huy ? `tt-${row.attemptId}-${k}` : undefined}
@@ -715,7 +715,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
               /* G1-11 (mockup L1–L3): ô HAI TẦNG — đúng / tổng trên; "Nhận xét" + ⋯ dưới. Tầng dưới luôn hiện ở hàng đang làm, ô có nhận xét / lỗi;
                  hàng khác hiện khi rê / Tab vào HÀNG (như ⋯ cũ) — thiết bị không rê luôn hiện. Tab trong ô: đúng → tổng → Nhận xét → ⋯ (vẫn 4 điểm dừng). */
               <div className="flex flex-col items-center gap-1">
-                {huy ? <OHuyGo ly={lyHuy}>{oDiem}</OHuyGo> : oDiem}
+                {huy ? <OHuyGo ly={lyHuy} chuaCham={s!.huyQuaHan}>{oDiem}</OHuyGo> : oDiem}
                 <div className={`flex min-h-6 items-center justify-center gap-0.5 ${!active && !s?.nhanXet && o[k] !== 'loi'
                   ? '[@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover/hang:flex [@media(hover:hover)]:group-focus-within/hang:flex' : ''}`}>
                   {nutNx}{menuO(k, true)}
@@ -725,7 +725,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
               /* Chủ SP 20/11 (gọn chỗ): đúng / tổng + ⋯ nhỏ cạnh — Nhận xét, Vắng, Huỷ điểm (Hoàn tác), Lịch sử trong ⋯. ⋯ ẩn tới khi rê / focus vào ô
                  (điện thoại luôn hiện); ô đã có nhận xét: ⋯ luôn hiện, có dấu •. */
               <div className="inline-flex items-baseline justify-center gap-1">
-                {huy ? <OHuyGo ly={lyHuy}>{oDiem}</OHuyGo> : oDiem}{menuO(k, huy || !!s?.nhanXet, nutNx ? { chu: s?.nhanXet ?? null, mo: () => setNxMo(k) } : undefined)}
+                {huy ? <OHuyGo ly={lyHuy} chuaCham={s!.huyQuaHan}>{oDiem}</OHuyGo> : oDiem}{menuO(k, huy || !!s?.nhanXet, nutNx ? { chu: s?.nhanXet ?? null, mo: () => setNxMo(k) } : undefined)}
               </div>
             )}
             {quaHan && !panel && (
@@ -803,7 +803,7 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anCase = 
   /* OV-11a · N342: môn "-" ở MT cũ không "dời" — dòng phụ ghi "đã huỷ". */
   const kdt = row.skillSchedule.filter((s) => s.khongDuThi).map((s) => s.skill);
   /* LG-9: môn đã huỷ (Huỷ môn) không "dời" — dòng phụ ghi "đã huỷ". */
-  const daHuy = row.skillSchedule.filter((s) => s.sitStatus === 'cancelled').map((s) => s.skill);
+  const daHuy = row.skillSchedule.filter((s) => s.sitStatus === 'cancelled' && !s.huyQuaHan).map((s) => s.skill);
   for (const s of row.skillSchedule) {
     if (!s.noShow || s.khongDuThi || s.sitStatus === 'cancelled' || ketQuaCua(row, s.skill)?.outcome !== 'missing' || !s.weekStart || s.weekStart === tuan) continue;
     const t = tuanLich(s.weekStart, sheet.today);

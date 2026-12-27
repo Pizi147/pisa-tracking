@@ -197,6 +197,7 @@ import * as regularSvc from '../normal/regular.ts';
 import * as chamSvc from '../cham/canCham.ts';
 import * as gvChamCotSvc from '../cham/gvChamCot.ts';
 import * as thieuDiemSvc from '../cham/thieuDiem.ts';
+import { dsBaiQuaHan30 } from '../cham/baiQuaHan30.ts';
 import * as diemTheoLuotSvc from '../cham/diemTheoLuot.ts';
 
 export const api = Router();
@@ -1438,6 +1439,12 @@ api.get('/cham/thieu-diem', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
   return thieuDiemSvc.thieuDiem(p, { branchId: cnBpxl(req, qInt(req, 'branchId')), classId: qInt(req, 'classId') ?? null, tvv: chamSvc.tvvLoc(p, qStr(req, 'tvv')) });
+}));
+
+/** 41a (N484): bài quá 30 ngày chưa chấm — Lưu trữ › Công việc và cuối khối Thiếu điểm. Phạm vi từng vai ở `dsBaiQuaHan30`, ngoài phạm vi thì rỗng. */
+api.get('/cham/qua-30-ngay', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return dsBaiQuaHan30(principalOf(req), { branchId: cnBpxl(req, qInt(req, 'branchId')), classId: qInt(req, 'classId') ?? null, tvv: chamSvc.tvvLoc(principalOf(req), qStr(req, 'tvv')), khoi: qStr(req, 'khoi') === '1' }, qStr(req, 'rows') === '1');
 }));
 
 /** UX-2 (1): ô "Quá hạn chấm" của Lịch Test — `{ n, lop, khac, tieuDe }` từ `oQuaHanCham`; `?rows=1` thêm danh sách (panel `SoLieuO`, cùng hàm). */

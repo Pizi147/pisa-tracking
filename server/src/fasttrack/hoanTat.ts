@@ -6,7 +6,7 @@
  * ĐỌC DATABASE cho luật đó — một câu hỏi (N đợt một lúc) để `classScoreSheet`/`regularSheet` không rơi vào N+1.
  */
 import { DS_JSON, db } from '../db.ts';
-import { dotDaHoanTat, mondayOfDate, PERMISSIONS } from '../../../shared/domain/index.ts';
+import { daHuyThat, dotDaHoanTat, mondayOfDate, PERMISSIONS } from '../../../shared/domain/index.ts';
 import { can, isCoreTeacherOf, lopDayDu, qlDiem, type Principal } from '../permissions.ts';
 import { thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
@@ -59,7 +59,7 @@ export function dotHoanTatMany(attemptIds: number[], today: string, lichDaNap?: 
   for (const r of [...(lichDaNap ?? loadSkillRows(attemptIds)).values()].flat()) {
     if (!skillsOf.has(r.attempt_id)) skillsOf.set(r.attempt_id, []);
     skillsOf.get(r.attempt_id)!.push({
-      skill: r.skill, batBuoc: r.required === 1, huy: r.sit_status === 'cancelled',
+      skill: r.skill, batBuoc: r.required === 1, huy: daHuyThat(r),
       sitAbsent: r.sit_status === 'absent', weekEnd: r.week_end ?? null, periodId: r.planned_period_id ?? null, boTask: r.bo_task ?? null,
     });
   }

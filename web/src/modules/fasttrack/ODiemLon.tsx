@@ -27,7 +27,7 @@ export const CONG_THUC_W = t('Band Writing = (Task 1 + Task 2 × 2) / 3, khi đ�
 
 /** Dòng lịch của một kỹ năng đánh giá (phần `attemptDetail.skillSchedule` mà dải cần). */
 export type LichKn = {
-  skill: string; required: boolean; weekStart: string | null; sitStatus: string; progress: string;
+  skill: string; required: boolean; weekStart: string | null; sitStatus: string; progress: string; huyQuaHan?: boolean;
   deadline: string | null; absenceMoveCount: number; doiTu: string | null;
   pendingMove: { decideBy: string; toWeek: string | null; moveNo: number } | null;
 };
@@ -40,7 +40,7 @@ const coDiem = (c: Cell | undefined) => !!c && (c.band !== null || c.rawScore !=
  */
 function trangThaiO(l: LichKn | undefined, c: Cell | undefined, lichSu: boolean, homNay: string): { chu: React.ReactNode; mau?: string; title?: string } {
   if (!l || !l.required) return { chu: t('Ngoài phạm vi') };
-  if (l.sitStatus === 'cancelled' || l.progress === 'cancelled') return { chu: t('Đã huỷ') };
+  if (l.sitStatus === 'cancelled' || l.progress === 'cancelled') return { chu: l.huyQuaHan ? t('chưa chấm') : t('Đã huỷ') };
   if (l.pendingMove) {
     const cau = t('chờ Head duyệt dời lần {moveNo} · hạn {ngay}', { moveNo: l.pendingMove.moveNo, ngay: ngay(l.pendingMove.decideBy, homNay) });
     return { chu: cau, mau: 'text-muted', title: t('Đề nghị dời sang {x} — Head trả lời trước {ngay}, quá hạn thì huỷ kỹ năng.', { x: l.pendingMove.toWeek ?? t('tuần kế tiếp'), ngay: ngay(l.pendingMove.decideBy, homNay) }) };

@@ -1,7 +1,7 @@
 import { DS_JSON, db } from '../db.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
-import { monHocCua, xepLuot, khongCoTest, tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
+import { baiQuaHan30, monHocCua, xepLuot, khongCoTest, tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
@@ -563,12 +563,13 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
             const row = scores.find((x) => x.skill === k);
             const scored = row?.raw_score !== null && row?.raw_score !== undefined;
             const v = regViews.get(k);
-            return !scored && !!v && awaitingScore(v.progress);
+            return !scored && !!v && awaitingScore(v.progress) && !baiQuaHan30({ tuan: v.weekStart, han: v.deadline }, today);
           }),
           overdueSkills: myLuot.filter((k) => {
             const row = scores.find((x) => x.skill === k);
             const scored = row?.raw_score !== null && row?.raw_score !== undefined;
-            return !scored && !!regViews.get(k)?.overdue;
+            const v = regViews.get(k);
+            return !scored && !!v?.overdue && !baiQuaHan30({ tuan: v.weekStart, han: v.deadline }, today);
           }).length,
           /* Tuần thi của TỪNG môn (thứ Hai) — ô chưa có điểm ở bảng lớp thường ghi tuần này (đặc tả §3.7, 10b A). */
           tuanMon: Object.fromEntries(mon.map((k) => [k, regViews.get(k)?.weekStart ?? null])),
@@ -607,9 +608,9 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
         sosLevel: result.sosLevel, evaluable: result.evaluable,
         caseStatus: c?.status ?? null,
         /* PR-UXF-a (d): như nhánh lớp thường — ô của người xem, gồm 'sat' (đã thi, chờ điểm); quá hạn chỉ đếm ô của người xem. */
-        myPending: cells.filter((x) => x.viec && !x.xong && awaitingScore(x.progress) && !x.noShow)
+        myPending: cells.filter((x) => x.viec && !x.xong && awaitingScore(x.progress) && !x.noShow && !baiQuaHan30({ tuan: x.weekStart, han: x.deadline }, today))
           .map((x) => x.skill),
-        overdueSkills: cells.filter((x) => x.viec && x.overdue).length,
+        overdueSkills: cells.filter((x) => x.viec && x.overdue && !baiQuaHan30({ tuan: x.weekStart, han: x.deadline }, today)).length,
       };
     });
     const done = timeline.filter((t) => t.evaluable);

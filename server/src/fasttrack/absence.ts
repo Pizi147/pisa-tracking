@@ -1,7 +1,7 @@
 import { capNhatConOCho } from './conOCho.ts';
 import { tinhBaiNhieu } from '../phanTich/soNghiaVu.ts';
 import { db, tx } from '../db.ts';
-import { PERMISSIONS, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, quaHan30, tenMon, tenMonNgan, tuanLich, type AssessedSkill } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, baiQuaHan30, tenMon, tenMonNgan, tuanLich, type AssessedSkill } from '../../../shared/domain/index.ts';
 import { assessedSkillOf, entrySkillsOf } from './scoring.ts';
 import { addDays, badRequest, canXacNhan, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { laLopKetThuc } from './hoanTat.ts';
@@ -14,7 +14,7 @@ import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import {
   baoDoiLichMt, checkSkillWeekMove, laLuotMt, mtKhacCungTuan, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from './skillSchedule.ts';
-import { luotChiGhiDiem, moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
+import { chamBuBaiCu, luotChiGhiDiem, moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
 import { banMoCuaO, catDiemO, traDiemCat } from './ketQuaHuy.ts';
 import { refreshRegularOutcome, reportRegularNoShow } from '../normal/regular.ts';
 import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
@@ -242,23 +242,22 @@ function huyVangNoi(conn: any, actor: number | null, attempt: any, row: any, mov
   };
 }
 
-/** N81: số lượt huỷ tối đa mỗi đêm (hàm Netlify ~30 s) — phần còn lại đêm sau. */
+/** N81: số lượt huỷ tối đa mỗi lần chạy (hàm Netlify ~30 s) — phần còn lại lần sau. */
 export const TRAN_LUOT_HUY_30 = 50;
 
 /**
- * N81 (2) (chủ SP 29/11, PTA rà #2349): ô chưa chấm mà MỐC TRỄ (`han` của sổ nghĩa vụ — cùng luật Công việc / Phân tích) đã quá 30 ngày → kỹ năng
- * "Đã huỷ · quá hạn chấm" (`huy_vang = 3`): hết việc / nợ chấm. KHÔNG `refreshOutcome` — huỷ quá hạn không chốt SOS, không đổi Case, không sinh PA / việc /
- * thông báo (P1-3); kết quả lượt tính lại khi có người ghi điểm. Không đụng lớp đã kết thúc / không active (P1-1: Cuối khoá tính đủ môn — PTA 30/11: Công việc
- * vẫn ẩn dòng chấm > 30 ngày của lớp đó, `myWork`). S chấm chéo cũng huỷ như mọi bài (PTA 30/11, N81 "kể cả chấm" — trước đây bỏ qua → tab Chấm Speaking đỏ
+ * N81 (2) → N480 ⑥ (chủ SP 25/12): ô chưa chấm quá 30 ngày từ Chủ nhật tuần thi (`baiQuaHan30`; Head dời hạn xa hơn thì chờ hết hạn) → "chưa chấm"
+ * (`sit_status = 'cancelled'`, `huy_vang = 3`): hết việc / nợ chấm, vẫn là CÒN THIẾU điểm (`daHuyThat`). KHÔNG `refreshOutcome` — huỷ quá hạn không chốt SOS, không đổi Case, không sinh PA / việc /
+ * thông báo (P1-3); kết quả lượt tính lại khi có người ghi điểm. Mọi loại lớp, kể cả lớp đã kết thúc. S chấm chéo cũng huỷ như mọi bài (PTA 30/11, N81 "kể cả chấm" — trước đây bỏ qua → tab Chấm Speaking đỏ
  * mãi). Sổ nghĩa vụ vẫn đếm "Chưa làm" (N81 (3)); GV nhập điểm muộn → `saveScore` đưa kỹ năng về "đã làm bài",
- * cờ huỷ hết (N81 (5)). Chạy mỗi đêm ở hàm `doi-chieu-so`; mỗi lượt một giao dịch, tối đa `TRAN_LUOT_HUY_30` lượt / đêm. Trả số kỹ năng huỷ.
+ * cờ huỷ hết (N81 (5)). Chạy ở CẢ năm lần của hàm `doi-chieu-so` mỗi đêm; mỗi lượt một giao dịch, tối đa `TRAN_LUOT_HUY_30` lượt / lần. Trả số kỹ năng huỷ.
  * ponytail: Writing chỉ chấm một task vẫn huỷ cả Writing (kỹ năng là đơn vị huỷ, như Huỷ điểm) — PTA báo chủ SP.
  */
 export function huyQuaHan30(homNay = demoToday(), tran = TRAN_LUOT_HUY_30): number {
   const conn = db();
-  const moc = addDays(homNay, -36);   // mốc trễ ≥ Chủ nhật tuần thi → tuần thi trước homNay − 36
-  /* Tập cha: lượt lớp đang mở còn ô chờ (không huỷ / vắng; kể cả S chấm chéo — PTA 30/11) có tuần thi trước mốc — `idx_attempt_o_cho`. */
-  const ung = (conn.prepare(`SELECT DISTINCT a.id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id AND c.status = 'active'
+  const moc = addDays(homNay, -36);   // quá 30 ngày từ Chủ nhật tuần thi → thứ Hai trước homNay − 36
+  /* Tập cha: lượt còn ô chờ (không huỷ / vắng; kể cả S chấm chéo — PTA 30/11) có tuần thi trước mốc — `idx_attempt_o_cho`. */
+  const ung = (conn.prepare(`SELECT DISTINCT a.id FROM assessment_attempts a
       JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 AND k.sit_status NOT IN ('cancelled', 'absent')
       JOIN report_periods rp ON rp.id = k.planned_period_id AND rp.week_start < ?
      WHERE a.status != 'cancelled' AND a.o_cho_tu < ? ORDER BY a.id`).all(moc, moc) as any[]).map((r) => r.id as number);
@@ -268,7 +267,7 @@ export function huyQuaHan30(homNay = demoToday(), tran = TRAN_LUOT_HUY_30): numb
     const bai = tinhBaiNhieu(lo);
     const huy = new Map<number, Set<string>>();
     for (const [id, ds] of bai) {
-      const kn = new Set(ds.filter((d) => !d.xongLuc && !d.khongTinh && quaHan30(d.han, homNay)).map((d) => d.kieu));
+      const kn = new Set(ds.filter((d) => !d.xongLuc && !d.khongTinh && baiQuaHan30(d, homNay)).map((d) => d.kieu));
       if (kn.size) huy.set(id, kn);
     }
     if (!huy.size) continue;
@@ -276,7 +275,8 @@ export function huyQuaHan30(homNay = demoToday(), tran = TRAN_LUOT_HUY_30): numb
     const ids = JSON.stringify([...huy.keys()]);
     const luotCua = new Map((conn.prepare(`SELECT * FROM assessment_attempts WHERE id IN (SELECT value FROM json_each(?))`).all(ids) as any[]).map((a) => [a.id as number, a]));
     const dong = conn.prepare(`SELECT k.id, k.attempt_id, k.skill, k.required, k.sit_status, k.absence_move_count, rp.code AS period_code FROM attempt_skills k
-        LEFT JOIN report_periods rp ON rp.id = k.planned_period_id WHERE k.attempt_id IN (SELECT value FROM json_each(?))`).all(ids) as any[];
+        LEFT JOIN report_periods rp ON rp.id = k.planned_period_id WHERE k.attempt_id IN (SELECT value FROM json_each(?))
+          AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = k.attempt_id AND s.skill = k.skill AND s.no_show_period_id = k.planned_period_id)`).all(ids) as any[];   // lớp thường đã ghi "-": HV không làm bài, không phải chưa chấm
     for (const [id, kns] of huy) {
       if (luot >= tran) break;
       const a = luotCua.get(id);
@@ -974,7 +974,7 @@ export function huyDiemKn(p: Principal, attemptId: number, skill: string, huy: b
     || can(p, PERMISSIONS.SCORE_EDIT, { classId: a.class_id, studentId: a.student_id, skill: e, attemptId: a.id })));
   if (!duoc) throw loi(403, 'Chỉ người nhập được ô này, GVCN lớp hoặc Head huỷ / khôi phục được điểm.');
   if (a.status === 'cancelled') throw badRequest('Lượt này đã huỷ — khôi phục lượt trước.');
-  const chiGhi = !thuong && luotChiGhiDiem(attemptId, o);   // N363: huỷ / khôi phục điểm lộ trình đã kết thúc — không Case
+  const chiGhi = thuong ? chamBuBaiCu(a, o) : luotChiGhiDiem(attemptId, o);   // N363: huỷ / khôi phục điểm lộ trình đã kết thúc — không Case; N484: điểm chấm bù cũng vậy
   return tx(() => {
     const row = ensureSkillRows(attemptId).find((r) => r.skill === kn);
     if (!row?.required) throw loi(400, '{skill} không nằm trong bài này.', { skill: skillName(kn) });
@@ -998,7 +998,7 @@ export function huyDiemKn(p: Principal, attemptId: number, skill: string, huy: b
       rutDeNghiDoi(attemptId, kn);
       huyVangNoi(conn, p.userId, a, row, row.absence_move_count, ly ?? 'Huỷ điểm');   // gồm tính lại tuần hoàn tất + ô chờ
       /* N219 A1 (khuôn điểm 2): lớp thường tính lại theo luật lớp thường — môn huỷ hết điểm thì tín hiệu rút, Case dựng trên điểm đó máy đóng, Trao đổi với PH theo điểm còn lại. */
-      if (thuong) refreshRegularOutcome(p, attemptId); else refreshOutcome(p, attemptId, false, chiGhi);
+      if (thuong) refreshRegularOutcome(p, attemptId, chiGhi); else refreshOutcome(p, attemptId, false, chiGhi);
       return { ok: true as const, o: huyO };
     }
     const ban = banMoCuaO(conn, attemptId, o);
@@ -1036,7 +1036,7 @@ export function huyDiemKn(p: Principal, attemptId: number, skill: string, huy: b
       conn.prepare(`UPDATE attempt_skills SET sit_status = 'sat', updated_at = ? WHERE id = ? AND sit_status = 'scheduled'`).run(nowIso(), row.id);
     }
     recomputeCompletionWeek(attemptId, p.userId, 'vang');
-    if (thuong) refreshRegularOutcome(p, attemptId); else refreshOutcome(p, attemptId, false, chiGhi);   // N219 A1: khôi phục điểm → tín hiệu, Case, Trao đổi với PH theo luật lớp thường
+    if (thuong) refreshRegularOutcome(p, attemptId, chiGhi); else refreshOutcome(p, attemptId, false, chiGhi);   // N219 A1: khôi phục điểm → tín hiệu, Case, Trao đổi với PH theo luật lớp thường
     return { ok: true as const, o: ban.map((x) => x.d.skill as string) };
   });
 }

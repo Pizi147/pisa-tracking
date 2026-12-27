@@ -2,10 +2,10 @@
  * CHẤM TEST: MỘT hàm đếm cho Công việc, trang Test, Tổng quan, trang lớp. Đơn vị = bài (kỹ năng × HV).
  * `tong`, `theoLop` = bài của chính người xem (`myPendingDetail`); Speaking của MT / MT0 không có GV mặc định → `chung`, không cộng vào `tong`.
  */
-import { ENTRY_SKILLS, PERMISSIONS, canChamCheo, laChamCheo, mondayOfDate, quaHan30, vaoChamTest } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, PERMISSIONS, canChamCheo, laChamCheo, mondayOfDate, vaoChamTest } from '../../../shared/domain/index.ts';
 import { listAttempts } from '../fasttrack/attempts.ts';
 import { allProgrammes } from '../normal/regular.ts';
-import { bangLop, can, giuOCu, lopDayDu, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, type Principal } from '../permissions.ts';
+import { bangLop, can, giuOCu, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, type Principal } from '../permissions.ts';
 
 type O = { skill: string; weekStart: string | null; periodId: number | null; deadline: string | null; overdue: boolean };
 export type DemChamTest = {
@@ -23,10 +23,6 @@ export function lopNhapDiemDuoc(p: Principal): number[] {
 /** Lớp mà người xem chấm Speaking chung (GV Speaking, cùng chi nhánh). */
 export const lopChamChung = (p: Principal, today: string): Set<number> => new Set([...lopFtChoGvSpeaking(p, today), ...lopMt0ChoGvSpeaking(p, today)]);
 
-/** N81: lớp không còn chạy thì bỏ bài quá hạn trên 30 ngày, như Công việc. */
-export const boVi30 = (x: { classId: number | null; deadline: string | null; overdue: boolean }, today: string): boolean =>
-  x.overdue && quaHan30(x.deadline, today) && !!x.classId && lopDayDu().get(x.classId)?.status !== 'active';
-
 /** `luot` = dòng `listAttempts` (bỏ lượt huỷ). `laChung`: ô thuộc phần Speaking chung của người xem. */
 export function demChamTest(luot: readonly any[], o: { homNay: string; laChung: (a: any, c: O) => boolean }): DemChamTest {
   const tuanNay = mondayOfDate(o.homNay), lop = new Map<number, DemChamTest['theoLop'][number]>(), lopChung = new Set<number>();
@@ -34,7 +30,7 @@ export function demChamTest(luot: readonly any[], o: { homNay: string; laChung: 
   for (const a of luot) {
     if (a.status === 'cancelled' || !a.classId) continue;
     for (const c of (a.myPendingDetail ?? []) as O[]) {
-      if (!vaoChamTest(c, tuanNay) || boVi30({ ...c, classId: a.classId }, o.homNay)) continue;
+      if (!vaoChamTest(c, tuanNay)) continue;
       const l = lop.get(a.classId) ?? { classId: a.classId as number, code: (a.classCode ?? '') as string, bai: 0, tuan: [] };
       lop.set(a.classId, l);
       let w = l.tuan.find((x) => x.weekStart === c.weekStart);

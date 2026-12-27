@@ -380,9 +380,10 @@ function ghiMocDaDat(p: Principal, attempt: any, result: AttemptResult, failing:
   return openHere;
 }
 
-export function raiseSignalsForResult(p: Principal, attempt: any, result: AttemptResult) {
+/** `diem`: điểm để xét khi không phải mọi ô của lượt (N484 ③: bỏ ô chấm bù). */
+export function raiseSignalsForResult(p: Principal, attempt: any, result: AttemptResult, diem?: ReturnType<typeof scoresOf>) {
   /* N169 (PTA chốt): lượt Mock đã chụp lúc deploy, W1 / W2 chưa đổi → xét SOS (mức, kỹ năng trượt, Phối hợp, Case / PA, "đã đạt") theo W tròn cũ (`ketQuaWCu`). */
-  const wCu = isFastTrackMock(attempt, scoringModeOf(attempt)) ? ketQuaWCu(attempt, result) : null;
+  const wCu = isFastTrackMock(attempt, scoringModeOf(attempt)) ? ketQuaWCu(attempt, result, diem) : null;
   if (wCu) result = wCu.result;
   /* OV-9: em KCK dưới kỳ vọng không có mức SOS (`sosLevel` null) nhưng vẫn mở Case nhẹ — `kck` đi suốt hàm. */
   const kck = result.kckDuoi;
@@ -407,7 +408,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
     lich_su: 1, created_at: ngayTaoLuot(attempt.created_at),
     tuanKetThuc: tuanKetThucLuot(attempt),
   });
-  const rows = wCu?.rows ?? scoresOf(attempt.id);   // TOC-PUT: điểm đã nhớ trong request (cùng bảng, cùng dòng); N169: W1 = W2 = W cũ
+  const rows = wCu?.rows ?? diem ?? scoresOf(attempt.id);   // TOC-PUT: điểm đã nhớ trong request (cùng bảng, cùng dòng); N169: W1 = W2 = W cũ
   const entry: EntryBands = {};
   for (const r of rows) entry[r.skill as EntrySkill] = r.band;
   const failing = failingEntrySkills(result.expectation, entry, result.boQua);   // D7: trừ môn đã bỏ (`boMonDaBo` trong danh sách bỏ của lượt)

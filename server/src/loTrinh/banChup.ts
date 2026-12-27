@@ -141,7 +141,7 @@ function ghiMotLo(conn: any, ids: number[], o: BanChupVao): number[] {
   const baseIds = cycles.map((c) => c.baseline_attempt_id as number | null).filter((x): x is number => !!x);
   const idLuot = attempts.map((a) => a.id as number);
   const docDiem = () => hoi<any>((ph) => `SELECT * FROM assessment_scores WHERE attempt_id IN (${ph})`, [...new Set([...idLuot, ...baseIds])]);
-  const docKyNang = () => hoi<any>((ph) => `SELECT attempt_id, skill, required, bo_task, scope_reason, sit_status, ${monLuotSql('attempt_skills')} AS mon_luot FROM attempt_skills WHERE attempt_id IN (${ph})`, idLuot);
+  const docKyNang = () => hoi<any>((ph) => `SELECT attempt_id, skill, required, bo_task, scope_reason, sit_status, huy_vang, ${monLuotSql('attempt_skills')} AS mon_luot FROM attempt_skills WHERE attempt_id IN (${ph})`, idLuot);
   const docBoCu = () => hoi<any>((ph) => `SELECT attempt_id, skill FROM attempt_skill_skips WHERE attempt_id IN (${ph})`, idLuot);
   const docCase = () => hoi<any>((ph) => `SELECT id, attempt_id, topic FROM sos_cases WHERE attempt_id IN (${ph}) ORDER BY id`, idLuot);
   const docGhiDanh = () => hoi<any>((ph) => `SELECT student_id, class_id, started_at FROM enrollments WHERE student_id IN (${ph}) ORDER BY id`, sids);
@@ -290,7 +290,7 @@ export function lamMoiDiemBanChup(conn: any, attemptIds: number[]): void {
     const rows = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ?').all(a.id) as any[];
     const boQua = cu.filter((r) => r.bo_qua === 1 && (ASSESSED_SKILLS as readonly string[]).includes(r.ky_nang)).map((r) => r.ky_nang as string);
     const t = tinhLuot(nc, a, cu[0].target_luc_thi ?? null, rows, boQua, false,
-      conn.prepare('SELECT skill, sit_status FROM attempt_skills WHERE attempt_id = ?').all(a.id) as any[]);
+      conn.prepare('SELECT skill, sit_status, huy_vang FROM attempt_skills WHERE attempt_id = ?').all(a.id) as any[]);
     for (const d of t.dong) {
       const rieng = rows.filter((r) => (KY_NANG_THO.includes(d.kyNang) ? r.skill === d.kyNang : gocKyNang(r.skill) === d.kyNang));
       const nhap = rieng.filter((r) => r.entered_at).sort((x, y) => String(y.entered_at).localeCompare(String(x.entered_at)))[0];

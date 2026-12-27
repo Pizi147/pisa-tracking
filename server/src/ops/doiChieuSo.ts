@@ -46,8 +46,6 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
   let lap: { goc: number; tao: number; loi: number } | null = null;
   if (coLap) {
     try { lap = taoViecLap(homNay); } catch (e) { console.error('[doi-chieu-so] việc lặp lại lỗi', e); }
-    /* N81 (2): ô chưa chấm quá hạn > 30 ngày → "Đã huỷ · quá hạn chấm" — TRƯỚC ghi sổ để sổ đêm nay đã thấy. Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */
-    try { huyQuaHan30(homNay); } catch (e) { console.error('[doi-chieu-so] huỷ quá hạn chấm lỗi', e); }
     /* logic-cham-case PR2 (B8): mốc PA quy chế có lịch rồi thì điền — Công việc không ghi mốc trong lượt đọc nữa. */
     try { dienMocQuyChe({ tatCa: true }); } catch (e) { console.error('[doi-chieu-so] điền mốc PA quy chế lỗi', e); }
     /* PR-B: dòng theo dõi "quá hạn" của việc đã đóng tự gỡ — một lần mỗi đêm. */
@@ -57,6 +55,8 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     /* N203: việc Vận hành Toàn hệ thống quá hạn > 30 ngày tự đóng (việc của chi nhánh: trong lượt chi nhánh, sau sổ). */
     try { dongQuaHan30([], { homNay, lyDo: 'qua_han_30', ghi: true, viecTayCn: null, chuong: true }); } catch (e) { console.error('[doi-chieu-so] tự đóng quá hạn Toàn hệ thống lỗi', e); }
   }
+  /* N480 ⑥: ô quá 30 ngày chưa chấm → "chưa chấm" — mọi lần chạy (trần 50 lượt một lần), TRƯỚC ghi sổ để sổ đêm nay đã thấy. Lỗi không làm hỏng đối chiếu; lần sau bắt lại. */
+  try { huyQuaHan30(homNay); } catch (e) { console.error('[doi-chieu-so] đánh dấu bài quá 30 ngày lỗi', e); }
   const tu = addDays(homNay, -56);
   let bai = 0, lechBai = 0, doiViec = 0, cn = 0;
   for (const b of conn.prepare(`SELECT id FROM branches ORDER BY id`).all() as any[]) {

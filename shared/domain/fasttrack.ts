@@ -170,6 +170,11 @@ export function awaitingScore(progress: SkillProgress): boolean {
   return progress === 'due' || progress === 'sat';
 }
 
+/** Kỹ năng ĐÃ HUỶ THẬT. `huy_vang = 3` (quá 30 ngày chưa chấm) là CÒN THIẾU điểm, không phải huỷ (N484). Nơi nạp dòng lịch phải kèm cột `huy_vang`. */
+export const daHuyThat = (k: { sit_status?: string | null; huy_vang?: number | null }): boolean => k.sit_status === 'cancelled' && k.huy_vang !== 3;
+/** `daHuyThat` trong SQL — `k`: bí danh `attempt_skills`. */
+export const DA_HUY_THAT_SQL = (k: string): string => `(${k}.sit_status = 'cancelled' AND COALESCE(${k}.huy_vang, 0) != 3)`;
+
 /**
  * OV-1c → N134 (chủ SP 03/12) — kỹ năng bắt buộc CHƯA có band mà phần thiếu đã là CUỐI, nên lượt chốt được không chờ: huỷ phần thi (`cancelled`;
  * vắng 2 lần = huỷ), hay mọi ô của buổi là "Không dự thi". Vắng / dời tuần KHÔNG còn là cuối (chờ điểm thi bù)
@@ -183,9 +188,9 @@ export function kyNangXongThieu(
   const o = (k: string) => diem.find((d) => d.skill === k);
   return kyNang.filter((k) => {
     if (!k.required) return false;
-    if (k.huy_vang === 3) return false;   // N81 (PTA rà #2349): huỷ vì quá hạn chấm = vẫn CHƯA LÀM — lượt giữ tạm, không chốt SOS lúc đọc lẫn lần refresh sau
+    if (k.sit_status === 'cancelled' && !daHuyThat(k)) return false;   // N81 (PTA rà #2349): huỷ vì quá hạn chấm = vẫn CHƯA LÀM — lượt giữ tạm, không chốt SOS lúc đọc lẫn lần refresh sau
     /* N134 (chủ SP 03/12): chỉ HUỶ phần thi là cuối; vắng (`absent`) / đã dời tuần (`absence_move_count > 0`) = còn chờ — lượt giữ SOS tạm (thay OV-1c "dời đã là chốt"). */
-    if (k.sit_status === 'cancelled') return true;
+    if (daHuyThat(k)) return true;
     const buoi = (k.skill === 'writing' ? ['writing1', 'writing2'].filter((t) => t !== k.bo_task) : [k.skill]).map(o);   // P8: task Writing không học
     return buoi.some((d) => d?.no_show_cu) && buoi.every((d) => d && (d.no_show_cu || d.band !== null));
   }).map((k) => k.skill);

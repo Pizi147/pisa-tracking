@@ -6,7 +6,7 @@
 import { THAM_SO_TOI_DA, db, theoLo } from '../db.ts';
 import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
-import {
+import { DA_HUY_THAT_SQL,
   ASSESSED_SKILLS, MON_GOP, diemW12, HUONG_TIEP_TK_NHAN, LY_DO_DONG_NHAN, PERMISSIONS, chuKetQuaKyThi, ketQuaKyThi, ketQuaThiThat, type KetQuaKyThi, kyThiCuaChuongTrinh, khoangTuan, luotDaiDien, tenMonNgan, tuanLich,
   type HuongTiepTk, type LyDoDong, ATTEMPT_KIND_LABEL, laBaiTest, tenRoute, xepLuot } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -105,7 +105,7 @@ export function cacLoTrinh(p: Principal, studentId: number): DongCacLoTrinh[] {
   const gop = Object.keys(MON_GOP);
   theoLo(luot.map((a) => a.id as number), (lo, ph) => {
     for (const r of conn.prepare(`SELECT attempt_id AS attempt_id, skill AS skill, band AS band, raw_score AS raw_score, raw_total AS raw_total, no_show_cu AS no_show_cu, 0 AS la_lich FROM assessment_scores WHERE attempt_id IN (${ph})
-        UNION ALL SELECT attempt_id, skill, NULL, NULL, NULL, NULL, IIF(sit_status = 'cancelled', 2, 1) FROM attempt_skills WHERE attempt_id IN (${ph}) AND (skill IN (${gop.map(() => '?').join(',')}) OR sit_status = 'cancelled')`).all(...lo, ...lo, ...gop) as any[]) {
+        UNION ALL SELECT attempt_id, skill, NULL, NULL, NULL, NULL, IIF(${DA_HUY_THAT_SQL('attempt_skills')}, 2, 1) FROM attempt_skills WHERE attempt_id IN (${ph}) AND (skill IN (${gop.map(() => '?').join(',')}) OR ${DA_HUY_THAT_SQL('attempt_skills')})`).all(...lo, ...lo, ...gop) as any[]) {
       /* LG-9b: cùng câu lấy thêm dòng môn ĐÃ HUỶ (`la_lich` = 2) — kết quả lớp thường tính trên môn còn lại. */
       const m: Map<number, any[]> = r.la_lich ? lichGop : diem;
       m.set(r.attempt_id, [...(m.get(r.attempt_id) ?? []), r.la_lich ? { ...r, sit_status: r.la_lich === 2 ? 'cancelled' : null } : r]);

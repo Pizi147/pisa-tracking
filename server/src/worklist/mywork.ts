@@ -17,7 +17,7 @@ import { gioHanLo } from './hanGio.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
 import { allProgrammes, kemTenBai, tenBaiLop } from '../normal/regular.ts';
 import { attemptHref, listAttempts } from '../fasttrack/attempts.ts';
-import { boVi30, demChamTest, laChungCua, lopChamChung, lopNhapDiemDuoc } from '../cham/demChamTest.ts';
+import { demChamTest, laChungCua, lopChamChung, lopNhapDiemDuoc } from '../cham/demChamTest.ts';
 import { viecBanGiao } from '../classes/banGiao.ts';
 import { viecBanGiaoGv } from '../classes/banGiaoGv.ts';
 import { coTheRaLenh } from '../classes/quyenChuyenLop.ts';
@@ -1066,8 +1066,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      ghép như việc giao (trùng khoá giữ một; "Tất cả" của CX tính là của tôi qua `giao`). Chỉ khi có grant Lead TVV gán chi nhánh — vai khác: 0 câu. */
   if (!f.boGiao && laLeadTvv(p)) giao.push(...viecLeadTvv(p, f.branchId ?? null).filter((it) => !f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has(it.group)));
   /* N81: việc quá hạn > 30 ngày thôi hiện (hạn tạm dừng — Chờ GV sửa — không quá hạn nên giữ) — MỘT chỗ lọc cho mọi nơi đọc `myWork` (tab, nhóm, chuông, badge, Tổng quan, hồ sơ).
-     Việc CHẤM (`score`: dòng gộp nhiều bài, hạn = bài sớm nhất) không lọc ở đây: lớp đang chạy — hàm đêm huỷ từng ô quá hạn (`huyQuaHan30`); lớp KHÔNG còn chạy
-     (hàm đêm không huỷ ô — giữ dữ liệu Cuối khoá) — bỏ TỪNG BÀI quá hạn > 30 ngày trước khi gom (`gomBaiChuaCham`), bài còn hạn giữ dòng (PTA 30/11).
+     Việc CHẤM (`score`: dòng gộp nhiều bài, hạn = bài sớm nhất) không lọc ở đây: `listAttempts` bỏ TỪNG BÀI quá 30 ngày từ tuần thi (`baiQuaHan30`, N480 ⑥), bài còn lại giữ dòng.
      N203 (thay N90 "không ẩn"): mọi loại ẩn, việc có dòng / Case hàm đêm đóng; Kết quả PA không ẩn mà sang kỳ kế (`hanKqPaHieuLuc` ở nhánh dựng việc). */
   const boQua30 = (ds: WorkItem[]) => {
     if (f.kemQuaHan30) return;
@@ -1075,7 +1074,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     for (let i = ds.length - 1; i >= 0; i--) {
       const it = ds[i];
       if (it.choGvSua) { ds.splice(i, 1); continue; }   // N279 ⑥: đang ở GVCN sửa → Đang theo dõi của người giữ (`viecTheoDoi`), GV gửi lại thì tự về
-      if (it.group === 'score' || it.urgency !== 'overdue' || !anQuaHan30(it.group, it.due, h)) continue;   // chấm: lọc từng bài (`gomBaiChuaCham`)
+      if (it.group === 'score' || it.urgency !== 'overdue' || !anQuaHan30(it.group, it.due, h)) continue;   // chấm: lọc từng bài (`listAttempts`)
       ds.splice(i, 1);
     }
   };
@@ -1200,7 +1199,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const lopCuaMinh = !tatCa && !f.classIds && co('score') ? lopNhapDiemDuoc(p) : null;
   /* TD-VIEC: lượt chỉ sinh việc nhóm `score` (`gomBaiNhapDiem`) — dựng một phần không có `score` (TVV) không đọc lượt (dòng ngoài tập bị bỏ ở cuối). */
   const docLuot = motLanTinh(() => !co('score') ? [] : listAttempts(p, {
-    branchId: f.branchId ?? undefined, chiDangHoc: true, chiConO: true, kemLopNay: true,
+    branchId: f.branchId ?? undefined, chiDangHoc: true, chiConO: true, kemLopNay: true, kemQuaHan30: f.kemQuaHan30,
     ...((tatCa && co('score')) || lopCheo.size ? { scope: 'managed' as const } : {}), ...(lopCheo.size ? { phamViCham: true, chiSCheoNgoai: true } : {}),
     ...(f.classIds ? { classIds: [...new Set([...f.classIds, ...lopCheo])] } : lopCuaMinh ? { classIds: [...new Set([...lopCuaMinh, ...lopCheo])] } : {}),
   }).rows.filter((a: any) => a.status !== 'cancelled'));
@@ -1302,7 +1301,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   // ---------------------------------------------------------------- 1. nhập điểm
   /* 39a-2: chỉ bài đã là việc Chấm Test (`vaoChamTest`), nên số Head thấy của một GV = số GV đó thấy. */
   const gomBaiChuaCham = (dongs: BaiChuaCham[]): WorkItem[] => gomBaiNhapDiem(p, today, ctCua,
-    dongs.filter((d) => vaoChamTest(d, tuanHomNay) && (f.kemQuaHan30 || !boVi30(d, today))), true);
+    dongs.filter((d) => vaoChamTest(d, tuanHomNay)), true);
 
   const minhDongs: BaiChuaCham[] = [];
   for (const a of attempts as any[]) {

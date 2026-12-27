@@ -98,8 +98,8 @@ export const nutTuanGoc = (c: Cell) => !!c.daChot?.doiSang && suaDuoc(c);
  * OV-11a (TE-12): hàng chỉ còn ô "Đã huỷ" ở tuần đang xem, không ô nào khác để nhập / Bỏ vắng — không có việc gì, ẩn khỏi lưới theo tuần.
  */
 export const chiConHuy = (r: FtSheet['rows'][number], tuanDangXem: string | null) => !!tuanDangXem
-  && r.cells.some((c) => c.required && c.progress === 'cancelled' && c.weekStart === tuanDangXem)
-  && !r.cells.some((c) => c.required && c.progress !== 'cancelled' && (!khacTuanFt(c, tuanDangXem) || nutTuanGoc(c)));
+  && r.cells.some((c) => c.required && c.progress === 'cancelled' && !c.huyQuaHan && c.weekStart === tuanDangXem)
+  && !r.cells.some((c) => c.required && (c.progress !== 'cancelled' || c.huyQuaHan) && (!khacTuanFt(c, tuanDangXem) || nutTuanGoc(c)));
 
 /** Tên đợt trên tiêu đề trang: MT{n}; một tuần có em ở MT khác nhau thì liệt kê. */
 export const tenDotFt = (data: FtSheet | null | undefined) =>
@@ -482,7 +482,7 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
         bandTaskKia: s === 'writing1' ? cellOf('writing2')?.band ?? null : s === 'writing2' ? cellOf('writing1')?.band ?? null : undefined }} />
   );
   /* OV-1b: mọi phần thi đã huỷ / bỏ khỏi đợt — lượt không còn "Đã lên lịch". */
-  const huyHet = row.cells.every((c) => !c.required || c.progress === 'cancelled');
+  const huyHet = row.cells.every((c) => !c.required || (c.progress === 'cancelled' && !c.huyQuaHan));
   /* OV-1d: ô đã dời vì vắng mà người xem gỡ được → ở lưới tuần gốc vẫn là nút "Vắng → W3 OCT" (hộp có Bỏ vắng); không gỡ được thì chữ. */
   const khacTuan = (cell: Cell) => khacTuanFt(cell, tuanDangXem) && !nutTuanGoc(cell);
   const oKhacTuan = (s: string, cell: Cell) => (

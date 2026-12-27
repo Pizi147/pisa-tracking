@@ -211,16 +211,16 @@ export function boMonCuaLuot(conn: any, attemptId: number, dongLich?: readonly {
 }
 
 /** P13: dòng lịch MÔN GỘP cũ (L+S, R+W) của các lượt — nơi chưa nạp dòng lịch; chỉ trả dòng môn gộp (rất ít, không nâng số dòng đọc). */
-export function lichGopCua(ids: readonly number[]): Map<number, { skill: string; sit_status: string | null; required?: number }[]> {
-  const out = new Map<number, { skill: string; sit_status: string | null; required?: number }[]>();
+export function lichGopCua(ids: readonly number[]): Map<number, { skill: string; sit_status: string | null; huy_vang: number; required?: number }[]> {
+  const out = new Map<number, { skill: string; sit_status: string | null; huy_vang: number; required?: number }[]>();
   const gop = Object.keys(MON_GOP);
   theoLo([...new Set(ids)], (lo, ph) => {
     /* LG-9b: cùng câu lấy thêm dòng môn ĐÃ HUỶ (`evaluateRegular` tính trên môn còn lại) — chỉ mục theo lượt nên không thêm dòng đọc. */
     /* N155: + dòng môn KHÔNG HỌC (`required = 0`, môn đăng ký lớp thường) — cũng tính trên môn còn lại. */
-    for (const r of db().prepare(`SELECT attempt_id, skill, sit_status, required FROM attempt_skills WHERE attempt_id IN (${ph}) AND (skill IN (${gop.map(() => '?').join(',')}) OR sit_status = 'cancelled' OR required = 0)`)
+    for (const r of db().prepare(`SELECT attempt_id, skill, sit_status, huy_vang, required FROM attempt_skills WHERE attempt_id IN (${ph}) AND (skill IN (${gop.map(() => '?').join(',')}) OR sit_status = 'cancelled' OR required = 0)`)
       .all(...lo, ...gop) as any[]) {
       if (!out.has(r.attempt_id)) out.set(r.attempt_id, []);
-      out.get(r.attempt_id)!.push({ skill: r.skill, sit_status: r.sit_status, required: r.required });
+      out.get(r.attempt_id)!.push({ skill: r.skill, sit_status: r.sit_status, huy_vang: r.huy_vang, required: r.required });
     }
   }, THAM_SO_TOI_DA - gop.length);
   return out;

@@ -91,12 +91,12 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
     const o = kn[k];
     if (moi) return 'chua-xep';
     if (!o || !ngayNghiepVu) return 'khong-yeu-cau';
-    return trangThaiTT({ batBuoc: o.batBuoc, tuanBatDau: o.tuan, coDiem: o.khoa === 'đã có điểm', sit: o.sit, choDuyet: o.choDuyet, lichSu, homNay: ngayNghiepVu, huyVang: o.huyVang });
+    return trangThaiTT({ batBuoc: o.batBuoc, tuanBatDau: o.tuan, coDiem: o.khoa === 'đã có điểm', sit: o.sit, choDuyet: o.choDuyet, lichSu, homNay: ngayNghiepVu, huyVang: o.huyVang, huyQuaHan: o.huyQuaHan });
   };
   /* RA-2511 Q5 (N63 ②): BPXL Xoá / Khôi phục kỹ năng CHƯA có điểm (máy chủ `setSkillScope` chặn cả điểm đang cất). */
-  const menuCua = (k: KyNangKH) => menuHopKyNang(ttCua(k), chiXepLich && ttCua(k) !== 'co-diem' ? { ...quyen, huy: true } : quyen, moi);
+  const menuCua = (k: KyNangKH) => menuHopKyNang(ttCua(k), { ...quyen, chuaCham: kn[k]?.huyQuaHan, ...(chiXepLich && ttCua(k) !== 'co-diem' ? { huy: true } : {}) }, moi);
   /** Dòng đổi tuần thường (không đã huỷ / vắng / chờ duyệt / bỏ khỏi đợt) — theo "Tuần chung", kể cả có điểm (điểm giữ, luật 1). */
-  const theoChungDau = (k: KyNangKH) => theoTuanChung(ttCua(k), quyen, moi);
+  const theoChungDau = (k: KyNangKH) => theoTuanChung(ttCua(k), { ...quyen, chuaCham: kn[k]?.huyQuaHan }, moi);
   /** N38 L5: dòng có gì để xếp lại (vắng, huỷ, chờ thẻ cũ, đã dời do vắng, Không dự thi) — Dời chọn đúng tuần cũ vẫn là một lần lưu. */
   const coXepLai = (k: KyNangKH) => loai === 'ft' && !moi && !!kn[k] && (kn[k]!.sit === 'absent' || kn[k]!.sit === 'cancelled' || kn[k]!.choDuyet || !!kn[k]!.doiTu || !!kn[k]!.khongDuThi);
 
