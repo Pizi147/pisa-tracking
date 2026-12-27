@@ -449,6 +449,15 @@ export async function runPrDot42a1Tests(t: any) {
     assert(!s.includes(LY), `thấy lý do: …${s.slice(Math.max(0, s.indexOf(LY) - 200), s.indexOf(LY) + 60)}`);
     assert(JSON.stringify(doc(GVCN)).includes(`"lyDo":"${LY}"`), 'GVCN vẫn thấy lý do đang chờ duyệt');
   }));
+  check('42a1-7d · Hoàn tác Đổi bước gửi hai lần (bấm đúp, mạng gửi lại): chỉ hoàn tác lần đổi cuối, lần đổi trước đó giữ nguyên', thu(() => {
+    cham(MT1, 0, CAO); mo(HEAD);
+    const { gap, hop } = KIND();
+    doi(HEAD, { thay: thay(HEAD), bo: [{ id: buocKind(gap).id, lyDo: LY }], lai: [] }); doi(HEAD, { thay: thay(HEAD), bo: [{ id: buocKind(hop).id, lyDo: LY }], lai: [] });
+    goi(HEAD, () => db5.hoanTacDoiBuoc(HEAD, MT1));
+    bang([loiCua(() => goi(HEAD, () => db5.hoanTacDoiBuoc(HEAD, MT1)))?.status, buocKind(gap).status, buocKind(hop).status], [409, 'removed', 'pending'], 'hoàn tác lần hai');
+    doi(HEAD, { thay: thay(HEAD), bo: [], lai: [{ id: buocKind(gap).id }] }); goi(HEAD, () => db5.hoanTacDoiBuoc(HEAD, MT1));
+    bang(buocKind(gap).status, 'removed', 'đổi tiếp rồi vẫn hoàn tác được');
+  }));
   const { createApp }: any = await import('../app.ts');
   await t.checkAsync('42a1-7b · API thật: BPXL, Lead BPXL không nhận lý do bỏ, Case ở mọi đường đọc; tuyến, việc, bình luận không có tên kỹ năng', async () => {
     const RIENG = 'Lý do riêng tư ZQX';
