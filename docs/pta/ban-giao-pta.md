@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_b69f95c5-7172-4282-9a88-722f81904d0a` (nén 18 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N522** · **Đợt 55** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N524** · **Đợt 56** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -14,7 +14,7 @@ Làm theo thứ tự:
 2. Đọc CLAUDE.md, docs/pta/trang-thai.md, docs/pta/ban-giao-pta.md, rồi F18 đến F25 và C23 trong docs/pta/so-tay.md.
 3. Xem git status, git log origin/main -5, gh pr list. Tệp và git khác nhau thì tin git.
 4. Cất phiên cũ (không còn gì đang chạy ở đó).
-5. Đang TẠM DỪNG theo lời tôi 27/12: báo tôi trong vài dòng đang ở đâu và các câu chờ tôi trả lời, rồi đợi. Tôi nhắn "làm tiếp" thì mới làm mục "Việc dở" trong ban-giao-pta.md, từ trên xuống.
+5. Làm tiếp mục "Việc dở" trong ban-giao-pta.md, từ trên xuống (N523).
 
 Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công.
 ```
@@ -26,7 +26,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 (Cập nhật 27/12 chiều. Chủ SP bảo cất mọi thứ và bàn giao phiên mới.)
 
 1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613), 42a-3 (#3615), 40c-1 và 42a-2 (#3616), 42b-1 (#3618), 40c-2 (#3619), 42b-2 (#3620).
-2. **Không có gì đang chạy. Chủ SP 27/12 bảo TẠM DỪNG** ("làm xong đợt này tạm dừng lại nhé"): không mở việc mới tới khi được bảo làm tiếp. Khi được bảo: theo bảng "Các lượt chạy" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`.
+2. **Hết tạm dừng 27/12 chiều (N523).** Thứ tự: dòng "LÀM TIẾP" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`. PR khó tự duyệt thì gửi ảnh cho chủ SP trước.
 3. **Giao việc:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, dùng trợ lý (Agent) trong worktree riêng; tối đa hai, ba cái cùng lúc, cả máy một lượt check. Phần chạy cloud ở account khác: đưa khối chữ trong chat (N514, N519). Đừng làm trùng phần đã đưa.
 4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
@@ -37,7 +37,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 Mười câu chờ đã trả lời hết (N517).
 
-Câu chờ (không chặn): các dòng "Hỏi chủ SP" ngày 27/12 ở `docs/pta/pta-da-quyet.md`. Hai câu nên hỏi trước: dọn 315 dòng thừa ở sổ nghĩa vụ (Phân tích) khỏi dữ liệu thật; HV hết SOS rồi SOS lại ghi "SOS lại" thay "Tiến bộ". Phiên cloud của PR 3584, 3593, 3594, 3597, 3602, 3603, 3608 nhờ chủ SP cất (PTA không cất được); phiên máy 39d, 41b đã cất 27/12.
+11 câu chờ đã trả lời (N522). Còn một câu: BPXL có xem được Case, PA, Ý thức không (chỉ xem). Phiên cloud của PR 3584, 3593, 3594, 3597, 3602, 3603, 3608 nhờ chủ SP cất.
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 

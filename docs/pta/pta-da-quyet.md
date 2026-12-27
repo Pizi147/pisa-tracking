@@ -61,8 +61,8 @@ Sửa SOS tự khép (#3452), không đổi hình:
 ## 27/12, Đợt 50b-1, 39d, 41b
 
 - HV chuyển lớp giữa khoá: bài cuối chưa điểm của lớp cũ để nguyên, như FOU trước nay.
-- Báo cáo PH của lớp có bài tự đặt: chỉ đợt cuối khoá. **Hỏi chủ SP** có cần đợt cho bài giữa không.
-- Ô Theo dõi trống ở Chấm, Báo cáo PH: ẩn với mọi vai như N495 ⑮. **Hỏi chủ SP**: Head có cần chỗ thêm người theo dõi đầu tiên không.
+- Báo cáo PH của lớp có bài tự đặt: chỉ đợt cuối khoá. **[Đã trả lời 27/12, N522] Hỏi chủ SP** có cần đợt cho bài giữa không.
+- Ô Theo dõi trống ở Chấm, Báo cáo PH: ẩn với mọi vai như N495 ⑮. **[Đã trả lời 27/12, N522] Hỏi chủ SP**: Head có cần chỗ thêm người theo dõi đầu tiên không.
 - GVCN đã tự bỏ theo dõi thì không nhận tin Họp vi phạm nữa.
 - CX, Lead TVV vẫn chọn bước SOS thay GVCN được (quyền có từ trước).
 - Điểm MT cũ vào muộn: giữ cách nay khi kỹ năng đó chưa từng có điểm ở MT cũ.
@@ -73,9 +73,9 @@ Sửa SOS tự khép (#3452), không đổi hình:
 
 ## 27/12, Đợt 41c, 50b-2, 40a-2
 
-- **Hỏi chủ SP:** chương trình mới tạo ở Quản trị, bài giữa trượt có tự mở Case không (nay chỉ FOU, BE, ELE).
-- **Hỏi chủ SP:** lớp đặt tên bài riêng vẫn thấy "Báo cáo PH Progress / Final", vì Admin gom nhiều lớp theo tên này. Có đổi theo tên bài của lớp không.
-- **Hỏi chủ SP:** người kiêm Head và CX: cột việc ở Hồ sơ Lớp hiện việc học thuật của GV, trang Công việc › Tất cả vẫn ẩn (luật CX 03/12). Có cho hiện cả ở Công việc không.
+- **[Đã trả lời 27/12, N522] Hỏi chủ SP:** chương trình mới tạo ở Quản trị, bài giữa trượt có tự mở Case không (nay chỉ FOU, BE, ELE).
+- **[Đã trả lời 27/12, N522] Hỏi chủ SP:** lớp đặt tên bài riêng vẫn thấy "Báo cáo PH Progress / Final", vì Admin gom nhiều lớp theo tên này. Có đổi theo tên bài của lớp không.
+- **[Đã trả lời 27/12, N522] Hỏi chủ SP:** người kiêm Head và CX: cột việc ở Hồ sơ Lớp hiện việc học thuật của GV, trang Công việc › Tất cả vẫn ẩn (luật CX 03/12). Có cho hiện cả ở Công việc không.
 - Sửa bài khi lớp đang chạy: lớp đã qua tuần của bài thì giữ tuần cũ, không nhận bài mới; đang chặn đảo thứ tự bài cũ và bỏ bài cuối; lớp đã có điểm bài đó thì giữ tên cũ.
 - Hai người cùng sửa một chương trình: người lưu sau phải tải lại, không đè.
 - HV đang Tạm dừng lúc thêm bài thì khi học lại không có bài đó, Head xếp tay, như đổi mốc lớp nay.
@@ -84,20 +84,20 @@ Sửa SOS tự khép (#3452), không đổi hình:
 
 ## 27/12, Đợt 53c, 39f, 42a-1
 
-- **Hỏi chủ SP:** Head đã bỏ KCK trong quyết định chuyển lớp, Admin có được đặt lại không (nay được). Khuyên chặn, vì Head quyết sau.
+- **[Đã trả lời 27/12, N522] Hỏi chủ SP:** Head đã bỏ KCK trong quyết định chuyển lớp, Admin có được đặt lại không (nay được). Khuyên chặn, vì Head quyết sau.
 - Xếp lịch hàng loạt mà có người sửa một HV ở giữa: từ chối cả lần Hoàn tác, nói tên HV đó.
 - GV bấm Rút thẻ Kết thúc PA thì phần GVCN nối vào thẻ cũng rút.
 - Tin "Vi phạm bị trả lại" giữ tên sự kiện, danh sách ghi "Sửa vi phạm".
 - Đổi bước SOS: không bỏ kỹ năng ở đây, chỉ bước phối hợp; Trao đổi với PH của TVV không bỏ được.
 - 42a-1: BPXL chỉ thấy "Đã bỏ", không thấy lý do.
 - 42a-1: tuyến mở lại mà đã hết bước thì ai sửa được việc chính cũng đóng lại được, không chỉ người vừa mở.
-- **Hỏi chủ SP:** BPXL mở danh sách phối hợp của HV vẫn thấy tên kỹ năng dưới kỳ vọng và Overall khi gọi thẳng (có từ trước, web không vẽ). Khuyên ẩn.
+- **[Đã trả lời 27/12, N522] Hỏi chủ SP:** BPXL mở danh sách phối hợp của HV vẫn thấy tên kỹ năng dưới kỳ vọng và Overall khi gọi thẳng (có từ trước, web không vẽ). Khuyên ẩn.
 - 42a-1, để sau: PA đang chờ Head duyệt Kết thúc mà GV bấm "Xác nhận, chạy tiếp" thì thẻ còn nguyên, Head duyệt sau vẫn dừng PA. Hướng: rút thẻ khi xác nhận, làm ở 42a-2.
 - 42a-1, để sau: tuyến cũ đã thay bằng MT mới mà còn Case mở thì Case đó không hiện ở tuyến mới (2 tuyến trên bản chép).
 - 41a (#3613): giữ GV Speaking xem lượt MT0 chi nhánh khác khi còn ô mình chấm; giữ theo phiếu với lộ trình FT đã kết thúc; giữ Case tạm.
-- **Hỏi chủ SP:** chấm bù Final khi HV đã học tiếp có vẫn sinh Case, bổ trợ, gọi PH không. Nay vẫn sinh theo luật cũ (24 lượt trên bản chép). Khuyên: HV đã có điểm bài sau thì chỉ ghi điểm.
+- **[Đã trả lời 27/12, N522] Hỏi chủ SP:** chấm bù Final khi HV đã học tiếp có vẫn sinh Case, bổ trợ, gọi PH không. Nay vẫn sinh theo luật cũ (24 lượt trên bản chép). Khuyên: HV đã có điểm bài sau thì chỉ ghi điểm.
 - 42a-3 (N520, N521): "Hoàn thành Case", "Kết thúc Case", "Kết luận" gom một tên "Chốt Case" (K6), cả hướng dẫn; chữ đã lưu trong nhật ký cũ giữ nguyên. Bước Kết quả bỏ nút "Ghi kết quả" mờ lúc chưa tới kỳ, còn "Nháp kỳ này" và "mở từ".
-- **Hỏi chủ SP:** "Dừng hẳn" khi nhận bàn giao Case có cần qua Head không. Khuyên giữ N140.
+- **[Đã trả lời 27/12, N522] Hỏi chủ SP:** "Dừng hẳn" khi nhận bàn giao Case có cần qua Head không. Khuyên giữ N140.
 - 40c-1: tên trang giữ "Danh sách học sinh" (N473, lời chủ SP) dù khung vẽ "Danh sách Học Viên"; BPXL, Admin giữ quyền cũ (không mở Đang SOS); GV chưa có lớp vào Công việc và Công việc đứng đầu thanh; ô Mọi lớp, TVV giữ kiểu gõ tìm.
 - 42a-2: tuyến SOS cũ từng bấm Hoàn thành khi còn bước chưa làm (54 tuyến trên bản chép) vẫn hiện hạn, vì bước đó chưa ai làm thật. Dòng vi phạm ở Đang theo dõi ghi bước đang ở, số đầu mục không tô màu hạn: theo khung v75, thay N358 và N349 ở riêng tab này.
 - 42a-2: Head duyệt xong lần xử lý mới có dòng cho TVV, GV bộ môn (như trước). Thẻ Kết thúc PA chỉ tự rút khi quy chế cùng loại với PA đang chạy.
@@ -105,10 +105,10 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - 40c-2: Lịch thi giữ nút Fast Track / Lớp thường và khoảng hai tháng; lưu xong khung Nhập KQ ở lại với "✓ Đã lưu · Hoàn tác" (K5); GVCN chỉ chọn bước tiếp cho HV đang học lớp mình, tự Hoàn tác trong 15 phút.
 - 40c-2, lỗi có từ trước đã sửa: Hoàn tác Kết thúc học không dời hạn PA nữa; hạn đã trễ từ trước lúc Kết thúc thì sau Hoàn tác vẫn trễ.
 - Việc để sau: BPXL gọi thẳng API Lịch thi vẫn nhận MT, điểm, Case (có từ trước, màn không vẽ): gộp vào câu hỏi BPXL đọc Overall ở trên.
-- **Hỏi chủ SP** (vì có dọn dữ liệu thật): Hoàn tác Lộ trình mới xoá MT nhưng sổ nghĩa vụ (nguồn đếm đúng hạn, trễ ở Phân tích) còn dòng của MT đã xoá: 315 dòng, 32 HV trên bản chép 25/12. Khuyên sửa mã và dọn các dòng thừa ở lần lên web kế, kèm so trước sau trên bản chép.
+- **[Đã trả lời 27/12, N522] Hỏi chủ SP** (vì có dọn dữ liệu thật): Hoàn tác Lộ trình mới xoá MT nhưng sổ nghĩa vụ (nguồn đếm đúng hạn, trễ ở Phân tích) còn dòng của MT đã xoá: 315 dòng, 32 HV trên bản chép 25/12. Khuyên sửa mã và dọn các dòng thừa ở lần lên web kế, kèm so trước sau trên bản chép.
 - 42b-2: dải Sắp chuyển hiện cả ở lớp thường; số cạnh tab là việc của người xem; Fast Track lọc "Việc của tôi" thay hai nhóm cũ.
 - Phép kiểm async gọi qua `check` nay báo hỏng ngay (sửa kèm 42b-2); N312 ③ hết hiệu lực vì đầu panel Trao đổi với PH không còn ghi tuần chung, dòng "Vào lớp" luôn hiện.
 - Việc để sau: Kết quả đầu ra lớp thường có nút Chốt, Nhận xét ngay từng dòng như khung · ô "Chọn TVV" trong dòng lớp · cách xem "Điểm test" ở lớp thường · GV lớp mới đọc bàn giao khi phiếu chưa xác nhận đủ (đổi quyền, hỏi chủ SP).
 - 42b-2 rà độc lập: MT còn thiếu điểm thì cột So với đợt trước ghi "Thiếu điểm", không ghi "Tiến bộ" (chấm thêm chỉ làm nặng lên); HV tạm dừng còn quyết định chuyển lớp thì dải ghi "Tạm dừng", không ai bị báo nợ.
-- **Hỏi chủ SP:** HV đã hết SOS rồi SOS lại thì cột So với đợt trước đang so với đợt SOS trước đó, nên có thể ra "Tiến bộ" (bản chép 25/12: 10 HV có MT không SOS xen giữa, 5 HV ra Tiến bộ hoặc Không tiến bộ). Khuyên ghi "SOS lại".
+- **[Đã trả lời 27/12, N522] Hỏi chủ SP:** HV đã hết SOS rồi SOS lại thì cột So với đợt trước đang so với đợt SOS trước đó, nên có thể ra "Tiến bộ" (bản chép 25/12: 10 HV có MT không SOS xen giữa, 5 HV ra Tiến bộ hoặc Không tiến bộ). Khuyên ghi "SOS lại".
 - [XM] 42b-2: đổi GV bộ môn sau khi ra quyết định chuyển lớp thì dải gọi tên GV mới, còn việc Bàn giao vẫn ở GV cũ. Xem khi làm tiếp 43b.
