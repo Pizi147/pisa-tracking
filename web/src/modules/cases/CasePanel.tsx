@@ -22,7 +22,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import {
-  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuMotDong, chuThat, tachMau, abBuoi, type Mau, type DongBai,
+  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, ttBuocPa, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuMotDong, chuThat, tachMau, abBuoi, type Mau, type DongBai,
   chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, demBuoi, moTaPa, tenKhac, dongPhuPa, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, paCuoiHoanThanh, outcomeLabelFor,
   kyGhiKetQua, moGhiKqTu, tenMon, thanSuaPa, toiKyGhi, tuanLich,
   type GiaTriPa, type TrangThai,
@@ -507,7 +507,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* N126 ㉑: Case chưa mô tả → ② "chờ" (vòng nét đứt, thân mờ, khoá) trừ khi việc đang làm là Kết quả PA / Mini Test (L12: không bị Mô tả chặn). */
   const paChoMoTa = khoaXn && dsPa.some(choMoTa);
   /* ② vòng nét đứt chỉ khi MỌI PA còn chờ xác nhận (chưa PA nào chạy); có PA chạy / không PA → như cũ. */
-  const ttPa = !canDong || (dsPa.length > 0 && !conCho && !themPa) ? 'xong' : ttCase === 'xong' || viecPa || dsPa.some((x) => !choMoTa(x)) ? 'dang' : 'cho';
+  const ttPa = ttBuocPa({ canDong, ds: dsPa, cho: conCho || !!themPa, dangLam: ttCase === 'xong' || !!viecPa });
   const soPa = dsPa.length - Number(!!paSos?.awaitingConfirmation);   // PA chờ nằm trong thẻ PA đang chạy, không đếm riêng
   const boFinalChay = dsPa.some((x) => x.kind === 'bo_tro_mien_phi' && (x.status === 'started' || x.status === 'planned'));   // N355 ③: PA này không chờ Xác nhận Case
   const paMuc = boTroXn ? (
@@ -554,7 +554,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     </div>
   );
 
-  const ttKq = !canDong ? 'xong' : !dsKq.length ? 'cho' : Object.values(form).some(laFormKq) ? 'dang' : ttPa !== 'xong' ? 'cho' : dsKq.some((x) => x.status === 'started' || x.status === 'planned') ? 'dang' : 'xong';
+  const ttKq = !dsKq.length ? 'cho' : !canDong ? 'xong' : Object.values(form).some(laFormKq) ? 'dang' : ttPa !== 'xong' ? 'cho' : dsKq.some((x) => x.status === 'started' || x.status === 'planned') ? 'dang' : 'xong';
   const kqMuc = (
     <div className="muc cs-buoc" data-tt={ttKq} data-ket-qua>
       <p className="muc-h">{t('Kết quả')}{!dsKq.length && <span className="muc-phu">{canDong ? t('sau khi có phương án') : t('Chưa có')}</span>}</p>
