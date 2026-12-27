@@ -74,6 +74,8 @@ export async function runPrDot42d1Tests(t: any) {
   const tdl: any = await import('../classes/tienDoLop.ts');
   const hs: any = await import('../students/baiTrenLop.ts');
   const { lichSu }: any = await import('../platform/lichSu.ts');
+  const xoaHV: any = await import('../students/xoaHocVien.ts');
+  const { khoiPhucRac }: any = await import('../platform/khoiPhucRac.ts');
   const { xoaNho, chayTrongRequest, soCauSql }: any = await import('../platform/nguCanhRequest.ts');
   const { demoToday }: any = await import('../demoConfig.ts');
   const { mondayOf }: any = await import('../platform/week.ts');
@@ -227,6 +229,27 @@ export async function runPrDot42d1Tests(t: any) {
     assert(mot === lo, `số câu theo số HV: ${mot} ≠ ${lo}`);
     assert(Math.max(mot, lo, de) <= TRAN_GHI_LO.ghiTienDoLop && ht <= TRAN_GHI_LO.hoanTacTienDoLop, `trần ${de} ${ht}`);
   }));
+
+  check('42d1-3f · khôi phục HV từ thùng rác: bài chung còn thì về bài chung; đã xoá, hoặc id nay là bài khác, thì thành bài riêng, vẫn khôi phục được', thu(() => {
+    for (const kieu of ['con', 'xoa', 'khac'] as const) {
+      sach();
+      const bai = baiMoi(), hv = ems[0];
+      ghi(GV, { viec: 'diem', bai, o: [{ hv, gt: 7 }] });
+      const rac = xoaHV.xoaHocVien(P.admin, hv).thungRacId;
+      if (kieu !== 'con') ghi(GV, { viec: 'xoa-bai', id: bai });
+      if (kieu === 'khac') conn.prepare(`INSERT INTO bai_chung (id, class_id, skill, tuan, ten, kieu, thang, ghi_luc) VALUES (?, ?, 'listening', ?, 'Bài khác', 'diem', 10, 'x')`).run(bai, LOP, tuan);
+      khoiPhucRac(P.admin, rac);
+      bang(dong().map((x) => [x.ten_bai, x.diem, x.bai_chung_id]), [['Section 4', 7, kieu === 'con' ? bai : null]], kieu);
+    }
+  }));
+
+  check('42d1-3g · hai GV ghi cùng lúc: ghi và Hoàn tác đọc bản đang có, so mốc TRONG giao dịch', () => {
+    const s = doc('server/src/classes/ghiTienDo.ts');
+    for (const ten of ['ghiLoTienDo', 'hoanTacLuotTienDo']) {
+      const than = s.slice(s.indexOf(`export function ${ten}(`)), moTx = than.indexOf('return tx(() => {');
+      assert(moTx > 0 && moTx < than.search(/cauBaiLop\(/), `${ten}: đọc trước khi mở giao dịch`);
+    }
+  });
 
   check('42d1-5a · web: bấm ô điểm chọn cả số ngay lúc nhấn (không setTimeout), xem tuần không gọi resolveWeek, ghi cả lớp một request (không gọi /bai-tren-lop theo HV), sau lưu không tải lại', () => {
     const luoi = doc('web/src/modules/classes/LuoiTienDo.tsx'), man = doc('web/src/modules/classes/TienDoLop.tsx'), loc = doc('web/src/ui/Filters.tsx');

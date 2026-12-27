@@ -4,6 +4,7 @@ import { ghiNhatKy } from './audit.ts';
 import { xoaTepSauGiaoDich } from './attachments.ts';
 import { LOAI_CUA_BANG } from '../worklist/giaoViec.ts';
 import { dienKy4TuanBanChup } from '../migrate/prDot35Pa4Tuan.ts';
+import { kieuBai } from '../../../shared/domain/index.ts';
 
 /**
  * THÙNG RÁC (Q-RL2, chủ SP 29/10 N24 ② — "không khoá cứng": Hoàn tác ngắn + khôi phục được + lịch sử).
@@ -250,6 +251,11 @@ function traLai(conn: any, ban: Ban[]): Map<string, Map<unknown, unknown>> {
       const { dong, cho } = doiDong(b.bang, d);
       /* Rà #2939 ⑩-8: HV khôi phục không mang hẹn Quay lại học cũ (tuần đã qua → lượt hẹn chạy ngay) — mở Quay lại học để hẹn lại. */
       if (b.bang === 'students' && dong.hen_quay_lai_tuan != null) { dong.hen_quay_lai_tuan = null; dong.hen_quay_lai = null; }
+      /* Đợt 42d-1: bài chung đã xoá, đổi tên hoặc đổi cách chấm (hay id nay là bài khác) trong lúc HV ở thùng rác → dòng về thành bài riêng của HV, không chặn khôi phục. */
+      if (b.bang === 'bai_tren_lop' && dong.bai_chung_id != null) {
+        const c = conn.prepare('SELECT kieu, thang FROM bai_chung WHERE id = ? AND class_id = ? AND skill = ? AND tuan = ? AND ten IS ?').get(dong.bai_chung_id, dong.class_id, dong.skill, dong.tuan, dong.ten_bai);
+        if (!c || c.kieu !== kieuBai(dong as any) || (c.kieu === 'diem' && c.thang !== dong.thang)) dong.bai_chung_id = null;
+      }
       if (b.k === 'xoa') {
         const pk = pkCua(conn, b.bang);
         if (pk && idConDung(conn, b.bang, pk, dong[pk])) delete dong[pk];   // id cũ đã có dòng mới → id mới

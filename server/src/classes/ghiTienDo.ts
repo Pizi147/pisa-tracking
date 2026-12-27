@@ -91,109 +91,110 @@ function docO(o: unknown, classId: number): { hv: number; moc?: string | null; [
 /** POST /classes/:id/tien-do/ghi { skill, tuan, viec, … } — xem kế hoạch 42d Việc 3. Trả lượt, HV đã ghi, HV bị bỏ vì người khác vừa sửa, và bản mới của kỹ năng × tuần đó. */
 export function ghiLoTienDo(p: Principal, classId: number, body: Record<string, unknown>) {
   const ct = cua(p, classId, body.skill, body.tuan);
-  const tho = cauBaiLop(classId, [ct.tuan], ct.skill), ds = tho.map((r) => chi<Dong>(r, COT)), dsBc = cauBaiChung(classId, ct.tuan, ct.skill).map((r) => chi<BaiChung>(r, COT_BC));
-  const luc = nowIso(), sua = { sua_boi: p.userId, sua_luc: luc };
-  const dongMoi = (hv: number, them: Partial<Dong>): Dong => ({
-    id: null, student_id: hv, class_id: classId, skill: ct.skill, ten_bai: null, diem: null, thang: null, band: null, tuan: ct.tuan, nhan_xet: null,
-    ghi_boi: p.userId, ghi_luc: luc, sua_boi: null, sua_luc: null, bai_chung_id: null, khong_lam: 0, ...them,
-  });
-  const boDong = (d: Dong) => { const m = boBai(d); return m && { ...m, ...sua }; };
-  const doi: Doi[] = [], bo: { hv: number; nguoi: string | null; luc: string | null; toi: boolean }[] = [];
-  let bc: DoiBc | null = null;
-  const lech = (hv: number, cu: Dong[]) => {
-    const l = mocO(cu.map((d) => ({ ghiLuc: d.ghi_luc, suaLuc: d.sua_luc }))), r = tho.find((x) => cu.some((d) => d.id === x.id) && moc(x) === l);
-    bo.push({ hv, nguoi: r ? r.sua_ten ?? r.ghi_ten : null, luc: l, toi: !!r && (r.sua_boi ?? r.ghi_boi) === p.userId });
-  };
-  const timBc = (id: unknown) => {
-    const b = dsBc.find((x) => x.id === toInt(id));
-    if (!b) throw loi(409, 'Bài này vừa bị xoá.', undefined, { matBai: true, ...traLai(ct) });
-    return b;
-  };
-  const timRieng = (id: unknown, mocGui: unknown) => {
-    const r = ds.find((x) => x.id === toInt(id) && x.bai_chung_id === null);
-    if (!r) throw loi(409, 'Bài này vừa bị xoá.', undefined, { matBai: true, ...traLai(ct) });
-    if (mocGui !== undefined && mocGui !== moc(r)) lech(r.student_id, [r]);
-    return r;
-  };
-
-  switch (body.viec) {
-    case 'diem': {
-      const o = docO(body.o, classId), b = body.bai !== undefined ? timBc(body.bai) : null;
-      const r = b ? null : timRieng(body.dong, undefined);
-      if (r && (o.length !== 1 || o[0].hv !== r.student_id)) throw badRequest('Danh sách học viên không hợp lệ.');
-      const kieu = b ? b.kieu : kieuBai(r!), thang = b ? b.thang : r!.thang;
-      /* Bài vừa đổi thang ở máy khác: số GV gõ theo thang cũ không được ghi vào thang mới. */
-      if (b && ((body.kieu !== undefined && body.kieu !== kieu) || (body.thang !== undefined && (body.thang ?? null) !== thang))) throw loi(409, 'Bài vừa đổi cách chấm. Xem lại rồi gõ lại.', undefined, { matBai: true, ...traLai(ct) });
-      for (const x of o) {
-        const gt = kiemGt(x.gt, kieu, thang), cu = r ?? ds.find((d) => d.bai_chung_id === b!.id && d.student_id === x.hv) ?? null;
-        if (gtCua(cu, kieu) === gt) continue;
-        if (x.moc !== undefined && (x.moc ?? null) !== moc(cu)) { lech(x.hv, cu ? [cu] : []); continue; }
-        if (gt === null && b) doi.push({ truoc: cu, sau: boDong(cu!) });
-        else doi.push({ truoc: cu, sau: cu ? { ...cu, ...ketQua(kieu, thang, gt), ...sua } : dongMoi(x.hv, { ten_bai: b!.ten, bai_chung_id: b!.id, ...ketQua(kieu, thang, gt) }) });
-      }
-      break;
-    }
-    case 'nhan-xet': {
-      for (const x of docO(body.o, classId)) {
-        const co = ds.filter((d) => d.student_id === x.hv && d.nhan_xet), cu = gopNhanXet(co.map((d) => ({ nhanXet: d.nhan_xet })));
-        const chu = chuTuDo(x.chu ?? null, 'Nhận xét', BAI_LOP_NHAN_XET_TOI_DA, cu);
-        if ((chu ?? '') === cu) continue;
-        if (x.moc !== undefined && (x.moc ?? null) !== mocO(co.map((d) => ({ ghiLuc: d.ghi_luc, suaLuc: d.sua_luc })))) { lech(x.hv, co); continue; }
-        if (!co.length) { doi.push({ truoc: null, sau: dongMoi(x.hv, { nhan_xet: chu }) }); continue; }
-        /* Ô cũ có nhiều nhận xét: chữ mới gộp vào dòng đầu, dòng kia để trống (dòng chỉ có nhận xét thì xoá). */
-        co.forEach((d, i) => { const m = i ? null : chu, coBai = d.ten_bai !== null || d.diem !== null || d.band !== null; doi.push({ truoc: d, sau: m || coBai ? { ...d, nhan_xet: m, ...sua } : null }); });
-      }
-      break;
-    }
-    case 'bai': {
-      const x = docBai(body.ten, body.kieu, body.thang);
-      if (body.dong !== undefined) {
-        const r = timRieng(body.dong, body.moc);
-        if (bo.length) break;
-        const m = { ...r, ten_bai: x.ten, ...ketQua(x.kieu, x.thang, x.kieu === 'khong' ? true : kiemGt(body.gt, x.kieu, x.thang)) };
-        if (!nhuNhau(m, r)) doi.push({ truoc: r, sau: { ...m, ...sua } });
-      } else if (body.id !== undefined) {
-        const b = timBc(body.id), cuaB = ds.filter((d) => d.bai_chung_id === b.id);
-        if (body.moc !== undefined && body.moc !== moc(b)) throw loi(409, 'Bài vừa đổi cách chấm. Xem lại rồi gõ lại.', undefined, { matBai: true, ...traLai(ct) });
-        if (b.ten === x.ten && b.kieu === x.kieu && b.thang === x.thang) break;
-        const qua = x.kieu === 'diem' && b.kieu === 'diem' ? cuaB.filter((d) => d.diem !== null && d.diem > x.thang!).length : 0;
-        if (qua) throw loi(400, '{n} HV có điểm trên {thang}', { n: qua, thang: x.thang! });
-        bc = { truoc: b, sau: { ...b, ...x, ...sua } };
-        /* Đổi cách chấm: điểm cũ không quy sang được → bỏ (giữ "không làm" và nhận xét), Hoàn tác trả lại hết. */
-        for (const d of cuaB) {
-          const giu = b.kieu === x.kieu ? gtCua(d, b.kieu) : d.khong_lam && x.kieu !== 'khong' ? '-' as const : null;
-          const m = giu === null ? boBai(d) : { ...d, ten_bai: x.ten, ...ketQua(x.kieu, x.thang, giu) };
-          doi.push({ truoc: d, sau: m && { ...m, ...sua } });
-        }
-      } else if (body.hv !== undefined) {
-        const o = docO(Array.isArray(body.hv) ? body.hv.map((hv) => ({ hv })) : null, classId);
-        if (body.gt !== undefined && body.gt !== null && o.length !== 1) throw badRequest('Danh sách học viên không hợp lệ.');
-        for (const { hv } of o) doi.push({ truoc: null, sau: dongMoi(hv, { ten_bai: x.ten, ...ketQua(x.kieu, x.thang, x.kieu === 'khong' ? true : kiemGt(body.gt, x.kieu, x.thang)) }) });
-      } else bc = { truoc: null, sau: { id: null, class_id: classId, skill: ct.skill, tuan: ct.tuan, ...x, ghi_boi: p.userId, ghi_luc: luc, sua_boi: null, sua_luc: null } };
-      break;
-    }
-    case 'xoa-bai': {
-      const b = timBc(body.id);
-      bc = { truoc: b, sau: null };
-      for (const d of ds) if (d.bai_chung_id === b.id) doi.push({ truoc: d, sau: boDong(d) });
-      break;
-    }
-    case 'xoa-rieng': {
-      const r = timRieng(body.dong, body.moc);
-      if (!bo.length) doi.push({ truoc: r, sau: boDong(r) });
-      break;
-    }
-    default: throw badRequest('Việc không hợp lệ.');
-  }
-
-  if (!doi.length && !bc) {
-    if (bo.length === 1 && (!Array.isArray(body.o) || body.o.length === 1)) {
-      const x = bo[0], gio = gioVnHm(x.luc), bao = !x.luc ? '{nguoi} vừa xoá' : x.toi ? 'Bạn vừa sửa lúc {luc}' : '{nguoi} vừa sửa lúc {luc}';
-      throw loi(409, bao, { nguoi: x.nguoi ?? 'Người khác', luc: gio }, { xungDot: true, nguoi: x.nguoi, luc: x.luc, o: tho.filter((r) => r.student_id === x.hv).map((r) => traBaiLop(r, true)), ...traLai(ct) });
-    }
-    return { luot: null, ghi: [] as number[], bo, ...traLai(ct) };
-  }
+  /* Đọc và so mốc TRONG giao dịch (BEGIN IMMEDIATE): hai GV ghi cùng lúc thì lượt sau thấy bản của lượt trước. */
   return tx(() => {
+    const tho = cauBaiLop(classId, [ct.tuan], ct.skill), ds = tho.map((r) => chi<Dong>(r, COT)), dsBc = cauBaiChung(classId, ct.tuan, ct.skill).map((r) => chi<BaiChung>(r, COT_BC));
+    const luc = nowIso(), sua = { sua_boi: p.userId, sua_luc: luc };
+    const dongMoi = (hv: number, them: Partial<Dong>): Dong => ({
+      id: null, student_id: hv, class_id: classId, skill: ct.skill, ten_bai: null, diem: null, thang: null, band: null, tuan: ct.tuan, nhan_xet: null,
+      ghi_boi: p.userId, ghi_luc: luc, sua_boi: null, sua_luc: null, bai_chung_id: null, khong_lam: 0, ...them,
+    });
+    const boDong = (d: Dong) => { const m = boBai(d); return m && { ...m, ...sua }; };
+    const doi: Doi[] = [], bo: { hv: number; nguoi: string | null; luc: string | null; toi: boolean }[] = [];
+    let bc: DoiBc | null = null;
+    const lech = (hv: number, cu: Dong[]) => {
+      const l = mocO(cu.map((d) => ({ ghiLuc: d.ghi_luc, suaLuc: d.sua_luc }))), r = tho.find((x) => cu.some((d) => d.id === x.id) && moc(x) === l);
+      bo.push({ hv, nguoi: r ? r.sua_ten ?? r.ghi_ten : null, luc: l, toi: !!r && (r.sua_boi ?? r.ghi_boi) === p.userId });
+    };
+    const timBc = (id: unknown) => {
+      const b = dsBc.find((x) => x.id === toInt(id));
+      if (!b) throw loi(409, 'Bài này vừa bị xoá.', undefined, { matBai: true, ...traLai(ct) });
+      return b;
+    };
+    const timRieng = (id: unknown, mocGui: unknown) => {
+      const r = ds.find((x) => x.id === toInt(id) && x.bai_chung_id === null);
+      if (!r) throw loi(409, 'Bài này vừa bị xoá.', undefined, { matBai: true, ...traLai(ct) });
+      if (mocGui !== undefined && mocGui !== moc(r)) lech(r.student_id, [r]);
+      return r;
+    };
+
+    switch (body.viec) {
+      case 'diem': {
+        const o = docO(body.o, classId), b = body.bai !== undefined ? timBc(body.bai) : null;
+        const r = b ? null : timRieng(body.dong, undefined);
+        if (r && (o.length !== 1 || o[0].hv !== r.student_id)) throw badRequest('Danh sách học viên không hợp lệ.');
+        const kieu = b ? b.kieu : kieuBai(r!), thang = b ? b.thang : r!.thang;
+        /* Bài vừa đổi thang ở máy khác: số GV gõ theo thang cũ không được ghi vào thang mới. */
+        if (b && ((body.kieu !== undefined && body.kieu !== kieu) || (body.thang !== undefined && (body.thang ?? null) !== thang))) throw loi(409, 'Bài vừa đổi cách chấm. Xem lại rồi gõ lại.', undefined, { matBai: true, ...traLai(ct) });
+        for (const x of o) {
+          const gt = kiemGt(x.gt, kieu, thang), cu = r ?? ds.find((d) => d.bai_chung_id === b!.id && d.student_id === x.hv) ?? null;
+          if (gtCua(cu, kieu) === gt) continue;
+          if (x.moc !== undefined && (x.moc ?? null) !== moc(cu)) { lech(x.hv, cu ? [cu] : []); continue; }
+          if (gt === null && b) doi.push({ truoc: cu, sau: boDong(cu!) });
+          else doi.push({ truoc: cu, sau: cu ? { ...cu, ...ketQua(kieu, thang, gt), ...sua } : dongMoi(x.hv, { ten_bai: b!.ten, bai_chung_id: b!.id, ...ketQua(kieu, thang, gt) }) });
+        }
+        break;
+      }
+      case 'nhan-xet': {
+        for (const x of docO(body.o, classId)) {
+          const co = ds.filter((d) => d.student_id === x.hv && d.nhan_xet), cu = gopNhanXet(co.map((d) => ({ nhanXet: d.nhan_xet })));
+          const chu = chuTuDo(x.chu ?? null, 'Nhận xét', BAI_LOP_NHAN_XET_TOI_DA, cu);
+          if ((chu ?? '') === cu) continue;
+          if (x.moc !== undefined && (x.moc ?? null) !== mocO(co.map((d) => ({ ghiLuc: d.ghi_luc, suaLuc: d.sua_luc })))) { lech(x.hv, co); continue; }
+          if (!co.length) { doi.push({ truoc: null, sau: dongMoi(x.hv, { nhan_xet: chu }) }); continue; }
+          /* Ô cũ có nhiều nhận xét: chữ mới gộp vào dòng đầu, dòng kia để trống (dòng chỉ có nhận xét thì xoá). */
+          co.forEach((d, i) => { const m = i ? null : chu, coBai = d.ten_bai !== null || d.diem !== null || d.band !== null; doi.push({ truoc: d, sau: m || coBai ? { ...d, nhan_xet: m, ...sua } : null }); });
+        }
+        break;
+      }
+      case 'bai': {
+        const x = docBai(body.ten, body.kieu, body.thang);
+        if (body.dong !== undefined) {
+          const r = timRieng(body.dong, body.moc);
+          if (bo.length) break;
+          const m = { ...r, ten_bai: x.ten, ...ketQua(x.kieu, x.thang, x.kieu === 'khong' ? true : kiemGt(body.gt, x.kieu, x.thang)) };
+          if (!nhuNhau(m, r)) doi.push({ truoc: r, sau: { ...m, ...sua } });
+        } else if (body.id !== undefined) {
+          const b = timBc(body.id), cuaB = ds.filter((d) => d.bai_chung_id === b.id);
+          if (body.moc !== undefined && body.moc !== moc(b)) throw loi(409, 'Bài vừa đổi cách chấm. Xem lại rồi gõ lại.', undefined, { matBai: true, ...traLai(ct) });
+          if (b.ten === x.ten && b.kieu === x.kieu && b.thang === x.thang) break;
+          const qua = x.kieu === 'diem' && b.kieu === 'diem' ? cuaB.filter((d) => d.diem !== null && d.diem > x.thang!).length : 0;
+          if (qua) throw loi(400, '{n} HV có điểm trên {thang}', { n: qua, thang: x.thang! });
+          bc = { truoc: b, sau: { ...b, ...x, ...sua } };
+          /* Đổi cách chấm: điểm cũ không quy sang được → bỏ (giữ "không làm" và nhận xét), Hoàn tác trả lại hết. */
+          for (const d of cuaB) {
+            const giu = b.kieu === x.kieu ? gtCua(d, b.kieu) : d.khong_lam && x.kieu !== 'khong' ? '-' as const : null;
+            const m = giu === null ? boBai(d) : { ...d, ten_bai: x.ten, ...ketQua(x.kieu, x.thang, giu) };
+            doi.push({ truoc: d, sau: m && { ...m, ...sua } });
+          }
+        } else if (body.hv !== undefined) {
+          const o = docO(Array.isArray(body.hv) ? body.hv.map((hv) => ({ hv })) : null, classId);
+          if (body.gt !== undefined && body.gt !== null && o.length !== 1) throw badRequest('Danh sách học viên không hợp lệ.');
+          for (const { hv } of o) doi.push({ truoc: null, sau: dongMoi(hv, { ten_bai: x.ten, ...ketQua(x.kieu, x.thang, x.kieu === 'khong' ? true : kiemGt(body.gt, x.kieu, x.thang)) }) });
+        } else bc = { truoc: null, sau: { id: null, class_id: classId, skill: ct.skill, tuan: ct.tuan, ...x, ghi_boi: p.userId, ghi_luc: luc, sua_boi: null, sua_luc: null } };
+        break;
+      }
+      case 'xoa-bai': {
+        const b = timBc(body.id);
+        bc = { truoc: b, sau: null };
+        for (const d of ds) if (d.bai_chung_id === b.id) doi.push({ truoc: d, sau: boDong(d) });
+        break;
+      }
+      case 'xoa-rieng': {
+        const r = timRieng(body.dong, body.moc);
+        if (!bo.length) doi.push({ truoc: r, sau: boDong(r) });
+        break;
+      }
+      default: throw badRequest('Việc không hợp lệ.');
+    }
+
+    if (!doi.length && !bc) {
+      if (bo.length === 1 && (!Array.isArray(body.o) || body.o.length === 1)) {
+        const x = bo[0], gio = gioVnHm(x.luc), bao = !x.luc ? '{nguoi} vừa xoá' : x.toi ? 'Bạn vừa sửa lúc {luc}' : '{nguoi} vừa sửa lúc {luc}';
+        throw loi(409, bao, { nguoi: x.nguoi ?? 'Người khác', luc: gio }, { xungDot: true, nguoi: x.nguoi, luc: x.luc, o: tho.filter((r) => r.student_id === x.hv).map((r) => traBaiLop(r, true)), ...traLai(ct) });
+      }
+      return { luot: null, ghi: [] as number[], bo, ...traLai(ct) };
+    }
     const { baiChung } = apDung(doi, bc);
     const sau = cauBaiLop(classId, [ct.tuan], ct.skill), daXoa = new Set(doi.flatMap((d) => (d.truoc && !d.sau ? [d.truoc.id] : [])));
     /* Dòng vừa thêm chưa có id trong `doi`: mỗi HV thêm nhiều nhất một dòng mỗi lô. Id của dòng vừa xoá có thể được dùng lại ngay cho dòng thêm. */
@@ -217,22 +218,22 @@ export function hoanTacLuotTienDo(p: Principal, classId: number, body: Record<st
   const truoc = JSON.parse(a.before_json) as { ds: (Dong | null)[]; bc: BaiChung | null }, sau = JSON.parse(a.after_json) as { skill: string; tuan: string; ds: (Dong | null)[]; bc: BaiChung | null };
   const ct = cua(p, classId, sau.skill, sau.tuan);
   if (a.actor_user_id !== p.userId) throw loi(403, 'Chỉ người vừa ghi mới hoàn tác được.');
-  const nay = cauBaiLop(classId, [ct.tuan], ct.skill).map((r) => chi<Dong>(r, COT)), bcNay = cauBaiChung(classId, ct.tuan, ct.skill).map((r) => chi<BaiChung>(r, COT_BC));
-  const theoId = new Map(nay.map((d) => [d.id, d])), cuaLuot = new Set(sau.ds.flatMap((d) => (d ? [d.id] : [])));
-  const doiSau = truoc.ds.some((t) => {
-    /* Bài chung của dòng sắp trả lại phải còn và chưa đổi tên, thang (trừ khi chính lượt này đổi / xoá bài). */
-    if (!t || t.bai_chung_id === null || truoc.bc) return false;
-    const b = bcNay.find((x) => x.id === t.bai_chung_id);
-    return !b || b.ten !== t.ten_bai || b.kieu !== kieuBai(t) || (b.kieu === 'diem' && b.thang !== t.thang);
-  }) || sau.ds.some((d, i) => {
-    if (d) return !nhuNhau(theoId.get(d.id), d);
-    /* Lượt đã xoá dòng này: nay ô đó có dòng mới (điểm cùng bài, hoặc nhận xét) là đã có người ghi tiếp. */
-    const t = truoc.ds[i]!;
-    return nay.some((x) => x.student_id === t.student_id && !cuaLuot.has(x.id) && ((t.bai_chung_id !== null && x.bai_chung_id === t.bai_chung_id) || (!!t.nhan_xet && !!x.nhan_xet)));
-  }) || (!!sau.bc && !nhuNhau(bcNay.find((b) => b.id === sau.bc!.id), sau.bc)) || (!!(sau.bc ?? truoc.bc) && nay.some((x) => x.bai_chung_id === (sau.bc ?? truoc.bc)!.id && !cuaLuot.has(x.id)))
-    || (!sau.bc && !!truoc.bc && bcNay.some((b) => b.id === truoc.bc!.id && nhuNhau(b, truoc.bc)));
-  if (doiSau) throw loi(409, 'Có ô đã đổi sau lần ghi này nên không hoàn tác.', undefined, { xungDot: true, ...traLai(ct) });
   return tx(() => {
+    const nay = cauBaiLop(classId, [ct.tuan], ct.skill).map((r) => chi<Dong>(r, COT)), bcNay = cauBaiChung(classId, ct.tuan, ct.skill).map((r) => chi<BaiChung>(r, COT_BC));
+    const theoId = new Map(nay.map((d) => [d.id, d])), cuaLuot = new Set(sau.ds.flatMap((d) => (d ? [d.id] : [])));
+    const doiSau = truoc.ds.some((t) => {
+      /* Bài chung của dòng sắp trả lại phải còn và chưa đổi tên, thang (trừ khi chính lượt này đổi / xoá bài). */
+      if (!t || t.bai_chung_id === null || truoc.bc) return false;
+      const b = bcNay.find((x) => x.id === t.bai_chung_id);
+      return !b || b.ten !== t.ten_bai || b.kieu !== kieuBai(t) || (b.kieu === 'diem' && b.thang !== t.thang);
+    }) || sau.ds.some((d, i) => {
+      if (d) return !nhuNhau(theoId.get(d.id), d);
+      /* Lượt đã xoá dòng này: nay ô đó có dòng mới (điểm cùng bài, hoặc nhận xét) là đã có người ghi tiếp. */
+      const t = truoc.ds[i]!;
+      return nay.some((x) => x.student_id === t.student_id && !cuaLuot.has(x.id) && ((t.bai_chung_id !== null && x.bai_chung_id === t.bai_chung_id) || (!!t.nhan_xet && !!x.nhan_xet)));
+    }) || (!!sau.bc && !nhuNhau(bcNay.find((b) => b.id === sau.bc!.id), sau.bc)) || (!!(sau.bc ?? truoc.bc) && nay.some((x) => x.bai_chung_id === (sau.bc ?? truoc.bc)!.id && !cuaLuot.has(x.id)))
+      || (!sau.bc && !!truoc.bc && bcNay.some((b) => b.id === truoc.bc!.id && nhuNhau(b, truoc.bc)));
+    if (doiSau) throw loi(409, 'Có ô đã đổi sau lần ghi này nên không hoàn tác.', undefined, { xungDot: true, ...traLai(ct) });
     const doi: Doi[] = sau.ds.map((d, i) => ({ truoc: d, sau: truoc.ds[i] }));
     apDung(doi, sau.bc || truoc.bc ? { truoc: sau.bc, sau: truoc.bc } : null);
     nhatKyHv(ct, doi);

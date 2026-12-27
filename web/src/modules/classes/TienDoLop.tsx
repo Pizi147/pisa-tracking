@@ -75,7 +75,7 @@ export function TienDoLop({ classId, ct, tuan, onTuan, cachXem, daKetThuc = fals
     const than = tao(kho.current.get(`${w}:${skill}`) ?? { bai: [], baiChung: [] });
     return than && gui(skill, 'ghi', { skill, tuan: w, ...than });
   });
-  const hoanTac = (skill: string) => (luot: number[]) => xepHang(async () => { for (const l of [...luot].reverse()) await gui(skill, 'hoan-tac', { luot: l }); });
+  const hoanTac = (skill: string) => (luot: number[]) => xepHang(async () => { while (luot.length) { await gui(skill, 'hoan-tac', { luot: luot.at(-1) }); luot.pop(); } });   // lượt đã lui thì bỏ khỏi danh sách: rớt mạng giữa chừng, bấm lại là lui tiếp
 
   const tenHv = (em: Em) => (em.xemHoSo === false ? <span className="ten-hv font-semibold">{em.fullName}</span>
     : <Link className="ten-hv ten-ho-so" to={duongHoSoHocVien(em.id)} state={{ ds: ngCanh }}>{em.fullName}</Link>);

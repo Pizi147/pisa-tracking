@@ -140,7 +140,7 @@ function OLam({ em, b, da, ghi }: { em: Em; b: BaiChung; da: boolean; ghi: (v: b
   );
 }
 
-type VuaGhi = { o: string; luot: number[]; n: number; con: number; de?: () => void; loi?: string; lai?: () => void };
+type VuaGhi = { o: string; luot: number[]; n: number; con: number; de?: () => void; loi?: string; lai?: () => void; /** Chữ sẽ mất, để báo khi ô ghi chung bị gỡ. */ mat?: string };
 /** Ngay dưới ô ghi chung: "✓ 21 HV · Hoàn tác" và "Ghi đè 10 HV". */
 function BaoChung({ v, hoanTac }: { v: VuaGhi | null; hoanTac: () => void }) {
   return (
@@ -154,7 +154,7 @@ function BaoChung({ v, hoanTac }: { v: VuaGhi | null; hoanTac: () => void }) {
 }
 
 /** Ô điểm của hàng Cả lớp / n HV: Enter ghi xong vẫn đứng đó, số ở lại trong ô. */
-function OChung({ b, ghi, children }: { b: BaiChung; ghi: (gt: Gt) => void; children: ReactNode }) {
+function OChung({ b, ghi, goLai, children }: { b: BaiChung; ghi: (gt: Gt) => void; goLai: () => void; children: ReactNode }) {
   const [chu, setChu] = useState(''), [sai, setSai] = useState<string | null>(null);
   const da = useRef('');
   const nop = () => {
@@ -169,9 +169,9 @@ function OChung({ b, ghi, children }: { b: BaiChung; ghi: (gt: Gt) => void; chil
       {b.kieu === 'khong' ? <input type="checkbox" checked={false} aria-label={t('Ghi chung {bai}', { bai: b.ten })} onChange={() => ghi(true)} /> : (
         <label className="btd-chung">
           <input {...oSo} data-d="" value={chu} placeholder={b.kieu === 'band' ? 'Band' : undefined} aria-label={t('Ghi chung {bai}', { bai: b.ten })} aria-invalid={!!sai || undefined}
-            onChange={(e) => { da.current = ''; setSai(null); setChu(e.target.value); }} onBlur={nop}
+            onChange={(e) => { da.current = ''; goLai(); setSai(null); setChu(e.target.value); }} onBlur={nop}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') { e.preventDefault(); setSai(null); setChu(''); }
+              if (e.key === 'Escape') { e.preventDefault(); da.current = ''; goLai(); setSai(null); setChu(''); }
               if (e.key === 'Enter' && !dangGhepChu(e)) { e.preventDefault(); nop(); e.currentTarget.select(); }
             }} />
           {b.kieu === 'diem' && <i aria-hidden>/{so(b.thang!)}</i>}
@@ -183,14 +183,14 @@ function OChung({ b, ghi, children }: { b: BaiChung; ghi: (gt: Gt) => void; chil
   );
 }
 
-function ONxChung({ ghi, children }: { ghi: (chu: string) => void; children: ReactNode }) {
+function ONxChung({ ghi, goLai, children }: { ghi: (chu: string) => void; goLai: () => void; children: ReactNode }) {
   const [chu, setChu] = useState('');
   const da = useRef('');
   const nop = () => { const v = chu.trim(); if (v && v !== da.current) { da.current = v; ghi(v); } };
   return (
     <div>
       <textarea rows={1} data-nx="" maxLength={BAI_LOP_NHAN_XET_TOI_DA} value={chu} placeholder={t('Nhận xét chung')} aria-label={t('Nhận xét chung')}
-        onChange={(e) => { da.current = ''; setChu(e.target.value); }} onBlur={nop}
+        onChange={(e) => { da.current = ''; goLai(); setChu(e.target.value); }} onBlur={nop}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !dangGhepChu(e)) { e.preventDefault(); nop(); } }} />
       {children}
     </div>
@@ -269,6 +269,7 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
   const s = cot.ghiDuoc;
   const [tich, setTich] = useState<ReadonlySet<number>>(new Set());
   const [vua, setVua] = useState<VuaGhi | null>(null);
+  const [hong, setHong] = useState<Record<string, VuaGhi>>({});   // ghi chung lưu hỏng, theo ô: còn đó tới khi lưu được hoặc gõ lại
   const [lamMoi, setLamMoi] = useState(0);   // Hoàn tác chung: xoá số trong ô ghi chung
   const [bao, setBao] = useState<ReadonlyMap<string, Bao>>(new Map());
   const [hop, setHop] = useState<Hop | null>(null);
@@ -276,7 +277,14 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
   const khung = useRef<HTMLDivElement>(null);
   const baiVuaThem = useRef<number | null>(null);
   const datBao: DatBao = (k, x) => setBao((m) => { if (!x && !m.has(k)) return m; const n = new Map(m); if (x) n.set(k, x); else n.delete(k); return n; });
-  useChanRoiNhap(bao.size > 0, t('Còn {n} ô chưa lưu, rời đi sẽ mất.', { n: bao.size }), conTrong);
+  const nHong = Object.keys(hong).filter((o) => o === 'nx' || baiChung.some((b) => o === `d${b.id}`)).length, chuaLuu = bao.size + nHong;
+  useChanRoiNhap(chuaLuu > 0, t('Còn {n} ô chưa lưu, rời đi sẽ mất.', { n: chuaLuu }), conTrong);
+  const song = useRef(true);
+  useEffect(() => { song.current = true; return () => { song.current = false; }; }, []);
+  const baoMat = (chu: string) => toast.push('error', chu, { ms: 15_000 });
+  const boHong = (o: string) => setHong((h) => { if (!h[o]) return h; const { [o]: _, ...con } = h; return con; });
+  /** Hàng ghi chung sắp vẽ lại (đổi HV đã tích, Hoàn tác): chữ lưu hỏng trong ô mất theo nên nói ra. */
+  const donHong = () => { if (nHong) { Object.values(hong).forEach((x) => baoMat(x.mat!)); setHong({}); } };
   useEffect(() => {
     if (baiVuaThem.current === null) return;
     const o = khung.current?.querySelector<HTMLElement>(`tr.lop [data-bai="${baiVuaThem.current}"] input`);
@@ -287,7 +295,7 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
   const kho: Kho = { bai, baiChung };
   const rieng = (hv: number) => bai.filter((d) => d.studentId === hv && d.baiChungId === null && coBai(d));
   const loiChung = (e: any) => toast.push('error', e?.message ?? t('Không lưu được'));
-  const lui = (luot: number[]) => { hoanTac(luot).then(() => setVua(null), (e) => { loiChung(e); if (e?.status === 409) setVua(null); }); };
+  const lui = (luot: number[]) => { const bo = () => setVua((v) => (v?.luot === luot ? null : v)); hoanTac(luot).then(bo, (e) => { loiChung(e); if (e?.status === 409) bo(); }); };
 
   /**
    * Ghi MỘT ô của một HV. `thay`: các bản người gõ đã thấy ở ô; ô nay mang chữ khác → người khác vừa sửa, không ghi đè. Máy chủ báo lệch mốc mà chính ô này
@@ -327,12 +335,15 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
           : { viec: 'nhan-xet', o: hv.map((i) => ({ hv: i, chu: x.chu, moc: mocCua(dongNx(k, i)) })) };
       });
       const luot = r?.luot ? [...truoc.luot, r.luot] : truoc.luot, hv = [...new Set([...truoc.hv, ...(r?.ghi ?? [])])], con = chonDien(ds(r ?? nay), moi, chon, false);
+      boHong(o);
       sauBam(() => setVua({ o, luot, n: hv.length, con: con.ghi.length + con.conLai.length, de: () => void ghiChung(x, true, { luot, hv }) }));
     } catch (e: any) {
-      sauBam(() => setVua({ o, luot: truoc.luot, n: truoc.hv.length, con: 0, loi: e?.message ?? t('Không lưu được'), lai: () => void ghiChung(x, de, truoc) }));
+      const loi = e?.message ?? t('Không lưu được'), mat = `${tich0.length ? t('{n} HV', { n: tich0.length }) : t('Cả lớp')} · ${'b' in x ? `${x.b.ten}, "${x.gt === true ? '✓' : chuGt(x.gt, x.b.kieu)}"` : `"${x.chu}"`}: ${loi}`;
+      if (!song.current) { baoMat(mat); return; }
+      sauBam(() => setHong((h) => ({ ...h, [o]: { o, luot: truoc.luot, n: truoc.hv.length, con: 0, loi, mat, lai: () => void ghiChung(x, de, truoc) } })));
     }
   };
-  const vuaO = (o: string) => <BaoChung v={vua?.o === o ? vua : null} hoanTac={() => { if (vua) lui(vua.luot); setLamMoi((n) => n + 1); }} />;
+  const vuaO = (o: string) => { const v = hong[o] ?? (vua?.o === o ? vua : null); return <BaoChung v={v} hoanTac={() => { if (v) lui(v.luot); donHong(); setLamMoi((n) => n + 1); }} />; };
 
   const xoaBai = (than: Record<string, unknown>, ten: string) => ghi(() => than).then((r) => { if (r?.luot) baoBai(t('Đã xoá {ten}', { ten }), r.luot); }).catch(loiChung);
   const baoBai = (chu: string, luot: number) => toast.hoanTac(chu, () => { hoanTac([luot]).catch(loiChung); }, { key: 'tien-do-bai' });
@@ -405,7 +416,7 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
     return () => o.disconnect();
   }, [rongToiThieu]);
   const donVi = (b: BaiChung) => (b.kieu === 'diem' ? `/${so(b.thang!)}` : b.kieu === 'band' ? 'Band' : '');
-  const chonLai = () => { setVua(null); setTich(new Set()); };
+  const chonLai = () => { donHong(); setVua(null); setTich(new Set()); };
   return (
     <div ref={khung} onFocus={vao}>
       <div className="btd-tren">
@@ -432,17 +443,17 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
               <tr key={`${tich0.join()}:${lamMoi}`} className={`lop ${tich0.length ? 'nhom' : ''}`} data-dong="">
                 <td className="o" />
                 <th scope="row" className="ten">{tich0.length ? <>{t('{n} HV', { n: tich0.length })}<button type="button" className="link-nho" onClick={chonLai}>{t('Bỏ chọn')}</button></> : t('Cả lớp')}</th>
-                {baiChung.map((b) => <OChung key={`${b.id}:${b.kieu}:${b.thang}`} b={b} ghi={(gt) => void ghiChung({ b, gt })}>{vuaO(`d${b.id}`)}</OChung>)}
+                {baiChung.map((b) => <OChung key={`${b.id}:${b.kieu}:${b.thang}`} b={b} ghi={(gt) => void ghiChung({ b, gt })} goLai={() => boHong(`d${b.id}`)}>{vuaO(`d${b.id}`)}</OChung>)}
                 <td className="rg"><div>{tich0.length > 0 && <button type="button" className="btd-cong" aria-haspopup="dialog" aria-label={t('Thêm bài cho HV đã chọn')} onClick={moHop(themBai)}>+</button>}</div></td>
-                <td className="nx"><ONxChung ghi={(chu) => void ghiChung({ chu })}>{vuaO('nx')}</ONxChung></td>
+                <td className="nx"><ONxChung ghi={(chu) => void ghiChung({ chu })} goLai={() => boHong('nx')}>{vuaO('nx')}</ONxChung></td>
               </tr>
             )}
             {ems.map((em) => {
-              const cuaEm = bai.filter((d) => d.studentId === em.id), cu = truocBai.filter((d) => d.studentId === em.id), chon = tich.has(em.id), can = [...bao.values()].filter((x) => x.hv === em.id && x.chu);
+              const cuaEm = bai.filter((d) => d.studentId === em.id), cu = truocBai.filter((d) => d.studentId === em.id), chon = tich.has(em.id), can = [...bao].filter(([, x]) => x.hv === em.id && x.chu);
               return (
                 <tr key={em.id} data-dong="" className={chon ? 'tich' : undefined}>
                   {s && <td className="o"><input type="checkbox" checked={chon} aria-label={t('Chọn {ten}', { ten: em.fullName })}
-                    onChange={() => { const m = new Set(tich); if (!m.delete(em.id)) m.add(em.id); setVua(null); setTich(m); }} /></td>}
+                    onChange={() => { const m = new Set(tich); if (!m.delete(em.id)) m.add(em.id); donHong(); setVua(null); setTich(m); }} /></td>}
                   <th scope="row" className="ten">{tenHv(em)}</th>
                   {baiChung.map((b) => {
                     const gt = gtCua(dongDiem(kho, b.id, em.id), b.kieu);
@@ -466,7 +477,7 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
                         <ONhanXet em={em} goc={gopNhanXet(cuaEm)} gui={guiNx(em)} datBao={datBao} />
                         <span className="hs" aria-live="polite">{vua?.o === `hv${em.id}` && <><span className="text-ok" role="img" aria-label={t('Đã lưu')}>✓</span><button type="button" className="link-nho" onClick={() => lui(vua.luot)}>{t('Hoàn tác')}</button></>}</span>
                       </div>
-                      {can.map((x) => <p key={x.chu} className="btd-can" role="alert"><span>{x.chu}</span>{x.nut.map(([nhan, lam]) => <button key={nhan} type="button" className="link-nho" onMouseDown={(e) => e.preventDefault()} onClick={lam}>{nhan}</button>)}</p>)}
+                      {can.map(([khoa, x]) => <p key={khoa} className="btd-can" role="alert"><span>{x.chu}</span>{x.nut.map(([nhan, lam]) => <button key={nhan} type="button" className="link-nho" onMouseDown={(e) => e.preventDefault()} onClick={lam}>{nhan}</button>)}</p>)}
                       {cu.length > 0 && <p className="btd-cu"><b>{truocCode}</b> <TomTat ds={cu} ngang /></p>}
                     </td>
                   )}
