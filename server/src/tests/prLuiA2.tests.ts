@@ -377,7 +377,7 @@ export async function runPrLuiA2Tests(t: YThucTestKit) {
     assert(maLoi(() => cases.xoaPa(P.w1Teacher, ivId)) === 403, 'GV Writing xoá được PA Listening');
     assert(cases.caseDetail(P.lrTeacher, caseId).interventions.find((i: any) => i.id === ivId).xoa === 'ngay', 'GV môn: xoá thẳng');
     const cXong = taoCase(moiEm()); const ivXong = themPa(cXong); dongCase(cXong, ivXong);
-    cases.xoaPa(QL, ivXong);   // N37: Case đã hoàn thành — xoá PA không mở lại Case
+    cases.xoaPa(QL, ivXong);   // N37: Case đã chốt — xoá PA không mở lại Case
     assert(mot('SELECT status FROM sos_cases WHERE id = ?', cXong).status === 'done', 'xoá PA mở lại Case đã hoàn thành');
     cases.xoaPa(QL, ivId);
     assert(!mot('SELECT 1 FROM case_interventions WHERE id = ?', ivId), 'PA còn');

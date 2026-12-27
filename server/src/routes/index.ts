@@ -3576,10 +3576,10 @@ api.post('/cases/:id/outcome', requireAuth, wrap((req) => {
   return caseSvc.closeCaseOutcome(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 
-/** PR-LUI-a2: Quản lý / Quản trị mở lại Case đã hoàn thành — một bấm. OV-7b: cả người đã hoàn thành Case (GV). */
+/** PR-LUI-a2: Quản lý / Quản trị mở lại Case đã chốt — một bấm. OV-7b: cả người đã chốt Case (GV). */
 api.post('/cases/:id/mo-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return caseSvc.moLaiCase(principalOf(req), pInt(req, 'id'), { hoanTac: req.body?.hoanTac === true });   // rà 25/11 (5c): toast Hoàn tác của Hoàn thành Case
+  return caseSvc.moLaiCase(principalOf(req), pInt(req, 'id'), { hoanTac: req.body?.hoanTac === true });   // rà 25/11 (5c): toast Hoàn tác của Chốt Case
 }));
 /** N140 PR-A2: người nhận chọn Tiếp tục / Dừng hẳn Case bàn giao sau kỳ cuối của GV cũ · Hoàn tác ngắn · Head "Bàn giao ngay" (K2). */
 api.post('/cases/:id/nhan', requireAuth, wrap((req) => {
@@ -3727,7 +3727,7 @@ api.get('/students/:id/hanh-trinh', requireAuth, wrap((req) => {
 /*
  * ĐƯỜNG "HƯỚNG XỬ LÝ" ĐÃ BỎ (mục 9.3).
  *
- * Case chỉ còn MỘT đường kết thúc: nút "Hoàn thành Case" → POST /cases/:id/outcome. Giữ hai
+ * Case chỉ còn MỘT đường kết thúc: nút "Chốt Case" → POST /cases/:id/outcome. Giữ hai
  * đường đóng song song là giữ hai dấu vết khác nhau cho cùng một việc, và sớm muộn sẽ có
  * Case đóng được ở đường này mà màn hình ở đường kia bảo là chưa đóng được.
  *

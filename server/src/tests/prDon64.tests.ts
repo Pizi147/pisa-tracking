@@ -18,7 +18,7 @@ export async function runPrDon64Tests(t: { check: any; assert: any; conn: any; P
   const { headGdcnO } = await import('../worklist/nguoiNhan.ts');
   const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nPR-64 · đợt dọn N273: việc tay (Khẩn, Xoá báo, quá hạn gộp, GĐCN, dừng cũ, việc con, theo dõi) · K5 kết quả PA / Hoàn thành Case');
+  console.log('\nPR-64 · đợt dọn N273: việc tay (Khẩn, Xoá báo, quá hạn gộp, GĐCN, dừng cũ, việc con, theo dõi) · K5 kết quả PA / Chốt Case');
   const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8').replace(/\r/g, '');
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -144,7 +144,7 @@ export async function runPrDon64Tests(t: { check: any; assert: any; conn: any; P
     assert(n?.outcome === 'improved' && n.note === 'HV nghe số đúng 8/10', `nháp sau Hoàn tác: ${JSON.stringify(n)}`);
   }));
 
-  check('PR-64 (K5) · Hoàn thành Case có "✓ Đã hoàn thành Case · Hoàn tác" tại Kết luận; lưu kết quả + hoàn thành Case cùng lần bấm cũng Hoàn tác được', thu(() => {
+  check('PR-64 (K5) · Chốt Case có "✓ Đã chốt Case · Hoàn tác" tại Kết luận; lưu kết quả + chốt Case cùng lần bấm cũng Hoàn tác được', thu(() => {
     const { caseId, ivId } = caseMotPa();
     xoaNho(); const ct = cases.updateResult(P.mbManager, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
     const f = (ct.followups ?? []).find((x: any) => x.interventionId === ivId);
@@ -154,8 +154,8 @@ export async function runPrDon64Tests(t: { check: any; assert: any; conn: any; P
     assert(one('SELECT status FROM sos_cases WHERE id = ?', caseId).status !== 'done', 'Case mở lại');
     assert(cases.docNhapKetQua(one('SELECT nhap_ket_qua n FROM case_interventions WHERE id = ?', ivId).n)?.note === 'HV nghe số đúng hết', 'chữ kết quả thành nháp');
     const tt = doc('web/src/modules/cases/ThaoTacCase.tsx'), cp = doc('web/src/modules/cases/CasePanel.tsx'), cn = doc('web/src/modules/cases/CapNhatTuan.tsx');
-    assert(/onSaved\(\{ chu: t\('Đã hoàn thành Case'\), hoanTac:/.test(tt) && !/toast\.hoanTac\(t\('Đã hoàn thành Case'\)/.test(tt), 'form Hoàn thành Case trả Hoàn tác cho nơi gọi, không toast');
+    assert(/onSaved\(\{ chu: t\('Đã chốt Case'\), hoanTac:/.test(tt) && !/toast\.hoanTac\(t\('Đã chốt Case'\)/.test(tt), 'form Chốt Case trả Hoàn tác cho nơi gọi, không toast');
     assert(/\{vuaHt && <DaiVuaDoi/.test(cp) && /setVuaHt\(x \?\? null\)/.test(cp), 'Kết luận vẽ "✓ … · Hoàn tác"');
-    assert(/const fMoi = sua \? null :/.test(cn) && /\/hoan-tac`, \{\}\); lamMoi\(true\); \}/.test(cn), 'kết quả cuối kèm kết thúc Case: một lần Hoàn tác đảo cả hai (Đợt 39b)');
+    assert(/const fMoi = sua \? null :/.test(cn) && /\/hoan-tac`, \{\}\); lamMoi\(true\); \}/.test(cn), 'kết quả cuối kèm chốt Case: một lần Hoàn tác đảo cả hai (Đợt 39b)');
   }));
 }

@@ -298,7 +298,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(the.length === 1 && the[0].doi_tuong_id === ivGv.id, 'chỉ một thẻ Xin ý kiến');
   });
 
-  check('LT2a (5) · Tuần Final Test: Hoàn thành ẩn tới khi PA khép (dòng "Hoàn thành được sau khi PA theo quy chế kết thúc (đến Cuối khoá · …)"); ghi kết quả cuối từng môn → PA môn đó completed het_moc (Đợt 11 · Việc 7); rồi việc tiếp "Hoàn thành Case"', () => {
+  check('LT2a (5) · Tuần Final Test: Hoàn thành ẩn tới khi PA khép (dòng "Hoàn thành được sau khi PA theo quy chế kết thúc (đến Cuối khoá · …)"); ghi kết quả cuối từng môn → PA môn đó completed het_moc (Đợt 11 · Việc 7); rồi việc tiếp "Chốt Case"', () => {
     const { cGv, cP, ha } = dungFouChay('LT2a FOU CUOI');
     const dt0 = chiTiet(ha, cGv.id);
     assert(dt0.hoanThanh?.an === true && /Hoàn thành được sau khi PA theo quy chế kết thúc \(đến Cuối khoá/.test(dt0.hoanThanh.dong), JSON.stringify(dt0.hoanThanh));
@@ -311,7 +311,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
       const pa = paBt(c.id);
       assert(pa.status === 'completed' && pa.closed_reason === 'het_moc', `PA ${c.topic}: ${pa.status}/${pa.closed_reason}`);
     }
-    assert(chiTiet(ha, cGv.id).viecTiep.chu === 'Hoàn thành Case' && chiTiet(ha, cGv.id).hoanThanh.an === false, 'khép xong → Hoàn thành Case');
+    assert(chiTiet(ha, cGv.id).viecTiep.chu === 'Chốt Case' && chiTiet(ha, cGv.id).hoanThanh.an === false, 'khép xong → Chốt Case');
     /* Hiệu quả PA: PA bổ trợ completed được đếm */
     const dem = effectiveness.planOutcomes({ studentIds: [cGv.student_id] }) as any[];
     assert(dem.some((r) => r.id === paBt(cGv.id).id) && dem.some((r) => r.id === paBt(cP.id).id), 'PA bổ trợ đã khép phải vào thống kê hiệu quả');

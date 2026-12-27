@@ -175,7 +175,7 @@ export type DinhNghiaLoai = {
 /** TINH-HINH: tên cách xử lý khác mặc định (thẻ `y_thuc`). */
 const CACH_NHAN = { khong_nang: 'Không nâng bậc VP', vuot: 'Vượt bậc', ngoai: 'Ngoài thang' } as const;
 
-/** Đợt 54: thẻ xin Kết thúc Case của một Case. */
+/** Đợt 54: thẻ xin Chốt Case của một Case. */
 const THE_KET_THUC_CASE = `loai = 'ket_thuc_case' AND doi_tuong_loai = 'sos_case' AND doi_tuong_id = ?`;
 export type DongDao = { bang: string; dk: string; args: unknown[]; k: 'sua' | 'them' | 'ca' };
 /** Q-RL2c: Hành trình của em (thêm) — mọi loại đụng hồ sơ em dùng chung. */
@@ -540,7 +540,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   /* ------------------------------------------------------------ PR-SOS · Không cần theo dõi (S4-5…S4-7, T23, YC-12.4) */
   {
     loai: 'khong_theo_doi',
-    /* Đợt 54: thẻ xin Kết thúc Case đang chờ đóng ngay cùng lần duyệt để Huỷ quyết định trả lại được. */
+    /* Đợt 54: thẻ xin Chốt Case đang chờ đóng ngay cùng lần duyệt để Huỷ quyết định trả lại được. */
     khiDuyet: (p, yc) => { apDungKhongTheoDoi(db(), yc, p.userId); chotYeuCau(db(), { loai: 'ket_thuc_case', doiTuongLoai: 'sos_case', doiTuongId: yc.doi_tuong_id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Case đã đóng' }); xetXongPa({ caseId: yc.doi_tuong_id }); },
     tuDuyetKhiHet: [],
     khiTuChoi: (p, yc, lyDo) => tuChoiKhongTheoDoi(db(), yc, p.userId, lyDo),
@@ -1263,7 +1263,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       duyet: (yc) => dongKhepPa(yc.doi_tuong_id, caseCuaPa(yc.doi_tuong_id)!),
       tuChoi: () => [],
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(`SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = ? AND sc.status = 'done'`).get(yc.doi_tuong_id)
-        ? 'Case đã hoàn thành. Mở lại Case rồi huỷ quyết định.' : null),
+        ? 'Case đã chốt. Mở lại Case rồi huỷ quyết định.' : null),
       sau: (_p, yc) => { dongBoTrangThaiCase(caseCuaPa(yc.doi_tuong_id)!); moiHanTheCuaPa(yc.doi_tuong_id); },
     },
     chet: {
@@ -1295,7 +1295,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       };
     },
   },
-  /* ------------------------------------------------------------ Đợt 54 (N517 ②) · GV, GVCN xin Kết thúc Case lúc còn PA đang chạy */
+  /* ------------------------------------------------------------ Đợt 54 (N517 ②) · GV, GVCN xin Chốt Case lúc còn PA đang chạy */
   {
     loai: 'ket_thuc_case',
     khiDuyet: (p, yc) => apDungKetThucCase(p, yc),
@@ -1320,7 +1320,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     moTa: (yc, ngu) => {
       const x = ngu.them.get(yc.id), d = JSON.parse(yc.du_lieu ?? '{}') as { outcome?: CaseOutcome; closedOn?: string };
       return {
-        tieuDe: `Kết thúc Case${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
+        tieuDe: `Chốt Case${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
         dong: [
           x ? caseTitleOf(x) : 'Case đã xoá',
           `${nguoiXin(yc, ngu)} (${ngay(yc.tao_luc, ngu)}) · Kết quả: ${d.outcome ? CASE_OUTCOME_LABEL[d.outcome] : ''}`,

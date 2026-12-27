@@ -109,8 +109,8 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'case-hoan-thanh', ten: 'Hoàn thành, mở lại, xoá Case', nhom: 'case',
       loiChinh: { man: 'p-case', chu: 'Trong Case' },
-      buoc: ['<b>Hoàn thành Case</b>: chọn hướng xử lý, ghi kết luận.', 'Case đã xong: bấm <b>Mở lại</b>.', '<b>⋯ › Xoá Case</b>; xoá nhầm: <b>Hoàn tác</b> trong 10 giây, sau đó khôi phục ở <b>Đã xoá</b> (30 ngày).'],
-      tuKhac: ['đóng Case', 'kết thúc Case', 'close Case', 'delete'],
+      buoc: ['<b>Chốt Case</b>: chọn hướng xử lý, ghi kết luận.', 'Case đã xong: bấm <b>Mở lại</b>.', '<b>⋯ › Xoá Case</b>; xoá nhầm: <b>Hoàn tác</b> trong 10 giây, sau đó khôi phục ở <b>Đã xoá</b> (30 ngày).'],
+      tuKhac: ['đóng Case', 'kết thúc Case', 'hoàn thành Case', 'close Case', 'delete'],
     },
     {
       id: 'doi-chu-case', ten: 'Đổi người phụ trách Case', nhom: 'case',

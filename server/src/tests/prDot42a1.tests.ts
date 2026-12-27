@@ -419,31 +419,49 @@ export async function runPrDot42a1Tests(t: any) {
       bang(all(`SELECT ly_do FROM yeu_cau_duyet WHERE loai = 'giu_pa_gv' AND trang_thai = 'cho' AND doi_tuong_id = ?`, q.id).map((x) => x.ly_do), [ly], 'thẻ Head');
     })();
   });
+  check('42a1-6h · N520: quy chế cùng loại PA đang chạy thì việc tên "Xác nhận PA" ở Công việc, hồ sơ, việc đã xong; khác loại vẫn "Chọn PA"; web không còn chữ "SOS mới"', () => {
+    for (const [o1, o2, ten] of [[CAO, CAO, 'Xác nhận PA'], [{}, CAO, 'Chọn PA']] as [object, object, string][]) thu(() => {
+      const { id, q } = sosMoi(o1, o2), chu = one('SELECT owner_user_id AS u FROM sos_cases WHERE id = ?', id).u;
+      const p = loadPrincipal(chu), v = goi(p, () => myWork(p, {} as any)).ra as any, ds = v.items.flatMap((x: any) => [x, ...(x.con ?? [])]).filter((x: any) => x.key === `xnpa:${q.id}`);
+      assert(ds.length === 1 && ds[0].tieuDe.startsWith(`${ten} · `) && ds[0].chonPa === true && !!ds[0].paCungLoai === (ten === 'Xác nhận PA'), `${ten}: ${JSON.stringify(ds.map((x: any) => [x.tieuDe, x.statusLabel, x.paCungLoai]))}`);
+      const c = goi(HEAD, () => cases.caseDetail(HEAD, id)).ra as any;
+      assert(JSON.stringify([c.viecTiep, c.trangThai ?? c.v4 ?? null]).includes(`${ten} `), `việc tiếp: ${JSON.stringify(c.viecTiep)}`);
+    })();
+    assert(!/t\('SOS mới'\)/.test(ma('web/src/modules/yThuc/CaseSosControls.tsx') + ma('web/src/modules/cases/CasePanel.tsx')), 'còn chữ "SOS mới"');
+    assert(ma('web/src/modules/students/NganCase.tsx').includes("!viec ? (moXn ? t('Xác nhận PA') : null)"), 'mở từ Tuyến: tiêu đề là tên việc');
+  });
   check('42a1-6c · web: khung xác nhận chỉ khi cùng loại và chưa bấm "Đổi phương án"; hai ô chữ là nháp riêng', () => {
     const w = ma('web/src/modules/yThuc/CaseSosControls.tsx');
     assert(ma('web/src/modules/yThuc/KhoiChonPa.tsx').includes('!!iv.chonPa && !iv.chonPa.canHead') && w.includes('const cungLoai = chiXacNhanPa(pa) && !doiPa;') && w.includes('{cp && chiXacNhanPa(pa) && <SosMoi ')
       && w.includes('{cp && o && !cungLoai && <KhoiChonPa ') && w.includes('useNhap(`nhan-xet-ky:${pa.id}`'), 'khung xác nhận PA cùng loại');
     assert(w.includes("<OMau mau={MAU_KET_QUA_PA} soan={t('Nhận xét kỳ này')}") && w.includes('gonMau(nxKy, MAU_KET_QUA_PA)') && !w.includes('value={nxKy} readOnly={busy} onChange={(e)'), 'nhận xét kỳ này: cùng ô soạn với Kết quả PA, nhãn chưa viết gì không gửi');
   });
-  check('42a1-6d · web: Case đổi thì tuyến SOS đang mở tải lại; vào Case có PA cùng loại thì khung "SOS mới" mở sẵn, không lặp quy chế', () => {
+  check('42a1-6d · web: Case đổi thì tuyến SOS đang mở tải lại; vào Case có PA cùng loại thì phần xác nhận mở sẵn, không lặp quy chế', () => {
     assert(ma('web/src/lib/api.ts').includes("if (prefix === '/cases') invalidate('/tuyen/phoi_hop', luc);"), 'lưu Case phải làm mới tuyến SOS');
     const w = ma('web/src/modules/cases/CasePanel.tsx');
-    assert(w.includes("dichMo ? null : paCungLoai;") && w.includes('(!dichMo && paCungLoai != null)') && w.includes('paChon.id === paCungLoai ? 1 : undefined'), 'khung SOS mới mở sẵn, mục Case gập');
+    assert(w.includes("dichMo ? null : paCungLoai;") && w.includes("const viecXn = ttCase === 'xong' && dichMo?.loai !== 'mo-ta';") && w.includes('paChon && !chiXacNhanPa(paChon) ? dongSosMoi('), 'phần xác nhận mở sẵn, mục Case gập');
   });
-  check('42a1-6e · web (khung v75): khung "SOS mới" trên mục Case, PA chờ đó không lặp ở danh sách; Tuyến ngay sau Kết luận, trước Bình luận', () => {
+  check('42a1-6e · web (khung v75): phần xác nhận nằm trong thẻ PA đang chạy (N521), PA chờ không lặp ở danh sách; Tuyến ngay sau Kết luận, trước Bình luận', () => {
     const w = ma('web/src/modules/cases/CasePanel.tsx'), n = ma('web/src/modules/students/NganCase.tsx');
-    const thuTu = ['{paSos && the(paSos, true)}', '<div className="cs-mach">', '{ketLuan}', '{tuyen && ', '<BinhLuanViec loai="case"'].map((x) => w.indexOf(x));
+    const thuTu = ['<div className="cs-mach">', '{ketLuan}', '{tuyen && ', '<BinhLuanViec loai="case"'].map((x) => w.indexOf(x));
     assert(thuTu.every((x, i) => x > (thuTu[i - 1] ?? 0)), `thứ tự: ${thuTu}`);
-    assert(w.includes('!(x.id === paSos?.id && x.awaitingConfirmation)'), 'PA chờ còn lặp ở danh sách');
+    assert(w.includes('!(x.id === paSos?.id && (x.awaitingConfirmation || theChuaSos))') && w.includes('iv === theChuaSos ? oSos : null') && !w.includes('{paSos && the(paSos, true)}'), 'PA chờ còn lặp ở danh sách');
+    assert(w.includes("x.closedReason === 'doi_pa'") && w.includes('&& !daGop(x))'), 'xác nhận xong còn thẻ PA "Xong" thừa');
     assert(/tuyen=\{tuyenCase\.data && <MoCaseTaiCho\.Provider [^\n]*<KhoiTuyen /.test(n) && n.match(/<KhoiTuyen /g)!.length === 1, 'Tuyến vẽ một lần, trong thân Case');
   });
-  check('42a1-6f · web: PA cùng loại ghi "Xác nhận PA" ở thẻ kỹ năng, dòng Tuyến, nhãn PA; khác loại vẫn "Chọn PA"; trạng thái máy chủ không đổi', () => {
+  check('42a1-6i · N521: thân Case bốn bước Case, Phương án, Kết quả, Chốt Case; form và các kỳ đã ghi ở bước Kết quả; một tên "Chốt Case"', () => {
+    const w = ma('web/src/modules/cases/CasePanel.tsx'), vt = ['{caseMuc}', '{paMuc}', '{kqMuc}', '{ketLuan}'].map((x) => w.lastIndexOf(x));
+    assert(vt.every((x, i) => x > (vt[i - 1] ?? 0)), `thứ tự bước: ${vt}`);
+    assert(w.includes('{!formKq && formThan}') && w.includes('{kyDaGhi}{formThan}') && w.includes('</section>, oKq);'), 'form kết quả phải nằm ở bước Kết quả');
+    for (const f of ['web/src/modules/cases/CasePanel.tsx', 'web/src/modules/cases/CapNhatTuan.tsx', 'web/src/modules/cases/ThaoTacCase.tsx', 'shared/domain/sosV4.ts', 'shared/domain/paDongBo.ts']) assert(!/(oàn thành|ết thúc) Case/.test(ma(f)), `${f}: còn tên khác của Chốt Case`);
+  });
+  check('42a1-6f · web: PA cùng loại ghi "Chờ xác nhận PA" ở thẻ kỹ năng, dòng Tuyến, nhãn PA; khác loại vẫn "Chọn PA"; trạng thái máy chủ không đổi', () => {
     const w = ma('web/src/modules/cases/CasePanel.tsx'), k = ma('web/src/modules/congViec/KhoiCasePa.tsx');
     bang(sc.CHU_TT_CASE.cho_chon, 'Chờ chọn PA', 'máy chủ');
     const cung = new Function('cacPa', `return ${/export const cungLoaiPa = \(cacPa[^)]*\): boolean => (.+);/.exec(k)![1]}`) as (x: object[]) => boolean;
     bang([[{ loai: 'tutor', cho: false }, { loai: 'tutor', cho: true }], [{ loai: 'self_study', cho: false }, { loai: 'tutor', cho: true }], [{ loai: 'tutor', cho: true }], [{ loai: 'tutor', cho: false }, { loai: 'tutor', cho: false }], []].map(cung), [true, false, false, false, false], 'cùng loại');
     assert(k.includes("k === 'cho_chon' && chiXacNhan ? 'xac_nhan' : k") && ma('web/src/modules/yThuc/KhoiTuyen.tsx').includes('chuTtCase(c.trangThai, cungLoaiPa(c.cacPa))') && ma('web/src/modules/students/NganCase.tsx').includes('chuTtCase(c.trangThai, c.id === data.id ? '), 'thẻ kỹ năng, dòng Tuyến');
-    assert(w.includes("iv.chonPa?.canHead ? t('Chọn PA') : t('Xác nhận PA')") && w.includes("(chiXacNhanPa(iv) ? t('Xác nhận PA') : t('Chờ chọn PA'))"), 'nhãn PA');
+    assert(w.includes("iv.chonPa?.canHead ? t('Chọn PA') : t('Xác nhận PA')") && w.includes("(chiXacNhanPa(iv) ? t('Chờ xác nhận PA') : t('Chờ chọn PA'))"), 'nhãn PA');
   });
   check('42a1-6g · web: "Việc này" chỉ cho trình đọc màn hình; tên bước họp ở Chọn bước, Đổi bước ghi gọn "Meeting CX / GĐCN"', () => {
     const w = ma('web/src/modules/yThuc/KhoiTuyen.tsx'), c = ma('web/src/modules/yThuc/KhoiChonBuoc.tsx');

@@ -40,7 +40,7 @@ export const EN_OV12E = {
   'Ghi lý do kết thúc PA, ít nhất {n} ký tự.': 'Give a reason for ending the PA, at least {n} characters.',
   'Chỉ GV phụ trách PA, GVCN lớp HV đang học hoặc Head kết thúc sớm PA theo quy chế.': 'Only the PA\'s teacher, the homeroom teacher of the student\'s current class or a Head can end a rule-based PA early.',
   'Chỉ PA theo quy chế có "Kết thúc PA" ở đây — PA khác kết thúc khi ghi Kết quả.': 'Only rule-based PAs have "End PA" here — other PAs end when you record a result.',
-  'Case đã hoàn thành — không còn PA để kết thúc.': 'The case is complete — no PA left to end.',
+  'Case đã chốt — không còn PA để kết thúc.': 'The case is complete — no PA left to end.',
   'PA theo quy chế chưa được xác nhận — chưa chạy thì chưa có gì để kết thúc.': 'This rule-based PA has not been confirmed — it is not running, so there is nothing to end.',
   'Lý do tối đa 500 ký tự.': 'Reason: 500 characters at most.',
   'Case tạm — lượt Mock Test chưa chốt SOS. Lượt chốt rồi mới thêm PA.': 'Provisional case — the Mock Test round has not been finalised for SOS. Add a PA once the round is final.',

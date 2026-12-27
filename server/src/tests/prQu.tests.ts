@@ -286,7 +286,7 @@ export async function runPrQuTests(t: YThucTestKit) {
     assert(cases.canCloseCase(loadPrincipal(gvMb[2]), ctx('reading')) === false, 'GV đã thôi R / lớp khác');
     assert(cases.canCloseCase(P.mbManager, ctx('speaking')) === true && cases.canCloseCase(P.cpManager, ctx('speaking')) === false, 'QL');
   });
-  check('QU-8 GVBM L hoàn thành Case L → được, audit via:gv, Head không chuông (N209); GVBM L đóng Case R → 403', () => {
+  check('QU-8 GVBM L chốt Case L → được, audit via:gv, Head không chuông (N209); GVBM L đóng Case R → 403', () => {
     const gvL = loadPrincipal(gvMb[1]);
     const mk = (topic: string) => cases.reportIssue(P.mbManager, { studentId: sid, topic, title: `Case ${topic} (QU-8)`,
       summary: 'Case dựng riêng cho phép kiểm GV đóng Case.', primaryCode: d.issuesForTopic(topic)[0].code, parallel: true }) as any;

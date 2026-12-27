@@ -238,7 +238,7 @@ export async function runPrN71Tests(t: any) {
       const sauChuyen = get('SELECT iv.performer_user_id AS nguoi, sc.owner_user_id AS chu FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = ?', pa2);
       assert(sauChuyen.nguoi === GV[1] && sauChuyen.chu === GV[3], `M-04: Người dạy giữ GV cũ, chủ Case GV mới: ${JSON.stringify(sauChuyen)}`);
       assert(cases.hanGvCuCuaPa(get('SELECT * FROM case_interventions WHERE id = ?', paNguoiKhac)) === null, 'Người dạy không dạy lớp cũ → không có hạn GV cũ (khớp Công việc)');
-      /* Rà sâu 5: mức Case = mặc định form Hoàn thành Case (nhãn trùng), "Chưa đủ dữ liệu" không có mức. */
+      /* Rà sâu 5: mức Case = mặc định form Chốt Case (nhãn trùng), "Chưa đủ dữ liệu" không có mức. */
       assert(cases.mucCaseTuKetQuaPa('improved') === 'much_better' && cases.mucCaseTuKetQuaPa('partial') === 'improved' && cases.mucCaseTuKetQuaPa('unchanged') === 'unchanged'
         && cases.mucCaseTuKetQuaPa('worse') === 'worse' && cases.mucCaseTuKetQuaPa('insufficient') === null, 'ánh xạ mức Case');
       /* Rà sâu 10: link "Hồ sơ lớp ›" ở Hành trình = mở được hồ sơ lớp (cùng quyền `classOverview`). */

@@ -536,12 +536,12 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
 
   // ================================================================== 11. RB-6
 
-  console.log('\nPR-S1 · 11. RB-6 — GVCN chỉ hoàn thành Case đúng môn mình dạy; Quản lý hoàn thành mọi Case trong phạm vi');
+  console.log('\nPR-S1 · 11. RB-6 — GVCN chỉ chốt Case đúng môn mình dạy; Quản lý hoàn thành mọi Case trong phạm vi');
 
   check('RB-6 · GVCN MB FT 101 (dạy L, R): hoàn thành được Case Listening, KHÔNG được Case Speaking; Quản lý được cả hai; GVBM Speaking chỉ Case Speaking (PR-QU)', () => {
     const hv = taoHocVien({ classCode: 'MB FT 101', weekStart: '2026-09-07' });
     const mk = (topic: string) => cases.reportIssue(P.mbManager, {
-      studentId: hv.sid, topic, title: `Case ${topic} (RB-6)`, summary: 'Case dựng riêng cho phép kiểm quyền hoàn thành Case.',
+      studentId: hv.sid, topic, title: `Case ${topic} (RB-6)`, summary: 'Case dựng riêng cho phép kiểm quyền chốt Case.',
       primaryCode: domain.issuesForTopic(topic)[0].code, parallel: true,
     }) as any;
     const sp = mk('speaking'), li = mk('listening');
@@ -553,7 +553,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     assert(cases.canCloseCase(P.sTeacher, ctx('speaking')) === true, 'GVBM Speaking phải hoàn thành được Case Speaking (PR-QU)');
     assert(cases.canCloseCase(P.sTeacher, ctx('listening')) === (P.sTeacher.userId === P.coreTeacher.userId), 'GVBM Speaking hoàn thành được Case Listening');
     assertThrows(() => cases.closeCaseOutcome(P.coreTeacher, sp.id, { outcome: 'improved', note: 'HV đã tiến bộ rõ ở phần nói.' }),
-      /Head|GVCN/, 'GVCN hoàn thành Case Speaking qua đường chốt kết quả');
+      /Head|GVCN/, 'GVCN chốt Case Speaking qua đường chốt kết quả');
     const card = (cases.skillSupportBoard(P.coreTeacher, hv.sid) as any).rows.flatMap((r: any) => r.cases);
     assert(card.find((x: any) => x.id === sp.id)?.canClose === false && card.find((x: any) => x.id === li.id)?.canClose === true,
       'Thẻ Case phải nói đúng quyền theo môn');

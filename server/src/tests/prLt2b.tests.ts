@@ -784,7 +784,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     conn.prepare(`UPDATE case_interventions SET approval_state = NULL WHERE id = ?`).run(x.pa[0].id);
     const c0 = x.cases.find((c) => c.id === (conn.prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any).case_id)!;
     conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(c0.id);
-    assertThrows(() => casesMod.xepBuPa(gvcnDich(), x.pa[0].id), /Case đã hoàn thành/, '⑥ Case xong');
+    assertThrows(() => casesMod.xepBuPa(gvcnDich(), x.pa[0].id), /Case đã chốt/, '⑥ Case xong');
     conn.prepare(`UPDATE sos_cases SET status = 'open' WHERE id = ?`).run(c0.id);
     /* PA quy chế KHÁC bổ trợ miễn phí (tách khỏi nhóm): dời cả mốc — lần sau không thành "Kết quả cuối" sớm. */
     conn.prepare(`UPDATE case_interventions SET kind = 'self_study', nhom_bo_tro = NULL, preset = 1, followup_due = ? WHERE id = ?`).run(addDays(TODAY, 20), x.pa[1].id);

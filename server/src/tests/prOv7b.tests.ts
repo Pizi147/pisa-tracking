@@ -2,7 +2,7 @@
  * PHÉP KIỂM PR-OV7b — Sửa sau khi lưu (2/2): Case · PA.
  * Sửa lần ghi Kết quả PA gần nhất = đảo hệ quả lần cũ rồi chạy hệ quả lần mới (MỘT giao dịch): so ảnh chụp DB của em "ghi cũ → sửa" với em
  * "chỉ ghi lần mới" (dựng giống hệt, cùng giao dịch). Sửa chữ không đảo gì. Chặn đúng câu khi không đảo được. Người ghi + QL; GV khác 403.
- * Sửa "Xem lại sau hỗ trợ"; GV đã hoàn thành Case Mở lại được. Mọi nhóm chạy trong giao dịch cuộn lại (`thu`).
+ * Sửa "Xem lại sau hỗ trợ"; GV đã chốt Case Mở lại được. Mọi nhóm chạy trong giao dịch cuộn lại (`thu`).
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
 
@@ -309,7 +309,7 @@ export async function runPrOv7bTests(t: YThucTestKit) {
   }));
 
   // ==================================================================== 6 · Mở lại Case: người đã hoàn thành (GV) như QL
-  check('OV7b-10 · GV hoàn thành Case → chính GV Mở lại được (cờ `coTheMoLai`), GV khác 403; Mở lại xong sửa được Kết quả cuối', () => thu(() => {
+  check('OV7b-10 · GV chốt Case → chính GV Mở lại được (cờ `coTheMoLai`), GV khác 403; Mở lại xong sửa được Kết quả cuối', () => thu(() => {
     const s = em(); const { ivId, caseId } = caseVaPa(s);
     ghi(ivId, 'end');
     cases.closeCaseOutcome(GV, caseId, { outcome: 'much_better', note: 'MT3 Listening lên 6.0, không còn sai dạng điền số' });

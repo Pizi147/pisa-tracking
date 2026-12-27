@@ -118,7 +118,7 @@ export async function runPrN219A2Tests(t: { check: any; assert: any; conn: any; 
     assert(cases.suaDuocCase(p(C), c()) === false, 'GV không liên quan sửa được Case');
     matVai(A);
     assert(cases.suaDuocCase(p(A), c()) === false && cases.canCloseCase(p(A), c()) === false, 'A mất vai vẫn làm được Case');
-    /* PTA rà #2907 (4): chỉ còn quyền tạm (Người dạy Bổ trợ của em, GV lớp cũ chỉ xem) → vẫn không sửa / hoàn thành Case */
+    /* PTA rà #2907 (4): chỉ còn quyền tạm (Người dạy Bổ trợ của em, GV lớp cũ chỉ xem) → vẫn không sửa / chốt Case */
     const tam = { ...p(A), boTro: [{ studentId: sid, classId: X }], xemTam: [{ classId: X, tu: '2026-01-01', den: '2027-12-31', doiId: 0 }] };
     assert(cases.suaDuocCase(tam, c()) === false && cases.canCloseCase(tam, c()) === false, 'quyền tạm mở sửa Case');
     /* Ghi Kết quả PA khi mất vai: đổi vai thật (`accounts.ts` luuVai) chuyển Case / PA cho người khác trước (xemTruocChuyen) — ở đây chỉ kiểm lớp quyền. */
@@ -162,7 +162,7 @@ export async function runPrN219A2Tests(t: { check: any; assert: any; conn: any; 
     assert(conLam === 0, 'GIU_CON_LAM_SQL coi vai TVV là còn làm Case');
   }));
 
-  check('Rà A2 (3) · hoàn thành Case (C02): GV dạy lớp TRƯỚC khi em vào (phân công kết thúc trước ngày ghi danh) không đóng được Case', thu('2026-12-02', () => {
+  check('Rà A2 (3) · chốt Case (C02): GV dạy lớp TRƯỚC khi em vào (phân công kết thúc trước ngày ghi danh) không đóng được Case', thu('2026-12-02', () => {
     ketThucPc(pc(C, X, 'writing', '2026-08-01'), '2026-09-01');   // dạy X trước khi em vào (07/09)
     pc(A, X, 'writing');
     const sid = em(false);

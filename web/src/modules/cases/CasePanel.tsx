@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { DongQuyChe, KhungTrongThe, Truong, traLaiO, useBaoDangSua, useNhap } from '../../ui/KhungPanel.tsx';
@@ -101,7 +102,7 @@ export type CaseDetail = {
   /** L53: Khẩn của việc tiếp (khoá dòng /my-work) — panel mở ngoài Công việc dùng (`useKhanViec`). */
   khanViec?: { khoa: string; nhom: string; khan: boolean; duoc: boolean } | null;
   yeuCauCase?: any;
-  /** Đợt 54: thẻ xin Kết thúc Case đang chờ Head. */
+  /** Đợt 54: thẻ xin Chốt Case đang chờ Head. */
   yeuCauKetThuc?: any;
   topic?: string | null;
   student: { id: number; code: string; name: string; status: string; phuHuynh?: { parentName: string | null; parentRelation: string | null; parentPhone: string | null } } | null;
@@ -200,7 +201,9 @@ function soNgayGiua(tu: string | null | undefined, den: string | null | undefine
 }
 
 /** M6 6b-2 (Q1): PA vừa thêm / vừa ghi kết quả — thẻ PA viền nhấn + "✓ {chu} · Hoàn tác" (đường đảo của form, 10 giây). */
-export type VuaDoiPa = { paId: number; chu: string; hoanTac?: () => Promise<void>; chonPa?: DaLuuPanel['chonPa']; /** Đợt 42a: vừa lưu ở khung "SOS mới" → dải ✓ nằm ngay đó, không ở thẻ PA. */ oKhungSos?: boolean };
+export type VuaDoiPa = { paId: number; chu: string; hoanTac?: () => Promise<void>; chonPa?: DaLuuPanel['chonPa']; /** Vừa xác nhận chạy tiếp → dải ✓ nằm ngay chỗ form đó. */ oKhungSos?: boolean; /** N521: vừa lưu kết quả → dải ✓ ở bước Kết quả. */ oKq?: boolean };
+/** N521: form thuộc bước Kết quả (ghi, sửa, Mini Test của Bổ trợ), không mở thẻ PA. */
+const laFormKq = (f: FormThe | null | undefined): boolean => f === 'ghi' || f === 'ket-thuc-mt' || (!!f && typeof f === 'object');
 
 /** Đích khi mở panel Case (v16 i1 · i2): một panel cho mọi lối vào, cuộn tới đúng phần, thẻ đích viền nhấn — form việc mở sẵn. */
 export type DichCase =
@@ -226,7 +229,7 @@ export type BaoThanCase = { formMo: (ten: string | null) => void; /** `null` = v
 
 /**
  * THÂN CASE MỘT TUYẾN (CASE-PA-UI, mockup v16 a–k, chủ SP 06/11): Case (Phụ trách · Điểm · Nguyên nhân · Mô tả — bấm thẳng giá trị để sửa) → Phương án (thẻ PA bấm
- * mở tại chỗ: xem đủ, sửa, xác nhận, ghi / sửa / xoá kết quả, nhật ký) → Kết luận (Hoàn thành Case + lý do chặn cạnh nút, form ngay trong mục) → Lịch sử · Bằng chứng
+ * mở tại chỗ: xem đủ, sửa, xác nhận, ghi / sửa / xoá kết quả, nhật ký) → Kết luận (Chốt Case + lý do chặn cạnh nút, form ngay trong mục) → Lịch sử · Bằng chứng
  * → Xoá Case. Không view riêng, không ⋯, không panel lồng panel. Dùng chung: panel Case (mọi lối vào) và khối Case trong cột hồ sơ HV (N33 ①).
  */
 export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dichMo = null, bao, onDaXoaCase, kyNangTiep = null, dauKhoi = null, hanhDong = null, tuyen = null }: {
@@ -255,7 +258,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* Đang chạy lên trên, đã khép xuống dưới; mới nhất trước. PA mới của đề xuất đổi PA đang chờ / bị từ chối nằm ở thẻ PA gốc. */
   /* L54 (chủ SP 07/12, ảnh 5): form Xác nhận Case đã có PA Bổ trợ (xem + Sửa) — mục ② không lặp lại thẻ đó; Case chưa xác nhận thì PA không hiện như đã chốt. */
   const boTroTrongXn = (x: any) => x.kind === 'bo_tro' && x.chuaChay && !!data.sos?.awaitingCause && !!vw.coTheXacNhanCase && canDong;
-  const dsPa = [...(data.interventions ?? [])].filter((x) => !(x.laPaDoi && (x.approvalState === 'pending' || x.approvalState === 'declined')) && !boTroTrongXn(x)).sort((a, b) =>
+  /* N521: PA quy chế đã gộp vào PA cùng loại đang chạy lúc xác nhận chạy tiếp, chưa từng chạy riêng: không đứng thành một PA "Xong" nữa (lịch sử Case vẫn ghi). */
+  const daGop = (x: any) => x.preset && !x.confirmedAt && x.closedReason === 'doi_pa' && (data.interventions ?? []).some((y: any) => y.id === x.supersededBy && y.kind === x.kind);
+  const dsPa = [...(data.interventions ?? [])].filter((x) => !(x.laPaDoi && (x.approvalState === 'pending' || x.approvalState === 'declined')) && !boTroTrongXn(x) && !daGop(x)).sort((a, b) =>
     Number(daBatDau(b)) - Number(daBatDau(a)) || (b.id as number) - (a.id as number));
   const lichSu = buildLichSu(data);
   const bc = useApi<{ rows: unknown[] }>(duongBangChungCase(data.id), [data.id]);
@@ -277,11 +282,11 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     if (dichMo.loai === 'xac-nhan-pa') return [dichMo.paId, 'xac-nhan'];
     return null;
   };
-  /* Đợt 42a (khung v75 `noi`): vào Case có PA chờ cùng loại PA đang chạy → khung "SOS mới" mở sẵn, mục Case gập; nhớ lúc mở để xác nhận xong bố cục không nhảy. */
+  /* Đợt 42a (khung v75 `noi`): vào Case có PA chờ cùng loại PA đang chạy → phần xác nhận mở sẵn trong thẻ PA, mục Case gập; nhớ lúc mở để xác nhận xong bố cục không nhảy. */
   const [paCungLoai] = useState<number | null>(() => (data.viewer.canEdit && data.status !== 'done' ? (data.interventions ?? []).find(chiXacNhanPa)?.id ?? null : null));
   const [mo, setMo] = useState<Record<number, boolean>>(() => {
     const id = dichMo && 'paId' in dichMo ? dichMo.paId : dichMo ? null : paCungLoai;
-    return id && !dichGhiXong ? { [id]: true } : {};
+    return id && !dichGhiXong && dichMo?.loai !== 'ghi-ket-qua' ? { [id]: true } : {};
   });
   const [form, setForm] = useState<Record<number, FormThe | undefined>>(() => { const f = dauForm(); return f ? { [f[0]]: f[1] } : {}; });
   const [vuaDoi, setVuaDoi] = useState<VuaDoiPa | null>(null);
@@ -289,11 +294,11 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* KC-2 (rà bảo mật #2551, luật ⑯): mở sẵn form theo đích chỉ khi sửa được Case — người chỉ xem (CX, Head không SOS_EDIT) không thấy form rồi 403. */
   const [themPa, setThemPa] = useState(dichMo?.loai === 'them-pa' && !!vw.canEdit);
   const [hoanThanh, setHoanThanh] = useState(dichMo?.loai === 'hoan-thanh' && !!vw.canEdit);
-  const [vuaHt, setVuaHt] = useState<DaLuuPanel | null>(null);   // PR-64 (K5): vừa Hoàn thành Case → "✓ … · Hoàn tác" ở Kết luận
+  const [vuaHt, setVuaHt] = useState<DaLuuPanel | null>(null);   // PR-64 (K5): vừa Chốt Case → "✓ … · Hoàn tác" ở Kết luận
   const [ktdTrong, setKtdTrong] = useState(false);
   const ktd = hanhDong ? hanhDong.hd === 'ktd' : ktdTrong;
   const setKtd = (v: boolean) => { if (!hanhDong) setKtdTrong(v); else if (!v) hanhDong.xong(); };
-  /* Chọn từ ⋯ đầu panel → đưa form / hộp hỏi (cuối thân) vào tầm nhìn; Hoàn thành Case đang mở thì đóng (form Không cần theo dõi nằm cùng chỗ). */
+  /* Chọn từ ⋯ đầu panel → đưa form / hộp hỏi (cuối thân) vào tầm nhìn; Chốt Case đang mở thì đóng (form Không cần theo dõi nằm cùng chỗ). */
   useEffect(() => {
     if (!hanhDong?.hd) return;
     if (hanhDong.hd === 'ktd') setHoanThanh(false);
@@ -304,10 +309,10 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* Thẻ PA tự mở form Xác nhận khi `mo` + PA chờ xác nhận (ThePa `formHien`) — cùng điều kiện, đọc dữ liệu đã nạp. */
   const formXacNhanMo = Object.values(form).includes('xac-nhan') || (!!data.viewer.canEdit && !!data.sos?.hasCause && data.status !== 'done'
     && (data.interventions ?? []).some((iv: any) => iv.awaitingConfirmation && mo[iv.id] && !form[iv.id]));
-  const tenFormMo = themPa && data.sos?.hasCause ? t('PA mới') : hoanThanh ? t('Hoàn thành Case')
+  const tenFormMo = themPa && data.sos?.hasCause ? t('PA mới') : hoanThanh ? t('Chốt Case')
     : (() => { const k = Object.entries(form).find(([, f]) => f); return k ? tenForm(k[1]!, !!(data.interventions ?? []).find((x: any) => x.id === Number(k[0]))?.chonPa?.canHead) : null; })();
   useEffect(() => { bao?.formMo(tenFormMo); }, [tenFormMo]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* Đợt 42a (khung v75 `noi`): PA chờ cùng loại PA đang chạy xác nhận ở khung "SOS mới" trên mục Case; lưu xong dải "✓ … · Hoàn tác" ở lại đó. */
+  /* Đợt 42a (khung v75 `noi`): PA chờ cùng loại PA đang chạy xác nhận ngay trong thẻ PA đang chạy (N521); lưu xong dải "✓ … · Hoàn tác" ở lại đó. */
   const [giuSos, setGiuSos] = useState<number | null>(null);   // vừa Hoàn tác, Case chưa tải lại xong: khung ở nguyên để giữ ô GV vừa bấm
   const paSos = (data.interventions ?? []).find((x: any) => (vuaDoi?.oKhungSos ? x.id === vuaDoi.paId : !!mo[x.id] && (x.id === giuSos
     || (canDong && !!vw.canEdit && !!data.sos?.hasCause && x.awaitingConfirmation && chiXacNhanPa(x))))) ?? null;
@@ -319,7 +324,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     if (sel && !dauKhoi?.an && !(data.interventions ?? []).some((x: any) => x.id === dichPa && x.chonPa)) box.current?.querySelector<HTMLElement>(sel)?.scrollIntoView({ block: 'nearest' });   // CV-3b: trong khung lô không cuộn (danh sách HV + khối đầu giữ trong tầm mắt)
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* Bấm Hoàn thành Case: form dài hơn nút vừa bấm, mở ra bị chân panel cắt ngang ô chữ → đưa cả form vào tầm nhìn. */
+  /* Bấm Chốt Case: form dài hơn nút vừa bấm, mở ra bị chân panel cắt ngang ô chữ → đưa cả form vào tầm nhìn. */
   useEffect(() => { if (hoanThanh && !dauKhoi?.an) box.current?.querySelector<HTMLElement>('[data-ket-luan]')?.scrollIntoView({ block: 'nearest' }); }, [hoanThanh]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const lamMoi = () => { reload(); onChanged?.(); };
@@ -346,7 +351,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const xongForm = (paId: number) => (x?: DaLuuPanel) => {
     setGiuSos(null);
     setForm((f) => ({ ...f, [paId]: undefined })); setMo((m) => ({ ...m, [paId]: false }));
-    setVuaDoi({ paId: x?.paId ?? paId, chu: x?.chu ?? t('Đã lưu'), hoanTac: x?.hoanTac, chonPa: x?.chonPa, oKhungSos: paSos?.id === paId });
+    setVuaDoi({ paId: x?.paId ?? paId, chu: x?.chu ?? t('Đã lưu'), hoanTac: x?.hoanTac, chonPa: x?.chonPa, oKhungSos: paSos?.id === paId, oKq: laFormKq(form[paId]) });
     if (x) bao?.daLuu(x);
     reload(); onChanged?.(x?.paId ?? paId);
   };
@@ -366,11 +371,11 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* CV-3 (mockup v30 d4 · d5, N106): chặng ① Case — dải Điểm · Kỳ vọng · Thiếu · MT trước, ô Nguyên nhân, Mô tả (nhãn trên, ô dưới); Phụ trách lên khối đầu panel (`dauKhoi`). */
   const diem = diemCase(data);
   const moTaXong = !!primary && !!(laMt ? primary.observation : data.summary || primary.observation);
-  const ttCase = choXacNhan || viecMoTa || !moTaXong ? 'dang' : 'xong';
+  const ttCase = canDong && (choXacNhan || viecMoTa || !moTaXong) ? 'dang' : 'xong';
   /* N126 ㉔ (L12, PTA chốt: Mô tả chỉ chặn XÁC NHẬN PA): việc đang làm là Kết quả PA / Mini Test mà Case chưa mô tả → ① gập một dòng (bấm mở), không bày form chồng việc. */
   const viecPa = dichMo?.loai === 'ghi-ket-qua';
   /* Góp ý GV 03/12 C (v33 c1 · c1b · c2): việc Xác nhận PA / Kết quả PA, Case đã mô tả → ① gập MỘT dòng (kỹ năng · thiếu · nguyên nhân · Xem Case ▾), bấm bung / gập tại chỗ. */
-  const viecXn = (dichMo?.loai === 'xac-nhan-pa' || dichMo?.loai === 'ghi-ket-qua' || dichMo?.loai === 'them-pa' || (!dichMo && paCungLoai != null)) && ttCase === 'xong';   // v33 c2 / c1g: Kết quả PA, Thêm PA cũng gập
+  const viecXn = ttCase === 'xong' && dichMo?.loai !== 'mo-ta';   // N521: bước xong nào cũng một dòng, bấm để xem
   const [moCase, setMoCase] = useState(() => !(viecPa && (choXacNhan || viecMoTa || !moTaXong)) && !viecXn);
   const phuCase = ttCase === 'xong' && primary ? [primary.byName, primary.createdAt ? ngan(primary.createdAt) : null].filter(Boolean).join(' · ') : t('chờ mô tả');
   const caseGap = !moCase && ttCase === 'dang' ? (
@@ -389,7 +394,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   ) : null;
   /* N331 (mockup v53): MT mới còn SOS mà còn PA đang chạy → SOS cũ → mới, điểm, quy chế ngay ở Case (cả khi gập). */
   const paChon = canDong ? (data.interventions ?? []).find((x: any) => x.chonPa) : null;
-  const dongSos = paChon ? dongSosMoi(paChon.chonPa, paChon.kind, ngan).slice(0, paChon.id === paCungLoai ? 1 : undefined) : [];   // PA cùng loại: điểm + quy chế đã ở khung "SOS mới"
+  const dongSos = paChon && !chiXacNhanPa(paChon) ? dongSosMoi(paChon.chonPa, paChon.kind, ngan) : [];   // PA cùng loại: điểm, quy chế đã ở phần xác nhận của bước Phương án
   const caseGon = viecXn && !moCase ? (
     <div className="muc cs-buoc" data-tt="xong" data-case-gap>
       <p className="muc-h">Case<span className="muc-phu">{tomCase}</span>{nutGap}</p>
@@ -473,10 +478,16 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     });
   };
   const coPaBatBuoc = (data.interventions ?? []).some((x: any) => x.batBuoc && (x.status === 'planned' || x.status === 'started'));
-  const the = (iv: any, khung = false) => (
-    <ThePa key={khung ? `sos-${iv.id}` : iv.id} khung={khung} iv={iv} data={data} homNay={homNay} ngan={ngan} toi={toi}
+  /* N521 (chủ SP 27/12, `thiet-ke/v77`): bước ③ Kết quả — mỗi PA đã chạy một dòng (kết quả gần nhất, hạn, nút ghi); form và các kỳ đã ghi mở ngay đó (ThePa vẽ vào `oKq`). */
+  const conCho = dsPa.some((x) => x.awaitingConfirmation || x.approvalState === 'pending') || !!paSos?.awaitingConfirmation;
+  const [oKq, setOKq] = useState<HTMLElement | null>(null);
+  const dsKq = dsPa.filter((x) => !x.awaitingConfirmation && !x.chuaChay && (((x.status === 'started' || x.status === 'planned') && x.approvalState !== 'pending') || laFormKq(form[x.id]) || (data.followups ?? []).some((f: any) => f.interventionId === x.id && f.outcome)));
+  useEffect(() => { if (oKq && viecPa && !dauKhoi?.an) oKq.scrollIntoView({ block: 'nearest' }); }, [oKq]);   // eslint-disable-line react-hooks/exhaustive-deps   // mở theo việc Kết quả PA
+  const the = (iv: any, khung = false, duoi: ReactNode = null) => (
+    <ThePa key={khung ? `sos-${iv.id}` : iv.id} khung={khung} duoi={duoi} iv={iv} data={data} homNay={homNay} ngan={ngan} toi={toi}
       mo={!!mo[iv.id]} setMo={(v) => setMo((m) => ({ ...m, [iv.id]: v }))}
-      form={form[iv.id] ?? null} setForm={(f) => { setForm((x) => ({ ...x, [iv.id]: f ?? undefined })); if (f) setMo((m) => ({ ...m, [iv.id]: true })); }}
+      form={form[iv.id] ?? null} setForm={(f) => { setForm((x) => ({ ...x, [iv.id]: f ?? undefined })); if (f && !laFormKq(f)) setMo((m) => ({ ...m, [iv.id]: true })); }}
+      oKq={oKq} nhieuPa={dsKq.length > 1} choXn={!!paSos?.awaitingConfirmation && paSos.kind === iv.kind} dichKq={viecPa}
       dich={dichPa === iv.id} daGhi={dichGhiXong && dichPa === iv.id} vua={vuaDoi && vuaDoi.paId === iv.id && !!vuaDoi.oKhungSos === khung ? vuaDoi : null} onHoanTac={() => { setVuaDoi(null); if (khung) { setGiuSos(iv.id); setMo((m) => ({ ...m, [iv.id]: true })); } if (baoHtPa) { reload(); baoHtPa(iv.id); } else if (bao) { reload(); bao.daLuu(null); } else lamMoi(); }}
       onXongForm={xongForm(iv.id)} onDoi={(d) => nhan(d, true)} lamMoi={lamMoi} kyNangTiep={kyNangTiep}
       onDaXoa={(x) => { setDaXoaPa({ ...x, paId: iv.id, viTri: dsPa.indexOf(iv) }); lamMoi(); }} />
@@ -488,13 +499,16 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* Rà #2542 (L12: Mô tả Case chỉ chặn XÁC NHẬN PA): Case chưa mô tả → CHỈ thẻ PA chờ xác nhận mờ + khoá; PA đang chạy giữ nguyên. */
   const khoaXn = canDong && ttCase !== 'xong' && !viecPa;
   const choMoTa = (x: any) => x.awaitingConfirmation;   // L50 (07/12, thay N128): Case chưa mô tả thì PA chờ, cả Case MT
-  const dsThe = dsPa.filter((x) => x.id !== daXoaPa?.paId && !(x.id === paSos?.id && x.awaitingConfirmation)).map((iv) => (khoaXn && choMoTa(iv) ? <div key={iv.id} className="cho-luot">{the(iv)}</div> : the(iv)));
+  /* N521: xác nhận chạy tiếp nằm ngay trong thẻ PA đang chạy cùng loại; PA đó ở Case khác cùng kỹ năng thì đứng cuối danh sách. */
+  const oSos = paSos && the(paSos, true), theChuaSos = paSos && dsPa.find((x) => x.id !== paSos.id && !x.awaitingConfirmation && x.kind === paSos.kind && (x.status === 'started' || x.status === 'planned'));
+  const dsThe = dsPa.filter((x) => x.id !== daXoaPa?.paId && !(x.id === paSos?.id && (x.awaitingConfirmation || theChuaSos))).map((iv) => (khoaXn && choMoTa(iv) ? <div key={iv.id} className="cho-luot">{the(iv)}</div> : the(iv, false, iv === theChuaSos ? oSos : null)));
+  if (oSos && !theChuaSos) dsThe.push(oSos);
   if (theXoa) dsThe.splice(Math.min(daXoaPa!.viTri, dsThe.length), 0, theXoa);
   /* N126 ㉑: Case chưa mô tả → ② "chờ" (vòng nét đứt, thân mờ, khoá) trừ khi việc đang làm là Kết quả PA / Mini Test (L12: không bị Mô tả chặn). */
   const paChoMoTa = khoaXn && dsPa.some(choMoTa);
   /* ② vòng nét đứt chỉ khi MỌI PA còn chờ xác nhận (chưa PA nào chạy); có PA chạy / không PA → như cũ. */
-  const ttPa = !canDong ? 'xong' : ttCase === 'xong' || viecPa || dsPa.some((x) => !choMoTa(x)) ? 'dang' : 'cho';
-  const soPa = dsPa.length - Number(!!paSos?.awaitingConfirmation);   // PA chờ đang ở khung "SOS mới" không nằm trong danh sách
+  const ttPa = !canDong || (dsPa.length > 0 && !conCho && !themPa) ? 'xong' : ttCase === 'xong' || viecPa || dsPa.some((x) => !choMoTa(x)) ? 'dang' : 'cho';
+  const soPa = dsPa.length - Number(!!paSos?.awaitingConfirmation);   // PA chờ nằm trong thẻ PA đang chạy, không đếm riêng
   const boFinalChay = dsPa.some((x) => x.kind === 'bo_tro_mien_phi' && (x.status === 'started' || x.status === 'planned'));   // N355 ③: PA này không chờ Xác nhận Case
   const paMuc = boTroXn ? (
     <div className="muc cs-buoc" data-tt={boFinalChay ? 'dang' : 'cho'}>
@@ -540,7 +554,15 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     </div>
   );
 
-  /* ─── Kết luận: Hoàn thành Case luôn thấy với người có quyền ([XM5]); bị chặn = mờ + lý do cạnh nút + ⓘ (thay dòng khoá đỏ). */
+  const ttKq = !canDong ? 'xong' : !dsKq.length ? 'cho' : Object.values(form).some(laFormKq) ? 'dang' : ttPa !== 'xong' ? 'cho' : dsKq.some((x) => x.status === 'started' || x.status === 'planned') ? 'dang' : 'xong';
+  const kqMuc = (
+    <div className="muc cs-buoc" data-tt={ttKq} data-ket-qua>
+      <p className="muc-h">{t('Kết quả')}{!dsKq.length && <span className="muc-phu">{canDong ? t('sau khi có phương án') : t('Chưa có')}</span>}</p>
+      <div className="ds-pa" ref={setOKq} />
+    </div>
+  );
+
+  /* ─── Kết luận: Chốt Case luôn thấy với người có quyền ([XM5]); bị chặn = mờ + lý do cạnh nút + ⓘ (thay dòng khoá đỏ). */
   const ht = data.hoanThanh ?? null;
   const chan = data.closeBlockers ?? [];
   const paBatBuoc = ht?.an ? (data.interventions ?? []).find((x: any) => x.batBuoc && (x.status === 'planned' || x.status === 'started')) ?? null : null;
@@ -559,11 +581,11 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* Rà #2542: mục ⋯ "Không cần theo dõi…" = CÙNG điều kiện nút cũ trong thân (kể cả không có form Xác nhận PA đang mở — form đó đã có nút này). */
   const coKtd = hienHoanThanh && !!data.sos?.fromSos && !data.sos?.choDuyetKhongTheoDoi && !formXacNhanMo && !data.yeuCauKetThuc;
   useEffect(() => { hanhDong?.baoKtd?.(coKtd); }, [coKtd]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* Đợt 39b (N494, khung v75): form kết quả cuối đang mở có Kết thúc Case · Tiếp tục theo dõi → Kết luận không có nút thứ hai (N116: một chỗ kết thúc Case). */
+  /* Đợt 39b (N494, khung v75): form kết quả cuối đang mở có Chốt Case · Tiếp tục theo dõi → Kết luận không có nút thứ hai (N116: một chỗ chốt Case). */
   const chonOCuoi = (data.interventions ?? []).some((iv: any) => form[iv.id] === 'ghi' && iv.lanCuoi && iv.kind !== 'bo_tro_mien_phi' && !iv.gvCuCuoi && paCuoiHoanThanh(data, iv.id));
   const ketLuan = !canDong ? (
     <div className="muc cs-buoc" data-tt="xong" data-ket-luan>
-      <p className="muc-h">{t('Kết luận')}</p>
+      <p className="muc-h">{t('Chốt Case')}</p>
       <dl className="fld">
         <dt>{t('Cả Case')}</dt>
         <dd>{data.outcomeLabel ? <span className={`ket ${LOP_KET[OUTCOME_TONE[data.outcome as keyof typeof OUTCOME_TONE] ?? 'muted'] ?? 'cd'}`}>{dich(data.outcomeLabel)}</span> : <span>{t('Đã kết luận')}</span>}
@@ -573,14 +595,14 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       <MoLaiCase data={data} onXong={lamMoi} />
     </div>
   ) : data.yeuCauKetThuc ? (
-    /* Đợt 54 (N517 ②): xin Kết thúc Case, chờ Head. Head duyệt ngay ở đây; người khác thấy đang chờ, người gửi Rút được. */
+    /* Đợt 54 (N517 ②): xin Chốt Case, chờ Head. Head duyệt ngay ở đây; người khác thấy đang chờ, người gửi Rút được. */
     <div className="muc cs-buoc" data-tt="cho" data-ket-luan>
-      <p className="muc-h">{t('Kết luận')}</p>
-      {vw.canApprove ? <TheYeuCau gon yc={data.yeuCauKetThuc} onXong={lamMoi} /> : <ChoHead chu={t('Chờ Head duyệt kết thúc Case')} yc={data.yeuCauKetThuc} onXong={lamMoi} />}
+      <p className="muc-h">{t('Chốt Case')}</p>
+      {vw.canApprove ? <TheYeuCau gon yc={data.yeuCauKetThuc} onXong={lamMoi} /> : <ChoHead chu={t('Chờ Head duyệt chốt Case')} yc={data.yeuCauKetThuc} onXong={lamMoi} />}
     </div>
   ) : hoanThanh ? (
     <div className="muc cs-buoc" data-tt="dang" data-ket-luan>
-      <p className="muc-h">{t('Hoàn thành Case')}</p>
+      <p className="muc-h">{t('Chốt Case')}</p>
       <KhungTrongThe.Provider value>
         <HoanThanhCasePanel caseId={data.id} category={data.category} categoryLabel={data.categoryLabel} ratio={!!data.ratio}
           paGanNhat={(() => { const f = (data.followups ?? []).find((x: any) => x.outcome); return f ? outcomeLabelFor(f.outcome) : null; })()}
@@ -593,33 +615,32 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   ) : hienHoanThanh && choXacNhan && !ktd ? (
     /* Chủ SP 08/12: Case chưa xác nhận → ③ chỉ nói bước kế, không nút mờ + câu chặn khó hiểu. */
     <div className="muc cs-buoc" data-tt="cho" data-ket-luan>
-      <p className="muc-h">{t('Kết luận')}<span className="muc-phu">{t('sau khi xác nhận Case và PA có kết quả')}</span></p>
+      <p className="muc-h">{t('Chốt Case')}<span className="muc-phu">{t('sau khi xác nhận Case và PA có kết quả')}</span></p>
     </div>
   ) : hienHoanThanh && formXacNhanMo && lyNgan && !ktd ? (
-    /* Góp ý GV 03/12 C (v33 c1): đang Xác nhận PA, Hoàn thành Case còn bị chặn → ③ chỉ tiêu đề (chưa bấm được thì không vẽ nút); Không cần theo dõi ở ⋯. */
+    /* Góp ý GV 03/12 C (v33 c1): đang Xác nhận PA, Chốt Case còn bị chặn → ③ chỉ tiêu đề (chưa bấm được thì không vẽ nút); Không cần theo dõi ở ⋯. */
     <div className="muc cs-buoc" data-tt="cho" data-ket-luan>
-      <p className="muc-h">{t('Kết luận')}<span className="muc-phu">{t('sau kết quả PA')}</span></p>
+      <p className="muc-h">{t('Chốt Case')}<span className="muc-phu">{t('sau kết quả PA')}</span></p>
     </div>
   ) : hienHoanThanh ? (
-    <div className="muc cs-buoc" data-tt="cho" data-ket-luan>
-      <p className="muc-h">{t('Kết luận')}</p>
-      <div className="ket-luan">
+    <div className="muc cs-buoc" data-tt={!lyNgan && ttKq === 'xong' ? 'dang' : 'cho'} data-ket-luan>
+      <div className="muc-h">{t('Chốt Case')}<span className="phai-h ket-luan">
         {chonOCuoi ? <span className="text-[13px] text-slate-400">{t('Chọn ở kết quả cuối')}</span> : lyNgan ? (
-          <LyDoChan id={`ly-kl-${data.id}`} nut={t('Hoàn thành Case')} ngan={lyNgan} onBam={() => setHoanThanh(true)} chiTiet={<>
+          <LyDoChan id={`ly-kl-${data.id}`} nut={t('Chốt Case')} ngan={lyNgan} onBam={() => setHoanThanh(true)} chiTiet={<>
             {ht?.an && ht.dong && <p className="m-0">{dich(ht.dong)}</p>}
             {chan.map((x) => <p key={x} className="m-0">{dich(x)}</p>)}
             <p className="m-0">{t('PA còn mở sẽ kết thúc · Mở lại Case thì PA mở lại.')}</p>
             {paBatBuoc && <button type="button" className="link-nho mt-1.5" onClick={() => toiPa(paBatBuoc.id)}>{t('Tới PA {ten} ↑', { ten: dich(INTERVENTION_KIND_LABEL[paBatBuoc.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? paBatBuoc.kind) })}</button>}
           </>} />
-        ) : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => setHoanThanh(true)}>{t('Hoàn thành Case')}</button>}
+        ) : <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" onClick={() => setHoanThanh(true)}>{t('Chốt Case')}</button>}
         {/* G2-10: form Xác nhận PA đang mở đã có "Không cần theo dõi…" — không hiện nút thứ hai cùng việc. */}
         {!hanhDong && data.sos?.fromSos && !data.sos?.choDuyetKhongTheoDoi && !ktd && !formXacNhanMo && (
           <button type="button" className={NUT_MO} onClick={() => setKtd(true)}>{t('Không cần theo dõi…')}</button>
         )}
-      </div>
+      </span></div>
       {ktd && <KhongTheoDoiForm caseId={data.id} onClose={() => setKtd(false)} onDone={() => { setKtd(false); lamMoi(); }} />}
     </div>
-  ) : null;
+  ) : <div className="muc cs-buoc" data-tt="cho" data-ket-luan><p className="muc-h">{t('Chốt Case')}</p></div>;
 
   return (
     <div ref={box} className="cs-than">
@@ -628,7 +649,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       {data.banGiao ? <KhoiBanGiao data={data} toi={toi} onDoi={(d) => nhan(d, true)} />
         : !vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi || x.ghiDuoc) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}
       {data.status !== 'done' && (() => { const od = [...(data.milestones ?? [])].reverse().find((m) => m.kind === 'overall_dat'); return od ? (
-        <p className="m-0 mt-3 rounded-lg bg-ok-bg px-3 py-2 text-[13px] text-ok">{t('Overall {x} đã đạt — xem và Hoàn thành Case', { x: od.dot ?? (od.attemptNo ? `MT${od.attemptNo}` : '') })}</p>
+        <p className="m-0 mt-3 rounded-lg bg-ok-bg px-3 py-2 text-[13px] text-ok">{t('Overall {x} đã đạt — xem và Chốt Case', { x: od.dot ?? (od.attemptNo ? `MT${od.attemptNo}` : '') })}</p>
       ) : null; })()}
       {dauKhoi && !dauKhoi.an && (
         <div className="kgv mt-4">
@@ -638,11 +659,12 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         </div>
       )}
       {dauKhoi && !dauKhoi.an && dauKhoi.sau}
-      {/* CV-3 (N106): MỘT mạch ① Case → ② Phương án · n → ③ Kết luận — vòng số / ✓ theo chặng (`data-tt`). */}
+      {/* CV-3 (N106): MỘT mạch ① Case → ② Phương án → ③ Kết quả → ④ Chốt Case (N521) — vòng số / ✓ theo chặng (`data-tt`). */}
       {data.yeuCauCase && !vw.canApprove && <div className="muc"><ChoHead chu={t('Chờ Head duyệt không theo dõi')} yc={data.yeuCauCase} onXong={lamMoi} /></div>}
-      <KyNangMau.Provider value={data.topic ?? null}>{paSos && the(paSos, true)}<div className="cs-mach">
+      <KyNangMau.Provider value={data.topic ?? null}><div className="cs-mach">
         {caseMuc}
-        {(dsPa.length > 0 || themPaDuoc || !choXacNhan || boTroXn) && paMuc}
+        {paMuc}
+        {kqMuc}
         {ketLuan}
       </div></KyNangMau.Provider>
       {tuyen && <div className="pb-2 pt-4">{tuyen}</div>}
@@ -1030,8 +1052,10 @@ const IC_PA = <svg viewBox="0 0 16 16" aria-hidden><path d="M4 6l4 4 4-4" /></sv
  * Bắt đầu khoá khi đã có kết quả; Loại không sửa — ⓘ), Kết quả gần nhất (bấm để sửa · Xoá kết quả), Nhật ký. PA chờ xác nhận: thẻ mở CHÍNH LÀ form xác nhận.
  * Chân thẻ: Xoá PA / Đề nghị QL xoá PA (+ Rút lại) · Kết thúc sớm… · Mở lại PA · Ghi kết quả (chưa tới kỳ: mờ + "mở từ {ngày}" + Nháp kỳ này). Không ⋯, không panel lồng panel.
  */
-function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: laDich, daGhi = false, vua, onHoanTac, onXongForm, onDoi, lamMoi, onDaXoa, kyNangTiep, khung = false }: {
-  /** Đợt 42a (khung v75 `noi`): khung "SOS mới" trên mục Case — chỉ form xác nhận / dải vừa lưu, không vỏ thẻ. */ khung?: boolean;
+function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: laDich, daGhi = false, vua, onHoanTac, onXongForm, onDoi, lamMoi, onDaXoa, kyNangTiep, khung = false, duoi = null, oKq = null, nhieuPa = false, choXn = false, dichKq = false }: {
+  /** N521: chỗ vẽ phần kết quả của PA (bước Kết quả); nhiều PA thì mỗi dòng mang tên PA. */ oKq?: HTMLElement | null; nhieuPa?: boolean;
+  /** Bước Phương án còn chờ: bước Kết quả chưa bày nút nháp. */ choXn?: boolean; /** Mở theo việc Kết quả PA. */ dichKq?: boolean;
+  /** N521: PA chờ cùng loại PA đang chạy — chỉ form xác nhận / dải vừa lưu, không vỏ thẻ; nằm trong thẻ PA đang chạy (`duoi`). */ khung?: boolean; duoi?: ReactNode;
   iv: any; data: CaseDetail; homNay: string; ngan: (d: string | null | undefined) => string; toi: number | null;
   mo: boolean; setMo: (v: boolean) => void; form: FormThe | null; setForm: (f: FormThe | null) => void;
   dich: boolean; /** N259 ②: PA đích đã ghi kết quả kỳ này — gập thì khối gọn ✓. */ daGhi?: boolean; vua: VuaDoiPa | null; onHoanTac: () => void; onXongForm: (x?: DaLuuPanel) => void;
@@ -1041,7 +1065,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const toast = useToast();
   const bao = useContext(BaoLuuCase);
   const [sua, setSua] = useState<'ten' | 'noiDung' | 'buoi' | 'nguoi' | 'batDau' | null>(null);
-  const [xemPa, setXemPa] = useState(false);
+  const [moKy, setMoKy] = useState(false);   // bước Kết quả: mở các kỳ đã ghi
   /* N244 ④ (PR-39): ảnh của ô Nội dung PA — tệp đọc cùng chi tiết Case (`iv.tep`, một câu cho mọi PA). */
   const anhPa = useAnhO({ ownerType: 'case_intervention', ownerId: iv.id, khoi: 'noi_dung', tenO: t('Nội dung PA'), tep: iv.tep ?? [], onDoi: lamMoi });
   useEffect(() => { if (!mo) setSua(null); }, [mo]);   // gập thẻ = thôi ô đang sửa (chữ đã tự lưu)
@@ -1087,10 +1111,8 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const [chonDau, setChonDau] = useState<ODaChon | null>(null);
   const hoanTacChon = (o?: ODaChon) => { setChonDau(o ?? null); onHoanTac(); if (o) setForm('xac-nhan'); };
 
-  /* Nhãn nháp bấm được (mở form ghi) khi chưa tới kỳ và người xem ghi được; tới kỳ thì nút "Ghi kết quả" đã mở form — nhãn chỉ là chữ. */
-  const nhapBam = !!chuNhap && ghiDuoc && !toiKy && !mo;
   const mocChu = iv.chonPa?.quyChe ?? iv.mocChu;
-  const phu = dongPhuPa({ quyChe: !!iv.preset, mocChu, tu: dangChay ? null : iv.startedDate, den: dangChay ? null : iv.completedDate, ketQua: fGan?.observedOn ?? null,
+  const phu = dongPhuPa({ quyChe: !!iv.preset, mocChu, tu: dangChay ? null : iv.startedDate, den: dangChay ? null : iv.completedDate, ketQua: null,
     nguoi: coNguoiDay(iv.kind) ? iv.performer : null, buoi: [dem ? t('{da}/{tong} buổi', { da: dem.da, tong: dem.tong }) : null, chuTutor] }, homNay)
     .replace(/\b(KQ|W\d) /g, '$1\u00a0');   // K7: mã tuần "W5 DEC" / "KQ W2 DEC" không ngắt giữa (PR-45; PR-62 thêm "KQ")
 
@@ -1099,19 +1121,11 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const theKt = iv.theKetThuc as { id: number; lyDo: string; cuaToi: boolean } | null;   // Đợt 39b: xin Kết thúc PA, chờ Head
   const trangThai = theXoa ? vien(t('Chờ Head duyệt xoá'), 'rgb(var(--soon-rgb))')
     : iv.awaitingConfirmation ? (xacNhanDuoc && !mo ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('xac-nhan')}>{iv.chonPa?.canHead ? t('Chọn PA') : t('Xác nhận PA')}</button>
-      : vien(iv.chonPa ? (chiXacNhanPa(iv) ? t('Xác nhận PA') : t('Chờ chọn PA')) : t('Chờ xác nhận'), 'rgb(var(--doing-rgb))'))
+      : vien(iv.chonPa ? (chiXacNhanPa(iv) ? t('Chờ xác nhận PA') : t('Chờ chọn PA')) : t('Chờ xác nhận'), 'rgb(var(--doing-rgb))'))
     : choDuyet || (iv.preset && !iv.confirmedAt && iv.status === 'planned' && iv.doiPa?.trangThai === 'cho') ? vien(t('Chờ Head duyệt'), 'rgb(var(--soon-rgb))')   // PA quy chế chưa chạy chờ QL duyệt đổi / giữ PA GV
     : iv.chuaChay ? vien(t('Chưa bắt đầu'), 'var(--text-faint)')
-    : dangChay ? (ghiDuoc && toiKy && !mo
-      /* Agent bấm thử N266: PA gập tới kỳ mà đã quá hạn → giữ hạn đỏ cạnh nút (HV 2 PA cùng kỹ năng: PA thứ hai không trông như chưa tới hạn).
-         RC14 (NH4, PR-36): chỉ ngày dd/mm/yy đỏ qua `<Han>` — không chữ "quá hạn n ngày" trong thẻ PA. */
-      ? <span className="inline-flex items-center gap-2">{hanGhi?.tone === 'overdue' && <Han loai="cap-nhat-pa" han={iv.actionDue ?? null} ky={iv.ky} />}
-        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button></span>
-      : theKt ? vien(t('Chờ Head duyệt'), 'rgb(var(--soon-rgb))')
-      : data.tamDungTu && hanGhi ? <NhanTamDung tu={data.tamDungTu} />
-      : hanGhi?.tone === 'overdue' ? <Han loai="cap-nhat-pa" han={iv.actionDue ?? null} ky={iv.ky} />
-      : vien(hanGhi ? t('Đang chạy · KQ hạn {ngay}', { ngay: ngan(iv.actionDue) }) : t('Đang chạy'), 'var(--accent)'))
-    : fGan ? <span className={`ket ${LOP_KET[OUTCOME_TONE[fGan.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(fGan.outcome))}</span>
+    : theKt ? vien(t('Chờ Head duyệt'), 'rgb(var(--soon-rgb))')
+    : dangChay ? vien(t('Đang chạy'), 'var(--accent)')   // hạn, nút ghi, kết quả ở bước Kết quả (N521)
     : vien(t('Xong'), 'var(--text-faint)');   // N131 ④: một bộ chữ PA (Đang chạy → Xong)
 
   /* Sửa một trường PA tại chỗ — chỉ gửi trường đó (`thanSuaPa`), máy chủ trả Case → thay dữ liệu, không tải lại cả Case. */
@@ -1150,7 +1164,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const caseCuoi = { moTa: (data.sos?.laMt ? chinhCase?.observation : data.summary) ?? '', luc: data.capNhatLuc ?? null };
   /* N273 c18: "Kết thúc sớm…" của Bổ trợ miễn phí = form Kết quả ở lần cuối (Mini Test / "Không làm Mini Test"), cùng khung với Ghi kết quả. */
   const ketThucMt = formHien === 'ket-thuc-mt';
-  useEffect(() => { if (!ghiKq) setXemPa(false); }, [ghiKq]);
+  const formKq = laFormKq(formHien);
   const formThan = !formHien ? null : (
     <KhungTrongThe.Provider value>
       {formHien === 'xac-nhan' ? <XacNhanPaPanel key="xn" {...chung} pa={iv as PaQuyChe} data={data} onXong={onXongForm} chonDau={chonDau} />   /* N151 (chủ SP 07/12, thay RKC-2b ③): xác nhận PA trước, ghi kết quả khi tới kỳ — form xác nhận không còn lối "Ghi kết quả…" */
@@ -1223,11 +1237,6 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         : tt('batDau')
           ? <ONgay kieu="ngay" value={iv.startedDate ?? ''} ariaLabel={t('Bắt đầu')} onChange={(x) => { if (x && x !== iv.startedDate) void luuNgay(() => luuTruong({}, x)); }} />
           : <GiaTriSua kieu="go" nhan={t('Đổi ngày bắt đầu')} onClick={() => setSua('batDau')}><span className="tabular-nums">{iv.startedDate ? `${tuanLich(iv.startedDate, homNay)} · ${ngan(iv.startedDate)}` : t('Chưa đặt')}</span></GiaTriSua>}</dd>
-      {/* Đã có kết quả: từng kỳ hiện ngay dưới (`KyDaGhi`; PA Tutor: `KetQuaDaGhi`). */}
-      {!iv.awaitingConfirmation && !fGan && <>
-        <dt>{t('Kết quả')}</dt>
-        <dd><span className="text-slate-300">{t('Chưa có')}{hanGhi ? ` · ${t('hạn {ngay}', { ngay: ngan(iv.actionDue) })}` : ''}</span></dd>
-      </>}
     </dl>
   );
   /* Khung v75: các kỳ đã ghi nằm trong thẻ PA, trước form của kỳ đang ghi. Đang có form thì chỉ đọc: bấm Sửa sẽ thay form, mất chữ đang gõ. */
@@ -1246,63 +1255,71 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     <span className="cho-xoa w-full"><span><b>{t('Chờ Head duyệt xoá PA')}</b> · {t('gửi {ngay}', { ngay: ngan(theXoa.taoLuc) })} · {t('PA vẫn chạy')}</span>
       {theXoa.nguoiXinId === toi && <span className="phai"><RutLai id={theXoa.id} onXong={lamMoi} /></span>}</span>
   ) : nut.xoa ? <NutXoa busy={busyXoa} onClick={() => void xoaPa()}>{iv.xoa === 'xin' ? t('Đề nghị Head xoá PA') : t('Xoá PA')}</NutXoa> : null;
-  const chanThe = formHien || (!xoaNut && !nut.ketThuc && !iv.coTheHoanTacKetThuc && !ghiDuoc) ? null : (
+  const chanThe = (formHien && !formKq) || (!xoaNut && !nut.ketThuc && !iv.coTheHoanTacKetThuc) ? null : (
     <div className="pa-chan">
       <span className="trai">{!(theXoa && vw.canApprove) && xoaNut}
         {nut.ketThuc && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm(iv.kind === 'bo_tro_mien_phi' ? 'ket-thuc-mt' : 'ket-thuc')}>{t('Kết thúc sớm…')}</button>}</span>
       {iv.coTheHoanTacKetThuc && <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => void moLaiPa()}>{t('Mở lại PA')}</button>}
-      {ghiDuoc && (toiKy
-        ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button>
-        /* N151 (chủ SP 07/12): chưa tới kỳ → nút mờ + "mở từ {ngày}" tại nút (không ⓘ); "Nháp kỳ này" mở form: Lưu nháp (TU2-4) + HV vắng không bù (máy chủ miễn kỳ). */
-        : <span className="flex flex-wrap items-center gap-2">
-          <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{t('Nháp kỳ này')}</button>
-          <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled>{t('Ghi kết quả')}</button>
-          <span className="text-[13px] text-faint">{t('mở từ {ngay}', { ngay: ngan(moGhiKqTu(iv.actionDue!, iv.ky)) })}</span>
-        </span>)}
     </div>
   );
 
+  /* N521: phần của PA ở bước Kết quả. Một dòng: kết quả gần nhất · hạn · nút ghi; form, các kỳ đã ghi mở ngay dưới. */
+  const kqDs = ketQua.filter((f: any) => f.interventionId === iv.id && f.outcome);
+  const phanKq = khung || !oKq || iv.awaitingConfirmation || iv.chuaChay || !((dangChay && !choDuyet) || kqDs.length || formKq) ? null : createPortal(
+    <section className={`the-pa ${formKq || moKy ? 'mo' : ''} ${vua?.oKq || (laDich && dichKq) ? 'moi-doi' : ''}`} data-kq-pa={iv.id} aria-label={t('Kết quả {ten}', { ten: tenThe })}>
+      {!(formKq && !nhieuPa) && <div className="kq-dau">
+        <div className="kq-chu">
+          {nhieuPa && <b className="ten-pa">{tenThe}</b>}
+          {fGan ? <><span className={`ket ${LOP_KET[OUTCOME_TONE[fGan.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(fGan.outcome))}</span><span className="phu-pa">{tuanLich(fGan.observedOn, homNay)}</span></>
+            : <span className="phu-pa">{t('Chưa có')}</span>}
+          {!formKq && dangChay && (data.tamDungTu && hanGhi ? <NhanTamDung tu={data.tamDungTu} /> : hanGhi?.tone === 'overdue' ? <Han loai="cap-nhat-pa" han={iv.actionDue ?? null} ky={iv.ky} />
+            : hanGhi && <span className="phu-pa">{ghiDuoc && !toiKy ? `${t('mở từ {ngay}', { ngay: ngan(moGhiKqTu(iv.actionDue!, iv.ky)) })} · ` : ''}{t('hạn {ngay}', { ngay: ngan(iv.actionDue) })}</span>)}
+          {chuNhap && !formKq && <span className="nhan-nhap">{chuNhap}</span>}
+        </div>
+        {!formKq && ghiDuoc && (toiKy || !choXn) && (toiKy
+          ? <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button>
+          : <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{t('Nháp kỳ này')}</button>)}
+        {!formKq && kqDs.length > 0 && <button type="button" className="mui-pa" aria-expanded={moKy} aria-label={moKy ? t('Gập kết quả {ten}', { ten: tenThe }) : t('Mở kết quả {ten}', { ten: tenThe })} onClick={() => setMoKy(!moKy)}>{IC_PA}</button>}
+      </div>}
+      {/* N259 ②: lưu xong "✓ Đã lưu · Hoàn tác" 10 giây, rồi "Sửa" mở form Sửa kết quả (lần ghi gần nhất). */}
+      {vua?.oKq && !formKq && <div className="px-3.5 pb-2"><DaiVuaDoi x={vua} onHoanTac={hoanTacChon} onSua={fSua ? () => setForm({ suaKq: fSua.id }) : undefined} /></div>}
+      {daGhi && !vua && !formKq && fGan && (
+        <p className="m-0 px-3.5 pb-2.5 text-[13px] text-faint" data-pa-da-ghi>{dangChay && iv.actionDue && !toiKy ? t('Đã ghi kết quả · kỳ sau mở từ {ngay}', { ngay: ngan(moGhiKqTu(iv.actionDue, iv.ky)) })
+          : dangChay ? t('Đã ghi kết quả') : t('Đã ghi kết quả · PA đã xong')}
+          {fSua && <> · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setForm({ suaKq: fSua.id })}>{t('Sửa')}</button></>}</p>
+      )}
+      {formKq ? (
+        <div className="pa-than">
+          {/* Khung v75: đang ghi kết quả thì nội dung PA là bảng chỉ đọc ngay trên form; xem đủ PA thì bấm thẻ ở bước Phương án. Ghi Mini Test: không bảng (chủ SP 02/12). */}
+          {(ghiKq || formHien !== 'ghi') && iv.description && <div className="pt-3">
+            {ghiKq && <p className="m-0 mb-2 text-[14px] font-bold text-[color:var(--text)]">{t('Nội dung')}</p>}<BangMau hang={hangMau(moTaPa(iv), MAU_NOI_DUNG_PA)} /></div>}
+          {kyDaGhi}{formThan}
+        </div>
+      ) : moKy && <div className="pa-than">{laTutor && fGan ? <KetQuaDaGhi ds={kqDs} fGan={fGan} homNay={homNay} ngan={ngan} ct={data.chuongTrinh ?? null} onSua={(id) => setForm({ suaKq: id })} lamMoi={lamMoi} /> : kyDaGhi}</div>}
+    </section>, oKq);
+
   if (khung) return (
-    <section className="khung-sos" aria-label={t('SOS mới')} hidden={!vua && !formThan}>{vua ? <DaiVuaDoi x={vua} onHoanTac={hoanTacChon} /> : formThan}</section>
+    <section className="khung-sos" aria-label={t('Xác nhận PA')} hidden={!vua && !formThan}>{vua ? <DaiVuaDoi x={vua} onHoanTac={hoanTacChon} /> : formThan}</section>
   );
   return (
-    <div className={`the-pa ${mo ? 'mo' : ''} ${vua || laDich ? 'moi-doi' : ''}`} data-pa-id={iv.id} style={dangChay || choDuyet || vua || mo ? undefined : { opacity: 0.85 }}>
+    <div className={`the-pa ${mo ? 'mo' : ''} ${(vua && !vua.oKq) || (laDich && !dichKq) ? 'moi-doi' : ''}`} data-pa-id={iv.id} style={dangChay || choDuyet || vua || mo ? undefined : { opacity: 0.85 }}>
       <div className="pa-dau">
-        <button type="button" className="pa-bam" aria-expanded={mo} onClick={() => { setMo(!mo); if (mo) setForm(null); }}>
+        <button type="button" className="pa-bam" aria-expanded={mo} onClick={() => { setMo(!mo); if (mo && !formKq) setForm(null); }}>
           <span className="ten-pa">{tenThe}</span>
-          {(phu || chuNhap) && <span className="phu-pa">{phu}{chuNhap && !nhapBam && <>{phu ? ' ' : ''}<span className="nhan-nhap">{chuNhap}</span></>}</span>}
+          {phu && <span className="phu-pa">{phu}</span>}
         </button>
-        <span className="pa-tt">{nhapBam && <button type="button" className="nhan-nhap min-h-[44px] sm:min-h-[22px]" onClick={() => setForm('ghi')}>{chuNhap}</button>}{trangThai}</span>
+        <span className="pa-tt">{trangThai}</span>
         <button type="button" className="mui-pa" aria-expanded={mo} aria-label={mo ? t('Gập PA {ten}', { ten: tenThe }) : t('Mở PA {ten}', { ten: tenThe })}
-          onClick={() => { setMo(!mo); if (mo) setForm(null); }}>{IC_PA}</button>
+          onClick={() => { setMo(!mo); if (mo && !formKq) setForm(null); }}>{IC_PA}</button>
       </div>
-      {/* N259 ② (16/12, thay lời 13/11): lưu kết quả xong "✓ Đã lưu · Hoàn tác" 10 giây, rồi "Sửa" mở form Sửa kết quả (lần ghi gần nhất). */}
-      {vua && !mo && <div className="px-3.5 pb-2"><DaiVuaDoi x={vua} onHoanTac={hoanTacChon} onSua={fSua ? () => { setMo(true); setForm({ suaKq: fSua.id }); } : undefined} /></div>}
-      {daGhi && !mo && !vua && fGan && (
-        <div className="px-3.5 pb-2.5 text-[13px]" data-pa-da-ghi>
-          <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1"><span className="text-ok" aria-hidden>✓</span>
-            <span className={`ket ${LOP_KET[OUTCOME_TONE[fGan.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(fGan.outcome))}</span>
-            <span className="min-w-0 text-slate-300">{tuanLich(fGan.observedOn, homNay)}{fGan.note ? ` · ${chuMotDong(fGan.note)}` : ''}</span></p>
-          <p className="m-0 mt-1 text-faint">{dangChay && iv.actionDue && !toiKy ? t('Đã ghi kết quả · kỳ sau mở từ {ngay}', { ngay: ngan(moGhiKqTu(iv.actionDue, iv.ky)) })
-            : dangChay ? t('Đã ghi kết quả') : t('Đã ghi kết quả · PA đã xong')}
-            {fSua && <> · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setForm({ suaKq: fSua.id })}>{t('Sửa')}</button></>}</p>
-        </div>
-      )}
+      {vua && !vua.oKq && !mo && <div className="px-3.5 pb-2"><DaiVuaDoi x={vua} onHoanTac={hoanTacChon} /></div>}
+      {duoi}
       {!mo && <DongDoiPaGon iv={iv} data={data} ngan={ngan} onDoi={lamMoi} onViet={vietLai} />}
       {mo && (
         <div className="pa-than">
-          {/* Chủ SP 02/12 (ảnh Ghi Mini Test): đang ghi Mini Test → không câu giải thích PA (mở thẻ / Sửa PA vẫn đọc đủ). */}
-          {formHien && !ghiKq && formHien !== 'ghi' && !iv.chonPa && iv.description && <div className="pt-3"><BangMau hang={hangMau(moTaPa(iv), MAU_NOI_DUNG_PA)} /></div>}
-          {/* Khung v75: đang ghi kết quả thì nội dung PA là bảng chỉ đọc ngay trên form. "Thông tin PA" xem đủ PA (chủ SP 08/12); form chỉ ẩn, không gỡ, nên chữ đang gõ còn nguyên. */}
-          {ghiKq && <div className="pt-3">
-            <div className="mb-2 flex items-baseline justify-between gap-3">
-              {!xemPa && iv.description ? <span className="text-[14px] font-bold text-[color:var(--text)]">{t('Nội dung')}</span> : <span />}
-              <button type="button" className="link-nho min-h-[44px] sm:min-h-0" aria-expanded={xemPa} onClick={() => setXemPa(!xemPa)}>{xemPa ? t('Trở lại ghi kết quả ›') : t('Thông tin PA')}</button>
-            </div>
-            {!xemPa && iv.description && <BangMau hang={hangMau(moTaPa(iv), MAU_NOI_DUNG_PA)} />}
-          </div>}
-          {formThan && <div hidden={xemPa && ghiKq}>{formHien !== 'xac-nhan' && kyDaGhi}{formThan}</div>}
-          {(!formHien || (xemPa && ghiKq)) && <>
+          {formHien && !formKq && !iv.chonPa && iv.description && <div className="pt-3"><BangMau hang={hangMau(moTaPa(iv), MAU_NOI_DUNG_PA)} /></div>}
+          {!formKq && formThan}
+          {(!formHien || formKq) && <>
             {/* Head phải thấy lý do xin kết thúc ngay khi mở thẻ; người gửi thấy việc đang chờ. */}
             {theKt && <div className="pb-1 pt-2.5">{vw.canApprove && iv.yeuCau?.id === theKt.id ? <TheYeuCau gon yc={iv.yeuCau} onXong={lamMoi} />
               : <p className="cho-xoa m-0 w-full"><span className="min-w-0 whitespace-pre-line"><b>{t('Chờ Head duyệt')}</b> · {t('Kết thúc PA')} · {theKt.lyDo}</span>
@@ -1310,8 +1327,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
             {theXoa && vw.canApprove && <div className="pt-2.5"><TheYeuCau gon yc={theXoa} onXong={lamMoi} /></div>}
             {vw.canApprove && iv.yeuCau && (iv.yeuCau.loai === 'de_xuat_pa' || iv.yeuCau.loai === 'giu_pa_gv') && <div className="pt-2.5"><TheYeuCau gon yc={iv.yeuCau} onXong={lamMoi} /></div>}
             <div className="pt-1"><DongDoiPa iv={iv} data={data} ngan={ngan} onDoi={lamMoi} onViet={vietLai} /></div>
-            {fld}{laTutor && fGan && <KetQuaDaGhi ds={ketQua.filter((f: any) => f.interventionId === iv.id && f.outcome)} fGan={fGan} homNay={homNay} ngan={ngan} ct={data.chuongTrinh ?? null}
-              onSua={(id) => setForm({ suaKq: id })} lamMoi={lamMoi} />}{kyDaGhi}{nhatKy}
+            {fld}{nhatKy}
             {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
             {choDuyet && !(vw.canApprove && iv.yeuCau) && (
               <p className="m-0 text-xs text-slate-400">{t('Chờ Head trả lời{x}', { x: iv.approvalDue ? t(' · hạn {ngan}', { ngan: ngan(iv.approvalDue) }) : '' })}</p>
@@ -1324,6 +1340,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         </div>
       )}
       {mo && chanThe}
+      {phanKq}
     </div>
   );
 }
@@ -1397,7 +1414,7 @@ function VietLaiPa({ onViet }: { onViet?: () => void }) {
 
 /**
  * "Kết thúc sớm…" (v16 j3, OV-13a C): lý do ≥ 10 ngay trong thẻ → Kết thúc PA · toast Hoàn tác (như cũ) + "Mở lại PA" về sau.
- * Đợt 39b (N495 ⑮): không phải Head thì gửi Head duyệt, PA vẫn chạy; Hoàn tác = Rút. Kết thúc Case làm ở Kết luận, không kèm ở đây (N494).
+ * Đợt 39b (N495 ⑮): không phải Head thì gửi Head duyệt, PA vẫn chạy; Hoàn tác = Rút. Chốt Case làm ở Kết luận, không kèm ở đây (N494).
  */
 function KetThucSom({ iv, duyetDuoc, onThoi, onXong }: { iv: any; duyetDuoc: boolean; onThoi: () => void; onXong: () => void }) {
   const toast = useToast();

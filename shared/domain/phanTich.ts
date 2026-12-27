@@ -300,7 +300,7 @@ const COT_HV_CO_CASE: CotTongHop = { khoa: 'hvCoCase', nhom: 'xu-ly', donVi: 'ho
 const COT_CASE: CotTongHop = { khoa: 'case', nhom: 'xu-ly', donVi: 'case', nhan: () => 'Case' };
 const COT_HV_CASE: CotTongHop = { khoa: 'hvCase', nhom: 'xu-ly', donVi: 'hoc-vien', nhan: () => 'HV - Case', gop: ['hvCoCase', 'case'] };
 /** OV-12d: chữ chung của nhóm Xử lý — MỘT ⓘ trên đầu nhóm (web) thay ⓘ từng cột. */
-export const GOI_Y_XU_LY = t('HV - Case: học viên có Case - số Case sinh từ các lượt trong dòng (kể cả Case đã xong / huỷ). Chưa chốt PA: Case chưa có PA đang theo dõi — chưa có PA, PA chờ xác nhận / chờ Head duyệt, PA Bổ trợ chưa chạy, PA đã xong hết nhưng chưa Hoàn thành Case, "Không cần theo dõi" chờ Head, Case Mock Test chờ mô tả Case, Case Progress Test chờ Xác nhận Case; số đỏ = quá hạn. Đang xử lý: Case có PA đang theo dõi. Tính theo hôm nay, không phải lúc chấm.');
+export const GOI_Y_XU_LY = t('HV - Case: học viên có Case - số Case sinh từ các lượt trong dòng (kể cả Case đã xong / huỷ). Chưa chốt PA: Case chưa có PA đang theo dõi — chưa có PA, PA chờ xác nhận / chờ Head duyệt, PA Bổ trợ chưa chạy, PA đã xong hết nhưng chưa Chốt Case, "Không cần theo dõi" chờ Head, Case Mock Test chờ mô tả Case, Case Progress Test chờ Xác nhận Case; số đỏ = quá hạn. Đang xử lý: Case có PA đang theo dõi. Tính theo hôm nay, không phải lúc chấm.');
 const COT_XU_LY: CotTongHop[] = [
   COT_HV_CASE,
   /* OV-12d (chủ SP 14/10): hai cột theo `cotXuLy` — xong / huỷ chỉ nằm trong tổng HV - Case. */
@@ -310,7 +310,7 @@ const COT_XU_LY: CotTongHop[] = [
 /**
  * OV-12d: cột nhóm Xử lý của MỘT Case — Tổng hợp (cột) và Tổng quan ("Case chờ duyệt") cùng hàm (`xuLyCaseMany`). `coPaDangTheoDoi`: còn PA chưa
  * huỷ / chưa xong, đã chạy (không phải PA quy chế chưa xác nhận) và không chờ Quản lý duyệt. Đang làm mà không có PA nào như vậy (chưa có PA, PA chờ
- * duyệt, PA đã xong hết chờ Hoàn thành Case) = vẫn chờ người chốt.
+ * duyệt, PA đã xong hết chờ Chốt Case) = vẫn chờ người chốt.
  */
 export type CotXuLy = 'choDuyet' | 'dangLam' | 'xongHuy';
 export function cotXuLy(k: TrangThaiCaseV4, coPaDangTheoDoi: boolean): CotXuLy {

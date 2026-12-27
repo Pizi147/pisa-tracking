@@ -563,7 +563,7 @@ export const ISSUE_ROLES = ['primary', 'secondary'] as const;
  */
 /**
  * #4 bản rà 11/11 (G2-11, chủ SP "Theo hết 10 đề xuất"): MỘT ngưỡng chữ tối thiểu cho Mô tả Case · Nội dung PA (cả Xác nhận PA quy chế) · Nhận xét kết quả PA ·
- * Kết luận Hoàn thành Case / Nhập bù. Trước: 15 · 8 / 15 · 8 · 10 — mỗi nơi một số, bị chặn vô cớ. Web + máy chủ dùng chung.
+ * Kết luận Chốt Case / Nhập bù. Trước: 15 · 8 / 15 · 8 · 10 — mỗi nơi một số, bị chặn vô cớ. Web + máy chủ dùng chung.
  */
 export const CHU_TOI_THIEU_CASE = CHU_TOI_THIEU;   // N50 (6)
 export const URGENCY_LEVELS = ['attention', 'urgent'] as const;
@@ -591,7 +591,7 @@ export const URGENCY_TONE: Record<string, 'neutral' | 'warn' | 'danger'> = {
 // ---------------------------------------------------------------- Ý thức KHÔNG còn nằm ở đây
 
 /*
- * HẾT HIỆU LỰC 21/09/2026: cửa sổ gộp báo cáo Ý thức ba ngày (C03), hạn hoàn thành Case Ý thức 7 ngày, luật "đợt Ý thức đã đóng thì
+ * HẾT HIỆU LỰC 21/09/2026: cửa sổ gộp báo cáo Ý thức ba ngày (C03), hạn chốt Case Ý thức 7 ngày, luật "đợt Ý thức đã đóng thì
  * tạo đợt mới liên kết" (C04) và cột `episode_no`. Lý do: rule book mục 18 bỏ hẳn mô hình Case Ý thức — mỗi vi phạm là một dòng
  * độc lập, không còn đợt để gộp hay để đóng. Hằng số C03/C04 ở `policy.ts` được GIỮ kèm chú thích hết hiệu lực, không xoá dấu vết.
  */

@@ -139,6 +139,7 @@ export type WorkItem = {
   caseSos?: boolean;
   /** SOS-TAM-PA: dòng Xác nhận PA là "Chọn PA" (PA của GV khác PA quy chế) — không gộp vào Xác nhận PA cùng lúc. */
   chonPa?: boolean;
+  /** N520: quy chế cùng loại PA đang chạy — việc tên "Xác nhận PA" như panel. */ paCungLoai?: boolean;
   /** N332: lượt Test của Case + loại PA — khoá gộp dòng "n HV" (`khoaGopCua`). */
   mt?: string | null; loaiPa?: string | null;
   /** CV-LOI (A13): Case chưa có người phụ trách vì lớp thiếu GV môn (`mon` = kỹ năng) hoặc thiếu GVCN (`mon` null) — panel Phân công đúng ô đó. */
@@ -1441,7 +1442,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         `SELECT sc.id, sc.topic, sc.summary, sc.origin_kind, sc.sos_level, sc.urgency, sc.owner_user_id, sc.attempt_id, sc.kck,
                 ${COT_CASE}, iv.id AS iv_id, iv.kind AS iv_kind, iv.description AS iv_mo_ta, iv.performer_user_id AS iv_nguoi_id, iv.so_buoi AS iv_so_buoi,
                 COALESCE(pu.full_name, iv.performer_name) AS iv_nguoi,
-                EXISTS (SELECT 1 FROM case_interventions g WHERE g.case_id IN ${CASE_CUNG_KY_NANG('sc')} AND ${PA_DE_CHON('g')}) AS chon_pa   /* N331: còn PA đang chạy → "Chọn PA" */
+                (SELECT MAX(1 + (g.kind = iv.kind)) FROM case_interventions g WHERE g.case_id IN ${CASE_CUNG_KY_NANG('sc')} AND ${PA_DE_CHON('g')}) AS chon_pa   /* N331: còn PA đang chạy → 1 "Chọn PA"; N520: có PA cùng loại quy chế → 2 "Xác nhận PA" */
            FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id ${NOI_CASE} LEFT JOIN users pu ON pu.id = iv.performer_user_id
           WHERE ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND iv.kind != 'bo_tro' AND NOT ${CHO_DOI_PA('iv')} AND sc.status != 'done' AND ${HV_DANG_HOC_SQL('s')} AND NOT ${CASE_SAU_THI_SQL('sc', 's.id')}   /* N46 · PA bổ trợ chờ kế hoạch, không chờ "Xác nhận PA" (M8) */
             AND EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary')
@@ -1839,7 +1840,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         tieuDe: `Xác nhận Case · ${skillLabel}${kck} · ${hv}`, nut: 'Xác nhận Case', tt: 'Chờ xác nhận Case' },
       ghi_nhan_xet: { key: `ghi_nhan_xet:${c.id}`, ly: `${skillLabel} dưới kỳ vọng${kck} — Case chưa có mô tả`,
         tieuDe: `Mô tả Case · ${skillLabel}${kck} · ${mt} · ${hv}`, nut: 'Mô tả Case', tt: 'Chờ mô tả Case' },
-      xac_nhan_pa: c.chon_pa
+      xac_nhan_pa: c.chon_pa === 1
         /* N331: MT mới còn SOS mà HV còn PA đang chạy — GV chọn Chạy thêm · Thay · Giữ (cùng dòng việc, cùng hạn). */
         ? { key: `xnpa:${c.iv_id}`, ly: `${skillLabel} — MT mới còn SOS, chọn PA`, tieuDe: `Chọn PA · ${skillLabel} · ${hv}`, nut: 'Chọn PA', tt: 'Chờ chọn PA' }
         : { key: `xnpa:${c.iv_id}`, ly: `${skillLabel} — PA theo quy chế chưa bắt đầu`,
@@ -1865,7 +1866,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       caseSos: true,   // LA_CASE_SOS / PA quy chế — luôn là Case sinh từ SOS
       /* OV-13c (Q4): dòng gộp theo tuần thi + mức SOS; Xác nhận PA cùng lúc cần loại PA, nội dung máy gán, người dạy đã có. */
       tuanThi: c.tuan_thi ?? null, sos: c.sos_level ?? null,
-      ...(loai === 'xac_nhan_pa' && c.chon_pa ? { chonPa: true } : {}),
+      ...(loai === 'xac_nhan_pa' && c.chon_pa ? { chonPa: true, ...(c.chon_pa === 2 && { paCungLoai: true }) } : {}),
       ...(loai === 'xac_nhan_pa' ? { pa: { kind: c.iv_kind, moTa: c.iv_mo_ta ?? null, nguoiId: c.iv_nguoi_id ?? null, nguoi: c.iv_nguoi ?? null, soBuoi: c.iv_so_buoi ?? null } } : {}),
       /* OV-12c: lượt + kỹ năng của bài Case (Công việc mở Ngăn Case "Mô tả Case"; nơi khác dùng để tới đúng bài). */
       ...(loai === 'ghi_nhan_xet' ? { luot: `mt:${c.attempt_no}`, kn: c.topic ?? undefined } : {}),

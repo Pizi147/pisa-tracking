@@ -768,7 +768,7 @@ export function kiemMiniTest(mt: { ngay_du_kien: string }, x: { tyLe?: unknown; 
  */
 const caseTuMucPa = (muc: string | null | undefined): 'much_better' | 'improved' => (muc === 'improved' ? 'much_better' : 'improved');
 
-/** Hoàn thành Case bằng hệ thống (Mini Test ≥ 70%): chỉ khi MỌI PA của Case đã khép. Trả true nếu đã đóng. */
+/** Chốt Case bằng hệ thống (Mini Test ≥ 70%): chỉ khi MỌI PA của Case đã khép. Trả true nếu đã đóng. */
 function hoanThanhCaseMiniTest(conn: any, caseId: number, p: Principal, ghiChu: string, ngayDong: string, mucPa?: string | null): boolean {
   const con = conn.prepare(`SELECT 1 FROM case_interventions WHERE case_id = ? AND status IN ('planned', 'started')`).get(caseId);
   if (con) return false;

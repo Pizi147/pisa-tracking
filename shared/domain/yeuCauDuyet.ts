@@ -103,8 +103,8 @@ export const LOAI_YC_META: Record<LoaiYeuCau, LoaiYcMeta> = {
   bo_buoc_sos: { phanLoai: 'cong-viec', nhan: t('Bỏ bước SOS'), kieuNut: 'duyet-tu-choi', hanNgay: 3, hangLoat: false },   // N434: bước GVCN bỏ lúc mở tuyến
   /* Đợt 39b (N494): GV, GVCN xin kết thúc PA (form Kết quả PA, "Kết thúc sớm…") — PA chạy tới khi Head duyệt; quá hạn = theo người gửi (N334). */
   ket_thuc_pa: { phanLoai: 'hoc-thuat', nhan: t('Kết thúc PA'), kieuNut: 'duyet-tu-choi', hanNgay: HAN_DUYET_NGAY, theoCauHinh: true, hangLoat: false },
-  /* Đợt 54 (N517 ②): GV, GVCN kết thúc Case lúc còn PA đang chạy — Case, PA giữ nguyên tới khi Head duyệt; quá hạn = theo người gửi (N334). */
-  ket_thuc_case: { phanLoai: 'hoc-thuat', nhan: t('Kết thúc Case'), kieuNut: 'duyet-tu-choi', hanNgay: HAN_DUYET_NGAY, theoCauHinh: true, hangLoat: false },
+  /* Đợt 54 (N517 ②): GV, GVCN chốt Case lúc còn PA đang chạy — Case, PA giữ nguyên tới khi Head duyệt; quá hạn = theo người gửi (N334). */
+  ket_thuc_case: { phanLoai: 'hoc-thuat', nhan: t('Chốt Case'), kieuNut: 'duyet-tu-choi', hanNgay: HAN_DUYET_NGAY, theoCauHinh: true, hangLoat: false },
 };
 
 export function laPhanLoai(x: unknown): x is PhanLoai {

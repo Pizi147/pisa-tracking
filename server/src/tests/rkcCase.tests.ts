@@ -1,5 +1,5 @@
 /**
- * PHÉP KIỂM RKC-2a (chủ SP 07/11 "KHÔNG BAO GIỜ CHẶN CỨNG", PTA quyết Q-B1 + 5): Hoàn thành Case còn PA chưa khép → HỎI rồi kết thúc sớm các PA đó (Mở lại
+ * PHÉP KIỂM RKC-2a (chủ SP 07/11 "KHÔNG BAO GIỜ CHẶN CỨNG", PTA quyết Q-B1 + 5): Chốt Case còn PA chưa khép → HỎI rồi kết thúc sớm các PA đó (Mở lại
  * Case trả PA + thẻ về như cũ); Case chưa có PA hoàn thành được; Case đã hoàn thành: sửa thẳng, + Thêm PA = hỏi rồi Mở lại; Case hệ thống đóng mở lại tay.
  * Bảng: docs/ra-khoa-cung/bang.md (G5, G6).
  */
@@ -41,7 +41,7 @@ export async function runRkcCaseTests(t: any) {
 
   console.log('\nRKC-2a — Case: hỏi thay chặn, Mở lại trả PA');
 
-  check('RKC2a-1 · Hoàn thành Case còn PA đang chạy + PA chờ duyệt → hỏi (chưa đóng); đồng ý → PA "Dừng — Case hoàn thành", thẻ đóng; Mở lại Case → PA + thẻ về như cũ', () => thu(() => {
+  check('RKC2a-1 · Chốt Case còn PA đang chạy + PA chờ duyệt → hỏi (chưa đóng); đồng ý → PA "Dừng — Case hoàn thành", thẻ đóng; Mở lại Case → PA + thẻ về như cũ', () => thu(() => {
     const c = taoCase(moiEm());
     const chay = themPa(c);
     const cho = themPa(c, { kind: 'extra_support', description: 'Học kèm 1-1 với Tutor 2 buổi/tuần', status: 'planned', startedDate: undefined });

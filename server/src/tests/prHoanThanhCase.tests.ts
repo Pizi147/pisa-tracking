@@ -1,6 +1,6 @@
 /**
- * PHÉP KIỂM #3 bản rà 11/11 — Kết thúc PA cuối = ô tick "Hoàn thành Case" trong form đang mở (G2-04, G2-05, G2-07; chủ SP "chỉ để 'Hoàn thành case',
- * không có dấu '?'"): luồng máy chủ form gọi (Kết thúc PA → Hoàn thành Case với kết luận = Nhận xét; Hoàn tác = Mở lại Case rồi bỏ lần ghi) + mã web.
+ * PHÉP KIỂM #3 bản rà 11/11 — Kết thúc PA cuối = ô tick "Chốt Case" trong form đang mở (G2-04, G2-05, G2-07; chủ SP "chỉ để 'Hoàn thành case',
+ * không có dấu '?'"): luồng máy chủ form gọi (Kết thúc PA → Chốt Case với kết luận = Nhận xét; Hoàn tác = Mở lại Case rồi bỏ lần ghi) + mã web.
  */
 import fs from 'node:fs';
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -28,7 +28,7 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
     return { caseId: c.id as number, ivId: (iv.interventions ?? iv).find?.((x: any) => x.kind === 'self_study')?.id ?? iv.id };
   };
 
-  check('HTC-1 · Kết thúc PA cuối rồi Hoàn thành Case (mức theo Tiến triển, kết luận = Nhận xét) cùng lần bấm; Hoàn tác: Mở lại Case → bỏ lần ghi → PA chạy lại', () => thu(() => {
+  check('HTC-1 · Kết thúc PA cuối rồi Chốt Case (mức theo Tiến triển, kết luận = Nhận xét) cùng lần bấm; Hoàn tác: Mở lại Case → bỏ lần ghi → PA chạy lại', () => thu(() => {
     const { caseId, ivId } = caseMotPa();
     const ct = cases.updateResult(P.mbManager, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
     const f = (ct.followups ?? []).find((x: any) => x.interventionId === ivId);
@@ -42,23 +42,23 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
     assert(sau.cs !== 'done' && (sau.ps === 'started' || sau.ps === 'planned'), JSON.stringify(sau));
   }));
 
-  check('HTC-2 · Đợt 39b (N494): lần cuối của PA cuối chọn Kết thúc Case · Tiếp tục theo dõi trong form, MỘT lần lưu; Hoàn tác đảo cả lần ghi; form Hoàn thành Case ở Kết luận vẫn điền sẵn kết luận', () => {
+  check('HTC-2 · Đợt 39b (N494): lần cuối của PA cuối chọn Chốt Case · Tiếp tục theo dõi trong form, MỘT lần lưu; Hoàn tác đảo cả lần ghi; form Chốt Case ở Kết luận vẫn điền sẵn kết luận', () => {
     const c = web('cases/CapNhatTuan.tsx'), p = web('cases/CasePanel.tsx');
     assert(/const coCuoi = lanCuoi && !ketThucVang && pa\.kind !== 'bo_tro_mien_phi' && !pa\.gvCuCuoi && \(sua \? !!g\?\.cuoi : !!caseCuoi\)/.test(c), 'điều kiện hiện hai nút');
     /* Đợt 39b-5: mở nháp thì không tự chọn thay người dùng (`luaChonHien`, phép 39b-12d). */
-    assert(/const luaChon = luaChonHien\(\{ chon, coCuoi, lanCuoi, tuNhap \}\)/.test(c), 'chọn sẵn Kết thúc Case');
+    assert(/const luaChon = luaChonHien\(\{ chon, coCuoi, lanCuoi, tuNhap \}\)/.test(c), 'chọn sẵn Chốt Case');
     assert(!/\/outcome`/.test(c) && !/mo-lai`/.test(c), 'không gọi thêm lần thứ hai');
     assert(/caseCuoi=\{paCuoiHoanThanh\(data, iv\.id\) \? caseCuoi : null\}/.test(p) && /ketLuanSan=/.test(p), 'CasePanel truyền PA cuối + kết luận sẵn');
-    assert(/useState\(chuTron\(ketLuanSan\)\)/.test(web('cases/ThaoTacCase.tsx')), 'Hoàn thành Case điền sẵn kết luận (G2-07)');
+    assert(/useState\(chuTron\(ketLuanSan\)\)/.test(web('cases/ThaoTacCase.tsx')), 'Chốt Case điền sẵn kết luận (G2-07)');
   });
 
   check('HTC-3 · dòng Case (G2-04): mọi PA đã khép, Case chưa xong → "n PA xong · chờ Hoàn thành" ở hồ sơ HV + hồ sơ lượt Mock (không "Chưa có PA")', () => {
     assert(/\{n\} PA xong · chờ Hoàn thành/.test(web('students/CotCaseHv.tsx')) && /\{n\} PA xong · chờ Hoàn thành/.test(web('fasttrack/MockDetailPage.tsx')), 'chữ mới');
   });
-  check('HTC-4 · Đợt 39b (N494): "Kết thúc sớm…" chỉ kết thúc PA, không kèm ô hoàn thành Case; Hoàn tác mở lại PA', () => {
+  check('HTC-4 · Đợt 39b (N494): "Kết thúc sớm…" chỉ kết thúc PA, không kèm ô chốt Case; Hoàn tác mở lại PA', () => {
     const p = web('cases/CasePanel.tsx');
     const k = p.slice(p.indexOf('function KetThucSom('), p.indexOf('/** Mockup `.ket`'));
-    assert(!/outcome`|type="checkbox"/.test(k), 'còn ô hoàn thành Case');
+    assert(!/outcome`|type="checkbox"/.test(k), 'còn ô chốt Case');
     assert(k.indexOf('/ket-thuc`') > 0 && k.indexOf('/hoan-tac-ket-thuc`') > k.indexOf('/ket-thuc`'), 'thứ tự gọi');
   });
 }

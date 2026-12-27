@@ -96,7 +96,7 @@ export type Ctx = {
   date?: string;
   /** N71 · Q2: lượt của ô đang ghi — `SCORE_EDIT` của GV cũ (`giuOCu`) chỉ mở khi họ là người giữ ô lúc thi. */
   attemptId?: number;
-  /** N219 A2: người đang giữ việc (chủ Case) — `giuViec` mở sửa / hoàn thành Case cho chính họ, không xét phân công lớp hiện tại. */
+  /** N219 A2: người đang giữ việc (chủ Case) — `giuViec` mở sửa / chốt Case cho chính họ, không xét phân công lớp hiện tại. */
   nguoiGiu?: number | null;
 };
 
@@ -813,7 +813,7 @@ export function chiXemCaCn(p: Principal, studentId: number, classId: number | nu
 function giuViec(p: Principal, permission: string, ctx: Ctx): boolean {
   if (ctx.nguoiGiu == null || ctx.nguoiGiu !== p.userId) return false;
   if (permission === PERMISSIONS.SOS_EDIT || permission === PERMISSIONS.DISCIPLINE_MANAGE) return true;   // N219 A3: + việc Ý thức / Phối hợp / Hỏi tình hình / việc chính SOS
-  /* Hoàn thành Case giữ C02 / RB-6: chỉ người ĐÃ DẠY đúng kỹ năng của Case (GVCN với Case không kỹ năng) cho em ở một lớp em từng học — kể cả phân công đã kết thúc.
+  /* Chốt Case giữ C02 / RB-6: chỉ người ĐÃ DẠY đúng kỹ năng của Case (GVCN với Case không kỹ năng) cho em ở một lớp em từng học — kể cả phân công đã kết thúc.
      Chủ Case là GVCN dự phòng (lớp không có GV kỹ năng) vẫn không đóng Case trái môn. Một câu, nhớ theo request. */
   if (permission !== PERMISSIONS.CASE_CLOSE || !ctx.studentId) return false;
   const sid = ctx.studentId, skill = ctx.skill ?? null;

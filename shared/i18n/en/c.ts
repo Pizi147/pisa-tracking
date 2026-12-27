@@ -132,7 +132,7 @@ export const EN_C = {
   'Kết quả {ky}': 'Result {ky}',
   'Kết quả {ky} (ghi bù {soKy} kỳ)': 'Result {ky} (catching up {soKy} periods)',
   'kỳ {ky}': 'period {ky}',
-  'Hoàn thành Case': 'Close case',
+  'Chốt Case': 'Close case',
   '+ Vi phạm': '+ Incident',
   'Chuyển lớp': 'Class transfer',
   'Đề xuất chuyển lớp…': 'Propose transfer…',

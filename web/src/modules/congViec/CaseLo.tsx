@@ -59,7 +59,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const [chon, setChon] = useState<string>((ds.find((x) => !dau.xong.has(x.key)) ?? ds[0])?.key ?? '');
   const [xong, setXong] = useState<ReadonlySet<string>>(dau.xong);
   useEffect(() => { nhoNhom.set(it.key, { ds, xong }); }, [xong]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const laChon = loai === 'xac-nhan-pa' && ds.every((x) => x.chonPa);
+  const laChon = loai === 'xac-nhan-pa' && ds.every((x) => x.chonPa && !x.paCungLoai);
   /* Đóng sau "Bỏ chữ, đóng": gỡ thân Case trước (form lồng trong thân gỡ nguồn nháp của nó), rồi mới đóng — không bị hộp "rời đi" hỏi lần hai. */
   const [dong, setDong] = useState(false);
   /* ✕ / Esc (khung ngoài hoặc thân Case): còn chữ ở BẤT KỲ thân nào đang giữ (kể cả HV đang ẩn) → hỏi tại thân đó (mở lại đúng HV) rồi mới đóng. */

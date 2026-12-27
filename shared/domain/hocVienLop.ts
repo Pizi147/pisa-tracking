@@ -574,7 +574,7 @@ export function viecTiepCuaEm(i: {
       const tuan = v.loaiHan === 'cap-nhat-pa' ? t('kỳ {ky}', { ky: kyGhiKetQua(v.han, i.homNay, v.ky) }) : null;
       out.push({ viec: tuan ? `${viec} · ${tuan}` : viec, han: d.han, quaHanNgay: d.daysOverdue, tone, dich, title: `${goc}${tuan ? ` · ${tuan}` : ''} · ${d.han}${d.quaHan ? ` · ${d.quaHan}` : ''}` });
     } else {
-      /* Chưa có hạn: Thêm PA (Case tay chưa có PA) vẫn là việc phải làm; "Hoàn thành Case" chỉ nhắc. */
+      /* Chưa có hạn: Thêm PA (Case tay chưa có PA) vẫn là việc phải làm; "Chốt Case" chỉ nhắc. */
       out.push({ viec, han: null, quaHanNgay: null, tone: v.loaiHan === 'lap-pa' ? 'warn' : 'info', dich, title: goc });
     }
   }

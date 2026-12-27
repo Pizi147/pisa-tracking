@@ -2,7 +2,7 @@
  * PHÉP KIỂM PR-OV13a (chủ SP 15/10, đặc tả OV-13 §0, §1 L6–L8, §2) — luật Case / PA mới:
  *  · Case tạm (Q2): lượt Mock FT chưa chốt, ô dưới kỳ vọng có điểm + nhận xét → Case "Chờ chốt SOS" (không hạn / PA / việc / chuông);
  *    ô đạt / xoá điểm trước chốt → xoá hẳn; lượt chốt dưới kỳ vọng → cùng Case thành "Chờ xác nhận PA" (hạn từ ngày chốt); Overall đạt → xoá hẳn.
- *  · A: kỹ năng đạt ở lượt MT sau / Overall đạt khi đã có PA → PA quy chế sang "Kết quả cuối" → ghi xong → Hoàn thành Case.
+ *  · A: kỹ năng đạt ở lượt MT sau / Overall đạt khi đã có PA → PA quy chế sang "Kết quả cuối" → ghi xong → Chốt Case.
  *  · B: "đến lúc thi" chưa có ngày thi → mốc = MT cuối của lộ trình ("đến MT3 · W1 NOV"); có ngày thi → theo ngày thi.
  *  · C: GVCN / QL "Kết thúc PA" quy chế đang chạy, lý do ≥ 10 ký tự, mốc nhật ký ghi lý do + người; GV khác → 403.
  *  · migrate prOv13a (a)(b)(c)(e) chạy lặp không đổi; (d) prOv1c không chạy nữa (chỉ ghi khoá).
@@ -181,7 +181,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', tam.id), 'Overall đạt → Case tạm rời danh sách');
   }));
 
-  check('OV13a-5 · A: kỹ năng đạt ở lượt MT sau → PA quy chế "Kết quả cuối" (hạn như kỳ thường) → ghi xong → Hoàn thành Case', () => thu(() => {
+  check('OV13a-5 · A: kỹ năng đạt ở lượt MT sau → PA quy chế "Kết quả cuối" (hạn như kỳ thường) → ghi xong → Chốt Case', () => thu(() => {
     dung(truoc);
     chotSos2(truoc);
     const cL = caseKn(truoc, 'listening');
@@ -199,7 +199,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     xoaNho();
     ct = cases.caseDetail(QL, cL.id);
     assert(one('SELECT status FROM case_interventions WHERE id = ?', pa.id).status === 'completed', 'PA kết thúc');
-    assert(ct.viecTiep?.chu === 'Hoàn thành Case' && !ct.hoanThanh?.an, `Hoàn thành được: ${ct.viecTiep?.chu} · ${JSON.stringify(ct.hoanThanh)}`);
+    assert(ct.viecTiep?.chu === 'Chốt Case' && !ct.hoanThanh?.an, `Hoàn thành được: ${ct.viecTiep?.chu} · ${JSON.stringify(ct.hoanThanh)}`);
   }));
 
   check('OV13a-6 · A: Overall đạt khi Case đã có PA → PA "Kết quả cuối" → ghi xong → Hoàn thành được (không chỉ ghi mốc)', () => thu(() => {
@@ -216,7 +216,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     cases.updateResult(QL, pa.id, { outcome: 'improved', note: 'Overall đã đạt kỳ vọng sau khi thi bù Speaking.', soBuoi: 0 });
     xoaNho();
     const ct = cases.caseDetail(QL, cL.id);
-    assert(ct.viecTiep?.chu === 'Hoàn thành Case' && !ct.hoanThanh?.an, `Hoàn thành được: ${ct.viecTiep?.chu}`);
+    assert(ct.viecTiep?.chu === 'Chốt Case' && !ct.hoanThanh?.an, `Hoàn thành được: ${ct.viecTiep?.chu}`);
   }));
 
   check('OV13a-7 · B: "đến lúc thi" chưa có ngày thi → mốc MT cuối của lộ trình ("đến MT{n} · W1 NOV"); có ngày thi → theo ngày thi', () => thu(() => {
@@ -270,7 +270,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     const moc = one(`SELECT * FROM case_milestones WHERE case_id = ? AND kind = 'ket_thuc_pa'`, cL.id);
     assert(moc?.note?.includes(LY) && moc.created_by === QL.userId, `mốc nhật ký: ${JSON.stringify(moc)}`);
     assert(one(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'case.intervention.complete' AND entity_id = ?`, pa.id).n === 1, 'nhật ký hệ thống');
-    assert(cases.caseDetail(QL, cL.id).viecTiep?.chu === 'Hoàn thành Case', 'PA khép → Hoàn thành Case');
+    assert(cases.caseDetail(QL, cL.id).viecTiep?.chu === 'Chốt Case', 'PA khép → Chốt Case');
     const paS2 = xacNhanPa(cS.id);
     cases.ketThucPaQuyChe(QL, paS2.id, { lyDo: 'Head quyết định dừng PA theo đề nghị phụ huynh.' });
     assert(one('SELECT status FROM case_interventions WHERE id = ?', paS2.id).status === 'completed', 'QL kết thúc được');

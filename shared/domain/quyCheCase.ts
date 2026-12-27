@@ -65,10 +65,10 @@ export const quyCheXacNhanS = (vietKhac: boolean, nguoiCham: string | null, toiT
   ? { chu: t('Viết khác: tối thiểu {n} ký tự · thay nhận xét người chấm', { n: toiThieu }) }
   : { chu: nguoiCham ? t('Nhận xét của {ten} thành mô tả Case', { ten: nguoiCham }) : t('Nhận xét người chấm thành mô tả Case') };
 
-/** Q30 / Q31 Hoàn thành Case (luat/2 C-18): kết luận ≥ `toiThieu` ký tự, mở lại được; còn PA đang chạy thì PA dừng cùng lúc. */
-/** `choHead` (Đợt 54): số PA đang chạy mà người xem không có quyền duyệt → hoàn thành Case phải qua Head. */
+/** Q30 / Q31 Chốt Case (luat/2 C-18): kết luận ≥ `toiThieu` ký tự, mở lại được; còn PA đang chạy thì PA dừng cùng lúc. */
+/** `choHead` (Đợt 54): số PA đang chạy mà người xem không có quyền duyệt → chốt Case phải qua Head. */
 export const quyCheHoanThanhCase = (soPaChay: number, toiThieu: number, choHead = 0): QuyChe => soPaChay > 0
-  ? { chu: choHead ? t('Còn {n} PA đang chạy, cần Head duyệt', { n: choHead }) : t('Còn {n} PA đang chạy: PA dừng khi bạn hoàn thành Case', { n: soPaChay }), chiTiet: t('Kết luận tối thiểu {n} ký tự · mở lại được', { n: toiThieu }) }
+  ? { chu: choHead ? t('Còn {n} PA đang chạy, cần Head duyệt', { n: choHead }) : t('Còn {n} PA đang chạy: PA dừng khi bạn chốt Case', { n: soPaChay }), chiTiet: t('Kết luận tối thiểu {n} ký tự · mở lại được', { n: toiThieu }) }
   : { chu: t('Kết luận tối thiểu {n} ký tự · mở lại được', { n: toiThieu }) };
 
 /** Q32 / Q33 + Task › Case (luat/2 C-09, C-10): mô tả `toiThieu`–`toiDa` ký tự; hạn thêm PA không theo mức gấp (N479). */

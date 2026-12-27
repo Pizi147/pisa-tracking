@@ -75,6 +75,11 @@ export const PA_DE_CHON = (a = 'g') => `(${a}.status IN ('planned', 'started') A
 export const laPaDeChon = (iv: { status: string; kind: string; closed_reason?: string | null; preset?: number | null; confirmed_at?: string | null; approval_state?: string | null }): boolean =>
   (iv.status === 'planned' || iv.status === 'started') && !iv.closed_reason && !(iv.preset === 1 && !iv.confirmed_at)
   && (iv.approval_state ?? 'approved') === 'approved' && iv.kind !== 'bo_tro' && iv.kind !== 'bo_tro_mien_phi';
+/** N520: phải CHỌN PA (nhãn "Chọn PA") — còn PA đang chạy mà không PA nào cùng loại PA quy chế đang chờ; cùng loại thì chỉ "Xác nhận PA". */
+export function phaiChonPa(ivs: readonly Parameters<typeof laPaDeChon>[0][]): boolean {
+  const chay = ivs.filter(laPaDeChon), cho = ivs.find((x) => x.status === 'planned' && !x.closed_reason && x.preset === 1 && !x.confirmed_at);
+  return chay.length > 0 && !chay.some((x) => x.kind === cho?.kind);
+}
 /** N331: id mọi Case của cùng HV, cùng kỹ năng với Case `c` (gồm chính nó) — bí danh `k` cho Case kia. */
 export const CASE_CUNG_KY_NANG = (c = 'sc') => `(SELECT ${c}.id UNION SELECT k.id FROM sos_cases k WHERE k.student_id = ${c}.student_id AND k.status != 'done' AND COALESCE(k.topic, k.category) = COALESCE(${c}.topic, ${c}.category))`;
 /** N331: PA "Được thay" ở MT mới, còn nợ Kết quả cuối — vẫn `started`, đã có lý do khép. Lần ghi kế là lần cuối. */

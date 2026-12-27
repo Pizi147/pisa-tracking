@@ -399,7 +399,7 @@ export function Field({ label, children, hint, required, luat, loi, as = 'label'
  * Ghi chú giải thích dưới một khu vực.
  *
  * Dùng `<div>` chứ không phải `<p>`: có chỗ ghi chú cần một danh sách bên trong — ví dụ
- * "chưa hoàn thành Case được vì còn ba việc" — và một danh sách nằm trong thẻ đoạn văn là
+ * "chưa chốt Case được vì còn ba việc" — và một danh sách nằm trong thẻ đoạn văn là
  * HTML sai, trình duyệt sẽ tự tách thẻ ra và làm hỏng đúng cái khung viền bên trái này.
  */
 /** PR-EN: câu đã dịch có đoạn `<b>…</b>` (thứ tự chữ đậm khác nhau giữa hai tiếng) → chữ thường + `<strong>`. Chỉ nhận `<b>`, không HTML khác. */

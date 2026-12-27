@@ -5,7 +5,7 @@
  *  · Q3: danh sách xếp theo 6 nhóm (rỗng không vẽ, quá hạn lên đầu nhóm) — `xepNhomCase`;
  *  · Q7: "Case tiếp ›" = Case kế chưa xử lý mà người xem làm được, theo thứ tự danh sách — `caseTiep`;
  *  · Q1: Thêm PA / Ghi kết quả mở từ Case lưu xong tự về Case, PA vừa đổi viền nhấn + Hoàn tác (đường máy chủ #623);
- *  · Case A: đầu mục Case · Phương án · Kết luận · Lịch sử; "Vấn đề" → "Case", nhãn "Mô tả"; câu "ai làm được"; DESIGN.md V11 bản M6 + luật Quay lại + luật chữ.
+ *  · Case A: đầu mục Case · Phương án · Kết quả · Chốt Case · Lịch sử; "Vấn đề" → "Case", nhãn "Mô tả"; câu "ai làm được"; DESIGN.md V11 bản M6 + luật Quay lại + luật chữ.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { docSach } from './panelUx3.tests.ts';
@@ -74,12 +74,12 @@ export async function runPrPilotCaseTests(t: YThucTestKit) {
     assert(/vuaDoi/.test(cp) && /Hoàn tác/.test(cp), 'thẻ PA không có "✓ … · Hoàn tác"');
   });
 
-  check('6b-2 · Case A: đầu mục Case · Phương án · Kết luận · Lịch sử; không còn "Vấn đề" / "Ghi nhận"; nhãn Mô tả; câu ai làm được', () => {
+  check('6b-2 · Case A: đầu mục Case · Phương án · Kết quả · Chốt Case · Lịch sử; không còn "Vấn đề" / "Ghi nhận"; nhãn Mô tả; câu ai làm được', () => {
     const cp = docSach('web/src/modules/cases/CasePanel.tsx');
     const than = cp.slice(cp.indexOf('export function ThanCase'), cp.indexOf('function ThePa'));
     /* GD-7: "Lịch sử · n" = gập chung `LichSuGap` (tiêu đề mặc định "Lịch sử", GD-4c H4). */
     /* CV-3a (v30 d4): đầu chặng Case có chữ phụ (người · ngày / chờ mô tả). */
-    for (const x of ['<p className="muc-h">Case{phuCase', "t('Phương án')", "t('Kết luận')", '<LichSuGap so={lichSu.length}', "t('Mô tả')"]) assert(than.includes(x), `thiếu ${x}`);
+    for (const x of ['<p className="muc-h">Case{phuCase', "t('Phương án')", "t('Kết quả')", "t('Chốt Case')", '<LichSuGap so={lichSu.length}', "t('Mô tả')"]) assert(than.includes(x), `thiếu ${x}`);
     assert(!/t\('Vấn đề'\)|Ghi nhận/.test(than), 'còn "Vấn đề" / "Ghi nhận"');
     /* PTA rà #632 (N8): Nguyên nhân chỉ nhóm; Mô tả = câu của nguyên nhân chính (cùng nguồn #626) — không "Chưa có" khi đã có câu. */
     /* Chủ SP 04/11 (mockup audit 03/11 `.tag`): Nguyên nhân = thẻ từng nhóm. */

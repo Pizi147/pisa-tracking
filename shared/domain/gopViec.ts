@@ -35,6 +35,7 @@ export type ViecGopDuoc = {
   caseSos?: boolean;
   /** SOS-TAM-PA: "Chọn PA" — một loại việc riêng, không gộp chung với Xác nhận PA (N332). */
   chonPa?: boolean;
+  paCungLoai?: boolean;
   /** N332 (việc Case): môn của Case khi ô kỹ năng gộp mất (W1 / W2) · lượt Test (`mock2`, `progress1`; null = Case không có lượt) · loại PA — khoá gộp `khoaGopCua`. */
   kn?: string | null; mt?: string | null; loaiPa?: string | null;
   /** Nhập điểm: số bài (kỹ năng × em) — OV-11c: dòng gộp Nhập điểm một đơn vị "bài". */
@@ -108,7 +109,7 @@ export const buocNgan = (ten: string): string => { const d = ten.split(' · ')[0
 const PANEL_CASE = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'nhan_case', 'no_plan', 'xac_nhan_pa', 'ghi_ket_qua_pa', 'mini_test']);
 /** N332: phần đuôi khoá của việc Case; việc khác → rỗng. */
 const duoiCase = (it: ViecGopDuoc): string => (!PANEL_CASE.has(it.group) ? ''
-  : `|v${it.chonPa ? 'chon_pa' : it.group}|k${it.kn ?? it.kyNang?.join('') ?? ''}|m${it.mt ?? ''}|p${it.loaiPa ?? ''}`);
+  : `|v${it.chonPa ? (it.paCungLoai ? 'chon_pa_cung' : 'chon_pa') : it.group}|k${it.kn ?? it.kyNang?.join('') ?? ''}|m${it.mt ?? ''}|p${it.loaiPa ?? ''}`);
 /** Khoá gộp Case trước N332 (link chuông đã gửi: không có `|v…|k…|m…|p…`) của một khoá mới; khoá khác giữ nguyên. */
 export const khoaGopCu = (khoa: string): string => khoa.replace(/\|v[^|]*\|k[^|]*\|m[^|]*\|p[^|]*/, '');
 /** "từ MB FT 103" · "học lại từ MB FT 103". */
@@ -274,7 +275,7 @@ export function gopViecTheoLop<T extends ViecGopDuoc>(items: readonly T[], nhan:
     if (!k || !nhom || nhom.length < 2) { out.push(it); continue; }
     if (daDat.has(k)) continue;
     daDat.add(k);
-    const nhanLoai = it.chonPa ? 'Chọn PA' : nhan(it.group);   // khoá gộp đã tách theo loại việc
+    const nhanLoai = it.chonPa && !it.paCungLoai ? 'Chọn PA' : nhan(it.group);   // khoá gộp đã tách theo loại việc
     /* XEP-CHAM-TEST: lớp con của dòng Nhập điểm theo thứ tự chấm (panel nhiều lớp + "Lớp tiếp" đi theo); việc khác theo hạn. */
     const con = [...nhom].sort(it.group === 'score' ? soSanhViecCham : sapViec).map((x) => conCua(x));
     out.push(dongNhom(it, nhom, con, k, nhanLoai));

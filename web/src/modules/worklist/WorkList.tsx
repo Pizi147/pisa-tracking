@@ -94,7 +94,7 @@ export type WorkItem = {
   /** N219 A2: Kết quả PA kỳ cuối Head làm thay người giữ đã mất vai — tên người giữ. */
   thayCho?: string;
   /** SOS-TAM-PA: dòng Xác nhận PA là "Chọn PA" (HD3-2: thẻ Hướng dẫn riêng). */
-  chonPa?: boolean;
+  chonPa?: boolean; paCungLoai?: boolean;
   /** N332: MT của dòng Case ("mock2"). */
   mt?: string | null;
   /** BO-QUA-XEP-MT: QL bỏ qua được ngay trên dòng (việc `moc:` Xếp lịch MT / Nhập dự kiến thi). */

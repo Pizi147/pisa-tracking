@@ -22,7 +22,7 @@ export const EN_CV_5 = {
   "Kết quả khoá · Ý thức": "Course result · Conduct",
   "Môn cần bàn giao": "Subjects to hand over",
   "Tới ô": "Go to field",
-  "Lưu xong thì hoàn thành Case": "Complete the Case on save",
+  "Lưu xong thì chốt Case": "Complete the Case on save",
   "Hoàn thành khi lưu Kết quả cuối": "Completes when the final result is saved",
   "Học viên cần bổ sung": "Students to complete",
   "Bổ sung hồ sơ · {n} HV": "Complete profiles · {n} students",

@@ -526,7 +526,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
   const TUTOR = { kind: 'tutor', description: 'Học Tutor hai buổi mỗi tuần' };
   const theoDoi = (o: any = {}) => ({ ket: 'theo_doi', moTa: MT_MOI, paMoi: TUTOR, ...o });
 
-  check('39b-6a · lần cuối Kết thúc Case trong một lần lưu: mức theo Tiến triển, quyền, sửa Tiến triển không hỏi mở lại, hoàn tác một lần', () => thu(() => {
+  check('39b-6a · lần cuối Chốt Case trong một lần lưu: mức theo Tiến triển, quyền, sửa Tiến triển không hỏi mở lại, hoàn tác một lần', () => thu(() => {
     const { caseId, ivId } = toiMoc();
     const n = soF();
     cases.canCloseCase(P.sTeacher, cases.loadCase(caseId));
@@ -545,7 +545,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     cuoi(b.ivId, { ket: 'ket_thuc', muc: 'unchanged' }, { outcome: 'insufficient', decisionNote: 'HV nghỉ hai tuần' });
     bang([caseGoc(b.caseId).status, caseGoc(b.caseId).outcome], ['done', 'unchanged'], 'Chưa đủ dữ liệu kèm mức');
   }));
-  check('39b-6d · đã qua mốc mà lùi Ngày ghi về đúng mốc: vẫn là lần cuối, Kết thúc Case lưu và sửa được', () => thu(() => {
+  check('39b-6d · đã qua mốc mà lùi Ngày ghi về đúng mốc: vẫn là lần cuối, Chốt Case lưu và sửa được', () => thu(() => {
     const { caseId, ivId } = toiMoc(), moc = paIv(ivId).followup_due;
     conn.prepare('UPDATE case_interventions SET action_due = followup_due WHERE id = ?').run(ivId);
     const f = cuoi(ivId, { ket: 'ket_thuc' }, { observedOn: moc });
@@ -608,7 +608,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     const f = suaCuoi(cuoi(ivId, { ket: 'ket_thuc' }), theoDoi());
     bang([caseGoc(caseId).status !== 'done', caseGoc(caseId).summary, paCua(caseId).filter((x) => x.status === 'started').map((x) => x.kind)], [true, MT_MOI, ['tutor']], 'sang Tiếp tục theo dõi');
     const f2 = suaCuoi(f, { ket: 'ket_thuc' });
-    bang([caseGoc(caseId).status, paCua(caseId).map((x) => x.kind)], ['done', ['self_study']], 'về Kết thúc Case');
+    bang([caseGoc(caseId).status, paCua(caseId).map((x) => x.kind)], ['done', ['self_study']], 'về Chốt Case');
     const f3 = suaCuoi(f2, theoDoi());
     const chu = suaCuoi(f3, theoDoi(), { note: 'HV nghe tên riêng đúng nhiều hơn' });
     bang([chu, dong('case_followups', chu).note], [f3, 'HV nghe tên riêng đúng nhiều hơn'], 'chỉ sửa chữ: giữ lần ghi');
@@ -664,7 +664,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     const KT = { decision: 'xin_ket_thuc', decisionNote: 'HV xin dừng tự học hẳn' };
     const thuong: [string, any, any][] = [['sửa chữ', {}, { note: 'HV nghe tên riêng tốt hơn' }], ['đổi nội dung đợt tới', { noiDung: ND_B }, { noiDung: ND_A }], ['Tiếp tục sang Thay PA', {}, THAY], ['Thay PA sang Tiếp tục', THAY, {}],
       ['Tiếp tục sang Xin hỗ trợ', {}, NHO], ['Xin hỗ trợ sang Tiếp tục', NHO, {}], ['Tiếp tục sang Kết thúc PA', {}, KT], ['Kết thúc PA sang Thay PA', KT, THAY]];
-    const cuoiSua: [string, any, any][] = [['Kết thúc Case sang Tiếp tục theo dõi', { ket: 'ket_thuc' }, theoDoi()], ['Tiếp tục theo dõi sang Kết thúc Case', theoDoi(), { ket: 'ket_thuc' }],
+    const cuoiSua: [string, any, any][] = [['Chốt Case sang Tiếp tục theo dõi', { ket: 'ket_thuc' }, theoDoi()], ['Tiếp tục theo dõi sang Chốt Case', theoDoi(), { ket: 'ket_thuc' }],
       ['theo dõi cùng loại sang khác loại', theoDoi({ paMoi: { kind: 'self_study', description: ND_B } }), theoDoi()]];
     const mot = (ten: string, moc: boolean, dau: any, sau: any) => thu(() => {
       const { caseId, ivId } = moc ? toiMoc() : caseMotPa({ pa: { description: ND_A } });
@@ -724,7 +724,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     const { caseId, ivId } = caseMotPa({ pa: { description: ND_A } });
     const f = ghi(ivId), than = { decision: 'keep', outcome: 'worse', note: 'HV nghe số đúng nhiều hơn', decisionNote: LY_KT, ketThucVang: true };
     chan400(() => cases.suaKetQua(P.lrTeacher, f, than), 'cờ kết thúc sớm', /Kết thúc sớm/);
-    chan400(() => cases.suaKetQua(P.lrTeacher, f, { ...than, cuoi: { ket: 'ket_thuc' } }), 'kèm Kết thúc Case', /Kết thúc sớm/);
+    chan400(() => cases.suaKetQua(P.lrTeacher, f, { ...than, cuoi: { ket: 'ket_thuc' } }), 'kèm Chốt Case', /Kết thúc sớm/);
     bang([paIv(ivId).status, theKt(ivId).length, caseGoc(caseId).status !== 'done'], ['started', 0, true], 'PA, Case không đổi');
     conn.prepare("UPDATE case_followups SET next_step = 'complete' WHERE id = ?").run(f);
     conn.prepare("UPDATE case_interventions SET status = 'completed', closed_reason = 'ket_thuc_som', completed_date = ? WHERE id = ?").run(demoToday(), ivId);
@@ -852,7 +852,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     bang(than({ luaChon: 'de_xuat', paMoi, lyDo: LY, huong: 'chữ gõ dở ở Tiếp tục' }), { decision: 'keep', noiDung: nd, deXuatPa: { kind: 'extra_homework', description: 'Hai bài điền bảng mỗi tuần', lyDo: LY } }, 'Thay PA quy chế');
     bang(than({ luaChon: 'xin_ho_tro', lyDo: LY }), { decision: 'ask_manager', decisionNote: LY }, 'Xin hỗ trợ Head');
     bang(than({ luaChon: 'ket_thuc_pa', outcome: 'unchanged', lyDo: LY }), { decision: 'xin_ket_thuc', decisionNote: LY }, 'Kết thúc PA khi Không tiến bộ');
-    bang([than({ luaChon: 'ket_thuc_case' }), than({ luaChon: 'ket_thuc_case', outcome: 'insufficient', muc: 'unchanged' })], [{ cuoi: { ket: 'ket_thuc' } }, { cuoi: { ket: 'ket_thuc', muc: 'unchanged' } }], 'Kết thúc Case');
+    bang([than({ luaChon: 'ket_thuc_case' }), than({ luaChon: 'ket_thuc_case', outcome: 'insufficient', muc: 'unchanged' })], [{ cuoi: { ket: 'ket_thuc' } }, { cuoi: { ket: 'ket_thuc', muc: 'unchanged' } }], 'Chốt Case');
     bang(than({ luaChon: 'theo_doi', moTa: 'Nguyên nhân: đọc chậm ', luc: 'L1', paMoi }), { cuoi: { ket: 'theo_doi', moTa: 'Nguyên nhân: đọc chậm', luc: 'L1', paMoi: { kind: 'extra_homework', description: 'Hai bài điền bảng mỗi tuần' } } }, 'Tiếp tục theo dõi');
     /* Sửa lần Điều chỉnh cũ: vẫn là Điều chỉnh với số buổi đã ghi và nội dung đang gõ. */
     const goc = { ...d.paMoi('self_study'), description: nd, soBuoi: '4' }, v = { ...goc, soBuoi: '6' };
@@ -869,11 +869,11 @@ export async function runPrDot39bTests(t: YThucTestKit) {
 
     const nut = (luaChon: string, kindMoi = '', duyetDuoc = false) => d.nutLuuKetQua({ luaChon, kindMoi, duyetDuoc });
     bang([nut(''), nut('tiep_tuc'), nut('thay', 'tutor'), nut('thay', 'other_proposal'), nut('de_xuat', 'tutor'), nut('ket_thuc_pa'), nut('ket_thuc_pa', '', true), nut('ket_thuc_case'), nut('theo_doi', 'tutor'), nut('theo_doi', 'other_proposal')],
-      ['Lưu', 'Lưu', 'Lưu', 'Lưu, gửi Head duyệt', 'Lưu, gửi Head duyệt', 'Lưu, gửi Head duyệt', 'Lưu', 'Lưu, kết thúc Case', 'Lưu và chạy PA mới', 'Lưu, gửi Head duyệt'], 'chữ nút');
+      ['Lưu', 'Lưu', 'Lưu', 'Lưu, gửi Head duyệt', 'Lưu, gửi Head duyệt', 'Lưu, gửi Head duyệt', 'Lưu', 'Lưu, chốt Case', 'Lưu và chạy PA mới', 'Lưu, gửi Head duyệt'], 'chữ nút');
 
     const cn = fs.readFileSync(path.join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8'), cp = fs.readFileSync(path.join(process.cwd(), 'web/src/modules/cases/CasePanel.tsx'), 'utf8');
     assert(/\.\.\.thanGuiKetQua\(form\)/.test(cn) && /loiChonKetQua\(form\)/.test(cn) && /nutLuuKetQua\(/.test(cn), 'form dùng hàm chung');
-    assert(!/Lưu xong thì hoàn thành Case/.test(cn + cp) && !/api\.post\(`\/cases\/\$\{[^}]+\}\/outcome`/.test(cn + cp), 'bỏ ô hoàn thành Case và lần gọi thứ hai');
+    assert(!/Lưu xong thì chốt Case/.test(cn + cp) && !/api\.post\(`\/cases\/\$\{[^}]+\}\/outcome`/.test(cn + cp), 'bỏ ô chốt Case và lần gọi thứ hai');
   });
 
   // ---------------------------------------------------------------- Việc 9 · nhận xét MT, ô có nhãn trên web
@@ -922,7 +922,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     for (const f of ['shared/domain/quyChe.ts', 'server/src/cases/planRevisions.ts', 'shared/domain/cases.ts', 'shared/domain/paDongBo.ts', 'web/src/modules/cases/CapNhatTuan.tsx', 'web/src/modules/cases/CasePanel.tsx'])
       assert(!doc(f).includes('Giữ nguyên'), `${f} còn "Giữ nguyên"`);
     for (const f of ['shared/huongDan/gv.ts', 'shared/huongDan/ql.ts', 'docs/cam-nang/noi-dung/gv.mjs'])
-      for (const cu of ['Lưu xong thì hoàn thành Case', 'Lưu kết quả cuối', 'chốt — không Hoàn tác', 'Tiến triển (2 tuần)']) assert(!doc(f).includes(cu), `${f} còn "${cu}"`);
+      for (const cu of ['Lưu xong thì chốt Case', 'Lưu kết quả cuối', 'chốt — không Hoàn tác', 'Tiến triển (2 tuần)']) assert(!doc(f).includes(cu), `${f} còn "${cu}"`);
   });
 
   // ---------------------------------------------------------------- 39b-5 · khớp khung v75, nháp giữ đủ ô
@@ -969,7 +969,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     const e = caseMotPa().ivId; ghi(e);
     bang(qdSau(e).chon, 'tiep_tuc', 'Tiếp tục');
   }));
-  check('39b-12d · mở lại nháp: chỉ hiện đúng lựa chọn người đó đã chọn, không tự chọn Kết thúc Case', () => {
+  check('39b-12d · mở lại nháp: chỉ hiện đúng lựa chọn người đó đã chọn, không tự chọn Chốt Case', () => {
     const chon = (x: any) => d.luaChonHien({ chon: '', coCuoi: true, lanCuoi: true, tuNhap: false, ...x });
     bang([chon({}), chon({ tuNhap: true }), chon({ tuNhap: true, chon: 'theo_doi' }), chon({ tuNhap: true, chon: 'ket_thuc_case' })], ['ket_thuc_case', '', 'theo_doi', 'ket_thuc_case'], 'lần cuối');
     bang([chon({ tuNhap: true, chon: 'thay' }), chon({ coCuoi: false, chon: 'thay' })], ['', null], 'nháp chọn lúc chưa phải lần cuối');

@@ -1,5 +1,5 @@
 /**
- * Đợt 39b — bản ghi đảo của lần ghi kết quả PA: phần đi kèm lần ghi CUỐI (Kết thúc Case, hoặc Tiếp tục theo dõi: mô tả Case + PA mới / mốc mới) lưu `ghi_dao` loại
+ * Đợt 39b — bản ghi đảo của lần ghi kết quả PA: phần đi kèm lần ghi CUỐI (Chốt Case, hoặc Tiếp tục theo dõi: mô tả Case + PA mới / mốc mới) lưu `ghi_dao` loại
  * `ket_qua_cuoi` theo id PA. Dòng kết quả và dòng PA vừa khép không nằm trong bản này: `daoKetQua` tự trả, nên sửa chữ hay sửa nội dung PA đã khép không làm hỏng bản.
  */
 import { createHash } from 'node:crypto';
@@ -9,7 +9,7 @@ import { type BanGhiDao, type DongChup, chupKhac, coNguoiGhi, daoLai, luuGhiDao,
 
 const CASE = '(SELECT value FROM json_each(?1))';
 const PA = `(SELECT id FROM case_interventions WHERE case_id IN ${CASE})`;
-/** Thẻ của các PA, và thẻ xin Kết thúc Case (Đợt 54). */
+/** Thẻ của các PA, và thẻ xin Chốt Case (Đợt 54). */
 const DK_THE = `(doi_tuong_loai = 'intervention' AND doi_tuong_id IN ${PA}) OR (doi_tuong_loai = 'sos_case' AND loai = 'ket_thuc_case' AND doi_tuong_id IN ${CASE})`;
 const THE = `SELECT id FROM yeu_cau_duyet WHERE ${DK_THE}`;
 /** Chuông của các Case, PA, thẻ này: tìm theo khoá (chỉ mục `ix_notifications_dedup`), không quét cả bảng theo đối tượng. */
@@ -92,7 +92,7 @@ export function banCuoiCua(conn: any, f: { intervention_id: number; created_at: 
 }
 type Muc = { k: 'sua' | 'tao' | 'xoa'; bang: string; truoc: Record<string, any>[] };
 const mucPa = (g: BanGhiDao, k: Muc['k']) => (JSON.parse(g.du_lieu) as Muc[]).filter((m) => m.k === k && m.bang === 'case_interventions').flatMap((m) => m.truoc);
-/** Id PA mới mà lần ghi cuối thêm (null = Kết thúc Case, hoặc PA cũ chạy tiếp). */
+/** Id PA mới mà lần ghi cuối thêm (null = Chốt Case, hoặc PA cũ chạy tiếp). */
 export const paMoiCua = (g: BanGhiDao): number | null => mucPa(g, 'tao')[0]?.id ?? null;
 /** Dòng PA `paId` ngay trước phần đi kèm (null = không đổi mốc). */
 export const paTruocCua = (g: BanGhiDao, paId: number): any => mucPa(g, 'sua').find((r) => r.id === paId) ?? null;

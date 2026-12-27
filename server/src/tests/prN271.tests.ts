@@ -1,6 +1,6 @@
 /**
  * N271 (chủ SP 18/12) — Case khi SOS còn tạm: b quyền sửa · d người phụ trách theo lớp đang học (+ migrate prN271) · e Head đổi người · f hết SOS khi tạm
- * (có PA giữ, không PA vào Thùng rác) · g nhận xét MT mới vào Case cũ chưa mô tả · h không Hoàn thành Case tạm. Mỗi ca trong giao dịch rồi cuộn lại (`thu`).
+ * (có PA giữ, không PA vào Thùng rác) · g nhận xét MT mới vào Case cũ chưa mô tả · h không Chốt Case tạm. Mỗi ca trong giao dịch rồi cuộn lại (`thu`).
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { tieuChiThu } from '../seed/tieuChiThu.ts';
