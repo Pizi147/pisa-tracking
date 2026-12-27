@@ -10,7 +10,8 @@ import type { CaseDetail } from './CasePanel.tsx';
 /** `GET /cases/:id` → `banGiao` (máy chủ `caseDetail`, N140 PR-A2). */
 export type BanGiaoCase =
   | { trangThai: 'cho_nhan'; nguoiCu: string | null; nguoiNhan: string | null; han: string; coTheChon: boolean; laNguoiNhan: boolean }
-  | { trangThai: 'giu'; nguoiCu: string | null; khep: boolean; coTheBanGiaoNgay: boolean };
+  | { trangThai: 'giu'; nguoiCu: string | null; khep: boolean; coTheBanGiaoNgay: boolean }
+  | { trangThai: 'cho_gv'; nguoiCu: string | null; lop: string | null; mon: string | null };
 
 /**
  * N140 PR-A4: Case đang GIỮ ở GV cũ tới hết kỳ cuối (một dòng; Head "Bàn giao ngay…" cần lý do) hoặc CHỜ người nhận chọn
@@ -67,6 +68,8 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
     </div>
   );
   const baoLoi = loi && <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span>;
+
+  if (bg.trangThai === 'cho_gv') return <div className="bao-chi-xem mt-4">{t('Chờ phân công GV')}{bg.lop && ` · ${bg.lop}`}</div>;
 
   if (bg.trangThai === 'giu') {
     const cuLaToi = data.ownerUserId != null && data.ownerUserId === toi;
