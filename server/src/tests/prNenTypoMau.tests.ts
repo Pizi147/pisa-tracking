@@ -54,6 +54,8 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       if (n === 11 && m[1].trim().endsWith('.tvv')) continue;
       /* Hồ sơ HV mới (N373, mockup `thiet-ke/v57/ho-so-hv.html` chủ SP duyệt 23/12, "giống mockup càng giống càng tốt"): tên khối 15, điểm mốc 18 / 21, Overall 52. Chỉ lớp `hs-`. */
       if ([15, 18, 21, 52].includes(n) && m[1].split(',').every((x) => /\.hs-/.test(x))) continue;
+      /* Tiến độ trên lớp (Đợt 42d-1, khung `thiet-ke/v75` màn 8 chủ SP duyệt): lưới gõ điểm, thẻ kỹ năng, hộp bài 15. Chỉ lớp `btd-`. */
+      if (n === 15 && m[1].split(',').every((x) => /\.btd-/.test(x))) continue;
       /* Mô tả dưới tên lỗi vi phạm (N412, mockup `thiet-ke/v66/ghi-chu-va-mo-ta.html` chủ SP duyệt 24/12): 15. Chỉ `.vp-mo`. */
       if (n === 15 && m[1].trim().endsWith('.vp-mo')) continue;
       /* Lịch sử của Case (N421, mockup `thiet-ke/v67/lich-su-case.html` ① chủ SP chọn 24/12): 15. Chỉ `.lsc` và ghi chú mốc. */

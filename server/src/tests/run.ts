@@ -10807,6 +10807,9 @@ await runPrDot42b2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 43b-1 (N465, 43b thay N140): Case, PA sang GV mới đúng ngày khi HV chuyển lớp, lớp đổi GV. */
 const { runPrDot43bTests } = bocTep('prDot43b', await import('./prDot43b.tests.ts'));
 await runPrDot43bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 42d-1 (N494 ⑤, N496 ⑤): Tiến độ trên lớp gõ cả lớp. */
+const { runPrDot42d1Tests } = bocTep('prDot42d1', await import('./prDot42d1.tests.ts'));
+await runPrDot42d1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 55c (N524): tên hai chữ, mô tả rõ việc, CX toàn hệ thống, báo PH không nâng bậc. */
 const { runPrDot55cTests } = bocTep('prDot55c', await import('./prDot55c.tests.ts'));
 await runPrDot55cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);

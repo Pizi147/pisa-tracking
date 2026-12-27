@@ -119,6 +119,7 @@ export const COT_TRO_TAI_KHOAN: readonly { bang: string; cot: string; loai: Loai
   c('gop_y_tuan', 'ghi_boi', DV, 'góp ý hàng tuần'),   // OV-12g
   c('bai_tren_lop', 'ghi_boi', DV, 'tiến độ trên lớp'), c('bai_tren_lop', 'sua_boi', DV, 'tiến độ trên lớp'),   // SV-BAI-LOP
   c('tien_do_lop', 'ghi_boi', DV, 'tiến độ trên lớp'), c('tien_do_lop', 'sua_boi', DV, 'tiến độ trên lớp'),   // S12
+  c('bai_chung', 'ghi_boi', DV, 'tiến độ trên lớp'), c('bai_chung', 'sua_boi', DV, 'tiến độ trên lớp'),   // Đợt 42d-1
   c('s_expert', 'them_boi', DV, 'S Expert'), c('s_expert', 'sua_boi', DV, 'S Expert'), c('s_expert', 'cham_boi', DV, 'S Expert'), c('s_expert', 'xoa_boi', DV, 'S Expert'),   // SV-S-EXPERT · SV-LOP
   c('danh_gia_dau_ra', 'sua_boi', DV, 'đánh giá đầu ra'),   // UI-HO-SO-LOP
   c('bao_cao_ph', 'sua_boi', DV, 'báo cáo PH'),   // BAO-CAO-PH

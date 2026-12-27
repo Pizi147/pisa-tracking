@@ -12,7 +12,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { KhoaNho } from '../cases/FormPa.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, kiemBand, mondayOfDate, tenMon, tenMonNgan } from '@shared/domain/index.ts';
+import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, kiemBand, kieuBai, type KieuBai, mondayOfDate, tenMon, tenMonNgan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { OVERALL, type ChonKn } from './hoSo/duLieuKn.ts';
 import { GhiVaoLtCu, LoTrinhCu } from './hoSo/loTrinhCu.tsx';
@@ -21,6 +21,7 @@ import { GhiVaoLtCu, LoTrinhCu } from './hoSo/loTrinhCu.tsx';
 export type Bai = {
   id: number; classId: number; lop: string; skill: string; tenBai: string | null; diem: number | null; thang: number | null; band: number | null;
   tuan: string; tuanMa: string; nhanXet: string | null; ghiBoi: string | null; suaBoi: string | null; sua: boolean;
+  /** Đợt 42d-1: bài chung của lớp (null = bài riêng) · HV không làm bài này. */ baiChungId: number | null; khongLam: boolean;
 };
 /** Góp ý tuần cũ của em (chỉ đọc từ 27/10) — mọi lớp, mã lớp lúc ghi. */
 type GopY = { id: number; classId: number; lop: string; skill: string; noiDung: string; tuan: string; tuanMa: string; ghiBoi: string | null };
@@ -32,13 +33,16 @@ const THU_TU = { bai: 0, lop: 1, gy: 2 } as const;
 /** Hồ sơ lớp › Học viên › Tiến độ trên lớp, đúng tuần. */
 const duongTienDoLop = (classId: number, tuan?: string) => `/hoc-vien/lop/${classId}?che-do=tien-do${tuan ? `&tuan=${tuan}` : ''}`;
 /** Thân gửi máy chủ — cũng là bản chụp để Hoàn tác (sửa → PUT bản cũ; xoá → POST lại). */
-type Than = { skill: string; tuan: string; tenBai: string | null; diem: number | null; thang: number | null; band: number | null; nhanXet: string | null };
+type Than = { skill: string; tuan: string; tenBai: string | null; diem: number | null; thang: number | null; band: number | null; nhanXet: string | null; khongLam?: boolean; baiChungId?: number | null };
 export type VuaLuu = { id: number | null; chu: string; hoanTac: () => Promise<unknown> };
 
 /** N263: FT ghi W1 / W2 riêng; dòng "writing" cũ (Góp ý tuần FT) hiện ở cả W1 lẫn W2. */
 export const khopKn = (skill: string, kn: ChonKn) => skill === kn || (skill === 'writing' && (kn === 'writing1' || kn === 'writing2'));
-const so = (d: number) => (Number.isInteger(d) ? String(d) : String(Math.round(d * 100) / 100));
-const thanCua = (b: Bai): Than => ({ skill: b.skill, tuan: b.tuan, tenBai: b.tenBai, diem: b.diem, thang: b.thang, band: b.band, nhanXet: b.nhanXet });
+export const so = (d: number) => (Number.isInteger(d) ? String(d) : String(Math.round(d * 100) / 100));
+const thanCua = (b: Bai): Than => ({ skill: b.skill, tuan: b.tuan, tenBai: b.tenBai, diem: b.diem, thang: b.thang, band: b.band, nhanXet: b.nhanXet, khongLam: b.khongLam, baiChungId: b.baiChungId });
+/** "7/10" · "6.0" · "–" HV không làm · "✓" bài không điểm; nhận xét không kèm bài, hoặc bài chưa chấm → ''. */
+export const ketQuaBai = (b: Pick<Bai, 'tenBai' | 'diem' | 'thang' | 'band' | 'khongLam'>): string =>
+  (b.khongLam ? '–' : b.diem != null && b.thang != null ? `${so(b.diem)}/${so(b.thang)}` : b.band != null ? fmtBand(b.band) : b.tenBai && kieuBai(b) === 'khong' ? '✓' : '');
 /** Hiện 8 dòng (hai cột bốn hàng, mockup v57); dài hơn thì "Xem thêm". */
 const TOI_DA = 8;
 const HOAN_TAC_MS = 10_000;
@@ -143,7 +147,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
               );
             }
             const bai = d.loai === 'bai' ? d : null;
-            const diem = bai && (bai.diem != null && bai.thang != null ? `${so(bai.diem)}/${so(bai.thang)}` : bai.band != null ? fmtBand(bai.band) : null);
+            const diem = bai && ketQuaBai(bai);
             const phu = [!kn && tenMon(ct, d.skill), d.classId !== lopNay && d.lop].filter(Boolean).join(', ');
             const coLoi = !bai || !!bai.nhanXet;
             const trong = (
@@ -180,31 +184,17 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
   );
 }
 
-/** "Part 2 · 6/10" · "Band 6.0" · chỉ tên bài — chip nhấn nhạt; không có gì thì không vẽ. */
-export function KetQuaBai({ b }: { b: Pick<Bai, 'tenBai' | 'diem' | 'thang' | 'band'> }) {
-  const kq = b.diem != null && b.thang != null ? <span className="tabular-nums">{so(b.diem)}/{so(b.thang)}</span>
-    : b.band != null ? <>Band <span className="tabular-nums">{fmtBand(b.band)}</span></> : null;
-  if (!kq && !b.tenBai) return null;
-  return (
-    <span className="mr-1.5 inline-block rounded-md bg-[color:var(--accent-soft)] px-[7px] font-bold text-slate-100">
-      {b.tenBai}{b.tenBai && kq ? ' · ' : ''}{kq}
-    </span>
-  );
-}
-
-type Kieu = 'khong' | 'diem' | 'band';
 const nutChon = (chon: boolean) => `btn btn-sm min-w-[44px] max-sm:min-h-[44px] ${chon ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`;
 
 /**
  * FORM GHI / SỬA TIẾN ĐỘ TẠI CHỖ (mockup M5 ① ② ③): Kỹ năng * · Tuần * (`ONgay`) · Kết quả tuỳ chọn Không có | Điểm (x / y) | Band · Tên bài tuỳ chọn · Nhận xét.
  * Nhận xét KHÔNG bắt buộc (chủ SP 27/10) — cần ít nhất một trong nhận xét / x/y / band: chọn "Không có" thì Nhận xét thành bắt buộc. Lỗi lưu: ở lại, giữ
  * chữ, nút thành "Thử lại". Enter (ô một dòng) / Ctrl + Enter (nhận xét) = Lưu, Esc = Huỷ.
- * S12 `gon` (hộp nhỏ ô em ở hồ sơ lớp, mockup v37 K4): kỹ năng + tuần đã biết từ ô — ẩn hai ô đó, tiêu đề "Tên em · Kỹ năng · tuần".
+ * Đợt 42d-1: HV không làm / bài chưa chấm mở ra với ô điểm trống; để trống thì giữ nguyên trạng thái đó.
  */
-export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, onXong, gon, trongHop, onDaSua }: {
+export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, onXong, trongHop, onDaSua }: {
   duong: string; bai: Bai | null; lop: DsBai['lop']; lopNay: number | null; knDau: string | null; ct: string | null; homNay: string;
   onHuy: () => void; onXong: (x: VuaLuu) => void;
-  gon?: { tieuDe: string; tuan: string };
   /** Nằm trong hộp nhỏ cạnh nút (đã có viền riêng): form không tự vẽ viền. */
   trongHop?: boolean;
   /** Báo nơi gọi đã gõ khác chưa (hộp neo: bấm ngoài chỉ đóng khi chưa sửa). */
@@ -218,31 +208,34 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
   const classId = lopDau?.classId ?? null;
   const kyNang = lopDau?.kyNang ?? [];
   const [skill, setSkill] = useState(bai?.skill ?? (knDau && kyNang.includes(knDau) ? knDau : kyNang[0] ?? ''));
-  const [kieu, setKieu] = useState<Kieu>(bai?.diem != null ? 'diem' : bai?.band != null ? 'band' : 'khong');
+  const [kieu, setKieu] = useState<KieuBai>(bai ? kieuBai(bai) : 'khong');
   const [tenBai, setTenBai] = useState(bai?.tenBai ?? '');
   const [diem, setDiem] = useState(bai?.diem != null ? so(bai.diem) : '');
-  const [thang, setThang] = useState(bai?.thang != null ? so(bai.thang) : '10');
+  const [thang, setThang] = useState(bai?.thang ? so(bai.thang) : '10');
   const [band, setBand] = useState(bai?.band != null ? fmtBand(bai.band) : '');
-  const [tuan, setTuan] = useState(bai?.tuan ?? gon?.tuan ?? ltCu?.den ?? mondayOfDate(homNay));
+  const [tuan, setTuan] = useState(bai?.tuan ?? ltCu?.den ?? mondayOfDate(homNay));
   const [nhanXet, setNhanXet] = useState(bai?.nhanXet ?? '');
   const [busy, setBusy] = useState(false);
   const dang = useRef(false);   // V12 ⑨: chống bấm đôi
   const [loi, setLoi] = useState<string | null>(null);
   const soDiem = Number(diem.replace(',', '.')), soThang = Number(thang.replace(',', '.')), soBand = Number(band.replace(',', '.').replace(/^b/i, ''));
-  const loiBand = kieu === 'band' ? (!band.trim() ? t('Chưa nhập') : kiemBand(soBand)) : null;
+  /** Dòng chưa có điểm (không làm, chưa chấm) mà ô điểm vẫn trống: sửa tên, nhận xét được, không bắt nhập điểm. */
+  const giuTrong = !!bai && bai.thang != null && ketQuaBai({ ...bai, khongLam: false }) === '' && kieu === kieuBai(bai) && !(kieu === 'diem' ? diem : band).trim();
+  const loiBand = kieu === 'band' && !giuTrong ? (!band.trim() ? t('Chưa nhập') : kiemBand(soBand)) : null;
   const loiO = [
     ...(!skill ? [{ khoa: 'kn', nhan: t('Kỹ năng'), lyDo: t('Chưa chọn') }] : []),
     ...(!tuan ? [{ khoa: 'tuan', nhan: t('Tuần'), lyDo: t('Chưa chọn') }] : []),
     ...(kieu === 'diem' && (!thang.trim() || !Number.isFinite(soThang) || soThang <= 0 || soThang > BAI_LOP_THANG_TOI_DA)
       ? [{ khoa: 'thang', nhan: t('Thang'), lyDo: t('Lớn hơn 0, không quá {n}', { n: BAI_LOP_THANG_TOI_DA }) }] : []),
-    ...(kieu === 'diem' && (!diem.trim() || !Number.isFinite(soDiem) || soDiem < 0 || (Number.isFinite(soThang) && soDiem > soThang))
+    ...(kieu === 'diem' && !giuTrong && (!diem.trim() || !Number.isFinite(soDiem) || soDiem < 0 || (Number.isFinite(soThang) && soDiem > soThang))
       ? [{ khoa: 'diem', nhan: t('Điểm'), lyDo: t('Từ 0 tới thang') }] : []),
     ...(loiBand ? [{ khoa: 'band', nhan: 'Band', lyDo: loiBand }] : []),
-    ...(kieu === 'khong' && !nhanXet.trim() ? [{ khoa: 'nx', nhan: t('Nhận xét'), lyDo: t('Nhập nhận xét — hoặc chọn kết quả Điểm / Band') }] : []),
+    ...(kieu === 'khong' && !nhanXet.trim() && !tenBai.trim() ? [{ khoa: 'nx', nhan: t('Nhận xét'), lyDo: t('Nhập nhận xét, tên bài hoặc kết quả') }] : []),
   ];
   const than: Than = {
     skill, tuan, tenBai: tenBai.trim() || null, nhanXet: nhanXet.trim() || null,
-    diem: kieu === 'diem' ? soDiem : null, thang: kieu === 'diem' ? soThang : null, band: kieu === 'band' ? soBand : null,
+    diem: kieu === 'diem' && !giuTrong ? soDiem : null, thang: kieu === 'diem' ? soThang : giuTrong ? bai!.thang : null, band: kieu === 'band' && !giuTrong ? soBand : null,
+    ...(giuTrong && bai!.khongLam ? { khongLam: true } : {}),
   };
   /* Esc chỉ đóng khi chưa gõ gì — không mất chữ vì một phím. Nút trái theo luật S3: chưa sửa "Đóng", đã sửa "Huỷ thay đổi". */
   const goc = useRef(JSON.stringify(than));
@@ -280,13 +273,13 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
   const lopCode = lopDau?.code ?? null;
   return (
     <div role="group" aria-label={bai ? t('Sửa tiến độ') : t('Ghi tiến độ')} onKeyDown={phim}
-      className={gon || trongHop ? 'grid gap-3' : 'grid gap-3 rounded-khung border p-3'} style={gon || trongHop ? undefined : { borderColor: 'var(--accent)', background: 'var(--surface)' }}>
+      className={trongHop ? 'grid gap-3' : 'grid gap-3 rounded-khung border p-3'} style={trongHop ? undefined : { borderColor: 'var(--accent)', background: 'var(--surface)' }}>
       <h3 className="m-0 text-[14px] font-bold text-slate-100">
-        {gon ? gon.tieuDe : <>{bai ? t('Sửa tiến độ') : t('Ghi tiến độ')}{lopCode && lopDau?.classId !== lopNay && <span className="font-semibold text-soon"> · {lopCode}</span>}</>}
+        {bai ? t('Sửa tiến độ') : t('Ghi tiến độ')}{lopCode && lopDau?.classId !== lopNay && <span className="font-semibold text-soon"> · {lopCode}</span>}
       </h3>
       <GhiVaoLtCu />
       {!classId ? <p className="m-0 text-[13px] text-slate-400">{t('Bạn không ghi được tiến độ trên lớp của học viên này.')}</p> : <>
-        {!gon && <div className="flex flex-wrap items-start gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <Truong nhan={t('Kỹ năng')} batBuoc as="div" loi={lf.loiCua(loiO, 'kn')}>
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('Kỹ năng')} id={lf.oId('kn')}>
               {kyNang.map((k) => <button key={k} type="button" role="radio" aria-checked={skill === k} disabled={busy} onClick={() => setSkill(k)} className={nutChon(skill === k)}>{tenMonNgan(ct, k)}</button>)}
@@ -297,7 +290,7 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
               <ONgay kieu="tuan" value={tuan} onChange={setTuan} toiThieu={ltCu?.tu} toiDa={ltCu?.den ?? homNay} id={lf.oId('tuan')} onBlur={lf.roi('tuan')} invalid={!!lf.loiCua(loiO, 'tuan')} />
             </Truong>
           </div>
-        </div>}
+        </div>
         <Truong nhan={t('Kết quả')} tuyChon as="div">
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('Kiểu kết quả')}>
             {([['khong', t('Không có')], ['diem', t('Điểm')], ['band', 'Band']] as const).map(([k, chu]) => (

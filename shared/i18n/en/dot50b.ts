@@ -32,7 +32,7 @@ export const EN_DOT50B = {
   'Bài {n}': 'Test {n}',
   'Tên bài {n}': 'Name of test {n}',
   'Tuần của {ten}': 'Week of {ten}',
-  '+ Bài': '+ Test',
+  '+ Bài': '+ Task',
   'Lớp mở sau': 'Classes opened later',
   'Cả {n} lớp đang chạy': 'All {n} running classes',
   '{n} lớp đang chạy': '{n} running class',

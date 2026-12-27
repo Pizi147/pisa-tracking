@@ -33,6 +33,7 @@ const MAN = [
   ['hvl-gv-mo', 7, '/hoc-vien?mo=3'], ['hvl-gv-sos', 7, '/hoc-vien?view=sos'], ['hvl-gv-thi', 7, '/hoc-vien?view=lich-thi'],
   ['hvl-ql-mo', 2, '/hoc-vien?mo=3'], ['hvl-ql-sos', 2, '/hoc-vien?view=sos'], ['hvl-ql-thi', 2, '/hoc-vien?view=lich-thi'], ['hvl-tvv-mo', 26, '/hoc-vien?mo=3'],
   ['lop-ft', 7, '/hoc-vien/lop/3?tab=hoc-vien'], ['lop-ft-mt', 7, '/hoc-vien/lop/3?che-do=mock-test'], ['lop-ft-mt-gv', 9, '/hoc-vien/lop/3?che-do=mock-test'], ['lop-ft-phan-tich', 7, '/hoc-vien/lop/3?tab=phan-tich'], ['lop-ft-y-thuc', 7, '/hoc-vien/lop/3?tab=y-thuc'],
+  ['lop-ft-tien-do', 7, '/hoc-vien/lop/3?che-do=tien-do&kn=listening'], ['lop-ft-tien-do-4-bai', 7, '/hoc-vien/lop/3?che-do=tien-do&kn=reading'], ['lop-ft-tien-do-moi-kn', 7, '/hoc-vien/lop/3?che-do=tien-do&kn=tat-ca'],
   ['lop-ft-sos', 7, '/hoc-vien/lop/3?tab=tinh-hinh'], ['lop-ft-dau-ra', 2, '/hoc-vien/lop/3?che-do=ket-qua'], ['lop-thuong-dau-ra', 2, '/hoc-vien/lop/6?xem=cuoi-khoa'],
   ['lop-thuong', 2, '/hoc-vien/lop/6?tab=hoc-vien'],
   ['hv-hoc-thuat', 7, '/hoc-vien/3'], ['hv-y-thuc', 7, '/hoc-vien/3?tab=y-thuc'], ['hv-thuong', 2, '/hoc-vien/8'],

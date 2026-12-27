@@ -71,13 +71,13 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
   }).filter((m) => m.v != null || (m.loai !== 'vao' && m.khoa !== 'vao'));
   /* Cột riêng ở hai đầu: đầu vào, và lần thi thật chốt lộ trình (sau nó còn lượt khác thì đứng ở tuần của mình). */
   const cotDau = mt[0]?.khoa === 'vao' ? mt[0] : null, cotCuoi = mt.at(-1)?.khoa === 'thi' ? mt.at(-1)! : null, giua = mt.filter((m) => m !== cotDau && m !== cotCuoi);
-  const baiKn = hang ? bai.filter((b) => khopKn(b.skill, kn)) : [];
+  const baiKn = hang ? bai.filter((b) => khopKn(b.skill, kn) && !(b.khongLam && !b.nhanXet)) : [];   // HV không làm: chỉ đọc khi có lời nhận xét, không vẽ lên biểu đồ
   /* Bài L / R chấm theo số câu trên 40: quy ra band CHỈ để đặt chỗ trên biểu đồ (chủ SP 23/12 "vẫn cần line ở trên lớp nữa"); chữ vẫn ghi số câu, không lưu, không tính vào đâu. */
   const knLr = !ratio && (kn === 'listening' || kn === 'reading') && baiKn.some((b) => b.band == null && b.thang === 40) ? kn : null;
   const quyDoi = useApi<BangQuyDoi>(knLr && '/ref/bang-quy-doi', [knLr]).data;
   const choVe = (b: Bai) => (ratio ? (b.diem != null && b.thang ? (100 * b.diem) / b.thang : null) : b.band ?? (knLr && quyDoi && b.diem != null && b.thang === 40 ? bandTuSoCau(quyDoi, knLr, Math.floor(b.diem)) : null));   // N379: chỉ để đặt chỗ, chữ vẫn là số câu; 32,5 câu đặt như 32
   const lop: DauLop[] = [
-    ...baiKn.map((b) => ({ khoa: `b${b.id}`, tuan: mondayOfDate(b.tuan), v: choVe(b), chu: chuBai(b), ten: b.tenBai ?? t('Bài trên lớp'), cau: b.band == null })),
+    ...baiKn.filter((b) => !b.khongLam).map((b) => ({ khoa: `b${b.id}`, tuan: mondayOfDate(b.tuan), v: choVe(b), chu: chuBai(b), ten: b.tenBai ?? t('Bài trên lớp'), cau: b.band == null })),
     ...(d?.sex ?? []).map((s) => ({ khoa: `s${s.tuan}`, tuan: s.tuan, v: s.v, chu: fmtBand(s.v)!, ten: 'S Ex', sex: true })),
   ].sort((a, b) => a.tuan.localeCompare(b.tuan));
   const coDiemCuoi = mt.filter((m) => m.v != null).at(-1)?.khoa;
