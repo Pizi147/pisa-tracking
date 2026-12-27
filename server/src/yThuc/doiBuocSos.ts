@@ -97,7 +97,8 @@ export function doiBuoc(p: Principal, attemptId: number, body: { thay?: unknown;
 export function hoanTacDoiBuoc(p: Principal, attemptId: number): { attemptId: number } {
   chaSua(p, attemptId);
   const g = timGhiDao(db(), LOAI, 'assessment_attempts', attemptId);
-  if (!g || g.nguoi !== p.userId) throw conflict('Không còn lần đổi bước nào của bạn để hoàn tác.');
+  /* Lần đổi cuối đã hoàn tác rồi (bấm đúp, mạng gửi lại): không hoàn tác lấn sang lần đổi trước đó. */
+  if (!g || g.nguoi !== p.userId || db().prepare(`SELECT 1 FROM ghi_dao WHERE loai = ? AND bang = ? AND doi_tuong_id = ? AND id > ?`).get(LOAI, g.bang, attemptId, g.id)) throw conflict('Không còn lần đổi bước nào của bạn để hoàn tác.');
   if (Date.now() - Date.parse(g.luc) > (HOAN_TAC_GIAY + 10) * 1000) throw conflict('Đã quá thời gian hoàn tác. Mở Đổi bước để sửa lại.');
   const muc = JSON.parse(g.du_lieu) as { bang: string; truoc: { __r: number }[] }[], dong = (bang: string) => muc.filter((m) => m.bang === bang).flatMap((m) => m.truoc.map((x) => x.__r));
   const cs = dong('sos_cases'), tu = new Date(Date.parse(g.luc) + 1).toISOString();   // +1 ms: không tính dòng ghi cùng lúc lưu

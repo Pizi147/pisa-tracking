@@ -55,6 +55,7 @@ export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuy�
             onLuu={async (han, hanCu, _ht, gio, gioCu) => { setCha(await api.post<ChaSos>(`/phoi-hop-sos/luot/${cha.attemptId}/viec-chinh/han`, { han, hanCu, gio, gioCu })); invalidate('/my-work'); }} />
             : cha.han && !chiCase ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: kemGio(ngayHan(cha.han), cha.gio) })}</span> : null}
           {daXong && <TrangThaiViec xong={!chiCase} moLai={chiCase} chu={t('Chỉ còn Case')} dang={dang} onClick={cha.coTheSua ? moLai : undefined} />}
+          {!daXong && !conMo && <TrangThaiViec xong={false} dang={dang} onClick={cha.coTheSua ? () => void goi('hoan-thanh', { nhanh: true }) : undefined} />}
         </span>
       </div>
       {sua ? (

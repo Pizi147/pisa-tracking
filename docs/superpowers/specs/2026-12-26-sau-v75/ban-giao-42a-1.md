@@ -102,4 +102,31 @@ Máy kiểm `kiem.mjs --tu 1280 --bo 63,19`: 24 "phải sửa", không cái nào
 3. GV bộ môn: MT mới vẫn SOS, quy chế **khác** loại: vẫn ba ô và thẻ Head.
 4. Panel nhiều HV ở Công việc: khung "SOS mới" trong từng HV, có "Đổi phương án" và ⋯ (đã bấm với 2 HV trên bản mẫu).
 5. Mở Case từ Hồ sơ HV, từ chuông, từ trang Test: có thanh Phối hợp và Tuyến.
+<<<<<<< HEAD
 6. Bản tiếng Anh: chữ trạng thái dài ("Awaiting PA confirmation") xuống hai dòng ở thẻ kỹ năng và Tuyến.
+=======
+6. Giao diện sáng và bản tiếng Anh của khung Đổi bước, khung SOS mới (mới chụp bản tối, tiếng Việt).
+
+## Sau khi PTA rà
+Rà độc lập trên nhánh `phong/dot-42a-1-ra` (từ `502d8c986`), chỉ sửa máy chủ. Không migrate, không thêm cột, không nới quyền.
+
+| Lỗi | Nay | Commit | Phép |
+|---|---|---|---|
+| Mở lại tuyến, lấy lại một bước, rồi Hoàn tác "Mở lại": bước vừa lấy lại bị khép, tuyến đóng mà Head không biết | 409, tuyến giữ nguyên | `ef027e55f` | `42a1-7a` |
+| BPXL, Lead BPXL còn nhận lý do bỏ bước ở Đang theo dõi, ở thẻ chờ duyệt lúc mở tuyến, ở danh sách phối hợp của HV (chỗ cuối có từ nền) | chỉ thấy "Đã bỏ" / "Chờ Head duyệt bỏ" | `c260e9879` | `42a1-7b`, `42a1-7c` |
+| Gửi Hoàn tác Đổi bước hai lần: lần hai đảo luôn lần đổi trước đó | 409 | `b369ec6d6` | `42a1-7d` |
+| BPXL gọi thẳng thì lấy được tệp ở Mô tả, Kết quả việc chính, dù chữ hai ô đã ẩn (có từ nền) | 403 | `15fee43fa` | `42a1-7b` |
+
+**PTA sửa nốt khi ghép**: tuyến đã hết bước mà bấm "Mở lại" thì có nút trạng thái để đóng lại (đúng ngày, đúng người cũ), ai sửa được việc chính cũng bấm được; còn bước chờ thì 409. Làm Case mở từ Tuyến không còn ghi việc chính là "✓ Xong". Nhãn Nhật ký "Hoàn tác đổi bước SOS".
+
+**Bản chép thật** (đã xoá): Đổi bước rồi Hoàn tác 114 / 114 tuyến, không bảng nào lệch; Mở lại rồi Hoàn tác 97 / 97 (riêng giờ xong của tuyến khép tay lệch vài mili giây); PA cùng loại 5 / 5. Số tuyến xem được và sửa được của 37 tài khoản, 17 kiểu vai: giống hệt nền. BPXL nhận 0 Case.
+**Số câu** (182 tuyến, GVCN): mở tuyến 24 giữa, 31 cao, như nền; mở Case 45 giữa (nền 44), cao 60 như nền.
+**Phép**: 567, 501, 647, 493, 729 và 472 phép theo nhóm, `tocDo.run` 99, đạt hết. Chưa chạy `npm run check` đầy đủ, chưa đo trên Turso.
+
+[XM] thêm:
+1. (Đã làm khi ghép: xem trên.)
+2. PA đang chờ Head duyệt Kết thúc mà GV bấm "Xác nhận, chạy tiếp": thẻ còn nguyên, Head duyệt sau thì PA vẫn dừng (có từ nền). Đề xuất rút thẻ khi xác nhận.
+3. `GET /students/:id/phoi-hop-sos` vẫn gửi BPXL tên kỹ năng dưới kỳ vọng và Overall (có từ nền). Chưa đổi vì là quyền xem sẵn có.
+4. Hai tuyến "Thay bởi MTn" còn Case mở ở lượt cũ: tuyến cũ tính đã đóng, Case không vào tuyến MT mới.
+5. Nhận xét kỳ này dài quá 500 ký tự vẫn thành lý do của thẻ Head khi khác loại.
+>>>>>>> phong/dot-42a-1-ra

@@ -1319,6 +1319,8 @@ export const duyetYThuc = (p: Principal, ctx: Ctx): boolean =>
 export const boVaiCx = (p: Principal): Principal => ({ ...p, roleKeys: p.roleKeys.filter((k) => k !== 'cx'), grants: p.grants.filter((g) => g.roleKey !== 'cx') });
 /** BPXL-1 (N57): Chuyên viên Xếp lịch không là chủ / người giữ việc theo luật nào — `myWork` bỏ grant BPXL (vai khác của tài khoản giữ nguyên). */
 export const boVaiBpxl = (p: Principal): Principal => ({ ...p, roleKeys: p.roleKeys.filter((k) => k !== 'scheduler'), grants: p.grants.filter((g) => g.roleKey !== 'scheduler') });
+/** Người xem đọc được HV này chỉ nhờ vai BPXL (N57, N63 ⑤): không nhận chữ về Case, lý do bỏ bước. */
+export const chiQuaBpxl = (p: Principal, studentId: number): boolean => p.roleKeys.includes('scheduler') && !can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId });
 /**
  * BPXL-1 (N57): `plan.week` của Head / Admin / Quản trị còn mang nghĩa "sửa điểm mọi lúc" (PR-XLMT: nhập hộ, sửa sau hoàn tất, MT cũ, gỡ "-", nhận xét S).
  * BPXL có `plan.week` CHỈ để xếp lịch → mọi đường GHI ĐIỂM hỏi hàm này thay `can(PLAN_WEEK)`; đường xếp lịch giữ `can(PLAN_WEEK)`.

@@ -181,10 +181,10 @@ export async function runPrDot42a1Tests(t: any) {
       bang(bam(GVCN, { hoanTac: true }).ra.trangThai, 'mo', `Mở lại ${luot}`);
       assert(cha1().han_chon === addDays(TODAY, 3), `${luot}: Mở lại phải dời hạn đã qua: ${cha1().han_chon}`);
       const giua = anh('viec_sos_cha', 'viec_giao_lan');
-      bang(loiCua(() => bam(HEAD, { nhanh: true }))?.status, 409, `${luot}: người khác hoàn tác`);
       bang(loiCua(() => bam(GVCN, {}))?.status, 409, `${luot}: chính người đó bấm Hoàn thành`);
       assert(anh('viec_sos_cha', 'viec_giao_lan') === giua, 'bị 409 mà vẫn ghi');
-      bang(bam(GVCN, { nhanh: true }).ra.trangThai, 'tu_xong', `Hoàn tác ${luot}`);
+      /* Hết bước: người khác sửa được việc chính cũng đóng lại được. */
+      bang(bam(luot === 'lần một' ? GVCN : HEAD, { nhanh: true }).ra.trangThai, 'tu_xong', `Hoàn tác ${luot}`);
       bang([cha1(), lan()], [xongCu, lanCu], `Hoàn tác ${luot}`);
     }
     /* Tuyến Hoàn thành tay từ trước (dữ liệu cũ). */
@@ -451,5 +451,71 @@ export async function runPrDot42a1Tests(t: any) {
     const dau = new RegExp(/\(\/(\^Meeting .+?)\/\.test\(ten\)/.exec(c)![1]);
     for (const x of ['cx_meeting_student', 'cx_meeting_family'] as const) assert(dau.test(d.NHAN_VIEC_GOC[x]), `tên gốc ${x}: ${d.NHAN_VIEC_GOC[x]}`);
     bang((c.match(/ten: tenBuoc\(b\.ten\)/g) ?? []).length, 2, 'hai khung cùng một tên');
+  });
+
+  // ---------------------------------------------------------------- PTA rà
+  check('42a1-7a · Hoàn tác "Mở lại" sau khi tuyến có bước mới (lấy lại bước đã bỏ): 409, bước đang chờ không bị khép, tuyến không đóng', thu(() => {
+    cham(MT1, 0, CAO);
+    const gap = cb.xemChon(GVCN, chonId()).buoc.map((b: any) => b.kind).find((k: string) => k !== 'talk_family' && !d.laMeetingCx(k)) as string;
+    mo(HEAD, [gap]); dongViecCon();
+    bang(tt(GVCN)[0], 'tu_xong', 'dựng: hết bước');
+    bam(GVCN, { hoanTac: true });
+    doi(HEAD, { thay: thay(HEAD), bo: [], lai: [{ id: buocKind(gap).id }] });
+    const truoc = caDb();
+    for (const p of [GVCN, HEAD]) bang(loiCua(() => bam(p, { nhanh: true }))?.status, 409, 'Hoàn tác "Mở lại" khi còn bước chờ');
+    const k = khacDb(truoc, caDb()); assert(!k, `bị 409 mà vẫn ghi:\n${k}`);
+    bang([buocKind(gap).status, tt(GVCN)[0]], ['pending', 'mo'], 'bước vừa lấy lại');
+  }));
+  check('42a1-7c · họp xin bỏ ngay lúc mở tuyến: người giữ bước là BPXL thì không nhận lý do, Đang theo dõi cũng vậy', thu(() => {
+    cham(MT1, 0, CAO); mo(GVCN, [hopChon()]);
+    const the = one(`SELECT du_lieu FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND hoc_vien_id = ? AND trang_thai = 'cho'`, sid);
+    const p = loadPrincipal(JSON.parse(the.du_lieu).buoc[0].nguoi.id);
+    assert(p.roleKeys.includes('scheduler'), `dựng: người giữ bước họp phải là BPXL (${p.roleKeys})`);
+    const s = JSON.stringify([doc(p), tuyen.dungTuyenLo(p, [{ loai: 'phoi_hop', khoa: String(MT1) }])]);
+    assert(!s.includes(LY), `thấy lý do: …${s.slice(Math.max(0, s.indexOf(LY) - 200), s.indexOf(LY) + 60)}`);
+    assert(JSON.stringify(doc(GVCN)).includes(`"lyDo":"${LY}"`), 'GVCN vẫn thấy lý do đang chờ duyệt');
+  }));
+  check('42a1-7d · Hoàn tác Đổi bước gửi hai lần (bấm đúp, mạng gửi lại): chỉ hoàn tác lần đổi cuối, lần đổi trước đó giữ nguyên', thu(() => {
+    cham(MT1, 0, CAO); mo(HEAD);
+    const { gap, hop } = KIND();
+    doi(HEAD, { thay: thay(HEAD), bo: [{ id: buocKind(gap).id, lyDo: LY }], lai: [] }); doi(HEAD, { thay: thay(HEAD), bo: [{ id: buocKind(hop).id, lyDo: LY }], lai: [] });
+    goi(HEAD, () => db5.hoanTacDoiBuoc(HEAD, MT1));
+    bang([loiCua(() => goi(HEAD, () => db5.hoanTacDoiBuoc(HEAD, MT1)))?.status, buocKind(gap).status, buocKind(hop).status], [409, 'removed', 'pending'], 'hoàn tác lần hai');
+    doi(HEAD, { thay: thay(HEAD), bo: [], lai: [{ id: buocKind(gap).id }] }); goi(HEAD, () => db5.hoanTacDoiBuoc(HEAD, MT1));
+    bang(buocKind(gap).status, 'removed', 'đổi tiếp rồi vẫn hoàn tác được');
+  }));
+  const { createApp }: any = await import('../app.ts');
+  await t.checkAsync('42a1-7b · API thật: BPXL, Lead BPXL không nhận lý do bỏ, Case ở mọi đường đọc; tuyến, việc, bình luận không có tên kỹ năng', async () => {
+    const RIENG = 'Lý do riêng tư ZQX';
+    ph.TU_CHON.bat = false; xoaNho();
+    cham(MT1, 0, CAO); mo(GVCN);
+    const { gap, hop } = KIND(), g = buocKind(gap), h = buocKind(hop);
+    const xep = one(`SELECT id FROM meeting_phan WHERE phan = 'xep_lich' AND phoi_hop_id = ?`, h.id).id, kq = one(`SELECT id FROM meeting_phan WHERE phan = 'ket_qua' AND phoi_hop_id = ?`, h.id).id;
+    chay('UPDATE meeting_phan SET phu_trach_id = ? WHERE id = ?', BPXL, xep); xoaNho();
+    const may = createApp().listen(0), goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
+    const quet = async (luc: string) => {
+      const res = await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: BPXL }) });
+      const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0], lo: string[] = [];
+      const bp = all('SELECT v.id FROM viec_bao_ph v WHERE v.phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)', MT1).map((x) => x.id);
+      const tep = await fetch(`${goc}/attachments?ownerType=gv_sos&ownerId=${MT1}`, { headers: { cookie } });
+      if (tep.status !== 403) lo.push(`tệp ở Mô tả, Kết quả việc chính: ${tep.status}`);   // chữ của hai ô này đã ẩn với BPXL (PR-C)
+      const T = `/tuyen/phoi_hop/${MT1}`, mo200 = new Set<string>();
+      for (const u of [T, '/my-work', '/my-work/theo-doi', '/my-work/vua-xong', '/my-work/da-xong', '/notifications', `/giao-viec/meeting/${xep}`, `/giao-viec/meeting/${kq}`, `/giao-viec/phoi_hop/${g.id}`, `/giao-viec/phoi_hop/${h.id}`,
+        `${T}/viec/meeting/${xep}`, `${T}/viec/meeting/${kq}`, `${T}/viec/phoi_hop/${g.id}`, `${T}/viec/phoi_hop/${h.id}`, ...bp.flatMap((x) => [`${T}/viec/bao_ph/${x}`, `/y-thuc/bao-ph/${x}`]), `/phoi-hop-sos/${h.id}/meeting`, `/phoi-hop-sos/${chonId()}/chon-buoc`,
+        `/students/${sid}`, `/students/${sid}/phoi-hop-sos`, `/classes/${lop}/phoi-hop-sos`, `/students/${sid}/y-thuc`, `/students/${sid}/lich-su-sua`, `/lich-su?loai=hv&id=${sid}`, `/binh-luan/sos/${MT1}`, `/binh-luan/meeting/${xep}`, `/binh-luan/phoi_hop/${g.id}`,
+        `/cases/${caseCua('L').id}`, `/cases?studentId=${sid}`, `/classes/${lop}/viec-da-xong`, `/meeting/board`, ...theBo().map((y) => `/yeu-cau/${y.id}`)]) {
+        const r = await fetch(goc + u, { headers: { cookie } }), s = await r.text(); if (r.status === 200) mo200.add(u.split('/')[1]);
+        for (const x of [RIENG, '"conCase"', '"cases":[{', '"doiBuoc"', '"kyNangBo"', ...(/^\/(tuyen|giao-viec|binh-luan|my-work|phoi-hop-sos)/.test(u) ? ['istening', 'peaking'] : [])]) if (r.status === 200 && s.includes(x)) lo.push(`${u}: "${x}" …${s.slice(Math.max(0, s.indexOf(x) - 160), s.indexOf(x) + 50)}…`);
+      }
+      for (const x of ['tuyen', 'giao-viec', 'notifications', 'students']) assert(mo200.has(x), `${luc}: BPXL không mở được đường /${x} nào nên phép không đo gì`);
+      if (lo.length) loLy.push(`[${luc}]\n        ${lo.join('\n        ')}`);
+    };
+    const loLy: string[] = [];
+    try {
+      doi(GVCN, { thay: thay(), bo: [{ id: g.id, lyDo: RIENG }, { id: h.id, lyDo: RIENG }], lai: [] }); await quet('chờ Head duyệt bỏ');
+      for (const y of theBo()) goi(HEAD, () => yc.duyetYeuCau(HEAD, y.id)); await quet('Head đã duyệt bỏ');
+      chay(`UPDATE user_roles SET branch_id = NULL WHERE user_id = ? AND status = 'active'`, BPXL); xoaNho(); await quet('Lead BPXL');
+    } finally { may.close(); ph.TU_CHON.bat = true; }
+    assert(!loLy.length, loLy.join('\n      '));
   });
 }

@@ -601,7 +601,8 @@ export function bamTrangThaiCha(p: Principal, attemptId: number, body: { hoanTac
   if (body.hoanTac === true) return hoanThanhCha(p, attemptId, { hoanTac: true, nhanh: body.nhanh });
   type Lan = { id: number; truong: string; moi: string | null; boi: number | null; luc: string };
   const [mo, cu] = db().prepare(`SELECT id, truong, moi, boi, luc FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong IN ('xong', 'tu_xong_con', 'thay', 'mo_lai') ORDER BY id DESC LIMIT 2`).all(attemptId) as Lan[];
-  if (body.nhanh !== true || mo?.truong !== 'mo_lai' || mo.boi !== p.userId) {
+  /* Hoàn tác "Mở lại": chính người vừa mở; tuyến đã hết bước thì ai sửa được việc chính cũng đóng lại được (không để việc rỗng nằm ở Công việc). */
+  if (body.nhanh !== true || mo?.truong !== 'mo_lai' || (mo.boi !== p.userId && chaSua(p, attemptId).conMo)) {
     chaSua(p, attemptId);
     throw conflict('Tuyến tự đóng khi hết bước và hết Case.');
   }
@@ -609,10 +610,13 @@ export function bamTrangThaiCha(p: Principal, attemptId: number, body: { hoanTac
     const c = hoanThanhCha(p, attemptId, { nhanh: true });
     /* Lượt chưa mở tuyến (`moLaiChon`): `hoanThanhCha` đã trả nguyên bản chụp, dòng mở lại không còn. */
     if (!cu || !db().prepare('SELECT 1 FROM viec_giao_lan WHERE id = ?').get(mo.id)) return c;
+    /* Từ lúc mở lại tuyến có thêm bước chờ (lấy lại, việc con mới): hoàn tác thì khép luôn bước đó mà không qua Head → chặn. */
+    if ((cu.truong === 'tu_xong_con' && c.conMo) || db().prepare(`SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ? AND remove_reason_code = 'system_theo_cha' AND removed_at >= ?`).get(attemptId, mo.luc))
+      throw conflict('Tuyến đã có bước mới từ lúc mở lại nên không hoàn tác được. Làm hoặc bỏ bước đó thì tuyến tự đóng.');
     db().prepare('UPDATE viec_sos_cha SET xong_luc = ?, xong_boi = ?, ly_do = ? WHERE attempt_id = ?')
       .run(cu.luc, cu.truong === 'xong' ? cu.boi : null, cu.truong === 'xong' ? null : cu.truong === 'thay' ? `${THAY}${cu.moi?.slice(2)}` : LY_DO_TU_XONG_SOS, attemptId);
     /* Dòng hạn: chỉ bỏ cặp "dời ra lúc mở, trả về lúc hoàn tác"; người đó tự đổi hạn ở giữa thì hạn và dòng lịch sử giữ. */
-    const lan = db().prepare(`SELECT id, truong, cu, moi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND id >= ? AND boi = ? AND truong IN ('mo_lai', 'han', 'xong') ORDER BY id`).all(attemptId, mo.id, p.userId) as { id: number; truong: string; cu: string | null; moi: string | null }[];
+    const lan = db().prepare(`SELECT id, truong, cu, moi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND id >= ? AND boi IN (?, ?) AND truong IN ('mo_lai', 'han', 'xong') ORDER BY id`).all(attemptId, mo.id, p.userId, mo.boi) as { id: number; truong: string; cu: string | null; moi: string | null }[];
     const han = lan.filter((l) => l.truong === 'han'), hanVe = han[0]?.cu === han.at(-1)?.moi;
     db().prepare('DELETE FROM viec_giao_lan WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(lan.filter((l) => l.truong !== 'han' || hanVe).map((l) => l.id)));
     return chaCuaLuot([attemptId], p).get(attemptId)!;

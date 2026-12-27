@@ -504,7 +504,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   const thaoTac: ThaoTacKhoi = {
     suaHan: async (g, han, gio) => sau(await api.post<ChaSos>(duong('han'), { han, hanCu: g.hanChon, gio, gioCu: g.gio ?? null })),
     /* Đợt 42a (N479): không ai bấm Hoàn thành — chỉ Mở lại và Hoàn tác "Mở lại" (`nhanh`). K2-21: Hoàn tác → dòng "SOS · HV" về ✓; mở lại → `BaoDoiViec` (moLai) bỏ dấu dòng. */
-    hoanThanh: async (_g, xong, nhanh) => { const k = sau(await api.post<ChaSos>(duong('hoan-thanh'), { ...(!xong && { hoanTac: true }), ...(nhanh && { nhanh }) })); if (xong) onDaLam?.(); return k; },
+    hoanThanh: async (_g, xong, nhanh) => { const k = sau(await api.post<ChaSos>(duong('hoan-thanh'), xong ? { nhanh: true } : { hoanTac: true, ...(nhanh && { nhanh }) })); if (xong) onDaLam?.(); return k; },
     /* N273 c19: Head đổi người phụ trách việc chính tại ô Phụ trách (null = theo luật) · Hoàn tác. */
     doiNguoi: async (_g, userId) => sau(await api.post<ChaSos>(duong('phu-trach'), { userId, phuTrachCu: cha?.phuTrachTay ? cha.phuTrach?.id ?? null : null })),
     hoanTacNguoi: async () => sau(await api.post<ChaSos>(duong('phu-trach/hoan-tac'))),
@@ -540,8 +540,8 @@ const khoiCuaCha = (c: ChaSos): KhoiGv => ({
   hoanTacDuoc: !!c.coTheDoiPhuTrach, moTa: c.moTa && !c.moTaTuDong ? { noiDung: c.moTa, suaBoi: null, suaLuc: '' } : null, moTaTuDong: c.moTaTuDong ? c.moTa : null,
   coTheSuaMoTa: c.coTheSua, coTheSuaKetQua: c.coTheSua, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon && !c.viecChon,
   lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: l.cuTen ?? l.ten ?? null, moiTen: l.moiTen ?? l.ten ?? null })),
-  /* Đợt 42a (N479): tuyến tự đóng khi hết bước và hết Case → đang mở thì không có nút; đã xong thì Mở lại được (N273 c2: tự xong cũng vậy). */
-  hoanThanh: !c.viecChon && c.trangThai !== 'mo' ? { xong: true, coThe: c.coTheSua, chiCase: chiConCase(c) } : null, conMo: c.conMo,
+  /* Đợt 42a (N479): tuyến tự đóng khi hết bước và hết Case → đang mở thì không có nút, trừ khi mở lại mà không còn bước nào (đóng lại được); đã xong thì Mở lại được (N273 c2: tự xong cũng vậy). */
+  hoanThanh: c.viecChon ? null : c.trangThai !== 'mo' ? { xong: true, coThe: c.coTheSua, chiCase: chiConCase(c) } : c.conMo ? null : { xong: false, coThe: c.coTheSua }, conMo: c.conMo,
   ketQua: c.ketQua ?? null,
 });
 
