@@ -36,11 +36,12 @@ const bang = (a: ChonDongPc, b: ChonDongPc) => Object.keys({ ...a, ...b }).every
  * Dòng nháp nhớ bản gốc (`GocNhapPc`); Lưu gửi phiên bản của bản gốc; bản mới về khác phiên bản → gộp ba bản (rà #726: không trả lại thay đổi người khác).
  * QL / Quản trị / Admin chi nhánh sửa; CX chỉ xem (máy chủ 403 với GV / TVV).
  */
-export function GocPhanCongGv({ branchId, khung, q, onQ, coTheTaoLop, onTaoLop, chonCn }: {
+export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop, onTaoLop, chonCn }: {
   branchId: number | null; khung: 'tat-ca' | 'ft' | 'thuong'; q: string; onQ: (q: string) => void;
   coTheTaoLop?: boolean; onTaoLop?: () => void;
   /** Quản trị ở phạm vi toàn hệ thống: ô chọn chi nhánh trong khung rỗng (góc cần MỘT chi nhánh). */
   chonCn?: ReactNode;
+  /** Đoạn Loại lớp của trang, cạnh ô tìm (Đợt 40c-1). */ chonKhung?: ReactNode;
 }) {
   const { session } = useSession();
   const { homNay } = useNgayNghiepVu();
@@ -416,7 +417,7 @@ export function GocPhanCongGv({ branchId, khung, q, onQ, coTheTaoLop, onTaoLop, 
         </div>
       )}
       <div className="loc-hvl pc-cong-cu">
-          {tim}
+          {tim}{chonKhung}
           <div className="pc-cong-cu-2">
             <span aria-hidden className="vach-loc max-sm:hidden" />
             {nutThieu}

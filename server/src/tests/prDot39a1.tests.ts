@@ -219,7 +219,7 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
 
   check('D39a1-6 chip · cột HV bỏ việc chấm trước khi đếm chip; tab Ý thức của lớp đếm dòng khối', () => {
     const hv = web('students/DanhSachHvLop.tsx'), lop = web('classes/ClassOverviewPage.tsx');
-    assert(/filter\(\(x\) => !laViecCham\(x\)\)/.test(hv) && lct.chipViecEm([v('cause', 1)]).map((c: any) => `${c.nhan} ${c.so}`).join() === 'Học thuật 1', 'cột HV');
+    assert(/filter\(\(x\) => !laViecCham\(x\.it\)\)/.test(hv) && lct.chipViecEm([v('cause', 1)]).map((c: any) => `${c.nhan} ${c.so}`).join() === 'Học thuật 1', 'cột HV');
     assert(!lop.includes('chipViecLop') && lop.includes('laViecYThucLop') && web('yThuc/ClassYThucCard.tsx').includes('laViecYThucLop'), 'khối Ý thức của lớp theo mục');
   });
 }

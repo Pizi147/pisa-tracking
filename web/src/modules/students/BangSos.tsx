@@ -16,6 +16,7 @@ export type DongSos = {
   luot: string; tuan: string; sosLevel: number; kyNang: string[]; cases: CaseTomTat[]; tvv: string | null; lienHe: LienHe;
   /** PR-30: lớp thường — mã chương trình + bộ môn (thẻ môn vùng mở rộng). FT: null. */
   ct: string | null; mon: readonly string[] | null;
+  /** Đợt 40c-1: bước Phối hợp SOS đã xong / tổng của lượt; chưa có bước nào → null. */ phoiHop: { xong: number; tong: number } | null;
 };
 /** SL2: Đang SOS = SOS hiện tại — một em một dòng (lượt = đợt mới nhất hợp lệ), không lọc tuần. */
 export type TrangSos = { rows: DongSos[] };

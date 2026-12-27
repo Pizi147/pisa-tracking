@@ -281,7 +281,8 @@ export async function runSosV3Tests(t: YThucTestKit) {
         const p = pathMod.join(dir, e.name);
         if (e.isDirectory()) { if (e.name !== 'tests' && e.name !== 'i18n' && e.name !== 'huongDan') walk(p); continue; }   // PR-EN-c: từ điển giữ chữ Việt làm khoá ("Xếp: Cần chú ý trước")
         /* HD-b: Hướng dẫn trích đúng nhãn ô "Cần chú ý" trên Tổng quan TVV / CX (web/src) — không phải chữ máy chủ dựng. */
-        if (!/\.ts$/.test(e.name) || ['migrate.ts', 'summary.ts'].includes(e.name)) continue;
+        /* Đợt 40c-1 (khung v75 màn 1): tên nhóm ô "Cần chú ý" (SOS, Ý thức) ở cột lọc Danh sách Học Viên. */
+        if (!/\.ts$/.test(e.name) || ['migrate.ts', 'summary.ts', 'locDanhSach.ts'].includes(e.name)) continue;
         fsMod.readFileSync(p, 'utf8').split('\n').forEach((line, i) => { if (/Cần chú ý/.test(line)) offenders.push(`${pathMod.relative(REPO, p)}:${i + 1}`); });
       }
     };

@@ -53,7 +53,7 @@ export function laVaiQuanLy(roles: readonly string[] | null | undefined): boolea
 /**
  * SV-SO3 (`thiet-ke/v5/dieu-chinh-cuoi.html` khu d, `10` mục 5) — trường hàng HV của Học viên & Lớp, chỉ em Fast Track. Lộ trình `mt`/`soMt` = lượt MT đã xong / đã tạo (P2 MT-DEM, `demMtHocVien`) + Target;
  * MT gần nhất CỦA EM (lượt của `standingFor` — cùng nguồn cột Kết quả các màn): Overall / kỳ vọng · tuần · 5 ô L R W1 W2 S; Xu hướng = Overall so lượt
- * có Overall gần nhất trước đó cùng lộ trình (`soMt` = số MT của lượt đó); Hỗ trợ = SOS + kỹ năng dưới kỳ vọng + Case / PA đang mở; Ý thức = bậc hiện tại.
+ * có Overall gần nhất trước đó cùng lộ trình (`soMt` = số MT của lượt đó); Hỗ trợ = SOS + kỹ năng dưới kỳ vọng + Case / PA đang mở. Ý thức nằm ở dòng HV (`YThucDongHv`), không ở đây.
  */
 export type HangHv = {
   /** `khacLop` (#9): tên lộ trình của em (N381: "Khác" → tên đã đặt) khi khác lộ trình lớp (em RF trong lớp LT1…) — cùng lộ trình lớp thì không có. */
@@ -65,10 +65,14 @@ export type HangHv = {
   /** UI-HV-LOP (Đang SOS "→ MT3 6.0"): lượt kế tiếp của lộ trình + kỳ vọng của lượt đó (`standingFor`). */
   ke: { luot: string; kyVong: number | null } | null;
   hoTro: { sos: number | null; kyNang: string[]; soCase: number; soPa: number; quaHan: boolean };
-  yThuc: string | null;
-  /** K7 (U10): hộp nhỏ của chip bậc — việc cần làm (quá hạn / bắt buộc + hạn), số vi phạm chờ, bậc lần này, Trao đổi với PH của lần gần nhất. */
-  yThucHop?: { canLam: NhanYThucEm | null; viPhamCho: number; lanNay: string; baoPh: { lan: string; xong: boolean; ngay: string | null } | null };
 };
+
+/**
+ * Ý thức của dòng HV, cả lớp thường (Đợt 40c-1, N493). `bac`: đang có việc thì là bậc SẮP LÊN; `dang`: tuyến của lần xử lý chưa hết (xử lý, duyệt, báo PH, họp) → viền nét đứt.
+ * `hop` (K7 U10): hộp nhỏ của chip — việc cần làm (quá hạn / bắt buộc + hạn), số vi phạm chờ, bậc lần này, Trao đổi với PH của lần gần nhất.
+ */
+export type YThucDongHv = { bac: string; dang: boolean;
+  hop: { canLam: NhanYThucEm | null; viPhamCho: number; lanNay: string; baoPh: { lan: string; xong: boolean; ngay: string | null } | null } };
 
 /**
  * OV-10b (mockup vai 13/10 mục 6): góc xem Học viên & Lớp / hồ sơ theo việc của vai — `null` = Quản lý / Quản trị / GV (bảng, hồ sơ không đổi).

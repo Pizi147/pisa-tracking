@@ -15,14 +15,14 @@ export async function runPrDot9Tests(t: YThucTestKit) {
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
   const doc = (f: string) => readFileSync(join(process.cwd(), f), 'utf8').replace(/\r\n/g, '\n');
 
-  check('Dot9-1 · đầu trang Công việc: chi nhánh · số việc · nút tạo (N337: chỗ xem về cột mục), "Đã giao n" luôn hiện', () => {
+  check('Dot9-1 · đầu trang Công việc: chi nhánh · số việc · nút tạo (N337: chỗ xem về cột mục), ô "Mọi lớp" của Đang theo dõi luôn hiện', () => {
     const s = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
     const dau = s.slice(s.indexOf('<header className="cv-dau"'), s.indexOf('</header>'));
     assert(dau.indexOf('{elCn}') > 0 && dau.indexOf('{elCn}') < dau.indexOf('!coPanel && elDem') && dau.indexOf('!coPanel && elDem') < dau.indexOf('{nutTask}'), 'hàng 1: chi nhánh · số việc (ẩn khi mở việc) · nút tạo');
     assert(!/elCn/.test(s.slice(s.indexOf('const hopLoc = ('), s.indexOf('const soO ='))) && !/elCn|elXem/.test(s.slice(s.indexOf('const hangDk ='), s.indexOf('const nhomKhop'))), 'chi nhánh không còn trong hộp Lọc / hàng lọc');
     assert(!/branchId|cnLoc/.test(/const soLocKhac = .*/.exec(s)![0]), '"Lọc · n" không đếm chi nhánh');
     const td = doc('web/src/modules/congViec/TabTheoDoi.tsx');
-    assert(/aria-pressed=\{chiGiao\}/.test(td) && (td.match(/<>\{loc\}/g) ?? []).length === 4, 'hàng lọc có "Đã giao" hiện cả khi đang tải, lỗi, trống, có việc');
+    assert(td.includes("macDinhTrong={t('Mọi lớp')}") && (td.match(/<>\{loc\}/g) ?? []).length === 4, 'hàng lọc hiện cả khi đang tải, lỗi, trống, có việc');
   });
 
   check('Dot9-1b · ô chi nhánh: người chỉ có một chi nhánh không thấy; GV dùng cùng ô, giữ `cn=`, có số việc từng chi nhánh', () => {

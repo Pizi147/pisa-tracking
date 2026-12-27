@@ -110,8 +110,8 @@ export async function runPrDot33cTests(t: YThucTestKit) {
       for (const u of nguoi) {
         const v = pn.get(u), x = tabs.get(u)!, n = x.co(k);
         if (v) dem[`${loai}/${v}`] = (dem[`${loai}/${v}`] ?? 0) + 1;
-        /* Lệch có từ TRƯỚC 33c (cùng kết quả trên main e8f3e1c, ghi ở bàn giao): GVBM ở Xử lý vi phạm / Đã thực hiện; GVBM lớp đích ở Trao đổi với PH của Chuyển lớp. */
-        const cu = v === 'gv' && (loai === 'xu_ly' || loai === 'da_thuc_hien' || (loai === 'bao_ph' && lenh.has(id)));
+        /* Lệch có từ TRƯỚC 33c (cùng kết quả trên main e8f3e1c, ghi ở bàn giao): GVBM lớp đích ở Trao đổi với PH của Chuyển lớp. Đợt 42a (A9): GVBM ở Xử lý vi phạm / Đã thực hiện đã có dòng. */
+        const cu = v === 'gv' && loai === 'bao_ph' && lenh.has(id);
         if (v && ['gv', 'tvv', 'bpxl'].includes(v) && n !== 1 && !cu) lech.push(`${k}: panel có ${v} ${u}, tab ${n} dòng`);
         if (n > 1) lech.push(`${k}: ${u} có ${n} dòng`);
         /* Việc chính (`van_hanh`): người giữ và người giữ việc con vào tab theo luật riêng (L04a). */

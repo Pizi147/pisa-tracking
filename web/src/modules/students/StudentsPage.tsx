@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -12,7 +12,6 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { OChiNhanh, OMenuChon, docChiNhanhDaNho, nhoChiNhanh, type Branch } from '../../ui/Filters.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { CHIP_SOS, ChipBadgeLop, Nhan, lopSos } from '../../ui/Nhan.tsx';
-import { BoChonThoiGian } from '../phanTich/BoChonThoiGian.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { TenGiaoVien } from '../classes/TenGiaoVien.tsx';
@@ -25,15 +24,16 @@ import { type TrangSos, type DongSos } from './BangSos.tsx';
 import { PanelMotEm } from './PanelMotEm.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { GocLichThi, khoangThang } from './GocLichThi.tsx';
+import { CotLoc } from './CotLoc.tsx';
 import { NganXuatDs } from './NganXuatDs.tsx';
 import { GocPhanCongGv } from './GocPhanCongGv.tsx';
 import { useThaoTacDongHocVien } from '../classes/thaoTacDongHocVien.tsx';
-import { BangHvGon, BangSosGon, KHONG_QUYEN, TheHvGon, coPaQuaHan, type EmVai, type MoViec, type HvGon, type LopGon, type NhomLop, type VaiBang, type ViecEm } from './DanhSachHvLop.tsx';
+import { BangHvGon, BangSosGon, KHONG_QUYEN, TheHvGon, chuaCoPa, coPaQuaHan, type EmVai, type MoViec, type HvGon, type LopGon, type NhomLop, type NhomSos, type VaiBang, type ViecEm } from './DanhSachHvLop.tsx';
 import {
-  LOC_CASE, LOC_HOC_VIEN_NHAN, LOC_KET_QUA, LOC_KY_NANG, NHAN_LOC_CASE, NHAN_LOC_KET_QUA, KIEU_KHOANG, badgeHienTheoVai, badgeLop, docLocThem, duongLichTest,
-  khoangMacDinh, khopLocThem, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
-  PHAM_VI_NHAN, coDichLienKet, laVaiQuanLy, docGoc, docThamSoLoc, duongHocVienLop, khungCua, vaiXemHocVien,
-  type HangHv, type KhoaCotXuatDs, type LichThi, type LocHocVien, type NguCanhDs, type PhamVi, type ThemEm, type WorkScope, type VaiXemHocVien,
+  NHAN_LOC_CASE, NHAN_LOC_KET_QUA, KIEU_KHOANG, TICH_SOS, THAM_SO_LOC_CU, badgeHienTheoVai, badgeLop, docLocThem, docTich, demTich, khopTich, nhomDangSos, nhomTatCa, catTheoNhom,
+  khopLocThem, laViecCham, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
+  PHAM_VI_NHAN, coDichLienKet, laVaiQuanLy, docGoc, docThamSoLoc, duongHocVienLop, khungCua, vaiXemHocVien, xemYThucTheoVai,
+  type HangHv, type KhoaCotXuatDs, type LichThi, type LocHocVien, type NguCanhDs, type PhamVi, type ThemEm, type WorkScope, type VaiXemHocVien, type YThucDongHv,
   type ChipVai, soTenViet, thangTrongKhoang, vaoLichThi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
@@ -62,7 +62,8 @@ type TrangHocVienLop = {
   rows: LopTrenTrang[]; scopeEmpty: boolean;
   phamVi: { coThe: PhamVi[]; dangDung: PhamVi; chiNhanh: number | null; tvv: { dang: number | 'chua' | 'toi' | null; ds: { id: number; ten: string }[] } };
   dem: Record<LocHocVien, number>;
-  hocVien: { id: number; classId: number; loc: LocHocVien[]; khung: 'ft' | 'thuong'; ten: string; ma: string; thieu?: string[]; them?: ThemEm; hang?: HangHv; tvv?: string | null; lich?: LichThi; choKq?: { cycleId: number; coTheNhap: boolean } }[];
+  hocVien: { id: number; classId: number; loc: LocHocVien[]; khung: 'ft' | 'thuong'; ten: string; ma: string; thieu?: string[]; them?: ThemEm; hang?: HangHv; tvv?: string | null; lich?: LichThi; choKq?: { cycleId: number; coTheNhap: boolean };
+    ngaySinh?: string | null; dauVao?: number | null; target?: { so: number | null; kck: boolean }; yThuc?: YThucDongHv }[];
   /** Người xem có tạo được lớp MỚI ở chi nhánh nào không — không gắn với lớp đã tồn tại nào (điểm a rà soát cuối). */
   coTheTaoLop: boolean;
   /** HL-14: "+ Học viên" theo phạm vi, không theo kết quả ô tìm. */
@@ -98,7 +99,7 @@ const CHIP_VAI_NHAN: Record<(typeof CHIP_VAI_TRANG)[number], { nhan: string; goi
   'tam-dung': { nhan: t('Tạm dừng'), goiY: t('Đang Tạm dừng học.') },
   'sap-thi': { nhan: t('Sắp thi'), goiY: t('Dự kiến thi IELTS trong 6 tuần tới.') },
   thieu_tt: { nhan: t('Thiếu thông tin'), goiY: t('Hồ sơ còn thiếu thông tin cần để xếp lịch và theo dõi (không tính liên hệ).') },
-  'cho-buoc-tiep': { nhan: t('Chờ chọn bước tiếp'), goiY: t('Đã có kết quả thi thật, chờ chọn bước tiếp.') },
+  'cho-buoc-tiep': { nhan: t('Chờ bước tiếp'), goiY: t('Đã có kết quả thi thật, chờ chọn bước tiếp.') },
 };
 /** Phạm vi của vai: TVV "HV của tôi" (mặc định) · Chi nhánh; CX mọi chi nhánh (mặc định) · một chi nhánh. */
 const PHAM_VI_VAI: Record<'tvv' | 'cx', PhamVi[]> = { tvv: ['cua-toi', 'chi-nhanh'], cx: ['tat-ca', 'chi-nhanh'] };
@@ -133,18 +134,12 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   /* PC-GV-C: góc Phân công GV — QL, Quản trị, CX, Admin (N461; GV / TVV không thấy; máy chủ 403). */
   const coGocPc = laVaiQuanLy(session?.roles) || !!session?.roles?.some((r) => r === 'cx' || r === 'office_admin');
   const goc: Goc = gocUrl.goc === 'lich-thi' ? 'lich-thi' : gocUrl.goc === 'sos' && !admin ? 'sos' : gocUrl.goc === 'phan-cong' && coGocPc ? 'phan-cong' : 'tat-ca';
-  const locQuaHan = vai !== 'cx' && (params.get('qh') === '1' || (gocUrl.goc === 'can-lam' && (gocUrl.loc === 'qua-han' || gocUrl.loc === null)));   // CX không có Công việc → không có lọc này
-  const locThiThang = params.get('thi') === '1';
-  const locDaThi = params.get('loc') === 'da-thi' || params.get('view') === 'da-thi';   // OV-14b: "Đã thi · chờ kết quả" (cùng chip TVV / CX) — giữ; Tổng quan TVV / CX gửi `view=`
-  /* Chip của vai TVV / CX: `loc=` (bấm chip) hoặc `view=` (link Tổng quan, Công việc TVV, link cũ của bảng V4). */
-  const chipVai = laVai ? CHIP_VAI_TRANG.find((k) => k === params.get('loc') || k === params.get('view')) ?? null : null;
+  /* Đợt 40c-1 (N493): các ô đang tích ở cột lọc. Link cũ (`qh`, `thi`, `loc`, `muc`, `view=` của Tổng quan, chuông) đọc ra đúng ô. */
+  const tich = docTich(goc, (k) => params.get(k));
   const sapXep = params.get('sx') === 'chu-y' ? 'chu-y' : 'lop';
-  /* OV-15h2 (ý 3): Bộ lọc thêm — `lt` mở khối; `lc` Case / PA · `lk` kỹ năng · `lq` kết quả · `ltu`–`lden` tuần thi (máy chủ gắn nhãn khi có, `them=1`). Giữ. */
+  /* Link cũ có `lc` Case / PA · `lk` kỹ năng · `lq` kết quả · `ltu`–`lden` tuần thi vẫn lọc (máy chủ gắn nhãn khi có, `them=1`), hiện một chip để bỏ. */
   const locThem = docLocThem((k) => params.get(k));
-  const moLocThem = params.get('lt') === '1';
   const kieuKhoang = (KIEU_KHOANG as readonly string[]).includes(params.get('lkieu') ?? '') ? params.get('lkieu') as KieuKhoang : 'tuy-chon';
-  /* G5-08: `muc=23` = SOS 2–3 (ô "HV SOS 2–3" của Tổng quan mở ra đúng số đó); chip SOS 3 + SOS 2 cùng sáng. */
-  const mucSos = (['3', '2', '1', '23', 'pa'] as const).find((x) => x === params.get('muc')) ?? null;
   const q = params.get('q') ?? '';
   const cnUrl = params.get('cn') ?? params.get('branchId');
   const branchId = cnUrl ? Number(cnUrl) : null;
@@ -164,8 +159,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const tvvUrl = params.get('tvv');
   const lopToi = useMemo(() => new Set((session?.assignments ?? []).map((x) => x.classId)), [session?.assignments]);
   const khungUrl = params.get('khung');
-  /* PTA chốt [XM] 04/11 (mockup U04): chương trình là HAI trạng thái, luôn một mục chọn — URL `khung` (link cũ "cả hai" → mặc định), không có thì lần chọn trong phiên. */
-  const khungMuon = khungUrl === 'ft' || khungUrl === 'thuong' ? khungUrl : docKhungDaNho();
+  /* N493: ba lựa chọn, mặc định Tất cả — URL `khung`, không có thì lần chọn trong phiên. */
+  const khungMuon = laKhung(khungUrl) ? khungUrl : docKhungDaNho();
   const [draftQ, setDraftQ] = useState(q);
   /* + Thêm học viên: false = đóng · null = không lớp mặc định · lớp = mở từ ⋯ hàng lớp / dải lớp (lớp điền sẵn). */
   const [them, setThem] = useState<false | { id: number; code: string } | null>(false);
@@ -187,14 +182,14 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     return () => clearTimeout(h);
   }, [draftQ, q, setParam]);
 
-  const canNhan = moLocThem || locThemBat(locThem);
+  const canNhan = locThemBat(locThem);
   const qs = useMemo(() => duongHocVienLop(params, { tuLienKet, daNho }), [q, phamViUrl, branchId, daNho, tuLienKet, canNhan, tvvUrl]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* giuCu (HV-LOC): gõ tìm / bật lọc đổi `qs` — giữ trang cũ tới khi bản mới về, không gỡ ô tìm đang gõ. */
   /* Đang SOS (Admin không có chế độ này). Vào trang ĐÃ ở tab SOS (link Tổng quan / hồ sơ lớp): bảng đi CÙNG request trang (`kem=sos`, TURSO-1211 — máy chủ
      dùng lại lượt / điểm vừa nạp). Vào tab khác: chỉ SỐ trên tab (`kem=sos-dem` — em · lớp · FT · TVV, cùng tập dòng bảng); bảng tải riêng `goc=sos` khi
      chuyển sang tab (TD-QUET: trang không mở tab bớt QL ~1,3 K · CX ~2,7 K dòng). `null` = không xem được Case. */
   const vaoTabSos = useState(goc === 'sos')[0];
-  type DongDem = Pick<DongSos, 'studentId' | 'classId' | 'ft' | 'tvv'>;
+  type DongDem = Pick<DongSos, 'studentId' | 'classId' | 'ft' | 'tvv' | 'sosLevel' | 'kyNang'>;
   const trang = useApi<TrangHocVienLop & { sos?: TrangSos | null; sosDem?: { rows: DongDem[] } | null }>(
     'chuyenDen' in doc ? null : admin ? qs : `${qs}&kem=${vaoTabSos ? 'sos' : 'sos-dem'}`, [], { giuCu: true });
   const branches = useApi<Branch[]>('/ref/branches');
@@ -223,6 +218,9 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     else if (lamTaiCho(it)) { const tiep = (ds ?? [it]).filter(lamTaiCho); setViecMo({ ds: tiep, i: Math.max(0, tiep.indexOf(it)) }); }
     else navigate(it.href);
   };
+  /* Tuyến SOS (dòng mở ở Đang SOS): panel việc chính của lượt, như dòng "SOS · Phối hợp" trong panel Case (`NganCase`). */
+  const moTuyen = (r: DongSos) => setViecMo({ i: 0, ds: [{ key: `sos_cha:${r.attemptId}`, group: 'phoi_hop_sos', attemptId: r.attemptId, tieuDe: `SOS · ${r.ten}`, studentId: r.studentId, studentName: r.ten,
+    classId: r.classId, classCode: r.classCode, due: null, mine: false, ownerId: null, owner: null, urgency: 'normal' } as unknown as WorkItem] });
   const lamMoi = () => { invalidate('/my-work'); invalidate('/hoc-vien-lop'); trang.reload(); work.reload(); theoVai.reload(); };
   /* Đợt 10 việc 8: ⋯ của mọi dòng dùng MỘT hook ở trang — danh sách tải lại, dòng mất (Chuyển lớp "Ngay hôm nay", Thôi học) thì panel vẫn còn. Lớp + quyền: từng dòng tự truyền. */
   const thaoTac = useThaoTacDongHocVien({ laLopThuong: false, quyen: KHONG_QUYEN, onDone: lamMoi });
@@ -285,34 +283,45 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const soLopTheoKhung = { ft: 0, thuong: 0 };
   for (const c of data?.rows ?? []) soLopTheoKhung[khungCua(c.scoringMode)] += 1;
   const coHaiKhung = soLopTheoKhung.ft > 0 && soLopTheoKhung.thuong > 0;
-  /* Mặc định Fast Track khi phạm vi có lớp FT; chỉ một loại lớp thì xem loại đó (`tat-ca` = không lọc, đoạn chọn ẩn) — GV chỉ dạy lớp thường không gặp trang rỗng. */
-  const khung = coHaiKhung ? khungMuon ?? 'ft' : 'tat-ca';
+  /* Chỉ một loại lớp thì không có đoạn chọn. */
+  const khung = coHaiKhung ? khungMuon ?? 'tat-ca' : 'tat-ca';
+  /* Mức SOS của dòng = cùng tập với tab Đang SOS (cả HV lớp thường); vai không xem Case thì theo bài gần nhất. */
+  const sosTheoEm = useMemo(() => demSos && new Map(demSos.map((r) => [r.studentId, { muc: r.sosLevel, kyNang: r.kyNang }])), [demSos]);
+  const oSos = (h: HvGon) => (sosTheoEm ? sosTheoEm.get(h.id) : h.hang?.hoTro.sos ? { muc: h.hang.hoTro.sos, kyNang: h.hang.hoTro.kyNang } : undefined);
+  const sosCua = (h: HvGon) => oSos(h)?.muc ?? null;
   const thangNay = homNay.slice(0, 7);
   const thiThangNay = (h: HvGon) => !!h.lich?.ngay && h.lich.ngay.slice(0, 7) === thangNay;   // P4: thi thật trong tháng này (đã chốt / đã thi)
-  const coQuaHan = (h: HvGon) => !!viec.get(h.id)?.some((v) => v.quaHan);
+  /* Ô tích Có việc / Quá hạn đếm đúng việc hiện ở cột Việc của bạn (không kể việc chấm — chủ SP 29/11). */
+  const viecCot = (h: { id: number }) => (viecHien.get(h.id) ?? []).filter((v) => !laViecCham(v.it));
+  const coQuaHan = (h: { id: number }) => viecCot(h).some((v) => v.quaHan);
   const thuTuLop = new Map((data?.rows ?? []).map((c, i) => [c.id, i]));
   const thuTu = (classId: number) => thuTuLop.get(classId) ?? Number.MAX_SAFE_INTEGER;   // em ngoài danh sách lớp (TVV / CX) xếp cuối
   /* Danh sách gốc theo phạm vi + chương trình + lớp (chưa chip) — số trên chip đếm trên đây. */
   const batThem = locThemBat(locThem);
   /* "Cần chú ý trước" (giữ từ bảng cũ): việc quá hạn → SOS cao → còn lại; mặc định theo lớp rồi tên. */
-  const chuY = (h: HvGon) => (coQuaHan(h) ? 10 : 0) + (h.hang?.hoTro.sos ?? 0);
+  const chuY = (h: HvGon) => (coQuaHan(h) ? 10 : 0) + (sosCua(h) ?? 0);
   const goc0 = useMemo(() => dsEm
     .filter((h) => (khung === 'tat-ca' || h.khung === khung) && (!chiLop || h.classId === chiLop) && (!batThem || khopLocThem(h.them, locThem)))
     .sort((a, b) => (sapXep === 'chu-y' ? chuY(b) - chuY(a) : 0) || thuTu(a.classId) - thuTu(b.classId)
       || soTenViet(a.ten, b.ten)),
-  [dsEm, khung, chiLop, batThem, params, sapXep, viec]);   // eslint-disable-line react-hooks/exhaustive-deps
+  [dsEm, khung, chiLop, batThem, params, sapXep, viecHien, sosTheoEm]);   // eslint-disable-line react-hooks/exhaustive-deps
   const coChipVai = (h: { id: number }, k: string) => !!vaiTrang?.tap[k]?.has(h.id);
-  const hvLoc = goc0.filter((h) => (!locThiThang || thiThangNay(h)) && (!locQuaHan || coQuaHan(h)) && (!locDaThi || h.loc.includes('da-thi'))
-    && (!chipVai || coChipVai(h, chipVai)));
-  const demDaThi = new Set(goc0.filter((h) => h.loc.includes('da-thi')).map((h) => h.id)).size;
-  const demThi = new Set(goc0.filter(thiThangNay).map((h) => h.id)).size;
-  const demQh = new Set(goc0.filter(coQuaHan).map((h) => h.id)).size;
+  /* Ô tích của Tất cả; TVV / CX thêm nhóm Hồ sơ (chip của vai, cùng tập ô Tổng quan). */
+  const hoiViec = coViec ? { coViec: (h: { id: number }) => viecCot(h).length > 0, quaHan: coQuaHan } : null;
+  const nhomLoc = nhomTatCa<HvGon & { loc: LocHocVien[] }>({
+    sos: sosCua, yThuc: xemYThucTheoVai(session?.roles) ? (h) => !!h.yThuc : null, viec: hoiViec,
+    thiThangNay, choKq: (h) => h.loc.includes('da-thi'), chuaLich: (h) => h.khung === 'ft' && h.lich?.trangThai === 'chua-co',
+    hoSo: laVai ? CHIP_VAI_TRANG.map((k) => ({ k, ...CHIP_VAI_NHAN[k], co: (h) => coChipVai(h, k) })) : undefined,
+  });
+  const hvLoc = goc0.filter((h) => khopTich(h, nhomLoc, tich));
 
   const trongLoc = (classId: number, ft: boolean) => (!chiLop || classId === chiLop) && (khung === 'tat-ca' || (ft ? 'ft' : 'thuong') === khung);
   const sosTat = (sos.data?.rows ?? []).filter((r) => trongLoc(r.classId, r.ft));
   const soSos = demSos ? soEm(demSos.filter((r) => trongLoc(r.classId, r.ft)).map((r) => ({ id: r.studentId }))) : null;
   /* PR-18 (chủ SP 17/12): xếp theo lớp (cùng `thuTu` với tab Tất cả, em ngoài danh sách lớp cuối) → mức SOS cao trước → tên. Máy chủ chỉ xếp mức → tên. */
-  const sosRows = sosTat.filter((r) => (mucSos === 'pa' ? coPaQuaHan(r) : mucSos === '23' ? (r.sosLevel ?? 0) >= 2 : mucSos ? r.sosLevel === Number(mucSos) : true))
+  const theoHv = (f: (h: { id: number }) => boolean) => (r: DongSos) => f({ id: r.studentId });
+  const nhomLocSos = nhomDangSos<DongSos>({ sos: (r) => r.sosLevel, chuaPa: chuaCoPa, paQua: coPaQuaHan, viec: hoiViec && { coViec: theoHv(hoiViec.coViec), quaHan: theoHv(hoiViec.quaHan) } });
+  const sosRows = sosTat.filter((r) => khopTich(r, nhomLocSos, tich))
     .sort((a, b) => thuTu(a.classId) - thuTu(b.classId) || (b.sosLevel ?? 0) - (a.sosLevel ?? 0) || soTenViet(a.ten, b.ten));
   const hangTheoEm = useMemo(() => new Map((data?.hocVien ?? []).map((h) => [h.id, h.hang])), [data]);
 
@@ -321,12 +330,17 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const thangLich = thangTrongKhoang(tuThang, denThang);   // PR-18 (K4-13): cùng `vaoLichThi` với hàng GET /hoc-vien-lop/lich-thi (chip "Tất cả")
   const demLich = new Set(goc0.filter((h) => !!h.lich && vaoLichThi(h.lich, h.khung === 'ft', thangLich)).map((h) => h.id)).size;
 
-  const khoaLoc = [goc, q, khung, chiLop, tvvUrl, locThiThang, locQuaHan, locDaThi, chipVai, mucSos, branchId, phamViUrl, sapXep, ...['lc', 'lk', 'lq', 'ltu', 'lden'].map((k) => params.get(k))].join('|');
+  const khoaMo = [goc, q, khung, chiLop, tvvUrl, branchId, phamViUrl, ...['lc', 'lk', 'lq', 'ltu', 'lden'].map((k) => params.get(k))].join('|');
+  const khoaLoc = [khoaMo, sapXep, ...tich].join('|');
   /*
    * HV-LOP-SUA (chủ SP 27/10, mockup `hoc-vien-lop.html`): Tất cả = danh sách THEO LỚP — hàng lớp rồi HV của lớp. Không lọc gì thì hiện cả lớp chưa có em
    * (để còn ⋯ + Học viên / Nhập điểm); có lọc thì chỉ lớp có em khớp. Lớp mở: `mo` trên URL; chưa có → MỌI lớp gập (chủ SP 28/10: không tự mở lớp đầu); đang lọc / tìm thì mở lớp có em khớp (kết quả lọc phải thấy được).
    */
-  const dangLoc = !!(q.trim() || locThiThang || locQuaHan || locDaThi || chipVai || batThem || chiLop);
+  /* Ô đang lọc của trang con. Ba mức SOS tích đủ hay bỏ hết đều là xem mọi mức. */
+  const oDangTich = (goc === 'sos' ? nhomLocSos : nhomLoc).flatMap((n) => n.muc.map((m) => ({ k: m.k, nhan: m.nhan }))).filter((m) => tich.has(m.k));
+  const duMuc = goc === 'sos' && TICH_SOS.every((k) => tich.has(k));
+  const oLoc = duMuc ? oDangTich.filter((m) => !(TICH_SOS as readonly string[]).includes(m.k)) : oDangTich;
+  const dangLoc = !!(q.trim() || oLoc.length || batThem || chiLop);
   /* Ô TVV là góc nhìn (như ô Xem cũ), không phải bộ lọc "Bỏ lọc" xoá; đang chọn một TVV / Chưa có (hoặc "Tôi" trong một chi nhánh) thì vẫn ẩn lớp không có em khớp. */
   const tvvDang = data?.phamVi.tvv.dang ?? null;
   const locTvvBat = tvvDang !== null && data?.phamVi.dangDung !== 'cua-toi';
@@ -341,15 +355,18 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   /* Chip lọc bật: lớp vẫn gập, hàng lớp ghi "3/7 HV khớp" (mockup A0); riêng ô tìm thì lớp có kết quả tự mở (khu C). */
   const moSet = new Set(moUrl !== null ? moUrl.split(',').map(Number) : q.trim() ? nhomLop.map((g) => g.id) : []);
   const doiMo = (id: number) => { const s2 = new Set(moSet); if (s2.has(id)) s2.delete(id); else s2.add(id); setParam({ mo: [...s2].join(',') || '-' }); };
-  /* Đổi bộ lọc → về cách mở mặc định (không giữ lớp gập của bộ lọc trước làm "mất" em vừa lọc ra). Lần đầu (Back / tải lại) giữ `mo` của URL. */
-  const khoaTruoc = useRef(khoaLoc);
+  /* Đổi phạm vi, lớp, chữ tìm → về cách mở mặc định (không giữ lớp gập của bộ lọc trước làm "mất" em vừa lọc ra). Tích ô thì lớp đang mở vẫn mở. Lần đầu (Back / tải lại) giữ `mo` của URL. */
+  const khoaTruoc = useRef(khoaMo);
   useEffect(() => {
-    if (khoaTruoc.current === khoaLoc) return;
-    khoaTruoc.current = khoaLoc;
-    if (params.get('mo') !== null) setParam({ mo: null });
-  }, [khoaLoc]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* Phân trang theo LỚP ở Tất cả (việc / em của một lớp không bị tách trang), theo HV ở Đang SOS. */
-  const pt = usePhanTrang(goc === 'tat-ca' ? nhomLop.length : goc === 'sos' ? sosRows.length : 0, khoaLoc, goc === 'tat-ca' ? t('lớp') : t('HV'));
+    if (khoaTruoc.current === khoaMo) return;
+    khoaTruoc.current = khoaMo;
+    if (params.get('mo') !== null || params.get('gap') !== null) setParam({ mo: null, gap: null });
+  }, [khoaMo]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* Đang SOS theo lớp (N493): lớp mở sẵn, lớp đang gập ghi ở `gap` trên URL. */
+  const gapSet = new Set((params.get('gap') ?? '').split(',').filter(Boolean).map(Number));
+  const lopSosDs = [...new Set(sosRows.map((r) => r.classId))].map((k) => ({ k, mo: !gapSet.has(k), ds: sosRows.filter((r) => r.classId === k) }));
+  /* Phân trang theo LỚP ở Tất cả (việc / em của một lớp không bị tách trang), theo HV của lớp đang mở ở Đang SOS. */
+  const pt = usePhanTrang(goc === 'tat-ca' ? nhomLop.length : goc === 'sos' ? sosRows.filter((r) => !gapSet.has(r.classId)).length : 0, khoaLoc, goc === 'tat-ca' ? t('lớp') : t('HV'), undefined, { co: [20, 50], macDinh: 20, khoa: 'hvl' });
 
   const pv = data?.phamVi;
   const lopDangLoc = chiLop ? lop.get(chiLop) : null;
@@ -363,15 +380,19 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const tenTvv = tvvDang === 'toi' ? t('HV của tôi') : tvvDang === 'chua' ? t('Chưa có TVV') : tvvDang !== null ? `${t('TVV')} ${data?.phamVi.tvv.ds.find((x) => x.id === tvvDang)?.ten ?? ''}`.trim() : null;
   const boLocXuat = [tenCn, khung === 'ft' ? 'Fast Track' : khung === 'thuong' ? t('Lớp thường') : null, lopDangLoc?.code ?? null, tenTvv, q.trim() ? `“${q.trim()}”` : null,
     goc === 'sos' ? t('Đang SOS') : goc === 'lich-thi' ? t('Lịch thi') : null,
-    locThiThang && goc === 'tat-ca' ? t('Thi tháng này') : null, locQuaHan && goc === 'tat-ca' ? t('Có việc quá hạn') : null,
-    locDaThi && goc === 'tat-ca' ? LOC_HOC_VIEN_NHAN['da-thi'].nhan : null, chipVai && goc === 'tat-ca' ? CHIP_VAI_NHAN[chipVai].nhan : null, ...(goc === 'tat-ca' ? chuLocThem : [])].filter(Boolean).join(' · ') || t('Tất cả');
+    ...(goc === 'tat-ca' || goc === 'sos' ? oLoc.map((m) => m.nhan) : []), ...(goc === 'tat-ca' ? chuLocThem : [])].filter(Boolean).join(' · ') || t('Tất cả');
   const BO_LOC_THEM = { lt: null, lc: null, lk: null, lq: null, ltu: null, lden: null, lkieu: null };
-  const batLoc = (khoa: 'lc' | 'lk' | 'lq', ds: readonly string[], k: string) => setParam({ [khoa]: (ds.includes(k) ? ds.filter((x) => x !== k) : [...ds, k]).join(',') || null });
   const caXuat = { nhan: tenCn ? t('Cả chi nhánh') : t('Tất cả'), ids: [...new Set(dsEm.map((h) => h.id))] };
 
-  const doiGoc = (g: Goc) => setParam({ view: g === 'tat-ca' ? null : g, loc: null, muc: null, qh: locQuaHan && g === 'tat-ca' ? '1' : null });
-  /* Chip vai và "Đã thi · chờ kết quả" cùng `loc` — bật chip này tắt chip kia (như bảng V4 của vai); `view=` của link cũ bỏ khi bấm. */
-  const batChipVai = (k: string | null) => setParam({ loc: k, view: null });
+  /* Mỗi trang con một bộ ô tích: đổi trang con là về mặc định của trang đó. */
+  const BO_TICH: Record<string, null> = { tich: null, ...Object.fromEntries(THAM_SO_LOC_CU.map((k) => [k, null])) };
+  const doiGoc = (g: Goc) => setParam({ view: g === 'tat-ca' ? null : g, ...BO_TICH });
+  const datTich = (k: string) => {
+    if (k in choTich && work.error) work.reload();
+    const s2 = new Set(tich); if (s2.has(k)) s2.delete(k); else s2.add(k);
+    setParam({ ...BO_TICH, view: goc === 'tat-ca' ? null : goc, tich: [...s2].join(',') || '-' });
+  };
+  const choTich: Record<string, string> = !coViec || work.data ? {} : Object.fromEntries(['co-viec', 'qua-han'].map((k) => [k, work.error ? '!' : '…']));
 
   /* GD-13c (⑥ K6b, R6.6): Phân công GV là MỘT chi nhánh — vai xem nhiều chi nhánh (Quản trị) mở tab thì vào thẳng chi nhánh gần nhất (nhớ ở `nhoChiNhanh`,
      chưa có thì chi nhánh đầu) thay màn "Chọn chi nhánh"; đổi ở ô Xem như các tab khác. */
@@ -384,12 +405,11 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
 
   /* TVV / CX: chỉ phạm vi của vai (đang dùng phạm vi khác qua link cũ thì vẫn hiện để đổi được). */
   const coThePv = !pv ? [] : !laVai ? pv.coThe : pv.coThe.filter((v) => PHAM_VI_VAI[vai as 'tvv' | 'cx'].includes(v) || v === pv.dangDung);
-  /* U04: Fast Track / Lớp thường là đoạn chọn có số (mockup `.doan`); luật bấm giữ: cả hai bật = mọi lớp, tắt một = chỉ loại kia, bấm lại = bật cả hai. */
   const chonKhung = coHaiKhung && (
-    <span role="group" aria-label={t('Chương trình')} className="doan">
-      {(['ft', 'thuong'] as const).map((k) => (
+    <span role="group" aria-label={t('Loại lớp')} className="doan">
+      {([['tat-ca', t('Tất cả')], ['ft', dienThoai ? 'FT' : 'Fast Track'], ['thuong', t('Lớp thường')]] as const).map(([k, nhan]) => (
         <button key={k} type="button" aria-pressed={khung === k} onClick={() => { if (khung !== k) { nhoKhung(k); setParam({ khung: k }); } }}>
-          {k === 'ft' ? (dienThoai ? 'FT' : 'Fast Track') : t('Lớp thường')}<b className="tabular-nums">{soLopTheoKhung[k]}</b>
+          {nhan}<b className="tabular-nums">{k === 'tat-ca' ? soLopTheoKhung.ft + soLopTheoKhung.thuong : soLopTheoKhung[k]}</b>
         </button>
       ))}
     </span>
@@ -449,6 +469,14 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
         }} />
     </div>
   );
+  /* Khung v75: TVV chọn phạm vi ở MỘT ô — "HV của tôi" hoặc "Mọi HV {chi nhánh}" (URL `tvv`, chi nhánh khi có từ hai). */
+  const mucToi = !pv || vai !== 'tvv' ? [] : [
+    { key: 'toi', nhan: t('HV của tôi'), dangChon: tvvDang === 'toi', onChon: () => setParam({ tvv: 'toi', phamVi: null, cn: null, branchId: null }) },
+    ...cnDs.map((b, i) => ({ key: `cn:${b.id}`, nhan: t('Mọi HV {cn}', { cn: b.name }), dangChon: tvvDang !== 'toi' && (cnDs.length < 2 || pv.chiNhanh === b.id), keTruoc: i === 0,
+      onChon: () => { if (cnDs.length > 1) chiNhanhCho.current = b.id; setParam({ tvv: 'tat-ca', branchId: null, ...(cnDs.length > 1 ? { phamVi: 'chi-nhanh', cn: String(b.id) } : { phamVi: null, cn: null }) }); } })),
+  ];
+  const oPhamVi = mucToi.length > 1 ? <OMenuChon nhan={t('Phạm vi')} ten={mucToi.find((m) => m.dangChon)?.nhan ?? t('Chọn')} lop="max-sm:w-full" muc={mucToi}
+    bieuTuong={tvvDang === 'toi' ? <svg aria-hidden="true" viewBox="0 0 16 16" className="o-cn-ic h-[15px] w-[15px]" strokeWidth={1.6}><circle cx="8" cy="5.2" r="2.7"/><path d="M2.8 13.6c.6-2.8 2.6-4.2 5.2-4.2s4.6 1.4 5.2 4.2"/></svg> : undefined} /> : oXem;
   const locTim = (
     <span className="o-tim max-sm:flex-1">
       <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -465,36 +493,47 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
         ds={nhomLopToi((data?.rows ?? []).filter((c) => khung === 'tat-ca' || khungCua(c.scoringMode) === khung).map((c) => ({ id: c.id, ma: c.code,
           phu: phuLop({ ct: c.route ? `${c.programmeCode ?? 'FT'} ${c.route}` : c.programmeCode, cn: branchId ? null : c.branchName, siSo: c.studentCount, tuan: c.currentWeek }) })), lopToi)} />
   );
-  /* Chủ SP 28/11 (xem bản đầu PR): ô TVV ở hàng lọc, cạnh "Mọi lớp" — đầu trang không còn ô TVV. */
-  const locChung = <>{locTim}{locLop}{oTvv}</>;
-  /* Chip lọc (B11, G6 "số 0 không bấm"): số 0 mờ, không bấm — trừ khi đang bật (để còn tắt được). */
-  const chipLoc = (key: string, nhan: string, so: number | string, bat: boolean, onBat: () => void, title?: string, tat?: boolean) => (so === 0 && !bat) || tat
-    ? <span key={key} className="nut-loc nut-loc-tat" aria-disabled="true" title={title}>{nhan} <b className="tabular-nums">{so}</b></span>
-    : <button key={key} type="button" className="nut-loc" title={title} aria-pressed={bat} onClick={onBat}>{nhan} <b className="tabular-nums">{so}</b></button>;
-  /* Chip vai ít gặp (Thiếu thông tin · Chờ chọn bước tiếp) vào Bộ lọc thêm để dải lọc một hàng ở 1440; đang bật (link Tổng quan) thì vẫn hiện ở dải. */
-  const CHIP_VAI_PHU = ['thieu_tt', 'cho-buoc-tiep'] as const;
-  const laChipPhu = (k: string) => (CHIP_VAI_PHU as readonly string[]).includes(k);
-  const chipVaiNut = (k: (typeof CHIP_VAI_TRANG)[number]) => chipLoc(k, CHIP_VAI_NHAN[k].nhan, vaiTrang ? soEm(goc0.filter((h) => coChipVai(h, k))) : theoVai.error ? '!' : '…',
-    chipVai === k, () => batChipVai(chipVai === k ? null : k), CHIP_VAI_NHAN[k].goiY);
-  const soLocThem = chuLocThem.filter(Boolean).length + (sapXep === 'chu-y' ? 1 : 0) + (chipVai && laChipPhu(chipVai) ? 1 : 0);
+  const cotBang = { sosCua: oSos, xemYThuc: xemYThucTheoVai(session?.roles), anTvv: oPhamVi !== oXem && tvvDang === 'toi' };
+  /* Khung v75: "HV của tôi" của TVV thì không cần ô TVV, cột TVV. */
+  const locGiua = <>{chonKhung}{locLop}{!cotBang.anTvv && oTvv}</>;
+  const nutLoc = dienThoai && <button type="button" className={`btn btn-sm min-h-[44px] ${moLoc || dangLoc ? 'nut-loc-dang' : ''}`} aria-expanded={moLoc} onClick={() => setMoLoc(!moLoc)}>{t('Lọc')}</button>;
+  /** Hàng lọc của Tất cả và Đang SOS: Tìm · Loại lớp · Lớp · TVV … Mở tất cả. */
+  const hangLoc = (phai: ReactNode) => (
+    <div className="loc-hvl flex flex-wrap items-center gap-2" data-hd="hvl-goc">
+      {locTim}{nutLoc}{(!dienThoai || moLoc) && locGiua}
+      {batThem && goc === 'tat-ca' && <button type="button" className="nut-loc nut-loc-dang" onClick={() => setParam(BO_LOC_THEM)} title={t('Bỏ lọc')}>{t('Đang lọc')}: {chuLocThem.filter(Boolean).join(' · ')} ✕</button>}
+      <span className="ml-auto max-sm:w-full max-sm:text-right">{phai}</span>
+    </div>
+  );
+  const moSosLop = (id: number) => (m: number) => setParam({ ...BO_TICH, view: admin ? null : 'sos', classId: String(id), tich: `sos${m}`, mo: null, gap: null });
+  const dsLopTrang: NguCanhDs = { loai: 'lop', nhan: t('Lớp'), ids: (data?.rows ?? []).map((c) => c.id) };
   const nhomHien: NhomLop[] = pt.cat(nhomLop).map((g) => {
     const l = lop.get(g.id);
     return {
       id: g.id, hv: g.hv, mo: moSet.has(g.id), onMo: () => doiMo(g.id), nhan: l?.code ?? t('Chưa xếp lớp'),
-      dau: <DauLop lop={l} hv={g.hv} vai={vai} dangLoc={anLopRong} cuaToi={tvvDang === 'toi'}
-        onSos={(m) => setParam({ view: 'sos', classId: String(g.id), muc: String(m), mo: null })}
-        dsLop={{ loai: 'lop', nhan: t('Lớp'), ids: (data?.rows ?? []).map((c) => c.id) }} onThemHocVien={(x) => setThem(x)} />,
+      dau: <DauLop lop={l} n={soEm(g.hv)} sos={[...new Map(g.hv.map((h) => [h.id, sosCua(h)])).values()]} vai={vai}
+        onSos={moSosLop(g.id)} dsLop={dsLopTrang} onThemHocVien={(x) => setThem(x)} />,
     };
   });
   /* Ý 4: MỘT nút đổi chữ "Mở tất cả" ↔ "Thu gọn tất cả" — các lớp trên trang đang xem (không nạp thêm trang); lớp mở nhớ ở URL `mo`. */
+  /* Hàng lớp ở Đang SOS: số HV và mức SOS là của cả lớp (không chỉ trang này); lớp bị cắt trang lặp hàng lớp, ghi "tiếp". */
+  const doiGap = (id: number) => { const s2 = new Set(gapSet); if (s2.has(id)) s2.delete(id); else s2.add(id); setParam({ gap: [...s2].join(',') || null }); };
+  const nhomSos: NhomSos[] = goc !== 'sos' ? [] : catTheoNhom(lopSosDs, pt.thanh).map((g) => {
+    const l = lop.get(g.k), ma = l?.code ?? g.ds[0].classCode;
+    return { id: g.k, nhan: ma, mo: g.mo, onMo: () => doiGap(g.k), rows: g.hien,
+      dau: <DauLop lop={l} ten={ma} n={g.ds.length} sos={g.ds.map((r) => r.sosLevel)} tiep={g.tiep} vai={vai} dsLop={dsLopTrang} onThemHocVien={(x) => setThem(x)} onSos={moSosLop(g.k)} /> };
+  });
+  const gapHet = lopSosDs.length > 0 && lopSosDs.every((g) => !g.mo);
+  const nutGapHet = lopSosDs.length > 0 && (
+    <button type="button" className="btn h-9 whitespace-nowrap text-sm font-semibold" aria-expanded={!gapHet}
+      onClick={() => setParam({ gap: gapHet ? null : lopSosDs.map((g) => g.k).join(',') })}>{gapHet ? t('Mở tất cả') : t('Thu gọn tất cả')}</button>
+  );
   const moHet = nhomHien.length > 0 && nhomHien.every((g) => g.mo);
   const nutMoHet = nhomHien.length > 0 && (
-    <button type="button" className="btn btn-sm nut-nho" aria-expanded={moHet}
+    <button type="button" className="btn h-9 whitespace-nowrap text-sm font-semibold" aria-expanded={moHet}
       onClick={() => setParam({ mo: moHet ? '-' : nhomHien.map((g) => g.id).join(',') })}>{moHet ? t('Thu gọn tất cả') : t('Mở tất cả')}</button>
   );
-  const boLoc = () => { setDraftQ(''); setParam({ q: null, thi: null, qh: null, loc: null, view: null, classId: null, sx: null, ...BO_LOC_THEM }); };
-  const chuDangLoc = [q.trim() ? `“${q.trim()}”` : null, lopDangLoc?.code ?? null, locThiThang ? t('Thi tháng này') : null, locQuaHan ? t('Có việc quá hạn') : null,
-    locDaThi ? LOC_HOC_VIEN_NHAN['da-thi'].nhan : null, chipVai ? CHIP_VAI_NHAN[chipVai].nhan : null, ...chuLocThem].filter(Boolean).join(' · ');
+  const boLoc = () => { setDraftQ(''); setParam({ q: null, ...BO_TICH, view: goc === 'tat-ca' ? null : goc, classId: null, ...BO_LOC_THEM }); };
   /* PR-18 (K4-09): chưa có phạm vi (GV chưa phân công lớp, người chưa cấp phạm vi) → chỉ câu báo; không Xuất Excel tắt, tab, chip không dùng được. */
   const khongPhamVi = !!data?.scopeEmpty;
   const menuTrang: MucMenu[] = [
@@ -508,8 +547,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const soLuuTru = (data?.demLuuTru.lop ?? 0) + (data?.demLuuTru.hv ?? 0);
   const lkLuuTru = data && (
     /* PR-18 (K4-02): số đếm theo chi nhánh đang xem (máy chủ) → link mang đúng chi nhánh đó, trang đích ra cùng số. */
-    <Link to={`/hoc-vien/luu-tru${data.phamVi.dangDung === 'chi-nhanh' && data.phamVi.chiNhanh ? `?cn=${data.phamVi.chiNhanh}` : ''}`} className="lk-trang" aria-label={nhanLuuTru(data.demLuuTru)}>
-      {t('Lưu trữ')}{soLuuTru > 0 && <span className="so tabular-nums">{soLuuTru}</span>}<span aria-hidden>&nbsp;›</span>
+    <Link to={`/hoc-vien/luu-tru${data.phamVi.dangDung === 'chi-nhanh' && data.phamVi.chiNhanh ? `?cn=${data.phamVi.chiNhanh}` : ''}`} className="btn h-9 hvl-luu-tru" aria-label={nhanLuuTru(data.demLuuTru)}>
+      {t('Lưu trữ')}{soLuuTru > 0 && <b className="tabular-nums">{soLuuTru}</b>}<span aria-hidden>›</span>
     </Link>
   );
 
@@ -529,23 +568,22 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   ) : undefined;
   return (
     <div className="page space-y-3">
-      {/* Đầu trang một hàng (mockup U04): tên · Xem · Fast Track / Lớp thường · phải: Xuất Excel · + Thêm học viên · ⋯. 375: Xuất + Thêm vào ⋯ (B26). */}
+      {/* Đầu trang một hàng (khung v75): tên · phạm vi · phải: Lưu trữ · Xuất Excel · + Lớp · + Thêm học viên (nút chính, ngoài cùng). 375: Xuất + Thêm vào ⋯ (B26). */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="m-0 mr-1 text-[20px] font-bold text-slate-100">{t('Danh sách học sinh')}</h1>
-        {!dienThoai && oXem}
-        {!dienThoai && chonKhung}
+        {!dienThoai && oPhamVi}
         <div className="ml-auto flex items-center gap-2">
-          {lkLuuTru}
+          {(!khongPhamVi || soLuuTru > 0) && lkLuuTru}
           {!dienThoai && !khongPhamVi && <button type="button" className="btn h-9 whitespace-nowrap text-sm font-semibold" data-hd="hvl-xuat" disabled={!idsXuat.length} aria-expanded={xuat} onClick={() => setXuat(true)}>{t('Xuất Excel')}</button>}
-          {!dienThoai && data?.coTheThemHocVien && <button type="button" className="btn btn-primary h-9 text-sm max-sm:hidden" onClick={() => setThem(null)}>{t('+ Thêm học viên')}</button>}
           {!dienThoai && data?.coTheTaoLop && <button type="button" className="btn h-9 whitespace-nowrap text-sm font-semibold" onClick={() => setTaoLop(true)}>{t('+ Lớp')}</button>}
+          {!dienThoai && data?.coTheThemHocVien && <button type="button" className="btn btn-primary h-9 text-sm" onClick={() => setThem(null)}>{t('+ Thêm học viên')}</button>}
           {menuTrang.length > 0 && nutMenuTrang}
         </div>
       </div>
-      {dienThoai && (oXem || chonKhung) && <div className="flex items-center gap-2 [&>.doan]:shrink-0 [&>.doan:only-child]:flex-1">{oXem}{chonKhung}</div>}
+      {dienThoai && oPhamVi && <div className="flex items-center gap-2">{oPhamVi}</div>}
 
       {/* PTA rà #1690: 375 nhãn "Phân công" gọn. PTA rà #1704: "Đang SOS" một tên ở mọi cỡ màn (mockup K8b "Đang SOS 10"); hàng tab cuộn ngang khi chật. */}
-      {!khongPhamVi && <HangTab className="max-sm:[&>[role=tab]]:flex-1 max-sm:[&>[role=tab]]:justify-center" panelId="hvl-vung" ariaLabel={t('Chế độ xem')} value={goc} onChange={doiGoc} tabs={[
+      {!khongPhamVi && <HangTab className="hvl-tab max-sm:[&>[role=tab]]:flex-1 max-sm:[&>[role=tab]]:justify-center" panelId="hvl-vung" ariaLabel={t('Chế độ xem')} value={goc} onChange={doiGoc} tabs={[
         { key: 'tat-ca', label: t('Tất cả'), so: data && (!laVai || vaiTrang) ? soEm(goc0) : null },
         ...(admin ? [] : [{ key: 'sos' as const, label: t('Đang SOS'), so: soSos }]),
         { key: 'lich-thi', label: t('Lịch thi'), so: data ? demLich : null },
@@ -554,7 +592,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
 
       {/* DON-NHO-3 (TAB-A11Y): vùng tab cùng space-y-3 của trang → khoảng cách không đổi. */}
       <div id="hvl-vung" role="tabpanel" aria-label={t('Chế độ xem')} className="space-y-3">
-        {goc !== 'tat-ca' && lopDangLoc && 'phase' in lopDangLoc && <DaiLop lop={lopDangLoc as LopTrenTrang} vai={vai} dsLop={{ loai: 'lop', nhan: t('Lớp'), ids: (data?.rows ?? []).map((c) => c.id) }} soViecQuaHan={new Set(goc0.filter(coQuaHan).map((h) => h.id)).size}
+        {goc === 'lich-thi' && lopDangLoc && 'phase' in lopDangLoc && <DaiLop lop={lopDangLoc as LopTrenTrang} vai={vai} dsLop={dsLopTrang} soViecQuaHan={new Set(goc0.filter(coQuaHan).map((h) => h.id)).size}
           onThemHocVien={() => setThem(chiLop ? { id: chiLop, code: lopDangLoc.code } : null)} onBo={() => setParam({ classId: null })} />}
 
         {trang.error && <ErrorState message={trang.error.message} hint={trang.error.hint} status={trang.error.status} onRetry={trang.reload} />}
@@ -562,73 +600,19 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
 
         {goc === 'tat-ca' && data && (
           <>
-            {/* Thanh lọc (mockup `.loc`): tìm · chip (số 0 mờ) · Bộ lọc thêm · phải: n HV · m lớp · Mở / Thu gọn tất cả. 375: chip vào nút "Lọc" (B26). */}
-            {!khongPhamVi && <div className="loc-hvl flex flex-wrap items-center gap-2" data-hd="hvl-goc">
-              {locTim}
-              {dienThoai && (
-                <button type="button" className={`btn btn-sm min-h-[44px] ${moLoc || anLopRong ? 'nut-loc-dang' : ''}`} aria-expanded={moLoc} onClick={() => setMoLoc(!moLoc)}>{t('Lọc')}</button>
-              )}
-              {(!dienThoai || moLoc) && <>
-                {/* GD-13a: Mọi lớp · Mọi TVV có cả ở Tất cả (link cũ `classId` — badge quá hạn của lớp — vào ô Mọi lớp, ✕ để bỏ). */}
-                {locLop}
-                {oTvv}
-                <span aria-hidden className="vach-loc max-sm:hidden" />
-                {chipLoc('thi', t('Thi tháng này'), demThi, locThiThang, () => setParam({ thi: locThiThang ? null : '1' }))}
-                {laVai && CHIP_VAI_TRANG.filter((k) => !laChipPhu(k) || chipVai === k).map(chipVaiNut)}
-                {/* U04-5 (PTA chốt [XM] b): việc CỦA TÔI quá hạn — cùng nguồn cột Việc. */}
-                {coViec && chipLoc('qh', t('Có việc quá hạn'), work.error ? '!' : work.data ? demQh : '…', locQuaHan,
-                  () => { if (work.error) work.reload(); setParam({ qh: locQuaHan ? null : '1', view: null, loc: null }); }, t('Chỉ việc của bạn'), !work.data && !work.error)}
-                {chipLoc('da-thi', t('Thi thật xong · chờ KQ'), demDaThi, locDaThi, () => setParam({ loc: locDaThi ? null : 'da-thi', ...(laVai ? { view: null } : {}) }), LOC_HOC_VIEN_NHAN['da-thi'].goiY)}
-                <button type="button" className={`nut-loc ${soLocThem ? 'nut-loc-dang' : ''}`} aria-expanded={moLocThem} data-hd="hvl-loc-them" onClick={() => setParam({ lt: moLocThem ? null : '1' })}>
-                  {t('Bộ lọc thêm')} ▾{soLocThem ? <span className="tabular-nums font-medium">{soLocThem}</span> : null}
-                </button>
-              </>}
-              {/* HVL-GON (M3): bỏ "51 HV · 6 lớp" — chưa lọc = số ở tab Tất cả / Fast Track; đang lọc = dòng "Đang lọc … n HV ở m lớp" ngay dưới. */}
-              <span className="ml-auto inline-flex items-center whitespace-nowrap text-[13px] max-sm:w-full max-sm:justify-end">{nutMoHet}</span>
-            </div>}
-            {dangLoc && (
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-dim" role="status">
-                <span>{q.trim() ? t('Đang tìm') : t('Đang lọc')}: <b className="text-slate-100">{chuDangLoc}</b>{[locTvvBat ? tenTvv : null, tenCn, khung === 'ft' ? 'Fast Track' : khung === 'thuong' ? t('Lớp thường') : null].filter(Boolean).map((x) => ` · ${x}`).join('')}
-                  {' — '}{t('{n} HV ở {m} lớp', { n: soEm(hvLoc), m: nhomLop.filter((g) => g.id > 0).length })}</span>
-                <button type="button" className="btn btn-sm nut-nho" onClick={boLoc}>{t('Bỏ lọc')}</button>
-              </div>
+            {!khongPhamVi && hangLoc(nutMoHet)}
+            <div className={khongPhamVi ? '' : 'hvl-hai'}>
+            {!khongPhamVi && (!dienThoai || moLoc) && (
+              <CotLoc nhom={nhomLoc} tich={tich} dem={demTich(goc0, nhomLoc, tich, (h) => h.id)} cho={{ ...choTich, ...(laVai && !vaiTrang ? Object.fromEntries(CHIP_VAI_TRANG.map((k) => [k, theoVai.error ? '!' : '…'])) : {}) }}
+                soHv={soEm(hvLoc)} soLoc={oLoc.length} dangLoc={dangLoc} onTich={datTich} onBoLoc={boLoc} duoi={
+                  <fieldset>
+                    <legend>{t('Xếp HV')}</legend>
+                    {([['lop', t('Theo tên')], ['chu-y', t('Cần chú ý trước')]] as const).map(([k, nhan]) => (
+                      <label key={k} className="hvl-tich"><input type="radio" name="hvl-xep" checked={sapXep === k} onChange={() => setParam({ sx: k === 'lop' ? null : k })} /><span>{nhan}</span></label>
+                    ))}
+                  </fieldset>} />
             )}
-            {moLocThem && (
-              <div role="group" aria-label={t('Bộ lọc thêm')} className="card space-y-2 p-3 text-sm">
-                {laVai && CHIP_VAI_PHU.some((k) => chipVai === k || goc0.some((h) => coChipVai(h, k))) && (
-                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Theo vai')}>
-                    <span className="w-full text-xs text-slate-400 sm:w-40">{t('Theo vai')}</span>
-                    {CHIP_VAI_PHU.filter((k) => chipVai === k || goc0.some((h) => coChipVai(h, k))).map(chipVaiNut)}
-                  </div>
-                )}
-                {!admin && <>
-                  <NhomLocThem ten={t('Case / PA')} ds={LOC_CASE} nhan={(k) => t(NHAN_LOC_CASE[k])} dang={locThem.case} onBat={(k) => batLoc('lc', locThem.case, k)} />
-                  <NhomLocThem ten={t('Kỹ năng cần xử lý')} ds={LOC_KY_NANG} nhan={(k) => KN_NGAN[k]} dang={locThem.kn} onBat={(k) => batLoc('lk', locThem.kn, k)} />
-                  <NhomLocThem ten={t('Kết quả gần nhất')} ds={LOC_KET_QUA} nhan={(k) => t(NHAN_LOC_KET_QUA[k])} dang={locThem.kq} onBat={(k) => batLoc('lq', locThem.kq, k)} />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="w-full text-xs text-slate-400 sm:w-40">{t('Thời gian')}</span>
-                    {locThem.tu && locThem.den ? (
-                      <>
-                        <BoChonThoiGian khoang={{ kieu: kieuKhoang, tu: locThem.tu, den: locThem.den }} onChange={(k) => setParam({ ltu: k.tu, lden: k.den, lkieu: k.kieu })} />
-                        <button type="button" className="nut-loc nut-loc-dang" onClick={() => setParam({ ltu: null, lden: null, lkieu: null })}>{t('Mọi lúc')} ✕</button>
-                      </>
-                    ) : (
-                      <button type="button" className="nut-loc" onClick={() => { const k = khoangMacDinh(homNay); setParam({ ltu: k.tu, lden: k.den, lkieu: k.kieu }); }}>{t('Chọn khoảng')}</button>
-                    )}
-                  </div>
-                </>}
-                {/* Thứ tự em TRONG lớp (giữ từ bảng cũ): Tên · Cần chú ý trước (việc quá hạn → SOS cao). */}
-                <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Xếp HV trong lớp')}>
-                  <span className="w-full text-xs text-slate-400 sm:w-40">{t('Xếp HV trong lớp')}</span>
-                  <button type="button" className="nut-loc" aria-pressed={sapXep === 'lop'} onClick={() => setParam({ sx: null })}>{t('Theo tên')}</button>
-                  <button type="button" className="nut-loc" aria-pressed={sapXep === 'chu-y'} onClick={() => setParam({ sx: 'chu-y' })}>{t('Cần chú ý trước')}</button>
-                </div>
-                {batThem && (
-                  <button type="button" className="btn btn-sm nut-nho" onClick={() => setParam({ ...BO_LOC_THEM, lt: '1' })}>{t('Xoá lọc thêm')}</button>
-                )}
-              </div>
-            )}
-            <div className={`card overflow-hidden !p-0 ${trang.cu ? 'dang-tai-lai' : ''}`} aria-busy={trang.cu || undefined}>
+            <div className={`card hvl-bang ${trang.cu ? 'dang-tai-lai' : ''}`} aria-busy={trang.cu || undefined}>
             {theoVai.error && <div className="p-3"><ErrorState message={theoVai.error.message} hint={theoVai.error.hint} status={theoVai.error.status} onRetry={theoVai.reload} /></div>}
             {laVai && !vaiTrang && !theoVai.error ? <div className="p-3"><Skeleton rows={6} /></div>
             : laVai && tvvDang === 'toi' && dsEm.length === 0 && !q.trim() ? (
@@ -639,61 +623,57 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
                 <span className="text-sm text-slate-300">{t('Không có trong lớp của bạn')}</span>
                 {nutTim}
               </div>
+            ) : data.scopeEmpty && session?.roles?.includes('teacher') ? (
+              <Empty title={t('Chưa có lớp nào')} action={coViec && <Link className="btn btn-primary" to="/cong-viec">{t('Công việc')} ›</Link>} />
             ) : data.scopeEmpty || nhomLop.length === 0 ? (
-              <Empty title={data.scopeEmpty ? (session?.roles?.includes('teacher') ? t('Chưa được phân công lớp nào') : t('Bạn chưa được cấp phạm vi nào')) : q.trim() ? t('Không có học viên nào khớp “{q}”', { q: q.trim() }) : t('Không có học viên nào khớp')}
+              <Empty title={data.scopeEmpty ? t('Bạn chưa được cấp phạm vi nào') : q.trim() ? t('Không có học viên nào khớp “{q}”', { q: q.trim() }) : t('Không có học viên nào khớp')}
                 action={nutTim} />
             ) : (
               <>
-                {dienThoai ? <TheHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} moXuLy={thaoTac.moXuLy} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} />
-                  : <BangHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} moXuLy={thaoTac.moXuLy} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} viecDaTai={work.data !== null || !!work.error} />}
+                {dienThoai ? <TheHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} moXuLy={thaoTac.moXuLy} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} {...cotBang} />
+                  : <BangHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} moXuLy={thaoTac.moXuLy} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} {...cotBang} viecDaTai={work.data !== null || !!work.error} />}
                 {/* Phân trang chỉ cuối bảng (B-04 cũ — bỏ bản lặp trên). */}
-                {nhomLop.length > pt.thanh.co && <div className="border-t px-3" style={{ borderColor: 'var(--line)' }}><PhanTrang {...pt.thanh} duoi /></div>}
+                <PhanTrang {...pt.thanh} duoi />
               </>
             )}
             {!dangLoc && pt.thanh.trang >= pt.thanh.soTrang && data.lopChiXem.length > 0 && <LopCu ds={data.lopChiXem} />}
             {data.lopKhac && <LopKhac ds={data.lopKhac} />}
             </div>
+            </div>
           </>
         )}
 
-        {goc === 'sos' && (
-          <div className="card overflow-hidden !p-0">
-            {/* GD-13a (⑥ K3): hàng lọc cùng thứ tự Tất cả — Tìm · Mọi lớp · Mọi TVV · | · chip mức (giữ; số 0 không bấm). */}
-            <div className="loc-hvl flex flex-wrap items-center gap-2 border-b p-3" style={{ borderColor: 'var(--line)' }} role="group" aria-label={t('Lọc SOS')}>
-              {locChung}
-              <span aria-hidden className="vach-loc max-sm:hidden" />
-              {chipLoc('tat-ca', t('Tất cả'), soEm(sosTat.map((r) => ({ id: r.studentId }))), !mucSos, () => setParam({ muc: null }))}
-              {(['3', '2', '1'] as const).map((m) => chipLoc(`sos${m}`, `SOS ${m}`, sosTat.filter((r) => r.sosLevel === Number(m)).length, mucSos === m || (mucSos === '23' && m !== '1'),
-                () => setParam({ muc: mucSos === m ? null : m })))}
-              {chipLoc('pa', t('PA quá hạn'), sosTat.filter(coPaQuaHan).length, mucSos === 'pa', () => setParam({ muc: mucSos === 'pa' ? null : 'pa' }))}
-            </div>
-            <div className={sos.cu ? 'dang-tai-lai' : undefined} aria-busy={sos.cu || undefined}>
-            {sos.khongXem ? <Empty title={t('Đang SOS dành cho người theo dõi Case.')} />
-              : !sos.data ? <div className="p-3"><Skeleton rows={6} /></div>
-              : sosRows.length === 0 ? <Empty title={t('Không có học viên SOS')} />
-              : (
-                <>
-                  {/* HVL-GON (M3): phân trang chỉ cuối bảng như Tất cả (B-04) — neo đầu bảng giữ để lật ở thanh dưới cuộn về đây. */}
+        {goc === 'sos' && <>
+          {!khongPhamVi && !sos.khongXem && hangLoc(nutGapHet)}
+          {sos.khongXem ? <div className="card"><Empty title={t('Đang SOS dành cho người theo dõi Case.')} /></div> : (
+          <div className="hvl-hai">
+            {(!dienThoai || moLoc) && <CotLoc nhom={nhomLocSos} tich={tich} dem={demTich(sosTat, nhomLocSos, tich, (r) => r.studentId)} cho={choTich} luonHien="muc"
+              soHv={new Set(sosRows.map((r) => r.studentId)).size} soLoc={oLoc.length} dangLoc={dangLoc} onTich={datTich} onBoLoc={boLoc} />}
+            <div className={`card hvl-bang ${sos.cu ? 'dang-tai-lai' : ''}`} aria-busy={sos.cu || undefined}>
+              {!sos.data ? <div className="p-3"><Skeleton rows={6} /></div>
+                : sosRows.length === 0 ? <Empty title={t('Không có học viên SOS')} action={dangLoc ? <button type="button" className="btn btn-sm" onClick={boLoc}>{t('Bỏ lọc')}</button> : undefined} />
+                : <>
+                  {/* HVL-GON (M3): phân trang chỉ cuối bảng (B-04) — neo đầu bảng giữ để lật ở thanh dưới cuộn về đây. */}
                   <div ref={pt.thanh.dauBang} />
-                  <BangSosGon rows={pt.cat(sosRows)} hang={hangTheoEm} nguCanh={dsHocVien} viec={viecHien} tvv={vai === 'tvv'} onMoViec={moViec}
-                    lop={lop} onDoi={lamMoi} onMo={(r: DongSos, caseId: number | null) => setPanelEm({ id: r.studentId, caseMo: caseId ?? r.cases.find((c) => !c.done)?.id ?? null })} />
-                  {sosRows.length > pt.thanh.co && <div className="px-3"><PhanTrang {...pt.thanh} duoi /></div>}
-                </>
-              )}
+                  <BangSosGon nhom={nhomSos} hang={hangTheoEm} nguCanh={dsHocVien} viec={viecHien} onMoViec={moViec}
+                    onTuyen={moTuyen} lop={lop} onDoi={lamMoi} onMo={(r: DongSos, caseId: number | null) => setPanelEm({ id: r.studentId, caseMo: caseId ?? r.cases.find((c) => !c.done)?.id ?? null })} />
+                  <PhanTrang {...pt.thanh} duoi />
+                </>}
             </div>
           </div>
-        )}
+          )}
+        </>}
 
         {goc === 'lich-thi' && (
           <GocLichThi duongGoc={qs.slice(qs.indexOf('?'))} thangUrl={params.get('thang')} onDoiThang={(m) => setParam({ thang: m.join(',') })}
-            onIds={setIdsLichThi} ds={{ loai: 'hoc-vien', nhan: t('Lịch thi'), ids: idsLichThi }} locTren={locTim} locLop={<>{locLop}{oTvv}</>} dangLocLop={!!chiLop} loc={trongLoc}
+            onIds={setIdsLichThi} ds={{ loai: 'hoc-vien', nhan: t('Lịch thi'), ids: idsLichThi }} locTren={locTim} locLop={locGiua} dangLocLop={!!chiLop} loc={trongLoc} tich={tich} onTich={datTich} dangLoc={!!(q.trim() || chiLop)} onBoLoc={boLoc}
             onMoCase={(id, caseId) => setPanelEm({ id, caseMo: caseId })} />
         )}
 
         {/* key: đổi chi nhánh (đã OK "rời đi sẽ mất") → góc dựng lại, nháp chi nhánh cũ không theo sang. */}
         {/* GD-13c (Turso): dựng góc khi đã biết phạm vi + không còn chờ vào chi nhánh gần nhất — bỏ lượt `/phan-cong` không chi nhánh đọc thừa lúc mở tab. */}
         {goc === 'phan-cong' && pv && cnGanNhat === null && !(canVaoCn && !branches.data) && (
-          <GocPhanCongGv key={pv?.dangDung === 'chi-nhanh' ? pv.chiNhanh ?? 0 : 0} branchId={pv?.dangDung === 'chi-nhanh' ? pv.chiNhanh ?? null : null} khung={khung}
+          <GocPhanCongGv key={pv?.dangDung === 'chi-nhanh' ? pv.chiNhanh ?? 0 : 0} branchId={pv?.dangDung === 'chi-nhanh' ? pv.chiNhanh ?? null : null} khung={khung} chonKhung={chonKhung}
             q={params.get('tim') ?? ''} onQ={(v) => setParam({ tim: v || null })}
             coTheTaoLop={!!data?.coTheTaoLop} onTaoLop={() => setTaoLop(true)}
             chonCn={(branches.data?.length ?? 0) > 0 && (
@@ -726,16 +706,6 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
         <IntakePanel defaultClass={them} onClose={() => setThem(false)}
           onDone={() => { invalidate('/classes'); invalidate('/hoc-vien-lop'); invalidate('/students'); trang.reload(); }} />
       )}
-    </div>
-  );
-}
-
-/** Một nhóm của Bộ lọc thêm: nhãn nhóm + các nút bật / tắt (bấm lại = bỏ). Trong nhóm là "hoặc". */
-function NhomLocThem<K extends string>({ ten, ds, nhan, dang, onBat }: { ten: string; ds: readonly K[]; nhan: (k: K) => string; dang: readonly string[]; onBat: (k: K) => void }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={ten}>
-      <span className="w-full text-xs text-slate-400 sm:w-40">{ten}</span>
-      {ds.map((k) => <button key={k} type="button" className="nut-loc" aria-pressed={dang.includes(k)} onClick={() => onBat(k)}>{nhan(k)}</button>)}
     </div>
   );
 }
@@ -780,17 +750,12 @@ function MenuLop({ lop, dsLop, onThemHocVien }: { lop: LopTrenTrang; dsLop: NguC
   );
 }
 
-/** Ô SOS của hàng lớp (MAU-MUC, giống Tổng quan V8): mỗi mức có em = chip "SOS n" + ô số HV (bấm → Đang SOS của lớp, đúng mức); mức 0 không vẽ; không em nào → "Không SOS". */
-function OSosLop({ sos, onSos }: { sos: number[]; onSos: (muc: number) => void }) {
-  if (!sos.some(Boolean)) return null;   // HVL-GON (M4): ô trống thay "Không SOS" ở mọi lớp không SOS
+/** Ô SOS của hàng lớp (khung v75 `.c-sosl`): mỗi mức có HV = chip "SOS n" + số HV, bấm → Đang SOS của lớp, đúng mức; không HV nào thì trống. */
+function OSosLop({ sos, lop, onSos }: { sos: readonly (number | null)[]; lop: string; onSos: (muc: number) => void }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-normal">
-      {sos.map((n, i) => n > 0 && (
-        <span key={i} className="inline-flex items-center gap-0.5 whitespace-nowrap">
-          <span className={`${CHIP_SOS} ${lopSos(i + 1)}`}>SOS {i + 1}</span>
-          <button type="button" className="o-so so-bam" aria-label={t('SOS mức {m}: {n} HV', { m: i + 1, n })} onClick={() => onSos(i + 1)}>{n}</button>
-          <span className="text-[13px] text-dim">HV</span>
-        </span>
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+      {[3, 2, 1].map((m) => [m, sos.filter((x) => x === m).length] as const).filter(([, n]) => n > 0).map(([m, n]) => (
+        <button key={m} type="button" className="hvl-sosl" aria-label={`${t('SOS mức {m}: {n} HV', { m, n })} · ${lop}`} onClick={() => onSos(m)}><span className={`${CHIP_SOS} ${lopSos(m)}`}>SOS {m}</span><b>{n}</b></button>
       ))}
     </span>
   );
@@ -799,44 +764,43 @@ function OSosLop({ sos, onSos }: { sos: number[]; onSos: (muc: number) => void }
 /** B09 (AUDIT 03/11): số HV = em đang học, mỗi em một lần (U04-3: em Kết thúc học không còn trong danh sách) — cùng `demLoc` máy chủ và sĩ số Tổng quan / Hồ sơ lớp. */
 const soEm = (ds: readonly { id: number }[]) => new Set(ds.map((h) => h.id)).size;
 
-/**
- * HÀNG LỚP (V11 U04, bài học UX-A "tách rõ trường"): các ô thẳng cột giữa các lớp — mã lớp (link Hồ sơ lớp) · n HV · GVCN · SOS (lớp FT) · chip tình trạng
- * (bấm = sang đúng trang) · ⋯ lớp. Đang lọc: "3/7 HV khớp"; TVV "HV của tôi": "3 HV của tôi / 7". Lớp ngoài danh sách (em TVV Tạm dừng…) chỉ có mã.
- */
 /** Chương trình đã chọn trong phiên (tab trình duyệt) — mở lại Học viên & Lớp không phải chọn lại. sessionStorage bị chặn → mặc định. */
 const KHOA_KHUNG = 'pisa-hvl-khung';
-function docKhungDaNho(): 'ft' | 'thuong' | null {
-  try { const v = sessionStorage.getItem(KHOA_KHUNG); return v === 'ft' || v === 'thuong' ? v : null; } catch { return null; }
+type Khung = 'tat-ca' | 'ft' | 'thuong';
+const laKhung = (v: string | null): v is Khung => v === 'tat-ca' || v === 'ft' || v === 'thuong';
+function docKhungDaNho(): Khung | null {
+  try { const v = sessionStorage.getItem(KHOA_KHUNG); return laKhung(v) ? v : null; } catch { return null; }
 }
-function nhoKhung(k: 'ft' | 'thuong') { try { sessionStorage.setItem(KHOA_KHUNG, k); } catch { /* bỏ qua */ } }
+function nhoKhung(k: Khung) { try { sessionStorage.setItem(KHOA_KHUNG, k); } catch { /* bỏ qua */ } }
 
 /** "Nguyễn Hoàng Dũng" → "N. H. Dũng" (hàng lớp 375). */
 const tenNgan = (ten: string) => { const w = ten.trim().split(/\s+/); return w.length < 2 ? ten : `${w.slice(0, -1).map((x) => `${x[0]}.`).join(' ')} ${w[w.length - 1]}`; };
 
-function DauLop({ lop, hv, vai, dsLop, onThemHocVien, onSos, dangLoc, cuaToi }: {
-  lop: (LopGon & Partial<LopTrenTrang>) | undefined; hv: HvGon[]; vai: VaiXemHocVien | null;
-  dsLop: NguCanhDs; onThemHocVien: (lop: { id: number; code: string }) => void; onSos: (muc: number) => void; dangLoc: boolean; cuaToi: boolean;
+/**
+ * HÀNG LỚP (khung v75, N494 mục 9 ②): chỉ thông tin căn bản — mã lớp (link Hồ sơ Lớp) · n HV (đang lọc: "3/7 HV") · GVCN · SOS · thiếu gì của lớp · Chờ duyệt (người duyệt) · ⋯.
+ * Không số việc, quá hạn, Chấm Test. Lớp ngoài danh sách (HV của TVV Tạm dừng…) chỉ có mã. Dùng chung Tất cả và Đang SOS (`tiep`: lớp bị cắt sang trang này).
+ */
+function DauLop({ lop, ten, n, sos, tiep, vai, dsLop, onThemHocVien, onSos }: {
+  lop: (LopGon & Partial<LopTrenTrang>) | undefined; /** Mã khi lớp không có trong danh sách. */ ten?: string; n: number; sos: readonly (number | null)[]; tiep?: boolean; vai: VaiXemHocVien | null;
+  dsLop: NguCanhDs; onThemHocVien: (lop: { id: number; code: string }) => void; onSos: (muc: number) => void;
 }) {
+  const navigate = useNavigate();
+  const { session } = useSession();
   const day = lop && 'phase' in lop ? (lop as LopTrenTrang) : null;
-  const sos = [1, 2, 3].map((m) => new Set(hv.filter((h) => h.hang?.hoTro.sos === m).map((h) => h.id)).size);
-  const n = soEm(hv);
   return (
     <>
-      <span className="hl-o">{lop ? <Link to={`/hoc-vien/lop/${lop.id}`} state={{ ds: dsLop }} className="ten-ho-so khong-mui text-[14px] font-bold">{lop.code}</Link>
-        : <span>{t('Chưa xếp lớp')}</span>}</span>
-      <span className="hl-o whitespace-nowrap text-[13px] text-dim">
-        <span className="tabular-nums font-medium text-slate-100">{n}</span>{day && (dangLoc || cuaToi) ? <span className="tabular-nums">/{day.studentCount}</span> : null} {dangLoc ? t('HV khớp') : cuaToi ? t('HV của tôi') : 'HV'}
-      </span>
-      <span className="hl-o text-[13px] text-dim">{day?.gvcn && <>
-        <span className="max-sm:hidden [&_.ten-ho-so]:font-normal"><span className="text-faint">{t('GVCN')}</span> <TenGiaoVien id={day.gvcn.id} ten={day.gvcn.name} /></span>   {/* HVL-GON (M1): tên người 400, đậm chỉ mã lớp */}
+      <span className="hl-o">{lop ? <Link to={`/hoc-vien/lop/${lop.id}`} state={{ ds: dsLop }} className="ten-ho-so khong-mui hvl-ma">{lop.code}</Link>
+        : <span className="hvl-ma">{ten ?? t('Chưa xếp lớp')}</span>}</span>
+      <span className="hl-o whitespace-nowrap tabular-nums">{day && n < day.studentCount ? `${n}/${day.studentCount}` : n} HV{tiep && <i> {t('tiếp')}</i>}</span>
+      <span className="hl-o">{day?.gvcn && <>
+        <span className="hvl-gvcn max-sm:hidden [&_.ten-ho-so]:font-normal"><i>{t('GVCN')}</i> <TenGiaoVien id={day.gvcn.id} ten={day.gvcn.name} /></span>
         {/* 375 (mockup): "7 HV · N. H. Dũng" — họ, đệm viết tắt. */}
         <span className="sm:hidden [&_.ten-ho-so]:font-normal">· <TenGiaoVien id={day.gvcn.id} ten={tenNgan(day.gvcn.name)} /></span>
       </>}</span>
-      <span className="hl-o">{day && day.scoringMode !== 'ratio' && <OSosLop sos={sos} onSos={onSos} />}</span>
-      {/* Quá hạn đã có chip "Có việc quá hạn" của dải lọc. "n bài chờ chấm" → Lịch Test, "chờ duyệt" → Công việc, lộ trình → Hồ sơ lớp. */}
-      {/* Chủ SP 29/11: hàng lớp không còn "Chờ chấm" / "Nhập điểm · n" (việc chấm ở Công việc; ⋯ vẫn có Nhập điểm). */}
-      <span className="hl-o flex flex-wrap items-center gap-1.5">
-        {day && <NhanLop lop={day} vai={vai} soViecQuaHan={0} bo={(k) => k === 'qua-han'} />}
+      <span className="hl-o"><OSosLop sos={sos} lop={lop?.code ?? ''} onSos={onSos} /></span>
+      <span className="hl-o hvl-cuoi">
+        {day && <NhanLop lop={day} vai={vai} soViecQuaHan={0} bo={(k) => k === 'qua-han' || k === 'cho-duyet'} />}
+        {day && day.soChoDuyet > 0 && session?.nav?.workApprove && <button type="button" className="hvl-duyet" onClick={() => navigate(`/cong-viec?nhom=duyet&lop=${day.id}`)}>{t('Chờ duyệt {n}', { n: day.soChoDuyet })} ›</button>}
       </span>
       <span className="hl-o hl-nut">{day && <MenuLop lop={day} dsLop={dsLop} onThemHocVien={() => onThemHocVien({ id: day.id, code: day.code })} />}</span>
     </>

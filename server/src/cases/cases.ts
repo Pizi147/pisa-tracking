@@ -2068,15 +2068,28 @@ function guiKetThucPa(conn: any, iv: any, c: any, o: { nguoiXin: number; lyDo: s
 const LY_DO_PA_DA_KHEP = 'PA đã kết thúc';
 /** PA khép bằng đường khác (Thay PA, lần cuối, Head tự khép) → thẻ xin Kết thúc PA còn chờ đóng ngay. */
 export const dongTheKetThuc = (conn: any, paId: number, nguoi: number | null) => chotYeuCau(conn, { loai: 'ket_thuc_pa', doiTuongLoai: 'intervention', doiTuongId: paId }, 'tu_dong', { nguoiDuyet: nguoi, lyDo: LY_DO_PA_DA_KHEP });
+/** Đợt 42a: PA đang chờ Head duyệt Kết thúc mà GV xác nhận chạy tiếp → thẻ rút cùng lúc (`theRut` của nhật ký xác nhận), Hoàn tác xác nhận trả lại (`traTheKetThuc`). */
+const LY_DO_PA_CHAY_TIEP = 'GV xác nhận PA chạy tiếp';
+export const paChoKetThuc = (conn: any, paIds: readonly number[]): number[] => (conn.prepare(`SELECT doi_tuong_id AS id FROM yeu_cau_duyet
+  WHERE loai = 'ket_thuc_pa' AND doi_tuong_loai = 'intervention' AND trang_thai = 'cho' AND doi_tuong_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(paIds)) as { id: number }[]).map((r) => r.id);
+export function rutTheKetThuc(conn: any, paIds: readonly number[], nguoi: number): number[] {
+  const ds = paChoKetThuc(conn, paIds);
+  for (const id of ds) chotYeuCau(conn, { loai: 'ket_thuc_pa', doiTuongLoai: 'intervention', doiTuongId: id }, 'tu_dong', { nguoiDuyet: nguoi, lyDo: LY_DO_PA_CHAY_TIEP });
+  return ds;
+}
+/** PA đã khép thì thẻ không về Chờ duyệt nữa. */
+export function traTheKetThuc(conn: any, paIds: readonly number[]): void {
+  for (const id of paIds) if (conn.prepare(`SELECT 1 FROM case_interventions WHERE id = ? AND status = 'started'`).get(id)) moLaiTheKetThuc(conn, id, undefined, LY_DO_PA_CHAY_TIEP);
+}
 const docTheKetThuc = (conn: any, paId: number): any => conn.prepare(`SELECT id, trang_thai, ly_do_dong FROM yeu_cau_duyet
   WHERE loai = 'ket_thuc_pa' AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`).get(paId);
 /** Bản đảo của lần kết thúc sớm: Head tự khép, hoặc quyết định Duyệt của thẻ xin gần nhất (`the`). */
 const banKetThucPa = (conn: any, paId: number, the: { id: number; trang_thai: string } | undefined): BanGhiDao | null =>
   timGhiDao(conn, 'ket_thuc_pa', 'case_interventions', paId) ?? (the?.trang_thai === 'duyet' ? timGhiDao(conn, 'quyet_dinh', 'yeu_cau_duyet', the.id) : null);
 /** Lần ghi khép PA bị hoàn tác / sửa → thẻ mà nó đóng chờ lại, chuông "Tự đóng" gỡ. */
-export function moLaiTheKetThuc(conn: any, paId: number, chup?: BoChup): void {
+export function moLaiTheKetThuc(conn: any, paId: number, chup?: BoChup, lyDo = LY_DO_PA_DA_KHEP): void {
   const y = docTheKetThuc(conn, paId);
-  if (y?.trang_thai !== 'tu_dong' || y.ly_do_dong !== LY_DO_PA_DA_KHEP) return;
+  if (y?.trang_thai !== 'tu_dong' || y.ly_do_dong !== lyDo) return;
   chup?.chupSua('yeu_cau_duyet', 'id = ?', y.id);
   const xoaChuong = 'DELETE FROM notifications WHERE dedup_key = ?1', khoa = `duyet_ket_qua:${y.id}`;
   if (chup) chup.chay(xoaChuong, khoa); else conn.prepare(xoaChuong).run(khoa);

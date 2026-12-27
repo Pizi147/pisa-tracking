@@ -24,6 +24,9 @@ import { chiTietCaseMo, docChiTietCase, viecTiepNguoi, type ViecTiepNguoi } from
 import { xuLyCaseMany } from '../cases/sosState.ts';
 import { emTheoTvv, phamViTrang } from './hocVienLop.ts';
 import { lan } from './dongHocVien.ts';
+import { demBuocSos, nguoiVai } from '../yThuc/tuyen.ts';
+import { nguoiGiuVai } from '../worklist/giaoViec.ts';
+import { vaiTvvConHieuLuc } from '../worklist/viecTvv.ts';
 import { diemHvTuStanding, standingFor } from '../students/standing.ts';
 import { nhanLuot } from '../worklist/diemDong.ts';
 import { sauThiCuaEm } from '../loTrinh/thiThat.ts';
@@ -52,6 +55,8 @@ export type DongSos = {
   /** OV-15f: lượt chưa chấm đủ (SOS tạm) — tệp xuất "Tạm / Chính thức". */
   tam: boolean;
   cases: CaseTomTat[]; tvv: string | null; lienHe: LienHe;
+  /** Đợt 40c-1: bước Phối hợp SOS đã xong / tổng của lượt (`demBuocSos`: cùng số với đầu tuyến SOS và dòng Công việc); lượt chưa có bước nào → null. */
+  phoiHop: { xong: number; tong: number } | null;
   /** PR-30: lớp thường — mã chương trình + bộ môn chương trình (thẻ môn của vùng mở rộng, `hangCanHoTro`). FT: null. Cùng câu lớp sẵn có, 0 câu thêm. */
   ct: string | null; mon: readonly string[] | null;
 };
@@ -118,10 +123,11 @@ export const lopCuaLuot = (ds: Iterable<AttemptEval>): Map<number, number | null
   const em = [...new Set([...ds].filter((a) => a.kind !== 'mock').map((a) => a.studentId))];
   return new Map(em.length ? [...attemptsNewestFirst(em).values()].flat().map((a) => [a.id as number, (a.class_id ?? null) as number | null]) : []);
 };
+const mucKyNang = (a: AttemptEval) => ({ sosLevel: Math.min(3, a.sosLevel ?? 1), kyNang: Object.entries(a.skills).filter(([, s]) => s.evaluable && s.under).map(([k]) => k) });
 /** SL2: nhãn lượt + kỹ năng dưới kỳ vọng của lượt "SOS hiện tại" — một chỗ cho Đang SOS và tệp xuất. */
 export const sosCuaLuot = (a: AttemptEval, lopLuot: ReadonlyMap<number, number | null>) => ({
   luot: a.kind === 'mock' ? `MT${a.attemptNo}` : tenBaiLop(lopLuot.get(a.attemptId), a.kind, a.attemptNo) ?? tenLoaiBai(a.kind, a.attemptNo) ?? a.kind, tuan: a.tuanSos ?? a.weekStart ?? '',
-  sosLevel: Math.min(3, a.sosLevel ?? 1), kyNang: Object.entries(a.skills).filter(([, s]) => s.evaluable && s.under).map(([k]) => k),
+  ...mucKyNang(a),
 });
 
 /* Admin chỉ hai góc Tất cả · Cần làm (mockup 3 v2 §9 — Admin không làm Case): máy chủ chặn cùng giao diện. */
@@ -176,14 +182,15 @@ function tapSos(p: Principal, f: LocSos) {
 }
 
 /**
- * TD-QUET (17/11): số trên tab "Đang SOS" của Học viên & Lớp — cùng tập dòng với `dangSos` (em có lượt SOS + lớp đang học), chỉ bốn trường web lọc / đếm
- * (lớp, FT, TVV). Không đọc Case / PA / liên hệ (`listCases` từng chi nhánh — phần nặng); bảng SOS tải riêng khi mở tab (`goc=sos`).
+ * TD-QUET (17/11): số trên tab "Đang SOS" của Học viên & Lớp — cùng tập dòng với `dangSos` (em có lượt SOS + lớp đang học), chỉ các trường web lọc / đếm
+ * (lớp, FT, TVV, mức, kỹ năng: ô SOS của dòng HV). Không đọc Case / PA / liên hệ (`listCases` từng chi nhánh — phần nặng); bảng SOS tải riêng khi mở tab (`goc=sos`).
  */
-export function demSos(p: Principal, f: LocSos = {}): { phamVi: PhamVi; rows: Pick<DongSos, 'studentId' | 'classId' | 'ft' | 'tvv'>[] } {
+export function demSos(p: Principal, f: LocSos = {}): { phamVi: PhamVi; rows: Pick<DongSos, 'studentId' | 'classId' | 'ft' | 'tvv' | 'sosLevel' | 'kyNang'>[] } {
   const { dangDung, lop, ids, em, luot } = tapSos(p, f);
   return { phamVi: dangDung, rows: ids.flatMap((id) => {
     const l = lop.get(id);
-    return luot.get(id) && l?.classId ? [{ studentId: id, classId: l.classId, ft: !!l.isFt, tvv: em.get(id)?.tvv ?? null }] : [];
+    const a = luot.get(id);
+    return a && l?.classId ? [{ studentId: id, classId: l.classId, ft: !!l.isFt, tvv: em.get(id)?.tvv ?? null, ...mucKyNang(a) }] : [];
   }) };
 }
 
@@ -212,12 +219,14 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
     });
     return lapLai;
   };
+  const docPhoiHop = () => demBuocSos([...idLuot]);
   docTruoc([docCn, docLapLai]);
   const cn = docCn(), lapLai = docLapLai();
   const caseLapLai = new Set([...lapLai.values()].flat());
   /* ponytail: Case lấy theo chi nhánh lớp em ĐANG học — em vừa chuyển chi nhánh thì Case của lượt ở chi nhánh cũ không hiện trong dòng (panel một em vẫn đủ). */
   const caseCn = [...new Set([...cn.values()].map((x) => x.branchId))].map((b) => () => listCases(p, { branchId: b, anSauThi: true }).rows);
-  docTruoc(caseCn);
+  docTruoc([...caseCn, docPhoiHop, ...(idLuot.size ? [nguoiGiuVai, nguoiVai, vaiTvvConHieuLuc] : [])]);   // đếm phối hợp cần ba bảng vai (như `/my-work`): đi cùng lượt với danh sách Case
+  const phoiHop = docPhoiHop();
   const cases = caseCn
     .flatMap((doc) => doc())   // D-01 (N46): tóm tắt Case / PA đang mở bỏ Case của lộ trình đã thi thật
     .filter((c) => (c.attemptId !== null && idLuot.has(c.attemptId)) || caseLapLai.has(c.id));
@@ -233,7 +242,7 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
       attemptId: a.attemptId, studentId: id, ten: e?.ten ?? '', ma: e?.ma ?? '', classId: l.classId, classCode: l.code ?? '',
       branchName: cn.get(l.classId)?.ten ?? null, ft: !!l.isFt,
       ...sosCuaLuot(a, lopLuot),
-      tam: tam.has(id), cases: cuaLuot, tvv: e?.tvv ?? null, lienHe: e?.lienHe ?? { phone: null, parentName: null, parentRelation: null, parentPhone: null },
+      tam: tam.has(id), cases: cuaLuot, phoiHop: phoiHop.get(a.attemptId)?.tong ? phoiHop.get(a.attemptId)! : null, tvv: e?.tvv ?? null, lienHe: e?.lienHe ?? { phone: null, parentName: null, parentRelation: null, parentPhone: null },
       ...monThuong(l.isFt ? null : cn.get(l.classId)?.ct ?? null),
     }];
   }).sort((a, b) => b.sosLevel - a.sosLevel || soTenViet(a.ten, b.ten));

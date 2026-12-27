@@ -9,7 +9,7 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { DS_JSON, datXetConSos, db, tx } from '../db.ts';
-import { ENTRY_SKILLS, ENTRY_SKILL_LABEL, PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, type EntrySkill, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, hanPhoiHop, hanSos, issueLabel, tenKhac } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, ENTRY_SKILL_LABEL, ENTRY_SKILL_SHORT, PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, type EntrySkill, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, hanPhoiHop, hanSos, issueLabel, ngayTheoGioVN, tenKhac } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, type Principal } from '../permissions.ts';
 import type { ViecTiepNguoi } from '../cases/caseLop.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -92,6 +92,24 @@ const CHON_LUU_TRU = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.a
 const LUOT_XEM_DUOC = `(${LUOT_CO_VIEC_SONG} OR EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.remove_reason_code = 'system_thay_mt') OR ${CHON_LUU_TRU})`;
 /** Đợt 42a: số Case còn mở đang ĐỨNG ở lượt `a`. Không đếm qua `case_signals`: Case đi tiếp sang MT sau vẫn còn tín hiệu ở lượt cũ, tuyến cũ sẽ không bao giờ đóng. */
 const CASE_MO = (a: string): string => `(SELECT COUNT(*) FROM sos_cases mc WHERE mc.attempt_id = ${a}.id AND mc.tam = 0 AND mc.status != 'done')`;
+/** Đợt 42a: Case đứng ở từng lượt MT, theo lô (Đang theo dõi, chỉ hỏi cho tuyến đã hết bước): kỹ năng và người giữ các Case còn mở, ngày Case đóng muộn nhất.
+ *  Lượt "Thay bởi MTn" đã đóng hẳn nên không có trong kết quả. Nơi gọi lọc quyền xem Case (`xemCaseHv`). */
+export type CaseCuaLo = { kns: string[]; giu: number[]; nguoi: string[]; dongLuc: string | null };
+export function caseMoLo(ids: readonly number[]): Map<number, CaseCuaLo> {
+  const ra = new Map<number, CaseCuaLo>();
+  if (!ids.length) return ra;
+  const ds = db().prepare(`SELECT c.attempt_id AS luot, c.topic AS kn, c.status = 'done' AS xong, c.closed_at AS luc, c.owner_user_id AS giu, u.full_name AS ten
+       FROM sos_cases c JOIN assessment_attempts a ON a.id = c.attempt_id LEFT JOIN users u ON u.id = c.owner_user_id
+      WHERE c.attempt_id IN (SELECT value FROM json_each(?)) AND c.tam = 0 AND COALESCE(a.kind, 'mock') = 'mock'
+        AND NOT EXISTS (SELECT 1 FROM viec_sos_cha v WHERE v.attempt_id = c.attempt_id AND v.ly_do LIKE '${THAY}%')`)
+    .all(JSON.stringify(ids)) as { luot: number; kn: EntrySkill; xong: number; luc: string | null; giu: number | null; ten: string | null }[];
+  for (const luot of new Set(ds.map((r) => r.luot))) {
+    const cua = ds.filter((r) => r.luot === luot).sort((a, b) => ENTRY_SKILLS.indexOf(a.kn) - ENTRY_SKILLS.indexOf(b.kn)), mo = cua.filter((r) => !r.xong);
+    ra.set(luot, { kns: [...new Set(mo.map((r) => ENTRY_SKILL_SHORT[r.kn]))], giu: mo.flatMap((r) => r.giu ?? []), nguoi: [...new Set(mo.flatMap((r) => r.ten ?? []))],
+      dongLuc: cua.flatMap((r) => (r.xong && r.luc ? ngayTheoGioVN(r.luc) ?? [] : [])).sort().at(-1) ?? null });
+  }
+  return ra;
+}
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo')
   + (SELECT COUNT(*) FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai = 'mo')
@@ -213,7 +231,7 @@ const SOS_TRUOC_JSON = `(SELECT json_object('attemptId', a0.id, 'mt', a0.attempt
       AND ${LUOT_XEM_DUOC.replace(/\ba\./g, 'a0.')} ORDER BY a0.attempt_no DESC, a0.id DESC LIMIT 1)`;
 
 /** Người xem đọc được điểm / Case của HV (BPXL: không). Không `p` = máy tự hỏi. */
-const xemCaseHv = (p: Principal | undefined, sid: number): boolean => !p || can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: sid });
+export const xemCaseHv = (p: Principal | undefined, sid: number): boolean => !p || can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: sid });
 /** K6-12 (L14, mockup c1): mô tả LẬP SẴN với người không xem điểm / Case của em (BPXL — như bước "Máy báo SOS" ẩn Overall) bỏ dòng Overall + Kỳ vọng tiếp theo. */
 const anDiemMoTa = (p: Principal | undefined, sid: number, moTa: string | null): string | null =>
   moTa && !xemCaseHv(p, sid) ? moTa.split('\n').filter((d) => !/^- (?:Overall|Kỳ vọng tiếp theo)\b/.test(d)).join('\n') : moTa;

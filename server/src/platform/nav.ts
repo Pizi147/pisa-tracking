@@ -40,12 +40,15 @@ export function navOf(p: Principal): NavQuyen {
   const overview = !(work && (!analysis || hvCuaToi));
   /* BPXL-1 (N57): Chuyên viên Xếp lịch (không kèm vai GV, không Tổng quan) — trang đầu Kế hoạch Test, menu Test · Học viên & Lớp · Công việc. */
   const trangDauTest = !overview && plan && test && p.roleKeys.includes('scheduler') && !p.roleKeys.includes('teacher');
+  /* Đợt 40c-1 (N506 ③): GV đang có lớp mở app vào Danh sách Học Viên; chưa có lớp thì Công việc như cũ. */
+  const trangDauDs = !overview && !hvCuaToi && !trangDauTest && p.roleKeys.includes('teacher') && p.assignments.some((a) => activeAt(a, demoToday()));
   return {
     /* NEN-V5: mọi vai có Tổng quan. GD-1 (Overhaul V6, `04-thiet-ke.md` 5.1): GV (Công việc, không Phân tích, không TVV — cùng điều kiện vai 'gv'
        của `OverviewPage`) không còn Tổng quan: trang đầu = Công việc, số liệu sang Hồ sơ GV. */
     /* GD-8 (mockup v21 ④ R4.1): TVV (Công việc của mình + HV của tôi) cũng không còn Tổng quan — trang đầu = Công việc, dải 5 chỉ số ở đầu trang. */
     overview,
     trangDauTest,
+    trangDauDs,
     students,
     admin: can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }),
     analysis: analysis || chiTestSos,

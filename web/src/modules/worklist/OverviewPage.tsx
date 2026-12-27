@@ -36,7 +36,9 @@ export default function OverviewPage() {
   if (vai === 'khac') return <Navigate to="/hoc-vien" replace />;
   /* BPXL-1 (N57): Chuyên viên Xếp lịch (không kèm vai GV) — trang đầu = Kế hoạch Test. Dải 4 số lặng: PR BPXL-2. */
   if (nav?.trangDauTest) return <Navigate to="/test/ke-hoach" replace />;
-  /* GD-1 (Overhaul V6, mockup v21 ①): trang đầu GV = Công việc (việc bên trái + "Lớp của tôi" bên phải); số liệu GV sang Hồ sơ GV. Giữ tham số (`cn`…). */
+  /* Đợt 40c-1 (N506 ③): GV đang có lớp → Danh sách Học Viên. Giữ tham số. */
+  if (nav?.trangDauDs) return <Navigate to={`/hoc-vien${params.toString() ? `?${params}` : ''}`} replace />;
+  /* GD-1 (Overhaul V6, mockup v21 ①): trang đầu GV chưa có lớp = Công việc (việc bên trái + "Lớp của tôi" bên phải); số liệu GV sang Hồ sơ GV. Giữ tham số (`cn`…). */
   /* GD-8 (mockup v21 ④ R4.1): TVV cũng vậy — trang đầu = Công việc (việc trái + "HV của tôi" phải, dải 5 chỉ số trên). */
   if (vai === 'gv' || vai === 'tvv') return <Navigate to={`/cong-viec${params.toString() ? `?${params}` : ''}`} replace />;
   const congTac = <CongTacKhung v8 trang="tong-quan" value={khung} onChange={(k) => setKhung(k === 'thuong' ? 'thuong' : 'ft')} />;

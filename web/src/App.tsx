@@ -378,6 +378,8 @@ export default function App() {
 
   const daDangNhap = !!session?.authenticated;
   const navNap = session?.nav ?? NAV_RONG;
+  /* Đợt 40c-1: GV mở app ở `/` → Danh sách Học Viên; tải mảnh trang song song với mảnh Tổng quan (trang chuyển hướng). */
+  useEffect(() => { if (navNap.trangDauDs && window.location.pathname === '/') import('./modules/students/StudentsPage.tsx').catch(() => {}); }, [navNap.trangDauDs]);
   const [mangYen, setMangYen] = useState(false);
   useEffect(() => {
     if (!daDangNhap) return;

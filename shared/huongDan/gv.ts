@@ -504,9 +504,8 @@ export const HD_GV: HuongDan = {
   ],
   man: [
     {
-      /* GD-1 (Overhaul V6): Công việc là trang đầu của GV (thay Tổng quan); hai bảng số sang Hồ sơ giáo viên. */
-      id: 'cong-viec', ten: 'Công việc', duong: [CV, '/'],   // `/` chuyển thẳng sang Công việc (GD-1)
-      dangO: { cau: 'Trang đầu của bạn: việc theo tab bên trái, Lớp của tôi bên phải.' },
+      id: 'cong-viec', ten: 'Công việc', duong: [CV],
+      dangO: { cau: 'Việc theo tab bên trái, Lớp của tôi bên phải.' },
       khongLam: [KHONG_XEP_MT, { ten: 'Duyệt yêu cầu', cua: 'việc của Head' }],
       muc: [
         { id: 'cv-gop', ten: 'Việc có nhiều HV', buoc: ['Dòng "n HV" mở danh sách HV; mỗi HV lưu riêng, xong thì mở HV kế.'] },
@@ -563,15 +562,16 @@ export const HD_GV: HuongDan = {
       ],
     },
     {
-      id: 'hoc-vien', ten: 'Danh sách học sinh', duong: ['/hoc-vien'],
-      dangO: { cau: 'Tìm HV, lớp; xem nhanh một HV không rời trang.', sau: { chu: 'Công việc', duong: CV } },
+      /* Đợt 40c-1 (N506 ③): trang đầu của GV đang có lớp. */
+      id: 'hoc-vien', ten: 'Danh sách học sinh', duong: ['/hoc-vien', '/'],
+      dangO: { cau: 'Trang đầu của bạn: mở một lớp, thấy HV nào có việc của bạn, bấm là làm.', sau: { chu: 'Công việc', duong: CV } },
       khongLam: [{ ten: 'Duyệt / chuyển lớp', cua: 'việc của Head' }],
       muc: [
         { id: 'hv-tim', ten: 'Tìm HV, lớp, GV', buoc: ['Bấm <b>/</b> hoặc <b>Ctrl K</b> (hoặc ô tìm trên thanh trên), gõ ít nhất 2 chữ.', 'Kết quả chia <b>Học viên · Lớp · GV</b>, chỉ người bạn được xem; ↑ ↓ Enter để mở. Không thấy: <b>Tìm trong HV lưu trữ ›</b>.'],
           chi: { hd: 'tim-hv', chu: 'Gõ tên, email HV hoặc mã lớp.' } },
-        { id: 'hv-goc', ten: 'Ba góc nhìn', buoc: ['<b>Tất cả</b> · <b>Đang SOS</b> (SOS hiện tại, mỗi HV một dòng) · <b>Lịch thi</b>.', 'Lọc: <b>Tìm</b> · <b>Mọi lớp</b> · <b>TVV</b> (mặc định <b>Tất cả</b>). Bấm chip ở <b>Việc cần làm</b> để làm tại trang; HV đã lưu trữ: <b>Lưu trữ ›</b>.'] },
+        { id: 'hv-goc', ten: 'Ba góc nhìn', buoc: ['<b>Tất cả</b> · <b>Đang SOS</b> (SOS hiện tại, mỗi HV một dòng) · <b>Lịch thi</b>.', 'Lọc: tích ô ở cột <b>Lọc</b> (SOS, Ý thức, Có việc, Quá hạn, Thi thật); cùng nhóm là hoặc, khác nhóm là và.', 'Bấm chip ở <b>Việc của bạn</b> để làm tại trang; HV đã lưu trữ: <b>Lưu trữ ›</b>.'] },
         { id: 'hv-ba-cham', ten: '⋯ dòng HV', buoc: ['<b>⋯</b> cuối dòng HV: <b>+ Task</b> (<b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm</b> · <b>Tình hình học tập</b>), <b>Nhập điểm</b>, <b>Sửa thông tin</b>…'] },
-        { id: 'hv-lich-thi', ten: 'Tab Lịch thi', buoc: ['Lọc theo trạng thái thi: <b>Tất cả</b> · <b>Chưa chốt ngày</b> · <b>Đã chốt</b> · <b>Chờ KQ</b> · <b>Có KQ</b> (cùng ô <b>TVV</b>, giữ khi quay lại trang).',
+        { id: 'hv-lich-thi', ten: 'Tab Lịch thi', buoc: ['Tích ô trạng thái ở cột <b>Lọc</b>: <b>Đã chốt ngày</b> · <b>Chưa chốt ngày</b> · <b>Chưa có lịch</b> · <b>Chờ KQ</b> · <b>Có KQ</b>.',
           'Bấm giá trị lịch thi: gõ <b>dd/mm/yyyy</b> (ngày thi) hoặc <b>mm/yyyy</b> (tháng dự kiến) + <b>Nơi thi</b>; đã thi → panel <b>Thi thật</b>. Có <b>Hoàn tác</b>.',
           '<b>⌄</b> mở chi tiết: MT gần nhất, Test sắp tới hoặc KQ thi thật · <b>Ghi kết quả</b> / <b>Chọn bước tiếp</b> · <b>+ Ghi chú</b> · <b>Lịch sử</b>.'],
           chi: { hd: 'hvl-lich-thi', duong: '/hoc-vien?view=lich-thi', chu: 'Hàng lọc tab Lịch thi.' } },

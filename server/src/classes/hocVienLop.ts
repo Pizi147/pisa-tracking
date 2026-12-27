@@ -8,7 +8,7 @@
 import { DS_JSON, db, docTruoc, theoLo, theoLoJson } from '../db.ts';
 import {
   ENTRY_SKILLS, LUOT_MT_TINH_SQL, LUOT_MT_XONG_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, chiNhanhMacDinh, chuanHoaMaLop, coMocTiepTheo, coMocTiepTheoThuong, demLoc, mondayOfDate, phamViCoThe, phamViMacDinh,
-  laVaiQuanLy, kyNangLoc, ketQuaLoc, nhomCaseEm, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type ThemEm, type KetQuaVao, tenRoute
+  laVaiQuanLy, kyNangLoc, ketQuaLoc, nhomCaseEm, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type YThucDongHv, type ThemEm, type KetQuaVao, tenRoute
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
@@ -19,6 +19,7 @@ import { listClassSummaries, lopKhopTim, lopTrongPhamVi, type ClassSummary } fro
 import { lichMtCua, missingForStudent } from './schedule.ts';
 import { caseMoTheoEm, standingFor, type Standing } from '../students/standing.ts';
 import { diemCuaLuot } from '../fasttrack/attempts.ts';
+import { dauVaoCua } from '../loTrinh/dauVao.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { luotTheoLoTrinh, luotTruocCoOverall } from '../fasttrack/overallLuot.ts';
 import { listCases, type MappedCase } from '../cases/cases.ts';
@@ -57,6 +58,8 @@ export type TrangHocVienLop = {
   dem: Record<LocHocVien, number>;
   /** `khung`: Fast Track hay lớp thường của em — công tắc `Tất cả · Fast Track · Lớp thường` đếm chip bằng `demLoc(hocVien, khung)`. */
   hocVien: { id: number; classId: number; loc: LocHocVien[]; khung: 'ft' | 'thuong'; ten: string; ma: string; thieu?: string[]; ketThuc?: true; them?: ThemEm; hang?: HangHv;
+    /** Đợt 40c-1 (N493): cột ngày sinh, Đầu vào (`dauVaoCua`, cùng số hồ sơ HV), Target, Ý thức — cả lớp thường (`hang` chỉ có ở Fast Track). BPXL không có `yThuc`. */
+    ngaySinh: string | null; dauVao: number | null; target?: { so: number | null; kck: boolean }; yThuc?: YThucDongHv;
     /** UI-HV-LOP (khu d): TVV của em + lịch thi thật (`trangThaiLichThi`, cùng hàm góc Lịch thi) — cột Học viên / Lịch thi, chip "Thi tháng này". */
     tvv?: string | null; lich?: LichThi;
     nhapDiem?: { kind: string; attemptNo: number; dot: string | null };
@@ -191,6 +194,9 @@ function docHocVien(ids: readonly number[], f: { tvv?: number | 'chua' | null })
   const hv = db().prepare(
     `SELECT e.class_id, s.id, s.full_name, s.normalized_name, s.student_code, s.dob, s.email, s.status,
             cy.id AS cycle_id, cy.start_period_id, cy.exam_month, cy.target_score, cy.khong_cam_ket, cy.so_mt, cy.baseline_attempt_id, cy.baseline_score,
+            cy.baseline_listening, cy.baseline_reading, cy.baseline_writing, cy.baseline_speaking, cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar,
+            /* Đầu vào liên kết MT0 / MT: điểm của bài đọc ngay ở đây, chỉ HV có liên kết — không thêm câu. */
+            CASE WHEN cy.baseline_attempt_id IS NOT NULL THEN (SELECT json_group_object(b.skill, b.band) FROM assessment_scores b WHERE b.attempt_id = cy.baseline_attempt_id) END AS dau_vao_mt,
             cy.route, cy.route_ten, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, erp.week_start AS exam_week_start, erp.code AS exam_week_code, tv.full_name AS tvv,
             c.lich_mt AS lop_lich_mt, c.route AS lop_route,
             ${hocVienLopCuKhiKiem.soLuot ?? SO_LUOT_SQL}
@@ -283,7 +289,7 @@ export function danhSachHocVienLop(
     /* Sau `docStanding`, trước `luotXuHuong`: ba nơi cùng nhớ lịch + điểm theo lượt, nơi sau chỉ hỏi lượt nơi trước chưa hỏi. */
     ...(kem.docSos ?? []).map((v) => () => { docLuotHv(); docStanding(); v(); }), () => f.them && tuanThiCuaLuot(docHvKhop().map((h) => h.id as number), docStanding()),
     () => { const ft = new Set(lopGon().filter((r) => r.programmeCode === 'FT').map((r) => r.id)); docHvKhop().forEach((h) => thieuCua(h, ft.has(h.class_id))); }, () => luotXuHuong(hvFt(), docStanding()), () => tuanCuaLuot(hvFt(), docStanding()),
-    () => { const bac = emCoBacYThuc(p, docEmTheoLop()); docBaoPhHv(hvFt().map((h) => h.id as number).filter((id) => bac.has(id))); }, () => docHvKhop().forEach((h) => examPlanOf(h)),
+    () => { const bac = emCoBacYThuc(p, docEmTheoLop()); docBaoPhHv(docHvKhop().map((h) => h.id as number).filter((id) => bac.has(id))); }, () => docHvKhop().forEach((h) => examPlanOf(h)),
     /* ponytail: 20 HV chờ KQ đầu tiên hỏi quyền chung lượt, HV thứ 21 trở đi hỏi lẻ như cũ. */
     ...Array.from({ length: 20 }, (_, i) => () => { if (!lopGon().length) return; docPhamViHv(); const c = hvChoKq()[i]; if (c) coTheNhapThiThat(p, c); })]);
   napPhanCong();
@@ -405,6 +411,8 @@ export function danhSachHocVienLop(
   /* OV-14b: lọc "Đã thi · chờ kết quả" — cùng tập với chip TVV / CX (`hvCuaToi.ts`). */
   const daThi = new Map(loTrinhChoKetQuaThi(today).map((x) => [x.c.student_id as number, x.c]));
   const hang = hangHvFt(hvKhop.filter((h) => laFt.get(h.class_id)), standing, allCases, vl);
+  /* K7: Trao đổi với PH, họp của lần xử lý (HV có chip bậc) — MỘT câu. */
+  const sauXuLy = docBaoPhHv(hvKhop.map((h) => h.id as number).filter((id) => vl.yThucHop.has(id)));
   /* RA-2711: `coTheNhapThiThat` hỏi chi nhánh của từng em chờ KQ — nạp một câu cho cả lô (trước 2 câu mỗi em). */
   napTruocPhamVi(hvKhop.filter((h) => daThi.has(h.id)).map((h) => h.id as number));
   const hocVien: TrangHocVienLop['hocVien'] = hvKhop.map((h) => {
@@ -423,9 +431,13 @@ export function danhSachHocVienLop(
     /* OV-12f: tên + mã + ô thiếu — dòng "Thiếu thông tin" / "Chờ duyệt" của góc Cần làm (em không có việc ở Công việc vẫn có tên). */
     const nd = ndEm.get(h.id);
     const kq = daThi.get(h.id);
+    const y = vl.yThucHop.get(h.id), sx = sauXuLy.get(h.id);
     return { id: h.id as number, classId: h.class_id as number, loc, khung: ft ? 'ft' as const : 'thuong' as const,
       ten: h.full_name as string, ma: (h.student_code ?? '') as string, ...(thieu.length ? { thieu: thieu.map((m) => m.label) } : {}),
       ...(them ? { them: them.get(h.id as number) } : {}), ...(ft && hang.has(h.id) ? { hang: hang.get(h.id) } : {}),
+      ngaySinh: h.dob ?? null, dauVao: dauVaoCua(h, h.dau_vao_mt ? JSON.parse(h.dau_vao_mt) : undefined)?.overall ?? null,
+      ...(h.cycle_id ? { target: { so: h.target_score ?? null, kck: !!h.khong_cam_ket } } : {}),
+      ...(y ? { yThuc: { bac: y.bac, dang: y.dang || !!sx?.hop || (!!sx?.baoPh && !sx.baoPh.xong), hop: { canLam: y.canLam, viPhamCho: y.viPhamCho, lanNay: y.lanNay, baoPh: sx?.baoPh ?? null } } } : {}),
       tvv: h.tvv ?? null, lich: trangThaiLichThi(h, examPlanOf(h), today),
       /* UI-HV-LOP (XM-2): ⋯ dòng em có "Nhập điểm" chỉ khi người xem còn ô chờ nhập của em — lượt sớm nhất còn nợ (`nhapDiemTheoEm`, cùng nguồn Công việc). */
       ...(nd?.thuTu ? { nhapDiem: { kind: nd.thuTu.kind, attemptNo: nd.thuTu.attempt_no, dot: nd.dot } } : {}),
@@ -465,34 +477,35 @@ function tuanCuaLuot(hv: readonly any[], standing: Map<number, Standing>): Map<s
   return tuanCua;
 }
 
-function docBaoPhHv(ids: number[]): Map<number, { lan: string; xong: boolean; ngay: string | null }> {
-  const baoPh = new Map<number, { lan: string; xong: boolean; ngay: string | null }>();
+/** Phần sau khi xử lý vi phạm của từng HV: Trao đổi với PH (`baoPh`) + còn họp của lần xử lý chưa xong (`hop`). MỘT câu mỗi lô. */
+function docBaoPhHv(ids: number[]): Map<number, { baoPh: YThucDongHv['hop']['baoPh']; hop?: true }> {
+  const ra = new Map<number, { baoPh: YThucDongHv['hop']['baoPh']; hop?: true }>();
   theoLoJson(ids, (json) => {
-    for (const r of db().prepare(`SELECT v.student_id, v.nhan, v.trang_thai,
+    for (const r of db().prepare(`SELECT v.student_id AS student_id, v.nhan AS nhan, v.trang_thai AS trang_thai,
         (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS ngay
         FROM viec_bao_ph v WHERE v.id IN (SELECT COALESCE(MIN(CASE WHEN x.trang_thai = 'mo' THEN x.id END), MAX(x.id)) FROM viec_bao_ph x
-          WHERE x.student_id IN (${DS_JSON}) AND x.phoi_hop_id IS NULL AND x.tinh_hinh_id IS NULL AND x.lenh_chuyen_id IS NULL AND x.nhac_nho_id IS NULL GROUP BY x.student_id)`).all(json) as any[]) {
+          WHERE x.student_id IN (${DS_JSON}) AND x.phoi_hop_id IS NULL AND x.tinh_hinh_id IS NULL AND x.lenh_chuyen_id IS NULL AND x.nhac_nho_id IS NULL GROUP BY x.student_id)
+        UNION ALL SELECT m.student_id, NULL, 'hop', NULL FROM meeting_phan m WHERE m.student_id IN (${DS_JSON}) AND m.xu_ly_id IS NOT NULL AND m.trang_thai = 'mo'`).all(json, json) as any[]) {
+      if (r.trang_thai === 'hop') { ra.set(r.student_id, { baoPh: null, ...ra.get(r.student_id), hop: true }); continue; }
       /* Rà 25/11 PR 2: CÙNG việc với hàng em tab Ý thức (`baoPhMoiNhat`, board.ts) — việc mở cũ nhất, hết việc mở thì mới nhất; việc bị bỏ không có chip. */
-      if (r.trang_thai !== 'bo') baoPh.set(r.student_id, { lan: r.nhan, xong: r.trang_thai === 'xong', ngay: r.ngay ?? null });
+      if (r.trang_thai !== 'bo') ra.set(r.student_id, { ...ra.get(r.student_id), baoPh: { lan: r.nhan, xong: r.trang_thai === 'xong', ngay: r.ngay ?? null } });
     }
   });
-  return baoPh;
+  return ra;
 }
 
 /**
  * TRƯỜNG HÀNG HV (SV-SO3, `HangHv`) cho em Fast Track. MT gần nhất = lượt của `standing` với CHÍNH Overall / kỳ vọng / SOS của nó (cùng số cột Kết quả các màn);
- * tuần (theo `periodCode`) + 5 ô điểm (`diemCuaLuot` đã nạp ở `standingFor`); Xu hướng = `luotTruocCoOverall` (cùng hàm So lượt trước của Kết quả MT). Case / PA / Ý thức đọc từ
+ * tuần (theo `periodCode`) + 5 ô điểm (`diemCuaLuot` đã nạp ở `standingFor`); Xu hướng = `luotTruocCoOverall` (cùng hàm So lượt trước của Kết quả MT). Case / PA đọc từ
  * `viecHocVienTheoLop` đã chạy cho trang. Thêm: tuần (1 câu) + `luotTheoLoTrinh` (1 câu / lô, chỉ em có Xu hướng).
  */
 function hangHvFt(hv: readonly any[], standing: Map<number, Standing>, allCases: readonly MappedCase[],
-  vl: { hoTro: Map<number, { soPa: number; quaHan: boolean }>; bacYThuc: Map<number, string>; yThucHop: Map<number, Omit<NonNullable<HangHv['yThucHop']>, 'baoPh'>> }): Map<number, HangHv> {
+  vl: { hoTro: Map<number, { soPa: number; quaHan: boolean }> }): Map<number, HangHv> {
   const out = new Map<number, HangHv>();
   if (!hv.length) return out;
   const theoCy = luotXuHuong(hv, standing);
   const tuanCua = tuanCuaLuot(hv, standing);
   const diem = diemCuaLuot(hv.map((h) => standing.get(h.id)?.attemptId).filter((x): x is number => !!x));
-  /* K7: Trao đổi với PH của lần xử lý gần nhất (em có bậc) — MỘT câu, chỉ em có chip bậc. */
-  const baoPh = docBaoPhHv(hv.map((h) => h.id as number).filter((id) => vl.yThucHop.has(id)));
   const soCase = new Map<number, number>();
   for (const c of allCases) if (c.status !== 'done' && c.studentId !== null) soCase.set(c.studentId, (soCase.get(c.studentId) ?? 0) + 1);
   for (const h of hv) {
@@ -506,7 +519,6 @@ function hangHvFt(hv: readonly any[], standing: Map<number, Standing>, allCases:
     const tp = (k: string) => { const r = dong(k); if (!r) return undefined;
       const x = k === 'listening' || k === 'reading' ? [r.raw_score, r.raw_total] : [r.c1, r.c2, r.c3, r.c4];
       return x.some((v) => v != null) ? x : undefined; };
-    const yh = vl.yThucHop.get(h.id);
     const sos = st?.sosLevel && st.sosLevel > 0 ? st.sosLevel : null;
     out.set(h.id, {
       loTrinh: { mt: h.so_mt_xong ?? 0, soMt: h.so_mt_tong ?? 0,
@@ -519,8 +531,6 @@ function hangHvFt(hv: readonly any[], standing: Map<number, Standing>, allCases:
       ke: st?.nextAttemptLabel ? { luot: st.nextAttemptLabel, kyVong: st.nextKyVong ?? null } : null,
       hoTro: { sos, kyNang: sos ? (st?.belowSkills ?? []).map((b) => b.skill) : [], soCase: soCase.get(h.id) ?? 0,
         soPa: vl.hoTro.get(h.id)?.soPa ?? 0, quaHan: vl.hoTro.get(h.id)?.quaHan ?? false },
-      yThuc: vl.bacYThuc.get(h.id) ?? null,
-      ...(yh ? { yThucHop: { ...yh, baoPh: baoPh.get(h.id) ?? null } } : {}),
     });
   }
   return out;

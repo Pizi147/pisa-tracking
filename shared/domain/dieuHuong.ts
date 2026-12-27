@@ -38,6 +38,8 @@ export type NavQuyen = {
   workLeadBpxl?: boolean;
   /** BPXL-1 (N57): trang đầu = Kế hoạch Test, Test đứng đầu thanh (Chuyên viên Xếp lịch). */
   trangDauTest?: boolean;
+  /** Đợt 40c-1 (N506 ③): trang đầu = Danh sách Học Viên, đứng đầu thanh (GV đang có lớp). */
+  trangDauDs?: boolean;
   /** PR-XUAT: nút Xuất Excel kết quả Test — Quản lý/Quản trị theo phạm vi, GVCN lớp mình (không phải GVBM). */
   xuatMt: boolean;
   /** BAND-QUY-DOI: xem Quản trị › Bảng quy đổi (chỉ đọc) — Quản lý không có `admin` vẫn vào được trang Quản trị, chỉ tab này. */
@@ -75,11 +77,11 @@ const HIEN: Record<KhuVuc, (n: NavQuyen) => boolean> = {
  * không có thẻ (hoặc chưa đếm xong) thì vào Hỗ trợ học viên. `/cong-viec` vẫn là Việc học viên (link cũ không gãy).
  */
 /* OV-15d: Công việc là MỘT danh sách — "Chờ bạn duyệt" là nhóm đầu khi có thẻ, nên mục menu luôn mở `/cong-viec` (tham số giữ cho nơi gọi cũ). */
-/* GD-1 (Overhaul V6): không có Tổng quan (GV) → Công việc là trang đầu, đứng đầu thanh: Công việc · Học viên & Lớp · Test. */
+/* Không có Tổng quan → trang đầu của vai đứng đầu thanh: GV đang có lớp Danh sách · Công việc · Test (40c-1); BPXL Test (N57); còn lại Công việc (GD-1). */
 export function khuVucHienThi(nav: NavQuyen, _soChoDuyet = 0): KhuVucMuc[] {
   const ds = KHU_VUC.filter((k) => HIEN[k.key](nav));
-  const dau = nav.trangDauTest ? 'test' : 'cong-viec';   // BPXL-1 (N57): Test · Học viên & Lớp · Công việc
-  return nav.overview ? ds : [...ds.filter((k) => k.key === dau), ...ds.filter((k) => k.key !== dau)];
+  const dau: KhuVuc[] = nav.trangDauDs ? ['hoc-vien', 'cong-viec'] : nav.trangDauTest ? ['test'] : ['cong-viec'];
+  return nav.overview ? ds : [...dau.flatMap((d) => ds.filter((k) => k.key === d)), ...ds.filter((k) => !dau.includes(k.key))];
 }
 
 /**

@@ -9,7 +9,7 @@ import { tuanLich } from './hienThiNgay.ts';
 import { tenLoaiBai } from './normal.ts';
 import { tenHop } from './sos.ts';
 import { TEN_GAN_TVV, TEN_GHI_NHAN_XU_LY, nhanMucCv, mucCuaViec, tenMucCua } from './tongQuan.ts';
-import { bacNgan } from './yThuc.ts';
+import { bacNgan, nhanBacGon } from './yThuc.ts';
 
 export type TenViecDu = { viec: string; dau: string | null; nhat: string | null };
 /** Trường tên việc đọc (`WorkItem`, dòng Đã hoàn thành, dòng Đang theo dõi đều đủ). */
@@ -91,6 +91,7 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
   if (g === 'phoi_hop_sos') {
     const mt = it.attemptNo ? `MT${it.attemptNo}` : cacMt(it.contextLabel);
     if (laChaSos(it)) return it.chonBuoc ? [t('Chọn bước SOS'), mt] : [t('Phối hợp SOS'), mt, it.conTong ? `${it.conXong ?? 0}/${it.conTong}` : null];
+    if (dauTen === 'Chọn bước SOS') return [t('Chọn bước SOS'), mt];   // tên đã có SOS, không lặp
     return dauTen === 'Phối hợp SOS' ? [t('Phối hợp SOS'), mt] : [dich(boTenEm(it.tieuDe, it.studentName)), 'SOS', mt];
   }
   if (g === 'yt_xu_ly') { const n = /(\d+) vi phạm/.exec(it.phu ?? '')?.[1]; return [it.actionLabel === 'Ghi nhận / Xử lý' ? TEN_GHI_NHAN_XU_LY : t('Xử lý'), n ? t('{n} vi phạm', { n: Number(n) }) : t('Vi phạm')]; }
@@ -170,17 +171,25 @@ export function tenTinDong(it: ViecCoTen & { studentId?: number | null; luotNhan
 }
 
 /** Dòng Đang theo dõi (`GET /my-work/theo-doi`): `tuyen` = dòng một tuyến; `khungTuyen` = việc chính máy tạo của tuyến người xem không mở được. */
-export type DongCoTen = { loai: string; tieuDe: string; studentName?: string | null; classCode?: string | null; tuyen?: { loai: string } | null; khungTuyen?: string; lopCu?: readonly string[]; tuLop?: string | null; viec?: ViecCoTen };
+export type DongCoTen = { loai: string; tieuDe: string; studentName?: string | null; classCode?: string | null; tuyen?: { loai: string; /** Đợt 42a: "Đang ở {bước} · {người}", bậc (đã ở nhãn cạnh tên HV), trạng thái tuyến SOS. */ nhan?: string; gan?: { ten: string }; bac?: { ten: string }; chiConCase?: true; choSos?: 'chon' | 'duyet' } | null; khungTuyen?: string; lopCu?: readonly string[]; tuLop?: string | null; viec?: ViecCoTen };
 /** "A → B": ghi "→ B"; HV đã ở B (cột Lớp đang là B) thì ghi "từ A", không lặp mã lớp. */
 function sangLop(con: string, lop?: string | null): string | null {
   const [, cu, moi] = /^([^→·]+) → ([^·]+)/.exec(con) ?? [];
   return !moi ? null : moi.trim() === lop ? t('từ {lop}', { lop: cu.trim() }) : `→ ${moi.trim()}`;
 }
-/** Tên ở Đang theo dõi: tuyến đậm + một mẩu ("Vi phạm WL3", "Chuyển lớp → MB BE 09"); việc lẻ cùng chữ với danh sách. Tên người dùng đặt lại (N167) không khớp mẫu của máy → giữ nguyên chữ. */
+/** Bước đang ở của tuyến Vi phạm, chữ của danh sách việc: "Xử lý", "Trao đổi với PH", "Head duyệt"; tuyến xong thì trống. */
+const buocViPham = (x: { nhan?: string; gan?: { ten: string } }): string => {
+  const b = (x.gan?.ten ?? /^Đang ở ([^·—]+)/.exec(x.nhan ?? '')?.[1] ?? '').trim().replace(/^(?:GV cũ|GVCN|GVBM|GV|Lead TVV|TVV|BPXL|CX|GĐCN)\s+/, '');   // người giữ đã ở cột Phụ trách
+  return !b ? '' : b === 'Xử lý vi phạm' ? t('Xử lý') : dich(b.charAt(0).toUpperCase() + b.slice(1));
+};
+/** Tên ở Đang theo dõi (khung v75 màn 5): Vi phạm ghi bước đang ở + "Vi phạm", bậc ở nhãn cạnh tên HV; SOS "Phối hợp SOS MT2", chỉ còn Case thì "Case MT2"; tuyến khác đậm + một mẩu ("Chuyển lớp → MB BE 09"); việc lẻ cùng chữ với danh sách. Tên người dùng đặt lại (N167) không khớp mẫu của máy → giữ nguyên chữ. */
 export function tenTheoDoi(d: DongCoTen): TenViecDu {
   if (d.viec) return tenViecDu(d.viec);
   const [dau, ...sau] = d.tieuDe.split(' · ').filter((x) => x !== d.studentName && x !== d.classCode), con = sau.join(' · ');
   const tuyen = (d.tuyen || d.khungTuyen) && /^(Vi phạm|Phối hợp SOS|Chuyển lớp|Đổi GV)$/.test(dau);
+  if (d.tuyen?.bac && dau === 'Vi phạm') return { viec: buocViPham(d.tuyen), dau: t('Vi phạm'), nhat: nhanBacGon(d.tuyen.bac.ten) ? null : dich(bacNgan(d.tuyen.bac.ten)) || null };
+  if (d.tuyen?.choSos === 'chon') return { viec: t('Chọn bước SOS'), dau: cacMt(con), nhat: null };
+  if (d.tuyen?.chiConCase) return { viec: '', dau: 'Case', nhat: cacMt(con) };
   if (tuyen) return { viec: '', dau: dich(dau), nhat: dau === 'Vi phạm' ? dich(bacNgan(con)) || null : dau === 'Phối hợp SOS' ? cacMt(con) : dau === 'Chuyển lớp' ? sangLop(con, d.classCode) : null };
   const it = (group: string, o: Partial<ViecCoTen> = {}): TenViecDu => tenViecDu({ key: `${d.loai}:`, group, tieuDe: d.tieuDe, studentName: d.studentName, classCode: d.classCode, ...o });
   if (dau === 'Trao đổi với PH bổ sung') return it('bao_ph_yt', { contextLabel: 'Vi phạm · bổ sung' });
