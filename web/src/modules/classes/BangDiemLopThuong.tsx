@@ -226,25 +226,25 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const nganCase = ngan && (
     <NganCase caseId={ngan.caseId} paId={ngan.paId} viec={ngan.viec} hocVien={ngan.em} lop={maLop} onClose={() => { setNgan(null); tai(); }} onChanged={tai} />
   );
-  const tenEm = (s: DongThuong) => <TenEm s={s} mo={mo === s.id} onMo={() => moTen(s.id)} ds={ds} />;
+  const tenEm = (s: DongThuong) => <TenEm s={s} mo={mo === s.id} onMo={() => moTen(s.id)} ds={ds} duoi={dongPhu(s)} />;
   /* HSL-THUONG (như FT `nhanPhu`): dòng dưới tên — TVV khác TVV chính của lớp · "mới vào W3 SEP" chữ mờ · thiếu thông tin · Ý thức · Kết thúc vì. */
   /* GD-6 (lời 25 ý 3): không TVV dưới tên — TVV ở phần mở rộng em. */
   const dongPhu = (s: DongThuong) => {
     if (!s.dob && !s.archived && (!s.moiVao || caLopMoi) && !s.missing.length && !s.canhBaoYThuc && !s.ketThucVi && !s.dangBoTro) return null;
     return (
-      <span className="-mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+      <>
         <NgaySinh dob={s.dob} />
         {s.archived && <Nhan tone="muted">{t('Lưu trữ')}</Nhan>}
         {s.moiVao && !caLopMoi && <span className="whitespace-nowrap text-[12px] text-faint">{t('mới vào')} {tuanLich(homNay, homNay)}</span>}
         <MissingBadge items={s.missing} gon /><CanhBaoYThuc cb={s.canhBaoYThuc} />
         {s.ketThucVi && !s.dangBoTro && <span className="text-xs text-faint">{dich(s.ketThucVi)}</span>}
-      </span>
+      </>
     );
   };
   const oTen = (s: DongThuong) => (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
       {chon?.bat && <OChon chon={chon} id={s.id} ten={s.fullName} />}
-      <span className="flex min-w-0 flex-col items-start">{tenEm(s)}{dongPhu(s)}</span>
+      {tenEm(s)}
     </span>
   );
   const menu = (s: DongThuong, lopNut?: string) => (

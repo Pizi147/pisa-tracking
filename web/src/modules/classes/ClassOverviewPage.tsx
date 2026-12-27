@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { gopKhiVoHieu, taiTruocGop, useApi } from '../../lib/useApi.ts';
 import { invalidate } from '../../lib/api.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -12,14 +12,14 @@ import { KetThucLopPanel, MoLaiLopPanel, XoaLopPanel } from './XoaKetThucLopPane
 import { DauTrangLop, type HoSoLop, type ViecDauTrang } from './DauTrangLop.tsx';
 import { ThongTinLopPanel } from './ThongTinLopPanel.tsx';
 import { NganXuatTest } from '../test/NganXuatTest.tsx';
-import { TabHocVienLop, type CheDoHocVien } from './TabHocVienLop.tsx';
+import { TabHocVienLop } from './TabHocVienLop.tsx';
 import { DiemTheoLop } from '../cham/DiemTheoLop.tsx';
 import { ngheMoLuoiDiem } from '../cham/moLuoiDiemLop.ts';
 import { duongDiemTheoLuot, type DanhSachLuot } from '../cham/LuoiChamLop.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
 import { PhanTichLopTab } from './PhanTichLopTab.tsx';
 import { TabBaoCaoPh } from './TabBaoCaoPh.tsx';
-import { DOT_XUAT_FT, DOT_XUAT_THUONG, TAB_HO_SO_LOP_NHAN, badgeTab, dongTab, laViecChamCheo, laViecYThucLop, ngay, nhanLuotTuan, tabHienCuaLop, tabMacDinhLop, vaiXemHocVien, xemYThucTheoVai, type TabHoSoLop } from '@shared/domain/index.ts';
+import { DOT_XUAT_FT, DOT_XUAT_THUONG, TAB_HO_SO_LOP_NHAN, badgeTab, dongTab, duongLichTest, laViecChamCheo, laViecYThucLop, ngay, nhanLuotTuan, tabHienCuaLop, tabMacDinhLop, tuanChamLop, vaiXemHocVien, xemYThucTheoVai, type TabHoSoLop } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { TabTongKetLop } from './TabTongKetLop.tsx';
 import { CotViecLop } from './CotViecLop.tsx';
@@ -47,7 +47,7 @@ export default function ClassOverviewPage() {
   const { homNay } = useNgayNghiepVu();
   const [params, setParams] = useSearchParams();
   const cheDoUrl = params.get('che-do');
-  const cheDo: CheDoHocVien = cheDoUrl === 'ket-qua' || cheDoUrl === 'tien-do' || cheDoUrl === 'thong-tin' ? cheDoUrl : 'diem';
+  const cheDo = (['ket-qua', 'tien-do', 'mock-test', 'thong-tin'] as const).find((k) => k === cheDoUrl) ?? 'diem';
   const { session } = useSession();
   const vai = vaiXemHocVien(session?.roles);
   const periods = usePeriods();
@@ -79,7 +79,7 @@ export default function ClassOverviewPage() {
     taiTruocGop(`/classes/${classId}/ho-so`, {
       overview: `/classes/${classId}/overview`,
       ...(tabUrl && tabUrl !== 'hoc-vien' ? {} : { roster: `/classes/${classId}/roster`, diemTheoLuot: duongDiemTheoLuot(id), hvCu: `/classes/${classId}/hv-cu` }),   // hvCu (N359 ③) đọc chung với roster
-    });
+    }, true);   // Đợt 42b: chưa biết loại lớp — máy chủ bỏ lưới điểm (`diemTheoLuot`) ở lớp Fast Track
     /* R3-T3 (rà 24/11): bó phần 2 gửi CÙNG LÚC (trước chờ `/overview` về ~1–2,5 s) — điều kiện chỉ biết sau `overview` (quyền, lớp đã kết thúc, lớp thường)
        để máy chủ tự bỏ (`tuy=1`, phần 204). Bó sau `/overview` bên dưới giữ làm lưới: đường đã đang bay / đã có thì không gọi lại. */
     if (params.get('xem') === 'cuoi-khoa') return;
@@ -146,11 +146,27 @@ export default function ClassOverviewPage() {
    * "NHẬP ĐIỂM" = CUỘN TỚI LƯỚI (chủ SP 26/11, bỏ panel Nhập điểm lớp ở hồ sơ lớp): nút đầu trang, việc Nhập điểm, ⋯ dòng em (`moLuoiDiemLop`)
    * và link `?nhap-diem=<lượt|1>[&trong=1|cu]` đều vào đây — mở khối điểm, sang đúng lượt (không có → lượt mở sẵn), con trỏ vào ô trống đầu.
    * Tab Ý thức / Báo cáo PH không có khối điểm → về tab mặc định.
+   * Đợt 42b (PTA 26/12): lớp FAST TRACK không còn khối này — mọi lối trên mở trang Test đúng lớp, đúng tuần của lượt đó (`tuanChamLop`, chờ `/roster`);
+   * vai không nhập điểm (TVV, CX) và lớp đã kết thúc: bảng Mock Test.
    */
+  const di = useNavigate();
+  const [diTest, setDiTest] = useState<{ luot: string | null; thay: boolean } | null>(null);
+  const hvTest = useApi<Parameters<typeof tuanChamLop>[0]>(diTest && classId ? `/classes/${classId}/roster` : null);
+  useEffect(() => {
+    if (!diTest || !(hvTest.data || hvTest.error)) return;
+    di(duongLichTest({ classId: Number(classId), periodId: tuanChamLop(hvTest.data ?? [], diTest.luot) }), { replace: diTest.thay });
+    setDiTest(null);
+  }, [diTest, hvTest.data, hvTest.error]); // eslint-disable-line react-hooks/exhaustive-deps
   const [yeuCauDiem, setYeuCauDiem] = useState<{ seq: number; luot: string | null; loc?: 'trong' | 'cu' } | null>(null);
   const moLuoi = useRef<(luot: string | null, loc?: 'trong' | 'cu') => boolean>(() => false);
   moLuoi.current = (luot, loc) => {
     if (!data?.viewer.coTheXemDiem || chuaCoBai(data) || (params.get('xem') === 'cuoi-khoa' && data.programme?.scoringMode === 'ratio' && !data.lienTuc)) return false;
+    if (data.programme?.scoringMode !== 'ratio') {
+      const thay = params.has('nhap-diem');
+      if (data.viewer.canEnterScores && data.status !== 'finished') setDiTest({ luot, thay });
+      else doiThamSo({ 'nhap-diem': null, trong: null, tab: data.status === 'finished' ? 'hoc-vien' : null, 'che-do': 'mock-test' });
+      return true;
+    }
     const t0 = params.get('tab');
     if (t0 === 'y-thuc' || t0 === 'bao-cao-ph') doiThamSo({ tab: null, 'che-do': null, dot: null });
     setMoDiem(true);
@@ -167,7 +183,7 @@ export default function ClassOverviewPage() {
     const nd = params.get('nhap-diem');
     if (!data || !nd) return;
     const tr = params.get('trong');
-    if (moLuoi.current(nd === '1' ? null : nd, tr === 'cu' ? 'cu' : tr ? 'trong' : undefined)) doiThamSo({ 'nhap-diem': null, trong: null });
+    if (moLuoi.current(nd === '1' ? null : nd, tr === 'cu' ? 'cu' : tr ? 'trong' : undefined) && data.programme?.scoringMode === 'ratio') doiThamSo({ 'nhap-diem': null, trong: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, params.get('nhap-diem')]);
 
@@ -258,7 +274,7 @@ export default function ClassOverviewPage() {
         onDuHet={(ma, du) => setBcDu((x) => (du ? ma : x === ma ? null : x))} onDoiDot={() => { invalidate('/classes'); reload(); }} />}
       </div>
 
-      {tab !== 'y-thuc' && tab !== 'bao-cao-ph' && data.viewer.coTheXemDiem && !chuaCoBai(data) && <KhoiDiemLop key={data.id} classId={data.id} thuong={thuong} mo={moDiem} onDoi={() => setMoDiem((m) => !m)} yeuCau={yeuCauDiem} />}
+      {tab !== 'y-thuc' && tab !== 'bao-cao-ph' && thuong && data.viewer.coTheXemDiem && !chuaCoBai(data) && <KhoiDiemLop key={data.id} classId={data.id} mo={moDiem} onDoi={() => setMoDiem((m) => !m)} yeuCau={yeuCauDiem} />}
       </div>
       </div>
 
@@ -310,10 +326,10 @@ export default function ClassOverviewPage() {
 const chuaCoBai = (d: HoSoLop) => !!d.khongCoTest && !d.coBai;
 
 /**
- * KHỐI "ĐIỂM MOCK TEST CỦA LỚP" (PR-DL, mockup `mockup-diem-theo-lop-2026-10-04.html` #v-lop) — cuối hồ sơ lớp, GẬP SẴN + nhớ trạng thái (chủ SP 23/10; trước: mở sẵn PR-OV3a):
+ * KHỐI "ĐIỂM TEST CỦA LỚP" — CHỈ LỚP THƯỜNG (Đợt 42b: lớp Fast Track xem và sửa ở bảng Mock Test, nhập cả đợt ở trang Test) (PR-DL, mockup `mockup-diem-theo-lop-2026-10-04.html` #v-lop) — cuối hồ sơ lớp, GẬP SẴN + nhớ trạng thái (chủ SP 23/10; trước: mở sẵn PR-OV3a):
  * hàng tiêu đề + MỘT chip "MT2 còn 3 ô trống" (lượt mở sẵn của `danhSachLuot`); bấm hàng tiêu đề thu gọn (CA2-10: không ghi chữ "bấm để…"). Bảng `DiemTheoLop gon` tải khi khối mở.
  */
-function KhoiDiemLop({ classId, thuong, mo, onDoi, yeuCau }: { classId: number; thuong: boolean; mo: boolean; onDoi: () => void; yeuCau: { seq: number; luot: string | null; loc?: 'trong' | 'cu' } | null }) {
+function KhoiDiemLop({ classId, mo, onDoi, yeuCau }: { classId: number; mo: boolean; onDoi: () => void; yeuCau: { seq: number; luot: string | null; loc?: 'trong' | 'cu' } | null }) {
   const ds = useApi<DanhSachLuot>(duongDiemTheoLuot(classId), [classId]);
   const l = ds.data?.luot.find((x) => x.ma === ds.data?.macDinh);
   /* OV-10b: TVV / CX không nhập điểm — điểm vẫn hiện (chỉ đọc), bỏ chip "còn n ô trống". */
@@ -327,7 +343,7 @@ function KhoiDiemLop({ classId, thuong, mo, onDoi, yeuCau }: { classId: number; 
         <button id="khoi-diem-lop-nut" type="button" aria-expanded={mo} aria-controls="khoi-diem-lop-bang" onClick={onDoi}
           className="flex w-full min-h-[44px] scroll-mt-4 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl px-3 py-3 text-left sm:px-4">
           <MuiChev noi mo={mo} />
-          <span>{thuong ? t('Điểm Test của lớp') : t('Điểm Mock Test của lớp')}</span>
+          <span>{t('Điểm Test của lớp')}</span>
           {l && l.oTrong > 0 && vai !== 'tvv' && vai !== 'cx' && <Nhan tone="muted">{t('{dot} còn {n} ô trống', { dot: dich(nhanLuotTuan(l)), n: l.oTrong })}</Nhan>}
         </button>
       </h2>

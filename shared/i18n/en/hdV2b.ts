@@ -170,7 +170,6 @@ export const EN_HD_V2B = {
   'Tìm HV, lớp; thêm lớp, học viên; xem nhanh một HV không rời trang.': 'Find students and classes; add classes and students; quick look at one student without leaving the page.',
   'Bấm dòng HV: panel một HV mở bên phải, không rời trang.': 'Press a student row: the one-student panel opens on the right, you stay on the page.',
   'Khối <b>Case & phương án</b>: bấm Case để mở.': '<b>Cases & plans</b> block: press a Case to open it.',
-  'Chọn lượt và môn, gõ điểm; sửa điểm đã có: bấm ô.': 'Choose the round and subject, type scores; to edit an existing score press the cell.',
   'Ở dòng HV bấm <b>⋯ › + Case</b>.': 'On a student row press <b>⋯ › + Case</b>.',
   'Ở dòng HV bấm <b>⋯ › Chuyển lớp…</b>; nhiều HV: <b>Chọn nhiều học viên</b> › <b>Chuyển lớp…</b>.': 'On a student row press <b>⋯ › Class transfer…</b>; several students: <b>Select several students</b> › <b>Class transfer…</b>.',
   'Lưu trữ nhiều HV': 'Archive several students',

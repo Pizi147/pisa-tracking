@@ -594,9 +594,9 @@ export const DUONG_DO: MucDo[] = [
   /* TD-QUET (17/11, đề xuất 2): hồ sơ lớp một GET — các phần trang mở gọi cùng lúc, đọc chung trong một request. */
   /* B2-14 (TURSO-5): đo đúng HAI lời gọi gộp trang gửi (`ClassOverviewPage` — tải trước tab Học viên · phần sau khi có `overview`; phần sau đo tập lớn nhất
      mọi vai, vai nào trang không gửi phần nào thì trang thật nhẹ hơn) — trước đo MỘT URL gộp 7 phần trang không bao giờ gửi. */
-  { trang: 'Hồ sơ lớp FT', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu' },
+  { trang: 'Hồ sơ lớp FT', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1' },
   { trang: 'Hồ sơ lớp FT', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases' },
-  { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu' },
+  { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1' },
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc' },
   /* R3-T4 / T5 (rà 24/11): lưu xong ở hồ sơ lớp — phần đang hiện tải lại theo hai bó gộp (`gopKhiVoHieu`): tab Học viên = hai URL mở trang (không `cases`) · tab Ý thức (không bảng điểm). */
   /* R3-T3 (rà 24/11): bó phần 2 gửi cùng lúc phần 1 (`tuy=1`: phần không áp dụng / 403 → 204, không gọi lẻ). */
@@ -667,14 +667,14 @@ export const TRAN: Record<string, number> = {
   'GVCN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc': 76, /* 41c: việc cả lớp, đo 66 */   // đo 41
   'QL /classes/{lopFT}/ho-so?phan=overview,roster': 64,   // đo 49
   'GVCN /classes/{lopFT}/ho-so?phan=overview,roster': 67,   // đo 51
-  'QL /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 72,   // B2-14 (TURSO-5): URL trang gửi, đo 55
-  'GVCN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 73,   // B2-14 (TURSO-5): URL trang gửi, đo 56
-  'GVBM /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 73,   // B2-14 (TURSO-5): URL trang gửi, đo 56
-  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 73,   // B2-14 (TURSO-5): URL trang gửi, đo 56
-  'QT /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 71,   // B2-14 (TURSO-5): URL trang gửi, đo 54
-  'TVV /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 71,   // B2-14 (TURSO-5): URL trang gửi, đo 54
-  'CX /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 69,   // B2-14 (TURSO-5): URL trang gửi, đo 53
-  'ADMIN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 72,   // B2-14 (TURSO-5): URL trang gửi, đo 55
+  'QL /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 55,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 45
+  'GVCN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 73,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 67
+  'GVBM /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 73,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 67
+  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 73,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 67
+  'QT /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 54,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 44
+  'TVV /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 54,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 44
+  'CX /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 53,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 43
+  'ADMIN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 55,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 45
   'QL /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 81,   // B2-14 (TURSO-5): URL trang gửi, đo 72   // TOC-4: đo QL 74 → 61 (trần −13)
   'GVCN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 79, /* 41c: việc cả lớp, đo 69 */   // B2-14 (TURSO-5): URL trang gửi, đo 44
   'GVBM /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 50,   // B2-14 (TURSO-5): URL trang gửi, đo 38
@@ -683,9 +683,9 @@ export const TRAN: Record<string, number> = {
   'TVV /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 25,   // B2-14 (TURSO-5): URL trang gửi, đo 15
   'CX /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 45, /* 41c: nhóm SOS, vi phạm, PH của lớp, đo 35 */   // B2-14 (TURSO-5): URL trang gửi, đo 24   // TOC-4: đo CX 24 → 11 (trần −13)
   'ADMIN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 32,   // B2-14 (TURSO-5): URL trang gửi, đo 22
-  'QL /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 79,   // B2-14 (TURSO-5): URL trang gửi, đo 64
-  'QT /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 77,   // B2-14 (TURSO-5): URL trang gửi, đo 63
-  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 80,   // B2-14 (TURSO-5): URL trang gửi, đo 65
+  'QL /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 79,   // B2-14 (TURSO-5): URL trang gửi, đo 64
+  'QT /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 77,   // B2-14 (TURSO-5): URL trang gửi, đo 63
+  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 80,   // B2-14 (TURSO-5): URL trang gửi, đo 65
   'QL /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 73,   // B2-14 (TURSO-5): URL trang gửi, đo 66   // TOC-4: đo QL 67 → 54 (trần −13)
   'QT /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 75,   // B2-14 (TURSO-5): URL trang gửi, đo 67   // TOC-4: đo QT 67 → 54 (trần −13)
   'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 69, /* 41c: việc cả lớp, đo 59 */   // B2-14 (TURSO-5): URL trang gửi, đo 37
@@ -1551,14 +1551,14 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /classes/{lopFT}/viec-da-xong': 981, 'GVCN /classes/{lopFT}/viec-da-xong': 1020, 'GVBM /classes/{lopFT}/viec-da-xong': 285, 'CX /classes/{lopFT}/viec-da-xong': 1031,   // 41c: đo 754 · 784 · 219 · 793
   'QL /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12, 'QT /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12,   // Đợt 3 · Việc 8: đo 2 (QL, QT)
   'QL /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30, 'QT /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30,   // N154 PR2: đo 15 · 15 dòng
-  'QL /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3162,   // B2-14 (TURSO-5): URL trang gửi, đo 2432
-  'GVCN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3187,   // B2-14 (TURSO-5): URL trang gửi, đo 2451
-  'GVBM /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3187,   // B2-14 (TURSO-5): URL trang gửi, đo 2451
-  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3187,   // B2-14 (TURSO-5): URL trang gửi, đo 2451
-  'QT /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3136,   // B2-14 (TURSO-5): URL trang gửi, đo 2412
-  'TVV /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3072,   // B2-14 (TURSO-5): URL trang gửi, đo 2363
-  'CX /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3046,   // B2-14 (TURSO-5): URL trang gửi, đo 2343
-  'ADMIN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3162,   // B2-14 (TURSO-5): URL trang gửi, đo 2432
+  'QL /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 2188,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 1683
+  'GVCN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 2302,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 1771
+  'GVBM /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 2302,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 1771
+  'GVCN_THUONG /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 2302,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 1771
+  'QT /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 2163,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 1664
+  'TVV /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 2098,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 1614
+  'CX /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 2074,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 1595
+  'ADMIN /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 2188,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 1683
   'QL /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 1040,   // B2-14 (TURSO-5): URL trang gửi, đo 800
   'GVCN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 1339, /* 41c: đo 1030 */   // B2-14 (TURSO-5): URL trang gửi, đo 611
   'GVBM /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 656,   // B2-14 (TURSO-5): URL trang gửi, đo 504
@@ -1567,9 +1567,9 @@ export const TRAN_DONG: Record<string, number> = {
   'TVV /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 292,   // B2-14 (TURSO-5): URL trang gửi, đo 211   // VH3 d26: + dòng Bổ sung hồ sơ của lớp (trước chỉ ở /my-work), đo 276, trần cũ 275   // Đợt 51 (N509): 290 → 292 (tập vai thêm CX cùng câu: +1 dòng mỗi CX, đo 291, 0 câu thêm)
   'CX /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 636, /* 41c: đo 489 */   // B2-14 (TURSO-5): URL trang gửi, đo 182
   'ADMIN /classes/{lopFT}/ho-so?phan=viecCuaToi,xoaKetThuc,cases': 604,   // B2-14 (TURSO-5): URL trang gửi, đo 464
-  'QL /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 517,   // B2-14 (TURSO-5): URL trang gửi, đo 397
-  'QT /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 513,   // B2-14 (TURSO-5): URL trang gửi, đo 394
-  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 526,   // B2-14 (TURSO-5): URL trang gửi, đo 404
+  'QL /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 517,   // B2-14 (TURSO-5): URL trang gửi, đo 397
+  'QT /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 513,   // B2-14 (TURSO-5): URL trang gửi, đo 394
+  'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 526,   // B2-14 (TURSO-5): URL trang gửi, đo 404
   'QL /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 584,   // Đợt 36a +51 dòng: HV FT của chi nhánh cho việc Xếp lịch MT (`docThieuMt`), đo 532 → 583 · Đợt 33c (N470): +7 dòng, tập vai thêm BPXL · TVV cùng câu (đo 522 → 529) · S9 PR 2: +13 dòng (lớp đích việc chính Chuyển lớp, đo 509 → 522) · S3 L30: + việc chính Chuyển lớp của lệnh seed lớp này (QL ra lệnh), đo 506 · N140 PR-A2: đo 493 (dòng Case chờ nhận + dòng Nhận Case; trần cũ 490) · B2-14 (TURSO-5): URL trang gửi, đo 353   // VH3 d26: + dòng Bổ sung hồ sơ của lớp (trước chỉ ở /my-work), đo 473, trần cũ 459
   'QT /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 611,   // Đợt 36a +72 dòng: HV FT mọi chi nhánh cho việc Xếp lịch MT (`docThieuMt`), đo 538 → 610 · Đợt 33c (N470): +7 dòng, tập vai thêm BPXL · TVV cùng câu (đo 528 → 535) · S9 PR 2: +13 dòng (đo 515 → 528) · S3 L30: + việc chính Chuyển lớp của lệnh seed, đo 512 · N140 PR-A2: đo 499 (dòng Case chờ nhận + dòng Nhận Case; trần cũ 495) · B2-14 (TURSO-5): URL trang gửi, đo 362   // VH3 d26: + dòng Bổ sung hồ sơ của lớp (trước chỉ ở /my-work), đo 479, trần cũ 471
   'GVCN_THUONG /classes/{lopThuong}/ho-so?phan=viecCuaToi,xoaKetThuc': 783, /* 41c: đo 602 */   // B2-14 (TURSO-5): URL trang gửi, đo 193

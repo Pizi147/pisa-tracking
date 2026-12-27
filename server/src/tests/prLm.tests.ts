@@ -63,7 +63,7 @@ export async function runPrLmTests(t: YThucTestKit) {
 
   /* PR-HOP1: WeekModal bỏ — "Dời lịch thi cả đợt" mở hộp một đợt `HopKyNang` (kiểm trước `/dot/kiem`, lưu `/dot`). */
   check('PR-LM (4) · Dời lịch thi cả đợt: mở HopKyNang (kiểm trước /dot/kiem), không còn WeekModal', () => {
-    const s = nguon('web/src/modules/fasttrack/MockDetailPage.tsx');
+    const s = nguon('web/src/modules/fasttrack/PhieuMt.tsx');
     assert(!/WeekModal/.test(s) && /<HopKyNang\b/.test(s), 'Hồ sơ MT còn WeekModal / chưa mở HopKyNang');
     assert(/\/ke-hoach-test\/dot\/kiem/.test(nguon('web/src/modules/test/keHoach/HopKyNang.tsx')), 'HopKyNang thiếu kiểm trước');
   });
@@ -77,7 +77,7 @@ export async function runPrLmTests(t: YThucTestKit) {
   });
 
   check('PR-LM (7) · hồ sơ MT + HopThaoTacMt: Modal → KhungPanel (chỉ còn ConfirmDialog), chân luật S3, không nút "Huỷ" trần', () => {
-    const md = nguon('web/src/modules/fasttrack/MockDetailPage.tsx');
+    const md = nguon('web/src/modules/fasttrack/PhieuMt.tsx');
     const tt = nguon('web/src/modules/fasttrack/HopThaoTacMt.tsx');
     /* OV-15h2 (ý 7): hộp Huỷ MT{n} (`HopHuyMt.tsx`) đã bỏ — Huỷ = Xoá từ OV-15c. */
     assert(!/<Modal\b/.test(md), 'MockDetailPage còn Modal');

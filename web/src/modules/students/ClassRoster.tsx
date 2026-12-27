@@ -19,6 +19,10 @@ type Timeline = {
   passedCount: number | null; failedCount: number | null;
   sosLevel: number | null; evaluable: boolean;
   caseStatus: string | null; myPending: string[]; overdueSkills: number;
+  /** Đợt 42b (chỉ lớp Fast Track; trường trống không gửi): `dongRoster`. `cho` ô chờ điểm · `choTuan` tuần thi của ô · `thieu` ô thiếu từ tuần trước · `nhap` ô nhập bù người xem nhập được · `gvS` GV nhận Speaking. */
+  weekStart?: string | null; periodId?: number | null; expectation?: number | null; writing?: number | null; lichSu?: boolean;
+  bands?: Record<string, number | null> | null; tieuChi?: Record<string, (number | null)[]>; khongHoc?: string[]; khongDuBoMon?: boolean; huyKn?: Record<string, number>; vangKn?: string[];
+  cho?: string[]; choTuan?: Record<string, number | null>; thieu?: string[]; nhap?: string[]; gvS?: string | null; truot?: string[];
 };
 
 /** Một mốc trong lịch sử điểm của lớp Fast Track — lớp thường có bảng riêng (`BangDiemLopThuong`, không dùng type này). */

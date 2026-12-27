@@ -50,7 +50,7 @@ sau đó viết tắt. Luật thuần (không đụng DB, máy chủ và web cù
 | Test › Kế hoạch Test (QL) | `web/src/modules/test/KeHoachTestTab.tsx` · thư mục `web/src/modules/test/keHoach/` | `/ke-hoach-test/*` → `server/src/keHoach/keHoachTest.ts` |
 | Nhập điểm lớp · Điểm theo lớp | `web/src/modules/cham/{PanelNhapDiemLop,DiemTheoLop}.tsx` | `GET /classes/:classId/diem-theo-luot` → `server/src/cham/diemTheoLuot.ts` |
 | Lưới nhập điểm cả lớp (FT · lớp thường · điện thoại) | `web/src/modules/cham/{LuoiChamLop,LuoiFT,LuoiThuong,MotKyNang}.tsx` | `GET /classes/:classId/cham` → `server/src/cham/canCham.ts` (`chamSheet`) |
-| Hồ sơ một lượt Mock `/mock-test/:id` | `web/src/modules/fasttrack/{MockDetailPage,ODiemLon,CaseLuotKn,DongThoiGianLuot}.tsx` | `GET /attempts/:id` → `server/src/fasttrack/attempts.ts` (`attemptDetail`) |
+| Hồ sơ một lượt Mock `/mock-test/:id` | `web/src/modules/fasttrack/{MockDetailPage (đọc đường dẫn),PhieuMt (thân, dùng cả ở phiếu tại chỗ của hồ sơ Lớp),ODiemLon,CaseLuotKn,DongThoiGianLuot}.tsx` | `GET /attempts/:id` → `server/src/fasttrack/attempts.ts` (`attemptDetail`) |
 | Hồ sơ một lượt lớp thường `/luot-test/:id` | `web/src/modules/fasttrack/LuotThuongPage.tsx` | `GET /regular/attempts/:id` → `server/src/normal/regular.ts` (`regularAttemptDetail`) |
 | Phân tích (Báo cáo · Test + SOS · Kết quả thi · Hiệu quả PA · GV · Ý thức) | `web/src/modules/phanTich/{PhanTichPage,PhanTich,BaoCao,TongHopTestSos,KetQuaThi,KyNangPhuongAn,PhanTichGiaoVien,YThucPhoiHop}.tsx` | `/phan-tich/*` → thư mục `server/src/phanTich/` |
 | Hồ sơ giáo viên `/giao-vien/:id` | `web/src/modules/giaoVien/HoSoGiaoVienPage.tsx` | `server/src/giaoVien/hoSo.ts` (`hoSoGiaoVien`) · `server/src/phanTich/giaoVien.ts` (`chiSoHoSoGv`) |
@@ -231,7 +231,7 @@ Dựng **từ hành trình học viên**, viết tay, không sinh ngẫu nhiên.
 | MT0 (em lớp thường lên FT) | `shared/domain/mt0.ts` · `server/src/fasttrack/mt0.ts` (`dongBoMt0`, `noiMt0VaoFt`, `keHoachVeThuong`) |
 | Đổi LT ↔ RF: Case theo lộ trình mới | `server/src/cases/systemClose.ts` → `chuyenCaseSangLoTrinh` · `server/src/fasttrack/attempts.ts` → `routeCuaLuot` |
 | Lượt S Expert (không vào Overall / SOS) | `server/src/cham/sExpert.ts` (`themSEx`, `xoaSEx`) · `web/src/modules/test/keHoach/HopSEx.tsx` |
-| Bảng lịch kiểm tra trong hồ sơ Mock | `web/src/modules/fasttrack/MockDetailPage.tsx` · ô điểm lớn `ODiemLon.tsx` (`DaiODiemLon`) |
+| Bảng lịch kiểm tra trong hồ sơ Mock | `web/src/modules/fasttrack/PhieuMt.tsx` · ô điểm lớn `ODiemLon.tsx` (`DaiODiemLon`) |
 
 ### Lớp thường
 

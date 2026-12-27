@@ -481,7 +481,7 @@ const HD_QL_DAY: HuongDan = {
       dangO: { cau: 'Một lớp: HV, điểm các lượt, việc của lớp.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       khongLam: [DEN_KH, KHONG_QT],
       muc: [
-        { id: 'lop-nhap-diem', viec: 'sua-diem', ten: 'Nhập điểm, sửa điểm một lớp', buoc: ['Bấm nút <b>Nhập điểm</b> đầu trang, hoặc <b>⋯</b> ở dòng HV › <b>Nhập điểm</b>.', 'Chọn lượt và môn, gõ điểm; sửa điểm đã có: bấm ô.'] },
+        { id: 'lop-nhap-diem', viec: 'sua-diem', ten: 'Nhập điểm, sửa điểm một lớp', buoc: ['Lớp thường: nút <b>Nhập điểm</b> đầu trang, hoặc <b>⋯</b> ở dòng HV › <b>Nhập điểm</b>; chọn lượt và môn, gõ điểm.', 'Fast Track: nút <b>Chấm Test</b> mở trang Test đúng lớp, đúng tuần. Sửa một ô: cách xem <b>Mock Test</b>, bấm điểm.'] },
         mucGv('ho-so-lop', 'lop-hoc-vien'),
         { id: 'lop-tao-case', viec: 'tao-case', ten: 'Tạo Case tay', buoc: ['Ở dòng HV bấm <b>⋯ › + Case</b>.', 'Ghi mô tả, lưu.'] },
         { id: 'lop-chuyen', viec: 'chuyen-lop', ten: 'Chuyển lớp một HV', buoc: ['Ở dòng HV bấm <b>⋯ › Chuyển lớp…</b>; nhiều HV: <b>Chọn nhiều học viên</b> › <b>Chuyển lớp…</b>.', 'Chọn <b>Lớp chuyển đến</b>, <b>Tuần bắt đầu</b>, ghi <b>Lý do</b>.'] },

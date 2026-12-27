@@ -70,7 +70,7 @@ export async function runPrHslLtTests(t: any) {
     }
     assert(!/`\/(mock|luot)-test\/\$\{/.test(s), 'tự ghép đường lượt');
     /* Hồ sơ Mock chuyển cửa lượt không phải FT qua attemptHref (= duongDotTest) → trang lượt lớp thường. */
-    assert(/<Navigate to=\{attemptHref\(\{ id: data\.id, kind: data\.kind, classId: data\.classId, studentId: data\.student\.id \}\)\} replace \/>/.test(doc('web/src/modules/fasttrack/MockDetailPage.tsx')), 'MockDetailPage chuyển cửa');
+    assert(/<Navigate to=\{attemptHref\(\{ id: data\.id, kind: data\.kind, classId: data\.classId, studentId: data\.student\.id \}\)\} replace \/>/.test(doc('web/src/modules/fasttrack/PhieuMt.tsx')), 'MockDetailPage chuyển cửa');
   });
 
   check('VIEW-CASE-LUOT · caseDetail + thẻ bảng kỹ năng trả `luot` của Case (id · loại · lớp · nhãn MT{n} / Progress Test); TenCase dựng link bằng duongDotTest (+ kn), không tự ghép đường', () => {

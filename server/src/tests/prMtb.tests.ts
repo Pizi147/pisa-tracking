@@ -559,13 +559,13 @@ export async function runPrMtbTests(t: YThucTestKit) {
     assert(/tuanNay = homNay && !quanLy && !gvcnCu \?/.test(h), 'tuanNay chỉ khi không phải Quản lý (GVCN dời MT cũ: chủ SP 28/10)');
     for (const c of ['kiemTuanXep', 'CAU_TUAN_DA_QUA', "t('Tuần đã qua')}</Nhan>", 'tone="soon"']) assert(h.includes(c), `HopThaoTacMt thiếu ${c}`);
     assert(!/dem=/.test(h), 'ô lý do tuỳ chọn không có bộ đếm');
-    assert(/quanLy=\{d\.viewer\.canPlanWeek\}/.test(nguon('web/src/modules/fasttrack/MockDetailPage.tsx')), 'hồ sơ Mock');
+    assert(/quanLy=\{d\.viewer\.canPlanWeek\}/.test(nguon('web/src/modules/fasttrack/PhieuMt.tsx')), 'hồ sơ Mock');
     assert(/quanLy/.test(nguon('web/src/modules/test/keHoach/HopKyNang.tsx').split('<HopThaoTacMt')[1] ?? ''), 'HopKyNang');
     assert(/quanLy=\{sheet\.canPlan\}/.test(nguon('web/src/modules/cham/LuoiThuong.tsx')), 'lưới lớp thường');
   });
 
   check('MTb (T7) · quét nguồn: hồ sơ Mock — huỷ lượt bắt lý do bằng hàm chung; dời / hạn / vắng tuỳ chọn, câu giải thích chuyển vào title; từ chối bắt lý do', () => {
-    const m = nguon('web/src/modules/fasttrack/MockDetailPage.tsx');
+    const m = nguon('web/src/modules/fasttrack/PhieuMt.tsx');
     assert(!/kiemLyDoThaoTac\('huy-luot'/.test(m) && !/Lý do huỷ \(bắt buộc\)/.test(m), 'CancelDialog: lý do tuỳ chọn (PR-MTGON)');
     /* PR-HOP1: WeekModal bỏ — dời cả đợt đi hộp một đợt `HopKyNang` (chip "Tuần đã qua", Quản lý chọn tuần đã qua). */
     assert(!/WeekModal/.test(m) && /\{t\('Tuần đã qua'\)\}<\/Nhan>/.test(nguon('web/src/modules/test/keHoach/HopKyNang.tsx')), 'WeekModal');
@@ -668,7 +668,7 @@ export async function runPrMtbTests(t: YThucTestKit) {
   check('MTb (T3, T2) · quét nguồn: N38 — HopThaoTacMt không còn xin-doi / khong-mock-lai / xep-lai; hồ sơ Mock + hàng Lộ trình có "Khôi phục kết quả"', () => {
     const h = nguon('web/src/modules/fasttrack/HopThaoTacMt.tsx');
     for (const c of ["'xin-doi'", "'khong-mock-lai'", '/khong-mock-lai', "'xep-lai'", "'dua-lai'"]) assert(!h.includes(c), `HopThaoTacMt còn ${c}`);
-    const m = nguon('web/src/modules/fasttrack/MockDetailPage.tsx');
+    const m = nguon('web/src/modules/fasttrack/PhieuMt.tsx');
     assert(m.includes('Khôi phục kết quả') && m.includes('HopKhoiPhucKetQua') && m.includes('ketQuaHuy'), 'MockDetailPage');
     assert(/khoi-phuc-ket-qua/.test(nguon('web/src/modules/test/keHoach/HopKhoiPhucKetQua.tsx')), 'hộp khôi phục gọi đường A6b');
     const hl = nguon('web/src/modules/students/HangLichMt.tsx');
@@ -788,7 +788,7 @@ export async function runPrMtbTests(t: YThucTestKit) {
   check('MTb sau rà (minor) · LOI_TIEU_CHI không nhắc "b6"; lịch sử có nhãn skill_cancelled_absence; dòng đề nghị dời khi huyVang không nói "quá hạn thì huỷ"', () => {
     assert(!/b6/.test(d.LOI_TIEU_CHI), d.LOI_TIEU_CHI);
     assert(/skill_cancelled_absence: \{ chu: t\('Huỷ do vắng 2 lần'\)/.test(nguon('web/src/modules/fasttrack/DongThoiGianLuot.tsx')), 'nhãn lịch sử');
-    const m = nguon('web/src/modules/fasttrack/MockDetailPage.tsx');
+    const m = nguon('web/src/modules/fasttrack/PhieuMt.tsx');
     assert(/r\.huyVang \? '' : (?:t\()?', quá hạn thì huỷ kỹ năng'/.test(m), 'dòng đề nghị dời chưa phân biệt huyVang');
   });
   // ------------------------------------------------------------------ sau rà độc lập — đợt 2 (giao diện)
@@ -849,7 +849,7 @@ export async function runPrMtbTests(t: YThucTestKit) {
     const m = nguon('web/src/ui/MenuDong.tsx');
     assert(/h-7 min-w-7/.test(m) && /after:absolute after:-inset-\[9px\] after:content-\[''\] sm:after:hidden/.test(m), 'MenuDong: after phải -inset-[9px] (28 - 2 + 18 = 44)');
     assert(!/after:-inset-2 /.test(m), 'còn -inset-2 (42px)');
-    for (const f of ['web/src/modules/fasttrack/MockDetailPage.tsx', 'web/src/modules/students/HangLichMt.tsx']) assert(/<MenuDong /.test(nguon(f)), `${f} không dùng MenuDong`);
+    for (const f of ['web/src/modules/fasttrack/PhieuMt.tsx', 'web/src/modules/students/HangLichMt.tsx']) assert(/<MenuDong /.test(nguon(f)), `${f} không dùng MenuDong`);
   });
 
   // ------------------------------------------------------------------ PR-OMT: ô MT gọn + lưới FT G1 + panel toàn màn

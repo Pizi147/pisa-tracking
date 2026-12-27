@@ -51,7 +51,7 @@ export async function runDonMaTests(t: any) {
     const det = att.attemptDetail(P.admin, a.id);
     assert(!('moveableSkills' in det.viewer), 'attemptDetail.viewer còn moveableSkills');
     assert(!/moveableSkills/.test(doc('server/src/fasttrack/attempts.ts')), 'attempts.ts còn moveableSkills');
-    assert(!/moveableSkills/.test(doc('web/src/modules/fasttrack/MockDetailPage.tsx')), 'MockDetailPage.tsx còn moveableSkills');
+    assert(!/moveableSkills/.test(doc('web/src/modules/fasttrack/PhieuMt.tsx')), 'MockDetailPage.tsx còn moveableSkills');
   });
 
   await checkAsync('DON-MA · boKetQuaChoMiniTest 950 lượt (giả) không vượt 900 tham số (json_each như S5) và vẫn đúng', async () => {

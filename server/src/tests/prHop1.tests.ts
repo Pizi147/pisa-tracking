@@ -39,7 +39,7 @@ export async function runPrHop1Tests(t: YThucTestKit) {
   const band = (a: number, k: string) => (conn.prepare('SELECT band FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(a, k) as any)?.band ?? null;
 
   check('HOP1-a · web: Hồ sơ MT không còn WeekModal / POST /attempts/:id/week; "Dời lịch thi" mở HopKyNang (lưu /ke-hoach-test/dot)', () => {
-    const md = nguon('web/src/modules/fasttrack/MockDetailPage.tsx');
+    const md = nguon('web/src/modules/fasttrack/PhieuMt.tsx');
     assert(!/WeekModal|\/week[`'"]/.test(md), 'MockDetailPage còn WeekModal hoặc gọi /week');
     assert(/<HopKyNang\b/.test(md) && /doiTuanDau=/.test(md), 'MockDetailPage chưa mở HopKyNang');
     assert(/t === 'doi-lich' \|\| t === 'dat-lich'\) && d\.classId !== null\) onDoiLich/.test(md), '⋯ Dời lịch thi một kỹ năng chưa mở hộp');

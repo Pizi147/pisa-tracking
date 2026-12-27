@@ -138,8 +138,6 @@ export const EN_HD_V2 = {
   'MT mới nhất: ô thiếu <b>nhận xét</b> viền vàng — nên ghi, không chặn lưu.': 'Latest MT: cells missing a <b>comment</b> are outlined yellow — please add one; saving is not blocked.',
   'Trang đầu của bạn: mở một lớp, thấy HV nào có việc của bạn, bấm là làm.': 'Your start page: open a class, see which students have a task for you, click to do it.',
   'Một lớp: HV, điểm các lượt, việc của lớp.': 'One class: students, round scores, class tasks.',
-  'Bấm nút <b>Nhập điểm</b> đầu trang, hoặc <b>⋯</b> ở dòng HV › <b>Nhập điểm</b>.': 'Click <b>Enter scores</b> at the top, or <b>⋯</b> on a student row › <b>Enter scores</b>.',
-  'Chọn lượt và môn, gõ điểm.': 'Pick the round and subject, type scores.',
   'Bảng HV: W1 · W2 riêng, bấm điểm W / S xem điểm thành phần; Case + PA mở dưới hàng.': 'Student table: W1 · W2 separate, click a W / S score for sub-scores; Case + PA open below the row.',
   'Hồ sơ lớp › <b>⋯ › Lịch sử</b>: thông tin lớp, tiến độ, phân công.': 'Class profile › <b>⋯ › History</b>: class info, progress, assignments.',
   'Mỗi lần lưu một mục: ai · lúc · nguồn · lý do · trước → sau.': 'One entry per save: who · when · source · reason · before → after.',

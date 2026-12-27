@@ -124,7 +124,6 @@ export const EN_HD_V3A = {
   'Các tab của lớp': 'Class tabs',
   'Cột <b>Công việc</b> bên trái, ở mọi tab: việc của bạn, dưới là việc của người khác trong lớp; bấm dòng làm ngay tại trang. Lớp thường ghi tuần 5/8 (tuần đang học / số tuần).': 'The <b>Tasks</b> column on the left, on every tab: your tasks, then other people’s in this class; click a row to work in place. Regular classes show week 5/8 (current week / total weeks).',
   'Tab <b>Học viên</b> · <b>Ý thức & Phối hợp</b> · <b>Phân tích lớp</b> · <b>Báo cáo</b> (Fast Track: <b>Báo cáo tháng/tuần</b>); lớp đã kết thúc có <b>Tổng kết</b>.': 'Tabs <b>Students</b> · <b>Conduct & SOS</b> · <b>Class analysis</b> · <b>Report</b> (Fast Track: <b>Monthly/weekly report</b>); finished classes have <b>Summary</b>.',
-  'Bảng HV: W1 · W2 riêng, bấm điểm W / S xem điểm thành phần; Case + PA mở dưới dòng.': 'Student table: W1 · W2 separate, tap a W / S score for criterion scores; Case + PA open under the row.',
   'Nút ⋯ của lớp': 'The class ⋯ button',
   'GVCN: <b>Thông tin lớp</b> · <b>Sửa thông tin học viên</b> · <b>+ Học viên</b> · <b>Cuối khoá…</b> (lớp thường) · <b>Xuất Excel</b>.': 'Core teacher: <b>Class info</b> · <b>Edit student info</b> · <b>+ Student</b> · <b>End of course…</b> (regular class) · <b>Export Excel</b>.',
   'Mọi GV: <b>Lịch sử</b> — mỗi lần lưu: ai · lúc · nguồn · lý do · trước → sau.': 'Every teacher: <b>History</b> — each save: who · when · source · reason · before → after.',

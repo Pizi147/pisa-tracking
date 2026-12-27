@@ -345,7 +345,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
     const CAC_FILE = ['web/src/modules/students/StudentDetailPage.tsx', 'web/src/modules/cham/LuoiFT.tsx', 'web/src/modules/cham/LuoiThuong.tsx', 'web/src/modules/cham/MotKyNang.tsx',
       'web/src/modules/cham/DiemTheoLop.tsx', 'web/src/modules/students/LuuTruPage.tsx', 'web/src/modules/classes/CuoiKhoaLop.tsx', 'web/src/modules/platform/Header.tsx',
       'web/src/modules/classes/BangHoSoLop.tsx', 'web/src/modules/students/BangHocVienLop.tsx', 'web/src/modules/classes/BangDiemLopThuong.tsx',
-      'web/src/modules/cases/QuickReport.tsx', 'web/src/modules/fasttrack/MockDetailPage.tsx', 'web/src/modules/students/XoaHocVienPanel.tsx'];
+      'web/src/modules/cases/QuickReport.tsx', 'web/src/modules/fasttrack/PhieuMt.tsx', 'web/src/modules/students/XoaHocVienPanel.tsx'];
     for (const f of CAC_FILE) {
       const sai = doc(f).split('\n').map((dong, i) => [dong, i + 1] as const).filter(([dong]) => /\.studentCode\b|student\.code\b|maHocVienNgan|\bd\.ma\b/.test(dong));
       assert(sai.length === 0, `${f}: còn in mã học viên ở dòng ${sai.map((x) => x[1]).join(', ')}`);
@@ -692,7 +692,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
     assert(nhan !== undefined && !/truncate/.test(nhan) && /break-words/.test(nhan), `nhãn tên không được cắt: ${nhan}`);
     for (const f of ['web/src/modules/cham/LuoiFT.tsx', 'web/src/modules/cham/MotKyNang.tsx'])
       assert(!/chiTen/.test(doc(f)) && /<NutGvCham /.test(doc(f)), `${f}: còn chiTen hoặc thiếu NutGvCham`);
-    assert(/<NutGvCham value=/.test(doc('web/src/modules/fasttrack/MockDetailPage.tsx')), 'hồ sơ Mock dùng chung NutGvCham');
+    assert(/<NutGvCham value=/.test(doc('web/src/modules/fasttrack/PhieuMt.tsx')), 'hồ sơ Mock dùng chung NutGvCham');
   });
 
   check('C46 · mục 7: DEMO.md không còn Giữa khoá / Cuối khoá; tên tệp Excel PISA-Tracking_… (không Pisa-Tracking_) ở shared/server/web', () => {

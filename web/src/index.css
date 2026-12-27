@@ -4823,7 +4823,6 @@ button.td-h:hover { background: var(--accent-soft); }
 .td-con { border-top: 1px solid var(--line); background: var(--tang-con); }
 .hsl-thieu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 .hsl-thieu a { color: var(--accent); }
-.dai-cs > .hsl-thieu { flex: 1 0 100%; margin-top: 6px; padding: 8px 0 4px; border-top: 1px solid var(--line); }
 .td-du-nut { display: block; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-top: 1px solid var(--line); background: none; font-size: 14px; font-weight: 600; text-align: left; color: var(--accent); cursor: pointer; }
 .td-du-hang { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .td-du-hang > .td-du-nut { width: auto; padding: 0; border: 0; }
@@ -4927,3 +4926,48 @@ button.tcl:hover { border-color: var(--accent); }
 .tcl-o b { font-weight: 700; }
 .tcl-o.xong { border-style: solid; color: rgb(var(--ok-rgb)); }
 :is(.hs-v, .tcl):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Đợt 42b (khung v75 màn 8): thẻ đầu hồ sơ Lớp, cùng khung `.hs-dau` của Hồ sơ HV. Bốn số chia hàng, vạch ngăn giữa. */
+.hs-tt > .nv > b + b { padding-left: 8px; border-left: 1px solid var(--line-strong); }
+.lop-vach { width: 1px; height: 18px; background: var(--line-strong); }
+.lop-so { display: flex; flex-wrap: wrap; gap: 8px 0; margin: 16px 0 0; }
+.lop-so > div { flex: 1 1 auto; padding-inline: 28px; }
+.lop-so > div:first-child { padding-left: 0; }
+.lop-so > div + div { border-left: 1px solid var(--line); }
+.lop-so dt { font-size: 13px; line-height: 20px; color: var(--text-faint); }
+.lop-so dd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px; margin: 0; font-size: 14px; white-space: nowrap; }
+.lop-so dd > a { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin-inline: -8px; padding-inline: 8px; border-radius: 8px; color: var(--text); text-decoration: none; }
+.lop-so dd > a:hover { background: var(--accent-soft); }
+.lop-so :is(dd > b, dd > a > b, .so-bam) { font-size: 20px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.hs-dau > .hsl-thieu { gap: 4px 8px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.hs-dau > .hsl-thieu > * { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding-inline: 8px; border-radius: 8px; text-decoration: none; }
+.hs-dau > .hsl-thieu > :first-child { margin-left: -8px; font-weight: 600; color: rgb(var(--soon-rgb)); }
+.hs-dau > .hsl-thieu > a:hover, .hs-dau > .hsl-thieu > a[aria-current] { background: var(--accent-soft); }
+.hs-dau > .hsl-thieu > a[aria-current] { font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent); }
+@media (max-width: 639px) { .lop-so > div { flex: 1 1 100%; padding-inline: 0; } .lop-so > div + div { border-left: 0; } }
+/* Đợt 42b: tên HV ở bảng hồ sơ Lớp — ô mũi 28 px đứng đầu dòng (trống khi không có gì mở), tên và dòng nhỏ dưới tên thẳng một mép. */
+.ten-em { display: grid; grid-template-columns: 28px minmax(0, auto); align-items: center; column-gap: 6px; min-width: 0; }
+.o-case { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; min-height: 32px; margin-inline: -6px; padding: 0 6px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+.o-case:hover { background: var(--accent-soft); }
+/* Đợt 42b: bảng Mock Test (khung v75 `.b-bang.hep`). Số W trên, từng bài dưới; dòng MT cũ nền chìm, thẳng cột với dòng trên. */
+.bang-mt .bang > :is(thead, tbody) > tr > :is(th, td) { padding-inline: 8px; }
+.bang-mt .bang > :is(thead, tbody) > tr > :is(th, td):first-child { padding-left: 12px; }
+.bang-mt .bang > tbody > tr > td { height: 52px; padding-block: 6px; line-height: 20px; vertical-align: middle; }
+.bang-mt .bang > tbody > tr.mt-cu > td { background: var(--tang-con); }
+.bang-mt td small { display: block; font-size: 13px; line-height: 18px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.bang-mt td small:not([class]) { color: var(--text-dim); }
+.bang-mt td[data-kieu='diem'], .bang-mt td[data-kieu='diem'] > .tai-cho > span { white-space: normal; }
+.o-w { display: inline-grid; justify-items: center; gap: 2px; }
+.o-w-bai { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; font-size: 13px; line-height: 20px; color: var(--text-dim); }
+.o-w-bai > span { white-space: nowrap; }
+.o-w-bai b { font-weight: 600; }
+/* Đợt 42b: bảng kỹ năng trong phiếu MT mở tại chỗ (khung v75 phiếu MT): tên + GV · ô điểm · lịch, trạng thái, nhận xét, Case xếp dọc · thao tác. */
+.mt-luoi-pn > div { border-color: var(--line); }
+.mt-luoi-pn > div:last-child { border-bottom: 1px solid var(--line); }
+.mt-luoi-pn .mt-dong { display: grid; grid-template-columns: 148px 208px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; min-height: 60px; }
+.mt-luoi-pn .mt-dong > [data-cot='ten'] { grid-column: 1; grid-row: 1 / span 2; }
+.mt-luoi-pn .mt-dong > [data-cot='diem'] { grid-column: 2; grid-row: 1 / span 2; justify-self: start; }
+.mt-luoi-pn .mt-dong > [data-nhom] { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.mt-luoi-pn .mt-dong > [data-nhom='lich'][data-trong] { display: none; }
+.mt-luoi-pn .mt-dong > [data-nhom='lich'][data-trong] + [data-nhom='nx'] { grid-row: 1 / span 2; }
+.mt-luoi-pn .mt-dong [data-cot='nx'][data-trong], .mt-luoi-pn .mt-dong [data-cot='case'][data-trong] { display: none; }
+.mt-luoi-pn .mt-dong > [data-cot='act'] { grid-column: 4; grid-row: 1 / span 2; }

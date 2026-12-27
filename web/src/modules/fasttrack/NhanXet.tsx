@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CAU_THIEU_NHAN_XET, MAU_MO_TA_CASE, chuThat, dienMau, gonMau, type Mau, NHAN_XET_MT_TOI_THIEU, NHAN_XET_TOI_DA, issueLabel, issuesForTopic } from '@shared/domain/index.ts';
 import { NutChon } from '../../ui/ui.tsx';
 import { veNhanDau } from '../../ui/OMau.tsx';
-import { DemChu } from '../../ui/KhungPanel.tsx';
+import { DemChu, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /** OV-14b: chữ gợi ý ô nhận xét đúng kỹ năng — vấn đề HỌC THUẬT, không ý thức / chuyện ngoài bài (LUAT-NX-MT); hồ sơ Mock, hộp chấm, Case MT. */
@@ -42,6 +42,7 @@ export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = nul
   const [tt, setTt] = useState<'idle' | 'dang' | 'xong' | 'loi' | 'dai'>('idle');
   const o = useRef<HTMLTextAreaElement>(null);
   const sua = useRef(false);
+  useBaoDangSua(tt === 'loi' || tt === 'dai');   // Đợt 42b: ở phiếu tại chỗ, chữ chưa lưu được thì sang HV khác / đóng phải hỏi
   useEffect(() => { if (!sua.current) setNhap(giaTri ?? ''); }, [giaTri]);
   useEffect(() => {
     const el = o.current;

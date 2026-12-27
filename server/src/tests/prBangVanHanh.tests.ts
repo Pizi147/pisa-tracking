@@ -237,8 +237,9 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
   check('VH-8 · N180 hồ sơ lớp: mặc định tên → tên đệm → họ, lưu trữ cuối; bấm tiêu đề Học viên · L R W S Overall · Kết quả (FT), môn + % từng mốc (lớp thường)', () => {
     const ra = d.dongTabHocVien([{ fullName: 'Bùi Thảo Vy', archived: false }, { fullName: 'Nguyễn Minh An', archived: false }, { fullName: 'Lê Ánh', archived: true }, { fullName: 'Trịnh Gia Bảo', archived: false }], true);
     assert(ra.map((r: any) => r.fullName).join(',') === 'Nguyễn Minh An,Trịnh Gia Bảo,Bùi Thảo Vy,Lê Ánh', ra.map((r: any) => r.fullName).join(','));
-    assert(ft.includes("useXepCot(['ten', 'l', 'r', 'w', 's', 'ovr', 'kq', 'thi'], 'ten', null, ['thi'])") && ft.includes("khoaLichThi(r.lichThi)") && ft.includes('xep={xep}') && /<dt[^>]*><NutXep /.test(ft), 'FT: cột xếp + nhãn thẻ 375');
+    assert(ft.includes("useXepCot(['ten', 'vao', 'target', 'kq', 'thi'], 'ten', null, ['thi'])") && ft.includes("khoaLichThi(r.lichThi)") && ft.includes('xep={xep}'), 'FT: cột xếp ở Tổng hợp');
     assert(ft.includes("v === 'sos' ? 10 + (r.standing?.sosLevel ?? 0)"), 'FT: Kết quả SOS (mức) → đạt → chưa đủ dữ liệu');
+    assert(doc('web/src/modules/classes/BangMockTest.tsx').includes("useXepCot(['ten', 'l', 'r', 'w', 's', 'ovr', 'kq'])"), 'FT: cột điểm xếp ở Mock Test (Đợt 42b)');
     assert(th.includes('aria-sort={sapXep(`${b.kind}-${k}`)}') && th.includes("nutXep('ten', t('Học viên')") && th.includes('nutXep(`moi-${k}`'), 'lớp thường: tiêu đề môn / % / Học viên + thẻ 375');
     assert(!/hang-?xep|hangXep/i.test(ft + th), 'không hàng nút xếp riêng (chủ SP: chỉ bấm tiêu đề)');
   });

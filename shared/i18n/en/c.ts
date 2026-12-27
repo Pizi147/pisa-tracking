@@ -432,7 +432,6 @@ export const EN_C = {
   /* ---------------------------------------------------------------- hồ sơ lớp */
   'Hồ sơ lớp {lop}': 'Class {lop}',
   'Điểm Test của lớp': 'Class test scores',
-  'Điểm Mock Test của lớp': 'Class mock test scores',
   '{dot} còn {n} ô trống': (b) => `${b.dot}: ${soNhieu(b.n, 'empty cell', 'empty cells')}`,
   'khai giảng {tuan}': 'started {tuan}',
   'chỉ xem': 'view only',

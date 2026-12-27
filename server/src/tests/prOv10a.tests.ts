@@ -62,7 +62,7 @@ export async function runPrOv10aTests(t: YThucTestKit) {
       assert(editableSkills(V[vai], em.lop, ['listening', 'reading', 'writing1', 'writing2', 'speaking']).length === 0, `${vai} không sửa được kỹ năng nào`);
       assert(loi(() => attempts.saveScore(V[vai], luot, 'listening', { rawScore: 20 }))?.status === 403, `${vai} lưu điểm phải 403`);
     }
-    const s = doc('web/src/modules/fasttrack/MockDetailPage.tsx');
+    const s = doc('web/src/modules/fasttrack/PhieuMt.tsx');
     assert(/d\.classId && d\.viewer\.editableSkills\.length > 0 &&/.test(s), 'link Nhập điểm phải gắn editableSkills');
   });
 
@@ -94,7 +94,7 @@ export async function runPrOv10aTests(t: YThucTestKit) {
     const a = d.thaoTacKyNang('dang-thi', { nhapDiem: false, quanLy: true, gvcn: false, laFt: true, dotHoanTat: false, huy: false, han: false });
     assert(a.menu.includes('bao-vang') && a.menu.includes('doi-lich'), 'Admin vẫn Báo vắng / Dời lịch (plan.week)');
     assert(/han: sheet\.han/.test(doc('web/src/modules/cham/LuoiThuong.tsx')) && /\bhuy, han, diem:/.test(doc('web/src/modules/test/keHoach/HopKyNang.tsx')), 'huy / han theo cờ máy chủ của lớp');
-    assert(/huy: d\.viewer\.kyNangKhoiPhuc\.includes\(r\.skill\), han: d\.viewer\.canOverrideDeadline/.test(doc('web/src/modules/fasttrack/MockDetailPage.tsx')), 'MockDetailPage: huy / han theo cờ máy chủ');
+    assert(/huy: d\.viewer\.kyNangKhoiPhuc\.includes\(r\.skill\), han: d\.viewer\.canOverrideDeadline/.test(doc('web/src/modules/fasttrack/PhieuMt.tsx')), 'MockDetailPage: huy / han theo cờ máy chủ');
   });
 
   check('OV10a-5 · link vào Test / Công việc: TVV Test chỉ xem Lịch + Công việc của mình; CX (N52) có Test + Công việc, không Chờ duyệt; Admin có Test + Công việc nhưng không Chờ duyệt; web gắn link theo nav', () => {
