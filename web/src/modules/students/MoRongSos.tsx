@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { ODiem } from '../../ui/ODiem.tsx';
-import { ChipDaHuy, DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
+import { OHuyTheoMa, DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { ChuPa, tenViecTiep } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { BAND, KHOI, KN, MUC_H, NHAN_KN, NutHoSoEm, TAG, caseKn, type Kn } from '../classes/BangHoSoLop.tsx';
 import { chuChuaNguyenNhan, type CaseTomTat, type DongSos } from './BangSos.tsx';
 import type { ViecEm } from './DanhSachHvLop.tsx';
 import {
-  CASE_CATEGORY_LABEL, OUTCOME_TONE, duongHoSoHocVien, hangCanHoTro, lyDoHuyTuMa, mucHan, ngayNgan, soKyVong, tenMon, tenMonNgan, tuanLich, type NguCanhDs,
+  CASE_CATEGORY_LABEL, OUTCOME_TONE, duongHoSoHocVien, hangCanHoTro, mucHan, ngayNgan, soKyVong, tenMon, tenMonNgan, tuanLich, type NguCanhDs,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -86,7 +86,7 @@ export function MoRongSos({ r, viec, ds, coTheBaoCase, onChiTiet, onThemCase }: 
   const oCua = (l: LuotGan | undefined, k: string) => l?.o[thuong ? k : BAND[k as Kn]] ?? null;
   const so = (v: number | null, tong: number | null) => (v == null ? '–' : tong != null ? `${v}/${tong}` : fmtBand(v));
   const oDiem = (o: ODiemGan | null, kyVong: number | null, gon = false) => {
-    if (o?.v == null && o?.huy !== undefined) return <ChipDaHuy ly={lyDoHuyTuMa(o.huy)} />;   // N314
+    if (o?.v == null && o?.huy !== undefined) return <OHuyTheoMa ma={o.huy} />;   // N314
     if (!o || o.v == null) return <span className="text-faint">–</span>;
     if (thuong) {
       const kq = o.kq === 'pass' ? 'dat' : o.kq === 'fail' ? 'duoi' : null;

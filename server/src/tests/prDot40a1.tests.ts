@@ -224,7 +224,7 @@ export async function runPrDot40a1Tests(t: YThucTestKit) {
         if (l.length !== 1) continue;
         assert(l[0].tong === x.tong && l[0].daCham === x.daCham, `${x.key}: ${x.daCham}/${x.tong}, hàng tuần ${l[0].daCham}/${l[0].tong}`); so++;
       }
-      assert(so >= 3, `chỉ so được ${so} hàng`);
+      assert(so >= 2, `chỉ so được ${so} hàng`);   // 41a: hàng quá 30 ngày của dữ liệu mẫu đã rời danh sách
       const g = d.gopNoTheoLop(no, d.CHAM_CHEO), tong = (ds: any[]) => ds.reduce((n, x) => n + x.tong, 0);
       assert(tong(g) === tong(no) && g.every((x: any) => x.daCham <= x.tong), 'gộp theo lớp phải giữ tổng');
       const aid = no.find((x) => x.tong > x.conBai)!.attemptIds[0], sid = one('SELECT student_id AS id FROM assessment_attempts WHERE id = ?', aid).id, tvv = one('SELECT consultant_user_id AS id FROM students WHERE id = ?', sid).id ?? vai('consultant').userId;

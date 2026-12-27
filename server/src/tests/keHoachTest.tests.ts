@@ -261,9 +261,14 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
       const gv = cuaDot(P.w2Teacher);
       assert(gv, 'classRoster không trả về đợt vừa dựng');
       assert(!gv.myPending.includes('writing2'), `GVBM W2 không sửa được đợt hoàn tất mà vẫn thấy W2 là việc chấm: ${JSON.stringify(gv.myPending)}`);
+      /* N480 ⑥ (Đợt 41a): bài thi từ tháng 5 đã quá 30 ngày → rời danh sách của mọi người; Head dời hạn chấm tới hôm nay thì còn. */
+      assert(!cuaDot(P.mbManager).myPending.length, 'bài quá 30 ngày vẫn là việc chấm');
+      conn.prepare(`UPDATE attempt_skills SET deadline_override = ? WHERE attempt_id = ? AND skill = 'writing'`).run(demoToday(), attemptId);
       const ql = cuaDot(P.mbManager);
+      assert(!cuaDot(P.w2Teacher).myPending.includes('writing2'), 'GVBM W2, còn hạn: vẫn không thấy');
       assert(ql.myPending.includes('writing2'), `Quản lý sửa được (qua lý do) nên phải thấy W2: ${JSON.stringify(ql.myPending)}`);
     } finally {
+      conn.prepare(`UPDATE attempt_skills SET deadline_override = NULL WHERE attempt_id = ?`).run(attemptId);
       dungDotHoanTatFT(true);   // trả MT1 về đủ điểm — không để dấu "-" lẻ cho các phép sau
     }
   });

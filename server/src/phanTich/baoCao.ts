@@ -72,7 +72,7 @@ function tinh(p: Principal, f: LocBaoCao) {
   const hvDaThi = new Set([...daCham].map((b) => cua.get(tachBaiId(b).attemptId)!.student_id as number));
   const coDiem = new Set([...daCham].map((b) => tachBaiId(b).attemptId));
   const luotLop = new Set(luot.filter((a) => coDiem.has(a.id)).map((a) => `${a.class_id}|${a.week_start}`));
-  const tre = overdueScoreBai(p, f.branchId ?? null, homNay);
+  const tre = overdueScoreBai(p, f.branchId ?? null, homNay, undefined, false, true);
   const quaHan = tre.ids.filter((b) => cua.has(tachBaiId(b).attemptId));
   const theoGv = new Map<number, number[]>();
   for (const b of quaHan) {

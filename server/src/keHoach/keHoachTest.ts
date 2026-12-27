@@ -2000,7 +2000,7 @@ export function xuatKeHoach(p: Principal, i: { branchId: number | null; classIds
     const m = new Map<number, { huy: true } | { kn: KnLich[] }>();
     for (const a of cua) {
       if (a.status === 'cancelled') { if (!m.has(a.attempt_no)) m.set(a.attempt_no, { huy: true }); continue; }
-      m.set(a.attempt_no, { kn: (skill.get(a.id) ?? []).map((r: any) => ({ skill: r.skill, tuan: r.week_start ?? null, sit: r.sit_status ?? null, batBuoc: r.required === 1 })) });
+      m.set(a.attempt_no, { kn: (skill.get(a.id) ?? []).map((r: any) => ({ skill: r.skill, tuan: r.week_start ?? null, sit: r.huy_vang === 3 ? null : r.sit_status ?? null, batBuoc: r.required === 1 })) });   // N484: "chưa chấm" là đã thi, không phải huỷ
     }
     const daQua = cua.filter((a) => a.status !== 'cancelled').map((a) => a.code);
     const dang = lopDangHoc.get(e.id)!;

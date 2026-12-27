@@ -1,6 +1,6 @@
 import { DS_JSON, db, theoLoJson } from '../db.ts';
-import { LUOT_TINH_NO_SQL, boMonLich, conPhaiNhap, laChamCheo, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
-import { GV_CON_DAY_SQL, activeAt, bangLop, giuOCu, khopMon, phanCongDaNap, type Principal } from '../permissions.ts';
+import { LUOT_TINH_NO_SQL, baiQuaHan30, boMonLich, conPhaiNhap, laChamCheo, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
+import { GV_CON_DAY_SQL, activeAt, bangLop, giuOCu, khopMon, laGvSpeaking, phanCongDaNap, type Principal } from '../permissions.ts';
 import { KHOA_CHAM_GIAO, ghiDeHieuLuc, nguoiXemGoc } from './ghiDe.ts';
 import { docBundle, loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
@@ -28,7 +28,9 @@ export type DebtCell = { attemptId: number; classId: number; skill: string; user
   /** T18 (PR-LT3): Speaking Mock — `userId` null nhưng KHÔNG phải "chưa phân công": không nợ của GVBM S / GVCN, QL vẫn thấy ở chỉ số quá hạn. */
   chamCheo?: boolean;
   /** OV-13o: tuần thi của ô (ô chấm chéo; N225: mọi ô khi gọi `noDiemKemTuan`) — `canChamCheo` lọc bài đã tới lượt chấm như Công việc. */
-  tuanThi?: string | null };
+  tuanThi?: string | null;
+  /** N480 ⑥: ô quá 30 ngày (`baiQuaHan30`) — không còn là nợ ở đâu, trừ Phân tích. */
+  quaMoc?: true };
 
 
 /**
@@ -205,6 +207,28 @@ export function duocGiaoO(p: Principal, classId: number, skill: string, tuan: st
 export function giuOGhi(p: Principal, classId: number, skill: string, tuan: string | null | undefined, today: string, kind: string | null | undefined): boolean {
   return (giuOCu(p, classId, skill) && oCuaToi(p, classId, skill, tuan, today, false)) || duocGiaoO(p, classId, skill, tuan, kind, today);
 }
+/**
+ * N484 (Đợt 41a): `p` vốn là người chấm một ô "chưa chấm" (quá 30 ngày) — GV cũ giữ ô lúc thi (dòng phân công đã rời `phanCongCu` vì lượt hết ô chờ), hoặc GV Speaking
+ * với MT0 lớp thường (kể cả lớp đã kết thúc; cùng phạm vi `laGvSpeakingSua`). CHỈ hỏi khi đã biết ô mang dấu 3 và chưa có điểm; nơi chưa biết dùng `giuBaiQuaHan`.
+ */
+export function vaiGiuBaiQuaHan(p: Principal, o: { classId: number; skill: string; kind?: string | null; tuan: string | null | undefined }, today: string): boolean {
+  if (o.skill === 'speaking' && o.kind === 'mt0') { const l = bangLop().get(o.classId); return !!l && !l.isFastTrack && l.branchId != null && laGvSpeaking(p, today); }
+  return !!o.tuan && !!p.lopPcHet?.includes(o.classId) && !laChamCheo(o.kind ?? 'mock', o.skill) && laNguoiGiuO(p, o.classId, o.skill, o.tuan, today);
+}
+/** Các ô nhập của MỘT lượt mang dấu 3, chưa có điểm mà `p` vốn là người chấm (`vaiGiuBaiQuaHan`). Không có vai nào ở lớp → 0 câu; còn lại một câu. */
+export function oQuaHanCuaToi(p: Principal, o: { classId: number | null; attemptId: number; kind?: string | null }, today: string): string[] {
+  const { classId } = o;
+  if (!classId || !(p.lopPcHet?.includes(classId) || (o.kind === 'mt0' && laGvSpeaking(p, today)))) return [];
+  const ds = db().prepare(`SELECT o.value AS skill, pr.week_start AS tuan FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id LEFT JOIN report_periods pr ON pr.id = k.planned_period_id
+      JOIN json_each(CASE WHEN k.skill = 'writing' AND a.kind IN ('mock', 'mt0') THEN '["writing1","writing2"]' ELSE json_array(k.skill) END) o
+    WHERE k.attempt_id = ? AND a.class_id = ? AND a.status != 'cancelled' AND k.huy_vang = 3 AND k.sit_status = 'cancelled' AND k.required = 1
+      AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = k.attempt_id AND s.skill = o.value AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`)
+    .all(o.attemptId, classId) as { skill: string; tuan: string | null }[];
+  return ds.filter((x) => vaiGiuBaiQuaHan(p, { classId, skill: x.skill, kind: o.kind, tuan: x.tuan }, today)).map((x) => x.skill);
+}
+/** Một ô (đường ghi điểm — `scoreEditPath`). Chấm xong ô có điểm → hết quyền. */
+export const giuBaiQuaHan = (p: Principal, o: { classId: number; attemptId: number; skill: string; kind?: string | null }, today: string): boolean =>
+  oQuaHanCuaToi(p, o, today).includes(o.skill);
 /** Tuần thi (thứ Hai) của ô nhập `skill` ở lượt — dòng lịch của kỹ năng (W1 / W2 → `writing`), thiếu thì tuần của lượt (như `TUAN_O` của cờ ô chờ). */
 export function tuanThiCuaO(attemptId: number, skill: string): string | null {
   const kn = /^writing[12]$/.test(skill) ? 'writing' : skill;
@@ -238,7 +262,12 @@ function phanCongDaKetThuc(classIds: readonly number[]): Map<string, (DongPc & {
 /** TL-TQ: khoá nhớ — lượt nơi gọi muốn nạp cùng lô lịch + điểm với lượt nợ (`napTruocBang`); một lô thay hai. */
 export const KEM_NO_DIEM = 'no-diem-kem';
 
-export function scoreDebtCells(p: Principal, today: string, branchIds: number[] | null, classIds?: readonly number[]): DebtCell[] {
+/** `kemQuaHan30`: giữ cả ô quá 30 ngày — chỉ Phân tích (vẫn đếm là bài chưa làm, N81 (3)). Hai lối cùng một lần tính. */
+export function scoreDebtCells(p: Principal, today: string, branchIds: number[] | null, classIds?: readonly number[], kemQuaHan30 = false): DebtCell[] {
+  const ds = moiONo(p, today, branchIds, classIds);
+  return kemQuaHan30 ? ds : ds.filter((c) => !c.quaMoc);
+}
+function moiONo(p: Principal, today: string, branchIds: number[] | null, classIds?: readonly number[]): DebtCell[] {
   if (Array.isArray(branchIds) && branchIds.length === 0) return [];
   /* SL1 (V2B-3): một lớp (Điểm theo lớp) — lọc ngay trong câu, không quét cả chi nhánh. */
   if (classIds) return nho(`no-diem-lop:${p.userId}:${today}:${classIds.join(',')}`, () => tinhNoDiem(p, today, branchIds, classIds));
@@ -247,7 +276,7 @@ export function scoreDebtCells(p: Principal, today: string, branchIds: number[] 
 }
 /** N225: ô nợ của các lớp KÈM tuần thi mọi ô — POST đổi người chấm đếm bài của nhóm lớp × môn × tuần (không nhớ: request ghi). */
 export function noDiemKemTuan(p: Principal, today: string, classIds: readonly number[]): DebtCell[] {
-  return tinhNoDiem(p, today, null, classIds, true);
+  return tinhNoDiem(p, today, null, classIds, true).filter((c) => !c.quaMoc);
 }
 /** Lượt còn ô chờ điểm đã tới tuần thi — tập cha của nợ điểm (`tinhNoDiem`). */
 function luotNoDiem(today: string, branchIds: number[] | null, classIds?: readonly number[]): any[] {
@@ -316,7 +345,7 @@ function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, cla
       for (const skill of bo) {
         const v = views.get(skill);
         if (!v || !conPhaiNhap(v) || !oConNoKhiDung(a.hv_archived, v.weekStart, a.hv_quay_lai)) continue;   // NHAP-DIEM-a: một luật
-        out.push({ attemptId: a.id, classId: a.class_id, skill, userId: teacherOf(a.class_id, skill, v.weekStart, a.kind), overdue: v.overdue, han: v.deadline ?? null,
+        out.push({ attemptId: a.id, classId: a.class_id, skill, userId: teacherOf(a.class_id, skill, v.weekStart, a.kind), overdue: v.overdue, han: v.deadline ?? null, ...(baiQuaHan30({ tuan: v.weekStart, han: v.deadline }, today) ? { quaMoc: true as const } : {}),
           ...(kemTuan ? { tuanThi: v.weekStart } : {}) });
       }
     } else {
@@ -326,7 +355,7 @@ function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, cla
         if (!oConNoKhiDung(a.hv_archived, c.weekStart, a.hv_quay_lai)) continue;
         const chamCheo = laChamCheo(a.kind, c.skill);
         out.push({ attemptId: a.id, classId: a.class_id, skill: c.skill, userId: chamCheo ? null : teacherOf(a.class_id, c.skill, c.weekStart, a.kind),
-          overdue: c.overdue, han: c.deadline ?? null, ...(chamCheo ? { chamCheo, tuanThi: c.weekStart } : kemTuan ? { tuanThi: c.weekStart } : {}) });
+          overdue: c.overdue, han: c.deadline ?? null, ...(baiQuaHan30({ tuan: c.weekStart, han: c.deadline }, today) ? { quaMoc: true as const } : {}), ...(chamCheo ? { chamCheo, tuanThi: c.weekStart } : kemTuan ? { tuanThi: c.weekStart } : {}) });
       }
     }
   }

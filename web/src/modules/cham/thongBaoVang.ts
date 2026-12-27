@@ -25,22 +25,22 @@ export function thongBaoVang(
  */
 export function thongBaoSuaDiem(
   toast: { push: (kind: 'ok' | 'error', text: string, opts?: { key?: string; ms?: number; demLui?: boolean; hanhDong?: { nhan: string; onBam: () => void } }) => void },
-  khoa: string, mon: string, tenHv: string | undefined, dao: number, sauKhi: (score: any) => void,
+  khoa: string, mon: string, tenHv: string | undefined, dao: number, sauKhi: (score: any) => void, chamBu = false,
 ) {
   const key = `sua-diem:${khoa}`;
-  toast.push('ok', t('Đã sửa {mon}{ai}', { mon, ai: tenHv ? ` · ${tenHv}` : '' }), nutHoanTacDiem(toast, key, dao, sauKhi));
+  toast.push('ok', (chamBu ? t('Đã lưu {mon}{ai} — chấm bù', { mon, ai: tenHv ? ` · ${tenHv}` : '' }) : t('Đã sửa {mon}{ai}', { mon, ai: tenHv ? ` · ${tenHv}` : '' })), nutHoanTacDiem(toast, key, dao, sauKhi));
 }
 
 /** Nút Hoàn tác của một lần lưu điểm có `dao` (đè điểm · nhập vào phần đã huỷ · Đợt 45: Bỏ vắng ở Mock). */
 export const nutHoanTacDiem = (toast: { push: (kind: 'ok' | 'error', text: string, opts?: { key?: string }) => void }, key: string, dao: number, sauKhi: (score: any) => void) => ({
   key, ms: HOAN_TAC_VANG_MS, demLui: true,
   hanhDong: { nhan: t('Hoàn tác'), onBam: () => void api.post<{ score: any }>('/diem/hoan-tac', { dao }).then(
-    (r) => { ['/attempts', '/tong-quan', '/classes', '/students', '/regular', '/my-work'].forEach(invalidate); sauKhi(r?.score); toast.push('ok', t('Đã hoàn tác'), { key }); },
+    (r) => { ['/attempts', '/tong-quan', '/classes', '/students', '/regular', '/my-work', '/cham/qua-30-ngay'].forEach((p) => invalidate(p)); sauKhi(r?.score); toast.push('ok', t('Đã hoàn tác'), { key }); },
     (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key })) },
 });
 
 /** Việc máy TỰ làm kèm một lần lưu điểm (máy chủ trả `tuDong`). */
-export type TuDongLuuDiem = { boVang?: boolean; boHuy?: boolean; tuan?: string; giuTuan?: string; trungTuan?: string; trungMt?: string };
+export type TuDongLuuDiem = { boVang?: boolean; boHuy?: boolean; /** N484 */ chamBu?: boolean; tuan?: string; giuTuan?: string; trungTuan?: string; trungMt?: string };
 
 /**
  * Rà chặn cứng ⑤ (03/12): nhập điểm có thể kéo theo bỏ vắng / bỏ huỷ / dời bài về tuần này (NHAP-DIEM-a) — trước đây lặng lẽ. Một thông báo ngắn
@@ -53,7 +53,7 @@ export function thongBaoTuDong(
   hoanTac?: { dao: number; sauKhi: (score: any) => void } | null,
 ) {
   if (!td) return;
-  const phan = [td.boVang ? t('bỏ vắng') : null, td.boHuy ? t('bỏ huỷ') : null, td.tuan ? t('dời về {tuan}', { tuan: td.tuan }) : null,
+  const phan = [td.boVang ? t('bỏ vắng') : null, td.boHuy ? t('bỏ huỷ') : null, td.chamBu ? t('chấm bù') : null, td.tuan ? t('dời về {tuan}', { tuan: td.tuan }) : null,
     /* N130 (góp ý GV 03/12): tuần này đã có MT khác → không dời, điểm lưu ở tuần đang xếp — nói rõ, không lặng lẽ. */
     td.giuTuan ? (td.trungTuan ? t('giữ ở {tuan}, {trung} đã có {mt}', { tuan: td.giuTuan, trung: td.trungTuan, mt: td.trungMt ?? 'MT' })
       : t('giữ ở {tuan} — tuần này đã có MT khác', { tuan: td.giuTuan })) : null].filter(Boolean);

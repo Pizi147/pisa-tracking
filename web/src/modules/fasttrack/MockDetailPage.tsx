@@ -140,6 +140,8 @@ type SkillRow = {
   doiTu: string | null;
   /** Hết tuần thi (Chủ nhật) · huỷ vì vắng 2 lần (T3) — ô MT đầu trang cần. */
   weekEnd: string | null; huyVang?: boolean;
+  /** N484: quá 30 ngày chưa chấm. */
+  huyQuaHan?: boolean;
 };
 
 /** Một đợt của học viên trong `GET /attempts?studentId=` — đủ để dựng nhãn và đường dẫn của bộ chọn đợt (R15). */
@@ -250,7 +252,7 @@ export default function MockDetailPage() {
    */
   /* PR-MTGON: mọi kỹ năng FT đã huỷ / bỏ khỏi đợt → "Dời lịch thi cả đợt" không còn gì để dời; hiện "Đưa lại cả 4 kỹ năng". */
   const kn4 = d.skillSchedule.filter((r) => (KY_NANG_KE_HOACH as readonly string[]).includes(r.skill));
-  const huyHet = kn4.length > 0 && kn4.every((r) => !r.required || r.sitStatus === 'cancelled');
+  const huyHet = kn4.length > 0 && kn4.every((r) => !r.required || (r.sitStatus === 'cancelled' && !r.huyQuaHan));
   /* MT-HUY-XONG (chủ SP 05/11 "hủy là hủy thôi"): đợt huỷ hết chưa có điểm = đợt đã kết thúc — Overall ghi gọn, không "Số liệu không hợp lệ". */
   const dotHuyHet = huyHet && d.result.scoredRequired === 0;
   const huyDoVang = kn4.some((r) => r.huyVang || r.sitStatus === 'absent');
@@ -661,7 +663,7 @@ function knHop(d: Detail): KnO {
     const coDiem = o.some((c) => c.band !== null || c.rawScore !== null);
     kn[r.skill as KyNangKH] = {
       ...oKyNangTuLich(r, khongDuThiTuO(d.cells, r.skill)),
-      khoa: r.sitStatus === 'cancelled' ? 'đã huỷ' : coDiem ? 'đã có điểm' : r.sitStatus === 'sat' ? 'đã làm bài' : null,
+      khoa: r.sitStatus === 'cancelled' && !r.huyQuaHan ? 'đã huỷ' : coDiem ? 'đã có điểm' : r.sitStatus === 'sat' ? 'đã làm bài' : null,
       ...(bands.length ? { diem: bands.map((b) => fmtBand(b)).join(' / ') } : {}),
       vangRa: o.find((c) => c.vangRa)?.vangRa,
     };
@@ -771,11 +773,11 @@ function thaoTacDong(d: Detail, k: string, homNay: string) {
     /* OV-11a: "Không dự thi" chưa có điểm → nút chính "Nhập điểm" (không "Sửa điểm"). */
     const hasValue = c.rawScore !== null || c.band !== null || c.criteria.some((v) => v !== null) || (!!c.noShow && !khongDuThiO(c));
     const tt = trangThaiTT({
-      batBuoc: r.required, tuanBatDau: r.weekStart, coDiem: coDiemO(c), sit: r.sitStatus, choDuyet: !!r.pendingMove, lichSu: d.lichSu, homNay, huyVang: !!r.huyVang,
+      batBuoc: r.required, tuanBatDau: r.weekStart, coDiem: coDiemO(c), sit: r.sitStatus, choDuyet: !!r.pendingMove, lichSu: d.lichSu, homNay, huyVang: !!r.huyVang, huyQuaHan: !!r.huyQuaHan,
     });
     const tat = cancelled ? { chinh: null, menu: [] as ThaoTac[] }
       : thaoTacKyNang(tt, { nhapDiem: c.canEdit, quanLy: d.viewer.canPlanWeek, gvcn: d.viewer.laGvcn, laFt: true, dotHoanTat: !!c.khoa, quaTuan: tuanDaQua(r.weekStart, homNay),
-          huy: d.viewer.kyNangKhoiPhuc.includes(r.skill), han: d.viewer.canOverrideDeadline, diemHuy: !!c.diemHuy, diem: d.viewer.diem });
+          huy: d.viewer.kyNangKhoiPhuc.includes(r.skill), han: d.viewer.canOverrideDeadline, diemHuy: !!c.diemHuy, diem: d.viewer.diem, chuaCham: !!r.huyQuaHan });
     /* Môn em không học (môn đăng ký) — không có "Khôi phục" (đổi ở Sửa thông tin). */
     const chinh0 = c.khongHoc && tat.chinh === 'khoi-phuc-kn' ? null : ownsSchedule || laDiem(tat.chinh) ? tat.chinh : null;
     /* Nhập/Sửa điểm chỉ khi ô thật sự mở (không bị dấu "-" khoá, không vắng/huỷ). */
@@ -888,6 +890,7 @@ function BangKetQuaLuot({ d, homNay, chiDoc, moKn, onMoKn, moO, onMoO, save, onD
     const khongDuThi = khongDuThiO(c0);
     const huy = prog === 'cancelled';
     const nhanTT = khongDuThi ? t('Đã huỷ')
+      : huy && r.huyQuaHan ? t('chưa chấm')
       : huy && r.huyVang ? t('{progressLabel} · vắng {x} lần', { progressLabel: progressLabel('cancelled'), x: r.absenceMoveCount + 1 })
       : r.sitStatus === 'absent' && !r.pendingMove && !huy ? t('Vắng lần {x} · chưa dời', { x: r.absenceMoveCount + 1 })
       : progressLabel(prog);

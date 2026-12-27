@@ -4729,6 +4729,17 @@ button.td-h:hover { background: var(--accent-soft); }
 .hsl-thieu a { color: var(--accent); }
 .dai-cs > .hsl-thieu { flex: 1 0 100%; margin-top: 6px; padding: 8px 0 4px; border-top: 1px solid var(--line); }
 .td-du-nut { display: block; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-top: 1px solid var(--line); background: none; font-size: 14px; font-weight: 600; text-align: left; color: var(--accent); cursor: pointer; }
+.td-du-hang { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.td-du-hang > .td-du-nut { width: auto; padding: 0; border: 0; }
+.qh30 { width: 100%; margin-top: 8px; table-layout: fixed; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.qh30 th { height: 36px; padding: 0 6px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; text-align: left; color: var(--text-dim); }
+.qh30 td { height: 44px; padding: 6px; border-bottom: 1px solid var(--line); }
+.qh30 .phu { color: var(--text-dim); }
+/* Khung v75: ô chấm được có viền, ô chỉ xem là chữ trơn. */
+.qh30 .phai > button { min-height: 28px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; }
+.qh30 .phai > button:hover { border-color: var(--accent-strong); }
+.qh30 .phai { text-align: right; white-space: nowrap; }
+.qh30 tr:has(+ .lap) > td, .qh30 tbody > tr:last-child > td { border-bottom-color: transparent; }
 .td-du-nut:hover { background: var(--accent-soft); }
 /* Đợt 41c: cột Công việc bên trái Hồ sơ Lớp (khung v75 `b-3-lop.css`): mỗi việc hai dòng, hạn thẳng một cột; thu còn dải 48 px. */
 .lcv-hai { display: flex; align-items: flex-start; gap: 16px; }

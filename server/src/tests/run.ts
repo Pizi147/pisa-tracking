@@ -10776,6 +10776,9 @@ await runPrDot53cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 41c (N226 ④, N409): khối Công việc ở Hồ sơ HV và Hồ sơ Lớp, ai thấy việc của ai. */
 const { runPrDot41cTests } = bocTep('prDot41c', await import('./prDot41c.tests.ts'));
 await runPrDot41cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 41a (N480 ⑥, N484): bài test quá 30 ngày chưa có điểm. */
+const { runPrDot41aTests } = bocTep('prDot41a', await import('./prDot41a.tests.ts'));
+await runPrDot41aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 40a-2 (N495 ⑬): ô nhập điểm lớp thường, chân hộp chấm Fast Track. */
 const { runPrDot40a2Tests } = bocTep('prDot40a2', await import('./prDot40a2.tests.ts'));
 await runPrDot40a2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);

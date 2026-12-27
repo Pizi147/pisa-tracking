@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import {
+import { daHuyThat,
   PERMISSIONS, ROUTE_KHAC, ROUTE_NAME, chuTargetKck, kindCuaDot, XUAT_TOI_DA_BYTE, XUAT_TOI_DA_LUOT, soTenVi, chuNhomNguyenNhan, docNhomNguyenNhan, tenGvCham, bangBoLoc, bangFT, bangThuong, goiYCuoiKhoa, hangLuot, laBaiDat, laMonRieng, dongXemTruoc, dongXemTruocThuong, moTaBoLoc, nhanDot, phanTram,
   soSanhLop, tenMon, tenSheetThuong, tenTepXuatMt, trangThaiLuotXuat, ketQuaLuot,
   type BoLocXuatMt, type Cell, type DongFT, type DongThuong, boMonTheoLuot, daGhiLuot, tenRoute
@@ -120,7 +120,7 @@ function dongFT(a: any, b: AttemptBundle): { d: DongFT; du: boolean } {
     target: kck ? chuTargetKck(a.target_at_attempt ?? null, true) : a.target_at_attempt ?? null, kyVong: r.expectation, sos: kck ? null : r.sosLevel,
     trangThai: trangThaiLuotXuat({
       coDiem: r.scoredRequired, yeuCau: r.required.length, du: r.complete, lichSu: !!a.lich_su,
-      huyPhan: skillRows.some((x) => x.required && x.sit_status === 'cancelled'), tamThoi: r.provisional, kck,
+      huyPhan: skillRows.some((x) => x.required && daHuyThat(x)), tamThoi: r.provisional, kck,
     }),
     w1: bandCua(scores, 'writing1'), w2: bandCua(scores, 'writing2'),
     tieuChi: { writing1: tieuChiCua(scores, 'writing1'), writing2: tieuChiCua(scores, 'writing2'), speaking: tieuChiCua(scores, 'speaking') },
@@ -153,7 +153,7 @@ function dongThuong(a: any, b: AttemptBundle, prog: { code: string; skills: stri
     // T58: lớp thường không có SOS — `tamThoi: false`, không "SOS tạm thời" trong trạng thái.
     trangThai: trangThaiLuotXuat({
       coDiem: r.scored, yeuCau: r.required, du: r.complete, lichSu: !!a.lich_su,
-      huyPhan: skillRows.some((x) => x.required && x.sit_status === 'cancelled'), tamThoi: false, kck: false,
+      huyPhan: skillRows.some((x) => x.required && daHuyThat(x)), tamThoi: false, kck: false,
     }),
     nguoiNhap: nguoiNhapCua(scores),
   };

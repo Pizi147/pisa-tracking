@@ -30,7 +30,7 @@ import {
   HIEN_PH, khoaLichThi, oWDauVao, tenMt0DauVao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
+import { NutDiemMt, OChuaChamMt } from '../fasttrack/NutDiemMt.tsx';
 import { TenEm, NgaySinh, bamHang } from './TenEm.tsx';
 import { NhomHvCu, type HvCu } from './HvCu.tsx';
 
@@ -43,7 +43,10 @@ type Hang = RosterRow & { lichThi?: LichThi; standing?: KetQuaVao | null; next?:
 type Moc = RosterRow['history'][number] & { writing?: number | null; expectation?: number | null; khongHoc?: string[]; khongDuBoMon?: boolean; status?: string;
   /** N314: kỹ năng phải học bị huỷ (mã lý do) · đang vắng. */ huyKn?: Record<string, number>; vangKn?: string[] };
 /** N314: ô không điểm của kỹ năng bị huỷ / đang vắng → chip "Đã huỷ" / "Vắng" như hồ sơ HV; null = để ô "–" như cũ. */
-const oHuyVang = (h: Moc, s: string) => (h.status !== 'cancelled' && (maHuyKn(h.huyKn, s) !== undefined || dangVangKn(h.vangKn, s))
+const oHuyVang = (h: Moc, s: string) => (h.status !== 'cancelled' && maHuyKn(h.huyKn, s) === 3 && (h.kind === 'mock' || h.kind === 'mt0')
+  /* N484: "chưa chấm" bấm chấm ngay; cột Writing gộp mở task còn thiếu. */
+  ? <OChuaChamMt attemptId={h.id} skill={s !== 'writing' ? s : h.bands?.writing1 == null ? 'writing1' : 'writing2'} nhan={`${h.kind === 'mt0' ? tenMt0DauVao() : dich(h.label)} · ${s === 'writing' ? 'Writing' : NHAN_KN[KN.find((k) => BAND[k] === s)!]}`} />
+  : h.status !== 'cancelled' && (maHuyKn(h.huyKn, s) !== undefined || dangVangKn(h.vangKn, s))
   ? <OKhongDiem huyKn={h.huyKn} vangKn={h.vangKn} k={s} /> : null);
 type Loc = 'tat-ca' | 'sos' | 'thieu';
 type KyO = 'l' | 'r' | 'w' | 'w1' | 'w2' | 's' | 'ovr';

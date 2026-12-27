@@ -51,6 +51,8 @@ export type Cell = {
   weekStart?: string | null;
   weekRange?: string | null;
   sitStatus?: string;
+  /** N484: quá 30 ngày chưa chấm — ô ghi "chưa chấm", không phải "Đã huỷ". */
+  huyQuaHan?: boolean;
   /**
    * DẤU '-' "KHÔNG CÓ BÀI" (rule book §17.1). `null` = không có dấu nào còn hiệu lực. `text` là câu đã dựng sẵn
    * ở máy chủ: "Không có bài · Có thể sửa đến hết Chủ nhật 20/09", "Không dự thi · Tuần W3 SEP 2026", …
@@ -213,8 +215,8 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
       /* W1: điểm thường → gộp vô hiệu 1,5 s (mỗi ô từng kéo cả lưới lớp + /my-work tải lại); "-" / bỏ vắng / khôi phục đổi lịch → ngay.
          PR-S6F-a: /my-work có trong danh sách — badge quá hạn của GV vẫn tải lại sau khi nhập điểm. */
       /* Đợt 20b (N387, D20B-8): sửa đè điểm không hệ quả (`dao`) không đổi việc nào → khỏi gọi lại /my-work. */
-      const ds = ['/attempts', '/tong-quan', ...duongLopLuu(hangLuoi), '/students', ...(r?.dao && !r.tuDong ? [] : ['/my-work'])];
-      if (patch.noShow !== undefined || patch.khoiPhuc || r?.goVang) ds.forEach(invalidate); else invalidateGop(...ds);
+      const ds = ['/attempts', '/tong-quan', ...duongLopLuu(hangLuoi), '/students', ...(r?.dao && !r.tuDong ? [] : ['/my-work']), ...(r?.tuDong?.chamBu ? ['/cham/qua-30-ngay'] : [])];
+      if (patch.noShow !== undefined || patch.khoiPhuc || r?.goVang) ds.forEach((p) => invalidate(p)); else invalidateGop(...ds);
       /* K4: gõ "-" và nút "Vắng" (điện thoại) cùng đi qua đây — một thông báo ngắn; LUAT-34: kèm "Hoàn tác" 10 giây (= gỡ "-"). */
       /* G1-06: "-" ở một task Writing là vắng cả buổi (W1 + W2 cùng dời) — toast nói đúng điều đã xảy ra. */
       const caBuoi = skill === 'writing1' || skill === 'writing2';
@@ -366,7 +368,7 @@ export const laTuChoi = (e: any) => typeof e?.status === 'number' && e.status >=
 export function DeadlinePill({ cell, mo }: { cell: Cell; mo?: boolean }) {
   const { homNay } = useNgayNghiepVu();
   if (!cell.required) return <Info pending>{t('Ngoài phạm vi')}</Info>;
-  if (cell.progress === 'cancelled') return <Info pending>{t('Đã huỷ')}</Info>;
+  if (cell.progress === 'cancelled') return <Info pending>{cell.huyQuaHan ? t('chưa chấm') : t('Đã huỷ')}</Info>;
   /* MT lịch sử (T34): không hạn, không "Quá hạn" — chỉ là nhập bù. */
   if (cell.progress === 'lich_su') return <Info pending>{t('Nhập bù, không tính hạn')}</Info>;
   /*

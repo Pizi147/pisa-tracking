@@ -14,7 +14,7 @@ import { demoToday } from '../demoConfig.ts';
 import { classScopeSql, defaultWorkScope, requireXemLuotCham, scopeXemLuotCham, type Principal } from '../permissions.ts';
 import { docNoDiemLop, scoreDebtCells } from '../worklist/scoreDebt.ts';
 import {
-  O_FT_XONG_SQL, docMaLuot, laBaiDat, luotMacDinh, mondayOfDate, nhanMaLuot, soSanhLop, vietMaLuot, type AssessedSkill, type MaLuot, type TomTatLuot,
+  DA_HUY_THAT_SQL, O_FT_XONG_SQL, docMaLuot, laBaiDat, luotMacDinh, mondayOfDate, nhanMaLuot, soSanhLop, vietMaLuot, type AssessedSkill, type MaLuot, type TomTatLuot,
 } from '../../../shared/domain/index.ts';
 import { oNhapHoc } from '../fasttrack/scoring.ts';
 import { cheDoCua, isRatioClass, tenBaiLop, type CheDo } from '../normal/regular.ts';
@@ -91,13 +91,14 @@ export function tomTatLop(classIds: number[], today: string, quaHan?: ReadonlyMa
          FROM assessment_scores sc
          JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE a.id IN (SELECT value FROM json_each(?1)) AND a.status != 'cancelled'`, json)) diem.set(`${sc.attempt_id}|${sc.skill}`, sc);
     for (const k of docNho(
-      `SELECT k.attempt_id, k.skill, k.planned_period_id, k.bo_task, rp.week_start FROM attempt_skills k
+      `SELECT k.attempt_id, k.skill, k.planned_period_id, k.bo_task, k.sit_status, rp.week_start FROM attempt_skills k
          JOIN assessment_attempts a ON a.id = k.attempt_id
          LEFT JOIN report_periods rp ON rp.id = k.planned_period_id
-        WHERE a.id IN (SELECT value FROM json_each(?1)) AND a.status != 'cancelled' AND k.required = 1 AND k.sit_status != 'cancelled'`, json)) {
+        WHERE a.id IN (SELECT value FROM json_each(?1)) AND a.status != 'cancelled' AND k.required = 1 AND NOT ${DA_HUY_THAT_SQL('k')}`, json)) {
       for (const l of cuaLo.get(k.attempt_id) ?? []) {
         /* OV-11e (T19): ô chưa tới tuần thi / chưa xếp tuần không là ô TRỐNG — nhưng vẫn là chưa đủ điểm (`thieu`). */
-        const daToi = !!k.week_start && String(k.week_start).slice(0, 10) <= thuHai;
+        /* N484: ô "chưa chấm" (quá 30 ngày) cũng vậy: không còn là việc, nhưng lượt chưa đủ điểm. */
+        const daToi = k.sit_status !== 'cancelled' && !!k.week_start && String(k.week_start).slice(0, 10) <= thuHai;
         for (const nhap of l.ft ? oNhapHoc(k.skill as AssessedSkill, k.bo_task) : [k.skill as string]) {   // P8: task Writing không học không là ô trống
           const sc = diem.get(`${k.attempt_id}|${nhap}`);
           const coDiem = sc && (sc.band !== null || sc.raw_score !== null

@@ -19,7 +19,7 @@ export async function runPrN314Tests(t: YThucTestKit) {
   check('N314-1 · chuBiHuy gộp theo lý do; nhanDocTheSos nêu kỹ năng huỷ', () => {
     const huy = [{ kn: 'L', ma: 2 }, { kn: 'R', ma: 1 }, { kn: 'W', ma: 1 }];
     assert(d.chuBiHuy(huy) === 'L (huỷ tay) · R, W (vắng 2 lần)', d.chuBiHuy(huy));
-    assert(d.chuBiHuy([{ kn: 'S', ma: 3 }]) === 'S (quá hạn chấm)', 'quá hạn');
+    assert(d.chuBiHuy([{ kn: 'S', ma: 3 }]) === '', 'N484: quá 30 ngày chưa chấm không phải bị huỷ');
     assert(d.chuBiHuy([{ kn: 'S', ma: 0 }]) === 'S (Head từ chối dời)', 'mã cũ');
     assert(d.lyDoHuyTuMa(2) === 'huỷ tay', 'chip huỷ tay rê thấy lý do');   // bấm thử 21/12
     const the = { luot: 'MT5', ovr: null, moc: 6.5, truot: ['S'], tam: false, huy };

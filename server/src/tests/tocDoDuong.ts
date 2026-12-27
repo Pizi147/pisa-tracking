@@ -570,6 +570,8 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Lịch Test · Thiếu điểm', vai: ['QL', 'QT', 'GVCN'], url: '/cham/thieu-diem' },
   { trang: 'Hồ sơ lớp FT · Thiếu điểm', vai: ['QL', 'GVCN'], url: '/cham/thieu-diem?classId={lopFT}' },
   { trang: 'Lịch Test', vai: ['QL', 'GVCN'], url: '/cham/lich-test/qua-han' },
+  /* 41a: bài quá 30 ngày — panel (Test, Lưu trữ › Công việc). */
+  { trang: 'Lưu trữ · Bài quá 30 ngày', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/cham/qua-30-ngay?rows=1' },
   /* TD-CHAM (17/11): web gửi khung đang xem (chờ Lịch Test về) — khung FT chỉ nạp nợ điểm lớp FT. */
   { trang: 'Lịch Test', vai: ['QL', 'GVCN'], url: '/cham/lich-test/qua-han?khung=ft' },
   { trang: 'Quản trị', vai: ['QT'], url: '/admin/mo-sua-lich-test' },
@@ -644,6 +646,7 @@ export const DUONG_DO: MucDo[] = [
  * số "đo …" trong chú thích từng dòng dưới đây là số đo CŨ, trước TD2-d.
  */
 export const TRAN: Record<string, number> = {
+  'QL /cham/qua-30-ngay?rows=1': 6, 'QT /cham/qua-30-ngay?rows=1': 6, 'GVCN /cham/qua-30-ngay?rows=1': 6, 'GVBM /cham/qua-30-ngay?rows=1': 6,   // Đợt 41a: đo 5 · 6 · 5 · 5; phiếu chốt tối đa 6, không theo số dòng
   'QL /cham/thieu-diem': 21, 'QT /cham/thieu-diem': 22, 'GVCN /cham/thieu-diem': 21, 'QL /cham/thieu-diem?classId={lopFT}': 21, 'GVCN /cham/thieu-diem?classId={lopFT}': 21,   // Đợt 40a-1: đo 11 (Quản trị 12) → max(đo + 10, ⌈đo × 1,3⌉)
   /* 41c "Đã xong" ở cột Công việc của lớp (chỉ khi tắt "Chưa làm"): đo QL 31 · GVCN 33 · GVBM 29 · CX 32. */
   'QL /classes/{lopFT}/viec-da-xong': 41, 'GVCN /classes/{lopFT}/viec-da-xong': 43, 'GVBM /classes/{lopFT}/viec-da-xong': 39, 'CX /classes/{lopFT}/viec-da-xong': 42,

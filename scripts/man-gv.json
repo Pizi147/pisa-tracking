@@ -25,6 +25,7 @@
  "web/src/modules/cham/MotKyNang.tsx",
  "web/src/modules/cham/NganLichSuBai.tsx",
  "web/src/modules/cham/PanelNhapDiemLop.tsx",
+ "web/src/modules/cham/PanelQuaHan30.tsx",
  "web/src/modules/cham/huyDiem.ts",
  "web/src/modules/cham/moLuoiDiemLop.ts",
  "web/src/modules/cham/phienCham.ts",

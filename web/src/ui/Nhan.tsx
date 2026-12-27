@@ -99,15 +99,27 @@ export function ChipDaHuy({ ly, onMo }: { ly?: string | null;
   }
   return <span title={chu} aria-label={chu} className={lop}>{t('Đã huỷ')}</span>;
 }
+/**
+ * N484, N501: ô quá 30 ngày CHƯA CHẤM — chữ mờ đúng chỗ một ô điểm, không khung, không nền, không vàng. `onMo`: bấm / Tab vào để nhập. Không phải "Đã huỷ":
+ * bài vẫn còn thiếu điểm.
+ */
+export const LOP_CHUA_CHAM = 'whitespace-nowrap text-[13px] font-normal text-dim';
+export function OChuaCham({ onMo }: { onMo?: () => void }) {
+  if (!onMo) return <span className={LOP_CHUA_CHAM}>{t('chưa chấm')}</span>;
+  return <button type="button" aria-label={`${t('chưa chấm')} — ${t('bấm để nhập điểm')}`} onClick={onMo} onFocus={onMo}
+    className={`${LOP_CHUA_CHAM} min-h-8 cursor-text appearance-none rounded border-0 bg-transparent px-1.5 hover:text-[color:var(--text)] max-sm:min-h-[44px]`}>{t('chưa chấm')}</button>;
+}
+/** Kỹ năng không điểm vì đã huỷ (mã lý do), hoặc mã 3 = chưa chấm. */
+export const OHuyTheoMa = ({ ma }: { ma: number }) => (ma === 3 ? <OChuaCham /> : <ChipDaHuy ly={lyDoHuyTuMa(ma)} />);
 /** N314: mã lý do huỷ của kỹ năng `k` — dòng kỹ năng ghi `writing`, cột bảng có thể là `writing1` / `writing2`. */
 export const maHuyKn = (huyKn: Readonly<Record<string, number>> | null | undefined, k: string): number | undefined =>
   huyKn?.[k] ?? (k.startsWith('writing') ? huyKn?.writing : undefined);
 export const dangVangKn = (vangKn: readonly string[] | null | undefined, k: string): boolean =>
   !!vangKn?.some((x) => x === k || (x === 'writing' && k.startsWith('writing')));
-/** N314 (chủ SP 21/12): ô kỹ năng KHÔNG điểm của bảng điểm MT — bị huỷ → chip "Đã huỷ" (rê thấy lý do) · đang vắng → "Vắng" · còn lại "–" (chưa có điểm). */
+/** N314 (chủ SP 21/12): ô kỹ năng KHÔNG điểm của bảng điểm MT — bị huỷ → chip "Đã huỷ" (rê thấy lý do) · quá 30 ngày → "chưa chấm" · đang vắng → "Vắng" · còn lại "–" (chưa có điểm). */
 export function OKhongDiem({ huyKn, vangKn, k }: { huyKn?: Readonly<Record<string, number>> | null; vangKn?: readonly string[] | null; k: string }) {
   const ma = maHuyKn(huyKn, k);
-  if (ma !== undefined) return <ChipDaHuy ly={lyDoHuyTuMa(ma)} />;
+  if (ma !== undefined) return <OHuyTheoMa ma={ma} />;
   return dangVangKn(vangKn, k) ? <span className="text-dim">{t('Vắng')}</span> : <>{fmtBand(null)}</>;
 }
 /** Khung chip SOS (cùng họ góc 4 px với kết quả — C23). */

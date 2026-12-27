@@ -14,6 +14,7 @@ import { ASSESSED_SKILLS, type AssessedSkill } from './skills.ts';
 import { goiYKyVong } from './cuoiKhoa.ts';
 import { t } from '../i18n/index.ts';
 import { fmtBand } from './display.ts';
+import { daHuyThat } from './fasttrack.ts';
 
 /** Chương trình có MT0 (không Pre FOU). */
 export const MT0_CHUONG_TRINH: readonly ProgrammeCode[] = ['FOU', 'BE', 'ELE'];
@@ -119,9 +120,9 @@ export function kyNangSosMt0(bands: Partial<Record<AssessedSkill, number | null>
   });
 }
 
-/** Kỹ năng Đã huỷ của một lượt (`sit_status = 'cancelled'`) — dòng `attempt_skills` đã nạp hoặc chuỗi `GROUP_CONCAT(skill)`. */
-export const kyNangHuy = (x: readonly { skill: string; sit_status?: string | null }[] | string | null | undefined): string[] =>
-  typeof x === 'string' ? x.split(',') : (x ?? []).filter((r) => r.sit_status === 'cancelled').map((r) => r.skill);
+/** Kỹ năng Đã huỷ của một lượt (`daHuyThat`) — dòng `attempt_skills` đã nạp hoặc chuỗi `GROUP_CONCAT(skill)`. */
+export const kyNangHuy = (x: readonly { skill: string; sit_status?: string | null; huy_vang?: number | null }[] | string | null | undefined): string[] =>
+  typeof x === 'string' ? x.split(',') : (x ?? []).filter(daHuyThat).map((r) => r.skill);
 
 export type TrangThaiMt0 = 'cho' | 'dung' | 'khong_dung' | 'huy';
 

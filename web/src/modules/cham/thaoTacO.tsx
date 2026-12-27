@@ -23,9 +23,9 @@ export function useThaoTacO(data: FtSheet, onReload: () => void) {
 
   const cua = (row: FtSheet['rows'][number], c: Cell): HopProps['thaoTac'] => {
     if (!homNay) return undefined;
-    const tt = trangThaiTT({ batBuoc: c.required, tuanBatDau: c.weekStart ?? null, coDiem: coDiemChinhThuc(c), sit: c.sitStatus ?? null, choDuyet: false, lichSu: !!row.lichSu, homNay });
+    const tt = trangThaiTT({ batBuoc: c.required, tuanBatDau: c.weekStart ?? null, coDiem: coDiemChinhThuc(c), sit: c.sitStatus ?? null, choDuyet: false, lichSu: !!row.lichSu, homNay, huyQuaHan: c.huyQuaHan });
     const tat = thaoTacKyNang(tt, { nhapDiem: c.canEdit, quanLy: !!q?.canPlan, gvcn: !!q?.laGvcn, laFt: true, dotHoanTat: !!c.khoa, quaTuan: tuanDaQua(c.weekStart, homNay),
-      diemHuy: !!c.diemHuy, diem: q?.diem ?? true });
+      diemHuy: !!c.diemHuy, diem: q?.diem ?? true, chuaCham: c.huyQuaHan });
     const ds = [tat.chinh, ...tat.menu];   // ô vắng: "Dời lịch" là nút chính của bảng thao tác
     return {
       doiLich: ds.includes('doi-lich') ? () => setMo({ tt: 'doi-lich', aid: row.attemptId, ten: row.studentName, c }) : undefined,

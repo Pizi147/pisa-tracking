@@ -32,7 +32,7 @@ export type OMtVao = {
   goc?: string | null;
 };
 
-type Loai = 'xong' | 'khong-yeu-cau' | 'khong-du-thi' | 'da-huy' | 'vang' | 'het-tuan' | 'tuan-nay' | 'co-lich' | 'chua-lich';
+type Loai = 'xong' | 'khong-yeu-cau' | 'khong-du-thi' | 'da-huy' | 'vang' | 'het-tuan' | 'chua-cham' | 'tuan-nay' | 'co-lich' | 'chua-lich';
 
 const ngayCua = (s: string) => s.slice(0, 10);
 
@@ -42,6 +42,7 @@ function loaiKn(o: OKyNang, homNay: string): Loai {
   /* Không dự thi ("-" sau tuần thi / MT cũ): ô MT tính như xong (PR-MTb I2); chip kỹ năng vẫn ghi "không dự thi" (OV-11a CA3-5). */
   if (o.khongDuThi) return 'khong-du-thi';
   if (o.trangThai === 'xong') return 'xong';
+  if (o.huyQuaHan && o.trangThai === 'da-huy') return 'chua-cham';   // N484: quá 30 ngày chưa chấm — còn thiếu điểm
   if (o.huyVang || o.trangThai === 'da-huy') return 'da-huy';
   if (o.choDuyet || o.trangThai === 'vang' || o.trangThai === 'cho-duyet') return 'vang';
   if (!o.tuan) return 'chua-lich';
@@ -56,7 +57,7 @@ function dongKn(ct: string | null | undefined, k: KyNangKH, o: OKyNang, loai: Lo
   const tt: Record<Loai, string | null> = {
     xong: 'xong', 'khong-yeu-cau': t('không yêu cầu'), 'khong-du-thi': t('đã huỷ · không thi'), 'tuan-nay': t('tuần này'), 'co-lich': null, 'chua-lich': null,
     'da-huy': `${o.huyVang ? t('huỷ (vắng 2 lần)') : t('đã huỷ')}${o.choDuyet ? t(' · chờ Head duyệt') : ''}`,   // đề nghị dời đang chờ (I1)
-    vang: o.choDuyet ? t('chờ Head duyệt') : t('vắng'),
+    vang: o.choDuyet ? t('chờ Head duyệt') : t('vắng'), 'chua-cham': t('chưa chấm'),
     // Hạn chấm là hạn cụ thể → được hiện ngày (luật thời gian trên màn); null (MT cũ, không hạn) thì không ghi.
     'het-tuan': `${troCham(o, homNay) ? t('trễ chấm') : t('chờ chấm')}${o.hanCham ? t(' · hạn {ngay}', { ngay: ngay(o.hanCham, homNay) }) : ''}`,
   };
@@ -131,6 +132,8 @@ export function oMt(v: OMtVao, homNay: string, ct?: string | null): OMtRa {
   if (huy.length) return ra('con-viec', tuanSom(huy), viec(t('huỷ'), huy), title);
   const cho = cua('het-tuan');
   if (cho.length) return ra(v.cu ? 'cho-cham-cu' : 'cho-cham', tuanSom(cho), viec(t('chờ'), cho), title);
+  const chua = cua('chua-cham');
+  if (chua.length) return ra('cho-cham-cu', tuanSom(chua), viec(t('chưa chấm'), chua), title);
   if (cua('tuan-nay').length) return ra('dang-thi', tuanSom(cua('tuan-nay')), null, title);
   const som = cua('co-lich').map((x) => ngayCua(x.o.tuan!)).sort()[0];
   if (som) return ra('co-lich', tuanLich(som, homNay), null, title);
@@ -169,6 +172,7 @@ export function nhomKyNang(kn: OMtVao['kn'], homNay: string, ct?: string | null,
     const tre = x.loai === 'het-tuan' && troCham(x.o, homNay);
     const [kieu, viec]: [KieuOMt, string | null] = x.loai === 'xong' ? ['xong', null]
       : tre ? ['tre-cham', t('trễ')] : x.loai === 'het-tuan' ? [cu ? 'cho-cham-cu' : 'cho-cham', t('chờ')]
+      : x.loai === 'chua-cham' ? ['cho-cham-cu', t('chưa chấm')]
       : x.loai === 'vang' ? ['con-viec', t('vắng')] : x.loai === 'da-huy' ? ['con-viec', [t('huỷ'), lyDoHuy(x.o)].filter(Boolean).join(' · ')]
       : x.loai === 'tuan-nay' ? ['dang-thi', null] : x.loai === 'co-lich' ? ['co-lich', null]
       : x.loai === 'khong-du-thi' ? ['chua-lich', t('đã huỷ')] : ['chua-lich', null];   // N342: MT cũ "-" gọi là Đã huỷ, kiểu ô vẫn `chua-lich` (không thành việc còn nợ)
@@ -190,7 +194,7 @@ export function chipDongKyNang(o: OKyNang, homNay: string, ct?: string | null, c
   switch (r.kieu) {
     case 'tre-cham': return { chu: t('trễ chấm'), tone: 'bad' };
     case 'cho-cham': return { chu: t('chờ chấm'), tone: 'muted' };
-    case 'cho-cham-cu': return { chu: t('chờ chấm'), tone: 'muted' };   // MT cũ chưa điểm (C2; OV-15a: xám, bỏ tím)
+    case 'cho-cham-cu': return { chu: o.huyQuaHan ? t('chưa chấm') : t('chờ chấm'), tone: 'muted' };   // MT cũ chưa điểm (C2; OV-15a: xám, bỏ tím)
     case 'con-viec': return { chu: o.huyVang || o.trangThai === 'da-huy' ? [t('huỷ'), lyDoHuy(o)].filter(Boolean).join(' · ') : t('vắng'), tone: 'soon' };
     case 'chua-lich': return { chu: t('chưa xếp'), tone: 'muted' };
     default: return null;
@@ -317,6 +321,7 @@ export function oGon(kn: OMtVao['kn'], homNay: string, ct?: string | null): OGon
       : !w ? { chu: t('chưa xếp'), loai: 'chua' }
       : !con.length || mon.some((m) => m.loai === 'tre') ? null
       : con.some((x) => x.loai === 'het-tuan') ? { chu: t('chờ chấm'), loai: 'cho' }
+      : con.some((x) => x.loai === 'chua-cham') ? { chu: t('chưa chấm'), loai: 'cho' }
       : con.some((x) => x.loai === 'tuan-nay') ? { chu: t('tuần này'), loai: 'nay' }
       : { chu: t('đã xếp'), loai: 'xep' };
     return { tuan: w ? ma(w) : null, tuanDu: w ? tuanNamChu(w) : null, mon, tt, ...(w && !keHoach.has(w) ? { bu: true } : {}) };

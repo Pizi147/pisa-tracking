@@ -1,6 +1,6 @@
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
-import { mocThuong, tutorHvMacDinh, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, tenTin, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet, hanChuNhat } from '../../../shared/domain/index.ts';
+import { DA_HUY_THAT_SQL, mocThuong, tutorHvMacDinh, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, tenTin, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet, hanChuNhat } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { closeCasesBySystem } from '../cases/systemClose.ts';
@@ -84,7 +84,7 @@ export function mt0TheoLop(ds: readonly { sid: number; lop: number; ct: string |
   /* KY-VONG-MT0: kỹ năng Đã huỷ đọc kèm (câu con, 0 câu thêm) — `goiYKyVong` không lấy band của chúng, không Overall. */
   theoLo([...nguonCua.keys()], (lo, ph) => {
     for (const a of docNho(`SELECT a.id, a.student_id, a.class_id,
-        (SELECT GROUP_CONCAT(k.skill) FROM attempt_skills k WHERE k.attempt_id = a.id AND k.sit_status = 'cancelled') AS huy
+        (SELECT GROUP_CONCAT(k.skill) FROM attempt_skills k WHERE k.attempt_id = a.id AND ${DA_HUY_THAT_SQL('k')}) AS huy
         FROM assessment_attempts a WHERE a.kind = 'mt0' AND a.status != 'cancelled' AND a.student_id IN (${ph}) ORDER BY a.id`, ...lo)) if (nguonCua.get(a.student_id)?.lop === a.class_id) { mt0Cua.set(a.student_id, a.id); huyCua.set(a.id, kyNangHuy(a.huy)); }
   });
   const diem = new Map<number, Record<string, number | null>>();

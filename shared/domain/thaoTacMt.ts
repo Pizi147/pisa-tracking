@@ -26,12 +26,14 @@ export function trangThaiTT(o: {
   batBuoc: boolean; tuanBatDau: string | null; coDiem: boolean; sit: string | null; choDuyet: boolean; lichSu: boolean; homNay: string;
   /** T3 (PR-MTa): kỹ năng huỷ vì vắng 2 lần. Tuỳ chọn để nơi gọi cũ không đổi. */
   huyVang?: boolean;
+  /** N484: quá 30 ngày chưa chấm (`huy_vang = 3`) — còn thiếu điểm: nút chính Nhập điểm, không Khôi phục. */
+  huyQuaHan?: boolean;
 }): TrangThaiTT {
   if (!o.batBuoc) return 'khong-yeu-cau';
   if (o.coDiem) return 'co-diem';
   /* PR-MTGON: đã huỷ xét TRƯỚC MT cũ. PR-MTb (I1): huỷ vì vắng mà còn thẻ dời cũ chờ (dữ liệu trước N38) → "chờ duyệt". */
   if (o.huyVang && o.sit === 'cancelled') return o.choDuyet ? 'cho-duyet' : 'huy-vang';
-  if (o.sit === 'cancelled') return 'da-huy';
+  if (o.sit === 'cancelled') return o.huyQuaHan ? 'dang-thi' : 'da-huy';
   if (o.lichSu) return 'lich-su';          // MT cũ chưa điểm: chỉ nhập bù — không dời, không vắng, không hạn
   if (o.choDuyet) return 'cho-duyet';
   if (o.sit === 'absent') return 'vang';
@@ -55,6 +57,8 @@ export type QuyenTT = {
   quaTuan?: boolean;
   /** BPXL-1 (N57): false = Quản lý lịch không có quyền điểm (BPXL) — không Huỷ điểm / Khôi phục điểm (Vắng lịch MT vẫn có — N161). Bỏ trống = có. */
   diem?: boolean;
+  /** N484: ô quá 30 ngày chưa chấm — như trước, không Vắng / Huỷ điểm / Dời hạn chấm (máy chủ không nhận ở ô này); chỉ nhập điểm hoặc Dời lịch. */
+  chuaCham?: boolean;
 };
 
 /** ≤ 1 nút chính + ≤ 3 mục menu (K4-27). "Lịch sử" KHÔNG nằm trong menu dòng — ở dòng thời gian của đợt (YC-13.6). */
@@ -85,7 +89,8 @@ export function thaoTacKyNang(tt: TrangThaiTT, q: QuyenTT): { chinh: ThaoTac | n
     case 'khong-yeu-cau': return { chinh: ftQl ? 'khoi-phuc-kn' : null, menu: ftQl ? ['doi-lich'] : [] };
     case 'chua-xep': return { chinh: ql ? 'dat-lich' : null, menu: [...huyDiem] };
     case 'chua-toi-tuan': return { chinh: q.nhapDiem ? 'nhap-diem' : null, menu: [...(ql ? ['doi-lich'] : []), ...huyDiem] as ThaoTac[] };
-    case 'dang-thi': return { chinh: q.nhapDiem ? 'nhap-diem' : null,
+    case 'dang-thi': if (q.chuaCham) return { chinh: q.nhapDiem ? 'nhap-diem' : null, menu: [...khoiPhuc, ...(xepLai ? [xepLai] : [])] };
+      return { chinh: q.nhapDiem ? 'nhap-diem' : null,
       menu: [...khoiPhuc, ...(ghiVang ? ['bao-vang'] : []), ...(han ? ['doi-han'] : []), ...(doi ? ['doi-lich'] : []), ...huyDiem] as ThaoTac[] };   // NHAP-DIEM-a: GV nhập được ô có Vắng
     /* PR-MTb T20: Quản lý / Quản trị dời được kỹ năng đã có điểm (điểm đi theo; máy chủ `setSkillWeek` `quanLy`). LUAT-34 (L3): "Đủ điểm"
      * không còn khoá — Huỷ điểm theo quyền sửa ô. */
@@ -118,6 +123,7 @@ export const CHU_MUC_HOP: Record<MucHop, string> = {
 
 /** BPXL-1: Huỷ điểm mờ với người chỉ xếp lịch (Vắng lịch MT: N161 cho BPXL). */
 const viSaoChiLich = () => t('Việc của GV, Head');
+const viSaoChuaCham = () => t('Quá 30 ngày');   // N484
 
 /** Vì sao mục mờ (≤ 6 từ). `moi` = đợt chưa tạo. */
 function viSaoMo(muc: MucHop, tt: TrangThaiTT, moi: boolean): string {
@@ -150,7 +156,7 @@ export function menuHopKyNang(tt: TrangThaiTT, q: QuyenTT, moi: boolean): Array<
   };
   const chiLich = q.diem === false && !moi;   // BPXL-1: Huỷ điểm mờ — lý do tại nút (Vắng: N161)
   return (Object.keys(CHU_MUC_HOP) as MucHop[]).map((muc) => ({ muc, duoc: duoc[muc],
-    viSao: duoc[muc] ? null : chiLich && muc === 'huy-diem' ? viSaoChiLich() : viSaoMo(muc, tt, moi) }));
+    viSao: duoc[muc] ? null : chiLich && muc === 'huy-diem' ? viSaoChiLich() : q.chuaCham && (muc === 'bao-vang' || muc === 'doi-han') ? viSaoChuaCham() : viSaoMo(muc, tt, moi) }));
 }
 
 /**
@@ -158,7 +164,7 @@ export function menuHopKyNang(tt: TrangThaiTT, q: QuyenTT, moi: boolean): Array<
  * chờ duyệt, đã huỷ, bỏ khỏi đợt thì không (mỗi dòng đó chọn tuần riêng bằng Dời — L5). Hộp (`HopKyNang`) và phép kiểm dùng chung hàm này.
  */
 export function theoTuanChung(tt: TrangThaiTT, q: QuyenTT, moi: boolean): boolean {
-  return menuHopKyNang(tt, q, moi)[0].duoc && !(['vang', 'cho-duyet', 'da-huy', 'huy-vang', 'khong-yeu-cau'] as TrangThaiTT[]).includes(tt);
+  return menuHopKyNang(tt, q, moi)[0].duoc && !q.chuaCham && !(['vang', 'cho-duyet', 'da-huy', 'huy-vang', 'khong-yeu-cau'] as TrangThaiTT[]).includes(tt);
 }
 
 /** Thao tác có ô lý do (T7) — các nút của `ThaoTac` cộng những thao tác không nằm trong menu kỹ năng. */

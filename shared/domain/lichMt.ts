@@ -216,7 +216,8 @@ export const thieuMt = (soMtDaCo: number, soMacDinh: number, soMt?: number | nul
  */
 export const soMtCan = (soMt: number | null | undefined, soMacDinh: number): number => (soMacDinh === 0 ? 0 : soMt && soMt > 0 ? soMt : soMacDinh);
 /** Bản SQL của lượt tính trong `demMtHocVien` (alias `a` = assessment_attempts). */
-export const LUOT_MT_TINH_SQL = (a: string) => `(${a}.kind = 'mock' AND ${a}.status != 'cancelled' AND NOT ${LUOT_HUY_HET_SQL(a)})`;
+export const LUOT_MT_TINH_SQL = (a: string) => `(${a}.kind = 'mock' AND ${a}.status != 'cancelled' AND (NOT ${LUOT_HUY_HET_SQL(a)}
+  OR EXISTS (SELECT 1 FROM attempt_skills hk WHERE hk.attempt_id = ${a}.id AND hk.required = 1 AND hk.huy_vang = 3)))`;   // N484: ô "chưa chấm" không phải huỷ
 /**
  * Bản SQL của lượt đã xong. `refreshOutcome` đặt `status = 'done'` mỗi lần lượt đủ điểm (mọi đường ghi điểm đi qua nó), nên ở máy chủ
  * "đủ điểm" ≡ `status = 'done'` — không tính lại điểm từng kỹ năng trong SQL.

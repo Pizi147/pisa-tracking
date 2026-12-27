@@ -230,7 +230,7 @@ function BangEm({ d }: { d: DongGvTre }) {
       const c = r.cells.find((x) => x.skill === k);
       if (c?.band != null) return { diem: fmtBand(c.band) };
       if (c?.noShow) return { khong: t('vắng') };
-      if (c?.progress === 'cancelled') return { khong: t('Đã huỷ') };
+      if (c?.progress === 'cancelled') return { khong: c.huyQuaHan ? t('chưa chấm') : t('Đã huỷ') };
       return c?.required && c.overdue ? { trong: true } : { khong: t('không tính') };
     }) }))
     : (data.thuong?.rows ?? []).filter((r) => em.has(r.studentId)).map((r) => ({ id: r.studentId, ten: r.studentName, o: d.kns.map((k): OEm => {

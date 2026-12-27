@@ -759,7 +759,7 @@ function KetQuaMt({ a }: { a: any }) {
     const duoi = (['listening', 'reading', 'writing', 'speaking'] as const).filter((k) => a.bands?.[k] != null && a.bands[k] < a.expectation).map((k) => CHU_KY_NANG[k === 'writing' ? 'writing1' : k].slice(0, 1));
     return <ChipSos muc={a.sosLevel} kyNang={duoi} dot={`MT${a.attemptNo}`} />;
   }
-  const soHuy = Object.keys(a.huyKn ?? {}).length;   // N314: rê thấy số kỹ năng bị huỷ
+  const soHuy = Object.values(a.huyKn ?? {}).filter((ma) => ma !== 3).length;   // N314: rê thấy số kỹ năng bị huỷ
   const kq = <KetQuaDot coDiem={a.scored} yeuCau={a.required} dat={a.evaluable ? a.sosLevel === 0 : null} sos={a.sosLevel ?? null} chot={a.chot} kckDuoi={a.kckDuoi} />;
   return soHuy && a.status !== 'cancelled' ? <span title={t('{n} kỹ năng bị huỷ', { n: soHuy })}>{kq}</span> : kq;
 }

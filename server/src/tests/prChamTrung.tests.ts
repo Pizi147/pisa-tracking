@@ -142,21 +142,21 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
     assert(k.sit_status === 'cancelled' && k.huy_vang === 3, `ô S "Đã huỷ · quá hạn chấm": ${JSON.stringify(k)}`);
   }));
 
-  check('QS-2 · N81 × lớp đã kết thúc: không huỷ ô; Công việc ẩn dòng chấm > 30 ngày; Phân tích (kemQuaHan30) vẫn có', () => thu(() => {
+  check('QS-2 · N480 ⑥ × lớp đã kết thúc: Công việc ẩn bài quá 30 ngày trước cả hàm đêm; hàm đêm đánh dấu ô', () => thu(() => {
     const aid = dung();
     conn.prepare(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = 'listening'`).run(pid(CU), aid);
     oCho.capNhatConOCho([aid]);
     conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(`${d.addDaysIso(HN, -3)}T00:00:00.000Z`, lop);
-    xoaNho();
-    absence.huyQuaHan30(HN);
-    assert(one('SELECT huy_vang FROM attempt_skills WHERE attempt_id = ? AND skill = ?', aid, 'listening').huy_vang === 0, 'không huỷ ô lớp kết thúc');
     const viec = (kem: boolean) => { xoaNho(); return ((mw.myWork(gvL, kem ? { kemQuaHan30: true } : {}) as any).items ?? []) as any[]; };
     const cu = (ds: any[]) => ds.filter((it) => it.group === 'score' && it.classId === lop && d.quaHan30(it.due, HN));
     assert(cu(viec(true)).length > 0, `Phân tích còn dòng chấm quá hạn > 30 ngày của lớp kết thúc`);
     assert(cu(viec(false)).length === 0, 'Công việc ẩn');
+    xoaNho();
+    absence.huyQuaHan30(HN);
+    assert(one('SELECT huy_vang FROM attempt_skills WHERE attempt_id = ? AND skill = ?', aid, 'listening').huy_vang === 3, 'ô lớp kết thúc cũng đánh dấu');
   }));
 
-  check('QS-3 · lớp đã kết thúc: dòng chấm cùng tuần có bài quá hạn > 30 ngày VÀ bài còn trong 30 ngày → chỉ bỏ bài quá hạn, dòng còn', () => thu(() => {
+  check('QS-3 · lớp đã kết thúc: dòng chấm cùng tuần có bài quá 30 ngày VÀ bài Head dời hạn chưa tới → chỉ bỏ bài quá mốc, dòng còn', () => thu(() => {
     const a = dung();
     conn.prepare(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = 'listening'`).run(pid(CU), a);
     const b = one(`SELECT x.id FROM assessment_attempts x JOIN students s ON s.id = x.student_id AND s.status = 'active' AND s.archived_at IS NULL
@@ -165,7 +165,7 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
     ss.ensureSkillRows(b);
     conn.prepare('DELETE FROM assessment_scores WHERE attempt_id = ?').run(b);
     conn.prepare(`UPDATE attempt_skills SET planned_period_id = NULL, sit_status = 'scheduled', huy_vang = 0, deadline_override = NULL WHERE attempt_id = ?`).run(b);
-    conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, required = 1, deadline_override = ? WHERE attempt_id = ? AND skill = 'listening'`).run(pid(CU), d.addDaysIso(HN, -5), b);
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, required = 1, deadline_override = ? WHERE attempt_id = ? AND skill = 'listening'`).run(pid(CU), d.addDaysIso(HN, 5), b);
     conn.prepare(`UPDATE assessment_attempts SET status = 'planned', planned_period_id = ? WHERE id = ?`).run(pid(CU), b);
     oCho.capNhatConOCho([a, b]);
     conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(`${d.addDaysIso(HN, -3)}T00:00:00.000Z`, lop);

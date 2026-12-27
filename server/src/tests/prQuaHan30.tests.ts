@@ -31,7 +31,7 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
   const HN = demoToday();
-  const WS = d.mondayOfDate(HN), CU = d.addDaysIso(WS, -42);   // tuần thi 6 tuần trước: mốc trễ (hạn +9) ≈ 33 ngày trước
+  const WS = d.mondayOfDate(HN), CU = d.addDaysIso(WS, -42);   // tuần thi 6 tuần trước: Chủ nhật tuần thi hơn 30 ngày trước (N480 ⑥)
   const pid = (w: string) => week.ensurePeriod(w).id as number;
   const lop = classId('MB FT 101');
   const QL = P.mbManager, gvL = P.lrTeacher;
@@ -59,15 +59,15 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
   const baiL = (aid: number) => so.tinhBai(aid).find((x: any) => x.kieu === 'listening');
   const viec = (p: any, kem = false) => { xoaNho(); const w = mw.myWork(p, { nguoi: 'tat-ca', ...(kem ? { kemQuaHan30: true } : {}) }) as any; xoaNho(); return (w.items ?? []) as any[]; };
 
-  check('QH-0 · luật thuần: quaHan30 — quá hạn 31 ngày bỏ, 30 ngày còn, không hạn không bao giờ; lý do "quá hạn chấm"', () => {
+  check('QH-0 · luật thuần: quaHan30 — quá hạn 31 ngày bỏ, 30 ngày còn, không hạn không bao giờ; chữ "chưa chấm" (N484)', () => {
     assert(d.quaHan30(d.addDaysIso(HN, -31), HN) && !d.quaHan30(d.addDaysIso(HN, -30), HN) && !d.quaHan30(null, HN) && !d.quaHan30(HN, HN), 'mốc 30 ngày');
-    assert(d.lyDoHuy({ huyQuaHan: true, sit: 'cancelled' }) === 'quá hạn chấm' && d.lyDoHuy({ huyTay: true, sit: 'cancelled' }) === null, 'lý do huỷ');
+    assert(d.lyDoHuy({ huyQuaHan: true, sit: 'cancelled' }) === 'chưa chấm' && d.lyDoHuy({ huyTay: true, sit: 'cancelled' }) === null, 'lý do huỷ');
   });
 
-  check('QH-1 · việc chấm 31+ ngày: hàm đêm huỷ ô "quá hạn chấm" · hết nợ · Phân tích vẫn "Chưa làm" · ô vẫn sửa được', () => thu(() => {
+  check('QH-1 · bài quá 30 ngày từ tuần thi: hàm đêm huỷ ô "quá hạn chấm" · hết nợ · Phân tích vẫn "Chưa làm" · ô vẫn sửa được', () => thu(() => {
     const { aid } = dung();
     const bai0 = baiL(aid);
-    assert(bai0 && !bai0.xongLuc && !bai0.khongTinh && d.quaHan30(bai0.han, HN), `ô L quá hạn > 30 ngày trước quét: ${JSON.stringify(bai0)}`);
+    assert(bai0 && !bai0.xongLuc && !bai0.khongTinh && d.baiQuaHan30(bai0, HN), `ô L quá hạn > 30 ngày trước quét: ${JSON.stringify(bai0)}`);
     xoaNho();
     const r = dem.doiChieuSo(HN, [], true);   // hàm đêm: chạy lượt huỷ quá hạn chấm
     assert(r.lap !== undefined, 'hàm đêm chạy');
@@ -117,7 +117,7 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
     const kem = viec(QL, true), mac = new Set(viec(QL).map((it) => it.key));
     const khongAn = d.KHONG_AN_30;
     const bo = kem.filter((it) => it.group !== 'score' && !khongAn.has(it.group) && it.urgency === 'overdue' && d.quaHan30(it.due, HN));
-    assert(!bo.some((it) => mac.has(it.key)) && kem.filter((it) => !bo.includes(it)).every((it) => mac.has(it.key)), `QL: chỉ bỏ việc > 30 ngày (${bo.length} việc)`);
+    assert(!bo.some((it) => mac.has(it.key)) && kem.filter((it) => it.group !== 'score' && !bo.includes(it)).every((it) => mac.has(it.key)), `QL: chỉ bỏ việc > 30 ngày (${bo.length} việc)`);
   }));
 
   check('QH-4 · Tổng quan QL "Cần xử lý": chỉ số việc có hạn bỏ mục quá hạn > 30 ngày (cùng quaHan30); Phân tích (kemQuaHan30) vẫn đếm', () => {
@@ -145,17 +145,12 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
   }));
 
 
-  check('QH-6 · lớp đã kết thúc: không huỷ ô (Cuối khoá tính đủ môn); ô huỷ rồi lớp mới kết thúc → sổ vẫn "Chưa làm", không "khong-con-viec"', () => thu(() => {
+  check('QH-6 · lớp đã kết thúc: ô quá mốc cũng đánh dấu (N480 ⑥); sổ vẫn "Chưa làm", không "khong-con-viec"', () => thu(() => {
     const { aid } = dung();
     conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(`${HN}T00:00:00.000Z`, lop);
     xoaNho();
     absence.huyQuaHan30(HN);
-    assert(ky(aid, 'listening').sit_status === 'scheduled' && ky(aid, 'listening').huy_vang === 0, 'lớp kết thúc: ô giữ nguyên');
-    conn.prepare(`UPDATE classes SET status = 'active', finished_at = NULL WHERE id = ?`).run(lop);
-    xoaNho();
-    absence.huyQuaHan30(HN);
-    assert(ky(aid, 'listening').huy_vang === 3, 'lớp đang mở: huỷ');
-    conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(`${HN}T00:00:00.000Z`, lop);
+    assert(ky(aid, 'listening').sit_status === 'cancelled' && ky(aid, 'listening').huy_vang === 3, 'lớp kết thúc: ô quá mốc đánh dấu');
     xoaNho();
     const bai = baiL(aid);
     assert(bai && !bai.xongLuc && bai.khongTinh === null, `sổ vẫn Chưa làm sau khi lớp kết thúc: ${JSON.stringify(bai)}`);

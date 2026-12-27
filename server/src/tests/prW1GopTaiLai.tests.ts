@@ -44,10 +44,10 @@ export async function runPrW1GopTaiLaiTests(t: YThucTestKit) {
 
   check('W1-3 · nối đúng chỗ: ô điểm FT + lớp thường gộp (vắng / khôi phục vẫn ngay); useApi xả khi gắn / đổi đường; App xả khi đổi trang', () => {
     const se = doc('web/src/modules/fasttrack/ScoreEntry.tsx');
-    assert(/invalidateGop\(\.\.\.ds\)/.test(se) && /patch\.noShow !== undefined \|\| patch\.khoiPhuc \|\| r\?\.goVang\) ds\.forEach\(invalidate\)/.test(se), 'ScoreEntry');
+    assert(/invalidateGop\(\.\.\.ds\)/.test(se) && /patch\.noShow !== undefined \|\| patch\.khoiPhuc \|\| r\?\.goVang\) ds\.forEach\(\(p\) => invalidate\(p\)\)/.test(se), 'ScoreEntry');
     assert(!/invalidate\('\/my-work'\);\s*\/\/ PR-S6F-a/.test(se), 'ScoreEntry còn vô hiệu /my-work ngay mỗi ô');
     const lt = doc('web/src/modules/cham/LuoiThuong.tsx');
-    assert(/'noShow' in body\) ds\.forEach\(invalidate\); else invalidateGop\(\.\.\.ds\)/.test(lt), 'LuoiThuong');
+    assert(/'noShow' in body\) ds\.forEach\(\(p\) => invalidate\(p\)\); else invalidateGop\(\.\.\.ds\)/.test(lt), 'LuoiThuong');
     assert(/if \(currentPath\.current !== path\) \{\s*xaGop\(path\)/.test(doc('web/src/lib/useApi.ts')), 'useApi.batDauTai phải xả trước khi dùng bản lưu');
     assert(/useEffect\(\(\) => \{ xaGop\(\); \}, \[location\.pathname\]\)/.test(doc('web/src/App.tsx')), 'App phải xả khi đổi trang');
   });

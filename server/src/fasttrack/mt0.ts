@@ -5,7 +5,7 @@
  */
 import { O_CHO_TU_SQL, capNhatConOCho } from './conOCho.ts';
 import { chenNhieuDong, db, theoLo } from '../db.ts';
-import {
+import { DA_HUY_THAT_SQL,
   ASSESSED_SKILLS, MOC_FINAL_ROI_MT0, coMt0, finalRoiMt0, hanChamFinalLenFt, lenFtSom, ngayVN, skillShort, hanChamMt0, kyNangHuy, kyNangSosMt0, trangThaiMt0, tuanLich, tuanMt0,
   type AssessedSkill, type Huong, type ProgrammeCode, type TrangThaiMt0,
 } from '../../../shared/domain/index.ts';
@@ -486,7 +486,7 @@ export function mt0TheoHocVien(sids: readonly number[]): Map<number, Mt0View> {
   theoLo(sids, (lo, ph) => {
     rows.push(...conn.prepare(
       `SELECT a.id, a.student_id, a.status, a.target_at_attempt, a.deadline_override, cy.route, cy.status AS cy_status, lt.huong, c.programme_code,
-              (SELECT GROUP_CONCAT(k.skill) FROM attempt_skills k WHERE k.attempt_id = a.id AND k.sit_status = 'cancelled') AS huy,
+              (SELECT GROUP_CONCAT(k.skill) FROM attempt_skills k WHERE k.attempt_id = a.id AND ${DA_HUY_THAT_SQL('k')}) AS huy,
               ${TUAN_LUOT_SQL('a')} AS tuan
          FROM assessment_attempts a
          JOIN learning_cycles cy ON cy.id = a.cycle_id

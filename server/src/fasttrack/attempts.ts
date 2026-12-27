@@ -2,9 +2,9 @@ import { capNhatConOCho, lopDangHocCua } from './conOCho.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { docChoSoNghiaVu, ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, docGoi, docKhiMo, docNho, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
-import { MAU_MO_TA_CASE, gonMau, caseCategoryLabel, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
+import { MAU_MO_TA_CASE, gonMau, caseCategoryLabel, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, daHuyThat, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, baiQuaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { giaoCham, giuOGhi, gvTheoCot, nguoiGiuO, oCuaToi, phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
+import { giaoCham, giuOGhi, gvTheoCot, nguoiGiuO, oCuaToi, oQuaHanCuaToi, phanCongDangHieuLuc, vaiGiuBaiQuaHan } from '../worklist/scoreDebt.ts';
 import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
 import { badRequest, canXacNhan, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { diemGon, dotHoanTat, dotHoanTatMany, kiemLopKetThuc, laLopKetThuc, quyenSuaSauHoanTat } from './hoanTat.ts';
@@ -565,7 +565,9 @@ export function skillCells(
       ? NO_SHOW_OVERRIDDEN_NOTE : null;
     /* N71 · Q2 (P1-3): GV cũ (`giuOCu`) sửa được / có việc ĐÚNG ô mình giữ lúc thi (`oCuaToi` với `nay` = false); Đợt 7: + người được giao việc Nhập điểm (`giuOGhi`). */
     const giuCu = !!attempt.class_id && giuOGhi(p, attempt.class_id, skill, view.weekStart, today, attempt.kind);
-    const suaDuoc = editable.includes(skill) || giuCu;
+    /* N484: ô "chưa chấm" (dấu 3) chưa có điểm — thêm người chấm cũ của ô (`giuBaiQuaHan`, dòng lịch đã đọc: 0 câu lịch / điểm thêm). */
+    const suaDuoc = editable.includes(skill) || giuCu || (!!attempt.class_id && view.huyQuaHan && view.sitStatus === 'cancelled' && !hasScore
+      && vaiGiuBaiQuaHan(p, { classId: attempt.class_id, skill, kind: attempt.kind, tuan: view.weekStart }, today));
     const daChot = row?.no_show_settled_at && !row.no_show_cu && !hasScore && row.no_show_period_id && attempt.class_id
       ? (() => {
           const tuanGoc = row.no_show_week_start
@@ -645,6 +647,7 @@ export function skillCells(
       weekStart: view.weekStart,
       weekRange: view.weekRange,
       sitStatus: view.sitStatus,
+      ...(view.huyQuaHan && view.sitStatus === 'cancelled' ? { huyQuaHan: true } : {}),   // N484: ô "chưa chấm"
       noShow,
       noShowNote,
       daChot,
@@ -778,6 +781,8 @@ export type AttemptFilters = {
   chiTruocTuan?: string;
   /** 39a-2: kèm `chiTruocTuan` — các lớp này vẫn lấy mọi lượt có ô chờ (số Chấm Test cần cả tuần trước, tuần này). */
   lopDuTuan?: readonly number[];
+  /** N480 ⑥: giữ ô quá 30 ngày (`baiQuaHan30`) trong tập cần chấm — chỉ Phân tích. */
+  kemQuaHan30?: boolean;
 };
 
 /*
@@ -941,7 +946,8 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
     const scores = bundle.scores.get(a.id) ?? [];
     const skips = bundle.skips.get(a.id) ?? [];
     /* Lưu trữ (chủ SP 26/11): em Lưu trữ không còn ô nào là việc; ô thi trước tuần quay lại học không mở lại (cùng luật nợ điểm `scoreDebt.ts`). */
-    const conNo = (tuan: string | null | undefined) => oConNoKhiDung(a.student_archived_at, tuan, a.hv_quay_lai);
+    /* N480 ⑥: ô quá 30 ngày chưa chấm cũng không còn là việc ngay từ 0 giờ, không đợi hàm đêm đánh dấu (`huyQuaHan30`). */
+    const conNo = (o: { weekStart?: string | null; deadline?: string | null }) => oConNoKhiDung(a.student_archived_at, o.weekStart, a.hv_quay_lai) && (!!f.kemQuaHan30 || !baiQuaHan30({ tuan: o.weekStart, han: o.deadline }, today));
     /* HOTFIX-3: MT0 chấm band dù ở lớp thường (`scoringModeOf`) — không đi nhánh đúng/tổng, nếu không đủ band vẫn là việc "Nhập điểm MT0". */
     /* LECH-KHONG-LOP: cùng luật `evaluateAttemptRow` — lớp của lượt, lượt không lớp theo lộ trình. */
     const ma = maCtCuaLuot(a.class_id, a.programme_code, a.cy_programme_code);
@@ -965,7 +971,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
         if (!v) return null;
         const row = scores.find((x) => x.skill === k);
         const scored = row?.raw_score !== null && row?.raw_score !== undefined;
-        return !scored && awaitingScore(v.progress) && conNo(v.weekStart) ? v : null;
+        return !scored && awaitingScore(v.progress) && conNo(v) ? v : null;
       };
       const c = bundle.cases.get(a.id);
       /* Cùng hình dạng PendingCell mà luật đếm dùng chung cần — dựng thẳng, không qua bộ chuyển. */
@@ -974,7 +980,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
         const row = scores.find((x) => x.skill === k);
         const scoredFlag = row?.raw_score !== null && row?.raw_score !== undefined;
         return {
-          skill: k, required: !!v && conNo(v.weekStart), scored: scoredFlag,
+          skill: k, required: !!v && (scoredFlag || conNo(v)), scored: scoredFlag,
           progress: v?.progress ?? 'upcoming', mine: mineSkills.includes(k),
         };
       });
@@ -1005,7 +1011,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
           const v = views.get(k);
           const row = scores.find((x) => x.skill === k);
           const scored = row?.raw_score !== null && row?.raw_score !== undefined;
-          return !!v && !scored && v.overdue;
+          return !!v && !scored && v.overdue && conNo(v);
         }).length,
         myPendingSkills: mineSkills.filter((k) => !!pendingOf(k)),
         /*
@@ -1051,7 +1057,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
     const cells = skillCells(p, a, scores, skips, today, bundle.skillRows.get(a.id), undefined, undefined, true);
     const active = cells.filter((c) => c.required);
     /* Lưu trữ (chủ SP 26/11): em Lưu trữ không còn ô nào là việc; ô thi trước tuần quay lại học không mở lại (`oConNoKhiDung`). */
-    const cellsNo = cells.map((c) => (!c.required || conNo(c.weekStart) ? c : { ...c, required: false, mine: false }));
+    const cellsNo = cells.map((c) => (!c.required || conNo(c) ? c : { ...c, required: false, mine: false }));
     const pending = pendingSkillsOf(pendingInputOf(cellsNo), workScope);
     return {
       id: a.id,
@@ -1093,7 +1099,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
       evaluable: result.evaluable,
       sosLevel: result.sosLevel,
       scopeNote: result.scopeNote,
-      overdueSkills: cells.filter((c) => c.overdue).length,
+      overdueSkills: cells.filter((c) => c.overdue && conNo(c)).length,
       /*
        * ĐANG NỢ ĐIỂM = đã đến tuần thi CỦA CHÍNH MÔN ĐÓ mà chưa có điểm. Bao gồm cả môn
        * đã xác nhận đã thi nhưng chưa chấm. Môn thi tuần sau KHÔNG tính là nợ.
@@ -1286,7 +1292,8 @@ export function cuaLuot(p: Principal, attemptId: number): any {
   /* LOP-CU: hoặc người xem được lớp em đang học (Hành trình mở lượt lớp cũ) — chỉ xem, ô / nút sửa vẫn theo lớp của lượt. */
   const ctx = { classId: a.class_id, studentId: a.student_id, kind: a.kind };
   /* Sửa N287 (Đợt 3): người phụ trách / theo dõi việc dữ liệu MT của đúng HV này — mở lượt trong panel Lịch MT của việc (ô điểm vẫn theo quyền của họ). */
-  if (!coTheXemLuotCham(p, ctx) && !xemLuotQuaLopDangHoc(p, a.student_id) && vaiViecMtEm(p.userId, a.student_id, ['mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi']) === null) requireXemLuotCham(p, ctx, 'Lượt Mock này nằm ngoài phạm vi bạn được xem.');
+  /* N484: người chấm cũ của ô "chưa chấm" mở đúng lượt đó (`oQuaHanCuaToi`), không mở lượt khác của lớp. */
+  if (!coTheXemLuotCham(p, ctx) && !xemLuotQuaLopDangHoc(p, a.student_id) && !oQuaHanCuaToi(p, { classId: a.class_id, attemptId, kind: a.kind }, demoToday()).length && vaiViecMtEm(p.userId, a.student_id, ['mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi']) === null) requireXemLuotCham(p, ctx, 'Lượt Mock này nằm ngoài phạm vi bạn được xem.');
   return a;
 }
 /** Đợt 28b (`docTruocSauCong`): câu đọc của `attemptDetail` không chờ nhau, khai sau khi qua `cuaLuot`. */
@@ -2352,8 +2359,47 @@ const luotVaEm = (attemptId: number): any => {
 /** N363: lượt của lộ trình đã kết thúc và không còn chờ điểm (N199) — ghi điểm chỉ là ghi điểm. Hỏi TRƯỚC khi ghi: lưu ô cuối làm hết "chờ điểm" nhưng lần lưu đó vẫn là của lượt đang chờ. */
 export const luotChiGhiDiem = (attemptId: number, o: readonly string[] = []): boolean => {
   const a = luotVaEm(attemptId);
-  return !!a && (luotLtChiXem(a) || (luotLtDong(a) && o.length > 0 && scoresOf(attemptId).some((s) => o.includes(s.skill) && oCoTruocKhiDong(a, s))));
+  return !!a && (luotLtChiXem(a) || (luotLtDong(a) && o.length > 0 && scoresOf(attemptId).some((s) => o.includes(s.skill) && oCoTruocKhiDong(a, s))) || chamBuBaiCu(a, o));
 };
+/**
+ * N484 (MT), N517 ⑤ (Progress): chấm bù bài quá 30 ngày mà HV đã có bài sau có điểm (MT sau / Final) → chỉ ghi điểm, không tín hiệu, không Case. Hỏi TRƯỚC khi ghi.
+ * Xét theo mốc ở ngày ô có điểm lần đầu (`nhap_dau_ngay`; chưa có thì hôm nay), không theo dấu 3: lưu xong là dấu mất mà xoá, khôi phục, Hoàn tác vẫn phải
+ * ra cùng câu trả lời. Ô có điểm từ trước mốc giữ như cũ; điểm chấm muộn đã từng sinh tín hiệu SOS (trước luật này, hoặc lúc chưa có bài sau) cũng vậy, để sửa lên đạt thì Case đóng theo. Câu "bài sau" hỏi cuối cùng, chỉ khi ô đã quá mốc.
+ */
+export const chamBuBaiCu = (a: LuotBu, o: readonly string[], today = demoToday()): boolean => {
+  if (!o.length || (a.kind !== 'mock' && a.kind !== 'progress')) return false;
+  const lich = loadSkillRows([a.id]).get(a.id) ?? [], diem = scoresOf(a.id);
+  /* Mọi ô của thao tác: lẫn một ô chấm trong hạn (Huỷ điểm Writing, W1 đang có Case) thì xét như thường, `oChamBu` bỏ ô chấm bù ra. */
+  if (!o.every((k) => oNhapMuon(a, k, lich, diem, today)
+    && !(diem.some((x) => x.skill === k) && db().prepare('SELECT 1 FROM case_signals WHERE attempt_id = ? AND skill = ? LIMIT 1').get(a.id, k)))) return false;
+  return a.kind === 'mock' ? !laMtMoiNhatCuaEm([a.id]).has(a.id)
+    : !!db().prepare(`SELECT 1 FROM assessment_attempts f JOIN assessment_scores s ON s.attempt_id = f.id AND s.raw_score IS NOT NULL
+        WHERE f.student_id = ? AND f.cycle_id IS ? AND f.kind = 'final' AND f.status != 'cancelled' LIMIT 1`).get(a.student_id, a.cycle_id);
+};
+type LuotBu = { id: number; kind: string; status: string; student_id: number; cycle_id: number | null; attempt_no: number; deadline_override?: string | null };
+/** Ô có điểm lần đầu (chưa có thì hôm nay) sau mốc 30 ngày. */
+const oNhapMuon = (a: LuotBu, k: string, lich: readonly any[], diem: readonly ScoreRow[], today: string | null): boolean => {
+  const s = diem.find((x) => x.skill === k), r = lich.find((x) => x.skill === (a.kind === 'mock' ? assessedSkillOf(k) : k));
+  const ngay = s?.nhap_dau_ngay ?? ((s?.band ?? s?.raw_score ?? null) !== null ? null : today);   // có điểm mà không có ngày = nhập trước khi có cột
+  return !!ngay && baiQuaHan30({ tuan: r?.week_start, han: r?.deadline_override ?? a.deadline_override }, ngay);
+};
+/**
+ * N484 ③, N517 ⑤: các ô ĐÃ chấm bù của lượt (điểm vào khi HV đã có điểm bài sau, chưa từng sinh tín hiệu). Lần xét SOS / Case do ô KHÁC của lượt gây ra coi chúng như chưa có điểm —
+ * không thì sửa một ô chấm trong hạn là ô chấm bù mở Case. Không ô nào nhập muộn (thường gặp) thì chỉ cần `lich` nơi gọi đã nạp; có thì một câu, khai ở `docChoXetLuot`.
+ */
+export function oChamBu(a: LuotBu, diem: readonly ScoreRow[], lichCo?: readonly SkillRow[]): ReadonlySet<string> {
+  const co = a.kind === 'mock' || a.kind === 'progress' ? diem.filter((s) => (s.band ?? s.raw_score ?? null) !== null) : [];
+  if (!co.length) return new Set();
+  const lich = lichCo ?? loadSkillRows([a.id]).get(a.id) ?? [];
+  const muon = co.filter((s) => oNhapMuon(a, s.skill, lich, diem, null));
+  if (!muon.length) return new Set();
+  const r = db().prepare(`SELECT (SELECT json_group_array(skill) FROM case_signals WHERE attempt_id = ?4) AS tin, MIN(COALESCE(s.nhap_dau_ngay, '')) AS sau FROM assessment_attempts b JOIN assessment_scores s ON s.attempt_id = b.id AND COALESCE(s.band, s.raw_score) IS NOT NULL
+      WHERE b.student_id = ?1 AND b.status != 'cancelled' AND ${a.kind === 'mock'
+        ? `b.kind = 'mock' AND (COALESCE(b.cycle_id, 0) > COALESCE(?2, 0) OR (COALESCE(b.cycle_id, 0) = COALESCE(?2, 0) AND b.attempt_no > ?3))`
+        : `b.kind = 'final' AND b.cycle_id IS ?2 AND ?3 = ?3`}`).get(a.student_id, a.cycle_id, a.attempt_no, a.id) as { tin: string; sau: string | null };
+  const tin = JSON.parse(r.tin) as string[];
+  return new Set(muon.filter((s) => r.sau !== null && r.sau <= s.nhap_dau_ngay! && !tin.includes(s.skill)).map((s) => s.skill as string));
+}
 /** N363: ô đã có điểm từ trước (hoặc trong ngày) lộ trình kết thúc — sửa / xoá / khôi phục nó chỉ là sửa điểm cũ, kể cả khi lượt còn chờ điểm kỹ năng khác (N199). `nhap_dau_ngay` giữ khi xoá ô. */
 const oCoTruocKhiDong = (a: { cycle_ended_at?: string | null }, s: { nhap_dau_ngay?: string | null; band?: number | null; raw_score?: number | null } | null | undefined): boolean => {
   const tu = s?.nhap_dau_ngay ?? ((s?.band ?? s?.raw_score ?? null) !== null ? '' : null);   // có điểm mà không có ngày = nhập trước khi có cột
@@ -2370,18 +2416,18 @@ export function refreshOutcome(p: Principal, attemptId: number, thiLai = false, 
   const fresh = luotVaEm(attemptId);
   if (!fresh || fresh.status === 'cancelled') return;
   const rows = scoresOf(attemptId);
-  const skips = skipsOf(attemptId);
-  let result = resultOf(fresh, rows, skips);
+  const skips = skipsOf(attemptId), lich = loadSkillRows([attemptId]).get(attemptId) ?? [];
+  let result = resultOf(fresh, rows, skips, lich);
   /* OV-11e (Q8, planning 14/10): như `target_at_attempt` — dấu KCK chụp lúc chốt GIỮ khi lượt còn điểm (huỷ / sửa một điểm không đổi kết luận
      lượt cũ); chỉ xoá khi lượt không còn điểm nào (lượt theo cờ hiện tại, tính lại kết quả). `chot` không phụ thuộc KCK. */
   if (!result.chot && (fresh.kck_at_attempt ?? null) !== null && !rows.some((r) => r.band != null || r.raw_score != null)) {
     conn.prepare('UPDATE assessment_attempts SET kck_at_attempt = NULL WHERE id = ?').run(attemptId);
     fresh.kck_at_attempt = null;
-    result = resultOf(fresh, rows, skips);
+    result = resultOf(fresh, rows, skips, lich);
   }
 
   const giu = oGiuKhiDong(fresh, rows);
-  docTruocGhi(docChoXetLuot(fresh, rows, result));
+  docTruocGhi(docChoXetLuot(fresh, rows, result, lich));
 
   const nextStatus = result.complete ? 'done' : 'planned';
   if (nextStatus !== fresh.status) {
@@ -2394,7 +2440,9 @@ export function refreshOutcome(p: Principal, attemptId: number, thiLai = false, 
   dongBoNguyenNhanMt({ attemptId });   // OV-12c: Case MT đang theo lượt này — nguyên nhân theo nhận xét + nhóm mới của ô
   if (laLopKetThuc(fresh.class_id)) return result;   // OV-11g (Q4): lớp đã kết thúc — chỉ điểm + nhật ký, không tín hiệu / Case
   if (chiGhiDiem) return result;   // N363: lộ trình đã kết thúc — như trên
-  raiseSignalsForResult(p, { ...fresh, status: nextStatus }, result);
+  const bu = oChamBu(fresh, rows, lich);
+  const xet = bu.size ? rows.filter((r) => !bu.has(r.skill)) : undefined, kqXet = xet ? resultOf(fresh, xet, skips, lich) : result;
+  raiseSignalsForResult(p, { ...fresh, status: nextStatus }, kqXet, xet);
 
   /*
    * ĐỐI SOÁT NGƯỢC SAU KHI SỬA ĐIỂM (mục 9.4).
@@ -2408,15 +2456,15 @@ export function refreshOutcome(p: Principal, attemptId: number, thiLai = false, 
    * cứ. Và Case đã có việc thật diễn ra thì không bị đụng tới, chỉ được nhắc xem lại.
    */
   /* N363: ô có điểm từ trước khi lộ trình kết thúc không rút tín hiệu / Case, kể cả khi lần này lưu ô KHÁC nhập lần đầu (N199). */
-  reconcileCorrectedScores(p, attemptId, result, thiLai, giu);
+  reconcileCorrectedScores(p, attemptId, kqXet, thiLai, bu.size ? new Set([...(giu ?? []), ...bu]) : giu);
   return result;
 }
 
 const oGiuKhiDong = (a: any, rows: ScoreRow[]) => (luotLtDong(a) ? new Set(rows.filter((r) => oCoTruocKhiDong(a, r)).map((r) => r.skill as string)) : undefined);
 /** Đợt 21: câu đọc xét SOS + đối soát tín hiệu theo điểm `rows` (đã ghi, hoặc điểm giả định của `docChoLuuDiem`). */
-function docChoXetLuot(a: any, rows: ScoreRow[], result: AttemptResult): (() => unknown)[] {
+function docChoXetLuot(a: any, rows: ScoreRow[], result: AttemptResult, lich?: readonly SkillRow[]): (() => unknown)[] {
   const xet = oDuoiDatTrong(rows, result, oGiuKhiDong(a, rows));
-  return [...docChoXetSos(a, result, [...xet.failing]), ...[xet.passing, xet.cleared].map((ds) => () => tinHieuConHieuLuc(a.id, ds))];
+  return [...docChoXetSos(a, result, [...xet.failing]), ...[xet.passing, xet.cleared].map((ds) => () => tinHieuConHieuLuc(a.id, ds)), () => oChamBu(a, rows, lich)];
 }
 
 /** Ô nhập điểm của lượt theo kết quả hiện tại: dưới kỳ vọng · đang đạt · trống. */
@@ -2562,7 +2610,7 @@ function docChoLuuDiem(p: Principal, a: any, skill: string, hang: number | null,
     const rows = [...cu.filter((r) => r.skill !== skill), { ...cu.find((r) => r.skill === skill), skill, band } as ScoreRow];
     return docChoXetLuot(a, rows, resultOf(a, rows, skipsOf(id)));
   };
-  const xet = [0, 9].flatMap((band) => Array.from({ length: 6 }, (_, i) => () => xetThu(band)[i]?.()));   // 6 = số hàm nhiều nhất của `docChoXetLuot`
+  const xet = [0, 9].flatMap((band) => Array.from({ length: 7 }, (_, i) => () => xetThu(band)[i]?.()));   // 7 = số hàm nhiều nhất của `docChoXetLuot`
   return [
     ...xet, () => batDauChupDiem(conn, id, skill).g.chot(), () => dauHeQua(id), () => banMoCuaO(conn, id, [skill]), () => lopDangHocCua(conn, [id]),
     ...(isRawSkill(skill) ? [() => bandFromRaw(skill, 0)] : []),
@@ -2599,12 +2647,14 @@ function luuDiem(
   const conn = db();
   /* Đợt 21: các câu đọc vốn đứng trước giao dịch — gửi một lượt. */
   docTruocGhi([() => luotVaEm(attemptId), () => dotHoanTat(attemptId, today), () => diemGon([attemptId]), () => ensureSkillRows(attemptId), () => giaoCham(),
-    () => { const r = ensureSkillRows(attemptId).find((x) => x.skill === assessedSkillOf(skill)); return r && (r.week_start ?? '9') > mondayOf(today) && dauDaChot(attemptId, skill); }]);
+    () => { const r = ensureSkillRows(attemptId).find((x) => x.skill === assessedSkillOf(skill)); return r && (r.week_start ?? '9') > mondayOf(today) && dauDaChot(attemptId, skill); },
+    () => scoresOf(attemptId)]);   // `chamBuBaiCu`
   let a = luotVaEm(attemptId);
   if (!a) throw notFound('Không tìm thấy lượt Mock Test');
   if (!(ENTRY_SKILLS as readonly string[]).includes(skill)) throw badRequest('Kỹ năng không hợp lệ.');
   if (a.status === 'cancelled') { moLaiLuotNeuHuy(p, a); a = luotVaEm(attemptId); }   // RKC: hỏi rồi khôi phục lượt, lưu tiếp
   const ltCu = luotLtChiXem(a);   // N363: lượt của lộ trình đã kết thúc — chỉ ghi điểm + nhật ký, không tự dời tuần, không chuông, không Case
+  const buCu = chamBuBaiCu(a, [skill], today);   // N484: chỉ không tín hiệu / Case; tuần, chuông như thường
   /* T19: có ghi một giá trị điểm (không phải xoá) → kỹ năng phải tới tuần thi (kiểm dưới). */
   const ghiDiem = (patch.rawScore !== undefined && patch.rawScore !== null) || (patch.band !== undefined && patch.band !== null)
     || (Array.isArray(patch.criteria) && patch.criteria.some((v) => v !== null && v !== undefined && (v as unknown) !== ''));
@@ -2613,7 +2663,7 @@ function luuDiem(
    * chấm chéo), GVCN, Quản lý sửa MỌI LÚC: sau hoàn tất, cả khi lớp đã kết thúc. Kiểm nhập vẫn đủ (`luuNhanXet`); kèm điểm → luật dưới như cũ.
    */
   const nxMoiLuc = chiNhanXetNhom(patch) && !!a.class_id
-    && (!!scoreEditPath(p, a.class_id, skill, { lich_su: a.lich_su ?? 0, kind: a.kind, id: a.id }) || isCoreTeacherOf(p, a.class_id));
+    && (!!scoreEditPath(p, a.class_id, skill, { lich_su: a.lich_su ?? 0, kind: a.kind, id: a.id, chamBu: true }) || isCoreTeacherOf(p, a.class_id));
   /* RKC (mở Q-B1 "lớp đã kết thúc chỉ QL sửa điểm"): GV đúng môn sửa / xoá / "-" như lớp đang chạy (nhật ký thường); Quản lý đi đường `override`. */
   const lopKetThuc = nxMoiLuc ? laLopKetThuc(a.class_id) : kiemLopKetThuc(p, a.class_id);
   /*
@@ -2642,7 +2692,7 @@ function luuDiem(
    * GVBM đúng ô sửa / xoá điểm mọi lúc qua đường của mình; nhật ký ghi `sauHoanTat`. Lớp đã kết thúc vẫn chỉ Quản lý (`kiemLopKetThuc`, Q-B1 ①).
    */
   const hoanTat = dotHoanTat(attemptId, today);
-  let path = a.class_id ? scoreEditPath(p, a.class_id, skill, { lich_su: a.lich_su ?? 0, kind: a.kind, id: a.id }) : null;
+  let path = a.class_id ? scoreEditPath(p, a.class_id, skill, { lich_su: a.lich_su ?? 0, kind: a.kind, id: a.id, chamBu: patch.noShow === undefined }) : null;
   if (!path && !nxMoiLuc) {
     require_(p, PERMISSIONS.SCORE_EDIT, { classId: a.class_id, studentId: a.student_id, skill, attemptId: a.id }, CHU_CHAN_NHAP_DIEM(p));
   }
@@ -2672,8 +2722,10 @@ function luuDiem(
   }
   /* Đợt 9 (GV báo 18/12): phần đã huỷ mà nhập điểm → phần thi về đúng tuần HV thi (hạn chấm theo tuần đó), không nằm lại tuần đã huỷ. */
   /* N363: lộ trình đã kết thúc — chỉ Head / Quản trị đổi tuần; GV, GVCN lưu điểm ở tuần đang xếp. */
-  const tuanThi = ghiDiem && scheduleRow.sit_status === 'cancelled' && patch.tuanThi != null && !(ltCu && khoaLtDong(p, a)) ? kiemTuanThi(patch.tuanThi, today) : null;
-  if (tuanThi && !o.daChup) return luuCoHoanTacHuy(conn, p, attemptId, assessed, (): any => saveScore(p, attemptId, skill, patch, today, { ...o, daChup: true }));
+  /* N484: ô "chưa chấm" (quá 30 ngày) giữ tuần thi cũ, không nhận "Thi tuần"; kèm Hoàn tác trả lại đúng dấu — người chấm bù hết quyền ở ô ngay khi có điểm. */
+  const boChuaCham = ghiDiem && scheduleRow.sit_status === 'cancelled' && !daHuyThat(scheduleRow);
+  const tuanThi = ghiDiem && daHuyThat(scheduleRow) && patch.tuanThi != null && !(ltCu && khoaLtDong(p, a)) ? kiemTuanThi(patch.tuanThi, today) : null;
+  if ((tuanThi || boChuaCham) && !o.daChup) return luuCoHoanTacHuy(conn, p, attemptId, assessed, (): any => saveScore(p, attemptId, skill, patch, today, { ...o, daChup: true }));
   if (sitChan && patch.noShow !== undefined) {
     throw loi(400, '{x} đã ghi vắng / đã huỷ — muốn thi lại thì chọn tuần ở hộp lịch.', { x: tenMon(null, assessed) });
   }
@@ -2707,12 +2759,12 @@ function luuDiem(
     /* Rà chặn cứng ④ (rà #2602): chụp ô + dấu hệ quả TRƯỚC mọi ghi — Hoàn tác chỉ cấp khi lần lưu không đổi gì ngoài ô (`hoanTacDiem.ts`). */
     const chup = ghiDiem && !o.thiLai ? batDauChupDiem(conn, attemptId, skill) : null;
     /* Rà chặn cứng ⑤: việc máy TỰ làm kèm lần lưu (bỏ vắng / bỏ huỷ / dời tuần) trả về `tuDong` — web báo tại ô, không lặng lẽ. */
-    const tuDong: { boVang?: true; boHuy?: true; tuan?: string; giuTuan?: string; trungTuan?: string; trungMt?: string } = {};
+    const tuDong: { boVang?: true; boHuy?: true; /** N484 */ chamBu?: true; tuan?: string; giuTuan?: string; trungTuan?: string; trungMt?: string } = {};
     /* N239: tuần máy tự đặt khi lưu điểm (ba việc dưới) không bao giờ bị chặn vì thứ tự MT — `khongChanThuTu`. */
     if (dauChot) { khongChanThuTu(() => goVangDaChot(p, attemptId, skill, dauChot, today)); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; tuDong.boVang = true; }
     const sitTruoc = scheduleRow.sit_status;
     if (ghiDiem && (scheduleRow.sit_status === 'cancelled' || scheduleRow.sit_status === 'absent')) {
-      if (scheduleRow.sit_status === 'cancelled') tuDong.boHuy = true; else tuDong.boVang = true;
+      if (boChuaCham) tuDong.chamBu = true; else if (scheduleRow.sit_status === 'cancelled') tuDong.boHuy = true; else tuDong.boVang = true;
       khongChanThuTu(() => ghiSitStatus(p, attemptId, scheduleRow, 'sat', 'Nhập điểm'));
       scheduleRow = { ...scheduleRow, sit_status: 'sat' };
     }
@@ -2740,7 +2792,7 @@ function luuDiem(
     if (patch.noShow !== undefined) {
       const hasOfficial = (existing?.band ?? null) !== null || (existing?.raw_score ?? null) !== null;
       const done = () => {
-        refreshOutcome(p, attemptId, false, ltCu || (luotLtDong(a) && oCoTruocKhiDong(a, existing)));   // OV-1c: "-" / Vắng / Không dự thi / gỡ "-" có thể làm lượt chốt (hoặc hết chốt)
+        refreshOutcome(p, attemptId, false, ltCu || buCu || (luotLtDong(a) && oCoTruocKhiDong(a, existing)));   // OV-1c: "-" / Vắng / Không dự thi / gỡ "-" có thể làm lượt chốt (hoặc hết chốt)
         const fresh = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
         return {
           score: conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill),
@@ -3058,7 +3110,7 @@ function luuDiem(
     }
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm đổi ô chờ
     /* N363: ô có điểm từ trước khi lộ trình kết thúc, hoặc ô xoá trắng rồi gõ lại (`nhap_dau_ngay` còn; Thi lại thì đã NULL) là SỬA điểm cũ, dù lượt đang / vừa về "chờ điểm". */
-    if (!o.xetSau) refreshOutcome(p, attemptId, !!o.thiLai, ltCu || (luotLtDong(a) && (oCoTruocKhiDong(a, existing) || (!daCoDiem && !!existing?.nhap_dau_ngay))));
+    if (!o.xetSau) refreshOutcome(p, attemptId, !!o.thiLai, ltCu || buCu || (luotLtDong(a) && (oCoTruocKhiDong(a, existing) || (!daCoDiem && !!existing?.nhap_dau_ngay))));
     docTruocGhi([() => luotVaEm(attemptId), ...(chup ? [() => dauHeQua(attemptId)] : []),
       ...(o.hang ? [() => hangLuoiFt(p, attemptId, o.hang!, today), () => loadBundle([attemptId])] : []), ...docChoSoNghiaVu(attemptId, a.student_id)]);   // Đợt 21
     const fresh = luotVaEm(attemptId);
@@ -3301,7 +3353,7 @@ export function baiChamSpeaking(p: Principal, today = demoToday(),
     if (!cell?.required) return [];
     const cho = pendingSkillsOf(pendingInputOf(cells), 'managed').includes('speaking') && canChamCheo(true, cell.weekStart, tuanNay);
     if (!cho && cell.band === null) return [];
-    if (cnKhac && cho && quaHan30(cell.deadline, today)) return [];   // N104 (PTA 01/12): bài CN khác quá hạn > 30 ngày (N81) không vào danh sách
+    if (cho && baiQuaHan30({ tuan: cell.weekStart, han: cell.deadline }, today)) return [];   // N104 → N480 ⑥: bài quá 30 ngày không vào danh sách, mọi chi nhánh
     /* GD-2 (V6 K3): panel gom tuần → lớp, mỗi ngăn là lưới FT (`LuoiFT`) — dòng mang đủ ô + kết quả lượt như `bangFt` (cột Kết quả "Chờ W2, S" / SOS).
        Tính từ `bundle` đã nạp: không thêm câu đọc. */
     const skillRows = bundle.skillRows.get(a.id) ?? [];

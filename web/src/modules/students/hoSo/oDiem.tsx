@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 import { chuWDauVao, mondayOfDate, oWDauVao, tuanLoTrinh, type LtTuan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { attemptHref, fmtBand } from '../../../lib/format.ts';
-import { OKhongDiem } from '../../../ui/Nhan.tsx';
+import { OKhongDiem, maHuyKn } from '../../../ui/Nhan.tsx';
 import { OTuanDay } from '../../../ui/TuanDayGv.tsx';
 import type { SkillBoardRow } from '../../cases/SkillBoard.tsx';
-import { NutDiemMt } from '../../fasttrack/NutDiemMt.tsx';
+import { NutDiemMt, OChuaChamMt } from '../../fasttrack/NutDiemMt.tsx';
 import { KN_THI, OVERALL, chuLanTruoc, duLieuKn, thiThatCua, thiThatTruocCua, type ChonKn, type DongKn, type LuotD, type SEx, type ThiThatD } from './duLieuKn.ts';
 import { mocDuong, type LoTrinhMoc, type LuotMoc, type Moc } from './DuongToiTarget.tsx';
 
@@ -63,7 +63,8 @@ export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketT
     const d = dl.get(k)?.diem.find((x) => x.a?.id === m.id), a = luotCua(m);
     if (!d || !a) return dung(null, null);
     const vang = d.loai === 'vang' && !a.huyKn?.[k];
-    return dung(d.v, d.kv, { d, chuKhuyet: d.loai === 'khong' ? t('Không học') : vang ? t('Vắng') : null, khuyet: d.loai === 'khong' ? t('Không học') : vang ? t('Vắng') : a.huyKn?.[k] ? <OKhongDiem huyKn={a.huyKn} vangKn={a.vangKn} k={k} /> : '–' });
+    return dung(d.v, d.kv, { d, chuKhuyet: d.loai === 'khong' ? t('Không học') : vang ? t('Vắng') : null, khuyet: d.loai === 'khong' ? t('Không học') : vang ? t('Vắng') : maHuyKn(a.huyKn, k) === 3 && !ratio ? <OChuaChamMt attemptId={a.id} skill={k} nhan={`${tenKn(ds.find((r) => r.category === k)!)} · ${m.nhan}`} />
+      : a.huyKn?.[k] ? <OKhongDiem huyKn={a.huyKn} vangKn={a.vangKn} k={k} /> : '–' });
   };
   const daDo = moc.filter((m) => m.v != null || (m.iso <= nay && (m.cho || m.rieng)) || (m.loai === 'mt' && ds.some((r) => o(r.category, m).v != null)));
   const chuyen = (() => {

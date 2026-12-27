@@ -103,8 +103,11 @@ export async function runPrDot7Tests(t: YThucTestKit) {
     const head = P.mbManager;
     xoaNho();
     const ds = (mw.myWork(head, { nguoi: 'tat-ca', chiNhom: new Set(['score']) }).items as any[]).flatMap((x) => [x, ...(x.con ?? [])]);
-    const it = ds.find((x) => KHOA_CHAM.test(x.key) && Number(KHOA_CHAM.exec(x.key)![4]) > 0);
-    assert(it, 'seed: cần một việc Nhập điểm có người giữ (khoá theo đợt)');
+    /* Đợt 41a: việc cũ quá 30 ngày đã rời danh sách, việc đầu có thể chỉ một ô — cần việc MT (dưới đây ghi bằng `saveScore`) từ hai ô: chấm một, còn ô để chấm hết. */
+    const soO = (key: string) => { const [, l, k, pr, gv] = KHOA_CHAM.exec(key)!; const w = String(mot('SELECT week_start AS w FROM report_periods WHERE id = ?', Number(pr)).w).slice(0, 10);
+      return (sd.noDiemKemTuan(head, today, [Number(l)]) as any[]).filter((c) => !c.chamCheo && c.userId === Number(gv) && c.tuanThi?.slice(0, 10) === w && (mot('SELECT kind FROM assessment_attempts WHERE id = ?', c.attemptId).kind ?? 'mock') === k).length; };
+    const it = ds.find((x) => KHOA_CHAM.test(x.key) && Number(KHOA_CHAM.exec(x.key)![4]) > 0 && KHOA_CHAM.exec(x.key)![2] === 'mock' && soO(x.key) > 1);
+    assert(it, 'seed: cần một việc Nhập điểm MT có người giữ, từ hai ô (khoá theo đợt)');
     const [, cid, kind, per, u] = KHOA_CHAM.exec(it.key)!.map((x, i) => (i === 2 ? x : Number(x))) as any[];
     const tuan = String(mot('SELECT week_start AS w FROM report_periods WHERE id = ?', per).w).slice(0, 10);
     const loaiLuot = (aid: number) => mot('SELECT kind FROM assessment_attempts WHERE id = ?', aid).kind ?? 'mock';
