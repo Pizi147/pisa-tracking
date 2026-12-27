@@ -53,7 +53,7 @@ import { BangPhoiHop, FormBo, TheDeNghiBo, khoiPhucDuoc, nhanBo } from '../yThuc
 import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
 import { ghiViecMo } from '../../lib/hdNgCanh.ts';
-import { HangDaGiao, useGiaoViec } from './KhoiGiaoViec.tsx';
+import { BaoDoiViec, HangDaGiao, useGiaoViec } from './KhoiGiaoViec.tsx';
 import { BocThan, HangHoanThanh, ThanViec, chanViec, type ChiXem, type KhungCuaViec } from './KhungViecChung.tsx';
 import { KhoiDauCham, PanelNhapDiemTuan, hetViec, useXongViecCham } from './PanelNhapDiemTuan.tsx';
 import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
@@ -115,6 +115,7 @@ export function PanelViec(p: PropsViec) {
   const caseKhac = /^case-(\d+)$/.exec(cuoi)?.[1];
   const caseId = caseKhac ? Number(caseKhac) : caseViec;
   const dangXemCase = caseId !== null && (cuoi === 'case' || !!caseKhac);
+  const baoDoi = useContext(BaoDoiViec);
   /* Nút vừa bấm ("Xem Case" / ‹) ẩn theo lớp của nó — focus sang lớp vừa hiện, người dùng bàn phím không mất chỗ. */
   const lopViec = useRef<HTMLDivElement>(null);
   const lopCase = useRef<HTMLDivElement>(null);
@@ -144,7 +145,11 @@ export function PanelViec(p: PropsViec) {
       </HienLaiPanel.Provider>
       {dangXemCase && (
         <div ref={lopCase}>
-          <NganCase caseId={caseId} viecBanDau={{ loai: 'case' }} paViec={p.it.paId ?? null} tuSos={!!caseKhac} hocVien={p.it.studentId !== null ? p.it.studentName : null} lop={p.it.classCode} onClose={p.onDong} onChanged={(paId) => { if (paId == null || p.it.paId == null || paId === p.it.paId) p.onDaLam(); }}
+          <NganCase caseId={caseId} viecBanDau={{ loai: 'case' }} paViec={p.it.paId ?? null} tuSos={!!caseKhac} hocVien={p.it.studentId !== null ? p.it.studentName : null} lop={p.it.classCode} onClose={p.onDong} onChanged={(paId) => {
+            /* Đợt 42a: Case mở từ Tuyến là việc khác — việc đang mở chưa chắc xong: tải lại danh sách, không ghi "✓ Xong" cho nó. */
+            if (caseKhac && baoDoi) baoDoi({ loai: 'dong', id: 0, han: p.it.due ?? null, taiLai: true });
+            else if (paId == null || p.it.paId == null || paId === p.it.paId) p.onDaLam();
+          }}
             veNguon={{ nhan: tenBoEm(p.it), onClick: xem.lui }} />
         </div>
       )}

@@ -17,6 +17,7 @@ export const EN_DOT42A = {
   'Meeting CX / GĐCN': 'Meeting CX / BD',
   'Đổi bước': 'Change steps',
   'Đổi bước SOS': 'Change SOS steps',
+  'Hoàn tác đổi bước SOS': 'Undo SOS step change',
   'Đã đổi bước': 'Steps changed',
   'Đã đổi bước, gửi Head duyệt phần bỏ': 'Steps changed, removals sent to Head',
 } satisfies Record<string, Dich>;
