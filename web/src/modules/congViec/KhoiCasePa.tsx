@@ -20,6 +20,7 @@ const TT: Record<CaseLuot['trangThai'], { chu: () => string; dau: 'cho' | 'dang'
   cho_xac_nhan: { chu: () => t('Chờ xác nhận PA'), dau: 'cho' },
   cho_chon: { chu: () => t('Chờ chọn PA'), dau: 'cho' },   // N331: MT mới còn SOS, PA cũ còn chạy
   dang: { chu: () => t('Đang chạy'), dau: 'dang' },
+  cho_ket: { chu: () => t('Chờ kết quả cuối'), dau: 'cho' },   // Đợt 42a: mọi PA xong, Case còn mở
   xong: { chu: () => t('Xong'), dau: 'xong' },
 };
 /** XM #2660 (e2): chữ trạng thái Case một bộ (N131 ④) — hàng chip kỹ năng ở panel Case dùng chung. */
@@ -95,7 +96,7 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
 /** Khung + thanh gập "Case & phương án · n kỹ năng · tóm tắt trạng thái" — khối trên và Case của từng HV trong việc nhóm (N323) dùng chung. */
 export function KhungCasePa({ tt, nhanLuot = null, mo, onDoi, children }: { tt: CaseLuot['trangThai'][]; nhanLuot?: string | null; mo: boolean; onDoi: () => void; children: ReactNode }) {
   const dem = (k: CaseLuot['trangThai']) => tt.filter((x) => x === k).length;
-  const tom = (['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'cho_chon', 'dang', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
+  const tom = (['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'cho_chon', 'dang', 'cho_ket', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
   return (
     <div className="cpa-bo"><section className={`cpa ${mo ? '' : 'gap'}`} aria-label={t('Case và phương án')}>
       <button type="button" className="cpa-dau" aria-expanded={mo} onClick={onDoi}>

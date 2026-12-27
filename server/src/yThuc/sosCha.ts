@@ -167,7 +167,8 @@ const kyNangBoCua = (j: string | null): NonNullable<ChaSos['kyNangBo']> => (JSON
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null;
   /** Mọi PA đang chạy + PA chờ xác nhận / chờ chọn (`cho`), cũ trước mới sau; không còn PA nào → PA cuối. `ten`: chỉ PA "Khác" (Tên phương án). */ cacPa: { loai: string; cho: boolean; ten?: string }[];
-  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'xong';
+  /** `cho_ket` (Đợt 42a): mọi PA đã xong mà Case còn mở — tuyến chưa đóng nên không ghi "Xong". */
+  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'cho_ket' | 'xong';
   /** Đợt 6 (N317 ①): tên người giữ Case (`sos_cases.owner_user_id`) — chỉ ai xem được Case (`kemCase`). */ nguoiGiu: string | null; nguoiGiuId: number | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** Đợt 42a: Case đang đứng ở MT khác (số MT) → ở tuyến này coi như xong, "Tiếp ở MT{n}". */ tiepMt: number | null;
@@ -179,10 +180,10 @@ const caseLuot = (x: any): CaseLuot => {
   return { id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
     cacPa: hien.map((y) => { const ten = tenKhac({ kind: y.loai, description: y.mt }); return { loai: y.loai, cho: cho.includes(y), ...(ten ? { ten } : {}) }; }), truoc: x.truoc ?? null, tiepMt: x.tiepMt ?? null, nguoiGiu: x.giu ?? null, nguoiGiuId: x.giuId ?? null,
     trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !hien.length ? 'cho_pa' : cho.some((y) => y.loai !== 'bo_tro') && hien.some((y) => y.chay) ? 'cho_chon'
-      : cho.length ? 'cho_xac_nhan' : hien.every((y) => y.tt === 'completed') ? 'xong' : 'dang' };
+      : cho.length ? 'cho_xac_nhan' : hien.every((y) => y.tt === 'completed') ? 'cho_ket' : 'dang' };
 };
 /** Đợt 6 (N317 ②): chữ trạng thái Case — Mô tả Trao đổi với PH (cùng bộ chữ khối Case & phương án ở web). */
-export const CHU_TT_CASE: Record<CaseLuot['trangThai'], string> = { cho_mo_ta: 'Chờ mô tả Case', cho_pa: 'Chờ PA', cho_xac_nhan: 'Chờ xác nhận PA', cho_chon: 'Chờ chọn PA', dang: 'Đang chạy', xong: 'Xong' };
+export const CHU_TT_CASE: Record<CaseLuot['trangThai'], string> = { cho_mo_ta: 'Chờ mô tả Case', cho_pa: 'Chờ PA', cho_xac_nhan: 'Chờ xác nhận PA', cho_chon: 'Chờ chọn PA', dang: 'Đang chạy', cho_ket: 'Chờ kết quả cuối', xong: 'Xong' };
 /** Đợt 6 (N317 ②): cột `CASE_LUOT_JSON` → Case của lượt (Mô tả Trao đổi với PH theo lô đọc cột này trong câu sẵn có). Nơi gọi lọc quyền xem Case. */
 export const caseTuJson = (cs: string | null | undefined): CaseLuot[] => (JSON.parse(cs ?? '[]') as any[]).filter(Boolean).map(caseLuot);
 

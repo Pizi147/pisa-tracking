@@ -28,6 +28,7 @@ import { KhuonThan } from './KhuonThan.tsx';
 import { chiXemAi } from './KhoiEmBaoPh.tsx';
 import { TuyenViec } from './MucViecCon.tsx';
 import { MoCaseTaiCho } from './KhoiCasePa.tsx';
+import { SosTruoc } from '../yThuc/DongTuyenHs.tsx';
 import { chiConCase } from '../yThuc/KhoiViecChinh.tsx';
 import type { ChaSos } from '../yThuc/kieu.ts';
 import { LuoiChamLop, duongCham, duongDiemTheoLuot, type BangTheoLuot, type Cham } from '../cham/LuoiChamLop.tsx';
@@ -512,13 +513,14 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
       const c = { ...cha!, ketQua: r.ketQua }; setBan(c); return khoiCuaCha(c);
     },
   };
+  const truoc = data?.cha?.truoc && <SosTruoc truoc={data.cha.truoc} />;   // Đợt 42a: dòng gập ngay dưới Mô tả
   const daiChoBo = data && !doi.dangMo && (coChoBo(data) || data.doiBuoc?.some((b) => b.trangThai === 'cho')) ? <DaiChoBoLuot tuyen={data} onSua={doi.co ? doi.mo : undefined} /> : undefined;
   return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={dauSos} onDong={onDong} chan={chan}>
       <MucDoiBuoc d={doi} />
       <div className="pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} />
-          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : daiChoBo} chon={cha.viecChon ? <KhoiChonBuoc c={chon} tuyen={data} /> : doi.dangMo ? <KhoiDoiBuoc d={doi} tuyen={data} /> : undefined} tenHv={tenHv || undefined} />
+          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : daiChoBo} sauMoTa={truoc} chon={cha.viecChon ? <>{truoc}<KhoiChonBuoc c={chon} tuyen={data} /></> : doi.dangMo ? <>{truoc}<KhoiDoiBuoc d={doi} tuyen={data} /></> : undefined} tenHv={tenHv || undefined} />
             : <KhuonThan tuyen={<TuyenViec g={null} tuyen={data} anCha />} />}
       </div>
     </KhungPanel>

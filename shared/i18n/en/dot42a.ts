@@ -13,6 +13,7 @@ export const EN_DOT42A = {
   'Không đổi nữa': 'Keep the plan',
   'Xác nhận, chạy tiếp tới {mt}': 'Confirm, continue to {mt}',
   'Xác nhận, chạy tiếp': 'Confirm, continue',
+  'Nhận xét không hợp lệ.': 'Invalid comment.',
   'Đổi bước': 'Change steps',
   'Đổi bước SOS': 'Change SOS steps',
   'Đã đổi bước': 'Steps changed',

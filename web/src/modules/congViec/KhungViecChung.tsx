@@ -6,7 +6,6 @@ import { KhuonThan } from './KhuonThan.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type KhoiGv, type LoaiKhung } from './KhoiGiaoViec.tsx';
 import { MucViecCon, TuyenCuaViec, TuyenViec, laBuocCua, type GanCon } from './MucViecCon.tsx';
 import { KhoiCasePa } from './KhoiCasePa.tsx';
-import { SosTruoc } from '../yThuc/DongTuyenHs.tsx';
 import type { BuocTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { lucVn } from './gioVn.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -133,9 +132,8 @@ export function ThanViec({ gv, tuyen, khongTuyen, chon, mon, chaLoai, dang, nhat
   if (!g) return null;
   const doi = () => { gv.reload(); onDoi?.(); };
   const cases = khongTuyen ? null : tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
-  const truoc = chaLoai === 'sos' ? tuyen?.cha?.truoc : undefined;   // Đợt 42a: chỉ panel việc chính
   const laToi = dang ?? (chaLoai ? () => false : laBuocCua(g, mon));
-  return <DiemLuot.Provider value={(tuyen ?? g.tuyen)?.buoc.find((b) => b.khoa === 'len_sos')?.them?.diem ?? null}><KhoiGiaoViec {...o} {...((chon || truoc) && { sauMoTa: <>{truoc && <SosTruoc truoc={truoc} />}{chon}</> })} g={g} dat={gv.dat} reload={doi}
+  return <DiemLuot.Provider value={(tuyen ?? g.tuyen)?.buoc.find((b) => b.khoa === 'len_sos')?.them?.diem ?? null}><KhoiGiaoViec {...o} {...(chon && { sauMoTa: chon })} g={g} dat={gv.dat} reload={doi}
     casePa={chaLoai !== 'sos' && !!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}
     tuyen={chon ? null : khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anDaiBo={!!o.sauDau} dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
     viecCon={<MucViecCon g={g} onDoi={doi} chaLoai={chaLoai} gan={gan} coTuyen uuTien={tuyen?.nguoiIds} />}

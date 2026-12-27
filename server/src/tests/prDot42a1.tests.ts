@@ -208,6 +208,14 @@ export async function runPrDot42a1Tests(t: any) {
     bang(boS, so(), 'bỏ một kỹ năng');
     dongCase('L'); bang(so(), boS, 'đóng một Case');
   }));
+  check('42a1-3f · mọi PA đã xong mà Case còn mở: dòng Case ghi "Chờ kết quả cuối", không ghi "Xong"; Case đóng mới "Xong"', thu(() => {
+    t1(); dongViecCon();
+    const L = caseCua('L').id, dongL = () => doc(GVCN).cha.cases.find((c: any) => c.id === L).trangThai;
+    chay(`UPDATE case_interventions SET status = 'completed', confirmed_at = ? WHERE case_id = ? AND status != 'cancelled'`, `${TODAY}T03:00:00.000Z`, L);
+    chay(`INSERT INTO case_issues (case_id, role, taxonomy_code, observation, created_at) SELECT ?1, 'primary', ?2, 'HV sót số.', ?3 WHERE NOT EXISTS (SELECT 1 FROM case_issues WHERE case_id = ?1 AND role = 'primary')`, L, nhom('listening')[0], `${TODAY}T03:00:00.000Z`); xoaNho();
+    bang([dongL(), tt(GVCN)[1], sc.CHU_TT_CASE[dongL()]], ['cho_ket', 2, 'Chờ kết quả cuối'], 'PA xong, Case mở');
+    dongCase('L'); bang([dongL(), tt(GVCN)[1]], ['xong', 1], 'Case đóng');
+  }));
   check('42a1-3b · "SOS trước": lượt MT liền trước có tuyến; HV lần đầu SOS không có; BPXL không nhận', thu(() => {
     t1();
     assert(!('truoc' in doc(GVCN).cha), `lần đầu SOS: ${JSON.stringify(doc(GVCN).cha.truoc)}`);
