@@ -6,6 +6,7 @@ import path from 'node:path';
 import ts from 'typescript';
 
 const BAO_PH = /Báo PH/;
+const CACH_N524 = 'Báo PH, không nâng bậc';   // N524 (chủ SP 27/12): tên một cách xử lý vi phạm, không phải tên việc — chỉ đúng cụm này được qua
 const LENH = /(?<![\p{L}])[Ll]ệnh(?![\p{L}])/u;
 const LENH_MAY = /(dòng|gõ|chạy|câu) lệnh|lệnh này/iu;
 const BO_QUA_TEP = /[\\/](tests|node_modules|dist|migrate|ops)[\\/]|\.tests?\./;   // migrate / ops: nhật ký cho người vận hành, không phải màn web
@@ -25,7 +26,7 @@ export function chuoiSai(nguon, ten = 'x.tsx') {
   const ra = [];
   (function v(n) {
     if (LOAI.has(n.kind)) {
-      const t = nguon.slice(n.getStart(sf), n.end);
+      const t = nguon.slice(n.getStart(sf), n.end).replaceAll(CACH_N524, '');
       /* Chuỗi SQL (backtick có SELECT / UPDATE…) là mã, không phải chữ trên màn. */
       const sql = /\b(SELECT|UPDATE|INSERT|DELETE|WHERE)\b/.test(t);
       if (BAO_PH.test(t) || (!sql && LENH.test(t) && !LENH_MAY.test(t))) ra.push({ dong: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, chu: t.replace(/\s+/g, ' ').slice(0, 90) });
