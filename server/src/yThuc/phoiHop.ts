@@ -609,6 +609,8 @@ export function diemSosLuot(id: number): DiemSos | null {
 
 const VAI_SOS = ['GVCN', 'TVV', 'BPXL', 'GĐCN/CX'] as const;
 type VaiSos = (typeof VAI_SOS)[number];
+/** N524 ③: SOS chỉ có một việc với PH. */
+const TVV_SOS = 'báo PH điểm của con và những gì đang hỗ trợ';
 export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
   const out = new Map<number, string>();
   if (!ids.length) return out;
@@ -628,10 +630,10 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     const them = (k: VaiSos, ten: string) => { (m[k] ??= new Set()).add(ten); };
     const ten = x.kind === 'other' && x.custom_name ? x.custom_name : tenViec(x.kind, x.pb_moc ?? null);
     /* Chủ SP 03/12 (mockup v30 `MO_TA_SOS`): dòng vai là câu đủ ý — ai làm gì với ai (N509). */
-    if (laViecTvvBaoPh(x.kind)) them('TVV', 'trao đổi với PH');
+    if (laViecTvvBaoPh(x.kind)) them('TVV', TVV_SOS);
     else if (laMeetingCx(x.kind)) {
       if (x.status !== 'removed') { them('BPXL', 'xếp lịch để GĐCN/CX gặp HV'); them('GĐCN/CX', 'gặp HV để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ, ghi kết quả họp'); }
-      if (buocTvvViec(x)) them('TVV', 'trao đổi với PH');
+      if (buocTvvViec(x)) them('TVV', TVV_SOS);
     }
     else if (!laChonBuoc(x.kind)) them('GVCN', x.kind === 'gvcn_meeting' ? `gặp HV về kết quả MT${x.attempt_no}` : x.kind === 'talk_student' ? ten.charAt(0).toLowerCase() + ten.slice(1) : ten);   // N434: bước chọn ở Tuyến, không phải việc phối hợp để mô tả
     viecTheoVai.set(x.attempt_id, m);

@@ -15,7 +15,7 @@ import { hanTai } from './hanMacDinh.ts';
 import { ENTRY_SKILLS } from './skills.ts';
 import { boMonLich, khongChiaMon, programmeOf } from './normal.ts';
 import { hanTheoNgay } from './cases.ts';
-import { NGAY_HOAN_VIEC_CON } from './baoPhTvv.ts';
+import { NGAY_HOAN_VIEC_CON, cauBaoPh } from './baoPhTvv.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
 import { ngayTheoGioVN } from './display.ts';
@@ -181,6 +181,11 @@ export const NGOAI_THANG = ['wl_3', 'meeting_cx', 'suspension', 'other'] as cons
 /** N282 (chủ SP 19/12): bậc xử lý có Meeting CX/GĐCN — lần xử lý có hiệu lực sinh Xếp lịch họp + Kết quả meeting. */
 export const BAC_CO_MEETING: readonly string[] = ['report_4_meeting', 'meeting_cx'];
 export const MEASURE_KINDS = [...THANG, ...NGOAI_THANG] as const;
+/** N524 ⑤ (chủ SP 27/12): "Báo PH, không nâng bậc" của HV chưa đủ 3 vi phạm / 2 tuần, lưu là lần xử lý loại `other` mang tên này: ngoài thang nên bậc giữ nguyên, không họp,
+ *  không đòi thư WL. Đủ 3 thì vẫn là đề xuất gửi Head (bậc thang ≤ bậc hiện tại). */
+export const TEN_KHONG_NANG = t('Không nâng bậc VP');
+export const laKhongNang = (kind: string | null | undefined, customName: string | null | undefined): boolean => kind === 'other' && customName?.trim() === TEN_KHONG_NANG;
+export const CHU_DU_BA = t('HV vừa đủ 3 vi phạm / 2 tuần: không nâng bậc thì ghi lý do và gửi Head duyệt.');
 /** N146 (chủ SP 06/12, sửa N117 riêng cho WL): lần xử lý WL 1 / 2 / 3 chỉ CHỐT khi có ≥ 1 tệp / liên kết hợp lệ — máy chủ kiểm, web báo tại chỗ Tệp. */
 export const laWl = (kind: string): boolean => kind === 'wl_1' || kind === 'wl_2' || kind === 'wl_3';
 export const CHU_WL_CAN_BANG_CHUNG = t('WL cần ít nhất 1 tệp hoặc liên kết riêng (thư WL) — tệp từ vi phạm không tính.');
@@ -279,7 +284,7 @@ export type NguCanhHan = { homNay: string; mocLop: string | null; tamDung: boole
 
 const DONG_VP: ReadonlySet<string> = new Set(['done', 'cho_duyet', 'da_duyet']);
 /** Vi phạm "đã đóng bằng xử lý": nằm trong một lần xử lý xong, đang chờ QL, hoặc đã duyệt. Từ chối / nháp không tính. */
-const daDong = (v: Pick<ViPhamVao, 'xuLy' | 'vuotLuat' | 'dungLuuTru' | 'loTrinhCu'>) => !!v.vuotLuat || !!v.dungLuuTru || !!v.loTrinhCu || v.xuLy.some((x) => DONG_VP.has(x.status));
+export const daDong = (v: Pick<ViPhamVao, 'xuLy' | 'vuotLuat' | 'dungLuuTru' | 'loTrinhCu'>) => !!v.vuotLuat || !!v.dungLuuTru || !!v.loTrinhCu || v.xuLy.some((x) => DONG_VP.has(x.status));
 const maxNgay = (...ds: (string | null | undefined)[]) => ds.filter((d): d is string => !!d).map((d) => d.slice(0, 10)).sort().pop() ?? null;
 /** Hạn "Đã thực hiện" của lần Head đã duyệt: từ ngày duyệt; N273 c14 — em vào lớp đang học SAU ngày duyệt (chuyển lớp) → tính lại từ ngày vào lớp. */
 export const hanThucHienTuMoc = (quyetLuc: string, mocLop: string | null): string => {
@@ -621,18 +626,19 @@ export function locCanLam<T extends { sid: number; cuaToi: boolean }, X extends 
 /**
  * N313 ① (thay khung N174 / N190): MÔ TẢ LẬP SẴN của việc vi phạm một dòng "**bậc** · n vi phạm · ngày" — danh sách vi phạm ngay dưới Mô tả đã kể tên, mô tả GV, người ghi.
  * Bậc kèm ngoặc ("(bậc kế)", "(Nâng bậc)") chỉ đậm tên bậc. `ghiChu` = chữ GVCN người gõ (câu máy tự ghi lọc trước bằng `ghiChuNguoiGo`). `vp` ngày tăng dần.
- * N509: `kind` (việc chính — bậc của lần, bậc kế; null = chưa có bậc) → thêm mỗi vai một dòng làm gì với ai. Chỉ để hiện, không ghi vào `note`.
+ * N509: `kind` (việc chính — bậc của lần, bậc kế; null = chưa có bậc) → thêm mỗi vai một dòng làm gì với ai (dòng TVV: `cauBaoPh`, `khongNang` = lần không nâng bậc). Chỉ để hiện, không ghi vào `note`.
  */
-export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, ghiChu?: string | null, kind?: string | null): string | null {
+export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, ghiChu?: string | null, kind?: string | null, khongNang?: unknown): string | null {
   if (!vp.length) return ghiChu?.trim() || null;
   const ngay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
   const tu = ngay(vp[0].ngay), den = ngay(vp[vp.length - 1].ngay);
   const dau = [bac?.replace(/^(.+?)( \([^)]*\))?$/, '**$1**$2'), `${vp.length} vi phạm`, tu === den ? tu : `${tu} – ${den}`].filter(Boolean).join(' · ');
   const chu = ghiChu ? ghiChu.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ') : '';
-  return [dau, chu && `- **Ghi chú GVCN:** ${chu}`, ...(kind === undefined ? [] : ['- **GVCN:** xử lý vi phạm với HV, chọn bậc.', '- **TVV:** trao đổi với PH.',
-    ...(BAC_CO_MEETING.includes(kind ?? '') ? ['- **BPXL:** xếp lịch để CX/GĐCN gặp PH.', '- **CX/GĐCN:** gặp PH, ghi kết quả họp.'] : [])])].filter(Boolean).join('\n');
+  return [dau, chu && `- **Ghi chú GVCN:** ${chu}`, ...(kind === undefined ? [] : ['- **GVCN:** xử lý vi phạm với HV, chọn bậc.', cauBaoPh({ loai: 'vi_pham', kind, ten: bac, khongNang }, '', '- **TVV:**'),
+    ...(BAC_CO_MEETING.includes(kind ?? '') && !khongNang ? ['- **BPXL:** xếp lịch để CX/GĐCN gặp PH.', '- **CX/GĐCN:** gặp PH, ghi kết quả họp.'] : [])])].filter(Boolean).join('\n');
 }
 
 /** Cùng câu của {@link moTaViPham}, đếm theo các vi phạm ĐANG TÍCH ở panel Xử lý (`ngay` bất kì thứ tự). */
-export const moTaDangTich = (ngay: readonly string[], bacKe: string | null, kind?: string | null): string | null =>
-  moTaViPham([...ngay].sort().map((d) => ({ ngay: d })), bacKe && `${bacKe} (bậc kế)`, null, kind);
+/** `cach`: cách khác mặc định đang chọn ở form (null = Nâng 1 bậc, `bac` là bậc kế). */
+export const moTaDangTich = (ngay: readonly string[], bac: string | null, kind?: string | null, cach?: string | null): string | null =>
+  moTaViPham([...ngay].sort().map((d) => ({ ngay: d })), bac && (cach ? bac : `${bac} (bậc kế)`), null, kind, cach === 'giu');

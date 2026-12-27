@@ -552,7 +552,7 @@ export const LUAT_TVV: MucHd[] = [
   { id: 'tvv-luat-target', ten: 'Đổi Target', buoc: ['TVV, CX, Head sửa thẳng; <b>Lý do đổi Target</b> bắt buộc.', 'Target mới tính từ hôm nay; kỳ vọng các lượt đã làm bài giữ nguyên.'] },
   { id: 'tvv-luat-tam-dung', ten: 'Tạm dừng', buoc: ['HV Tạm dừng: mọi hạn của HV dừng, việc ẩn, không quá hạn.', 'Bấm nhầm: <b>Hoàn tác</b> ngay trên thông báo.'] },
   { id: 'tvv-luat-thi-that', ten: 'Kết quả thi thật', buoc: ['Nhập được cả khi HV đã Lưu trữ.', 'Có kết quả → việc <b>Chọn bước tiếp</b>; TVV của HV, GVCN hoặc quản lý chọn. Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả (hoặc từ ngày thi nếu muộn hơn), đổi được ở ô <b>Hạn</b>.'] },
-  { id: 'tvv-luat-bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['GVCN lưu Nâng 1 bậc → có việc ngay; cách khác → có việc khi Head duyệt / máy chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
+  { id: 'tvv-luat-bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['GVCN lưu Nâng 1 bậc hoặc Báo PH, không nâng bậc → có việc ngay; cách khác → có việc khi Head duyệt / máy chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
     'Chưa gọi được: việc vẫn mở, giữ hạn. Đổi hạn: TVV, GVCN lớp HV, Head; không trần, không xin duyệt.', 'GVCN thu hồi lần xử lý: lần báo của bạn giữ trong lịch sử; có nhờ báo lại thì có việc mới.'] },
   { id: 'tvv-luat-phoi-hop', ten: 'Phối hợp SOS', buoc: ['Phối hợp SOS chỉ GVCN làm; Head theo dõi và sửa được. TVV chỉ xem; CX sửa được phần TVV.',
     'Meeting CX/GĐCN: BPXL xếp lịch, GĐCN gặp HV, ghi kết quả (không có thì CX, rồi Head), TVV báo PH — không chờ nhau. HV chưa có TVV: Lead TVV báo, không có thì Head gán TVV.'] },

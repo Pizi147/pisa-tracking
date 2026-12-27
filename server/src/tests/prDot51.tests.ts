@@ -168,7 +168,7 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
     dung(khoi(P.admin, 'meeting', p('xep_lich')), `BPXL xếp lịch để GĐCN/CX gặp HV về SOS sau MT${L.no}.`, 'SOS xếp lịch');
     dung(khoi(P.admin, 'meeting', p('ket_qua')), `GĐCN gặp HV về ${s}, ghi kết quả họp.`, 'SOS kết quả');
     dung(khoi(P.admin, 'phoi_hop', viec('gvcn_meeting')), `GVCN gặp HV về ${s}.`, 'GVCN meeting');
-    dung(khoi(P.admin, 'bao_ph', one('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', viec('talk_family')).id), `TVV trao đổi với PH về ${s}.`, 'TVV SOS');
+    dung(khoi(P.admin, 'bao_ph', one('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', viec('talk_family')).id), `TVV báo PH điểm MT${L.no} của con và những gì trung tâm đang hỗ trợ.`, 'TVV SOS');
     dung(khoi(P.admin, 'phoi_hop', doc(() => ph.addCoordination(P.admin, L.id, { kind: 'talk_student' })).id), `GVCN trao đổi ngắn với HV về ${s}.`, 'Trao đổi ngắn');
     dung(khoi(P.admin, 'phoi_hop', doc(() => ph.addCoordination(P.admin, L.id, { kind: 'other', customName: 'Kèm Listening' })).id), `GVCN: Kèm Listening về ${s}.`, 'tên tự đặt');
     doc(() => gv.doiPhuTrach(P.admin, 'meeting', p('ket_qua'), { userId: cx.userId, phuTrachCu: null }));
@@ -178,7 +178,7 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
 
     const x = lanXuLy(true);
     dung(khoi(P.admin, 'meeting', x.kq.id), 'CX gặp PH về 1 vi phạm, xử lý RP 2.1 + M, ghi kết quả họp.', 'vi phạm kết quả');
-    dung(khoi(P.admin, 'bao_ph', one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', x.mid).id), 'TVV trao đổi với PH về 1 vi phạm, xử lý RP 2.1 + M.', 'TVV vi phạm');
+    dung(khoi(P.admin, 'bao_ph', one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', x.mid).id), 'TVV báo PH các vi phạm của con, xử lý lần này: RP 2.1, có họp với CX. BPXL xếp lịch họp.', 'TVV vi phạm');
     const lead = accounts.createAccount(P.admin, { email: `dot51.lead${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot51', fullName: 'Thu D51 Lead', roles: [{ role: 'scheduler' }] }).userId as number;
     xoaNho();
     for (const [ai, q] of [['BPXL', loadPrincipal(bp.userId)], ['Lead BPXL', loadPrincipal(lead)]] as const) {
@@ -190,11 +190,11 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
     doc(() => gv.suaMoTa(P.admin, 'meeting', x.kq.id, { moTa: 'Họp ở phòng 2, hỏi kỹ giờ học', moTaCu: '' }));
     assert(khoi(P.admin, 'meeting', x.kq.id).moTa.noiDung === 'Họp ở phòng 2, hỏi kỹ giờ học', 'chữ người gõ thắng');
     conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(x.sid);
-    assert(/^(TVV|Lead TVV) trao đổi với PH về/.test(khoi(P.admin, 'bao_ph', one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', x.mid).id).moTaTuDong), 'HV chưa có TVV: Head chỉ gán TVV');
+    assert(/^(TVV|Lead TVV) báo PH các vi phạm/.test(khoi(P.admin, 'bao_ph', one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', x.mid).id).moTaTuDong), 'HV chưa có TVV: Head chỉ gán TVV');
     /* Việc TVV giao tay cho Head: tên người. */
     const y = lanXuLy(false), bph = one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', y.mid).id as number;
     doc(() => gv.doiPhuTrach(P.admin, 'bao_ph', bph, { userId: P.mbManager.userId, phuTrachCu: null }));
-    dung(khoi(P.admin, 'bao_ph', bph), `${ten(P.mbManager.userId)} trao đổi với PH về 1 vi phạm, xử lý RP 1.1.`, 'giao tay cho Head');
+    dung(khoi(P.admin, 'bao_ph', bph), `${ten(P.mbManager.userId)} báo PH các vi phạm của con, xử lý lần này: RP 1.1.`, 'giao tay cho Head');
   }));
 
   check('Đ51-4b · bị trả lại: "gửi lại" ghi đúng người đã trả (N504)', thu(() => {
@@ -213,10 +213,11 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
   check('Đ51-4c · mọi việc còn lại trong bảng: câu có chủ ngữ là vai đang giữ, giao tay thì tên người', thu(() => {
     const gd = P.mbManager.userId as number, bp = nguoi('scheduler').userId as number;
     const cau = (loai: string, row: any, o: any = {}) => dongMacDinh({ loai, id: 0, row, tieuDe: '', tenEm: 'A', giu: null, giaoTay: false, tenGiu: 'Tên Người', gvcn: gvcn.userId, tvv: TVV, cn: MB, ...o });
+    const bph = (c: any) => ({ md_cau: JSON.stringify(c) });   // N524 ②: dữ kiện `CAU_PH_SQL`
     const bang: [string, string][] = [
-      [cau('bao_ph', { bao_lai_cua: 1, nhan: 'RP 1.1 đã thu hồi' }, { giu: TVV }), 'TVV báo lại PH: xử lý RP 1.1 đã thu hồi.'],
-      [cau('bao_ph', { tinh_hinh_id: 1 }, { giu: TVV }), 'TVV trao đổi với PH về tình hình học tập.'],
-      [cau('bao_ph', { nhac_nho_id: 1 }, { giu: TVV }), 'TVV trao đổi với PH về nhắc nhở.'],
+      [cau('bao_ph', bph({ loai: 'vi_pham', kind: 'report_1', lai: 1 }), { giu: TVV, soVp: 1 }), 'TVV báo lại PH: RP 1.1 đã thu hồi.'],
+      [cau('bao_ph', bph({ loai: 'tinh_hinh' }), { giu: TVV }), 'TVV báo PH tình hình học tập GV đã gửi.'],
+      [cau('bao_ph', bph({ loai: 'nhac_nho' }), { giu: TVV }), 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**'],
       [cau('thi_that', {}, { giu: TVV }), 'TVV ghi kết quả thi thật của HV.'],
       [cau('buoc_tiep', {}, { giu: TVV }), 'TVV chốt bước tiếp với HV sau thi thật.'],
       [cau('buoc_tiep', {}, { giu: gd }), 'Head chốt bước tiếp với HV sau thi thật.'],
@@ -245,24 +246,24 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
   check('Đ51-4d · việc chính SOS và Xử lý vi phạm: mỗi vai một dòng, chỉ dòng có việc; panel Xử lý (theo ô đang tích) cùng câu máy chủ; không ghi thêm gì vào lần xử lý', thu(() => {
     xoaTuyen(); dongBo(2, 3);
     const s = doc(() => ph.moTaSosTuDong([L.id])).get(L.id) as string;
-    for (const d1 of [`- **GVCN:** gặp HV về kết quả MT${L.no}.`, '- **TVV:** trao đổi với PH.', '- **BPXL:** xếp lịch để GĐCN/CX gặp HV.',
+    for (const d1 of [`- **GVCN:** gặp HV về kết quả MT${L.no}.`, '- **TVV:** báo PH điểm của con và những gì đang hỗ trợ.', '- **BPXL:** xếp lịch để GĐCN/CX gặp HV.',
       '- **GĐCN/CX:** gặp HV để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ, ghi kết quả họp.']) assert(s.split('\n').includes(d1), `thiếu "${d1}":\n${s}`);
     xoaTuyen(); dongBo(2, 2);
     const s2 = doc(() => ph.moTaSosTuDong([L.id])).get(L.id) as string;
     assert(!/BPXL|GĐCN|meeting/i.test(s2) && /\*\*GVCN:\*\* gặp HV/.test(s2), s2);
 
     const sid = emMoi(); ghiVp(sid);
-    const HAI = '\n- **GVCN:** xử lý vi phạm với HV, chọn bậc.\n- **TVV:** trao đổi với PH.', HOP = '\n- **BPXL:** xếp lịch để CX/GĐCN gặp PH.\n- **CX/GĐCN:** gặp PH, ghi kết quả họp.';
+    const HAI = '\n- **GVCN:** xử lý vi phạm với HV, chọn bậc.\n- **TVV:** báo PH các vi phạm của con, xử lý lần này: RP 1.1.', HAI2 = HAI.replace('RP 1.1', 'RP 2.1, có họp với CX'), HOP = '\n- **BPXL:** xếp lịch để CX/GĐCN gặp PH.\n- **CX/GĐCN:** gặp PH, ghi kết quả họp.';
     const mo = () => khoi(gvcn, 'xu_ly', sid).moTaTuDong as string;
     const ngay = addDays(TODAY, -1);
     assert(mo().endsWith(HAI) && mo() === d.moTaDangTich([ngay], 'RP 1.1', 'report_1'), `chưa họp: ${mo()}`);
     xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }); xoaNho();
-    assert(mo().endsWith(HAI + HOP) && mo() === d.moTaDangTich([ngay], 'RP 2.1 + M', 'report_4_meeting'), `có họp: ${mo()}`);
+    assert(mo().endsWith(HAI2 + HOP) && mo() === d.moTaDangTich([ngay], 'RP 2.1 + M', 'report_4_meeting'), `có họp: ${mo()}`);
     /* Để trống Mô tả: máy ghi câu cũ vào lần xử lý; việc chính và việc con vẫn hiện đủ dòng vai, không coi là chữ người gõ. */
     const x = lanXuLy(true, null), note = one('SELECT note FROM discipline_measures WHERE id = ?', x.mid).note as string;
     assert(/^\*\*RP 2\.1 \+ M\*\* · Không làm bài D51$/.test(note), `note: ${note}`);
-    for (const k of [khoi(P.admin, 'meeting', x.kq.id).viecChinh, khoi(P.admin, 'bao_ph', one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', x.mid).id).viecChinh]) assert(k.tuDong && k.moTa.endsWith(HAI + HOP), JSON.stringify(k));
-    assert(khoi(P.admin, 'xu_ly', x.sid).moTaTuDong.endsWith(HAI + HOP), 'việc đã xong');
+    for (const k of [khoi(P.admin, 'meeting', x.kq.id).viecChinh, khoi(P.admin, 'bao_ph', one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', x.mid).id).viecChinh]) assert(k.tuDong && k.moTa.endsWith(HAI2 + HOP), JSON.stringify(k));
+    assert(khoi(P.admin, 'xu_ly', x.sid).moTaTuDong.endsWith(HAI2 + HOP), 'việc đã xong');
   }));
 
   // ------------------------------------------------------------------ Việc 2: họp vi phạm CX → GĐCN → Head
@@ -322,7 +323,7 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
   check('Đ51-5 · câu quy chế, gợi ý loại việc, chữ mờ trong ô, hướng dẫn: họp SOS chỉ gặp HV (GĐCN/CX), họp vi phạm gặp PH (CX/GĐCN)', () => {
     assert(d.quyChePhoiHopSos('meeting', null).chu.includes('GĐCN/CX gặp HV, ghi kết quả'), d.quyChePhoiHopSos('meeting', null).chu);
     const g = GROUP_META as any;
-    assert(/GĐCN\/CX gặp HV \(SOS\) hoặc CX\/GĐCN gặp PH \(vi phạm\)/.test(g.meeting_xep_lich.hint) && /SOS với HV: mặc định GĐCN, rồi CX\. Họp vi phạm với PH: mặc định CX, rồi GĐCN/.test(g.meeting_ket_qua.hint), 'gợi ý loại việc họp');
+    assert(/GĐCN\/CX gặp HV \(SOS\) hoặc CX\/GĐCN gặp PH \(vi phạm\)/.test(g.meeting_xep_lich.hint) && /SOS với HV: mặc định GĐCN, rồi CX\. Họp vi phạm với PH: mặc định CX toàn hệ thống, rồi CX chi nhánh, rồi GĐCN/.test(g.meeting_ket_qua.hint), 'gợi ý loại việc họp');
     const cu = /HV, PH nói gì|mời ai họp|hẹn họp ngày nào|gặp: đã thống nhất gì với HV \/ |gặp HV \(có thể cả|· CX ghi kết quả|HV hoặc HV \/ PH|BPXL xếp lịch họp · /;
     for (const t of ['web/src/modules/congViec/KhoiGiaoViec.tsx', 'web/src/modules/yThuc/BangPhoiHop.tsx', 'server/src/duyet/loaiYeuCau.ts', 'shared/domain/metrics.ts',
       'shared/domain/quyCheYThuc.ts', 'shared/huongDan/bpxl.ts', 'shared/huongDan/cx.ts', 'shared/huongDan/ql.ts', 'shared/huongDan/tvv.ts']) {

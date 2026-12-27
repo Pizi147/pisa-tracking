@@ -8,6 +8,7 @@ import { TheYeuCau } from './TheYeuCau.tsx';
 import { useTheNhanManh } from './HopChoDuyet.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { DaiNhom } from '../congViec/DanhSachViec.tsx';
+import { TenGon } from '../congViec/TenGon.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { mucHan, nhanThe, type TheYeuCauDto } from '@shared/domain/index.ts';
@@ -56,7 +57,7 @@ function DongYc({ y, mo, nhan, onBam, onXong }: { y: TheYeuCauDto; mo: boolean; 
     <li className="cvA-sub" id={`the-${y.id}`} style={nhan ? { boxShadow: 'inset 0 0 0 2px var(--accent-strong)' } : undefined}>
       <div data-hd="yc-dong" className={`cvA-v ${mo ? 'dang-chon' : ''}`} onClick={onBam}>
         <span className="cvA-lop">{y.lop}</span>
-        <span className="cvA-ai"><button type="button" className="cvA-ten" aria-expanded={mo} aria-controls={mo ? `the-ct-${y.id}` : undefined} aria-label={[y.lop, y.hocVien, tin].filter(Boolean).join(' · ')} onClick={(e) => { e.stopPropagation(); onBam(); }}>{y.hocVien}</button></span>
+        <span className="cvA-ai"><button type="button" className="cvA-ten" aria-expanded={mo} aria-controls={mo ? `the-ct-${y.id}` : undefined} aria-label={[y.lop, y.hocVien, tin].filter(Boolean).join(' · ')} onClick={(e) => { e.stopPropagation(); onBam(); }} title={y.hocVien ?? undefined}><TenGon ten={y.hocVien ?? ''} /></button></span>
         <span className="cvA-ct" title={tin}>{tin}</span>
         <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{muc === 'qua' && <DauQuaHan />}{cuoi}</span>
       </div>

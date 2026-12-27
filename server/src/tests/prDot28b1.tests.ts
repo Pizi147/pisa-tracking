@@ -364,10 +364,11 @@ async function congViecMotLuot(t: YThucTestKit) {
   const lop = mot("SELECT id FROM classes WHERE code = 'MB FT 101'").id as number;
   /** Trần lượt mạng lúc bộ nhớ trống = đo + 2. */
   const DUONG: Record<string, [string, Record<string, number>][]> = {
+    /* Đợt 55c (N524): CX toàn hệ thống nay giữ việc Kết quả họp của bộ mẫu (trước Head giữ) → đọc thêm phần họp: 20 và 15 lượt. Giao việc đó lại cho Head thì vẫn trong trần cũ. */
     '5a-1 · Công việc': [
       ['/my-work', { QL: 19, QT: 12, GV: 21, GVCN: 16, TVV: 7, CX: 6, Admin: 6 }],
       ['/my-work?nguoi=tat-ca', { QL: 19, QT: 20, CX: 17, Admin: 5 }],
-      ['/my-work?nguoi=tat-ca&cuaToi=0', { QL: 24, QT: 24, CX: 19, Admin: 5 }],
+      ['/my-work?nguoi=tat-ca&cuaToi=0', { QL: 24, QT: 24, CX: 22, Admin: 5 }],
     ],
     '5a-2 · Đã hoàn thành và Lưu trữ': [
       ['/my-work/da-xong', { QL: 13, QT: 14, GV: 13, GVCN: 13, TVV: 10, CX: 13, Admin: 10 }],
@@ -378,7 +379,7 @@ async function congViecMotLuot(t: YThucTestKit) {
     ],
     '5a-3 · Học viên theo vai': [['/hoc-vien-lop/theo-vai', { TVV: 13, CX: 13 }], ['/hoc-vien-lop/theo-vai?theoTrang=1', { TVV: 14, CX: 14 }]],
     /* Đợt 41c: GVCN (GV ở đây cũng chủ nhiệm lớp này) thấy việc cả lớp như QL + một lượt tính lại quyền làm thay; CX có việc của lớp (trước không dựng): ba lô `nhomLop` ở `myWork`, trước lô là 27. */
-    '5a-4 · Việc của một lớp': [[`/classes/${lop}/viec-theo-em`, { QL: 18, QT: 18, GV: 19, GVCN: 19, CX: 13 }], [`/classes/${lop}/viec-theo-em?chi=toi`, { QL: 18, GVCN: 19, CX: 13 }]],
+    '5a-4 · Việc của một lớp': [[`/classes/${lop}/viec-theo-em`, { QL: 18, QT: 18, GV: 19, GVCN: 19, CX: 17 }], [`/classes/${lop}/viec-theo-em?chi=toi`, { QL: 18, GVCN: 19, CX: 17 }]],
   };
   const k = await moKhungGhiGop(t, 'dot28b1-5a');
   const thang = { ...k.moi, c: k.moi.tep };
