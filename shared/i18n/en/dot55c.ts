@@ -22,7 +22,6 @@ export const EN_DOT55C = {
   '{ai} báo lại PH: con không chuyển lớp nữa.': '{ai} updates the parents: the class change is cancelled.',
   '{ai} báo PH các vi phạm của con.': '{ai} tells the parents about the incidents.',
   '{ai} báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**': '{ai} tells the parents about the incidents. **Reminder only, no report.**',
-  '{ai} báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.** Có họp với CX. BPXL xếp lịch họp.': '{ai} tells the parents about the incidents. **Reminder only, no report.** There is a meeting with CX. Scheduling books it.',
   '{ai} báo PH các vi phạm của con, xử lý lần này: {bac}.': '{ai} tells the parents about the incidents and this action: {bac}.',
   '{ai} báo PH các vi phạm của con, xử lý lần này: {bac}, có họp với CX. BPXL xếp lịch họp.': '{ai} tells the parents about the incidents and this action: {bac}, with a CX meeting. Scheduling books it.',
   '{ai} báo PH các vi phạm của con, xử lý lần này: họp với CX. BPXL xếp lịch họp.': '{ai} tells the parents about the incidents and this action: a CX meeting. Scheduling books it.',
@@ -34,6 +33,5 @@ export const EN_DOT55C = {
   /* chữ trơn (rê chuột, chuông) */
   'Người được giao': 'The assignee',
   '{ai} báo PH các vi phạm của con. Chỉ nhắc nhở, không report.': '{ai} tells the parents about the incidents. Reminder only, no report.',
-  '{ai} báo PH các vi phạm của con. Chỉ nhắc nhở, không report. Có họp với CX. BPXL xếp lịch họp.': '{ai} tells the parents about the incidents. Reminder only, no report. There is a meeting with CX. Scheduling books it.',
   '{ai} báo PH các vi phạm mới thêm của con. Chỉ nhắc nhở, không report.': '{ai} tells the parents about the newly added incidents. Reminder only, no report.',
 } satisfies Record<string, Dich>;

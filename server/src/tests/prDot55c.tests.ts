@@ -235,7 +235,7 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
       [cau({ loai: 'vi_pham', kind: 'other', ten: 'Gặp PH tại trung tâm' }), 'TVV báo PH các vi phạm của con, xử lý lần này: Gặp PH tại trung tâm.'],
       [cau({ loai: 'vi_pham', kind: 'other', ten: 'Không nâng bậc VP' }), 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**'],
       [cau({ loai: 'vi_pham', kind: 'report_2', khongNang: 1 }), 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**'],
-      [cau({ loai: 'vi_pham', kind: 'report_4_meeting', khongNang: 1 }), 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.** Có họp với CX. BPXL xếp lịch họp.'],
+      [cau({ loai: 'vi_pham', kind: 'report_4_meeting', khongNang: 1 }), 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**'],
       [cau({ loai: 'vi_pham' }), 'TVV báo PH các vi phạm của con.'], [cau({ loai: 'vi_pham', kind: 'report_2', them: 1 }), 'TVV báo PH các vi phạm mới thêm của con.'],
       [cau({ loai: 'vi_pham', kind: 'report_2', lai: 1 }), 'TVV báo lại PH: RP 1.2 đã thu hồi.'], [cau({ loai: 'vi_pham', kind: 'report_2', khongNang: 1, lai: 1 }), 'TVV báo lại PH: lần nhắc nhở đã thu hồi.'],
       [cau({ loai: 'chuyen_lop', nhan: 'Chuyển lớp', lop: 'MB FT 101', tuan: W2 }), `TVV báo PH: con chuyển sang lớp MB FT 101 từ ${maTuan}.`], [cau({ loai: 'chuyen_lop', nhan: 'Chuyển lớp' }), 'TVV báo PH: con chuyển lớp.'],
@@ -300,5 +300,62 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
     assert(khoi(pTvv(), 'bao_ph', vid).moTa.noiDung === 'Gọi mẹ sau 18h', 'chữ người gõ');
     const h = lanHop(), xep = one("SELECT id FROM meeting_phan WHERE xu_ly_id = ? AND phan = 'xep_lich'", h.mid).id;
     assert(khoi(P.admin, 'meeting', xep).moTaTuDong === 'BPXL xếp lịch để CX/GĐCN gặp PH về vi phạm.', 'BPXL');
+  }));
+
+  // ------------------------------------------------------------------ N525: đủ 3 vẫn đếm lần không nâng · không nâng thì không họp · nhãn bậc theo quyết định đã ghi
+  const duBa = (sid: number) => doc(() => xu.yThucHocVien(gvcn, sid)).duBa as boolean;
+  const baoXong = (sid: number) => { conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE student_id = ?").run(sid); xoaNho(); };
+  check('Đ55c-11a · vi phạm đã "Báo PH, không nâng bậc" vẫn đếm: xử lý từng cái một, cái thứ ba phải qua Head; việc, hạn, "bắt buộc" của vi phạm còn chờ giữ như trước', thu(() => {
+    const { sid, ids } = emVp(1);
+    khongNang(sid, ids); baoXong(sid);
+    const b = ghiVp(sid, 'Vi phạm thứ hai'); assert(!duBa(sid), 'mới hai'); khongNang(sid, [b], { bacDaThay: 0 }); baoXong(sid);
+    const c = ghiVp(sid, 'Vi phạm thứ ba'), e = em(sid);
+    assert(duBa(sid) && e.soBatBuoc === 0 && e.soMoi === 1 && !e.theoLuat, JSON.stringify([duBa(sid), e.soBatBuoc, e.soMoi, e.theoLuat]));
+    const loi = loiCua(() => khongNang(sid, [c]));
+    assert(loi?.status === 409 && loi.details?.duBa === true && viecTvv(sid).length === 0, `${loi?.status} ${loi?.message}`);
+    const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [c], performedOn: TODAY, note: '' }); xoaNho();
+    assert(m.kind === 'report_1' && viecTvv(sid).length === 1, 'nâng bậc vẫn lưu ngay');
+  }));
+  check('Đ55c-11b · lần "không nâng" còn chờ TVV: vi phạm thứ ba không tự vào lần đó, thêm tay cũng bị chặn; vi phạm thứ hai vẫn tự vào', thu(() => {
+    const { sid, ids } = emVp(1), m = khongNang(sid, ids);
+    const trongLan = () => all('SELECT violation_id v FROM measure_violations WHERE measure_id = ?', m.id).length;
+    ghiVp(sid, 'Vi phạm thứ hai'); assert(trongLan() === 2, `thứ hai vào lần: ${trongLan()}`);
+    const c = ghiVp(sid, 'Vi phạm thứ ba');
+    assert(trongLan() === 2 && em(sid).soMoi === 1 && duBa(sid), `thứ ba ở hàng chờ: ${trongLan()} · ${em(sid).soMoi}`);
+    assert(loiCua(() => xu.suaViPhamXuLy(gvcn, m.id, { them: [c] }))?.status === 409 && trongLan() === 2, 'thêm tay');
+    const n = emVp(1), k = xu.xacNhanXuLy(gvcn, n.sid, { violationIds: n.ids, performedOn: TODAY, note: '' }); xoaNho();
+    ghiVp(n.sid, 'Vi phạm thứ hai'); ghiVp(n.sid, 'Vi phạm thứ ba'); assert(all('SELECT 1 FROM measure_violations WHERE measure_id = ?', k.id).length === 3, 'lần nâng bậc: tự vào như cũ');
+  }));
+  check('Đ55c-11c · không nâng bậc thì không sinh họp, kể cả HV đang RP 2.1 (Head duyệt, Head áp thẳng); nâng lên RP 2.1 vẫn họp; câu, thẻ duyệt, Tuyến không nhắc họp', thu(() => {
+    const hop = (id: number) => all('SELECT id FROM meeting_phan WHERE xu_ly_id = ?', id).length;
+    assert(hop(lanHop().mid) === 2, 'nâng lên RP 2.1: hai phần họp');
+    for (const thang of [false, true]) {
+      const a = emVp(1, 4), p = thang ? P.mbManager : gvcn, m = xu.deXuat(p, a.sid, { kind: 'report_4_meeting', violationIds: a.ids, note: 'HV đã hứa sửa, xin giữ bậc' }); xoaNho();
+      xu.guiDeXuat(p, m.id); xoaNho();
+      if (!thang) {
+        const y = the(a.sid)[0], t0 = doc(() => tuyen.dungTuyen(gvcn, { loai: 'vi_pham', khoa: String(m.id) }));
+        assert(!t0.buoc.some((b: any) => b.khoa.startsWith('meeting:')), `Tuyến chờ Head: ${t0.buoc.map((b: any) => b.ten)}`);
+        const neu = doc(() => duyet.theCuaDoiTuong('discipline_measure', [m.id]))[0].neuDuyet as string; assert(neu === 'Xử lý xong ngay · TVV nhận việc báo PH.', `thẻ: ${neu}`);
+        doc(() => duyet.duyetYeuCau(P.mbManager, y.id, {}));
+      }
+      assert(one('SELECT status s FROM discipline_measures WHERE id = ?', m.id).s === 'done' && hop(m.id) === 0, `${thang ? 'áp thẳng' : 'Head duyệt'}: ${hop(m.id)} phần họp`);
+      const k = khoi(pTvv(), 'bao_ph', viecTvv(a.sid)[0].id);
+      assert(k.moTaTuDong === 'TVV báo PH các vi phạm của con. **Chỉ nhắc nhở, không report.**' && !/BPXL|CX/.test(d.moTaViPham([{ ngay: TODAY }], 'RP 2.1 + M', null, 'report_4_meeting', 1)), k.moTaTuDong);
+      const cx = all("SELECT user_id u FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND nguon = 'cx'", viecTvv(a.sid)[0].id); assert(!cx.length, 'không họp thì CX không theo dõi');
+    }
+  }));
+  check('Đ55c-11d · nhãn ở dòng Bậc đọc quyết định đã ghi: khai lại bậc sau đó không làm lần đã nâng thành "Không nâng bậc VP"; đổi bậc xuống không là "Chỉ nhắc nhở"', thu(() => {
+    const { sid, ids } = emVp(1), m = xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, note: '' }); xoaNho();
+    const r = () => one('SELECT * FROM discipline_measures WHERE id = ?', m.id);
+    assert(doc(() => tt.quyetBac(r())) === 'Nâng bậc', 'lúc lưu');
+    conn.prepare("INSERT INTO y_thuc_khai_bac (student_id, chuoi_cycle_id, bac, ghi_chu, khai_boi, khai_luc) SELECT student_id, cycle_id, 3, 'hồ sơ cũ', ?, '2020-01-01T00:00:00Z' FROM discipline_measures WHERE id = ?").run(gvcn.userId, m.id);
+    assert(doc(() => tt.quyetBac(r())) === 'Nâng bậc', `khai lại: ${doc(() => tt.quyetBac(r()))}`);
+    const b = emVp(1, 2), k = xu.deXuat(P.mbManager, b.sid, { kind: 'report_2', violationIds: b.ids, note: 'Giữ bậc, đã trao đổi' }); xoaNho(); xu.guiDeXuat(P.mbManager, k.id); xoaNho();
+    assert(doc(() => tt.quyetBac(one('SELECT * FROM discipline_measures WHERE id = ?', k.id))) === 'Không nâng bậc VP', 'Head áp không nâng');
+    const c = emVp(1, 1), l = xu.xacNhanXuLy(gvcn, c.sid, { violationIds: c.ids, performedOn: TODAY, note: 'Đã nhắc HV sau giờ học' }); xoaNho();
+    assert(l.kind === 'report_2', l.kind);
+    doc(() => xu.suaLanXuLy(gvcn, l.id, { violationIds: c.ids, capNhatLuc: l.capNhatLuc, kind: 'report_5' }));
+    const y = the(c.sid)[0]; doc(() => duyet.duyetYeuCau(P.mbManager, y.id, {}));
+    const v = viecTvv(c.sid)[0]; assert(/xử lý lần này: RP 2\.2\.$/.test(khoi(pTvv(), 'bao_ph', v.id).moTaTuDong), khoi(pTvv(), 'bao_ph', v.id).moTaTuDong);
   }));
 }

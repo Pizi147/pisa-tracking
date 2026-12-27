@@ -28,7 +28,7 @@ import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung,
 import type { WorkItem } from '../worklist/mywork.ts';
 import { khongTvvCua, laLeadTvv, tvvConVai, tvvHieuLuc } from '../worklist/viecTvv.ts';
 import { KHONG_TVV_SQL, chonLanLuot, coVai, conVaiO, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
-import { BAC_CO_MEETING, CAU_PH_SQL, cauBaoPh, chuTron, type CauPh, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, TEN_GAN_TVV, loaiBaoPh, moTaViPham, tenBaoPh, tenTin, veGiBaoPh, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, cauBaoPh, chuTron, type CauPh, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, TEN_GAN_TVV, loaiBaoPh, moTaViPham, tenBaoPh, tenTin, veGiBaoPh, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { LT_KHAC, canManageDiscipline, gvcnCuaEm, laLanLoTrinhCu, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac, trangThaiYThuc } from './trangThai.ts';
 import { laNangCap, nguoiLam, nho } from '../platform/nguCanhRequest.ts';
@@ -202,6 +202,7 @@ function chotLead(ds: readonly any[]): void {
       WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(JSON.stringify(ghi));
 }
 
+const laLanKhongNang = (lanId: number): boolean => !!(db().prepare(`SELECT ${KHONG_NANG_SQL('m')} AS k FROM discipline_measures m WHERE m.id = ?`).get(lanId) as { k: number } | undefined)?.k;
 /** TRONG tx của lần lưu: một việc cho lần xử lý (UNIQUE measure_id — gửi lại cùng khoá không sinh việc thứ hai). */
 export function sinhViecBaoPh(m: { id: number; studentId: number; kind: string; customName?: string | null }, homNay: string): void {
   const nhan = nhanLoaiXuLy(m.kind, m.customName ?? null);
@@ -232,7 +233,7 @@ export function sinhViecBaoPh(m: { id: number; studentId: number; kind: string; 
      GROUP BY n.uid
      ON CONFLICT(loai, ref_id, user_id) DO NOTHING`,
   ).run(nowIso(), m.id, m.studentId, homNay);
-  if (BAC_CO_MEETING.includes(m.kind)) {   // N282: + Xếp lịch họp · Kết quả meeting; duyệt lại sau khi Head huỷ quyết định → phần cũ mở lại
+  if (BAC_CO_MEETING.includes(m.kind) && !laLanKhongNang(m.id)) {   // N525: không nâng bậc thì không họp · N282: + Xếp lịch họp · Kết quả meeting; duyệt lại sau khi Head huỷ quyết định → phần cũ mở lại
     moPhanMeetingXuLy(m.id, m.studentId);
     moLaiMeetingTheoLyDo(m.id, 'system_huy_duyet');
   }

@@ -54,10 +54,10 @@ function quaHeadDuyet(tuyen: Tuyen | null | undefined, soNgay: number | null, ba
   return { ...tuyen, buoc: [...truoc, head, ...sau], tong: tuyen.tong + 1 };
 }
 
-/** N524 ⑤: "Báo PH, không nâng bậc" — Tuyến xem trước: bước Xử lý ghi cách đang chọn, không có bước họp (họp chỉ theo bậc kế). */
-function khongNangBac(tuyen: Tuyen | null | undefined): Tuyen | null | undefined {
+/** N524 ⑤, N525: không nâng bậc — Tuyến xem trước không có bước họp (họp chỉ theo bậc kế); `ten` = chữ của cách đang chọn ở bước Xử lý. */
+function khongNangBac(tuyen: Tuyen | null | undefined, ten: string): Tuyen | null | undefined {
   if (!tuyen?.buoc.some((b) => b.khoa === 'xu_ly' && b.trangThai === 'dang')) return tuyen;
-  const buoc = tuyen.buoc.filter((b) => !(b.khoa.startsWith('meeting:') && !b.viec)).map((b) => (b.khoa === 'xu_ly' ? { ...b, chiTiet: TEN_KHONG_NANG } : b));
+  const buoc = tuyen.buoc.filter((b) => !(b.khoa.startsWith('meeting:') && !b.viec)).map((b) => (b.khoa === 'xu_ly' ? { ...b, chiTiet: ten } : b));
   return { ...tuyen, buoc, tong: tuyen.tong - (tuyen.buoc.length - buoc.length) };
 }
 
@@ -612,7 +612,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const tenBac = (k: string) => bacDu(dich(MEASURE_KIND_LABEL[k as keyof typeof MEASURE_KIND_LABEL] ?? k));
   const soNgayQl = hanDuyetNgay(homNay);   // Hạn mặc định › QL trả lời Chờ duyệt — cùng số máy chủ dùng (`hanDuyetMacDinh`)
   const hanQl = hanTheoNgay(homNay, soNgayQl);
-  const tuyenVe = xl && khongNang ? khongNangBac(tuyenPanel) : xl && cheDo === 'de-xuat' ? quaHeadDuyet(tuyenPanel, d.qlApThang ? null : soNgayQl, loai === 'other' ? tenKhac.trim() || tenBac(loai) : loai ? tenBac(loai) : null) : tuyenPanel;
+  const tuyenVe = xl && khongNang ? khongNangBac(tuyenPanel, TEN_KHONG_NANG) : xl && cheDo === 'de-xuat' ? quaHeadDuyet(cach === 'giu' ? khongNangBac(tuyenPanel, '') : tuyenPanel, d.qlApThang ? null : soNgayQl, loai === 'other' ? tenKhac.trim() || tenBac(loai) : loai ? tenBac(loai) : null) : tuyenPanel;
   const CACH: { k: Cach; ten: string; phu: string; tat?: boolean }[] = [
     { k: 'nang', ten: t('Nâng 1 bậc'), phu: bacKe ? `${d.bacNhan ? bacDu(dich(d.bacNhan)) : t('Chưa có')} → ${bacDu(dich(bacKe.nhan))}` : '' },
     { k: 'giu', ten: d.duBa ? t('Không nâng bậc VP') : t('Báo PH, không nâng bậc'), phu: d.bacNhan ? t('Giữ {nhan}', { nhan: bacDu(dich(d.bacNhan)) }) : t('Chưa có bậc'), tat: d.duBa && !bacGiu.length },

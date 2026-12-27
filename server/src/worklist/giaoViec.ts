@@ -1516,7 +1516,7 @@ const coCotNguoiLuat = (): boolean => {
   return co;
 };
 /** N279 ③ (chủ SP 19/12): CX chỉ theo dõi Trao đổi với PH của lần xử lý CÓ Meeting (gồm báo lại / bổ sung của lần đó) · của Meeting SOS. */
-const CO_MEETING = (v: string) => `(EXISTS (SELECT 1 FROM sos_coordination_actions mh_ WHERE mh_.id = ${v}.phoi_hop_id AND mh_.kind IN ('cx_meeting_student', 'cx_meeting_family')) OR EXISTS (SELECT 1 FROM discipline_measures dm_ WHERE dm_.id = COALESCE(${v}.measure_id, ${v}.bao_lai_cua) AND dm_.kind IN (${BAC_CO_MEETING.map((k) => `'${k}'`).join(', ')})))`;
+const CO_MEETING = (v: string) => `(EXISTS (SELECT 1 FROM sos_coordination_actions mh_ WHERE mh_.id = ${v}.phoi_hop_id AND mh_.kind IN ('cx_meeting_student', 'cx_meeting_family')) OR EXISTS (SELECT 1 FROM discipline_measures dm_ WHERE dm_.id = COALESCE(${v}.measure_id, ${v}.bao_lai_cua) AND dm_.kind IN (${BAC_CO_MEETING.map((k) => `'${k}'`).join(', ')}) AND NOT ${KHONG_NANG_SQL('dm_')}))`;
 export const VAI_THEO_DOI_BAO_PH = (v: string, s: string) => {
   const cn = CN_EM(`${v}.student_id`);
   /* RA-2711 (N72 ⑤ / N76): người giữ theo luật như `nguoiGiuBaoPh` — TVV CÒN vai → Lead TVV đã chốt (còn vai ở CN em) → Head. Head theo dõi khi người giữ không

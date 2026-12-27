@@ -51,14 +51,20 @@ export async function runPrN187Tests(t: YThucTestKit) {
   };
   const bac = (mt: string | null | undefined) => (mt ?? '').split('\n')[0].split(' · ')[0];   // N313 ①: bậc đứng đầu dòng một "**bậc** · n vi phạm · ngày"
 
-  check('N187-1 · quyetBac: so với bậc ngay trước lần đó — lần đầu Nâng bậc; cùng / thấp hơn bậc đang có Không nâng bậc; nhảy ≥ 2 Vượt bậc; ngoài thang; thu hồi; nhãn đã nói thu hồi thì không lặp', () => {
+  check('N187-1 · quyetBac (N525: theo quyết định đã ghi) — lưu thẳng Nâng bậc; thẻ gửi Head Không nâng bậc / Vượt bậc, thẻ cũ không ghi cách = không nâng; ngoài thang; thu hồi; nhãn đã nói thu hồi thì không lặp', () => {
     const sid = moiEm();
     const x = xuLy(sid, [viPham(sid, -2)]);
     const m = mot('SELECT id, student_id, kind, status FROM discipline_measures WHERE id = ?', x.mid);
     assert(m.kind === 'report_1' && tt.quyetBac(m) === 'Nâng bậc', `lần đầu: ${m.kind} ${tt.quyetBac(m)}`); xoaNho();
-    const sau = (kind: string, status = 'done') => { const r = tt.quyetBac({ id: x.mid + 1_000_000, student_id: sid, kind, status }); xoaNho(); return r; };
-    assert(sau('report_1') === 'Không nâng bậc VP' && sau('report_2') === 'Nâng bậc' && sau('wl_1') === 'Vượt bậc' && sau('suspension') === 'Ngoài thang' && sau('report_2', 'thu_hoi') === 'Thu hồi',
-      [sau('report_1'), sau('report_2'), sau('wl_1'), sau('suspension'), sau('report_2', 'thu_hoi')].join(' · '));
+    conn.exec('SAVEPOINT n187_1');
+    const theoThe = (duLieu: object) => {
+      conn.prepare(`INSERT INTO yeu_cau_duyet (loai, phan_loai, doi_tuong_loai, doi_tuong_id, hoc_vien_id, nguoi_xin, ly_do, trang_thai, tao_luc, du_lieu) VALUES ('y_thuc', 'nghiep_vu', 'discipline_measure', ?, ?, ?, 'thử', 'duyet', ?, ?)`)
+        .run(x.mid, sid, gvcn.userId, `${TODAY}T00:00:00Z`, JSON.stringify(duLieu)); xoaNho();
+      return tt.quyetBac(m);
+    };
+    const ra = [theoThe({ cach: 'khong_nang' }), theoThe({ cach: 'vuot' }), theoThe({ kind: 'report_1' }), tt.quyetBac({ ...m, kind: 'suspension' }), tt.quyetBac({ ...m, status: 'thu_hoi' })].join(' · ');
+    conn.exec('ROLLBACK TO n187_1; RELEASE n187_1'); xoaNho();
+    assert(ra === 'Không nâng bậc VP · Vượt bậc · Không nâng bậc VP · Ngoài thang · Thu hồi', ra);
     assert(tt.nhanCoQuyetBac('RP 1.1 đã thu hồi', { ...m, status: 'thu_hoi' }) === 'RP 1.1 đã thu hồi' && tt.nhanCoQuyetBac('RP 1.1', m) === 'RP 1.1 (Nâng bậc)', 'không lặp chữ thu hồi');
     xoaNho();
   });

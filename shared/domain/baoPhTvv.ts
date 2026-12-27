@@ -7,7 +7,7 @@ import { addDaysIso, laViecTvvBaoPh, theoHanDot35 } from './sos.ts';
 import { hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { daQuaHan, tuanLich } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
-import { BAC_CO_MEETING, TEN_KHONG_NANG, bacNgan, laKhongNang, nhanLoaiXuLy } from './yThuc.ts';
+import { BAC_CO_MEETING, TEN_KHONG_NANG, THANG, bacNgan, laKhongNang, nhanLoaiXuLy } from './yThuc.ts';
 
 
 /** Hạn từ lúc lưu (ngày `YYYY-MM-DD` hoặc ISO có giờ — đổi về ngày giờ VN trước, 23:30 VN không lệch sang ngày UTC). */
@@ -47,12 +47,14 @@ export const loaiBaoPh = (r: { phoiHopId?: number | null; phKind?: string | null
 export const LOAI_BP_SQL = (v: string) => `(CASE WHEN ${v}.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
   FROM sos_coordination_actions k WHERE k.id = ${v}.phoi_hop_id), 'meeting') WHEN ${v}.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN ${v}.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN ${v}.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END)`;
 /**
- * N524 ②: lần xử lý `m` có phải "không nâng bậc" — đọc QUYẾT ĐỊNH ĐÃ GHI: lưu thẳng (tên lần) · Head duyệt / máy tự chốt (thẻ `y_thuc`) · Head áp thẳng (nhật ký `discipline.apply`).
- * Không suy từ bậc như `quyetBac`: bậc khai lại sau đó làm lần đã nâng thật đọc thành "không nâng". Mỗi vế một lượt tra chỉ mục.
+ * N524 ②, N525: cách của lần xử lý `m` ('khong_nang' | 'vuot' | 'ngoai'; null = nâng một bậc, lưu thẳng) — đọc QUYẾT ĐỊNH ĐÃ GHI: tên lần · thẻ gửi Head (`y_thuc`) · Head áp thẳng
+ * (nhật ký `discipline.apply`). Không so với bậc: bậc khai lại sau đó làm lần đã nâng thật đọc thành "không nâng". Thẻ cũ không ghi cách: loại trên thang = không nâng (LUAT-5).
  */
-export const KHONG_NANG_SQL = (m: string) => `((${m}.kind = 'other' AND ${m}.custom_name = '${TEN_KHONG_NANG}')
-  OR EXISTS (SELECT 1 FROM yeu_cau_duyet kn_ WHERE kn_.doi_tuong_loai = 'discipline_measure' AND kn_.doi_tuong_id = ${m}.id AND kn_.loai = 'y_thuc' AND kn_.trang_thai IN ('duyet', 'tu_dong') AND json_extract(kn_.du_lieu, '$.cach') = 'khong_nang')
-  OR EXISTS (SELECT 1 FROM audit_logs kn_ WHERE kn_.entity_type = 'discipline_measure' AND kn_.action = 'discipline.apply' AND kn_.entity_id = ${m}.id AND json_extract(kn_.after_json, '$.cach') = 'khong_nang'))`;
+export const CACH_LAN_SQL = (m: string) => `COALESCE(CASE WHEN ${m}.kind = 'other' AND ${m}.custom_name = '${TEN_KHONG_NANG}' THEN 'khong_nang' END,
+  (SELECT COALESCE(json_extract(kn_.du_lieu, '$.cach'), CASE WHEN ${m}.kind IN (${THANG.map((k) => `'${k}'`).join(', ')}) THEN 'khong_nang' ELSE 'ngoai' END) FROM yeu_cau_duyet kn_
+    WHERE kn_.doi_tuong_loai = 'discipline_measure' AND kn_.doi_tuong_id = ${m}.id AND kn_.loai = 'y_thuc' ORDER BY kn_.id DESC LIMIT 1),
+  (SELECT json_extract(kn_.after_json, '$.cach') FROM audit_logs kn_ WHERE kn_.entity_type = 'discipline_measure' AND kn_.action = 'discipline.apply' AND kn_.entity_id = ${m}.id ORDER BY kn_.id DESC LIMIT 1))`;
+export const KHONG_NANG_SQL = (m: string) => `(${CACH_LAN_SQL(m)} IS 'khong_nang')`;
 /** Dữ kiện của câu Mô tả việc Trao đổi với PH. Cờ 1 / 0 từ SQL. */
 export type CauPh = { loai: LoaiBaoPh; nhan?: string | null; /** MTn của lượt nguồn. */ luot?: number | null; kind?: string | null; ten?: string | null; khongNang?: unknown;
   /** Báo lại vì thu hồi · báo bổ sung vi phạm thêm sau. */ lai?: unknown; them?: unknown; /** Lớp mới, tuần vào (thứ Hai) của lệnh chuyển lớp. */ lop?: string | null; tuan?: string | null };
@@ -82,7 +84,7 @@ export function cauBaoPh(o: CauPh, homNay: string, ai = 'TVV'): string {
   if (o.lai) return nhac ? `${ai} báo lại PH: lần nhắc nhở đã thu hồi.` : bac ? `${ai} báo lại PH: ${bac} đã thu hồi.` : `${ai} báo lại PH các vi phạm của con.`;
   if (o.them) return `${ai} báo PH các vi phạm mới thêm của con.${nhac ? ` ${CHI_NHAC}` : ''}`;
   const xep = hop && !ai.startsWith('-') ? ' BPXL xếp lịch họp.' : '';
-  if (nhac) return `${ai} báo PH các vi phạm của con. ${CHI_NHAC}${hop ? ` Có họp với CX.${xep}` : ''}`;
+  if (nhac) return `${ai} báo PH các vi phạm của con. ${CHI_NHAC}`;   // N525: không nâng bậc thì không họp
   const xuLy = o.kind === 'meeting_cx' ? 'họp với CX' : [bac, hop && 'có họp với CX'].filter(Boolean).join(', ');
   return `${ai} báo PH các vi phạm của con${xuLy ? `, xử lý lần này: ${xuLy}` : ''}.${xep}`;
 }

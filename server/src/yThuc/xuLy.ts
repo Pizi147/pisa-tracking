@@ -19,7 +19,7 @@ import { ngayTheoGioVN,
   NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL,
   LY_DO_SUA_KHAI_LECH, LY_DO_TU_CHOT_Y_THUC, bacCuaLoai, bacHienTai, khongTangBac, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViecSeGiao, type ViolationCategory,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN, CHU_DU_BA, TEN_KHONG_NANG, KHONG_NANG_SQL,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN, CHU_DU_BA, TEN_KHONG_NANG, KHONG_NANG_SQL, laKhongNang,
 } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, duyetYThuc, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -50,7 +50,7 @@ function requireLamViecYThuc(p: Principal, studentId: number, message: string, p
 }
 const ptXuLy = (studentId: number) => () =>
   (db().prepare(`SELECT phu_trach_id AS pt FROM viec_xu_ly WHERE id = ? AND trang_thai = 'mo'`).get(studentId) as { pt: number | null } | undefined)?.pt;
-import { chotHanXuLy, daVaoLan, docTrangThai, ghiPhanHoi, nguoiGiuYThuc, trangThaiLoTrinhCu, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
+import { bacTruocLan, chotHanXuLy, daVaoLan, docTrangThai, ghiPhanHoi, nguoiGiuYThuc, trangThaiLoTrinhCu, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { addHistory, noteMeasureChange, violationsByIds, type ViolationView } from './violations.ts';
 import { docDongThoiGian, dongThoiGian, hangCuaEm, type DongEm, type DongThoiGianYt } from './board.ts';
 import { chotYeuCau, ghiLoiTuDuyet, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
@@ -269,7 +269,7 @@ export function luuXuLy(p: Principal, hv: { full_name: string; student_code: str
       throw conflict('Bậc đã đổi, mở lại panel.', { bac: em.bac });
     }
     /* N524 ⑤: số vi phạm đọc trong CHÍNH giao dịch này — vi phạm thứ ba vừa được ghi thì 409, web nạp lại và chuyển sang gửi Head. */
-    if (v.khongNang && em.theoLuat) throw conflict(CHU_DU_BA, { duBa: true });
+    if (v.khongNang && em.duBa) throw conflict(CHU_DU_BA, { duBa: true });
     const ke = v.khongNang ? { kind: 'other', bac: em.bac } : em.keTiep, ten = v.khongNang ? TEN_KHONG_NANG : null;
     const note = v.note || moTaTuDong(ids, ke.kind, undefined, ten);   // N56 ③
     const tepBo = kiemTepBo(v.tepBo, ids);   // N116 ③
@@ -969,7 +969,7 @@ export function yThucHocVien(p: Principal, studentId: number, o: TuyChonYThuc = 
     keTiep: { kind: em.keTiep.kind, nhan: nhanLoaiXuLy(em.keTiep.kind), bac: em.keTiep.bac },
     dongThang: dongThang(em.bac, em.khai),
     khai: em.khai,
-    nhom: em.nhom, han: em.han, hanXem: em.hanXem, soBatBuoc: em.soBatBuoc, duBa: em.theoLuat, soMoi: em.soMoi, quaHanNgay: quaHan,
+    nhom: em.nhom, han: em.han, hanXem: em.hanXem, soBatBuoc: em.soBatBuoc, duBa: em.duBa, soMoi: em.soMoi, quaHanNgay: quaHan,
     deXuat: em.deXuat ? { id: em.deXuat.id, nhan: nhanLoaiXuLy(em.deXuat.kind, em.deXuat.customName), status: em.deXuat.status, han: em.deXuat.han, quaHan: em.deXuat.quaHan } : null,
     lanDangDi: em.lanDangDi ? { id: em.lanDangDi.id, nhan: nhanLoaiXuLy(em.lanDangDi.kind, em.lanDangDi.customName), status: em.lanDangDi.status } : null,
     lanDo: em.lanDo,
@@ -1297,13 +1297,14 @@ export function guiDeXuat(p: Principal, measureId: number, v: { taoMoi?: unknown
         .run(p.userId, nowIso(), nowIso(), measureId).changes;
       if (!doi) throw conflict('Đề xuất này vừa được gửi — mở lại.');
       ghiPhanHoi(vIds);
+      /* N525: ghi cách TRƯỚC khi chốt — việc TVV, việc họp đọc quyết định đã ghi (`KHONG_NANG_SQL`). */
+      writeAudit({ actorUserId: p.userId, action: 'discipline.apply', entityType: 'discipline_measure', entityId: measureId,
+        entityLabel: `${hv.student_code} · Head áp ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
+        after: { kind: m.kind, cach: cachDeXuat(m.kind, em.bac), violations: vIds, bangChung: tep } });
       chotDeXuatYThuc(measureId, demoToday(), p.userId);
       xongViecXuLy([m.student_id]);   // BAOPH-0 (4.6)
       dongBoSauQuyet(m.student_id);   // N301
       noiTheoDoiTuyen([[m.student_id, measureId]]);
-      writeAudit({ actorUserId: p.userId, action: 'discipline.apply', entityType: 'discipline_measure', entityId: measureId,
-        entityLabel: `${hv.student_code} · Head áp ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
-        after: { kind: m.kind, cach: cachDeXuat(m.kind, em.bac), violations: vIds, bangChung: tep } });
     });
     return xemXuLy(p, measureId);
   }
@@ -1417,6 +1418,8 @@ function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly
   const bo = cu.filter((x) => !moi.includes(x));
   if (them.length && moi.length > VI_PHAM_TOI_DA_LAN && !(hoanTac && vuaBoRa(p, measureId, them))) throw badRequest(CHU_QUA_NHIEU);   // N384 luật 13, 14
   kiemViPhamThem(m, them);
+  /* N525: lần "không nâng bậc" lưu thẳng, chưa qua Head — không gom thêm cho đủ 3 vi phạm / 2 tuần vào đó. */
+  if (them.length && laKhongNang(m.kind, m.custom_name) && !(hoanTac && vuaBoRa(p, measureId, them)) && emCua(m.student_id).duBa) throw conflict(CHU_DU_BA, { duBa: true });
   let note: string | null = m.note ?? null;
   if (!them.length && !bo.length) return { them, bo, note };
   const ten = note?.startsWith('**') ? tenViPham([...cu, ...them]) : null;
@@ -1489,7 +1492,12 @@ export function tuVaoLan(p: Principal, moi: ReadonlyMap<number, readonly number[
         AND (m.status = 'da_duyet' OR (m.status = 'done' AND (EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.measure_id = m.id AND b.trang_thai = 'mo')
           OR EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = m.id AND mp.trang_thai = 'mo'))))
         AND NOT EXISTS (SELECT 1 FROM discipline_measures d WHERE d.thay_cho = m.id AND d.status = 'cho_duyet')`).all(JSON.stringify(lan), JSON.stringify([...moi.values()].flat())) as any[];
+  /* N525: vi phạm vừa ghi làm HV đủ 3 / 2 tuần → không tự vào lần "không nâng bậc", chờ GVCN quyết. Chỉ đọc lại trạng thái khi có lần như vậy. */
+  const kn = ds.filter((m) => laKhongNang(m.kind, m.custom_name)).map((m) => m.student_id as number);
+  if (kn.length) xoaNho();
+  const sau3 = kn.length ? trangThaiYThuc(kn) : null;
   const vao = ds.flatMap((m) => {
+    if (sau3?.get(m.student_id)?.duBa) return [];
     const cu = JSON.parse(m.dang_co) as number[], duoc = new Set(JSON.parse(m.vao_duoc) as number[]);
     const them = moi.get(m.student_id)!.filter((x) => duoc.has(x)).slice(0, Math.max(0, VI_PHAM_TOI_DA_LAN - cu.length));
     return them.length ? [{ m, cu, them }] : [];
@@ -1658,7 +1666,7 @@ function guiThayThe(p: Principal, m: any, hv: { student_code: string }, r: any, 
     taoYeuCau(db(), {
       loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: id, hocVienId: m.student_id, lopId: em.lopId,
       nguoiXin: p.userId, lyDo: d.note ?? '', bangChung: [],
-      duLieu: { kind: d.kind, customName: d.customName, bacKe: nhanLoaiXuLy(em.keTiep.kind), soViPham: d.moi.length, soTep: 0, cach: cachDeXuat(d.kind, em.bac),
+      duLieu: { kind: d.kind, customName: d.customName, bacKe: nhanLoaiXuLy(em.keTiep.kind), soViPham: d.moi.length, soTep: 0, cach: cachDeXuat(d.kind, bacTruocLan(em, m.id)),
         giao: ptXuLy(m.student_id)() ?? null, thayCho: m.id, nhanCu: nhanLoaiXuLy(m.kind, m.custom_name) },
     });
     if (r) dongTraLai(r, p.userId, { trangThai: 'xong', ketQua: 'da_sua' });

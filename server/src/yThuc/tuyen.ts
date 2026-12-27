@@ -20,7 +20,7 @@ import { gioHanLo } from '../worklist/hanGio.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, nhanLyDoBo, tenViec,
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
-  BAC_CO_MEETING, CAU_PH_SQL, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc,
+  BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiQuaBpxl, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -282,7 +282,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
               FROM yeu_cau_duyet y LEFT JOIN users xu ON xu.id = y.nguoi_xin LEFT JOIN users du ON du.id = y.nguoi_duyet
               WHERE y.doi_tuong_loai = 'discipline_measure' AND y.doi_tuong_id = m.id AND y.loai IN ('y_thuc', 'thu_hoi_y_thuc'))) AS the,
             ${BAO_PH_JSON('b.measure_id = m.id OR b.bao_lai_cua = m.id')} AS bp,
-            ${MP_JSON('mp.xu_ly_id = m.id')} AS mp,
+            ${MP_JSON('mp.xu_ly_id = m.id')} AS mp, ${KHONG_NANG_SQL('m')} AS khong_nang,
             json((SELECT json_group_array(json_object('id', t.id, 'tt', t.trang_thai, 'lyDo', t.ly_do, 'tra', t.nguoi_tra, 'traTen', tu.full_name, 'luc', t.tra_luc, 'han', COALESCE(t.han_chon, t.han),
                 'pt', t.phu_trach_id, 'nhan', COALESCE(t.phu_trach_id, t.nguoi_nhan), 'nhanTen', nu.full_name, 'kq', t.ket_qua, 'traLoi', t.tra_loi, 'xongBoi', t.xong_boi, 'xongTen', xb.full_name, 'xongLuc', t.xong_luc,
                 'vp', t.violation_id))
@@ -366,7 +366,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     for (const ph of ['xep_lich', 'ket_qua'] as const) {
       const r = ds(m.mp).find((y) => y.phan === ph);
       if (r) t.buoc.push(buocMeeting(t, r, `meeting:${ph}`, { tvvTen, homNay, cungLuc: false, dn: false, boChu: boMt }));
-      else if (m.status === 'cho_duyet' && BAC_CO_MEETING.includes(m.kind)) t.buoc.push(buocMeeting(t, { phan: ph }, `meeting:${ph}`, { tvvTen, homNay, cungLuc: false, dn: false, boChu: 'sau khi Head duyệt' }));
+      else if (m.status === 'cho_duyet' && BAC_CO_MEETING.includes(m.kind) && !m.khong_nang) t.buoc.push(buocMeeting(t, { phan: ph }, `meeting:${ph}`, { tvvTen, homNay, cungLuc: false, dn: false, boChu: 'sau khi Head duyệt' }));
     }
     /* N125 ②: lần máy huỷ vì hết vi phạm — tuyến kết thúc ✕ (Trao đổi với PH đóng băng, chỉ xem). */
     if (m.status === 'huy') t.buoc.push(buoc({ khoa: 'da_huy', ten: 'Đã huỷ', trangThai: 'bo', chiTiet: LY_DO_HE_THONG.system_huy, ...moc(m.updated_at) }));

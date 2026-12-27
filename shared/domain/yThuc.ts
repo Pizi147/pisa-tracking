@@ -284,7 +284,7 @@ export type NguCanhHan = { homNay: string; mocLop: string | null; tamDung: boole
 
 const DONG_VP: ReadonlySet<string> = new Set(['done', 'cho_duyet', 'da_duyet']);
 /** Vi phạm "đã đóng bằng xử lý": nằm trong một lần xử lý xong, đang chờ QL, hoặc đã duyệt. Từ chối / nháp không tính. */
-const daDong = (v: Pick<ViPhamVao, 'xuLy' | 'vuotLuat' | 'dungLuuTru' | 'loTrinhCu'>) => !!v.vuotLuat || !!v.dungLuuTru || !!v.loTrinhCu || v.xuLy.some((x) => DONG_VP.has(x.status));
+export const daDong = (v: Pick<ViPhamVao, 'xuLy' | 'vuotLuat' | 'dungLuuTru' | 'loTrinhCu'>) => !!v.vuotLuat || !!v.dungLuuTru || !!v.loTrinhCu || v.xuLy.some((x) => DONG_VP.has(x.status));
 const maxNgay = (...ds: (string | null | undefined)[]) => ds.filter((d): d is string => !!d).map((d) => d.slice(0, 10)).sort().pop() ?? null;
 /** Hạn "Đã thực hiện" của lần Head đã duyệt: từ ngày duyệt; N273 c14 — em vào lớp đang học SAU ngày duyệt (chuyển lớp) → tính lại từ ngày vào lớp. */
 export const hanThucHienTuMoc = (quyetLuc: string, mocLop: string | null): string => {
@@ -635,7 +635,7 @@ export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, 
   const dau = [bac?.replace(/^(.+?)( \([^)]*\))?$/, '**$1**$2'), `${vp.length} vi phạm`, tu === den ? tu : `${tu} – ${den}`].filter(Boolean).join(' · ');
   const chu = ghiChu ? ghiChu.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ') : '';
   return [dau, chu && `- **Ghi chú GVCN:** ${chu}`, ...(kind === undefined ? [] : ['- **GVCN:** xử lý vi phạm với HV, chọn bậc.', cauBaoPh({ loai: 'vi_pham', kind, ten: bac, khongNang }, '', '- **TVV:**'),
-    ...(BAC_CO_MEETING.includes(kind ?? '') ? ['- **BPXL:** xếp lịch để CX/GĐCN gặp PH.', '- **CX/GĐCN:** gặp PH, ghi kết quả họp.'] : [])])].filter(Boolean).join('\n');
+    ...(BAC_CO_MEETING.includes(kind ?? '') && !khongNang ? ['- **BPXL:** xếp lịch để CX/GĐCN gặp PH.', '- **CX/GĐCN:** gặp PH, ghi kết quả họp.'] : [])])].filter(Boolean).join('\n');
 }
 
 /** Cùng câu của {@link moTaViPham}, đếm theo các vi phạm ĐANG TÍCH ở panel Xử lý (`ngay` bất kì thứ tự). */
