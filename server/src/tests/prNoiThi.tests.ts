@@ -72,15 +72,15 @@ export async function runPrNoiThiTests(t: any) {
     assert(!/Tháng dự kiến/.test(hop) && !/setNgayKieu|aria-pressed/.test(hop), 'còn nút chuyển Tháng dự kiến / Ngày thi');
     assert(!/ghiChu|Ghi chú/.test(hop), 'hộp lịch còn ô ghi chú (trùng cột Ghi chú)');
     assert(/disabled=\{!body \|\| khoa\}/.test(hop), 'nút chính phải tắt khi chưa có ngày / tháng hợp lệ');
-    assert(!/hanh\.suaGhi|suaGhi: \(/.test(src) && !/suaGhi: setSuaGhi/.test(goc) && !/\+ \$\{t\('Ghi chú'\)\}|Sửa ghi chú'\)/.test(src.slice(src.indexOf('export function DaiMo'))), 'còn nút "+ Ghi chú" / "Sửa ghi chú" ở Làm tiếp');
+    assert(!/hanh\.suaGhi|suaGhi: \(/.test(src) && !/suaGhi: setSuaGhi/.test(goc) && !/OChu|Sửa ghi chú/.test(src.slice(src.indexOf('export function VungMo'))), 'còn nút "+ Ghi chú" / "Sửa ghi chú" ở Làm tiếp');
   });
 
-  check('N121 (3) · cột Ghi chú nhìn ra bấm được: rê hiện khung (T6 N506, thay gạch chấm), trống = "+ Ghi chú" mờ (không "—"), tên đọc "Sửa ghi chú lịch thi"', () => {
+  check('N121 (3) · cột Ghi chú nhìn ra bấm được: rê hiện khung (T6 N506, thay gạch chấm), trống = "Thêm ghi chú" khi rê (Đợt 40c-2; không "—"), tên đọc "Sửa ghi chú lịch thi"', () => {
     const src = fs.readFileSync(path.resolve('web/src/modules/students/HangLichThi.tsx'), 'utf8');
     const css = fs.readFileSync(path.resolve('web/src/index.css'), 'utf8');
-    const cot = src.slice(src.indexOf('export function CotGhi'), src.indexOf('export function NutMo'));
-    assert(/`\+ \$\{t\('Ghi chú'\)\}`/.test(cot) && !/'—'\}<\/span><\/button>/.test(cot), 'ô trống bấm được phải là "+ Ghi chú", không "—"');
-    assert((cot.match(/Sửa ghi chú lịch thi \{ten\}/g) ?? []).length >= 2, 'nút ghi chú (trống / có chữ) thiếu tên đọc "Sửa ghi chú lịch thi"');
-    assert(!/\.lt-ghi[^{]*\{[^}]*underline/.test(css) && /button\.lt-ghi:hover \{[^}]*background: var\(--accent-soft\); box-shadow: inset/.test(css), 'T6 (N506): ghi chú đứng yên không gạch, rê thì hiện khung');
+    const cot = src.slice(src.indexOf('const O_CHU'), src.indexOf('function OGoChu'));
+    assert(/t\('Thêm ghi chú'\)/.test(cot) && !/'—'/.test(cot.replace(/' — '/g, '')), 'ô trống bấm được phải là "Thêm ghi chú", không "—"');
+    assert(cot.includes("t('Sửa ghi chú lịch thi {ten}'"), 'nút ghi chú (trống / có chữ) thiếu tên đọc "Sửa ghi chú lịch thi"');
+    assert(!/\.lt-o-chu[^{]*\{[^}]*underline/.test(css) && /\.lt-o\.lt-o-chu:hover \{ border-color: var\(--accent\); background: var\(--accent-soft\)/.test(css), 'T6 (N506): ghi chú đứng yên không gạch, rê thì hiện khung');
   });
 }

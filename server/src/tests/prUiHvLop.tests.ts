@@ -94,7 +94,7 @@ export async function runPrUiHvLopTests(t: Kit) {
     assert(vt.some((c: any) => c.viecTiep.nguoi), 'seed: phải có việc tiếp có người làm');
   });
 
-  check('N27 · LICH-THI-UI (chủ SP 06/11) · Lịch thi: xếp theo LỚP (A→Z), trong lớp: có ngày → chỉ tháng → chưa có lịch → Xong cuối; lọc Lớp / khung của trang áp vào góc Lịch thi', () => {
+  check('N27 · LICH-THI-UI (chủ SP 06/11) · Lịch thi: nhóm theo THÁNG, trong tháng: có ngày → chưa chốt ngày; chưa có lịch ở mục cuối; lọc Lớp / khung của trang áp vào góc Lịch thi', () => {
     const L = (o: any) => ({ trangThai: 'du-kien', ngay: null, thang: null, tuan: null, ...o });
     const em = (ten: string, classCode: string, buoc: string, lichThi: any) => ({ ten, classCode, buoc, lichThi });
     const ds = [
@@ -108,13 +108,13 @@ export async function runPrUiHvLopTests(t: Kit) {
       em('Lớp 99', 'MB FT 99', 'chua-co', L({ trangThai: 'chua-co' })),
       em('An dự kiến 11', 'MB FT 101', 'du-kien', L({ thang: '2026-11' })),
     ];
-    const ra = d.xepLichThiTheoLop(ds).map((x: any) => x.ten);
-    /* N108 (chủ SP 01/12): HV "Chưa chốt ngày thi" nổi lên đầu — lớp có HV đó đứng trước, trong lớp HV đó trước (dải lớp vẫn liền). */
-    assert(JSON.stringify(ra) === JSON.stringify(['Tuần 12/10', 'Đã thi chờ KQ', 'Chốt 20/10', 'An dự kiến 11', 'Dự kiến 11', 'Chưa có', 'Xong', 'Lớp 99', 'Lớp 105']), `thứ tự: ${ra.join(' | ')}`);
+    /* Đợt 40c-2 (N493, khung v75): nhóm theo THÁNG thay dải lớp; trong tháng ngày sớm trước, chưa chốt ngày sau; chưa có lịch ở mục cuối. */
+    const ra = d.nhomTheoThang(ds).map((g: any) => `${g.thang}: ${g.ds.map((x: any) => x.ten).join(', ')}`);
+    assert(JSON.stringify(ra) === JSON.stringify(['2026-09: Xong, Đã thi chờ KQ, Lớp 105', '2026-10: Chốt 20/10, Tuần 12/10', '2026-11: An dự kiến 11, Dự kiến 11', 'null: Chưa có, Lớp 99']), `thứ tự: ${ra.join(' | ')}`);
     const goc = fs.readFileSync(path.join(REPO, 'web/src/modules/students/GocLichThi.tsx'), 'utf8');
     const trang = fs.readFileSync(path.join(REPO, 'web/src/modules/students/StudentsPage.tsx'), 'utf8');
     assert(/<GocLichThi[\s\S]{0,600}?loc=\{trongLoc\}/.test(trang), 'StudentsPage không truyền bộ lọc Lớp / khung (trongLoc) cho góc Lịch thi');
-    assert(/!loc \|\| loc\(r\.classId, !r\.thuong\)/.test(goc) && goc.includes('xepLichThiTheoLop(rows)'), 'góc Lịch thi không lọc theo loc / không xếp theo lớp');
+    assert(/!loc \|\| loc\(r\.classId, !r\.thuong\)/.test(goc) && goc.includes('nhomTheoThang(trongPham'), 'góc Lịch thi không lọc theo loc / không nhóm theo tháng');
     assert(!/loai: 'nhom'/.test(goc), 'góc Lịch thi còn dòng nhóm');
   });
 

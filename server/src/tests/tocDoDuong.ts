@@ -372,6 +372,9 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/lo-trinh/{loTrinhDong}/tong-ket' },
   /* OV-13m: panel Bước tiếp sau thi (đọc trạng thái + quét hẹn bắt đầu). */
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/cycles/{loTrinhDong}/buoc-tiep' },
+  /* Đợt 40c-2: việc và người nhận dưới ô "Giao việc" của khung Nhập KQ — chỉ khi tích ô. */
+  { trang: 'Hồ sơ HV', vai: ['QL', 'TVV', 'GVCN'], url: '/cycles/{loTrinhHv}/buoc-tiep/viec?chon=hoc_tiep' },
+  { trang: 'Hồ sơ HV', vai: ['QL', 'TVV', 'GVCN'], url: '/cycles/{loTrinhHv}/buoc-tiep/viec?chon=ket_thuc' },
   /* THI-LAI-1-KN: panel Kết quả thi thật / Sau thi đọc lộ trình + KQ thi thật lần trước (+1 câu). */
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/cycles/{loTrinhDong}' },
   /* TL-GV (v20): hộp Tuần dạy khi bấm điểm thi thật — chỉ đọc khi bấm, một request cả 5 kỹ năng. */
@@ -384,7 +387,7 @@ export const DUONG_DO: MucDo[] = [
   /* PR-XOA: ⋮ › Xoá học viên — xem trước "những gì sẽ mất", chỉ Quản trị hệ thống. */
   { trang: 'Hồ sơ HV', vai: ['QT', 'QL', 'GVCN'], url: '/students/{hv}/xoa', maChuDich: { GVCN: 403 } },   // OV-12a: QL của em xem / xoá được
   /* PR-LUI-b (5f): panel Học lại — lớp cũ + lộ trình + lớp đang hoạt động kèm sĩ số; chỉ Quản lý / Quản trị của em (GV 403). */
-  { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/students/{hv}/hoc-lai/lop-dich', maChuDich: { GVCN: 403, GVBM: 403 } },
+  { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/students/{hv}/hoc-lai/lop-dich', maChuDich: { GVBM: 403 } },
   /* P7 SV-LO-TRINH: "Khi lưu, web sẽ" hộp Tạm dừng / Kết thúc học · panel Lộ trình mới · Quay lại học (em Tạm dừng ở Lưu trữ). */
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/students/{hv}/trang-thai/xem-truoc?ketThuc=1' },
   /* Panel Lộ trình mới + Quay lại học cần em đã thi / tạm dừng — bộ demo đo không có; trần đo ở phép kiểm SV-9b (`prSvLoTrinh.tests.ts`). */
@@ -1425,7 +1428,10 @@ export const TRAN: Record<string, number> = {
   'QT /students/{hv}/xoa': 14,   // đo 4
   'QL /students/{hv}/xoa': 16,   // đo 6
   'GVCN /students/{hv}/xoa': 13,   // đo 3
-  'GVCN /students/{hv}/hoc-lai/lop-dich': 12,   // đo 2
+  'GVCN /students/{hv}/hoc-lai/lop-dich': 16,   // N499 ②: GVCN chọn được (Lớp khác) — đo 12 (trước: 403)
+  /* Đợt 40c-2: xem trước "Giao việc" của bước tiếp — trần = đo + 4. */
+  'QL /cycles/{loTrinhHv}/buoc-tiep/viec?chon=hoc_tiep': 14, 'TVV /cycles/{loTrinhHv}/buoc-tiep/viec?chon=hoc_tiep': 14, 'GVCN /cycles/{loTrinhHv}/buoc-tiep/viec?chon=hoc_tiep': 14,   // đo 10
+  'QL /cycles/{loTrinhHv}/buoc-tiep/viec?chon=ket_thuc': 15, 'TVV /cycles/{loTrinhHv}/buoc-tiep/viec?chon=ket_thuc': 15, 'GVCN /cycles/{loTrinhHv}/buoc-tiep/viec?chon=ket_thuc': 15,   // đo 11
   'GVBM /students/{hv}/hoc-lai/lop-dich': 12,   // đo 2
   'GVCN /ke-hoach-test/ft/{lopFT}': 23,   // đo 13
   'GVBM /ke-hoach-test/ft/{lopFT}': 23,   // đo 13
@@ -2168,7 +2174,9 @@ export const TRAN_DONG: Record<string, number> = {
   'GVCN /students/{hv}/xoa': 52,   // đo 2
   'QL /students/{hv}/hoc-lai/lop-dich': 167,   // đo 117
   'QT /students/{hv}/hoc-lai/lop-dich': 165,   // đo 115
-  'GVCN /students/{hv}/hoc-lai/lop-dich': 51,   // đo 1
+  'QL /cycles/{loTrinhHv}/buoc-tiep/viec?chon=hoc_tiep': 60, 'TVV /cycles/{loTrinhHv}/buoc-tiep/viec?chon=hoc_tiep': 60, 'GVCN /cycles/{loTrinhHv}/buoc-tiep/viec?chon=hoc_tiep': 56,   // Đợt 40c-2: đo 10 · 10 · 6
+  'QL /cycles/{loTrinhHv}/buoc-tiep/viec?chon=ket_thuc': 61, 'TVV /cycles/{loTrinhHv}/buoc-tiep/viec?chon=ket_thuc': 61, 'GVCN /cycles/{loTrinhHv}/buoc-tiep/viec?chon=ket_thuc': 58,   // đo 11 · 11 · 8
+  'GVCN /students/{hv}/hoc-lai/lop-dich': 152,   // N499 ②: GVCN chọn được bước tiếp (Lớp khác) — đo 102 (trước: 403)
   'GVBM /students/{hv}/hoc-lai/lop-dich': 51,   // đo 1
   'QL /students/{hv}/trang-thai/xem-truoc?ketThuc=1': 56,   // đo 6
   'QT /students/{hv}/trang-thai/xem-truoc?ketThuc=1': 54,   // đo 4

@@ -20,6 +20,7 @@ import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { lopTrongPhamVi } from './classes.ts';
 import { phamViTrang, sqlTvv } from './hocVienLop.ts';
+import { ensurePeriod } from '../platform/week.ts';
 import { cycleById, examPlanOf, updateCycle } from '../fasttrack/cycles.ts';
 import { standingFor } from '../students/standing.ts';
 import { diemCuaLuot } from '../fasttrack/attempts.ts';
@@ -51,6 +52,7 @@ export type HangLichThi = {
   ketLuan: KetLuanLichThi | null; luu: LuuLichThi | null; coTheSua: boolean;
   /** LICH-THI-NOI-THI (⑥ K4 "Nơi thi IDP"): nơi thi thật, chữ ngắn; null = chưa ghi. Cột đọc chung câu danh sách — 0 câu thêm. */
   noiThi: string | null;
+  /** Đợt 40c-2: KQ thi thật mới ghi một phần — kỹ năng còn thiếu ("Còn W, S"); chưa ghi gì hoặc đủ bốn → rỗng. */ conKn: string[];
   /** LICH-THI-UI: bước của em (`buocLichThi` — trước thi gộp sau thi) + trạng thái sau thi (`trangThaiSauThi`, cùng luật Công việc) + KQ thi thật + bước tiếp đã chọn. */
   buoc: BuocLichThi; sauThi: TrangThaiSauThi; kq: KqThiThatHang | null; buocTiep: string | null;
   /** OV-15h2 (ý 2): ai · lúc đặt ngày thi đang có ("chốt 05/10 · Lê Thu"); chỉ khi đã chốt ngày và có nhật ký. */
@@ -93,10 +95,15 @@ function tinhLich(c: any, luu: LuuLichThi | null, homNay: string, chot: { luc: s
     duKien, coNgay, thangDuKien, chuaCo: duKien.confidence === 'none', lichThi, ketLuan: ketLuanHienTai({ coNgay, thangDuKien, luu }), luu,
     chot: coNgay ? chot : null,
     buoc: buocLichThi(lichThi, sauThi.giaiDoan), sauThi, kq: kqThiThatCua(c), buocTiep: c?.buoc_tiep ?? null,
-    noiThi: (c?.noi_thi as string | null | undefined) || null,
+    noiThi: (c?.noi_thi as string | null | undefined) || null, conKn: conThieuKn(c),
   };
 }
 
+/** Kỹ năng thi thật còn trống khi đã ghi ít nhất một. */
+const conThieuKn = (c: any): string[] => {
+  const con = c && !c.thi_that_khong_thi ? (['l', 'r', 'w', 's'] as const).filter((k) => c[`thi_that_${k}`] == null) : [];
+  return con.length < 4 ? con.map((k) => k.toUpperCase()) : [];
+};
 /** KQ thi thật của lộ trình: 4 ô thi thật (đủ → Overall + so Target) hoặc `outcome_score` cũ; chưa có → null. */
 function kqThiThatCua(c: any): KqThiThatHang | null {
   if (!c) return null;
@@ -216,6 +223,8 @@ export type DongLichSu = { luc: string; ai: string | null; ketLuan: string | nul
  */
 export function lichSuLichThi(cyc: readonly number[], gioiHan: number, dem?: Map<number, number>): Map<number, DongLichSu[]> {
   const out = new Map<number, DongLichSu[]>();
+  /* Một lần chốt ngày / đổi tháng ghi hai nhật ký (kết luận, rồi lịch cũ hơn vài mili giây): gộp thành một dòng "Chốt ngày 05/09/26". */
+  const vuaLuu = new Map<number, DongLichSu>();
   theoLo([...cyc], (lo, ph) => {
     const nk = [
       ...db().prepare(
@@ -232,10 +241,15 @@ export function lichSuLichThi(cyc: readonly number[], gioiHan: number, dem?: Map
       const ls = out.get(x.entity_id) ?? [];
       const sau = (() => { try { return JSON.parse(x.after_json ?? 'null') ?? {}; } catch { return {}; } })();
       if (x.action === 'lich_thi.luu' && sau.boLich) continue;   // Hoàn tác đặt tháng: dòng `cycle.update` (tháng → trống) đã nói "bỏ tháng thi"
+      const truoc = vuaLuu.get(x.entity_id);
+      vuaLuu.delete(x.entity_id);
+      if (x.action === 'cycle.update' && truoc && truoc.ai === (x.ai ?? null) && Date.parse(truoc.luc) - Date.parse(x.created_at) < 2000) { truoc.ngay = sau.exam_date ?? sau.exam_month ?? null; continue; }
       dem?.set(x.entity_id, (dem.get(x.entity_id) ?? 0) + 1);
+      const dong: DongLichSu = { luc: x.created_at, ai: x.ai ?? null, ketLuan: sau.ketLuan ?? null, ngay: null, ghiChu: sau.ghiChu ?? null, ...(sau.noiThi !== undefined ? { noiThi: sau.noiThi } : {}) };
+      if (x.action === 'lich_thi.luu' && (dong.ketLuan === 'chot-ngay' || dong.ketLuan === 'chuyen-thang')) vuaLuu.set(x.entity_id, dong);
       if (ls.length >= gioiHan) continue;
       if (x.action === 'lich_thi.luu') {
-        ls.push({ luc: x.created_at, ai: x.ai ?? null, ketLuan: sau.ketLuan ?? null, ngay: null, ghiChu: sau.ghiChu ?? null, ...(sau.noiThi !== undefined ? { noiThi: sau.noiThi } : {}) });
+        ls.push(dong);
       } else if (x.action === 'cycle.thi_that') {
         const kq = sau.khongThi ? 'Không thi' : sau.ovr != null ? fmtBand(sau.ovr) : null;
         ls.push({ luc: x.created_at, ai: x.ai ?? null, ketLuan: 'ghi-kq', ngay: null, ghiChu: null, kq });
@@ -312,8 +326,8 @@ export function lichSuLichThiMotEm(p: Principal, cycleId: number): DongLichSu[] 
  */
 export function luuLichThi(
   p: Principal, cycleId: number,
-  i: { ketLuan?: unknown; ngay?: unknown; thang?: unknown; ghiChu?: unknown; boLich?: unknown; noiThi?: unknown },
-): Pick<HangLichThi, 'duKien' | 'coNgay' | 'thangDuKien' | 'chuaCo' | 'lichThi' | 'ketLuan' | 'luu' | 'chot' | 'buoc' | 'sauThi' | 'kq' | 'buocTiep' | 'noiThi'> {
+  i: { ketLuan?: unknown; ngay?: unknown; thang?: unknown; ghiChu?: unknown; boLich?: unknown; noiThi?: unknown; /** Hoàn tác về TUẦN dự kiến (kèm `chuyen-thang`): Thứ Hai của tuần, Đợt 40c-2. */ tuan?: unknown },
+): Pick<HangLichThi, 'duKien' | 'coNgay' | 'thangDuKien' | 'chuaCo' | 'lichThi' | 'ketLuan' | 'luu' | 'chot' | 'buoc' | 'sauThi' | 'kq' | 'buocTiep' | 'noiThi' | 'conKn'> {
   const c = cycleById(cycleId);
   if (!c) throw notFound('Không tìm thấy lộ trình');
   /* N108: bỏ việc giao "Chốt ngày thi" (LPB-1) — chỉ người sửa được hồ sơ em. */
@@ -337,14 +351,17 @@ export function luuLichThi(
   const homNay = demoToday();
   const truoc = tinhLich(c, cu, homNay);
   let thangGhi: string | null = cu?.thang ?? null;
-  if (boLich) { updateCycle(p, cycleId, { examDate: null }); thangGhi = null; }
+  if (boLich) { updateCycle(p, cycleId, { examDate: null, examPeriodId: null }); thangGhi = null; }   // Đợt 40c-2: xoá trắng ô = bỏ cả tuần suy từ ngày
   if (ketLuan) {
     const s = suaLichTheoKetLuan({
       ketLuan: ketLuan as KetLuanLichThi, ngay: typeof i.ngay === 'string' ? i.ngay : null, thang: typeof i.thang === 'string' ? i.thang : null,
       coNgay: truoc.coNgay, thangDuKien: truoc.thangDuKien,
     });
     if ('loi' in s) throw badRequest(s.loi);
+    const tuan = ketLuan === 'chuyen-thang' && i.tuan != null ? String(i.tuan) : null;
+    if (tuan !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(tuan) || Number.isNaN(Date.parse(tuan)) || mondayOfDate(tuan) !== tuan)) throw badRequest('Tuần thi không hợp lệ.');
     if (s.examDate !== undefined) updateCycle(p, cycleId, { examDate: s.examDate });
+    if (tuan) updateCycle(p, cycleId, { examPeriodId: ensurePeriod(tuan).id });
     /* Tháng ghi cùng kết luận: tháng hiện tại (giữ / cần xác nhận) hoặc tháng mới (chuyển / chốt) — chỉ "giữ" và "cần xác nhận" còn hiệu lực theo tháng. */
     thangGhi = ketLuan === 'chuyen-thang' && laThangIso(i.thang) ? i.thang : truoc.thangDuKien;
   }

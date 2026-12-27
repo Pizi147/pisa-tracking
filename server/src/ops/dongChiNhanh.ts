@@ -120,7 +120,7 @@ const MEM: Record<string, (d: Dong, coBang: ReadonlySet<string>) => Ref[]> = {
   ghi_dao: (d, co) => { const [bang, loai] = String(d.bang).split(':'); return [[(loai ? cuaViec(loai) : cuaMuc(bang, co)) ?? '', d.doi_tuong_id]]; },   // `viec_theo_doi:<loại>:<người>`
 };
 /** Tuyến của việc chính → bảng của `tuyen_khoa` (còn lại: HV). */
-const TUYEN: Record<string, string> = { chuyen_lop: 'lenh_chuyen_lop', doi_gv: 'viec_nhan_tin', lo_trinh_moi: 'learning_cycles', lop_moi: 'classes' };
+const TUYEN: Record<string, string> = { chuyen_lop: 'lenh_chuyen_lop', doi_gv: 'viec_nhan_tin', lo_trinh_moi: 'learning_cycles', hoc_tiep: 'learning_cycles', lop_moi: 'classes' };
 
 type Canh = { bang: string; cot: string; dich: string; trong: string | null };
 type Mat = {

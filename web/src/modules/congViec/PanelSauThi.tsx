@@ -1,33 +1,41 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
+import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
+import { ChonLop } from '../../ui/ChonLop.tsx';
 import { KhungPanel, NutTiep, Truong } from '../../ui/KhungPanel.tsx';
 import { ChuLuu, LOP_DA_LUU, TruongDoc, dauViec, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { LichSuThayDoi, NutLichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { CuoiThan } from './KhungViecChung.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
-import { NhanKq, NhanLich } from '../../ui/Nhan.tsx';
+import { NhanLich } from '../../ui/Nhan.tsx';
 import { OTuanDay } from '../../ui/TuanDayGv.tsx';
-import { ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { ErrorState, LoiTaiNho, Skeleton } from '../../ui/ui.tsx';
+import { useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { PanelBuocTiep } from '../students/PanelBuocTiep.tsx';
-import { KN, LAM_MOI, useThiThat } from '../students/hoSo/useThiThat.ts';
-import { chuMon, tenRoute, tuanLich, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuGradeKyThi, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, luuRoiTiep, thangKe, ngayTheoGioVN } from '@shared/domain/index.ts';
-import { KhoiDung, KhoiHocTiep, PanelLoTrinhMoi } from '../students/PanelLoTrinhMoi.tsx';
+import { Chon, ChonMon, ChonTuan, O, OGiaoViec, TEN_KN, monDuoiTarget } from '../students/hoSo/oThiThat.tsx';
+import { CAU_LUU_NUA, KN, LAM_MOI, useThiThat } from '../students/hoSo/useThiThat.ts';
+import { NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, TEN_LO_TRINH_TOI_DA, chuGradeKyThi, chuMon, goiYSauThi, lopChonLoTrinhMoi, luuRoiTiep, ngayTheoGioVN, quyCheChotNgayThi, quyCheDungHoc,
+  quyCheKqThiThat, targetGoiYSauThi, thangKe, tuanLich, type HuongSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
+import { OThiTiep, useLoTrinhMoi } from '../students/PanelLoTrinhMoi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongDangDoi, LuaChonRadio } from './PanelBaoPhTvv.tsx';
 import { gioVnNay } from './gioVn.ts';
 import { DongLanTruoc } from '../students/diemLanTruoc.tsx';
 
+const TEN_HUONG: Record<HuongSauThi, string> = { lo_trinh_moi: t('Lộ trình mới'), hoc_tiep: t('Học tiếp'), dung: t('Kết thúc') };
+const HUONG: HuongSauThi[] = ['lo_trinh_moi', 'hoc_tiep', 'dung'];
+
 /**
- * SAU THI (UI-CV-TVV, mockup `thiet-ke/v5/tvv.html` panelSau; C16, T09, N6) — MỘT panel hai bước cho việc "Cập nhật KQ thi thật" và "Chọn bước tiếp":
- *  ① Kết quả thi thật L R W S (Overall máy tính) LƯU RIÊNG — chưa cần chọn bước tiếp; "Không thi" vẫn có (đường sẵn có).
- *  ② Bước tiếp mở sau khi có điểm; hạn = ngày có KQ + 7 (máy chủ). P7 (N12) + N51: ba hướng — Tạm dừng / Kết thúc học (hộp N11 tại chỗ, ô "Có thể quay lại học" tắt sẵn) ·
- *     Học tiếp (`KhoiHocTiep` tại chỗ: chọn là xong, Target / Lớp tuỳ chọn) · Lộ trình mới (nội dung panel đổi thành `PanelLoTrinhMoi`, ‹ Sau thi).
- * SAU-THI-GON (RA đề xuất 15): bản DUY NHẤT ghi KQ thi thật — Công việc, Lịch thi, hồ sơ HV (`quayLai`), Tổng kết; thay `KetQuaThiThatPanel` (ngày thi, lưu thiếu kỹ năng,
- * Hoàn tác sau lưu, Khôi phục ở Lịch sử, Tuần dạy, KET / PET thang Cambridge không Bước tiếp). Đã chọn bước tiếp từ trước → `PanelBuocTiep` (Đổi · Huỷ hẹn · Quay lại học).
+ * THI THẬT (Đợt 40c-2, N495 ①, N496 ⑬; khung v75 màn 1 `A.VE.thi`) — MỘT khung cho việc "Cập nhật KQ thi thật" và "Chọn bước tiếp", hai phần liền nhau, lưu một lần:
+ *  · Kết quả thi thật: Ngày thi, L R W S, Overall tự tính, Không thi. Thiếu kỹ năng vẫn lưu được khi chưa chọn bước tiếp.
+ *  · Bước tiếp (người chọn được): Lộ trình mới · Học tiếp · Kết thúc, form ngay trong khung; bấm lại nút đang chọn là bỏ chọn. Người khác chỉ thấy "Chờ {tên} chọn".
+ * Kiểm hết ô TRƯỚC khi gửi điểm; "Giao việc" tắt sẵn, tích thì qua hộp chờ rồi mới lưu.
+ * SAU-THI-GON (RA đề xuất 15): bản DUY NHẤT ghi KQ thi thật — Công việc, Lịch thi, hồ sơ HV (`quayLai`), Tổng kết (lưu thiếu kỹ năng, Hoàn tác sau lưu, Khôi phục ở Lịch sử,
+ * Tuần dạy, KET / PET thang Cambridge không Bước tiếp). Đã chọn bước tiếp từ trước → `PanelBuocTiep` (Đổi · Huỷ hẹn · Quay lại học).
  */
 export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep, viecThiThat = false }: {
   /** N251 (PTA rà #3065): mở từ VIỆC Thi thật (khoá `thi_that:`) — luôn panel Thi thật (KQ + Bước tiếp đã chọn), không chuyển sang panel Bước tiếp. */
@@ -39,18 +47,26 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
 }) {
   const { homNay } = useNgayNghiepVu();
   const ngayHan = useNgayHan();
+  const x = useThiThat(cycleId, onDaLam);
   const { cy, bt, c, san, b, kt, coKq, ngayThi, target, napDiem, diem, setDiem, ngayNhap, setNgayNhap, layLai, setLayLai, suaDiem, setSuaDiem, ttDiem, setTtDiem, gioDiem, loiDiem,
-    chon, setChon, dung, setDung, hocTiep, setHocTiep, ghiChu, setGhiChu, lfD, lf, tt, setTt, loi, daChot, lichSu, setLichSu, suaKq, setSuaKq, chonLucMo, khoiPhuc, chup,
-    moDiem, kq, kqKt, guiDiem, loiD, trong, layTrong, duBon, daChonTruoc, daLuuK, doiChon, moChon, khoaBuoc2, loiB, chot, hoanTac, gopChot, luuCaHai, daMoLoTrinh, hop, viecGiao, moHop } = useThiThat(cycleId, onDaLam);
+    chon, dung, setDung, hocTiep, setHocTiep, ghiChu, setGhiChu, lfD, lf, tt, setTt, loi, daChot, lichSu, setLichSu, suaKq, setSuaKq, chonLucMo, khoiPhuc, chup,
+    moDiem, kq, kqKt, loiD, trong, layTrong, duBon, daChonTruoc, daLuuK, doiChon, loiB, chot, hoanTac, luuCaHai } = x;
+  const lt = useLoTrinhMoi({ bt: b, hocVien: em, mo: chon === 'lo_trinh_moi' && !!bt.data?.cycleId, napLop: true, onSaved: x.daMoLoTrinh });
+  const hop = useHopGiaoViec();
+  const [boThiGo, setBoThi] = useState<boolean | null>(null);   // null = theo KQ đã lưu
+  const [tgTay, setTgTay] = useState(false);
+  const boThi = boThiGo ?? !!c?.thi_that_khong_thi;
+  /* Chưa sửa Target của Lộ trình mới thì ô đi theo điểm đang gõ: đạt thì +1.0 (N50), không thì Target cũ. */
+  const dat = !boThi && kq?.ketLuan === 'reached', tgGoi = dat ? fmtBand(targetGoiYSauThi(target, true)) ?? '' : b.target ?? '';
+  useEffect(() => { if (!tgTay && chon === 'lo_trinh_moi') lt.setTg(tgGoi); }, [tgTay, chon, tgGoi]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const tieuDe = t('Thi thật');
-  /* CV-5c (mockup v30 d20): dòng 2 = HV · lớp · ngày thi (hạn ở ô Hạn của khung việc — bỏ chip hạn R4 P3 trùng); Target / thang ở dải căn cứ trong thân; trạng thái nằm ở chân (bỏ chip trùng). */
-  const dau = dauViec({ em, lop, ngCanh: c && ngayThi ? (kt ? `${kt.ten} ${ngayHan(ngayThi)}` : t('thi {ngay}', { ngay: ngayHan(ngayThi) })) : null });
+  const hn = homNay ?? '';
+  const dau = dauViec({ em, lop, ngCanh: !c ? null : [kt ? `${kt.ten} ${kt.min}–${kt.max}` : null, target !== null ? `Target ${kt ? target : fmtBand(target)}` : null].filter(Boolean).join(' · ') || null });
   const rong = quayLai ? 'rong' as const : undefined;
   if (lichSu) return <LichSuThayDoi loai="thi-that" id={cycleId} dong2={[em.ten, lop]} quayLai={{ nhan: t('Thi thật'), onClick: () => setLichSu(false) }} onClose={onDong} khoiPhuc={khoiPhuc} />;
   const loiTai = cy.error ?? bt.error;
   if (loiTai) return <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} rong={rong} onDong={onDong}><ErrorState message={loiTai.message} hint={loiTai.hint} status={loiTai.status} onRetry={() => { cy.reload(); bt.reload(); }} /></KhungPanel>;
-  /* `buoc-tiep` trả null khi chưa có kết quả thi thật — bước 2 khoá. */
   if (!san) return <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} rong={rong} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 
   /* Đã chọn bước tiếp từ trước (mở lại từ hồ sơ / Lịch thi) → khối trạng thái của `PanelBuocTiep`: Đổi · Huỷ hẹn · Hoàn tác · Quay lại học · Sửa KQ (về form này). */
@@ -59,154 +75,181 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
       onSuaKetQua={() => { setSuaKq(true); setSuaDiem(true); }} onClose={onDong} onDone={() => { cy.reload(); bt.reload(); onDaLam(); }} />;
   }
 
+  const dangLuu = ttDiem === 'dang' || tt === 'dang' || lt.tt === 'dang';
+  /* ---- Lưu một lần: kiểm hết ô, hỏi giao việc, rồi mới gửi */
+  const oDiem = !moDiem || boThi ? [] : [...loiD, ...(chon ? KN.filter((k) => !diem[k].trim()).map((k) => ({ khoa: `diem-${k}`, nhan: k.toUpperCase(), lyDo: t('Nhập điểm') })) : [])];
+  const oBuoc = !b.coTheChon || kt || (moDiem && !chon) ? [] : chon === 'lo_trinh_moi' ? lt.loiO : loiB;
+  const viec = chon === 'lo_trinh_moi' ? lt.viecGiao : x.viecGiao;
+  const choViec = chon === 'lo_trinh_moi' ? !lt.r || lt.choXem : x.choViec;   // chưa biết sẽ giao việc gì thì chưa cho lưu
+  const tenChon = chon === 'lo_trinh_moi' ? NHAN_SAU_THI.lo_trinh_moi : x.chuChot;
+  const luu = async (tiep?: () => void) => {
+    if (moDiem) lfD.bam();
+    if (chon || !moDiem) lf.bam();
+    if (chon === 'lo_trinh_moi') lt.bam();
+    if (oDiem.length || oBuoc.length || (chon === 'lo_trinh_moi' && lt.lyDoTat) || (chon && choViec)) return;
+    const diemGui = !moDiem ? null : boThi ? { khongThi: true, ghiChu: c.outcome_note ?? '' } : x.thanDiem();
+    const gopChot = !chon ? null : chon === 'lo_trinh_moi' ? (giao?: boolean) => lt.luu(false, giao, true) : (giao?: boolean) => chot(false, giao, true);
+    const gui = async (giao?: boolean) => { const xong = await luuCaHai(diemGui, gopChot, giao); if (xong) setBoThi(null); return xong; };
+    if (chon && viec.length) {
+      hop.mo({ tieuDe: t('{chon} và giao {n} việc', { chon: tenChon, n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu: async (giao) => { await gui(giao); tiep?.(); } });
+    } else await (tiep ? luuRoiTiep(() => gui(), tiep) : gui());
+  };
+  const doiHuong = (k: HuongSauThi) => { x.setChon(k === chon || k === daLuuK ? null : k); x.setTaoViec(false); lf.datLai(); if (tt === 'loi') setTt(null); };
+
   const nutTiep = onTiep && <NutTiep onClick={onTiep} />;
-  const chan = daChot && !doiChon ? {
-    trai: <span role="status" className={`font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã lưu {gio} · {chon}', { gio: daChot.gio, chon: daChot.chu })}</span>,
-    phu: (b.hen || b.hoanTacDuoc || daChot.ht) ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void hoanTac()}>{t('Hoàn tác')}</button> : null,
+  const nut = 'btn min-h-[44px] sm:min-h-0', chuLuuNut = chon && viec.length ? t('Lưu, giao {n} việc', { n: viec.length }) : t('Lưu');
+  const nutLuu = (chinh: boolean) => <button type="button" className={`${nut}${chinh ? ' btn-primary' : ''}`} disabled={dangLuu || (!!chon && choViec)} onClick={() => void luu()}>{chuLuuNut}</button>;
+  const goDiem = moDiem && (boThi !== !!c.thi_that_khong_thi || KN.some((k) => (diem[k].trim() ? Number(diem[k]) : null) !== (c[`thi_that_${k}`] ?? null) && !layLai.includes(k)));
+  const chan = daChot && !doiChon && !suaDiem ? {
+    trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : <span role="status" className={`font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã lưu {gio} · {chon}', { gio: daChot.gio, chon: daChot.chu })}</span>,
+    phu: (b.hen || b.hoanTacDuoc || daChot.ht) ? <button type="button" className={nut} disabled={tt === 'dang'} onClick={() => void hoanTac()}>{t('Hoàn tác')}</button> : null,
     chinh: nutTiep,
-  } : moDiem ? {
-    trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : ttDiem === 'dang' || tt === 'dang' ? <ChuLuu tt="dang" />
-      : ttDiem === 'da' && gioDiem ? <ChuLuu tt="da" luc={gioDiem} /> : null,
-    /* Chủ SP 21/11: chưa có KQ → "Không thi" cùng hàng, cùng cỡ nút chính (em không thi mới phát hiện chưa cập nhật — một bấm). */
-    phu: !coKq && !kt ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={ttDiem === 'dang' || tt === 'dang'} onClick={() => void guiDiem({ khongThi: true })}>{t('Không thi')}</button> : null,
-    chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={ttDiem === 'dang' || tt === 'dang'} onClick={() => void luuCaHai()}>{t('Lưu')}</button>,
-  } : kt ? {
+  } : !moDiem && kt ? {
     trai: gioDiem ? <ChuLuu tt="da" luc={gioDiem} /> : null, chinh: nutTiep,
-  } : (daChonTruoc && !doiChon) || !b.coTheChon ? {
+  } : !moDiem && ((daChonTruoc && !doiChon) || !b.coTheChon) ? {
     trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : <span className="text-slate-300">{b.chon ? t('Đã chọn: {chon}', { chon: NHAN_SAU_THI[b.chon] }) : t('Chờ chọn bước tiếp')}</span>,
-    phu: b.chon && b.coTheChon && (b.hen || b.hoanTacDuoc || b.daoDoiLop) ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void hoanTac()}>{b.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</button> : null,
+    phu: b.chon && b.coTheChon && (b.hen || b.hoanTacDuoc || b.daoDoiLop) ? <button type="button" className={nut} disabled={tt === 'dang'} onClick={() => void hoanTac()}>{b.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</button> : null,
     chinh: nutTiep,
   } : {
-    daSua: !!chon || !!ghiChu.trim(), conThieu: lf.conThieu(loiB),
-    /* N126 ⑫: chân gọn — bỏ chữ "Bước tiếp chưa chốt" (dấu nhìn: nút Lưu). */
-    trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : tt === 'dang' ? <ChuLuu tt="dang" /> : null,
-    /* GD-18 (lời 36, dòng 40c ⓪): mở từ danh sách còn việc kế → Lưu · "Lưu · việc tiếp ›" (chính); mở lẻ → Lưu (chính). */
-    ...(onTiep ? {
-      phu: <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void chot()}>{t('Lưu')}</button>,
-      chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => { if (viecGiao.length && !loiB.length) moHop(false, onTiep); else void luuRoiTiep(chot, onTiep); }}>{t('Lưu · việc tiếp ›')}</button>,
-    } : {
-      chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void chot()}>{t('Lưu')}</button>,
-    }),
+    daSua: !!chon || !!ghiChu.trim() || goDiem, conThieu: [...(lfD.conThieu(oDiem) ?? []), ...((chon === 'lo_trinh_moi' ? lt.lf : lf).conThieu(oBuoc) ?? [])],
+    trai: tt === 'loi' ? (loi?.startsWith(CAU_LUU_NUA) ? <span role="alert" className="text-[13px] text-late">{loi}</span> : <ChuLuu tt="loi" loi={loi} />) : ttDiem === 'loi' ? <ChuLuu tt="loi" loi={loiDiem} /> : dangLuu ? <ChuLuu tt="dang" />
+      : ttDiem === 'da' && gioDiem ? <ChuLuu tt="da" luc={gioDiem} /> : null,
+    /* GD-18 (lời 36): mở từ danh sách còn việc kế → Lưu · "Lưu · việc tiếp ›" (chính); mở lẻ → Lưu (chính). */
+    ...(onTiep && (chon || !b.coTheChon) ? {
+      phu: nutLuu(false),
+      chinh: <button type="button" className={`${nut} btn-primary`} disabled={dangLuu || (!!chon && choViec)} onClick={() => void luu(onTiep)}>{t('Lưu · việc tiếp ›')}</button>,
+    } : { chinh: nutLuu(true) }),
   };
-  if (chon === 'lo_trinh_moi' && !khoaBuoc2 && !moDiem && moChon) {
-    /* PR-06 (B2-03): vừa lưu điểm thì `buoc-tiep` còn bản cũ (chưa có cycleId / Target) đang tải lại — chờ bản đủ, không dựng form thiếu Target, không gọi `cycles/undefined`. */
-    if (!bt.data?.cycleId) return <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} rong={rong} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
-    return (
-      <PanelLoTrinhMoi bt={b} hocVien={em} lop={lop} dau={dau} onClose={onDong} quayLai={{ nhan: t('Thi thật'), onClick: () => setChon(null), cung: true }}
-        onSaved={daMoLoTrinh} />
-    );
-  }
 
-  const khongThiLuu = !!c.thi_that_khong_thi && !moDiem;
   /* N97: ô điểm đã lưu bấm là sửa (thay nút "Sửa điểm") — trừ khi đã Học tiếp (KQ đã vào lịch sử). */
   const suaDuocO = !chup && b.chon !== 'hoc_tiep';
-  const loiNgayThi = moDiem ? lfD.loiCua(loiD, 'ngay-thi') : null;
-  const loiO = moDiem ? KN.map((k) => lfD.loiCua(loiD, `diem-${k}`) && `${k.toUpperCase()}: ${lfD.loiCua(loiD, `diem-${k}`)}`).filter(Boolean) : [];
-  const chonHien = moChon ? chon : daLuuK ?? chon;
-  /* PR-38c (agent PR-41, K8 / N251): lựa chọn đã lưu — chi tiết vẫn hiện dưới nhóm nút (trước đây Lưu xong 6 ô biến mất). Cùng hàng chỉ đọc của panel Bước tiếp;
-     ponytail: sửa từng ô vẫn ở panel Bước tiếp (PR-41 đang sửa `PanelBuocTiep`) — gộp khối sửa tại ô vào đây sau khi PR-41 merge. */
-  const ct = !moChon && !moDiem ? b.chiTiet ?? null : null;
+  const moSua = () => { if (!moDiem && suaDuocO) setSuaDiem(true); };
+  const du = boThi || (KN.every((k) => diem[k].trim()) && !!kq), goiY = du ? goiYSauThi({ khongThi: boThi, ketLuan: kq?.ketLuan ?? null }) : null;
+  /* PR-38c (K8 / N251): lựa chọn đã lưu — chi tiết vẫn hiện dưới nhóm nút. ponytail: sửa từng ô vẫn ở panel Bước tiếp. */
+  const ct = !chon && !moDiem ? b.chiTiet ?? null : null;
   const chiTietDoc: [string, ReactNode][] = !ct ? [] : daLuuK === 'dung'
     ? [[t('Từ ngày'), ct.ngay ? ngayHan(ct.ngay) : null], [t('Lý do'), ct.lyDo], [t('Có thể quay lại học'), b.chon === 'tam_dung' ? t('Có') : t('Không')]]
     : daLuuK === 'hoc_tiep'
-      ? [[t('Bắt đầu'), b.hen ? tuanLich(b.hen, homNay ?? '') : null], ['Target', b.target || null], [t('Lớp'), b.henLop ?? b.lopNay?.code ?? null], [t('Kỹ năng học'), dich(chuMon(b.monDangKy ?? null))]]
-      : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Môn học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, homNay ?? '') : null],
-        [t('Số lượng MT'), ct.vao?.route === ROUTE_KHAC ? null : ct.soMt ?? null]];
-  /* Hàng dưới bảng điểm: kết luận Target, Grade, Tuần dạy, trạng thái lưu điểm, Sửa điểm / Không thi / Huỷ sửa — giữ mọi thao tác cũ. */
-  const hangDuoi = [
-    !moDiem && kq && (kq.ketLuan === 'reached' ? <NhanKq key="kq" kq="dat">{t('Đạt Target {tg}', { tg: fmtBand(target) })}</NhanKq>
-      : kq.ketLuan === 'not_reached' ? <NhanKq key="kq" kq="chua-dat">{t('Chưa đạt Target {tg}', { tg: fmtBand(target) })}</NhanKq> : null),
-    /* P13: Grade + CEFR tính từ Overall (không lưu) — "Grade B · B1". */
-    kqKt && !kqKt.khongThi && kqKt.tong != null && <span key="gr" className="text-[13px] tabular-nums text-slate-300">{chuGradeKyThi(kqKt)}</span>,
-    kqKt && !kqKt.khongThi && kqKt.dat !== null && <NhanKq key="kt" kq={kqKt.dat ? 'dat' : 'chua-dat'}>{kqKt.dat ? t('Đạt Target') : t('Chưa đạt Target')}</NhanKq>,
-    /* TL-GV (v20, XM-4): đã lưu đủ 4 kỹ năng → "Tuần dạy" mở hộp tóm tắt 5 kỹ năng. */
-    !moDiem && !kt && !c.thi_that_khong_thi && duBon && (
-      <OTuanDay key="td" chu kn="ovr" cycleId={cycleId} ten={em.ten} target={c.thi_that_target ?? c.target_score ?? null}
-        diem={{ l: c.thi_that_l, r: c.thi_that_r, w: c.thi_that_w, s: c.thi_that_s, ovr: c.outcome_score ?? null }}>{t('Tuần dạy')}</OTuanDay>
-    ),
-    ttDiem === 'loi' && <span key="loi" className="text-[13px]"><ChuLuu tt="loi" loi={loiDiem} /></span>,
-    ttDiem === 'dang' && <span key="dang" className="text-[13px]"><ChuLuu tt="dang" /></span>,
-    ...(moDiem ? [
-      coKq && !c.thi_that_khong_thi && !kt && <button key="kt0" type="button" className="btn btn-sm btn-ghost ml-auto min-h-[44px] sm:min-h-0" disabled={ttDiem === 'dang'} onClick={() => void guiDiem({ khongThi: true, ghiChu: c.outcome_note ?? '' })}>{t('Không thi')}</button>,
-      suaDiem && <button key="huy" type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${coKq && !c.thi_that_khong_thi && !kt ? '' : 'ml-auto'}`} onClick={() => { setSuaDiem(false); setSuaKq(false); napDiem(c); }}>{t('Huỷ sửa')}</button>,
-    ] : []),   // N97 / N126 ⑫: bỏ nút "Sửa điểm" — bấm ô điểm là sửa (`suaDuocO`)
-  ].filter(Boolean);
+      ? [[t('Bắt đầu'), b.hen ? tuanLich(b.hen, hn) : null], ['Target', b.target || null], [t('Lớp'), b.henLop ?? b.lopNay?.code ?? null], [t('Môn học'), dich(chuMon(b.monDangKy ?? null))]]
+      : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Môn học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : null],
+        [t('Số MT'), ct.vao?.route === ROUTE_KHAC ? null : ct.soMt ?? null]];
+  const giuLop = t('Giữ {lop}', { lop: b.lopNay?.code ?? lop ?? '' }), tuanNay = t('{tuan}, tuần này', { tuan: tuanLich(hn, hn) });
+  const oGhiChu = <O nhan={t('Ghi chú')}><input className="field" autoComplete="off" disabled={dangLuu} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} /></O>;
+
+  const formLoTrinh = () => (
+    <>
+      {lt.xem.error && <LoiTaiNho chu={dich(lt.xem.error.message)} onRetry={lt.xem.reload} className="" />}
+      <O nhom nhan={t('Lộ trình')}><Chon ds={ROUTE_LO_TRINH_MOI.map((r) => [r, r === ROUTE_KHAC ? ROUTE_NAME.KHAC : r])} v={lt.r} ten={t('Lộ trình')} tat={dangLuu}
+        onChon={(r) => { lt.setRoute(r); lt.setLopKhac(false); lt.setLopMoiId(null); const kem = r === 'RF' && !boThi ? monDuoiTarget(Object.fromEntries(KN.map((k) => [k, diem[k].trim() ? Number(diem[k]) : null])) as Record<(typeof KN)[number], number | null>, target) : null; if (kem && lt.mon === undefined) lt.setMon(kem); }} /></O>
+      {lt.khac && <O nhan={t('Tên lộ trình')} loi={lt.lf.loiCua(lt.loiO, 'ten')}><input className="field" maxLength={TEN_LO_TRINH_TOI_DA} autoComplete="off" {...lt.lf.o(lt.loiO, 'ten')} value={lt.ten} disabled={dangLuu} placeholder={t('Ví dụ: Speaking 1-1')} onChange={(e) => lt.setTen(e.target.value)} /></O>}
+      <div className="tt-3">
+        <O nhan={lt.khac ? 'Target' : t('Target mới')} loi={lt.boTarget ? null : lt.loiTg} phu={lt.khac ? <button type="button" className="hs-nut-chu" onClick={() => lt.setBoTarget(!lt.boTarget)}>{lt.boTarget ? t('Sửa') : t('Bỏ Target')}</button> : null}>
+          <input className="field" inputMode="decimal" autoComplete="off" aria-label={t('Target mới')} aria-invalid={(!lt.boTarget && !!lt.loiTg) || undefined} value={lt.boTarget ? '' : lt.tg} disabled={dangLuu || lt.boTarget} onChange={(e) => { setTgTay(true); lt.setTg(e.target.value.replace(',', '.')); }} /></O>
+        <O nhom nhan={t('Lớp')} loi={lt.loiLop}>
+          <ChonLop id={lt.lf.oId('lop')} ariaLabel={t('Lớp')} macDinhTrong={giuLop} value={lt.lopMoiId} tat={dangLuu} onChange={(id) => { lt.setLopKhac(!!id); lt.setLopMoiId(id); }}
+            khongKhop={giuLop} ds={lt.r ? lopChonLoTrinhMoi(lt.r, lt.dsLop.data?.lop ?? []) : []} />{lt.dsLop.error && !lt.dsLop.data && <LoiTaiNho chu={t('Không tải được lớp.')} onRetry={lt.dsLop.reload} className="" />}</O>
+        <O nhan={t('Tuần bắt đầu')}><ChonTuan v={lt.batDau} hn={hn} nay={tuanNay} onDoi={lt.setBatDau} tat={dangLuu} /></O>
+      </div>
+      <div className="tt-3 tt-mon">
+        <O nhom nhan={t('Môn học')} loi={lt.loiMon}><ChonMon ngan v={lt.mon !== undefined ? lt.mon : lt.xem.data?.monDangKy ?? null} ten={t('Môn học')} onDoi={lt.setMon} tat={dangLuu} /></O>
+        {!lt.khac && <O nhan={t('Số MT')} loi={lt.loiSoMt}><input className="field" inputMode="numeric" autoComplete="off" aria-invalid={!!lt.loiSoMt || undefined} placeholder={lt.r === 'RF' ? '2' : '3'} value={lt.soMt} disabled={dangLuu} onChange={(e) => lt.setSoMt(e.target.value)} /></O>}
+        <O nhan={t('Thi tiếp')}><OThiTiep ngan value={lt.thi} onChange={lt.setThi} disabled={dangLuu} /></O>
+      </div>
+      {!b.luuTru && <OGiaoViec co={lt.taoViec} onCo={lt.setTaoViec} viec={lt.xem.data?.viec ?? null} hen={lt.hen ? tuanLich(lt.hen, hn) : null} lopKhac={lt.lopKhac} tat={dangLuu} />}
+    </>
+  );
+  const giaoLe = (hen: string | null, lopKhac = false) => !b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={lopKhac ? x.viecGiao : x.viecXem.data?.viec ?? null} hen={hen} loi={lopKhac ? null : x.viecXem.error?.message} taiLai={x.viecXem.reload} lopKhac={lopKhac} tat={dangLuu} />;
+  const oNgayThi = lfD.loiCua(oDiem, 'ngay-thi');
   return (
     <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} rong={rong} onDong={onDong} chan={chan}
-      quyChe={daChot && !doiChon ? null : moDiem && !gopChot ? quyCheKqThiThat() : !khoaBuoc2 && moChon && chon === 'dung' ? quyCheDungHoc(b.han ? ngayHan(b.han) : null) : null}>
-      {hop}
-      {/* CV-5c (mockup v30 d20): MỘT panel Thi thật — dải căn cứ · bảng điểm một hàng · Bước tiếp · Ghi chú (bỏ hai khung ① ②; KQ và bước tiếp lưu bằng MỘT nút). */}
-      <div className="flex flex-col gap-4 pt-4">
-        <div className="tt-can-cu">
-          {kt && <span><span className="tt-lb">{t('Thang')}</span><b>{kt.ten} {kt.min}–{kt.max}</b></span>}
-          {target !== null && <span><span className="tt-lb">Target</span><b>{kt ? target : fmtBand(target)}</b></span>}
-          {/* Ngày thi (KQTT cũ): sửa được khi nhập điểm; mặc định ngày thi đã chốt. */}
-          {moDiem ? (
-            <span className="inline-flex items-center"><span className="tt-lb" aria-hidden>{t('Ngày thi')}</span>
-              <span className="w-[190px]"><ONgay kieu="ngay" ariaLabel={t('Ngày thi')} toiDa={homNay} toiThieu={ngayTheoGioVN(c.started_at) ?? undefined} id={lfD.oId('ngay-thi')} invalid={!!loiNgayThi} value={ngayNhap} onChange={setNgayNhap} /></span></span>
-          ) : ngayThi ? <span><span className="tt-lb">{t('Ngày thi')}</span><b>{ngayHan(ngayThi)}</b></span> : null}
-        </div>
-        {loiNgayThi && <p role="alert" className="m-0 -mt-2 text-[13px] text-bad">{t('Ngày thi')}: {loiNgayThi}</p>}
-        <div className="flex flex-col gap-2">
-          {khongThiLuu ? <p className="m-0 text-sm text-slate-200">{t('Không thi')}{c.outcome_note ? <span className="text-slate-400"> · {c.outcome_note}</span> : null}</p> : (
-            <div className="tt-diem" role="table" aria-label={t('Kết quả thi thật')}>
-              <div className="tt-diem-h tt-diem-dau" role="row">
-                <span role="columnheader"><span className="sr-only">{t('Kỹ năng')}</span></span>
-                {KN.map((k) => <span key={k} role="columnheader">{k.toUpperCase()}</span>)}
-                <span role="columnheader">Overall</span>
-              </div>
-              <div className="tt-diem-h" role="row">
-                <span role="rowheader">{t('Điểm')}</span>
-                {KN.map((k) => (
-                  <span key={k} role="cell">
-                    <input className="tt-o tabular-nums" inputMode={kt ? 'numeric' : 'decimal'} autoComplete="off" aria-label={t('Điểm {kn}', { kn: k.toUpperCase() })} readOnly={!moDiem}
-                      onClick={() => { if (!moDiem && suaDuocO) setSuaDiem(true); }} onKeyDown={(ev) => { if (ev.key === 'Enter' && !moDiem && suaDuocO) setSuaDiem(true); }}
-                      {...(moDiem ? lfD.o(loiD, `diem-${k}`) : {})} value={diem[k]} onChange={(e) => { setDiem({ ...diem, [k]: e.target.value }); setLayLai(layLai.filter((x) => x !== k)); if (ttDiem === 'loi' || ttDiem === 'da') setTtDiem(null); }} />
-                  </span>
-                ))}
-                <span role="cell" className="font-semibold tabular-nums" aria-label={t('Overall tự tính')}>
-                  {kt ? (kqKt && !kqKt.khongThi && kqKt.tong != null ? kqKt.tong : '–')
-                    : kq?.ovr != null ? <span className={kq.ketLuan === 'reached' ? 'text-kq-bang' : kq.ketLuan === 'not_reached' ? 'text-bad' : 'text-slate-100'}>{kq.ketLuan === 'reached' ? '✓ ' : ''}{fmtBand(kq.ovr)}</span> : '–'}
-                </span>
-              </div>
+      quyChe={daChot && !doiChon ? null : chon === 'dung' ? quyCheDungHoc(b.han ? ngayHan(b.han) : null) : moDiem && !chon ? quyCheKqThiThat() : null}>
+      {hop.hop}
+      <div className="tt-thi">
+        <section aria-label={t('Kết quả thi thật')}>
+          <header><h3>{t('Kết quả thi thật')}</h3>
+            {!(kt && !moDiem) && <label className="hs-tk-tich"><input type="checkbox" checked={boThi} disabled={dangLuu || !suaDuocO} onChange={(e) => { setBoThi(e.target.checked); if (coKq) setSuaDiem(true); }} />{t('Không thi')}</label>}
+          </header>
+          {boThi ? c.outcome_note && <p className="hs-tk-phu">{c.outcome_note}</p> : (
+            <div className="tt-bon">
+              <O nhom nhan={t('Ngày thi')} loi={oNgayThi}>{moDiem
+                ? <ONgay kieu="ngay" nutTrong khongPhu ariaLabel={t('Ngày thi')} toiDa={homNay} toiThieu={ngayTheoGioVN(c.started_at) ?? undefined} id={lfD.oId('ngay-thi')} invalid={!!oNgayThi} value={ngayNhap} onChange={setNgayNhap} disabled={dangLuu} />
+                : <input className="field" readOnly aria-label={t('Ngày thi')} value={ngayThi ? ngayHan(ngayThi) : ''} onClick={moSua} />}</O>
+              {KN.map((k) => (
+                <O key={k} nhan={TEN_KN[k]} loi={lfD.loiCua(oDiem, `diem-${k}`)}>
+                  <input className="field so" inputMode={kt ? 'numeric' : 'decimal'} autoComplete="off" maxLength={4} aria-label={t('Điểm {kn}', { kn: TEN_KN[k] })} readOnly={!moDiem} disabled={dangLuu} onClick={moSua}
+                    {...(moDiem ? lfD.o(oDiem, `diem-${k}`) : {})} value={diem[k]} onChange={(e) => { setDiem({ ...diem, [k]: e.target.value.replace(',', '.') }); setLayLai(layLai.filter((y) => y !== k)); if (ttDiem === 'loi' || ttDiem === 'da') setTtDiem(null); }}
+                    onKeyDown={(e) => { if (e.key !== 'Enter') return; if (!moDiem) { moSua(); return; } e.preventDefault(); const ds = [...(e.currentTarget.closest('.tt-bon')?.querySelectorAll<HTMLElement>('.so') ?? [])]; (ds[ds.indexOf(e.currentTarget) + 1] ?? e.currentTarget.closest('.tt-thi')?.querySelector<HTMLElement>('.tt-huong button'))?.focus(); }} />
+                </O>
+              ))}
+              <O nhom nhan="Overall"><output aria-label={t('Overall tự tính')} className={(kt ? kqKt && !kqKt.khongThi && kqKt.dat : kq?.ketLuan === 'reached' ? true : kq?.ketLuan === 'not_reached' ? false : null) === true ? 'dat' : (kt ? kqKt && !kqKt.khongThi && kqKt.dat === false : kq?.ketLuan === 'not_reached') ? 'duoi' : ''}>
+                <b>{kt ? (kqKt && !kqKt.khongThi && kqKt.tong != null ? kqKt.tong : '–') : kq?.ovr != null ? fmtBand(kq.ovr) : '–'}</b>
+                <small>{kt ? (kqKt && !kqKt.khongThi && kqKt.tong != null ? chuGradeKyThi(kqKt) : '') : kq?.ketLuan === 'reached' ? t('Đạt Target') : kq?.ketLuan === 'not_reached' ? t('Chưa đạt') : ''}</small></output></O>
             </div>
           )}
-          {loiO.length > 0 && <p role="alert" className="m-0 text-[13px] text-bad">{loiO.join(' · ')}</p>}
-          {!khongThiLuu && !kt && <DongLanTruoc truoc={c.thiTruoc} layLai={layLai} trong={trong} onLay={layTrong} />}
-          {hangDuoi.length > 0 && <div className="flex flex-wrap items-center gap-2">{hangDuoi}</div>}
-        </div>
+          {!boThi && !kt && <DongLanTruoc truoc={c.thiTruoc} layLai={layLai} trong={trong} onLay={layTrong} />}
+          {((!moDiem && !kt && !boThi && duBon) || (suaDiem && coKq)) && <div className="tt-duoi">
+            {/* TL-GV (v20, XM-4): đã lưu đủ 4 kỹ năng → "Tuần dạy" mở hộp tóm tắt 5 kỹ năng. */}
+            {!moDiem ? <OTuanDay chu kn="ovr" cycleId={cycleId} ten={em.ten} target={c.thi_that_target ?? c.target_score ?? null} diem={{ l: c.thi_that_l, r: c.thi_that_r, w: c.thi_that_w, s: c.thi_that_s, ovr: c.outcome_score ?? null }}>{t('Tuần dạy')}</OTuanDay>
+              : <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => { setSuaDiem(false); setSuaKq(false); setBoThi(null); setTtDiem(null); lfD.datLai(); napDiem(c); }}>{t('Huỷ sửa')}</button>}
+          </div>}
+        </section>
 
         {!kt && (
-          <>
-            <Truong as="div" nhan={t('Bước tiếp')} batBuoc luat={t('Chọn sau khi đủ điểm 4 kỹ năng. Chưa có điểm thì để trống.')}>
-              {/* N126 ⑫ (mockup v30 d20): MỘT hàng ba nút đều nhau, không chip hạn chen (hạn ở khối đầu — sửa hạn theo N119). */}
-              <div {...lf.o(loiB, 'chon')} tabIndex={-1} className="outline-none">
-                <LuaChonRadio doan deu ten={`bt-${cycleId}`} nhan={t('Bước tiếp')} value={chonHien} disabled={khoaBuoc2}
-                  muc={HUONG_SAU_THI.map((k) => [k, k === 'dung' ? t('Kết thúc') : NHAN_HUONG_SAU_THI[k]] as const)} onChange={(k) => { setChon(k); if (tt === 'loi') setTt(null); }} />
+          <section aria-label={t('Bước tiếp')}>
+            <header><h3>{t('Bước tiếp')}</h3>{b.coTheChon && !daLuuK && goiY && <span>{t('Gợi ý: {huong}', { huong: TEN_HUONG[goiY] })}</span>}</header>
+            {!b.coTheChon ? (daLuuK ? <p><b>{NHAN_SAU_THI[b.chon!] ?? NHAN_HUONG_SAU_THI[daLuuK]}</b></p>
+              : /* N295 ⑮ (Đợt 3): khoá vì không quyền → "Chờ {tên} chọn" (máy chủ `nguoiChon`: TVV của HV, không TVV → Head). */
+                <p>{b.nguoiChon ? t('Chờ {ten} chọn', { ten: b.nguoiChon }) : t('Chờ TVV chọn')}</p>) : (
+              <div className="tt-huong" {...lf.o(oBuoc, 'chon')} tabIndex={-1} role="group" aria-label={t('Bước tiếp')}>
+                {HUONG.map((k) => <button key={k} type="button" aria-pressed={(chon ?? daLuuK) === k} disabled={dangLuu} onClick={() => doiHuong(k)}>{TEN_HUONG[k]}</button>)}
               </div>
-              {/* Học tiếp không được (lộ trình đã đóng…): `KhoiHocTiep` ngay dưới đã nói lý do + bước kế — không lặp câu. */}
-              {lf.loiCua(loiB, 'chon') && !(chon === 'hoc_tiep' && b.hocTiepDuoc === false && !khoaBuoc2 && !moDiem) && <p role="alert" className="m-0 mt-1.5 text-[13px] text-bad">{lf.loiCua(loiB, 'chon')}</p>}
-              {/* N191: đang đổi → nói đổi từ đâu + lui một bấm; bị khoá → lý do + bước kế tại nhóm nút. */}
-              {doiChon && b.chon && (
-                <div className="mt-1.5"><DongDangDoi tu={NHAN_SAU_THI[b.chon]} onGiu={() => { setChon(null); lf.datLai(); if (tt === 'loi') setTt(null); }} /></div>
-              )}
-              {/* N295 ⑮ (Đợt 3): khoá vì không quyền → "Chờ {tên} chọn" (máy chủ `nguoiChon`: TVV của HV, không TVV → Head). N224: Lưu trữ không khoá. */}
-              {!b.coTheChon && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{b.nguoiChon ? t('Chờ {ten} chọn', { ten: b.nguoiChon }) : t('Chờ TVV chọn')}</p>}
-            </Truong>
-            {chon === 'dung' && !khoaBuoc2 && moChon && <KhoiDung v={dung} onChange={setDung} loTrinh={tenRoute(c)} disabled={tt === 'dang'} />}
-            {chon === 'hoc_tiep' && !khoaBuoc2 && !moDiem && moChon && <KhoiHocTiep bt={b} v={hocTiep} onChange={setHocTiep} loTrinh={c.route ?? null} bamLuu={lf.daBam} disabled={tt === 'dang'} nen="var(--surface-2)" />}
+            )}
+            {lf.loiCua(oBuoc, 'chon') && <p role="alert" className="hs-tk-loi">{lf.loiCua(oBuoc, 'chon')}</p>}
+            {/* N191: đang đổi → nói đổi từ đâu + lui một bấm. */}
+            {doiChon && b.chon && <DongDangDoi tu={NHAN_SAU_THI[b.chon]} onGiu={() => { x.setChon(null); lf.datLai(); if (tt === 'loi') setTt(null); }} />}
+            {b.coTheChon && chon === 'lo_trinh_moi' && formLoTrinh()}
+            {b.coTheChon && chon === 'hoc_tiep' && (b.hocTiepDuoc === false ? !lf.loiCua(oBuoc, 'chon') && <p className="hs-tk-loi">{loiB[0]?.lyDo}</p>
+              : <><OHocTiep b={b} v={hocTiep} onChange={setHocTiep} loiCua={(k) => lf.loiCua(loiB, k)} oLoi={(k) => lf.o(loiB, k)} idLop={lf.oId('lop-hoc-tiep')} giuLop={giuLop} tuanNay={tuanNay} hn={hn} tat={dangLuu} />
+                {oGhiChu}{giaoLe(hocTiep.batDau === 'ngay' ? null : tuanLich(hocTiep.batDau, hn), hocTiep.lopKhac)}</>)}
+            {b.coTheChon && chon === 'dung' && <>
+              <div className="tt-3 tt-het">
+                <O nhom nhan={t('Từ ngày')}><ONgay kieu="ngay" nutTrong khongPhu ariaLabel={t('Từ ngày')} value={dung.ngay || homNay || null} onChange={(ngay) => setDung({ ...dung, ngay })} toiDa={homNay ?? undefined} disabled={dangLuu} /></O>
+                <O nhan={t('Lý do')}><input className="field" maxLength={2000} autoComplete="off" value={dung.lyDo} disabled={dangLuu} onChange={(e) => setDung({ ...dung, lyDo: e.target.value })} /></O>
+              </div>
+              <label className="hs-tk-tich"><input type="checkbox" checked={dung.quayLai} disabled={dangLuu} onChange={(e) => setDung({ ...dung, quayLai: e.target.checked })} />{t('Có thể quay lại học')}</label>
+              {oGhiChu}{giaoLe(null)}
+            </>}
             <TruongDoc dong={chiTietDoc} />
-            <Truong nhan={t('Ghi chú')}>
-              <textarea className="field w-full" rows={3} autoComplete="off" disabled={khoaBuoc2} value={ghiChu} placeholder={t('Ví dụ: PH muốn học tiếp lên 7.0')}
-                onChange={(e) => setGhiChu(e.target.value)} />
-            </Truong>
-          </>
+          </section>
         )}
-
-        {/* GD-4c: "Lịch sử" mở panel Lịch sử thay nội dung. LPB-3 (PTA rà #2318): cùng dáng dòng gập "Lịch sử" (mockup L6a), nằm sau Việc con khi có khung việc. */}
+        {/* GD-4c: "Lịch sử" mở panel Lịch sử thay nội dung. LPB-3 (PTA rà #2318): cùng dáng dòng gập "Lịch sử", nằm sau Việc con khi có khung việc. */}
         <CuoiThan><div className="[&>.nut-ls]:flex [&>.nut-ls>button]:min-h-[44px]"><NutLichSuGap so={null} mo={false} nhan={em.ten} onClick={() => setLichSu(true)} /></div></CuoiThan>
       </div>
     </KhungPanel>
+  );
+}
+
+type Hook = ReturnType<typeof useThiThat>;
+/** Học tiếp lộ trình này: cùng bộ ô với Lộ trình mới, trừ ô Lộ trình; để nguyên là giữ. */
+function OHocTiep({ b, v, onChange, loiCua, oLoi, idLop, giuLop, tuanNay, hn, tat }: { b: Hook['b']; v: Hook['hocTiep']; onChange: (v: Hook['hocTiep']) => void; loiCua: (k: string) => string | null; oLoi: (k: string) => object;
+  idLop: string; giuLop: string; tuanNay: string; hn: string; tat: boolean }) {
+  const dsLop = useApi<{ lop: { id: number; code: string }[]; viec?: ViecSeGiao[] }>(`/students/${b.studentId}/hoc-lai/lop-dich?hocTiep=1`, [b.studentId]);
+  const soMtCu = b.soMt != null ? String(b.soMt) : '';
+  return (
+    <>
+      <div className="tt-3">
+        <O nhan="Target" loi={loiCua('target-hoc-tiep')}><input className="field" inputMode="decimal" autoComplete="off" {...oLoi('target-hoc-tiep')} value={v.tg ?? b.target ?? ''} disabled={tat} onChange={(e) => { const s = e.target.value.replace(',', '.'); onChange({ ...v, tg: s === b.target ? null : s }); }} /></O>
+        <O nhom nhan={t('Lớp')} loi={loiCua('lop-hoc-tiep')}>
+          <ChonLop id={idLop} ariaLabel={t('Lớp')} macDinhTrong={giuLop} value={v.lopMoiId} tat={tat} onChange={(id) => onChange({ ...v, lopKhac: !!id, lopMoiId: id, viec: dsLop.data?.viec ?? [] })}
+            khongKhop={giuLop} ds={lopChonLoTrinhMoi((b.route ?? 'LT1') as any, (dsLop.data?.lop ?? []) as any).filter((l) => l.id !== b.lopNay?.id)} />{dsLop.error && !dsLop.data && <LoiTaiNho chu={t('Không tải được lớp.')} onRetry={dsLop.reload} className="" />}</O>
+        <O nhan={t('Tuần bắt đầu')}><ChonTuan v={v.batDau} hn={hn} nay={tuanNay} onDoi={(batDau) => onChange({ ...v, batDau })} tat={tat} /></O>
+      </div>
+      <div className="tt-3 tt-mon">
+        <O nhom nhan={t('Môn học')} loi={loiCua('mon-hoc-tiep')}><ChonMon ngan v={v.mon !== undefined ? v.mon : b.monDangKy ?? null} ten={t('Môn học')} onDoi={(mon) => onChange({ ...v, mon })} tat={tat} /></O>
+        {b.route !== ROUTE_KHAC && <O nhan={t('Số MT')} loi={loiCua('so-mt-hoc-tiep')}><input className="field" inputMode="numeric" autoComplete="off" {...oLoi('so-mt-hoc-tiep')} placeholder={b.route === 'RF' ? '2' : '3'} value={v.soMt ?? soMtCu} disabled={tat} onChange={(e) => onChange({ ...v, soMt: e.target.value === soMtCu ? undefined : e.target.value })} /></O>}
+        <O nhan={t('Thi tiếp')}><OThiTiep ngan value={v.thi} onChange={(thi) => onChange({ ...v, thi })} disabled={tat} /></O>
+      </div>
+    </>
   );
 }
 

@@ -21,7 +21,7 @@ import { leadTvvCua, tvvConVai } from './viecTvv.ts';
 import { docViecChinh, dungViecChinh, goTin, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
 
 /** PTA 09/12 (D3): L32 BẬT, L34 TẮT. Chủ SP đổi ý → sửa ở đây. */
-export const TAO_VIEC_MAC_DINH: Record<LoaiTuyenLe, boolean> = { hv_moi: true, lo_trinh_moi: true, quay_lai: false, tam_dung: false, lop_moi: false, dung_hoc: false };
+export const TAO_VIEC_MAC_DINH: Record<LoaiTuyenLe, boolean> = { hv_moi: true, lo_trinh_moi: true, hoc_tiep: false, quay_lai: false, tam_dung: false, lop_moi: false, dung_hoc: false };
 /** Ô "Tạo việc" từ thân yêu cầu — không gửi (web cũ) = mặc định; giá trị lạ → 400 (không lặng lẽ thành mặc định). */
 export function docTaoViec(loai: LoaiTuyenLe, v: unknown): boolean {
   if (v == null) return TAO_VIEC_MAC_DINH[loai];
@@ -29,14 +29,15 @@ export function docTaoViec(loai: LoaiTuyenLe, v: unknown): boolean {
   return v;
 }
 
-const TEN: Record<LoaiTuyenLe, string> = { hv_moi: 'HV mới', lo_trinh_moi: 'Lộ trình mới', quay_lai: 'Quay lại học', tam_dung: 'Tạm dừng', lop_moi: 'Lớp mới', dung_hoc: 'Kết thúc học' };
+const TEN: Record<LoaiTuyenLe, string> = { hv_moi: 'HV mới', lo_trinh_moi: 'Lộ trình mới', hoc_tiep: 'Học tiếp', quay_lai: 'Quay lại học', tam_dung: 'Tạm dừng', lop_moi: 'Lớp mới', dung_hoc: 'Kết thúc học' };
 const J = (x: unknown) => JSON.stringify(x);
 /**
  * PR-TB2 (XM-3, PTA 12/12): sự kiện HV khi KHÔNG tạo việc = nhật ký (xem ở hồ sơ HV, thiết kế 4.2) → `bo`; chỉ giữ `biet` khi người nhận (GVCN / BPXL)
  * phải đổi việc đang làm: HV mới / quay lại / tạm dừng đổi sĩ số + lịch thi của lớp. Lớp mới: không đổi việc đang làm.
  * N329 (chủ SP 22/12): Lộ trình mới cũng `biet` — không tích "Tạo việc" thì GVCN + BPXL vẫn có chuông.
+ * Đợt 40c-2 (N499): Học tiếp đã có tin riêng cho TVV + GVCN (N257) → `bo`; việc con như Lộ trình mới, khoá = lộ trình.
  */
-const NHOM_KHONG_VIEC: Record<LoaiTuyenLe, 'biet' | 'bo'> = { hv_moi: 'biet', quay_lai: 'biet', tam_dung: 'biet', lo_trinh_moi: 'biet', lop_moi: 'bo', dung_hoc: 'bo' };
+const NHOM_KHONG_VIEC: Record<LoaiTuyenLe, 'biet' | 'bo'> = { hv_moi: 'biet', quay_lai: 'biet', tam_dung: 'biet', lo_trinh_moi: 'biet', hoc_tiep: 'bo', lop_moi: 'bo', dung_hoc: 'bo' };
 
 export type SuKienLe = {
   /** Khoá việc chính: HV (quay lại, tạm dừng) · lộ trình (lộ trình mới) · lô nhập (HV mới) · lớp (lớp mới). */
@@ -226,8 +227,8 @@ export function dungTuyenLe(loai: LoaiTuyenLe, khoa: number, chu: string, tu = '
       ORDER BY id DESC LIMIT 1`).get(loai, khoa, tu) as DongChinh | undefined;
   if (!c) return;
   const con = db().prepare(`SELECT id, title, progress FROM tasks WHERE parent_task_id = ? AND progress NOT IN ('done', 'stopped')`).all(c.id) as DongChinh[];
-  if (loai !== 'dung_hoc') { dungViecChinh([...con, c], chu, boi); return; }
-  /* N405 ①: Hoàn tác Kết thúc học — tin "Việc mới" chưa đọc thì thu; ai đang giữ việc và đã đọc thì nhận đúng một tin "Dừng hẳn" của việc đó, người khác không nhận gì. */
+  if (loai !== 'dung_hoc' && loai !== 'hoc_tiep' && loai !== 'tam_dung') { dungViecChinh([...con, c], chu, boi); return; }
+  /* N405 ①: Hoàn tác Kết thúc học (Đợt 40c-2: + Học tiếp, Tạm dừng, cho ba hướng sau thi như nhau) — tin "Việc mới" chưa đọc thì thu; ai đang giữ việc và đã đọc thì nhận đúng một tin "Dừng hẳn" của việc đó, người khác không nhận gì. */
   const ids = con.map((x) => x.id);
   const daDoc = db().prepare(`SELECT DISTINCT t.id, t.title, t.assignee_user_id AS u FROM json_each(?) j JOIN tasks t ON t.id = j.value
       JOIN notifications n ON n.dedup_key >= 'gv:van_hanh:' || t.id || ':giao:' AND n.dedup_key < 'gv:van_hanh:' || t.id || ':giao;' AND n.user_id = t.assignee_user_id AND n.read_at IS NOT NULL

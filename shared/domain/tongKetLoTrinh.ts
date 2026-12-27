@@ -55,6 +55,8 @@ export function nhanDaXong(k: { khongThi: boolean; ovr: number | null; ketLuan: 
   const ds = k.khongThi ? [t('Không thi')] : [k.ovr !== null ? `OVR ${fmtBand(k.ovr)}` : null, kl].filter((x): x is string => !!x);
   return (ngan ? ds : [CHU_DA_XONG, ...ds]).join(' · ');
 }
+/** Target gợi ý của Lộ trình mới sau thi: đạt thì +1.0 (trần 9.0, N50), chưa đạt thì giữ. Máy chủ và khung Nhập KQ cùng gọi. */
+export const targetGoiYSauThi = (target: number | null, dat: boolean): number | null => (target === null ? null : dat ? Math.min(9, target + 1) : target);
 /** Gợi ý (chỉ chữ, QL vẫn chọn): Đạt Target → Tạm dừng / Kết thúc học; chưa đạt / Không thi → Lộ trình mới (P7, sửa E9 — không trả `hoc_lai`); không có Target → không gợi ý. */
 export function goiYSauThi(o: { khongThi: boolean; ketLuan: string | null }): HuongSauThi | null {
   if (o.khongThi || o.ketLuan === 'not_reached') return 'lo_trinh_moi';

@@ -106,7 +106,7 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     assert(lech.length === 0, lech.join(' · '));
   }));
 
-  check('N224-2 · lệch 1, 2: chưa có KQ — cờ chọn Bước tiếp (`coTheChonBuocTiep`) = POST / DELETE (GVCN 403 cả hai, TVV được)', () => thu(() => {
+  check('N224-2 · lệch 1, 2: chưa có KQ — cờ chọn Bước tiếp (`coTheChonBuocTiep`) = POST / DELETE (N499 ②: GVCN của lớp chọn được; Hoàn tác lựa chọn của người khác chỉ khi HV còn ở lớp)', () => thu(() => {
     const vai = vaiCua();
     const [a] = emFt(1);
     /* Cờ đọc lúc CHƯA có KQ (panel Thi thật mở bước 2 theo cờ này) — POST thử sau khi có KQ (chưa có KQ máy chủ trả 400 trước). */
@@ -114,7 +114,7 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     coKq(a.cy);
     for (const ten of ['GVCN', 'TVV', 'Head']) {
       const post = duoc(() => bt.chonBuocTiep(vai[ten], a.cy, { chon: 'tam_dung' }));
-      assert(co[ten] === post && post === (ten !== 'GVCN'), `${ten}: cờ ${co[ten]} · POST ${post}`);
+      assert(co[ten] === post && post, `${ten}: cờ ${co[ten]} · POST ${post}`);
     }
     bt.chonBuocTiep(P.mbManager, a.cy, { chon: 'tam_dung' });
     xoaNho();

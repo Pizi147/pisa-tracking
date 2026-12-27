@@ -4,7 +4,6 @@
  */
 import { shortDate } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
-import { soSanhLop } from './tenLop.ts';
 import type { GiaiDoanSauThi } from './tongKetLoTrinh.ts';
 import { t } from '../i18n/index.ts';
 
@@ -260,16 +259,15 @@ export function thaoTacLichThi(buoc: BuocLichThi, ft: boolean): { chinh: ThaoTac
   }
 }
 
-/** Số hạng sắp xếp trong một lớp: Chưa chốt ngày thi (N108) → có ngày → chỉ có tháng → chưa có lịch → Xong cuối (chủ SP 06/11). */
-const hangXepLichThi = (b: BuocLichThi, l: LichThi): number => (b === 'chua-chot-ngay' ? -1 : b === 'xong' ? 3 : l.ngay ? 0 : l.thang ? 1 : 2);
+/** Thứ tự trong một tháng: có ngày → có tuần → chỉ có tháng. */
+const hangXepLichThi = (l: LichThi): number => (l.ngay ? 0 : l.tuan ? 1 : 2);
 /**
- * Xếp danh sách Lịch thi (bản 3): theo LỚP (mã A→Z như `soSanhLop`), trong lớp: có ngày (ngày ↑) → có tháng (mốc ↑) → chưa có lịch → Xong cuối; cùng mốc theo tên.
- * N108 (chủ SP 01/12, bỏ việc Chốt ngày thi): HV "Chưa chốt ngày thi" nổi lên đầu — lớp có HV đó đứng trước, trong lớp HV đó trước (dải lớp vẫn liền).
- * Không đổi mảng gốc. Áp cho cả "Cần làm" và "Tất cả".
+ * Lịch thi theo THÁNG (Đợt 40c-2, N493; thay xếp theo lớp): mỗi mục một tháng thi (ngày thi, không có thì tháng dự kiến), tháng tăng dần, HV chưa có lịch (`null`) cuối cùng;
+ * trong tháng: ngày sớm trước, rồi tuần dự kiến, rồi HV mới có tháng; cùng mốc theo tên.
  */
-export function xepLichThiTheoLop<T extends { classCode: string; lichThi: LichThi; ten: string; buoc: BuocLichThi }>(ds: readonly T[]): T[] {
-  const lopChuaChot = new Set(ds.filter((x) => x.buoc === 'chua-chot-ngay').map((x) => x.classCode));
-  return [...ds].sort((a, b) => Number(!lopChuaChot.has(a.classCode)) - Number(!lopChuaChot.has(b.classCode)) || soSanhLop({ code: a.classCode }, { code: b.classCode })
-    || hangXepLichThi(a.buoc, a.lichThi) - hangXepLichThi(b.buoc, b.lichThi)
-    || mocXepLichThi(a.lichThi).localeCompare(mocXepLichThi(b.lichThi)) || a.ten.localeCompare(b.ten, 'vi'));
+export function nhomTheoThang<T extends { lichThi: LichThi; ten: string }>(ds: readonly T[]): { thang: string | null; ds: T[] }[] {
+  const m = new Map<string | null, T[]>();
+  for (const x of ds) { const g = m.get(x.lichThi.thang); if (g) g.push(x); else m.set(x.lichThi.thang, [x]); }
+  return [...m].sort(([a], [b]) => (a ?? '9999').localeCompare(b ?? '9999')).map(([thang, g]) => ({ thang,
+    ds: g.sort((a, b) => hangXepLichThi(a.lichThi) - hangXepLichThi(b.lichThi) || mocXepLichThi(a.lichThi).localeCompare(mocXepLichThi(b.lichThi)) || a.ten.localeCompare(b.ten, 'vi')) }));
 }

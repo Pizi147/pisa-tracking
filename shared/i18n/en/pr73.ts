@@ -27,7 +27,6 @@ export const EN_PR73 = {
   'Chọn <b>Kết thúc</b>, <b>Học tiếp</b> hoặc <b>Lộ trình mới</b>.': 'Pick <b>Finish</b>, <b>Continue studying</b> or <b>New pathway</b>.',
   'Kết thúc mà còn có thể học lại: bật <b>Có thể quay lại học</b>.': 'Finish but may come back: turn on <b>May return to study</b>.',
   'HV FT có KQ thi thật, chưa chọn bước tiếp.': 'FT student has a real exam result, no next step yet.',
-  'Bấm <b>Lưu</b> ở chân panel.': 'Click <b>Save</b> at the panel footer.',
   'Đã chọn bước tiếp.': 'Next step chosen.',
   'HV chưa có TVV: Lead TVV, không có thì Head.': 'No consultant: the Lead consultant, otherwise the Head.',
   '<b>Bước tiếp</b> mở ngay trong panel.': '<b>Next step</b> opens right in the panel.',

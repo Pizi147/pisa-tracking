@@ -92,9 +92,8 @@ export async function runPrHvLopViecTests(t: YThucTestKit) {
 
   check('H1 · dải mở hàng Lịch thi: ô kỹ năng ✓ / ✗ qua datKv, HV KCK dưới kỳ vọng không ✗ (truyền kck)', () => {
     const hang = doc('web/src/modules/students/HangLichThi.tsx');
-    const ok = than(hang, 'function OKn');
-    assert(ok.includes('datKv(v, kv, kck)'), 'OKn phải dùng datKv(v, kv, kck)');
-    assert((hang.match(/kck=\{r\.kck\}/g) ?? []).length >= 2, 'DaiMo thiếu kck={r.kck} ở ô Overall / kỹ năng');
+    const mo = than(hang, 'export function VungMo');   // Đợt 40c-2: bảng điểm trong vùng mở thay lưới ô `OKn`
+    assert((mo.match(/datKv\([^()]*(\[[^\]]*\])?[^()]*, kv, r\.kck\)/g) ?? []).length >= 2, 'VungMo thiếu datKv(…, kv, r.kck) ở ô Overall / kỹ năng');
     assert(!hang.includes('bg-bad-bg'), 'còn nền đỏ ô');
   });
 
