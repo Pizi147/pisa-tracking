@@ -13,7 +13,7 @@ export async function runPrDot37aTests(t: any) {
   const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const { VIEC_CUOI_SQL, docViecCuoi, loaiHoanTac } = await import('../students/tamDung.ts');
-  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
   const { tuanChonDuoc } = await import('../../../shared/domain/index.ts');
   console.log('\nĐợt 37a · Quay lại học sang lớp khác có Hoàn tác');
 
@@ -22,7 +22,7 @@ export async function runPrDot37aTests(t: any) {
   const thu = <T>(fn: () => T) => (): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const loiCua = (fn: () => unknown): any => { conn.exec('SAVEPOINT l37'); try { fn(); return null; } catch (e) { conn.exec('ROLLBACK TO l37'); return e; } finally { conn.exec('RELEASE l37'); xoaNho(); } };
 
-  const bang = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).map((r) => r.name as string).filter((b) => b !== 'audit_logs' && b !== 'ghi_dao');
+  const bang = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).map((r) => r.name as string).filter((b) => b !== 'audit_logs' && b !== 'ghi_dao' && b !== 'viec_xong_nguoi');   // 43b: Case đổi chủ ngay lúc đổi lớp nên chốt người vừa xong việc ngay (sổ người lúc xong, Hoàn tác giữ — như prDot35Admin)
   const chup = () => new Map(bang.map((b) => [b, all(`SELECT rowid AS __r, * FROM "${b}" ORDER BY rowid`).map((d) => JSON.stringify(b === 'notifications' ? { ...d, read_at: 0, danh_dau: 0 } : d))]));
   const khac = (a: Map<string, string[]>, b: Map<string, string[]>) => bang.flatMap((x) => {
     const cu = new Set(a.get(x)), nay = new Set(b.get(x));
@@ -215,10 +215,10 @@ export async function runPrDot37aTests(t: any) {
   check('37a-11 · đo câu SQL: quay lại ngay sang lớp khác (có chụp) · Hoàn tác', thu(() => {
     const sid = emCua('MB FT 101');
     vaoLuuTru(sid, 'inactive');
-    let c0 = soCauSql(); quayLai(sid, 'MB FT 102'); const luu = soCauSql() - c0;
+    let c0 = soCauSql(); chayTrongRequest('POST', () => quayLai(sid, 'MB FT 102')); const luu = soCauSql() - c0;   // như lúc chạy thật: trong một request câu lặp không đọc lại
     c0 = soCauSql(); hoanTac(sid); const ht = soCauSql() - c0;
     console.log(`    (đo 37a: lưu ${luu} câu · Hoàn tác ${ht} câu)`);
-    assert(luu <= 456 && ht <= 90, `vượt trần: lưu ${luu}, Hoàn tác ${ht}`);   // HV nhiều Case trong Thùng rác nhất lớp (HV thường: `TRAN_QUAY_LAI.ngay`, N224-31). Đợt 39b-3: 452 → 456, bốn câu cố định (mốc PA theo lịch MT vừa dời, hạn Thêm PA, kỳ PA khi đổi lớp, quyết định Bảo lưu / Dừng học)
+    assert(luu <= 465 && ht <= 90, `vượt trần: lưu ${luu}, Hoàn tác ${ht}`);   // 43b: đo trong một request 459 — Case đổi chủ ngay lúc đổi lớp + một tin Nhận Case (xem `TRAN_QUAY_LAI.ngay`) · HV nhiều Case trong Thùng rác nhất lớp (HV thường: `TRAN_QUAY_LAI.ngay`, N224-31). Đợt 39b-3: 452 → 456, bốn câu cố định (mốc PA theo lịch MT vừa dời, hạn Thêm PA, kỳ PA khi đổi lớp, quyết định Bảo lưu / Dừng học)
   }));
 
   /* Rà PTA #3536: việc phát sinh GIỮA lượt quay lại và lượt Hoàn tác. */
@@ -256,11 +256,11 @@ export async function runPrDot37aTests(t: any) {
         };
         for (const [sid, st, den1] of [[td, 'inactive', 'MB FT 102'], [kt, 'finished', 'MB BE 04']] as const) {
           await luu(`${st} · vào Lưu trữ`, 200, 45, gui(sid, 'status', { status: st, date: addDays(TODAY, -7), reason: 'Thử 37a', huyLenh: true }));
-          await luu(`${st} · quay lại, lớp khác`, 200, 140, gui(sid, 'quay-lai', den(den1, { taoViec: true })));
+          await luu(`${st} · quay lại, lớp khác`, 200, 152, gui(sid, 'quay-lai', den(den1, { taoViec: true })));
           await luu(`${st} · GVCN Hoàn tác`, 403, 5, gui(sid, 'hoan-tac-quay-lai', {}, gv));
           await luu(`${st} · Hoàn tác`, 200, 70, gui(sid, 'hoan-tac-quay-lai'));   // 15 câu + 6 lượt để đóng việc mới như đường cũ (`dongViecLuuTru`)
           await luu(`${st} · Hoàn tác lần hai`, 409, 8, gui(sid, 'hoan-tac-quay-lai'));
-          await luu(`${st} · quay lại lần nữa`, 200, 130, gui(sid, 'quay-lai', den(den1)));
+          await luu(`${st} · quay lại lần nữa`, 200, 140, gui(sid, 'quay-lai', den(den1)));
         }
         /* Rà PTA #3536: lượt quay lại mở lộ trình mới (lên FT), GV báo Case trong đó → Hoàn tác báo đúng câu, không ra lỗi ràng buộc dữ liệu, không đổi gì. */
         const duLieu = () => JSON.stringify([...k.bang(k.moi)].filter(([b]) => !/moc_he_thong|sessions/.test(b)));

@@ -91,7 +91,7 @@ export function hoanTacLenhTuanSau(p: Principal, g: BanGhiDao): { lopId: number 
     });
     const nguon = conn.prepare('SELECT * FROM classes WHERE id = ?').get(lopId) as Dong;
     const homNay = demoToday();
-    traHanNhanTin(JSON.parse(g.du_lieu), g.luc);
+    traHanNhanTin(g);
     huyCacLenh(p, ds.filter((x) => !x.truoc).map((x) => x.l), 'Hoàn tác');
     const sua = ds.flatMap((x) => (x.truoc ? [{ ...x, truoc: x.truoc }] : []));
     if (sua.length) {

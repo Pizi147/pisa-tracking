@@ -52,7 +52,7 @@ const vaoLop: Xep = (n) => (n.nhom === 'viec' ? 'hv_vao' : 'hv_moi_lop');
 const viPham: Xep = (n) => (n.kind === 'discipline' ? 'xu_ly_vp' : 'vi_pham');
 
 const KHOA: Record<string, Xep> = {
-  'vh:lap:': 'viec_moi', 'hop-moi:': 'viec_moi', 'bao-ph-moi:': 'viec_moi', 'kl-ft:': 'viec_moi', 'case_giao:': 'viec_moi', 'case_nhan:': 'viec_moi', 'pa_moi:': 'viec_moi',
+  'vh:lap:': 'viec_moi', 'hop-moi:': 'viec_moi', 'bao-ph-moi:': 'viec_moi', 'kl-ft:': 'viec_moi', 'case_giao:': 'viec_moi', 'case_nhan:': 'viec_moi', 'nhan_case:': 'viec_moi', 'pa_moi:': 'viec_moi',
   'phan_cong_moi:': 'viec_moi', 'sap_day:': 'viec_moi', 'doi-gv:': 'viec_moi', 'cl-bg:': 'viec_moi', 'cl-nt:': 'viec_moi', 'signal:': 'viec_moi', 'sos-case:': 'viec_moi', 'case-mt:': 'viec_moi', 'case_review:': 'viec_moi', 'bo-tro-mien-phi:': 'viec_moi',
   'ghi-de:': giaoHoacDoi, 'bc-ph-nguoi:': giaoHoacDoi, 'doi-cham:': giaoHoacDoi, 'nguoi_nghi:': giaoHoacDoi, 'doi-cn:': giaoHoacDoi, 'xep-lich-lop:': giaoHoacDoi,
   'chot-ho:': 'den_luot', 'de-nghi-han:': 'xin_han', 'khan-dong:': 'khan', 'bl:nhac:': 'nhac_ten', 'bl:cx:': 'cam_xuc', 'bl:': 'binh_luan',

@@ -54,36 +54,35 @@ export async function runPrDot24dTests(t: { check: any; checkAsync: any; assert:
   const luu = (...lop: [number, Record<string, number>][]) => { xoaNho(); const r = pc.luuPhanCong(QL, { lop: lop.map(([classId, o]) => ({ classId, slots: doiO(classId, o) })) }); xoaNho(); return r; };
   const choNhan = (id: number) => get(`SELECT loai, nguoi_moi FROM viec_han_lan WHERE viec_id = ? AND loai IN ('cho_chuyen', 'cho_nhan')`, id);
 
-  check('D24d-2a · đổi một môn: tin ghi số Case GV mới đứng tên, không đếm Case ở lại GV cũ; Case ở lại vẫn chờ chuyển và có chuông "Nhận Case" riêng', () => thu(() => {
+  check('D24d-2a (43b thay N140) · đổi một môn: tin ghi số Case GV mới đứng tên, gồm Case của GV cũ vừa sang (còn việc hay không); không lời mời "Nhận Case" riêng', () => thu(() => {
     const { A, B, X, hv } = dung();
-    const oLai = caseMoi(hv, 'listening', A);
-    const thaNgay = caseMoi(hv, 'listening', A);
-    chay(`INSERT INTO case_interventions (case_id, kind, status, performer_user_id, created_at) VALUES (?, 'teaching_adjust', 'started', ?, ?)`, thaNgay, A, NOW);
+    const chuaPa = caseMoi(hv, 'listening', A);
+    const coPa = caseMoi(hv, 'listening', A);
+    chay(`INSERT INTO case_interventions (case_id, kind, status, performer_user_id, created_at) VALUES (?, 'teaching_adjust', 'started', ?, ?)`, coPa, A, NOW);
     for (let i = 0; i < 4; i++) caseMoi(hv, 'listening', null);
     luu([X, { listening: B }]);
-    bang(dungTen(B), 4, 'Case B đứng tên');
-    bang(tin(B), ['Bạn nhận MB D24D-X · L · 4 Case · 0 PA'], 'tin của B');
-    bang([choNhan(oLai)?.nguoi_moi, choNhan(thaNgay)?.nguoi_moi], [B, B], 'Case của GV cũ vẫn trỏ B');
+    bang(dungTen(B), 6, 'Case B đứng tên');
+    bang(tin(B), ['Bạn nhận MB D24D-X · L · 6 Case · 1 PA'], 'tin của B');
+    bang([choNhan(chuaPa), choNhan(coPa)], [undefined, undefined], 'không dòng chờ');
     const chuong = (id: number) => !!get(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key = ?`, B, `case_nhan:${id}:${B}`);
-    bang([oLai, thaNgay].map(chuong), [oLai, thaNgay].map((id) => choNhan(id).loai === 'cho_nhan'), 'chuông "Nhận Case" theo dòng chờ nhận');
-    assert(chuong(thaNgay) || chuong(oLai), 'phải có ít nhất một chuông "Nhận Case"');
+    bang([chuaPa, coPa].map(chuong), [false, false], 'không lời mời từng Case');
   }));
   check('D24d-2b · đổi hai môn cho một người: một tin, cộng Case của cả hai môn', () => thu(() => {
     const { B, D, X, hv } = dung();
     caseMoi(hv, 'writing1', D); caseMoi(hv, 'writing2', D);
     caseMoi(hv, 'writing1', null); caseMoi(hv, 'writing2', null); caseMoi(hv, 'writing2', null);
     luu([X, { writing1: B, writing2: B }]);
-    bang([dungTen(B), tin(B)], [3, ['Bạn nhận MB D24D-X · W1, W2 · 3 Case · 0 PA']], 'tin của B');
+    bang([dungTen(B), tin(B)], [5, ['Bạn nhận MB D24D-X · W1, W2 · 5 Case · 0 PA']], 'tin của B');
   }));
-  check('D24d-2c · đổi GVCN: Case không kỹ năng chưa có người về GVCN mới; người chỉ có Case ở lại GV cũ thì tin không ghi số', () => thu(() => {
+  check('D24d-2c · đổi GVCN: Case không kỹ năng chưa có người về GVCN mới; lớp chỉ có Case của GV cũ thì tin cũng ghi số (43b)', () => thu(() => {
     const { A, B, X, hv } = dung();
     caseMoi(hv, null, A); caseMoi(hv, null, null); caseMoi(hv, null, null);
     luu([X, { gvcn: B, speaking: B }]);
-    bang([dungTen(B), tin(B)], [2, ['Bạn nhận MB D24D-X · GVCN, S · 2 Case · 0 PA']], 'GVCN mới');
+    bang([dungTen(B), tin(B)], [3, ['Bạn nhận MB D24D-X · GVCN, S · 3 Case · 0 PA']], 'GVCN mới');
     const y = dung('MB D24D-Y');
     caseMoi(y.hv, 'listening', y.A);
     luu([y.X, { listening: y.B }]);
-    bang([dungTen(y.B), tin(y.B)], [0, ['Bạn nhận MB D24D-Y · L']], 'chỉ có Case ở lại');
+    bang([dungTen(y.B), tin(y.B)], [1, ['Bạn nhận MB D24D-Y · L · 1 Case · 0 PA']], 'chỉ có Case của GV cũ');
   }));
   check('D24d-2d · Case có người khác nhận, Case tạm, Case có sẵn của GV mới: không cộng vào tin', () => thu(() => {
     const { A, B, X, hv } = dung();
@@ -105,11 +104,11 @@ export async function runPrDot24dTests(t: { check: any; checkAsync: any; assert:
     const anh = () => JSON.stringify(all('SELECT id, owner_user_id FROM sos_cases ORDER BY id'));
     const truoc = anh();
     const r = luu([X, { listening: B }]);
-    bang([dungTen(B), tin(B)], [2, ['Bạn nhận MB D24D-X · L · 2 Case · 0 PA']], 'lần đầu');
+    bang([dungTen(B), tin(B)], [3, ['Bạn nhận MB D24D-X · L · 3 Case · 0 PA']], 'lần đầu');
     pc.hoanTacLuu(QL, { lo: r.lo }); xoaNho();
     bang([tin(B), anh() === truoc], [[], true], 'sau Hoàn tác');
     luu([X, { listening: B }], [y.X, { listening: B }]);
-    bang([dungTen(B), tin(B)], [3, ['Bạn nhận MB D24D-X · L · 2 Case · 0 PA', 'Bạn nhận MB D24D-Y · L · 1 Case · 0 PA']], 'hai lớp');
+    bang([dungTen(B), tin(B)], [5, ['Bạn nhận MB D24D-X · L · 3 Case · 0 PA', 'Bạn nhận MB D24D-Y · L · 2 Case · 0 PA']], 'hai lớp');
   }));
 
   /* ------------------------------------------------------------------ Lỗi 3 · tin "Sắp nhận" */

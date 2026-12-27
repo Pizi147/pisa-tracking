@@ -21,6 +21,7 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
   const pc: any = await import('../classes/phanCongGv.ts');
   const bg: any = await import('../classes/banGiao.ts');
   const st: any = await import('../students/students.ts');
+  const { treoCu } = await import('./treoCu.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
@@ -86,6 +87,9 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
     xoaNho();
     return r.dao;
   };
+  /** 43b thay N140: Case treo từ trước (chờ kỳ cuối / chờ nhận) sau lần chuyển này — chuyển mới thì Case sang thẳng (`prDot43b`). */
+  const treo = treoCu(conn, own, xoaNho);
+  const chuyenCu = (x: Hv, den: number, n: string): number => { const id = chuyen(x, den, n); for (const c of all(`SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done'`, x.sid)) treo(c.id, A, n); return id; };
   const giuDs = (cid: number) => all(`SELECT * FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id = ?`, cid);
   const giu = (cid: number) => giuDs(cid)[0];
   const cs = (cid: number) => get('SELECT owner_user_id u, dedup_key k, status FROM sos_cases WHERE id = ?', cid);
@@ -99,15 +103,17 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
     xoaNho(); ss.dongBoTrangThaiCase(x.cid); xoaNho();
   };
   const quet = () => { xoaNho(); own.banGiaoCaseCho(); xoaNho(); };
-  const nhan = (u: number, cid: number) => { xoaNho(); nhanSvc.nhanCase(loadPrincipal(u), cid, { chon: 'tiep_tuc' }); xoaNho(); };
   const viecCua = (u: number, cid: number) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).filter((it) => it.caseId === cid).map((it) => it.key as string); };
-  /** Case giữ ở A, không người nhận, mốc `moc`; đúng MỘT dòng giữ; khoá cất ở dòng giữ. */
-  const giuRong = (x: Hv, luc: string, moc = T1, khoa: string | null = x.khoa) => {
+  /** Case giữ ở A, không người nhận, mốc `moc`; đúng MỘT dòng giữ, nhớ khoá. `co` 1 = chờ lớp có GV rồi sang thẳng, Case giữ khoá (43b); 0 = Case treo từ trước, bỏ khoá. */
+  const giuRong = (x: Hv, luc: string, moc = T1, khoa: string | null = x.khoa, co = 1) => {
     const g = giu(x.cid), c = cs(x.cid);
-    assert(giuDs(x.cid).length === 1 && g.loai === 'cho_chuyen' && g.nguoi_moi === null && g.nguoi_cu === A && g.ngay === moc && g.han_cu === khoa,
+    assert(giuDs(x.cid).length === 1 && g.loai === 'cho_chuyen' && g.mac_dinh === co && g.nguoi_moi === null && g.nguoi_cu === A && g.ngay === moc && g.han_cu === khoa,
       `${luc}: phải giữ ở A, không người nhận — ${JSON.stringify(giuDs(x.cid))}`);
-    assert(c.u === A && c.k === null && c.status !== 'done' && paCua(x.pa).u === A, `${luc}: Case / PA ở A — ${JSON.stringify([c, paCua(x.pa)])}`);
+    assert(c.u === A && (c.k === null || (co === 1 && c.k === khoa)) && c.status !== 'done' && paCua(x.pa).u === A, `${luc}: Case / PA ở A — ${JSON.stringify([c, paCua(x.pa)])}`);
   };
+  /** 43b: Case sang hẳn `u`, không mời nhận. */
+  const sang = (x: Hv, u: number, luc: string, khoa = x.khoa) => assert(cs(x.cid).u === u && cs(x.cid).k === khoa && paCua(x.pa).u === u && !giu(x.cid) && !chuong(x.cid, u),
+    `${luc}: phải sang hẳn ${u} — ${JSON.stringify([cs(x.cid), paCua(x.pa), giuDs(x.cid), !!chuong(x.cid, u)])}`);
   /** Case chờ `u` nhận, có chuông. */
   const choNhan = (x: Hv, u: number, luc: string, moc = T1, khoa = x.khoa) => {
     const g = giu(x.cid);
@@ -137,7 +143,7 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
   const luiLuu = (lo: number) => { xoaNho(); pc.hoanTacLuu(QL, { lo }); xoaNho(); };
   const loiCua = (fn: () => void) => { try { fn(); } catch (e: any) { return e; } return null; };
 
-  check('32f-1 · A → B (lớp B chưa có GV) lần đầu, kỳ cuối xong TRƯỚC khi B có GV: giữ ở A không người nhận; ghi kỳ cuối + quét vẫn giữ; B có GV → quét mời B nhận, khoá về đúng', thu(() => {
+  check('32f-1 · A → B (lớp B chưa có GV) lần đầu, kỳ cuối xong TRƯỚC khi B có GV: giữ ở A không người nhận; ghi kỳ cuối + quét vẫn giữ; B có GV → sang B ngay, khoá về đúng (43b thay N140)', thu(() => {
     const X = lop(W(A)), Y = lop(), x = hv(X);
     chuyen(x, Y, T1);
     giuRong(x, 'sau chuyển');
@@ -146,20 +152,17 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
     quet();
     giuRong(x, 'quét');
     luu(Y, W(B));
+    sang(x, B, 'B có GV');
     quet();
-    choNhan(x, B, 'B có GV');
-    nhan(B, x.cid);
-    assert(cs(x.cid).u === B && cs(x.cid).k === x.khoa && !giu(x.cid) && paCua(x.pa).u === B, `B nhận: ${JSON.stringify([cs(x.cid), giu(x.cid)])}`);
+    sang(x, B, 'quét');
   }));
 
-  check('32f-2 · A → B chưa có GV, B có GV TRƯỚC khi A xong kỳ cuối: A giữ tới kỳ cuối, ghi xong là mời B ngay', thu(() => {
+  check('32f-2 (43b thay N140) · A → B chưa có GV, B có GV TRƯỚC khi A xong kỳ cuối: sang B ngay, không chờ A ghi', thu(() => {
     const X = lop(W(A)), Y = lop(), x = hv(X);
     chuyen(x, Y, T1);
+    giuRong(x, 'chưa có GV');
     luu(Y, W(B));
-    quet();
-    giuRong(x, 'kỳ cuối chưa xong');
-    ghiKyCuoi(x);
-    choNhan(x, B, 'A xong kỳ cuối');
+    sang(x, B, 'B có GV');
   }));
 
   check('32f-3 · Case không còn gì của A (PA đã xong kỳ) → sang lớp chưa có GV vẫn GIỮ chờ, không rơi mất dòng giữ', thu(() => {
@@ -168,20 +171,19 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
     chuyen(x, Y, T1);
     giuRong(x, 'thả ngay lúc chuyển');
     luu(Y, W(B)); quet();
-    choNhan(x, B, 'B có GV');
+    sang(x, B, 'B có GV');
   }));
 
   for (const xong of [false, true]) for (const daDoc of xong ? [false, true] : [false]) {
-    check(`32f-4 · A → C → B (B chưa có GV) lúc ${xong ? 'chờ nhận' : 'chờ chuyển'}: hết trỏ C, giữ ở A theo mốc đầu${xong ? `; chuông của C ${daDoc ? 'đã đọc → giữ' : 'chưa đọc → gỡ'}` : ''}`, thu(() => {
+    check(`32f-4 (43b) · A → C (treo) → B (B chưa có GV) lúc ${xong ? 'chờ nhận' : 'chờ chuyển'}: hết trỏ C, ở A chờ B có GV${xong ? `; chuông của C ${daDoc ? 'đã đọc → giữ' : 'chưa đọc → gỡ'}` : ''}`, thu(() => {
       const X = lop(W(A)), Z = lop(W(C)), Y = lop(), x = hv(X);
-      chuyen(x, Z, T1);
+      chuyenCu(x, Z, T1);
       if (xong) { ghiKyCuoi(x); choNhan(x, C, 'tiền đề'); if (daDoc) doc(x.cid, C); }
       chuyen(x, Y, T2);
-      giuRong(x, 'sang lớp B');
+      giuRong(x, 'sang lớp B', T2);
       assert(!!chuong(x.cid, C) === daDoc && !viecCua(C, x.cid).length, `C còn chuông / việc: ${JSON.stringify([chuong(x.cid, C), viecCua(C, x.cid)])}`);
-      if (!xong) ghiKyCuoi(x);
       luu(Y, W(B)); quet();
-      choNhan(x, B, 'B có GV');
+      sang(x, B, 'B có GV');
     }));
   }
 
@@ -197,12 +199,10 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
   check('32f-6 · B có GVCN mà thiếu GV Writing: GVCN nhận như đang chạy', thu(() => {
     const X = lop(W(A)), Y = lop([[null, C]]), x = hv(X);
     chuyen(x, Y, T1);
-    assert(giu(x.cid)?.loai === 'cho_chuyen' && giu(x.cid).nguoi_moi === C, `người nhận GVCN: ${JSON.stringify(giu(x.cid))}`);
-    ghiKyCuoi(x);
-    choNhan(x, C, 'GVCN nhận');
+    sang(x, C, 'GVCN nhận ngay (43b thay N140)');
   }));
 
-  check('32f-7 · B có GV hẹn ngày: chưa tới ngày thì A giữ; tới ngày, MỘT lượt quét thật áp lịch rồi mời B nhận', thu(() => {
+  check('32f-7 · B có GV hẹn ngày: chưa tới ngày thì A giữ; tới ngày, MỘT lượt quét thật áp lịch rồi Case sang B', thu(() => {
     const X = lop(W(A)), Y = lop(), x = hv(X);
     chuyen(x, Y, T1);
     ghiKyCuoi(x);
@@ -212,45 +212,44 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
     ngay('2026-11-30');
     conn.prepare(`DELETE FROM moc_he_thong`).run();
     lenh.quetLenhDenHan('2026-11-30'); xoaNho();
-    choNhan(x, B, 'tới ngày');
+    sang(x, B, 'tới ngày');
   }));
 
   for (const xong of [true, false]) {
-    check(`32f-8 · Xếp B rồi Hoàn tác lúc Case ${xong ? 'đang chờ B nhận' : 'chưa xong kỳ cuối'}: về giữ ở A, gỡ chuông B; xếp C → C được mời`, thu(() => {
+    check(`32f-8 (43b thay N140) · Xếp B rồi Hoàn tác, A ${xong ? 'đã' : 'chưa'} ghi kỳ cuối: Case về chờ ở A, B hết chuông; xếp C → sang C`, thu(() => {
       const X = lop(W(A)), Y = lop(), x = hv(X);
       chuyen(x, Y, T1);
       if (xong) ghiKyCuoi(x);
       const lo = luu(Y, W(B)); quet();
-      if (xong) choNhan(x, B, 'tiền đề'); else giuRong(x, 'tiền đề');
+      sang(x, B, 'tiền đề');
       luiLuu(lo);
       giuRong(x, 'Hoàn tác xếp GV');
       assert(!chuong(x.cid, B) && !viecCua(B, x.cid).length, 'B hết chuông / việc');
-      if (!xong) ghiKyCuoi(x);
       luu(Y, W(C)); quet();
-      choNhan(x, C, 'xếp C');
+      sang(x, C, 'xếp C');
     }));
   }
 
-  check('32f-9 · Gỡ B khỏi lớp (Chưa có) lúc Case chờ B nhận: về giữ ở A, chuông chưa đọc gỡ; Hoàn tác lần gỡ → lại chờ B nhận, chuông về y như trước', thu(() => {
+  check('32f-9 · Gỡ B khỏi lớp (Chưa có) lúc Case treo chờ B nhận: về giữ ở A, chuông chưa đọc gỡ; Hoàn tác lần gỡ → lại chờ B nhận, chuông về y như trước', thu(() => {
     const X = lop(W(A)), Y = lop(W(B)), x = hv(X), y = hv(X);
-    chuyen(x, Y, T1); chuyen(y, Y, T1);
+    chuyenCu(x, Y, T1); chuyenCu(y, Y, T1);
     ghiKyCuoi(x);
     choNhan(x, B, 'tiền đề');
     const anh = () => JSON.stringify([giuDs(x.cid), { ...chuong(x.cid, B), id: 0 }, giuDs(y.cid)]);   // id chuông chèn lại được đổi (`ID_TU_DO`)
     const truoc = anh();
     assert(giu(y.cid).nguoi_moi === B, 'tiền đề: Case thứ hai giữ cho B');
     const lo = luu(Y, []);
-    giuRong(x, 'gỡ B'); giuRong(y, 'gỡ B (chưa xong kỳ cuối)');
+    giuRong(x, 'gỡ B', T1, x.khoa, 0); giuRong(y, 'gỡ B (chưa xong kỳ cuối)', T1, y.khoa, 0);
     assert(!chuong(x.cid, B) && !viecCua(B, x.cid).length, 'B hết chuông / việc');
     quet();
-    giuRong(x, 'quét sau khi gỡ');
+    giuRong(x, 'quét sau khi gỡ', T1, x.khoa, 0);
     luiLuu(lo);
     assert(anh() === truoc, `Hoàn tác lần gỡ: ${truoc} → ${anh()}`);
   }));
 
   check('32f-10 · Gỡ B mà lớp còn GVCN: như đang chạy (B3-01) — Case vẫn chờ B', thu(() => {
     const X = lop(W(A)), Y = lop([['W', B], [null, C], ['listening', C]]), x = hv(X);
-    chuyen(x, Y, T1);
+    chuyenCu(x, Y, T1);
     ghiKyCuoi(x);
     luu(Y, [[null, C], ['listening', C]]);
     assert(giu(x.cid)?.loai === 'cho_nhan' && giu(x.cid).nguoi_moi === B, JSON.stringify(giu(x.cid)));
@@ -259,18 +258,18 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
   for (const luc of ['lần đầu', 'chờ chuyển', 'chờ nhận'] as const) {
     check(`32f-11 · Hoàn tác lần chuyển sang lớp chưa có GV (${luc}): cả DB về y như trước`, thu(() => {
       const X = lop(W(A)), Z = lop(W(C)), Y = lop(), x = hv(X);
-      if (luc !== 'lần đầu') chuyen(x, Z, T1);
+      if (luc !== 'lần đầu') chuyenCu(x, Z, T1);
       if (luc === 'chờ nhận') ghiKyCuoi(x);
       const truoc = chup();
       const dao = chuyen(x, Y, T2);
-      giuRong(x, 'tiền đề', luc === 'lần đầu' ? T2 : T1);
+      giuRong(x, 'tiền đề', T2);
       lui(x.sid, dao);
       giongTruoc(truoc, 'Hoàn tác');
     }));
   }
 
   for (const xong of [false, true]) {
-    check(`32f-12 · Chốt cả lớp ngay A → C → B (B chưa có GV) lúc ${xong ? 'chờ nhận' : 'chờ chuyển'}, và A → B lần đầu: giữ ở A, khoá theo lộ trình mới; B có GV → mời B; Hoàn tác về y như trước`, thu(() => {
+    check(`32f-12 · Chốt cả lớp ngay A → C → B (B chưa có GV) lúc ${xong ? 'chờ nhận' : 'chờ chuyển'}, và A → B lần đầu: ở A chờ GV, khoá theo lộ trình mới; B có GV → sang B; Hoàn tác về y như trước`, thu(() => {
       const X = lop(W(A), 'BE'), Z = lop(W(C), 'BE'), Y = lop([], 'BE'), x = hv(X, { ma: 'BE' }), y = hv(X, { ma: 'BE' });
       hv(X, { ma: 'BE' }); hv(Z, { ma: 'BE' });   // lớp còn HV khác, không tự kết thúc
       const chot = (v: Hv, tu: number, den: number, n: string): number => {
@@ -280,19 +279,18 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
         xoaNho();
         return r.dao;
       };
-      chot(x, X, Z, T1);
+      chot(x, X, Z, T1); treo(x.cid, A, T1);
       if (xong) { ghiKyCuoi(x); assert(giu(x.cid).loai === 'cho_nhan' && chuong(x.cid, C), 'tiền đề: chờ C nhận'); }
       const giua = chup();
       const dao = chot(x, Z, Y, T2);
-      giuRong(x, 'cả lớp sang B', T1, khoaNay(x.sid));
+      giuRong(x, 'cả lớp sang B', T2, khoaNay(x.sid));
       assert(!chuong(x.cid, C), 'chuông C gỡ');
       lui(Z, dao, 'classes');
       giongTruoc(giua, 'Hoàn tác');
       chot(x, Z, Y, T2); chot(y, X, Y, T2);
       giuRong(y, 'lần đầu', T2, khoaNay(y.sid));
-      if (!xong) ghiKyCuoi(x);
       luu(Y, W(B)); quet();
-      choNhan(x, B, 'B có GV', T1, khoaNay(x.sid));
+      sang(x, B, 'B có GV', khoaNay(x.sid)); sang(y, B, 'B có GV', khoaNay(y.sid));
     }));
   }
 
@@ -324,7 +322,7 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
     }));
   }
 
-  check('32f-15 · GV cũ cũng dạy Writing ở B: không sinh dòng giữ; Case không kỹ năng: chưa GVCN thì giữ, có GVCN thì mời', thu(() => {
+  check('32f-15 · GV cũ cũng dạy Writing ở B: không sinh dòng giữ; Case không kỹ năng: chưa GVCN thì giữ, có GVCN thì sang', thu(() => {
     const X = lop([['W', A], [null, A]]), X2 = lop(W(A)), Y = lop(), x = hv(X), y = hv(X, { cat: null });
     chuyen(x, X2, T1);
     oA(x, 'lớp B cùng GV');
@@ -334,7 +332,7 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
     luu(Y, W(B)); quet();
     giuRong(y, 'có GV môn mà chưa GVCN');
     luu(Y, [['W', B], [null, C], ['listening', C]]); quet();
-    choNhan(y, C, 'có GVCN');
+    sang(y, C, 'có GVCN');
   }));
 
   check('32f-16 · Head "Bàn giao ngay" khi lớp chưa có GV: báo như cũ (409), dòng giữ còn nguyên', thu(() => {
@@ -352,18 +350,18 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
     conn.prepare('UPDATE viec_han_lan SET han_cu = NULL WHERE viec_id = ? AND loai = ?').run(x.cid, 'cho_chuyen');
     conn.prepare('UPDATE sos_cases SET dedup_key = ? WHERE id = ?').run(x.khoa, x.cid);
     chuyen(x, Y, T2);
-    giuRong(x, 'khoá', T1);
+    giuRong(x, 'khoá', T2);
   }));
 
-  check('32f-18 · Quét hai lần liền: không thêm chuông, không đổi dòng giữ (lúc giữ và lúc chờ nhận)', thu(() => {
+  check('32f-18 · Quét hai lần liền: không thêm chuông, không đổi dòng giữ (lúc chờ lớp có GV và lúc đã sang)', thu(() => {
     const X = lop(W(A)), Y = lop(), x = hv(X);
     chuyen(x, Y, T1); ghiKyCuoi(x);
     const lan = (luc: string) => { quet(); const t0 = [soChuong(), JSON.stringify(giuDs(x.cid))]; quet(); assert(JSON.stringify([soChuong(), JSON.stringify(giuDs(x.cid))]) === JSON.stringify(t0), luc); };
     lan('lúc giữ');
     giuRong(x, 'quét');
     luu(Y, W(B));
-    lan('lúc chờ nhận');
-    choNhan(x, B, 'quét');
+    lan('lúc đã sang');
+    sang(x, B, 'quét');
   }));
 
   check('32f-19 · Trong lúc chờ lớp có GV: A sửa được Case và có việc Kết quả PA kỳ kế ở Công việc', thu(() => {
@@ -378,7 +376,7 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
 
   check('32f-20 · Phiếu bàn giao: lớp đích chưa có GV → hiện người đang giữ, không hiện người nhận của lần trước; chưa chọn lớp đích → như cũ', thu(() => {
     const X = lop(W(A)), Z = lop(W(C)), Y = lop(), x = hv(X);
-    chuyen(x, Z, T1);
+    chuyenCu(x, Z, T1);
     const ten = (u: number) => get('SELECT full_name n FROM users WHERE id = ?', u).n;
     const xem = (dich: number | null) => bg.tuDienTheoLo({ id: Z, ct: 'FT' }, [{ id: 1, student_id: x.sid, lop_dich_id: dich }]).get(1).caseMo.find((c: any) => c.id === x.cid).nguoiNhan;
     assert(xem(Y) === ten(A), `lớp chưa có GV: ${xem(Y)}`);
@@ -386,11 +384,10 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
     assert(xem(lop(W(B))) === ten(B), 'lớp có GV');
   }));
 
-  check('32f-21 · Case Writing Task 1: lớp B chỉ có ô Writing chung → GV Writing được mời (không coi là lớp chưa có GV); A dạy Writing chung ở B → không giữ', thu(() => {
+  check('32f-21 · Case Writing Task 1: lớp B chỉ có ô Writing chung → GV Writing nhận (không coi là lớp chưa có GV); A dạy Writing chung ở B → không giữ', thu(() => {
     const X = lop(W(A)), Y = lop([['writing', B]]), X2 = lop([['writing', A]]), x = hv(X), y = hv(X);
     chuyen(x, Y, T1);
-    ghiKyCuoi(x);
-    choNhan(x, B, 'Writing chung');
+    sang(x, B, 'Writing chung');
     chuyen(y, X2, T1);
     oA(y, 'A dạy Writing chung');
   }));
@@ -398,12 +395,12 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
   check('32f-22 · Người trong phân công lớp B đã mất vai = lớp chưa có GV: giữ ở A, không trỏ người của lớp vừa rời', thu(() => {
     const X = lop(W(A)), Z = lop(W(C)), Y = lop(W(B)), x = hv(X);
     conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?`).run(B);
-    chuyen(x, Z, T1);
+    chuyenCu(x, Z, T1);
     ghiKyCuoi(x);
     /* gợi ý người nhận không xét vai (có từ trước) — gọi thẳng bước chung */
-    conn.prepare(`UPDATE enrollments SET class_id = ? WHERE student_id = ? AND status = 'active'`).run(Y, x.sid); xoaNho();
+    conn.prepare(`UPDATE enrollments SET class_id = ?, started_at = ? WHERE student_id = ? AND status = 'active'`).run(Y, T2, x.sid); xoaNho();
     own.ganChuCaseThieu({ studentIds: [x.sid], actorId: null, luc: NOW, ngay: T2 }); xoaNho();
-    giuRong(x, 'GV mất vai');
+    giuRong(x, 'GV mất vai', T2);
     assert(!chuong(x.cid, C), 'chuông C gỡ');
   }));
 
@@ -412,7 +409,7 @@ export async function runPrDot32fTests(t: { check: any; assert: any; conn: any; 
     const dem = (them: number) => {
       const x = hv(X);
       const them_ = Array.from({ length: them }, (_, i) => themCase(x.sid, `32f:${x.sid}:${i}`));
-      chuyen(x, Z, T1);
+      chuyenCu(x, Z, T1);
       for (const v of [x, ...them_]) ghiKyCuoi({ ...x, ...v });
       let c0 = soCauSql();
       chuyen(x, Y, T2);

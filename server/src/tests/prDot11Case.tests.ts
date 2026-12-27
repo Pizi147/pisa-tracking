@@ -808,7 +808,8 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     assert(sosCha.CHU_TT_CASE[x.trangThai] === 'Chờ chọn PA', 'chữ');
   }));
 
-  check('D11-49 · N140 / N217: HV đã sang lớp mới, Case còn ở GV cũ, MT2 ở lớp mới vẫn SOS → việc Chọn PA về GV cũ, GV lớp mới không có việc và không chọn được', () => thu(() => {
+  const treo = (await import('./treoCu.ts')).treoCu(conn, await import('../cases/hanChuyenLop.ts'), xoaNho);
+  check('D11-49 · N140 / N217: HV đã sang lớp mới, Case treo từ trước 43b còn ở GV cũ, MT2 ở lớp mới vẫn SOS → việc Chọn PA về GV cũ, GV lớp mới không có việc và không chọn được', () => thu(() => {
     const { c, cu } = mt1DaChon(1);
     const lopMoi = classId('MB FT 102');
     const gv = (l: number) => one(`SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND skill = 'listening' AND status = 'active' ORDER BY id LIMIT 1`, l)?.u as number;
@@ -821,9 +822,9 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     }
     const moiGv = gv(lopMoi);
     assert(cuGv && moiGv && moiGv !== cuGv, `tiền đề: hai GV khác nhau ${cuGv} / ${moiGv}`);
-    /* GV cũ còn nợ kỳ Kết quả trước ngày chuyển — PA bắt đầu đúng ngày chuyển thì N140 đưa Case cho GV mới nhận ngay. */
+    /* GV cũ còn nợ kỳ Kết quả trước ngày chuyển. */
     conn.prepare('UPDATE case_interventions SET started_date = ?, action_due = ? WHERE id = ?').run(t.addDays(nayTest, -20), t.addDays(nayTest, -5), cu.id); xoaNho();
-    students.transferStudent(P.admin, sid, lopMoi, nayTest, 'Đổi lịch học', { note: 'Case Listening đang chạy, GV cũ theo tiếp.' }); xoaNho();
+    students.transferStudent(P.admin, sid, lopMoi, nayTest, 'Đổi lịch học', { note: 'Case Listening đang chạy, GV cũ theo tiếp.' }); treo(c.id, cuGv, nayTest);
     assert(one('SELECT owner_user_id u FROM sos_cases WHERE id = ?', c.id).u === cuGv && iv(cu.id).status === 'started', 'chuyển lớp: Case, PA ở GV cũ');
     cham(2, 3);
     const q = choCua(c.id);

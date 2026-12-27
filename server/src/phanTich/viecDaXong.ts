@@ -36,6 +36,7 @@ import { gioHanLo } from '../worklist/hanGio.ts';
 import { dungHan, mocXong } from '../../../shared/domain/hienThiNgay.ts';
 import { nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { nhomBoSauFinal } from '../cases/boTro.ts';
+import { datChotTruoc } from '../cases/hanChuyenLop.ts';
 import { giaoCuaDong, khoaCoKhan, nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
 import { LOC_NHANH, khopLocNhanh, type LocNhanh } from '../../../shared/domain/congViec.ts';
 import { tabAdminCua } from '../../../shared/domain/congViecNhe.ts';
@@ -828,3 +829,6 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   const trang = ds.slice(0, DA_XONG_LUOT);
   return { ds: trang, dem, ...(demLoc && { demLoc }), tiep: ds.length > DA_XONG_LUOT ? khoa(trang.at(-1)!) : null, tu: w.tu, den: w.den };
 }
+
+/* 43b: Case sang thẳng GV mới chốt người lúc xong như mọi đường đổi chủ (`datChotTruoc`: hanChuyenLop không nhập được tệp này). */
+datChotTruoc(chotTruocDoiNguoi);

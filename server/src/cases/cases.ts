@@ -37,7 +37,7 @@ import { activeClassOf, lopCuoiCuaLoTrinh } from '../yThuc/access.ts';
 import { isRatioCycle, nguongDatLop, programmeByCode, programmeCodeOfCycle, tenBaiLop, tenBaiTu } from '../normal/regular.ts';
 import { KIND_CHON_BUOC, TRAN_CHU_DAI, locLienHe, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
-import { KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOwner } from './owner.ts';
+import { COT_THIEU_GV_MON, KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOwner } from './owner.ts';
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
 import { duLieuChonPa, keoMoc } from './chonPa.ts';
 import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from './doiPa.ts';
@@ -2848,8 +2848,20 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
   const docLuotNguon = () => c.mo_ta_attempt_id ? conn.prepare('SELECT attempt_no FROM assessment_attempts WHERE id = ?').get(c.mo_ta_attempt_id) as any : null;
   const docSoMt = () => conn.prepare(`SELECT MAX(attempt_no) n FROM case_milestones WHERE case_id = ? AND kind IN ('opened', 'repeat')`).get(caseId) as any;
   const coTenSos = c.origin_kind === 'mock' && (c.attempt_kind ?? 'mock') === 'mock';
-  const docBanGiao = () => conn.prepare(`SELECT h.loai, h.nguoi_cu, h.nguoi_moi, h.han_moi, u1.full_name AS ten_cu, u2.full_name AS ten_moi FROM viec_han_lan h
-          LEFT JOIN users u1 ON u1.id = h.nguoi_cu LEFT JOIN users u2 ON u2.id = h.nguoi_moi WHERE h.loai IN ${LOAI_CHO_SQL} AND h.viec_id = ?`).get(caseId) as any;
+  /* Dòng giữ / chờ của Case + (43b) mốc đổi người vì đổi lớp, đổi GV + kỳ Kết quả PA lúc đổi. Luôn có ít nhất một dòng (`loai` NULL = không có gì), kèm lớp HV đang học.
+     `cung_lop`: người cũ dạy chính lớp HV học ngày đổi người → vì đổi GV. `a` rỗng: `COT_THIEU_GV_MON` xét lớp ĐANG học, không phải lớp của lượt. */
+  const docBanGiao = () => conn.prepare(`SELECT h.loai, h.viec_id, h.nguoi_cu, h.nguoi_moi, h.han_cu, h.han_moi, h.ngay, h.mac_dinh, u1.full_name AS ten_cu, u2.full_name AS ten_moi, cl.code AS lop,
+          EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.user_id = h.nguoi_cu AND t.class_id = (SELECT e.class_id FROM enrollments e
+            WHERE e.student_id = ?2 AND substr(e.started_at, 1, 10) <= h.ngay ORDER BY substr(e.started_at, 1, 10) DESC, e.id DESC LIMIT 1)) AS cung_lop,
+          (SELECT g.old_value || '>' || g.new_value FROM sos_case_history g WHERE g.case_id = sc.id AND g.field = 'owner_user_id' ORDER BY g.id DESC LIMIT 1) AS doi_cuoi,
+          EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.is_core = 1 AND t.user_id = sc.owner_user_id) AND ${COT_THIEU_GV_MON} AS thieu_gv_mon
+        FROM sos_cases sc JOIN (SELECT NULL AS class_id) a
+          LEFT JOIN enrollments cur ON cur.id = (SELECT e.id FROM enrollments e WHERE e.student_id = ?2 AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1)
+          LEFT JOIN classes cl ON cl.id = cur.class_id
+          LEFT JOIN viec_han_lan h ON h.id IN (SELECT x.id FROM viec_han_lan x WHERE (x.loai IN ${LOAI_CHO_SQL} OR x.loai = 'chuyen_lop:moc') AND x.viec_id = ?1
+            UNION ALL SELECT x.id FROM viec_han_lan x WHERE x.loai = 'chuyen_lop:action_due' AND x.viec_id IN (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = ?1))
+          LEFT JOIN users u1 ON u1.id = h.nguoi_cu LEFT JOIN users u2 ON u2.id = h.nguoi_moi
+        WHERE sc.id = ?1 ORDER BY h.id`).all(caseId, c.eff_student_id ?? null) as any[];
   const quaHanXemLai = (iv: any) => !!iv.followup_due && iv.followup_due < demoToday() && iv.status !== 'cancelled'
     && !(iv.preset === 1 && !iv.confirmed_at);   // gợi ý điền sẵn chưa xác nhận không có nghĩa vụ xem lại (Q-V3-3)
   const choChonPa = (iv: any) => iv.kind !== 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && !choDoiPa(iv) && c.status !== 'done';
@@ -3138,6 +3150,8 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
   for (const iv of interventions as any[]) iv.tep = tep.filter((x) => x.ownerType === 'case_intervention' && x.ownerId === iv.id);
   const history = docLichSu();
 
+  /* 43b: người cũ dạy chính lớp HV học ngày đổi người → vì đổi GV của lớp. */
+  const banGiao = docBanGiao(), viSaoDoi = (x: any) => (x.cung_lop ? 'doi-gv' as const : 'chuyen-lop' as const);
   return {
     ...(xemTep ? { kem: { [`/attachments?ownerType=sos_case&ownerId=${caseId}`]: { rows: tep.filter((x) => x.ownerType === 'sos_case') } } } : {}),
     /** E2 (mockup v33): HV đang SOS → dòng đầu panel Case "SOS n · MTn W… · Phối hợp · Xong a/b ›" mở việc chính (một câu). */
@@ -3271,19 +3285,30 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     })),
     /**
      * N140 PR-A2: Case GIỮ ở GV cũ tới hết kỳ cuối (`giu`: "Đang ở {GV cũ}", Head "Bàn giao ngay") hoặc CHỜ người nhận chọn
-     * (`cho_nhan`: khối Tiếp tục / Dừng hẳn). null = không. Một câu (chỉ panel Case).
+     * (`cho_nhan`: khối Tiếp tục / Dừng hẳn). 43b: `cho_gv` = Case sang thẳng, còn chờ lớp mới có GV. null = không. Một câu (chỉ panel Case).
      */
     banGiao: (() => {
-      const h = docBanGiao();
+      const h = banGiao.find((x) => x.loai && !x.loai.startsWith('chuyen_lop:'));
       if (!h || c.status === 'done' || c.owner_user_id !== h.nguoi_cu) return null;
       const quanLyCase = can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id));   // rà #2689 (3): cùng ngữ cảnh `nhanCase` / `banGiaoNgay`
       if (h.loai === 'cho_nhan') {
         return { trangThai: 'cho_nhan' as const, nguoiCu: h.ten_cu ?? null, nguoiNhan: h.ten_moi ?? null, han: h.han_moi as string,
           coTheChon: h.nguoi_moi === p.userId || quanLyCase, laNguoiNhan: h.nguoi_moi === p.userId };
       }
+      if (h.loai === 'cho_chuyen' && h.mac_dinh > 0) return { trangThai: 'cho_gv' as const, nguoiCu: h.ten_cu ?? null, lop: h.lop ?? null, mon: c.topic ?? c.category ?? null };
       return { trangThai: 'giu' as const, nguoiCu: h.ten_cu ?? null, khep: h.loai === 'cho_khep',
         coTheBanGiaoNgay: h.loai === 'cho_chuyen' && quanLyCase };
     })(),
+    /** 43b: người giữ nay nhận Case từ ai, hôm nào — chỉ khi lần đổi người gần nhất chính là lần đó (đổi tay sau đó → null). */
+    nhanTu: (() => {
+      const m = banGiao.filter((x) => x.loai === 'chuyen_lop:moc').at(-1);
+      return m && m.doi_cuoi === `${m.nguoi_cu}>${c.owner_user_id}` ? { ten: m.ten_cu ?? '—', ngay: m.ngay as string, vi: viSaoDoi(m) } : null;
+    })(),
+    /** 43b: kỳ Kết quả PA đang dở lúc đổi người; `no` = đã quá hạn lúc đó (nợ của người cũ). */
+    kyChuyen: banGiao.filter((x) => x.loai === 'chuyen_lop:action_due' && x.han_cu && x.ngay).map((x) => ({ paId: x.viec_id as number, han: x.han_cu as string, ngay: x.ngay as string,
+      ten: (x.ten_cu ?? '—') as string, no: x.han_cu < x.ngay, vi: viSaoDoi(x) })),
+    /** 43b: lớp đang học chưa có GV môn của Case, GVCN giữ thay. */
+    choGvMon: c.status !== 'done' && !!banGiao[0]?.thieu_gv_mon,
     /*
      * CÒN THIẾU GÌ ĐỂ HOÀN THÀNH CASE — nói thẳng, không làm mờ một cái nút rồi để người
      * dùng tự đoán (mục 7.7 [5]). Rỗng nghĩa là đủ điều kiện đóng.

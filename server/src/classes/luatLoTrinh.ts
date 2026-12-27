@@ -373,7 +373,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
         .run(d.sid, d.toClassId, d.ngay, nowIso());
       const sangCn = conn.prepare('UPDATE students SET branch_id = ?1 WHERE id = ?2 AND branch_id IS NOT ?1').run(toClass.branch_id, d.sid).changes > 0;
       /* CV-LOI: Case chưa có người phụ trách của em → gán theo lớp mới (GV môn → GVCN), cùng giao dịch, có lịch sử. */
-      ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
+      ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay, nguoiNhan: d.nguoiNhan });
       /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
       sauDoiChiNhanhEm([d.sid], p.userId, sangCn ? [d.sid] : []);
       if (giu.length) rutBaoPhRoiLop({ studentIds: [d.sid] });   // N215: em Tạm dừng rời lớp giữ chỗ
@@ -416,7 +416,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
   const sangCn = conn.prepare('UPDATE students SET branch_id = ?1 WHERE id = ?2 AND branch_id IS NOT ?1').run(toClass.branch_id, d.sid).changes > 0;
   /* CV-LOI: Case chưa có người phụ trách của em → gán theo lớp mới (GV môn → GVCN), cùng giao dịch, có lịch sử.
      N140: đổi chương trình → gán SAU khi giữ / đóng Case chương trình cũ (`closeCasesOnProgrammeSwitch`) — Case sắp đóng không giao cho GV lớp mới. */
-  if (!luat.dongCase) ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
+  if (!luat.dongCase) ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay, nguoiNhan: d.nguoiNhan });
   /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
   sauDoiChiNhanhEm([d.sid], p.userId, sangCn ? [d.sid] : [], new Map([[d.sid, enr.branch_id as number]]));
 
@@ -491,7 +491,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
 
   if (luat.dongCase) {
     closeCasesOnProgrammeSwitch(p.userId, d.sid, luat.dongCase, d.ngay);
-    ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
+    ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay, nguoiNhan: d.nguoiNhan });
   }
   /* OV-13m (rà #422): lộ trình đã xong sang lớp khác = như "Lớp này" / Thôi học — Case còn mở của lộ trình cũ hệ thống đóng ("kết thúc khoá"), không bàn giao cho GV lớp mới. */
   /* P7 (N12, Q2): lý do riêng "Kết thúc lộ trình" (PA đang chạy "Dừng — kết thúc lộ trình", không vào Hiệu quả PA) — chỉ đường Lộ trình mới. */
@@ -510,8 +510,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
 
   if (d.nguoiNhan) {
     const doiChu: { caseId: number; nguoiCu: number | null }[] = [];
-    /* N140 (chủ SP 06/12, sửa N83): Case có chủ GIỮ ở GV cũ tới hết kỳ cuối, người nhận chọn tay lưu lại (`giuVaTha` — không còn gì thì thả ngay).
-       Case chưa có chủ: giao thẳng như cũ. */
+    /* 43b (thay N140): Case có chủ sang thẳng người nhận chọn tay đúng ngày (`giuVaTha`) — phần lớn đã sang ở `ganChuCaseThieu` trên. Case chưa có chủ: giao thẳng như cũ. */
     const giu: Parameters<typeof giuVaTha>[0][number][] = [];
     const ids = Object.keys(d.nguoiNhan).map(Number);
     const mo = new Map((ids.length ? conn.prepare(`SELECT id, owner_user_id, ${CHO_BAN_GIAO_SQL} AS cho FROM sos_cases WHERE status != 'done' AND id IN (SELECT value FROM json_each(?))`)
@@ -521,7 +520,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       const c = mo.get(caseId);
       /* Đợt 32e (N465): HV về lại lớp của chủ lúc Case đang chờ bàn giao → vẫn đi `giuVaTha` để bỏ dòng giữ cũ (không thì Case sang nhầm GV lớp vừa rời). */
       if (!c || (c.owner_user_id === userId && !c.cho)) continue;
-      if (c.owner_user_id != null) { giu.push({ caseId, nguoiCu: c.owner_user_id, moc: d.ngay, nguoiMoi: userId }); continue; }
+      if (c.owner_user_id != null) { giu.push({ caseId, nguoiCu: c.owner_user_id, moc: d.ngay, nguoiMoi: userId, thang: 1 }); continue; }
       conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(userId, nowIso(), caseId);
       conn
         .prepare(

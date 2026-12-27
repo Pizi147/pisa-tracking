@@ -114,10 +114,6 @@ export type TrangPhanCongGv = { chiNhanh: { id: number; code: string } | null; c
  */
 export type CapXemTruoc = DoiO & { nhan: string; soCase: number; soPa: number; nguoiViet: { loai: 'gv-cu' | 'gvcn' | 'ql'; id: number | null };
   cotMo?: { nguoiCuViec: number; veLai: boolean } | null;
-  /** N140 (PR-08 B3-02), lưu "Ngay hôm nay": Case GV cũ còn kỳ cuối → giữ tới khi xong (`soGiu`); không còn gì → người nhận chọn ngay (`soTha`). soCase = soGiu + soTha. */
-  soGiu: number; soTha: number;
-  /** Người đang giữ các Case đó (thường = GV cũ của ô; đổi tiếp trong ngày A → B → C thì vẫn là A). */
-  nguoiGiu: number[];
   /** PR-08 (B3-06): sửa nhầm trong ngày — người mất ô vừa nhận chính ô này hôm nay → mặc định không tạo bàn giao / báo BPXL. */
   suaNham: boolean };
 export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; cap: CapXemTruoc[];
@@ -137,19 +133,15 @@ export function viecLuuPc(cap: readonly CapLuuPc[], hieuLuc: string, homNay: str
     { viec: TEN_VIEC_NHAN_TIN.doi_gv, vai: 'BPXL', nguoi: [...new Set(giao.flatMap((c) => (c.bpxl ? [c.bpxl] : [])))], han: hanChuNhat(homNay) },
   ].filter((v) => v.nguoi.length);
 }
-export type CasePaPc = { ai: number[]; soCase: number; soPa: number; /** `giu`: GV cũ giữ tới hết kỳ cuối · `nhan`: đứng tên ngay khi đổi (= số ở tin nhận lớp) · `cho`: chờ GV mới bấm Tiếp tục / Dừng hẳn. */ loai: 'giu' | 'nhan' | 'cho' };
-/** N382, Đợt 25b b10: Case / PA đang mở đi về đâu, gộp theo người. Đổi từ tuần sau: mọi Case đi đường giữ (N140). */
-export function casePaLuuPc(cap: readonly CapXemTruoc[], nhanThem: XemTruocLuu['lop'][number]['nhanThem'], homNay: boolean): CasePaPc[] {
-  const m = new Map<string, CasePaPc>();
-  const them = (loai: CasePaPc['loai'], ai: number[], soCase: number, soPa: number) => {
-    if (!soCase && !soPa) return;
-    const k = `${loai}|${ai}`, v = m.get(k) ?? { ai, soCase: 0, soPa: 0, loai };
-    v.soCase += soCase; v.soPa += soPa; m.set(k, v);
-  };
-  for (const c of cap) them('giu', c.nguoiGiu, homNay ? c.soGiu : c.soCase, 0);
-  for (const c of cap) them('nhan', [c.nguoiMoi!], 0, c.soPa);
-  for (const x of nhanThem) them('nhan', [x.nguoi], x.soCase, x.soPa);
-  if (homNay) for (const c of cap) them('cho', [c.nguoiMoi!], c.soTha, 0);
+export type CasePaPc = { ai: number; soCase: number; soPa: number };
+/** N382, 43b: Case / PA đang mở mỗi GV mới sẽ đứng tên đúng ngày đổi, gộp theo người (= số ở tin nhận lớp). */
+export function casePaLuuPc(cap: readonly CapXemTruoc[], nhanThem: XemTruocLuu['lop'][number]['nhanThem']): CasePaPc[] {
+  const m = new Map<number, CasePaPc>();
+  for (const x of [...cap.map((c) => ({ ...c, nguoi: c.nguoiMoi! })), ...nhanThem]) {
+    if (!x.soCase && !x.soPa) continue;
+    const v = m.get(x.nguoi);
+    m.set(x.nguoi, { ai: x.nguoi, soCase: (v?.soCase ?? 0) + x.soCase, soPa: (v?.soPa ?? 0) + x.soPa });
+  }
   return [...m.values()];
 }
 

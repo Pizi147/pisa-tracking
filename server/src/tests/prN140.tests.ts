@@ -67,7 +67,8 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
       .run(cid, o.chu, BD, o.han, NOW).lastInsertRowid);
     return { sid, cid, pa };
   };
-  const giuLai = (x: { sid: number }) => { xoaNho(); own.ganChuCaseThieu({ studentIds: [x.sid], actorId: null, luc: NOW, ngay: T }); xoaNho(); };
+  /** 43b thay N140: chuyển lớp, đổi GV nay sang thẳng (`prDot43b`). Luật chờ kỳ cuối + mời nhận còn chạy cho Case treo từ trước và GV nghỉ → dựng dòng giữ KHÔNG cờ. */
+  const giuLai = (x: { cid: number }) => { xoaNho(); own.giuVaTha([{ caseId: x.cid, nguoiCu: chuCua(x.cid), moc: T }], null, NOW); xoaNho(); };
   const chuCua = (cid: number) => get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', cid).u;
   const cho = (cid: number) => get(`SELECT * FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep') AND viec_id = ?`, cid);
   const choNhan = (cid: number) => get(`SELECT * FROM viec_han_lan WHERE loai = 'cho_nhan' AND viec_id = ?`, cid);
@@ -158,7 +159,7 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     for (const c of [x, y]) assert(st(c.cid).status === 'done' && st(c.cid).r === 'moved_to_ft' && !cho(c.cid), `khép ngay: ${JSON.stringify(st(c.cid))}`);
   }));
 
-  check('T24 · Cuối khoá lớp thường → lớp thường khi GV cũ còn kỳ cuối: Case đi theo lộ trình mới nhưng GIỮ chủ cũ, không đóng, không về GV lớp mới', thu('2026-11-25', () => {
+  check('T24 (43b thay N140) · Cuối khoá lớp thường → lớp thường khi GV cũ còn kỳ cuối: Case đi theo lộ trình mới, không đóng, sang GV lớp mới ngay', thu('2026-11-25', () => {
     const tao = (code: string, kind: string) => (intake.createClass(P.admin, { code, branchId: MB, kind, isFastTrack: false, startDate: '2026-08-03',
       startPeriodId: week.ensurePeriod('2026-08-03').id }) as any).id as number;
     const fou = tao('MB N140-FOU', 'FOU'), be = tao('MB N140-BE', 'BE');
@@ -177,9 +178,8 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
     xoaNho();
     cuoiKhoa.sauChuyenCuoiKhoa(P.mbManager, [{ sid, fromClassId: fou, toClassId: be, toFt: false, ngay: T, huong: 'len_lop' }]);
     const c = get('SELECT status, owner_user_id u, cycle_id FROM sos_cases WHERE id = ?', cid);
-    assert(c.status !== 'done' && c.u === A && c.cycle_id !== cu && cho(cid)?.nguoi_cu === A, `giữ A, Case theo lộ trình mới: ${JSON.stringify([c, cho(cid)])}`);
-    ghiKyCuoi(pa);
-    assert(chuCua(cid) === A && choNhan(cid)?.nguoi_moi === B, `A ghi kỳ cuối → chờ GV Writing lớp mới nhận: ${JSON.stringify(choNhan(cid))}`);
+    assert(c.status !== 'done' && c.u === B && c.cycle_id !== cu && !cho(cid) && !choNhan(cid), `Case của B, theo lộ trình mới: ${JSON.stringify([c, cho(cid)])}`);
+    assert(get('SELECT performer_user_id u FROM case_interventions WHERE id = ?', pa).u === B, 'PA đi theo');
   }));
 
   check('T26 · Case giữ ở A bỏ khoá chống trùng → B tạo Case cùng HV / hạng mục: Case MỚI (khác id, chủ B), không gộp vào Case A; thả thì khoá không đè Case mới', thu('2026-11-25', () => {
@@ -197,13 +197,12 @@ export async function runPrN140Tests(t: { check: any; assert: any; conn: any; P:
       'thả: Case A không lấy lại khoá đã có Case mới giữ');
   }));
 
-  check('N140 · Case không còn gì của A lúc giữ (PA đã ghi kỳ cuối) → thả NGAY về GV lớp mới, lịch sử ghi người thao tác', thu('2026-11-25', () => {
+  check('N140 (43b) · Case không còn gì của A lúc chuyển (PA đã ghi kỳ cuối) → sang GV lớp mới NGAY, không mời nhận, lịch sử ghi người thao tác', thu('2026-11-25', () => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const x = dung({ chu: A, han: '2027-01-30' });
     xoaNho(); own.ganChuCaseThieu({ studentIds: [x.sid], actorId: P.mbManager.userId, luc: NOW, ngay: T }); xoaNho();
-    assert(chuCua(x.cid) === A && !cho(x.cid) && choNhan(x.cid)?.nguoi_moi === B && choNhan(x.cid)?.boi === P.mbManager.userId, `thả ngay cho B nhận: ${JSON.stringify(choNhan(x.cid))}`);
-    nhan(B, x.cid);
-    assert(get(`SELECT actor_user_id a FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id' ORDER BY id DESC LIMIT 1`, x.cid)?.a === B, 'lịch sử đổi chủ ghi người nhận');
+    assert(chuCua(x.cid) === B && !cho(x.cid) && !choNhan(x.cid), `sang B ngay: ${JSON.stringify([cho(x.cid), choNhan(x.cid)])}`);
+    assert(get(`SELECT actor_user_id a FROM sos_case_history WHERE case_id = ? AND field = 'owner_user_id' ORDER BY id DESC LIMIT 1`, x.cid)?.a === P.mbManager.userId, 'lịch sử đổi chủ ghi người bấm chuyển');
   }));
 
   check('N140 · đổi GV / chuyển lớp hẹn mốc SAU hôm nay: chưa tới mốc thì không thả (dù A không còn gì)', thu('2026-11-20', () => {

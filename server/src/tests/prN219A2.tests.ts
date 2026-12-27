@@ -124,11 +124,11 @@ export async function runPrN219A2Tests(t: { check: any; assert: any; conn: any; 
     /* Ghi Kết quả PA khi mất vai: đổi vai thật (`accounts.ts` luuVai) chuyển Case / PA cho người khác trước (xemTruocChuyen) — ở đây chỉ kiểm lớp quyền. */
   }));
 
-  check('Đường 5 (hồi quy Case 237) · em chuyển khi Case chưa mô tả + PA còn kỳ quá hạn → GIỮ ở GV cũ; qua ngày cuối kỳ cuối mà chưa ghi → vẫn giữ, không thả', thu('2026-11-23', () => {
+  check('Đường 5 (hồi quy Case 237) · Case treo từ trước 43b, chưa mô tả + PA còn kỳ quá hạn: GIỮ ở GV cũ; qua ngày cuối kỳ cuối mà chưa ghi → vẫn giữ, không thả', thu('2026-11-23', () => {
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const sid = em();
     const x = caseMoi(sid, { chu: A, han: '2026-11-17', moTa: false });
-    xoaNho(); own.ganChuCaseThieu({ studentIds: [sid], actorId: null, luc: NOW, ngay: T }); xoaNho();
+    xoaNho(); own.giuVaTha([{ caseId: x.cid, nguoiCu: A, moc: T }], null, NOW); xoaNho();   // 43b: chuyển lớp mới thì sang thẳng; đây là Case treo từ trước
     const giu = () => get(`SELECT loai, nguoi_cu FROM viec_han_lan WHERE loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id = ?`, x.cid);
     assert(giu()?.loai === 'cho_chuyen' && giu()?.nguoi_cu === A, `giữ ở A: ${JSON.stringify(giu())}`);
     setConfig('demo_date', '2026-12-09'); xoaNho();
@@ -151,7 +151,7 @@ export async function runPrN219A2Tests(t: { check: any; assert: any; conn: any; 
     pc(A, X, 'writing'); pc(B, Y, 'writing', '2026-11-15');
     const sid = em();
     const x = caseMoi(sid, { chu: A, han: '2026-11-17', moTa: false });
-    xoaNho(); own.ganChuCaseThieu({ studentIds: [sid], actorId: null, luc: NOW, ngay: T }); xoaNho();
+    xoaNho(); own.giuVaTha([{ caseId: x.cid, nguoiCu: A, moc: T }], null, NOW); xoaNho();   // 43b: chuyển lớp mới thì sang thẳng; đây là Case treo từ trước
     const c = () => { xoaNho(); return cases.loadCase(x.cid); };
     assert(!hcl.giuMatVai().has(x.cid) && cases.suaDuocCase(p(A), c()) === true, 'A còn vai GV: phải tự làm');
     conn.prepare(`UPDATE user_roles SET role_id = (SELECT id FROM roles WHERE key = 'consultant') WHERE user_id = ?`).run(A);

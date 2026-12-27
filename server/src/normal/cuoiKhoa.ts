@@ -299,8 +299,8 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
       if (c.cho) choKhoa.push([c.id, caseDedupKey({ category: c.category as any, studentId: d.sid, cycleId: moi.get(d.sid)! })]);
       if (c.cho === 'cho_nhan') goChuong.push(c.id);
       if (!u || (u === c.owner && !c.cho)) continue;
-      /* N140 (chủ SP 06/12, sửa N83): Case có chủ GIỮ ở GV cũ tới hết kỳ cuối (`giuVaTha` sau vòng — không còn gì thì thả ngay). */
-      if (c.owner != null) { giu.push({ caseId: c.id, nguoiCu: c.owner, moc: d.ngay, nguoiMoi: c.cho ? u : null }); continue; }   // Đợt 32e (N465): chuyển tiếp / về lại → người nhận theo lớp MỚI, không giữ người của lớp vừa rời
+      /* 43b (thay N140): Case có chủ sang GV lớp mới đúng ngày (`giuVaTha` sau vòng). */
+      if (c.owner != null) { giu.push({ caseId: c.id, nguoiCu: c.owner, moc: d.ngay, nguoiMoi: c.cho ? u : null, thang: 1 }); continue; }   // Đợt 32e (N465): chuyển tiếp / về lại → người nhận theo lớp MỚI, không giữ người của lớp vừa rời
       conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(u, nowIso(), c.id);
       lichSuChu.push([c.id, 'owner', c.owner, 'bàn giao khi chuyển lớp', p.userId, nowIso()]);
       (doiChu.get(d.ngay) ?? doiChu.set(d.ngay, []).get(d.ngay)!).push({ caseId: c.id, nguoiCu: c.owner });

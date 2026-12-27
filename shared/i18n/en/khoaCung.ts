@@ -40,6 +40,7 @@ export const EN_KHOA_CUNG = {
   'Case đã đổi sau quyết định — mở lại Case và các PA đã dừng vì "Không cần theo dõi"?': 'The Case changed after the decision — reopen it and the plans stopped by "No follow-up needed"?',
   '{n} quyết định có tuần bắt đầu đã qua — khôi phục với tuần bắt đầu {tuan}?': '{n} decisions have a start week that has passed — restore them starting {tuan}?',
   'Khôi phục, dời tuần': 'Restore, move week',
+  '{n} HV hẹn chuyển từ {lop} sang lớp này. Nhờ {ten} huỷ trước.': '{n} students are scheduled to move here from {lop}. Ask {ten} to cancel first.',
   'Còn {n} quyết định chuyển ĐẾN lớp này — huỷ các quyết định đó rồi kết thúc lớp?': '{n} transfers INTO this class are pending — cancel them and end the class?',
   'Huỷ và kết thúc lớp': 'Cancel and end class',
   '{x} — huỷ quyết định đó ở Chuyển lớp rồi kết thúc lớp.': '{x} — cancel that decision in Transfer, then end the class.',

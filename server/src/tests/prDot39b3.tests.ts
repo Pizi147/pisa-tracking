@@ -10,7 +10,6 @@ export async function runPrDot39b3Tests(t: any) {
   const ch: any = await import('../platform/cauHinh.ts');
   const cases: any = await import('../cases/cases.ts');
   const hcl: any = await import('../cases/hanChuyenLop.ts');
-  const nhan: any = await import('../cases/nhanCase.ts');
   const students: any = await import('../students/students.ts');
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const thv: any = await import('../students/trangThaiHv.ts');
@@ -20,7 +19,6 @@ export async function runPrDot39b3Tests(t: any) {
   const week: any = await import('../platform/week.ts');
   const { chayHenNgay, tx } = await import('../db.ts');
   const { chenPa }: any = await import('../cases/taoPa.ts');
-  const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
   console.log('\nĐỢT 39b-3 · Đổi lớp, quay lại học thì hạn tính lại');
@@ -137,16 +135,12 @@ export async function runPrDot39b3Tests(t: any) {
       ['2026-12-22', false, '2026-10-20', '2027-01-21', 6], 'mốc, hạn đầu, hạn kế, số kỳ đã lỡ');
   }));
 
-  check('39b3-3 · Đổi lớp sang GV khác: Case ở lại GV cũ tới kỳ cuối, hạn và lưới của kỳ đó không đổi; GV mới nhận thì 4 tuần từ tuần nhận, kỳ sau cũng vậy', thu('2027-01-13', () => {
+  check('39b3-3 (43b thay N140) · Đổi lớp sang GV khác: Case sang GV mới ngay, 4 tuần từ tuần đổi lớp, kỳ sau cũng vậy', thu('2027-01-13', () => {
     don(); nguoiKhacB();
     const id = pa(K0, K1);
     doiLop('2027-01-13');
-    bang([giu(), hm(id)], ['cho_chuyen', [K1, null]], 'đang giữ');
-    ghi(id);
-    assert(giu() === 'cho_nhan', `ghi xong kỳ cuối thì mời nhận: ${giu()}`);
-    const moi = one(`SELECT nguoi_moi FROM viec_han_lan WHERE viec_id = ? AND loai = 'cho_nhan'`, goc.id).nguoi_moi;
-    sang('2027-02-03'); nhan.nhanCase(loadPrincipal(moi), goc.id, { chon: 'tiep_tuc' }); xoaNho();
-    bang([hm(id), ghi(id)], [['2027-03-04', '2027-02-01'], '2027-04-01'], 'đã nhận');
+    bang([giu() ?? null, one('SELECT owner_user_id u FROM sos_cases WHERE id = ?', goc.id).u, hm(id)], [null, gvKhac, ['2027-02-11', '2027-01-11']], 'sang ngay');
+    bang(ghi(id), '2027-03-11', 'kỳ sau');
   }));
 
   check('39b3-4 · Quay lại học sau 6 tuần: hạn kế và mọi kỳ sau đủ 4 tuần từ tuần quay lại; chữ kỳ đúng 4 tuần đó', () => {
@@ -162,14 +156,13 @@ export async function runPrDot39b3Tests(t: any) {
     })();
   });
 
-  check('39b3-5 · Quay lại rồi đổi lớp ngay: GV cũ không nợ kỳ nào, GV mới được mời nhận, hạn 4 tuần từ tuần quay lại', () => {
+  check('39b3-5 (43b thay N140) · Quay lại rồi đổi lớp ngay: GV cũ không nợ kỳ nào, GV mới nhận ngay, hạn 4 tuần từ tuần quay lại', () => {
     for (const [ten, lam] of [['hai bước', () => { quayLai('2027-02-17'); doiLop('2027-02-17'); }], ['một bước', () => quayLai('2027-02-17', { lopMoiId: B })]] as const) thu('2027-01-04', () => {
       don(); nguoiKhacB();
       const id = pa(K0, K1);
       tamDung('2027-01-04'); lam();
-      bang([giu(), hm(id)], ['cho_nhan', ['2027-03-18', '2027-02-15']], ten);
-      sang('2027-02-24'); nhan.nhanCase(loadPrincipal(gvKhac), goc.id, { chon: 'tiep_tuc' }); xoaNho();
-      bang([one(`SELECT ngay FROM viec_han_lan WHERE viec_id = ? AND loai = 'chuyen_lop:moc'`, goc.id).ngay, hm(id)], ['2027-02-17', ['2027-03-25', '2027-02-22']], `${ten}, mốc đổi người = ngày vào lớp mới`);
+      bang([giu() ?? null, one('SELECT owner_user_id u FROM sos_cases WHERE id = ?', goc.id).u], [null, gvKhac], ten);
+      bang([one(`SELECT ngay FROM viec_han_lan WHERE viec_id = ? AND loai = 'chuyen_lop:moc'`, goc.id).ngay, hm(id)], ['2027-02-17', ['2027-03-18', '2027-02-15']], `${ten}, mốc đổi người = ngày vào lớp mới`);
     })();
   });
 

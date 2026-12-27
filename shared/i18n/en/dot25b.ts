@@ -6,7 +6,6 @@ export const EN_DOT25B = {
   'Sắp nhận {lop} · {mon} từ {tuan}': 'You will teach {lop} · {mon} from {tuan}',
   'Bạn nhận {mon} từ {tuan}': 'You will teach {mon} from {tuan}',
   /* Hộp Lưu phân công */
-  'Chờ nhận': 'To accept',
   /* Dải Sắp nhận ở hồ sơ lớp */
   'bàn giao {a}/{b} đã xác nhận': 'handover {a}/{b} confirmed',
   /* Panel thông tin lớp, đóng khi phân công chưa lưu */

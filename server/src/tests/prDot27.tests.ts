@@ -516,6 +516,24 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
     traDoi(lo);
     bang([hanNt(l), get('SELECT phu_trach_id p FROM viec_nhan_tin WHERE class_id = ?', l).p], [[CU], GV10[2]], 'Hoàn tác');
   }));
+  check('43b-6c · Hai lượt cùng thêm vào một việc: hoàn tác thứ tự nào hạn cũng về đúng hạn gốc; mới hoàn tác lượt trước thì giữ hạn lượt sau', thuNgay(() => {
+    const cho = () => { const t = Date.now(); while (Date.now() - t < 3); };   // hai lượt khác mili giây, như khi bấm tay
+    for (const [n2, h2] of [[T7, H7], [T6, H6]] as const) for (const thuTu of [[0, 1], [1, 0]]) {
+      ngay(T3);
+      const { nguon, dich } = dungLop(), [a, b, c] = [hvMoi(nguon), hvMoi(nguon), hvMoi(nguon)], l = lopDoi();
+      chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,'speaking',0,'2026-01-01','active','2026-12-28T03:00:00.000Z')`, GV10[0], l);   // GVCN còn một môn sau ba lần đổi
+      chuyen(nguon, a, dich); doiGv(l, 'listening');
+      datHan(dich, CU); datHan(l, CU);
+      ngay(T6); cho(); const x = chuyen(nguon, b, dich), u = doiGv(l, 'reading');
+      ngay(n2); cho(); const y = chuyen(nguon, c, dich), v = doiGv(l, 'writing');
+      bang([hanNt(dich), hanNt(l)], [[h2], [h2]], 'hai lượt');
+      const tra = [() => { traChuyen(b, x); traDoi(u); }, () => { traChuyen(c, y); traDoi(v); }];
+      cho(); tra[thuTu[0]]();
+      bang([hanNt(dich), hanNt(l)], thuTu[0] === 0 ? [[h2], [h2]] : [[H6], [H6]], `mới hoàn tác lượt ${thuTu[0] + 1}`);
+      cho(); tra[thuTu[1]]();
+      bang([hanNt(dich), hanNt(l)], [[CU], [CU]], `hoàn tác lượt ${thuTu.map((k) => k + 1).join(' rồi ')}, lượt sau ${n2}`);
+    }
+  }));
   check('D27-10b · hạn đặt tay không đổi khi thêm rồi Hoàn tác, cả đặt trước lượt lưu và đặt sau lượt lưu', thuNgay(() => {
     ngay(T3);
     const { nguon, dich } = dungLop(), [a, b] = [hvMoi(nguon), hvMoi(nguon)], l = lopDoi(), TAY = '2027-01-12';

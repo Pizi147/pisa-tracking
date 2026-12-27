@@ -3,7 +3,7 @@ import type { Dich } from '../en.ts';
 
 export const EN_N140 = {
   /* máy chủ — nhóm Công việc, lỗi */
-  'Nhận Case': 'Take over case',
+  'Nhận Case': 'Take over case', 'Chờ phân công GV': 'Waiting for a teacher',
   'Chờ nhận Case': 'Awaiting case takeover',
   'GV cũ đã xong kỳ cuối của Case khi HV chuyển sang bạn. Mở Case, chọn Tiếp tục (bạn phụ trách, hạn tính từ hôm nay) hoặc Dừng hẳn.':
     'The previous teacher finished the last cycle of this case after the student moved to you. Open the case and choose Continue (you take charge, due dates restart today) or Stop.',

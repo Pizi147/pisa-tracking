@@ -59,7 +59,8 @@ export async function runPrGvChuaLopTests(t: any) {
     }
   });
 
-  check('gvChuaCoLopCoCongViec · bị gỡ khỏi MỌI lớp: ô nợ chấm, Case đang giữ (N140), việc bàn giao vẫn ở Công việc', () => {
+  const treo = (await import('./treoCu.ts')).treoCu(conn, await import('../cases/hanChuyenLop.ts'), xoaNho);
+  check('gvChuaCoLopCoCongViec · bị gỡ khỏi MỌI lớp: ô nợ chấm, Case treo từ trước 43b (N140), việc bàn giao vẫn ở Công việc', () => {
     const ngayGoc = getConfig('demo_date');
     conn.exec('BEGIN IMMEDIATE');
     try {
@@ -88,6 +89,7 @@ export async function runPrGvChuaLopTests(t: any) {
       const truoc = con();
       assert(truoc.noCham && truoc.case, `tiền đề: ${JSON.stringify(truoc)}`);
       pc.luuPhanCong(P.mbManager, { lop: [{ classId: lop, slots: cho(moi) }] });
+      treo(cid, cu, '2026-09-23');
       xoaNho();
       assert(scopeFor(loadPrincipal(cu), PERMISSIONS.ATTEMPT_VIEW).none, 'tiền đề: không còn lớp nào');
       const sau = con();

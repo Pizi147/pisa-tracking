@@ -70,6 +70,13 @@ export async function runPrN222BatBienTests(t: any) {
   chay(`UPDATE sos_coordination_actions SET kind = 'cx_meeting_family' WHERE id = (SELECT phoi_hop_id FROM viec_bao_ph WHERE trang_thai = 'mo' AND phoi_hop_id IS NOT NULL ORDER BY id LIMIT 1)`);
   xoaNho();
 
+  /* 43b thay N140: chuyển lớp không còn sinh "Nhận Case" → dựng lại một Case treo từ trước 43b (việc này còn cho Case đó và GV nghỉ). */
+  const { treoCu } = await import('./treoCu.ts');
+  const sang = get(`SELECT h.case_id, h.old_value, h.new_value FROM sos_case_history h JOIN sos_cases sc ON sc.id = h.case_id AND sc.status != 'done'
+    WHERE h.field = 'owner_user_id' AND h.old_value > 0 AND h.new_value > 0 ORDER BY h.id DESC LIMIT 1`);
+  conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(Number(sang.new_value), sang.case_id);   // chủ vừa bị bỏ ở phần dựng trên
+  treoCu(conn, await import('../cases/hanChuyenLop.ts'), xoaNho)(sang.case_id, Number(sang.old_value), NGAY);
+
   /* ---- Góc nhìn: đúng route `/my-work` ---- */
   const nguoi = all(`SELECT id FROM users WHERE deleted_at IS NULL AND status = 'active'`).map((u) => u.id as number);
   const cuaAi = (uid: number) => {
