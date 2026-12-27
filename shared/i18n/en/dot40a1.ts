@@ -28,7 +28,6 @@ export const EN_DOT40A1 = {
   '{n} HV thiếu từ 2 đợt': '{n} students missing 2+ rounds',
   'Họp': 'Meeting',
   /* hướng dẫn */
-  'Chọn tháng để xem HV thi tháng đó.': 'Choose a month to see who sits an exam then.',
   'Lớp chủ nhiệm còn thiếu điểm nào': 'Missing scores in your homeroom class',
   'Xem lớp nào, GV nào còn thiếu điểm': 'See which classes and teachers have missing scores',
   'Bấm <b>Thiếu điểm</b> đầu trang <b>Test</b>: từng lớp hoặc từng GV.': 'Click <b>Missing scores</b> at the top of <b>Tests</b>: by class or by teacher.',

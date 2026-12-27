@@ -96,23 +96,23 @@ export async function runPrPr06SauThiTests(t: { check: any; assert: any; conn: a
     assert(!loi(() => cycles.updateCycle(P.admin, a.cy, { examDate: addDays(TODAY, 20) })), 'ngày thi sau ngày bắt đầu phải lưu được');
   }));
 
-  check('B2-08 · ai Chọn bước tiếp được (QT · Head · GĐCN · Lead TVV · TVV · CX của chi nhánh) — câu 403 nêu đúng các vai đó', () => thu(() => {
+  check('B2-08 · ai Chọn bước tiếp được (QT · Head · GĐCN · Lead TVV · TVV · CX của chi nhánh, N499 ②: GVCN của lớp) — câu 403 nêu đúng các vai đó', () => thu(() => {
     const a = emCoKq(addDays(TODAY, -2));
     const vai: Record<string, any> = { QT: P.admin, Head: P.mbManager, 'GĐCN': nguoi('branch_director'), 'Lead TVV': nguoi('lead_consultant'), TVV: nguoi('consultant'), CX: nguoi('cx'), GVCN: P.coreTeacher, Admin: nguoi('office_admin') };
     const duoc = Object.fromEntries(Object.entries(vai).map(([k, p]) => [k, bt.trangThaiBuocTiep(p, a.cy)?.coTheChon === true]));
-    const mong = { QT: true, Head: true, 'GĐCN': true, 'Lead TVV': true, TVV: true, CX: true, GVCN: false, Admin: false };
+    const mong = { QT: true, Head: true, 'GĐCN': true, 'Lead TVV': true, TVV: true, CX: true, GVCN: true, Admin: false };
     assert(JSON.stringify(duoc) === JSON.stringify(mong), `ma trận vai lệch: ${JSON.stringify(duoc)}`);
     const nguon = docNguon('server/src/loTrinh/buocTiep.ts');
     const cau = /const CHI_QL = '([^']+)'/.exec(nguon)?.[1] ?? '';
-    for (const ten of ['TVV', 'CX', 'Lead TVV', 'Head', 'GĐCN', 'Quản trị', 'người được giao']) assert(cau.includes(ten), `câu 403 thiếu "${ten}": ${cau}`);
+    for (const ten of ['GVCN', 'TVV', 'CX', 'Lead TVV', 'Head', 'GĐCN', 'Quản trị', 'người được giao']) assert(cau.includes(ten), `câu 403 thiếu "${ten}": ${cau}`);
     assert(!cau.includes('TVV của HV'), 'câu 403 không được nói "TVV của HV" (mọi TVV chi nhánh đều chọn được)');
   }));
 
   check('B2-03 / B2-05 / B2-06 / B2-07 · panel: Lộ trình mới chờ bản đủ · Học tiếp ở hồ sơ có lộ trình · không <p> bọc hộp · đầu panel không "Đã xong" khi chưa chọn', () => {
     const doc = (f: string) => docNguon(`web/src/modules/${f}`);
     const st = doc('congViec/PanelSauThi.tsx');
-    const i = st.indexOf("chon === 'lo_trinh_moi' && !khoaBuoc2");
-    assert(i > 0 && st.slice(i, st.indexOf('<PanelLoTrinhMoi', i)).includes('!bt.data?.cycleId'), 'loTrinhMoiGiuTarget: PanelLoTrinhMoi chỉ dựng khi buoc-tiep có cycleId (không cycles/undefined, giữ Target)');
+    /* Đợt 40c-2: Lộ trình mới vẽ ngay trong khung — xem trước chỉ gọi khi buoc-tiep có cycleId, Target điền từ bản đó. */
+    assert(/useLoTrinhMoi\(\{ bt: b, hocVien: em, mo: chon === 'lo_trinh_moi' && !!bt\.data\?\.cycleId/.test(st) && /if \(!tgTay && chon === 'lo_trinh_moi'\) lt\.setTg\(tgGoi\)/.test(st), 'loTrinhMoiGiuTarget: chỉ gọi xem trước khi buoc-tiep có cycleId (không cycles/undefined, giữ Target)');
     const pb = doc('students/PanelBuocTiep.tsx');
     assert(pb.includes('loTrinh={bt.route ?? null}') && !pb.includes('loTrinh={null}'), 'Học tiếp / Kết thúc ở hồ sơ phải nhận mã lộ trình như panel Công việc');
     const kq = pb.slice(pb.indexOf('const dongKetQua'), pb.indexOf('const dongKetQua') + 2500);

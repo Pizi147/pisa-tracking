@@ -72,6 +72,6 @@ export async function runPrN251aTests(t: any) {
     assert(/boc && \(!quayLaiRieng \|\| quayLaiRieng\.cung\)/.test(doc('web/src/ui/KhungPanel.tsx')), 'KhungPanel: quayLai cung chưa giữ khung');
     /* PTA rà #3065: khoá thi_that mở đúng loại — việc Thi thật đã chọn bước tiếp vẫn là panel Thi thật, không chuyển panel Bước tiếp. */
     assert(/viecThiThat=\{it\.group === 'thi_that'\}/.test(doc('web/src/modules/congViec/PanelViec.tsx')) && /chonLucMo && !suaKq && !kt && !viecThiThat/.test(doc('web/src/modules/congViec/PanelSauThi.tsx')), 'khoá thi_that: panel Thi thật bị thay bằng panel Bước tiếp');
-    assert(/cung: true/.test(doc('web/src/modules/congViec/PanelSauThi.tsx')) && /cung: true/.test(doc('web/src/modules/students/PanelBuocTiep.tsx')), 'Sau thi / Bước tiếp: màn con chưa giữ khung');
+    assert(!/PanelLoTrinhMoi\b/.test(doc('web/src/modules/congViec/PanelSauThi.tsx').replace(/PanelLoTrinhMoi\.tsx/g, '')) && /cung: true/.test(doc('web/src/modules/students/PanelBuocTiep.tsx')), 'Sau thi / Bước tiếp: màn con chưa giữ khung');
   });
 }

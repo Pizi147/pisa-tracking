@@ -80,7 +80,7 @@ export async function runPrOv8aTests(t: YThucTestKit) {
     assert(viecBt(gvcn, a.sid).length === 0, 'GVCN không có việc');
     const bt = buocTiepSvc.trangThaiBuocTiep(QL, a.cy);   // em đang học: panel Bước tiếp (Tổng kết chỉ khi lộ trình đóng)
     assert(bt && bt.chon === null && bt.goiY === 'dung' && bt.coTheChon === true, JSON.stringify(bt));
-    assert(buocTiepSvc.trangThaiBuocTiep(gvcn, a.cy).coTheChon === false, 'GVCN chỉ xem');
+    assert(buocTiepSvc.trangThaiBuocTiep(gvcn, a.cy).coTheChon === true, 'N499 ②: GVCN của lớp chọn được');
     /* Việc quá hạn (đỏ, không chặn) khi qua 7 ngày: dời ngày nhập kết quả về trước. OV-13q: hạn tính từ ngày thi — dời cả ngày thi. */
     conn.prepare(`UPDATE journey_events SET event_date = ? WHERE cycle_id = ? AND event_type = 'cycle_outcome'`).run(addDays(NGAY, -10), a.cy);
     conn.prepare('UPDATE learning_cycles SET ended_at = ?, thi_that_ngay = ? WHERE id = ?').run(addDays(NGAY, -10), addDays(NGAY, -10), a.cy);
@@ -156,14 +156,14 @@ export async function runPrOv8aTests(t: YThucTestKit) {
     assert(all('SELECT id FROM learning_cycles WHERE student_id = ?', a.sid).length === soLt && loTrinh(moi.id), 'lộ trình mới (có điểm) giữ, không thừa');
   }));
 
-  await checkAsync('OV8a-6 · GVCN / TVV chi nhánh khác / GVBM gọi chọn bước tiếp → 403 (OV-12a: TVV cùng chi nhánh chọn được — OV12a-6); lộ trình chưa có kết quả → 400', () => thu(() => {
+  await checkAsync('OV8a-6 · TVV chi nhánh khác / GVBM gọi chọn bước tiếp → 403 (N499 ②: GVCN của lớp chọn được — `40c2-8a`; OV-12a: TVV cùng chi nhánh chọn được — OV12a-6); lộ trình chưa có kết quả → 400', () => thu(() => {
     const lop = taoLop();
     const gvcn = ganGvcn(lop, P.normalCoreTeacher.userId);
     const a = emChoThi(lop);
     assert(maLoi(() => chon(QL, a.cy, { chon: 'ket_thuc' })) === 400, 'chưa có kết quả → 400');
     thiThatSvc.datKetQuaThiThat(gvcn, a.cy, NHAP4);
     const tvvId = get(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' AND ur.branch_id != ? ORDER BY ur.user_id LIMIT 1`, MB)?.id;
-    const ai = [gvcn, P.normalSubjectTeacher, ...(tvvId ? [loadPrincipal(tvvId)] : [])];
+    const ai = [P.normalSubjectTeacher, ...(tvvId ? [loadPrincipal(tvvId)] : [])];
     for (const pr of ai) {
       assert(maLoi(() => chon(pr, a.cy, { chon: 'ket_thuc' })) === 403, `vai ${pr.userId} phải 403`);
       assert(maLoi(() => buocTiepSvc.boChonBuocTiep(pr, a.cy)) === 403, `bỏ chọn ${pr.userId} phải 403`);

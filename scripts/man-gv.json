@@ -198,6 +198,7 @@
  "web/src/modules/students/hoSo/duLieuKn.ts",
  "web/src/modules/students/hoSo/loTrinhCu.tsx",
  "web/src/modules/students/hoSo/oDiem.tsx",
+ "web/src/modules/students/hoSo/oThiThat.tsx",
  "web/src/modules/students/hoSo/useThiThat.ts",
  "web/src/modules/students/phanCongGv/BangLopPc.tsx",
  "web/src/modules/students/phanCongGv/OGv.tsx",

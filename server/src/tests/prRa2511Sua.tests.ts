@@ -209,9 +209,9 @@ export async function runPrRa2511SuaTests(t: any) {
     const css = doc('web/src/index.css');
     const body = css.slice(css.indexOf('  body {'), css.indexOf('}', css.indexOf('  body {')));
     assert(/overflow-wrap: break-word/.test(body), 'body thiếu overflow-wrap: break-word');
-    const ltGhi = (css.match(/\.lt-ghi > span \{[^}]*\}/) ?? [''])[0];
-    assert(ltGhi && !/nowrap|ellipsis/.test(ltGhi), `.lt-ghi > span còn cắt một dòng: ${ltGhi}`);
-    assert(/<textarea autoFocus className="field lt-ghi-o"/.test(doc('web/src/modules/students/HangLichThi.tsx')), 'ô sửa ghi chú lịch thi phải là textarea');
+    const ltGhi = (css.match(/\n  \.lt-o-chu \{[^}]*\}/) ?? [''])[0];   // Đợt 40c-2: ô Ghi chú là `.lt-o-chu`
+    assert(ltGhi && !/nowrap|ellipsis/.test(ltGhi), `.lt-o-chu còn cắt một dòng: ${ltGhi}`);
+    assert(/<textarea ref=\{ref\} className=\{`field lt-ghi-o/.test(doc('web/src/modules/students/HangLichThi.tsx')), 'ô sửa ghi chú lịch thi phải là textarea');
     assert(!/className="line-clamp-2 text-\[13px\] text-dim">\{a\.note\}/.test(doc('web/src/modules/yThuc/BangPhoiHop.tsx')), 'ghi chú TVV phối hợp còn cắt 2 dòng không mở được');
   });
 

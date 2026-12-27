@@ -42,15 +42,16 @@ export async function runPrN108Tests(t: any) {
     }
   });
 
-  check('N108-3 · Lịch thi: HV "Chưa chốt ngày thi" nổi lên đầu (lớp có HV đó trước, trong lớp HV đó trước); hồ sơ HV: ô Sắp tới ghi "Chưa chốt ngày thi" cả khi còn MT kế', () => {
+  check('N108-3 · Lịch thi: nhóm theo tháng, đầu mục đếm HV "chưa chốt ngày"; hồ sơ HV: ô Sắp tới ghi "Chưa chốt ngày thi" cả khi còn MT kế', () => {
     const L = (o: any) => ({ trangThai: 'du-kien', ngay: null, thang: null, tuan: null, ...o });
     const ds = [
       { ten: 'A', classCode: 'MB FT 99', buoc: 'da-chot-ngay', lichThi: L({ trangThai: 'da-chot-ngay', ngay: '2026-12-10', thang: '2026-12' }) },
       { ten: 'B', classCode: 'MB FT 101', buoc: 'da-chot-ngay', lichThi: L({ trangThai: 'da-chot-ngay', ngay: '2026-12-02', thang: '2026-12' }) },
       { ten: 'C', classCode: 'MB FT 101', buoc: 'chua-chot-ngay', lichThi: L({ trangThai: 'chua-chot-ngay', thang: '2026-11' }) },
     ];
-    const ra = d.xepLichThiTheoLop(ds).map((x: any) => x.ten).join(',');
-    assert(ra === 'C,B,A', `thứ tự: ${ra}`);
+    /* Đợt 40c-2 (N493): nhóm theo tháng; HV chưa chốt ngày thấy ở số đếm đầu mục + ô tích, không còn nổi lên đầu bằng cách xếp lớp. */
+    const ra = d.nhomTheoThang(ds).map((g: any) => g.ds.map((x: any) => x.ten).join('')).join(',');
+    assert(ra === 'C,BA' && /t\('chưa chốt ngày'\)/.test(doc('web/src/modules/students/GocLichThi.tsx')), `thứ tự: ${ra}`);
     const o = d.oSapToi({ ketLuan: null, sauCuoiKhoa: null, ratio: false, kck: false, bacKe: null, homNay: '2026-12-01',
       next: { dau: 'MT3', attemptNo: 3, tuan: '2026-12-07', kyVong: null, soPhan: 4, final: false }, thi: L({ trangThai: 'chua-chot-ngay', thang: '2026-11' }) });
     assert(o.thi && /Chưa chốt ngày thi/.test(o.gt) && /MT3/.test(o.phu ?? ''), `ô Sắp tới: ${JSON.stringify(o)}`);

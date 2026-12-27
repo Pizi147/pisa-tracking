@@ -360,7 +360,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   useEffect(() => {
     if (khoaTruoc.current === khoaMo) return;
     khoaTruoc.current = khoaMo;
-    if (params.get('mo') !== null || params.get('gap') !== null) setParam({ mo: null, gap: null });
+    if (['mo', 'gap', 'moThang'].some((k) => params.get(k) !== null)) setParam({ mo: null, gap: null, moThang: null });
   }, [khoaMo]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Đang SOS theo lớp (N493): lớp mở sẵn, lớp đang gập ghi ở `gap` trên URL. */
   const gapSet = new Set((params.get('gap') ?? '').split(',').filter(Boolean).map(Number));
@@ -665,7 +665,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
         </>}
 
         {goc === 'lich-thi' && (
-          <GocLichThi duongGoc={qs.slice(qs.indexOf('?'))} thangUrl={params.get('thang')} onDoiThang={(m) => setParam({ thang: m.join(',') })}
+          <GocLichThi duongGoc={qs.slice(qs.indexOf('?'))} thangUrl={params.get('thang')} onDoiThang={(m) => setParam({ thang: m.join(','), moThang: null })}
+            moUrl={params.get('moThang')} onMoThang={(moThang) => setParam({ moThang })} bpxl={!cotBang.xemYThuc}
             onIds={setIdsLichThi} ds={{ loai: 'hoc-vien', nhan: t('Lịch thi'), ids: idsLichThi }} locTren={locTim} locLop={locGiua} dangLocLop={!!chiLop} loc={trongLoc} tich={tich} onTich={datTich} dangLoc={!!(q.trim() || chiLop)} onBoLoc={boLoc}
             onMoCase={(id, caseId) => setPanelEm({ id, caseMo: caseId })} />
         )}

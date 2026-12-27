@@ -2554,7 +2554,7 @@ api.put('/cycles/:id/han-sau-thi', requireAuth, wrap((req) => {
   return thiThatSvc.datHanSauThi(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 
-/** OV-13m: panel Bước tiếp — trạng thái + "Đã xong" + hạn / hẹn; ai xem được hồ sơ em thì đọc được (GVCN chỉ đọc: `coTheChon` false). */
+/** OV-13m: panel Bước tiếp — trạng thái + "Đã xong" + hạn / hẹn; ai xem được hồ sơ HV thì đọc được; `coTheChon` nói người xem có chọn được không (N499 ②: GVCN có). */
 api.get('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = moXemCaCn(principalOf(req));
@@ -2563,9 +2563,11 @@ api.get('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
   /* LPB-1: người được giao Bước tiếp · N287: panel Thi thật (`quyen=1`) đọc thêm cờ này, người được giao Thi thật mở được panel của mình. */
   if (!(qStr(req, 'quyen') === '1' ? xemLoTrinh(p, c) : can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }) || khungSvc.duocGiao(p, 'buoc_tiep', c.id))) throw forbidden('Học viên này nằm ngoài phạm vi bạn được xem.');
   lenhSvc.quetLenhDenHan();   // hẹn bắt đầu tới tuần → bắt đầu trước khi đọc
-  /* N224 lệch 1: chưa có KQ (mục null) — `quyen=1` (panel Thi thật) trả riêng cờ `coTheChon`, cùng hàm lúc chọn: bước 2 mở theo quyền thật. */
-  return buocTiepSvc.trangThaiBuocTiep(p, c.id) ?? (qStr(req, 'quyen') === '1' ? { coTheChon: buocTiepSvc.coTheChonBuocTiep(p, c.id) } : null);
+  /* N224 lệch 1: chưa có KQ (mục null) — `quyen=1` (panel Thi thật) trả `coTheChon` (cùng hàm lúc chọn) + dữ liệu của form (Đợt 40c-2), không có `chon`. */
+  return buocTiepSvc.trangThaiBuocTiep(p, c.id) ?? (qStr(req, 'quyen') === '1' ? buocTiepSvc.formBuocTiep(p, c.id) : null);
 }));
+/** Đợt 40c-2: việc và người nhận dưới ô "Giao việc" (`chon` = hoc_tiep | ket_thuc | tam_dung) — web gọi khi tích ô; cùng quyền lúc chọn. */
+api.get('/cycles/:id/buoc-tiep/viec', requireAuth, wrap((req) => ({ viec: buocTiepSvc.viecSeGiaoBuocTiep(principalOf(req), pInt(req, 'id'), qStr(req, 'chon')) })));
 /** P7 (N12, k1–k3): "Khi lưu, web sẽ" của panel Lộ trình mới — cùng hàm lúc thi hành; lỗi chọn (lớp sai loại, thiếu tên) ở `loi`. Ai xem được em thì đọc được. */
 api.get('/cycles/:id/lo-trinh-moi/xem-truoc', requireAuth, wrap((req) => {
   const p = principalOf(req);
@@ -4009,7 +4011,7 @@ api.post('/hang-loat-hoc-vien', requireAuth, wrap((req) => {
 }));
 /** PR-LUI-b: lớp cũ + lớp đang hoạt động để chọn "Sang lớp mới" (panel Học lại). */
 api.get('/students/:id/hoc-lai/lop-dich', requireAuth, wrap((req) => {
-  const r = studentSvc.lopChoHocLai(principalOf(req), pInt(req, 'id'));
+  const p = principalOf(req), r = studentSvc.lopChoHocLai(p, pInt(req, 'id'), buocTiepSvc.cnGvcnChon(p, pInt(req, 'id')));
   /* Đợt 13 (N367): `hocTiep=1` (ô Lớp khác của Học tiếp) → kèm việc sẽ giao nếu chuyển ngay, cho hộp báo. */
   return qStr(req, 'hocTiep') === '1' ? { ...r, viec: buocTiepSvc.viecHocTiepLopKhac(pInt(req, 'id'), r.lop.find((l) => l.id !== r.lopCu?.id)?.id) } : r;
 }));

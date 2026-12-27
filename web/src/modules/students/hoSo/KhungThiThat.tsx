@@ -4,7 +4,7 @@
  */
 import { MuiChev } from '../../../ui/HangNhom.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, kemGio, lopChonLoTrinhMoi, ngayTheoGioVN, tuanChonDuoc, tuanLich, type EntrySkill, type HuongSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
+import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, kemGio, lopChonLoTrinhMoi, ngayTheoGioVN, tuanLich, type HuongSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
 import { khoangTuan } from '@shared/domain/tongKetLoTrinh.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { api, invalidate } from '../../../lib/api.ts';
@@ -33,15 +33,13 @@ import { DongLanTruoc, type KyNangThi } from '../diemLanTruoc.tsx';
 import type { Moc } from './DuongToiTarget.tsx';
 import { GhiVaoLtCu } from './loTrinhCu.tsx';
 import { ODiem, diemLoTrinh, type DiemLt, type LoTrinhHs, type LopQua, type LuotHs } from './oDiem.tsx';
+import { Chon, ChonMon, ChonTuan, O, OGiaoViec, TEN_KN, monDuoiTarget } from './oThiThat.tsx';
 import { KN, LAM_MOI, useThiThat } from './useThiThat.ts';
 
 export type MoKhung = 'nhap' | 'tong-ket' | 'buoc-tiep';
 type NhapLt = ReturnType<typeof useLoTrinhMoi>['nhap'];
 /* ponytail: lựa chọn làm dở giữ trong bộ nhớ trang, tải lại trang là mất; cần giữ lâu hơn thì chuyển sang sessionStorage. */
-const NHAP = new Map<number, { chon: HuongSauThi; dung: GiaTriDung; hocTiep: GiaTriHocTiep; lt: NhapLt }>();
-const TEN_KN: Record<KyNangThi, string> = { l: 'Listening', r: 'Reading', w: 'Writing', s: 'Speaking' };
-const MON: [EntrySkill, string][] = [['listening', 'Listening'], ['reading', 'Reading'], ['writing1', 'Writing 1'], ['writing2', 'Writing 2'], ['speaking', 'Speaking']];
-const MON_CUA: Record<KyNangThi, EntrySkill[]> = { l: ['listening'], r: ['reading'], w: ['writing1', 'writing2'], s: ['speaking'] };
+const NHAP = new Map<number, { chon: HuongSauThi; dung: GiaTriDung; hocTiep: GiaTriHocTiep; lt: NhapLt; taoViec: boolean }>();
 const tenLoTrinh = (r: string | null | undefined) => (r === 'LT1' || r === 'LT2' ? `Fast Track ${r}` : r === ROUTE_KHAC ? t('Khác') : r ?? '');
 const dau = (d: number) => `${d > 0 ? '+' : ''}${fmtBand(d)}`;
 
@@ -92,9 +90,9 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
     daKhoiPhuc.current = true;
     const n = NHAP.get(cy.id);
     if (!n || !b.coTheChon) return;
-    x.setChon(n.chon); x.setDung(n.dung); x.setHocTiep(n.hocTiep); lt.datNhap(n.lt); setDoi(!!b.chon);
+    x.setChon(n.chon); x.setDung(n.dung); x.setHocTiep(n.hocTiep); x.setTaoViec(n.taoViec); lt.datNhap(n.lt); setDoi(!!b.chon);
   }, [x.bt.data]);
-  useEffect(() => { if (x.chon) NHAP.set(cy.id, { chon: x.chon, dung: x.dung, hocTiep: x.hocTiep, lt: lt.nhap }); });
+  useEffect(() => { if (x.chon) NHAP.set(cy.id, { chon: x.chon, dung: x.dung, hocTiep: x.hocTiep, lt: lt.nhap, taoViec: x.taoViec }); });
 
   /* Vào form: con trỏ ở ô điểm trống đầu tiên. */
   useEffect(() => { if (dangNhap) (thanRef.current?.querySelector<HTMLInputElement>('.hs-tk-diem input:placeholder-shown') ?? thanRef.current?.querySelector<HTMLInputElement>('.hs-tk-diem input'))?.focus(); }, [dangNhap]);
@@ -117,14 +115,15 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
       : { tg: String((dangDoi && k === daLuuK ? ct?.target : null) ?? b.targetGoiY ?? b.target ?? '') });
     if (k === 'hoc_tiep' && x.chon !== k) x.setHocTiep(cu ? { ...HOC_TIEP_TRONG, thi: vao.thiTiep ?? '', batDau: b.hen ?? 'ngay', ...(b.hen ? { tg: vao.mucTieu != null ? String(vao.mucTieu) : null, lopKhac: !!vao.lopMoiId, lopMoiId: vao.lopMoiId ?? null, mon: vao.monDangKy ?? undefined, soMt: vao.soMt != null ? String(vao.soMt) : undefined } : {}) } : HOC_TIEP_TRONG);
     if (k === 'dung' && x.chon !== k) x.setDung(cu ? { ngay: ct?.ngay ?? '', lyDo: ct?.lyDo ?? '', quayLai: b.chon === 'tam_dung' } : { ngay: '', lyDo: '', quayLai: false });
+    if (x.chon !== k) x.setTaoViec(!!(cu && vao.taoViec));
     if (cu) x.setGhiChu(vao.ghiChu ?? '');
     requestAnimationFrame(() => buocRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   };
   const chonRoute = (r: string) => {
     lt.setRoute(r as any); lt.setLopMoiId(null);
     /* RF: chọn sẵn kỹ năng dưới Target, trừ khi cả bốn đều dưới. */
-    const kem = r === 'RF' && x.target != null && c ? KN.filter((k) => c[`thi_that_${k}`] != null && c[`thi_that_${k}`] < x.target!) : [];
-    if (lt.mon === undefined && kem.length && kem.length < 4) lt.setMon(kem.flatMap((k) => MON_CUA[k]));
+    const kem = r === 'RF' && c ? monDuoiTarget({ l: c.thi_that_l, r: c.thi_that_r, w: c.thi_that_w, s: c.thi_that_s }, x.target) : null;
+    if (lt.mon === undefined && kem) lt.setMon(kem);
   };
   const moDoi = () => { setDoi(true); if (daLuuK) chonHuong(daLuuK, true); };
   const thoi = () => { NHAP.delete(cy.id); x.setChon(null); x.setTt(null); lf.datLai(); setDoi(false); };
@@ -148,7 +147,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
   if (x.lichSu) return <LichSuThayDoi loai="thi-that" id={cy.id} dong2={[hv.ten, lop]} quayLai={{ nhan: t('Thi thật'), onClick: () => x.setLichSu(false) }} onClose={onClose} khoiPhuc={x.khoiPhuc} />;
 
   /* Chưa biết sẽ giao việc gì thì chưa cho lưu. */
-  const choViec = x.chon === 'hoc_tiep' && x.hocTiep.lopKhac && !!x.hocTiep.lopMoiId && x.hocTiep.batDau === 'ngay' && !x.hocTiep.viec;
+  const choViec = x.choViec;
   const nutChinh = !x.san ? null
     : dangNhap ? <button type="button" className="btn btn-primary" disabled={dangLuu} onClick={() => void luuNhap()}>{boThi ? t('Lưu') : t('Lưu điểm')}</button>
     : x.chon && b.coTheChon ? <button type="button" className="btn btn-primary" disabled={dangLuu || (x.chon === 'lo_trinh_moi' ? lt.tat || lt.choXem : choViec)} title={x.chon === 'lo_trinh_moi' && lt.tat ? lt.lyDoTat ?? undefined : undefined} onClick={luuBuoc}>{nutBuoc}</button> : null;
@@ -280,13 +279,19 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
               <O nhan={t('Lý do')}><input className="field" maxLength={2000} autoComplete="off" placeholder={t('Tuỳ chọn')} value={x.dung.lyDo} disabled={dangLuu} onChange={(e) => x.setDung({ ...x.dung, lyDo: e.target.value })} /></O>
             </div>
             <label className="hs-tk-tich"><input type="checkbox" checked={x.dung.quayLai} disabled={dangLuu} onChange={(e) => x.setDung({ ...x.dung, quayLai: e.target.checked })} />{t('Có thể quay lại học')}</label>
+            {!b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={x.viecXem.data?.viec ?? null} hen={null} loi={x.viecXem.error?.message} taiLai={x.viecXem.reload} tat={dangLuu} />}
             {dongCase()}
           </div>
         )}
+        {x.chon === 'hoc_tiep' && b.hocTiepDuoc !== false && giaoHocTiep()}
       </section>
     );
   }
 
+  function giaoHocTiep() {
+    const v = x.hocTiep, lopKhac = v.lopKhac && !!v.lopMoiId;
+    return !b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={lopKhac ? x.viecGiao : x.viecXem.data?.viec ?? null} hen={v.batDau === 'ngay' ? null : tuanLich(v.batDau, hn)} loi={lopKhac ? null : x.viecXem.error?.message} taiLai={x.viecXem.reload} lopKhac={lopKhac} tat={dangLuu} />;
+  }
   function dongCase() { return dangCase > 0 && <p className="hs-tk-phu">{t('{n} Case đang làm sẽ đóng: Kết thúc lộ trình', { n: dangCase })}</p>; }
 
   function formLoTrinh() {
@@ -314,7 +319,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
             : <ChonLop id={lt.lf.oId('lop')} ariaLabel={t('Lớp khác')} value={lt.lopMoiId} onChange={lt.setLopMoiId} invalid={lt.bamLuu && !lt.lopMoiId}
               khongKhop={lt.dsLop.data ? t('Không có lớp {lt} đang chạy', { lt: lt.r === 'RF' ? 'RF' : lt.khac ? 'FT' : 'LT' }) : t('Đang tải…')} ds={lt.r ? lopChonLoTrinhMoi(lt.r, lt.dsLop.data?.lop ?? []) : []} />)}
         </O>
-        {!lt.lopKhac && <label className="hs-tk-tich"><input type="checkbox" checked={lt.taoViec} disabled={khoa} onChange={(e) => lt.setTaoViec(e.target.checked)} />{t('Tạo việc · GVCN, BPXL nhận thông tin')}</label>}
+        {!b.luuTru && <OGiaoViec co={lt.taoViec} onCo={lt.setTaoViec} viec={lt.xem.data?.viec ?? null} hen={lt.hen ? tuanLich(lt.hen, hn) : null} loi={lt.xem.error?.message} taiLai={lt.xem.reload} lopKhac={lt.lopKhac && !!lt.lopMoiId} tat={khoa} />}
         {!doi && dongCase()}
       </div>
     );
@@ -350,30 +355,6 @@ function KhoiHocTiepHs({ v, onChange, b, lop, hn, lf, loi, tat, ghiChu, onGhiChu
       </O>
       <O nhan={t('Ghi chú')}><input className="field" maxLength={2000} autoComplete="off" placeholder={t('Tuỳ chọn')} value={ghiChu} disabled={tat} onChange={(e) => onGhiChu(e.target.value)} /></O>
     </div>
-  );
-}
-
-/** Một ô của form: nhãn 13 trên ô, lỗi ngay dưới ô. `nhom` = nhóm nút (không bọc `<label>`). */
-function O({ nhan, loi, phu, nhom, children }: { nhan: string; loi?: string | null; phu?: ReactNode; nhom?: boolean; children: ReactNode }) {
-  const trong = <>{phu ? <span className="hs-tk-nhan2"><span>{nhan}</span>{phu}</span> : <span>{nhan}</span>}{children}{loi && <span role="alert" className="hs-tk-loi">{loi}</span>}</>;
-  return nhom || phu ? <div className="hs-tk-nh">{trong}</div> : <label className="hs-tk-nh">{trong}</label>;
-}
-function Chon<K extends string>({ ds, v, ten, onChon, tat }: { ds: [K, string][]; v: string | null; ten: string; onChon: (k: K) => void; tat: boolean }) {
-  return <div className="hs-tk-chon" role="radiogroup" aria-label={ten}>{ds.map(([k, chu]) => <button key={k} type="button" role="radio" aria-checked={v === k} disabled={tat} onClick={() => onChon(k)}>{chu}</button>)}</div>;
-}
-/** `null` = đủ 5 môn (như `NutMon`), tắt hết = [] để máy chủ và ô báo lỗi. */
-function ChonMon({ v, ten, onDoi, tat }: { v: readonly string[] | null; ten: string; onDoi: (v: string[] | null) => void; tat: boolean }) {
-  const co = new Set<string>(v ?? MON.map(([k]) => k));
-  const bat = (k: string) => { const moi = MON.map(([m]) => m).filter((m) => (m === k ? !co.has(m) : co.has(m))); onDoi(moi.length === MON.length ? null : moi); };
-  return <div className="hs-tk-chon" role="group" aria-label={ten}>{MON.map(([k, chu]) => <button key={k} type="button" aria-pressed={co.has(k)} disabled={tat} onClick={() => bat(k)}>{chu}</button>)}</div>;
-}
-function ChonTuan({ v, hn, onDoi, tat }: { v: string; hn: string; onDoi: (v: any) => void; tat: boolean }) {
-  const ds = tuanChonDuoc(hn, 4);
-  return (
-    <select className="field" value={v} disabled={tat} onChange={(e) => onDoi(e.target.value)}>
-      <option value="ngay">{t('Ngay bây giờ')}</option>
-      {[...(v !== 'ngay' && !ds.includes(v) ? [v] : []), ...ds].map((m) => <option key={m} value={m}>{tuanLich(m, hn)}</option>)}
-    </select>
   );
 }
 

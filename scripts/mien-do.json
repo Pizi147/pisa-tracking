@@ -16,5 +16,6 @@
   {"cong_cu":"thang-cot","pr":"TC-LOP","ly_do":"hồ sơ lớp: bảng HV 375, bảng Kỹ năng (Phân tích), tab Ý thức 375 — PR thẳng cột hồ sơ lớp","khop":"^[0-9]+ (lop-ft[a-z-]*|lop-thuong) «(section|Kỹ năng|Ý thức & Phối hợp)» .* [cdt]$"},
   {"cong_cu":"thang-cot","pr":"XM-O-TAB-375","ly_do":"Công việc 375: mỗi mục một thẻ, cột Lớp rộng theo mã dài nhất của mục (mã 13 ký tự không gãy, mục mã ngắn giữ chỗ cho tên HV) — thẳng trong thẻ, lệch giữa hai thẻ","khop":"^375 cv-[^«]+«cv-dong» cột [23] c$"},
   {"cong_cu":"thang-cot","pr":"40c-1","ly_do":"Danh sách HV: đầu cột Học viên thẳng mép nút mở, tên đứng sau nút mở (khung v75)","khop":"^[0-9]+ hvl-[a-z-]+ «(Danh sách học sinh|Đang SOS)» cột 1 \\(trái\\) c$"},
+  {"cong_cu":"thang-cot","pr":"40c-2","ly_do":"Lịch thi (khung v75): đầu cột Học viên thẳng mép nút mở; ô bấm để sửa có CHỮ thẳng đầu cột, viền ô nhô ra 9 px (máy đo lấy mép viền)","khop":"^[0-9]+ hvl-[a-z-]+ «Lịch thi» cột [1567] \\(trái\\) c$"},
   {"cong_cu":"thang-cot","pr":"TC-TEST","ly_do":"Lịch Test / Điểm theo lớp: cột Lớp lệch 3 px (1440), bảng điểm Kết quả 8 px, bảng 375 — PR thẳng cột Test","khop":"^[0-9]+ test-[a-z-]+ «(Lớp|table|Bảng điểm [^»]*)» .* c$"}
 ]

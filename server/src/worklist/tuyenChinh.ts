@@ -22,7 +22,7 @@ import { LO_LENH_SQL } from './hieuLuc.ts';
 
 /** Tuyến dựng sẵn (`yThuc/tuyen.ts`): việc con = bước của tuyến. Còn lại (L32 / L34 — `tuyenLe.ts`): việc con = việc giao tay con (`parent_task_id`). */
 export type LoaiTuyenDung = 'chuyen_lop' | 'doi_gv';
-export type LoaiTuyenLe = 'hv_moi' | 'lo_trinh_moi' | 'quay_lai' | 'tam_dung' | 'lop_moi' | 'dung_hoc';
+export type LoaiTuyenLe = 'hv_moi' | 'lo_trinh_moi' | 'hoc_tiep' | 'quay_lai' | 'tam_dung' | 'lop_moi' | 'dung_hoc';
 export type LoaiTuyenChinh = LoaiTuyenDung | LoaiTuyenLe;
 export const coTuyenDung = (l: string): l is LoaiTuyenDung => l === 'chuyen_lop' || l === 'doi_gv';
 /** N204 H1: tuyến dựng sẵn của việc chính — Chuyển lớp: khung một LẦN chuyển (`chuyen_lop_lo`, khoá = lệnh neo của lô), không tuyến một em. */
@@ -43,8 +43,8 @@ export const docTuyenCha = (id: number, ten: string, r: any): TuyenCha => ({ id,
   giaoBoi: r.cha_gb ?? null, giaoLuc: ngayTheoGioVN(r.cha_gl) ?? null,   /* PR-49 ⑧: `created_at` ISO UTC → ngày giờ VN (việc tạo trước 7h không lùi một ngày) */ lam: r.cha_lam ?? null, han: r.cha_han ?? null,
   xong: r.cha_tt === 'done' || r.cha_tt === 'stopped', dung: r.cha_tt === 'stopped', xongLuc: r.cha_tt === 'done' ? r.cha_xl ?? null : null, xongBoi: r.cha_tt === 'done' ? r.cha_xb ?? null : null, con: JSON.parse(r.cha_con ?? '[]') });
 const khoaTuyen = (l: string, k: number | string) => { const x = tuyenCua(l, k); return `${x.loai}:${x.khoa}`; };
-/** Hạng mục của việc chính (`MUC_CV`, PTA chốt 09/12): HV mới / lớp mới / đổi GV → Phân công · lộ trình mới → Lộ trình · còn lại → Chuyển lớp. */
-export const HANG_MUC: Record<LoaiTuyenChinh, string> = { chuyen_lop: 'chuyen-lop', doi_gv: 'phan-cong', hv_moi: 'phan-cong', lo_trinh_moi: 'lo-trinh',
+/** Hạng mục của việc chính (`MUC_CV`, PTA chốt 09/12): HV mới / lớp mới / đổi GV → Phân công · lộ trình mới, học tiếp → Lộ trình · còn lại → Chuyển lớp. */
+export const HANG_MUC: Record<LoaiTuyenChinh, string> = { chuyen_lop: 'chuyen-lop', doi_gv: 'phan-cong', hv_moi: 'phan-cong', lo_trinh_moi: 'lo-trinh', hoc_tiep: 'lo-trinh',
   quay_lai: 'chuyen-lop', tam_dung: 'chuyen-lop', lop_moi: 'phan-cong', dung_hoc: 'chuyen-lop' };
 /** Lý do trong `task_history.reason` của thay đổi do máy. */
 export const LY_DO_TU_XONG = 'tu_xong';

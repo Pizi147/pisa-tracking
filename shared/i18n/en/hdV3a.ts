@@ -211,7 +211,6 @@ export const EN_HD_V3A = {
   'Kết quả thi thật đang mở': 'Real exam result open',
   'Điểm thi thật của một HV và bước tiếp sau thi.': 'A student’s real exam scores and the next step after the exam.',
   'Gõ điểm từng kỹ năng (KET / PET: điểm Cambridge), lưu.': 'Type each skill score (KET / PET: Cambridge scale), save.',
-  'Bước tiếp (Lộ trình mới, Học tiếp, Kết thúc) do TVV của HV chọn — bạn chỉ xem.': 'The next step (New pathway, Continue studying, Finish) is chosen by the student’s consultant — you only view it.',
   'Thêm học viên đang mở': 'Add students open',
   'Thêm HV mới vào lớp.': 'Add new students to the class.',
   'Xoá học viên': 'Delete student',

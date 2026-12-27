@@ -10797,6 +10797,9 @@ await runPrDot42a2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 42b-1 (N487 ④): Hồ sơ Lớp, Mock Test theo từng HV. */
 const { runPrDot42b1Tests } = bocTep('prDot42b1', await import('./prDot42b1.tests.ts'));
 await runPrDot42b1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 40c-2 (N493, N495 ①, N496 ⑬, N499 ②): Lịch thi theo tháng, GVCN chọn bước tiếp, Giao việc, khung Nhập KQ. */
+const { runPrDot40c2Tests } = bocTep('prDot40c2', await import('./prDot40c2.tests.ts'));
+await runPrDot40c2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

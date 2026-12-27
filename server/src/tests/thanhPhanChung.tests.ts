@@ -592,7 +592,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
       assert(/<Mui(Chev|TenMo) /.test(doc(f)) && !/['"`{][▸▾]/.test(doc(f)) && !/[▸▾]\}/.test(doc(f)) && !/\?\s*['"][▸▾]/.test(doc(f)), `${f}: mũi mở dùng MuiChev, MuiTenMo`);
     }
     const st = doc('web/src/modules/congViec/PanelSauThi.tsx'), th = doc('web/src/modules/yThuc/TinhHinh.tsx');
-    assert(/luuRoiTiep\(chot, onTiep\)/.test(st) && /luuRoiTiep\(luu, onTiep\)/.test(st) && /chanViec\(\{ onDong, onTiep/.test(th), 'chân panel việc (lời 36): "{việc} · việc tiếp ›" ở Sau thi · Chốt ngày thi; Tình hình dùng chân chung (PR-C)');
+    assert(/luu\(onTiep\)/.test(st) && /luuRoiTiep\(\(\) => gui\(\), tiep\)/.test(st) && /luuRoiTiep\(luu, onTiep\)/.test(st) && /chanViec\(\{ onDong, onTiep/.test(th), 'chân panel việc (lời 36): "{việc} · việc tiếp ›" ở Sau thi · Chốt ngày thi; Tình hình dùng chân chung (PR-C)');
   });
 
   check('BADGE-QUA-HAN · hạn đã qua = MỘT badge đỏ chung (`BadgeHan`); không chữ đỏ / chip tự dựng cạnh "quá hạn n ngày" (chủ SP 15/11)', () => {
