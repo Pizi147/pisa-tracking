@@ -197,7 +197,7 @@ export const HD_GV: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & PH › Vi phạm', duong: CV },
       loiTat: ['ho-so-lop', 'p-xu-ly'], tatThem: ['⋯ dòng HV › Xác nhận xử lý'], cung: 'mở cùng panel xử lý.',
       khiCo: 'GV khác ghi vi phạm cho HV lớp bạn chủ nhiệm.',
-      buoc: ['Không cần xử lý: <b>Chỉ ghi nhận</b>; 3 vi phạm trong 2 tuần thì phải xử lý.', 'Bấm <b>Xử lý vi phạm</b>, chọn <b>Bậc xử lý</b>, rồi <b>Lưu xử lý</b> hoặc <b>Gửi Head duyệt</b>.', 'GV khác ghi sai: bấm <b>Trả lại</b>.'],
+      buoc: ['Không cần xử lý: <b>Chỉ ghi nhận</b>; 3 vi phạm trong 2 tuần thì phải xử lý.', 'Chỉ nhắc nhở: chọn <b>Báo PH, không nâng bậc</b>, TVV có việc ngay; đủ 3 vi phạm thì ghi lý do, gửi Head duyệt.', 'Bấm <b>Xử lý vi phạm</b>, chọn <b>Bậc xử lý</b>, rồi <b>Lưu xử lý</b> hoặc <b>Gửi Head duyệt</b>.', 'GV khác ghi sai: bấm <b>Trả lại</b>.'],
       xong: 'Đã Chỉ ghi nhận hoặc lưu xử lý.',
       han: '{han:xu_ly_vi_pham}; quá hạn: Head được báo.',
       sai: 'Bấm <b>Hoàn tác</b>; đổi ý sau đó: <b>Xử lý vi phạm</b> ở việc đã xong.',

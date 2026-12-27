@@ -181,6 +181,11 @@ export const NGOAI_THANG = ['wl_3', 'meeting_cx', 'suspension', 'other'] as cons
 /** N282 (chủ SP 19/12): bậc xử lý có Meeting CX/GĐCN — lần xử lý có hiệu lực sinh Xếp lịch họp + Kết quả meeting. */
 export const BAC_CO_MEETING: readonly string[] = ['report_4_meeting', 'meeting_cx'];
 export const MEASURE_KINDS = [...THANG, ...NGOAI_THANG] as const;
+/** N524 ⑤ (chủ SP 27/12): "Báo PH, không nâng bậc" của HV chưa đủ 3 vi phạm / 2 tuần, lưu là lần xử lý loại `other` mang tên này: ngoài thang nên bậc giữ nguyên, không họp,
+ *  không đòi thư WL. Đủ 3 thì vẫn là đề xuất gửi Head (bậc thang ≤ bậc hiện tại). */
+export const TEN_KHONG_NANG = t('Không nâng bậc VP');
+export const laKhongNang = (kind: string | null | undefined, customName: string | null | undefined): boolean => kind === 'other' && customName?.trim() === TEN_KHONG_NANG;
+export const CHU_DU_BA = t('HV vừa đủ 3 vi phạm / 2 tuần: không nâng bậc thì ghi lý do và gửi Head duyệt.');
 /** N146 (chủ SP 06/12, sửa N117 riêng cho WL): lần xử lý WL 1 / 2 / 3 chỉ CHỐT khi có ≥ 1 tệp / liên kết hợp lệ — máy chủ kiểm, web báo tại chỗ Tệp. */
 export const laWl = (kind: string): boolean => kind === 'wl_1' || kind === 'wl_2' || kind === 'wl_3';
 export const CHU_WL_CAN_BANG_CHUNG = t('WL cần ít nhất 1 tệp hoặc liên kết riêng (thư WL) — tệp từ vi phạm không tính.');

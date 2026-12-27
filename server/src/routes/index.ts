@@ -1907,7 +1907,7 @@ api.post('/students/:id/y-thuc/xu-ly', requireAuth, wrap((req) => {
   const b = yThucBody(req);
   return xuLySvc.xacNhanXuLy(principalOf(req), pInt(req, 'id'), {
     violationIds: b.violationIds, performedOn: b.performedOn, performerUserId: b.performerUserId, performerName: b.performerName,
-    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo, nhapId: b.nhapId, moLuc: b.moLuc, taoMoi: b.taoMoi,
+    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo, nhapId: b.nhapId, moLuc: b.moLuc, taoMoi: b.taoMoi, khongNang: b.khongNang,
   });
 }));
 /** N146: nháp tệp của Xác nhận xử lý — tải tệp / liên kết riêng trước khi lưu (WL cần bằng chứng lúc chốt). Đóng panel → DELETE /y-thuc/xu-ly/:id. */

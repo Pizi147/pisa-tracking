@@ -285,7 +285,7 @@ export function docViec(loai: LoaiGiao, id: number): Viec {
   return ganTen(docViecMay(loai, id));
 }
 const dongViecBaoPh = (id: number): any => db().prepare(`SELECT v.*, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, m.status AS xu_ly_status,
-        m.kind AS mt_kind, m.note AS mt_note, ${MO_TA_TAY_SQL} AS mt_tay, (SELECT th.noi_dung FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_nd,
+        m.kind AS mt_kind, m.custom_name AS mt_ten, m.note AS mt_note, ${MO_TA_TAY_SQL} AS mt_tay, (SELECT th.noi_dung FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_nd,
         (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS attempt_id, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
         (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot,
         ${LOP_EM_SQL('v.student_id')} AS md_lop, ${LENH_LOP_SQL('v.lenh_chuyen_id')} AS md_lenh, ${CHINH_CL_SQL('v.lenh_chuyen_id')} AS md_chinh FROM viec_bao_ph v
@@ -2152,7 +2152,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const lanXl = laPhanXepLich(v) ? null : loai === 'bao_ph' ? r.measure_id ?? r.bao_lai_cua ?? null : loai === 'meeting' ? r.xu_ly_id ?? null : null;
   /* Việc bổ sung (N159) chỉ mang vi phạm thêm: tên so với câu máy phải đủ cả lần. */
   const tenVp = (viPham && lanXl && r.vi_pham_them != null ? viPhamXuLy(lanXl) : viPham ?? []).map((x) => x.ten);
-  const chuLan = lanXl && r.mt_kind ? chuCuaLan({ kind: r.mt_kind, note: r.mt_note ?? null, tay: r.mt_tay ?? null }, tenVp) : lanXong ? chuCuaLan(lanXong, vpXong!.map((x) => x.ten)) : null;
+  const chuLan = lanXl && r.mt_kind ? chuCuaLan({ kind: r.mt_kind, custom_name: r.mt_ten ?? r.xl_ten ?? null, note: r.mt_note ?? null, tay: r.mt_tay ?? null }, tenVp) : lanXong ? chuCuaLan(lanXong, vpXong!.map((x) => x.ten)) : null;
   const qLan = lanXong ? quyenMoTaLan(p, lanXong) : null;
   const phBo = v.mo && h.chon ? (loai === 'phoi_hop' ? id : loai === 'bao_ph' || loai === 'meeting' ? r.phoi_hop_id ?? null : null) : null;   // Đề nghị bỏ luôn đặt hạn chọn → việc khác không thêm câu
   return {

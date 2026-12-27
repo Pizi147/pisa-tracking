@@ -141,4 +141,77 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
       assert(one('SELECT trang_thai t, xong_boi b FROM meeting_phan WHERE id = ?', x.kq.id).b === cx.userId, `${l}: ghi`);
     }
   }));
+
+  // ------------------------------------------------------------------ Việc 9: "Báo PH, không nâng bậc" không qua Head khi chưa đủ 3 vi phạm / 2 tuần
+  const tt: any = await import('../yThuc/trangThai.ts');
+  const bp: any = await import('../yThuc/baoPhTvv.ts');
+  const { trangThaiYThuc } = tt;
+  const em = (sid: number) => doc(() => trangThaiYThuc([sid], TODAY)).get(sid) as any;
+  const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e) { return e; } finally { xoaNho(); } };
+  const the = (sid: number) => all("SELECT * FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND hoc_vien_id = ?", sid);
+  const viecTvv = (sid: number) => all("SELECT * FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'", sid);
+  const khongNang = (sid: number, ids: number[], v: any = {}, p = gvcn) => { const m = xu.xacNhanXuLy(p, sid, { violationIds: ids, khongNang: true, note: '', bacDaThay: em(sid).bac, ...v }); xoaNho(); return m; };
+  /** HV có `n` vi phạm chờ, bậc khai `bac` (0 = chưa có bậc). */
+  const emVp = (n: number, bac = 0) => { const sid = emMoi(); if (bac) { xu.khaiBac(gvcn, sid, { bac, ghiChu: 'theo hồ sơ cũ' }); xoaNho(); } return { sid, ids: Array.from({ length: n }, (_, i) => ghiVp(sid, `Không làm bài ${i + 1}`)) }; };
+
+  for (const n of [1, 2]) check(`Đ55c-9a · ${n} vi phạm: báo PH không nâng bậc → không thẻ duyệt, một việc TVV, bậc giữ nguyên, lý do để trống được; chưa có bậc cũng dùng được; không họp, không đòi thư WL`, thu(() => {
+    for (const bac of [0, 2, 3, 4]) {   // 3 = WL1, 4 = RP 2.1 + M
+      const { sid, ids } = emVp(n, bac), m = khongNang(sid, ids);
+      assert(!the(sid).length, `bậc ${bac}: có thẻ duyệt`);
+      const v = viecTvv(sid);
+      assert(v.length === 1 && v[0].measure_id === m.id && v[0].nhan === 'Không nâng bậc VP', `bậc ${bac}: ${JSON.stringify(v)}`);
+      const e = em(sid);
+      assert(e.bac === bac && !e.soMoi && !e.soBatBuoc && m.status === 'done', `bậc ${bac} → ${e.bac}, ${m.status}`);
+      assert(!all('SELECT 1 FROM meeting_phan WHERE xu_ly_id = ?', m.id).length, `bậc ${bac}: sinh họp`);
+      assert(doc(() => xu.yThucHocVien(gvcn, sid)).dongThoiGian.some((x: any) => x.loai === 'xu-ly' && x.id === m.id && x.nhan === 'Không nâng bậc VP'), 'có trong Lịch sử');
+    }
+  }));
+  check('Đ55c-9b · đủ 3 vi phạm / 2 tuần: máy chủ không nhận đường không qua Head; gửi Head như luật cũ → thẻ duyệt, chưa có việc TVV', thu(() => {
+    const { sid, ids } = emVp(3, 2);
+    const e = loiCua(() => khongNang(sid, ids));
+    assert(e?.status === 409 && e.details?.duBa === true, `${e?.status} ${e?.message}`);
+    const e1 = loiCua(() => khongNang(sid, ids.slice(0, 1)));
+    assert(e1?.status === 409, 'tích một trong ba vi phạm vẫn là đủ ba');
+    assert(loiCua(() => khongNang(sid, ids, {}, P.mbManager))?.status === 409, 'Head cũng đi đường cũ');
+    assert(!viecTvv(sid).length && em(sid).soBatBuoc === 3, 'không ghi gì');
+    assert(loiCua(() => xu.deXuat(gvcn, sid, { kind: 'report_2', violationIds: ids, note: '' }))?.status === 400, 'lý do vẫn bắt buộc');
+    const m = xu.deXuat(gvcn, sid, { kind: 'report_2', violationIds: ids, note: 'HV đã hứa sửa, xin giữ bậc' }); xoaNho();
+    xu.guiDeXuat(gvcn, m.id); xoaNho();
+    assert(the(sid).length === 1 && the(sid)[0].trang_thai === 'cho' && !viecTvv(sid).length, 'thẻ duyệt, chưa việc TVV');
+  }));
+  check('Đ55c-9c · vi phạm thứ ba ghi lúc đang mở form → máy chủ báo lại, không ghi gì; form giữ chữ và chuyển sang gửi Head', thu(() => {
+    const { sid, ids } = emVp(2, 1);
+    ghiVp(sid, 'Vi phạm thứ ba');
+    const e = loiCua(() => khongNang(sid, ids));
+    assert(e?.status === 409 && e.details?.duBa === true && /3 vi phạm/.test(e.message), `${e?.status} ${e?.message}`);
+    assert(!viecTvv(sid).length && !the(sid).length, 'không ghi gì');
+    const w = web('modules/yThuc/XacNhanXuLyPanel.tsx'), k = w.slice(w.indexOf('details?.duBa'), w.indexOf('details?.duBa') + 320);
+    assert(k.includes('reload()') && !/setMoTa\(''\)/.test(k), 'form nạp lại, không xoá chữ');
+  }));
+  check('Đ55c-9d · Hoàn tác thu việc TVV, vi phạm về chờ xử lý; Thu hồi được; gửi lại cùng khoá không sinh lần thứ hai; GV không giữ việc bị chặn', thu(() => {
+    const { sid, ids } = emVp(2);
+    assert(loiCua(() => khongNang(sid, ids, {}, P.subjectTeacher))?.status === 403, 'GV bộ môn');
+    const m = khongNang(sid, ids, { idempotencyKey: 'd55c-9d' }), m2 = khongNang(sid, ids, { idempotencyKey: 'd55c-9d' });
+    assert(m.id === m2.id && viecTvv(sid).length === 1, 'gửi lại cùng khoá');
+    xu.hoanTacXuLy(gvcn, m.id); xoaNho();
+    assert(!viecTvv(sid).length && em(sid).soMoi === 2, `${viecTvv(sid).length} việc, ${em(sid).soMoi} chờ`);
+    const l = khongNang(sid, ids);
+    xu.thuHoiXuLy(gvcn, l.id, { lyDo: 'Ghi nhầm học viên', baoLai: false }); xoaNho();
+    assert(!viecTvv(sid).length && em(sid).soMoi === 2 && em(sid).bac === 0, 'thu hồi: việc TVV rời, vi phạm về chờ');
+  }));
+  check('Đ55c-9e · thẻ "Không nâng bậc VP" gửi Head trước bản này: vẫn chờ Head, duyệt xong mới có việc TVV', thu(() => {
+    const { sid, ids } = emVp(1, 2);
+    const m = xu.deXuat(gvcn, sid, { kind: 'report_2', violationIds: ids, note: 'HV đã hứa sửa, xin giữ bậc' }); xoaNho();
+    xu.guiDeXuat(gvcn, m.id); xoaNho();
+    assert(the(sid)[0]?.trang_thai === 'cho' && !viecTvv(sid).length, 'chờ Head');
+    xu.chotDeXuatYThuc(m.id, TODAY, P.mbManager.userId); xoaNho();
+    assert(viecTvv(sid).length === 1, 'duyệt xong có việc TVV');
+  }));
+  check('Đ55c-9f · câu máy ghi của lần không nâng bậc không bị đọc thành chữ người gõ; quyết định ghi "Không nâng bậc VP"', thu(() => {
+    const { sid, ids } = emVp(2), m = khongNang(sid, ids);
+    const r = one('SELECT * FROM discipline_measures WHERE id = ?', m.id);
+    assert(r.note.startsWith('**Không nâng bậc VP** · '), r.note);
+    assert(doc(() => tt.quyetBac(r)) === 'Không nâng bậc VP', 'quyết định');
+    assert(bp.ghiChuNguoiGo(r, ['Không làm bài 1', 'Không làm bài 2']) === '', bp.ghiChuNguoiGo(r, []));
+  }));
 }

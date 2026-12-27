@@ -708,10 +708,10 @@ export function viPhamXuLy(measureId: number | null, ids?: readonly number[]): V
 export { moTaViPham };
 
 /** Ghi chú lần xử lý do NGƯỜI gõ — câu máy tự ghi "**bậc** · vi phạm" (`moTaTuDong` ở xuLy.ts) → ''. `ten` = tên vi phạm của lần. */
-export function ghiChuNguoiGo(r: { kind: string; note: string | null }, ten: readonly string[]): string {
+export function ghiChuNguoiGo(r: { kind: string; custom_name?: string | null; note: string | null }, ten: readonly string[]): string {
   const note = r.note?.trim() ?? '';
   const [, bac, sau] = /^\*\*([^*]+)\*\*(?: · ([\s\S]*))?$/.exec(note) ?? [];   // N346: mô tả máy ghi trước 23/12 mang tên bậc cũ ("**Report 1** · …") → so theo tên mới
-  return bac && bacNgan(bac) === nhanLoaiXuLy(r.kind) && (sau === undefined || laDsTen(sau, ten)) ? '' : note;
+  return bac && bacNgan(bac) === nhanLoaiXuLy(r.kind, r.custom_name) && (sau === undefined || laDsTen(sau, ten)) ? '' : note;
 }
 /** Chuỗi chỉ gồm tên vi phạm nối ", " (như `moTaTuDong`). Tên có thể chứa ", " ("Thiếu bài W1, W2 NOV") → thay tên dài trước rồi xem phần còn lại chỉ là dấu nối. */
 const laDsTen = (s: string, ten: readonly string[]) =>
@@ -722,7 +722,7 @@ const laDsTen = (s: string, ten: readonly string[]) =>
  * mới nhất, việc chính đã khép) › (2) ghi chú / lý do GVCN (kể cả lý do Không nâng; câu máy tự ghi "**bậc** · vi phạm" — `moTaTuDong` ở xuLy.ts — không tính) ›
  * (3) câu lập sẵn. (1)(2) kèm dòng Bậc, không kể lại vi phạm (danh sách ngay dưới). Hàm thuần: `r` = kind · note · `MO_TA_TAY_SQL` đọc trong câu đọc việc (không thêm câu).
  */
-export function moTaTuLan(r: { kind: string; note: string | null; tay: string | null } | undefined, vp: readonly Pick<ViPhamXuLy, 'ngay' | 'ten'>[], bac: string | null): string | null {
+export function moTaTuLan(r: { kind: string; custom_name?: string | null; note: string | null; tay: string | null } | undefined, vp: readonly Pick<ViPhamXuLy, 'ngay' | 'ten'>[], bac: string | null): string | null {
   const chu = r?.tay?.trim() || (r ? ghiChuNguoiGo(r, vp.map((x) => x.ten)) : '');
   return chu ? [chu, bac ? `- **Bậc:** ${bac}` : null].filter(Boolean).join('\n') : moTaViPham(vp, bac);
 }
@@ -777,7 +777,7 @@ export const nhanTrangThaiBaoPh = (trangThai: string, coLan: boolean): string =>
   trangThai === 'xong' ? 'Đã báo PH' : trangThai === 'bo' ? 'Đã bỏ' : coLan ? 'Chưa liên hệ được' : 'Chưa báo';
 
 /** N187: dòng Bậc của bối cảnh = tên lưu lúc sinh + quyết định của lần xử lý nguồn (cột `loadViec`, không câu thêm ngoài trạng thái Ý thức nhớ theo request). */
-const nhanQuyetBac = (v: any): string => (v.m_kind ? nhanCoQuyetBac(v.nhan, { id: v.measure_id ?? v.bao_lai_cua, student_id: v.student_id, kind: v.m_kind, status: v.xu_ly_status }) : v.nhan);
+const nhanQuyetBac = (v: any): string => (v.m_kind ? nhanCoQuyetBac(v.nhan, { id: v.measure_id ?? v.bao_lai_cua, student_id: v.student_id, kind: v.m_kind, custom_name: v.m_custom, status: v.xu_ly_status }) : v.nhan);
 /** Bối cảnh MÁY điền của một việc (dòng `CAU_VIEC`) — panel và thẻ nội dung N223 cùng hàm. `vp` = vi phạm của việc (`viPhamXuLy`). */
 function boiCanhCua(p: Principal, v: any, vp: ViPhamXuLy[]): ViecBaoPhView['boiCanh'] {
   return v.tinh_hinh_id != null
@@ -794,7 +794,7 @@ function boiCanhCua(p: Principal, v: any, vp: ViPhamXuLy[]): ViecBaoPhView['boiC
     /* LOI-4 (chủ SP 28/11, luật 7): ghi chú GVCN gửi Meeting — ai xem được Ý thức em thì xem (cùng Tuyến / panel Meeting / hồ sơ HV); người theo dõi tay khác không. */
     ? (() => { const nd = xemYThucHv(p, v.student_id) ? v.ph_note?.trim() || null : null;
       return { nguoiLuu: v.ph_nguoi ?? null, luuLuc: v.ph_ngay ?? null, lop: null, noiDung: nd, viPham: [], ghiChu: nd }; })()
-    : { nguoiLuu: v.m_nguoi ?? null, luuLuc: v.m_luc ?? null, ngayLam: v.m_ngay ?? null, lop: v.m_lop ?? null, noiDung: v.measure_id != null ? moTaTuLan(v.m_kind ? { kind: v.m_kind, note: v.m_note ?? null, tay: v.m_tay ?? null } : undefined, vp, nhanQuyetBac(v)) : moTaViPham(vp, nhanQuyetBac(v), v.m_note ?? null), viPham: vp, ghiChu: v.m_note?.trim() || null, xuLyId: v.measure_id ?? v.bao_lai_cua ?? null };
+    : { nguoiLuu: v.m_nguoi ?? null, luuLuc: v.m_luc ?? null, ngayLam: v.m_ngay ?? null, lop: v.m_lop ?? null, noiDung: v.measure_id != null ? moTaTuLan(v.m_kind ? { kind: v.m_kind, custom_name: v.m_custom ?? null, note: v.m_note ?? null, tay: v.m_tay ?? null } : undefined, vp, nhanQuyetBac(v)) : moTaViPham(vp, nhanQuyetBac(v), v.m_note ?? null), viPham: vp, ghiChu: v.m_note?.trim() || null, xuLyId: v.measure_id ?? v.bao_lai_cua ?? null };
 }
 
 /** Lần đã báo PH của việc Báo PH bổ sung (N159). */
