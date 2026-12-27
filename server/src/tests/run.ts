@@ -2404,7 +2404,7 @@ check('MỌI phương án đều có chu kỳ và hạn — không có phương 
  * "Kéo dài theo dõi", "Chọn hướng xử lý" và "Đổi hướng xử lý" đã bỏ — bốn cái tên cho cùng
  * một câu hỏi thì hai case đóng giống nhau lại để lại hai dấu vết khác nhau.
  */
-check('[9.3] Hoàn thành Case: một đường duy nhất, có kết luận và mọi phương án đã khép', () => {
+check('[9.3] Chốt Case: một đường duy nhất, có kết luận và mọi phương án đã khép', () => {
   const c = cases.reportIssue(P.coreTeacher, {
     title: 'Vấn đề cần theo dõi ở kỹ năng này',
     primaryCode: 'student.listening.technique',
@@ -2422,7 +2422,7 @@ check('[9.3] Hoàn thành Case: một đường duy nhất, có kết luận và
   // KẾT LUẬN LÀ BẮT BUỘC — bốn cái nhãn "tiến bộ đến đâu" không nói được đã làm gì cho em.
   assertThrows(
     () => cases.closeCaseOutcome(P.mbManager, c.id, { outcome: 'improved', note: 'ok' }),
-    /ghi kết luận/, 'Hoàn thành Case mà không phải viết kết luận',
+    /ghi kết luận/, 'Chốt Case mà không phải viết kết luận',
   );
 
   /*
@@ -2588,7 +2588,7 @@ check('Đóng Case: Quản lý; GVCN (Ý thức + môn mình dạy); GVBM chỉ 
   /* PR-QU (chủ sản phẩm 04/10): GVBM đóng được Case ĐÚNG môn mình dạy — quyền qua, chỉ còn bị chặn vì chưa có phương án. */
   assertThrows(
     () => cases.setDisposition(P.subjectTeacher, c.id, { status: 'done', disposition: 'no_action' }),
-    /Chưa hoàn thành Case được/, 'GVBM đóng Case đúng môn: phải qua quyền, chỉ bị chặn vì chưa có phương án',
+    /Chưa chốt Case được/, 'GVBM đóng Case đúng môn: phải qua quyền, chỉ bị chặn vì chưa có phương án',
   );
   assert(cases.canCloseCase(P.subjectTeacher, { class_id: mbClass, student_id: someStudent.id, topic: subjectSkill }),
     'GVBM phải đóng được Case đúng môn mình dạy (PR-QU)');
@@ -3766,7 +3766,7 @@ check('Case đã đóng mà MT sau trượt lại → MỞ CASE MỚI nối vào
     () => cases.closeCaseOutcome(mgr, c.id, {
       outcome: 'improved', note: 'Kết luận đủ dài cho phép kiểm này',
     }),
-    /kết thúc sớm các PA đó rồi hoàn thành Case/, 'Chốt được kết quả một case chưa ai làm gì mà không hỏi',
+    /kết thúc sớm các PA đó rồi chốt Case/, 'Chốt được kết quả một case chưa ai làm gì mà không hỏi',
   );
   cases.recordIntervention(rt, c.id, {
     kind: 'teaching_adjust', description: 'Luyện bấm giờ từng passage, 20 phút mỗi passage',
@@ -3781,7 +3781,7 @@ check('Case đã đóng mà MT sau trượt lại → MỞ CASE MỚI nối vào
     () => cases.closeCaseOutcome(mgr, c.id, {
       outcome: 'improved', note: 'Kết luận đủ dài cho phép kiểm này',
     }),
-    /kết thúc sớm các PA đó rồi hoàn thành Case/, 'Chốt được kết quả case khi còn phương án treo mà không hỏi',   // RKC-2a
+    /kết thúc sớm các PA đó rồi chốt Case/, 'Chốt được kết quả case khi còn phương án treo mà không hỏi',   // RKC-2a
   );
   /* v3: phương án điền sẵn của case tự tạo phải được XÁC NHẬN thì mới ghi "đã làm" được (Q-V3-3). */
   for (const iv of open) {
@@ -10066,7 +10066,7 @@ await runNhacNhoTests({ check, checkAsync, assert, conn, P, TODAY, addDays, clas
 // ==================================================================== #4 bản rà 11/11: + Case gọn (mức mặc định, tên tự sinh, một ngưỡng chữ)
 const { runPrCaseGonTests } = bocTep('prCaseGon', await import('./prCaseGon.tests.ts'));
 await runPrCaseGonTests({ check, assert, conn, P, classId } as any);
-// ==================================================================== #3 bản rà 11/11: Hoàn thành Case ngay khi kết thúc PA cuối
+// ==================================================================== #3 bản rà 11/11: Chốt Case ngay khi kết thúc PA cuối
 const { runPrHoanThanhCaseTests } = bocTep('prHoanThanhCase', await import('./prHoanThanhCase.tests.ts'));
 await runPrHoanThanhCaseTests({ check, assert, conn, P, classId } as any);
 // ==================================================================== KHONG-LOP-GHI (chủ SP 10/11 B' mục 8: lượt không lớp — đường ghi theo chương trình lộ trình)
@@ -10453,7 +10453,7 @@ await runPrN273fTests({ check, assert, conn, P, TODAY, addDays, classId } as any
 /* PR-63 (đợt dọn N273): người giữ Ý thức khi lớp kết thúc · Báo cáo PH lớp kết thúc · tin khôi phục cùng người tin thu hồi. */
 const { runPrDon63Tests } = bocTep('prDon63', await import('./prDon63.tests.ts'));
 await runPrDon63Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);
-/* PR-64 (đợt dọn N273): Khẩn việc con · Xoá báo · quá hạn gộp · GĐCN · dừng cũ · việc con / theo dõi (chủ SP 17/12) · K5 kết quả PA / Hoàn thành Case. */
+/* PR-64 (đợt dọn N273): Khẩn việc con · Xoá báo · quá hạn gộp · GĐCN · dừng cũ · việc con / theo dõi (chủ SP 17/12) · K5 kết quả PA / Chốt Case. */
 const { runPrDon64Tests } = bocTep('prDon64', await import('./prDon64.tests.ts'));
 await runPrDon64Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);
 /* PR-68 (N278 ①): bước khép theo việc chính vào Đã hoàn thành · việc chính SOS người khác bấm / tự xong · Mô tả việc chính ở Trao đổi với PH lô-lẻ. */
@@ -10758,7 +10758,7 @@ await runPrDot40bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 39a-3 (N493): một hàm dựng tên việc cho danh sách, panel, chuông, thư, Đang theo dõi. */
 const { runPrDot39a3Tests } = bocTep('prDot39a3', await import('./prDot39a3.tests.ts'));
 await runPrDot39a3Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
-/* Đợt 54 (N517): hạn PA theo lịch MT, kết thúc Case qua Head, rút trả lại + 3 ngày, xong sau giờ hạn là trễ. */
+/* Đợt 54 (N517): hạn PA theo lịch MT, chốt Case qua Head, rút trả lại + 3 ngày, xong sau giờ hạn là trễ. */
 const { runPrDot54Tests } = bocTep('prDot54', await import('./prDot54.tests.ts'));
 await runPrDot54Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 39d (N494, N499): người theo dõi hiện đủ ở mọi khung việc, chuông việc con, tự bỏ theo dõi. */

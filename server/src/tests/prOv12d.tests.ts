@@ -111,7 +111,7 @@ export async function runPrOv12dTests(t: YThucTestKit) {
     });
   });
 
-  check('OV12d (8) · chủ SP chọn A: Progress đã Xác nhận Case mà Bổ trợ chưa chạy · PA xong hết chưa Hoàn thành Case → Chờ duyệt, CÙNG nhóm ở Tổng hợp và panel một HV (/hoc-vien-lop/em/:id)', () => {
+  check('OV12d (8) · chủ SP chọn A: Progress đã Xác nhận Case mà Bổ trợ chưa chạy · PA xong hết chưa Chốt Case → Chờ duyệt, CÙNG nhóm ở Tổng hợp và panel một HV (/hoc-vien-lop/em/:id)', () => {
     const dangFt = [...ids(oCua(P.mbManager, 'ft', 'tong', 'dangLam'))][0];
     const thuong = all(`SELECT sc.id FROM sos_cases sc WHERE sc.status != 'done' AND sc.dismiss_reason_code IS NULL AND sc.system_close_reason IS NULL
         AND sc.id IN (${[...ids(oCua(P.mbManager, 'thuong', 'tong', 'case'))].join(',') || 0}) ORDER BY sc.id LIMIT 1`)[0]?.id;

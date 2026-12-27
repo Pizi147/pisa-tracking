@@ -76,7 +76,7 @@ export function datKhanDong(p: Principal, body: { khoa?: unknown; khan?: unknown
 /**
  * L53 (chủ SP 07/12): Khẩn cấp của Case mở NGOÀI Công việc (hồ sơ HV, hồ sơ lớp, Theo dõi) — khoá dòng `/my-work` của VIỆC TIẾP của Case (cùng mẫu khoá
  * `mywork.ts`: cause · ghi_nhan_xet · xnpa · action · minitest · support) + cờ đang bật (cùng hạn lúc bật, như `ganKhan`). MỘT câu đọc. Bật / tắt đi `datKhanDong` (kiểm lại
- * bằng danh sách thật). Việc tiếp không có dòng tương ứng (chờ duyệt, Hoàn thành Case…) → null (không nút).
+ * bằng danh sách thật). Việc tiếp không có dòng tương ứng (chờ duyệt, Chốt Case…) → null (không nút).
  */
 export function khanViecCase(p: Principal, caseId: number, k: string | null | undefined, vt: { loaiHan?: string | null; han?: string | null; paId?: number | null } | null, cn: number | null) {
   if (!vt) return null;

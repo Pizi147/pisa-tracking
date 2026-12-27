@@ -125,7 +125,7 @@ export type CaseV4Input = {
   chonSos?: ChonSos | null;
   /** N355 ③: Case có PA bổ trợ sau Final đang chạy — chưa xác nhận cũng đọc theo PA đó (trạng thái, hạn), không "Chờ xác nhận Case" với hạn cũ; bước Xác nhận Case vẫn còn (`sos.awaitingCause`). */
   boTroFinal?: boolean;
-  /** N331: PA quy chế chờ mà Case còn PA khác đang chạy — bước là "Chọn PA" (khoá trạng thái vẫn `cho-xac-nhan-pa`). */
+  /** N331: PA quy chế chờ mà Case còn PA khác loại đang chạy (cùng loại: "Xác nhận PA", N520, `phaiChonPa`) — bước là "Chọn PA" (khoá trạng thái vẫn `cho-xac-nhan-pa`). */
   coPaChay?: boolean;
 };
 const theoBoTroFinal = (c: CaseV4Input) => !!c.boTroFinal && c.fromSos && !c.hasCause;
@@ -202,7 +202,7 @@ export function viecTiepCuaCase(c: CaseV4Input, pas: PaViecTiep[], homNay: strin
   const ganNhat = [...chay].sort((a, b) => (a.actionDue ?? '9999').localeCompare(b.actionDue ?? '9999'))[0];
   if (ganNhat) return { chu: t('Kết quả PA {tenPaGon}{cu}', { tenPaGon: tenPaGon(ganNhat.ten), cu: cu(ganNhat) }), loaiHan: 'cap-nhat-pa', han: ganNhat.actionDue, paId: ganNhat.id, ...kemKy(ganNhat.ky) };
   if (!pas.length) return { chu: CHU_THEM_PA, loaiHan: 'lap-pa', han: hanLapPa };
-  if (pas.every((p) => p.xong)) return { chu: t('Hoàn thành Case'), loaiHan: null, han: null };
+  if (pas.every((p) => p.xong)) return { chu: t('Chốt Case'), loaiHan: null, han: null };
   return null;   // chỉ còn PA chờ Quản lý duyệt — việc của Quản lý
 }
 
@@ -218,7 +218,7 @@ export function buocCuaDong(r: { buoc?: BuocCase | null; nhom?: string | null })
 }
 /**
  * Bước của một Case từ trạng thái v4 + việc tiếp ĐÃ TÍNH (`viecTiepCuaCase`) — không đọc thêm. Case xong / huỷ / tạm / chờ duyệt không theo dõi → null.
- * Chờ mô tả = Xác nhận / Mô tả Case · Chờ chọn PA = chưa PA, PA chờ xác nhận, chờ duyệt (đổi) PA · Chờ kết quả cuối = lần ghi cuối hoặc mọi PA xong (Hoàn thành Case).
+ * Chờ mô tả = Xác nhận / Mô tả Case · Chờ chọn PA = chưa PA, PA chờ xác nhận, chờ duyệt (đổi) PA · Chờ kết quả cuối = lần ghi cuối hoặc mọi PA xong (Chốt Case).
  */
 export function buocCase(k: TrangThaiCaseV4, v: ViecTiepCase | null): BuocCase | null {
   if (k === 'cho-nguyen-nhan' || k === 'cho-nhan-xet') return 'cho-mo-ta';
@@ -226,7 +226,7 @@ export function buocCase(k: TrangThaiCaseV4, v: ViecTiepCase | null): BuocCase |
   if (k !== 'dang-lam') return null;
   if (!v || v.loaiHan === 'lap-pa' || v.loaiHan === 'xac-minh-sos') return 'cho-chon-pa';   // null ở đây = chỉ còn PA chờ QL duyệt
   if (v.loaiHan === 'cap-nhat-pa') return v.cuoi ? 'cho-ket-qua-cuoi' : 'dang-chay';
-  return 'cho-ket-qua-cuoi';   // Hoàn thành Case: mọi PA đã xong
+  return 'cho-ket-qua-cuoi';   // Chốt Case: mọi PA đã xong
 }
 
 /**

@@ -68,7 +68,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(d.viecTiepCuaCase(chay, [pa({ followupDue: '2026-09-27' })], hom)?.chu === 'Kết quả cuối Tutor', 'lần cuối');
     const g = d.viecTiepCuaCase(chay, [pa({ id: 2, ten: 'A', batBuoc: false, followupDue: null, actionDue: '2026-09-21' }), pa({})], hom);
     assert(g?.chu === 'Kết quả PA A' && g.loaiHan === 'cap-nhat-pa' && g.han === '2026-09-21', JSON.stringify(g));
-    assert(d.viecTiepCuaCase(chay, [pa({ xong: true })], hom)?.chu === 'Hoàn thành Case', 'hoàn thành');
+    assert(d.viecTiepCuaCase(chay, [pa({ xong: true })], hom)?.chu === 'Chốt Case', 'hoàn thành');
     assert(d.viecTiepCuaCase({ ...chay, fromSos: false }, [], hom)?.loaiHan === 'lap-pa', 'Thêm PA');
     assert(d.viecTiepCuaCase({ ...chay, status: 'done' }, [], hom) === null, 'xong → không việc');
     const cu = JSON.stringify([d.viecTiepCuaCase(c, [], hom), xn, g]);
@@ -405,7 +405,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     assertThrows(() => sosAuto.guiKhongTheoDoi(owner, c.id, { reasonCode: 'single_incident' }), /đang chờ Head duyệt/, 'gửi lần hai');
     nhanXet(owner, c.id, { ...XN, primaryCode: d.issuesForTopic('writing2', null)[0].code });
     assertThrows(() => sosAuto.xacNhanPaQuyChe(owner, plansOf(c.id)[0].id, duXacNhan(conn, plansOf(c.id)[0].id, { description: MO_TA })), /chờ Head duyệt/, 'xác nhận PA khi đang chờ thẻ');
-    /* OV-12c: Case MT có nguyên nhân (nhận xét) mà PA chưa chạy → vẫn gửi "Không cần theo dõi" được; PA đã chạy → kết thúc bằng Hoàn thành Case. */
+    /* OV-12c: Case MT có nguyên nhân (nhận xét) mà PA chưa chạy → vẫn gửi "Không cần theo dõi" được; PA đã chạy → kết thúc bằng Chốt Case. */
     const c2 = caseOf(st.id, 'speaking');
     nhanXet(P.admin, c2.id, { ...XN, primaryCode: d.issuesForTopic('speaking', null)[0].code });
     sosAuto.guiKhongTheoDoi(P.admin, c2.id, { reasonCode: 'single_incident' });

@@ -385,7 +385,7 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
     assert(!/const ngCanh = [^\n]*hạn \{ngay\}/.test(f), 'dòng phụ còn chữ hạn');
     assert(/const hanDau = data && !khoi && <HanViecXong\.Provider value=\{dsViet\.length && !con \?[^\n]*<ChipHan loai="viec-van-hanh" han=\{data\.dot\.han\}/.test(f) && /dau=\{\{[^\n]*han: hanDau/.test(f), 'đầu panel dùng ChipHan');
   });
-  check('d38-3 · form trong thẻ (Hoàn thành Case): chân panel đã có Đóng thì form chưa sửa không vẽ Đóng thứ hai', () => {
+  check('d38-3 · form trong thẻ (Chốt Case): chân panel đã có Đóng thì form chưa sửa không vẽ Đóng thứ hai', () => {
     const f = goc('web/src/ui/KhungPanel.tsx');
     assert(/\{huy && \(chan\.huy \|\| chan\.daSua \|\| !kheNgoai\?\.dong\) && nutHuy\(huy, chan\)\}/.test(f), 'nút Đóng của form');
     assert(/const coDong = !!chan && !chan\.v3 && chan\.huy !== null;/.test(f) && /dong: coDong/.test(f), 'khe báo chân đã có Đóng');

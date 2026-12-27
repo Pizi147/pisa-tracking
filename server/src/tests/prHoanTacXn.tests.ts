@@ -485,10 +485,10 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     assert(one('SELECT status FROM case_interventions WHERE id = ?', pa.id).status === 'started', 'đã sửa PA → giữ xác nhận');
   }));
 
-  check('GXN-4 → N151 · web: form Xác nhận PA không còn lối "Ghi kết quả"; chưa tới kỳ → nút Ghi kết quả mờ + "mở từ {ngày}", form chỉ Lưu nháp', () => {
+  check('GXN-4 → N151 · web: form Xác nhận PA không còn lối "Ghi kết quả"; chưa tới kỳ → "Nháp kỳ này" + "mở từ {ngày}" (N521: không vẽ nút mờ), form chỉ Lưu nháp', () => {
     const cp = doc('web/src/modules/cases/CasePanel.tsx');
     assert(!/onGhiKetQua=/.test(cp), 'thẻ PA: form Xác nhận PA còn lối Ghi kết quả');
-    assert(/disabled>\{t\('Ghi kết quả'\)\}<\/button>/.test(cp) && /t\('mở từ \{ngay\}', \{ ngay: ngan\(moGhiKqTu\(iv\.actionDue!, iv\.ky\)\) \}\)/.test(cp), 'thẻ PA: thiếu nút mờ + "mở từ"');
+    assert(cp.includes("{t('Nháp kỳ này')}</button>)}") && /t\('mở từ \{ngay\}', \{ ngay: ngan\(moGhiKqTu\(iv\.actionDue!, iv\.ky\)\) \}\)/.test(cp), 'bước Kết quả: chưa tới kỳ phải là Nháp kỳ này + "mở từ"');
     assert(!/Cập nhật trước hạn'\)/.test(cp), 'còn nút "Cập nhật trước hạn"');
     const gk = doc('web/src/modules/cases/CapNhatTuan.tsx');
     assert(/const nut = chanKy/.test(gk), 'form Ghi kết quả: chưa tới kỳ vẫn Lưu được');

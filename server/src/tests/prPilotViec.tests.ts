@@ -86,7 +86,7 @@ export async function runPrPilotViecTests(t: YThucTestKit) {
     assert(/<ChuDich chu=\{moTaPa\(iv\)\}/.test(cpB), 'nội dung PA (chữ GV) in chuỗi trần');
     /* N259 ② (PTA 17/12, thắng lời 13/11 "không Hoàn tác"): lưu kết quả PA → "✓ Đã lưu · Hoàn tác" (`/followups/:id/hoan-tac`); Sửa / lần ghi cũ không Hoàn tác. */
     assert(/\/followups\/\$\{fMoi\.id\}\/hoan-tac/.test(docSach('web/src/modules/cases/CapNhatTuan.tsx')), 'lưu kết quả PA mất Hoàn tác (N259 ②)');
-    assert(/onSua=\{fSua \? \(\) => \{ setMo\(true\); setForm\(\{ suaKq: fSua\.id \}\)/.test(cpB), 'dải Đã lưu thiếu Sửa');
+    assert(/onSua=\{fSua \? \(\) => setForm\(\{ suaKq: fSua\.id \}\)/.test(cpB), 'dải Đã lưu thiếu Sửa');
   });
 
   check('6b-3 · Công việc: dải việc vừa lưu ở đầu thân việc kế + thẻ Hết việc; Hoàn tác mở lại việc đó', () => {

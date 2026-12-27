@@ -102,19 +102,19 @@ export async function runPrDot53cTests(t: any) {
     return { ...c, pa, truoc, rac };
   };
 
-  for (const hai of [false, true]) check(`53c-a · Khôi phục kết quả cuối có Kết thúc Case${hai ? ', Case còn PA khác' : ''}: chưa ai đổi gì thì Case đóng lại, mọi bảng như trước lúc xoá; xoá rồi khôi phục lần nữa vẫn đúng`, that(() => {
+  for (const hai of [false, true]) check(`53c-a · Khôi phục kết quả cuối có Chốt Case${hai ? ', Case còn PA khác' : ''}: chưa ai đổi gì thì Case đóng lại, mọi bảng như trước lúc xoá; xoá rồi khôi phục lần nữa vẫn đúng`, that(() => {
     const x = caseXong(hai), r = xong(khoiPhucRac(HEAD, x.rac));
     nhuCu(x.truoc, 'khôi phục'); bang(r.caseMo, undefined, 'không nhắc Case mở');
     const lai = xong(voiXacNhan(() => cases.xoaKetQuaPa(HEAD, fCuoi(x.pa)))).thungRacId; bang(ca(x.id).status !== 'done', true, 'xoá lần hai');
     xong(khoiPhucRac(HEAD, lai)); nhuCu(x.truoc, 'khôi phục lần hai');
     xong(cases.moLaiCase(HEAD, x.id)); bang(paTt(x.id), hai ? ['completed', 'started'] : ['completed'], 'sau đó Mở lại Case vẫn trả PA khác');
   }));
-  check('53c-a · đã có người đổi Case sau lúc xoá (thêm PA, bình luận, sửa mô tả, kết thúc Case lần khác): kết quả về, Case giữ như người đó để, máy chủ báo còn mở', that(() => {
+  check('53c-a · đã có người đổi Case sau lúc xoá (thêm PA, bình luận, sửa mô tả, chốt Case lần khác): kết quả về, Case giữ như người đó để, máy chủ báo còn mở', that(() => {
     const DOI: [string, (x: any) => void, boolean][] = [
       ['thêm PA', (x) => { themPa(x.id); }, true],
       ['bình luận', (x) => { chay(`INSERT INTO viec_binh_luan (loai, ref_id, noi_dung, nguoi_id, tao_luc) VALUES ('case', ?, 'Đã gọi PH', ?, '2999-01-01T00:00:00.000Z')`, x.id, GV.userId); }, true],
       ['sửa mô tả', (x) => { xong(cases.suaCase(GV, x.id, { summary: 'HV bỏ sót số và tên riêng ở Section 2.' })); }, true],
-      ['Head kết thúc Case', (x) => { xong(voiXacNhan(() => cases.closeCaseOutcome(HEAD, x.id, { outcome: 'much_better', note: KL }))); }, false],
+      ['Head chốt Case', (x) => { xong(voiXacNhan(() => cases.closeCaseOutcome(HEAD, x.id, { outcome: 'much_better', note: KL }))); }, false],
     ];
     for (const [ten, doi, mo] of DOI) {
       const x = caseXong(true); doi(x);

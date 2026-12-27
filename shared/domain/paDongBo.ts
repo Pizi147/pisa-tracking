@@ -323,7 +323,7 @@ export type FormKetQua = {
   /** Nội dung PA đang chạy · nội dung cho đợt tới. */
   noiDungPa: string; huong: string;
   lyDo: string;
-  /** Kết thúc Case khi "Chưa đủ dữ liệu". */
+  /** Chốt Case khi "Chưa đủ dữ liệu". */
   muc: string;
   moTa: string; luc?: string | null;
   /** `kind` trống = chưa chọn loại. */
@@ -335,7 +335,7 @@ export type FormKetQua = {
 export const luaChonDaGhi = (g: { decision: string | null; cuoi?: { ket: string } | null }): LuaChonKq | null => (g.cuoi ? (g.cuoi.ket === 'ket_thuc' ? 'ket_thuc_case' : 'theo_doi')
   : ({ keep: 'tiep_tuc', adjust: 'tiep_tuc', replace: 'thay', ask_manager: 'xin_ho_tro', end: 'ket_thuc_pa', xin_ket_thuc: 'ket_thuc_pa' } as Record<string, LuaChonKq>)[g.decision ?? ''] ?? null);
 /**
- * Lựa chọn hiện trên form. Lần cuối mở mới thì chọn sẵn Kết thúc Case; mở từ nháp (`tuNhap`) thì chỉ hiện cái người đó đã chọn. Lựa chọn của kỳ thường
+ * Lựa chọn hiện trên form. Lần cuối mở mới thì chọn sẵn Chốt Case; mở từ nháp (`tuNhap`) thì chỉ hiện cái người đó đã chọn. Lựa chọn của kỳ thường
  * không mang sang lần cuối, và ngược lại (nháp lưu trước khi PA thành PA cuối).
  */
 export function luaChonHien(x: { chon: LuaChonKq | ''; coCuoi: boolean; lanCuoi: boolean; tuNhap: boolean }): LuaChonKq | '' | null {
@@ -435,9 +435,9 @@ export function thanGuiKetQua(x: FormKetQua): Record<string, unknown> {
 /** Lựa chọn này có gửi thẻ cho Head không: chữ nút và chữ báo sau khi lưu dùng chung. */
 export const guiHeadDuyet = (x: { luaChon: LuaChonKq | '' | null; kindMoi: string; duyetDuoc: boolean }): boolean =>
   x.luaChon === 'de_xuat' || (x.luaChon === 'ket_thuc_pa' && !x.duyetDuoc) || ((x.luaChon === 'thay' || x.luaChon === 'theo_doi') && isProposalKind(x.kindMoi));
-/** `conPaChay` (Đợt 54): Case còn PA khác đang chạy → người không có quyền duyệt chỉ xin kết thúc Case, Head duyệt. */
+/** `conPaChay` (Đợt 54): Case còn PA khác đang chạy → người không có quyền duyệt chỉ xin chốt Case, Head duyệt. */
 export const nutLuuKetQua = (x: { luaChon: LuaChonKq | '' | null; kindMoi: string; duyetDuoc: boolean; conPaChay?: boolean }): string =>
-  guiHeadDuyet(x) ? t('Lưu, gửi Head duyệt') : x.luaChon === 'ket_thuc_case' ? (x.conPaChay && !x.duyetDuoc ? t('Lưu, xin kết thúc Case') : t('Lưu, kết thúc Case')) : x.luaChon === 'theo_doi' ? t('Lưu và chạy PA mới') : t('Lưu');
+  guiHeadDuyet(x) ? t('Lưu, gửi Head duyệt') : x.luaChon === 'ket_thuc_case' ? (x.conPaChay && !x.duyetDuoc ? t('Lưu, xin chốt Case') : t('Lưu, chốt Case')) : x.luaChon === 'theo_doi' ? t('Lưu và chạy PA mới') : t('Lưu');
 
 // ------------------------------------------------------------------ Nhật ký PA (Sửa PA; dòng PA — "Nhật ký PA (n)")
 
@@ -533,7 +533,7 @@ export function nutDongPa(pa: PaDong, xem: { caseXong: boolean; coTheKetThucPa?:
 }
 
 /**
- * #3 (G2-05): PA `paId` là PA cuối còn chạy của Case, Case chưa xong, người xem hoàn thành được Case (cùng điều kiện nút Hoàn thành Case: `canClose`, không Case tạm).
+ * #3 (G2-05): PA `paId` là PA cuối còn chạy của Case, Case chưa xong, người xem hoàn thành được Case (cùng điều kiện nút Chốt Case: `canClose`, không Case tạm).
  * `hoanThanh.an` (PA quy chế chưa khép) không xét: PA đó chính là PA đang ghi.
  */
 export function paCuoiHoanThanh(data: { status: string; viewer: { canClose?: boolean }; sos?: { tam?: boolean } | null; interventions?: readonly { id: number; status: string }[] | null }, paId: number): boolean {

@@ -33,7 +33,7 @@ import { chuPtMiniTest, tyLeMiniTest } from './miniTestCau.ts';
 /**
  * GHI KẾT QUẢ CỦA MỘT PA — khuôn panel v3 (OV-12e, mockup `mockup-ov12-panel-v3-2026-10-14.html` §5): đầu "Kết quả PA · W1–W2 SEP" (EN-e: tên việc ở Công việc) + chip hạn / em (link) ·
  * lớp · PA; MỘT khối Cần làm, theo khung v75 (Đợt 39b, N494): Tiến triển · Nhận xét (Tutor: số buổi + n dòng Tutor) · Bài đã làm · Số buổi, Người dạy · Mini Test · Quyết định
- * (không chọn sẵn: Tiếp tục mở "Hướng cải thiện"; Điều chỉnh mở Thay PA · Xin hỗ trợ Head · Kết thúc PA; lần cuối: Kết thúc Case · Tiếp tục theo dõi) · Ngày ghi; chân trạng thái lưu. Bỏ ô
+ * (không chọn sẵn: Tiếp tục mở "Hướng cải thiện"; Điều chỉnh mở Thay PA · Xin hỗ trợ Head · Kết thúc PA; lần cuối: Chốt Case · Tiếp tục theo dõi) · Ngày ghi; chân trạng thái lưu. Bỏ ô
  * "Vấn đề còn tồn / Ghi chú" — chữ cũ không xoá: sửa lần ghi cũ gửi lại nguyên giá trị, lịch sử vẫn đọc. Luật giữ nguyên (máy chủ kiểm lại); nút chính
  * luôn bấm được, bấm khi thiếu mới hiện lỗi dưới ô; "Còn thiếu: …" đứng cạnh nút lưu.
  */
@@ -119,20 +119,20 @@ const lienTuan = (x: string) => x.replace(/\b(W\d) ([A-Z]{3})\b/g, '$1\u00a0$2')
 /** Tên lựa chọn ở hộp "Bản nháp mới hơn". */
 const TEN_QD: Record<LuaChonKq, string> = {
   tiep_tuc: dich(PLAN_DECISION_NGAN.keep), dieu_chinh: dich(PLAN_DECISION_NGAN.adjust), thay: dich(PLAN_DECISION_NGAN.replace), de_xuat: t('Đề xuất PA khác…'), xin_ho_tro: dich(PLAN_DECISION_NGAN.ask_manager),
-  ket_thuc_pa: dich(PLAN_DECISION_NGAN.xin_ket_thuc), ket_thuc_case: t('Kết thúc Case'), theo_doi: t('Tiếp tục theo dõi'),
+  ket_thuc_pa: dich(PLAN_DECISION_NGAN.xin_ket_thuc), ket_thuc_case: t('Chốt Case'), theo_doi: t('Tiếp tục theo dõi'),
 };
 const LOP_NHAN = 'text-[14px] font-bold leading-snug text-[color:var(--text)]';
 
 const DA_LUU: Partial<Record<LuaChonKq, string>> = {
   tiep_tuc: t('Đã lưu kết quả, PA vẫn đang chạy'), thay: t('Đã thay PA'), xin_ho_tro: t('Đã gửi Head — PA vẫn chạy'),
-  ket_thuc_pa: t('Đã kết thúc PA'), ket_thuc_case: t('Đã kết thúc Case'), theo_doi: t('Đã lưu, chạy PA mới'),
+  ket_thuc_pa: t('Đã kết thúc PA'), ket_thuc_case: t('Đã chốt Case'), theo_doi: t('Đã lưu, chạy PA mới'),
 };
 export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, ngCanh, diem, kyDaGhi, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, ketThucNgay, caseCuoi, conPaChay, onTaiLai }: {
   /** Đợt 39b: Case của PA (gợi ý ô "Bài, dạng bài"); sửa lần ghi thì lấy ở `sua`. */
   caseId?: number;
-  /** Đợt 39b (N494): PA này là PA cuối còn chạy của Case và người xem kết thúc được Case → lần cuối có Kết thúc Case · Tiếp tục theo dõi. Mô tả hiện có điền sẵn. */
+  /** Đợt 39b (N494): PA này là PA cuối còn chạy của Case và người xem kết thúc được Case → lần cuối có Chốt Case · Tiếp tục theo dõi. Mô tả hiện có điền sẵn. */
   caseCuoi?: { moTa: string; luc: string | null } | null;
-  /** Đợt 54: Case còn PA khác đang chạy → Kết thúc Case là xin Head. */
+  /** Đợt 54: Case còn PA khác đang chạy → Chốt Case là xin Head. */
   conPaChay?: boolean;
   /** N269 ④: "Tải lại" sau 409 kỳ đã có người lưu — nơi gọi mở lại form theo kỳ mới (CasePanel). */
   onTaiLai?: () => void;
@@ -163,7 +163,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   /* NHAP-KQ-PA: nháp máy chủ (Sửa lần ghi cũ không dùng). Chữ đang gõ chưa lưu vẫn nhớ trên trình duyệt (`useNhap`) như cũ. */
   const nhapMc = sua ? null : pa.nhap ?? null;
   const qdMc = nhapMc?.quyetDinh ?? null, khacMc = qdMc?.khac;
-  /* Mở từ nháp thì không tự chọn Kết thúc Case: người đó chưa chọn. */
+  /* Mở từ nháp thì không tự chọn Chốt Case: người đó chưa chọn. */
   const [tuNhap, setTuNhap] = useState(!!nhapMc);
   const [outcome, setOutcome] = useState(g?.outcome ?? nhapMc?.outcome ?? (ketThucNgay && !sua ? 'insufficient' : ''));   // N131 ②: kết thúc sớm → điền sẵn "Chưa đủ dữ liệu" (đổi được)
   /* N03: nháp / chốt ràng vào kỳ LÚC MỞ form (chụp một lần — Case tải lại sau khi phiên khác chốt không được đẩy form cũ sang kỳ mới). Sửa lần ghi cũ không gửi. */
@@ -195,7 +195,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   const busy = gui === 'chot';
   /* Chủ SP 14/10 tối: bỏ ô "Vấn đề còn tồn / Ghi chú" — lần ghi cũ có chữ thì sửa vẫn gửi lại nguyên giá trị (không mất dữ liệu). */
   const remaining = g?.remainingIssue ?? '';
-  /* Đợt 39b (N494): không chọn sẵn Quyết định; riêng lần cuối chọn sẵn Kết thúc Case (tính ở `luaChon`). */
+  /* Đợt 39b (N494): không chọn sẵn Quyết định; riêng lần cuối chọn sẵn Chốt Case (tính ở `luaChon`). */
   const [chon, setChon] = useState<LuaChonKq | ''>((g && luaChonDaGhi(g)) ?? qdMc?.chon ?? '');
   const [chanQd, setChanQd] = useState<string | null>(null);
   const [loiLuu, setLoiLuu] = useState<{ chu: string; thuLai: boolean } | null>(null);
@@ -326,7 +326,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   const trungNhap = !!banNhap && chupNhap({ outcome, note: coBuoi ? '' : progress, ...tutorNhap(), bai: baiGui, noiDung: huongNhap, quyetDinh: qdNhap ?? undefined }) === chupNhap(banNhap);
   /* Form đã bằng bản máy chủ (vừa lưu nháp, Dùng bản mới…) → bỏ nháp trình duyệt của ô Nhận xét (N02: gõ tiếp lúc đang gửi thì không bằng → giữ). */
   useEffect(() => { if (trungNhap) { daLuuO(progress); daLuuBai(bai); } }, [trungNhap]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* Lần cuối của PA cuối còn chạy: Kết thúc Case · Tiếp tục theo dõi. Bổ trợ miễn phí theo Mini Test, GV cũ ghi nốt thì máy tự khép: không hỏi. */
+  /* Lần cuối của PA cuối còn chạy: Chốt Case · Tiếp tục theo dõi. Bổ trợ miễn phí theo Mini Test, GV cũ ghi nốt thì máy tự khép: không hỏi. */
   const coCuoi = lanCuoi && !ketThucVang && pa.kind !== 'bo_tro_mien_phi' && !pa.gvCuCuoi && (sua ? !!g?.cuoi : !!caseCuoi);
   const luaChon = luaChonHien({ chon, coCuoi, lanCuoi, tuNhap });
   /* PA quy chế: Thay PA là đề xuất, Head duyệt; người có quyền duyệt thay được ngay (RKC-2c) và còn cả hai cách. */
@@ -446,7 +446,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
       const fMoi = sua ? null : lanCuoiGhi;
       const hanKe = (ct?.interventions ?? []).find((x: any) => x.id === pa.id)?.actionDue ?? null;
       (diTiep && tiep ? tiep.lam : onSaved)({
-        chu: sua ? t('Đã sửa kết quả') : guiHeadDuyet(huongGui) || (luaChon === 'ket_thuc_case' && !daHt) ? t('Đã lưu, đã gửi Head duyệt') : daHt ? (coCuoi ? DA_LUU.ket_thuc_case! : t('Đã lưu kết quả · đã hoàn thành Case')) : pa.gvCuCuoi ? DA_LUU.ket_thuc_pa!
+        chu: sua ? t('Đã sửa kết quả') : guiHeadDuyet(huongGui) || (luaChon === 'ket_thuc_case' && !daHt) ? t('Đã lưu, đã gửi Head duyệt') : daHt ? (coCuoi ? DA_LUU.ket_thuc_case! : t('Đã lưu kết quả · đã chốt Case')) : pa.gvCuCuoi ? DA_LUU.ket_thuc_pa!
           : (luaChon && DA_LUU[luaChon]) || t('Đã lưu kết quả cuối — PA theo quy chế kết thúc'),
         phu: [dich(outcomeLabelFor(outcome)), hanKe && !lanCuoi ? t('hạn kế {ngay}', { ngay: ngan(hanKe) }) : null].filter(Boolean).join(' · '),
         hoanTac: fMoi ? async () => { await api.post(`/followups/${fMoi.id}/hoan-tac`, {}); lamMoi(true); }
@@ -637,7 +637,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
       <div {...o('quyet-dinh')} tabIndex={-1} className="flex flex-col gap-2 outline-none">
         <span className={`flex items-center gap-1 ${LOP_NHAN}`}><span>{t('Quyết định')}<span aria-hidden className="text-bad"> *</span></span>{viTriI === 'qd' && nutQc}</span>
         <BoLocDoan ariaLabel={t('Quyết định')} value={(moDieuChinh ? 'dieu_chinh' : luaChon) as LuaChonKq} onChange={chonQd}
-          muc={coCuoi ? [{ key: 'ket_thuc_case', nhan: t('Kết thúc Case') }, { key: 'theo_doi', nhan: t('Tiếp tục theo dõi') }]
+          muc={coCuoi ? [{ key: 'ket_thuc_case', nhan: t('Chốt Case') }, { key: 'theo_doi', nhan: t('Tiếp tục theo dõi') }]
             : [{ key: 'tiep_tuc', nhan: dich(PLAN_DECISION_NGAN.keep) }, { key: 'dieu_chinh', nhan: dich(PLAN_DECISION_NGAN.adjust) }]} />
         {loiCua('quyet-dinh') && <span className="block text-xs text-late">{loiCua('quyet-dinh')}</span>}
       </div>

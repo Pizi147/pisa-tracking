@@ -81,7 +81,7 @@ export const EN_HD = {
   'Progress Test lớp thường: Xác nhận Case trong 5 ngày.': 'Normal class Progress Test: Confirm case within 5 days.',
   'Hạn Ghi kết quả PA': 'Record PA result deadline',
   'Kỳ <b>2 tuần</b>; hạn <b>Thứ Ba</b> sau kỳ.': '<b>2-week</b> periods; due <b>Tuesday</b> after the period.',
-  'Kỹ năng đạt ở MT sau → <b>Ghi kết quả cuối</b>, rồi Hoàn thành Case.': 'Skill meets expected at the next MT → <b>Record final result</b>, then <b>Close case</b>.',
+  'Kỹ năng đạt ở MT sau → <b>Ghi kết quả cuối</b>, rồi Chốt Case.': 'Skill meets expected at the next MT → <b>Record final result</b>, then <b>Close case</b>.',
   'Chưa có ngày thi → mốc là MT cuối lộ trình.': 'No exam date yet → the milestone is the last MT of the pathway.',
   'Hạn Xử lý vi phạm': 'Incident handling deadline',
   '<b>5 ngày</b> từ ngày ghi nhận, tính cả ngày đầu.': '<b>5 days</b> from the day it is logged, counting that day.',

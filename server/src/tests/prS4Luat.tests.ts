@@ -1,7 +1,7 @@
 /**
  * PHÉP KIỂM S4-LUAT (chủ SP 20/11, luật N56 — `docs/superpowers/specs/2026-11-19-ra-sau-tutor/s4-giam-buoc.md` mục S4-LUAT):
  *   ② Lý do chuyển lớp tuỳ chọn (đề xuất GVCN, lệnh) · ③ xử lý ĐÚNG BẬC: Mô tả trống → máy ghi "{BẬC} · {vi phạm}"; đề xuất (khác mặc định) trống → 400 ·
- *   ⑤ Hoàn thành Case "Tiến bộ rõ": kết luận trống được, mức khác giữ ≥ 8 · đề xuất 9: web và máy chủ cùng một ngưỡng chữ xử lý vi phạm.
+ *   ⑤ Chốt Case "Tiến bộ rõ": kết luận trống được, mức khác giữ ≥ 8 · đề xuất 9: web và máy chủ cùng một ngưỡng chữ xử lý vi phạm.
  * Mỗi ca ghi dữ liệu cuộn lại (`thu`).
  */
 import fs from 'node:fs';
@@ -80,7 +80,7 @@ export async function runPrS4LuatTests(t: any) {
     else assert(fs.readFileSync('server/src/duyet/loaiYeuCau.ts', 'utf8').includes('${yc.ly_do ? `: “${yc.ly_do}”` : \'\'}'), 'mã loaiYeuCau');
   });
 
-  check('S4-LUAT ⑤ · Hoàn thành Case "Tiến bộ rõ" kết luận trống → xong, mốc ghi "Tiến bộ rõ"; mức khác trống → 400', () => thu(() => {
+  check('S4-LUAT ⑤ · Chốt Case "Tiến bộ rõ" kết luận trống → xong, mốc ghi "Tiến bộ rõ"; mức khác trống → 400', () => thu(() => {
     const sid = emMoi();
     const caseMotPa = () => {
       const c = cases.reportIssue(P.lrTeacher, { studentId: sid, topic: 'listening', primaryCode: d.issuesForTopic('listening')[0].code, title: 'Listening · thử',

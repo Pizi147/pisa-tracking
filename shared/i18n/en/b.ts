@@ -1744,6 +1744,7 @@ const EN_B_MAY = {
   'Điểm nguồn đã bị huỷ': 'The source score was cancelled',
   'Điểm nguồn đã được sửa thành {x}': 'The source score was changed to {x}',
   '{x}Giáo viên ghi nhận vấn đề{x2}': '{x}Teacher noted an issue{x2}',
+  '{x}Chốt Case: {x2}': '{x}Case closed: {x2}',
   '{x}Hoàn thành Case: {x2}': '{x}Case closed: {x2}',
   '{x}Hỗ trợ: {x2}': '{x}Support: {x2}',
   'Đã có bàn giao · {full_name} · {nguon_code} → {dich}': 'Handover ready · {full_name} · {nguon_code} → {dich}',

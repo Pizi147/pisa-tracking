@@ -154,7 +154,7 @@ export const HD_GV: HuongDan = {
       han: 'Mỗi kỳ {han:ghi_kq_pa}; quá hạn vẫn ghi được.',
       sai: 'Lưu là chốt; dòng đã lưu bấm <b>Sửa</b>.',
       khongDuoc: ['Cần Head giúp: <b>Xin hỗ trợ từ Head</b>, PA vẫn chạy.'],
-      sau: 'Kết quả cuối: <b>Kết thúc Case</b> hoặc <b>Tiếp tục theo dõi</b>.',
+      sau: 'Kết quả cuối: <b>Chốt Case</b> hoặc <b>Tiếp tục theo dõi</b>.',
       tuKhac: ['kết quả', 'tiến triển', 'nháp', 'feedback', 'tutor', 'result', 'draft'],
     },
     {
@@ -167,8 +167,8 @@ export const HD_GV: HuongDan = {
     {
       id: 'case-hoan-thanh', ten: 'Hoàn thành, xoá Case', nhom: 'case',
       loiChinh: { man: 'p-case', chu: 'Trong Case' },
-      buoc: ['Bấm <b>Hoàn thành Case</b>, ghi <b>Vì sao kết luận vậy</b>.', 'Tạo nhầm: <b>Xoá Case</b> ở cuối Case, có <b>Hoàn tác</b>.', 'Case do máy tạo hoặc có PA theo quy chế: nút là <b>Đề nghị Head xoá Case</b>, Head duyệt mới xoá; đề nghị nhầm thì rút ở <b>Yêu cầu của tôi</b> khi Head chưa trả lời.'],
-      tuKhac: ['đóng Case', 'kết thúc Case', 'close Case', 'delete'],
+      buoc: ['Bấm <b>Chốt Case</b>, ghi <b>Vì sao kết luận vậy</b>.', 'Tạo nhầm: <b>Xoá Case</b> ở cuối Case, có <b>Hoàn tác</b>.', 'Case do máy tạo hoặc có PA theo quy chế: nút là <b>Đề nghị Head xoá Case</b>, Head duyệt mới xoá; đề nghị nhầm thì rút ở <b>Yêu cầu của tôi</b> khi Head chưa trả lời.'],
+      tuKhac: ['đóng Case', 'kết thúc Case', 'hoàn thành Case', 'close Case', 'delete'],
     },
     {
       id: 'doi-chu-case', ten: 'Đổi người phụ trách Case', nhom: 'case', chiGvcn: true,
@@ -647,7 +647,7 @@ export const HD_GV: HuongDan = {
       khongLam: [{ ten: 'Duyệt đổi PA', cua: 'việc của Head' }],
       muc: [
         { id: 'pk-ghi', viec: 'ket-qua-pa', ten: 'Ghi kết quả PA',
-          buoc: ['Ghi <b>Tiến triển</b>, <b>Nhận xét</b>; chọn <b>Quyết định</b> (Tiếp tục hoặc Điều chỉnh; lần cuối: Kết thúc Case hoặc Tiếp tục theo dõi).', '<b>Lưu nháp</b>: ghi tạm sau từng buổi, chưa chốt, không đổi hạn.', 'Lưu nhầm: <b>Hoàn tác</b> ngay; đổi sau: <b>Sửa kết quả</b> ở thẻ PA, cũng hoàn tác được.'] },
+          buoc: ['Ghi <b>Tiến triển</b>, <b>Nhận xét</b>; chọn <b>Quyết định</b> (Tiếp tục hoặc Điều chỉnh; lần cuối: Chốt Case hoặc Tiếp tục theo dõi).', '<b>Lưu nháp</b>: ghi tạm sau từng buổi, chưa chốt, không đổi hạn.', 'Lưu nhầm: <b>Hoàn tác</b> ngay; đổi sau: <b>Sửa kết quả</b> ở thẻ PA, cũng hoàn tác được.'] },
       ],
     },
     {
@@ -746,7 +746,7 @@ export const HD_GV: HuongDan = {
   luat: [
     { id: 'han-cham', ten: 'Hạn chấm Mock Test', buoc: ['Bài của tuần Test: chấm xong trước hết {han:cham_test}.', 'MT0: hết {han:cham_test}.', 'Final của lớp có HV lên FT: hết {han:cham_final_len_ft}.', 'Chấm Speaking chung không tính quá hạn.'] },
     { id: 'han-xac-nhan', ten: 'Hạn Xác nhận PA', buoc: ['{han:xac_nhan_case} từ ngày chốt lượt, tính cả ngày đầu.', 'SOS 3 / Gấp: {han:xac_nhan_case.ngayGap}.', 'Progress Test lớp thường: Xác nhận Case trong {han:xac_nhan_case}.'] },
-    { id: 'han-ket-qua', ten: 'Hạn Ghi kết quả PA', buoc: ['Kỳ {han:ghi_kq_pa} (PA 1 buổi: sau 1 tuần); hạn <b>{han:ghi_kq_pa.thu}</b> sau kỳ. Lưu nháp không đổi hạn.', 'Kỹ năng đạt ở MT sau → <b>Kết quả cuối</b>, rồi Hoàn thành Case.', 'Chưa có ngày thi → mốc là MT cuối lộ trình.'],
+    { id: 'han-ket-qua', ten: 'Hạn Ghi kết quả PA', buoc: ['Kỳ {han:ghi_kq_pa} (PA 1 buổi: sau 1 tuần); hạn <b>{han:ghi_kq_pa.thu}</b> sau kỳ. Lưu nháp không đổi hạn.', 'Kỹ năng đạt ở MT sau → <b>Kết quả cuối</b>, rồi Chốt Case.', 'Chưa có ngày thi → mốc là MT cuối lộ trình.'],
       chi: { hd: ['cv-dong', 'cd-dong'], duong: '/cong-viec', chu: 'Mỗi việc có chip hạn ở cuối dòng.' } },
     { id: 'han-vi-pham', ten: 'Hạn Xử lý vi phạm', buoc: ['HV có từ 3 vi phạm trong tuần này + tuần trước → GVCN xử lý trong {han:xu_ly_vi_pham}, tính cả ngày ghi.', 'Bậc cần Head thì Head duyệt; lưu xử lý → TVV báo phụ huynh trong {han:bao_ph_vi_pham}.'] },
     { id: 'han-ql', ten: 'Head trả lời đề xuất', buoc: ['Head trả lời Đề xuất PA / Xin hỗ trợ trong <b>hạn duyệt</b> (mặc định {han:ql_duyet_pa}, Quản trị đổi được), tính cả ngày gửi.'] },

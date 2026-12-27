@@ -74,7 +74,7 @@ export function ghiDoiPa(p: Principal, gocId: number, v: VaoDoiPa, followupId: n
 /** `POST /interventions/:id/de-xuat-doi-pa` — kiểm cả trước khi mở giao dịch (lỗi nhập không xin khoá ghi). */
 export function deXuatDoiPa(p: Principal, gocId: number, v: VaoDoiPa) {
   /* Rà chặn cứng ⑦: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch (thay câu chặn "Case đã đóng"). */
-  return moLaiRoiLam(p, caseCuaPa(gocId), 'Case đã hoàn thành — mở lại Case rồi đề xuất đổi PA?', () => {
+  return moLaiRoiLam(p, caseCuaPa(gocId), 'Case đã chốt — mở lại Case rồi đề xuất đổi PA?', () => {
     kiemDoiPa(p, db().prepare('SELECT * FROM case_interventions WHERE id = ?').get(gocId), v);
     ghiDoiPa(p, gocId, v);
     return caseDetail(p, (db().prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(gocId) as any).case_id);

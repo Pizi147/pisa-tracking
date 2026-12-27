@@ -259,7 +259,7 @@ function datHanPaTuNgay(ds: readonly any[], ngay: string): void {
 export function giuPaGv(p: Principal, qId: number, input: { lyDo?: unknown; nhanXet?: unknown } = {}, o: { chiGhi?: boolean } = {}) {
   if (o.chiGhi) return giuPaGvGoc(p, qId, input, o);
   /* Rà chặn cứng ⑦: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch (thay câu chặn "Case đã đóng"). */
-  return moLaiRoiLam(p, caseCuaPa(qId), 'Case đã hoàn thành — mở lại Case rồi chọn PA?', () => giuPaGvGoc(p, qId, input, o));
+  return moLaiRoiLam(p, caseCuaPa(qId), 'Case đã chốt — mở lại Case rồi chọn PA?', () => giuPaGvGoc(p, qId, input, o));
 }
 /** Nhận xét kỳ này lúc chọn PA ở SOS mới: chữ, trống được. */
 function docNhanXetKy(v: unknown): string | null {
@@ -846,7 +846,7 @@ function xacNhanPaGop(p: Principal, interventionId: number, input: VaoXacNhanPa,
   if (input.chon === 'giu') return giuPaGv(p, interventionId, input, o);
   /* Rà chặn cứng ⑦: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch. Ghi kết quả (`chiGhi`) giữ câu chặn như cũ. */
   if (o.chiGhi) return xacNhanPaQuyCheGoc(p, interventionId, input, o);
-  return moLaiRoiLam(p, caseCuaPa(interventionId), 'Case đã hoàn thành — mở lại Case rồi xác nhận PA?', () => xacNhanPaQuyCheGoc(p, interventionId, input, o));
+  return moLaiRoiLam(p, caseCuaPa(interventionId), 'Case đã chốt — mở lại Case rồi xác nhận PA?', () => xacNhanPaQuyCheGoc(p, interventionId, input, o));
 }
 const docPaXacNhan = (id: number) => db().prepare(`SELECT iv.*, sc.status AS case_status, sc.cycle_id AS case_cycle_id FROM case_interventions iv
       JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = ?`).get(id) as any;
@@ -1097,7 +1097,7 @@ export function hoanTacXacNhanCase(p: Principal, caseId: number) {
  * kèm lý do chọn nhanh. Case CHƯA đóng: hàng Case "Chờ Quản lý duyệt · không theo dõi", việc Xác nhận nguyên nhân rời Việc của GVBM và không
  * sinh Báo QL (`awaitingCauseCaseIds` loại thẻ đang chờ). Duyệt → `apDungKhongTheoDoi`; Từ chối → `tuChoiKhongTheoDoi` (hạn mới theo `hanXacNhan`).
  *
- * OV-12c: mở khi Case còn chờ (Xác nhận Case lớp thường · Xác nhận PA của Case MT có nguyên nhân sẵn) — đã có PA chạy / kết quả thì kết thúc bằng Hoàn thành Case.
+ * OV-12c: mở khi Case còn chờ (Xác nhận Case lớp thường · Xác nhận PA của Case MT có nguyên nhân sẵn) — đã có PA chạy / kết quả thì kết thúc bằng Chốt Case.
  * QL kiêm GVBM tự gửi thì tự duyệt được như mọi thẻ (Q-D, Câu hỏi 2 = A: thẻ ghi "tự duyệt", báo Quản trị).
  */
 export function guiKhongTheoDoi(p: Principal, caseId: number, input: { reasonCode?: string | null; reasonText?: string | null }) {

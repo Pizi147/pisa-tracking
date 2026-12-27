@@ -23,7 +23,7 @@ export const EN_QUY_CHE_CASE = {
   'Viết khác: tối thiểu {n} ký tự · thay nhận xét người chấm': 'Write your own: at least {n} characters · replaces the marker comment',
   'Nhận xét của {ten} thành mô tả Case': "{ten}'s comment becomes the Case description",
   'Nhận xét người chấm thành mô tả Case': "The marker's comment becomes the Case description",
-  'Còn {n} PA đang chạy: PA dừng khi bạn hoàn thành Case': '{n} plan(s) still running: they stop when you complete the Case',
+  'Còn {n} PA đang chạy: PA dừng khi bạn chốt Case': '{n} plan(s) still running: they stop when you complete the Case',
   'Kết luận tối thiểu {n} ký tự · mở lại được': 'Conclusion at least {n} characters · can be reopened',
   'Mô tả ít nhất {a} ký tự · hạn thêm PA: {hang:cn_4}': 'Description at least {a} characters · add a plan by: {hang:cn_4}',
   'Kết quả xem ở Yêu cầu của tôi.': 'See the result in My requests.',

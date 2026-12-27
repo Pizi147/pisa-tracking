@@ -20,7 +20,7 @@ const TT: Record<Tt, { chu: () => string; dau: 'cho' | 'dang' | 'xong' }> = {
   cho_pa: { chu: () => t('Chờ PA'), dau: 'cho' },   // Đợt 6 (N317 ①): có nguyên nhân / mô tả, chưa có PA
   cho_xac_nhan: { chu: () => t('Chờ xác nhận PA'), dau: 'cho' },
   cho_chon: { chu: () => t('Chờ chọn PA'), dau: 'cho' },   // N331: MT mới còn SOS, PA cũ còn chạy
-  xac_nhan: { chu: () => t('Xác nhận PA'), dau: 'cho' },   // Đợt 42a: `cho_chon` mà PA chờ cùng loại PA đang chạy — chỉ là chữ hiện, máy chủ không có trạng thái này
+  xac_nhan: { chu: () => t('Chờ xác nhận PA'), dau: 'cho' },   // Đợt 42a: `cho_chon` mà PA chờ cùng loại PA đang chạy — chỉ là chữ hiện, máy chủ không có trạng thái này
   dang: { chu: () => t('Đang chạy'), dau: 'dang' },
   cho_ket: { chu: () => t('Chờ kết quả cuối'), dau: 'cho' },   // Đợt 42a: mọi PA xong, Case còn mở
   xong: { chu: () => t('Xong'), dau: 'xong' },

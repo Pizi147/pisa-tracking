@@ -205,7 +205,7 @@ function viecCuaCase(rows: any[], p: Principal | undefined): Map<number, { viec:
     const buoc = c ? buocCase(c.trangThai.k, v) : null;
     const loai: ViecDong['loai'] | null = !v ? null : v.chu === 'Xác nhận Case' ? 'xac-nhan' : v.chu === 'Mô tả Case' ? 'ghi-nhan-xet'
       : /^(Xác nhận|Chọn) PA/.test(v.chu) ? 'xac-nhan-pa' : v.loaiHan === 'cap-nhat-pa' ? 'ghi-ket-qua' : v.chu === CHU_THEM_PA ? 'them-pa'
-        : v.chu === 'Hoàn thành Case' ? 'hoan-thanh' : null;
+        : v.chu === 'Chốt Case' ? 'hoan-thanh' : null;
     if (!v || !loai) { out.set(r.id, { viec: null, tinhTrang: v?.chu ?? c?.trangThai.chu ?? null, buoc }); continue; }
     const sua = !!p && can(p, PERMISSIONS.SOS_EDIT, ctxCase(r));
     const pa = v.paId ? r.pas?.get(v.paId) : null;

@@ -4,7 +4,7 @@
  *  R3  Nhập KQ thi thật ghi sổ nghĩa vụ ngay (N46: MT chưa làm thôi là việc) — không chờ đối chiếu đêm
  *  R5a Case S chấm chéo: ô gõ là nháp — "xác nhận" chỉ khi bấm (không tự lưu 1 s gửi nửa câu)
  *  R5b Rút tình hình học tập: đọc + kiểm "đã có kết quả" trong cùng giao dịch ghi
- *  R5c Hoàn thành Case có Hoàn tác ngắn: chỉ người vừa đóng, trong cửa sổ ngắn; Mở lại Case vẫn như cũ
+ *  R5c Chốt Case có Hoàn tác ngắn: chỉ người vừa đóng, trong cửa sổ ngắn; Mở lại Case vẫn như cũ
  *  R5d Thẻ chờ duyệt của em đã đổi chi nhánh: QL chi nhánh HIỆN TẠI của em duyệt + thấy trong hộp chi nhánh mình (trước: QL cả hai bên 403)
  *  R6  Chữ ≤ 500 ký tự (#2167) xuống dòng, không tràn / cắt "…": body ngắt từ dài; ghi chú lịch thi đủ chữ + ô sửa nhiều dòng; ghi chú phối hợp TVV mở đủ
  *  R7b Rút đề xuất Ý thức: hộp xác nhận nêu đúng đối tượng mất (lần xử lý ngày … + n tệp), nút Rút nguy hiểm / Huỷ — thẻ Chờ duyệt và panel xử lý
@@ -142,7 +142,7 @@ export async function runPrRa2511SuaTests(t: any) {
     assert(/\{\s*\/\*[\s\S]*?\*\/\s*return tx\(\(\) => \{\s*const r = load\(id\);[\s\S]*coKetQua\(r\)/.test(f), 'load + coKetQua phải nằm trong tx');
   });
 
-  check('R5c · Hoàn thành Case → Hoàn tác: người vừa đóng (≤ cửa sổ) mở lại được; người khác / quá cửa sổ → 409; Mở lại thường giữ nguyên', () => thu(() => {
+  check('R5c · Chốt Case → Hoàn tác: người vừa đóng (≤ cửa sổ) mở lại được; người khác / quá cửa sổ → 409; Mở lại thường giữ nguyên', () => thu(() => {
     const ten = `RA2511 HV ${Date.now()}`;
     await_.intake.commitIntake(P.admin, { classId: t.classId('MB FT 101'), rows: [{ fullName: ten, target: 6.5, email: await_.emailThu(), dob: '2010-01-01' }], idempotencyKey: `ra2511-${Date.now()}` });
     const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id;
@@ -159,7 +159,7 @@ export async function runPrRa2511SuaTests(t: any) {
     assert(ma(() => await_.cases.moLaiCase(P.mbManager, r.id, { hoanTac: true })) === 409 && tt() === 'done', 'quá cửa sổ → 409');
     assert(ma(() => await_.cases.moLaiCase(P.admin, r.id)) === 200 && tt() !== 'done', 'Mở lại Case (không Hoàn tác) như cũ');
     const web = doc('web/src/modules/cases/ThaoTacCase.tsx');
-    assert(/onSaved\(\{ chu: t\('Đã hoàn thành Case'\), hoanTac:/.test(web) && /mo-lai`, \{ hoanTac: true \}/.test(web), 'Hoàn thành Case có "✓ Đã hoàn thành Case · Hoàn tác" (PR-64 K5: tại Kết luận, không toast) gọi mo-lai hoanTac');
+    assert(/onSaved\(\{ chu: t\('Đã chốt Case'\), hoanTac:/.test(web) && /mo-lai`, \{ hoanTac: true \}/.test(web), 'Chốt Case có "✓ Đã chốt Case · Hoàn tác" (PR-64 K5: tại Kết luận, không toast) gọi mo-lai hoanTac');
   }));
 
   check('R5d · Thẻ chờ duyệt, HV chuyển MB → CP: QL CP duyệt được + thấy ở hộp CP; QL MB thôi (trước: cả hai 403)', () => thu(() => {

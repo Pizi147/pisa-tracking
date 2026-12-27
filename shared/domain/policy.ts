@@ -5,7 +5,7 @@
  * không có `if` rải rác. Không hiển thị mã C trên giao diện người dùng (LUAT_CHO_CHOT.md §4).
  *
  * TRẠNG THÁI (cập nhật PR-Rc1, 23/09/2026):
- *   · NỐI DÂY, mã đọc hằng số:  C02 (quyền máy chủ; RB-6 áp thêm cho "hoàn thành Case") · C10 (chốt ngay)
+ *   · NỐI DÂY, mã đọc hằng số:  C02 (quyền máy chủ; RB-6 áp thêm cho "chốt Case") · C10 (chốt ngay)
  *     · C08 (lớp thường ghi "-" thì môn đó tự dời sang tuần sau — PR-Rc1, R14).
  *   · ĐÃ CHỐT, khớp hành vi đang chạy: C01 (21/09 — hai mốc riêng) · C06 · C07 · C09.
  *   · HẾT HIỆU LỰC: C03 · C04 (21/09 — bỏ mô hình Case Ý thức) · C05 (21/09 tối — thay bằng Phối hợp SOS, rulebook v3).

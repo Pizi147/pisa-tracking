@@ -18,7 +18,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import type { DaLuuPanel } from '../../ui/KhuonViec.tsx';
 
 /**
- * BA THAO TÁC CỦA NGĂN CASE (PR-UX3, N-4): Thêm PA · Hoàn thành Case · Trả lời đề xuất — trước đây là hộp thoại giữa màn đè lên
+ * BA THAO TÁC CỦA NGĂN CASE (PR-UX3, N-4): Thêm PA · Chốt Case · Trả lời đề xuất — trước đây là hộp thoại giữa màn đè lên
  * ngăn Case. Nay mỗi cái là một `KhungPanel` (`NganCase` thay nội dung, có dòng "← Case Listening"); cùng API, cùng luật.
  *
  * Chữ ký chung: `{ …dữ liệu, hocVien, lop, quayLai, onClose, onSaved }`. Lỗi chỉ hiện SAU khi bấm nút chính (`Còn thiếu: …`).
@@ -165,7 +165,7 @@ export function ThemPaPanel({ caseId, studentId, coPaBatBuoc, giaoCho, hocVien, 
   );
 }
 
-// ==================================================================== Hoàn thành Case
+// ==================================================================== Chốt Case
 
 /**
  * HOÀN THÀNH CASE — MỘT NÚT, MỘT PANEL (mục 9.3). Sau cả đợt, em tiến bộ đến đâu (bốn mức, bấm một cái) · kết luận (BẮT BUỘC —
@@ -173,7 +173,7 @@ export function ThemPaPanel({ caseId, studentId, coPaBatBuoc, giaoCho, hocVien, 
  */
 export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paGanNhat, ketLuanSan, soPaChay = 0, choHead = 0, hocVien, lop, quayLai, onClose, onSaved }: ChungPanel & {
   caseId: number; category: string | null; categoryLabel: string | null; ratio: boolean;
-  /** GD-4b Q31: số PA còn chạy (chờ / đang theo dõi) — dừng khi hoàn thành Case. */
+  /** GD-4b Q31: số PA còn chạy (chờ / đang theo dõi) — dừng khi chốt Case. */
   soPaChay?: number;
   /** Đợt 54: số PA đang chạy mà người xem không có quyền duyệt → gửi Head thay vì hoàn thành ngay. */
   choHead?: number;
@@ -224,20 +224,20 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
         return;
       }
       /* Rà 25/11 (5c): Hoàn tác ngắn — máy chủ chỉ nhận người vừa hoàn thành, trong cửa sổ ngắn (`moLaiCase` `hoanTac`); trả cả PA đã dừng cùng lần.
-         PR-64 (K5): "✓ Đã hoàn thành Case · Hoàn tác" tại khối Kết luận (nơi gọi vẽ), không toast. */
-      onSaved({ chu: t('Đã hoàn thành Case'), hoanTac: async () => { await api.post(`/cases/${caseId}/mo-lai`, { hoanTac: true }); lamMoi(); } });
+         PR-64 (K5): "✓ Đã chốt Case · Hoàn tác" tại khối Kết luận (nơi gọi vẽ), không toast. */
+      onSaved({ chu: t('Đã chốt Case'), hoanTac: async () => { await api.post(`/cases/${caseId}/mo-lai`, { hoanTac: true }); lamMoi(); } });
     } catch (e: any) {
       toast.push('error', e?.message ?? t('Không lưu được'));
     } finally { setBusy(false); }
   };
 
   return (
-    <KhungPanel tieuDe={t('Hoàn thành Case')} hocVien={hocVien} lop={lop} quayLai={quayLai} onDong={onClose}
+    <KhungPanel tieuDe={t('Chốt Case')} hocVien={hocVien} lop={lop} quayLai={quayLai} onDong={onClose}
       quyChe={quyCheHoanThanhCase(soPaChay, CHU_TOI_THIEU_CASE, choHead)}
       chan={{
         daSua: !!note.trim() || Object.keys(metrics).length > 0,   // "← …" hỏi trước khi bỏ chữ đang gõ (rà #395)
         conThieu: lf.conThieu(loi),
-        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={luu}>{t('Hoàn thành Case')}</button>,
+        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={luu}>{t('Chốt Case')}</button>,
       }}>
       <Khoi tieuDe={t('Kết quả cuối')}
         luat={t('Đóng nhầm thì Head hoặc người đóng mở lại được. MT sau vẫn chưa đạt thì có Case mới nối Case này.')}>
@@ -257,7 +257,7 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
           <textarea className="field w-full" title={t('Phương án đã áp dụng cho HV, kết quả ra sao, vì sao dừng ở đây')} {...lf.o(loi, 'vi-sao')} rows={3} value={note} onChange={(e) => setNote(e.target.value)}
             placeholder={t('Ví dụ: MT3 Listening lên 6.0')} />
         </Truong>
-        <Truong nhan={t('Ngày hoàn thành')}><ONgay kieu="ngay" value={closedOn} onChange={setClosedOn} toiDa={homNay} /></Truong>
+        <Truong nhan={t('Ngày chốt')}><ONgay kieu="ngay" value={closedOn} onChange={setClosedOn} toiDa={homNay} /></Truong>
       </Khoi>
       {components.length > 0 && (
         <Khoi tieuDe={t('Điểm chi tiết · không bắt buộc')}>

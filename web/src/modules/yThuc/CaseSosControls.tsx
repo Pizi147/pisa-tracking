@@ -439,19 +439,17 @@ function chuChayTiep(cp: DlChonPa, loai: string): string {
   const mt = /MT\d+/.exec(cp.paChay.find((x) => x.loai === loai)?.mocMoi ?? '')?.[0];
   return mt ? t('Xác nhận, chạy tiếp tới {mt}', { mt }) : t('Xác nhận, chạy tiếp');
 }
-/** Đợt 42a (khung v75 màn 3): "SOS mới" — điểm lượt này, PA đang chạy kèm nội dung, quy chế của mức SOS mới. */
+/** Đợt 42a (khung v75 màn 3): điểm lượt vừa có (N520: không gọi "SOS mới"), PA đang chạy kèm nội dung, quy chế của mức SOS mới. */
 function SosMoi({ cp, loai, kn, tuan, children }: { cp: DlChonPa; loai: string; kn: string; tuan: string | null; children: ReactNode }) {
   const { homNay } = useNgayNghiepVu();
   const cung = cp.paChay.find((x) => x.loai === loai);
   return (
     <div className="flex flex-col gap-3">
       <div className="ky-dau m-0">
-        <b className="text-[16px]">{[t('SOS mới'), cp.mtMoi != null && `MT${cp.mtMoi}`, tuan && tuanLich(tuan, homNay)].filter(Boolean).join(' · ')}</b>
+        <b>{[cp.mtMoi != null && `MT${cp.mtMoi}`, tuan && tuanLich(tuan, homNay)].filter(Boolean).join(' · ')}</b>
         {cp.diemMoi != null && <span className="text-dim tabular-nums">{dich(kn)} <b className="font-semibold text-kq-duoi">✗ {fmtBand(cp.diemMoi)}</b>{cp.kyVong != null && <> {t('kỳ vọng {kv}', { kv: fmtBand(cp.kyVong) })}</>}</span>}
       </div>
-      <BangMau hang={[[t('PA đang chạy'), cp.paChay.map((x) => tenPa(x.loai, x.ten)).join(', ')],
-        ...(cung?.ten ? tachMau(dichDu(cung.ten), MAU_NOI_DUNG_PA).map(([n, chu]) => [n ? dich(n) : t('Nội dung'), <ChuNhe chu={chu} />] as const) : []),
-        [cp.sosMoi ? t('Quy chế SOS {n}', { n: cp.sosMoi }) : t('Quy chế'), [tenPa(loai), dich(cp.quyChe)].join(' · ')]]} />
+      <p className="m-0 text-dim">{cp.sosMoi ? t('Quy chế SOS {n}', { n: cp.sosMoi }) : t('Quy chế')}: {t('chạy tiếp {den}', { den: dich(cp.quyChe) })}</p>
       {children}
     </div>
   );

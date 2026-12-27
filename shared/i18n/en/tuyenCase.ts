@@ -18,7 +18,7 @@ export const EN_TUYEN_CASE = {
   'Hoàn tác xếp bù': 'Undo make-up',
   'GV cũ chỉ ghi nốt kết quả lần cuối — không xếp bù được.': 'The previous teacher may only record the final result — no make-up.',
   'PA này không có lần xếp bù nào để hoàn tác.': 'This plan has no make-up to undo.',
-  'Case đã hoàn thành — mở lại Case trước khi xếp bù.': 'The case is completed — reopen it before scheduling a make-up.',
+  'Case đã chốt — mở lại Case trước khi xếp bù.': 'The case is completed — reopen it before scheduling a make-up.',
   'Không làm Mini Test: {lyDo} — Case để mở, Head xử lý từng trường hợp.': 'No mini test: {lyDo} — the case stays open; a Head handles each one.',
   'Không làm Mini Test: {lyDo} — Head xử lý từng trường hợp': 'No mini test: {lyDo} — a Head handles each one',
   /* L50 · N151 (chủ SP 07/12): ghi Kết quả PA chỉ khi Case đủ, PA đã xác nhận, tới kỳ. */

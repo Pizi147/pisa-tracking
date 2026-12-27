@@ -142,7 +142,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
             (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1 AND iv.kind != 'bo_tro' ORDER BY iv.confirmed_at DESC, iv.id DESC LIMIT 1) AS xnpa_pa,   -- XM-2: mở đúng PA
             (SELECT MIN(iv.created_at) FROM case_interventions iv WHERE iv.case_id = sc.id) AS pa_dau,
             EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1) AS co_qc,
-            EXISTS (SELECT 1 FROM sos_case_history h WHERE h.case_id = sc.id AND h.field = 'chon_pa') AS chon_pa,   -- N331: tên việc như lúc còn mở
+            EXISTS (SELECT 1 FROM sos_case_history h WHERE h.case_id = sc.id AND h.field = 'chon_pa' AND (h.new_value NOT LIKE 'Giữ %' OR h.new_value LIKE '%Head duyệt%' OR h.new_value LIKE '%chốt theo GV%')) AS chon_pa,   -- N331: tên việc như lúc còn mở
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             a.attempt_no AS lan, a.kind AS loai_bai, a.class_id AS lop_bai, sc.topic, ${tuanKnSql('a.id', 'sc.topic', '(SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id)')} AS tuan_thi
        FROM sos_cases sc JOIN students s ON s.id = sc.student_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id

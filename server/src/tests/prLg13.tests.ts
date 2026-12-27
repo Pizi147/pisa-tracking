@@ -146,7 +146,7 @@ export async function runPrLg13Tests(t: any) {
     assert(d.buocCase('dang-lam', null) === 'cho-chon-pa', 'PA chờ QL duyệt');
     assert(d.buocCase('dang-lam', v({ loaiHan: 'cap-nhat-pa' })) === 'dang-chay', 'đang chạy');
     assert(d.buocCase('dang-lam', v({ loaiHan: 'cap-nhat-pa', cuoi: true })) === 'cho-ket-qua-cuoi', 'kết quả cuối');
-    assert(d.buocCase('dang-lam', v({ chu: 'Hoàn thành Case' })) === 'cho-ket-qua-cuoi', 'hoàn thành');
+    assert(d.buocCase('dang-lam', v({ chu: 'Chốt Case' })) === 'cho-ket-qua-cuoi', 'hoàn thành');
     assert(d.buocCase('xong', null) === null && d.buocCase('tam', null) === null, 'xong / tạm');
   });
   check('LG-13c · dòng Case (rowsFor) có `buoc`; Case đang mở trong demo có ≥ 2 bước khác nhau', () => {

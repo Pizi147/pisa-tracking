@@ -1178,7 +1178,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         coTheDeXuatSua: !can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) && !can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }) && laGvLopDangHoc(p, studentId),
         canPlanWeek: can(p, PERMISSIONS.PLAN_WEEK, { studentId }),
         canReport: can(p, PERMISSIONS.SOS_REPORT, { classId: lopDangHoc, studentId }),
-        /* RB-6 (PR-S1): quyền hoàn thành Case tính theo MÔN của từng Case — xem `canClose` trên từng thẻ Case, không có cờ chung ở đây. */
+        /* RB-6 (PR-S1): quyền chốt Case tính theo MÔN của từng Case — xem `canClose` trên từng thẻ Case, không có cờ chung ở đây. */
         /* Ý thức & Phối hợp (PR-K): ghi vi phạm — mọi GV dạy lớp em đang học (V01, C02 không áp cho Ý thức); xử lý — GVCN của lớp + Quản lý. */
         canRecordViolation: can(p, PERMISSIONS.VIOLATION_RECORD, { classId: lopDangHoc, studentId }),
         canManageDiscipline: canManageDiscipline(p, studentId),

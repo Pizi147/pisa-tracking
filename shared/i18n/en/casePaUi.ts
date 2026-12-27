@@ -89,16 +89,16 @@ export const EN_CASE_PA_UI = {
   'Ghi kết quả…': 'Record result…',
   'Đã lưu kết quả · đã xác nhận PA': 'Result saved · plan confirmed',
   /* #4 bản rà 11/11: một ngưỡng chữ tối thiểu chung (CHU_TOI_THIEU_CASE) */
-  'Hoàn thành Case thì phải ghi kết luận — ít nhất {n} ký tự.': 'Closing a case needs a conclusion — at least {n} characters.',
+  'Chốt Case thì phải ghi kết luận — ít nhất {n} ký tự.': 'Closing a case needs a conclusion — at least {n} characters.',
   'Mô tả ngắn phải nói rõ làm gì cho HV — ít nhất {n} ký tự.': 'The short description must say what will be done — at least {n} characters.',
   'Nhập bù phải có ghi chú kết luận — ít nhất {n} ký tự.': 'A back-entry needs a conclusion — at least {n} characters.',
   'Ghi chú phải nói rõ quan sát được gì — ít nhất {n} ký tự.': 'The note must say what was observed — at least {n} characters.',
   'Mô tả cần ít nhất {n} ký tự — sai ở đâu, bài hay buổi nào.': 'Details need at least {n} characters — where it went wrong, which test or lesson.',
   'Mô tả PA cần ít nhất {n} ký tự — nêu hướng dẫn, trọng tâm và ai thực hiện.': 'PA details need at least {n} characters — guidance, focus and who does it.',
-  /* #3 bản rà 11/11: Hoàn thành Case ngay khi kết thúc PA cuối */
-  'Đã lưu kết quả · đã hoàn thành Case': 'Result saved · case completed',
+  /* #3 bản rà 11/11: Chốt Case ngay khi kết thúc PA cuối */
+  'Đã lưu kết quả · đã chốt Case': 'Result saved · case completed',
   '{n} PA xong · chờ Hoàn thành': '{n} PA done · awaiting completion',
-  /* Rà 11/11: Hoàn thành Case ở Kết thúc sớm PA quy chế */
+  /* Rà 11/11: Chốt Case ở Kết thúc sớm PA quy chế */
   'Chọn mức': 'Choose a level',
   /* G2-14, G2-15 */
   'Head từ chối xoá · {lyDo}': 'Head declined deletion · {lyDo}',

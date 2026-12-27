@@ -1,7 +1,7 @@
 /**
  * PHÉP KIỂM #4 bản rà 11/11 — "+ Case gọn" (G2-06, G2-11; chủ SP "Theo hết 10 đề xuất"):
  * Mức độ mặc định "Bình thường" · Tên Case tự sinh "{Kỹ năng} · {nhóm nguyên nhân}" (sửa được) · MỘT ngưỡng chữ tối thiểu (`CHU_TOI_THIEU_CASE`) cho
- * Mô tả Case · Nội dung PA (cả Xác nhận PA quy chế) · Nhận xét kết quả PA · Kết luận Hoàn thành Case / Nhập bù — web và máy chủ cùng một số.
+ * Mô tả Case · Nội dung PA (cả Xác nhận PA quy chế) · Nhận xét kết quả PA · Kết luận Chốt Case / Nhập bù — web và máy chủ cùng một số.
  */
 import fs from 'node:fs';
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -38,7 +38,7 @@ export async function runPrCaseGonTests(t: YThucTestKit) {
     assert(e?.status === 400, `mô tả 7 ký tự: ${e?.status}`);
   }));
 
-  check('CG-2 · Hoàn thành Case: kết luận 8 ký tự được (trước 10), 7 → 400 kèm số', () => thu(() => {
+  check('CG-2 · Chốt Case: kết luận 8 ký tự được (trước 10), 7 → 400 kèm số', () => thu(() => {
     const sid = emMoi();
     const nn = d.issuesForTopic('speaking')[0];
     const r = cases.reportIssue(P.coreTeacher, { studentId: sid, topic: 'speaking', primaryCode: nn.code, title: 'Speaking · thử', summary: chu(N), idempotencyKey: 'cg2' });
@@ -48,7 +48,7 @@ export async function runPrCaseGonTests(t: YThucTestKit) {
     assert((conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(r.id) as any).status === 'done', 'đã hoàn thành');
   }));
 
-  check('CG-3 · web cùng số: + Case, Hoàn thành Case, Mô tả Case ở panel, Nội dung PA (FormPa, Sửa PA, Xác nhận PA quy chế), Nhận xét KQ PA — không còn 15 / 10 viết tay', () => {
+  check('CG-3 · web cùng số: + Case, Chốt Case, Mô tả Case ở panel, Nội dung PA (FormPa, Sửa PA, Xác nhận PA quy chế), Nhận xét KQ PA — không còn 15 / 10 viết tay', () => {
     const tep = ['cases/QuickReport.tsx', 'cases/ThaoTacCase.tsx', 'cases/CasePanel.tsx', 'cases/FormPa.tsx', 'cases/CapNhatTuan.tsx', 'yThuc/CaseSosControls.tsx'];
     for (const f of tep) assert(web(f).includes('CHU_TOI_THIEU_CASE'), `${f} chưa dùng CHU_TOI_THIEU_CASE`);
     assert(!/toiThieu: 15|can: 15|toiThieu: 10\b/.test(web('cases/QuickReport.tsx')) && !/toiThieu: 10\b|can: 10\b/.test(web('cases/ThaoTacCase.tsx')), 'còn số viết tay');

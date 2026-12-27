@@ -567,12 +567,12 @@ export async function runPrDot41bTests(t: any) {
     mo(GVCN, than()); bang([paCho(caseCua('L').id).length, tinT()], [0, 1], 'mở tuyến');
     goi(() => cb.hoanTacMoTuyen(GVCN, chonId())); bang(tinT(), 0, 'Hoàn tác');
   }));
-  check('41b-9b · Case mở từ MT trước đang chờ chọn mà bị đóng rồi mở lại (Head kết thúc Case, "Không cần theo dõi" rồi Huỷ quyết định): vẫn được hỏi PA, không kẹt "chờ chọn"', thu(() => {
+  check('41b-9b · Case mở từ MT trước đang chờ chọn mà bị đóng rồi mở lại (Head chốt Case, "Không cần theo dõi" rồi Huỷ quyết định): vẫn được hỏi PA, không kẹt "chờ chọn"', thu(() => {
     m1Chot(); mo(GVCN, than()); const L = caseCua('L').id, iv = paCho(L)[0];
     goi(() => sosAuto.xacNhanPaQuyChe(HEAD, iv.id, duXacNhan(conn, iv.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần.' })));
     m2({ L: 3, S: 5 }); bang(cs(L).chon_sos, 'cho', 'L chờ chọn ở MT2');
     const lai = (ten: string, fn: () => void) => { try { tx(() => { fn(); chayHenNgay(); bang([cs(L).status !== 'done', cs(L).chon_sos, paCho(L).length], [true, null, 1], ten); bang(sai41b(), [], ten); throw TRA_LAI; }); } catch (e) { if (e !== TRA_LAI) throw e; } finally { xoaNho(); } };
-    const moMt2 = () => mo(GVCN, than([], [], MT2), MT2), dong = () => ok(() => cases.closeCaseOutcome(HEAD, L, { outcome: 'improved', note: 'HV đã theo kịp, kết thúc Case.', decision: 'end' }));
+    const moMt2 = () => mo(GVCN, than([], [], MT2), MT2), dong = () => ok(() => cases.closeCaseOutcome(HEAD, L, { outcome: 'improved', note: 'HV đã theo kịp, chốt Case.', decision: 'end' }));
     const ktd = () => { ok(() => sosAuto.guiKhongTheoDoi(HEAD, L, { reasonCode: 'other', reasonText: 'HV đã theo kịp lớp' })); const id = one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'khong_theo_doi' AND trang_thai = 'cho' AND doi_tuong_id = ?`, L).id; ok(() => yc.duyetYeuCau(HEAD, id)); return id; };
     lai('kết thúc, mở lại, rồi mở tuyến', () => { dong(); ok(() => cases.moLaiCase(HEAD, L)); bang(cs(L).chon_sos, 'cho', 'mở lại khi tuyến chưa mở'); moMt2(); });
     lai('kết thúc, mở tuyến, rồi mở lại', () => { dong(); moMt2(); ok(() => cases.moLaiCase(HEAD, L)); });

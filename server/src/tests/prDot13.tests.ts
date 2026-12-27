@@ -320,7 +320,7 @@ export async function runPrDot13Tests(t: any) {
     /* Case cũ ĐÃ XONG: sửa chữ được; thêm PA phải mở lại Case (không phải quyền của GV lớp cũ) → nút tắt có lý do, máy chủ 403 ngay, không hỏi "Mở lại và lưu". */
     conn.prepare("UPDATE sos_cases SET status = 'done', outcome_at = ? WHERE id = ?").run(addDays(TODAY, -5), nghe); xoaNho();
     const xong = cases.caseDetail(gv, nghe); xoaNho();
-    assert(xong.viewer.canEdit === true && xong.viewer.coTheMoLai === false && xong.themPaChan === 'Case đã hoàn thành — nhờ Head mở lại.', `Case xong: ${JSON.stringify([xong.viewer.canEdit, xong.viewer.coTheMoLai, xong.themPaChan])}`);
+    assert(xong.viewer.canEdit === true && xong.viewer.coTheMoLai === false && xong.themPaChan === 'Case đã chốt — nhờ Head mở lại.', `Case xong: ${JSON.stringify([xong.viewer.canEdit, xong.viewer.coTheMoLai, xong.themPaChan])}`);
     assert(ma(() => cases.recordIntervention(gv, nghe, { kind: 'self_study', description: 'Nghe chép thêm 10 phút', performerSelf: true, status: 'started' })) === 403, 'thêm PA vào Case đã xong');
     assert(suaTen(gv, nghe) === 'ok' && one('SELECT status s FROM sos_cases WHERE id = ?', nghe).s === 'done', 'sửa Case đã xong, Case vẫn xong');
     xoaNho(); assert(cases.caseDetail(P.mbManager, nghe).themPaChan === null, 'Head vẫn thêm được'); xoaNho();
