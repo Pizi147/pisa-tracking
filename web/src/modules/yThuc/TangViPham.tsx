@@ -215,14 +215,15 @@ export function DsLichSu({ dong, tra, tenHv, canManage, nut, dangMo, onMoVp, onM
     </li>
   );
   const veXl = (x: XuLyDong) => {
-    const vp = x.viPhamIds.flatMap((i) => tra.get(i) ?? []), nguoiGhi = [...new Set(vp.flatMap((v) => v.nguoiGhi ?? []))];
+    /* Đợt 61 (ý 57): cột Ngày của dòng này là ngày xử lý; vi phạm khác ngày thì ghi rõ cả hai. */
+    const vp = x.viPhamIds.flatMap((i) => tra.get(i) ?? []), ngayVp = [...new Set(vp.map((v) => v.ngay))].sort(), khacNgay = ngayVp.some((d) => d !== x.ngay), nguoiGhi = [...new Set(vp.flatMap((v) => v.nguoiGhi ?? []))];
     return (
       <li key={`x${x.id}`} className="vp4-ls" {...cot} data-cu={x.trongChuoi === false || undefined} data-bam="" onClick={bamTen}>
-        <span className="vp4-ngay">{ngayNgan(x.ngay)}{x.trongChuoi === false && <small>{vp.find((v) => v.lopCu)?.lopCu || t('Lớp cũ')}</small>}</span>
+        <span className="vp4-ngay">{ngayNgan(x.ngay)}{khacNgay && <small>{t('Xử lý')}</small>}{x.trongChuoi === false && <small>{vp.find((v) => v.lopCu)?.lopCu || t('Lớp cũ')}</small>}</span>
         {tenHv && <span className="ten-hv">{tenHv(x.studentId)}</span>}
         <span className="vp4-cach"><button type="button" className="tai-cho vp4-ten" data-vp={x.viPhamIds.join(' ')} title={t('Xem lần xử lý')} onClick={() => onMoXl(x.id)}>
           {vp.length === 1 ? <TenVpDu x={vp[0]} /> : gopTen(vp.length ? vp.map((v) => v.nhom || v.viPham) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>
-          {phu(daBaoPh(x.baoPh), !!x.soTep && t('{soTep} tệp', { soTep: x.soTep }))}
+          {khacNgay && <small>{t('Vi phạm {ngay}', { ngay: ngayVp.map(ngayNgan).join(', ') })}</small>}{phu(daBaoPh(x.baoPh), !!x.soTep && t('{soTep} tệp', { soTep: x.soTep }))}
           {x.baoPh?.lan?.noiDung && <small>{t('Kết quả: {x}', { x: x.baoPh.lan.noiDung })}</small>}{x.ketQuaHop && <small><KetQuaHopDong kq={x.ketQuaHop} /></small>}</span>
         {nguoiGhi.length > 1 ? <span title={nguoiGhi.join(', ')}>{t('{n} người', { n: nguoiGhi.length })}</span> : <TenGon ten={nguoiGhi[0] ?? null} />}
         <span className="vp4-cach">{x.status === 'thu_hoi' ? <DaThuHoi onMo={() => onMoXl(x.id)} /> : x.status === 'cho_duyet' ? <BadgeDuKien nhan={x.nhan} /> : <span className="flex" title={dich(x.nhan)}><ChipBacNho nhan={tenBac(x.nhan)} onMo={() => onMoXl(x.id)} /></span>}

@@ -29,7 +29,7 @@ function cachXuLy(em: EmYThuc | undefined, id: number, nhac: boolean): Pick<ChuD
   const thu = (s: string) => ['done', 'cho_duyet', 'da_duyet'].indexOf(s);
   const lan = em?.xuLy.filter((m) => m.violationIds.includes(id) && thu(m.status) >= 0)
     .sort((a, b) => thu(a.status) - thu(b.status) || (b.performedOn ?? '').localeCompare(a.performedOn ?? '') || b.id - a.id)[0];
-  if (lan) return lan.status === 'done' ? { cach: 'xong', xuLy: { kind: lan.kind, ten: lan.customName } } : { cach: lan.status === 'cho_duyet' ? 'cho' : 'da_duyet' };
+  if (lan) return lan.status === 'done' ? { cach: 'xong', xuLy: { kind: lan.kind, ten: lan.customName, ngay: lan.performedOn } } : { cach: lan.status === 'cho_duyet' ? 'cho' : 'da_duyet' };
   const cach: CachViPham = nhac ? 'nhac' : em?.dsViPham.find((v) => v.id === id)?.khongXuLy ? 'khong' : em?.viPham.get(id)?.t === 'da_ghi_nhan' ? 'ghi_nhan' : 'chua';
   return { cach };
 }
