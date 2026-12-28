@@ -21,7 +21,7 @@ import { chiXemAi } from '../congViec/KhoiEmBaoPh.tsx';
 /**
  * TÌNH HÌNH HỌC TẬP (chủ SP 12/11, mockup `thiet-ke/v20/tinh-hinh.html` A1 · C · F) — dòng trong khối em + hộp nhỏ neo nút.
  *   `gv_tvv`: GV báo tình hình cho TVV, nội dung tự do (KHÔNG phân loại); TVV ghi "Đã báo PH" qua panel Trao đổi với PH sẵn có.
- *   `tvv_gvcn`: TVV hỏi GVCN, hạn 3 ngày tính cả hôm nay; GVCN ghi kết quả. Chữ ngắn: không "TVV {tên}" (tên TVV đã ở dưới tên em — chủ SP 12/11).
+ *   `tvv_gvcn`: TVV hỏi GVCN, hạn 3 ngày tính cả hôm nay; GVCN ghi kết quả → TVV báo PH (`x.buoc`). Chữ ngắn: không "TVV {tên}" (tên TVV đã ở dưới tên em — chủ SP 12/11).
  */
 const TOI_DA = TRAN_CHU_DAI, TOI_THIEU = CHU_TOI_THIEU;   // N50 (6), N138: không giới hạn chữ — chỉ trần kỹ thuật, cùng máy chủ
 const LINK = 'link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]';
@@ -52,14 +52,12 @@ export function NoiDungTinhHinh({ chu }: { chu: string }) {
   );
 }
 
-/** Ô "Đã xử lý" của dòng tình hình: GV báo → kết quả TVV (nhãn TVV); TVV hỏi → kết quả GVCN (nhãn GVCN). */
+/** Ô "Đã xử lý" của dòng tình hình: kết quả báo PH của TVV (nhãn TVV); TVV hỏi → thêm câu trả lời của GVCN (nhãn GVCN). */
 export function daXuLyTinhHinh(x: TinhHinhView, homNay: string): { gv?: ReactNode; tvv?: ReactNode } {
-  if (x.chieu === 'gv_tvv') {
-    const l = x.baoPh?.lan;
-    if (x.trangThai === 'rut') return { tvv: <BadgeViec tong="xam">{t('Đã rút')}</BadgeViec> };
-    if (x.trangThai === 'bo') return { tvv: <BadgeViec tong="xam">{t('TVV bỏ việc')}</BadgeViec> };
-    if (!l) return {};
-    return {
+  if (x.trangThai === 'rut') return { [x.chieu === 'gv_tvv' ? 'tvv' : 'gv']: <BadgeViec tong="xam">{t('Đã rút')}</BadgeViec> };
+  const l = x.baoPh?.lan;
+  return {
+      ...(x.trangThai === 'bo' ? { tvv: <BadgeViec tong="xam">{t('TVV bỏ việc')}</BadgeViec> } : l && {
       tvv: (
         <span className="flex flex-col items-start gap-[5px]">
           <BadgeViec tong={l.ketQua === 'da_bao' ? 'xong' : x.quaHan ? 'qua' : 'cho'}>
@@ -67,19 +65,14 @@ export function daXuLyTinhHinh(x: TinhHinhView, homNay: string): { gv?: ReactNod
           </BadgeViec>
           {l.noiDung && <span className="line-clamp-2 text-[13px] leading-snug text-slate-300">{l.noiDung}</span>}
         </span>
-      ),
-    };
-  }
-  if (x.trangThai === 'rut') return { gv: <BadgeViec tong="xam">{t('Đã rút')}</BadgeViec> };
-  if (!x.traLoi) return {};
-  return {
-    gv: (
+      ) }),
+    ...(x.traLoi && { gv: (
       <span className="flex flex-col items-start gap-[5px]">
         <BadgeViec tong="xong">{t('Đã trả lời · {ngay}', { ngay: ngayNgan(x.traLoiLuc) })}</BadgeViec>
         <span className="whitespace-pre-line break-words text-[13px] leading-snug text-slate-300">{x.traLoi}</span>
         {x.traLoiBoi && <span className="text-xs text-slate-500">{x.traLoiBoi}</span>}
       </span>
-    ),
+    ) }),
   };
 }
 
@@ -99,7 +92,7 @@ export function BuocTinhHinh({ x, homNay, tvv, gvcn, f }: { x: TinhHinhView; hom
   const han = x.han ? (
     <span className="flex flex-col items-start gap-1.5">
       <BadgeViec tong={x.quaHan ? 'qua' : x.han <= addDaysIso(homNay, 1) ? 'cho' : 'dang'}>
-        {x.chieu === 'gv_tvv' ? t('TVV báo PH · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) })
+        {x.buoc === 'bao_ph' ? t('TVV báo PH · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) })
           : x.coTheTraLoi ? t('Bạn trả lời · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) }) : t('GVCN trả lời · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) })}
       </BadgeViec>
     </span>
@@ -111,7 +104,7 @@ export function BuocTinhHinh({ x, homNay, tvv, gvcn, f }: { x: TinhHinhView; hom
     </span>
   );
   if (x.trangThai === 'mo') {
-    if (x.chieu === 'gv_tvv') {
+    if (x.buoc === 'bao_ph') {
       return <>{han}{x.baoPh?.coTheGhi
         ? <button type="button" className="btn btn-primary w-full justify-center max-sm:h-11" onClick={() => f.onGhiBaoPh(x)}>{t('Ghi kết quả báo PH')}</button>
         : cho('TVV', x.baoPh?.tvv ?? tvv)}{sua}</>;

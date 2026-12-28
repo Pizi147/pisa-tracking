@@ -182,11 +182,11 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   const moRieng = (v: { loai: string; id: number; han?: string | null }): (() => void) | null => {
     const moViec = (cauHoi?: string) => () => setViecMo(viecCuaBuoc<WorkItem>(v, { em: { id: studentId, ten: d.ten }, lop: { id: null, code: null }, cauHoi }));
     if (v.loai === 'xu_ly') return d.canManage && !d.deXuat ? moViec() : null;
-    if (v.loai === 'bao_ph') { const b = baoPhCua.get(v.id); return b?.coTheGhi || b?.coTheSuaHan ? () => setBaoPh({ viecId: b.id, han: b.han }) : null; }
+    if (v.loai === 'bao_ph') { const b = baoPhCua.get(v.id); if (b) return b.coTheGhi || b.coTheSuaHan ? () => setBaoPh({ viecId: b.id, han: b.han }) : null;
+      const th = d.tinhHinh.find((x) => x.baoPh?.id === v.id); return th?.baoPh?.coTheGhi ? () => setBaoPh({ viecId: v.id, han: th.han ?? homNay }) : null; }
     if (v.loai === 'tinh_hinh') {
       const x = thTheoId.get(v.id);
       if (x?.coTheTraLoi) return moViec(x.noiDung);
-      if (x?.baoPh?.coTheGhi) return () => setBaoPh({ viecId: x.baoPh!.id, han: x.han ?? homNay });
     }
     /* KC-3 (N126 ①): loại khác (Trao đổi với PH · Meeting · Trả lại · Nhận thông tin · Phối hợp) → CÙNG panel việc từ bước (quyền máy chủ). */
     if (v.loai === 'xu_ly' || v.loai === 'da_thuc_hien' || v.loai === 'bao_ph' || v.loai === 'tinh_hinh') return null;
@@ -241,7 +241,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
           {dangMo ? lan && daXuLyTinhHinh(x, homNay).tvv : lan?.noiDung && <em>{t('Kết quả: {x}', { x: lan.noiDung })}</em>}
           {dangMo && <em><Noi ds={[x.nguoiGui, tom && <ChuBuoc tom={tom} />]} /></em>}
         </span>
-        <span>{sua || (x.trangThai === 'rut' ? t('Đã rút') : x.trangThai === 'bo' ? t('TVV bỏ việc') : x.traLoi ? t('Đã trả lời {ngay}', { ngay: ngayNgan(x.traLoiLuc) }) : daBaoPh(lan && { trangThai: 'xong', ngay: lan.ngay }))}</span>
+        <span>{sua || (x.trangThai === 'rut' ? t('Đã rút') : x.trangThai === 'bo' ? t('TVV bỏ việc') : x.traLoi && (dangMo || !lan) ? t('Đã trả lời {ngay}', { ngay: ngayNgan(x.traLoiLuc) }) : daBaoPh(lan && { trangThai: 'xong', ngay: lan.ngay }))}</span>
         {!dangMo && <span className="hs-yt-cuoi">{x.nguoiGui}</span>}
       </DongYtHv>
     );
