@@ -25,7 +25,7 @@ import {
 import { GiaTriSua } from '../cases/TaiCho.tsx';
 import { veNhanDau } from '../../ui/OMau.tsx';
 import { t } from '@shared/i18n/index.ts';
-import { useBamNgoai } from '../../ui/useBamNgoai.ts';
+import { trongHopKhac, useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useHoiTaiCho } from '../../ui/HangHoiO.tsx';
 import { khoRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
@@ -643,7 +643,7 @@ function KhungHop({ anchor, ten, phu, nhanHop, daGo, cauBo, onDong, onKeyDown, c
   neo.current = anchor;
   /* Hộp / menu / danh sách nổi khác (kể cả không phải con React của hộp) vẫn không tính là ngoài — giữ luật cũ. */
   useBamNgoai(true, (e) => {
-    if ((e.target as HTMLElement).closest('[role="dialog"], [role="menu"], [role="listbox"]')) return;
+    if (trongHopKhac(e, neo.current)) return;
     if (!moi.current.daGo) moi.current.onDong();
     else {
       /* R1-PHAN-CAP-TEST: đã gõ → cú bấm ra ngoài không làm gì (vd thu lớp chứa ô — mất chữ; focus không sang nút đó, <select> không mở);

@@ -1,5 +1,12 @@
 import { useEffect, useRef, type RefObject, type SyntheticEvent } from 'react';
 
+/** Cú bấm rơi vào một hộp / menu KHÁC (mở từ hộp đang xét, hay không liên quan) thì không phải "ngoài". Khung chứa chính ô neo (phiếu MT, panel) thì là "ngoài":
+ *  Đợt 61 ý 46, bấm › ✕ của phiếu khi hộp điểm đang gõ dở từng làm mất số. */
+export const trongHopKhac = (e: MouseEvent, neo: Element | null): boolean => {
+  const hop = (e.target as Element).closest('[role="dialog"], [role="menu"], [role="listbox"]');
+  return !!hop && !hop.contains(neo);
+};
+
 /**
  * "BẤM RA NGOÀI THÌ ĐÓNG" — MỘT luật cho mọi hộp nổi / menu (KHUNG-LOI, tài liệu đánh giá 12.7; thay 15 bản tự viết).
  * Cú `mousedown` là "trong" khi đích nằm trong một `trong` (DOM), HOẶC sự kiện đi qua phần tử gắn `onMouseDownCapture` trả về — React đẩy sự kiện
