@@ -23,7 +23,7 @@ import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { NgaySinh } from './BangHoSoLop.tsx';
 import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
-  boTroKhiLen, ghepMucTieu, huongChung, mucHan, ngay, khacGoiY, kiemDongLenh, locSeChot, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
+  boTroKhiLen, ghepMucTieu, huongChung, mucHan, ngay, khacGoiY, kiemDongLenh, locSeChot, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, suaApChung, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
   quyCheChotLoTrinh, duongHoSoHocVien, thuNgay, tuanLich, vaiXemHocVien, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
   viecChotLop, type NguonChotLop, type NhanTinLop,
 } from '@shared/domain/index.ts';
@@ -303,10 +303,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
         p.kv = { dat: a.kv.dat, nn: a.kv.dat ? null : a.kv.nn, mon, phuongAn: r.x.kv?.phuongAn ?? '' };
       }
       if (!khoa(r.e)) {   // dòng đã chốt: chỉ Kỳ vọng
-        if ('huong' in p0 && a.huong) { p.huong = a.huong; p.quayLai = a.quayLai; if (a.huong !== r.x.huong) p.lop = null; }
         /* 43b: ô Lớp mới chỉ mở khi mọi HV đã tích cùng Bước tiếp → không còn phải gán kèm hướng (PTA rà #2144 ③). */
-        if ('lop' in p0 && a.lop && r.x.huong && lopTheoHuong([...ungVien, ...lopKhac], r.x.huong, ma, ke).some((c) => c.id === a.lop)) p.lop = a.lop;
-        if ('tuan' in p0 && a.tuan) p.tuan = a.tuan;
+        Object.assign(p, suaApChung(p0, r.x, (id) => lopTheoHuong([...ungVien, ...lopKhac], r.x.huong, ma, ke).some((c) => c.id === id)), p0.huong ? { quayLai: a.quayLai } : {});
       }
       if (Object.keys(p).length) doi(r.e.id, p);
     }
@@ -888,9 +886,9 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const apNgay = (p: Partial<typeof ap>) => { const a = { ...ap, ...p }; setAp(a); apCho(a, p); };
   const oKhoaAp = (nhan: string, doc: string) => <select disabled aria-label={doc} className="field h-9 w-full min-w-0 !py-0 text-[13px] text-faint max-sm:h-11"><option>{nhan}</option></select>;
   /* Thanh Áp (mockup v25): MỘT thẻ — "n em đã chọn · Bỏ chọn", ba ô bằng nhau (Bước tiếp · Lớp · Tuần) + Ngay hôm nay; Kỳ vọng FT khi mọi em chọn đều Lên FT. */
-  const apHuong = <span className="min-w-0">{oChonHuong({ value: huongAp, onChange: (k) => apNgay({ huong: k, lop: null }), ariaLabel: t('Hướng cho các HV đã chọn'), trong: t('Bước tiếp') })}</span>;
+  const apHuong = <span className="min-w-0">{oChonHuong({ value: huongAp, onChange: (k) => apNgay({ huong: k }), ariaLabel: t('Hướng cho các HV đã chọn'), trong: t('Bước tiếp') })}</span>;
   const apLop = huongAp && huongAp !== 'dung' ? (
-    <span className="min-w-0"><ChonLop ds={lopAp.map((c) => ({ id: c.id, ma: c.code, phu: `${c.programmeCode ?? 'FT'} · ${d.from.branchCode} · ${c.studentCount} HV` }))} value={lopChung}
+    <span className="min-w-0"><ChonLop ds={lopAp.map((c) => ({ id: c.id, ma: c.code, phu: `${c.programmeCode ?? 'FT'} · ${d.from.branchCode} · ${c.studentCount} HV` }))} value={lopChung} maCu={lopCua.get(lopChung ?? 0)?.code}
       onChange={(id) => apNgay({ lop: id })} ariaLabel={t('Lớp cho các HV đã chọn')} placeholder={t('Chọn lớp')} gon
       moLopMoi={() => setMoLop({ huong: huongAp, ganCho: 'thanh' })} ghiChuDs={t('Chỉ lớp chi nhánh {cn}', { cn: d.from.branchCode })} /></span>
   ) : oKhoaAp(t('Lớp mới'), t('Lớp cho các HV đã chọn'));

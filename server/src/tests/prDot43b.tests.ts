@@ -676,6 +676,25 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     assert(cs(x.cid).u === B && cs(nghe.cid).u === A, `chuyển thật: ${JSON.stringify([cs(x.cid), cs(nghe.cid)])}`);
   }));
 
+  check('43b-7f · Xem trước chuyển lớp nói đúng người giữ Case sau khi chuyển thật: chủ còn dạy môn đó ở lớp mới (kể cả ô Writing chung) thì ở nguyên; chỉ có GVCN; chưa có ai', thu(() => {
+    const ca: [string, O[], number | null][] = [   // null = ở nguyên B
+      ['A ở Writing Task 1, B ở Writing chung', [['W', A], ['writing', B]], null],
+      ['A và B cùng Writing Task 1', [['W', A], ['W', B]], null],
+      ['B là GVCN, A dạy Writing Task 1', [['W', A], [null, B]], A],
+      ['lớp chỉ có GVCN', [[null, C]], C],
+      ['lớp chưa có ai', [], null],
+    ];
+    for (const [nhan, o, moi] of ca) {
+      const x = hv(lop(W(B))), Y = lop(o);
+      conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(B, x.cid);
+      xoaNho();
+      const xem = llt.xemChuyenLop(QL, x.sid, Y).caseDoiGv as any[], cho = moi ? [{ mon: 'writing1', cu: ten(B), moi: ten(moi) }] : o.length ? [] : [{ mon: 'writing1', cu: ten(B), moi: null }];
+      assert(JSON.stringify(xem) === JSON.stringify(cho), `${nhan}, xem trước: ${JSON.stringify(xem)}`);
+      chuyen(x, Y, T1);
+      assert(cs(x.cid).u === (moi ?? B), `${nhan}, chuyển thật: ${cs(x.cid).u}`);
+    }
+  }));
+
   // ---------------------------------------------------------------- 43b-2 Việc 8: panel Bàn giao 720
   check('43b-8 · Panel Bàn giao: một khung 720, mỗi HV một hàng mở được, chữ còn thiếu không tô vàng', () => {
     const doc = (f: string) => fs.readFileSync(path.join(process.cwd(), 'web/src/modules/classes', f), 'utf8');
@@ -691,7 +710,13 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
   check('43b-9 · Chốt lộ trình: ô áp chung lấy Bước tiếp chung của các HV đã tích; khác nhau hoặc chưa tích ai thì rỗng (Lớp mới, Tuần khoá)', () => {
     const k = (...x: (string | null)[]) => d.huongChung(x);
     assert(k('len_lop', 'len_lop') === 'len_lop' && k('len_lop', 'dung') === '' && k() === '' && k('', '') === '' && k(null, 'len_lop') === '' && k(null) === '', 'huongChung');
+    /* PTA rà #3640: ✕ ở ô Lớp mới chung bỏ lớp; đổi Bước tiếp không làm HV đã đúng hướng mất lớp; chỉ ghi ô vừa đổi, lớp phải hợp hướng của HV. */
+    const x = { huong: 'len_lop', lop: 5 }, ap = (o: object, hop = true) => JSON.stringify(d.suaApChung(o, x, () => hop));
+    assert(ap({ lop: null }) === '{"lop":null}' && ap({ lop: 9 }) === '{"lop":9}' && ap({ lop: 9 }, false) === '{}', 'ô Lớp mới chung');
+    assert(ap({ huong: 'len_lop' }) === '{"huong":"len_lop"}' && ap({ huong: 'hoc_lai' }) === '{"huong":"hoc_lai","lop":null}' && ap({ huong: '' }) === '{}', 'ô Bước tiếp chung');
+    assert(ap({ tuan: '2026-09-21' }) === '{"tuan":"2026-09-21"}' && ap({ tuan: '' }) === '{}' && ap({ kv: 1 }) === '{}', 'ô Tuần chung');
     const s = fs.readFileSync(path.join(process.cwd(), 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8');
+    assert(/apNgay\(\{ huong: k \}\)/.test(s) && /suaApChung\(p0, r\.x/.test(s) && /value=\{lopChung\} maCu=\{lopCua\.get\(lopChung \?\? 0\)\?\.code\}/.test(s), 'ô chung: chưa dùng suaApChung, hoặc lớp chi nhánh khác hiện "—"');
     assert(/const huongAp = huongChung\(/.test(s) && !/ap\.huong \|\|/.test(s), 'ô áp chung còn lấy bước của HV đầu');
     assert(/className=\{`ck-ct/.test(s), 'chưa có hàng Chọn tất cả trong bảng');
   });

@@ -44,6 +44,12 @@ export const HUONG_LENH = ['len_lop', 'hoc_lai', 'fast_track', 'chuyen_lop', 'ba
 export type HuongLenh = (typeof HUONG_LENH)[number];
 /** 43b: Bước tiếp chung của các HV đã tích ở Chốt lộ trình; khác nhau hoặc không ai → rỗng. */
 export const huongChung = <H extends string>(ds: readonly (H | null)[]): H | '' => (ds.every((h) => h === ds[0]) && ds[0]) || '';
+/** 43b: phần sửa một HV nhận từ ô áp chung: chỉ ô VỪA ĐỔI (`p`); lớp null = bỏ lớp; đổi Bước tiếp thì bỏ lớp, trùng Bước tiếp đang có thì giữ. `hop` = lớp hợp hướng của HV. */
+export const suaApChung = <H extends string>(p: { huong?: H | ''; lop?: number | null; tuan?: string }, x: { huong: H | '' }, hop: (lop: number) => boolean): { huong?: H; lop?: number | null; tuan?: string } => ({
+  ...(p.huong ? { huong: p.huong, ...(p.huong !== x.huong ? { lop: null } : {}) } : {}),
+  ...(p.lop === null || (p.lop && hop(p.lop)) ? { lop: p.lop } : {}),
+  ...(p.tuan ? { tuan: p.tuan } : {}),
+});
 export const NHAN_XET_TOI_THIEU = CHU_TOI_THIEU;   // N50 (6): bàn giao 15 → 8
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
