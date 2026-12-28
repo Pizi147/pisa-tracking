@@ -468,13 +468,13 @@ check('TD-GHI · request ghi: nhoTheoBang giữ qua câu ghi bảng khác, quên
   } finally { conn.exec('DROP TABLE IF EXISTS _td_nguon; DROP TABLE IF EXISTS _td_khac'); }
 });
 
-/* TD-GHI: `nhoTheoBang` không thấy câu ghi do TRIGGER sinh ra — mọi trigger (schema.sql, migrate, cauHinh.ts) chỉ được ghi vào ba bảng không bảng nào gắn nhãn. */
+/* TD-GHI: `nhoTheoBang` không thấy câu ghi do TRIGGER sinh ra — mọi trigger (schema.sql, migrate, cauHinh.ts) chỉ được ghi vào các bảng không bảng nào gắn nhãn. */
 check('TD-GHI · mọi CREATE TRIGGER chỉ ghi attempt_skills / sos_cases / moc_he_thong (giả định của nhoTheoBang)', () => {
   const src = path.resolve(__dirname, '../../../../server/src');   // chạy từ dist-server/server/src/tests: đọc mã nguồn
   const tep = [path.join(src, 'schema.sql'), path.join(src, 'platform', 'cauHinh.ts'),
     ...fs.readdirSync(path.join(src, 'migrate')).filter((f) => f.endsWith('.ts')).map((f) => path.join(src, 'migrate', f))];
-  /* N273 c2 / c19: trigger việc chính SOS ghi viec_sos_cha + viec_giao_lan — không giá trị nhớ request nào đọc hai bảng này. */
-  const DUOC = new Set(['attempt_skills', 'sos_cases', 'moc_he_thong', 'viec_sos_cha', 'viec_giao_lan']);
+  /* N273 c2 / c19: trigger việc chính SOS ghi viec_sos_cha + viec_giao_lan — không giá trị nhớ request nào đọc hai bảng này. Đợt 55b: `trg_attempt_xoa_so` ghi nghia_vu, cũng vậy. */
+  const DUOC = new Set(['attempt_skills', 'sos_cases', 'moc_he_thong', 'viec_sos_cha', 'viec_giao_lan', 'nghia_vu']);
   const sai: string[] = [];
   let dem = 0;
   for (const f of tep) {
@@ -497,7 +497,7 @@ check('TD-GHI · mọi CREATE TRIGGER chỉ ghi attempt_skills / sos_cases / moc
  * `moc_he_thong` → không giá trị nhớ request nào đọc (mốc đọc kèm câu phiên). Trigger mới ghi bảng khác / từ nguồn chưa khai → đỏ, buộc rà trước khi thêm.
  */
 check('TOC-PUT · trigger THẬT (sqlite_master): bảng đích đã khai, bảng nguồn nằm trong danh sách nguồn của nhớ request ghi đọc bảng đích', () => {
-  const KHAI: Record<string, readonly string[] | null> = { attempt_skills: NGUON_LICH_KN, sos_cases: ['sos_cases'], moc_he_thong: null, viec_sos_cha: null, viec_giao_lan: null };
+  const KHAI: Record<string, readonly string[] | null> = { attempt_skills: NGUON_LICH_KN, sos_cases: ['sos_cases'], moc_he_thong: null, viec_sos_cha: null, viec_giao_lan: null, nghia_vu: null };
   const ds = conn.prepare(`SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'`).all() as { name: string; tbl_name: string; sql: string }[];
   const sai: string[] = [];
   for (const t of ds) {
