@@ -26,7 +26,7 @@ export function HangVuaSinh({ m, dang = null, onHet }: { m: MucVuaSinh; dang?: s
     const h = setTimeout(() => setHet(true), Math.max(0, m.het - Date.now()));
     return () => clearTimeout(h);
   }, [m.het]);
-  const n = m.so ?? m.ds.length, nhieu = n > 1, v0 = m.ds.length ? m.ds[0] : null;
+  const n = m.ds.length, nhieu = n > 1, v0 = m.ds.length ? m.ds[0] : null;
   const moViec = (v: ViecSinh) => { if (v !== nay) moViecSinh(m, v, moTai, (chu) => toast.push('error', chu)); };
   const hoan = async () => {
     setBan(true);
