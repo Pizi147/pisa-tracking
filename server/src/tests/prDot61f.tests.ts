@@ -1,0 +1,118 @@
+/** PHÉP KIỂM ĐỢT 61, lô 10 và lô 11 (`docs/superpowers/specs/2026-12-29-dot-61/ke-hoach.md`, ý 76 đến 94). Mỗi ca cuộn lại (`thu`). */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+
+export async function runPrDot61fTests(t: YThucTestKit) {
+  const { check, assert, conn, P, TODAY, addDays, classId } = t as any;
+  console.log('\nĐợt 61 · lô 10, 11: Công việc hằng ngày, Hồ sơ, Danh sách, Phân tích');
+  const d: any = await import('../../../shared/domain/index.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const st: any = await import('../students/students.ts');
+  const cy: any = await import('../fasttrack/cycles.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const ttl: any = await import('../classes/thongTinLop.ts');
+  const lich: any = await import('../classes/schedule.ts');
+  const week: any = await import('../platform/week.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
+  const { tx }: any = await import('../db.ts');
+
+  const web = (f: string) => fs.readFileSync(path.join(REPO, 'web/src', f), 'utf8');
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
+  const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+  const TRA_LAI = new Error('trả lại');
+  const thu = (fn: () => void) => () => { xoaNho(); try { tx(() => { fn(); throw TRA_LAI; }); } catch (e) { if (e !== TRA_LAI) throw e; } finally { xoaNho(); } };
+  const loi = (fn: () => unknown): any => { try { fn(); } catch (e) { return e; } return null; };
+  const HEAD = P.mbManager, GVCN = P.coreTeacher, ADMIN = P.admin;
+  let soMau = 0;
+  /** Một HV mới ở lớp FT mẫu. */
+  const hvMoi = () => { soMau += 1; return intake.commitIntake(ADMIN, { classId: classId('MB FT 101'), rows: [{ fullName: `Dot Sau Mot F ${soMau}`, target: 7, dob: '2010-01-01', email: `dot61f.${soMau}@thu.vn` }], idempotencyKey: `dot61f-${soMau}` }).studentIds[0] as number; };
+
+  // ---------------------------------------------------------------- ý 84 · hai người cùng sửa một form
+  const hv = (id: number) => { const s = one('SELECT full_name, dob, email, phone, note FROM students WHERE id = ?', id); return [s.full_name, s.dob, s.email, s.phone]; };
+  check('D61-84a · Hai người mở cùng một HV: người sau chỉ đổi email (form gửi đủ ô) thì tên, ngày sinh người trước vừa sửa còn nguyên', thu(() => {
+    const id = hvMoi(), cu = { fullName: hv(id)[0], dob: hv(id)[1], email: hv(id)[2] };
+    st.updateStudent(HEAD, id, { fullName: 'Ten Moi', dob: '2010-02-02', email: cu.email, phone: '0912345678', cu: { ...cu, phone: null } });
+    st.updateStudent(ADMIN, id, { fullName: cu.fullName, dob: cu.dob, email: 'email.moi@thu.vn', cu });
+    bang(hv(id), ['Ten Moi', '2010-02-02', 'email.moi@thu.vn', '0912345678'], 'bốn ô');
+  }));
+  check('D61-84b · Hai người đổi cùng một ô: người sau nhận 409 nói rõ ô, người sửa, giá trị; không ô nào được ghi; gửi lại với bản mới thì thay được', thu(() => {
+    const id = hvMoi(), cu = { fullName: hv(id)[0], email: hv(id)[2] };
+    st.updateStudent(HEAD, id, { fullName: 'Ten Mot', cu });
+    const e = loi(() => st.updateStudent(ADMIN, id, { fullName: 'Ten Hai', email: 'khac@thu.vn', cu }));
+    assert(e?.status === 409 && e.details.truong === 'fullName' && e.details.hien === 'Ten Mot' && e.message.includes('“Ten Mot”'), `409: ${e?.status} ${e?.message}`);
+    bang([hv(id)[0], hv(id)[2]], ['Ten Mot', cu.email], 'chưa ghi gì');
+    st.updateStudent(ADMIN, id, { fullName: 'Ten Hai', email: 'khac@thu.vn', cu: { ...cu, fullName: e.details.hien } });
+    bang([hv(id)[0], hv(id)[2]], ['Ten Hai', 'khac@thu.vn'], 'thay có chủ ý');
+  }));
+  check('D61-84c · Hoàn tác chỉ trả ô mình đã đổi; ô đó người khác đổi tiếp thì không đè', thu(() => {
+    const id = hvMoi(), cu = { fullName: hv(id)[0], email: hv(id)[2] };
+    st.updateStudent(HEAD, id, { phone: '0912 345 678', cu: { phone: null } });
+    st.updateStudent(ADMIN, id, { fullName: 'Ten Khac', cu });
+    st.updateStudent(HEAD, id, { phone: null, cu: { phone: '0912 345 678' } });   // chữ như lúc gõ, máy chủ đã chuẩn hoá
+    bang(hv(id), ['Ten Khac', '2010-01-01', cu.email, null], 'Hoàn tác số điện thoại');
+    st.updateStudent(HEAD, id, { fullName: 'Ten Ba', cu: { fullName: 'Ten Khac' } });
+    assert(loi(() => st.updateStudent(ADMIN, id, { fullName: cu.fullName, cu: { fullName: 'Ten Khac' } }))?.status === 409, 'Hoàn tác đè tên người khác vừa đổi');
+  }));
+  check('D61-84d · Web bản cũ (gửi đủ ô, không gửi giá trị lúc mở) trả ô người khác vừa sửa về cũ thì 409; chính mình trả lại thì được', thu(() => {
+    const id = hvMoi(), [ten, dob, email] = hv(id);
+    st.updateStudent(HEAD, id, { fullName: 'Ten Moi', dob, email });
+    assert(loi(() => st.updateStudent(ADMIN, id, { fullName: ten, dob, email: 'x@thu.vn' }))?.status === 409, 'web cũ đè tên');
+    bang(hv(id)[0], 'Ten Moi', 'tên còn');
+    st.updateStudent(HEAD, id, { fullName: ten, dob, email });
+    bang(hv(id)[0], ten, 'tự trả lại');
+  }));
+  check('D61-84e · Ghi chú, điểm đầu vào: người khác vừa đổi thì 409; đổi hai cụm khác nhau thì cả hai được lưu', thu(() => {
+    const id = hvMoi(), dv = (l: number) => ({ overall: null, listening: l, reading: 4, writing1: null, writing2: null, writing: 4, speaking: 4 });
+    const TVV = one(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' JOIN roles r ON r.id = ur.role_id JOIN classes c ON c.branch_id = ur.branch_id WHERE r.key = 'consultant' AND u.status = 'active' AND c.id = ? LIMIT 1`, classId('MB FT 101')).id;
+    conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(TVV, id); xoaNho();
+    const tvv = loadPrincipal(TVV);
+    st.updateStudent(tvv, id, { note: 'Bản một', cu: { note: null } });
+    assert(loi(() => st.updateStudent(tvv, id, { note: 'Bản hai', cu: { note: null } }))?.status === 409, 'Ghi chú bị đè');
+    st.updateStudent(HEAD, id, { dauVao: dv(4), cu: { dauVao: '' } });
+    st.updateStudent(ADMIN, id, { dauVaoGrammar: '35/50', cu: { dauVaoGrammar: null } });
+    const e = loi(() => st.updateStudent(ADMIN, id, { dauVao: dv(5), cu: { dauVao: '' } }));
+    assert(e?.status === 409 && e.details.truong === 'dauVao' && !e.message.includes('|'), `điểm đầu vào: ${e?.message}`);
+    const c = one('SELECT baseline_listening AS l, baseline_grammar AS g FROM learning_cycles WHERE student_id = ?', id);
+    bang([c.l, c.g], [4, '35/50'], 'cả hai cụm');
+  }));
+  check('D61-84f · Lộ trình (Target, Dự kiến thi, Tuần bắt đầu, Số lượng MT, Lộ trình, Môn): người khác vừa đổi đúng ô đó thì 409, cuộn lại; người không có quyền vẫn nhận 403', thu(() => {
+    const id = hvMoi(), c = one('SELECT * FROM learning_cycles WHERE student_id = ?', id);
+    const doi = (p: any, moi: number, cu: number) => cy.neuChuaAiDoi(c.id, { target: moi }, { target: cu }, () => cy.reviseTarget(p, c.id, { newTarget: moi, reason: 'thử' }));
+    doi(HEAD, 6.5, 7);
+    const e = loi(() => doi(HEAD, 8, 7));
+    assert(e?.status === 409 && e.message.includes('6.5'), `Target: ${e?.message}`);
+    bang(one('SELECT target_score AS x FROM learning_cycles WHERE id = ?', c.id).x, 6.5, 'Target còn bản người trước');
+    assert(loi(() => doi(P.bcManager, 8, 7))?.status === 403, 'không quyền phải 403');
+    cy.neuChuaAiDoi(c.id, { examDate: '2027-06-10' }, { examDate: c.exam_date ?? c.exam_month }, () => cy.updateCycle(HEAD, c.id, { examDate: '2027-06-10' }));
+    assert(loi(() => cy.neuChuaAiDoi(c.id, { examDate: '2027-07-10' }, { examDate: c.exam_date ?? c.exam_month }, () => cy.updateCycle(HEAD, c.id, { examDate: '2027-07-10' })))?.message.includes('10/06/27'), 'Dự kiến thi');
+    bang(one('SELECT exam_date AS x FROM learning_cycles WHERE id = ?', c.id).x, '2027-06-10', 'Dự kiến thi còn bản người trước');
+  }));
+  check('D61-84g · Thông tin lớp, lịch lớp, tài khoản, hồ sơ cá nhân: ô không đổi thì giữ bản người khác vừa lưu, cùng một ô thì 409', thu(() => {
+    const lop = one(`SELECT id, note FROM classes WHERE code = 'MB FT 101'`);
+    ttl.capNhatThongTinLop(HEAD, lop.id, { note: 'Một', cu: { note: lop.note } });
+    ttl.capNhatThongTinLop(HEAD, lop.id, { so: '991', note: lop.note, cu: { so: '101', note: lop.note } });
+    bang(one('SELECT code, note FROM classes WHERE id = ?', lop.id), { code: 'MB FT 991', note: 'Một' }, 'lớp');
+    assert(loi(() => ttl.capNhatThongTinLop(HEAD, lop.id, { so: '992', cu: { so: '101' } }))?.status === 409, 'số lớp');
+    const th = one(`SELECT id, progress_week_override AS g, final_week_override AS c, start_period_id AS k FROM classes WHERE programme_code NOT IN ('FT') AND tuan_giua_khoa IS NOT NULL AND tuan_cuoi_khoa > 6 AND status = 'active' AND moc_lap IS NULL AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) LIMIT 1`, lop.id);
+    {
+      const cu = { startPeriodId: th.k, progressWeek: th.g, finalWeek: th.c }, g0 = lich.classProgress(th.id);
+      lich.setClassProgress(HEAD, th.id, { ...cu, progressWeek: g0.progressWeek - 1, cu });
+      lich.setClassProgress(HEAD, th.id, { ...cu, finalWeek: g0.finalWeek - 1, cu });
+      const s = one('SELECT progress_week_override AS g, final_week_override AS c FROM classes WHERE id = ?', th.id);
+      bang([s.g, s.c], [g0.progressWeek - 1, g0.finalWeek - 1], 'hai mốc');
+      assert(loi(() => lich.setClassProgress(HEAD, th.id, { ...cu, progressWeek: 2, cu }))?.status === 409, 'mốc giữa khoá');
+    }
+    const u = one('SELECT full_name, phone, email FROM users WHERE id = ?', GVCN.userId);
+    accounts.updateProfile(GVCN, { phone: '0912345678', cu: { phone: u.phone } });
+    accounts.adminUpdateAccount(ADMIN, GVCN.userId, { fullName: 'Ten QT', phone: u.phone, cu: { fullName: u.full_name, phone: u.phone } });
+    const s = one('SELECT full_name, phone FROM users WHERE id = ?', GVCN.userId);
+    bang([s.full_name, s.phone], ['Ten QT', '0912345678'], 'tài khoản');
+    assert(loi(() => accounts.updateProfile(GVCN, { fullName: 'Ten Toi', cu: { fullName: u.full_name } }))?.details?.truong === 'fullName', 'hồ sơ cá nhân');
+  }));
+}

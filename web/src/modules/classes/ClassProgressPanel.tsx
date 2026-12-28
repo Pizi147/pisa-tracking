@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
@@ -75,6 +75,15 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
     if (finalWeek === '' && data.finalOverridden && data.finalWeek) setFinalWeek(String(data.finalWeek));
   }
 
+  /* Đợt 61 ý 84: mốc lúc bấm Sửa. Người khác vừa sửa mốc nào thì máy chủ báo, không đè; nhớ mốc mới đó để Lưu lần nữa là thay. */
+  const goc = useRef<{ startPeriodId: number | null; progressWeek: number | null; finalWeek: number | null } | null>(null);
+  const moSua = () => {
+    if (!data) return;
+    const moc = { startPeriodId: data.startPeriodId ?? null, progressWeek: data.progressOverridden ? data.progressWeek : null, finalWeek: data.finalOverridden ? data.finalWeek : null };
+    goc.current = moc;
+    setStartPeriodId(moc.startPeriodId); setProgressWeek(String(moc.progressWeek ?? '')); setFinalWeek(String(moc.finalWeek ?? '')); setDangSua(true);
+  };
+
   const laLopThuong = !!data?.totalWeeks;
   /*
    * B5-06 (N221 ⓐ): xem trước dưới ô — mốc mới rơi vào tuần đã qua thì "n bài sẽ về tuần đã qua". Tuần khai giảng mới lấy từ cửa sổ tuần của
@@ -126,26 +135,27 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
     }
     setBusy(true);
     /* R2 C1: mốc đang lưu (trước khi đổi) — Hoàn tác gửi lại qua cùng PATCH, máy chủ dời bài + việc cả lớp về như cũ. */
-    const cu = data ? { startPeriodId: data.startPeriodId ?? null, progressWeek: data.progressOverridden ? data.progressWeek : null, finalWeek: data.finalOverridden ? data.finalWeek : null } : null;
+    const cu = goc.current;
+    const moi = { startPeriodId: startPeriodId ?? null, progressWeek: progressWeek.trim() === '' ? null : Number(progressWeek), finalWeek: finalWeek.trim() === '' ? null : Number(finalWeek) };
     const lamMoi = () => { for (const k of ['/classes', '/ke-hoach-test', '/attempts', '/my-work']) invalidate(k); reload(); onDone?.(); };
     try {
       const r = await api.patch<{ hvDoiMt?: number; dao?: number | null }>(`/classes/${classId}/progress`, {
-        startPeriodId: startPeriodId ?? null,
-        progressWeek: progressWeek.trim() === '' ? null : Number(progressWeek),
-        finalWeek: finalWeek.trim() === '' ? null : Number(finalWeek),
-        ...(doiMt ? { doiMt } : {}),
+        ...moi, ...(doiMt ? { doiMt } : {}), ...(cu ? { cu } : {}),
       });
       invalidate('/classes');
       /* A7 + N351: chọn "Dời MT theo" → báo số HV có MT dời. Hoàn tác kèm `dao`: trả đúng HV lần này đã đổi. */
       const chu = [r?.hvDoiMt ? t('Đã lưu {ten} · {n} HV dời lịch MT', { ten: tieuDe.toLowerCase(), n: r.hvDoiMt }) : t('Đã lưu {ten}', { ten: tieuDe.toLowerCase() }), giuMt].filter(Boolean).join(' · ');
       if (!cu) toast.push('ok', chu);
       else toast.hoanTac(chu, async () => {
-        try { await api.patch(`/classes/${classId}/progress`, { ...cu, dao: r?.dao ?? null }); lamMoi(); toast.push('ok', t('Đã hoàn tác'), { key: `moc-lop-${classId}` }); }
+        try { await api.patch(`/classes/${classId}/progress`, { ...cu, cu: moi, dao: r?.dao ?? null }); lamMoi(); toast.push('ok', t('Đã hoàn tác'), { key: `moc-lop-${classId}` }); }
         catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key: `moc-lop-${classId}` }); }
       }, { key: `moc-lop-${classId}` });
       setDangSua(false); setTouched(false);
       reload(); onDone?.();
-    } catch (e: any) { setLoiLuu(e.message); toast.push('error', e.message); } finally { setBusy(false); }
+    } catch (e: any) {
+      if (e?.status === 409 && e.details?.truong && goc.current) goc.current = { ...goc.current, [e.details.truong]: e.details.hien };
+      setLoiLuu(e.message); toast.push('error', e.message);
+    } finally { setBusy(false); }
   };
 
   const hetKhoa = data?.needsPlacement && (
@@ -169,7 +179,7 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
 
   return (
     <PhanThongTin tieuDe={tieuDe} suaDuoc={suaDuoc && !!data} dangSua={dangSua} daDoi={touched} busy={busy} loi={loiLuu}
-      onSua={() => setDangSua(true)} onHuy={huy} onLuu={save}>
+      onSua={moSua} onHuy={huy} onLuu={save}>
       {error ? <p className="m-0 text-xs text-rose-200">{error.message}</p> : loading || !data ? <Skeleton rows={3} /> : !dangSua ? (
         <>
           <DongXem dong={[

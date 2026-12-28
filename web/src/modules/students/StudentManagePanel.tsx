@@ -1,5 +1,5 @@
 import { MuiChev } from '../../ui/HangNhom.tsx';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link, Navigate } from 'react-router-dom';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
@@ -12,7 +12,7 @@ import { thongTinEmCua } from './thongTinEm.ts';
 import {
   NHAN_VIEC_QUAN_LY, mucQuanLyHocVien, coTheTamDungKetThuc, type LopHocQuyen, type ViecQuanLy, dsLoi, docEmail,
   tuanLich, GIAI_THICH_KCK, chuTargetKck, tachKck, roundToHalf, bandWriting, type NguoiChon, duongLoTrinhLop,
-  HIEN_PH, LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, docSoDienThoai, type LienHe, docTargetKyThi, type KyThi, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, quyCheBoSungHoSo, duongHoSoHocVien,
+  khoaDauVao, HIEN_PH, LIEN_HE_TOI_DA, NHAN_LIEN_HE, QUAN_HE_GOI_Y, TRUONG_LIEN_HE, docSoDienThoai, type LienHe, docTargetKyThi, type KyThi, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, quyCheBoSungHoSo, duongHoSoHocVien,
 } from '@shared/domain/index.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useHoiDoiMt, type MtSeDoi } from '../../ui/HopDoiMt.tsx';
@@ -160,11 +160,17 @@ type ChungViec = { studentId: number; studentName: string; lop?: string | null; 
  * Target: `cycle.edit` / `student.edit_more` sửa thẳng kèm lý do (`target-revision`); GVCN cùng ô → Đề xuất sửa gửi QL duyệt (`de-xuat-sua`).
  * Lưu một lần, ba phần theo thứ tự (hồ sơ + TVV + điểm đầu vào · lộ trình · Target): phần lỗi báo đúng phần, phần đã lưu nói rõ, panel còn mở.
  */
-function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quyen, onDeXuatSua, tiep }: ChungViec & {
+function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycle: cyNay, quyen, onDeXuatSua, tiep }: ChungViec & {
   student: ThongTinEm; cycle: any | null; quyen: QuyenSua; onDeXuatSua?: () => void; tiep?: TiepEm;
 }) {
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
+  /* Đợt 61 ý 84: "ô đã đổi" so với bản LÚC MỞ. Hồ sơ tải lại phía sau (người khác vừa sửa) không đổi bản này; phần nào lưu xong thì ghi vào bản này. */
+  const [student, setGocHv] = useState(hvNay);
+  const [cycle, setGocLt] = useState<any | null>(cyNay);
+  /* Giá trị người khác vừa sửa, máy chủ báo ở lần Lưu trước: Lưu lần nữa thì so với giá trị này (thay có chủ ý, như Chi nhánh). */
+  const vuaBao = useRef<Record<string, unknown>>({});
+  const lucMo = (o: Record<string, unknown>) => ({ cu: { ...o, ...Object.fromEntries(Object.entries(vuaBao.current).filter(([k]) => k in o)) } });
   /* RKC (chủ SP 07/11, mở Q-B1 — thay SUA-LUU-TRU): em đã lưu trữ sửa được mọi ô như em đang học (lộ trình, Target, điểm đầu vào…), có lịch sử. */
   const quanLy = quyen.canEdit;                        // QL, GVCN
   const chiO = quyen.chiO ?? null;
@@ -175,7 +181,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
   /* OV-11e → OV-11d (Q8 chủ SP chốt): ô tích KCK chỉ QL / Quản trị / TVV; GVCN, CX, Admin chỉ đọc (máy chủ `reviseTarget` + đề xuất cũng chặn). */
   const oKck = !!quyen.doiKck;   // QUYEN-CN: theo chi nhánh em (trước: mọi vai của tài khoản)
   /* OV-11d (HV-1): đề xuất Target đang chờ duyệt — GVCN không gửi trùng; người gửi Sửa đề xuất ngay tại đây (thay nội dung panel). */
-  const dx = student.deXuatTarget ?? null;
+  const dx = hvNay.deXuatTarget ?? null;
   const [suaDx, setSuaDx] = useState(false);
   const [fullName, setFullName] = useState(student.name);
   const [dob, setDob] = useState(student.dob ?? '');
@@ -258,7 +264,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
     [!student.dob && 'ngay-sinh', !student.email?.trim() && 'email', cycle && !tuanCu && 'tuan', cycle && !cycle.ratio && !targetCu && !kckCu && 'target', coSoMt && cycle.soMt === 0 && 'so-mt'].filter((x): x is string => !!x)));
   const [busy, setBusy] = useState(false);
   /* Lỗi máy chủ gắn đúng ô (câu lỗi mở đầu bằng tên ô); gõ lại thì bỏ. */
-  const [loiMay, setLoiMay] = useState<{ khoa: string; nhan: string; lyDo: string } | null>(null);
+  const [loiMay, setLoiMay] = useState<{ khoa: string; nhan: string; lyDo: string; /** Người khác vừa sửa: báo tại ô, không chặn Lưu lần nữa. */ xungDot?: boolean } | null>(null);
   const sua = <T,>(f: (v: T) => void) => (v: T) => { setLoiMay(null); f(v); };
 
   /* OV-11d (Q3 chủ SP, HL-11): ngày sinh và email không bắt buộc — gõ thì kiểm dạng (ONgay / máy chủ), xoá trống = bỏ; em thiếu nằm ở "Thiếu thông tin". */
@@ -319,24 +325,32 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
     const taiLai = () => { for (const k of ['/students', '/cycles', '/giao-viec']) invalidate(k); invalidateGop('/my-work'); };
     let dao: number | null = null;
     try {
-      if (coHs) await api.patch(`/students/${student.id}`, hs);
-      if (coLt) dao = (await api.patch<{ dao?: number }>(`/cycles/${cycle.id}`, lt))?.dao ?? null;
+      if (coHs) await api.patch(`/students/${student.id}`, { ...hs, ...lucMo({ dob: student.dob ?? '', email: student.email ?? '' }) });
+      if (coLt) dao = (await api.patch<{ dao?: number }>(`/cycles/${cycle.id}`, { ...lt, ...lucMo({ startWeek: tuanCu, targetScore: cycle.target ?? null, soMt: cycle.soMt || null }) }))?.dao ?? null;
     } finally { taiLai(); }
     baoXong([t('Đã lưu'), doiTuanBd ? cauGiu() : null], [
-      ...(coHs ? [{ ten: t('Thông tin'), tra: () => api.patch(`/students/${student.id}`, Object.fromEntries(Object.keys(hs).map((k) => [k, (student as any)[k] ?? '']))) }] : []),
+      ...(coHs ? [{ ten: t('Thông tin'), tra: () => api.patch(`/students/${student.id}`, { ...Object.fromEntries(Object.keys(hs).map((k) => [k, (student as any)[k] ?? ''])), cu: hs }) }] : []),
       ...(dao ? [{ ten: t('Lộ trình'), tra: () => api.post(`/cycles/${cycle.id}/tuan-bat-dau/hoan-tac`, { dao }) }] : []),
     ], coLt && !dao ? [t('Số lượng MT')] : [], taiLai);
     onDone();
   };
+  /** Lỗi máy chủ: gắn đúng ô; người khác vừa sửa ô đó thì nhớ giá trị mới để Lưu lần nữa là thay. P13: lỗi thang Cambridge gắn ô qua `details.o`. `huy` = đóng hộp xác nhận, không phải lỗi ô. */
+  const baoLoi = (e: any) => {
+    const xungDot = e?.status === 409 && !!e.details?.truong;
+    if (xungDot) vuaBao.current[e.details.truong] = e.details.hien;
+    const m = String(e?.message ?? ''), o = e?.huy ? null : e?.details?.o === 'target' ? { khoa: 'target', nhan: 'Target' } : oCuaLoi(m);
+    if (o) setLoiMay({ ...o, lyDo: e?.details?.o === 'target' ? m : m.replace(/^[^:]+:\s*/, ''), xungDot });
+  };
   const luu = async () => {
     lf.bam();
-    if (loi.length > 0) return;
+    if (loi.some((x) => x !== loiMay || !loiMay.xungDot)) return;
+    setLoiMay(null);
     let doiMt: boolean | null;
     try { doiMt = await hoiDoiMt(); } catch (e: any) { toast.push('error', e.message); return; }
     if (doiMt === null) return;
     setBusy(true);
     if (chiO) {
-      try { await luuChiO(doiMt); } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
+      try { await luuChiO(doiMt); } catch (e: any) { baoLoi(e); toast.push('error', e.message); } finally { setBusy(false); }
       return;
     }
     const xong: string[] = [], lui: { ten: string; tra: () => Promise<unknown> }[] = [];
@@ -347,29 +361,39 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
         : kn.every((x) => x === '') && (thuong || dv.o === '') ? null   // xoá hết = bỏ cả đầu vào (kể cả W gộp)
         : { ...(thuong || duKn ? {} : { overall: so(dv.o) }), listening: so(dv.l), reading: so(dv.r), writing1: so(dv.w1), writing2: so(dv.w2), writing: coW12 ? null : so(dv.w), speaking: so(dv.s) };
       const tvvId = tvv?.kieu === 'tai_khoan' ? tvv.id : null;
-      const moiTt: Record<string, unknown> = {
-        fullName, dob, email: email.trim(),
-        ...(tvvId !== (student.tvv?.id ?? null) ? { consultantUserId: tvvId } : {}),
-        ...(ghiChu ? { note: note || null } : {}),
-        ...(nhapLienHe ? Object.fromEntries(lhDoi.map((k) => [k, lh[k].trim() || null])) : {}),
-      };
-      await api.patch(`/students/${student.id}`, { ...moiTt, ...(dauVao !== undefined ? { dauVao } : {}), ...(doiGrammar ? { dauVaoGrammar: grammar.trim() || null } : {}) });
+      /* Ý 84: chỉ gửi ô đã đổi, kèm giá trị lúc mở (`cu`) để máy chủ biết người khác có vừa sửa ô đó không. */
+      const o: Record<string, unknown> = { fullName, dob, email: email.trim(), consultantUserId: tvvId, ...(ghiChu ? { note: note || null } : {}),
+        ...(nhapLienHe ? Object.fromEntries(TRUONG_LIEN_HE.map((k) => [k, lh[k].trim() || null])) : {}) };
       /* Hoàn tác phần thông tin / liên hệ: gửi lại giá trị cũ của ĐÚNG các ô vừa đổi (máy chủ ghi nhật ký cả hai lần). */
       const cuTt: Record<string, unknown> = { fullName: student.name, dob: student.dob ?? '', email: student.email ?? '', consultantUserId: student.tvv?.id ?? null,
         note: student.note ?? null, ...Object.fromEntries(TRUONG_LIEN_HE.map((k) => [k, student.lienHe?.[k] ?? null])) };
-      const khoaDoi = Object.keys(moiTt).filter((k) => JSON.stringify(moiTt[k]) !== JSON.stringify(cuTt[k]));
-      xong.push(t('thông tin'));
-      if (khoaDoi.length) lui.push({ ten: phan, tra: () => api.patch(`/students/${student.id}`, Object.fromEntries(khoaDoi.map((k) => [k, cuTt[k]]))) });
+      const khoaDoi = Object.keys(o).filter((k) => String(o[k] ?? '') !== String(cuTt[k] ?? ''));
+      const moiTt = Object.fromEntries(khoaDoi.map((k) => [k, o[k]])), truoc: Record<string, unknown> = lucMo(cuTt).cu;
+      if (khoaDoi.length || dauVao !== undefined || doiGrammar) {
+        const b = bl?.bands;
+        await api.patch(`/students/${student.id}`, { ...moiTt, ...(dauVao !== undefined ? { dauVao } : {}), ...(doiGrammar ? { dauVaoGrammar: grammar.trim() || null } : {}),
+          ...lucMo({ ...cuTt, dauVao: khoaDauVao(bl?.attemptId, [bl?.score, b?.listening, b?.reading, b?.writing, b?.speaking, b?.writing1, b?.writing2]), dauVaoGrammar: gCu }) });
+        setGocHv((x) => ({ ...x, name: fullName, dob, email: email.trim(), note: note || null, tvv: tvv?.kieu === 'tai_khoan' ? { id: tvv.id, ten: tvv.ten } : null, ...(nhapLienHe ? { lienHe: { ...x.lienHe, ...lh } } : {}) }));
+        if (dauVao !== undefined || doiGrammar) setGocLt((c: any) => ({ ...c, baseline: { ...bl, grammar: grammar.trim() || null,
+          ...(dauVao === undefined ? {} : { attemptId: null, score: dauVao && 'overall' in dauVao ? so(overall) : null, bands: dauVao }) } }));
+        for (const k of Object.keys(vuaBao.current)) if (k in cuTt || k === 'dauVao' || k === 'dauVaoGrammar') delete vuaBao.current[k];
+        xong.push(t('thông tin'));
+      }
+      if (khoaDoi.length) lui.push({ ten: phan, tra: () => api.patch(`/students/${student.id}`, { ...Object.fromEntries(khoaDoi.map((k) => [k, truoc[k]])), cu: moiTt }) });
       /* Lộ trình — chỉ trường đã đổi (máy chủ kiểm lại). */
       /* B5-07: Tuần bắt đầu LT gửi RIÊNG để Hoàn tác chỉ đảo đúng lần đổi tuần (máy chủ trả `dao`); đổi cả Số lượng MT thì đi cùng, để MT mới xếp theo tuần mới. */
       const doiThi = !!(cycle && thi !== thiCu);
       let mtDoi: number[] = [];
       if (doiThi || doiTuanBd || doiSoMt) {
         phan = t('Lộ trình');
-        const oSo = doiSoMt ? { soMt: soMt.trim() || null } : {};
-        if (doiThi || (doiSoMt && !doiTuanBd)) await api.patch(`/cycles/${cycle.id}`, { ...(doiThi ? { examDate: thi } : {}), ...(doiTuanBd ? {} : oSo) });
+        const oSo = doiSoMt ? { soMt: soMt.trim() || null } : {}, cuLt = lucMo({ examDate: thiCu, startWeek: tuanCu, soMt: cycle.soMt || null });
+        if (doiThi || (doiSoMt && !doiTuanBd)) {
+          await api.patch(`/cycles/${cycle.id}`, { ...(doiThi ? { examDate: thi } : {}), ...(doiTuanBd ? {} : oSo), ...cuLt });
+          setGocLt((c: any) => ({ ...c, ...(doiThi ? { examDate: thi || null, examMonth: null } : {}), ...(doiSoMt && !doiTuanBd ? { soMt: Number(soMt) || null } : {}) }));
+        }
         if (doiTuanBd) {
-          const r = await api.patch<{ dao?: number; mtDoi?: number[] }>(`/cycles/${cycle.id}`, { startWeek: tuan, ...oSo, ...(doiMt ? { doiMt } : {}) });
+          const r = await api.patch<{ dao?: number; mtDoi?: number[] }>(`/cycles/${cycle.id}`, { startWeek: tuan, ...oSo, ...(doiMt ? { doiMt } : {}), ...cuLt });
+          setGocLt((c: any) => ({ ...c, startWeek: { ...c.startWeek, week_start: tuan }, ...(doiSoMt ? { soMt: Number(soMt) || null } : {}) }));
           mtDoi = r?.mtDoi ?? [];
           if (r?.dao) lui.push({ ten: t('Tuần bắt đầu LT'), tra: () => api.post(`/cycles/${cycle.id}/tuan-bat-dau/hoan-tac`, { dao: r.dao }) });
         }
@@ -379,7 +403,8 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
         phan = 'Target';
         const moi = kt ? (target === '' ? null : Number(target)) : kck ? chuTargetKck(target === '' ? null : Number(target), true) : Number(target);
         if (targetThang) {
-          const r = await api.post<{ dao?: number }>(`/cycles/${cycle.id}/target-revision`, { newTarget: moi, reason: lyDo.trim() });
+          const r = await api.post<{ dao?: number }>(`/cycles/${cycle.id}/target-revision`, { newTarget: moi, reason: lyDo.trim(), ...lucMo({ target: cycle.khongCamKet ? chuTargetKck(cycle.target ?? null, true) : cycle.target ?? null }) });
+          setGocLt((c: any) => ({ ...c, target: target === '' ? null : Number(target), khongCamKet: !kt && kck }));
           if (r?.dao) lui.push({ ten: phan, tra: () => api.post(`/cycles/${cycle.id}/target-revision/hoan-tac`, { dao: r.dao }) });
           xong.push('Target');
         } else {
@@ -390,29 +415,28 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
       }
       if (doiMon) {
         phan = t('Môn học');
-        const r = await api.post<{ dao?: number }>(`/cycles/${cycle.id}/mon-dang-ky`, { monDangKy: mon });
+        const r = await api.post<{ dao?: number }>(`/cycles/${cycle.id}/mon-dang-ky`, { monDangKy: mon, ...lucMo({ monDangKy: monCu }) });
+        setGocLt((c: any) => ({ ...c, monDangKy: mon }));
         if (r?.dao) lui.push({ ten: phan, tra: () => api.post(`/cycles/${cycle.id}/mon-dang-ky/hoan-tac`, { dao: r.dao }) });
         xong.push(t('môn học'));
       }
       let cauLt: (string | null)[] = [];
       if (doiLt) {
         phan = t('Lộ trình');
-        const r = await api.post<{ dao: number; cau: string; cu: string; moi: string }>(`/cycles/${cycle.id}/lo-trinh`, { route: lt });
+        const r = await api.post<{ dao: number; cau: string; cu: string; moi: string }>(`/cycles/${cycle.id}/lo-trinh`, { route: lt, ...lucMo({ route: cycle.route }) });
         cauLt = [t('Đã đổi lộ trình {cu} → {moi}', { cu: r.cu, moi: r.moi }), r.cau];
         lui.push({ ten: phan, tra: () => api.post(`/cycles/${cycle.id}/lo-trinh/hoan-tac`, { dao: r.dao }) });
         xong.push(t('lộ trình'));
       }
-      const hep = lamMoiSuaHoSo(student, khoaDoi, xong.length > 1 || dauVao !== undefined || doiGrammar);
+      const hep = lamMoiSuaHoSo(student, khoaDoi, xong.some((x) => x !== t('thông tin')) || dauVao !== undefined || doiGrammar);
       baoXong([targetDeXuat && doiTarget ? t('Đã lưu · Target gửi Head duyệt') : t('Đã lưu'),
         ...(doiTuanBd ? [mtDoi.length ? t('Đã đổi Tuần bắt đầu LT, dời {ds}', { ds: mtDoi.map((x) => `MT${x}`).join(', ') }) : null, cauGiu()] : []), ...cauLt], lui,
         [doiThi && t('Dự kiến thi'), doiSoMt && !doiTuanBd && t('Số lượng MT'), (dauVao !== undefined || doiGrammar) && t('Điểm đầu vào')].filter((x): x is string => !!x),
-        () => { lamMoiSuaHoSo(student, khoaDoi, xong.length > 1); if (doiTuanBd || doiLt || doiMon) invalidate('/ke-hoach-test'); });
+        () => { lamMoiSuaHoSo(student, khoaDoi, xong.some((x) => x !== t('thông tin'))); if (doiTuanBd || doiLt || doiMon) invalidate('/ke-hoach-test'); });
       onDone(hep);
     } catch (e: any) {
       if (xong.length) { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); }
-      /* P13: lỗi thang Cambridge gắn ô qua `details.o` ("A2 Key: 100–150"). Người dùng đóng hộp xác nhận (`huy`) = không phải lỗi ô. */
-      const o = e?.huy ? null : e?.details?.o === 'target' ? { khoa: 'target', nhan: 'Target' } : oCuaLoi(String(e.message ?? ''));
-      if (o) setLoiMay({ ...o, lyDo: e?.details?.o === 'target' ? String(e.message) : String(e.message).replace(/^[^:]+:\s*/, '') });
+      baoLoi(e);
       toast.push('error', xong.length ? t('Đã lưu {ds} · {phan} chưa lưu: {loi}', { ds: xong.join(', '), phan, loi: e.message }) : e.message);
     } finally { setBusy(false); }
   };
@@ -512,8 +536,8 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
             value={tvv} onChange={sua(setTvv)} khongKhop={(go) => t('Không có tư vấn viên khớp “{go}”', { go })} />
         </Truong>
         {ghiChu && (
-          <Truong nhan={t('Ghi chú')} tuyChon>
-            <textarea className="field w-full" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+          <Truong nhan={t('Ghi chú')} tuyChon loi={lf.loiCua(loi, 'ghi-chu')}>
+            <textarea className="field w-full" rows={3} {...lf.o(loi, 'ghi-chu')} value={note} onChange={(e) => sua(setNote)(e.target.value)} />
           </Truong>
         )}
       </Khoi>
@@ -672,7 +696,7 @@ function s5(v: number | null | undefined): string { return v == null ? '' : Stri
 function oCuaLoi(m: string): { khoa: string; nhan: string } | null {
   /* Câu lỗi đã qua dich() ở api.ts: so cả tên ô tiếng Việt lẫn bản dịch. */
   const o: [string, string][] = [['Họ tên', 'ho-ten'], ['Ngày sinh', 'ngay-sinh'], ['Email', 'email'], ['TVV', 'tvv'], ['Dự kiến thi', 'thi'],
-    ['Điểm đầu vào', 'dau-vao'], ['SĐT HV', 'phone'], ['SĐT phụ huynh', 'parentPhone'], ['Tuần bắt đầu LT', 'tuan']];
+    ['Điểm đầu vào', 'dau-vao'], ['SĐT HV', 'phone'], ['SĐT phụ huynh', 'parentPhone'], ['Tuần bắt đầu LT', 'tuan'], ['Số lượng MT', 'so-mt'], ['Môn học', 'mon'], ['Ghi chú', 'ghi-chu']];
   const x = o.find(([vi]) => m.startsWith(vi) || m.startsWith(dichChu(vi)));
   if (!x) return m.includes('Target') ? { khoa: 'target', nhan: 'Target' } : null;
   return { khoa: x[1], nhan: dichChu(x[0] === 'SĐT HV' ? NHAN_LIEN_HE.phone : x[0] === 'SĐT phụ huynh' ? NHAN_LIEN_HE.parentPhone : x[0]) };
