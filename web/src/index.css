@@ -448,6 +448,8 @@
   .hs-lt:has(> :first-child[aria-selected=true]) + .hs-dau { border-top-left-radius: 0; }
   .hs-tt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; min-height: 28px; font-size: 14px; }
   @media (max-width: 1340px) { .hs-tt { column-gap: 18px; } }   /* đủ chỗ cho Ghi chú và Liên hệ cùng hàng */
+  .hs-nguoi { column-gap: 18px; }   /* Đợt 43a: thêm GV từng môn, khung v75 cách 18 px */
+  @media (max-width: 1360px) { .hs-nguoi { column-gap: 12px; } }
   .hs-tt > .nv { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
   .hs-tt > .nv > u { color: var(--text-faint); text-decoration: none; }
   .hs-tt > .nv > b { color: var(--text); font-weight: 500; }
@@ -458,11 +460,22 @@
   @media (min-width: 1360px) { .hs-luoi:has(> .hs-chu-y) { grid-template-columns: minmax(0, 1fr) 372px; gap: 48px; } }
   .hs-luoi.mot { grid-template-columns: minmax(0, 1fr); }   /* Đợt 50a: không có Đường tới Target, Cần chú ý chạy hết hàng */
   /* Số đầu trang */
-  .hs-so { display: flex; flex-wrap: wrap; gap: 12px 44px; }
+  .hs-so { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+  /* Đợt 43a (khung v75 màn 6): ba nhóm Điểm | SOS và PA | Ý thức. Vạch ở mép trái mỗi nhóm; vạch của nhóm đầu hàng bị cắt, kể cả khi xuống dòng. */
+  .hs-nhom { display: flex; flex-wrap: wrap; gap: 12px 0; margin-left: -29px; clip-path: inset(-8px -8px -8px 16px); }
+  .hs-nhom > .hs-so { padding-inline: 28px; border-left: 1px solid var(--line-strong); }
+  @media (max-width: 1360px) { .hs-nhom { margin-left: -17px; clip-path: inset(-8px -8px -8px 8px); } .hs-nhom > .hs-so { column-gap: 18px; padding-inline: 16px; } }
+  .hs-luot { min-height: 32px; margin-left: -6px; padding: 0 6px; border-radius: 8px; font-size: 14px; color: var(--accent); text-align: left; white-space: nowrap; }
+  .hs-o-bam { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 15px; white-space: nowrap; }
+  button.hs-o-bam { margin-inline: -8px; padding-inline: 8px; border-radius: 8px; }
+  :is(.hs-luot, button.hs-o-bam):hover { background: var(--accent-soft); }
+  .hs-o-bam > b { font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .hs-pa > li > button { display: grid; grid-template-columns: 40px minmax(0, 1fr) 150px 72px; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 8px; font-size: 14px; text-align: left; }
+  .hs-pa > li > button:hover { background: var(--accent-soft); }
+  .hs-pa > li > button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hs-so dt { font-size: 13px; line-height: 20px; color: var(--text-faint); }
   .hs-so dd { display: flex; align-items: center; gap: 10px; height: 52px; font-size: 14px; }
   .hs-so dd > b { font-size: 21px; font-weight: 600; line-height: 32px; font-variant-numeric: tabular-nums; }
-  .hs-so > .to dd > b { font-size: 52px; font-weight: 700; line-height: 52px; letter-spacing: -1px; }
   .hs-so em { font-size: 12px; font-style: normal; line-height: 18px; color: var(--text-dim); }
   .hs-yeu { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-inline: -8px; padding-inline: 8px; border-radius: 8px; font-size: 16px; font-weight: 600; color: var(--danger); white-space: nowrap; }
   .hs-yeu:hover { background: var(--surface-2); }

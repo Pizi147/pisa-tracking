@@ -132,5 +132,15 @@ export async function runPrDot43a1Tests(t: any) {
     bang(v([{ url: '/hoc-vien?q=an', ten: 'Danh sách học sinh', cuon: 0 }], true, { url: '/hoc-vien', ten: 'Danh sách học sinh' }), ['/hoc-vien?q=an', 'Danh sách học sinh', false], 'không mở được lớp nào: về danh sách, giữ bộ lọc');
     bang([v([cv, l7]), v([])], [['/cong-viec', 'Công việc', false], ['/hoc-vien/lop/7', 'MB FT 7', true]], 'trang khác như nay');
   });
+
+  // ---------------------------------------------------------------- Việc 3
+  check('43a1-3 · tomPa: chỉ đếm PA đang chạy (đang làm, sắp làm), không tính PA đã xong, đã huỷ; một PA ở hai hàng đếm một lần', () => {
+    const pa = (id: number, status: string, o = {}) => ({ id, status, name: `PA ${id}`, performer: 'GV A', actionDue: null, actionOverdue: false, ...o });
+    const ca = { id: 9, plans: [pa(1, 'started', { actionDue: '2026-12-30' }), pa(2, 'planned', { actionDue: '2026-12-20', actionOverdue: true }), pa(3, 'done'), pa(4, 'cancelled')] };
+    const r = d.tomPa([{ short: 'R', cases: [ca] }, { short: 'W1', cases: [{ id: 10, plans: [pa(5, 'done')] }] }, { short: 'L', cases: [ca] }]);
+    assert(r.so === 2, `so = ${r.so}`);
+    bang(r.dong.map((x: any) => [x.caseId, x.paId, x.kn, x.ten, x.nguoi, x.han, x.quaHan]), [[9, 2, 'R', 'PA 2', 'GV A', '2026-12-20', true], [9, 1, 'R', 'PA 1', 'GV A', '2026-12-30', false]], 'hai dòng, hạn gần trước');
+    bang([d.tomPa([]), d.tomPa(null)], [{ so: 0, dong: [] }, { so: 0, dong: [] }], 'không có gì');
+  });
   void bg;
 }

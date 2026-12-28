@@ -64,6 +64,16 @@ export type PhuongAnTomTat = {
 };
 export const dangChay = (p: { status: string }) => p.status === 'planned' || p.status === 'started';
 
+type PaDauHoSo = { id: number; status: string; name: string; performer: string | null; actionDue: string | null; actionOverdue: boolean };
+/** Ô "PA" ở đầu hồ sơ (Đợt 43a): mọi PA đang chạy của lộ trình, hạn gần trước, không hạn ở cuối. Một PA nằm ở hai hàng kỹ năng đếm một lần. */
+export function tomPa(bang: readonly { short: string; cases: readonly { id: number; plans: readonly PaDauHoSo[] }[] }[] | null | undefined) {
+  const thay = new Set<number>();
+  const dong = (bang ?? []).flatMap((r) => r.cases.flatMap((c) => c.plans.filter((p) => dangChay(p) && !thay.has(p.id) && !!thay.add(p.id))
+    .map((p) => ({ caseId: c.id, paId: p.id, kn: r.short, ten: p.name, nguoi: p.performer, han: p.actionDue, quaHan: p.actionOverdue }))))
+    .sort((a, b) => (a.han ?? '9999').localeCompare(b.han ?? '9999'));
+  return { so: dong.length, dong };
+}
+
 /**
  * Cột 2 đầu thẻ case: `{n} PA · {k} có kết quả` + việc gần nhất có hạn (`tiep`). Chỉ xét PA ĐANG CHẠY; Case đã xong → không
  * có việc tiếp. Thứ tự: PA đang chạy ĐÃ QUÁ HẠN (sớm nhất) → PA chờ Quản lý → PA có hạn làm sớm

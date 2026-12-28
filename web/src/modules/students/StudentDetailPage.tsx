@@ -19,6 +19,7 @@ import { LopDaHoc } from './hoSo/LopDaHoc.tsx';
 import { rowsCuaLoTrinh, type LoTrinhHs, type LuotHs } from './hoSo/oDiem.tsx';
 import type { MoKhung } from './hoSo/KhungThiThat.tsx';
 import { DuongToiTarget } from './hoSo/DuongToiTarget.tsx';
+import { NhomSosPa, NhomYThuc } from './hoSo/BaNhom.tsx';
 import { LoTrinhCu, type LtCu } from './hoSo/loTrinhCu.tsx';
 import { GhiChuHv } from './hoSo/GhiChuHv.tsx';
 import { NhanXetCuoi } from './hoSo/NhanXetCuoi.tsx';
@@ -26,7 +27,7 @@ import { HangLoTrinh, loTrinhNay, tenLt, type LoTrinhCua } from './hoSo/HangLoTr
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { type DaiHocVien, CHU_DA_XONG, boCaseLoTrinhKhac, NHAN_VIEC_QUAN_LY, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
+import { type DaiHocVien, CHU_DA_XONG, boCaseLoTrinhKhac, NHAN_VIEC_QUAN_LY, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, tangCuaDong } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { NutLienHe, baoPhGanNhat } from './hoSo/NutLienHe.tsx';
 import { DaiChoDuyet, DaiTamDung, DongThongTin, viecCoTen, viecSangPanel, type Viec } from './DauHoSo.tsx';
@@ -66,6 +67,7 @@ const StudentManagePanel = lazyHop(() => import('./StudentManagePanel.tsx').then
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const BanGiaoPanel = lazyHop(() => import('../classes/BanGiaoPanel.tsx').then((x) => x.BanGiaoPanel));
 const QuickReport = lazyHop(() => import('../cases/QuickReport.tsx').then((x) => x.QuickReport));
+const PanelPhieuMt = lazyHop(() => import('../fasttrack/PhieuMt.tsx').then((x) => x.PanelPhieuMt));
 const NganTongKet = lazyHop(() => import('./NganTongKet.tsx').then((x) => x.NganTongKet));
 const KhungThiThat = lazyHop(() => import('./hoSo/KhungThiThat.tsx').then((x) => x.KhungThiThat));
 
@@ -148,6 +150,8 @@ export default function StudentDetailPage() {
    * Bấm "Reading" ở bảng trên là khối dưới chỉ còn Case Reading; bấm lại thì bỏ lọc.
    */
   const [chonTay, setChonTay] = useState<ChonKn | null>(null);
+  /** Phiếu MT mở tại chỗ từ tên lượt cạnh Overall. */
+  const [phieuMt, setPhieuMt] = useState<{ hv: number; id: number; ten: string } | null>(null);
   /*
    * BẢNG KỸ NĂNG NẠP Ở ĐÂY, KHÔNG NẠP TRONG KHỐI CON.
    *
@@ -351,6 +355,7 @@ export default function StudentDetailPage() {
     const x = [...dsViec, ...dsKhac].find((y) => y.key === w.key), it = x && viecSangPanel(x, emHs);
     if (it && viecMo) { setTruocHs(viecMo.it); setViecMo({ it, ds: [] }); }
   } };
+  const docBanGiao = (lenhId: number) => { const n = new URLSearchParams(params); n.set('ban-giao', String(lenhId)); setParams(n, { replace: true }); };
   /** Nút ở dải chuyển lớp (Đổi ngày, Huỷ, Hoàn tác) và thẻ chuyển lớp đầu khối Công việc (ba lối mở phiếu bàn giao). */
   const lamDai = (k: DaiHocVien['nut'][number] | 'doi-ngay') => {
     const d = data.dai;
@@ -365,7 +370,7 @@ export default function StudentDetailPage() {
     if (k === 'doi-ngay') { setViecQuanLy('chuyen-lop'); return; }
     if (k === 'huy-lenh') { import('./ChuyenLopPanel.tsx').then((x) => x.huyQuyetDinhNgay(toast, d.lenhId, data.id, reload)).catch((e: any) => toast.push('error', e?.message ?? t('Không lưu được — thử lại.'))); return; }
     /* BAN-GIAO-NHAN (chủ SP 05/11): đọc phiếu tại hồ sơ — trang lớp cũ 403 với GV lớp mới không dạy lớp cũ. */
-    if (k === 'doc-ban-giao') { const n = new URLSearchParams(params); n.set('ban-giao', String(d.lenhId)); setParams(n, { replace: true }); return; }
+    if (k === 'doc-ban-giao') { docBanGiao(d.lenhId); return; }
     navigate(`/hoc-vien/lop/${d.lopNguon.id}?viec=ban-giao&lenh=${d.lenhId}${k === 'ban-giao-mon' && d.mon ? `&mon=${encodeURIComponent(d.mon.ma)}` : ''}`);
   };
   /* "Việc tiếp ›": việc kế sau việc đang mở trong danh sách lúc mở, còn trong danh sách mới và mở được tại panel. */
@@ -373,7 +378,14 @@ export default function StudentDetailPage() {
     .find((x) => [...dsViec, ...dsKhac].some((y) => y.key === x.key) && viecSangPanel(x, emHs)) ?? null : null;
   /* A3-12 (③ K9d) · N354: ô "Ý thức" đầu hồ sơ — bậc đang có, đề xuất chờ duyệt, không có gì thì "Tốt"; đọc `/y-thuc` đã nạp, không thêm câu. */
   const yt = yThuc.data, duKien = yt?.deXuat?.status === 'cho_duyet' ? yt.deXuat.nhan : null, bacYt = yt?.bacNhan ? bacDu(dich(yt.bacNhan)) : null;
-  const oYThuc = yt ? { bac: bacYt, wl: !!bacYt?.startsWith('WL'), duKien } : null;
+  const choXl = yt?.dongThoiGian.filter((x) => tangCuaDong(x) === 'can').length ?? 0;
+  /* Đợt 43a: hai nhóm sau dãy điểm. Lộ trình cũ chỉ có nhóm Điểm. */
+  const khongXemCase = !!(data.bangKyNang as { khongXemCase?: true } | undefined)?.khongXemCase;
+  const nhomPhu = !laCu && homNay && <>
+    {cy && <NhomSosPa attempts={data.attempts} homNay={homNay} ratio={!!cy.ratio} bang={khongXemCase ? null : skillRows} onCase={(caseId, paId) => moCase(caseId, { paId })}
+      onSos={khongXemCase ? null : (luot) => moBuoc({ loai: 'sos_cha', id: luot })?.()} />}
+    {yt && <NhomYThuc bac={bacYt} wl={!!bacYt?.startsWith('WL')} duKien={duKien} cho={choXl} onMo={() => setTab('y-thuc')} />}
+  </>;
   const xemYt = data.xemYThuc ?? xemYtVai;   // máy chủ quyết theo em (BPXL kiêm GV lớp khác)
   const nhanTab = (k: keyof typeof HO_SO_TAB_LABEL) => (k === 'y-thuc' && !xemYt ? (cy?.ratio ? t('Phối hợp') : t('Phối hợp SOS')) : HO_SO_TAB_LABEL[k]);   // N63 ⑤
   const daLamViec = () => { invalidate('/my-work'); invalidate(`/students/${data.id}/y-thuc`); reload(); yThuc.reload(); };
@@ -532,11 +544,13 @@ export default function StudentDetailPage() {
             : <DongThongTin tt={tt} tvv={data.tvv?.ten ?? data.consultantName} mon={cy?.monHoc ?? null} khongTest={!!cy?.khongCoTest}
               ten={gLt?.suaLt ? <TenLoTrinh d={gLt} onDoi={sauDoiLt} /> : null}
               thoiGian={gLt?.thoiGian ?? (cy?.startedAt ? khoangTuan(cy.startedAt, cy.endedAt ?? null, homNay ?? cy.startedAt) : null)}
-              cu={laCu ? { lop: gLt?.lop ?? null, lopId: lopLt, onVe: () => chonLt(null) } : null}
+              lopTruoc={data.dauHoSo.lopTruoc} moiVao={data.dauHoSo.moiVao} onBanGiao={docBanGiao}
+              cu={laCu ? { lop: gLt?.lop ?? null, lopId: lopLt, gvcn: gLt?.gvcn ?? null, onVe: () => chonLt(null) } : null}
               coDuong={!!cy && !!homNay}
-              yThuc={oYThuc} onYThuc={() => setTab('y-thuc')} phai={nutDau} />}
+              phai={nutDau} />}
           <div className={`hs-luoi ${cy?.khongCoTest ? 'mot' : ''}`}>
-            {cy && homNay && !cy.khongCoTest && <DuongToiTarget cy={cy} attempts={data.attempts} rows={skillRows} homNay={homNay} cu={laCu} lichHien={tt?.thiDuKien} dotId={p.dot} onMoLuot={moLuot} onChonKn={chonKn}
+            {(!cy || cy.khongCoTest) && nhomPhu && <div className="hs-nhom empty:hidden">{nhomPhu}</div>}
+            {cy && homNay && !cy.khongCoTest && <DuongToiTarget cy={cy} attempts={data.attempts} rows={skillRows} homNay={homNay} cu={laCu} lichHien={tt?.thiDuKien} dotId={p.dot} onMoLuot={moLuot} onChonKn={chonKn} phu={nhomPhu} onPhieu={cy.ratio ? undefined : (luot, ten) => setPhieuMt({ hv: data.id, id: luot, ten: `${data.fullName} · ${ten}` })}
               lichThi={data.viewer.coTheSuaThongTin ? { cycleId: cy.id, tenHv: data.fullName, onDaLuu: reload } : undefined}
               /* L6 / 2.3 (chủ SP 13/11): người không sửa thẳng Target (GV lớp) có "Đề xuất sửa" tại chỗ, không thành việc. */
               onDienTarget={laCu ? undefined : data.viewer.coTheSuaThongTin ? () => setViecQuanLy('info') : data.viewer.coTheDeXuatSua ? () => setViecQuanLy('de-xuat-sua') : undefined}
@@ -597,7 +611,7 @@ export default function StudentDetailPage() {
               : <CotCaseHv rows={hangChon ? [hangChon] : skillRows} attempts={data.attempts} ratio={!!cy.ratio} tenKn={tenChon} mo={moCot} hocVien={data.fullName} lop={data.currentClass?.code}
                 onReport={data.viewer.canReport ? baoCase : undefined} onMoNgan={(caseId) => setOpenCase({ caseId })}
                 daThi={!!homNay && !cy.ratio && (thiThatCua(cy as LoTrinhD, homNay) as ThiThatD | null)?.loai === 'kq'}
-                khongXem={!!(data.bangKyNang as { khongXemCase?: true } | undefined)?.khongXemCase}
+                khongXem={khongXemCase}
                 onChanged={reload} />}
             {homNay && <TienDoTrenLop key={cy.id} cuaLt={cuaLt} studentId={data.id} lopNay={lopLt} chon={chon} ct={cy.programmeCode ?? null} homNay={homNay} tenKn={tenChon} anKhiRong={!!data.archivedAt} />}
 
@@ -662,6 +676,7 @@ export default function StudentDetailPage() {
       </QuayLaiPanel.Provider></MoViecBuoc.Provider>
       {!viecMo && !ngan && nutTask('noi')}
 
+      {phieuMt && <PanelPhieuMt hv={phieuMt} ds={[phieuMt]} onDong={() => setPhieuMt(null)} onDoi={reload} />}
       {p.banGiao != null && <BanGiaoPanel docLenh={p.banGiao} onClose={() => xoaThamSo('ban-giao')} onDone={() => {}} />}
       {khung && cy && cy.id === cidKhung && skillRows && homNay && (
         <KhungThiThat key={cy.id} cy={cy as LoTrinhHs} mo={khung} hv={{ id: data.id, ten: data.fullName }} d={gLt ?? undefined} attempts={data.attempts as LuotHs[]} rows={skillRows}

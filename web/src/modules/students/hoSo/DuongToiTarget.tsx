@@ -95,13 +95,15 @@ function HopSuaLich({ cycleId, tenHv, cy, chuLich, homNay, onDong, onDaLuu }: { 
 
 const Dau = ({ loai, rong }: { loai: Moc['loai']; rong?: boolean }) => <i aria-hidden className={`hs-dm hs-m-${loai}${rong ? ' rong' : ''}`} />;
 
-export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichThi, onDienTarget, chuDienTarget, onMoLuot, dotId, onChonKn }: {
+export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichThi, onDienTarget, chuDienTarget, onMoLuot, dotId, onChonKn, onPhieu, phu }: {
   cy: LoTrinhMoc; attempts: LuotMoc[]; rows: readonly HangKn[] | null | undefined; homNay: string;
   /** Lộ trình cũ: không có góc lịch thi. */ cu: boolean;
   /** Lịch thi sắp tới, chữ máy chủ (`dauHoSo.thongTin.thiDuKien`). */ lichHien: { nhan: string; gt: string } | null | undefined;
   /** Người sửa được lịch thi (máy chủ `coTheSuaThongTin`) — thiếu thì chỉ đọc. */ lichThi?: { cycleId: number; tenHv: string; onDaLuu: () => void };
   onDienTarget?: () => void; chuDienTarget: string;
   onMoLuot: (id: number) => void; dotId?: number | null; onChonKn: (k: string) => void;
+  /** Mở phiếu MT tại chỗ (Fast Track). */ onPhieu?: (id: number, ten: string) => void;
+  /** Các nhóm sau dãy điểm (`BaNhom.tsx`), cùng hàng, ngăn bằng vạch. */ phu?: ReactNode;
 }) {
   const [moLich, setMoLich] = useState(false);
   const ds = mocDuong(cy, attempts, homNay), nguong = attempts.find((a) => a.nguongDat != null)?.nguongDat ?? null;
@@ -144,12 +146,15 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
     );
   };
 
+  const mtNay = nay?.ten.replace('Mock Test ', 'MT');
+
   return <div className="min-w-0">
-    <dl className="hs-so">
-      <div className="to"><dt>Overall</dt><dd>
+    <div className="hs-nhom"><dl className="hs-so">
+      <div><dt>Overall</dt><dd>
         <b>{nay?.v != null ? so(nay.v) : '–'}</b>
         {nay && !nay.rieng && <span className="grid">
-          <span className="flex items-center gap-2 whitespace-nowrap"><Dau loai={nay.loai} />{nay.ten}{nay.tuan && <span className="text-dim">{nay.tuan}</span>}</span>
+          {onPhieu && nay.id != null ? <button type="button" aria-haspopup="dialog" className="hs-luot" onClick={() => onPhieu(nay.id!, mtNay!)}>{[mtNay, nay.tuan].filter(Boolean).join(' · ')}</button>
+            : <span className="flex items-center gap-2 whitespace-nowrap"><Dau loai={nay.loai} />{nay.ten}{nay.tuan && <span className="text-dim">{nay.tuan}</span>}</span>}
           {nay.du && <em>{t('{n} kỹ năng', { n: nay.du })}</em>}
           {nay.thiLai && <em>{t('thi lại {kn}', { kn: nay.thiLai })}</em>}
         </span>}
@@ -158,7 +163,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
         {chac != null && (chac >= kyVong ? <span className="text-kq-bang">✓ {t('Đạt')}</span> : <span className="text-bad">-{fmtBand(kyVong - chac)}</span>)}</dd></div>}
       {thieu && <div><dt>{t('Thiếu nhiều nhất')}</dt><dd>
         <button type="button" className="hs-yeu" onClick={() => onChonKn(thieu.kn)}>{thieu.ten} -{hieu(-thieu.gap)}<IconGap mo={false} className="h-3 w-3" /></button></dd></div>}
-    </dl>
+    </dl>{phu}</div>
     {(!cy.ratio || (nguong != null && n > 0)) && <>
       <div className="hs-duong-dau">
         <h2>{cy.ratio ? t('Đường tới mức đạt') : t('Đường tới Target')}</h2>
