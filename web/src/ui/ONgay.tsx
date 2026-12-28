@@ -29,6 +29,8 @@ type Props = {
   id?: string;
   onBlur?: () => void;
   invalid?: boolean;
+  /** Đợt 61: câu lỗi khi vừa chốt chữ gõ (null = hết lỗi), gọi SAU `onChange` — nơi gọi tự vẽ lời báo (`gon`). */
+  baoLoi?: (loi: string | null) => void;
   /** Trong lưới (Thêm học viên): không vẽ dòng phụ tuần và dòng lỗi dưới ô — hàng cao đều; hai dòng đó vào `title` của ô gõ. */
   gon?: boolean;
   /** V8-PT (mockup `.o-tuan`): nút lịch nằm TRONG ô (mép phải), ô cao 36 chữ 14 — hàng lọc Phân tích. */
@@ -43,7 +45,7 @@ type Props = {
   khongPhu?: boolean;
 };
 
-export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, gon, moTa, nutTrong, khongPhu, gio, onGio, khongNut }: Props) {
+export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, baoLoi, gon, moTa, nutTrong, khongPhu, gio, onGio, khongNut }: Props) {
   const { homNay } = useNgayNghiepVu();
   const luat: LuatONgay = { toiThieu, toiDa, moc, catHomNay };
   const [text, setText] = useState(hienONgay(value, kieu, homNay));
@@ -62,6 +64,7 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
     const c = chotONgay(text, value, kieu, homNay, luat);
     if (c.phat !== null) onChange(c.phat);
     setText(c.text); setLoi(c.loi);
+    if (c.loi !== loi) baoLoi?.(c.loi);
   };
   const [chuGio, setChuGio] = useState(gioHienO(value, gio));
   const [loiGio, setLoiGio] = useState<string | null>(null);
@@ -97,7 +100,7 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
       {loi && !gon && <span id={`${idO}-loi`} data-loi-o className="mt-1 block text-xs text-late" role="alert">{loi}</span>}
       {loiGio && <span id={`${idO}-loig`} data-loi-o className="mt-1 block text-xs text-late" role="alert">{loiGio}</span>}
       {mo && <LichNho kieu={kieu} value={value || null} homNay={homNay} luat={luat} neo={nut}
-        onChon={(iso) => { if (iso !== value) onChange(iso); setText(hienONgay(iso, kieu, homNay)); setLoi(null); if (onGio) return; setMo(false); nut.current?.focus(); }} onDong={() => setMo(false)}
+        onChon={(iso) => { if (iso !== value) onChange(iso); setText(hienONgay(iso, kieu, homNay)); setLoi(null); baoLoi?.(null); if (onGio) return; setMo(false); nut.current?.focus(); }} onDong={() => setMo(false)}
         gio={gio} onGio={onGio && ((g) => { onGio(g); setMo(false); nut.current?.focus(); })} />}
     </span>
   );

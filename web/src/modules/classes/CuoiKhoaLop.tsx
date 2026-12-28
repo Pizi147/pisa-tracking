@@ -149,6 +149,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const neoHuy = useRef<HTMLElement | null>(null);
   /* Đợt 57a: bấm Chốt ở dòng còn thiếu ô → nhắc ngay tại ô đó. */
   const [nhac, setNhac] = useState<({ id: number } & OThieu) | null>(null);
+  /** Câu lỗi của ô tuần đang gõ sai, theo HV (`baoTuan`). */
+  const loiTuan = useRef(new Map<number, string>());
   const [banGiao, setBanGiao] = useState<number | null>(null);
   const [nhanXet, setNhanXet] = useState<Record<number, string>>({});
   /* 375 (mockup k9): thẻ gọn "hướng · lớp"; "Sửa" mở ô của em đó tại thẻ. */
@@ -282,6 +284,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   /* N236 (thay "ô tick ở mọi vai" 11/11): ô tick chỉ khi có thao tác cho HV đã chọn — QL theo luật cũ (dòng đã chốt chỉ còn Kỳ vọng); GVCN ghi cùng nhận xét; vai khác (TVV…) không ô. */
   const chonDuoc = (e: Em) => (laQl ? !khoa(e) || kvMo(e, dongCua(e)) : laGvcn);
   const doi = (sid: number, p: Sua) => {
+    if (p.huong !== undefined) loiTuan.current.delete(sid);
     /* Bỏ Lên FT → bỏ Kỳ vọng đang sửa (không gửi theo lô). */
     setSua((m) => { const n = { ...m[sid], ...p }; if (p.huong !== undefined && p.huong !== 'fast_track') delete n.kv; return { ...m, [sid]: n }; });
     setLoi((m) => { if (!(sid in m)) return m; const { [sid]: _, ...con } = m; return con; });
@@ -433,10 +436,12 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       }
     } catch (e: any) { if (giao !== undefined) throw e; toast.push('error', e.message); } finally { setBusy(false); setTienDo(null); }
   };
+  /** Đợt 61: gõ tuần đã qua hoặc không đọc được → nói đúng lý do ngay ở ô, giữ tới khi gõ lại; bấm Chốt cũng nhắc câu này, không nhắc "Chọn tuần". */
+  const baoTuan = (id: number, l: string | null) => { if (l) { loiTuan.current.set(id, l); setNhac({ id, o: 'tuan', chu: l }); } else { loiTuan.current.delete(id); setNhac((n) => (n?.id === id && n.o === 'tuan' ? null : n)); } };
   /** Nút Chốt ở dòng (Đợt 57a): đủ ô thì chốt đúng HV đó, thiếu thì nhắc tại ô thiếu + con trỏ vào ô. */
   const chotDong = ({ e, x, sai, lenh, kv }: (typeof dongs)[number]) => {
     const thieu = thieuDeChot({ huong: x.huong, sai, doi: lenh || kv });
-    setNhac(thieu && { id: e.id, ...thieu });
+    setNhac(thieu && { id: e.id, ...thieu, ...(thieu.o === 'tuan' && loiTuan.current.has(e.id) ? { chu: loiTuan.current.get(e.id)! } : {}) });
     if (!thieu) { void chot([e.id], undefined, true); return; }
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`#ck-em-${e.id} [data-o="${thieu.o}"] :is(select, input:not([type="checkbox"]))`)?.focus());
   };
@@ -709,7 +714,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const oQuayLai = (e: Em, x: Dong) => (
     <label className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-dim sm:min-h-0"><input type="checkbox" checked={x.quayLai} onChange={(ev) => doi(e.id, { quayLai: ev.target.checked })} /> {t('Có thể quay lại học')}</label>
   );
-  const oXemLai = (e: Em, x: Dong) => <OTuan tuanChon={d.tuanChon} value={x.xemLai} onChange={(v) => doi(e.id, { xemLai: v })} ariaLabel={t('Tuần xem lại · {ten}', { ten: e.fullName })} chuaChon={t('Xem lại…')} rong gon={bangMoi} />;
+  const oXemLai = (e: Em, x: Dong) => <OTuan tuanChon={d.tuanChon} value={x.xemLai} onChange={(v) => doi(e.id, { xemLai: v })} ariaLabel={t('Tuần xem lại · {ten}', { ten: e.fullName })} chuaChon={t('Xem lại…')} rong gon={bangMoi} baoLoi={bangMoi ? (l) => baoTuan(e.id, l) : undefined} />;
   const oDuoi = (e: Em, x: Dong) => {
     if (khoa(e) || !laQl) return null;
     const hl = huongLenh(x);
@@ -801,7 +806,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     if (khoa(e)) return <span className="whitespace-nowrap text-[13px] tabular-nums text-dim">{ngayNay ? t('Ngay hôm nay · {ngay}', { ngay: ngay(x.tuan) }) : tuanLich(x.tuan, h)}</span>;
     if (laQl && theoNhom(e, x)) return <span className="ck-ke tabular-nums">{ngayNay ? t('Hôm nay') : tuanLich(x.tuan, h)}</span>;
     return <OTuan tuanChon={d.tuanChon} value={ngayNay ? '' : x.tuan} onChange={(v) => doi(e.id, { tuan: v })} ariaLabel={t('Tuần · {ten}', { ten: e.fullName })}
-      chuaChon={ngayNay ? t('Hôm nay') : tuanLich(tuanMac(x.huong), h)} gon />;   // ô 112 px: "Hôm nay" (tooltip / thanh Áp ghi đủ "Ngay hôm nay")
+      chuaChon={ngayNay ? t('Hôm nay') : tuanLich(tuanMac(x.huong), h)} baoLoi={(l) => baoTuan(e.id, l)} gon />;   // ô 112 px: "Hôm nay" (tooltip / thanh Áp ghi đủ "Ngay hôm nay")
   };
   const oBanGiao = (e: Em) => {
     const l = e.lenh;

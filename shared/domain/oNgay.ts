@@ -62,6 +62,7 @@ export function docONgay(text: string, kieu: KieuONgay, homNay: string, luat: Lu
   } else {
     /* PR nhỏ ngày (K7): ô hiện dd/mm/yy nên gõ lại 2 số năm phải nhận; 4 số vẫn nhận. 2 số → năm gần hôm nay nhất trong cửa sổ
        [năm nay − 49, năm nay + 50] ("95" → 1995 cho ngày sinh, "26" → 2026). */
+    if (kieu === 'ngay' && phan.length === 2 && phan[1].length > 2) return { iso: null, loi: mauLoi };   // Đợt 61: "02/2027" ở ô chỉ nhận ngày: thiếu ngày, không phải ngày sai
     const y = phan[2] ?? homNay.slice(0, 4);
     if (y.length !== 4 && y.length !== 2) return { iso: null, loi: t('Năm gõ 2 hoặc 4 số, ví dụ 28/09/26') };
     const nam = y.length === 4 ? +y : (() => { const n = 2000 + +y; return n > +homNay.slice(0, 4) + 50 ? n - 100 : n; })();
