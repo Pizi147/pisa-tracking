@@ -1,4 +1,4 @@
-# Đợt 59 · Hộp Lọc có trạng thái, panel không cuộn ngang thừa, bỏ chọn mức ở báo cáo PH (N534, N535, chủ SP 28/12 đêm)
+# Đợt 59 · Hộp Lọc có trạng thái, panel không cuộn ngang thừa, bỏ chọn mức ở báo cáo PH (N534 đến N536, chủ SP 28/12 đêm)
 
 Trạng thái: **giao 28/12 đêm**, phiên trên máy. Một nhánh `claude/dot-59-panel-khong-cuon-ngang`, một PR. Opus 5.6 · high (phương án B: Sonnet 5.6 · high). Không migrate, không đổi luật, không đổi quyền, không đổi API. Loại A (sửa nhỏ, không mockup).
 
@@ -33,6 +33,14 @@ Không bỏ cột, không bỏ nút, không thu chữ dưới 13 px để cho v�
 - Phím: số 1 đến 5 trùng mức đang chọn thì bỏ chọn; phím mũi tên ở đầu, cuối dải KHÔNG được bỏ chọn (`phim` gọi `onChon` với đúng mức cũ). Trình đọc màn hình đọc đúng trạng thái sau khi bỏ.
 - Bỏ chọn phải được LƯU: mở lại HV thì vẫn trống, không hiện lại mức cũ. Kiểm đường lưu có nhận "xoá một mức" không (cả khi bỏ hết mọi mức và chưa có chữ), và HV đã đủ mà bỏ một mức thì trạng thái "đủ / xong" đổi theo đúng luật đang có. Hai người cùng sửa vẫn giữ kiểm xung đột.
 - Phép kiểm: hàm thuần cho bước chọn / bỏ (đỏ trước), và một ca lưu rồi đọc lại.
+
+## Việc 5 · Báo cáo PH: bỏ hẳn "Đặt nhanh" (N536)
+- `web/src/modules/classes/TabBaoCaoPh.tsx`: bỏ nút ở thanh trên và hộp Đặt nhanh, kèm state, hàm, import chỉ nó dùng.
+- Máy chủ: bỏ đường `POST /classes/:id/bao-cao-ph/dat-nhanh` và `tieuChiTrong` nếu không còn ai gọi (tìm mọi nơi gọi trước). Bỏ hoặc sửa phép kiểm chỉ thử đường này (BC-23, phần Đặt nhanh trong BC-25, 27, 28, `prDot42d2` 10b); ca nào còn thử thứ khác (lịch sử, nhận bản mới khi người khác đổi) thì giữ phần đó, dựng bằng đường lưu thường.
+- GIỮ: nhãn nhật ký và lịch sử ô để đọc dòng Đặt nhanh cũ (`shared/domain/nhatKy.ts`, lịch sử ô). Không migrate, không xoá dữ liệu.
+- GIỮ trong bài từng HV: "Cả n tiêu chí", "Như tháng 8", mức đặt sẵn viền đứt.
+- Hướng dẫn `shared/huongDan/ql.ts` và `gv.ts`, bản Anh `shared/i18n/en/baoPhDatNhanh.ts`: bỏ câu nói về Đặt nhanh, giữ câu còn dùng.
+- Đợt 56 cũng sửa vài dòng ở `TabBaoCaoPh.tsx`: gộp main sau khi 56 vào thì giữ phần của 56.
 
 ## Xong là gì
 1. Bảng trong mô tả PR: panel · vai · 1440 trước / sau · 1280 trước / sau · đã sửa hoặc giữ và vì sao.
