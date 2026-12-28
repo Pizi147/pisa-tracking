@@ -3103,6 +3103,11 @@ CREATE TABLE IF NOT EXISTS nghia_vu (
 );
 CREATE INDEX IF NOT EXISTS idx_nghia_vu_cn_han ON nghia_vu(chi_nhanh, han);
 CREATE INDEX IF NOT EXISTS idx_nghia_vu_nguoi_han ON nghia_vu(nguoi, han);
+-- Đợt 55b (N522 ①): xoá MT ở bất kỳ đường nào thì dòng sổ của nó đi theo; số MT được cấp lại không nhận hạn của bài cũ. migrate/prDot55b.ts chép y.
+CREATE TRIGGER trg_attempt_xoa_so AFTER DELETE ON assessment_attempts
+BEGIN
+  DELETE FROM nghia_vu WHERE khoa >= 'bai:' || OLD.id || ':' AND khoa < 'bai:' || OLD.id || ';';
+END;
 -- SỔ NGHĨA VỤ (spec 1.2 c, chủ SP 10/11): lịch sử kỹ năng hồ sơ GV — S chéo chưa ai nhận tính cho GV có S TẠI NGÀY HẠN. Một dòng một lần có (tu) → bỏ (den).
 -- accounts.setSkills ghi (Hồ sơ cá nhân, Quản trị); migrate nạp hiện trạng làm mốc (tu = 2000-01-01).
 CREATE TABLE IF NOT EXISTS user_skill_lich_su (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, skill TEXT NOT NULL, tu TEXT NOT NULL, den TEXT);

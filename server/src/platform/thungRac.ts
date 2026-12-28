@@ -231,6 +231,8 @@ function traLai(conn: any, ban: Ban[]): Map<string, Map<unknown, unknown>> {
     };
     for (const fk of fkCua(conn, bang)) if (fk.cot in dong) xet(fk.cot, fk.cha);
     for (const m of MEM[bang] ?? []) if (m.id in dong) xet(m.id, m.bang(d));
+    /* Đợt 55b: dòng sổ nghĩa vụ trỏ MT bằng khoá chữ — MT về số mới thì khoá theo. */
+    if (bang === 'nghia_vu') dong.khoa = String(d.khoa).replace(/^bai:(\d+):/, (_, id) => `bai:${doi('assessment_attempts', Number(id))}:`);
     /* Tin "Việc mới": link và khoá cũng mang id việc — việc về id mới thì theo, không mở việc của HV khác đã nhận lại id cũ. */
     if (bang === 'notifications' && d.entity_type === 'viec_bao_ph' && dong.entity_id !== d.entity_id) {
       for (const cot of ['duong', 'dedup_key']) if (typeof dong[cot] === 'string') dong[cot] = (dong[cot] as string).replace(/(bao-ph(?:-moi)?:)\d+/, `$1${dong.entity_id}`);
