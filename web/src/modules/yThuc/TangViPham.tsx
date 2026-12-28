@@ -7,6 +7,7 @@ import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { MuiChev, MuiTenMo } from '../../ui/HangNhom.tsx';
 import { DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { useToast } from '../../ui/Toast.tsx';
+import { OTvvTaiDong } from '../congViec/OGanTvv.tsx';
 import { NhanDeXuat } from './DongViPham.tsx';
 import { BuocGon, ChipBacNho, DaThuHoi, KEP, KetQuaHopDong, NutKhoiPhucLan, NutKhoiPhucRut, nhanLanCho, tuNut } from './DongYt31.tsx';
 import { TuyenTaiHs } from './DongTuyenHs.tsx';
@@ -140,6 +141,9 @@ export function DongDangCho({ x, tra, bac, id, hv, tom, bung, xin, phu, homNay, 
 }) {
   const [mo, setMo] = useState(false);
   const [moVp, setMoVp] = useState(false);
+  /* 43c: bước đang chờ là báo PH của HV chưa có TVV và người xem gán được (máy chủ `ganTvv`) → ô Chọn TVV ngay ở dòng; gán xong ô còn đó cho "✓ Đã lưu · Hoàn tác". */
+  const [vuaGan, setVuaGan] = useState<number | null>(null);
+  const o = tom?.dangO, canGan = o?.ganTvv && o.viec?.loai === 'bao_ph' ? o.viec.id : vuaGan;
   const cacVp = x.loai === 'xu-ly' ? x.viPhamIds.flatMap((i) => tra.get(i) ?? []) : [];
   const bam = x.loai === 'xu-ly' ? bamDong(bung && tom ? () => setMo((c) => !c) : onMo, `${tenBac(x.nhan)} · ${x.ten}`) : { onClick: bamTen, 'data-bam': '' };
   const nhat = x.loai === 'vi-pham' && !x.traLai;
@@ -153,7 +157,8 @@ export function DongDangCho({ x, tra, bac, id, hv, tom, bung, xin, phu, homNay, 
               : <button type="button" className="tai-cho" title={dich(x.nhan)} aria-label={t('Xem lần xử lý · {nhan}', { nhan: tenBac(x.nhan) })} onClick={() => onMoXl(x.id)}>{tenBac(x.nhan)}</button>}</span>
             <small><button type="button" className="tai-cho" data-vp={x.viPhamIds.join(' ')} aria-expanded={moVp} disabled={!cacVp.length} onClick={() => setMoVp((c) => !c)}>{[t('{n} vi phạm', { n: x.soViPham }), khoangNgay(cacVp)].filter(Boolean).join(' · ')}</button>{phu && ` · ${phu}`}</small>
           </span>
-          <span className="vp4-cach">{xin ? t('Head duyệt thu hồi') : tom?.dangO ? <BuocGon tom={tom} /> : nhanLanCho(x)}</span>
+          <span className="vp4-cach">{xin ? t('Head duyệt thu hồi') : canGan && o ? <><span className="font-semibold">{dich(o.ten)}</span><OTvvTaiDong key={canGan} viecId={canGan} studentId={x.studentId} ten={x.ten} onGan={(co) => setVuaGan(co ? canGan : null)} /></>
+            : tom?.dangO ? <BuocGon tom={tom} /> : nhanLanCho(x)}</span>
           <Han han={tom?.dangO?.han} gio={tom?.dangO?.gio} homNay={homNay} />
         </> : <>
           <span className="vp4-cach"><NutVp x={x} dangMo={dangMo} onMo={onMoVp}>{x.viPham || dichDu(x.nhom)}</NutVp><small>{[x.viPham && x.viPham !== x.nhom ? dichDu(x.nhom) : null, ngayNgan(x.ngay).slice(0, 5), monCua(x)].filter(Boolean).join(' · ')}</small></span>

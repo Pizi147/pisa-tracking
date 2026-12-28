@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useApi } from '../../lib/useApi.ts';
+import { Skeleton } from '../../ui/ui.tsx';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import type { NguoiChon } from '@shared/domain/index.ts';
@@ -53,4 +56,20 @@ export function OGanTvv({ studentId, ds, tuMo, onDoi }: { studentId: number; ds:
       {luu && <DongLuuO key={`${lan}-${luu.tt}`} x={luu} onThuLai={() => void luuNguoi(chon)} onHoanTac={() => { setLuu(null); setLan((n) => n + 1); }} />}
     </div>
   );
+}
+
+/**
+ * Đợt 43c (khung `thiet-ke/v75` màn 7, `oTvv`): ô "Chọn TVV" ngay trong dòng HV đang chờ TVV báo PH. Danh sách đọc lúc bấm (`GET /y-thuc/bao-ph/:id`, cùng quyền với panel).
+ * Gán xong ô còn "✓ Đã lưu · Hoàn tác". Mở mà việc thôi chờ gán (người khác vừa gán) thì đọc lại bảng.
+ */
+export function OTvvTaiDong({ viecId, studentId, ten, onGan }: { viecId: number; studentId: number; ten: string; /** HV vừa có TVV (`false` = Hoàn tác): dòng giữ ô này lại. */ onGan: (co: boolean) => void }) {
+  const [mo, setMo] = useState(false);
+  const { data, error } = useApi<{ ganTvv?: GanTvv | null }>(mo ? `/y-thuc/bao-ph/${viecId}` : null, [mo, viecId]);
+  const { gan, giuGan } = useGanTvv(data?.ganTvv);
+  const het = !!error || (!!data && !gan);
+  useEffect(() => { if (het) { setMo(false); invalidate('/classes'); invalidate('/students'); } }, [het]);
+  if (!mo) return <button type="button" className="field vp4-tvv" aria-label={t('Chọn TVV cho {ten}', { ten })} onClick={() => setMo(true)}>{t('Chọn TVV')}<MuiChev mo cl="ml-auto" /></button>;
+  return <div className="w-full" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+    {gan ? <OGanTvv tuMo studentId={studentId} ds={gan.ds} onDoi={(co) => { giuGan(); onGan(co); }} /> : <Skeleton rows={1} />}
+  </div>;
 }
