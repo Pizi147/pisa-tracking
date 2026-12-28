@@ -20,7 +20,22 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 11. Tên ở ô Phụ trách của việc Trao đổi với PH nhiều nội dung xuống bốn dòng ở 1440 (K9).
 12. Vi phạm đã xoá ở Lịch sử chỉ ghi nhóm: ghi thêm tên vi phạm.
 
+## Lô 2 · Case và PA (mảng 4)
+13. Sửa kết quả cuối từ "Tiếp tục theo dõi" sang Chốt Case: nút ghi "Lưu, xin chốt Case" nhưng Case chốt luôn. Chữ nút phải đúng điều sẽ xảy ra. Gốc `shared/domain/paDongBo.ts` (khoảng dòng 442): đếm cả PA mới mà lần lưu này bỏ đi.
+14. Xếp bù tuần sau: Tuyến giữ hạn cũ tới khi tải lại trang (`CasePanel.tsx` khoảng 1187); chữ "đến MTn · W…" lệch một tuần so với tuần MT thật.
+15. Head từ chối PA thêm: PA ghi "Xong", phải ghi "Bị từ chối" (`CasePanel.tsx` khoảng 1143).
+16. Thẻ Đề xuất PA (thêm PA, không đổi) của Head vẽ "PA cũ → PA mới": phải thấy PA cũ vẫn chạy.
+17. PA chờ duyệt vẫn đếm "đang chạy"; PA đã được thay vẫn ghi "Đang chạy". Cùng gốc ý 4 thì sửa một chỗ.
+18. Panel nhiều HV Xác nhận Case: chữ mẫu đè nhãn ở ô Mô tả ngắn, lộ mã "progress1", tên ở danh sách và panel khác nhau.
+19. Ghi kết quả cuối dẫn điểm MT cũ dù kỹ năng đó đã có điểm ở MT mới hơn chưa đủ bốn kỹ năng (`CaseSosControls.tsx` khoảng 104). Tra luật trước: đúng luật thì để.
+20. Xoá kết quả của Case đã chốt: nút ghi "Mở lại và lưu", phải là "Mở lại và xoá".
+21. Nhật ký Case ghi "Chưa có thay đổi nào" dù vừa đổi · GVCN thấy dải "Chỉ GV, Head… làm được" cạnh nút mình bấm được · "Rút lại" không có Hoàn tác (K5; cần nút mới thì ghi [XM]).
+
 ## Chờ chủ SP (không làm)
 - HV Tạm dừng rồi Quay lại: bước SOS của TVV, GVCN đóng luôn. Khuyên mở lại đúng bước đã đóng.
 - Thẻ "Bỏ n phần" chỉ duyệt cả gói. Khuyên cho duyệt từng phần.
 - Head thu hồi lần xử lý đã giao việc họp: BPXL, CX không có tin huỷ (TVV có). Khuyên báo cả hai.
+- Case mở mà hết PA (Head duyệt kết thúc PA, Case chốt rồi mở lại) không ai được nhắc: bản chép có 71 Case như vậy (PTA đếm: HV đang học, bỏ Case tạm và Case đã có hướng xử lý, từng có PA; agent đếm rộng hơn ra 195). Khuyên sinh việc Thêm PA cho GV.
+- Head xoá PA: việc Thêm PA quá hạn ngay (hạn tính từ lúc mở Case). Khuyên tính từ ngày xoá.
+- HV vắng MT: form Kết quả cuối chọn sẵn "Chốt Case" dù điểm dưới kỳ vọng. Khuyên không chọn sẵn.
+- GV tự xoá kết quả, quá 10 giây: không có chỗ khôi phục (Head có ở Quản trị › Đã xoá). Khuyên cho GV khôi phục ngay ở Case.
