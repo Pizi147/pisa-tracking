@@ -986,19 +986,20 @@ export function suaTraLoi(p: Principal, id: number, traLoi: unknown) {
 }
 
 /** Duyệt hàng loạt — cùng MỘT loại có `hangLoat`. Mỗi thẻ một giao dịch: thẻ lỗi báo riêng (kèm mã HTTP — PR-GVb G7), thẻ khác vẫn xong. */
-export function duyetNhieu(p: Principal, ids: unknown): { ok: number[]; loi: { id: number; loi: string; ma: number }[] } {
+type KqNhieu = { ok: number[]; loi: { id: number; loi: string; ma: number }[]; /** Đợt 61 ý 67: thẻ trong `ok` huỷ quyết định được — toast có Hoàn tác. */ huyDuoc: number[] };
+export function duyetNhieu(p: Principal, ids: unknown): KqNhieu {
   return lamNhieu(p, ids, 'duyệt', (id) => { duyetYeuCau(p, id, {}, { boCo: true }); });
 }
 
 /** PR-LUI-a2: Từ chối hàng loạt — CÙNG luật Duyệt nhiều, MỘT lý do chung (kiểm trước khi đụng thẻ nào). */
-export function tuChoiNhieu(p: Principal, ids: unknown, lyDo: unknown): { ok: number[]; loi: { id: number; loi: string; ma: number }[] } {
+export function tuChoiNhieu(p: Principal, ids: unknown, lyDo: unknown): KqNhieu {
   require_(p, P_DUYET, { anyScope: true }, 'Chỉ Head và Quản trị hệ thống từ chối được yêu cầu.');
   const ld = typeof lyDo === 'string' ? chuTuDo(lyDo, 'Lý do', 2000) ?? '' : '';
   kiemLyDoTuChoi(ld);
   return lamNhieu(p, ids, 'từ chối', (id) => { tuChoiYeuCau(p, id, ld, { boCo: true }); });
 }
 
-function lamNhieu(p: Principal, ids: unknown, viec: 'duyệt' | 'từ chối', lam: (id: number) => void): { ok: number[]; loi: { id: number; loi: string; ma: number }[] } {
+function lamNhieu(p: Principal, ids: unknown, viec: 'duyệt' | 'từ chối', lam: (id: number) => void): KqNhieu {
   /* PR-Dọn (Q1): kiểm quyền TRƯỚC mọi bước đọc thân yêu cầu (GV → 403, không phải 400). Từng thẻ vẫn kiểm theo phạm vi ở `duyetYeuCau`. */
   require_(p, P_DUYET, { anyScope: true }, `Chỉ Head và Quản trị hệ thống ${viec} được yêu cầu.`);
   if (!Array.isArray(ids) || !ids.length || ids.length > TRAN_HANG_LOAT) throw loiHttp(400, 'Chọn từ 1 đến {TRAN_HANG_LOAT} yêu cầu để {viec}.', { TRAN_HANG_LOAT, viec });
@@ -1007,7 +1008,7 @@ function lamNhieu(p: Principal, ids: unknown, viec: 'duyệt' | 'từ chối', l
   /* Mã sai dạng chỉ lỗi riêng dòng đó (trả lại nguyên giá trị đã gửi), các mã đúng vẫn duyệt. */
   for (const x of ids) if (!(Number.isInteger(x) && x > 0)) loi.push({ id: x as number, loi: 'Mã yêu cầu không hợp lệ.', ma: 400 });
   const ds = [...new Set(ids.filter((x): x is number => Number.isInteger(x) && x > 0))];
-  if (!ds.length) return { ok, loi };
+  if (!ds.length) return { ok, loi, huyDuoc: [] };
   const conn = db();
   const dong = conn.prepare(`SELECT y.id, y.loai, y.lop_id AS lopId, sc.category AS kyNang FROM yeu_cau_duyet y
       LEFT JOIN case_interventions iv ON y.loai = 'de_xuat_pa' AND iv.id = y.doi_tuong_id LEFT JOIN sos_cases sc ON sc.id = iv.case_id
@@ -1022,7 +1023,8 @@ function lamNhieu(p: Principal, ids: unknown, viec: 'duyệt' | 'từ chối', l
     if (!theo.has(id)) continue;
     try { lam(id); ok.push(id); } catch (e: any) { loi.push({ id, loi: e?.message ?? `Không ${viec} được.`, ma: e?.status ?? 500 }); }
   }
-  return { ok, loi };
+  const huy = !ok.length ? null : theHuyDuoc(conn, conn.prepare(`SELECT * FROM yeu_cau_duyet WHERE id IN (${ok.map(() => '?').join(',')})`).all(...ok) as any[]);
+  return { ok, loi, huyDuoc: ok.filter((id) => huy!.has(id)) };
 }
 
 // ------------------------------------------------------------------------------------------------ huỷ quyết định (PR-LUI-a2)

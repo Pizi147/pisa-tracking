@@ -10,6 +10,8 @@ export async function runPrDot61eTests(t: YThucTestKit) {
   const week: any = await import('../platform/week.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const mo: any = await import('../worklist/moViec.ts');
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const dinhNghia: any = await import('../duyet/loaiYeuCau.ts');
   const cases: any = await import('../cases/cases.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
@@ -147,4 +149,25 @@ export async function runPrDot61eTests(t: YThucTestKit) {
       bang(loiCua(() => cases.caseDetail(nguoi(), ma))?.m, 'Case này không còn', 'người ngoài');
     } finally { conn.exec('ROLLBACK'); xoaNho(); }
   });
+
+  // ---------------------------------------------------------------- ý 67 · Duyệt, từ chối nhiều thẻ có Hoàn tác
+  check('D61e-67 · duyệt và từ chối nhiều: trả thẻ nào huỷ được; huỷ từng thẻ thì về Chờ duyệt; loại không huỷ được thì không có Hoàn tác', thu(() => {
+    const hv = get(`SELECT e.student_id id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE c.branch_id = ? AND e.status = 'active' ORDER BY e.id LIMIT 1`, MB).id;
+    let dt = 910000;
+    for (const huy of [true, false]) {
+      const GIA = 'thu_61e' as any, dn: any = { loai: GIA, khiDuyet() {}, khiTuChoi() {}, moTa: () => ({ tieuDe: 'Thử', dong: [] }), ...(huy && { khiHuy() {} }) };
+      dm.LOAI_YC_META[GIA] = { phanLoai: 'hoc-thuat', nhan: 'Thử 61e', kieuNut: 'duyet-tu-choi', hanNgay: 5, hangLoat: true };
+      dinhNghia.DINH_NGHIA_LOAI.push(dn);
+      try {
+        const tao = () => yc.taoYeuCau(conn, { loai: GIA, doiTuongLoai: 'thu', doiTuongId: ++dt, hocVienId: hv, nguoiXin: P.coreTeacher.userId, lyDo: 'Thử' }) as number;
+        for (const lam2 of [(ids: number[]) => yc.duyetNhieu(HEAD, ids), (ids: number[]) => yc.tuChoiNhieu(HEAD, ids, 'Chưa đủ căn cứ')]) {
+          const ids = [tao(), tao()], r = lam(() => lam2(ids));
+          bang([r.ok, r.huyDuoc], [ids, huy ? ids : []], `huỷ được ${huy}`);
+          if (!huy) continue;
+          for (const id of [...r.huyDuoc].reverse()) lam(() => yc.huyQuyetDinh(HEAD, id));
+          bang(ids.map((id) => get('SELECT trang_thai t FROM yeu_cau_duyet WHERE id = ?', id).t), ['cho', 'cho'], 'Hoàn tác');
+        }
+      } finally { dinhNghia.DINH_NGHIA_LOAI.splice(dinhNghia.DINH_NGHIA_LOAI.indexOf(dn), 1); delete dm.LOAI_YC_META[GIA]; }
+    }
+  }));
 }
