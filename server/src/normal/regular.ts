@@ -8,7 +8,7 @@ import { dongBoBaoPh, monBaoPh } from '../yThuc/phoiHop.ts';
 import { nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
 import { raiseSignal, reconcileCorrectedSignals, tinHieuDaCoCase } from '../cases/signals.ts';
 import { loTrinhDaDong } from '../cases/systemClose.ts';
-import { daHuyThat, ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, SO_BAI_GOC, SO_TEST_GOC, laBaiDat, docBaiTest, tenBaiRieng, laBaiTest, laMonRieng, nhoMonRieng, tenLoaiBai, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, duocHoanTacVang, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, vangSeRa, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
+import { daHuyThat, ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, SO_BAI_GOC, SO_TEST_GOC, laBaiDat, docBaiTest, tenBaiRieng, laBaiTest, laMonRieng, nhoMonRieng, tenLoaiBai, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, CAU_DA_DOI_VANG, duocHoanTacVang, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, vangSeRa, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { CHU_CHAN_NHAP_DIEM, bangLop, boVaiBpxl, can, chiXemCaCn, editableSkills, emChiXemBoTro, giuOCu, isCoreTeacherOf, LOP_NAY_SQL, lopDayDu, qlDiem, require_, scoreEditPath, xemLuotQuaLopDangHoc, type Principal } from '../permissions.ts';
 import { choHuyKhoiPhucLichTest, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
@@ -1040,7 +1040,7 @@ export function reportRegularNoShow(
   lyDo?: string,
   /** Đợt 26: Hoàn tác "Bỏ vắng" — trả bài về đúng tuần trước khi gỡ, không xét lại luật vắng (tuần cũ đã qua 2 tuần sẽ thành huỷ). */
   hoanTac = false,
-): { moved: boolean; tuanCu: string | null; tuanMoi: string | null; result: RegularResult; giuLich?: boolean; khongDuThi?: boolean; daCat?: boolean } {
+): { moved: boolean; tuanCu: string | null; tuanMoi: string | null; result: RegularResult; giuLich?: boolean; khongDuThi?: boolean; daCat?: boolean; /** Gửi lặp ngay sau khi ghi: không ghi gì. */ lapVang?: true } {
   const conn = db();
   let a = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
   if (!a) throw notFound('Không tìm thấy lượt đánh giá');
@@ -1109,7 +1109,8 @@ export function reportRegularNoShow(
       if (!goVuaRoi && existing?.no_show_period_id && existing.no_show_period_id !== row.planned_period_id
         && String(row.week_start) > today) {
         const tc = tuanCua(existing.no_show_period_id);
-        return { moved: false, tuanCu: tc ? tuanLich(tc.week_start, today) : null,
+        if (!duocHoanTacVang(existing.no_show_at, Date.now())) throw loi(400, CAU_DA_DOI_VANG, { x: tenMon(prog.code, skill), tuan: tuanLich(row.week_start, today) });
+        return { moved: false, lapVang: true, tuanCu: tc ? tuanLich(tc.week_start, today) : null,
           tuanMoi: tuanLich(row.week_start, today), result: regularResultOf(attemptId) };
       }
       /* NHAP-DIEM-a (PTA 14/11, thay RKC "dời về tuần này"): "-" TRƯỚC tuần thi = báo trước em vắng — ghi cho ĐÚNG tuần Test đó, dời sang tuần sau
@@ -1121,7 +1122,7 @@ export function reportRegularNoShow(
         : ketThuc ? { khongDuThi: true as const } : luatVangThuong(cu.weekStart, today);
       if (luat.khongDuThi) {
         const kq = () => ({ moved: false, khongDuThi: true, tuanCu: tuanLich(cu.weekStart, today), tuanMoi: null, result: regularResultOf(attemptId) });
-        if (existing?.no_show_cu && existing.no_show_period_id === cu.id) return kq();   // ghi lại cùng tuần: vô hại
+        if (existing?.no_show_cu && existing.no_show_period_id === cu.id) return { ...kq(), lapVang: true };   // ghi lại cùng tuần: vô hại
         const now = nowIso();
         if (existing) {
           conn.prepare(

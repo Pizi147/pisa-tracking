@@ -148,7 +148,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   /* Đợt 40a-2 (khung v75 màn 3): ô còn trống, chưa gõ gì → nút Lưu mờ (bấm cũng chỉ nhắc "Ô còn trống"). Enter vẫn nhắc. Bài đã có điểm: "Lưu · bài tiếp ›" sang bài sau, không mờ. */
   const trong = !daGo && !haiKieu && !nhap && !vang && !daLuu && !ketThuc && !cell.noShow && !coDiemChinhThuc(cell);
   const hoiLyDo = !daLuu && coDiemChinhThuc(cell) && doiDiem && !!diem.patch && !('noShow' in diem.patch);
-  const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
+  const daDoiVang = !!cell.daChot?.doiSang && cell.progress === 'upcoming';   // Đợt 61 ý 47: đã dời vì vắng, tuần mới chưa tới — nút mờ như Kế hoạch Test
+  const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem && !daDoiVang;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
   /* Đợt 26 (N410), 40a-2: nói được trước kết quả → nút ở chân hộp, ⋯ thôi mục "Vắng". Đang gõ điểm: ẩn mà giữ chỗ, hàng nút không nhảy. */
   const nutVang = nhapDuoc && !vang && !chanDau(cell) && !daLuu ? cell.vangRa ?? null : null;
   /* N35: nhận xét MT ≤ 500 khi đã sửa (thành mô tả Case) — báo tại hộp, không gửi, chữ giữ. */
@@ -485,6 +486,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       ) : (
         <>
           {nutVang && <button type="button" disabled={busy} className={`nut-vang ${doiDiem ? 'invisible' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={ghiVang}>{chuNutVang(nutVang, homNay)}</button>}
+          {nhapDuoc && !vang && daDoiVang && <button type="button" disabled className="nut-vang" title={t('Chưa tới tuần Test')}>{t('Vắng')}</button>}
           <span className="flex gap-2">
             {!onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy || trong} onClick={() => luu(false)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu')}</button>}
             {onTiep && <button type="button" className={nut} disabled={busy || trong} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}

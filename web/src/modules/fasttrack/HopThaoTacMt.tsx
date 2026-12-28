@@ -117,7 +117,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
         /* OV-11a (CA3-1): một câu thông báo cho mọi cổng ghi vắng — nói đúng hậu quả máy chủ trả (`cauDaGhiVang`). */
         if (laThuong) {
           const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${encodeURIComponent(skill)}`, { noShow: true, lyDo: lyDoGui });
-          catVua = !!r?.daCat;
+          catVua = !!r?.daCat; lapVang = !!r?.lapVang;
           vangVua = r?.khongDuThi ? { kq: 'khong-du-thi' } : r?.moved ? { kq: 'doi', tuanMoi: r.tuanMoi } : { kq: 'cho-o-kia' };
           return cauDaGhiVang(mon, hocVien ?? undefined, vangVua);
         }
@@ -137,6 +137,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   let vangVua: KetQuaVang | null = null;
   /* NHAP-DIEM-b (PTA 14/11): Vắng trên kỹ năng đã có điểm — máy chủ cất điểm (không hỏi) → Hoàn tác = Khôi phục (điểm về + bỏ vắng). */
   let catVua = false;
+  let lapVang = false;   // máy chủ nhận lần gửi lặp, không ghi gì: không mời Hoàn tác
   let diemVua = false;   // Xoá kỹ năng kèm xoá điểm
   const hoanTacVang = async () => {
     try {
@@ -168,7 +169,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
       const cau = await goi(!!canhBao);
       invalidate('/attempts'); invalidate('/tong-quan'); invalidate('/classes'); invalidate('/ke-hoach-test'); invalidate('/my-work'); invalidate('/cycles');
       const traLai = () => void guiHuyDiem(toast, { attemptId, skill, mon, tenHv: hocVien, huy: false, onDone });
-      if (vangVua) thongBaoVang(toast, `${attemptId}:${skill}`, mon, hocVien ?? undefined, vangVua, catVua ? traLai : () => void hoanTacVang());
+      if (vangVua) thongBaoVang(toast, `${attemptId}:${skill}`, mon, hocVien ?? undefined, vangVua, lapVang ? undefined : catVua ? traLai : () => void hoanTacVang());
       else toast.push('ok', cau, tt === 'bo-ky-nang' ? { key: `bo-kn:${attemptId}:${skill}`, ms: HOAN_TAC_VANG_MS, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: () => void traLaiKn() } } : undefined);
       onDone(); dong();
     } catch (e: any) {

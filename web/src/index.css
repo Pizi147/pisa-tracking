@@ -1677,7 +1677,8 @@
      (`.o-canh` phủ lên, ô tổng chỉ trong suốt nên Tab vẫn sang được); ở hộp Fast Track nó ở chân hộp. */
   .nut-vang { height: 32px; padding: 0 10px; border: 1px solid var(--os-vang-vien); border-radius: var(--bo-6); background: var(--os-vang-nen);
     color: var(--os-vang-chu); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
-  .nut-vang:hover { border-color: var(--os-vang-chu); }
+  .nut-vang:hover:not(:disabled) { border-color: var(--os-vang-chu); }
+  .nut-vang:disabled { opacity: .45; cursor: not-allowed; }
   .che-tong > span:first-child > :is(span, input:last-child) { opacity: 0; }
   .o-canh { position: absolute; top: 0; bottom: 0; left: 48px; z-index: 1; margin-block: auto; }
   .nut-vang.o-canh { width: 55px; height: 28px; padding: 0; text-align: center; }

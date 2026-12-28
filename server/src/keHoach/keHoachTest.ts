@@ -366,10 +366,10 @@ function oKyNangCua(cheDo: CheDo, a: any, row: any, scores: any[], daDoi: boolea
   } : {};
   const diem = diemChu(cheDo, row, scores);
   const khoa = khoaCua(cheDo, row, scores);
-  /* Đợt 26 (N410): kết quả ghi vắng, như ô Nhập điểm — đã dời mà tuần mới chưa tới (lớp thường) hay đã có dấu ở chính tuần này thì ghi nữa cũng vô hại. */
+  /* Đợt 26 (N410): kết quả ghi vắng, như ô Nhập điểm — đã dời mà tuần mới chưa tới hay đã có dấu ở chính tuần này thì ghi nữa cũng vô hại. */
   const dauO = scores.filter((s) => (cheDo === 'thuong' ? [row.skill] : entrySkillsOf(row.skill) as string[]).includes(s.skill) && s.no_show_period_id).map((s) => s.no_show_period_id as number);
   const vangRa = them?.ghiVang && batBuoc && (khoa === null || khoa === 'đã làm bài') && row.sit_status !== 'absent' && !dauO.includes(row.planned_period_id)
-    && !(cheDo === 'thuong' && dauO.length && (row.week_start ?? '') > them.homNay)
+    && !(dauO.length && (row.week_start ?? '') > them.homNay)
     ? vangSeRa({ thuong: cheDo === 'thuong', lan: row.absence_move_count ?? 0, tuanThi: row.week_start ?? null, homNay: them.homNay, ketThuc: them.ghiVang.ketThuc }) : null;
   return {
     trangThai: trangThaiKyNang({ batBuoc, tuan: row.week_start ?? null, xong, daDoi, ...co }),
