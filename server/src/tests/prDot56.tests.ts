@@ -172,6 +172,9 @@ export async function runPrDot56Tests(t: YThucTestKit) {
     const a = gv(A, 'reading'), b = gv(B, 'reading'), f = taiKhoan('theodoi'), f2 = taiKhoan('theodoib');
     xoaNho(); td.themTheoDoiViec(loadPrincipal(a), 'bc_ph', `bc-ph:${a}:${B}:${DOT}`, { userIds: [f] });
     assert(docDuoc(f, 'reading').join() === String(HV) && lichSu(f, HV) === 200 && lichSu(f, emKhac()) === 403, `người theo dõi: ${docDuoc(f, 'reading')}`);
+    const { luot } = doi(B, 'reading', HV, b); for (const k of PHAN.filter((x) => gv(A, x) === a && x !== 'reading')) doi(B, k, HV, b);
+    assert(!docDuoc(f, 'reading').length && lichSu(f, emKhac()) === 403, `đã giao ô cho GV lớp B: ${docDuoc(f, 'reading')}`);
+    nv.doiNguoiViet(loadPrincipal(QL), B, { dot: DOT, hoanTac: luot }); assert(docDuoc(f, 'reading').join() === String(HV), 'Hoàn tác: theo dõi lại đúng HV'); doi(B, 'reading', HV, taiKhoan('ngoai')); assert([String(HV), ''].includes(docDuoc(f, 'reading').join()) && lichSu(f, emKhac()) === 403, `giao người ngoài lớp: ${docDuoc(f, 'reading')}`); doi(B, 'reading', HV, null, mot("SELECT user_id AS u FROM bao_cao_ph_nguoi WHERE class_id = ? AND phan = 'reading' AND student_id = ?", B, HV).u);
     xoaNho(); td.themTheoDoiViec(loadPrincipal(b), 'bc_ph', `bc-ph:${b}:${B}:${DOT}`, { userIds: [f2] });
     assert(docDuoc(f2, 'reading').length > 1 && lichSu(f2, emKhac()) === 200, 'theo dõi GV lớp B');
   }));
@@ -246,10 +249,10 @@ export async function runPrDot56Tests(t: YThucTestKit) {
   }));
   check('D56-15 · Khôi phục thắng luật tự động; Hoàn tác trả đúng; Head bỏ tay rồi Hoàn tác cũng đúng; GV không Khôi phục được', thu(() => {
     vaoFt(W[4]); const b = gv(B, 'reading'), n = dem(b), dong = () => tat('SELECT 1 AS c FROM bao_cao_ph_bo_em WHERE student_id = ?', HV).length;
-    assert(ma(() => boEm({ khoiPhuc: true }, b)) === 403, 'GV'); assert(boEm({ khoiPhuc: true }).truoc[HV] === 'em' && !emO().bo && dem(b) === n + 1, 'Khôi phục: phải viết');
+    assert(ma(() => boEm({ khoiPhuc: true }, b)) === 403, 'GV'); assert(boEm({ khoiPhuc: true }).truoc[HV] === 'tu_dong' && !emO().bo && dem(b) === n + 1, 'Khôi phục: phải viết');
     assert(!boEm({ khoiPhuc: true }).doi.length && !emO().bo, 'bấm lại không đổi');
-    boEm(); assert(emO().bo && !dong() && dem(b) === n, 'Hoàn tác: về luật tự động');
-    boEm({ khoiPhuc: true }); const r = boEm(); assert(r.truoc[HV] === null && emO().bo, 'Head bỏ lại'); boEm({ khoiPhuc: true }); assert(!emO().bo, 'Hoàn tác lần bỏ');
+    boEm({ veLuat: true }); assert(emO().bo && !emO().bo.luc && !dong() && dem(b) === n, 'Hoàn tác: về luật tự động'); assert(ma(() => boEm({ veLuat: true }, b)) === 403, 'GV');
+    boEm({ khoiPhuc: true }); const r = boEm(); assert(r.truoc[HV] === null && emO().bo.luc && viet(b, 'reading') === 200 && emO().bo, 'Head bỏ lại: thắng cả khi panel đang mở lưu chữ'); boEm({ khoiPhuc: true }); assert(!emO().bo, 'Hoàn tác lần bỏ');
     boEm({ phan: ['writing2'] }); assert(!emO().bo && emO().khong.writing2 === 'bo', 'bỏ riêng một kỹ năng'); boEm({ khoiPhuc: true }); assert(!emO().bo && !emO().khong.writing2, 'Khôi phục lại');
   }));
   check('D56-16 · Ô đã có chữ thì HV vẫn hiện như thường, chữ giữ nguyên; dòng rỗng không tính; Head bỏ tay vẫn thắng', thu(() => {

@@ -380,7 +380,7 @@ const mocDot = (d: Pick<DotBc, 'han' | 'hanGoc'>, homNay: string): string => { c
  * Em trong đợt: ghi danh lớp phủ ngày mốc (hạn, hoặc hôm nay khi đợt còn mở) + em đang học (đặc tả §4). Xếp theo tên.
  * BO-BAO-CAO-PH: em đã bỏ đợt này không có — `kemBo`: có, `bo: true` (tab lớp hiện mờ "Không báo cáo"; lưu bài vẫn nhận, chữ đang gõ không mất).
  */
-export type EmDot = { id: number; ten: string; dob: string | null; bo: boolean; quyet: QuyetKyNang | null; /** N531: mới lên FT một tuần · tự "Không báo cáo" khi không ai chọn. */ motTuanFt: boolean; tuBo: boolean; khong: KhongCan; khongHoc: string[] };
+export type EmDot = { id: number; ten: string; dob: string | null; bo: boolean; quyet: QuyetKyNang | null; /** N531: mới lên FT một tuần · đang tự "Không báo cáo" (không ai chọn). */ motTuanFt: boolean; tuBo: boolean; khong: KhongCan; khongHoc: string[] };
 /**
  * BC-PH-KY-NANG: `khong` = phần em không cần làm (`phanKhongCan`); `quyet` = quyết định theo kỹ năng của Head / QT / Admin (null: chưa có);
  * `khongHoc` = kỹ năng em không học theo môn đăng ký, TRƯỚC ghi đè "Cần báo cáo" (thanh chọn hiện nút Cần cho đúng các kỹ năng này).
@@ -392,7 +392,7 @@ export function emCuaDot(c: Lop, bo: readonly PhanBc[], d: DotBc, homNay: string
     .map((r) => {
       const b = quyetCuaEm(r, d);
       const goc = phanKhongCan(bo, hocTheoMon(c), monCuaDot(r.mon, d, homNay), null);
-      return { id: r.id, ten: r.full_name, dob: r.dob ?? null, bo: b === 'em', quyet: b === 'em' ? null : b, motTuanFt: moiFtMotTuan(r, d), tuBo: quyetCuaEm({ ...r, bo: null }, d) === 'em', khong: khongCuaEm(r, c, bo, d, homNay), khongHoc: Object.keys(goc) };
+      return { id: r.id, ten: r.full_name, dob: r.dob ?? null, bo: b === 'em', quyet: b === 'em' ? null : b, motTuanFt: moiFtMotTuan(r, d), tuBo: b === 'em' && !boCuaDot(r.bo, d.ma), khong: khongCuaEm(r, c, bo, d, homNay), khongHoc: Object.keys(goc) };
     });
 }
 
@@ -607,8 +607,8 @@ function quaViecBc(uid: number, c: Lop, homNay: string): QuaViecBc {
     const gv = Number(t[1]), nv = nguoiVietDot(c.id, d, homNay), cu = k.tungGiu ? tungGiuBc(uid, c.id, d.ma) : null;
     for (const ph of phan) {
       if (pv.get(ph) !== 'phu_trach') pv.set(ph, k.vai);
-      /* Đợt 56: người chỉ TỪNG giữ → đúng các ô mình đã giữ; người theo dõi việc của GV lớp cũ → đúng HV của GV đó. Còn lại cả phần, như trước. */
-      const caPhan = nv.nguoi(ph, null).some((x) => x.id === gv) || nv.doi.some((x) => x.phan === ph && x.id === gv);
+      /* Đợt 56: người chỉ TỪNG giữ → đúng các ô mình đã giữ; người theo dõi → cả phần khi người viết giữ cả cột, không thì đúng HV của người viết. */
+      const caPhan = nv.nguoi(ph, null).some((x) => x.id === gv);
       const hv = cu ? cu.get(ph) ?? new Set<number>() : caPhan ? null : new Set(nv.rieng.filter((x) => x.phan === ph && x.id === gv).map((x) => x.hv!));
       const khoaHv = `${d.ma}|${ph}`, da = m.hv.get(khoaHv);
       m.hv.set(khoaHv, hv === null || da === null ? null : new Set([...(da ?? []), ...hv]));
@@ -991,7 +991,7 @@ export function boEmBaoCaoPh(p: Principal, classId: number, body: any) {
   if (!d0) throw badRequest('Chương trình của lớp chưa có mẫu báo cáo PH');
   const d = d0.ds.find((x) => x.ma === String(body?.dot ?? ''));
   if (!d) throw badRequest('Đợt báo cáo chưa mở hoặc không có ở lớp này');
-  const khoiPhuc = body?.khoiPhuc === true;
+  const khoiPhuc = body?.khoiPhuc === true, veLuat = body?.veLuat === true;   // `veLuat` = Hoàn tác về đúng "tự Không báo cáo" (N531, `truoc` = 'tu_dong')
   /* Theo kỹ năng: `phan` = không cần, `can` = cần dù không học (PTA chốt 28/11 "không cần HOẶC CÓ CẦN"). Đúng khoá phần của lớp, không 'chung'
      (bỏ Nhận xét chung = bỏ cả em); một kỹ năng không ở cả hai; theo thứ tự bộ phần để so / lưu ổn định. */
   let phan: QuyetKyNang | null = null;
@@ -1012,6 +1012,7 @@ export function boEmBaoCaoPh(p: Principal, classId: number, body: any) {
   const ke = (e: EmDot): 'em' | QuyetKyNang | null => (e.bo ? 'em' : e.quyet), GIU: QuyetKyNang = { bo: [], can: [] };
   /* Đích TỪNG em (PTA rà #2335 P2-3): "Cần" chỉ ghi cho kỹ năng em đó thật sự không học; em không có gì áp được (vd chỉ bấm "Cần W1" mà em học W1) → GIỮ quyết định cũ. */
   const dichCua = (e: EmDot): 'em' | QuyetKyNang | null => {
+    if (veLuat) return null;
     if (khoiPhuc) return e.motTuanFt && ke(e) ? GIU : null;   // N531: xoá dòng thì luật tự động bỏ lại, nên ghi "vẫn cần"
     if (!phan) return 'em';
     const q = { bo: phan.bo, can: phan.can.filter((k) => e.khongHoc.includes(k)) };
@@ -1020,8 +1021,7 @@ export function boEmBaoCaoPh(p: Principal, classId: number, body: any) {
   const doi = sids.map((x) => theoId.get(x!)!).filter((e) => JSON.stringify(ke(e)) !== JSON.stringify(dichCua(e)));
   if (!doi.length) return { doi: [] as number[], truoc: {} };
   const luc = nowIso();
-  const veLuat = (e: EmDot) => dichCua(e) === null || (dichCua(e) === 'em' && e.tuBo);   // không giữ dòng thừa: xoá dòng là đúng đích
-  const xoa = doi.filter(veLuat), ghi = doi.filter((e) => !veLuat(e));
+  const xoa = doi.filter((e) => dichCua(e) === null), ghi = doi.filter((e) => dichCua(e) !== null);
   const nganKy = (ds: string[]) => ds.map((k) => d0.bo.find((x) => x.khoa === k)!.ngan).join(' · ');
   const nganQ = (q: QuyetKyNang) => [q.bo.length ? `Không cần ${nganKy(q.bo)}` : '', q.can.length ? `Cần ${nganKy(q.can)}` : ''].filter(Boolean).join(' · ');
   tx(() => {
@@ -1033,12 +1033,12 @@ export function boEmBaoCaoPh(p: Principal, classId: number, body: any) {
       }), ' ON CONFLICT (student_id, class_id, dot) DO UPDATE SET nguoi = excluded.nguoi, luc = excluded.luc, phan = excluded.phan');
     }
     writeAuditLo(doi.map((e) => {
-      const q = khoiPhuc ? null : dichCua(e);
+      const q = veLuat ? 'em' : khoiPhuc ? null : dichCua(e);
       return { actorUserId: p.userId, action: q === null ? 'bao_cao_ph.bo_em_khoi_phuc' : q === 'em' ? 'bao_cao_ph.bo_em' : 'bao_cao_ph.bo_phan', entityType: 'student',
         entityId: e.id, entityLabel: c.code, after: { dot: d.ma, nhan: nhanDotBc(d, homNay), ...(q && q !== 'em' ? { phan: nganQ(q) } : {}) } };
     }));
   });
-  return { doi: doi.map((e) => e.id), truoc: Object.fromEntries(doi.map((e) => [e.id, JSON.stringify(ke(e)) === JSON.stringify(GIU) ? null : ke(e)])), luc };
+  return { doi: doi.map((e) => e.id), truoc: Object.fromEntries(doi.map((e) => [e.id, e.tuBo ? 'tu_dong' as const : JSON.stringify(ke(e)) === JSON.stringify(GIU) ? null : ke(e)])), luc };
 }
 
 /** GET /bao-cao-ph/lop?branchId= — lớp cùng chi nhánh người xem quyết được đợt (hộp "Áp thêm lớp" của BC-DOT-QL). Một câu (`lopDayDu`, nhớ theo request). */

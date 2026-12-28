@@ -99,7 +99,7 @@ function ghiLuot(p: Principal, b: BoiCanh, bang: readonly Bang[], dat: readonly 
   const luu = (rows: readonly Bang[]): DongLuu[] => doi.flatMap((x) => rows.filter((r) => cung(r, x))).map(({ phan, hv, nguoi, giaoBoi, luc }) => ({ phan, hv, nguoi, giaoBoi, luc }));
   const luot = writeAudit({ actorUserId: p.userId, action: hoan ? LUOT_HOAN : LUOT, entityType: 'class', entityId: c.id, entityLabel: c.code,
     before: { dot: d.ma, dong: luu(bang), giu: Object.fromEntries(dinh.map((u) => [u, Object.fromEntries(truoc.get(u) ?? [])])) }, after: { dot: d.ma, dong: luu(sauBang) } });
-  chuyenKhoa(p, b, truoc, sau, dinh, hoan);
+  chuyenKhoa(p, b, nvTruoc, truoc, sau, dinh, hoan);
   guiTin(p, b, nvTruoc, nvSau, em, truoc, sau, dinh, luot, hoan);
   return luot;
 }
@@ -118,14 +118,16 @@ const nhanTu = (uid: number, truoc: Giu, sau: Giu): number[] => {
  * Khoá việc `bc-ph:{người}:{lớp}:{đợt}`: người thôi hết ô → theo dõi / Mô tả / lịch sử / Khẩn sang khoá người nhận; Hoàn tác thì về lại (người kia còn ô → bản sao).
  * Mỗi lần X → Y ghi một dòng lịch sử giao ở khoá của Y (`cu` = X, kể cả người theo luật) — X còn mở xem được việc (`TUNG_GIU`).
  */
-function chuyenKhoa(p: Principal, { c, d }: BoiCanh, truoc: Giu, sau: Giu, dinh: readonly number[], hoan: boolean): void {
+function chuyenKhoa(p: Principal, { c, d }: BoiCanh, nvTruoc: NguoiVietDot, truoc: Giu, sau: Giu, dinh: readonly number[], hoan: boolean): void {
   const luc = nowIso();
   for (const x of dinh) {
     const nhan = nhanTu(x, truoc, sau);
     if (!nhan.length) continue;
     const kx = khoaViec(x, c.id, d.ma), ky = khoaViec(nhan[0], c.id, d.ma);
-    if (!sau.has(x)) doiKhoa('bc_ph', { khoa: kx, han: d.han }, () => ({ khoa: ky, han: d.han, cuCon: false }));
-    else if (hoan && !truoc.has(x)) doiKhoa('bc_ph', { khoa: kx, han: d.han }, () => ({ khoa: ky, han: d.han, cuCon: true }));
+    /* Đợt 56: ô của HV đổi lớp nhập vào việc cả cột của người đang viết lớp này → người theo dõi việc của GV lớp cũ không theo sang (họ sẽ đọc được cả lớp). */
+    const chiTheoHv = nvTruoc.theoHv.some((r) => r.id === x) && !nvTruoc.doi.some((r) => r.id === x) && ![...nvTruoc.luat.keys()].some((ph) => nvTruoc.nguoi(ph, null).some((g) => g.id === x));
+    if (!sau.has(x) && !(chiTheoHv && truoc.has(nhan[0]))) doiKhoa('bc_ph', { khoa: kx, han: d.han }, () => ({ khoa: ky, han: d.han, cuCon: false }));
+    else if (sau.has(x) && hoan && !truoc.has(x)) doiKhoa('bc_ph', { khoa: kx, han: d.han }, () => ({ khoa: ky, han: d.han, cuCon: true }));
     for (const y of nhan) {
       const k = khoaViec(y, c.id, d.ma);
       /* Hoàn tác: người nhận lại mà chưa có khoá riêng → bản sao theo dõi / Mô tả từ khoá của người còn giữ. */
