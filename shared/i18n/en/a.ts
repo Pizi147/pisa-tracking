@@ -325,7 +325,7 @@ export const EN_A = {
   'Các bước ({n})': 'Steps ({n})',
   'Chuyển trong danh sách {ds}': 'Move within {ds}',
   'Trước': 'Previous',
-  'Trước ( [ )': 'Previous ( [ )',
+  'Trước ( [ )': 'Previous ( [ )', 'Sau ( ] )': 'Next ( ] )',
   'Sau': 'Next',
 
   /* shared/domain/quayLai — tên trang, nút Quay lại, tiêu đề tab */
