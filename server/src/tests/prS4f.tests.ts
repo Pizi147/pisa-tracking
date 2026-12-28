@@ -303,7 +303,7 @@ export async function runPrS4fTests(t: YThucTestKit) {
     const gc = docWeb('modules/cham/GvCham.tsx'), od = docWeb('modules/fasttrack/ODiemLon.tsx');
     /* LG-5c (13/11): GV chấm đầu cột nhớ ở MÁY CHỦ theo người × lớp × đợt (thay khoá localStorage gắn userId) — ca GVC-COT. */
     assert(gc.includes("api.put('/cham/gv-cham-cot'") && !gc.includes('localStorage'), 'GV chấm đầu cột: lưu máy chủ, không localStorage');
-    assert(od.includes('const vo = `flex min-w-0 flex-col') && od.includes('col-span-2 flex min-w-0 flex-col'), 'ô nút và ô chỉ đọc/Overall cùng flex-col');
+    assert(od.includes('const vo = `flex min-w-0 flex-col') && /const overall = \(\s*<div className="flex min-w-0 flex-col /.test(od), 'ô nút và ô chỉ đọc/Overall cùng flex-col');
     assert(od.includes("title: t('GV chấm: {ten}', { ten: bai[0].gvCham.ten })") && od.includes('duoiKyVong='), 'title GV chấm + chip Dưới kỳ vọng');
     assert(docWeb('ui/KetQuaDot.tsx').includes("t('Dưới kỳ vọng: {ds}', { ds: duoiKyVong.join"), 'KetQuaDot liệt kê kỹ năng dưới kỳ vọng');
     assert(docWeb('modules/fasttrack/PhieuMt.tsx').includes("t('Người nhập điểm: {enteredByName}', { enteredByName: c.enteredByName })"), '"Người nhập điểm: X"');

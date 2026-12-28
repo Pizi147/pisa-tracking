@@ -10837,6 +10837,9 @@ const { runDot57aTests } = bocTep('dot57a', await import('./dot57a.tests.ts'));
 await runDot57aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 const { runDot57bTests } = bocTep('dot57b', await import('./dot57b.tests.ts'));
 await runDot57bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 59 (N534): hộp Lọc có Trạng thái, panel không cuộn ngang thừa. */
+const { runPrDot59Tests } = bocTep('prDot59', await import('./prDot59.tests.ts'));
+runPrDot59Tests({ check, assert });
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

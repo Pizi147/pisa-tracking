@@ -112,20 +112,22 @@ export function HangLichMt({ h, bang, hocVien, homNay, ngayThi = null, moDiem, o
   return (
     <>
       <tr className="row-hover" data-hang-mt>
-        <td className="td whitespace-nowrap">
+        {/* N534: chip dài (hai tuần + chữ việc) xuống hàng trong ô, không đẩy bảng tràn panel. */}
+        <td className="td [&>[role=img]]:h-auto [&>[role=img]]:flex-wrap">
           <OMt v={{ so: h.attemptNo, attemptId: l?.attemptId ?? null, kn: l?.kn ?? {}, cu: !!l?.lichSu, goc: l?.goc ?? null }} homNay={homNay} huy={!l && !!h.huy} />
           {l?.kyVong != null && <span className="block text-xs tabular-nums text-slate-500">{t('kỳ vọng {band}', { band: fmtBand(l.kyVong) })}</span>}
           {/* MT-QUA-THI: cột đầu — luôn thấy cả khi bảng cuộn ngang (375). */}
           {sauThi && <span className="block text-xs font-semibold text-late">{t('Sau ngày thi')}</span>}
         </td>
-        {/* MT-QUA-THI (PTA 26/11, "xấu thì sửa luôn"): "Tuần học" gộp vào dòng phụ của Tuần đề xuất, ngày rút dd/mm — bảng vừa bề ngang panel, không cuộn ngang ở 1280 / 1440. */}
-        <td className="td whitespace-nowrap">
+        {/* MT-QUA-THI (PTA 26/11, "xấu thì sửa luôn"): "Tuần học" gộp vào Tuần đề xuất, ngày rút dd/mm. N534: "tuần n" lên cạnh mã tuần, dòng dưới chỉ còn ngày. */}
+        <td className="td">
           {tuanHien ? (
             <>
-              <span className="text-slate-200">{tuanLich(tuanHien, homNay)}</span>
-              <span className="block text-xs tabular-nums text-slate-500">
-                {h.studyWeek !== null && <>{t('tuần {n}', { n: h.studyWeek })} · </>}{ngayNgan(tuanHien)} – {ngayNgan(addDaysStr(tuanHien, 6))}
+              <span className="text-slate-200">
+                <span className="whitespace-nowrap">{tuanLich(tuanHien, homNay)}</span>
+                {h.studyWeek !== null && <span className="whitespace-nowrap text-xs tabular-nums text-slate-500"> · {t('tuần {n}', { n: h.studyWeek })}</span>}
               </span>
+              <span className="block whitespace-nowrap text-xs tabular-nums text-slate-500">{ngayNgan(tuanHien)} – {ngayNgan(addDaysStr(tuanHien, 6))}</span>
             </>
           ) : <span className="text-xs text-slate-500" title={t('Ngoài lịch mặc định — Head xếp tay')}>{t('xếp tay')}</span>}
         </td>
@@ -159,7 +161,8 @@ export function HangLichMt({ h, bang, hocVien, homNay, ngayThi = null, moDiem, o
       </tr>
       {moDiem && l && (
         <tr>
-          <td className="td" colSpan={5}>
+          {/* N534: dải theo bề ngang bảng, không góp vào phép chia cột (mở / đóng dải thì cột đứng yên). */}
+          <td className="td [&>*]:[contain:inline-size]" colSpan={5}>
             <DaiDiemMt key={l.attemptId} attemptId={l.attemptId} homNay={homNay} onDoi={onDoi} onDong={() => onMoDiem(false)} />
           </td>
         </tr>

@@ -76,7 +76,8 @@ export function DaiODiemLon(props: DaiProps) {
   const { o, overall, hop } = useODiem(props);
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      {/* N534: mỗi ô rộng theo chữ của nó rồi chia đều phần thừa, hẹp quá thì xuống hàng. Lưới 5 cột bằng nhau bắt cả dải rộng 5 × ô dài nhất, đẩy bảng Lịch MT tràn panel 720. */}
+      <div className="flex flex-wrap gap-2 [&>*]:!min-w-min [&>*]:flex-[1_1_110px]">
         {KY_NANG_LON.map((k) => o(k))}
         {overall}
       </div>
@@ -228,7 +229,7 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
   const oMo = mo ? oCua(mo) : undefined;
   const neoMo = mo ? neo.current[mo] : null;
   const overall = (
-        <div className="col-span-2 flex min-w-0 flex-col rounded-lg border px-3 py-2.5 sm:col-span-1" style={{ borderColor: 'var(--line)' }}>
+        <div className="flex min-w-0 flex-col rounded-lg border px-3 py-2.5" style={{ borderColor: 'var(--line)' }}>
           <span className="block text-xs font-medium text-slate-400">Overall</span>
           {/* NEN-TYPO-MAU (04 mục 5.2): Overall so kỳ vọng của lượt, cùng luật tô với kỹ năng. */}
           <span className="mt-0.5 flex items-center gap-1.5">

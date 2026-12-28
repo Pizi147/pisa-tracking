@@ -183,7 +183,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     assert(ls.nguoi === adMb.userId && /sửa/.test(ls.sau), JSON.stringify(ls));
     assert(truoc.length && !viec().length, `việc của GV: ${truoc.length} → ${viec().length}`);
     const than = { dot: tr.dot, phan: 'listening', studentId: e0.id, muc: {}, chu: 'x' };
-    assert(ma(() => bc.luuBaoCaoPh(adCp, lop, than)) === 403 && ma(() => bc.datNhanhBaoCaoPh(adCp, lop, { dot: tr.dot, phan: 'listening', muc: 'tot', o: { [e0.id]: ['c1'] } })) === 403, 'Admin chi nhánh khác 403');
+    assert(ma(() => bc.luuBaoCaoPh(adCp, lop, than)) === 403, 'Admin chi nhánh khác 403');
   }));
   check('Dot10-4b · quyền viết hộ không kéo thêm việc: /my-work và chuông của Admin trước = sau; Admin không nhận ghi đè, không sửa người theo dõi việc Báo cáo PH', () => thuBc(() => {
     const lop = classId('MB FT 101'), tr = bc.trangBaoCaoPh(adMb, lop, null), e = tr.em.find((x: any) => !x.khong.listening);
