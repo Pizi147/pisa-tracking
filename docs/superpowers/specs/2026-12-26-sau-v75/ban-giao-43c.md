@@ -13,12 +13,22 @@ Nhánh `claude/dot-43c-khung-viec-tiep-03302a`. Kế hoạch `42e-khung-viec-vua
 ## Lỗi bấm thử bắt được, đã sửa
 - Đổi GV từ khung Thông tin lớp: lưu xong web hỏi "Bỏ chữ đang gõ?" vì khung cũ chưa kịp dọn ô. Nay chờ dọn xong, đóng khung đó rồi mở khung việc. Phần khác của Thông tin lớp còn chữ chưa lưu thì ở lại, thông báo có "Xem việc". Chưa có phép kiểm máy cho chỗ này, mới bấm tay.
 
+## Ba chỗ PTA rà, đã sửa
+| # | Sửa | Kiểm |
+|---|---|---|
+| 1 | Lộ thật: Head lớp cũ lưu Kỳ vọng cho HV đã sang lớp FT chi nhánh khác thì nhận về Case kèm tên người giữ, dù mở Case bị 403. Nay `locXemCase` (`cases.ts`) lọc cả lô bằng `xemDuocCase`, hàm quyền trong `kiemXemCase` của `GET /cases/:id`; tối đa 4 câu, không theo số Case. Không hỏi thêm cửa riêng từng Case (người giữ, người theo dõi): ai chỉ xem được bằng cửa đó thì thiếu nút "Xem việc", không lộ gì | `43c-12f`, đỏ trước khi sửa; `12e` |
+| 2 | Lưới Báo cáo PH chỉ ghi tên người. Mã đã sửa ở `6086865d3`, ảnh gửi trước là ảnh cũ | ảnh `cap-7` chụp lại |
+| 3 | Khung đổi GV lấy số máy chủ trả, số đó chỉ đếm Bàn giao, bỏ sót Nhận thông tin của BPXL. Nay lấy số dòng "Việc sẽ giao" của hộp, như chuyển lớp | bấm ở Thông tin lớp và góc Phân công GV: hộp 2 dòng, khung "Đã giao 2 việc"; ảnh `cap-3` |
+
+Mục 3: đổi thêm môn khi việc cũ của lớp còn mở thì việc mới nhập vào việc đó. Khung vẫn ghi theo số dòng hộp, để khớp điều người dùng vừa đọc.
+
 ## Đã kiểm
+- Sau khi gộp main có Đợt 59: `dot43c` (16 phép), `dot42e`, `prKv`, `prDot14`, `prDot21a`, `prDot22b`, `prDot59`, `prGocPhanCong` đều đạt, `tsc` hai phía sạch. Các dòng dưới là lượt trước khi gộp.
 - `dot43c.tests.ts` 15 phép. Phép `12b` đến `12e` viết cùng lúc hoặc sau mã nên chưa thấy đỏ trước; `14b` có đỏ nhưng do dựng dữ liệu.
 - Chạy lẻ 19 tệp phép kiểm liên quan theo bốn nhóm: 726 phép đạt, 0 đỏ. `tsc` máy chủ và web sạch. **Chưa chạy `npm run check` đầy đủ**, chờ PTA xếp lượt.
 - App dữ liệu mẫu, đã bấm: mở tuyến SOS, chuyển một HV, đổi GV ở hai chỗ, đổi người xếp lịch, đợt Báo cáo PH, điểm ra SOS, duyệt thẻ, thêm HV, chốt cuối khoá ở hai chỗ, Chọn TVV. Hoàn tác đã bấm ở chuyển lớp, đổi GV, thêm HV, cuối khoá, Chọn TVV. Không lỗi console ở các lượt này.
 - Bản chép `mig.sqlite` (nâng bằng migrate của nhánh), ba chi nhánh, mỗi nơi một lượt gọi thẳng API: chuyển lớp → Hoàn tác → chuyển lại; đổi GV → Hoàn tác. Cả ba đều trả 200. Sau Hoàn tác không bảng nào mất dòng; còn lại dòng của lệnh và việc đã đóng, người theo dõi, tin, mốc hệ thống. Chuyển lại thì mở lại việc cũ, không sinh việc thứ hai.
-- `/security-review` (agent đọc độc lập): không có phát hiện mức vừa hoặc cao; một ghi chú nhẹ ở [XM] 9. `/ponytail-review`: không có gì để cắt.
+- `/security-review` (agent đọc độc lập): không có phát hiện mức vừa hoặc cao; một ghi chú nhẹ, sau này là mục 1 của bảng trên, đã sửa. `/ponytail-review`: không có gì để cắt.
 
 ## Để bấm thử cuối
 - Head: chuyển nhiều HV một lượt, có HV lỗi: HV lỗi ở lại form, gửi lại xong mới bật khung. Đổi GV nhiều lớp một lượt. Tạo lớp có HV.
@@ -40,5 +50,5 @@ Nhánh `claude/dot-43c-khung-viec-tiep-03302a`. Kế hoạch `42e-khung-viec-vua
 6. Lớp thường nhập điểm không ra tuyến SOS nên không có "Xem việc", chỉ Fast Track.
 7. Đợt Báo cáo PH mở cho nhiều lớp: "Xem việc" chỉ gồm lớp đang đứng.
 8. Head **từ chối** đề xuất không nâng thì câu "Head từ chối {bậc}" vẫn ghi tên bậc.
-9. "Xem việc" của Case Kỳ vọng không lọc lại theo quyền xem Case. HV đã sang lớp FT ở chi nhánh khác thì Head lớp cũ có thể thấy tên người giữ Case và bấm vào bị báo không có quyền. Mới suy từ mã, chưa dựng được ca này.
+9. Đã sửa (PTA rà 28/12, xem bảng trên).
 10. Thông báo đổi người xếp lịch dài, có hai nút thì xuống bốn dòng. Chữ cũ, chưa rút.
