@@ -100,15 +100,15 @@ export function useBaoNhapGiu(co: boolean) {
 export function GacChuDo({ viec, children }: { viec: string; children: ReactNode }) {
   const id = useId();
   const [co, bao] = useTapCoChu();
-  const [hoi, setHoi] = useState<{ nut: string; tiep: () => void } | null>(null);
+  const [hoi, setHoi] = useState<{ nut: string; tiep: () => void; o?: () => void } | null>(null);
   useChanRoiNhap(co, t('{viec} chưa lưu — chữ đang gõ sẽ mất.', { viec }), CUNG_TRANG);
   useEffect(() => {
     if (!co) return undefined;
-    panelDangSua.set(id, (tiep, _o, nut) => setHoi({ tiep, nut: nut ?? t('Bỏ chữ, sang việc khác') }));
+    panelDangSua.set(id, (tiep, o, nut) => setHoi({ tiep, o, nut: nut ?? t('Bỏ chữ, sang việc khác') }));
     return () => { panelDangSua.delete(id); };
   }, [id, co]);
   return <BaoSuaPanel.Provider value={bao}>{children}
-    {hoi && <HopBoChu viec={viec} nut={hoi.nut} onO={() => setHoi(null)} onBo={() => { setHoi(null); hoi.tiep(); }} />}
+    {hoi && <HopBoChu viec={viec} nut={hoi.nut} onO={() => { setHoi(null); hoi.o?.(); }} onBo={() => { setHoi(null); hoi.tiep(); }} />}
   </BaoSuaPanel.Provider>;
 }
 /* App tự đổi URL trong cùng trang thì nơi bấm đã hỏi qua `boChuRoi`; Back / tiến thì bộ chặn gốc hỏi. */

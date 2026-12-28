@@ -205,8 +205,8 @@ const HD_QL_DAY: HuongDan = {
       id: 'bao-cao-ph', ten: 'Báo cáo PH: viết phần của GV, thêm / bỏ đợt, xuất', nhom: 'hv',
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › Báo cáo' },
       loiTat: ['p-bao-cao-ph'], cung: 'mở cùng panel viết.',
-      buoc: ['Mở hồ sơ lớp, tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>); chọn <b>Đợt báo cáo</b>.', 'Phần GV còn thiếu: chọn phần, chọn HV rồi viết (tự lưu khi rời ô); <b>Cả n tiêu chí</b> đặt một mức cho cả bài. Bấm lại mức đang chọn thì bỏ chọn. Đổi người viết: bấm tên trên thẻ phần (cả phần), hoặc bấm tên ở đầu bài của HV (chỉ HV đó).',
-        '<b>+ Đợt báo cáo</b> thêm đợt; <b>Không báo cáo đợt này</b> bỏ đợt (<b>Khôi phục</b> được); đổi hạn đợt: bấm ngày hạn cạnh tên đợt.', '<b>Xuất</b>: cả lớp hoặc HV đang mở, Excel hoặc PDF.'],
+      buoc: ['Mở hồ sơ lớp, tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>); chọn <b>Đợt báo cáo</b>.', 'Phần GV còn thiếu: chọn phần, chọn HV rồi viết (tự lưu khi rời ô); <b>Cả n tiêu chí</b> đặt một mức cho cả bài. Bấm lại mức đang chọn thì bỏ chọn. Đổi người viết: bấm tên trên thẻ phần (cả phần), hoặc bấm tên ở đầu bài của HV (chỉ HV đó). HV đổi lớp trong tháng: báo cáo tháng tự về GV dạy HV nhiều tuần hơn.',
+        '<b>+ Đợt báo cáo</b> thêm đợt; <b>Không báo cáo đợt này</b> bỏ đợt (<b>Khôi phục</b> được); đổi hạn đợt: bấm ngày hạn cạnh tên đợt. HV mới lên FT một tuần: tự <b>Không báo cáo</b>, cần thì <b>Khôi phục</b>.', '<b>Xuất</b>: cả lớp hoặc HV đang mở, Excel hoặc PDF.'],
       tuKhac: ['phụ huynh', 'báo cáo ph', 'parent report', 'đợt', 'pdf'],
     },
     {

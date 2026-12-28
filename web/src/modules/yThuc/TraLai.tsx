@@ -2,11 +2,12 @@ import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
-import { Truong, useNhap } from '../../ui/KhungPanel.tsx';
+import { Truong, coPanelDangSua, useNhap } from '../../ui/KhungPanel.tsx';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { DsLichSu } from '../../ui/LichSuThayDoi.tsx';
-import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngayNgan, type ViolationCategory } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngayNgan, type ViecSinh, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongViPham, DsViPham, NhanQuaCu } from './DongViPham.tsx';
 import { DauQuaHan, GioHan, LOP_MUC_HAN, NhanChoGv } from '../../ui/Nhan.tsx';
@@ -202,12 +203,26 @@ export function DsViPhamBaoPh({ viPham, mo: dsMo, coTheTraLai, hn, onTraLai, moS
 
 /** L61: Trả lại một vi phạm (lý do đã kiểm ở `KhoiTraLai`) → đọc lại nơi gọi + Hoàn tác trên thông báo (cùng câu với panel Trao đổi với PH). */
 export function useTraLaiViPham(onDoi: () => void) {
-  const toast = useToast();
+  const toast = useToast(), moSua = useMoViecSua(onDoi);
   return async (vid: number, lyDo: string) => {
     const r = await guiTraLai({ violationId: vid }, lyDo);
     onDoi();
-    const ten = r.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || t('GV');
-    toast.hoanTac(t('Đã trả lại cho {ten}', { ten }), () => void hoanTacTraLai(r.id).then(onDoi, (e) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))));
+    moSua(r, (chu, hoan) => toast.hoanTac(chu, () => void hoan()));
+  };
+}
+/**
+ * Đợt 42e: vừa trả lại → mở việc Sửa của người ghi tại chỗ ("‹" về việc đang làm). Khung đang có chữ chưa lưu ở ô khác thì không rời đi: `giu` báo như trước, có Hoàn tác.
+ */
+export function useMoViecSua(onDoi: () => void) {
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
+  return (r: TraLaiView, giu: (chu: string, hoan: () => Promise<boolean>) => void) => {
+    const ten = r.phuTrach.map((x) => x.ten).filter(Boolean).join(', '), chu = t('Đã trả lại cho {ten}', { ten: ten || t('GV') }), het = Date.now() + HOAN_TAC_MS;
+    const hoan = () => hoanTacTraLai(r.id).then(() => { onDoi(); toast.push('ok', t('Đã hoàn tác')); return true; }, (e: any) => { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); return false; });
+    const b = r.tuyen?.buoc.find((x) => x.viec?.loai === 'tra_lai' && x.viec.id === r.id);
+    const v: ViecSinh = { loai: 'tra_lai', id: r.id, ten: b?.ten ?? t(r.violationId ? 'Vi phạm bị trả lại' : 'Lần xử lý bị trả lại'), nguoi: ten || null, laToi: !!b?.laToi, han: r.han, gio: r.gio, xem: b?.viec?.xem,
+      em: { id: r.studentId, ten: r.tenEm, lop: r.viPham[0]?.classCode ?? null } };
+    /* Ô Lý do vừa gửi được dọn ngay sau lời gọi này: chờ một nhịp rồi mới xem khung còn chữ dở không. */
+    setTimeout(() => { if (coPanelDangSua() || !moVuaSinh([v], { chu, tai: true, het, hoan })) giu(chu, hoan); }, 100);
   };
 }
 /** L61: một vi phạm của việc Ý thức (khối giao việc) — chữ như panel Trao đổi với PH + yêu cầu trả lại đang mở + người xem trả lại được không. */

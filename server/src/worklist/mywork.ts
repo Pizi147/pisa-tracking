@@ -181,7 +181,7 @@ export type WorkItem = {
   emBoSung?: { id: number; ten: string; lop: string | null; thieu: string }[];
   /** OV-13c (Q4): thứ Hai tuần thi của lượt (Case SOS FT · Nhập điểm) · mức SOS 1/2/3 của Case — khoá dòng gộp (`gopViec.ts`). */
   /** Đợt 50b: tên riêng của bài. */ tenBai?: string;
-  tuanThi?: string | null; sos?: number | null; /** Tình hình học tập: TVV hỏi. */ nguoiHoi?: string;
+  tuanThi?: string | null; sos?: number | null; /** Tình hình học tập: TVV hỏi · GVCN đã trả lời (việc báo PH của TVV). */ nguoiHoi?: string; nguoiTraLoi?: string;
   /** OV-13c: Nhập điểm — tuần thi (lưới Lịch Test `LuoiNhung`) + loại bài. */
   periodId?: number | null; kind?: string | null;
   /** OV-13c: Xác nhận PA — loại PA, nội dung máy gán, người dạy đã có (người chung không đè). */
@@ -2069,7 +2069,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         statusLabel: v.nhap ? `còn ${v.thieu}/${v.soEm} HV, ${v.nhap} nháp` : `còn ${v.thieu}/${v.soEm} HV`, contextLabel: v.nhanDot, count: v.thieu,
         /* Đợt 14, 32b: ghi phần (Chung · R…) chỉ khi có ô được đổi sang người này — GV giữ theo luật thì dòng gọn như cũ. */
         ...(v.giaoBoi ? { kyNang: v.nganPhan, giaoBoi: v.giaoBoi } : {}),
-        ...(v.nhap ? { nhap: v.nhap } : {}),
+        ...(v.nhap ? { nhap: v.nhap } : {}), ...(v.tenHv ? { tenHv: v.tenHv } : {}),
       });
     }
   }

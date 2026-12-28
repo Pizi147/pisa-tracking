@@ -14,7 +14,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { dichLo } from '../dich/dich.ts';
-import { boPhanCua, COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, khongCuaEm, lopFt, nguoiPhanDot, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
+import { boPhanCua, COT_BAI_ROI, COT_BO_EM, COT_MOI_FT, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, kemLopCu, khongCuaEm, lopFt, lopHvSang, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
   addDaysIso, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, phanCanLam, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
@@ -29,12 +29,12 @@ type Em = { id: number; ten: string; khong: KhongCan };
 type PhanEm = { p: PhanBc; can: boolean; gv: string; chu: string; sua: number | string | null; goc: DiemGocBc | null; muc: Record<string, MucBc> };
 /** NỘI DUNG một (lớp, đợt) — MỘT nguồn cho Excel (`dungSheet`) và PDF (`baoCaoPdf`), BCPH-PDF. */
 type NoiDung = { em: Em; phan: PhanEm[] }[];
-function noiDung(bo: readonly PhanBc[], em: readonly Em[], ghi: Map<string, BanGhiBc>, gv: Map<string, string[]>, goc: Map<string, Map<number, DiemGocBc>>,
+function noiDung(bo: readonly PhanBc[], em: readonly Em[], ghi: Map<string, BanGhiBc>, gv: (phan: string, hv: number) => readonly { ten: string }[], goc: Map<string, Map<number, DiemGocBc>>,
   khongDiem = false): NoiDung {
   return em.map((e) => ({
     em: e,
     phan: bo.map((p) => {
-      const gvP = (gv.get(p.khoa) ?? []).join(', ');
+      const gvP = gv(p.khoa, e.id).map((x) => x.ten).join(', ');
       if (e.khong[p.khoa]) return { p, can: false, gv: gvP, chu: '', sua: null, goc: null, muc: {} };
       const b = ghi.get(`${e.id}:${p.khoa}`) ?? null;
       /* BC-PH-KY-NANG: GV chọn "Không ghi điểm" → ô điểm trống (Excel, PDF). */
@@ -103,11 +103,11 @@ function emTheoLo(ds: readonly { c: LopBc; d: DotBc }[], homNay: string): Map<st
   theoLoJson([...new Set(ds.map((x) => x.c.id))], (json) => {
     /* TOC-DO-2511c: nhớ trong request — Tổng quan kèm "Của tôi" (Admin) gọi hai lượt Công việc cùng câu (dòng chỉ đọc). */
     rows.push(...nho(`em-dot-bc:${json}`, () => docGoi(
-      `SELECT e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon,
+      `SELECT e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon, ${COT_MOI_FT('e')},
               s.id, s.full_name
          FROM enrollments e JOIN students s ON s.id = e.student_id
         WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn' ORDER BY s.id`,
-      ['class_id', 'tu', 'den', 'bai', 'bo', 'mon', 'id', 'full_name'], json)));
+      ['class_id', 'tu', 'den', 'bai', 'bo', 'mon', 'ft', 'nghi', 'ghi', 'id', 'full_name'], json)));
   });
   rows.sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123): cùng thứ tự tab Báo cáo PH (`docGhiDanhBc`)
   for (const { c, d } of ds) {
@@ -134,10 +134,10 @@ function dungNoiDung(viec: readonly Viec[]): NoiDung[] {
     }
   });
   /* N83 (chủ SP 30/11): GV in trên báo cáo = NGƯỜI NHẬP phần của đợt (`nguoiPhanDot` — cùng hàm tab / việc GV); thay luật "phân công lúc hạn" (PTA 07/11).
-     Một câu phân công cho mọi lớp (nhớ theo request). */
+     Một câu phân công cho mọi lớp (nhớ theo request). Đợt 56 (N529): HV đổi lớp trong tháng → người theo luật của chính HV; người đổi TAY không in, như Đợt 32b (`doi` rỗng: cả cột đổi tay ở lớp cũ cũng không tính). */
   const homNay = demoToday();
-  const dong = dongPcBc([...new Set(viec.map((v) => v.c.id))]);
-  const gvLuc = (v: Viec) => new Map([...nguoiPhanDot(dong.filter((r) => r.classId === v.c.id), v.d, homNay)].map(([k, ds]) => [k, ds.map((x) => x.ten)]));
+  const lopNay = kemLopCu([...new Set(viec.map((v) => v.c.id))]), san = { dong: dongPcBc(lopNay), doi: new Map() };
+  const gvLuc = (v: Viec) => nguoiVietDot(v.c.id, v.d, homNay, san).nguoi;
   /* Điểm gốc: lớp FT cùng đợt tháng → một câu mỗi kỹ năng cho mọi em; lớp thường theo lớp (lượt của chính lớp). ponytail: lớp thường mỗi lớp ≤ 4 câu — chi nhánh vài lớp có đợt trong tháng. */
   const goc = new Map<string, Map<string, Map<number, DiemGocBc>>>();   // khoá nhóm → phần → em
   const nhomGoc = (v: Viec) => (v.d.loai === 'thang' && lopFt(v.c) ? `ft|${v.d.ma}` : `${v.c.id}|${v.d.ma}`);   // KET-PET-BC: tháng lớp liên tục theo lớp
@@ -355,7 +355,8 @@ export function dotBcTheoDoi(cns: readonly number[], homNay: string, batTu: stri
 export type ViecBcGv = { userId: number; ten: string; classId: number; code: string; dot: string; nhanDot: string; han: string; soEm: number; thieu: number;
   /** PTA 30/11: trong `thieu`, số em đã có NHÁP (bản ghi chưa đủ) ở phần của người này — nháp / đủ phần GV / đủ cả lớp là ba trạng thái, nháp vẫn tính thiếu. */
   nhap: number; phan: string[]; /** Tên ngắn của `phan` ("Chung", "R", "W1") — chip của dòng việc. */ nganPhan: string[];
-  /** Đợt 32b: ai đã đổi ô sang người này (null = giữ theo luật). */ giaoBoi: string | null };
+  /** Đợt 32b: ai đã đổi ô sang người này (null = giữ theo luật). */ giaoBoi: string | null;
+  /** Đợt 56: người chỉ giữ ô của vài HV (GV lớp cũ, đổi riêng HV) → tên các HV còn thiếu, dòng việc không ghi "Cả lớp". */ tenHv?: string[] };
 /** Người giữ phần: GV (chính người xem) hoặc mọi GV trong phạm vi khi QL / QT xem "Tất cả" — cùng câu đọc cho cả nhóm. */
 export type NguoiBc = { userId: number; assignments: readonly Pick<Principal['assignments'][number], 'classId' | 'skill' | 'isCore' | 'effectiveFrom' | 'effectiveTo'>[];
   /** N83: lớp người này đã hết phân công (`Principal.lopPcHet`) — việc Báo cáo PH tồn ở lớp cũ. */
@@ -370,7 +371,7 @@ const lopBcConViec = (c: Pick<LopBc, 'status'> & { finished_at?: string | null }
  * N83 (chủ SP 30/11): (người, lớp, đợt, phần) — người là NGƯỜI NHẬP phần của đợt (`nguoiPhanDot`), không theo phân công hôm nay: GV đã rời lớp / chuyển
  * lớp khác vẫn có việc phần mình (lớp từ `lopCu`); GV mới không có việc phần đợt GV cũ nhập. `tatCa`: lớp mà MỌI người nhập đều tính (QL / QT "Tất cả").
  * Đợt 32b (N459): người của TỪNG Ô (`nguoiVietO`) — + lớp mà người trong `nguoi` được đổi sang viết (ở "Tất cả": chỉ của người xem = `nguoi[0]`); `giu(phần, HV)` = người của dòng
- * giữ đúng ô đó. `viecBaoCaoPhGv` và `dotBcSapMoGv` dùng chung. Turso: một câu người viết (`docNguoiVietCua`) + tiến độ + tuỳ chỉnh đợt + phân công (đang / đã hết) các lớp, nhớ theo request.
+ * giữ đúng ô đó. Đợt 56 (N529): + lớp HV cũ của người xem vừa sang (`lopHvSang`), chỉ tính người xem ở đó. `viecBaoCaoPhGv` và `dotBcSapMoGv` dùng chung. Turso: một câu người viết (`docNguoiVietCua`) + tiến độ + tuỳ chỉnh đợt + phân công (đang / đã hết) các lớp, nhớ theo request.
  */
 function capNguoiDot(nguoi: readonly NguoiBc[], ngayDot: string, homNay: string, batTu: string, chonDot: (d: DotBc) => boolean, tatCa?: ReadonlySet<number>) {
   const lop = lopDayDu();
@@ -382,24 +383,26 @@ function capNguoiDot(nguoi: readonly NguoiBc[], ngayDot: string, homNay: string,
   const uids = (tatCa ? nguoi.slice(0, 1) : nguoi).map((n) => n.userId).filter(Boolean);
   if (!lopPc.length && !uids.length) return [];
   const doi = docNguoiVietCua(lopPc, uids);
-  const ids = [...new Set([...lopPc, ...[...doi].filter(([id, ds]) => coMau(id) && ds.some((x) => uids.includes(x.id))).map(([id]) => id)])];
+  const cua = [...new Set((tatCa ? nguoi.slice(0, 1) : nguoi).flatMap((n) => (n.userId ? [...n.assignments.map((a) => a.classId), ...(n.lopCu ?? [])] : [])))];
+  const doiSang = [...doi].filter(([, ds]) => ds.some((x) => uids.includes(x.id))).map(([id]) => id);
+  const ids = [...new Set([...lopPc, ...[...doiSang, ...lopHvSang([...cua, ...doiSang])].filter(coMau)])];
   if (!ids.length) return [];
-  const tienDo = classProgressMany(ids), tuyChinh = docTuyChinhDot(ids), dong = dongPcBc(ids);
-  const ai = new Set(nguoi.map((n) => n.userId));
-  const out: { userId: number; ten: string; c: LopBc; d: DotBc; phan: PhanBc[]; giu: (phan: string, hv: number) => boolean; rieng: ReadonlySet<string>; giaoBoi: string | null }[] = [];
+  const tienDo = classProgressMany(ids), tuyChinh = docTuyChinhDot(ids), dong = dongPcBc(kemLopCu(ids));
+  const ai = new Set(nguoi.map((n) => n.userId)), trongPc = new Set(lopPc);
+  const out: { userId: number; ten: string; c: LopBc; d: DotBc; phan: PhanBc[]; giu: (phan: string, hv: number) => boolean; rieng: ReadonlySet<string>; /** Không giữ cả cột nào: chỉ vài HV. */ vaiHv: boolean; giaoBoi: string | null }[] = [];
   for (const id of ids) {
     const c = lop.get(id) as LopBc;
     const bo = boPhanCua(c)!;
-    const dg = dong.filter((r) => r.classId === id);
     for (const d of (dotCuaLop(c, ngayDot, tienDo, tuyChinh)?.ds ?? []).filter(chonDot)) {
-      const nv = nguoiVietDot(id, d, homNay, { dong: dg, doi });
+      const nv = nguoiVietDot(id, d, homNay, { dong, doi });
       const ten = new Map<number, string>();
-      for (const ph of bo) for (const x of [...nv.nguoi(ph.khoa, null), ...nv.doi.filter((r) => r.phan === ph.khoa && r.hv != null)]) if (ai.has(x.id) || tatCa?.has(id)) ten.set(x.id, ten.get(x.id) ?? x.ten);
-      const rieng = new Set(nv.doi.filter((r) => r.hv != null).map((r) => r.phan));
+      for (const ph of bo) for (const x of [...nv.nguoi(ph.khoa, null), ...nv.rieng.filter((r) => r.phan === ph.khoa)]) if ((trongPc.has(id) ? ai.has(x.id) : uids.includes(x.id)) || tatCa?.has(id)) ten.set(x.id, ten.get(x.id) ?? x.ten);
+      const rieng = new Set(nv.rieng.map((r) => r.phan));
       for (const [userId, t] of ten) {
         const co = phanCuaNguoi(nv, userId);
         out.push({ userId, ten: t, c, d, phan: bo.filter((ph) => co.includes(ph.khoa)), giu: (phan, hv) => nv.nguoi(phan, hv).some((x) => x.id === userId), rieng,
-          giaoBoi: nv.doi.find((r) => r.id === userId)?.giaoBoi ?? null });
+          vaiHv: !bo.some((ph) => nv.nguoi(ph.khoa, null).some((x) => x.id === userId)),
+          giaoBoi: [...nv.doi, ...nv.rieng].find((r) => r.id === userId && r.giaoBoi)?.giaoBoi ?? null });
       }
     }
   }
@@ -436,18 +439,18 @@ function demPhanCap(cap: ReturnType<typeof capNguoiDot>, homNay: string, kemXong
     const phan = x.phan.filter((ph) => !x.rieng.has(ph.khoa) || lop.some((e) => giu(ph.khoa, e.id)));
     const em = lop.filter((e) => phan.some((ph) => !e.khong[ph.khoa] && giu(ph.khoa, e.id)));
     const o = (e: Em) => phan.filter((ph) => !e.khong[ph.khoa] && giu(ph.khoa, e.id)).map((ph) => `${d.ma}|${e.id}|${ph.khoa}`);
-    const thieu = em.filter((e) => o(e).some((k) => !du.has(k))).length;
+    const emThieu = em.filter((e) => o(e).some((k) => !du.has(k))), thieu = emThieu.length;
     const coNhap = em.filter((e) => o(e).some((k) => !du.has(k)) && phan.some((ph) => giu(ph.khoa, e.id) && nhap.has(`${d.ma}|${e.id}|${ph.khoa}`))).length;
     const xong = kemXong && em.length && !thieu ? ngayVn(em.flatMap(o).map((k) => du.get(k)!).reduce((a, b) => (b > a ? b : a))) : null;
-    return { ...x, phan, em, thieu, nhap: coNhap, xong };
+    return { ...x, phan, em, emThieu, thieu, nhap: coNhap, xong };
   });
 }
 
 export function viecBaoCaoPhGv(nguoi: readonly NguoiBc[], homNay: string, batTu = '', o: { tatCa?: ReadonlySet<number> } = {}): ViecBcGv[] {
   const cap = capNguoiDot(nguoi, homNay, homNay, batTu, (d) => d.mo <= homNay && d.han >= batTu, o.tatCa);   // N40 / N71: quá hạn giữ tới khi xong
   if (!cap.length) return [];
-  return demPhanCap(cap, homNay).filter((x) => x.thieu).map(({ userId, ten, c, d, phan, em, thieu, nhap, giaoBoi }) => (
-    { userId, ten, classId: c.id, code: c.code, dot: d.ma, nhanDot: tenBaoCaoPh(d, kieuLopBc(c), homNay), han: d.han, soEm: em.length, thieu, nhap, phan: phan.map((ph) => ph.khoa), nganPhan: phan.map((ph) => ph.ngan), giaoBoi }));
+  return demPhanCap(cap, homNay).filter((x) => x.thieu).map(({ userId, ten, c, d, phan, em, emThieu, vaiHv, thieu, nhap, giaoBoi }) => (
+    { userId, ten, classId: c.id, code: c.code, dot: d.ma, nhanDot: tenBaoCaoPh(d, kieuLopBc(c), homNay), han: d.han, soEm: em.length, thieu, nhap, phan: phan.map((ph) => ph.khoa), nganPhan: phan.map((ph) => ph.ngan), giaoBoi, ...(vaiHv ? { tenHv: emThieu.map((e) => e.ten) } : {}) }));
 }
 
 /**

@@ -432,13 +432,13 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(theoDoi(gvbm).find((d) => d.loai === 'tinh_hinh' && d.khoa === String(a))?.nhan === `Đang ở TVV trao đổi với PH · ${tvv.fullName}`, 'GV gửi → theo dõi');
     const b = th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [sid], noiDung: 'HV dạo này học thế nào ạ?' }).ids[0];
     const y = tuyen(tvv, 'tinh_hinh', b);
-    assert(ten(y) === 'TVV hỏi tình hình:xong → GVCN trả lời tình hình:dang' && y.buoc[1].nguoi === gvcn.fullName && y.buoc[1].han, `TVV → GVCN: ${ten(y)}`);
+    assert(ten(y) === 'TVV hỏi tình hình:xong → GVCN trả lời tình hình:dang → TVV báo lại PH:cho' && y.buoc[1].nguoi === gvcn.fullName && y.buoc[1].han, `TVV → GVCN: ${ten(y)}`);
     xoaNho();
     const g = gv.xemGiaoViec(gvcn, 'tinh_hinh', b);
     assert(tu.tuyenCuaViec(gvcn, 'tinh_hinh', g.id)?.khoa === String(b), 'khối giao việc Tình hình → tuyến');
     th.traLoiTinhHinh(gvcn, b, { traLoi: 'HV học tốt, chăm làm bài tập' });
     const z = tuyen(tvv, 'tinh_hinh', b);
-    assert(z.ketThuc && z.buoc[1].noiDung === 'HV học tốt, chăm làm bài tập', `trả lời: ${JSON.stringify(z.buoc[1])}`);
+    assert(!z.ketThuc && z.buoc[2].trangThai === 'dang' && z.buoc[2].viec.loai === 'bao_ph' && z.buoc[1].noiDung === 'HV học tốt, chăm làm bài tập', `trả lời: ${JSON.stringify(z.buoc[1])}`);
     assert(z.buoc[1].nhanNd === 'tra_loi', `nhãn trả lời: ${z.buoc[1].nhanNd}`);   // L14
   }));
 

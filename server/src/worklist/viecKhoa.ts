@@ -25,11 +25,12 @@ export const tungGiu = (uid: number, loai: string, khoa: string): boolean =>
  * Các khoá loại `loai` khớp mẫu GLOB `mau` (vd `score:5|mock|p12|u*`) mà `uid` là người phụ trách / theo dõi. Một câu (chỉ mục `uq_viec_khoa`, tiền tố cố định).
  * Mẫu chỉ ghép số và tên loại của máy chủ — không có `[` / `?` từ người dùng. Theo dõi dòng nhắc (Khai bậc, Kỳ vọng…) lưu loai `k:{loại}` (Việc 8).
  */
-export function khoaCuaNguoi(uid: number, loai: readonly string[], mau: string, kemTungGiu = true): { loai: string; khoa: string; vai: VaiCuaViec }[] {
-  return db().prepare(`SELECT k.loai, k.khoa, CASE WHEN k.phu_trach_id IS ?1 THEN 'phu_trach' ELSE 'theo_doi' END AS vai FROM viec_khoa k
+export function khoaCuaNguoi(uid: number, loai: readonly string[], mau: string, kemTungGiu = true): { loai: string; khoa: string; vai: VaiCuaViec; /** 1 = chỉ từng giữ, không phụ trách, không theo dõi. */ tungGiu: number }[] {
+  const THEO_DOI = `EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai IN (k.loai, 'k:' || k.loai) AND t.ref_id = k.id AND t.user_id = ?1)`;
+  return db().prepare(`SELECT k.loai, k.khoa, CASE WHEN k.phu_trach_id IS ?1 THEN 'phu_trach' ELSE 'theo_doi' END AS vai, k.phu_trach_id IS NOT ?1 AND NOT ${THEO_DOI} AS tungGiu FROM viec_khoa k
      WHERE k.loai IN (SELECT value FROM json_each(?2)) AND k.khoa GLOB ?3
-       AND (k.phu_trach_id IS ?1 OR EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai IN (k.loai, 'k:' || k.loai) AND t.ref_id = k.id AND t.user_id = ?1)${kemTungGiu ? ` OR ${TUNG_GIU}` : ''})`)
-    .all(uid, JSON.stringify(loai), mau) as { loai: string; khoa: string; vai: VaiCuaViec }[];
+       AND (k.phu_trach_id IS ?1 OR ${THEO_DOI}${kemTungGiu ? ` OR ${TUNG_GIU}` : ''})`)
+    .all(uid, JSON.stringify(loai), mau) as { loai: string; khoa: string; vai: VaiCuaViec; tungGiu: number }[];
 }
 
 /** Vai của `uid` ở đúng một khoá (khoá máy chủ dựng, không ký tự GLOB); người phụ trách thắng người theo dõi. null = không phải người của việc. `kemTungGiu` false: bỏ người chỉ từng giữ (chỗ ghi). */

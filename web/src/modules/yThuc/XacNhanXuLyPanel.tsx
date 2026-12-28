@@ -14,6 +14,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
   CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, luuRoiTiep, hanBaoPh, hanDuyetNgay, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngayNgan, quyCheXuLy,
   TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy, dotDaXong, TEN_GHI_NHAN_XU_LY, VI_PHAM_TOI_DA_LAN, moTaDangTich, TEN_KHONG_NANG,
+  type ViecSinh,
 } from '@shared/domain/index.ts';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { MuiTenGap } from './NhanViPham.tsx';
@@ -30,11 +31,12 @@ import { BaoDoiViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { TuyenViec } from '../congViec/MucViecCon.tsx';
 import { KhuonThan } from '../congViec/KhuonThan.tsx';
 import { ThanViec, chanViec } from '../congViec/KhungViecChung.tsx';
+import { kemViecChinh, type MucVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { chiXemAi } from '../congViec/KhoiEmBaoPh.tsx';
 import { XuLyDaXong } from './XuLyDaXong.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
-import { KhoiTraLai, useTraLaiViPham } from './TraLai.tsx';
+import { HOAN_TAC_MS, KhoiTraLai, useTraLaiViPham } from './TraLai.tsx';
 import { TrangThaiViec } from '../../ui/TrangThaiViec.tsx';
 
 /**
@@ -162,7 +164,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   /** Sau khi lưu xử lý mà tệp tải lỗi: lần xử lý vừa tạo (ở lại để Thử lại tệp). */
   const [daLuu, setDaLuu] = useState<{ id: number; loai: 'xu-ly'; nhan: string } | null>(null);
   /** K6-02 (N150 L20): vừa lưu xong (tệp tải xong) → panel GIỮ MỞ, hiện lần vừa lưu bằng CÙNG khung việc đã xong (`XuLyDaXong`); "Không xử lý" = `lan` null + vi phạm. Hoàn tác → về form. */
-  const [vua, setVua] = useState<{ lan: number | null; vpIds: number[] } | null>(null);
+  const [vua, setVua] = useState<{ lan: number | null; vpIds: number[]; /** Đợt 42e: việc lần này vừa sinh. */ sinh?: MucVuaSinh | null } | null>(null);
   /** #6: nháp đề xuất đã tạo nhưng chưa gửi (tệp lỗi) — đóng panel thì xoá. */
   const nhapDo = useRef<number | null>(null);
   const lf = useLoiForm();
@@ -222,7 +224,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   if (loiTai) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><ErrorState message={loiTai.message} hint={loiTai.hint} status={loiTai.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><p className="mt-3 text-sm text-slate-400">{t('Đang tải…')}</p></KhungPanel>;
   /* K6-02 (N150 L20): vừa lưu → ở lại, lần vừa lưu trong cùng khung việc đã xong. */
-  if (vua) return <XuLyDaXong studentId={studentId} lan={vua.lan} vpIds={vua.vpIds} lop={lop ?? null} dau={dauTai} onClose={onClose} onDone={onDone} onTiep={onTiep} />;
+  if (vua) return <XuLyDaXong studentId={studentId} lan={vua.lan} vpIds={vua.vpIds} vuaSinh={vua.sinh} lop={lop ?? null} dau={dauTai} onClose={onClose} onDone={onDone} onTiep={onTiep} />;
   /* PR-20b (N242, ca HV đã xong đợt): mở như VIỆC (không tick thêm, không đề xuất / giữ bậc) mà đợt đã xong — dòng ✓ vừa xong trong lô vẫn mang khoá việc mở
      `yt_xu_ly:{em}` — thì không vẽ form rỗng "Chờ xử lý 0": mở CÙNG khung việc đã xong (N238) của lần mới nhất / đợt "Không xử lý"; không có gì thì nói việc đã đóng. */
   const moViec = cheDoMo === 'xu-ly' && !tickThem?.length && !daLuu;
@@ -321,7 +323,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
         if (loiTep) { setLoiLuu(t('Chưa lưu — {n} tệp tải lỗi', { n: loiTep })); return false; }
         nhapId = n.id;
       }
-      const m = await api.post<XuLyView>(`/students/${studentId}/y-thuc/xu-ly`, {
+      const het = Date.now() + HOAN_TAC_MS;
+      const m = await api.post<XuLyView & { viecSinh?: ViecSinh[] }>(`/students/${studentId}/y-thuc/xu-ly`, {
         violationIds: [...chon], note: moTa.trim(), idempotencyKey, bacDaThay: d.bac,
         tepBo: [...tepBo], nhapId, moLuc: moLuc.current, taoMoi, khongNang: cach === 'giu' || undefined,
       });
@@ -331,7 +334,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       const traNhap = xoaNhap();
       onDone?.();
       lamMoi();
-      return await xongTep(m.id, m.nhan, dsTep, traNhap, diTiep);
+      return await xongTep(m.id, m.nhan, dsTep, traNhap, diTiep, { ds: m.viecSinh ?? [], het });
     } catch (e: any) {
       /* N386: vừa có lần khác đang đi (người khác lưu / gửi) → tải lại = hiện hộp hỏi, chữ và tệp giữ, không báo lỗi suông. */
       if (e instanceof ApiError && e.status === 409 && e.details?.lanDangDi) { setTaoMoi(false); reload(); }
@@ -347,21 +350,24 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const cauXong = (nhan: string) => t('Đã xác nhận {nhan} cho {ten}.', { nhan: bacDu(dich(nhan)), ten: d.ten });
   /** Tải tệp chờ vào lần xử lý vừa lưu; xong hết (hoặc không có tệp) → toast + đóng panel. Tệp lỗi → ở lại chỗ tệp, `Thử lại` (lần xử lý đã lưu). */
   /** [XM 5] (PTA 11/11 duyệt): Hoàn tác ở toast = xoá hẳn lần vừa lưu (máy chủ chỉ nhận khi người vừa lưu, TVV chưa ghi, chưa có lần sau); chữ Mô tả trả lại nháp. */
-  const hoanTac = async (id: number, traNhap?: () => void) => {
+  const hoanTac = async (id: number, traNhap?: () => void): Promise<boolean> => {
     try {
       await api.post(`/y-thuc/xu-ly/${id}/hoan-tac`);
       traNhap?.(); setVua(null); lamMoi(); onDone?.();
       baoDoi?.({ loai: 'xu_ly', id: studentId, han: null, taiLai: true });   // PR-48 ④: sau `onDone` (nó giữ dòng "✓") — việc mở lại, danh sách tải lại một lần
       toast.push('ok', t('Đã hoàn tác — vi phạm về như trước.'));
-    } catch (e: any) { toast.push('error', e.message); }
+      return true;
+    } catch (e: any) { toast.push('error', e.message); return false; }
   };
-  const xongTep = async (id: number, nhan: string, ds: TepChoMuc[], traNhap?: () => void, diTiep = false): Promise<boolean> => {
+  const xongTep = async (id: number, nhan: string, ds: TepChoMuc[], traNhap?: () => void, diTiep = false, sinh: Pick<MucVuaSinh, 'ds' | 'het'> = { ds: [] }): Promise<boolean> => {
     const kq = ds.some((x) => !x.xong) ? await taiTepCho(ds, { ownerType: 'discipline_measure', ownerIds: [id] }) : ds;
     setTep(kq);
     if (kq.every((x) => x.xong)) {
-      toast.hoanTac(cauXong(nhan), () => void hoanTac(id, traNhap));
+      /* Đợt 42e: ở lại thì việc vừa giao (TVV báo PH, Meeting) và Hoàn tác nằm ngay đầu khung; sang việc kế thì chỉ thông báo. */
+      const taiCho = !diTiep && sinh.ds.length > 0;
+      if (!taiCho) toast.hoanTac(cauXong(nhan), () => void hoanTac(id, traNhap));
       /* Chữ đã lưu — xoá khỏi ô. Sang việc kế: nơi gọi thay panel; không thì ở lại, hiện lần vừa lưu (K6-02). */
-      setMoTa(''); if (!diTiep) setVua({ lan: id, vpIds: [] });
+      setMoTa(''); if (!diTiep) setVua({ lan: id, vpIds: [], sinh: taiCho ? { ...sinh, hoan: kemViecChinh(() => hoanTac(id, traNhap)) } : null });
       return true;
     }
     setDaLuu({ id, loai: 'xu-ly', nhan });
@@ -385,14 +391,14 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       setTep(kq);
       const loiTep = kq.filter((x) => !x.xong).length;
       if (loiTep) { setLoiLuu(t('Chưa gửi — {n} tệp tải lỗi', { n: loiTep })); return false; }
-      await api.post(`/y-thuc/xu-ly/${m.id}/gui`, { taoMoi });
+      const sinh = (await api.post<{ viecSinh?: ViecSinh[] }>(`/y-thuc/xu-ly/${m.id}/gui`, { taoMoi })).viecSinh ?? [];
       nhapDo.current = null;
       /* Ảnh sau khi gửi (không vào nháp): tệp lỗi → Thử lại tạo nháp MỚI, ảnh đã vào nháp cũ sẽ mất theo nháp bị dọn. */
       await taiAnh(m.id);
       xoaNhap(); setMoTa(''); lamMoi(); onDone?.();
       /* MA-QL-VIEC: QL / Quản trị áp thẳng (máy chủ chốt ngay) — sai thì Thu hồi ở lần xử lý. */
-      toast.push('ok', d.qlApThang ? cauXong(m.nhan) : t('Đã gửi Head duyệt {nhan} cho {ten}. Head trả lời trong {n} ngày.', { nhan: bacDu(dich(m.nhan)), ten: d.ten, n: hanDuyetNgay(homNay) }));
-      if (!diTiep) setVua({ lan: m.id, vpIds: [] });   // K6-02: ở lại, khung lần vừa gửi
+      if (diTiep || !sinh.length) toast.push('ok', d.qlApThang ? cauXong(m.nhan) : t('Đã gửi Head duyệt {nhan} cho {ten}. Head trả lời trong {n} ngày.', { nhan: bacDu(dich(m.nhan)), ten: d.ten, n: hanDuyetNgay(homNay) }));
+      if (!diTiep) setVua({ lan: m.id, vpIds: [], sinh: sinh.length ? { ds: sinh } : null });   // K6-02: ở lại, khung lần vừa gửi
       return true;
     } catch (e: any) {
       if (e instanceof ApiError && e.status === 409 && e.details?.lanDangDi) { setTaoMoi(false); reload(); }   // N386: như `luuXuLy`

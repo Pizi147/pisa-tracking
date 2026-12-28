@@ -7,7 +7,7 @@ import { BoiCanh, dauViec } from '../../ui/KhuonViec.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { DaiChoGvSua, DaiDaLam, DsViPhamBaoPh, HOAN_TAC_MS, KhoiTraLai, TheChoGv, guiTraLai, hoanTacTraLai, rutTraLai, type TraLaiMo, type ViPhamBaoPh } from '../yThuc/TraLai.tsx';
+import { DaiChoGvSua, DaiDaLam, DsViPhamBaoPh, HOAN_TAC_MS, KhoiTraLai, TheChoGv, guiTraLai, rutTraLai, useMoViecSua, type TraLaiMo, type ViPhamBaoPh } from '../yThuc/TraLai.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -16,6 +16,7 @@ import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { BaoDoiViec, DaiChiXem, HopNho, hoanThanhGv, thaoTacChung, useGiaoViec, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
+import { nhanCho } from './khoVuaSinh.ts';
 import { chipNguon } from './dauPanelViec.tsx';
 import { OGanTvv, useGanTvv, type GanTvv } from './OGanTvv.tsx';
 import type { Tuyen } from '../yThuc/KhoiTuyen.tsx';
@@ -77,10 +78,11 @@ export function KhoiNoiDung({ ds, dangTich, tich, daBao, onTich, onTuyen, trongL
   const toast = useToast();
   const [moTra, setMoTra] = useState<number | null>(null);
   const loiToast = (e: any) => toast.push('error', e?.message ?? t('Không lưu được'));
+  const moSua = useMoViecSua(() => onDoi?.());
   const traLai = async (x: NoiDung, lyDo: string) => {
     const r = await guiTraLai(x.nhacNhoId ? { violationId: x.nhacNhoId } : { measureId: x.measureId! }, lyDo);
     setMoTra(null); onDoi?.();
-    toast.hoanTac(t('Đã trả lại cho {ten}', { ten: r.phuTrach.map((p) => p.ten).filter(Boolean).join(', ') || t('GV') }), () => { hoanTacTraLai(r.id).then(onDoi, loiToast); }, { key: `tra-lai:${x.id}`, ms: HOAN_TAC_MS });
+    moSua(r, (chu, hoan) => toast.hoanTac(chu, () => void hoan(), { key: `tra-lai:${x.id}`, ms: HOAN_TAC_MS }));
   };
   const rut = async (x: NoiDung, y: TraLaiMo) => {
     await rutTraLai(y.id); onDoi?.();
@@ -169,6 +171,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
   const ngayHan = useNgayHan();
+  useEffect(() => nhanCho(() => false), []);   // Đợt 42e: mở thẳng ở trang lớp, hồ sơ (không qua `PanelViec`, nơi nhận trước) → không để mục chờ sót lại
   /* N298 ②: nội dung đang mở panel vừa trả lại mà còn nội dung khác báo được → khối đầu (trạng thái, hạn) theo nội dung đó. */
   const [viecId, setViecId] = useState(it.viecId!);
   const { data: v, error, reload } = useApi<ViecBaoPh>(`/y-thuc/bao-ph/${viecId}`, [viecId]);
@@ -196,7 +199,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   /* TL-2: dải "✓ Đã trả lại / Đã rút" + Hoàn tác 60 giây (T3a, T3c) · hộp "Trả lại cả lần xử lý" (T2b). */
   const [vua, setVua] = useState<{ chu: string; het: number; hoanTac: (() => Promise<void>) | null; rut?: boolean } | null>(null);
   const [hopCaLan, setHopCaLan] = useState(false);
-  const toast = useToast();
+  const toast = useToast(), moSua = useMoViecSua(() => sauTraLai());
   /* N279 ⑥: việc đổi mà CHƯA xong (trả lại / rút / báo một phần nội dung) → danh sách tải lại, không tô "✓" như Hoàn thành. Ngoài Công việc (không có danh sách) → đường cũ. */
   const doiChuaXong = () => { if (baoDoi && gv.g) baoDoi({ loai: 'bao_ph', id: gv.g.id, khan: !!gv.g.khan, han: gv.g.han, taiLai: true }); else onDaLam(); };
 
@@ -247,8 +250,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const traLaiCaLan = async (lyDo: string) => {
     const r = await guiTraLai(v.nhacNhoId ? { violationId: v.nhacNhoId } : { measureId: v.measureId! }, lyDo);
     sauTraLai();
-    const ten = r.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || t('GV');
-    setVua({ chu: t('Đã trả lại cho {ten}', { ten }), het: Date.now() + HOAN_TAC_MS, hoanTac: async () => { await hoanTacTraLai(r.id); setVua(null); sauTraLai(); toast.push('ok', t('Đã hoàn tác')); } });
+    moSua(r, (chu, hoan) => setVua({ chu, het: Date.now() + HOAN_TAC_MS, hoanTac: async () => { if (await hoan()) setVua(null); } }));
   };
   /* T3c: Rút một bấm + Hoàn tác (60 giây). Máy chủ không có "bỏ rút" → Hoàn tác = trả lại lần nữa cùng lý do.
      ponytail: đó là yêu cầu MỚI (hạn sửa tính từ hôm nay, lịch sử ghi rút rồi trả lại) — thêm đường bỏ rút ở máy chủ nếu chủ SP muốn giữ hạn cũ. */

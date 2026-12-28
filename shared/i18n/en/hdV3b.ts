@@ -121,7 +121,7 @@ export const EN_HD_V3B = {
   'mở cùng panel viết.': 'opens the same writing panel.',
   'Mở hồ sơ lớp, tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>); chọn <b>Đợt báo cáo</b>.': 'Open the class, tab <b>Report</b> (FT: <b>Monthly/weekly report</b>); pick the <b>Report round</b>.',
   'Phần còn thiếu của GV: bạn viết hộ — nút <b>Viết …</b> từng phần; chữ tự lưu khi rời ô.': 'The teacher’s missing parts: you write for them — the <b>Write …</b> button for each part; text saves when you leave the cell.',
-  '<b>+ Đợt báo cáo</b> thêm đợt; <b>Không báo cáo đợt này</b> bỏ đợt (<b>Khôi phục</b> được); đổi hạn đợt: bấm ngày hạn cạnh tên đợt.': '<b>+ Report round</b> adds a round; <b>No report this round</b> drops it (<b>Restore</b> works); change a round’s deadline: click the date next to the round name.',
+  '<b>+ Đợt báo cáo</b> thêm đợt; <b>Không báo cáo đợt này</b> bỏ đợt (<b>Khôi phục</b> được); đổi hạn đợt: bấm ngày hạn cạnh tên đợt. HV mới lên FT một tuần: tự <b>Không báo cáo</b>, cần thì <b>Khôi phục</b>.': '<b>+ Report round</b> adds a round; <b>No report this round</b> drops it (<b>Restore</b> works); change a round’s deadline: click the date next to the round name. A student one week into FT: set to <b>No report</b> automatically, <b>Restore</b> if needed.',
   '<b>Xuất</b>: cả lớp hoặc HV đang mở, Excel hoặc PDF.': '<b>Export</b>: the whole class or the open student, Excel or PDF.',
   'Cuối khoá lớp thường: chốt lộ trình': 'End of course, normal classes: set the pathway',
   'Công việc › Vận hành › Chốt lộ trình': 'Tasks › Operations › Set pathway',

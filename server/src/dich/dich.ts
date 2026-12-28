@@ -140,7 +140,7 @@ export const NGUON_DICH: Record<string, Nguon> = {
       if (!r) throw notFound();
       const c = lopDayDu().get(r.class_id) as LopBc | undefined;
       const q = c ? quyenBc(p, c) : null;
-      if (!q || !(q.xem || q.gvCu().get(r.dot)?.has(r.phan))) throw forbidden('Báo cáo này nằm ngoài phạm vi bạn được xem.');
+      if (!q || !(q.xem || (q.gvCu().get(r.dot)?.has(r.phan) && q.chiHv(r.dot, r.phan)?.has(r.student_id) !== false))) throw forbidden('Báo cáo này nằm ngoài phạm vi bạn được xem.');
       return { chu: r.chu, studentId: r.student_id };
     },
   },

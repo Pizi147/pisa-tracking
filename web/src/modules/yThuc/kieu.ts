@@ -209,7 +209,7 @@ export type LanDo = { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet'
 /** N384: mục vừa ghi đã tự vào lần xử lý này. */
 export type VaoLan = { id: number; nhan: string };
 
-/** TINH-HINH — khớp `server/src/yThuc/tinhHinh.ts` `TinhHinhView`. `gv_tvv` = GV báo TVV · `tvv_gvcn` = TVV hỏi GVCN. */
+/** TINH-HINH — khớp `server/src/yThuc/tinhHinh.ts` `TinhHinhView`. `gv_tvv` = GV báo TVV · `tvv_gvcn` = TVV hỏi GVCN, GVCN trả lời thì TVV báo PH. */
 export type TinhHinhView = {
   id: number; studentId: number; chieu: 'gv_tvv' | 'tvv_gvcn'; noiDung: string;
   nguoiGuiId: number; nguoiGui: string | null; taoLuc: string; suaLuc: string | null;
@@ -217,6 +217,8 @@ export type TinhHinhView = {
   traLoi: string | null; traLoiBoi: string | null; traLoiLuc: string | null;
   baoPh: { id: number; trangThai: 'mo' | 'xong' | 'bo'; tvv: string | null; lan: { ketQua: string; ngay: string; noiDung: string | null } | null; coTheGhi: boolean } | null;
   coTheSua: boolean; coTheTraLoi: boolean; hoanTacDuoc: boolean;
+  /** Đợt 42e: chờ GVCN trả lời, hay tới việc báo PH của TVV (chiều TVV hỏi: từ khi GVCN trả lời). */
+  buoc: 'tra_loi' | 'bao_ph';
 };
 
 /** TEP-XU-LY (N116 ③): một tệp / liên kết (như `AttachmentRow` máy chủ). `href` = đường tải có kiểm quyền hoặc URL liên kết. */

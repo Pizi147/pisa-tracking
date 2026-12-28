@@ -1781,22 +1781,24 @@ api.post('/violations', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
   if (b.chiNhac) throw badRequest(violationSvc.BO_CHI_NHAC);
-  return violationSvc.recordViolation(principalOf(req), {
+  const p = principalOf(req), r = violationSvc.recordViolation(p, {
     studentId: toInt(b.studentId) ?? 0, category: b.category, categories: Array.isArray(b.categories) ? b.categories : undefined, skills: Array.isArray(b.skills) ? b.skills : undefined, ten: b.ten ?? null, description: b.description, occurredOn: b.occurredOn ?? null,
     skill: 'skill' in b ? (b.skill ?? null) : undefined, idempotencyKey: b.idempotencyKey ?? null, cycleId: toInt(b.cycleId) ?? null,
     deXuatNangBac: b.deXuatNangBac === true,
   });
+  return { ...r, viecSinh: r.vaoLan ? [] : tuyenSvc.viecSinhCua(p, [{ loai: 'vi_pham', khoa: `em${r.violation.studentId}`, vp: [r.violation.id] }]) };   // 42e
 }));
 /** PR-LUI-a1: một vi phạm cho nhiều học viên (≤ 8 mỗi lô) HOẶC nhiều vi phạm cho một học viên. Cả lần lưu một giao dịch (Đợt 28d); lỗi từng em trả về `loi`. */
 api.post('/violations/nhieu', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
   if (b.chiNhac) throw badRequest(violationSvc.BO_CHI_NHAC);
-  return violationSvc.recordViolations(principalOf(req), {
+  const p = principalOf(req), r = violationSvc.recordViolations(p, {
     studentIds: Array.isArray(b.studentIds) ? b.studentIds.map((x: unknown) => toInt(x) ?? 0) : [],
     lines: Array.isArray(b.lines) ? b.lines : [], moTaRieng: b.moTaRieng ?? null, idempotencyKey: String(b.idempotencyKey ?? ''), cycleId: toInt(b.cycleId) ?? null,
     deXuatNangBac: b.deXuatNangBac === true,
   });
+  return { ...r, viecSinh: tuyenSvc.viecSinhCua(p, r.ok.filter((x) => !x.vaoLan).map((x) => ({ loai: 'vi_pham', khoa: `em${x.studentId}`, vp: x.ids }))) };   // 42e
 }));
 /** LG-12: GVCN "Không xử lý" vi phạm được yêu cầu (lý do ≥ 8 ký tự, gửi người ghi) · Hoàn tác. Quyền như Xác nhận xử lý. */
 api.post('/violations/:id/khong-xu-ly', requireAuth, wrap((req) => {
@@ -1873,7 +1875,8 @@ api.delete('/discipline-measures/:id', requireAuth, wrap((req) => {
 /** LUAT-5 → N125 ①: Thu hồi — GVCN / Head áp ngay (không thẻ chờ duyệt); lý do bắt buộc (máy chủ kiểm). */
 api.post('/discipline-measures/:id/thu-hoi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return xuLySvc.thuHoiXuLy(principalOf(req), pInt(req, 'id'), { lyDo: yThucBody(req).lyDo, baoLai: yThucBody(req).baoLai });
+  const p = principalOf(req), r = xuLySvc.thuHoiXuLy(p, pInt(req, 'id'), { lyDo: yThucBody(req).lyDo, baoLai: yThucBody(req).baoLai });
+  return { ...r, viecSinh: tuyenSvc.viecSinhCua(p, [{ loai: 'vi_pham', khoa: String(r.id) }]) };   // 42e
 }));
 /** N125 ①: Hoàn tác thu hồi (người vừa thu hồi, ≤ 60 giây). */
 api.post('/discipline-measures/:id/thu-hoi/hoan-tac', requireAuth, wrap((req) => {
@@ -1901,10 +1904,11 @@ api.patch('/discipline-measures/:id', requireAuth, wrap((req) => {
 api.post('/students/:id/y-thuc/xu-ly', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
-  return xuLySvc.xacNhanXuLy(principalOf(req), pInt(req, 'id'), {
+  const p = principalOf(req), r = xuLySvc.xacNhanXuLy(p, pInt(req, 'id'), {
     violationIds: b.violationIds, performedOn: b.performedOn, performerUserId: b.performerUserId, performerName: b.performerName,
     note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo, nhapId: b.nhapId, moLuc: b.moLuc, taoMoi: b.taoMoi, khongNang: b.khongNang,
   });
+  return { ...r, viecSinh: tuyenSvc.viecSinhCua(p, [{ loai: 'vi_pham', khoa: String(r.id) }]) };   // 42e
 }));
 /** N146: nháp tệp của Xác nhận xử lý — tải tệp / liên kết riêng trước khi lưu (WL cần bằng chứng lúc chốt). Đóng panel → DELETE /y-thuc/xu-ly/:id. */
 api.post('/students/:id/y-thuc/xu-ly/nhap', requireAuth, wrap((req) => {
@@ -1952,7 +1956,8 @@ api.post('/students/:id/y-thuc/de-xuat', requireAuth, wrap((req) => {
 }));
 api.post('/y-thuc/xu-ly/:id/gui', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return xuLySvc.guiDeXuat(principalOf(req), pInt(req, 'id'), { taoMoi: yThucBody(req).taoMoi });
+  const p = principalOf(req), r = xuLySvc.guiDeXuat(p, pInt(req, 'id'), { taoMoi: yThucBody(req).taoMoi });
+  return { ...r, viecSinh: tuyenSvc.viecSinhCua(p, [{ loai: 'vi_pham', khoa: String(pInt(req, 'id')) }]) };   // 42e
 }));
 /** [XM 5]: Hoàn tác Xác nhận xử lý (toast 10 s) — người vừa lưu, TVV chưa ghi; quá hạn thì Thu hồi. */
 api.post('/y-thuc/xu-ly/:id/hoan-tac', requireAuth, wrap((req) => {
@@ -1967,7 +1972,8 @@ api.delete('/y-thuc/xu-ly/:id', requireAuth, wrap((req) => {
 api.post('/tinh-hinh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
-  return tinhHinhSvc.guiTinhHinh(principalOf(req), { chieu: b.chieu, studentIds: b.studentIds, noiDung: b.noiDung });
+  const p = principalOf(req), r = tinhHinhSvc.guiTinhHinh(p, { chieu: b.chieu, studentIds: b.studentIds, noiDung: b.noiDung });
+  return { ...r, viecSinh: tuyenSvc.viecSinhCua(p, r.ids.map((id) => ({ loai: 'tinh_hinh', khoa: String(id) }))) };   // 42e
 }));
 api.patch('/tinh-hinh/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -1983,7 +1989,8 @@ api.post('/tinh-hinh/:id/rut/hoan-tac', requireAuth, wrap((req) => {   // đề 
 }));
 api.post('/tinh-hinh/:id/tra-loi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return tinhHinhSvc.traLoiTinhHinh(principalOf(req), pInt(req, 'id'), { traLoi: yThucBody(req).traLoi });
+  const p = principalOf(req), id = pInt(req, 'id'), r = tinhHinhSvc.traLoiTinhHinh(p, id, { traLoi: yThucBody(req).traLoi });
+  return { ...r, viecSinh: r.sinh ? tuyenSvc.viecSinhCua(p, [{ loai: 'tinh_hinh', khoa: String(id) }]) : [] };   // 42e
 }));
 api.post('/tinh-hinh/:id/tra-loi/hoan-tac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
