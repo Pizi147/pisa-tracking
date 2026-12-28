@@ -14,7 +14,7 @@ const DUONG_MO_CA_CN = [
   'get /students/:id/lo-trinh', 'get /lo-trinh/:cycleId/tong-ket', 'get /cycles/:id', 'get /cycles/:id/tuan-day', 'get /cycles/:id/buoc-tiep',
   'get /lenh-chuyen/:id/ban-giao', 'post /dich', 'get /cases/:id', 'get /students/:id/phoi-hop-sos', 'get /phoi-hop-sos/:id/chon-buoc', 'get /phoi-hop-sos/:id/meeting', 'get /y-thuc/xu-ly/:id/meeting',
   'get /giao-viec/:loai/:id', 'get /binh-luan/:loai/:id', 'get /tuyen/:loai/:khoa', 'get /tuyen/:loai/:khoa/viec/:vloai/:vid', 'get /theo-doi-viec/:loai',
-  'get /students/:id/skill-board', 'get /students/:id/s-expert', 'get /students/:id/bai-tren-lop', 'get /students/:id/case-topics', 'get /students/:id/hanh-trinh',
+  'get /students/:id/skill-board', 'get /students/:id/s-expert', 'get /students/:id/bai-tren-lop', 'get /students/:id/case-topics', 'get /students/:id/hanh-trinh', 'get /students/:id/su-kien',
   'get /students/:id',
 ];
 
@@ -584,7 +584,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(cap && coCase.has(cap.h.id) && xa, 'seed: GV MB + HV MB lớp khác có Case + HV HD');
     const { g, h } = cap, ck = await vao(g), sid = h.id as number;
     const loTrinh = mot('SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1', sid).id, luot = mot('SELECT id FROM assessment_attempts WHERE student_id = ? ORDER BY id DESC LIMIT 1', sid).id;
-    const duongXem = (id: number, cs: number | null) => ['', '/y-thuc?pham-vi=tat-ca', '/violations', '/lo-trinh', '/phoi-hop-sos', '/skill-board', '/s-expert', '/bai-tren-lop', '/case-topics', '/hanh-trinh'].map((x) => `/students/${id}${x}`)
+    const duongXem = (id: number, cs: number | null) => ['', '/y-thuc?pham-vi=tat-ca', '/violations', '/lo-trinh', '/phoi-hop-sos', '/skill-board', '/s-expert', '/bai-tren-lop', '/case-topics', '/hanh-trinh', '/su-kien'].map((x) => `/students/${id}${x}`)
       .concat(mot('SELECT id FROM assessment_attempts WHERE student_id = ? LIMIT 1', id) ? [`/attempts/${mot('SELECT id FROM assessment_attempts WHERE student_id = ? ORDER BY id DESC LIMIT 1', id).id}`] : [], cs ? [`/cases/${cs}`] : []);
 
     await checkAsync('D14-4a · GV mở hồ sơ HV lớp khác cùng chi nhánh: mọi đường đọc của trang 200, cờ "Chỉ xem", không liên hệ, không cờ ghi nào', async () => {

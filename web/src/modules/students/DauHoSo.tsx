@@ -2,7 +2,7 @@ import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useState, type ReactNode } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { Link } from 'react-router-dom';
-import { CASE_CATEGORY_SHORT, chuKetQuaKyThi, chuTamDung, ngay, type CaseCategory, type GvKyNang, type LopTruoc, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { CASE_CATEGORY_SHORT, chuKetQuaKyThi, chuTamDung, ngay, type CaseCategory, type GvKyNang, type LopTruoc, type PhieuChuyen, type TheYeuCauDto } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { LoiTaiNho, TargetText } from '../../ui/ui.tsx';
 import { NhanLich } from '../../ui/Nhan.tsx';
@@ -52,12 +52,12 @@ const NUT_CHU = 'inline-flex min-h-[28px] appearance-none items-center gap-1 rou
  * `cu` = đang xem lộ trình cũ: lớp, thời gian lấy từ bản chụp lộ trình (dữ liệu `tt` luôn theo lớp đang học).
  */
 /** P8 (mockup k7): `mon` = "L · R · W2 · S" — chỉ khi em không học đủ 5 môn (null = đủ, không hiện). */
-export function DongThongTin({ tt, tvv, mon, coDuong, thoiGian, ten, cu, phai, khongTest = false, lopTruoc, moiVao, onBanGiao }: { tt: any; tvv?: string | null; mon?: string | null;
+export function DongThongTin({ tt, tvv, mon, coDuong, thoiGian, ten, cu, phai, khongTest = false, lopTruoc, moiVao, onBanGiao, onPhieu }: { tt: any; tvv?: string | null; mon?: string | null;
   /** "W1 MAR – nay". */ thoiGian?: string | null;
   /** Tên lộ trình bấm được để sửa nhãn ghi nhầm (N317 ⑥) — null khi không có quyền. */ ten?: ReactNode;
   cu?: { lop: string | null; lopId: number | null; /** GVCN lúc lộ trình đóng. */ gvcn: string | null; onVe?: () => void } | null;
   /** 43a: lớp trước cùng lộ trình, nhãn Mới vào (`dauHoSo`); bấm mở phiếu bàn giao tại chỗ. */
-  lopTruoc: readonly LopTruoc[]; moiVao: { lenhId: number; phieu: boolean } | null; onBanGiao: (lenhId: number) => void;
+  lopTruoc: readonly LopTruoc[]; moiVao: { lenhId: number; phieu: boolean } | null; onBanGiao: (lenhId: number) => void; /** Lần chuyển không bàn giao: mở phiếu chuyển lớp. */ onPhieu: (x: PhieuChuyen) => void;
   /** Cuối dòng, sát phải (Liên hệ). */ phai?: ReactNode;
   /** Đợt 50a: chương trình không có Test — không Target, luôn ghi môn. */ khongTest?: boolean;
   /** Khối Đường tới Target / mức đạt vẽ ngay dưới: Target (FT) và lịch thi đọc ở đó, dòng này không lặp. */ coDuong?: boolean }) {
@@ -82,7 +82,8 @@ export function DongThongTin({ tt, tvv, mon, coDuong, thoiGian, ten, cu, phai, k
           {moiVao && <span className="nhan-moi-vao">{t('Mới vào')}</span>}
           {moiVao?.phieu && <button type="button" className="nut-doc-bg" onClick={() => onBanGiao(moiVao.lenhId)}>{t('Đọc bàn giao')}</button>}
           {lopTruoc.length > 0 && <span className="text-dim">{t('từ {lop}', { lop: '' })}{lopTruoc.map((x, i) => <span key={x.lenhId}>{i > 0 && ', '}{x.coPhieu && x.doc
-            ? <button type="button" className={NUT_CHU} aria-label={`${t('Đọc bàn giao')} · ${x.code}`} onClick={() => onBanGiao(x.lenhId)}>{x.code}</button> : x.code}</span>)}</span>}
+            ? <button type="button" className={NUT_CHU} aria-label={`${t('Đọc bàn giao')} · ${x.code}`} onClick={() => onBanGiao(x.lenhId)}>{x.code}</button>
+            : x.chuyen ? <button type="button" className={NUT_CHU} aria-label={`${t('Phiếu chuyển lớp')} · ${x.code}`} onClick={() => onPhieu(x.chuyen!)}>{x.code}</button> : x.code}</span>)}</span>}
         </>} />
       {(tvv || !cu) && <Nv n={t('TVV')} g={tvv || CHUA_CO()} />}
       {gv.length > 0 && <span className="lop-vach" aria-hidden />}

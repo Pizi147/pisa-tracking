@@ -73,6 +73,7 @@ import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import * as tongKetSvc from '../loTrinh/tongKet.ts';
 import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
+import { suKienHocVien } from '../students/suKien.ts';
 import { baoSapGio } from '../worklist/sapGio.ts';
 import { danhDau, docHet, docNhieu, thongBaoCua, tinChuaDoc, xemChuong, type TabChuong } from '../platform/thongBao.ts';
 import { luiMocQuetSauGhi, quetConHan } from '../platform/mocHeThong.ts';
@@ -3755,6 +3756,12 @@ api.get('/students/:id/hanh-trinh', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const gd = qStr(req, 'giai-doan');
   return hanhTrinhHocVien(moXemCaCn(principalOf(req)), pInt(req, 'id'), gd === 'thuong' || gd === 'ft' ? gd : null);
+}));
+
+/** Đợt 43a: tab Hành trình, sự kiện của một lộ trình (`lo-trinh` trống: lộ trình đang học). */
+api.get('/students/:id/su-kien', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return suKienHocVien(moXemCaCn(principalOf(req)), pInt(req, 'id'), qInt(req, 'lo-trinh') ?? null);
 }));
 
 /* Rà 11/11 BD-3: bỏ POST /cases/:id/followups — Kết quả PA ghi qua /interventions/:id/result; `recordFollowUp` giữ cho phép kiểm. */

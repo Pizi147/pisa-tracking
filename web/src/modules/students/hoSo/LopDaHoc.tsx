@@ -5,7 +5,7 @@ import { useApi } from '../../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../../ui/ui.tsx';
 import { ChuongLop, type ChuongWeb } from '../ChuongLop.tsx';
 
-/** LỚP ĐÃ HỌC: phần gập cuối tab Học thuật (N454), dùng lại nguyên `ChuongLop` (bàn giao, hồ sơ lớp, vì sao sang lớp sau). Mở ra mới gọi máy chủ. Bấm một lớp = xem lộ trình của lớp đó. */
+/** LỚP ĐÃ HỌC: phần gập cuối tab Hành trình (Đợt 43a), dùng lại nguyên `ChuongLop` (bàn giao, hồ sơ lớp, vì sao sang lớp sau). Mở ra mới gọi máy chủ. Bấm một lớp = xem lộ trình của lớp đó. */
 export function LopDaHoc({ studentId, onChon }: { studentId: number; onChon: (c: ChuongWeb) => void }) {
   const [mo, setMo] = useState(false);
   const { data, loading, error, reload } = useApi<{ chuong?: ChuongWeb[]; lapLai?: { kyNang: string; lop: string[] }[]; homNay: string }>(mo ? `/students/${studentId}/hanh-trinh` : null, [studentId, mo]);
