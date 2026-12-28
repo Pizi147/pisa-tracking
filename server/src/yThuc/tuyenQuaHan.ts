@@ -21,7 +21,7 @@ import { purgeAttachmentsOf } from '../platform/attachments.ts';
 import { XOA_TIN_BAO_PH_MOI, XOA_TIN_HOP_MOI } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
-import { CHI_NHANH_EM, dongViecTheoXuLy } from './baoPhTvv.ts';
+import { CHI_NHANH_EM, dongViecTheoXuLy, tenLan } from './baoPhTvv.ts';
 import { NHAN_MAY_THU_HOI, dong, load } from './traLai.ts';
 import { apDungThuHoi, rutThayThe } from './xuLy.ts';
 import { chotHanXuLy, trangThaiYThuc } from './trangThai.ts';
@@ -62,7 +62,7 @@ function baoBacTinhLai(m: any, truoc: { bac: number }, viSao: string): void {
   if (!sau || !s) return;
   const chu = `${tenBac(truoc.bac)} → ${tenBac(sau.bac)}`;
   for (const uid of new Set([headCua(s.cn), sau.gvcnId].filter((x): x is number => !!x))) {
-    notify({ nhom: 'bo', userId: uid, kind: 'discipline_de_biet', title: `Bậc Ý thức tính lại · ${s.full_name} · ${chu}`, body: `${viSao} ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
+    notify({ nhom: 'bo', userId: uid, kind: 'discipline_de_biet', title: `Bậc Ý thức tính lại · ${s.full_name} · ${chu}`, body: `${viSao} ${tenLan(m)}`,
       entityType: 'student', entityId: m.student_id, dedupKey: `bac-tinh-lai:${m.id}`, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
   }
 }

@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import {
+import { TEN_LAN_SQL,
   CASE_CATEGORY_LABEL, PERMISSIONS, XU_LY_STATUS_LABEL, docBai, fmtBand, laChoXuLy, ngayTheoGioVN, nhanCotBg, nhanLoaiXuLy, tenMon, type BuocMoc, type DongBai, type MeasureStatus, type MocHv, type SuKienHv,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -66,7 +66,7 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
 
   // ---------------------------------------------------------------- Ý thức, tình hình học tập
   if (xemYThucHv(p, studentId)) {
-    for (const m of conn.prepare(`SELECT id, cycle_id, kind, custom_name, status, performed_on, created_at, violation_count_at_confirm AS n FROM discipline_measures WHERE student_id = ? AND status NOT IN ('thu_hoi', 'nhap', 'huy', 'thay_the', 'rut')`).all(studentId) as any[]) {
+    for (const m of conn.prepare(`SELECT id, cycle_id, kind, ${TEN_LAN_SQL('discipline_measures')} AS custom_name, status, performed_on, created_at, violation_count_at_confirm AS n FROM discipline_measures WHERE student_id = ? AND status NOT IN ('thu_hoi', 'nhap', 'huy', 'thay_the', 'rut')`).all(studentId) as any[]) {
       const n = m.performed_on ? String(m.performed_on).slice(0, 10) : ngay(m.created_at);
       if (cua(m.cycle_id, n)) moc.push({ khoa: `vi_pham:${m.id}`, loai: 'vi_pham', ngay: n, ten: `Vi phạm · ${nhanLoaiXuLy(m.kind, m.custom_name)}`, phu: m.status !== 'done' ? XU_LY_STATUS_LABEL[m.status as MeasureStatus] : m.n ? `${m.n} vi phạm` : undefined,
         dang: m.status === 'cho_duyet' || m.status === 'da_duyet', mo: { loai: 'xu_ly_xong', id: m.id } });

@@ -15,7 +15,7 @@
  *  · Không đổi bậc, luật 3 vi phạm / 2 tuần, việc `yt_xu_ly`. Lịch sử vi phạm: `violation_history` field `tra_lai*` (reason = `tra_lai:{id}`).
  */
 import { DS_JSON, db, tx } from '../db.ts';
-import { CHU_TOI_THIEU, NGAY_HOAN_VIEC_CON, PERMISSIONS, duongHoSoHocVien, hanBaoPhHieuLuc, hanTheoNgay, hanTraLai, nhanLoaiXuLy, tachTenMoTa } from '../../../shared/domain/index.ts';
+import { TEN_LAN_SQL, CHU_TOI_THIEU, NGAY_HOAN_VIEC_CON, PERMISSIONS, duongHoSoHocVien, hanBaoPhHieuLuc, hanTheoNgay, hanTraLai, nhanLoaiXuLy, tachTenMoTa } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coQuyenBuocTiep, laTvvCuaEm, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -147,9 +147,9 @@ export function xemTraLai(p: Principal, id: number): TraLaiView {
   if (!tvv && !v.phuTrach.includes(p.userId) && !can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }) /* N298 ⑤: BPXL không đọc vi phạm */ && !(laNguoiTheoDoi('tra_lai', id, p.userId, r.em_branch ?? null) && !kinVeCon(p, 'tra_lai', id, v))) {
     throw forbidden('Học viên ngoài phạm vi của bạn.');
   }
-  const m = r.measure_id ? db().prepare('SELECT kind, custom_name, status FROM discipline_measures WHERE id = ?').get(r.measure_id) as any : null;
+  const m = r.measure_id ? db().prepare(`SELECT m.kind, ${TEN_LAN_SQL('m')} AS custom_name, m.status FROM discipline_measures m WHERE m.id = ?`).get(r.measure_id) as any : null;
   /* TL-2: một câu — lần xử lý mới nhất (không nháp) chứa vi phạm / chính lần đó + số vi phạm của lần. */
-  const lan = db().prepare(`SELECT x.id, x.kind, x.custom_name, (SELECT COUNT(*) FROM measure_violations c WHERE c.measure_id = x.id) AS so FROM discipline_measures x
+  const lan = db().prepare(`SELECT x.id, x.kind, ${TEN_LAN_SQL('x')} AS custom_name, (SELECT COUNT(*) FROM measure_violations c WHERE c.measure_id = x.id) AS so FROM discipline_measures x
       WHERE x.status != 'nhap' AND (x.id = ?1 OR x.id IN (SELECT mv.measure_id FROM measure_violations mv WHERE mv.violation_id = ?2)) ORDER BY x.id DESC LIMIT 1`)
     .get(r.measure_id ?? null, r.violation_id ?? null) as any;
   const ten = new Map<number, string>((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`)

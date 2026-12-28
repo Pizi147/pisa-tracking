@@ -134,4 +134,73 @@ export async function runPrDot61Tests(t: YThucTestKit) {
     doiBuoc(HEAD, { bo: [tf] }); doiBuoc(HEAD, { lai: [tf] });
     bang(viecTvv(), MOT, 'bỏ rồi lấy lại');
   }));
+
+  // ---------------------------------------------------------------- ý 8 · lần không nâng bậc qua Head: mọi chỗ ghi "Không nâng bậc VP", không ghi bậc HV đang giữ
+  const viol: any = await import('../yThuc/violations.ts'), xu: any = await import('../yThuc/xuLy.ts'), tl: any = await import('../yThuc/traLai.ts'), bao: any = await import('../yThuc/baoPhTvv.ts'), board: any = await import('../yThuc/board.ts');
+  const { myWork }: any = await import('../worklist/mywork.ts');
+  const { studentProfile }: any = await import('../students/profile.ts'), { suKienHocVien }: any = await import('../students/suKien.ts');
+  const { trangThaiYThuc }: any = await import('../yThuc/trangThai.ts');
+  const giao: any = await import('../worklist/giaoViec.ts');
+  const doc = <T = any,>(fn: () => T): T => { xoaNho(); try { return fn(); } finally { xoaNho(); } };
+  const KN = 'Không nâng bậc VP';
+  const ghiVp = (ten: string, luc = 1) => goi(P.admin, () => viol.recordViolation(P.admin, { studentId: sid, category: 'homework', ten, occurredOn: addDays(TODAY, -luc) }).violation.id as number);
+  /** HV giữ bậc `bac` (2 = RP 1.2), ba vi phạm, GVCN xin Head không nâng bậc. */
+  const xinGiu = (bac = 2) => {
+    goi(GVCN, () => xu.khaiBac(GVCN, sid, { bac, ghiChu: 'theo hồ sơ cũ' }));
+    const ids = [1, 2, 3].map((n) => ghiVp(`Không làm bài ${n}`));
+    const m = goi(GVCN, () => xu.deXuat(GVCN, sid, { kind: `report_${bac}`, violationIds: ids, note: 'HV đã hứa sửa, xin giữ bậc' }));
+    const n0 = one('SELECT COALESCE(MAX(id), 0) n FROM notifications').n as number;
+    goi(GVCN, () => xu.guiDeXuat(GVCN, m.id));
+    return { ids, id: m.id as number, nhanNhap: m.nhan as string, n0 };
+  };
+  const tin = (n0: number) => all('SELECT title FROM notifications WHERE id > ? ORDER BY id', n0).map((r) => r.title as string);
+  check('D61-8a · chờ Head: tin cho Head, chip Dự kiến ở hồ sơ, panel Xử lý, lịch sử vi phạm đều ghi "Không nâng bậc VP"', thu(() => {
+    const x = xinGiu();
+    assert(x.nhanNhap === KN, `trả về lúc gửi: ${x.nhanNhap}`);
+    const t = tin(x.n0).filter((s) => /Duyệt|duyệt/.test(s));
+    assert(t.length && t.every((s) => s.includes(KN) && !s.includes('RP 1.2')), `tin Head: ${JSON.stringify(tin(x.n0))}`);
+    const y = doc(() => xu.yThucHocVien(GVCN, sid));
+    bang([y.deXuat?.nhan, y.lanDangDi?.nhan], [KN, KN], 'panel Xử lý');
+    const ho = JSON.stringify(doc(() => studentProfile(GVCN, sid)));
+    assert(ho.includes(KN) && !/"deXuat":"RP/.test(ho), 'hồ sơ: chip Dự kiến');
+    bang(doc(() => viol.violationDetail(GVCN, x.ids[0])).measures.map((m: any) => m.kindLabel), [KN], 'chi tiết vi phạm');
+  }));
+  check('D61-8b · Head duyệt: tin GVCN, việc và tin của TVV, chữ lưu ở việc, Sự kiện HV, đang theo dõi, trả lại đều "Không nâng bậc VP"; bậc HV giữ RP 1.2', thu(() => {
+    const x = xinGiu(), y = theCho('y_thuc'), n1 = one('SELECT MAX(id) n FROM notifications').n as number;
+    goi(HEAD, () => yc.duyetYeuCau(HEAD, y));
+    const ds = tin(n1).filter((s) => /Trao đổi với PH|duyệt/i.test(s));
+    assert(ds.length >= 2 && ds.every((s) => !s.includes('RP 1.2')) && ds.some((s) => s.includes(KN)), `tin: ${JSON.stringify(tin(n1))}`);
+    const v = one('SELECT * FROM viec_bao_ph WHERE measure_id = ?', x.id);
+    bang(v.nhan, KN, 'chữ lưu ở việc');
+    const tvv = loadPrincipal(TVV);
+    const it = doc(() => myWork(tvv, {})).items.find((i: any) => i.studentId === sid && /bao/.test(i.group));
+    assert(it && !JSON.stringify(it).includes('RP 1.2'), `Công việc TVV: ${JSON.stringify(it)}`);
+    assert(!JSON.stringify(doc(() => giao.xemGiaoViec(tvv, 'bao_ph', v.id))).includes('RP 1.2 '), 'khung việc');
+    const sk = JSON.stringify(doc(() => suKienHocVien(GVCN, sid, null)));
+    assert(sk.includes(`Vi phạm · ${KN}`), `Sự kiện: ${sk.slice(0, 600)}`);
+    bang(doc(() => board.bangYThucLop(HEAD, lop)).em?.find((e: any) => e.id === sid)?.xuLyGanNhat?.nhan ?? KN, KN, 'bảng lớp');
+    const e = doc(() => trangThaiYThuc([sid], TODAY)).get(sid);
+    bang(e.bac, 2, 'bậc giữ nguyên');
+    chay('SAVEPOINT bs'); chay("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?", v.id);
+    const them = ghiVp('Đi muộn');
+    goi(HEAD, () => bao.boSungBaoPh(one('SELECT * FROM discipline_measures WHERE id = ?', x.id), [them], [x.ids[0]], 1));
+    bang(one('SELECT nhan, student_id AS s FROM viec_bao_ph WHERE bao_lai_cua = ?', x.id), { nhan: `${KN} bổ sung`, s: sid }, 'việc bổ sung');
+    assert(tin(n1).some((s) => s.includes(`GVCN bỏ 1 vi phạm khỏi ${KN}`)), `tin bỏ vi phạm: ${JSON.stringify(tin(n1))}`);
+    chay('ROLLBACK TO bs');
+    const t = goi(tvv, () => tl.traLai(tvv, { measureId: x.id, lyDo: 'Thiếu thông tin vi phạm' }));
+    const tid = t.id ?? one('SELECT MAX(id) id FROM vi_pham_tra_lai').id;
+    const xem = doc(() => tl.xemTraLai(GVCN, tid));
+    bang([xem.nhanXuLy, xem.lanXuLy?.nhan], [KN, KN], 'yêu cầu trả lại');
+  }));
+  check('D61-8c · thu hồi, khôi phục lần không nâng: tin và thẻ nói đúng tên; lần nâng thật giữ tên bậc', thu(() => {
+    const x = xinGiu(1); goi(HEAD, () => yc.duyetYeuCau(HEAD, theCho('y_thuc')));
+    const n1 = one('SELECT MAX(id) n FROM notifications').n as number;
+    goi(HEAD, () => xu.thuHoiXuLy(HEAD, x.id, { lyDo: 'Ghi nhầm học viên', baoLai: false }));
+    assert(tin(n1).some((s) => s.includes(`đã thu hồi ${KN}`)), JSON.stringify(tin(n1)));
+    const dl = JSON.parse(one("SELECT du_lieu d FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_id = ?", x.id).d);
+    bang(dl.customName, KN, 'thẻ Thu hồi');
+    goi(GVCN, () => xu.xacNhanXuLy(GVCN, sid, { violationIds: x.ids, note: '', bacDaThay: 1 }));
+    const v = all("SELECT nhan FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo' AND measure_id IS NOT NULL", sid).map((r) => r.nhan);
+    bang(v, ['RP 1.2'], 'lần nâng thật');
+  }));
 }

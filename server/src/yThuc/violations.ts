@@ -1,5 +1,5 @@
 import { DS_JSON, db, docTruocGhi, ghiGop, guiHetGhi, motLanTinh, tx } from '../db.ts';
-import {
+import { TEN_LAN_SQL,
   VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, kiemTenViPham, tachTenMoTa, LO_GHI_VI_PHAM, VI_PHAM_TOI_DA_DONG,
   VIOLATION_SKILLS, laMonRieng, XU_LY_STATUS_LABEL, nhanLoaiXuLy, tenMon, nhomViPham, kyNangViPham, cotViPham, nhanNhomViPham,
   type ViolationCategory, type TrangThaiVp,
@@ -760,7 +760,7 @@ export function violationDetail(p: Principal, id: number): ViolationDetail {
   const v = shapeViolation(row);
   const measures = (db()
     .prepare(
-      `SELECT m.id, m.kind, m.custom_name, m.status, m.performed_on, m.created_at
+      `SELECT m.id, m.kind, ${TEN_LAN_SQL('m')} AS custom_name, m.status, m.performed_on, m.created_at
          FROM measure_violations mv JOIN discipline_measures m ON m.id = mv.measure_id
         WHERE mv.violation_id = ? AND m.status != 'nhap' ORDER BY COALESCE(m.performed_on, m.created_at), m.id`,   // PR-S3F #12: nháp đề xuất chưa phải lần xử lý
     )

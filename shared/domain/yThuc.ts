@@ -211,9 +211,9 @@ export function kindCuaBac(bac: number): string {
   return bac <= THANG.length ? THANG[bac - 1] : `report_${bac}`;
 }
 
-/** Tên một lần xử lý. `Khác` có tên riêng thì dùng tên riêng. Loại lạ (dòng cũ còn sót trong DB thử — Q2) → `Xử lý (loại cũ)`. */
+/** Tên một lần xử lý. Có tên riêng (loại `Khác`, hoặc câu đọc dùng `TEN_LAN_SQL`) thì dùng tên riêng. Loại lạ (dòng cũ còn sót trong DB thử — Q2) → `Xử lý (loại cũ)`. */
 export function nhanLoaiXuLy(kind: string, customName?: string | null): string {
-  if (kind === 'other' && customName?.trim()) return customName.trim();
+  if (customName?.trim()) return customName.trim();
   if (kind === 'report_tiep') return t('RP 3.1 trở lên');
   const n = soReportTiep(kind);
   if (n) return `RP 3.${n - THANG.length}`;
@@ -636,7 +636,7 @@ export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, 
   const tu = ngay(vp[0].ngay), den = ngay(vp[vp.length - 1].ngay);
   const dau = [bac?.replace(/^(.+?)( \([^)]*\))?$/, '**$1**$2'), `${vp.length} vi phạm`, tu === den ? tu : `${tu} – ${den}`].filter(Boolean).join(' · ');
   const chu = ghiChu ? ghiChu.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ') : '';
-  return [dau, chu && `- **Ghi chú GVCN:** ${chu}`, ...(kind === undefined ? [] : ['- **GVCN:** xử lý vi phạm với HV, chọn bậc.', cauBaoPh({ loai: 'vi_pham', kind, ten: bac, khongNang }, '', '- **TVV:**'),
+  return [dau, chu && `- **Ghi chú GVCN:** ${chu}`, ...(kind === undefined ? [] : ['- **GVCN:** xử lý vi phạm với HV, chọn bậc.', cauBaoPh({ loai: 'vi_pham', kind, ten: kind === 'other' ? bac : null, khongNang }, '', '- **TVV:**'),
     ...(BAC_CO_MEETING.includes(kind ?? '') && !khongNang ? ['- **BPXL:** xếp lịch để CX/GĐCN gặp PH.', '- **CX/GĐCN:** gặp PH, ghi kết quả họp.'] : [])])].filter(Boolean).join('\n');
 }
 

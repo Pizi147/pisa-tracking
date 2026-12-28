@@ -17,7 +17,7 @@ import { DA_GUI_LAI } from '../platform/thongBao.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { quetGop, type ViecQuet } from '../platform/mocHeThong.ts';
 import { GhiDao, HOAN_TAC_PHUT, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
-import {
+import { tenLanXuLy,
   PERMISSIONS, HEAD_DA_HUY, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, LY_DO_TU_DUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetChuyenLop, hanDuyetMacDinh, laPhanLoai, laTuDuyet, duongThe,
   nhanHanhDongNhatKy, nhanLoaiXuLy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
   type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type TruongYeuCau, type VaiNguoiXin,
@@ -125,7 +125,7 @@ function baoYeuCauMoi(conn: any, id: number, r: DongThe & { nguoi_xin: number | 
   if (!den.length) return;
   const ten = /^\p{Lu}\p{Ll}/u.test(meta.nhan) ? meta.nhan[0].toLowerCase() + meta.nhan.slice(1) : meta.nhan;   // "PA khác quy chế" giữ hoa
   const d = r.loai === 'y_thuc' ? JSON.parse(r.du_lieu ?? '{}') : null;
-  baoHeadDuyet(id, den, [ten, d && nhanLoaiXuLy(d.kind, d.customName), tenVe(r, tenHocVien(conn, r.hoc_vien_id))].filter(Boolean).join(' · '));
+  baoHeadDuyet(id, den, [ten, d && tenLanXuLy(d.kind, d.customName, d.cach === 'khong_nang' && !d.nhanCu) /* đổi bậc (`nhanCu`): như tiêu đề thẻ */, tenVe(r, tenHocVien(conn, r.hoc_vien_id))].filter(Boolean).join(' · '));
 }
 
 /**
