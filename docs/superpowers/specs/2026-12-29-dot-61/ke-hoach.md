@@ -79,6 +79,16 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 58. Nút tròn Nhắc việc và khung báo "Đã đặt cả 4 tiêu chí" che nút "Lưu, sang HV kế". Không che nút của chân panel; giữ nguyên vị trí nút tròn ở các màn khác.
 59. Có mạng lại sau khi rớt: 9 giây chưa tự lưu, phải bấm Lưu. Tái hiện trước; đúng vậy thì lưu lại khi có sự kiện `online`.
 
+## Lô 8 · Duyệt, chuông, theo dõi, giao việc (mảng 10)
+60. Hoàn thành việc giao tay rồi Hoàn tác: 6 người theo dõi vẫn còn tin "đã xong" (`server/src/worklist/mgmttasks.ts` khoảng 1755, điều kiện `laViecChinh`). Thu tin chưa đọc như việc chính.
+61. + Task giao GV rồi Hoàn tác ngay: GV nhận tin "đã xoá việc" cho việc chưa đọc (`mgmttasks.ts` khoảng 2281). Tin "Việc mới" chưa đọc thì thu, không gửi thêm; đã đọc thì báo như nay.
+62. Bấm tin cũ: Case đã xoá thì trang ghi "Đường dẫn có thể cũ. Tìm trong HV lưu trữ" dù HV đang học; tin "Quá hạn chấm" cũ chỉ ghi "Không tìm thấy việc.". Ghi đúng lý do (Case đã xoá, đã chấm xong) và mở được trang HV hoặc lớp nếu người đó có quyền.
+63. Bản Anh, chuông nhận lớp có Case: "Bạn nhận … · 6 Cases · 5 plans". Dịch hết.
+64. Tin nhắc bàn giao của lớp đã kết thúc: tiêu đề "0 HV", bên dưới có danh sách HV. Đếm cùng một nguồn.
+65. "Đề nghị Head xoá Case" gửi luôn, không báo ở chỗ đang nhìn: hiện "Đã gửi · Rút lại" ngay dưới nút vừa bấm (K4).
+66. Chuông: "xin xoá", "đề xuất PA" viết thường đầu câu, "chờ bạn du…" bị cắt. Viết hoa đầu câu, chữ đủ hoặc rút ngắn.
+67. Duyệt nhiều thẻ một lần, Trả lời xin ý kiến: thông báo không có Hoàn tác như duyệt một thẻ. Dùng lại Hoàn tác của từng thẻ; máy chủ chưa có đường thì ghi [XM].
+
 ## Chờ chủ SP (không làm)
 - HV Tạm dừng rồi Quay lại: bước SOS của TVV, GVCN đóng luôn. Khuyên mở lại đúng bước đã đóng.
 - Thẻ "Bỏ n phần" chỉ duyệt cả gói. Khuyên cho duyệt từng phần.
@@ -100,3 +110,5 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 - Head đổi tay người viết báo cáo: bản xuất vẫn in tên GV dạy lớp (cố ý từ Đợt 32b). Khuyên giữ.
 - Vi phạm tháng 10 hiện ở "Vi phạm T12" vì xử lý trong tháng 12. Khuyên vẫn hiện, ghi rõ ngày xử lý (ý 57).
 - Dữ liệu: lớp 99 có hai hồ sơ trùng tên, trùng ngày sinh (HV 386 và 952), có thể nhập trùng. Chủ SP xem trên web.
+- Đã bỏ theo dõi cả tuyến SOS mà vẫn nhận tin "Phối hợp SOS đã xong". Khuyên đã bỏ thì thôi nhận.
+- Ý 34: nghỉ từ 2 tuần rồi Học tiếp thì không ai thấy dòng "xem có cần MT thêm". Khuyên đưa vào hộp Quay lại học.
