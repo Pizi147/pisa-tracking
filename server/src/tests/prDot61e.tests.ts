@@ -9,6 +9,7 @@ export async function runPrDot61eTests(t: YThucTestKit) {
   const ttl: any = await import('../classes/thongTinLop.ts');
   const week: any = await import('../platform/week.ts');
   const accounts: any = await import('../platform/accounts.ts');
+  const dm: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho, voiXacNhan }: any = await import('../platform/nguCanhRequest.ts');
 
@@ -108,5 +109,14 @@ export async function runPrDot61eTests(t: YThucTestKit) {
       const tin = JSON.stringify(all('SELECT title, body FROM notifications WHERE user_id = ? AND id > ?', tvv.userId, tu));
       assert(!dat || !/Progress|Final/.test(tin), `chuông: ${tin}`);
     }
+  }));
+
+  // ---------------------------------------------------------------- ý 71 · Dán Tuần bắt đầu bằng mã tuần
+  check('D61e-71 · dán Excel cột Tuần bắt đầu "W1 JAN": ra đúng tuần như gõ tay; xem trước cũng nhận; mã sai vẫn báo', thu(() => {
+    const id = lop('BE', T2), sau = addDays(T2, 14), ma = dm.tuanLich(sau, TODAY);
+    const dan = lam(() => intake.parsePaste(`Họ và tên\tNgày sinh\tEmail\tTuần bắt đầu\nThu Dan\t01/01/2012\td61e71@vidu.test\t${ma}`)).rows[0];
+    bang(dan.startWeek, sau, 'đọc lúc dán');
+    const xem = (startWeek: string) => { const r = lam(() => intake.previewIntake(P.admin, { classId: id, rows: [{ ...dan, startWeek }] } as any)); return [r.rows[0].startWeek ?? null, r.rows[0].issues.filter((x: any) => x.field === 'startWeek' && x.muc === 'loi').length]; };
+    bang([xem(ma), xem(ma.toLowerCase()), xem('W9 JAN')], [[sau, 0], [sau, 0], [null, 1]], 'xem trước');
   }));
 }
