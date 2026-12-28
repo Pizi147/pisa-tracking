@@ -19,7 +19,7 @@ import { ngayTheoGioVN,
   NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL,
   LY_DO_SUA_KHAI_LECH, LY_DO_TU_CHOT_Y_THUC, bacCuaLoai, bacHienTai, khongTangBac, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViecSeGiao, type ViolationCategory,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN, CHU_DU_BA, TEN_KHONG_NANG, KHONG_NANG_SQL, laKhongNang,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN, CHU_DU_BA, TEN_KHONG_NANG, KHONG_NANG_SQL, tenLanXuLy, laKhongNang,
 } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, duyetYThuc, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -657,7 +657,7 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
   const vp = violationsByIds(vIds).map((v) => (v.ghiNhanLuc && laQuaCu(v.reportedOn, ngayTheoGioVN(vaoLan.get(v.id)!)!) ? { ...v, quaCu: true as const } : v));   // N451
   const daBaoPh = coTheSua && THU_HOI_DUOC.has(m.status) && !!db().prepare("SELECT 1 FROM viec_bao_ph WHERE measure_id = ? AND trang_thai = 'xong'").get(id);
   return {
-    id, studentId: m.student_id, ten: m.ten, kind: m.kind, nhan: nhanLoaiXuLy(m.kind, m.custom_name), customName: m.custom_name ?? null,
+    id, studentId: m.student_id, ten: m.ten, kind: m.kind, nhan: tenLanXuLy(m.kind, m.custom_name, m.khong_nang), customName: m.custom_name ?? null,
     status: m.status, statusLabel: (XU_LY_STATUS_LABEL as Record<string, string>)[m.status] ?? m.status, bac: bacCuaLoai(m.kind),
     lopCu: m.class_id != null && m.class_id !== m.lop_hien ? m.lop_lan ?? null : null,
     note: m.note ?? null, moTaMay: m.note?.trim() && vp.length && !ghiChuNguoiGo(m, vp.map((x) => x.ten)) ? moTaViPham(vp.map((x) => ({ ngay: x.occurredOn })), nhanLoaiXuLy(m.kind, m.custom_name), null, m.kind, m.khong_nang) : null, performedOn: m.performed_on ?? null, nguoi: m.status === 'done' || m.status === 'thu_hoi' ? m.nguoi ?? null : null,

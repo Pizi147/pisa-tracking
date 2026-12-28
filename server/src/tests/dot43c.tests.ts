@@ -180,5 +180,31 @@ export async function runDot43cTests(t: { check: any; checkAsync: any; assert: a
     assert(r.length === ids.length && r.every((v: any) => v.loai === 'case' && v.em.ten && v.nguoi) && c1 - c0 === 1, `${c1 - c0} câu · ${JSON.stringify(r)}`);
     assert(ks.caseVuaTao(QL, []).length === 0 && ks.hopVuaChuyen(QL, []).length === 0 && ks.sosVuaRa(QL).length === 0 && soCauSql() === c1, 'không việc mà vẫn đọc');
   });
+
+  // ------------------------------------------------------------------ Việc 14b
+  await checkAsync('43c-14b · Head duyệt "không nâng bậc": Tuyến, Lịch sử, khung lần xử lý, "Lần trước" ghi "Không nâng bậc VP"; lần nâng thật giữ tên bậc', async () => {
+    const viol: any = await import('../yThuc/violations.ts'), xu: any = await import('../yThuc/xuLy.ts'), tuyen: any = await import('../yThuc/tuyen.ts'), board: any = await import('../yThuc/board.ts');
+    const { trangThaiYThuc } = await import('../yThuc/trangThai.ts') as any;
+    const sid = moiEm(), g = P.coreTeacher, bac = () => { xoaNho(); return trangThaiYThuc([sid], TODAY).get(sid); };
+    const ghi = (n: number) => { xoaNho(); return viol.recordViolation(P.subjectTeacher, { studentId: sid, category: 'homework', ten: `Không làm bài ${n}`, occurredOn: addDays(TODAY, -n) }).violation.id as number; };
+    const v1 = ghi(3); xoaNho();
+    const nang = xu.xacNhanXuLy(g, sid, { violationIds: [v1], note: '', bacDaThay: bac().bac }).id as number;
+    /* Lần còn chờ báo PH thì vi phạm mới vào thẳng lần đó: khép việc báo PH trước khi ghi thêm. */
+    const baoXong = () => { conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE student_id = ? AND trang_thai = 'mo'").run(sid); xoaNho(); };
+    baoXong();
+    const v2 = ghi(1), kind = one('SELECT kind FROM discipline_measures WHERE id = ?', nang).kind as string; xoaNho();
+    const giu = xu.deXuat(g, sid, { kind, violationIds: [v2], note: 'Giữ bậc, nhắc nhở' }).id as number; xoaNho();
+    xu.guiDeXuat(g, giu); xoaNho();
+    await goi(QL, `/yeu-cau/${one("SELECT id FROM yeu_cau_duyet WHERE doi_tuong_id = ? AND loai = 'y_thuc' AND trang_thai = 'cho'", giu).id}/duyet`, {});
+    baoXong();
+    const v3 = ghi(0); xoaNho();
+    const sau = xu.xacNhanXuLy(g, sid, { violationIds: [v3], note: '', bacDaThay: bac().bac }).id as number; xoaNho();
+    const KN = d.TEN_KHONG_NANG, ten = d.nhanLoaiXuLy(kind, null), doc = (id: number) => { xoaNho(); return tuyen.tuyenTheoKhoa(QL, { loai: 'vi_pham', khoa: String(id) }); };
+    const t = doc(giu), dong = (xoaNho(), board.bangYThucLop(QL, LOP).dongThoiGian), nhan = (id: number) => dong.find((x: any) => x.loai === 'xu-ly' && x.id === id)?.nhan;
+    assert(t.tieuDe === `Vi phạm · ${KN}` && (t.bac?.ten ?? KN) === KN && t.buoc.find((b: any) => b.khoa === 'xu_ly').chiTiet.endsWith(KN) && !JSON.stringify(t.buoc.map((b: any) => [b.ten, b.chiTiet])).includes(ten), JSON.stringify([t.tieuDe, t.bac, t.buoc.map((b: any) => b.chiTiet)]));
+    assert(nhan(giu) === KN && nhan(nang) === ten, `Lịch sử: ${nhan(giu)} · ${nhan(nang)}`);
+    xoaNho(); assert(xu.xemXuLy(QL, giu).nhan === KN && xu.xemXuLy(QL, nang).nhan === ten, 'khung lần xử lý');
+    assert(doc(sau).lanTruoc.startsWith(`Lần trước: ${KN}`) && doc(nang).tieuDe === `Vi phạm · ${ten}`, `${doc(sau).lanTruoc} · ${doc(nang).tieuDe}`);
+  });
   may.close();
 }
