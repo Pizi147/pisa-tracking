@@ -127,7 +127,7 @@ export function KhoiChonBuoc({ c, tuyen }: { c: C; tuyen: Tuyen }) {
   if (!c.data) return c.error ? <ErrorState message={c.error.message} hint={c.error.hint} status={c.error.status} onRetry={c.reload} /> : <Skeleton rows={4} />;
   const { duocChon } = c.data;
   const ten = (n: Nguoi | null | undefined) => (n ? (n.id === toi ? t('Bạn') : n.ten) : null);
-  const dong = (m: Muc, ng: Nguoi | null | undefined, ct: ReactNode) => <DongTich key={m.khoa} n={c.n} m={m} ng={ng ? { ten: ng.ten, toi: ng.id === toi } : null} ct={ct} khoa={!duocChon || c.dang} />;
+  const dong = (m: Muc, ng: Nguoi | null | undefined, ct: ReactNode) => <DongTich key={m.khoa} n={c.n} m={m} ng={ng ? { ten: ng.id || !ng.ten ? ng.ten : dich(ng.ten), toi: ng.id === toi } : null} ct={ct} khoa={!duocChon || c.dang} />;
   return <KhoiTuyen tuyen={tuyen} anCha chon={{
     thay: (b) => b.viec?.loai === 'phoi_hop' && b.viec.id === c.id,
     tien: <>{t('Chọn')} <b>{c.soChay}/{c.tong}</b></>,
