@@ -1,6 +1,6 @@
 # Đợt 61 · Lỗi tìm thấy khi bấm thử theo vai (29/12)
 
-Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh-sach.md`. Lỗi gom vào MỘT nhánh `claude/dot-61-loi-bam-thu`, một PR, một lượt check. Mỗi mảng bấm xong thì thêm một lô vào đây. Nhánh này gồm cả Đợt 48 lượt 2 (#3680, PTA rà đạt), chung một lượt check. Lô 1 đến 3 ở nhánh `claude/dot-61-loi-bam-thu`; lô 4, 5 làm song song ở `claude/dot-61b-loi-bam-thu`, xong gộp vào nhánh kia.
+Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh-sach.md`. Lỗi gom vào MỘT nhánh `claude/dot-61-loi-bam-thu`, một PR, một lượt check. Mỗi mảng bấm xong thì thêm một lô vào đây. Nhánh này gồm cả Đợt 48 lượt 2 (#3680, PTA rà đạt), chung một lượt check. Lô 1 đến 3 ở nhánh `claude/dot-61-loi-bam-thu`; lô 4, 5 ở `dot-61b`; ý 13 đến 29 ở `dot-61c`; lô 6, 7 ở `dot-61d`; lô 8, 9 ở `dot-61e`; lô 10, 11 ở `dot-61f` (đều `claude/…-loi-bam-thu`). Xong hết gộp vào nhánh đầu, một PR #3683.
 
 **Luật chung.** Tái hiện trước, phép kiểm đỏ trước, sửa ở gốc, mỗi ý một commit. Không migrate, không đổi luật, không đổi quyền, không đổi ai nhận tin, không đổi bố cục. Ý nào hoá ra là luật thì dừng, ghi [XM].
 
@@ -109,6 +109,19 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 82. Hồ sơ HV ghi "Kết quả PA MT1 S", panel cùng việc ghi "Case Speaking · MT2": một việc một mã MT.
 83. Máy chạy thử (không đổi web thật): `vite.config.ts` thêm `optimizeDeps.entries: ['index.html']` và bỏ theo dõi `.claude/worktrees`, `thiet-ke`, `docs`. Nay lúc khởi động vite dò mọi tệp HTML trong kho, kể cả worktree khác, nên treo hoặc trang trắng.
 
+## Lô 11 · Hồ sơ, Danh sách, Phân tích, tiếng Anh (mảng 12)
+84. **Nặng nhất cả đợt, mất dữ liệu.** Hai người cùng mở Sửa thông tin một HV, người sau chỉ đổi email: tên, ngày sinh người trước vừa sửa về cũ, không báo (`web/src/modules/students/StudentManagePanel.tsx` khoảng 351). Chỉ gửi ô đã đổi; ô mà người khác vừa đổi khác giá trị lúc mở thì báo, không đè, chữ còn. Rà mọi form sửa nhiều ô khác cùng kiểu (lớp, hồ sơ cá nhân, Target, Ghi chú của TVV).
+85. TVV bấm "+ Ghi chú" (và "Báo tình hình") rồi gõ ngay: con trỏ ở nút Đóng, chữ không vào ô, dấu cách đóng hộp. Mở hộp thì con trỏ vào ô chữ. Tìm khung hộp chung để sửa một chỗ.
+86. Sửa điểm cho một kỹ năng đạt: đầu hồ sơ SOS 2, mốc Hành trình và đầu panel SOS vẫn SOS 3 (`server/src/yThuc/sosCha.ts` khoảng 84). Tra luật trước: mức SOS lúc chốt hay hiện tại; luật nói giữ mức lúc chốt thì để và ghi [XM], không thì một nguồn.
+87. Danh sách, số SOS của Admin thiếu 13 HV lớp thường so với Head, CX cùng chi nhánh (`StudentsPage.tsx`, `oSos`). Cùng cách đếm.
+88. Đang SOS ghi "Chưa mở Case, Chưa có PA" cho HV có Case, PA mở từ MT trước (`hocVienSos.ts` khoảng 240). Đếm mọi Case còn mở của kỹ năng đang SOS.
+89. SOS tạm ở Danh sách và Đang SOS vẽ như đã chốt: ghi "tạm", viền đứt như Hồ sơ Lớp, Lịch thi.
+90. Hành trình ghi "Vi phạm · RP 1.2" cho lần "Không nâng bậc VP" (`suKien.ts` khoảng 71): dùng cách của ý 8; ý 8 đã sửa ở `suKien.ts`, kiểm lại trên nhánh trước.
+91. Lịch thi bản Anh: cột "KQ" chưa dịch, "Test centr" cụt, tab "Test schedule" trùng tên Lịch Test (dùng "Exam schedule") · lẫn "Violations / Incident", "PA / Plan": một khái niệm một tên.
+92. Chữ cụt (K9): tên GVCN ở Danh sách dù còn chỗ, "Thi xong, chờ …"; Phân công GV cụt tên, thừa một cột trống ở 1280; ô "W1 JUL 202" ở Đang SOS (họ ý 28, 43) · Phân tích SOS 1280 chữ chạm vạch cột · Hành trình "W3 FEB 2027" dính chấm tròn.
+93. Phân tích › Thi thật mở ra trống trong khi tab Chi nhánh ghi 14 HV thi: khoảng thời gian mặc định của hai tab như nhau, hoặc ghi rõ khoảng đang xem.
+94. "tuần 10" ở Hồ sơ HV, "tuần 9" ở Hồ sơ Lớp cùng ngày: tra luật D17 trước; đúng luật (tuần của HV khác tuần của lớp) thì để.
+
 ## Chờ chủ SP (không làm)
 - HV Tạm dừng rồi Quay lại: bước SOS của TVV, GVCN đóng luôn. Khuyên mở lại đúng bước đã đóng.
 - Thẻ "Bỏ n phần" chỉ duyệt cả gói. Khuyên cho duyệt từng phần.
@@ -136,3 +149,5 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 - Huỷ lịch đổi GV: 9 người nhận "Dừng hẳn", 7 người chưa từng nhận tin về lần đổi. Khuyên chỉ báo người đã nhận tin.
 - Chương trình tự đặt: bài đầu trượt thì TVV có việc báo PH, bài giữa thì không (50b-1). Khuyên làm như nhau.
 - Admin bấm "Đã xong" ở Công việc luôn thấy 0 việc, kể cả bài vừa nhập hộ. Khuyên cho Admin xem như Head (N274 nói lọc trạng thái có ở mọi cách xem); là mở thêm quyền xem nên phải hỏi.
+- Cột Đầu vào: Hồ sơ Lớp lấy MT0, Danh sách và Hồ sơ HV lấy số nhập tay, khác nhau ở 7/11 HV của một lớp. Khuyên mọi nơi lấy MT0, chưa có MT0 thì lấy số nhập tay (N264).
+- MT thiếu một kỹ năng: Hồ sơ HV ghi Overall 3.0, phiếu MT và Lớp đã học ghi "—". Khuyên mọi nơi ghi "3.0 · 3/4 kỹ năng".
