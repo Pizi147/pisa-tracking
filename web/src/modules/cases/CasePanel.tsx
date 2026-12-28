@@ -1198,7 +1198,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
               buoiKy: laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && f.buoiDuKien != null)?.buoiDuKien ?? (iv.coTongBuoi ? null : iv.soBuoi ?? null) : null,
             }} />
         ) : formHien === 'ket-thuc' ? <KetThucSom iv={iv} duyetDuoc={!!vw.canApprove} onThoi={() => setForm(null)} onXong={() => { setForm(null); lamMoi(); }} />
-        : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} diem={ketQuaGanNhat(data)} kyDaGhi={kyCuaLanGhi(ketQua.find((f: any) => f.id === formHien.suaKq), homNay)} studentId={data.student?.id} caseCuoi={caseCuoi} conPaChay={conPaChay} vuotLuat={!!data.viewer.canApprove} onSaved={onXongForm} />}
+        : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} diem={ketQuaGanNhat(data)} kyDaGhi={kyCuaLanGhi(ketQua.find((f: any) => f.id === formHien.suaKq), homNay)} studentId={data.student?.id} caseCuoi={caseCuoi} vuotLuat={!!data.viewer.canApprove} onSaved={onXongForm} />}
     </KhungTrongThe.Provider>
   );
 

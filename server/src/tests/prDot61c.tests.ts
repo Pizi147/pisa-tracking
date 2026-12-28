@@ -109,5 +109,37 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     luu(X, { listening: gA }, undefined, false); cho(); luu(X, { listening: gB }); const p2 = phieuMo(X);
     bang([chu(p2.id).length, chu(p1.id).length, one('SELECT trang_thai AS t FROM ban_giao_gv WHERE id = ?', p1.id).t], [2, 2, 'xong'], 'hai phiếu');
   }));
-  void d; void web; void emY;
+  // ---------------------------------------------------------------- bộ mẫu Case + PA
+  const cases: any = await import('../cases/cases.ts');
+  const { voiXacNhan }: any = await import('../platform/nguCanhRequest.ts');
+  const kq = (o: any): any => { xoaNho(); return o; };
+  const LOP = lopMoi('MB D61C-Z'), gvC = nguoi(), KL = 'HV nghe số đúng nhiều hơn';
+  gan(LOP, gvC, 'listening'); gan(LOP, gA, null); xoaNho();
+  const GV = loadPrincipal(gvC);
+  let soCase = 0;
+  const caseMoi = (p: any = GV) => {
+    const sid = hocVien(LOP); xoaNho();
+    const id = kq(cases.reportIssue(p, { studentId: sid, topic: 'listening', primaryCode: d.issuesForTopic('listening')[0].code, title: 'Thử D61c', summary: 'HV bỏ sót số ở Section 2.', idempotencyKey: `d61c-${++soCase}` })).id as number;
+    return { sid, id };
+  };
+  const themPa = (caseId: number, x: object = {}, p: any = GV) => {
+    cases.recordIntervention(p, caseId, { kind: 'self_study', description: 'Tự học nghe chép 15 phút', status: 'started', startedDate: TODAY, ...x }); xoaNho();
+    return one('SELECT MAX(id) id FROM case_interventions WHERE case_id = ?', caseId).id as number;
+  };
+  /** PA quy chế đang chạy, mốc hôm qua: lần ghi tới là kết quả cuối. */
+  const paCuoi = (caseId: number) => { const id = themPa(caseId); chay(`UPDATE case_interventions SET preset = 1, confirmed_at = ?, followup_due = ?, action_due = ?, moc_quy_che = 'one_month' WHERE id = ?`, `${TODAY}T01:00:00.000Z`, addDays(TODAY, -1), addDays(TODAY, -1), id); xoaNho(); return id; };
+  const ghiCuoi = (paId: number, x: object = {}, p: any = GV) => { kq(voiXacNhan(() => cases.updateResult(p, paId, { outcome: 'partial', note: KL, cuoi: { ket: 'ket_thuc' }, ...x }, { boQuaKy: true }))); return one('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?', paId).id as number; };
+  const THEO_DOI = { outcome: 'improved', cuoi: { ket: 'theo_doi', moTa: 'Nghe được số, còn sót tên riêng ở Section 2.', paMoi: { kind: 'tutor', description: 'Học Tutor hai buổi mỗi tuần' } } };
+
+  // ---------------------------------------------------------------- ý 13 · nút lưu của Sửa kết quả nói đúng việc sẽ xảy ra
+  check('D61-13 · Sửa Tiếp tục theo dõi sang Chốt Case: PA do chính lần đó mở không tính là "còn PA chạy"; còn PA khác thì có', thu(() => {
+    const m = caseMoi(), f = ghiCuoi(paCuoi(m.id), THEO_DOI);
+    bang(one(`SELECT COUNT(*) n FROM case_interventions WHERE case_id = ? AND status = 'started'`, m.id).n, 1, 'tiền đề: PA mới chạy');
+    bang(cases.moSuaKetQua(GV, f).conPaChay, false, 'chỉ còn PA lần ghi mở');
+    kq(cases.suaKetQua(GV, f, { outcome: 'partial', note: KL, cuoi: { ket: 'ket_thuc' } }));
+    bang([one('SELECT status s FROM sos_cases WHERE id = ?', m.id).s, one(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'ket_thuc_case' AND doi_tuong_id = ?`, m.id).n], ['done', 0], 'máy chủ chốt thẳng');
+    const c = caseMoi(), k = paCuoi(c.id); themPa(c.id); bang(cases.moSuaKetQua(GV, ghiCuoi(k, THEO_DOI)).conPaChay, true, 'còn PA khác');
+    assert(/<GhiKetQuaPanel \{\.\.\.rest\}[^>]*conPaChay=\{data\.conPaChay\}/.test(web('modules/cases/CapNhatTuan.tsx')), 'panel Sửa đọc theo máy chủ');
+  }));
+  void emY;
 }

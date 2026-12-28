@@ -5466,7 +5466,7 @@ function nguCanhSuaKetQua(p: Principal, followupId: number) {
   }
   /* Câu hỏi lần này NỐI vào thẻ của lần trước ("Bổ sung dd/mm: …") → phần trước giữ lại khi viết lại / bỏ câu hỏi. */
   const phanKhac = the ? phanConLai(the, f) : null, lyDoTruoc = phanKhac?.lyDo ?? null;
-  return { f, chinh: f, iv, c: cF, mt, paMoi, the, lyDoTruoc, nguoiXinSau: phanKhac?.nguoiXin ?? null, chanDoi, caseXong, ban, theCase, cuoi: theCase ? { ket: 'ket_thuc', muc: theCase.muc } as VaoCuoi : ban ? cuoiDaGhi(cF, paDotToi) : null,
+  return { f, chinh: f, iv, c: cF, mt, paMoi, paDotToi, the, lyDoTruoc, nguoiXinSau: phanKhac?.nguoiXin ?? null, chanDoi, caseXong, ban, theCase, cuoi: theCase ? { ket: 'ket_thuc', muc: theCase.muc } as VaoCuoi : ban ? cuoiDaGhi(cF, paDotToi) : null,
     quyetDinh: ban ? null : quyetDinhCuaLanGhi(f, iv) };
 }
 type NguCanhSua = ReturnType<typeof nguCanhSuaKetQua>;
@@ -5901,6 +5901,9 @@ export function moSuaKetQua(p: Principal, followupId: number) {
   const pm = x.paMoi;
   return {
     followupId: f.id as number, caseId: f.case_id as number, chan: x.chanDoi,
+    /** Đợt 61: Case còn PA khác chạy, không kể PA chính lần ghi này mở (đổi lựa chọn thì PA đó mất) → nút lưu nói đúng "chốt" hay "xin chốt". */
+    conPaChay: (conn.prepare(`SELECT id FROM case_interventions WHERE case_id = ? AND status = 'started'`).all(f.case_id) as { id: number }[])
+      .some((r) => ![iv.id, x.paDotToi, pm?.id].includes(r.id)),
     pa: {
       id: iv.id as number, kind: iv.kind as string, description: (truoc.description ?? null) as string | null, performer: (truoc.performer ?? null) as string | null,
       performerUserId: (truoc.performerUserId ?? null) as number | null,
