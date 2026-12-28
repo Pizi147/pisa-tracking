@@ -3815,9 +3815,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 
 /* 42c (N495 ⑪, khung v75 màn 5): thẻ yêu cầu. `.dyk` = một khung kẻ liền, nhãn nhỏ trên giá trị, hai ô cạnh nhau; hẹp dưới 520 px thì một cột. */
 @layer components {
+  .dyk > .hai { grid-column: 1 / -1; }
   .dyk { container-type: inline-size; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; overflow: clip; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--tang-cha); font-size: 15px; line-height: 1.5; color: var(--text); }
   .dyk > div { min-width: 0; padding: 11px 16px 13px; box-shadow: 0 0 0 1px var(--line-strong); overflow-wrap: anywhere; }
-  .dyk > .hai { grid-column: 1 / -1; }
   .dyk > div > dt { margin: 0 0 3px; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--text-dim); }
   .dyk > div > dd { margin: 0; font-weight: 500; }
   .dyk > div:not(.hai) > dd, .dyk > .hai > dd:has(> b:first-child) { display: grid; gap: 2px; align-content: start; }

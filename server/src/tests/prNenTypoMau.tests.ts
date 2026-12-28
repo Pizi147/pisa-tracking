@@ -78,6 +78,9 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       if (n === 17 && m[1].trim() === '.hvl-ma') continue;
       /* Bàn giao, Nhận Case, Chuyển lớp (Đợt 43b-2, khung v75 màn 11 `y/a-9.css` `.a-dong`, `.a-khoi li`, `.a-bg-hv>header`, chủ SP duyệt): dòng cảnh báo, dòng Case đổi GV, đầu mỗi HV 15. */
       if (n === 15 && ['.cs-dong', '.cl-case', '.bg-hv-dau'].includes(m[1].trim())) continue;
+      /* Trang Duyệt (Đợt 42c, khung v75 màn 5 `y/a-9.css` `.a-khung-dy`, `.a-dy2-d>button`, `.a-dy2-ct>header h2`, chủ SP duyệt): khung thẻ, dòng danh sách, bảng Đã xử lý, hạn 15; ô chính 17; tên thẻ 18. */
+      if (n === 15 && ['.dyk', '.dyc2-mo', '.dyc-bang > table', '.kgv .dyc-hn'].includes(m[1].trim())) continue;
+      if ((n === 17 && m[1].trim() === '.dyk > div > dd > b:first-child') || (n === 18 && m[1].trim() === '.dyc2-ct > header h2')) continue;
       if (ngoai(n)) hong.push(`index.css ${m[1].trim().slice(-40)} ${n}px`);
     }
     assert(hong.length === 0, tom(hong));

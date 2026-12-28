@@ -39,7 +39,10 @@ Nhánh `phong/dot-42c-trang-duyet`, đã gộp main `79595a02b`. Phiếu `42c-tr
 - Thẻ đã xử lý mở từ chuông có nút "Xem ở Đã xử lý". Hướng dẫn theo chữ trên thẻ mới, cả mục Duyệt đang mở, Tổng quan, PA khác quy chế.
 - Cột chi tiết của Tuyến co theo chữ, tối đa 18%, từ khung 640 px; tuyến SOS, Case tối đa 22%. Đo 45 tuyến mẫu ở 570, 679, 1100: không tên bước nào gãy, chi tiết tối đa hai dòng ở panel 1440.
 - Thẻ Đề xuất PA: đề xuất còn chờ duyệt không ghi như PA đang chạy ở ô Hiện tại, nhưng vẫn tính vào trần 3 PA. PA gốc đang chờ Head đổi vẫn ghi là đang chạy.
+- Hai phép quét chung có thêm một dòng cho màn này, theo lệ của các màn v75 trước: `prNenTypoMau` K-CHU-1 (cỡ 15, 17, 18 đúng khung màn 5), `prBang0` BANG-3 (bảng Đã xử lý cột cố định, thẻ mở ngay dưới dòng).
 - PTA trả lời [XM]: viền bốn cạnh giữ; Yêu cầu của tôi để đợt danh sách Công việc; Căn cứ giữ dòng điểm bốn kỹ năng.
+
+- Chạy lẻ còn có `prOv12c`, `prOv13a` đỏ 4 phép: main `79595a02b` chạy lẻ cũng đỏ y hệt (518 đạt, 18 lỗi cả hai bên).
 
 ## Khác khung, [XM]
 - [XM] Dòng đang chọn: viền bốn cạnh theo luật chung của web, khung vẽ vạch trái. Đề xuất: giữ.
