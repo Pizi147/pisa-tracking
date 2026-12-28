@@ -17,6 +17,7 @@ export async function runPrDot61fTests(t: YThucTestKit) {
   const ttl: any = await import('../classes/thongTinLop.ts');
   const lich: any = await import('../classes/schedule.ts');
   const week: any = await import('../platform/week.ts');
+  const viecHv: any = await import('../students/viecHocVien.ts');
   const xongSvc: any = await import('../phanTich/viecDaXong.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
@@ -156,4 +157,15 @@ export async function runPrDot61fTests(t: YThucTestKit) {
     const x = [...xongSvc.viecXongCn({ cns: [c.cn], khung: 'ft', tu: addDays(TODAY, -30), cuoi: addDays(TODAY, 30), homNay: '2099-12-31' }).values()].flat().find((v: any) => v.key === `xnpa-case:${c.id}`) as any;
     bang([x?.contextLabel, x?.kyNang], [`MT${c.lan}`, ['R']], 'Xác nhận PA');
   }));
+
+  // ---------------------------------------------------------------- ý 82 · một việc một mã MT
+  check('D61-82 · Case mở từ MT1, MT2 chưa đạt tiếp: khối Công việc ở hồ sơ HV ghi MT2, như Công việc và panel', () => {
+    const cs = { id: 999001, status: 'open', ownerId: HEAD.userId, plans: [], sos: { awaitingCause: true, dueOn: TODAY }, luot: { dot: 'MT2' },
+      attempts: [{ attemptNo: 1, attemptKind: 'mock', week: '2026-07-06', tenBai: null }, { attemptNo: 2, attemptKind: 'mock', week: '2026-08-03', tenBai: null }] };
+    const sid = one(`SELECT e.student_id AS id FROM enrollments e WHERE e.class_id = ? AND e.status = 'active' ORDER BY e.student_id LIMIT 1`, classId('MB FT 101')).id;
+    const doc = (c: any) => { xoaNho(); const v = viecHv.viecCuaHocVien(HEAD, sid, { rows: [{ label: 'Speaking', category: 'speaking', cases: [c] }] }, { trangThaiEm: 'active', lopId: classId('MB FT 101'), chuongTrinh: null, yThuc: null, miniTest: null, dai: null } as any);
+      return [...v.cuaBan, ...v.nguoiKhac].find((x: any) => x.key === 'cause:999001')?.goc; };
+    bang(doc(cs), { contextLabel: 'MT2', tuanThi: '2026-08-03' }, 'hai lượt');
+    bang(doc({ ...cs, luot: null }), { contextLabel: 'MT1', tuanThi: '2026-07-06' }, 'không biết lượt');
+  });
 }
