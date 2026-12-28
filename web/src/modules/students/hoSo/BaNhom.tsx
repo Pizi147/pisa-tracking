@@ -11,6 +11,9 @@ import { HopNeo } from '../../../ui/HopNeo.tsx';
 /** Chip SOS cỡ của thẻ đầu (khung: 28 px), to hơn chip trong bảng. */
 const CHIP_TO = 'hs-o-bam [&>span:first-child]:!h-7 [&>span:first-child]:!px-2.5 [&>span:first-child]:!text-sm [&>span:first-child]:!font-bold';
 
+/** Chữ trạng thái đứng sau số: thường chữ đầu ("5 chờ xác nhận"). */
+const chuThuong = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
 /** `onSos` null = chỉ đọc (BPXL). Lớp thường không có ô SOS. */
 export function NhomSosPa({ attempts, homNay, ratio, bang, onSos, onCase }: {
   attempts: readonly LuotTomTat[]; homNay: string; ratio: boolean; bang: Parameters<typeof tomPa>[0];
@@ -27,7 +30,7 @@ export function NhomSosPa({ attempts, homNay, ratio, bang, onSos, onCase }: {
         ? <button type="button" aria-haspopup="dialog" className={CHIP_TO} onClick={() => onSos(g!.attemptId)}>{chip}</button> : <span className={CHIP_TO}>{chip}</span>}</dd></div>
         : khong && <div><dt>SOS</dt><dd className="text-dim">{t('Không SOS')}</dd></div>}
       {pa.so > 0 && <div><dt>PA</dt><dd>
-        <button ref={nut} type="button" aria-haspopup="dialog" aria-expanded={mo} className="hs-o-bam" onClick={() => setMo(!mo)}><b>{pa.so}</b> {t('đang chạy')}<IconGap mo={mo} className="h-3 w-3 text-dim" /></button>
+        <button ref={nut} type="button" aria-haspopup="dialog" aria-expanded={mo} className="hs-o-bam" onClick={() => setMo(!mo)}><b>{pa.so}</b> {chuThuong(dich(pa.chu!))}<IconGap mo={mo} className="h-3 w-3 text-dim" /></button>
         {mo && <HopNeo neo={nut} nhan={t('Phương án')} rong={640} lop="p-1.5" ngayDuoi onNgoai={() => setMo(false)}>
           <ul className="hs-pa">{pa.dong.map((x) => (
             <li key={x.paId}><button type="button" onClick={() => { setMo(false); onCase(x.caseId, x.paId); }}>

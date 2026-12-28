@@ -19,6 +19,7 @@ export async function runPrDot61Tests(t: YThucTestKit) {
   const week: any = await import('../platform/week.ts');
   const attempts: any = await import('../fasttrack/attempts.ts');
   const skillSchedule: any = await import('../fasttrack/skillSchedule.ts');
+  const { myWork }: any = await import('../worklist/mywork.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho, chayTrongRequest, datNguoiLam }: any = await import('../platform/nguCanhRequest.ts');
   const { chayHenNgay, tx }: any = await import('../db.ts');
@@ -135,9 +136,40 @@ export async function runPrDot61Tests(t: YThucTestKit) {
     bang(viecTvv(), MOT, 'bỏ rồi lấy lại');
   }));
 
+  check('D61-2 · bước "Máy báo SOS" giữ ngày SOS chốt sau khi mở tuyến; hạn việc chính vẫn tính từ lúc mở', thu(() => {
+    cham();
+    chay('UPDATE sos_coordination_actions SET created_at = ? WHERE id = ?', `${addDays(TODAY, -3)}T03:00:00.000Z`, chonId());
+    const may = () => docTuyen(GVCN).buoc.find((b: any) => b.khoa === 'len_sos').ngay;
+    bang(may(), addDays(TODAY, -3), 'chưa mở'); mo(GVCN); bang(may(), addDays(TODAY, -3), 'mở rồi');
+    assert(one('SELECT MIN(created_at) AS c FROM sos_coordination_actions WHERE attempt_id = ? AND kind != ?', MT, 'chon_buoc_sos').c > `${addDays(TODAY, -1)}`, 'dựng: bước chạy từ hôm nay');
+  }));
+  // ---------------------------------------------------------------- ý 3, 4, 5 · đếm và gọi tên đúng việc, đúng PA
+  check('D61-3 · "Đã giao n việc": tên việc của từng Case khớp dòng Công việc của người giữ; Case có PA đang chạy, chờ kết quả cuối, xong thì không tính', thu(() => {
+    cham(); mo(GVCN);
+    const cungLoai = (ds: any[]) => ds.some((x) => x.cho && ds.some((y) => !y.cho && y.loai === x.loai));
+    const cases = docTuyen(HEAD).cha.cases as any[];
+    assert(cases.length === 5, `dựng: ${cases.length} Case`);
+    for (const c of cases.filter((x) => x.kyNang !== 'speaking')) {   // S chấm chéo: dòng Công việc là "Xác nhận Case", tuyến vẫn ghi "Chờ mô tả Case"
+      const ten = d.tenViecCase(c.trangThai, cungLoai(c.cacPa));
+      xoaNho();
+      const that = ((myWork(loadPrincipal(c.nguoiGiuId), {}) as any).items as any[]).filter((i) => i.caseId === c.id).map((i) => String(i.tieuDe).split(' · ')[0]);
+      assert(ten && that.includes(ten), `${c.kyNang} (${c.trangThai}): hàng ghi ${ten}, Công việc có ${JSON.stringify(that)}`);
+    }
+    bang([['cho_mo_ta', false], ['cho_pa', false], ['cho_xac_nhan', false], ['cho_chon', true], ['cho_chon', false], ['dang', false], ['cho_ket', false], ['xong', false]].map(([k, c]) => d.tenViecCase(k, c)),
+      ['Mô tả Case', 'Thêm PA', 'Xác nhận PA', 'Xác nhận PA', 'Chọn PA', null, null, null], 'tên theo trạng thái');
+    const w = web('modules/congViec/KhungViecChung.tsx');
+    assert(/tenViecCase\(c\.trangThai, cungLoaiPa\(c\.cacPa\)\)/.test(w) && !w.includes("t('Mô tả Case')"), 'web còn ghi cứng "Mô tả Case"');
+  }));
+  check('D61-4 · ô PA ở đầu hồ sơ HV: chỉ đếm PA đang chạy; toàn PA chờ thì ghi "n chờ xác nhận"; danh sách mở ra vẫn đủ', () => {
+    const pa = (id: number, o: object) => ({ id, status: 'planned', name: `PA ${id}`, performer: null, actionDue: null, actionOverdue: false, preset: true, ...o });
+    const cho = [1, 2, 3, 4, 5].map((n) => pa(n, { choXacNhan: true })), tom = (plans: any[]) => { const x = d.tomPa([{ short: 'R', cases: [{ id: 9, plans }] }]); return [x.so, x.chu, x.dong.length]; };
+    bang(tom(cho), [5, 'Chờ xác nhận', 5], 'năm PA chờ');
+    bang(tom([...cho, pa(6, { status: 'started' })]), [1, 'Đang chạy', 6], 'một chạy, năm chờ');
+    bang(tom([pa(1, { chuaChay: true })]), [1, 'Chưa bắt đầu', 1], 'chưa bắt đầu');
+    assert(!/t\('đang chạy'\)/.test(web('modules/students/hoSo/BaNhom.tsx')), 'web còn ghi cứng "đang chạy"');
+  });
   // ---------------------------------------------------------------- ý 8 · lần không nâng bậc qua Head: mọi chỗ ghi "Không nâng bậc VP", không ghi bậc HV đang giữ
   const viol: any = await import('../yThuc/violations.ts'), xu: any = await import('../yThuc/xuLy.ts'), tl: any = await import('../yThuc/traLai.ts'), bao: any = await import('../yThuc/baoPhTvv.ts'), board: any = await import('../yThuc/board.ts');
-  const { myWork }: any = await import('../worklist/mywork.ts');
   const { studentProfile }: any = await import('../students/profile.ts'), { suKienHocVien }: any = await import('../students/suKien.ts');
   const { trangThaiYThuc }: any = await import('../yThuc/trangThai.ts');
   const giao: any = await import('../worklist/giaoViec.ts');

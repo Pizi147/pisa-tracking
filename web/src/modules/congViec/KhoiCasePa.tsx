@@ -100,8 +100,9 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
 
 /** Khung + thanh gập "Case & phương án · n kỹ năng · tóm tắt trạng thái" — khối trên và Case của từng HV trong việc nhóm (N323) dùng chung. */
 export function KhungCasePa({ tt, nhanLuot = null, mo, onDoi, children }: { tt: Tt[]; nhanLuot?: string | null; mo: boolean; onDoi: () => void; children: ReactNode }) {
-  const dem = (k: Tt) => tt.filter((x) => x === k).length;
-  const tom = (['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'xac_nhan', 'cho_chon', 'dang', 'cho_ket', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
+  /* Đợt 61: đếm theo CHỮ — `cho_xac_nhan` và `xac_nhan` cùng là "Chờ xác nhận PA". */
+  const chu = (['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'xac_nhan', 'cho_chon', 'dang', 'cho_ket', 'xong'] as const).flatMap((k) => tt.filter((x) => x === k).map(() => TT[k].chu()));
+  const tom = [...new Set(chu)].map((c) => `${chu.filter((x) => x === c).length} ${c.charAt(0).toLowerCase()}${c.slice(1)}`).join(' · ');
   return (
     <div className="cpa-bo"><section className={`cpa ${mo ? '' : 'gap'}`} aria-label={t('Case và phương án')}>
       <button type="button" className="cpa-dau" aria-expanded={mo} onClick={onDoi}>
