@@ -3,6 +3,9 @@
  * cuối, không phải bấm Tiếp tục / Dừng hẳn. GV nghỉ, mất vai và 26 Case đang treo giữ luật cũ (N140, N219, N325).
  * Chạy đúng đường thật: `chuyenNgayCoHoanTac` + `raLenh` · `chotCaLop` · `luuPhanCong` · `hoanTacChuyenNgay` · `quetLenhDenHan`.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+
 export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; P: any }) {
   const { check, assert, conn, P } = t;
   if (!conn) return;
@@ -13,6 +16,7 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
   const d: any = await import('../../../shared/domain/index.ts');
   const own: any = await import('../cases/owner.ts');
   const hcl: any = await import('../cases/hanChuyenLop.ts');
+  const bg: any = await import('../classes/banGiao.ts');
   const cases: any = await import('../cases/cases.ts');
   const ss: any = await import('../cases/sosState.ts');
   const nhanSvc: any = await import('../cases/nhanCase.ts');
@@ -601,5 +605,130 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     const bo = (r: any) => { const { id: _, ...k } = r ?? {}; return JSON.stringify(k); };
     assert(bo(giu(x.cid)) === bo(cu) && giuDs(x.cid).length === 1 && chuongNhan(x.cid) === 1 && cs(x.cid).u === A, `khôi phục: ${JSON.stringify([giu(x.cid), cu, chuongNhan(x.cid)])}`);
     assert(giu(y.cid)?.loai === 'cho_chuyen' && giu(y.cid).nguoi_moi === giuY.nguoi_moi && giu(y.cid).ngay === giuY.ngay, `còn kỳ cuối: ${JSON.stringify([giu(y.cid), giuY])}`);
+  }));
+
+  /* ================= 43b-2 (PR 2) · ba lỗi 43b-1 để lại */
+  /** Case của `x` sinh từ một lượt Test ở lớp `lopId`. */
+  const tuLuot = (x: Hv, lopId: number) => {
+    const cy = get(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, x.sid).id;
+    const at = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, created_at) VALUES (?, ?, 1, 'mock', ?, ?, 'completed', ?)`)
+      .run(cy, x.sid, lopId, week.ensurePeriod('2026-10-12').id, NOW).lastInsertRowid);
+    conn.prepare('UPDATE sos_cases SET attempt_id = ? WHERE id = ?').run(at, x.cid); xoaNho();
+  };
+  check('43b-7a · Đổi GV ở lớp HV ĐANG học: Case có lượt Test ở lớp cũ sang GV mới (hộp, tin đúng số, Hoàn tác trả nguyên; lưu lẻ, lưu hai lớp, để trống ô như nhau); đổi GV ở lớp cũ không kéo Case của HV đã đi', thu(() => {
+    const X = lop(W(A)), Y = lop(W(A)), x = hv(X), y = hv(X);
+    tuLuot(x, X); tuLuot(y, X);
+    chuyen(x, Y, T1); oHan(x, A, 'A dạy cả hai lớp');
+    luiLuu(luu(Y, W(B)));   // sổ nghĩa vụ của lượt Test dựng tay ghi lần đầu ở đây, không tính vào phép so
+    const goc = chup(), t0 = tinCuoi();
+    assert(JSON.stringify(hop([[Y, W(B)]])) === JSON.stringify([{ ai: B, soCase: 1, soPa: 1 }]), `hộp: ${JSON.stringify(hop([[Y, W(B)]]))}`);
+    let lo = luu(Y, W(B));
+    oHan(x, B, 'đổi GV lớp đang học'); oHan(y, A, 'HV ở lại lớp cũ');
+    assert(JSON.stringify(tinLop(B, t0)) === JSON.stringify([`Bạn nhận ${ma(Y)} · W1 · 1 Case · 1 PA`]), `tin: ${JSON.stringify(tinLop(B, t0))}`);
+    luiLuu(lo); giongTruoc(goc, 'Hoàn tác', VIEC_DOI_GV);
+    lo = luu(X, W(C)); oHan(x, A, 'đổi GV lớp cũ: Case ở GV đang dạy HV'); oHan(y, C, 'HV còn học lớp cũ'); luiLuu(lo);
+    lo = luuNhieu([[X, W(C)], [Y, W(B)]]); oHan(x, B, 'lưu hai lớp'); oHan(y, C, 'lưu hai lớp'); luiLuu(lo);
+    luu(Y, []); choGv(x, 'để trống ô', 2);
+    luu(Y, W(B)); oHan(x, B, 'xếp người kế');
+  }));
+  check('43b-7b · Case đang treo từ trước có lượt Test ở lớp cũ: đổi GV lớp đang học không đụng tới; Case chưa có người vẫn theo lớp của lượt', thu(() => {
+    const X = lop(W(A)), Y = lop(W(B)), x = hv(X), z = hv(X);
+    tuLuot(x, X); tuLuot(z, X);
+    chuyen(x, Y, T1); treo(x.cid, A, T1);
+    const cu = JSON.stringify([giuDs(x.cid), cs(x.cid), paCua(x.pa)]);
+    luu(Y, W(C));
+    assert(JSON.stringify([giuDs(x.cid), cs(x.cid), paCua(x.pa)]) === cu, `Case treo bị đụng: ${cu} → ${JSON.stringify([giuDs(x.cid), cs(x.cid), paCua(x.pa)])}`);
+    chuyen(z, Y, T1); conn.prepare('UPDATE sos_cases SET owner_user_id = NULL WHERE id = ?').run(z.cid); xoaNho();
+    assert(own.caseThieuChuLop(X).includes(z.cid) && !own.caseThieuChuLop(Y).includes(z.cid), 'Case chưa có người: lớp của lượt, như cũ');
+  }));
+  check('43b-7c · Case ở nguyên GV, chuyển lùi xa: hạn tính lại mà đã qua thì lấy kỳ kế tiếp, không ai thành "Chưa làm"; kỳ đang nợ giữ hạn cũ', bonTuan(() => {
+    for (const [nay, tu, han, mong] of [['2027-02-24', '2027-01-20', '2027-02-25', '2027-03-18'], ['2027-02-18', '2027-01-20', '2027-02-25', '2027-02-18'], ['2027-04-20', '2027-01-20', '2027-04-22', '2027-05-13'],
+      ['2027-02-24', '2027-01-20', '2027-02-18', '2027-02-18']] as const) {
+      ngay(nay);
+      const X = lop(W(A)), Y = lop(W(A)), x = hv4(X, han);
+      hocVien.transferStudent(QL, x.sid, Y, tu, 'Phép kiểm 43b', { note: 'Phép kiểm 43b' }); xoaNho();
+      assert(cs(x.cid).u === A && paCua(x.pa).h === mong, `${nay}, chuyển từ ${tu}, hạn ${han}: ${JSON.stringify([cs(x.cid), paCua(x.pa)])} ≠ ${mong}`);
+      if (mong >= nay) assert(!chuaLam(x.sid, nay).length, `${nay}: ${JSON.stringify(chuaLam(x.sid, nay))}`);
+    }
+  }));
+
+  // ---------------------------------------------------------------- 43b-2 Việc 7: hiện Case đổi GV
+  check('43b-7d · "Khi chuyển, web sẽ" và Hướng dẫn GV không còn nói GV cũ làm nốt kỳ cuối; Case tự đóng giữ nguyên chữ', () => {
+    const nen = { nguonFt: true, dichFt: true, khoa: 'giu', routeNguon: 'LT1', routeDich: 'LT1', maNguon: null, mt0: null, target: null, veThuong: null, soCase: 2, dongCase: null, doiChiNhanh: false };
+    const k = (o: any) => d.dongKhiChuyen({ ...nen, ...o }).khiChuyen as string[];
+    assert(JSON.stringify(k({})) === JSON.stringify(['Giữ lộ trình FT LT1', 'MT chưa làm bài chuyển sang lớp mới']), JSON.stringify(k({})));
+    assert(k({ nguonFt: false, maNguon: 'FOU', dongCase: 'ft' }).includes('2 Case đang mở: tự đóng “Lên FT”'), 'Lên FT');
+    assert(k({ dichFt: false, dongCase: 'normal' }).includes('2 Case FT: GV cũ làm nốt kỳ cuối rồi tự đóng'), 'FT → thường');
+    const hd = fs.readFileSync(path.join(process.cwd(), 'shared/huongDan/gv.ts'), 'utf8');
+    assert(!/kỳ cuối của Case|xong kỳ cuối/.test(hd), `Hướng dẫn GV: ${/.*(?:kỳ cuối của Case|xong kỳ cuối).*/.exec(hd)?.[0]?.trim()}`);
+  });
+  check('43b-7e · Xem trước chuyển lớp kể từng Case đổi GV: người cũ, người mới; lớp chưa có ai thì trống người mới; Case ở nguyên GV hoặc tự đóng không kể; đúng như lúc chuyển', thu(() => {
+    const X = lop(W(A)), Y = lop(W(B)), Z = lop(), x = hv(X);
+    const nghe = themCase(x.sid, null, 'listening', A);
+    const xem = (den: number) => { xoaNho(); return llt.xemChuyenLop(QL, x.sid, den).caseDoiGv as any[]; };
+    const w = (moi: number | null) => ({ mon: 'writing1', cu: ten(A), moi: moi && ten(moi) });
+    assert(JSON.stringify(xem(Z)) === JSON.stringify([w(null), { mon: 'listening', cu: ten(A), moi: null }]), `lớp chưa có ai: ${JSON.stringify(xem(Z))}`);
+    assert(JSON.stringify(xem(Y)) === JSON.stringify([w(B), { mon: 'listening', cu: ten(A), moi: null }]), `đổi GV: ${JSON.stringify(xem(Y))}`);
+    assert(!xem(lop([['W', A], [null, A]])).length, 'cùng GV: không kể');
+    const thuong = lop([['W', B]], 'FOU');
+    assert(!xem(thuong).length, `về lớp thường, Case FT tự đóng: ${JSON.stringify(xem(thuong))}`);
+    conn.prepare('UPDATE sos_cases SET tam = 1 WHERE id = ?').run(nghe.cid);   // PTA rà #3640 ④: Case tạm chưa là việc (N271)
+    assert(JSON.stringify(xem(Z)) === JSON.stringify([w(null)]) && llt.xemChuyenLop(QL, x.sid, Z).caseMo.length === 2, `Case tạm không kể, caseMo như cũ: ${JSON.stringify(xem(Z))}`);
+    conn.prepare('UPDATE sos_cases SET tam = 0 WHERE id = ?').run(nghe.cid);
+    chuyen(x, Y, T1);
+    assert(cs(x.cid).u === B && cs(nghe.cid).u === A, `chuyển thật: ${JSON.stringify([cs(x.cid), cs(nghe.cid)])}`);
+  }));
+
+  check('43b-7f · Xem trước chuyển lớp nói đúng người giữ Case sau khi chuyển thật: chủ còn dạy môn đó ở lớp mới (kể cả ô Writing chung) thì ở nguyên; chỉ có GVCN; chưa có ai', thu(() => {
+    const ca: [string, O[], number | null][] = [   // null = ở nguyên B
+      ['A ở Writing Task 1, B ở Writing chung', [['W', A], ['writing', B]], null],
+      ['A và B cùng Writing Task 1', [['W', A], ['W', B]], null],
+      ['B là GVCN, A dạy Writing Task 1', [['W', A], [null, B]], A],
+      ['lớp chỉ có GVCN', [[null, C]], C],
+      ['lớp chưa có ai', [], null],
+    ];
+    for (const [nhan, o, moi] of ca) {
+      const x = hv(lop(W(B))), Y = lop(o);
+      conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(B, x.cid);
+      xoaNho();
+      const xem = llt.xemChuyenLop(QL, x.sid, Y).caseDoiGv as any[], cho = moi ? [{ mon: 'writing1', cu: ten(B), moi: ten(moi) }] : o.length ? [] : [{ mon: 'writing1', cu: ten(B), moi: null }];
+      assert(JSON.stringify(xem) === JSON.stringify(cho), `${nhan}, xem trước: ${JSON.stringify(xem)}`);
+      chuyen(x, Y, T1);
+      assert(cs(x.cid).u === (moi ?? B), `${nhan}, chuyển thật: ${cs(x.cid).u}`);
+    }
+  }));
+
+  // ---------------------------------------------------------------- 43b-2 Việc 8: panel Bàn giao 720
+  check('43b-8 · Panel Bàn giao: một khung 720, mỗi HV một hàng mở được, chữ còn thiếu không tô vàng', () => {
+    const doc = (f: string) => fs.readFileSync(path.join(process.cwd(), 'web/src/modules/classes', f), 'utf8');
+    for (const f of ['BanGiaoGvPanel.tsx', 'BanGiaoPanel.tsx']) {
+      const s = doc(f);
+      assert(!/ rong=/.test(s), `${f}: còn đặt bề rộng riêng`);
+      assert(/<HangHvBanGiao/.test(s) && !/CotDsHv|DsEmBanGiao/.test(s), `${f}: còn cột danh sách HV bên trái`);
+      assert(!/text-soon/.test(s), `${f}: còn chữ vàng ngoài "Cần làm lại"`);
+    }
+    assert(!/lg:grid-cols-2/.test(doc('BanGiaoGvPanel.tsx')), 'hai ô môn còn nằm cạnh nhau');
+  });
+  // ---------------------------------------------------------------- 43b-2 Việc 9: ô áp chung ở hàng Chọn tất cả
+  check('43b-9 · Chốt lộ trình: ô áp chung lấy Bước tiếp chung của các HV đã tích; khác nhau hoặc chưa tích ai thì rỗng (Lớp mới, Tuần khoá)', () => {
+    const k = (...x: (string | null)[]) => d.huongChung(x);
+    assert(k('len_lop', 'len_lop') === 'len_lop' && k('len_lop', 'dung') === '' && k() === '' && k('', '') === '' && k(null, 'len_lop') === '' && k(null) === '', 'huongChung');
+    /* PTA rà #3640: ✕ ở ô Lớp mới chung bỏ lớp; đổi Bước tiếp không làm HV đã đúng hướng mất lớp; chỉ ghi ô vừa đổi, lớp phải hợp hướng của HV. */
+    const x = { huong: 'len_lop', lop: 5 }, ap = (o: object, hop = true) => JSON.stringify(d.suaApChung(o, x, () => hop));
+    assert(ap({ lop: null }) === '{"lop":null}' && ap({ lop: 9 }) === '{"lop":9}' && ap({ lop: 9 }, false) === '{}', 'ô Lớp mới chung');
+    assert(ap({ huong: 'len_lop' }) === '{"huong":"len_lop"}' && ap({ huong: 'hoc_lai' }) === '{"huong":"hoc_lai","lop":null}' && ap({ huong: '' }) === '{}', 'ô Bước tiếp chung');
+    assert(ap({ tuan: '2026-09-21' }) === '{"tuan":"2026-09-21"}' && ap({ tuan: '' }) === '{}' && ap({ kv: 1 }) === '{}', 'ô Tuần chung');
+    const s = fs.readFileSync(path.join(process.cwd(), 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8');
+    assert(/apNgay\(\{ huong: k \}\)/.test(s) && /suaApChung\(p0, r\.x/.test(s) && /value=\{lopChung\} maCu=\{lopCua\.get\(lopChung \?\? 0\)\?\.code\}/.test(s), 'ô chung: chưa dùng suaApChung, hoặc lớp chi nhánh khác hiện "—"');
+    assert(/const huongAp = huongChung\(/.test(s) && !/ap\.huong \|\|/.test(s), 'ô áp chung còn lấy bước của HV đầu');
+    assert(/className=\{`ck-ct/.test(s), 'chưa có hàng Chọn tất cả trong bảng');
+  });
+
+  check('43b-8b · Phiếu bàn giao còn mở mà HV đã sang lớp: nói Case nào đã sang ai, từ ngày nào; Case ở nguyên người cũ thì không nói', thu(() => {
+    const X = lop([...W(A), [null, A]]), Y = lop(W(B)), x = hv(X), nghe = themCase(x.sid, null, 'listening', A);
+    const phieu = () => { xoaNho(); return bg.phieuBanGiao(QL, { lopNguonId: X }).ds.find((e: any) => e.studentId === x.sid)?.tuDien.caseMo as any[]; };
+    chuyen(x, Y, T1);
+    const c = phieu();
+    assert(JSON.stringify(c.find((o) => o.id === x.cid)?.sang) === JSON.stringify({ ten: ten(B), tu: T1 }) && !c.find((o) => o.id === nghe.cid).sang, JSON.stringify(c));
   }));
 }

@@ -18,7 +18,7 @@ import { dich as dichChu, t } from '@shared/i18n/index.ts';
 import {
   CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, hanTruocTuanVao, kyHieuLop, laChuyenNgay,
   mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanHopLe, tuanLich, tuanXemTruoc, khiChuyenTheoTuan, tuanVaoLopMacDinh, chiaTheoHan, gopViecSeGiao, nguoiNhan, xepViecSeGiao, type LoiTruong, type LuatTruong, type ViecSeGiao, type MucTieuLenh, bacDu } from '@shared/domain/index.ts';
-import { hanDuyetNgay, quyCheChuyenLop, TEN_VIEC_NHAN_TIN } from '@shared/domain/index.ts';
+import { hanDuyetNgay, quyCheChuyenLop, TEN_VIEC_NHAN_TIN, tenMon } from '@shared/domain/index.ts';
 
 type LopDich = {
   id: number; code: string; chiNhanhId: number; branchCode: string | null; ma: string | null; ft: boolean; route: string | null;
@@ -26,6 +26,7 @@ type LopDich = {
 };
 type LopDichData = { lop: LopDich[]; nguon: { ft: boolean; tuCuoiKhoa: boolean; coTheChon?: boolean; ma?: string | null; /** N36: chỉ khi hỏi `bac=1` (form Đề xuất). */ bacYThuc?: number } };
 type LenhCho = { id: number; huong: string; lopDichId: number | null; tuan: string; mucTieu: MucTieuLenh | null; lyDo: string | null; loi: string | null; hanGvcn?: string | null; resetBac?: boolean; /** N286: Head chốt — chỉ xem, câu chỉ đường. */ khoa?: string | null };
+type CaseDoiGv = { mon: string | null; cu: string; moi: string | null };
 export type XemChuyenLopData = {
   hienTai: { lop: { id: number; code: string }; ma: string | null; ft: boolean; chiNhanhId: number; route: string | null; tuanHoc: { tuan: number | null; tong: number | null; dangDung: boolean } | null };
   lenh: LenhCho | null; /** N291 B3: đề xuất của GVCN đang chờ duyệt → điền sẵn. */ deXuat?: { lopDichId: number | null; tuan: string | null; lyDo: string | null; nguoi: string | null } | null; tuanChon: string[]; today: string; tuanFinal?: string | null; boiCanh?: string | null;
@@ -39,6 +40,8 @@ export type XemChuyenLopData = {
   /** Rà #1879: lớp đang chọn KHÁC gợi ý Cuối khoá → Lý do bắt buộc (máy chủ tính như lúc ra lệnh); còn lại Lý do tuỳ chọn (N56 ②). */
   canLyDo?: boolean;
   /** LPB-2b: người nhận ba việc tự giao khi lưu lệnh (máy chủ, cùng GET). */
+  /** 43b: Case sang người khác khi chuyển; `moi` null = lớp mới chưa có GV, người cũ giữ. */
+  caseDoiGv?: CaseDoiGv[];
   seGiao?: { banGiao: string | null; /** PR-18 (K4-05): false = lớp nguồn chưa có GVCN, Head nhận việc. */ banGiaoGvcn?: boolean; /** PR-08 B3-11: lệnh có sẵn, Bàn giao đã xác nhận. */ banGiaoXong?: boolean; banGiaoMon: string[]; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; /** N430: hạn việc của BPXL (máy chủ tính, không theo tuần chọn). */ hanNhanTin: string | null; han: string; /** N367: tuần → việc thật sẽ sinh nếu lưu. */ viecGiao?: Record<string, ViecSeGiao[]> } | null;
 };
 
@@ -112,6 +115,25 @@ function SeGiao({ ds, thuc, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSe
       </dl>
       {ngayNay && <p className="mb-0 mt-2 text-[13px] text-dim">{t('Chuyển hôm nay: không sinh việc Trao đổi với PH, Chuyển lớp (BPXL).')}</p>}
     </section>
+  );
+}
+
+/** 43b (khung v75 màn 11 "Case đổi GV"): nhiều HV thì gộp Case cùng kỹ năng, cùng hai người. */
+function KhoiCaseDoi({ ds, nhieu = false }: { ds: CaseDoiGv[]; nhieu?: boolean }) {
+  const gop = new Map<string, CaseDoiGv & { so: number }>();
+  for (const c of ds) { const k = JSON.stringify([c.mon, c.cu, c.moi]), x = gop.get(k); if (x) x.so++; else gop.set(k, { ...c, so: 1 }); }
+  if (!gop.size) return null;
+  return (
+    <Khoi tieuDe={t('Case đổi GV')}>
+      <ul className="cl-case">
+        <li className="cl-cot"><span>{t('Kỹ năng')}</span><span>{t('GV cũ, GV mới')}</span></li>
+        {[...gop].map(([k, c]) => (
+          <li key={k}><span><b>{tenMon(null, c.mon ?? '')}</b>{(nhieu || c.so > 1) && <span className="text-dim"> · {c.so} Case</span>}</span>
+            <span>{c.moi ? <>{c.cu} <span aria-hidden className="text-dim">→</span> {c.moi}</> : t('{ten} giữ', { ten: c.cu })}</span>
+            <span>{!c.moi && <b className="font-semibold text-soon">{t('Chờ phân công GV')}</b>}</span></li>
+        ))}
+      </ul>
+    </Khoi>
   );
 }
 
@@ -477,6 +499,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
 
           {/* LPB-2b (mockup v28 L1a / L1b): ai nhận ba việc tự giao — lưu ý hậu quả của lệnh, không phải chú thích tĩnh. */}
           {!dx && xemLop?.seGiao && <SeGiao thuc={!!duyet} ds={[{ g: xemLop.seGiao, hanBanGiao: hanGvcn, viec: xemLop.seGiao.viecGiao?.[tuan] }]} ngayNay={ngayNay} hanVao={tuan && homNayMay ? hanTruocTuanVao(tuan, homNayMay) : null} tao={taoBanGiao} onTao={(v) => { setTaoBanGiao(v); setChamBg(true); }} disabled={busy} />}
+          {xemLop && <KhoiCaseDoi ds={xemLop.caseDoiGv ?? []} />}
           {dx ? (
             <p className="mb-0 mt-3 text-xs text-slate-400">{t('Gửi Head duyệt · trả lời trong {n} ngày', { n: hanDuyetNgay() })}{toClassId ? '' : ` · ${t('chưa chọn lớp thì web không tự duyệt')}`}</p>
           ) : toClassId && (
@@ -501,7 +524,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
 type LenhNhieu = { lop: string | null; tuan: string; banGiao: boolean };
 type EmRoster = { id: number; fullName: string; dob?: string | null; lenhChuyen?: LenhNhieu; mocChuyen?: string };
 type EmXetLai = { studentId: number; ten: string; dob?: string | null; /** N291 C1: quyết định đang chờ. */ lenh?: LenhNhieu; moc?: string; huong: 'len_lop' | 'fast_track' | 'hoc_lai' | null; tyLe: number | null; lopHienTai: { id: number; code: string } };
-type XemEm = { nap: true } | { loi: string } | { nguonFt: boolean; dichFt: boolean; khiChuyen: string[]; canhBao: boolean; hoiTarget: boolean; coKck: boolean; canLyDo: boolean; seGiao: { g: MotSeGiao['g']; /** Hạn bàn giao theo tuần đang chọn. */ hanBg: (tuan: string) => string } | null };
+type XemEm = { nap: true } | { loi: string } | { nguonFt: boolean; dichFt: boolean; khiChuyen: string[]; canhBao: boolean; hoiTarget: boolean; coKck: boolean; canLyDo: boolean; caseDoiGv: CaseDoiGv[]; seGiao: { g: MotSeGiao['g']; /** Hạn bàn giao theo tuần đang chọn. */ hanBg: (tuan: string) => string } | null };
 const DA_CHOT: Record<NonNullable<EmXetLai['huong']>, string> = { len_lop: t('Lên lớp'), fast_track: t('Lên FT'), hoc_lai: t('Học lại') };
 /** 1440: ☑ · Học viên · Final Test · Đang ở · Lớp chuyển đến (mockup phần 2 ④). */
 const LUOI_NHIEU = 'grid grid-cols-[28px_minmax(11rem,1.2fr)_5.5rem_8rem_minmax(16rem,1.6fr)] items-start gap-x-3';
@@ -593,7 +616,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
     if (id === null) return;
     setXem((m) => ({ ...m, [sid]: { nap: true } }));
     await api.get<XemChuyenLopData>(`/students/${sid}/chuyen-lop?toClassId=${id}${kem}`)
-      .then((r) => { if (dung()) setXem((m) => ({ ...m, [sid]: { nguonFt: r.hienTai.ft, dichFt, khiChuyen: r.khiChuyen, canhBao: r.canhBao, hoiTarget: canHoiTarget(r.hienTai.ft, dichFt, r.targetSan), coKck: r.datKck, canLyDo: !!r.canLyDo,
+      .then((r) => { if (dung()) setXem((m) => ({ ...m, [sid]: { nguonFt: r.hienTai.ft, dichFt, khiChuyen: r.khiChuyen, canhBao: r.canhBao, hoiTarget: canHoiTarget(r.hienTai.ft, dichFt, r.targetSan), coKck: r.datKck, canLyDo: !!r.canLyDo, caseDoiGv: r.caseDoiGv ?? [],
         seGiao: r.seGiao ? { g: r.seGiao, hanBg: (tv) => (r.lenh?.tuan === tv ? r.lenh.hanGvcn : null)
           ?? hanBanGiaoLenh({ nguonFt: r.hienTai.ft, boiCanh: r.boiCanh ?? 'giua-khoa', tuanFinal: r.tuanFinal ?? null, ngay: r.today, tuanVao: tv || null }).gvcn } : null } })); })
       .catch((e: any) => { if (dung()) { setXem((m) => ({ ...m, [sid]: { loi: loiMayChu(e) } })); setLoiEm((m) => ({ ...m, [sid]: loiMayChu(e) })); } });
@@ -763,6 +786,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
         </Khoi>
       )}
       {seGiao.length > 0 && <SeGiao ds={seGiao} ngayNay={!!homNay && laChuyenNgay(tuan, homNay)} hanVao={tuan && homNay ? hanTruocTuanVao(tuan, homNay) : null} tao={taoBanGiao} onTao={(v) => { setTaoBanGiao(v); setChamBg(true); }} disabled={busy} />}
+      <KhoiCaseDoi nhieu ds={canGui.flatMap((r) => { const x = xem[r.e.studentId]; return x && 'caseDoiGv' in x ? x.caseDoiGv : []; })} />
       {moLop !== null && lopNguon && (
         <ClassCreatePanel moHoSo={false} khoa={`${t('Chuyển lớp')} · ${lopNguon.code}`} macDinh={{ branchId: lopNguon.branchId, chuongTrinh: 'FT', loTrinh: 'LT1', previousClassId: classId }}
           onClose={() => setMoLop(null)} onDone={(l) => { setLopMoi((n) => n + 1); rieng.current.add(moLop); void chonLop(moLop, l.id, true); setMoLop(null); }} />

@@ -45,7 +45,7 @@ export const PC_CU_LENH_SQL = (ta: string) => `${ta}.status = 'ended' AND (${ta}
   AND EXISTS (SELECT 1 FROM lenh_chuyen_lop lx WHERE lx.lop_nguon_id = ${ta}.class_id AND lx.trang_thai != 'huy' AND ${CO_PHIEU_SQL('lx')}
     AND lx.ngay_ra_lenh >= substr(${ta}.effective_from, 1, 10) AND lx.ngay_ra_lenh < substr(${ta}.effective_to, 1, 10))`;
 /** Một dòng phân công theo ngày — `core` = dòng GVCN (`skill` null). */
-type DongGiu = { skill: string | null; tu: string; den: string | null; core?: boolean };
+export type DongGiu = { skill: string | null; tu: string; den: string | null; core?: boolean };
 /**
  * N80: mốc bật — phiếu GVCN xác nhận TỪ ngày này giữ việc GVBM tới khi ghi; phiếu xác nhận trước đó như cũ (rời việc) — deploy không bật lại việc quá hạn
  * của các lệnh đã xác nhận từ tháng 10 (bản chép 26/11: 15 → 38 việc GVBM nếu không có mốc). Như `MOC_BC_THANG_LIEN_TUC` (#2350).
@@ -69,6 +69,13 @@ const giuXacNhanCu = (tuDien: string | null | undefined): { xacNhanCu?: string }
 };
 /** Dòng `r` giữ môn ở ngày `ngay` (dòng kết thúc đúng ngày đó là của người sau). */
 const giuNgay = (r: DongGiu, ngay: string) => r.tu <= ngay && (!r.den || r.den > ngay);
+/** N83 (PTA 30/11): người giữ MÔN (`m = 'gvcn'`: GVCN) ngày ra lệnh `ngay`; không ai giữ hôm đó (GV đã nghỉ…) → người đang giữ. `ds` = phân công đang chạy + đã hết (`PC_CU_LENH_SQL`) của lớp nguồn. */
+export function giuMonLuc(ds: readonly (DongGiu & { userId: number })[], ct: string | null, m: string, ngay: string): Set<number> {
+  const kn = kyNangPhuTrach(ct, m);
+  const rs = ds.filter((r) => (m === 'gvcn' ? r.core : !r.core && kn.includes(r.skill!)));
+  const luc = rs.filter((r) => giuNgay(r, ngay));
+  return new Set((luc.length ? luc : rs.filter((r) => !r.den)).map((r) => r.userId));
+}
 /** Dòng phân công ĐÃ KẾT THÚC của MỘT người ở lớp nguồn (`PC_CU_LENH_SQL`) — một câu nhỏ, nhớ theo request; chỉ đường quyền của người không là GVCN hiện tại. */
 function pcCuLenh(userId: number, classId: number): DongGiu[] {
   return nho(`pc-cu-lenh:${userId}:${classId}`, () => (db().prepare(
@@ -221,12 +228,13 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
   const sids = [...new Set(ds.map((l) => l.student_id))];
   const ketQua = ketQuaTheoLo(nguon, sids, giuStanding, giuDiem);
   const yt = trangThaiYThuc(sids);
-  const cases: { id: number; student_id: number; title: string | null; category: string | null; owner: string | null; nhan: string | null }[] = [];
+  const cases: { id: number; student_id: number; title: string | null; category: string | null; owner_user_id: number | null; owner: string | null; nhan: string | null; sang_tu: string | null }[] = [];
   theoLo(sids, (lo, ph) => {
     /* PR-08 (B3-05): N140 — Case đang giữ / chờ nhận đã có người nhận (`viec_han_lan.nguoi_moi`, vd GV mới của ô đổi) → gợi ý người đó, không phải chủ hiện tại. */
     cases.push(...conn.prepare(
-      `SELECT sc.id, sc.student_id, sc.title, sc.category, u.full_name AS owner,
-          (SELECT un.full_name FROM viec_han_lan h JOIN users un ON un.id = h.nguoi_moi WHERE h.viec_id = sc.id AND h.loai IN ${LOAI_CHO_SQL} LIMIT 1) AS nhan
+      `SELECT sc.id, sc.student_id, sc.title, sc.category, sc.owner_user_id, u.full_name AS owner,
+          (SELECT un.full_name FROM viec_han_lan h JOIN users un ON un.id = h.nguoi_moi WHERE h.viec_id = sc.id AND h.loai IN ${LOAI_CHO_SQL} LIMIT 1) AS nhan,
+          (SELECT h.ngay FROM viec_han_lan h WHERE h.loai = 'chuyen_lop:moc' AND h.viec_id = sc.id AND h.nguoi_cu != sc.owner_user_id ORDER BY h.id DESC LIMIT 1) AS sang_tu
         FROM sos_cases sc LEFT JOIN users u ON u.id = sc.owner_user_id
         WHERE sc.status != 'done' AND sc.student_id IN (${ph}) ORDER BY sc.id`,
     ).all(...lo) as any[]);
@@ -252,7 +260,7 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
   /* Người nhận gợi ý: MỘT lần mỗi lớp chuyển đến (không mỗi em). */
   const goiYTheoDich = new Map<number, Map<number, { id: number; ten: string } | null>>();
   for (const dich of new Set(ds.map((l) => l.lop_dich_id).filter((x): x is number => !!x))) {
-    goiYTheoDich.set(dich, nguoiNhanGoiY(cases.map((c) => ({ id: c.id, category: c.category })), dich));
+    goiYTheoDich.set(dich, nguoiNhanGoiY(cases, dich));
   }
   for (const l of ds) {
     const em = yt.get(l.student_id);
@@ -264,6 +272,7 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
       ketQua: ketQua.get(l.student_id) ?? 'Chưa có kết quả',
       caseMo: cases.filter((c) => c.student_id === l.student_id).map((c) => ({
         id: c.id, ten: c.title ?? 'Case', nguoiNhan: (goiY ? goiY.get(c.id)?.ten : c.nhan) ?? c.owner ?? null,   // 32f: lớp đích chưa có GV → người đang giữ, không phải người nhận của lần trước
+        ...(c.sang_tu && c.owner ? { sang: { ten: c.owner, tu: c.sang_tu } } : {}),
       })),
       yThuc: `${bacTen} · ${cho > 0 ? `${cho} vi phạm chờ xử lý` : 'không có vi phạm chờ xử lý'}`,
       viecConDo: [...(n > 0 ? [`${n} bài chưa làm`] : []), ...(paDo.get(l.student_id) ?? [])].join(' · ') || 'Không có',
@@ -894,13 +903,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
   }
   /* N80: cả lệnh ĐÃ xác nhận (việc GVBM còn tới khi ghi) — môn cùng GV ở lớp mới vẫn không là việc. */
   const cung = cungGvTuPhanCong(lenh, pcLop);
-  /* N83 (PTA 30/11): người giữ MÔN (`m = 'gvcn'`: GVCN) ngày ra lệnh (`dongLop` từ `dg_json`); không ai giữ hôm đó (GV đã nghỉ…) → người đang giữ. */
-  const giuMon = (l: any, ct: string | null, m: string): Set<number> => {
-    const kn = kyNangPhuTrach(ct, m);
-    const rs = (dongLop.get(l.lop_nguon_id) ?? []).filter((r) => (m === 'gvcn' ? r.core : !r.core && kn.includes(r.skill!)));
-    const luc = rs.filter((r) => giuNgay(r, String(l.ngay_ra_lenh ?? '').slice(0, 10)));
-    return new Set((luc.length ? luc : rs.filter((r) => !r.den)).map((r) => r.userId));
-  };
+  const giuMon = (l: any, ct: string | null, m: string): Set<number> => giuMonLuc(dongLop.get(l.lop_nguon_id) ?? [], ct, m, String(l.ngay_ra_lenh ?? '').slice(0, 10));
   /* BAN-GIAO-DOT (chủ SP 26/11): mỗi lớp nguồn chỉ các đợt còn em chờ (cùng hàm với panel) — "a/n đã xác nhận" của việc = của panel. */
   const theoLop = new Map<number, any[]>();
   for (const l of lenh) (theoLop.get(l.lop_nguon_id) ?? theoLop.set(l.lop_nguon_id, []).get(l.lop_nguon_id)!).push(l);

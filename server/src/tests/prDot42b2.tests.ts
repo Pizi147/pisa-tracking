@@ -129,6 +129,27 @@ export async function runPrDot42b2Tests(t: any) {
     xoaNho(); const p = { ...loadPrincipal(nguoi()), boTro: [{ classId: c.cu, studentId: s2 }] };
     bang(dai.daiLop(p, c.cu, { pr: PR, ft: true, ct: 'FT' }).sapChuyen.map((x: any) => [x.studentId, x.mo]).sort(), [[s1, false], [s2, true]].sort(), 'người dạy bổ trợ');
   }));
+  /* 43b-2 (N83): việc Bàn giao ở người giữ môn / GVCN ngày ra quyết định của TỪNG HV; đổi GV sau đó thì dải gọi đúng tên người đó, không gọi GV mới. */
+  check('42b2-2e · đổi GV bộ môn, GVCN sau quyết định chuyển lớp: dải gọi tên người giữ ngày ra quyết định của từng HV, trùng người có việc Bàn giao', thu(() => {
+    const c = canh(), s1 = em(c.cu), s2 = em(c.cu), [r2, cn2] = [nguoi(), nguoi()], QUA = addDays(TODAY, -3), KIA = addDays(TODAY, -6);
+    const [l1, l2] = chuyen(c.cu, c.moi, [s1, s2]);
+    conn.prepare('UPDATE lenh_chuyen_lop SET ngay_ra_lenh = ? WHERE id = ?').run(KIA, l1);
+    conn.prepare('UPDATE lenh_chuyen_lop SET ngay_ra_lenh = ? WHERE id = ?').run(TODAY, l2);
+    for (const [u, moi, sk] of [[c.gr, r2, 'reading'], [c.cn, cn2, null]] as const) {
+      conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND user_id = ? AND ${sk ? `skill = '${sk}'` : 'is_core = 1'}`).run(QUA, c.cu, u);
+      them(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?,?,'active',?)`, moi, c.cu, sk, sk ? 0 : 1, QUA, NOW);
+    }
+    xoaNho();
+    const ten = (u: number) => get('SELECT full_name n FROM users WHERE id = ?', u).n as string;
+    const goi = (u: number, sid: number, l = c.cu) => { const x = daiCua(u, l).sapChuyen.find((y: any) => y.studentId === sid); return ['reading', null].map((m) => x.cho.filter((y: any) => y.mon === m).map((y: any) => [y.ten, y.toi])); };
+    bang(goi(c.gr, s1), [[[ten(c.gr), true]], [[ten(c.cn), false]]], 'HV có quyết định lúc GV cũ còn dạy');
+    bang(goi(r2, s2), [[[ten(r2), true]], [[ten(cn2), false]]], 'HV có quyết định sau khi đổi GV');
+    bang([goi(r2, s1)[0], goi(c.cnMoi, s1, c.moi)[0]], [[[ten(c.gr), false]], [[ten(c.gr), false]]], 'GV mới, lớp mới thấy đúng tên');
+    for (const [u, n1, n2] of [[c.gr, 1, 0], [r2, 0, 1]] as const) {
+      const v = bg.viecBanGiao(u).filter((x: any) => x.lopId === c.cu && x.mon === 'reading').flatMap((x: any) => x.emIds);
+      bang([v.filter((i: number) => i === s1).length, v.filter((i: number) => i === s2).length], [n1, n2], 'việc Bàn giao cùng người với dải');
+    }
+  }));
   check('42b2-3 · số câu của daiLop: 1 hay 10 HV như nhau, một câu UNION (cộng một câu quyền tạm của GV lớp đến); bảng tham chiếu nhớ theo tiến trình không tính', thu(() => {
     const demCau = (fn: () => void) => { let n = 0; const goc = conn.prepare.bind(conn); (conn as any).prepare = (s: string) => { if (!/^\s*SELECT (value FROM demo_config|\* FROM classes$|p\.\*)/.test(s)) n += 1; return goc(s); }; try { fn(); } finally { (conn as any).prepare = goc; } return n; };
     const c = canh(), so = (u: number, l: number) => { const p = loadPrincipal(u); xoaNho(); return demCau(() => chayTrongRequest('GET', () => dai.daiLop(p, l, { pr: PR, ft: true, ct: 'FT' }))); };

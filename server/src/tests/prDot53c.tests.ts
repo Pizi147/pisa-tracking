@@ -228,11 +228,11 @@ export async function runPrDot53cTests(t: any) {
   const { giaTriDoc } = await import('../platform/nhatKyQuanTri.ts');
   await napTuDienEn();
   check('53c-7 · bản Anh: mọi dòng "Khi chuyển, web sẽ" (một HV, nhiều HV) và giá trị máy viết ở Nhật ký quản trị không còn chữ Việt', () => {
-    const nen = { nguonFt: false, dichFt: false, khoa: 'giu', routeNguon: null, routeDich: null, maNguon: 'ELE', mt0: null, target: null, veThuong: null, soCase: 0, dongCase: null, goiYNhan: null, doiChiNhanh: true };
+    const nen = { nguonFt: false, dichFt: false, khoa: 'giu', routeNguon: null, routeDich: null, maNguon: 'ELE', mt0: null, target: null, veThuong: null, soCase: 0, dongCase: null, doiChiNhanh: true };
     const ds = [{ dichFt: true, routeDich: 'LT2', mt0: { tuXep: 'W2 OCT' }, target: { giaTri: 6.5, nguon: 'gvcn' }, soCase: 2, dongCase: 'ft' }, { dichFt: true, maNguon: null, mt0: { tuXep: null, dangO: 'W3 OCT' }, target: { giaTri: '6.5 KCK', nguon: 'quyet-dinh' } },
       { dichFt: true, mt0: { tuXep: null }, target: { giaTri: 'KCK', nguon: 'khoa' } }, { dichFt: true, target: { giaTri: 6, nguon: 'khoa' } },
       { nguonFt: true, routeNguon: 'LT1', veThuong: { mt0: { coDiem: true }, mockHuy: ['MT1', 'MT2'], giuDiem: ['MT1 L', 'MT1 R'] }, soCase: 1, dongCase: 'normal' }, { nguonFt: true, routeNguon: 'LT1', veThuong: { mt0: { coDiem: false }, mockHuy: ['MT1'], giuDiem: [] } },
-      { nguonFt: true, dichFt: true, routeNguon: 'LT2' }, { soCase: 3, goiYNhan: 'Lan' }, { soCase: 1 }, { maNguon: null }, { khoa: 'dong-mo' }].map((x: any) => ({ ...nen, ...(x.nguonFt === x.dichFt || (!x.nguonFt && !x.dichFt) ? {} : { khoa: 'dong-mo' }), ...x }));
+      { nguonFt: true, dichFt: true, routeNguon: 'LT2' }, { maNguon: null }, { khoa: 'dong-mo' }].map((x: any) => ({ ...nen, ...(x.nguonFt === x.dichFt || (!x.nguonFt && !x.dichFt) ? {} : { khoa: 'dong-mo' }), ...x }));
     const viet = (s: string) => /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i.test(s), sai: string[] = [];
     for (const x of ds) {
       const dong = d.dongKhiChuyen(x).khiChuyen.map((c: string) => dichMau('en', c));

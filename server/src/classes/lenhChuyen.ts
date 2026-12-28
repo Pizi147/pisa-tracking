@@ -1127,10 +1127,10 @@ function thiHanhGiuaKhoa(p: Principal, g: any, con: any[]): { id: number; loi: s
     for (const f of r.failed) loi.push({ id: byStudent.get(f.studentId)!.id, loi: f.message });
   }
   if (roi.length) {
-    const caseMo = new Map<number, { id: number; category: string | null }[]>();
+    const caseMo = new Map<number, { id: number; category: string | null; owner_user_id: number | null }[]>();
     theoLo(roi.map((l) => l.student_id as number), (lo, ph) => {
-      for (const c of conn.prepare(`SELECT id, student_id, category FROM sos_cases WHERE status != 'done' AND student_id IN (${ph})`).all(...lo) as any[]) {
-        caseMo.set(c.student_id, [...(caseMo.get(c.student_id) ?? []), { id: c.id, category: c.category }]);
+      for (const c of conn.prepare(`SELECT id, student_id, category, owner_user_id FROM sos_cases WHERE status != 'done' AND student_id IN (${ph})`).all(...lo) as any[]) {
+        caseMo.set(c.student_id, [...(caseMo.get(c.student_id) ?? []), { id: c.id, category: c.category, owner_user_id: c.owner_user_id }]);
       }
     });
     const xong: any[] = [];
