@@ -93,11 +93,11 @@ export function NganXuatKeHoach({ branchId, classIds, tieuDe = t('Xuất Excel')
             {bang.length <= 1 ? <p className="m-0 text-xs text-slate-400">{t('Không có học viên nào — đổi bộ lọc.')}</p> : (
               <div className="overflow-x-auto rounded border" style={{ borderColor: 'var(--line)' }}>
                 <table className="text-xs">
-                  <thead><tr>{bang[0].map((c, i) => <th key={i} className="whitespace-nowrap px-2 py-1 text-left font-semibold text-slate-400">{c}</th>)}</tr></thead>
+                  <thead><tr>{bang[0].map((c, i) => <th key={i} className={`whitespace-nowrap px-2 py-1 text-left font-semibold text-slate-400 ${i === 1 ? 'sticky-col' : ''}`}>{c}</th>)}</tr></thead>
                   <tbody>
                     {bang.slice(1, 5).map((h, r) => (
                       <tr key={r} className="border-t" style={{ borderColor: 'var(--line)' }}>
-                        {h.map((c, i) => <td key={i} className="whitespace-nowrap px-2 py-1 tabular-nums text-slate-200">{c ?? ''}</td>)}
+                        {/* N534: cột 2 = Họ tên (`bangKeHoachXuat`), đứng yên khi cuộn ngang. */}{h.map((c, i) => <td key={i} className={`whitespace-nowrap px-2 py-1 tabular-nums text-slate-200 ${i === 1 ? 'sticky-col' : ''}`}>{c ?? ''}</td>)}
                       </tr>
                     ))}
                   </tbody>

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThrows: any; conn: any; P: any; TODAY: string; classId: (c: string) => number }) {
   const { check, assert, assertThrows, conn, P, TODAY, classId } = t;
   const d: any = await import('../../../shared/domain/index.ts');
+  const { bamMuc, formDauBc }: any = await import('../../../web/src/lib/nhapBc.ts');
   const bc: any = await import('../classes/baoCaoPh.ts');
   const xbc: any = await import('../classes/xuatBaoCaoPh.ts');
   const mw: any = await import('../worklist/mywork.ts');
@@ -526,63 +527,49 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     setConfig('demo_date', TODAY);
   }));
 
-  /* ------------------------------------------------------------ BAO-PH-DAT-NHANH (chủ SP 15/11) */
-  check('BC-23 · Đặt nhanh: chỉ ô trống (ô có mức / đặt sẵn giữ, chữ giữ) · quyền như lưu một ô · lỗi một phần · Hoàn tác đúng ô (ô sửa sau giữ, dòng mới rỗng xoá) · trần câu', () => thu(() => {
-    const { soCauSql, soDongSql } = nc;
-    const r0 = dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], ten: 'Đợt đặt nhanh', mo: TODAY, han: d.addDaysIso(TODAY, 6) });
-    const ma = r0.ma[0].ma;
+  /* ------------------------------------------------------------ N535, N536 (chủ SP 28/12) */
+  check('BC-23 · N535: bỏ chọn một mức lưu được, mở lại HV không hiện lại mức cũ; bỏ hết mức, chưa có chữ cũng lưu; có mức kỳ trước thì về mức đó; HV đủ vẫn đủ; mốc cũ vẫn 409', () => thu(() => {
+    const ma = dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], ten: 'Đợt bỏ chọn', mo: TODAY, han: d.addDaysIso(TODAY, 6) }).ma[0].ma;
     xoaNho();
-    const tr = bc.trangBaoCaoPh(P.lrTeacher, lop, ma);
-    const [e0, e1] = tr.em;
-    assert(e0 && e1, 'tiền đề: lớp có ≥ 2 HV');
-    bc.luuBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', studentId: e0.id, muc: { c1: 'kha' }, chu: 'Nghe ổn' });
-    xoaNho();
-    const L = d.boPhanBc('FT')[1];
-    const ph = bc.phanBaoCaoPh(P.lrTeacher, lop, ma, 'listening');
-    const o = Object.fromEntries(ph.em.map((e: any) => [e.id, d.tieuChiTrong(L, e.banGhi, e.mucTruoc)]).filter(([, k]: any) => k.length));
-    assert(o[e0.id]?.join() === 'c2,c3,c4', 'HV 0: c1 đã có → chỉ c2..c4 trống: ' + JSON.stringify(o[e0.id]));
-    /* quyền: TVV không viết (Admin viết hộ được, N324: Dot10-4); GV L không đặt phần không phải của mình */
-    const tvv_ = nguoi('consultant', 'MB');
-    if (tvv_) assertThrows(() => bc.datNhanhBaoCaoPh(tvv_, lop, { dot: ma, phan: 'listening', muc: 'tot', o }), /phân công/, 'TVV');
-    if (!P.lrTeacher.assignments.some((a: any) => a.classId === lop && a.skill === 'speaking')) {
-      assertThrows(() => bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'speaking', muc: 'tot', o: { [e0.id]: ['c1'] } }), /phân công/, 'GV L đặt S');
-    }
-    assertThrows(() => bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', muc: 'gioi', o }), /Mức/, 'mức lạ');
-    assertThrows(() => bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', muc: 'tot', o: { [e0.id]: ['i1'] } }), /ô/, 'tiêu chí phần khác');
-    /* đặt: c1 của em 0 gửi kèm (đã có) → bỏ qua, không đè; em lạ → lỗi riêng, em khác vẫn lưu */
-    xoaNho();
-    const c0 = soCauSql(), r0d = soDongSql();
-    const r = bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', muc: 'tot', o: { ...o, [e0.id]: ['c1', ...o[e0.id]], 99999999: ['c1'] } });
-    const cau = soCauSql() - c0, dong = soDongSql() - r0d;
-    console.log(`    đo đặt nhanh ${Object.keys(o).length} HV: ${cau} câu, ${dong} dòng`);
-    assert(cau <= TRAN_GHI_LO.datNhanhBaoCaoPh, `${cau} câu > ${TRAN_GHI_LO.datNhanhBaoCaoPh}`);
-    assert(r.boQua === 1 && r.loi.length === 1 && r.loi[0].studentId === 99999999, JSON.stringify(r));
-    assert(r.soO === Object.values(o).reduce((n: number, k: any) => n + k.length, 0), 'đặt đúng số ô hộp đếm');
-    xoaNho();
-    const sau = bc.phanBaoCaoPh(P.lrTeacher, lop, ma, 'listening');
-    const b0 = sau.em.find((e: any) => e.id === e0.id).banGhi;
-    assert(b0.muc.c1 === 'kha' && b0.muc.c2 === 'tot' && b0.chu === 'Nghe ổn' && sau.em.find((e: any) => e.id === e0.id).du, 'HV 0: c1 giữ, chữ giữ → đủ');
-    assert(r.o.find((x: any) => x.studentId === e0.id).o === 'du' && r.thieuChu === r.o.filter((x: any) => x.o !== 'du').length, 'HV thiếu nhận xét đếm đúng');
-    const b1 = sau.em.find((e: any) => e.id === e1.id).banGhi;
-    assert(b1 && d.tieuChiPhan(L).every((x: any) => b1.muc[x.khoa]) && !sau.em.find((e: any) => e.id === e1.id).du, 'HV 1: đủ mức, chưa nhận xét → nháp');
-    /* đặt lại: không còn ô trống → không ghi gì */
-    assert(bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', muc: 'yeu', o }).soO === 0, 'lần hai không đè');
-    /* người khác sửa c2 em 1 sau khi đặt → Hoàn tác giữ ô đó */
-    bc.luuBaoCaoPh(P.mbManager, lop, { dot: ma, phan: 'listening', studentId: e1.id, ...b1, muc: { ...b1.muc, c2: 'yeu' } });
-    const kq = Object.fromEntries(r.o.map((x: any) => [x.studentId, x.khoa]));
-    const h = bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', muc: 'tot', hoanTac: true, o: kq, moi: r.o.filter((x: any) => x.moi).map((x: any) => x.studentId) });
-    assert(h.boQua === 1, 'Hoàn tác bỏ qua ô đã sửa: ' + JSON.stringify(h));
-    xoaNho();
-    const ht = bc.phanBaoCaoPh(P.lrTeacher, lop, ma, 'listening');
-    const h0 = ht.em.find((e: any) => e.id === e0.id).banGhi, h1 = ht.em.find((e: any) => e.id === e1.id).banGhi;
-    assert(h0.muc.c1 === 'kha' && !h0.muc.c2 && h0.chu === 'Nghe ổn', 'HV 0 về như trước: ' + JSON.stringify(h0));
-    assert(h1 && h1.muc.c2 === 'yeu' && !h1.muc.c1, 'HV 1: còn ô người khác sửa: ' + JSON.stringify(h1));
-    const conDong = ht.em.filter((e: any) => !o[e.id] || e.id === e0.id || e.id === e1.id ? false : e.banGhi);
-    assert(!conDong.length, 'HV mới khác: dòng rỗng đã xoá: ' + JSON.stringify(conDong.map((e: any) => e.banGhi)));
-    assert(bc.trangBaoCaoPh(P.lrTeacher, lop, ma).em.filter((e: any) => e.o.listening).length === 2, 'tab: chỉ HV 0, HV 1 còn bản ghi');
-    const nk = conn.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action IN ('bao_cao_ph.dat_nhanh', 'bao_cao_ph.hoan_dat_nhanh')").get() as any;
-    assert(nk.n >= r.o.length + h.o.length, 'nhật ký từng HV');
+    const tr = bc.trangBaoCaoPh(P.lrTeacher, lop, ma), [e0, e1] = tr.em;
+    const cu = tr.dsDot[tr.dsDot.findIndex((x: any) => x.ma === ma) + 1]?.ma;
+    assert(e0 && e1 && cu, 'tiền đề: lớp có ≥ 2 HV và một đợt trước');
+    conn.prepare('DELETE FROM bao_cao_ph WHERE dot = ? AND phan = ?').run(cu, 'listening');
+    bc.luuBaoCaoPh(P.lrTeacher, lop, { dot: cu, phan: 'listening', studentId: e1.id, muc: { c1: 'yeu' }, chu: 'Kỳ trước' });
+    const mo = (id: number): any => { xoaNho(); return bc.phanBaoCaoPh(P.lrTeacher, lop, ma, 'listening').em.find((e: any) => e.id === id); };
+    /* Đúng đường web: dựng form từ bản máy chủ, bấm, gửi cả hàng kèm mốc đang thấy. */
+    const bam = (id: number, k: string, m: any, them: any = {}) => {
+      const e = mo(id), f = { ...bamMuc(formDauBc(e), k, m, e.mucTruoc), ...them };
+      return bc.luuBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', studentId: id, ...f, suaLuc: e.sua?.luc ?? null });
+    };
+    bam(e0.id, 'c1', 'kha'); bam(e0.id, 'c2', 'tot');
+    bam(e0.id, 'c1', 'kha');
+    assert(JSON.stringify(mo(e0.id).banGhi.muc) === '{"c2":"tot"}', 'bỏ một mức: ' + JSON.stringify(mo(e0.id).banGhi));
+    bam(e0.id, 'c2', 'tot');
+    assert(mo(e0.id).banGhi && JSON.stringify(formDauBc(mo(e0.id)).muc) === '{}', 'bỏ hết, chưa có chữ: mở lại phải trống: ' + JSON.stringify(mo(e0.id).banGhi));
+    bam(e0.id, 'c1', 'kha', { chu: 'Nghe ổn' });
+    assert(bam(e0.id, 'c1', 'kha').du === true && mo(e0.id).du && mo(e0.id).banGhi.chu === 'Nghe ổn', 'HV đủ bỏ một mức vẫn đủ (đủ = có nhận xét), chữ giữ');
+    /* Có mức kỳ trước: viền đứt → chọn khác → bỏ chọn = về viền đứt, lưu cả dấu đặt sẵn. */
+    assert(formDauBc(mo(e1.id)).datSan.join() === 'c1', 'tiền đề: c1 đặt sẵn từ kỳ trước');
+    bam(e1.id, 'c1', 'tot'); bam(e1.id, 'c1', 'tot');
+    const b1 = mo(e1.id).banGhi;
+    assert(b1.muc.c1 === 'yeu' && b1.datSan.join() === 'c1', 'về mức đặt sẵn: ' + JSON.stringify(b1));
+    /* Người khác vừa sửa: bỏ chọn trên bản cũ không đè. */
+    const e = mo(e1.id), lucNay = Date.now();
+    while (Date.now() === lucNay);   // mốc tính theo mili giây: hai lần lưu phải khác mốc
+    bc.luuBaoCaoPh(P.mbManager, lop, { dot: ma, phan: 'listening', studentId: e1.id, muc: { c1: 'kha' }, chu: 'Head viết', suaLuc: e.sua.luc });
+    assertThrows(() => bc.luuBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', studentId: e1.id, ...bamMuc(e.banGhi, 'c1', 'yeu', e.mucTruoc), suaLuc: e.sua.luc }), /vừa sửa/, 'mốc cũ');
   }));
+  check('BC-29 · N536: "Đặt nhanh" bỏ hẳn: không nút, không đường máy chủ, không câu hướng dẫn; "Cả n tiêu chí", "Như tháng" còn; nhãn nhật ký, lịch sử cũ còn', () => {
+    const goc = (f: string) => fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..', f), 'utf8');
+    for (const f of ['web/src/modules/classes/TabBaoCaoPh.tsx', 'server/src/routes/index.ts', 'server/src/classes/baoCaoPh.ts', 'shared/huongDan/ql.ts', 'shared/huongDan/gv.ts', 'shared/domain/baoCaoPh.ts']) {
+      const con = goc(f).match(/dat-nhanh|[dD]atNhanh|Đặt nhanh|tieuChiTrong/);
+      assert(!con, `${f} còn ${con?.[0]}`);
+    }
+    const vb = goc('web/src/modules/classes/VietBc.tsx');
+    assert(/t\('Cả \{n\} tiêu chí'/.test(vb) && /t\('Như \{dot\}'/.test(vb), 'hai lối đặt nhanh trong bài phải còn');
+    assert(/t\('Đặt nhanh'\) : t\('Hoàn tác đặt nhanh'\)/.test(vb) && /'bao_cao_ph\.dat_nhanh'/.test(goc('shared/domain/nhatKy.ts')), 'dòng cũ phải còn đọc được');
+  });
   /* ------------------------------------------------------------ BC-GOP-HANG (PTA 30/11: giảm compute — tự lưu gộp theo HÀNG) */
   check('BC-25 · Lưu MỘT hàng (HV × phần) một PUT: đủ mức + chữ + điểm một lần · số câu ≤ trần · nhật ký đúng một dòng · hai người sửa cùng hàng: lần sau thắng (không chặn) · Hoàn tác = lưu lại bản trước', () => thu(() => {
     const ma = dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], ten: 'Đợt gộp hàng', mo: TODAY, han: d.addDaysIso(TODAY, 6) }).ma[0].ma;
@@ -866,13 +853,6 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
       assert(e0Sau.khong.writing1 === 'khong_hoc' && e0Sau.khong.writing2 === 'khong_hoc', 'đợt cũ giữ môn lúc mốc: ' + JSON.stringify(e0Sau.khong));
       if (pW1) assert(!xbc.viecBaoCaoPhGv([pW1], d.addDaysIso(han, 3)).some((v: any) => v.classId === lop && v.dot === ma), 'GV W1: việc đợt cũ không hiện lại');
     } finally { cfg.setConfig('demo_date', TODAY); xoaNho(); }
-    /* Hoàn tác Đặt nhanh giữ dòng có "Không ghi điểm" (PTA P2-5) */
-    const e2 = tr2.em.find((e: any) => !Object.keys(e.khong).length && e.id !== e0.id && e.id !== e1.id);
-    conn.prepare('DELETE FROM bao_cao_ph WHERE dot = ? AND student_id = ? AND phan = ?').run(ma, e2.id, 'listening');
-    bc.luuBaoCaoPh(P.mbManager, lop, { dot: ma, phan: 'listening', studentId: e2.id, muc: {}, chu: '', boDiem: true });
-    const dn = bc.datNhanhBaoCaoPh(P.mbManager, lop, { dot: ma, phan: 'listening', muc: 'tot', o: { [e2.id]: ['c1'] } });
-    bc.datNhanhBaoCaoPh(P.mbManager, lop, { dot: ma, phan: 'listening', muc: 'tot', o: { [e2.id]: dn.o[0].khoa }, moi: [e2.id], hoanTac: true });
-    assert((conn.prepare('SELECT bo_diem FROM bao_cao_ph WHERE dot = ? AND student_id = ? AND phan = ?').get(ma, e2.id, 'listening') as any)?.bo_diem === 1, 'Hoàn tác Đặt nhanh giữ bo_diem');
     /* migrate chạy lặp không làm gì */
     const ap: string[] = [];
     mg.migratePrBaoCaoPhKyNang(conn, ap);
@@ -900,11 +880,11 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     const goc = (f: string) => fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..', f), 'utf8');
     assert(/phanCuaViecBc\(data\.phan, gvKhoa \|\| nguoi, toiId\)/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'PanelVietBcViec lấy phần theo GV trong khoá việc (Đợt 14: việc giao cho người khác vẫn là phần của GV đó)');
     assert(/<PanelVietBcViec [^>]*nguoi=\{it\.ownerId/.test(goc('web/src/modules/congViec/PanelViec.tsx')), 'PanelViec truyền chủ việc');
-    /* PTA 30/11: lưu một em đổi đủ ↔ chưa đủ → việc "Viết Báo cáo PH" đổi số → badge / Công việc biết bản cũ (gộp, không tải lại ngay); Đặt nhanh chỉ đặt mức, không đổi "đủ". */
+    /* PTA 30/11: lưu một em đổi đủ ↔ chưa đủ → việc "Viết Báo cáo PH" đổi số → badge / Công việc biết bản cũ (gộp, không tải lại ngay). */
     assert(/const duTruoc = phanDu\(phan, moi\.daLuu\);[\s\S]{0,700}if \(r\.du !== duTruoc\) invalidateGop\('\/my-work'\)/.test(goc('web/src/modules/classes/VietBc.tsx')), 'lưu đổi đủ → vô hiệu gộp /my-work');
   });
 
-  check('BC-27 · chủ SP 30/11: thang 5 nấc Xuất sắc · Tốt · Khá · Trung bình · Yếu — lưu / đọc / Đặt nhanh / Excel với "Trung bình"; bản ghi 4 nấc cũ đọc như cũ', () => thu(() => {
+  check('BC-27 · chủ SP 30/11: thang 5 nấc Xuất sắc · Tốt · Khá · Trung bình · Yếu — lưu / đọc / Excel với "Trung bình"; bản ghi 4 nấc cũ đọc như cũ', () => thu(() => {
     assert(d.MUC_BC.join() === 'xuat_sac,tot,kha,trung_binh,yeu', d.MUC_BC.join());
     assert(d.MUC_BC.map((m: string) => d.MUC_BC_VI[m]).join() === 'Xuất sắc,Tốt,Khá,Trung bình,Yếu', 'nhãn VI');
     assert(d.MUC_BC.map((m: string) => d.MUC_BC_EN[m]).join() === 'Outstanding,Good,Sound,Fair,Basic', 'nhãn EN');
@@ -916,10 +896,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     /* bản ghi cũ (4 nấc) ghi thẳng vào DB như trước PR → đọc ra y nguyên */
     const cu = { c1: 'yeu', c2: 'kha', c3: 'tot', c4: 'xuat_sac' };
     bc.luuBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', studentId: e0.id, muc: cu, chu: 'Cũ' });
-    bc.luuBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', studentId: e1.id, muc: { c1: 'trung_binh' }, chu: 'Mới' });
-    xoaNho();
-    const r = bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', muc: 'trung_binh', o: { [e1.id]: ['c2'] } });
-    assert(r.soO === 1, JSON.stringify(r));
+    bc.luuBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', studentId: e1.id, muc: { c1: 'trung_binh', c2: 'trung_binh' }, chu: 'Mới' });
     xoaNho();
     const ph = bc.phanBaoCaoPh(P.lrTeacher, lop, ma, 'listening');
     assert(JSON.stringify(ph.em.find((e: any) => e.id === e0.id).banGhi.muc) === JSON.stringify(cu), 'bản ghi 4 nấc giữ nguyên');
@@ -934,7 +911,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(!/so <= 4|Math\.min\(3,/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx') + goc('web/src/modules/classes/VietBc.tsx')), 'HangThang còn số 4 nấc cứng');
   }));
 
-  check('BC-28 · N172 (chủ SP 08/12): lịch sử một ô — lưu ghi trước → sau; lưu liên tiếp cùng người gộp một dòng; người khác / Đặt nhanh / Hoàn tác thành dòng riêng; lưu y hệt không thêm dòng; GET: GV · TVV · Head đọc, Head chi nhánh khác 403, HV không thuộc lớp rỗng; trần câu', () => thu(() => {
+  check('BC-28 · N172 (chủ SP 08/12): lịch sử một ô — lưu ghi trước → sau; lưu liên tiếp cùng người gộp một dòng; người khác thành dòng riêng; dòng Đặt nhanh cũ (N536 đã bỏ) vẫn đọc được; lưu y hệt không thêm dòng; GET: GV · TVV · Head đọc, Head chi nhánh khác 403, HV không thuộc lớp rỗng; trần câu', () => thu(() => {
     const ma = dq.doiDotBaoCaoPh(P.mbManager, { viec: 'them', classIds: [lop], ten: 'Đợt lịch sử', mo: TODAY, han: d.addDaysIso(TODAY, 6) }).ma[0].ma;
     xoaNho();
     const [e0, e1] = bc.trangBaoCaoPh(P.lrTeacher, lop, ma).em;
@@ -950,15 +927,11 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     bc.luuBaoCaoPh(P.mbManager, lop, { ...hang, muc: { c1: 'kha' }, chu: 'Head sửa' });
     r = ls();
     assert(r.length === 2 && JSON.parse(r[1].truoc).chu === 'Nghe tốt' && JSON.parse(r[1].sau).muc.c1 === 'kha', 'người khác = dòng mới, trước = bản GV: ' + JSON.stringify(r));
-    /* Đặt nhanh + Hoàn tác: một dòng mỗi em, kiểu riêng; em mới bị xoá dòng khi Hoàn tác → sau = null */
-    xoaNho();
-    const dn = bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', muc: 'tot', o: { [e0.id]: ['c2'], [e1.id]: ['c1'] } });
-    bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'listening', muc: 'tot', hoanTac: true, o: Object.fromEntries(dn.o.map((x: any) => [x.studentId, x.khoa])),
-      moi: dn.o.filter((x: any) => x.moi).map((x: any) => x.studentId) });
-    r = ls();
-    assert(r.length === 4 && r[2].kieu === 'dat_nhanh' && r[3].kieu === 'hoan_dat_nhanh' && JSON.parse(r[2].sau).muc.c2 === 'tot' && !JSON.parse(r[3].sau).muc.c2, 'đặt nhanh / hoàn tác: ' + JSON.stringify(r));
-    const r1 = conn.prepare('SELECT kieu, truoc, sau FROM bao_cao_ph_ls WHERE dot = ? AND student_id = ? ORDER BY id').all(ma, e1.id) as any[];
-    assert(r1.length === 2 && r1[0].truoc === null && r1[1].sau === null, 'em mới: tạo rồi xoá dòng: ' + JSON.stringify(r1));
+    /* N536: dòng Đặt nhanh ghi trước ngày bỏ còn nguyên trong lịch sử. */
+    const them = conn.prepare(`INSERT INTO bao_cao_ph_ls (class_id, dot, student_id, phan, nguoi, luc, kieu, truoc, sau) VALUES (?,?,?,?,?,?,?,?,?)`);
+    const s1 = r[1].sau, s2 = JSON.stringify({ ...JSON.parse(s1), muc: { c1: 'kha', c2: 'tot' } });
+    them.run(lop, ma, e0.id, 'listening', P.lrTeacher.userId, new Date().toISOString(), 'dat_nhanh', s1, s2);
+    them.run(lop, ma, e0.id, 'listening', P.lrTeacher.userId, new Date().toISOString(), 'hoan_dat_nhanh', s2, s1);
     /* GET: mới nhất trước, có tên người; quyền như mở panel phần */
     xoaNho();
     const c0 = nc.soCauSql();

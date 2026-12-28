@@ -6,7 +6,7 @@ import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
 import { taoHangLuu } from '../../lib/luuChac.ts';
-import { formDauBc, jsonBc, luiNhapBc, nhanBanMoiBc, rongBc, suaNhapBc, type NhapBc } from '../../lib/nhapBc.ts';
+import { bamCa, bamMuc, formDauBc, jsonBc, luiNhapBc, phimDai, rongBc, suaNhapBc, type NhapBc } from '../../lib/nhapBc.ts';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
@@ -86,7 +86,7 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
           return err?.message ?? '';
         } finally {
           /* Lưu được thì `quenBanXem` bỏ luôn GET đang bay; bản mới đang chờ phải gọi lại, không thì mốc cũ còn mãi và lần tải sau mới dựng lại form. */
-          if (song.current && (choMoi.current || taiLaiSau.current.size)) reload();
+          if (song.current && taiLaiSau.current.size) reload();
         }
       }, (tt, lyDo) => { moi.tt = tt; moi.loi = lyDo; ve((x) => x + 1); });
       ban.current.set(e.id, moi);
@@ -107,23 +107,10 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
     quenBanXem(`/classes/${lopId}/bao-cao-ph`);
     reload();
   };
-  /** Máy chủ vừa đổi bài của cả phần (Đặt nhanh, Hoàn tác Đặt nhanh): tải lại, xét từng HV theo tình trạng LÚC bản mới về (`nhanBanMoiBc`). */
-  const choMoi = useRef(false);
-  const taiLaiHet = () => { choMoi.current = true; reload(); };
   useEffect(() => {
-    if (!data || !(choMoi.current || taiLaiSau.current.size)) return;
-    const bo = (id: number) => { ban.current.delete(id); hang.chuaLuu.delete(String(id)); };
-    taiLaiSau.current.forEach(bo);
+    if (!data || !taiLaiSau.current.size) return;
+    taiLaiSau.current.forEach((id) => { ban.current.delete(id); hang.chuaLuu.delete(String(id)); });
     taiLaiSau.current.clear();
-    if (choMoi.current) {
-      choMoi.current = false;
-      for (const e of data.em) {
-        const x = ban.current.get(e.id), kq = x && nhanBanMoiBc(x, e);
-        if (kq === 'bo') bo(e.id);
-        else if (kq === 'giu') henLuu(e.id);
-        else if (kq === 'cho') choMoi.current = true;   // gửi xong sẽ tải lại
-      }
-    }
     ve((x) => x + 1);
   }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ dùng ref
   const xaHet = () => { for (const id of [...hen.current.keys()]) void luuNgayEm(id); };
@@ -193,7 +180,7 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
   /* GD-4b Q37–Q40: theo đợt / phần đã nạp; thẻ "Xong phần" không có dòng. L15 (chủ SP 07/12, PTA #2781): không ⓘ trong panel — câu quy chế vào "?" Hướng dẫn (nổi cạnh panel). */
   const qc = data && em && !xong && !chiDoc ? quyCheBaoCaoPh({ ft: data.ft, chung: phan.khoa === 'chung', dot: dich(data.dot.nhan), han: data.dot.han, homNay }) : null;
   useEffect(() => (qc ? ghiQuyCheMo(qc) : undefined), [qc?.chu]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ đổi theo câu
-  return { chuaChac, dayHet, chon, hoanTac, roi, taiLaiHet, data, loading, error, reload, homNay, ban: ban.current, hang, ds, dsViet, soDu, con, em, b, i, setChon, xong, chiDoc, duCua, keTiep, chuaLuu, tt, gio, doiForm, luuNgayEm, luuTiep, taiLaiEm, xaHet, baoChuaLuu };
+  return { chuaChac, dayHet, chon, hoanTac, roi, data, loading, error, reload, homNay, ban: ban.current, hang, ds, dsViet, soDu, con, em, b, i, setChon, xong, chiDoc, duCua, keTiep, chuaLuu, tt, gio, doiForm, luuNgayEm, luuTiep, taiLaiEm, xaHet, baoChuaLuu };
 }
 export type VietBc = ReturnType<typeof useVietBc>;
 
@@ -338,14 +325,14 @@ export function RuotVietBc({ v, lopId, dot, phan, nguoiCua, tenPhan, tk = null, 
   );
 }
 
-/** Dải nút chọn một (cùng dáng hàng Mức `.thang-bc`): radio, roving tabindex, ← → chuyển. Phần ở hộp Đặt nhanh (≤ 4) · "Cả n tiêu chí" ở panel một em. */
-export function DaiChon({ nhan, ds, chon, onChon }: { nhan: string; ds: { k: string; chu: string; ten: string }[]; chon: string; onChon: (k: string) => void }) {
+/** Dải nút chọn một (cùng dáng hàng Mức `.thang-bc`): radio, roving tabindex, ← → chuyển. "Cả n tiêu chí" ở bài một HV. */
+function DaiChon({ nhan, ds, chon, onChon }: { nhan: string; ds: { k: string; chu: string; ten: string }[]; chon: string; onChon: (k: string) => void }) {
   const ref = useRef<HTMLSpanElement>(null);
   const phim = (ev: KeyboardEvent<HTMLSpanElement>) => {
-    const i = ds.findIndex((x) => x.k === chon);
-    const j = i < 0 && /^Arrow/.test(ev.key) ? 0 : ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? Math.min(ds.length - 1, i + 1) : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? Math.max(0, i - 1) : null;
+    if (/^Arrow/.test(ev.key)) ev.preventDefault();
+    const j = phimDai(ds.length, ds.findIndex((x) => x.k === chon), ev.key);
     if (j === null) return;
-    ev.preventDefault(); onChon(ds[j].k);
+    onChon(ds[j].k);
     ref.current?.querySelectorAll<HTMLElement>('[role="radio"]')[j]?.focus();
   };
   return (
@@ -363,7 +350,7 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, onDoi, onRoiChu, tham
   /** N172: form khoá — mọi ô `disabled` (fieldset gốc), nhận xét là chữ đọc; không "Cả n tiêu chí". */ chiDoc?: boolean;
   onDoi: (doi: (f: Form) => Form) => void; onRoiChu: () => void;
 }) {
-  const chonMuc = (k: string, m: MucBc) => onDoi((f) => ({ ...f, muc: { ...f.muc, [k]: m }, datSan: f.datSan.filter((x) => x !== k) }));
+  const chonMuc = (k: string, m: MucBc) => onDoi((f) => bamMuc(f, k, m, em.mucTruoc));
   /* Chủ SP 15/11: "Cả n tiêu chí" — một bấm đặt mọi tiêu chí của em này một mức (một lần lưu), rồi sửa lẻ từng hàng như cũ.
      Ghi đè mức đã chọn khác → toast Hoàn tác trả đúng bản trước (`onDoi` giữ bản ghi của em này kể cả khi đã sang em khác). */
   const toast = useToast();
@@ -371,7 +358,7 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, onDoi, onRoiChu, tham
   const mot = tc.length && tc.every((x) => form.muc[x.khoa] === form.muc[tc[0].khoa]) ? form.muc[tc[0].khoa] ?? '' : '';
   const datCa = (m: MucBc) => {
     const truoc = { muc: form.muc, datSan: form.datSan };
-    onDoi((f) => ({ ...f, muc: Object.fromEntries(tc.map((x) => [x.khoa, m])), datSan: [] }));
+    onDoi((f) => bamCa(f, tc.map((x) => x.khoa), m, em.mucTruoc));
     if (tc.some((x) => truoc.muc[x.khoa] && truoc.muc[x.khoa] !== m)) {
       toast.hoanTac(t('Đã đặt cả {n} tiêu chí {muc} · {ten}', { n: tc.length, muc: nhanMucBc(m), ten: em.ten }),
         () => onDoi((f) => ({ ...f, muc: truoc.muc, datSan: truoc.datSan })), { key: `bc-ca-em:${em.id}` });
@@ -419,16 +406,13 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, onDoi, onRoiChu, tham
   );
 }
 
-/** Hàng một tiêu chí: tên + nhóm radio 5 mức (roving tabindex; ← → / phím 1–5). Đặt sẵn = viền đứt; còn trống = chấm vàng + viền nhóm vàng. */
-export function HangThang({ ten, muc, san, dotTruoc, onChon }: { ten: string; muc: MucBc | null; san: boolean; dotTruoc: string | null; onChon: (m: MucBc) => void }) {
+/** Hàng một tiêu chí: tên + nhóm radio 5 mức (roving tabindex; ← → / phím 1–5; bấm lại mức đang chọn thì bỏ chọn, N535). Đặt sẵn = viền đứt; còn trống = chấm vàng + viền nhóm vàng. */
+function HangThang({ ten, muc, san, dotTruoc, onChon }: { ten: string; muc: MucBc | null; san: boolean; dotTruoc: string | null; onChon: (m: MucBc) => void }) {
   const ref = useRef<HTMLSpanElement>(null);
   const phim = (ev: KeyboardEvent<HTMLSpanElement>) => {
-    const so = Number(ev.key);
-    const i = muc ? MUC_BC.indexOf(muc) : -1;
-    let j: number | null = null;
-    if (so >= 1 && so <= MUC_BC.length) j = so - 1;
-    else if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') j = Math.min(MUC_BC.length - 1, i + 1);
-    else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') j = Math.max(0, i < 0 ? 0 : i - 1);
+    const muiTen = /^Arrow/.test(ev.key);
+    if (muiTen) ev.preventDefault();
+    const j = muiTen || !ev.repeat ? phimDai(MUC_BC.length, muc ? MUC_BC.indexOf(muc) : -1, ev.key, true) : null;   // giữ phím số không được bật tắt liên tục
     if (j === null) return;
     ev.preventDefault();
     onChon(MUC_BC[j]);

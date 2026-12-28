@@ -527,13 +527,14 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     </div>
   ) : (
     <div className="muc cs-buoc" data-tt={ttPa}>
-      <p className="muc-h max-sm:flex-wrap"><span className="whitespace-nowrap">{soPa > 0 ? t('Phương án · {n}', { n: soPa }) : t('Phương án')}</span>
+      {/* N534: khung nhiều HV (thân ~340 px) thiếu chỗ thì cụm nút xuống hàng, không đẩy panel cuộn ngang. */}
+      <p className={`muc-h ${data.themPaChan ? 'max-sm:flex-wrap' : 'flex-wrap'}`}><span className="whitespace-nowrap">{soPa > 0 ? t('Phương án · {n}', { n: soPa }) : t('Phương án')}</span>
         {!!data.paChay?.n && !data.themPaChan && <span className="muc-phu whitespace-nowrap">{t('{n} / {toiDa} PA đang chạy', data.paChay)}</span>}   {/* N157: đủ thì lý do tại nút đã nói "Đủ 3 PA đang chạy" — không lặp */}
         {paChoMoTa && !vw.canEdit && <span className="muc-phu inline-flex items-center gap-1 whitespace-nowrap"><IconKhoa />{t('chờ Mô tả Case')}</span>}
-        {thieuMoTa && !!vw.canEdit && <>
-          <button type="button" className={`btn btn-sm ml-auto ${!canDong ? '' : 'btn-primary'}`} onClick={vietMoTa}>{t('Viết Mô tả')}</button>
+        {thieuMoTa && !!vw.canEdit && <span className="ml-auto flex shrink-0 gap-2">
+          <button type="button" className={`btn btn-sm ${!canDong ? '' : 'btn-primary'}`} onClick={vietMoTa}>{t('Viết Mô tả')}</button>
           <button type="button" className="btn btn-sm" disabled title={t('Viết Mô tả Case trước rồi mới chọn PA.')}>{t('+ Thêm PA')}</button>
-        </>}
+        </span>}
         {themPaDuoc && !themPa && <>
           {/* N157: đủ 3 PA đang chạy → nút tắt, lý do + bước tiếp cạnh nút (375: dòng riêng dưới tiêu đề); máy chủ `themPaChan`, cũng chặn khi lưu. */}
           {data.themPaChan && <span id={`pa-chan-${data.id}`} className="ly-do sm:ml-auto max-sm:order-last max-sm:basis-full">{dich(data.themPaChan)}</span>}

@@ -1003,7 +1003,8 @@
   .nhan-viec { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent);
     font-size: 12px; font-weight: 700; white-space: nowrap; }
   .o-mo { width: 100%; display: grid; gap: 6px; }
-  .o-mo textarea, .o-mo input:not([type="checkbox"]) { width: 100%; border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); }
+  /* N534: chừa ô chọn tệp ẩn (`sr-only`) của ô soạn có ảnh — kéo 100 % thì ô không thấy vẫn làm panel cuộn ngang. */
+  .o-mo textarea, .o-mo input:not([type="checkbox"], .sr-only) { width: 100%; border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); }
   .o-mo.loi textarea, .o-mo.loi input:not([type="checkbox"]) { border-color: var(--cs-bad) !important; box-shadow: 0 0 0 1px var(--cs-bad); }
   .o-mo .duoi-o { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-faint); }
   .o-mo .duoi-o .dem-chu { margin-left: auto; }
@@ -1922,6 +1923,12 @@
     .pn-bang .bang td[data-linh] .bang-phu { white-space: normal; }
     .pn-bang .bang td[data-linh] :is(.bang-phu, .cat-2d) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     .pn-bang .bang > tbody > tr > td { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+    /* N534: danh sách có ô điểm (L R W1 W2 S…): tên HV nhận phần còn lại, dài thì xuống dòng; ô điểm bằng nhau, lề hẹp. Trước: tên + "Đã huỷ" + "chưa chấm" một dòng đẩy bảng tới 916 trong panel 720. */
+    .pn-bang .bang:has(> colgroup > col[data-kieu="diem"]) :is(th, td)[data-kieu="ten"] { width: auto; min-width: 140px; white-space: normal; }
+    [data-pn] .pn-than .pn-bang table.bang[data-deu]:has(> colgroup > col[data-kieu="diem"]) col[data-kieu="ten"] { width: auto !important; }
+    .pn-bang .bang:has(> colgroup > col[data-kieu="diem"]) :is(th, td):is([data-kieu="diem"], [data-kieu="noi-bat"], [data-kieu="chu"], [data-kieu="so"]) { padding-left: 6px; padding-right: 6px; }
+    .pn-bang .bang:has(> colgroup > col[data-kieu="diem"]) :is(th, td):is([data-kieu="diem"], [data-kieu="noi-bat"]):not([data-tach]) { min-width: 72px; }
+    .pn-bang .bang:has(> colgroup > col[data-kieu="diem"]) :is(th, td)[data-kieu="so"] { min-width: 64px; }
     /* N426 (khung v68): danh sách "So với MT trước" — cột cố định, tên lấy phần còn lại; dòng nhóm 38 không vạch trái. */
     .pn-bang .bang-st .bang { table-layout: fixed; }
     .pn-bang .bang-st .bang :is(th, td)[data-kieu="ten"] { width: auto; white-space: normal; }
