@@ -381,6 +381,8 @@ export function nhapQdQuaTran(n: NhapQd | null): [string, number, number] | null
 }
 /** TU2: "a / b buổi" (b trống → "a buổi"), không gãy dòng ở mọi ngôn ngữ. */
 export const abBuoi = (a: number, b: number | null | undefined): string => (b != null ? t('{a} / {b} buổi', { a, b }) : t('{n} buổi', { n: a })).replace(/ /g, '\u00a0');
+/** "1/4 buổi" (đã học / tổng) của PA có tổng số buổi, không gãy dòng như `abBuoi`. */
+export const daTongBuoi = (da: number, tong: number): string => t('{da}/{tong} buổi', { da, tong }).replace(/ /g, '\u00a0');
 
 const dongPaMoi = (x: LuaChonKq | '' | null) => x === 'thay' || x === 'de_xuat' || x === 'theo_doi';
 
