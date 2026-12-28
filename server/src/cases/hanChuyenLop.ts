@@ -80,7 +80,7 @@ export function ghiHanDoi(ds: readonly HanDoi[], tra = false): void {
 }
 /**
  * Đợt 39b-3 (N499 ⑤): HV vào lớp mới ngày `ngay` mà Case ở nguyên người (GV vẫn dạy HV, không chờ bàn giao) → PA đang chạy tính lại kỳ từ tuần đó (`kyMoiTuNgay`). Kỳ đang nợ
- * (quá hạn so với hôm nay, cả khi chọn ngày chuyển lùi) giữ hạn cũ, chỉ các kỳ sau đếm lại. Case chờ bàn giao không đụng: GV cũ làm nốt kỳ của mình (N219, N465), người nhận thì `giaoChuCase` tính lại. Gọi sau khi Case đã giữ / giao.
+ * (quá hạn so với hôm nay, cả khi chọn ngày chuyển lùi) giữ hạn cũ, chỉ các kỳ sau đếm lại. Chuyển lùi xa mà hạn tính lại đã qua thì lấy kỳ kế tiếp trên lưới mới (43b-2). Case chờ bàn giao không đụng: GV cũ làm nốt kỳ của mình (N219, N465), người nhận thì `giaoChuCase` tính lại. Gọi sau khi Case đã giữ / giao.
  * 43b: Case vừa sang người khác trong chính lần chuyển này (mốc đổi người ghi từ lúc HV vào lớp mới) cũng không đụng: `giaoCaseLo` đã đếm hạn của người nhận từ hôm nay.
  */
 export function kyMoiKhiDoiLop(studentIds: readonly number[], ngay: string): void {
@@ -91,7 +91,8 @@ export function kyMoiKhiDoiLop(studentIds: readonly number[], ngay: string): voi
           WHERE h.loai = 'chuyen_lop:moc' AND h.viec_id = sc.id AND h.nguoi_cu IS NOT NULL))`).all(JSON.stringify(studentIds)) as any[];
   if (!ds.length) return;
   const nay = demoToday(), moc = ngay > nay ? ngay : nay;
-  ghiHanDoi(ds.flatMap((iv): HanDoi[] => { const k = kyMoiTuNgay(iv, ngay); return k ? [['pa', iv.id, [], [iv.action_due < moc ? iv.action_due : k.han, k.ky4Tu]]] : []; }));
+  const ke = (iv: any, k: { han: string; ky4Tu: string }) => { if (k.han >= nay) return k.han; const pa = paKyCua(iv); return hanKyGhiKetQua(pa.batDau, addDaysIso(nay, -1), pa.soBuoi, pa.moc, k.ky4Tu); };
+  ghiHanDoi(ds.flatMap((iv): HanDoi[] => { const k = kyMoiTuNgay(iv, ngay); return k ? [['pa', iv.id, [], [iv.action_due < moc ? iv.action_due : ke(iv, k), k.ky4Tu]]] : []; }));
 }
 
 /** Cột cho `paKyCua` (N469). */

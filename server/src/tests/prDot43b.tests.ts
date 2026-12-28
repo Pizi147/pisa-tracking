@@ -602,4 +602,49 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     assert(bo(giu(x.cid)) === bo(cu) && giuDs(x.cid).length === 1 && chuongNhan(x.cid) === 1 && cs(x.cid).u === A, `khôi phục: ${JSON.stringify([giu(x.cid), cu, chuongNhan(x.cid)])}`);
     assert(giu(y.cid)?.loai === 'cho_chuyen' && giu(y.cid).nguoi_moi === giuY.nguoi_moi && giu(y.cid).ngay === giuY.ngay, `còn kỳ cuối: ${JSON.stringify([giu(y.cid), giuY])}`);
   }));
+
+  /* ================= 43b-2 (PR 2) · ba lỗi 43b-1 để lại */
+  /** Case của `x` sinh từ một lượt Test ở lớp `lopId`. */
+  const tuLuot = (x: Hv, lopId: number) => {
+    const cy = get(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, x.sid).id;
+    const at = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, created_at) VALUES (?, ?, 1, 'mock', ?, ?, 'completed', ?)`)
+      .run(cy, x.sid, lopId, week.ensurePeriod('2026-10-12').id, NOW).lastInsertRowid);
+    conn.prepare('UPDATE sos_cases SET attempt_id = ? WHERE id = ?').run(at, x.cid); xoaNho();
+  };
+  check('43b-7a · Đổi GV ở lớp HV ĐANG học: Case có lượt Test ở lớp cũ sang GV mới (hộp, tin đúng số, Hoàn tác trả nguyên; lưu lẻ, lưu hai lớp, để trống ô như nhau); đổi GV ở lớp cũ không kéo Case của HV đã đi', thu(() => {
+    const X = lop(W(A)), Y = lop(W(A)), x = hv(X), y = hv(X);
+    tuLuot(x, X); tuLuot(y, X);
+    chuyen(x, Y, T1); oHan(x, A, 'A dạy cả hai lớp');
+    luiLuu(luu(Y, W(B)));   // sổ nghĩa vụ của lượt Test dựng tay ghi lần đầu ở đây, không tính vào phép so
+    const goc = chup(), t0 = tinCuoi();
+    assert(JSON.stringify(hop([[Y, W(B)]])) === JSON.stringify([{ ai: B, soCase: 1, soPa: 1 }]), `hộp: ${JSON.stringify(hop([[Y, W(B)]]))}`);
+    let lo = luu(Y, W(B));
+    oHan(x, B, 'đổi GV lớp đang học'); oHan(y, A, 'HV ở lại lớp cũ');
+    assert(JSON.stringify(tinLop(B, t0)) === JSON.stringify([`Bạn nhận ${ma(Y)} · W1 · 1 Case · 1 PA`]), `tin: ${JSON.stringify(tinLop(B, t0))}`);
+    luiLuu(lo); giongTruoc(goc, 'Hoàn tác', VIEC_DOI_GV);
+    lo = luu(X, W(C)); oHan(x, A, 'đổi GV lớp cũ: Case ở GV đang dạy HV'); oHan(y, C, 'HV còn học lớp cũ'); luiLuu(lo);
+    lo = luuNhieu([[X, W(C)], [Y, W(B)]]); oHan(x, B, 'lưu hai lớp'); oHan(y, C, 'lưu hai lớp'); luiLuu(lo);
+    luu(Y, []); choGv(x, 'để trống ô', 2);
+    luu(Y, W(B)); oHan(x, B, 'xếp người kế');
+  }));
+  check('43b-7b · Case đang treo từ trước có lượt Test ở lớp cũ: đổi GV lớp đang học không đụng tới; Case chưa có người vẫn theo lớp của lượt', thu(() => {
+    const X = lop(W(A)), Y = lop(W(B)), x = hv(X), z = hv(X);
+    tuLuot(x, X); tuLuot(z, X);
+    chuyen(x, Y, T1); treo(x.cid, A, T1);
+    const cu = JSON.stringify([giuDs(x.cid), cs(x.cid), paCua(x.pa)]);
+    luu(Y, W(C));
+    assert(JSON.stringify([giuDs(x.cid), cs(x.cid), paCua(x.pa)]) === cu, `Case treo bị đụng: ${cu} → ${JSON.stringify([giuDs(x.cid), cs(x.cid), paCua(x.pa)])}`);
+    chuyen(z, Y, T1); conn.prepare('UPDATE sos_cases SET owner_user_id = NULL WHERE id = ?').run(z.cid); xoaNho();
+    assert(own.caseThieuChuLop(X).includes(z.cid) && !own.caseThieuChuLop(Y).includes(z.cid), 'Case chưa có người: lớp của lượt, như cũ');
+  }));
+  check('43b-7c · Case ở nguyên GV, chuyển lùi xa: hạn tính lại mà đã qua thì lấy kỳ kế tiếp, không ai thành "Chưa làm"; kỳ đang nợ giữ hạn cũ', bonTuan(() => {
+    for (const [nay, tu, han, mong] of [['2027-02-24', '2027-01-20', '2027-02-25', '2027-03-18'], ['2027-02-18', '2027-01-20', '2027-02-25', '2027-02-18'], ['2027-04-20', '2027-01-20', '2027-04-22', '2027-05-13'],
+      ['2027-02-24', '2027-01-20', '2027-02-18', '2027-02-18']] as const) {
+      ngay(nay);
+      const X = lop(W(A)), Y = lop(W(A)), x = hv4(X, han);
+      hocVien.transferStudent(QL, x.sid, Y, tu, 'Phép kiểm 43b', { note: 'Phép kiểm 43b' }); xoaNho();
+      assert(cs(x.cid).u === A && paCua(x.pa).h === mong, `${nay}, chuyển từ ${tu}, hạn ${han}: ${JSON.stringify([cs(x.cid), paCua(x.pa)])} ≠ ${mong}`);
+      if (mong >= nay) assert(!chuaLam(x.sid, nay).length, `${nay}: ${JSON.stringify(chuaLam(x.sid, nay))}`);
+    }
+  }));
 }
