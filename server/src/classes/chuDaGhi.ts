@@ -2,12 +2,13 @@ import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { DS_JSON, db } from '../db.ts';
 import { type Principal } from '../permissions.ts';
 import { badRequest, forbidden, isIsoDate } from '../util.ts';
-import { chonDot, docLop, napChung, quyenBc } from './baoCaoPh.ts';
+import { chonDot, diemGocNhieu, docLop, napChung, quyenBc } from './baoCaoPh.ts';
 import { banGiaoMoCuaToi } from './banGiaoGv.ts';
 import { tenBaiLop } from '../normal/regular.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { emXemYThuc } from './dongHocVien.ts';
-import { addDaysIso, bacHoacNgoaiThang, chuTron, dotTruoc, nhanDot, type CachViPham, type ChuDaGhi, type ChuDaGhiEm, type DuLieuChuDaGhi } from '../../../shared/domain/index.ts';
+import { PA_DANG_CHAY } from '../cases/sosState.ts';
+import { addDaysIso, bacHoacNgoaiThang, chuTron, dotTruoc, nhanDot, type CachViPham, type ChuDaGhi, type ChuDaGhiEm, type DotBc, type DuLieuChuDaGhi, type PhanBc } from '../../../shared/domain/index.ts';
 
 /** Khoảng đọc tối đa — một đợt tháng / Progress + bàn giao cả khoá ngắn; chặn đọc cả lịch sử. */
 const TOI_DA_NGAY = 120;
@@ -16,11 +17,11 @@ const TOI_DA_NGAY = 120;
  * Khoảng của "Bạn đã ghi" theo đợt Báo cáo PH (GD-20a): FT "tháng này" = từ ngày 1 tháng của đợt tới hạn đợt; lớp thường / đợt thêm "đợt này" = từ ngày mở
  * đợt trước (không có: hạn − 120 ngày) tới hạn đợt. Luôn ≤ 120 ngày.
  */
-function khoangDot(p: Principal, classId: number, dotMa: string): { tu: string; den: string } {
-  const { ds, homNay } = napChung(p, classId);
+function khoangDot(p: Principal, classId: number, dotMa: string): { tu: string; den: string; d: DotBc; bo: readonly PhanBc[] } {
+  const { ds, homNay, bo } = napChung(p, classId);
   const d = chonDot(ds, dotMa, homNay);
   const tu = d.loai === 'thang' ? `${d.mo.slice(0, 8)}01` : dotTruoc(d, ds)?.mo ?? addDaysIso(d.han, -TOI_DA_NGAY);
-  return { tu: [tu, addDaysIso(d.han, -TOI_DA_NGAY)].sort().at(-1)!, den: d.han };
+  return { tu: [tu, addDaysIso(d.han, -TOI_DA_NGAY)].sort().at(-1)!, den: d.han, d, bo };
 }
 
 /** Vi phạm đi tới đâu + lần xử lý nó nằm trong (xong mới nhất thắng, rồi đã duyệt, rồi chờ Head) — đọc từ `trangThaiYThuc`, 0 câu. */
@@ -37,6 +38,7 @@ function cachXuLy(em: EmYThuc | undefined, id: number, nhac: boolean): Pick<ChuD
  * LG-13 (H1, H2 — overhaul V6 đợt 4): "Bạn đã ghi" của CẢ LỚP (kiểu `ChuDaGhi` ở `shared/domain/chuDaGhi.ts`) — gợi ý cho ô chữ Báo cáo PH / bàn giao (web chỉ gọi khi mở panel viết, MỘT lần cho lớp).
  * Khoảng: `?dot=` (đợt Báo cáo PH, `khoangDot`) hoặc `?tu=&den=` (bàn giao: 30 ngày gần nhất) — trả lại `khoang` đã dùng.
  * Theo em × kỹ năng: nhận xét bài Test theo ngày nghiệp vụ có điểm (`nhap_dau_ngay`; Speaking chấm chéo: nhận xét của GV phụ trách trước) · kết quả PA (Tiến triển) · mô tả Case đang mở (không theo khoảng).
+ * Case kèm PA đang chạy; `?dot=` thêm điểm bài Test của đợt theo kỹ năng (`diem`).
  * Phần Chung: vi phạm (xảy ra HOẶC có lần xử lý xong trong khoảng, N498 ④) kèm cách xử lý + xử lý đã thực hiện + Tình hình học tập; `bac` = bậc Ý thức nay. Chỉ em đang học trong lớp; em / kỹ năng không có gì → không có khoá. Mới nhất trước.
  * Quyền = xem Báo cáo PH của lớp (`quyenBc().xem`: QL · QT · Admin · TVV chi nhánh lớp + GV có phân công lớp).
  * Bậc, vi phạm, xử lý: CHỈ trả khi người đọc xem được Ý thức của lớp (`emXemYThuc`) — BPXL, người viết hộ ngoài lớp không nhận; GV đã rời lớp thêm điều kiện giữ phần Chung.
@@ -50,7 +52,8 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
   const bg = quyen.xem || typeof q.dot === 'string' ? null : banGiaoMoCuaToi(p, classId);
   const gvCu = quyen.xem ? null : typeof q.dot === 'string' ? quyen.gvCu().get(q.dot) ?? null : bg?.khoa ?? null;
   if (!quyen.xem && !gvCu) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
-  const vao = typeof q.dot === 'string' && q.dot ? khoangDot(p, classId, q.dot) : { tu: q.tu, den: q.den };
+  const dot = typeof q.dot === 'string' && q.dot ? khoangDot(p, classId, q.dot) : null;
+  const vao: { tu?: unknown; den?: unknown } = dot ?? q;
   if (!isIsoDate(vao.tu) || !isIsoDate(vao.den) || vao.tu > vao.den || vao.den > addDaysIso(vao.tu, TOI_DA_NGAY)) throw badRequest('Khoảng ngày không hợp lệ.');
   const den: string = bg && vao.den > bg.hieuLuc ? bg.hieuLuc : vao.den;
   const tu: string = den === vao.den ? vao.tu : [vao.tu, addDaysIso(den, -30)].sort()[0];
@@ -64,7 +67,7 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
   const theoEm = new Map<number, ChuDaGhiEm>();
   const em = (id: number) => theoEm.get(id) ?? (theoEm.set(id, { id, kyNang: {}, chung: [] }).get(id)!);
   const them = (id: number, kn: string | null, x: ChuDaGhi) => {
-    if (!x.chu) return;
+    if (!x.chu && x.loai !== 'case') return;   // Case chưa mô tả vẫn có: tham khảo nói HV đang có Case
     if (!kn) { em(id).chung.push(x); return; }
     (em(id).kyNang[kn] ??= []).push(x);
   };
@@ -92,9 +95,9 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
   /* Mô tả Case đang mở (bàn giao cần dù viết từ trước khoảng) + Tiến triển của lần ghi kết quả PA trong khoảng — một câu. */
   for (const r of conn.prepare(
     `SELECT sc.student_id AS student_id, sc.topic AS topic, 'case' AS loai, substr(COALESCE(sc.detected_at, date(sc.created_at, '+7 hours')), 1, 10) AS ngay, sc.summary AS chu, sc.id AS k,
-            NULL AS pa_kind, NULL AS pa_mo_ta, NULL AS tien_trien, sc.reported_by AS nguoi_id, u.full_name AS nguoi
+            (SELECT iv.kind FROM case_interventions iv WHERE iv.case_id = sc.id AND ${PA_DANG_CHAY('iv')} ORDER BY iv.id DESC LIMIT 1) AS pa_kind, NULL AS pa_mo_ta, NULL AS tien_trien, sc.reported_by AS nguoi_id, u.full_name AS nguoi
        FROM sos_cases sc LEFT JOIN users u ON u.id = sc.reported_by
-      WHERE sc.student_id IN (${DS_JSON}) AND sc.status != 'done' AND sc.tam = 0 AND NULLIF(TRIM(sc.summary), '') IS NOT NULL
+      WHERE sc.student_id IN (${DS_JSON}) AND sc.status != 'done' AND sc.tam = 0
      UNION ALL
      SELECT sc.student_id, sc.topic, 'kq-pa', f.observed_on, f.note, f.id, iv.kind, iv.description, f.outcome, f.observer_user_id, u.full_name
        FROM sos_cases sc JOIN case_followups f ON f.case_id = sc.id LEFT JOIN case_interventions iv ON iv.id = f.intervention_id LEFT JOIN users u ON u.id = f.observer_user_id
@@ -102,7 +105,7 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
      ORDER BY ngay DESC, k DESC`,
   ).all(json, json, tu, den) as any[]) {
     them(r.student_id, r.topic === 'tong_hop' ? null : r.topic, { id: r.k, loai: r.loai, ngay: r.ngay, chu: gon(r.chu),
-      ...(r.loai === 'kq-pa' ? { pa: r.pa_kind ? { kind: r.pa_kind, moTa: gon(r.pa_mo_ta) || null } : null, tienTrien: r.tien_trien ?? null } : {}), ...nguoi(r) });
+      pa: r.pa_kind ? { kind: r.pa_kind, moTa: gon(r.pa_mo_ta) || null } : null, ...(r.loai === 'kq-pa' ? { tienTrien: r.tien_trien ?? null } : {}), ...nguoi(r) });
   }
 
   /* Phần Chung: vi phạm (kể cả "Chỉ nhắc nhở") + lần xử lý đã thực hiện + Tình hình học tập (GV báo TVV, GVCN trả lời TVV; bỏ bản đã rút) — một câu. */
@@ -131,9 +134,11 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
     else if (r.loai === 'xu-ly') them(r.student_id, null, { loai: 'xu-ly', ...x, chu: gon(r.chu), xuLy: { kind: r.kind, ten: gon(r.ten) || null } });
     else them(r.student_id, null, { loai: 'tinh-hinh', ...x, chu: gon(r.chu) });
   }
+  /* Điểm bài Test của đợt (hàng điểm ở phần Chung): cùng luật điểm gốc của từng phần, một câu cho mọi kỹ năng. */
+  if (dot) for (const [id, x] of diemGocNhieu(c, dot.d, dot.bo.filter((b) => b.coDiem && (!gvCu || gvCu.has(b.khoa))).map((b) => b.khoa), ids)) em(id).diem = x;
   const ds = [...theoEm.values()].sort((a, b) => a.id - b.id);
   if (!gvCu) return { khoang, yThuc, em: ds };
   /* GV đã rời lớp: chỉ kỹ năng mình nhập của đợt; Chung chỉ khi nhập phần Chung. */
   return { khoang, yThuc, em: ds.map((e) => ({ ...e, kyNang: Object.fromEntries(Object.entries(e.kyNang).filter(([k]) => gvCu.has(k))), chung: gvCu.has('chung') ? e.chung : [] }))
-    .filter((e) => e.bac || e.chung.length || Object.keys(e.kyNang).length) };
+    .filter((e) => e.bac || e.chung.length || e.diem || Object.keys(e.kyNang).length) };
 }

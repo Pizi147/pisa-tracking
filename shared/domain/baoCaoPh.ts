@@ -190,6 +190,18 @@ export const nguoiCuaO = (p: { khoa: string; nguoi: readonly NguoiViet[] }, em: 
 /** Đợt 32b: ô người `uid` tự viết — hẹp hơn `cotMinhViet` khi cột có HV đổi người riêng. */
 export const oMinhViet = (p: { khoa: string; nguoi: readonly NguoiViet[]; duocGiao: boolean }, em: { nguoi: Record<string, NguoiViet> }, uid: number | null): boolean => p.duocGiao || nguoiCuaO(p, em).some((g) => g.id === uid);
 
+/**
+ * Đợt 42d-2: "Lưu, sang HV kế" — HV còn thiếu kế tiếp ở phần đang mở (vòng lại đầu) → hết thì phần kế của mình còn thiếu → hết cả thì null.
+ * `thieu` do nơi gọi quyết (HV không cần phần đó, đã đủ, giao người khác viết riêng = không thiếu); `phanToi` rỗng (Head) thì chỉ đi trong phần đang mở.
+ */
+export function keTiepBc(o: { phan: string; em: number }, phanToi: readonly string[], em: readonly number[], thieu: (phan: string, em: number) => boolean): { phan: string; em: number } | null {
+  const vong = <T>(ds: readonly T[], x: T): T[] => { const i = ds.indexOf(x); return i < 0 ? [...ds] : [...ds.slice(i + 1), ...ds.slice(0, i)]; };
+  const ke = vong(em, o.em).find((e) => thieu(o.phan, e));
+  if (ke !== undefined) return { phan: o.phan, em: ke };
+  for (const p of vong(phanToi, o.phan)) { const e = em.find((x) => thieu(p, x)); if (e !== undefined) return { phan: p, em: e }; }
+  return null;
+}
+
 /** Đợt 32b (N459): một dòng `bao_cao_ph_nguoi` của đúng lớp × đợt. `hv` null = cả cột. Nơi đọc đã bỏ người nghỉ việc. */
 export type NguoiViet = { id: number; ten: string };
 export type DoiNguoiViet = NguoiViet & { phan: string; hv: number | null };

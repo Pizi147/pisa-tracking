@@ -15,6 +15,7 @@ import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelVietBc, nguoiVietPanel, tenCotBc, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
+import { useThamKhao } from '../classes/VietBc.tsx';
 import { NgaySinh } from '../classes/TenEm.tsx';
 import { guiDotBc, lamMoiBaoCaoPh } from '../classes/HopDotBaoCaoPh.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
@@ -185,6 +186,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
   const goc = useRef<HTMLDivElement>(null);
   const cuon = useRef<{ top: number; o: string } | null>(null);
   const [mo, setMo] = useState<{ phan: string; em: number } | null>(null);
+  const tk = useThamKhao(lop.id, mo && lop.dot);
   /** Ô vừa lưu trong panel viết (`{em}:{phần}`) — bảng đổi ngay, không chờ tải lại. */
   const [doi, setDoi] = useState<Record<string, 'du' | 'nhap' | null>>({});
   useLayoutEffect(() => {
@@ -206,7 +208,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
   const phanViet = mo && (b?.lop.bo ?? boPhanBc(b?.lop.ct ?? null))?.find((x) => x.khoa === mo.phan);
   if (b && mo && phanViet && lop.dot) {
     const cot = b.phan.find((p) => p.khoa === mo.phan)!;
-    return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} {...nguoiVietPanel(b, cot, lop.id, toiId)}
+    return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} {...nguoiVietPanel(b, cot, lop.id, toiId)} tk={tk}
       onDoi={(sid, o) => { quenBanXem('/bao-cao-ph/theo-doi'); setDoi((x) => ({ ...x, [`${sid}:${mo.phan}`]: o })); }}
       phanTiep={b.phan.filter((p) => p.khoa !== mo.phan && (b.vietHo || cotMinhViet(p))).map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: em.filter((e) => can(e, p.khoa) && e.o[p.khoa] !== 'du').map((e) => e.id) })).filter((p) => p.thieu.length)}
       onPhanTiep={(k, id) => setMo({ phan: k, em: id })} onDong={onDong}

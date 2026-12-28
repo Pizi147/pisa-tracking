@@ -15,6 +15,8 @@ export async function runPrDot42d2Tests(t: any) {
   const { loadPrincipal } = await import('../permissions.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const nv: any = await import('../classes/nguoiVietBc.ts');
+  const bc: any = await import('../classes/baoCaoPh.ts');
+  const { demoToday }: any = await import('../demoConfig.ts');
   const { chuDaGhiLop }: any = await import('../classes/chuDaGhi.ts');
 
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -94,6 +96,38 @@ export async function runPrDot42d2Tests(t: any) {
     console.log(`    (${ca} câu, ${hv.length} HV)`);
   }));
 
+  check('42d2-9c · Tham khảo thêm trong cùng đường: điểm bài Test theo kỹ năng (= điểm gốc của từng phần) và PA đang chạy của Case; người viết hộ chỉ nhận điểm phần mình', () => thu(() => {
+    const c = bc.docLop(lop), dotBc = bc.dotCuaLop(c, demoToday()).ds.find((x: any) => x.ma === DOT), r = doc(gvcn);
+    let n = 0;
+    for (const k of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) {
+      const g = bc.diemGoc(c, dotBc, k, hv);
+      for (const id of hv) {
+        const a = g.get(id) ?? null, b = r.em.find((e: any) => e.id === id)?.diem?.[k] ?? null;
+        assert(JSON.stringify(a) === JSON.stringify(b), `${id} ${k}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+        if (a) n++;
+      }
+    }
+    assert(n > 0, 'seed: tháng 8 phải có điểm');
+    const a = hv[0], now = '2026-08-10T03:00:00.000Z';
+    const caseId = Number(conn.prepare(`INSERT INTO sos_cases (student_id, topic, status, summary, created_at, reported_by) VALUES (?, 'reading', 'open', NULL, ?, ?)`).run(a, now, gvcn).lastInsertRowid);
+    conn.prepare(`INSERT INTO case_interventions (case_id, kind, status, created_at) VALUES (?, 'self_study', 'started', ?)`).run(caseId, now);
+    const x = doc(gvcn).em.find((e: any) => e.id === a).kyNang.reading.find((y: any) => y.loai === 'case' && y.id === caseId);
+    assert(x && x.chu === '' && x.pa?.kind === 'self_study', `Case chưa mô tả vẫn có, kèm PA: ${JSON.stringify(x)}`);
+    const ho = taiKhoan('teacher'); xoaNho();
+    nv.doiNguoiViet(loadPrincipal(QL), lop, { dot: DOT, phan: 'listening', studentId: null, userId: ho, nguoiCu: null });
+    assert(doc(ho).em.every((e: any) => Object.keys(e.diem ?? {}).every((k) => k === 'listening')), 'người viết hộ phần L nhận điểm kỹ năng khác');
+  }));
+
+  check('42d2-9b · keTiepBc: HV còn thiếu kế tiếp (vòng lại đầu) → hết thì phần kế của mình → hết cả thì null; HV không thiếu (kể cả giao người khác viết riêng) bị bỏ qua', () => {
+    const phan = ['chung', 'listening', 'reading'], em = [1, 2, 3, 4];
+    const chay = (o: { phan: string; em: number }, thieu: Record<string, number[]>, ph = phan) => JSON.stringify(d.keTiepBc(o, ph, em, (k: string, e: number) => !!thieu[k]?.includes(e)));
+    assert(chay({ phan: 'chung', em: 2 }, { chung: [1, 4] }) === '{"phan":"chung","em":4}', 'HV sau');
+    assert(chay({ phan: 'chung', em: 4 }, { chung: [1, 4] }) === '{"phan":"chung","em":1}', 'vòng lại đầu, không về chính mình');
+    assert(chay({ phan: 'chung', em: 2 }, { chung: [2], reading: [3, 4] }) === '{"phan":"reading","em":3}', 'sang phần kế còn thiếu');
+    assert(chay({ phan: 'reading', em: 2 }, { chung: [4] }) === '{"phan":"chung","em":4}', 'phần đứng trước');
+    assert(chay({ phan: 'chung', em: 2 }, {}) === 'null' && chay({ phan: 'writing1', em: 9 }, { writing1: [3] }, []) === '{"phan":"writing1","em":3}', 'hết cả; Head không có phần của mình vẫn đi tiếp trong phần đang mở');
+  });
+
   // ---------------------------------------------------------------- web (đọc mã)
   const TAB = goc('web/src/modules/classes/TabBaoCaoPh.tsx'), VB = goc('web/src/modules/classes/VietBc.tsx'), TD = goc('web/src/modules/congViec/PanelTheoDoiBc.tsx');
   check('42d2-8 · Một ruột form: chỉ VietBc.tsx gửi bài (một `api.put`); panel ở Công việc, Theo dõi vẫn qua PanelVietBc, và PanelVietBc vẽ ruột chung', () => {
@@ -103,5 +137,17 @@ export async function runPrDot42d2Tests(t: any) {
     const ham = (s: string, ten: string) => s.slice(s.indexOf(`export function ${ten}(`)).split('\n}\n')[0];
     assert(/<PanelVietBc /.test(ham(TAB, 'PanelVietBcViec')) && /<PanelVietBc /.test(TD), 'Công việc / Theo dõi không qua PanelVietBc');
     assert(/useVietBc\(/.test(ham(TAB, 'PanelVietBc')) && /<RuotVietBc /.test(ham(TAB, 'PanelVietBc')), 'PanelVietBc không dùng ruột chung');
+  });
+  check('42d2-9a · Tab vẽ ruột chung ngay tại chỗ, không mở khung; tên người viết không nằm trong nút đổi phần; tham khảo gọi một lần cho cả lớp', () => {
+    const ham = (ten: string) => { const i = TAB.search(new RegExp(`(export )?function ${ten}\\(`)); assert(i >= 0, `thiếu ${ten}`); return TAB.slice(i).split('\n}\n')[0]; };
+    const viet = ham('VietTaiTab'), the = ham('ThePhanBc');
+    assert(/<RuotVietBc /.test(viet) && /useVietBc\(/.test(viet), 'tab không vẽ ruột chung');
+    assert(!/<PanelVietBc |<KhungPanel/.test(viet), 'tab còn mở khung để viết');
+    const nut = the.match(/<button[\s\S]*?<\/button>/)?.[0] ?? '';
+    assert(/aria-pressed/.test(nut) && !/ONguoiViet/.test(nut) && /<ONguoiViet/.test(the), 'nút đổi phần chứa nút tên người viết');
+    assert((VB.match(/chu-da-ghi/g) ?? []).length === 1 && !/chu-da-ghi/.test(TAB) && !/chu-da-ghi/.test(TD), 'chu-da-ghi phải khai một chỗ');
+    assert(/chu-da-ghi\?dot=/.test(VB) && !/chu-da-ghi[^`]*em=/.test(VB), 'tham khảo không theo từng HV');
+    assert(!/Chèn/.test(VB.replace(/\/\*[\s\S]*?\*\//g, '')), 'tham khảo chỉ để đọc');
+    assert(/useChanRoiNhap\(/.test(viet), 'rời tab khi còn chữ chưa lưu phải hỏi');
   });
 }

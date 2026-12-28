@@ -7,9 +7,10 @@ import { tuanLich } from './hienThiNgay.ts';
 import { INTERVENTION_KIND_LABEL, outcomeLabelFor, type InterventionKind } from './cases.ts';
 import { TRANG_THAI_VP_LABEL, nhanLoaiXuLy } from './yThuc.ts';
 import { tenMonNgan } from './normal.ts';
+import type { DiemGocBc } from './baoCaoPh.ts';
 
 /**
- * Một câu đã ghi. `loai`: nx-mt (nhận xét bài Test) · kq-pa (kết quả PA) · case (mô tả Case đang mở) · vi-pham · xu-ly · tinh-hinh (Tình hình học tập GV báo TVV
+ * Một câu đã ghi. `loai`: nx-mt (nhận xét bài Test) · kq-pa (kết quả PA) · case (mô tả Case đang mở, trống = chưa mô tả) · vi-pham · xu-ly · tinh-hinh (Tình hình học tập GV báo TVV
  * / GVCN trả lời TVV). `ngay` ISO; `tuan` thứ Hai tuần thi (nx-mt). Nguồn (web ghép chữ, dịch được): `luot` "MT2" · `diem` band hoặc "18/25" (nx-mt) ·
  * `pa` { kind, moTa } + `tienTrien` (kq-pa) · `xuLy` { kind, ten } (xu-ly, vi-pham đã vào lần xử lý) · `cach` (vi-pham) · `nguoiId` / `nguoi` người ghi.
  * `id`: dòng của bảng gốc (nx-mt: bài thi), để bấm mở đúng Case / vi phạm.
@@ -22,7 +23,7 @@ export type ChuDaGhi = {
 /** Vi phạm đi tới đâu (N498 ④): đã xử lý · chờ Head duyệt · chỉ ghi nhận · Không xử lý · nhắc nhở · chưa xử lý. */
 export type CachViPham = 'xong' | 'cho' | 'ghi_nhan' | 'khong' | 'nhac' | 'chua';
 /** Một em: câu theo mã kỹ năng (`writing1`, `reading`…) + phần Chung (vi phạm · xử lý · tình hình · Case tổng hợp) + bậc Ý thức nay (chỉ khi người đọc được xem). */
-export type ChuDaGhiEm = { id: number; bac?: string | null; kyNang: Record<string, ChuDaGhi[]>; chung: ChuDaGhi[] };
+export type ChuDaGhiEm = { id: number; bac?: string | null; /** Điểm bài Test của đợt theo kỹ năng (chỉ với `?dot=`). */ diem?: Record<string, DiemGocBc>; kyNang: Record<string, ChuDaGhi[]>; chung: ChuDaGhi[] };
 /** `yThuc`: người đọc được xem Ý thức của lớp; false thì không có bậc, vi phạm, xử lý nào trong `em` ("Không có bậc" khác "không được xem"). */
 export type DuLieuChuDaGhi = { khoang: { tu: string; den: string }; yThuc: boolean; em: ChuDaGhiEm[] };
 

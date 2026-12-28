@@ -557,29 +557,34 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
  * N401 ②: tháng, hạn, thứ tự đều theo tuần thi của ĐÚNG kỹ năng (W1 / W2 = Writing), kỹ năng chưa có tuần riêng → tuần của lượt;
  * lớp thường = điểm / tổng của lượt Progress / Final ở lớp này. Lượt huỷ, dấu "-" không có điểm thì bỏ.
  */
-export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly number[]): Map<number, DiemGocBc> {
-  const out = new Map<number, DiemGocBc>();
-  if (!emIds.length || phanKhoa === 'chung') return out;
+export const diemGoc = (c: Lop, d: DotBc, phanKhoa: string, emIds: readonly number[]): Map<number, DiemGocBc> =>
+  new Map([...diemGocNhieu(c, d, [phanKhoa], emIds)].map(([id, x]) => [id, x[phanKhoa]]));
+/** Như `diemGoc`, nhiều kỹ năng trong MỘT câu: HV → kỹ năng → điểm (Đợt 42d-2: hàng điểm ở phần Chung). */
+export function diemGocNhieu(c: Lop, d: DotBc, phanKhoa: readonly string[], emIds: readonly number[]): Map<number, Record<string, DiemGocBc>> {
+  const out = new Map<number, Record<string, DiemGocBc>>();
+  const kn = phanKhoa.filter((k) => k !== 'chung');
+  if (!emIds.length || !kn.length) return out;
   const ft = laDotFt(c, d);
   /* BC-DOT-QL: đợt thêm bất chợt = lượt gần nhất CÓ ĐIỂM, tuần thi ≤ hạn (FT: Mock; lớp thường: Progress / Final của lớp này; lượt chưa gắn tuần: tính). */
   const them = d.loai === 'them';
   const cp = !ft && d.loai === 'thang';   // KET-PET-BC: đợt tháng lớp liên tục = Checkpoint của lớp có tuần thi trong tháng
   const trongHan = '(pr.week_start IS NULL OR pr.week_start <= ?)';
   const rows = db().prepare(
-    `SELECT a.student_id, a.kind, a.attempt_no, a.target_at_attempt, a.created_at, COALESCE(a.route_at_attempt, cy.route) AS route, pr.week_start AS tuan, sc.band, sc.raw_score, sc.raw_total
-       FROM assessment_attempts a JOIN assessment_scores sc ON sc.attempt_id = a.id AND sc.skill = ?
+    `SELECT a.student_id, sc.skill, a.kind, a.attempt_no, a.target_at_attempt, a.created_at, COALESCE(a.route_at_attempt, cy.route) AS route, pr.week_start AS tuan, sc.band, sc.raw_score, sc.raw_total
+       FROM assessment_attempts a JOIN assessment_scores sc ON sc.attempt_id = a.id AND sc.skill IN (${DS_JSON})
        LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id LEFT JOIN report_periods pr ON pr.id = ${tuanKnSql('a.id', 'sc.skill', 'a.planned_period_id', 'id')}
       WHERE a.student_id IN (${DS_JSON}) AND a.status != 'cancelled'
         AND ${ft ? `a.kind = 'mock' AND sc.band IS NOT NULL AND ${them ? trongHan : 'pr.year = ? AND pr.month = ?'}`
           : `${them ? "a.kind IN ('progress', 'final', 'checkpoint')" : cp ? "a.kind = 'checkpoint'" : 'a.kind = ?'} AND a.class_id = ? AND sc.raw_score IS NOT NULL${them ? ` AND ${trongHan}` : cp ? ' AND pr.year = ? AND pr.month = ?' : ''}`}
       ORDER BY pr.week_start DESC, a.attempt_no DESC, a.id DESC`,
-  ).all(phanKhoa, JSON.stringify(emIds), ...(ft ? (them ? [d.han] : [Number(d.mo.slice(0, 4)), Number(d.mo.slice(5, 7))]) : them ? [c.id, d.han] : cp ? [c.id, Number(d.mo.slice(0, 4)), Number(d.mo.slice(5, 7))] : [d.loai, c.id])) as any[];
+  ).all(JSON.stringify(kn), JSON.stringify(emIds), ...(ft ? (them ? [d.han] : [Number(d.mo.slice(0, 4)), Number(d.mo.slice(5, 7))]) : them ? [c.id, d.han] : cp ? [c.id, Number(d.mo.slice(0, 4)), Number(d.mo.slice(5, 7))] : [d.loai, c.id])) as any[];
   const nguong = c.nguong_dat === 0 ? null : c.nguong_dat ?? RATIO_PASS_THRESHOLD;   // Đợt 50a: 0 = không xét đạt
   for (const r of rows) {
-    if (out.has(r.student_id)) continue;   // mới nhất trước
-    out.set(r.student_id, ft
+    const cua = out.get(r.student_id) ?? out.set(r.student_id, {}).get(r.student_id)!;
+    if (cua[r.skill]) continue;   // mới nhất trước
+    cua[r.skill] = ft
       ? { so: r.band, tong: null, kyVong: kyVongCuaLuot(r), nguong: null, luot: `MT${r.attempt_no}`, tuan: r.tuan ?? null }
-      : { so: r.raw_score, tong: r.raw_total ?? null, kyVong: null, nguong, luot: tenBaiTu(c.bai_test, r.kind, r.attempt_no) ?? (r.kind === 'progress' ? 'Progress' : r.kind === 'checkpoint' ? nhanBai(khoaBai(r.kind, r.attempt_no)) : 'Final'), tuan: r.tuan ?? null });
+      : { so: r.raw_score, tong: r.raw_total ?? null, kyVong: null, nguong, luot: tenBaiTu(c.bai_test, r.kind, r.attempt_no) ?? (r.kind === 'progress' ? 'Progress' : r.kind === 'checkpoint' ? nhanBai(khoaBai(r.kind, r.attempt_no)) : 'Final'), tuan: r.tuan ?? null };
   }
   return out;
 }
