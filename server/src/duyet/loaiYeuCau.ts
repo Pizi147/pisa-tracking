@@ -346,7 +346,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id }) : x ? undefined : '',
         /* `ly_do` của thẻ này chính là nội dung PA, đã ở ô Đề nghị. */
         truong: {
-          ht: !cho ? [] : !dangChay.length ? ['Chưa có PA'] : dangChay.length === 1 ? oPa(dangChay[0]) : [`${dangChay.length} PA đang chạy`, dangChay.map((c) => oPa(c)[0]).join(', ')],
+          ht: !cho ? [] : !dangChay.length ? ['Chưa có PA'] : dangChay.length === 1 ? oPa(dangChay[0]) : [`${dangChay.length} PA đang chạy`, dangChay.map((c) => oPa(c)[0]).join(' · ')],
           dn: oMoi, lyDo: null, canCu: [...canCuMoTa(cho ? x.mo_ta_case : null), ...kq], tuChoiThi: 'Case giữ như nay.', quaHan: hetCho || !x ? null : 'PA bắt đầu chạy',
         },
       };
@@ -1318,7 +1318,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const d = JSON.parse(yc.du_lieu ?? '{}') as { attemptId?: number; mt?: number; buoc?: { ten: string; lyDo: string }[]; kyNang?: { ten: string; lyDo: string }[] }, buoc = [...d.buoc ?? [], ...d.kyNang ?? []];
       return { tieuDe: `Bỏ ${buoc.map((b) => b.ten).join(', ')}`, phu: d.mt ? `MT${d.mt}` : null, dong: buoc.map((b) => (buoc.length > 1 ? `${b.ten}: “${b.lyDo}”` : `“${b.lyDo}”`)),
         neuDuyet: 'Phần bỏ thành "Đã bỏ". GVCN Khôi phục được.', mo: `/cong-viec?viec=sos_cha:${d.attemptId}`,
-        truong: { ht: [buoc.map((b) => b.ten).join(', '), ...(d.mt ? [`Tuyến SOS của MT${d.mt}`] : [])], dn: [buoc.length > 1 ? `Bỏ ${buoc.length} phần` : 'Bỏ bước'], lyDo: buoc.map((b): [string, string] => [b.ten, b.lyDo]),
+        truong: { ht: [buoc.map((b) => b.ten).join(' · '), ...(d.mt ? [`Tuyến SOS của MT${d.mt}`] : [])], dn: [buoc.length > 1 ? `Bỏ ${buoc.length} phần` : 'Bỏ bước'], lyDo: buoc.map((b): [string, string] => [b.ten, b.lyDo]),
           tuChoiThi: 'Phần bị bỏ chạy lại, hạn tính từ hôm nay.', quaHan: 'bỏ các phần này' } };
     },
   },

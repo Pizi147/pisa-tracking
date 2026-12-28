@@ -295,5 +295,31 @@ export async function runPrDot42cTests(t: any) {
     assert(z?.truong?.dn && !('diemHv' in z && z.diemHv), `GV gửi: ${JSON.stringify(Object.keys(z ?? {}))}`);
   }));
   /* ------------------------------------------------------------------ Việc 7 */
+  const vai = (key: string, cn: string | null) => loadPrincipal(mot(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id LEFT JOIN branches b ON b.id = ur.branch_id WHERE r.key = ? AND b.code IS ? ORDER BY ur.user_id LIMIT 1`, key, cn)?.u ?? assert(false, `thiếu vai ${key} ${cn}`));
+  const maLoi = (fn: () => unknown): number => { try { goi(fn); return 200; } catch (e: any) { return e.status ?? 0; } };
+  check('42c-7a · quyền giữ nguyên: Head, GĐCN, QT mở trang; CX, Admin, TVV, GV không; CX chỉ duyệt thẻ Ý thức; Head chi nhánh khác không thấy', thu(() => {
+    const mo = (p: any) => maLoi(() => yc.hopChoDuyet(p, {})), CX = vai('cx', null);
+    /* Dữ liệu kiểm không có GĐCN MB: gán TVV của MB trong giao dịch thử. */
+    const gd = mot(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.branch_id = ? ORDER BY ur.user_id DESC LIMIT 1`, MB).u;
+    const TVV = vai('consultant', 'MB'); assert(gd !== TVV.userId, 'cần hai TVV ở MB');
+    chay(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', ? FROM roles WHERE key = 'branch_director'`, gd, MB, NOW); xoaNho();
+    nhu([HEAD, loadPrincipal(gd), P.admin].map(mo), [200, 200, 200], 'mở được');
+    nhu([CX, vai('office_admin', 'MB'), TVV, GV].map(mo), [403, 403, 403, 403], 'không mở');
+    const yt = cua('y_thuc · vượt'), kb = cua('sua_khai_bac');
+    nhu([maLoi(() => yc.duyetYeuCau(CX, kb, {})), maLoi(() => yc.duyetYeuCau(CX, yt, {}))], [403, 200], 'CX');
+    nhu([P.cpManager, HEAD].map((p) => goi(() => yc.hopChoDuyet(p, {})).the.some((x: any) => x.id === kb)), [false, true], 'chi nhánh khác');
+  }));
+  await (await import('../../../shared/i18n/tuDien.ts')).napTuDienEn();
+  const i18n: any = await import('../../../shared/i18n/index.ts');
+  check('42c-7b · bản Anh: mọi chữ web tự viết trong khung (Duyệt thì, Từ chối thì, Không trả lời, nhãn, tên thẻ, Hiện tại / Đề nghị) có bản dịch', thu(() => {
+    /* Chữ người gõ trong các ca mẫu: giữ nguyên tiếng Việt là đúng. */
+    const GO = /Nghe chép|Kèm Section|Người dạy|Section 1|bài Listening mỗi tuần|Nghe sót|Có nên đổi|số điện thoại PH/, thieu: string[] = [];
+    const soi = (ten: string, ds: (string | null | undefined)[]) => ds.forEach((s) => { if (s && !GO.test(s) && /[à-ỹđ]/i.test(i18n.dichMau('en', s))) thieu.push(`${ten}: ${s} → ${i18n.dichMau('en', s)}`); });
+    for (const [ten, tao] of LOAI) {
+      const y = dto(tao()), r = y.truong, q = d.tomTatYeuCau(y);
+      soi(ten, [r.duyetThi, r.tuChoiThi, r.khongTraLoi, r.nhanHt, r.nhanDn, d.tenTheYc(y)[0], q.cu, q.moi, ...r.ht, ...r.dn, ...r.canCu.map((x: string[]) => x[0])]);
+    }
+    assert(!thieu.length, `thiếu bản Anh:\n      ${thieu.join('\n      ')}`);
+  }));
   void demoToday;
 }
