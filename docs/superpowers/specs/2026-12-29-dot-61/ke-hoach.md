@@ -31,6 +31,16 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 20. Xoá kết quả của Case đã chốt: nút ghi "Mở lại và lưu", phải là "Mở lại và xoá".
 21. Nhật ký Case ghi "Chưa có thay đổi nào" dù vừa đổi · GVCN thấy dải "Chỉ GV, Head… làm được" cạnh nút mình bấm được · "Rút lại" không có Hoàn tác (K5; cần nút mới thì ghi [XM]).
 
+## Lô 3 · Chuyển lớp, đổi GV, bàn giao (mảng 7)
+22. **Nặng, làm trước cả lô 2.** GV cũ đã viết góp ý bàn giao, Head đổi GV về rồi đổi lại: phiếu mới trống, "0/n HV đủ góp ý"; chữ cũ còn trong DB nhưng không thấy trên web. Phiếu mới cùng lớp, cùng GV cũ phải mang chữ đã viết sang (K5). Không ghi đè chữ mới hơn; GV khác hoặc lớp khác thì không mang. Nút Hoàn tác đang từ chối và chỉ đúng đường làm mất chữ: xem Hoàn tác từ chối vì sao, chỉ sửa câu báo nếu lý do từ chối là đúng.
+23. Đổi người xếp lịch của lớp rồi Hoàn tác: người gán nhầm còn tin "Bạn được gán xếp lịch", người cũ còn tin "người khác đã nhận". Thu tin chưa đọc (`server/src/classes/xepLichLop.ts` khoảng 112). Cùng cách với ý 9.
+24. GV cũ gõ góp ý rồi bấm việc khác: hộp "chưa lưu, chữ đang gõ sẽ mất" hiện dù ô đã tự lưu. Đã lưu xong thì không hỏi; đang lưu hoặc lưu lỗi thì vẫn hỏi.
+25. Phiếu bàn giao: Case chỉ ghi "Case", có HV ba dòng giống nhau. Ghi thêm kỹ năng (`server/src/classes/banGiao.ts` khoảng 274).
+26. "Đổi ngày" chuyển lớp: khung ghi "✓ Đã giao cho bạn", phải báo đã đổi ngày.
+27. GV mới tải lại phiếu của quyết định vừa huỷ: "Bạn không có quyền đọc…". Người từng được giao phiếu thì báo "Quyết định đã huỷ"; người ngoài vẫn báo không có quyền, không lộ thêm gì.
+28. Hộp Lưu phân công: ô tuần cụt "W1 JAN 20" · trang lớp của GV chỉ xem ở 1440: nút cuối dòng HV bị cắt mép phải (K9).
+29. GV cũ dạy hai kỹ năng: mô tả việc bàn giao chỉ ghi một · bản Anh của phiếu còn "4 bài chưa làm".
+
 ## Chờ chủ SP (không làm)
 - HV Tạm dừng rồi Quay lại: bước SOS của TVV, GVCN đóng luôn. Khuyên mở lại đúng bước đã đóng.
 - Thẻ "Bỏ n phần" chỉ duyệt cả gói. Khuyên cho duyệt từng phần.
@@ -39,3 +49,6 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 - Head xoá PA: việc Thêm PA quá hạn ngay (hạn tính từ lúc mở Case). Khuyên tính từ ngày xoá.
 - HV vắng MT: form Kết quả cuối chọn sẵn "Chốt Case" dù điểm dưới kỳ vọng. Khuyên không chọn sẵn.
 - GV tự xoá kết quả, quá 10 giây: không có chỗ khôi phục (Head có ở Quản trị › Đã xoá). Khuyên cho GV khôi phục ngay ở Case.
+- TVV ghi xong một HV chuyển lớp thì 11 người nhận tin, có GV của lớp HV đó không vào. Khuyên chỉ báo người ra quyết định, GVCN và GV lớp mới.
+- Đổi GV rồi đổi về trong ngày: hạn Kết quả PA lùi hơn ba tuần. Khuyên đổi về thì trả hạn cũ.
+- Lệnh chuyển lớp "tuần sau" chạy rồi thì hết nút Hoàn tác; tải lại trang thì ô phân công mất nút Hoàn tác. Khuyên giữ nguyên: đã có đường sửa lại bằng tay và lịch sử.
