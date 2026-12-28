@@ -201,7 +201,7 @@ export const EN_HDB = {
   'HV đang Tạm dừng: <b>Quay lại học</b> ở dải vàng.': 'Paused student: <b>Resume</b> on the yellow strip.',
   'Khối <b>Học viên</b> · <b>Liên hệ</b> · <b>Lộ trình đang học</b> (Dự kiến thi, Target).': 'Blocks <b>Student</b> · <b>Contact</b> · <b>Current pathway</b> (expected exam, Target).',
   'Đổi Target: ghi <b>Lý do đổi Target</b>.': 'Changing Target: write the <b>reason for the Target change</b>.',
-  '<b>Học thuật</b>: điểm, Case, PA, <b>Lớp đã học</b> — chỉ xem.': '<b>Academic</b>: scores, Cases, PAs, <b>Classes taken</b> — view only.',
+  '<b>Học thuật</b>: điểm, Case, PA, chỉ xem.': '<b>Academic</b>: scores, Cases, PAs, view only.',
   '<b>Ý thức & Phối hợp</b>: vi phạm và Phối hợp SOS GVCN làm với HV, gia đình.': '<b>Conduct & SOS</b>: incidents and the SOS coordination the core teacher does with the student and family.',
   '<b>Hành trình</b>: mọi lượt Test trên một lưới.': '<b>Journey</b>: every Test round on one grid.',
   '<b>Lịch sử</b>: ai sửa gì, lúc nào.': '<b>History</b>: who changed what, when.',

@@ -47,7 +47,7 @@ export function dsBpxl(): { id: number; ten: string; chiNhanh: string }[] {
      GROUP BY u.id ORDER BY u.full_name, u.id`).all() as any[]).map((r) => ({ id: r.id, ten: r.ten, chiNhanh: r.cn }));
 }
 
-export function ganXepLich(p: Principal, classId: number, body: { userId?: unknown; cu?: unknown }): { xepLich: XepLichLop; hoanTac: number | null; soViec?: number } {
+export function ganXepLich(p: Principal, classId: number, body: { userId?: unknown; cu?: unknown }): { xepLich: XepLichLop; hoanTac: number | null; soViec?: number; /** 43c: các việc đó (`meeting_phan`). */ viecIds?: number[] } {
   if (!Number.isInteger(classId) || classId <= 0) throw badRequest('Lớp không hợp lệ.');
   const lop = db().prepare(`SELECT id, code, status FROM classes WHERE id = ?`).get(classId) as any;
   if (!lop) throw notFound('Không tìm thấy lớp.');
@@ -104,7 +104,7 @@ export function ganXepLich(p: Principal, classId: number, body: { userId?: unkno
     if (moi && moi !== p.userId) {
       notify({ nhom: 'viec', userId: moi, kind: 'cap_nhat', title: `Bạn được gán xếp lịch lớp ${lop.code}`, body: null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}:moi`, tay: true });
     }
-    return { xepLich: xemXepLich(classId), hoanTac: gid, soViec: phan.length };   // VAI-1: toast "n việc Xếp lịch họp chuyển theo"
+    return { xepLich: xemXepLich(classId), hoanTac: gid, soViec: phan.length, viecIds: phan };   // VAI-1: toast "n việc Xếp lịch họp chuyển theo"
   });
 }
 

@@ -309,7 +309,7 @@ export const manHoSoHv = (cx = false): ManHd => ({
         'Khối <b>Công việc</b> đầu hồ sơ: bấm dòng mở panel ngay tại hồ sơ.',
         '<b>+ Task</b> đầu hồ sơ: <b>Hỏi tình hình học tập</b> — gửi GVCN của HV.'] },
     cx ? THI_THAT_CX : THI_THAT_TVV,
-    { id: 'tvv-hv-tab', ten: 'Ba tab', buoc: ['<b>Học thuật</b>: điểm, Case, PA, <b>Lớp đã học</b> — chỉ xem.',
+    { id: 'tvv-hv-tab', ten: 'Các tab', buoc: ['<b>Học thuật</b>: điểm, Case, PA, chỉ xem.', '<b>Hành trình</b>: các mốc theo từng MT, <b>Lớp đã học</b>; chỉ xem.',
       cx ? '<b>Ý thức - Vi phạm</b>: ghi <b>Vi phạm</b>, <b>Ghi kết quả báo PH</b> thay TVV; <b>Tình hình học tập - SOS</b>: <b>Phối hợp SOS</b> chỉ xem.'
         : '<b>Ý thức - Vi phạm</b> › <b>Đang chờ</b> › <b>TVV trao đổi với PH</b>.'] },
   ],

@@ -167,14 +167,17 @@ export function hoanTacViecDuoc(bgIds: readonly number[], cotIds: readonly numbe
 
 // ==================================================================== phiếu
 
-function docViec(id: number): any {
-  const b = db().prepare(
+function docViecLo(ids: readonly number[]): any[] {
+  return db().prepare(
     /* LPB-1 (N73 ⑤): người được giao (còn hiệu lực ở chi nhánh lớp) là người viết của việc — `nguoi_lam` đọc ra đã thay; người viết theo luật ở `nguoi_lam_luat`. */
     `SELECT b.*, b.nguoi_lam AS nguoi_lam_luat, COALESCE(CASE WHEN (b.trang_thai = 'mo' OR (b.trang_thai = 'xong' AND b.xong_boi = b.phu_trach_id)) AND b.phu_trach_id IS NOT NULL AND ${CON_LAM('b.phu_trach_id')} THEN b.phu_trach_id END, b.nguoi_lam) AS nguoi_lam,   -- rà #2280: xong → chỉ khi chính người được giao xác nhận (P1-A)
             c.code, c.programme_code AS ct, c.branch_id, uc.full_name AS ten_cu, ux.full_name AS ten_xong, ul.full_name AS ten_lam
        FROM ban_giao_gv b JOIN classes c ON c.id = b.class_id JOIN users uc ON uc.id = b.nguoi_cu LEFT JOIN users ux ON ux.id = b.xong_boi
-       LEFT JOIN users ul ON ul.id = COALESCE(CASE WHEN (b.trang_thai = 'mo' OR (b.trang_thai = 'xong' AND b.xong_boi = b.phu_trach_id)) AND b.phu_trach_id IS NOT NULL AND ${CON_LAM('b.phu_trach_id')} THEN b.phu_trach_id END, b.nguoi_lam) WHERE b.id = ?`,
-  ).get(id) as any;
+       LEFT JOIN users ul ON ul.id = COALESCE(CASE WHEN (b.trang_thai = 'mo' OR (b.trang_thai = 'xong' AND b.xong_boi = b.phu_trach_id)) AND b.phu_trach_id IS NOT NULL AND ${CON_LAM('b.phu_trach_id')} THEN b.phu_trach_id END, b.nguoi_lam) WHERE b.id IN (${DS_JSON})`,
+  ).all(JSON.stringify(ids)) as any[];
+}
+function docViec(id: number): any {
+  const b = docViecLo([id])[0];
   if (!b) throw notFound('Không tìm thấy việc bàn giao');
   return b;
 }
@@ -235,14 +238,20 @@ export function banGiaoMoCuaToi(p: Principal, classId: number): { hieuLuc: strin
 /** S8 L5: vai không phải GV / BPXL (TVV, Lead TVV, GĐCN, Head…) — GV chưa xác nhận vẫn theo luật cũ (người mới đọc sau xác nhận). */
 const chiVaiQuanLyHv = (p: Principal): Principal => ({ ...p, roleKeys: p.roleKeys.filter((k) => k !== 'scheduler' && k !== 'teacher'), grants: p.grants.filter((g) => g.roleKey !== 'scheduler' && g.roleKey !== 'teacher') });
 
+/** Cửa đọc phiếu (`phieuBanGiaoGv`). BPXL không đọc (Case, PA, Ý thức; N57, N63 ⑤). */
+const docDuoc = (p: Principal, b: any, q = quyenViec(p, b)): boolean => q.viet || q.ql || (b.nguoi_cu === p.userId && b.trang_thai === 'mo')
+  || (b.trang_thai !== 'huy' && can(b.trang_thai === 'xong' ? boVaiBpxl(p) : chiVaiQuanLyHv(p), PERMISSIONS.STUDENT_VIEW, { classId: b.class_id }));
+/** Đợt 43a: dòng "Bàn giao" dưới mốc đổi GV ở Hành trình, theo lô: còn chờ ai (không có người viết thì Head), người xem mở được phiếu không. */
+export const tinhTrangBanGiaoGv = (p: Principal, ids: readonly number[]): Map<number, { cho: string[]; du: boolean; doc: boolean }> =>
+  new Map(docViecLo(ids).map((b) => [b.id as number, { cho: b.trang_thai === 'mo' ? [(b.ten_lam as string | null) ?? 'Head'] : [], du: b.trang_thai === 'xong', doc: docDuoc(p, b) }]));
+
 /** ĐỌC PHIẾU (`GET /ban-giao-gv/:id`). Trước xác nhận: người viết + QL (+ GV cũ); sau: ai xem được học viên lớp đó. Số câu không theo số em. */
 export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
   const b = docViec(id);
   const q = quyenViec(p, b);
   /* GV cũ chỉ đọc việc CÒN MỞ của mình — việc huỷ không có bản chụp, đọc sẽ lộ dữ liệu em hiện tại (rà sâu #731). */
   /* S8 L5 (PTA 09/12): việc CÒN MỞ cũng đọc được (chỉ đọc) cho ai xem được HV lớp — Lead TVV thấy dòng / bước tuyến thì mở được, không 403; ghi vẫn `quyenViec`. */
-  const doc = q.viet || q.ql || (b.nguoi_cu === p.userId && b.trang_thai === 'mo') || (b.trang_thai !== 'huy' && can(b.trang_thai === 'xong' ? boVaiBpxl(p) : chiVaiQuanLyHv(p), PERMISSIONS.STUDENT_VIEW, { classId: b.class_id }));   // RA-2511 (N57 / N63 ⑤): BPXL không đọc phiếu (Case / PA / Ý thức)
-  if (!doc) throw forbidden('Bạn không có quyền đọc bàn giao này.');
+  if (!docDuoc(p, b, q)) throw forbidden('Bạn không có quyền đọc bàn giao này.');
   const conn = db();
   const ct = (b.ct ?? null) as string | null;
   const cot = (conn.prepare(

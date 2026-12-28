@@ -26,7 +26,7 @@ import { BO_MT_THEM_SQL, mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   type CaseOutcome, type FollowUpOutcome, type InterventionKind,
 } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
-import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, lopDayDu, napTruocPhamVi, require_, scopeFor, vaiPhVoiEm, type Principal } from '../permissions.ts';
+import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, lopDayDu, moXemCaCn, napTruocPhamVi, require_, scopeFor, vaiPhVoiEm, type Principal } from '../permissions.ts';
 import { demoToday, nowNghiepVu } from '../demoConfig.ts';
 import { coNho, daXacNhan, datNho, nho, nhoTheoBang, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, ghiHanhTrinh, ghiNhatKy, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
@@ -2762,6 +2762,12 @@ export function kiemXemCase(p: Principal, caseId: number) {
   }
   return { c, ivCuaCase, giu };
 }
+/** Đợt 43c: Case trong lô mà người này xem được theo lớp, HV (cửa chính của `GET /cases/:id`), số câu không theo số Case. Không hỏi các cửa riêng từng Case (người giữ, người theo dõi). */
+export const locXemCase = (nguoi: Principal, ids: readonly number[]): number[] => trongBoNho(() => {
+  const p = moXemCaCn(nguoi), ctx = ctxSuaCaseNhieu(ids);
+  napTruocPhamVi([...ctx.values()].map((c) => c.studentId));
+  return ids.filter((id) => { const c = ctx.get(id); return !!c && xemDuocCase(p, { class_id: c.classId, eff_student_id: c.studentId }); });
+});
 
 /** `kemTep` (Đợt 28c): trả thêm `kem` = đúng câu trả lời của GET `/attachments` của Case; quyền xem tệp hẹp hơn quyền xem Case → không kèm. */
 export function caseDetail(p: Principal, caseId: number, kemTep = false) {

@@ -4,7 +4,7 @@ import { lucTuXong } from './tuXong.ts';
 import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
-  TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh, lonCuaHangMuc, mucNhoCua,
+  TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh, lonCuaHangMuc, mucNhoCua, ngayTheoGioVN,
   tenTin, tinRutViec, type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
@@ -23,7 +23,7 @@ import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_V
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { nguoiO } from './nguoiNhan.ts';
-import { CN_EM, CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
+import { CN_EM, CON_LAM, KHUNG_SQL, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
 import { GhiDao, cauDaoLai, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
 import { DUNG_GOM, nho } from '../platform/nguCanhRequest.ts';
@@ -162,6 +162,18 @@ export function chiDeNghiHanVh(p: Principal, t: any): boolean {
 const TRUONG_GIU_CHA = ['title', 'note', 'due', 'gio', 'gioCu', 'lyDoDoiHan', 'assigneeUserId', 'assigneeName', 'theoDoiIds', 'watcherUserId', 'phienBan', 'hoanTacGiao'];
 /** Xem như quản lý: việc của chi nhánh trong phạm vi, hoặc việc Toàn hệ thống (Head / CX mọi chi nhánh đọc được — bảng Vận hành vẫn liệt kê). */
 const xemQuanLy = coQuyenViec;
+/**
+ * Đợt 43a: việc giao tay GỐC gắn với HV, ở tab Hành trình. Chỉ người quản lý được việc đó (việc tự giao thì không, N226) hoặc người tạo, người làm, người theo dõi còn vai;
+ * người khác không nhận gì, kể cả số đếm. Một câu.
+ */
+export function viecTayCuaHv(p: Principal, studentId: number): { id: number; ten: string; nguoi: string | null; ngay: string; xong: boolean }[] {
+  return (db().prepare(`SELECT t.id, t.title, t.branch_id, t.created_by, t.assignee_user_id, t.parent_task_id, t.cha_loai, t.tuyen_loai, t.progress, t.created_at, COALESCE(u.full_name, t.assignee_name) AS nguoi, ${CON_LAM('?2')} AS con,
+      EXISTS (SELECT 1 FROM viec_theo_doi v WHERE v.loai = 'van_hanh' AND v.ref_id = t.id AND v.user_id = ?2 AND ${THEO_DOI_CON('van_hanh', 'v', 't.branch_id', 'v.ref_id')}) AS theo
+      FROM task_students x JOIN tasks t ON t.id = x.task_id LEFT JOIN users u ON u.id = t.assignee_user_id
+     WHERE x.student_id = ?1 AND t.kind = 'branch_ops' AND t.parent_task_id IS NULL AND t.cha_loai IS NULL AND NOT ${KHUNG_SQL('t')}`).all(studentId, p.userId) as any[])
+    .filter((t) => coQuyenViec(p, t) || t.theo || (t.con && (t.created_by === p.userId || t.assignee_user_id === p.userId)))
+    .map((t) => ({ id: t.id, ten: t.title, nguoi: t.nguoi ?? null, ngay: ngayTheoGioVN(t.created_at) ?? String(t.created_at).slice(0, 10), xong: closed(t.progress) }));
+}
 
 /** N326: việc tay quá hạn — hạn có giờ thì tính tới phút. */
 const quaHanVh = (t: { id: number; due_date?: string | null }, today: string, tra = gioHan) => daQuaHan(t.due_date, tra('van_hanh', t.id, t.due_date), today, gioNay());
@@ -801,6 +813,8 @@ export function coQuyenTheoViec(p: Principal, taskId: number): boolean {
   const t = db().prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as any;
   return !!t && quyenXem(p, t).xem;
 }
+/** Đợt 43c: như `mucXemViec(…) !== false` cho dòng `tasks` nơi gọi đã đọc; quyền quản lý đủ thì thôi, không hỏi thêm câu nào. */
+export const xemDuocDongViec = (p: Principal, t: any): boolean => coQuyenViec(p, t) || quyenXem(p, t).xem;
 /** PR-35b (N152 · N267): mức xem — 'tuyen' = chỉ nhờ thấy bước trong Tuyến: đọc đủ, không ghi, "@" không mở quyền xem cho ai (như người chỉ-bình-luận N220). */
 export function mucXemViec(p: Principal, taskId: number): 'du' | 'tuyen' | false {
   const t = db().prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as any;

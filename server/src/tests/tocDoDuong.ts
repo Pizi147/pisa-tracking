@@ -354,6 +354,8 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN'], url: '/yeu-cau?studentId={hv}', maChuDich: { GVCN: 403 } },
   /* PR-Qb (sửa sau rà #75, vấn đề 5) — tab Hành trình, cả giai đoạn mặc định lẫn ?giai-doan=thuong. */
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/students/{hv}/hanh-trinh' },
+  /* Đợt 43a: tab Hành trình, chỉ gọi khi mở tab; số câu không theo số mốc. */
+  { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM', 'TVV', 'BPXL'], url: '/students/{hv}/su-kien' },
   /* PR-TK (TK-7): khối Các lộ trình + ngăn Tổng kết lộ trình đọc từ bản chụp; KHÔNG nạp trong `GET /students/{hv}` (trần 90 câu giữ nguyên). */
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/students/{hv}/lo-trinh' },
   /* OV-13j: Lịch sử sửa — GVBM không xem (403). */
@@ -1207,6 +1209,12 @@ export const TRAN: Record<string, number> = {
   'QT /students/1/hanh-trinh?giai-doan=thuong': 29,
   'GVCN /students/1/hanh-trinh?giai-doan=thuong': 32,
   'GVBM /students/1/hanh-trinh?giai-doan=thuong': 32,
+  'QL /students/1/su-kien': 22,   // Đợt 43a: đo 18
+  'QT /students/1/su-kien': 21,   // Đợt 43a: đo 17
+  'GVCN /students/1/su-kien': 23,   // Đợt 43a: đo 19
+  'GVBM /students/1/su-kien': 23,   // Đợt 43a: đo 19
+  'TVV /students/1/su-kien': 22,   // Đợt 43a: đo 18
+  'BPXL /students/1/su-kien': 10,   // Đợt 43a: đo 6
   'QL /cases': 22,
   'GVCN /cases': 22,
   'GVBM /cases': 22,
@@ -2165,6 +2173,12 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /students/{hv}/hanh-trinh?giai-doan=thuong': 127,   // đo 77
   'GVCN /students/{hv}/hanh-trinh?giai-doan=thuong': 132,   // đo 82
   'GVBM /students/{hv}/hanh-trinh?giai-doan=thuong': 132,   // đo 82
+  'QL /students/{hv}/su-kien': 89,   // đo 39
+  'QT /students/{hv}/su-kien': 86,   // đo 36
+  'GVCN /students/{hv}/su-kien': 92,   // đo 42
+  'GVBM /students/{hv}/su-kien': 92,   // đo 42
+  'TVV /students/{hv}/su-kien': 89,   // đo 39
+  'BPXL /students/{hv}/su-kien': 62,   // đo 12
   'QT /students/{hv}/y-thuc': 101,   // đo 51
   'GVBM /students/{hv}/y-thuc': 103,   // đo 53
   'QL /students/{hv}/y-thuc?pham-vi=tat-ca': 103,   // đo 53
@@ -2526,6 +2540,8 @@ export const TRAN_TUYEN = { mot: { cau: 8 }, phoiHop: { cau: 20 }, phoiHopCase: 
 /** S3 L32 / L34 (`tuyenLe.ts`): `tao` = số câu THÊM khi tích "Tạo việc" (thêm 1 HV, so với bỏ tích) · `nhap1` = thêm 1 HV bỏ tích. Đo ở prTuyenLe TLE-6. */
 /** Đợt 42e: đọc việc vừa sinh sau một lần lưu (`viecSinhCua`), không theo số HV. */
 export const TRAN_VIEC_SINH = 19;   // đo 15 (1 HV và 8 HV)
+/** Đợt 43c: đọc việc chính vừa giao sau một lần lưu (`viecChinhVuaSinh`): một câu cả lô (Head: cổng xem không thêm câu); lần lưu không giao việc thì 0 câu. */
+export const TRAN_VIEC_CHINH_SINH = { mot: 2, bon: 2 };   // đo 1 · 1
 export const TRAN_TUYEN_LE = { tao: 28, nhap1: 66 };   // đo 08/12: tích +18 câu (74 so với 56) · bỏ tích 56 — trần đo + 10
 export const TRAN_PHOI_HOP_MEETING = { cau: 35, dong: 119 };
 /** N282 (PR-78): GET /y-thuc/xu-ly/:id/meeting — panel Meeting vi phạm (hai phần) + tuyến Vi phạm của lần (prN282 N282-8). */
@@ -2799,7 +2815,7 @@ export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: /* 43b: Case, PA đổi ch�
   /* Kết quả PA: Thay còn thêm PA mới (`recordIntervention`, trả lời cả Case một lần nữa); lần cuối còn ghi Mini Test và khép Case. */
   ketQuaPa: { 'giữ nguyên': 21, 'Tutor': 17, 'Thay': 29, 'Kết thúc': 16, 'lần cuối': 23 },
   /* Việc 2g: trần = số đo cao nhất. Trạng thái HV gồm đóng / trả Case, chốt hạn Ý thức, việc Tạo kèm; chuyển lớp gộp từ Đợt 21. Vi phạm nhiều HV: `viPhamNhieu`. */
-  conLai: { trangThai: { 'Tạm dừng': 36, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 20 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } },
+  conLai: { trangThai: { 'Tạm dừng': /* 43c: 36 → 37, kèm Tạo việc thì đọc lại việc chính vừa giao sau khi lưu xong, một lượt */ 37, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 20 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } },
   /* Đợt 28d Việc 1, đo ở prDot28d: không tăng theo số HV; `vào lần xử lý` tăng theo số HV có lần còn dở. */
   viPhamNhieu: { 'ghi': 22, 'gửi lại': 11, 'bị từ chối': 7, 'vào lần xử lý': 29 },   // Đợt 42e: đọc việc vừa sinh sau khi lưu (`viecSinhCua`, gửi trước cả lô), +4 đến +6 lượt: 16 / 7 / 25 → 22 / 11 / 29
   /* Đợt 28d Việc 2: đổi lựa chọn = đảo lần cũ + cả `updateResult` trong một giao dịch, nên cao hơn `ketQuaPa`; 10 lượt cuối là đọc lại cả Case để trả lời. */

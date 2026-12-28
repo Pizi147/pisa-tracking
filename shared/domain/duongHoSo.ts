@@ -7,7 +7,7 @@
  *   đọc tham số từ URL          `docThamSoHoSo`
  *   đường dẫn của một thông báo `duongThongBao`
  */
-import type { HoSoTab } from './hoSoHocVien.ts';
+import { HO_SO_TABS, type HoSoTab } from './hoSoHocVien.ts';
 import type { NavQuyen } from './dieuHuong.ts';
 import type { DeadlineKind } from './display.ts';
 import { duongThe } from './yeuCauDuyet.ts';
@@ -126,7 +126,7 @@ export function docThamSoHoSo(get: (k: string) => string | null): ThamSoHoSo {
   const tab = get('tab');
   /* Đợt 43a: link cũ `tab=y-thuc&sub=phoi-hop | tinh-hinh` (chuông, việc) mở tab Tình hình học tập - SOS. */
   if (tab === 'y-thuc' && (get('sub') === 'phoi-hop' || get('sub') === 'tinh-hinh')) o.tab = 'tinh-hinh';
-  else if (tab === 'hoc-thuat' || tab === 'y-thuc' || tab === 'tinh-hinh') o.tab = tab;
+  else if (HO_SO_TABS.includes(tab as HoSoTab)) o.tab = tab as HoSoTab;
   const dot = soNguyenDuong(get('dot'));
   if (dot !== undefined) o.dot = dot;
   const kn = get('kn');
