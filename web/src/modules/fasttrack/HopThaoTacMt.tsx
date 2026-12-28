@@ -112,7 +112,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
         return t('Đã dời hạn chấm {mon} tới {ngay}', { mon, ngay: ngay(han) });
       case 'bo-ky-nang':
         diemVua = !!(await api.post<{ daXoaDiem?: boolean }>(`${goc}/skip`, { skipped: true, reason: lyDoGui, xoaDiem }))?.daXoaDiem;
-        return t('Đã huỷ {mon}', { mon });
+        return t('Đã xoá {mon}', { mon });
       case 'bao-vang': {
         /* OV-11a (CA3-1): một câu thông báo cho mọi cổng ghi vắng — nói đúng hậu quả máy chủ trả (`cauDaGhiVang`). */
         if (laThuong) {
