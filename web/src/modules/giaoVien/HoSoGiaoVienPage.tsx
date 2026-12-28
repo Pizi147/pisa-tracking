@@ -29,7 +29,7 @@ import { IconNhom } from '../congViec/DanhSachViec.tsx';
 import { LopChuNhiem, phuLopDay, useHaiKhoi } from '../worklist/LopToiDay.tsx';
 import { laGvThuan } from '../classes/ThanhViecLop.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { lopKq } from '../../ui/BieuTuong.tsx';
 
 /**
@@ -329,7 +329,7 @@ function KhoiLop({ data, phu }: { data: HoSo; phu: Map<number, string> | null })
   const COT: CotBang[] = [
     { key: 'lop', nhan: t('Lớp'), kieu: 'ten', linhHoat: true, rong: 200 },
     { key: 'ky', nhan: t('Kỹ năng'), kieu: 'chip', rong: 128 },
-    { key: 'hv', nhan: 'HV', kieu: 'diem', rong: 128 },
+    { key: 'hv', nhan: t('HV'), kieu: 'diem', rong: 128 },
     { key: 'gvcn', nhan: 'GVCN', kieu: 'chu', rong: 128 },
     /* Rà 25/11 PR 2 (V13): hai cột đếm BÀI — tên cột ghi đơn vị (trước "Chưa nhập / Quá hạn" đọc như số việc của badge, 12 vs 8). */
     { key: 'chua', nhan: t('Bài chưa nhập điểm'), kieu: 'diem', rong: 128 },
@@ -379,7 +379,7 @@ function KhoiLop({ data, phu }: { data: HoSo; phu: Map<number, string> | null })
         <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{t('Lớp đang dạy')}{data.lop.length > 0 && <DemDau n={data.lop.length} />}
           {data.lop.length > 0 && (
             <span className="text-[13px] font-normal text-slate-400">
-              {t('lớp')} · <OSo giaTri={data.tongHocVien} tieuDe={t('Học viên đang học')} nguon={nguon(id, 'cot=hoc-vien')} className={vung} /> HV
+              {t('lớp')} · <OSo giaTri={data.tongHocVien} tieuDe={t('Học viên đang học')} nguon={nguon(id, 'cot=hoc-vien')} className={vung} /> {donViHv(data.tongHocVien)}
             </span>
           )}
           <NutLuat label={t('Lớp đang dạy')}>{t('Phân công đang hiệu lực. Chưa nhập · Quá hạn: bài Test của lớp chưa nhập điểm, tính tới hôm nay — bấm số xem từng bài và hạn.')}</NutLuat>

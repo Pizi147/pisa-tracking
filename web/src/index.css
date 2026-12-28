@@ -1965,10 +1965,15 @@
   .btd-bao .btn { height: 30px; min-height: 30px; font-size: 13px; }
   .btd-bao:empty { display: none; }
   /* Lưới: tầng cha là đầu cột và hàng ghi chung, tầng con là HV. */
-  .btd-cuon { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .btd-luoi { display: grid; grid-template-columns: minmax(0, 1fr); overflow: clip; border: 1px solid var(--line); border-radius: 8px; }
+  .btd-luoi > * { grid-area: 1 / 1; }
+  .btd-cuon { overflow-x: auto; }
   /* Lưới vừa khung (không phải kéo ngang): đầu cột dính khi cuộn trang, như `.bang-dinh`. */
   .btd-cuon.vua { overflow: clip; }
-  .btd-cuon.vua thead { position: sticky; top: -1.25rem; z-index: 5; }
+  .btd-cuon.vua thead, .btd-noi { position: sticky; top: -1.25rem; z-index: 5; }
+  /* Lưới phải kéo ngang: đầu cột nổi nằm chồng đúng lên đầu cột thật (cùng ô lưới), dính theo trang, kéo ngang theo lưới. */
+  .btd-noi { align-self: start; overflow: hidden; }
+  @media (max-width: 767px) { .btd-noi { top: -1rem; } }   /* <main> đệm p-4 */
   .btd-g, .btd-moi { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 15px; line-height: 20px; }
   .btd-g :is(td, th) { height: 44px; padding: 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; vertical-align: middle; }
   .btd-g tbody tr:last-child > * { border-bottom: 0; }

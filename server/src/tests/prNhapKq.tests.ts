@@ -2,6 +2,7 @@
  * NHAP-KQ-PA (chủ SP 13/11): GV lưu nháp kết quả PA trên máy chủ — nháp không phải kết quả: việc vẫn chờ, hạn không đổi; chốt "Lưu" thì xoá nháp.
  * Tự tạo học viên + Case + PA (không đụng học viên demo).
  */
+import { readFileSync } from 'node:fs';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrNhapKqTests(t: YThucTestKit) {
@@ -10,7 +11,7 @@ export async function runPrNhapKqTests(t: YThucTestKit) {
   const cases: any = await import('../cases/cases.ts');
   const mywork: any = await import('../worklist/mywork.ts');
   const migrateMod: any = await import('../migrate/prNhapKq.ts');
-  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
   const NOW = new Date().toISOString();
   const mb = (conn.prepare(`SELECT id FROM branches WHERE code = 'MB'`).get() as any).id as number;
@@ -200,5 +201,27 @@ export async function runPrNhapKqTests(t: YThucTestKit) {
     assert(loiCua(() => cases.luuNhapKetQua(P.lrTeacher, iv2, { outcome: 'improved', note: 'PUT chậm', ky: kyCu, coSo: v.luc }))?.details?.daChot === true, 'nháp sau khi thay');
     const moi = (conn.prepare('SELECT superseded_by FROM case_interventions WHERE id = ?').get(iv2) as any).superseded_by;
     assert(moi && (conn.prepare('SELECT nhap_ket_qua FROM case_interventions WHERE id = ?').get(moi) as any).nhap_ket_qua == null, 'PA mới không có nháp');
+  });
+
+  check('Chốt Case khi đang ghi dở Kết quả PA: nháp giữ qua lúc chốt, Hoàn tác thì ghi tiếp được', () => {
+    const c3 = cases.reportIssue(P.lrTeacher, {
+      studentId: sid, topic: 'reading', title: 'Đọc hiểu còn yếu (chốt khi ghi dở)', summary: 'HV sai dạng True False Not Given nhiều lần.',
+      primaryCode: domain.issuesForTopic('reading')[0].code, idempotencyKey: 'nhap-kq-chot-case',
+    }) as any;
+    const iv3 = (cases.recordIntervention(P.lrTeacher, c3.id, { kind: 'self_study', description: 'Tự học Reading, mỗi ngày một bài', performerSelf: true, status: 'started', startedDate: TODAY }) as any).interventions.at(-1).id;
+    const doc = () => cases.caseDetail(P.mbManager, c3.id).interventions.find((x: any) => x.id === iv3);
+    cases.luuNhapKetQua(P.mbManager, iv3, { outcome: 'partial', note: 'Đang ghi dở', ky: 1, coSo: null });
+    voiXacNhan(() => cases.closeCaseOutcome(P.mbManager, c3.id, { outcome: 'unchanged', note: 'HV không đi học bổ trợ đủ buổi.' }));
+    assert(['completed', 'cancelled'].includes(doc().status), `chốt Case mà PA chưa khép: ${doc().status}`);
+    cases.moLaiCase(P.mbManager, c3.id, { hoanTac: true });
+    assert(doc().status === 'started' && doc().nhapKetQua?.note === 'Đang ghi dở', `Hoàn tác mất chữ đang ghi: ${JSON.stringify(doc().nhapKetQua)}`);
+  });
+  check('Chốt Case khi form Kết quả PA đang mở: lưu nháp TRƯỚC khi khép, form đóng (không hỏi "Bỏ chữ đang gõ?" khi đã xong); PA đã khép chưa ghi thì không tự mở form', () => {
+    const doc = (x: string) => readFileSync(`web/src/modules/cases/${x}`, 'utf8');
+    const cp = doc('CasePanel.tsx');
+    assert(/await truocLuu\?\.\(\);\s+const ct = await api\.post<any>\(`\/cases\/\$\{caseId\}\/outcome`/.test(doc('ThaoTacCase.tsx')), 'chốt Case trước khi giữ nháp');
+    assert(/truocLuu=\{giuNhapDo\}[^\n]*setHoanThanh\(false\); dongForm\(\);/.test(cp) && /if \(nhapDaGiu\.current\) setForm/.test(cp), 'form còn treo sau khi chốt Case, hoặc đóng cả khi lưu nháp hỏng');
+    assert(/st === 'completed' \|\| st === 'cancelled' \? null/.test(cp), 'việc đã xong mở lại form của PA đã khép');
+    assert(/async \(\) => !daSua \|\| luuNhap\(\)/.test(doc('CapNhatTuan.tsx')), 'form không đăng ký lưu nháp');
   });
 }

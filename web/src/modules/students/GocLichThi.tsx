@@ -227,7 +227,7 @@ export function GocLichThi({ duongGoc, thangUrl, onDoiThang, moUrl, onMoThang, b
       <div className={`hl-lop hl-thang ${moNay ? 'mo-lop' : ''}`} onClick={(e) => boQuaNutCon(e, () => datMuc(k, !moNay))}>
         <MuiTenMo mo={moNay} onMo={() => datMuc(k, !moNay)} nhan={ten} />
         <b className="hvl-ma">{ten}</b>
-        <span className="whitespace-nowrap tabular-nums">{tatCa.length} HV{tiep && <i> {t('tiếp')}</i>}</span>
+        <span className="whitespace-nowrap tabular-nums">{t('{n} HV', { n: tatCa.length })}{tiep && <i> {t('tiếp')}</i>}</span>
         <span className="hl-thang-dem">{phu.map(([n, chu]) => <span key={chu}>{n} {chu}</span>)}</span>
       </div>
     );
