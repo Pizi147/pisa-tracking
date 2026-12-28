@@ -205,9 +205,9 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   /* BC-PH-KY-NANG: "Khôi phục" cả em bỏ lẫn em đã bỏ một số kỹ năng. */
   const coBoKy = (e: EmBc) => Object.values(e.khong).includes('bo') || e.ghiDe.length > 0;
   const chonCan = daChon.filter((e) => !e.bo), chonBo = daChon.filter((e) => e.bo || coBoKy(e));
-  type QuyetDinh = 'em' | { bo: string[]; can: string[] } | null;
+  type QuyetDinh = 'em' | /** N531: Hoàn tác về "tự Không báo cáo". */ 'tu_dong' | { bo: string[]; can: string[] } | null;
   const gui = async (ids: number[], q: QuyetDinh) => (await api.post<{ doi: number[]; truoc: Record<string, QuyetDinh> }>(`/classes/${lopId}/bao-cao-ph/bo-em`,
-    { dot: data.dot, studentIds: ids, ...(q === null ? { khoiPhuc: true } : q === 'em' ? {} : { phan: q.bo, can: q.can }) }));
+    { dot: data.dot, studentIds: ids, ...(q === null ? { khoiPhuc: true } : q === 'tu_dong' ? { veLuat: true } : q === 'em' ? {} : { phan: q.bo, can: q.can }) }));
   const nganKy = (ds: string[]) => ds.map((k) => data.phan.find((p) => p.khoa === k)?.ngan ?? k).join(' · ');
   /* "Không báo cáo W2 · Cần báo cáo W1" — chữ của nút và toast. */
   const chuKy = (q: { bo: string[]; can: string[] }) => [q.bo.length ? t('Không báo cáo {ky}', { ky: nganKy(q.bo) }) : null,
@@ -216,7 +216,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
     if (!ds.length || dangBo) return;
     const ai = ds.length === 1 ? ds[0].ten : t('{n} HV', { n: ds.length });
     const nhan = q === null ? t('Đã khôi phục báo cáo · {ten}', { ten: ai })
-      : q === 'em' ? t('Không báo cáo · {ten}', { ten: ai }) : `${chuKy(q)} · ${ai}`;
+      : typeof q === 'string' ? t('Không báo cáo · {ten}', { ten: ai }) : `${chuKy(q)} · ${ai}`;
     setDangBo(true);
     try {
       const r = await gui(ds.map((e) => e.id), q); lamMoiBaoCaoPh();
@@ -277,7 +277,8 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
       ]} />
   );
   const oTick = (e: { id: number; ten: string }) => data.quyetDot && <OChon chon={chon} id={e.id} ten={e.ten} />;
-  const nhanBo = (b: { ten: string | null; luc: string }) => [t('Không báo cáo'), b.ten, b.luc ? ngay(b.luc, homNay) : null].filter(Boolean).join(' · ');
+  /* N531: không ai bấm (`luc` rỗng) = tự miễn vì mới lên FT một tuần. */
+  const nhanBo = (b: { ten: string | null; luc: string }) => [t('Không báo cáo'), b.luc ? b.ten : t('FT 1 tuần'), b.luc ? ngay(b.luc, homNay) : null].filter(Boolean).join(' · ');
   const nutDot = 'btn btn-sm min-h-[44px] font-semibold sm:min-h-0';
   /* Phần người xem đặt nhanh được = phần viết được (GV đúng phần · QL viết hộ — như quyền máy chủ) có tiêu chí. */
   const phanDat = data.dot && em.length ? data.phan.filter((p) => (cotMinhViet(p) || data.vietHo) && canPhan(p.khoa).length && bo.some((x) => x.khoa === p.khoa && tieuChiPhan(x).length > 0)) : [];

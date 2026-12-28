@@ -158,8 +158,39 @@ export const SU_KIEN_TAM_DUNG_SQL = (sid: string) =>
   `(SELECT json_group_array(json_array(j_.event_date, j_.id, j_.event_type)) FROM journey_events j_ WHERE j_.event_type IN ('pause', 'resume') AND j_.student_id = ${sid})`;
 export function khoangTuSuKien(json: string | null | undefined): KhoangTamDung[] {
   const ds: KhoangTamDung[] = [];
-  const ev = (json ? JSON.parse(json) : []) as [string, number, string][];
-  ev.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]));   // như ORDER BY event_date, id của `khoangTamDung`
-  for (const [ngay, , loai] of ev) ghepKhoang(ds, { event_type: loai, event_date: ngay });
+  for (const [ngay, , loai] of docSuKien(json)) ghepKhoang(ds, { event_type: loai, event_date: ngay });
   return ds;
+}
+/** Sự kiện `[ngày, id, loại]` xếp như ORDER BY event_date, id của `khoangTamDung`. */
+const docSuKien = (json: string | null | undefined): [string, number, string][] =>
+  ((json ? JSON.parse(json) : []) as [string, number, string][]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]));
+
+/** Đợt 56 (N529, N531): như `SU_KIEN_TAM_DUNG_SQL`, thêm Kết thúc học; 'huy' = Hoàn tác Kết thúc học. Đọc bằng `quangThucHoc`. */
+export const SU_KIEN_NGHI_SQL = (sid: string) =>
+  `(SELECT json_group_array(json_array(j_.event_date, j_.id, CASE WHEN j_.title = 'Hoàn tác Kết thúc học' THEN 'huy' ELSE j_.event_type END)) FROM journey_events j_
+    WHERE j_.student_id = ${sid} AND (j_.event_type IN ('pause', 'resume') OR (j_.event_type = 'finish' AND j_.title = 'Kết thúc học')))`;
+/**
+ * Quãng THẬT SỰ học trong một ghi danh: bỏ khoảng Tạm dừng, Kết thúc học tới ngày quay lại (dừng chỉ đổi trạng thái, ghi danh không ghi ngày hết).
+ * Ghi danh đã xong (`xong`) mà không có ngày hết: hết ở lần Kết thúc học đầu tiên sau khi vào lớp.
+ */
+export function quangThucHoc(q: { tu: string; den: string | null; xong: boolean }, suKien: string | null | undefined): { tu: string; den: string | null }[] {
+  const nghi: { tu: string; den: string | null; ketThuc: boolean }[] = [], ketThuc: string[] = [];
+  for (const [ngay, , loai] of docSuKien(suKien)) {
+    const mo = nghi.at(-1)?.den === null ? nghi.at(-1)! : null;
+    if (loai === 'huy') { ketThuc.pop(); if (mo?.ketThuc) nghi.pop(); else if (mo) mo.den = ngay; }
+    else if (loai === 'resume') { if (mo) mo.den = ngay; }
+    else { if (loai === 'finish') ketThuc.push(ngay); if (!mo) nghi.push({ tu: ngay, den: null, ketThuc: loai === 'finish' }); }
+  }
+  const het = q.den ?? (q.xong ? ketThuc.find((n) => n >= q.tu) ?? null : null), out: { tu: string; den: string | null }[] = [];
+  const them = (tu: string, den: string | null) => { if (den === null || tu < den) out.push({ tu, den }); };
+  let tu = q.tu;
+  for (const n of nghi) {
+    if (het !== null && n.tu >= het) break;
+    if (n.den !== null && n.den <= tu) continue;
+    if (n.tu > tu) them(tu, n.tu);
+    if (n.den === null) return out;
+    tu = n.den;
+  }
+  them(tu, het);
+  return out;
 }
