@@ -388,13 +388,15 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
     const x = e.target as HTMLInputElement, diem = x.dataset.d !== undefined;
     if (e.defaultPrevented || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || dangGhepChu(e) || !(diem || x.dataset.nx !== undefined)) return;
     const o = x.closest('td')!;
-    const doc = e.key === 'Enter' || (diem && e.key === 'ArrowDown') ? 1 : diem && e.key === 'ArrowUp' ? -1 : 0;
+    /* Đợt 61 (ý 52): Tab ở ô nhận xét xuống thẳng ô nhận xét kế; Shift + Tab vẫn đi qua mọi nút. Hàng cuối: Tab như thường. */
+    const tab = !diem && e.key === 'Tab', doc = tab || e.key === 'Enter' || (diem && e.key === 'ArrowDown') ? 1 : diem && e.key === 'ArrowUp' ? -1 : 0;
     if (doc) {
-      e.preventDefault();
       let k = x.closest('tr');
       const ke = () => k?.cells[o.cellIndex]?.querySelector<HTMLElement>('input, textarea');
       do k = (doc > 0 ? k!.nextElementSibling : k!.previousElementSibling) as HTMLTableRowElement | null; while (k && !ke());
       const y = ke();
+      if (tab && !y) return;
+      e.preventDefault();
       if (y) y.focus(); else x.blur();
       return;
     }
