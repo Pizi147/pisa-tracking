@@ -1,6 +1,6 @@
 # Bàn giao PTA Plan · 28/12/2026 tối
 
-Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_a9a3f5a3-3035-43a4-97f9-99199e74825e` (nén 6 lần, chủ SP bảo bàn giao). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
+Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_a9a3f5a3-3035-43a4-97f9-99199e74825e` (nén 8 lần, chủ SP bảo bàn giao). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
 Số kế tiếp: luật **N530** · **Đợt 57** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
@@ -13,7 +13,7 @@ Làm theo thứ tự:
 1. Đặt tên phiên này là "PTA Plan".
 2. Đọc CLAUDE.md, docs/pta/trang-thai.md, docs/pta/ban-giao-pta.md, rồi F18 đến F25 và C23 trong docs/pta/so-tay.md.
 3. Xem git status, git log origin/main -5, gh pr list. Tệp và git khác nhau thì tin git.
-4. PR 3640 (43b-2) và 3641 (42c) do phiên cũ rà và gộp nốt. PR nào chưa vào main thì để phiên cũ làm, bạn đừng rà, đừng gộp, đừng nhắn hai phiên code đó. Cả hai đã vào main thì cất phiên cũ.
+4. PR 3640 (43b-2) và 3641 (42c) đã vào main 28/12, không còn PR code nào dở. Cất phiên cũ.
 5. Đang TẠM DỪNG: không mở phần mới, không giao phiên code nào cho tới khi tôi bảo chạy. Đọc xong thì báo tôi ngắn gọn: phần nào đã xong, phần kế là gì, bạn khuyên làm gì trước. Phần kế gồm Đợt 56 (báo cáo tháng tự về GV dạy HV đó nhiều hơn, N529) và 42e.
 
 Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Khi tôi đã bảo chạy thì tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439; chỗ khó quyết thì đưa ảnh cho tôi trước. Phiên nào PR đã vào main thì cất luôn. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công.
@@ -23,11 +23,11 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Việc dở, theo thứ tự
 
-(Cập nhật 28/12 tối. **TẠM DỪNG** sau 43b-2 và 42c, chủ SP nguyên văn: "làm nốt đợt PR đang làm này tạm thời dừng lại và cho tôi prompt bàn giao sang session planning khác nhé".)
+(Cập nhật 28/12 tối. 43b-2 và 42c đã vào main, không còn phiên code nào chạy. **TẠM DỪNG**, chủ SP nguyên văn: "làm nốt đợt PR đang làm này tạm thời dừng lại và cho tôi prompt bàn giao sang session planning khác nhé".)
 
 1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613), 42a-3 (#3615), 40c-1 và 42a-2 (#3616), 42b-1 (#3618), 40c-2 (#3619), 42b-2 (#3620).
 2. **Phần kế, chỉ mở khi chủ SP bảo chạy:** ① Đợt 56, báo cáo tháng theo GV dạy từng HV nhiều tuần hơn (N529, `docs/superpowers/specs/2026-12-28-dot-56/ke-hoach.md`): PTA khuyên làm trước vì chủ SP đã nhắc lại lần hai, và đợt tháng 12 tới hạn cuối tháng. ② 42e (`42e-khung-viec-vua-sinh.md` Việc 1 đến 7, cộng "42e thêm" ở `ke-hoach.md`). ③ Lượt 9 (43a-1, 43a-2, 43c), lượt 10 (44). Thứ tự gốc: dòng "LÀM TIẾP" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`. PR khó tự duyệt thì gửi ảnh cho chủ SP trước.
-   - 28/12 sáng sớm: 55c (#3630), 42d-1 (#3628, CÓ migrate), 43b-1 (#3629) đã vào main; ba phiên đã cất 28/12 (chủ SP: "cái gì xong rồi thì archive đi nhé"; phiên nào PR vào main thì PTA cất luôn, gỡ lối tắt node_modules trong worktree trước). 28/12 trưa: 55b (#3635, CÓ migrate), 55a và N526 (#3634, đã gồm nhánh 55a), N527 (#3638), 42d-2 (#3637, ảnh so khung đã gửi, phiên đã cất) đã vào main. 28/12 chiều: hai phiên 43b-2 (PR 3640, worktree `friendly-swanson-c1ea0b`, PTA đã rà hai lượt, bốn lỗi đã sửa ở `c24d2e7de`, đang chạy check) và 42c (worktree `vibrant-nash-b69902`, làm kèm N528 Tuyến không gom bước đã xong) (PR 3641) đang chạy. Check: 43b-2 trước, 42c sau. Ảnh 43b-2 ở `docs/anh/ban-giao-28-12/`, gộp xong thì gửi chủ SP. Ảnh 55c, 42d-1 đã gửi chủ SP. Tuyến Case đã duyệt (N521), trang xem ở `docs/anh/tuyen-case-27-12/` (không commit).
+   - 28/12 sáng sớm: 55c (#3630), 42d-1 (#3628, CÓ migrate), 43b-1 (#3629) đã vào main; ba phiên đã cất 28/12 (chủ SP: "cái gì xong rồi thì archive đi nhé"; phiên nào PR vào main thì PTA cất luôn, gỡ lối tắt node_modules trong worktree trước). 28/12 trưa: 55b (#3635, CÓ migrate), 55a và N526 (#3634, đã gồm nhánh 55a), N527 (#3638), 42d-2 (#3637, ảnh so khung đã gửi, phiên đã cất) đã vào main. 28/12 tối: 43b-2 (#3640, check 10.561 phép) và 42c kèm N528 Tuyến không gom bước đã xong (#3641, check 10.625 phép) đã vào main, không migrate, ảnh đã gửi chủ SP (`docs/anh/ban-giao-28-12/`, `docs/anh/duyet-28-12/`, không commit); mục "Để bấm thử cuối" ở `ban-giao-43b-2.md`, `ban-giao-42c.md`. Ảnh 55c, 42d-1 đã gửi chủ SP. Tuyến Case đã duyệt (N521), trang xem ở `docs/anh/tuyen-case-27-12/` (không commit).
 3. **Giao việc:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, dùng trợ lý (Agent) trong worktree riêng; tối đa hai, ba cái cùng lúc, cả máy một lượt check. Phần chạy cloud ở account khác: đưa khối chữ trong chat (N514, N519). Đừng làm trùng phần đã đưa.
 4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
