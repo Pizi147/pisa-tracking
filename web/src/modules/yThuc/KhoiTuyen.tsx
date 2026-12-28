@@ -10,23 +10,30 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 
 import type { BuocTuyen, CaseLuot, TrangThaiBuoc, Tuyen } from './kieu.ts';
 import { MoViecBuoc } from './moViecBuoc.ts';
-import { buocDangChay, buocMoi, moDuocBuoc } from './viecCuaBuoc.ts';
+import { buocDangChay, buocMoi, mocBuoc, moDuocBuoc } from './viecCuaBuoc.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
 import { MoCaseTaiCho, chuTtCase, cungLoaiPa } from '../congViec/KhoiCasePa.tsx';
-import { api, invalidate } from '../../lib/api.ts';
+import { api, invalidate, luGhiCuoi } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { DaiChoBo } from './DaiChoBo.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 export type { Tuyen } from './kieu.ts';
 export { MoViecBuoc } from './moViecBuoc.ts';
-/** Đợt 42e (N494): bước vừa bắt đầu chạy từ lúc mở khung, tô nền ở khối Tuyến. */
+/** Đợt 42e (N494): bước vừa bắt đầu chạy do thao tác của người xem ở khung này, tô nền ở khối Tuyến. */
 export const BuocVuaChay = createContext<ReadonlySet<string>>(new Set());
-/** So với lúc mở khung, trên Tuyến khung đang có (0 request). Tuyến khác (khoá đổi) thì tính lại từ đầu. */
-export function useBuocMoi(tuyen: Tuyen | null | undefined): ReadonlySet<string> {
-  const goc = useRef<{ k: string; truoc: string[] } | null>(null), k = tuyen && `${tuyen.loai}:${tuyen.khoa}`;
-  if (tuyen && k && goc.current?.k !== k) goc.current = { k, truoc: buocDangChay(tuyen.buoc) };
-  return useMemo(() => new Set(tuyen && goc.current ? buocMoi(goc.current.truoc, tuyen.buoc) : []), [tuyen]);
+/** So với trước thao tác (`mocBuoc`), trên Tuyến khung đang có (0 request). Tuyến khác (khoá đổi) hoặc lần lưu mới (`lan`: Mở tuyến, Đổi bước) thì tính lại từ đầu. */
+export function useBuocMoi(tuyen: Tuyen | null | undefined, lan?: object | null): ReadonlySet<string> {
+  const goc = useRef<{ k: string; truoc: readonly string[]; t: Tuyen; /** Lúc mở. */ mo: number; /** Lúc `t` về. */ luc: number; lan?: object | null } | null>(null);
+  if (tuyen) {
+    const k = `${tuyen.loai}:${tuyen.khoa}`, g = goc.current, nay = Date.now(), ghi = luGhiCuoi();
+    if (g?.k !== k) goc.current = { k, truoc: buocDangChay(tuyen.buoc), t: tuyen, mo: nay, luc: nay, lan };
+    else {
+      if (lan && lan !== g.lan) { g.lan = lan; g.truoc = buocDangChay(g.t.buoc); }
+      if (tuyen !== g.t) { g.truoc = mocBuoc(g.truoc, g.t.buoc, tuyen.buoc, ghi > g.mo, ghi > g.luc); g.t = tuyen; g.luc = nay; }
+    }
+  }
+  return useMemo(() => new Set(tuyen && goc.current ? buocMoi(goc.current.truoc, tuyen.buoc) : []), [tuyen, lan]);
 }
 
 /** N284 ①: Tuyến SOS báo số bước đang hiện → dòng "SOS · {HV}" trong danh sách cùng số ngay, 0 request (danh sách chỉ tải lại khi đóng panel — T8). */

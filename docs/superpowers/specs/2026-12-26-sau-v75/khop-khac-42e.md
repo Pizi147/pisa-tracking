@@ -1,6 +1,6 @@
 # Khớp, khác: 42e, khung việc vừa sinh
 
-Khung duyệt: `thiet-ke/v75` màn 2, 5, 7 (`C.vuaGiao` ở `y/c-0-chung.js`, `.c-vg` ở `y/c-0-chung.css`, `y/a-4-sos.js`, `y/b-1-tinh.js`, `y/b-2-vi-pham.js`). Ảnh ở scratchpad của phiên, không commit: 14 trạng thái, phần lớn đủ 1440 và 1280, tối và sáng; `khung-vua-giao-1440` là khung để so.
+Khung duyệt: `thiet-ke/v75` màn 2, 5, 7 (`C.vuaGiao` ở `y/c-0-chung.js`, `.c-vg` ở `y/c-0-chung.css`, `y/a-4-sos.js`, `y/b-1-tinh.js`, `y/b-2-vi-pham.js`). Ảnh ở scratchpad của phiên, không commit: 17 trạng thái, phần lớn đủ 1440 và 1280, tối và sáng; cặp khung và web: `cap-khung-web-1440-toi`, `cap-khung-web-1440-sang`.
 
 ## 1. Khung → thành phần
 

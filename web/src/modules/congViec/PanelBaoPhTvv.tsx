@@ -16,6 +16,7 @@ import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { BaoDoiViec, DaiChiXem, HopNho, hoanThanhGv, thaoTacChung, useGiaoViec, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
+import { nhanCho } from './khoVuaSinh.ts';
 import { chipNguon } from './dauPanelViec.tsx';
 import { OGanTvv, useGanTvv, type GanTvv } from './OGanTvv.tsx';
 import type { Tuyen } from '../yThuc/KhoiTuyen.tsx';
@@ -170,6 +171,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
   const ngayHan = useNgayHan();
+  useEffect(() => nhanCho(() => false), []);   // Đợt 42e: mở thẳng ở trang lớp, hồ sơ (không qua `PanelViec`, nơi nhận trước) → không để mục chờ sót lại
   /* N298 ②: nội dung đang mở panel vừa trả lại mà còn nội dung khác báo được → khối đầu (trạng thái, hạn) theo nội dung đó. */
   const [viecId, setViecId] = useState(it.viecId!);
   const { data: v, error, reload } = useApi<ViecBaoPh>(`/y-thuc/bao-ph/${viecId}`, [viecId]);

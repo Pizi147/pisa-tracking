@@ -48,7 +48,7 @@ import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { KhoiTuyen, MoViecBuoc, soBuocConMo } from '../yThuc/KhoiTuyen.tsx';
 import { DaiChoBoLuot, coChoBo } from '../yThuc/KhoiTuyen.tsx';
-import { KhoiChonBuoc, KhoiDoiBuoc, MucDoiBuoc, NutLuuDoiBuoc, NutMoTuyen, useChonBuoc, useDoiBuoc } from '../yThuc/KhoiChonBuoc.tsx';
+import { KhoiChonBuoc, KhoiDoiBuoc, MucDoiBuoc, NutLuuDoiBuoc, NutMoTuyen, useChonBuoc, useDoiBuoc, type VuaLuu } from '../yThuc/KhoiChonBuoc.tsx';
 import { BangPhoiHop, FormBo, TheDeNghiBo, khoiPhucDuoc, nhanBo } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
@@ -476,9 +476,10 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   useEffect(() => setBan(null), [data]);
   const cha = ban ?? data?.cha ?? null;
   /* N434: lượt chưa mở tuyến → khối chọn bước thay khối Tuyến; mở xong `/tuyen` tải lại, panel tại chỗ thành việc chính như thường. */
-  const chon = useChonBuoc(cha?.viecChon ?? null);
+  const [vua, setVua] = useState<VuaLuu | null>(null);   // Đợt 42e: Mở tuyến rồi Đổi bước → hàng đầu và Hoàn tác của lần sau
+  const chon = useChonBuoc(cha?.viecChon ?? null, setVua);
   /* Đợt 42a: ⋯ "Đổi bước", "Sửa" ở dòng chờ duyệt → khối Tuyến thành các ô tích, chân "Không đổi" · "Lưu". */
-  const doi = useDoiBuoc(data ?? null);
+  const doi = useDoiBuoc(data ?? null, setVua);
   /* PTA 09/12 (#2801): mở từ dòng đã tải / Đang theo dõi / link việc con mà lượt không còn việc chính (N134: mọi việc con hệ thống bỏ khi điểm / mức SOS đổi)
      → nói lý do tại chỗ + làm mới Công việc để dòng cũ biến mất. */
   const hetCha = !!data && !data.cha;
@@ -529,7 +530,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
       <MucDoiBuoc d={doi} />
       <div className="pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} />
-          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} hangMoi={chon.vua ?? doi.vua} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : daiChoBo} sauMoTa={truoc} chon={cha.viecChon ? <>{truoc}<KhoiChonBuoc c={chon} tuyen={data} /></> : doi.dangMo ? <>{truoc}<KhoiDoiBuoc d={doi} tuyen={data} /></> : undefined} tenHv={tenHv || undefined} />
+          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} hangMoi={vua} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : daiChoBo} sauMoTa={truoc} chon={cha.viecChon ? <>{truoc}<KhoiChonBuoc c={chon} tuyen={data} /></> : doi.dangMo ? <>{truoc}<KhoiDoiBuoc d={doi} tuyen={data} /></> : undefined} tenHv={tenHv || undefined} />
             : <KhuonThan tuyen={<TuyenViec g={null} tuyen={data} anCha />} />}
       </div>
     </KhungPanel>

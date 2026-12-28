@@ -82,8 +82,9 @@ function sinhBaoPhTinhHinh(r: { id: number; student_id: number; cn: number | nul
   chenTheoDoi('bao_ph', viec, [nguoi], 'tay', nguoi, r.cn);   // BAOPH-0 (N72 ⑤): + Head, CX ở `theoDoiVaiBaoPh`
   return viec;
 }
-/** Câu trả lời bị gỡ hoặc mở lại: việc báo PH chưa ai đụng thì gỡ theo; TVV đã ghi gì (kết quả, chữ, bình luận, tệp) hay đã khép thì giữ → true. */
-const coNguoiGhiViec = (r: { bp_id: number | null }): boolean => !!r.bp_id && coNguoiGhi(db(), [['viec_bao_ph', r.bp_id]]);
+/** Câu trả lời bị gỡ hoặc mở lại: việc báo PH chưa ai đụng thì gỡ theo; TVV đã ghi gì (kết quả, chữ, bình luận, tệp), thêm việc con, sửa hạn, giao người khác hay đã khép thì giữ → true. */
+const coNguoiGhiViec = (r: { bp_id: number | null }): boolean => !!r.bp_id && (coNguoiGhi(db(), [['viec_bao_ph', r.bp_id]])
+  || !!db().prepare(`SELECT 1 FROM viec_bao_ph b WHERE b.id = ? AND (b.han_chon IS NOT NULL OR b.phu_trach_id IS NOT NULL OR EXISTS (SELECT 1 FROM tasks t WHERE t.cha_loai = 'bao_ph' AND t.cha_id = b.id))`).get(r.bp_id));
 function goBaoPhTinhHinh(r: { bp_id: number | null }): boolean {
   if (!r.bp_id) return false;
   if (coNguoiGhiViec(r)

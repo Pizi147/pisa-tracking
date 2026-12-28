@@ -36,7 +36,7 @@ import { chiXemAi } from '../congViec/KhoiEmBaoPh.tsx';
 import { XuLyDaXong } from './XuLyDaXong.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
-import { KhoiTraLai, useTraLaiViPham } from './TraLai.tsx';
+import { HOAN_TAC_MS, KhoiTraLai, useTraLaiViPham } from './TraLai.tsx';
 import { TrangThaiViec } from '../../ui/TrangThaiViec.tsx';
 
 /**
@@ -323,6 +323,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
         if (loiTep) { setLoiLuu(t('Chưa lưu — {n} tệp tải lỗi', { n: loiTep })); return false; }
         nhapId = n.id;
       }
+      const het = Date.now() + HOAN_TAC_MS;
       const m = await api.post<XuLyView & { viecSinh?: ViecSinh[] }>(`/students/${studentId}/y-thuc/xu-ly`, {
         violationIds: [...chon], note: moTa.trim(), idempotencyKey, bacDaThay: d.bac,
         tepBo: [...tepBo], nhapId, moLuc: moLuc.current, taoMoi, khongNang: cach === 'giu' || undefined,
@@ -333,7 +334,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       const traNhap = xoaNhap();
       onDone?.();
       lamMoi();
-      return await xongTep(m.id, m.nhan, dsTep, traNhap, diTiep, m.viecSinh);
+      return await xongTep(m.id, m.nhan, dsTep, traNhap, diTiep, { ds: m.viecSinh ?? [], het });
     } catch (e: any) {
       /* N386: vừa có lần khác đang đi (người khác lưu / gửi) → tải lại = hiện hộp hỏi, chữ và tệp giữ, không báo lỗi suông. */
       if (e instanceof ApiError && e.status === 409 && e.details?.lanDangDi) { setTaoMoi(false); reload(); }
@@ -358,15 +359,15 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       return true;
     } catch (e: any) { toast.push('error', e.message); return false; }
   };
-  const xongTep = async (id: number, nhan: string, ds: TepChoMuc[], traNhap?: () => void, diTiep = false, sinh: ViecSinh[] = []): Promise<boolean> => {
+  const xongTep = async (id: number, nhan: string, ds: TepChoMuc[], traNhap?: () => void, diTiep = false, sinh: Pick<MucVuaSinh, 'ds' | 'het'> = { ds: [] }): Promise<boolean> => {
     const kq = ds.some((x) => !x.xong) ? await taiTepCho(ds, { ownerType: 'discipline_measure', ownerIds: [id] }) : ds;
     setTep(kq);
     if (kq.every((x) => x.xong)) {
       /* Đợt 42e: ở lại thì việc vừa giao (TVV báo PH, Meeting) và Hoàn tác nằm ngay đầu khung; sang việc kế thì chỉ thông báo. */
-      const taiCho = !diTiep && sinh.length > 0;
+      const taiCho = !diTiep && sinh.ds.length > 0;
       if (!taiCho) toast.hoanTac(cauXong(nhan), () => void hoanTac(id, traNhap));
       /* Chữ đã lưu — xoá khỏi ô. Sang việc kế: nơi gọi thay panel; không thì ở lại, hiện lần vừa lưu (K6-02). */
-      setMoTa(''); if (!diTiep) setVua({ lan: id, vpIds: [], sinh: taiCho ? { ds: sinh, hoan: kemViecChinh(() => hoanTac(id, traNhap)) } : null });
+      setMoTa(''); if (!diTiep) setVua({ lan: id, vpIds: [], sinh: taiCho ? { ...sinh, hoan: kemViecChinh(() => hoanTac(id, traNhap)) } : null });
       return true;
     }
     setDaLuu({ id, loai: 'xu-ly', nhan });

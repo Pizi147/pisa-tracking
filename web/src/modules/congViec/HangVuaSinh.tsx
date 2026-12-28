@@ -1,10 +1,10 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { bacDu, gopViecSinh, khoaViecSinh, type ViecSinh } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { MoViecBuoc } from '../yThuc/moViecBuoc.ts';
 import { laDongCua } from '../yThuc/viecCuaBuoc.ts';
-import { datVuaSinh, khungDangMo, moViecSinh, mucVuaSinh, useMucVuaSinh, type MucVuaSinh } from './khoVuaSinh.ts';
+import { datVuaSinh, khungDangMo, moViecSinh, mucVuaSinh, nhanCho, useMucVuaSinh, type MucVuaSinh } from './khoVuaSinh.ts';
 
 export const cuaMuc = (m: MucVuaSinh | null, khoa: string) => !!m?.ds.some((v) => laDongCua(khoa, v));
 /** Chữ người giữ của máy chủ khi HV chưa có TVV: không phải tên người, không ghi "Đã giao cho". */
@@ -39,8 +39,8 @@ export function HangVuaSinh({ m, dang = null, onHet }: { m: MucVuaSinh; dang?: s
   const tung = nhom.length === 1 ? nhom[0] : nhom.find((g) => g.ten === moNhom && g.ds.length > 1);
   const luoi = (ds: ReactNode[], nhan: string) => <div className="c-vg-ds" role="group" aria-label={nhan} data-n={ds.length}>{ds}</div>;
   /* Vừa lưu ở giữa khung dài (Thu hồi, Đổi bước): đưa hàng này vào tầm nhìn. Bước mới do tải lại (không có Hoàn tác) thì không giật khung. */
-  const goc = useRef<HTMLDivElement>(null), coHoan = !!m.hoan;
-  useEffect(() => { if (coHoan) goc.current?.scrollIntoView({ block: 'nearest' }); }, [coHoan]);
+  const goc = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (m.hoan) goc.current?.scrollIntoView({ block: 'nearest' }); }, [m.hoan]);
   return <div ref={goc} className="c-vg-khoi">
     <div className="c-vg" role="status">
       <b>✓ {!v0 ? m.chu : nhieu ? t('Đã giao {n} việc', { n }) : !coNguoi(v0) ? t('Đã tạo việc') : t('Đã giao cho {ten}', { ten: v0.laToi ? t('bạn') : v0.nguoi! })}</b>
@@ -60,6 +60,7 @@ export function HangVuaSinh({ m, dang = null, onHet }: { m: MucVuaSinh; dang?: s
 let soKhung = 0;
 export function useVuaSinhCua(khoa: string): MucVuaSinh | null {
   const m = useMucVuaSinh(), co = cuaMuc(m, khoa);
+  useLayoutEffect(() => nhanCho((c) => cuaMuc(c, khoa)), [khoa]);
   useEffect(() => { khungDangMo.push(khoa); return () => { khungDangMo.splice(khungDangMo.lastIndexOf(khoa), 1); }; }, [khoa]);
   useEffect(() => {
     if (!co) return undefined;

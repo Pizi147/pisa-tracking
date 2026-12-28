@@ -61,4 +61,11 @@ export function laDongCua(khoa: string, v: { loai: string; id: number; em: { id:
 /** Đợt 42e: khoá các bước có việc đang chạy mà lúc mở khung (`truoc`) chưa chạy. Việc con giao tay không tính (người dùng tự tạo ở chính khung đó). */
 export const buocDangChay = (buoc: readonly { khoa: string; trangThai: string; viec?: { loai: string } | null }[]): string[] =>
   buoc.filter((b) => b.trangThai === 'dang' && b.viec && b.viec.loai !== 'mgmt').map((b) => b.khoa);
+/**
+ * Mốc so bước sau mỗi lần tuyến tải về (`cu` → `nay`): người xem chưa ghi gì từ lúc mở thì mốc là bản mới nhất (bản nhớ cũ không làm mốc); vừa ghi thì giữ, bước mới là của lần ghi đó;
+ * lần tải sau nữa có bước mới mà không ai ở đây ghi = người khác làm → vào mốc, không báo là của mình.
+ */
+export const mocBuoc = (truoc: readonly string[], cu: Buoc, nay: Buoc, daGhi: boolean, vuaGhi: boolean): readonly string[] =>
+  (!daGhi ? buocDangChay(nay) : vuaGhi ? truoc : [...truoc, ...buocMoi(buocDangChay(cu), nay)]);
+type Buoc = Parameters<typeof buocDangChay>[0];
 export const buocMoi = (truoc: readonly string[], sau: Parameters<typeof buocDangChay>[0]): string[] => buocDangChay(sau).filter((k) => !truoc.includes(k));

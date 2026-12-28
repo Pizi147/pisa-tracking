@@ -50,16 +50,16 @@ function nguoiBaoCua(cn: number): (vai: VaiBaoQuaHan) => number | null {
   return (vai) => (theoVai[vai] ? lead.get(theoVai[vai]!) : undefined) ?? head;
 }
 
-/** (1) Hỏi tình hình chiều TVV → GVCN chưa trả lời quá 7 ngày từ ngày hỏi → đóng "Không có trả lời" (TVV nhận tin). */
+/** (1) Hỏi tình hình chiều TVV → GVCN chưa trả lời quá 7 ngày từ ngày hỏi → đóng "Không có trả lời" (TVV nhận tin). GVCN đã trả lời rồi Mở lại thì giữ câu trả lời, không chốt (Đợt 42e). */
 function tuChotTinhHinh(cn: number, homNay: string): number {
   const luat = LUAT_QUA_HAN.yt_hoi_tinh_hinh.tuChot!;
   const ds = (db().prepare(`SELECT t.id, t.student_id, t.nguoi_gui, t.tao_luc, s.full_name FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id
-      WHERE t.trang_thai = 'mo' AND t.chieu = 'tvv_gvcn' AND t.tao_luc < ? AND ${CHI_NHANH_EM} = ?`).all(addDays(homNay, 1 - luat.sauNgay), cn) as any[])
+      WHERE t.trang_thai = 'mo' AND t.tra_loi_boi IS NULL AND t.chieu = 'tvv_gvcn' AND t.tao_luc < ? AND ${CHI_NHANH_EM} = ?`).all(addDays(homNay, 1 - luat.sauNgay), cn) as any[])
     .filter((r) => hanTheoNgay(ngayTheoGioVN(r.tao_luc) ?? r.tao_luc.slice(0, 10), luat.sauNgay) < homNay);
   let n = 0;
   for (const r of ds) {
     tx(() => {
-      if (!db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = 'xong', tra_loi = ?, tra_loi_boi = NULL, tra_loi_luc = ? WHERE id = ? AND trang_thai = 'mo'`)
+      if (!db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = 'xong', tra_loi = ?, tra_loi_boi = NULL, tra_loi_luc = ? WHERE id = ? AND trang_thai = 'mo' AND tra_loi_boi IS NULL`)
         .run(luat.ketQua, mocNghiepVu(), r.id).changes) return;
       n += 1;
       writeAudit({ actorUserId: null, action: 'tinh_hinh.tu_chot', entityType: 'tinh_hinh_hoc_tap', entityId: r.id, entityLabel: `${r.full_name} · ${luat.ketQua}`,

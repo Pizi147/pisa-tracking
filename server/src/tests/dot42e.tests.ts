@@ -132,6 +132,34 @@ export async function runDot42eTests(t: { check: any; checkAsync: any; assert: a
     assert(traLoi(i2).sinh === true && viec(i2).length === 1, 'GVCN trả lời thật sau khi máy chốt: có việc');
   }));
 
+  await checkAsync('42e-1h · GVCN đã trả lời rồi Mở lại, câu quá 7 ngày: đêm máy không đè câu trả lời; câu máy tự chốt mà mở lại thì đêm sau chốt như cũ', thu(() => {
+    const cu = (i: number) => conn.prepare('UPDATE tinh_hinh_hoc_tap SET tao_luc = ?, han = ? WHERE id = ?').run(`${addDays(TODAY, -20)}T02:00:00.000Z`, addDays(TODAY, -18), i);
+    const dem1 = () => doc(() => qh.quaHanChiNhanh(one('SELECT branch_id b FROM classes WHERE id = ?', LOP).b, TODAY));
+    const id = hoi(moiEm()); traLoi(id); cu(id);
+    doc(() => th.moLaiTinhHinh(GVCN, id)); dem1();
+    assert(cau(id).trang_thai === 'mo' && cau(id).tra_loi === TL && cau(id).tra_loi_boi === GVCN.userId, JSON.stringify(cau(id)));
+    assert(traLoi(id).sinh === true && viec(id).length === 1, 'trả lời lại: TVV có việc');
+    const i2 = hoi(moiEm()); cu(i2); dem1();
+    conn.prepare("UPDATE tinh_hinh_hoc_tap SET trang_thai = 'mo' WHERE id = ?").run(i2); dem1();
+    assert(cau(i2).trang_thai === 'xong' && cau(i2).tra_loi_boi === null, `chưa ai trả lời: ${JSON.stringify(cau(i2))}`);
+  }));
+
+  await checkAsync('42e-1i · TVV đã thêm việc con, sửa hạn hoặc giao người khác: Mở lại, Hoàn tác giữ việc, việc con còn việc chính', thu(async () => {
+    const mg: any = await import('../worklist/mgmttasks.ts');
+    const dung: [string, (v: number) => unknown][] = [
+      ['việc con', (v) => mg.createMgmtTask(A, { title: 'Gửi bài mẫu cho PH', chaLoai: 'bao_ph', chaId: v, due: TODAY })],
+      ['sửa hạn', (v) => gv.suaHan(A, 'bao_ph', v, { han: addDays(TODAY, 9), hanCu: null })],
+      ['giao người khác', (v) => gv.doiPhuTrach(A, 'bao_ph', v, { userId: B.userId, phuTrachCu: null })],
+    ];
+    for (const [ten, f] of dung) for (const lui of [th.moLaiTinhHinh, th.hoanTacTraLoi]) {
+      const id = hoi(moiEm()); traLoi(id);
+      doc(() => f(viec(id)[0].id));
+      const r = doc(() => lui(GVCN, id));
+      assert(r.giuViec === true && viec(id).length === 1 && viec(id)[0].trang_thai === 'mo', `${ten} · ${lui.name}: ${JSON.stringify(r)}`);
+    }
+    assert(!one("SELECT id FROM tasks t WHERE t.cha_loai = 'bao_ph' AND NOT EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.id = t.cha_id)"), 'việc con mồ côi');
+  }));
+
   // ------------------------------------------------------------------ Việc 2
   const T = (id: number, p = A) => doc(() => tuyen.dungTuyen(p, { loai: 'tinh_hinh', khoa: String(id) }));
   const tt = (x: any) => x.buoc.map((b: any) => b.trangThai).join();
@@ -240,6 +268,23 @@ export async function runDot42eTests(t: { check: any; checkAsync: any; assert: a
     assert(doc(() => tuyen.xemViecQuaTuyen(P.subjectTeacher, { loai: 'vi_pham', khoa: `em${sid}` }, v.loai, v.id)), 'khoá xem mở được việc');
   });
 
+  await checkAsync('42e-3f · HV đang có việc chờ: ghi vào lộ trình cũ, GVCN tự ghi nhận → không báo "Đã giao" việc cũ; GV bộ môn ghi thêm thì vẫn báo', async () => {
+    const cyc: any = await import('../fasttrack/cycles.ts');
+    const sid = moiEm(), cu = one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid).id;
+    cyc.createCycle(QL, { studentId: sid, route: 'RF', targetScore: 7, startedAt: TODAY }); xoaNho();
+    const vp = (o = {}) => ({ studentId: sid, category: 'conduct', ten: 'Đi muộn', occurredOn: TODAY, ...o });
+    const a = await goi(P.subjectTeacher, '/violations', vp());
+    assert(a.viecSinh.length === 1, `việc chờ: ${JSON.stringify(a.viecSinh)}`);
+    const b = await goi(GVCN, '/violations', vp({ ten: 'Lộ trình cũ', cycleId: cu })), b2 = await goi(GVCN, '/violations/nhieu', { ...nhieu([sid], 'Lộ trình cũ 2'), cycleId: cu });
+    assert(b.violation.cycleId === cu && b.viecSinh.length === 0 && b2.ok.length === 1 && b2.viecSinh.length === 0, `lộ trình cũ: ${JSON.stringify([b.viecSinh, b2.viecSinh])}`);
+    const c = await goi(GVCN, '/violations', vp({ ten: 'GVCN tự ghi' })), s2 = moiEm();
+    await goi(P.subjectTeacher, '/violations', { ...vp(), studentId: s2 });
+    const c2 = await goi(GVCN, '/violations/nhieu', nhieu([s2], 'GVCN tự ghi 2'));
+    assert(c.viecSinh.length === 0 && c2.viecSinh.length === 0, `GVCN chỉ ghi nhận: ${JSON.stringify([c.violation.nhanTrangThai, c.viecSinh, c2.viecSinh])}`);
+    const e = await goi(P.subjectTeacher, '/violations/nhieu', nhieu([s2], 'Thiếu bài'));
+    assert(e.viecSinh.length === 1 && e.viecSinh[0].loai === 'xu_ly', `GV ghi thêm: ${JSON.stringify(e.viecSinh)}`);
+  });
+
   await checkAsync('42e-3d · Đọc việc vừa sinh bị lỗi: lần lưu vẫn 200, viecSinh = [], vi phạm đã lưu', async () => {
     const sid = moiEm(), log = console.error; let dong = '';
     conn.exec('ALTER TABLE tasks RENAME TO tasks_42e');
@@ -282,5 +327,14 @@ export async function runDot42eTests(t: { check: any; checkAsync: any; assert: a
     const s1 = [bc('a', 'dang'), bc('b', 'cho')];
     assert(vb.buocMoi(vb.buocDangChay(s1), s1).length === 0, 'tải lại');
     assert(vb.buocMoi(['a'], [bc('a', 'xong'), bc('b', 'dang')]).join() === 'b', 'GVCN xác nhận xong a, b chạy');
+  });
+  check('42e-6c · Mốc so bước: bản nhớ cũ rồi bản mới (chưa làm gì) → không bước nào; vừa ghi → bước mới; ghi xong mà người khác làm tiếp → không tính của họ', () => {
+    const cu = [bc('a', 'dang'), bc('b', 'cho'), bc('c', 'cho')], nay = [bc('a', 'xong'), bc('b', 'dang'), bc('c', 'cho')], sau = [bc('a', 'xong'), bc('b', 'xong'), bc('c', 'dang')];
+    const mo = vb.buocDangChay(cu);
+    assert(vb.buocMoi(vb.mocBuoc(mo, cu, nay, false, false), nay).length === 0, 'mở lại');
+    const m = vb.mocBuoc(mo, cu, nay, true, true);
+    assert(vb.buocMoi(m, nay).join() === 'b', 'vừa ghi');
+    assert(vb.buocMoi(vb.mocBuoc(m, nay, nay, true, false), nay).join() === 'b', 'tải lại: giữ');
+    assert(vb.buocMoi(vb.mocBuoc(m, nay, sau, true, false), sau).length === 0, 'người khác làm tiếp');
   });
 }

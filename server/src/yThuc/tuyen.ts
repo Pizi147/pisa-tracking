@@ -1160,13 +1160,14 @@ export function dungTuyenLo(p: Principal, keys: readonly KhoaTuyen[]): Tuyen[] {
  * Đợt 42e: việc đang chạy của các tuyến một lần lưu vừa đụng, theo đúng quyền xem của người bấm (`dungTuyenLo`) — đường ghi trả để web mở khung việc vừa sinh. Gọi SAU giao dịch:
  * lần lưu đã xong nên đọc lỗi thì ghi log và trả [], không báo hỏng (người dùng bấm lại là ghi trùng). Việc con giao tay (`mgmt`) không phải việc máy vừa giao.
  */
-export function viecSinhCua(p: Principal, keys: readonly KhoaTuyen[]): ViecSinh[] {
+export function viecSinhCua(p: Principal, keys: readonly (KhoaTuyen & { /** Vi phạm vừa ghi: không cái nào chờ xử lý (lộ trình cũ, GVCN tự ghi nhận) thì việc đang chờ của HV là việc cũ → bỏ. */ vp?: readonly number[] })[]): ViecSinh[] {
   if (!keys.length) return [];
   try {
     const ds = trongBoNho(() => {
       const em = keys.filter((k) => k.khoa.startsWith('em')).map((k) => Number(k.khoa.slice(2)));
       docTruoc([...docTuyenLo(p, () => keys), ...docTrangThai(em), () => napTruocPhamVi(em), tenGhiDeMap, gioBuocLo, lopDayDu]);   // một lần lưu chỉ thêm vài lượt mạng
-      return dungTuyenLo(p, keys);
+      const tt = trangThaiYThuc(em);
+      return dungTuyenLo(p, keys.filter((k) => !k.vp || k.vp.some((id) => { const v = tt.get(Number(k.khoa.slice(2)))?.viPham.get(id); return !!v && laChoXuLy(v); })));
     }).flatMap((x) => x.buoc.flatMap((b): ViecSinh[] => (b.trangThai !== 'dang' || !b.viec || b.viec.loai === 'mgmt' ? []
       : [{ loai: b.viec.loai, id: b.viec.id, ten: b.ten, nguoi: b.nguoi, laToi: b.laToi, han: b.han, ...(b.gio ? { gio: b.gio } : {}), ...(b.viec.xem ? { xem: b.viec.xem } : {}), em: x.em }])));
     return [...new Map(ds.map((v) => [khoaViecSinh(v), v])).values()];

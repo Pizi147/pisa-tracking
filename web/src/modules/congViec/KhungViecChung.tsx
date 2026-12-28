@@ -132,12 +132,12 @@ export function ThanViec({ gv, hangMoi, tuyen, khongTuyen, chon, mon, chaLoai, d
   mon?: string | null; /** Việc chính SOS (`gv.g` mượn loại `phoi_hop`, id = lượt). */ chaLoai?: string; /** Bước của chính việc này khi không khớp theo loại × id. */ dang?: (b: BuocTuyen) => boolean;
   /** Dòng Nhật ký riêng của panel gộp cùng lịch sử giao. */ nhatKy?: DongNk[]; /** Đổi việc con → panel đọc lại phần của nó. */ onDoi?: () => void;
 } & Omit<Parameters<typeof KhoiGiaoViec>[0], 'g' | 'dat' | 'reload' | 'tuyen' | 'viecCon' | 'binhLuan' | 'nhatKy' | 'casePa'>) {
-  const g = gv.g, t1 = khongTuyen ? null : tuyen ?? g?.tuyen ?? null, moi = useBuocMoi(t1);
+  const g = gv.g, t1 = khongTuyen ? null : tuyen ?? g?.tuyen ?? null, moi = useBuocMoi(t1, hangMoi);
   if (!g) return null;
   const doi = () => { gv.reload(); onDoi?.(); };
   const cases = khongTuyen ? null : tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
   const laToi = dang ?? (chaLoai ? () => false : laBuocCua(g, mon));
-  /* Đợt 42e: bước vừa chạy từ lúc mở khung (GVCN trả lời xong, mở tuyến SOS, xác nhận một bước…) → ở lại khung, hàng đầu ghi đã giao ai, Tuyến tô các bước đó. */
+  /* Đợt 42e: bước vừa chạy do người xem vừa làm ở khung này (GVCN trả lời xong, mở tuyến SOS, xác nhận một bước…) → ở lại khung, hàng đầu ghi đã giao ai, Tuyến tô các bước đó. */
   const sinh = (t1?.buoc ?? []).filter((b) => moi.has(b.khoa) && !laToi(b)).map((b): ViecSinh => ({ loai: b.viec!.loai, id: b.viec!.id, ten: b.ten.split(' · Phối hợp SOS')[0], nguoi: b.nguoi, laToi: b.laToi, han: b.han, gio: b.gio, xem: b.viec!.xem, em: t1!.em }));
   return <BuocVuaChay.Provider value={moi}><DiemLuot.Provider value={(tuyen ?? g.tuyen)?.buoc.find((b) => b.khoa === 'len_sos')?.them?.diem ?? null}>
     {(sinh.length > 0 || hangMoi) && <HangVuaSinh m={{ ...hangMoi, ds: sinh }} />}<KhoiGiaoViec {...o} {...(chon && { sauMoTa: chon })} g={g} dat={gv.dat} reload={doi}

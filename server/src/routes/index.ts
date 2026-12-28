@@ -1791,7 +1791,7 @@ api.post('/violations', requireAuth, wrap((req) => {
     skill: 'skill' in b ? (b.skill ?? null) : undefined, idempotencyKey: b.idempotencyKey ?? null, cycleId: toInt(b.cycleId) ?? null,
     deXuatNangBac: b.deXuatNangBac === true,
   });
-  return { ...r, viecSinh: r.vaoLan ? [] : tuyenSvc.viecSinhCua(p, [{ loai: 'vi_pham', khoa: `em${r.violation.studentId}` }]) };   // 42e
+  return { ...r, viecSinh: r.vaoLan ? [] : tuyenSvc.viecSinhCua(p, [{ loai: 'vi_pham', khoa: `em${r.violation.studentId}`, vp: [r.violation.id] }]) };   // 42e
 }));
 /** PR-LUI-a1: một vi phạm cho nhiều học viên (≤ 8 mỗi lô) HOẶC nhiều vi phạm cho một học viên. Cả lần lưu một giao dịch (Đợt 28d); lỗi từng em trả về `loi`. */
 api.post('/violations/nhieu', requireAuth, wrap((req) => {
@@ -1803,7 +1803,7 @@ api.post('/violations/nhieu', requireAuth, wrap((req) => {
     lines: Array.isArray(b.lines) ? b.lines : [], moTaRieng: b.moTaRieng ?? null, idempotencyKey: String(b.idempotencyKey ?? ''), cycleId: toInt(b.cycleId) ?? null,
     deXuatNangBac: b.deXuatNangBac === true,
   });
-  return { ...r, viecSinh: tuyenSvc.viecSinhCua(p, r.ok.filter((x) => !x.vaoLan).map((x) => ({ loai: 'vi_pham', khoa: `em${x.studentId}` }))) };   // 42e
+  return { ...r, viecSinh: tuyenSvc.viecSinhCua(p, r.ok.filter((x) => !x.vaoLan).map((x) => ({ loai: 'vi_pham', khoa: `em${x.studentId}`, vp: x.ids }))) };   // 42e
 }));
 /** LG-12: GVCN "Không xử lý" vi phạm được yêu cầu (lý do ≥ 8 ký tự, gửi người ghi) · Hoàn tác. Quyền như Xác nhận xử lý. */
 api.post('/violations/:id/khong-xu-ly', requireAuth, wrap((req) => {

@@ -43,7 +43,9 @@ function useNhapTich(muc: Muc[], bat: boolean) {
 type Nhap = ReturnType<typeof useNhapTich>;
 const lamMoi = () => { invalidate('/tuyen'); invalidate('/my-work'); invalidate('/yeu-cau'); invalidate('/students'); invalidate('/cases'); };
 
-type VuaLuu = Omit<MucVuaSinh, 'ds'>;
+/** Lần lưu gần nhất ở khung SOS (Mở tuyến hoặc Đổi bước): panel giữ MỘT mục cho cả hai, lần sau thay lần trước. */
+export type VuaLuu = Omit<MucVuaSinh, 'ds'>;
+type DatVua = (v: VuaLuu | null) => void;
 /** Đợt 42e: Hoàn tác của Mở tuyến / Đổi bước nằm ở hàng đầu khung, cạnh các bước vừa chạy (thay thông báo nổi). */
 const vuaLuu = (chu: string, r: { hoanTacGiay: number; choDuyet: boolean }, duong: string, onHet: () => void, toast: ReturnType<typeof useToast>): VuaLuu => ({ chu, onHet,
   them: r.choDuyet ? t('Phần bỏ chờ Head duyệt') : undefined, het: Date.now() + r.hoanTacGiay * 1000, hoan: kemViecChinh(async () => {
@@ -54,10 +56,9 @@ const vuaLuu = (chu: string, r: { hoanTacGiay: number; choDuyet: boolean }, duon
  * N434, Đợt 41b (khung `thiet-ke/v75` màn 5): dữ liệu + nháp của việc "Chọn bước SOS". Nháp giữ ở panel (không ở khối) — tích lại, lưu lỗi, 409 hay Hoàn tác
  * thì ô tích và chữ còn nguyên trong lần mở panel đó. `id` = dòng chọn (`cha.viecChon`), null = lượt đã mở tuyến.
  */
-export function useChonBuoc(id: number | null) {
+export function useChonBuoc(id: number | null, setVua: DatVua) {
   const { data, error, reload } = useApi<DsChon>(id ? `/phoi-hop-sos/${id}/chon-buoc` : null, [id]);
   const [dang, setDang] = useState(false);
-  const [vua, setVua] = useState<VuaLuu | null>(null);
   const toast = useToast();
   const buoc = data?.buoc ?? [], kyNang = data?.kyNang ?? [];
   const mucBuoc = (b: BuocChon): Muc => ({ khoa: `b:${b.kind}`, ten: tenBuoc(b.ten), tichSan: b.tich, mienLyDo: b.thiGan });
@@ -80,7 +81,7 @@ export function useChonBuoc(id: number | null) {
       reload(); invalidate('/tuyen');
     } finally { setDang(false); }
   };
-  return { id, n, data, error, reload, buoc, kyNang, mucBuoc, mucKn, soChay, tong: buoc.length + kyNang.length, dang, moTuyen, vua };
+  return { id, n, data, error, reload, buoc, kyNang, mucBuoc, mucKn, soChay, tong: buoc.length + kyNang.length, dang, moTuyen };
 }
 type C = ReturnType<typeof useChonBuoc>;
 
@@ -151,10 +152,9 @@ const cuaBuoc = (id: number) => (x: BuocTuyen) => x.khoa === `x${id}` || x.khoa.
  * Đợt 42a (khung v75 màn 5): "Đổi bước" của tuyến đã mở — nháp trên dữ liệu tuyến đã nạp, chưa lưu thì tuyến đang chạy giữ nguyên. Đang tích = đang chạy; tích lại phần đã bỏ
  * hoặc đang chờ Head = lấy lại. Phần người xem không đổi được (máy chủ `sua` / `khoiPhuc`) không có ô tích.
  */
-export function useDoiBuoc(tuyen: Tuyen | null) {
+export function useDoiBuoc(tuyen: Tuyen | null, setVua: DatVua) {
   const [mo, setMo] = useState<string | null>(null);
   const [dang, setDang] = useState(false);
-  const [vua, setVua] = useState<VuaLuu | null>(null);
   const toast = useToast();
   const ds = tuyen?.doiBuoc ?? [], bo = tuyen?.kyNangBo ?? [], cases = tuyen?.cha?.cases ?? [];
   const mucBuoc = (b: BuocDoi): Muc => ({ khoa: `b:${b.id}`, ten: tenBuoc(b.ten), tichSan: b.trangThai === 'mo', mienLyDo: b.trangThai !== 'mo' });
@@ -174,7 +174,7 @@ export function useDoiBuoc(tuyen: Tuyen | null) {
       dong();
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setDang(false); lamMoi(); }
   };
-  return { vua, co: !!tuyen?.doiBuoc, dangMo, mo: () => setMo(tuyen!.khoa), dong, luu, dang, n, ds, bo, cases, mucBuoc, mucKn, guiHead: boMoi.some((b) => !b.thang),
+  return { co: !!tuyen?.doiBuoc, dangMo, mo: () => setMo(tuyen!.khoa), dong, luu, dang, n, ds, bo, cases, mucBuoc, mucKn, guiHead: boMoi.some((b) => !b.thang),
     soChay: ds.filter((b) => (b.sua ? con(mucBuoc(b)) : b.trangThai === 'mo' || b.trangThai === 'xong')).length + cases.length + knO.filter((k) => con(mucKn(k))).length, tong: ds.length + cases.length + bo.length };
 }
 type D = ReturnType<typeof useDoiBuoc>;
