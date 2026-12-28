@@ -301,7 +301,7 @@ const SOS3 = t('SOS 1 · 2 · 3');
 function TinhHinh({ d, congTac, ngang }: { d: TongQuanV5Data; congTac: ReactNode; ngang?: boolean }) {
   const ft = d.ct === 'ft';
   const muc: [string, ReactNode, ReactNode][] = [
-    [t('Đạt MT'), ft ? (d.datMt?.mau ? `${d.datMt.dat} / ${d.datMt.mau} HV` : null) : t('chỉ Fast Track'),
+    [t('Đạt MT'), ft ? (d.datMt?.mau ? `${d.datMt.dat} / ${t('{n} HV', { n: d.datMt.mau })}` : null) : t('chỉ Fast Track'),
       ft ? <PhanTram x={d.datMt} nguon={qBc(d, 'dat-mt')} tieuDe={t('Đạt MT')} className={SO_TH} /> : <span className="text-dim">—</span>],
     [t('SOS 1 · 2 · 3'), t('HV hiện tại'), <span className="inline-flex items-baseline gap-1.5 tabular-nums">{d.sos.map((n, i) => (
       <span key={i} className="inline-flex items-baseline gap-1.5">{i > 0 && <span className="text-faint" aria-hidden>·</span>}

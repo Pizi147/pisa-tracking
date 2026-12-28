@@ -39,7 +39,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
   const query = thamSoLoc(props);
   const { data, loading, error, reload } = useApi<YThucPhanTichKetQua>(`/phan-tich/y-thuc?${query}`, [query]);
   const nhanKy = nhanKhoang(props.khoang).chinh;
-  const ptHv = usePhanTrang(data?.hvCanChuY.length ?? 0, query, 'HV');
+  const ptHv = usePhanTrang(data?.hvCanChuY.length ?? 0, query, t('HV'));
   const ptLop = usePhanTrang(data?.lop.length ?? 0, query, t('lớp'));
   const nguon = (dong: string, cot: string) => `/phan-tich/y-thuc/o?${query}&dong=${encodeURIComponent(dong)}&cot=${encodeURIComponent(cot)}`;
   const [mo, setMo] = useState<Set<string>>(new Set());
@@ -221,7 +221,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
         { ten: t('Vi phạm'), ky: t('trong kỳ'), gt: <OSo giaTri={viPham} nguon={nguon('tong', 'vi-pham')} tieuDe={t('Vi phạm')} vung="chi-so" />, mau: `${nhanSoVoiTruoc(d.soVoiTruoc).chu} ${t('so kỳ trước')}` },
         /* AUDIT-1611 P1-08: "Chưa xử lý" = hiện tại (mọi vi phạm còn mở, như Công việc) — cùng tập bảng lớp + bảng học viên; "trong kỳ" chỉ cho Vi phạm. */
         { ten: t('Chưa xử lý'), ky: t('hiện tại'), gt: <OSo giaTri={cong('chuaXuLy')} nguon={nguon('tong', 'chua-xu-ly')} tieuDe={t('Chưa xử lý')} vung="chi-so" />, mau: t('vi phạm') },   // PT-GON (M3): "trên n vi phạm" = ô Vi phạm ngay cạnh; B10 mockup: dòng phụ đơn vị
-        { ten: t('Lớp có vi phạm'), gt: <SoCuon n={lop.length} den="yt-lop" nhan={t('Lớp có vi phạm')} />, mau: siSo ? `${hv}/${siSo} HV` : hv ? t('{n} HV', { n: hv }) : undefined },
+        { ten: t('Lớp có vi phạm'), gt: <SoCuon n={lop.length} den="yt-lop" nhan={t('Lớp có vi phạm')} />, mau: siSo ? `${hv}/${t('{n} HV', { n: siSo })}` : hv ? t('{n} HV', { n: hv }) : undefined },
       ]} />
     );
   };

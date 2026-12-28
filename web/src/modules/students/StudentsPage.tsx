@@ -792,7 +792,7 @@ function DauLop({ lop, ten, n, sos, tiep, vai, dsLop, onThemHocVien, onSos }: {
     <>
       <span className="hl-o">{lop ? <Link to={`/hoc-vien/lop/${lop.id}`} state={{ ds: dsLop }} className="ten-ho-so khong-mui hvl-ma">{lop.code}</Link>
         : <span className="hvl-ma">{ten ?? t('Chưa xếp lớp')}</span>}</span>
-      <span className="hl-o whitespace-nowrap tabular-nums">{day && n < day.studentCount ? `${n}/${day.studentCount}` : n} HV{tiep && <i> {t('tiếp')}</i>}</span>
+      <span className="hl-o whitespace-nowrap tabular-nums">{day && n < day.studentCount ? `${n}/${t('{n} HV', { n: day.studentCount })}` : t('{n} HV', { n })}{tiep && <i> {t('tiếp')}</i>}</span>
       <span className="hl-o">{day?.gvcn && <>
         <span className="hvl-gvcn max-sm:hidden [&_.ten-ho-so]:font-normal"><i>{t('GVCN')}</i> <TenGiaoVien id={day.gvcn.id} ten={day.gvcn.name} /></span>
         {/* 375 (mockup): "7 HV · N. H. Dũng" — họ, đệm viết tắt. */}

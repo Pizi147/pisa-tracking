@@ -273,7 +273,8 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
   const [lamMoi, setLamMoi] = useState(0);   // Hoàn tác chung: xoá số trong ô ghi chung
   const [bao, setBao] = useState<ReadonlyMap<string, Bao>>(new Map());
   const [hop, setHop] = useState<Hop | null>(null);
-  const [vuaKhung, setVuaKhung] = useState(false);   // đủ chỗ thì đầu cột dính, không thì kéo ngang trong khung
+  const [vuaKhung, setVuaKhung] = useState(false);   // đủ chỗ thì đầu cột tự dính, không thì kéo ngang trong khung + đầu cột nổi
+  const cuon = useRef<HTMLDivElement>(null), dauNoi = useRef<HTMLDivElement>(null);
   const khung = useRef<HTMLDivElement>(null);
   const baiVuaThem = useRef<number | null>(null);
   const datBao: DatBao = (k, x) => setBao((m) => { if (!x && !m.has(k)) return m; const n = new Map(m); if (x) n.set(k, x); else n.delete(k); return n; });
@@ -416,6 +417,23 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
     return () => o.disconnect();
   }, [rongToiThieu]);
   const donVi = (b: BaiChung) => (b.kieu === 'diem' ? `/${so(b.thang!)}` : b.kieu === 'band' ? 'Band' : '');
+  const cotRong = <colgroup>{s && <col style={{ width: 44 }} />}{phan.map((c, i) => <col key={i} style={{ width: `${((c / tong) * (s ? 96 : 100)).toFixed(2)}%` }} />)}</colgroup>;
+  /* `noi` = bản nổi của bảng phải kéo ngang: khung kéo ngang giữ đầu cột thật lại, bản nổi dính theo trang và đi theo thanh kéo. */
+  const dauCot = (noi = false) => (
+    <thead>
+      <tr>
+        {s && <td className="o" />}
+        <th scope="col" className="ten">{t('Học viên')}</th>
+        {baiChung.map((b) => {
+          const trong = <><span>{b.ten}</span><i>{donVi(b)}</i></>;
+          return <th key={b.id} scope="col" className="so">{s ? <button type="button" tabIndex={noi ? -1 : undefined} title={b.ten} aria-haspopup="dialog" onClick={moHop((neo) => suaBai(neo, b))}>{trong}</button> : <div title={b.ten}>{trong}</div>}</th>;
+        })}
+        <th scope="col" className="rg">{t('Bài riêng')}</th>
+        <th scope="col" className="nx">{t('Nhận xét')}</th>
+      </tr>
+    </thead>
+  );
+  const theoNgang = () => { if (dauNoi.current) dauNoi.current.scrollLeft = cuon.current!.scrollLeft; };
   const chonLai = () => { donHong(); setVua(null); setTich(new Set()); };
   return (
     <div ref={khung} onFocus={vao}>
@@ -423,69 +441,61 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
         {hoc(datBao)}
         {s && <button type="button" className="btn btd-them" aria-haspopup="dialog" onClick={moHop(themBai)}>{t('+ Bài')}</button>}
       </div>
-      <div className={`btd-cuon ${vuaKhung ? 'vua' : ''}`}>
-        <table className={`btd-g ${s ? 'co-tich' : ''}`} style={{ minWidth: rongToiThieu }} onKeyDown={phim}>
-          <colgroup>{s && <col style={{ width: 44 }} />}{phan.map((c, i) => <col key={i} style={{ width: `${((c / tong) * (s ? 96 : 100)).toFixed(2)}%` }} />)}</colgroup>
-          <thead>
-            <tr>
-              {s && <td className="o" />}
-              <th scope="col" className="ten">{t('Học viên')}</th>
-              {baiChung.map((b) => {
-                const trong = <><span>{b.ten}</span><i>{donVi(b)}</i></>;
-                return <th key={b.id} scope="col" className="so">{s ? <button type="button" title={b.ten} aria-haspopup="dialog" onClick={moHop((neo) => suaBai(neo, b))}>{trong}</button> : <div title={b.ten}>{trong}</div>}</th>;
-              })}
-              <th scope="col" className="rg">{t('Bài riêng')}</th>
-              <th scope="col" className="nx">{t('Nhận xét')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {s && (
-              <tr key={`${tich0.join()}:${lamMoi}`} className={`lop ${tich0.length ? 'nhom' : ''}`} data-dong="">
-                <td className="o" />
-                <th scope="row" className="ten">{tich0.length ? <>{t('{n} HV', { n: tich0.length })}<button type="button" className="link-nho" onClick={chonLai}>{t('Bỏ chọn')}</button></> : t('Cả lớp')}</th>
-                {baiChung.map((b) => <OChung key={`${b.id}:${b.kieu}:${b.thang}`} b={b} ghi={(gt) => void ghiChung({ b, gt })} goLai={() => boHong(`d${b.id}`)}>{vuaO(`d${b.id}`)}</OChung>)}
-                <td className="rg"><div>{tich0.length > 0 && <button type="button" className="btd-cong" aria-haspopup="dialog" aria-label={t('Thêm bài cho HV đã chọn')} onClick={moHop(themBai)}>+</button>}</div></td>
-                <td className="nx"><ONxChung ghi={(chu) => void ghiChung({ chu })} goLai={() => boHong('nx')}>{vuaO('nx')}</ONxChung></td>
-              </tr>
-            )}
-            {ems.map((em) => {
-              const cuaEm = bai.filter((d) => d.studentId === em.id), cu = truocBai.filter((d) => d.studentId === em.id), chon = tich.has(em.id), can = [...bao].filter(([, x]) => x.hv === em.id && x.chu);
-              return (
-                <tr key={em.id} data-dong="" className={chon ? 'tich' : undefined}>
-                  {s && <td className="o"><input type="checkbox" checked={chon} aria-label={t('Chọn {ten}', { ten: em.fullName })}
-                    onChange={() => { const m = new Set(tich); if (!m.delete(em.id)) m.add(em.id); donHong(); setVua(null); setTich(m); }} /></td>}
-                  <th scope="row" className="ten">{tenHv(em)}</th>
-                  {baiChung.map((b) => {
-                    const gt = gtCua(dongDiem(kho, b.id, em.id), b.kieu);
-                    if (!s) return <td key={b.id} className="so doc">{gt === true ? '✓' : gt !== null && <b>{chuGt(gt, b.kieu)}</b>}</td>;
-                    return b.kieu === 'khong' ? <OLam key={`${b.id}:khong`} em={em} b={b} da={gt === true} ghi={guiLam(em, b)} />
-                      : <ODiem key={`${b.id}:${b.kieu}`} em={em} b={b} gt={gt} gui={guiDiem(em, b)} datBao={datBao} />;
-                  })}
-                  <td className="rg">
-                    <div>
-                      {rieng(em.id).map((d) => {
-                        const trong = <><span>{d.tenBai ?? t('Không tên')}</span>{ketQuaBai(d) && <b>{ketQuaBai(d)}</b>}</>;
-                        return s ? <button key={d.id} type="button" className="btd-vien" aria-haspopup="dialog" title={d.tenBai ?? undefined} onClick={moHop((neo) => baiRieng(neo, em, d))}>{trong}</button>
-                          : <span key={d.id} className="btd-vien" title={d.tenBai ?? undefined}>{trong}</span>;
-                      })}
-                      {s && <button type="button" className="btd-cong" aria-haspopup="dialog" aria-label={t('Thêm bài riêng cho {ten}', { ten: em.fullName })} onClick={moHop((neo) => baiRieng(neo, em, null))}>+</button>}
-                    </div>
-                  </td>
-                  {!s ? <td className="nx doc">{cuaEm.filter((d) => d.nhanXet).map((d) => <ChuDich key={d.id} chu={d.nhanXet!} nguon={{ bang: 'bai_tren_lop', id: d.id, cot: 'nhan_xet' }} />)}</td> : (
-                    <td className="nx">
-                      <div>
-                        <ONhanXet em={em} goc={gopNhanXet(cuaEm)} gui={guiNx(em)} datBao={datBao} />
-                        <span className="hs" aria-live="polite">{vua?.o === `hv${em.id}` && <><span className="text-ok" role="img" aria-label={t('Đã lưu')}>✓</span><button type="button" className="link-nho" onClick={() => lui(vua.luot)}>{t('Hoàn tác')}</button></>}</span>
-                      </div>
-                      {can.map(([khoa, x]) => <p key={khoa} className="btd-can" role="alert"><span>{x.chu}</span>{x.nut.map(([nhan, lam]) => <button key={nhan} type="button" className="link-nho" onMouseDown={(e) => e.preventDefault()} onClick={lam}>{nhan}</button>)}</p>)}
-                      {cu.length > 0 && <p className="btd-cu"><b>{truocCode}</b> <TomTat ds={cu} ngang /></p>}
-                    </td>
-                  )}
+      <div className="btd-luoi">
+        {!vuaKhung && <div ref={dauNoi} className="btd-noi" aria-hidden onScroll={theoNgang}><table className={`btd-g ${s ? 'co-tich' : ''}`} style={{ minWidth: rongToiThieu }}>{cotRong}{dauCot(true)}</table></div>}
+        <div ref={cuon} className={`btd-cuon ${vuaKhung ? 'vua' : ''}`} onScroll={theoNgang}>
+          <table className={`btd-g ${s ? 'co-tich' : ''}`} style={{ minWidth: rongToiThieu }} onKeyDown={phim}>
+            {cotRong}
+            {dauCot()}
+            <tbody>
+              {s && (
+                <tr key={`${tich0.join()}:${lamMoi}`} className={`lop ${tich0.length ? 'nhom' : ''}`} data-dong="">
+                  <td className="o" />
+                  <th scope="row" className="ten">{tich0.length ? <>{t('{n} HV', { n: tich0.length })}<button type="button" className="link-nho" onClick={chonLai}>{t('Bỏ chọn')}</button></> : t('Cả lớp')}</th>
+                  {baiChung.map((b) => <OChung key={`${b.id}:${b.kieu}:${b.thang}`} b={b} ghi={(gt) => void ghiChung({ b, gt })} goLai={() => boHong(`d${b.id}`)}>{vuaO(`d${b.id}`)}</OChung>)}
+                  <td className="rg"><div>{tich0.length > 0 && <button type="button" className="btd-cong" aria-haspopup="dialog" aria-label={t('Thêm bài cho HV đã chọn')} onClick={moHop(themBai)}>+</button>}</div></td>
+                  <td className="nx"><ONxChung ghi={(chu) => void ghiChung({ chu })} goLai={() => boHong('nx')}>{vuaO('nx')}</ONxChung></td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              )}
+              {ems.map((em) => {
+                const cuaEm = bai.filter((d) => d.studentId === em.id), cu = truocBai.filter((d) => d.studentId === em.id), chon = tich.has(em.id), can = [...bao].filter(([, x]) => x.hv === em.id && x.chu);
+                return (
+                  <tr key={em.id} data-dong="" className={chon ? 'tich' : undefined}>
+                    {s && <td className="o"><input type="checkbox" checked={chon} aria-label={t('Chọn {ten}', { ten: em.fullName })}
+                      onChange={() => { const m = new Set(tich); if (!m.delete(em.id)) m.add(em.id); donHong(); setVua(null); setTich(m); }} /></td>}
+                    <th scope="row" className="ten">{tenHv(em)}</th>
+                    {baiChung.map((b) => {
+                      const gt = gtCua(dongDiem(kho, b.id, em.id), b.kieu);
+                      if (!s) return <td key={b.id} className="so doc">{gt === true ? '✓' : gt !== null && <b>{chuGt(gt, b.kieu)}</b>}</td>;
+                      return b.kieu === 'khong' ? <OLam key={`${b.id}:khong`} em={em} b={b} da={gt === true} ghi={guiLam(em, b)} />
+                        : <ODiem key={`${b.id}:${b.kieu}`} em={em} b={b} gt={gt} gui={guiDiem(em, b)} datBao={datBao} />;
+                    })}
+                    <td className="rg">
+                      <div>
+                        {rieng(em.id).map((d) => {
+                          const trong = <><span>{d.tenBai ?? t('Không tên')}</span>{ketQuaBai(d) && <b>{ketQuaBai(d)}</b>}</>;
+                          return s ? <button key={d.id} type="button" className="btd-vien" aria-haspopup="dialog" title={d.tenBai ?? undefined} onClick={moHop((neo) => baiRieng(neo, em, d))}>{trong}</button>
+                            : <span key={d.id} className="btd-vien" title={d.tenBai ?? undefined}>{trong}</span>;
+                        })}
+                        {s && <button type="button" className="btd-cong" aria-haspopup="dialog" aria-label={t('Thêm bài riêng cho {ten}', { ten: em.fullName })} onClick={moHop((neo) => baiRieng(neo, em, null))}>+</button>}
+                      </div>
+                    </td>
+                    {!s ? <td className="nx doc">{cuaEm.filter((d) => d.nhanXet).map((d) => <ChuDich key={d.id} chu={d.nhanXet!} nguon={{ bang: 'bai_tren_lop', id: d.id, cot: 'nhan_xet' }} />)}</td> : (
+                      <td className="nx">
+                        <div>
+                          <ONhanXet em={em} goc={gopNhanXet(cuaEm)} gui={guiNx(em)} datBao={datBao} />
+                          <span className="hs" aria-live="polite">{vua?.o === `hv${em.id}` && <><span className="text-ok" role="img" aria-label={t('Đã lưu')}>✓</span><button type="button" className="link-nho" onClick={() => lui(vua.luot)}>{t('Hoàn tác')}</button></>}</span>
+                        </div>
+                        {can.map(([khoa, x]) => <p key={khoa} className="btd-can" role="alert"><span>{x.chu}</span>{x.nut.map(([nhan, lam]) => <button key={nhan} type="button" className="link-nho" onMouseDown={(e) => e.preventDefault()} onClick={lam}>{nhan}</button>)}</p>)}
+                        {cu.length > 0 && <p className="btd-cu"><b>{truocCode}</b> <TomTat ds={cu} ngang /></p>}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
       {hop && <HopBai key={`${hop.tieuDe}:${hop.loi ?? ''}`} hop={hop} onDong={(lai) => setHop(lai ?? null)} />}
     </div>

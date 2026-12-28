@@ -184,7 +184,7 @@ function BangKyNang({ tk, so }: { tk: ThongKeThiThatWeb; so: So }) {
       <table className="w-full" style={{ tableLayout: 'fixed' }}>
         <colgroup><col style={{ width: dienThoai ? 40 : 66 }} /><col /><col /><col /><col /><col /></colgroup>
         <thead><tr className="[&>.text-center]:px-0.5">
-          <th className="th">{dienThoai ? 'KN' : t('Kỹ năng')}</th><th className="th text-center">HV</th>
+          <th className="th">{dienThoai ? 'KN' : t('Kỹ năng')}</th><th className="th text-center">{t('HV')}</th>
           {MUC.map((m) => <th key={m} className="th text-center">{NHAN_MUC[m]}</th>)}
           <th className="th text-center">{dienThoai ? 'TB' : t('Điểm TB')}</th>
         </tr></thead>
@@ -194,7 +194,7 @@ function BangKyNang({ tk, so }: { tk: ThongKeThiThatWeb; so: So }) {
             return (
               <tr key={k} className="[&>td]:h-12 [&>td]:py-1">
                 <td className="td font-bold">{NHAN_KN[k]}</td>
-                <td className="td text-center">{so(x.hv, `kn:${k}:hv`, `HV · ${NHAN_KN[k]}`)}</td>
+                <td className="td text-center">{so(x.hv, `kn:${k}:hv`, `${t('HV')} · ${NHAN_KN[k]}`)}</td>
                 {MUC.map((m) => (
                   <td key={m} className="td text-center leading-tight">
                     {/* PT-b (mockup v19 khung 4a): hộp số em + % mờ cùng dòng, thẳng cột. */}
@@ -259,7 +259,7 @@ function BangGv({ gv, so }: { gv: DongGvThiWeb[]; so: So }) {
           <table className="w-full" style={{ tableLayout: 'fixed' }}>
             <colgroup>{dienThoai ? <col style={{ width: 133 }} /> : <><col style={{ width: 76 }} /><col style={{ width: 220 }} /></>}{Array.from({ length: soCot }, (_, i) => <col key={i} />)}</colgroup>
             <thead><tr>
-              {!dienThoai && <th className="th">{t('Kỹ năng')}</th>}<th className="th">{t('Giáo viên')}</th><th className="th text-center">HV</th>
+              {!dienThoai && <th className="th">{t('Kỹ năng')}</th>}<th className="th">{t('Giáo viên')}</th><th className="th text-center">{t('HV')}</th>
               {MUC.map((m) => <th key={m} className="th text-center">{NHAN_MUC[m]}</th>)}
               {!dienThoai && <th className="th text-center">{t('Điểm TB')}</th>}
             </tr></thead>
@@ -272,7 +272,7 @@ function BangGv({ gv, so }: { gv: DongGvThiWeb[]; so: So }) {
                     <tr key={g.userId} className="[&>td]:h-12 [&>td]:py-1">
                       {!dienThoai && <td className="td font-bold">{j === 0 ? NHAN_KN[n.kn] : ''}</td>}
                       <td className="td"><span className="font-semibold">{g.ten}</span>{dienThoai && <span className="block text-[13px] text-dim">TB {g.tb === null ? '—' : fmtBand(g.tb)}</span>}</td>
-                      <td className="td text-center">{so(g.hv, `gv:${g.userId}:${g.kn}:hv`, `HV · ${g.ten} · ${NHAN_KN[g.kn]}`)}</td>
+                      <td className="td text-center">{so(g.hv, `gv:${g.userId}:${g.kn}:hv`, `${t('HV')} · ${g.ten} · ${NHAN_KN[g.kn]}`)}</td>
                       {MUC.map((m) => <td key={m} className="td text-center">{oPct(g, m, so)}</td>)}
                       {!dienThoai && <td className="td text-center tabular-nums">{g.tb === null ? '—' : fmtBand(g.tb)}</td>}
                     </tr>
