@@ -39,7 +39,7 @@ Cỡ chữ 15 của `.cs-dong`, `.cl-case`, `.bg-hv-dau` theo đúng khung v75 m
 `42b2-2e` · `43b-7a` · `43b-7b` · `43b-7c` · `43b-7d` · `43b-7e` · `43b-7f` · `43b-8` · `43b-8b` · `43b-9`. Sửa theo luật mới: `prCl`, `prDot53c` ("43b thay N140"), `prCuoiKhoa` `CK-11`.
 
 ## Kiểm
-- Chỉ chạy phép liên quan và `tsc` web: đạt. `npm run check` đầy đủ CHƯA chạy, chờ lượt PTA.
+- `npm run check` đầy đủ ĐẠT trên `f1207f638` (28/12): EXIT 0, 10561 phép, mọi bước kiem-* đạt; `sqld` bỏ qua vì máy không có sqld.
 - Đã bấm trên app thử (dữ liệu mẫu, vai Head, GVCN, GV): áp chung chỉ ghi vào HV đã tích, khác Bước tiếp thì khoá; panel đổi GV gõ dở rồi mở HV khác thì chữ được lưu, máy chủ lỗi thì chữ còn nguyên khi mở lại. Không cảnh nào cuộn ngang ở 1440, 1280.
 - `sosV3` chạy lẻ phải dùng `PISA_NHOM=1/99`: 469 đạt. Ba phép đỏ ghi trước đây là đỏ giả vì chạy sai nhóm.
 
