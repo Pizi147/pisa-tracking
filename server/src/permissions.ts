@@ -1318,8 +1318,8 @@ export const coVaiCx = (p: Pick<Principal, 'grants'>): boolean => p.grants.some(
  */
 export const duyetYThuc = (p: Principal, ctx: Ctx): boolean =>
   can(p, PERMISSIONS.REQUEST_APPROVE, ctx) || can({ ...p, grants: p.grants.filter((g) => g.roleKey === 'cx') }, PERMISSIONS.DISCIPLINE_MANAGE, ctx);
-/** N522 ⑪: người này là Head (vai thật, không GĐCN, không Quản trị) của chi nhánh. Kiêm CX thì ở đó thấy việc học thuật như Head thường. */
-export const laHeadCua = (p: Pick<Principal, 'grants'>, branchId: number | null): boolean => p.grants.some((g) => laVaiThat(g, 'manager') && (g.branchId === null || g.branchId === branchId));
+/** N522 ⑪, N527: người này là Head hoặc GĐCN (vai thật, không Quản trị) của chi nhánh. Kiêm CX thì ở đó thấy việc học thuật như Head, GĐCN thường. */
+export const laHeadGdcnCua = (p: Pick<Principal, 'grants'>, branchId: number | null): boolean => p.grants.some((g) => (laVaiThat(g, 'manager') || laVaiThat(g, 'branch_director')) && (g.branchId === null || g.branchId === branchId));
 export const boVaiCx = (p: Principal): Principal => ({ ...p, roleKeys: p.roleKeys.filter((k) => k !== 'cx'), grants: p.grants.filter((g) => g.roleKey !== 'cx') });
 /** BPXL-1 (N57): Chuyên viên Xếp lịch không là chủ / người giữ việc theo luật nào — `myWork` bỏ grant BPXL (vai khác của tài khoản giữ nguyên). */
 export const boVaiBpxl = (p: Principal): Principal => ({ ...p, roleKeys: p.roleKeys.filter((k) => k !== 'scheduler'), grants: p.grants.filter((g) => g.roleKey !== 'scheduler') });

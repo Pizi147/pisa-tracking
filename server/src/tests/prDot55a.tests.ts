@@ -57,21 +57,21 @@ export async function runPrDot55aTests(t: { check: any; assert: any; conn: any; 
   const gon = (ds: any[]) => ds.map((i) => [i.key, i.ownerId, !!i.mine, !!i.lamThay, i.due, i.urgency].join('|')).sort();
   const MB = all("SELECT id FROM branches WHERE code = 'MB'")[0].id as number;
 
-  check('Đ55a-3a · kiêm Head MB và CX toàn hệ thống: Tất cả hiện đúng các việc học thuật Head MB thường thấy, chi nhánh khác vẫn không', thu(() => {
-    const kiem = nguoi(['manager', ['MB']], ['cx', []]), head = nguoi(['manager', ['MB']]);
+  for (const [vai, ten] of [['manager', 'Head'], ['branch_director', 'GĐCN']]) check(`Đ55a-3a · kiêm ${ten} MB và CX toàn hệ thống: Tất cả hiện đúng các việc học thuật ${ten} MB thường thấy, chi nhánh khác vẫn không`, thu(() => {
+    const kiem = nguoi([vai, ['MB']], ['cx', []]), head = nguoi([vai, ['MB']]);
     const a = tatCa(kiem), b = tatCa(head), ht = (ds: any[]) => ds.filter((i) => d.laViecHocThuat(i));
-    assert(ht(b).some((i) => i.group === 'score') && ht(b).some((i) => i.group !== 'score'), 'dựng: Head MB phải có bài chấm và Case');
+    assert(ht(b).some((i) => i.group === 'score') && ht(b).some((i) => i.group !== 'score'), `dựng: ${ten} MB phải có bài chấm và Case`);
     bang(gon(ht(a)), gon(ht(b)), 'việc học thuật');
     assert(a.some((i) => i.cn !== null && i.cn !== MB), 'dựng: CX toàn hệ thống phải thấy việc chi nhánh khác');
     const coHead = new Set(b.map((i) => i.key)), sot = [...coHead].filter((k) => !a.some((i) => i.key === k));
-    assert(!sot.length, `Head thường thấy mà người kiêm không thấy: ${sot.slice(0, 4).join(', ')}`);
+    assert(!sot.length, `${ten} thường thấy mà người kiêm không thấy: ${sot.slice(0, 4).join(', ')}`);
   }));
-  check('Đ55a-3b · CX không kiêm Head (CX thuần, GĐCN kiêm CX, GV kiêm CX): Tất cả vẫn không có việc học thuật của người khác', thu(() => {
-    for (const vai of [[['cx', []]], [['cx', ['MB']], ['branch_director', ['MB']]], [['cx', []], ['teacher', ['MB']]]] as [string, string[]][][])
+  check('Đ55a-3b · CX không kiêm Head, GĐCN (CX thuần, GV kiêm CX): Tất cả vẫn không có việc học thuật của người khác', thu(() => {
+    for (const vai of [[['cx', []]], [['cx', []], ['teacher', ['MB']]]] as [string, string[]][][])
       bang(tatCa(nguoi(...vai)).filter((i) => !i.mine && d.laViecHocThuat(i)).map((i) => i.key), [], vai.map((v) => v[0]).join('+'));
   }));
-  check('Đ55a-3c · Hồ sơ Lớp của người kiêm: số quá hạn, cột Công việc, việc theo HV và số câu SQL như Head thường', thu(() => {
-    const kiem = nguoi(['manager', ['MB']], ['cx', []]), head = nguoi(['manager', ['MB']]);
+  for (const [vai, ten] of [['manager', 'Head'], ['branch_director', 'GĐCN']]) check(`Đ55a-3c · Hồ sơ Lớp của người kiêm: số quá hạn, cột Công việc, việc theo HV và số câu SQL như ${ten} thường`, thu(() => {
+    const kiem = nguoi([vai, ['MB']], ['cx', []]), head = nguoi([vai, ['MB']]);
     let coSo = 0;
     for (const { id } of all("SELECT id FROM classes WHERE branch_id = ? AND status = 'active' ORDER BY id", MB)) {
       const a = doc1(() => viecTheoEmCuaLop(kiem, id)), b = doc1(() => viecTheoEmCuaLop(head, id));
@@ -83,7 +83,7 @@ export async function runPrDot55aTests(t: { check: any; assert: any; conn: any; 
     const cau = (p: any, id: number) => chayTrongRequest('GET', () => { const n = soCauSql(); viecTheoEmCuaLop(p, id); return soCauSql() - n; });
     const lop = all("SELECT id FROM classes WHERE branch_id = ? AND status = 'active' ORDER BY id", MB).map((x) => x.id as number);
     const hon = lop.map((id) => [id, cau(kiem, id), cau(head, id)]).filter(([, k, h]) => k > h);
-    assert(!hon.length, `người kiêm đọc nhiều câu hơn Head thường [lớp, kiêm, Head]: ${JSON.stringify(hon.slice(0, 4))}`);
+    assert(!hon.length, `người kiêm đọc nhiều câu hơn ${ten} thường [lớp, kiêm, thường]: ${JSON.stringify(hon.slice(0, 4))}`);
     assert(coSo > 0, 'dựng: phải có lớp có việc quá hạn');
   }));
 

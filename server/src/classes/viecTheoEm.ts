@@ -8,7 +8,7 @@
 import { PERMISSIONS, addDaysIso, demDongViec, dongNhinThay, gopViecTheoLop, laViecChamCheo, longViecConSos, laVaiQuanLy, tabCuaViec, vaiXemHocVien, type ViecTiepTheo } from '../../../shared/domain/index.ts';
 import { db, docTruoc } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
-import { bangLop, boVaiCx, can, coVaiCx, laHeadCua, require_, type Principal } from '../permissions.ts';
+import { bangLop, boVaiCx, can, coVaiCx, laHeadGdcnCua, require_, type Principal } from '../permissions.ts';
 import { lamThayCua, myWork, nhanNhomViec, NHOM_VIEC_TVV, type WorkGroupKey, type WorkItem } from '../worklist/mywork.ts';
 import { nguoiPhamViViec, phamViXemViec } from '../worklist/xemViec.ts';
 import { doiDuoc, type LoaiGhiDe } from '../worklist/ghiDe.ts';
@@ -61,8 +61,8 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
 
   let w: WorkItem[], ca: WorkItem[] | null = null;   // `ca`: việc của mọi người mà người xem được thấy (nguồn của `cot`)
   /* 41c: GVCN — một lần `myWork` ở góc nhìn GĐCN của đúng chi nhánh lớp (không phải Head: việc Head tự giao sẽ lộ); các trường cũ chỉ đọc dòng `mine`. */
-  /* GĐCN, Quản trị kiêm CX cũng đi đường này: "Tất cả" của tài khoản có vai CX bỏ việc học thuật của người khác. Head kiêm CX đi như Head thường (N522 ⑪): bỏ vai CX khi dựng, khỏi thêm lượt lồng của CX (đo: 122 → 95 câu, trần 100). */
-  const boHocThuat = coVaiCx(p) && !laHeadCua(p, lop.branch_id);
+  /* Quản trị kiêm CX cũng đi đường này: "Tất cả" của tài khoản có vai CX bỏ việc học thuật của người khác. Head, GĐCN kiêm CX đi như Head, GĐCN thường (N522 ⑪, N527): bỏ vai CX khi dựng, khỏi thêm lượt lồng của CX (đo: 122 → 95 câu, trần 100). */
+  const boHocThuat = coVaiCx(p) && !laHeadGdcnCua(p, lop.branch_id);
   if (muc === 'het' && lop.branch_id !== null && (boHocThuat || !can(p, PERMISSIONS.CASE_APPROVE, { classId }))) {
     ca = itemsCua(myWork(nhinCaLop(p, lop.branch_id), { ...f, nguoi: 'tat-ca' }));
     w = ca.filter((it) => it.mine);

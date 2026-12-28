@@ -121,4 +121,4 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - 43b-1: ô GV để trống thì Case chờ GV đúng môn, GVCN không nhận thay; web thêm dòng "Chờ phân công GV"; A sang B sang C cùng ngày thì tin đã gửi B để nguyên.
 - 55b: 315 dòng thừa ở sổ nghĩa vụ đều do Xoá HV, không phải Hoàn tác Lộ trình mới như N522 ① ghi; nay sửa ở mọi đường xoá MT. HV xoá trước bản này rồi khôi phục thì mất hạn gốc ở ô từng dời hạn (chỉ là chữ hiện): chấp nhận.
 - 55a: MT0 và Progress thi bù cùng khoá không tính là "đã học tiếp" · "Đủ điểm" gồm cả ô chờ quá 30 ngày · "Tái diễn SOS" màu đỏ · người kiêm Head và CX, ở chi nhánh mình chỉ là GV thì vẫn theo luật CX.
-- **Hỏi chủ SP:** GĐCN kiêm CX có thấy việc học thuật ở Công việc › Tất cả không. Đang làm: chưa thấy; đề xuất cho thấy như GĐCN thường.
+- GĐCN kiêm CX: chủ SP 28/12 chốt cho thấy việc học thuật như GĐCN thường (N527).
