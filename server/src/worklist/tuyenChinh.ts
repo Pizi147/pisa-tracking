@@ -11,14 +11,16 @@
 import { DS_JSON, chenNhieuDong, db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAuditLo } from '../platform/audit.ts';
-import { ghiTuXong } from '../platform/nguCanhRequest.ts';
+import { ghiTuXong, ghiVuaSinh, layVuaSinh } from '../platform/nguCanhRequest.ts';
 import { nowIso, padCode } from '../util.ts';
-import { ngayTheoGioVN } from '../../../shared/domain/index.ts';
+import { ngayTheoGioVN, type ViecSinh } from '../../../shared/domain/index.ts';
+import type { Principal } from '../permissions.ts';
 import { soCvLonNhat } from '../platform/thungRac.ts';
 import { THEO_DOI_CON, baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { viecMoCuaTuyen, type KhoaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
 import { LO_LENH_SQL } from './hieuLuc.ts';
+import { mucXemViec } from './mgmttasks.ts';
 
 /** Tuyến dựng sẵn (`yThuc/tuyen.ts`): việc con = bước của tuyến. Còn lại (L32 / L34 — `tuyenLe.ts`): việc con = việc giao tay con (`parent_task_id`). */
 export type LoaiTuyenDung = 'chuyen_lop' | 'doi_gv';
@@ -102,7 +104,28 @@ export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]):
     .all(loai, J(moi.map((d) => d.khoa))) as { id: number; k: number }[]).map((r) => [r.k, r.id]));
   chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', moi.flatMap((d) => d.hv.map((s) => [id.get(d.khoa), s, luc])));
   writeAuditLo(moi.map((d) => ({ actorUserId: d.boi, action: 'mgmt_task.create', entityType: 'task', entityId: id.get(d.khoa)!, entityLabel: d.tieuDe })));
+  ghiVuaSinh([...id.values()]);
   return new Map(moi.map((d) => [d.khoa, id.get(d.khoa)!]));
+}
+
+/**
+ * Đợt 43c (N494 mục 8 ②): việc chính request này vừa giao (`ghiVuaSinh`), người bấm xem được. Gọi SAU giao dịch: HV nào lỗi thì giao dịch của HV đó cuộn lại, id không còn dòng nên tự rơi.
+ * Lần lưu đã xong nên đọc lỗi thì ghi log và trả [], như `viecSinhCua`. Câu: một cho cả lô + cổng xem mỗi việc; không giao việc thì 0 câu.
+ */
+export function viecChinhVuaSinh(p: Principal): ViecSinh[] {
+  const ids = layVuaSinh();
+  if (!ids.length) return [];
+  try {
+    return (db().prepare(`SELECT t.id, t.title AS ten, t.due_date AS han, t.assignee_user_id AS u, COALESCE((SELECT full_name FROM users WHERE id = t.assignee_user_id), t.assignee_name) AS nguoi,
+        (SELECT CASE WHEN COUNT(DISTINCT s.id) = 1 THEN json_object('id', MAX(s.id), 'ten', MAX(s.full_name), 'lop', (SELECT code FROM classes WHERE id = t.class_id)) END
+           FROM task_students e JOIN students s ON s.id = e.student_id WHERE e.task_id = t.id) AS em
+        FROM tasks t WHERE t.id IN (${DS_JSON}) ORDER BY t.id`).all(J(ids)) as { id: number; ten: string; han: string | null; u: number | null; nguoi: string | null; em: string | null }[])
+      .filter((r) => mucXemViec(p, r.id) !== false)
+      .map((r) => ({ loai: 'mgmt', id: r.id, ten: r.ten, nguoi: r.nguoi, laToi: r.u === p.userId, han: r.han, em: r.em ? JSON.parse(r.em) : null }));
+  } catch (e) {
+    console.error('[viec-sinh] đọc việc chính vừa giao', ids.join(), e);
+    return [];
+  }
 }
 
 /** Dòng việc chính đủ để tính người theo dõi mặc định. */

@@ -2524,6 +2524,8 @@ export const TRAN_TUYEN = { mot: { cau: 8 }, phoiHop: { cau: 20 }, phoiHopCase: 
 /** S3 L32 / L34 (`tuyenLe.ts`): `tao` = số câu THÊM khi tích "Tạo việc" (thêm 1 HV, so với bỏ tích) · `nhap1` = thêm 1 HV bỏ tích. Đo ở prTuyenLe TLE-6. */
 /** Đợt 42e: đọc việc vừa sinh sau một lần lưu (`viecSinhCua`), không theo số HV. */
 export const TRAN_VIEC_SINH = 19;   // đo 15 (1 HV và 8 HV)
+/** Đợt 43c: đọc việc chính vừa giao sau một lần lưu (`viecChinhVuaSinh`): một câu cả lô + cổng xem từng việc; lần lưu không giao việc thì 0 câu. */
+export const TRAN_VIEC_CHINH_SINH = { mot: 7, bon: 12 };   // đo 3 · 8
 export const TRAN_TUYEN_LE = { tao: 28, nhap1: 66 };   // đo 08/12: tích +18 câu (74 so với 56) · bỏ tích 56 — trần đo + 10
 export const TRAN_PHOI_HOP_MEETING = { cau: 35, dong: 119 };
 /** N282 (PR-78): GET /y-thuc/xu-ly/:id/meeting — panel Meeting vi phạm (hai phần) + tuyến Vi phạm của lần (prN282 N282-8). */

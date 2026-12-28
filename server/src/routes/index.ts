@@ -156,6 +156,7 @@ import * as nhatKyQuanTriSvc from '../platform/nhatKyQuanTri.ts';
 import * as cauHinhSvc from '../platform/cauHinh.ts';
 import * as moSuaLichTestSvc from '../platform/moSuaLichTest.ts';
 import * as mgmtSvc from '../worklist/mgmttasks.ts';
+import { viecChinhVuaSinh } from '../worklist/tuyenChinh.ts';
 import * as highlightSvc from '../worklist/highlights.ts';
 import * as tongQuanSvc from '../worklist/tongQuan.ts';
 import * as bangSvc from '../worklist/bangChiNhanh.ts';
@@ -173,9 +174,14 @@ import { oSapThiSos } from '../phanTich/sapThiSos.ts';
 import * as tuanDaySvc from '../phanTich/tuanDay.ts';
 import { khungPtGvTuThamSo } from '../../../shared/domain/index.ts';   // PR-Pb2-b: dòng riêng (Hợp đồng a↔b — không sửa import chung)
 import { O_KE_HOACH, laMonRieng } from '../../../shared/domain/index.ts';   // MON-CT-1311: ô xếp lịch (cả L+S, R+W)
-import { locLienHe } from '../../../shared/domain/index.ts';   // PR-27 A1
+import { locLienHe, type ViecSinh } from '../../../shared/domain/index.ts';   // PR-27 A1
 import { vaiPhVoiEm, xemGhiChuHv } from '../permissions.ts';   // PR-27 A1
 /** PR-27 A1: đường ghi trả HÀNG `students` — tên / quan hệ / SĐT PH theo luật xem PH (`locLienHe`), Ghi chú theo `xemGhiChuHv` (N412). Vai đọc TRƯỚC khi ghi: chung bộ nhớ chi nhánh em với kiểm quyền, không thêm câu. */
+/** Đợt 43c: đường ghi có thể giao việc, trả thêm `viecSinh` = việc chính vừa giao (`viecChinhVuaSinh`) + việc hàm ghi tự trả, web mở khung ngay. */
+const wrapViec = (fn: (req: Request) => { viecSinh?: ViecSinh[] } | object | null) => wrap((req) => {
+  const r = fn(req);
+  return r && { ...r, viecSinh: [...viecChinhVuaSinh(principalOf(req)), ...('viecSinh' in r ? r.viecSinh as ViecSinh[] : [])] };
+});
 const voiPh = <T,>(p: Principal, id: number, lam: () => T): T => { const vai = vaiPhVoiEm(p, id), ghiChu = xemGhiChuHv(p, id);
   const r = lam();
   if (!r || typeof r !== 'object') return r;
@@ -2181,7 +2187,7 @@ api.put('/classes/:id/teachers', requireAuth, wrap((req) => {
 }));
 
 /** PC-GV-A: lưu phân công NHIỀU lớp một lần, có hiệu lực (Ngay hôm nay / Từ tuần …) — một giao dịch, `lo` = khoá Hoàn tác. */
-api.post('/phan-cong/luu', requireAuth, wrap((req) => {
+api.post('/phan-cong/luu', requireAuth, wrapViec((req) => {
   maybeSimulateSaveFailure();
   return phanCongGvSvc.luuPhanCong(principalOf(req), req.body ?? {});
 }));
@@ -2204,7 +2210,7 @@ api.post('/phan-cong/cho/huy', requireAuth, wrap((req) => {
 }));
 
 /** Tạo lớp = lớp + phân công trong MỘT giao dịch (YC-1); tên lớp do máy ghép từ chương trình/lộ trình/số (T1). */
-api.post('/classes', requireAuth, wrap((req) => {
+api.post('/classes', requireAuth, wrapViec((req) => {
   maybeSimulateSaveFailure();
   return intakeSvc.taoLopVaPhanCong(principalOf(req), req.body ?? {});
 }));
@@ -2213,7 +2219,7 @@ api.post('/classes', requireAuth, wrap((req) => {
  * PR-QU (C): tạo NHIỀU lớp một lần — `{ rows, idempotencyKey, dryRun }`. Tất cả hoặc không gì; lỗi theo dòng trả 200 `{ ok:false, loi }`
  * để lưới gắn đúng ô (quyền sai vẫn 403 cả lô). `dryRun` = nút "Kiểm tra".
  */
-api.post('/classes/bulk', requireAuth, wrap((req) => {
+api.post('/classes/bulk', requireAuth, wrapViec((req) => {
   const b = req.body ?? {};
   if (!b.dryRun) maybeSimulateSaveFailure();
   return intakeSvc.taoLopHangLoat(principalOf(req), { rows: b.rows, idempotencyKey: b.idempotencyKey ?? null, dryRun: !!b.dryRun, taoViec: b.taoViec });
@@ -2409,7 +2415,7 @@ api.post('/intake/preview', requireAuth, wrap((req) => {
   });
 }));
 
-api.post('/intake/commit', requireAuth, wrap((req) => {
+api.post('/intake/commit', requireAuth, wrapViec((req) => {
   maybeSimulateSaveFailure();
   const b = req.body ?? {};
   return intakeSvc.commitIntake(principalOf(req), {
@@ -2599,7 +2605,7 @@ api.get('/cycles/:id/lo-trinh-moi/xem-truoc', requireAuth, wrap((req) => {
   });
 }));
 /** OV-8a: Bước tiếp sau thi thật — Quản lý / Quản trị (`cycle.edit` của em) và OV-12a: TVV cùng chi nhánh (`coQuyenBuocTiep`). Chọn / đổi = một giao dịch; DELETE = hoàn tác lựa chọn. */
-api.post('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
+api.post('/cycles/:id/buoc-tiep', requireAuth, wrapViec((req) => {
   maybeSimulateSaveFailure();
   return buocTiepSvc.chonBuocTiepCoHoanTac(principalOf(req), pInt(req, 'id'), req.body ?? {});   // R2 C6: Học tiếp đổi lớp trả `dao`
 }));
@@ -2675,7 +2681,7 @@ api.get('/classes/:id/transition', requireAuth, wrap((req) => {
  * PR-CT (Q30-1): RA LỆNH chuyển lớp (không chuyển ngay) — Quản lý lớp nguồn quyết em nào · lớp chuyển đến · tuần bắt đầu; tới Thứ Hai đó web tự thi hành
  * (`thiHanhLenhDenHan`). GVCN, GVBM → 403.
  */
-api.post('/classes/:id/transition', requireAuth, wrap((req) => {
+api.post('/classes/:id/transition', requireAuth, wrapViec((req) => {
   maybeSimulateSaveFailure();
   return hoanTacChuyenNgaySvc.chotCaLop(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
@@ -3494,7 +3500,7 @@ api.post('/yeu-cau/:id/huy-quyet-dinh/hoan-tac', requireAuth, wrap((req) => {
   return yeuCauSvc.boHuyQuyetDinh(principalOf(req), pInt(req, 'id'));
 }));
 /* Kèm `soLichSu` (một câu đếm) — panel duyệt cộng "Lịch sử · n" tại chỗ sau khi quyết. */
-api.post('/yeu-cau/:id/duyet', requireAuth, wrap((req) => {
+api.post('/yeu-cau/:id/duyet', requireAuth, wrapViec((req) => {
   maybeSimulateSaveFailure();
   const b = (req.body ?? {}) as Record<string, any>;
   const id = pInt(req, 'id');
@@ -3503,7 +3509,9 @@ api.post('/yeu-cau/:id/duyet', requireAuth, wrap((req) => {
     const y = db().prepare(`SELECT hoc_vien_id FROM yeu_cau_duyet WHERE id = ? AND loai = 'de_xuat_chuyen_lop'`).get(id) as { hoc_vien_id: number | null } | undefined;
     if (y?.hoc_vien_id) kiemMoc(principalOf(req), y.hoc_vien_id, b.duLieu.moc);
   }
-  return { ...yeuCauSvc.duyetYeuCau(principalOf(req), id, { ghiChu: typeof b.ghiChu === 'string' ? b.ghiChu : null, duLieu: b.duLieu }), soLichSu: yeuCauSvc.soLichSuYeuCau(id) };
+  const p = principalOf(req), r = yeuCauSvc.duyetYeuCau(p, id, { ghiChu: typeof b.ghiChu === 'string' ? b.ghiChu : null, duLieu: b.duLieu });
+  const lan = db().prepare(`SELECT doi_tuong_id AS id FROM yeu_cau_duyet WHERE id = ? AND loai = 'y_thuc'`).get(id) as { id: number } | undefined;   // 43c
+  return { ...r, soLichSu: yeuCauSvc.soLichSuYeuCau(id), viecSinh: lan ? tuyenSvc.viecSinhCua(p, [{ loai: 'vi_pham', khoa: String(lan.id) }]) : [] };
 }));
 api.post('/yeu-cau/:id/tu-choi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -3821,7 +3829,7 @@ api.patch('/students/:id', requireAuth, wrap((req) => {
   return voiPh(p, id, () => studentSvc.updateStudent(p, id, req.body ?? {}));
 }));
 
-api.post('/students/:id/transfer', requireAuth, wrap((req) => {
+api.post('/students/:id/transfer', requireAuth, wrapViec((req) => {
   maybeSimulateSaveFailure();
   const {
     toClassId, effectiveDate, reasonCode, reasonNote, handoverNote, noHandoverNote, receiverUserId,
@@ -3967,7 +3975,7 @@ api.post('/students/:id/xoa', requireAuth, wrap((req) => {
   return xoaHocVienSvc.xoaHocVien(principalOf(req), pInt(req, 'id'), { maXacNhan: req.body?.maXacNhan });   // R2: không nhận `daKiemQuyen` từ thân yêu cầu
 }));
 
-api.post('/students/:id/status', requireAuth, wrap((req) => {
+api.post('/students/:id/status', requireAuth, wrapViec((req) => {
   maybeSimulateSaveFailure();
   const status = req.body?.status;
   if (!['active', 'inactive', 'finished'].includes(status)) throw badRequest('Trạng thái không hợp lệ.');
@@ -3979,7 +3987,7 @@ api.post('/students/:id/status', requireAuth, wrap((req) => {
 api.get('/students/:id/trang-thai/xem-truoc', requireAuth, wrap((req) => trangThaiHvSvc.xemTruocTrangThai(principalOf(req), pInt(req, 'id'), qStr(req, 'ketThuc') === '1')));
 /** P7 (N11, N22 ⑤, k5): Quay lại học từ Lưu trữ — hướng (lớp cũ · chọn lớp · Lộ trình mới · Học lại) + lớp gợi ý; làm; Hoàn tác (lớp cũ). */
 api.get('/students/:id/quay-lai', requireAuth, wrap((req) => trangThaiHvSvc.thongTinQuayLai(principalOf(req), pInt(req, 'id'))));
-api.post('/students/:id/quay-lai', requireAuth, wrap((req) => {
+api.post('/students/:id/quay-lai', requireAuth, wrapViec((req) => {
   maybeSimulateSaveFailure();
   const p = principalOf(req), id = pInt(req, 'id');
   return voiPh(p, id, () => trangThaiHvSvc.quayLaiHoc(p, id, req.body ?? {}));
