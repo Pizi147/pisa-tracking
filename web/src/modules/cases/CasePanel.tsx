@@ -34,7 +34,7 @@ import type { CaseLuot } from '../yThuc/kieu.ts';
 import { nhatKyPa, ngay, ngayNgan, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { FormDoiPa, useDoiPa } from './DoiPa.tsx';
-import { BangMau, BaoHoanTac, BaoHoanTacPa, CanLam, NUT_MO, NutChu, TruongDoc, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
+import { BangMau, BaoHoanTac, BaoHoanTacCase, BaoHoanTacPa, CanLam, NUT_MO, NutChu, TruongDoc, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { KhoiChonPa, chiXacNhanPa, dongSosMoi, type ODaChon } from '../yThuc/KhoiChonPa.tsx';
@@ -338,7 +338,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   useEffect(() => { if (hoanThanh && !dauKhoi?.an) box.current?.querySelector<HTMLElement>('[data-ket-luan]')?.scrollIntoView({ block: 'nearest' }); }, [hoanThanh]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const lamMoi = () => { reload(); onChanged?.(); };
-  const baoHtPa = useContext(BaoHoanTacPa);
+  const baoHtPa = useContext(BaoHoanTacPa), baoHtCase = useContext(BaoHoanTacCase);
+  /* Đợt 60b: Mở lại Case, Hoàn tác Chốt Case = việc về CHƯA xong → không đi `onChanged` ("đã làm": dòng ở Công việc giữ ✓). */
+  const veMo = () => { reload(); if (bao) bao.daLuu(null); else onChanged?.(); baoHtCase?.(data.id); };
   /* S5 (chỗ 5): lưu nháp KQ PA (`baoNhapPa`, máy chủ trả bản nháp) → đặt vào PA của Case đang mở, không tải lại `/cases`. */
   const dataRef = useRef(data); dataRef.current = data;
   useEffect(() => ngheNhapPa((paId, nhap) => {
@@ -602,8 +604,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         <dd>{data.outcomeLabel ? <span className={`ket ${LOP_KET[OUTCOME_TONE[data.outcome as keyof typeof OUTCOME_TONE] ?? 'muted'] ?? 'cd'}`}>{dich(data.outcomeLabel)}</span> : <span>{t('Đã kết luận')}</span>}
           <span className="text-[13px] text-slate-300">{data.outcomeNote ? `“${data.outcomeNote}”` : ''}{data.closedAt ? ` · ${t('kết thúc theo dõi {tuanLich}', { tuanLich: tuanLich(data.closedAt, homNay) })}` : ''}</span></dd>
       </dl>
-      {vuaHt && <DaiVuaDoi x={{ paId: 0, ...vuaHt }} onHoanTac={() => { setVuaHt(null); lamMoi(); }} />}
-      <MoLaiCase data={data} onXong={lamMoi} />
+      {vuaHt && <DaiVuaDoi x={{ paId: 0, ...vuaHt }} onHoanTac={() => { setVuaHt(null); veMo(); }} />}
+      <MoLaiCase data={data} onXong={() => { setVuaHt(null); veMo(); }} />
     </div>
   ) : data.yeuCauKetThuc ? (
     /* Đợt 54 (N517 ②): xin Chốt Case, chờ Head. Head duyệt ngay ở đây; người khác thấy đang chờ, người gửi Rút được. */
@@ -1165,7 +1167,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     } catch (e: any) { toast.push('error', e?.message ?? t('Không xoá được')); } finally { setBusyXoa(false); }
   };
   const moLaiPa = async () => {
-    try { await api.post(`/interventions/${iv.id}/hoan-tac-ket-thuc`); toast.push('ok', t('Đã mở lại PA')); lamMoi(); }
+    try { await api.post(`/interventions/${iv.id}/hoan-tac-ket-thuc`); toast.push('ok', t('Đã mở lại PA')); onHoanTac(); }
     catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
   };
 
