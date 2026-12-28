@@ -153,13 +153,15 @@ function chuyenKhoa(p: Principal, { c, d }: BoiCanh, nvTruoc: NguoiVietDot, truo
 /**
  * Mục 9 (N463): mỗi (người, lớp, đợt) MỘT tin chưa đọc. Tin còn chưa đọc → so với ô người đó giữ TRƯỚC tin đó (`before.giu` ở nhật ký của lượt sinh tin): còn khác thì sửa
  * chữ tin ấy, hết khác thì gỡ. Đã đọc → tin mới; Hoàn tác thì dùng câu `tinRutViec`. Người bấm không nhận tin (tin chưa đọc của họ vẫn được sửa / gỡ cho đúng).
- * Đợt 61 (ý 55): người đã thôi từ lượt trước mà tin chưa đọc → chỉ sửa tên người viết và đường mở trong tin đó, không tin mới, không đưa lên đầu, không đẩy ra máy.
+ * Đợt 61 (ý 55): người đã thôi từ lượt trước → chỉ sửa tên người viết và đường mở trong tin "Việc chuyển sang …" của họ (kể cả đã đọc, vẫn là đã đọc), không tin mới, không đưa lên đầu, không đẩy ra máy.
  */
 function guiTin(p: Principal, b: BoiCanh, nvTruoc: NguoiVietDot, nvSau: NguoiVietDot, em: ReturnType<typeof emCuaDot>, truoc: Giu, sau: Giu, dinh: readonly number[], luot: number, hoan: boolean): void {
   const { c, d, homNay } = b, dau = khoaTin(c.id, d.ma);
-  const chua = new Map((db().prepare(`SELECT user_id AS uid, dedup_key AS khoa FROM notifications WHERE read_at IS NULL AND dedup_key GLOB ?1 AND user_id IN (SELECT CAST(j.key AS INTEGER) FROM audit_logs a, json_each(a.before_json, '$.giu') j
+  const tinCu = db().prepare(`SELECT user_id AS uid, dedup_key AS khoa, read_at IS NULL AS chua, title LIKE 'Việc chuyển sang %' AS sang FROM notifications WHERE dedup_key GLOB ?1 AND user_id IN (SELECT CAST(j.key AS INTEGER) FROM audit_logs a, json_each(a.before_json, '$.giu') j
       WHERE a.entity_type = 'class' AND a.entity_id = ?2 AND a.action IN (?3, ?4) AND json_extract(a.before_json, '$.dot') = ?5) ORDER BY id`)
-    .all(`${dau}*`, c.id, LUOT, LUOT_HOAN, d.ma) as { uid: number; khoa: string }[]).map((r) => [r.uid, r.khoa]));
+    .all(`${dau}*`, c.id, LUOT, LUOT_HOAN, d.ma) as { uid: number; khoa: string; chua: number; sang: number }[];
+  const ngoai = [...new Map(tinCu.filter((r) => !dinh.includes(r.uid)).map((r) => [r.uid, r])).values()].filter((r) => r.chua || r.sang);   // tin cuối của người ngoài lượt này, kể cả đã đọc
+  const chua = new Map([...tinCu.filter((r) => r.chua && dinh.includes(r.uid)), ...ngoai].map((r) => [r.uid, r.khoa]));
   for (const uid of new Set([...dinh, ...chua.keys()])) {
     const cu = chua.get(uid);
     const goc = cu ? (db().prepare(`SELECT json_extract(before_json, '$.giu."' || ?2 || '"') AS giu FROM audit_logs WHERE id = ?1`).get(Number(cu.slice(dau.length)), String(uid)) as { giu: string | null } | undefined)?.giu : null;
