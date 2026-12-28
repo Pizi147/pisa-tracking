@@ -42,7 +42,7 @@ import { chanThemKck, docTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { apMonDangKy } from '../fasttrack/monDangKy.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
 import { datLaiHanKhiHocTiep, hoanTacHanHocTiep } from '../cases/hanChuyenLop.ts';
-import { COT_SAU_THI, NGAY_CO_KQ } from './cotSauThi.ts';
+import { COT_SAU_THI, MUC_BO_CHON, NGAY_CO_KQ } from './cotSauThi.ts';
 import { lopCuoiCuaLoTrinh, sauThiHieuLuc } from './thiThat.ts';
 import { gioHan } from '../worklist/hanGio.ts';
 import { chuViecTvv, coTheGiuViecTvv, khongTvvDong } from '../worklist/viecTvv.ts';
@@ -59,9 +59,7 @@ import { boChuongKetThuc, docTaoViec, dungTuyenLe, gomKetThucHoc, seGiaoTuyenLe,
 
 /** Lộ trình FT có kết quả thi thật (cùng nghĩa `!canChoThiThat`): đủ 4 kỹ năng, "Không thi", hoặc kết quả CŨ (Overall / kết luận chọn tay). */
 const CO_KET_QUA = CO_KET_QUA_THI_SQL('c');
-/** Cùng nghĩa `CO_KET_QUA` trên một dòng `learning_cycles` đã nạp — hồ sơ hỏi trước khi chạy câu Bước tiếp (trần câu SQL của `GET /students/:id`). */
-export const coKetQuaThi = (c: any): boolean => !!c && (!!c.thi_that_khong_thi || [c.thi_that_l, c.thi_that_r, c.thi_that_w, c.thi_that_s].every((x) => x !== null && x !== undefined)
-  || (c.outcome_score ?? null) !== null || (!!c.outcome && c.outcome !== 'unknown'));
+export { coKetQuaThi } from '../students/tamDung.ts';
 const BAN_CHUP_CUOI = 'b.cycle_id = c.id AND b.lan = (SELECT MAX(lan) FROM ban_chup_lo_trinh WHERE cycle_id = c.id)';
 /** Ghi danh đang giữ của em (đang học / tạm dừng) — lớp "Lớp này" và lớp nguồn của Chuyển lớp. */
 const GHI_DANH = `(SELECT e.id FROM enrollments e WHERE e.student_id = c.student_id AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1)`;
@@ -991,19 +989,19 @@ function boChonGop(p: Principal, cycleId: number, motBuoc = false) {
   /* SUA-LUU-TRU: lựa chọn này là một lần ĐỔI → Hoàn tác = chọn lại lựa chọn trước (một giao dịch: gỡ cái mới, làm lại cái cũ), giữ chuỗi lùi phía trước. */
   const g = JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep;
   /* N254: đang HẸN → Huỷ hẹn bỏ cả các lần sửa ô (N251) của chính hẹn đó (cùng lựa chọn, còn hẹn), về lựa chọn trước hẹn. `motBuoc` (Hoàn tác một lần sửa ô) chỉ lùi một. */
-  /* Đợt 61: thôi Học tiếp → tin "Học tiếp" (N257) chưa đọc của lựa chọn đó gỡ; lùi một lần sửa ô vẫn là Học tiếp thì tin giữ. */
-  const goTinHocTiep = () => { if (c.buoc_tiep === 'hoc_tiep' && truoc?.vao?.chon !== 'hoc_tiep') db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`hoc_tiep:${cycleId}:`, `hoc_tiep:${cycleId};`); };
   let truoc = g.truoc;
   while (c.buoc_tiep_hen && !motBuoc && truoc?.vao && truoc.vao.chon === c.buoc_tiep && truoc.vao.batDau) truoc = truoc.truoc ?? undefined;
+  /* Đợt 61: thôi Học tiếp → tin "Học tiếp" (N257) chưa đọc của lựa chọn đó gỡ; lùi một lần sửa ô vẫn là Học tiếp thì tin giữ. */
+  const goTinHocTiep = () => { if (c.buoc_tiep === 'hoc_tiep' && truoc?.vao?.chon !== 'hoc_tiep') db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`hoc_tiep:${cycleId}:`, `hoc_tiep:${cycleId};`); };
   if (truoc?.vao) {
     const { vao } = truoc, o = { truoc: truoc.truoc ?? null, kq: truoc.kq, hoanTac: true, batDauTuan: truoc.batDauTuan, tin: truoc.tin };
     try { return tx(() => { goTinHocTiep(); return chonBuocTiep(p, cycleId, vao, o); }); }
     catch (e) { if (e instanceof HttpError && (e.status === 400 || e.status === 409)) throw conflict(KHONG_HOAN_TAC); throw e; }   // vd Hẹn cũ đã qua tuần
   }
   docKhiMo([...docChoXem(p, cycleId, c.student_id), ...docChoTrangThai(c.student_id)]);
-    goTinHocTiep();
   return tx(() => {
     hoanTac(nguoiLam(p, c), c);
+    goTinHocTiep();
     ghiHanhTrinh({
       studentId: c.student_id, cycleId, eventType: 'buoc_tiep', eventDate: demoToday(), title: `Sau thi: ${c.buoc_tiep_hen ? 'huỷ hẹn' : 'hoàn tác'} ${NHAN_SAU_THI[c.buoc_tiep as LuaChonSauThi]}`,
       refTable: 'learning_cycles', refId: cycleId, createdBy: p.userId, dedupKey: `buoc_tiep:${cycleId}:${nowIso()}`,
@@ -1015,7 +1013,7 @@ function boChonGop(p: Principal, cycleId: number, motBuoc = false) {
     docTruocGhi([() => docViec('buoc_tiep', cycleId), () => choBuocTiep(c.student_id), ...docChoXem(p, cycleId, c.student_id)]);
     const v = docViec('buoc_tiep', cycleId);
     hanKhiBoXong(p, v);
-    baoSuaXong(v, p, 'bỏ chọn bước tiếp');
+    baoSuaXong(v, p, MUC_BO_CHON);
     return trangThaiBuocTiep(p, cycleId);
   });
 }
