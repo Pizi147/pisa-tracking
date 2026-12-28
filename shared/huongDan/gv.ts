@@ -331,7 +331,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'cuoi-khoa', ten: 'Cuối khoá lớp thường', nhom: 'hv', chiGvcn: true,
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › ⋯ › Cuối khoá…' },
-      buoc: ['Hồ sơ lớp thường, bấm <b>⋯ › Cuối khoá…</b>: hướng từng HV do Head chốt.', 'Bạn ghi nhận xét (không bắt buộc), chọn nhiều HV rồi <b>Lưu nhận xét</b>.'],
+      buoc: ['Hồ sơ lớp thường, bấm <b>⋯ › Cuối khoá…</b>: hướng từng HV do Head chốt.', 'Gõ nhận xét ở dòng HV (không bắt buộc), rời ô là lưu; nhiều HV thì tích rồi ghi <b>Nhận xét chung</b>.'],
       tuKhac: ['lên lớp', 'học lại', 'final', 'end of course'],
     },
     {
@@ -754,7 +754,7 @@ export const HD_GV: HuongDan = {
     { id: 'sos-case', ten: 'SOS và Case', buoc: ['Số kỹ năng dưới kỳ vọng ở MT: 1 → SOS 1, 2 → SOS 2, 3–4 → SOS 3.', 'Tuyến SOS: bước GVCN, TVV hạn {hang:cn_4}; Kết quả họp hạn {hang:cn_sau}; việc chính theo bước muộn nhất.', 'Lượt chưa chốt: Case tạm “Chờ chốt SOS” — ghi / sửa mô tả, đặt / sửa PA được; chưa hạn, chưa việc.', 'Lượt chốt, HV còn PA đang chạy → việc <b>Chọn PA</b>: Chạy thêm · Thay · Giữ. Giữ PA khác loại quy chế: Head duyệt trong {han:giu_pa_gv}, quá hạn tự duyệt.',
       'Bấm chip SOS ở mọi màn: hộp “Vì sao SOS n” — kỹ năng dưới kỳ vọng, điểm từng kỹ năng, lối mở hồ sơ MT.'] },
     { id: 'ket-thuc-pa', ten: 'Kết thúc PA sớm', buoc: ['PA quy chế: GV phụ trách, GVCN hoặc Head bấm <b>Kết thúc sớm…</b> ở thẻ PA.', 'Lý do bắt buộc, từ <b>8</b> ký tự; nhật ký PA ghi lại.', 'PA kết thúc khi Head duyệt; Head bấm thì kết thúc ngay.', 'Bổ trợ miễn phí: form Kết quả cuối mở ra — ghi Mini Test hoặc <b>Không làm Mini Test</b>.'] },
-    { id: 'ban-giao', ten: 'Bàn giao khi HV chuyển lớp', buoc: ['GV bộ môn và GVCN cùng hạn: {hang:chu_nhat}; quá hạn: Head thấy ở Tổng quan.', 'Kỹ năng ở lớp mới vẫn do đúng GV cũ dạy → không cần bàn giao.'] },
+    { id: 'ban-giao', ten: 'Bàn giao khi HV chuyển lớp', buoc: ['GV bộ môn và GVCN cùng hạn: {hang:chu_nhat}; quá hạn: Head thấy ở Tổng quan.', 'Kỹ năng ở lớp mới vẫn do đúng GV cũ dạy → không cần bàn giao.', 'GV lớp mới: hồ sơ lớp › <b>Sắp chuyển</b> › <b>Đọc bàn giao</b>, đọc được cả khi lớp cũ đang viết.'] },
     { id: 'sua-diem', ten: 'Sửa · Huỷ điểm', buoc: ['Sửa ô điểm lúc nào cũng được, kể cả trước tuần Test. Xoá trống ô + Lưu = bỏ điểm (Hoàn tác được).', '<b>⋯</b> › <b>Huỷ điểm</b> = bỏ một kỹ năng khỏi lượt, coi như không làm (hết việc, hết quá hạn); <b>Khôi phục</b> trả lại đủ.', 'Gỡ "-" lúc nào cũng được.'] },
     { id: 'nhan-xet', ten: 'Nhận xét MT', buoc: ['Ô có điểm nên có nhận xét từ <b>10</b> ký tự, tối đa 500 — chỉ MT mới nhất của HV (chỉ nhắc, không chặn).', 'Ô dưới kỳ vọng thêm nhóm nguyên nhân.', 'Nhận xét + nhóm thành mô tả Case khi Case chưa có mô tả.'] },
   ],

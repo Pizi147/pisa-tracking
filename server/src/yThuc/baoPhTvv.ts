@@ -553,12 +553,14 @@ export const MO_TA_TAY_SQL = `(SELECT mt.noi_dung FROM viec_mo_ta mt LEFT JOIN v
       WHERE COALESCE(x.trang_thai, 'xong') != 'mo' AND mt.loai = 'xu_ly' AND mt.ref_id = m.student_id AND NOT EXISTS (SELECT 1 FROM discipline_measures n WHERE n.student_id = m.student_id AND n.id > m.id
         AND n.status IN ('done', 'cho_duyet', 'da_duyet')) AND NOT EXISTS (SELECT 1 FROM violations w WHERE w.student_id = m.student_id
         AND COALESCE(w.khong_xu_ly_luc, w.ghi_nhan_luc) > m.created_at AND w.created_at <= mt.sua_luc))`;   // PR-C: chữ gõ ở đợt SAU (khép không sinh lần xử lý) không phải chữ của lần này
+/** Đợt 42e: việc báo PH của câu TVV hỏi nói theo CÂU TRẢ LỜI của GVCN; chiều GV gửi (hoặc câu trả lời đã Hoàn tác mà việc còn giữ) → NULL, đọc chữ gửi. */
+export const TRA_LOI_TH_SQL = (th: string) => `CASE WHEN ${th}.chieu = 'tvv_gvcn' THEN ${th}.tra_loi END`;
 /** Cột của panel Trao đổi với PH — một việc (`loadViec`) hoặc mọi nội dung đang mở của một em (N223 `noiDungEm`), cùng câu. */
 const CAU_VIEC = `SELECT v.*, ${SUA_GVCN_COT}, ${MO_TA_TAY_SQL} AS m_tay, s.full_name, s.student_code, s.consultant_user_id, s.parent_name, s.parent_relation, s.parent_phone, m.status AS xu_ly_status, ${CHI_NHANH_EM} AS em_branch,
             m.kind AS m_kind, m.custom_name AS m_custom, m.note AS m_note, m.created_at AS m_luc, (SELECT group_concat(violation_id) FROM (SELECT violation_id FROM measure_violations WHERE measure_id = m.id ORDER BY violation_id)) AS m_cap_nhat, m.performed_on AS m_ngay, mu.full_name AS m_nguoi, mc.code AS m_lop,
             ph.note AS ph_note, ph.performed_on AS ph_ngay, COALESCE(ph.performer_name, pu.full_name) AS ph_nguoi, ph.kind AS ph_kind, ph.pb_moc AS ph_pb, ph.preset AS ph_preset, ph.attempt_id AS ph_luot_id, (SELECT pa.attempt_no FROM assessment_attempts pa WHERE pa.id = ph.attempt_id) AS ph_luot,
             (SELECT pc.code FROM assessment_attempts pa JOIN classes pc ON pc.id = pa.class_id WHERE pa.id = ph.attempt_id) AS ph_lop,
-            ${CAU_PH_SQL('v')} AS cau, th.noi_dung AS th_nd, th.tao_luc AS th_luc, th.nguoi_gui AS th_gui, thu.full_name AS th_nguoi, tc.code AS th_lop,
+            ${CAU_PH_SQL('v')} AS cau, COALESCE(${TRA_LOI_TH_SQL('th')}, th.noi_dung) AS th_nd, CASE WHEN ${TRA_LOI_TH_SQL('th')} IS NULL THEN th.tao_luc ELSE th.tra_loi_luc END AS th_luc, th.nguoi_gui AS th_gui, thu.full_name AS th_nguoi, tc.code AS th_lop,
             ${KHONG_TVV_SQL('s')} AS khong_tvv, lc.lop_nguon_id AS lc_nguon_id, lcn.code AS lc_nguon, lc.lop_dich_id AS lc_dich_id, lcd.code AS lc_dich, lc.tuan_bat_dau AS lc_tuan, lc.huong AS lc_huong, lc.ly_do AS lc_ly_do,
             lc.trang_thai AS lc_tt, lcu.full_name AS lc_nguoi, lc.ngay_ra_lenh AS lc_ngay,
             (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = lc.lop_nguon_id AND y.ngay_ra_lenh = lc.ngay_ra_lenh) AS lc_neo,   -- rà A3 (6): khoá tuyến khung, cùng câu
@@ -568,7 +570,7 @@ const CAU_VIEC = `SELECT v.*, ${SUA_GVCN_COT}, ${MO_TA_TAY_SQL} AS m_tay, s.full
        LEFT JOIN lenh_chuyen_lop lc ON lc.id = v.lenh_chuyen_id LEFT JOIN classes lcn ON lcn.id = lc.lop_nguon_id LEFT JOIN classes lcd ON lcd.id = lc.lop_dich_id LEFT JOIN users lcu ON lcu.id = lc.nguoi_ra_lenh
        LEFT JOIN users mu ON mu.id = m.created_by LEFT JOIN classes mc ON mc.id = m.class_id
        LEFT JOIN sos_coordination_actions ph ON ph.id = v.phoi_hop_id LEFT JOIN users pu ON pu.id = ph.performed_by
-       LEFT JOIN tinh_hinh_hoc_tap th ON th.id = v.tinh_hinh_id LEFT JOIN users thu ON thu.id = th.nguoi_gui LEFT JOIN classes tc ON tc.id = th.class_id`;
+       LEFT JOIN tinh_hinh_hoc_tap th ON th.id = v.tinh_hinh_id LEFT JOIN users thu ON thu.id = CASE WHEN ${TRA_LOI_TH_SQL('th')} IS NULL THEN th.nguoi_gui ELSE th.tra_loi_boi END LEFT JOIN classes tc ON tc.id = th.class_id`;
 /** Dòng việc — nhớ theo request GET (đọc trước rồi dựng panel: một câu). */
 const viecNho = (id: number): any => nho(`bao-ph:${id}`, () => (db().prepare(`${CAU_VIEC} WHERE v.id = ?`).get(id) as any) ?? null);
 function loadViec(id: number): any {
@@ -790,7 +792,7 @@ export const dongCauPh = (c: CauPh, homNay: string, ai: string): { reason: strin
 /** Bối cảnh MÁY điền của một việc (dòng `CAU_VIEC`) — panel và thẻ nội dung N223 cùng hàm. `vp` = vi phạm của việc (`viPhamXuLy`). */
 function boiCanhCua(p: Principal, v: any, vp: ViPhamXuLy[]): ViecBaoPhView['boiCanh'] {
   return v.tinh_hinh_id != null
-    /* TINH-HINH: bối cảnh = GV báo tình hình (người, ngày, nội dung). */
+    /* TINH-HINH: bối cảnh = GV báo tình hình, hoặc GVCN trả lời câu TVV hỏi (người, ngày, nội dung). */
     ? { nguoiLuu: v.th_nguoi ?? null, luuLuc: v.th_luc ?? null, lop: v.th_lop ?? null, noiDung: v.th_nd ?? null, viPham: [], ghiChu: v.th_nd ?? null }
     : v.nhac_nho_id != null
     /* N301: nhắc nhở của GV (người ghi, lúc ghi, mô tả) — chưa có bậc, chưa có lần xử lý. */
@@ -1079,7 +1081,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
       nguonTheoViecTvv(p, x, sau, { ngay, ghiChu });   // BAOPH-0: lượt Phối hợp / Xét lại đọc kết quả TVV
       if (x.tinh_hinh_id != null) {
         /* TINH-HINH: kết quả về GV đã báo (chuông khi Đã báo PH). */
-        db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = ? WHERE id = ? AND trang_thai != 'rut'`).run(sau, x.tinh_hinh_id);
+        db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = ? WHERE id = ? AND trang_thai != 'rut' AND chieu = 'gv_tvv'`).run(sau, x.tinh_hinh_id);   // chiều TVV hỏi: cột này là câu của GVCN
         if (sau === 'xong' && x.th_gui && x.th_gui !== p.userId) {
           const k = `${x.th_gui}:${x.student_id}`;
           if (!tinGui.has(k)) tinGui.set(k, { nhom: 'biet', userId: x.th_gui, kind: 'tinh_hinh', title: `TVV đã báo PH tình hình học tập · ${x.full_name}`, body: ghiChu.slice(0, 120),
@@ -1329,6 +1331,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
             ${SU_KIEN_TAM_DUNG_SQL('s.id')} AS dung,   -- rà 25/11 PR 2 (N34 ③): ĐỦ khoảng Tạm dừng như panel / bảng lớp (khoangTuSuKien), không ghép một khoảng
             ph.kind AS ph_kind, pa.kind AS ph_a_kind, pa.attempt_no AS ph_luot, CASE WHEN ph.kind = 'talk_family' THEN ${sosLuotSql('pa')} END AS sos,   -- BAOPH-0: nguồn của việc TVV (Trao đổi gia đình · kết quả Progress / Final)
             pa.class_id AS pa_class_id, (SELECT c5.code FROM classes c5 WHERE c5.id = pa.class_id) AS pa_class_code,   -- N215: dòng kết quả Test ghi lớp của bài
+            CASE WHEN v.tinh_hinh_id IS NOT NULL THEN (SELECT tu.full_name FROM tinh_hinh_hoc_tap t2 JOIN users tu ON tu.id = t2.tra_loi_boi WHERE t2.id = v.tinh_hinh_id AND t2.chieu = 'tvv_gvcn') END AS th_tra_loi,
             v.lenh_chuyen_id, v.lenh_mau, (SELECT l.lop_nguon_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_nguon_id,   -- LPB-0
             (SELECT c2.code FROM lenh_chuyen_lop l JOIN classes c2 ON c2.id = l.lop_nguon_id WHERE l.id = v.lenh_chuyen_id) AS lc_nguon,
             (SELECT l.lop_dich_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_dich_id,   -- N193: dòng gộp theo lớp mới
@@ -1423,7 +1426,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
       continue;
     }
     if (r.tinh_hinh_id != null) {
-      /* TINH-HINH: GV báo tình hình học tập — cùng nhóm, cùng mục Trao đổi với PH, khoá `bao-ph:{id}` (sổ nghĩa vụ, đúng hạn như Trao đổi với PH). */
+      /* TINH-HINH: GV báo tình hình học tập (hoặc GVCN trả lời câu TVV hỏi) — cùng nhóm, cùng mục Trao đổi với PH, khoá `bao-ph:{id}` (sổ nghĩa vụ, đúng hạn như Trao đổi với PH). */
       items.push({
         key: `bao-ph:${r.id}`, group: 'bao_ph_yt', urgency,
         studentId: r.student_id, studentName: r.full_name, classId: r.class_id ?? null, classCode: r.class_code ?? null,
@@ -1431,7 +1434,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         ...cau,
         tieuDe: `Trao đổi với PH · ${r.nhan} · ${r.full_name}`, phu: `Trao đổi với PH · ${r.nhan}`, actionLabel: 'Ghi báo PH',
         href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), ownerId, owner: null, mine: ownerId === p.userId,
-        due: han, statusLabel: CHUA_HT, viecId: r.id, ...kt, _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.moi, loai },
+        due: han, statusLabel: CHUA_HT, viecId: r.id, ...kt, ...(r.th_tra_loi ? { nguoiTraLoi: r.th_tra_loi } : {}), _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.moi, loai },
       });
       continue;
     }

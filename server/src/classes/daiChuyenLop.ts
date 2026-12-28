@@ -7,7 +7,7 @@ import { addDays } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, can, chiXemCaCn, emChiXemBoTro, lopSapNhan, lopXemTam, type Principal } from '../permissions.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { MDK_SQL, PC_CU_LENH_SQL, cungGvTuPhanCong, giuMonLuc, monBoCua, monCuaLenh, type DongGiu, type PhanCongLop } from './banGiao.ts';
+import { MDK_SQL, PC_CU_LENH_SQL, cungGvTuPhanCong, docPhiaDich, giuMonLuc, monBoCua, monCuaLenh, type DongGiu, type PhanCongLop } from './banGiao.ts';
 import { CON_LAM } from '../worklist/hieuLuc.ts';
 import type { DaiHocVien, DaiLop, LopTruoc } from '../../../shared/domain/index.ts';
 import { mocKetKhoa, type TienDoMoc } from './schedule.ts';
@@ -198,8 +198,8 @@ function sapVaMoiVao(p: Principal, classId: number, rows: any[], pcLop: PhanCong
       ...(l.xn ? [] : [no(cnGiao ?? cn[0], null)]),
     ];
   };
-  /* Cùng quyền đọc phiếu `phieuBanGiao`: phía lớp cũ (kể cả người được giao) đọc hết; phía lớp mới khi đã xác nhận hoặc đã chuyển. */
-  const doc = (l: (typeof ds)[number], no: { toi: boolean }[]) => !!l.phieu && (no.some((x) => x.toi) || xemLop(l.lop_nguon_id) || ((!!l.xn || l.tt === 'da_chuyen') && xemLop(l.lop_dich_id)));
+  /* Cùng quyền đọc phiếu `phieuBanGiao`: phía lớp cũ (kể cả người được giao) đọc hết; phía lớp mới theo `docPhiaDich` (đọc trước: chỉ ở hồ sơ của chính lớp đến). */
+  const doc = (l: (typeof ds)[number], no: { toi: boolean }[]) => !!l.phieu && (no.some((x) => x.toi) || xemLop(l.lop_nguon_id) || !!docPhiaDich({ xacNhanLuc: l.xn, trangThai: l.tt }, xemLop(l.lop_dich_id), l.lop_dich_id === classId && !!pcLop.get(classId)?.rows.some((r) => r.user_id === p.userId)));
   const xemEm = emChiXemBoTro(p, classId);   // người dạy bổ trợ, GV chấm chéo chỉ mở được hồ sơ HV của mình (như bảng HV ngay dưới)
   return {
     sapChuyen: ds.filter((l) => l.tt === 'cho').sort((a, b) => a.tuan.localeCompare(b.tuan) || a.id - b.id).map((l) => {

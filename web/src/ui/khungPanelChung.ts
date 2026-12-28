@@ -10,9 +10,11 @@ export const panelDangSua = new Map<string, (tiep: () => void, o?: () => void, n
 export const TrongKhung = createContext(false);
 export const coPanelDangSua = () => panelDangSua.size > 0;
 /** Đổi việc / "‹ Công việc" / mở việc khác: còn chữ chưa lưu thì panel hỏi (Ở lại = nút chính); bỏ chữ hoặc không có chữ → `tiep`. */
-export function boChuRoi(tiep: () => void, nut?: string) {
+/** `o`: chọn Ở lại. Không truyền → `khiOLai` (Đợt 42e: việc vừa sinh đang chờ khung mở thì thôi chờ). */
+export const khiOLai: { f?: () => void } = {};
+export function boChuRoi(tiep: () => void, nut?: string, o?: () => void) {
   const hoi = [...panelDangSua.values()].pop();
-  if (hoi) hoi(tiep, undefined, nut); else tiep();
+  if (hoi) hoi(tiep, o ?? khiOLai.f, nut); else tiep();
 }
 
 /**

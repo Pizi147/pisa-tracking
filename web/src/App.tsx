@@ -15,6 +15,7 @@ import { tieuDeKhongSo, useGhiNguon, useTieuDeTab, useTenTrang } from './lib/qua
 import { Header } from './modules/platform/Header.tsx';
 import type { ViecChuong } from './modules/platform/HopChuong.tsx';
 import type { TinMoi } from './modules/platform/NhacViec.tsx';
+import { boVuaSinh, useMucVuaSinh } from './modules/congViec/khoVuaSinh.ts';
 import { useNhacGioHan } from './modules/platform/nhacGioHan.ts';
 import type { WorkItem } from './modules/worklist/WorkList.tsx';
 import { Skeleton } from './ui/ui.tsx';
@@ -33,6 +34,13 @@ const DemoBar = lazyTai(() => import('./modules/platform/DemoBar.tsx').then((m) 
 const WelcomePage = lazyTai(() => import('./modules/platform/WelcomePage.tsx'));
 const HopDangNhapLai = lazyTai(() => import('./modules/platform/WelcomePage.tsx').then((m) => ({ default: m.HopDangNhapLai })));
 /* PR-TB3: Nhắc việc (nút + hộp + pop-up) ra mảnh riêng, nạp khi mạng yên — trang đầu không chờ panel việc. */
+/* Đợt 42e: khung việc vừa sinh, chỉ nạp khi một lần lưu sinh việc. */
+const KhungVuaSinh = lazyTai(() => import('./modules/congViec/ViecVuaSinh.tsx'));
+function ChoVuaSinh() {
+  const { pathname } = useLocation(), { session } = useSession();
+  useEffect(() => boVuaSinh, [pathname, session?.user?.id, session?.gocNhin?.dangChon]);   // đổi trang, người, góc nhìn hoặc đăng xuất (gỡ khối này): khung và Hoàn tác của người trước hết
+  return useMucVuaSinh()?.w ? <Suspense fallback={null}><KhungVuaSinh /></Suspense> : null;
+}
 const NhacViec = lazyTai(() => import('./modules/platform/NhacViec.tsx').then((m) => ({ default: m.NhacViec })));
 
 /**
@@ -505,6 +513,7 @@ export default function App() {
           menu ⋯ của dòng (z-[60]) và Toast (z-[100]). */}
       <KhoanhPhanTu />
       {coNhacViec && mangYen && <Suspense fallback={null}><NhacViec dong={sauLam.dong as WorkItem[] | undefined} tinMoi={viecGv?.tinMoi} dem={dem} /></Suspense>}
+      <ChoVuaSinh />
       {/* KHUNG-LOI (A1-05): ≤ 5 nút — nhiều hơn → 4 + "Thêm". */}
       {duoi.hien.length > 0 && (
         <nav data-thanh-duoi aria-label={t('Điều hướng chính')} className="md:hidden fixed bottom-0 inset-x-0 z-30 flex border-t bg-[color:var(--surface)] print:hidden"

@@ -18,7 +18,7 @@ export type ViecCoTen = {
   studentName?: string | null; classCode?: string | null; hocVienLienQuan?: string | null; kind?: string | null; hangMuc?: string | null; nhomViec?: { id: number; ten: string; thuTu: number } | null;
   loaiBaoPh?: string | null; /** N524 ②: lần không nâng bậc. */ chiNhac?: true; nhomChuyenLop?: { lopId: number; chiTiet?: string | null } | null; noiDung?: { so: number; moi: boolean } | null; lopCu?: readonly string[] | null;
   luot?: string | null; attemptNo?: number | null; tuanThi?: string | null; loaiPa?: string | null; /** Case tự tạo / loại PA (việc đã xong). */ ten?: string;
-  xuLyId?: number; chonBuoc?: true; conTong?: number; conXong?: number; baiQuaHan?: number; nguoiHoi?: string; /** N167: tên người dùng đặt lại — luôn thắng. */ tenRieng?: string;
+  xuLyId?: number; chonBuoc?: true; conTong?: number; conXong?: number; baiQuaHan?: number; nguoiHoi?: string; nguoiTraLoi?: string; /** N167: tên người dùng đặt lại — luôn thắng. */ tenRieng?: string;
   gopHien?: true; con?: readonly unknown[] | null;
   /** Đợt 50b: tên riêng của bài (lớp có bài tự đặt). */ tenBai?: string;
 };
@@ -52,7 +52,7 @@ function veBaoPh(it: ViecCoTen): [string | null, string | null] {
     return [/Huỷ chuyển lớp$/.test(nhan) ? t('Huỷ chuyển lớp') : t('Chuyển lớp'), nd ?? ghep(/^Báo lại/.test(nhan) && t('báo lại'), it.nhomChuyenLop?.chiTiet && dich(it.nhomChuyenLop.chiTiet))];
   if (it.loaiBaoPh === 'sos' || /^Phối hợp SOS/.test(nhan)) return ['SOS', nd ?? cacMt(nhan)];
   if (it.loaiBaoPh === 'vi_pham' || /^Vi phạm/.test(nhan)) return [t('Vi phạm'), nd ?? (it.chiNhac || sauDau(nhan) === TEN_KHONG_NANG ? t('Chỉ nhắc nhở') : dich(bacNgan(sauDau(nhan))) || null)];
-  if (it.loaiBaoPh === 'tinh_hinh' || /^Tình hình học/.test(nhan)) return [t('Tình hình học'), nd];
+  if (it.loaiBaoPh === 'tinh_hinh' || /^Tình hình học/.test(nhan)) return [t('Tình hình học'), nd ?? (it.nguoiTraLoi ? t('{ten} trả lời', { ten: it.nguoiTraLoi }) : null)];
   if (it.loaiBaoPh === 'nhac_nho') return [t('Nhắc nhở'), nd];
   const [dau, kem] = nhan.split(' · ');
   return nd ? [t('Kết quả Test'), nd] : [dau ? dich(dau) : null, kem ? t('kèm chuyển lớp') : null];

@@ -200,6 +200,7 @@ const COT_SAP: DinhNghiaCot[] = [
 /**
  * Đợt 42b (N497 ②, khung v75 màn 8): HV sắp đi / sắp đến, đứng trên bảng HV. Gập sẵn; mở ra là bảng nhỏ. Nền và viền màu lớp học: ngoại lệ có chủ ý của luật ba nền.
  * Mình còn nợ thì Viết bàn giao; đọc được phiếu thì Đọc bàn giao (người viết và Head mở đúng panel làm được việc, người khác mở bản chỉ đọc).
+ * N532: GV lớp đến đọc được từ lúc có phiếu, không chờ xác nhận; cột Bàn giao vẫn ghi "Chờ …".
  */
 export function DaiSapChuyen({ dai, maLop, homNay, onBanGiao, onDoc }: { dai: DaiLop; maLop: string; homNay: string | null; onBanGiao: (o: MoBanGiao) => void; onDoc: (lenhId: number) => void }) {
   const [mo, setMo] = useState(false);
@@ -210,6 +211,7 @@ export function DaiSapChuyen({ dai, maLop, homNay, onBanGiao, onDoc }: { dai: Da
   const bam = (x: DaiLop['sapChuyen'][number]) => {
     const cuaToi = x.cho.filter((c) => c.toi), lop = x.chieu === 'den' ? { lop: x.lopId, viet: true } : {};
     if (cuaToi.length) return onBanGiao({ ...lop, lenhId: x.lenhId, ...(cuaToi.every((c) => c.mon) ? { mon: cuaToi.map((c) => c.mon).join(',') } : {}) });
+    if (x.chieu === 'den') return onBanGiao({ lop: x.lopId, sap: true, lenhId: x.lenhId });   // N532: đường của dải lớp đến, đọc được cả phần đang viết
     if (x.nghi) return onDoc(x.lenhId);
     if (x.chieu === 'di' && (v.laGvcn || v.xacNhanDuoc || v.coTheRaLenh)) return onBanGiao({ lenhId: x.lenhId });
     if (x.chieu === 'di' && dai.banGiaoMon.length) return onBanGiao({ lenhId: x.lenhId, mon: dai.banGiaoMon.map((m) => m.mon).join(',') });
