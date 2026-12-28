@@ -3092,7 +3092,8 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
       chonPa: choChonPa(iv) ? duLieuChonPa(p, iv) : null,
     }));
   /* N157: cùng điều kiện `PA_DANG_CHAY` (sosState) — đọc từ danh sách đã nạp, 0 câu thêm. */
-  const soPaChay = interventions.filter((x) => (x.status === 'planned' || x.status === 'started') && !x.closedReason && x.supersededBy == null && !(x.preset && !x.confirmedAt)).length;
+  const paGiuCho = interventions.filter((x) => (x.status === 'planned' || x.status === 'started') && !x.closedReason && x.supersededBy == null && !(x.preset && !x.confirmedAt));
+  const soPaChay = paGiuCho.length, soPaCho = paGiuCho.filter((x) => x.approvalState === 'pending').length;
 
   const dongFu = docTheoDoi();
   /* OV-7b: "Sửa" — lần ghi Kết quả mới nhất của mỗi PA / lần Xem lại mới nhất của Case; người đã ghi + Quản lý; Case chưa hoàn thành. */
@@ -3200,8 +3201,8 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     doiChu: doiChuCua(p, caseId),
     /** N157: đủ 3 PA đang chạy → lý do (nút "+ Thêm PA" tắt, nói lý do); còn chỗ → null. Máy chủ chặn cùng điều kiện (`recordIntervention`). */
     themPaChan: soPaChay >= TOI_DA_PA_CHAY ? LY_DO_DU_PA : c.status === 'done' && !coTheMoLaiCase(p, c) ? LY_DO_NHO_MO_LAI : null,
-    /** N157: "n / 3 PA đang chạy" ở đầu khối PA — cùng số với `themPaChan`. */
-    paChay: { n: soPaChay, toiDa: TOI_DA_PA_CHAY },
+    /** N157: "n / 3 PA đang chạy" ở đầu khối PA. PA chờ Head duyệt giữ một chỗ (`themPaChan`) nhưng chưa chạy, không đếm ở đây. */
+    paChay: { n: soPaChay - soPaCho, toiDa: TOI_DA_PA_CHAY },
     /** Case mở song song có chủ ý với một Case khác cùng hạng mục. */
     parallel: !!c.parallel,
     /*

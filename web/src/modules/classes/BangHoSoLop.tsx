@@ -26,7 +26,7 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useViecLop } from './ThanhViecLop.tsx';
 import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
-  CASE_CATEGORY_LABEL, GIAI_THICH_KCK, locThieu, tenGon, xemYThucTheoVai, INTERVENTION_KIND_LABEL, KCK, tenKhac, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat,
+  CASE_CATEGORY_LABEL, GIAI_THICH_KCK, locThieu, tenGon, xemYThucTheoVai, INTERVENTION_KIND_LABEL, KCK, tenKhac, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat, ttPa,
   lyDoChuaDu, tenRoute, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DaiLop, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
   HIEN_PH, khoaLichThi, oWDauVao, tenMt0DauVao,
 } from '@shared/domain/index.ts';
@@ -554,7 +554,7 @@ function TomTatKn({ r, kn, ca, ds, diemDv, coTheBaoCase, onChiTiet, onThemCase }
               {ct.error ? null : !ct.data ? <Skeleton rows={1} /> : pa.length ? pa.slice(0, 2).map((iv: any) => (
                 <Fragment key={iv.id}>
                   <span className="mt-1 text-[14px] font-semibold text-slate-100">{tenKhac(iv) ?? dich(INTERVENTION_KIND_LABEL[iv.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? iv.kind)}</span>
-                  <span className="text-[13px] text-dim">{iv.awaitingConfirmation ? t('Chờ xác nhận') : iv.status === 'started' ? t('đang chạy') : t('chưa bắt đầu')}</span>
+                  <span className="text-[13px] text-dim">{ttPa({ ...iv, choXacNhan: iv.awaitingConfirmation, pendingApproval: iv.approvalState === 'pending' })}</span>
                 </Fragment>
               )) : <span className="mt-1 text-[13px] text-dim">{t('Chưa có PA')}</span>}
             </>

@@ -19,7 +19,7 @@ import { mtCuoiCuaLoTrinh } from './sosAuto.ts';
 import { lan } from '../classes/dongHocVien.ts';
 
 export type PaCase = {
-  id: number; ten: string; loai: string; batBuoc: boolean; choXacNhan: boolean; choDuyet: boolean; xong: boolean;
+  id: number; ten: string; loai: string; batBuoc: boolean; choXacNhan: boolean; choDuyet: boolean; xong: boolean; /** N331: được thay, còn nợ kết quả cuối. */ duocThay: boolean;
   nguoi: string | null; mocChu: string | null;
   /** N278 ⑥: Nội dung PA người gõ (`description`, null = trống) — Việc tiếp gắn nút Dịch. */ moTa: string | null;
 };
@@ -98,7 +98,7 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
     const pas: PaCase[] = cua(paTheoCase, c.id).map((iv) => ({
       id: iv.id, ten: tenKhac(iv) ?? ((iv.description ?? '').trim() || (INTERVENTION_KIND_LABEL[iv.kind as InterventionKind] ?? iv.kind)), loai: iv.kind,
       batBuoc: iv.preset === 1, choXacNhan: iv.kind !== 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && !choDoiPa(iv),
-      choDuyet: iv.approval_state === 'pending', xong: iv.status === 'completed',
+      choDuyet: iv.approval_state === 'pending', xong: iv.status === 'completed', duocThay: conNoCuoi(iv),
       nguoi: iv.performer_account ?? iv.performer_name ?? null, moTa: moTaPa(iv).trim() || null,
       mocChu: iv.preset === 1
         ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: iv.followup_due ?? null, mtKe: mtKe(iv), daXacNhan: !!iv.confirmed_at, mtCuoi: mtCuoi.get(g.cycle_id) ?? null }, homNay) : null,
@@ -111,7 +111,7 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
     const hanLapPa = hanThemPa({ detected_at: c.detectedAt, created_at: g.created_at, urgency: c.urgency, sos_level: c.sosLevel, kck: c.kck, han_them_pa: g.han_them_pa });   // OV-11c (HV-14): cùng hàm với Công việc
     const viecTiep = viecTiepCuaCase(v4, cua(paTheoCase, c.id).map((iv, i) => ({
       id: pas[i].id, ten: tenPaViecTiep(iv.kind, iv.description), batBuoc: pas[i].batBuoc, choXacNhan: pas[i].choXacNhan, xong: pas[i].xong,
-      actionDue: iv.action_due ?? null, followupDue: iv.followup_due ?? null, choDuyet: pas[i].choDuyet, duocThay: conNoCuoi(iv), mienPhi: iv.kind === 'bo_tro_mien_phi',
+      actionDue: iv.action_due ?? null, followupDue: iv.followup_due ?? null, choDuyet: pas[i].choDuyet, duocThay: pas[i].duocThay, mienPhi: iv.kind === 'bo_tro_mien_phi',
       ...kemKy(paKyCua(iv)),
     })), homNay, hanLapPa);
     const laSosFt = c.originKind === 'mock' && c.classKind === 'ft';

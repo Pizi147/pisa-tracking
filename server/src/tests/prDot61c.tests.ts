@@ -141,5 +141,25 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     const c = caseMoi(), k = paCuoi(c.id); themPa(c.id); bang(cases.moSuaKetQua(GV, ghiCuoi(k, THEO_DOI)).conPaChay, true, 'còn PA khác');
     assert(/<GhiKetQuaPanel \{\.\.\.rest\}[^>]*conPaChay=\{data\.conPaChay\}/.test(web('modules/cases/CapNhatTuan.tsx')), 'panel Sửa đọc theo máy chủ');
   }));
+  // ---------------------------------------------------------------- ý 15, 17 · trạng thái PA nói đúng
+  check('D61-15 · PA bị Head từ chối ghi "Bị từ chối", không ghi "Xong"', thu(() => {
+    const c = caseMoi(), pa = themPa(c.id); chay(`UPDATE case_interventions SET status = 'planned', needs_approval = 1, approval_state = 'pending' WHERE id = ?`, pa);
+    kq(cases.respondToPlan(HEAD, pa, { decision: 'declined', note: 'Chưa cần' }));
+    const iv = cases.caseDetail(GV, c.id).interventions.find((x: any) => x.id === pa);
+    bang([iv.status, iv.approvalState], ['cancelled', 'declined'], 'dữ liệu gửi web');
+    assert(/iv\.approvalState === 'declined' \? vien\(t\('Bị từ chối'\)/.test(web('modules/cases/CasePanel.tsx')), 'thẻ PA đọc "declined"');
+  }));
+  check('D61-17 · PA chờ Head duyệt không đếm "đang chạy" (chỗ tối đa vẫn giữ); PA được thay ghi "Được thay" ở mọi nơi', thu(() => {
+    const c = caseMoi(); themPa(c.id); const cho2 = themPa(c.id); chay(`UPDATE case_interventions SET status = 'planned', approval_state = 'pending' WHERE id = ?`, cho2); xoaNho();
+    let ct = cases.caseDetail(GV, c.id); bang([ct.paChay.n, ct.themPaChan], [1, null], 'một chạy, một chờ duyệt');
+    themPa(c.id); ct = cases.caseDetail(GV, c.id); bang([ct.paChay.n, /3 PA/.test(ct.themPaChan ?? '')], [2, true], 'chờ duyệt vẫn giữ một chỗ');
+    const pa = (id: number, o: object) => ({ id, status: 'started', name: `PA ${id}`, performer: null, actionDue: null, actionOverdue: false, ...o });
+    const tom = (plans: any[]) => { const x = d.tomPa([{ short: 'L', cases: [{ id: 9, plans }] }]); return [x.so, x.chu, x.dong.map((y: any) => y.tt)]; };
+    bang(tom([pa(1, {}), pa(2, { closedReason: 'superseded' })]), [1, 'Đang chạy', ['Đang chạy', 'Được thay']], 'đầu hồ sơ');
+    bang(tom([pa(2, { closedReason: 'superseded' })]), [1, 'Được thay', ['Được thay']], 'chỉ còn PA được thay');
+    assert(/'superseded'\s*\? vien\(t\('Được thay'\)/.test(web('modules/cases/CasePanel.tsx')), 'thẻ PA');
+    assert(!/t\('đang chạy'\)/.test(web('modules/classes/BangHoSoLop.tsx')), 'hồ sơ lớp dùng chung bộ chữ');
+    assert(/p\.choDuyet \? t\('chờ Head duyệt'\) : p\.duocThay \? t\('được thay'\)/.test(web('modules/students/MoRongSos.tsx')), 'danh sách SOS');
+  }));
   void emY;
 }

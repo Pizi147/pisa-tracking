@@ -1139,7 +1139,9 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     : choDuyet || (iv.preset && !iv.confirmedAt && iv.status === 'planned' && iv.doiPa?.trangThai === 'cho') ? vien(t('Chờ Head duyệt'), 'rgb(var(--soon-rgb))')   // PA quy chế chưa chạy chờ QL duyệt đổi / giữ PA GV
     : iv.chuaChay ? vien(t('Chưa bắt đầu'), 'var(--text-faint)')
     : theKt ? vien(t('Chờ Head duyệt'), 'rgb(var(--soon-rgb))')
+    : dangChay && iv.closedReason === 'superseded' ? vien(t('Được thay'), 'var(--text-faint)')   // N331: còn nợ kết quả cuối
     : dangChay ? vien(t('Đang chạy'), 'var(--accent)')   // hạn, nút ghi, kết quả ở bước Kết quả (N521)
+    : iv.approvalState === 'declined' ? vien(t('Bị từ chối'), 'var(--text-faint)')
     : vien(t('Xong'), 'var(--text-faint)');   // N131 ④: một bộ chữ PA (Đang chạy → Xong)
 
   /* Sửa một trường PA tại chỗ — chỉ gửi trường đó (`thanSuaPa`), máy chủ trả Case → thay dữ liệu, không tải lại cả Case. */

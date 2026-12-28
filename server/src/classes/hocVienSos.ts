@@ -38,7 +38,7 @@ export type CaseTomTat = {
   id: number; topic: string | null; kyNang: string | null;
   nguyenNhan: string | null; nhanXet: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả + Nội dung PA người gõ (`moTa`) — nút Dịch tại chỗ ở hồ sơ HV / HV & Lớp. */ nhanXetId: number | null;
-  pa: { id: number; ten: string; nguoi: string | null; choXacNhan: boolean; xong: boolean; moTa: string | null }[];
+  pa: { id: number; ten: string; nguoi: string | null; choXacNhan: boolean; choDuyet: boolean; duocThay: boolean; xong: boolean; moTa: string | null }[];
   /** Kết quả PA gần nhất (tình trạng tới hôm nay) — chữ 5 mức + ngày ghi. */
   ketQua: string | null; ketQuaNgay: string | null;
   nhom: NhomXuLy; trangThai: string;
@@ -85,7 +85,7 @@ export function tomTatCase(cases: readonly MappedCase[]): Map<number, CaseTomTat
     if (!x) continue;
     out.set(c.id, {
       id: c.id, topic: c.topic, kyNang: c.topicLabel ?? c.categoryLabel, nguyenNhan: c.primaryLabel, nhanXet: nhanXet.get(c.id)?.chu ?? null, nhanXetId: nhanXet.get(c.id)?.id ?? null,
-      pa: x.pas.map((p) => ({ id: p.id, ten: tenPaGon(p.ten), nguoi: p.nguoi, choXacNhan: p.choXacNhan, xong: p.xong, moTa: p.moTa })),
+      pa: x.pas.map((p) => ({ id: p.id, ten: tenPaGon(p.ten), nguoi: p.nguoi, choXacNhan: p.choXacNhan, choDuyet: p.choDuyet, duocThay: p.duocThay, xong: p.xong, moTa: p.moTa })),
       ketQua: c.lastOutcome ? outcomeLabelFor(c.lastOutcome) : null, ketQuaNgay: c.lastOutcomeOn,
       nhom: NHOM_THEO_COT[xl.get(c.id)?.cot ?? 'choDuyet'], trangThai: x.trangThai.chu,
       viecTiep: viecTiepNguoi(x, c.ownerName ?? null, homNay),
