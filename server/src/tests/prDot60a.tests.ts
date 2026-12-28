@@ -68,4 +68,35 @@ export async function runPrDot60aTests(t: YThucTestKit) {
     const m2 = deXuat(), r2 = tl.traLai(HEAD, { violationId: vp, lyDo: 'Ghi rõ HV nói chuyện với ai' });
     assert(buoc(m2, r2.id).b.trangThai === 'dang' && buoc(m1, r2.id).b?.trangThai !== 'dang' && buoc(m1, r2.id).x.ketThuc, `lần mới: ${JSON.stringify([buoc(m2, r2.id).b, buoc(m1, r2.id).b])}`);
   }));
+
+  // ---------------------------------------------------------------- ý 3 · HV chưa có TVV ở hộp chọn bước SOS
+  const cb: any = await import('../yThuc/chonBuocSos.ts');
+  const ph: any = await import('../yThuc/phoiHop.ts');
+  const { resultOf, routeCuaLuot }: any = await import('../fasttrack/attempts.ts');
+  const dm: any = await import('../../../shared/domain/index.ts');
+  const { conVaiO }: any = await import('../worklist/nguoiNhan.ts');
+  check('D60a-3 · hộp chọn bước SOS, bước TVV báo PH: có TVV thì tên TVV; chưa có thì "Chưa có TVV"; TVV nghỉ thì "TVV đã nghỉ"; chi nhánh có Lead TVV thì "Lead TVV"; không bao giờ ghi Head', roi(() => {
+    /* Lượt mẫu như prN434: Mock của lớp FT có GVCN, bảng bước có Trao đổi với PH. */
+    const a = (conn.prepare(`SELECT a.*, s.consultant_user_id AS tvv, c.branch_id AS cn, ta.user_id AS gvcn FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.status = 'active' AND s.consultant_user_id IS NOT NULL
+      JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id JOIN teacher_assignments ta ON ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active'
+      WHERE COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled' ORDER BY a.id`).all() as any[])
+      .find((x) => { const r = resultOf(x); return r.sosLevel && !r.kckDuoi && conVaiO(x.tvv, 'consultant', x.cn) && dm.sosCoordinationFor(x.attempt_no, r.sosLevel, routeCuaLuot(x), undefined).includes('talk_family'); });
+    assert(a, 'seed: cần lượt SOS có Trao đổi với PH, HV có TVV');
+    const viec = `SELECT id FROM sos_coordination_actions WHERE attempt_id = ${a.id}`;
+    for (const b of ['meeting_phan', 'viec_bao_ph']) conn.prepare(`DELETE FROM ${b} WHERE phoi_hop_id IN (${viec})`).run();
+    conn.prepare('DELETE FROM sos_coordination_actions WHERE attempt_id = ?').run(a.id);
+    ph.TU_CHON.bat = false; xoaNho();
+    try { ph.syncSosCoordination(a, resultOf(a).sosLevel); } finally { ph.TU_CHON.bat = true; xoaNho(); }
+    const chon = mot("SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'chon_buoc_sos'", a.id).id as number;
+    const o = () => { xoaNho(); return cb.xemChon(loadPrincipal(a.gvcn), chon).buoc.find((x: any) => x.kind === 'talk_family').nguoi.map((n: any) => n.ten).join(); };
+    const lead = (tt: string) => conn.prepare(`UPDATE user_roles SET status = ? WHERE branch_id = ? AND role_id = (SELECT id FROM roles WHERE key = 'lead_consultant')`).run(tt, a.cn);
+    const coLead = !!mot(`SELECT 1 x FROM user_roles WHERE status = 'active' AND branch_id = ? AND role_id = (SELECT id FROM roles WHERE key = 'lead_consultant')`, a.cn);
+    assert(o() === mot('SELECT full_name t FROM users WHERE id = ?', a.tvv).t, `có TVV: ${o()}`);
+    conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(a.student_id);
+    if (coLead) { assert(o() === 'Lead TVV', `Lead TVV: ${o()}`); lead('ended'); }
+    assert(o() === 'Chưa có TVV', `chưa có TVV: ${o()}`);
+    conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(a.tvv, a.student_id);
+    conn.prepare("UPDATE users SET status = 'deleted' WHERE id = ?").run(a.tvv);
+    assert(o() === 'TVV đã nghỉ', `TVV nghỉ: ${o()}`);
+  }));
 }
