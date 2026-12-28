@@ -49,4 +49,4 @@ Danh sách báo cáo: không thêm câu. Đang theo dõi: không thêm câu khi 
 6. GV gửi xin Kết thúc PA rồi "Xác nhận, chạy tiếp" ở MT sau: thẻ rời Chờ duyệt; Hoàn tác thì thẻ về.
 
 ## Đã kiểm
-`prDot60a` (3 phép), `33c-1`, `33c-7` đỏ trước khi sửa. `33c-8` viết cùng lúc với mã, phần quyền bỏ ra thì đỏ (có dòng mà mở 403). Các tệp phép kiểm liên quan, `tocDo`, `tsc` hai phía: xem mô tả PR. `kiem-tran-chu`, `kiem-o-soan` không chạy được trên máy (thiếu gói `playwright`, cả ở thư mục chính); đợt này không đổi tệp web. `/code-review high`: ba lỗi, đã sửa cả. `/ponytail-review`: không có gì để cắt.
+`prDot60a` (3 phép), `33c-1`, `33c-7` đỏ trước khi sửa. `33c-8` viết cùng lúc với mã, phần quyền bỏ ra thì đỏ (có dòng mà mở 403). Các tệp phép kiểm liên quan, `tocDo`, `tsc` hai phía: xem mô tả PR. Chín `kiem-*` của `check` đạt. `/code-review high`: ba lỗi, đã sửa cả. `/ponytail-review`: không có gì để cắt.
