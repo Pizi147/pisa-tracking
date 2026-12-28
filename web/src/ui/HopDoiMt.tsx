@@ -37,7 +37,7 @@ function HopDoiMt({ ds, onChon }: { ds: readonly MtSeDoi[]; onChon: (doi: boolea
   return (
     <Modal open onClose={() => onChon(null)} title={t('Dời MT theo?')} width="max-w-[420px]" z="z-[70]"
       footer={<>
-        <button type="button" className="btn nut-khoa-giay" disabled={con > 0} onClick={() => onChon(true)}>{t('Dời MT theo')}{con > 0 ? ` (${con})` : ''}</button>
+        <button type="button" className="btn nut-khoa-giay" disabled={con > 0} onClick={() => onChon(true)}>{t('Dời MT theo')}{con > 0 ? ` · ${con}s` : ''}</button>
         <button ref={khong} type="button" className="btn btn-primary" onClick={() => onChon(false)}>{t('Không dời')}</button>
       </>}>
       <div className="-m-5 max-h-[318px] overflow-y-auto px-5 py-3" {...(dong.length > 8 ? { tabIndex: 0, role: 'group', 'aria-label': t('MT sẽ dời') } : {})}>

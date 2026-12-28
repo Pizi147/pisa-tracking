@@ -277,7 +277,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   const nutQuyet = !coNut || yc.kieuNut === 'nhac' ? null : yc.kieuNut === 'duyet-tu-choi' ? <>
     <button type="button" className={`${btnO} btn-primary ${giaoBaoLai ? 'nut-khoa-giay' : ''}`} disabled={busy || khoa || !!o || conKhoa > 0} title={yc.neuDuyet && !coDau ? t('Nếu duyệt: {neuDuyet}', { neuDuyet: dich(yc.neuDuyet) }) : undefined}
       aria-expanded={o?.loai === 'tuan' || o?.loai === 'ghi-chu'}
-      onClick={(e) => duyet(e.currentTarget)}>{busy && !o ? t('Đang lưu…') : giaoBaoLai ? `${t('Thu hồi và giao việc')}${conKhoa > 0 ? ` (${conKhoa})` : ''}`
+      onClick={(e) => duyet(e.currentTarget)}>{busy && !o ? t('Đang lưu…') : giaoBaoLai ? `${t('Thu hồi và giao việc')}${conKhoa > 0 ? ` · ${conKhoa}s` : ''}`
         : coDau ? (yc.duLieu?.moPanelChuyenLop ? t('Xem phiếu') : t('Duyệt')) : duyetCoBuoc ? t('Duyệt…') : t('Duyệt')}</button>
     <button type="button" className={btnO} disabled={busy || khoa || !!o} aria-expanded={o?.loai === 'tu-choi'}
       onClick={(e) => moO('tu-choi', e.currentTarget)}>{coDau ? t('Từ chối') : t('Từ chối…')}</button>
