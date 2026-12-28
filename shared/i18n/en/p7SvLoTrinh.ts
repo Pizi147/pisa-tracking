@@ -31,6 +31,7 @@ export const EN_P7_SV_LO_TRINH = {
   'Tạm dừng {ngay} · Có thể quay lại': 'Paused {ngay} · May come back',
   'Tạm dừng {ngay} · Hẹn quay lại {tuan}': 'Paused {ngay} · Back from {tuan}',
   'Kết thúc học {ngay} · Hẹn quay lại {tuan}': 'Ended study {ngay} · Back from {tuan}',
+  'Theo quyết định chuyển lớp': 'By class-transfer decision',
   'Tạm dừng · Có thể quay lại': 'Paused · May come back',
   'Tạm dừng · ở Lưu trữ — chỉ xem, trừ Quay lại học, Kết thúc học và sửa liên hệ': 'Paused · in Archive — view only, except Back to study, End study and editing contacts',
   'chưa từng học lớp nào': 'never in a class',
