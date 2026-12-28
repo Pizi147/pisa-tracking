@@ -32,6 +32,7 @@ Nhánh `phong/dot-43b-2-ban-giao`. Kế hoạch: `43b-chuyen-lop.md`, Việc 7 �
 
 ## Kiểm
 - Chỉ chạy phép liên quan và `tsc` web: đạt. `npm run check` đầy đủ CHƯA chạy, chờ lượt PTA.
+- Đã bấm trên app thử (dữ liệu mẫu, vai Head, GVCN, GV): áp chung chỉ ghi vào HV đã tích, khác Bước tiếp thì khoá; panel đổi GV gõ dở rồi mở HV khác thì chữ được lưu, máy chủ lỗi thì chữ còn nguyên khi mở lại. Không cảnh nào cuộn ngang ở 1440, 1280.
 - `sosV3` chạy riêng có 3 phép đỏ, đỏ y hệt trên bản trước Việc 7 (`d32fed75c`). Cần xem lại trong check đầy đủ.
 
 ## Để bấm thử cuối
@@ -41,4 +42,4 @@ Nhánh `phong/dot-43b-2-ban-giao`. Kế hoạch: `43b-chuyen-lop.md`, Việc 7 �
 - GV bị đổi mở việc Bàn giao L cho GV mới: 32 HV, "Còn n HV thiếu góp ý" nhảy đúng hàng.
 - Bàn giao quá hạn sau ngày chuyển: dòng "Quá hạn · Case đã sang … từ …".
 - Chốt lộ trình, tích hai HV khác Bước tiếp: Lớp mới, Tuần khoá; chọn chung một Bước tiếp thì mở. HV không tích giữ nguyên. Lưu nháp, Chốt, Hoàn tác như cũ.
-- GVCN ở Chốt lộ trình: tích HV thì ô Nhận xét chung nằm ở hàng đầu bảng (chưa chụp ảnh vai này).
+- GVCN ở Chốt lộ trình: tích HV thì ô Nhận xét chung nằm ở hàng đầu bảng.

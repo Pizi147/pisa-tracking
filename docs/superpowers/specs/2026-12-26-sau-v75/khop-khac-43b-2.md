@@ -11,7 +11,7 @@ Khung duyệt: `thiet-ke/v75` màn 11 (`y/a-6-chuyen.js`, `a-3-case.js`) và Ch�
 | Bàn giao, mỗi HV một hàng gập mở | `HangHvBanGiao` | `cap-bg-gvcn-*`, `cap-bg-gv-*` | KHỚP |
 | "Còn thiếu …" cạnh tên | `chuThieuBg` | như trên | KHỚP; trong hạn chữ mờ, quá hạn mới đỏ |
 | Dòng Quá hạn | `DongQuaHan` | `cap-bg-tre-*` | KHỚP chỗ; chữ nói rõ Case sang ai |
-| Chọn tất cả và ba ô áp chung trong bảng | `hangCt` trong `CuoiKhoaLop` | `cap-chot-panel-*`, `web-chot-trang-*`, `web-chot-khoa-1440-toi` | KHỚP; lệch cột 0 px ở 1440 và 1280, trang và panel |
+| Chọn tất cả và ba ô áp chung trong bảng | `hangCt` trong `CuoiKhoaLop` | `cap-chot-panel-*`, `web-chot-trang-*`, `web-chot-khoa-1440-toi`, `web-chot-gvcn-*` | KHỚP; lệch cột 0 px ở 1440 và 1280, trang và panel |
 | "Không cần bàn giao" cả HV | không có | | BỎ (câu ④) |
 
 ## 2. Thao tác TRƯỚC → SAU
