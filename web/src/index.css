@@ -2008,7 +2008,7 @@
   .btd-g tr.tich > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   /* Nhiều bài thì kéo ngang: ô tích và cột tên đứng yên (nền lấy theo dòng). */
   .btd-g tr > :is(.o, .ten) { position: sticky; left: 0; z-index: 2; background: inherit; }
-  .btd-g.co-tich tr > .ten { left: 44px; }
+  .btd-g.co-tich tr > .ten { left: 44px; }   /* = cột ô tích ở `cotRong` (LuoiTienDo) */
   .btd-g thead > tr > :is(.o, .ten) { background: var(--tang-cha); }
   /* Hàng ghi chung: ô có viền, nhìn là biết gõ vào đây. */
   .btd-g tr.lop > * { height: 52px; padding-top: 8px; padding-bottom: 8px; vertical-align: top; }
@@ -5229,6 +5229,7 @@ button.tcl:hover { border-color: var(--accent); }
 .sap-chuyen .bang > :is(thead, tbody) > tr > :is(th, td):first-child { position: static; padding-left: 16px; box-shadow: none; font-weight: 600; }
 .sap-chuyen .bang > thead > tr > th { height: 34px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
 .sap-chuyen td b { font-weight: 600; }
+.sap-chuyen .bang > tbody > tr > td:has(> .sap-chuyen-ai) { overflow: visible; white-space: normal; }   /* nhiều người còn nợ: xuống dòng giữa hai tên, không cắt */
 /* Nhãn chuyển lớp dưới tên HV: Mới vào · Đọc bàn giao · Chuyển đi. */
 .nhan-moi-vao { padding: 1px 7px; border-radius: 4px; background: var(--accent-soft); font-size: 12px; font-weight: 600; line-height: 18px; color: var(--accent); white-space: nowrap; }
 .nhan-chuyen-di { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
