@@ -5,7 +5,6 @@
 import { t } from '../i18n/index.ts';
 import { chenHan } from './hanMacDinh.ts';
 import type { QuyChe } from './quyChe.ts';
-import type { LoaiYeuCau } from './yeuCauDuyet.ts';
 import { shortDate } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
@@ -110,24 +109,3 @@ export function quyCheChotLoTrinh(o: { trungTam: boolean; tutor: number; khacGoi
 
 /** Q81 Case chưa có người phụ trách (việc no_owner). */
 export const quyChePhanCong = (): QuyChe => ({ chu: t('Phân công xong, Case về người đó') });
-
-/**
- * Q69–Q73 Duyệt theo loại thẻ (luat/4 mục 4, L-25; luat/3 Y-09). Q72: LG-10 (#1599, lời 33) — thẻ thu hồi hết hạn tự chốt theo GVCN như thẻ xử lý
- * (`server/src/yThuc/xuLy.ts` `quetYThucHetHan`), thay câu cũ "Không tự chốt". Loại khác: không có câu.
- */
-/** `noiTruoc` (N334): thân thẻ đã nói quá hạn thì sao → không ghi lần hai. */
-export function quyCheDuyet(loai: LoaiYeuCau, han: string | null, homNay: string | null, hanNgay: number, noiTruoc = false): QuyChe | null {
-  /* N292 ② (chủ SP 20/12): hạn = ngày, không "Còn n ngày". */
-  const conChu = han && homNay ? t('Hạn {ngay}', { ngay: shortDate(han, homNay) }) : null;
-  const ghep = (...x: (string | null)[]) => ({ chu: x.filter(Boolean).join(' · ') });
-  switch (loai) {
-    case 'y_thuc': return ghep(conChu, t('hết hạn máy chốt theo GVCN'), t('từ chối cần lý do'));
-    case 'thu_hoi_y_thuc': return ghep(conChu, t('hết hạn máy chốt theo GVCN'), t('duyệt thì bậc tính lại'));
-    case 'sua_khai_bac': return ghep(conChu, t('hết hạn máy chốt theo GVCN'), t('từ chối cần lý do'));
-    case 'giu_pa_gv': return ghep(conChu, t('quá hạn máy chốt theo PA của GV'));
-    case 'de_xuat_pa': case 'ket_thuc_pa': case 'ket_thuc_case': case 'khong_theo_doi': case 'xin_xoa': case 'sua_thong_tin':
-      return ghep(t('Hạn {n} ngày', { n: hanNgay }), noiTruoc ? null : t('quá hạn vẫn chờ'), t('từ chối cần lý do'));
-    case 'de_xuat_chuyen_lop': return { chu: t('Duyệt = mở Chuyển lớp điền sẵn') };
-    default: return null;
-  }
-}

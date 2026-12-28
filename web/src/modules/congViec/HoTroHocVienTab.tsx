@@ -858,6 +858,8 @@ export function HoTroHocVienTab() {
   const [khuDuyet, setKhuDuyet] = useState<HTMLDivElement | null>(null);
   /* AUDIT-UI B6 (mockup `.hang-loc`): hàng lọc Hộp duyệt hết bề ngang ngay dưới hàng tab — `HopChoDuyet` vẽ vào ô này. */
   const [khuLocDuyet, setKhuLocDuyet] = useState<HTMLDivElement | null>(null);
+  /* 42c: số của đúng danh sách đang lọc ở trang Duyệt; chưa tải xong thì dùng số của cột mục. */
+  const [demYc, setDemYc] = useState<{ n: number; quaHan: number; daXuLy: boolean } | null>(null);
   const [khuLocTheo, setKhuLocTheo] = useState<HTMLDivElement | null>(null);
   const [demTheo, setDemTheo] = useState<{ loc: number; tat: number; cn: number | null } | null>(null);   // số của Đang theo dõi — danh sách tự nạp nên báo lên đầu trang và cột mục; chưa mở lần nào thì cột không số
   /* CV-1 (mockup v30 b10): "Vừa xong" — mục gập cuối nhóm (thay chip "✓ n xong hôm nay"); dòng còn dải "✓ Đã lưu" thì chưa vào.
@@ -1039,7 +1041,7 @@ export function HoTroHocVienTab() {
   const xongKhop = !xemXong ? 0 : xongCuaTab('tat-ca', loc === 'khan' ? demLocDx : demDx);
   const soDau = tt === 'da' ? { n: xongKhop, quaHan: 0 } : { n: xongKhop === null ? null : tong.n + xongKhop, quaHan: tong.quaHan };
   /* N337 (mockup v54): số đầu trang nói rõ đang đếm gì; Đang theo dõi / Chờ duyệt đếm danh sách của nó. */
-  const dem = tab === 'duyet' ? { n: demDuyet?.cho ?? null, chu: t('chờ duyệt'), quaHan: demDuyet?.quaHan ?? 0 }
+  const dem = tab === 'duyet' ? { n: demYc?.n ?? demDuyet?.cho ?? null, chu: demYc?.daXuLy ? t('đã xử lý · 30 ngày') : t('chờ duyệt'), quaHan: (demYc ?? demDuyet)?.quaHan ?? 0 }
     : tab === 'theo-doi' ? { n: demTheo?.loc ?? null, chu: t('việc đang theo dõi'), quaHan: 0 }
     : !laViec ? null
       : { n: soDau.n, chu: tt === 'da' ? t('việc đã xong · 30 ngày') : tt === 'tat' ? t('việc') : t('việc đang làm'), quaHan: soDau.quaHan };
@@ -1266,7 +1268,7 @@ export function HoTroHocVienTab() {
           {!error && loading && !data && <Card><Skeleton rows={8} /></Card>}
           {data && data.scopeEmpty && (tt === 'chua' || dxRong) && <Card><Empty title={t('Bạn chưa được cấp phạm vi nào')} /></Card>}
           {/* V8-CV → CV-TAB → AUDIT-UI B6: "Chờ bạn duyệt" là một tab VÀ là Hộp duyệt — hàng lọc (loại · Báo QL · Đã xử lý · Lớp) + thẻ chờ (bấm chữ dòng = panel duyệt bên phải). */}
-          {tab === 'duyet' && <HopChoDuyet phamVi={pvDuyet.qs} khuPanel={khuDuyet} khuLoc={khuLocDuyet} />}
+          {tab === 'duyet' && <HopChoDuyet phamVi={pvDuyet.qs} khuPanel={khuDuyet} khuLoc={khuLocDuyet} onDem={setDemYc} />}
           {/* RA-LOI-0711i: tab đang hiện chính danh sách bài chấm chéo thì không ghi "không có việc" ngay trên danh sách đó. */}
           {chiCc && laViec && !trongTab.some(laViecChamCheo) && <p className="m-0 mb-3 text-sm text-slate-400">{t('Bạn không có việc đang mở.')}</p>}
           {tab === 'theo-doi' && <DsTheoDoi chon={theo} onMo={(d) => boChuRoi(() => moTheo(d))} onCo={(d) => { setTheoDong(d); if (khoaTheo(d) !== theo) setParam('theo', khoaTheo(d)); }} onThieu={moTheoDoiThieu} nho={uid != null ? `u${uid}:theo-doi` : undefined}

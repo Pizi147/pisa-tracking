@@ -24,6 +24,7 @@ const MIEN_TABLE: string[] = [
   'web/src/modules/classes/LuoiTienDo.tsx',   // 42d-1: lưới gõ thẳng, ô tích và cột tên đứng yên khi kéo ngang (khung v75)
   'web/src/modules/classes/TienDoLop.tsx',   // 42d-1: bảng "Mọi kỹ năng", cột thẳng thẻ kỹ năng ở trên (khung v75)
   'web/src/modules/cham/PanelQuaHan30.tsx',   // 41a: bảng cột cố định trong panel, ô Điểm chấm tại chỗ (khung v75)
+  'web/src/modules/duyet/BangDaXuLy.tsx',   // 42c: bảng Đã xử lý, cột cố định, thẻ mở ngay dưới dòng (khung v75 màn 5)
   'web/src/ui/BangSoPanel.tsx',   // SO-720: bảng panel số 720 (cột cố định, không lớp co giãn của Bang)
   'web/src/modules/classes/BangDiemLopThuong.tsx',
   'web/src/modules/classes/TabTongKetLop.tsx',

@@ -861,14 +861,13 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     const doc = (f: string) => fsDoc.readFileSync(new URL(`../../../../web/src/${f}`, import.meta.url), 'utf8');
     const ds = doc('modules/congViec/DanhSachViec.tsx');
     assert(ds.includes('const MA_TUAN = /\\b(W[1-5] [A-Z]{3}(?: \\d{4})?)\\b/;') && ds.includes('/^(?:vào|từ|from) (W[1-5] [A-Z]{3}(?: \\d{4})?(?:, W'), 'mã tuần năm sau ("W2 JAN 2027") là một mẩu, không rơi chữ "vào 2027"');
-    assert(!/grid-cols-5|5 - Math/.test(doc('modules/duyet/DemNguocYThuc.tsx')), 'thanh đếm ngược theo số ngày của hạn, không cứng 5 vạch');
     assert(/!gGoc\.mo && !ht\.xong \? \(g\.choBo \? t\('Tạm dừng'\) : t\('Đã bỏ'\)\)/.test(doc('modules/congViec/KhoiGiaoViec.tsx')), 'việc đã bỏ còn bấm được: chữ "Đã bỏ", không "Chưa hoàn thành"');
     assert(!/\.dyc-ds \{[^}]*minmax\(max-content/.test(doc('index.css')), 'Chờ duyệt: cột chữ phải co được, không đẩy nút Duyệt ra ngoài');
   });
   const chuWeb = (f: string) => fsDoc.readFileSync(new URL(`../../../../web/src/${f}`, import.meta.url), 'utf8');
-  check('Dot10-7p · web: thẻ Head đã huỷ nói "chờ Head trả lời lại", không nói "Chưa làm theo được" hay hạn tự làm', () => {
-    const w = chuWeb('modules/duyet/TheYeuCau.tsx');
-    assert(/loiTuDuyet === HEAD_DA_HUY\) return t\('Head đã huỷ, chờ Head trả lời lại'\)/.test(w), 'cauQuaHan');
+  check('Dot10-7p · thẻ Head đã huỷ nói "chờ Head trả lời lại", không nói "Chưa làm theo được" hay hạn tự làm', () => {
+    /* 42c: câu dựng ở máy chủ (`cauKhongTraLoi`); câu trên thẻ thật: 42c-2. */
+    assert(/HEAD_DA_HUY[^\n]*'Head đã huỷ, chờ Head trả lời lại'/.test(fsDoc.readFileSync(new URL('../../../../server/src/duyet/yeuCau.ts', import.meta.url), 'utf8')), 'cauKhongTraLoi');
     bang(d.HEAD_DA_HUY, 'Head đã huỷ', 'hằng dùng chung');
   });
   const dai: any = await import('../classes/daiChuyenLop.ts');

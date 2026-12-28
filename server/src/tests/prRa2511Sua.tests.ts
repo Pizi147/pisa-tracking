@@ -223,7 +223,7 @@ export async function runPrRa2511SuaTests(t: any) {
     const tep = one(`SELECT COUNT(*) n FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ?`, y.doi_tuong_id).n;
     assert(the?.duLieu?.soTep === tep, `thẻ duLieu.soTep ${the?.duLieu?.soTep} ≠ ${tep} tệp`);
     const th = doc('web/src/modules/duyet/TheYeuCau.tsx');
-    assert(/Rút đề xuất · mất lần xử lý ngày \{ngay\} và \{n\} tệp bằng chứng/.test(th) && /yc\.duLieu\?\.soTep/.test(th) && /dong \|\| o\.loai === 'rut' \? t\('Huỷ'\)/.test(th), 'thẻ: câu nêu ngày + số tệp, nút Huỷ');
+    assert(/Rút đề xuất · mất lần xử lý ngày \{ngay\} và \{n\} tệp bằng chứng/.test(th) && /yc\.duLieu\?\.soTep/.test(th) && /\|\| o\.loai === 'rut' \? t\('Huỷ'\)/.test(th), 'thẻ: câu nêu ngày + số tệp, nút Huỷ');
     assert(/o\.loai === 'rut' \? 'btn-danger'/.test(th), 'thẻ: nút Rút là nút nguy hiểm');
     const pn = doc('web/src/modules/yThuc/XuLyDaXong.tsx');
     assert(/<ConfirmDialog open=\{hoi\}[\s\S]{0,200}?\sdanger\s/.test(pn) && /mất lần xử lý \{nhan\} ngày \{ngay\} và \{soTep\} tệp bằng chứng/.test(pn), 'panel: hộp xác nhận nguy hiểm nêu ngày + số tệp');

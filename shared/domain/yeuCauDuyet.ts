@@ -4,6 +4,7 @@
  * Mọi thứ "ai đó xin Quản lý quyết" là MỘT thẻ trong bảng `yeu_cau_duyet`, hiện ở MỘT hộp (Công việc › Chờ duyệt).
  * Loại thẻ là một mảng: PR sau (SOS, YT4, LT2…) chỉ thêm khoá vào CUỐI `LOAI_YEU_CAU` + một dòng `LOAI_YC_META`.
  */
+import { boDau } from '../huongDan/kieu.ts';
 import { hanDuyetNgay, hanGiuPaGvNgay, hanTheoNgay, HAN_DUYET_NGAY } from './cases.ts';
 import type { TrangThai } from './trangThai.ts';
 import { t } from '../i18n/index.ts';
@@ -263,6 +264,16 @@ export function nhanThe(y: Pick<TheYeuCauDto, 'trangThai' | 'tuDuyet' | 'nguoiDu
   return tuLamTheoNguoiGui(y) ? { t: 'xong', chu: t('Tự duyệt · quá hạn') } : nhanTrangThaiYc(y.trangThai, y.tuDuyet);
 }
 
+/**
+ * 42c (N495 ⑪): thẻ theo trường, một khung cho mọi loại. `ht` hiện tại, `dn` đề nghị (phần tử đầu là dòng đậm; dòng "Nhãn: giá trị" web tách nhãn),
+ * `lyDo` một đoạn chữ hoặc cặp tên và lý do, `khongTraLoi` hết hạn mà chưa ai trả lời thì sao (`null` = thẻ không còn chờ).
+ */
+export type TruongYeuCau = {
+  ht: string[]; dn: string[]; nhanHt?: string; nhanDn?: string;
+  lyDo: string | [string, string][] | null; canCu: [string, string][];
+  duyetThi: string | null; tuChoiThi: string | null; khongTraLoi: string | null;
+};
+
 /** Một thẻ như máy chủ trả cho giao diện (`GET /yeu-cau`). Chữ đã dựng sẵn — giao diện không tự ghép từ mã. */
 export type TheYeuCauDto = {
   id: number;
@@ -279,6 +290,7 @@ export type TheYeuCauDto = {
   phu: string | null;
   dong: string[];
   neuDuyet: string | null;
+  truong: TruongYeuCau;
   /** Đường "Mở" (hồ sơ HV / Ngăn Case / trang lượt thi). */
   mo: string | null;
   hocVienId: number | null;
@@ -318,6 +330,39 @@ export type TheYeuCauDto = {
   /** PANEL-MC: số dòng nhật ký của thẻ (thẻ + đối tượng gốc + Case của PA) — "Lịch sử · n"; mở bằng `GET /lich-su?loai=yeu-cau&id=`. */
   soLichSu?: number;
 };
+
+/* 42c: loại mà Hiện tại / Đề nghị đã nói đủ vế sau của tiêu đề ("· MB FT 102 · từ W1 OCT") → tên thẻ chỉ còn việc. */
+const VE_TRUNG: ReadonlySet<LoaiYeuCau> = new Set(['xin_y_kien', 'xin_xoa', 'y_thuc', 'sua_khai_bac', 'sua_thong_tin', 'de_xuat_chuyen_lop', 'bo_phoi_hop', 'bo_buoc_sos'] as LoaiYeuCau[]);
+/** 42c: tên thẻ ở đầu khung và ở dòng: việc, rồi vế sau (kỹ năng, bài Test). Chữ Việt, nơi vẽ tự dịch từng vế. */
+export function tenTheYc(y: Pick<TheYeuCauDto, 'loai' | 'nhanLoai' | 'tieuDe' | 'phu'>): [string, ...string[]] {
+  if (y.loai === 'sua_thong_tin' || y.loai === 'bo_buoc_sos') return [y.nhanLoai];
+  const [viec, ...ve] = y.tieuDe.split(' · ');
+  return VE_TRUNG.has(y.loai) ? [viec] : [viec, ...ve, ...(y.phu ?? '').split(' · ').filter((x) => x && !/^(Kèm 1-1|Bổ trợ)$|^Duyệt = /.test(x))];
+}
+/** 42c: dòng tóm tắt "cũ → mới" của danh sách bên trái. */
+export const tomTatYeuCau = (y: Pick<TheYeuCauDto, 'truong'>): { cu: string | null; moi: string } => ({ cu: y.truong.nhanHt ? null : y.truong.ht[0] ?? null, moi: y.truong.dn[0] ?? '' });
+
+/** 42c: ô tìm của trang Duyệt: không dấu, trong tên HV, lớp, tên yêu cầu, người gửi (trên danh sách đã tải). */
+export function locTimYeuCau<Y extends Pick<TheYeuCauDto, 'hocVien' | 'lop' | 'tieuDe' | 'nguoiXin'>>(ds: readonly Y[], q: string): Y[] {
+  const chu = (s: string) => boDau(s).toLowerCase(), x = chu(q.trim());
+  return ds.filter((y) => !x || chu([y.hocVien, y.lop, y.tieuDe, y.nguoiXin].filter(Boolean).join(' ')).includes(x));
+}
+
+/** 42c: thẻ mở tiếp sau khi quyết `vuaXong` (theo thứ tự đang thấy `ds`): thẻ còn lại đứng sau, hết thì thẻ đứng trước. */
+export function theKeTiep(ds: readonly number[], vuaXong: readonly number[]): number | null {
+  const i = ds.findIndex((x) => vuaXong.includes(x)), con = (x: number) => !vuaXong.includes(x);
+  return ds.slice(Math.max(i, 0)).find(con) ?? ds.filter(con).at(-1) ?? null;
+}
+
+/**
+ * 42c: thẻ ở cột phải trang Duyệt. Danh sách tải lại nền không được đổi thẻ dưới con trỏ: thẻ đang hiện (`cu`) còn trong danh sách thì giữ, dù có thẻ mới đứng đầu.
+ * `giu` = đang gõ dở hoặc đang mở panel con: giữ cả khi thẻ đã rời danh sách. `chon` = thẻ vừa bấm; `link` = thẻ từ chuông (`daXuLy` nếu đã có người quyết); `dau` = dòng đầu.
+ */
+export function theDangXem<T extends { id: number }>(x: { giu: boolean; cu: T | null; chon: number | null; link: number | null; ds: readonly T[]; dau: T | null; daXuLy?: T | null }): T | null {
+  if (x.giu && x.cu) return x.cu;
+  const co = (id: number | null | undefined) => (id == null ? undefined : x.ds.find((y) => y.id === id));
+  return co(x.chon) ?? (x.chon == null ? co(x.link) ?? x.daXuLy : null) ?? co(x.cu?.id) ?? x.dau;
+}
 
 /** PR-GVb (J5b): `cho` = thẻ PHẢI QUYẾT (= chip "Tất cả" = badge); `quaHan` = trong đó thẻ đỏ; `deBiet`/`deBietQuaHan` = thẻ Nhắc việc, KHÔNG cộng vào `cho` — xem `demHop`. */
 export type DemYeuCau = {

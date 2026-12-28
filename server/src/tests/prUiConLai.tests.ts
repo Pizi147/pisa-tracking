@@ -66,7 +66,7 @@ export async function runPrUiConLaiTests(t: any) {
     const h = fs.readFileSync(path.join(REPO, 'web/src/modules/duyet/HopChoDuyet.tsx'), 'utf8');
     const cvp = fs.readFileSync(path.join(REPO, 'web/src/modules/congViec/CongViecPage.tsx'), 'utf8');
     /* CHO-DUYET-TAI-CHO (v24 H1): mở TẠI DÒNG — không panel phải; PanelDuyet còn cho tab lớp Ý thức. */
-    assert(!/<DongYeuCau /.test(h) && /<DsDuyet ds=\{dsHien\}/.test(h) && /<TheYeuCau yc=\{yc\} panel /.test(h) && /<TheYeuCau yc=\{y\} dong /.test(fs.readFileSync(path.join(REPO, 'web/src/modules/duyet/DsDuyet.tsx'), 'utf8')), 'dòng mở tại chỗ + PanelDuyet');
+    assert(!/<DongYeuCau /.test(h) && /<DsDuyet [^>]*ds=\{dsHien\}/.test(h) && /<TheYeuCau yc=\{yc\} panel /.test(h) && /<TheYeuCau yc=\{y\} dong /.test(fs.readFileSync(path.join(REPO, 'web/src/modules/duyet/DsDuyet.tsx'), 'utf8')), 'dòng mở tại chỗ + PanelDuyet');
     assert(/theTuLink/.test(h) && /setMo\(\(s\) => \(s\.has\(theTuLink\)/.test(h) && /dsHien\.length > 0 &&/.test(h) && /chonMot\(ds, s, y\.id, v\)/.test(h), '?the= mở sẵn dòng · hàng loạt');
     assert(/q\.set\('nhom', 'duyet'\)/.test(cvp) && /new URLSearchParams\(params\)/.test(cvp) && !/<HopChoDuyet/.test(cvp), 'đường cũ → tab, giữ tham số');
   });
@@ -76,7 +76,8 @@ export async function runPrUiConLaiTests(t: any) {
     const cv = fs.readFileSync(path.join(REPO, 'web/src/modules/congViec/HoTroHocVienTab.tsx'), 'utf8');
     const the = fs.readFileSync(path.join(REPO, 'web/src/modules/duyet/TheYeuCau.tsx'), 'utf8');
     const ds = fs.readFileSync(path.join(REPO, 'web/src/modules/duyet/DsDuyet.tsx'), 'utf8');
-    assert(/<DsDuyet ds=\{dsHien\}/.test(h) && !/createPortal\(\s*vuaXong/.test(h), 'danh sách dòng mở tại chỗ, không panel phải');   // v24 H1
+    /* 42c (khung v75 màn 5): rộng ≥ 1100 px thì thẻ mở ở cột phải, một thẻ một lúc; hẹp hơn và panel Tổng quan mở tại dòng. */
+    assert(/<DsDuyet dangXem=\{haiCot \?/.test(h) && /const haiCot = !gon && xem === 'cho'/.test(h) && /<TheYeuCau key=\{theXem\.id\} cot /.test(h), 'hai cột');
     assert(/onNut\(y, 'tu-choi'\)/.test(ds) && /onNut\(y, 'duyet'\)/.test(ds) && /onNut\(y, 'tra-loi'\)/.test(ds) && /t\('Mở ›'\)/.test(the), 'thao tác của dòng');
     assert(/huy-quyet-dinh/.test(h) && /toast\.hoanTac\(chu/.test(h), 'Hoàn tác');
     assert(/moSan === 'tu-choi' \|\| moSan === 'tra-loi'/.test(the) && /onXong\(yc\.id, xongChu(, huyDuoc(, kq\?\.soLichSu)?)?\)/.test(the), 'panel mở sẵn ô + câu kết quả');

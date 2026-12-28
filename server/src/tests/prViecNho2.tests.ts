@@ -50,10 +50,10 @@ export async function runPrViecNho2Tests(t: YThucTestKit) {
   /* ---------------------------------------------------------------- 2. Chờ duyệt: hàng lọc đứng yên */
   /* AUDIT-UI B6 (chủ SP 08/11, mockup `.hang-loc`): hộp duyệt là tab — MỘT hàng chip: loại phải quyết (đứng yên kể cả số 0) · vạch · Báo QL · Đã xử lý · Lớp ▾. */
   /* N219 A5 · N206 Q1: bỏ thẻ Báo Head → không còn chip "Báo Head" giữa hàng lọc. */
-  check('VN2-2 · Chờ bạn duyệt: hàng lọc đứng yên — chip loại luôn vẽ, rồi Đã xử lý · 30 ngày, Lớp; không chip Báo Head', () => {
+  check('VN2-2 · Chờ bạn duyệt: hàng lọc đứng yên — ô tìm, Mọi loại ▾, Mọi lớp ▾, rồi Chờ duyệt | Đã xử lý (42c, khung v75); không mục Báo Head', () => {
     const s = doc('web/src/modules/duyet/HopChoDuyet.tsx');
-    const loai = s.indexOf('PHAN_LOAI_CAN_QUYET.map((k)'), xl = s.indexOf("{t('Đã xử lý · 30 ngày')}"), lop = s.indexOf("t('Lọc theo lớp')");   // GD-5: ô lọc lớp là ChonLop (ariaLabel=)
-    assert(loai > 0 && loai < xl && xl < lop && !s.includes("{t('Báo Head')}"), 'thứ tự hàng lọc');
+    const tim = s.indexOf("placeholder={t('Tìm HV, lớp, yêu cầu')}"), loai = s.indexOf('PHAN_LOAI_CAN_QUYET.map((k)'), xl = s.indexOf("{ key: 'da-xu-ly' as const, nhan: t('Đã xử lý') }"), lop = s.indexOf("t('Lọc theo lớp')");   // GD-5: ô lọc lớp là ChonLop (ariaLabel=)
+    assert(tim > 0 && tim < loai && loai < lop && lop < xl && !s.includes("{t('Báo Head')}"), 'thứ tự hàng lọc');
     assert(!/xem !== 'de-biet' && \(\s*\[\{ key: 'tat-ca'/.test(s), 'chip loại bị gỡ ở Báo QL');
   });
 
