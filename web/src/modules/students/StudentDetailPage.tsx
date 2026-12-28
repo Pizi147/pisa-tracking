@@ -465,8 +465,8 @@ export default function StudentDetailPage() {
               {laCu && <Info>{t('Lộ trình cũ')}</Info>}
               <MissingBadge items={data.missing} />
               {/* P7 (k6): em Tạm dừng ở Lưu trữ — "Tạm dừng 14/09/26 · Có thể quay lại"; em Kết thúc học — "Kết thúc học 22/08/26" (dd/mm/yy — PTA rà #3047). */}
-              {data.status === 'inactive' && data.archivedAt ? <Info>{t('Tạm dừng {ngay} · Có thể quay lại', { ngay: ngayNgan(data.archivedAt) })}</Info>
-                : data.status === 'finished' && data.finishedAt ? <Info>{t('Kết thúc học {ngay}', { ngay: ngayNgan(data.finishedAt) })}</Info>
+              {data.status === 'inactive' && data.archivedAt ? <Info>{data.henQuayLai ? t('Tạm dừng {ngay} · Hẹn quay lại {tuan}', { ngay: ngayNgan(data.archivedAt), tuan: tuanLich(data.henQuayLai, homNay) }) : t('Tạm dừng {ngay} · Có thể quay lại', { ngay: ngayNgan(data.archivedAt) })}</Info>
+                : data.status === 'finished' && data.finishedAt ? <Info>{data.henQuayLai ? t('Kết thúc học {ngay} · Hẹn quay lại {tuan}', { ngay: ngayNgan(data.finishedAt), tuan: tuanLich(data.henQuayLai, homNay) }) : t('Kết thúc học {ngay}', { ngay: ngayNgan(data.finishedAt) })}</Info>
                   : data.status !== 'active' && <Info>{studentStatusLabel(data.status)}</Info>}
               {data.archivedAt && data.status === 'active' && <Info>{t('Đã lưu trữ')}</Info>}
               {/* N48 (③ K9f): GV / GVCN lớp cũ xem chỉ đọc 30 ngày từ ngày em rời lớp. */}
@@ -493,7 +493,7 @@ export default function StudentDetailPage() {
               deXuatSua: !!data.viewer.coTheDeXuatSua, buocTiep: !!bt?.chon && bt.coTheChon,
             });
             /* #9 (G4-10): "Bước tiếp…" mở thẳng panel Bước tiếp đã chọn (xem / đổi / Hoàn tác) — cùng `?buoc-tiep=` của việc Chọn bước tiếp. */
-            const mo = (k: typeof muc[number]['key']) => (k === 'lo-trinh' ? setPlanOpen(true) : k === 'buoc-tiep' ? moBuocTiep(bt!.cycleId) : setViecQuanLy(k));
+            const mo = (k: typeof muc[number]['key']) => (k === 'lo-trinh' ? setPlanOpen(true) : k === 'buoc-tiep' || (k === 'outcome' && hocTiepDaAp) ? moBuocTiep(bt!.cycleId) : setViecQuanLy(k));
             /* P7 (k6): hồ sơ lưu trữ — "Quay lại học" là nút chính đầu hồ sơ, không nằm trong ⋯. */
             const nutQuayLai = data.lopHoc?.chiXem && muc.some((m) => m.key === 'quay-lai')
               ? <button type="button" className={`${NUT_DAU_HO_SO} btn-primary`} onClick={() => mo('quay-lai')}>{t('Quay lại học')}</button> : null;
@@ -523,7 +523,8 @@ export default function StudentDetailPage() {
           </>} />
       </div>
       {/* A3-21 (③ K9b): em Kết thúc học — ngày ở chip cạnh tên, không dải "đã lưu trữ" trùng ngày; "‹ Lưu trữ" / chip đã nói em ở lưu trữ. */}
-      {data.lopHoc?.chiXem && !(data.status === 'finished' && data.finishedAt) && (
+      {/* Đợt 61: HV Tạm dừng — dải vàng ngay dưới đã nói, không thêm dải thứ hai. */}
+      {data.lopHoc?.chiXem && !(data.status === 'finished' && data.finishedAt) && !(data.status === 'inactive' && data.dauHoSo.thongTin.tamDung) && (
         <DaiChiXem>{data.status === 'inactive'
           ? t('Tạm dừng · ở Lưu trữ')
           : t('Học viên đã lưu trữ{ngay}', { ngay: data.archivedAt ? ` ${ngayNgan(data.archivedAt)}` : '' })}</DaiChiXem>
@@ -537,7 +538,8 @@ export default function StudentDetailPage() {
       {/* PR-VAI-b (T65): dải vàng Tạm dừng — đọc TRƯỚC thẻ thông tin vì nó đổi nghĩa mọi con số bên dưới. */}
       <DaiTamDung tamDung={data.dauHoSo.thongTin.tamDung}
         /* N224 lệch 7 + ⑥: em Tạm dừng luôn ở Lưu trữ; mọi em một hộp Quay lại học (hai cách) — Tạm dừng sau thi: hộp chọn cách rồi panel Bước tiếp. */
-        onQuayLai={data.status === 'inactive' && (tamDungSauThi || data.lopHoc?.quyen?.quayLai) ? () => setViecQuanLy('quay-lai') : undefined} />
+        /* Đợt 61: đầu trang đã có nút Quay lại học thì dải không thêm nút thứ hai. */
+        onQuayLai={data.status === 'inactive' && (data.lopHoc?.quyen?.quayLai ? !data.lopHoc.chiXem : tamDungSauThi) ? () => setViecQuanLy('quay-lai') : undefined} />
 
       {/* PR-CT (mockup 20 — E): dải Sắp chuyển / Đã chuyển ngay dưới dòng thông tin đầu trang; nút theo vai do máy chủ quyết. */}
       <DaiHocVienChuyen dai={data.dai ?? null} homNay={homNay} onLam={lamDai} />

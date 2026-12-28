@@ -1566,7 +1566,7 @@ const EN_B_MAY = {
   /* Lớp thường (normal/regular, normal/cuoiKhoa) */
   'Chỉ Head mới lập được kế hoạch kiểm tra của lớp.': 'Only Heads can plan a class’s tests.',
   'Lớp này không phải lớp thường. Lớp FT dùng lịch Mock Test.': 'This is not a Normal class. FT classes use the Mock Test schedule.',
-  'Lớp chưa có ngày khai giảng nên chưa tính được mốc tuần học.': 'The class has no start date, so study weeks cannot be worked out.',
+  'Lớp chưa có tuần khai giảng nên chưa xếp được bài. GVCN, Head hoặc Admin nhập ở Hồ sơ Lớp › ⋯ › Thông tin lớp.': 'The class has no start week, so tests cannot be scheduled. The core teacher, Head or Admin sets it in the class profile › ⋯ › Class info.',
   'Chương trình {name} chưa khai báo mốc kiểm tra nào.': 'Programme {name} has no test points set.',
   'Khoá {name} — lớp {code}': 'Course {name} — class {code}',
   'Bắt đầu khoá {name}': 'Course {name} started',

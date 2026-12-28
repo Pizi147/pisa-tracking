@@ -580,6 +580,7 @@ const FILE_DA_DICH = [
 
 /** Chuỗi so khớp dữ liệu (không hiện ra) — giữ Việt có chủ đích. */
 const CHO_PHEP: { file: string; text: RegExp }[] = [
+  { file: 'shared/domain/vang.ts', text: /^\{x\} đã ghi vắng, dời sang / },   // Đợt 61: khoá mẫu CAU_DA_DOI_VANG, chỗ hiện đi qua loi() / t()
   { file: 'shared/domain/normal.ts', text: /^m:(Toán|Văn|Anh|Lý|Hoá)$/ },   // Đợt 50a: khoá môn tự đặt gợi ý sẵn — tên môn là dữ liệu
   { file: 'web/src/modules/congViec/DanhSachViec.tsx', text: /^Lớp$/ },   // R1-EN-2: so với nhãn việc cả lớp máy chủ gửi, không hiện ra
   { file: 'web/src/ui/SoLieu.tsx', text: /^(Đạt|Chưa đạt)$/ },   // MAU-THONG-NHAT: so với đoạn `sub` máy chủ gửi để tô màu; chỗ hiện bọc t()

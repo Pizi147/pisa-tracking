@@ -14,7 +14,7 @@ import { nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { dichLo } from '../dich/dich.ts';
-import { boPhanCua, COT_BAI_ROI, COT_BO_EM, COT_KET_THUC, COT_MOI_FT, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, kemLopCu, khongCuaEm, lopFt, lopHvSang, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
+import { boPhanCua, CO_NHAP_SQL, COT_BAI_ROI, COT_BO_EM, COT_KET_THUC, COT_MOI_FT, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, kemLopCu, khongCuaEm, lopFt, lopHvSang, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
   addDaysIso, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, phanCanLam, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
@@ -49,12 +49,14 @@ function dungSheet(ten: string, ma: string, bo: readonly PhanBc[], nd: NoiDung):
   const aoa: (string | number | null)[][] = [[ma, ...nd.map((x) => x.em.ten)]];
   bo.forEach((p, i) => {
     const o = nd.map((x) => x.phan[i]);
-    const tenGv = o[0]?.gv ?? '';
+    /* Đợt 61 ý 53 (N529): cả lớp chung một GV → một tên như mẫu; HV đổi lớp giữa tháng có GV khác → tên theo từng cột HV. */
+    const viet = o.filter((x) => x.can), chungGv = new Set(viet.map((x) => x.gv)).size < 2;
+    const tenGv = chungGv ? [(viet[0] ?? o[0])?.gv ?? ''] : o.map((x) => (x.can ? x.gv || null : null));
     if (p.khoa === 'chung') {
-      aoa.push(['Giáo viên chủ nhiệm (Core teacher):', tenGv]);
+      aoa.push(['Giáo viên chủ nhiệm (Core teacher):', ...tenGv]);
       aoa.push(['Nhận xét chung (General comment):', ...o.map((x) => x.chu || null)]);
     } else {
-      aoa.push([`${p.excelVi} (${p.excelEn}) :`, tenGv]);
+      aoa.push([`${p.excelVi} (${p.excelEn}) :`, ...tenGv]);
       aoa.push(['Điểm:\nScore:', ...o.map((x) => {
         if (typeof x.sua === 'string') return x.sua;   // FT sửa thành chữ ("6.5 - 7.0")
         const so = x.sua ?? x.goc?.so ?? null;
@@ -429,7 +431,7 @@ function demPhanCap(cap: ReturnType<typeof capNguoiDot>, homNay: string, kemXong
       AND json_extract(l.sau, '$.du') = 1), b.sua_luc) END AS luc` : '';
   theoLoJson(sids, (json) => {
     for (const r of db().prepare(`SELECT b.dot, b.student_id, b.phan, b.du${luc} FROM bao_cao_ph b WHERE b.student_id IN (${DS_JSON})
-        AND b.dot IN (SELECT value FROM json_each(?)) AND b.phan IN (SELECT value FROM json_each(?))`).all(json, dots, phans) as any[]) {
+        AND b.dot IN (SELECT value FROM json_each(?)) AND b.phan IN (SELECT value FROM json_each(?)) AND (b.du = 1 OR ${CO_NHAP_SQL('b')})`).all(json, dots, phans) as any[]) {
       const k = `${r.dot}|${r.student_id}|${r.phan}`;
       if (r.du) du.set(k, r.luc ?? ''); else nhap.add(k);
     }

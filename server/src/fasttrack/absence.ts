@@ -1,7 +1,7 @@
 import { capNhatConOCho } from './conOCho.ts';
 import { tinhBaiNhieu } from '../phanTich/soNghiaVu.ts';
 import { db, tx } from '../db.ts';
-import { laMtFt, PERMISSIONS, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, baiQuaHan30, tenMon, tenMonNgan, tuanLich, type AssessedSkill } from '../../../shared/domain/index.ts';
+import { laMtFt, PERMISSIONS, CAU_DA_DOI_VANG, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, baiQuaHan30, tenMon, tenMonNgan, tuanLich, type AssessedSkill } from '../../../shared/domain/index.ts';
 import { assessedSkillOf, entrySkillsOf } from './scoring.ts';
 import { addDays, badRequest, canXacNhan, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { laLopKetThuc } from './hoanTat.ts';
@@ -910,6 +910,9 @@ function baoVangTrong(p: Principal, attemptId: number, skill: string, lyDo: stri
   /* RKC: "đã làm bài" (kể cả còn điểm — huỷ điểm bên dưới, sau khi hỏi) vẫn báo vắng được. */
   if (!['scheduled', 'sat'].includes(row.sit_status) || !row.planned_period_id || !row.week_start || !row.week_end) {
     throw loi(400, '{skill} không còn chờ làm bài (đã làm bài, đang vắng hoặc đã huỷ) — không báo vắng được.', { skill: skillName(skill) });
+  }
+  if (row.week_start.slice(0, 10) > mondayOf(today) && entrySkillsOf(skill as AssessedSkill).some((e) => dauDaChot(attemptId, e))) {
+    throw loi(400, CAU_DA_DOI_VANG, { x: skillName(skill), tuan: tuanLich(row.week_start, today) });   // Đợt 61 ý 47: một luật với gõ "-"
   }
   /* NHAP-DIEM-a (PTA 14/11): chưa tới tuần Test = báo trước — ghi cho đúng tuần Test đó, N38 như gõ "-" (không chặn, không kéo về tuần này). */
   /* N38 L3: MT cũ xét theo tuần thi của KỸ NĂNG (cả lượt `lich_su`) → Không dự thi, không dời, không đếm. Ghi muộn tuần gần → chốt như trong tuần.

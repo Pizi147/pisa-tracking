@@ -5,7 +5,7 @@
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { MAU_MO_TA_CASE, dienMau, gonMau, CAU_THIEU_NHAN_XET, CHU_THAO_TAC, chuNutVang, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, chuBoVang, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
+import { CAU_DA_DOI_VANG, MAU_MO_TA_CASE, dienMau, gonMau, CAU_THIEU_NHAN_XET, CHU_THAO_TAC, chuNutVang, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, chuBoVang, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useApi } from '../../lib/useApi.ts';
@@ -25,7 +25,7 @@ import {
 import { GiaTriSua } from '../cases/TaiCho.tsx';
 import { veNhanDau } from '../../ui/OMau.tsx';
 import { t } from '@shared/i18n/index.ts';
-import { useBamNgoai } from '../../ui/useBamNgoai.ts';
+import { trongHopKhac, useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useHoiTaiCho } from '../../ui/HangHoiO.tsx';
 import { khoRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
@@ -148,7 +148,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   /* Đợt 40a-2 (khung v75 màn 3): ô còn trống, chưa gõ gì → nút Lưu mờ (bấm cũng chỉ nhắc "Ô còn trống"). Enter vẫn nhắc. Bài đã có điểm: "Lưu · bài tiếp ›" sang bài sau, không mờ. */
   const trong = !daGo && !haiKieu && !nhap && !vang && !daLuu && !ketThuc && !cell.noShow && !coDiemChinhThuc(cell);
   const hoiLyDo = !daLuu && coDiemChinhThuc(cell) && doiDiem && !!diem.patch && !('noShow' in diem.patch);
-  const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
+  const daDoiVang = !!cell.daChot?.doiSang && cell.progress === 'upcoming';   // Đợt 61 ý 47: đã dời vì vắng, tuần mới chưa tới — nút mờ như Kế hoạch Test
+  const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem && !daDoiVang;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
   /* Đợt 26 (N410), 40a-2: nói được trước kết quả → nút ở chân hộp, ⋯ thôi mục "Vắng". Đang gõ điểm: ẩn mà giữ chỗ, hàng nút không nhảy. */
   const nutVang = nhapDuoc && !vang && !chanDau(cell) && !daLuu ? cell.vangRa ?? null : null;
   /* N35: nhận xét MT ≤ 500 khi đã sửa (thành mô tả Case) — báo tại hộp, không gửi, chữ giữ. */
@@ -218,6 +219,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     if (chiXem) { onDong(); return; }
     if (haiKieu) { luoiRef.current?.querySelector<HTMLElement>('input')?.focus(); return; }
     if (dauLai) { setLoi({ cau: t('Đã ghi vắng — muốn gỡ thì bấm Bỏ vắng.'), o: 0 }); return; }
+    if (daDoiVang && doiDiem && diem.patch?.noShow === true) { setLoi({ cau: t(CAU_DA_DOI_VANG, { x: skillLabel(cell.assessedSkill), tuan: cell.daChot!.doiSang! }), o: 0 }); return; }
     if (doiDiem && !diem.patch) { setLoi({ cau: diem.loi ?? LOI_SO_CAU, o: diem.o }); return; }
     if (loiNx) { setLoi({ cau: loiNx, o: 0 }); return; }
     if (doiDiem && daHuy && !tuanThi && !(diem.patch && 'noShow' in diem.patch)) { setLoi({ cau: t('Chọn tuần Test'), o: null }); return; }
@@ -485,6 +487,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       ) : (
         <>
           {nutVang && <button type="button" disabled={busy} className={`nut-vang ${doiDiem ? 'invisible' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={ghiVang}>{chuNutVang(nutVang, homNay)}</button>}
+          {nhapDuoc && !vang && daDoiVang && <button type="button" disabled className="nut-vang" title={t('Chưa tới tuần Test')}>{t('Vắng')}</button>}
           <span className="flex gap-2">
             {!onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy || trong} onClick={() => luu(false)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu')}</button>}
             {onTiep && <button type="button" className={nut} disabled={busy || trong} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}
@@ -573,7 +576,13 @@ function KhungHop({ anchor, ten, phu, nhanHop, daGo, cauBo, onDong, onKeyDown, c
   const box = useRef<HTMLDivElement>(null);
   const goTiepRef = useRef<HTMLButtonElement>(null);
   const [hoi, setHoi] = useState(false);
-  useEffect(() => { if (hoi) goTiepRef.current?.focus(); }, [hoi]);
+  /* Đợt 61 (ý 50): đã cuộn đi mới bấm ra ngoài → đưa ô về giữa màn rồi mới hỏi, không để câu hỏi nằm ngoài màn. */
+  useEffect(() => {
+    if (!hoi) return;
+    const r = box.current!.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) { anchor.scrollIntoView({ block: 'center', inline: 'nearest' }); dat(); }
+    goTiepRef.current?.focus({ preventScroll: true });
+  }, [hoi]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ lúc bắt đầu hỏi
   /* CHAN-ROI-NHAP-2: đã gõ mà Back / tiến của trình duyệt hay đổi tài khoản → bộ chặn gốc hỏi bằng CHÍNH chân hộp này (Bỏ · Gõ tiếp).
      Bấm link / nút ngoài hộp thì `useBamNgoai` dưới đã chặn cú bấm và hỏi như cũ. */
   const roi = useRef<{ di: () => void; o: () => void } | null>(null);
@@ -643,7 +652,7 @@ function KhungHop({ anchor, ten, phu, nhanHop, daGo, cauBo, onDong, onKeyDown, c
   neo.current = anchor;
   /* Hộp / menu / danh sách nổi khác (kể cả không phải con React của hộp) vẫn không tính là ngoài — giữ luật cũ. */
   useBamNgoai(true, (e) => {
-    if ((e.target as HTMLElement).closest('[role="dialog"], [role="menu"], [role="listbox"]')) return;
+    if (trongHopKhac(e, neo.current)) return;
     if (!moi.current.daGo) moi.current.onDong();
     else {
       /* R1-PHAN-CAP-TEST: đã gõ → cú bấm ra ngoài không làm gì (vd thu lớp chứa ô — mất chữ; focus không sang nút đó, <select> không mở);

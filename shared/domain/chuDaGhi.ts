@@ -18,7 +18,7 @@ import type { DiemGocBc } from './baoCaoPh.ts';
 export type ChuDaGhi = {
   id: number; loai: 'nx-mt' | 'kq-pa' | 'case' | 'vi-pham' | 'xu-ly' | 'tinh-hinh'; ngay: string; chu: string;
   tuan?: string | null; luot?: string | null; diem?: string | null; pa?: { kind: string; moTa: string | null } | null; tienTrien?: string | null;
-  xuLy?: { kind: string; ten: string | null } | null; cach?: CachViPham; nguoiId: number | null; nguoi: string | null;
+  xuLy?: { kind: string; ten: string | null; /** Ngày xử lý (vi-pham). */ ngay?: string | null } | null; cach?: CachViPham; nguoiId: number | null; nguoi: string | null;
 };
 /** Vi phạm đi tới đâu (N498 ④): đã xử lý · chờ Head duyệt · Head đã duyệt, chưa thực hiện · chỉ ghi nhận · Không xử lý · nhắc nhở · chưa xử lý. */
 export type CachViPham = 'xong' | 'cho' | 'da_duyet' | 'ghi_nhan' | 'khong' | 'nhac' | 'chua';

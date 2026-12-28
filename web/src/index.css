@@ -384,7 +384,7 @@
   body:has(.ck-chan) .vung-toast { bottom: 10rem; }   /* Đợt 25b b8: trên thanh chân Cuối khoá (tới ba dòng chữ), không che nút Chốt */
   body:has([data-toan]) .vung-toast { bottom: 5.25rem; }   /* Đợt 12: panel rộng hết màn (Thêm HV) — góc trái dưới là nút chân panel, toast đứng trên chân */
   /* v35 b1 (mockup v30 `.man .toast`): Công việc — thông báo ở góc trái dưới, trên cột danh sách, không che chân panel bám mép phải. */
-  @media (min-width: 1024px) { body:has(.cv-trang) .vung-toast { bottom: 1.25rem; right: auto; left: 1.5rem; } }
+  @media (min-width: 1024px) { body:has(:is(.cv-trang, .bbc-form > footer)) .vung-toast { bottom: 1.25rem; right: auto; left: 1.5rem; } }
 
   .btn {
     display: inline-flex; align-items: center; gap: 0.4rem;
@@ -1677,7 +1677,8 @@
      (`.o-canh` phủ lên, ô tổng chỉ trong suốt nên Tab vẫn sang được); ở hộp Fast Track nó ở chân hộp. */
   .nut-vang { height: 32px; padding: 0 10px; border: 1px solid var(--os-vang-vien); border-radius: var(--bo-6); background: var(--os-vang-nen);
     color: var(--os-vang-chu); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
-  .nut-vang:hover { border-color: var(--os-vang-chu); }
+  .nut-vang:hover:not(:disabled) { border-color: var(--os-vang-chu); }
+  .nut-vang:disabled { opacity: .45; cursor: not-allowed; }
   .che-tong > span:first-child > :is(span, input:last-child) { opacity: 0; }
   .o-canh { position: absolute; top: 0; bottom: 0; left: 48px; z-index: 1; margin-block: auto; }
   .nut-vang.o-canh { width: 55px; height: 28px; padding: 0; text-align: center; }
@@ -5359,6 +5360,7 @@ fieldset:disabled .hang-thang .ten > [role='img'] { display: none; }
 .bbc-ruot > details.ls > summary .ls-chev { margin-left: 0; }
 /* Trang chừa 88 px dưới đáy cho nút nổi; chân form dính sát mép màn hình nên trừ lại. Trong khung thì chân là của khung. */
 .bbc-form > footer { position: sticky; bottom: -88px; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 20px; border-top: 1px solid var(--line); background: var(--surface); }
+@media (min-width: 768px) { body:has(.nv-nut) .bbc-form > footer { padding-right: 64px; } }   /* Đợt 61 (ý 58): chừa chỗ nút tròn Nhắc việc, không che nút Lưu */
 .bbc-form > footer .btn, .bbc-kbc .btn { height: 36px; font-size: 14px; font-weight: 600; }
 .bbc-kbc { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; min-height: 120px; padding: 0 20px; font-size: 16px; }
 :is(.bbc-ds, .bbc-form, .bbc-dau) :is(button, a, input, textarea, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -5388,7 +5390,6 @@ fieldset:disabled .hang-thang .ten > [role='img'] { display: none; }
 .kqt-fk { display: contents; }
 .kqt-fin { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .kqt-th .kqt-fin { font-weight: 600; }
-.kqt-kq { white-space: nowrap; }
 .kqt-chot { display: grid; justify-items: end; gap: 2px; }
 .kqt-b[data-k='xem'] .kqt-chot { justify-items: start; }
 .kqt-b input[type='checkbox'] { display: block; accent-color: var(--accent); }
@@ -5396,7 +5397,8 @@ fieldset:disabled .hang-thang .ten > [role='img'] { display: none; }
 .kqt select.field { padding-inline: 6px 2px; }
 .kqt .oc { padding: 0 2px 0 8px; gap: 2px; }
 .kqt .oc > .ic, .kqt .oc .da small { display: none; }
-.kqt [data-o='tuan'] input { padding-left: 8px; }
+:is(.kqt [data-o='tuan'], .kqt-ap) input:has(+ [aria-haspopup='dialog']) { padding-inline: 8px 30px; }
+:is(.kqt [data-o='tuan'], .kqt-ap) input + [aria-haspopup='dialog'] { width: 30px; }   /* Đợt 61: đủ chỗ cho mã tuần có năm (W3 JAN 2027) */
 .kqt-nx { display: block; width: 100%; min-height: 36px; padding-block: 7px; field-sizing: content; font-size: 14px; line-height: 20px; resize: none; }
 .kqt-luu { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 13px; }
 .kqt-nhac { display: block; margin-top: 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: rgb(var(--bad-rgb)); }

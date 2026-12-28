@@ -37,6 +37,7 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
 }) {
   const soBai = no.reduce((n, d) => n + conCua(d), 0);
   /* AUDIT-1611 B2-09: "n lớp" chỉ đếm lớp có bài (của người xem) — hàng S chéo 0 bài vẫn hiện, không vào số đầu khối ("1 lớp · 0 bài" sai). */
+  /* Đợt 61 (ý 48): bảng dưới có cả lớp của người khác → đầu khối nói rõ số này là phần của bạn, cùng chữ "Bạn · n bài" ở cột Còn. */
   const soLop = no.filter((d) => conCua(d) > 0).length;
 
   /* Hàng đang mở mà máy chủ không còn trả thì chèn lại đúng chỗ cũ. */
@@ -66,7 +67,7 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
 
   return (
     <div id="lich-test-no">
-      <NhomDau id="lich-test-no-than" qua={soBai > 0} mo={mo} onMo={onMo} tieuDe={t('Quá hạn chấm')} phu={[t('{n} lớp', { n: soLop }), ...(soBai ? [t('còn {n} bài', { n: soBai })] : [])].join(' · ')}>
+      <NhomDau id="lich-test-no-than" qua={soBai > 0} mo={mo} onMo={onMo} tieuDe={t('Quá hạn chấm')} phu={[...(no.some((d) => d.phan) ? [t('Bạn')] : []), t('{n} lớp', { n: soLop }), ...(soBai ? [t('còn {n} bài', { n: soBai })] : [])].join(' · ')}>
         {/* Cùng bộ cột với hàng lớp — các mục thẳng cột. Bấm cả hàng (hoặc mũi) mở lưới ngay dưới hàng. */}
         <table className="lt-bang lt-tach w-full text-sm bang-dinh" style={{ tableLayout: 'fixed' }}>
           {gon ? <colgroup><col /></colgroup> : <ColLichTest />}

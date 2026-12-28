@@ -15,6 +15,7 @@ import { daXongCua } from '../phanTich/viecDaXong.ts';
 import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
 import { docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
+import { dangVietOTungGiu } from '../classes/baoCaoPh.ts';
 import { requireViewStudent } from '../yThuc/access.ts';
 import { xemXuLy } from '../yThuc/xuLy.ts';
 import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
@@ -52,19 +53,20 @@ const dongXemViec = (p: Principal, t: KhoaTuyen, loai: string, id: number): Dong
 };
 
 /** Đợt 3 (bấm thử): mở bằng link / chuông cũng có Khẩn (`khanDuoc`) như dòng ở "Tất cả" (0 câu — vai nạp sẵn). */
-export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
+export function moViecTheoKhoa(p: Principal, khoa: string, theo = true): Dong {
   let d: Dong | null = null, loi: unknown = null;
   try { d = moViecGoc(p, khoa); } catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; loi = e; }
-  /* Đợt 32b: khoá Báo cáo PH mang người đang viết — tin / link cũ của người đã thôi hết ô mở việc ở khoá của người viết mới. */
-  const cuaToi = loi ? /^bc-ph:(\d+):(\d+):(\S+)$/.exec(khoa) : null;
-  if (cuaToi && Number(cuaToi[1]) === p.userId) {
-    const sang = khoaCuaNguoi(p.userId, ['bc_ph'], `bc-ph:*:${cuaToi[2]}:${cuaToi[3]}`).find((x) => x.khoa !== khoa);
-    if (sang) return moViecTheoKhoa(p, sang.khoa);
-  }
   /* Đợt 8 · Việc 2: người cũ của việc đã giao đi — dòng của việc dựng từ góc Head (dòng ĐANG MỞ trước; đường thường của người giữ theo luật chỉ còn dòng xong cũ
      cùng khoá → panel từng ghi "Hoàn thành" khi việc còn đang làm — bấm thử Đợt 8); dòng nào cũng mang "Đã giao cho …", không thao tác đổi người. */
   const cu = nguoiCu(p, khoa);
   if (cu) d = dongViecGiao(cu, khoa) ?? d;
+  /* Đợt 32b: khoá Báo cáo PH mang người đang viết — tin / link cũ của người đã thôi hết ô mở việc ở khoá của người viết mới.
+     Đợt 61 (ý 55): cả khi link trỏ người viết ở giữa mà Head đã đổi tiếp; chỉ các khoá người xem vốn mở được (`khoaCuaNguoi`), thử một lượt. */
+  const bcPh = !d && theo ? /^bc-ph:(\d+):(\d+):(\S+)$/.exec(khoa) : null;
+  for (const x of bcPh ? khoaCuaNguoi(p.userId, ['bc_ph'], `bc-ph:*:${bcPh[2]}:${bcPh[3]}`) : []) {
+    if (x.khoa === khoa) continue;
+    try { return moViecTheoKhoa(p, x.khoa, false); } catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; }
+  }
   if (!d) throw loi;
   if (cu) d = { ...d, ownerId: cu.g.pt, owner: cu.g.ten, mine: false, doiNguoi: undefined, daGiaoCho: cu.g.ten ?? '', ...(cu.lam ? {} : { chiXem: true }) };
   ganKhanDuoc(p, [d as unknown as WorkItem]);
@@ -80,7 +82,7 @@ function nguoiCu(p: Principal, khoa: string) {
   const loai = loaiTheoKhoa(khoa);
   if (loai === 'bc_ph') {   // Đợt 32b: khoá mang người đang viết — tôi từng giữ, người đó đang giữ nhờ được đổi sang (`TUNG_GIU`)
     const c = nguCanh(loai, khoa);
-    if (c.gv === p.userId || doiDuoc(p, c.branchId, loai) || !tungGiu(p.userId, loai, khoa)) return null;
+    if (c.gv === p.userId || doiDuoc(p, c.branchId, loai) || !tungGiu(p.userId, loai, khoa) || !dangVietOTungGiu(p.userId, c.classId!, c.gv!, khoa.split(':').slice(3).join(':'))) return null;
     const ten = (db().prepare('SELECT full_name AS ten FROM users WHERE id = ?').get(c.gv!) as { ten: string } | undefined)?.ten ?? null;
     return { loai, g: { pt: c.gv!, ten, branchId: c.branchId }, c, lam: false };
   }

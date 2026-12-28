@@ -15,7 +15,7 @@ import { GHI_CHU_TOI_DA, chuTacGia, luuGhiChu } from './GhiChuLichThi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useBamNgoai } from '../../../ui/useBamNgoai.ts';
 import { Nhan } from '../../../ui/Nhan.tsx';
-import { Truong } from '../../../ui/KhungPanel.tsx';
+import { Truong, useBaoDangSua } from '../../../ui/KhungPanel.tsx';
 import { HopBoChu } from '../../../ui/Drawer.tsx';
 import { TuanNho, resolveTuan, type Tuan } from './TuanNho.tsx';
 import { MenuDong, NUT_BA_CHAM_DAU } from '../../../ui/MenuDong.tsx';
@@ -367,6 +367,7 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
   /* Hộp / menu nổi khác (kể cả không phải con React của hộp) vẫn không tính là ngoài — giữ luật cũ. */
   /* 6c (bảng kê lỗi 5): bấm ngoài / Esc / ✕ khi còn thay đổi chưa lưu → hỏi MỘT lần (cùng hộp `HopBoChu` của panel), không mất âm thầm. */
   const [hoiDong, setHoiDong] = useState(false);
+  useBaoDangSua(daSua || doiGhi, !doiGhi);   // Đợt 61 ý 46: mở từ phiếu MT thì ✕ › của phiếu cũng hỏi
   const dongHop = useRef(onClose);
   dongHop.current = () => { if (daSua || doiGhi) setHoiDong(true); else onClose(); };
   /* Đợt 26: hộp "Ghi vắng" nhỏ đang mở thì bấm ngoài là việc của hộp đó (giữ Lý do đang gõ), hộp này đứng yên. */

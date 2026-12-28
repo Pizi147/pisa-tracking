@@ -56,6 +56,8 @@ export default function ClassOverviewPage() {
   const [oPc, setOPc] = useState<string | null>(null);
   /** P9a: panel Xét lại lộ trình — `studentId` null = cả lớp (việc), số = một em (chip trên dòng). */
   const [moChon, setMoChon] = useState(false);
+  /** Đợt 61: lớp đã mở Kết quả đầu ra (lớp thường) — tab ở lại tới khi rời trang lớp. */
+  const kqMo = useRef<number | null>(null);
   /** PR-DL → PR-OV3a: khối "Điểm Test của lớp" cuối trang — mở sẵn, vẫn thu gọn được. UI-HO-SO-LOP: GIỮ vị trí V4 ([XM] truy vết V5 ghi "gập, chỉ tab Học viên"). */
   /* UI-HO-SO-LOP (chủ SP 23/10, [XM] T6): khối điểm GẬP sẵn, nhớ lần mở / gập (máy này). */
   const [moDiem, setMoDiem] = useState(() => { try { return localStorage.getItem('pisa.khoiDiemLop') === '1'; } catch { return false; } });
@@ -202,6 +204,7 @@ export default function ClassOverviewPage() {
   const coPhanTich = !data.khongCoTest;   // Đợt 50a: không có khái niệm Đạt
   /* Đợt 42b: Cuối khoá của lớp thường nằm trong tab Học viên, cách xem Kết quả đầu ra; địa chỉ giữ `?xem=cuoi-khoa` (link cũ, và luật hỏi khi rời lúc đang sửa dở — `conTrongCuoiKhoa`). */
   const cuoiKhoa = xemCk && thuong && !data.lienTuc;
+  if (cuoiKhoa) kqMo.current = data.id;
   const tab: TabHoSoLop = cuoiKhoa ? 'hoc-vien' : tabMacDinhLop(params.get('tab'), daKetThuc, !!bc, coYThuc, coPhanTich, params.get('sub'));
   /*
    * TAI-NHANH-0711c: các đường chỉ biết điều kiện sau `/overview` — việc của lớp (`CotViecLop`), Xoá / Kết thúc lớp
@@ -260,7 +263,7 @@ export default function ClassOverviewPage() {
       <div id="ho-so-lop-vung" role="tabpanel" aria-label={nhanTab(tab)} className="space-y-4 max-sm:space-y-3 empty:hidden">
       {tab === 'tong-ket' && <TabTongKetLop classId={data.id} />}
       {tab === 'hoc-vien' && (
-        <TabHocVienLop lop={data} cheDo={cuoiKhoa ? 'ket-qua' : cheDo} emMo={Number(params.get('em')) || null} onDaMoEm={() => doiThamSo({ em: null })} moChon={moChon}
+        <TabHocVienLop lop={data} cheDo={cuoiKhoa ? 'ket-qua' : cheDo} daMoKq={kqMo.current === data.id} emMo={Number(params.get('em')) || null} onDaMoEm={() => doiThamSo({ em: null })} moChon={moChon}
           onCheDo={(m) => (m === 'ket-qua' && thuong ? doiThamSo({ 'che-do': null, em: null, tuan: null, loc: null, xem: 'cuoi-khoa' })
             : doiThamSo({ 'che-do': m === 'diem' ? null : m, em: null, tuan: null, ...(cuoiKhoa ? { tab: daKetThuc ? 'hoc-vien' : null, xem: null, loc: null } : {}) }))}
           tuan={params.get('tuan')} onTuan={(w) => doiThamSo({ tuan: w })}

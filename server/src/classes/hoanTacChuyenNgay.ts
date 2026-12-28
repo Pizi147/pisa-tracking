@@ -27,6 +27,8 @@ import { boDongLuot } from './tinLuotChuyen.ts';
 import { LOAI_TUAN_SAU, goTinDeXuat, khacQuyetDinh, hoanTacLenhTuanSau, raLenhCoHoanTac } from './hoanTacLenh.ts';
 
 const LOAI = 'lenh.chuyen_ngay';
+/** Lần chuyển XOÁ dòng của các bảng này → bản chụp phải ghi "xoá" để đảo chèn lại: Mini Test chưa ghi bị đóng (N335) · nháp lộ trình của Head (Đợt 61). */
+export const BANG_XOA_KHI_CHUYEN = ['mini_test', 'lo_trinh_nhap'];
 const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
 /** Dòng (người theo dõi, lịch sử giao) của MỌI loại việc theo em — một tham số JSON (`?1`) cho mọi nhánh. */
 export const theoViec = () => VIEC_THEO_EM.map((x) => `(loai = '${x.loai}' AND ref_id IN (SELECT v.id FROM ${x.bang} v WHERE ${x.sid} IN (SELECT value FROM json_each(?1))))`).join(' OR ');
@@ -154,7 +156,7 @@ function chuyenNgayGop<T>(p: Principal, sids: number | readonly number[], lopIds
     const kq = ds.filter((d) => d.k !== 'sua').reduce<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), fnDu)();
     if (!daChuyen(kq)) return kq as T & { dao?: number };
     g.xoaThat('viec_theo_doi');
-    g.xoaThat('mini_test');   // N335: Mini Test chưa ghi bị đóng trong lần chuyển → đảo chèn lại
+    for (const bang of BANG_XOA_KHI_CHUYEN) g.xoaThat(bang);
     g.xoaThat('notifications');   // PR-75: tin "Sắp nhận" bị gỡ trong lần chuyển → đảo chèn lại (trước đây rowid vừa xoá được tin khác dùng lại nên không lộ)
     g.xoaThat('viec_han_lan');   // Đợt 32e: dòng giữ Case bị bỏ trong lần chuyển
     for (const bang of new Set(['yeu_cau_duyet', ...ds.filter((d) => d.k !== 'them').map((d) => d.bang)])) g.boKhongDoi(bang);
@@ -274,7 +276,7 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
     if (dongSau?.co && dongSau.nguoi !== null) throw loi(409, 'Lớp {ma} đã kết thúc sau lần chuyển — Mở lại lớp rồi hoàn tác.', { ma: dongSau.code });
     const lopQuetDong = dongSau?.co ? [lopNguon] : [];
     return { g, ghiDanh, lopNguon, lopMoLai, lopQuetDong, deXuat: muc.find((m) => m.bang === 'yeu_cau_duyet')?.truoc ?? [],
-      lucLuu: muc.filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => m.sau ?? []).map((l) => l.sua_luc as string).sort().at(-1) };
+      lucLuu: muc.filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => m.sau ?? []).filter((l) => l.sua_luc).sort((a, b) => (a.sua_luc < b.sua_luc ? -1 : 1)).map((l) => ({ sid: l.student_id as number, tu: l.sua_luc as string })) };
   });
   return tx(() => {
     /* Dòng thêm (lộ trình mới, lượt MT…) xoá trước, dòng sửa (ghi danh cũ, lượt đổi lớp…) trả sau — khoá ngoại kiểm lúc chốt giao dịch. */
@@ -293,13 +295,13 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
       if (x.deXuat.length) dongDeXuatCho(x.deXuat.map((y) => y.doi_tuong_id), p.userId);
       daoLai(conn, x.g, p.userId);
       goTinDeXuat(x.deXuat);
-      if (bang === 'students' && x.lucLuu) boDongLuot({ sid, tu: x.lucLuu });   // N295 ㉕
       /* Lịch sử sửa của TỪNG em thấy lần Hoàn tác. */
       for (const em of dsEm) {
         writeAudit({ actorUserId: p.userId, action: 'student.transfer', entityType: 'student', entityId: em,
           ...(lopDang.has(em) ? { before: { classId: lopDang.get(em) } } : {}), after: { classId: x.lopNguon, _hoan: true, _nguon: 'Hoàn tác chuyển ngay' } });
       }
     }
+    boDongLuot({ hv: ds.flatMap((x) => x.lucLuu) });   // N295 ㉕ · Đợt 61: chốt cả lớp cũng gỡ tin lượt ("Bàn giao · Chuyển lớp · n HV"), một lần cho mọi lô
     /* BAOPH-0 (lộ ra khi em có việc Trao đổi với PH mới): người theo dõi nguồn `gvcn` của việc còn mở về GVCN lớp cũ — tính lại sau khi đảo (như Hoàn tác phân công). */
     if (ds.length) theoGvcnHienTai([...new Set(ds.flatMap((x) => x.ghiDanh.map((e) => e.student_id as number)))], true);
     /* N215 (rà PTA #2897): lớp cũ đã kết thúc (trước N229: tự kết thúc lúc chuyển) rồi mở lại do đảo — bản chụp chỉ gồm em được chuyển, nên Trao đổi với PH của em Tạm dừng
