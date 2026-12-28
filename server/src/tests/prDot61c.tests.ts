@@ -290,5 +290,12 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     assert(/!lenh \|\| soGiao \? undefined : lenh\.lopDichId === toClassId && lenh\.tuan !== tuan \? t\('Đã đổi ngày'\)/.test(web('modules/students/ChuyenLopPanel.tsx')), 'nơi sửa quyết định');
     assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', 'Đã đổi ngày')), 'thiếu bản Anh');
   });
+  check('D61-28 · ô tuần đủ chỗ cho mã có năm ("W1 JAN 2027"); bảng HV của lớp: dòng chỉ còn một việc thì cột cuối đủ chỗ cho nút chữ, các cột vừa khung 918', () => {
+    assert(/\.pc-o-tuan \{[^}]*width: 156px/.test(fs.readFileSync(path.join(REPO, 'web/src/index.css'), 'utf8')), 'hộp Lưu phân công');
+    const w = web('modules/classes/BangHoSoLop.tsx'), cot = w.slice(w.indexOf('const cotCua = '), w.indexOf('];', w.indexOf('const cotCua = ')));
+    assert(/motNut: !!roster\.data\?\.some\(\(r\) => mucHang\(r\)/.test(w), 'cột cuối theo việc thật của từng dòng');
+    const rong = cot.split('\n').filter((x) => !x.includes("'ph'")).flatMap((x) => [...x.matchAll(/rong: (?:o\.motNut \? (\d+) : )?(\d+)/g)].map((m) => Number(m[1] ?? m[2])));
+    assert(rong.length === 8 && rong.reduce((a, b) => a + b, 0) <= 918, `tổng ${rong}`);
+  });
   void emY;
 }
