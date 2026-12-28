@@ -324,7 +324,7 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
 }
 
 /** Các quyết định `ds` (id, cung) kèm phân công, việc giao tay của các lớp `lm` (lop, cu = lớp cũ): đủ vế cho `lenhConNo`. */
-const LENH_KEM_PC_SQL = `SELECT 'sap' AS k, l.id AS a, l.student_id AS b, s.full_name AS c, l.lop_nguon_id AS d, l.lop_dich_id AS e, json_object('st', s.status, 'tt', l.trang_thai, 'huong', l.huong, 'tuan', l.tuan_bat_dau,
+const lenhKemPcSql = () => `SELECT 'sap' AS k, l.id AS a, l.student_id AS b, s.full_name AS c, l.lop_nguon_id AS d, l.lop_dich_id AS e, json_object('st', s.status, 'tt', l.trang_thai, 'huong', l.huong, 'tuan', l.tuan_bat_dau,
            'ngay', substr(l.ngay_ra_lenh, 1, 10), 'xn', l.xac_nhan_luc, 'phieu', ${CO_PHIEU_GOC_SQL('l')}, 'thay', ${LENH_BI_THAY_SQL('l')}, 'ma', n.code, 'ct', n.programme_code, 'mdk', ${MDK_SQL('l')}, 'bo', l.mon_bo, 'cung', (SELECT cung FROM ds WHERE ds.id = l.id), 'maDich', d.code, 'nguoi', ur.full_name, 'lyDo', l.ly_do) AS f,
            (SELECT group_concat(b.mon) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS g, (SELECT MAX(b.ghi_luc) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS h
          FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes n ON n.id = l.lop_nguon_id LEFT JOIN classes d ON d.id = l.lop_dich_id LEFT JOIN users ur ON ur.id = l.nguoi_ra_lenh WHERE l.id IN (SELECT id FROM ds)
@@ -348,7 +348,7 @@ export function lopTruocCua(p: Principal, studentId: number, lt: { tu: string; d
       `WITH ds AS (SELECT l.id, l.lop_nguon_id AS n, l.lop_dich_id AS d, l.tuan_bat_dau AS tu, l.huong = 'chuyen_lop' AND l.tuan_bat_dau > ?2 AND l.tuan_bat_dau < ?3 AS cung FROM lenh_chuyen_lop l
           WHERE l.student_id = ?1 AND l.trang_thai = 'da_chuyen' AND (cung OR (l.lop_dich_id = ?4 AND l.tuan_bat_dau >= ?5 AND l.huong NOT IN ('dung_hoc', 'bao_luu')))),
         lm AS (SELECT n AS lop, 1 AS cu FROM ds WHERE d = ?4 AND tu >= ?5 UNION SELECT d, 0 FROM ds WHERE d = ?4 AND tu >= ?5)
-       ${LENH_KEM_PC_SQL}`,
+       ${lenhKemPcSql()}`,
     ).all(studentId, lt.tu, lt.den ?? '9999', (lt.nay && lopNay) || 0, addDays(homNay, -45)) as any[];
     const sap = rows.filter((r) => r.k === 'sap').sort((a, b) => b.a - a.a);
     if (!sap.length) return { lopTruoc: [], moiVao: null };
@@ -379,7 +379,7 @@ export function chuyenLopCuaHv(p: Principal, studentId: number, tu: string, den:
       `WITH ds AS (SELECT l.id, l.lop_nguon_id AS n, l.lop_dich_id AS d, 0 AS cung FROM lenh_chuyen_lop l WHERE l.student_id = ?1 AND l.trang_thai = 'da_chuyen'
           AND l.huong NOT IN ('dung_hoc', 'bao_luu') AND l.lop_dich_id IS NOT NULL AND l.tuan_bat_dau >= ?2 AND l.tuan_bat_dau < ?3),
         lm AS (SELECT n AS lop, 1 AS cu FROM ds UNION SELECT d, 0 FROM ds)
-       ${LENH_KEM_PC_SQL}`,
+       ${lenhKemPcSql()}`,
     ).all(studentId, tu, den) as any[];
     const pcLop: PhanCongLop = new Map();
     for (const r of rows) if (r.k === 'ta') (pcLop.get(r.a) ?? pcLop.set(r.a, { ct: r.b ?? null, rows: [] }).get(r.a)!).rows.push({ user_id: r.c, skill: r.d ?? null, is_core: r.e });
