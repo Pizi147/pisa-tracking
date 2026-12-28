@@ -5205,12 +5205,7 @@ fieldset:disabled .hang-thang .ten > [role='img'] { display: none; }
 :is(.bbc-ds, .bbc-form, .bbc-dau) :is(button, a, input, textarea, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .bbc-tim input:focus-visible { outline: 0; }
 @container (max-width: 1000px) { .bbc-hai { grid-template-columns: 216px minmax(0, 1fr); gap: 16px; } }
-@container (max-width: 760px) {
-  .bbc-hai { grid-template-columns: 196px minmax(0, 1fr); gap: 12px; margin-top: 0; }
-  .bbc-ruot, .bbc-form > header { padding-inline: 14px; }
-  .bbc-tc :is(.ca, .hang-thang) { flex-wrap: wrap; }
-  .bbc-tc .hang-thang .ten { flex-basis: 100%; }
-  .bbc-tc .thang-bc { width: 100%; grid-template-columns: 1.35fr 1fr 1fr 1.6fr 1fr; }
-}
+@container (max-width: 760px) { .bbc-hai { grid-template-columns: 196px minmax(0, 1fr); gap: 12px; margin-top: 0; } .bbc-ruot, .bbc-form > header { padding-inline: 14px; } }
+@container (max-width: 760px) { .bbc-tc :is(.ca, .hang-thang) { flex-wrap: wrap; } .bbc-tc .hang-thang .ten { flex-basis: 100%; } .bbc-tc .thang-bc { width: 100%; grid-template-columns: 1.35fr 1fr 1fr 1.6fr 1fr; } }
 @container (max-width: 560px) { .bbc-hai { grid-template-columns: minmax(0, 1fr); } .bbc-tc .thang-bc { height: 44px; } .bbc-tc .thang-bc > button { font-size: 12px; } }
 @media (max-width: 1360px) { .bbc-o { padding-inline: 9px; } .bbc-p { font-size: 14px; } .bbc-p span { right: 9px; } }

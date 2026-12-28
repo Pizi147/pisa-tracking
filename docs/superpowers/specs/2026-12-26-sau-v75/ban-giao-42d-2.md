@@ -1,0 +1,35 @@
+# Bàn giao phần 42d-2: Báo cáo tháng / tuần (Việc 7 đến 10)
+
+Nhánh `phong/dot-42d-2-bao-cao`, trên main `493a2caa1`. Phiếu `42d-tien-do-bao-cao.md`, khung `thiet-ke/v75` màn 8. Khung → web và bảng thao tác: `khop-khac-42d-2.md`.
+
+@@CHECK@@
+
+## Đã làm
+- `GET /classes/:id/chu-da-ghi`: thêm bậc Ý thức, vi phạm xảy ra hoặc xử lý trong kỳ kèm cách xử lý, PA đang chạy của Case, điểm bài Test từng kỹ năng (`diemGocNhieu`). Một lần đọc cho cả lớp.
+- Ruột form tách ra `VietBc.tsx`, nơi duy nhất gửi bài; tab, khung Công việc và Theo dõi dùng chung.
+- Tab: thẻ phần, danh sách HV, bài một HV ngay tại chỗ, hộp Xuất, "Lưu, sang HV kế" (`keTiepBc`).
+- Hướng dẫn "?" của GV, Head, Admin, TVV sửa theo tab mới.
+- Không migrate. Không thêm chú thích `ponytail:`.
+
+## Đã kiểm
+- Phép `42d2-7a` đến `42d2-10a` đạt; các tệp phép cũ có liên quan đạt.
+- Quyền: `/security-review` không có lỗ hổng. BPXL và người viết hộ ngoài lớp gọi thẳng API cũng không nhận bậc, vi phạm, xử lý (`42d2-7b`).
+- `/code-review high`: 7 lỗi, đã sửa hết. Đáng nhớ: đóng khung Case khi bài lưu hỏng thì mất chữ; "Viết ›" lần hai dựng lại form; Hoàn tác ở HV mới xoá mức đặt sẵn.
+- Bản chép thật (80 lớp, ba đợt gần nhất mỗi lớp): điểm gốc 867 / 867 và bài từng phần 867 / 867 giống trước. Tham khảo 146 / 147 giống; chỗ còn lại chỉ thêm Case chưa mô tả và đổi thứ tự kỹ năng.
+- Bấm thử tự động trên dữ liệu mẫu: đổi HV 0 request; lưu một PUT; lưu hỏng, rời tab, Hoàn tác, Không báo cáo, Khôi phục, mở Case rồi quay lại đều giữ chữ.
+
+## Khác khung, [XM]
+- [XM] "Không báo cáo" ở chân bài chỉ cho người quyết đợt; khung vẽ cả ở GV. Đề xuất: giữ, vì cho GV là đổi quyền.
+- [XM] Mức đặt sẵn không có chấm vàng, chỉ viền đứt; chấm vàng dành cho ô trống. Đề xuất: giữ.
+- [XM] Ngày sinh dưới tên HV (N460), khung không vẽ. Đề xuất: giữ.
+- Bảng tổng bỏ (câu ③), ô tích nhiều HV giữ (câu ④), tham khảo có cả ở Công việc (câu ⑤): theo khuyến nghị PTA đã duyệt.
+
+## Để bấm thử cuối
+- GV bộ môn: viết phần của mình, phần khác chỉ đọc, "Lưu, sang HV kế" đi hết phần rồi sang phần kế.
+- GVCN: phần Chung có bậc, vi phạm, xử lý, điểm; bấm vi phạm và Case rồi đóng, chữ còn; Hoàn tác hai lần.
+- Người viết hộ ngoài lớp: viết ở Công việc, không thấy bậc hay vi phạm.
+- Head: đổi người viết ở thẻ phần và ở đầu bài; Không báo cáo một phần, cả HV, nhiều HV; Khôi phục; Đặt nhanh lúc đang gõ.
+- Admin: Xuất cả lớp và HV này, Excel và PDF; ⋯ thêm, bỏ đợt.
+- TVV: chỉ đọc, Xuất được.
+- Lớp thường: đợt Progress, điểm dạng 18/20.
+- Mất mạng: gõ, đổi phần, đổi đợt, rời tab, bấm "Viết ›" ở cột Công việc; chữ phải còn hoặc phải hỏi.
