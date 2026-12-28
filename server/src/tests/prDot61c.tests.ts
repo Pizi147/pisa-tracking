@@ -234,5 +234,13 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     const the = one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'ket_thuc_case' AND doi_tuong_id = ?`, c.id);
     const r = kq(yeuCau.rutYeuCau(GV, the.id)); assert(r.coTheHoanTac, 'rút xong phải hoàn tác được'); kq(yeuCau.boRutYeuCau(GV, the.id)); bang(one('SELECT trang_thai t FROM yeu_cau_duyet WHERE id = ?', the.id).t, 'cho', 'thẻ chờ lại');
   }));
+  // ---------------------------------------------------------------- ý 24 · ô đã tự lưu thì không hỏi bỏ chữ
+  check('D61-24 · phiếu bàn giao tự lưu: hộp hỏi chờ lần lưu, lưu xong thì đi tiếp; đang lưu hoặc lỗi thì vẫn hỏi', () => {
+    const k = web('ui/KhungPanel.tsx');
+    assert(/useEffect\(\(\) => \{ if \(hoi && !daSua\) diTiep\(\); \}\)/.test(k), 'chữ vừa lưu xong mà hộp còn mở');
+    const di = k.slice(k.indexOf('const diTiep = '), k.indexOf('const boChu = ')); assert(di.length > 20 && !/xoa\(\)/.test(di), 'đi tiếp không xoá nháp');
+    assert(/useBaoDangSua\(chuaLuu\)/.test(web('modules/classes/banGiaoChung.tsx')), 'đang lưu vẫn là chưa lưu');
+    bang(['BanGiaoGvPanel', 'BanGiaoPanel'].map((f) => (web(`modules/classes/${f}.tsx`).match(/tuLuu: true/g) ?? []).length), [1, 2], 'phiếu tự lưu');
+  });
   void emY;
 }

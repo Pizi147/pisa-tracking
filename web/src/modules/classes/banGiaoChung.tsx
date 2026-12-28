@@ -162,7 +162,7 @@ export function OGopY({ id, nhan, ky, batBuoc, giaTri, docThoi, aiGhi, placehold
   /* Bản máy chủ đổi (vừa lưu / tải lại / người khác sửa) → nhận khi chưa gõ dở; đang gõ dở hoặc lưu lỗi thì giữ chữ. Đổi em: nơi gọi đặt `key`. */
   useEffect(() => { const moi = o.nhanGoc(giaTri); if (moi !== null) setChu(moi); }, [giaTri]); // eslint-disable-line react-hooks/exhaustive-deps
   const chuaLuu = o.chuaLuu() || (tt === 'loi');
-  useBaoDangSua(tt !== 'dang' && chuaLuu);
+  useBaoDangSua(chuaLuu);
   const go = (v: string) => { setChu(v); o.go(v); };
   const luu = () => {
     if (batBuoc && !chu.trim() && o.chuaLuu()) { setTt('loi'); setLoi(t('Viết góp ý cho HV này.')); return; }

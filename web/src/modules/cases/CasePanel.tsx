@@ -660,7 +660,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       {vw.canEdit && <GhiVaoLtCu className="mt-3" />}
       {/* N71 · N207 ②: người xem còn ghi được kết quả một PA (GV cũ ghi nốt, người giữ việc lúc hạn — N83) — không nói "chỉ người phụ trách làm được" (sai với nút đang có). Đợt 61: GVCN kết thúc sớm được PA cũng vậy. */}
       {data.banGiao ? <KhoiBanGiao data={data} toi={toi} onDoi={(d) => nhan(d, true)} />
-        : !vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi || x.ghiDuoc || nutDongPa(x, { caseXong: false, coTheKetThucPa: vw.coTheKetThucPa }).ketThuc) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}
+        : !vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi || x.ghiDuoc || nutDongPa(x, { ...vw, caseXong: false }).ketThuc) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}
       {data.status !== 'done' && (() => { const od = [...(data.milestones ?? [])].reverse().find((m) => m.kind === 'overall_dat'); return od ? (
         <p className="m-0 mt-3 rounded-lg bg-ok-bg px-3 py-2 text-[13px] text-ok">{t('Overall {x} đã đạt — xem và Chốt Case', { x: od.dot ?? (od.attemptNo ? `MT${od.attemptNo}` : '') })}</p>
       ) : null; })()}
