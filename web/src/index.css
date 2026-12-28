@@ -3918,6 +3918,16 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .ck-th + .ck-g { border-top: 0; }
   .ck-g.sel, .ck-g.sel > * { background: var(--accent-soft); }
   .ck-g.loi, .ck-g.loi > * { background: rgb(var(--bad-bg-rgb)); }
+  /* 43b (khung v75 `.c4-ap`): hàng Chọn tất cả luôn có, cao sẵn đủ chỗ cho ô áp chung để tích HV không làm bảng nhảy. */
+  .ck-ct { min-height: 66px; padding-block: 4px; border-bottom: 1px solid var(--line); }
+  .ck-ct.chon { background: var(--accent-soft); }
+  .ck-ct > .ck-tick { grid-column: 2; display: grid; place-items: center; }
+  .ck-ct > .ck-ct-chu { grid-column: 3 / 5; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-size: 14px; color: var(--text); }
+  .ck-ct > :is(.ck-bt, .ck-lop, .ck-tuan, .ck-nx) { min-width: 0; }
+  .ck-ct > .ck-tuan { display: grid; gap: 2px; justify-items: start; }
+  .ck-ct > .ck-tuan > :first-child { width: 100%; }
+  .ck-lg[data-k="doc"] > .ck-ct > .ck-nx { grid-column: 6; }
+  .ck-ct > .ck-ct-duoi { grid-column: 3 / -2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-bottom: 6px; }
   .ck-th { min-height: 34px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--text-faint); }
   .ck-th > :first-child { grid-column: 3; }
   .ck-th > .ck-fin { text-align: center; justify-self: center; }

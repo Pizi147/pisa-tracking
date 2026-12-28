@@ -384,9 +384,9 @@ export async function runPrCuoiKhoaTests(t: any) {
       && src.includes("'huong' in p0 && a.huong") && src.includes("'kv' in p0 && a.kv") && src.includes('apCho(a, p)'), 'đổi một ô ghi lại cả hướng / lớp / tuần');
     assert(src.includes('if (Object.keys(p).length) doi(r.e.id, p)'), 'dòng không đổi gì vẫn bị đánh dấu "đã sửa"');
     assert(src.includes('useEffect(() => { if (!chon.size) setAp(AP_TRONG); }, [chon.size]);'), 'chọn lại sau khi bỏ hết vẫn mang giá trị thanh cũ');
-    /* PTA rà #2144 ③: Lớp từ thanh kèm hướng thanh cho em chưa có / theo gợi ý; em sửa tay hướng khác chỉ nhận lớp hợp hướng. */
-    assert(src.includes("const h = a.huong && r.x.huong !== a.huong && (!r.x.huong || sua[r.e.id]?.huong === undefined) ? a.huong : r.x.huong;")
-      && src.includes('if (h && lopTheoHuong([...ungVien, ...lopKhac], h, ma, ke).some((c) => c.id === a.lop))'), 'lớp từ thanh gán cho HV không có hướng / sai hướng');
+    /* 43b (thay PTA rà #2144 ③): ô Lớp mới chỉ mở khi các HV đã tích cùng Bước tiếp; vẫn chỉ gán lớp hợp hướng của từng HV. */
+    assert(src.includes("if ('lop' in p0 && a.lop && r.x.huong && lopTheoHuong([...ungVien, ...lopKhac], r.x.huong, ma, ke).some((c) => c.id === a.lop)) p.lop = a.lop;")
+      && src.includes("const apLop = huongAp && huongAp !== 'dung' ? ("), 'lớp từ thanh gán cho HV không có hướng / sai hướng');
   });
   check('CK-12 · lỗi 3: Lưu nháp — xoá nháp từng HV có try riêng, HV lỗi giữ dòng + "Thử lại" chỉ gửi HV lỗi', () => {
     const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8') as string;

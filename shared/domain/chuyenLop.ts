@@ -42,6 +42,8 @@ export const CHU_CHUYEN_LOP = {
 
 export const HUONG_LENH = ['len_lop', 'hoc_lai', 'fast_track', 'chuyen_lop', 'bao_luu', 'dung_hoc'] as const;
 export type HuongLenh = (typeof HUONG_LENH)[number];
+/** 43b: Bước tiếp chung của các HV đã tích ở Chốt lộ trình; khác nhau hoặc không ai → rỗng. */
+export const huongChung = <H extends string>(ds: readonly (H | null)[]): H | '' => (ds.every((h) => h === ds[0]) && ds[0]) || '';
 export const NHAN_XET_TOI_THIEU = CHU_TOI_THIEU;   // N50 (6): bàn giao 15 → 8
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;

@@ -687,6 +687,15 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     }
     assert(!/lg:grid-cols-2/.test(doc('BanGiaoGvPanel.tsx')), 'hai ô môn còn nằm cạnh nhau');
   });
+  // ---------------------------------------------------------------- 43b-2 Việc 9: ô áp chung ở hàng Chọn tất cả
+  check('43b-9 · Chốt lộ trình: ô áp chung lấy Bước tiếp chung của các HV đã tích; khác nhau hoặc chưa tích ai thì rỗng (Lớp mới, Tuần khoá)', () => {
+    const k = (...x: (string | null)[]) => d.huongChung(x);
+    assert(k('len_lop', 'len_lop') === 'len_lop' && k('len_lop', 'dung') === '' && k() === '' && k('', '') === '' && k(null, 'len_lop') === '' && k(null) === '', 'huongChung');
+    const s = fs.readFileSync(path.join(process.cwd(), 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8');
+    assert(/const huongAp = huongChung\(/.test(s) && !/ap\.huong \|\|/.test(s), 'ô áp chung còn lấy bước của HV đầu');
+    assert(/className=\{`ck-ct/.test(s), 'chưa có hàng Chọn tất cả trong bảng');
+  });
+
   check('43b-8b · Phiếu bàn giao còn mở mà HV đã sang lớp: nói Case nào đã sang ai, từ ngày nào; Case ở nguyên người cũ thì không nói', thu(() => {
     const X = lop([...W(A), [null, A]]), Y = lop(W(B)), x = hv(X), nghe = themCase(x.sid, null, 'listening', A);
     const phieu = () => { xoaNho(); return bg.phieuBanGiao(QL, { lopNguonId: X }).ds.find((e: any) => e.studentId === x.sid)?.tuDien.caseMo as any[]; };
