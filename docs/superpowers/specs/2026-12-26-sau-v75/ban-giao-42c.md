@@ -29,12 +29,18 @@ Nhánh `phong/dot-42c-trang-duyet`, đã gộp main `afb7ba33c`. Phiếu `42c-tr
 - Panel nổi trên trang chính thì trang phía sau phải mờ tối. Panel duyệt ở tab Ý thức của lớp thiếu lớp mờ từ trước phần này; đã sửa theo N241: trang sau mờ tối, bấm ra ngoài thì đóng, đang gõ lý do thì hỏi trước. Phép `prDuyetQl` D1 giữ luật này.
 - PTA ghi `plan.md`: luật N241 áp cho mọi panel nổi, không chỉ Phân tích.
 
+## N528 (chủ SP 28/12)
+- Khối Tuyến ở mọi nơi hiện đủ bước đã xong theo thứ tự, bỏ dòng "Xem n bước đã xong". Phép `N528` trong `prDot42c`.
+- `prYt4`, `sosV3`, `keHoachTest`, `prSos` chạy lẻ đỏ 14 phép; bản trước khi sửa (`84778d8f5`) chạy lẻ cũng đỏ đúng 14 phép đó.
+
 ## Khác khung, [XM]
+- [XM] Cột chi tiết của Tuyến hẹp nên "đề xuất Meeting CX/GĐCN" gãy ba dòng, trong khi cột tên còn chỗ. Tỉ lệ cột theo khung v41, dùng chung mọi tuyến; trước đây dòng này hay bị gập. Đề xuất: PTA quyết có nới cột không.
 - [XM] Dòng đang chọn: viền bốn cạnh theo luật chung của web, khung vẽ vạch trái. Đề xuất: giữ.
 - [XM] Yêu cầu của tôi: chỉ đổi phần mở theo phiếu; khung còn đổi tiêu đề trang và bỏ cột Lớp của tôi. Đề xuất: để đợt sửa danh sách Công việc.
 - [XM] Căn cứ giữ dòng điểm bốn kỹ năng, khung ghi một câu. Đề xuất: giữ, Head thấy đủ điểm.
 
 ## Để bấm thử cuối
+- Mở panel một việc có tuyến hơn 5 bước (vi phạm, chuyển lớp, SOS): bước đã xong hiện đủ, bấm › xem nội dung vẫn được.
 - Head: duyệt liền năm thẻ bằng chuột rồi bằng bàn phím; Hoàn tác thẻ vừa duyệt; đang gõ lý do thì bấm thẻ khác, đổi lọc, tìm, kéo hẹp cửa sổ.
 - Head: tích ba Đề xuất PA cùng lớp, cùng kỹ năng, rồi Duyệt và Từ chối; tích xong gõ tìm cho khuất một dòng.
 - Head: Xin ý kiến › Trả lời, + Thêm PA; Đề xuất chuyển lớp › Xem phiếu › chốt; Sửa thông tin Khác › ghi đã làm gì.

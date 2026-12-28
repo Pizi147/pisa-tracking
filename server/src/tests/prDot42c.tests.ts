@@ -321,5 +321,17 @@ export async function runPrDot42cTests(t: any) {
     }
     assert(!thieu.length, `thiếu bản Anh:\n      ${thieu.join('\n      ')}`);
   }));
+  /* ------------------------------------------------------------------ N528 */
+  const tuyenN: any = await (await import('./prDot25d.tests.ts')).napVe('KhoiTuyen', 'yThuc');
+  check('N528 · Tuyến dài vẫn hiện đủ bước đã xong, đúng thứ tự, không dòng "Xem n bước đã xong"; kể cả khi đang ở một bước', () => {
+    const tt = ['xong', 'xong', 'bo', 'xong', 'xong', 'xong', 'dang', 'cho'];
+    const buoc = tt.map((trangThai, i) => ({ khoa: `k${i}`, ten: `Bước số ${i + 1}`, trangThai, chiTiet: null, nguoi: null, ngay: null, han: null, noiDung: null, coNoiDung: false, laToi: false }));
+    const tuyen = { loai: 'vi_pham', khoa: 'x', tieuDe: 'Vi phạm', xong: 5, tong: 8, buoc };
+    for (const o of [{}, { dang: (b: any) => b.khoa === 'k6' }]) {
+      const h: string = tuyenN.ve({ tuyen, ...o });
+      nhu([...h.matchAll(/Bước số (\d)/g)].map((m) => +m[1]).filter((x, i, a) => a.indexOf(x) === i), [1, 2, 3, 4, 5, 6, 7, 8], 'các bước hiện ra');
+      assert(!/bước đã xong/.test(h), 'còn dòng gom bước đã xong');
+    }
+  });
   void demoToday;
 }

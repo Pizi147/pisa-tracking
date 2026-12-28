@@ -5,7 +5,6 @@ export const EN_TUYEN_1 = {
   'Đang ở bước này': 'Current step',
   'Chưa tới lượt': 'Not yet',
   'Tới lượt': 'Starts',
-  'Xem {n} bước đã xong': 'Show {n} done steps',
   'Cùng lúc · {n} bước': 'In parallel · {n} steps',
   'Không xem được nội dung': 'You cannot view this content',
   'Xem nội dung {ten}': 'Show content of {ten}',

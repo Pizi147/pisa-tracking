@@ -1,4 +1,4 @@
-import { MuiTenMo, MuiChev } from '../../ui/HangNhom.tsx';
+import { MuiTenMo } from '../../ui/HangNhom.tsx';
 import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
@@ -43,8 +43,6 @@ export function ChuoiCham({ chuoi }: { chuoi: readonly TrangThaiBuoc[] }) {
     .filter(([n]) => n).map(([n, c]) => `${n} ${c}`).join(', ');
   return <span className="cc" role="img" aria-label={nhan}>{chuoi.map((x, i) => <i key={i} className={{ xong: 'x', dang: 'd', cho: 'c', tam_dung: 't', bo: 'b' }[x]} />)}</span>;
 }
-/** Tuyến dài hơn chừng này bước → gập các bước đã xong (mockup v27: T0 b gập 6 bước; T2 · T3 · T4 mở sẵn 5 bước). */
-const GAP_KHI = 5;
 /** S11 (mockup v35 c1, L14): trường riêng theo loại bước (máy chủ `them`) — Điểm · Thiếu (Máy báo SOS) · Lịch họp (+ lần dời gần nhất; bước ghi kết quả họp chỉ giờ họp, như mockup). */
 const truongThem = ({ them: x, khoa }: BuocTuyen, ngay: (s: string) => string): [string, string | null][] => [
   [t('Điểm'), x?.diem ? [t('Overall {x}', { x: fmtBand(x.diem.overall) }), x.diem.kyVong != null ? t('kỳ vọng MT{mt} {x}', { mt: x.diem.mt, x: fmtBand(x.diem.kyVong) }) : null,
@@ -73,7 +71,7 @@ export function Dau({ tt }: { tt: TrangThaiBuoc }) {
  * KHỐI TUYẾN (TUYEN-1, N72 ②–④; mockup `thiet-ke/v27/tuyen-cong-viec.html` T0, ghi chú mục 1) — một kiểu mọi nơi: nhãn "Tuyến · {tên}" + "Xong a/b" (chủ SP 27/11: bỏ "· đang n"),
  * một dòng một bước (dấu · tên · chi tiết · người · ngày / hạn · ˅). Dữ liệu dựng ở máy chủ (`dungTuyen`) — web không suy người / bước.
  * Bấm dòng có nội dung → mở ngay dưới dòng (không đổi panel). Không quyền xem nội dung → không ˅ (title "Không xem được nội dung").
- * Bước chưa tới lượt (○) chỉ xám ở đây — không thành việc / số / chuông (N72 ③). > 5 bước: gập các bước đã xong (bước cha còn con mở luôn hiện).
+ * Bước chưa tới lượt (○) chỉ xám ở đây — không thành việc / số / chuông (N72 ③). Bước đã xong luôn hiện đủ, đúng thứ tự (N528).
  */
 type PropTuyen = { className?: string;
   /** Bước mở sẵn nội dung — chỉ hồ sơ HV; panel việc không mở sẵn bước nào (N296). */ moSan?: (b: BuocTuyen) => boolean;
@@ -81,7 +79,7 @@ type PropTuyen = { className?: string;
   thanRieng?: (b: BuocTuyen) => ReactNode | null;
   /**
    * RC06 (PR-28, mockup v41 — mọi tuyến): bước của CHÍNH việc đang mở (cả việc chính, việc đã xong) = "Việc này": chip chữ + vạch trái + nền + dấu vòng-trong-vòng
-   * + aria-current, không gập, tên không là link. Bước cha và bước con cùng khớp (Bàn giao) → chỉ bước cha.
+   * + aria-current, tên không là link. Bước cha và bước con cùng khớp (Bàn giao) → chỉ bước cha.
    */ dang?: (b: BuocTuyen) => boolean;
   /** Đợt 42a: Case đang mở (panel Case) — dòng của nó là "Việc này". */ caseDang?: number;
   /** Đợt 41b: panel đã vẽ dòng "Chờ Head duyệt bỏ" của lượt ở đầu (`DaiChoBoLuot`) — không lặp. */ anDaiBo?: boolean;
@@ -115,43 +113,34 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, ca
   const baoSo = useContext(BaoSoBuoc);
   useEffect(() => { if (tuyen.loai === 'phoi_hop') baoSo?.(`sos_cha:${tuyen.khoa}`, tuyen.xong, tuyen.tong); }, [baoSo, tuyen.loai, tuyen.khoa, tuyen.xong, tuyen.tong]);
   const [mo, setMo] = useState<ReadonlySet<string>>(() => new Set(moSan ? tuyen.buoc.filter((b) => b.coNoiDung && moSan(b)).map((b) => b.khoa) : []));
-  const [hetGap, setHetGap] = useState(false);
   const khop = new Set(dang ? tuyen.buoc.filter(dang).map((b) => b.khoa) : []);
   const nay = (b: BuocTuyen) => khop.has(b.khoa) && !(b.cha && khop.has(b.cha));
   /* v41 (câu 4): bước con của một bước trong dải cùng lúc (GVCN bàn giao → bàn giao chung + từng môn) chỉ bung khi việc đang mở thuộc nhánh đó; panel khác thấy bước cha "x/y việc con xong". */
   const moNhanh = new Set(tuyen.buoc.filter((b) => khop.has(b.khoa)).map((b) => b.cha ?? b.khoa));
   const ds = tuyen.buoc.filter((b) => !(b.cha && b.cungLuc) || moNhanh.has(b.cha)), chen = chon ? ds.find(chon.thay)?.khoa : undefined;
-  const chaConMo = new Set(ds.filter((b) => b.cha && b.trangThai !== 'xong' && b.trangThai !== 'bo').map((b) => b.cha!));
   /* PR-47 ①: việc cháu (việc con của một việc con) thụt thêm một bậc dưới bước việc con. */
   const laCon = new Set(ds.filter((b) => b.cha).map((b) => b.khoa));
   /* N283: việc con dưới một bước cùng lúc vẫn nằm trong dải đó (không tách thành "Cùng lúc" thứ hai) và thụt dưới đúng bước. */
   const buocDai = new Set(ds.filter((b) => b.cungLuc).map((b) => b.khoa));
   const trongDai = (b: BuocTuyen | undefined) => !!b && (b.cungLuc || (!!b.cha && buocDai.has(b.cha)));
-  const gap = !hetGap && !chon && ds.length > GAP_KHI ? ds.filter((b) => b.trangThai === 'xong' && !chaConMo.has(b.khoa) && !nay(b)) : [];
-  const an = new Set(gap.map((b) => b.khoa));
-  const hien = ds.filter((b) => !an.has(b.khoa));
   const doi = (k: string) => setMo((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   const dong: ReactNode[] = [];
   /* TUYEN-3 (mockup v27 T9): dòng "Lần trước…" đầu khối (tuyến Vi phạm) — cùng kiểu dòng nhãn nhóm. */
   if (tuyen.lanTruoc) dong.push(<li key="lan-truoc" className="nhom"><span>{dich(tuyen.lanTruoc)}</span></li>);
-  if (gap.length) dong.push(
-    <li key="xem" className="xem"><button type="button" aria-expanded={false} onClick={() => setHetGap(true)}>
-      <MuiChev noi nho mo={false} />{t('Xem {n} bước đã xong', { n: gap.length })}</button></li>,
-  );
   const cases = tuyen.cha?.cases ?? [], kyNangBo = tuyen.kyNangBo ?? [];
-  const laSos = tuyen.loai === 'phoi_hop' && ds.some((b) => b.khoa === 'len_sos'), dauPh = laSos ? hien.find((b) => b.khoa !== 'len_sos' && !b.khongDem && b.viec)?.khoa ?? hien.find((b) => b.them?.choBo)?.khoa : undefined;
+  const laSos = tuyen.loai === 'phoi_hop' && ds.some((b) => b.khoa === 'len_sos'), dauPh = laSos ? ds.find((b) => b.khoa !== 'len_sos' && !b.khongDem && b.viec)?.khoa ?? ds.find((b) => b.them?.choBo)?.khoa : undefined;
   const trongTieuDe = new Set(tuyen.tieuDe.split(' · '));
-  hien.forEach((b, i) => {
+  ds.forEach((b, i) => {
     if (chon?.thay(b)) { if (b.khoa === chen) dong.push(<Fragment key={b.khoa}>{chon.dong}</Fragment>); return; }
     /* Song song (`cungLuc`): dòng nhãn "Cùng lúc · n bước" trước dải bước cùng lúc, các bước đó thụt như bước con. */
     /* Đợt 41b (khung v75 màn 5): tuyến SOS chia hai nhóm Phối hợp · Kỹ năng cần PA, thay nhãn "Cùng lúc". */
     if (laSos && !chon && b.khoa === dauPh) dong.push(<li key="nhom-ph" className="nhom"><span>{t('Phối hợp')}</span></li>);
-    if (!laSos && b.cungLuc && !trongDai(hien[i - 1])) {
-      let n = 0, nCha = 0; while (trongDai(hien[i + n])) { if (!hien[i + n].cha) nCha++; n++; }   // bước con trong dải (Bàn giao · Chuyển lớp) không tính vào "n bước"
+    if (!laSos && b.cungLuc && !trongDai(ds[i - 1])) {
+      let n = 0, nCha = 0; while (trongDai(ds[i + n])) { if (!ds[i + n].cha) nCha++; n++; }   // bước con trong dải (Bàn giao · Chuyển lớp) không tính vào "n bước"
       /* TUYEN-3 (mockup v27 T9): các bước cùng lúc CHỜ bước người xem đang giữ → "Sau khi bạn duyệt · cùng lúc" (Head duyệt) / "Sau bước của bạn · cùng lúc". */
-      const truoc = hien[i - 1];
-      const sauToi = !!truoc?.laToi && truoc.trangThai === 'dang' && hien.slice(i, i + n).every((x) => x.trangThai === 'cho');
+      const truoc = ds[i - 1];
+      const sauToi = !!truoc?.laToi && truoc.trangThai === 'dang' && ds.slice(i, i + n).every((x) => x.trangThai === 'cho');
       dong.push(<li key={`nhom-${b.khoa}`} className="nhom"><span>{sauToi ? (truoc!.khoa === 'duyet' ? t('Sau khi bạn duyệt · cùng lúc') : t('Sau bước của bạn · cùng lúc')) : t('Cùng lúc · {n} bước', { n: nCha })}</span></li>);
     }
     const con = !!b.cha || b.cungLuc || (laSos && !!b.viec);
