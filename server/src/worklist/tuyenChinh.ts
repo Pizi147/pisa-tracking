@@ -20,7 +20,7 @@ import { THEO_DOI_CON, baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { viecMoCuaTuyen, type KhoaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
 import { LO_LENH_SQL } from './hieuLuc.ts';
-import { mucXemViec } from './mgmttasks.ts';
+import { xemDuocDongViec } from './mgmttasks.ts';
 
 /** Tuyến dựng sẵn (`yThuc/tuyen.ts`): việc con = bước của tuyến. Còn lại (L32 / L34 — `tuyenLe.ts`): việc con = việc giao tay con (`parent_task_id`). */
 export type LoaiTuyenDung = 'chuyen_lop' | 'doi_gv';
@@ -110,20 +110,20 @@ export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]):
 
 /**
  * Đợt 43c (N494 mục 8 ②): việc chính request này vừa giao (`ghiVuaSinh`), người bấm xem được. Gọi SAU giao dịch: HV nào lỗi thì giao dịch của HV đó cuộn lại, id không còn dòng nên tự rơi.
- * Lần lưu đã xong nên đọc lỗi thì ghi log và trả [], như `viecSinhCua`. Câu: một cho cả lô + cổng xem mỗi việc; không giao việc thì 0 câu.
+ * Lần lưu đã xong nên đọc lỗi thì ghi log và trả [], như `viecSinhCua`. Câu: một cho cả lô; người không quản lý được việc thì thêm cổng xem mỗi việc; không giao việc thì 0 câu.
  */
 export function viecChinhVuaSinh(p: Principal): ViecSinh[] {
   const ids = layVuaSinh();
   if (!ids.length) return [];
-  const doc = () => db().prepare(`SELECT t.id, t.title AS ten, t.due_date AS han, t.assignee_user_id AS u, COALESCE((SELECT full_name FROM users WHERE id = t.assignee_user_id), t.assignee_name) AS nguoi,
+  const doc = () => db().prepare(`SELECT t.*, COALESCE((SELECT full_name FROM users WHERE id = t.assignee_user_id), t.assignee_name) AS nguoi,
       (SELECT CASE WHEN COUNT(DISTINCT s.id) = 1 THEN json_object('id', MAX(s.id), 'ten', MAX(s.full_name), 'lop', (SELECT code FROM classes WHERE id = t.class_id)) END
-         FROM task_students e JOIN students s ON s.id = e.student_id WHERE e.task_id = t.id) AS em
-      FROM tasks t WHERE t.id IN (${DS_JSON}) ORDER BY t.id`).all(J(ids)) as { id: number; ten: string; han: string | null; u: number | null; nguoi: string | null; em: string | null }[];
+         FROM task_students e JOIN students s ON s.id = e.student_id WHERE e.task_id = t.id) AS hv
+      FROM tasks t WHERE t.id IN (${DS_JSON}) ORDER BY t.id`).all(J(ids)) as { id: number; title: string; due_date: string | null; assignee_user_id: number | null; nguoi: string | null; hv: string | null }[];
   try {
     return trongBoNho(() => {
-      docTruoc([doc, ...ids.map((id) => () => mucXemViec(p, id))]);   // hai lượt mạng dù bao nhiêu việc
-      return doc().filter((r) => mucXemViec(p, r.id) !== false)
-        .map((r) => ({ loai: 'mgmt', id: r.id, ten: r.ten, nguoi: r.nguoi, laToi: r.u === p.userId, han: r.han, em: r.em ? JSON.parse(r.em) : null }));
+      docTruoc([doc, ...ids.map((_, i) => () => { const r = doc()[i]; if (r) xemDuocDongViec(p, r); })]);   // số lượt mạng không theo số việc
+      return doc().filter((r) => xemDuocDongViec(p, r))
+        .map((r) => ({ loai: 'mgmt', id: r.id, ten: r.title, nguoi: r.nguoi, laToi: r.assignee_user_id === p.userId, han: r.due_date, em: r.hv ? JSON.parse(r.hv) : null }));
     });
   } catch (e) {
     console.error('[viec-sinh] đọc việc chính vừa giao', ids.join(), e);

@@ -22,6 +22,12 @@ Nhánh `claude/dot-43c-khung-viec-tiep-03302a`. Kế hoạch `42e-khung-viec-vua
 
 Mục 3: đổi thêm môn khi việc cũ của lớp còn mở thì việc mới nhập vào việc đó. Khung vẫn ghi theo số dòng hộp, để khớp điều người dùng vừa đọc.
 
+## Check đầy đủ
+- Lượt 1 (29/12, `2f1fb1204`) đỏ năm chỗ: hai chuỗi SQL đặt tên cột `em` (`kiem-chu-em`), bốn trần tốc độ (`PR-TOC`, `PR-CT2`, `PR-84`, `GB-16`) vì lần lưu đọc lại việc vừa giao.
+- Sửa: đổi tên cột; cổng xem dùng luôn dòng việc vừa đọc và hỏi quyền quản lý trước (`xemDuocDongViec`), luật quyền không đổi. Đọc việc vừa giao từ 3 câu (1 việc), 8 câu (4 việc) còn 1 câu ở cả hai. Ba trần câu không phải nới, trần lưu phân công về lại 76 như main.
+- Nới một trần: "Tạm dừng" kèm Tạo việc 36 → 37 lượt mạng, là lượt đọc sau khi lưu xong.
+- Kết quả lượt sau: xem mô tả PR 3663.
+
 ## Đã kiểm
 - Sau khi gộp main có Đợt 59: `dot43c` (16 phép), `dot42e`, `prKv`, `prDot14`, `prDot21a`, `prDot22b`, `prDot59`, `prGocPhanCong` đều đạt, `tsc` hai phía sạch. Các dòng dưới là lượt trước khi gộp.
 - `dot43c.tests.ts` 15 phép. Phép `12b` đến `12e` viết cùng lúc hoặc sau mã nên chưa thấy đỏ trước; `14b` có đỏ nhưng do dựng dữ liệu.

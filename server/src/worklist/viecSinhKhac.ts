@@ -15,9 +15,9 @@ import { kiemXemTuyen } from '../yThuc/tuyen.ts';
 const anToan = (viec: string, doc: () => ViecSinh[]): ViecSinh[] => {
   try { return doc(); } catch (e) { console.error('[viec-sinh]', viec, e); return []; }
 };
-const EM = `json_object('id', s.id, 'ten', s.full_name, 'lop', (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1)) AS em`;
-type Dong = { id: number; ten: string; u: number | null; nguoi: string | null; em: string };
-const raViec = (p: Principal, loai: string, ds: Dong[]): ViecSinh[] => ds.map((r) => ({ loai, id: r.id, ten: r.ten, nguoi: r.nguoi, laToi: r.u === p.userId, han: null, em: JSON.parse(r.em) }));
+const EM = `json_object('id', s.id, 'ten', s.full_name, 'lop', (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1)) AS hv`;
+type Dong = { id: number; ten: string; u: number | null; nguoi: string | null; hv: string };
+const raViec = (p: Principal, loai: string, ds: Dong[]): ViecSinh[] => ds.map((r) => ({ loai, id: r.id, ten: r.ten, nguoi: r.nguoi, laToi: r.u === p.userId, han: null, em: JSON.parse(r.hv) }));
 
 /** Case vừa tạo khi lưu Kỳ vọng: số câu không theo số Case. HV đã sang lớp FT chi nhánh khác thì người lưu không mở được Case nên không kể. */
 export const caseVuaTao = (p: Principal, ids: readonly number[]): ViecSinh[] => (!ids.length ? [] : anToan('case', () => raViec(p, 'case', db().prepare(

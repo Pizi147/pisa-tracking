@@ -2524,8 +2524,8 @@ export const TRAN_TUYEN = { mot: { cau: 8 }, phoiHop: { cau: 20 }, phoiHopCase: 
 /** S3 L32 / L34 (`tuyenLe.ts`): `tao` = số câu THÊM khi tích "Tạo việc" (thêm 1 HV, so với bỏ tích) · `nhap1` = thêm 1 HV bỏ tích. Đo ở prTuyenLe TLE-6. */
 /** Đợt 42e: đọc việc vừa sinh sau một lần lưu (`viecSinhCua`), không theo số HV. */
 export const TRAN_VIEC_SINH = 19;   // đo 15 (1 HV và 8 HV)
-/** Đợt 43c: đọc việc chính vừa giao sau một lần lưu (`viecChinhVuaSinh`): một câu cả lô + cổng xem từng việc; lần lưu không giao việc thì 0 câu. */
-export const TRAN_VIEC_CHINH_SINH = { mot: 7, bon: 12 };   // đo 3 · 8
+/** Đợt 43c: đọc việc chính vừa giao sau một lần lưu (`viecChinhVuaSinh`): một câu cả lô (Head: cổng xem không thêm câu); lần lưu không giao việc thì 0 câu. */
+export const TRAN_VIEC_CHINH_SINH = { mot: 2, bon: 2 };   // đo 1 · 1
 export const TRAN_TUYEN_LE = { tao: 28, nhap1: 66 };   // đo 08/12: tích +18 câu (74 so với 56) · bỏ tích 56 — trần đo + 10
 export const TRAN_PHOI_HOP_MEETING = { cau: 35, dong: 119 };
 /** N282 (PR-78): GET /y-thuc/xu-ly/:id/meeting — panel Meeting vi phạm (hai phần) + tuyến Vi phạm của lần (prN282 N282-8). */
@@ -2783,7 +2783,7 @@ export const TRAN_VUA_XONG = 30;   // đo hàm 10–13 câu mỗi vai (đường
  * Lưu phân công một lớp (đo 50–60) và chuyển lớp một HV (đo 89–129) không có mục tiêu cứng: trần = số đo cao nhất + khoảng 15 %.
  */
 /* Đợt 41b: +1 lượt khi điểm sinh SOS, hỏi GVCN đã chọn chưa sau khi vừa ghi bước phối hợp (oDiem 25 → 26). */
-export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: /* 43b: Case, PA đổi chủ ngay trong lần lưu (trước: lúc GV mới bấm nhận), hai câu đổi chủ phải có kết quả mới tính hạn tiếp; đo 73 đến 75 (trước ≤ 72) · 43c: đọc lại việc chính vừa giao cho khung việc, gộp một đến hai lượt, đo 77 */ 78, chuyenLop: 150,
+export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: /* 43b: Case, PA đổi chủ ngay trong lần lưu (trước: lúc GV mới bấm nhận), hai câu đổi chủ phải có kết quả mới tính hạn tiếp; đo 73 đến 75 (trước ≤ 72) */ 76, chuyenLop: 150,
   /* Đợt 28a Việc 2 (N437), đo ở prDot28a. */
   baoCaoPh: 5,
   /* Lưu lịch Test: mỗi kỹ năng ghi xong phải đọc lại hai lần (thứ tự MT, cờ còn ô chờ) nên không xuống dưới số này nếu không đổi thứ tự ghi. */
@@ -2799,7 +2799,7 @@ export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: /* 43b: Case, PA đổi ch�
   /* Kết quả PA: Thay còn thêm PA mới (`recordIntervention`, trả lời cả Case một lần nữa); lần cuối còn ghi Mini Test và khép Case. */
   ketQuaPa: { 'giữ nguyên': 21, 'Tutor': 17, 'Thay': 29, 'Kết thúc': 16, 'lần cuối': 23 },
   /* Việc 2g: trần = số đo cao nhất. Trạng thái HV gồm đóng / trả Case, chốt hạn Ý thức, việc Tạo kèm; chuyển lớp gộp từ Đợt 21. Vi phạm nhiều HV: `viPhamNhieu`. */
-  conLai: { trangThai: { 'Tạm dừng': 36, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 20 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } },
+  conLai: { trangThai: { 'Tạm dừng': /* 43c: 36 → 37, kèm Tạo việc thì đọc lại việc chính vừa giao sau khi lưu xong, một lượt */ 37, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 20 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } },
   /* Đợt 28d Việc 1, đo ở prDot28d: không tăng theo số HV; `vào lần xử lý` tăng theo số HV có lần còn dở. */
   viPhamNhieu: { 'ghi': 22, 'gửi lại': 11, 'bị từ chối': 7, 'vào lần xử lý': 29 },   // Đợt 42e: đọc việc vừa sinh sau khi lưu (`viecSinhCua`, gửi trước cả lô), +4 đến +6 lượt: 16 / 7 / 25 → 22 / 11 / 29
   /* Đợt 28d Việc 2: đổi lựa chọn = đảo lần cũ + cả `updateResult` trong một giao dịch, nên cao hơn `ketQuaPa`; 10 lượt cuối là đọc lại cả Case để trả lời. */

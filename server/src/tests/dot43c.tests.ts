@@ -99,7 +99,7 @@ export async function runDot43cTests(t: { check: any; checkAsync: any; assert: a
     const co = await them(true), khong = await them(false);
     assert(co.viecSinh.length === 1 && co.viecSinh[0].id === chinh('hv_moi').id && khong.viecSinh.length === 0, JSON.stringify([co.viecSinh, khong.viecSinh]));
   });
-  await checkAsync('43c-8i · 1 và 4 việc chính: +1 câu đọc cho cả lô (cộng cổng xem mỗi việc), không việc thì 0 câu', async () => {
+  await checkAsync('43c-8i · 1 và 4 việc chính: cùng một câu đọc cho cả lô, không việc thì 0 câu', async () => {
     const ids = all("SELECT id FROM tasks WHERE tuyen_loai IS NOT NULL ORDER BY id DESC LIMIT 4").map((r) => r.id);
     const dem1 = (ds: number[]) => chayTrongRequest('POST', () => { datNguoiLam(QL.userId); ghiVuaSinh(ds); const c0 = soCauSql(); const r = tc.viecChinhVuaSinh(QL); assert(r.length === ds.length, `${r.length}/${ds.length}`); return soCauSql() - c0; });
     const [k, m, n] = [dem1([]), dem1(ids.slice(0, 1)), dem1(ids)];
