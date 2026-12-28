@@ -11,7 +11,7 @@ import { lichMtCua } from '../classes/schedule.ts';
 import { gioNay, demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { COT_PRINCIPAL, activeAt, classScopeSql, bangLop, lopDayDu, lopCnHet30, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiPhu, coVaiCx, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
+import { COT_PRINCIPAL, activeAt, classScopeSql, bangLop, lopDayDu, lopCnHet30, giuOCu, boVaiBpxl, boVaiCx, can, coQuyenBuocTiepCtx, coVaiPhu, coVaiCx, laHeadCua, editableSkills, isCoreTeacherOf, qlDiem, loadPrincipal, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, principalTuDong, scopeFor, teachesClass, type Principal } from '../permissions.ts';
 import { apDungGhiDe, ghiDeHieuLuc, nguCanh, nguoiXemGoc, nhomCua } from './ghiDe.ts';
 import { gioHanLo } from './hanGio.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
@@ -2542,9 +2542,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       if (!it.mine && it.ownerId === p.userId) it.ownerId = null;
     }
     /* Rà soát 03/12 Q3 (PTA, "thông tin vừa đủ, đúng vai"): CX không làm Chấm bài / Case & PA / Mini Test — ẩn các việc đó (`laViecHocThuat`; SOS, tình hình vẫn hiện) ở "Tất cả" của CX (trừ việc của
-       chính tài khoản ở vai khác). CX vẫn xem qua hồ sơ HV / lớp theo quyền; quyền máy chủ không đổi. */
+       chính tài khoản ở vai khác). CX vẫn xem qua hồ sơ HV / lớp theo quyền; quyền máy chủ không đổi. N522 ⑪: kiêm Head thì việc trong chi nhánh mình làm Head vẫn hiện. */
     if (!f.timLink) for (let i = items.length - 1; i >= 0; i -= 1) {
-      if (!items[i].mine && laViecHocThuat(items[i])) items.splice(i, 1);
+      if (!items[i].mine && laViecHocThuat(items[i]) && !laHeadCua(nguoiXem, cnLop(items[i].classId) ?? items[i].cn ?? null)) items.splice(i, 1);
     }
   }
   if (f.chiKhung) { const giu = items.filter((it) => laKhungGiao(it, p.userId)); items.splice(0, items.length, ...giu); }

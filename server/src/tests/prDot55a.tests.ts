@@ -5,12 +5,14 @@
 import { readFileSync } from 'node:fs';
 
 export async function runPrDot55aTests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string; classId: (c: string) => number }) {
-  const { check, assert } = t;
+  const { check, assert, conn, P } = t;
   console.log('\nĐợt 55a · N522: Tái diễn SOS, kiêm Head và CX, chấm bù Final');
   const d: any = await import('../../../shared/domain/index.ts');
   const i18n: any = await import('../../../shared/i18n/index.ts');
   const doc = (x: string) => readFileSync(x, 'utf8');
-  const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+  /** Hai danh sách dài thì chỉ in phần lệch. */
+  const lech = (a: unknown, b: unknown) => (Array.isArray(a) && Array.isArray(b) ? `thừa ${JSON.stringify(a.filter((x) => !b.includes(x)).slice(0, 4))} · thiếu ${JSON.stringify(b.filter((x) => !a.includes(x)).slice(0, 4))} · ` : '');
+  const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${lech(a, b)}${JSON.stringify(a).slice(0, 300)} ≠ ${JSON.stringify(b).slice(0, 300)}`);
 
   // ------------------------------------------------------------------ Việc 1: Tái diễn SOS
   const mt = (id: number, sosLevel: number | null, them = {}) => ({ id, kind: 'mock', status: 'done', sosLevel, truot: ['listening', 'reading'], ...them });
@@ -35,4 +37,49 @@ export async function runPrDot55aTests(t: { check: any; assert: any; conn: any; 
     assert(/result\.provisional \? \{ tam: true/.test(doc('server/src/classes/classes.ts')), 'roster chưa gửi `tam`');
     assert(/\.sos-vach\.tai-dien/.test(doc('web/src/index.css')), 'vạch đợt cũ chưa có màu');
   });
+
+  // ------------------------------------------------------------------ Việc 3: người kiêm Head và CX
+  const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { myWork }: any = await import('../worklist/mywork.ts');
+  const { viecTheoEmCuaLop }: any = await import('../classes/viecTheoEm.ts');
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const doc1 = <T = any>(fn: () => T): T => { xoaNho(); const x = fn(); xoaNho(); return x; };
+  let seq = 0;
+  const nguoi = (...roles: [string, string[]][]): any => {
+    seq += 1;
+    const id = accounts.createAccount(P.admin, { email: `dot55a.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot55a', fullName: `Thu D55a ${seq}`, roles: roles.map(([role, branches]) => ({ role, branches })) }).userId as number;
+    return doc1(() => loadPrincipal(id));
+  };
+  const tatCa = (p: any): any[] => doc1(() => myWork(p, { nguoi: 'tat-ca', tachCuaToi: true }).items);
+  const gon = (ds: any[]) => ds.map((i) => [i.key, i.ownerId, !!i.mine, !!i.lamThay, i.due, i.urgency].join('|')).sort();
+  const MB = all("SELECT id FROM branches WHERE code = 'MB'")[0].id as number;
+
+  check('Đ55a-3a · kiêm Head MB và CX toàn hệ thống: Tất cả hiện đúng các việc học thuật Head MB thường thấy, chi nhánh khác vẫn không', thu(() => {
+    const kiem = nguoi(['manager', ['MB']], ['cx', []]), head = nguoi(['manager', ['MB']]);
+    const a = tatCa(kiem), b = tatCa(head), ht = (ds: any[]) => ds.filter((i) => d.laViecHocThuat(i));
+    assert(ht(b).some((i) => i.group === 'score') && ht(b).some((i) => i.group !== 'score'), 'dựng: Head MB phải có bài chấm và Case');
+    bang(gon(ht(a)), gon(ht(b)), 'việc học thuật');
+    assert(a.some((i) => i.cn !== null && i.cn !== MB), 'dựng: CX toàn hệ thống phải thấy việc chi nhánh khác');
+    const coHead = new Set(b.map((i) => i.key)), sot = [...coHead].filter((k) => !a.some((i) => i.key === k));
+    assert(!sot.length, `Head thường thấy mà người kiêm không thấy: ${sot.slice(0, 4).join(', ')}`);
+  }));
+  check('Đ55a-3b · CX không kiêm Head (CX thuần, GĐCN kiêm CX, GV kiêm CX): Tất cả vẫn không có việc học thuật của người khác', thu(() => {
+    for (const vai of [[['cx', []]], [['cx', ['MB']], ['branch_director', ['MB']]], [['cx', []], ['teacher', ['MB']]]] as [string, string[]][][])
+      bang(tatCa(nguoi(...vai)).filter((i) => !i.mine && d.laViecHocThuat(i)).map((i) => i.key), [], vai.map((v) => v[0]).join('+'));
+  }));
+  check('Đ55a-3c · Hồ sơ Lớp của người kiêm: số quá hạn, cột Công việc, việc theo HV như Head thường', thu(() => {
+    const kiem = nguoi(['manager', ['MB']], ['cx', []]), head = nguoi(['manager', ['MB']]);
+    let coSo = 0;
+    for (const { id } of all("SELECT id FROM classes WHERE branch_id = ? AND status = 'active' ORDER BY id", MB)) {
+      const a = doc1(() => viecTheoEmCuaLop(kiem, id)), b = doc1(() => viecTheoEmCuaLop(head, id));
+      if (b.soQuaHanLop) coSo += 1;
+      bang(a.soQuaHanLop, b.soQuaHanLop, `lớp ${id} số quá hạn`);
+      bang(gon(a.cot ?? []), gon(b.cot ?? []), `lớp ${id} cột việc`);
+      bang(Object.keys(a.theoEm), Object.keys(b.theoEm), `lớp ${id} theo HV`);
+    }
+    assert(coSo > 0, 'dựng: phải có lớp có việc quá hạn');
+  }));
 }
