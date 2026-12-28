@@ -139,7 +139,10 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
   if (dot) for (const [id, x] of diemGocNhieu(c, dot.d, dot.bo.filter((b) => b.coDiem && (!gvCu || gvCu.has(b.khoa))).map((b) => b.khoa), ids)) em(id).diem = x;
   const ds = [...theoEm.values()].sort((a, b) => a.id - b.id);
   if (!gvCu) return { khoang, yThuc, em: ds };
-  /* GV đã rời lớp: chỉ kỹ năng mình nhập của đợt; Chung chỉ khi nhập phần Chung. */
-  return { khoang, yThuc, em: ds.map((e) => ({ ...e, kyNang: Object.fromEntries(Object.entries(e.kyNang).filter(([k]) => gvCu.has(k))), chung: gvCu.has('chung') ? e.chung : [] }))
-    .filter((e) => e.bac || e.chung.length || e.diem || Object.keys(e.kyNang).length) };
+  /* GV đã rời lớp: chỉ kỹ năng mình nhập của đợt; Chung chỉ khi nhập phần Chung. Đợt 56: từng phần chỉ HV mình giữ phần đó. */
+  const chiPhan = new Map([...gvCu].map((k) => [k, typeof q.dot === 'string' ? quyen.chiHv(q.dot, k) : null]));
+  const duoc = (id: number, k: string) => gvCu.has(k) && chiPhan.get(k)?.has(id) !== false;
+  const loc = <T,>(id: number, x: Record<string, T>) => Object.fromEntries(Object.entries(x).filter(([k]) => duoc(id, k)));
+  return { khoang, yThuc, em: ds.map((e) => ({ ...e, kyNang: loc(e.id, e.kyNang), chung: duoc(e.id, 'chung') ? e.chung : [], bac: duoc(e.id, 'chung') ? e.bac : undefined, diem: e.diem && loc(e.id, e.diem) }))
+    .filter((e) => e.bac || e.chung.length || Object.keys(e.diem ?? {}).length || Object.keys(e.kyNang).length) };
 }

@@ -90,7 +90,7 @@ export const EN_HD3_GV = {
   'Lớp có lượt MT của tuần đã qua từ 2 tuần còn ô trống, cho GVCN.': 'The class has a Mock from 2+ weeks ago with empty cells, for the core teacher.',
   'MT thi trong 4 tuần gần đây vẫn sinh Case nếu HV dưới kỳ vọng.': 'Mocks from the last 4 weeks still create a Case if below expectation.',
   'Dấu tròn ghi <b>Hoàn thành</b>, hoặc đã bỏ việc.': 'The circle shows <b>Done</b>, or the task is dropped.',
-  'Mọi HV đủ phần của bạn.': 'Every student has your part.',
+  'Mọi HV đủ phần của bạn, trừ HV mới lên FT một tuần.': 'Every student has your part, except a student only one week into FT.',
   'Mở dòng làm như thường; lưu xong mọi nơi hết báo quá hạn.': 'Open the row and work as usual; once saved, overdue clears everywhere.',
   'Người chấm chéo ghi nhận xét bài Speaking của HV có Case: GV dạy Speaking của lớp xác nhận.': 'A cross-marker commented on the Speaking of a student with a Case: the class Speaking teacher confirms.',
   'Người hỏi nhận chuông.': 'The person who asked gets a bell.',
@@ -146,7 +146,7 @@ export const EN_HD3_GV = {
   'Đọc lý do cạnh nút; không phải việc của bạn thì nhờ đúng người.': 'Read the reason by the button; if it is not your task, ask the right person.',
   'Đổi GV: nhận lớp mới / rời lớp': 'Teacher change: new class / leaving a class',
   'Đổi bằng <b>Sửa kết quả</b> ở thẻ PA.': 'Change with <b>Edit result</b> on the PA card.',
-  'Đợt báo cáo phụ huynh mở: GV viết phần môn mình, GVCN viết phần Chung; HV đổi lớp thì GV dạy nhiều tuần hơn viết.': 'A parent report round opens: teachers write their subject, the core teacher writes the General part; for a student who changed class, the teacher with more weeks writes it.',
+  'Đợt báo cáo mở: GV viết phần môn mình, GVCN viết phần Chung; HV đổi lớp thì GV dạy nhiều tuần hơn viết.': 'A parent report round opens: teachers write their subject, the core teacher writes the General part; for a student who changed class, the teacher with more weeks writes it.',
 
   'Bấm dòng <b>Speaking chung</b>, tìm HV.': 'Click the <b>Shared Speaking</b> row, find the student.',
   'Bấm <b>Xác nhận Case</b>.': 'Click <b>Confirm Case</b>.',

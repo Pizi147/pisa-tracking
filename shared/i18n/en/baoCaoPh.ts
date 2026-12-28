@@ -32,6 +32,7 @@ export const EN_BAO_CAO_PH = {
   /* BC-DOT-QL (chủ SP 06/11): QL / Admin bỏ đợt hoặc thêm đợt bất chợt. */
   'Đợt {tuan}': 'Round {tuan}',
   'Không báo cáo': 'No report',
+  'FT 1 tuần': '1 week in FT',
   'Không báo cáo đợt này': 'No report this round',
   '+ Đợt báo cáo': '+ Report round',
   'Xoá đợt': 'Delete round',
