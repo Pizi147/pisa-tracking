@@ -5346,6 +5346,7 @@ fieldset:disabled .hang-thang .ten > [role='img'] { display: none; }
 .kqt-dau .btn:not(.btn-sm) { height: 36px; font-size: 14px; font-weight: 600; }
 .kqt-phai { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-left: auto; }
 .kqt-ap { display: grid; grid-template-columns: 150px 140px 142px; gap: 10px; align-items: center; }
+.kqt-ap .da > small { display: none; }
 .kqt-dau2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; flex-basis: 100%; font-size: 13px; }
 @container (min-width: 1200px) {
   .kqt-b { --o: 18px 184px 60px 84px minmax(0, 1fr) 164px 136px 142px 92px; column-gap: 20px; }
