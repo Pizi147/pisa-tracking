@@ -27,13 +27,18 @@ Nhánh `phong/dot-43b-2-ban-giao`. Kế hoạch: `43b-chuyen-lop.md`, Việc 7 �
 5. Bảng GVBM vẫn gõ thẳng mọi HV, không gập: gập thì thêm một lần bấm mỗi HV. Đề xuất giữ.
 6. Dòng phụ đầu panel đổi GV ("0/32 HV đủ góp ý") lệch trái 4 px so với tiêu đề. Có từ trước, nằm ở khung panel chung (`ngCanh` của `KhungPanel`), chưa đụng vì đổi mọi panel.
 
+## PTA rà #3640: ba lỗi đã sửa
+1. Ô Lớp mới chung: ✕ bỏ lớp của các HV đã tích, chọn lại được lớp khác; đổi Bước tiếp trùng bước đang có thì lớp còn nguyên (`suaApChung`). Phép `43b-9`; bấm trên app mẫu: chọn lớp, ✕, chọn lớp khác, đổi Bước tiếp đều đúng.
+2. Lớp chung ở chi nhánh khác hiện mã lớp, không hiện "—" (`maCu`). Mới soi mã, chưa bấm.
+3. Xem trước "Case đổi GV" nói đúng người giữ sau khi chuyển (`43b-7f`, năm ca so với chuyển thật). **Gốc khác lời rà:** ở đường chuyển giữa khoá, máy truyền sẵn người nhận gợi ý nên Case W1 của B sang A thật, dù B còn dạy ô Writing chung; đường cuối khoá thì Case ở nguyên B. Sửa ở `nguoiNhanGoiY` theo luật có sẵn (K8: chủ còn dạy môn đó ở lớp mới thì giữ nguyên), nên xem trước, chuyển giữa khoá và phiếu bàn giao cùng một người. Phần này đụng thêm `lenhChuyen.ts`, `banGiao.ts` (thêm một cột vào câu đọc, không thêm câu), nằm riêng ở commit `e0dee15ff`.
+
 ## Phép mới
-`42b2-2e` · `43b-7a` · `43b-7b` · `43b-7c` · `43b-7d` · `43b-7e` · `43b-8` · `43b-8b` · `43b-9`. Sửa theo luật mới: `prCl`, `prDot53c` ("43b thay N140"), `prCuoiKhoa` `CK-11`.
+`42b2-2e` · `43b-7a` · `43b-7b` · `43b-7c` · `43b-7d` · `43b-7e` · `43b-7f` · `43b-8` · `43b-8b` · `43b-9`. Sửa theo luật mới: `prCl`, `prDot53c` ("43b thay N140"), `prCuoiKhoa` `CK-11`.
 
 ## Kiểm
 - Chỉ chạy phép liên quan và `tsc` web: đạt. `npm run check` đầy đủ CHƯA chạy, chờ lượt PTA.
 - Đã bấm trên app thử (dữ liệu mẫu, vai Head, GVCN, GV): áp chung chỉ ghi vào HV đã tích, khác Bước tiếp thì khoá; panel đổi GV gõ dở rồi mở HV khác thì chữ được lưu, máy chủ lỗi thì chữ còn nguyên khi mở lại. Không cảnh nào cuộn ngang ở 1440, 1280.
-- `sosV3` chạy riêng có 3 phép đỏ, đỏ y hệt trên bản trước Việc 7 (`d32fed75c`). Cần xem lại trong check đầy đủ.
+- `sosV3` chạy lẻ phải dùng `PISA_NHOM=1/99`: 469 đạt. Ba phép đỏ ghi trước đây là đỏ giả vì chạy sai nhóm.
 
 ## Để bấm thử cuối
 - Head chuyển một HV có Case: khối "Case đổi GV" đúng kỹ năng, người cũ, người mới; chuyển xong mở Case thấy "Nhận từ …".
