@@ -49,16 +49,16 @@ type MoTai = ContextType<typeof MoViecBuoc>;
 
 /**
  * Nơi vừa lưu gọi, SAU khi đóng form của mình: có việc thì mở khung việc đầu tiên và trả `true` (nơi gọi bỏ thông báo cũ); danh sách rỗng → `false`.
- * `tai`: đang đứng trong một khung việc → mở tại chỗ, có "‹ Quay lại"; khung đó không có nơi mở tại chỗ thì `dong` đóng nó rồi mở ở chỗ chung.
+ * `tai`: đang đứng trong một khung việc → mở tại chỗ, có "‹ Quay lại"; khung đó không có nơi mở tại chỗ thì `dong` đóng nó rồi mở ở chỗ chung (`true` = nơi gọi đã tự đóng, chỉ chờ vẽ lại).
  */
 export function useViecVuaSinh() {
   const moTai = useContext(MoViecBuoc), toast = useToast();
-  return useCallback((ds: ViecSinh[] | undefined, o: Omit<MucVuaSinh, 'ds' | 'w' | 'chu' | 'tu'> & { /** Câu báo cũ, dùng khi không mở được khung. */ chu: string; tai?: boolean; dong?: () => void }): boolean => {
+  return useCallback((ds: ViecSinh[] | undefined, o: Omit<MucVuaSinh, 'ds' | 'w' | 'chu' | 'tu'> & { /** Câu báo cũ, dùng khi không mở được khung. */ chu: string; tai?: boolean; dong?: true | (() => void) }): boolean => {
     if (!ds?.length) return false;
     const { chu, tai, dong, ...m } = o, tra = m.hoan && kemViecChinh(m.hoan);
     const hoan = tra && (() => tra().catch((e: any) => { toast.push('error', e?.message ?? t('Không hoàn tác được')); return false; }));
     const baoCu = () => (hoan ? toast.hoanTac(chu, () => void hoan()) : toast.push('ok', chu));
-    const mo = () => moViecSinh({ ...m, hoan, ds }, ds[0], tai ? moTai : null, baoCu, baoCu, dong);
+    const mo = () => moViecSinh({ ...m, hoan, ds }, ds[0], tai ? moTai : null, baoCu, baoCu, dong === true ? undefined : dong);
     if (!dong) return mo();
     setTimeout(() => { if (!mo()) baoCu(); }, 100);   // khung đang đứng vừa dọn ô xong: chờ vẽ lại, kẻo hỏi bỏ chữ đã lưu
     return true;

@@ -317,7 +317,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
       } catch (e: any) { toast.push('error', loiMayChu(e)); return false; }
     };
     xongChuyen(); onDone?.(); onClose();
-    if (!moVuaSinh(ds, { chu, so, hoan: traLai })) toast.hoanTac(chu, () => void traLai(), { key: `chuyen-lop-${studentId}` });
+    if (!moVuaSinh(ds, { chu, so, hoan: traLai, tai: true, dong: true })) toast.hoanTac(chu, () => void traLai(), { key: `chuyen-lop-${studentId}` });
   };
   /* OV-13l: ngày máy chủ (cùng ngày `tuanHopLe` kiểm). Chuyển ngay chỉ ở chế độ Quản lý ra lệnh. */
   const homNayMay = nen?.today ?? homNay ?? null;

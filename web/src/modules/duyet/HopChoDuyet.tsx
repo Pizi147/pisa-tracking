@@ -22,9 +22,10 @@ import { TheYeuCau, dongPhuYc } from './TheYeuCau.tsx';
 import { DsDuyet, catHien, theoNhom, type LenhDong } from './DsDuyet.tsx';
 import { useManHinh } from '../../ui/TheDong.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import {
   LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, tuChoiChungDuoc, laDaXuLy, tenTheYc, theDangXem, theKeTiep, locTimYeuCau, loiLyDoTuChoi, nhanThe, ngayNgan,
-  type KhoaChip, type LoaiYeuCau, type TheYeuCauDto,
+  type KhoaChip, type LoaiYeuCau, type TheYeuCauDto, type ViecSinh,
 } from '@shared/domain/index.ts';
 
 type Hop = { the: TheYeuCauDto[]; theDaXuLy?: TheYeuCauDto | null; dem: Record<KhoaChip, number>; demBiet: number; homNay: string; lopDangLoc?: { id: number; code: string } | null; khacChiNhanh?: number };
@@ -67,7 +68,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
   /** 42c: số của đúng danh sách đang lọc, cho đầu trang; `null` = chưa tải xong. */
   onDem?: (d: { n: number; quaHan: number; daXuLy: boolean } | null) => void;
 }) {
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const [params, setParams] = useSearchParams();
   const thamXem = gon ? null : params.get('xem');
   /* N206 Q1: bỏ thẻ Báo Head — link cũ `?xem=de-biet` về Chờ duyệt. */
@@ -231,7 +232,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
   };
   /* Huỷ quyết định vừa bấm (loại máy chủ cho huỷ — cùng đường "Huỷ quyết định" của Đã xử lý). */
   const huyQd = async (id: number) => {
-    if (dangGui.has(id)) return;
+    if (dangGui.has(id)) return false;
     setDangGui((s) => new Set(s).add(id));
     try {
       await api.post(`/yeu-cau/${id}/huy-quyet-dinh`);
@@ -239,8 +240,10 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
       doiCho(id, true);
       toastDaHuyQd(toast, id, xong);   // thay toast "Hoàn tác (n)" của cùng yêu cầu
       xong();
+      return true;
     } catch (e: any) {
       toast.push('error', e instanceof ApiError ? e.message : t('Mất kết nối, chưa huỷ được. Kiểm tra mạng rồi bấm lại.'));
+      return false;
     } finally { setDangGui((s) => { const x = new Set(s); x.delete(id); return x; }); }
   };
   /* Nút "Duyệt" trơn của dòng: quyết ngay tại dòng; toast "✓ Đã duyệt · … · Hoàn tác" (loại cho huỷ — cờ `coTheHuy` của máy chủ). */
@@ -248,9 +251,10 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
     if (dangGui.has(y.id)) return;   // chặn theo TỪNG dòng: bấm Duyệt hai dòng liền nhau thì cả hai được gửi
     setDangGui((s) => new Set(s).add(y.id));
     try {
-      const kq = await api.post<{ coTheHuy?: boolean }>(`/yeu-cau/${y.id}/duyet`, {});
+      const kq = await api.post<{ coTheHuy?: boolean; viecSinh?: ViecSinh[] }>(`/yeu-cau/${y.id}/duyet`, {});
       lamMoi();
       const chu = t('Đã duyệt: {tieuDe}', { tieuDe: y.tieuDe });
+      if (moVuaSinh(kq?.viecSinh, { chu, hoan: kq?.coTheHuy ? () => huyQd(y.id) : undefined })) return;
       if (kq?.coTheHuy) toast.hoanTac(chu, () => { void huyQd(y.id); }, { key: `yc-${y.id}` }); else toast.push('ok', chu);
     } catch (e: any) {
       /* Chủ SP 07/11 (mục 7): thẻ đã xử lý / chết — báo trung tính, danh sách làm mới (`xong`). */
