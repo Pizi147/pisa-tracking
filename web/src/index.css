@@ -384,7 +384,7 @@
   body:has(.ck-chan) .vung-toast { bottom: 10rem; }   /* Đợt 25b b8: trên thanh chân Cuối khoá (tới ba dòng chữ), không che nút Chốt */
   body:has([data-toan]) .vung-toast { bottom: 5.25rem; }   /* Đợt 12: panel rộng hết màn (Thêm HV) — góc trái dưới là nút chân panel, toast đứng trên chân */
   /* v35 b1 (mockup v30 `.man .toast`): Công việc — thông báo ở góc trái dưới, trên cột danh sách, không che chân panel bám mép phải. */
-  @media (min-width: 1024px) { body:has(.cv-trang) .vung-toast { bottom: 1.25rem; right: auto; left: 1.5rem; } }
+  @media (min-width: 1024px) { body:has(:is(.cv-trang, .bbc-form > footer)) .vung-toast { bottom: 1.25rem; right: auto; left: 1.5rem; } }
 
   .btn {
     display: inline-flex; align-items: center; gap: 0.4rem;
@@ -5360,6 +5360,7 @@ fieldset:disabled .hang-thang .ten > [role='img'] { display: none; }
 .bbc-ruot > details.ls > summary .ls-chev { margin-left: 0; }
 /* Trang chừa 88 px dưới đáy cho nút nổi; chân form dính sát mép màn hình nên trừ lại. Trong khung thì chân là của khung. */
 .bbc-form > footer { position: sticky; bottom: -88px; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 20px; border-top: 1px solid var(--line); background: var(--surface); }
+@media (min-width: 768px) { body:has(.nv-nut) .bbc-form > footer { padding-right: 64px; } }   /* Đợt 61 (ý 58): chừa chỗ nút tròn Nhắc việc, không che nút Lưu */
 .bbc-form > footer .btn, .bbc-kbc .btn { height: 36px; font-size: 14px; font-weight: 600; }
 .bbc-kbc { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; min-height: 120px; padding: 0 20px; font-size: 16px; }
 :is(.bbc-ds, .bbc-form, .bbc-dau) :is(button, a, input, textarea, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
