@@ -1,6 +1,6 @@
 # Đợt 61 · Lỗi tìm thấy khi bấm thử theo vai (29/12)
 
-Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh-sach.md`. Lỗi gom vào MỘT nhánh `claude/dot-61-loi-bam-thu`, một PR, một lượt check. Mỗi mảng bấm xong thì thêm một lô vào đây. Nhánh này gồm cả Đợt 48 lượt 2 (#3680, PTA rà đạt), chung một lượt check.
+Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh-sach.md`. Lỗi gom vào MỘT nhánh `claude/dot-61-loi-bam-thu`, một PR, một lượt check. Mỗi mảng bấm xong thì thêm một lô vào đây. Nhánh này gồm cả Đợt 48 lượt 2 (#3680, PTA rà đạt), chung một lượt check. Lô 1 đến 3 ở nhánh `claude/dot-61-loi-bam-thu`; lô 4, 5 làm song song ở `claude/dot-61b-loi-bam-thu`, xong gộp vào nhánh kia.
 
 **Luật chung.** Tái hiện trước, phép kiểm đỏ trước, sửa ở gốc, mỗi ý một commit. Không migrate, không đổi luật, không đổi quyền, không đổi ai nhận tin, không đổi bố cục. Ý nào hoá ra là luật thì dừng, ghi [XM].
 
@@ -51,6 +51,16 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 36. BPXL: MT4.1 đã có điểm vẫn hiện nút "Bỏ MT4.1", bấm thì bị từ chối: ẩn nút.
 37. Hồ sơ HV Tạm dừng: trạng thái lặp ba chỗ, hai nút Quay lại học; "tuần 5" ở chỗ này, "Tuần học 4" ở chỗ kia cùng ngày. Bỏ chỗ lặp nếu không đổi bố cục, không thì [XM]; số tuần chỉ một nguồn.
 
+## Lô 5 · Đầu ra, Lịch thi, sau thi (mảng 9)
+38. **Nặng, làm đầu tiên.** Kết quả đầu ra: Lưu nháp cho HV, chốt "Ngay hôm nay", Hoàn tác thì bị từ chối "HV đã có thay đổi sau thao tác này" dù không ai đổi; HV kẹt ở lớp mới, Case đóng, PA huỷ. Không có nháp thì Hoàn tác đạt. Gốc: `server/src/classes/hoanTacChuyenNgay.ts` khoảng 156 thiếu dòng `lo_trinh_nhap`, `ghiDao.ts` khoảng 271 chặn. Hoàn tác xong nháp phải về như trước lúc chốt. Rà các bảng nháp khác cùng kiểu.
+39. Hoàn tác chốt chuyển lớp "từ tuần sau": TVV còn tin "Việc mới · Trao đổi với PH · Chuyển lớp", chốt lại thành hai tin (`hoanTacLenh.ts` không gỡ tin của `viec_bao_ph`). Thu như tin của GVCN, GV, BPXL.
+40. GVCN lưu kết quả thi + Kết thúc rồi Hoàn tác: TVV nhận tin "đã bỏ chọn bước tiếp" cho việc chưa từng được giao (`buocTiep.ts` khoảng 1014). Không gửi tin đó khi TVV chưa từng có việc.
+41. TVV lưu Không thi + Học tiếp rồi Hoàn tác: GVCN còn tin "HV học tiếp". Thu tin chưa đọc.
+42. Bản Anh, bảng Kết quả đầu ra: "Awaiting Final" đè cột bên, "Not confirmed by He…" bị cắt, cả 1440 và 1280.
+43. Ô Tuần cụt "W3 JAN 202" (cùng gốc ý 28) · Lịch thi, cột Target cụt "7.5 · KC" (K9).
+44. Vào Kết quả đầu ra từ ⋯ › Cuối khoá, sang Tổng hợp thì tab Kết quả đầu ra biến mất · Hồ sơ HV đã Học tiếp, ⋯ › "Bước tiếp…" lại mở "Nhập điểm thi thật".
+45. Câu báo sai lý do: gõ ngày hoặc tuần đã qua ở ô Tuần thì báo "Chọn tuần bắt đầu"; Lịch thi gõ 02/2027 thì báo "Ngày không có thật" trong khi ô ở Hồ sơ HV nhận tháng. Dùng chung một cách đọc ô ngày.
+
 ## Chờ chủ SP (không làm)
 - HV Tạm dừng rồi Quay lại: bước SOS của TVV, GVCN đóng luôn. Khuyên mở lại đúng bước đã đóng.
 - Thẻ "Bỏ n phần" chỉ duyệt cả gói. Khuyên cho duyệt từng phần.
@@ -66,3 +76,5 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 - HV vừa quay lại thì việc Bàn giao đã quá hạn. Khuyên tính lại hạn từ ngày quay lại.
 - Ô "Chọn TVV" trong dòng chỉ mở khi Head giữ việc; bốn chi nhánh đều có Lead TVV nên không ai thấy. Khuyên mở cho Lead TVV.
 - Đổi Tuần bắt đầu, hộp "Dời MT theo?" không kể MT đứng yên. Khuyên ghi thêm một dòng "MT1 giữ nguyên".
+- Lưu kết quả thi + Lộ trình mới, hoặc Học tiếp giữ lớp, đóng panel là hết nút Hoàn tác (Học tiếp kèm đổi lớp thì còn). Khuyên cho Hoàn tác ở cả hai.
+- Mở lại lớp: các HV đã Kết thúc học vẫn kết thúc, hộp không nói. Khuyên hộp ghi rõ "HV không tự học lại".
