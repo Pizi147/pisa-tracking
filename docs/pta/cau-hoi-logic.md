@@ -79,7 +79,7 @@ Mỗi câu U trả lời theo **từng vai**, bằng một trong ba mức: **Đ�
 - D3 [B] Lưu xong panel có giữ mở không? Dòng có cập nhật tại chỗ không? Chữ đang gõ có còn không?
 - D4 [B] Ở 1440, 1280 và khi mở panel nửa màn, có bị cuộn ngang hay cắt nút không?
 - D5 [B] Mở lại việc đã xong có xem và sửa được không (N142)?
-- D6 [M] Việc đã xong mở lại có thấy ĐÚNG tuyến của lần đó (đủ bước · ai · ngày · bước còn mở) và nội dung đã làm không? KHÔNG được lùi về tuyến chung "Tạo việc · Máy → Thực hiện", không câu rỗng kiểu "chờ 0 · mới sẽ hiện ở đây" (N212, N238).
+- D6 [M] Việc đã xong mở lại có thấy ĐÚNG tuyến của lần đó (đủ bước · ai · ngày · bước còn mở) và nội dung đã làm không? KHÔNG được lùi về tuyến chung "Tạo việc · Máy → Thực hiện", không câu rỗng kiểu "chờ 0 · mới sẽ hiện ở đây" (N212, N238). Bước đã xong hiện đủ, không gom sau một dòng bấm (N528).
 
 ## E. Trạng thái và đường lui
 - E1 [B] Ngay sau thao tác có Hoàn tác ngắn không?
