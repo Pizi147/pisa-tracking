@@ -25,6 +25,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { dongHuy } from './hoanTacHuy.ts';
 import { BANG_CASE_CHUP } from '../cases/chonKyNang.ts';
+import { BANG_XOA_KHI_CHUYEN } from '../classes/hoanTacChuyenNgay.ts';
 import { DINH_NGHIA_LOAI, dinhNghiaCua, type DinhNghiaLoai, type DongDao, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
 import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { laHieuLuc } from '../worklist/mgmttasks.ts';
@@ -797,8 +798,8 @@ function voiGhiDao(p: Principal, yc: YeuCauRow, trangThai: 'duyet' | 'tu_choi', 
   const g = new GhiDao(conn);
   g.sua('yeu_cau_duyet', 'id = ?', yc.id);
   chupQuanh(g, ds, lam);
-  for (const bang of ['viec_theo_doi', 'notifications', 'viec_han_lan', ...(yc.loai === 'bo_buoc_sos' ? BANG_CASE_CHUP : [])]) g.xoaThat(bang);   // PR-84: duyệt chuyển lớp sang chi nhánh khác gỡ người theo dõi chi nhánh cũ → Huỷ quyết định chèn lại · Đợt 32e: dòng giữ Case + chuông "Nhận Case"
-  for (const bang of ['viec_theo_doi', 'notifications', 'viec_han_lan', 'meeting_phan', ...(yc.loai === 'de_xuat_chuyen_lop' ? ['tasks'] : yc.loai === 'bo_buoc_sos' ? ['viec_bao_ph', 'viec_sos_cha', ...BANG_CASE_CHUP] : yc.loai === 'sua_thong_tin' ? ['case_interventions'] : [])]) g.boKhongDoi(bang);   // chụp rộng: bỏ theo dõi / nhập giờ họp / sửa việc chính Chuyển lớp của HV khác (PR-88) sau đó không chặn Huỷ quyết định
+  for (const bang of ['viec_theo_doi', 'notifications', 'viec_han_lan', ...(yc.loai === 'bo_buoc_sos' ? BANG_CASE_CHUP : yc.loai === 'de_xuat_chuyen_lop' ? BANG_XOA_KHI_CHUYEN : [])]) g.xoaThat(bang);   // PR-84: duyệt chuyển lớp sang chi nhánh khác gỡ người theo dõi chi nhánh cũ → Huỷ quyết định chèn lại · Đợt 32e: dòng giữ Case + chuông "Nhận Case"
+  for (const bang of ['viec_theo_doi', 'notifications', 'viec_han_lan', 'meeting_phan', ...(yc.loai === 'de_xuat_chuyen_lop' ? ['tasks', ...BANG_XOA_KHI_CHUYEN] : yc.loai === 'bo_buoc_sos' ? ['viec_bao_ph', 'viec_sos_cha', ...BANG_CASE_CHUP] : yc.loai === 'sua_thong_tin' ? ['case_interventions'] : [])]) g.boKhongDoi(bang);   // chụp rộng: bỏ theo dõi / nhập giờ họp / sửa việc chính Chuyển lớp của HV khác (PR-88) sau đó không chặn Huỷ quyết định
   luuGhiDao(conn, { ...GD, id: yc.id, nguoi: p.userId, ghi: g });
 }
 /** Sau quyết định (trong tx): thẻ này còn Huỷ quyết định được không — web hiện Hoàn tác 5 s theo cờ này. Hàng loạt (`boCo`) không tính: web không dùng. */
