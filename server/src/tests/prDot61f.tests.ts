@@ -17,6 +17,7 @@ export async function runPrDot61fTests(t: YThucTestKit) {
   const ttl: any = await import('../classes/thongTinLop.ts');
   const lich: any = await import('../classes/schedule.ts');
   const week: any = await import('../platform/week.ts');
+  const xongSvc: any = await import('../phanTich/viecDaXong.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
   const { tx }: any = await import('../db.ts');
@@ -138,4 +139,21 @@ export async function runPrDot61fTests(t: YThucTestKit) {
     bang(d.tenTinDong(a), 'Chấm Test · MT1, MT4, MT5 · W4 DEC · Listening · MB FT 101', 'tin');
     assert(web('modules/congViec/PanelNhapDiemTuan.tsx').includes('tenViecDu(it).dau ?? demBai?.mt'), 'đầu panel đọc cùng hàm');
   });
+
+  // ---------------------------------------------------------------- ý 78, 79 · dòng Công việc
+  check('D61-78 · Đổi người trong panel hay trên dòng khi panel đang mở: danh sách đọc lại ngay (một chỗ: `BaoDaGiao`)', () => {
+    const tab = web('modules/congViec/HoTroHocVienTab.tsx'), o = web('modules/congViec/OPtGhiDe.tsx');
+    assert(/giaoDi\.current\.set\(chon\.key, chon\); reload\(\);/.test(tab) && /BaoDaGiao\.Provider value=\{viec \? reload : null\}/.test(tab), 'trang Công việc');
+    bang(o.match(/baoDaGiao\?\.\(\)/g)?.length, 2, 'đổi và Hoàn tác');
+  });
+  check('D61-79 · Dòng chấm hai kỹ năng của một HV ghi tên; Đã xong: Xác nhận PA, Thêm PA ghi lượt, tuần, kỹ năng như Mô tả Case', thu(() => {
+    assert(web('modules/congViec/DanhSachViec.tsx').includes('(!diem || it.con![0].studentId !== null)'), 'dòng chấm một HV');
+    const c = one(`SELECT sc.id, s.branch_id AS cn, a.attempt_no AS lan FROM sos_cases sc JOIN students s ON s.id = sc.student_id JOIN assessment_attempts a ON a.id = sc.attempt_id JOIN classes l ON l.id = a.class_id AND l.branch_id = s.branch_id
+      WHERE sc.topic = 'reading' AND a.kind = 'mock' AND sc.owner_user_id IS NOT NULL AND EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1 AND iv.kind != 'bo_tro') ORDER BY sc.id LIMIT 1`);
+    assert(c, 'mẫu thiếu Case');
+    conn.prepare('UPDATE case_interventions SET confirmed_at = ? WHERE case_id = ? AND preset = 1').run(`${TODAY}T03:00:00.000Z`, c.id);
+    conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run(TODAY, c.id); xoaNho();
+    const x = [...xongSvc.viecXongCn({ cns: [c.cn], khung: 'ft', tu: addDays(TODAY, -30), cuoi: addDays(TODAY, 30), homNay: '2099-12-31' }).values()].flat().find((v: any) => v.key === `xnpa-case:${c.id}`) as any;
+    bang([x?.contextLabel, x?.kyNang], [`MT${c.lan}`, ['R']], 'Xác nhận PA');
+  }));
 }
