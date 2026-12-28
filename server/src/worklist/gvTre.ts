@@ -1,6 +1,6 @@
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import { db, theoLo } from '../db.ts';
-import { PERMISSIONS, docMaLuot, laChamCheo, emCuaViec, nhanMaLuot, tachBaiId, tenMonNgan, vietMaLuot, type ChuongTrinh, type MaLuot } from '../../../shared/domain/index.ts';
+import { laMtFt, PERMISSIONS, docMaLuot, laChamCheo, emCuaViec, nhanMaLuot, tachBaiId, tenMonNgan, vietMaLuot, type ChuongTrinh, type MaLuot } from '../../../shared/domain/index.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { forbidden } from '../util.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
@@ -112,7 +112,7 @@ export function gvTre(p: Principal, f: { branchId?: number | null; ct?: ChuongTr
     const x = tachBaiId(b);
     const a = luot.get(x.attemptId);
     if (!a) continue;
-    const m: MaLuot = a.kind === 'mock' ? { loai: 'mt', so: a.attempt_no } : a.kind === 'checkpoint' ? { loai: 'cp', so: a.attempt_no } : { loai: 'thuong', kind: a.kind };
+    const m: MaLuot = laMtFt(a) ? { loai: 'mt', so: a.attempt_no } : a.kind === 'checkpoint' ? { loai: 'cp', so: a.attempt_no } : { loai: 'thuong', kind: a.kind };
     const ma = vietMaLuot(m);
     const tm = tuanMon.get(`${x.attemptId}|${x.skill}`) ?? tuanMon.get(`${x.attemptId}|${assessedSkillOf(x.skill)}`);
     const tuan = tm?.week_start ?? a.week_start ?? null;

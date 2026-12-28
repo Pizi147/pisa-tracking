@@ -270,7 +270,8 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'thi-lai-s-ex', ten: 'Thêm lượt MT, S Ex', nhom: 'lich',
       loiChinh: { man: 'ke-hoach', chu: 'Test › Kế hoạch Test › ô MT · cột S Ex', duong: KH },
-      buoc: ['HV cần thi thêm: bấm <b>+ MT</b> cuối hàng HV, chọn lượt MT kế tiếp. Thi lại lượt đã đủ điểm: <b>Xếp nhiều MT…</b>, ở dòng HV chọn lượt đó › <b>Thi lại</b>; điểm cũ giữ ở <b>Lịch sử</b>.', 'Thêm lượt Speaking Expert: <b>+ MT</b> cuối hàng HV › <b>S Ex</b>, chọn ngày, <b>Lưu</b>.', 'Điểm S Ex không vào Overall, không vào SOS.'],
+      buoc: ['HV cần thi thêm: bấm <b>+ MT</b> cuối hàng HV, chọn lượt MT kế tiếp. Thi lại lượt đã đủ điểm: <b>Xếp nhiều MT…</b>, ở dòng HV chọn lượt đó › <b>Thi lại</b>; điểm cũ giữ ở <b>Lịch sử</b>.', 'Thêm lượt Speaking Expert: <b>+ MT</b> cuối hàng HV › <b>S Ex</b>, chọn ngày, <b>Lưu</b>.', 'Điểm S Ex không vào Overall, không vào SOS.',
+        'Thi thêm giữa hai MT (Fast Track): <b>+ MT</b> › <b>MT4.1 · MT thêm</b>, hoặc <b>+ MT</b> ở thẻ Điểm của hồ sơ HV. Điểm MT thêm chỉ để xem: không có kỳ vọng, không vào SOS, không tạo Case.'],
       tuKhac: ['thi lại', 'retake', 'speaking expert', 's expert', 'mt thêm'],
     },
     {

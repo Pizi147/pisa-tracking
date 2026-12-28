@@ -292,7 +292,7 @@ export function huyMtLoTrinhDong(actorUserId: number | null, cycleIds: readonly 
   /* Cờ chưa tính (`''`) → tính tại chỗ (`O_CHO_TU_SQL`), không đoán: đoán "chưa tới" là huỷ bài đã test. */
   theoLo(cycleIds, (lo, ph) => {
     for (const r of db().prepare(`SELECT a.id FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id
-        WHERE a.cycle_id IN (${ph}) AND a.kind IN ('mock', 'mt0') AND a.status = 'planned' AND ${CHUA_DIEM_SQL}
+        WHERE a.cycle_id IN (${ph}) AND a.kind IN ('mock', 'mt0', 'mtp') AND a.status = 'planned' AND ${CHUA_DIEM_SQL}
           AND COALESCE(CASE WHEN a.o_cho_tu = '' THEN ${O_CHO_TU_SQL} ELSE a.o_cho_tu END > COALESCE(cy.ended_at, ''), 1)`)
       .all(...lo) as any[]) ids.push(r.id as number);
   });
@@ -456,7 +456,7 @@ export const MT0_THEO_EM_SQL = (ph: string) => `SELECT DISTINCT m.id, e.class_id
  */
 export const MT_THEO_EM_SQL = (ph: string) => `SELECT a.id, e.class_id AS lop FROM enrollments e
   JOIN classes c ON c.id = e.class_id AND c.route IS NOT NULL AND c.status = 'active'
-  JOIN assessment_attempts a ON a.student_id = e.student_id AND a.kind = 'mock' AND a.status != 'cancelled' AND a.class_id != e.class_id
+  JOIN assessment_attempts a ON a.student_id = e.student_id AND a.kind IN ('mock', 'mtp') AND a.status != 'cancelled' AND a.class_id != e.class_id
  WHERE e.class_id IN (${ph}) AND e.status = 'active'`;
 
 export type Mt0View = {

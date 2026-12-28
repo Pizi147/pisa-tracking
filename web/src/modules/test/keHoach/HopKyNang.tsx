@@ -118,7 +118,7 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
   const [chung, setChung] = useState<Tuan | null>(chungKhoiTao);
   const [chungGoc] = useState<Tuan | null>(chungKhoiTao);
   /* GÓP Ý GV F: số tuần "Tuần chung" vừa dời (FT, đợt đã có) — tick kéo lượt sau gửi số này (`doiSau`). */
-  const soTuan = loai === 'ft' && !laDotMt0(dot) && !moi && chung?.weekStart && chungGoc?.weekStart && chung.periodId !== chungGoc.periodId
+  const soTuan = loai === 'ft' && kindDot(dot) === 'mock' && !moi && chung?.weekStart && chungGoc?.weekStart && chung.periodId !== chungGoc.periodId
     ? Math.round((Date.parse(chung.weekStart.slice(0, 10)) - Date.parse(chungGoc.weekStart.slice(0, 10))) / 6048e5) : 0;
   const [keoSau, setKeoSau] = useState(false);
   const doiSau = keoSau ? soTuan : 0;

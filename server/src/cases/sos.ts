@@ -1,8 +1,8 @@
 import { chuCaseTamTheoLop, oCuaHangMuc, phanCongCuaLuot, suggestCaseOwner } from './owner.ts';
 import { db, docTruocGhi } from '../db.ts';
-import {
+import { BO_MT_THEM_SQL,
   ENTRY_SKILLS, ENTRY_SKILL_LABEL,
-  DUOI_KY_VONG_KCK, SIGNAL_WITHDRAW_SCORE_FIXED, SOS_LABEL, SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, hanXacNhan, laMt0, luotSinhViec,
+  DUOI_KY_VONG_KCK, SIGNAL_WITHDRAW_SCORE_FIXED, SOS_LABEL, SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, hanXacNhan, khongKyVong, luotSinhViec,
   type CaseCategory, type EntrySkill, type MilestoneKind, type SosLevel,
 } from '../../../shared/domain/index.ts';
 import { demoToday, nowNghiepVu } from '../demoConfig.ts';
@@ -130,7 +130,7 @@ export function followUntilAfter(attempt: any): string | null {
          FROM assessment_attempts a
          JOIN learning_cycles cy ON cy.id = a.cycle_id
          LEFT JOIN report_periods p ON p.id = a.planned_period_id
-        WHERE a.cycle_id = ? AND a.id != ? AND a.status != 'cancelled'`,
+        WHERE a.cycle_id = ? AND a.id != ? AND a.status != 'cancelled' AND ${BO_MT_THEM_SQL('a')}`,
     )
     .all(attempt.cycle_id, attempt.id ?? -1) as any[])
     .filter((x) => (x.route || x.kind !== 'mt0') && soThuTuLuot(x, attempt) > 0)
@@ -392,7 +392,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
     if (isFastTrackMock(attempt, scoringModeOf(attempt))) xoaCaseTamThua(p.userId, attempt.id, attempt.student_id, keHoachCaseTam(attempt, []).xoa);
     return null;
   }
-  if (laMt0(attempt)) return null;   // MT0: SOS chỉ hiển thị (T5) — không tín hiệu / Case / PA / Phối hợp / thông báo
+  if (khongKyVong(attempt)) return null;   // MT0: SOS chỉ hiển thị (T5); MT thêm không SOS (Đợt 44) — không tín hiệu / Case / PA / Phối hợp / thông báo
   if (loTrinhDaDong(attempt.cycle_id)) return null;   // N182: lộ trình đã kết thúc — điểm nhập muộn không sinh Case / PA
   const conn = db();
   /*
@@ -940,7 +940,7 @@ function moTaCaseCuTuLuotTam(attempt: any, failing: readonly string[]) {
 function luotCaseTam(attemptId: number): { attempt: any; result: AttemptResult; failing: string[]; entry: EntryBands; detectedAt: string } | null {
   const conn = db();
   const attempt = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
-  if (!attempt || attempt.status === 'cancelled' || laMt0(attempt) || !isFastTrackMock(attempt, scoringModeOf(attempt)) || laLopKetThuc(attempt.class_id)) return null;
+  if (!attempt || attempt.status === 'cancelled' || khongKyVong(attempt) || !isFastTrackMock(attempt, scoringModeOf(attempt)) || laLopKetThuc(attempt.class_id)) return null;
   const result = resultOf(attempt);
   if (result.chot || (result.sosLevel === null && !result.kckDuoi)) return null;
   if (attempt.lich_su) {

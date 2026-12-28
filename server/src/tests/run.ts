@@ -10846,6 +10846,9 @@ runPrDot59Tests({ check, assert });
 /* Đợt 43a-1 (N477 mục 6): đầu Hồ sơ HV. */
 const { runPrDot43a1Tests } = bocTep('prDot43a1', await import('./prDot43a1.tests.ts'));
 await runPrDot43a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 44 (A6, N478 câu 19): MT thêm (MT4.1) của HV Fast Track. */
+const { runPrDot44Tests } = bocTep('prDot44', await import('./prDot44.tests.ts'));
+await runPrDot44Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 60b (N537): bảy lỗi web. */
 const { runPrDot60bTests } = bocTep('prDot60b', await import('./prDot60b.tests.ts'));
 runPrDot60bTests({ check, assert });

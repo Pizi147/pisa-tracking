@@ -57,6 +57,8 @@ export type HangFT = {
   mt0?: DotMt0 | null;
   ghiChu?: Record<string, GhiChuLich>;
   sEx?: DongSEx[];
+  /** Đợt 44: MT thêm (MT4.1) — hàng nhỏ dưới HV, không thành cột; `soThem` = số của MT thêm kế (null: hết 9 số / chưa có lộ trình). */
+  mtThem?: (DotFT & { attemptId: number; attemptNo: number })[]; soThem?: number | null;
 };
 export type LuoiFTData = { classId: number; classCode: string; chiXem?: boolean; /** N340: lớp có HV có MT0 → cột MT0 trước MT1. */ cotMt0?: CotMt0 | null; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean; huy: boolean; han: boolean; cot: number[]; hang: HangFT[]; ghiChuLop?: GhiChuLich | null };
 
@@ -91,7 +93,7 @@ export const nhanDot = (d: DotChon): string => (laDotMt0(d) ? 'MT0' : d.loai ===
 /** N340: đợt này là MT0 — khung như MT (4 kỹ năng, band) ở cả lớp thường. */
 export const laDotMt0 = (d: DotChon): boolean => khoaDot(d) === 'mt0';
 /** `kind` của lượt ở đợt này — trang lượt (`duongDotTest`). */
-export const kindDot = (d: DotChon): string => (laDotMt0(d) ? 'mt0' : d.loai === 'ft' ? 'mock' : khoaBaiThuong(d.kind));
+export const kindDot = (d: DotChon): string => (laDotMt0(d) ? 'mt0' : d.loai === 'ft' ? (Number.isInteger(d.attemptNo) ? 'mock' : 'mtp') : khoaBaiThuong(d.kind));
 /** Khoá cột Kế hoạch (`cp2`) → khoá bài của máy chủ (`checkpoint:2`); Progress / Final giữ nguyên. */
 export const khoaBaiThuong = (kind: string): string => kind.replace(/^cp(\d+)$/, 'checkpoint:$1');
 export const khoaDot = (d: DotChon): string => (d.loai === 'ft' ? `mt${d.attemptNo}` : d.kind);
@@ -106,7 +108,7 @@ export function dotCuaEm(
   d: DotChon,
 ): { attemptId: number | null; kn: KnO; lichSu?: boolean; do?: boolean } {
   if (laDotMt0(d)) return data.hang.mt0 ?? { attemptId: null, kn: {} };
-  if (data.loai === 'ft' && d.loai === 'ft') return data.hang.dot[d.attemptNo] ?? { attemptId: null, kn: {} };
+  if (data.loai === 'ft' && d.loai === 'ft') return data.hang.dot[d.attemptNo] ?? data.hang.mtThem?.find((x) => x.attemptNo === d.attemptNo) ?? { attemptId: null, kn: {} };
   if (data.loai === 'thuong' && d.loai === 'thuong') return data.hang.dot[d.kind] ?? { attemptId: null, kn: {} };
   return { attemptId: null, kn: {} };
 }

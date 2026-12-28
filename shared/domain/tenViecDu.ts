@@ -41,7 +41,7 @@ export const tuanViec = (it: ViecCoTen): string | null => MA_TUAN.exec(it.contex
 const ghep = (...x: (string | null | undefined | false)[]): string | null => x.filter(Boolean).join(' · ') || null;
 const sauDau = (x: string | null | undefined): string => (x ?? '').split(' · ').slice(1).join(' · ');
 /** "MT1 · MT2 · W3 SEP" → "MT1, 2". */
-const cacMt = (x: string | null | undefined): string | null => { const n = [...(x ?? '').matchAll(/MT(\d+)/g)].map((m) => m[1]); return n.length ? `MT${n.join(', ')}` : null; };
+const cacMt = (x: string | null | undefined): string | null => { const n = [...(x ?? '').matchAll(/MT(\d+(?:\.\d)?)/g)].map((m) => m[1]); return n.length ? `MT${n.join(', ')}` : null; };
 
 /** Trao đổi với PH về gì — theo loại máy chủ trả (`loaiBaoPh`), chữ chi tiết lấy từ nhãn nguồn (`veGiBaoPh`). */
 function veBaoPh(it: ViecCoTen): [string | null, string | null] {

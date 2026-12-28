@@ -63,7 +63,7 @@ export function capNhatTinVang(classId: number | null, tuan: string, moi: boolea
        JOIN attempt_skills k ON k.attempt_id = a.id AND k.skill = CASE WHEN sc.skill IN ('writing1', 'writing2') THEN 'writing' ELSE sc.skill END
        JOIN students s ON s.id = a.student_id
        LEFT JOIN report_periods rp ON rp.id = k.planned_period_id
-      WHERE a.class_id = ? AND a.kind = 'mock' AND a.status != 'cancelled'
+      WHERE a.class_id = ? AND a.kind IN ('mock', 'mtp') AND a.status != 'cancelled'
       GROUP BY a.id, k.skill
       ORDER BY a.student_id, a.attempt_no, k.skill`,
   ).all(tuan, classId) as any[];

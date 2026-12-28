@@ -551,7 +551,7 @@ export function dongDiem(it: WorkItem): { n: number; /** Ô kỹ năng; Đợt 5
  * Ô THÔNG TIN — MỘT thứ tự cho mọi dòng, cha lẫn con (chủ SP 25/11): `{tuần} - {loại test} · {chi tiết…} · {GV}`.
  * Loại test chỉ ghi khi đề mục chưa nói (`loaiDaNoi`: Chấm Speaking); không có tuần thì loại đứng đầu, không dấu "-" treo.
  */
-const LOAI_THI = /^(?:(?:Progress|Final)(?: Test)?(?: \d+ ?%)?|Checkpoint|Test|Mock(?: Test)?|MT\d+|Case)$/;
+const LOAI_THI = /^(?:(?:Progress|Final)(?: Test)?(?: \d+ ?%)?|Checkpoint|Test|Mock(?: Test)?|MT\d+(?:\.\d)?|Case)$/;
 export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string | null): string[] {
   let loai: string | null = null;
   let tuanTin = tuan;

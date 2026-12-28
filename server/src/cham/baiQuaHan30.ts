@@ -36,7 +36,7 @@ export function dsBaiQuaHan30(p: Principal, o: { branchId?: number | null; class
         a.status, a.o_cho_tu, cy.status AS cycle_status, cy.route, cy.ended_at AS cycle_ended_at, ${MOC_N199_SQL} AS moc_n199
       FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 JOIN classes c ON c.id = a.class_id JOIN students s ON s.id = a.student_id LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id
         JOIN report_periods pr ON pr.id = COALESCE(k.planned_period_id, a.planned_period_id)
-        JOIN json_each(CASE WHEN k.skill = 'writing' AND a.kind IN ('mock', 'mt0') THEN '["writing1","writing2"]' ELSE json_array(k.skill) END) kn
+        JOIN json_each(CASE WHEN k.skill = 'writing' AND a.kind IN ('mock', 'mt0', 'mtp') THEN '["writing1","writing2"]' ELSE json_array(k.skill) END) kn
       WHERE a.class_id IN (${DS_JSON}) AND a.status != 'cancelled' AND ${LUOT_TINH_NO_SQL('a')} AND pr.week_start < ?
         AND ((k.huy_vang = 3 AND k.sit_status = 'cancelled')
           OR (k.sit_status IN ('scheduled', 'sat') AND a.o_cho_tu < ? AND ${LOP_CON_VIEC_SQL('a', 'c')} AND ${LUOT_HIEN_TAI_SQL('a', 's')} AND NOT ${LT_DONG_SQL('a')}))

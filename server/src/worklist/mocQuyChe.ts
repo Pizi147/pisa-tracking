@@ -3,7 +3,7 @@
  * khung việc "Xếp lịch MT" (panel, quyền, quét ngày) đọc CÙNG câu, cùng luật với Công việc.
  */
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt } from '../../../shared/domain/index.ts';
+import { BO_MT_THEM_SQL, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { addDays } from '../util.ts';
 import { mondayOf } from '../platform/week.ts';
@@ -35,7 +35,7 @@ export const SQL_MOC = `SELECT iv.id, iv.case_id, iv.moc_quy_che, COALESCE(sc.st
           AND sc.status != 'done' AND ${HV_DANG_HOC_SQL('s')}
           /* MT-HUY-XONG (chủ SP 05/11): MT sau đã huỷ hết (vắng / ngoài phạm vi) = đợt kết thúc — không nhắc Head xếp lại; Head vẫn tự xếp được.
              XEP-MT-NHAC (chủ SP 07/11): MT sau Head chủ động xoá cũng vậy — xoá rồi thì thôi (LUOT_HUY_HET_SQL gồm cả MT đã xoá). */
-          AND NOT EXISTS (SELECT 1 FROM assessment_attempts nx WHERE nx.cycle_id = a.cycle_id AND nx.attempt_no > a.attempt_no
+          AND NOT EXISTS (SELECT 1 FROM assessment_attempts nx WHERE nx.cycle_id = a.cycle_id AND nx.attempt_no > a.attempt_no AND ${BO_MT_THEM_SQL('nx')}
                             AND nx.status != 'cancelled' AND ${LUOT_HUY_HET_SQL('nx')})
 `;
 

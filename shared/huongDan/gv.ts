@@ -26,8 +26,8 @@ export const HD_GV: HuongDan = {
       han: 'Hết {han:cham_test}; quá hạn vẫn nhập được.',
       sai: 'Bấm lại ô để sửa; vắng nhầm: <k>⋯</k> rồi <b>Bỏ vắng</b>.',
       khongDuoc: ['Không phải kỹ năng của bạn: không có việc, nhờ Head.'],
-      sau: 'HV dưới kỳ vọng → GV kỹ năng đó có việc Case.',
-      tuKhac: ['chấm', 'chấm bài', 'điểm', 'sửa điểm', 'mock test', 'progress test', 'final test', 'score', 'grade', 'marks'],
+      sau: 'Dưới kỳ vọng (trừ MT thêm) → GV kỹ năng có Case.',
+      tuKhac: ['mt thêm', 'chấm', 'chấm bài', 'điểm', 'sửa điểm', 'mock test', 'progress test', 'final test', 'score', 'grade', 'marks'],
     },
     {
       id: 'nhap-mt-cu', ten: 'Nhập điểm MT cũ', nhom: 'diem', chiGvcn: true,

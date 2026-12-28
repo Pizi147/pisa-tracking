@@ -948,6 +948,9 @@ function ghiChuKem(g: any) {
   return { classId, studentId: toInt(g.studentId), dot: typeof g.dot === 'string' ? g.dot : null, noiDung: g.noiDung };
 }
 
+/** Đợt 44: hộp "+ MT" — số và tuần xếp được của MT kế, MT thêm. */
+api.get('/ke-hoach-test/them-mt/:studentId', requireAuth, wrap((req) => keHoachSvc.chonThemMt(principalOf(req), pInt(req, 'studentId'))));
+
 api.post('/ke-hoach-test/xep-moi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const studentId = toInt(req.body?.studentId);
@@ -962,7 +965,7 @@ api.post('/ke-hoach-test/xep-moi', requireAuth, wrap((req) => {
   }
   return hoanTacLichSvc.emCoHoanTac(p, req.body?.hoanTac, { studentId }, () => keHoachSvc.luuLichKemGhiChu(p, ghi, () => keHoachSvc.xepMoi(p, {
     studentId, attemptNo: toInt(req.body?.attemptNo) ?? undefined, tuan, bo: Array.isArray(req.body?.bo) ? req.body.bo : [],
-    lyDoBo: req.body?.lyDoBo ?? null, force: !!req.body?.force,
+    lyDoBo: req.body?.lyDoBo ?? null, force: !!req.body?.force, them: req.body?.them === true,
   })));
 }));
 

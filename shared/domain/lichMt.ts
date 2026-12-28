@@ -63,7 +63,18 @@ export type LuotSo = { attempt_no: number; status: string; coDiem: boolean; daTh
 
 /** Số MT kế tiếp của lộ trình. Lượt huỷ CÒN ĐIỂM (dữ liệu cũ) vẫn giữ số của nó; huỷ không điểm thì số được dùng lại. */
 export function soMtKeTiep(ds: LuotSo[]): number {
-  return Math.max(0, ...ds.filter((x) => x.status !== 'cancelled' || x.coDiem).map((x) => x.attempt_no)) + 1;
+  return Math.max(0, ...ds.filter((x) => x.status !== 'cancelled' || x.coDiem).map((x) => Math.floor(x.attempt_no))) + 1;   // Đợt 44: MT4.1 không đẩy MT kế thành 5.1
+}
+
+/**
+ * Đợt 44: số MT THÊM kế tiếp = `n.k` — n = MT lớn nhất đã thi (0 = chưa thi MT nào), k = 1…9 nhỏ nhất còn trống (đã huỷ không điểm thì dùng lại).
+ * Hết 9 số → null. `ds` = mọi lượt MT của lộ trình, kể cả MT thêm.
+ */
+export function soMtThem(ds: LuotSo[]): number | null {
+  const n = Math.max(0, ...ds.filter((x) => x.status !== 'cancelled' && (x.coDiem || x.daThi)).map((x) => Math.floor(x.attempt_no)));
+  const giu = new Set(ds.filter((x) => x.status !== 'cancelled' || x.coDiem).map((x) => x.attempt_no));
+  for (let k = 1; k <= 9; k++) if (!giu.has(Number(`${n}.${k}`))) return Number(`${n}.${k}`);
+  return null;
 }
 
 /** Số cột MT của lưới Kế hoạch Test: 1 … max(lịch mặc định của lớp, số lớn nhất còn hiệu lực) — không trần (N14). Lưới và tóm tắt lớp dùng chung. */
@@ -182,9 +193,9 @@ export const LUOT_HUY_HET_SQL = (a: string) => `(EXISTS (SELECT 1 FROM attempt_s
  */
 export const LUOT_DA_XOA_SQL = (a: string) => `(NOT EXISTS (SELECT 1 FROM attempt_skills hk WHERE hk.attempt_id = ${a}.id AND hk.required = 1)
   AND EXISTS (SELECT 1 FROM attempt_skills hk WHERE hk.attempt_id = ${a}.id AND hk.huy_vang = 0))`;
-/** Cùng luật `mocKeTiep` cho câu đếm theo lô (không N+1). Tham số `?` = thứ Hai của tuần này. */
+/** Cùng luật `mocKeTiep` cho câu đếm theo lô (không N+1). Tham số `?` = thứ Hai của tuần này. Đợt 44: MT thêm không là mốc. */
 export const MOC_KE_TIEP_SQL = (a: string, rp: string) =>
-  `${a}.status = 'planned' AND ${a}.lich_su = 0 AND NOT ${LUOT_HUY_HET_SQL(a)} AND ${rp}.week_start >= ?`;
+  `${a}.kind != 'mtp' AND ${a}.status = 'planned' AND ${a}.lich_su = 0 AND NOT ${LUOT_HUY_HET_SQL(a)} AND ${rp}.week_start >= ?`;
 
 /** K2-05: em FT "có mốc đánh giá tiếp theo" = có mốc kế tiếp, HOẶC đã qua MT cuối của lịch lớp (`soMt` = số MT của lịch) và đã có ngày/tháng thi. */
 export function coMocTiepTheo(o: { coMoc: boolean; soMt: number; mtCuoi: number; coNgayThi: boolean }): boolean {

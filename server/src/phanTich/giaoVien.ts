@@ -7,7 +7,7 @@
  * Ghi kết quả PA, PA hiệu quả → người phụ trách Case. Phân công hiệu lực ở ngày d: `effective_from ≤ d ≤ effective_to` (ngày đổi: dòng mới thắng).
  */
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
-import {
+import { BO_MT_THEM_SQL,
   ratioResult, laMonRieng, kyNangDaBo, boMonDaBo, COT_KET_QUA_GV, PERMISSIONS, baiId, khoangPtGv, mondayOfDate, nhanDotNgan, oTuTap, oTuSo3, tenMonNgan, boMonLich, duongHoSoHocVien,
   KN_DAY, type KnDay, type ChiSoHoSoGv, type HangPtGv, type KhungPtGv, type OPtGv, type PhanTichGvKq, boMonTheoLuot, daGhiLuot, soTenViet } from '../../../shared/domain/index.ts';
 import { phamViHoSoGv } from '../giaoVien/phamVi.ts';
@@ -427,7 +427,7 @@ function luotMoiCoDiem(em: readonly number[]): Map<number, number> {
     for (const r of db().prepare(
       `SELECT a.id, a.student_id, COALESCE(rp.week_start, '') AS tuan FROM assessment_attempts a JOIN classes c ON c.id = a.class_id
          LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
-        WHERE a.student_id IN (${cho(lo.length)}) AND a.status != 'cancelled' AND c.is_fast_track = 1
+        WHERE a.student_id IN (${cho(lo.length)}) AND a.status != 'cancelled' AND ${BO_MT_THEM_SQL('a')} AND c.is_fast_track = 1
           AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.band IS NOT NULL)`,
     ).all(...lo) as any[]) {
       const cu = out.get(r.student_id);

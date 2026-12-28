@@ -54,7 +54,6 @@ export const EN_HD3_KHUNG = {
   'Hết {han:cham_test}; quá hạn vẫn nhập được.': 'By the end of {han:cham_test}; you can still enter scores after.',
   'Bấm lại ô để sửa; xoá nhầm: <k>⋯</k> rồi <b>Khôi phục điểm</b>.': 'Click the cell again to edit; deleted by mistake: <k>⋯</k> then <b>Restore score</b>.',
   'Chưa tới tuần Test, hoặc không phải kỹ năng bạn: nhờ Head.': 'Not the test week yet, or not your skill: ask the Head.',
-  'HV dưới kỳ vọng → GV kỹ năng đó có việc Case.': 'Student below expectation → that skill teacher gets a Case task.',
   /* tình huống mẫu · Em vắng Test (mockup ⑭ K6b) */
   'HV vắng Test': 'Student absent from a test',
   'Mock: lần 1 dời sang tuần sau, lần 2 huỷ kỹ năng.': 'Mock: 1st time moved to next week, 2nd time the skill is cancelled.',

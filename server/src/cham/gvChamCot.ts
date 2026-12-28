@@ -11,7 +11,7 @@ import type { NguoiChon } from '../../../shared/domain/index.ts';
  * GOPY-S (góp ý GV 03/12, N104): GV Speaking LUÔN mở ra "Tôi" — đổi người chỉ có hiệu lực trong lần mở lưới / panel đó, không nhớ ở máy chủ
  * (trước đây chọn người khác một lần → mọi bài lưu sau của cả lớp × đợt ghi tên người đó). Chỉ người không phải GV Speaking (QL / Admin nhập hộ) được nhớ.
  */
-const DOT = /^(\d{1,9}|mt\d{1,2})$/;
+const DOT = /^(\d{1,9}|mt\d{1,2}(\.[1-9])?)$/;
 
 export function docGvChamCot(p: Principal, classId: number, dot: string | null): NguoiChon | null {
   const macDinh: NguoiChon | null = laGvSpeaking(p) ? { kieu: 'toi' } : null;

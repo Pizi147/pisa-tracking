@@ -620,7 +620,8 @@ export default function StudentDetailPage() {
               {!skillRows || !homNay ? <div className="p-4"><Skeleton rows={6} /></div>
                 : <DiemKyNang key={cy.id} studentId={data.id} ten={data.fullName} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows} lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} chon={chonDiem} onChon={chonKn}
                   homNay={homNay} dotId={p.dot} tamDung={data.dauHoSo?.thongTin?.khoangDung} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null}
-                  onMoCase={(caseId, paId) => moCase(caseId, { paId })} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />} />}
+                  onMoCase={(caseId, paId) => moCase(caseId, { paId })} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />}
+                  mtThem={data.mtThem} xepMt={data.viewer.xepMt} onDoi={reload} />}
             </section>}
 
             {/* CASE rồi TIẾN ĐỘ TRÊN LỚP của kỹ năng đang chọn (N373 phần 4, mockup v57 `ca` · `lop`): hai thẻ dưới khối điểm, việc trước. */}
@@ -646,7 +647,7 @@ export default function StudentDetailPage() {
             )}
           </>
         ))}
-        {tab === 'hanh-trinh' && (!cy ? <Empty title={t('Học viên chưa có lộ trình nào')} /> : homNay && <HanhTrinhHv key={cy.id} studentId={data.id} cy={cy} attempts={data.attempts} homNay={homNay} lichHien={laCu ? null : tt?.thiDuKien}
+        {tab === 'hanh-trinh' && (!cy ? <Empty title={t('Học viên chưa có lộ trình nào')} /> : homNay && <HanhTrinhHv key={cy.id} studentId={data.id} cy={cy} attempts={data.attempts} mtThem={data.mtThem} homNay={homNay} lichHien={laCu ? null : tt?.thiDuKien}
           mo={{ buoc: (v) => moBuoc(v), kase: (id) => moCase(id), yThuc: () => setTab('y-thuc'), luot: (m) => (cy.ratio ? moLuot(m.id!) : setPhieuMt({ hv: data.id, id: m.id!, ten: `${data.fullName} · ${m.ten}` })),
             banGiao: (loai, id) => (loai === 'hv' ? docBanGiao(id) : setBgGv(id)), phieu: setPhieuCl }} />)}
         {/* Đợt 43a: khối này ở cuối tab Hành trình, mọi loại lộ trình. */}

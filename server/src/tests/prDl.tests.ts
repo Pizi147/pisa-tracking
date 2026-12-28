@@ -19,7 +19,7 @@ export async function runPrDlTests(t: YThucTestKit) {
       const m = d.docMaLuot(s);
       assert(m !== null && d.vietMaLuot(m) === s, `${s} → ${JSON.stringify(m)}`);
     }
-    for (const s of ['', 'cp:0', 'mt:00', 'mt:-1', 'mt:x', 'thuong:mid', 'thuong:final:1', 'mt:01', 'mt:2;drop', 'mt:1.5', 'MT:1', ' mt:1'])
+    for (const s of ['', 'cp:0', 'mt:00', 'mt:-1', 'mt:x', 'thuong:mid', 'thuong:final:1', 'mt:01', 'mt:2;drop', 'mt:1.0', 'mt:1.55', 'MT:1', ' mt:1'])
       assert(d.docMaLuot(s) === null, `"${s}" phải là null`);
   });
 
@@ -216,7 +216,7 @@ export async function runPrDlTests(t: YThucTestKit) {
   });
 
   check('DL-2 lượt sai (attemptNo không phải số nguyên dương) → 400', () => {
-    for (const n of [0, -1, 1.5, NaN]) assertThrows(() => svc.classScoreSheet(QL, LOP, { theo: 'luot', attemptNo: n }, TODAY), /lượt/i, `attemptNo ${n}`);
+    for (const n of [0, -1, 1.55, NaN]) assertThrows(() => svc.classScoreSheet(QL, LOP, { theo: 'luot', attemptNo: n }, TODAY), /lượt/i, `attemptNo ${n}`);
   });
 
   // ------------------------------------------------------------------ DL-3: regularSheet chọn bài theo `kind` (lớp thường; DL-0: không có attemptNo)

@@ -1,6 +1,6 @@
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import { DS_JSON, db, theoLoJson } from '../db.ts';
-import {
+import { BO_MT_THEM_SQL,
   KN_LUOT_BANG, KN_LUOT_CUA, huyVangKn, type KnLuot, NHAN_KN_LUOT, khoaBai, nhanBai, soSanhDiem, tenMonNgan, type DongBaiThuong, type DongLuotDiem, type ODiemLuot,
   LEGACY_REGULAR_SKILL_MAP, nhanDonVi, nguongMiniTest, NHAN_NHOM_CON, PERMISSIONS, daiCuoiKhoa, khoaDot,
   nhanDot, soSanhLop, thuTuDot, tuDauKhoang, type ChiSo, type ChuongTrinh, type CotTongHop, type DongTongHop, type TheoDong, type TongHopKetQua,
@@ -93,7 +93,7 @@ export function luotTrongKhoang(where: string, args: readonly unknown[]): any[] 
          LEFT JOIN classes c ON c.id = a.class_id
          LEFT JOIN branches b ON b.id = c.branch_id
          LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id
-        WHERE ${where}`,
+        WHERE ${where} AND ${BO_MT_THEM_SQL('a')}`,
     )
     .all(...args) as any[];
 }

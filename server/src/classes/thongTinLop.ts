@@ -118,7 +118,7 @@ export function capNhatThongTinLop(
       /* Đợt 50a, 50b: từ / sang chương trình không có Test hoặc có môn tự đặt → bài cũ giữ môn cũ (câu hỏi ở trên đã hứa) — chụp `bo_mon` như khi Quản trị đổi môn. */
       const monCu = programmeByCode(cu)?.scoringMode === 'ratio' ? programmeByCode(cu)!.skills : [];
       if (monCu.length && (khongCoTest(c) || khongCoTest(moi) || [...monCu, ...kyNang].some(laMonRieng)) && [...monCu].sort().join() !== [...kyNang].sort().join()) {
-        conn.prepare(`UPDATE assessment_attempts SET bo_mon = ? WHERE class_id = ? AND kind NOT IN ('mock', 'mt0') AND bo_mon IS NULL`).run(JSON.stringify(monCu), classId);
+        conn.prepare(`UPDATE assessment_attempts SET bo_mon = ? WHERE class_id = ? AND kind NOT IN ('mock', 'mt0', 'mtp') AND bo_mon IS NULL`).run(JSON.stringify(monCu), classId);
       }
       conn.prepare('DELETE FROM class_skills WHERE class_id = ?').run(classId);
       for (const k of kyNang) conn.prepare('INSERT INTO class_skills (class_id, skill, sessions_per_week) VALUES (?,?,1)').run(classId, k);

@@ -4,7 +4,7 @@ import { t } from '../../../shared/i18n/index.ts';
 /** dd/mm — hạn cụ thể trên dòng panel. */
 const ngayNgan = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { tenLoaiBai, hanGhiBu, kemKy, kyKqPaHieuLuc, paKyCua, type PaKy, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, baiId, duongCase, duongDotTest, nhanLoaiXuLy, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
+import { laMtFt, tenLoaiBai, hanGhiBu, kemKy, kyKqPaHieuLuc, paKyCua, type PaKy, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, baiId, duongCase, duongDotTest, nhanLoaiXuLy, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_PR_RESET_HAN_CASE } from '../migrate/prResetHanCase.ts';
 import { bangLop, boVaiBpxl, can, classScopeSql, scopeFor, themLopCu, type Principal, type Scope } from '../permissions.ts';
@@ -373,7 +373,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
         const r = luot.get(x.attemptId);
         if (!r) continue;
         const tuan = tuanMon.get(`${x.attemptId}|${x.skill}`) ?? tuanMon.get(`${x.attemptId}|${assessedSkillOf(x.skill)}`) ?? r.week_start ?? null;
-        const ten = r.kind === 'mock' ? `MT${r.attempt_no}` : tenBaiLop(r.class_id, r.kind, r.attempt_no) ?? tenLoaiBai(r.kind, r.attempt_no) ?? r.kind;
+        const ten = laMtFt(r) ? `MT${r.attempt_no}` : tenBaiLop(r.class_id, r.kind, r.attempt_no) ?? tenLoaiBai(r.kind, r.attempt_no) ?? r.kind;
         byId.set(x.id, {
           /* PANEL-MC (T5): tiêu đề không còn tên em — tên đã ở `em` (link hồ sơ); "MT2 · R". */
           id: x.id, title: `${ten} · ${tenMonNgan(r.programme_code ?? null, x.skill)}`,
@@ -383,7 +383,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
           /* OV-12e: Nhập điểm tại chỗ — cùng bảng một lớp · một lượt · một kỹ năng của Công việc (`PanelNhapDiem`). */
           viec: r.class_id ? {
             chu: t('Nhập điểm'), loai: 'nhap-diem', loaiHan: 'nhap-diem', han: null, classId: r.class_id, kn: x.skill, studentId: r.student_id,
-            luot: vietMaLuot(r.kind === 'mock' ? { loai: 'mt', so: r.attempt_no } : r.kind === 'checkpoint' ? { loai: 'cp', so: r.attempt_no }
+            luot: vietMaLuot(laMtFt(r) ? { loai: 'mt', so: r.attempt_no } : r.kind === 'checkpoint' ? { loai: 'cp', so: r.attempt_no }
               : { loai: 'thuong', kind: r.kind }),
             lam: !!p && can(p, PERMISSIONS.SCORE_EDIT, { classId: r.class_id, skill: x.skill }),
           } : null,
@@ -398,7 +398,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
           WHERE a.id IN (${ph})`,
       ).all(...chunk) as any[]) {
         const rieng = tenBaiLop(r.class_id, r.kind, r.attempt_no);
-        const name = r.kind === 'mock' ? `MT${r.attempt_no}` : rieng ? `Bài ${rieng}` : r.kind === 'checkpoint' ? nhanBai(khoaBai(r.kind, r.attempt_no))   // OV-11h: "Checkpoint 1"
+        const name = laMtFt(r) ? `MT${r.attempt_no}` : rieng ? `Bài ${rieng}` : r.kind === 'checkpoint' ? nhanBai(khoaBai(r.kind, r.attempt_no))   // OV-11h: "Checkpoint 1"
           : r.kind === 'final' ? 'Bài Final Test' : 'Bài Progress Test';
         byId.set(r.id, {
           id: r.id, title: `${name} · ${r.full_name}`,

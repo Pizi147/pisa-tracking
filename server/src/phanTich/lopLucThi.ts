@@ -21,13 +21,13 @@ export function ghiDanhCuaEm(hv: readonly number[]): Map<number, GhiDanhEm[]> {
   });
 }
 
-/** Lớp của lượt MT cuối (không MT0) mỗi lộ trình. */
+/** Lớp của lượt MT cuối (không MT0, MT thêm) mỗi lộ trình. */
 function lopMtCuoi(cycleIds: readonly number[]): Map<number, number> {
   const mtCuoi = new Map<number, number>();
   theoLo([...cycleIds], (lo, ph) => {
     for (const r of db().prepare(
       `SELECT cycle_id, class_id FROM assessment_attempts WHERE id IN (SELECT MAX(id) FROM assessment_attempts
-        WHERE cycle_id IN (${ph}) AND class_id IS NOT NULL AND kind != 'mt0' GROUP BY cycle_id)`,
+        WHERE cycle_id IN (${ph}) AND class_id IS NOT NULL AND kind NOT IN ('mt0', 'mtp') GROUP BY cycle_id)`,
     ).all(...lo) as any[]) mtCuoi.set(r.cycle_id, r.class_id);
   });
   return mtCuoi;

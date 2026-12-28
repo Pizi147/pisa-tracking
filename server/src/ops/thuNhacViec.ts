@@ -46,7 +46,7 @@ export function dongThu(dong: readonly WorkItem[]): DongThu[] {
     /* N376 ③, N493: tên như trang Công việc — việc · đầu việc chính; việc được giao giữ tên người giao đặt. */
     const ten = chuTenViec(tenViecDu(d));
     const monBanGiao = /^Bàn giao môn (.+?)(?: · |$)/.exec(d.tieuDe)?.[1];
-    const mt = /^mt:(\d+)$/.exec(d.luot ?? '')?.[1];   // hai kỳ, hai bài Writing của cùng HV không ra hai dòng giống hệt nhau
+    const mt = /^mt:([\d.]+)$/.exec(d.luot ?? '')?.[1];   // hai kỳ, hai bài Writing của cùng HV không ra hai dòng giống hệt nhau
     const kn = d.kn === 'writing1' ? ['W1'] : d.kn === 'writing2' ? ['W2'] : d.kyNang ?? [];
     return {
       ten: [ten, ...(mt && !/\bMT\d/.test(ten) ? [`MT${mt}`] : []), ...(monBanGiao ? [monBanGiao] : kn)].join(' '),

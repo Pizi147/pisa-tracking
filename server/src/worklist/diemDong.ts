@@ -3,13 +3,13 @@
  * Ba nguồn, mỗi nguồn là "lượt làm em vào con số" của một loại panel (đặc tả 30/10 mục 5b ý 4):
  * `AttemptEval` (tập hiện trạng — `latestAttempts`), `DongMock` (Đạt MT / Kết quả MT), `Standing` (panel một em).
  */
-import { ASSESSED_SKILLS, KN_THI, NHAN_KN_THI, khoaBai, nhanBai, tenMonNgan, type DiemHv, type DongMock, type KnDiem } from '../../../shared/domain/index.ts';
+import { laMtFt, ASSESSED_SKILLS, KN_THI, NHAN_KN_THI, khoaBai, nhanBai, tenMonNgan, type DiemHv, type DongMock, type KnDiem } from '../../../shared/domain/index.ts';
 import type { AttemptEval, SkillEval } from './danhGia.ts';
 import type { Standing } from '../students/standing.ts';
 
 /** "MT3" (Mock / MT0) · "Progress Test" · "Final Test" · "Checkpoint 2" — CÙNG `nhanBai` của dòng bài lớp thường. */
 export const nhanLuot = (kind: string | null, no: number | null) =>
-  !kind || kind === 'mock' || kind === 'mt0' ? `MT${no ?? '?'}` : nhanBai(khoaBai(kind, no));
+  !kind || laMtFt({ kind }) || kind === 'mt0' ? `MT${no ?? '?'}` : nhanBai(khoaBai(kind, no));
 
 /** `dat`: chưa đủ căn cứ / môn bỏ → null; còn lại = không dưới kỳ vọng của chính lượt. */
 const knTu = (skills: Record<string, SkillEval>, ratio: boolean, ct: string | null): KnDiem[] =>

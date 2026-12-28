@@ -1,5 +1,5 @@
 import { db, theoLo } from '../db.ts';
-import {
+import { BO_MT_THEM_SQL,
   CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, tenKhac, caseCategoriesFor, caseTitle, chiaChuong, goiYCuoiKhoa, lapLaiQuaLop,
   ASSESSED_SKILLS, tenCaseSos, tenMon, tenMonNgan, tuanHocTai, type CaseCategory, type CaseChuongVao, type LopChuong, type TonePaChuong,
   mondayOfDate, hienTargetKck, nhanMt0, tenRoute, type AssessedSkill, type DiemMoc, type DotRef, docBaiTest, xepLuot, tenBaiRieng, nhanBaiThuong, trangThaiCaseV4, trangThaiHop } from '../../../shared/domain/index.ts';
@@ -67,7 +67,7 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
          FROM assessment_attempts a
          LEFT JOIN classes c ON c.id = a.class_id
          LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
-        WHERE a.cycle_id IN (${ph}) AND a.status != 'cancelled'`,
+        WHERE a.cycle_id IN (${ph}) AND a.status != 'cancelled' AND ${BO_MT_THEM_SQL('a')}`,
     ).all(...lo) as any[]);
   });
   attemptRows.sort((x, y) => x.cycle_id - y.cycle_id || x.attempt_no - y.attempt_no);

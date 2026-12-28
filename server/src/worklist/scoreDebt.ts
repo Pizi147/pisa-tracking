@@ -220,7 +220,7 @@ export function oQuaHanCuaToi(p: Principal, o: { classId: number | null; attempt
   const { classId } = o;
   if (!classId || !(p.lopPcHet?.includes(classId) || (o.kind === 'mt0' && laGvSpeaking(p, today)))) return [];
   const ds = db().prepare(`SELECT o.value AS skill, pr.week_start AS tuan FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id LEFT JOIN report_periods pr ON pr.id = k.planned_period_id
-      JOIN json_each(CASE WHEN k.skill = 'writing' AND a.kind IN ('mock', 'mt0') THEN '["writing1","writing2"]' ELSE json_array(k.skill) END) o
+      JOIN json_each(CASE WHEN k.skill = 'writing' AND a.kind IN ('mock', 'mt0', 'mtp') THEN '["writing1","writing2"]' ELSE json_array(k.skill) END) o
     WHERE k.attempt_id = ? AND a.class_id = ? AND a.status != 'cancelled' AND k.huy_vang = 3 AND k.sit_status = 'cancelled' AND k.required = 1
       AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = k.attempt_id AND s.skill = o.value AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`)
     .all(o.attemptId, classId) as { skill: string; tuan: string | null }[];
