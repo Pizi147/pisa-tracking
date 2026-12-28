@@ -77,7 +77,7 @@ export async function runPrDot42b2Tests(t: any) {
     bang(cho(daiCua(c.gl, c.cu).sapChuyen[0]).filter((x: any) => x[1]), [], 'GV Listening đã ghi');
     bang([cho(daiCua(c.cn, c.cu).sapChuyen[0]).filter((x: any) => x[1]), daiCua(c.cn, c.cu).gop.banGiao], [[[null, true]], true], 'GVCN nợ phần mình');
     const den = daiCua(c.cnMoi, c.moi);
-    bang([den.sapChuyen.map((x: any) => [x.chieu, x.lopId, x.doc]), den.moiVao, den.gop.sapNhan], [[['den', c.cu, false]], [], true], 'lớp mới, chưa xác nhận');
+    bang([den.sapChuyen.map((x: any) => [x.chieu, x.lopId, x.doc]), den.moiVao, den.gop.sapNhan], [[['den', c.cu, true]], [], true], 'lớp mới, chưa xác nhận: đọc trước (N532)');
     assert(den.sapChuyen[0].cho.every((x: any) => x.ten && !x.toi), 'lớp mới thấy tên người còn nợ ở lớp cũ');
 
     /* GVCN xác nhận, còn Reading: lớp mới đọc được; Reading vẫn còn nợ. */
