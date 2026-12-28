@@ -576,7 +576,13 @@ function KhungHop({ anchor, ten, phu, nhanHop, daGo, cauBo, onDong, onKeyDown, c
   const box = useRef<HTMLDivElement>(null);
   const goTiepRef = useRef<HTMLButtonElement>(null);
   const [hoi, setHoi] = useState(false);
-  useEffect(() => { if (hoi) goTiepRef.current?.focus(); }, [hoi]);
+  /* Đợt 61 (ý 50): đã cuộn đi mới bấm ra ngoài → đưa ô về giữa màn rồi mới hỏi, không để câu hỏi nằm ngoài màn. */
+  useEffect(() => {
+    if (!hoi) return;
+    const r = box.current!.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) { anchor.scrollIntoView({ block: 'center', inline: 'nearest' }); dat(); }
+    goTiepRef.current?.focus({ preventScroll: true });
+  }, [hoi]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ lúc bắt đầu hỏi
   /* CHAN-ROI-NHAP-2: đã gõ mà Back / tiến của trình duyệt hay đổi tài khoản → bộ chặn gốc hỏi bằng CHÍNH chân hộp này (Bỏ · Gõ tiếp).
      Bấm link / nút ngoài hộp thì `useBamNgoai` dưới đã chặn cú bấm và hỏi như cũ. */
   const roi = useRef<{ di: () => void; o: () => void } | null>(null);
