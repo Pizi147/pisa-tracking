@@ -16,6 +16,7 @@ import { KhoiDuyetYThuc } from '../yThuc/KhoiDuyetYThuc.tsx';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import { useApi } from '../../lib/useApi.ts';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { KhungYeuCau, loiKetQua } from './KhungYeuCau.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
@@ -23,7 +24,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useSession } from '../../lib/session.tsx';
 import {
   CASE_DISMISS_REASONS, CHU_TOI_THIEU, CASE_DISMISS_REASON_LABEL, LOAI_NGUOI_XIN_SUA, mucHan, tenTheYc, kiemGhiRoKhac, nhanThe, reasonNeedsText,
-  type TheYeuCauDto, type TruongDeXuat,
+  type TheYeuCauDto, type TruongDeXuat, type ViecSinh,
   kyThiCuaChuongTrinh, laDaXuLy, loiLyDoTuChoi,
 } from '@shared/domain/index.ts';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
@@ -83,7 +84,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   /** v26: Yêu cầu của tôi đã hiện phản hồi ở dòng phụ — phần mở không lặp lại hàng "Kết quả". */
   boKetQua?: boolean;
 }) {
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const { homNay, ngan } = useNgayNghiepVu();
   const ngayHan = useNgayHan();
   const uid = useId();
@@ -156,14 +157,16 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     if (busy) return;
     setBusy(true); setLoiMay(null);
     try {
-      type Kq = { coTheHuy?: boolean; coTheHoanTac?: boolean; soLichSu?: number };
+      type Kq = { coTheHuy?: boolean; coTheHoanTac?: boolean; soLichSu?: number; viecSinh?: ViecSinh[] };
       const kq = put ? await api.put<Kq>(duongDan, than) : await api.post<Kq>(duongDan, than);
       invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');
       /* UI-CON-LAI k3: quyết định CỦA CHÍNH MÌNH vừa bấm → Hoàn tác 5 s (đường "Huỷ quyết định" sẵn có — máy chủ kiểm lại quyền + trong ngày).
          Q-RL2c: theo cờ `coTheHuy` máy chủ trả về sau Duyệt / Từ chối (không danh sách loại cứng ở web). Sau 5 s: "Huỷ quyết định" ở Đã xử lý. */
       const huyDuoc = !!kq?.coTheHuy && /\/(duyet|tu-choi)$/.test(duongDan);
       /* Rà Hoàn tác 25/11: Rút → Hoàn tác ngắn theo cờ `coTheHoanTac` của máy chủ (thẻ về Chờ duyệt như trước). */
-      if (huyDuoc) toast.hoanTac(xongChu, () => { void huy(); }, { key: `yc-${yc.id}` });
+      /* 43c: duyệt mà có việc giao đi → khung việc đó thay tin; danh sách ở dưới vẫn sang thẻ kế như trước. */
+      if (moVuaSinh(kq?.viecSinh, { chu: xongChu, hoan: huyDuoc ? huy : undefined, tai: true, dong: true })) { /* khung thay tin */ }
+      else if (huyDuoc) toast.hoanTac(xongChu, () => { void huy(); }, { key: `yc-${yc.id}` });
       else if (kq?.coTheHoanTac && /\/rut$/.test(duongDan)) toast.hoanTac(xongChu, () => { void boRut(); }, { key: `yc-rut-${yc.id}` });
       else toast.push('ok', xongChu);
       setO(null);
@@ -237,9 +240,11 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
       toastDaHuyQd(toast, yc.id, () => onXong(yc.id));
       onDoiCho?.(yc.id, true);
       onXong(yc.id);
+      return true;
     } catch (e: any) {
       const loi = e instanceof ApiError ? e.message : t('Mất kết nối, chưa huỷ được. Kiểm tra mạng rồi bấm lại.');
       setLoiMay(loi); toast.push('error', loi);
+      return false;
     } finally { setBusy(false); }
   }
 

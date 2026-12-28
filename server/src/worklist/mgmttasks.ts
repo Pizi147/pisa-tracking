@@ -801,6 +801,8 @@ export function coQuyenTheoViec(p: Principal, taskId: number): boolean {
   const t = db().prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as any;
   return !!t && quyenXem(p, t).xem;
 }
+/** Đợt 43c: như `mucXemViec(…) !== false` cho dòng `tasks` nơi gọi đã đọc; quyền quản lý đủ thì thôi, không hỏi thêm câu nào. */
+export const xemDuocDongViec = (p: Principal, t: any): boolean => coQuyenViec(p, t) || quyenXem(p, t).xem;
 /** PR-35b (N152 · N267): mức xem — 'tuyen' = chỉ nhờ thấy bước trong Tuyến: đọc đủ, không ghi, "@" không mở quyền xem cho ai (như người chỉ-bình-luận N220). */
 export function mucXemViec(p: Principal, taskId: number): 'du' | 'tuyen' | false {
   const t = db().prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as any;

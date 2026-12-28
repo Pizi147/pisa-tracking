@@ -29,6 +29,12 @@ export function moBuocChung(v: { loai: string; id: number; mon?: string; lenh?: 
       classId: null, classCode: em?.lop ?? null, due: null, reason: null, mine: false, ownerId: null, owner: null, urgency: 'normal' } as unknown as WorkItem;
     return () => mo(w);
   }
+  /* Đợt 43c: Case (Kỹ năng của tuyến SOS, Case của Xét kỳ vọng) mở panel Case như dòng việc Case. */
+  if (v.loai === 'case') {
+    const w = { key: `case:${v.id}`, group: 'nhan_case', caseId: v.id, tieuDe: v.ten ?? '', studentId: em?.id ?? null, studentName: em?.ten ?? '', classId: null, classCode: em?.lop ?? null,
+      due: v.han ?? null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem;
+    return () => mo(w);
+  }
   if (v.loai === 'xu_ly_xong') {
     const w = { key: `yt-xong:${em?.id ?? 0}:lan${v.id}`, group: 'yt_xu_ly', lanXuLy: v.id, studentId: em?.id ?? null, studentName: em?.ten ?? '', classId: null,
       classCode: em?.lop ?? null, tieuDe: t('Xử lý vi phạm'), due: null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem;

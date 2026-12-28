@@ -10,6 +10,7 @@ import { gopChonSau409, kiemPhanCong, moRongPhanCong, oPhanCong, type LoiPhanCon
 import { soSanhLop } from './tenLop.ts';
 import { addDaysIso } from './sos.ts';
 import { TEN_VIEC_NHAN_TIN, type ViecSeGiao } from './viecSeGiao.ts';
+import type { ViecSinh } from './viecSinh.ts';
 
 /** Một ô đổi người. `khoa` = 'gvcn' | kỹ năng của lớp. `null` = ô trống (Chưa có). */
 export type DoiO = { khoa: string; nguoiCu: number | null; nguoiMoi: number | null };
@@ -266,7 +267,7 @@ export function lopSauNhap(lop: readonly LopPc[], nhap: Readonly<Record<number, 
 }
 /** Kết quả `POST /phan-cong/luu` (máy chủ `KetQuaLuu`): `lo` = khoá Hoàn tác; mỗi lớp `cho` = lịch đổi tương lai (chưa áp). */
 /** `viec` = số việc bàn giao MỚI máy chủ đã tạo (#8, G4-15: toast theo số thật, không theo đếm ở web). */
-export type KetQuaLuuPc = { lo: number | null; lop: { classId: number; cho: boolean; soO: number; phienBan: string }[]; viec?: number };
+export type KetQuaLuuPc = { lo: number | null; lop: { classId: number; cho: boolean; soO: number; phienBan: string }[]; viec?: number; /** 43c: việc chính vừa giao (đường ghi gắn thêm). */ viecSinh?: ViecSinh[] };
 
 /** 375 (mockup v9 khu 1): mỗi nhóm thẻ hiện `toiDa` thẻ đầu + mọi thẻ ghim (ô thiếu / nháp / chờ đổi / đang sửa); còn lại gom "… n lớp nữa". */
 export function rutGonThe<T>(ds: readonly T[], ghim: (x: T) => boolean, toiDa = 3): { hien: T[]; con: number } {

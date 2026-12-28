@@ -4,10 +4,12 @@ import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
+import type { ViecSinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
+import { useXemViec } from '../congViec/khoVuaSinh.ts';
 
 export type NguoiXepLich = { userId: number; ten: string } | null;
-type KqDoi = { xepLich: NguoiXepLich; hoanTac: number | null; soViec?: number };
+type KqDoi = { xepLich: NguoiXepLich; hoanTac: number | null; soViec?: number; viecSinh?: ViecSinh[] };
 
 /**
  * VAI-1 (N77, mockup v29 K1 / V2): CỤM "XẾP LỊCH" — CVXL đã nhận lớp. BPXL: "Xếp lịch Bạn · Bỏ nhận" / "Xếp lịch {tên} · Nhận lại" / "Chưa ai nhận · Nhận lớp" —
@@ -21,7 +23,7 @@ export function XepLichLop({ classId, code, xepLich, onDoi, ganHo, ungVien, dong
   dong?: boolean;
 }) {
   const { session } = useSession();
-  const toast = useToast();
+  const toast = useToast(), xemViec = useXemViec();
   const toi = session?.user?.id;
   const laBpxl = !!session?.roles?.includes('scheduler');
   const [busy, setBusy] = useState(false);
@@ -39,13 +41,14 @@ export function XepLichLop({ classId, code, xepLich, onDoi, ganHo, ungVien, dong
         + (r.soViec ? ` · ${t('{n} việc Xếp lịch họp chuyển theo', { n: r.soViec })}` : '');
       const key = `xep-lich-lop-${classId}`;
       if (r.hoanTac === null) { toast.push('ok', chu, { key }); return; }
+      const phu = xemViec(r.viecSinh);
       toast.hoanTac(chu, async () => {
         try {
           const h = await api.post<{ xepLich: NguoiXepLich }>(`/classes/${classId}/xep-lich/hoan-tac`);
           onDoi(h.xepLich); invalidate('/ke-hoach-test'); invalidate('/my-work');
           toast.push('ok', t('Đã hoàn tác'), { key });
         } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
-      }, { key });
+      }, { key, phu });
     } catch (e: any) {
       if (e instanceof ApiError && e.status === 409) {
         toast.push('error', t('Lớp vừa có người khác nhận.'), { hanhDong: { nhan: t('Tải lại'), onBam: () => invalidate('/ke-hoach-test') } });

@@ -10831,6 +10831,9 @@ await runPrDot56Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, clas
 /* Đợt 42e (N494 mục 6 ⑩, mục 8 ②): tình hình học tập ba bước, khung việc vừa sinh. */
 const { runDot42eTests } = bocTep('dot42e', await import('./dot42e.tests.ts'));
 await runDot42eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 43c (N494 mục 8 ②, N499 ⑧): việc chính vừa giao hiện khung ngay, thông báo có "Xem việc". */
+const { runDot43cTests } = bocTep('dot43c', await import('./dot43c.tests.ts'));
+await runDot43cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 await bocTep('prDot58', await import('./prDot58.tests.ts')).runPrDot58Tests({ check, assert });   // Đợt 58: lỗi nhỏ còn lại
 /* Đợt 57a (N532): Kết quả đầu ra lớp thường, chốt từng dòng, nhận xét lưu ngay. */
 const { runDot57aTests } = bocTep('dot57a', await import('./dot57a.tests.ts'));

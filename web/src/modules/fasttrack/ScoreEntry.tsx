@@ -10,6 +10,7 @@ import { Han } from '../../ui/Han.tsx';
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
+import { useXemViec } from '../congViec/khoVuaSinh.ts';
 import type { gvChamPayload } from '../cham/GvCham.tsx';
 import {
   chuNutVang, lenhDau, nutTaiO, oLuoiThuong, tuanLich, ENTRY_SKILL_SHORT, HOAN_TAC_VANG_MS, type EntrySkill, type ThieuNhanXet, type VangRa,
@@ -179,7 +180,7 @@ export const duongLopLuu = (h: { lop: number } | null): string[] => (h ? [`/clas
 /* `onSaved(daThay)`: `true` = hàng lưới đã thay bằng bản máy chủ trả (TOC-PUT #7) — khỏi tải lại lưới. */
 export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => void, tenHv?: string) {
   const hangLuoi = useContext(HangLuoiCtx);
-  const toast = useToast();
+  const toast = useToast(), xemViec = useXemViec();
   const [saving, setSaving] = useState<string | null>(null);
   /*
    * TRẠNG THÁI LƯU THEO TỪNG Ô (PR-UX1, lỗi thật bản chính 24/09): trước đây dòng chỉ nhớ lần lưu CUỐI — ô L hỏng rồi
@@ -229,6 +230,8 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
       thongBaoTuDong(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r?.tuDong, r?.dao ? { dao: r.dao, sauKhi: sauHoanTac } : null);   // rà chặn cứng ⑤
       /* Rà chặn cứng ④: điểm đè điểm cũ, không hệ quả ngoài ô → Hoàn tác ngắn (`dao`, máy chủ trả ô về nguyên như trước). */
       if (r?.dao && !r.tuDong) thongBaoSuaDiem(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r.dao, sauHoanTac);
+      /* 43c (N499 ⑧): lần lưu này làm lượt ra SOS → một dòng nhỏ có "Xem việc", một khoá nên lưu tiếp thì thay, con trỏ ở lại ô. */
+      if (r?.viecSinh?.length) toast.push('info', r.viecSinh[0].ten, { key: 'ra-sos', ms: 8000, phu: xemViec(r.viecSinh) });
       if (r?.score && patch.noShow === undefined) setVuaLuu((v) => ({ ...v, [skill]: r.score }));
       tt.thanhCong(skill);
       onSaved?.(!!(r?.hang && hangLuoi?.thay(r.hang)));   // SAU vô hiệu gộp ở trên (mốc `banTu` của lưới ≥ mốc lần ghi)

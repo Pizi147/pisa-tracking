@@ -10,7 +10,7 @@ import { NutMon } from '../../ui/NutMon.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { ENTRY_SKILLS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, ROUTE_NAME, kiemLopLoTrinhMoi, lopChonLoTrinhMoi, routeGoiYLoTrinhMoi, thuNgay, tuanChonDuoc, tuanLich, quyCheLoTrinhMoi, type ViecSeGiao } from '@shared/domain/index.ts';
+import { ENTRY_SKILLS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, ROUTE_NAME, kiemLopLoTrinhMoi, lopChonLoTrinhMoi, routeGoiYLoTrinhMoi, thuNgay, tuanChonDuoc, tuanLich, quyCheLoTrinhMoi, type ViecSeGiao, type ViecSinh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
 import type { TrangThaiBuocTiep } from './PanelBuocTiep.tsx';
@@ -173,7 +173,7 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
 }
 
 /** Ô nhập, xem trước và lưu của Lộ trình mới. Hai chỗ vẽ: `PanelLoTrinhMoi` (panel Công việc) và khung Thi thật ở Hồ sơ HV (N373), một bộ luật. */
-export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true, napLop = false }: { bt: TrangThaiBuocTiep; hocVien: { id: number; ten: string } | null; onSaved: (x: DaLuuPanel, /** Số việc vừa giao từ hộp. */ soViec: number) => void;
+export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true, napLop = false }: { bt: TrangThaiBuocTiep; hocVien: { id: number; ten: string } | null; onSaved: (x: DaLuuPanel, /** Số việc vừa giao từ hộp. */ soViec: number, /** 43c: việc chính vừa giao. */ viecSinh?: ViecSinh[]) => void;
   /** false = chưa chọn "Lộ trình mới": chưa gọi xem trước. */ mo?: boolean; /** Ô Lớp là một danh sách (panel Thi thật): nạp lớp cùng lúc mở form. */ napLop?: boolean }) {
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
@@ -237,7 +237,7 @@ export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true, napLop = false 
     }
     setTt('dang'); setLoi(null);
     try {
-      const kq = await api.post<{ dao?: number }>(`/cycles/${bt.cycleId}/buoc-tiep`, {
+      const kq = await api.post<{ dao?: number; viecSinh?: ViecSinh[] }>(`/cycles/${bt.cycleId}/buoc-tiep`, {
         chon: 'lo_trinh_moi', route: r, batDau, ...(khac ? { routeTen: ten.trim(), boTarget } : {}), ...(lopKhac && lopMoiId ? { lopMoiId } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
         ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}),
         ...(!lopKhac ? { taoViec: taoViec && giao !== false } : giao === false || (giao === undefined && khongHoi && cu?.taoViec === false) ? { taoViec: false } : {}),
@@ -253,7 +253,7 @@ export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true, napLop = false 
           : lopKhac && !hen
           ? (kq?.dao ? () => api.post(`/cycles/${bt.cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: kq.dao }).then(() => undefined) : undefined)
           : () => api.del(`/cycles/${bt.cycleId}/buoc-tiep`).then(() => undefined),
-      }, giao ? viecGiao.length : 0);
+      }, giao ? viecGiao.length : 0, kq?.viecSinh);
       return true;
     } catch (e: any) { if (nem) { setTt(null); throw e; } setTt('loi'); setLoi(e?.message ?? null); return false; }
   };
@@ -281,7 +281,7 @@ export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true, napLop = false 
 export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSaved }: {
   bt: TrangThaiBuocTiep; hocVien: { id: number; ten: string } | null; lop?: string | null;
   quayLai?: { nhan: string; onClick: () => void; cung?: boolean }; dau?: { han?: ReactNode; dong2: ReactNode[] };
-  onClose: () => void; onSaved: (x: DaLuuPanel) => void;
+  onClose: () => void; onSaved: (x: DaLuuPanel, soViec: number, viecSinh?: ViecSinh[]) => void;
 }) {
   const { setRoute, ten, setTen, tg, setTg, boTarget, setBoTarget, mon, setMon, batDau, setBatDau, thi, setThi, soMt, setSoMt, lopKhac, setLopKhac, lopMoiId, setLopMoiId,
     taoViec, setTaoViec, tt, loi, bamLuu, lf, khac, xem, r, dsLop, loiMon, loiSoMt, loiTg, loiLop, lyDoTat, nutChinh, loiO, luu, tat, hop, choXem } = useLoTrinhMoi({ bt, hocVien, onSaved });
