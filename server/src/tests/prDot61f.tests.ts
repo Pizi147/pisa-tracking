@@ -115,4 +115,17 @@ export async function runPrDot61fTests(t: YThucTestKit) {
     bang([s.full_name, s.phone], ['Ten QT', '0912345678'], 'tài khoản');
     assert(loi(() => accounts.updateProfile(GVCN, { fullName: 'Ten Toi', cu: { fullName: u.full_name } }))?.details?.truong === 'fullName', 'hồ sơ cá nhân');
   }));
+
+  // ---------------------------------------------------------------- ý 76 · "Việc tiếp ›" sau khi lưu
+  check('D61-76 · Lưu xong, dòng xuống cuối mục Hôm nay: "Việc tiếp ›" vẫn là việc đứng dưới chỗ cũ của nó, hết mục mới sang Tuần này', () => {
+    const muc = (ds: string, xong: string) => [...[...ds].filter((k) => !xong.includes(k)), ...[...ds].filter((k) => xong.includes(k))];
+    const vt = new Map([...'abcdxy'].map((k, i) => [k, i]));
+    const ke = (tu: string, xong: string) => {
+      const ve = [...muc('abcd', xong), ...muc('xy', xong)].map((key) => ({ key, nhom: 'tat-ca', mine: true }));
+      const di = d.chenTheoViTri(ve, ve.find((x) => x.key === tu), (x: any) => vt.get(x.key), xong.includes(tu));
+      return d.viecTiepTheo(di, tu, (x: any) => !xong.includes(x.key), () => true)?.key ?? null;
+    };
+    bang([ke('b', ''), ke('b', 'b'), ke('c', 'bc'), ke('d', 'bcd'), ke('b', 'bd')], ['c', 'c', 'd', 'x', 'c'], 'việc tiếp');
+    assert(web('modules/congViec/HoTroHocVienTab.tsx').includes('vt, !!chon && xong.has(chon.key))'), 'trang Công việc chưa tính từ chỗ cũ');
+  });
 }

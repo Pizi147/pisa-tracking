@@ -653,7 +653,7 @@ export function HoTroHocVienTab() {
   const thuTu = useMemo(() => {
     const vt = (x: WorkItem) => thuTuCu.current?.vt.get(x.key) ?? thuTuCu.current?.vt.get(khoaGopCua(x as any) ?? '');
     return tabThuTu.flatMap((k) => chenTheoViTri((mucTheoTab.get(k) ?? []).flatMap((m) => m.items)
-      .flatMap((x) => (x.con && !moCaDong(x) ? x.con : [x])), chon && trongTabK(chon, k) ? chon : null, vt).map((x) => ({ ...x, nhom: k })))
+      .flatMap((x) => (x.con && !moCaDong(x) ? x.con : [x])), chon && trongTabK(chon, k) ? chon : null, vt, !!chon && xong.has(chon.key)).map((x) => ({ ...x, nhom: k })))
       .filter((x) => lamTaiCho(x) && (x.key === viec || !moSangTest(x, !chamCuaMinh)));   // dòng Chấm Test đổi sang trang Test nên "Việc tiếp" không dừng ở đó
   }, [mucTheoTab, tabVe, chon]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Địa chỉ (không `viec`) lúc mở panel bằng một bước lịch sử — đóng chỉ lùi khi bộ lọc chưa đổi, không thì mất lựa chọn lọc vừa bấm. */
