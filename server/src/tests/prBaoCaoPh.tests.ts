@@ -442,7 +442,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     /* PTA 30/11: nháp (bản ghi chưa đủ) ≠ chưa viết — vẫn tính thiếu, nhưng dòng nói rõ "n đang nháp"; ba trạng thái: nháp / đủ phần GV / đủ cả lớp. */
     const phanS = cua(P.sTeacher)[0].phan[0];
     assert(cua(P.sTeacher)[0].nhap === 0, 'chưa ai nháp → nhap = 0');
-    conn.prepare("INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, du, sua_luc) VALUES (?, ?, ?, ?, 0, ?)").run(lop, ma, em[0], phanS, '2026-01-01T00:00:00.000Z');
+    conn.prepare(`INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, du, muc, sua_luc) VALUES (?, ?, ?, ?, 0, '{"c1":"kha"}', ?)`).run(lop, ma, em[0], phanS, '2026-01-01T00:00:00.000Z');
     xoaNho();
     const vS = cua(P.sTeacher)[0], dongS = mw.myWork(P.sTeacher).items.find((x: any) => x.key === `bc-ph:${P.sTeacher.userId}:${lop}:${ma}`);
     assert(vS.nhap === 1 && vS.thieu === em.length, 'nháp tính thiếu: ' + JSON.stringify(vS));
@@ -878,7 +878,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(mw.lamThayCua(P.lrTeacher, [viec])(viec) === false, 'GV không viết hộ');
     /* web: panel việc ở Công việc chọn phần qua hàm này, nhận chủ việc từ dòng việc */
     const goc = (f: string) => fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..', f), 'utf8');
-    assert(/phanCuaViecBc\(data\.phan, gvKhoa \|\| nguoi, toiId\)/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'PanelVietBcViec lấy phần theo GV trong khoá việc (Đợt 14: việc giao cho người khác vẫn là phần của GV đó)');
+    assert(/phanCuaViecBc\(phanXem, gvKhoa \|\| nguoi, toiId\)/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'PanelVietBcViec lấy phần theo GV trong khoá việc (Đợt 14: việc giao cho người khác vẫn là phần của GV đó)');
     assert(/<PanelVietBcViec [^>]*nguoi=\{it\.ownerId/.test(goc('web/src/modules/congViec/PanelViec.tsx')), 'PanelViec truyền chủ việc');
     /* PTA 30/11: lưu một em đổi đủ ↔ chưa đủ → việc "Viết Báo cáo PH" đổi số → badge / Công việc biết bản cũ (gộp, không tải lại ngay). */
     assert(/const duTruoc = phanDu\(phan, moi\.daLuu\);[\s\S]{0,700}if \(r\.du !== duTruoc\) invalidateGop\('\/my-work'\)/.test(goc('web/src/modules/classes/VietBc.tsx')), 'lưu đổi đủ → vô hiệu gộp /my-work');
