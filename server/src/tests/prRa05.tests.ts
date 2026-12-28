@@ -115,7 +115,8 @@ export async function runPrRa05Tests(t: any) {
 
     check('RA05-5 · chữ + danh sách: Đã xử lý = kết quả · ai · ngày; Yêu cầu của tôi có số, đỏ khi bị từ chối; câu trỏ đúng tab; nhóm = tên chip; Xem thêm không giấu trọn nhóm', () => {
       const ds = doc('web/src/modules/duyet/DsDuyet.tsx');
-      assert(/t="da-huy" chu=\{t\('Từ chối'\)\}/.test(ds) && /chu=\{dich\(tt\.chu\)\}/.test(ds) && /y\.nguoiDuyet, y\.xuLyLuc && ngan\(y\.xuLyLuc\)/.test(ds), 'B1-05: nhãn kết quả + người quyết + ngày');
+      const bangXl = doc('web/src/modules/duyet/BangDaXuLy.tsx');   // 42c: Đã xử lý là một bảng
+      assert(/y\.trangThai === 'tu_choi' \? t\('Từ chối'\) : dich\(nhanThe\(y\)\.chu\)/.test(bangXl) && /y\.nguoiDuyet \?\? 'Web'/.test(bangXl) && /ngayHan\(y\.xuLyLuc\)/.test(bangXl), 'B1-05: nhãn kết quả + người quyết + ngày');
       assert(/const nhomCua = \(y: TheYeuCauDto\) => dich\(PHAN_LOAI_LABEL\[y\.phanLoai\]\)/.test(ds), 'B1-11: nhóm theo phân loại = tên chip');
       assert(/return i < n \|\| dau;/.test(ds) && /n: du\.length/.test(ds), 'B1-11: mỗi nhóm hiện ít nhất thẻ đầu, số đầu nhóm đếm đủ');
       const hop = doc('web/src/modules/duyet/HopChoDuyet.tsx');

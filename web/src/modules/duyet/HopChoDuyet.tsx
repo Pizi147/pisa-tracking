@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { toastDaHuyQd } from '../../lib/huyQuyetDinh.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { BoLocDoan, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { MenuDong } from '../../ui/MenuDong.tsx';
+import { BangDaXuLy } from './BangDaXuLy.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -21,13 +23,14 @@ import { DsDuyet, catHien, theoNhom, type LenhDong } from './DsDuyet.tsx';
 import { useManHinh } from '../../ui/TheDong.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import {
-  LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, tuChoiChungDuoc, laDaXuLy, tenTheYc, theKeTiep, loiLyDoTuChoi, nhanThe, ngayNgan,
+  LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, tuChoiChungDuoc, laDaXuLy, tenTheYc, theKeTiep, locTimYeuCau, loiLyDoTuChoi, nhanThe, ngayNgan,
   type KhoaChip, type LoaiYeuCau, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 
 type Hop = { the: TheYeuCauDto[]; theDaXuLy?: TheYeuCauDto | null; dem: Record<KhoaChip, number>; demBiet: number; homNay: string; lopDangLoc?: { id: number; code: string } | null; khacChiNhanh?: number };
 
 /** `?the=12` → cuộn tới thẻ, viền nhấn 2 giây. Dùng chung hộp và Yêu cầu của tôi. */
+const KHONG: TheYeuCauDto[] = [];
 /** PR-LUI-a2: Từ chối nhiều gửi theo lô (mỗi thẻ ~16 câu SQL) — một request ≤ 200 câu. */
 const LO_TU_CHOI = 6;
 
@@ -47,12 +50,11 @@ export function useTheNhanManh(ds: TheYeuCauDto[] | undefined, theGoc?: number |
 
 /**
  * CÔNG VIỆC › CHỜ BẠN DUYỆT (PR-DUYET, M8, Q27-3 → AUDIT-UI B6, chủ SP 08/11: MỘT nơi làm việc — trang "Chờ duyệt" riêng đã bỏ, hộp là tab của Công việc).
- * HÀNG LỌC (mockup `.hang-loc .chip-loc`): phân loại phải quyết (số 0 ẩn trừ ô đang chọn — K3-23 PR-20a, thay Q12) · Báo QL · Đã xử lý · 30 ngày · Lớp ▾ (+ chip "Quá hạn ✕" từ
- * Tổng quan). Mọi bộ lọc trên URL (`xem` · `phan` · `lop` · `qua-han`; `cn` = chi nhánh của Công việc) — link cũ `/cong-viec/cho-duyet?…` giữ nguyên nghĩa.
- * Dưới hàng lọc: danh sách khối em (V8-CV) · panel duyệt ở cột phải (`?the=`). Thẻ quá hạn đứng đầu (máy chủ xếp).
+ * 42c (khung v75 màn 5): hàng lọc một dòng (tìm · loại · lớp · Chờ duyệt | Đã xử lý). Bộ lọc trên URL (`xem` · `phan` · `lop` · `qua-han`; `cn` = chi nhánh của
+ * Công việc), chữ tìm thì không; link cũ `/cong-viec/cho-duyet?…` giữ nguyên nghĩa. Dưới hàng lọc: danh sách trái, thẻ đang xem bên phải; Đã xử lý là một bảng.
  * Duyệt hàng loạt (PR-GVb D01/Q-B): chỉ ở Chờ duyệt, cùng MỘT loại `hangLoat`, tối đa `TRAN_HANG_LOAT`; kết quả một câu.
  */
-export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
+export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
   /** AUDIT-UI B6: ô hàng lọc hết bề ngang dưới hàng tab của Công việc (không có → vẽ ngay trên danh sách). */
   khuLoc?: HTMLElement | null;
   /** Không còn dùng (v24 H1: duyệt mở TẠI DÒNG, không panel phải) — giữ để chỗ gọi cũ không đổi. */
@@ -62,6 +64,8 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   /** PANEL TỔNG QUAN (chủ SP 25/11): CHÍNH danh sách này trong panel — chỉ thẻ đang chờ, không hàng lọc, không đọc / ghi bộ lọc trên địa chỉ trang; `dau` = thẻ mở sẵn. */
   gon?: boolean;
   dau?: number | null;
+  /** 42c: số của đúng danh sách đang lọc, cho đầu trang; `null` = chưa tải xong. */
+  onDem?: (d: { n: number; quaHan: number; daXuLy: boolean } | null) => void;
 }) {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
@@ -125,7 +129,14 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   const canDoiSoat = useRef(false);
   useEffect(() => { setChon(new Set()); setLoiThe(new Map()); }, [url]);
   useEffect(() => { if (!chon.size) { setLyDoTc(null); setTcDaBam(false); } }, [chon.size]);
-  const ds = data?.the ?? [];
+  /* 42c: ô tìm lọc trên danh sách đã tải, 0 request. */
+  const [tim, setTim] = useState('');
+  const dsTai = data?.the ?? KHONG;
+  const ds = useMemo(() => locTimYeuCau(dsTai, tim), [dsTai, tim]);
+  /* Dòng đã tích mà bị tìm khuất thì bỏ tích: không gửi thứ không nhìn thấy. */
+  useEffect(() => { setChon((s) => { const con = new Set([...s].filter((id) => ds.some((y) => y.id === id))); return con.size === s.size ? s : con; }); }, [ds]);
+  const nQua = data ? ds.filter((y) => y.trangThai === 'cho' && !!y.hanDuyet && y.hanDuyet < data.homNay).length : 0;
+  useEffect(() => { onDem?.(data ? { n: ds.length, quaHan: nQua, daXuLy: xem === 'da-xu-ly' } : null); }, [data, ds.length, nQua, xem]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* C-6: sau khi danh sách tải lại (lô lỗi mạng giữa chừng, người khác vừa xử lý) chỉ giữ thẻ CÒN chờ — không để id ma trong thanh chọn. */
   useEffect(() => {
     if (!data) return;
@@ -133,13 +144,15 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
     setChon((s) => { const con = new Set([...s].filter((id) => cho.has(id))); return con.size === s.size ? s : con; });
     canDoiSoat.current = false;   // lỗi 7: đã đối soát với máy chủ — thẻ người khác vừa xử lý đã rời lựa chọn
   }, [data]);
-  const [soHien, setSoHien] = useState(5);
+  const [soHien, setSoHien] = useState(gon ? 5 : 20);
   const loaiChon = useMemo(() => (ds.find((x) => chon.has(x.id))?.loai ?? null) as LoaiYeuCau | null, [ds, chon]);
   /* CV-LOI (A1-14): "Chọn hết" chỉ lấy thẻ ĐANG HIỆN — không duyệt thẻ chưa đọc sau "Xem thêm". */
   const dsChonHet = useMemo(() => catHien(ds, soHien), [ds, soHien]);   // PR-05 (B1-11): = thẻ đang hiện
   const tcDuoc = useMemo(() => tuChoiChungDuoc(ds.filter((x) => chon.has(x.id))), [ds, chon]);   // N362 mục 11: Đề xuất PA từ chối chung khi cùng kỹ năng + lớp
   const nHet = loaiChon ? chonHet(dsChonHet, loaiChon).size : 0;
-  const dsHien = dsChonHet;
+  /* Đã xử lý không chia nhóm: cắt thẳng theo thời gian. */
+  const cat = (n: number) => (xem === 'cho' ? catHien(ds, n) : ds.slice(0, n));
+  const dsHien = xem === 'cho' ? dsChonHet : cat(soHien);
   const biCatTran = !!loaiChon && ds.filter((x) => x.loai === loaiChon && x.hangLoat && x.trangThai === 'cho').length > TRAN_HANG_LOAT;
   const choHangLoat = xem === 'cho';
   const [ngan, setNgan] = useState<number | null>(null);
@@ -203,6 +216,8 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   };
   /* Huỷ quyết định vừa bấm (loại máy chủ cho huỷ — cùng đường "Huỷ quyết định" của Đã xử lý). */
   const huyQd = async (id: number) => {
+    if (dangGui.has(id)) return;
+    setDangGui((s) => new Set(s).add(id));
     try {
       await api.post(`/yeu-cau/${id}/huy-quyet-dinh`);
       lamMoi();
@@ -211,7 +226,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       xong();
     } catch (e: any) {
       toast.push('error', e instanceof ApiError ? e.message : t('Mất kết nối, chưa huỷ được. Kiểm tra mạng rồi bấm lại.'));
-    }
+    } finally { setDangGui((s) => { const x = new Set(s); x.delete(id); return x; }); }
   };
   /* Nút "Duyệt" trơn của dòng: quyết ngay tại dòng; toast "✓ Đã duyệt · … · Hoàn tác" (loại cho huỷ — cờ `coTheHuy` của máy chủ). */
   const duyetNgay = async (y: TheYeuCauDto) => {
@@ -306,43 +321,54 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
     } finally { setBusy(false); }
   };
   const dem = data?.dem;
+  /* Thẻ ở cột phải giữ được chữ đang gõ khi bị tìm khuất; mở tại dòng hay lý do Từ chối nhiều thì không, phải hỏi trước. */
+  const doiTim = (v: string) => { if ((!haiCot && dangO.size > 0) || !!lyDoTc?.trim()) hoiTruocKhiDoi(() => setTim(v)); else setTim(v); };
   const chonCua = (y: TheYeuCauDto) => (choHangLoat && y.hangLoat && y.trangThai === 'cho' ? {
     checked: chon.has(y.id), onChange: (v: boolean) => setChon((s) => chonMot(ds, s, y.id, v)),
   } : null);
   /* "Lớp ▾": lớp có trong danh sách đã nạp (không gọi thêm) + lớp đang lọc. */
   const dsLop = useMemo(() => {
     const m = new Map<number, string>();
-    for (const y of ds) if (y.lopId != null && y.lop) m.set(y.lopId, y.lop);
+    for (const y of dsTai) if (y.lopId != null && y.lop) m.set(y.lopId, y.lop);
     if (lopId && data?.lopDangLoc) m.set(data.lopDangLoc.id, data.lopDangLoc.code);
     return [...m].sort((a, b) => a[1].localeCompare(b[1], 'vi', { numeric: true }));
-  }, [ds, lopId, data]);
+  }, [dsTai, lopId, data]);
   const xemDaXuLy = () => chonLoc('da-xu-ly', null);
+  const coLoc = !!tim.trim() || phan !== 'tat-ca' || !!lopId || quaHan;
+  const boLoc = () => hoiTruocKhiDoi(() => {
+    setTim('');
+    const next = new URLSearchParams(params);
+    for (const k of ['phan', 'lop', 'qua-han', 'the']) next.delete(k);
+    setParams(next, { replace: true });
+  });
+  /* 42c (khung v75 màn 5): một hàng: ô tìm · Mọi loại ▾ · Mọi lớp ▾ · Chờ duyệt | Đã xử lý. */
   const hangLoc = (
-    <>
-      {/* AUDIT-UI B6 (mockup `.hang-loc`): một hàng chip — phân loại phải quyết · vạch · Báo QL · Đã xử lý · 30 ngày · Lớp ▾. Chip bật = nền nhấn nhạt + viền nhấn. */}
-      {/* 375: một hàng cuộn ngang (như hàng tab), mép phải mờ — không gãy 4 dòng đẩy danh sách xuống. */}
-      <div role="group" aria-label={t('Lọc yêu cầu')} data-hd="cd-loc"
-        className="flex flex-wrap items-center gap-2 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] max-sm:[scrollbar-width:none]">
-        {/* K3-23 (PR-20a, thay Q12 "đứng cố định kể cả số 0"): ô phân loại số 0 ẩn, trừ ô đang chọn (luật "ít bộ lọc"). */}
-        {[{ key: 'tat-ca' as KhoaChip, nhan: t('Tất cả') }, ...PHAN_LOAI_CAN_QUYET.map((k) => ({ key: k as KhoaChip, nhan: PHAN_LOAI_LABEL[k] }))]
-          .filter((c) => c.key === 'tat-ca' || phan === c.key || dem?.[c.key] !== 0).map((c) => (
-          <ChipLoc key={c.key} bat={phan === c.key} so={dem?.[c.key] ?? null} onClick={() => chonLoc(xem, c.key)}>{c.nhan}</ChipLoc>
-        ))}
-        <span aria-hidden className="h-6 w-px max-sm:hidden" style={{ background: 'var(--line-strong)' }} />
-        <ChipLoc bat={xem === 'da-xu-ly'} onClick={() => chonLoc(xem === 'da-xu-ly' ? 'cho' : 'da-xu-ly', phan)}>{t('Đã xử lý · 30 ngày')}</ChipLoc>
-        {(dsLop.length > 0 || lopId) && (
-          /* GD-5 (R5.2 #50): ô lọc có tìm — lớp có thẻ đang chờ (suy từ dòng đã nạp + lớp đang lọc, không gọi thêm). */
-          <ChonLop className="w-[160px] shrink-0" gon ariaLabel={t('Lọc theo lớp')} macDinhTrong={t('Lớp')} value={lopId ? Number(lopId) : null}
-            onChange={(v) => setParam('lop', v ? String(v) : null)}
-            ds={dsLop.map(([id, ma]) => { const n = ds.filter((y) => y.lopId === id && y.trangThai === 'cho').length; return { id, ma, ...(n ? { phu: t('{n} thẻ chờ', { n }) } : {}) }; })} />
-        )}
-        {quaHan && (
-          <button type="button" className="nut-loc nut-loc-dang" title={t('Bỏ lọc quá hạn')} onClick={() => setParam('qua-han', null)}>
-            {t('Quá hạn')} · <span className="tabular-nums">{ds.length}</span> <span aria-hidden>✕</span>
-          </button>
-        )}
-      </div>
-    </>
+    <div role="group" aria-label={t('Lọc yêu cầu')} data-hd="cd-loc" className="flex flex-wrap items-center gap-2">
+      <label className="cv-tim dyc-tim relative w-[240px]">
+        <span className="sr-only">{t('Tìm HV, lớp, yêu cầu')}</span>
+        <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 fill-none stroke-current text-dim" strokeWidth={1.6} strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
+        <input type="search" value={tim} onChange={(e) => doiTim(e.target.value)} placeholder={t('Tìm HV, lớp, yêu cầu')} className="field h-9 w-full pl-8 text-[14px]"
+          onKeyDown={(e) => { if (e.key === 'Escape' && tim) { e.preventDefault(); doiTim(''); } }} />
+      </label>
+      {/* K3-23 (PR-20a): phân loại số 0 ẩn, trừ loại đang chọn (luật "ít bộ lọc"). */}
+      <MenuDong canhTrai chu={phan === 'tat-ca' ? t('Mọi loại') : PHAN_LOAI_LABEL[phan]} lopNut={`btn h-9 ${phan === 'tat-ca' ? '' : 'nut-loc-dang'}`}
+        muc={[{ key: 'tat-ca' as KhoaChip, nhan: t('Mọi loại') }, ...PHAN_LOAI_CAN_QUYET.map((k) => ({ key: k as KhoaChip, nhan: PHAN_LOAI_LABEL[k] }))]
+          .filter((c) => c.key === 'tat-ca' || phan === c.key || dem?.[c.key] !== 0)
+          .map((c) => ({ ...c, dangChon: phan === c.key, so: dem?.[c.key], onChon: () => chonLoc(xem, c.key) }))} />
+      {(dsLop.length > 0 || lopId) && (
+        /* GD-5 (R5.2 #50): ô lọc có tìm — lớp có thẻ trong danh sách (suy từ dòng đã nạp + lớp đang lọc, không gọi thêm). */
+        <ChonLop className="w-[130px] shrink-0" gon ariaLabel={t('Lọc theo lớp')} macDinhTrong={t('Mọi lớp')} value={lopId ? Number(lopId) : null}
+          onChange={(v) => setParam('lop', v ? String(v) : null)}
+          ds={dsLop.map(([id, ma]) => { const n = dsTai.filter((y) => y.lopId === id && y.trangThai === 'cho').length; return { id, ma, ...(n ? { phu: t('{n} thẻ chờ', { n }) } : {}) }; })} />
+      )}
+      {quaHan && (
+        <button type="button" className="nut-loc nut-loc-dang" title={t('Bỏ lọc quá hạn')} onClick={() => setParam('qua-han', null)}>
+          {t('Quá hạn')} · <span className="tabular-nums">{ds.length}</span> <span aria-hidden>✕</span>
+        </button>
+      )}
+      <span className="ml-auto"><BoLocDoan v8 ariaLabel={t('Trạng thái')} value={xem} onChange={(k) => chonLoc(k, phan)}
+        muc={[{ key: 'cho' as const, nhan: t('Chờ duyệt') }, { key: 'da-xu-ly' as const, nhan: t('Đã xử lý') }]} /></span>
+    </div>
   );
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   return (
@@ -351,8 +377,8 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
 
       {/* v24 H1: thanh chọn nhiều — "Đã chọn n · Bỏ chọn · Duyệt n yêu cầu" (tick đầu = chọn / bỏ hết thẻ cùng loại đang hiện). */}
       {chon.size > 0 && (
-        <div className="dyc">
-          <div className="dyc-lo sticky top-2 z-10 shadow-lg">
+        <div className="dyc dyc-thanh sticky top-0 z-10">
+          <div className="dyc-lo shadow-lg">
             <input type="checkbox" aria-label={t('Chọn tất cả')} disabled={busy} checked={!!loaiChon && chon.size === nHet} ref={(el) => { if (el) el.indeterminate = chon.size > 0 && chon.size < nHet; }}
               onChange={(e) => setChon(e.target.checked && loaiChon ? chonHet(dsChonHet, loaiChon) : new Set())} />
             <span className="tabular-nums">
@@ -402,12 +428,16 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       {loading && !data && <div className="card px-4 py-3"><Skeleton rows={4} /></div>}
       {data && ds.length === 0 && (
         <div className="card px-4 py-6">
-          <Empty title={xem === 'cho' ? t('Không có yêu cầu nào đang chờ') : t('Chưa có yêu cầu nào được xử lý trong 30 ngày')} />
+          <Empty title={coLoc ? t('Không có yêu cầu nào khớp') : xem === 'cho' ? t('Đã duyệt hết') : t('Chưa có yêu cầu nào được xử lý trong 30 ngày')}
+            action={coLoc && !gon ? <button type="button" className="btn" onClick={boLoc}>{t('Bỏ lọc')}</button> : undefined} />
         </div>
       )}
       <div className={haiCot ? 'dyc2' : 'space-y-3'}>
       <div className="min-w-0 space-y-3">
-      {dsHien.length > 0 && (
+      {dsHien.length > 0 && xem === 'da-xu-ly' && (
+        <BangDaXuLy ds={dsHien} mo={mo} dangHuy={dangGui} nhanId={nhanId} onBam={bamDong} onHuy={(id) => void huyQd(id)} onXong={xongDong} onO={datO} />
+      )}
+      {dsHien.length > 0 && xem === 'cho' && (
         <DsDuyet dangXem={haiCot ? theXem?.id ?? null : undefined} ds={dsHien} tatCa={ds} mo={mo} dangO={dangO} nhanId={nhanId} lenh={lenh} dangGui={dangGui} toi={session?.user?.id ?? null} chon={chonCua} loi={loiThe}
           onBam={haiCot ? bamCot : bamDong} onNut={bamNut} onXong={(id) => xongDong(id)} onThemPa={setNgan}
           onO={datO} />
@@ -417,7 +447,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[13px]">
           {ds.length > dsHien.length && (
             <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => setSoHien((n) => n + 10)}>
-              {t('Xem thêm {n} yêu cầu', { n: catHien(ds, soHien + 10).length - dsHien.length })}
+              {t('Xem thêm {n} yêu cầu', { n: cat(soHien + 10).length - dsHien.length })}
             </button>
           )}
           {!!data.khacChiNhanh && !gon && (
@@ -438,16 +468,6 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       {ngan && <NganCase caseId={ngan} viec="them-pa" onClose={() => setNgan(null)} onChanged={xong} />}
       {choDoi && <HopBoChu viec={t('Lý do')} nut={choDoi.nut} onO={() => setChoDoi(null)} onBo={() => { const f = choDoi.chay; setChoDoi(null); f(); }} />}
     </div>
-  );
-}
-
-/** Chip lọc của hàng lọc Chờ bạn duyệt (mockup `.chip-loc`: viên 32 px, 14 / 500, số mờ 13; bật = nền nhấn nhạt + viền nhấn, 600). */
-function ChipLoc({ bat, so, onClick, children }: { bat: boolean; so?: number | null; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" aria-pressed={bat} onClick={onClick}
-      className={`nut-loc gap-1.5 text-[14px] text-[color:var(--text)] ${bat ? 'font-semibold' : 'font-medium'}`}>
-      {children}{so != null && <span className="text-[13px] font-medium tabular-nums text-dim">{so}</span>}
-    </button>
   );
 }
 

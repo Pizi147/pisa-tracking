@@ -265,5 +265,35 @@ export async function runPrDot42cTests(t: any) {
     const h = dto(cua('xin_y_kien')); nhu([d.tomTatYeuCau(h).cu, d.tomTatYeuCau(h).moi, d.tenTheYc(h)], [null, 'Có nên đổi giờ chữa bài?', ['Xin ý kiến']], 'xin ý kiến');
     nhu([d.tenTheYc(dto(cua('de_xuat_chuyen_lop'))), d.tenTheYc(dto(cua('sua_thong_tin · Target'))), d.tenTheYc(dto(cua('de_xuat_pa')))], [['Đề xuất chuyển lớp'], ['Đề xuất sửa'], ['Đề xuất PA', 'Listening']], 'tên thẻ');
   }));
+  /* ------------------------------------------------------------------ Việc 5 */
+  check('42c-5a · ô tìm: không dấu, trong tên HV, lớp, tên yêu cầu, người gửi; chuỗi rỗng ra cả danh sách', () => {
+    const ds = [{ id: 1, hocVien: 'Trần Thu Hà', lop: 'MB FT 101', tieuDe: 'Đề xuất PA · Speaking', nguoiXin: 'Lê Văn Tú' }, { id: 2, hocVien: 'Đỗ Minh Khôi', lop: 'MB FOU 12', tieuDe: 'Đổi hạn', nguoiXin: 'Ngô Bảo' }, { id: 3, hocVien: null, lop: 'MB FT 101', tieuDe: 'Bỏ bước', nguoiXin: null }];
+    const ra = (q: string) => d.locTimYeuCau(ds, q).map((x: any) => x.id);
+    nhu([ra('ha'), ra('ft 101'), ra('  '), ra('do minh'), ra('ĐỔI HẠN'), ra('le van tu'), ra('zzz')], [[1, 2], [1, 3], [1, 2, 3], [2], [2], [1], []], 'locTimYeuCau');
+  });
+  check('42c-5b · chỉ Đề xuất PA và Dời lịch Test chọn được nhiều; gửi lẫn hai loại vẫn bị máy chủ từ chối', thu(() => {
+    nhu(Object.entries(d.LOAI_YC_META).filter(([, m]: any) => m.hangLoat).map(([k]) => k).sort(), ['de_xuat_pa', 'lich_thi'], 'hangLoat');
+    const a = cua('de_xuat_pa'), b = cua('doi_han');
+    let loi = ''; try { const r = goi(() => yc.duyetNhieu(HEAD, [a, b])); loi = JSON.stringify(r.loi); } catch (e: any) { loi = `ném ${e.message}`; }
+    assert(loi.startsWith('ném ') && the(a).trang_thai === 'cho' && the(b).trang_thai === 'cho', `lẫn loại: ${loi} · ${the(a).trang_thai} ${the(b).trang_thai}`);
+  }));
+  /* ------------------------------------------------------------------ Việc 6 */
+  const bang6: any = await (await import('./prDot25d.tests.ts')).napVe('BangDaXuLy', 'duyet');
+  const veBang = (ds: any[], mo: number[] = []): string => bang6.ve({ ds, mo: new Set(mo), dangHuy: new Set(), nhanId: null, onBam() {}, onHuy() {}, onXong() {}, onO() {} });
+  check('42c-6 · Đã xử lý là bảng: Head huỷ quyết định thì thẻ về chờ, một dòng; quá hạn web tự duyệt ghi "Web tự duyệt"; GV gửi thấy khung, không thấy điểm', thu(() => {
+    const id = cua('de_xuat_pa'); goi(() => yc.duyetYeuCau(HEAD, id, {}));
+    const xuLy = () => goi(() => yc.hopChoDuyet(HEAD, { xem: 'da-xu-ly' })).the.filter((x: any) => x.id === id);
+    const y = xuLy(); assert(y.length === 1 && y[0].coTheHuy === true, `đã duyệt: ${y.length}`);
+    assert(/Đã duyệt .*Huỷ quyết định/.test(chuCua(veBang(y))), chuCua(veBang(y)));
+    assert(!nhanCua(veBang(y)).length && nhanCua(veBang(y, [id])).includes('Đề nghị'), 'bấm dòng mở khung');
+    goi(() => yc.huyQuyetDinh(HEAD, id));
+    nhu([the(id).trang_thai, xuLy().length, goi(() => yc.hopChoDuyet(HEAD, {})).the.filter((x: any) => x.id === id).length], ['cho', 0, 1], 'huỷ quyết định');
+    chay(`UPDATE yeu_cau_duyet SET han_duyet = '2026-09-16', loi_tu_duyet = NULL WHERE id = ?`, id); chiCon(id); ngay('2026-09-17'); quet();
+    const w = xuLy(); const chu = chuCua(veBang(w));
+    assert(/Web tự duyệt/.test(chu) && chu.includes(d.LY_DO_TU_DUYET) && /Web 1[67]\/09/.test(chu), chu);
+    const cua1 = goi(() => yc.yeuCauCuaToi(GV)), ds = (Array.isArray(cua1) ? cua1 : Object.values(cua1).filter(Array.isArray).flat()) as any[], z = ds.find((x) => x.id === id);
+    assert(z?.truong?.dn && !('diemHv' in z && z.diemHv), `GV gửi: ${JSON.stringify(Object.keys(z ?? {}))}`);
+  }));
+  /* ------------------------------------------------------------------ Việc 7 */
   void demoToday;
 }

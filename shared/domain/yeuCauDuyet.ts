@@ -4,6 +4,7 @@
  * Mọi thứ "ai đó xin Quản lý quyết" là MỘT thẻ trong bảng `yeu_cau_duyet`, hiện ở MỘT hộp (Công việc › Chờ duyệt).
  * Loại thẻ là một mảng: PR sau (SOS, YT4, LT2…) chỉ thêm khoá vào CUỐI `LOAI_YEU_CAU` + một dòng `LOAI_YC_META`.
  */
+import { boDau } from '../huongDan/kieu.ts';
 import { hanDuyetNgay, hanGiuPaGvNgay, hanTheoNgay, HAN_DUYET_NGAY } from './cases.ts';
 import type { TrangThai } from './trangThai.ts';
 import { t } from '../i18n/index.ts';
@@ -340,6 +341,12 @@ export function tenTheYc(y: Pick<TheYeuCauDto, 'loai' | 'nhanLoai' | 'tieuDe' | 
 }
 /** 42c: dòng tóm tắt "cũ → mới" của danh sách bên trái. */
 export const tomTatYeuCau = (y: Pick<TheYeuCauDto, 'truong'>): { cu: string | null; moi: string } => ({ cu: y.truong.nhanHt ? null : y.truong.ht[0] ?? null, moi: y.truong.dn[0] ?? '' });
+
+/** 42c: ô tìm của trang Duyệt: không dấu, trong tên HV, lớp, tên yêu cầu, người gửi (trên danh sách đã tải). */
+export function locTimYeuCau<Y extends Pick<TheYeuCauDto, 'hocVien' | 'lop' | 'tieuDe' | 'nguoiXin'>>(ds: readonly Y[], q: string): Y[] {
+  const chu = (s: string) => boDau(s).toLowerCase(), x = chu(q.trim());
+  return ds.filter((y) => !x || chu([y.hocVien, y.lop, y.tieuDe, y.nguoiXin].filter(Boolean).join(' ')).includes(x));
+}
 
 /** 42c: thẻ mở tiếp sau khi quyết `vuaXong` (theo thứ tự đang thấy `ds`): thẻ còn lại đứng sau, hết thì thẻ đứng trước. */
 export function theKeTiep(ds: readonly number[], vuaXong: readonly number[]): number | null {

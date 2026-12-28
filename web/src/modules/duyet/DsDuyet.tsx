@@ -1,6 +1,5 @@
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useMemo } from 'react';
-import { NhanTrangThai } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -8,7 +7,7 @@ import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { TheYeuCau } from './TheYeuCau.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
-import { PHAN_LOAI_LABEL, mucHan, nhanThe, phanBietLan, ngay as ngayHien, tenTheYc, tomTatYeuCau, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { PHAN_LOAI_LABEL, mucHan, phanBietLan, ngay as ngayHien, tenTheYc, tomTatYeuCau, type TheYeuCauDto } from '@shared/domain/index.ts';
 
 /**
  * CHO-DUYET-TAI-CHO (mockup v24 `cong-viec-gon.html` H1 · H2, chủ SP 24/11 — thay khối em + panel duyệt bên phải):
@@ -97,7 +96,6 @@ function DongYc({ y, nhom, lan, mo, dangO, nhanId, lenh, dangGui, toi, chon, onB
   const lyDoBo = y.loai === 'bo_buoc_sos' && !dangMo ? (y.dong ?? []).map((x) => dich(x)).join(' · ') : '';   // N434 (khung ô 4): thấy lý do ngay ở dòng; xổ ra thì đã có ở "Đề xuất"
   const phu = [y.phu && dich(y.phu), lyDoBo].filter(Boolean).join(' · ') || null;
   const gui = y.nguoiXin ? (y.nguoiXinId != null && y.nguoiXinId === toi ? t('Bạn gửi') : t('{ten} gửi', { ten: y.nguoiXin })) : '';
-  const tt = nhanThe(y);
   const muc = cho && y.hanDuyet ? mucHan(y.hanDuyet, homNay) : null;
   return (
     <div className="dyc-yc" id={`the-${y.id}`} data-mo={dangMo || undefined} data-nhan={nhanId === y.id || undefined}>
@@ -113,14 +111,7 @@ function DongYc({ y, nhom, lan, mo, dangO, nhanId, lenh, dangGui, toi, chon, onB
             <span className="dyc-nh">{(phu || lan) && (chip && phu ? phu.split(' · ').map((p, i) => <span key={i} className="dyc-chip">{p}</span>) : [phu, lan && t('gửi {ngay}', { ngay: ngan(lan.luc) }), lan?.lyDo && `“${lan.lyDo}”`].filter(Boolean).join(' · '))}</span>
             <span className="dyc-lq" title={y.nguoiXin && y.vaiNguoiXin ? `${y.nguoiXin} · ${dich(y.vaiNguoiXin)}` : undefined}>{gui}</span>
           </span>
-          {cho
-            ? <span className="dyc-hn" data-muc={muc ?? undefined} title={y.hanDuyet ? ngayHien(y.hanDuyet) : undefined}>{muc === 'qua' && <DauQuaHan />}{y.hanDuyet ? ngayHan(y.hanDuyet) : ''}</span>
-            /* PR-05 (B1-05): Đã xử lý ghi KẾT QUẢ duyệt (không nhãn chung "Cần làm / Xong") · ai quyết · ngày. Phía người duyệt thẻ từ chối là "Từ chối" (việc đã xong
-               của họ — nhãn xám), "Bị từ chối" chỉ phía người xin. */
-            : <span className="dyc-hn flex flex-wrap items-center justify-end gap-x-1.5">
-              {y.trangThai === 'tu_choi' ? <NhanTrangThai t="da-huy" chu={t('Từ chối')} /> : <NhanTrangThai t={tt.t} chu={dich(tt.chu)} />}
-              {(y.nguoiDuyet || y.xuLyLuc) && <span className="text-[12px]">{[y.nguoiDuyet, y.xuLyLuc && ngan(y.xuLyLuc)].filter(Boolean).join(' · ')}</span>}
-            </span>}
+          <span className="dyc-hn" data-muc={muc ?? undefined} title={y.hanDuyet ? ngayHien(y.hanDuyet) : undefined}>{muc === 'qua' && <DauQuaHan />}{y.hanDuyet ? ngayHan(y.hanDuyet) : ''}</span>
           <MuiChev noi mo={dangMo} cl="dyc-xo" />
         </button>
         <span className="dyc-nut" data-yc-nut={y.id}>
