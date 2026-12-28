@@ -690,7 +690,8 @@ export function hoanTacHocLai(p: Principal, studentId: number, o: { daKiem?: boo
     const kt = nhatKyKetThucGanNhat(studentId);
     writeAudit({ actorUserId: p.userId, action: 'student.rejoin_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code, before: a,
       after: { status: 'finished', finishedAt: b.finishedAt, archivedAt: b.archivedAt, ...(kt && !kt.buocTiep ? { veKetThuc: { ghiDanhDong: kt.ghiDanhDong, actor: kt.actor } } : {}) } });
-    if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, 'Hoàn tác Học lại', '', p.userId); else dungTuyenLe('quay_lai', studentId, 'Hoàn tác Học lại', cuoi.luc, p.userId);   // S3 L32 / L34
+    const chuHoan = a.quayLai ? 'Hoàn tác Quay lại học' : 'Hoàn tác Học lại';
+    if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, chuHoan, '', p.userId); else dungTuyenLe('quay_lai', studentId, chuHoan, cuoi.luc, p.userId);   // S3 L32 / L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     nhacNhoTheoLoTrinh([studentId]);   // N301
     if (a.tuTamDung) return hoanTacKetThuc(p, studentId, { boMoc: true });   // mọi đường gỡ (Lưu trữ, hàng loạt) đều về Tạm dừng
