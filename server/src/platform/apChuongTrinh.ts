@@ -211,9 +211,6 @@ function hoanTacGop(p: Principal, daoVao: unknown): { ok: true; code: string } {
       clearScoringModeCache();
       daoLai(conn, g, p.userId);
       for (const id of lop) if (luot.length) ghiSoTheoLop(id);
-      /* Bài vừa thêm bị xoá: xoá luôn dòng sổ. Số bài dùng lại được, để dòng cũ thì bài tạo sau nhận nhầm hạn gốc. */
-      const boBai = cua('assessment_attempts', 'tao').flatMap((m) => m.truoc.map((d) => d.__r as number));
-      if (boBai.length) conn.prepare(`DELETE FROM nghia_vu WHERE khoa IN (SELECT n.khoa FROM json_each(?) j JOIN nghia_vu n ON n.khoa >= 'bai:' || j.value || ':' AND n.khoa < 'bai:' || j.value || ';')`).run(JSON.stringify(boBai));
       writeAudit({ actorUserId: p.userId, action: 'programme_undone', entityType: 'programmes', entityLabel: code });
     });
   } catch (e: any) {

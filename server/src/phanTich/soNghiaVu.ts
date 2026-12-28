@@ -226,7 +226,7 @@ function xaCho(): void {
   });
 }
 
-/** Tính lại + ghi mọi ô của các lượt NGAY; ô không còn (lượt xoá, ô thôi bắt buộc / chưa xếp tuần) → giữ dòng, `khong_tinh = 'da-xoa'`. */
+/** Tính lại + ghi mọi ô của các lượt NGAY; ô không còn (ô thôi bắt buộc / chưa xếp tuần) → giữ dòng, `khong_tinh = 'da-xoa'`. Lượt bị xoá: trigger `trg_attempt_xoa_so` xoá dòng (Đợt 55b). */
 function ghiBaiNgay(ds: number[]): void {
   if (!ds.length) return;
   const luc = new Date().toISOString();

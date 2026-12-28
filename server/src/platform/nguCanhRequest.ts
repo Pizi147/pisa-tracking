@@ -186,7 +186,7 @@ export const layHoanTac = (): readonly number[] => khoGoc()?.hoanTac ?? [];
 /**
  * TOC-PUT (chủ SP 30/11, giảm compute): db.ts gọi ở MỌI câu ghi (`run`, `RETURNING`, `exec`) — nhớ bảng đích. BEGIN / COMMIT / SAVEPOINT / RELEASE không đổi
  * dữ liệu; câu không đọc được bảng đích (DDL, ROLLBACK, `exec` nhiều câu) → '*' (coi như đã ghi mọi bảng). Trigger chỉ ghi `attempt_skills`, `sos_cases`,
- * `moc_he_thong` (xem `nhoTheoBang`) — nơi hỏi `chuaGhiBang` không được hỏi ba bảng đó.
+ * `nghia_vu`, `moc_he_thong` (xem `nhoTheoBang`) — nơi hỏi `chuaGhiBang` không được hỏi bốn bảng đó.
  */
 export function ghiNhanBang(sql: string | null | undefined): void {
   if (sql && /^\s*(BEGIN|COMMIT|END|SAVEPOINT|RELEASE)\b/i.test(sql)) return;
@@ -264,7 +264,7 @@ export function quenNhoCaRequest(khoa: string): void {
  * ×15, phân công lớp ×9 xen giữa ~50 câu ghi vào bảng điểm / Case. Câu ghi (`run`, `RETURNING`) có bảng ĐÍCH (INSERT / REPLACE INTO, UPDATE, DELETE FROM)
  * là một bảng nguồn → quên khoá; không đọc được bảng đích, hoặc `exec` (BEGIN / COMMIT / ROLLBACK / DDL, trừ SAVEPOINT / RELEASE) → quên hết.
  * `bang` phải liệt kê ĐỦ mọi bảng `tinh` đọc. Trigger ghi sang bảng khác thì ở đây không thấy: trigger hiện có chỉ ghi `attempt_skills`, `sos_cases`,
- * `moc_he_thong` → KHÔNG dùng hàm này cho giá trị đọc từ ba bảng đó. GET / `trongBoNho` / ngoài request → đúng như `nho`.
+ * `nghia_vu`, `moc_he_thong` → KHÔNG dùng hàm này cho giá trị đọc từ bốn bảng đó. GET / `trongBoNho` / ngoài request → đúng như `nho`.
  * Giá trị dùng chung trong request — nơi gọi KHÔNG sửa tại chỗ.
  */
 /** TOC-PUT: giá trị `nhoTheoBang` của kho ngoài (request ghi) khi đang trong `trongBoNho`. */

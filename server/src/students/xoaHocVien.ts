@@ -189,6 +189,8 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   { bang: 'attempt_schedule_history', sql: `DELETE FROM attempt_schedule_history WHERE attempt_id IN (${A})` },
   { bang: 'teacher_estimates', sql: `DELETE FROM teacher_estimates WHERE student_id = ?1 OR cycle_id IN (${Y})` },
   { bang: 'journey_events', sql: `DELETE FROM journey_events WHERE student_id = ?1 OR cycle_id IN (${Y})` },
+  /* Đợt 55b: chỉ chụp dòng sổ đã dời hạn (hạn gốc không tính lại được). Dòng khác đi theo MT (trigger `trg_attempt_xoa_so`), khôi phục thì tính lại (`khoiPhucRac`). */
+  { bang: 'nghia_vu', sql: `DELETE FROM nghia_vu WHERE khoa IN (SELECT n.khoa FROM (${A}) a JOIN nghia_vu n ON n.khoa >= 'bai:' || a.id || ':' AND n.khoa < 'bai:' || a.id || ';') AND han_goc IS NOT han` },
   { bang: 'assessment_attempts', sql: `DELETE FROM assessment_attempts WHERE id IN (${A})` },
   /* lộ trình, lớp, em */
   { bang: 'y_thuc_khai_bac', sql: `DELETE FROM y_thuc_khai_bac WHERE student_id = ?1 OR chuoi_cycle_id IN (${Y})` },
