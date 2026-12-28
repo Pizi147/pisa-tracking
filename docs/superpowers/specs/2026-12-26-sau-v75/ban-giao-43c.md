@@ -1,0 +1,44 @@
+# Bàn giao phần 43c: khung việc vừa giao ở các luồng còn lại
+
+Nhánh `claude/dot-43c-khung-viec-tiep-03302a`. Kế hoạch `42e-khung-viec-vua-sinh.md`, Việc 8 đến 13, thêm Việc 14 của lời giao. Khung → web, bảng thao tác: `khop-khac-43c.md`.
+
+## Đã làm
+- **Máy chủ.** `ghiVuaSinh` nhớ việc chính vừa giao trong request, `viecChinhVuaSinh` đọc lại sau giao dịch, lọc theo quyền xem của người bấm. `wrapViec` gắn `viecSinh` vào mười đường ghi. `viecSinhKhac.ts`: Case Kỳ vọng, phần Báo cáo PH, việc họp đổi người, SOS vừa ra khi nhập điểm. Đọc lỗi thì trả rỗng, lần lưu vẫn xong.
+- **Bật khung ngay.** Chuyển lớp (một HV, nhiều HV), đổi GV (Thông tin lớp, góc Phân công GV), thêm HV, lộ trình mới, học tiếp, quay lại học, tạm dừng hoặc kết thúc, thi thật, cuối khoá (trang lớp, panel Công việc), duyệt một thẻ. Hoàn tác nằm ở đầu khung, gọi đúng đường cũ.
+- **Chỉ có "Xem việc" ở thông báo.** Xét kỳ vọng, đợt Báo cáo PH, đổi người xếp lịch, nhập điểm ra SOS.
+- **Mở tuyến SOS:** lưới "Đã giao" có thêm ô Mô tả Case của từng Kỹ năng ([XM] 2 của 42e).
+- **Việc 14:** ô "Chọn TVV" ngay trong dòng HV đang chờ báo PH; lần Head giữ bậc ghi "Không nâng bậc VP" ở Tuyến, Lịch sử, khung lần xử lý, "Lần trước".
+- Không migrate, không đổi quyền, không có chú thích `ponytail:` mới.
+
+## Lỗi bấm thử bắt được, đã sửa
+- Đổi GV từ khung Thông tin lớp: lưu xong web hỏi "Bỏ chữ đang gõ?" vì khung cũ chưa kịp dọn ô. Nay chờ dọn xong, đóng khung đó rồi mở khung việc. Phần khác của Thông tin lớp còn chữ chưa lưu thì ở lại, thông báo có "Xem việc". Chưa có phép kiểm máy cho chỗ này, mới bấm tay.
+
+## Đã kiểm
+- `dot43c.tests.ts` 15 phép. Phép `12b` đến `12e` viết cùng lúc hoặc sau mã nên chưa thấy đỏ trước; `14b` có đỏ nhưng do dựng dữ liệu.
+- Chạy lẻ 19 tệp phép kiểm liên quan theo bốn nhóm: 726 phép đạt, 0 đỏ. `tsc` máy chủ và web sạch. **Chưa chạy `npm run check` đầy đủ**, chờ PTA xếp lượt.
+- App dữ liệu mẫu, đã bấm: mở tuyến SOS, chuyển một HV, đổi GV ở hai chỗ, đổi người xếp lịch, đợt Báo cáo PH, điểm ra SOS, duyệt thẻ, thêm HV, chốt cuối khoá ở hai chỗ, Chọn TVV. Hoàn tác đã bấm ở chuyển lớp, đổi GV, thêm HV, cuối khoá, Chọn TVV. Không lỗi console ở các lượt này.
+- Bản chép `mig.sqlite` (nâng bằng migrate của nhánh), ba chi nhánh, mỗi nơi một lượt gọi thẳng API: chuyển lớp → Hoàn tác → chuyển lại; đổi GV → Hoàn tác. Cả ba đều trả 200. Sau Hoàn tác không bảng nào mất dòng; còn lại dòng của lệnh và việc đã đóng, người theo dõi, tin, mốc hệ thống. Chuyển lại thì mở lại việc cũ, không sinh việc thứ hai.
+- `/security-review` (agent đọc độc lập): không có phát hiện mức vừa hoặc cao; một ghi chú nhẹ ở [XM] 9. `/ponytail-review`: không có gì để cắt.
+
+## Để bấm thử cuối
+- Head: chuyển nhiều HV một lượt, có HV lỗi: HV lỗi ở lại form, gửi lại xong mới bật khung. Đổi GV nhiều lớp một lượt. Tạo lớp có HV.
+- Head: đang gõ dở phần Lớp ở Thông tin lớp mà lưu Phân công: ở lại, thông báo có "Xem việc".
+- Head: chốt nhiều HV ở Chốt lộ trình khi còn HV khác đang sửa: không rời panel. Xét kỳ vọng có HV Không đạt: "Xem việc" mở Case.
+- TVV: cho HV quay lại học, lộ trình mới, học tiếp: khung việc và Hoàn tác.
+- Tạm dừng, kết thúc học, chốt thi thật khi có giao việc (trên dữ liệu mẫu chỉ gặp ca không giao việc).
+- Head hoặc CX: đổi người xếp lịch rồi "Xem việc", Hoàn tác ở thông báo.
+- GVCN: mở tuyến SOS, bấm ô Mô tả Case rồi "‹ Chọn bước SOS".
+- TVV Lead: Chọn TVV trong dòng, đổi TVV, Hoàn tác, ở trang lớp và Hồ sơ HV.
+- Head giữ bậc: Tuyến và Lịch sử ghi "Không nâng bậc VP".
+
+## [XM]
+1. Duyệt nhiều thẻ một lượt không có "Xem việc", khác Việc 11: duyệt nhiều chỉ nhận loại thẻ không giao việc chính.
+2. Khung chuyển lớp không ghi thêm dòng "Đã chuyển sang {lớp}"; tiêu đề đã có lớp cũ → lớp mới.
+3. Chuyển "Ngay hôm nay" không sinh việc chính thì giữ khung "Đã chuyển" như cũ.
+4. Tạo lớp chưa sinh việc nên không có khung; đường ghi đã trả sẵn `viecSinh`.
+5. Thêm HV hết dòng thì đóng panel để hiện khung việc; trước đây ở lại lưới trống.
+6. Lớp thường nhập điểm không ra tuyến SOS nên không có "Xem việc", chỉ Fast Track.
+7. Đợt Báo cáo PH mở cho nhiều lớp: "Xem việc" chỉ gồm lớp đang đứng.
+8. Head **từ chối** đề xuất không nâng thì câu "Head từ chối {bậc}" vẫn ghi tên bậc.
+9. "Xem việc" của Case Kỳ vọng không lọc lại theo quyền xem Case. HV đã sang lớp FT ở chi nhánh khác thì Head lớp cũ có thể thấy tên người giữ Case và bấm vào bị báo không có quyền. Mới suy từ mã, chưa dựng được ca này.
+10. Thông báo đổi người xếp lịch dài, có hai nút thì xuống bốn dòng. Chữ cũ, chưa rút.
