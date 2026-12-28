@@ -1,6 +1,6 @@
 # Bàn giao phần 43a-2: tab Hành trình của Hồ sơ HV
 
-Nhánh `claude/dot-43a-2-hanh-trinh`, nền `38317f694`, đã gộp main tới `6aff271d8`. Phiếu `43a-ho-so-hv.md` Việc 5 đến 8. Khung `thiet-ke/v75` màn 6, tab Hành trình. Khung → web và bảng thao tác: `khop-khac-43a-2.md`.
+Nhánh `claude/dot-43a-2-hanh-trinh`, nền `38317f694`, đã gộp main tới `315cba4ed` (43c). Phiếu `43a-ho-so-hv.md` Việc 5 đến 8. Khung `thiet-ke/v75` màn 6, tab Hành trình. Khung → web và bảng thao tác: `khop-khac-43a-2.md`.
 
 ## Đã làm
 - **Máy chủ (Việc 5):** `GET /students/:id/su-kien?lo-trinh=` (`students/suKien.ts`) trả mốc và "Sự kiện khác" của một lộ trình: SOS (bước và Case xổ dưới mốc), Case lẻ, xử lý vi phạm, vi phạm chờ, chuyển lớp, đổi GV, tình hình, tạm dừng, đổi Target, việc tay. Quyền lọc ở máy chủ; BPXL chỉ nhận tên và ngày SOS.
@@ -38,9 +38,9 @@ Nhánh `claude/dot-43a-2-hanh-trinh`, nền `38317f694`, đã gộp main tới `
 - Tiếng Anh: tab Hành trình và Phiếu chuyển lớp.
 
 ## Tốc độ + compute
-Đường mới, chỉ gọi khi mở tab. `tocDo.run` (HV mẫu 1): QL 18 câu, QT 17, GVCN 19, GVBM 19, TVV 18, BPXL 6; trần đo + 4. Số câu không theo số mốc (`43a2-5c`: 24 và 24 với QL, 25 và 25 với GV).
+Đường mới, chỉ gọi khi mở tab. `tocDo.run` (HV mẫu 1): QL 19 câu, QT 18, GVCN 20, GVBM 20, TVV 19, BPXL 6; trần là số đo lần đầu + 4 (lọc tên của [XM 11] thêm một câu cố định). Số câu không theo số mốc (`43a2-5c`: 25 và 25 với QL, 26 và 26 với GV).
 
-Bản chép dữ liệu thật, `scripts/do-it.py`:
+Bản chép dữ liệu thật, `scripts/do-it.py`, đo trước khi thêm câu của [XM 11]:
 
 | Người xem, HV | Câu | Dòng trả | Bước máy, bản đầu → sau khi sửa |
 |---|---|---|---|
@@ -59,4 +59,4 @@ Bản đầu đọc theo khoảng ngày của cả trung tâm; nay đi từ HV. 
 - Rà bảo mật (một agent đọc lập): không có lỗi phải sửa; hai chỗ đáng xem là [XM 10] và [XM 11], đều đã siết.
 - `tocDo.run`: 99 phép đạt với trần mới.
 - Máy kiểm: 26a báo nhầm (viền focus chung ở `index.css`).
-- `npm run check` đầy đủ: CHƯA chạy, chờ PTA xếp lượt.
+- `npm run check` đầy đủ: ĐẠT trên `9364ae992`, EXIT 0, 10741 phép; chi tiết ở mô tả PR.
