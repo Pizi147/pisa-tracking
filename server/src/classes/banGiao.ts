@@ -7,7 +7,7 @@ import { headCua } from '../worklist/nguoiNhan.ts';
 import { BO_MT_THEM_SQL,
   NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
-import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
+import { addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, chiXemCaCn, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, ghiNhatKy, notify, notifyLo, writeAudit } from '../platform/audit.ts';
@@ -271,7 +271,7 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
     out.set(l.id, {
       ketQua: ketQua.get(l.student_id) ?? 'Chưa có kết quả',
       caseMo: cases.filter((c) => c.student_id === l.student_id).map((c) => ({
-        id: c.id, ten: c.title ?? 'Case', nguoiNhan: (goiY ? goiY.get(c.id)?.ten : c.nhan) ?? c.owner ?? null,   // 32f: lớp đích chưa có GV → người đang giữ, không phải người nhận của lần trước
+        id: c.id, ten: c.title ?? (c.category ? `Case ${tenMon(nguon.ct, c.category)}` : 'Case'), nguoiNhan: (goiY ? goiY.get(c.id)?.ten : c.nhan) ?? c.owner ?? null,   // 32f: lớp đích chưa có GV → người đang giữ, không phải người nhận của lần trước
         ...(c.sang_tu && c.owner ? { sang: { ten: c.owner, tu: c.sang_tu } } : {}),
       })),
       yThuc: `${bacTen} · ${cho > 0 ? `${cho} vi phạm chờ xử lý` : 'không có vi phạm chờ xử lý'}`,
@@ -342,6 +342,14 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   /* N64: Quản lý lớp nguồn xác nhận thay mọi lúc (không xét hạn — bỏ luật PR-S5F-a theo hạn dòng chưa xác nhận). */
   const q = quyenBanGiao(p, { lop_nguon_id: lopId }, undefined, { ct });
   let thay = (q.chiCu ? rows.filter((r) => q.chiCu!(r.ngay_ra_lenh)) : rows).filter((r) => !f.dich || !f.chon || r.id === f.chon);   // N261: mở từ lớp đích theo một em, chỉ em đó
+  /** Đợt 61 ý 27: quyết định có phiếu vừa huỷ → GV lớp nguồn, GV đang phân công ở lớp đến thấy "đã huỷ"; người khác vẫn 403. */
+  const khongDoc = (chu: string) => {
+    const id = f.lenhId ?? f.chon ?? null;
+    const huy = conn.prepare(`SELECT l.ngay_ra_lenh, EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = l.lop_dich_id AND ta.user_id = ? AND ta.status = 'active') AS den
+        FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND l.trang_thai = 'huy' AND ${CO_PHIEU_GOC_SQL('l')}${id ? ' AND l.id = ?' : ''}${f.dich ? ' AND l.lop_dich_id = ?' : ''}`)
+      .all(...[p.userId, lopId, id, f.dich].filter((x) => x)) as { ngay_ra_lenh: string; den: number }[];
+    return huy.some((l) => l.den || (q.doNguon && (!q.chiCu || q.chiCu(l.ngay_ra_lenh)))) ? daHuy('Quyết định chuyển lớp đã huỷ.') : forbidden(chu);
+  };
   const docTruoc = new Set<number>();   // N532: lệnh chỉ được đọc phần môn đã ghi
   if (!q.doNguon) {
     const dich = [...new Set(rows.map((r) => r.lop_dich_id).filter((x): x is number => !!x))];
@@ -358,9 +366,9 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
       if (muc === 'truoc') docTruoc.add(r.id);
       return !!muc;
     });
-    if (!thay.length) throw forbidden('Bạn không có quyền đọc bàn giao của lớp này.');
+    if (!thay.length) throw khongDoc('Bạn không có quyền đọc bàn giao của lớp này.');
   }
-  if (f.lenhId && !thay.length) throw forbidden('Bạn không có quyền đọc bàn giao này.');
+  if (f.lenhId && !thay.length) throw khongDoc('Bạn không có quyền đọc bàn giao này.');
   /*
    * BAN-GIAO-DOT (chủ SP 26/11; PTA rà #2249): phía NGUỒN mở cả lớp = các đợt (tuần chuyển) còn em chờ + đợt của lệnh mở thẳng (`chon`); đợt đã xác nhận hết không
    * hiện, không đếm. Phía ĐÍCH lọc theo quyền như cũ, KHÔNG lọc đợt (GV lớp mới vẫn đọc phiếu em đợt cũ sau khi lớp nguồn ra đợt mới). Một phiếu (`lenhId`) đọc thẳng.
@@ -807,7 +815,7 @@ export type ViecBanGiao =
       /** AUDIT-1611 B3-09: còn đúng một em → tên em + lớp đến (như dòng GVCN). */
       motEm: { ten: string; lopDich: string | null } | null;
       /** Việc gộp nhiều môn của cùng GV (W1 · W2, L · R…): số em từng môn. */
-      tung?: { mon: string; monNgan: string; daGhi: number; n: number }[] };
+      tung?: { mon: string; monNgan: string; daGhi: number; n: number; /** Lớp đích của môn này. */ dich: string | null }[] };
 
 /**
  * Việc bàn giao của MỘT người: GVCN — MỘT việc mỗi lớp nguồn có lệnh (không `huy`, có phiếu, còn phiếu chưa xác nhận); GVBM — MỘT việc mỗi (lớp,
@@ -997,7 +1005,7 @@ function gopViecMon(ds: ViecBanGiao[]): ViecBanGiao[] {
   for (const v of ds) {
     const cap = v.loai === 'gvbm' ? out.find((x) => x.loai === 'gvbm' && x.userId === v.userId && x.lopId === v.lopId) : undefined;
     if (!cap || cap.loai !== 'gvbm' || v.loai !== 'gvbm') { out.push(v); continue; }
-    const tung = [...(cap.tung ?? [{ mon: cap.mon, monNgan: cap.monNgan, daGhi: cap.daGhi, n: cap.n }]), { mon: v.mon, monNgan: v.monNgan, daGhi: v.daGhi, n: v.n }];
+    const tung = [...(cap.tung ?? [{ mon: cap.mon, monNgan: cap.monNgan, daGhi: cap.daGhi, n: cap.n, dich: cap.dich }]), { mon: v.mon, monNgan: v.monNgan, daGhi: v.daGhi, n: v.n, dich: v.dich }];
     Object.assign(cap, {
       mon: tung.map((x) => x.mon).join(','), monNgan: tung.map((x) => x.monNgan).join(' · '),
       daGhi: cap.daGhi + v.daGhi, n: cap.n + v.n,

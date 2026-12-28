@@ -242,5 +242,53 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     assert(/useBaoDangSua\(chuaLuu\)/.test(web('modules/classes/banGiaoChung.tsx')), 'đang lưu vẫn là chưa lưu');
     bang(['BanGiaoGvPanel', 'BanGiaoPanel'].map((f) => (web(`modules/classes/${f}.tsx`).match(/tuLuu: true/g) ?? []).length), [1, 2], 'phiếu tự lưu');
   });
+  // ---------------------------------------------------------------- ý 25, 27, 29 · phiếu bàn giao chuyển lớp
+  const lenh: any = await import('../classes/lenhChuyen.ts'), bgl: any = await import('../classes/banGiao.ts'), gvs: any = await import('../worklist/giaoViec.ts');
+  /** Lớp nguồn: GVCN `cn`, `mon` dạy L và S. Lớp đích A, B có GV riêng. Học viên thứ nhất sang A, thứ hai sang B. */
+  const chuyen = (o: { boS?: boolean } = {}) => {
+    const n = ++seq, N = lopMoi(`MB D61C-N${n}`), A = lopMoi(`MB D61C-A${n}`), B = lopMoi(`MB D61C-B${n}`);
+    const [cn, mon, gvA, ngoai] = [nguoi(), nguoi(), nguoi(), nguoi()];
+    gan(N, cn, null); gan(N, mon, 'listening'); gan(N, mon, 'speaking'); gan(A, gvA, null); gan(A, gvA, 'listening');
+    if (o.boS) gan(B, mon, 'speaking');   // S ở lớp B vẫn đúng GV cũ: không cần bàn giao
+    const tuan = d.tuanChonDuoc(TODAY)[1], hv = [hocVien(N), hocVien(N)];
+    for (const s of hv) chay(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, status, created_at) VALUES (?, 1, 'LT1', 'FT', ?, 'active', ?)`, s, addDays(TODAY, -28), NOW);
+    const ra = (s: number, l: number) => { const r = lenh.raLenh(HEAD, { lopNguonId: N, boiCanh: 'giua-khoa', tuanChung: null, dongs: [{ studentId: s, huong: 'chuyen_lop', toClassId: l, tuan, banGiao: true }] }); assert(r.ok.length === 1, JSON.stringify(r.failed)); return one('SELECT MAX(id) id FROM lenh_chuyen_lop WHERE student_id = ?', s).id as number; };
+    return { N, A, B, cn, mon, gvA, ngoai, hv, lenh: [ra(hv[0], A), ra(hv[1], B)] };
+  };
+  check('D61-25 · phiếu bàn giao: mỗi Case chưa có tên riêng ghi kỹ năng', thu(() => {
+    const x = chuyen(); chay(`UPDATE sos_cases SET title = NULL WHERE 1 = 1`);
+    for (const k of ['listening', 'reading', 'writing1']) chay(`INSERT INTO sos_cases (student_id, topic, category, dedup_key, status, detected_at, owner_user_id, created_at, origin_kind) VALUES (?,?,?,?, 'todo', ?, ?, ?, 'mock')`, x.hv[0], k, k, `d61c:${x.hv[0]}:${k}`, TODAY, x.mon, NOW);
+    xoaNho(); const ten = bgl.phieuBanGiao(loadPrincipal(x.cn), { lopNguonId: x.N }).ds.find((e: any) => e.studentId === x.hv[0]).tuDien.caseMo.map((c: any) => c.ten);
+    bang(ten, ['Case Listening', 'Case Reading', 'Case Writing Task 1'], 'tên Case');
+  }));
+  check('D61-27 · quyết định vừa huỷ: GV lớp đến và GV lớp cũ mở phiếu thấy "đã huỷ"; người ngoài vẫn 403', thu(() => {
+    const x = chuyen(), mo = (u: number, f: any) => { xoaNho(); const e = maLoi(() => bgl.phieuBanGiao(loadPrincipal(u), f)); return e && [e.status, e.message]; };
+    const sap = { lopNguonId: x.N, dich: x.A, sap: true }, HUY = [410, 'Quyết định chuyển lớp đã huỷ.'];
+    bang([mo(x.gvA, sap), mo(x.ngoai, sap)?.[0]], [null, 403], 'trước khi huỷ');
+    lenh.huyLenh(HEAD, x.lenh[0]);
+    bang([mo(x.gvA, sap), mo(x.gvA, { ...sap, chon: x.lenh[0] }), mo(x.gvA, { lenhId: x.lenh[0] }), mo(x.cn, { lenhId: x.lenh[0] })], [HUY, HUY, HUY, HUY], 'đã huỷ');
+    bang([mo(x.ngoai, sap)?.[0], mo(x.ngoai, { lenhId: x.lenh[0] })?.[0], mo(x.gvA, { lenhId: x.lenh[1] })?.[0], mo(x.gvA, { lopNguonId: x.N, dich: x.B, sap: true })?.[0]], [403, 403, 403, 403], 'người ngoài');
+    /* Phiếu đổi GV đã huỷ: GV cũ thấy đã huỷ, người ngoài 403. */
+    luu(X, { listening: gB }); const cu = phieuMo(X); luu(X, { listening: gA });
+    const moGv = (u: number) => { xoaNho(); const e = maLoi(() => bg.phieuBanGiaoGv(loadPrincipal(u), cu.id)); return e && [e.status, e.message]; };
+    assert(one('SELECT trang_thai t FROM ban_giao_gv WHERE id = ?', cu.id).t === 'huy', 'tiền đề: phiếu đổi GV đã huỷ');
+    bang([moGv(gA), moGv(x.ngoai)?.[0]], [[410, 'Việc bàn giao đã huỷ.'], 403], 'phiếu đổi GV');
+    for (const c of ['Quyết định chuyển lớp đã huỷ.', 'Việc bàn giao đã huỷ.']) assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', c)), `thiếu bản Anh: ${c}`);
+  }));
+  check('D61-29 · GV dạy hai kỹ năng: mô tả việc bàn giao kể đủ kỹ năng, lớp nào nhận kỹ năng nào; "n bài chưa làm" có bản Anh', thu(() => {
+    const moTa = (x: any) => { xoaNho(); const u = loadPrincipal(x.mon), { id } = gvs.moBanGiaoMon(u, { lopId: x.N, mon: 'listening' }); xoaNho(); return gvs.xemGiaoViec(u, 'ban_giao_mon', id).moTaTuDong; };
+    const x = chuyen(), [mN, mA, mB] = [x.N, x.A, x.B].map((l) => one('SELECT code c FROM classes WHERE id = ?', l).c);
+    bang(moTa(x), `GV Listening, Speaking bàn giao phần Listening, Speaking lớp ${mN} cho GV lớp ${mA}, ${mB}.`, 'cùng lớp nhận');
+    const y = chuyen({ boS: true }), [nN, nA, nB] = [y.N, y.A, y.B].map((l) => one('SELECT code c FROM classes WHERE id = ?', l).c);
+    bang(moTa(y), `GV Listening, Speaking bàn giao lớp ${nN}: Listening cho GV lớp ${nA}, ${nB}; Speaking cho GV lớp ${nA}.`, 'khác lớp nhận');
+    for (const c of ['1 bài chưa làm', '4 bài chưa làm', '4 bài chưa làm · PA bổ trợ Progress Test L chờ Kết quả cuối (Tran An)', 'PA bổ trợ Progress Test L chờ Kết quả cuối']) assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', c)), `thiếu bản Anh: ${i18n.dichMau('en', c)}`);
+  }));
+
+  // ---------------------------------------------------------------- ý 26, 28 · web
+  check('D61-26 · đổi ngày quyết định chuyển lớp: khung việc ghi "Đã đổi ngày", không "Đã giao cho bạn"', () => {
+    assert(/m\.xong \?\? \(n \? /.test(web('modules/congViec/HangVuaSinh.tsx')), 'hàng đầu khung');
+    assert(/!lenh \|\| soGiao \? undefined : lenh\.lopDichId === toClassId && lenh\.tuan !== tuan \? t\('Đã đổi ngày'\)/.test(web('modules/students/ChuyenLopPanel.tsx')), 'nơi sửa quyết định');
+    assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', 'Đã đổi ngày')), 'thiếu bản Anh');
+  });
   void emY;
 }

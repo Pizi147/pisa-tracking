@@ -15,7 +15,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { HOAN_TAC_PHUT, type GhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { CON_LAM } from '../worklist/hieuLuc.ts';
-import { addDays, badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
+import { addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { tuDienTheoLo } from './banGiao.ts';
 import { coTheRaLenh } from './quyenChuyenLop.ts';
 import { phanLoaiNguoi } from './phanCongGv.ts';
@@ -279,7 +279,7 @@ export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
   const q = quyenViec(p, b);
   /* GV cũ chỉ đọc việc CÒN MỞ của mình — việc huỷ không có bản chụp, đọc sẽ lộ dữ liệu em hiện tại (rà sâu #731). */
   /* S8 L5 (PTA 09/12): việc CÒN MỞ cũng đọc được (chỉ đọc) cho ai xem được HV lớp — Lead TVV thấy dòng / bước tuyến thì mở được, không 403; ghi vẫn `quyenViec`. */
-  if (!docDuoc(p, b, q)) throw forbidden('Bạn không có quyền đọc bàn giao này.');
+  if (!docDuoc(p, b, q)) throw b.trang_thai === 'huy' && (b.nguoi_cu === p.userId || q.laNguoiLam) ? daHuy('Việc bàn giao đã huỷ.') : forbidden('Bạn không có quyền đọc bàn giao này.');
   const conn = db();
   const ct = (b.ct ?? null) as string | null;
   const cot = (conn.prepare(

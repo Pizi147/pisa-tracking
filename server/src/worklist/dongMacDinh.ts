@@ -15,6 +15,9 @@ const maLop = (id: number | null | undefined): string | null => (id ? (db().prep
 const lopDichCua = (lopNguon: number): string => ((db().prepare(`SELECT group_concat(code, ', ') AS c FROM (SELECT DISTINCT c.code FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id
   WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND l.xac_nhan_luc IS NULL ORDER BY c.code)`).get(lopNguon) as any)?.c ?? '');
 
+/** Các môn của việc Bàn giao môn (một GV nhiều môn = một việc, `khungDoc`), mỗi môn kèm lớp đích; việc đã ghi xong thì môn của dòng. */
+const cacMon = (r: any): { mon: string; dich: string | null }[] => r.tungMon ?? [{ mon: r.mon, dich: lopDichCua(r.class_id).replaceAll(', ', ' · ') }];
+
 /** Câu "Nhận thông tin" (N137) — chữ như trước, nay dựng ở máy chủ. */
 function cauNhanTin(id: number, r: any, ai: string): string {
   const homNay = demoToday();
@@ -46,7 +49,7 @@ function chuNgu(v: NguonDong): string {
   const vai = !u ? undefined
     : loai === 'phoi_hop' || loai === 'ban_giao' ? (u === v.gvcn ? 'GVCN' : undefined)
     : loai === 'tra_lai' ? (u === v.gvcn ? 'GVCN' : giaoTay ? undefined : vaiCua(u, cn, ['consultant', 'cx', 'manager']) ?? 'GV')
-    : loai === 'ban_giao_mon' ? (giaoTay || coVai(u, 'manager', cn) ? undefined : u === v.gvcn ? 'GVCN' : `GV ${tenMon(r.ct, r.mon)}`)
+    : loai === 'ban_giao_mon' ? (giaoTay || coVai(u, 'manager', cn) ? undefined : u === v.gvcn ? 'GVCN' : `GV ${cacMon(r).map((m) => tenMon(r.ct, m.mon)).join(', ')}`)
     : loai === 'nhan_tin' || (loai === 'meeting' && r.phan === 'xep_lich') ? (coVai(u, 'scheduler') ? 'BPXL' : !giaoTay && u === v.tvv ? 'TVV' : undefined)
     : loai === 'meeting' ? vaiCua(u, cn, r.xu_ly_id != null ? ['cx', 'branch_director'] : ['branch_director', 'cx'])
     : loai === 'xep_lich_mt' || loai === 'chot_lo_trinh' ? (coVai(u, 'manager', cn) ? 'Head' : coVai(u, 'scheduler') ? 'BPXL' : undefined)
@@ -82,7 +85,11 @@ export function dongMacDinh(v: NguonDong): string | null {
     }
     case 'nhan_tin': return cauNhanTin(v.id, r, ai);
     case 'ban_giao': { const d = lopDichCua(v.id); return `${ai} bàn giao HV lớp ${v.tenEm} cho GVCN lớp ${d || 'mới'}.`; }
-    case 'ban_giao_mon': { const d = lopDichCua(r.class_id); return `${ai} bàn giao phần ${tenMon(r.ct, r.mon)} lớp ${v.tenEm} cho GV lớp ${d || 'mới'}.`; }
+    case 'ban_giao_mon': {
+      const ds = cacMon(r).map((m) => ({ ten: tenMon(r.ct, m.mon), den: `cho GV lớp ${m.dich ? m.dich.split(' · ').sort().join(', ') : 'mới'}` }));
+      return ds.every((m) => m.den === ds[0].den) ? `${ai} bàn giao phần ${ds.map((m) => m.ten).join(', ')} lớp ${v.tenEm} ${ds[0].den}.`
+        : `${ai} bàn giao lớp ${v.tenEm}: ${ds.map((m) => `${m.ten} ${m.den}`).join('; ')}.`;
+    }
     case 'ban_giao_gv': {
       const gvMoi = (db().prepare(`SELECT group_concat(full_name, ', ') AS t FROM (SELECT DISTINCT u.full_name FROM ban_giao_gv_mon m JOIN users u ON u.id = m.nguoi_moi WHERE m.ban_giao_id = ? AND m.trang_thai != 'huy' ORDER BY u.full_name)`).get(v.id) as any)?.t;
       return `${ai} bàn giao lớp ${v.tenEm} cho ${gvMoi || 'GV mới'}.`;
