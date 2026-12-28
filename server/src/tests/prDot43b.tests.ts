@@ -672,6 +672,9 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     assert(!xem(lop([['W', A], [null, A]])).length, 'cùng GV: không kể');
     const thuong = lop([['W', B]], 'FOU');
     assert(!xem(thuong).length, `về lớp thường, Case FT tự đóng: ${JSON.stringify(xem(thuong))}`);
+    conn.prepare('UPDATE sos_cases SET tam = 1 WHERE id = ?').run(nghe.cid);   // PTA rà #3640 ④: Case tạm chưa là việc (N271)
+    assert(JSON.stringify(xem(Z)) === JSON.stringify([w(null)]) && llt.xemChuyenLop(QL, x.sid, Z).caseMo.length === 2, `Case tạm không kể, caseMo như cũ: ${JSON.stringify(xem(Z))}`);
+    conn.prepare('UPDATE sos_cases SET tam = 0 WHERE id = ?').run(nghe.cid);
     chuyen(x, Y, T1);
     assert(cs(x.cid).u === B && cs(nghe.cid).u === A, `chuyển thật: ${JSON.stringify([cs(x.cid), cs(nghe.cid)])}`);
   }));

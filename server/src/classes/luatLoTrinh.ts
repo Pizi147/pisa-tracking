@@ -580,7 +580,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
   const homNay = demoToday();
   const openCases = conn
     .prepare(
-      `SELECT sc.id, sc.title, sc.category, sc.topic, sc.attempt_id, COALESCE(sc.cycle_id, a.cycle_id) AS eff_cycle_id, sc.owner_user_id, u.full_name AS owner FROM sos_cases sc
+      `SELECT sc.id, sc.title, sc.category, sc.topic, sc.tam, sc.attempt_id, COALESCE(sc.cycle_id, a.cycle_id) AS eff_cycle_id, sc.owner_user_id, u.full_name AS owner FROM sos_cases sc
          LEFT JOIN users u ON u.id = sc.owner_user_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
         WHERE sc.student_id = ? AND sc.status != 'done' ORDER BY sc.id`,
     )
@@ -678,8 +678,8 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
       seDong: seDong.has(c.id),
       goiY: toClassId ? (goiY.get(c.id) ?? null) : null,
     })),
-    /** 43b: Case sang người khác khi chuyển; `moi` null = lớp mới chưa có ai, người cũ giữ. Case tự đóng, Case chưa có người không kể. */
-    caseDoiGv: toClassId ? openCases.filter((c) => c.owner && !seDong.has(c.id) && goiY.get(c.id)?.id !== c.owner_user_id)
+    /** 43b: Case sang người khác khi chuyển; `moi` null = lớp mới chưa có ai, người cũ giữ. Case tự đóng, Case chưa có người, Case tạm (chưa là việc, N271) không kể. */
+    caseDoiGv: toClassId ? openCases.filter((c) => c.owner && !c.tam && !seDong.has(c.id) && goiY.get(c.id)?.id !== c.owner_user_id)
       .map((c) => ({ mon: (c.topic ?? c.category) as string | null, cu: c.owner as string, moi: goiY.get(c.id)?.ten ?? null })) : [],
     luat, canLuuY: openCases.length === 0, doiChiNhanh, canLyDo,
     /** PR-CL (B3): bối cảnh + hướng máy chủ sẽ ra lệnh; Target đã có khi Lên FT (`null` → web hiện ô Target); MT0; việc FT → thường. */
