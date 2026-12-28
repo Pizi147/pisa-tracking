@@ -12,4 +12,4 @@ Mỗi ý: tái hiện trước, phép kiểm đỏ nếu tách được logic (�
 
 ## Để sau, không làm ở đây
 - Tuyến và Lịch sử của lần xử lý Head duyệt "không nâng bậc" vẫn ghi bậc cũ (`tuyen.ts` 302 đến 312, `board.ts` 309, `xuLy.ts` 660), đổi thành "Không nâng bậc VP": sau 42e, cùng ô "Chọn TVV" ở dòng lớp.
-- Phân tích SOS chưa tách "Tái diễn SOS" khỏi "Mới SOS" (`shared/domain/bangLuot.ts`, `phanTich/tongHop.ts`): chờ chủ SP.
+- Phân tích SOS không tách "Tái diễn SOS" khỏi "Mới SOS": chủ SP chốt giữ như nay (N533), không làm.
