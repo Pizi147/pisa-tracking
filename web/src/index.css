@@ -862,7 +862,7 @@
   .vp4-tang .btn-sm, .vp4-cho .hs-nut { min-height: 0; height: 32px; padding-inline: 10px; font-size: 14px; }
   .vp4-cach { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }  .vp4-cach small, .vp4-ngay small { display: block; font-size: 13px; line-height: 18px; color: var(--text-dim); }  .vp4-cach small > button { font: inherit; color: inherit; }
   .vp4-cach > [class~='text-[13px]'] { gap: 0; font-size: 15px; }  .vp4-cach > [class~='text-[13px]'] > :last-child { font-size: 13px; line-height: 18px; }  .vp4-cach > [class~='text-[13px]'] > button { min-height: 0; font-size: 15px; font-weight: inherit; color: inherit; }  .vp4-cach > [class~='text-[13px]'] > [class~='font-semibold'] { font-weight: inherit; }  .vp4-ls .line-through .vp4-ten { text-decoration: line-through; }
-  .vp4-tvv { display: inline-flex; align-items: center; width: 150px; height: 34px; margin-top: 2px; padding-block: 0; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .field.vp4-tvv { display: inline-flex; align-items: center; width: 150px; height: 34px; margin-top: 2px; padding-block: 0; font-size: 14px; font-weight: 500; cursor: pointer; }
   .vp4-dong1 { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
   [data-nhat] .vp4-cho, [data-nhat] .vp4-ten, .vp4-ls[data-cu] .vp4-ten { color: var(--text-dim); }  [data-nhat] .vp4-hv { font-weight: 400; }
   .vp4-ngay { font-variant-numeric: tabular-nums; white-space: nowrap; }

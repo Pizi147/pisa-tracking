@@ -17,7 +17,8 @@ import { DongXem, PhanThongTin } from './ThongTinLopPanel.tsx';
 import { TenGiaoVien } from './TenGiaoVien.tsx';
 import { DongLuuO, HopLuuPhanCong, luuThang, type LopLuuPc, type LuuTaiO } from './HopLuuPhanCong.tsx';
 import type { HoSoLop } from './DauTrangLop.tsx';
-import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
+import { coPanelDangSua } from '../../ui/khungPanelChung.ts';
+import { useViecVuaSinh, useXemViec } from '../congViec/khoVuaSinh.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -73,12 +74,12 @@ const bucTranh = (d: Teachers, slots: LopLuuPc['slots']): Pick<Teachers, 'core' 
   };
 };
 
-export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }: {
-  lop: HoSoLop; suaDuoc: boolean; moSua?: boolean; onDone: () => void;
+export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, onDong, oMo = null }: {
+  lop: HoSoLop; suaDuoc: boolean; moSua?: boolean; onDone: () => void; /** 43c: đóng khung Thông tin lớp khi mở khung việc vừa giao. */ onDong?: () => void;
   /** AUDIT-1611 B3-11: "gvcn" hoặc mã kỹ năng bấm "Đổi" ở dải GV — ô đó (kể cả ô gộp FOU chứa kỹ năng) mở sẵn danh sách chọn. */
   oMo?: string | null;
 }) {
-  const toast = useToast(), moVuaSinh = useViecVuaSinh();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh(), xemViec = useXemViec();
   const { homNay } = useNgayNghiepVu();
   const [dangSua, setDangSua] = useState(moSua && suaDuoc);
   const { data, loading, error, refreshing, reload, setData } = useApi<Teachers>(dangSua ? `/classes/${lop.id}/teachers` : null, [dangSua]);
@@ -169,8 +170,12 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
     invalidateGop('/classes', '/my-work', '/hoc-vien-lop/phan-cong');
     setHop(null); thoat();
     onDone();
-    if (moVuaSinh(kq.viecSinh, { chu: text, so: viec, hoan })) return;
-    if (hoan) toast.hoanTac(text, () => void hoan()); else toast.push('ok', text);
+    /* 43c: chờ phần này vẽ lại (hết "đang sửa") rồi mới đổi khung. Phần khác của Thông tin lớp còn chữ chưa lưu thì ở lại, thông báo có "Xem việc". */
+    setTimeout(() => {
+      const dangGo = coPanelDangSua(), phu = dangGo ? xemViec(kq.viecSinh) : undefined;
+      if (!dangGo && moVuaSinh(kq.viecSinh, { chu: text, so: viec, hoan, dong: onDong })) return;
+      if (hoan) toast.hoanTac(text, () => void hoan(), { phu }); else toast.push('ok', text, { phu });
+    }, 100);
   };
   const thoat = () => { setDangSua(false); setLoiLuu(null); setOLuu({}); daNap.current = false; };
   /** Lỗi lưu: giữ nguyên lựa chọn đang sửa; 409 → tải bức tranh mới, gộp lại (`gopChonSau409`). */

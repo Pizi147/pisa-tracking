@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { VIOLATION_CATEGORIES, laMonRieng, tenMonNgan, VIOLATION_CATEGORY_LABEL, bacDu, conXuLyDuoc, khongTangBac, kindCuaBac, mucHan, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, nutLichSu, type ViolationCategory } from '@shared/domain/index.ts';
+import { VIOLATION_CATEGORIES, laMonRieng, tenMonNgan, VIOLATION_CATEGORY_LABEL, bacDu, buocNgan, conXuLyDuoc, khongTangBac, kindCuaBac, mucHan, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, nutLichSu, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { api } from '../../lib/api.ts';
 import { gioNayCua } from '../../lib/dongHo.ts';
@@ -157,7 +157,7 @@ export function DongDangCho({ x, tra, bac, id, hv, tom, bung, xin, phu, homNay, 
               : <button type="button" className="tai-cho" title={dich(x.nhan)} aria-label={t('Xem lần xử lý · {nhan}', { nhan: tenBac(x.nhan) })} onClick={() => onMoXl(x.id)}>{tenBac(x.nhan)}</button>}</span>
             <small><button type="button" className="tai-cho" data-vp={x.viPhamIds.join(' ')} aria-expanded={moVp} disabled={!cacVp.length} onClick={() => setMoVp((c) => !c)}>{[t('{n} vi phạm', { n: x.soViPham }), khoangNgay(cacVp)].filter(Boolean).join(' · ')}</button>{phu && ` · ${phu}`}</small>
           </span>
-          <span className="vp4-cach">{xin ? t('Head duyệt thu hồi') : canGan && o ? <><span className="font-semibold">{dich(o.ten)}</span><OTvvTaiDong key={canGan} viecId={canGan} studentId={x.studentId} ten={x.ten} onGan={(co) => setVuaGan(co ? canGan : null)} /></>
+          <span className="vp4-cach">{xin ? t('Head duyệt thu hồi') : canGan && o ? <><span>{dich(buocNgan(o.ten))}</span><OTvvTaiDong key={canGan} viecId={canGan} studentId={x.studentId} ten={x.ten} onGan={(co) => setVuaGan(co ? canGan : null)} /></>
             : tom?.dangO ? <BuocGon tom={tom} /> : nhanLanCho(x)}</span>
           <Han han={tom?.dangO?.han} gio={tom?.dangO?.gio} homNay={homNay} />
         </> : <>

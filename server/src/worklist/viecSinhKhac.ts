@@ -33,7 +33,7 @@ export const bcPhVuaMo = (p: Principal, classId: number, ma: string): ViecSinh[]
   const pc = phanCongDangHoatDong().filter((a) => a.classId === classId), homNay = demoToday();
   const nguoi = [...new Set(pc.map((a) => a.userId))].map((userId) => ({ userId, assignments: pc.filter((a) => a.userId === userId) }));
   return viecBaoCaoPhGv(nguoi, homNay, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay, { tatCa: new Set([classId]) }).filter((v) => v.classId === classId && v.dot === ma)
-    .map((v) => ({ loai: 'bc_ph', id: v.userId, khoa: `bc-ph:${v.userId}:${v.classId}:${v.dot}`, ten: 'Viết Báo cáo PH', nguoi: `${v.ten} · ${v.code}`, laToi: v.userId === p.userId, han: v.han, em: null }));
+    .map((v) => ({ loai: 'bc_ph', id: v.userId, khoa: `bc-ph:${v.userId}:${v.classId}:${v.dot}`, ten: 'Viết Báo cáo PH', nguoi: v.ten, laToi: v.userId === p.userId, han: v.han, em: null }));
 });
 
 /** SOS vừa ra ở lần lưu điểm này. Không ra SOS thì 0 câu; người không xem được tuyến thì []. */
