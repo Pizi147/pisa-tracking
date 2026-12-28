@@ -305,27 +305,27 @@ export async function runPrDot55cTests(t: { check: any; assert: any; conn: any; 
     assert(khoi(P.admin, 'meeting', xep).moTaTuDong === 'BPXL xếp lịch để CX/GĐCN gặp PH về vi phạm.', 'BPXL');
   }));
 
-  // ------------------------------------------------------------------ N525: đủ 3 vẫn đếm lần không nâng · không nâng thì không họp · nhãn bậc theo quyết định đã ghi
+  // ------------------------------------------------------------------ N526: lần không nâng là đã xử lý, không đếm vào 3 / 2 tuần · N525: không nâng thì không họp · nhãn bậc theo quyết định đã ghi
   const duBa = (sid: number) => doc(() => xu.yThucHocVien(gvcn, sid)).duBa as boolean;
   const baoXong = (sid: number) => { conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE student_id = ?").run(sid); xoaNho(); };
-  check('Đ55c-11a · vi phạm đã "Báo PH, không nâng bậc" vẫn đếm: xử lý từng cái một, cái thứ ba phải qua Head; việc, hạn, "bắt buộc" của vi phạm còn chờ giữ như trước', thu(() => {
+  check('Đ55c-11a · vi phạm đã "Báo PH, không nâng bậc" là đã xử lý (N526): cái thứ ba vẫn báo PH ngay, không qua Head; thu hồi lần đó thì đếm lại; ba cái còn chờ vẫn qua Head', thu(() => {
     const { sid, ids } = emVp(1);
     khongNang(sid, ids); baoXong(sid);
     const b = ghiVp(sid, 'Vi phạm thứ hai'); assert(!duBa(sid), 'mới hai'); khongNang(sid, [b], { bacDaThay: 0 }); baoXong(sid);
     const c = ghiVp(sid, 'Vi phạm thứ ba'), e = em(sid);
-    assert(duBa(sid) && e.soBatBuoc === 0 && e.soMoi === 1 && !e.theoLuat, JSON.stringify([duBa(sid), e.soBatBuoc, e.soMoi, e.theoLuat]));
-    const loi = loiCua(() => khongNang(sid, [c]));
-    assert(loi?.status === 409 && loi.details?.duBa === true && viecTvv(sid).length === 0, `${loi?.status} ${loi?.message}`);
-    const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [c], performedOn: TODAY, note: '' }); xoaNho();
-    assert(m.kind === 'report_1' && viecTvv(sid).length === 1, 'nâng bậc vẫn lưu ngay');
+    assert(!duBa(sid) && e.soBatBuoc === 0 && e.soMoi === 1 && !e.theoLuat, JSON.stringify([duBa(sid), e.soBatBuoc, e.soMoi, e.theoLuat]));
+    khongNang(sid, [c], { bacDaThay: 0 }); assert(viecTvv(sid).length === 1 && em(sid).soMoi === 0, 'cái thứ ba: việc TVV ngay, không thẻ Head');
+    baoXong(sid); for (let i = 4; i <= 6; i++) ghiVp(sid, `Vi phạm ${i}`);
+    assert(duBa(sid) && em(sid).soBatBuoc === 3, `ba cái mới còn chờ: ${em(sid).soBatBuoc}`);
+    const t = emVp(1), lan = khongNang(t.sid, t.ids); conn.prepare("UPDATE discipline_measures SET status = 'thu_hoi' WHERE id = ?").run(lan.id); baoXong(t.sid);
+    ghiVp(t.sid, 'Vi phạm thứ hai'); ghiVp(t.sid, 'Vi phạm thứ ba'); assert(duBa(t.sid), 'thu hồi lần không nâng: vi phạm cũ đếm lại');
   }));
-  check('Đ55c-11b · lần "không nâng" còn chờ TVV: vi phạm thứ ba không tự vào lần đó, thêm tay cũng bị chặn; vi phạm thứ hai vẫn tự vào', thu(() => {
+  check('Đ55c-11b · lần "không nâng" còn chờ TVV: vi phạm ghi thêm tự vào lần đó như lần thường, kể cả cái thứ ba (N526)', thu(() => {
     const { sid, ids } = emVp(1), m = khongNang(sid, ids);
     const trongLan = () => all('SELECT violation_id v FROM measure_violations WHERE measure_id = ?', m.id).length;
     ghiVp(sid, 'Vi phạm thứ hai'); assert(trongLan() === 2, `thứ hai vào lần: ${trongLan()}`);
-    const c = ghiVp(sid, 'Vi phạm thứ ba');
-    assert(trongLan() === 2 && em(sid).soMoi === 1 && duBa(sid), `thứ ba ở hàng chờ: ${trongLan()} · ${em(sid).soMoi}`);
-    assert(loiCua(() => xu.suaViPhamXuLy(gvcn, m.id, { them: [c] }))?.status === 409 && trongLan() === 2, 'thêm tay');
+    ghiVp(sid, 'Vi phạm thứ ba');
+    assert(trongLan() === 3 && em(sid).soMoi === 0 && !duBa(sid), `thứ ba vào lần: ${trongLan()} · ${em(sid).soMoi}`);
     const n = emVp(1), k = xu.xacNhanXuLy(gvcn, n.sid, { violationIds: n.ids, performedOn: TODAY, note: '' }); xoaNho();
     ghiVp(n.sid, 'Vi phạm thứ hai'); ghiVp(n.sid, 'Vi phạm thứ ba'); assert(all('SELECT 1 FROM measure_violations WHERE measure_id = ?', k.id).length === 3, 'lần nâng bậc: tự vào như cũ');
   }));

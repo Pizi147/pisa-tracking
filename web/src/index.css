@@ -5108,4 +5108,4 @@ button.tcl:hover { border-color: var(--accent); }
 .sos-vach { position: absolute; inset: 6px auto 6px 26px; width: 4px; border-radius: 2px; background: var(--line-strong); }
 .sos-vach.tien-bo { background: rgb(var(--kq-vuot-rgb)); }
 .sos-vach.khong-tien-bo { background: rgb(var(--soon-rgb)); }
-.sos-vach.nang-hon { background: rgb(var(--kq-duoi-rgb)); }
+.sos-vach.nang-hon, .sos-vach.tai-dien { background: rgb(var(--kq-duoi-rgb)); }

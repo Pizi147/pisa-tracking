@@ -27,7 +27,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613), 42a-3 (#3615), 40c-1 và 42a-2 (#3616), 42b-1 (#3618), 40c-2 (#3619), 42b-2 (#3620).
 2. **Hết tạm dừng 27/12 chiều (N523).** Thứ tự: dòng "LÀM TIẾP" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`. PR khó tự duyệt thì gửi ảnh cho chủ SP trước.
-   - 28/12 sáng sớm: 55c (#3630), 42d-1 (#3628, CÓ migrate), 43b-1 (#3629) đã vào main; ba phiên xong, cất được khi chủ SP gật. Chủ SP bảo "Chạy cả ba" 28/12, đang chạy: 55a `local_7a8fd061-7eee-4c8d-9e5f-fdb6abc67fcb`, 42d-2 `local_a73c95bd-82a7-402b-89c8-aab257d06c53`, 55b `local_e8b707f4-e61f-4713-855e-73ddad83588d` (CÓ migrate); không chung tệp, check lần lượt. Kế tiếp: 43b-2 (đọc `ban-giao-43b-1.md` mục để 43b-2), 42c và 42e lần lượt (không cùng 55a). Ảnh 55c, 42d-1 đã gửi chủ SP. Tuyến Case đã duyệt (N521), trang xem ở `docs/anh/tuyen-case-27-12/` (không commit).
+   - 28/12 sáng sớm: 55c (#3630), 42d-1 (#3628, CÓ migrate), 43b-1 (#3629) đã vào main; ba phiên đã cất 28/12 (chủ SP: "cái gì xong rồi thì archive đi nhé"; phiên nào PR vào main thì PTA cất luôn, gỡ lối tắt node_modules trong worktree trước). 28/12 trưa: 55b (#3635, CÓ migrate), 55a và N526 (#3634, đã gồm nhánh 55a) đã vào main. 42d-2 `local_a73c95bd-82a7-402b-89c8-aab257d06c53` đang kiểm, xong thì PTA rà. Kế tiếp: 43b-2 (đọc `ban-giao-43b-1.md` mục để 43b-2), 42c và 42e lần lượt (không cùng 55a). Ảnh 55c, 42d-1 đã gửi chủ SP. Tuyến Case đã duyệt (N521), trang xem ở `docs/anh/tuyen-case-27-12/` (không commit).
 3. **Giao việc:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, dùng trợ lý (Agent) trong worktree riêng; tối đa hai, ba cái cùng lúc, cả máy một lượt check. Phần chạy cloud ở account khác: đưa khối chữ trong chat (N514, N519). Đừng làm trùng phần đã đưa.
 4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
@@ -38,7 +38,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 Mười câu chờ đã trả lời hết (N517).
 
-11 câu chờ đã trả lời (N522). Câu BPXL đã trả lời (N524 ⑥). Phiên cloud của PR 3584, 3593, 3594, 3597, 3602, 3603, 3608 nhờ chủ SP cất.
+11 câu chờ đã trả lời (N522). Câu BPXL đã trả lời (N524 ⑥). Phiên cloud của PR 3584, 3593, 3594, 3597, 3602, 3603, 3608 nhờ chủ SP cất (PTA không thấy phiên cloud trong danh sách của app).
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 
@@ -57,6 +57,7 @@ Web có mà khung chưa vẽ, lúc code phải GIỮ: "Mở tất cả lớp" v�
 **Rà lại 26/12 trên mã: `docs/superpowers/specs/2026-12-26-dot-37/de-sau.md` thắng danh sách dưới khi hai bên khác nhau.**
 
 - Sau 55c: Tuyến và Lịch sử của lần không nâng do Head duyệt vẫn ghi bậc cũ, nên đổi thành "Không nâng bậc VP" · "Họp với CX" ghi cố định cả khi người họp là GĐCN hoặc Head, đề xuất giữ.
+- Sau 55a: Phân tích SOS so với đợt trước bằng cách riêng, chưa có "Tái diễn SOS".
 - Sau 42d-1: từ năm bài một kỹ năng ở 1440 thì đầu cột không dính khi cuộn; nút Nhắc việc có thể che Hoàn tác ở dòng sát đáy.
 - Đợt 33c, lệch có từ trước giữa ô Theo dõi ở panel và tab Đang theo dõi: tin "Có kết quả" không tới người theo dõi mặc định · Xử lý vi phạm, Đã thực hiện: panel ghi Head, GVBM, GVCN mà tab không có · người giữ một bước SOS vẫn còn tên ở panel · GVBM lớp đích ở Chuyển lớp có ở panel, không ở tab · bỏ theo dõi cả tuyến thì panel vẫn ghi tên.
 - Đợt 33a: dải "Của bạn · Quá hạn" ở trang Test của GV Speaking đếm mọi lớp, đề xuất chỉ đếm phần của mình, làm cùng khung v74 · `DESIGN.md` G11 còn "Học viên & Lớp" và "Tutor", hạn NH4 còn "dd/mm/yyyy" · ảnh trong sổ tay còn tên trang cũ · DB demo cũ còn tài khoản Head tutor thì migrate dừng.

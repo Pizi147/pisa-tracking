@@ -10816,6 +10816,9 @@ await runPrDot55cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 55b (N522 ①): MT bị xoá thì dòng ở sổ nghĩa vụ đi theo. */
 const { runPrDot55bTests } = bocTep('prDot55b', await import('./prDot55b.tests.ts'));
 await runPrDot55bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 55a (N522): Tái diễn SOS, kiêm Head và CX, chấm bù Final khi HV đã học tiếp. */
+const { runPrDot55aTests } = bocTep('prDot55a', await import('./prDot55a.tests.ts'));
+await runPrDot55aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

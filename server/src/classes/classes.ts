@@ -617,7 +617,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
           .map((x: any) => [x.skill, [x.c1 ?? null, x.c2 ?? null, x.c3 ?? null, x.c4 ?? null]])),
         ratios: null,
         passedCount: null, failedCount: result.failedCount,
-        sosLevel: result.sosLevel, evaluable: result.evaluable,
+        sosLevel: result.sosLevel, evaluable: result.evaluable, ...(result.provisional ? { tam: true } : {}),
         caseStatus: c?.status ?? null,
         /* PR-UXF-a (d): như nhánh lớp thường — ô của người xem, gồm 'sat' (đã thi, chờ điểm); quá hạn chỉ đếm ô của người xem. */
         myPending: cells.filter((x) => x.viec && !x.xong && awaitingScore(x.progress) && !x.noShow && !baiQuaHan30({ tuan: x.weekStart, han: x.deadline }, today))

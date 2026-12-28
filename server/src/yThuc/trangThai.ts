@@ -15,7 +15,7 @@ import type { NguoiNhanTin } from './nhacNho.ts';
 import {
   NGOAI_THANG, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
-  nhomViPham, hanThucHienTuMoc, tenRoute, maTuan, nhanLoaiXuLy, VI_PHAM_TOI_DA_LAN, laChoXuLy, TEN_KHONG_NANG, laKhongNang, daDong, CACH_LAN_SQL,
+  nhomViPham, hanThucHienTuMoc, tenRoute, maTuan, nhanLoaiXuLy, VI_PHAM_TOI_DA_LAN, laChoXuLy, TEN_KHONG_NANG, laKhongNang, CACH_LAN_SQL,
 } from '../../../shared/domain/index.ts';
 
 export type XuLyEm = {
@@ -70,7 +70,7 @@ export type EmYThuc = {
   soMoi: number; soBatBuoc: number;
   /** LG-12: số vi phạm bắt buộc vì được YÊU CẦU (chưa "Không xử lý") · em có bắt buộc theo luật 3 vi phạm / 2 tuần không (chữ việc `yt_xu_ly`). */
   soYeuCau: number; theoLuat: boolean;
-  /** N525: `theoLuat`, đếm CẢ vi phạm đã "Báo PH, không nâng bậc" — chỉ để xét không nâng thì phải qua Head; hạn, chuông, "bắt buộc" không đọc cờ này. */
+  /** = `theoLuat`, tên gửi web: không nâng bậc thì phải qua Head. N526: vi phạm đã "Báo PH, không nâng bậc" là đã xử lý, không đếm nữa. */
   duBa: boolean;
   /** LG-12: vi phạm bắt buộc THEO LUẬT 3 vi phạm / 2 tuần (bỏ phần "được yêu cầu") — `khongXuLy` chặn trước khi ghi. */
   batBuocLuat: ReadonlySet<number>;
@@ -349,10 +349,6 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     const luat = vao.some((v) => v.yeuCau && !v.khongXuLy) ? batBuocTu(vao.map((v) => ({ ...v, yeuCau: false }))) : bb;
     const soYeuCau = vao.filter((v) => v.yeuCau && !v.khongXuLy && dangBb(v.id)).length;
     const theoLuat = [...luat.keys()].some(dangBb);
-    const lanKn = new Set(dsXl.filter((m) => m.status === 'done' && laKhongNang(m.kind, m.customName)).map((m) => m.id));
-    const conCho = new Set(!lanKn.size ? [] : vao.filter((v) => !daDong(v)).map((v) => v.id));
-    const duBa = theoLuat || (conCho.size > 0
-      && [...batBuocTu(vao.map((v) => ({ ...v, yeuCau: false, xuLy: v.xuLy.filter((x) => !lanKn.has(x.id)) }))).keys()].some((id) => conCho.has(id)));
     const minHan = (a: TrangThaiViPhamKq[]) => a.map((x) => x.han).filter((h): h is string => !!h).sort()[0] ?? null;
     const route = hienTai?.ten ?? null;
 
@@ -371,7 +367,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
       soXuLyChuoi: xongChuoi.length,
       viPham, dsViPham: dsVp, biTra, xuLy: dsXl, thuHoi: tatCaXl.filter((m) => m.status === 'thu_hoi'),
       nhom: nhomEm({ ds, coDeXuatCho: !!dx, xuLyGanNhat: xong }, homNay),
-      han: minHan(batBuoc), soMoi: moi.length, soBatBuoc: batBuoc.length, hanXem: minHan(moi), hanXl: minHan([...batBuoc, ...moi]), choGvSua, soYeuCau, theoLuat, duBa, batBuocLuat: new Set(luat.keys()),
+      han: minHan(batBuoc), soMoi: moi.length, soBatBuoc: batBuoc.length, hanXem: minHan(moi), hanXl: minHan([...batBuoc, ...moi]), choGvSua, soYeuCau, theoLuat, duBa: theoLuat, batBuocLuat: new Set(luat.keys()),
       deXuat: dx ? { id: dx.id, kind: dx.kind, customName: dx.customName, status: dx.status, han: hanDx, quaHan: dxQuaHan } : null,
       daDuyet, coChoDuyet: !!choDuyet, lanDangDi, lanDo, conViecXuLy: !g.tamDung && batBuoc.length + moi.length > 0 && !choDuyet && !lanDangDi,
       /* N219 A3 + N246: lớp gốc = lớp vi phạm SỚM NHẤT còn chờ (bắt buộc hoặc chờ GVCN quyết). */

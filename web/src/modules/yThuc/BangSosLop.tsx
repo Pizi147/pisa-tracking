@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import { NHAN_SO_SOS, dotSosCua, knSos, ngayNgan, soDotSos, soKyVong, tuanLich, type DinhNghiaCot, type DotSos, type NguCanhDs, type SoSos } from '@shared/domain/index.ts';
+import { NHAN_SO_SOS, dotSosCua, ngayNgan, soDotSos, soKyVong, tuanLich, type DinhNghiaCot, type DotSos, type NguCanhDs, type SoSos } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { Bang, OBang } from '../../ui/Bang.tsx';
@@ -15,7 +15,7 @@ import type { TomTuyen } from './kieu.ts';
 const PanelPhieuMt = lazyHop(() => import('../fasttrack/PhieuMt.tsx').then((x) => x.PanelPhieuMt));
 
 const GACH = <span className="text-faint">–</span>;
-const MAU_SO: Record<SoSos['loai'], string> = { dau: 'text-dim', khong: 'text-kq-vuot', 'tien-bo': 'text-kq-vuot', 'khong-tien-bo': 'text-soon', 'nang-hon': 'text-kq-duoi', thieu: 'text-dim' };
+const MAU_SO: Record<SoSos['loai'], string> = { dau: 'text-dim', khong: 'text-kq-vuot', 'tien-bo': 'text-kq-vuot', 'khong-tien-bo': 'text-soon', 'nang-hon': 'text-kq-duoi', 'tai-dien': 'text-kq-duoi', thieu: 'text-dim' };
 
 /** `rong` = bề ngang ít nhất, vừa khung 918 cạnh cột Công việc ở 1280; phần dư chia theo tỉ lệ (`deu`). */
 const COT_SOS: DinhNghiaCot[] = [
@@ -31,11 +31,11 @@ const COT_KHONG: DinhNghiaCot[] = [
 export type MoTuyen = (tuyen: { loai: string; khoa: string; tieuDe: string; hocVien: string }) => void;
 type DongSosHv = { r: Hang; nay: DotSos; cu: DotSos[] };
 
-/** Đợt SOS đang có: MT mà máy chủ lấy làm kết luận (`standing`). MT của lớp khác không nằm trong `timeline` thì đọc thẳng từ kết luận. */
+/** Đợt SOS đang có: MT mà máy chủ lấy làm kết luận (`standing`). MT của lớp khác không nằm trong `timeline` thì đọc thẳng từ kết luận, coi là lượt mới nhất. */
 const dotNay = (r: Hang, ds: readonly DotSos[]): DotSos => {
   const s = r.standing!, id = s.attemptId ?? 0;
   const co = ds.find((x) => x.attemptId === id);
-  return { ...(co ?? { attemptId: id, kn: knSos(s.belowSkills.map((x) => x.skill)), overall: s.overall, kyVong: s.expectation }), muc: s.sosLevel!, thieu: !!s.provisional || !!co?.thieu };
+  return { ...(co ?? dotSosCua([...r.timeline.filter((x) => x.id !== id), { id, sosLevel: s.sosLevel, truot: s.belowSkills.map((x) => x.skill), overall: s.overall, expectation: s.expectation }]).at(-1)!), muc: s.sosLevel!, thieu: !!s.provisional || !!co?.thieu };
 };
 /** Chia HV của lớp: đang SOS (cùng số ở đầu lớp, mức cao trước) · từng SOS mà nay không SOS. HV chưa đủ điểm để kết luận thì không vào khối nào. */
 export function chiaSos(rows: readonly Hang[]): { sos: DongSosHv[]; khong: { r: Hang; dot: DotSos[] }[] } {

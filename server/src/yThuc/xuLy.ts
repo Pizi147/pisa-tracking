@@ -1418,7 +1418,7 @@ function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly
   const bo = cu.filter((x) => !moi.includes(x));
   if (them.length && moi.length > VI_PHAM_TOI_DA_LAN && !(hoanTac && vuaBoRa(p, measureId, them))) throw badRequest(CHU_QUA_NHIEU);   // N384 luật 13, 14
   kiemViPhamThem(m, them);
-  /* N525: lần "không nâng bậc" lưu thẳng, chưa qua Head — không gom thêm cho đủ 3 vi phạm / 2 tuần vào đó. */
+  /* N525, N526: HV còn đủ 3 vi phạm chờ xử lý → không gom vào lần "không nâng bậc" chưa qua Head. */
   if (them.length && laKhongNang(m.kind, m.custom_name) && !(hoanTac && vuaBoRa(p, measureId, them)) && emCua(m.student_id).duBa) throw conflict(CHU_DU_BA, { duBa: true });
   let note: string | null = m.note ?? null;
   if (!them.length && !bo.length) return { them, bo, note };
@@ -1492,7 +1492,7 @@ export function tuVaoLan(p: Principal, moi: ReadonlyMap<number, readonly number[
         AND (m.status = 'da_duyet' OR (m.status = 'done' AND (EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.measure_id = m.id AND b.trang_thai = 'mo')
           OR EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = m.id AND mp.trang_thai = 'mo'))))
         AND NOT EXISTS (SELECT 1 FROM discipline_measures d WHERE d.thay_cho = m.id AND d.status = 'cho_duyet')`).all(JSON.stringify(lan), JSON.stringify([...moi.values()].flat())) as any[];
-  /* N525: vi phạm vừa ghi làm HV đủ 3 / 2 tuần → không tự vào lần "không nâng bậc", chờ GVCN quyết. Chỉ đọc lại trạng thái khi có lần như vậy. */
+  /* N525, N526: các vi phạm vừa ghi tự chúng đủ 3 / 2 tuần → không tự vào lần "không nâng bậc", chờ GVCN quyết. Chỉ đọc lại trạng thái khi có lần như vậy. */
   const kn = ds.filter((m) => laKhongNang(m.kind, m.custom_name)).map((m) => m.student_id as number);
   if (kn.length) xoaNho();
   const sau3 = kn.length ? trangThaiYThuc(kn) : null;
