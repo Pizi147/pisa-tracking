@@ -23,6 +23,16 @@ export const MT0_SOS_CACH = 2.0;
 
 export const laMt0 = (a: { kind?: string | null }): boolean => a.kind === 'mt0';
 
+/**
+ * MT THÊM (Đợt 44, A6; N478 câu 19): MT4.1 xen giữa hai MT chính của HV Fast Track = một dòng `assessment_attempts` `kind = 'mtp'`, `attempt_no = 4.1`. Chấm, hạn, vắng,
+ * dời như MT; KHÔNG vào Overall, MT gần nhất, số MT, kỳ vọng, SOS, Case, Phân tích, xuất điểm, Báo cáo PH.
+ */
+export const laMtThem = (a: { kind?: string | null }): boolean => a.kind === 'mtp';
+/** Lượt không so kỳ vọng, không ra SOS: MT0 và MT thêm. */
+export const khongKyVong = (a: { kind?: string | null }): boolean => laMt0(a) || laMtThem(a);
+/** Câu đọc điểm chính bỏ MT thêm (alias `a` = assessment_attempts). */
+export const BO_MT_THEM_SQL = (a: string) => `${a}.kind != 'mtp'`;
+
 export const coMt0 = (ma: ProgrammeCode | string | null, huong: Huong | string): boolean =>
   huong === 'fast_track' && !!ma && (MT0_CHUONG_TRINH as readonly string[]).includes(ma);
 

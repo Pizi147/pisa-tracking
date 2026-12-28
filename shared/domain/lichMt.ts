@@ -63,7 +63,18 @@ export type LuotSo = { attempt_no: number; status: string; coDiem: boolean; daTh
 
 /** Số MT kế tiếp của lộ trình. Lượt huỷ CÒN ĐIỂM (dữ liệu cũ) vẫn giữ số của nó; huỷ không điểm thì số được dùng lại. */
 export function soMtKeTiep(ds: LuotSo[]): number {
-  return Math.max(0, ...ds.filter((x) => x.status !== 'cancelled' || x.coDiem).map((x) => x.attempt_no)) + 1;
+  return Math.max(0, ...ds.filter((x) => x.status !== 'cancelled' || x.coDiem).map((x) => Math.floor(x.attempt_no))) + 1;   // Đợt 44: MT4.1 không đẩy MT kế thành 5.1
+}
+
+/**
+ * Đợt 44: số MT THÊM kế tiếp = `n.k` — n = MT lớn nhất đã thi (0 = chưa thi MT nào), k = 1…9 nhỏ nhất còn trống (đã huỷ không điểm thì dùng lại).
+ * Hết 9 số → null. `ds` = mọi lượt MT của lộ trình, kể cả MT thêm.
+ */
+export function soMtThem(ds: LuotSo[]): number | null {
+  const n = Math.max(0, ...ds.filter((x) => x.status !== 'cancelled' && (x.coDiem || x.daThi)).map((x) => Math.floor(x.attempt_no)));
+  const giu = new Set(ds.filter((x) => x.status !== 'cancelled' || x.coDiem).map((x) => x.attempt_no));
+  for (let k = 1; k <= 9; k++) if (!giu.has(Number(`${n}.${k}`))) return Number(`${n}.${k}`);
+  return null;
 }
 
 /** Số cột MT của lưới Kế hoạch Test: 1 … max(lịch mặc định của lớp, số lớn nhất còn hiệu lực) — không trần (N14). Lưới và tóm tắt lớp dùng chung. */

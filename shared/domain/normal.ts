@@ -60,15 +60,16 @@ export const RATIO_PASS_THRESHOLD_PREVIOUS = 0.6;
 /**
  * Loại lượt đánh giá. `mock` là MT của FT; lớp thường có bài giữa và bài cuối khoá.
  * Vẫn KHÔNG dùng từ "thi" — đây là bài kiểm tra, "thi" dành cho kỳ IELTS chính thức.
+ * Đợt 44: `mtp` = MT thêm của FT (MT4.1, `laMtThem`).
  */
-export const ATTEMPT_KINDS = ['mock', 'progress', 'final', 'mt0', 'checkpoint'] as const;
+export const ATTEMPT_KINDS = ['mock', 'progress', 'final', 'mt0', 'checkpoint', 'mtp'] as const;
 export type AttemptKind = (typeof ATTEMPT_KINDS)[number];
 /** OV-6b2: `checkpoint` = Test lặp mỗi n tuần của chương trình liên tục; số Checkpoint = `attempt_no` (tuần học n × mỗi-n-tuần của lớp). */
 export const ATTEMPT_KIND_LABEL: Record<AttemptKind, string> = {
-  mock: 'Mock Test', progress: 'Progress Test', final: 'Final Test', mt0: 'MT0', checkpoint: 'Checkpoint',
+  mock: 'Mock Test', progress: 'Progress Test', final: 'Final Test', mt0: 'MT0', checkpoint: 'Checkpoint', mtp: 'Mock Test',
 };
 export const ATTEMPT_KIND_SHORT: Record<AttemptKind, string> = {
-  mock: 'MT', progress: 'Progress Test', final: 'Final Test', mt0: 'MT0', checkpoint: 'Checkpoint',
+  mock: 'MT', progress: 'Progress Test', final: 'Final Test', mt0: 'MT0', checkpoint: 'Checkpoint', mtp: 'MT',
 };
 /** Khoá "bài" của dòng lưới lớp thường: Progress / Final theo `kind`; Checkpoint kèm số (`checkpoint:2`) — mỗi Checkpoint là một bài riêng. */
 export const khoaBai = (kind: string, attemptNo: number | null | undefined): string => (kind === 'checkpoint' ? `checkpoint:${attemptNo ?? 0}` : kind);

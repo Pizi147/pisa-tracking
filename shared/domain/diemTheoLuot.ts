@@ -17,6 +17,7 @@ export type MaLuot = { loai: 'mt'; so: number } | { loai: 'thuong'; kind: 'progr
 export function docMaLuot(s: string): MaLuot | null {
   const mt = /^(mt|cp):([1-9]\d{0,5})$/.exec(s);
   if (mt) return { loai: mt[1] as 'mt' | 'cp', so: Number(mt[2]) };
+  if (/^mt:(0|[1-9]\d{0,5})\.[1-9]$/.test(s)) return { loai: 'mt', so: Number(s.slice(3)) };   // Đợt 44: MT thêm `mt:4.1`
   if (s === 'mt:0') return { loai: 'mt', so: 0 };   // MT0-THEO-EM (chủ SP 06/11): MT0 em mang sang lớp FT
   if (s === 'thuong:progress' || s === 'thuong:final' || s === 'thuong:mt0') return { loai: 'thuong', kind: s.slice(7) as 'progress' | 'final' | 'mt0' };
   return null;
