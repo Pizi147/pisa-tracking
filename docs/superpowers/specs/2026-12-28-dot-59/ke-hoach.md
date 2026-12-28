@@ -1,4 +1,4 @@
-# Đợt 59 · Hộp Lọc có trạng thái, panel không cuộn ngang thừa (N534, chủ SP 28/12 đêm)
+# Đợt 59 · Hộp Lọc có trạng thái, panel không cuộn ngang thừa, bỏ chọn mức ở báo cáo PH (N534, N535, chủ SP 28/12 đêm)
 
 Trạng thái: **giao 28/12 đêm**, phiên trên máy. Một nhánh `claude/dot-59-panel-khong-cuon-ngang`, một PR. Opus 5.6 · high (phương án B: Sonnet 5.6 · high). Không migrate, không đổi luật, không đổi quyền, không đổi API. Loại A (sửa nhỏ, không mockup).
 
@@ -24,6 +24,15 @@ Chia hai loại:
 - **Cần cuộn, giữ:** lưới nhiều cột thật (theo tuần, theo bài, theo HV). Giữ cuộn trong lưới, cột tên đứng yên. Ghi vào bảng kèm một dòng lý do.
 
 Không bỏ cột, không bỏ nút, không thu chữ dưới 13 px để cho vừa. Chỗ nào chỉ vừa khi bỏ cột hoặc đổi bố cục lớn: không làm, ghi [XM] kèm ảnh.
+
+## Việc 4 · Báo cáo PH: bấm lại mức đang chọn thì bỏ chọn (N535)
+`web/src/modules/classes/VietBc.tsx`: `chonMuc` (363), `datCa` (khoảng 368), `HangThang` (420). Dùng chung cho báo cáo tuần, tháng, đợt, ở panel Công việc và tab của lớp; tìm mọi nơi gọi `HangThang`, `DaiChon` của tiêu chí.
+- Bấm vào mức đang chọn (nền đặc): bỏ chọn. Tiêu chí có mức đặt sẵn từ kỳ trước ở lần mở này thì về mức đặt sẵn (viền đứt, vào lại `datSan`); không có thì trống, hiện chấm vàng.
+- Bấm vào mức đặt sẵn (viền đứt): nhận mức đó, như nay.
+- "Cả n tiêu chí": còn tiêu chí viền đứt thì bấm là nhận hết, như nay; mọi tiêu chí đã đặc cùng mức thì bấm lại là bỏ hết theo luật trên.
+- Phím: số 1 đến 5 trùng mức đang chọn thì bỏ chọn; phím mũi tên ở đầu, cuối dải KHÔNG được bỏ chọn (`phim` gọi `onChon` với đúng mức cũ). Trình đọc màn hình đọc đúng trạng thái sau khi bỏ.
+- Bỏ chọn phải được LƯU: mở lại HV thì vẫn trống, không hiện lại mức cũ. Kiểm đường lưu có nhận "xoá một mức" không (cả khi bỏ hết mọi mức và chưa có chữ), và HV đã đủ mà bỏ một mức thì trạng thái "đủ / xong" đổi theo đúng luật đang có. Hai người cùng sửa vẫn giữ kiểm xung đột.
+- Phép kiểm: hàm thuần cho bước chọn / bỏ (đỏ trước), và một ca lưu rồi đọc lại.
 
 ## Xong là gì
 1. Bảng trong mô tả PR: panel · vai · 1440 trước / sau · 1280 trước / sau · đã sửa hoặc giữ và vì sao.
