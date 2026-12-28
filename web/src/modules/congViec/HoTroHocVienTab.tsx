@@ -171,6 +171,8 @@ export function HoTroHocVienTab() {
   /* Đợt 39a-2 (N487): Admin cũng có ba góc nhìn, mở mặc định Tất cả. */
   const nguoiMacDinh = chiChamDiem ? 'tat-ca' : laCx || laGdcn || laLeadBpxl ? macDinhCx : 'toi';
   const nguoi = laQuanLy ? thamSoNguoi(params.get('nguoi') ?? nguoiDaNho(uid) ?? nguoiMacDinh) : 'tat-ca';
+  /* Ý 80 (Đợt 61): mở việc của một người bằng link (Tổng quan) cũng là đang chọn người đó — rời trang rồi quay lại vẫn còn, như chọn ở ô Chọn người. */
+  useEffect(() => { if (typeof nguoi === 'number') nhoNguoi(uid, String(nguoi)); }, [nguoi, uid]);
   /* UI-CV-TVV (mockup `tvv.html`): TVV — chỉ việc của mình, chia nhóm theo việc TVV (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ). */
   const laTvv = !laQuanLy && !!session?.nav?.hvCuaToi;
   /* VAI-1 (N76b, mockup v29 V4): Lead TVV ở "Của tôi" giữ việc TVV của em chưa có TVV — chia tab như TVV (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ);
