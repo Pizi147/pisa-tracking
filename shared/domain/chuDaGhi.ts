@@ -5,7 +5,7 @@
 import { t } from '../i18n/index.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { INTERVENTION_KIND_LABEL, outcomeLabelFor, type InterventionKind } from './cases.ts';
-import { TRANG_THAI_VP_LABEL, nhanLoaiXuLy } from './yThuc.ts';
+import { TRANG_THAI_VP_LABEL, XU_LY_STATUS_LABEL, nhanLoaiXuLy } from './yThuc.ts';
 import { tenMonNgan } from './normal.ts';
 import type { DiemGocBc } from './baoCaoPh.ts';
 
@@ -20,8 +20,8 @@ export type ChuDaGhi = {
   tuan?: string | null; luot?: string | null; diem?: string | null; pa?: { kind: string; moTa: string | null } | null; tienTrien?: string | null;
   xuLy?: { kind: string; ten: string | null } | null; cach?: CachViPham; nguoiId: number | null; nguoi: string | null;
 };
-/** Vi phạm đi tới đâu (N498 ④): đã xử lý · chờ Head duyệt · chỉ ghi nhận · Không xử lý · nhắc nhở · chưa xử lý. */
-export type CachViPham = 'xong' | 'cho' | 'ghi_nhan' | 'khong' | 'nhac' | 'chua';
+/** Vi phạm đi tới đâu (N498 ④): đã xử lý · chờ Head duyệt · Head đã duyệt, chưa thực hiện · chỉ ghi nhận · Không xử lý · nhắc nhở · chưa xử lý. */
+export type CachViPham = 'xong' | 'cho' | 'da_duyet' | 'ghi_nhan' | 'khong' | 'nhac' | 'chua';
 /** Một em: câu theo mã kỹ năng (`writing1`, `reading`…) + phần Chung (vi phạm · xử lý · tình hình · Case tổng hợp) + bậc Ý thức nay (chỉ khi người đọc được xem). */
 export type ChuDaGhiEm = { id: number; bac?: string | null; /** Điểm bài Test của đợt theo kỹ năng (chỉ với `?dot=`). */ diem?: Record<string, DiemGocBc>; kyNang: Record<string, ChuDaGhi[]>; chung: ChuDaGhi[] };
 /** `yThuc`: người đọc được xem Ý thức của lớp; false thì không có bậc, vi phạm, xử lý nào trong `em` ("Không có bậc" khác "không được xem"). */
@@ -32,6 +32,7 @@ export function nhanCachXuLy(x: Pick<ChuDaGhi, 'cach' | 'xuLy'>): { nhan: string
   switch (x.cach) {
     case 'xong': return { nhan: x.xuLy ? nhanLoaiXuLy(x.xuLy.kind, x.xuLy.ten) : TRANG_THAI_VP_LABEL.da_xu_ly, bac: !!x.xuLy && x.xuLy.kind !== 'other', cho: false };
     case 'cho': return { nhan: TRANG_THAI_VP_LABEL.cho_duyet, bac: false, cho: true };
+    case 'da_duyet': return { nhan: XU_LY_STATUS_LABEL.da_duyet, bac: false, cho: true };
     case 'ghi_nhan': return { nhan: TRANG_THAI_VP_LABEL.da_ghi_nhan, bac: false, cho: false };
     case 'khong': return { nhan: t('Không xử lý'), bac: false, cho: false };
     case 'nhac': return { nhan: t('Nhắc nhở'), bac: false, cho: false };

@@ -18,7 +18,17 @@ Nhánh `phong/dot-42d-2-bao-cao`, trên main `75c783abb`. Phiếu `42d-tien-do-b
 - Bản chép thật (80 lớp, ba đợt gần nhất mỗi lớp): điểm gốc 867 / 867 và bài từng phần 867 / 867 giống trước. Tham khảo 146 / 147 giống; chỗ còn lại chỉ thêm Case chưa mô tả và đổi thứ tự kỹ năng.
 - Bấm thử tự động trên dữ liệu mẫu: đổi HV 0 request; lưu một PUT; lưu hỏng, rời tab, Hoàn tác, Không báo cáo, Khôi phục, mở Case rồi quay lại đều giữ chữ.
 
-## Khác khung, [XM]
+## PTA rà #3637: sáu chỗ đã sửa
+1. Đặt nhanh, Hoàn tác Đặt nhanh: xét từng HV lúc bản mới VỀ (`web/src/lib/nhapBc.ts`). Còn chữ chưa lưu thì giữ chữ, nhận mốc và mức mới; đang gửi thì đợi xong rồi tải lại; người khác đổi cùng chỗ thì vẫn 409. Sau "Tải lại" (409) mà gõ tiếp trước khi bản mới về thì chữ được giữ.
+2. Hoàn tác, viết tiếp, Hoàn tác: về đúng bản trước khi viết tiếp. Bấm hai lần liền vẫn đổi qua lại.
+3. Vi phạm Head đã duyệt mà chưa thực hiện: "Đã duyệt · chờ thực hiện", chữ vàng, không chip bậc.
+4. Phần chỉ đọc ở tab có dòng lý do đầu form (N172).
+5. Bấm ‹ › giữa hai lớp: tab dựng lại theo lớp, bài đang gõ được đẩy lưu trước.
+6. "Vi phạm T9" lấy tháng từ đợt, không theo hạn đã dời; đợt thêm chỉ ghi "Vi phạm".
+
+Phép `42d2-7a`, `42d2-10b` đến `42d2-10e` thấy đỏ rồi xanh; 817 phép liên quan đạt. Đã bấm trên trình duyệt chỗ 1, 2, 4, 5 (dữ liệu mẫu, làm chậm lượt tải 2,5 giây).
+
+## Khác khung, [XM] (PTA đã duyệt giữ cả ba)
 - [XM] "Không báo cáo" ở chân bài chỉ cho người quyết đợt; khung vẽ cả ở GV. Đề xuất: giữ, vì cho GV là đổi quyền.
 - [XM] Mức đặt sẵn không có chấm vàng, chỉ viền đứt; chấm vàng dành cho ô trống. Đề xuất: giữ.
 - [XM] Ngày sinh dưới tên HV (N460), khung không vẽ. Đề xuất: giữ.
@@ -26,7 +36,7 @@ Nhánh `phong/dot-42d-2-bao-cao`, trên main `75c783abb`. Phiếu `42d-tien-do-b
 
 ## Để bấm thử cuối
 - GV bộ môn: viết phần của mình, phần khác chỉ đọc, "Lưu, sang HV kế" đi hết phần rồi sang phần kế.
-- GVCN: phần Chung có bậc, vi phạm, xử lý, điểm; bấm vi phạm và Case rồi đóng, chữ còn; Hoàn tác hai lần.
+- GVCN: phần Chung có bậc, vi phạm, xử lý, điểm; bấm vi phạm và Case rồi đóng, chữ còn; Hoàn tác hai lần; Hoàn tác rồi viết tiếp rồi Hoàn tác.
 - Người viết hộ ngoài lớp: viết ở Công việc, không thấy bậc hay vi phạm.
 - Head: đổi người viết ở thẻ phần và ở đầu bài; Không báo cáo một phần, cả HV, nhiều HV; Khôi phục; Đặt nhanh lúc đang gõ.
 - Admin: Xuất cả lớp và HV này, Excel và PDF; ⋯ thêm, bỏ đợt.

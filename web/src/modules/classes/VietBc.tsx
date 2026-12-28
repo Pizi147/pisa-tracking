@@ -5,7 +5,8 @@ import { useToast } from '../../ui/Toast.tsx';
 import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
-import { taoHangLuu, type TrangThaiO } from '../../lib/luuChac.ts';
+import { taoHangLuu } from '../../lib/luuChac.ts';
+import { formDauBc, jsonBc, luiNhapBc, nhanBanMoiBc, rongBc, suaNhapBc, type NhapBc } from '../../lib/nhapBc.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ChuLuu, type TtLuu } from '../../ui/KhuonViec.tsx';
@@ -19,7 +20,7 @@ import { ghiQuyCheMo } from '../../lib/hdNgCanh.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { CacTruong, LichSuGap, lucNgan, type Truong } from '../../ui/LichSuThayDoi.tsx';
 import {
-  INTERVENTION_KIND_LABEL, MUC_BC, DIEM_CHU_TOI_DA, chuBc, chuCuaPhan, docDiemSua, gioVnHm, kqDiemBc, nhanCachXuLy, nhanMucBc, nhanOChu, phanDu, quyCheBaoCaoPh, tieuChiPhan, tuanLich,
+  INTERVENTION_KIND_LABEL, MUC_BC, DIEM_CHU_TOI_DA, chuBc, chuCuaPhan, docDiemSua, gioVnHm, kqDiemBc, nhanCachXuLy, nhanMucBc, nhanOChu, phanDu, quyCheBaoCaoPh, thangCuaDot, tieuChiPhan, tuanLich,
   type BanGhiBc, type ChuDaGhi, type ChuDaGhiEm, type DiemGocBc, type DuLieuChuDaGhi, type InterventionKind, type MucBc, type NguoiViet, type PhanBc,
 } from '@shared/domain/index.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
@@ -35,12 +36,6 @@ export type EmPhan = { id: number; ten: string; dob?: string | null; banGhi: Ban
 export type DuLieuPhan = { lop: { id: number; ma: string }; dot: { ma: string; nhan: string; han: string }; dotTruoc: string | null; phan: string; viet: boolean; vietHo: boolean; ft: boolean; em: EmPhan[] };
 
 type Form = BanGhiBc;
-const rong = (): Form => ({ muc: {}, datSan: [], chu: '', diemSua: null, boDiem: false });
-/** Bản đầu của form một em: bản đã lưu, không có thì mức đặt sẵn như đợt trước (ô chữ luôn trống — đặc tả §6). */
-const formDau = (e: EmPhan): Form => e.banGhi
-  ? { ...e.banGhi }
-  : e.mucTruoc ? { muc: { ...e.mucTruoc }, datSan: Object.keys(e.mucTruoc), chu: '', diemSua: null, boDiem: false } : rong();
-const json = (f: Form) => JSON.stringify(f);
 
 /** N172: lý do form khoá (người không viết được phần đó) — cùng luật quyền máy chủ `luuBaoCaoPh`. */
 export const LY_DO_CHI_DOC = () => t('Chỉ GV phụ trách, Head hoặc Admin viết được báo cáo này.');
@@ -62,17 +57,16 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
   /* Mỗi em: form đang sửa + hàng lưu riêng (đổi em không mất chữ / lần lưu đang chạy). */
   const hang = useState(() => taoHangLuu(() => ve((x) => x + 1)))[0];
   /* PR-11 (K10-01): `moc` = `sua_luc` bản đang thấy — gửi kèm mỗi lần lưu (so-và-đổi); `xd` = máy chủ báo người khác vừa lưu ô này (409): chữ giữ, không tự lưu tiếp đè. */
-  const ban = useRef(new Map<number, { form: Form; daLuu: Form; o: ReturnType<typeof hang.o>; tt: TrangThaiO; loi: string; luc: string | null; moc: string | null; xd: boolean;
-    /** Form lúc mở HV này, gồm mức đặt sẵn (đặt ở lần sửa đầu): Hoàn tác đổi chỗ với bản đang có, bấm lần nữa thì về lại. */ goc: Form | null }>());
+  const ban = useRef(new Map<number, NhapBc & { o: ReturnType<typeof hang.o>; luc: string | null }>());
   const song = useRef(true);
   useEffect(() => { song.current = true; return () => { song.current = false; }; }, []);
   const lay = (e: EmPhan) => {
     let b = ban.current.get(e.id);
     if (!b) {
-      const dau = formDau(e);
-      const moi = { form: dau, daLuu: e.banGhi ?? rong(), tt: 'idle' as TrangThaiO, loi: '', luc: null as string | null, moc: e.sua?.luc ?? null, xd: false, goc: null as Form | null, o: null as any };
-      moi.o = hang.o(String(e.id), json(dau), async (v) => {
-        const f: Form = JSON.parse(v ?? json(rong()));
+      const dau = formDauBc(e);
+      const moi = { form: dau, daLuu: e.banGhi ?? rongBc(), tt: 'idle', loi: '', luc: null, moc: e.sua?.luc ?? null, xd: false, goc: null, vuaLui: false, o: null as any } as NhapBc & { o: ReturnType<typeof hang.o>; luc: string | null };
+      moi.o = hang.o(String(e.id), jsonBc(dau), async (v) => {
+        const f: Form = JSON.parse(v ?? jsonBc(rongBc()));
         if (moi.xd) return moi.loi;   // đã biết người khác vừa lưu: không gửi lại (vẫn 409) — chữ giữ, chờ "Tải lại"
         try {
           const duTruoc = phanDu(phan, moi.daLuu);
@@ -89,6 +83,9 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
           /* Đã rời tab mà lần gửi cuối hỏng: không còn ô nào giữ chữ, nên nói ra kèm chữ. */
           if (!song.current && f.chu.trim() !== moi.daLuu.chu.trim()) toast.push('error', `${e.ten} · ${t('Không lưu được')}: ${f.chu}`, { ms: 15_000 });
           return err?.message ?? '';
+        } finally {
+          /* Lưu được thì `quenBanXem` bỏ luôn GET đang bay; bản mới đang chờ phải gọi lại, không thì mốc cũ còn mãi và lần tải sau mới dựng lại form. */
+          if (song.current && (choMoi.current || taiLaiSau.current.size)) reload();
         }
       }, (tt, lyDo) => { moi.tt = tt; moi.loi = lyDo; ve((x) => x + 1); });
       ban.current.set(e.id, moi);
@@ -99,6 +96,7 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
   /* BC-GOP-HANG (PTA 30/11, giảm compute): thay đổi của MỘT HV gom lại, gửi MỘT PUT cả hàng — sau 1,5 s không gõ · khi rời ô chữ · đổi HV · đóng panel · rời trang.
      `hen` = hẹn giờ chờ gửi theo HV. Ô đang chờ hẹn KHÔNG tính "chưa lưu" cho hộp "Bỏ chữ, đóng" (đóng sẽ đẩy ngay, không bỏ chữ). */
   const hen = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  const henLuu = (id: number) => { clearTimeout(hen.current.get(id)); hen.current.set(id, setTimeout(() => void luuNgayEm(id), 1500)); };
   const luuNgayEm = (id: number) => { clearTimeout(hen.current.get(id)); hen.current.delete(id); return ban.current.get(id)?.o.luu() ?? Promise.resolve(); };
   /* PR-11: "Tải lại" (sau 409) — người dùng chọn lấy bản mới nhất của em này: bỏ form đang giữ KHI bản mới về (dựng lại từ máy chủ, mốc mới); em khác giữ nguyên. */
   const taiLaiSau = useRef(new Set<number>());
@@ -108,15 +106,23 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
     quenBanXem(`/classes/${lopId}/bao-cao-ph`);
     reload();
   };
-  /** Máy chủ vừa đổi bài của cả phần (Đặt nhanh, Hoàn tác Đặt nhanh): dựng lại form từ bản mới, trừ HV còn chữ chưa lưu. */
-  const taiLaiHet = () => {
-    for (const [id, b] of ban.current) if (b.tt !== 'loi' && !b.o.chuaLuu()) taiLaiSau.current.add(id);
-    reload();
-  };
+  /** Máy chủ vừa đổi bài của cả phần (Đặt nhanh, Hoàn tác Đặt nhanh): tải lại, xét từng HV theo tình trạng LÚC bản mới về (`nhanBanMoiBc`). */
+  const choMoi = useRef(false);
+  const taiLaiHet = () => { choMoi.current = true; reload(); };
   useEffect(() => {
-    if (!taiLaiSau.current.size) return;
-    for (const id of taiLaiSau.current) { ban.current.delete(id); hang.chuaLuu.delete(String(id)); }
+    if (!data || !(choMoi.current || taiLaiSau.current.size)) return;
+    const bo = (id: number) => { ban.current.delete(id); hang.chuaLuu.delete(String(id)); };
+    taiLaiSau.current.forEach(bo);
     taiLaiSau.current.clear();
+    if (choMoi.current) {
+      choMoi.current = false;
+      for (const e of data.em) {
+        const x = ban.current.get(e.id), kq = x && nhanBanMoiBc(x, e);
+        if (kq === 'bo') bo(e.id);
+        else if (kq === 'giu') henLuu(e.id);
+        else if (kq === 'cho') choMoi.current = true;   // gửi xong sẽ tải lại
+      }
+    }
     ve((x) => x + 1);
   }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ dùng ref
   const xaHet = () => { for (const id of [...hen.current.keys()]) void luuNgayEm(id); };
@@ -156,15 +162,12 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
   /* Đổi theo bản MỚI NHẤT của form (bấm nhanh nhiều mức liên tiếp không ghi đè nhau). */
   const doiForm = (doi: (f: Form) => Form) => {
     if (!b || !em || chiDoc) return;
-    const id = em.id;
-    b.goc ??= b.form;
-    b.form = doi(b.form); b.o.go(json(b.form)); ve((x) => x + 1);
-    clearTimeout(hen.current.get(id));
-    hen.current.set(id, setTimeout(() => void luuNgayEm(id), 1500));
+    taiLaiSau.current.delete(em.id);   // gõ tiếp khi "Tải lại" chưa về (mạng rớt): giữ chữ, không để lần tải sau xoá
+    suaNhapBc(b, doi); ve((x) => x + 1);
+    henLuu(em.id);
   };
   const hoanTac = b?.goc && !chiDoc ? () => {
-    [b.form, b.goc] = [b.goc!, b.form];
-    b.o.go(json(b.form)); ve((x) => x + 1); void luuNgayEm(em!.id);
+    luiNhapBc(b); ve((x) => x + 1); void luuNgayEm(em!.id);
   } : null;
   /** Còn bài đang chờ gửi, đang gửi hoặc gửi hỏng: rời tab lúc này phải chờ kết quả. */
   const chuaChac = [...ban.current.values()].some((x) => x.tt === 'dang' || x.tt === 'loi' || x.o.chuaLuu());
@@ -313,8 +316,9 @@ export function RuotVietBc({ v, lopId, dot, phan, nguoiCua, tenPhan, tk = null, 
         {kh ? <><header>{tenHv(kh)}</header>{kh.than}</> : em && b && <>
           <header>{tenHv(em)}<span className="tabular-nums text-dim">{i + 1}/{ds.length}</span><span className="flex-1" />{nguoiCua(em)}</header>
           <div className="bbc-ruot">
+            {laTab && chiDoc && <p className="mb-3 mt-0 text-[13px] text-slate-400">{chiDoc}</p>}
             <FormEm key={em.id} chiDoc={!!chiDoc} em={em} phan={phan} form={b.form} dotTruoc={data.dotTruoc && dich(data.dotTruoc)} thang={data.ft} homNay={homNay} onDoi={doiForm} onRoiChu={() => void luuNgayEm(em.id)}
-              thamKhao={tk && <HangThamKhao phan={phan} em={em} tk={tk} ky={data.ft ? tenKy(tk.khoang.den) : ''} bo={tenPhan} onMo={(m) => { v.xaHet(); onMo(m); }} />}
+              thamKhao={tk && <HangThamKhao phan={phan} em={em} tk={tk} ky={data.ft ? thangCuaDot(data.dot.ma) : ''} bo={tenPhan} onMo={(m) => { v.xaHet(); onMo(m); }} />}
               luu={laTab && !chiDoc && (
                 <div className="bbc-luu" aria-live="polite">
                   {xd ? <span role="alert" className="font-semibold text-bad">⚠ {b.loi} <button type="button" className="link-nho" onMouseDown={(ev) => ev.preventDefault()} onClick={() => taiLaiEm(em.id)}>{t('Tải lại')}</button></span>
@@ -330,8 +334,6 @@ export function RuotVietBc({ v, lopId, dot, phan, nguoiCua, tenPhan, tk = null, 
     </div></div>
   );
 }
-/** Đợt tháng: "T9". */
-const tenKy = (den: string) => `T${Number(den.slice(5, 7))}`;
 
 /** Dải nút chọn một (cùng dáng hàng Mức `.thang-bc`): radio, roving tabindex, ← → chuyển. Phần ở hộp Đặt nhanh (≤ 4) · "Cả n tiêu chí" ở panel một em. */
 export function DaiChon({ nhan, ds, chon, onChon }: { nhan: string; ds: { k: string; chu: string; ten: string }[]; chon: string; onChon: (k: string) => void }) {

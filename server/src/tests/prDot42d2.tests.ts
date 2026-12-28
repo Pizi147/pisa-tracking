@@ -67,6 +67,9 @@ export async function runPrDot42d2Tests(t: any) {
     assert(r.em.find((e: any) => e.id === b)?.bac === d.nhanLoaiXuLy('report_1'), 'HV chỉ có bậc vẫn phải trả về');
     const cach = (id: number) => chung(r, c).find((y) => y.loai === 'vi-pham' && y.id === id)?.cach;
     assert(cach(v3) === 'cho' && cach(v4) === 'nhac' && cach(v5) === 'chua', `cách xử lý: ${[cach(v3), cach(v4), cach(v5)]}`);
+    const v6 = vp(c, '2026-08-13', 'Head đã duyệt'); xl(c, null, 'da_duyet', [v6], 'wl_1');
+    const y = chung(doc(gvcn), c).find((z) => z.loai === 'vi-pham' && z.id === v6), nh = d.nhanCachXuLy(y);
+    assert(nh.nhan === 'Đã duyệt · chờ thực hiện' && nh.cho && !nh.bac, `Head duyệt mà chưa thực hiện thì chưa xong: ${JSON.stringify([y, nh])}`);
   }));
 
   check('42d2-7b · Quyền: người viết hộ ngoài lớp, BPXL viết hộ không nhận bậc, vi phạm, xử lý (kể cả gọi thẳng API); GVCN có; Case và nhận xét Test giữ luật cũ', () => thu(() => {
@@ -168,5 +171,54 @@ export async function runPrDot42d2Tests(t: any) {
       const cu = ['Xuất PDF lớp', 'Xuất Excel lớp', 'ở cột <b>Xuất</b>', 'cột <b>Xuất</b>', 'tên trong đầu cột'].filter((x) => h.includes(x));
       assert(!cu.length, `${f}.ts còn: ${cu.join(', ')}`);
     }
+  });
+
+  // ---------------------------------------------------------------- PTA rà #3637
+  const nb: any = await import('../../../web/src/lib/nhapBc.ts'), lc: any = await import('../../../web/src/lib/luuChac.ts');
+  const bg = (muc: any, chu = '', them: any = {}) => ({ muc, datSan: [], chu, diemSua: null, boDiem: false, ...them });
+  /** Nháp một HV như `useVietBc` dựng: `gui` trả null = lưu được. */
+  const nhap = (banGhi: any, luc: string | null, gui: (v: any) => Promise<string | null> = async () => null) => {
+    const f = nb.formDauBc({ banGhi, mucTruoc: null }), hang = lc.taoHangLuu();
+    const b: any = { form: f, daLuu: banGhi ?? nb.rongBc(), tt: 'idle', loi: '', moc: luc, xd: false, goc: null, vuaLui: false };
+    b.o = hang.o('1', nb.jsonBc(f), (v: string) => gui(JSON.parse(v)), (tt: string, loi: string) => { b.tt = tt; b.loi = loi; });
+    return Object.assign(b, { hang });
+  };
+  const emMoi = (banGhi: any, luc: string | null) => ({ banGhi, mucTruoc: null, sua: luc ? { luc } : null });
+  await (t.checkAsync as (ten: string, fn: () => Promise<void>) => Promise<void>)('42d2-10b · Đặt nhanh rồi bản mới về: HV sạch dựng lại; đang gõ thì giữ chữ, nhận mốc và mức mới; đang gửi thì chờ; người khác đổi chữ thì để 409', async () => {
+    const go = (b: any, chu: string) => nb.suaNhapBc(b, (f: any) => ({ ...f, chu }));
+    const cu = bg({ a: 'kha' }), moi = bg({ a: 'kha', b: 'tot' });
+    assert(nb.nhanBanMoiBc(nhap(cu, 'L1'), emMoi(moi, 'L2')) === 'bo', 'HV sạch phải dựng lại từ bản mới');
+    assert(nb.nhanBanMoiBc(nhap(cu, 'L1'), emMoi(cu, 'L1')) === 'cu', 'máy chủ không đổi HV này: giữ nguyên, còn Hoàn tác');
+    const g = nhap(cu, 'L1'); go(g, 'đang gõ');
+    assert(nb.nhanBanMoiBc(g, emMoi(moi, 'L2')) === 'giu' && g.form.chu === 'đang gõ' && g.form.muc.b === 'tot' && g.moc === 'L2' && g.o.chuaLuu(), `đang gõ: ${JSON.stringify([g.form, g.moc])}`);
+    nb.luiNhapBc(g); assert(g.form.chu === '' && g.form.muc.b === 'tot', 'Hoàn tác chữ không gỡ mức vừa đặt');
+    /* Hoàn tác Đặt nhanh: mức vừa đặt mất, chữ và mức tự chọn còn. */
+    const h = nhap(moi, 'L2'); nb.suaNhapBc(h, (f: any) => ({ ...f, chu: 'chữ', muc: { ...f.muc, a: 'yeu' } }));
+    assert(nb.nhanBanMoiBc(h, emMoi(cu, 'L3')) === 'giu' && h.form.chu === 'chữ' && h.form.muc.a === 'yeu' && !('b' in h.form.muc), `hoàn tác Đặt nhanh: ${JSON.stringify(h.form)}`);
+    /* Đang gửi: chờ; gửi xong thì mốc trùng bản mới, không dựng lại. */
+    let tra: (x: string | null) => void = () => {}; const s = nhap(cu, 'L1', () => new Promise((r) => { tra = r; })); go(s, 'gửi'); const p = s.o.luu();
+    assert(nb.nhanBanMoiBc(s, emMoi(moi, 'L2')) === 'cho' && s.form.chu === 'gửi', 'đang gửi mà dựng lại là mất chữ');
+    /* 409 do chính Đặt nhanh của mình: gỡ, giữ chữ, còn phải gửi lại. */
+    s.xd = true; tra('Người khác vừa lưu'); await p;
+    assert(s.tt === 'loi' && nb.nhanBanMoiBc(s, emMoi(moi, 'L2')) === 'giu' && !s.xd && s.moc === 'L2' && s.form.chu === 'gửi' && s.o.chuaLuu(), `409 của mình: ${JSON.stringify([s.tt, s.xd, s.moc])}`);
+    /* Người khác thật sự đổi chữ: không nhận mốc, lần lưu sau vẫn 409. */
+    const k = nhap(bg({}, 'gốc'), 'L1'); go(k, 'của tôi');
+    assert(nb.nhanBanMoiBc(k, emMoi(bg({}, 'của người khác'), 'L2')) === 'trung' && k.moc === 'L1' && k.form.chu === 'của tôi', 'hai người cùng đổi chữ');
+  });
+  check('42d2-10c · Hoàn tác: A → B → Hoàn tác → C → Hoàn tác về A; bấm hai lần liền thì đổi qua lại', () => {
+    const b = nhap(bg({}, 'A'), 'L1'), go = (chu: string) => nb.suaNhapBc(b, (f: any) => ({ ...f, chu }));
+    go('B'); nb.luiNhapBc(b); assert(b.form.chu === 'A', 'về A');
+    nb.luiNhapBc(b); assert(b.form.chu === 'B', 'bấm lần nữa thì về lại B');
+    nb.luiNhapBc(b); go('C'); go('C2'); nb.luiNhapBc(b); assert(b.form.chu === 'A', `sau C phải về A, ra ${b.form.chu}`);
+  });
+  check('42d2-10d · Tên kỳ lấy từ đợt, không theo hạn: tháng 9 dời hạn sang 03/10 vẫn T9; đợt thêm, Progress không có kỳ', () => {
+    assert(d.thangCuaDot('thang:2026-09') === 'T9' && d.thangCuaDot('thang:2026-12') === 'T12', d.thangCuaDot('thang:2026-09'));
+    assert(d.thangCuaDot('them:5') === '' && d.thangCuaDot('progress:2026-09-07') === '', 'đợt thêm / Progress');
+    assert(/thangCuaDot\(data\.dot\.ma\)/.test(VB) && !/khoang\.den/.test(VB), 'web còn lấy tháng từ hạn');
+  });
+  check('42d2-10e · Web: bản tải lại bị bỏ vì một lần lưu xong giữa chừng thì tải lại; tab chỉ đọc nói lý do; đổi lớp dựng lại tab', () => {
+    assert(/if \(song\.current && \(choMoi\.current \|\| taiLaiSau\.current\.size\)\) reload\(\);/.test(VB) && /nhanBanMoiBc\(/.test(VB), 'lưu xong mà còn chờ bản mới thì phải tải lại');
+    assert(/laTab && chiDoc && <p className="[^"]*text-\[13px\] text-slate-400">\{chiDoc\}<\/p>/.test(VB), 'tab chỉ đọc thiếu dòng lý do (N172)');
+    assert(/<TabBaoCaoPh key=\{data\.id\} /.test(goc('web/src/modules/classes/ClassOverviewPage.tsx')), 'đổi lớp còn giữ HV đang chọn của lớp trước');
   });
 }

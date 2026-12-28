@@ -202,6 +202,9 @@ export function keTiepBc(o: { phan: string; em: number }, phanToi: readonly stri
   return null;
 }
 
+/** Đợt 42d-2: "T9" của đợt tháng 9, lấy từ chính đợt (hạn dời sang tháng sau vẫn là T9); đợt thêm, Progress, Final → ''. */
+export const thangCuaDot = (ma: string): string => { const m = /^thang:\d{4}-(\d{2})$/.exec(ma); return m ? `T${Number(m[1])}` : ''; };
+
 /** Đợt 32b (N459): một dòng `bao_cao_ph_nguoi` của đúng lớp × đợt. `hv` null = cả cột. Nơi đọc đã bỏ người nghỉ việc. */
 export type NguoiViet = { id: number; ten: string };
 export type DoiNguoiViet = NguoiViet & { phan: string; hv: number | null };

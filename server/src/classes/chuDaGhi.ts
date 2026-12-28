@@ -24,12 +24,12 @@ function khoangDot(p: Principal, classId: number, dotMa: string): { tu: string; 
   return { tu: [tu, addDaysIso(d.han, -TOI_DA_NGAY)].sort().at(-1)!, den: d.han, d, bo };
 }
 
-/** Vi phạm đi tới đâu + lần xử lý nó nằm trong (xong mới nhất thắng, rồi đã duyệt, rồi chờ Head) — đọc từ `trangThaiYThuc`, 0 câu. */
+/** Vi phạm đi tới đâu + lần xử lý nó nằm trong (xong mới nhất thắng, rồi chờ Head, rồi đã duyệt chưa thực hiện: thứ tự `trangThaiViPham`) — đọc từ `trangThaiYThuc`, 0 câu. */
 function cachXuLy(em: EmYThuc | undefined, id: number, nhac: boolean): Pick<ChuDaGhi, 'cach' | 'xuLy'> {
-  const thu = (s: string) => ['done', 'da_duyet', 'cho_duyet'].indexOf(s);
+  const thu = (s: string) => ['done', 'cho_duyet', 'da_duyet'].indexOf(s);
   const lan = em?.xuLy.filter((m) => m.violationIds.includes(id) && thu(m.status) >= 0)
     .sort((a, b) => thu(a.status) - thu(b.status) || (b.performedOn ?? '').localeCompare(a.performedOn ?? '') || b.id - a.id)[0];
-  if (lan) return lan.status === 'cho_duyet' ? { cach: 'cho' } : { cach: 'xong', xuLy: { kind: lan.kind, ten: lan.customName } };
+  if (lan) return lan.status === 'done' ? { cach: 'xong', xuLy: { kind: lan.kind, ten: lan.customName } } : { cach: lan.status === 'cho_duyet' ? 'cho' : 'da_duyet' };
   const cach: CachViPham = nhac ? 'nhac' : em?.dsViPham.find((v) => v.id === id)?.khongXuLy ? 'khong' : em?.viPham.get(id)?.t === 'da_ghi_nhan' ? 'ghi_nhan' : 'chua';
   return { cach };
 }
