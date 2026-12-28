@@ -175,7 +175,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
     case 'qua_han_toi': return cua(ngayTheoGioVN(n.created_at) === homNay ? t('Quá hạn từ hôm nay') : t('Đã quá hạn'));
     case 'sap_gio': return cua(t('Sắp tới giờ hạn'));
     case 'khan': return cua(ai ? t('**{x}** đặt Khẩn cấp', { x: ai }) : t('Khẩn cấp'));
-    case 'cho_duyet': return ra(ai ? t('**{x}** chờ duyệt', { x: ai }) : t('Chờ bạn duyệt'), null, [...mau_(n.lop), ...han], { viec: hoaDau(dich(viecHv.replace(/^Duyệt /, ''))) });
+    case 'cho_duyet': return ra(ai ? t('**{x}** chờ duyệt', { x: ai }) : t('Chờ bạn duyệt'), null, han.length ? han : mau_(n.lop), { viec: hoaDau(dich(viecHv.replace(/^Duyệt /, ''))) });
     case 'nhac_ten': return cua(ai ? t('**{x}** nhắc bạn', { x: ai }) : t('Nhắc tên bạn'), { loiNhan: than });
     case 'binh_luan':
       if (nhieu) return ra(t('**{n} bình luận** mới', { n: d.ds.length }), viecHv, mau_(nhieuNguoi(d.nguoi), d.lop[0]));
