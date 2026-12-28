@@ -44,7 +44,7 @@ import { ViecKhacHv } from './ViecKhacHv.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { soCuaKhoa } from './lamTaiCho.ts';
 import { PanelTraLai } from './PanelTraLai.tsx';
-import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
+import type { CoordTurn } from '../yThuc/kieuPhoiHop.ts';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { KhoiTuyen, MoViecBuoc, soBuocConMo } from '../yThuc/KhoiTuyen.tsx';
 import { DaiChoBoLuot, coChoBo } from '../yThuc/KhoiTuyen.tsx';

@@ -22,7 +22,7 @@ import { OGanTvv, useGanTvv, type GanTvv } from './OGanTvv.tsx';
 import type { Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { BoViec, MoTaEmBaoPh, MucNhanXetGv, chiaTich, chiXemAi, KHOA_BAO_PH, TheChoBoBaoPh, khoiPhucBaoPh, lamMoiDeNghi, type MoTaBaoPh, type NoiDung } from './KhoiEmBaoPh.tsx';
-import type { CoordAction } from '../yThuc/PhoiHopSosSection.tsx';
+import type { CoordAction } from '../yThuc/kieuPhoiHop.ts';
 type DeNghiBoTvv = CoordAction['deNghiBo'];
 
 /** `GET /y-thuc/bao-ph/:id` (máy chủ `xemViecBaoPh`). */
