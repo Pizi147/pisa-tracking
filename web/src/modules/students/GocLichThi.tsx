@@ -51,7 +51,7 @@ export const kqOverall = (ovr: number | null | undefined, kv: number | null | un
  */
 const COT_LICH: CotBang[] = [
   { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 196 },
-  { key: 'target', nhan: 'Target', kieu: 'so', rong: 62 },
+  { key: 'target', nhan: 'Target', kieu: 'so', rong: 90 },
   { key: 'mt', nhan: t('MT gần nhất'), kieu: 'chu', rong: 114 },
   { key: 'sos', nhan: 'SOS', kieu: 'chu', rong: 144 },
   { key: 'noi', nhan: t('Nơi thi'), kieu: 'chu', rong: 72 },
