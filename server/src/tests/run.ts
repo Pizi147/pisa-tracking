@@ -10828,6 +10828,8 @@ await runPrDot42cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 56 (N529): Báo cáo PH tháng theo GV dạy từng HV nhiều tuần hơn. */
 const { runPrDot56Tests } = bocTep('prDot56', await import('./prDot56.tests.ts'));
 await runPrDot56Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+const { runDot57bTests } = bocTep('dot57b', await import('./dot57b.tests.ts'));
+await runDot57bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

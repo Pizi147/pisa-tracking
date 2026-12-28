@@ -122,3 +122,6 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - 55b: 315 dòng thừa ở sổ nghĩa vụ đều do Xoá HV, không phải Hoàn tác Lộ trình mới như N522 ① ghi; nay sửa ở mọi đường xoá MT. HV xoá trước bản này rồi khôi phục thì mất hạn gốc ở ô từng dời hạn (chỉ là chữ hiện): chấp nhận.
 - 55a: MT0 và Progress thi bù cùng khoá không tính là "đã học tiếp" · "Đủ điểm" gồm cả ô chờ quá 30 ngày · "Tái diễn SOS" màu đỏ · người kiêm Head và CX, ở chi nhánh mình chỉ là GV thì vẫn theo luật CX.
 - GĐCN kiêm CX: chủ SP 28/12 chốt cho thấy việc học thuật như GĐCN thường (N527).
+- 57b: HV đã chuyển mà GVCN lớp cũ chưa xác nhận thì GV lớp mới vẫn thấy chữ nháp như trước; đọc trước bàn giao chưa có nút Dịch và chưa có phần máy tự điền.
+- Đợt 56: Head đổi người ở một dòng việc chỉ đổi ô của người giữ dòng đó, đổi ở đầu cột thì cả cột; tuần Tạm dừng, Kết thúc học không tính; miễn khi cộng mọi lớp có báo cáo tháng chỉ được 1 tuần; tên GV đổi tay không in.
+- 28/12 tối, chủ SP báo hộp "Bỏ chữ đang gõ?" hiện khi đã làm xong: chốt Case lúc form Kết quả PA còn mở thì phần đang ghi tự lưu nháp rồi form đóng; Hoàn tác thì ghi tiếp từ nháp. Lưu nháp hỏng thì form để lại.
