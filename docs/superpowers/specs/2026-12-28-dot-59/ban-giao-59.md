@@ -27,7 +27,7 @@ Các panel còn lại đã đo đều vừa khung, gồm mọi nhóm việc có 
 - **Lưu:** đường lưu cũ ghi nguyên cả hàng nên không phải sửa máy chủ. HV đã có bản ghi mở lại thì không nạp lại mức kỳ trước. Bỏ một mức không đổi "Đủ", vì đủ tính theo nhận xét.
 - **Mũi tên ở đầu, cuối dải** nay không làm gì. Trước đây nó gọi lại đúng mức đang chọn, nên cũng nhận luôn mức viền đứt; muốn nhận thì bấm phím cách hoặc phím số.
 - **Đặt nhanh (N536):** bỏ nút, hộp, đường máy chủ, `tieuChiTrong`, câu hướng dẫn, chữ Anh riêng của nó. Giữ nhãn nhật ký và lịch sử ô để đọc dòng cũ.
-- **Còn lại để PTA biết:** `taiLaiHet` và `nhanBanMoiBc` (nhận bản mới khi cả phần đổi) chỉ có Đặt nhanh gọi. Kế hoạch bảo giữ phần kiểm này nên đã giữ, nhưng nay app không còn chỗ nào gọi.
+- Gỡ kèm `taiLaiHet`, `nhanBanMoiBc`, `ghepBc` và câu 42d2-10b: chỉ Đặt nhanh dùng (PTA quyết 28/12). "Tải lại" sau khi báo người khác vừa sửa vẫn như cũ.
 
 ## Chưa đo được
 - Loại việc không có dòng nào trong bản chép: `yt_thuc_hien`, `yt_hoi_tinh_hinh`, `yt_tra_lai`, `xem_viec`, `no_owner`, `chot_len_ft` chỉ một việc, `missing_data` chỉ hai việc.

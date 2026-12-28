@@ -6,7 +6,7 @@ import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
 import { taoHangLuu } from '../../lib/luuChac.ts';
-import { bamCa, bamMuc, formDauBc, jsonBc, luiNhapBc, nhanBanMoiBc, phimDai, rongBc, suaNhapBc, type NhapBc } from '../../lib/nhapBc.ts';
+import { bamCa, bamMuc, formDauBc, jsonBc, luiNhapBc, phimDai, rongBc, suaNhapBc, type NhapBc } from '../../lib/nhapBc.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ChuLuu, type TtLuu } from '../../ui/KhuonViec.tsx';
@@ -85,7 +85,7 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
           return err?.message ?? '';
         } finally {
           /* Lưu được thì `quenBanXem` bỏ luôn GET đang bay; bản mới đang chờ phải gọi lại, không thì mốc cũ còn mãi và lần tải sau mới dựng lại form. */
-          if (song.current && (choMoi.current || taiLaiSau.current.size)) reload();
+          if (song.current && taiLaiSau.current.size) reload();
         }
       }, (tt, lyDo) => { moi.tt = tt; moi.loi = lyDo; ve((x) => x + 1); });
       ban.current.set(e.id, moi);
@@ -106,23 +106,10 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
     quenBanXem(`/classes/${lopId}/bao-cao-ph`);
     reload();
   };
-  /** Máy chủ vừa đổi bài của cả phần: tải lại, xét từng HV theo tình trạng LÚC bản mới về (`nhanBanMoiBc`). */
-  const choMoi = useRef(false);
-  const taiLaiHet = () => { choMoi.current = true; reload(); };
   useEffect(() => {
-    if (!data || !(choMoi.current || taiLaiSau.current.size)) return;
-    const bo = (id: number) => { ban.current.delete(id); hang.chuaLuu.delete(String(id)); };
-    taiLaiSau.current.forEach(bo);
+    if (!data || !taiLaiSau.current.size) return;
+    taiLaiSau.current.forEach((id) => { ban.current.delete(id); hang.chuaLuu.delete(String(id)); });
     taiLaiSau.current.clear();
-    if (choMoi.current) {
-      choMoi.current = false;
-      for (const e of data.em) {
-        const x = ban.current.get(e.id), kq = x && nhanBanMoiBc(x, e);
-        if (kq === 'bo') bo(e.id);
-        else if (kq === 'giu') henLuu(e.id);
-        else if (kq === 'cho') choMoi.current = true;   // gửi xong sẽ tải lại
-      }
-    }
     ve((x) => x + 1);
   }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ dùng ref
   const xaHet = () => { for (const id of [...hen.current.keys()]) void luuNgayEm(id); };
@@ -192,7 +179,7 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
   /* GD-4b Q37–Q40: theo đợt / phần đã nạp; thẻ "Xong phần" không có dòng. L15 (chủ SP 07/12, PTA #2781): không ⓘ trong panel — câu quy chế vào "?" Hướng dẫn (nổi cạnh panel). */
   const qc = data && em && !xong && !chiDoc ? quyCheBaoCaoPh({ ft: data.ft, chung: phan.khoa === 'chung', dot: dich(data.dot.nhan), han: data.dot.han, homNay }) : null;
   useEffect(() => (qc ? ghiQuyCheMo(qc) : undefined), [qc?.chu]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ đổi theo câu
-  return { chuaChac, dayHet, chon, hoanTac, roi, taiLaiHet, data, loading, error, reload, homNay, ban: ban.current, hang, ds, dsViet, soDu, con, em, b, i, setChon, xong, chiDoc, duCua, keTiep, chuaLuu, tt, gio, doiForm, luuNgayEm, luuTiep, taiLaiEm, xaHet, baoChuaLuu };
+  return { chuaChac, dayHet, chon, hoanTac, roi, data, loading, error, reload, homNay, ban: ban.current, hang, ds, dsViet, soDu, con, em, b, i, setChon, xong, chiDoc, duCua, keTiep, chuaLuu, tt, gio, doiForm, luuNgayEm, luuTiep, taiLaiEm, xaHet, baoChuaLuu };
 }
 export type VietBc = ReturnType<typeof useVietBc>;
 
