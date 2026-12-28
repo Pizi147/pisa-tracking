@@ -21,6 +21,7 @@ import {
   type ChonDongPc, type DemGv, type GocNhapPc, type GvPc, type KetQuaLuuPc, type LopPc, type SlotPhanCong, type TrangPhanCongGv,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 
 const KHONG: DemGv = { ft: 0, th: 0, cnFt: 0, cnTh: 0 };
 const DUONG_PC = '/hoc-vien-lop/phan-cong';
@@ -45,7 +46,7 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
 }) {
   const { session } = useSession();
   const { homNay } = useNgayNghiepVu();
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const hep = useManHinh('(max-width: 1023px)');
   const dt = useDienThoai();
   const duong = `/hoc-vien-lop/phan-cong${branchId ? `?branchId=${branchId}` : ''}`;
@@ -173,7 +174,7 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
     }
     toast.push('error', (e as any)?.message ?? t('Không lưu được'));
   };
-  const daLuuXong = (kq: KetQuaLuuPc & { viec: number; nguoiCu: string | null }, ds: LopLuuPc[]) => {
+  const daLuuXong = (kq: KetQuaLuuPc & { viec: number; soViec: number; nguoiCu: string | null }, ds: LopLuuPc[]) => {
     setBusy(false);
     setHop(null);
     const ids = ds.map((l) => l.classId);
@@ -193,17 +194,14 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
     const text = kq.viec
       ? (kq.nguoiCu ? t('Đã lưu phân công {lop} · tạo {n} việc bàn giao cho {gv}', { lop: chu, n: kq.viec, gv: kq.nguoiCu }) : t('Đã lưu phân công {lop} · tạo {n} việc bàn giao', { lop: chu, n: kq.viec }))
       : t('Đã lưu phân công {lop}', { lop: chu });
-    if (kq.lo !== null) {
-      toast.hoanTac(text, () => {
-        api.post('/phan-cong/hoan-tac', { lo: kq.lo })
-          .then(() => {
-            invalidate('/hoc-vien-lop/phan-cong'); invalidateGop('/my-work', '/classes');
-            setDaLuu((s) => { const x = new Set(s); ids.forEach((id) => x.delete(id)); return x; });
-            toast.push('ok', t('Đã hoàn tác'));
-          })
-          .catch((e: any) => toast.push('error', e?.message ?? t('Không hoàn tác được')));
-      });
-    } else toast.push('ok', text);
+    const hoan = kq.lo === null ? undefined : () => api.post('/phan-cong/hoan-tac', { lo: kq.lo })
+      .then(() => {
+        invalidate('/hoc-vien-lop/phan-cong'); invalidateGop('/my-work', '/classes');
+        setDaLuu((s) => { const x = new Set(s); ids.forEach((id) => x.delete(id)); return x; });
+        toast.push('ok', t('Đã hoàn tác'));
+        return true;
+      }, (e: any) => { toast.push('error', e?.message ?? t('Không hoàn tác được')); return false; });
+    if (!moVuaSinh(kq.viecSinh, { chu: text, so: kq.soViec, hoan })) { if (hoan) toast.hoanTac(text, () => void hoan()); else toast.push('ok', text); }
     /* Lịch chờ cần id thật (nút Chờ đổi) → tải lại ngay; đổi ngay thì dòng đã tự cập nhật, khớp lại một lần sau (gộp). */
     if (coCho) { invalidate('/hoc-vien-lop/phan-cong'); invalidateGop('/my-work', '/classes'); } else invalidateGop('/hoc-vien-lop/phan-cong', '/my-work', '/classes');
   };
@@ -256,7 +254,7 @@ export function GocPhanCongGv({ branchId, khung, chonKhung, q, onQ, coTheTaoLop,
     boOLuu((k, x) => x.tt === 'loi' && ids.includes(Number(k.split('|')[0])));
     if (coCap || tuan) { setHop({ ids, tuan, neo }); return; }
     setBusy(true);
-    try { daLuuXong({ ...(await luuThang(ds)), viec: 0, nguoiCu: null }, ds); } catch (e) { loiLuu(e, ids); }
+    try { daLuuXong({ ...(await luuThang(ds)), viec: 0, soViec: 0, nguoiCu: null }, ds); } catch (e) { loiLuu(e, ids); }
   };
 
   /* ------------------------------------------------------------ ô + danh sách chọn */

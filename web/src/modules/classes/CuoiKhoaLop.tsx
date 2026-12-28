@@ -22,12 +22,13 @@ import { KHOI_VANG, NutHomNay, OResetBac, OTuan, guiTheoLo } from './chuyenLopCh
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { NgaySinh } from './BangHoSoLop.tsx';
 import { ONhanXetKhoa } from './ONhanXetKhoa.tsx';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { nhanXetKhac, thieuDeChot, type OThieu } from './dongKetQua.ts';
 import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
   boTroKhiLen, ghepMucTieu, huongChung, mucHan, ngay, khacGoiY, kiemDongLenh, locSeChot, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, suaApChung, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
   quyCheChotLoTrinh, duongHoSoHocVien, thuNgay, tuanLich, vaiXemHocVien, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
-  viecChotLop, type NguonChotLop, type NhanTinLop,
+  khoaViecSinh, viecChotLop, type NguonChotLop, type NhanTinLop, type ViecSinh,
 } from '@shared/domain/index.ts';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -54,7 +55,7 @@ type Em = {
 };
 type Lop = { id: number; code: string; ft: boolean; programmeCode: ProgrammeCode | null; studentCount: number; branchId: number; branchCode: string; nhanTin?: NhanTinLop | null; /** chỉ lớp chi nhánh khác: người đang xem chốt được HV sang lớp này không. */ chotDuoc?: boolean };
 /** Lượt chốt vừa xong — MỘT nút Hoàn tác cho mọi bản ghi (Từ tuần · Ngay hôm nay · Kỳ vọng). `sua` = ô đang nhập của HV chưa có quyết định, trả lại khi hoàn tác. */
-type LuotChot = { ok: number[]; dao: number[]; ngay: boolean; huyKv: number; sua: Record<number, Sua> };
+type LuotChot = { ok: number[]; dao: number[]; ngay: boolean; huyKv: number; sua: Record<number, Sua>; /** 43c: việc chính vừa giao, bỏ trùng. */ viecSinh?: ViecSinh[] };
 type KeHoach = {
   from: { id: number; code: string; programmeCode: ProgrammeCode | null; branchId: number; branchCode: string; programmeName: string | null };
   candidates: Lop[]; tuanChon: string[]; tuanCuoiKhoa: string | null; students: Em[]; gvcn: string | null; goiYLopMoi: { startPeriodId: number } | null;
@@ -111,7 +112,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const bang = useManHinh(panel ? '(min-width: 768px)' : '(min-width: 1280px)');
   /* Đợt 57a (khung v75 màn 8): Hồ sơ Lớp từ 1280 = bảng phẳng, mỗi HV một dòng có nút Chốt. Panel Công việc và thẻ màn hẹp giữ bố cục cũ. */
   const bangMoi = bang && !panel;
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const navigate = useNavigate();
   const kh = useApi<KeHoach>(`/classes/${classId}/transition`, [classId]);
   const [sua, setSua] = useState<Record<number, Sua>>({});
@@ -344,15 +345,20 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       setLuotBo(l.dao.join());
       invalidate('/cases');
       toast.push('ok', l.ngay ? t('Đã hoàn tác — HV về lại {lop}', { lop: d.from.code }) : t('Đã hoàn tác'), { key: khoaToast });
-    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); lamMoi(); }
+      return true;
+    } catch (e: any) { toast.push('error', e.message); return false; } finally { setBusy(false); lamMoi(); }
   };
+  /** 43c: khung việc vừa giao đè lên trang nên bảng ở dưới giữ nguyên. Trong panel Công việc khung thay chỗ panel: còn dòng khác đang sửa thì không rời đi, bấm "Xem việc" mới mở. */
+  const moViec = (chu: string, so: number, l: LuotChot) => (!panel || !dongs.some((r) => (r.lenh || r.kv) && sua[r.e.id] && !l.ok.includes(r.e.id)))
+    && moVuaSinh(l.viecSinh, { chu, so, hoan: () => hoanTacLuot(l), tai: !!panel, dong: panel?.onDong });
   /** Đợt 57a: chốt xong MỘT dòng — các dòng khác (ô tích, phần đang sửa, lỗi) giữ nguyên; Hoàn tác chỉ lượt này. */
   const xongMot = (id: number, hong: string | undefined, giao: number, luot: LuotChot) => {
     const bo = <T,>(m: Record<number, T>) => { const { [id]: _, ...con } = m; return con; };
     setLoi((m) => (hong ? { ...m, [id]: hong } : bo(m)));
     if (!hong) {
       setSua(bo); setChon((c) => new Set([...c].filter((x) => x !== id))); setKetQua(null);
-      toast.hoanTac(kemGiao(t('Đã chốt · {ten}', { ten: ds.find((e) => e.id === id)?.fullName ?? '' }), giao), () => void hoanTacLuot(luot), { key: khoaToast });
+      const chu = kemGiao(t('Đã chốt · {ten}', { ten: ds.find((e) => e.id === id)?.fullName ?? '' }), giao);
+      if (!moViec(chu, giao, luot)) toast.hoanTac(chu, () => void hoanTacLuot(luot), { key: khoaToast, phu: luot.viecSinh?.length ? { nhan: t('Xem việc'), onBam: () => { moVuaSinh(luot.viecSinh, { chu, so: giao, tai: true }); } } : undefined });
     }
     lamMoi();
   };
@@ -390,7 +396,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       const kqLo = await guiTheoLo(url, null, Math.max(lo.length, 1), setTienDo, lo.map(dongLenh));
       const kqRieng = await guiTheoLo(url, null, LO_CHUYEN_NGAY_THUONG, setTienDo, rieng.map(dongLenh),
         (phan) => ({ kyVong: rieng.filter((r) => laNgay(r) && r.kv && phan.some((x) => x.studentId === r.e.id)).map(kvDong) }));
-      const kq = { ok: [...kqLo.ok, ...kqRieng.ok], failed: [...kqLo.failed, ...kqRieng.failed], daChuyen: [...kqLo.daChuyen, ...kqRieng.daChuyen], dao: [...kqLo.dao, ...kqRieng.dao] };
+      const kq = { ok: [...kqLo.ok, ...kqRieng.ok], failed: [...kqLo.failed, ...kqRieng.failed], daChuyen: [...kqLo.daChuyen, ...kqRieng.daChuyen], dao: [...kqLo.dao, ...kqRieng.dao], viecSinh: [...kqLo.viecSinh, ...kqRieng.viecSinh] };
       const kv = nhom.filter((r) => r.kv && !laNgay(r) && !kq.failed.some((f) => f.studentId === r.e.id));
       const ok = [...kq.ok], failed = [...kq.failed];
       /* Kỳ vọng từng em (máy chủ chốt cả lô trong một tx — một em lỗi không được làm hỏng em khác). */
@@ -416,9 +422,15 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       /* "Thử lại n HV" là phần còn lại của cùng lượt → gộp vào lượt trước, vẫn một nút. */
       const cu = chiEm && !mot && ketQua?.luot;
       const luot: LuotChot = { ok: [...new Set([...(cu ? cu.ok : []), ...ok])], dao: [...(cu ? cu.dao : []), ...kq.dao, ...daoKv], ngay: !!(cu && cu.ngay) || kq.daChuyen.length > 0, huyKv: (cu ? cu.huyKv : 0) + huyKv,
-        sua: { ...(cu ? cu.sua : {}), ...Object.fromEntries(moi.filter((r) => ok.includes(r.e.id) && sua[r.e.id]).map((r) => [r.e.id, sua[r.e.id]])) } };
+        sua: { ...(cu ? cu.sua : {}), ...Object.fromEntries(moi.filter((r) => ok.includes(r.e.id) && sua[r.e.id]).map((r) => [r.e.id, sua[r.e.id]])) },
+        viecSinh: [...new Map([...((cu && cu.viecSinh) || []), ...kq.viecSinh].map((v) => [khoaViecSinh(v), v])).values()] };
       if (mot) xongMot(nhom[0].e.id, failed[0]?.message, giao ? viec.length : 0, luot);
-      else ketThuc(ok, failed, 'chot', giao && !failed.length ? viec.length : 0, luot);
+      else {
+        const so = giao && !failed.length ? viec.length : 0;
+        ketThuc(ok, failed, 'chot', so, luot);
+        /* HV lỗi: dải kết quả và lý do ở dòng vẫn ở dưới khung. */
+        moViec(kemGiao(t('Đã chốt {n} HV', { n: luot.ok.length }), so), cu ? 0 : so, luot);
+      }
     } catch (e: any) { if (giao !== undefined) throw e; toast.push('error', e.message); } finally { setBusy(false); setTienDo(null); }
   };
   /** Nút Chốt ở dòng (Đợt 57a): đủ ô thì chốt đúng HV đó, thiếu thì nhắc tại ô thiếu + con trỏ vào ô. */
@@ -1308,6 +1320,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       {kq.loi > 0 && <span className="text-late">⚠ {t('{n} HV chưa lưu — xem lý do ở dòng', { n: kq.loi })}</span>}
       {!!kq.luot?.huyKv && <span className="text-dim">{t('huỷ {c} Case chưa có ghi nhận', { c: kq.luot.huyKv })}</span>}
       {!!kq.luot?.dao.length && <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => hoanTacLuot(kq.luot!)}>{t('Hoàn tác')}</button>}
+      {panel && !!kq.luot?.viecSinh?.length && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => moVuaSinh(kq.luot!.viecSinh, { chu: '', tai: true })}>{t('Xem việc')}</button>}
     </div>
   );
   /** Hàng đầu của bảng mới: chưa tích = tóm tắt + chọn nhóm + lọc; đang tích = ô áp chung và "Chốt n HV". Dòng dưới chỉ khi có gì để nói. */
