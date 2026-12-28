@@ -113,6 +113,17 @@ export function chuCaseTheoKyNang(classId: number | null, topics: readonly strin
   })) as Record<string, { id: number; ten: string | null } | null>;
 }
 
+/** `con_day` (`CHU_THEO_LOP_SQL`) cho `nguoiNhanGoiY`: chủ còn dạy môn của Case ở lớp này (Case không kỹ năng: là GVCN) → chuyển lớp thì Case ở nguyên;
+ *  không thì người nhận theo lớp (`chonChuCase`). Đọc phân công MỘT lần cho mọi Case (lịch chạy đêm ngoài request không có bộ nhớ đệm). */
+export const nguoiNhanTheoLop = (classId: number) => {
+  const ds = phanCongLop(classId);
+  return (category: string | null, chu: number | null): { id: number; ten: string | null } | null => {
+    const o = oCuaHangMuc(category);
+    const r = ds.find((x) => x.user_id === chu && (o.length ? o.includes(x.skill ?? '') : x.is_core === 1)) ?? chonChuCase(ds, category);
+    return r ? { id: r.user_id, ten: r.ten } : null;
+  };
+};
+
 /** Case / PA mỗi người vừa thật sự đứng tên trong một lần đổi phân công. */
 export type NhanViec = Map<number, { soCase: number; soPa: number }>;
 const congNhan = (m: NhanViec, u: number, soCase: number, soPa: number) => { const x = m.get(u); m.set(u, { soCase: (x?.soCase ?? 0) + soCase, soPa: (x?.soPa ?? 0) + soPa }); };
@@ -428,12 +439,18 @@ export function doiChuCase(p: Principal, caseId: number, body: { ownerId?: unkno
 
 /* ================= PC-GV-A (đặc tả 30/10 mục 2b) — ĐỔI GV: VIỆC ĐANG MỞ CỦA GV CŨ CHUYỂN SANG GV MỚI ================= */
 
-/** Case mở (không tạm) của em đang học lớp — cùng điều kiện `ganChuCaseThieu` (lớp của lượt, không có thì lớp đang học). */
+/** Case mở (không tạm) của em đang học. */
 const NOI_CASE_MO = `LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
   JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id) AND ${HV_DANG_HOC_SQL('s')}
   LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active'
   WHERE sc.status != 'done' AND sc.tam = 0`;
-const NOI_CASE_LOP = `${NOI_CASE_MO} AND COALESCE(a.class_id, cur.class_id) = ?`;
+/**
+ * 43b-2: lớp của Case khi đổi GV. Case đã có chủ theo lớp HV ĐANG HỌC (như `LOP_CUA_CASE`), không thì HV đã chuyển lớp mà Case sinh từ Test ở lớp cũ bị bỏ sót.
+ * Case chưa có người (`ganChuCaseThieu`) và Case đang treo (N325) giữ lớp của lượt trước.
+ */
+const LOP_DOI_GV = `CASE WHEN a.class_id != cur.class_id AND (${KHONG_CHU_SQL} OR EXISTS (SELECT 1 FROM viec_han_lan h_t WHERE h_t.loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND h_t.viec_id = sc.id))
+  THEN a.class_id ELSE COALESCE(cur.class_id, a.class_id) END`;
+const NOI_CASE_LOP = `${NOI_CASE_MO} AND ${LOP_DOI_GV} = ?`;
 const CASE_MO_CUA_LOP = `FROM sos_cases sc ${NOI_CASE_LOP}`;
 
 /** Id Case mở CHƯA có người phụ trách của lớp — tập `ganChuCaseThieu` có thể gán (chụp trước để Hoàn tác). */
@@ -456,7 +473,7 @@ export function docViecLo(classIds: readonly number[], nguoiCu: readonly number[
   const conn = db();
   const kq = new Map<number, ViecLop>(classIds.map((id) => [id, { cases: [], pas: [] }]));
   const lop = inHang(classIds), ph = inHang(nguoiCu);
-  const cid = 'COALESCE(a.class_id, cur.class_id)';
+  const cid = LOP_DOI_GV;
   const da = new Set<string>();
   for (const r of conn.prepare(
     `SELECT sc.rowid AS __r, sc.*, ${cid} AS __cid, ${KHONG_CHU_SQL} AS __khong_chu FROM sos_cases sc ${NOI_CASE_MO} AND ${cid} IN (${lop})

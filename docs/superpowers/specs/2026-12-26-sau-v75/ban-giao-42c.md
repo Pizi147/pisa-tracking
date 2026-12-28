@@ -1,6 +1,6 @@
 # Bàn giao phần 42c: trang Duyệt
 
-Nhánh `phong/dot-42c-trang-duyet`, đã gộp main `4bbea6537`. Phiếu `42c-trang-duyet.md`, khung `thiet-ke/v75` màn 5. Khung → web và bảng thao tác: `khop-khac-42c.md`.
+Nhánh `phong/dot-42c-trang-duyet`, đã gộp main `79595a02b`. Phiếu `42c-trang-duyet.md`, khung `thiet-ke/v75` màn 5. Khung → web và bảng thao tác: `khop-khac-42c.md`.
 
 **Chưa chạy `npm run check` đầy đủ**, chờ PTA báo lượt.
 

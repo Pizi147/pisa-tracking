@@ -76,6 +76,8 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       /* Danh sách Học Viên (Đợt 40c-1, khung v75 màn 1, chủ SP duyệt 26/12): hàng lớp, tab, số trang, dòng HV ở bảng rộng 15; mã lớp 17. */
       if (n === 15 && ['.hl-lop', '.hvl-tab > [role=tab]', '.chan-trang-so > button', '.bang-hv .bang > tbody > tr:not(.hang-dai) > td'].includes(m[1].trim())) continue;
       if (n === 17 && m[1].trim() === '.hvl-ma') continue;
+      /* Bàn giao, Nhận Case, Chuyển lớp (Đợt 43b-2, khung v75 màn 11 `y/a-9.css` `.a-dong`, `.a-khoi li`, `.a-bg-hv>header`, chủ SP duyệt): dòng cảnh báo, dòng Case đổi GV, đầu mỗi HV 15. */
+      if (n === 15 && ['.cs-dong', '.cl-case', '.bg-hv-dau'].includes(m[1].trim())) continue;
       if (ngoai(n)) hong.push(`index.css ${m[1].trim().slice(-40)} ${n}px`);
     }
     assert(hong.length === 0, tom(hong));

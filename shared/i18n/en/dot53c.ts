@@ -27,8 +27,6 @@ export const EN_DOT53C = {
   'Bài chưa làm ở lại lớp cũ': 'Upcoming tests stay with the old class',
   '{n} Case đang mở: tự đóng “Lên FT”': (b) => `${b.n} open ${Number(b.n) === 1 ? 'Case closes' : 'Cases close'} automatically as “Moved to FT”`,
   '{n} Case FT: GV cũ làm nốt kỳ cuối rồi tự đóng': (b) => `${b.n} FT ${Number(b.n) === 1 ? 'Case' : 'Cases'}: the previous teacher finishes the last cycle, then it closes`,
-  '{n} Case đang mở: GV cũ làm nốt kỳ cuối rồi bàn giao': (b) => `${b.n} open ${Number(b.n) === 1 ? 'Case' : 'Cases'}: the previous teacher finishes the last cycle, then hands over`,
-  '{n} Case đang mở: GV cũ làm nốt kỳ cuối rồi bàn giao, người nhận gợi ý: {ten}': (b) => `${b.n} open ${Number(b.n) === 1 ? 'Case' : 'Cases'}: the previous teacher finishes the last cycle, then hands over (suggested: ${b.ten})`,
   'Thường → FT: {viec}': 'Regular → FT: {viec}',
   'FT → Thường: {viec}': 'FT → Regular: {viec}',
   'Thường → Thường: {viec}': 'Regular → Regular: {viec}',

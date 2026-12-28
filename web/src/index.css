@@ -1036,6 +1036,14 @@
     border-radius: var(--bo-10); background: var(--surface); }
   .cs-hop-nhan { flex: none; width: 6.5rem; font-size: 13px; font-weight: 600; color: var(--text-dim); }
   .cs-hop-gt { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text); }
+  /* 43b (khung v75 `.a-dong`): một câu về người giữ Case, dưới khối đầu. */
+  .cs-dong { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--surface-2); font-size: 15px; color: var(--text); }
+  .cs-dong.canh { background: rgb(var(--soon-rgb) / .1); }
+  /* 43b (khung v75 `.a-khoi`): Case đổi GV ở panel Chuyển lớp. */
+  .cl-case { margin: 0; padding: 0; list-style: none; font-size: 15px; }
+  .cl-case > li { display: grid; grid-template-columns: 140px minmax(0, 1fr) max-content; gap: 16px; align-items: baseline; padding: 9px 0; }
+  .cl-case > li + li { border-top: 1px solid var(--line); }
+  .cl-case > .cl-cot { padding: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
   .cs-nhan { margin: 16px 0 8px; font-size: 13px; font-weight: 700; color: var(--text-dim); }
   .cs-mo-ta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 46px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--bo-10); background: var(--surface);
     font-size: 14px; line-height: 1.5; }
@@ -1156,8 +1164,7 @@
     cursor: pointer; outline: none; }
   .bg-ds-hv:hover { background: var(--surface-2); }
   .bg-ds-hv.dang { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
-  .bg-ds-hv.nhap { outline: 1.5px dashed rgb(var(--soon-rgb)); outline-offset: -5px; border-radius: 8px; }
-  .bg-ds-hv:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }   /* không dùng outline — giữ viền nháp nét đứt khi focus */
+  .bg-ds-hv:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
   @media (max-width: 639px) {
     /* 375 (mockup g3): HV thành hàng chip xuống dòng — không cột dọc đẩy phiếu xuống. */
     .bg-ds { display: flex; flex-wrap: wrap; gap: 8px; border: 0; background: none; overflow: visible; }
@@ -1165,6 +1172,18 @@
     .bg-ds-nhom { flex-basis: 100%; border: 0; padding: 4px 0 0; }
     .bg-ds-hv { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
   }
+  /* 43b (khung v75 màn 11 `.a-bg-hv`): mỗi HV một hàng, bấm tên mở phiếu ngay dưới. */
+  .bg-hv + .bg-hv, .bg-hv + .bg-ds-nhom { border-top: 1px solid var(--line); }
+  .bg-hv-dau { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 15px; }
+  .bg-hv-ten { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 36px; padding: 0; border: 0; background: none; font-size: 16px; text-align: left; color: var(--text); }
+  button.bg-hv-ten { cursor: pointer; }
+  .bg-hv-ten > b { font-weight: 700; }
+  .bg-hv-phu { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+  .bg-hv-tt { margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; color: var(--text-dim); }
+  .bg-hv-tt[data-tone='xong'] { color: rgb(var(--ok-rgb)); }
+  .bg-hv-tt[data-tone='qua'] { font-weight: 600; color: rgb(var(--late-rgb)); }
+  .bg-hv-than { display: grid; gap: 16px; padding: 2px 0 20px; }
+  .bg-hv-than > .cs-dong { margin: 0; }
   .bg-chi-tiet { border: 1px solid var(--line); border-radius: var(--bo-10); background: var(--surface); }
   /* d18: ô môn = MỘT khung (nhãn môn + ô chữ không viền) — nhãn dài (G+V) không đè chữ; khung sáng viền khi gõ. */
   .bg-o-mon { display: flex; align-items: flex-start; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--o-nhap-nen, var(--surface)); }
@@ -3956,10 +3975,10 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .ck-lg { --ck-g: 6px; --ck-kc: 8px; --ck-ten: minmax(240px, 1.2fr); --ck-fin: 68px; --ck-sau: minmax(150px, 1fr);
     display: grid; grid-template-columns: var(--ck-g) 28px var(--ck-ten) var(--ck-fin) var(--ck-sau) var(--ck-g); column-gap: var(--ck-kc);
     border: 1px solid var(--line); border-radius: var(--bo-10); background: var(--surface); overflow: clip; font-size: 14px; }
-  .ck-lg[data-m="pan"] { --ck-g: 6px; --ck-kc: 8px; --ck-fin: 76px; }
+  .ck-lg[data-m="pan"] { --ck-g: 6px; --ck-kc: 6px; --ck-fin: 72px; }
   .ck-fin :is(button, span) { white-space: nowrap; }
   .ck-lg[data-m="trang"] { --ck-g: 2px; --ck-kc: 14px; --ck-fin: 96px; }
-  .ck-lg[data-m="pan"][data-k="3"] { --ck-ten: minmax(176px, 1fr); --ck-sau: 106px 122px 138px; }   /* Đợt 22b: đủ chữ "MB ELE 102" (74 px) và mã tuần rộng nhất "W1 MAR 2027" (98 px) */
+  .ck-lg[data-m="pan"][data-k="3"] { --ck-ten: minmax(152px, 1fr); --ck-sau: 106px 122px 138px; }   /* Đợt 22b: đủ chữ "MB ELE 102" (74 px) và mã tuần rộng nhất "W1 MAR 2027" (98 px) · 43b: tổng tối thiểu 672 px, vừa thân panel 720 */
   .ck-lg[data-m="trang"][data-k="3"] { --ck-ten: minmax(200px, 1fr); --ck-sau: minmax(150px, 200px) minmax(150px, 200px) 150px; }   /* NH9: tên co giãn, Bước tiếp = Lớp mới, Tuần vừa đủ mã có năm "W3 JAN 2027" + nút lịch (Đợt 22b) — cột cuối sát mép phải, không chừa khoảng trống */
   .ck-lg[data-k="doc"] { --ck-sau: minmax(170px, 1fr) minmax(200px, 2fr); }
   /* ô tìm lớp trong ô 112 px: bỏ kính lúp + dòng phụ để đủ chữ "Chọn lớp" / mã lớp (dòng phụ vẫn ở danh sách xổ) — chủ SP: không cắt chữ. */
@@ -3970,6 +3989,16 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .ck-th + .ck-g { border-top: 0; }
   .ck-g.sel, .ck-g.sel > * { background: var(--accent-soft); }
   .ck-g.loi, .ck-g.loi > * { background: rgb(var(--bad-bg-rgb)); }
+  /* 43b (khung v75 `.c4-ap`): hàng Chọn tất cả luôn có, cao sẵn đủ chỗ cho ô áp chung để tích HV không làm bảng nhảy. */
+  .ck-ct { min-height: 66px; padding-block: 4px; border-bottom: 1px solid var(--line); }
+  .ck-ct.chon { background: var(--accent-soft); }
+  .ck-ct > .ck-tick { grid-column: 2; display: grid; place-items: center; }
+  .ck-ct > .ck-ct-chu { grid-column: 3 / 5; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-size: 14px; color: var(--text); }
+  .ck-ct > :is(.ck-bt, .ck-lop, .ck-tuan, .ck-nx) { min-width: 0; }
+  .ck-ct > .ck-tuan { display: grid; gap: 2px; justify-items: start; }
+  .ck-ct > .ck-tuan > :first-child { width: 100%; }
+  .ck-lg[data-k="doc"] > .ck-ct > .ck-nx { grid-column: 6; }
+  .ck-ct > .ck-ct-duoi { grid-column: 3 / -2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-bottom: 6px; }
   .ck-th { min-height: 34px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--text-faint); }
   .ck-th > :first-child { grid-column: 3; }
   .ck-th > .ck-fin { text-align: center; justify-self: center; }

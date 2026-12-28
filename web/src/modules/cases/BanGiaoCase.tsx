@@ -4,7 +4,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
-import { INTERVENTION_KIND_LABEL, tenKhac } from '@shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, tenKhac, tenMon, tuanLich } from '@shared/domain/index.ts';
 import type { CaseDetail } from './CasePanel.tsx';
 
 /** `GET /cases/:id` → `banGiao` (máy chủ `caseDetail`, N140 PR-A2). */
@@ -12,6 +12,23 @@ export type BanGiaoCase =
   | { trangThai: 'cho_nhan'; nguoiCu: string | null; nguoiNhan: string | null; han: string; coTheChon: boolean; laNguoiNhan: boolean }
   | { trangThai: 'giu'; nguoiCu: string | null; khep: boolean; coTheBanGiaoNgay: boolean }
   | { trangThai: 'cho_gv'; nguoiCu: string | null; lop: string | null; mon: string | null };
+
+/** 43b: vì sao đổi người (`nhanTu`, `kyChuyen` của `caseDetail`). */
+export type ViDoi = 'chuyen-lop' | 'doi-gv';
+export const chuViDoi = (v: ViDoi) => (v === 'doi-gv' ? t('Đổi GV') : t('Chuyển lớp'));
+
+/** 43b: Case nhận từ ai, đang chờ lớp mới có GV (người cũ giữ), hay lớp đang học thiếu GV môn (GVCN giữ thay). */
+export function DongDoiGv({ data }: { data: CaseDetail }) {
+  const { homNay } = useNgayNghiepVu();
+  const cho = data.banGiao?.trangThai === 'cho_gv' ? data.banGiao : null, mon = tenMon(data.chuongTrinh ?? null, cho?.mon ?? data.topic ?? data.category ?? '');
+  return (
+    <>
+      {data.nhanTu && <p className="cs-dong"><b>{t('Nhận từ {ten}', { ten: data.nhanTu.ten })}</b><span className="tabular-nums">{tuanLich(data.nhanTu.ngay, homNay)} · {chuViDoi(data.nhanTu.vi)}</span></p>}
+      {cho ? <p className="cs-dong canh"><b>{t('Chờ phân công GV')}</b><span>{t('{ten} giữ Case tới khi {lop} có GV {mon}', { ten: cho.nguoiCu ?? '—', lop: cho.lop ?? '—', mon })}</span></p>
+        : data.choGvMon && <p className="cs-dong canh"><b>{t('Chờ phân công GV {mon}', { mon })}</b></p>}
+    </>
+  );
+}
 
 /**
  * N140 PR-A4: Case đang GIỮ ở GV cũ tới hết kỳ cuối (một dòng; Head "Bàn giao ngay…" cần lý do) hoặc CHỜ người nhận chọn
@@ -69,7 +86,7 @@ export function KhoiBanGiao({ data, toi, onDoi }: { data: CaseDetail; toi: numbe
   );
   const baoLoi = loi && <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span>;
 
-  if (bg.trangThai === 'cho_gv') return <div className="bao-chi-xem mt-4">{t('Chờ phân công GV')}{bg.lop && ` · ${bg.lop}`}</div>;
+  if (bg.trangThai === 'cho_gv') return null;   // 43b: `DongDoiGv`
 
   if (bg.trangThai === 'giu') {
     const cuLaToi = data.ownerUserId != null && data.ownerUserId === toi;

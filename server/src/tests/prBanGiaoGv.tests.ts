@@ -34,13 +34,6 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     return n;
   };
 
-  check('B2 · trangThaiEmBg: Đủ · Thiếu GVCN · Chưa có', () => {
-    const a = d.trangThaiEmBg(['listening', 'gvcn'], { listening: 1, gvcn: null });
-    const b = d.trangThaiEmBg(['listening', 'gvcn'], { listening: 1, gvcn: 1 });
-    const c = d.trangThaiEmBg(['listening', 'gvcn'], { listening: null, gvcn: null });
-    assert(a.khoa === 'thieu' && a.nhan === 'Thiếu GVCN' && b.khoa === 'du' && c.khoa === 'chua', JSON.stringify([a, b, c]));
-  });
-
   /* ---------------------------------------------------------------- dựng dữ liệu (mỗi phép kiểm ghi cuộn lại) */
   const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
   const NOW = new Date().toISOString();

@@ -42,6 +42,14 @@ export const CHU_CHUYEN_LOP = {
 
 export const HUONG_LENH = ['len_lop', 'hoc_lai', 'fast_track', 'chuyen_lop', 'bao_luu', 'dung_hoc'] as const;
 export type HuongLenh = (typeof HUONG_LENH)[number];
+/** 43b: Bước tiếp chung của các HV đã tích ở Chốt lộ trình; khác nhau hoặc không ai → rỗng. */
+export const huongChung = <H extends string>(ds: readonly (H | null)[]): H | '' => (ds.every((h) => h === ds[0]) && ds[0]) || '';
+/** 43b: phần sửa một HV nhận từ ô áp chung: chỉ ô VỪA ĐỔI (`p`); lớp null = bỏ lớp; đổi Bước tiếp thì bỏ lớp, trùng Bước tiếp đang có thì giữ. `hop` = lớp hợp hướng của HV. */
+export const suaApChung = <H extends string>(p: { huong?: H | ''; lop?: number | null; tuan?: string }, x: { huong: H | '' }, hop: (lop: number) => boolean): { huong?: H; lop?: number | null; tuan?: string } => ({
+  ...(p.huong ? { huong: p.huong, ...(p.huong !== x.huong ? { lop: null } : {}) } : {}),
+  ...(p.lop === null || (p.lop && hop(p.lop)) ? { lop: p.lop } : {}),
+  ...(p.tuan ? { tuan: p.tuan } : {}),
+});
 export const NHAN_XET_TOI_THIEU = CHU_TOI_THIEU;   // N50 (6): bàn giao 15 → 8
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -384,7 +392,8 @@ export const coDoiNgay = (dai: Pick<DaiHocVien, 'nut' | 'lopDich'>): boolean => 
 
 export type TuDien = {
   ketQua: string;
-  caseMo: { id: number; ten: string; nguoiNhan: string | null }[];
+  /** 43b `sang`: Case đã đổi người phụ trách, ai giữ nay, từ ngày nào. */
+  caseMo: { id: number; ten: string; nguoiNhan: string | null; sang?: { ten: string; tu: string } }[];
   yThuc: string; viecConDo: string;
 };
 
@@ -532,7 +541,7 @@ export type DuLieuKhiChuyen = {
   target: { giaTri: MucTieuLenh; nguon: 'gvcn' | 'khoa' | 'quyet-dinh' } | null;
   /** FT → thường (B4): đúng việc `veLopThuong` sẽ làm. */
   veThuong: { mt0: { coDiem: boolean; kyNang: string[] } | null; mockHuy: string[]; giuDiem: string[] } | null;
-  soCase: number; dongCase: 'ft' | 'normal' | null; goiYNhan: string | null;
+  soCase: number; dongCase: 'ft' | 'normal' | null;
   doiChiNhanh: boolean;
 };
 
@@ -571,11 +580,10 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
   }
   /* OV-13l (chủ SP 15/10): đổi chương trình → khoá cũ đóng, điểm ở lại khoá cũ; "điểm đi theo" chỉ khi cùng chương trình (giữ lộ trình). */
   if (x.khoa !== 'giu' && !(x.nguonFt && !x.dichFt)) dong.push('Điểm đã có ở lại khoá cũ (xem ở hồ sơ)');
-  if (x.soCase) {
-    /* N140 (chủ SP 06/12): Case giữ ở GV cũ tới hết kỳ cuối rồi mới tự đóng / bàn giao. */
+  /* 43b: Case không tự đóng thì sang GV lớp mới đúng ngày, kể ở khối "Case đổi GV" (`xemChuyenLop.caseDoiGv`). */
+  if (x.soCase && x.dongCase) {
     dong.push(x.dongCase === 'ft' ? `${x.soCase} Case đang mở: tự đóng “Lên FT”`   /* N273 c10: lên FT không giữ GV cũ */
-      : x.dongCase === 'normal' ? `${x.soCase} Case FT: GV cũ làm nốt kỳ cuối rồi tự đóng`
-        : `${x.soCase} Case đang mở: GV cũ làm nốt kỳ cuối rồi bàn giao${x.goiYNhan ? `, người nhận gợi ý: ${x.goiYNhan}` : ''}`);
+      : `${x.soCase} Case FT: GV cũ làm nốt kỳ cuối rồi tự đóng`);
   }
   if (x.doiChiNhanh) dong.push('Head chi nhánh mới và GVCN lớp mới được báo');
   return { khiChuyen: dong, canhBao: x.nguonFt && !x.dichFt };
