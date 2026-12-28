@@ -89,6 +89,16 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 66. Chuông: "xin xoá", "đề xuất PA" viết thường đầu câu, "chờ bạn du…" bị cắt. Viết hoa đầu câu, chữ đủ hoặc rút ngắn.
 67. Duyệt nhiều thẻ một lần, Trả lời xin ý kiến: thông báo không có Hoàn tác như duyệt một thẻ. Dùng lại Hoàn tác của từng thẻ; máy chủ chưa có đường thì ghi [XM].
 
+## Lô 9 · Lớp, HV, chương trình tự đặt (mảng 11)
+68. Đổi cả số lớp và chương trình rồi Hoàn tác: lớp 917 về thành mã mới 117 (`web/src/modules/classes/ThongTinLopPanel.tsx` khoảng 151, gói Hoàn tác thiếu số lớp). Chỉ đổi số lớp thì không có Hoàn tác (khoảng 158). Cả hai phải Hoàn tác được, về đúng mã cũ.
+69. Hoàn tác đổi chương trình hỏi lại "vẫn đổi chương trình?", bấm Đóng là không hoàn tác: Hoàn tác chạy thẳng.
+70. Lớp chương trình tự đặt, HV trượt bài: việc Trao đổi với PH và chuông ghi "Kết quả Progress", "nếu Final…". Ghi đúng tên bài đã đặt (Unit 1, Cuối kỳ), lấy tên từ một nguồn.
+71. Dán Excel HV, Tuần bắt đầu "W1 JAN" bị báo "Gõ dạng dd/mm/yyyy" (`intake.ts` khoảng 269) trong khi gõ tay nhận: dán cũng nhận mã tuần, dùng lại hàm đọc ô tuần.
+72. Đổi khai giảng, nút "Dời MT theo (5)": số 5 là giây đếm ngược, đọc như số HV. Ghi "· 5s" (`HopDoiMt.tsx` khoảng 40).
+73. Bảng lớp môn tự đặt ở 1440: điểm cột L đè vạch, tên môn dài bị cắt (K9).
+74. Hoàn tác thêm HV để lại 4 tin cũ, gửi thêm 9 tin "Dừng hẳn": cùng cách với ý 31.
+75. Bản Anh, nút lớp kế ở Hồ sơ Lớp có nhãn đọc màn hình "Sau": dịch.
+
 ## Chờ chủ SP (không làm)
 - HV Tạm dừng rồi Quay lại: bước SOS của TVV, GVCN đóng luôn. Khuyên mở lại đúng bước đã đóng.
 - Thẻ "Bỏ n phần" chỉ duyệt cả gói. Khuyên cho duyệt từng phần.
@@ -112,3 +122,6 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 - Dữ liệu: lớp 99 có hai hồ sơ trùng tên, trùng ngày sinh (HV 386 và 952), có thể nhập trùng. Chủ SP xem trên web.
 - Đã bỏ theo dõi cả tuyến SOS mà vẫn nhận tin "Phối hợp SOS đã xong". Khuyên đã bỏ thì thôi nhận.
 - Ý 34: nghỉ từ 2 tuần rồi Học tiếp thì không ai thấy dòng "xem có cần MT thêm". Khuyên đưa vào hộp Quay lại học.
+- HV vào lớp từ tuần sau vẫn bị xếp bài thi của tuần này (web so với hôm nay, không so với tuần HV bắt đầu). Khuyên bỏ bài thi trước tuần HV vào.
+- Huỷ lịch đổi GV: 9 người nhận "Dừng hẳn", 7 người chưa từng nhận tin về lần đổi. Khuyên chỉ báo người đã nhận tin.
+- Chương trình tự đặt: bài đầu trượt thì TVV có việc báo PH, bài giữa thì không (50b-1). Khuyên làm như nhau.
