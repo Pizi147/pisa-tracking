@@ -3904,10 +3904,10 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .ck-lg { --ck-g: 6px; --ck-kc: 8px; --ck-ten: minmax(240px, 1.2fr); --ck-fin: 68px; --ck-sau: minmax(150px, 1fr);
     display: grid; grid-template-columns: var(--ck-g) 28px var(--ck-ten) var(--ck-fin) var(--ck-sau) var(--ck-g); column-gap: var(--ck-kc);
     border: 1px solid var(--line); border-radius: var(--bo-10); background: var(--surface); overflow: clip; font-size: 14px; }
-  .ck-lg[data-m="pan"] { --ck-g: 6px; --ck-kc: 8px; --ck-fin: 76px; }
+  .ck-lg[data-m="pan"] { --ck-g: 6px; --ck-kc: 6px; --ck-fin: 72px; }
   .ck-fin :is(button, span) { white-space: nowrap; }
   .ck-lg[data-m="trang"] { --ck-g: 2px; --ck-kc: 14px; --ck-fin: 96px; }
-  .ck-lg[data-m="pan"][data-k="3"] { --ck-ten: minmax(176px, 1fr); --ck-sau: 106px 122px 138px; }   /* Đợt 22b: đủ chữ "MB ELE 102" (74 px) và mã tuần rộng nhất "W1 MAR 2027" (98 px) */
+  .ck-lg[data-m="pan"][data-k="3"] { --ck-ten: minmax(152px, 1fr); --ck-sau: 106px 122px 138px; }   /* Đợt 22b: đủ chữ "MB ELE 102" (74 px) và mã tuần rộng nhất "W1 MAR 2027" (98 px) · 43b: tổng tối thiểu 672 px, vừa thân panel 720 */
   .ck-lg[data-m="trang"][data-k="3"] { --ck-ten: minmax(200px, 1fr); --ck-sau: minmax(150px, 200px) minmax(150px, 200px) 150px; }   /* NH9: tên co giãn, Bước tiếp = Lớp mới, Tuần vừa đủ mã có năm "W3 JAN 2027" + nút lịch (Đợt 22b) — cột cuối sát mép phải, không chừa khoảng trống */
   .ck-lg[data-k="doc"] { --ck-sau: minmax(170px, 1fr) minmax(200px, 2fr); }
   /* ô tìm lớp trong ô 112 px: bỏ kính lúp + dòng phụ để đủ chữ "Chọn lớp" / mã lớp (dòng phụ vẫn ở danh sách xổ) — chủ SP: không cắt chữ. */

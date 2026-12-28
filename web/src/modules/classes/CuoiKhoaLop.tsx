@@ -957,7 +957,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
             <NgaySinh dob={e.dob} />
             {mot && nhomCua(e) !== 'cho' && !anNhan && <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-dim">{/* N126 ⑭ (v25 A1): ngoại lệ = vạch màu + chữ nhỏ, không nền chip */}
               <span aria-hidden className="h-3 w-[3px] rounded-sm" style={{ background: nhomCua(e) === 'lai' ? 'rgb(var(--bad-rgb))' : nhomCua(e) === 'cn' ? 'rgb(var(--soon-rgb))' : 'var(--text-faint)' }} />{TEN_NHOM[nhomCua(e)]}</span>}
-            {e.cuoiKhoa?.goiY?.baoPhTvv && !e.lenh && <span className="whitespace-nowrap text-faint">{t('Trao đổi với PH về kết quả Test')}</span>}
+            {e.cuoiKhoa?.goiY?.baoPhTvv && !e.lenh && <span className="text-faint">{t('Trao đổi với PH về kết quả Test')}</span>}
             {laQl && bg}
           </span>
         )}
