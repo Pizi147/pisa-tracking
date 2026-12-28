@@ -30,6 +30,3 @@ Thử ý 1, 6 trên bản chép `D:\Github\pisa-mig\mig.sqlite` (chép ra scratc
 Có giao diện: gọi skill `thiet-ke` trước. Ảnh trước, sau mỗi màn một cặp, 1440 tối và 1280.
 
 **Không đụng:** `DiemKyNang.tsx`, `LuoiKeHoach.tsx` (Đợt 44) · `StudentDetailPage.tsx`, tab Hành trình (43a-2) · tệp máy chủ của 60a trừ ý 7.
-
-## Để sau, chờ chủ SP
-- Người theo dõi mặc định có nhận tin "Có kết quả" không (nay không). Đổi là đổi luật.
