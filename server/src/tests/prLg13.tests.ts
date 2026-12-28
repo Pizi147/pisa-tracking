@@ -38,7 +38,7 @@ export async function runPrLg13Tests(t: any) {
     let n = 0;
     for (const e of r.em) {
       assert(emLop.has(e.id), `HV ${e.id} không thuộc lớp`);
-      assert(Object.keys(e.kyNang).length || e.chung.length, `HV ${e.id}: khối rỗng`);
+      assert(Object.keys(e.kyNang).length || e.chung.length || e.bac, `HV ${e.id}: khối rỗng`);
       for (const ds of [...Object.values(e.kyNang), e.chung] as any[]) {
         for (const x of ds) {
           n++;

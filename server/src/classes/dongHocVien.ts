@@ -85,7 +85,7 @@ const lopCuaEm = (emTheoLop: ReadonlyMap<number, readonly number[]>): Map<number
 };
 const caseMoCuaEm = (cases: readonly MappedCase[], lopCua: ReadonlyMap<number, unknown>) => cases.filter((c) => c.status !== 'done' && c.studentId !== null && lopCua.has(c.studentId));
 /** Em ở lớp người xem có `STUDENT_VIEW` (N63 ⑤: bỏ grant BPXL). */
-const emXemYThuc = (p: Principal, emTheoLop: ReadonlyMap<number, readonly number[]>): number[] =>
+export const emXemYThuc = (p: Principal, emTheoLop: ReadonlyMap<number, readonly number[]>): number[] =>
   [...emTheoLop].filter(([, ds]) => ds.length).length ? [...emTheoLop.keys()].filter((l) => can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: l })).flatMap((l) => [...(emTheoLop.get(l) ?? [])]) : [];
 const docTheCho = (emIds: readonly number[], lopIds: readonly number[]) => db().prepare(`SELECT id, loai, hoc_vien_id, lop_id FROM yeu_cau_duyet WHERE trang_thai = 'cho'
     AND (hoc_vien_id IN (${DS_JSON}) OR lop_id IN (${DS_JSON}))`).all(JSON.stringify(emIds), JSON.stringify(lopIds)) as any[];

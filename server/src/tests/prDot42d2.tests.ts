@@ -1,0 +1,90 @@
+/**
+ * PHÉP KIỂM ĐỢT 42d-2 (N494 ⑥, N498 ④, N500 ④; `docs/superpowers/specs/2026-12-26-sau-v75/42d-tien-do-bao-cao.md` Việc 7 đến 10):
+ * viết Báo cáo PH ngay tại tab, tham khảo ý thức theo kỳ. Phần máy chủ dựng trong giao dịch rồi cuộn lại (`thu`).
+ */
+export async function runPrDot42d2Tests(t: any) {
+  const { assert, conn, P, classId } = t;
+  const check = t.check as (ten: string, fn: () => void) => void;
+  console.log('\nĐợt 42d-2 · Viết Báo cáo PH tại tab');
+  const d: any = await import('../../../shared/domain/index.ts');
+  const { xoaNho, soCauSql, chayTrongRequest }: any = await import('../platform/nguCanhRequest.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const nv: any = await import('../classes/nguoiVietBc.ts');
+  const { chuDaGhiLop }: any = await import('../classes/chuDaGhi.ts');
+
+  const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const lop = classId('MB FT 101') as number, DOT = 'thang:2026-08';
+  const QL = P.mbManager.userId as number;
+  const gvcn = mot("SELECT user_id AS u FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1", lop).u as number;
+  const hv = (conn.prepare(`SELECT e.student_id AS id FROM enrollments e WHERE e.class_id = ? AND e.status = 'active' ORDER BY e.student_id`).all(lop) as any[]).map((r) => r.id as number);
+  let so = 0;
+  const taiKhoan = (role: string) => accounts.createAccount(P.admin, {
+    email: `dot42d2.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot42d2', fullName: `DOT42D2 ${so}`, roles: [{ role, branches: ['MB'] }],
+  }).userId as number;
+  const vp = (sid: number, ngay: string, ten: string, them: { nhac?: number } = {}) => Number(conn.prepare(
+    `INSERT INTO violations (student_id, cycle_id, class_id, category, occurred_on, reported_on, reported_by, ten, description, created_at, chi_nhac)
+     VALUES (?, (SELECT MAX(id) FROM learning_cycles WHERE student_id = ?), ?, 'homework', ?, ?, ?, ?, '', ?, ?)`,
+  ).run(sid, sid, lop, ngay, ngay, gvcn, ten, `${ngay}T03:00:00.000Z`, them.nhac ?? 0).lastInsertRowid);
+  const xl = (sid: number, ngay: string | null, status: string, vps: number[], kind = 'report_1') => {
+    const id = Number(conn.prepare(`INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, status, performed_on, confirmed_by, note, created_at, created_by)
+      VALUES (?, (SELECT MAX(id) FROM learning_cycles WHERE student_id = ?), ?, ?, ?, ?, ?, 'Gọi gia đình', ?, ?)`)
+      .run(sid, sid, lop, kind, status, ngay, gvcn, `${ngay ?? '2026-08-05'}T03:00:00.000Z`, gvcn).lastInsertRowid);
+    for (const v of vps) conn.prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)').run(id, v, gvcn, '2026-08-03T03:00:00.000Z');
+    return id;
+  };
+  /** Xoá Ý thức sẵn có của HV để số trong ca chỉ do ca dựng (trong giao dịch). */
+  const sach = (sid: number) => {
+    conn.prepare('DELETE FROM measure_violations WHERE violation_id IN (SELECT id FROM violations WHERE student_id = ?)').run(sid);
+    conn.prepare("UPDATE discipline_measures SET status = 'huy' WHERE student_id = ?").run(sid);
+    conn.prepare("UPDATE violations SET occurred_on = '2020-01-01' WHERE student_id = ?").run(sid);
+  };
+  const doc = (u: number) => { xoaNho(); return chuDaGhiLop(loadPrincipal(u), lop, { dot: DOT }); };
+  const chung = (r: any, sid: number): any[] => r.em.find((e: any) => e.id === sid)?.chung ?? [];
+
+  check('42d2-7a · Vi phạm vào kỳ khi XẢY RA hoặc ĐÃ XỬ LÝ trong kỳ, kèm cách xử lý; cả hai trước kỳ thì không', () => thu(() => {
+    const [a, b, c] = hv;
+    [a, b, c].forEach(sach);
+    const v1 = vp(a, '2026-07-28', 'Thiếu bài tháng 7'), v2 = vp(b, '2026-07-05', 'Cũ hẳn');
+    xl(a, '2026-08-03', 'done', [v1]); xl(b, '2026-07-08', 'done', [v2]);
+    const v3 = vp(c, '2026-08-10', 'Chờ Head'), v4 = vp(c, '2026-08-11', 'Nhắc thôi', { nhac: 1 }), v5 = vp(c, '2026-08-12', 'Mới');
+    xl(c, null, 'cho_duyet', [v3], 'wl_1');
+    const r = doc(gvcn), x = chung(r, a).find((y) => y.loai === 'vi-pham');
+    assert(r.yThuc === true, 'GVCN được xem Ý thức');
+    assert(x && x.id === v1 && x.ngay === '2026-07-28' && x.cach === 'xong', `xử lý trong kỳ phải có: ${JSON.stringify(chung(r, a))}`);
+    assert(d.nhanCachXuLy(x).nhan === d.nhanLoaiXuLy('report_1') && d.nhanCachXuLy(x).bac, JSON.stringify(d.nhanCachXuLy(x)));
+    assert(r.em.find((e: any) => e.id === a).bac === d.nhanLoaiXuLy('report_1'), 'bậc của HV');
+    assert(!chung(r, b).some((y) => y.loai === 'vi-pham' || y.loai === 'xu-ly'), `cả hai trong tháng 7: ${JSON.stringify(chung(r, b))}`);
+    assert(r.em.find((e: any) => e.id === b)?.bac === d.nhanLoaiXuLy('report_1'), 'HV chỉ có bậc vẫn phải trả về');
+    const cach = (id: number) => chung(r, c).find((y) => y.loai === 'vi-pham' && y.id === id)?.cach;
+    assert(cach(v3) === 'cho' && cach(v4) === 'nhac' && cach(v5) === 'chua', `cách xử lý: ${[cach(v3), cach(v4), cach(v5)]}`);
+  }));
+
+  check('42d2-7b · Quyền: người viết hộ ngoài lớp, BPXL viết hộ không nhận bậc, vi phạm, xử lý (kể cả gọi thẳng API); GVCN có; Case và nhận xét Test giữ luật cũ', () => thu(() => {
+    const a = hv[0];
+    sach(a);
+    xl(a, '2026-08-12', 'done', [vp(a, '2026-08-10', 'Đi muộn')]);
+    for (const role of ['teacher', 'scheduler']) {
+      const ho = taiKhoan(role);
+      if (role === 'scheduler') conn.prepare(`INSERT INTO bao_cao_ph_nguoi (class_id, dot, phan, student_id, user_id, giao_boi, luc) VALUES (?, ?, 'chung', NULL, ?, ?, '2026-08-10T03:00:00.000Z') ON CONFLICT DO UPDATE SET user_id = excluded.user_id`).run(lop, DOT, ho, QL);
+      else { xoaNho(); nv.doiNguoiViet(loadPrincipal(QL), lop, { dot: DOT, phan: 'chung', studentId: null, userId: ho, nguoiCu: null }); }
+      const r = doc(ho);
+      assert(r.yThuc === false, `${role}: cờ yThuc`);
+      assert(r.em.every((e: any) => !e.bac && !e.chung.some((x: any) => x.loai === 'vi-pham' || x.loai === 'xu-ly')), `${role} viết hộ nhận Ý thức: ${JSON.stringify(r.em).slice(0, 300)}`);
+    }
+    const r = doc(gvcn), e = r.em.find((x: any) => x.id === a);
+    assert(e.bac && e.chung.some((x: any) => x.loai === 'vi-pham') && e.chung.some((x: any) => x.loai === 'xu-ly'), 'GVCN phải có đủ');
+    assert(!('nhan' in r.em[0]) && r.em.every((x: any) => Object.values(x.kyNang).flat().every((y: any) => y.id)), 'câu nào cũng có id');
+  }));
+
+  check('42d2-7c · 1 HV và cả lớp cùng số câu', () => thu(() => {
+    const dem = () => chayTrongRequest('GET', () => { const p = loadPrincipal(gvcn), t0 = soCauSql(); chuDaGhiLop(p, lop, { dot: DOT }); return soCauSql() - t0; });
+    const ca = dem();
+    conn.prepare("UPDATE enrollments SET status = 'transferred' WHERE class_id = ? AND status = 'active' AND student_id != ?").run(lop, hv[0]);
+    xoaNho();
+    const motHv = dem();
+    assert(hv.length > 5 && ca === motHv && ca > 0, `cả lớp ${ca} câu, một HV ${motHv} câu`);
+    console.log(`    (${ca} câu, ${hv.length} HV)`);
+  }));
+}
