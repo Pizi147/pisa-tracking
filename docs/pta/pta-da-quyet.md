@@ -115,7 +115,7 @@ Sửa SOS tự khép (#3452), không đổi hình:
 
 ## 28/12, đêm (N525)
 
-- **Hỏi chủ SP:** vi phạm đã "Báo PH, không nâng bậc" có đếm vào "3 trong 2 tuần" không. Đang làm: có đếm, chỉ để xét phải qua Head.
+- Vi phạm đã "Báo PH, không nâng bậc": chủ SP 28/12 chốt là đã xử lý, không đếm vào "3 trong 2 tuần" (N526).
 - **Hỏi chủ SP:** không nâng bậc ở HV đang RP 2.1 thì có họp với PH không. Đang làm: không họp.
 - 55c: nhãn "(Không nâng bậc VP)" gán sai 39 lần xử lý cũ, nay đọc theo quyết định đã ghi; dữ liệu không đổi.
 - 43b-1: ô GV để trống thì Case chờ GV đúng môn, GVCN không nhận thay; web thêm dòng "Chờ phân công GV"; A sang B sang C cùng ngày thì tin đã gửi B để nguyên.
