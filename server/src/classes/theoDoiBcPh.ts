@@ -11,7 +11,7 @@ import { bangChiNhanhNho, nhoTheoGhi, tenChiNhanhNho } from '../platform/mocHeTh
 import { notifyLo, nguoiVaiCuaChiNhanh, type TinMoi } from '../platform/audit.ts';
 import type { Principal } from '../permissions.ts';
 import { dotBcTheoDoi, ngayVn } from './xuatBaoCaoPh.ts';
-import { docNguoiViet, dongPcBc, nguoiVietDot, trangBaoCaoPh } from './baoCaoPh.ts';
+import { docNguoiViet, dongPcBc, kemLopCu, nguoiVietDot, trangBaoCaoPh } from './baoCaoPh.ts';
 
 /** Phần của báo cáo ở một lớp × đợt: số em cần viết / còn thiếu (panel đợt). */
 export type PhanTheoDoiBc = { khoa: string; ngan: string; ten: string; can: number; thieu: number; hvThieu: number[] };
@@ -109,7 +109,7 @@ export function panelCuaLop(p: Principal, cn: number, classId: number, ma: strin
 export function panelDotBc(p: Principal, key: string) {
   const d = dongCuaKhoa(p, key);
   const homNay = demoToday();
-  const ids = d.lop.map((l) => l.id), san = { dong: dongPcBc(ids), doi: docNguoiViet(ids) };
+  const ids = kemLopCu(d.lop.map((l) => l.id)), san = { dong: dongPcBc(ids), doi: docNguoiViet(ids) };
   return {
     key: d.key, ten: d.ten, chiNhanh: tenChiNhanhNho(d.chiNhanh), han: d.han, hanRieng: d.hanRieng, xong: d.xong, thieu: d.thieu, homNay, suaHan: suaHanCua(d),
     lop: d.lop.map((l) => {

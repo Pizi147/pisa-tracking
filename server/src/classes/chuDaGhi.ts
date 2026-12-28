@@ -59,7 +59,8 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
   const tu: string = den === vao.den ? vao.tu : [vao.tu, addDaysIso(den, -30)].sort()[0];
   const khoang = { tu, den };
   const conn = db();
-  const ids = (conn.prepare(`SELECT DISTINCT student_id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id`).all(classId) as any[]).map((r) => r.student_id as number);
+  const chi = typeof q.dot === 'string' ? quyen.chiHv(q.dot) : null;   // Đợt 56: GV lớp cũ chỉ đọc HV của mình
+  const ids = (conn.prepare(`SELECT DISTINCT student_id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id`).all(classId) as any[]).map((r) => r.student_id as number).filter((id) => !chi || chi.has(id));
   const xemYThuc = new Set(gvCu && !gvCu.has('chung') ? [] : emXemYThuc(p, new Map([[classId, ids]])));
   const yThuc = xemYThuc.size > 0;
   if (!ids.length) return { khoang, yThuc, em: [] };

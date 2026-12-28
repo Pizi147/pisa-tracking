@@ -68,12 +68,16 @@ export async function runPrDot56Tests(t: YThucTestKit) {
     conn.prepare("UPDATE teacher_assignments SET effective_from = '2026-06-01' WHERE class_id = ? AND status = 'active'").run(A);
     hoc([A, '2026-09-07', '2026-12-16'], [B, '2026-12-16', null]); laCua(ai(), A, 'thứ Tư tuần 3: tuần đó của lớp A');
   }));
+  check('D56-2b · Ghi danh lớp cũ không ghi ngày hết: quãng cũ hết khi vào lớp sau, không đếm trùng tuần', thu(() => {
+    hoc([A, '2026-09-07', null], [B, W[3], null]); conn.prepare("UPDATE enrollments SET status = 'completed' WHERE student_id = ? AND class_id = ?").run(HV, A); xoaNho(); laCua(ai(), A, 'ba tuần ở A');
+    hoc([A, '2026-09-07', null], [B, W[2], null]); conn.prepare("UPDATE enrollments SET status = 'completed' WHERE student_id = ? AND class_id = ?").run(HV, A); xoaNho(); laCua(ai(), B, 'ba tuần ở B');
+  }));
   check('D56-3 · Hai lớp chung GV: tuần cộng theo người, không đổi người; chuyển lần hai trong tháng cộng đủ ba lớp; quay lại lớp cũ thì theo lớp đang học', thu(() => {
     const C = classId('MB FT 102') as number, D = classId('MB FT 103') as number;
     hoc([C, '2026-09-07', W[3]], [D, W[3], null]);
     assert(gv(C, 'reading') === gv(D, 'reading') && ai(D).reading === String(gv(D, 'reading')) && !trang(QL, D).em.find((e: any) => e.id === HV).nguoi.reading, 'cùng GV: không ghi tên riêng');
     assert(gv(C, 'writing2') !== gv(D, 'writing2') && ai(D).writing2 === String(gv(C, 'writing2')), 'phần khác GV thì vẫn theo tuần');
-    hoc([C, '2026-09-07', W[2]], [A, W[2], W[4]], [B, W[4], null]);
+    setConfig('demo_date', '2026-12-29'); hoc([C, '2026-09-07', W[2]], [A, W[2], W[4]], [B, W[4], null]);
     const o = ai(); assert(o.writing1 === String(gv(A, 'writing1')) && gv(C, 'writing1') === gv(A, 'writing1'), 'GV dạy cả lớp 1 và 2: bốn tuần'); assert(o.chung === String(gv(A, 'chung')), 'Chung: 2, 2, 1 tuần → GVCN mới hơn trong hai người bằng nhau');
     hoc([B, '2026-09-07', W[1]], [A, W[1], W[2]], [B, W[2], null]); laCua(ai(), B, 'về lại lớp B');
   }));
@@ -153,6 +157,7 @@ export async function runPrDot56Tests(t: YThucTestKit) {
     xoaNho(); assert(tdBc.panelDotBc(loadPrincipal(QL), d.key).lop.find((l: any) => l.id === B).thieu.find((x: any) => x.khoa === 'speaking').ai.includes(ten), 'Theo dõi');
     xoaNho(); const f = JSON.stringify(xb.xuatLopBaoCaoPh(loadPrincipal(QL), B, DOT, HV));
     assert(f.includes(ten) && !f.includes(mot('SELECT full_name AS t FROM users WHERE id = ?', b).t), 'tên GV in trên báo cáo');
+    doi(B, 'speaking', HV, taiKhoan('thay')); xoaNho(); assert(JSON.stringify(xb.xuatLopBaoCaoPh(loadPrincipal(QL), B, DOT, HV)) === f, 'người đổi tay không in, như Đợt 32b');
   }));
   check('D56-11 · GV lớp B đã viết dở rồi luật chuyển người: chữ giữ nguyên, GV lớp A sửa tiếp; đã viết đủ thì không mở lại việc cho ai', thu(() => {
     hoc([A, '2026-09-07', null]);
@@ -169,7 +174,7 @@ export async function runPrDot56Tests(t: YThucTestKit) {
   check('D56-12 · Tốc độ: tab Báo cáo và Công việc của GV thêm tối đa một câu, không theo số HV đổi lớp', thu(() => {
     const dem = (fn: () => unknown) => { xoaNho(); return chayTrongRequest('GET', () => { const c0 = soCauSql(); fn(); return soCauSql() - c0; }) as number; };
     const p = loadPrincipal(gv(A, 'reading')), ql = loadPrincipal(QL), do1 = () => [dem(() => bc.trangBaoCaoPh(ql, B, DOT)), dem(() => mw.myWork(p, {}))];
-    hoc([B, '2026-09-07', null]); const truoc = do1();
+    hoc([B, '2026-09-07', null]); do1(); const truoc = do1();   // lượt đầu gồm quét nền
     hoc([A, '2026-09-07', W[3]], [B, W[3], null]);
     const mot1 = do1();
     for (const r of tat("SELECT id, student_id AS hv FROM enrollments WHERE class_id = ? AND status = 'active' AND student_id != ?", B, HV)) {

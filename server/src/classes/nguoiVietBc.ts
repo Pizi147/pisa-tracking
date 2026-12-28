@@ -16,7 +16,7 @@ import { CON_LAM, conLam } from '../worklist/hieuLuc.ts';
 import { ghiNhanKhoa } from '../worklist/theoDoiViec.ts';
 import { doiKhoa } from '../worklist/viecKhoa.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso, toInt } from '../util.ts';
-import { docLop, dongPcBc, dotCuaLop, emCuaDot, nguoiVietDot, phanCuaNguoi, type DongNguoiBc, type LopBc, type NguoiVietDot } from './baoCaoPh.ts';
+import { docLop, dongPcBc, dotCuaLop, docNguoiViet, emCuaDot, kemLopCu, nguoiVietDot, phanCuaNguoi, type DongNguoiBc, type LopBc, type NguoiVietDot } from './baoCaoPh.ts';
 
 const VUA_DOI = 'Người viết vừa được người khác đổi — mở lại để xem.';
 const LUOT = 'bao_cao_ph.nguoi', LUOT_HOAN = 'bao_cao_ph.nguoi_hoan';
@@ -44,8 +44,8 @@ type BoiCanh = ReturnType<typeof boiCanh>;
 /** Dòng đang lưu của lớp × đợt — đọc thẳng bảng (trong giao dịch), kể cả dòng của người đã nghỉ việc (`con` = 0, không có tác dụng). */
 const docBang = (c: LopBc, d: DotBc): Bang[] => db().prepare(`SELECT n.phan, n.student_id AS hv, n.user_id AS nguoi, n.giao_boi AS giaoBoi, n.luc, u.full_name AS ten, ${CON_LAM('n.user_id')} AS con
     FROM bao_cao_ph_nguoi n JOIN users u ON u.id = n.user_id WHERE n.class_id = ? AND n.dot = ?`).all(c.id, d.ma) as Bang[];
-const nguoiTu = ({ c, d, homNay }: BoiCanh, bang: readonly Bang[]): NguoiVietDot => nguoiVietDot(c.id, d, homNay, {
-  dong: dongPcBc([c.id]), doi: new Map([[c.id, bang.filter((r) => r.con).map((r): DongNguoiBc => ({ dot: d.ma, phan: r.phan, hv: r.hv, id: r.nguoi, ten: r.ten, giaoBoi: null }))]]),
+const nguoiTu = ({ c, d, homNay }: BoiCanh, bang: readonly Bang[], lop = kemLopCu([c.id])): NguoiVietDot => nguoiVietDot(c.id, d, homNay, {
+  dong: dongPcBc(lop), doi: new Map([...(lop.length > 1 ? docNguoiViet(lop) : []), [c.id, bang.filter((r) => r.con).map((r): DongNguoiBc => ({ dot: d.ma, phan: r.phan, hv: r.hv, id: r.nguoi, ten: r.ten, giaoBoi: null }))]]),
 });
 
 /** Ô (phần → HV) mỗi người đang giữ, chỉ HV cần phần đó. */
@@ -65,7 +65,7 @@ const tru = (a: ReadonlyMap<string, readonly number[]>, b: ReadonlyMap<string, r
 function tenO(b: BoiCanh, nv: NguoiVietDot, em: ReturnType<typeof emCuaDot>, o: ReadonlyMap<string, readonly number[]>, noi = ', '): string {
   return b.bo.filter((x) => o.has(x.khoa)).map((x) => {
     const ds = o.get(x.khoa)!;
-    const chung = em.filter((e) => !e.khong[x.khoa] && !nv.doi.some((r) => r.phan === x.khoa && r.hv === e.id));
+    const chung = em.filter((e) => !e.khong[x.khoa] && !nv.rieng.some((r) => r.phan === x.khoa && r.hv === e.id));
     if (chung.length && chung.every((e) => ds.includes(e.id))) return x.ngan;
     return `${x.ngan} (${ds.length > 2 ? `${ds.length} HV` : ds.map((id) => em.find((e) => e.id === id)?.ten ?? '').join(', ')})`;
   }).join(noi);
@@ -73,11 +73,11 @@ function tenO(b: BoiCanh, nv: NguoiVietDot, em: ReturnType<typeof emCuaDot>, o: 
 /** Ô `uid` đang giữ ở mức đã lưu / theo luật: cả cột, hoặc riêng từng HV — đổi người ở dòng Công việc là đổi đúng các mức này. */
 const mucCua = (nv: NguoiVietDot, uid: number, em: readonly { id: number }[]): O[] => phanCuaNguoi(nv, uid).flatMap((phan): O[] => [
   ...(nv.nguoi(phan, null).some((x) => x.id === uid) && (!em.length || em.some((e) => nv.nguoi(phan, e.id).some((x) => x.id === uid))) ? [{ phan, hv: null }] : []),
-  ...nv.doi.filter((r) => r.phan === phan && r.hv != null && r.id === uid && em.some((e) => e.id === r.hv)).map((r) => ({ phan, hv: r.hv }))]);
+  ...nv.rieng.filter((r) => r.phan === phan && r.id === uid && em.some((e) => e.id === r.hv)).map((r) => ({ phan, hv: r.hv }))]);
 
 const tenNguoi = (id: number): string => (db().prepare('SELECT full_name AS ten FROM users WHERE id = ?').get(id) as { ten: string } | undefined)?.ten ?? '';
 /** Người theo mức DƯỚI của ô: bỏ chính dòng của ô đó. */
-const mucDuoi = (nv: NguoiVietDot, o: O): readonly NguoiViet[] => nguoiVietO(nv.luat, nv.doi.filter((r) => !cung(r, o)), o.phan, o.hv);
+const mucDuoi = (nv: NguoiVietDot, o: O): readonly NguoiViet[] => nguoiVietO(nv.luat, nv.doi.filter((r) => !cung(r, o)), o.phan, o.hv, nv.theoHv);
 
 /**
  * Lõi: đưa các ô về `dat` (dòng mới, hoặc null = xoá dòng, về mức dưới) trong giao dịch đang mở. Trả id lượt (nhật ký) để Hoàn tác, null = không có gì đổi.
@@ -226,7 +226,7 @@ export function chonNguoiViet(p: Principal, classId: number, dotMa: unknown, pha
   if (!b.bo.some((x) => x.khoa === phan)) throw badRequest('Phần báo cáo không hợp lệ');
   const nv = nguoiVietDot(b.c.id, b.d, b.homNay), o: O = { phan, hv: em };
   const dang = new Map<number, string>(), tung = new Map<number, { ten: string; den: string }>();
-  const pc = dongPcBc([classId]);
+  const pc = dongPcBc(kemLopCu([classId])).filter((r) => r.classId === classId);
   for (const r of pc) if (r.tu <= b.homNay && (!r.den || r.den > b.homNay)) dang.set(r.userId, r.ten);
   for (const r of pc) if (r.den && r.den <= b.homNay && !dang.has(r.userId) && r.den > (tung.get(r.userId)?.den ?? '')) tung.set(r.userId, { ten: r.ten, den: r.den });
   const cot = (uid: number) => b.bo.filter((x) => nv.nguoi(x.khoa, null).some((g) => g.id === uid)).map((x) => x.ngan);
