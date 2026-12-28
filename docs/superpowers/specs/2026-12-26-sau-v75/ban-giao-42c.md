@@ -25,6 +25,10 @@ Nhánh `phong/dot-42c-trang-duyet`, trên main `aa000d012`. Phiếu `42c-trang-d
 - Đang soạn Từ chối vẫn thấy Duyệt thì, Từ chối thì (N495 thay luật ẩn cũ).
 - Thanh chọn nhiều trước đây không dính khi cuộn, dù mã có ý đó; đã sửa.
 
+## Chủ SP nhắc 28/12
+- Panel nổi trên trang chính thì trang phía sau phải mờ tối. Panel duyệt ở tab Ý thức của lớp thiếu lớp mờ từ trước phần này; đã sửa theo N241: trang sau mờ tối, bấm ra ngoài thì đóng, đang gõ lý do thì hỏi trước. Phép `prDuyetQl` D1 giữ luật này.
+- PTA ghi `plan.md`: luật N241 áp cho mọi panel nổi, không chỉ Phân tích.
+
 ## Khác khung, [XM]
 - [XM] Dòng đang chọn: viền bốn cạnh theo luật chung của web, khung vẽ vạch trái. Đề xuất: giữ.
 - [XM] Yêu cầu của tôi: chỉ đổi phần mở theo phiếu; khung còn đổi tiêu đề trang và bỏ cột Lớp của tôi. Đề xuất: để đợt sửa danh sách Công việc.

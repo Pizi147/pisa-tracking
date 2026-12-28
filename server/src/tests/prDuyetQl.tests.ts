@@ -27,6 +27,7 @@ export async function runPrDuyetQlTests(t: YThucTestKit) {
   check('D1 · PanelDuyet không còn chân; TheYeuCau vẽ nút quyết ở khối đầu thẻ (.kgv), ô lý do ngay dưới', () => {
     const pd = than(hop, 'function PanelDuyet');
     assert(/<KhungPanel /.test(pd) && !/chan=/.test(pd) && /<TheYeuCau yc=\{yc\} panel /.test(pd), 'PanelDuyet còn chân');
+    assert(!/KhungTaiCho/.test(pd), 'N241: panel duyệt ở tab lớp phải làm mờ trang phía sau');
     const dau = the.slice(the.indexOf('if (coDau) {'));
     assert(/kgv co-ht mot-hang[\s\S]*\{nutQuyet \?\?[\s\S]*className="dyc2-o" onKeyDown=\{phim\}[\s\S]*\{khung\}/.test(dau), 'thứ tự: nút · ô lý do · khung');
   });

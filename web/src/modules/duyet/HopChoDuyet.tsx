@@ -12,7 +12,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
-import { KhungPanel, KhungTaiCho, boChuRoi } from '../../ui/KhungPanel.tsx';
+import { KhungPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -473,16 +473,14 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
 
 type MoSan = 'duyet' | 'tu-choi' | 'tra-loi';
 
-/** PANEL DUYỆT ở tab Ý thức của lớp: tên thẻ ở đầu panel, thân là thẻ (42c: cùng khối nút · Người gửi · Hạn và khung với cột phải của trang Duyệt). */
+/** PANEL DUYỆT ở tab Ý thức của lớp: tên thẻ ở đầu panel, thân là thẻ (N241: trang phía sau mờ tối, bấm ra ngoài thì đóng; 42c: cùng khối nút · Người gửi · Hạn và khung với cột phải của trang Duyệt). */
 export function PanelDuyet({ yc, moSan, onDong, onXong, onThemPa }: {
   yc: TheYeuCauDto; moSan?: MoSan; onDong: () => void; onXong: (id: number, chu?: string, huy?: boolean, soLichSu?: number) => void; onThemPa?: (caseId: number) => void;
 }) {
   return (
-    <KhungTaiCho.Provider value>
-      <KhungPanel hd="duyet" tieuDe={[dich(tenTheYc(yc)[0]), yc.hocVien].filter(Boolean).join(' · ')} dau={{ dong2: dongPhuYc(yc) }} onDong={onDong}>
-        <TheYeuCau yc={yc} panel moSan={moSan} onXong={onXong} onThemPa={onThemPa} />
-        <LichSuYeuCau id={yc.id} n={yc.soLichSu ?? 0} />
-      </KhungPanel>
-    </KhungTaiCho.Provider>
+    <KhungPanel hd="duyet" tieuDe={[dich(tenTheYc(yc)[0]), yc.hocVien].filter(Boolean).join(' · ')} dau={{ dong2: dongPhuYc(yc) }} onDong={onDong}>
+      <TheYeuCau yc={yc} panel moSan={moSan} onXong={onXong} onThemPa={onThemPa} />
+      <LichSuYeuCau id={yc.id} n={yc.soLichSu ?? 0} />
+    </KhungPanel>
   );
 }
