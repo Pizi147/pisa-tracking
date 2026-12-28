@@ -58,6 +58,8 @@ async function luuGop(t: YThucTestKit) {
   /* Sửa dữ liệu mẫu thẳng trên CẢ HAI bản chép (PTA rà). */
   const doc1 = (sql: string, ...a: unknown[]) => k.moi.tep.prepare(sql).get(...a) as any, docHet = (sql: string, ...a: unknown[]) => k.moi.tep.prepare(sql).all(...a) as any[];
   const haiBan = (sql: string, ...a: unknown[]) => { for (const b of [k.moi, k.cu]) b.tep.prepare(sql).run(...a); };
+  /** PA xác nhận ở phép trước: Hoàn tác chỉ còn 15 giây, máy chậm thì quá hạn trước khi tới phép này. */
+  const conHanHoanTac = (id: number) => haiBan("UPDATE audit_logs SET created_at = ? WHERE entity_type = 'case_intervention' AND action = 'case.preset.confirm' AND entity_id = ?", new Date().toISOString(), id);
   const gui = (method: string, url: string, body: object = {}, ai = HEAD, dongY?: string[]): Goi => ({ ai, method, url, body, dongY });
   /** `dk` đúng thì câu ghi nhật ký (câu cuối của thao tác) hỏng ở cả hai bản. */
   const hongKhi = async (dk: string, viec: () => Promise<unknown>) => {
@@ -281,6 +283,7 @@ async function luuGop(t: YThucTestKit) {
       const x = PA[0], g = (dongY?: string[]) => gui('POST', `/interventions/${x.id}/xac-nhan-pa`, { description: x.mo }, HEAD, dongY);
       let ma: number[] = [], hong: string[] = [];
       const r = await k.chayDoi(async (lam) => {
+        conHanHoanTac(x.id);
         await lam(gui('POST', `/interventions/${x.id}/hoan-tac-xac-nhan`));
         haiBan("UPDATE sos_cases SET status = 'done', outcome = 'resolved', outcome_by = ?1, outcome_at = created_at, closed_by = ?1, closed_at = created_at WHERE id = ?2", head.id, x.ca);
         await hongKhi(`NEW.entity_type = 'case_intervention' AND NEW.entity_id = ${x.id}`, async () => { hong = (await lam(g())).map((t) => t.than); });
@@ -297,6 +300,7 @@ async function luuGop(t: YThucTestKit) {
       const r = await k.chayDoi(async (lam) => {
         const xn = async (body: object, ai = HEAD) => { const [a] = await lam(gui('POST', `/interventions/${x.id}/xac-nhan-pa`, body, ai)); ma.push(`${a.ma}`); if (a.ma === 200) await bo(ai); };
         const bo = (ai = HEAD) => lam(gui('POST', `/interventions/${x.id}/hoan-tac-xac-nhan`, {}, ai));
+        conHanHoanTac(x.id);
         await bo();
         haiBan(`INSERT INTO sos_cases (${cot}, parallel, origin_kind, status) SELECT ${cot}, 1, 'teacher_report', 'in_progress' FROM sos_cases WHERE id = ?`, x.ca);
         const ca = doc1('SELECT MAX(id) AS id FROM sos_cases').id as number;

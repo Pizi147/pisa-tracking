@@ -14,6 +14,7 @@ export const EN_DOT55C = {
   '{ai} báo PH kết quả {bai} của con và việc chuyển sang lớp {lop} từ {tuan}.': '{ai} tells the parents the {bai} result and the move to class {lop} from {tuan}.',
   '{ai} báo PH kết quả {bai} của con và việc chuyển sang lớp {lop}.': '{ai} tells the parents the {bai} result and the move to class {lop}.',
   '{ai} báo PH tình hình học tập GV đã gửi.': '{ai} tells the parents the learning update sent by the teacher.',
+  '{ai} báo PH tình hình học tập GVCN trả lời.': '{ai} tells the parents the learning update answered by the homeroom teacher.',
   '{ai} báo PH: con chuyển sang lớp {lop} từ {tuan}.': '{ai} tells the parents about the move to class {lop} from {tuan}.',
   '{ai} báo PH: con chuyển sang lớp {lop}.': '{ai} tells the parents about the move to class {lop}.',
   '{ai} báo PH: con chuyển lớp.': '{ai} tells the parents about the class change.',

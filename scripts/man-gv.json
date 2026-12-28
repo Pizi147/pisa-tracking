@@ -79,6 +79,7 @@
  "web/src/modules/congViec/CongViecPage.tsx",
  "web/src/modules/congViec/CotMuc.tsx",
  "web/src/modules/congViec/DanhSachViec.tsx",
+ "web/src/modules/congViec/HangVuaSinh.tsx",
  "web/src/modules/congViec/HoTroHocVienTab.tsx",
  "web/src/modules/congViec/HvCuaToi.tsx",
  "web/src/modules/congViec/KhoiCasePa.tsx",
@@ -115,6 +116,7 @@
  "web/src/modules/congViec/chamSpeakingChung.ts",
  "web/src/modules/congViec/dauPanelViec.tsx",
  "web/src/modules/congViec/gioVn.ts",
+ "web/src/modules/congViec/khoVuaSinh.ts",
  "web/src/modules/congViec/lamTaiCho.ts",
  "web/src/modules/congViec/mucTask.ts",
  "web/src/modules/congViec/nguoiHien.ts",
@@ -281,6 +283,7 @@
  "web/src/modules/yThuc/kieu.ts",
  "web/src/modules/yThuc/kieuPhoiHop.ts",
  "web/src/modules/yThuc/moBuocChung.ts",
+ "web/src/modules/yThuc/moViecBuoc.ts",
  "web/src/modules/yThuc/panelYThuc.tsx",
  "web/src/modules/yThuc/viecCuaBuoc.ts"
 ]
