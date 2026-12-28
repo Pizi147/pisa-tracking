@@ -14,7 +14,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { dichLo } from '../dich/dich.ts';
-import { boPhanCua, COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docNguoiViet, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, kemLopCu, khongCuaEm, lopFt, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
+import { boPhanCua, COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docNguoiViet, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, kemLopCu, khongCuaEm, lopFt, lopHvSang, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
   addDaysIso, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nguoiVietO, nhanDotBc, phanCanLam, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
@@ -373,7 +373,7 @@ const lopBcConViec = (c: Pick<LopBc, 'status'> & { finished_at?: string | null }
  * N83 (chủ SP 30/11): (người, lớp, đợt, phần) — người là NGƯỜI NHẬP phần của đợt (`nguoiPhanDot`), không theo phân công hôm nay: GV đã rời lớp / chuyển
  * lớp khác vẫn có việc phần mình (lớp từ `lopCu`); GV mới không có việc phần đợt GV cũ nhập. `tatCa`: lớp mà MỌI người nhập đều tính (QL / QT "Tất cả").
  * Đợt 32b (N459): người của TỪNG Ô (`nguoiVietO`) — + lớp mà người trong `nguoi` được đổi sang viết (ở "Tất cả": chỉ của người xem = `nguoi[0]`); `giu(phần, HV)` = người của dòng
- * giữ đúng ô đó. Đợt 56 (N529): + lớp HV cũ của người xem vừa sang (`kemLopCu`), chỉ tính người xem ở đó. `viecBaoCaoPhGv` và `dotBcSapMoGv` dùng chung. Turso: một câu người viết (`docNguoiVietCua`) + tiến độ + tuỳ chỉnh đợt + phân công (đang / đã hết) các lớp, nhớ theo request.
+ * giữ đúng ô đó. Đợt 56 (N529): + lớp HV cũ của người xem vừa sang (`lopHvSang`), chỉ tính người xem ở đó. `viecBaoCaoPhGv` và `dotBcSapMoGv` dùng chung. Turso: một câu người viết (`docNguoiVietCua`) + tiến độ + tuỳ chỉnh đợt + phân công (đang / đã hết) các lớp, nhớ theo request.
  */
 function capNguoiDot(nguoi: readonly NguoiBc[], ngayDot: string, homNay: string, batTu: string, chonDot: (d: DotBc) => boolean, tatCa?: ReadonlySet<number>) {
   const lop = lopDayDu();
@@ -387,7 +387,7 @@ function capNguoiDot(nguoi: readonly NguoiBc[], ngayDot: string, homNay: string,
   const doi = docNguoiVietCua(lopPc, uids);
   const cua = [...new Set((tatCa ? nguoi.slice(0, 1) : nguoi).flatMap((n) => (n.userId ? [...n.assignments.map((a) => a.classId), ...(n.lopCu ?? [])] : [])))];
   const doiSang = [...doi].filter(([, ds]) => ds.some((x) => uids.includes(x.id))).map(([id]) => id);
-  const ids = [...new Set([...lopPc, ...[...doiSang, ...kemLopCu([...cua, ...doiSang])].filter(coMau)])];
+  const ids = [...new Set([...lopPc, ...[...doiSang, ...lopHvSang([...cua, ...doiSang])].filter(coMau)])];
   if (!ids.length) return [];
   const tienDo = classProgressMany(ids), tuyChinh = docTuyChinhDot(ids), dong = dongPcBc(kemLopCu(ids));
   const ai = new Set(nguoi.map((n) => n.userId)), trongPc = new Set(lopPc);

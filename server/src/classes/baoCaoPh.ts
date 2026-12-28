@@ -137,6 +137,12 @@ export function kemLopCu(ids: readonly number[]): number[] {
   const co = new Set(ids), ds = docDoiLop(), hv = new Set(ds.filter((x) => co.has(x.lop)).map((x) => x.hv));
   return [...new Set([...ids, ...ds.filter((x) => hv.has(x.hv)).map((x) => x.lop)])];
 }
+/** Lớp mà HV từng học ở `ids` sang SAU đó — GV của `ids` có thể còn phải viết cho HV ấy ở lớp mới. */
+export function lopHvSang(ids: readonly number[]): number[] {
+  const co = new Set(ids), daHoc = new Set<number>(), out = new Set<number>();
+  for (const x of docDoiLop()) if (co.has(x.lop)) daHoc.add(x.hv); else if (daHoc.has(x.hv)) out.add(x.lop);   // `docDoiLop` xếp cũ trước
+  return [...out];
+}
 /** Như `docNguoiViet`, thêm mọi lớp mà `uids` được đổi sang viết (người ngoài lớp vẫn có dòng việc) — một câu cho cả danh sách Công việc, đặt sẵn vào bộ nhớ theo lớp.
  *  Đợt 56: CÙNG câu trả luôn quãng học của HV đổi lớp (dòng `dot` = '@lop', đặt sẵn cho `docDoiLop`) và dòng đổi người của các lớp ấy. */
 export function docNguoiVietCua(classIds: readonly number[], uids: readonly number[]): Map<number, DongNguoiBc[]> {
