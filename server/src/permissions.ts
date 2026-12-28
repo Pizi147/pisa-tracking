@@ -519,10 +519,10 @@ export function lopSChiNhanhKhac(p: Principal, date = demoToday()): number[] {
  */
 const laGvSpeakingSua = (p: Principal, classId: number, date?: string, kind?: string | null) => {
   if (laGvSpeakingLop(p, classId, date, kind)) return true;
-  if (kind !== 'mock' && kind !== 'mt0') return false;
+  if (kind !== 'mock' && kind !== 'mtp' && kind !== 'mt0') return false;
   const l = bangLop().get(classId);
   return !!l && l.branchId != null && laGvSpeaking(p, date)
-    && (kind === 'mock' ? l.isFastTrack : !l.isFastTrack && lopConViec(lopDayDu().get(classId), date ?? demoToday()));   // N71: lớp vừa kết thúc vẫn chấm S MT0
+    && (kind !== 'mt0' ? l.isFastTrack : !l.isFastTrack && lopConViec(lopDayDu().get(classId), date ?? demoToday()));   // N71: lớp vừa kết thúc vẫn chấm S MT0
 };
 
 /** PR-S4F: xem lượt MT để CHẤM — `ATTEMPT_VIEW` hoặc GV Speaking chấm S chéo (lớp FT; lớp thường khi lượt MT0 — `kind`). Chỉ dùng ở đường chấm. */

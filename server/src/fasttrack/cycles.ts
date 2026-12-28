@@ -1,7 +1,7 @@
 import { henDienMoc, xaMoc } from '../cases/sosAuto.ts';
 import { db, tx } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
-import {
+import { soMtThem,
   BASELINE_SOURCES, CO_DIEM_SQL, CYCLE_OUTCOMES, CYCLE_OUTCOME_LABEL, PERMISSIONS, soMtKeTiep, tuanLich,
   canNamGan, docNgayNhap, hienTargetKck, mondayOfDate, tachKck, ngay, type ExamPlan, type LuotSo, type Route,
   CHI_SUA_THONG_TIN, CAU_LIEN_TUC, duocDoiKck, laBandLenh, nhanThang, docTargetKyThi, kyThiCuaChuongTrinh,
@@ -63,17 +63,26 @@ export function cycleById(id: number) {
   return (db().prepare('SELECT * FROM learning_cycles WHERE id = ?').get(id) as any) ?? null;
 }
 
-/** Lượt của một lộ trình ở dạng luật đánh số (T36, Q-B) — một câu, kể cả lượt đã huỷ (còn điểm hay không). */
+/** Lượt của một lộ trình ở dạng luật đánh số (T36, Q-B) — một câu, kể cả lượt đã huỷ (còn điểm hay không). MT thêm đã bỏ (Đợt 44) = đã huỷ: không có ô "Đã xoá" để khôi phục nên số được dùng lại. */
 export function luotSoCuaLoTrinh(cycleId: number): LuotSo[] {
   return (db().prepare(`SELECT a.attempt_no, a.status, ${CO_DIEM_SQL('a')} AS coDiem,
-       EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.sit_status = 'sat') AS daThi
+       EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.sit_status = 'sat') AS daThi,
+       a.kind = 'mtp' AND NOT EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.required = 1) AS daBo
      FROM assessment_attempts a WHERE a.cycle_id = ?`)
-    .all(cycleId) as any[]).map((r) => ({ attempt_no: r.attempt_no, status: r.status, coDiem: !!r.coDiem, daThi: !!r.daThi }));
+    .all(cycleId) as any[]).map((r) => ({ attempt_no: r.attempt_no, status: r.daBo ? 'cancelled' : r.status, coDiem: !!r.coDiem, daThi: !!r.daThi }));
 }
 
 /** Số MT tiếp theo TRONG lộ trình. Học lại cùng lộ trình thì số này tăng tiếp; số huỷ không điểm được dùng lại (Q-B). */
 export function nextAttemptNo(cycleId: number): number {
   return soMtKeTiep(luotSoCuaLoTrinh(cycleId));
+}
+
+/** Đợt 44: số MT thêm của lộ trình (`soMtThem`); lớp thường hoặc hết 9 số → 400. */
+export function soMtThemCua(cycle: { id: number; route: string | null }): number {
+  if (!cycle.route) throw badRequest('Chỉ Fast Track có MT thêm.');
+  const n = soMtThem(luotSoCuaLoTrinh(cycle.id));
+  if (n === null) throw badRequest('Đã đủ 9 MT thêm sau MT này.');
+  return n;
 }
 
 /**

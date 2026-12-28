@@ -25,7 +25,7 @@ export function dichLichSauNghi(actorUserId: number | null, studentId: number, t
        JOIN assessment_attempts a ON a.id = k.attempt_id
        JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.route IS NOT NULL AND cy.status = 'active'
        JOIN report_periods p ON p.id = k.planned_period_id
-      WHERE a.student_id = ? AND a.kind = 'mock' AND a.status = 'planned' AND k.required = 1 AND k.sit_status = 'scheduled' AND p.week_start >= ?
+      WHERE a.student_id = ? AND a.kind IN ('mock', 'mtp') AND a.status = 'planned' AND k.required = 1 AND k.sit_status = 'scheduled' AND p.week_start >= ?
         AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.skill = k.skill
                          AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL OR s.no_show_period_id IS NOT NULL))
       ORDER BY k.id`,

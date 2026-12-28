@@ -28,6 +28,8 @@ export const laMt0 = (a: { kind?: string | null }): boolean => a.kind === 'mt0';
  * dời như MT; KHÔNG vào Overall, MT gần nhất, số MT, kỳ vọng, SOS, Case, Phân tích, xuất điểm, Báo cáo PH.
  */
 export const laMtThem = (a: { kind?: string | null }): boolean => a.kind === 'mtp';
+/** MT của lộ trình Fast Track (MT chính lẫn MT thêm): gọi "MTn", vắng, dời, nhập bù như nhau. */
+export const laMtFt = (a: { kind?: string | null }): boolean => a.kind === 'mock' || laMtThem(a);
 /** Lượt không so kỳ vọng, không ra SOS: MT0 và MT thêm. */
 export const khongKyVong = (a: { kind?: string | null }): boolean => laMt0(a) || laMtThem(a);
 /** Câu đọc điểm chính bỏ MT thêm (alias `a` = assessment_attempts). */

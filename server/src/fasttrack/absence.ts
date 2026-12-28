@@ -1,7 +1,7 @@
 import { capNhatConOCho } from './conOCho.ts';
 import { tinhBaiNhieu } from '../phanTich/soNghiaVu.ts';
 import { db, tx } from '../db.ts';
-import { PERMISSIONS, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, baiQuaHan30, tenMon, tenMonNgan, tuanLich, type AssessedSkill } from '../../../shared/domain/index.ts';
+import { laMtFt, PERMISSIONS, duocHoanTacVang, kiemLyDoThaoTac, laMtCuKyNang, baiQuaHan30, tenMon, tenMonNgan, tuanLich, type AssessedSkill } from '../../../shared/domain/index.ts';
 import { assessedSkillOf, entrySkillsOf } from './scoring.ts';
 import { addDays, badRequest, canXacNhan, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { laLopKetThuc } from './hoanTat.ts';
@@ -327,7 +327,7 @@ function applyMove(
   tinhLaiMtCu(attempt.id, demoToday());   // LUAT-34 (T27): mọi lần xếp / dời tính lại cờ MT cũ — cả dời do vắng
   writeAudit({
     actorUserId: actor, action: mayTuDoi ? 'attempt.absence_auto_move' : 'attempt.absence_move', entityType: 'assessment_attempt',
-    entityId: attempt.id, entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${row.skill}`,
+    entityId: attempt.id, entityLabel: `${laMtFt(attempt) ? `MT${attempt.attempt_no}` : attempt.kind} · ${row.skill}`,
     before: { week: row.period_code, moveCount: row.absence_move_count },
     after: { week: target.code, moveCount: moveNo },
   });
@@ -448,7 +448,7 @@ export function huyQuyetDinhDoi(p: Principal, requestId: number): void {
   recomputeCompletionWeek(attempt.id, p.userId, 'vang');
   refreshOutcome(p, req.attempt_id);
   writeAudit({ actorUserId: p.userId, action: 'attempt.absence_move_undo', entityType: 'assessment_attempt', entityId: attempt.id,
-    entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${req.skill}`,
+    entityLabel: `${laMtFt(attempt) ? `MT${attempt.attempt_no}` : attempt.kind} · ${req.skill}`,
     before: { status: req.status, week: row.period_code }, after: { status: 'pending', week: cu } });
 }
 
@@ -532,7 +532,7 @@ function cancelPart(
   writeAudit({
     actorUserId: actor, action: ratio ? 'attempt.cancel_appointment' : 'attempt.cancel_part',
     entityType: 'assessment_attempt', entityId: attempt.id,
-    entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${row.skill}`,
+    entityLabel: `${laMtFt(attempt) ? `MT${attempt.attempt_no}` : attempt.kind} · ${row.skill}`,
     before: { week: row.period_code }, after: { reason: why, ratio },
   });
   notifyPlanners(
@@ -592,7 +592,7 @@ export function restoreCancelledSkill(p: Principal, attemptId: number, skill: st
     /* OV-11a (TE-3): khôi phục = lịch mới, chuỗi mới — mọi dấu "-" cũ (cả Không dự thi) hết nghĩa. */
     if (!ratio) {
       const o = entrySkillsOf(skill as AssessedSkill);
-      const tuanTin = attempt.kind === 'mock' ? tuanDauVang(attemptId, o) : [];   // B5-08
+      const tuanTin = laMtFt(attempt) ? tuanDauVang(attemptId, o) : [];   // B5-08
       conn.prepare(
         `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0
           WHERE attempt_id = ? AND skill IN (${o.map(() => '?').join(',')}) AND no_show_period_id IS NOT NULL`,
@@ -710,14 +710,14 @@ export function settleGroup(
   const attempt = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
   writeAudit({
     actorUserId: actor, action: 'attempt.no_show_settled', entityType: 'assessment_attempt', entityId: attemptId,
-    entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${assessed}`,
+    entityLabel: `${laMtFt(attempt) ? `MT${attempt.attempt_no}` : attempt.kind} · ${assessed}`,
     before: { sitStatus: 'scheduled' }, after: { sitStatus: 'absent', week: periodCode },
   });
   /* Q-A, K4-03 · N38 — MÁY TỰ XỬ LÝ NGAY TRONG CÙNG GIAO DỊCH: lần 1 dời tuần sau tuần thi, lần 2 huỷ. Lớp thường không qua đây (Mock + MT0). */
   const row = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!;
   const kq = xuLyVangMotKyNang(conn, null, attempt, row, { lyDo: 'Vắng — tự dời' });
   /* BPXL-2 (N57): tin "n em vắng" gộp lớp × tuần cho BPXL — chỉ để biết (đã dời / đã huỷ), không việc. */
-  if (attempt.kind === 'mock') capNhatTinVang(attempt.class_id, mondayOf(weekEnd.slice(0, 10)), true, today);
+  if (laMtFt(attempt)) capNhatTinVang(attempt.class_id, mondayOf(weekEnd.slice(0, 10)), true, today);
   if (kq.result === 'moved') {
     /* Báo GVCN + GVBM đúng kỹ năng (W1, W2 là hai người). Trùng thông báo bị chặn bởi dedupKey. Câu nêu ĐÚNG em và MT — danh sách thông báo không có ngữ cảnh. */
     const tuanMoi = tuanLich(ensureSkillRows(attemptId).find((r) => r.skill === assessed)!.week_start, today);
@@ -875,7 +875,7 @@ export function goVangDaChot(p: Principal, attemptId: number, skill: string, dau
       before: { week: row.period_code, moveCount: row.absence_move_count, sitStatus: row.sit_status, huyVang: !!row.huy_vang },
       after: { week: moi.period_code, moveCount: moi.absence_move_count, sitStatus: moi.sit_status, huyVang: !!moi.huy_vang, giuLich },
     });
-    if (a.kind === 'mock') capNhatTinVang(a.class_id, dau.goc_start, false, today);   // BPXL-2: tin gộp bớt em (hết em → xoá), không hiện lại là mới
+    if (laMtFt(a)) capNhatTinVang(a.class_id, dau.goc_start, false, today);   // BPXL-2: tin gộp bớt em (hết em → xoá), không hiện lại là mới
     refreshOutcome(p, attemptId, false, chiGhi);
     const fresh = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
     return {
@@ -1018,7 +1018,7 @@ export function huyDiemKn(p: Principal, attemptId: number, skill: string, huy: b
       logSchedule(attemptId, { action: 'skill_bo_huy_tay', field: kn, oldValue: null, newValue: row.period_code, reason: ly ?? 'Khôi phục', actor: p.userId });
       writeAudit({
         actorUserId: p.userId, action: 'attempt.restore_part', entityType: 'assessment_attempt', entityId: attemptId,
-        entityLabel: `${a.kind === 'mock' ? `MT${a.attempt_no}` : a.kind} · ${kn}`, before: { sitStatus: 'cancelled', huyVang: !!row.huy_vang },
+        entityLabel: `${laMtFt(a) ? `MT${a.attempt_no}` : a.kind} · ${kn}`, before: { sitStatus: 'cancelled', huyVang: !!row.huy_vang },
         after: { sitStatus: 'scheduled', week: row.period_code, lan: row.absence_move_count },
       });
     } else if (thuong) {

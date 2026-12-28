@@ -4,7 +4,7 @@ import type { Principal } from '../permissions.ts';
 import { GhiDao, HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { demoToday } from '../demoConfig.ts';
-import { DA_HUY_THAT_SQL } from '../../../shared/domain/index.ts';
+import { laMtFt, DA_HUY_THAT_SQL } from '../../../shared/domain/index.ts';
 import { capNhatTinVang } from '../keHoach/tinVang.ts';
 import { capNhatConOCho } from './conOCho.ts';
 import { chamBuBaiCu, luotChiGhiDiem, refreshOutcome } from './attempts.ts';
@@ -103,7 +103,7 @@ export function hoanTacSuaDiem(p: Principal, daoVao: unknown) {
     capNhatConOCho([g.doi_tuong_id]);
     if (g.loai === LOAI_BO_VANG) {   // tin vắng của BPXL và nhật ký ô: như lúc ghi "-", không phải sửa điểm
       const v = conn.prepare(`SELECT a.class_id, a.kind, rp.code, rp.week_start FROM assessment_attempts a LEFT JOIN report_periods rp ON rp.id = ? WHERE a.id = ?`).get(sau.no_show_period_id, g.doi_tuong_id) as any;
-      if (v.kind === 'mock' && v.week_start) capNhatTinVang(v.class_id, v.week_start, false, demoToday());
+      if (laMtFt(v) && v.week_start) capNhatTinVang(v.class_id, v.week_start, false, demoToday());
       writeAudit({ actorUserId: p.userId, action: 'score.no_show', entityType: 'assessment_attempt', entityId: g.doi_tuong_id, entityLabel: hienTai.skill, before: hienTai, after: { noShow: true, week: v.code, hoanTac: true } });
       return { score: sau };
     }

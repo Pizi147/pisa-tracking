@@ -1,7 +1,7 @@
 import { capNhatConOCho } from './conOCho.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, THAM_SO_TOI_DA, db, docGoi, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
-import {
+import { laMtFt,
   ASSESSED_SKILLS, laBaiTest, laTestTay, CHU_KY_NANG, tenMonNgan, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
   gvcnDoiMtCu, khoaCuoiTuan, khungTuanMt0, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
   type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
@@ -52,7 +52,7 @@ export function canMoveSkillSchedule(
  * lại) và đường gián tiếp (chuyển lớp, đổi mốc, áp lịch mặc định) không gọi. Lớp thường (`kind` khác) bỏ qua.
  */
 export function chanCuoiTuan(p: Principal, a: { kind: string; class_id?: number | null; student_id?: number | null }, tuan: readonly (string | null | undefined)[]): void {
-  if (a.kind !== 'mock' && a.kind !== 'mt0' && a.kind !== 's_expert') return;
+  if (!laLuotMt(a.kind) && a.kind !== 's_expert') return;
   /* Mở sửa lịch Test (chủ SP 06/11): công tắc BẬT → QL / Admin / GVCN lớp đó miễn khoá (đã qua kiểm quyền ghi ở nơi gọi). */
   const ctx = { classId: a.class_id, studentId: a.student_id };
   const cau = khoaCuoiTuan({ tuan: tuan.map((w) => w ?? null), homNay: demoToday(), quanTri: boKhoaCuoiTuan(p, ctx) });
@@ -781,7 +781,7 @@ export type ScheduleCheck = { blockers: string[]; warnings: string[]; thuTu?: st
 function labelDot(n: number, kind: string, classId?: number | null): string {
   const rieng = tenBaiLop(classId, kind, n);
   if (rieng) return rieng;
-  if (kind === 'mock') return `MT${n}`;
+  if (laMtFt({ kind })) return `MT${n}`;
   if (kind === 'progress' || kind === 'final' || laBaiTest(kind, n)) return nhanBaiThuong(kind, n);
   return `đợt ${n}`;
 }
@@ -848,7 +848,7 @@ export function checkWeekVsNeighbours(input: {
     /* LUAT-NX-MT (chủ SP 22/10, `10` mục 7.3): giữa hai MT không chặn vượt / trùng tuần — chỉ nhắc ở Kế hoạch Test (`sauMt`); cảnh báo
        "cách đúng một tuần" giữ như cũ. RKC (chủ SP 07/11, PTA quyết định 6): MT0 ↔ MT1 và lớp thường (Giữa / Cuối khoá, Checkpoint) không còn CHẶN —
        câu cũ thành CẢNH BÁO cần xác nhận (`warnings`: mọi nơi gọi đã đòi `force` / "Xác nhận lại"); người xếp được lịch vẫn làm được. */
-    const chan = !(o.kind === 'mock' && input.kind === 'mock'), ten = labelDot(o.attempt_no, o.kind, o.class_id);
+    const chan = !(laMtFt(o) && laMtFt(input)), ten = labelDot(o.attempt_no, o.kind, o.class_id);
 
     if (soSanh(o) < 0) {
       if (input.newWeekStart < o.last_week) {
@@ -898,8 +898,8 @@ export function mtKhacCungTuan(cycleId: number, boLuot: number | null, weekStart
  * lượt MT (Mock + MT0 — chủ SP 15/11 "MT0 là MT"; S Ex không phải lượt MT) chưa huỷ, kỹ năng BẮT BUỘC chưa huỷ (bỏ kỹ năng = required 0; đã thi vẫn bận).
  * N182 mở rộng: chỉ lượt của lộ trình ĐANG CHẠY (lộ trình đã kết thúc không chiếm tuần của lộ trình mới) — một lần tra khoá chính / lượt.
  */
-export const laLuotMt = (kind: string | null | undefined) => kind === 'mock' || kind === 'mt0';
-export const TUAN_BAN_LUOT_SQL = (a: string) => `${a}.kind IN ('mock', 'mt0') AND ${a}.status != 'cancelled'
+export const laLuotMt = (kind: string | null | undefined) => kind === 'mock' || kind === 'mt0' || kind === 'mtp';
+export const TUAN_BAN_LUOT_SQL = (a: string) => `${a}.kind IN ('mock', 'mt0', 'mtp') AND ${a}.status != 'cancelled'
   AND EXISTS (SELECT 1 FROM learning_cycles lc_ban WHERE lc_ban.id = ${a}.cycle_id AND lc_ban.status = 'active')`;
 export const TUAN_BAN_KN_SQL = (ask: string) => `${ask}.required = 1 AND ${ask}.sit_status != 'cancelled'`;
 
@@ -1025,7 +1025,7 @@ export function tinhLaiMtCu(attemptId: number, homNay: string): void {
   const r = conn.prepare(
     `SELECT (SELECT MAX(p.week_end) FROM attempt_skills ask JOIN report_periods p ON p.id = ask.planned_period_id
               WHERE ask.attempt_id = a.id AND ask.required = 1 AND ask.sit_status != 'cancelled') AS kt, a.lich_su AS ls
-       FROM assessment_attempts a WHERE a.id = ? AND a.kind = 'mock'`).get(attemptId) as any;
+       FROM assessment_attempts a WHERE a.id = ? AND a.kind IN ('mock', 'mtp')`).get(attemptId) as any;
   if (!r?.kt) return;
   const ls = laMtCu(r.kt, homNay) ? 1 : 0;
   if (r.ls === ls) return;
@@ -1193,7 +1193,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
      * OV-1b (ca thật 08/10) · N38 L5: đổi tuần bằng tay = lịch mới — mọi dấu "-" của lịch cũ (cả Không dự thi) hết nghĩa, bỏ đi để ô ở tuần mới là
      * ô cần nhập bình thường. Lớp thường: "-" là chính lần dời (gỡ "-" trả về tuần cũ) — giữ.
      */
-    const tuanTin = xepLai && attempt.kind === 'mock' ? tuanDauVang(attemptId, o) : [];   // B5-08
+    const tuanTin = xepLai && laMtFt(attempt) ? tuanDauVang(attemptId, o) : [];   // B5-08
     const xoaDau = xepLai ? demDauVang(attemptId, o) : 0;   // Đợt 28a: đếm bằng câu đọc (cùng khoá ghi) — hỏi `changes` thì câu ghi phải đi một lượt riêng
     if (xoaDau) conn.prepare(
       `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0
@@ -1216,7 +1216,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
     if (!opts.khiTao && !opts.ghiBuDau && !opts.khongBaoMt && oldCode !== period.code) baoDoiLichMt(p, attempt, period.week_start, homNay);   // S5 L43
     ghiNhatKy({
       actorUserId: p.userId, action: 'attempt.skill_week', entityType: 'assessment_attempt',
-      entityId: attemptId, entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${skill}`,
+      entityId: attemptId, entityLabel: `${laMtFt(attempt) ? `MT${attempt.attempt_no}` : attempt.kind} · ${skill}`,
       before: { week: oldCode, ...(coXepLai ? { sitStatus: row.sit_status, moveCount: row.absence_move_count } : {}) },
       after: { week: period.code, ...(coXepLai ? { xepLai: true } : {}) },
     });
@@ -1242,7 +1242,7 @@ export const docChoDatTuan = (p: Principal, a: { id: number; class_id: number | 
   ds: readonly { skill: string; periodId: number; tuan: string }[], today: string): (() => unknown)[] => [
   () => scoringModeOf(a), () => choSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }), () => docMtTuanXong(a.cycle_id, a.id),
   () => recomputeCompletionWeek(a.id, null), () => tinhLaiMtCu(a.id, today), () => baoDoiLichMt(p, a, ds[0]?.tuan ?? today, today),
-  ...(a.kind === 'mock' || a.kind === 'mt0' ? [] : [() => baoGvcnDoiLichThuong(p, a, ds[0]?.tuan ?? today, today)]),
+  ...(laLuotMt(a.kind) ? [] : [() => baoGvcnDoiLichThuong(p, a, ds[0]?.tuan ?? today, today)]),
   ...ds.flatMap(({ skill, periodId, tuan }) => {
     const o = entrySkillsOf(skill as AssessedSkill);
     return [() => loadOne(a.id, skill), () => db().prepare('SELECT * FROM report_periods WHERE id = ?').get(periodId), () => checkSkillWeekMove({ attemptId: a.id, skill, newWeekStart: tuan }),
@@ -1293,7 +1293,7 @@ export function doiVeTuanNayNeuChua(p: Principal, a: { id: number; class_id: num
     if (!tuanThi) tinhLaiMtCu(a.id, today);   // "Thi tuần" cách ≥ 2 tuần không biến lượt đang chấm thành MT cũ (mất hạn chấm + nợ của phần còn thiếu)
     ghiNhatKy({
       actorUserId: p.userId, action: 'attempt.skill_week', entityType: 'assessment_attempt', entityId: a.id,
-      entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${r.skill}`,
+      entityLabel: `${laMtFt(attempt) ? `MT${attempt.attempt_no}` : attempt.kind} · ${r.skill}`,
       before: { week: r.period_code }, after: { week: weekInfo(nay).code, tuDoi: 'diem', ...(canhBao ? { canhBao } : {}) },
     });
     return { tuan: tuanLich(nay, today) };   // rà chặn cứng ⑤: nơi lưu trả về để web báo tại ô "dời về W1 DEC"

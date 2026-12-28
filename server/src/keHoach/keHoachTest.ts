@@ -19,7 +19,7 @@ import { demoToday } from '../demoConfig.ts';
 import { entrySkillsOf, expectationFor, oNhapHoc } from '../fasttrack/scoring.ts';
 import { createAttempt, docChoSoSauLich, docChoTaoLuot, loadAttempt, loadBundle, oXongCua, refreshOutcome, resultOf, saveScore, scoresOf, setSkillSkip } from '../fasttrack/attempts.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
-import { currentCycle, nextAttemptNo } from '../fasttrack/cycles.ts';
+import { currentCycle, nextAttemptNo, soMtThemCua } from '../fasttrack/cycles.ts';
 import {
   TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, docChoDatTuan, kiemTuanMt0Cho, baoDoiLichMt, cauThuTuMt, docMtTuanXong, HOI_THU_TU_MT, baoDoiLichMtLop, baoGvcnDoiLichThuongLop, chanCuoiTuan, recomputeCompletionWeek, checkWeekVsNeighbours, kiemVuot, laLuotMt, loadSkillRows, scoringModeOf, setSitStatus, setSkillWeek, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from '../fasttrack/skillSchedule.ts';
@@ -173,7 +173,7 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
         `SELECT e.class_id AS lop, a.class_id AS a_lop, a.kind, a.student_id, a.attempt_no, a.status, a.planned_period_id,
                 CASE WHEN ${LUOT_CON_KE_HOACH_SQL('a')} THEN 1 ELSE 0 END AS con_ke_hoach,
                 EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL)) AS co_diem,
-                CASE WHEN a.kind = 'mock' THEN EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND ${VANG_TUAN_SQL('sc')}) ELSE 0 END AS vang_tuan,
+                CASE WHEN a.kind IN ('mock', 'mtp') THEN EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND ${VANG_TUAN_SQL('sc')}) ELSE 0 END AS vang_tuan,
                 /* K5-12: lượt đang làm bài = kế hoạch có tuần, tuần này nằm trong khoảng tuần các kỹ năng bắt buộc (lượt MT cũ chưa chấm không "đang làm"). */
                 CASE WHEN a.status = 'planned' AND a.planned_period_id IS NOT NULL AND a.class_id = e.class_id THEN (
                   SELECT MIN(rp.week_start) <= ? AND MAX(rp.week_start) >= ? FROM attempt_skills k JOIN report_periods rp ON rp.id = k.planned_period_id
@@ -181,11 +181,12 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
            FROM assessment_attempts a
            JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.status = 'active'
            JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active'
-          WHERE e.class_id IN (${phOf(ftClassIds.length)}) AND (a.kind = 'mock' OR a.class_id = e.class_id)`,
+          WHERE e.class_id IN (${phOf(ftClassIds.length)}) AND (a.kind IN ('mock', 'mtp') OR a.class_id = e.class_id)`,
       )
       .all(tuanNay, tuanNay, tuanNay, ...ftClassIds) as any[]) {
       if (!dangHoc.get(r.lop)?.has(r.student_id) || !r.con_ke_hoach) continue;
       if (r.vang_tuan) (vangTuan.get(r.lop) ?? vangTuan.set(r.lop, new Set()).get(r.lop)!).add(r.student_id);
+      if (r.kind === 'mtp') continue;   // Đợt 44: MT thêm chỉ vào số vắng, không vào số cột và "MTn đang làm bài"
       if (r.a_lop === r.lop && r.status !== 'cancelled') {
         if (!luotCuaLop.has(r.lop)) luotCuaLop.set(r.lop, []);
         luotCuaLop.get(r.lop)!.push({ hv: r.student_id, no: r.attempt_no, dangTuan: !!r.dang_tuan });
@@ -1084,6 +1085,7 @@ function lopDangHocCua(studentId: number): number | null {
 export function xepMoi(p: Principal, i: {
   studentId: number; attemptNo?: number; tuan: Partial<Record<KyNangKH, number>>; bo?: KyNangKH[];
   lyDoBo?: string | null; force?: boolean;
+  /** Đợt 44: xếp MT thêm (MT4.1), số do máy chọn. */ them?: boolean;
 }) {
   const conn = db();
   docTruocGhi([() => choSuaLichTest(p, { classId: lopDangHocCua(i.studentId), studentId: i.studentId }), () => { const c = currentCycle(i.studentId); if (c) nextAttemptNo(c.id); },
@@ -1095,7 +1097,7 @@ export function xepMoi(p: Principal, i: {
   /* CÙNG CÁCH CHỌN LỘ TRÌNH VỚI `createAttempt` (ưu tiên `active`, không có thì lộ trình gần nhất). */
   const cycle = currentCycle(i.studentId);
   if (!cycle) throw badRequest('Học viên chưa có lộ trình đang chạy.');
-  const attemptNo = i.attemptNo ?? nextAttemptNo(cycle.id);   // T36: cùng luật đánh số với `createAttempt` (chốt ở đó)
+  const them = i.them === true, attemptNo = them ? soMtThemCua(cycle) : i.attemptNo ?? nextAttemptNo(cycle.id);   // T36: cùng luật đánh số với `createAttempt` (chốt ở đó)
   const dungTuan = KY_NANG_KE_HOACH.filter((k) => tuan[k] !== null);
   if (!dungTuan.length) throw badRequest('Cần ít nhất một kỹ năng trong đợt.');
   const periods = docTuan(dungTuan.map((k) => tuan[k]!));
@@ -1103,16 +1105,17 @@ export function xepMoi(p: Principal, i: {
    * đủ tuần, theo tuần MUỘN NHẤT (`tinhLaiMtCu`). `require_` PLAN_WEEK ở trên nên `kiemTuanXep` không bao giờ chặn ở đây. */
 
   const homNay = demoToday(), thuHai = dungTuan.map((k) => String(periods.get(tuan[k]!).week_start));
-  docKhiMo([() => kiemTuanMoi(cycle.id, attemptNo, thuHai, attemptNo === 0 ? 'mt0' : 'mock'),
+  const loai = attemptNo === 0 ? 'mt0' : them ? 'mtp' : 'mock';
+  docKhiMo([() => kiemTuanMoi(cycle.id, attemptNo, thuHai, loai),
     ...docChoTaoLuot(p, { studentId: i.studentId, cycleId: cycle.id, attemptNo, periodId: tuan[dungTuan[thuHai.indexOf([...thuHai].sort()[0])]]! })]);
   return tx(() => {
     const mt0 = attemptNo === 0;   // N340: MT0 xếp tay có luật tuần riêng, kiểm sau khi đặt đủ tuần (`kiemTuanMt0Cho`)
-    const kiem = kiemTuanMoi(cycle.id, attemptNo, dungTuan.map((k) => periods.get(tuan[k]!).week_start), mt0 ? 'mt0' : 'mock');   // LUAT-NX-MT: MT ↔ MT không chặn thứ tự
+    const kiem = kiemTuanMoi(cycle.id, attemptNo, dungTuan.map((k) => periods.get(tuan[k]!).week_start), loai);   // LUAT-NX-MT: MT ↔ MT không chặn thứ tự
     if (kiem.blockers.length) throw badRequest(kiem.blockers.join(' '));   // N130: gồm cả MT0
     if (!mt0 && kiem.warnings.length && !i.force) throw badRequest(`${kiem.warnings.join(' ')} ${CAU_XAC_NHAN}`);
 
     const som = dungTuan.map((k) => periods.get(tuan[k]!)).sort((x, y) => x.week_start.localeCompare(y.week_start))[0];
-    const created = createAttempt(p, { studentId: i.studentId, cycleId: cycle.id, attemptNo, periodId: som.id }) as any;
+    const created = createAttempt(p, { studentId: i.studentId, cycleId: cycle.id, attemptNo, periodId: som.id, them }) as any;
     conn.prepare(`UPDATE assessment_attempts SET plan_source = 'manual' WHERE id = ?`).run(created.id);
     for (const k of dungTuan) {
       if (tuan[k] !== som.id) setSkillWeek(p, created.id, k, tuan[k]!, { force: true, khiTao: true });

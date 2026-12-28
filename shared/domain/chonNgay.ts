@@ -74,6 +74,6 @@ export function dsThang(homNay: string, soThang: number): LuaChon[] {
  */
 export function nhanDotNgan(kind: string | null | undefined, attemptNo: number | null | undefined): string | null {
   if (kind === 'checkpoint') return nhanBai(khoaBai(kind, attemptNo));   // OV-6b2: "Checkpoint 2"
-  if (kind && kind !== 'mock') return ATTEMPT_KIND_SHORT[kind as AttemptKind] ?? t('Bài kiểm tra');
+  if (kind && kind !== 'mock' && kind !== 'mtp') return ATTEMPT_KIND_SHORT[kind as AttemptKind] ?? t('Bài kiểm tra');
   return attemptNo ? `MT${attemptNo}` : null;
 }

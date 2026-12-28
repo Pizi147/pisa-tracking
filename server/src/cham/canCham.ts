@@ -368,7 +368,7 @@ function demPhaiThi(p: Principal, f: LocNo & { chiEm?: ReadonlySet<number> | nul
   type D = { key: string; tuan: string; ql: string | null; n: number };
   for (const r of db().prepare(`SELECT a.class_id || ':' || a.kind || ':' || COALESCE(a.attempt_no, 0) || ':' || rp.id AS key, rp.week_start AS tuan,
         CASE WHEN EXISTS (SELECT 1 FROM journey_events q WHERE q.student_id = s.id AND q.event_type = 'resume') THEN ${QUAY_LAI_SQL('s.id')} END AS ql,
-        SUM(CASE WHEN k.skill = 'writing' AND COALESCE(k.bo_task, '') = '' AND a.kind IN ('mock', 'mt0') THEN 2 ELSE 1 END) AS n
+        SUM(CASE WHEN k.skill = 'writing' AND COALESCE(k.bo_task, '') = '' AND a.kind IN ('mock', 'mt0', 'mtp') THEN 2 ELSE 1 END) AS n
       FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 AND k.sit_status IN ('scheduled', 'sat')
         JOIN report_periods rp ON rp.id = COALESCE(k.planned_period_id, a.planned_period_id) AND rp.week_start < ?
         JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}

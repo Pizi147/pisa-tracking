@@ -954,7 +954,7 @@ api.post('/ke-hoach-test/xep-moi', requireAuth, wrap((req) => {
   }
   return hoanTacLichSvc.emCoHoanTac(p, req.body?.hoanTac, { studentId }, () => keHoachSvc.luuLichKemGhiChu(p, ghi, () => keHoachSvc.xepMoi(p, {
     studentId, attemptNo: toInt(req.body?.attemptNo) ?? undefined, tuan, bo: Array.isArray(req.body?.bo) ? req.body.bo : [],
-    lyDoBo: req.body?.lyDoBo ?? null, force: !!req.body?.force,
+    lyDoBo: req.body?.lyDoBo ?? null, force: !!req.body?.force, them: req.body?.them === true,
   })));
 }));
 

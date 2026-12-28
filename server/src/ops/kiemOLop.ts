@@ -12,7 +12,7 @@
  */
 import { DB_PATH, closeDb, db, theoLo } from '../db.ts';
 import { moTaDichDb } from '../moiTruong.ts';
-import { nhanDot, type AssessedSkill } from '../../../shared/domain/index.ts';
+import { laMtFt, nhanDot, type AssessedSkill } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { entrySkillsOf } from '../fasttrack/scoring.ts';
 
@@ -62,7 +62,7 @@ export function kiemOLop(conn: any, maLop: string): DongO[] {
     }
   });
 
-  const thuTu = (a: any) => (a.kind === 'mock' ? 10 + (a.attempt_no ?? 0) : a.kind === 'progress' ? 1 : a.kind === 'final' ? 2 : 3);
+  const thuTu = (a: any) => (laMtFt(a) ? 10 + (a.attempt_no ?? 0) : a.kind === 'progress' ? 1 : a.kind === 'final' ? 2 : 3);
   luot.sort((x, y) => String(emCua.get(x.student_id).full_name).localeCompare(emCua.get(y.student_id).full_name, 'vi')
     || x.student_id - y.student_id || thuTu(x) - thuTu(y) || x.id - y.id);
 
@@ -70,7 +70,7 @@ export function kiemOLop(conn: any, maLop: string): DongO[] {
   for (const a of luot) {
     const s = emCua.get(a.student_id);
     /* MT và MT0 chấm band (ô W1, W2); Progress / Final lớp thường một ô theo môn của chương trình. */
-    const band = a.kind === 'mock' || a.kind === 'mt0';
+    const band = laMtFt(a) || a.kind === 'mt0';
     const chung = {
       hocVien: s.full_name as string, ma: s.student_code as string,
       luot: `${nhanDot(a.kind, a.attempt_no)}${a.lop && a.lop !== lop.code ? ` (${a.lop})` : ''}`,

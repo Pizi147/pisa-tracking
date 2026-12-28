@@ -93,5 +93,69 @@ export async function runPrDot44Tests(t: any) {
       const a = { kind: 'mtp', attempt_no: 2.1, target_at_attempt: 6.5, route_at_attempt: 'LT1', route: 'LT1', created_at: NOW };
       bang([at.kyVongCuaLuot(a), at.kyVongCuaLuot({ ...a, kind: 'mock', attempt_no: 2 }) === null], [null, false], 'kỳ vọng');
     });
+  // ---------------------------------------------------------------- Việc 3
+    const KN = ['listening', 'reading', 'writing', 'speaking'], tuanDu = (w: string) => { const id = ensurePeriod(w).id; return Object.fromEntries(KN.map((k) => [k, id])); };
+    const luotCua = (cy: number) => all(`SELECT a.id, a.attempt_no AS so, a.kind, a.status, p.week_start AS tuan FROM assessment_attempts a LEFT JOIN report_periods p ON p.id = a.planned_period_id WHERE a.cycle_id = ? ORDER BY a.attempt_no`, cy);
+    const MAX_TRUOC = get('SELECT MAX(id) AS m FROM assessment_attempts').m as number;
+    const xep = (u: number, sid: number, w: string, o: object = {}) => goi(u, 'POST', '/ke-hoach-test/xep-moi', { studentId: sid, tuan: tuanDu(w), force: true, ...o });
+    const h = HV[0]!, nen = Number(h.n);
+    /* MT kế đã xếp bốn tuần nữa (HV có sẵn thì dùng luôn tuần của lượt đó). */
+    let ke = luotCua(h.cy).find((x) => x.kind === 'mock' && x.so === nen + 1);
+    if (!ke) { const r = await xep(QL, h.sid, addDays(T2, 28)); assert(r.status === 200, `xếp MT kế: ${r.status} ${JSON.stringify(r.json)}`); ke = luotCua(h.cy).find((x) => x.so === nen + 1)!; }
+    const ban = new Set(luotCua(h.cy).map((x) => x.tuan)), ranh: string[] = [];
+    for (let i = 0; ranh.length < 4; i += 1) { const w = addDays(T2, 7 * i); if (!ban.has(w)) ranh.push(w); }
+    await checkAsync('44-3a · xếp MT thêm: n.1, n.2, MT kế giữ số và tuần; trùng tuần, lớp thường 400; GV bộ môn 403; bỏ rồi xếp lại dùng lại số; Hoàn tác', async () => {
+      const r1 = await xep(QL, h.sid, ranh[0]!, { them: true, hoanTac: true });
+      bang([r1.status, r1.json?.kind, r1.json?.attempt_no], [200, 'mtp', Number(`${nen}.1`)], `lần 1 ${r1.json?.error ?? ''}`);
+      const r2 = await xep(QL, h.sid, ranh[1]!, { them: true, hoanTac: true });
+      bang([r2.status, r2.json?.attempt_no], [200, Number(`${nen}.2`)], 'lần 2');
+      bang(luotCua(h.cy).find((x) => x.so === nen + 1), ke, 'MT kế');
+      bang(all('SELECT skill, required FROM attempt_skills WHERE attempt_id = ? ORDER BY skill', r1.json.id).length, 4, 'bốn kỹ năng');
+      for (const [ten, w] of [['MT kế', ke!.tuan], ['MT thêm khác', ranh[0]!]]) { const r = await xep(QL, h.sid, w, { them: true }); assert(r.status === 400 && /đã có MT/.test(JSON.stringify(r.json)), `trùng tuần ${ten}: ${r.status} ${JSON.stringify(r.json)}`); }
+      const doi = await goi(QL, 'POST', `/attempts/${r2.json.id}/skills/reading/week`, { periodId: ensurePeriod(ranh[0]!).id });
+      assert(doi.status >= 400, `dời vào tuần đã có MT thêm khác: ${doi.status}`);
+      const lt = get(`SELECT e.student_id AS s FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN learning_cycles cy ON cy.student_id = e.student_id AND cy.status = 'active' AND cy.route IS NULL
+        WHERE c.code = 'MB FOU 12' AND e.status = 'active' LIMIT 1`).s as number;
+      const rt = await xep(QL, lt, ranh[2]!, { them: true });
+      assert(rt.status === 400 && /Chỉ Fast Track có MT thêm/.test(JSON.stringify(rt.json)), `lớp thường: ${rt.status} ${JSON.stringify(rt.json)}`);
+      const gv = await xep(P.subjectTeacher.userId, h.sid, ranh[2]!, { them: true });
+      bang(gv.status, 403, 'GV bộ môn');
+      const kep = await xep(QL, h.sid, ranh[2]!, { attemptNo: Number(`${nen}.3`) });
+      assert(kep.status === 400, `số lẻ không qua "them": ${kep.status} ${JSON.stringify(kep.json)}`);
+      const ht = await goi(QL, 'POST', '/ke-hoach-test/hoan-tac', { dao: r2.json.dao });
+      bang([ht.status, luotCua(h.cy).some((x) => x.id === r2.json.id)], [200, false], `Hoàn tác ${JSON.stringify(ht.json)}`);
+      /* Bỏ (đường xoá MT đang có) rồi xếp lại: dùng lại số, đủ bốn kỹ năng; Hoàn tác lần xếp lại trả về đúng "đã bỏ". */
+      const bo = await goi(QL, 'POST', `/attempts/${r1.json.id}/xoa`, {});
+      bang(bo.status, 200, `bỏ ${JSON.stringify(bo.json)}`);
+      const lai = await xep(QL, h.sid, ranh[1]!, { them: true, hoanTac: true });
+      bang([lai.status, lai.json?.id, lai.json?.attempt_no], [200, r1.json.id, Number(`${nen}.1`)], `xếp lại ${JSON.stringify(lai.json)}`);
+      bang(all('SELECT DISTINCT required FROM attempt_skills WHERE attempt_id = ?', r1.json.id).map((x) => x.required), [1], 'kỹ năng sau khi xếp lại');
+      const ht2 = await goi(QL, 'POST', '/ke-hoach-test/hoan-tac', { dao: lai.json.dao });
+      bang([ht2.status, all('SELECT DISTINCT required FROM attempt_skills WHERE attempt_id = ?', r1.json.id).map((x) => x.required)], [200, [0]], `Hoàn tác xếp lại ${JSON.stringify(ht2.json)}`);
+      const dua = await goi(QL, 'POST', `/attempts/${r1.json.id}/dua-lai-ca-luot`, {});
+      bang([dua.status, luotCua(h.cy).find((x) => x.id === r1.json.id)?.tuan], [200, ranh[0]], `Hoàn tác bỏ ${JSON.stringify(dua.json)}`);
+    });
+    await checkAsync('44-3b · chấm đủ điểm 2.0: lượt xong, không Case, PA, chuông; GV Speaking chi nhánh khác chấm S được, GV đọc thì không; MT kế vẫn là số nguyên', async () => {
+      const w = [0, 1].map((i) => addDays(T2, -7 * i)).find((x) => !ban.has(x));
+      assert(w, 'cần HV trống tuần này hoặc tuần trước');
+      const { json: m } = await xep(QL, h.sid, w, { them: true });
+      bang([m?.kind, m?.status], ['mtp', 'planned'], `xếp tuần ${w} ${JSON.stringify(m)}`);
+      const dem = () => ['sos_cases', 'case_interventions', 'sos_coordination_actions', 'notifications', 'tasks'].map((b) => get(`SELECT COUNT(*) AS n FROM ${b}`).n);
+      const accounts: any = await import('../platform/accounts.ts');
+      const gv = (ma: string, cn: string, kn: string) => accounts.createAccount(P.admin, { email: `d44.${ma}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d44', fullName: `Thử Đợt 44 ${ma}`, roles: [{ role: 'teacher', branches: [cn] }], skills: [kn] }).userId as number;
+      const gvS = gv('s', 'CP', 'speaking'), gvR = gv('r', 'MB', 'reading');
+      xoaNho(); xoaBoNhoDoc();
+      const d0 = dem(), tc = { criteria: [2, 2, 2, 2] };
+      const sai = await goi(gvR, 'PUT', `/attempts/${m.id}/scores/speaking`, tc);
+      const dung = await goi(gvS, 'PUT', `/attempts/${m.id}/scores/speaking`, tc);
+      bang([sai.status, dung.status], [403, 200], `S: ${JSON.stringify([sai.json, dung.json?.error])}`);
+      for (const [k, b] of [['listening', { band: 2 }], ['reading', { band: 2 }], ['writing1', tc], ['writing2', tc]] as const) { const r = await goi(QL, 'PUT', `/attempts/${m.id}/scores/${k}`, b); bang(r.status, 200, `${k} ${JSON.stringify(r.json?.error ?? '')}`); }
+      bang(get('SELECT status FROM assessment_attempts WHERE id = ?', m.id).status, 'done', 'trạng thái lượt');
+      bang(dem(), d0, 'Case, PA, Phối hợp, chuông, việc');
+      if (luotCua(h.cy).some((x) => x.so === nen + 1 && x.id > MAX_TRUOC)) conn.prepare(`UPDATE assessment_attempts SET status = 'cancelled' WHERE id = ?`).run(ke!.id);
+      xoaNho(); xoaBoNhoDoc();
+      const { nextAttemptNo }: any = await import('../fasttrack/cycles.ts');
+      const n = nextAttemptNo(h.cy); assert(Number.isInteger(n) && n > nen, `MT kế: ${n}`);
+    });
   } finally { may.close(); }
 }
