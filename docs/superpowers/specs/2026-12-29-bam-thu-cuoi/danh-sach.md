@@ -1,6 +1,6 @@
 # Lượt bấm thử cuối theo vai (N399, N537) · bản 29/12
 
-Thay `2026-12-24-bam-thu-cuoi/danh-sach.md`. Bấm khi mọi đợt trong hàng đã vào main (còn chờ: 43a-2, 43c, 44, 60a, 60b).
+Thay `2026-12-24-bam-thu-cuoi/danh-sach.md`. Bấm khi mọi đợt trong hàng đã vào main (còn chờ: 44).
 
 **Cách chạy:** bản chép dữ liệu thật trên máy chủ SP, không lên cloud, không ghi DB thật (K22) · agent `nguoi-dung-bam-thu`, mỗi mảng một agent, mỗi lúc một agent, hai khi RAM trống từ 2 GB · 1440 tối (thêm 1280 ở bảng nhiều cột), không cần 375 · tối đa 30 phút một mảng · lỗi gom một PR sửa cuối.
 
@@ -210,14 +210,14 @@ Thay `2026-12-24-bam-thu-cuoi/danh-sach.md`. Bấm khi mọi đợt trong hàng 
 | GV, GVCN, tiếng Anh | Gửi đề xuất Target trùng / trùng mục, hai người lưu một HV, Không xử lý, Thu hồi, HT quá giờ; Danh sách lọc, Lịch thi, KQ thi | Câu báo tiếng Anh, chữ còn; "Student list", "3/7 students"; "GVCN" ở hồ sơ GV (60b) | 53a, 37b, 33a, 58 |
 | Mọi vai | Ô giờ (gõ đè, xoá trống, 14:00 → 23:59, HT); chuông nhiều tin góc màn; chip CV ở 1440 và 1280 | Đúng, không chồng | hạn BPXL, bố cục B |
 
-## Chừa chỗ: thêm khi gộp
+## Đợt vào main sau cùng: bấm thêm
 | Đợt | Vào mảng | Ghi |
 |---|---|---|
-| 43a-2 (Hồ sơ HV: sự kiện lộ trình, Hành trình, phiếu chuyển lớp, bảng điểm HV mới) | 12, 7 | thêm khi gộp |
-| 43c (khung việc vừa giao ở chuyển lớp, đổi GV, cuối khoá, duyệt; Chọn TVV trong dòng, #3663) | 7, 9, 10 | thêm khi gộp |
-| 44 (MT 4.1) | 2, 4, 5 | thêm khi gộp |
-| 60a (lỗi máy chủ: HV hai lớp, Tuyến, TVV, Theo dõi, thẻ Kết thúc PA) | 3, 6, 10, 4 | thêm khi gộp |
-| 60b (chữ lý do bỏ bước SOS, ✓ ở CV, cột Bàn giao, lưới Tiến độ, tiếng Anh) | 1, 5, 7, 12 | thêm khi gộp |
+| 43a-2 (Hồ sơ HV: sự kiện lộ trình, Hành trình, phiếu chuyển lớp, bảng điểm HV mới) | 12, 7 | agent của mảng đó bấm thêm mục "Để bấm thử cuối" ở `2026-12-26-sau-v75/ban-giao-43a-2.md` |
+| 43c (khung việc vừa giao ở chuyển lớp, đổi GV, cuối khoá, duyệt; Chọn TVV trong dòng, #3663) | 7, 9, 10 | agent của mảng đó bấm thêm mục "Để bấm thử cuối" ở `2026-12-26-sau-v75/ban-giao-43c.md` |
+| 44 (MT 4.1) | 2, 4, 5 | agent của mảng đó bấm thêm mục "Để bấm thử cuối" ở `2026-12-26-sau-v75/ban-giao-44.md` |
+| 60a (lỗi máy chủ: HV hai lớp, Tuyến, TVV, Theo dõi, thẻ Kết thúc PA) | 3, 6, 10, 4 | agent của mảng đó bấm thêm mục "Để bấm thử cuối" ở `2026-12-29-dot-60/ban-giao-60a.md` |
+| 60b (chữ lý do bỏ bước SOS, ✓ ở CV, cột Bàn giao, lưới Tiến độ, tiếng Anh) | 1, 5, 7, 12 | agent của mảng đó bấm thêm mục "Để bấm thử cuối" ở `2026-12-29-dot-60/ban-giao-60b.md` |
 
 ## Tổng hợp
 | Mảng | Vai chính | Tình huống | Chuẩn bị trên bản chép |
