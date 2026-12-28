@@ -10,6 +10,7 @@ import { chinhKyNangCho } from '../cases/chonKyNang.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import { can, classScopeSql, laAdminCua, nhomXuLy, quyenHoanTac, quyenTamXuLy, quyenTrangThai, require_, scopeFor, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
 import { addJourney, ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
+import { HOAN_TAC_PHUT } from '../platform/ghiDao.ts';
 import { CASE_THAT, NOT_UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
 import { datLaiHanCase, dienMocSauNghi } from '../cases/sosAuto.ts';
@@ -1303,6 +1304,7 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
   if (!sets.length) return s;
   params.push(studentId);
   tx(() => {
+  let hoanTvv = false;
     kiemEmail();
     const doiTvv = patch.consultantUserId !== undefined && (patch.consultantUserId ?? null) !== (s.consultant_user_id ?? null);
     if (doiTvv) chotTruocDoiNguoi({ studentIds: [studentId] });   // XM-2 N142: việc TVV đã xong giữ người lúc xong
@@ -1313,7 +1315,9 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
       theoTvvHienTai(studentId);
       /* Đợt 23 (N397, bật lại tin tắt ở N209): đổi TVV → tin để biết cho TVV MỚI, trừ khi chính họ bấm. TVV cũ không nhận. */
       const u = patch.consultantUserId;
-      if (u && u !== p.userId) notify({ nhom: 'biet', userId: u, kind: 'doi_tvv', title: `HV mới về bạn · ${patch.fullName ?? s.full_name}`,
+      hoanTvv = laHoanTvv(p.userId, studentId, s.consultant_user_id ?? null, u ?? null);
+      if (hoanTvv) conn.prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`doi-tvv:${studentId}:${s.consultant_user_id}:`, `doi-tvv:${studentId}:${s.consultant_user_id};`);
+      else if (u && u !== p.userId) notify({ nhom: 'biet', userId: u, kind: 'doi_tvv', title: `HV mới về bạn · ${patch.fullName ?? s.full_name}`,
         entityType: 'student', entityId: studentId, hv: [studentId], dedupKey: `doi-tvv:${studentId}:${u}:${nowIso()}` });
     }
   });
@@ -1322,7 +1326,17 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
   const doi = Object.keys(sau).filter((k) => k !== 'normalized_name' && sau[k] !== s[k]);
   if (doi.length) {
     writeAudit({ actorUserId: p.userId, action: 'student.update', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
-      before: Object.fromEntries(doi.map((k) => [k, s[k]])), after: Object.fromEntries(doi.map((k) => [k, sau[k]])) });
+      before: Object.fromEntries(doi.map((k) => [k, s[k]])), after: { ...Object.fromEntries(doi.map((k) => [k, sau[k]])), ...(hoanTvv ? { _hoan: true } : {}) } });
   }
   return sau;
+}
+/**
+ * Đợt 61: Hoàn tác đổi TVV (web gửi lại TVV cũ) → tin "HV mới về bạn" chưa đọc của người gán nhầm gỡ, TVV cũ không nhận thêm tin (như Hoàn tác đổi người xếp lịch, `ganXepLich`).
+ * Nhận ra bằng: lần đổi TVV gần nhất do chính người này làm, trong `HOAN_TAC_PHUT`, từ đúng TVV đó. Lần đó đã là Hoàn tác (`_hoan`) thì đây là gán lại thật.
+ */
+function laHoanTvv(boi: number, studentId: number, dang: number | null, ve: number | null): boolean {
+  return !!db().prepare(`SELECT 1 FROM (SELECT actor_user_id AS u, before_json AS b, after_json AS a, created_at AS luc FROM audit_logs WHERE entity_type = 'student' AND action = 'student.update' AND entity_id = ?1
+      AND json_type(after_json, '$.consultant_user_id') IS NOT NULL ORDER BY id DESC LIMIT 1)
+    WHERE u = ?2 AND luc >= ?3 AND json_extract(b, '$.consultant_user_id') IS ?4 AND json_extract(a, '$.consultant_user_id') IS ?5 AND json_extract(a, '$._hoan') IS NULL`)
+    .get(studentId, boi, new Date(Date.now() - HOAN_TAC_PHUT * 60_000).toISOString(), ve, dang);
 }
