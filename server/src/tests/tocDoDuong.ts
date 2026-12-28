@@ -655,8 +655,8 @@ export const DUONG_DO: MucDo[] = [
 export const TRAN: Record<string, number> = {
   'QL /cham/qua-30-ngay?rows=1': 6, 'QT /cham/qua-30-ngay?rows=1': 6, 'GVCN /cham/qua-30-ngay?rows=1': 6, 'GVBM /cham/qua-30-ngay?rows=1': 6,   // Đợt 41a: đo 5 · 6 · 5 · 5; phiếu chốt tối đa 6, không theo số dòng
   'QL /cham/thieu-diem': 21, 'QT /cham/thieu-diem': 22, 'GVCN /cham/thieu-diem': 21, 'QL /cham/thieu-diem?classId={lopFT}': 21, 'GVCN /cham/thieu-diem?classId={lopFT}': 21,   // Đợt 40a-1: đo 11 (Quản trị 12) → max(đo + 10, ⌈đo × 1,3⌉)
-  /* 41c "Đã xong" ở cột Công việc của lớp (chỉ khi tắt "Chưa làm"): đo QL 31 · GVCN 33 · GVBM 29 · CX 32. */
-  'QL /classes/{lopFT}/viec-da-xong': 41, 'GVCN /classes/{lopFT}/viec-da-xong': 43, 'GVBM /classes/{lopFT}/viec-da-xong': 39, 'CX /classes/{lopFT}/viec-da-xong': 42,
+  /* 41c "Đã xong" ở cột Công việc của lớp (chỉ khi tắt "Chưa làm"). Đợt 48 lượt 2 (chỉ đọc HV của lớp): đo QL 29 · GVCN 31 · GVBM 27 · CX 30. */
+  'QL /classes/{lopFT}/viec-da-xong': 39, 'GVCN /classes/{lopFT}/viec-da-xong': 41, 'GVBM /classes/{lopFT}/viec-da-xong': 37, 'CX /classes/{lopFT}/viec-da-xong': 40,
   'QL /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 15, 'QT /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 15,   // Đợt 3 · Việc 8: đo 5 (QL, QT)
   'QL /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 21, 'QT /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 21,   // N154 PR2: đo 11 · 11 (hộp Đổi người — nạp vai từng ứng viên) → max(đo + 10, ⌈đo × 1,3⌉)
   /* LOC-TVV (28/11): TVV mặc định lọc em của mình (+1 câu em của TVV: 19, bỏ lọc 18) · quá hạn TVV 8 → 9 · CX + ô chọn TVV 22 → 24 · Head chọn TVV 21 ·
@@ -1564,7 +1564,7 @@ export const TRAN: Record<string, number> = {
  */
 export const TRAN_DONG: Record<string, number> = {
   'QL /cham/thieu-diem': 830, 'QT /cham/thieu-diem': 1245, 'GVCN /cham/thieu-diem': 606, 'QL /cham/thieu-diem?classId={lopFT}': 309, 'GVCN /cham/thieu-diem?classId={lopFT}': 309,   // Đợt 40a-1: đo 638 · 957 · 466 · 237 · 237 → ⌈đo × 1,3⌉
-  'QL /classes/{lopFT}/viec-da-xong': 981, 'GVCN /classes/{lopFT}/viec-da-xong': 1020, 'GVBM /classes/{lopFT}/viec-da-xong': 285, 'CX /classes/{lopFT}/viec-da-xong': 1031,   // 41c: đo 754 · 784 · 219 · 793
+  'QL /classes/{lopFT}/viec-da-xong': 839, 'GVCN /classes/{lopFT}/viec-da-xong': 878, 'GVBM /classes/{lopFT}/viec-da-xong': 246, 'CX /classes/{lopFT}/viec-da-xong': 856,   // Đợt 48 lượt 2: đo 645 · 675 · 189 · 658 (41c: 754 · 784 · 219 · 793)
   'QL /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12, 'QT /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12,   // Đợt 3 · Việc 8: đo 2 (QL, QT)
   'QL /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30, 'QT /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30,   // N154 PR2: đo 15 · 15 dòng
   'QL /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 2188,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 1683

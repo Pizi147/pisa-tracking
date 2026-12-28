@@ -234,7 +234,7 @@ export function DsLichSu({ dong, tra, tenHv, canManage, nut, dangMo, onMoVp, onM
   const veXoa = (x: DaXoa) => (
     <li key={`r${x.thungRacId}`} className="vp4-ls" {...cot}>
       <span className="vp4-ngay">{ngayNgan(x.ngay)}</span>
-      <span className="line-through">{dichDu(x.nhom)}{x.mon ? ` ${x.mon}` : ''}</span><span />
+      <span className="line-through">{dichDu(x.nhom)}{x.mon ? ` ${x.mon}` : ''}{x.viPham && x.viPham !== x.nhom ? <> · {x.viPham}</> : null}</span><span />
       <span className="vp4-cach">{t('Đã xoá {ngay}', { ngay: ngayNgan(ngayTheoGioVN(x.xoaLuc) ?? x.xoaLuc.slice(0, 10)) })}{phu(x.xoaBoi)}</span>
       <span className="vp4-nut">{nutXoa?.(x)}</span>
     </li>

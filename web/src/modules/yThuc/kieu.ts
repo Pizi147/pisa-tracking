@@ -164,7 +164,7 @@ export type YThucHocVien = {
   chuoiTuyen?: TomTuyen[];
   canManage: boolean; canRecord: boolean; canSuaKhai: boolean; coTheKhai: boolean;
   /** N406 ②: vi phạm đã xoá mà người xem khôi phục được (30 ngày). */
-  daXoa?: { thungRacId: number; ngay: string; nhom: string; categories: string[]; mon: string | null; chiNhac: boolean; xoaBoi: string | null; xoaLuc: string }[];
+  daXoa?: { thungRacId: number; ngay: string; nhom: string; categories: string[]; mon: string | null; /** Đợt 61: tên vi phạm. */ viPham: string; chiNhac: boolean; xoaBoi: string | null; xoaLuc: string }[];
   /** N304: lộ trình cũ — chỉ đọc. */
   chiXem?: boolean;
   /** N363: lộ trình cũ — người xem thêm / sửa được vi phạm, nhắc nhở của nó. */

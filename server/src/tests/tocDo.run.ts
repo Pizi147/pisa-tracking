@@ -124,7 +124,8 @@ const CAU_LUOT: [string, RegExp][] = [['lịch kỹ năng', /FROM attempt_skills
           doLap.thay.set(ten, dem);
           /* N385: câu gói dòng (`docGoi`) trả một ô JSON — mở ra mới thấy lượt. */
           const viTri = /^SELECT json_group_array\(json_array\((.*?)\)\)/.exec(this.__sql)?.[1].split(',').indexOf('"attempt_id"');
-          const luot = viTri === undefined ? out.map((r: any) => r.attempt_id) : (JSON.parse(out[0].goi) as any[][]).map((d) => d[viTri]);
+          /* Đợt 48 lượt 2: `loadSkillRows` trả một dòng { o, mon } — `o` là các dòng lịch, ô thứ hai là lượt. */
+          const luot = typeof out[0]?.o === 'string' ? (JSON.parse(out[0].o) as any[][]).map((d) => d[1]) : viTri === undefined ? out.map((r: any) => r.attempt_id) : (JSON.parse(out[0].goi) as any[][]).map((d) => d[viTri]);
           for (const id of new Set(luot as number[])) dem.set(id, (dem.get(id) ?? 0) + 1);
         }
       }

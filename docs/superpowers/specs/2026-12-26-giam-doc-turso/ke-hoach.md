@@ -129,3 +129,74 @@ Code còn đổi nhiều (Đợt 39 đến 44), nên số ở mục 2 chỉ đú
 - So main `c869408` với bản này: 3.323 lời gọi, 35 tài khoản, 0 chỗ lệch.
 - Trần dòng "Đã hoàn thành" hạ theo số mới. Trần câu `/tuyen/phoi_hop` có Case 22 → 23: thêm một câu đọc bảng lớp, chỉ ở lần đọc đầu của tiến trình.
 - **Chưa kiểm:** `mig.sqlite` (chỉ có trên máy chủ SP), số giây trên web (cần log của bản mới), bấm thử theo vai (gộp vào lượt cuối, K13).
+
+## 9. Lượt 2 (29/12): đo lại trên main mới và sửa tiếp
+
+Đo trên bản chép dữ liệu thật, cùng dữ liệu cho ba bản mã: sau lượt 1 (`207b422`), main 29/12 (`28fa30f`), và nhánh `claude/dot-48-luot-2`. Số chuẩn là **bước máy** của database (càng ít càng nhẹ); mili giây chỉ để tham khảo.
+
+### Màn nào nhẹ hơn, màn nào nặng hơn
+
+| Màn (vai) | Sau lượt 1 | Main 29/12 | Sau lượt 2 | So với main |
+|---|---|---|---|---|
+| Hồ sơ lớp, "Đã xong" (Head) | chưa có | 1.672.000 | 241.000 | **−86 %** |
+| Đã hoàn thành của tôi (Head) | 826.000 | 836.000 | 574.000 | **−31 %** |
+| Đã hoàn thành của tôi (GVCN) | 485.000 | 489.000 | 328.000 | **−33 %** |
+| Hồ sơ lớp, cột Công việc (Head) | 821.000 | 985.000 | 717.000 | **−27 %** |
+| Hồ sơ lớp, cột Công việc (GVCN) | 159.000 | 819.000 | 637.000 | −22 %, vẫn gấp 4 lượt 1 |
+| Phân tích, Kỹ năng và phương án (QT) | chưa có | 1.039.000 | 764.000 | **−26 %** |
+| Lịch Test (Head) | 378.000 | 734.000 | 614.000 | −16 %, vẫn +63 % so với lượt 1 |
+| Công việc "Tất cả" (QT) | 2.582.000 | 2.804.000 | 2.561.000 | −9 % |
+| Công việc của tôi (GVCN) | 249.000 | 343.000 | 315.000 | −8 %, vẫn +26 % so với lượt 1 |
+| Công việc, Đang theo dõi (Head) | 537.000 | 700.000 | 700.000 | 0 %, +30 % so với lượt 1 |
+| Tổng quan (Head) | 1.241.000 | 1.247.000 | 1.171.000 | −6 % |
+| Học viên & Lớp (CX) | 2.271.000 | 2.343.000 | 2.280.000 | −3 % |
+
+| Cộng lại | Trước | Sau |
+|---|---|---|
+| 69 lời gọi có ở cả lượt 1 và lượt 2 | lượt 1: 29,4 triệu · main: 32,3 triệu (+9,6 %) | 29,1 triệu (−1,2 % so với lượt 1) |
+| 78 lời gọi nặng, 9 vai | main: 40,9 triệu | 32,9 triệu (**−20 %**) |
+| 1.435 lời gọi: mọi đường của `tocDoDuong.ts` × 12 vai | main: 286,6 triệu | 256,2 triệu (**−10,6 %**) |
+
+Số câu mỗi lời gọi không tăng ở đường nào của 78 đường. Cột "quét cả bảng" ở Công việc nhích 286 dòng: đó là bảng tạm trong bộ nhớ của câu báo cáo PH, không phải đọc database thêm.
+
+### Vì sao main nặng hơn lượt 1
+
+| Nặng thêm | Tính năng cần | Còn lại sau lượt 2 |
+|---|---|---|
+| Hồ sơ lớp, cột Công việc của GVCN | Đợt 41c: GVCN thấy việc của cả lớp | Phải dựng việc của mọi người trong lớp; 72 câu |
+| Lịch Test | Cột "đã chấm n / tổng" ở Quá hạn chấm phải đếm mọi ô phải thi | Câu đếm 246.000 bước (Head) |
+| Đang theo dõi | Đợt 42a: Case trong tuyến SOS, tuyến vi phạm | Không câu nào quá 1 % tổng |
+| Công việc của GV | Đợt 56 (N529): quãng học của HV đổi lớp | Đọc một lần thay vì ba |
+| Phân tích lớp | Đợt 39c: bảng kỹ năng | Số nhỏ (24.000) |
+
+### Đã sửa
+
+1. **"Đã xong" của một lớp** chỉ đọc HV của lớp đó, trước đọc cả chi nhánh rồi lọc. **Đã hoàn thành**: lọc ngày xong và người làm ngay trong câu ở 6 loại việc (`viecDaXong.ts`).
+2. **Lịch Test:** gộp ô theo lượt thi trước, rồi mới tra ngày HV quay lại (`canCham.ts`).
+3. **Báo cáo PH:** quãng học đổi lớp đọc một lần thay vì ba (`baoCaoPh.ts`); HV của báo cáo nhớ theo từng lớp nên câu thứ hai chỉ đọc lớp còn thiếu (`xuatBaoCaoPh.ts`).
+4. **Lịch kỹ năng theo lô**, câu nặng nhất của cả app: bỏ phép nối hai nhánh, còn gần nửa số bước (`skillSchedule.ts`).
+5. **Kỹ năng và phương án** đọc điểm bản gọn (`routes/index.ts`).
+6. **Hồ sơ lớp, cột Công việc:** hai việc xếp lịch MT chỉ đọc lớp đang mở (`mywork.ts`).
+
+Không đổi nội dung trả về, giao diện, bảng, chỉ mục; không nhớ kết quả theo thời gian.
+
+### Đã thử và bỏ
+
+- Kết quả PA gộp trước khi nối; MT trùng tuần bỏ `DISTINCT`; quãng học đi từ HV; thi thật lọc ngày xong trong câu: nặng hơn.
+- "Chưa chấm đủ" lọc tuần trước hoặc tách ngày quay lại: phần lớn nặng hơn, chỗ còn lại dưới 1 %.
+- Tách JSON trước ở người lúc hạn, `so_luot` của Học viên & Lớp tính một lần: chỉ bớt 4 % của chính câu đó.
+- Bàn giao bỏ lọc hạn: dưới 1 %.
+
+Dừng ở đây: hai vòng sửa cuối chỉ bớt 1,0 % và 0,7 % tổng. Ba đường nặng nhất còn lại: Công việc "Tất cả" QT 2,56 triệu · Học viên & Lớp CX 2,28 triệu · Đã hoàn thành "Tất cả" QT 1,98 triệu.
+
+### Kiểm
+
+- Nội dung trả về, main so với nhánh này: 1.435 lời gọi (12 vai × mọi đường) và 1.230 lời gọi hồ sơ lớp (123 lớp × 5 vai): **0 chỗ khác** sau khi bỏ giờ tạo.
+- `prDot48b.tests.ts`: 7 phép, mỗi chỗ sửa một phép so với cách tính cũ.
+- 62 tệp phép kiểm chạm tới các hàm đã đổi: 1.920 phép đạt, sau khi viết lại `D19-3b` cho hình câu mới (lịch kỹ năng về hai ô thay vì một, vẫn một dòng). `tocDo.run`: 99 đạt; bộ đếm đọc lặp dạy mở gói mới, phá thử vẫn bắt được. `typecheck` đạt.
+
+### Chưa làm
+
+- Bước 1 mục 6: log hàm Netlify 24 giờ và ảnh Turso Top Queries. Không có số mới, nên chưa biết số giây và số dòng Turso tính tiền thật.
+- Phần đo bằng `sqld` (`scripts/do-doc/`): máy này không có, nên ngưỡng "≤ 1.180.000 dòng" ở mục 6 **chưa kiểm được**.
+- Check đầy đủ: để PTA xếp lượt trước khi gộp.

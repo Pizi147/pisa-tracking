@@ -4,7 +4,7 @@ import { t } from '../../../shared/i18n/index.ts';
 /** dd/mm — hạn cụ thể trên dòng panel. */
 const ngayNgan = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { laMtFt, tenLoaiBai, hanGhiBu, kemKy, kyKqPaHieuLuc, paKyCua, type PaKy, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, baiId, duongCase, duongDotTest, nhanLoaiXuLy, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
+import { TEN_LAN_SQL, laMtFt, tenLoaiBai, hanGhiBu, kemKy, kyKqPaHieuLuc, paKyCua, type PaKy, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, baiId, duongCase, duongDotTest, nhanLoaiXuLy, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_PR_RESET_HAN_CASE } from '../migrate/prResetHanCase.ts';
 import { bangLop, boVaiBpxl, can, classScopeSql, scopeFor, themLopCu, type Principal, type Scope } from '../permissions.ts';
@@ -439,7 +439,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
       }
     } else if (unit === 'bien-phap') {
       for (const r of conn.prepare(
-        `SELECT m.id, m.student_id, m.kind, m.custom_name, m.status, m.performed_on, s.full_name, s.student_code
+        `SELECT m.id, m.student_id, m.kind, ${TEN_LAN_SQL('m')} AS custom_name, m.status, m.performed_on, s.full_name, s.student_code
            FROM discipline_measures m JOIN students s ON s.id = m.student_id WHERE m.id IN (${ph})`,
       ).all(...chunk) as any[]) {
         const name = nhanLoaiXuLy(r.kind, r.custom_name);

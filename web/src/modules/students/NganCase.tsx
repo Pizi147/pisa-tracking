@@ -270,12 +270,14 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
             /* XM #2660 (e2, v30 `.kn-tabs`): Case của lượt SOS theo kỹ năng — đổi Case ngay trong panel; chữ trạng thái một bộ với khối Case & phương án (N131 ④). */
             const cs = s.cases ?? [];
             const cotKn: ((typeof cs)[number] | string)[] = cs.every((c) => (FT_CASE_CATEGORIES as readonly string[]).includes(c.kyNang)) ? FT_CASE_CATEGORIES.flatMap((k): ((typeof cs)[number] | string)[] => { const x = cs.filter((c) => c.kyNang === k); return x.length ? x : [k]; }) : cs;
+            /* Đợt 61: kỹ năng GVCN bỏ ở tuyến — như dòng kỹ năng trong Tuyến ngay dưới, chữ ngắn để thẻ không xuống ba dòng. */
+            const chuBo = (k: string) => { const b = tuyenCase.data?.kyNangBo?.find((x) => x.ten === tenMon(null, k)); return b && (b.trangThai === 'cho' ? t('Chờ duyệt bỏ') : t('Đã bỏ')); };
             return <>
               {veSos ? <button type="button" className="sos-dong mt-3" onClick={veSos}>{than}</button> : <div className="sos-dong mt-3">{than}</div>}
               {cs.length > 1 && cs.some((c) => c.id === data.id) && (
                 <div className="kn-tabs" role="tablist" aria-label={t('Case của {ten}', { ten: tenHv ?? '' })} onKeyDown={phimHangTab}>
                   {cotKn.map((c) => typeof c === 'string' ? (
-                    <div key={c} className="kn-khong"><b>{tenMon(null, c)}</b><span>{t('Không có Case')}</span></div>
+                    <div key={c} className="kn-khong"><b>{tenMon(null, c)}</b><span>{chuBo(c) ?? t('Không có Case')}</span></div>
                   ) : (
                     <button key={c.id} type="button" role="tab" aria-selected={c.id === data.id} tabIndex={c.id === data.id ? 0 : -1} onClick={() => { if (c.id !== data.id) onDoiCase(c.id); }}>
                       <b>{tenMon(data.chuongTrinh ?? null, c.kyNang)}</b><span>{chuTtCase(c.trangThai, c.id === data.id ? !!data.interventions?.some(chiXacNhanPa) : cungLoaiPa(tuyenCase.data?.cha?.cases?.find((x) => x.id === c.id)?.cacPa))}</span>

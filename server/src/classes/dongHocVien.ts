@@ -7,7 +7,7 @@
  * riêng rồi gọi `listCases(p, {})` KHÔNG lọc phạm vi gì để lấy Case — quét mọi Case trong hệ thống, chậm hàng chục giây
  * trên Turso. Xem `.superpowers/sdd/2026-09-22-pr-qa-hoc-vien-lop/task-17-planning-fix-report.md`.
  */
-import { laMtFt, tenLoaiBai, PERMISSIONS, bacHoacNgoaiThang, mondayOfDate, nhanLoaiXuLy, soThuTuLuot, nhomCuaLoai, vaoChamTest, viecTiepCuaEm, type CaseViec, type NhanYThucEm, type ViecTiepTheo } from '../../../shared/domain/index.ts';
+import { TEN_KHONG_NANG, laMtFt, tenLoaiBai, PERMISSIONS, bacHoacNgoaiThang, mondayOfDate, nhanLoaiXuLy, soThuTuLuot, nhomCuaLoai, vaoChamTest, viecTiepCuaEm, type CaseViec, type NhanYThucEm, type ViecTiepTheo } from '../../../shared/domain/index.ts';
 import { DS_JSON, db } from '../db.ts';
 import { activeAt, boVaiBpxl, can, giuOCu, isCoreTeacherOf, type Principal } from '../permissions.ts';
 import { emCoBaoPhChuaLam } from '../yThuc/phoiHop.ts';
@@ -105,7 +105,7 @@ export function docViecTheoLop(p: Principal, emTheoLop: () => ReadonlyMap<number
  */
 function yThucDong(em: EmYThuc): { bac: string; dang: boolean; canLam: NhanYThucEm | null } | null {
   const canLam = em.tamDung ? null : nhanNhomEm(em), di = em.lanDangDi;
-  if (di) return { bac: nhanLoaiXuLy(di.kind, di.customName), dang: true, canLam };
+  if (di) return { bac: (di.customName === TEN_KHONG_NANG && bacHoacNgoaiThang(em.bac, em.xuLy)) || nhanLoaiXuLy(di.kind, di.customName), dang: true, canLam };   // Đợt 61: xin không nâng thì chip giữ bậc đang có
   const bac = canLam ? nhanLoaiXuLy(em.keTiep.kind) : bacHoacNgoaiThang(em.bac, em.xuLy);
   return bac ? { bac, dang: !!canLam, canLam } : null;
 }

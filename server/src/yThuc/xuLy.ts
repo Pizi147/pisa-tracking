@@ -19,7 +19,7 @@ import { ngayTheoGioVN,
   NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL,
   LY_DO_SUA_KHAI_LECH, LY_DO_TU_CHOT_Y_THUC, bacCuaLoai, bacHienTai, khongTangBac, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViecSeGiao, type ViolationCategory,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN, CHU_DU_BA, TEN_KHONG_NANG, KHONG_NANG_SQL, tenLanXuLy, laKhongNang,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN, chuDuBa, TEN_KHONG_NANG, KHONG_NANG_SQL, TEN_LAN_SQL, tenLanXuLy, laKhongNang,
 } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, duyetYThuc, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -60,7 +60,7 @@ import { dongBoNhacNho, duongXuLy } from './nhacNho.ts';
 import { DA_KHOI_PHUC, hoanTacKhoiPhucRut, khoiPhucRut, lanKhoiPhucRut } from './khoiPhucRut.ts';
 import { donViec } from '../worklist/giaoViec.ts';
 import { dong as dongTraLai, dongBoTamDung, dongTheoDuongSanCo, ketQuaGuiLai, load as loadTraLai, moLaiTraLaiKhiHoanTacThuHoi, requireLam as requireLamTraLai, xoaTraLaiCuaXuLy } from './traLai.ts';
-import { MO_TA_TAY_SQL, boSungBaoPh, coTheGhi, docBoSungBaoPh, dongViecTheoXuLy, ghiChuNguoiGo, meetingDaGhi, moLaiViecTheoXuLy, moTaViPham, seGiaoBaoLai, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
+import { MO_TA_TAY_SQL, boSungBaoPh, coTheGhi, docBoSungBaoPh, dongViecTheoXuLy, ghiChuNguoiGo, laLanKhongNang, tenLan, meetingDaGhi, moLaiViecTheoXuLy, moTaViPham, seGiaoBaoLai, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
 import { DA_DOI_SAU, GhiDao, coNguoiGhi, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 
 /** PR-49 ⑦ (bấm thử PR-48): câu chặn chung nói đúng người làm được — trước kết bằng "giáo viên bộ môn chỉ đọc" cả khi người bị chặn là TVV / GVCN cũ; cổng có cả người được giao việc (`requireLamViecYThuc`). */
@@ -269,7 +269,7 @@ export function luuXuLy(p: Principal, hv: { full_name: string; student_code: str
       throw conflict('Bậc đã đổi, mở lại panel.', { bac: em.bac });
     }
     /* N524 ⑤: số vi phạm đọc trong CHÍNH giao dịch này — vi phạm thứ ba vừa được ghi thì 409, web nạp lại và chuyển sang gửi Head. */
-    if (v.khongNang && em.duBa) throw conflict(CHU_DU_BA, { duBa: true });
+    if (v.khongNang && em.duBa) throw conflict(chuDuBa(em.bac), { duBa: true });
     const ke = v.khongNang ? { kind: 'other', bac: em.bac } : em.keTiep, ten = v.khongNang ? TEN_KHONG_NANG : null;
     const note = v.note || moTaTuDong(ids, ke.kind, undefined, ten);   // N56 ③
     const tepBo = kiemTepBo(v.tepBo, ids);   // N116 ③
@@ -660,7 +660,7 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
     id, studentId: m.student_id, ten: m.ten, kind: m.kind, nhan: tenLanXuLy(m.kind, m.custom_name, m.khong_nang), customName: m.custom_name ?? null,
     status: m.status, statusLabel: (XU_LY_STATUS_LABEL as Record<string, string>)[m.status] ?? m.status, bac: bacCuaLoai(m.kind),
     lopCu: m.class_id != null && m.class_id !== m.lop_hien ? m.lop_lan ?? null : null,
-    note: m.note ?? null, moTaMay: m.note?.trim() && vp.length && !ghiChuNguoiGo(m, vp.map((x) => x.ten)) ? moTaViPham(vp.map((x) => ({ ngay: x.occurredOn })), nhanLoaiXuLy(m.kind, m.custom_name), null, m.kind, m.khong_nang) : null, performedOn: m.performed_on ?? null, nguoi: m.status === 'done' || m.status === 'thu_hoi' ? m.nguoi ?? null : null,
+    note: m.note ?? null, moTaMay: m.note?.trim() && vp.length && !ghiChuNguoiGo(m, vp.map((x) => x.ten)) ? moTaViPham(vp.map((x) => ({ ngay: x.occurredOn })), tenLanXuLy(m.kind, m.custom_name, m.khong_nang), null, m.kind, m.khong_nang) : null, performedOn: m.performed_on ?? null, nguoi: m.status === 'done' || m.status === 'thu_hoi' ? m.nguoi ?? null : null,
     nguoiId: m.performed_by ?? null, nguoiNgoai: m.performer_name ?? null,
     quyetLuc: m.quyet_luc ?? null, createdAt: m.created_at, taoBoi: m.tao_boi ?? null, capNhatLuc: m.updated_at ?? m.created_at,
     thayThe: tt ? { id: tt.id, nhan: nhanLoaiXuLy(tt.kind, tt.custom_name) } : null, thayCho: m.thay_cho ?? null,
@@ -1257,7 +1257,7 @@ export function deXuat(p: Principal, studentId: number, v: { kind?: unknown; cus
     for (const vid of ids) link.run(id, vid, p.userId, nowIso());
     writeAudit({ actorUserId: p.userId, action: 'discipline.propose', entityType: 'discipline_measure', entityId: id,
       entityLabel: `${hv.student_code} · nháp ${nhanLoaiXuLy(kind, customName)}`, after: { kind, violations: ids } });
-    return { id, kind, nhan: nhanLoaiXuLy(kind, customName) };
+    return { id, kind, nhan: tenLanXuLy(kind, customName, cachDeXuat(kind, em.bac) === 'khong_nang') };
   });
   xoaTepSauGiaoDich(khoaTep);
   return kq;
@@ -1364,7 +1364,7 @@ function lanSauCua(m: any, em: EmYThuc): any | null {
   const chuoi = em.chuoi;
   const trongChuoi = m.cycle_id != null && chuoi.includes(m.cycle_id);
   const sau = db().prepare(
-    `SELECT id, kind, custom_name, cycle_id FROM discipline_measures WHERE student_id = ?1 AND status IN ('done', 'cho_duyet', 'da_duyet') AND id > ?2
+    `SELECT id, kind, ${TEN_LAN_SQL('discipline_measures')} AS custom_name, cycle_id FROM discipline_measures WHERE student_id = ?1 AND status IN ('done', 'cho_duyet', 'da_duyet') AND id > ?2
       AND (thay_cho IS NULL OR thay_cho != ?2) ORDER BY id DESC`,   // N159 x4: đề xuất đổi bậc của chính lần này không phải "lần sau"
   ).all(m.student_id, m.id) as any[];
   return sau.find((r) => (trongChuoi ? r.cycle_id != null && chuoi.includes(r.cycle_id) : r.cycle_id === m.cycle_id)) ?? null;
@@ -1419,7 +1419,10 @@ function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly
   if (them.length && moi.length > VI_PHAM_TOI_DA_LAN && !(hoanTac && vuaBoRa(p, measureId, them))) throw badRequest(CHU_QUA_NHIEU);   // N384 luật 13, 14
   kiemViPhamThem(m, them);
   /* N525, N526: HV còn đủ 3 vi phạm chờ xử lý → không gom vào lần "không nâng bậc" chưa qua Head. */
-  if (them.length && laKhongNang(m.kind, m.custom_name) && !(hoanTac && vuaBoRa(p, measureId, them)) && emCua(m.student_id).duBa) throw conflict(CHU_DU_BA, { duBa: true });
+  if (them.length && laKhongNang(m.kind, m.custom_name) && !(hoanTac && vuaBoRa(p, measureId, them))) {
+    const em = emCua(m.student_id);
+    if (em.duBa) throw conflict(chuDuBa(em.bac), { duBa: true });
+  }
   let note: string | null = m.note ?? null;
   if (!them.length && !bo.length) return { them, bo, note };
   const ten = note?.startsWith('**') ? tenViPham([...cu, ...them]) : null;
@@ -1610,7 +1613,7 @@ function tenKhac(v: unknown): string {
 
 /** N159 x4: đề xuất đổi bậc còn chờ của lần `cuId` (mỗi lần cũ tối đa một — chỉ mục `idx_measure_thay_cho`). */
 function thayTheCho(cuId: number): { id: number; kind: string; custom_name: string | null } | null {
-  return (db().prepare(`SELECT id, kind, custom_name FROM discipline_measures WHERE thay_cho = ? AND status = 'cho_duyet'`).get(cuId) as any) ?? null;
+  return (db().prepare(`SELECT id, kind, ${TEN_LAN_SQL('discipline_measures')} AS custom_name FROM discipline_measures WHERE thay_cho = ? AND status = 'cho_duyet'`).get(cuId) as any) ?? null;
 }
 
 /** N159 x4 (PTA rà #2783 P1): đề xuất đổi bậc chụp lần cũ lúc gửi, Head duyệt áp bản chụp → lần cũ còn đề xuất chờ thì không đổi riêng lần cũ. */
@@ -1815,7 +1818,7 @@ export function thuHoiXuLy(p: Principal, measureId: number, v: { lyDo?: unknown;
     const em = emCua(m.student_id);
     const id = taoYeuCau(db(), {
       ...theThuHoi(measureId), hocVienId: m.student_id, lopId: em.lopId, nguoiXin: p.userId, lyDo,
-      duLieu: { kind: m.kind, customName: m.custom_name ?? null, bacVe: bacSauThuHoi(em, measureId), soViPham: viPhamCua(measureId).length },
+      duLieu: { kind: m.kind, customName: laLanKhongNang(m.id) ? TEN_KHONG_NANG : m.custom_name ?? null, bacVe: bacSauThuHoi(em, measureId), soViPham: viPhamCua(measureId).length },
     });
     if (id === null) throw badRequest('Lần xử lý này đang có yêu cầu thu hồi — mở lại để xem.');
     apDungThuHoi(p.userId, m, hv, lyDo, v.baoLai !== false);
@@ -1823,7 +1826,7 @@ export function thuHoiXuLy(p: Principal, measureId: number, v: { lyDo?: unknown;
     db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`yt-khoi-phuc:${measureId}`);   // N273 23: tin "đã khôi phục" của lần trước hết đúng
     /* N269 ⑦ (chủ SP 18/12): người khác thu hồi lần xử lý → chuông cho NGƯỜI GHI lần đó (GVCN cũ — không phải GVCN lớp em hôm nay). Hoàn tác xoá theo khoá. */
     if (m.created_by && m.created_by !== p.userId) {
-      notify({ nhom: 'biet', userId: m.created_by, kind: 'discipline_de_biet', title: `${p.fullName ?? 'Ai đó'} đã thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${hv.full_name}`,
+      notify({ nhom: 'biet', userId: m.created_by, kind: 'discipline_de_biet', title: `${p.fullName ?? 'Ai đó'} đã thu hồi ${tenLan(m)} · ${hv.full_name}`,
         body: lyDo.slice(0, 120), entityType: 'discipline_measure', entityId: measureId, dedupKey: `yt-thu-hoi:${measureId}`, duong: duongLanXuLy(measureId, m.student_id) });
     }
   });
@@ -1901,7 +1904,7 @@ export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
         /* N273 23 + PR-63: báo CÙNG người nhận tin thu hồi (người lập lần xử lý) + người đã thu hồi (Head thu hồi, GVCN tự khôi phục), trừ người bấm — tin "biết",
            Hoàn tác gỡ theo khoá. Trước: GVCN lớp em hôm nay (lệch người nhận tin thu hồi), người thu hồi không biết. */
         for (const uid of new Set([m.created_by, nguoiThuHoi].filter((u): u is number => !!u && u !== p.userId))) {
-          notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${p.fullName ?? 'Ai đó'} đã khôi phục ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${hocVien(m.student_id).full_name}`,
+          notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${p.fullName ?? 'Ai đó'} đã khôi phục ${tenLan(m)} · ${hocVien(m.student_id).full_name}`,
             body: null, entityType: 'discipline_measure', entityId: measureId, dedupKey: khoa, duong: duongLanXuLy(measureId, m.student_id) });
         }
       }));
@@ -2107,15 +2110,15 @@ export function hoanTacXuLy(p: Principal, measureId: number): { ok: true } {
  * TRONG tx của Duyệt thẻ `y_thuc` (N278 ②, chủ SP 18/12: Head duyệt = xong, chỉ còn việc TVV): GVCN lớp em (+ người gửi) nhận tin "Để biết" — không việc, không hạn;
  * đề xuất đổi bậc (`cu`) nói "đổi X → Y". Meeting: CX theo dõi việc Meeting (N282), không tin riêng. Thay tin chung "Yêu cầu … · Đã duyệt" của hộp duyệt.
  */
-export function baoSauDuyetDeXuat(boi: number | null, measureId: number, tuChot = false, cu?: { kind: string; custom_name?: string | null }): void {
+export function baoSauDuyetDeXuat(boi: number | null, measureId: number, tuChot = false, cu?: { id: number; kind: string; custom_name?: string | null }): void {
   const m = db().prepare('SELECT id, student_id, kind, custom_name, created_by FROM discipline_measures WHERE id = ?').get(measureId) as any;
   if (!m) return;
   const em = emCua(m.student_id); const hv = hocVien(m.student_id);
-  const nhan = nhanLoaiXuLy(m.kind, m.custom_name);
+  const nhan = tenLan(m);
   const lop = em.lopId ? db().prepare('SELECT code, branch_id FROM classes WHERE id = ?').get(em.lopId) as { code: string; branch_id: number | null } | undefined : undefined;
   const ai = aiDaDuyet(boi, lop?.branch_id ?? hv.branch_id, tuChot);
   for (const uid of new Set([em.gvcnId, m.created_by].filter((x): x is number => !!x && x !== boi))) {
-    notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${ai} ${cu ? `đổi ${nhanLoaiXuLy(cu.kind, cu.custom_name ?? null)} → ` : ''}${nhan} · ${hv.full_name}`,
+    notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${ai} ${cu ? `đổi ${tenLan(cu)} → ` : ''}${nhan} · ${hv.full_name}`,
       entityType: 'discipline_measure', entityId: measureId, dedupKey: `${cu ? 'yt-thay-the' : 'yt-da-duyet'}:${measureId}`, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
   }
   /* N282 (chủ SP 19/12): Meeting CX/GĐCN → việc thật (Xếp lịch họp · Kết quả meeting, `moPhanMeetingXuLy`) + CX theo dõi — thay tin "Để biết" CX cũ. */

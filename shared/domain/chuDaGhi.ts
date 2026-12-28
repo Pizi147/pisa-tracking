@@ -30,7 +30,7 @@ export type DuLieuChuDaGhi = { khoang: { tu: string; den: string }; yThuc: boole
 /** Chữ "cách xử lý" của một vi phạm ở hàng tham khảo: tên lần xử lý (`bac`: vẽ như chip bậc) hoặc tình trạng; `cho`: còn chờ (chữ vàng). */
 export function nhanCachXuLy(x: Pick<ChuDaGhi, 'cach' | 'xuLy'>): { nhan: string; bac: boolean; cho: boolean } {
   switch (x.cach) {
-    case 'xong': return { nhan: x.xuLy ? nhanLoaiXuLy(x.xuLy.kind, x.xuLy.ten) : TRANG_THAI_VP_LABEL.da_xu_ly, bac: !!x.xuLy && x.xuLy.kind !== 'other', cho: false };
+    case 'xong': return { nhan: x.xuLy ? nhanLoaiXuLy(x.xuLy.kind, x.xuLy.ten) : TRANG_THAI_VP_LABEL.da_xu_ly, bac: !!x.xuLy && x.xuLy.kind !== 'other' && !x.xuLy.ten, cho: false };
     case 'cho': return { nhan: TRANG_THAI_VP_LABEL.cho_duyet, bac: false, cho: true };
     case 'da_duyet': return { nhan: XU_LY_STATUS_LABEL.da_duyet, bac: false, cho: true };
     case 'ghi_nhan': return { nhan: TRANG_THAI_VP_LABEL.da_ghi_nhan, bac: false, cho: false };
