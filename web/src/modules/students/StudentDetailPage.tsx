@@ -523,7 +523,8 @@ export default function StudentDetailPage() {
           </>} />
       </div>
       {/* A3-21 (③ K9b): em Kết thúc học — ngày ở chip cạnh tên, không dải "đã lưu trữ" trùng ngày; "‹ Lưu trữ" / chip đã nói em ở lưu trữ. */}
-      {data.lopHoc?.chiXem && !(data.status === 'finished' && data.finishedAt) && (
+      {/* Đợt 61: HV Tạm dừng — dải vàng ngay dưới đã nói, không thêm dải thứ hai. */}
+      {data.lopHoc?.chiXem && !(data.status === 'finished' && data.finishedAt) && !(data.status === 'inactive' && data.dauHoSo.thongTin.tamDung) && (
         <DaiChiXem>{data.status === 'inactive'
           ? t('Tạm dừng · ở Lưu trữ')
           : t('Học viên đã lưu trữ{ngay}', { ngay: data.archivedAt ? ` ${ngayNgan(data.archivedAt)}` : '' })}</DaiChiXem>
@@ -537,7 +538,8 @@ export default function StudentDetailPage() {
       {/* PR-VAI-b (T65): dải vàng Tạm dừng — đọc TRƯỚC thẻ thông tin vì nó đổi nghĩa mọi con số bên dưới. */}
       <DaiTamDung tamDung={data.dauHoSo.thongTin.tamDung}
         /* N224 lệch 7 + ⑥: em Tạm dừng luôn ở Lưu trữ; mọi em một hộp Quay lại học (hai cách) — Tạm dừng sau thi: hộp chọn cách rồi panel Bước tiếp. */
-        onQuayLai={data.status === 'inactive' && (tamDungSauThi || data.lopHoc?.quyen?.quayLai) ? () => setViecQuanLy('quay-lai') : undefined} />
+        /* Đợt 61: đầu trang đã có nút Quay lại học thì dải không thêm nút thứ hai. */
+        onQuayLai={data.status === 'inactive' && (data.lopHoc?.quyen?.quayLai ? !data.lopHoc.chiXem : tamDungSauThi) ? () => setViecQuanLy('quay-lai') : undefined} />
 
       {/* PR-CT (mockup 20 — E): dải Sắp chuyển / Đã chuyển ngay dưới dòng thông tin đầu trang; nút theo vai do máy chủ quyết. */}
       <DaiHocVienChuyen dai={data.dai ?? null} homNay={homNay} onLam={lamDai} />
