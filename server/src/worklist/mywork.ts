@@ -127,7 +127,7 @@ export type WorkItem = {
    * không nói của bài nào thì người nhận phải mở ra mới biết mình đang được nhắc chuyện gì.
    */
   contextLabel: string | null;
-  /** Nhập điểm: lượt của dòng ("MT1, MT4") — tin giao bài chấm nêu lượt, dòng Công việc chỉ ghi tuần (N39). */ luotNhan?: string;
+  /** Nhập điểm: lượt của dòng ("MT1, MT4") — dòng, đầu panel và tin cùng đọc (`luotViec`, ý 77 Đợt 61). */ luotNhan?: string;
   /**
    * SỐ HỌC VIÊN trong một dòng việc gom (mục 2.2 · 3.3).
    *
@@ -881,7 +881,7 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
     /* AUDIT-1611 B3-18: nối kỹ năng theo thứ tự L · R · W · S (không theo thứ tự gặp trong dữ liệu) — cùng lớp cùng hai kỹ năng một tên. */
     const skills = [...new Map(list.map((b) => [b.skillLabel, b.skill]))].sort((a, b) => thuMon(a[1]) - thuMon(b[1])).map(([nhan]) => nhan).join(', ');
     const due = list.map((b) => b.due).filter((x): x is string => !!x).sort()[0] ?? null;
-    const luotCua = [...new Set(list.map((b) => b.testLabel))].sort().join(', ');
+    const luotCua = [...new Set(list.map((b) => b.testLabel))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true })).join(', ');
     const students = new Map<number, string>();
     for (const b of list) for (const [sid, name] of b.students) students.set(sid, name);
     /* PR-S6F-a Q6: nhập điểm quá hạn ⇔ có ô `overdue` (tuần thi đã hết và qua hạn) — cùng cờ với Nợ điểm, Lịch Test, bảng GV. */

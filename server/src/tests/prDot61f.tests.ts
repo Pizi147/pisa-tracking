@@ -128,4 +128,14 @@ export async function runPrDot61fTests(t: YThucTestKit) {
     bang([ke('b', ''), ke('b', 'b'), ke('c', 'bc'), ke('d', 'bcd'), ke('b', 'bd')], ['c', 'c', 'd', 'x', 'c'], 'việc tiếp');
     assert(web('modules/congViec/HoTroHocVienTab.tsx').includes('vt, !!chon && xong.has(chon.key))'), 'trang Công việc chưa tính từ chỗ cũ');
   });
+
+  // ---------------------------------------------------------------- ý 77 · tên dòng chấm nhiều lượt
+  check('D61-77 · Dòng chấm một lớp nhiều lượt MT: dòng, đầu panel, tin cùng ghi đủ các lượt theo thứ tự số; dòng gộp hai kỹ năng không còn "MT" trống số', () => {
+    const it = (o: any) => ({ key: 'score:1', group: 'score', kind: 'mock', classCode: 'MB FT 101', studentId: null, studentName: 'Lớp', tieuDe: 'Nhập điểm Listening', contextLabel: 'W4 DEC', luot: 'mt:5', attemptNo: 5, ...o });
+    const a = it({ luotNhan: 'MT1, MT4, MT5' }), b = it({ key: 'score:2', tieuDe: 'Nhập điểm Reading', luotNhan: 'MT4, MT10', attemptNo: 4, luot: 'mt:4' }), c = it({ key: 'score:3', luotNhan: 'MT5' });
+    const dau = (x: any) => d.tenViecDu(x).dau;
+    bang([dau(a), dau(c), dau({ ...a, con: [a, b] }), dau({ ...a, con: [c, c] })], ['MT1, MT4, MT5', 'MT5', 'MT1, MT4, MT5, MT10', 'MT5'], 'dòng');
+    bang(d.tenTinDong(a), 'Chấm Test · MT1, MT4, MT5 · W4 DEC · Listening · MB FT 101', 'tin');
+    assert(web('modules/congViec/PanelNhapDiemTuan.tsx').includes('tenViecDu(it).dau ?? demBai?.mt'), 'đầu panel đọc cùng hàm');
+  });
 }
