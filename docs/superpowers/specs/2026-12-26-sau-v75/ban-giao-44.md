@@ -92,4 +92,5 @@ Bản chép dữ liệu thật, trước (main) → sau, số câu / số dòng:
 - Chèn MT thêm vào bản chép rồi so 3.395 lần đọc theo vai: 201 lần khác, đều ở đường chấm, Kế hoạch Test, phần MT thêm của hồ sơ, số đếm khi xoá.
 - Rà bảo mật: không có lỗi. Rà code: năm lỗi, đã sửa (đóng lộ trình, GV Speaking chấm chung, GV chấm đầu cột, chữ "MT4.1" bị cắt ở chuông, lớp lúc thi ở Phân tích). `/ponytail-review`: không có gì phải bớt.
 - Máy kiểm giao diện: "PHẢI SỬA" chỉ có 26a, báo nhầm vì viền focus chung ở `index.css`.
-- **Chưa chạy** `npm run check` đầy đủ: chờ PTA xếp lượt. `kiem-tran-chu`, `kiem-chong-cat` nằm trong đó, chưa kiểm được lẻ.
+- Chữ tràn: `kiem-tran-chu` trên bốn màn vừa sửa ở 1440, 1280: không chỗ nào. Hộp điểm, hộp "+ MT" (hai nơi) không bị cắt ở 1440×900, 1280×800, 1280×520.
+- `npm run check` đầy đủ ĐẠT trên `22e83f177` (29/12): EXIT 0, 10769 phép, 718/718 tệp. Lượt đầu đỏ bốn phép, đã sửa: `CT-9` (lượt mạng hồ sơ HV), `EN-GV`, `PR-27 A8 1`, `K-CHU-1`.
