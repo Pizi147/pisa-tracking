@@ -210,5 +210,29 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     assert(/!data\.sos\?\.laMt \|\| data\.choXacNhanS/.test(web('modules/students/NganCase.tsx')), 'panel một HV');
     assert(/v \? 'overflow-hidden text-ellipsis whitespace-pre'/.test(web('ui/OMau.tsx')), 'dòng ví dụ không xuống dòng');
   });
+
+  // ---------------------------------------------------------------- ý 20 · hộp hỏi mở lại Case nói đúng việc
+  check('D61-20 · Case đã chốt: xoá kết quả hỏi "Mở lại và xoá", hoàn tác hỏi "Mở lại và hoàn tác", sửa hỏi "Mở lại và lưu"', thu(() => {
+    const c = caseMoi(), k = paCuoi(c.id); themPa(c.id); const f = ghiCuoi(k);
+    const the = one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'ket_thuc_case' AND doi_tuong_id = ? AND trang_thai = 'cho'`, c.id); kq(yeuCau.duyetYeuCau(HEAD, the.id));
+    assert(one('SELECT status s FROM sos_cases WHERE id = ?', c.id).s === 'done', 'tiền đề: Case đã chốt');
+    const nut = (fn: () => unknown) => { xoaNho(); return maLoi(fn)?.details?.nut; };
+    bang([nut(() => cases.xoaKetQuaPa(HEAD, f)), nut(() => cases.hoanTacKetQua(GV, f)), nut(() => cases.suaKetQua(GV, f, { outcome: 'improved', note: KL, cuoi: { ket: 'ket_thuc' } }))],
+      ['Mở lại và xoá', 'Mở lại và hoàn tác', 'Mở lại và lưu'], 'nút');
+    for (const x of ['Mở lại và xoá', 'Mở lại và hoàn tác']) assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', x)), `thiếu bản Anh: ${x}`);
+  }));
+
+  // ---------------------------------------------------------------- ý 21 · Nhật ký, dải chỉ xem, Rút lại
+  check('D61-21 · Nhật ký Case nói đúng thứ nó ghi; GVCN kết thúc được PA thì không thấy dải "Chỉ … làm được"; Rút lại có Hoàn tác', thu(() => {
+    const w = web('modules/cases/CasePanel.tsx'), td = web('modules/congViec/theoDoiViec.tsx');
+    assert(/rong=\{gom \? undefined : t\('Chưa đổi người, hạn, theo dõi\. Kết quả PA ở mục Lịch sử\.'\)\}/.test(td) && /t\('Người giao · Theo dõi'\)/.test(td), 'chữ Nhật ký');
+    assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', 'Chưa đổi người, hạn, theo dõi. Kết quả PA ở mục Lịch sử.')) && !/[à-ỹđ]/i.test(i18n.dichMau('en', 'Người giao · Theo dõi')), 'thiếu bản Anh');
+    assert(/x\.gvCuCuoi \|\| x\.ghiDuoc \|\| nutDongPa\(x, [^)]*\)\.ketThuc\)/.test(w), 'dải chỉ xem');
+    assert(/rut\/hoan-tac/.test(w) && (w.match(/rutYeuCau\(/g) ?? []).length >= 3, 'Rút lại, Rút đổi PA dùng chung đường có Hoàn tác');
+    /* Máy chủ: đề nghị xoá Case, rút, hoàn tác rút → thẻ chờ lại như cũ. */
+    const c = caseMoi(), k = paCuoi(c.id); themPa(c.id); ghiCuoi(k);
+    const the = one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'ket_thuc_case' AND doi_tuong_id = ?`, c.id);
+    const r = kq(yeuCau.rutYeuCau(GV, the.id)); assert(r.coTheHoanTac, 'rút xong phải hoàn tác được'); kq(yeuCau.boRutYeuCau(GV, the.id)); bang(one('SELECT trang_thai t FROM yeu_cau_duyet WHERE id = ?', the.id).t, 'cho', 'thẻ chờ lại');
+  }));
   void emY;
 }

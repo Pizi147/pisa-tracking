@@ -2315,7 +2315,7 @@ function xoaKetQuaTrongTx(p: Principal, followupId: number): { ok: true; caseId:
   const daoPa = ganNhat && !!f.next_step && paKhopLanGhi(f.next_step, iv);
   let dao: number | null = null;   // Đợt 53c: bản đảo của lần mở lại Case
   if (daoPa) {
-    if (c.status === 'done') dao = moLaiCoChup(p.userId, c.eff_student_id, c, () => moLaiCaseXong(p, [c.id], 'Case đã chốt — mở lại Case rồi xoá kết quả gần nhất?'));   // RKC-2b
+    if (c.status === 'done') dao = moLaiCoChup(p.userId, c.eff_student_id, c, () => moLaiCaseXong(p, [c.id], 'Case đã chốt — mở lại Case rồi xoá kết quả gần nhất?', 'Mở lại và xoá'));   // RKC-2b
     if (laLanCuoiMiniTest(f)) throw badRequest('Lần ghi này có Mini Test — dùng Sửa kết quả.');
     if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND loai IN ('xin_y_kien', 'de_xuat_pa', 'ket_thuc_pa') AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ?`).get(iv.id)) {
       throw badRequest('PA đang chờ Head trả lời — rút thẻ Chờ duyệt trước khi xoá kết quả.');
@@ -5667,7 +5667,7 @@ function hoanTacKetQuaGoc(p: Principal, followupId: number) {
        Mini Test của lần cuối Bổ trợ miễn phí. GV cũ hết hạn N71 không hoàn tác lần ghi nhiều ngày trước. */
     if (!vuaLamTrongHanHoanTac(p, x.chinh.observer_user_id, x.chinh.created_at) && !(x.mt && quyenGhiMiniTest(p, x.mt))) kiemQuyenPa(p, x.iv, x.c);
     if (x.chanDoi) throw badRequest(x.chanDoi);
-    moLaiCaseXong(p, x.caseXong, 'Case đã chốt — mở lại Case rồi hoàn tác kết quả PA?');   // RKC-2b
+    moLaiCaseXong(p, x.caseXong, 'Case đã chốt — mở lại Case rồi hoàn tác kết quả PA?', 'Mở lại và hoàn tác');   // RKC-2b
     /* Lý do lần này nối vào thẻ gửi trước (có thể của người khác): bỏ phần nối, thẻ đó vẫn chờ. */
     if (x.the && x.lyDoTruoc) boPhanNoi(conn, x.the, x.lyDoTruoc, x.nguoiXinSau);
     else if (x.the) chotYeuCau(conn, { loai: x.the.loai, doiTuongLoai: 'intervention', doiTuongId: x.iv.id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
@@ -5719,10 +5719,10 @@ const trangThaiCase = (id: number): string | undefined => (db().prepare('SELECT 
 export const trangThaiCaseCuaPa = (paId: number) => { const id = caseCuaPa(paId); return id && trangThaiCase(id); };
 
 /** RKC-2b: thao tác đảo kết quả PA trên Case đã hoàn thành → hỏi một câu rồi Mở lại (các) Case đó trong giao dịch của nơi gọi. */
-function moLaiCaseXong(p: Principal, caseIds: readonly number[], cau: Parameters<typeof canXacNhan>[0]): void {
+function moLaiCaseXong(p: Principal, caseIds: readonly number[], cau: Parameters<typeof canXacNhan>[0], nut: Parameters<typeof canXacNhan>[2] = 'Mở lại và lưu'): void {
   if (!caseIds.length) return;
   if (caseIds.some((id) => !coTheMoLaiCase(p, loadCase(id)))) throw forbidden(LY_DO_NHO_MO_LAI);
-  canXacNhan(cau, undefined, 'Mở lại và lưu');
+  canXacNhan(cau, undefined, nut);
   for (const id of new Set(caseIds)) moLaiCase(p, id);
 }
 

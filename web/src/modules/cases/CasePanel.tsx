@@ -658,9 +658,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   return (
     <NhapDoCuaCase.Provider value={nhapDo}><div ref={box} className="cs-than">
       {vw.canEdit && <GhiVaoLtCu className="mt-3" />}
-      {/* N71 · N207 ②: người xem còn ghi được kết quả một PA (GV cũ ghi nốt, người giữ việc lúc hạn — N83) — không nói "chỉ người phụ trách làm được" (sai với nút đang có). */}
+      {/* N71 · N207 ②: người xem còn ghi được kết quả một PA (GV cũ ghi nốt, người giữ việc lúc hạn — N83) — không nói "chỉ người phụ trách làm được" (sai với nút đang có). Đợt 61: GVCN kết thúc sớm được PA cũng vậy. */}
       {data.banGiao ? <KhoiBanGiao data={data} toi={toi} onDoi={(d) => nhan(d, true)} />
-        : !vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi || x.ghiDuoc) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}
+        : !vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi || x.ghiDuoc || nutDongPa(x, { caseXong: false, coTheKetThucPa: vw.coTheKetThucPa }).ketThuc) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}
       {data.status !== 'done' && (() => { const od = [...(data.milestones ?? [])].reverse().find((m) => m.kind === 'overall_dat'); return od ? (
         <p className="m-0 mt-3 rounded-lg bg-ok-bg px-3 py-2 text-[13px] text-ok">{t('Overall {x} đã đạt — xem và Chốt Case', { x: od.dot ?? (od.attemptNo ? `MT${od.attemptNo}` : '') })}</p>
       ) : null; })()}
@@ -1001,13 +1001,26 @@ function XoaCase({ data, toi, onXong, onDaXoa, ngoai = null }: { data: CaseDetai
   );
 }
 
+/** Rút thẻ đang chờ; loại máy chủ hoàn tác được (`coTheHoanTac`) thì báo kèm Hoàn tác, như Rút ở Chờ duyệt. */
+async function rutYeuCau(id: number, toast: ReturnType<typeof useToast>, xong?: () => void) {
+  const key = `yc-rut-${id}`, lamMoi = () => { invalidate('/cases'); invalidate('/my-work'); invalidate('/yeu-cau'); };
+  const kq = await api.post<{ coTheHoanTac?: boolean }>(`/yeu-cau/${id}/rut`);
+  lamMoi(); xong?.();
+  if (!kq?.coTheHoanTac) { toast.push('ok', t('Đã rút yêu cầu'), { key }); return; }
+  toast.hoanTac(t('Đã rút yêu cầu'), async () => {
+    try { await api.post(`/yeu-cau/${id}/rut/hoan-tac`); lamMoi(); xong?.(); toast.push('ok', t('Đã hoàn tác · yêu cầu về Chờ duyệt'), { key }); }
+    catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
+  }, { key });
+}
+
 /** "Rút lại" đề nghị xoá (XM1) — người gửi, thẻ QL chưa trả lời (`POST /yeu-cau/:id/rut`, máy chủ kiểm đúng người gửi). */
 function RutLai({ id, onXong }: { id: number; onXong: () => void }) {
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
+  const toast = useToast();
   const rut = async () => {
     setBusy(true); setLoi(null);
-    try { await api.post(`/yeu-cau/${id}/rut`); invalidate('/cases'); invalidate('/yeu-cau'); invalidate('/my-work'); onXong(); }
+    try { await rutYeuCau(id, toast, onXong); }
     catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); setBusy(false); }
   };
   return <>{loi && <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span>}<button type="button" className="link-nho" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : t('Rút lại')}</button></>;
@@ -1529,11 +1542,12 @@ function DongDoiPa({ iv, data, ngan, onDoi, onViet }: { iv: any; data: CaseDetai
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [lai, setLai] = useState(false);
+  const toast = useToast();
   if (!d) return null;
   const tenMoi = dich(INTERVENTION_KIND_LABEL[d.loaiMoi as keyof typeof INTERVENTION_KIND_LABEL] ?? d.loaiMoi);
   const rut = async () => {
     setBusy(true); setLoi(null);
-    try { await api.post(`/yeu-cau/${d.yeuCauId}/rut`); invalidate('/cases'); invalidate('/my-work'); invalidate('/yeu-cau'); onDoi?.(); } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
+    try { await rutYeuCau(d.yeuCauId, toast, onDoi); } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
   if (d.trangThai === 'cho') {
     const the = data.viewer.canApprove && !d.giuPaGv ? (data.interventions ?? []).find((x: any) => x.id === d.paMoiId)?.yeuCau ?? null : null;   // giữ PA GV: thẻ nằm ở chính PA quy chế (`iv.yeuCau`)
