@@ -1,7 +1,7 @@
 # Bàn giao Đợt 55b (nhánh `phong/dot-55b-so-nghia-vu`)
 
 ## Trạng thái
-Xong Việc 5. MT bị xoá ở đường nào thì dòng của nó ở sổ nghĩa vụ đi theo; khôi phục HV thì dòng về lại. Có migrate. Không đổi màn, không đổi quyền, không đổi luật đếm. Rà mã: không có lỗi quan trọng. Rà gọn mã: không cắt gì, không thêm chú thích `ponytail:`.
+Xong Việc 5. MT bị xoá ở đường nào thì dòng của nó ở sổ nghĩa vụ đi theo; khôi phục HV thì dòng về lại. Có migrate. Không đổi màn, không đổi quyền, không đổi luật đếm. Rà mã: không có lỗi quan trọng. Rà gọn mã: không cắt gì, không thêm chú thích `ponytail:`. `npm run check` đầy đủ: EXIT 0, CHECK ĐẠT, 10.527 phép trên `42f6e7b1e`.
 
 ## Nguyên nhân
 Sổ trỏ MT bằng khoá chữ `bai:<số MT>:<kỹ năng>`, không có khoá ngoại, nên xoá MT không kéo dòng theo. SQLite cấp lại số vừa xoá, HV mới nhận nhầm hạn gốc của HV cũ.
@@ -23,6 +23,7 @@ Sổ trỏ MT bằng khoá chữ `bai:<số MT>:<kỹ năng>`, không có khoá 
 - Trigger `trg_attempt_xoa_so` trên `assessment_attempts` (`schema.sql` và migrate): một chỗ cho mọi đường.
 - Xoá HV chụp riêng các dòng đã dời hạn, vì hạn gốc không tính lại được. Khôi phục đổi khoá theo số MT mới rồi tính lại các dòng còn lại.
 - `prThungRac.tests.ts`: so sổ nghĩa vụ bỏ cột số dòng và giờ cập nhật; TR-8 nạp sổ của HV trước khi chụp, vì bộ mẫu nạp thiếu.
+- `tocDo.run.ts`: khai `nghia_vu` vào danh sách bảng trigger được ghi, sau khi rà không giá trị nhớ nào trong request ghi đọc bảng này.
 
 ## Số đo trên bản chép 25/12
 Sổ 26.121 → 25.806 dòng. Dọn 315 dòng của 32 HV. Dòng của MT còn sống bị mất: **0**. Dòng để nguyên vì không chắc: **0**. Số việc không đổi.
