@@ -66,4 +66,25 @@ export async function runPrDot61eTests(t: YThucTestKit) {
       bang([chuTin(gv).length, chuTin(gv).every((x) => x.includes('đã xoá việc')), chuTin(td)], [kq, true, []], `${cach} ${daDoc}: ${JSON.stringify(chuTin(gv))}`);
     }
   }));
+
+  // ---------------------------------------------------------------- ý 74 · Hoàn tác thêm HV
+  const lop = (kind: string, bat: string, gvcn?: any, monGv?: any) => {
+    const ft = kind === 'FT', id = intake.createClass(P.admin, { code: `MB ${kind} ${9500 + ++so}`, branchId: MB, kind, isFastTrack: ft, route: ft ? 'LT1' : null, startDate: bat, startPeriodId: week.ensurePeriod(bat).id }).id as number;
+    const gan = conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?,'2026-01-01','active',?)`);
+    if (gvcn) gan.run(gvcn.userId, id, null, 1, NOW);
+    if (monGv) gan.run(monGv.userId, id, 'speaking', 0, NOW);
+    return id;
+  };
+  check('D61e-74 · thêm hai HV rồi Hoàn tác: không ai còn tin; người giữ việc đã đọc thì đúng một tin Dừng hẳn', thu(() => {
+    for (const daDoc of [false, true]) {
+      const [gvcn, gv, tvv] = [nguoi(), nguoi(), nguoi('consultant')], id = lop('FT', addDays(T2, -14), gvcn, gv), tu = mocTin();
+      const r = lam(() => intake.commitIntake(P.admin, { classId: id, defaultStartWeek: T2, rows: [1, 2].map((i) => ({ fullName: `Thu ${daDoc ? 'B' : 'A'}${i}`, target: 7, consultantUserId: tvv.userId, consultant: tvv.fullName, email: `d61e${daDoc}${i}@vidu.test`, dob: '2010-01-01' })) } as any));
+      bang(r.failed, [], 'thêm');
+      assert([gvcn, gv, tvv].every((u) => chuTin(u, tu).length === 1), `dựng: ${JSON.stringify([gvcn, gv, tvv].map((u) => chuTin(u, tu)))}`);
+      if (daDoc) doc(gvcn);
+      bang(lam(() => intake.hoanTacNhap(P.admin, r.nhap)).failed, [], 'Hoàn tác');
+      const con = all('SELECT user_id u, title FROM notifications WHERE id > ?', tu);
+      assert(daDoc ? con.every((x) => x.u === gvcn.userId) && con.filter((x) => x.title.startsWith('Dừng hẳn')).length === 1 : !con.length, `đã đọc ${daDoc}: ${JSON.stringify(con)}`);
+    }
+  }));
 }

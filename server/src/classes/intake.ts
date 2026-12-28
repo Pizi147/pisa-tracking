@@ -560,7 +560,7 @@ export function hoanTacNhap(p: Principal, nhapVao: unknown, homNayIso = nowIso()
   /* S3 L32: cả lô đã gỡ → việc HV mới của lô Dừng hẳn (còn em nào ở lại thì việc giữ). */
   if (kq.ok.length && !kq.failed.length) tx(() => {
     dungTuyenLe('hv_moi', nhap, 'Hoàn tác thêm HV', '', p.userId);
-    conn.prepare('DELETE FROM notifications WHERE dedup_key GLOB ?').run(`doi-tvv:lo:${nhap}:*`);
+    conn.prepare('DELETE FROM notifications WHERE dedup_key GLOB ?1 OR dedup_key GLOB ?2').run(`doi-tvv:lo:${nhap}:*`, `hv-moi:${nhap}:*`);   // Đợt 61 ý 74: + chuông GV, Head của lớp
   });
   return kq;
 }
