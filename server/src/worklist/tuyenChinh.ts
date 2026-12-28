@@ -8,10 +8,10 @@
  *  · Nơi khởi đầu dừng tuyến (lệnh huỷ / chuyển ngay / bỏ "Cần bàn giao") → Dừng hẳn (`he_thong`); tuyến sinh việc lại → mở lại.
  * Mọi hàm chạy TRONG tx của nơi gọi, theo LÔ; không có việc chính → một câu đọc theo chỉ mục `idx_task_tuyen`.
  */
-import { DS_JSON, chenNhieuDong, db } from '../db.ts';
+import { DS_JSON, chenNhieuDong, db, docTruoc } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAuditLo } from '../platform/audit.ts';
-import { ghiTuXong, ghiVuaSinh, layVuaSinh } from '../platform/nguCanhRequest.ts';
+import { ghiTuXong, ghiVuaSinh, layVuaSinh, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { nowIso, padCode } from '../util.ts';
 import { ngayTheoGioVN, type ViecSinh } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
@@ -115,13 +115,16 @@ export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]):
 export function viecChinhVuaSinh(p: Principal): ViecSinh[] {
   const ids = layVuaSinh();
   if (!ids.length) return [];
+  const doc = () => db().prepare(`SELECT t.id, t.title AS ten, t.due_date AS han, t.assignee_user_id AS u, COALESCE((SELECT full_name FROM users WHERE id = t.assignee_user_id), t.assignee_name) AS nguoi,
+      (SELECT CASE WHEN COUNT(DISTINCT s.id) = 1 THEN json_object('id', MAX(s.id), 'ten', MAX(s.full_name), 'lop', (SELECT code FROM classes WHERE id = t.class_id)) END
+         FROM task_students e JOIN students s ON s.id = e.student_id WHERE e.task_id = t.id) AS em
+      FROM tasks t WHERE t.id IN (${DS_JSON}) ORDER BY t.id`).all(J(ids)) as { id: number; ten: string; han: string | null; u: number | null; nguoi: string | null; em: string | null }[];
   try {
-    return (db().prepare(`SELECT t.id, t.title AS ten, t.due_date AS han, t.assignee_user_id AS u, COALESCE((SELECT full_name FROM users WHERE id = t.assignee_user_id), t.assignee_name) AS nguoi,
-        (SELECT CASE WHEN COUNT(DISTINCT s.id) = 1 THEN json_object('id', MAX(s.id), 'ten', MAX(s.full_name), 'lop', (SELECT code FROM classes WHERE id = t.class_id)) END
-           FROM task_students e JOIN students s ON s.id = e.student_id WHERE e.task_id = t.id) AS em
-        FROM tasks t WHERE t.id IN (${DS_JSON}) ORDER BY t.id`).all(J(ids)) as { id: number; ten: string; han: string | null; u: number | null; nguoi: string | null; em: string | null }[])
-      .filter((r) => mucXemViec(p, r.id) !== false)
-      .map((r) => ({ loai: 'mgmt', id: r.id, ten: r.ten, nguoi: r.nguoi, laToi: r.u === p.userId, han: r.han, em: r.em ? JSON.parse(r.em) : null }));
+    return trongBoNho(() => {
+      docTruoc([doc, ...ids.map((id) => () => mucXemViec(p, id))]);   // hai lượt mạng dù bao nhiêu việc
+      return doc().filter((r) => mucXemViec(p, r.id) !== false)
+        .map((r) => ({ loai: 'mgmt', id: r.id, ten: r.ten, nguoi: r.nguoi, laToi: r.u === p.userId, han: r.han, em: r.em ? JSON.parse(r.em) : null }));
+    });
   } catch (e) {
     console.error('[viec-sinh] đọc việc chính vừa giao', ids.join(), e);
     return [];
