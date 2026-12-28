@@ -17,6 +17,7 @@ import { ownerAccess } from './attachments.ts';
 import { quyenXoaViec } from '../worklist/mgmttasks.ts';
 import { kiemKhoiPhucBanGiao } from '../classes/xoaBanGiao.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
+import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { GIU_NGAY, docMucRac, duCot, khoiPhucMuc, kiemGoc, theTrongRac, type DuLieuRac, type MucRac } from './thungRac.ts';
 
 /**
@@ -101,6 +102,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
   const moiId = trongTx(() => { const dongDuoc = !!caseXong && caseChuaDoi(caseXong); return khoiPhucMuc(p.userId, m, BANG_CHINH[m.loai], (conn, anh) => {
     const daDong = dongDuoc && dongLaiCase(caseXong!, p.userId);
     moiHanThe(theTrongRac(m, anh));
+    ghiSoLuot([...(anh.get('assessment_attempts')?.values() ?? [])] as number[]);   // Đợt 55b: MT về thì dòng ở sổ nghĩa vụ về theo
     if (m.loai === 'case') thoiChoKhiKhoiPhuc(Number(anh.get('sos_cases')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));   // Đợt 41b
     if (m.loai === 'xu_ly') khoiPhucXuLyHuy(m.id, Number(anh.get('discipline_measures')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));
     if (m.loai === 'pa') {

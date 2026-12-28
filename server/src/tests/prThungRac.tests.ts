@@ -12,6 +12,7 @@ export async function runPrThungRacTests(t: YThucTestKit) {
   const xoaHV: any = await import('../students/xoaHocVien.ts');
   const hl: any = await import('../students/hangLoat.ts');
   const khoMod: any = await import('../platform/khoTep.ts');
+  const { ghiSoHocVien } = await import('../phanTich/soNghiaVu.ts');
   console.log('\nQ-RL2a THUNG-RAC · xoá → Hoàn tác / Khôi phục');
 
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -45,10 +46,10 @@ export async function runPrThungRacTests(t: YThucTestKit) {
   };
   const QL = P.mbManager;
 
-  /** Ảnh mọi bảng nghiệp vụ (bỏ nhật ký / chuông / thùng rác / cấu hình — chỉ ghi thêm). So trước xoá và sau khôi phục. */
+  /** Ảnh mọi bảng nghiệp vụ (bỏ nhật ký / chuông / thùng rác / cấu hình — chỉ ghi thêm). So trước xoá và sau khôi phục. Đợt 55b: dòng sổ nghĩa vụ tính lại lúc khôi phục, số dòng và giờ cập nhật đổi (không nơi nào đọc). */
   const BO = new Set(['audit_logs', 'notifications', 'thung_rac', 'demo_config', 'sqlite_sequence']);
   const anh = () => Object.fromEntries((hang(`SELECT name FROM sqlite_master WHERE type = 'table'`) as any[])
-    .filter((x) => !BO.has(x.name)).map((x) => [x.name, JSON.stringify(hang(`SELECT * FROM ${x.name}`).map((r) => JSON.stringify(r)).sort())]));   // không theo thứ tự: bảng khoá ghép (measure_violations) chèn lại được rowid mới
+    .filter((x) => !BO.has(x.name)).map((x) => [x.name, JSON.stringify(hang(`SELECT * FROM ${x.name}`).map((r) => JSON.stringify(x.name === 'nghia_vu' ? { ...r, id: 0, cap_nhat: '' } : r)).sort())]));   // không theo thứ tự: bảng khoá ghép (measure_violations) chèn lại được rowid mới
   const soAnh = (a: Record<string, string>, b: Record<string, string>) => Object.keys(a).filter((k) => a[k] !== b[k]);
 
   check('TR-1 · Xoá Case báo tay (PA + thẻ chờ + tệp) → Khôi phục: mọi bảng y hệt; mục thùng rác ghi người / lúc khôi phục; khôi phục lần hai 409', () => thu(() => {
@@ -247,6 +248,7 @@ export async function runPrThungRacTests(t: YThucTestKit) {
     const em = emGiau();
     const n = soBangCo(em.id);
     assert(n >= 8, `HV seed chỉ có dữ liệu ở ${n} bảng`);
+    ghiSoHocVien([em.id]);   // seed không nạp đủ sổ nghĩa vụ; bản thật thì đủ (`nap-so`, hàm đêm)
     const truoc = anh();
     const r = xoaHV.xoaHocVien(QL, em.id, { maXacNhan: em.ma });
     assert(r.thungRacId && !mot('SELECT 1 FROM students WHERE id = ?', em.id), 'chưa xoá');

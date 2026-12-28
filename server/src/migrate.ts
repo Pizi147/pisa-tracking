@@ -241,6 +241,7 @@ import { migratePrDot23, migratePrDot23Cot } from './migrate/prDot23.ts';
 import { migratePrDot32b } from './migrate/prDot32b.ts';
 import { migratePrDot50a } from './migrate/prDot50a.ts';
 import { migratePrDot50b } from './migrate/prDot50b.ts';
+import { migratePrDot55b } from './migrate/prDot55b.ts';
 import { migratePrDot35Pa4Tuan, themCotPrDot35Pa } from './migrate/prDot35Pa4Tuan.ts';
 
 /**
@@ -854,6 +855,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot50b(conn, applied));
   /* Đợt 40b (N479): violations.de_xuat_nang_bac — đề xuất nâng bậc; chỉ thêm cột. */
   buoc(() => migratePrDot40b(conn, applied));
+  /* Đợt 55b (N522 ①): trigger xoá MT thì dòng sổ nghĩa vụ đi theo + dọn dòng của MT đã xoá (chép sang nghia_vu_luu). */
+  buoc(() => migratePrDot55b(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

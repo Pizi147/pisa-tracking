@@ -52,7 +52,7 @@ export function dongDaoLoTrinhNhieu(cycleIds: readonly number[], studentIds: rea
 }
 
 /**
- * Đợt 53c: hạn chấm (`nghia_vu`) ghi trước COMMIT của lần đổi nên bản chụp không có. Gọi sau `daoLai`: tính lại hạn của đúng các lượt vừa trả về (lượt vừa xoá thì dòng sổ thôi tính).
+ * Đợt 53c: hạn chấm (`nghia_vu`) ghi trước COMMIT của lần đổi nên bản chụp không có. Gọi sau `daoLai`: tính lại hạn của đúng các lượt vừa trả về (lượt vừa xoá thì dòng sổ đã đi theo, Đợt 55b).
  * Không chụp `nghia_vu` vào bản ghi: sổ được hàm đêm và thao tác khác ghi lại, chụp thì Hoàn tác bị từ chối oan.
  */
 export function ghiSoTheoDao(g: BanGhiDao): void {
