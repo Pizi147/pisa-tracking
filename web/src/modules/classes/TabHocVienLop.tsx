@@ -42,8 +42,8 @@ export type { CheDoHocVien } from '@shared/domain/index.ts';
 export const CHE_DO_NHAN: Record<CheDoHocVien, string> = {
   diem: t('Tổng hợp'), 'tien-do': t('Tiến độ trên lớp'), 'mock-test': 'Mock Test', 'ket-qua': t('Kết quả đầu ra LT Normal'), 'thong-tin': t('Thông tin lớp'),
 };
-export function TabHocVienLop({ lop, cheDo: cheDoUrl, emMo = null, onDaMoEm = () => {}, moChon, onCheDo, onDoi, onThemHocVien, onBanGiao, onDocBanGiao, tuan = null, onTuan = () => {} }: {
-  lop: HoSoLop; cheDo: CheDoHocVien; /** `?em=` của Cuối khoá: mở sẵn dòng HV này. */ emMo?: number | null; onDaMoEm?: () => void; moChon?: boolean; onCheDo: (m: CheDoHocVien) => void;
+export function TabHocVienLop({ lop, cheDo: cheDoUrl, daMoKq = false, emMo = null, onDaMoEm = () => {}, moChon, onCheDo, onDoi, onThemHocVien, onBanGiao, onDocBanGiao, tuan = null, onTuan = () => {} }: {
+  lop: HoSoLop; cheDo: CheDoHocVien; /** Đợt 61: đã mở Kết quả đầu ra của lớp này (⋯ › Cuối khoá…) → tab đó ở lại tới khi rời trang lớp. */ daMoKq?: boolean; /** `?em=` của Cuối khoá: mở sẵn dòng HV này. */ emMo?: number | null; onDaMoEm?: () => void; moChon?: boolean; onCheDo: (m: CheDoHocVien) => void;
   /** S12: tuần đang xem của cách xem Tiến độ trên lớp (`?tuan=`; null = tuần này). */ tuan?: string | null; onTuan?: (tuan: string | null) => void;
   onDoi: () => void; onThemHocVien: () => void;
   /** Đợt 42b: dải Sắp chuyển và nhãn Mới vào — mở panel Bàn giao (viết) / đọc một phiếu. */ onBanGiao: (o: MoBanGiao) => void; onDocBanGiao: (lenhId: number) => void;
@@ -58,7 +58,7 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, emMo = null, onDaMoEm = ()
    */
   const vai = vaiXemHocVien(session?.roles);
   /* KET-QUA-DAU-RA-b: việc QL "Kỳ vọng" mở `?che-do=ket-qua` — có em chưa chốt quá 4 tuần thì 0 đợt vẫn mở được (máy chủ trả em chưa chốt). */
-  const cacCheDo = cacCheDoLop({ vai, thuong, coDot: cheDoUrl === 'ket-qua' || (thuong ? !!lop.dai?.loTrinh && !lop.lienTuc : soDot > 0) });
+  const cacCheDo = cacCheDoLop({ vai, thuong, coDot: daMoKq || cheDoUrl === 'ket-qua' || (thuong ? !!lop.dai?.loTrinh && !lop.lienTuc : soDot > 0) });
   const cheDo: CheDoHocVien = cacCheDo.includes(cheDoUrl) ? cheDoUrl : 'diem';
   const quyen: QuyenDong = {
     coTheSuaHocVien: !!lop.viewer.coTheSuaHocVien, coTheBaoCase: lop.viewer.canReportCase,
