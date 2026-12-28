@@ -59,6 +59,8 @@ function veBaoPh(it: ViecCoTen): [string | null, string | null] {
 }
 
 const CASE_VIEC: Record<string, string> = { ghi_nhan_xet: t('Mô tả Case'), cause: t('Xác nhận Case'), xem_nx_s: t('Xác nhận Case'), no_plan: t('Thêm PA'), xac_nhan_pa: t('Xác nhận PA'), ghi_ket_qua_pa: t('Kết quả PA'), mini_test: t('Kết quả PA') };
+/** Tên việc Case theo nhóm — đầu panel cùng chữ với dòng Công việc. */
+export const tenViecCaseTheoNhom = (nhom: string): string | null => CASE_VIEC[nhom] ?? null;
 /** Sự kiện HV / lớp của việc máy tạo (`tuyenLe.ts`): lý do nằm ở tên việc chính ("Việc con của: Quay lại học · {HV}"), không ở tên mục. */
 const SU_KIEN = /^Việc con của: (HV mới|Lộ trình mới|Quay lại học|Tạm dừng|Lớp mới|Kết thúc học)(?: · |$)/;
 

@@ -320,7 +320,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
       /* PR-28 RC08 (một khái niệm một tên): tiêu đề = tên bước "GVCN bàn giao" trong Tuyến + số HV; lớp cũ → mới xuống dòng phụ (mockup v41 A2). */
       dau={{ dong2: [<span key="lop">{t('Chuyển lớp')} · {nbsp(dto.lop.code)}{lopDich ? ` → ${nbsp(lopDich)}` : ''}</span>, ...(chiDoc ? [] : [<span key="xn" className="tabular-nums">{t('GVCN')} · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã xác nhận', { a: dto.daXacNhan, b: dto.tong })}</b></span>])] }}
       chan={{
-        daSua: daSuaNx,
+        tuLuu: true, daSua: daSuaNx,
         /* CV-5b (d17): "Tự lưu khi rời ô" ở chân trái; "Môn còn trống: GVBM vẫn ghi sau xác nhận" vào ⓘ (bỏ chú thích tĩnh). */
         /* PTA rà #2449 (v30 mục 7 dòng 21): nút không mờ câm — bấm khi thiếu thì lý do ở chân + "Tới ô". */
         trai: daBam && thieu && em && (ghi || suaPhieu) ? (
@@ -650,7 +650,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
       dau={{ dong2: [<span key="mon" className="tabular-nums">{t('Chuyển lớp')} · {dto.lop.code}{dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}{canEm.length > 0 && <> · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></>}</span>] }}
       /* d18: dòng phụ không lặp hạn (hạn ở khối đầu); Đóng / ✕ chờ ô đang lưu. */
       chan={{
-        daSua, huy: { nhan: t('Đóng'), onClick: dong },   // ô tự lưu: không "Huỷ thay đổi"
+        tuLuu: true, daSua, huy: { nhan: t('Đóng'), onClick: dong },   // ô tự lưu: không "Huỷ thay đổi"
         /* GD-4d: ô tự lưu khi rời ô — còn việc kế thì "Việc tiếp ›" (chờ ô đang lưu như Đóng). GD-20b (mockup ⑫ B1 · E2, PTA rà #1745): luôn là nút chính, phải. */
         chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={dongSauKhiLuu(hang, () => { onDone(); onTiep(); }, baoChuaLuu, true)}>{t('Việc tiếp ›')}</button> : undefined,
         trai: (

@@ -15,7 +15,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { HOAN_TAC_PHUT, type GhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { CON_LAM } from '../worklist/hieuLuc.ts';
-import { addDays, badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
+import { addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { tuDienTheoLo } from './banGiao.ts';
 import { coTheRaLenh } from './quyenChuyenLop.ts';
 import { phanLoaiNguoi } from './phanCongGv.ts';
@@ -116,6 +116,34 @@ export function dongBoViecBanGiao(p: Principal, o: { classId: number; ct: string
   return moi;
 }
 
+/**
+ * Đợt 61 (K5): GV cũ đã viết góp ý, Head đổi GV về rồi đổi lại → cột vừa mở (trỏ `doiIds`) lấy chữ đã viết ở phiếu khác của cùng lớp, cùng GV cũ, cùng môn;
+ * chữ mới hơn thắng, giữ người viết và ngày viết. Nhận xét chung chỉ điền khi còn trống. Gọi sau `dongBoViecBanGiao`, một lần cho cả lô; `g` chụp để Hoàn tác.
+ */
+export function mangChuBanGiao(doiIds: readonly number[], g: GhiDao): void {
+  const conn = db(), ids = JSON.stringify(doiIds);
+  const phieu = JSON.stringify((conn.prepare(
+    `SELECT DISTINCT b.id FROM ban_giao_gv_mon m JOIN ban_giao_gv b ON b.id = m.ban_giao_id JOIN ban_giao_gv cu ON cu.class_id = b.class_id AND cu.nguoi_cu = b.nguoi_cu AND cu.id != b.id
+      WHERE m.doi_id IN (${DS_JSON}) AND m.trang_thai = 'mo'`).all(ids) as { id: number }[]).map((r) => r.id));
+  if (phieu === '[]') return;
+  const cua = `ban_giao_id IN (${DS_JSON})`;
+  g.sua('ban_giao_gv_em', cua, phieu);
+  g.sua('ban_giao_gv', `id IN (${DS_JSON})`, phieu);
+  g.theoDoi('ban_giao_gv_em', cua, [phieu], () => conn.prepare(
+    `INSERT INTO ban_giao_gv_em (ban_giao_id, student_id, mon, noi_dung, nguoi_ghi, dien_thay, ghi_luc)
+     SELECT b.id, e.student_id, e.mon, e.noi_dung, e.nguoi_ghi, e.dien_thay, e.ghi_luc FROM ban_giao_gv_mon m JOIN ban_giao_gv b ON b.id = m.ban_giao_id
+       JOIN ban_giao_gv cu ON cu.class_id = b.class_id AND cu.nguoi_cu = b.nguoi_cu AND cu.id != b.id JOIN ban_giao_gv_em e ON e.ban_giao_id = cu.id AND e.mon = m.mon
+      WHERE m.doi_id IN (${DS_JSON}) AND m.trang_thai = 'mo' ORDER BY e.ghi_luc, e.id
+     ON CONFLICT (ban_giao_id, student_id, mon) DO UPDATE SET noi_dung = excluded.noi_dung, nguoi_ghi = excluded.nguoi_ghi, dien_thay = excluded.dien_thay, ghi_luc = excluded.ghi_luc
+       WHERE excluded.ghi_luc > ghi_luc`).run(ids));
+  conn.prepare(
+    `UPDATE ban_giao_gv SET nhan_xet_chung = (SELECT cu.nhan_xet_chung FROM ban_giao_gv cu WHERE cu.class_id = ban_giao_gv.class_id AND cu.nguoi_cu = ban_giao_gv.nguoi_cu AND cu.nhan_xet_chung IS NOT NULL
+        AND EXISTS (SELECT 1 FROM ban_giao_gv_mon a JOIN ban_giao_gv_mon c ON c.mon = a.mon WHERE a.ban_giao_id = cu.id AND c.ban_giao_id = ban_giao_gv.id AND c.trang_thai = 'mo') ORDER BY cu.id DESC LIMIT 1)
+      WHERE id IN (${DS_JSON}) AND nhan_xet_chung IS NULL`).run(phieu);
+  g.boKhongDoi('ban_giao_gv_em');
+  g.boKhongDoi('ban_giao_gv');
+}
+
 /** Lưu nhiều lớp: cột đang mở + việc đang mở của các lớp — hai câu cho cả lô (thay vì hai câu mỗi lớp). */
 export function docBanGiaoLo(classIds: readonly number[]) {
   const conn = db();
@@ -151,15 +179,15 @@ export function doiMocViecTheoDoi(doiIds: readonly number[], hieuLuc: string, g:
 }
 
 /**
- * Hoàn tác lần lưu phân công được không (phần việc bàn giao): chặn khi việc vừa tạo đã có góp ý, khi cột vừa THÊM vào việc có sẵn đã có góp ý
+ * Hoàn tác lần lưu phân công được không (phần việc bàn giao): chặn khi việc vừa tạo có góp ý viết SAU lần lưu (`tu`), khi cột vừa THÊM vào việc có sẵn có góp ý như vậy
  * (cùng việc + cột), hoặc khi việc vừa tạo đã có cột của lần lưu sau trỏ vào (xoá việc sẽ gãy khoá ngoại). Không xoá chữ người khác vừa viết.
  */
-export function hoanTacViecDuoc(bgIds: readonly number[], cotIds: readonly number[]): boolean {
+export function hoanTacViecDuoc(bgIds: readonly number[], cotIds: readonly number[], tu: string): boolean {
   const conn = db();
-  if (bgIds.length && conn.prepare(`SELECT 1 FROM ban_giao_gv_em WHERE ban_giao_id IN (${inHang(bgIds.length)}) LIMIT 1`).get(...bgIds)) return false;
+  if (bgIds.length && conn.prepare(`SELECT 1 FROM ban_giao_gv_em WHERE ban_giao_id IN (${inHang(bgIds.length)}) AND ghi_luc >= ? LIMIT 1`).get(...bgIds, tu)) return false;
   if (cotIds.length && conn.prepare(
-    `SELECT 1 FROM ban_giao_gv_mon m JOIN ban_giao_gv_em e ON e.ban_giao_id = m.ban_giao_id AND e.mon = m.mon WHERE m.id IN (${inHang(cotIds.length)}) LIMIT 1`,
-  ).get(...cotIds)) return false;
+    `SELECT 1 FROM ban_giao_gv_mon m JOIN ban_giao_gv_em e ON e.ban_giao_id = m.ban_giao_id AND e.mon = m.mon WHERE m.id IN (${inHang(cotIds.length)}) AND e.ghi_luc >= ? LIMIT 1`,
+  ).get(...cotIds, tu)) return false;
   return !bgIds.length || !conn.prepare(
     `SELECT 1 FROM ban_giao_gv_mon WHERE ban_giao_id IN (${inHang(bgIds.length)})${cotIds.length ? ` AND id NOT IN (${inHang(cotIds.length)})` : ''} LIMIT 1`,
   ).get(...bgIds, ...cotIds);
@@ -251,7 +279,7 @@ export function phieuBanGiaoGv(p: Principal, id: number): PhieuBanGiaoGvDto {
   const q = quyenViec(p, b);
   /* GV cũ chỉ đọc việc CÒN MỞ của mình — việc huỷ không có bản chụp, đọc sẽ lộ dữ liệu em hiện tại (rà sâu #731). */
   /* S8 L5 (PTA 09/12): việc CÒN MỞ cũng đọc được (chỉ đọc) cho ai xem được HV lớp — Lead TVV thấy dòng / bước tuyến thì mở được, không 403; ghi vẫn `quyenViec`. */
-  if (!docDuoc(p, b, q)) throw forbidden('Bạn không có quyền đọc bàn giao này.');
+  if (!docDuoc(p, b, q)) throw b.trang_thai === 'huy' && (b.nguoi_cu === p.userId || q.laNguoiLam) ? daHuy('Việc bàn giao đã huỷ.') : forbidden('Bạn không có quyền đọc bàn giao này.');
   const conn = db();
   const ct = (b.ct ?? null) as string | null;
   const cot = (conn.prepare(

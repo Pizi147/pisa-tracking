@@ -10863,6 +10863,8 @@ await runPrDot61bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 61: lỗi bấm thử theo vai, lô 1. */
 const { runPrDot61Tests } = bocTep('prDot61', await import('./prDot61.tests.ts'));
 await runPrDot61Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+const { runPrDot61cTests } = bocTep('prDot61c', await import('./prDot61c.tests.ts'));
+await runPrDot61cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 48 lượt 2: đọc ít bước hơn, kết quả giữ nguyên. */
 const { runPrDot48bTests } = bocTep('prDot48b', await import('./prDot48b.tests.ts'));
 await runPrDot48bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);

@@ -2462,7 +2462,7 @@
   .pc-hl label + label { margin-left: 16px; }
   .pc-hl .mo input { color: var(--text-faint); }
   .pc-hl button { width: 38px; border-left: 1px solid var(--line-strong); }   /* vạch ngăn nút lịch */
-  .pc-o-tuan { display: inline-block; width: 128px; }   /* ô tuần chuẩn `ONgay` (gõ W4 SEP + lịch) */
+  .pc-o-tuan { display: inline-block; width: 156px; }   /* ô tuần chuẩn `ONgay` (gõ W4 SEP + lịch) */
   .pc-hop-p { margin: 0; padding: 16px 20px; font-size: 16px; line-height: 22px; }
   :is(.pc-b, .pc-hl) + .pc-hop-p { border-top: 1px solid var(--line-strong); }
   .pc-hop-duoi :is(.pc-r, .pc-hl) label { min-height: 44px; margin-top: 0; margin-bottom: 0; }

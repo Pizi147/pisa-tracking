@@ -113,7 +113,7 @@ export function MoRongSos({ r, ds, coTheBaoCase, onChiTiet, onTuyen, onThemCase 
       case 'pa': return (
         <span className="hvl-mo-pa">
           {c.pa.length ? c.pa.map((p) => (
-            <span key={p.id}><ChuPa p={p} /> <span className={PHU}>{p.nguoi && p.nguoi !== c.ownerName && `· ${p.nguoi} `}· {p.xong ? t('xong') : p.choXacNhan ? t('chờ xác nhận') : t('đang chạy')}</span></span>
+            <span key={p.id}><ChuPa p={p} /> <span className={PHU}>{p.nguoi && p.nguoi !== c.ownerName && `· ${p.nguoi} `}· {p.xong ? t('xong') : p.choXacNhan ? t('chờ xác nhận') : p.choDuyet ? t('chờ Head duyệt') : p.duocThay ? t('được thay') : t('đang chạy')}</span></span>
           )) : <b className="text-late">{t('Chưa có PA')}</b>}
           <small>{c.nguyenNhan ? dich(c.nguyenNhan) : chuChuaNguyenNhan(c, true)}{c.moNgay && ` · ${t('mở {tuan}', { tuan: tuanLich(c.moNgay, homNay) })}`}</small>
           {c.ketQua && <small>{t('Kết quả PA')}: <span className={MAU_KQ[OUTCOME_TONE[c.ketQuaMa ?? ''] ?? 'muted']}>{dich(c.ketQua)}</span>{c.ketQuaNgay && ` · ${tuanLich(c.ketQuaNgay, homNay)}`}</small>}

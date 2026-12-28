@@ -8,7 +8,7 @@
  */
 import { DS_JSON, db, docTruoc, theoLoJson } from '../db.ts';
 import {
-  INTERVENTION_KIND_LABEL, PERMISSIONS, SYSTEM_CLOSE_REASON_LABEL, URGENCY_LABEL, kemKy, moTaPa, tenKhac, mocChuPa, hanThemPa, paKyCua, mtTenCase, tenCaseSos, tenPaViecTiep, trangThaiCaseV4, viecTiepCuaCase,
+  TUAN_MT_KE_SQL, INTERVENTION_KIND_LABEL, PERMISSIONS, SYSTEM_CLOSE_REASON_LABEL, URGENCY_LABEL, kemKy, moTaPa, tenKhac, mocChuPa, hanThemPa, paKyCua, mtTenCase, tenCaseSos, tenPaViecTiep, trangThaiCaseV4, viecTiepCuaCase,
   type InterventionKind, type PaKy, type ViecTiepCase,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -19,7 +19,7 @@ import { mtCuoiCuaLoTrinh } from './sosAuto.ts';
 import { lan } from '../classes/dongHocVien.ts';
 
 export type PaCase = {
-  id: number; ten: string; loai: string; batBuoc: boolean; choXacNhan: boolean; choDuyet: boolean; xong: boolean;
+  id: number; ten: string; loai: string; batBuoc: boolean; choXacNhan: boolean; choDuyet: boolean; xong: boolean; /** N331: được thay, còn nợ kết quả cuối. */ duocThay: boolean;
   nguoi: string | null; mocChu: string | null;
   /** N278 ⑥: Nội dung PA người gõ (`description`, null = trống) — Việc tiếp gắn nút Dịch. */ moTa: string | null;
 };
@@ -62,12 +62,12 @@ const theoLoGop = (ids: readonly number[], doc: (json: string) => any[]): any[] 
 const docGocCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(`SELECT id, title, system_close_reason, cycle_id, created_at, han_them_pa FROM sos_cases WHERE id IN (${DS_JSON})`).all(json) as any[]);
 const docPaCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(
       `SELECT iv.case_id, iv.id, iv.kind, iv.description, iv.status, iv.preset, iv.confirmed_at, iv.approval_state, iv.action_due, iv.followup_due,
-              iv.moc_quy_che, iv.started_date, iv.cycle_started_on, iv.so_buoi, iv.ky_4_tuan_tu, iv.created_at, (SELECT l.attempt_no FROM assessment_attempts l WHERE l.id = iv.moc_tu_luot) AS moc_tu_so, iv.performer_name, iv.superseded_by, iv.closed_reason, u.full_name AS performer_account
-         FROM case_interventions iv LEFT JOIN users u ON u.id = iv.performer_user_id
+              iv.moc_quy_che, iv.started_date, iv.cycle_started_on, iv.so_buoi, iv.ky_4_tuan_tu, iv.created_at, l.attempt_no AS moc_tu_so, CASE WHEN l.id IS NOT NULL THEN ${TUAN_MT_KE_SQL('l')} END AS moc_tu_tuan_ke, iv.performer_name, iv.superseded_by, iv.closed_reason, u.full_name AS performer_account
+         FROM case_interventions iv LEFT JOIN users u ON u.id = iv.performer_user_id LEFT JOIN assessment_attempts l ON l.id = iv.moc_tu_luot
         WHERE iv.case_id IN (${DS_JSON}) AND iv.status != 'cancelled' ORDER BY iv.case_id, iv.id`).all(json) as any[]);
 const docMocCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(
-      `SELECT case_id, attempt_no, created_at FROM case_milestones WHERE case_id IN (${DS_JSON}) AND kind IN ('opened', 'repeat')
-          AND attempt_no IS NOT NULL ORDER BY case_id, created_at DESC, id DESC`).all(json) as any[]);
+      `SELECT m.case_id, m.attempt_no, m.created_at, ${TUAN_MT_KE_SQL('a')} AS tuan_ke FROM case_milestones m LEFT JOIN assessment_attempts a ON a.id = m.attempt_id
+        WHERE m.case_id IN (${DS_JSON}) AND m.kind IN ('opened', 'repeat') AND m.attempt_no IS NOT NULL ORDER BY m.case_id, m.created_at DESC, m.id DESC`).all(json) as any[]);
 /** Đợt 20 Việc 3 (N387): bốn câu đọc không chờ nhau của `chiTietCaseMo`. */
 export const docChiTietCase = (ids: readonly number[]): (() => unknown)[] => [() => sosCaseStateMany(ids), () => docGocCase(ids), () => docPaCase(ids), () => docMocCase(ids)];
 
@@ -89,19 +89,19 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
     const g = goc.get(c.id);
     if (!s || !g) continue;
     const moc = cua(mocTheoCase, c.id);
-    /* Cùng luật `mtKeTheoPa`: `moc_tu_luot`, rồi mốc opened/repeat mới nhất không muộn hơn PA (không có thì mốc cũ nhất), +1. */
-    const mtKe = (iv: { created_at: string; moc_tu_so?: number | null }) => {
-      if (iv.moc_tu_so != null) return iv.moc_tu_so + 1;
+    /* Cùng luật `mtKeVaTuan`: `moc_tu_luot`, rồi mốc opened/repeat mới nhất không muộn hơn PA (không có thì mốc cũ nhất), +1. */
+    const mtKe = (iv: { created_at: string; moc_tu_so?: number | null; moc_tu_tuan_ke?: string | null }) => {
+      if (iv.moc_tu_so != null) return { mtKe: iv.moc_tu_so + 1, tuanMtKe: iv.moc_tu_tuan_ke ?? null };
       const m = moc.find((x) => x.created_at <= iv.created_at) ?? moc[moc.length - 1];
-      return m ? (m.attempt_no as number) + 1 : null;
+      return { mtKe: m ? (m.attempt_no as number) + 1 : null, tuanMtKe: (m?.tuan_ke ?? null) as string | null };
     };
     const pas: PaCase[] = cua(paTheoCase, c.id).map((iv) => ({
       id: iv.id, ten: tenKhac(iv) ?? ((iv.description ?? '').trim() || (INTERVENTION_KIND_LABEL[iv.kind as InterventionKind] ?? iv.kind)), loai: iv.kind,
       batBuoc: iv.preset === 1, choXacNhan: iv.kind !== 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && !choDoiPa(iv),
-      choDuyet: iv.approval_state === 'pending', xong: iv.status === 'completed',
+      choDuyet: iv.approval_state === 'pending', xong: iv.status === 'completed', duocThay: conNoCuoi(iv),
       nguoi: iv.performer_account ?? iv.performer_name ?? null, moTa: moTaPa(iv).trim() || null,
       mocChu: iv.preset === 1
-        ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: iv.followup_due ?? null, mtKe: mtKe(iv), daXacNhan: !!iv.confirmed_at, mtCuoi: mtCuoi.get(g.cycle_id) ?? null }, homNay) : null,
+        ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: iv.followup_due ?? null, ...mtKe(iv), daXacNhan: !!iv.confirmed_at, mtCuoi: mtCuoi.get(g.cycle_id) ?? null }, homNay) : null,
     }));
     const v4 = {
       status: c.status as 'open' | 'in_progress' | 'done', fromSos: s.fromSos, hasCause: s.hasCause, laMt: s.laMt, dismissed: !!s.dismissed, systemClosed: !!g.system_close_reason,
@@ -111,7 +111,7 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
     const hanLapPa = hanThemPa({ detected_at: c.detectedAt, created_at: g.created_at, urgency: c.urgency, sos_level: c.sosLevel, kck: c.kck, han_them_pa: g.han_them_pa });   // OV-11c (HV-14): cùng hàm với Công việc
     const viecTiep = viecTiepCuaCase(v4, cua(paTheoCase, c.id).map((iv, i) => ({
       id: pas[i].id, ten: tenPaViecTiep(iv.kind, iv.description), batBuoc: pas[i].batBuoc, choXacNhan: pas[i].choXacNhan, xong: pas[i].xong,
-      actionDue: iv.action_due ?? null, followupDue: iv.followup_due ?? null, choDuyet: pas[i].choDuyet, duocThay: conNoCuoi(iv), mienPhi: iv.kind === 'bo_tro_mien_phi',
+      actionDue: iv.action_due ?? null, followupDue: iv.followup_due ?? null, choDuyet: pas[i].choDuyet, duocThay: pas[i].duocThay, mienPhi: iv.kind === 'bo_tro_mien_phi',
       ...kemKy(paKyCua(iv)),
     })), homNay, hanLapPa);
     const laSosFt = c.originKind === 'mock' && c.classKind === 'ft';

@@ -7,7 +7,7 @@ import { headCua } from '../worklist/nguoiNhan.ts';
 import { BO_MT_THEM_SQL,
   NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
-import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
+import { addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, chiXemCaCn, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, ghiNhatKy, notify, notifyLo, writeAudit } from '../platform/audit.ts';
@@ -228,11 +228,11 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
   const sids = [...new Set(ds.map((l) => l.student_id))];
   const ketQua = ketQuaTheoLo(nguon, sids, giuStanding, giuDiem);
   const yt = trangThaiYThuc(sids);
-  const cases: { id: number; student_id: number; title: string | null; category: string | null; owner_user_id: number | null; owner: string | null; nhan: string | null; sang_tu: string | null }[] = [];
+  const cases: { id: number; student_id: number; title: string | null; category: string | null; origin_kind: string | null; owner_user_id: number | null; owner: string | null; nhan: string | null; sang_tu: string | null }[] = [];
   theoLo(sids, (lo, ph) => {
     /* PR-08 (B3-05): N140 — Case đang giữ / chờ nhận đã có người nhận (`viec_han_lan.nguoi_moi`, vd GV mới của ô đổi) → gợi ý người đó, không phải chủ hiện tại. */
     cases.push(...conn.prepare(
-      `SELECT sc.id, sc.student_id, sc.title, sc.category, sc.owner_user_id, u.full_name AS owner,
+      `SELECT sc.id, sc.student_id, sc.title, sc.category, sc.origin_kind, sc.owner_user_id, u.full_name AS owner,
           (SELECT un.full_name FROM viec_han_lan h JOIN users un ON un.id = h.nguoi_moi WHERE h.viec_id = sc.id AND h.loai IN ${LOAI_CHO_SQL} LIMIT 1) AS nhan,
           (SELECT h.ngay FROM viec_han_lan h WHERE h.loai = 'chuyen_lop:moc' AND h.viec_id = sc.id AND h.nguoi_cu != sc.owner_user_id ORDER BY h.id DESC LIMIT 1) AS sang_tu
         FROM sos_cases sc LEFT JOIN users u ON u.id = sc.owner_user_id
@@ -271,7 +271,8 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
     out.set(l.id, {
       ketQua: ketQua.get(l.student_id) ?? 'Chưa có kết quả',
       caseMo: cases.filter((c) => c.student_id === l.student_id).map((c) => ({
-        id: c.id, ten: c.title ?? 'Case', nguoiNhan: (goiY ? goiY.get(c.id)?.ten : c.nhan) ?? c.owner ?? null,   // 32f: lớp đích chưa có GV → người đang giữ, không phải người nhận của lần trước
+        /* Tên trống: như `caseTitleOf`, bỏ phần MT. */
+        id: c.id, ten: c.title ?? (!c.category ? 'Case' : c.origin_kind === 'mock' ? `${tenMon(nguon.ct, c.category)} không đạt` : `Case ${tenMon(nguon.ct, c.category)}`), nguoiNhan: (goiY ? goiY.get(c.id)?.ten : c.nhan) ?? c.owner ?? null,   // 32f: lớp đích chưa có GV → người đang giữ, không phải người nhận của lần trước
         ...(c.sang_tu && c.owner ? { sang: { ten: c.owner, tu: c.sang_tu } } : {}),
       })),
       yThuc: `${bacTen} · ${cho > 0 ? `${cho} vi phạm chờ xử lý` : 'không có vi phạm chờ xử lý'}`,
@@ -342,6 +343,14 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   /* N64: Quản lý lớp nguồn xác nhận thay mọi lúc (không xét hạn — bỏ luật PR-S5F-a theo hạn dòng chưa xác nhận). */
   const q = quyenBanGiao(p, { lop_nguon_id: lopId }, undefined, { ct });
   let thay = (q.chiCu ? rows.filter((r) => q.chiCu!(r.ngay_ra_lenh)) : rows).filter((r) => !f.dich || !f.chon || r.id === f.chon);   // N261: mở từ lớp đích theo một em, chỉ em đó
+  /** Đợt 61 ý 27: quyết định có phiếu vừa huỷ → GV lớp nguồn, GV đang phân công ở lớp đến thấy "đã huỷ"; người khác vẫn 403. */
+  const khongDoc = (chu: string) => {
+    const id = f.lenhId ?? f.chon ?? null;
+    const huy = conn.prepare(`SELECT l.ngay_ra_lenh, EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = l.lop_dich_id AND ta.user_id = ? AND ta.status = 'active') AS den
+        FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND l.trang_thai = 'huy' AND ${CO_PHIEU_GOC_SQL('l')}${id ? ' AND l.id = ?' : ''}${f.dich ? ' AND l.lop_dich_id = ?' : ''}`)
+      .all(...[p.userId, lopId, id, f.dich].filter((x) => x)) as { ngay_ra_lenh: string; den: number }[];
+    return huy.some((l) => l.den || (q.doNguon && (!q.chiCu || q.chiCu(l.ngay_ra_lenh)))) ? daHuy('Quyết định chuyển lớp đã huỷ.') : forbidden(chu);
+  };
   const docTruoc = new Set<number>();   // N532: lệnh chỉ được đọc phần môn đã ghi
   if (!q.doNguon) {
     const dich = [...new Set(rows.map((r) => r.lop_dich_id).filter((x): x is number => !!x))];
@@ -358,9 +367,9 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
       if (muc === 'truoc') docTruoc.add(r.id);
       return !!muc;
     });
-    if (!thay.length) throw forbidden('Bạn không có quyền đọc bàn giao của lớp này.');
+    if (!thay.length) throw khongDoc('Bạn không có quyền đọc bàn giao của lớp này.');
   }
-  if (f.lenhId && !thay.length) throw forbidden('Bạn không có quyền đọc bàn giao này.');
+  if (f.lenhId && !thay.length) throw khongDoc('Bạn không có quyền đọc bàn giao này.');
   /*
    * BAN-GIAO-DOT (chủ SP 26/11; PTA rà #2249): phía NGUỒN mở cả lớp = các đợt (tuần chuyển) còn em chờ + đợt của lệnh mở thẳng (`chon`); đợt đã xác nhận hết không
    * hiện, không đếm. Phía ĐÍCH lọc theo quyền như cũ, KHÔNG lọc đợt (GV lớp mới vẫn đọc phiếu em đợt cũ sau khi lớp nguồn ra đợt mới). Một phiếu (`lenhId`) đọc thẳng.
@@ -837,6 +846,17 @@ export function viecBanGiao(userId: number | null, branchId?: number | null, lop
     const da = new Set<string>();
     return gopViecMon(ds.filter((v) => { const k = `${v.loai}:${v.userId}:${v.lopId}:${v.loai === 'gvbm' ? v.mon : ''}`; return da.has(k) ? false : (da.add(k), true); }));
   });
+}
+/** Đợt 61 ý 29: các môn người này phải bàn giao ở lớp nguồn trong đợt còn dở (môn đã ghi vẫn kể, để câu Mô tả đứng yên; hết dở thì đợt mới nhất), mỗi môn kèm lớp đích. */
+export function monBanGiaoCua(userId: number, lopId: number): { mon: string; dich: string }[] {
+  const can = new Map<string, Set<number>>();
+  const viec = trongBoNho(() => viecBanGiaoGoc(userId, null, [lopId], can));
+  const lenh = new Map((db().prepare('SELECT l.id, l.tuan_bat_dau AS tuan, c.code FROM lenh_chuyen_lop l LEFT JOIN classes c ON c.id = l.lop_dich_id WHERE l.lop_nguon_id = ?').all(lopId) as { id: number; tuan: string; code: string | null }[])
+    .map((r) => [r.id, { dot: tuanDotBanGiao(r.tuan), code: r.code }]));
+  const dotCua = (ids: Iterable<number>) => [...ids].map((id) => lenh.get(id)!.dot).sort();
+  const dang = dotCua(viec.flatMap((v) => (v.loai === 'gvbm' ? v.lenhEm.map(([id]) => id) : []))), dot = new Set(dang.length ? dang : dotCua([...can.values()].flatMap((x) => [...x])).slice(-1));
+  return [...can].map(([mon, ids]) => ({ mon, ds: [...ids].map((id) => lenh.get(id)!).filter((l) => dot.has(l.dot)) })).filter((m) => m.ds.length)
+    .map((m) => ({ mon: m.mon, dich: [...new Set(m.ds.flatMap((l) => l.code ?? []))].sort().join(', ') }));
 }
 /** Có dòng khung Bàn giao (giao / hạn) nào đang mở — bỏ phần tính thêm khi không có (thường). */
 const giaoCoBanGiao = () => [...giaoKhung().values()].some((g) => g.loai === 'ban_giao' || g.loai === 'ban_giao_mon');

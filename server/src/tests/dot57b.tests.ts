@@ -182,7 +182,7 @@ export async function runDot57bTests(t: any) {
       const ma = async (u: number, den: number, l: number) => (await doc(u, c.cu, den, l)).status;
       bang([await ma(c.cnMoi, c.moi, id), await ma(c.cnMoi, c.moi, id2), await ma(c.cnMoi, c.moi, id3)], [200, 200, 200], 'trước khi đổi');
       lenh.huyLenh(QL, id, 'Đổi ý'); xoaNho();
-      bang([await ma(c.cnMoi, c.moi, id), await ma(c.bmMoi, c.moi, id), dongDai(c.cnMoi, c.moi, id)], [403, 403, undefined], 'huỷ');
+      bang([await ma(c.cnMoi, c.moi, id), await ma(c.bmMoi, c.moi, id), dongDai(c.cnMoi, c.moi, id)], [410, 410, undefined], 'huỷ: vẫn không đọc được, báo đã huỷ (Đợt 61 ý 27)');
       assert((await goi(QL.userId, 'PATCH', `/lenh-chuyen/${id2}`, { huong: 'chuyen_lop', toClassId: c.ba, tuan: SAU })).status === 200, 'Head đổi lớp đích');
       xoaNho();
       const moiNhat = get(`SELECT id FROM lenh_chuyen_lop WHERE student_id = (SELECT student_id FROM lenh_chuyen_lop WHERE id = ?) AND trang_thai = 'cho' ORDER BY id DESC`, id2).id as number;

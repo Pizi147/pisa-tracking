@@ -100,6 +100,12 @@ export function useBaoNhapGiu(co: boolean) {
   const o = useId();
   useEffect(() => { bao?.(o, co); return () => bao?.(o, false); }, [bao, o, co]);
 }
+/** Hiện con sau `ms`. */
+function Cham({ ms, children }: { ms: number; children: ReactNode }) {
+  const [ra, setRa] = useState(!ms);
+  useEffect(() => { if (ra) return undefined; const h = setTimeout(() => setRa(true), ms); return () => clearTimeout(h); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  return ra ? <>{children}</> : null;
+}
 /** N353: danh sách có form mở TẠI DÒNG, không nằm trong panel ("Yêu cầu của tôi") — form còn chữ (`useBaoDangSua`) thì đổi mục, đổi dòng, rời trang đều hỏi như panel. */
 export function GacChuDo({ viec, children }: { viec: string; children: ReactNode }) {
   const id = useId();
@@ -346,6 +352,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     huyPhai?: boolean;
     /** OV-14a (F12): nơi gọi tự hỏi khi đóng (hộp nêu đúng số em bị ảnh hưởng) — khung không hỏi thêm lần nữa ở ✕ / Esc / nền. */
     tuHoi?: boolean;
+    /** Ô tự lưu khi rời ô: bấm đi là ô vừa rời và đang lưu → hộp hỏi hiện chậm 0,3 giây, lưu kịp thì không hiện. */
+    tuLuu?: boolean;
     /** Một dòng riêng NGAY TRÊN hàng nút (ví dụ dòng xem trước trên điện thoại — PR-XLMT). Nơi gọi tự ẩn/hiện theo cỡ màn. */
     dongTren?: ReactNode;
     /** OV-12c — CHÂN v3: không nút trái; ≥ 640 px nút chính nằm trong khối Cần làm (nơi gọi) nên chân chỉ hiện khi có `dongTren`
@@ -431,7 +439,10 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const dong = () => { if (daSuaRef.current) setHoi({ nut: t('Bỏ chữ, đóng'), tiep: () => dongRef.current() }); else dongRef.current(); };
   /* Bấm đúp "Bỏ chữ, …": lần hai còn đọc `hoi` cũ (chưa vẽ lại) → đóng / quay lại / rời trang hai lần. Mỗi hộp chạy một lần. */
   const daTra = useRef<typeof hoi>(null);
-  const boChu = () => { const h = hoi; if (!h || daTra.current === h) return; daTra.current = h; setHoi(null); daBo.current = true; nhap?.xoa(); h.tiep(); };
+  const diTiep = () => { const h = hoi; if (!h || daTra.current === h) return; daTra.current = h; setHoi(null); h.tiep(); };
+  const boChu = () => { if (!hoi || daTra.current === hoi) return; daBo.current = true; nhap?.xoa(); diTiep(); };
+  /* Đợt 61 ý 24: hộp còn mở mà ô đã tự lưu xong → không còn gì để mất, làm tiếp việc vừa bấm. */
+  useEffect(() => { if (hoi && !daSua) diTiep(); });
 
   const gac = useRef<GacRoi | null>(null);
   const dkGac = useCallback((fn: GacRoi | null) => { gac.current = fn; }, []);
@@ -675,9 +686,10 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
             </div>
           </footer>
         )}
-        {hoi && chiOChon && <HopBoChu tieuDe={t('Bỏ thay đổi?')} than={t('{viec} chưa lưu — thay đổi sẽ mất.', { viec: tieuDe })} nut={t('Bỏ thay đổi')} onO={() => { setHoi(null); hoi.o?.(); }} onBo={boChu} />}
-        {hoi && !chiOChon && <HopBoChu viec={tieuDe} than={nhapGiu || conNhapGiu ? t('{viec}: chữ chưa lưu sẽ mất, nháp đã lưu vẫn còn.', { viec: tieuDe }) : undefined}
-          nut={hoi.nut} onO={() => { setHoi(null); hoi.o?.(); }} onBo={boChu} />}
+        {hoi && <Cham ms={chan?.tuLuu ? 300 : 0}>{chiOChon
+          ? <HopBoChu tieuDe={t('Bỏ thay đổi?')} than={t('{viec} chưa lưu — thay đổi sẽ mất.', { viec: tieuDe })} nut={t('Bỏ thay đổi')} onO={() => { setHoi(null); hoi.o?.(); }} onBo={boChu} />
+          : <HopBoChu viec={tieuDe} than={nhapGiu || conNhapGiu ? t('{viec}: chữ chưa lưu sẽ mất, nháp đã lưu vẫn còn.', { viec: tieuDe }) : undefined}
+            nut={hoi.nut} onO={() => { setHoi(null); hoi.o?.(); }} onBo={boChu} />}</Cham>}
     </>
   );
   /* N246 (PTA rà #3047): mọi hạn / ngày trong panel dạng `dd/mm/yy` (như trang Công việc, N176 ②) — ô nhập `ONgay` không đổi. */

@@ -43,6 +43,7 @@ export function mocChuPa(x: {
   span: string | null; followupDue: string | null; mtKe: number | null; daXacNhan: boolean;
   /** OV-13a (B): MT cuối của lộ trình — "đến lúc thi" chưa có ngày thi lấy mốc này (`đến MT6 · W4 NOV`). */
   mtCuoi?: { so: number; chuNhat: string } | null;
+  /** Đợt 61: Thứ Hai tuần thi của MT kế. Xếp bù dời `followupDue` mà MT không dời → chữ "đến MTn" nói tuần của MT. */ tuanMtKe?: string | null;
 }, homNay: string): string {
   if (x.span === MOC_DAT_KY_VONG) return x.followupDue ? t('đã đạt kỳ vọng · {tuan}', { tuan: tuanLich(x.followupDue, homNay) }) : t('đã đạt kỳ vọng');   // OV-13a (A)
   if (x.span === 'mini_test') return x.daXacNhan && x.followupDue ? t('đến Mini Test · {ngay}', { ngay: ngay(x.followupDue, homNay) }) : t('đến Mini Test');   // PR-LT2b
@@ -54,7 +55,7 @@ export function mocChuPa(x: {
   if (x.span === 'until_exam' && x.followupDue && x.mtCuoi && x.followupDue === x.mtCuoi.chuNhat) {
     return `${t('đến MT{mtKe}', { mtKe: x.mtCuoi.so })} · ${tuanLich(x.followupDue, homNay)}`;   // OV-13a (B): chưa có ngày thi → MT cuối
   }
-  if (x.followupDue) return `${dau} · ${x.span === 'until_next_mt' ? tuanLich(x.followupDue, homNay) : t('đến {x}', { x: x.span === 'until_exam' ? ngay(x.followupDue, homNay) : tuanLich(x.followupDue, homNay) })}`;   // UXF-b (Q8): ngày chỉ cho ngày thi
+  if (x.followupDue) return `${dau} · ${x.span === 'until_next_mt' ? tuanLich(x.tuanMtKe ?? x.followupDue, homNay) : t('đến {x}', { x: x.span === 'until_exam' ? ngay(x.followupDue, homNay) : tuanLich(x.followupDue, homNay) })}`;   // UXF-b (Q8): ngày chỉ cho ngày thi
   return `${dau} · ${x.span === 'until_exam' ? t('chưa có ngày thi') : t('chưa có lịch')}`;
 }
 
