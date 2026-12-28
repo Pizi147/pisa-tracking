@@ -12,7 +12,7 @@
  */
 import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { db } from '../db.ts';
+import { db, docTruoc } from '../db.ts';
 import { BUOC_CL, tenBuocTuyen } from '../../../shared/domain/tenBuoc.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
@@ -26,7 +26,7 @@ import { boVaiBpxl, can, chiQuaBpxl, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiT
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
-import { VP_CHUA_XU_LY, nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
+import { VP_CHUA_XU_LY, docTrangThai, nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
 import { LENH_TU_DUYET_SQL, khoaViecSinh, laChoXuLy, tenHop, type ViecSinh } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
 import { quanYThucNho, studentCtx, xemYThucHv } from './access.ts';
@@ -1163,7 +1163,11 @@ export function dungTuyenLo(p: Principal, keys: readonly KhoaTuyen[]): Tuyen[] {
 export function viecSinhCua(p: Principal, keys: readonly KhoaTuyen[]): ViecSinh[] {
   if (!keys.length) return [];
   try {
-    const ds = trongBoNho(() => dungTuyenLo(p, keys)).flatMap((x) => x.buoc.flatMap((b): ViecSinh[] => (b.trangThai !== 'dang' || !b.viec || b.viec.loai === 'mgmt' ? []
+    const ds = trongBoNho(() => {
+      const em = keys.filter((k) => k.khoa.startsWith('em')).map((k) => Number(k.khoa.slice(2)));
+      docTruoc([...docTuyenLo(p, () => keys), ...docTrangThai(em), () => napTruocPhamVi(em), tenGhiDeMap, gioBuocLo, lopDayDu]);   // một lần lưu chỉ thêm vài lượt mạng
+      return dungTuyenLo(p, keys);
+    }).flatMap((x) => x.buoc.flatMap((b): ViecSinh[] => (b.trangThai !== 'dang' || !b.viec || b.viec.loai === 'mgmt' ? []
       : [{ loai: b.viec.loai, id: b.viec.id, ten: b.ten, nguoi: b.nguoi, laToi: b.laToi, han: b.han, ...(b.gio ? { gio: b.gio } : {}), ...(b.viec.xem ? { xem: b.viec.xem } : {}), em: x.em }])));
     return [...new Map(ds.map((v) => [khoaViecSinh(v), v])).values()];
   } catch (e) {

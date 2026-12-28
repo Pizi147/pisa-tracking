@@ -2801,7 +2801,7 @@ export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: /* 43b: Case, PA đổi ch�
   /* Việc 2g: trần = số đo cao nhất. Trạng thái HV gồm đóng / trả Case, chốt hạn Ý thức, việc Tạo kèm; chuyển lớp gộp từ Đợt 21. Vi phạm nhiều HV: `viPhamNhieu`. */
   conLai: { trangThai: { 'Tạm dừng': 36, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 20 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } },
   /* Đợt 28d Việc 1, đo ở prDot28d: không tăng theo số HV; `vào lần xử lý` tăng theo số HV có lần còn dở. */
-  viPhamNhieu: { 'ghi': 16, 'gửi lại': 7, 'bị từ chối': 7, 'vào lần xử lý': 25 },
+  viPhamNhieu: { 'ghi': 22, 'gửi lại': 11, 'bị từ chối': 7, 'vào lần xử lý': 29 },   // Đợt 42e: đọc việc vừa sinh sau khi lưu (`viecSinhCua`, gửi trước cả lô), +4 đến +6 lượt: 16 / 7 / 25 → 22 / 11 / 29
   /* Đợt 28d Việc 2: đổi lựa chọn = đảo lần cũ + cả `updateResult` trong một giao dịch, nên cao hơn `ketQuaPa`; 10 lượt cuối là đọc lại cả Case để trả lời. */
   /* Đợt 39b (A10): +3 đến 4 lượt chụp để hoàn tác lần sửa: đọc trước (đi cùng `BEGIN`), đọc sau, ghi `ghi_dao`. Trước: 17, 27, 39, 31. */
   suaKetQua: { 'sửa chữ': 21, 'đảo': 30, 'đổi sang Thay': 42, 'Mini Test': 35 },
