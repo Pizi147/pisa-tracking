@@ -178,7 +178,7 @@ export async function runPrDot61Tests(t: YThucTestKit) {
     goi(HEAD, () => yc.huyQuyetDinh(HEAD, y)); goi(HEAD, () => yc.tuChoiYeuCau(HEAD, y, 'Vẫn cần gọi PH'));
     assert(/TVV:/.test(moTa()), `từ chối: ${moTa()}`);
     const w = web('modules/students/NganCase.tsx');
-    assert(/chuBo\(c\) \?\? t\('Không có Case'\)/.test(w) && w.includes("t('Chờ Head duyệt bỏ')"), 'thẻ kỹ năng');
+    assert(/chuBo\(c\) \?\? t\('Không có Case'\)/.test(w) && w.includes("t('Chờ duyệt bỏ')"), 'thẻ kỹ năng');
     bang(d.ENTRY_SKILLS.map((k: string) => d.ENTRY_SKILL_LABEL[k]), d.ENTRY_SKILLS.map((k: string) => d.tenMon(null, k)), 'tên kỹ năng ở hai chỗ cùng chữ');
   }));
   // ---------------------------------------------------------------- ý 8 · lần không nâng bậc qua Head: mọi chỗ ghi "Không nâng bậc VP", không ghi bậc HV đang giữ

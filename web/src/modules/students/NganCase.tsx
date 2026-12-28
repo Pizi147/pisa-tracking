@@ -270,8 +270,8 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
             /* XM #2660 (e2, v30 `.kn-tabs`): Case của lượt SOS theo kỹ năng — đổi Case ngay trong panel; chữ trạng thái một bộ với khối Case & phương án (N131 ④). */
             const cs = s.cases ?? [];
             const cotKn: ((typeof cs)[number] | string)[] = cs.every((c) => (FT_CASE_CATEGORIES as readonly string[]).includes(c.kyNang)) ? FT_CASE_CATEGORIES.flatMap((k): ((typeof cs)[number] | string)[] => { const x = cs.filter((c) => c.kyNang === k); return x.length ? x : [k]; }) : cs;
-            /* Đợt 61: kỹ năng GVCN bỏ ở tuyến — cùng chữ với dòng kỹ năng trong Tuyến ngay dưới. */
-            const chuBo = (k: string) => { const b = tuyenCase.data?.kyNangBo?.find((x) => x.ten === tenMon(null, k)); return b && (b.trangThai === 'cho' ? t('Chờ Head duyệt bỏ') : t('Đã bỏ')); };
+            /* Đợt 61: kỹ năng GVCN bỏ ở tuyến — như dòng kỹ năng trong Tuyến ngay dưới, chữ ngắn để thẻ không xuống ba dòng. */
+            const chuBo = (k: string) => { const b = tuyenCase.data?.kyNangBo?.find((x) => x.ten === tenMon(null, k)); return b && (b.trangThai === 'cho' ? t('Chờ duyệt bỏ') : t('Đã bỏ')); };
             return <>
               {veSos ? <button type="button" className="sos-dong mt-3" onClick={veSos}>{than}</button> : <div className="sos-dong mt-3">{than}</div>}
               {cs.length > 1 && cs.some((c) => c.id === data.id) && (
