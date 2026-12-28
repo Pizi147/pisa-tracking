@@ -160,11 +160,11 @@ export async function runPrDot43a1Tests(t: any) {
     bang([d.tomPa([]), d.tomPa(null)], [{ so: 0, dong: [] }, { so: 0, dong: [] }], 'không có gì');
   });
   // ---------------------------------------------------------------- Việc 4
-  check('43a1-4 · link cũ mở đúng tab: phối hợp, tình hình → Tình hình học tập; còn lại của Ý thức → Ý thức; Hành trình chưa vẽ → Học thuật', () => {
+  check('43a1-4 · link cũ mở đúng tab: phối hợp, tình hình → Tình hình học tập; còn lại của Ý thức → Ý thức; Hành trình → Hành trình', () => {
     const tab = (q: string) => { const x = new URLSearchParams(q); return d.docThamSoHoSo((k: string) => x.get(k)).tab; };
     bang(['tab=y-thuc&sub=phoi-hop', 'tab=y-thuc&sub=tinh-hinh', 'tab=tinh-hinh'].map(tab), ['tinh-hinh', 'tinh-hinh', 'tinh-hinh'], 'tab thứ ba');
     bang(['tab=y-thuc', 'tab=y-thuc&mo=xu-ly&xl=5', 'tab=y-thuc&vp=9', 'tab=y-thuc&sub=la'].map(tab), ['y-thuc', 'y-thuc', 'y-thuc', 'y-thuc'], 'tab Ý thức');
-    bang([tab('tab=hanh-trinh') ?? null, tab('sub=phoi-hop') ?? null, tab('tab=hoc-thuat&sub=phoi-hop')], [null, null, 'hoc-thuat'], 'không có tab Ý thức thì sub không đổi tab');
+    bang([tab('tab=hanh-trinh') ?? null, tab('sub=phoi-hop') ?? null, tab('tab=hoc-thuat&sub=phoi-hop')], ['hanh-trinh', null, 'hoc-thuat'], 'không có tab Ý thức thì sub không đổi tab');
     bang(d.HO_SO_TABS.map((k: string) => d.HO_SO_TAB_LABEL[k]), ['Học thuật', 'Ý thức - Vi phạm', 'Tình hình học tập - SOS', 'Hành trình'], 'nhãn');
   });
   check('43a1-4b · mọi link hồ sơ HV có `sub=` mà máy chủ sinh trong bộ mẫu mở tab Tình hình học tập', () => {

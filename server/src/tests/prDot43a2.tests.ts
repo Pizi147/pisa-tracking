@@ -2,6 +2,9 @@
  * PHÉP KIỂM ĐỢT 43a-2 (N477 mục 6, N517 ③; `docs/superpowers/specs/2026-12-26-sau-v75/43a-ho-so-hv.md` Việc 5 đến 8): tab Hành trình của Hồ sơ HV. Phần máy chủ dựng trong
  * giao dịch rồi cuộn lại (`thu`).
  */
+import path from 'node:path';
+
+const REPO = process.cwd();
 export async function runPrDot43a2Tests(t: any) {
   const { assert, conn, P, TODAY, addDays } = t;
   console.log('\nĐợt 43a-2 · Hành trình của Hồ sơ HV');
@@ -140,12 +143,12 @@ export async function runPrDot43a2Tests(t: any) {
       for (const [k, v] of Object.entries(them1)) chay(`UPDATE tasks SET ${k} = ? WHERE id = ?`, v, id);
       them(`INSERT INTO task_students (task_id, student_id, created_at) VALUES (?,?,?)`, id, sid, NOW); return id;
     };
-    const v1 = tay('VIEC HEAD GIAO', QL.userId, a), v2 = tay('VIEC TU GIAO', a, a);
+    const v1 = tay('VIEC HEAD GIAO', QL.userId, a); tay('VIEC TU GIAO', a, a);
     tay('VIEC CON', QL.userId, a, { parent_task_id: v1 }); tay('VIEC KHUNG', QL.userId, a, { tuyen_loai: 'hv_moi', tuyen_khoa: sid }); tay('VIEC CUA CASE', QL.userId, a, { cha_loai: 'sos', cha_id: 1 });
     them(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('van_hanh', ?, ?, 'tay', ?)`, v1, theo, NOW); gan(X, theo, 'listening');
     const thay = (u: number | any) => { const s = JSON.stringify(sk(u, sid)); return ['VIEC HEAD GIAO', 'VIEC TU GIAO', 'VIEC CON', 'VIEC KHUNG', 'VIEC CUA CASE'].filter((x) => s.includes(x)); };
     bang([thay(a), thay(QL), thay(theo), thay(b), thay(tvv)], [['VIEC HEAD GIAO', 'VIEC TU GIAO'], ['VIEC HEAD GIAO'], ['VIEC HEAD GIAO'], [], []], 'ai thấy việc nào');
-    bang(cua(sk(b, sid), 'viec_tay').length, 0, 'người không liên quan không nhận số đếm'); void v2;
+    bang(cua(sk(b, sid), 'viec_tay').length, 0, 'người không liên quan không nhận số đếm');
     const s1 = sos(sid, X, 1, addDays(T2, -28)); them(`INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, status, performed_on, created_at, created_by) VALUES (?,?,?, 'report_1', 'done', ?, ?, ?)`, sid, cyCua(sid), X, TODAY, NOW, QL.userId);
     them(`INSERT INTO case_interventions (case_id, kind, description, status, created_at) VALUES (?, 'tutor', 'PA RIENG', 'started', ?)`, s1.cases[0], NOW);
     bang(sk(bp, sid), { moc: [{ khoa: `sos:${s1.a}`, loai: 'sos', ngay: addDays(T2, -26), luotId: s1.a, ten: 'SOS 2 · MT 1' }], khac: [] }, 'BPXL');
@@ -164,5 +167,43 @@ export async function runPrDot43a2Tests(t: any) {
     console.log(`      (đo câu Sự kiện: ít mốc QL ${so(QL, it)} GV ${so(a, it)} · nhiều mốc QL ${so(QL, nhieu)} GV ${so(a, nhieu)})`);
     bang([so(QL, nhieu), so(a, nhieu)], [so(QL, it), so(a, it)], 'số câu');
   }));
-  void d; void bg; void mgmt; void studentProfile;
+  // ---------------------------------------------------------------- Việc 6
+  check('43a2-6 · chia giai đoạn: Case của MT 1 mở sau MT 2 vẫn ở MT 1, mốc trước MT đầu ở dưới cùng, MT chưa điểm là Sắp tới, không mất mốc', () => {
+    const m = (khoa: string, ngay: string, luotId?: number) => ({ khoa, ngay, luotId, loai: 'sos', ten: khoa });
+    const L = [{ khoa: 'a1', id: 1, iso: '2026-09-07', coDiem: true }, { khoa: 'a2', id: 2, iso: '2026-10-05', coDiem: true }, { khoa: 'a3', id: 3, iso: '2026-10-19', coDiem: false }];
+    const moc = [m('case', '2026-10-08', 1), m('tinh', '2026-10-08'), m('target', '2026-09-01'), m('mt3', '2026-10-13', 3)], khac = [m('viec', '2026-09-20'), m('viec2', '2026-10-05')];
+    const r = d.chiaGiaiDoan(L, '2026-10-14', { moc, khac }), k = (x: any) => [x.khoa ?? 'dau', x.moc.map((y: any) => y.khoa), x.khac.map((y: any) => y.khoa)];
+    bang([r.sapToi, r.giaiDoan.map(k), k(r.dau)], [['a3'], [['a2', ['mt3', 'tinh'], ['viec2']], ['a1', ['case'], ['viec']]], ['dau', ['target'], []]], 'giai đoạn');
+    const dem = (x: any) => [...x.giaiDoan, x.dau].reduce((n: number, g: any) => n + g.moc.length + g.khac.length, 0);
+    bang(dem(r), moc.length + khac.length, 'tổng mốc');
+    const r0 = d.chiaGiaiDoan([], '2026-10-14', { moc, khac }); bang([r0.giaiDoan, dem(r0), r0.dau.moc[0].khoa], [[], 6, 'mt3'], 'chưa có MT nào');
+    bang(d.chiaGiaiDoan([{ khoa: 'cu', id: 9, iso: '2026-09-28', coDiem: false }], '2026-10-14', { moc: [], khac: [] }), { sapToi: [], giaiDoan: [{ khoa: 'cu', moc: [], khac: [] }], dau: { moc: [], khac: [] } }, 'MT tuần cũ chưa điểm không phải Sắp tới');
+  });
+  // ---------------------------------------------------------------- Việc 7
+  check('43a2-7 · phiếu bàn giao cũ: GVCN lớp cũ sửa được, GVBM chỉ môn mình, GV lớp mới chỉ đọc, BPXL không mở; chỉ đúng HV của mốc', thu(() => {
+    const [X, Y, Z] = [lop(), lop(), lop()], [cn, l1, moi] = [nguoi(), nguoi(), nguoi()], bp = nguoi('scheduler'), [h1, h2, h3] = [em(X), em(X), em(X)], cu = addDays(TODAY, -60);
+    gan(X, cn); gan(X, l1, 'listening'); gan(Y, moi); gan(Z, nguoi());
+    const lx = chuyen(h1, Y, cu), l2 = chuyen(h2, Z, cu); bg.xacNhanBanGiao(loadPrincipal(cn), lx.id, 'Nhận xét chung của phép kiểm'); setConfig('demo_date', TODAY); xoaNho();
+    const doc = (u: number) => { xoaNho(); return bg.phieuBanGiao(nguoiXem(u), { lenhId: lx.id }); }, sua = (u: number) => doc(u).ds[0].suaDuoc;
+    bang([sua(cn), doc(cn).nguoiXem.xacNhan], [true, true], 'GVCN lớp cũ'); bang([sua(l1), doc(l1).nguoiXem.xacNhan, doc(l1).nguoiXem.monGhi], [true, false, ['listening']], 'GVBM lớp cũ');
+    bang([sua(moi), doc(moi).nguoiXem.xemTuNguon], [false, false], 'GV lớp mới');
+    bg.ghiMon(loadPrincipal(l1), lx.id, 'listening', 'Nghe ổn'); bang([ma(() => bg.ghiMon(loadPrincipal(l1), lx.id, 'reading', 'x')), ma(() => bg.ghiMon(loadPrincipal(moi), lx.id, 'listening', 'x'))], [403, 403], 'sửa ngoài phần mình');
+    bang(ma(() => doc(bp)), 403, 'BPXL'); bang(sk(bp, h1).moc, [], 'BPXL không có mốc chuyển lớp');
+    bang(doc(cn).ds.map((e: any) => e.lenhId), [lx.id], 'chỉ HV của mốc'); void l2;
+    const mocCua = (u: number) => cua(sk(u, h1), 'chuyen_lop')[0].banGiao; bang([mocCua(cn).doc, mocCua(moi).doc, mocCua(cn).id], [true, true, lx.id], 'mốc mở đúng phiếu');
+    chuyen(h3, Y, TODAY, false); const k = cua(sk(cn, h3), 'chuyen_lop')[0]; bang([k.banGiao ?? null, k.chuyen.lyDo, k.chuyen.nguoi], [null, 'Phép kiểm 43a2', ten(QL.userId)], 'không bàn giao thì có phiếu chuyển lớp');
+  }));
+  // ---------------------------------------------------------------- Việc 8
+  const { build }: any = await import('esbuild');
+  const goi = await build({ entryPoints: [path.join(REPO, 'web/src/modules/students/hoSo/oDiem.tsx')], bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', alias: { '@shared': path.join(REPO, 'shared') }, logLevel: 'error', define: { window: '__w' }, banner: { js: 'const __w = { addEventListener() {} };' } });
+  const { diemLoTrinh }: any = await import(`data:text/javascript;base64,${Buffer.from(goi.outputFiles[0].contents).toString('base64')}`);
+  check('43a2-8 · bảng điểm của HV chuyển lớp giữa lộ trình như HV thường: cùng môn, cùng kỹ năng, cùng mốc; chỉ khác vạch chuyển lớp', thu(() => {
+    const [X, Y] = [lop(), lop()], [o, c] = [em(X), em(X)]; for (const s of [o, c]) sos(s, X, 1, addDays(T2, -42)); chuyen(c, Y, addDays(TODAY, -14)); setConfig('demo_date', TODAY);
+    const ve = (sid: number) => {
+      xoaNho(); const r = chayTrongRequest('GET', () => studentProfile(nguoiXem(QL), sid)) as any;
+      return diemLoTrinh({ cy: r.cycle, attempts: r.attempts, rows: r.bangKyNang?.rows ?? [], lopQua: r.enrollments, loTrinhs: r.cycles ?? [], homNay: TODAY, ketThuc: null });
+    };
+    const [a, b] = [ve(o), ve(c)], gon = (r: any) => [r.mon, r.ratio, r.coOvr, r.ds.map((x: any) => [x.category, x.band]), r.moc.map((m: any) => [m.loai, m.iso, m.v]), r.ds.map((x: any) => r.moc.map((m: any) => r.o(x.category, m).v))];
+    assert(a.moc.length >= 1 && a.moc.some((m: any) => m.v != null || m.rieng), 'bộ mẫu không có mốc có điểm'); bang(gon(b), gon(a), 'bảng điểm'); bang([a.chuyen.length, b.chuyen.length], [0, 1], 'vạch chuyển lớp');
+  }));
 }

@@ -6,8 +6,8 @@ export const EN_TL_V5 = {
   'Ba số Mock Test của chi nhánh — bấm để mở.': 'Three Mock Test numbers for the branch — click to open.',
   '<b>Test › Lịch Test tuần</b>: <b>Quá hạn chấm</b> · <b>Test tuần này</b> (hạn dd/mm trên từng lớp).':
     '<b>Test › Weekly tests</b>: <b>Overdue</b> · <b>Tests this week</b> (dd/mm due date on each class).',
-  'Ba tab <b>Học thuật</b> · <b>Ý thức - Vi phạm</b> · <b>Tình hình học tập - SOS</b>: chỉ xem.':
-    'Three tabs <b>Academic</b> · <b>Conduct - Violations</b> · <b>Learning status - SOS</b>: view only.',
+  'Bốn tab <b>Học thuật</b> · <b>Ý thức - Vi phạm</b> · <b>Tình hình học tập - SOS</b> · <b>Hành trình</b>: chỉ xem.':
+    'Four tabs <b>Academic</b> · <b>Conduct - Violations</b> · <b>Learning status - SOS</b> · <b>Journey</b>: view only.',
   // ---------------------------------------------------------------- Phân tích (mọi vai)
   '<b>Báo cáo HV</b> · <b>Phân tích GV</b> · <b>Test + SOS</b> · <b>Kết quả Test / Thi</b> · <b>Hiệu quả PA</b> · <b>Ý thức</b>.':
     '<b>Student report</b> · <b>Teacher analysis</b> · <b>Test + SOS</b> · <b>Test / exam results</b> · <b>PA effectiveness</b> · <b>Conduct</b>.',
