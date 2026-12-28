@@ -113,10 +113,15 @@ export function chuCaseTheoKyNang(classId: number | null, topics: readonly strin
   })) as Record<string, { id: number; ten: string | null } | null>;
 }
 
-/** `con_day` (`CHU_THEO_LOP_SQL`) cho `nguoiNhanGoiY`: chủ còn dạy môn của Case ở lớp này (Case không kỹ năng: là GVCN) → chuyển lớp thì Case ở nguyên. Phân công lớp đã đọc, không thêm câu. */
-export const chuConDay = (classId: number, category: string | null, uid: number) => {
-  const o = oCuaHangMuc(category);
-  return phanCongLop(classId).find((r) => r.user_id === uid && (o.length ? o.includes(r.skill ?? '') : r.is_core === 1));
+/** `con_day` (`CHU_THEO_LOP_SQL`) cho `nguoiNhanGoiY`: chủ còn dạy môn của Case ở lớp này (Case không kỹ năng: là GVCN) → chuyển lớp thì Case ở nguyên;
+ *  không thì người nhận theo lớp (`chonChuCase`). Đọc phân công MỘT lần cho mọi Case (lịch chạy đêm ngoài request không có bộ nhớ đệm). */
+export const nguoiNhanTheoLop = (classId: number) => {
+  const ds = phanCongLop(classId);
+  return (category: string | null, chu: number | null): { id: number; ten: string | null } | null => {
+    const o = oCuaHangMuc(category);
+    const r = ds.find((x) => x.user_id === chu && (o.length ? o.includes(x.skill ?? '') : x.is_core === 1)) ?? chonChuCase(ds, category);
+    return r ? { id: r.user_id, ten: r.ten } : null;
+  };
 };
 
 /** Case / PA mỗi người vừa thật sự đứng tên trong một lần đổi phân công. */

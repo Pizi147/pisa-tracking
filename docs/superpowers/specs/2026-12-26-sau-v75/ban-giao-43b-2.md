@@ -30,8 +30,10 @@ Nhánh `phong/dot-43b-2-ban-giao`. Kế hoạch: `43b-chuyen-lop.md`, Việc 7 �
 ## PTA rà #3640: bốn lỗi đã sửa
 1. Ô Lớp mới chung: ✕ bỏ lớp của các HV đã tích, chọn lại được lớp khác; đổi Bước tiếp trùng bước đang có thì lớp còn nguyên (`suaApChung`). Phép `43b-9`; bấm trên app mẫu: chọn lớp, ✕, chọn lớp khác, đổi Bước tiếp đều đúng.
 2. Lớp chung ở chi nhánh khác hiện mã lớp, không hiện "—" (`maCu`). Mới soi mã, chưa bấm.
-3. Xem trước "Case đổi GV" nói đúng người giữ sau khi chuyển (`43b-7f`, năm ca so với chuyển thật). **Gốc khác lời rà:** ở đường chuyển giữa khoá, máy truyền sẵn người nhận gợi ý nên Case W1 của B sang A thật, dù B còn dạy ô Writing chung; đường cuối khoá thì Case ở nguyên B. Sửa ở `nguoiNhanGoiY` theo luật có sẵn (K8: chủ còn dạy môn đó ở lớp mới thì giữ nguyên), nên xem trước, chuyển giữa khoá và phiếu bàn giao cùng một người. Phần này đụng thêm `lenhChuyen.ts`, `banGiao.ts` (thêm một cột vào câu đọc, không thêm câu), nằm riêng ở commit `e0dee15ff`.
+3. Xem trước "Case đổi GV" nói đúng người giữ sau khi chuyển (`43b-7f`, năm ca so với chuyển thật). **Gốc khác lời rà:** ở đường chuyển giữa khoá, máy truyền sẵn người nhận gợi ý nên Case W1 của B sang A thật, dù B còn dạy ô Writing chung; đường cuối khoá thì Case ở nguyên B. Sửa ở `nguoiNhanGoiY` theo luật có sẵn (K8: chủ còn dạy môn đó ở lớp mới thì giữ nguyên), nên xem trước, chuyển giữa khoá và phiếu bàn giao cùng một người. Phần này đụng thêm `lenhChuyen.ts`, `banGiao.ts` (thêm một cột vào câu đọc), nằm riêng ở commit `e0dee15ff`. Bản đầu của phần này đọc phân công một câu mỗi Case ở lịch chạy đêm; check đầy đủ bắt được (`32e-9`, `32f-23`), nay đọc một lần (`nguoiNhanTheoLop`).
 4. Khối "Case đổi GV" không kể Case tạm (chưa là việc, N271); `caseMo` và luật chuyển Case tạm giữ nguyên. Thêm một ca vào `43b-7e`.
+
+Cỡ chữ 15 của `.cs-dong`, `.cl-case`, `.bg-hv-dau` theo đúng khung v75 màn 11: ghi ngoại lệ hẹp ở `prNenTypoMau`.
 
 ## Phép mới
 `42b2-2e` · `43b-7a` · `43b-7b` · `43b-7c` · `43b-7d` · `43b-7e` · `43b-7f` · `43b-8` · `43b-8b` · `43b-9`. Sửa theo luật mới: `prCl`, `prDot53c` ("43b thay N140"), `prCuoiKhoa` `CK-11`.

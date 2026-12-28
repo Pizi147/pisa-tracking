@@ -10,7 +10,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, forbidden, notFound, nowIso } from '../util.ts';
 import { LOI_LENH_HEAD, datKckKhiChuyen, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
-import { chuCaseTheoKyNang, chuConDay, ganChuCaseThieu } from '../cases/owner.ts';
+import { ganChuCaseThieu, nguoiNhanTheoLop } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
 import { nguoiVaoLop } from '../worklist/nguoiNhan.ts';
 import { seGiaoChuyenLop } from './lienPhongBan.ts';
@@ -167,15 +167,12 @@ export function danhSachLopDich(boQuaLopId: number, demHocVien = false) {
 
 // ---------------------------------------------------------------- người nhận Case gợi ý (Q14)
 
-/** Mỗi Case đang mở → người gợi ý nhận ở lớp chuyển đến: GV đúng môn → GVCN lớp chuyển đến → giữ người cũ (null). Cùng luật tạo Case (`chuCaseTheoKyNang`: còn vai ở chi nhánh lớp, Writing chung N208).
+/** Mỗi Case đang mở → người gợi ý nhận ở lớp chuyển đến: GV đúng môn → GVCN lớp chuyển đến → giữ người cũ (null). Cùng luật tạo Case (`nguoiNhanTheoLop`: còn vai ở chi nhánh lớp, Writing chung N208).
  *  43b: chủ (`owner_user_id`) còn dạy môn đó ở lớp chuyển đến → chính chủ (K8, cùng `doiChuTheoLopMoi`), không phải GV đầu tiên của môn. */
 export function nguoiNhanGoiY(caseRows: readonly { id: number; category: string | null; owner_user_id: number | null }[], toClassId: number): Map<number, { id: number; ten: string } | null> {
   if (!caseRows.length) return new Map();
-  const chu = chuCaseTheoKyNang(toClassId, caseRows.map((c) => c.category ?? ''));
-  return new Map(caseRows.map((c) => {
-    const con = c.owner_user_id && chuConDay(toClassId, c.category, c.owner_user_id);
-    return [c.id, (con ? { id: con.user_id, ten: con.ten } : chu[c.category ?? '']) as { id: number; ten: string } | null];
-  }));
+  const nhan = nguoiNhanTheoLop(toClassId);
+  return new Map(caseRows.map((c) => [c.id, nhan(c.category, c.owner_user_id) as { id: number; ten: string } | null]));
 }
 
 // ---------------------------------------------------------------- thông báo nơi nhận (Q21)
