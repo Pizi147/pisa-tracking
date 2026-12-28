@@ -8,7 +8,7 @@
 import { PERMISSIONS, addDaysIso, demDongViec, dongNhinThay, gopViecTheoLop, laViecChamCheo, longViecConSos, laVaiQuanLy, tabCuaViec, vaiXemHocVien, type ViecTiepTheo } from '../../../shared/domain/index.ts';
 import { db, docTruoc } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
-import { bangLop, can, coVaiCx, laHeadCua, require_, type Principal } from '../permissions.ts';
+import { bangLop, boVaiCx, can, coVaiCx, laHeadCua, require_, type Principal } from '../permissions.ts';
 import { lamThayCua, myWork, nhanNhomViec, NHOM_VIEC_TVV, type WorkGroupKey, type WorkItem } from '../worklist/mywork.ts';
 import { nguoiPhamViViec, phamViXemViec } from '../worklist/xemViec.ts';
 import { doiDuoc, type LoaiGhiDe } from '../worklist/ghiDe.ts';
@@ -61,14 +61,14 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
 
   let w: WorkItem[], ca: WorkItem[] | null = null;   // `ca`: việc của mọi người mà người xem được thấy (nguồn của `cot`)
   /* 41c: GVCN — một lần `myWork` ở góc nhìn GĐCN của đúng chi nhánh lớp (không phải Head: việc Head tự giao sẽ lộ); các trường cũ chỉ đọc dòng `mine`. */
-  /* GĐCN, Quản trị kiêm CX cũng đi đường này: "Tất cả" của tài khoản có vai CX bỏ việc học thuật của người khác. Head kiêm CX đi như Head thường (N522 ⑪). */
+  /* GĐCN, Quản trị kiêm CX cũng đi đường này: "Tất cả" của tài khoản có vai CX bỏ việc học thuật của người khác. Head kiêm CX đi như Head thường (N522 ⑪): bỏ vai CX khi dựng, khỏi thêm lượt lồng của CX (đo: 122 → 95 câu, trần 100). */
   const boHocThuat = coVaiCx(p) && !laHeadCua(p, lop.branch_id);
   if (muc === 'het' && lop.branch_id !== null && (boHocThuat || !can(p, PERMISSIONS.CASE_APPROVE, { classId }))) {
     ca = itemsCua(myWork(nhinCaLop(p, lop.branch_id), { ...f, nguoi: 'tat-ca' }));
     w = ca.filter((it) => it.mine);
   } else if (!can(p, PERMISSIONS.WORK_VIEW, { anyScope: true })) w = itemsCua(myWork(p, { ...f, chiNhom: NHOM_VIEC_TVV }));
   /* N52: CX không có việc của mình ở lớp — đi nhánh "của tôi" (rỗng, 0 câu), không dựng Công việc "Tất cả" (hồ sơ lớp CX 55 → 112 câu, vượt trần 100). */
-  else if (phamViXemViec(p) && !boHocThuat) { w = itemsCua(myWork(p, { ...f, nguoi: 'tat-ca' })); if (muc === 'het') ca = w; }
+  else if (phamViXemViec(p) && !boHocThuat) { w = itemsCua(myWork(coVaiCx(p) ? boVaiCx(p) : p, { ...f, nguoi: 'tat-ca' })); if (muc === 'het') ca = w; }
   /* P11 VIEC-DUNG-VAI: GV chỉ việc CỦA MÌNH — việc của GV khác xem ở Công việc › Của một GV (quyền không đổi). Không còn nạp `/my-work` từng GV dạy lớp. */
   else w = itemsCua(myWork(p, f)).filter((it) => it.mine);
   /* CX, Lead TVV: chỉ dựng nhóm được thấy (cả danh sách thì vượt trần 100 câu), ghép sau việc của chính họ. */

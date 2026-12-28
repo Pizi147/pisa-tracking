@@ -39,7 +39,7 @@ export async function runPrDot55aTests(t: { check: any; assert: any; conn: any; 
   });
 
   // ------------------------------------------------------------------ Việc 3: người kiêm Head và CX
-  const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
+  const { chayTrongRequest, soCauSql, xoaNho }: any = await import('../platform/nguCanhRequest.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { myWork }: any = await import('../worklist/mywork.ts');
@@ -70,7 +70,7 @@ export async function runPrDot55aTests(t: { check: any; assert: any; conn: any; 
     for (const vai of [[['cx', []]], [['cx', ['MB']], ['branch_director', ['MB']]], [['cx', []], ['teacher', ['MB']]]] as [string, string[]][][])
       bang(tatCa(nguoi(...vai)).filter((i) => !i.mine && d.laViecHocThuat(i)).map((i) => i.key), [], vai.map((v) => v[0]).join('+'));
   }));
-  check('Đ55a-3c · Hồ sơ Lớp của người kiêm: số quá hạn, cột Công việc, việc theo HV như Head thường', thu(() => {
+  check('Đ55a-3c · Hồ sơ Lớp của người kiêm: số quá hạn, cột Công việc, việc theo HV và số câu SQL như Head thường', thu(() => {
     const kiem = nguoi(['manager', ['MB']], ['cx', []]), head = nguoi(['manager', ['MB']]);
     let coSo = 0;
     for (const { id } of all("SELECT id FROM classes WHERE branch_id = ? AND status = 'active' ORDER BY id", MB)) {
@@ -80,6 +80,10 @@ export async function runPrDot55aTests(t: { check: any; assert: any; conn: any; 
       bang(gon(a.cot ?? []), gon(b.cot ?? []), `lớp ${id} cột việc`);
       bang(Object.keys(a.theoEm), Object.keys(b.theoEm), `lớp ${id} theo HV`);
     }
+    const cau = (p: any, id: number) => chayTrongRequest('GET', () => { const n = soCauSql(); viecTheoEmCuaLop(p, id); return soCauSql() - n; });
+    const lop = all("SELECT id FROM classes WHERE branch_id = ? AND status = 'active' ORDER BY id", MB).map((x) => x.id as number);
+    const hon = lop.map((id) => [id, cau(kiem, id), cau(head, id)]).filter(([, k, h]) => k > h);
+    assert(!hon.length, `người kiêm đọc nhiều câu hơn Head thường [lớp, kiêm, Head]: ${JSON.stringify(hon.slice(0, 4))}`);
     assert(coSo > 0, 'dựng: phải có lớp có việc quá hạn');
   }));
 
