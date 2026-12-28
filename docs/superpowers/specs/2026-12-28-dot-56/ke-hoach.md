@@ -14,7 +14,7 @@ Trạng thái: **chưa code**. Chủ SP bảo dừng sau 43b-2 và 42c, phiên p
 1. Đợt THÁNG: mỗi ô (phần × HV) thuộc GV dạy phần đó cho **chính HV đó** nhiều tuần nhất trong tháng, cộng qua mọi lớp HV học trong tháng. Phần Chung = GVCN.
 2. Bằng nhau thì GV mới (N359). Hai GV dạy cùng lúc cả tháng ở một lớp thì vẫn cả hai như nay.
 3. Đếm tuần như nay: tuần thuộc tháng theo thứ Năm, tuần tính cho lớp và người giữ vào thứ Hai.
-4. Head, GĐCN, Admin, Quản trị đổi người (cột hoặc riêng HV) vẫn thắng luật tự động.
+4. Head, GĐCN, Admin, Quản trị đổi người (cột hoặc riêng HV) vẫn thắng luật tự động. Đổi riêng từng HV như nay (chủ SP nhắc lại 28/12). Dòng đổi lưu theo lớp (`bao_cao_ph_nguoi`), nên HV đã đổi tay ở lớp cũ rồi sang lớp mới trong cùng tháng: người đã chọn tay phải theo HV, không rơi về luật tự động; thêm phép kiểm cho ca này.
 5. GV đã nghỉ, hết vai không được chọn; không còn ai thì về người của lớp đang học như nay.
 6. Đợt Progress, Final, đợt thêm giữ như nay.
 
