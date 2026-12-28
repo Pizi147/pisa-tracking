@@ -10,10 +10,11 @@ import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { OTuanBatDau } from '../classes/chuyenLopChung.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { OTarget } from './OTarget.tsx';
 import { OThiTiep } from './PanelLoTrinhMoi.tsx';
-import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, ROUTE_NAME, canHoiTarget, docOTarget, tuanChonDuoc, tuanLich, type MucTieuLenh, type ViecSeGiao } from '@shared/domain/index.ts';
+import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, ROUTE_NAME, canHoiTarget, docOTarget, tuanChonDuoc, tuanLich, type MucTieuLenh, type ViecSeGiao, type ViecSinh } from '@shared/domain/index.ts';
 
 type LopDich = { id: number; code: string; ft: boolean; route: string | null; tenChuongTrinh: string | null; branchCode: string; siSo?: number;
   /** N224 ⑦: lớp FT khi em từ lớp thường — Target sẵn có (null → hỏi ô Target). */ targetSan?: MucTieuLenh | null };
@@ -53,7 +54,7 @@ type HoanTac = keyof typeof HOAN_TAC;
  * trong hộp (gợi ý lớp cùng chương trình, cùng chi nhánh). Lộ trình có Bước tiếp chờ chọn → cách đã chọn mở panel Bước tiếp. Lưu xong: Hoàn tác 10 s.
  */
 export function useQuayLaiHoc(onDone: () => void): { mo: (em: Em) => Promise<void>; dangMo: number | null; panels: ReactNode } {
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const [dangMo, setDangMo] = useState<number | null>(null);
   const [mo, setMo] = useState<{ em: Em; tt: ThongTin; buocTiep?: Cach } | null>(null);
   const xong = () => { setMo(null); lamMoi(); onDone(); };
@@ -75,19 +76,21 @@ export function useQuayLaiHoc(onDone: () => void): { mo: (em: Em) => Promise<voi
     } catch (e: any) { toast.push('error', e.message); } finally { setDangMo(null); }
   };
   /** Lưu xong ở hộp → đóng hộp, làm mới, Hoàn tác 10 s: quay lại ngay · lưu hẹn · Huỷ hẹn (⑩). `luc`: lần lưu hẹn (Hoàn tác chỉ đảo đúng lần đó). */
-  const daLuu = (em: Em, chu: string, hoanTac: HoanTac, luc?: string) => {
+  const daLuu = (em: Em, chu: string, hoanTac: HoanTac, luc?: string, ds?: ViecSinh[], so?: number) => {
     xong();
-    toast.hoanTac(chu, async () => {
-      try { await api.post(`/students/${em.id}/${HOAN_TAC[hoanTac][0]}`, { ...HOAN_TAC[hoanTac][1], ...(luc ? { luc } : {}) }); } catch (e: any) { toast.push('error', e.message); return; }
+    const hoan = async () => {
+      try { await api.post(`/students/${em.id}/${HOAN_TAC[hoanTac][0]}`, { ...HOAN_TAC[hoanTac][1], ...(luc ? { luc } : {}) }); } catch (e: any) { toast.push('error', e.message); return false; }
       lamMoi(); onDone(); toast.push('ok', t('Đã hoàn tác'));
-    }, { key: `quay-lai:${em.id}` });
+      return true;
+    };
+    if (!moVuaSinh(ds, { chu, so, hoan })) toast.hoanTac(chu, () => void hoan(), { key: `quay-lai:${em.id}` });
   };
 
   const panels = !mo ? null
     : mo.buocTiep && mo.tt.cycleId ? (
       <PanelBuocTiep cycleId={mo.tt.cycleId} hocVien={{ id: mo.em.id, ten: mo.em.ten }} lop={mo.em.lop ?? mo.tt.lopCu?.code ?? null} chonSan={mo.buocTiep}
         onClose={() => setMo(null)} onDone={() => { lamMoi(); onDone(); }} />
-    ) : <HopQuayLai em={mo.em} tt={mo.tt} onClose={() => setMo(null)} onDaLuu={(chu, hoanTac, luc) => daLuu(mo.em, chu, hoanTac, luc)} onBuocTiep={(c) => setMo({ ...mo, buocTiep: c })} />;
+    ) : <HopQuayLai em={mo.em} tt={mo.tt} onClose={() => setMo(null)} onDaLuu={(...x) => daLuu(mo.em, ...x)} onBuocTiep={(c) => setMo({ ...mo, buocTiep: c })} />;
   return { mo: batDau, dangMo, panels };
 }
 
@@ -105,7 +108,7 @@ export function QuayLaiTuMenu({ em, onClose, onDone }: { em: Em; onClose: () => 
  * N224 ⑩ (chủ SP 15/12 đêm): Lớp + Tuần LUÔN có — lớp mặc định = lớp cũ còn mở, không thì lớp gợi ý; lớp khác = Quay lại học + Chuyển lớp (nhóm xử lý).
  * Tuần mặc định = tuần này (làm ngay); tuần sau = HẸN — em ở Lưu trữ tới tuần đó, mở lại hộp để sửa / Huỷ hẹn.
  */
-function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: ThongTin; onClose: () => void; onDaLuu: (chu: string, hoanTac: HoanTac, luc?: string) => void; onBuocTiep: (c: Cach) => void }) {
+function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: ThongTin; onClose: () => void; onDaLuu: (chu: string, hoanTac: HoanTac, luc?: string, viecSinh?: ViecSinh[], so?: number) => void; onBuocTiep: (c: Cach) => void }) {
   const h = tt.hen ?? null;
   const [cach, setCach] = useState<Cach>(h?.cach ?? (tt.hocTiep.duoc ? 'hoc_tiep' : 'lo_trinh_moi'));
   const lopCuMo = !tt.chonLop && tt.lopCu ? tt.lopCu : null;
@@ -161,12 +164,12 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
     }
     setBusy(true); setLoi(null);
     try {
-      const kq = await api.post<{ luc?: string }>(`/students/${em.id}/quay-lai`, {
+      const kq = await api.post<{ luc?: string; viecSinh?: ViecSinh[] }>(`/students/${em.id}/quay-lai`, {
         cach, tuan, ...(lop ? { lopMoiId: lop.id } : {}), ...(oTarget?.giaTri !== undefined ? { mucTieu: oTarget.giaTri } : {}),
         ...(thi ? { thiTiep: thi } : {}), ...(ft && mon !== undefined ? { monDangKy: mon } : {}), ...(moi && ft ? { route, ...(khac ? { routeTen: ten.trim() } : {}) } : {}),
         ...(giao === false ? { taoViec: false } : {}),
       });
-      if (ngay) onDaLuu(kemGiao(t('{ten} quay lại học ở {lop} · {cach}', { ten: em.ten, lop: theoLenh ?? tenLop, cach: t(NHAN_CACH[cach]) }), giao ? viec.length : 0), 'quay-lai');
+      if (ngay) onDaLuu(kemGiao(t('{ten} quay lại học ở {lop} · {cach}', { ten: em.ten, lop: theoLenh ?? tenLop, cach: t(NHAN_CACH[cach]) }), giao ? viec.length : 0), 'quay-lai', undefined, kq?.viecSinh, giao ? viec.length : 0);
       else onDaLuu(t('Đã hẹn {ten} quay lại {lop} từ {tuan}', { ten: em.ten, lop: theoLenh ?? tenLop, tuan: tuanLich(tuan, homNay) }), 'hen', kq?.luc);
     } catch (e: any) { if (giao !== undefined) { setBusy(false); throw e; } setLoi(e?.message ?? t('Mất kết nối')); setBusy(false); }
   };

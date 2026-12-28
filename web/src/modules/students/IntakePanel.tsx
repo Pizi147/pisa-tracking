@@ -22,6 +22,8 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { NutMon } from '../../ui/NutMon.tsx';
+import type { ViecSinh } from '@shared/domain/index.ts';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 
 /** Một dòng của lưới: chữ thô như người nhập gõ/dán — máy chủ đọc và kiểm lại (ngày `dd/mm/yyyy`, email, band). */
 /** TVV-THEM: `consultantUserId` không có = theo máy chủ (cột chữ dán / người thêm là TVV); '' = để trống; số = TVV đã chọn. */
@@ -34,7 +36,7 @@ type Preview = { rows: PreviewRow[]; issues: VanDeNhap[]; defaultStartWeek?: str
 type KetQua = {
   added: number; hangDaThem: number[];
   /** R2 C5: id lô — Hoàn tác `POST /intake/hoan-tac`. */
-  nhap?: number;
+  nhap?: number; viecSinh?: ViecSinh[];
   mt?: { soEm: number; soLuotLichSu: number; soEmCoLichSu: number; luotLichSuDau: number | null };
 };
 
@@ -98,7 +100,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   onClose: () => void;
   onDone: () => void;
 }) {
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const { homNay } = useNgayNghiepVu();
   const { pathname } = useLocation();
   const classes = useApi<any[]>('/ref/classes');
@@ -126,6 +128,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const [mon, setMon] = useState<string[] | null>(null);
   const [monCfg, setMonCfg] = useState<{ ds: { k: string; nhan: string }[] | null; co: boolean } | null>(null);
   const [rows, setRows] = useState<Row[]>([{}]);
+  const luoiNay = useRef(rows); luoiNay.current = rows;   // 43c: dòng gõ thêm trong lúc chờ lưu cũng là dòng còn lại
   const [preview, setPreview] = useState<Preview | null>(null);
   const [moDong, setMoDong] = useState<number | null>(null);
   const [ketQua, setKetQua] = useState<KetQua | null>(null);
@@ -216,6 +219,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
       /* K2-21: panel Ở LẠI — bỏ các dòng đã thêm, giữ dòng còn lỗi để sửa rồi thêm tiếp (khoá mới, không trả lại kết quả cũ). */
       idempotencyKey.current = moiKhoa(); loDaGui.current = null;
       const daThem = new Set(gui.filter((_, j) => r.hangDaThem.includes(j + 1)));
+      const conDong = luoiNay.current.some((x) => !daThem.has(x) && !dongTrong(x));
       doiLuoi((rs) => { const con = rs.filter((x) => !daThem.has(x)); return con.length ? con : [{}]; });
       setMoDong(null);
       setKetQua(r);
@@ -224,14 +228,18 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
       if (r.added > 0 && r.nhap) {
         const key = `nhap-hv-${r.nhap}`;
         const lamMoi = () => { lamMoiHocVien(); classes.reload(); onDone(); };
-        toast.hoanTac(kemGiao(t('Đã thêm {n} học viên', { n: r.added }), giao ? viec.length : 0), async () => {
+        const so = giao ? viec.length : 0, chu = kemGiao(t('Đã thêm {n} học viên', { n: r.added }), so);
+        const hoan = async () => {
           try {
             const k = await api.post<{ ok: number[]; thungRac: number[]; failed: { message: string }[] }>('/intake/hoan-tac', { nhap: r.nhap });
             setKetQua(null); lamMoi();
             if (k.failed.length) toast.push('error', t('Bỏ {ok} học viên, lỗi {loi}: {ly}', { ok: k.ok.length, loi: k.failed.length, ly: k.failed[0].message }), { key });
             else hoanTacXoaLo(toast, k.thungRac, t('Đã bỏ {n} học viên vừa thêm', { n: k.ok.length }), key, lamMoi);
-          } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
-        }, { key });
+            return !k.failed.length;
+          } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); return false; }
+        };
+        /* 43c: còn dòng cần sửa thì ở lại lưới; thêm hết rồi mới sang khung việc. */
+        if (conDong || !moVuaSinh(r.viecSinh, { chu, so, hoan, dong: onClose })) toast.hoanTac(chu, () => void hoan(), { key });
       }
       else toast.push('info', t('Chưa thêm được dòng nào — xem cột Trạng thái.'));
     } catch (e: any) {

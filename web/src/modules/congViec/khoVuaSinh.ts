@@ -3,6 +3,7 @@ import type { ViecSinh } from '@shared/domain/index.ts';
 import { batHoanTac, nkVuaTuXong } from '../../lib/api.ts';
 import { boChuRoi, khiOLai } from '../../ui/khungPanelChung.ts';
 import { useToast } from '../../ui/Toast.tsx';
+import { t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { MoViecBuoc } from '../yThuc/moViecBuoc.ts';
 import { moBuocChung } from '../yThuc/moBuocChung.ts';
@@ -35,11 +36,12 @@ export const useMucVuaSinh = (): MucVuaSinh | null => useSyncExternalStore(theoD
 
 const buocCua = (v: ViecSinh): Parameters<typeof moBuocChung>[0] => ({ loai: v.loai, id: v.id, xem: v.xem, han: v.han, ten: v.ten });
 /** Mở một việc của mục: `tai` = nơi mở của khung đang đứng; không có thì chỗ mở chung. */
-export function moViecSinh(m: MucVuaSinh, v: ViecSinh, tai: MoTai, loi: (chu: string) => void, oLai?: () => void): boolean {
+export function moViecSinh(m: MucVuaSinh, v: ViecSinh, tai: MoTai, loi: (chu: string) => void, oLai?: () => void, /** Khung đang đứng: đóng khi mở ở chỗ chung, kẻo khung chồng khung. */ dong?: () => void): boolean {
   const f = tai?.({ ...buocCua(v), gio: v.gio, nguoi: v.nguoi }, v.em ?? undefined);
   const d = dot;
   if (f) { cho = { ...m, tu: m.tu ?? khungDangMo.at(-1), bo: m.het ?? Date.now() + 60_000 }; f(); return true; }
   const g = moBuocChung(buocCua(v), v.em, (w) => { if (d === dot) datVuaSinh({ ...m, w }); }, loi);
+  if (g) dong?.();
   if (g) setTimeout(() => boChuRoi(g, undefined, oLai), 0);   // form vừa đóng ở lời gọi trước chưa gỡ khỏi `panelDangSua`: chờ React vẽ xong, kẻo hỏi bỏ chữ trong form đã đóng
   return !!g;
 }
@@ -47,15 +49,19 @@ type MoTai = ContextType<typeof MoViecBuoc>;
 
 /**
  * Nơi vừa lưu gọi, SAU khi đóng form của mình: có việc thì mở khung việc đầu tiên và trả `true` (nơi gọi bỏ thông báo cũ); danh sách rỗng → `false`.
- * `tai`: đang đứng trong một khung việc → mở tại chỗ, có "‹ Quay lại".
+ * `tai`: đang đứng trong một khung việc → mở tại chỗ, có "‹ Quay lại"; khung đó không có nơi mở tại chỗ thì `dong` đóng nó rồi mở ở chỗ chung.
  */
 export function useViecVuaSinh() {
   const moTai = useContext(MoViecBuoc), toast = useToast();
-  return useCallback((ds: ViecSinh[] | undefined, o: Omit<MucVuaSinh, 'ds' | 'w' | 'chu' | 'tu'> & { /** Câu báo cũ, dùng khi không mở được khung. */ chu: string; tai?: boolean }): boolean => {
+  return useCallback((ds: ViecSinh[] | undefined, o: Omit<MucVuaSinh, 'ds' | 'w' | 'chu' | 'tu'> & { /** Câu báo cũ, dùng khi không mở được khung. */ chu: string; tai?: boolean; dong?: () => void }): boolean => {
     if (!ds?.length) return false;
-    const { chu, tai, ...m } = o, hoan = m.hoan && kemViecChinh(m.hoan);
+    const { chu, tai, dong, ...m } = o, tra = m.hoan && kemViecChinh(m.hoan);
+    const hoan = tra && (() => tra().catch((e: any) => { toast.push('error', e?.message ?? t('Không hoàn tác được')); return false; }));
     const baoCu = () => (hoan ? toast.hoanTac(chu, () => void hoan()) : toast.push('ok', chu));
-    return moViecSinh({ ...m, hoan, ds }, ds[0], tai ? moTai : null, baoCu, baoCu);
+    const mo = () => moViecSinh({ ...m, hoan, ds }, ds[0], tai ? moTai : null, baoCu, baoCu, dong);
+    if (!dong) return mo();
+    setTimeout(() => { if (!mo()) baoCu(); }, 100);   // khung đang đứng vừa dọn ô xong: chờ vẽ lại, kẻo hỏi bỏ chữ đã lưu
+    return true;
   }, [moTai, toast]);
 }
 /** Lần lưu làm việc chính tự xong → Hoàn tác trả cả việc chính (như nút của `Toast.tsx`). */

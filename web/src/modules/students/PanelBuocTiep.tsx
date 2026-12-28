@@ -14,7 +14,8 @@ import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMo
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuMon, giuHocTiep, kemGio, tenRoute, tuanLich, type HuongSauThi, type LuaChonSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuMon, giuHocTiep, kemGio, tenRoute, tuanLich, type HuongSauThi, type LuaChonSauThi, type ViecSeGiao, type ViecSinh } from '@shared/domain/index.ts';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { HopGiaHan } from './HopGiaHan.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
@@ -143,7 +144,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   const [loi, setLoi] = useState<string | null>(null);
   const [daLuu, setDaLuu] = useState<{ x: DaLuuPanel; luc: string } | null>(null);
   const [giaHan, setGiaHan] = useState(false);
-  const hop = useHopGiaoViec();
+  const hop = useHopGiaoViec(), moVuaSinh = useViecVuaSinh();
   const [lichSu, setLichSu] = useState(false);   // OV-15g: Lịch sử thay nội dung panel, ← Bước tiếp
   const ngayHan = useNgayHan();
   const [luuO, setLuuO] = useState<{ o: string; tt: TtLuu; loi?: string | null; luc?: string; hoanTac?: () => Promise<void> } | null>(null);
@@ -163,13 +164,14 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   if (!bt) return <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} onDong={onClose}><div className="pt-3"><Skeleton rows={4} /></div></KhungPanel>;
 
   const hn = homNay ?? '';
-  const gui = async (fn: () => Promise<unknown>, x: DaLuuPanel, /** Lưu từ hộp báo giao việc: lỗi hiện ở hộp. */ tuHop = false) => {
+  const gui = async (fn: () => Promise<unknown>, x: DaLuuPanel, /** Lưu từ hộp báo giao việc: lỗi hiện ở hộp. */ tuHop = false, so = 0) => {
     setTt('dang'); setLoi(null);
     try {
-      const r = await fn() as { thongBao?: string | null } | undefined;
+      const r = await fn() as { thongBao?: string | null; viecSinh?: ViecSinh[] } | undefined;
       /* P7: câu phụ theo trạng thái thật máy chủ trả (không tự nói "đã vào Lưu trữ"). */
       const phu = r?.thongBao ? dich(r.thongBao) : x.phu;
       lamMoi(); setTt(null); setDaLuu({ x: { ...x, phu }, luc: gio() }); setChon(null); reload(); onDone?.();
+      moVuaSinh(r?.viecSinh, { chu: x.chu, so, hoan: x.hoanTac, tai: true, dong: onClose });
     } catch (e: any) {
       if (tuHop) { setTt(null); throw e; }
       setTt('loi'); setLoi(e?.message ?? null);
@@ -201,7 +203,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
     const hoanTacDoiLop = () => (dao ? api.post(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao }).then(() => { lamMoi(); reload(); onDone?.(); }) : boChon());
     return gui(async () => { const r = await api.post<{ dao?: number }>(`/cycles/${cycleId}/buoc-tiep`, { ...thanHocTiep(hocTiep), ...(giao === false ? { taoViec: false } : {}) }); dao = r?.dao; return r; },
       { chu: kemGiao(hen ? t('Đã hẹn {lt}', { lt: `${NHAN_SAU_THI.hoc_tiep} · ${tuanLich(hen, hn)}` }) : daChonTruoc ? t('Đã đổi sang {chon}', { chon: NHAN_SAU_THI.hoc_tiep }) : t('Đã chọn {chon}', { chon: NHAN_SAU_THI.hoc_tiep }), giao ? viec.length : 0),
-        hoanTac: doiLop ? hoanTacDoiLop : boChon }, giao !== undefined);
+        hoanTac: doiLop ? hoanTacDoiLop : boChon }, giao !== undefined, giao ? viec.length : 0);
   };
   /* N251 (chủ SP 16/12): sửa một ô của lựa chọn đã lưu = gửi lại lựa chọn + ô mới (máy chủ gỡ cũ, áp mới một giao dịch; `sua` → không đi thẳng). Hoàn tác = về đúng lựa chọn trước
      (đổi lớp ngay: bản chụp `dao`). "✓ Đã lưu · Hoàn tác" ngay dưới ô vừa sửa. */
@@ -269,7 +271,11 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
     return (
       <PanelLoTrinhMoi bt={bt} hocVien={em?.ten ? em : null} lop={lop} dau={dau} onClose={onClose}
         quayLai={{ nhan: tieuDe, onClick: () => setChon(null), cung: true }}   // N251 ③: bước của chính việc — giữ khung chung
-        onSaved={(x) => { lamMoi(); setDaLuu({ x: { ...x, chu: daChonTruoc ? t('Đã đổi sang {chon}', { chon: NHAN_SAU_THI.lo_trinh_moi }) : x.chu, hoanTac: x.hoanTac ? () => (x.hoanTac as () => Promise<void>)().then(() => { lamMoi(); reload(); onDone?.(); }) : undefined }, luc: gio() }); setChon(null); reload(); onDone?.(); }} />
+        onSaved={(x, so, ds) => {
+          const moi = { ...x, chu: daChonTruoc ? t('Đã đổi sang {chon}', { chon: NHAN_SAU_THI.lo_trinh_moi }) : x.chu, hoanTac: x.hoanTac ? () => (x.hoanTac as () => Promise<void>)().then(() => { lamMoi(); reload(); onDone?.(); }) : undefined };
+          lamMoi(); setDaLuu({ x: moi, luc: gio() }); setChon(null); reload(); onDone?.();
+          moVuaSinh(ds, { chu: moi.chu, so, hoan: moi.hoanTac, tai: true, dong: onClose });
+        }} />
     );
   }
   const moChon = (chon === 'dung' || chon === 'hoc_tiep') && chon !== daLuuK;

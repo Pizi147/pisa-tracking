@@ -89,7 +89,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     if (oDiem.length || oBuoc.length || (chon === 'lo_trinh_moi' && lt.lyDoTat) || (chon && choViec)) return;
     const diemGui = !moDiem ? null : boThi ? { khongThi: true, ghiChu: c.outcome_note ?? '' } : x.thanDiem();
     const gopChot = !chon ? null : chon === 'lo_trinh_moi' ? (giao?: boolean) => lt.luu(false, giao, true) : (giao?: boolean) => chot(false, giao, true);
-    const gui = async (giao?: boolean) => { const xong = await luuCaHai(diemGui, gopChot, giao); if (xong) setBoThi(null); return xong; };
+    const gui = async (giao?: boolean) => { const xong = await luuCaHai(diemGui, gopChot, giao, tiep ? undefined : onDong); if (xong) setBoThi(null); return xong; };
     if (chon && viec.length) {
       hop.mo({ tieuDe: t('{chon} và giao {n} việc', { chon: tenChon, n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu: async (giao) => { if (await gui(giao)) tiep?.(); } });
     } else await (tiep ? luuRoiTiep(() => gui(), tiep) : gui());
