@@ -37,7 +37,7 @@ export function ONguoiViet({ lopId, dot, phan, hv = null, nguoi, ten, lon = fals
   };
   return (
     <span className={lon ? 'inline-flex flex-wrap items-center gap-x-2.5' : 'block'}>
-      <button ref={nut} type="button" className={`bc-nguoi${lon ? ' lon' : ''}`} aria-haspopup="dialog" aria-expanded={mo} title={t('Đổi người viết')} onClick={() => setMo(!mo)}>
+      <button ref={nut} type="button" className={`bc-nguoi${lon ? ' lon' : ''}`} aria-haspopup="dialog" aria-expanded={mo} title={`${ten} · ${t('Đổi người viết')}`} onClick={() => setMo(!mo)}>
         {ten}<span aria-hidden className="mui">▾</span>
       </button>
       {vua !== null && !loi && (

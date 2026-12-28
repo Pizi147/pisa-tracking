@@ -36,6 +36,7 @@ const MAN = [
   ['lop-ft-tien-do', 7, '/hoc-vien/lop/3?che-do=tien-do&kn=listening'], ['lop-ft-tien-do-4-bai', 7, '/hoc-vien/lop/3?che-do=tien-do&kn=reading'], ['lop-ft-tien-do-moi-kn', 7, '/hoc-vien/lop/3?che-do=tien-do&kn=tat-ca'],
   ['lop-ft-sos', 7, '/hoc-vien/lop/3?tab=tinh-hinh'], ['lop-ft-dau-ra', 2, '/hoc-vien/lop/3?che-do=ket-qua'], ['lop-thuong-dau-ra', 2, '/hoc-vien/lop/6?xem=cuoi-khoa'],
   ['lop-thuong', 2, '/hoc-vien/lop/6?tab=hoc-vien'],
+  ['bao-cao-gvcn', 7, '/hoc-vien/lop/3?tab=bao-cao-ph'], ['bao-cao-head', 2, '/hoc-vien/lop/3?tab=bao-cao-ph'], ['bao-cao-thuong', 7, '/hoc-vien/lop/16?tab=bao-cao-ph'],
   ['hv-hoc-thuat', 7, '/hoc-vien/3'], ['hv-y-thuc', 7, '/hoc-vien/3?tab=y-thuc'], ['hv-thuong', 2, '/hoc-vien/8'],
   ['test-lich', 2, '/test/lich'], ['test-lich-gv', 7, '/test/lich'], ['test-cham-gv', 7, '/test/cham'], ['test-diem-lop', 2, '/test/diem-lop'], ['test-ke-hoach', 2, '/test/ke-hoach'],
 ];

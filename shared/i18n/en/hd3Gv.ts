@@ -7,7 +7,7 @@ export const EN_HD3_GV = {
   'Bấm <b>Hoàn tác</b> trong 10 giây.': 'Click <b>Undo</b> within 10 seconds.',
   'Bấm <b>Hoàn tác</b> trong 10 giây: PA về chờ xác nhận.': 'Click <b>Undo</b> within 10 seconds: the PA goes back to awaiting confirmation.',
   'Bấm <b>Lưu kết quả cuối</b>.': 'Click <b>Save final result</b>.',
-  'Bấm <b>Lưu · HV tiếp ›</b> sang HV kế.': 'Click <b>Save & next student ›</b> for the next student.',
+  'Bấm <b>Lưu, sang HV kế</b>.': 'Click <b>Save, next student</b>.',
   'Bấm dấu tròn <b>Chưa hoàn thành</b>: câu trả lời gửi người hỏi.': 'Click the <b>Not done</b> circle: your reply goes to the person who asked.',
   'Bấm <b>Lưu · Đã thực hiện</b>.': 'Click <b>Save · Done</b>.',
   'Không cần làm: <k>⋯</k> rồi <b>Đề nghị bỏ…</b>, Head duyệt.': 'Not needed: <k>⋯</k> then <b>Request to drop…</b>, the Head approves.',

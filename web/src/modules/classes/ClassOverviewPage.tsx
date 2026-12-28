@@ -268,7 +268,7 @@ export default function ClassOverviewPage() {
       )}
       {(tab === 'y-thuc' || tab === 'tinh-hinh') && <ClassYThucCard key={tab} classId={data.id} phan={tab === 'y-thuc' ? 'vi-pham' : 'tinh-hinh'} thuong={thuong} />}
       {tab === 'phan-tich' && <PhanTichLopTab classId={data.id} daKetThuc={daKetThuc} />}
-      {tab === 'bao-cao-ph' && <TabBaoCaoPh lopId={data.id} ct={data.programme?.code ?? data.kind} dot={params.get('dot')} onDot={(ma) => doiThamSo({ dot: ma })} viet={params.get('viet') === '1'} onViet={() => doiThamSo({ viet: null })}
+      {tab === 'bao-cao-ph' && <TabBaoCaoPh key={data.id} lopId={data.id} ct={data.programme?.code ?? data.kind} dot={params.get('dot')} onDot={(ma) => doiThamSo({ dot: ma })} viet={params.get('viet') === '1'} onViet={() => doiThamSo({ viet: null })}
         onDuHet={(ma, du) => setBcDu((x) => (du ? ma : x === ma ? null : x))} onDoiDot={() => { invalidate('/classes'); reload(); }} />}
       </div>
 

@@ -67,7 +67,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/quyCheChotLoTrinh\(/.test(ck) && !/<NutLuat/.test(ck) && /quyChe=\{quyChe\}/.test(ck) && !/<DongQuyChe/.test(ck), 'Cuối khoá: không ⓘ (L15, PR-24) — câu quy chế vào "?" (panel) / Hướng dẫn');
     assert(/⚠ \{t\('Ghi lý do ngắn'\)\}/.test(ck), 'GIỮ cảnh báo chặn từng dòng "Ghi lý do ngắn" (không phải chú thích)');
     assert(!/quyCheXuatBaoCaoPh/.test(doc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'N108: còn ⓘ Q83 cạnh nút Xuất');
-    const bcph = doc('web/src/modules/classes/TabBaoCaoPh.tsx');
+    const bcph = doc('web/src/modules/classes/TabBaoCaoPh.tsx') + doc('web/src/modules/classes/VietBc.tsx');
     assert(!/quyChe=\{/.test(bcph) && /ghiQuyCheMo\(qc\)/.test(bcph), 'L15 (#2781): panel Báo cáo PH không ⓘ quy chế — câu vào "?" Hướng dẫn');
   });
 

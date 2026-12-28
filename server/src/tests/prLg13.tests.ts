@@ -38,11 +38,11 @@ export async function runPrLg13Tests(t: any) {
     let n = 0;
     for (const e of r.em) {
       assert(emLop.has(e.id), `HV ${e.id} không thuộc lớp`);
-      assert(Object.keys(e.kyNang).length || e.chung.length, `HV ${e.id}: khối rỗng`);
+      assert(Object.keys(e.kyNang).length || e.chung.length || e.bac || e.diem, `HV ${e.id}: khối rỗng`);
       for (const ds of [...Object.values(e.kyNang), e.chung] as any[]) {
         for (const x of ds) {
           n++;
-          assert(x.chu && x.chu.trim() === x.chu, `chữ rỗng / thừa trắng: ${JSON.stringify(x)}`);
+          assert((x.chu || x.loai === 'case') && x.chu.trim() === x.chu, `chữ rỗng / thừa trắng: ${JSON.stringify(x)}`);
           if (x.loai !== 'case') assert(x.ngay >= tu && x.ngay <= homNay, `ngày ngoài khoảng: ${JSON.stringify(x)}`);
         }
         for (let i = 1; i < ds.length; i++) assert(ds[i - 1].ngay >= ds[i].ngay, 'chưa mới nhất trước');

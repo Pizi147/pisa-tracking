@@ -12,14 +12,16 @@ export const quaRoiNhap = (viec: () => Promise<unknown>) => khoRoiNhap.xin(viec)
 /**
  * CHAN-ROI-NHAP (luật không mất chữ đang gõ): trang còn nháp chưa lưu → link, menu, Back trong app hỏi MỘT lần; tải lại / đóng tab dùng hộp của trình duyệt.
  * `moTa` nêu đúng phần sẽ mất. `conTrong` = URL mới vẫn là chỗ giữ nháp (tìm, lọc trên URL) → đi thẳng; hàm phải ổn định (khai ngoài component).
+ * `hoi` = nơi gọi tự quyết (đẩy lưu, chờ xong rồi mới hỏi): `di()` đi tiếp, `o()` ở lại.
  * Hộp vẽ ở gốc app (`ChanRoiNhapGoc`) — mọi nhánh giao diện của trang (lỗi, đang tải) đều trả lời được.
  */
-export function useChanRoiNhap(co: boolean, moTa: string, conTrong: NguonNhap['conTrong']): void {
+export function useChanRoiNhap(co: boolean, moTa: string, conTrong: NguonNhap['conTrong'], hoi?: NguonNhap['hoi']): void {
   const id = useId();
   /* Sửa tại chỗ khi số đếm đổi — không gỡ / ghi lại (nguồn ghi sau hỏi trước: panel mở đè phải giữ thứ tự). */
   const nguon = useRef<NguonNhap>({ moTa, conTrong });
   nguon.current.moTa = moTa;
   nguon.current.conTrong = conTrong;
+  nguon.current.hoi = hoi;
   useEffect(() => {
     if (!co) return undefined;
     khoRoiNhap.dat(id, nguon.current);

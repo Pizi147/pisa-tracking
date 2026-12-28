@@ -79,7 +79,7 @@ export const HD_ADMIN: HuongDan = {
       tep: ['web/src/modules/classes/TabBaoCaoPh.tsx'],
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › Báo cáo' },
       khiCo: 'Mọi lớp của chi nhánh viết đủ báo cáo PH của đợt: đêm đó bạn nhận một tin.',
-      buoc: ['Tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>): chọn <b>Đợt báo cáo</b>; <b>Xuất PDF lớp</b> · <b>Xuất Excel lớp</b>.', '<b>+ Đợt báo cáo</b> · <b>Không báo cáo đợt này</b>.', 'Đổi hạn đợt: bấm ngày hạn cạnh tên đợt.'],
+      buoc: ['Tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>): chọn <b>Đợt báo cáo</b>; bấm <b>Xuất</b>, chọn cả lớp hoặc HV đang mở, Excel hoặc PDF.', '<b>+ Đợt báo cáo</b> · <b>Không báo cáo đợt này</b>.', 'Đổi hạn đợt: bấm ngày hạn cạnh tên đợt.'],
       sai: 'Xuất lại được; đợt không cần: <b>Không báo cáo đợt này</b>.',
       sau: 'Gửi tệp cho phụ huynh ngoài web.',
       tuKhac: ['báo cáo ph', 'phụ huynh', 'pdf', 'parent report', 'export'],
@@ -266,7 +266,7 @@ export const HD_ADMIN: HuongDan = {
         { id: 'ad-lop-sua', viec: 'sua-hv', ten: 'Sửa thông tin cả lớp', buoc: ['<b>⋯ › Sửa thông tin học viên</b>: bảng cả lớp, sửa nhiều HV một lần.'] },
         { id: 'ad-lop-ket-thuc', viec: 'ket-thuc-lop', ten: 'Kết thúc, mở lại lớp', buoc: ['<b>⋯ › Kết thúc lớp</b>; lớp đã kết thúc: <b>⋯ › Mở lại lớp</b>.'] },
         { id: 'ad-lop-doi-gv', viec: 'doi-gv-lop', ten: 'Đổi GV của lớp', buoc: ['Bấm hàng tên GV đầu trang, bấm <b>Đổi</b> cạnh tên.', 'Chọn GV mới, lưu, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.'] },
-        { id: 'ad-lop-bc-ph', viec: 'xuat-bc-ph', ten: 'Báo cáo PH của lớp', buoc: ['Tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>): chọn <b>Đợt báo cáo</b>; <b>Xuất PDF lớp</b> · <b>Xuất Excel lớp</b>.', '<b>+ Đợt báo cáo</b> · <b>Không báo cáo đợt này</b>.'] },
+        { id: 'ad-lop-bc-ph', viec: 'xuat-bc-ph', ten: 'Báo cáo PH của lớp', buoc: ['Tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>): chọn <b>Đợt báo cáo</b>; bấm <b>Xuất</b>, chọn cả lớp hoặc HV đang mở, Excel hoặc PDF.', '<b>+ Đợt báo cáo</b> · <b>Không báo cáo đợt này</b>.'] },
       ],
     },
     {

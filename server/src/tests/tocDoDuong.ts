@@ -924,11 +924,11 @@ export const TRAN: Record<string, number> = {
   'QL /metrics/case-xac-dinh-nguyen-nhan-qua-han': 24,
   'QT /metrics/case-xac-dinh-nguyen-nhan-qua-han': 21,
   /* LG-13 (H1, H2): "Bạn đã ghi" cả lớp — 4 câu (em · nhận xét · Case + kết quả PA · vi phạm + xử lý) + 2 câu phiên; bản chép 15/11: ≤ 210 dòng trả / lớp (CP FT 137). */
-  'QL /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 8, 'GVCN /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 8, 'GVBM /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 8,
-  'GVCN_THUONG /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 8, 'QT /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 8, 'TVV /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 16,   // B2-14: TVV MB 49 em đo 6 (trần cũ 4, TVV Cẩm Phả 4 em)
-  'QL /classes/6/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 8, 'GVCN_THUONG /classes/6/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 8,
-  /* GD-20a: `?dot=` +3 câu (tiến độ lớp, tuỳ chỉnh đợt — tính "tháng này" / "đợt này") = 9; trần đo + 2. */
-  'QL /classes/3/chu-da-ghi?dot=thang:2026-08': 11, 'GVCN /classes/3/chu-da-ghi?dot=thang:2026-08': 11, 'GVBM /classes/3/chu-da-ghi?dot=thang:2026-08': 11,
+  'QL /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 11, 'GVCN /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 11, 'GVBM /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 11,
+  'GVCN_THUONG /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 11, 'QT /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 11, 'TVV /classes/3/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 16,   // B2-14: TVV MB 49 em đo 6 (trần cũ 4, TVV Cẩm Phả 4 em)
+  'QL /classes/6/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 11, 'GVCN_THUONG /classes/6/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 11,
+  /* GD-20a: `?dot=` +3 câu (tiến độ lớp, tuỳ chỉnh đợt — tính "tháng này" / "đợt này") = 9; trần đo + 2. Đợt 42d-2: +3 câu Ý thức (bậc, cách xử lý; N498 ④) = 11. */
+  'QL /classes/3/chu-da-ghi?dot=thang:2026-08': 13, 'GVCN /classes/3/chu-da-ghi?dot=thang:2026-08': 13, 'GVBM /classes/3/chu-da-ghi?dot=thang:2026-08': 13,
   'GVCN /my-work': 52, /* Đợt 32b (N459) +1: người viết Báo cáo PH đã đổi (`bao_cao_ph_nguoi`) — một câu cho cả danh sách, +0 lượt mạng (đo Turso giả: 4 lượt trước và sau) · PR-21b −1 (gợi ý tập lớp: tiến độ lớp + đợt Báo cáo PH, người giữ ô — một câu mỗi bảng; bản chép thật GV21 52 → 49) · PR-20b K2-08 +5: số bước tuyến SOS của dòng "SOS · HV" (demBuocSos — một lô `dungLo`, số câu không theo số dòng, 0 câu khi không có dòng SOS; không dùng lại được dữ liệu /my-work vì phải cùng hàm dựng tuyến với khối Tuyến) */   // PR-TB3: +1 câu (tin chuông chưa đọc ≤ 6 dòng cho pop-up Nhắc việc) → 47 · N219 A3: 45 → 46 — +1 câu ngày rời lớp (`roiLop`, một câu cho cả lô, CHỈ khi có em đã rời lớp gốc của việc Ý thức: seed HV 93 chuyển FT 101 → 102 trước hạn) · TU2-2 (PA đang chạy): + 0 câu (cùng câu Sắp tới, bỏ cận trên 7 ngày), trần giữ · LG-13 (Sắp tới): +2 câu (PA tới kỳ đi từ em lớp GV · em đợt BC PH sắp mở — chỉ tuần trước ngày mở), +~50 dòng trả; trần đo + 2 · LG-3 (việc GV Báo cáo PH): đo 35 → 42 (+5 câu: tiến độ lớp, tuỳ chỉnh đợt, em, bản ghi đủ; +43 dòng ×1 · +101 ×3), trần đo + 2 · LG-8: đo 35 → 38 (+3 câu: FT 1 + tiến độ lớp thường 2; +64 dòng), trần giữ · TD4: đo 61 (trước 64), trần đo + 2; TL-NEN: đo 46 (trước 61) · TL-VIEC: đo 33 (trước 46)
   'GVBM /my-work': 44,   // PR-21b −1 (như GVCN) · TU2-2 (PA đang chạy): + 0 câu (cùng câu Sắp tới, bỏ cận trên 7 ngày), trần giữ · LG-13 (Sắp tới): +2 câu (PA tới kỳ đi từ em lớp GV · em đợt BC PH sắp mở — chỉ tuần trước ngày mở), +~50 dòng trả; trần đo + 2 · LG-3: đo 35 → 42 (+5 câu, +65 dòng ×1 · +147 ×3), trần đo + 2 · LG-8: đo 34 → 37 (+3 câu, +88 dòng), trần giữ · TD4: đo 61 (trước 64); TL-NEN: đo 45 (trước 60) · TL-VIEC: đo 32 (trước 45)
   'GVCN_THUONG /my-work': 52, /* Đợt 32b +1 (lý do ở 'GVCN /my-work') · PR-21b −1 · PR-20b K2-08 +5 (lý do ở 'GVCN /my-work') */   // PR-TB3: +1 câu (tin chuông chưa đọc ≤ 6 dòng cho pop-up Nhắc việc) → 47 · N219 A3: 45 → 46 — +1 câu ngày rời lớp (`roiLop`, một câu cho cả lô, CHỈ khi có em đã rời lớp gốc của việc Ý thức: seed HV 93 chuyển FT 101 → 102 trước hạn) · TU2-2 (PA đang chạy): + 0 câu (cùng câu Sắp tới, bỏ cận trên 7 ngày), trần giữ · LG-13 (Sắp tới): +2 câu (PA tới kỳ đi từ em lớp GV · em đợt BC PH sắp mở — chỉ tuần trước ngày mở), +~50 dòng trả; trần đo + 2 · LG-3: đo 35 → 42 (+5 câu, +43 dòng), trần đo + 2 · LG-8: đo 34 → 37 (+3 câu, +64 dòng), trần giữ · TD4: đo 61 (trước 64); TL-NEN: đo 46 (trước 61) · TL-VIEC: đo 33 (trước 46)
@@ -1972,17 +1972,17 @@ export const TRAN_DONG: Record<string, number> = {
   'GVCN_THUONG /classes/{lopFT}/phan-tich-lop': 1240,   // 39c: đo 948 (trước 736), thay /issue-board (135) mỗi lần mở dòng
   'QT /classes/{lopFT}/phan-tich-lop': 1240,   // 39c: đo 948 (trước 736), thay /issue-board (135) mỗi lần mở dòng
   'TVV /classes/{lopFT}/bao-cao-ph': 51,   // đo 1
-  'QL /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 184,   // đo 134
-  'GVCN /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 184,   // đo 134
-  'GVBM /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 184,   // đo 134
-  'GVCN_THUONG /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 184,   // đo 134
-  'QT /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 184,   // đo 134
-  'TVV /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 184,   // đo 1 · B2-14: TVV MB 49 em đo 134 (trần cũ 51, TVV Cẩm Phả 4 em)
-  'QL /classes/{lopThuong}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 63,   // đo 13
-  'GVCN_THUONG /classes/{lopThuong}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 63,   // đo 13
-  'QL /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 112,   // đo 62
-  'GVCN /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 112,   // đo 62
-  'GVBM /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 112,   // đo 62
+  'QL /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 323,   // đo 273 (42d-2: +139 dòng Ý thức cả lớp)
+  'GVCN /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 323,   // đo 273 (42d-2: +139 dòng Ý thức cả lớp)
+  'GVBM /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 323,   // đo 273 (42d-2: +139 dòng Ý thức cả lớp)
+  'GVCN_THUONG /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 323,   // đo 273 (42d-2: +139 dòng Ý thức cả lớp)
+  'QT /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 323,   // đo 273 (42d-2: +139 dòng Ý thức cả lớp)
+  'TVV /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 323,   // đo 273 · trước 42d-2: đo 1 · B2-14: TVV MB 49 em đo 134 (trần cũ 51, TVV Cẩm Phả 4 em)
+  'QL /classes/{lopThuong}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 77,   // đo 27
+  'GVCN_THUONG /classes/{lopThuong}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 77,   // đo 27
+  'QL /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 397,   // đo 347 (42d-2: +138 dòng Ý thức, +147 dòng điểm bài Test cả lớp)
+  'GVCN /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 397,   // đo 347 (42d-2: +138 dòng Ý thức, +147 dòng điểm bài Test cả lớp)
+  'GVBM /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 397,   // đo 347 (42d-2: +138 dòng Ý thức, +147 dòng điểm bài Test cả lớp)
   'QL /classes/{lopFT}/bao-cao-ph/xuat?kieu=pdf': 192,   // đo 142
   'QT /classes/{lopFT}/bao-cao-ph/xuat?kieu=pdf': 192,   // đo 142
   'ADMIN /classes/{lopFT}/bao-cao-ph/xuat?kieu=pdf': 192,   // đo 142

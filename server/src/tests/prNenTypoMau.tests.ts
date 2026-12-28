@@ -56,6 +56,8 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       if ([15, 18, 21, 52].includes(n) && m[1].split(',').every((x) => /\.hs-/.test(x))) continue;
       /* Tiến độ trên lớp (Đợt 42d-1, khung `thiet-ke/v75` màn 8 chủ SP duyệt): lưới gõ điểm, thẻ kỹ năng, hộp bài 15. Chỉ lớp `btd-`. */
       if (n === 15 && m[1].split(',').every((x) => /\.btd-/.test(x))) continue;
+      /* Báo cáo tháng / tuần (Đợt 42d-2, cùng khung màn 8): chữ form 15, tên đợt 17, tên HV 18. Chỉ lớp `bbc-` (dấu phẩy trong `:is()` không tách). */
+      if ([15, 17, 18].includes(n) && m[1].split(/,(?![^(]*\))/).every((x) => /\.bbc-/.test(x))) continue;
       /* Mô tả dưới tên lỗi vi phạm (N412, mockup `thiet-ke/v66/ghi-chu-va-mo-ta.html` chủ SP duyệt 24/12): 15. Chỉ `.vp-mo`. */
       if (n === 15 && m[1].trim().endsWith('.vp-mo')) continue;
       /* Lịch sử của Case (N421, mockup `thiet-ke/v67/lich-su-case.html` ① chủ SP chọn 24/12): 15. Chỉ `.lsc` và ghi chú mốc. */

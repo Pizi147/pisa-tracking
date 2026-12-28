@@ -5,30 +5,48 @@
 import { t } from '../i18n/index.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { INTERVENTION_KIND_LABEL, outcomeLabelFor, type InterventionKind } from './cases.ts';
-import { nhanLoaiXuLy } from './yThuc.ts';
+import { TRANG_THAI_VP_LABEL, XU_LY_STATUS_LABEL, nhanLoaiXuLy } from './yThuc.ts';
 import { tenMonNgan } from './normal.ts';
+import type { DiemGocBc } from './baoCaoPh.ts';
 
 /**
- * Một câu đã ghi. `loai`: nx-mt (nhận xét bài Test) · kq-pa (kết quả PA) · case (mô tả Case đang mở) · vi-pham · xu-ly · tinh-hinh (Tình hình học tập GV báo TVV
+ * Một câu đã ghi. `loai`: nx-mt (nhận xét bài Test) · kq-pa (kết quả PA) · case (mô tả Case đang mở, trống = chưa mô tả) · vi-pham · xu-ly · tinh-hinh (Tình hình học tập GV báo TVV
  * / GVCN trả lời TVV). `ngay` ISO; `tuan` thứ Hai tuần thi (nx-mt). Nguồn (web ghép chữ, dịch được): `luot` "MT2" · `diem` band hoặc "18/25" (nx-mt) ·
- * `pa` { kind, moTa } + `tienTrien` (kq-pa) · `xuLy` { kind, ten } (xu-ly) · `nguoiId` / `nguoi` người ghi.
+ * `pa` { kind, moTa } + `tienTrien` (kq-pa) · `xuLy` { kind, ten } (xu-ly, vi-pham đã vào lần xử lý) · `cach` (vi-pham) · `nguoiId` / `nguoi` người ghi.
+ * `id`: dòng của bảng gốc (nx-mt: bài thi), để bấm mở đúng Case / vi phạm.
  */
 export type ChuDaGhi = {
-  loai: 'nx-mt' | 'kq-pa' | 'case' | 'vi-pham' | 'xu-ly' | 'tinh-hinh'; ngay: string; chu: string;
+  id: number; loai: 'nx-mt' | 'kq-pa' | 'case' | 'vi-pham' | 'xu-ly' | 'tinh-hinh'; ngay: string; chu: string;
   tuan?: string | null; luot?: string | null; diem?: string | null; pa?: { kind: string; moTa: string | null } | null; tienTrien?: string | null;
-  xuLy?: { kind: string; ten: string | null } | null; nguoiId: number | null; nguoi: string | null;
+  xuLy?: { kind: string; ten: string | null } | null; cach?: CachViPham; nguoiId: number | null; nguoi: string | null;
 };
-/** Một em: câu theo mã kỹ năng (`writing1`, `reading`…) + phần Chung (vi phạm · xử lý · tình hình · Case tổng hợp). */
-export type ChuDaGhiEm = { id: number; kyNang: Record<string, ChuDaGhi[]>; chung: ChuDaGhi[] };
-export type DuLieuChuDaGhi = { khoang: { tu: string; den: string }; em: ChuDaGhiEm[] };
+/** Vi phạm đi tới đâu (N498 ④): đã xử lý · chờ Head duyệt · Head đã duyệt, chưa thực hiện · chỉ ghi nhận · Không xử lý · nhắc nhở · chưa xử lý. */
+export type CachViPham = 'xong' | 'cho' | 'da_duyet' | 'ghi_nhan' | 'khong' | 'nhac' | 'chua';
+/** Một em: câu theo mã kỹ năng (`writing1`, `reading`…) + phần Chung (vi phạm · xử lý · tình hình · Case tổng hợp) + bậc Ý thức nay (chỉ khi người đọc được xem). */
+export type ChuDaGhiEm = { id: number; bac?: string | null; /** Điểm bài Test của đợt theo kỹ năng (chỉ với `?dot=`). */ diem?: Record<string, DiemGocBc>; kyNang: Record<string, ChuDaGhi[]>; chung: ChuDaGhi[] };
+/** `yThuc`: người đọc được xem Ý thức của lớp; false thì không có bậc, vi phạm, xử lý nào trong `em` ("Không có bậc" khác "không được xem"). */
+export type DuLieuChuDaGhi = { khoang: { tu: string; den: string }; yThuc: boolean; em: ChuDaGhiEm[] };
 
-/** Câu cho MỘT phần (khoá phần Báo cáo PH / môn bàn giao): `chung` → phần Chung; `writing` gồm W1 + W2. Trùng chữ → một dòng (giữ dòng mới nhất). Mới nhất trước. */
+/** Chữ "cách xử lý" của một vi phạm ở hàng tham khảo: tên lần xử lý (`bac`: vẽ như chip bậc) hoặc tình trạng; `cho`: còn chờ (chữ vàng). */
+export function nhanCachXuLy(x: Pick<ChuDaGhi, 'cach' | 'xuLy'>): { nhan: string; bac: boolean; cho: boolean } {
+  switch (x.cach) {
+    case 'xong': return { nhan: x.xuLy ? nhanLoaiXuLy(x.xuLy.kind, x.xuLy.ten) : TRANG_THAI_VP_LABEL.da_xu_ly, bac: !!x.xuLy && x.xuLy.kind !== 'other', cho: false };
+    case 'cho': return { nhan: TRANG_THAI_VP_LABEL.cho_duyet, bac: false, cho: true };
+    case 'da_duyet': return { nhan: XU_LY_STATUS_LABEL.da_duyet, bac: false, cho: true };
+    case 'ghi_nhan': return { nhan: TRANG_THAI_VP_LABEL.da_ghi_nhan, bac: false, cho: false };
+    case 'khong': return { nhan: t('Không xử lý'), bac: false, cho: false };
+    case 'nhac': return { nhan: t('Nhắc nhở'), bac: false, cho: false };
+    default: return { nhan: t('Chưa xử lý'), bac: false, cho: true };
+  }
+}
+
+/** Câu cho MỘT phần (khoá phần Báo cáo PH / môn bàn giao): `chung` → phần Chung; `writing` gồm W1 + W2. Trùng chữ → một dòng (giữ dòng mới nhất); Case chưa mô tả thì mỗi Case một dòng. Mới nhất trước. */
 export function chuCuaPhan(em: ChuDaGhiEm | null | undefined, khoa: string): ChuDaGhi[] {
   if (!em) return [];
   const ds = khoa === 'chung' ? em.chung
     : (khoa === 'writing' ? ['writing', 'writing1', 'writing2'] : [khoa]).flatMap((k) => em.kyNang[k] ?? []);
   const da = new Set<string>();
-  return [...ds].sort((a, b) => b.ngay.localeCompare(a.ngay)).filter((x) => !da.has(x.chu) && !!da.add(x.chu));
+  return [...ds].sort((a, b) => b.ngay.localeCompare(a.ngay)).filter((x) => { const k = x.chu || `#${x.id}`; return !da.has(k) && !!da.add(k); });
 }
 
 /** "Chèn cho n em" ở bàn giao (H2, [XM-2]): câu đầu của ô — nhận xét Test gần nhất, không có thì mô tả Case; phần Chung (`chung`): câu mới nhất. Không có → null. */
