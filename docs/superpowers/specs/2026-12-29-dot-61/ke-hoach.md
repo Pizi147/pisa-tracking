@@ -70,6 +70,15 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 51. BPXL "Xếp cả lớp theo đề xuất" ở lớp thiếu ngày khai giảng: bị từ chối, không có lối đi tiếp. Câu báo nói ai nhập ngày khai giảng, ở đâu; không đổi quyền.
 52. Tiến độ, phím Tab từ ô nhận xét phải qua ba chỗ mới tới ô kế: Tab đi thẳng tới ô nhận xét kế, các nút khác vẫn dùng được bằng bàn phím (Shift + Tab hoặc phím mũi tên). Không làm gọn được thì [XM].
 
+## Lô 7 · Báo cáo PH (mảng 6)
+53. Xuất Excel cả lớp: mỗi phần chỉ ghi một tên GV, HV do GV lớp cũ viết vẫn ghi GV lớp mới; xuất riêng HV thì đúng (`server/src/classes/xuatBaoCaoPh.ts` khoảng 52, lấy tên của HV đầu tiên). Ghi theo từng HV (N529, Đợt 56). Xem luôn bản PDF cả lớp.
+54. Head gõ nhận xét rồi bấm ngay tên người viết: hộp đứng mãi ở "Đang tải…" (`web/src/modules/classes/VietBc.tsx` khoảng 77: `quenBanXem` bỏ lời gọi đang bay, không ai gọi lại).
+55. GV cũ bấm tin "Việc chuyển sang …": sau khi Head giao cả ba cột thì thấy "Đợt này không có học viên."; Head đổi người thêm lần nữa thì "Không tìm thấy việc." và tin còn ghi tên người trước. Mở đúng HV của mình, chỉ đọc; tin ghi người đang viết. Không mở rộng quyền xem.
+56. Xoá hết mức và chữ rồi Lưu: HV trống vẫn ghi "Nháp". Trống thì như chưa viết.
+57. HV có vi phạm "Vi phạm T12" ghi 19/10, bấm vào khung Ý thức ghi 09/12/26: hai nơi cùng một ngày cùng nghĩa, ghi rõ ngày nào là ngày vi phạm, ngày nào là ngày xử lý. Không đổi vi phạm nào được hiện.
+58. Nút tròn Nhắc việc và khung báo "Đã đặt cả 4 tiêu chí" che nút "Lưu, sang HV kế". Không che nút của chân panel; giữ nguyên vị trí nút tròn ở các màn khác.
+59. Có mạng lại sau khi rớt: 9 giây chưa tự lưu, phải bấm Lưu. Tái hiện trước; đúng vậy thì lưu lại khi có sự kiện `online`.
+
 ## Chờ chủ SP (không làm)
 - HV Tạm dừng rồi Quay lại: bước SOS của TVV, GVCN đóng luôn. Khuyên mở lại đúng bước đã đóng.
 - Thẻ "Bỏ n phần" chỉ duyệt cả gói. Khuyên cho duyệt từng phần.
@@ -88,3 +97,6 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 - Lưu kết quả thi + Lộ trình mới, hoặc Học tiếp giữ lớp, đóng panel là hết nút Hoàn tác (Học tiếp kèm đổi lớp thì còn). Khuyên cho Hoàn tác ở cả hai.
 - Mở lại lớp: các HV đã Kết thúc học vẫn kết thúc, hộp không nói. Khuyên hộp ghi rõ "HV không tự học lại".
 - Lưu điểm MT ở Lịch Test và ở phiếu HV không có Hoàn tác (lớp thường, chấm bù thì có). Gõ nhầm một điểm đã sinh hai Case, đổi PA; sửa lại điểm thì một Case vẫn mở. Khuyên cho Hoàn tác, trả cả Case và PA.
+- Head đổi tay người viết báo cáo: bản xuất vẫn in tên GV dạy lớp (cố ý từ Đợt 32b). Khuyên giữ.
+- Vi phạm tháng 10 hiện ở "Vi phạm T12" vì xử lý trong tháng 12. Khuyên vẫn hiện, ghi rõ ngày xử lý (ý 57).
+- Dữ liệu: lớp 99 có hai hồ sơ trùng tên, trùng ngày sinh (HV 386 và 952), có thể nhập trùng. Chủ SP xem trên web.
