@@ -4,7 +4,7 @@ import { DS_JSON, db, docKhiMo, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } fr
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { baoSuaXong, docViec, thuSuaXong } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
-import {
+import { BO_MT_THEM_SQL,
   NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
@@ -243,7 +243,7 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
   theoLo(sids, (lo, ph) => {
     for (const r of conn.prepare(
       `SELECT a.student_id, COUNT(*) AS n FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}   -- lỗi chủ SP 28/10: chỉ lượt hiện tại
-        WHERE a.status = 'planned' AND a.student_id IN (${ph}) GROUP BY a.student_id`,
+        WHERE a.status = 'planned' AND ${BO_MT_THEM_SQL('a')} AND a.student_id IN (${ph}) GROUP BY a.student_id`,
     ).all(...lo) as any[]) baiChuaLam.set(r.student_id, r.n);
   });
   /* PR-S5F-a (planning chốt): PA bổ trợ Giữa khoá CHƯA ghi kết quả cuối không tự khép khi chuyển — người dạy cũ ghi tiếp; phiếu nói rõ. */

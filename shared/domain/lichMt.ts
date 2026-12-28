@@ -193,9 +193,9 @@ export const LUOT_HUY_HET_SQL = (a: string) => `(EXISTS (SELECT 1 FROM attempt_s
  */
 export const LUOT_DA_XOA_SQL = (a: string) => `(NOT EXISTS (SELECT 1 FROM attempt_skills hk WHERE hk.attempt_id = ${a}.id AND hk.required = 1)
   AND EXISTS (SELECT 1 FROM attempt_skills hk WHERE hk.attempt_id = ${a}.id AND hk.huy_vang = 0))`;
-/** Cùng luật `mocKeTiep` cho câu đếm theo lô (không N+1). Tham số `?` = thứ Hai của tuần này. */
+/** Cùng luật `mocKeTiep` cho câu đếm theo lô (không N+1). Tham số `?` = thứ Hai của tuần này. Đợt 44: MT thêm không là mốc. */
 export const MOC_KE_TIEP_SQL = (a: string, rp: string) =>
-  `${a}.status = 'planned' AND ${a}.lich_su = 0 AND NOT ${LUOT_HUY_HET_SQL(a)} AND ${rp}.week_start >= ?`;
+  `${a}.kind != 'mtp' AND ${a}.status = 'planned' AND ${a}.lich_su = 0 AND NOT ${LUOT_HUY_HET_SQL(a)} AND ${rp}.week_start >= ?`;
 
 /** K2-05: em FT "có mốc đánh giá tiếp theo" = có mốc kế tiếp, HOẶC đã qua MT cuối của lịch lớp (`soMt` = số MT của lịch) và đã có ngày/tháng thi. */
 export function coMocTiepTheo(o: { coMoc: boolean; soMt: number; mtCuoi: number; coNgayThi: boolean }): boolean {

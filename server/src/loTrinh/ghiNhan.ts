@@ -8,7 +8,7 @@
 import { db } from '../db.ts';
 import type { Principal } from '../permissions.ts';
 import { xemYThucHv } from '../yThuc/access.ts';
-import { mondayOfDate, tuanLich } from '../../../shared/domain/index.ts';
+import { BO_MT_THEM_SQL, mondayOfDate, tuanLich } from '../../../shared/domain/index.ts';
 
 export type DongGhiNhan = { ngay: string; loai: 'y-thuc' | 'pa' | 'mt' | 'tinh-hinh' | 'phoi-hop' | 'gia-dinh'; noiDung: string; nguoi: string | null };
 export type NhomTuan = { tuan: string; tuNgay: string; ds: DongGhiNhan[] };
@@ -53,7 +53,7 @@ export function caseVaGhiNhanLoTrinh(p: Principal, studentId: number, cycleId: n
   for (const r of conn.prepare(
     `SELECT COALESCE(s.result_date, substr(s.entered_at, 1, 10)) AS ngay, s.skill, s.comment, COALESCE(s.examiner_name, eu.full_name) AS nguoi
        FROM assessment_scores s JOIN assessment_attempts a ON a.id = s.attempt_id LEFT JOIN users eu ON eu.id = s.entered_by
-      WHERE a.cycle_id = ? AND a.status != 'cancelled' AND s.comment IS NOT NULL AND TRIM(s.comment) != ''`,
+      WHERE a.cycle_id = ? AND a.status != 'cancelled' AND ${BO_MT_THEM_SQL('a')} AND s.comment IS NOT NULL AND TRIM(s.comment) != ''`,
   ).all(cycleId) as any[]) dong.push({ ngay: r.ngay, loai: 'mt', noiDung: gon(r.comment), nguoi: r.nguoi ?? null });
 
   const theoTuan = new Map<string, DongGhiNhan[]>();

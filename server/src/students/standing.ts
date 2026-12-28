@@ -245,7 +245,7 @@ function luotTheoLoTrinhCu(cycleIds: number[], lopKetThuc?: number): any[] {
          FROM assessment_attempts a
          LEFT JOIN classes lop ON lop.id = a.class_id
          LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
-        WHERE a.cycle_id IN (${cph}) AND a.status != 'cancelled' AND a.kind != 'mt0'   /* PR-MT0: MT0 không vào nhãn / kết quả gần nhất */
+        WHERE a.cycle_id IN (${cph}) AND a.status != 'cancelled' AND a.kind NOT IN ('mt0', 'mtp')   /* PR-MT0, Đợt 44: MT0, MT thêm không vào nhãn / kết quả gần nhất */
           ${lopKetThuc ? 'AND a.class_id = ?' : ''}
         ORDER BY a.attempt_no`,
     )

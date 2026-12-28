@@ -5,7 +5,7 @@ import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { boTroCuaCase, quyenBoTro, type BoTroDto } from './boTro.ts';
 import { HV_CUA_CASE, MINI_TEST_CHO_SQL, khongLamMiniTestTrongTx, ghiMiniTestTrongTx, hoanThanhCaseMiniTestDaDat, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
 import { TIN_HIEU_CASE_DA_XOA } from './signals.ts';
-import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
+import { BO_MT_THEM_SQL, mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   DISPOSITIONS, INTERVENTION_KINDS, SYSTEM_KINDS, INTERVENTION_KIND_LABEL, INTERVENTION_STATUSES, tenPaViecTiep,
   INTERVENTION_STATUS_LABEL, shortDate,
   FOLLOWUP_OUTCOMES, CASE_DECISIONS, CASE_OUTCOMES, ENTRY_SKILLS,
@@ -3844,7 +3844,7 @@ function cauBangKyNang(studentId: number, cycle: { id: number } | null | undefin
          JOIN assessment_scores sc ON sc.attempt_id = a.id
          LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
         WHERE a.student_id = ? AND COALESCE(a.cycle_id, 0) = ?
-          AND a.status != 'cancelled'
+          AND a.status != 'cancelled' AND ${BO_MT_THEM_SQL('a')}
           AND (sc.band IS NOT NULL OR (sc.raw_score IS NOT NULL AND sc.raw_total IS NOT NULL))
         ORDER BY a.attempt_no`,
     )

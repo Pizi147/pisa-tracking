@@ -153,12 +153,12 @@ export const hocVienLopCuKhiKiem = { soLuot: null as string | null };
  * (`CASE` không tự xếp lại như WHERE): tuần đã qua / lượt chưa xong không chạy câu con đó — điều kiện lặp lại, cùng nghĩa.
  */
 const SO_LUOT_SQL = `(SELECT printf('%d,%d,%d,%d,%d,%d',
-              COALESCE(SUM(CASE WHEN a.status = 'planned' AND a.kind != 'mt0' THEN 1 ELSE 0 END), 0),   /* PR-MT0: MT0 không đếm */
+              COALESCE(SUM(CASE WHEN a.status = 'planned' AND a.kind NOT IN ('mt0', 'mtp') THEN 1 ELSE 0 END), 0),   /* PR-MT0: MT0 không đếm */
               COALESCE(MAX(CASE WHEN a.kind = 'final' AND a.status != 'cancelled' THEN 1 ELSE 0 END), 0),
               /* K2-05: FT đếm theo luật mốc kế tiếp (lichMt.ts) — MT lịch sử / tuần đã qua không phải "mốc tiếp theo". */
-              COALESCE(SUM(CASE WHEN a.kind != 'mt0' AND a.status = 'planned' AND rp.week_start >= ? AND ${MOC_KE_TIEP_SQL('a', 'rp')} THEN 1 ELSE 0 END), 0),
+              COALESCE(SUM(CASE WHEN a.kind NOT IN ('mt0', 'mtp') AND a.status = 'planned' AND rp.week_start >= ? AND ${MOC_KE_TIEP_SQL('a', 'rp')} THEN 1 ELSE 0 END), 0),
               /* PR-LM: lượt đã huỷ lịch không phải "đã tới MT" */
-              COALESCE(MAX(CASE WHEN a.status != 'cancelled' AND a.kind != 'mt0' AND (a.status != 'planned' OR a.planned_period_id IS NOT NULL) THEN a.attempt_no END), 0),
+              COALESCE(MAX(CASE WHEN a.status != 'cancelled' AND a.kind NOT IN ('mt0', 'mtp') AND (a.status != 'planned' OR a.planned_period_id IS NOT NULL) THEN a.attempt_no END), 0),
               /* P2 MT-DEM: bộ đếm Lộ trình = lượt MT đã xong / đã tạo (lichMt.ts). */
               COALESCE(SUM(CASE WHEN a.status = 'done' AND ${LUOT_MT_XONG_SQL('a')} THEN 1 ELSE 0 END), 0),
               COALESCE(SUM(CASE WHEN ${LUOT_MT_TINH_SQL('a')} THEN 1 ELSE 0 END), 0))

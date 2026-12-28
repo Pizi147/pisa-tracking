@@ -1,5 +1,5 @@
 import { db, theoLo } from '../db.ts';
-import { PERMISSIONS } from '../../../shared/domain/index.ts';
+import { BO_MT_THEM_SQL, PERMISSIONS } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { bangLop, require_, scopeFor, type Principal } from '../permissions.ts';
 import { reportEditWindow } from '../platform/week.ts';
@@ -119,7 +119,7 @@ export function signalsFor(p: Principal, f: { branchId?: number | null; periodId
         WHERE ${HV_DANG_HOC_SQL('s')} AND c.branch_id IN (${ph})
           AND COALESCE(pg.scoring_mode, '') != 'ratio'
           AND NOT EXISTS (SELECT 1 FROM assessment_attempts a
-                           WHERE a.cycle_id = cy.id AND a.status='planned')
+                           WHERE a.cycle_id = cy.id AND a.status='planned' AND ${BO_MT_THEM_SQL('a')})
         GROUP BY c.branch_id`,
     )
     .all(...ids) as any[]) {

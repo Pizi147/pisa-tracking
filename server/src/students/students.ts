@@ -3,7 +3,7 @@ import { db, docTruocGhi, tx } from '../db.ts';
 import { dongLoTrinh, dungTuyenLe, ghiKetThucHoc, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
-import { laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet, tenRoute } from '../../../shared/domain/index.ts';
+import { BO_MT_THEM_SQL, laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet, tenRoute } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
 import { chinhKyNangCho } from '../cases/chonKyNang.ts';
@@ -95,7 +95,7 @@ export function listStudents(p: Principal, f: { q?: string; branchId?: number; c
         `SELECT a.id, a.attempt_no, a.status, pr.code AS period_code, pr.week_start
            FROM assessment_attempts a LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
            JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')} AND ${LUOT_LO_TRINH_CUOI_SQL('a', true)}   -- lỗi chủ SP 28/10: MT sắp tới của lộ trình hiện tại (LOP-CU: không bài nợ khoá cũ)
-          WHERE a.student_id = ? AND a.status = 'planned' AND a.lich_su = 0 ORDER BY pr.week_start IS NULL, pr.week_start, a.attempt_no LIMIT 1`,
+          WHERE a.student_id = ? AND a.status = 'planned' AND a.lich_su = 0 AND ${BO_MT_THEM_SQL('a')} ORDER BY pr.week_start IS NULL, pr.week_start, a.attempt_no LIMIT 1`,
       )
       .get(s.id) as any;   /* PR-MT: MT lịch sử (tuần thi đã qua) không phải "MT sắp tới" */
     return {
@@ -175,7 +175,7 @@ export function latestResult(studentId: number) {
     .prepare(
       `SELECT a.*, cy.seq AS cycle_seq, COALESCE(a.route_at_attempt, cy.route) AS route, cy.khong_cam_ket, pr.week_end AS period_end FROM assessment_attempts a
          JOIN learning_cycles cy ON cy.id = a.cycle_id LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
-        WHERE a.student_id = ? AND a.status != 'cancelled' AND a.kind != 'mt0'   /* PR-MT0: MT0 không là "kết quả gần nhất" */
+        WHERE a.student_id = ? AND a.status != 'cancelled' AND a.kind NOT IN ('mt0', 'mtp')   /* PR-MT0, Đợt 44: MT0, MT thêm không là "kết quả gần nhất" */
         ORDER BY cy.seq DESC, a.attempt_no DESC`,
     )
     .all(studentId) as any[];

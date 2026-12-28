@@ -8,7 +8,7 @@ import { tenBaiLop } from '../normal/regular.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { emXemYThuc } from './dongHocVien.ts';
 import { PA_DANG_CHAY } from '../cases/sosState.ts';
-import { addDaysIso, bacHoacNgoaiThang, chuTron, dotTruoc, nhanDot, type CachViPham, type ChuDaGhi, type ChuDaGhiEm, type DotBc, type DuLieuChuDaGhi, type PhanBc } from '../../../shared/domain/index.ts';
+import { BO_MT_THEM_SQL, addDaysIso, bacHoacNgoaiThang, chuTron, dotTruoc, nhanDot, type CachViPham, type ChuDaGhi, type ChuDaGhiEm, type DotBc, type DuLieuChuDaGhi, type PhanBc } from '../../../shared/domain/index.ts';
 
 /** Khoảng đọc tối đa — một đợt tháng / Progress + bàn giao cả khoá ngắn; chặn đọc cả lịch sử. */
 const TOI_DA_NGAY = 120;
@@ -84,7 +84,7 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
        FROM assessment_attempts a JOIN assessment_scores s ON s.attempt_id = a.id
        LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
        LEFT JOIN users u ON u.id = ${NGUOI_NX}
-      WHERE a.student_id IN (${DS_JSON}) AND a.status != 'cancelled'
+      WHERE a.student_id IN (${DS_JSON}) AND a.status != 'cancelled' AND ${BO_MT_THEM_SQL('a')}
         AND COALESCE(NULLIF(TRIM(s.nhan_xet_phu_trach), ''), NULLIF(TRIM(s.comment), '')) IS NOT NULL
         AND s.nhap_dau_ngay BETWEEN ? AND ?
       ORDER BY ngay DESC, s.id DESC`,

@@ -6,7 +6,7 @@
  * `ghiBanChup` chạy trong giao dịch của nơi đóng; lỗi → cả giao dịch đóng lùi lại (không có lộ trình đóng mà thiếu bản chụp).
  */
 import { docTruocGhi, theoLo } from '../db.ts';
-import {
+import { BO_MT_THEM_SQL,
   ASSESSED_SKILLS, boMonTheoLuot, daGhiLuot, daiCuoiKhoa, huongTiep, ketQuaThiThat, type AssessedSkill, type LyDoDong,
 } from '../../../shared/domain/index.ts';
 import { assessedBands, evaluateAttempt } from '../fasttrack/scoring.ts';
@@ -129,7 +129,7 @@ function ghiMotLo(conn: any, ids: number[], o: BanChupVao): number[] {
   /* Đợt 28a: câu đọc không chờ nhau đi một lượt (chỉ trong giao dịch gộp). */
   const docLt = () => hoi<any>((ph) => `SELECT * FROM learning_cycles WHERE id IN (${ph})`, ids);
   const docLuot = () => hoi<any>((ph) => `SELECT a.*, rp.week_start AS period_start FROM assessment_attempts a LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
-      WHERE a.cycle_id IN (${ph}) ORDER BY a.cycle_id, a.attempt_no, a.id`, ids);
+      WHERE a.cycle_id IN (${ph}) AND ${BO_MT_THEM_SQL('a')} ORDER BY a.cycle_id, a.attempt_no, a.id`, ids);
   const docLan = () => hoi<any>((ph) => `SELECT cycle_id, MAX(lan) AS m FROM ban_chup_lo_trinh WHERE cycle_id IN (${ph}) GROUP BY cycle_id`, ids);
   docTruocGhi([docLt, docLuot, docLan]);
   const cycles = docLt();

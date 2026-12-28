@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { DS_JSON, db, docGoi } from '../db.ts';
-import { khongChiaMon, CO_DIEM_SQL, PERMISSIONS, moiNhatTruoc, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo, RATIO_PASS_THRESHOLD } from '../../../shared/domain/index.ts';
+import { BO_MT_THEM_SQL, khongChiaMon, CO_DIEM_SQL, PERMISSIONS, moiNhatTruoc, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo, RATIO_PASS_THRESHOLD } from '../../../shared/domain/index.ts';
 import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
 import { kckCuaLuot, loadBundle, resultOf, type AttemptBundle } from '../fasttrack/attempts.ts';
 import { allProgrammes, chuongTrinhTyLeCuaLuot, evaluateRegular, maCtCuaLuot, nguongDatLop, type ProgrammeInfo } from '../normal/regular.ts';
@@ -191,7 +191,7 @@ function attemptsNewestFirstGoc(studentIds: number[]): Map<number, any[]> {
            /* SQLite: cột id đi theo dòng có MAX. */
            LEFT JOIN (SELECT student_id, id, MAX((status = 'active') * 1000000 + seq) FROM learning_cycles WHERE student_id IN (${ph})
                        GROUP BY student_id) dh ON dh.student_id = a.student_id
-          WHERE a.student_id IN (${ph}) AND a.status != 'cancelled'`,
+          WHERE a.student_id IN (${ph}) AND a.status != 'cancelled' AND ${BO_MT_THEM_SQL('a')}`,
         COT_LUOT_HV, json, json)) {
       if (!out.has(r.student_id)) out.set(r.student_id, []);
       out.get(r.student_id)!.push(r);
