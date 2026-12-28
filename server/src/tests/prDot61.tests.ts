@@ -168,6 +168,19 @@ export async function runPrDot61Tests(t: YThucTestKit) {
     bang(tom([pa(1, { chuaChay: true })]), [1, 'Chưa bắt đầu', 1], 'chưa bắt đầu');
     assert(!/t\('đang chạy'\)/.test(web('modules/students/hoSo/BaNhom.tsx')), 'web còn ghi cứng "đang chạy"');
   });
+  // ---------------------------------------------------------------- ý 7
+  check('D61-7 · bỏ Trao đổi với PH thì Mô tả việc chính SOS hết dòng TVV, như dòng GVCN; từ chối bỏ thì có lại; thẻ kỹ năng đã bỏ ở panel Case ghi như Tuyến', thu(() => {
+    cham(); mo(GVCN, ['talk_family', 'gvcn_meeting']);
+    const moTa = () => docTuyen(HEAD).cha.moTa as string;
+    assert(/BPXL:/.test(moTa()) && !/TVV:/.test(moTa()) && !/GVCN:/.test(moTa()), `chờ duyệt: ${moTa()}`);
+    const y = theCho('bo_buoc_sos');
+    goi(HEAD, () => yc.duyetYeuCau(HEAD, y)); assert(!/TVV:/.test(moTa()), 'đã bỏ');
+    goi(HEAD, () => yc.huyQuyetDinh(HEAD, y)); goi(HEAD, () => yc.tuChoiYeuCau(HEAD, y, 'Vẫn cần gọi PH'));
+    assert(/TVV:/.test(moTa()), `từ chối: ${moTa()}`);
+    const w = web('modules/students/NganCase.tsx');
+    assert(/chuBo\(c\) \?\? t\('Không có Case'\)/.test(w) && w.includes("t('Chờ Head duyệt bỏ')"), 'thẻ kỹ năng');
+    bang(d.ENTRY_SKILLS.map((k: string) => d.ENTRY_SKILL_LABEL[k]), d.ENTRY_SKILLS.map((k: string) => d.tenMon(null, k)), 'tên kỹ năng ở hai chỗ cùng chữ');
+  }));
   // ---------------------------------------------------------------- ý 8 · lần không nâng bậc qua Head: mọi chỗ ghi "Không nâng bậc VP", không ghi bậc HV đang giữ
   const viol: any = await import('../yThuc/violations.ts'), xu: any = await import('../yThuc/xuLy.ts'), tl: any = await import('../yThuc/traLai.ts'), bao: any = await import('../yThuc/baoPhTvv.ts'), board: any = await import('../yThuc/board.ts');
   const { studentProfile }: any = await import('../students/profile.ts'), { suKienHocVien }: any = await import('../students/suKien.ts');

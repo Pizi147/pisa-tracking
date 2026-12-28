@@ -622,7 +622,8 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
   const tuan = new Map<number, { w: string | null; wn: string | null }>();
   for (const x of db().prepare(`SELECT x.attempt_id, x.kind, x.custom_name, x.pb_moc, x.status, a.attempt_no, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w,
         (SELECT r2.week_start FROM assessment_attempts n JOIN report_periods r2 ON r2.id = n.planned_period_id
-          WHERE n.cycle_id = a.cycle_id AND n.attempt_no = a.attempt_no + 1 AND n.status != 'cancelled' ORDER BY n.id LIMIT 1) AS wn
+          WHERE n.cycle_id = a.cycle_id AND n.attempt_no = a.attempt_no + 1 AND n.status != 'cancelled' ORDER BY n.id LIMIT 1) AS wn,
+        EXISTS (SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = x.attempt_id AND g.kind = 'talk_family') AS co_ph
       FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.attempt_id IN (SELECT value FROM json_each(?))
         AND (x.status != 'removed' OR x.remove_reason_code = 'system_huy_hop') ORDER BY x.id`)   // huỷ họp: bước TVV báo PH vẫn làm → giữ dòng TVV
     .all(JSON.stringify([...ids])) as any[]) {
@@ -634,7 +635,7 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     if (laViecTvvBaoPh(x.kind)) them('TVV', TVV_SOS);
     else if (laMeetingCx(x.kind)) {
       if (x.status !== 'removed') { them('BPXL', 'xếp lịch để GĐCN/CX gặp HV'); them('GĐCN/CX', 'gặp HV để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ, ghi kết quả họp'); }
-      if (buocTvvViec(x)) them('TVV', TVV_SOS);
+      if (!x.co_ph && buocTvvViec(x)) them('TVV', TVV_SOS);   // Đợt 61: cùng luật `dongBoViecTvv` — bước Trao đổi với PH đã bỏ thì TVV không có việc
     }
     else if (!laChonBuoc(x.kind)) them('GVCN', x.kind === 'gvcn_meeting' ? `gặp HV về kết quả MT${x.attempt_no}` : x.kind === 'talk_student' ? ten.charAt(0).toLowerCase() + ten.slice(1) : ten);   // N434: bước chọn ở Tuyến, không phải việc phối hợp để mô tả
     viecTheoVai.set(x.attempt_id, m);
