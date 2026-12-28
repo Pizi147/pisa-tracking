@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
-import { chuMotDong, laMonRieng, tenMonNgan, nhanMocViPham, ngayNgan, type BadgeTab } from '@shared/domain/index.ts';
+import { chuMotDong, laMonRieng, tenMonNgan, nhanMocViPham, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { HangTab } from '../../ui/HangTab.tsx';
 import { TenDich } from '../../ui/ChuDich.tsx';
 
 /**
@@ -369,13 +368,4 @@ export function TheLoai({ loai, so }: { loai: 'vp' | 'nn' | 'th' | 'hoi'; so?: n
     : loai === 'nn' ? 'border-dashed border-[color:var(--line-strong)] bg-transparent text-slate-500'
     : 'border-[color:var(--line-strong)] text-slate-400';
   return <span className={`inline-flex h-5 items-center whitespace-nowrap rounded border px-[7px] text-xs font-semibold ${lop}`} style={loai === 'vp' ? { background: 'var(--surface)' } : undefined}>{chu}</span>;
-}
-
-/** N246 (mockup v42): hai tab con trong tab "Ý thức" — "Vi phạm" · "Tình hình học tập" (số việc của người xem, màu như số tab lớn). */
-export function TabNho<K extends string>({ value, onChange, muc }: { value: K; onChange: (k: K) => void; muc: { key: K; nhan: string; ngan?: string; so?: number | null; badge?: BadgeTab | null }[] }) {
-  return (
-    /* GD-4c: dáng chung `HangTab` (H1) — tab con trong khối, đệm theo khối. */
-    <HangTab ariaLabel={t('Ý thức')} value={value} onChange={onChange} className="pt-1"
-      tabs={muc.map((m) => ({ key: m.key, label: m.nhan, ngan: m.ngan, so: m.so, badge: m.badge }))} />
-  );
 }

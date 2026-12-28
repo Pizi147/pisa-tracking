@@ -28,7 +28,7 @@ export type ThamSoHoSo = {
   loTrinh?: number;
   /** Việc mở sẵn trong ngăn Case: `ghi-ket-qua` (cần `caseId` + `paId`). PR-CT2: bỏ `ke-hoach` (Nộp kế hoạch bổ trợ) — liên kết cũ bỏ qua tham số. */
   viec?: 'ghi-ket-qua' | 'thi-that' | 'them-pa' | 'bo-sung' | ViecCase;   // OV-11c (TQ-5): Thêm PA mở thẳng Case · SUA-2211-B: 'bo-sung' mở sẵn panel Bổ sung hồ sơ
-  /** Tab con của Ý thức & Phối hợp (PR-LT2a): `phoi-hop` — Việc Trao đổi với PH về kết quả Test mở thẳng thẻ Phối hợp. */
+  /** Đi kèm `tab: 'y-thuc'` (PR-LT2a): việc Trao đổi với PH về kết quả Test, mở tab Tình hình học tập - SOS. */
   sub?: 'phoi-hop';
   /** PR-UXF-b (Q10): hồ sơ cuộn tới một khối — `ket-luan-khoa` (hộp Kết luận khoá, `id="ket-luan-khoa"`). */
   muc?: 'ket-luan-khoa';
@@ -124,7 +124,9 @@ export function docKnMock(kn: string | null | undefined): 'listening' | 'reading
 export function docThamSoHoSo(get: (k: string) => string | null): ThamSoHoSo {
   const o: ThamSoHoSo = {};
   const tab = get('tab');
-  if (tab === 'hoc-thuat' || tab === 'y-thuc') o.tab = tab;
+  /* Đợt 43a: link cũ `tab=y-thuc&sub=phoi-hop | tinh-hinh` (chuông, việc) mở tab Tình hình học tập - SOS. */
+  if (tab === 'y-thuc' && (get('sub') === 'phoi-hop' || get('sub') === 'tinh-hinh')) o.tab = 'tinh-hinh';
+  else if (tab === 'hoc-thuat' || tab === 'y-thuc' || tab === 'tinh-hinh') o.tab = tab;
   const dot = soNguyenDuong(get('dot'));
   if (dot !== undefined) o.dot = dot;
   const kn = get('kn');

@@ -7,6 +7,7 @@ import { fmtBand } from '../../lib/format.ts';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
 import { taoHangLuu } from '../../lib/luuChac.ts';
 import { formDauBc, jsonBc, luiNhapBc, nhanBanMoiBc, rongBc, suaNhapBc, type NhapBc } from '../../lib/nhapBc.ts';
+import { HangTab } from '../../ui/HangTab.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ChuLuu, type TtLuu } from '../../ui/KhuonViec.tsx';
@@ -210,10 +211,12 @@ export type MoThamKhao = { loai: 'case'; id: number; ten: string } | { loai: 'vi
 
 /** Khung mở từ dòng tham khảo. Đang trong một khung khác (Công việc) thì nơi gọi bọc `QuayLaiPanel` và thay ruột khung đó. */
 export function KhungThamKhao({ lopId, mo, onDong }: { lopId: number; mo: MoThamKhao; onDong: () => void }) {
+  const [phan, setPhan] = useState<'vi-pham' | 'tinh-hinh'>('vi-pham');
   if (mo.loai === 'case') return <NganCase caseId={mo.id} hocVien={mo.ten} onClose={onDong} onChanged={() => invalidate(`/classes/${lopId}/chu-da-ghi`)} />;
   return (
     <KhungPanel tieuDe={t('Ý thức · {ten}', { ten: mo.ten })} rong="bang" onDong={onDong} dau={{ dong2: [] }} chan={{ huy: { nhan: t('Đóng'), onClick: onDong } }}>
-      <div className="pt-4"><Suspense fallback={<Skeleton rows={5} />}><YThucHv studentId={mo.em} /></Suspense></div>
+      <HangTab className="mb-4" ariaLabel={t('Ý thức')} value={phan} onChange={setPhan} tabs={[{ key: 'vi-pham', label: t('Vi phạm') }, { key: 'tinh-hinh', label: t('Tình hình học tập') }]} />
+      <Suspense fallback={<Skeleton rows={5} />}><YThucHv studentId={mo.em} phan={phan} /></Suspense>
     </KhungPanel>
   );
 }

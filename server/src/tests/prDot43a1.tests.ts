@@ -17,6 +17,8 @@ export async function runPrDot43a1Tests(t: any) {
   const accounts: any = await import('../platform/accounts.ts');
   const { studentProfile }: any = await import('../students/profile.ts');
   const { setConfig }: any = await import('../demoConfig.ts');
+  const { myWork }: any = await import('../worklist/mywork.ts');
+  const { classRoster }: any = await import('../classes/classes.ts');
   const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
   const check = t.check as (ten: string, fn: () => void) => void;
 
@@ -142,5 +144,40 @@ export async function runPrDot43a1Tests(t: any) {
     bang(r.dong.map((x: any) => [x.caseId, x.paId, x.kn, x.ten, x.nguoi, x.han, x.quaHan]), [[9, 2, 'R', 'PA 2', 'GV A', '2026-12-20', true], [9, 1, 'R', 'PA 1', 'GV A', '2026-12-30', false]], 'hai dòng, hạn gần trước');
     bang([d.tomPa([]), d.tomPa(null)], [{ so: 0, dong: [] }, { so: 0, dong: [] }], 'không có gì');
   });
+  // ---------------------------------------------------------------- Việc 4
+  check('43a1-4 · link cũ mở đúng tab: phối hợp, tình hình → Tình hình học tập; còn lại của Ý thức → Ý thức; Hành trình chưa vẽ → Học thuật', () => {
+    const tab = (q: string) => { const x = new URLSearchParams(q); return d.docThamSoHoSo((k: string) => x.get(k)).tab; };
+    bang(['tab=y-thuc&sub=phoi-hop', 'tab=y-thuc&sub=tinh-hinh', 'tab=tinh-hinh'].map(tab), ['tinh-hinh', 'tinh-hinh', 'tinh-hinh'], 'tab thứ ba');
+    bang(['tab=y-thuc', 'tab=y-thuc&mo=xu-ly&xl=5', 'tab=y-thuc&vp=9', 'tab=y-thuc&sub=la'].map(tab), ['y-thuc', 'y-thuc', 'y-thuc', 'y-thuc'], 'tab Ý thức');
+    bang([tab('tab=hanh-trinh') ?? null, tab('sub=phoi-hop') ?? null, tab('tab=hoc-thuat&sub=phoi-hop')], [null, null, 'hoc-thuat'], 'không có tab Ý thức thì sub không đổi tab');
+    bang(d.HO_SO_TABS.map((k: string) => d.HO_SO_TAB_LABEL[k]), ['Học thuật', 'Ý thức - Vi phạm', 'Tình hình học tập - SOS', 'Hành trình'], 'nhãn');
+  });
+  check('43a1-4b · mọi link hồ sơ HV có `sub=` mà máy chủ sinh trong bộ mẫu mở tab Tình hình học tập', () => {
+    const ds = new Set<string>();
+    const gom = (x: any): void => { if (typeof x === 'string') { if (/^\/hoc-vien\/\d+\?.*sub=/.test(x)) ds.add(x); } else if (x && typeof x === 'object') Object.values(x).forEach(gom); };
+    for (const p of [P.admin, P.mbManager, P.coreTeacher, P.normalCoreTeacher]) { xoaNho(); gom(myWork(p)); }
+    gom(conn.prepare(`SELECT duong FROM notifications WHERE duong LIKE '%sub=%'`).all());
+    gom(d.duongThongBao({ entity_type: 'assessment_attempt', entity_id: 1, kind: 'phoi_hop', student_id: 1, attempt_id: 1 }));
+    assert(ds.size > 0, 'bộ mẫu không có link nào');
+    for (const u of ds) { const q = new URLSearchParams(u.split('?')[1]); assert(d.docThamSoHoSo((k: string) => q.get(k)).tab === 'tinh-hinh', u); }
+  });
+  check('43a1-4c · SOS các đợt trước: chỉ MT trước lượt mới nhất, cũ trước, đánh dấu tái diễn; huỷ, Đầu vào, lớp thường không tính', () => {
+    const l = (id: number, no: number, muc: number | null, o = {}) => ({ id, attemptNo: no, kind: 'mock', status: 'done', mode: 'ielts', sosLevel: muc, truot: ['writing1', 'speaking'], overall: 5, expectation: 6, ...o });
+    const ds = [l(14, 4, 1), l(11, 1, 2), l(12, 2, 0), l(13, 3, 1, { truot: ['reading'] }), l(15, 5, 3), l(16, 1, 2, { status: 'cancelled' }), l(17, 0, 2, { kind: 'mt0' })];
+    const v = (nay: number | null, x: any[] = ds) => d.sosTruocCua(x, nay).map((y: any) => [y.attemptId, y.muc, y.kn.join(''), !!y.taiDien]);
+    bang(v(14), [[11, 2, 'WS', false], [13, 1, 'R', true]], 'MT4 là lượt mới nhất');
+    bang([v(11), v(null), v(14, ds.map((x) => ({ ...x, mode: 'ratio' })))], [[], [], []], 'không có đợt trước');
+    bang(v(13, ds.map((x) => (x.id === 12 ? { ...x, provisional: true } : x))), [[11, 2, 'WS', false]], 'MT tạm chưa đủ điểm');
+  });
+  check('43a1-4d · hồ sơ HV gửi kỹ năng dưới kỳ vọng của từng MT, đúng như Hồ sơ Lớp', () => {
+    const lopFt = get(`SELECT id FROM classes WHERE code = 'MB FT 101'`).id;
+    let n = 0;
+    for (const r of classRoster(P.mbManager, lopFt).slice(0, 6)) {
+      const hsHv = new Map((hs(P.mbManager, r.id).attempts as any[]).map((a) => [a.id, a.truot]));
+      for (const m of r.timeline) if (hsHv.has(m.id)) { bang(hsHv.get(m.id), m.truot, `HV ${r.id} lượt ${m.id}`); n += m.truot.length; }
+    }
+    assert(n > 0, 'bộ mẫu không có kỹ năng nào dưới kỳ vọng');
+  });
+
   void bg;
 }

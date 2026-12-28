@@ -50,11 +50,11 @@ import { TomTatLuuTru } from './TomTatLuuTru.tsx';
 import { MenuDong, NUT_BA_CHAM, NUT_DAU_HO_SO, menuHvTheoTang, type MucMenu } from '../../ui/MenuDong.tsx';
 import { NHAN_HOAN_TAC, hoanTacTrangThai, type LoaiHoanTac } from './hangLoatEm.ts';
 import { duongYThucHv, type YThucHocVien } from '../yThuc/kieu.ts';
-import { PhoiHopHocVien, StudentYThucSection } from '../yThuc/StudentYThucSection.tsx';
+import { PhoiHopHocVien, StudentYThucSection, soTabYThuc } from '../yThuc/StudentYThucSection.tsx';
 import { attemptHref, fmtBand, skillLabel, studentStatusLabel } from '../../lib/format.ts';
 import {
   HO_SO_TAB_LABEL, caseCategoriesFor, tenMonNgan, docThamSoHoSo, duongHoSoHocVien,
-  nhanKetQuaThuong, tenBaiThuong, khongChiaMon as laKhongChiaMon, ngayNgan, tuanLich, trangCha, tuanLoTrinh, type HoSoTab, type LtTuan,
+  nhanKetQuaThuong, tenBaiThuong, khongChiaMon as laKhongChiaMon, ngayNgan, tuanLich, trangCha, tuanLoTrinh, ketQuaTestGanNhat, sosTruocCua, type HoSoTab, type LtTuan, type LuotTomTat,
 } from '@shared/domain/index.ts';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { KetQuaDot } from '../../ui/KetQuaDot.tsx';
@@ -85,7 +85,7 @@ type Profile = any;
  *
  *   Đầu trang    EM NÀY LÀ AI          tên, {khoá đang học lớp thường | Target FT}, GVCN; nút + Case · ⋮
  *   Bốn ô số     LIẾC MỘT CÁI, BẤM ĐƯỢC  Kết quả Test gần nhất · Kỹ năng cần hỗ trợ · Case đang mở · Việc cần làm tiếp
- *   Hai tab      Học thuật (mặc định: điểm từng kỹ năng, Case, Lớp đã học) · Ý thức & Phối hợp
+ *   Ba tab       Học thuật (mặc định: điểm từng kỹ năng, Case, Lớp đã học) · Ý thức - Vi phạm · Tình hình học tập - SOS
  *
  * Tab nằm NGAY DƯỚI đầu trang, không dồn xuống cuối; tab nhớ qua địa chỉ `?tab=` — có `?dot=`/`?kn=` thì
  * luôn mở Học thuật (R7, Q10).
@@ -170,10 +170,13 @@ export default function StudentDetailPage() {
    * chỉ có nghĩa ở tab này. Đổi tab là `replace` để nút Quay lại của trình duyệt không phải bấm
    * nhiều lần, và xoá `dot`/`kn` vì người xem đã chủ động rời khỏi thứ hai tham số đó đang trỏ tới.
    */
-  const tab: HoSoTab = p.dot != null || p.kn || p.muc ? 'hoc-thuat' : p.tab ?? 'hoc-thuat';
+  /* N63 ⑤: BPXL không xem Ý thức, link tới tab đó mở tab Phối hợp. Cờ máy chủ `xemYThuc` (theo em) khi hồ sơ đã về, trước đó theo vai. */
+  const xemYtVai = xemYThucTheoVai(useSession().session?.roles);
+  const xemYt = data?.xemYThuc ?? xemYtVai;   // máy chủ quyết theo em (BPXL kiêm GV lớp khác)
+  const tab: HoSoTab = p.dot != null || p.kn || p.muc ? 'hoc-thuat' : p.tab === 'y-thuc' && !xemYt ? 'tinh-hinh' : p.tab ?? 'hoc-thuat';
   const setTab = (t: HoSoTab) => {
     const next = new URLSearchParams(params);          // giữ nguyên 'lo-trinh'
-    next.delete('dot'); next.delete('kn'); next.delete('muc');
+    next.delete('dot'); next.delete('kn'); next.delete('muc'); next.delete('sub');
     if (t === 'hoc-thuat') next.delete('tab'); else next.set('tab', t);
     setParams(next, { replace: true });
   };
@@ -187,8 +190,7 @@ export default function StudentDetailPage() {
   useEffect(() => { if (id && duyetVai) taiTruoc(`/yeu-cau?studentId=${id}`); }, [id, duyetVai]);
   /* N63 ⑤: BPXL không xem Ý thức (máy chủ 403) — không gọi; tab chỉ còn Phối hợp (việc Xếp lịch họp của BPXL mở ở đó). Cờ máy chủ `xemYThuc` (theo em) khi hồ sơ đã về;
      trước đó theo vai để vẫn gọi SONG SONG với hồ sơ (không thêm một lượt mạng cho mọi người). */
-  const xemYtVai = xemYThucTheoVai(useSession().session?.roles);
-  const yThuc = useApi<YThucHocVien>(id && (data?.xemYThuc ?? xemYtVai) ? duongYThucHv(id, p.loTrinh) : null   /* N126 ㉖b: cùng URL tab Ý thức (xem hết) — một request */, [id, data?.xemYThuc ?? xemYtVai]);
+  const yThuc = useApi<YThucHocVien>(id && xemYt ? duongYThucHv(id, p.loTrinh) : null   /* N126 ㉖b: cùng URL tab Ý thức (xem hết) — một request */, [id, xemYt]);
   /* N354: kết quả từng lộ trình cho hàng lộ trình — cùng đường `TomTatLuuTru`; chỉ gọi khi HV có lộ trình đã đóng hoặc đã thi. */
   const canLt = !!data && ((data.cycles ?? []).some((x: LoTrinhCua) => x.status !== 'active') || !!data.buocTiep || !!data.sauThi);
   const loTrinhs = useApi<DongCacLoTrinh[]>(id && canLt ? `/students/${id}/lo-trinh` : null, [id, canLt]);
@@ -386,8 +388,12 @@ export default function StudentDetailPage() {
       onSos={khongXemCase ? null : (luot) => moBuoc({ loai: 'sos_cha', id: luot })?.()} />}
     {yt && <NhomYThuc bac={bacYt} wl={!!bacYt?.startsWith('WL')} duKien={duKien} cho={choXl} onMo={() => setTab('y-thuc')} />}
   </>;
-  const xemYt = data.xemYThuc ?? xemYtVai;   // máy chủ quyết theo em (BPXL kiêm GV lớp khác)
-  const nhanTab = (k: keyof typeof HO_SO_TAB_LABEL) => (k === 'y-thuc' && !xemYt ? (cy?.ratio ? t('Phối hợp') : t('Phối hợp SOS')) : HO_SO_TAB_LABEL[k]);   // N63 ⑤
+  const nhanTab = (k: HoSoTab) => (k === 'tinh-hinh' && !xemYt ? (cy?.ratio ? t('Phối hợp') : t('Phối hợp SOS')) : HO_SO_TAB_LABEL[k]);   // N63 ⑤
+  const soCho = soTabYThuc(yt, homNay ?? '');
+  /* Đợt 43a: SOS trước lượt mới nhất, đọc từ các lượt đã nạp; bấm mở tuyến của đợt đó. */
+  const gNay = homNay && cy && !cy.ratio ? ketQuaTestGanNhat(data.attempts, homNay) : null;
+  const sosTruoc = gNay && homNay ? { cu: sosTruocCua(data.attempts, gNay.attemptId), khongSos: gNay.sos === 0, homNay, onTuyen: (x: { khoa: string }) => moBuoc({ loai: 'sos_cha', id: Number(x.khoa) })?.(),
+    hv: { id: data.id, fullName: data.fullName, timeline: (data.attempts as LuotTomTat[]).map((a) => ({ id: a.id, kindLabel: `MT${a.attemptNo}`, weekStart: a.weekStart })) } } : undefined;
   const daLamViec = () => { invalidate('/my-work'); invalidate(`/students/${data.id}/y-thuc`); reload(); yThuc.reload(); };
   /* "+ Task" (③ R3.1, K6): mục theo quyền máy chủ — Case `canReport` · Vi phạm `canRecord` · Tình hình `coTheBao` (GV báo TVV) / `coTheHoi` (TVV hỏi GVCN). */
   const mucTask = [
@@ -563,15 +569,16 @@ export default function StudentDetailPage() {
       </div>
 
       {/*
-        HAI TAB NGAY DƯỚI ĐẦU TRANG (D2, spec 2026-09-22; N454 bỏ Hành trình): Học thuật (mặc định) · Ý thức & Phối hợp.
+        BA TAB NGAY DƯỚI ĐẦU TRANG (D2, spec 2026-09-22; Đợt 43a): Học thuật (mặc định) · Ý thức - Vi phạm · Tình hình học tập - SOS. BPXL: Học thuật · Phối hợp SOS.
         Tab nhớ qua địa chỉ `?tab=` (A6) để Việc cần làm / hồ sơ lớp mở thẳng đúng tab — không nhớ bằng localStorage.
         Không có lộ trình thì chỉ tab Học thuật trống; "Lớp đã học" và tab Ý thức vẫn mở được (J8).
       */}
       <HangTab className="hs-tab max-sm:[&>[role=tab]]:!shrink max-sm:[&>[role=tab]]:flex-1 max-sm:[&>[role=tab]]:justify-center" panelId="hshv-vung" ariaLabel={t('Nội dung hồ sơ học viên')} value={tab} onChange={setTab}
         tabs={[
           { key: 'hoc-thuat', label: HO_SO_TAB_LABEL['hoc-thuat'] },
-          /* GD-7 (③ K1 / K4, V22): bỏ chấm cảnh báo ở tab — việc Ý thức của người xem đã ở "Việc cần làm" (đỏ khi quá hạn). */
-          { key: 'y-thuc', label: nhanTab('y-thuc'), ngan: xemYt ? t('Ý thức') : undefined },
+          /* Đợt 43a: số chờ của hai tab con cũ lên thẳng tab (`soTabYThuc`). */
+          ...(xemYt ? [{ key: 'y-thuc' as const, label: nhanTab('y-thuc'), ngan: t('Ý thức'), ...soCho.yThuc }] : []),
+          { key: 'tinh-hinh', label: nhanTab('tinh-hinh'), ngan: xemYt ? t('Tình hình') : undefined, ...soCho.tinhHinh },
         ]} />
 
       {/* DON-NHO-3 (TAB-A11Y): vùng tab cùng space-y-4 của trang → khoảng cách không đổi. */}
@@ -632,9 +639,9 @@ export default function StudentDetailPage() {
         {/* N454: chuyển từ tab Hành trình đã bỏ, mọi loại lộ trình. */}
         {tab === 'hoc-thuat' && <LopDaHoc studentId={data.id} onChon={(c) => { const x = ((data.cycles ?? []) as LoTrinhHs[]).find((l) => (l.startedAt ?? '') <= (c.den ?? '9999') && (!l.endedAt || l.endedAt >= c.tu)); if (x) chonLt(x.id); }} />}
 
-        {tab === 'y-thuc' && (
+        {(tab === 'y-thuc' || tab === 'tinh-hinh') && (
           /* UI-Y-THUC-HV: các khối của tab tự là thẻ (mockup v7) — không bọc thêm một thẻ ngoài (thẻ lồng thẻ). */
-          <MoViecBuoc.Provider value={moBuoc}>{xemYt ? <StudentYThucSection studentId={data.id} loTrinh={p.loTrinh} thuong={!!cy?.ratio} />
+          <MoViecBuoc.Provider value={moBuoc}>{xemYt ? <StudentYThucSection studentId={data.id} phan={tab === 'y-thuc' ? 'vi-pham' : 'tinh-hinh'} loTrinh={p.loTrinh} thuong={!!cy?.ratio} truoc={sosTruoc} />
             : <PhoiHopHocVien studentId={data.id} thuong={!!cy?.ratio} />}</MoViecBuoc.Provider>
         )}
       </div>

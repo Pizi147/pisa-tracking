@@ -19,16 +19,16 @@ import { dich, ghepChu, kem, t, type ChuKhoa } from '../i18n/index.ts';
 import { fmtBand } from './display.ts';
 import type { PaKy } from './week.ts';
 
-// ====================================================================== hai tab (D2, A6; N454 bỏ Hành trình)
+// ====================================================================== các tab (D2, A6; Đợt 43a: tách Ý thức và Tình hình học tập)
 
-export const HO_SO_TABS = ['hoc-thuat', 'y-thuc'] as const;
+export const HO_SO_TABS = ['hoc-thuat', 'y-thuc', 'tinh-hinh', 'hanh-trinh'] as const;
 export type HoSoTab = (typeof HO_SO_TABS)[number];
 export const HO_SO_TAB_LABEL: Record<HoSoTab, string> = {
-  'hoc-thuat': t('Học thuật'), 'y-thuc': t('Ý thức & Phối hợp'),
+  'hoc-thuat': t('Học thuật'), 'y-thuc': t('Ý thức - Vi phạm'), 'tinh-hinh': t('Tình hình học tập - SOS'), 'hanh-trinh': t('Hành trình'),
 };
-/** Giá trị lạ (gồm `hanh-trinh` ở link cũ, N454), rỗng hay thiếu → 'hoc-thuat' (tab mặc định). Không nhớ bằng localStorage (A6). */
+/** Giá trị lạ, rỗng hay thiếu → 'hoc-thuat' (tab mặc định). `hanh-trinh` cũng về đó cho tới khi 43a-2 vẽ tab. Không nhớ bằng localStorage (A6). */
 export function parseHoSoTab(v: string | null | undefined): HoSoTab {
-  return (HO_SO_TABS as readonly string[]).includes(v ?? '') ? (v as HoSoTab) : 'hoc-thuat';
+  return v !== 'hanh-trinh' && (HO_SO_TABS as readonly string[]).includes(v ?? '') ? (v as HoSoTab) : 'hoc-thuat';
 }
 
 // ====================================================================== ô số nhỏ của tab Ý thức (A3)

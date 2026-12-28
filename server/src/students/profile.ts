@@ -753,7 +753,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       nhanXet: Object.fromEntries(diem.flatMap((x) => { const nx = x.comment ?? (x.skill === 'speaking' ? x.nhan_xet_phu_trach : null); return nx ? [[x.skill, nx]] : []; })),
       scored: r.scoredRequired, required: r.required.length,
       complete: r.complete, chot: r.chot, provisional: r.provisional,
-      sosLevel: r.sosLevel, kckDuoi: r.kckDuoi, scopeNote: r.scopeNote,
+      sosLevel: r.sosLevel, kckDuoi: r.kckDuoi, scopeNote: r.scopeNote, truot: r.verdicts.filter((v) => v.passed === false).map((v) => v.skill),   // Đợt 43a: thanh SOS các đợt trước
       ...(mt0 ? { sosMt0: kyNangSosMt0(r.bands, a.target_at_attempt ?? null, a.lop_ct, kyNangHuy(lichCua.get(a.id))) } : {}),
     };
   });

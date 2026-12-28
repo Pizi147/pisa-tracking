@@ -46,7 +46,7 @@ export function NhomYThuc({ bac, wl, duKien, cho, onMo }: { bac: string | null; 
   return (
     <dl className="hs-so"><div><dt>{t('Ý thức')}</dt><dd>
       <button type="button" className="hs-o-bam" onClick={onMo}
-        aria-label={[t('Ý thức'), bac ?? t('Chưa có bậc'), duKien && t('Dự kiến {nhan}', { nhan: bacDu(dich(duKien)) }), cho > 0 && t('{n} chờ xử lý', { n: cho }), t('mở tab Ý thức & Phối hợp')].filter(Boolean).join(', ')}>
+        aria-label={[t('Ý thức'), bac ?? t('Chưa có bậc'), duKien && t('Dự kiến {nhan}', { nhan: bacDu(dich(duKien)) }), cho > 0 && t('{n} chờ xử lý', { n: cho }), t('mở tab Ý thức - Vi phạm')].filter(Boolean).join(', ')}>
         {bac ? <span className={`cv-nhan ${wl ? 'border-bad-line text-bad' : ''}`}>{bac}</span> : !duKien && !cho && <span className="text-dim">{t('Chưa có bậc')}</span>}
         {duKien && <BadgeDuKien nhan={duKien} />}
         {cho > 0 && <span className="font-semibold text-soon">{t('{n} chờ xử lý', { n: cho })}</span>}

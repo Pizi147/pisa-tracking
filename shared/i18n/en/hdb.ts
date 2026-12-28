@@ -145,7 +145,7 @@ export const EN_HDB = {
   'Một người cần thêm quyền: <b>Sửa</b> tài khoản › <b>Quyền cấp riêng</b> + <b>Lý do đổi quyền</b>.': 'One person needs more rights: <b>Edit</b> the account › <b>Individual permissions</b> + <b>Reason for permission change</b>.',
   '<b>Nhật ký thay đổi gần nhất</b>: ai đổi gì, lúc nào.': '<b>Recent changes log</b>: who changed what, when.',
   'Bấm tab <b>Quyền & nhật ký</b>.': 'Click the <b>Permissions & log</b> tab.',
-  'Hai tab': 'Two tabs',
+  'Ba tab': 'Three tabs',
   '<b>Tài khoản</b> · <b>Chương trình</b> · <b>Quyền & nhật ký</b>.': '<b>Accounts</b> · <b>Programmes</b> · <b>Permissions & log</b>.',
   'Mở từ menu Tài khoản › <b>Quản trị hệ thống</b>.': 'Open from Account menu › <b>System admin</b>.',
   'Chọn tab ở đây.': 'Pick a tab here.',

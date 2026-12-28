@@ -70,10 +70,10 @@ export async function runHoSoHocVienTests(t: YThucTestKit) {
 
   const domain: any = await import('../../../shared/domain/index.ts');
 
-  check('PR-HV · A6 ?tab= đọc đúng hai giá trị, mọi giá trị khác về Học thuật; link cũ ?tab=hanh-trinh ra Học thuật, tong-ket / buoc-tiep còn nguyên (N454)', () => {
-    assert(JSON.stringify(domain.HO_SO_TABS) === JSON.stringify(['hoc-thuat', 'y-thuc']), 'Hai tab đúng thứ tự');
-    assert(domain.HO_SO_TAB_LABEL['hoc-thuat'] === 'Học thuật' && domain.HO_SO_TAB_LABEL['y-thuc'] === 'Ý thức & Phối hợp', 'Nhãn hai tab (N354, mockup v57)');
-    for (const k of ['y-thuc', 'hoc-thuat']) assert(domain.parseHoSoTab(k) === k, `Giá trị hợp lệ ${k} phải giữ nguyên`);
+  check('PR-HV · A6 ?tab= đọc đúng ba giá trị (43a: tách Ý thức, Tình hình), mọi giá trị khác về Học thuật; link cũ ?tab=hanh-trinh ra Học thuật, tong-ket / buoc-tiep còn nguyên (N454)', () => {
+    assert(JSON.stringify(domain.HO_SO_TABS) === JSON.stringify(['hoc-thuat', 'y-thuc', 'tinh-hinh', 'hanh-trinh']), 'Các tab đúng thứ tự');
+    assert(domain.HO_SO_TAB_LABEL['hoc-thuat'] === 'Học thuật' && domain.HO_SO_TAB_LABEL['y-thuc'] === 'Ý thức - Vi phạm', 'Nhãn tab (khung v75 màn 6)');
+    for (const k of ['y-thuc', 'hoc-thuat', 'tinh-hinh']) assert(domain.parseHoSoTab(k) === k, `Giá trị hợp lệ ${k} phải giữ nguyên`);
     for (const v of [null, undefined, '', 'Y-THUC', 'tong-quan', ' y-thuc', 'hanh-trinh']) {
       assert(domain.parseHoSoTab(v) === 'hoc-thuat', `Giá trị lạ ${JSON.stringify(v)} phải về hoc-thuat, được ${domain.parseHoSoTab(v)}`);
     }

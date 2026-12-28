@@ -807,13 +807,12 @@
   .hs-tk-phu, .hs-tk-cho { font-size: 14px; line-height: 20px; color: var(--text-dim); }  .hs-tk-bao { margin-bottom: 12px; font-size: 14px; line-height: 20px; color: var(--warn); }
   .hs-tk-da > .ten { margin-left: -8px; }  .hs-tk-nh > div { max-width: none; }  .hs-tk-da { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 13px; color: var(--text-dim); }  .hs-tk-da :is(b, .ten) { font-size: 16px; font-weight: 600; }  .hs-tk-da b { color: var(--text); }
   .hs-the-gap > h2 { font-size: 14px; font-weight: 500; }  .hs-the-gap > h2 > button { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--text-dim); }  .hs-the-gap > h2 > button:hover { color: var(--text); }  .hs-the-gap > h2 + * { margin-top: 14px; }
-  /* Tab Ý thức & Phối hợp (mockup v57 `.yt-2` `.cb` `.thang` `.ds-yt`) */
+  /* Hai tab Ý thức - Vi phạm, Tình hình học tập - SOS (mockup v57 `.yt-2` `.cb` `.thang` `.ds-yt`) */
   .hs-yt { display: grid; gap: 14px; }
-  .hs-yt-tab > [role=tablist] { gap: 6px; padding: 0; border: 0; overflow: visible; }
-  .hs-yt-tab [role=tab] { gap: 8px; min-height: 0; height: 36px; margin: 0; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 8px; font-weight: 400; color: var(--text-dim); }
-  .hs-yt-tab [role=tab] > span { border: 0; }
-  .hs-yt-tab [role=tab]:hover { background: var(--surface-2); }
-  .hs-yt-tab [role=tab][aria-selected=true] { background: var(--accent-soft); border-color: var(--accent); font-weight: 500; color: var(--text); }
+  /* Đợt 43a: thanh gập SOS các đợt trước, cuối thẻ Phối hợp SOS, tràn hết bề ngang thẻ */
+  .hs-sos-cu { margin: 16px -20px -20px; border-top: 1px solid var(--line); overflow: hidden; border-radius: 0 0 0.75rem 0.75rem; }
+  .hs-sos-cu > button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 20px; font-size: 14px; font-weight: 600; text-align: left; color: var(--text); }
+  .hs-sos-cu > button:hover { background: var(--surface-2); }  .hs-sos-cu > button > b { font-weight: 500; color: var(--text-dim); }
   .hs-yt-loc > [role=group] { padding: 3px; border-radius: 8px; background: var(--lom); }
   .hs-yt-loc > select { width: auto; height: 36px; padding-block: 0; border-color: var(--line-strong); border-radius: 8px; background-color: var(--lom); font-size: 13px; }
   .hs-yt-loc button { height: 28px; padding-inline: 13px; border: 0; border-radius: 4px; font-size: 13px; font-weight: 400; color: var(--text-dim); }

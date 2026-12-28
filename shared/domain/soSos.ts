@@ -3,7 +3,7 @@ import { t } from '../i18n/index.ts';
 
 export type DotSos = { attemptId: number; muc: number; /** L · R · W · S. */ kn: string[]; overall: number | null; kyVong: number | null; /** MT còn ô chờ điểm: mức mới là tạm. */ thieu?: boolean;
   /** Trước đợt này có MT đủ điểm mà không SOS (N522 ②). */ taiDien?: boolean };
-type LuotSos = { id: number; kind?: string; status?: string; sosLevel?: number | null; truot?: readonly string[]; overall?: number | null; expectation?: number | null; thieu?: readonly string[]; /** Kết quả tạm, MT chưa đủ điểm. */ tam?: boolean };
+export type LuotSos = { id: number; kind?: string; status?: string; sosLevel?: number | null; truot?: readonly string[]; overall?: number | null; expectation?: number | null; thieu?: readonly string[]; /** Kết quả tạm, MT chưa đủ điểm. */ tam?: boolean };
 
 /** Chữ cái của kỹ năng, một lần mỗi kỹ năng, thứ tự L R W S. */
 export const knSos = (ds: readonly string[]): string[] => { const co = new Set(ds.map((k) => k[0].toUpperCase())); return ['L', 'R', 'W', 'S'].filter((k) => co.has(k)); };
@@ -20,6 +20,13 @@ export function dotSosCua(tl: readonly LuotSos[]): DotSos[] {
     } else if (x.sosLevel === 0 && !x.tam && !x.thieu?.length) het = true;
   }
   return ds;
+}
+
+/** Hồ sơ HV (Đợt 43a): các đợt SOS TRƯỚC lượt mới nhất (`nay`, lượt đang ghi ở đầu hồ sơ), cũ trước. */
+export function sosTruocCua(ds: readonly (LuotSos & { attemptNo: number; mode?: string; provisional?: boolean })[], nay: number | null): DotSos[] {
+  const moc = ds.find((x) => x.id === nay);
+  if (!moc || moc.mode === 'ratio') return [];
+  return dotSosCua(ds.filter((x) => x.attemptNo < moc.attemptNo).sort((a, b) => a.attemptNo - b.attemptNo).map((x) => ({ ...x, tam: !!x.provisional })));
 }
 
 export type SoSos = { loai: 'dau' | 'khong' | 'tien-bo' | 'khong-tien-bo' | 'nang-hon' | 'tai-dien' | 'thieu'; phu: string | null };

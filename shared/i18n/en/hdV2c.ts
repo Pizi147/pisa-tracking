@@ -74,7 +74,7 @@ export const EN_HD_V2C = {
   'Danh sách học sinh › Cần chú ý': 'Student list › Needs attention',
   '<b>Danh sách học sinh</b> mở ở <b>Tất cả</b>; bấm lọc <b>Cần chú ý</b>. Phạm vi: <b>Tất cả</b> chi nhánh hoặc một chi nhánh.': '<b>Student list</b> opens on <b>All</b>; press the <b>Needs attention</b> filter. Scope: <b>All</b> branches or one branch.',
   'Lọc khác: <b>Tạm dừng</b>, <b>Sắp thi</b>, <b>Thi tháng này</b>, <b>Đã thi · chờ kết quả</b>, <b>Thiếu thông tin</b>.': 'Other filters: <b>Paused</b>, <b>Exam soon</b>, <b>Exam this month</b>, <b>Exam taken · awaiting result</b>, <b>Missing info</b>.',
-  'Hồ sơ HV › Ý thức & Phối hợp': 'Student profile › Conduct & SOS',
+  'Hồ sơ HV › Tình hình học tập - SOS': 'Student profile › Learning status - SOS',
   'Xem việc: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Phối hợp SOS</b>.': 'See the task: student profile › the <b>Conduct & SOS</b> tab › <b>SOS coordination</b>.',
   'Hồ sơ HV › Kết quả thi thật': 'Student profile › Real exam result',
   'Ở hồ sơ HV, bấm <b>Kết quả thi thật</b>.': 'On the student profile, press <b>Real exam result</b>.',
