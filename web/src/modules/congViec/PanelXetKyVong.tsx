@@ -6,7 +6,8 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { fmtBand } from '../../lib/format.ts';
-import { REGULAR_SKILLS, mocThuong, tutorHvMacDinh, skillShort as tenNgan, type RegularSkill } from '@shared/domain/index.ts';
+import { REGULAR_SKILLS, mocThuong, tutorHvMacDinh, skillShort as tenNgan, type RegularSkill, type ViecSinh } from '@shared/domain/index.ts';
+import { useXemViec } from './khoVuaSinh.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { t } from '@shared/i18n/index.ts';
 
@@ -31,7 +32,7 @@ const NHAN: Record<RegularSkill, string> = { listening: 'L', reading: 'R', writi
 export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep?: (() => void) | null }) {
   const nguon = it.lopNguon?.[0] ?? null;
   const { data, error, reload } = useApi<Panel>(nguon ? `/classes/${nguon}/ky-vong` : null, [nguon]);
-  const toast = useToast();
+  const toast = useToast(), xemViec = useXemViec();
   const lf = useLoiForm();
   const [chon, setChon] = useState<Record<number, Chon>>({});
   const [busy, setBusy] = useState(false);
@@ -66,8 +67,8 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
     setBusy(true); setLoi(null);
     try {
       const dong = guiDuoc.map((e) => { const c = cua(e); return c.dat ? { sid: e.id, dat: true } : { sid: e.id, dat: false, nguyenNhan: c.nn, mon: monTruot(e), lyDo: c.nn === 'hoc_sinh' ? c.lyDo.trim() : null, ...(c.nn === 'hoc_sinh' ? { tutor: buoiSo(c) } : {}) }; });
-      const kq = await api.put<{ luu: number; taoCase: number }>(`/classes/${nguon}/ky-vong`, { dong });
-      toast.push('ok', kq.taoCase ? t('Đã lưu {n} HV · tạo {m} Case', { n: kq.luu, m: kq.taoCase }) : t('Đã lưu {n} HV', { n: kq.luu }));
+      const kq = await api.put<{ luu: number; taoCase: number; viecSinh?: ViecSinh[] }>(`/classes/${nguon}/ky-vong`, { dong });
+      toast.push('ok', kq.taoCase ? t('Đã lưu {n} HV · tạo {m} Case', { n: kq.luu, m: kq.taoCase }) : t('Đã lưu {n} HV', { n: kq.luu }), { phu: xemViec(kq.viecSinh) });
       for (const d of ['/my-work', '/cases', '/students', '/classes', '/tong-quan']) invalidate(d);
       setChon({}); reload(); onDaLam();
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }

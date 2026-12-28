@@ -15,7 +15,7 @@ import { moBuocChung } from '../yThuc/moBuocChung.ts';
 export type MucVuaSinh = { ds: ViecSinh[]; /** Một câu ngắn cạnh dòng ✓. */ them?: string;
   /** Đợt 43c: số việc lần lưu này giao, kể cả việc con chỉ kể ở khung việc chính. Trống = số việc trong `ds`. */ so?: number;
   /** Trả lại cả lần lưu; `false` = không hoàn tác được (đã tự báo lỗi) → khung ở lại. */ hoan?: () => Promise<boolean | void>; /** Máy chủ thôi nhận Hoàn tác từ mốc này (ms) → gỡ nút. */ het?: number; /** Lần lưu không sinh việc đang chạy nào mà vẫn Hoàn tác được. */ chu?: string;
-  /** Hoàn tác xong ở khung không phải việc vừa sinh. */ onHet?: () => void; /** Mở tại chỗ từ khung việc này (khoá dòng): Hoàn tác xong thì về lại đó. */ tu?: string; w?: WorkItem | null };
+  /** Hoàn tác xong ở khung không phải việc vừa sinh. */ onHet?: () => void; /** 43c: Kỹ năng vừa mở của tuyến SOS (id Case), vào lưới "Đã giao" cùng các bước. */ kyNang?: readonly number[]; /** Mở tại chỗ từ khung việc này (khoá dòng): Hoàn tác xong thì về lại đó. */ tu?: string; w?: WorkItem | null };
 let muc: MucVuaSinh | null = null;
 /** Khoá các khung việc đang gắn, khung mở sau đứng cuối (`useVuaSinhCua` ghi). */
 export const khungDangMo: string[] = [];
@@ -34,7 +34,7 @@ export function boVuaSinh(): void { dot++; cho = null; if (muc) datVuaSinh(null)
 const theoDoi = (f: () => void) => { nghe.add(f); return () => { nghe.delete(f); }; };
 export const useMucVuaSinh = (): MucVuaSinh | null => useSyncExternalStore(theoDoi, mucVuaSinh);
 
-const buocCua = (v: ViecSinh): Parameters<typeof moBuocChung>[0] => ({ loai: v.loai, id: v.id, xem: v.xem, han: v.han, ten: v.ten });
+const buocCua = (v: ViecSinh): Parameters<typeof moBuocChung>[0] => ({ loai: v.loai, id: v.id, xem: v.xem, han: v.han, ten: v.ten, khoa: v.khoa });
 /** Mở một việc của mục: `tai` = nơi mở của khung đang đứng; không có thì chỗ mở chung. */
 export function moViecSinh(m: MucVuaSinh, v: ViecSinh, tai: MoTai, loi: (chu: string) => void, oLai?: () => void, /** Khung đang đứng: đóng khi mở ở chỗ chung, kẻo khung chồng khung. */ dong?: () => void): boolean {
   const f = tai?.({ ...buocCua(v), gio: v.gio, nguoi: v.nguoi }, v.em ?? undefined);
@@ -63,6 +63,11 @@ export function useViecVuaSinh() {
     setTimeout(() => { if (!mo()) baoCu(); }, 100);   // khung đang đứng vừa dọn ô xong: chờ vẽ lại, kẻo hỏi bỏ chữ đã lưu
     return true;
   }, [moTai, toast]);
+}
+/** 43c: nút "Xem việc" của thông báo (N494 mục 8 ②: chỗ đang làm dở thì không bật khung). Hoàn tác vẫn ở thông báo. Không có việc xem được thì không nút. */
+export function useXemViec() {
+  const moVuaSinh = useViecVuaSinh();
+  return useCallback((ds: ViecSinh[] | undefined) => (ds?.length ? { nhan: t('Xem việc'), onBam: () => { moVuaSinh(ds, { chu: '', tai: true }); } } : undefined), [moVuaSinh]);
 }
 /** Lần lưu làm việc chính tự xong → Hoàn tác trả cả việc chính (như nút của `Toast.tsx`). */
 export function kemViecChinh(hoan: () => Promise<boolean | void>): () => Promise<boolean | void> {

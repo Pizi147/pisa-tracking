@@ -99,6 +99,7 @@ import * as baoCaoPhSvc from '../classes/baoCaoPh.ts';
 import { chuDaGhiLop } from '../classes/chuDaGhi.ts';
 import * as xuatBaoCaoPhSvc from '../classes/xuatBaoCaoPh.ts';
 import { doiDotBaoCaoPh } from '../classes/dotBaoCaoPh.ts';
+import { bcPhVuaMo, caseVuaTao, hopVuaChuyen, sosVuaRa } from '../worklist/viecSinhKhac.ts';
 import { chiTietLopDotBc, panelDotBc } from '../classes/theoDoiBcPh.ts';
 import { chonNguoiViet, doiNguoiViet } from '../classes/nguoiVietBc.ts';
 import * as dichSvc from '../dich/dich.ts';
@@ -1324,7 +1325,7 @@ api.put('/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
   const skill = String(req.params.skill);
   if (!(ENTRY_SKILLS as readonly string[]).includes(skill)) throw badRequest('Kỹ năng không hợp lệ.');
   const b = req.body ?? {};
-  return attemptSvc.saveScore(principalOf(req), pInt(req, 'id'), skill, {
+  const p = principalOf(req), kq = attemptSvc.saveScore(p, pInt(req, 'id'), skill, {
     rawScore: b.rawScore, rawTotal: b.rawTotal,
     criteria: b.criteria, resultDate: b.resultDate, note: b.note,
     /* T10 (PR-MTa): band trực tiếp (L/R thay số câu, W1/W2/S thay 4 tiêu chí) — `saveScore` kiểm bậc 0.5, không cả hai. */
@@ -1341,6 +1342,8 @@ api.put('/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
     diemLucMo: b.diemLucMo,
     tuanThi: b.tuanThi,   // Đợt 9: phần đã huỷ — tuần HV thi thật
   }, undefined, { hang: qInt(req, 'hang') ?? null });   // TOC-PUT: `?hang=<lớp của lưới>` → trả kèm hàng lưới vừa lưu
+  const viecSinh = sosVuaRa(p);
+  return viecSinh.length ? { ...kq, viecSinh } : kq;   // 43c (N499 ⑧)
 }));
 
 /** LG-5c: "GV chấm S" đầu cột lưới FT — người xem × lớp × đợt, nhớ ở máy chủ (`gv: null` = xoá về mặc định). */
@@ -1412,7 +1415,12 @@ api.get('/classes/:classId/bao-cao-ph/xuat', requireAuth, wrap((req) => xuatBaoC
   typeof req.query.dot === 'string' ? req.query.dot : null, toInt(req.query.em), req.query.kieu === 'pdf' ? 'pdf' : 'xlsx', req.query.diem !== '0', req.query.goc === '1')));   // diem=0: không ghi điểm cả tệp · goc=1 (N120): bản gốc, không dịch
 /** BC-DOT-QL: QL / Quản trị / Admin bỏ hoặc thêm đợt Báo cáo PH (một lớp hoặc nhiều lớp cùng chi nhánh); Hoàn tác = khôi phục / xoá. */
 api.get('/bao-cao-ph/lop', requireAuth, wrap((req) => ({ rows: baoCaoPhSvc.lopChoQuyetDot(principalOf(req), qInt(req, 'branchId') ?? 0) })));
-api.post('/bao-cao-ph/dot', requireAuth, wrap((req) => doiDotBaoCaoPh(principalOf(req), req.body ?? {})));
+api.post('/bao-cao-ph/dot', requireAuth, wrap((req) => {
+  const p = principalOf(req), r = doiDotBaoCaoPh(p, req.body ?? {});
+  /* 43c: "Xem việc" cho lớp đang đứng (lớp đầu của lần gửi). */
+  const lop = req.body?.viec === 'them' && 'ma' in r ? r.ma?.[0] : null;
+  return lop ? { ...r, viecSinh: bcPhVuaMo(p, lop.classId, lop.ma) } : r;
+}));
 /* N234 PR-C: Admin theo dõi Báo cáo PH — panel đợt + chi tiết lớp (nạp khi bấm; ngoài chi nhánh / GV → 403). */
 api.get('/bao-cao-ph/theo-doi/:key', requireAuth, wrap((req) => panelDotBc(principalOf(req), String(req.params.key))));
 api.get('/bao-cao-ph/theo-doi/:key/lop/:classId', requireAuth, wrap((req) => chiTietLopDotBc(principalOf(req), String(req.params.key), pInt(req, 'classId'))));
@@ -1742,7 +1750,8 @@ api.get('/classes/:id/xep-lich', requireAuth, wrap((req) => {
 }));
 api.post('/classes/:id/xep-lich', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return xepLichLopSvc.ganXepLich(principalOf(req), pInt(req, 'id'), req.body ?? {});
+  const p = principalOf(req), { viecIds, ...r } = xepLichLopSvc.ganXepLich(p, pInt(req, 'id'), req.body ?? {});
+  return { ...r, viecSinh: hopVuaChuyen(p, viecIds ?? []) };   // 43c
 }));
 api.post('/classes/:id/xep-lich/hoan-tac', requireAuth, wrap((req) => xepLichLopSvc.hoanTacXepLich(principalOf(req), pInt(req, 'id'))));
 /** OV-13d: Xác nhận cấp bậc nhiều HV — mỗi em một giao dịch, kết quả từng em (`em[].ok` / `loi`). */
@@ -3937,7 +3946,8 @@ api.put('/classes/:id/ky-vong', requireAuth, wrap((req) => {
   const p = principalOf(req), id = pInt(req, 'id');
   /* VH3 #5: lần lưu có bản ghi đảo `dao` — Hoàn tác trả kết luận + Case Kỳ vọng đúng như trước. */
   const sids = (Array.isArray(req.body?.dong) ? req.body.dong : []).map((x: any) => Number(x?.sid)).filter((x: number) => Number.isInteger(x) && x > 0);
-  return kyVongSvc.voiHoanTacKyVong(p, { bang: 'classes', id }, sids.slice(0, 500), [id], () => kyVongSvc.luuKyVong(p, id, req.body ?? {}));
+  const { caseIds, ...r } = kyVongSvc.voiHoanTacKyVong(p, { bang: 'classes', id }, sids.slice(0, 500), [id], () => kyVongSvc.luuKyVong(p, id, req.body ?? {}));
+  return { ...r, viecSinh: caseVuaTao(p, caseIds) };   // 43c
 }));
 /** VH3 #5: Hoàn tác một lần lưu Kỳ vọng (`dao` của PUT ky-vong / ket-luan-ft) — chỉ người lưu, trong HOAN_TAC_PHUT phút. */
 api.post('/ky-vong/hoan-tac', requireAuth, wrap((req) => {

@@ -144,7 +144,7 @@ export async function runPrDot22bTests({ check, assert, conn, P }: { check: (t: 
     const r1 = chot(QL, s.be, [len(a, s.ele), len(b, s.ele)]), r2 = chot(QL, s.be, [len(c, s.ele, NAY)]);
     xoaNho();
     const r3 = kv.voiHoanTacKyVong(QL, { bang: 'classes', id: s.be }, [e], [s.be], () => kv.luuKyVong(QL, s.be, { dong: [{ sid: e, dat: false, nguyenNhan: 'trung_tam', mon: ['reading'], lyDo: null }] }));
-    assert(r1.dao && r2.dao && r3.dao && r3.luu === 1, `lượt trộn: ${JSON.stringify([r1, r2, r3])}`);
+    assert(r1.dao && r2.dao && r3.dao && r3.luu === 1 && r3.caseIds.length === r3.taoCase, `lượt trộn: ${JSON.stringify([r1, r2, r3])}`);
     return { s, ids, c, truoc, dao: [r1.dao, r2.dao, r3.dao] as number[] };
   };
   check('D22b-4 · lượt trộn "Từ tuần" + "Ngay hôm nay" + Kỳ vọng: một lời gọi đảo hết, ngược thứ tự ghi', () => thu(() => {

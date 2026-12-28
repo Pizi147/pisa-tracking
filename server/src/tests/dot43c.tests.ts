@@ -134,5 +134,51 @@ export async function runDot43cTests(t: { check: any; checkAsync: any; assert: a
     const r3 = await goi(QL, `/yeu-cau/${xoa.id}/duyet`, {});
     assert(r3.viecSinh.length === 0, JSON.stringify(r3.viecSinh));
   });
+
+  // ------------------------------------------------------------------ Việc 12, "Xem việc" ở thông báo
+  const skillSchedule: any = await import('../fasttrack/skillSchedule.ts'), week: any = await import('../platform/week.ts'), ph: any = await import('../yThuc/phoiHop.ts');
+  const { tieuChiThu } = await import('../seed/tieuChiThu.ts');
+  await checkAsync('43c-12a, 12b · Lưu điểm chưa ra SOS: đáp án không có `viecSinh`; điểm làm lượt ra SOS: một việc SOS của đúng HV; sửa điểm vẫn SOS: không lặp', async () => {
+    const sid = moiEm(), ky = week.ensurePeriod(d.mondayOfDate(TODAY)).id;
+    const aid = one("SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no", sid).id as number;
+    skillSchedule.ensureSkillRows(aid);
+    conn.prepare("UPDATE attempt_skills SET planned_period_id = ?, sit_status = 'scheduled', required = 1 WHERE attempt_id = ?").run(ky, aid);
+    conn.prepare("UPDATE assessment_attempts SET status = 'planned', planned_period_id = ?, target_at_attempt = 7 WHERE id = ?").run(ky, aid);
+    const nhom = (s: string) => d.issuesForTopic(s).filter((i: any) => !d.laKhac(i.code)).slice(0, 2).map((i: any) => i.code);
+    const luu = (s: string, band: number, o = {}) => goi(QL, `/attempts/${aid}/scores/${s}`, { ...(s === 'listening' || s === 'reading' ? { band } : { criteria: tieuChiThu(band) }), nhanXet: `Nhận xét ${s}: làm chậm, sai dạng bài quen thuộc.`, nhomNguyenNhan: nhom(s), ...o }, 'PUT');
+    ph.TU_CHON.bat = false; xoaNho();
+    try {
+      for (const s of ['listening', 'reading', 'writing1', 'writing2']) assert(!('viecSinh' in await luu(s, 3)), `${s}: chưa đủ điểm mà có viecSinh`);
+      const r = await luu('speaking', 3);
+      assert(r.viecSinh?.length === 1 && r.viecSinh[0].loai === 'sos_cha' && r.viecSinh[0].id === aid && r.viecSinh[0].em.id === sid && r.viecSinh[0].ten.startsWith('SOS · '), JSON.stringify(r.viecSinh));
+      const r2 = await luu('speaking', 3.5, { lyDo: 'Nhập nhầm' });
+      assert(!('viecSinh' in r2), `sửa điểm vẫn SOS mà lặp: ${JSON.stringify(r2.viecSinh)}`);
+    } finally { ph.TU_CHON.bat = true; xoaNho(); }
+  });
+  await checkAsync('43c-12c · Đợt Báo cáo PH mở hôm nay: mỗi người phải viết ở lớp đang đứng một khoá mở được; đợt hẹn ngày sau: []', async () => {
+    const r = await goi(QL, '/bao-cao-ph/dot', { viec: 'them', classIds: [LOP], ten: 'D43C', mo: TODAY, han: addDays(TODAY, 6) });
+    assert(r.viecSinh.length > 0 && r.viecSinh.every((v: any) => v.khoa.startsWith('bc-ph:') && v.khoa.endsWith(r.ma[0].ma)), JSON.stringify(r.viecSinh));
+    for (const v of r.viecSinh) assert((await goi(QL, `/my-work/mo?khoa=${encodeURIComponent(v.khoa)}`, null, 'GET')).key === v.khoa, v.khoa);
+    const r2 = await goi(QL, '/bao-cao-ph/dot', { viec: 'them', classIds: [LOP], ten: 'D43C sau', mo: addDays(TODAY, 9), han: addDays(TODAY, 15) });
+    assert(r2.viecSinh.length === 0, JSON.stringify(r2.viecSinh));
+    for (const x of [r, r2]) await goi(QL, '/bao-cao-ph/dot', { viec: 'xoa', dotIds: x.dotIds });
+  });
+  await checkAsync('43c-12d · Đổi người xếp lịch của lớp: `viecSinh` = đúng các việc họp chuyển theo, đúng người mới; không việc nào thì []', async () => {
+    const xl: any = await import('../classes/xepLichLop.ts'), meeting = all(`SELECT mp.id FROM meeting_phan mp JOIN enrollments e ON e.student_id = mp.student_id AND e.status = 'active' AND e.class_id = ? WHERE mp.phan = 'xep_lich' AND mp.trang_thai = 'mo' AND mp.phu_trach_id IS NULL`, LOP);
+    assert(meeting.length > 0, 'tiền đề: việc họp đang mở');
+    const cu = xl.xemXepLich(LOP)?.userId ?? null, moi = xl.dsBpxl().find((x: any) => x.id !== cu);
+    const r = await goi(P.admin, `/classes/${LOP}/xep-lich`, { userId: moi.id, cu });
+    assert(r.soViec === meeting.length && r.viecSinh.length === r.soViec && !('viecIds' in r) && r.viecSinh.every((v: any) => v.loai === 'meeting' && v.nguoi === moi.ten && meeting.some((m) => m.id === v.id)), JSON.stringify([r.soViec, r.viecSinh]));
+    await goi(P.admin, `/classes/${LOP}/xep-lich/hoan-tac`);
+    const trong = all(`SELECT c.id FROM classes c WHERE c.status = 'active' AND NOT EXISTS (SELECT 1 FROM meeting_phan mp JOIN enrollments e ON e.student_id = mp.student_id AND e.status = 'active' WHERE e.class_id = c.id AND mp.trang_thai = 'mo')`)[0].id;
+    const r2 = await goi(P.admin, `/classes/${trong}/xep-lich`, { userId: xl.dsBpxl().find((x: any) => x.id !== (xl.xemXepLich(trong)?.userId ?? null)).id, cu: xl.xemXepLich(trong)?.userId ?? null });
+    assert(r2.viecSinh.length === 0, JSON.stringify(r2.viecSinh));
+  });
+  await checkAsync('43c-12e · Case vừa tạo khi lưu Kỳ vọng: một câu cho cả lô, đủ HV, người giữ; không Case thì 0 câu', async () => {
+    const ks: any = await import('../worklist/viecSinhKhac.ts'), ids = all('SELECT id FROM sos_cases WHERE owner_user_id IS NOT NULL AND student_id IS NOT NULL ORDER BY id LIMIT 5').map((r) => r.id);
+    const c0 = soCauSql(), r = ks.caseVuaTao(QL, ids), c1 = soCauSql();
+    assert(r.length === ids.length && r.every((v: any) => v.loai === 'case' && v.em.ten && v.nguoi) && c1 - c0 === 1, `${c1 - c0} câu · ${JSON.stringify(r)}`);
+    assert(ks.caseVuaTao(QL, []).length === 0 && ks.hopVuaChuyen(QL, []).length === 0 && ks.sosVuaRa(QL).length === 0 && soCauSql() === c1, 'không việc mà vẫn đọc');
+  });
   may.close();
 }

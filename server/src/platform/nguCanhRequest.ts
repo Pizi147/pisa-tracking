@@ -44,6 +44,8 @@ type Kho = {
   tuXong?: ViecTuXong[];
   /** Đợt 43c: id việc chính request này vừa giao, hoặc việc đang mở vừa nhận thêm HV / cặp đổi GV, xem `ghiVuaSinh`. Ở kho GỐC. */
   vuaSinh?: number[];
+  /** Đợt 43c: lượt vừa ra SOS (việc chính SOS vừa mở) ở lần lưu điểm này, xem `ghiVuaRaSos`. Ở kho GỐC. */
+  vuaRaSos?: number[];
   /** N295 ㉑: request phát từ nút Hoàn tác trên thông báo — id nhật ký các lần tự xong của lần bấm đó (header `x-hoan-tac`), xem `hoanTacTuXong`. */
   hoanTac?: readonly number[];
   /** Đợt 19 (N385): kết quả `docTruoc` (db.ts) đã đọc, chờ nơi dùng — khoá câu + tham số; mọi câu ghi bỏ hết. Ở kho GỐC. */
@@ -185,6 +187,8 @@ export function ghiVuaSinh(ids: readonly number[]): void {
   if (s) for (const id of ids) if (!s.vuaSinh?.includes(id)) (s.vuaSinh ??= []).push(id);
 }
 export const layVuaSinh = (): readonly number[] => khoGoc()?.vuaSinh ?? [];
+export function ghiVuaRaSos(attemptId: number): void { const s = khoGoc(); if (s && !s.vuaRaSos?.includes(attemptId)) (s.vuaRaSos ??= []).push(attemptId); }
+export const layVuaRaSos = (): readonly number[] => khoGoc()?.vuaRaSos ?? [];
 export const layTuXong = (): readonly ViecTuXong[] => khoGoc()?.tuXong ?? [];
 /** Header `x-hoan-tac`: id nhật ký, nối "," — chỉ là gợi ý của web, máy chủ kiểm lại từng id. Hỏng → bỏ qua. */
 export const docHoanTac = (h: unknown): readonly number[] | undefined =>

@@ -1,4 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { MoCaseTaiCho } from './KhoiCasePa.tsx';
 import { bacDu, gopViecSinh, khoaViecSinh, type ViecSinh } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -15,7 +16,7 @@ const coNguoi = (v: ViecSinh) => !!v.nguoi && v.nguoi !== 'Chưa có TVV' && v.n
  * vừa sinh (lần vừa xử lý, việc chính SOS): một việc cũng có ô để bấm mở. N409: cùng tên việc của nhiều HV đứng một ô "n HV", bấm ra từng HV.
  */
 export function HangVuaSinh({ m, dang = null, onHet }: { m: MucVuaSinh; dang?: string | null; /** Hoàn tác xong. */ onHet?: () => void }) {
-  const moTai = useContext(MoViecBuoc), toast = useToast();
+  const moTai = useContext(MoViecBuoc), moCase = useContext(MoCaseTaiCho), toast = useToast();
   const nhom = gopViecSinh(m.ds), nay = dang ? m.ds.find((v) => laDongCua(dang, v)) ?? null : null;
   const [moNhom, setMoNhom] = useState<string | null>(() => (nay ? nhom.find((g) => g.ds.includes(nay))?.ten ?? null : null));
   const [ban, setBan] = useState(false);
@@ -27,7 +28,11 @@ export function HangVuaSinh({ m, dang = null, onHet }: { m: MucVuaSinh; dang?: s
     return () => clearTimeout(h);
   }, [m.het]);
   const nhieu = m.ds.length > 1, n = m.so || (nhieu ? m.ds.length : 0), v0 = m.ds.length ? m.ds[0] : null;
-  const moViec = (v: ViecSinh) => { if (v !== nay) moViecSinh(m, v, moTai, (chu) => toast.push('error', chu)); };
+  const moViec = (v: ViecSinh) => {
+    if (v === nay) return;
+    if (v.loai === 'case' && !dang && moCase) { moCase(v.id); return; }   // Kỹ năng của tuyến đang đứng: Case mở ngay trong khung SOS, như bấm ở Tuyến
+    moViecSinh(m, v, moTai, (chu) => toast.push('error', chu));
+  };
   const hoan = async () => {
     setBan(true);
     try { if (await m.hoan!() !== false) (onHet ?? m.onHet)?.(); } finally { setBan(false); }
@@ -49,8 +54,8 @@ export function HangVuaSinh({ m, dang = null, onHet }: { m: MucVuaSinh; dang?: s
       {m.hoan && !het && <button type="button" className="link-nho" disabled={ban} onClick={() => void hoan()}>{t('Hoàn tác')}</button>}
     </div>
     {nhom.length > 1 && luoi(nhom.map((g) => (g.ds.length > 1
-      ? o(g.ten, ten(g.ds[0]), t('{n} HV', { n: g.ds.length }), g.ten === moNhom, () => setMoNhom(g.ten === moNhom ? null : g.ten))
-      : o(g.ten, ten(g.ds[0]), [ai(g.ds[0]), nhieuHv && g.ds[0].em?.ten].filter(Boolean).join(' · '), g.ds[0] === nay, () => moViec(g.ds[0])))), t('Việc vừa giao'))}
+      ? o(khoaViecSinh(g.ds[0]), ten(g.ds[0]), t('{n} HV', { n: g.ds.length }), g.ten === moNhom, () => setMoNhom(g.ten === moNhom ? null : g.ten))
+      : o(khoaViecSinh(g.ds[0]), ten(g.ds[0]), [ai(g.ds[0]), nhieuHv && g.ds[0].em?.ten].filter(Boolean).join(' · '), g.ds[0] === nay, () => moViec(g.ds[0])))), t('Việc vừa giao'))}
     {tung && (tung.ds.length > 1 ? luoi(tung.ds.map((v) => o(khoaViecSinh(v), v.em?.ten ?? ten(v), ai(v), v === nay, () => moViec(v))), ten(tung.ds[0]))
       : !nay && v0 && luoi([o('mot', ten(v0), ai(v0), false, () => moViec(v0))], t('Việc vừa giao')))}
   </div>;
