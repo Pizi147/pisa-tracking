@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { chiaGiaiDoan, fmtBand, ngayNgan, type BuocMoc, type DongBai, type MocHv, type PhieuChuyen, type SuKienHv } from '@shared/domain/index.ts';
+import { chiaGiaiDoan, fmtBand, ngayNgan, tuanLich, type BuocMoc, type DongBai, type MocHv, type PhieuChuyen, type SuKienHv } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { useApi } from '../../../lib/useApi.ts';
 import { MuiChev, MuiTenMo } from '../../../ui/HangNhom.tsx';
@@ -34,17 +34,17 @@ function DongMoc({ m, mo }: { m: MocHv; mo: Mo }) {
   const [xo, setXo] = useState(false), g = m.banGiao, x = m.mo;
   const docBg = g?.doc ? () => mo.banGiao(g.loai, g.id) : null;
   const bam = m.loai === 'vi_pham_cho' ? mo.yThuc : g ? docBg : m.chuyen ? () => mo.phieu(m.chuyen!) : !x ? null : x.loai === 'case' ? () => mo.kase(x.id) : mo.buoc(x);
-  const ten = dich(m.ten), chu = <><b>{ten}</b>{m.phu && <span>{dichDu(m.phu)}</span>}</>;
+  const ten = dich(m.ten), chu = <><b>{ten}</b>{m.phu && <span>{m.loai === 'doi_gv' ? dich(m.phu) : dichDu(m.phu)}</span>}</>;
   const ttBg = g && <>{t('Bàn giao')} <b className={g.du ? 'text-ok' : 'text-soon'}>{g.du ? t('✓ Đã đủ') : g.cho.length ? t('Còn chờ {ten}', { ten: g.cho.join(', ') }) : t('Chưa đủ')}</b></>;
   return (
-    <li className={`hs-moc${m.dang ? ' dang' : ''}`}><em>{ngayNgan(m.ngay)}</em><i aria-hidden />
-      <div className="hs-moc-h">
-        {bam ? <button type="button" className="hs-moc-t" onClick={bam}>{chu}</button> : <span className="hs-moc-t">{chu}</span>}
-        {m.dang && (m.loai === 'sos' || m.loai === 'case') && <span className="hs-moc-dang">{t('Đang theo dõi')}</span>}
+    <li className={`hs-mh${m.dang ? ' dang' : ''}`}><em>{ngayNgan(m.ngay)}</em><i aria-hidden />
+      <div className="hs-mh-h">
+        {bam ? <button type="button" className="hs-mh-t" onClick={bam}>{chu}</button> : <span className="hs-mh-t">{chu}</span>}
+        {m.dang && (m.loai === 'sos' || m.loai === 'case') && <span className="hs-mh-dang">{t('Đang theo dõi')}</span>}
         {(m.buoc?.length || m.bai) && <MuiTenMo nho mo={xo} onMo={() => setXo(!xo)} nhan={ten} doc={xo ? t('Thu gọn {ten}', { ten }) : t('Mở {ten}', { ten })} />}
       </div>
-      {ttBg && (docBg ? <button type="button" className="hs-moc-bg" onClick={docBg}>{ttBg}</button> : <span className="hs-moc-bg">{ttBg}</span>)}
-      {xo && <div className="hs-moc-than">{m.buoc?.length ? <ul className="tn-ds">{m.buoc.map((b) => <DongBuoc key={b.khoa} b={b} mo={mo} />)}</ul> : null}{m.bai && <BaiDaLam ds={m.bai} />}</div>}
+      {ttBg && (docBg ? <button type="button" className="hs-mh-bg" onClick={docBg}>{ttBg}</button> : <span className="hs-mh-bg">{ttBg}</span>)}
+      {xo && <div className="hs-mh-than">{m.buoc?.length ? <ul className="tn-ds">{m.buoc.map((b) => <DongBuoc key={b.khoa} b={b} mo={mo} />)}</ul> : null}{m.bai && <BaiDaLam ds={m.bai} />}</div>}
     </li>
   );
 }
@@ -56,10 +56,10 @@ function CacMoc({ moc, khac, mo }: SuKienHv & { mo: Mo }) {
   return (
     <ul>
       {moc.map((m) => <DongMoc key={m.khoa} m={m} mo={mo} />)}
-      {khac.length > 0 && <li className="hs-moc khac"><em /><i aria-hidden />
-        <button type="button" className="hs-moc-them" aria-expanded={xo} onClick={() => setXo(!xo)}>{t('Sự kiện khác · {n}', { n: khac.length })}<MuiChev noi nho mo={xo} /></button>
-        {xo && <ul className="hs-moc-khac">{khac.map((k) => {
-          const bam = k.mo && mo.buoc(k.mo), chu = <><em>{ngayNgan(k.ngay)}</em><span>{dichDu(k.ten)}</span><span className="text-dim">{dichDu(k.phu)}</span></>;
+      {khac.length > 0 && <li className="hs-mh khac"><em /><i aria-hidden />
+        <button type="button" className="hs-mh-them" aria-expanded={xo} onClick={() => setXo(!xo)}>{t('Sự kiện khác · {n}', { n: khac.length })}<MuiChev noi nho mo={xo} /></button>
+        {xo && <ul className="hs-mh-khac">{khac.map((k) => {
+          const bam = k.mo && mo.buoc(k.mo), chu = <><em>{ngayNgan(k.ngay)}</em><span>{dichDu(k.ten)}</span><span className="text-dim">{k.loai === 'doi_gv' ? dich(k.phu ?? '') : dichDu(k.phu)}</span></>;
           return <li key={k.khoa}>{bam ? <button type="button" onClick={bam}>{chu}</button> : <div>{chu}</div>}</li>;
         })}</ul>}
       </li>}
@@ -76,12 +76,12 @@ export function HanhTrinhHv({ studentId, cy, attempts, homNay, lichHien, mo }: {
   const cacMoc = mocDuong(cy, attempts, homNay), vao = cacMoc.find((d) => d.khoa === 'vao'), luot = cacMoc.filter((d) => d !== vao), cua = new Map(luot.map((d) => [d.khoa, d]));
   if (!luot.length && !data.moc.length && !data.khac.length) return <section className="card"><Empty title={t('Chưa có mốc nào')} /></section>;
   const { sapToi, giaiDoan, dau } = chiaGiaiDoan(luot.map((d) => ({ khoa: d.khoa, id: d.id, iso: d.iso, coDiem: d.v != null || !!d.rieng })), homNay, data);
-  const so = (x: number) => (cy.ratio ? `${Math.round(x * 100)}%` : fmtBand(x)), thi = lichHien && !luot.some((d) => d.khoa === 'thi') ? lichHien : null;
+  const so = (x: number) => (cy.ratio ? `${Math.round(x * 100)}%` : fmtBand(x)), thi = lichHien && !luot.some((d) => d.khoa === 'thi' || d.nhan === dich(lichHien.nhan)) ? lichHien : null;
   const nSk = (s: SuKienHv) => { const n = s.moc.length + s.khac.length; return n ? <span className="hs-gd-n">{t('{n} sự kiện', { n })}</span> : null; };
   const diem = (d: Moc): ReactNode => {
     const chac = d.loai === 'mt' && d.v != null && !d.du && d.kyVong != null ? d.v >= d.kyVong : null;
     return <>
-      {d.v != null && <b className="hs-gd-d">{so(d.v)}</b>}{d.rieng && <span>{d.rieng.map(([k, v]) => `${k[0].toUpperCase()} ${fmtBand(v)}`).join(' · ')}</span>}{d.du && <span className="text-dim">{d.du}</span>}
+      {d.v != null && <b className="hs-gd-d">{so(d.v)}</b>}{d.rieng && <span>{d.rieng.map(([k, v]) => `${k[0].toUpperCase()} ${fmtBand(v)}`).join(' · ')}</span>}{d.du && <span className="text-dim">{t('{du} kỹ năng', { du: d.du })}</span>}
       {chac != null && <span className={`font-semibold ${chac ? 'text-kq-bang' : 'text-kq-duoi'}`}>{chac ? t('✓ Đạt kỳ vọng') : t('Dưới kỳ vọng {x}', { x: fmtBand(d.kyVong) })}</span>}
       {d.cho && <span className="text-dim">{d.cho}</span>}
     </>;
@@ -89,8 +89,8 @@ export function HanhTrinhHv({ studentId, cy, attempts, homNay, lichHien, mo }: {
   return (
     <section className="card hs-ht" aria-label={t('Hành trình')}>
       {(sapToi.length > 0 || thi) && <div className="hs-gd sap"><header><span /><span /><h3>{t('Sắp tới')}</h3></header><ul>
-        {thi && <li className="hs-moc toi"><em /><i aria-hidden /><div className="hs-moc-h"><span className="hs-moc-t"><b>{dich(thi.nhan)}</b><span>{thi.gt}</span></span></div></li>}
-        {[...sapToi].reverse().map((k) => <li key={k} className="hs-moc toi"><em>{cua.get(k)!.tuan}</em><i aria-hidden /><div className="hs-moc-h"><span className="hs-moc-t"><b>{cua.get(k)!.nhan}</b></span></div></li>)}
+        {thi && <li className="hs-mh toi"><em>{thi.gt.split(' · ')[0]}</em><i aria-hidden /><div className="hs-mh-h"><span className="hs-mh-t"><b>{dich(thi.nhan)}</b></span></div></li>}
+        {[...sapToi].reverse().map((k) => <li key={k} className="hs-mh toi"><em>{cua.get(k)!.tuan}</em><i aria-hidden /><div className="hs-mh-h"><span className="hs-mh-t"><b>{cua.get(k)!.nhan}</b></span></div></li>)}
       </ul></div>}
       {giaiDoan.map((g) => {
         const d = cua.get(g.khoa)!;
@@ -98,7 +98,7 @@ export function HanhTrinhHv({ studentId, cy, attempts, homNay, lichHien, mo }: {
           {d.id != null && (d.v != null || d.rieng) ? <button type="button" className="hs-gd-t" onClick={() => mo.luot(d)}>{d.nhan}</button> : <span className="hs-gd-t">{d.nhan}</span>}{diem(d)}
         </div>{nSk(g)}</header><CacMoc moc={g.moc} khac={g.khac} mo={mo} /></div>;
       })}
-      <div className="hs-gd cuoi"><header><em>{cy.startedAt && ngayNgan(cy.startedAt)}</em><i aria-hidden /><div><span className="hs-gd-t">{t('Bắt đầu lộ trình')}</span>{vao?.v != null && <span className="text-dim">{vao.nhan} {so(vao.v)}</span>}</div>{nSk(dau)}</header>
+      <div className="hs-gd cuoi"><header><em>{cy.startedAt && tuanLich(cy.startedAt, homNay)}</em><i aria-hidden /><div><span className="hs-gd-t">{t('Bắt đầu lộ trình')}</span>{vao?.v != null && <span className="text-dim">{vao.nhan} {so(vao.v)}</span>}</div>{nSk(dau)}</header>
         <CacMoc moc={dau.moc} khac={dau.khac} mo={mo} /></div>
     </section>
   );

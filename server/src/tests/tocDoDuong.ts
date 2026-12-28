@@ -1207,6 +1207,12 @@ export const TRAN: Record<string, number> = {
   'QT /students/1/hanh-trinh?giai-doan=thuong': 29,
   'GVCN /students/1/hanh-trinh?giai-doan=thuong': 32,
   'GVBM /students/1/hanh-trinh?giai-doan=thuong': 32,
+  'QL /students/1/su-kien': 22,   // Đợt 43a: đo 18
+  'QT /students/1/su-kien': 21,   // Đợt 43a: đo 17
+  'GVCN /students/1/su-kien': 23,   // Đợt 43a: đo 19
+  'GVBM /students/1/su-kien': 23,   // Đợt 43a: đo 19
+  'TVV /students/1/su-kien': 22,   // Đợt 43a: đo 18
+  'BPXL /students/1/su-kien': 10,   // Đợt 43a: đo 6
   'QL /cases': 22,
   'GVCN /cases': 22,
   'GVBM /cases': 22,
@@ -2165,6 +2171,12 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /students/{hv}/hanh-trinh?giai-doan=thuong': 127,   // đo 77
   'GVCN /students/{hv}/hanh-trinh?giai-doan=thuong': 132,   // đo 82
   'GVBM /students/{hv}/hanh-trinh?giai-doan=thuong': 132,   // đo 82
+  'QL /students/{hv}/su-kien': 89,   // đo 39
+  'QT /students/{hv}/su-kien': 86,   // đo 36
+  'GVCN /students/{hv}/su-kien': 92,   // đo 42
+  'GVBM /students/{hv}/su-kien': 92,   // đo 42
+  'TVV /students/{hv}/su-kien': 89,   // đo 39
+  'BPXL /students/{hv}/su-kien': 62,   // đo 12
   'QT /students/{hv}/y-thuc': 101,   // đo 51
   'GVBM /students/{hv}/y-thuc': 103,   // đo 53
   'QL /students/{hv}/y-thuc?pham-vi=tat-ca': 103,   // đo 53

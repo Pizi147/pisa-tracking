@@ -16,6 +16,7 @@ export const EN_DOT43A = {
   'Học lớp mới từ': 'New class from',
   'Người quyết định': 'Decided by',
   'Không bàn giao': 'No handover',
+  '{mon}: Chưa có GV → {gv}': '{mon}: No teacher yet → {gv}',
   'Các tab': 'Tabs',
   '<b>Hành trình</b>: các mốc theo từng MT, <b>Lớp đã học</b>; chỉ xem.': '<b>Journey</b>: milestones by MT, <b>Classes taken</b>; view only.',
   'Tab Hành trình': 'Journey tab',

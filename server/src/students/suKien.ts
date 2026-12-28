@@ -73,19 +73,20 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
     }
     const cho = cy.status === 'active' ? [...trangThaiYThuc([studentId]).get(studentId)?.viPham.values() ?? []].filter(laChoXuLy).length : 0;
     if (cho) moc.push({ khoa: 'vi_pham_cho', loai: 'vi_pham_cho', ngay: demoToday(), ten: `${cho} vi phạm chờ xử lý`, dang: true });
-    for (const x of conn.prepare(`SELECT t.id, t.tao_luc, u.full_name AS nguoi FROM tinh_hinh_hoc_tap t JOIN users u ON u.id = t.nguoi_gui WHERE t.student_id = ? AND t.trang_thai != 'rut'`).all(studentId) as any[])
-      khac.push({ khoa: `tinh_hinh:${x.id}`, loai: 'tinh_hinh', ngay: ngay(x.tao_luc), ten: 'Tình hình học tập', phu: x.nguoi, mo: { loai: 'tinh_hinh', id: x.id } });
+    for (const x of conn.prepare(`SELECT t.id, t.chieu, t.tao_luc, u.full_name AS nguoi, b.id AS bao FROM tinh_hinh_hoc_tap t JOIN users u ON u.id = t.nguoi_gui LEFT JOIN viec_bao_ph b ON b.tinh_hinh_id = t.id WHERE t.student_id = ? AND t.trang_thai != 'rut'`).all(studentId) as any[])
+      khac.push({ khoa: `tinh_hinh:${x.id}`, loai: 'tinh_hinh', ngay: ngay(x.tao_luc), ten: 'Tình hình học tập', phu: x.nguoi,
+        /* GV báo TVV: việc là Trao đổi với PH, tình hình không tự mở được. */ ...(x.chieu === 'tvv_gvcn' ? { mo: { loai: 'tinh_hinh', id: x.id } } : x.bao ? { mo: { loai: 'bao_ph', id: x.bao } } : {}) });
   }
 
   // ---------------------------------------------------------------- chuyển lớp, đổi GV
   for (const l of chuyenLopCuaHv(p, studentId, tu, den)) {
     moc.push({ khoa: `chuyen_lop:${l.id}`, loai: 'chuyen_lop', ngay: l.ngay, ten: TEN_HUONG[l.huong] ?? 'Chuyển lớp', phu: `${l.tu} → ${l.den}`, ...(l.banGiao ? { banGiao: { id: l.id, loai: 'hv', ...l.banGiao } } : {}), ...(l.chuyen ? { chuyen: l.chuyen } : {}) });
   }
-  /* GV đổi lúc HV đang học lớp đó. Bàn giao chỉ tính khi phiếu có HV này (đã xác nhận: có trong bản chụp; chưa: luật `emDangHoc`). */
+  /* GV đổi lúc HV đang học lớp đó (đi từ lớp của HV, không từ khoảng ngày của cả trung tâm). Bàn giao chỉ tính khi phiếu có HV này (đã xác nhận: có trong bản chụp; chưa: luật `emDangHoc`). */
   const doi = conn.prepare(`SELECT DISTINCT d.id, d.class_id AS lop, c.code, c.programme_code AS ct, d.khoa, d.hieu_luc AS ngay, uc.full_name AS cu, um.full_name AS moi,
         (SELECT b.id FROM ban_giao_gv_mon m JOIN ban_giao_gv b ON b.id = m.ban_giao_id WHERE m.doi_id = d.id AND m.trang_thai = 'mo' AND b.trang_thai != 'huy'
           AND CASE WHEN b.tu_dien IS NOT NULL THEN json_type(b.tu_dien, '$."' || e.student_id || '"') IS NOT NULL ELSE e.status = 'active' AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc')} END LIMIT 1) AS bg
-      FROM enrollments e JOIN doi_phan_cong d ON d.class_id = e.class_id AND d.trang_thai = 'da_ap' AND d.nguoi_cu IS NOT d.nguoi_moi JOIN classes c ON c.id = d.class_id
+      FROM enrollments e CROSS JOIN doi_phan_cong d ON d.class_id = e.class_id AND d.trang_thai = 'da_ap' AND d.nguoi_cu IS NOT d.nguoi_moi JOIN classes c ON c.id = d.class_id
       LEFT JOIN users uc ON uc.id = d.nguoi_cu LEFT JOIN users um ON um.id = d.nguoi_moi
      WHERE e.student_id = ?1 AND substr(e.started_at, 1, 10) <= d.hieu_luc AND (e.ended_at IS NULL OR substr(e.ended_at, 1, 10) > d.hieu_luc) AND d.hieu_luc >= ?2 AND d.hieu_luc < ?3 ORDER BY d.id`).all(studentId, tu, den) as any[];
   const gop = new Map<string, any[]>();

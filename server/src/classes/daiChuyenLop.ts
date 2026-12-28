@@ -372,11 +372,11 @@ function xemLenhCua(p: Principal, studentId: number): (r: { d: number; e: number
   const q = boVaiBpxl(p), xem = (l: number) => can(q, PERMISSIONS.STUDENT_VIEW, { classId: l });
   return (r) => xem(r.d) || xem(r.e) || chiXemCaCn(p, studentId, r.e);
 }
-/** Đợt 43a: mọi lần chuyển lớp đã xong của HV từ ngày `tu` tới trước ngày `den` (một lộ trình), mốc ở tab Hành trình. MỘT câu; ai còn nợ bàn giao theo đúng luật nhãn Mới vào, không có hạn ngày. */
+/** Đợt 43a: mọi lần chuyển lớp đã xong của HV từ ngày `tu` tới trước ngày `den` (một lộ trình), mốc ở tab Hành trình. MỘT câu; ai còn nợ bàn giao theo đúng luật nhãn Mới vào, không có hạn ngày. `+` ở `trang_thai`: đi từ HV, không từ khoảng ngày của cả trung tâm. */
 export function chuyenLopCuaHv(p: Principal, studentId: number, tu: string, den: string): { id: number; ngay: string; huong: string; tu: string; den: string; banGiao: { cho: string[]; du: boolean; doc: boolean } | null; chuyen?: PhieuChuyen }[] {
   return trongBoNho(() => {
     const rows = db().prepare(
-      `WITH ds AS (SELECT l.id, l.lop_nguon_id AS n, l.lop_dich_id AS d, 0 AS cung FROM lenh_chuyen_lop l WHERE l.student_id = ?1 AND l.trang_thai = 'da_chuyen'
+      `WITH ds AS (SELECT l.id, l.lop_nguon_id AS n, l.lop_dich_id AS d, 0 AS cung FROM lenh_chuyen_lop l WHERE l.student_id = ?1 AND +l.trang_thai = 'da_chuyen'
           AND l.huong NOT IN ('dung_hoc', 'bao_luu') AND l.lop_dich_id IS NOT NULL AND l.tuan_bat_dau >= ?2 AND l.tuan_bat_dau < ?3),
         lm AS (SELECT n AS lop, 1 AS cu FROM ds UNION SELECT d, 0 FROM ds)
        ${lenhKemPcSql()}`,

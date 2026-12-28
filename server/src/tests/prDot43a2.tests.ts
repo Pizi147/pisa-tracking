@@ -167,6 +167,13 @@ export async function runPrDot43a2Tests(t: any) {
     console.log(`      (đo câu Sự kiện: ít mốc QL ${so(QL, it)} GV ${so(a, it)} · nhiều mốc QL ${so(QL, nhieu)} GV ${so(a, nhieu)})`);
     bang([so(QL, nhieu), so(a, nhieu)], [so(QL, it), so(a, it)], 'số câu');
   }));
+  check('43a2-5d · tình hình: TVV hỏi mở được, GV báo thì mở việc Trao đổi với PH, chưa có việc đó thì không bấm được', thu(() => {
+    const X = lop(), a = nguoi(), sid = em(X); gan(X, a);
+    const th = (chieu: string) => them(`INSERT INTO tinh_hinh_hoc_tap (student_id, class_id, chieu, noi_dung, nguoi_gui, tao_luc, trang_thai) VALUES (?,?,?, 'x', ?, ?, 'mo')`, sid, X, chieu, a, NOW);
+    const [hoi, bao, le] = [th('tvv_gvcn'), th('gv_tvv'), th('gv_tvv')], v = them(`INSERT INTO viec_bao_ph (student_id, tinh_hinh_id, nhan, han, trang_thai, tao_luc) VALUES (?,?, 'x', ?, 'mo', ?)`, sid, bao, TODAY, NOW);
+    const m = new Map(cua(sk(a, sid), 'tinh_hinh').map((x: any) => [x.khoa, x.mo ?? null]));
+    bang([hoi, bao, le].map((id) => m.get(`tinh_hinh:${id}`)), [{ loai: 'tinh_hinh', id: hoi }, { loai: 'bao_ph', id: v }, null], 'mở gì');
+  }));
   // ---------------------------------------------------------------- Việc 6
   check('43a2-6 · chia giai đoạn: Case của MT 1 mở sau MT 2 vẫn ở MT 1, mốc trước MT đầu ở dưới cùng, MT chưa điểm là Sắp tới, không mất mốc', () => {
     const m = (khoa: string, ngay: string, luotId?: number) => ({ khoa, ngay, luotId, loai: 'sos', ten: khoa });
