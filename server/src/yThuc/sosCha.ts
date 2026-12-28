@@ -89,7 +89,7 @@ const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHER
 /** N434: lượt chưa mở tuyến mà dòng chọn đóng theo Lưu trữ HV — việc chính coi như tự xong, HV học lại thì Mở lại được. */
 const CHON_LUU_TRU = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.kind = '${KIND_CHON_BUOC}' AND x.status = 'removed' AND x.remove_reason_code = 'system_luu_tru' AND NOT ${CHON_DA_MO('x')})`;
 /** N331 (Đợt 11): lượt mà việc con đều đã "Thay bởi MTn" vẫn mở được việc chính, đủ nội dung (K8). Tách riêng: `LUOT_CO_VIEC_SONG` nằm trong view `v_sos_cha_dem`. */
-const LUOT_XEM_DUOC = `(${LUOT_CO_VIEC_SONG} OR EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.remove_reason_code = 'system_thay_mt') OR ${CHON_LUU_TRU})`;
+export const LUOT_XEM_DUOC = `(${LUOT_CO_VIEC_SONG} OR EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.remove_reason_code = 'system_thay_mt') OR ${CHON_LUU_TRU})`;
 /** Đợt 42a: số Case còn mở đang ĐỨNG ở lượt `a`. Không đếm qua `case_signals`: Case đi tiếp sang MT sau vẫn còn tín hiệu ở lượt cũ, tuyến cũ sẽ không bao giờ đóng. */
 const CASE_MO = (a: string): string => `(SELECT COUNT(*) FROM sos_cases mc WHERE mc.attempt_id = ${a}.id AND mc.tam = 0 AND mc.status != 'done')`;
 /** Đợt 42a: Case đứng ở từng lượt MT, theo lô (Đang theo dõi, chỉ hỏi cho tuyến đã hết bước): kỹ năng và người giữ các Case còn mở, ngày Case đóng muộn nhất.

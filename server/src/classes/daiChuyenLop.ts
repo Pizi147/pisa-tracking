@@ -9,7 +9,7 @@ import { boVaiBpxl, can, chiXemCaCn, emChiXemBoTro, lopSapNhan, lopXemTam, type 
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { MDK_SQL, PC_CU_LENH_SQL, cungGvTuPhanCong, docPhiaDich, giuMonLuc, monBoCua, monCuaLenh, type DongGiu, type PhanCongLop } from './banGiao.ts';
 import { CON_LAM } from '../worklist/hieuLuc.ts';
-import type { DaiHocVien, DaiLop, LopTruoc } from '../../../shared/domain/index.ts';
+import type { DaiHocVien, DaiLop, LopTruoc, PhieuChuyen } from '../../../shared/domain/index.ts';
 import { mocKetKhoa, type TienDoMoc } from './schedule.ts';
 import { demChotTheoLop, khoaLenhNguoiKhac, quyenLenh } from './lenhChuyen.ts';
 import { EM_GV_CU_DA_DAY_SQL } from './banGiaoGv.ts';
@@ -172,11 +172,10 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
  * Đợt 42b (N497 ②, N498): HV sắp đi / sắp đến và nhãn Mới vào, từ các vế `sap`, `ta`, `giao` của `daiLop` (0 câu thêm). Ai còn nợ: cùng luật việc Bàn giao
  * (`viecBanGiaoGoc`): người giữ môn / GVCN ngày ra quyết định của từng HV (`giuMonLuc`); việc đã giao tay thì người được giao; GVCN ghi môn mình trong phần GVCN; bỏ môn HV không học, môn đã bỏ, môn cùng GV ở lớp mới.
  */
-function sapVaMoiVao(p: Principal, classId: number, rows: any[], pcLop: PhanCongLop, homNay: string): Pick<DaiLop, 'sapChuyen' | 'moiVao'> {
+function lenhConNo(p: Principal, classId: number | null, rows: any[], pcLop: PhanCongLop) {
   const ds = rows.filter((r) => r.k === 'sap').map((r) => ({ id: r.a as number, sid: r.b as number, ten: r.c as string, lop_nguon_id: r.d as number, lop_dich_id: r.e as number,
     ...(JSON.parse(r.f) as { st: string; tt: string; huong: string; tuan: string; ngay: string; xn: string | null; phieu: number; ma: string; ct: string | null; mdk: string | null; bo: string | null }),
     mon: new Set(String(r.g ?? '').split(',').filter(Boolean)), monLuc: (r.h ?? null) as string | null }));
-  if (!ds.length) return { sapChuyen: [], moiVao: [] };
   for (const l of ds) if (!pcLop.has(l.lop_nguon_id)) pcLop.set(l.lop_nguon_id, { ct: l.ct, rows: [] });
   const ten = new Map<number, string>(rows.flatMap((r) => (r.k === 'ta' || r.k === 'tc' ? [[r.c, r.f]] : r.k === 'giao' ? [[r.c, r.d]] : []) as [number, string][]));
   const giao = new Map<string, number>(rows.filter((r) => r.k === 'giao').map((r) => [r.b ? `${r.a}:${r.b}` : String(r.a), r.c]));
@@ -187,8 +186,8 @@ function sapVaMoiVao(p: Principal, classId: number, rows: any[], pcLop: PhanCong
     if (!xem.has(id)) xem.set(id, !!pcLop.get(id)?.rows.some((r) => r.user_id === p.userId) || can(khongBpxl, PERMISSIONS.STUDENT_VIEW, { classId: id }));
     return xem.get(id)!;
   };
-  const cho = (l: (typeof ds)[number]): DaiLop['sapChuyen'][number]['cho'] => {
-    if (!l.phieu || l.st !== 'active') return [];   // HV tạm dừng: việc Bàn giao cũng không còn (`viecBanGiaoGoc`)
+  const cho = (l: (typeof ds)[number], keDung = false): DaiLop['sapChuyen'][number]['cho'] => {
+    if (!l.phieu || (l.st !== 'active' && !keDung)) return [];   // HV tạm dừng: việc Bàn giao cũng không còn (`viecBanGiaoGoc`)
     const no = (u: number | null | undefined, mon: string | null) => ({ ten: u ? ten.get(u) ?? null : null, toi: u === p.userId, mon });
     const luc = (m: string) => [...giuMonLuc(giu.get(l.lop_nguon_id) ?? [], l.ct, m, l.ngay)], bo = monBoCua({ mon_bo: l.bo });
     const cnGiao = giao.get(String(l.lop_nguon_id)), cn = luc('gvcn');
@@ -200,6 +199,11 @@ function sapVaMoiVao(p: Principal, classId: number, rows: any[], pcLop: PhanCong
   };
   /* Cùng quyền đọc phiếu `phieuBanGiao`: phía lớp cũ (kể cả người được giao) đọc hết; phía lớp mới theo `docPhiaDich` (đọc trước: chỉ ở hồ sơ của chính lớp đến). */
   const doc = (l: (typeof ds)[number], no: { toi: boolean }[]) => !!l.phieu && (no.some((x) => x.toi) || xemLop(l.lop_nguon_id) || !!docPhiaDich({ xacNhanLuc: l.xn, trangThai: l.tt }, xemLop(l.lop_dich_id), l.lop_dich_id === classId && !!pcLop.get(classId)?.rows.some((r) => r.user_id === p.userId)));
+  return { ds, cho, doc };
+}
+function sapVaMoiVao(p: Principal, classId: number, rows: any[], pcLop: PhanCongLop, homNay: string): Pick<DaiLop, 'sapChuyen' | 'moiVao'> {
+  if (!rows.some((r) => r.k === 'sap')) return { sapChuyen: [], moiVao: [] };
+  const { ds, cho, doc } = lenhConNo(p, classId, rows, pcLop);
   const xemEm = emChiXemBoTro(p, classId);   // người dạy bổ trợ, GV chấm chéo chỉ mở được hồ sơ HV của mình (như bảng HV ngay dưới)
   return {
     sapChuyen: ds.filter((l) => l.tt === 'cho').sort((a, b) => a.tuan.localeCompare(b.tuan) || a.id - b.id).map((l) => {
@@ -319,6 +323,19 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   };
 }
 
+/** Các quyết định `ds` (id, cung) kèm phân công, việc giao tay của các lớp `lm` (lop, cu = lớp cũ): đủ vế cho `lenhConNo`. */
+const LENH_KEM_PC_SQL = `SELECT 'sap' AS k, l.id AS a, l.student_id AS b, s.full_name AS c, l.lop_nguon_id AS d, l.lop_dich_id AS e, json_object('st', s.status, 'tt', l.trang_thai, 'huong', l.huong, 'tuan', l.tuan_bat_dau,
+           'ngay', substr(l.ngay_ra_lenh, 1, 10), 'xn', l.xac_nhan_luc, 'phieu', ${CO_PHIEU_GOC_SQL('l')}, 'thay', ${LENH_BI_THAY_SQL('l')}, 'ma', n.code, 'ct', n.programme_code, 'mdk', ${MDK_SQL('l')}, 'bo', l.mon_bo, 'cung', (SELECT cung FROM ds WHERE ds.id = l.id), 'maDich', d.code, 'nguoi', ur.full_name, 'lyDo', l.ly_do) AS f,
+           (SELECT group_concat(b.mon) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS g, (SELECT MAX(b.ghi_luc) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS h
+         FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes n ON n.id = l.lop_nguon_id LEFT JOIN classes d ON d.id = l.lop_dich_id LEFT JOIN users ur ON ur.id = l.nguoi_ra_lenh WHERE l.id IN (SELECT id FROM ds)
+       UNION ALL SELECT 'ta', ta.class_id, c.programme_code, ta.user_id, ta.skill, ta.is_core, u.full_name, substr(ta.effective_from, 1, 10), NULL
+         FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id JOIN users u ON u.id = ta.user_id WHERE ta.status = 'active' AND ta.class_id IN (SELECT lop FROM lm)
+       UNION ALL SELECT 'tc', ta.class_id, NULL, ta.user_id, ta.skill, ta.is_core, u.full_name, substr(ta.effective_from, 1, 10), substr(ta.effective_to, 1, 10)
+         FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id WHERE ta.class_id IN (SELECT lop FROM lm WHERE cu = 1) AND ${PC_CU_LENH_SQL('ta')}
+       UNION ALL SELECT 'giao', v.id, NULL, v.phu_trach_id, u.full_name, NULL, NULL, NULL, NULL
+         FROM viec_ban_giao v JOIN users u ON u.id = v.phu_trach_id WHERE v.trang_thai = 'mo' AND v.id IN (SELECT lop FROM lm WHERE cu = 1) AND ${CON_LAM('v.phu_trach_id')}
+       UNION ALL SELECT 'giao', v.lop_id, v.mon, v.phu_trach_id, u.full_name, NULL, NULL, NULL, NULL
+         FROM viec_ban_giao_mon v JOIN users u ON u.id = v.phu_trach_id WHERE v.trang_thai = 'mo' AND v.lop_id IN (SELECT lop FROM lm WHERE cu = 1) AND ${CON_LAM('v.phu_trach_id')}`;
 /**
  * Đợt 43a (N477 mục 6f, N496 ③): các lần chuyển lớp CÙNG lộ trình của một HV (đầu hồ sơ "từ FT 21, FT 18", mới trước) và nhãn Mới vào của lớp đang học. MỘT câu theo
  * `ix_lenh_hv`; nhãn đi qua đúng `sapVaMoiVao` của Hồ sơ Lớp, nhận mọi hướng vào lớp (cả lên Fast Track), chỉ ở lộ trình hiện tại (`lt.nay`). Lần chuyển mở hoặc đóng
@@ -331,32 +348,47 @@ export function lopTruocCua(p: Principal, studentId: number, lt: { tu: string; d
       `WITH ds AS (SELECT l.id, l.lop_nguon_id AS n, l.lop_dich_id AS d, l.tuan_bat_dau AS tu, l.huong = 'chuyen_lop' AND l.tuan_bat_dau > ?2 AND l.tuan_bat_dau < ?3 AS cung FROM lenh_chuyen_lop l
           WHERE l.student_id = ?1 AND l.trang_thai = 'da_chuyen' AND (cung OR (l.lop_dich_id = ?4 AND l.tuan_bat_dau >= ?5 AND l.huong NOT IN ('dung_hoc', 'bao_luu')))),
         lm AS (SELECT n AS lop, 1 AS cu FROM ds WHERE d = ?4 AND tu >= ?5 UNION SELECT d, 0 FROM ds WHERE d = ?4 AND tu >= ?5)
-       SELECT 'sap' AS k, l.id AS a, l.student_id AS b, s.full_name AS c, l.lop_nguon_id AS d, l.lop_dich_id AS e, json_object('st', s.status, 'tt', l.trang_thai, 'huong', l.huong, 'tuan', l.tuan_bat_dau,
-           'ngay', substr(l.ngay_ra_lenh, 1, 10), 'xn', l.xac_nhan_luc, 'phieu', ${CO_PHIEU_GOC_SQL('l')}, 'thay', ${LENH_BI_THAY_SQL('l')}, 'ma', n.code, 'ct', n.programme_code, 'mdk', ${MDK_SQL('l')}, 'bo', l.mon_bo, 'cung', (SELECT cung FROM ds WHERE ds.id = l.id)) AS f,
-           (SELECT group_concat(b.mon) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS g, (SELECT MAX(b.ghi_luc) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS h
-         FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes n ON n.id = l.lop_nguon_id WHERE l.id IN (SELECT id FROM ds)
-       UNION ALL SELECT 'ta', ta.class_id, c.programme_code, ta.user_id, ta.skill, ta.is_core, u.full_name, substr(ta.effective_from, 1, 10), NULL
-         FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id JOIN users u ON u.id = ta.user_id WHERE ta.status = 'active' AND ta.class_id IN (SELECT lop FROM lm)
-       UNION ALL SELECT 'tc', ta.class_id, NULL, ta.user_id, ta.skill, ta.is_core, u.full_name, substr(ta.effective_from, 1, 10), substr(ta.effective_to, 1, 10)
-         FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id WHERE ta.class_id IN (SELECT lop FROM lm WHERE cu = 1) AND ${PC_CU_LENH_SQL('ta')}
-       UNION ALL SELECT 'giao', v.id, NULL, v.phu_trach_id, u.full_name, NULL, NULL, NULL, NULL
-         FROM viec_ban_giao v JOIN users u ON u.id = v.phu_trach_id WHERE v.trang_thai = 'mo' AND v.id IN (SELECT lop FROM lm WHERE cu = 1) AND ${CON_LAM('v.phu_trach_id')}
-       UNION ALL SELECT 'giao', v.lop_id, v.mon, v.phu_trach_id, u.full_name, NULL, NULL, NULL, NULL
-         FROM viec_ban_giao_mon v JOIN users u ON u.id = v.phu_trach_id WHERE v.trang_thai = 'mo' AND v.lop_id IN (SELECT lop FROM lm WHERE cu = 1) AND ${CON_LAM('v.phu_trach_id')}`,
+       ${LENH_KEM_PC_SQL}`,
     ).all(studentId, lt.tu, lt.den ?? '9999', (lt.nay && lopNay) || 0, addDays(homNay, -45)) as any[];
     const sap = rows.filter((r) => r.k === 'sap').sort((a, b) => b.a - a.a);
     if (!sap.length) return { lopTruoc: [], moiVao: null };
-    /* Cùng cửa đọc với `phieuBanGiao` (phiếu đã chuyển): xem được lớp cũ, lớp mới, hoặc hồ sơ nhờ cùng chi nhánh. */
-    const q = boVaiBpxl(p), xem = (l: number) => can(q, PERMISSIONS.STUDENT_VIEW, { classId: l });
+    const xem = xemLenhCua(p, studentId);
     const lopTruoc = sap.filter((r) => JSON.parse(r.f).cung).map((r) => {
-      const x = JSON.parse(r.f) as { ma: string; phieu: number };
-      return { lenhId: r.a as number, code: x.ma, coPhieu: !!x.phieu, doc: !!x.phieu && (xem(r.d) || xem(r.e) || chiXemCaCn(p, studentId, r.e)) };
+      const x = JSON.parse(r.f) as LenhF, mo = xem(r);
+      return { lenhId: r.a as number, code: x.ma, coPhieu: !!x.phieu, doc: !!x.phieu && mo, ...(!x.phieu && mo ? { chuyen: phieuChuyen(x) } : {}) };
     });
     const moi = lt.nay && lopNay ? sap.find((r) => r.e === lopNay && !JSON.parse(r.f).thay) : undefined;
     const pcLop: PhanCongLop = new Map();
     for (const r of rows) if (r.k === 'ta') (pcLop.get(r.a) ?? pcLop.set(r.a, { ct: r.b ?? null, rows: [] }).get(r.a)!).rows.push({ user_id: r.c, skill: r.d ?? null, is_core: r.e });
     const m = moi ? sapVaMoiVao(p, lopNay!, [moi, ...rows.filter((r) => r.k !== 'sap')], pcLop, homNay).moiVao[0] : undefined;
     return { lopTruoc, moiVao: m ? { lenhId: m.lenhId, phieu: m.phieu } : null };
+  });
+}
+
+type LenhF = { ma: string; maDich: string | null; phieu: number; huong: string; tuan: string; nguoi: string | null; lyDo: string | null };
+const phieuChuyen = (x: LenhF): PhieuChuyen => ({ tu: x.ma, den: x.maDich ?? '', tuan: x.tuan, nguoi: x.nguoi, lyDo: x.lyDo?.trim() || null });
+/** Cùng cửa đọc với `phieuBanGiao` (quyết định đã chuyển): xem được lớp cũ, lớp mới, hoặc hồ sơ nhờ cùng chi nhánh. BPXL không. */
+function xemLenhCua(p: Principal, studentId: number): (r: { d: number; e: number }) => boolean {
+  const q = boVaiBpxl(p), xem = (l: number) => can(q, PERMISSIONS.STUDENT_VIEW, { classId: l });
+  return (r) => xem(r.d) || xem(r.e) || chiXemCaCn(p, studentId, r.e);
+}
+/** Đợt 43a: mọi lần chuyển lớp đã xong của HV từ ngày `tu` tới trước ngày `den` (một lộ trình), mốc ở tab Hành trình. MỘT câu; ai còn nợ bàn giao theo đúng luật nhãn Mới vào, không có hạn ngày. */
+export function chuyenLopCuaHv(p: Principal, studentId: number, tu: string, den: string): { id: number; ngay: string; huong: string; tu: string; den: string; banGiao: { cho: string[]; du: boolean; doc: boolean } | null; chuyen?: PhieuChuyen }[] {
+  return trongBoNho(() => {
+    const rows = db().prepare(
+      `WITH ds AS (SELECT l.id, l.lop_nguon_id AS n, l.lop_dich_id AS d, 0 AS cung FROM lenh_chuyen_lop l WHERE l.student_id = ?1 AND l.trang_thai = 'da_chuyen'
+          AND l.huong NOT IN ('dung_hoc', 'bao_luu') AND l.lop_dich_id IS NOT NULL AND l.tuan_bat_dau >= ?2 AND l.tuan_bat_dau < ?3),
+        lm AS (SELECT n AS lop, 1 AS cu FROM ds UNION SELECT d, 0 FROM ds)
+       ${LENH_KEM_PC_SQL}`,
+    ).all(studentId, tu, den) as any[];
+    const pcLop: PhanCongLop = new Map();
+    for (const r of rows) if (r.k === 'ta') (pcLop.get(r.a) ?? pcLop.set(r.a, { ct: r.b ?? null, rows: [] }).get(r.a)!).rows.push({ user_id: r.c, skill: r.d ?? null, is_core: r.e });
+    const { ds, cho, doc } = lenhConNo(p, null, rows, pcLop), xem = xemLenhCua(p, studentId), f = new Map(rows.filter((r) => r.k === 'sap').map((r) => [r.a as number, JSON.parse(r.f) as LenhF]));
+    return ds.map((l) => {
+      const no = cho(l), x = f.get(l.id)!, mo = xem({ d: l.lop_nguon_id, e: l.lop_dich_id });
+      return { id: l.id, ngay: l.tuan, huong: l.huong, tu: x.ma, den: x.maDich ?? '',
+        banGiao: l.phieu ? { cho: [...new Set(no.map((n) => n.ten ?? 'Head'))], du: !cho(l, true).length, doc: mo || doc(l, no) } : null, ...(!l.phieu && mo ? { chuyen: phieuChuyen(x) } : {}) };
+    });
   });
 }
 

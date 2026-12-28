@@ -10843,6 +10843,8 @@ runPrDot59Tests({ check, assert });
 /* Đợt 43a-1 (N477 mục 6): đầu Hồ sơ HV. */
 const { runPrDot43a1Tests } = bocTep('prDot43a1', await import('./prDot43a1.tests.ts'));
 await runPrDot43a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+const { runPrDot43a2Tests } = bocTep('prDot43a2', await import('./prDot43a2.tests.ts'));
+await runPrDot43a2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

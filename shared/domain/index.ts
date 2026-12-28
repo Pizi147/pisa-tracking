@@ -144,6 +144,7 @@ export * from './chuDaGhi.ts';
 export * from './chuDinhDang.ts';
 export * from './mauNhan.ts';
 export * from './baiLam.ts';
+export * from './suKien.ts';
 export * from './congViecNhe.ts';
 export * from './tongQuanVai.ts';
 export * from './luuTru.ts';
