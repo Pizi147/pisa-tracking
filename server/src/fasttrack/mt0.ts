@@ -292,7 +292,7 @@ export function huyMtLoTrinhDong(actorUserId: number | null, cycleIds: readonly 
   /* Cờ chưa tính (`''`) → tính tại chỗ (`O_CHO_TU_SQL`), không đoán: đoán "chưa tới" là huỷ bài đã test. */
   theoLo(cycleIds, (lo, ph) => {
     for (const r of db().prepare(`SELECT a.id FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id
-        WHERE a.cycle_id IN (${ph}) AND a.kind IN ('mock', 'mt0') AND a.status = 'planned' AND ${CHUA_DIEM_SQL}
+        WHERE a.cycle_id IN (${ph}) AND a.kind IN ('mock', 'mt0', 'mtp') AND a.status = 'planned' AND ${CHUA_DIEM_SQL}
           AND COALESCE(CASE WHEN a.o_cho_tu = '' THEN ${O_CHO_TU_SQL} ELSE a.o_cho_tu END > COALESCE(cy.ended_at, ''), 1)`)
       .all(...lo) as any[]) ids.push(r.id as number);
   });

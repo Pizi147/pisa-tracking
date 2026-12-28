@@ -869,7 +869,7 @@ function dongLuot(p: Principal, f: AttemptFilters): { rows: any[] | null; scopeE
     const ngoai = goc.all ? [] : [...scope.classIds, ...lopMt0]
       .filter((id) => !goc.classIds.includes(id) && !goc.branchIds.includes(bangLop().get(id)?.branchId ?? -1));
     if (ngoai.length) {
-      where.push(`(c.id NOT IN (${ngoai.map(() => '?').join(',')}) OR (a.kind IN ('mock', 'mt0')
+      where.push(`(c.id NOT IN (${ngoai.map(() => '?').join(',')}) OR (a.kind IN ('mock', 'mt0', 'mtp')
         AND NOT EXISTS (SELECT 1 FROM assessment_scores sx WHERE sx.attempt_id = a.id AND sx.skill = 'speaking' AND sx.band IS NOT NULL)))`);
       params.push(...ngoai);
     }

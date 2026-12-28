@@ -14,6 +14,9 @@ export async function runPrDot44Tests(t: any) {
   const { mondayOf, ensurePeriod }: any = await import('../platform/week.ts');
   const { createApp }: any = await import('../app.ts');
   const at: any = await import('../fasttrack/attempts.ts');
+  const { ghiGvChamCot }: any = await import('../cham/gvChamCot.ts');
+  const { lopLucThiThat }: any = await import('../phanTich/lopLucThi.ts');
+  const { huyMtLoTrinhDong, moLaiMtLoTrinh }: any = await import('../fasttrack/mt0.ts');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const them = (sql: string, ...a: unknown[]) => Number(conn.prepare(sql).run(...a).lastInsertRowid);
@@ -33,6 +36,7 @@ export async function runPrDot44Tests(t: any) {
     xoaNho(); xoaBoNhoDoc(); return id;
   };
   const xaBo = () => { xoaNho(); xoaBoNhoDoc(); };
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xaBo(); fn(); } finally { conn.exec('ROLLBACK'); xaBo(); } };
   const may = createApp().listen(0);
   const goc = `http://127.0.0.1:${(may.address() as any).port}/api`, ck = new Map<number, string>();
   const goi = async (u: number, method: string, url: string, body?: unknown): Promise<{ status: number; json: any }> => {
@@ -144,9 +148,12 @@ export async function runPrDot44Tests(t: any) {
       const dem = () => ['sos_cases', 'case_interventions', 'sos_coordination_actions', 'notifications', 'tasks'].map((b) => get(`SELECT COUNT(*) AS n FROM ${b}`).n);
       const accounts: any = await import('../platform/accounts.ts');
       const gv = (ma: string, cn: string, kn: string) => accounts.createAccount(P.admin, { email: `d44.${ma}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d44', fullName: `Thử Đợt 44 ${ma}`, roles: [{ role: 'teacher', branches: [cn] }], skills: [kn] }).userId as number;
-      const gvS = gv('s', 'CP', 'speaking'), gvR = gv('r', 'MB', 'reading');
+      const gvS = gv('s', 'CP', 'speaking'), gvCheo = gv('c', 'MB', 'speaking'), gvR = gv('r', 'MB', 'reading');
       xoaNho(); xoaBoNhoDoc();
       const d0 = dem(), tc = { criteria: [2, 2, 2, 2] };
+      const { loadPrincipal }: any = await import('../permissions.ts');
+      const cho = at.listAttempts(loadPrincipal(gvCheo), { classIds: [LOP], chiConO: true, scope: 'managed', phamViCham: true, chiSCheoNgoai: true }).rows;
+      assert(cho.some((r: any) => r.id === m.id), 'GV Speaking cùng chi nhánh, không dạy lớp: danh sách bài cần chấm thiếu MT thêm');
       const sai = await goi(gvR, 'PUT', `/attempts/${m.id}/scores/speaking`, tc);
       const dung = await goi(gvS, 'PUT', `/attempts/${m.id}/scores/speaking`, tc);
       bang([sai.status, dung.status], [403, 200], `S: ${JSON.stringify([sai.json, dung.json?.error])}`);
@@ -158,6 +165,24 @@ export async function runPrDot44Tests(t: any) {
       const { nextAttemptNo }: any = await import('../fasttrack/cycles.ts');
       const n = nextAttemptNo(h.cy); assert(Number.isInteger(n) && n > nen, `MT kế: ${n}`);
     });
+    check('44-3c · kết thúc lộ trình: MT thêm chưa tới tuần huỷ cùng MT chính, mở lại thì về như trước', thu(() => {
+      const x = HV[1], id = chenMtThem(x.cy, x.n + 0.9, addDays(T2, 7 * 30), null), tt = () => get('SELECT status FROM assessment_attempts WHERE id = ?', id).status;
+      conn.prepare(`UPDATE learning_cycles SET status = 'completed', ended_at = ? WHERE id = ?`).run(TODAY, x.cy); xaBo();
+      assert(huyMtLoTrinhDong(null, [x.cy]).includes(id) && tt() === 'cancelled', `chưa huỷ: ${tt()}`);
+      moLaiMtLoTrinh(null, [x.cy], 'thử'); bang(tt(), 'planned', 'mở lại lộ trình');
+    }));
+    check('44-3d · chọn GV chấm S ở đầu cột MT4.1 được nhớ', thu(() => {
+      const kq = ghiGvChamCot(P.admin, { classId: LOP, dot: 'mt4.1', gv: { kieu: 'ngoai', ten: 'Thử Đợt 44' } });
+      bang(kq.gv, { kieu: 'ngoai', ten: 'Thử Đợt 44' }, 'GV chấm');
+      let loi = 0; for (const dot of ['mt4.10', 'mt4.0', 'mt4.']) try { ghiGvChamCot(P.admin, { classId: LOP, dot, gv: null }); } catch { loi += 1; }
+      bang(loi, 3, 'mã đợt sai phải 400');
+    }));
+    check('44-3e · lớp lúc thi thật không đổi theo MT thêm', thu(() => {
+      const x = HV[0], khac = get('SELECT id FROM classes WHERE id != ? AND is_fast_track = 1 ORDER BY id LIMIT 1', LOP).id, lop = () => lopLucThiThat([{ id: x.cy, student_id: -1, ngay: TODAY }]).get(x.cy);
+      const truoc = lop(), id = chenMtThem(x.cy, x.n + 0.9, addDays(T2, 7 * 30), null);
+      conn.prepare('UPDATE assessment_attempts SET class_id = ? WHERE id = ?').run(khac, id); xaBo();
+      assert(truoc && lop() === truoc, `lớp ${truoc} → ${lop()}`);
+    }));
   // ---------------------------------------------------------------- Việc 4
     await checkAsync('44-4 · nhãn "MT2.1" và đường mở: Công việc, Lịch Test, bảng Điểm theo lượt, bảng GV trễ; không chỗ nào hiện chữ "mtp"', async () => {
       const x = HV[1]!, so = Number(`${x.n}.1`), nhan = `MT${so}`, id = chenMtThem(x.cy, so, addDays(T2, -7), null), ky = ensurePeriod(addDays(T2, -7)).id;
@@ -183,6 +208,14 @@ export async function runPrDot44Tests(t: any) {
       bang([d.duongDotTest({ id: 9, kind: 'mtp' }), d.duongDotTest({ id: 9, kind: 'mtp', classId: 1 }, 'reading'), d.nhanDotNgan('mtp', 4.1)], ['/mock-test/9', '/mock-test/9?kn=reading', 'MT4.1'], 'đường mở');
       for (const b of ['assessment_scores', 'attempt_skills']) conn.prepare(`DELETE FROM ${b} WHERE attempt_id = ?`).run(id);
       conn.prepare('DELETE FROM assessment_attempts WHERE id = ?').run(id); xoaBoNhoDoc();
+    });
+    check('44-4b · chuông, tên việc không cắt "MT4.1" thành "MT4"', () => {
+      const tin = { id: 1, kind: 'nhan_xet_speaking', title: 'Nhận xét Speaking chấm chéo · HV Thử · MT4.1', body: 'FT 101 · chấm bởi Người Chấm', dedup_key: 'nxs:9', duong: null, entity_type: null, entity_id: null, created_at: NOW, read_at: null, danh_dau: 0,
+        student_id: 1, ten_hv: 'HV Thử', lop: 'FT 101', han: null, loai: 'nx_speaking', cua_ban: 1, gop: 'nxs:1:4.1', boi: null, ten_boi: null, hv: [{ id: 1, ten: 'HV Thử' }] };
+      const cau = JSON.stringify(d.cauDong(d.gopTin([tin], true)[0], TODAY));
+      assert(cau.includes('MT4.1'), cau);
+      const ten = JSON.stringify(d.tenViecDu({ key: 'mt-trung:1:2026-09-14', group: 'missing_data', tieuDe: 'Xếp lại MT trùng tuần · HV Thử', phu: 'MT4 · MT4.1 · W3 SEP', studentName: 'HV Thử', contextLabel: null, reason: '', kind: null }));
+      assert(ten.includes('MT4, 4.1'), ten);
     });
   // ---------------------------------------------------------------- Việc 5
     await checkAsync('44-5 · Hồ sơ HV có `mtThem` riêng, Kế hoạch Test có MT thêm mà cột, MT kế y hệt; hộp "+ MT" chỉ đưa tuần xếp được; HV đã bỏ MT thêm thì không hiện', async () => {
@@ -213,7 +246,6 @@ export async function runPrDot44Tests(t: any) {
     });
     // ---------------------------------------------------------------- Việc 6
     const { quayLaiHoc, doiTrangThai }: any = await import('../students/trangThaiHv.ts');
-    const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xaBo(); fn(); } finally { conn.exec('ROLLBACK'); xaBo(); } };
     for (const [ten, ngayDung, cach, mong] of [
       ['Fast Track nghỉ 5 tuần', -36, 'hoc_tiep', 5], ['Fast Track nghỉ 6 ngày', -6, 'hoc_tiep', 0], ['Fast Track nghỉ 5 tuần, Lộ trình mới', -36, 'lo_trinh_moi', 0], ['lớp thường nghỉ 5 tuần', -36, 'hoc_tiep', 0],
     ] as const) check(`44-6 · Quay lại học, HV ${ten}: ${mong ? 'mô tả việc có dòng xem MT thêm' : 'không có dòng xem MT thêm'}`, thu(() => {

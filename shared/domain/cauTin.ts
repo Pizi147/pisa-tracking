@@ -186,7 +186,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
     }
     case 'nx_speaking': {
       const ten = nhieuNguoi(d.nguoi) ?? /chấm bởi (.+)$/.exec(than ?? '')?.[1];
-      return ra(ten ? t('**{x}** nhận xét Speaking', { x: ten }) : t('Nhận xét Speaking'), tenHv ?? nguyen, mau_(...d.lop, / · (MT\d+)/.exec(n.title ?? '')?.[1]));
+      return ra(ten ? t('**{x}** nhận xét Speaking', { x: ten }) : t('Nhận xét Speaking'), tenHv ?? nguyen, mau_(...d.lop, / · (MT\d+(?:\.\d)?)/.exec(n.title ?? '')?.[1]));
     }
     case 'chuyen_luot': {
       const dau = x.dau, mot = hvs.length === 1 ? hvs[0] : null;
