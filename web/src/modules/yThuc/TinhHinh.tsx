@@ -6,7 +6,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { DongQuyChe, KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
-import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, hanBaoPh, kemGio, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, hanBaoPh, kemGio, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh, type ViecSinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { BadgeViec } from './khoiYThuc.tsx';
 import { TheLoai } from './BangLan.tsx';
@@ -17,6 +17,7 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from '../congViec/KhungViecChung.tsx';
 import { chiXemAi } from '../congViec/KhoiEmBaoPh.tsx';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 
 /**
  * TÌNH HÌNH HỌC TẬP (chủ SP 12/11, mockup `thiet-ke/v20/tinh-hinh.html` A1 · C · F) — dòng trong khối em + hộp nhỏ neo nút.
@@ -141,7 +142,7 @@ export type CheDoHop =
 export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
   neo: RefObject<HTMLElement | null>; che: CheDoHop; homNay: string; onDong: () => void; onXong: () => void;
 }) {
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const [chu, setChu] = useState(che.loai === 'sua' ? che.x.noiDung : che.loai === 'tra-loi' ? che.x.traLoi ?? '' : '');
   const [em, setEm] = useState<{ id: number; ten: string; tvv: string | null }[]>(che.loai === 'bao' ? che.em : che.loai === 'hoi' && che.em ? [{ ...che.em, tvv: null }] : []);
   /* Chọn em: Báo tình hình ≤ 8 em; Hỏi tình hình một em (từ hồ sơ lớp chưa có em). */
@@ -163,15 +164,19 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
     setLuu(true); setLoi(null);
     try {
       if (che.loai === 'bao' || che.loai === 'hoi') {
-        const r = await api.post<{ ids: number[] }>('/tinh-hinh', { chieu: che.loai === 'bao' ? 'gv_tvv' : 'tvv_gvcn', studentIds: em.map((e) => e.id), noiDung: chu.trim() });
+        const r = await api.post<{ ids: number[]; viecSinh?: ViecSinh[] }>('/tinh-hinh', { chieu: che.loai === 'bao' ? 'gv_tvv' : 'tvv_gvcn', studentIds: em.map((e) => e.id), noiDung: chu.trim() });
         /* F04: Hoàn tác lô đọc kết quả từng em (máy chủ trả `ids` đúng thứ tự em gửi) — một phần lỗi thì nói em nào chưa rút, vì sao. */
-        toast.hoanTac(che.loai === 'bao' ? t('Đã gửi TVV · {n} HV', { n: r.ids.length }) : t('Đã gửi GVCN'), () => {
-          void hoanTacLo(r.ids.map((id, i) => ({ id, ten: em[i]?.ten ?? '' })), (u, b) => api.post(u, b)).then((k) => {
+        const cau = che.loai === 'bao' ? t('Đã gửi TVV · {n} HV', { n: r.ids.length }) : t('Đã gửi GVCN');
+        const rut = () => hoanTacLo(r.ids.map((id, i) => ({ id, ten: em[i]?.ten ?? '' })), (u, b) => api.post(u, b)).then((k) => {
             if (k.loi.length) toast.push('error', t('Đã rút {n}/{m} · chưa rút: {ds}', { n: k.xong, m: k.tong, ds: k.loi.map((x) => `${x.ten} (${x.loi})`).join(', ') }));
             else toast.push('ok', t('Đã rút {n}/{m}', { n: k.xong, m: k.tong }));
             lamMoi(); onXong();
+            return !k.loi.length;
           });
-        }, { key: 'tinh-hinh' });
+        lamMoi(); onXong(); onDong();
+        /* Đợt 42e: hiện ngay khung việc của TVV / GVCN vừa sinh; không có việc xem được thì tin như trước. */
+        if (!moVuaSinh(r.viecSinh, { chu: cau, hoan: rut })) toast.hoanTac(cau, () => void rut(), { key: 'tinh-hinh' });
+        return;
       } else if (che.loai === 'sua') {
         await api.patch(`/tinh-hinh/${che.x.id}`, { noiDung: chu.trim() });
         toast.push('ok', t('Đã lưu'));

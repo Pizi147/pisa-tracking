@@ -13,7 +13,7 @@ import { BangChung } from '../../ui/BangChung.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useKhoaGiay } from '../../ui/khoaGiay.ts';
-import { CHU_TOI_THIEU, TRAN_CHU_DAI, bacDu, duongHoSoHocVien, hanDuyetNgay, kindCuaBac, ngay as ngayHien, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, quyCheThuHoi } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, TRAN_CHU_DAI, bacDu, duongHoSoHocVien, hanDuyetNgay, kindCuaBac, ngay as ngayHien, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, quyCheThuHoi, type ViecSinh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { duongYThucHv, lamMoiYThuc, type BuocTuyen, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { DongViPham, DsViPham, nhanVp } from './DongViPham.tsx';
@@ -23,6 +23,8 @@ import { BaoDoiViec, OChu, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { chiXemAi } from '../congViec/KhoiEmBaoPh.tsx';
 import { KhuonThan } from '../congViec/KhuonThan.tsx';
 import { NhatKyViec, ThanViec, chanViec, type DongNk } from '../congViec/KhungViecChung.tsx';
+import { HangVuaSinh } from '../congViec/HangVuaSinh.tsx';
+import { kemViecChinh, type MucVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
 
 /**
@@ -34,7 +36,8 @@ import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
  */
 /* N278 ④: bước "Xử lý vi phạm" (việc `xu_ly_xong` của lần) là CHÍNH panel này — "Việc này", không link mở lại chính nó. */
 const laBuocXuLy = (b: BuocTuyen) => b.khoa === 'xu_ly';
-export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai, goiGop, onClose, onDone, onTiep }: {
+export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai, goiGop, vuaSinh, onClose, onDone, onTiep }: {
+  /** Đợt 42e: việc lần này vừa sinh (chỉ ngay sau khi lưu), đứng đầu khung kèm Hoàn tác. */ vuaSinh?: MucVuaSinh | null;
   /** Nơi gọi chỉ biết lần xử lý thì bỏ trống (đọc từ lần). */ studentId?: number; lan: number | null; vpIds?: readonly number[]; lop: string | null;
   /** N184: vi phạm vừa chọn ở form Xử lý — tích sẵn ở khối thêm. */ goiGop?: readonly number[];
   dau?: Parameters<typeof KhungPanel>[0]['dau']; onClose: () => void; onDone?: () => void; onTiep?: (() => void) | null;
@@ -51,6 +54,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
   const baoDoi = useContext(BaoDoiViec);
   const khoiPhucLan = useKhoiPhucLan(() => { onDone?.(); taiM(); gv.reload(); });
   const [hoi, setHoi] = useState(false);
+  const [thuSinh, setThuSinh] = useState<MucVuaSinh | null>(null);   // thu hồi có nhờ TVV báo lại PH
   const [lyDo, setLyDo] = useState('');
   const [baoLai, setBaoLai] = useState(true);   // YT-BAO-PH: TVV đã báo PH → mặc định nhờ TVV báo lại
   const [daBam, setDaBam] = useState(false);
@@ -99,13 +103,15 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
         onClose();
         return;
       }
-      await api.post(`/discipline-measures/${m.id}/thu-hoi`, { lyDo: lyDo.trim(), ...(m.daBaoPh ? { baoLai } : {}) });
+      const r = await api.post<{ viecSinh?: ViecSinh[] }>(`/discipline-measures/${m.id}/thu-hoi`, { lyDo: lyDo.trim(), ...(m.daBaoPh ? { baoLai } : {}) });
       taiHet();
       baoDoi?.({ loai: 'xu_ly', id: studentId, han: null, moLai: true });   // sau `onDone` (nó đánh dấu dòng "vừa làm")
-      toast.hoanTac(t('Đã thu hồi {nhan}', { nhan }), async () => {
-        try { await api.post(`/discipline-measures/${m.id}/thu-hoi/hoan-tac`); taiHet(); baoDoi?.({ loai: 'xu_ly', id: studentId, han: null, taiLai: true }); toast.push('ok', t('Đã hoàn tác')); }
-        catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
-      }, { key: `thu-hoi-${m.id}` });
+      const hoan = async (): Promise<boolean> => {
+        try { await api.post(`/discipline-measures/${m.id}/thu-hoi/hoan-tac`); taiHet(); baoDoi?.({ loai: 'xu_ly', id: studentId, han: null, taiLai: true }); setThuSinh(null); toast.push('ok', t('Đã hoàn tác')); return true; }
+        catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); return false; }
+      };
+      if (giaoBaoLai && r.viecSinh?.length) setThuSinh({ ds: r.viecSinh, hoan: kemViecChinh(hoan) });
+      else toast.hoanTac(t('Đã thu hồi {nhan}', { nhan }), () => void hoan(), { key: `thu-hoi-${m.id}` });
       setHoi(false); setDaBam(false); setLyDo('');
     } catch (e: any) { setLoiMay(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
@@ -192,6 +198,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
     <KhungPanel hd="xu-ly-vi-pham" rong="rong" tieuDe={tieuDe} hocVien={ten} onDong={onClose} dau={dau}
       chan={chanViec({ onDong: onClose, onTiep, xem: m?.chiXem ? t('Chỉ xem') : m && !m.canManage && m.status !== 'thu_hoi' ? chiXemAi(gv.g) : null })}>
       <div className="pt-4">
+        {(thuSinh ?? vuaSinh) && <HangVuaSinh m={(thuSinh ?? vuaSinh)!} />}
         {g ? <ThanViec gv={{ ...gv, g }} tuyen={m?.tuyen} dang={laBuocXuLy} onDaDoi={onDone} onDoi={m ? taiM : undefined} tenHv={ten} nhatKy={nk}
             anChu={choHead} oHt={choHead ? <span className="nut-ht tinh">{dich(m!.statusLabel)}</span> : undefined} rieng={<>{choHead && moTa}{khoiVp}</>} />
           : <KhuonThan moTa={moTa} rieng={khoiVp} tuyen={<TuyenViec g={con && { ...con.g, loai: 'xu_ly' }} tuyen={m?.tuyen ?? null} dang={laBuocXuLy} />}

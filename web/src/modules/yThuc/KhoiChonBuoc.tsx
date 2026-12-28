@@ -9,6 +9,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { BaoMucDau, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { MoCaseTaiCho } from '../congViec/KhoiCasePa.tsx';
+import { kemViecChinh, type MucVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { Dau, DongCase, KhoiTuyen, LOP, thuTuKn } from './KhoiTuyen.tsx';
 import type { BuocDoi, BuocTuyen, Tuyen } from './kieu.ts';
 
@@ -42,6 +43,13 @@ function useNhapTich(muc: Muc[], bat: boolean) {
 type Nhap = ReturnType<typeof useNhapTich>;
 const lamMoi = () => { invalidate('/tuyen'); invalidate('/my-work'); invalidate('/yeu-cau'); invalidate('/students'); invalidate('/cases'); };
 
+type VuaLuu = Omit<MucVuaSinh, 'ds'>;
+/** Đợt 42e: Hoàn tác của Mở tuyến / Đổi bước nằm ở hàng đầu khung, cạnh các bước vừa chạy (thay thông báo nổi). */
+const vuaLuu = (chu: string, r: { hoanTacGiay: number; choDuyet: boolean }, duong: string, onHet: () => void, toast: ReturnType<typeof useToast>): VuaLuu => ({ chu, onHet,
+  them: r.choDuyet ? t('Phần bỏ chờ Head duyệt') : undefined, het: Date.now() + r.hoanTacGiay * 1000, hoan: kemViecChinh(async () => {
+    try { await api.post(duong); return true; } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); return false; } finally { lamMoi(); }
+  }) });
+
 /**
  * N434, Đợt 41b (khung `thiet-ke/v75` màn 5): dữ liệu + nháp của việc "Chọn bước SOS". Nháp giữ ở panel (không ở khối) — tích lại, lưu lỗi, 409 hay Hoàn tác
  * thì ô tích và chữ còn nguyên trong lần mở panel đó. `id` = dòng chọn (`cha.viecChon`), null = lượt đã mở tuyến.
@@ -49,6 +57,7 @@ const lamMoi = () => { invalidate('/tuyen'); invalidate('/my-work'); invalidate(
 export function useChonBuoc(id: number | null) {
   const { data, error, reload } = useApi<DsChon>(id ? `/phoi-hop-sos/${id}/chon-buoc` : null, [id]);
   const [dang, setDang] = useState(false);
+  const [vua, setVua] = useState<VuaLuu | null>(null);
   const toast = useToast();
   const buoc = data?.buoc ?? [], kyNang = data?.kyNang ?? [];
   const mucBuoc = (b: BuocChon): Muc => ({ khoa: `b:${b.kind}`, ten: tenBuoc(b.ten), tichSan: b.tich, mienLyDo: b.thiGan });
@@ -63,8 +72,7 @@ export function useChonBuoc(id: number | null) {
       const r = await api.post<{ hoanTacGiay: number; choDuyet: boolean }>(`/phoi-hop-sos/${id}/mo-tuyen`, { updatedAt: data.updatedAt, buoc: buoc.map((b) => b.kind),
         bo: buoc.filter((b) => !con(mucBuoc(b))).map((b) => ({ kind: b.kind, lyDo: b.thiGan ? '' : chuCua(mucBuoc(b)) })),
         kyNang: kyNang.filter((k) => k.trangThai === 'cho').map((k) => k.caseId), boKyNang: coO.filter((k) => !con(mucKn(k))).map((k) => ({ caseId: k.caseId, lyDo: chuCua(mucKn(k)) })) });
-      toast.hoanTac(r.choDuyet ? t('Đã mở tuyến, gửi Head duyệt phần bỏ') : t('Đã mở tuyến'), () => void api.post(`/phoi-hop-sos/${id}/mo-tuyen/hoan-tac`).then(lamMoi, (e: any) => { toast.push('error', e?.message ?? t('Không lưu được')); lamMoi(); }),
-        { key: `mo-tuyen:${id}`, ms: r.hoanTacGiay * 1000 });
+      setVua(vuaLuu(t('Đã mở tuyến'), r, `/phoi-hop-sos/${id}/mo-tuyen/hoan-tac`, () => setVua(null), toast));
       n.setDaBam(false);
       lamMoi();
     } catch (e: any) {
@@ -72,7 +80,7 @@ export function useChonBuoc(id: number | null) {
       reload(); invalidate('/tuyen');
     } finally { setDang(false); }
   };
-  return { id, n, data, error, reload, buoc, kyNang, mucBuoc, mucKn, soChay, tong: buoc.length + kyNang.length, dang, moTuyen };
+  return { id, n, data, error, reload, buoc, kyNang, mucBuoc, mucKn, soChay, tong: buoc.length + kyNang.length, dang, moTuyen, vua };
 }
 type C = ReturnType<typeof useChonBuoc>;
 
@@ -146,6 +154,7 @@ const cuaBuoc = (id: number) => (x: BuocTuyen) => x.khoa === `x${id}` || x.khoa.
 export function useDoiBuoc(tuyen: Tuyen | null) {
   const [mo, setMo] = useState<string | null>(null);
   const [dang, setDang] = useState(false);
+  const [vua, setVua] = useState<VuaLuu | null>(null);
   const toast = useToast();
   const ds = tuyen?.doiBuoc ?? [], bo = tuyen?.kyNangBo ?? [], cases = tuyen?.cha?.cases ?? [];
   const mucBuoc = (b: BuocDoi): Muc => ({ khoa: `b:${b.id}`, ten: tenBuoc(b.ten), tichSan: b.trangThai === 'mo', mienLyDo: b.trangThai !== 'mo' });
@@ -161,12 +170,11 @@ export function useDoiBuoc(tuyen: Tuyen | null) {
     setDang(true);
     try {
       const r = await api.post<{ hoanTacGiay: number; choDuyet: boolean }>(duong, { thay: ds.map((b) => ({ id: b.id, trangThai: b.trangThai })), bo: boMoi.map((b) => ({ id: b.id, lyDo: n.chuCua(mucBuoc(b)) })), lai });
-      toast.hoanTac(r.choDuyet ? t('Đã đổi bước, gửi Head duyệt phần bỏ') : t('Đã đổi bước'), () => void api.post(`${duong}/hoan-tac`).then(lamMoi, (e: any) => { toast.push('error', e?.message ?? t('Không lưu được')); lamMoi(); }),
-        { key: `doi-buoc:${tuyen!.khoa}`, ms: r.hoanTacGiay * 1000 });
+      setVua(vuaLuu(t('Đã đổi bước'), r, `${duong}/hoan-tac`, () => setVua(null), toast));
       dong();
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setDang(false); lamMoi(); }
   };
-  return { co: !!tuyen?.doiBuoc, dangMo, mo: () => setMo(tuyen!.khoa), dong, luu, dang, n, ds, bo, cases, mucBuoc, mucKn, guiHead: boMoi.some((b) => !b.thang),
+  return { vua, co: !!tuyen?.doiBuoc, dangMo, mo: () => setMo(tuyen!.khoa), dong, luu, dang, n, ds, bo, cases, mucBuoc, mucKn, guiHead: boMoi.some((b) => !b.thang),
     soChay: ds.filter((b) => (b.sua ? con(mucBuoc(b)) : b.trangThai === 'mo' || b.trangThai === 'xong')).length + cases.length + knO.filter((k) => con(mucKn(k))).length, tong: ds.length + cases.length + bo.length };
 }
 type D = ReturnType<typeof useDoiBuoc>;

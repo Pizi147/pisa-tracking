@@ -7,12 +7,15 @@ import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type KhoiGv, type Loa
 import { MucViecCon, TuyenCuaViec, TuyenViec, laBuocCua, type GanCon } from './MucViecCon.tsx';
 import { KhoiCasePa } from './KhoiCasePa.tsx';
 import type { BuocTuyen, Tuyen } from '../yThuc/kieu.ts';
+import { BuocVuaChay, useBuocMoi } from '../yThuc/KhoiTuyen.tsx';
+import { HangVuaSinh } from './HangVuaSinh.tsx';
+import type { MucVuaSinh } from './khoVuaSinh.ts';
 import { lucVn } from './gioVn.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
 import { DiemLuot } from '../../ui/ChuDinhDang.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
-import type { DeadlineKind } from '@shared/domain/index.ts';
+import type { DeadlineKind, ViecSinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
@@ -120,25 +123,29 @@ function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () =>
  * PR-C (N293): thân MỌI panel việc có bản ghi giao — lấy các ô chung (Tuyến · + Việc con · Bình luận · Nhật ký · Case) từ dữ liệu máy chủ rồi đưa vào khuôn;
  * panel chỉ truyền phần làm riêng (`rieng`). `tuyen`: tuyến máy chủ của panel (không truyền → tuyến đi cùng khối / tự dựng).
  */
-export function ThanViec({ gv, tuyen, khongTuyen, chon, mon, chaLoai, dang, nhatKy, onDoi, bl, gan, ...o }: {
+export function ThanViec({ gv, hangMoi, tuyen, khongTuyen, chon, mon, chaLoai, dang, nhatKy, onDoi, bl, gan, ...o }: {
   /** Đợt 3 · Việc 8: Bình luận theo khoá sẵn có của việc (dòng nhắc: `khai_bac` · lớp…) — null = không Bình luận; không truyền = theo loại × id khối. */ bl?: { loai: string; id: number } | null;
   /** Đợt 3 · Việc 9: việc con gắn khác loại × id khối (dòng nhắc: theo khoá). */ gan?: GanCon;
   gv: { g: KhoiGv | null | undefined; reload: () => void; dat: (g: KhoiGv) => void }; tuyen?: Tuyen | null; /** Việc nhiều nội dung (N223): Case, Tuyến ở thẻ từng nội dung. */ khongTuyen?: boolean;
+  /** Đợt 42e: Hoàn tác, câu kèm của lần lưu vừa làm bước mới chạy (Mở tuyến, Đổi bước) → vào hàng việc vừa sinh. */ hangMoi?: Omit<MucVuaSinh, 'ds'> | null;
   /** N434: việc chính SOS chưa mở tuyến — khối chọn bước đứng ngay sau Mô tả (trên Case), thay khối Tuyến. */ chon?: ReactNode;
   mon?: string | null; /** Việc chính SOS (`gv.g` mượn loại `phoi_hop`, id = lượt). */ chaLoai?: string; /** Bước của chính việc này khi không khớp theo loại × id. */ dang?: (b: BuocTuyen) => boolean;
   /** Dòng Nhật ký riêng của panel gộp cùng lịch sử giao. */ nhatKy?: DongNk[]; /** Đổi việc con → panel đọc lại phần của nó. */ onDoi?: () => void;
 } & Omit<Parameters<typeof KhoiGiaoViec>[0], 'g' | 'dat' | 'reload' | 'tuyen' | 'viecCon' | 'binhLuan' | 'nhatKy' | 'casePa'>) {
-  const g = gv.g;
+  const g = gv.g, t1 = khongTuyen ? null : tuyen ?? g?.tuyen ?? null, moi = useBuocMoi(t1);
   if (!g) return null;
   const doi = () => { gv.reload(); onDoi?.(); };
   const cases = khongTuyen ? null : tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
   const laToi = dang ?? (chaLoai ? () => false : laBuocCua(g, mon));
-  return <DiemLuot.Provider value={(tuyen ?? g.tuyen)?.buoc.find((b) => b.khoa === 'len_sos')?.them?.diem ?? null}><KhoiGiaoViec {...o} {...(chon && { sauMoTa: chon })} g={g} dat={gv.dat} reload={doi}
+  /* Đợt 42e: bước vừa chạy từ lúc mở khung (GVCN trả lời xong, mở tuyến SOS, xác nhận một bước…) → ở lại khung, hàng đầu ghi đã giao ai, Tuyến tô các bước đó. */
+  const sinh = (t1?.buoc ?? []).filter((b) => moi.has(b.khoa) && !laToi(b)).map((b): ViecSinh => ({ loai: b.viec!.loai, id: b.viec!.id, ten: b.ten, nguoi: b.nguoi, laToi: b.laToi, han: b.han, gio: b.gio, xem: b.viec!.xem, em: t1!.em }));
+  return <BuocVuaChay.Provider value={moi}><DiemLuot.Provider value={(tuyen ?? g.tuyen)?.buoc.find((b) => b.khoa === 'len_sos')?.them?.diem ?? null}>
+    {(sinh.length > 0 || hangMoi) && <HangVuaSinh m={{ ...hangMoi, ds: sinh }} />}<KhoiGiaoViec {...o} {...(chon && { sauMoTa: chon })} g={g} dat={gv.dat} reload={doi}
     casePa={chaLoai !== 'sos' && !!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}
     tuyen={chon ? null : khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anDaiBo={!!o.sauDau} dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
     viecCon={<MucViecCon g={g} onDoi={doi} chaLoai={chaLoai} gan={gan} coTuyen uuTien={tuyen?.nguoiIds} />}
     binhLuan={bl === undefined ? <BinhLuanViec loai={chaLoai ?? g.loai} id={g.id} /> : bl && <BinhLuanViec loai={bl.loai} id={bl.id} />}
-    nhatKy={<NhatKyViec g={g} them={nhatKy} />} /></DiemLuot.Provider>;
+    nhatKy={<NhatKyViec g={g} them={nhatKy} />} /></DiemLuot.Provider></BuocVuaChay.Provider>;
 }
 
 /**

@@ -7,7 +7,7 @@ import { LuoiTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { BaoDuongCha, DauViecCongViec, HienLaiPanel, KhungPanel, NUT_DONG, NhapViec, Truong } from '../../ui/KhungPanel.tsx';
+import { BaoDuongCha, DauViecCongViec, HienLaiPanel, KhungPanel, NUT_DONG, NhapViec, QuayLaiPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
@@ -58,6 +58,7 @@ import { BocThan, HangHoanThanh, ThanViec, chanViec, type ChiXem, type KhungCuaV
 import { KhoiDauCham, PanelNhapDiemTuan, hetViec, useXongViecCham } from './PanelNhapDiemTuan.tsx';
 import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
 import { khoaChamTheoDoi, useTheoDoiViec, type LoaiNhac } from './theoDoiViec.tsx';
+import { HangVuaSinh, cuaMuc, useVuaSinhCua } from './HangVuaSinh.tsx';
 import { chipNguon, dauTuViec } from './dauPanelViec.tsx';
 import { PanelXemViec } from './PanelXemViec.tsx';
 import { PanelTheoDoiBc } from './PanelTheoDoiBc.tsx';
@@ -120,7 +121,10 @@ export function PanelViec(p: PropsViec) {
   const lopViec = useRef<HTMLDivElement>(null);
   const lopCase = useRef<HTMLDivElement>(null);
   const { xong, nguoiXong, phuTrachNay, neoLo, daGiaoCho } = p.it;
-  const tinGiao = useMemo(() => (daGiaoCho ? <HangDaGiao ten={daGiaoCho} /> : null), [daGiaoCho]);
+  /* Đợt 42e: việc vừa sinh. Hoàn tác xong thì về khung trước (việc còn đó), không có thì đóng. */
+  const sinh = useVuaSinhCua(key), ve = useContext(QuayLaiPanel), hetSinh = useRef(p.onDong);
+  hetSinh.current = ve && !cuaMuc(sinh, ve.khoa ?? '') ? ve.onClick : p.onDong;
+  const tinGiao = useMemo(() => (sinh ? <HangVuaSinh m={sinh} dang={key} onHet={() => hetSinh.current()} /> : daGiaoCho ? <HangDaGiao ten={daGiaoCho} /> : null), [sinh, key, daGiaoCho]);
   const khacHv = useMemo(() => <ViecKhacHv it={p.it} />, [p.it]);
   const toi = useSession().session?.user?.fullName ?? null;
   const toiId = useSession().session?.user?.id;
@@ -525,7 +529,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
       <MucDoiBuoc d={doi} />
       <div className="pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} />
-          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : daiChoBo} sauMoTa={truoc} chon={cha.viecChon ? <>{truoc}<KhoiChonBuoc c={chon} tuyen={data} /></> : doi.dangMo ? <>{truoc}<KhoiDoiBuoc d={doi} tuyen={data} /></> : undefined} tenHv={tenHv || undefined} />
+          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} hangMoi={chon.vua ?? doi.vua} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : daiChoBo} sauMoTa={truoc} chon={cha.viecChon ? <>{truoc}<KhoiChonBuoc c={chon} tuyen={data} /></> : doi.dangMo ? <>{truoc}<KhoiDoiBuoc d={doi} tuyen={data} /></> : undefined} tenHv={tenHv || undefined} />
             : <KhuonThan tuyen={<TuyenViec g={null} tuyen={data} anCha />} />}
       </div>
     </KhungPanel>

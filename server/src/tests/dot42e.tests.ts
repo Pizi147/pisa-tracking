@@ -260,4 +260,27 @@ export async function runDot42eTests(t: { check: any; checkAsync: any; assert: a
     assert(mot === tam && tam <= TRAN_VIEC_SINH, `${mot} · ${tam} > ${TRAN_VIEC_SINH}`);
   }));
   may.close();
+
+  /* Việc 4 và 6: hàm thuần của web, nhập thẳng mã web (kho một mục cần React: bấm thử trên trình duyệt). */
+  const vb: any = await import('../../../web/src/modules/yThuc/viecCuaBuoc.ts');
+  const vs = (loai: string, id: number, ten: string, em: number) => ({ loai, id, ten, nguoi: 'A', laToi: false, han: null, em: { id: em, ten: `HV ${em}`, lop: null } });
+  check('42e-4a · Gộp ô: 3 HV cùng "Xử lý vi phạm" và 1 việc khác → 2 ô, ô đầu 3 việc (N409)', () => {
+    const g = d.gopViecSinh([vs('xu_ly', 1, 'Xử lý vi phạm', 1), vs('xu_ly', 2, 'Xử lý vi phạm', 2), vs('bao_ph', 9, 'Báo PH', 1), vs('xu_ly', 3, 'Xử lý vi phạm', 3)]);
+    assert(g.length === 2 && g[0].ds.length === 3 && g[1].ds.length === 1, JSON.stringify(g));
+  });
+  check('42e-4c · Nhận ra khung đang mở là việc nào: đúng khoá dòng của từng loại việc, không nhầm id trùng loại khác', () => {
+    assert(vb.laDongCua('xem_viec:vi_pham:em5|bao_ph:9', vs('bao_ph', 9, 'x', 5)) && !vb.laDongCua('xem_viec:vi_pham:em5|bao_ph:19', vs('bao_ph', 9, 'x', 5)), 'chỉ xem');
+    assert(vb.laDongCua('meeting_ket_qua:7', vs('meeting', 7, 'x', 5)) && !vb.laDongCua('meeting_ket_qua:7', vs('bao_ph', 7, 'x', 5)), 'Meeting');
+    assert(vb.laDongCua('yt_xu_ly:5', vs('xu_ly', 77, 'x', 5)) && !vb.laDongCua('yt_xu_ly:6', vs('xu_ly', 77, 'x', 5)), 'Xử lý theo HV');
+  });
+  const bc = (khoa: string, trangThai: string, loai = 'bao_ph') => ({ khoa, trangThai, viec: { loai } });
+  check('42e-6a · Bước vừa chạy: trước rỗng, sau 3 bước đang và 1 chờ → 3 khoá; việc con giao tay không tính', () => {
+    const r = vb.buocMoi([], [bc('a', 'dang'), bc('b', 'dang'), bc('c', 'dang'), bc('e', 'cho'), bc('v', 'dang', 'mgmt')]);
+    assert(r.join() === 'a,b,c', r.join());
+  });
+  check('42e-6b · Tải lại không đổi gì → không tô bước nào; bước xong thì thôi tô', () => {
+    const s1 = [bc('a', 'dang'), bc('b', 'cho')];
+    assert(vb.buocMoi(vb.buocDangChay(s1), s1).length === 0, 'tải lại');
+    assert(vb.buocMoi(['a'], [bc('a', 'xong'), bc('b', 'dang')]).join() === 'b', 'GVCN xác nhận xong a, b chạy');
+  });
 }

@@ -50,3 +50,15 @@ export function buocDaiDien<B extends { trangThai: string; viec?: { loai: string
  * Một luật cho khối Tuyến, ô Đang ở, Đang theo dõi.
  */
 export const moDuocBuoc = (b: { viec?: { xem?: string } | null; khongQuyen?: boolean } | null | undefined): boolean => !!b?.viec && (!b.khongQuyen || !!b.viec.xem);
+
+/** Đợt 42e: dòng việc đang mở (`WorkItem`) có phải việc `v` vừa sinh không, theo đúng khoá các nơi mở dựng (`NHOM`, `moBuocChung`). */
+export function laDongCua(khoa: string, v: { loai: string; id: number; em: { id: number } | null }): boolean {
+  if (khoa.startsWith('xem_viec:')) return khoa.endsWith(`|${v.loai}:${v.id}`);
+  if (v.loai === 'meeting') return khoa === `meeting_xep_lich:${v.id}` || khoa === `meeting_ket_qua:${v.id}`;
+  return NHOM[v.loai]?.(v, v.em?.id ?? 0)[1] === khoa;
+}
+
+/** Đợt 42e: khoá các bước có việc đang chạy mà lúc mở khung (`truoc`) chưa chạy. Việc con giao tay không tính (người dùng tự tạo ở chính khung đó). */
+export const buocDangChay = (buoc: readonly { khoa: string; trangThai: string; viec?: { loai: string } | null }[]): string[] =>
+  buoc.filter((b) => b.trangThai === 'dang' && b.viec && b.viec.loai !== 'mgmt').map((b) => b.khoa);
+export const buocMoi = (truoc: readonly string[], sau: Parameters<typeof buocDangChay>[0]): string[] => buocDangChay(sau).filter((k) => !truoc.includes(k));
