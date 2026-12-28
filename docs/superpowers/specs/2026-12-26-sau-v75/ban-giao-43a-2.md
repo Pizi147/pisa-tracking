@@ -26,7 +26,7 @@ Nhánh `claude/dot-43a-2-hanh-trinh`, nền `38317f694`, đã gộp main tới `
 8. SOS ở mốc lấy mức của tuyến; ô SOS đầu hồ sơ tính thẳng từ điểm. Trên 19 lượt SOS mẫu, 17 khớp; 2 lượt lệch là lượt chưa có tuyến, không có mốc SOS.
 9. Bản Anh: tên người ở dòng đổi GV giữ nguyên; "GVCN" ở dòng đó chưa dịch.
 10. Lý do tạm dừng chỉ hiện ở lần đang dừng, như đầu hồ sơ; lần đã qua chỉ có ngày.
-11. GV cùng chi nhánh không dạy lớp đó đọc được tên GV cũ, GV mới và người còn nợ bàn giao ở mốc đổi GV; nội dung phiếu vẫn không mở được. Theo kế hoạch (dòng "Còn chờ {tên}"), nhưng hồ sơ hiện nay không cho người này xem. Muốn chặt hơn thì ẩn tên khi không mở được phiếu.
+11. **Chờ chủ SP.** GV vào hồ sơ chỉ nhờ cùng chi nhánh, không dạy lớp đó: có nên thấy tên người ở mốc bàn giao không? PTA 29/12: mặc định giữ như hồ sơ trước đây, nên dòng Bàn giao ghi "Chưa đủ", mốc Đổi GV chỉ ghi môn; máy chủ không gửi tên (`43a2-5e`). GVCN, GV bộ môn của lớp, Head, TVV, CX, GĐCN vẫn thấy tên.
 12. Nút Sửa hiện cả khi phiếu chưa xác nhận, cho người ghi được phiếu.
 
 ## Để bấm thử cuối
@@ -52,11 +52,11 @@ Bản chép dữ liệu thật, `scripts/do-it.py`:
 Bản đầu đọc theo khoảng ngày của cả trung tâm; nay đi từ HV. Xổ bước, Sự kiện khác, Phiếu chuyển lớp: 0 request. `GET /students/:id` không thêm câu nào.
 
 ## Đã kiểm
-- `prDot43a2.tests.ts`: 9 phép. Bỏ thử từng chốt (lọc BPXL, lọc việc tay, đếm Case của SOS) thì đúng phép đó đỏ.
+- `prDot43a2.tests.ts`: 10 phép. Bỏ thử từng chốt (lọc BPXL, lọc việc tay, đếm Case của SOS) thì đúng phép đó đỏ.
 - 45 tệp kiểm liên quan chạy lẻ: xanh. `prVaiB` chạy lẻ đỏ đúng 14 phép như main (cần dữ liệu của tệp chạy trước).
 - Đọc thử cả 954 hồ sơ trên bản chép dữ liệu thật (CX, một TVV, một GV): 0 lỗi, không mốc nào hỏng ngày.
 - Bấm app mẫu (Head, GVCN, GVCN lớp cũ, TVV, BPXL), 1440 tối và 1280 sáng: không tràn ngang, không lỗi mạng sau khi sửa.
-- Rà bảo mật (một agent đọc lập): không có lỗi phải sửa; hai chỗ đáng xem là [XM 10] (đã sửa) và [XM 11].
+- Rà bảo mật (một agent đọc lập): không có lỗi phải sửa; hai chỗ đáng xem là [XM 10] và [XM 11], đều đã siết.
 - `tocDo.run`: 99 phép đạt với trần mới.
 - Máy kiểm: 26a báo nhầm (viền focus chung ở `index.css`).
 - `npm run check` đầy đủ: CHƯA chạy, chờ PTA xếp lượt.

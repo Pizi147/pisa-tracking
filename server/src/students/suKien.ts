@@ -4,7 +4,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notFound } from '../util.ts';
-import { chiQuaBpxl, require_, type Principal } from '../permissions.ts';
+import { can, chiQuaBpxl, chiXemCaCn, require_, type Principal } from '../permissions.ts';
 import { xemYThucHv } from '../yThuc/access.ts';
 import { LUOT_XEM_DUOC, caseMoLo, sosLuotSql, xemCaseHv } from '../yThuc/sosCha.ts';
 import { dungTuyenLo, type BuocTuyen } from '../yThuc/tuyen.ts';
@@ -79,8 +79,11 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
   }
 
   // ---------------------------------------------------------------- chuyển lớp, đổi GV
+  /* GV vào hồ sơ chỉ nhờ cùng chi nhánh (N368 ④), không dạy các lớp của mốc: không nhận tên GV cũ, GV mới, người còn nợ bàn giao (như hồ sơ trước Đợt 43a; chờ chủ SP). */
+  const lopNay = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(studentId) as { class_id: number } | undefined)?.class_id ?? null;
+  const chiXem = chiXemCaCn(p, studentId, lopNay), anTen = (...lop: number[]) => chiXem && !lop.some((l) => can(p, PERMISSIONS.STUDENT_VIEW, { classId: l }));
   for (const l of chuyenLopCuaHv(p, studentId, tu, den)) {
-    moc.push({ khoa: `chuyen_lop:${l.id}`, loai: 'chuyen_lop', ngay: l.ngay, ten: TEN_HUONG[l.huong] ?? 'Chuyển lớp', phu: `${l.tu} → ${l.den}`, ...(l.banGiao ? { banGiao: { id: l.id, loai: 'hv', ...l.banGiao } } : {}), ...(l.chuyen ? { chuyen: l.chuyen } : {}) });
+    moc.push({ khoa: `chuyen_lop:${l.id}`, loai: 'chuyen_lop', ngay: l.ngay, ten: TEN_HUONG[l.huong] ?? 'Chuyển lớp', phu: `${l.tu} → ${l.den}`, ...(l.banGiao ? { banGiao: { id: l.id, loai: 'hv', ...l.banGiao, ...(anTen(...l.lop) ? { cho: [] } : {}) } } : {}), ...(l.chuyen ? { chuyen: l.chuyen } : {}) });
   }
   /* GV đổi lúc HV đang học lớp đó (đi từ lớp của HV, không từ khoảng ngày của cả trung tâm). Bàn giao chỉ tính khi phiếu có HV này (đã xác nhận: có trong bản chụp; chưa: luật `emDangHoc`). */
   const doi = conn.prepare(`SELECT DISTINCT d.id, d.class_id AS lop, c.code, c.programme_code AS ct, d.khoa, d.hieu_luc AS ngay, uc.full_name AS cu, um.full_name AS moi,
@@ -93,9 +96,9 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
   for (const d of doi) { const k = `${d.lop}|${d.ngay}|${d.bg ?? ''}`; gop.set(k, [...gop.get(k) ?? [], d]); }
   const tt = tinhTrangBanGiaoGv(p, [...new Set(doi.flatMap((d) => d.bg ?? []))] as number[]);
   for (const ds of gop.values()) {
-    const [d] = ds, bg = d.bg ? tt.get(d.bg) : undefined;
-    (bg ? moc : khac).push({ khoa: `doi_gv:${d.id}`, loai: 'doi_gv', ngay: d.ngay, ten: `Đổi GV · ${d.code}`, phu: [...new Map(ds.map((x) => [x.khoa, `${nhanCotBg(x.ct, x.khoa)}: ${x.cu ?? 'Chưa có GV'} → ${x.moi ?? 'Chưa có GV'}`])).values()].join(' · '),
-      ...(bg ? { banGiao: { id: d.bg, loai: 'gv', ...bg } } : {}) });
+    const [d] = ds, bg = d.bg ? tt.get(d.bg) : undefined, an = anTen(d.lop);
+    (bg ? moc : khac).push({ khoa: `doi_gv:${d.id}`, loai: 'doi_gv', ngay: d.ngay, ten: `Đổi GV · ${d.code}`, phu: [...new Map(ds.map((x) => [x.khoa, an ? nhanCotBg(x.ct, x.khoa) : `${nhanCotBg(x.ct, x.khoa)}: ${x.cu ?? 'Chưa có GV'} → ${x.moi ?? 'Chưa có GV'}`])).values()].join(' · '),
+      ...(bg ? { banGiao: { id: d.bg, loai: 'gv', ...bg, ...(an ? { cho: [] } : {}) } } : {}) });
   }
 
   // ---------------------------------------------------------------- tạm dừng, Target, việc tay

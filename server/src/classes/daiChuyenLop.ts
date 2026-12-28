@@ -373,7 +373,7 @@ function xemLenhCua(p: Principal, studentId: number): (r: { d: number; e: number
   return (r) => xem(r.d) || xem(r.e) || chiXemCaCn(p, studentId, r.e);
 }
 /** Đợt 43a: mọi lần chuyển lớp đã xong của HV từ ngày `tu` tới trước ngày `den` (một lộ trình), mốc ở tab Hành trình. MỘT câu; ai còn nợ bàn giao theo đúng luật nhãn Mới vào, không có hạn ngày. `+` ở `trang_thai`: đi từ HV, không từ khoảng ngày của cả trung tâm. */
-export function chuyenLopCuaHv(p: Principal, studentId: number, tu: string, den: string): { id: number; ngay: string; huong: string; tu: string; den: string; banGiao: { cho: string[]; du: boolean; doc: boolean } | null; chuyen?: PhieuChuyen }[] {
+export function chuyenLopCuaHv(p: Principal, studentId: number, tu: string, den: string): { id: number; lop: number[]; ngay: string; huong: string; tu: string; den: string; banGiao: { cho: string[]; du: boolean; doc: boolean } | null; chuyen?: PhieuChuyen }[] {
   return trongBoNho(() => {
     const rows = db().prepare(
       `WITH ds AS (SELECT l.id, l.lop_nguon_id AS n, l.lop_dich_id AS d, 0 AS cung FROM lenh_chuyen_lop l WHERE l.student_id = ?1 AND +l.trang_thai = 'da_chuyen'
@@ -386,7 +386,7 @@ export function chuyenLopCuaHv(p: Principal, studentId: number, tu: string, den:
     const { ds, cho, doc } = lenhConNo(p, null, rows, pcLop), xem = xemLenhCua(p, studentId), f = new Map(rows.filter((r) => r.k === 'sap').map((r) => [r.a as number, JSON.parse(r.f) as LenhF]));
     return ds.map((l) => {
       const no = cho(l), x = f.get(l.id)!, mo = xem({ d: l.lop_nguon_id, e: l.lop_dich_id });
-      return { id: l.id, ngay: l.tuan, huong: l.huong, tu: x.ma, den: x.maDich ?? '',
+      return { id: l.id, lop: [l.lop_nguon_id, l.lop_dich_id], ngay: l.tuan, huong: l.huong, tu: x.ma, den: x.maDich ?? '',
         banGiao: l.phieu ? { cho: [...new Set(no.map((n) => n.ten ?? 'Head'))], du: !cho(l, true).length, doc: mo || doc(l, no) } : null, ...(!l.phieu && mo ? { chuyen: phieuChuyen(x) } : {}) };
     });
   });

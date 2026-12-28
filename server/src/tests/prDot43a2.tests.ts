@@ -174,6 +174,18 @@ export async function runPrDot43a2Tests(t: any) {
     const m = new Map(cua(sk(a, sid), 'tinh_hinh').map((x: any) => [x.khoa, x.mo ?? null]));
     bang([hoi, bao, le].map((id) => m.get(`tinh_hinh:${id}`)), [{ loai: 'tinh_hinh', id: hoi }, { loai: 'bao_ph', id: v }, null], 'mở gì');
   }));
+  check('43a2-5e · GV chỉ xem nhờ cùng chi nhánh: không nhận tên GV cũ, GV mới, người còn nợ bàn giao; người của lớp, Head, TVV vẫn thấy', thu(() => {
+    const [X, Y, Z] = [lop(), lop(), lop()], [a, b, c, e, la] = [nguoi(), nguoi(), nguoi(), nguoi(), nguoi()], sid = em(X), n = addDays(TODAY, -5), n2 = addDays(TODAY, -3);
+    gan(X, a); gan(Y, b); gan(Y, e, 'reading'); gan(Z, la); chuyen(sid, Y, addDays(TODAY, -12)); setConfig('demo_date', TODAY);
+    const doi = (khoa: string, ngay: string) => them(`INSERT INTO doi_phan_cong (class_id, khoa, nguoi_cu, nguoi_moi, hieu_luc, trang_thai, tao_ban_giao, tao_boi, tao_luc, ap_luc) VALUES (?,?,?,?,?, 'da_ap', 1, ?, ?, ?)`, Y, khoa, c, e, ngay, QL.userId, NOW, NOW);
+    const g = them(`INSERT INTO ban_giao_gv (class_id, nguoi_cu, nguoi_lam, hieu_luc, han, trang_thai, tao_luc, tao_boi) VALUES (?,?,?,?,?, 'mo', ?, ?)`, Y, c, c, n, n, NOW, QL.userId);
+    them(`INSERT INTO ban_giao_gv_mon (ban_giao_id, mon, nguoi_moi, doi_id, trang_thai) VALUES (?, 'reading', ?, ?, 'mo')`, g, e, doi('reading', n)); doi('listening', n2);
+    const chu = (u: number | any) => JSON.stringify(sk(u, sid)), het = [a, b, c, e].map(ten), r = sk(la, sid);
+    for (const x of het) assert(!chu(la).includes(x), `GV cùng chi nhánh thấy "${x}"`);
+    bang([cua(r, 'chuyen_lop')[0].banGiao.cho, cua(r, 'chuyen_lop')[0].banGiao.du], [[], false], 'chuyển lớp: chưa đủ, không tên');
+    bang(cua(r, 'doi_gv').map((x: any) => [x.phu, x.banGiao?.cho ?? null, x.banGiao?.du ?? null]), [['R', [], false], ['L', null, null]], 'đổi GV: chỉ môn');
+    for (const u of [b, e, QL, nguoi('consultant')]) { const s = chu(u); assert(s.includes(`R: ${ten(c)} → ${ten(e)}`) && cua(sk(u, sid), 'chuyen_lop')[0].banGiao.cho.includes(ten(a)), `mất tên: ${s.slice(0, 400)}`); }
+  }));
   // ---------------------------------------------------------------- Việc 6
   check('43a2-6 · chia giai đoạn: Case của MT 1 mở sau MT 2 vẫn ở MT 1, mốc trước MT đầu ở dưới cùng, MT chưa điểm là Sắp tới, không mất mốc', () => {
     const m = (khoa: string, ngay: string, luotId?: number) => ({ khoa, ngay, luotId, loai: 'sos', ten: khoa });
