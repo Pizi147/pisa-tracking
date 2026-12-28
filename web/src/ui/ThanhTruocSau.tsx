@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { docNguCanhDs, keBen, type NguCanhDs, type TenTrang } from '@shared/domain/index.ts';
+import { dichVe, docNguCanhDs, keBen, type NguCanhDs, type TenTrang } from '@shared/domain/index.ts';
 import { useChongVe, useTenTrang, useVe } from '../lib/quayLai.ts';
 import { MenuDong } from './MenuDong.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -19,22 +19,22 @@ type Cha = TenTrang & { url: string };
  * `ten` / `chiTiet`: tên của CHÍNH hồ sơ này — hiện ở nút / menu của hồ sơ kế tiếp nếu đi tiếp từ đây.
  * B11 (audit-ui 08/11): mọi hồ sơ MỘT dáng nút (`.nut-ve` / `.nut-mui`, cao 32 · điện thoại 44); chi tiết nguồn ở `title`.
  */
-export function DuongVe({ cha, ten, chiTiet, tieuDe, children }: {
-  cha: Cha; ten?: string | null; chiTiet?: string | null;
+export function DuongVe({ cha, ten, chiTiet, tieuDe, luonVeCha, children }: {
+  cha: Cha; /** 43a: Hồ sơ HV luôn về Hồ sơ Lớp (`dichVe`), không menu "Các bước". */ luonVeCha?: boolean; ten?: string | null; chiTiet?: string | null;
   /** OV-11i: tiêu đề tab (mặc định `ten`). */
   tieuDe?: string | null; children?: ReactNode;
 }) {
   useTenTrang(ten, chiTiet, tieuDe);
   const chong = useChongVe();
   const ve = useVe();
-  const dich = chong[0] ?? cha;
+  const dich = dichVe(chong, cha, luonVeCha);
   return (
     <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-      <button type="button" className="nut-ve" onClick={() => ve(dich.url, !chong.length)}
+      <button type="button" className="nut-ve" onClick={() => ve(dich.url, dich.laCha)}
         title={t('Về {vai}', { vai: dich.ten }) + (dich.chiTiet ? ` · ${dich.chiTiet}` : '')}>
         <span aria-hidden>‹</span><span className="ten-hv min-w-0">{dich.ten}</span>
       </button>
-      {chong.length > 1 && (
+      {!luonVeCha && chong.length > 1 && (
         <MenuDong chu={t('Các bước ({n})', { n: chong.length })} canhTrai lopNut="btn btn-sm btn-ghost min-h-[44px] sm:min-h-[32px]"
           muc={chong.map((b, i) => ({ key: `${i}-${b.url}`, nhan: `‹ ${b.ten}`, goi: b.chiTiet ?? undefined, onChon: () => ve(b.url) }))} />
       )}
@@ -48,13 +48,13 @@ export function DuongVe({ cha, ten, chiTiet, tieuDe, children }: {
  * Danh sách: (1) `location.state.ds` — danh sách vừa mở, đúng bộ lọc + thứ tự đang dùng; (2) `sessionStorage` (tải lại trang);
  * (3) `dsDuPhong` (mở thẳng bằng link: lớp của em, A→Z). Chuyển hồ sơ dùng `replace` để "Quay lại" vẫn về danh sách, không qua từng hồ sơ.
  */
-export function ThanhTruocSau({ loai, id, duong, dsDuPhong, cha, ten, chiTiet, giua, phai, nguon }: {
+export function ThanhTruocSau({ loai, id, duong, dsDuPhong, cha, luonVeCha, ten, chiTiet, giua, phai, nguon }: {
   loai: NguCanhDs['loai']; id: number; duong: (id: number) => string;
   dsDuPhong?: () => Promise<{ ids: number[]; nhan: string }>;
-  cha: Cha; ten?: string | null; chiTiet?: string | null;
+  cha: Cha; luonVeCha?: boolean; ten?: string | null; chiTiet?: string | null;
   /** GD-6 (mockup v21 ② hàng 1): nội dung giữa nút ‹ nguồn và ‹ n/N › (mã lớp, chip, nút) — một hàng; ‹ n/N › sát phải (v60), tên danh sách chỉ ở `title`. */
   giua?: ReactNode;
-  /** Phần SAU ‹ n/N › (hồ sơ lớp, khung v75): có thì ‹ n/N › đứng ngay cạnh tên, không sát phải. */
+  /** Phần SAU ‹ n/N › (hồ sơ lớp, hồ sơ HV, khung v75): có thì ‹ n/N › đứng ngay cạnh tên, không sát phải. */
   phai?: ReactNode;
   /** K4-23: nguồn của danh sách dự phòng (vd id lớp của em) — đổi (Chuyển lớp ngay) thì bỏ danh sách cũ, nạp lại `dsDuPhong`. */
   nguon?: string | number | null;
@@ -92,7 +92,7 @@ export function ThanhTruocSau({ loai, id, duong, dsDuPhong, cha, ten, chiTiet, g
 
   return (
     /* OV-11i (P1-3): tab hồ sơ HV ghi tên em, hồ sơ lớp ghi mã lớp — bỏ chữ "Hồ sơ (lớp)" của tên nút Quay lại. */
-    <DuongVe cha={cha} ten={ten} chiTiet={chiTiet} tieuDe={ten?.replace(loai === 'lop' ? /^Hồ sơ lớp / : /^Hồ sơ /, '')}>
+    <DuongVe cha={cha} luonVeCha={luonVeCha} ten={ten} chiTiet={chiTiet} tieuDe={ten?.replace(loai === 'lop' ? /^Hồ sơ lớp / : /^Hồ sơ /, '')}>
       {giua}
       {ben && ds && (
         <span className={`${phai ? '-ml-1' : 'ml-auto'} flex items-center gap-1 text-[13px] font-semibold text-dim ${giua ? 'max-sm:order-1' : ''}`} role="group" aria-label={t('Chuyển trong danh sách {ds}', { ds: ds.nhan })}>

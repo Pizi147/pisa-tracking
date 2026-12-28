@@ -121,5 +121,16 @@ export async function runPrDot43a1Tests(t: any) {
     console.log(`      (đo câu hồ sơ HV: chưa chuyển QL ${so(QL, s2)} GVCN ${so(c, s2)} · chuyển 2 lần QL ${so(QL, sid)} GVCN ${so(c, sid)})`);
     assert(Math.abs(so(QL, sid) - so(QL, s2)) <= 2 && Math.abs(so(c, sid) - so(c, s2)) <= 2, 'số câu tăng theo số lần chuyển');
   }));
+
+  // ---------------------------------------------------------------- Việc 2
+  check('43a1-2 · nút Quay lại của Hồ sơ HV luôn về lớp: có bước của đúng lớp thì về đúng tab, chỗ cuộn; trang khác như cũ', () => {
+    const cha = { url: '/hoc-vien/lop/7', ten: 'MB FT 7' }, cv = { url: '/cong-viec', ten: 'Công việc', cuon: 40 }, l7 = { url: '/hoc-vien/lop/7?tab=y-thuc', ten: 'Hồ sơ lớp MB FT 7', chiTiet: 'Ý thức', cuon: 300 };
+    const v = (chong: any[], luon?: boolean, c: any = cha) => { const x = d.dichVe(chong, c, luon); return [x.url, x.ten, x.laCha]; };
+    bang(v([cv], true), ['/hoc-vien/lop/7', 'MB FT 7', true], 'từ Công việc');
+    bang(v([cv, l7], true), ['/hoc-vien/lop/7?tab=y-thuc', 'MB FT 7', false], 'từ Công việc qua lớp');
+    bang(v([{ ...l7, url: '/hoc-vien/lop/77' }], true), ['/hoc-vien/lop/7', 'MB FT 7', true], 'lớp khác trùng đầu mã');
+    bang(v([{ url: '/hoc-vien?q=an', ten: 'Danh sách học sinh', cuon: 0 }], true, { url: '/hoc-vien', ten: 'Danh sách học sinh' }), ['/hoc-vien?q=an', 'Danh sách học sinh', false], 'không mở được lớp nào: về danh sách, giữ bộ lọc');
+    bang([v([cv, l7]), v([])], [['/cong-viec', 'Công việc', false], ['/hoc-vien/lop/7', 'MB FT 7', true]], 'trang khác như nay');
+  });
   void bg;
 }

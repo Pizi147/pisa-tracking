@@ -418,8 +418,10 @@ export default function StudentDetailPage() {
         và việc tiếp theo là gì — mỗi câu một ô, đọc được trong một cái liếc.
       */}
       {/* N354 (mockup v57 `.hv`): một hàng — ‹ nguồn · tên + chip trạng thái, bên phải ‹ n/N › · "Ghi tiến độ" · "+ Task" · ⋯. */}
-      <div className="hs-dau-trang flex flex-wrap items-center gap-x-3 gap-y-2 [&>:first-child]:mb-0 [&>:first-child]:min-w-0 [&>:first-child]:flex-1">
-        <ThanhTruocSau loai="hoc-vien" id={data.id} cha={trangCha('hoc-vien')} ten={t('Hồ sơ {ten}', { ten: data.fullName })} chiTiet={lopTruocSau?.code} nguon={lopTruocSau?.id ?? null}
+      {/* Đợt 43a (khung v75 màn 6): nút đầu trang luôn về Hồ sơ Lớp (GV lớp cũ về lớp mình dạy) · tên · ‹ n/N › · chip trạng thái · các nút sát phải. */}
+      <div className="hs-dau-trang [&>:first-child]:mb-0">
+        <ThanhTruocSau loai="hoc-vien" id={data.id} luonVeCha ten={t('Hồ sơ {ten}', { ten: data.fullName })} chiTiet={lopTruocSau?.code} nguon={lopTruocSau?.id ?? null}
+          cha={data.viewer.lopVe ? { url: `/hoc-vien/lop/${data.viewer.lopVe.id}`, ten: data.viewer.lopVe.code } : trangCha('hoc-vien')}
           duong={(sid) => duongHoSoHocVien(sid, { tab: p.tab })}
           /* Vào xem nhờ lớp cũ / lớp sắp vào: không có quyền lớp đang học — không gọi roster của lớp đó (403). */
           dsDuPhong={lopTruocSau && !lopCu && !data.viewer.lopDen && !data.viewer.chiXemCaCn ? async () => {
@@ -429,9 +431,9 @@ export default function StudentDetailPage() {
             if (!ds.some((x) => x.id === data.id)) ds.push({ id: data.id, fullName: data.fullName, archived: false });
             return { ids: ds.sort((a, b) => soTenViet(a.fullName, b.fullName)).map((x) => x.id), nhan: t('Lớp {lop}', { lop: lopTruocSau.code }) };
           } : undefined}
-          giua={
-            <h1 className="m-0 flex min-w-0 flex-wrap items-center gap-2 text-xl font-bold leading-tight text-slate-100">
-              {data.fullName}
+          giua={<h1 className="m-0 min-w-0 text-xl font-bold leading-tight text-slate-100">{data.fullName}</h1>}
+          phai={<>
+            <span className="flex min-w-0 flex-wrap items-center gap-2 empty:hidden">
               {/* N401 ⑨: đang xem lộ trình cũ — một nhãn ở đầu trang (thay "Đã xong" ở dòng thông tin). */}
               {laCu && <Info>{t('Lộ trình cũ')}</Info>}
               <MissingBadge items={data.missing} />
@@ -450,8 +452,7 @@ export default function StudentDetailPage() {
               {/* N153 ① (chủ SP 07/12): đầu hồ sơ chỉ chip trạng thái — không ngày hạn, không gia hạn (hạn + gia hạn ở việc trong Công việc; chủ SP 08/12). */}
               {data.sauThi ? <NhanSauThi s={data.sauThi} /> : bt?.hen ? <Nhan tone="soon">{t('Hẹn {tuan}', { tuan: tuanLich(bt.hen, homNay) })}</Nhan>
                 : bt && !bt.chon && <Nhan tone="ok">{CHU_DA_XONG}</Nhan>}
-            </h1>
-          } />
+            </span>
         {/* ml-auto: xuống dòng ở 375 thì nút vẫn bám phải — menu ⋯ (mở về bên trái) không tràn khỏi màn. */}
         <div className="ml-auto flex flex-wrap items-start gap-2">
           {/* GD-7 (③ R3.1, [XM-2]): "+ Task" (Case · Vi phạm · Tình hình học tập) thay "+ Case" — em điền sẵn, không bước chọn em.
@@ -492,6 +493,7 @@ export default function StudentDetailPage() {
             )}</>;
           })()}
         </div>
+          </>} />
       </div>
       {/* A3-21 (③ K9b): em Kết thúc học — ngày ở chip cạnh tên, không dải "đã lưu trữ" trùng ngày; "‹ Lưu trữ" / chip đã nói em ở lưu trữ. */}
       {data.lopHoc?.chiXem && !(data.status === 'finished' && data.finishedAt) && (
