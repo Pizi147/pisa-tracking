@@ -576,7 +576,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
   const homNay = demoToday();
   const openCases = conn
     .prepare(
-      `SELECT sc.id, sc.title, sc.category, sc.topic, sc.attempt_id, COALESCE(sc.cycle_id, a.cycle_id) AS eff_cycle_id, u.full_name AS owner FROM sos_cases sc
+      `SELECT sc.id, sc.title, sc.category, sc.topic, sc.attempt_id, COALESCE(sc.cycle_id, a.cycle_id) AS eff_cycle_id, sc.owner_user_id, u.full_name AS owner FROM sos_cases sc
          LEFT JOIN users u ON u.id = sc.owner_user_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
         WHERE sc.student_id = ? AND sc.status != 'done' ORDER BY sc.id`,
     )
@@ -638,11 +638,10 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     /* Fix M1: Case tự đóng = đúng phạm vi `closeCasesOnProgrammeSwitch` (chương trình cũ); Case khác đi theo em. Vài Case một em — `programmeOfCase` từng Case. */
     const ctDong = luat.dongCase === 'normal' ? 'band' : luat.dongCase === 'ft' ? 'ratio' : null;
     for (const c of openCases) if (ctDong && programmeOfCase({ ...c, cycle_id: c.eff_cycle_id ?? null }) === ctDong) seDong.add(c.id);
-    const nhan = openCases.map((c) => goiY.get(c.id)).find(Boolean);
     khoi = dongKhiChuyen({
       nguonFt: ft, dichFt: denLop.ft, khoa: luat.khoa, routeNguon: tenRoute(cyc ?? {}) ?? enr.route ?? null, routeDich: denLop.ft ? (ft && luat.khoa === 'giu' ? cyc?.route ?? enr.route : toClass.route ?? enr.route ?? 'LT1') : null,
       maNguon: tuLop.ma, mt0, target: targetSan === null || !nguonTarget ? null : { giaTri: targetSan, nguon: nguonTarget }, veThuong,
-      soCase: ctDong ? seDong.size : openCases.length, dongCase: luat.dongCase, goiYNhan: nhan?.ten ?? null, doiChiNhanh,
+      soCase: ctDong ? seDong.size : openCases.length, dongCase: luat.dongCase, doiChiNhanh,
     });
   }
   /*
@@ -675,6 +674,9 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
       seDong: seDong.has(c.id),
       goiY: toClassId ? (goiY.get(c.id) ?? null) : null,
     })),
+    /** 43b: Case sang người khác khi chuyển; `moi` null = lớp mới chưa có ai, người cũ giữ. Case tự đóng, Case chưa có người không kể. */
+    caseDoiGv: toClassId ? openCases.filter((c) => c.owner && !seDong.has(c.id) && goiY.get(c.id)?.id !== c.owner_user_id)
+      .map((c) => ({ mon: (c.topic ?? c.category) as string | null, cu: c.owner as string, moi: goiY.get(c.id)?.ten ?? null })) : [],
     luat, canLuuY: openCases.length === 0, doiChiNhanh, canLyDo,
     /** PR-CL (B3): bối cảnh + hướng máy chủ sẽ ra lệnh; Target đã có khi Lên FT (`null` → web hiện ô Target); MT0; việc FT → thường. */
     boiCanh: huong?.boiCanh ?? null, huong: huong?.huong ?? null, targetSan, nguonTarget, mt0, veThuong,

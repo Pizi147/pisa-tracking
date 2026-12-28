@@ -532,7 +532,7 @@ export type DuLieuKhiChuyen = {
   target: { giaTri: MucTieuLenh; nguon: 'gvcn' | 'khoa' | 'quyet-dinh' } | null;
   /** FT → thường (B4): đúng việc `veLopThuong` sẽ làm. */
   veThuong: { mt0: { coDiem: boolean; kyNang: string[] } | null; mockHuy: string[]; giuDiem: string[] } | null;
-  soCase: number; dongCase: 'ft' | 'normal' | null; goiYNhan: string | null;
+  soCase: number; dongCase: 'ft' | 'normal' | null;
   doiChiNhanh: boolean;
 };
 
@@ -571,11 +571,10 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
   }
   /* OV-13l (chủ SP 15/10): đổi chương trình → khoá cũ đóng, điểm ở lại khoá cũ; "điểm đi theo" chỉ khi cùng chương trình (giữ lộ trình). */
   if (x.khoa !== 'giu' && !(x.nguonFt && !x.dichFt)) dong.push('Điểm đã có ở lại khoá cũ (xem ở hồ sơ)');
-  if (x.soCase) {
-    /* N140 (chủ SP 06/12): Case giữ ở GV cũ tới hết kỳ cuối rồi mới tự đóng / bàn giao. */
+  /* 43b: Case không tự đóng thì sang GV lớp mới đúng ngày, kể ở khối "Case đổi GV" (`xemChuyenLop.caseDoiGv`). */
+  if (x.soCase && x.dongCase) {
     dong.push(x.dongCase === 'ft' ? `${x.soCase} Case đang mở: tự đóng “Lên FT”`   /* N273 c10: lên FT không giữ GV cũ */
-      : x.dongCase === 'normal' ? `${x.soCase} Case FT: GV cũ làm nốt kỳ cuối rồi tự đóng`
-        : `${x.soCase} Case đang mở: GV cũ làm nốt kỳ cuối rồi bàn giao${x.goiYNhan ? `, người nhận gợi ý: ${x.goiYNhan}` : ''}`);
+      : `${x.soCase} Case FT: GV cũ làm nốt kỳ cuối rồi tự đóng`);
   }
   if (x.doiChiNhanh) dong.push('Head chi nhánh mới và GVCN lớp mới được báo');
   return { khiChuyen: dong, canhBao: x.nguonFt && !x.dichFt };

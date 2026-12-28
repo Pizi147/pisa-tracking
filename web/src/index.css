@@ -1036,6 +1036,14 @@
     border-radius: var(--bo-10); background: var(--surface); }
   .cs-hop-nhan { flex: none; width: 6.5rem; font-size: 13px; font-weight: 600; color: var(--text-dim); }
   .cs-hop-gt { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text); }
+  /* 43b (khung v75 `.a-dong`): một câu về người giữ Case, dưới khối đầu. */
+  .cs-dong { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--surface-2); font-size: 15px; color: var(--text); }
+  .cs-dong.canh { background: rgb(var(--soon-rgb) / .1); }
+  /* 43b (khung v75 `.a-khoi`): Case đổi GV ở panel Chuyển lớp. */
+  .cl-case { margin: 0; padding: 0; list-style: none; font-size: 15px; }
+  .cl-case > li { display: grid; grid-template-columns: 140px minmax(0, 1fr) max-content; gap: 16px; align-items: baseline; padding: 9px 0; }
+  .cl-case > li + li { border-top: 1px solid var(--line); }
+  .cl-case > .cl-cot { padding: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
   .cs-nhan { margin: 16px 0 8px; font-size: 13px; font-weight: 700; color: var(--text-dim); }
   .cs-mo-ta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 46px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--bo-10); background: var(--surface);
     font-size: 14px; line-height: 1.5; }

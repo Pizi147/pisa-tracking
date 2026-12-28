@@ -31,7 +31,7 @@ import { DongXinYKien } from './DongXinYKien.tsx';
 import { DongBuoiTutor, coTraLoiTutor, tungBuoi } from './BuoiTutorO.tsx';
 import type { BuoiTutor, PaKy, TheYeuCauDto } from '@shared/domain/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
-import { nhatKyPa, ngayNgan, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
+import { nhatKyPa, ngay, ngayNgan, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { FormDoiPa, useDoiPa } from './DoiPa.tsx';
 import { BangMau, BaoHoanTac, BaoHoanTacPa, CanLam, NUT_MO, NutChu, TruongDoc, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
@@ -51,7 +51,7 @@ import { ChuDich } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { HangAnh, laTepDong, useAnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
-import { KhoiBanGiao, type BanGiaoCase } from './BanGiaoCase.tsx';
+import { chuViDoi, DongDoiGv, KhoiBanGiao, type BanGiaoCase, type ViDoi } from './BanGiaoCase.tsx';
 
 import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
 import { useTimNguoi } from '../congViec/KhoiGiaoViec.tsx';
@@ -149,6 +149,8 @@ export type CaseDetail = {
   choXacNhanS?: { nhanXet: string | null; nguoiCham: string | null; luot: string; han: string | null; coTheXacNhan: boolean } | null;
   /** N140 PR-A2/A4: Case giữ ở GV cũ tới hết kỳ cuối · chờ người nhận chọn (null = không). */
   banGiao?: BanGiaoCase | null;
+  /** 43b: người phụ trách nay nhận Case từ ai · kỳ Kết quả PA dở lúc đổi người (`no` = quá hạn lúc đó) · lớp đang học chưa có GV môn, GVCN giữ thay. */
+  nhanTu?: { ten: string; ngay: string; vi: ViDoi } | null; kyChuyen?: { paId: number; han: string; ngay: string; ten: string; no: boolean; vi: ViDoi }[]; choGvMon?: boolean;
   viewer: { canEdit: boolean; canClose: boolean; canApprove: boolean; /** Xác nhận Case Progress (PR-64 a8: chỉ người sửa được Case, GVCN không). */ coTheXacNhanCase?: boolean;
     /** PR-LUI-a2: Mở lại (Case đã hoàn thành, QL/QT) · Sửa Case · Xoá Case / câu chặn · Kỹ năng khoá · tên để sửa. */
     coTheMoLai?: boolean; coTheSua?: boolean; xoa?: 'ngay' | 'xin' | null; choXoa?: boolean; khoaKyNang?: boolean; tenSua?: string | null;
@@ -658,6 +660,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
           <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{dauKhoi.han ?? <span className="text-faint">—</span>}<NutKhanDong /></span></div>
         </div>
       )}
+      <DongDoiGv data={data} />
       {dauKhoi && !dauKhoi.an && dauKhoi.sau}
       {/* CV-3 (N106): MỘT mạch ① Case → ② Phương án → ③ Kết quả → ④ Chốt Case (N521) — vòng số / ✓ theo chặng (`data-tt`). */}
       {data.yeuCauCase && !vw.canApprove && <div className="muc"><ChoHead chu={t('Chờ Head duyệt không theo dõi')} yc={data.yeuCauCase} onXong={lamMoi} /></div>}
@@ -1772,6 +1775,11 @@ function buildLichSu(data: CaseDetail): MucLichSu[] {
   /* N331: chọn PA ở MT mới (Thay / Chạy thêm / Giữ) — một dòng dễ đọc. */
   for (const h of data.history ?? []) {
     if (h.field === 'chon_pa' && h.newValue) out.push({ key: `h${h.id}`, on: ngayTheoGioVN(h.createdAt) ?? h.createdAt, tuanThi: null, tuanGoc: null, dot: null, ...tachChonPa(h.newValue), phai: null });
+  }
+  /* 43b: kỳ đang dở lúc đổi người. Nhiều PA cùng hạn một dòng. */
+  for (const k of new Map((data.kyChuyen ?? []).map((x) => [`${x.ngay}|${x.han}|${x.no}`, x])).values()) {
+    out.push({ key: `k${k.ngay}${k.han}`, on: k.ngay, tuanThi: null, tuanGoc: null, dot: null, tieuDe: t('Kỳ đến {ngay}', { ngay: ngay(k.han) }), ghiChu: null,
+      phai: <span className={`lsc-ket ${k.no ? 'ko' : 'cd'}`}>{k.no ? `${t('Chưa làm')} · ${k.ten}` : chuViDoi(k.vi)}</span> });
   }
   for (const f of data.followups ?? []) {
     const iv = f.interventionId ? (data.interventions ?? []).find((x: any) => x.id === f.interventionId) : null;

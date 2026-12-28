@@ -3,6 +3,9 @@
  * cuối, không phải bấm Tiếp tục / Dừng hẳn. GV nghỉ, mất vai và 26 Case đang treo giữ luật cũ (N140, N219, N325).
  * Chạy đúng đường thật: `chuyenNgayCoHoanTac` + `raLenh` · `chotCaLop` · `luuPhanCong` · `hoanTacChuyenNgay` · `quetLenhDenHan`.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+
 export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; P: any }) {
   const { check, assert, conn, P } = t;
   if (!conn) return;
@@ -646,5 +649,29 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
       assert(cs(x.cid).u === A && paCua(x.pa).h === mong, `${nay}, chuyển từ ${tu}, hạn ${han}: ${JSON.stringify([cs(x.cid), paCua(x.pa)])} ≠ ${mong}`);
       if (mong >= nay) assert(!chuaLam(x.sid, nay).length, `${nay}: ${JSON.stringify(chuaLam(x.sid, nay))}`);
     }
+  }));
+
+  // ---------------------------------------------------------------- 43b-2 Việc 7: hiện Case đổi GV
+  check('43b-7d · "Khi chuyển, web sẽ" và Hướng dẫn GV không còn nói GV cũ làm nốt kỳ cuối; Case tự đóng giữ nguyên chữ', () => {
+    const nen = { nguonFt: true, dichFt: true, khoa: 'giu', routeNguon: 'LT1', routeDich: 'LT1', maNguon: null, mt0: null, target: null, veThuong: null, soCase: 2, dongCase: null, doiChiNhanh: false };
+    const k = (o: any) => d.dongKhiChuyen({ ...nen, ...o }).khiChuyen as string[];
+    assert(JSON.stringify(k({})) === JSON.stringify(['Giữ lộ trình FT LT1', 'MT chưa làm bài chuyển sang lớp mới']), JSON.stringify(k({})));
+    assert(k({ nguonFt: false, maNguon: 'FOU', dongCase: 'ft' }).includes('2 Case đang mở: tự đóng “Lên FT”'), 'Lên FT');
+    assert(k({ dichFt: false, dongCase: 'normal' }).includes('2 Case FT: GV cũ làm nốt kỳ cuối rồi tự đóng'), 'FT → thường');
+    const hd = fs.readFileSync(path.join(process.cwd(), 'shared/huongDan/gv.ts'), 'utf8');
+    assert(!/kỳ cuối của Case|xong kỳ cuối/.test(hd), `Hướng dẫn GV: ${/.*(?:kỳ cuối của Case|xong kỳ cuối).*/.exec(hd)?.[0]?.trim()}`);
+  });
+  check('43b-7e · Xem trước chuyển lớp kể từng Case đổi GV: người cũ, người mới; lớp chưa có ai thì trống người mới; Case ở nguyên GV hoặc tự đóng không kể; đúng như lúc chuyển', thu(() => {
+    const X = lop(W(A)), Y = lop(W(B)), Z = lop(), x = hv(X);
+    const nghe = themCase(x.sid, null, 'listening', A);
+    const xem = (den: number) => { xoaNho(); return llt.xemChuyenLop(QL, x.sid, den).caseDoiGv as any[]; };
+    const w = (moi: number | null) => ({ mon: 'writing1', cu: ten(A), moi: moi && ten(moi) });
+    assert(JSON.stringify(xem(Z)) === JSON.stringify([w(null), { mon: 'listening', cu: ten(A), moi: null }]), `lớp chưa có ai: ${JSON.stringify(xem(Z))}`);
+    assert(JSON.stringify(xem(Y)) === JSON.stringify([w(B), { mon: 'listening', cu: ten(A), moi: null }]), `đổi GV: ${JSON.stringify(xem(Y))}`);
+    assert(!xem(lop([['W', A], [null, A]])).length, 'cùng GV: không kể');
+    const thuong = lop([['W', B]], 'FOU');
+    assert(!xem(thuong).length, `về lớp thường, Case FT tự đóng: ${JSON.stringify(xem(thuong))}`);
+    chuyen(x, Y, T1);
+    assert(cs(x.cid).u === B && cs(nghe.cid).u === A, `chuyển thật: ${JSON.stringify([cs(x.cid), cs(nghe.cid)])}`);
   }));
 }
