@@ -1,5 +1,6 @@
-import { useContext, useEffect, useRef, useState, type RefObject } from 'react';
+import { Suspense, useContext, useEffect, useRef, useState, type RefObject } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
+import { lazyTai } from '../../lib/taiLaiManh.ts';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
@@ -28,7 +29,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { HanNgan } from '../../ui/hanNgan.ts';
 import { moBuocChung } from './moBuocChung.ts';
 import { useKhoiPhucLan } from './khoiPhucLan.ts';
-const BangSosCu = lazyHop(() => import('./BangSosLop.tsx').then((x) => x.BangSosCu));
+const BangSosCu = lazyTai(() => import('./BangSosLop.tsx').then((x) => ({ default: x.BangSosCu })));   // chỉ tải khi mở thanh
 const PanelBaoPhTvv = lazyHop(() => import('../congViec/PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
 
 /** Lọc lịch sử theo loại — Vi phạm (đã ghi nhận, lần xử lý, thu hồi) · Nhắc nhở. Tình hình có bảng riêng ở tab 2 (PR-D). */
@@ -102,7 +103,7 @@ function KhoiPhoiHop({ coord, ten, truoc }: {
         : <ul className="hs-yt-ds" data-kieu="sos">{ds.map(dongLuot)}</ul>}
       {truoc && cu.length > 0 && coord.data && <div className="hs-sos-cu">
         <button type="button" aria-expanded={moCu} onClick={() => setMoCu(!moCu)}>{t('SOS các đợt trước')}<b>{cu.length}</b><IconGap mo={moCu} className="h-3 w-3" /></button>
-        {moCu && <BangSosCu hv={truoc.hv} cu={cu} tuyen={coord.data.chuoiTuyen ?? {}} homNay={truoc.homNay} onTuyen={truoc.onTuyen} />}
+        {moCu && <Suspense fallback={<div className="px-5 pb-4"><Skeleton rows={2} /></div>}><BangSosCu hv={truoc.hv} cu={cu} tuyen={coord.data.chuoiTuyen ?? {}} homNay={truoc.homNay} onTuyen={truoc.onTuyen} /></Suspense>}
       </div>}
     </section>
   );

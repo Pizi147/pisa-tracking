@@ -142,7 +142,7 @@ export function BangSosLop({ sos, khong, tuyen, homNay, lop, onTuyen }: ReturnTy
   );
 }
 
-const COT_CU = COT_SOS.filter((c) => c.key !== 'ten').map((c) => (c.key === 'mt' ? { ...c, kieu: 'ten' as const, rong: 150 } : c));
+const COT_CU = COT_SOS.filter((c) => c.key !== 'ten').map((c) => (c.key === 'mt' ? { ...c, kieu: 'ten' as const, rong: 150 } : c.key === 'han' ? { ...c, nhan: t('Kết thúc') } : c));
 /** SOS CÁC ĐỢT TRƯỚC của một HV (Đợt 43a, hồ sơ HV): cùng ô, cùng chỗ mở với dòng đợt cũ ở hồ sơ lớp, mới nhất trên cùng. */
 export function BangSosCu({ hv, cu, tuyen, homNay, onTuyen }: { hv: HvSos; cu: DotSos[]; tuyen: Readonly<Record<number, TomTuyen>>; homNay: string; onTuyen: MoTuyen }) {
   const { moDot, oDot, phieu } = useDotSos(tuyen, homNay, onTuyen);

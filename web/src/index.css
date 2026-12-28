@@ -812,6 +812,7 @@
   /* Đợt 43a: thanh gập SOS các đợt trước, cuối thẻ Phối hợp SOS, tràn hết bề ngang thẻ */
   .hs-sos-cu { margin: 16px -20px -20px; border-top: 1px solid var(--line); overflow: hidden; border-radius: 0 0 0.75rem 0.75rem; }
   .hs-sos-cu > button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 20px; font-size: 14px; font-weight: 600; text-align: left; color: var(--text); }
+  .hs-sos-cu .bang > :is(thead, tbody) > tr > :is(th.th, td.td):first-child { padding-left: 20px; }
   .hs-sos-cu > button:hover { background: var(--surface-2); }  .hs-sos-cu > button > b { font-weight: 500; color: var(--text-dim); }
   .hs-yt-loc > [role=group] { padding: 3px; border-radius: 8px; background: var(--lom); }
   .hs-yt-loc > select { width: auto; height: 36px; padding-block: 0; border-color: var(--line-strong); border-radius: 8px; background-color: var(--lom); font-size: 13px; }
