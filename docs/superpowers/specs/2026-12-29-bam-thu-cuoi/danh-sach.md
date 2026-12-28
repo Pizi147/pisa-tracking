@@ -1,6 +1,6 @@
 # Lượt bấm thử cuối theo vai (N399, N537) · bản 29/12
 
-Thay `2026-12-24-bam-thu-cuoi/danh-sach.md`. Bấm khi mọi đợt trong hàng đã vào main (còn chờ: 44).
+Thay `2026-12-24-bam-thu-cuoi/danh-sach.md`. Bấm khi mọi đợt trong hàng đã vào main: đủ từ 28fa30f8f (29/12).
 
 **Cách chạy:** bản chép dữ liệu thật trên máy chủ SP, không lên cloud, không ghi DB thật (K22) · agent `nguoi-dung-bam-thu`, mỗi mảng một agent, mỗi lúc một agent, hai khi RAM trống từ 2 GB · 1440 tối (thêm 1280 ở bảng nhiều cột), không cần 375 · tối đa 30 phút một mảng · lỗi gom một PR sửa cuối.
 
