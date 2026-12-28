@@ -61,7 +61,7 @@ Phiếu cùng một lượt chạy cùng lúc được; lượt sau chờ các p
 | 9 | 43b-2 (43b-1, 42b-2) · 43a-1 rồi 43a-2 (42a-2, 42b-2, 42d) · 43c (42e, 43b, 39d, 40c-2) |
 | 10 | 44 (43a) |
 
-**TẠM DỪNG 28/12 tối sau 43b-2 và 42c; chủ SP bảo chạy thì làm Đợt 56 (N529) trước, rồi 42e.** Trước đó: **LÀM TIẾP từ 27/12 chiều (N523).** Mở trước: 43b-1 và 42d-1 (không chung tệp). Rồi 55a (N522, `../2026-12-27-dot-55/ke-hoach.md`), 42d-2, 55b; 42c và 42e sau khi 43b-1 vào main, lần lượt.
+**CHẠY TIẾP 28/12 tối (N530): Đợt 56 (N529) và 42e cùng lúc, rồi 43a-1, 43a-2, 43c, 44.** Trước đó: **LÀM TIẾP từ 27/12 chiều (N523).** Mở trước: 43b-1 và 42d-1 (không chung tệp). Rồi 55a (N522, `../2026-12-27-dot-55/ke-hoach.md`), 42d-2, 55b; 42c và 42e sau khi 43b-1 vào main, lần lượt.
 
 **PTA quyết sau khi rà 40b-2:** Head, GĐCN, CX, Lead TVV, Admin vẫn giữ nút Xử lý ở dòng Đã ghi nhận (K11) · tầng Bậc của lớp gập sẵn · số cạnh tab Vi phạm chỉ đếm Cần xử lý như khung: làm cùng 41c (Hồ sơ HV) và 42b (Hồ sơ Lớp) · ô "Chọn TVV" ngay trong dòng lớp: 42b · Khôi phục vi phạm người xoá chưa có Hoàn tác (K5), nút "Khai cấp bậc" mở khung tên "Xác nhận / sửa cấp bậc": 53c.
 
