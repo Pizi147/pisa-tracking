@@ -426,7 +426,7 @@ export function planRegularTests(p: Principal, classId: number, opts: {
    */
   const progress = classProgress(classId);
   if (!progress.progressWeekStart && !progress.finalWeekStart) {
-    throw badRequest('Lớp chưa có ngày khai giảng nên chưa tính được mốc tuần học.');
+    throw badRequest('Lớp chưa có tuần khai giảng nên chưa xếp được bài. GVCN, Head hoặc Admin nhập ở Hồ sơ Lớp › ⋯ › Thông tin lớp.');
   }
   if (!prog.checkpoints.length) throw loi(400, 'Chương trình {name} chưa khai báo mốc kiểm tra nào.', { name: prog.name });
 
