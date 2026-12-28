@@ -174,14 +174,38 @@ export async function runDot43cTests(t: { check: any; checkAsync: any; assert: a
     const r2 = await goi(P.admin, `/classes/${trong}/xep-lich`, { userId: xl.dsBpxl().find((x: any) => x.id !== (xl.xemXepLich(trong)?.userId ?? null)).id, cu: xl.xemXepLich(trong)?.userId ?? null });
     assert(r2.viecSinh.length === 0, JSON.stringify(r2.viecSinh));
   });
-  await checkAsync('43c-12e · Case vừa tạo khi lưu Kỳ vọng: một câu cho cả lô, đủ HV, người giữ; không Case thì 0 câu', async () => {
+  await checkAsync('43c-12e · Case vừa tạo khi lưu Kỳ vọng: một hay năm Case cùng số câu, đủ HV, người giữ; không Case thì 0 câu', async () => {
     const ks: any = await import('../worklist/viecSinhKhac.ts'), ids = all('SELECT id FROM sos_cases WHERE owner_user_id IS NOT NULL AND student_id IS NOT NULL ORDER BY id LIMIT 5').map((r) => r.id);
     const c0 = soCauSql(), r = ks.caseVuaTao(QL, ids), c1 = soCauSql();
-    assert(r.length === ids.length && r.every((v: any) => v.loai === 'case' && v.em.ten && v.nguoi) && c1 - c0 === 1, `${c1 - c0} câu · ${JSON.stringify(r)}`);
-    assert(ks.caseVuaTao(QL, []).length === 0 && ks.hopVuaChuyen(QL, []).length === 0 && ks.sosVuaRa(QL).length === 0 && soCauSql() === c1, 'không việc mà vẫn đọc');
+    assert(r.length === ids.length && r.every((v: any) => v.loai === 'case' && v.em.ten && v.nguoi) && c1 - c0 <= 4, `${c1 - c0} câu · ${JSON.stringify(r)}`);
+    ks.caseVuaTao(QL, ids.slice(0, 1)); const c2 = soCauSql(); assert(c2 - c1 === c1 - c0, `1 Case ${c2 - c1} câu, 5 Case ${c1 - c0}`);
+    assert(ks.caseVuaTao(QL, []).length === 0 && ks.hopVuaChuyen(QL, []).length === 0 && ks.sosVuaRa(QL).length === 0 && soCauSql() === c2, 'không việc mà vẫn đọc');
   });
 
   // ------------------------------------------------------------------ Việc 14b
+  await checkAsync('43c-12f · Kỳ vọng "Không đạt" của HV đã sang lớp FT: Case người lưu mở được mới vào `viecSinh`; HV sang chi nhánh khác thì không lộ Case, người giữ', async () => {
+    const lop = one("SELECT id, programme_code ma FROM classes WHERE branch_id = ? AND status = 'active' AND programme_code IN ('BE', 'ELE') ORDER BY id LIMIT 1", MB), CP = one("SELECT id FROM branches WHERE code = 'CP'").id as number;
+    const dich = [DEN, one("SELECT id FROM classes WHERE branch_id = ? AND status = 'active' AND is_fast_track = 1 ORDER BY id LIMIT 1", CP).id as number];
+    const luc = new Date().toISOString(), cu = d.mondayOfDate(addDays(TODAY, -70));
+    const sid = dich.map((ft: number, i: number) => {
+      const id = Number(conn.prepare("INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?, ?, ?, ?, 'active', ?)").run(`D43C-KV${i}`, `D43C Ky vong ${i}`, `d43c ky vong ${i}`, i ? CP : MB, luc).lastInsertRowid);
+      conn.prepare("INSERT INTO enrollments (student_id, class_id, status, started_at, ended_at, created_at) VALUES (?, ?, 'transferred', ?, ?, ?)").run(id, lop.id, addDays(cu, -30), cu, luc);
+      conn.prepare("INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', ?, ?)").run(id, ft, cu, luc);
+      conn.prepare("INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, started_at, status, created_at) VALUES (?, 1, 'LT1', 'FT', 6, ?, 'active', ?)").run(id, cu, luc);
+      conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, thi_hanh_luc, tao_luc, sua_luc)
+        VALUES (?, ?, ?, 'fast_track', 'cuoi-khoa', ?, ?, ?, 'da_chuyen', ?, ?, ?)`).run(id, lop.id, ft, cu, QL.userId, cu, luc, luc, luc);
+      return id;
+    });
+    xoaNho();
+    const r = await goi(QL, `/classes/${lop.id}/ky-vong`, { dong: sid.map((x: number) => ({ sid: x, dat: false, nguyenNhan: 'trung_tam', mon: ['reading', 'speaking'] })) }, 'PUT');
+    const k = (x: number) => all('SELECT id FROM sos_cases WHERE student_id = ? ORDER BY id', x).map((y) => y.id as number);
+    const [gan, xa] = sid.map(k);
+    assert(r.taoCase === 4 && gan.length === 2 && xa.length === 2 && !('caseIds' in r), JSON.stringify(r));
+    await goi(QL, `/cases/${gan[0]}`, null, 'GET'); await goi(QL, `/cases/${xa[0]}`, null, 'GET', 403);
+    const ks: any = await import('../worklist/viecSinhKhac.ts'), c0 = soCauSql(); ks.caseVuaTao(QL, [...gan, ...xa]); const cau = soCauSql() - c0;
+    assert(cau <= 4, `4 Case, 2 Case không xem được: ${cau} câu`);
+    assert(JSON.stringify(r.viecSinh.map((v: any) => v.id).sort()) === JSON.stringify([...gan].sort()), `lộ Case chi nhánh khác: ${JSON.stringify(r.viecSinh)}`);
+  });
   await checkAsync('43c-14b · Head duyệt "không nâng bậc": Tuyến, Lịch sử, khung lần xử lý, "Lần trước" ghi "Không nâng bậc VP"; lần nâng thật giữ tên bậc', async () => {
     const viol: any = await import('../yThuc/violations.ts'), xu: any = await import('../yThuc/xuLy.ts'), tuyen: any = await import('../yThuc/tuyen.ts'), board: any = await import('../yThuc/board.ts');
     const { trangThaiYThuc } = await import('../yThuc/trangThai.ts') as any;

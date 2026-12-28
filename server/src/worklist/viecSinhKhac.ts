@@ -7,6 +7,7 @@ import { demoToday, getConfig } from '../demoConfig.ts';
 import { layVuaRaSos } from '../platform/nguCanhRequest.ts';
 import type { ViecSinh } from '../../../shared/domain/index.ts';
 import { phanCongDangHoatDong, type Principal } from '../permissions.ts';
+import { locXemCase } from '../cases/cases.ts';
 import { viecBaoCaoPhGv } from '../classes/xuatBaoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { kiemXemTuyen } from '../yThuc/tuyen.ts';
@@ -18,10 +19,10 @@ const EM = `json_object('id', s.id, 'ten', s.full_name, 'lop', (SELECT c.code FR
 type Dong = { id: number; ten: string; u: number | null; nguoi: string | null; em: string };
 const raViec = (p: Principal, loai: string, ds: Dong[]): ViecSinh[] => ds.map((r) => ({ loai, id: r.id, ten: r.ten, nguoi: r.nguoi, laToi: r.u === p.userId, han: null, em: JSON.parse(r.em) }));
 
-/** Case vừa tạo khi lưu Kỳ vọng: một câu cho cả lô. */
+/** Case vừa tạo khi lưu Kỳ vọng: số câu không theo số Case. HV đã sang lớp FT chi nhánh khác thì người lưu không mở được Case nên không kể. */
 export const caseVuaTao = (p: Principal, ids: readonly number[]): ViecSinh[] => (!ids.length ? [] : anToan('case', () => raViec(p, 'case', db().prepare(
   `SELECT k.id, k.title AS ten, k.owner_user_id AS u, u.full_name AS nguoi, ${EM} FROM sos_cases k JOIN students s ON s.id = k.student_id LEFT JOIN users u ON u.id = k.owner_user_id
-    WHERE k.id IN (${DS_JSON}) ORDER BY s.full_name, k.id`).all(JSON.stringify(ids)) as Dong[])));
+    WHERE k.id IN (${DS_JSON}) ORDER BY s.full_name, k.id`).all(JSON.stringify(locXemCase(p, ids))) as Dong[])));
 
 /** Việc Xếp lịch họp vừa đổi người theo lớp: một câu cho cả lô. */
 export const hopVuaChuyen = (p: Principal, ids: readonly number[]): ViecSinh[] => (!ids.length ? [] : anToan('meeting', () => raViec(p, 'meeting', db().prepare(

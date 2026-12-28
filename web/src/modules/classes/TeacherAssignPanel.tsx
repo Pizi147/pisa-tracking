@@ -160,7 +160,7 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, onDong, oMo 
     moRongPhanCong(data.programmeCode, data.skills, slots)) : [];
   const tenNguoi = (id: number | null) => (id === null ? t('Chưa có') : nguoi.find((x) => x.id === id)?.name ?? `#${id}`);
   /** Lưu xong (thẳng hoặc qua hộp): toast + Hoàn tác (`lo`), làm tươi hồ sơ lớp / Công việc / góc Phân công GV. */
-  const daLuu = (kq: KetQuaLuuPc, viec = 0, nguoiCu: string | null = null) => {
+  const daLuu = (kq: KetQuaLuuPc, viec = 0, nguoiCu: string | null = null, soViec = 0) => {
     const text = viec
       ? (nguoiCu ? t('Đã lưu phân công {lop} · tạo {n} việc bàn giao cho {gv}', { lop: lop.code, n: viec, gv: nguoiCu }) : t('Đã lưu phân công {lop} · tạo {n} việc bàn giao', { lop: lop.code, n: viec }))
       : t('Đã lưu phân công {lop}', { lop: lop.code });
@@ -173,7 +173,7 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, onDong, oMo 
     /* 43c: chờ phần này vẽ lại (hết "đang sửa") rồi mới đổi khung. Phần khác của Thông tin lớp còn chữ chưa lưu thì ở lại, thông báo có "Xem việc". */
     setTimeout(() => {
       const dangGo = coPanelDangSua(), phu = dangGo ? xemViec(kq.viecSinh) : undefined;
-      if (!dangGo && moVuaSinh(kq.viecSinh, { chu: text, so: viec, hoan, dong: onDong })) return;
+      if (!dangGo && moVuaSinh(kq.viecSinh, { chu: text, so: soViec, hoan, dong: onDong })) return;
       if (hoan) toast.hoanTac(text, () => void hoan(), { phu }); else toast.push('ok', text, { phu });
     }, 100);
   };
@@ -305,7 +305,7 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, onDong, oMo 
     {hop && data && (
       <HopLuuPhanCong lop={[{ classId: lop.id, code: lop.code, slots: hop.slots, phienBan: data.phienBan ?? '' }]} ten={tenNguoi}
         neoEl={hop.neo} neo={window.innerWidth < 1100 ? 'tam-duoi' : 'dong'} canh="trai"
-        onQuayLai={() => setHop(null)} onDaLuu={(kq) => daLuu(kq, kq.viec, kq.nguoiCu)} onLoi={baoLoiLuu} />
+        onQuayLai={() => setHop(null)} onDaLuu={(kq) => daLuu(kq, kq.viec, kq.nguoiCu, kq.soViec)} onLoi={baoLoiLuu} />
     )}
     </div>
   );
