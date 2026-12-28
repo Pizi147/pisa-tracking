@@ -685,7 +685,9 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   };
   const cuaLuot = (fn: (ids: number[]) => unknown) => () => { const ids = docLuot().map((a) => a.id as number); if (ids.length) fn(ids); };
   const cuaCase = (fn: (ids: readonly number[]) => unknown) => () => fn(docCase().map((c) => c.id as number));
-  docTruoc([docLuot, docMtThem, docCase, cuaLuot(docCaseCuaLuot), cuaLuot(docLich), cuaLuot(diemCuaLuot),
+  /** Đợt 44: nút "+ MT" ở thẻ Điểm — cùng luật máy chủ `xepMoi`, lộ trình Fast Track đang chạy. */
+  const xepMt = () => !!selected?.route && selected.status === 'active' && !s.archived_at && choSuaLichTest(p, { classId: activeClassOf(studentId), studentId });
+  docTruoc([docLuot, docMtThem, xepMt, docCase, cuaLuot(docCaseCuaLuot), cuaLuot(docLich), cuaLuot(diemCuaLuot),
     () => { for (const a of docLuot()) if (chamTyLe(a, ctCuaLuot({ ...a, cy_programme_code: selected!.programme_code }))) docDiemTyLe(a.id); }, docYThuc, docTvvChon, () => daiHocVien(p, studentId), docGv, docLopTruoc, docNhapThiThat, docSauThi, docBuocTiep, docLopHoc, docCuoiKhoa, () => xemCase && miniTestCuaHocVien([studentId]), () => selected?.start_period_id && tuanTheoId([selected.start_period_id]),
     () => selected?.route && docThiThatTruoc(), () => selected && targetRevisions(selected.id), cuaCase(docDiemTuCham), cuaCase(docDaiPa), cuaCase(docMocPa),
     ...docBangKyNang(p, studentId, selected?.id ?? null), ...docTrangThai([studentId]).map((f) => () => { if (xemYThucHv(p, studentId)) f(); }), ...docCk, tuanCuoi, ...(s.status === 'active' ? docViecCuaHocVien(p, studentId, current?.class_id ?? null) : [])]);
@@ -1203,8 +1205,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         /* OV-11d (HV-2): cùng hàm máy chủ `guiDeXuatSua` — GV có phân công ở lớp em đang học; Admin / TVV / CX / QL không có nút. */
         coTheDeXuatSua: !can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) && !can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }) && laGvLopDangHoc(p, studentId),
         canPlanWeek: can(p, PERMISSIONS.PLAN_WEEK, { studentId }),
-        /** Đợt 44: nút "+ MT" ở thẻ Điểm — cùng luật máy chủ `xepMoi`, lộ trình Fast Track đang chạy. */
-        xepMt: !!selected?.route && selected.status === 'active' && !s.archived_at && choSuaLichTest(p, { classId: lopDangHoc, studentId }),
+        xepMt: xepMt(),
         canReport: can(p, PERMISSIONS.SOS_REPORT, { classId: lopDangHoc, studentId }),
         /* RB-6 (PR-S1): quyền chốt Case tính theo MÔN của từng Case — xem `canClose` trên từng thẻ Case, không có cờ chung ở đây. */
         /* Ý thức & Phối hợp (PR-K): ghi vi phạm — mọi GV dạy lớp em đang học (V01, C02 không áp cho Ý thức); xử lý — GVCN của lớp + Quản lý. */

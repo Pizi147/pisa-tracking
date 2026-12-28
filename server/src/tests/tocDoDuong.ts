@@ -427,6 +427,8 @@ export const DUONG_DO: MucDo[] = [
     /* QUYEN-LICH-MT (chủ SP 28/10): GV xem Kế hoạch Test lớp mình dạy / chấm S chéo → 200 (chỉ xem); TVV không dạy lớp nào → vẫn 403. */
     maChuDich: { TVV: 403 },
   },
+  /* Đợt 44: hộp "+ MT" (Hồ sơ HV, Kế hoạch Test) — chỉ gọi khi bấm. */
+  { trang: 'Kế hoạch Test · MT thêm', vai: ['QL', 'QT', 'BPXL', 'GVBM'], url: '/ke-hoach-test/them-mt/{hv}', maChuDich: { GVBM: 403 } },
   /* N201: ngăn Xếp lịch MT — lưới nhiều lớp một request (cùng `luoiFT` từng lớp). */
   { trang: 'Kế hoạch Test · Xếp lịch MT', vai: ['QL'], url: '/ke-hoach-test/ft?phan={lopFT}' },
   {

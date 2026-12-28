@@ -9,12 +9,14 @@
  * Chạy TRONG tx của nơi gọi. Câu: lớp + GVCN (một) · BPXL (một) · [tạo: việc chính ~8 · mã + chèn con + id + HV + tin] · [không: chuông].
  */
 import { DS_JSON, chenNhieuDong, db } from '../db.ts';
-import { duongHoSoHocVien, hanChuNhat, hienTargetKck, nhanLoTrinhMt, tenTin, tuanLich, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { duongHoSoHocVien, hanChuNhat, hienTargetKck, nhanLoTrinhMt, soMtThem, tenTin, tuanLich, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, writeAuditLo } from '../platform/audit.ts';
 import { badRequest, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { boChonNhanTin, cvxlCacLop, phuTrachChinh } from '../classes/lienPhongBan.ts';
+import { currentCycle, luotSoCuaLoTrinh } from '../fasttrack/cycles.ts';
+import { khoangTamDung } from '../students/tamDung.ts';
 import { baoTheoDoi, baoTheoDoiLo, duongTinViec, type TinTheoDoi } from './giaoViec.ts';
 import { headCua, nguoiVaoLop } from './nguoiNhan.ts';
 import { leadTvvCua, tvvConVai } from './viecTvv.ts';
@@ -174,6 +176,16 @@ export function dongLoTrinh(conn: { prepare: (s: string) => any }, loai: 'lo_tri
     o.lop ? `${DAU_LOP}${o.tuLop && o.tuLop !== o.lop ? `${o.tuLop} → ` : ''}${o.lop} · ${moc}` : loai === 'lo_trinh_moi' ? `- Bắt đầu: ${tuan}` : `- Học lại từ ${tuan}`,
     ...(o.lyDo ? [`- Lý do: ${o.lyDo}`] : []),
   ];
+}
+
+/**
+ * Đợt 44: HV Fast Track Tạm dừng từ một tuần tròn trở lên, Quay lại học chạy tiếp lộ trình → một dòng nhắc xem có cần MT thêm. Gọi SAU khi đã quay lại
+ * (khoảng dừng khép đúng ngày `ngay`). Chỉ là chữ trong mô tả: không thêm việc, không thêm chuông.
+ */
+export function dongXemMtThem(sid: number, ngay: string): string[] {
+  const nghi = khoangTamDung([sid])[sid]?.at(-1), tuan = nghi?.den === ngay ? Math.floor((Date.parse(nghi.den) - Date.parse(nghi.tu)) / 6048e5) : 0;
+  const lt = tuan >= 1 ? currentCycle(sid) : null, so = lt?.route && lt.status === 'active' ? soMtThem(luotSoCuaLoTrinh(lt.id)) : null;
+  return so === null ? [] : [`- Nghỉ ${tuan} tuần, xem có cần MT${so}`];
 }
 
 const DAU_LOP = '- Lớp: ';

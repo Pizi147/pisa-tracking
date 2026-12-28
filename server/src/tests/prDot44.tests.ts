@@ -211,5 +211,20 @@ export async function runPrDot44Tests(t: any) {
       bang([h2.diem.listening, h2.diem.reading, h2.diem.speaking, h2.diem.writing1, h2.diem.writing2, typeof h2.diem.writing, typeof h2.overall], [5, 6, 5, 5, 6, 'number', 'number'], `hồ sơ, đã chấm ${JSON.stringify(h2)}`);
       bang([(await goi(P.sTeacher.userId, 'GET', `/ke-hoach-test/them-mt/${x.sid}`)).status, (await goi(QL, 'GET', `/students/${x.sid}`)).json.viewer.xepMt, (await goi(P.sTeacher.userId, 'GET', `/students/${x.sid}`)).json.viewer.xepMt], [403, true, false], 'quyền nút + MT');
     });
+    // ---------------------------------------------------------------- Việc 6
+    const { quayLaiHoc, doiTrangThai }: any = await import('../students/trangThaiHv.ts');
+    const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xaBo(); fn(); } finally { conn.exec('ROLLBACK'); xaBo(); } };
+    for (const [ten, ngayDung, cach, mong] of [
+      ['Fast Track nghỉ 5 tuần', -36, 'hoc_tiep', 5], ['Fast Track nghỉ 6 ngày', -6, 'hoc_tiep', 0], ['Fast Track nghỉ 5 tuần, Lộ trình mới', -36, 'lo_trinh_moi', 0], ['lớp thường nghỉ 5 tuần', -36, 'hoc_tiep', 0],
+    ] as const) check(`44-6 · Quay lại học, HV ${ten}: ${mong ? 'mô tả việc có dòng xem MT thêm' : 'không có dòng xem MT thêm'}`, thu(() => {
+      const ft = ten.startsWith('Fast'), sid = ft ? HV[1]!.sid : get(`SELECT e.student_id AS s FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN students s ON s.id = e.student_id AND s.status = 'active'
+        WHERE c.code = 'MB BE 03' AND e.status = 'active' ORDER BY 1 LIMIT 1`).s as number;
+      doiTrangThai(P.mbManager, sid, { status: 'inactive', date: addDays(TODAY, ngayDung), reason: 'Thử 44', huyLenh: true }); xaBo();
+      quayLaiHoc(P.mbManager, sid, { cach, date: TODAY, taoViec: true, ...(cach === 'lo_trinh_moi' ? { mucTieu: 7 } : {}) });
+      const v = get(`SELECT note, tuyen_loai AS loai FROM tasks WHERE tuyen_loai IN ('quay_lai', 'lo_trinh_moi') ORDER BY id DESC LIMIT 1`);
+      const n = all(`SELECT note FROM tasks WHERE tuyen_loai IN ('quay_lai', 'lo_trinh_moi') AND id >= (SELECT MAX(id) FROM tasks WHERE tuyen_loai IS NOT NULL AND parent_task_id IS NULL)`).map((r) => r.note).join('\n');
+      assert(v && (cach === 'hoc_tiep' ? v.loai === 'quay_lai' : v.loai === 'lo_trinh_moi'), `việc: ${JSON.stringify(v)}`);
+      bang([v.note.split('\n').filter((x: string) => /xem có cần/.test(x)), /xem có cần/.test(n)], [mong ? [`- Nghỉ ${mong} tuần, xem có cần MT${HV[1]!.n}.1`] : [], !!mong], `mô tả: ${v.note}`);
+    }));
   } finally { may.close(); }
 }
