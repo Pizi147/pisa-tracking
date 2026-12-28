@@ -1,5 +1,7 @@
 /** Đợt 42c: trang Duyệt. Khoá = chữ Việt trên web, `{biến}` cho chữ máy chủ ghép sẵn. */
 export const EN_DOT42C = {
+  /* hai cột */
+  'Bỏ chữ, mở thẻ này': 'Discard text, open this card',
   /* khung thẻ */
   'Đề nghị': 'Requested',
   'Căn cứ': 'Basis',

@@ -53,7 +53,7 @@ export const dongPhuYc = (yc: TheYeuCauDto): ReactNode[] => [
  */
 type O = { loai: 'tu-choi' | 'tra-loi' | 'ghi-chu' | 'tuan' | 'sua' | 'sua-tra-loi' | 'rut' } | null;
 
-export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, khoa, moSan, dong, lenh, onO, boKetQua }: {
+export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, khoa, moSan, dong, lenh, onO, onDoiCho, boKetQua }: {
   yc: TheYeuCauDto;
   /** Sau khi thẻ đã được quyết (hoặc phát hiện đã bị người khác xử lý) — nơi gọi làm mới danh sách. `chu` = câu kết quả (chỉ khi chính người dùng vừa quyết).
    *  `huy` = máy chủ báo quyết định vừa rồi còn Huỷ được (Q-RL2c: cờ `coTheHuy` trả về sau Duyệt / Từ chối). */
@@ -78,6 +78,8 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   lenh?: { loai: 'duyet' | 'tu-choi' | 'tra-loi'; n: number };
   /** Ô lý do / trả lời đang mở — dòng khoá nút và không gập khi còn chữ đang gõ. */
   onO?: (dang: boolean) => void;
+  /** 42c: thẻ vừa rời danh sách chờ (đã quyết, đã rút, người khác xử lý) hoặc vừa về lại (huỷ quyết định): trang Duyệt mở thẻ kế / mở lại đúng thẻ. */
+  onDoiCho?: (id: number, ve: boolean) => void;
   /** v26: Yêu cầu của tôi đã hiện phản hồi ở dòng phụ — phần mở không lặp lại hàng "Kết quả". */
   boKetQua?: boolean;
 }) {
@@ -166,11 +168,12 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
       else toast.push('ok', xongChu);
       setO(null);
       if (o) traFocus();
+      if (/\/(duyet|tu-choi|tra-loi|rut)$/.test(duongDan)) onDoiCho?.(yc.id, false);
       onXong(yc.id, xongChu, huyDuoc, kq?.soLichSu);
     } catch (e: any) {
       /* Người khác đã xử lý / thẻ tự đóng: nói rõ rồi làm mới — không để người dùng bấm lại vào một thẻ đã chết. */
       /* Chủ SP 07/11 (mục 7): báo trung tính, không đỏ — thẻ chết đã được máy chủ đóng (`dongNeuChet`). */
-      if (laDaXuLy(e)) { toast.push('info', e.message); onXong(yc.id); return; }   // PR-05 (B1-16): câu máy chủ ghi ai đã quyết, quyết gì, lúc nào
+      if (laDaXuLy(e)) { toast.push('info', e.message); onDoiCho?.(yc.id, false); onXong(yc.id); return; }   // PR-05 (B1-16): câu máy chủ ghi ai đã quyết, quyết gì, lúc nào
       /* Lỗi mạng (không phải câu của máy chủ): nói bằng tiếng Việt, chữ đang gõ giữ nguyên để bấm lại. */
       setLoiMay(e instanceof ApiError ? e.message : t('Mất kết nối, chưa lưu gì. Kiểm tra mạng rồi bấm lại — chữ bạn gõ vẫn còn.'));
     } finally { setBusy(false); }
@@ -232,6 +235,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
       await api.post(`/yeu-cau/${yc.id}/huy-quyet-dinh`);
       invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');
       toastDaHuyQd(toast, yc.id, () => onXong(yc.id));
+      onDoiCho?.(yc.id, true);
       onXong(yc.id);
     } catch (e: any) {
       const loi = e instanceof ApiError ? e.message : t('Mất kết nối, chưa huỷ được. Kiểm tra mạng rồi bấm lại.');
@@ -367,7 +371,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
       {moChuyenLop && yc.hocVienId != null && (
         <ChuyenLopPanel open cheDo="lenh" studentId={yc.hocVienId} studentName={yc.hocVien ?? undefined} lop={yc.lop}
           duyet={{ id: yc.id, lopDichId: (yc.duLieu?.lopDichId as number | null) ?? null, tuan: (yc.duLieu?.tuan as string | null) ?? null, lyDo: yc.lyDo, resetBac: yc.duLieu?.resetBac === true }}
-          onClose={() => setMoChuyenLop(false)} onDone={() => onXong(yc.id, t('Đã duyệt: {tieuDe}', { tieuDe: yc.tieuDe }))} />
+          onClose={() => setMoChuyenLop(false)} onDone={() => { onDoiCho?.(yc.id, false); onXong(yc.id, t('Đã duyệt: {tieuDe}', { tieuDe: yc.tieuDe })); }} />
       )}
     </Suspense>
   );

@@ -71,6 +71,6 @@ export async function runPrDuyetQlTests(t: YThucTestKit) {
       && f.includes('chiaLo(ids, LO_TU_CHOI)') && f.includes("'/yeu-cau/duyet-nhieu', { ids }"), 'gửi lại trước khi đối soát danh sách máy chủ / nút khoá mãi');
     assert(f.includes("t('Từ chối {n} yêu cầu'") && !f.includes("t('Từ chối {n}…'"), 'nút "Từ chối n…" (đọc như bị cắt chữ)');
     const ds = doc('web/src/modules/duyet/DsDuyet.tsx');
-    assert(ds.includes('loi?: ReadonlyMap<number, string>;') && ds.includes('{loi?.get(y.id) && <div role="alert"'), 'DsDuyet chưa vẽ lý do dưới dòng');
+    assert(ds.includes('loi?: ReadonlyMap<number, string>;') && (ds.match(/\{loi\?\.get\(y\.id\) && <LoiDong /g) ?? []).length === 2 && /const LoiDong = [^\n]*\n\s*<div role="alert"/.test(ds), 'DsDuyet chưa vẽ lý do dưới dòng');
   });
 }

@@ -336,7 +336,7 @@ const VE_TRUNG: ReadonlySet<LoaiYeuCau> = new Set(['xin_y_kien', 'xin_xoa', 'y_t
 export function tenTheYc(y: Pick<TheYeuCauDto, 'loai' | 'nhanLoai' | 'tieuDe' | 'phu'>): [string, ...string[]] {
   if (y.loai === 'sua_thong_tin' || y.loai === 'bo_buoc_sos') return [y.nhanLoai];
   const [viec, ...ve] = y.tieuDe.split(' · ');
-  return VE_TRUNG.has(y.loai) ? [viec] : [viec, ...ve, ...(y.phu ?? '').split(' · ').filter((x) => x && !/^(Kèm 1-1|Bổ trợ)$/.test(x))];
+  return VE_TRUNG.has(y.loai) ? [viec] : [viec, ...ve, ...(y.phu ?? '').split(' · ').filter((x) => x && !/^(Kèm 1-1|Bổ trợ)$|^Duyệt = /.test(x))];
 }
 /** 42c: dòng tóm tắt "cũ → mới" của danh sách bên trái. */
 export const tomTatYeuCau = (y: Pick<TheYeuCauDto, 'truong'>): { cu: string | null; moi: string } => ({ cu: y.truong.nhanHt ? null : y.truong.ht[0] ?? null, moi: y.truong.dn[0] ?? '' });

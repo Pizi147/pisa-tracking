@@ -26,7 +26,7 @@ export function KhoiDuyetYThuc({ measureId }: { measureId: number }) {
           <li key={v.id} className="min-w-0">
             <span className="flex flex-wrap items-baseline gap-x-2">
               <b className="whitespace-nowrap font-semibold tabular-nums">{ngayNgan(v.occurredOn)}</b>
-              <span className="inline-flex items-baseline"><ChipMon skill={v.skill} skills={v.skills} /><span>{v.ten}</span></span>
+              <span className="inline-flex items-baseline">{(v.skill || !!v.skills?.length) && <ChipMon skill={v.skill} skills={v.skills} />}<span>{v.ten}</span></span>
             </span>
             <span className="block text-[13px] text-dim">
               {[dich(v.categoryLabel), v.reportedByName ?? null, v.moTa ? `“${chuMotDong(v.moTa)}”` : null].filter(Boolean).join(' · ')}

@@ -256,5 +256,14 @@ export async function runPrDot42cTests(t: any) {
     for (const ten of ['y_thuc · vượt', 'sua_khai_bac', 'bo_phoi_hop', 'bo_buoc_sos']) assert(/aria-expanded="false"[^>]*>.*?Tuyến/.test(ve3(dto(cua(ten)), { cot: true })), `${ten}: thiếu mục Tuyến gập`);
     assert(!/Tuyến/.test(chuCua(ve3(y, { cot: true }))), 'Đề xuất PA không có Tuyến');
   }));
+  /* ------------------------------------------------------------------ Việc 4 */
+  check('42c-4a · thẻ kế sau khi quyết: thẻ đứng sau, hết thì thẻ trước; quyết nhiều thì bỏ qua cả nhóm', () => {
+    nhu([d.theKeTiep([1, 2, 3], [2]), d.theKeTiep([1, 2, 3], [3]), d.theKeTiep([1], [1]), d.theKeTiep([1, 2, 3, 4], [2, 3]), d.theKeTiep([1, 2, 3], [1, 2, 3])], [3, 2, null, 4, null], 'theKeTiep');
+  });
+  check('42c-4b · dòng tóm tắt "cũ → mới"; tên thẻ không lặp điều Hiện tại / Đề nghị đã nói', thu(() => {
+    const y = dto(viecTay('2026-09-24')); nhu([d.tomTatYeuCau(y), d.tenTheYc(y)], [{ cu: '17/09/26', moi: '24/09/26' }, ['Đổi hạn', 'Gọi PH lớp FT 101']], 'đổi hạn');
+    const h = dto(cua('xin_y_kien')); nhu([d.tomTatYeuCau(h).cu, d.tomTatYeuCau(h).moi, d.tenTheYc(h)], [null, 'Có nên đổi giờ chữa bài?', ['Xin ý kiến']], 'xin ý kiến');
+    nhu([d.tenTheYc(dto(cua('de_xuat_chuyen_lop'))), d.tenTheYc(dto(cua('sua_thong_tin · Target'))), d.tenTheYc(dto(cua('de_xuat_pa')))], [['Đề xuất chuyển lớp'], ['Đề xuất sửa'], ['Đề xuất PA', 'Listening']], 'tên thẻ');
+  }));
   void demoToday;
 }

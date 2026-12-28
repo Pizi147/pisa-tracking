@@ -23,10 +23,10 @@ export async function runPrMatChuTests(t: any) {
   });
   check('MC-2 · Chờ duyệt mở tại dòng: đổi bộ lọc có ô lý do đang mở thì hỏi HopBoChu', () => {
     const s = doc('web/src/modules/duyet/HopChoDuyet.tsx');
-    assert(/const hoiTruocKhiDoi = \(chay: \(\) => void\) => \{ if \(dangO\.size > 0 \|\| !!lyDoTc\?\.trim\(\)\)/.test(s), 'chưa có cổng hỏi theo dangO / lyDoTc');
+    assert(/const hoiTruocKhiDoi = \(chay: \(\) => void, nut = t\('Bỏ chữ, đổi bộ lọc'\)\) => \{ if \(dangO\.size > 0 \|\| !!lyDoTc\?\.trim\(\)\)/.test(s), 'chưa có cổng hỏi theo dangO / lyDoTc');
     assert(/const setParam = \(k: string, v: string \| null\) => hoiTruocKhiDoi\(/.test(s), 'setParam chưa qua cổng hỏi');
     assert(/const chonLoc = \(x: typeof xem, p: KhoaChip \| null\) => hoiTruocKhiDoi\(/.test(s), 'chonLoc chưa qua cổng hỏi');
-    assert(/<HopBoChu[^>]*Bỏ chữ, đổi bộ lọc/.test(s.replace(/\n/g, ' ')), 'chưa vẽ HopBoChu');
+    assert(/<HopBoChu[^>]*nut=\{choDoi\.nut\}/.test(s.replace(/\n/g, ' ')), 'chưa vẽ HopBoChu');
   });
   check('MC-3 · Thẻ Sửa cấp bậc N70: người gửi Rút được trên thẻ; máy chủ cho rút', () => {
     const s = doc('web/src/modules/duyet/TheYeuCau.tsx');

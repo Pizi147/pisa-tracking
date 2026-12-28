@@ -17,10 +17,11 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { TheYeuCau, dongPhuYc } from './TheYeuCau.tsx';
-import { DsDuyet, catHien, type LenhDong } from './DsDuyet.tsx';
+import { DsDuyet, catHien, theoNhom, type LenhDong } from './DsDuyet.tsx';
+import { useManHinh } from '../../ui/TheDong.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import {
-  LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, tuChoiChungDuoc, laDaXuLy, tenTheYc, loiLyDoTuChoi, nhanThe, ngayNgan,
+  LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, tuChoiChungDuoc, laDaXuLy, tenTheYc, theKeTiep, loiLyDoTuChoi, nhanThe, ngayNgan,
   type KhoaChip, type LoaiYeuCau, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 
@@ -74,8 +75,8 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   /* PR-VAI-a (Q17): `?qua-han=1` — từ số "k quá hạn" của dải Chờ duyệt ở Tổng quan. */
   const quaHan = !gon && params.get('qua-han') === '1' && xem !== 'da-xu-ly';
   /* C-2 (bảng kê 25/11): đổi bộ lọc làm `url` đổi → gập mọi dòng, bỏ chọn, xoá lý do Từ chối nhiều. Còn ô lý do đang mở thì HỎI trước ("Bỏ chữ đang gõ?"), không mất chữ âm thầm. */
-  const [choDoi, setChoDoi] = useState<{ chay: () => void } | null>(null);
-  const hoiTruocKhiDoi = (chay: () => void) => { if (dangO.size > 0 || !!lyDoTc?.trim()) setChoDoi({ chay }); else chay(); };
+  const [choDoi, setChoDoi] = useState<{ chay: () => void; nut: string } | null>(null);
+  const hoiTruocKhiDoi = (chay: () => void, nut = t('Bỏ chữ, đổi bộ lọc')) => { if (dangO.size > 0 || !!lyDoTc?.trim()) setChoDoi({ chay, nut }); else chay(); };
   const setParam = (k: string, v: string | null) => hoiTruocKhiDoi(() => {
     const next = new URLSearchParams(params);
     if (v) next.set(k, v); else next.delete(k);
@@ -138,6 +139,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   const dsChonHet = useMemo(() => catHien(ds, soHien), [ds, soHien]);   // PR-05 (B1-11): = thẻ đang hiện
   const tcDuoc = useMemo(() => tuChoiChungDuoc(ds.filter((x) => chon.has(x.id))), [ds, chon]);   // N362 mục 11: Đề xuất PA từ chối chung khi cùng kỹ năng + lớp
   const nHet = loaiChon ? chonHet(dsChonHet, loaiChon).size : 0;
+  const dsHien = dsChonHet;
   const biCatTran = !!loaiChon && ds.filter((x) => x.loai === loaiChon && x.hangLoat && x.trangThai === 'cho').length > TRAN_HANG_LOAT;
   const choHangLoat = xem === 'cho';
   const [ngan, setNgan] = useState<number | null>(null);
@@ -146,7 +148,8 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   const [dangO, setDangO] = useState<ReadonlySet<number>>(new Set());
   const [lenh, setLenh] = useState<LenhDong | null>(null);
   const soLenh = useRef(0);
-  useEffect(() => { setMo(new Set()); setLenh(null); }, [url]);
+  useEffect(() => { setMo(new Set()); setLenh(null); setChonThe(null); }, [url]);
+  const datO = (id: number, d: boolean) => setDangO((s) => { if (s.has(id) === d) return s; const n = new Set(s); if (d) n.add(id); else n.delete(id); return n; });
   const [dangGui, setDangGui] = useState<ReadonlySet<number>>(new Set());
   const { session } = useSession();
   const nhanId = useTheNhanManh(data?.the, gon ? dau ?? null : undefined);
@@ -161,6 +164,36 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   }, [theTuLink, data]);
 
   const xong = () => { reload(); invalidate('/yeu-cau/dem'); };
+  /* 42c (khung v75 màn 5): rộng ≥ 1100 px → danh sách trái, MỘT thẻ mở bên phải. Đang gõ dở thì không đổi kiểu khi kéo cửa sổ (gắn lại thẻ là mất chữ). */
+  const rong = useManHinh('(min-width: 1100px)'), kieu = useRef(rong);
+  if (!dangO.size) kieu.current = rong;
+  const haiCot = !gon && xem === 'cho' && kieu.current;
+  const thuTu = useMemo(() => theoNhom(dsHien), [dsHien]);
+  /* Thẻ đang xem: thẻ vừa bấm → thẻ từ link (kể cả thẻ đã có người xử lý, chỉ đọc) → dòng đầu. Đang gõ dở thì giữ nguyên thẻ dù danh sách tải lại hay lọc mất nó. */
+  const [chonThe, setChonThe] = useState<number | null>(null);
+  const [khoaNut, setKhoaNut] = useState(false);
+  const theGiu = useRef<TheYeuCauDto | null>(null), choVe = useRef<number | null>(null), henKhoa = useRef<number | undefined>(undefined);
+  const theXem = !haiCot ? null : theGiu.current && dangO.has(theGiu.current.id) ? theGiu.current
+    : thuTu.find((y) => y.id === chonThe) ?? (chonThe == null ? thuTu.find((y) => y.id === theTuLink) ?? data?.theDaXuLy : null) ?? thuTu[0] ?? null;
+  theGiu.current = theXem;
+  useEffect(() => () => window.clearTimeout(henKhoa.current), []);
+  /* Quyết xong một hay nhiều thẻ: mở thẻ kế, con trỏ bàn phím về DÒNG của nó, khoá nút nửa giây (bấm đúp không duyệt luôn thẻ kế). */
+  const sangTheKe = (vuaXong: readonly number[]) => {
+    if (!theXem || !vuaXong.includes(theXem.id)) return;
+    const ke = theKeTiep(thuTu.map((y) => y.id), vuaXong);
+    setChonThe(ke); setKhoaNut(true);
+    window.clearTimeout(henKhoa.current); henKhoa.current = window.setTimeout(() => setKhoaNut(false), 500);
+    setTimeout(() => document.querySelector<HTMLElement>(`#the-${ke} .dyc2-mo`)?.focus({ preventScroll: true }), 0);
+  };
+  const doiCho = (id: number, ve: boolean) => { if (ve) choVe.current = id; else sangTheKe([id]); };
+  /* Hoàn tác: thẻ về danh sách thì mở lại đúng thẻ đó. */
+  useEffect(() => {
+    const i = choVe.current == null ? -1 : ds.findIndex((y) => y.id === choVe.current);
+    if (i < 0) return;
+    if (!dangO.size) setChonThe(choVe.current);
+    choVe.current = null; setSoHien((n) => Math.max(n, i + 1));
+  }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const bamCot = (y: TheYeuCauDto) => { if (y.id !== theXem?.id) hoiTruocKhiDoi(() => { setDangO(new Set()); setChonThe(y.id); }, t('Bỏ chữ, mở thẻ này')); };
   const lamMoi = () => { invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan'); };
   /* Quyết ở phần mở (TheYeuCau đã báo toast): gập dòng, tải lại danh sách. */
   const xongDong = (id: number) => { boMo(id); xong(); };
@@ -173,6 +206,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
     try {
       await api.post(`/yeu-cau/${id}/huy-quyet-dinh`);
       lamMoi();
+      doiCho(id, true);
       toastDaHuyQd(toast, id, xong);   // thay toast "Hoàn tác (n)" của cùng yêu cầu
       xong();
     } catch (e: any) {
@@ -238,6 +272,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       const r = await api.post<{ ok: number[]; loi: { id: number; loi: string; ma: number }[] }>('/yeu-cau/duyet-nhieu', { ids });
       invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');   // SL1 (A7-14): số "Chờ duyệt n" + dải
       baoKetQua('duyet', r.ok.length, r.loi);
+      sangTheKe(r.ok);
       xong();
     } catch (e: any) {
       toast.push('error', e instanceof ApiError ? e.message : t('Mất kết nối giữa chừng — danh sách đã làm mới để thấy thẻ nào đã xong.'));
@@ -262,6 +297,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       }
       invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');
       baoKetQua('tu-choi', r.ok.length, r.loi);
+      sangTheKe(r.ok);
       xong();
     } catch (e: any) {
       toast.push('error', e instanceof ApiError ? e.message : t('Mất kết nối giữa chừng — danh sách đã làm mới để thấy thẻ nào đã xong.'));
@@ -270,7 +306,6 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
     } finally { setBusy(false); }
   };
   const dem = data?.dem;
-  const dsHien = dsChonHet;
   const chonCua = (y: TheYeuCauDto) => (choHangLoat && y.hangLoat && y.trangThai === 'cho' ? {
     checked: chon.has(y.id), onChange: (v: boolean) => setChon((s) => chonMot(ds, s, y.id, v)),
   } : null);
@@ -356,7 +391,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       )}
 
       {/* Thẻ mở từ chuông không còn trong danh sách đang xem (đã xử lý / tự đóng / khác bộ lọc). */}
-      {theTuLink && data && !theMo && (
+      {theTuLink && data && !theMo && !(haiCot && data.theDaXuLy) && (
         <div className="card flex flex-wrap items-center gap-2 px-4 py-3 text-sm text-slate-300" role="status">
           <span className="min-w-0 flex-1">{data.theDaXuLy ? [data.theDaXuLy.trangThai === 'tu_choi' ? t('Đã từ chối') : nhanThe(data.theDaXuLy).chu, data.theDaXuLy.nguoiDuyet, data.theDaXuLy.xuLyLuc ? ngayNgan(data.theDaXuLy.xuLyLuc) : null].filter(Boolean).join(' · ')
             : t('Yêu cầu vừa mở không còn trong danh sách này.')}</span>
@@ -370,10 +405,12 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
           <Empty title={xem === 'cho' ? t('Không có yêu cầu nào đang chờ') : t('Chưa có yêu cầu nào được xử lý trong 30 ngày')} />
         </div>
       )}
+      <div className={haiCot ? 'dyc2' : 'space-y-3'}>
+      <div className="min-w-0 space-y-3">
       {dsHien.length > 0 && (
-        <DsDuyet ds={dsHien} tatCa={ds} mo={mo} dangO={dangO} nhanId={nhanId} lenh={lenh} dangGui={dangGui} toi={session?.user?.id ?? null} chon={chonCua} loi={loiThe}
-          onBam={bamDong} onNut={bamNut} onXong={(id) => xongDong(id)} onThemPa={setNgan}
-          onO={(id, d) => setDangO((s) => { if (s.has(id) === d) return s; const n = new Set(s); if (d) n.add(id); else n.delete(id); return n; })} />
+        <DsDuyet dangXem={haiCot ? theXem?.id ?? null : undefined} ds={dsHien} tatCa={ds} mo={mo} dangO={dangO} nhanId={nhanId} lenh={lenh} dangGui={dangGui} toi={session?.user?.id ?? null} chon={chonCua} loi={loiThe}
+          onBam={haiCot ? bamCot : bamDong} onNut={bamNut} onXong={(id) => xongDong(id)} onThemPa={setNgan}
+          onO={datO} />
       )}
       {data && (ds.length > dsHien.length || (!!data.khacChiNhanh && !gon)) && (
         /* V8-CV: chân danh sách — Xem thêm · n ở chi nhánh khác · Xem › (AUDIT-UI B6: bỏ "Mở hộp duyệt ›" — hộp là chính tab này). */
@@ -389,9 +426,17 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
           )}
         </div>
       )}
+      </div>
+      {theXem && (
+        <div className="dyc2-phai">
+          <TheYeuCau key={theXem.id} cot yc={theXem} khoa={khoaNut} onXong={xong} onDoiCho={doiCho} onThemPa={setNgan} onO={(d) => datO(theXem.id, d)} />
+          {(theXem.soLichSu ?? 0) > 0 && <LichSuYeuCau id={theXem.id} n={theXem.soLichSu ?? 0} />}
+        </div>
+      )}
+      </div>
 
       {ngan && <NganCase caseId={ngan} viec="them-pa" onClose={() => setNgan(null)} onChanged={xong} />}
-      {choDoi && <HopBoChu viec={t('Lý do')} nut={t('Bỏ chữ, đổi bộ lọc')} onO={() => setChoDoi(null)} onBo={() => { const f = choDoi.chay; setChoDoi(null); f(); }} />}
+      {choDoi && <HopBoChu viec={t('Lý do')} nut={choDoi.nut} onO={() => setChoDoi(null)} onBo={() => { const f = choDoi.chay; setChoDoi(null); f(); }} />}
     </div>
   );
 }
