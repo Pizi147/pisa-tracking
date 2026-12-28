@@ -39,7 +39,7 @@ import { conVaiO as giuVaiO, coTvvO, headCua } from '../worklist/nguoiNhan.ts';
 import { gvcnCuaLop, theoDoiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
-import { caseMoLo, caseTrongDong, chaCuaLuot, docChaCuaLuot, xemCaseHv, type ChaSos } from './sosCha.ts';
+import { caseMoLo, caseTrongDong, chaChoKhung, chaCuaLuot, docChaCuaLuot, xemCaseHv, type ChaSos } from './sosCha.ts';
 import { DOI_TUONG_BO, boThang, daChonBuoc, diemSosLuot, duocLamChon, type BuocXinBo } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
 import { chiTietCaseMo, docChiTietCase, viecTiepNguoi } from '../cases/caseLop.ts';
@@ -1277,8 +1277,7 @@ const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
   if (t.loai !== 'phoi_hop') return t;
   /* E1 (mockup v33 e1): khối Case & phương án — CÙNG câu việc chính; chỉ người xem được Case của HV (cùng quyền `kiemXemCase`). */
   const kemCase = !!t.em && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: t.em.id });
-  const cha = chaCuaLuot([Number(t.khoa)], p, { kemCase }).get(Number(t.khoa)) ?? null;
-  if (cha) { const bo = nguoiBoSos(cha.attemptId); if (bo.size) cha.theoDoi = cha.theoDoi.filter((x) => !bo.has(x.id)); }
+  const cha = chaChoKhung(p, Number(t.khoa), { kemCase }) ?? null;
   /* XM #2660 (e1b, XM-5): "Việc tiếp · người · hạn" của từng Case — CÙNG lần gọi panel (không gọi theo dòng); lô `chiTietCaseMo` (số câu cố định, cùng luật việc tiếp
      với HV & Lớp / hồ sơ lớp) trên Case trong phạm vi người xem (`listCases`, bộ nhớ phạm vi của request). */
   if (cha?.cases?.length && t.em) {
@@ -1548,8 +1547,9 @@ const VIEC_TRONG_BO = (loai: string) => `(b_.loai, b_.khoa) IN (SELECT l, CAST(k
 export const BO_TUYEN_SQL = (loai: string): string => (TUYEN_TAB_SQL(loai) ? `(SELECT json_group_array(json_array(b_.loai, b_.khoa, b_.user_id, b_.luc${loai === 'nhan_tin' ? `, (SELECT COUNT(DISTINCT k) FROM (${TUYEN_TAB_SQL(loai)}))` : ''})) FROM tuyen_bo_theo_doi b_ WHERE ${VIEC_TRONG_BO(loai)})` : 'NULL');
 /** Người đã bỏ theo dõi cả tuyến, CÙNG điều kiện với tab: khung thôi ghi tên. Chỉ để hiển thị, người nhận tin không đổi. `md`: tab giấu cả việc theo dõi mặc định của tuyến đó. */
 export function nguoiBoTuyen(boJson: string | null | undefined, loai: string): { dong: Set<number>; md: Set<number> } {
+  const cua = new Map<number, DongTheoDoiTho[]>(), dongCua = (u: number) => cua.get(u) ?? cua.set(u, dongTheoDoi(u)).get(u)!;   // một câu mỗi người đã bỏ (hiếm)
   const con = (JSON.parse(boJson ?? '[]') as [loai: string, khoa: string, nguoi: number, luc: string, soTuyen?: number][]).filter(([l, k, u, luc]) =>
-    dongTheoDoi(u).every((r) => r.l !== l || String(r.k) !== k || (r.nguon !== 'lam' && r.nguon !== 'tay') || conBo(luc, r.luc, null)));
+    dongCua(u).every((r) => r.l !== l || String(r.k) !== k || (r.nguon !== 'lam' && r.nguon !== 'tay') || conBo(luc, r.luc, null)));
   /* Nhận thông tin của nhiều HV nằm trong nhiều tuyến: còn theo dõi một tuyến thì việc vẫn ở tab. */
   return { dong: new Set(con.flatMap(([, , u, , n = 1]) => (con.filter((x) => x[2] === u).length >= n ? [u] : []))), md: new Set(con.flatMap(([l, , u]) => (l === 'vi_pham' || l === 'phoi_hop' || loai === 'tinh_hinh' ? [u] : []))) };
 }

@@ -282,4 +282,4 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
   });
 }
 /** Trần câu = đo + đệm (02/12: đọc 11 — như trước PR, theo dõi + việc con đi cùng câu · thêm theo dõi 26 = đọc + kiểm người + ghi + đọc lại · thêm việc con 42 — đường `POST /mgmt-tasks` sẵn có). */
-const TRAN = { doc: 15, theoDoi: 35, con: 51 };   // Đợt 60a: thêm người theo dõi +1 câu gỡ "Bỏ theo dõi" cả tuyến (`hetBoTuyen`);   // Đợt 33c (N470): +1 mỗi lần đọc việc chính — phân công GV (`phanCongDangHoatDong`), nhớ theo tiến trình nên chỉ lần đọc đầu / sau lần ghi trong phép kiểm;   // Đợt 10 (N326): việc con +1 câu bảng giờ hạn
+const TRAN = { doc: 15, theoDoi: 36, con: 51 };   // Đợt 60a: thêm người theo dõi +2 câu (gỡ và đọc "Bỏ theo dõi" cả tuyến);   // Đợt 33c (N470): +1 mỗi lần đọc việc chính — phân công GV (`phanCongDangHoatDong`), nhớ theo tiến trình nên chỉ lần đọc đầu / sau lần ghi trong phép kiểm;   // Đợt 10 (N326): việc con +1 câu bảng giờ hạn

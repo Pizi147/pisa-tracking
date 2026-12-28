@@ -17,6 +17,7 @@ export async function runPrDot33cTests(t: YThucTestKit) {
   const perm: any = await import('../permissions.ts');
   const { loadPrincipal } = perm;
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { demoToday: demo }: any = await import('../demoConfig.ts');
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const ma = (fn: () => unknown): number => { try { fn(); return 200; } catch (e: any) { return e?.status ?? 500; } };
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -178,6 +179,21 @@ export async function runPrDot33cTests(t: YThucTestKit) {
     assert(panel('xep_lich_mt', id).get(bpxl) === 'bpxl' && tab(bpxl).co(`xep_lich_mt:${id}`) === 1, 'BPXL chưa theo dõi Xếp lịch MT');
     giao.boTheoDoi(p, 'xep_lich_mt', id, bpxl);
     assert(!panel('xep_lich_mt', id).has(bpxl) && tab(bpxl).co(`xep_lich_mt:${id}`) === 0, 'BPXL đã bỏ mà còn');
+  }));
+
+  check('33c-8 · Đợt 60a ý 5: Trao đổi với PH của Chuyển lớp: GV lớp mới, GV lớp cũ có dòng và mở được; GV lớp cũ hết quyền xem HV thì không còn dòng', () => thu(() => {
+    const b = all(`SELECT b.id, b.student_id AS sid, l.lop_nguon_id AS cu, l.lop_dich_id AS moi FROM viec_bao_ph b JOIN lenh_chuyen_lop l ON l.id = b.lenh_chuyen_id WHERE b.trang_thai = 'mo' AND l.lop_nguon_id != l.lop_dich_id ORDER BY 1`)
+      .map((x) => ({ ...x, gv: (md.gvCuaLop([x.cu]) as number[]).find((u) => !(md.gvCuaLop([x.moi]) as number[]).includes(u)) })).find((x) => x.gv && loadPrincipal(x.gv).roleKeys.every((r: string) => r === 'teacher'));
+    assert(b, 'seed: không có Trao đổi với PH của Chuyển lớp');
+    chay(`UPDATE tasks SET tuyen_loai = NULL, tuyen_khoa = NULL WHERE tuyen_loai = 'chuyen_lop'`); chay('DELETE FROM viec_theo_doi WHERE user_id = ?', b.gv);
+    const ngay = (n: number) => new Date(Date.parse(`${demo()}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+    chay(`UPDATE enrollments SET class_id = ?2, started_at = ?3, ended_at = ?4, status = 'transferred' WHERE student_id = ?1`, b.sid, b.cu, ngay(200), ngay(3));
+    chay(`INSERT INTO enrollments (student_id, class_id, started_at, status, created_at) VALUES (?1, ?2, ?3, 'active', ?4)`, b.sid, b.moi, ngay(3), nay); xoaNho();
+    const xem = (u: number) => [tab(u).co(`bao_ph:${b.id}`), mo(loadPrincipal(u), 'bao_ph', b.id)].join();
+    for (const u of [b.gv, ...md.gvCuaLop([b.moi]) as number[]]) if (panel('bao_ph', b.id).get(u) === 'gv') assert(xem(u) === '1,200', `GV ${u}: ${xem(u)}`);
+    assert(panel('bao_ph', b.id).get(b.gv) === 'gv', 'GV lớp cũ không ở khung');
+    chay(`UPDATE enrollments SET ended_at = ? WHERE student_id = ? AND class_id = ?`, ngay(60), b.sid, b.cu); chay('UPDATE lenh_chuyen_lop SET han_gvcn = NULL WHERE student_id = ?', b.sid); xoaNho();   // phiếu bàn giao còn mở thì GV lớp cũ còn được xem (N68)
+    assert(xem(b.gv) === '0,403', `GV lớp cũ quá 30 ngày: ${xem(b.gv)}`);
   }));
 
   check('33c-7 · Đợt 60a ý 5: bỏ theo dõi cả tuyến ở tab thì khung của mọi việc trong tuyến cũng hết tên; theo dõi lại thì tên về; người nhận tin giữ nguyên', () => thu(() => {

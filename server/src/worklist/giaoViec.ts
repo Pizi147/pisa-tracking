@@ -3213,7 +3213,9 @@ const thamSoLe = (p: Principal): [string, number, string, string] => {
 /** Dòng ứng viên (`md`) chỉ giữ khi tôi đúng là người theo dõi mặc định — CÙNG `theoDoiMacDinh` với panel. */
 const laMacDinhLe = (p: Principal, r: any) => {
   const nhom = nhomViecLe(r.loai, { phoi_hop_id: r.le_ph, lenh_chuyen_id: r.le_lenh_id, measure_id: r.le_xl, bao_lai_cua: r.le_bl, tra_lai_id: r.le_cho }, !!r.le_chinh);
-  return !!nhom && theoDoiMacDinh({ nhom, cn: r.le_cn, lop: lopLe(r.loai, r.le_lop, r.le_lenh), gvcn: gvcnCuaLop(r.le_lop_cn), tvv: [r.tvv] }).some((x) => x.u === p.userId);
+  const la = (lenh: string | null) => theoDoiMacDinh({ nhom: nhom!, cn: r.le_cn, lop: lopLe(r.loai, r.le_lop, lenh), gvcn: gvcnCuaLop(r.le_lop_cn), tvv: [r.tvv] }).some((x) => x.u === p.userId);
+  /* Đợt 60a: chỉ là GV lớp cũ / lớp mới của lần chuyển thì phải còn quyền xem HV (GV lớp cũ hết 30 ngày: khung 403, không dòng). */
+  return !!nhom && la(r.le_lenh) && (r.le_lenh == null || la(null) || can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: r.sid }));
 };
 
 /** N279 ⑥ (theo N72): "Đang ở GVCN sửa · {tên}"; người ghi vi phạm không phải GVCN → "GV sửa". */
@@ -3226,7 +3228,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
   const nhacDaCo = new Map<string, { d: DongTheoDoi; cho: boolean }>();
   const today = demoToday();
   const tu = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const rows = (db().prepare(
+  const tho = db().prepare(
     `WITH ${LE_CTE}
      SELECT t.loai, t.ref_id, t.nguon, EXISTS (SELECT 1 FROM viec_theo_doi d WHERE d.loai = t.loai AND d.ref_id = t.ref_id AND d.user_id = ?1 AND ${VE_CON_SQL('d')}) AS ve_con, t.md, t.le_cn, t.le_lop, t.le_lenh, t.le_lop_cn, t.le_chinh, t.le_ph, t.le_lenh_id, t.le_xl, t.le_bl, t.le_cho,
             COALESCE(b.student_id, x.student_id, th.student_id, mx.student_id, mp.student_id, tl.student_id) AS sid,
@@ -3302,7 +3304,9 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
         OR (t.loai = 'tra_lai' AND (tl.trang_thai = 'mo' OR tl.xong_luc >= ?3))
         OR (t.loai = 'van_hanh' AND (vh.progress NOT IN ('done','stopped') OR vh.updated_at >= ?3
           OR EXISTS (${CAY_VH('vh.id')} SELECT 1 FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')))))`,   // CHA-CON: cha xong còn con mở → tuyến vẫn theo dõi
-  ).all(p.userId, today, tu, ...thamSoLe(p)) as any[]).filter((r) => !r.md
+  ).all(p.userId, today, tu, ...thamSoLe(p)) as any[];
+  napTruocPhamVi(tho.filter((r) => r.md === 1 && r.le_lenh != null).map((r) => r.sid));
+  const rows = tho.filter((r) => !r.md
     || (r.md === 2 ? r.pt === p.userId || (!r.pt && giuBaoPh(r.tvv, r.b_nl, r.em_branch ?? null)[0] === p.userId) : laMacDinhLe(p, r)));
   /* N279 ⑥: một việc chờ sửa của tôi = MỘT dòng — bỏ dòng theo dõi thường của chính việc đó và các yêu cầu trả lại nó đang chờ. */
   const choSua = new Set(rows.filter((r) => r.md === 2).flatMap((r) => [`bao_ph:${r.ref_id}`, ...(JSON.parse(r.b_tl ?? '[]') as number[]).map((i) => `tra_lai:${i}`)]));
