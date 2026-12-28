@@ -1,6 +1,6 @@
 import { capNhatConOCho } from './conOCho.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
-import { DS_JSON, THAM_SO_TOI_DA, db, docGoi, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
+import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
 import { laMtFt,
   ASSESSED_SKILLS, laBaiTest, laTestTay, CHU_KY_NANG, tenMonNgan, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
   gvcnDoiMtCu, khoaCuoiTuan, khungTuanMt0, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
@@ -10,7 +10,7 @@ import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso
 import { can, explain, isCoreTeacherOf, loadPrincipal, require_, type Principal } from '../permissions.ts';
 import { boKhoaCuoiTuan, chanBpxlCoDiem, choSuaLichTest, duocBoKyNang, laBpxlXepLich, requireSuaLichTest, vuotKhoaCuoiTuan } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
-import { chuaGhiBang, layMoc, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
+import { chuaGhiBang, demDong, layMoc, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { NGUON_THAM_CHIEU, nhoThamChieu, thamChieuDayDuKhiKiem, xoaNhoThamChieu, type MocHeThong } from '../platform/mocHeThong.ts';
 import { notify, notifyLo, ghiNhatKy, writeAudit } from '../platform/audit.ts';
 import { HEAD_CN_SQL, XEP_LICH_SQL, headCua } from '../worklist/nguoiNhan.ts';
@@ -306,11 +306,13 @@ export function loadSkillRows(attemptIds: number[]): Map<number, SkillRow[]> {
       const rows: SkillRow[] = [];
       /* Danh sách id buộc MỘT lần (CTE `ids`) cho cả hai nhánh. TURSO-LOG-1311 (log 10–11/11: câu #1 theo dòng): `json_each` thay `VALUES (?),(?)…` —
          MỘT văn bản câu cho mọi cỡ lô (trước mỗi số id một câu prepare mới), một tham số, lô `LO_JSON`; cùng kế hoạch (SEARCH ask theo attempt_id), cùng dòng. */
-      for (const r of docGoi(`WITH ids(id) AS (${DS_JSON})
-          SELECT ${COT_KN_SQL}, NULL AS mon_luot FROM attempt_skills ask WHERE ask.attempt_id IN ids ${MON_THEO_LO}`, [...COT_KN, 'mon_luot'], json) as SkillRow[]) {
-        if (r.id === null) mon.set(r.attempt_id, r.mon_luot!);
-        else rows.push(r);
-      }
+      /* Đợt 48 lượt 2: hai nhánh là hai cột của MỘT dòng, không UNION — UNION bắt SQLite chép lại từng dòng lịch đủ 14 cột (gần nửa số bước của câu nặng nhất). */
+      const sqlLo = `WITH ids(id) AS (${DS_JSON})
+          SELECT (SELECT json_group_array(json_array(${COT_KN_SQL})) FROM attempt_skills ask WHERE ask.attempt_id IN ids) AS o, (${MON_THEO_LO}) AS mon`;
+      const goi = db().prepare(sqlLo).get(json) as { o: string; mon: string };
+      for (const d of JSON.parse(goi.o) as unknown[][]) rows.push(Object.fromEntries(COT_KN.map((c, i) => [c, d[i]])) as unknown as SkillRow);
+      for (const [id, m] of JSON.parse(goi.mon) as [number, string][]) mon.set(id, m);
+      demDong(rows.length + mon.size - 1, sqlLo);   // như `docGoi`: bộ đếm vẫn thấy đủ dòng
       /* GIAM-DOC-0611g (Turso câu #1, ~5,9 K dòng / lần): tuần của dòng lịch lấy từ `tuanTheoId` (nhớ theo kết nối) thay JOIN `report_periods` cho TỪNG dòng lịch
          (4–5 dòng / lượt). Cùng ba cột, cùng giá trị (tuần không có / id NULL → NULL như LEFT JOIN). */
       const tuan = tuanTheoId(rows.map((r) => r.planned_period_id).filter((x): x is number => x != null));
@@ -388,11 +390,10 @@ const MON_LUOT_SQL = monLuotSql('k');
 export const MON_MOT_LUOT_SQL = `(SELECT cy.mon_dang_ky FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = ? AND a.kind != 'mt0' AND cy.route IS NOT NULL)`;
 /**
  * S2 (giảm dòng đọc Turso): nhánh nối vào câu của `loadSkillRows` — môn đăng ký MỘT lần mỗi lượt (MT0 / không lộ trình / đủ môn → không
- * có dòng = null, cùng luật `monLuotSql`) thay vì câu con theo từng dòng lịch (4–5 dòng / lượt). Dòng môn: `id` NULL, `attempt_id`, `mon_luot`.
- * Cùng một câu (không thêm lượt mạng); các cột `COT_KN` + `mon_luot`.
+ * có cặp = null, cùng luật `monLuotSql`) thay vì câu con theo từng dòng lịch (4–5 dòng / lượt).
+ * Cùng một câu (không thêm lượt mạng); một ô JSON các cặp [lượt, môn].
  */
-const MON_THEO_LO = `
-  UNION ALL SELECT NULL, a.id, ${COT_KN.slice(2).map(() => 'NULL').join(', ')}, cy.mon_dang_ky
+const MON_THEO_LO = `SELECT json_group_array(json_array(a.id, cy.mon_dang_ky))
     FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id
    WHERE a.id IN ids AND a.kind != 'mt0' AND cy.route IS NOT NULL AND cy.mon_dang_ky IS NOT NULL`;
 const KHONG_HOC_SQL = `(CASE k.skill WHEN 'writing' THEN NOT EXISTS (SELECT 1 FROM json_each(${MON_LUOT_SQL}) j WHERE j.value IN ('writing1', 'writing2'))

@@ -1097,6 +1097,7 @@ api.get('/phan-tich/hieu-qua-pa/o', requireAuth, wrap((req) => {
 /* 39c: Kỹ năng và phương án (thay khối "PA nào hiệu quả") — cùng bộ lọc với Hiệu quả PA; quyền thật của người gọi, không mở thêm cho Xếp lịch. */
 api.get('/phan-tich/ky-nang-pa', requireAuth, wrap((req) => {
   maybeSimulateReadError();
+  attemptSvc.batDiemGon();   // Đợt 48 lượt 2: bảng chỉ đếm từ điểm, không hiện ô điểm chi tiết
   return kyNangPaSvc.kyNangPa(principalOf(req), filterHieuQuaPaOf(req));
 }));
 api.get('/phan-tich/ky-nang-pa/o', requireAuth, wrap((req) => {

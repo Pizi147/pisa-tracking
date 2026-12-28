@@ -2113,21 +2113,25 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const pv = pvMtQl();
     /* "Của tôi" của người không giữ việc Head ở chi nhánh nào (GĐCN, QT khi mọi chi nhánh có Head): không có dòng nào, khỏi đọc. */
     if (!pv || !(tatCa || [...new Set([...bangLop().values()].map((l) => l.branchId))].some((cn) => giuQl(cn)))) return [];
-    return docThieuMt(pv);
+    return docThieuMt(f.chiLop ? { sql: `(${pv.sql}) AND c.id = ?`, params: [...pv.params, f.chiLop] } : pv);
   }
   function docMtTrung(): any[] {
     const pv = pvMtQl();
-    /* Gom HV × tuần có hơn một lượt TRƯỚC (hầu như luôn rỗng), rồi mới tra HV / lớp — trước tra từng ô kỹ năng của mọi tuần tới. */
+    /* Gom HV × tuần có hơn một lượt TRƯỚC (hầu như luôn rỗng), rồi mới tra HV / lớp — trước tra từng ô kỹ năng của mọi tuần tới.
+       Đợt 48 lượt 2: `chiLop` (hồ sơ Lớp) — đi từ HV đang học lớp đó, không quét ô của mọi tuần tới. */
+    const o = f.chiLop
+      ? `enrollments el CROSS JOIN assessment_attempts al ON al.student_id = el.student_id CROSS JOIN attempt_skills ask ON ask.attempt_id = al.id AND ${TUAN_BAN_KN_SQL('ask')} CROSS JOIN report_periods pr ON pr.id = ask.planned_period_id`
+      : `report_periods pr CROSS JOIN attempt_skills ask ON ask.planned_period_id = pr.id AND ${TUAN_BAN_KN_SQL('ask')}`;
     return !pv ? [] : docNho(`SELECT t.*, s.full_name, c.code ma_lop, c.branch_id cn FROM (
         SELECT g.*, (SELECT e.class_id FROM enrollments e WHERE e.student_id = g.sid AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) lop FROM (
           SELECT a.student_id sid, k.w, MIN(a.cycle_id) cy, GROUP_CONCAT(DISTINCT a.attempt_no) mt
-            FROM (SELECT DISTINCT ask.attempt_id, pr.week_start w FROM report_periods pr CROSS JOIN attempt_skills ask ON ask.planned_period_id = pr.id AND ${TUAN_BAN_KN_SQL('ask')}
-                   WHERE pr.week_start >= ?) k
+            FROM (SELECT DISTINCT ask.attempt_id, pr.week_start w FROM ${o}
+                   WHERE pr.week_start >= ?${f.chiLop ? " AND el.class_id = ? AND el.status = 'active'" : ''}) k
             JOIN assessment_attempts a ON a.id = k.attempt_id
            WHERE ${TUAN_BAN_LUOT_SQL('a')}
            GROUP BY a.student_id, k.w HAVING COUNT(DISTINCT a.id) > 1) g) t
        JOIN students s ON s.id = t.sid AND ${HV_DANG_HOC_SQL('s')} JOIN classes c ON c.id = t.lop
-      WHERE ${pv.sql}${f.branchId ? ' AND c.branch_id = ?' : ''} ORDER BY t.w, t.sid`, mondayOfDate(today), ...pv.params, ...(f.branchId ? [f.branchId] : [])) as any[];
+      WHERE ${pv.sql}${f.branchId ? ' AND c.branch_id = ?' : ''} ORDER BY t.w, t.sid`, mondayOfDate(today), ...(f.chiLop ? [f.chiLop] : []), ...pv.params, ...(f.branchId ? [f.branchId] : [])) as any[];
   }
   function docXepLaiVang(): any[] {
     const pv = pvMtQl();

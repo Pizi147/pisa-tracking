@@ -552,6 +552,13 @@ export async function runPrDot19Tests(t: YThucTestKit) {
         try { chay(); } finally { delete (conn as any).prepare; }
         assert(bat.length > 0, `${ten}: không thấy câu`);
         for (const { sql, args } of bat) {
+          /* Đợt 48 lượt 2: câu lịch gói thẳng hai ô (`o` lịch, `mon` môn đăng ký) trong MỘT dòng — vẫn một dòng qua mạng, dữ liệu = đọc thẳng bảng. */
+          const lich = /SELECT \(SELECT json_group_array\(json_array\((.*?)\)\) (FROM attempt_skills ask WHERE [^)]*)\) AS o, \(SELECT json_group_array\(/.exec(sql);
+          if (lich) {
+            const ra = conn.prepare(sql).all(...args) as any[], thang = (conn.prepare(`SELECT ${lich[1]} ${lich[2].replace('IN ids', 'IN (SELECT value FROM json_each(?))')}`).all(...args) as any[]).map((r) => Object.values(r));
+            assert(ra.length === 1 && thang.length > 5 && ta(JSON.parse(ra[0].o)) === ta(thang), `${ten}: ${ra.length} dòng gói, ${thang.length} dòng lịch, dữ liệu khác câu thẳng`);
+            continue;
+          }
           const m = /^SELECT json_group_array\(json_array\((.*?)\)\) AS goi FROM \(([^]*)\)$/.exec(sql);
           assert(m, `${ten}: câu chưa gói`);
           const cot = m![1].split(',').map((x) => x.replace(/"/g, ''));
