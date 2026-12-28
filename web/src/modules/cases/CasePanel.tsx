@@ -971,6 +971,7 @@ function XoaCase({ data, toi, onXong, onDaXoa, ngoai = null }: { data: CaseDetai
   }, [ngoai?.bam]);   // eslint-disable-line react-hooks/exhaustive-deps
   const the = vw.theXoa ?? null;
   if (the) {
+    if (ngoai && !vw.canApprove) return null;   // Đợt 61 ý 65: mở từ ⋯ thì dòng chờ ở đầu panel (`NganCase`), đúng chỗ vừa bấm
     return (
       <div className="cuoi-case">
         {vw.canApprove ? <div className="w-full"><TheYeuCau gon yc={the} onXong={onXong} /></div> : (
@@ -1014,7 +1015,7 @@ function RutLai({ id, onXong }: { id: number; onXong: () => void }) {
 }
 
 /** N408 ②: đã gửi Head, chờ duyệt — cùng khuôn dòng "Chờ Head duyệt xoá PA"; người gửi rút được. */
-function ChoHead({ chu, yc, onXong }: { chu: string; yc: TheYeuCauDto; onXong: () => void }) {
+export function ChoHead({ chu, yc, onXong }: { chu: string; yc: TheYeuCauDto; onXong: () => void }) {
   const toi = useSession().session?.user?.id ?? null;
   return (
     <div className="cho-xoa w-full"><span><b>{chu}</b> · {t('gửi {ngay}', { ngay: ngayNgan(yc.taoLuc) })}</span>
