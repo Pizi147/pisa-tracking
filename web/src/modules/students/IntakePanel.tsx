@@ -385,7 +385,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
               <tr>
                 <th className={`th ${DEM_TH}`}>#</th>
                 {cols.map((c) => (
-                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : c.key === 'soMt' && lopThuong ? GOI_Y_SO_MT_THUONG : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'} className={BAND.has(c.key) ? '!px-0.5' : c.key === 'daThiToiMt' || c.key === 'soMt' ? `${DEM_TH} !whitespace-normal` : DEM_TH}>
+                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : c.key === 'soMt' && lopThuong ? GOI_Y_SO_MT_THUONG : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'} className={BAND.has(c.key) ? '!px-0.5' : c.key === 'fullName' ? `${DEM_TH} sticky-col` : c.key === 'daThiToiMt' || c.key === 'soMt' ? `${DEM_TH} !whitespace-normal` : DEM_TH}>
                     {nhanCot(c.nhan)}{c.batBuoc && <span className="text-bad"> *</span>}
                   </Th>
                 ))}
@@ -419,7 +419,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                         const title = cua.map((x) => dich(x.message)).join(' · ') || undefined;
                         const nhan = t('{cot} dòng {n}', { cot: nhanCot(c.nhan), n: i + 1 });
                         return (
-                          <td key={c.key} className={`td ${BAND.has(c.key) ? 'px-0.5' : 'px-1.5'} py-1.5`}>
+                          <td key={c.key} className={`td ${BAND.has(c.key) ? 'px-0.5' : 'px-1.5'} py-1.5${c.key === 'fullName' ? ' sticky-col' : '' /* N534: 1280 còn cuộn ngang, cột tên đứng yên */}`}>
                             {c.key === 'route' && LO_TRINH_NHAP.includes(ltO) ? (
                               <select className={`field !pl-1 !pr-0${vien}`} aria-label={nhan} title={title} aria-invalid={loiO || undefined} value={ltO}
                                 onChange={(e) => setCell(i, 'route', e.target.value === cls?.route ? '' : e.target.value)}>

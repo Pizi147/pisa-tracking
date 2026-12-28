@@ -1428,11 +1428,6 @@ api.put('/classes/:classId/bao-cao-ph', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return baoCaoPhSvc.luuBaoCaoPh(principalOf(req), pInt(req, 'classId'), req.body ?? {});
 }));
-/** BAO-PH-DAT-NHANH: đặt một mức cho các ô còn trống của một phần (cả lớp, một lần) · Hoàn tác (`hoanTac`). */
-api.post('/classes/:classId/bao-cao-ph/dat-nhanh', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return baoCaoPhSvc.datNhanhBaoCaoPh(principalOf(req), pInt(req, 'classId'), req.body ?? {});
-}));
 /* BO-BAO-CAO-PH (chủ SP 26/11): Head / Quản trị / Admin bỏ / khôi phục Báo cáo PH của một em trong một đợt. */
 api.post('/classes/:classId/bao-cao-ph/bo-em', requireAuth, wrap((req) => baoCaoPhSvc.boEmBaoCaoPh(principalOf(req), pInt(req, 'classId'), req.body ?? {})));
 

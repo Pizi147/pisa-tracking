@@ -167,8 +167,6 @@ export async function runPrDot56Tests(t: YThucTestKit) {
     assert(ma(() => bc.trangBaoCaoPh(loadPrincipal(a), B, 'thang:2026-11')) === 403 && ma(() => bc.trangBaoCaoPh(loadPrincipal(taiKhoan('la')), B, DOT)) === 403, 'đợt khác, người lạ');
     assert(viet(b, 'reading') === 403 && viet(b, 'reading', khac) === 200 && viet(QL, 'reading') === 200 && viet(a, 'reading') === 200, 'GV lớp B, Head, GV lớp A');
     xoaNho(); assert(moViecTheoKhoa(loadPrincipal(a), d[0].key).mine, 'mở việc');
-    const dat = bc.datNhanhBaoCaoPh(loadPrincipal(a), B, { dot: DOT, phan: 'reading', muc: dm.MUC_BC[0], o: { [khac]: [dm.tieuChiPhan(dm.boPhanBc('FT').find((y: any) => y.khoa === 'reading'))[0].khoa] } });
-    assert(dat.loi.length === 1 && !dat.o.length, 'Đặt nhanh HV khác');
   }));
   /** HV người `u` đọc được ở lớp B qua trang và panel một phần (403 = không ai). */
   const docDuoc = (u: number, phan: string): number[] => {
