@@ -2,6 +2,10 @@
  * PHÉP KIỂM ĐỢT 42d-2 (N494 ⑥, N498 ④, N500 ④; `docs/superpowers/specs/2026-12-26-sau-v75/42d-tien-do-bao-cao.md` Việc 7 đến 10):
  * viết Báo cáo PH ngay tại tab, tham khảo ý thức theo kỳ. Phần máy chủ dựng trong giao dịch rồi cuộn lại (`thu`).
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 export async function runPrDot42d2Tests(t: any) {
   const { assert, conn, P, classId } = t;
   const check = t.check as (ten: string, fn: () => void) => void;
@@ -13,6 +17,8 @@ export async function runPrDot42d2Tests(t: any) {
   const nv: any = await import('../classes/nguoiVietBc.ts');
   const { chuDaGhiLop }: any = await import('../classes/chuDaGhi.ts');
 
+  const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+  const goc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8').replace(/\r\n/g, '\n');
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const lop = classId('MB FT 101') as number, DOT = 'thang:2026-08';
@@ -87,4 +93,15 @@ export async function runPrDot42d2Tests(t: any) {
     assert(hv.length > 5 && ca === motHv && ca > 0, `cả lớp ${ca} câu, một HV ${motHv} câu`);
     console.log(`    (${ca} câu, ${hv.length} HV)`);
   }));
+
+  // ---------------------------------------------------------------- web (đọc mã)
+  const TAB = goc('web/src/modules/classes/TabBaoCaoPh.tsx'), VB = goc('web/src/modules/classes/VietBc.tsx'), TD = goc('web/src/modules/congViec/PanelTheoDoiBc.tsx');
+  check('42d2-8 · Một ruột form: chỉ VietBc.tsx gửi bài (một `api.put`); panel ở Công việc, Theo dõi vẫn qua PanelVietBc, và PanelVietBc vẽ ruột chung', () => {
+    const put = (s: string) => s.match(/api\.put[<(]/g)?.length ?? 0;
+    assert(put(VB) === 1 && /api\.put<[^(]*\(`\/classes\/\$\{lopId\}\/bao-cao-ph`/.test(VB), `VietBc: ${put(VB)} chỗ gửi bài`);
+    assert(put(TAB) === 0 && put(TD) === 0, 'còn chỗ khác gửi bài');
+    const ham = (s: string, ten: string) => s.slice(s.indexOf(`export function ${ten}(`)).split('\n}\n')[0];
+    assert(/<PanelVietBc /.test(ham(TAB, 'PanelVietBcViec')) && /<PanelVietBc /.test(TD), 'Công việc / Theo dõi không qua PanelVietBc');
+    assert(/useVietBc\(/.test(ham(TAB, 'PanelVietBc')) && /<RuotVietBc /.test(ham(TAB, 'PanelVietBc')), 'PanelVietBc không dùng ruột chung');
+  });
 }

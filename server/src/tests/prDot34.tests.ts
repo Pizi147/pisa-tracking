@@ -378,7 +378,7 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
   const { default: fs } = await import('node:fs');
   const goc = (f: string) => fs.readFileSync(new URL(`../../../../${f}`, import.meta.url), 'utf8');
   check('d38-2a · Báo cáo PH: xoá hết chữ của HV đang mở rồi Lưu · HV tiếp thì thẻ cuối ghi "Còn n HV", đủ hết mới ghi Xong', () => {
-    const f = goc('web/src/modules/classes/TabBaoCaoPh.tsx');
+    const f = goc('web/src/modules/classes/TabBaoCaoPh.tsx') + goc('web/src/modules/classes/VietBc.tsx');
     assert(/const con = dsViet\.length - soDu;/.test(f) && /xong \? <HetEm con=\{con\}/.test(f), 'thẻ cuối nhận số HV còn');
     assert(/\{con \? t\('Còn \{n\} HV', \{ n: con \}\) : onLui \? t\('Xong'\) : t\('Xong phần của bạn'\)\}/.test(f), 'còn HV thì không ghi Xong');
   });

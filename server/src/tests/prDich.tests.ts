@@ -628,7 +628,7 @@ export async function runPrDichTests(t: any) {
         const id = (conn.prepare('SELECT id FROM bao_cao_ph WHERE dot = ? AND student_id = ? AND phan = ?').get(tr.dot, tr.em[0].id, 'chung') as any).id;
         assert(pn.banGhi.id === id, `banGhi.id: ${pn.banGhi.id} ≠ ${id}`);
       } finally { conn.exec('ROLLBACK'); }
-      const tab = doc('web/src/modules/classes/TabBaoCaoPh.tsx');
+      const tab = doc('web/src/modules/classes/TabBaoCaoPh.tsx') + doc('web/src/modules/classes/VietBc.tsx');
       assert(tab.includes("bang: 'bao_cao_ph'") && tab.includes('ChuDich'), 'tab Báo cáo PH thiếu nút Dịch');
       assert(tab.includes("&goc=1") && doc('web/src/modules/classes/xuatPdfBaoCaoPh.ts').includes('&goc=1'), 'xuất lớp chưa gửi goc=1');
       assert(doc('web/src/modules/students/NganXuatDs.tsx').includes('banGoc: true'), 'xuất nhiều lớp chưa gửi banGoc');

@@ -382,7 +382,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
   const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const doc = (f: string) => fs.readFileSync(path.join(repo, f), 'utf8').replace(/\r\n/g, '\n');
   check('BC-11 · RA-LOI-0611: lưu xong quên bản vừa xem; "Sửa" điểm theo loại đợt; hết HV thiếu → thẻ Xong; chip quá hạn tại chỗ; ✕ không nuốt cú bấm; ?dot= cũ về mặc định; mẫu Xuất theo vai', () => {
-    const tab = doc('web/src/modules/classes/TabBaoCaoPh.tsx');
+    const tab = doc('web/src/modules/classes/TabBaoCaoPh.tsx') + doc('web/src/modules/classes/VietBc.tsx');   // Đợt 42d-2: ruột form ở VietBc
     assert(/moi\.daLuu = f;[\s\S]{0,300}quenBanXem\(`\/classes\/\$\{lopId\}\/bao-cao-ph`\)/.test(tab), 'lưu xong phải quên bản vừa xem (mở lại panel dựng form từ bản cũ → ghi đè chữ)');
     assert(tab.includes('const coTheSua = thang || tong != null;') && tab.includes('thang={data.ft}'), 'lớp thường chưa có điểm gốc: không có nút Sửa');
     assert(tab.includes('if (keTiep) setChon(keTiep.id); else setXong(true);'), 'hết HV thiếu khác → thẻ Xong (PTA 06/11: không đứng im)');
@@ -901,7 +901,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(/phanCuaViecBc\(data\.phan, gvKhoa \|\| nguoi, toiId\)/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'PanelVietBcViec lấy phần theo GV trong khoá việc (Đợt 14: việc giao cho người khác vẫn là phần của GV đó)');
     assert(/<PanelVietBcViec [^>]*nguoi=\{it\.ownerId/.test(goc('web/src/modules/congViec/PanelViec.tsx')), 'PanelViec truyền chủ việc');
     /* PTA 30/11: lưu một em đổi đủ ↔ chưa đủ → việc "Viết Báo cáo PH" đổi số → badge / Công việc biết bản cũ (gộp, không tải lại ngay); Đặt nhanh chỉ đặt mức, không đổi "đủ". */
-    assert(/const duTruoc = phanDu\(phan, moi\.daLuu\);[\s\S]{0,700}if \(r\.du !== duTruoc\) invalidateGop\('\/my-work'\)/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'lưu đổi đủ → vô hiệu gộp /my-work');
+    assert(/const duTruoc = phanDu\(phan, moi\.daLuu\);[\s\S]{0,700}if \(r\.du !== duTruoc\) invalidateGop\('\/my-work'\)/.test(goc('web/src/modules/classes/VietBc.tsx')), 'lưu đổi đủ → vô hiệu gộp /my-work');
   });
 
   check('BC-27 · chủ SP 30/11: thang 5 nấc Xuất sắc · Tốt · Khá · Trung bình · Yếu — lưu / đọc / Đặt nhanh / Excel với "Trung bình"; bản ghi 4 nấc cũ đọc như cũ', () => thu(() => {
@@ -931,7 +931,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(pdf.ds[0].phan.find((p: any) => p.khoa === 'listening').nhom[0].ds[0].muc === 'trung_binh', 'PDF nhận nấc mới');
     /* web không giả định 4 nấc (phím số, mũi tên) */
     const goc = (f: string) => fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..', f), 'utf8');
-    assert(!/so <= 4|Math\.min\(3,/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'HangThang còn số 4 nấc cứng');
+    assert(!/so <= 4|Math\.min\(3,/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx') + goc('web/src/modules/classes/VietBc.tsx')), 'HangThang còn số 4 nấc cứng');
   }));
 
   check('BC-28 · N172 (chủ SP 08/12): lịch sử một ô — lưu ghi trước → sau; lưu liên tiếp cùng người gộp một dòng; người khác / Đặt nhanh / Hoàn tác thành dòng riêng; lưu y hệt không thêm dòng; GET: GV · TVV · Head đọc, Head chi nhánh khác 403, HV không thuộc lớp rỗng; trần câu', () => thu(() => {
@@ -978,7 +978,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(bc.lichSuBaoCaoPh(P.mbManager, lop, ma, 'listening', khac.id).dong.length === 0, 'HV không thuộc lớp: không đọc lịch sử qua lớp này');
     /* web: một form cho mọi người (không panel đọc riêng); form khoá bằng fieldset gốc */
     const goc = (f: string) => fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..', f), 'utf8');
-    const w = goc('web/src/modules/classes/TabBaoCaoPh.tsx');
+    const w = goc('web/src/modules/classes/TabBaoCaoPh.tsx') + goc('web/src/modules/classes/VietBc.tsx');
     assert(!/function PanelDocBc/.test(w) && /<fieldset disabled=\{chiDoc\}/.test(w) && /bao-cao-ph\/lich-su/.test(w), 'web: PanelDocBc đã bỏ, form khoá, lịch sử đọc khi mở');
   }));
 
