@@ -124,7 +124,7 @@ export function viecXongCuaLop(p: Principal, classId: number): { ds: ViecXong[] 
   const x = muc === 'het' && cn !== null && !can(p, PERMISSIONS.CASE_APPROVE, { classId }) ? nhinCaLop(p, cn) : p;
   const ai = [p.userId, ...(muc === 'toi' ? [] : nguoiPhamViViec(x, muc === 'doi' ? 'gv' : 'tat-ca') ?? [])];
   const em = new Set((db().prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active'`).all(classId) as { student_id: number }[]).map((e) => e.student_id));
-  const ds = viecXongCua(x, { tu: addDaysIso(homNay, -XONG_LOP_NGAY), den: homNay }, ai).filter((v) => {
+  const ds = viecXongCua(x, { tu: addDaysIso(homNay, -XONG_LOP_NGAY), den: homNay }, ai, classId).filter((v) => {
     const cuaToi = v.mine !== false && v.ownerId === p.userId;
     return (v.classId === classId || (v.classId == null && v.studentId != null && em.has(v.studentId)))
       && (cuaToi || (!(v as { tuGiao?: boolean }).tuGiao && (muc !== 'cx' || NHOM_VIEC_CX.has(v.group as WorkGroupKey))));
