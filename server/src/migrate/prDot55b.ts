@@ -4,7 +4,8 @@
  *   ① Trigger `trg_attempt_xoa_so` (y `schema.sql`): từ nay mọi đường xoá MT đều dọn sổ.
  *   ② Dọn dòng cũ, chép sang `nghia_vu_luu` trước khi xoá. Chỉ xoá dòng CHẮC là thừa: MT không còn, hoặc số MT nay của HV khác và dòng ghi lần cuối trước khi MT đó được tạo.
  *      Lệch HV mà không rõ lúc ghi thì để nguyên, chỉ đếm. `nghia_vu_luu` chỉ có ở database từng có dòng phải dọn.
- * Lùi: `INSERT INTO nghia_vu (<cột>) SELECT <cột> FROM nghia_vu_luu`. Chạy lặp không làm gì.
+ * Lùi: `INSERT OR IGNORE INTO nghia_vu (<cột trừ id>) SELECT <cột trừ id> FROM nghia_vu_luu` (id, khoá có thể đã thuộc dòng mới: giữ dòng mới). Lần migrate sau lại dọn.
+ * Chạy lặp không làm gì.
  */
 export const TRG_XOA_SO = `CREATE TRIGGER trg_attempt_xoa_so AFTER DELETE ON assessment_attempts
 BEGIN

@@ -131,7 +131,7 @@ export async function runPrDot55bTests(t: any) {
   // ---------------------------------------------------------------- Dọn dữ liệu cũ
   const BANG_LUU = 'nghia_vu_luu';
   check('55b-8 · migrate: chỉ dọn dòng trỏ MT không còn và dòng cũ dưới số MT đã cấp cho HV khác; không chắc thì để; chép đủ để lùi; lần hai không áp gì', that(() => {
-    const { sid } = hvFt(), a = luotCua(sid)[0], tatCa = () => all('SELECT * FROM nghia_vu ORDER BY id').map((r) => JSON.stringify(r));
+    const { sid } = hvFt(), a = luotCua(sid)[0], tatCa = () => all('SELECT * FROM nghia_vu ORDER BY khoa').map((r) => JSON.stringify({ ...r, id: 0 }));
     chay('UPDATE assessment_attempts SET created_at = ? WHERE id = ?', '2026-09-10T00:00:00.000Z', a);
     const goc = tatCa();
     const dong = (khoa: string, hv: number, capNhat: string, loai = 'bai') => Number(chay(`INSERT INTO nghia_vu (loai, kieu, khoa, hoc_vien, han_goc, han, tuan, cap_nhat) VALUES (?, 'thu', ?, ?, '2026-09-01', '2026-09-01', '2026-08-31', ?)`, loai, khoa, hv, capNhat).lastInsertRowid);
@@ -144,7 +144,9 @@ export async function runPrDot55bTests(t: any) {
     const con = new Set(tatCa()); assert(goc.every((d) => con.has(d)), 'mất dòng của MT còn sống');
     assert(ap.length === 1 && /3 dòng/.test(ap[0]) && /1 dòng .*không chắc/.test(ap[0]), ap.join(' | '));
     const hai: string[] = []; migratePrDot55b(conn, hai); bang([hai, one(`SELECT COUNT(*) n FROM ${BANG_LUU}`).n], [[], 3], 'lần hai');
-    const cot = all(`SELECT name FROM pragma_table_info('nghia_vu')`).map((c) => c.name).join(', ');
-    chay(`INSERT INTO nghia_vu (${cot}) SELECT ${cot} FROM ${BANG_LUU}`); bang(tatCa(), day, 'lùi: chép ngược về đúng như trước');
+    /* Lùi (như bàn giao): id của dòng đã dọn nay thuộc dòng mới vẫn về đủ; dọn lại rồi lùi lần nữa cũng vậy. */
+    const cot = all(`SELECT name FROM pragma_table_info('nghia_vu') WHERE name != 'id'`).map((c) => c.name).join(', '), lui = () => chay(`INSERT OR IGNORE INTO nghia_vu (${cot}) SELECT ${cot} FROM ${BANG_LUU}`);
+    chay(`INSERT INTO nghia_vu (id, loai, kieu, khoa, cap_nhat) VALUES (?, 'viec', 'thu', 'viec:moi', '')`, thua[0]); lui(); chay(`DELETE FROM nghia_vu WHERE khoa = 'viec:moi'`);
+    bang(tatCa(), day, 'lùi: về đúng như trước'); migratePrDot55b(conn, []); lui(); bang(tatCa(), day, 'dọn lại rồi lùi lần hai');
   }));
 }
