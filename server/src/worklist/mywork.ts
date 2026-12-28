@@ -2069,7 +2069,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         statusLabel: v.nhap ? `còn ${v.thieu}/${v.soEm} HV, ${v.nhap} nháp` : `còn ${v.thieu}/${v.soEm} HV`, contextLabel: v.nhanDot, count: v.thieu,
         /* Đợt 14, 32b: ghi phần (Chung · R…) chỉ khi có ô được đổi sang người này — GV giữ theo luật thì dòng gọn như cũ. */
         ...(v.giaoBoi ? { kyNang: v.nganPhan, giaoBoi: v.giaoBoi } : {}),
-        ...(v.nhap ? { nhap: v.nhap } : {}),
+        ...(v.nhap ? { nhap: v.nhap } : {}), ...(v.tenHv ? { tenHv: v.tenHv } : {}),
       });
     }
   }

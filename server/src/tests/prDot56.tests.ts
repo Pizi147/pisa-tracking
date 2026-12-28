@@ -17,6 +17,7 @@ export async function runPrDot56Tests(t: YThucTestKit) {
   const tdBc: any = await import('../classes/theoDoiBcPh.ts');
   const cdg: any = await import('../classes/chuDaGhi.ts');
   const mw: any = await import('../worklist/mywork.ts');
+  const ghiDe: any = await import('../worklist/ghiDe.ts');
   const td: any = await import('../worklist/theoDoiViec.ts');
   const { moViecTheoKhoa }: any = await import('../worklist/moViec.ts');
   const { setConfig, getConfig }: any = await import('../demoConfig.ts');
@@ -36,6 +37,13 @@ export async function runPrDot56Tests(t: YThucTestKit) {
   const hoc = (...q: [number, string, string | null][]) => {
     conn.prepare('DELETE FROM enrollments WHERE student_id = ?').run(HV);
     for (const [lop, tu, den] of q) conn.prepare('INSERT INTO enrollments (student_id, class_id, status, started_at, ended_at, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(HV, lop, den ? 'transferred' : 'active', tu, den, `${tu}T00:00:00.000Z`);
+    xoaNho();
+  };
+  /** Mốc Tạm dừng / Kết thúc học / Quay lại của HV thử (như `setStudentStatus`, `rejoinStudent` ghi). */
+  const nghi = (...ds: ['pause' | 'finish' | 'resume', string, string?][]) => {
+    conn.prepare("DELETE FROM journey_events WHERE student_id = ? AND event_type IN ('pause', 'finish', 'resume')").run(HV);
+    for (const [loai, ngay, ten] of ds) conn.prepare("INSERT INTO journey_events (student_id, event_type, event_date, title, created_at) VALUES (?, ?, ?, ?, ?)")
+      .run(HV, loai, ngay, ten ?? { pause: 'Tạm dừng học', finish: 'Kết thúc học', resume: 'Quay lại học' }[loai], `${ngay}T03:00:00.000Z`);
     xoaNho();
   };
   const gv = (lop: number, phan: string): number => mot(`SELECT user_id AS u FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND ${phan === 'chung' ? 'is_core = 1' : `is_core = 0 AND skill = '${phan}'`}`, lop).u;
@@ -70,9 +78,21 @@ export async function runPrDot56Tests(t: YThucTestKit) {
     conn.prepare("UPDATE teacher_assignments SET effective_from = '2026-06-01' WHERE class_id = ? AND status = 'active'").run(A);
     hoc([A, '2026-09-07', '2026-12-16'], [B, '2026-12-16', null]); laCua(ai(), A, 'thứ Tư tuần 3: tuần đó của lớp A');
   }));
-  check('D56-2b · Ghi danh lớp cũ không ghi ngày hết: quãng cũ hết khi vào lớp sau, không đếm trùng tuần', thu(() => {
-    hoc([A, '2026-09-07', null], [B, W[3], null]); conn.prepare("UPDATE enrollments SET status = 'completed' WHERE student_id = ? AND class_id = ?").run(HV, A); xoaNho(); laCua(ai(), A, 'ba tuần ở A');
-    hoc([A, '2026-09-07', null], [B, W[2], null]); conn.prepare("UPDATE enrollments SET status = 'completed' WHERE student_id = ? AND class_id = ?").run(HV, A); xoaNho(); laCua(ai(), B, 'ba tuần ở B');
+  check('D56-2b · Kết thúc học rồi Học lại (ghi danh cũ không ghi ngày hết): lớp cũ chỉ tính tới ngày kết thúc; không có mốc kết thúc thì hết khi vào lớp sau', thu(() => {
+    const cu = (sang: string) => { hoc([A, '2026-09-07', null], [B, sang, null]); conn.prepare("UPDATE enrollments SET status = 'completed' WHERE student_id = ? AND class_id = ?").run(HV, A); xoaNho(); };
+    nghi(); cu(W[3]); laCua(ai(), A, 'không mốc: ba tuần ở A'); cu(W[2]); laCua(ai(), B, 'không mốc: ba tuần ở B');
+    cu(W[3]); nghi(['finish', '2026-12-05'], ['resume', W[3], 'Học lại']); laCua(ai(), B, 'kết thúc sau một tuần');
+    nghi(['finish', '2026-12-05'], ['resume', '2026-12-10', 'Học lại']); laCua(ai(), B, 'quay lại trước khi vào lớp sau: không tính cho lớp cũ');
+    nghi(['finish', '2026-12-19'], ['resume', W[3], 'Học lại']); laCua(ai(), A, 'kết thúc sau ba tuần');
+  }));
+  check('D56-2c · Tuần Tạm dừng không tính là GV đã dạy: dừng rồi đổi lớp; dừng một phần thì bằng nhau, về GV mới; quay lại cùng lớp thì không đổi người; hoàn tác Kết thúc học thì như chưa dừng', thu(() => {
+    hoc([A, '2026-09-07', '2026-12-17'], [B, '2026-12-17', null]); nghi(); laCua(ai(), A, 'không dừng: A ba tuần');
+    nghi(['pause', '2026-11-14'], ['resume', W[2]]); laCua(ai(), B, 'dừng 14/11 tới 14/12: A một tuần');
+    hoc([A, '2026-09-07', W[3]], [B, W[3], null]); nghi(['pause', '2026-12-13'], ['resume', W[3]]); laCua(ai(), B, 'A hai tuần, B hai tuần');
+    nghi(['pause', '2026-12-08'], ['resume', '2026-12-10']); laCua(ai(), A, 'dừng trong tuần, không chạm thứ Hai');
+    nghi(['pause', '2026-12-01'], ['finish', '2026-12-06'], ['resume', W[2], 'Học lại']); laCua(ai(), B, 'dừng rồi kết thúc');
+    nghi(['finish', '2026-12-05'], ['resume', W[2], 'Hoàn tác Kết thúc học']); laCua(ai(), A, 'hoàn tác kết thúc');
+    hoc([B, '2026-09-07', null]); nghi(['pause', '2026-12-01'], ['resume', W[2]]); laCua(ai(), B, 'quay lại cùng lớp');
   }));
   check('D56-3 · Hai lớp chung GV: tuần cộng theo người, không đổi người; chuyển lần hai trong tháng cộng đủ ba lớp; quay lại lớp cũ thì theo lớp đang học', thu(() => {
     const C = classId('MB FT 102') as number, D = classId('MB FT 103') as number;
@@ -226,6 +246,43 @@ export async function runPrDot56Tests(t: YThucTestKit) {
     assert(nhieu.every((x, i) => x <= mot1[i]) && mot1[0] <= truoc[0], JSON.stringify([truoc, mot1, nhieu]));
   }));
 
+  check('D56-18 · Đổi người ở DÒNG VIỆC của GV lớp B: chỉ các ô GV đó giữ đổi, HV của GV lớp A giữ nguyên; Hoàn tác, Về mặc định trả đúng; đổi ở đầu cột thì cả cột', thu(() => {
+    hoc([A, '2026-09-07', W[3]], [B, W[3], null]);
+    const b = gv(B, 'reading'), X = taiKhoan('dong'), khac = emKhac(), cua = PHAN.filter((k) => gv(B, k) === b), bang = () => tat('SELECT 1 AS c FROM bao_cao_ph_nguoi WHERE class_id = ?', B).length;
+    const giao = (u: number, moi: number | null, cu: number | null, o: object = {}) => { xoaNho(); return ghiDe.doiGhiDe(loadPrincipal(QL), 'bc_ph', { khoa: `bc-ph:${u}:${B}:${DOT}`, userId: moi, phuTrachCu: cu, ...o }); };
+    const dung = (cau: string) => { const hv = ai(), k2 = ai(B, khac); for (const k of cua) assert(hv[k] === String(gv(A, k)) && k2[k] === String(X), `${cau} · ${k}: ${hv[k]} / ${k2[k]}`); };
+    const r = giao(b, X, null); dung('giao dòng'); assert(trang().phan.filter((p: any) => cua.includes(p.khoa)).every((p: any) => p.nguoi[0].id === X), 'đầu cột');
+    giao(X, null, null, { hoanTac: true, luot: r.luot }); laCua(ai(), A, 'Hoàn tác'); laCua(ai(B, khac), B, 'Hoàn tác, HV khác'); assert(!bang(), 'Hoàn tác không để dòng thừa');
+    giao(b, X, null); giao(X, null, X); laCua(ai(), A, 'Về mặc định'); laCua(ai(B, khac), B, 'Về mặc định, HV khác'); assert(!bang(), 'Về mặc định không để dòng thừa');
+    doi(B, 'reading', null, X); assert(ai().reading === String(X), 'đầu cột: cả cột');
+    giao(gv(A, 'speaking'), X, null); assert(ai().speaking === String(X) && ai(B, khac).speaking === String(gv(B, 'speaking')), 'dòng việc của GV lớp A: chỉ HV đó');
+  }));
+  check('D56-19 · Tên in trên báo cáo không theo người đổi tay ở cột lớp cũ', thu(() => {
+    hoc([A, '2026-09-07', null]); const Z = taiKhoan('cotcu'), ten = (u: number) => mot('SELECT full_name AS t FROM users WHERE id = ?', u).t;
+    doi(A, 'speaking', null, Z); hoc([A, '2026-09-07', W[3]], [B, W[3], null]); assert(ai().speaking === String(Z), 'người viết: người được đổi');
+    xoaNho(); const f = JSON.stringify(xb.xuatLopBaoCaoPh(loadPrincipal(QL), B, DOT, HV)); assert(!f.includes(ten(Z)) && f.includes(ten(gv(A, 'speaking'))), 'in tên theo luật');
+  }));
+  check('D56-20 · HV từ PET sang FT: không sinh phần FT không có, GV chỉ dạy phần đó không mở được lớp FT', thu(() => {
+    const P1 = classId('MB PET 01'), w = taiKhoan('viet'); conn.prepare("UPDATE teacher_assignments SET user_id = ? WHERE class_id = ? AND skill = 'writing'").run(w, P1);
+    hoc([P1, '2026-09-07', W[3]], [B, W[3], null]);
+    const lop = bc.docLop(B), d = bc.dotCuaLop(lop, NAY).ds.find((x: any) => x.ma === DOT), n = bc.nguoiVietDot(B, d, NAY);
+    assert(n.rieng.length && n.rieng.every((x: any) => PHAN.includes(x.phan)), n.rieng.map((x: any) => x.phan).join());
+    assert(!docDuoc(w, 'reading').length && !dongCua(w).some((x) => x.classId === B), 'GV Writing của PET'); assert(ai().reading === String(gv(P1, 'reading')), 'Reading về GV PET');
+  }));
+  check('D56-21 · Chuyển hai lần trong một ngày: tab và Công việc ra cùng một người', thu(() => {
+    const C = classId('MB FT 102') as number;
+    hoc([C, W[3], W[3]], [A, '2026-09-07', W[3]], [B, W[3], null]); laCua(ai(), A, 'tab');
+    for (const k of PHAN) assert(dongCua(gv(A, k)).some((x) => x.classId === B && x.count === 1), `Công việc ${k}`);
+    hoc([B, W[3], null], [C, W[3], null]); const c = ai(C), dong = dongCua(gv(C, 'reading')).find((x) => x.classId === C); assert(c.reading === String(gv(C, 'reading')) && dong, 'cùng ngày: lớp ghi sau');
+  }));
+  check('D56-22 · Dòng Công việc của GV lớp A: một HV thì tên HV, nhiều thì đủ tên; GV cả cột không có', thu(() => {
+    hoc([A, '2026-09-07', W[3]], [B, W[3], null]); const a = gv(A, 'reading'), dong = () => dongCua(a).find((x) => x.classId === B), ten = mot('SELECT full_name AS t FROM students WHERE id = ?', HV).t;
+    assert(dong().tenHv?.join() === ten && dong().count === 1, JSON.stringify(dong().tenHv)); assert(!dongCua(gv(B, 'reading')).find((x) => x.classId === B).tenHv, 'GV lớp B: cả lớp');
+    const k = emKhac(); conn.prepare('UPDATE enrollments SET started_at = ? WHERE student_id = ? AND class_id = ?').run(W[3], k, B);
+    conn.prepare("INSERT INTO enrollments (student_id, class_id, status, started_at, ended_at, created_at) VALUES (?, ?, 'transferred', '2026-09-07', ?, '2026-09-07T00:00:00.000Z')").run(k, A, W[3]);
+    assert(dong().tenHv.length === 2 && dong().count === 2, 'hai HV');
+  }));
+
   // ---------------------------------------------------------------- 4 · N531: mới lên FT một tuần thì không cần báo cáo tháng
   const FOU = classId('MB FOU 12') as number, boEm = (o: object = {}, u = QL) => { xoaNho(); return bc.boEmBaoCaoPh(loadPrincipal(u), B, { dot: DOT, studentIds: [HV], ...o }); };
   const vaoFt = (tu: string) => { setConfig('demo_date', '2026-12-29'); hoc([FOU, '2026-09-07', tu], [B, tu, null]); };
@@ -246,6 +303,9 @@ export async function runPrDot56Tests(t: YThucTestKit) {
     hoc([A, '2026-09-07', W[4]], [B, W[4], null]); assert(!emO().bo, 'FT A rồi FT B'); laCua(ai(), A, 'GV lớp A viết');
     hoc([FOU, '2026-09-07', W[3]], [A, W[3], W[4]], [B, W[4], null]); assert(!emO().bo, 'một tuần ở A, một tuần ở B');
     hoc([A, '2026-09-07', '2026-11-23'], [FOU, '2026-11-23', W[4]], [B, W[4], null]); assert(!emO().bo, 'từng học FT');
+    const P1 = classId('MB PET 01'); hoc([P1, '2026-09-07', W[4]], [B, W[4], null]); assert(!emO().bo && ai().reading === String(gv(P1, 'reading')), 'PET liên tục bốn tuần rồi FT: vẫn viết, GV PET');
+    hoc([P1, W[3], W[4]], [B, W[4], null]); assert(!emO().bo, 'PET một tuần, FT một tuần: hai tuần');
+    hoc([B, W[3], null]); nghi(['pause', '2026-12-24'], ['resume', '2026-12-29']); assert(emO().bo, 'FT hai tuần nhưng dừng một: còn một tuần'); nghi();
   }));
   check('D56-15 · Khôi phục thắng luật tự động; Hoàn tác trả đúng; Head bỏ tay rồi Hoàn tác cũng đúng; GV không Khôi phục được', thu(() => {
     vaoFt(W[4]); const b = gv(B, 'reading'), n = dem(b), dong = () => tat('SELECT 1 AS c FROM bao_cao_ph_bo_em WHERE student_id = ?', HV).length;

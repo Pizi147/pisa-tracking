@@ -247,6 +247,13 @@ export function viecCuaNguoi(p: Principal, uid: number, classId: number, ma: str
   const doi = nv.doi.filter((r) => r.id === uid), macDinh = new Map(doi.flatMap((r) => mucDuoi(nv, r)).map((x) => [x.id, x.ten]));
   return { ten: tenO(b, nv, em, oCua(b, nv, em).get(uid) ?? TRONG, ' · '), daDoi: doi.length > 0, macDinh: macDinh.size === 1 ? [...macDinh].map(([id, ten]) => ({ id, ten }))[0] : null };
 }
+/**
+ * Đợt 56: đổi cả cột ở dòng việc chỉ đổi ô của người giữ dòng — ô của HV đổi lớp (theo HV, người khác đang giữ) ghi riêng để không bị cột mới kéo theo.
+ * ponytail: ô hai người cùng giữ thì không ghi riêng được (một dòng một người), theo cột mới.
+ */
+const giuOKhac = (nv: NguoiVietDot, o: readonly O[], moi: number): (O & { moi: DongLuu })[] => nv.rieng
+  .filter((r) => o.some((x) => x.hv === null && x.phan === r.phan) && r.id !== moi && !r.tay && !nv.doi.some((x) => cung(x, r)) && nv.nguoi(r.phan, r.hv).length === 1)
+  .map((r) => ({ phan: r.phan, hv: r.hv, moi: { phan: r.phan, hv: r.hv, nguoi: r.id, giaoBoi: null, luc: nowIso() } }));
 /** Đổi người ở dòng việc = đổi MỌI ô người trong khoá đang giữ (`moi` null = các ô đã đổi về mặc định). Hết ô → 409. Trả lượt + người giữ mới (khoá việc theo người). */
 export function doiDongViec(p: Principal, uid: number, classId: number, ma: string, moi: number | null): { luot: number | null; nguoi: number | null } {
   const b = boiCanh(p, classId, ma);
@@ -256,13 +263,15 @@ export function doiDongViec(p: Principal, uid: number, classId: number, ma: stri
     const o = mucCua(nv, uid, em).filter((x) => moi !== null || nv.doi.some((r) => cung(r, x)));
     if (!o.length) throw new HttpError(409, VUA_DOI);
     /* Cột trước, HV sau: ô riêng của HV trùng người của cột mới thì về theo cột. */
-    const dat: (O & { moi: DongLuu | null })[] = [];
-    let tam = bang;
+    const dat: (O & { moi: DongLuu | null })[] = moi === null ? [] : giuOKhac(nv, o, moi);
+    let tam: Bang[] = [...bang, ...dat.map((x) => ({ ...x.moi!, ten: '', con: 1 }))];
     for (const x of [...o].sort((x, y) => Number(x.hv !== null) - Number(y.hv !== null))) {
       const m = dongMoi(p, nguoiTu(b, tam), x, moi);
       dat.push(m);
       tam = [...tam.filter((r) => !cung(r, x)), ...(m.moi ? [{ ...m.moi, ten: '', con: 1 }] : [])];
     }
+    /* Về mặc định: dòng riêng nay trùng người theo mức dưới thì bỏ, không để lại dòng thừa. */
+    if (moi === null) for (const r of bang) if (r.hv !== null && o.some((x) => x.hv === null && x.phan === r.phan) && !dat.some((x) => cung(x, r)) && !dongMoi(p, nguoiTu(b, tam), r, r.nguoi).moi) dat.push({ phan: r.phan, hv: r.hv, moi: null });
     const nguoi = moi ?? nguoiTu(b, tam).nguoi(o[0].phan, o[0].hv)[0]?.id ?? null;
     return { luot: ghiLuot(p, b, bang, dat, false), nguoi };
   });

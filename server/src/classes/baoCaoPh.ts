@@ -13,7 +13,7 @@ import { GV_CON_DAY_SQL, activeAt, lopDayDu, vaiTaiChiNhanh, type Principal } fr
 import { coNho, datNho, goiY, nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { kyVongCuaLuot } from '../fasttrack/attempts.ts';
 import { ghiNhatKy, writeAudit, writeAuditLo } from '../platform/audit.ts';
-import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
+import { HV_DANG_HOC_SQL, SU_KIEN_NGHI_SQL, quangThucHoc } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
 import { allProgrammes, programmeByCode, tenBaiTu } from '../normal/regular.ts';
@@ -101,7 +101,7 @@ export const nhoDoiNguoi = (p: Principal, c: Pick<Lop, 'id' | 'branch_id'>, dot:
 };
 /** Đợt 32b (N459): dòng đổi người viết của các lớp (mọi đợt), đã bỏ người nghỉ việc (rơi về mức dưới). Một câu, nhớ theo lớp, quên khi ghi bảng / tài khoản / vai. */
 export type DongNguoiBc = DoiNguoiViet & { dot: string; giaoBoi: string | null };
-const COT_NGUOI_BC = `SELECT n.class_id, n.dot, n.phan, n.student_id AS hv, n.user_id AS id, u.full_name AS ten, g.full_name AS giao_boi
+const COT_NGUOI_BC = `SELECT n.class_id, n.dot, n.phan, n.student_id AS hv, n.user_id AS id, u.full_name AS ten, g.full_name AS giao_boi, NULL AS gd, NULL AS xong, NULL AS nghi
   FROM bao_cao_ph_nguoi n JOIN users u ON u.id = n.user_id LEFT JOIN users g ON g.id = n.giao_boi WHERE ${CON_LAM('n.user_id')}`;
 const gomNguoiBc = (rows: any[]): Map<number, DongNguoiBc[]> => {
   const m = new Map<number, DongNguoiBc[]>();
@@ -121,17 +121,22 @@ export function docNguoiViet(classIds: readonly number[]): Map<number, DongNguoi
  */
 export const MOC_BC_THEO_HV = 'thang:2026-12';
 const DAU_THEO_HV = tuanCuaThang(MOC_BC_THEO_HV.slice(6))[0];
-/** Quãng học (một dòng ghi danh) của HV đã đổi lớp, chỉ ở lớp có báo cáo tháng (FT, chương trình liên tục, không có Test). */
-type QuangHoc = { hv: number; lop: number; tu: string; den: string | null };
+/** Quãng thật sự học (ghi danh trừ lúc nghỉ, `quangThucHoc`) của HV đã đổi lớp, chỉ ở lớp có báo cáo tháng (`coBcThang`). */
+type QuangHoc = { hv: number; lop: number; tu: string; den: string | null; gd: number };
+const LA_FT = (c: string) => `(${c}.programme_code = 'FT' OR ${c}.is_fast_track = 1)`, CO_BC_THANG = (c: string) => `(${LA_FT(c)} OR ${c}.moc_lap IS NOT NULL)`;
+/** Lớp có báo cáo tháng: FT, chương trình liên tục, không có Test, và chương trình có mẫu. */
+const coBcThang = (ct: string, mocLap: number | null): boolean => !!boPhanCua({ programme_code: ct, kind: ct, moc_lap: mocLap });
 /* ponytail: quét ghi danh một lần mỗi request (khoảng 1.300 dòng ở bản chép 25/12), dòng trả về lớn dần theo số HV đổi lớp từ 12/2026; bảng quá vài chục nghìn dòng thì thêm chỉ mục `ended_at`. */
-const COT_QUANG = `SELECT e.class_id AS class_id, '@lop' AS dot, COALESCE(c.programme_code, c.kind) AS phan, e.student_id AS hv, c.moc_lap AS id, substr(e.started_at, 1, 10) AS ten, substr(e.ended_at, 1, 10) AS giao_boi
+const COT_QUANG = `SELECT e.class_id AS class_id, '@lop' AS dot, COALESCE(c.programme_code, c.kind) AS phan, e.student_id AS hv, c.moc_lap AS id, substr(e.started_at, 1, 10) AS ten, substr(e.ended_at, 1, 10) AS giao_boi,
+    e.id AS gd, e.status = 'completed' AS xong, ${SU_KIEN_NGHI_SQL('e.student_id')} AS nghi
   FROM enrollments e JOIN classes c ON c.id = e.class_id
-  WHERE e.status != 'withdrawn' AND (c.programme_code = 'FT' OR c.is_fast_track = 1 OR c.moc_lap IS NOT NULL) AND (e.ended_at IS NULL OR e.ended_at > '${DAU_THEO_HV}')
+  WHERE e.status != 'withdrawn' AND ${CO_BC_THANG('c')} AND (e.ended_at IS NULL OR e.ended_at > '${DAU_THEO_HV}')
     AND e.student_id IN (SELECT student_id FROM enrollments WHERE status != 'withdrawn' AND (ended_at IS NULL OR ended_at > '${DAU_THEO_HV}') GROUP BY student_id HAVING COUNT(*) > 1)`;   // ghi danh cũ có khi không ghi ngày hết: đếm quãng, không dựa vào ngày hết
-const docQuang = (rows: readonly any[]): QuangHoc[] => rows.filter((r) => boPhanCua({ programme_code: r.phan, kind: r.phan, moc_lap: r.id }))
-  .map((r) => ({ hv: r.hv, lop: r.class_id, tu: r.ten, den: r.giao_boi ?? null })).sort((x, y) => x.tu.localeCompare(y.tu));
+const docQuang = (rows: readonly any[]): QuangHoc[] => rows.filter((r) => coBcThang(r.phan, r.id))
+  .flatMap((r) => quangThucHoc({ tu: r.ten, den: r.giao_boi ?? null, xong: !!r.xong }, r.nghi).map((q) => ({ hv: r.hv, lop: r.class_id, ...q, gd: r.gd })))
+  .sort((x, y) => x.tu.localeCompare(y.tu) || x.gd - y.gd);   // cùng ngày: ghi danh sau là lớp sau
 /** Mọi quãng học của HV đã đổi lớp từ tháng đầu theo luật, cũ trước. Một câu, nhớ tới lần ghi ghi danh. */
-const docDoiLop = (): QuangHoc[] => nhoTheoId('doi-lop-bc:', [0], () => new Map([[0, docQuang(db().prepare(`${COT_QUANG} ORDER BY e.id`).all() as any[])]]), ['enrollments', 'classes']).get(0) ?? [];
+const docDoiLop = (): QuangHoc[] => nhoTheoId('doi-lop-bc:', [0], () => new Map([[0, docQuang(db().prepare(COT_QUANG).all() as any[])]]), ['enrollments', 'classes', 'journey_events']).get(0) ?? [];
 /** `ids` + lớp cũ của HV đổi lớp trong đó: phân công, dòng đổi người của lớp cũ góp vào người viết của HV (`luatTheoHv`). */
 export function kemLopCu(ids: readonly number[]): number[] {
   const co = new Set(ids), ds = docDoiLop(), hv = new Set(ds.filter((x) => co.has(x.lop)).map((x) => x.hv));
@@ -149,7 +154,7 @@ export function docNguoiVietCua(classIds: readonly number[], uids: readonly numb
   const ids = [...new Set([...classIds, ...goiY('lop-bc')])].sort((a, b) => a - b), u = JSON.stringify([...uids].sort((a, b) => a - b));
   return nho(`nguoi-bc-cua:${ids.join(',')}:${u}`, () => {
     const rows = docGoi(`${COT_NGUOI_BC} AND (n.class_id IN (${DS_JSON}) OR n.class_id IN (SELECT class_id FROM bao_cao_ph_nguoi WHERE user_id IN (${DS_JSON})) OR n.class_id IN (SELECT class_id FROM (${COT_QUANG})))
-      UNION ALL ${COT_QUANG}`, ['class_id', 'dot', 'phan', 'hv', 'id', 'ten', 'giao_boi'], JSON.stringify(ids), u);
+      UNION ALL ${COT_QUANG}`, ['class_id', 'dot', 'phan', 'hv', 'id', 'ten', 'giao_boi', 'gd', 'xong', 'nghi'], JSON.stringify(ids), u);
     const m = gomNguoiBc(rows.filter((r) => r.dot !== '@lop')), quang = docQuang(rows.filter((r) => r.dot === '@lop'));
     datNho('doi-lop-bc:0', quang);
     for (const id of new Set([...ids, ...m.keys(), ...quang.map((x) => x.lop)])) datNho(`nguoi-bc:${id}`, m.get(id) ?? []);
@@ -180,7 +185,7 @@ const theoHvDot = (d: Pick<DotBc, 'loai' | 'ma'>): boolean => d.loai === 'thang'
  */
 function luatTheoHv(classId: number, d: DotTinh, homNay: string, luat: ReadonlyMap<string, readonly NguoiViet[]>, dong: readonly DongPcBc[], doiCua: (lop: number) => readonly DongNguoiBc[]): DongTheoHv[] {
   const tuan = tuanCuaThang(d.ma.slice(6)), het = addDaysIso(tuan[tuan.length - 1], 7), moc = mocDot(d, homNay);
-  const theoEm = new Map<number, QuangHoc[]>(), out: DongTheoHv[] = [];
+  const theoEm = new Map<number, QuangHoc[]>(), out: DongTheoHv[] = [], phanLop = new Set(boPhanCua(docLop(classId))?.map((x) => x.khoa));
   for (const x of docDoiLop()) if (x.tu <= moc && x.tu < het && (!x.den || x.den > tuan[0])) (theoEm.get(x.hv) ?? theoEm.set(x.hv, []).get(x.hv)!).push(x);
   for (const [hv, quang] of theoEm) {
     if (quang[quang.length - 1].lop !== classId || quang.every((x) => x.lop === classId)) continue;
@@ -198,7 +203,7 @@ function luatTheoHv(classId: number, d: DotTinh, homNay: string, luat: ReadonlyM
     }
     out.push(...tay.values());
   }
-  return out;
+  return out.filter((x) => phanLop.has(x.phan));   // PET, KET có phần Writing, FT thì không
 }
 /** Phần mà `uid` giữ ít nhất một ô: người của cả cột, hoặc có ô riêng của một HV. */
 export const phanCuaNguoi = (nv: NguoiVietDot, uid: number): string[] => [...new Set([...nv.luat.keys(), ...nv.doi.map((x) => x.phan), ...nv.rieng.map((x) => x.phan)])]
@@ -420,23 +425,25 @@ export const COT_BAI_ROI = (e: string) => `CASE WHEN ${e}.ended_at IS NOT NULL T
 export const COT_BO_EM = (s: string, e: string) => `(SELECT group_concat(b.dot || CASE WHEN b.phan IS NULL THEN '' ELSE '=' || b.phan END, '|')
   FROM bao_cao_ph_bo_em b WHERE b.student_id = ${s}.id AND b.class_id = ${e}.class_id)`;
 /**
- * N531 (chủ SP 28/12): cột kèm câu ghi danh (không thêm câu) cho luật "mới lên FT một tuần": `ft` = mọi quãng FT của HV ("từ>đến" cách nhau "|"), `ghi` = đợt tháng quanh ngày vào lớp
- * mà HV đã có chữ, mức hoặc điểm. Chỉ đọc khi ghi danh ở lớp FT bắt đầu từ tháng đầu theo luật; còn lại NULL.
+ * N531 (chủ SP 28/12): cột kèm câu ghi danh (không thêm câu) cho luật "mới lên FT một tuần": `ft` = mọi ghi danh của HV ở lớp có báo cáo tháng (JSON), `nghi` = lúc Tạm dừng, Kết thúc học,
+ * `ghi` = đợt tháng quanh ngày vào lớp mà HV đã có chữ, mức hoặc điểm. Chỉ đọc khi ghi danh ở lớp FT bắt đầu từ tháng đầu theo luật; còn lại NULL.
  */
-const LA_FT = (c: string) => `(${c}.programme_code = 'FT' OR ${c}.is_fast_track = 1)`;
 export const COT_MOI_FT = (e: string) => {
   const moi = `${e}.started_at >= '${DAU_THEO_HV}' AND EXISTS (SELECT 1 FROM classes c_ft WHERE c_ft.id = ${e}.class_id AND ${LA_FT('c_ft')})`, thang = (lui: string) => `'thang:' || strftime('%Y-%m', substr(${e}.started_at, 1, 10), 'start of month', '${lui}')`;
-  return `CASE WHEN ${moi} THEN (SELECT group_concat(substr(e_ft.started_at, 1, 10) || '>' || COALESCE(substr(e_ft.ended_at, 1, 10), ''), '|') FROM enrollments e_ft JOIN classes c_f ON c_f.id = e_ft.class_id
-    WHERE e_ft.student_id = ${e}.student_id AND e_ft.status != 'withdrawn' AND ${LA_FT('c_f')}) END AS ft,
+  return `CASE WHEN ${moi} THEN (SELECT json_group_array(json_array(substr(e_ft.started_at, 1, 10), substr(e_ft.ended_at, 1, 10), e_ft.status = 'completed', ${LA_FT('c_f')}, COALESCE(c_f.programme_code, c_f.kind), c_f.moc_lap)) FROM enrollments e_ft JOIN classes c_f ON c_f.id = e_ft.class_id
+    WHERE e_ft.student_id = ${e}.student_id AND e_ft.status != 'withdrawn' AND ${CO_BC_THANG('c_f')}) END AS ft,
+  CASE WHEN ${moi} THEN ${SU_KIEN_NGHI_SQL(`${e}.student_id`)} END AS nghi,
   CASE WHEN ${moi} THEN (SELECT group_concat(DISTINCT b_ft.dot) FROM bao_cao_ph b_ft WHERE b_ft.student_id = ${e}.student_id AND b_ft.dot IN (${thang('-1 month')}, ${thang('+0 month')}, ${thang('+1 month')})
     AND (b_ft.du = 1 OR b_ft.chu != '' OR b_ft.diem_sua IS NOT NULL OR b_ft.muc NOT IN ('', '{}'))) END AS ghi`;
 };
-type DongMoiFt = { ft?: string | null; ghi?: string | null };
-/** N531: tuần FT đầu tiên của HV nằm trong tháng của đợt và cộng mọi lớp FT chỉ được một tuần (đếm như `nguoiPhanDot`: người giữ thứ Hai, cả tuần sắp tới của tháng). */
+type DongMoiFt = { ft?: string | null; nghi?: string | null; ghi?: string | null };
+/** N531: tuần FT đầu tiên của HV nằm trong tháng của đợt và cộng mọi lớp có báo cáo tháng chỉ được một tuần (đếm như `luatTheoHv`: thứ Hai, bỏ lúc nghỉ; tính cả tuần sắp tới của tháng). */
 export function moiFtMotTuan(r: DongMoiFt, d: Pick<DotBc, 'loai' | 'ma'>): boolean {
   if (!r.ft || !theoHvDot(d)) return false;
-  const tuan = tuanCuaThang(d.ma.slice(6)), quang = r.ft.split('|').map((x) => x.split('>'));
-  return quang.every(([tu]) => tu >= tuan[0]) && tuan.filter((t) => quang.some(([tu, den]) => tu <= t && (!den || den > t))).length <= 1;
+  const tuan = tuanCuaThang(d.ma.slice(6)), gd = JSON.parse(r.ft) as [string, string | null, number, number, string, number | null][];
+  if (gd.some(([tu, , , ft]) => ft && tu < tuan[0])) return false;
+  const quang = gd.filter(([, , , , ct, moc]) => coBcThang(ct, moc)).flatMap(([tu, den, xong]) => quangThucHoc({ tu, den, xong: !!xong }, r.nghi));
+  return tuan.filter((t) => quang.some((x) => giuTai(x, t))).length <= 1;
 }
 /** Quyết định cho HV ở đợt: Head / Quản trị / Admin chọn (`bo` = cột `COT_BO_EM`) → N531 tự "Không báo cáo" (chưa ghi gì) → null. MỘT chỗ cho mọi nơi đọc. */
 const quyetCuaEm = (r: { bo?: string | null } & DongMoiFt, d: Pick<DotBc, 'loai' | 'ma'>): 'em' | QuyetKyNang | null =>
@@ -510,7 +517,7 @@ export function dongPcBc(classIds: readonly number[]): DongPcBc[] {
   });
 }
 /** Dòng giữ lớp ở tuần bắt đầu `t2` — dòng kết thúc đúng ngày đó là của người sau (đổi GV từ thứ Hai: tuần đó là của GV mới). */
-const giuTai = (r: DongPcBc, t2: string) => r.tu <= t2 && (!r.den || r.den > t2);
+const giuTai = (r: Pick<DongPcBc, 'tu' | 'den'>, t2: string) => r.tu <= t2 && (!r.den || r.den > t2);
 /** Các thứ Hai thuộc tháng `ym` (YYYY-MM) — tháng sở hữu theo thứ Năm, như mã tuần (W1 OCT…). */
 function tuanCuaThang(ym: string): string[] {
   const out: string[] = [];
