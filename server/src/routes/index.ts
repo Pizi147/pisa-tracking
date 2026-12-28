@@ -940,6 +940,9 @@ function ghiChuKem(g: any) {
   return { classId, studentId: toInt(g.studentId), dot: typeof g.dot === 'string' ? g.dot : null, noiDung: g.noiDung };
 }
 
+/** Đợt 44: hộp "+ MT" — số và tuần xếp được của MT kế, MT thêm. */
+api.get('/ke-hoach-test/them-mt/:studentId', requireAuth, wrap((req) => keHoachSvc.chonThemMt(principalOf(req), pInt(req, 'studentId'))));
+
 api.post('/ke-hoach-test/xep-moi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const studentId = toInt(req.body?.studentId);

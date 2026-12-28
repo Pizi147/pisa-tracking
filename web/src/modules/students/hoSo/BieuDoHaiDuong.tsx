@@ -12,6 +12,8 @@ export type DauMt = {
   v: number | null; kv: number | null; chu: string; duoi: boolean; /** "Vắng", "Đã huỷ"… khi không có điểm. */ khuyet?: string | null;
 };
 export type DauLop = { khoa: string; tuan: string; /** Chỗ trên trục điểm; null = bài không có thang điểm, chỉ nằm ở hàng "Trên lớp". */ v: number | null; chu: string; ten: string; /** Ghi số câu đúng: ô viền, không nền xanh. */ cau?: boolean; /** S Ex: không nối vào đường. */ sex?: boolean };
+/** Đợt 44: MT thêm — chấm mờ, không nối đường, không ở hàng "Trên lớp"; bấm mở hộp nhỏ ngay dưới chấm. */
+export type DauThem = { id: number; nhan: string; tuan: string; v: number | null; chu: string };
 export type DauCase = { id: number; tu: string; den: string | null; chu: string; dang: boolean; mo?: () => void };
 
 const L = 66, T = 28, HANG = 26, TRUC = 44, CAO = 344;
@@ -31,8 +33,8 @@ const cat = (ds: Diem[], [x0, x1, y0, y1]: number[]) => ds.some((b, i) => {
 /** Bỏ bớt nhãn khi sát nhau, luôn giữ cái cuối. */
 const thua = <X,>(ds: X[], x: (d: X) => number, kc: number, toi = Infinity) => { let p = toi; return new Set([...ds].reverse().filter((d) => { const ok = p - x(d) >= kc; if (ok) p = x(d); return ok; })); };
 
-export function BieuDoHaiDuong({ ten, tuan, mt, lop, cases, target, mucDat, tamDung = [], chuyenLop = [], homNay, chon, onChon, chiTiet, thang, fmt }: {
-  ten: string; /** Các tuần đang hiện (thứ Hai, liền nhau). */ tuan: string[]; mt: DauMt[]; lop: DauLop[]; cases: DauCase[];
+export function BieuDoHaiDuong({ ten, tuan, mt, lop, them = [], onThem, cases, target, mucDat, tamDung = [], chuyenLop = [], homNay, chon, onChon, chiTiet, thang, fmt }: {
+  ten: string; /** Các tuần đang hiện (thứ Hai, liền nhau). */ tuan: string[]; mt: DauMt[]; lop: DauLop[]; them?: DauThem[]; onThem?: (id: number, neo: Element) => void; cases: DauCase[];
   /** Target bậc thang (đổi Target không tô lại lượt cũ). */ target: { tu: string | null; v: number }[]; /** Khoá thường: ngưỡng đạt %. */ mucDat: number | null;
   tamDung?: { tu: string; den: string | null }[]; chuyenLop?: { tuan: string; chu: string }[]; homNay: string;
   chon: string | null; onChon: (khoa: string) => void; /** Ba tháng: hàng "Trên lớp" ghi điểm từng bài; cả lộ trình: chấm, chỉ bài mới nhất và bài đang đọc ghi điểm. */ chiTiet: boolean;
@@ -161,6 +163,17 @@ export function BieuDoHaiDuong({ ten, tuan, mt, lop, cases, target, mucDat, tamD
                 <rect className={!co ? 'hs-c-cho' : m.loai === 'thi' ? 'hs-c-thi' : m.loai === 'vao' ? 'hs-c-vao' : 'hs-c-mt'} x={x - a / 2} y={cy - a / 2} width={a} height={a} rx={m.loai === 'thi' ? 2 : a * 0.22} transform={co && m.loai === 'thi' ? `rotate(45 ${x} ${cy})` : undefined} />
                 {co && (m.cot || soMt.has(m) || m.khoa === chon) && <text className={`hs-t-mt${m.duoi ? ' kem' : ''}${m.cot ? ` ${m.cot}` : ''}`} x={x} y={m.cot === 'thi' ? cy - 15 : m.cot === 'vao' ? cy + (cat(diemMt, [x - 14, x + 14, cy - 26, cy - 10]) ? 24 : -12) : cy + (duoi(m) ? 24 : -13)} textAnchor="middle">{m.chu}</text>}
                 {!co && m.khuyet && x - 96 > L && !cat(diemMt, [x - 90, x - 10, day - 24, day - 2]) && !daHien.some((n) => n !== m && n.v == null && xm(n) < x && xm(n) > x - 104) && <text className="hs-tcho" x={x - 12} y={day - 7.5} textAnchor="end">{m.khuyet}</text>}
+              </g>
+            );
+          })}
+          {them.filter((m) => trong(m.tuan)).map((m) => {
+            const co = m.v != null, x = X(m.tuan, lop.some((b) => b.tuan === m.tuan) ? 0.74 : 0.5), y = co ? Y(m.v!) : day - 12, chu = co ? `${m.nhan} · ${m.chu}` : m.nhan, nua = chu.length * 4;
+            const mo = (e: { currentTarget: Element }) => onThem?.(m.id, e.currentTarget);
+            return (
+              <g key={m.id} className="hs-mtp" role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`${m.nhan}, ${tuanLich(m.tuan, homNay)}, ${co ? m.chu : t('Chưa có điểm')}`} onClick={mo}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mo(e); } }}>
+                <circle className="hs-bat" cx={x} cy={y} r="14" /><circle className={`hs-c-mtp${co ? '' : ' rong'}`} cx={x} cy={y} r="5" />
+                <text x={Math.max(L + nua, Math.min(phai - nua, x))} y={co && y + 26 < day ? y + 22 : y - 12} textAnchor="middle">{chu}</text>
               </g>
             );
           })}

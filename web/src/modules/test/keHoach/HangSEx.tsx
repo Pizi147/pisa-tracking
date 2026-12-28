@@ -1,7 +1,8 @@
-import { tuanLich, ngay } from '@shared/domain/index.ts';
+import { Link } from 'react-router-dom';
+import { oGon, tuanLich, ngay } from '@shared/domain/index.ts';
 import { fmtBand } from '../../../lib/format.ts';
 import { t } from '@shared/i18n/index.ts';
-import type { DongSEx } from './kieu.ts';
+import type { DongSEx, HangFT } from './kieu.ts';
 
 /**
  * Ô S EX DẸT (chủ SP 06/11: "S Ex cũng để một box dẹt nhỏ ngang cùng với từng đợt MT chính nhé") — hàng dưới hàng MT, mỗi lượt một ô dẹt (26 px)
@@ -32,6 +33,15 @@ export function OSEx({ x, so, onMo, onThem, soKe }: {
   return onMo && (x.sua || x.cham)
     ? <button type="button" className="o-sex" aria-label={doc} title={title} onClick={() => onMo(x)}>{chu}</button>
     : <span className="o-sex" aria-label={doc} title={title}>{chu}</span>;
+}
+
+/** Đợt 44: MT thêm — ô dẹt dưới cột MT cùng số nguyên (MT2.1 dưới MT2), bấm mở hộp một đợt. `href`: người chỉ xem mở phiếu. */
+export function OMtThem({ x, homNay, anDiem, onMo, href }: { x: NonNullable<HangFT['mtThem']>[number]; homNay: string; anDiem?: boolean; onMo?: (el: HTMLElement) => void; href?: string }) {
+  const g = oGon(x.kn, homNay), nhan = `MT${x.attemptNo}`, ds = Object.values(x.kn).flatMap((o) => (o?.batBuoc && o.tuan ? [o.tuan] : [])).sort();
+  const tuan = ds.length ? tuanLich(ds[0]) : t('chưa xếp'), ovr = !anDiem && x.ovr !== undefined ? fmtBand(x.ovr) : null, tt = ovr ? null : g?.tt?.chu ?? null;
+  const doc = [nhan, tuan, ovr ?? tt].filter(Boolean).join(' · '), chu = <><b className="o-sex-nhan">{nhan}</b><span className="o-sex-tuan">{tuan}</span>{ovr && <b className="tabular-nums">{ovr}</b>}</>;
+  return href ? <Link to={href} className="o-sex o-mtp" aria-label={doc} title={tt ?? undefined}>{chu}</Link>
+    : <button type="button" className="o-sex o-mtp" aria-label={doc} title={tt ?? undefined} onClick={(e) => onMo?.(e.currentTarget)}>{chu}</button>;
 }
 
 /** 375: thẻ em không có cột MT — chữ "S Ex" nhỏ + các ô dẹt chia đều (tối thiểu 3). */

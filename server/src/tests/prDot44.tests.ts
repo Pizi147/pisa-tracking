@@ -32,6 +32,7 @@ export async function runPrDot44Tests(t: any) {
     }
     xoaNho(); xoaBoNhoDoc(); return id;
   };
+  const xaBo = () => { xoaNho(); xoaBoNhoDoc(); };
   const may = createApp().listen(0);
   const goc = `http://127.0.0.1:${(may.address() as any).port}/api`, ck = new Map<number, string>();
   const goi = async (u: number, method: string, url: string, body?: unknown): Promise<{ status: number; json: any }> => {
@@ -182,6 +183,33 @@ export async function runPrDot44Tests(t: any) {
       bang([d.duongDotTest({ id: 9, kind: 'mtp' }), d.duongDotTest({ id: 9, kind: 'mtp', classId: 1 }, 'reading'), d.nhanDotNgan('mtp', 4.1)], ['/mock-test/9', '/mock-test/9?kn=reading', 'MT4.1'], 'đường mở');
       for (const b of ['assessment_scores', 'attempt_skills']) conn.prepare(`DELETE FROM ${b} WHERE attempt_id = ?`).run(id);
       conn.prepare('DELETE FROM assessment_attempts WHERE id = ?').run(id); xoaBoNhoDoc();
+    });
+  // ---------------------------------------------------------------- Việc 5
+    await checkAsync('44-5 · Hồ sơ HV có `mtThem` riêng, Kế hoạch Test có MT thêm mà cột, MT kế y hệt; hộp "+ MT" chỉ đưa tuần xếp được; HV đã bỏ MT thêm thì không hiện', async () => {
+      const x = HV[2]!, so = Number(`${x.n}.1`), luoi = async () => (await goi(QL, 'GET', `/ke-hoach-test/ft/${LOP}`)).json, emO = (l: any) => l.hang.find((q: any) => q.studentId === x.sid);
+      const bo = (l: any) => { const { mtThem, soThem, ...h } = emO(l); return JSON.stringify([l.cot, l.cotMt0, h]); };
+      /* MT kế của HV này (bộ mẫu xếp tuần này) dời sang bốn tuần nữa để có chỗ xen. */
+      for (const [b, k] of [['attempt_skills', 'attempt_id'], ['assessment_attempts', 'id']]) conn.prepare(`UPDATE ${b} SET planned_period_id = ? WHERE ${k} IN (SELECT id FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mock' AND attempt_no > ? AND status = 'planned')`).run(ensurePeriod(addDays(T2, 28)).id, x.cy, x.n);
+      xaBo();
+      const l0 = await luoi(); bang([emO(l0).mtThem, emO(l0).soThem], [[], so], 'chưa có MT thêm');
+      const ch = await goi(QL, 'GET', `/ke-hoach-test/them-mt/${x.sid}`);
+      bang([ch.status, ch.json?.them?.so, ch.json?.ke?.so], [200, so, emO(l0).soKeTiep], `hộp + MT ${JSON.stringify(ch.json).slice(0, 200)}`);
+      const lich = new Set(all(`SELECT DISTINCT p.week_start AS w FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 JOIN report_periods p ON p.id = k.planned_period_id WHERE a.cycle_id = ? AND a.status != 'cancelled'`, x.cy).map((r) => r.w));
+      for (const k of ['ke', 'them'] as const) assert(ch.json[k].tuan.length && ch.json[k].tuan.every((w: any) => w.weekStart >= T2 && !lich.has(w.weekStart) && w.periodId), `tuần của ${k}: ${JSON.stringify(ch.json[k]).slice(0, 300)}`);
+      const r = await xep(QL, x.sid, ch.json.them.tuan[0].weekStart, { them: true, force: false }), id = r.json?.id;
+      bang([r.status, r.json?.attempt_no], [200, so], `xếp tuần đầu của hộp ${JSON.stringify(r.json)}`);
+      const l1 = await luoi(); assert(bo(l1) === bo(l0), 'lưới Kế hoạch Test đổi ngoài MT thêm');
+      bang([emO(l1).mtThem.map((q: any) => [q.attemptId, q.attemptNo, Object.keys(q.kn).length]), emO(l1).soThem], [[[id, so, 4]], Number(`${x.n}.2`)], 'lưới');
+      const hs = (await goi(QL, 'GET', `/students/${x.sid}`)).json;
+      bang([hs.mtThem, hs.attempts.some((a: any) => a.id === id)], [[{ id, nhan: `MT${so}`, tuan: ch.json.them.tuan[0].weekStart, diem: {}, overall: null }], false], 'hồ sơ, chưa chấm');
+      bang((await goi(QL, 'POST', `/attempts/${id}/xoa`, {})).status, 200, 'bỏ');
+      const l2 = await luoi(); bang([(await goi(QL, 'GET', `/students/${x.sid}`)).json.mtThem, emO(l2).mtThem, emO(l2).soThem], [[], [], so], 'đã bỏ');
+      bang((await goi(QL, 'POST', `/attempts/${id}/dua-lai-ca-luot`, {})).status, 200, 'Hoàn tác bỏ');
+      for (const [k, b] of [['listening', { band: 5 }], ['reading', { band: 6 }], ['writing1', { criteria: [5, 5, 5, 5] }], ['writing2', { criteria: [6, 6, 6, 6] }], ['speaking', { criteria: [5, 5, 5, 5] }]] as const) { const q = await goi(QL, 'PUT', `/attempts/${id}/scores/${k}`, b); bang(q.status, 200, `${k} ${JSON.stringify(q.json?.error ?? '')}`); }
+      conn.prepare('UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ?').run(ensurePeriod(ch.json.them.tuan[0].weekStart).id, id);
+      const h2 = (await goi(QL, 'GET', `/students/${x.sid}`)).json.mtThem[0];
+      bang([h2.diem.listening, h2.diem.reading, h2.diem.speaking, h2.diem.writing1, h2.diem.writing2, typeof h2.diem.writing, typeof h2.overall], [5, 6, 5, 5, 6, 'number', 'number'], `hồ sơ, đã chấm ${JSON.stringify(h2)}`);
+      bang([(await goi(P.sTeacher.userId, 'GET', `/ke-hoach-test/them-mt/${x.sid}`)).status, (await goi(QL, 'GET', `/students/${x.sid}`)).json.viewer.xepMt, (await goi(P.sTeacher.userId, 'GET', `/students/${x.sid}`)).json.viewer.xepMt], [403, true, false], 'quyền nút + MT');
     });
   } finally { may.close(); }
 }

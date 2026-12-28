@@ -11,7 +11,8 @@ import { useToast } from '../../../ui/Toast.tsx';
 import { HopKhoiPhucMt } from './HopKhoiPhucKetQua.tsx';
 import { GhiChuTaiCho } from './GhiChuLichThi.tsx';
 import { HopSEx } from './HopSEx.tsx';
-import { OSEx, sapSEx } from './HangSEx.tsx';
+import { OMtThem, OSEx, sapSEx } from './HangSEx.tsx';
+import { HopThemMt } from './HopThemMt.tsx';
 import { MenuDong } from '../../../ui/MenuDong.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { addDaysIso, mondayOfDate, oGon, tuanLich, tuanMt0, tuanMt0DienSan } from '@shared/domain/index.ts';
@@ -52,6 +53,8 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
   const [huy, setHuy] = useState<{ attemptId: number; anchor: HTMLElement; hang: HangFT | HangThuong; cot: Cot } | null>(null);
   const [hetHang, setHetHang] = useState(false);
   const [sEx, setSEx] = useState<{ hang: HangFT; dong: DongSEx | null } | null>(null);
+  /** Đợt 44: hộp xếp MT thêm, neo vào nút "+ MT" của hàng. */
+  const [themMt, setThemMt] = useState<HangFT | null>(null), neoThem = useRef<HTMLElement | null>(null);
   /** Ô "Đã xoá" đang Khôi phục (chống bấm đúp). */
   const [dangKhoiPhuc, setDangKhoiPhuc] = useState<number | null>(null);
   const toast = useToast();
@@ -115,7 +118,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
   /* UI-CHAM-TEST (mockup khu a): lớp dài hiện HANG_GON em đầu + "Hiện tất cả n"; đang tìm em / lọc em theo số thì hiện hết. */
   /* KHT-GON (critique): lớp dài thu gọn vẫn hiện MỌI em cần chú ý (vắng chưa dời, trễ chấm, MT kế tiếp chưa xếp trong cột đang vẽ) —
      không em nào bị khuất sau "Hiện tất cả". */
-  const canChuY = (h: HangFT | HangThuong) => vangChuaDoi(h) || chuaXepKeTiep(h) || (!!homNay && [...Object.values((h as HangFT).dot ?? {}), ...(h.mt0 ? [h.mt0] : [])]
+  const canChuY = (h: HangFT | HangThuong) => vangChuaDoi(h) || chuaXepKeTiep(h) || (!!homNay && [...Object.values((h as HangFT).dot ?? {}), ...(h.mt0 ? [h.mt0] : []), ...((h as HangFT).mtThem ?? [])]
     .some((d) => oGon(d.kn, homNay)?.tt?.loai === 'tre'));
   const hangs = hetHang || hvChon || locEm || tatCa.length <= HANG_GON + 2 ? tatCa
     : tatCa.filter((h, i) => i < HANG_GON || canChuY(h));
@@ -131,6 +134,8 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
     return tuanMt0DienSan(loai === 'ft' ? mt1 && addDaysIso(mondayOfDate(mt1.slice(0, 10)), -7)
       : tuanMt0({ tuanFinalLop: data.cotMt0?.tuanFinalLop ?? null, tuanFinalCuoi: tuanCuaDot((h as HangThuong).dot.final).at(-1) ?? null }), mondayOfDate(homNay));
   };
+  /** Đợt 44: MT2.1 nằm dưới cột MT2 (0.1 dưới MT1; quá cột cuối thì dưới cột cuối). */
+  const cotCuaThem = (so: number) => Math.min(cots.length - 1, Math.max(0, Math.floor(so) - 1) + lechSEx);
   /** S Ex 1 thẳng cột MT1: cột MT0 đứng trước thì lệch một. */
   const lechSEx = loai === 'ft' && data.cotMt0 ? 1 : 0;
 
@@ -235,6 +240,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                   <div className="flex flex-col items-start gap-1">
                     {/* G1-09: hàng đã có ô "Xếp MT{n}" (MT kế tiếp còn trống) → "+ MT" không lặp mục MT{n}, chỉ còn S Ex. */}
                     <NutThemLuot hang={h as HangFT} themMt0={!data.cotMt0} coXep={cots.some((c) => c.dot.loai === 'ft' && c.dot.attemptNo === (h as HangFT).soKeTiep && o(h, c).attemptId === null && !o(h, c).huy)}
+                      onThem={(el) => { neoThem.current = el; setThemMt(h as HangFT); }}
                       onMt={(n, el) => setHop({ anchor: el, hang: h, cot: cotMt(n), kyNangDau: null })}
                       onSEx={() => setSEx({ hang: h as HangFT, dong: null })} />
                   </div>
@@ -254,6 +260,10 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                   {cots.map((c, ci) => (
                     <td key={c.key} className="kh-td">
                       <div className="flex flex-col gap-1">
+                        {!!homNay && ((h as HangFT).mtThem ?? []).filter((x) => cotCuaThem(x.attemptNo) === ci).map((x) => (
+                          <OMtThem key={x.attemptId} x={x} homNay={homNay} anDiem={chiLich} href={chiXem ? duongDotTest({ id: x.attemptId, kind: 'mtp', classId: data.classId, studentId: h.studentId }) : undefined}
+                            onMo={(el) => setHop({ anchor: el, hang: h, cot: cotMt(x.attemptNo), kyNangDau: null })} />
+                        ))}
                         {ci >= lechSEx && <OSEx x={xep[ci - lechSEx] ?? null} so={ci - lechSEx + 1} onMo={mo} onThem={them} soKe={xep.length + 1} />}
                         {ci === cots.length - 1 && xep.slice(cots.length - lechSEx).map((x, k) => <OSEx key={x.id} x={x} so={cots.length - lechSEx + k + 1} onMo={mo} />)}
                       </div>
@@ -292,6 +302,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
             onXepMoi={n === (huy.hang as HangFT).soKeTiep ? () => { setHop({ anchor: huy.anchor, hang: huy.hang, cot: huy.cot, kyNangDau: null }); setHuy(null); } : undefined} />
         );
       })()}
+      {themMt && <HopThemMt neo={neoThem} studentId={themMt.studentId} ten={themMt.ten} chiThem onDong={() => setThemMt(null)} onXong={onReload} />}
       {sEx && <HopSEx studentId={sEx.hang.studentId} ten={sEx.hang.ten} dong={sEx.dong} onDong={() => setSEx(null)} onXong={onReload} />}
       {hop && (() => {
         const dot = o(hop.hang, hop.cot);
@@ -317,17 +328,18 @@ const cotMt = (n: number): Cot => ({ key: `mt${n}`, dot: { loai: 'ft', attemptNo
  * "+ MT" cuối hàng HV (chủ SP 22/10, 10 mục 6): chọn loại — MT kế tiếp (hộp xếp đợt sẵn có `HopKyNang`, đường "Tạo MT" của Kế hoạch Test) · S Ex
  * (`HopSEx`, `/s-expert`). Không trần số MT (N14). Neo hộp xếp đợt vào chính nút.
  */
-function NutThemLuot({ hang, coXep, themMt0, onMt, onSEx }: { hang: HangFT; coXep: boolean;
+function NutThemLuot({ hang, coXep, themMt0, onMt, onThem, onSEx }: { hang: HangFT; coXep: boolean;
   /** N340: lớp chưa có cột MT0 → MT0 đầu tiên xếp từ đây, xếp xong thì cột hiện. */
-  themMt0: boolean; onMt: (n: number, el: HTMLElement) => void; onSEx: () => void }) {
+  themMt0: boolean; onMt: (n: number, el: HTMLElement) => void; /** Đợt 44: MT thêm. */ onThem: (el: HTMLElement) => void; onSEx: () => void }) {
   const neo = useRef<HTMLSpanElement>(null);
-  /* Không ⋯ / menu một mục: còn mỗi S Ex thì là nút thẳng. */
-  if (coXep && !themMt0) return <button type="button" className="nut-them self-start" onClick={onSEx}>{t('+ S Ex')}</button>;
+  /* Không ⋯ / menu một mục: còn mỗi S Ex thì là nút thẳng (HV hết số MT thêm). */
+  if (coXep && !themMt0 && !hang.soThem) return <button type="button" className="nut-them self-start" onClick={onSEx}>{t('+ S Ex')}</button>;
   return (
     <span ref={neo} className="flex self-start">
       <MenuDong chu={t('+ MT')} lopNut="nut-them" muc={[
         ...(themMt0 ? [{ key: 'mt0', nhan: t('MT0 · đầu vào'), onChon: () => onMt(0, neo.current!) }] : []),
         ...(coXep ? [] : [{ key: 'mt', nhan: t('MT{n} · MT thường', { n: hang.soKeTiep }), onChon: () => onMt(hang.soKeTiep, neo.current!) }]),
+        ...(hang.soThem ? [{ key: 'them', nhan: t('MT{n} · MT thêm', { n: hang.soThem }), onChon: () => onThem(neo.current!) }] : []),
         { key: 'sex', nhan: t('S Ex · Speaking với chuyên gia'), onChon: onSEx },
       ]} />
     </span>

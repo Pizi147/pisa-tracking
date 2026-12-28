@@ -534,6 +534,7 @@
   .hs-diem-dau { display: flex; align-items: center; gap: 14px; min-height: 34px; padding: 18px 20px 0; }
   .hs-diem-dau > h2 { font-size: 16px; font-weight: 600; line-height: 26px; }
   .hs-diem-dau > .hs-doi { margin-left: auto; }
+  .hs-diem-dau > .hs-mtp-nut { height: 34px; padding-block: 0; }  .hs-diem-dau > h2 + .hs-mtp-nut { margin-left: auto; }
   .hs-chua { display: grid; place-items: center; min-height: 220px; font-size: 14px; color: var(--text-faint); }
   .hs-trong { padding: 4px 20px 20px; font-size: 14px; color: var(--text-dim); }
   .hs-doi { display: inline-flex; flex: none; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--lom); }
@@ -639,6 +640,11 @@
   .hs-cham:is(:hover, .chon) :is(.hs-o-lop, .hs-c-hang) { stroke: var(--text); stroke-width: 1.5; }
   .hs-cham:is(:hover, .chon) :is(.hs-c-mt, .hs-c-lop, .hs-c-thi) { stroke: var(--text); stroke-width: 2.5; }
   .hs-cham:focus-visible .hs-bat, .hs-cham:focus-visible .hs-o-lop { stroke: var(--accent); stroke-width: 2; }
+  /* Đợt 44: MT thêm — chấm mờ ngoài đường Mock Test (khung v75 màn 6). */
+  .hs-mtp { cursor: pointer; outline: none; }
+  .hs-c-mtp { fill: var(--text-dim); opacity: .6; }  .hs-c-mtp.rong { fill: var(--surface); stroke: var(--text-dim); stroke-width: 2; }
+  .hs-bd .hs-mtp > text { fill: var(--text-dim); font-size: 13px; font-weight: 500; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .hs-mtp:is(:hover, :focus-visible) > .hs-c-mtp { opacity: 1; }  .hs-mtp:focus-visible > .hs-c-mtp { stroke: var(--accent); stroke-width: 3; }
   .hs-chuyen > rect { fill: transparent; }  .hs-chuyen > path { fill: var(--text-dim); }
   .hs-case > rect { fill: var(--surface-3); stroke: var(--line-strong); }
   .hs-case.dang > rect { fill: rgb(var(--soon-bg-rgb)); stroke: rgb(var(--soon-line-rgb)); }
@@ -677,6 +683,13 @@
   .hs-lan-ten.o { font-size: 15px; }
   .hs-lan-ten + em { display: flex; flex-wrap: wrap; gap: 0 12px; padding-left: 20px; }
   .hs-bang .sap .hs-lan-ten { font-weight: 500; color: var(--text-dim); }
+  .hs-bang .hs-hang-mtp :is(.hs-lan-ten, .diem) { font-weight: 500; color: var(--text-dim); }  .hs-bang .hs-hang-mtp .hs-lan-ten:hover { text-decoration: underline; }
+  .hs-g-mtp { width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); opacity: .6; }  .hs-g-mtp.rong { background: none; border: 2px solid var(--text-dim); opacity: 1; }
+  .hs-hop-mtp { display: grid; gap: 10px; padding: 14px; }
+  .hs-hop-mtp > h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; line-height: 24px; }  .hs-hop-mtp > h3 > span { flex: 1; font-size: 14px; font-weight: 400; color: var(--text-dim); }
+  .hs-hop-mtp > p { font-size: 14px; color: var(--text-dim); }
+  .hs-hop-mtp > dl { display: grid; gap: 6px; font-size: 14px; line-height: 22px; }  .hs-hop-mtp > dl > div { display: flex; justify-content: space-between; }
+  .hs-hop-mtp dt { color: var(--text-dim); }  .hs-hop-mtp dd { font-weight: 600; font-variant-numeric: tabular-nums; }
   .hs-bang .bang > tbody > tr > td.hang-lop { padding-block: 7px; background: var(--surface-2); color: var(--text-dim); }
   .hs-bang .hang-lop > span { display: inline-flex; align-items: center; gap: 10px; padding-left: 10px; }  .hs-bang .hang-lop b { font-weight: 600; color: var(--text); }
   .hs-bang .bang > tbody > tr > td.hang-doc { padding: 0 0 12px 24px; border-top: 0; }
@@ -1425,6 +1438,9 @@
   .o-sex-trong { border-style: dashed; background: transparent; }
   span.o-sex-trong { color: var(--text-dim); }   /* chỉ xem: chữ nhạt (không dùng opacity — giữ ≥ 4,5 : 1) */
   .o-sex-them { justify-content: center; font-weight: 600; }
+  /* Đợt 44: MT thêm cùng dáng ô dẹt, màu trung tính (hồng là S Ex). */
+  .o-sex.o-mtp { border-color: var(--line-strong); background: var(--surface-2); color: var(--text); }  .o-sex.o-mtp:hover { border-color: var(--text-dim); }
+  .o-sex.o-mtp:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   @media (max-width: 639px) {
     button.o-sex { height: 44px; }
     /* 375: ô hẹp — "S Ex n" một dòng, tuần (+ band) dòng dưới để không bị cắt. */

@@ -1,5 +1,5 @@
 import { MuiChev } from '../../../ui/HangNhom.tsx';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { bandTuSoCau, mondayOfDate, tuanLich, type BangQuyDoi, type LtTuan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -11,8 +11,10 @@ import { ChuDich } from '../../../ui/ChuDich.tsx';
 import type { SkillBoardRow } from '../../cases/SkillBoard.tsx';
 import { OVERALL, type ChonKn, type SEx, type ThiThatD } from './duLieuKn.ts';
 import { FormTienDo, duongBai, khopKn, useVuaLuu, type Bai, type DsBai } from '../TienDoTrenLop.tsx';
-import { BieuDoHaiDuong, type DauLop, type DauMt } from './BieuDoHaiDuong.tsx';
+import { BieuDoHaiDuong, type DauLop, type DauMt, type DauThem } from './BieuDoHaiDuong.tsx';
 import type { Moc } from './DuongToiTarget.tsx';
+import { HopMtThem, type MtThem } from './HopMtThem.tsx';
+import { HopThemMt } from '../../test/keHoach/HopThemMt.tsx';
 import { LoiLanDo, NhanXetLanDo, ODiem, chenhChu, diemLoTrinh, type LoTrinhHs, type LopQua, type LuotHs, type O } from './oDiem.tsx';
 
 /**
@@ -28,10 +30,11 @@ const ngan = (m: Moc) => m.nhan.replace(/ Test$/, '');
 /** Biểu đồ | Bảng nhớ trong phiên (đổi HV vẫn giữ). */
 let xemNho: 'bieu' | 'bang' = 'bieu';
 
-export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinhs, chon: chonTrang, onChon, homNay, dotId, tamDung, ketThuc, onMoCase, ketQuaMt, ketQuaThi }: {
+export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinhs, chon: chonTrang, onChon, homNay, dotId, tamDung, ketThuc, onMoCase, ketQuaMt, ketQuaThi, mtThem = [], xepMt = false, onDoi }: {
   studentId: number; ten: string; cy: LoTrinhHs; attempts: LuotHs[]; rows: SkillBoardRow[]; lopQua: LopQua[]; loTrinhs: LtTuan[]; chon: ChonKn; onChon: (k: ChonKn) => void; homNay: string;
   /** `?dot=`: lần đo mở sẵn. */ dotId?: number; tamDung?: { tu: string; den: string | null }[]; ketThuc: string | null; onMoCase: (caseId: number, paId?: number) => void;
   ketQuaMt: (a: any) => ReactNode; ketQuaThi: (th: ThiThatD) => ReactNode;
+  /** Đợt 44: MT thêm của lộ trình; `xepMt` = có nút "+ MT" và Bỏ. */ mtThem?: MtThem[]; xepMt?: boolean; onDoi: () => void;
 }) {
   const [xem, setXem_] = useState(xemNho);
   const setXem = (v: 'bieu' | 'bang') => { xemNho = v; setXem_(v); };
@@ -40,6 +43,10 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
   /** Điểm đang đọc, nhớ theo kỹ năng; không có = mặc định (bài lớp mới nhất, rồi lần đo mới nhất). */
   const [doc, setDoc] = useState<{ kn: string; khoa: string } | null>(null);
   const [moHang, setMoHang] = useState<string | null>(dotId ? `mt${dotId}` : null);
+
+  /** Đợt 44: hộp nhỏ đang mở — id MT thêm, hoặc `moi` = hộp "+ MT". */
+  const [hopThem, setHopThem] = useState<number | 'moi' | null>(null), neoThem = useRef<HTMLElement | null>(null);
+  const moThem = (x: number | 'moi', neo: Element) => { neoThem.current = neo as HTMLElement; setHopThem(x); };
 
   /* S Ex chỉ gọi khi đang xem Speaking (lộ trình chỉ học Speaking thì mở ra là Speaking). */
   const sEx = useApi<SEx[]>(chonTrang === 'speaking' || cy.monDangKy?.every((k) => k === 'speaking') ? `/students/${studentId}/s-expert` : null, [studentId, chonTrang, cy.id]);
@@ -80,13 +87,16 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
     ...baiKn.filter((b) => !b.khongLam).map((b) => ({ khoa: `b${b.id}`, tuan: mondayOfDate(b.tuan), v: choVe(b), chu: chuBai(b), ten: b.tenBai ?? t('Bài trên lớp'), cau: b.band == null })),
     ...(d?.sex ?? []).map((s) => ({ khoa: `s${s.tuan}`, tuan: s.tuan, v: s.v, chu: fmtBand(s.v)!, ten: 'S Ex', sex: true })),
   ].sort((a, b) => a.tuan.localeCompare(b.tuan));
+  /* MT thêm: ngoài đường Mock Test, không kỳ vọng, không ở ba cột "lần gần nhất" (Đợt 44). */
+  const diemThem = (x: MtThem, k: ChonKn) => (k === OVERALL ? x.overall : x.diem[k]) ?? null;
+  const them: DauThem[] = mon && kn !== OVERALL && !mon.includes(kn) ? [] : mtThem.flatMap((x) => (x.tuan ? [{ id: x.id, nhan: x.nhan, tuan: x.tuan, v: diemThem(x, kn), chu: fmtBand(diemThem(x, kn)) ?? '' }] : []));
   const coDiemCuoi = mt.filter((m) => m.v != null).at(-1)?.khoa;
   const macDinhDoc = kn === OVERALL ? coDiemCuoi ?? daDo.at(-1)?.khoa ?? null : baiKn.at(-1) ? `b${baiKn.at(-1)!.id}` : coDiemCuoi ?? null;
   const coDot = dotId && moc.some((m) => m.id === dotId) ? `mt${dotId}` : null;
   const dangDoc = doc?.kn === kn ? doc.khoa : (chonTrang === OVERALL ? coDot : null) ?? macDinhDoc;
 
   /* Tuần hiện: từ đầu lộ trình tới tuần này (lộ trình cũ: tới tuần kết thúc); mặc định ba tháng cuối. */
-  const cuoiTuan = [den, ...giua.map((m) => m.tuan), ...lop.map((b) => b.tuan)].sort().at(-1)!, dauCo = [cuoiTuan, ...giua.map((m) => m.tuan), ...bai.map((b) => mondayOfDate(b.tuan)), ...ds.flatMap((r) => r.cases.flatMap((k) => (k.openedOn && k.status !== 'cancelled' ? [mondayOfDate(k.openedOn)] : [])))].sort()[0];
+  const cuoiTuan = [den, ...giua.map((m) => m.tuan), ...lop.map((b) => b.tuan), ...them.map((m) => m.tuan)].sort().at(-1)!, dauCo = [cuoiTuan, ...giua.map((m) => m.tuan), ...them.map((m) => m.tuan), ...bai.map((b) => mondayOfDate(b.tuan)), ...ds.flatMap((r) => r.cases.flatMap((k) => (k.openedOn && k.status !== 'cancelled' ? [mondayOfDate(k.openedOn)] : [])))].sort()[0];
   /* Bỏ khoảng trống đầu lộ trình: bắt đầu một tuần trước dấu đầu tiên của cả lộ trình, ít nhất tám tuần. */
   const dauTuan = [tu, [addDaysStr(dauCo, -7), addDaysStr(cuoiTuan, -49)].sort()[0]].sort()[1];
   const tuan: string[] = [];
@@ -101,7 +111,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
   if (cotDau && tuanHien[0] === tuan[0]) cotDau.cot = 'vao';
   if (cotCuoi && tuanHien.at(-1) === tuan.at(-1)) cotCuoi.cot = 'thi';
   const target = ratio ? [] : d?.target ?? (dl.values().next().value?.target ?? []);
-  const so = [...mt.flatMap((m) => [m.v, m.kv]), ...lop.map((b) => b.v), ...target.map((g) => g.v), mucDat].filter((v): v is number => v != null);
+  const so = [...mt.flatMap((m) => [m.v, m.kv]), ...lop.map((b) => b.v), ...them.map((m) => m.v), ...target.map((g) => g.v), mucDat].filter((v): v is number => v != null);
   const thang = (() => {
     if (ratio) return { lo: Math.max(0, Math.floor((Math.min(60, ...so) - 8) / 10) * 10), hi: Math.min(100, Math.ceil((Math.max(0, ...so) + 8) / 10) * 10), buoc: 10 };
     const thap = so.length ? Math.min(...so) : 4, cao = so.length ? Math.max(...so) : 7;
@@ -176,13 +186,18 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
   };
   const nho = (chu: ReactNode, lopChu = '') => <em className={lopChu}>{chu}</em>;
 
-  if (!moc.length && !bai.length) return <><div className="hs-diem-dau"><h2>{t('Điểm từng kỹ năng')}</h2></div><p className="hs-trong">{t('Chưa có điểm nào trong lộ trình này')}</p></>;
+  const nutThem = xepMt && <button type="button" className="btn hs-mtp-nut" aria-haspopup="dialog" aria-expanded={hopThem === 'moi'} onClick={(e) => (hopThem === 'moi' ? setHopThem(null) : moThem('moi', e.currentTarget))}>{t('+ MT')}</button>;
+  const xThem = mtThem.find((x) => x.id === hopThem);
+  const hop = hopThem === 'moi' ? <HopThemMt neo={neoThem} studentId={studentId} ten={ten} onDong={() => setHopThem(null)} onXong={onDoi} />
+    : xThem && <HopMtThem key={xThem.id} neo={neoThem} x={xThem} ten={ten} xepMt={xepMt} homNay={homNay} onDong={() => setHopThem(null)} onDoi={onDoi} />;
+
+  if (!moc.length && !bai.length && !mtThem.length) return <><div className="hs-diem-dau"><h2>{t('Điểm từng kỹ năng')}</h2>{nutThem}</div><p className="hs-trong">{t('Chưa có điểm nào trong lộ trình này')}</p>{hop}</>;
   return (
     <>
       <div className="hs-diem-dau">
         <h2>{xem === 'bang' ? t('Điểm cả lộ trình') : t('Điểm từng kỹ năng')}</h2>
         {xem === 'bang' && <p className="hs-chu-giai"><span><i className="hs-dm" />{ratio ? 'Test' : 'Mock Test'}</span>{bai.some(coKq) && <span><i className="hs-g-cham" />{t('Trên lớp')}</span>}{moc.some((m) => m.loai === 'thi') && <span><i className="hs-dm hs-m-thi" />{t('Thi thật')}</span>}</p>}
-        {congTac}
+        {congTac}{nutThem}
       </div>
       {xem === 'bang' ? bangLanDo() : (
         <>
@@ -207,8 +222,8 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
                 </span>}
               </div>
               {kn === 'speaking' && sEx.error && <p className="hs-trong" role="status">{t('Không tải được S Ex.')} <button type="button" className="hs-nut-chu" onClick={sEx.reload}>{t('Thử lại')}</button></p>}
-              {!mt.some((m) => m.v != null) && !lop.length && !hang?.cases.length ? <p className="hs-chua">{t('Chưa có điểm')}</p> : <>
-                <BieuDoHaiDuong ten={hang ? tenKn(hang) : 'Overall'} tuan={tuanHien} mt={mt} lop={lop} target={target} mucDat={mucDat} tamDung={tamDung} chuyenLop={chuyen} homNay={homNay} chon={dangDoc}
+              {!mt.some((m) => m.v != null) && !lop.length && !them.length && !hang?.cases.length ? <p className="hs-chua">{t('Chưa có điểm')}</p> : <>
+                <BieuDoHaiDuong ten={hang ? tenKn(hang) : 'Overall'} tuan={tuanHien} mt={mt} lop={lop} them={them} onThem={moThem} target={target} mucDat={mucDat} tamDung={tamDung} chuyenLop={chuyen} homNay={homNay} chon={dangDoc}
                   onChon={(khoa) => setDoc({ kn, khoa })} thang={thang} fmt={fmt} chiTiet={!nhieu || !toanBo}
                   cases={(hang?.cases ?? []).filter((c) => c.openedOn && c.status !== 'cancelled').map((c) => ({ id: c.id, tu: c.openedOn!, den: c.status === 'done' ? c.closedOn ?? c.touchedOn ?? c.openedOn : null, dang: c.status !== 'done', chu: c.plans.filter((q) => q.status !== 'cancelled').at(-1)?.name ?? c.title, mo: () => onMoCase(c.id) }))} />
                 <p className="hs-chu-giai">
@@ -226,6 +241,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
           {phanDoc()}
         </>
       )}
+      {hop}
     </>
   );
 
@@ -236,9 +252,15 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
     const xep = moc.filter((m) => m.khoa === 'vao' || m.loai !== 'thi' || thiCua(m)).reverse(), moi = daDo.at(-1) ?? null, dich_ = ratio ? mucDat : cy.target;
     const lopO = (k: ChonKn) => `td${k === OVERALL ? ' ovr' : ''}`;
     const hangLop = (sau: string, toi: string) => chuyen.filter((c) => c.tuan > sau && c.tuan <= toi).reverse().map((c) => <tr key={`c${c.tuan}`}><td className="td hang-lop" colSpan={dsCot.length + 1}><span><i className="hs-g-chuyen" /><b>{c.chu}</b>{tuanLich(c.tuan, homNay)}</span></td></tr>);
+    /** MT thêm: hàng mờ xen theo tuần, bấm tên mở hộp nhỏ. */
+    const hangThem = (sau: string, toi: string) => mtThem.filter((x) => (x.tuan ?? '9998') > sau && (x.tuan ?? '9998') <= toi).sort((a, b) => (b.tuan ?? '9998').localeCompare(a.tuan ?? '9998')).map((x) => (
+      <tr key={`t${x.id}`} className="hs-hang-mtp">
+        <td className="td"><button type="button" className="hs-lan-ten" aria-haspopup="dialog" onClick={(e) => moThem(x.id, e.currentTarget)}><i aria-hidden className={`hs-g-mtp${x.overall === null ? ' rong' : ''}`} />{x.nhan}</button><em>{x.tuan ? tuanLich(x.tuan, homNay) : t('Chưa xếp tuần')}</em></td>
+        {dsCot.map((k) => <td key={k} className={lopO(k)}><span className="diem">{fmtBand(diemThem(x, k)) ?? '–'}</span></td>)}
+      </tr>));
     return (
       <div className="hs-bang">
-        <Bang ten={t('Điểm cả lộ trình')} khung={false} the375={false} cot={cotBang} hang={xep} khoa={(m) => m.khoa} hangRieng={(m) => {
+        <Bang ten={t('Điểm cả lộ trình')} khung={false} the375={false} cot={cotBang} hang={xep} khoa={(m) => m.khoa} cuoi={!xep.length && hangThem('', '9999')} hangRieng={(m) => {
           const i = xep.indexOf(m), truoc = xep[i + 1], a = luotCua(m), mo = moHang === m.khoa, coDoc = !!a || !!thiCua(m), sap = m.iso > nay && m.v == null;
           const dau = <i aria-hidden className={`hs-dm hs-m-${m.loai}${m.v == null && !m.rieng ? ' rong' : ''}`} />;
           return (
@@ -247,6 +269,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
                 const x = moi ? o(k, moi) : null;
                 return <td key={k} className={lopO(k)}>{x?.v == null || x.phu ? '' : x.v >= dich_ - 1e-9 ? <span className="font-medium text-kq-bang">✓ {t('Đạt')}</span> : chenhChu(x.v - dich_, ratio)}</td>;
               })}</tr>}
+              {i === 0 && hangThem(m.iso, '9999')}
               {i === 0 && hangLop(m.iso || tu, '9999')}
               <tr id={m.id ? `dot-${m.id}` : undefined} className={`${m.id && m.id === dotId ? 'dang' : ''}${sap ? ' sap' : ''}`}>
                 <td className="td">
@@ -259,6 +282,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
                 })}
               </tr>
               {mo && <tr><td className="td hang-doc" colSpan={dsCot.length + 1}><NhanXetLanDo p={p} ten={ten} m={m} ketQuaMt={ketQuaMt} ketQuaThi={ketQuaThi} /></td></tr>}
+              {hangThem(truoc?.iso ?? '', m.iso)}
               {truoc && hangLop(truoc.iso || tu, m.iso)}
             </>
           );
