@@ -28,11 +28,11 @@ const HD_QL_DAY: HuongDan = {
     {
       /* HD3-4 (15 mục 8.1 "mỗi loại yêu cầu một thẻ"): ba thẻ theo cách quyết — chung · Ý thức · PA khác quy chế; panel duyệt mở thẻ chung. */
       id: 'duyet', ten: 'Duyệt yêu cầu: đề xuất PA, sửa, chuyển lớp, xin xoá', nhom: 'duyet', tab: 'duyet',
-      tep: ['web/src/modules/duyet/HopChoDuyet.tsx', 'web/src/modules/duyet/TheYeuCau.tsx', 'web/src/modules/worklist/TongQuanV5.tsx'],
+      tep: ['web/src/modules/duyet/HopChoDuyet.tsx', 'web/src/modules/duyet/TheYeuCau.tsx', 'web/src/modules/duyet/KhungYeuCau.tsx', 'web/src/modules/worklist/TongQuanV5.tsx'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Chờ duyệt', duong: CV, chi: { hd: 'cd-dong', duong: DUYET, chu: 'Tab <b>Chờ duyệt</b> — bấm dòng để duyệt.' } },
       loiTat: ['tong-quan', 'ho-so-hv', 'p-duyet'], cung: 'mở cùng panel duyệt.',
       khiCo: 'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá.',
-      buoc: ['Chuông báo từng yêu cầu mới; hoặc tab <b>Chờ duyệt</b>: bấm dòng.', 'Đọc "Nếu duyệt", bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.', 'Xin ý kiến: <b>Trả lời…</b>.'],
+      buoc: ['Chuông báo từng yêu cầu mới; hoặc tab <b>Chờ duyệt</b>: bấm dòng.', 'Đọc <b>Duyệt thì</b>, <b>Không trả lời</b>, rồi bấm <b>Duyệt</b> hoặc <b>Từ chối</b> kèm lý do.', 'Xin ý kiến: <b>Trả lời…</b>.'],
       xong: 'Thẻ rời danh sách; người gửi nhận tin.',
       han: '{han:ql_duyet_pa}, tính cả ngày gửi; quá hạn thì làm theo người gửi.',
       sai: '<b>Hoàn tác</b>; về sau: <b>Huỷ quyết định</b> ở Đã xử lý.',
@@ -42,10 +42,10 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'duyet-y-thuc', ten: 'Duyệt xử lý Ý thức', nhom: 'duyet', tab: 'duyet',
       tep: ['web/src/modules/duyet/HopChoDuyet.tsx', 'web/src/modules/duyet/TheYeuCau.tsx', 'web/src/modules/worklist/TongQuanV5.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Chờ duyệt › Ý thức', duong: CV, chi: { hd: 'cd-loc', duong: DUYET, chu: 'Chip <b>Ý thức</b> ở hàng này.' } },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Chờ duyệt › Ý thức', duong: CV, chi: { hd: 'cd-loc', duong: DUYET, chu: 'Chọn <b>Ý thức</b> ở ô <b>Mọi loại</b>.' } },
       loiTat: ['tong-quan', 'p-duyet'], cung: 'mở cùng panel duyệt.',
       khiCo: 'GVCN chọn cách khác Nâng 1 bậc, hoặc sửa bậc đã khai.',
-      buoc: ['Tab <b>Chờ duyệt</b>, chip <b>Ý thức</b>: bấm dòng.', 'Bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.'],
+      buoc: ['<b>Chờ duyệt</b>, ô <b>Mọi loại</b> chọn <b>Ý thức</b>: bấm dòng.', 'Bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.'],
       xong: 'Thẻ rời danh sách; GVCN nhận tin.',
       han: '{han:ql_duyet_pa}; quá hạn máy chốt theo GVCN.',
       sai: '<b>Hoàn tác</b>; về sau: <b>Huỷ quyết định</b> ở Đã xử lý.',
@@ -416,7 +416,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'quyet-nham', ten: 'Duyệt nhầm, xoá nhầm', the: 'khoi-phuc',
       may: ['Duyệt, xoá đều có Hoàn tác ngay; sau đó vẫn sửa được.'],
-      ban: 'Duyệt nhầm: <b>Đã xử lý · 30 ngày</b>, <b>Huỷ quyết định</b>; xoá nhầm: <b>Đã xoá</b>, <b>Khôi phục</b>.',
+      ban: 'Duyệt nhầm: <b>Đã xử lý</b>, <b>Huỷ quyết định</b>; xoá nhầm: <b>Đã xoá</b>, <b>Khôi phục</b>.',
       tuKhac: ['nhầm', 'huỷ quyết định', 'khôi phục', 'undo'],
     },
   ],
@@ -561,9 +561,9 @@ const HD_QL_DAY: HuongDan = {
       khongLam: [DEN_KH, { ten: 'Tạo, sửa, xoá tài khoản', cua: 'việc của Quản trị' }],
       muc: [
         /* AUDIT-UI B6 (chủ SP 08/11): Hộp duyệt = tab "Chờ bạn duyệt" có hàng lọc — trang Chờ duyệt riêng đã bỏ. */
-        { id: 'ql-cd-loc', viec: 'duyet', ten: 'Lọc yêu cầu chờ duyệt', buoc: ['Tab <b>Chờ duyệt</b>: lọc theo loại, <b>Đã xử lý · 30 ngày</b>, <b>Lớp ▾</b>.',
-          '<b>Duyệt</b> / <b>Duyệt…</b> · <b>Từ chối…</b> (lý do bắt buộc) · <b>Mở</b>; <b>Xin ý kiến</b>: <b>Trả lời…</b> hoặc <b>+ Thêm PA</b>.', 'Đã xử lý: bấm dòng › <b>Huỷ quyết định</b> · <b>Sửa trả lời…</b>.'],
-          chi: { hd: 'cd-loc', duong: DUYET, chu: 'Chọn loại yêu cầu, Đã xử lý ở đây.' } },
+        { id: 'ql-cd-loc', viec: 'duyet', ten: 'Lọc yêu cầu chờ duyệt', buoc: ['<b>Chờ duyệt</b>: tìm HV, lớp, yêu cầu; lọc <b>Mọi loại</b>, <b>Mọi lớp</b>. Bấm dòng, thẻ mở bên phải; quyết xong thì thẻ kế tự mở.',
+          '<b>Duyệt</b> / <b>Duyệt…</b> · <b>Từ chối…</b> (lý do bắt buộc) · <b>Mở</b>; <b>Xin ý kiến</b>: <b>Trả lời…</b> hoặc <b>+ Thêm PA</b>.', '<b>Đã xử lý</b> (30 ngày): <b>Huỷ quyết định</b> ở cuối dòng; bấm dòng để xem thẻ, <b>Sửa trả lời…</b>.'],
+          chi: { hd: 'cd-loc', duong: DUYET, chu: 'Tìm, chọn loại, lớp, Đã xử lý ở đây.' } },
         { id: 'ql-cd-nhieu', ten: 'Duyệt nhiều', buoc: ['Đề xuất PA: đánh dấu ô ở các thẻ cùng loại.', '<b>Duyệt n yêu cầu</b> hoặc <b>Từ chối n…</b>.'] },
         { id: 'ql-cv-cua-gv', ten: 'Việc của GV', buoc: ['<b>Của tôi · Của GV · Tất cả</b>; một người: chọn ở ô cạnh đó.', '<b>Trạng thái</b>: Chưa xong · Đã xong · Tất cả, cả khi xem việc của người khác.'],
           chi: { hd: 'cv-pham-vi', duong: CV, chu: 'Chọn việc của ai, trạng thái ở đây.' } },

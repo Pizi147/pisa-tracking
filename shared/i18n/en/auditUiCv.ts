@@ -8,5 +8,5 @@ export const EN_AUDIT_UI_CV = {
   'Tab <b>Chờ duyệt</b> — bấm dòng để duyệt.': 'Tab <b>Pending</b> — click a row to approve.',
   'Mở <b>Công việc</b>, tab <b>Chờ bạn duyệt</b>; quá hạn xếp trước.': 'Open <b>Tasks</b>, tab <b>Awaiting your approval</b>; overdue first.',
   'Lọc yêu cầu chờ duyệt': 'Filter requests awaiting approval',
-  'Đã xử lý: bấm dòng › <b>Huỷ quyết định</b> · <b>Sửa trả lời…</b>.': 'Handled: click a row › <b>Undo decision</b> · <b>Edit reply…</b>.',
+  '<b>Đã xử lý</b> (30 ngày): <b>Huỷ quyết định</b> ở cuối dòng; bấm dòng để xem thẻ, <b>Sửa trả lời…</b>.': '<b>Done</b> (30 days): <b>Undo decision</b> at the end of the row; click the row to see the card, <b>Edit reply…</b>.',
 };
