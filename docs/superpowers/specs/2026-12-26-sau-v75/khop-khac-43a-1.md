@@ -27,9 +27,9 @@ Khung duyệt: `thiet-ke/v75` màn 6 (`y/b-1-ho-so.js`, `y/b-1-dung-chung.js`). 
 |---|---|---|---|
 | Quay lại | Về trang vừa đứng, menu "Các bước" | Về lớp; nút lùi của trình duyệt vẫn về trang trước | ĐỔI |
 | HV trước, HV sau | Bên phải | Ngay sau tên | ĐỔI CHỖ |
-| Bấm Overall | Chọn Overall ở tab Học thuật | Bấm tên lượt mở phiếu MT tại chỗ; chọn Overall ở khối điểm | ĐỔI |
+| Tên lượt cạnh Overall | Chữ, không bấm được | Bấm mở phiếu MT tại chỗ (Fast Track) | THÊM |
 | Bấm SOS, PA | Không có ở đầu trang | Mở tuyến; hộp PA, bấm dòng mở Case | THÊM |
-| Bấm Ý thức | Sang tab Ý thức & Phối hợp | Sang tab Ý thức - Vi phạm | GIỮ |
+| Ô Ý thức | Ở đầu thẻ, bấm sang tab Ý thức & Phối hợp | Nhóm thứ ba sau dãy điểm, bấm sang tab Ý thức - Vi phạm | ĐỔI CHỖ |
 | Đọc bàn giao, lớp trước | Ở dải và Công việc | Thêm ở hàng người | THÊM |
 | Hai tab con Vi phạm, Tình hình học tập | Trong một tab | Hai tab lớn | ĐỔI CHỖ |
 | Khai, Sửa cấp bậc, + Vi phạm, Xử lý, Khôi phục, lọc lịch sử | Tab con Vi phạm | Tab Ý thức - Vi phạm | GIỮ |
