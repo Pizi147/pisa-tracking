@@ -6,8 +6,8 @@
  */
 import { db } from '../db.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
-import { bangLop, can, loadPrincipal, type Principal } from '../permissions.ts';
-import { forbidden, notFound } from '../util.ts';
+import { bangLop, boVaiBpxl, can, loadPrincipal, type Principal } from '../permissions.ts';
+import { forbidden, loi, notFound, type HttpError } from '../util.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { khoaGopCu, khoaGopCua, khoaGopTruocDot16 } from '../../../shared/domain/gopViec.ts';
@@ -21,7 +21,7 @@ import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { congBinhLuan } from './binhLuan.ts';
 import { khoaCuaNguoi, laNguoiCuaKhoa, tungGiu } from './viecKhoa.ts';
-import { doiDuoc, ghiDeHieuLuc, lamDuoc, loaiTheoKhoa, nguCanh, nguoiXemGoc, nhomCua } from './ghiDe.ts';
+import { KHOA_CHAM_GIAO, doiDuoc, ghiDeHieuLuc, lamDuoc, loaiTheoKhoa, nguCanh, nguoiXemGoc, nhomCua } from './ghiDe.ts';
 import { ganKhanDuoc } from './khanDong.ts';
 
 /** Nhóm dòng theo loại việc — cùng khoá / nhóm dòng `viecCuaBuoc` (web) và `/my-work`. */
@@ -271,5 +271,15 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
   if (thay) return thay as unknown as Dong;
   const xongGiao = giao ? daXongCua(loadPrincipal(giao.pt), { khoa, boTuGiao: true }).ds[0] : undefined;
   if (xongGiao) return { ...xongGiao, owner: giao!.ten, mine: false } as unknown as Dong;
-  throw loi ?? notFound('Không tìm thấy việc.');
+  throw hetViecCham(p, khoa) ?? loi ?? notFound('Không tìm thấy việc.');
+}
+
+/** Đợt 61 ý 62: tin "Quá hạn chấm" cũ mở việc Nhập điểm không còn → nói lý do + lớp để mở. Người không xem được lớp: null (câu chung, không lộ gì). */
+function hetViecCham(p: Principal, khoa: string): HttpError | null {
+  const [, l, bai, dot] = KHOA_CHAM_GIAO.exec(khoa) ?? [], lop = Number(l);
+  if (!bangLop().has(lop) || !can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: lop })) return null;
+  const x = db().prepare(`SELECT (SELECT code FROM classes WHERE id = ?1) AS code, COUNT(*) AS n, SUM(sc.attempt_id IS NULL) AS thieu FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id
+      LEFT JOIN assessment_scores sc ON sc.attempt_id = a.id AND sc.skill = k.skill
+    WHERE a.class_id = ?1 AND a.kind = ?2 AND k.planned_period_id = ?3 AND a.status != 'cancelled' AND k.sit_status != 'cancelled' AND k.required = 1`).get(lop, bai, Number(dot)) as { code: string; n: number; thieu: number | null };
+  return loi(404, x.n && !x.thieu ? 'Bài ở {lop} đã chấm xong.' : 'Việc chấm ở {lop} không còn: bài đã chấm, đã huỷ, đổi lịch hoặc đổi người chấm.', { lop: x.code }, { lopId: lop });
 }

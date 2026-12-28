@@ -9,6 +9,8 @@ export async function runPrDot61eTests(t: YThucTestKit) {
   const ttl: any = await import('../classes/thongTinLop.ts');
   const week: any = await import('../platform/week.ts');
   const accounts: any = await import('../platform/accounts.ts');
+  const mo: any = await import('../worklist/moViec.ts');
+  const cases: any = await import('../cases/cases.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho, voiXacNhan }: any = await import('../platform/nguCanhRequest.ts');
@@ -128,5 +130,21 @@ export async function runPrDot61eTests(t: YThucTestKit) {
   check('D61e-66 · chuông chờ duyệt: tên yêu cầu viết hoa đầu câu, câu ngắn "… chờ duyệt"', () => {
     const c = dm.cauDong(dm.gopTin([{ id: 1, kind: 'x', loai: 'cho_duyet', cua_ban: 1, ten_boi: 'Phạm Mai Anh', title: 'Việc mới · Duyệt xin xoá · Vũ An', body: null, created_at: NOW, read_at: null }], true)[0], TODAY, '10:00');
     bang([c.viec, c.dau.map((x: any) => x.chu).join('')], ['Xin xoá · Vũ An', 'Phạm Mai Anh chờ duyệt'], 'chuông');
+  });
+
+  // ---------------------------------------------------------------- ý 62 · Tin cũ mở tới chỗ không còn
+  check('D61e-62 · link Nhập điểm đã hết: nói lý do + lớp để mở; người ngoài lớp vẫn câu chung; Case đã xoá nói ngày xoá', () => {
+    const { moViecTheoKhoa } = mo, loiCua = (fn: () => unknown) => { try { lam(fn); return null; } catch (e: any) { return { s: e.status, m: e.message, d: e.details ?? null }; } };
+    const lop = get(`SELECT id, code FROM classes WHERE branch_id = ? AND status = 'active' ORDER BY id LIMIT 1`, MB), khoa = `score:${lop.id}|final|p999999|u${P.admin.userId}`;
+    bang(loiCua(() => moViecTheoKhoa(HEAD, khoa)), { s: 404, m: `Việc chấm ở ${lop.code} không còn: bài đã chấm, đã huỷ, đổi lịch hoặc đổi người chấm.`, d: { lopId: lop.id } }, 'Head');
+    const ngoai = loiCua(() => moViecTheoKhoa(nguoi(), khoa));
+    assert(ngoai && !ngoai.m.includes(lop.code) && !ngoai.d, `người ngoài lớp: ${JSON.stringify(ngoai)}`);
+    const hv = get(`SELECT e.student_id id FROM enrollments e WHERE e.class_id = ? AND e.status = 'active' LIMIT 1`, lop.id).id, ma = 98765432;
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      conn.prepare(`INSERT INTO thung_rac (loai, doi_tuong_id, nhan, hoc_vien_id, du_lieu, xoa_luc) VALUES ('case', ?, 'x', ?, '{}', '2026-12-16T03:00:00Z')`).run(ma, hv);
+      bang(loiCua(() => cases.caseDetail(HEAD, ma))?.m, 'Case đã xoá ngày 16/12/26.', 'Case đã xoá');
+      bang(loiCua(() => cases.caseDetail(nguoi(), ma))?.m, 'Case này không còn', 'người ngoài');
+    } finally { conn.exec('ROLLBACK'); xoaNho(); }
   });
 }
