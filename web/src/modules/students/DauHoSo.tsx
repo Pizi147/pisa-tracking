@@ -2,11 +2,10 @@ import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useState, type ReactNode } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { Link } from 'react-router-dom';
-import { CASE_CATEGORY_SHORT, bacDu, chuKetQuaKyThi, chuTamDung, ngay, type CaseCategory, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { CASE_CATEGORY_SHORT, chuKetQuaKyThi, chuTamDung, ngay, type CaseCategory, type GvKyNang, type LopTruoc, type TheYeuCauDto } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { LoiTaiNho, TargetText } from '../../ui/ui.tsx';
 import { NhanLich } from '../../ui/Nhan.tsx';
-import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
 import { IconSang, IconTamDung } from '../../ui/BieuTuong.tsx';
@@ -44,23 +43,24 @@ export const chuViec = (x: Viec) => dichChu(x.bien ? { ...x, bien: Object.fromEn
 export const nutViec = (x: Viec) => dich(x.nut);
 
 /** Một trường của dòng thông tin: nhãn mờ cạnh giá trị (mockup v57 `.nv`). */
-const Nv = ({ n, g }: { n: ReactNode; g: ReactNode }) => <span className="nv"><u>{n}</u><b>{g}</b></span>;
+const Nv = ({ n, g, sau }: { n: ReactNode; g: ReactNode; sau?: ReactNode }) => <span className="nv"><u>{n}</u><b>{g}</b>{sau}</span>;
+const CHUA_CO = () => <span className="text-soon">{t('Chưa có')}</span>;
 const NUT_CHU = 'inline-flex min-h-[28px] appearance-none items-center gap-1 rounded border-0 bg-transparent p-0 font-[inherit] text-[color:var(--accent)] tai-cho';
 
 /**
- * DÒNG THÔNG TIN CHUNG (N354, mockup v57 `.tt`): Lớp › · GVCN · TVV · Ý thức › · thời gian — tên và kết quả lộ trình đã ở tab ngay trên, tuần học cũng ở tab.
+ * DÒNG THÔNG TIN CHUNG (N354, mockup v57 `.tt`): Lớp › · TVV | GVCN, GV từng môn · thời gian — tên và kết quả lộ trình đã ở tab ngay trên, tuần học cũng ở tab.
  * `cu` = đang xem lộ trình cũ: lớp, thời gian lấy từ bản chụp lộ trình (dữ liệu `tt` luôn theo lớp đang học).
  */
 /** P8 (mockup k7): `mon` = "L · R · W2 · S" — chỉ khi em không học đủ 5 môn (null = đủ, không hiện). */
-export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, ten, cu, phai, khongTest = false }: { tt: any; tvv?: string | null; mon?: string | null;
+export function DongThongTin({ tt, tvv, mon, coDuong, thoiGian, ten, cu, phai, khongTest = false, lopTruoc, moiVao, onBanGiao }: { tt: any; tvv?: string | null; mon?: string | null;
   /** "W1 MAR – nay". */ thoiGian?: string | null;
   /** Tên lộ trình bấm được để sửa nhãn ghi nhầm (N317 ⑥) — null khi không có quyền. */ ten?: ReactNode;
-  cu?: { lop: string | null; lopId: number | null; onVe?: () => void } | null;
+  cu?: { lop: string | null; lopId: number | null; /** GVCN lúc lộ trình đóng. */ gvcn: string | null; onVe?: () => void } | null;
+  /** 43a: lớp trước cùng lộ trình, nhãn Mới vào (`dauHoSo`); bấm mở phiếu bàn giao tại chỗ. */
+  lopTruoc: readonly LopTruoc[]; moiVao: { lenhId: number; phieu: boolean } | null; onBanGiao: (lenhId: number) => void;
   /** Cuối dòng, sát phải (Liên hệ). */ phai?: ReactNode;
   /** Đợt 50a: chương trình không có Test — không Target, luôn ghi môn. */ khongTest?: boolean;
-  /** Khối Đường tới Target / mức đạt vẽ ngay dưới: Target (FT) và lịch thi đọc ở đó, dòng này không lặp. */ coDuong?: boolean;
-  /** A3-12 (③ K9d): ô "Ý thức" cuối dòng — bậc đã tới ("WL 2" đỏ, "REPORT 1") + "chờ QL" khi có đề xuất chờ duyệt; dữ liệu `/y-thuc` đã nạp. null = không ô. */
-  yThuc?: { bac: string | null; wl: boolean; /** Tên bậc đang chờ Head duyệt. */ duKien: string | null } | null; onYThuc?: () => void }) {
+  /** Khối Đường tới Target / mức đạt vẽ ngay dưới: Target (FT) và lịch thi đọc ở đó, dòng này không lặp. */ coDuong?: boolean }) {
   const target = !tt || cu ? null : ((tt.target !== null && tt.target !== undefined) || (tt.kck && !tt.kyThi))   // OV-9: "6.5 · KCK" · "— · KCK"; P13: KET / PET số nguyên
     ? <Nv key="tg" n="Target" g={<span className="tabular-nums"><TargetText band={tt.target} kck={tt.kck} kyThi={tt.kyThi} /></span>} />
     : null;
@@ -72,20 +72,21 @@ export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, 
     : !tt.lopThuong && <Nv key="thi" n={t('Thi thật')} g={<NhanLich loai="chua">{t('Chưa có lịch')}</NhanLich>} />;
   const lop = cu ? cu.lop : tt?.lop;
   /* Chỉ link khi người xem mở được trang lớp (N369); HV không còn lớp đang học thì máy chủ không trả quyền, giữ link lớp cũ. */
+  const gv: readonly GvKyNang[] = cu ? (cu.gvcn ? [{ nhan: '', ten: cu.gvcn, gvcn: true }] : []) : tt?.lop ? tt.gv ?? [] : [];
   const lopId = tt?.moLop || (cu && !tt?.lopId) ? (cu ? cu.lopId : tt.lopId) : null;
   return <>
-    <div className="hs-tt">
+    <div className="hs-tt hs-nguoi">
       {ten && <Nv n={t('Lộ trình')} g={ten} />}
       <Nv n={t('Lớp')} g={!lop ? <span className="text-soon">{t('Chưa xếp lớp')}</span>
-        : lopId ? <Link to={`/hoc-vien/lop/${lopId}`} className="link inline-flex items-center gap-1">{lop}<IconSang className="h-3 w-3" /></Link> : lop} />
-      {!cu && tt?.lop && tt.gvcn && <Nv n={t('GVCN')} g={tt.gvcn} />}
-      {tvv && <Nv n={t('TVV')} g={tvv} />}
-      {yThuc && <Nv n={t('Ý thức')} g={
-        <button type="button" onClick={onYThuc} className={NUT_CHU}
-          aria-label={[t('Ý thức'), yThuc.bac ?? t('Tốt'), yThuc.duKien ? t('Dự kiến {nhan}', { nhan: bacDu(dich(yThuc.duKien)) }) : null, t('mở tab Ý thức & Phối hợp')].filter(Boolean).join(', ')}>
-          {(yThuc.bac || !yThuc.duKien) && <span className={yThuc.wl ? 'text-bad' : undefined}>{yThuc.bac ?? t('Tốt')}</span>}
-          {yThuc.duKien && <BadgeDuKien nhan={yThuc.duKien} />}<IconSang className="h-3 w-3" />
-        </button>} />}
+        : lopId ? <Link to={`/hoc-vien/lop/${lopId}`} className="link inline-flex items-center gap-1">{lop}<IconSang className="h-3 w-3" /></Link> : lop} sau={cu ? null : <>
+          {moiVao && <span className="nhan-moi-vao">{t('Mới vào')}</span>}
+          {moiVao?.phieu && <button type="button" className="nut-doc-bg" onClick={() => onBanGiao(moiVao.lenhId)}>{t('Đọc bàn giao')}</button>}
+          {lopTruoc.length > 0 && <span className="text-dim">{t('từ {lop}', { lop: '' })}{lopTruoc.map((x, i) => <span key={x.lenhId}>{i > 0 && ', '}{x.coPhieu && x.doc
+            ? <button type="button" className={NUT_CHU} aria-label={`${t('Đọc bàn giao')} · ${x.code}`} onClick={() => onBanGiao(x.lenhId)}>{x.code}</button> : x.code}</span>)}</span>}
+        </>} />
+      {(tvv || !cu) && <Nv n={t('TVV')} g={tvv || CHUA_CO()} />}
+      {gv.length > 0 && <span className="lop-vach" aria-hidden />}
+      {gv.map((x) => <Nv key={`${x.nhan}${x.ten ?? ''}`} n={x.gvcn ? [t('GVCN'), x.nhan].filter(Boolean).join(' · ') : x.nhan} g={x.ten ?? CHUA_CO()} />)}
       {thoiGian && <span className="nv"><b className="tabular-nums">{thoiGian}</b></span>}
       {cu?.onVe && <button type="button" className={NUT_CHU} onClick={cu.onVe}>{t('Về lộ trình hiện tại')}<IconSang className="h-3 w-3" /></button>}
       {!cu && !tt?.lopThuong && !coDuong && target}

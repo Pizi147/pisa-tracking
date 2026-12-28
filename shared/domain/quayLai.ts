@@ -79,6 +79,16 @@ export function buocMoi(chong: BuocVe[], o: { tu: BuocVe | null; den: string; ki
   return { chong: moi.length > CHONG_TOI_DA ? [moi[0], ...moi.slice(-(CHONG_TOI_DA - 1))] : moi, cuonVe: null };
 }
 
+/**
+ * Nút "‹ …" về đâu. Mặc định: nguồn đầu của chồng, chưa có nguồn thì trang cha. `luonVeCha` (Hồ sơ HV, N477 mục 6d): luôn về trang cha; chồng có bước của đúng trang đó
+ * thì về URL ấy để giữ tab con, chỗ cuộn. `laCha` = tính như lùi, trang cha không ghi trang này làm nguồn.
+ */
+export function dichVe(chong: readonly BuocVe[], cha: TenTrang & { url: string }, luonVeCha = false): TenTrang & { url: string; laCha: boolean } {
+  if (!luonVeCha) return { ...(chong[0] ?? cha), laCha: !chong.length };
+  const buoc = [...chong].reverse().find((b) => tachUrl(b.url).path === cha.url);
+  return { ...cha, url: buoc?.url ?? cha.url, laCha: !buoc };
+}
+
 /** Mở thẳng bằng link / tải lại trang: về trang cha như trước PR này. */
 export function trangCha(loai: LoaiHoSo, o: { studentId?: number | null; tenHv?: string | null; nav?: { phanTichGv?: boolean; admin?: boolean; overview?: boolean; work?: boolean } | null } = {}): TenTrang & { url: string } {
   const hvLop = { url: '/hoc-vien', ten: t('Danh sách học sinh') };

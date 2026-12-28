@@ -19,6 +19,7 @@ export type DongCacLoTrinh = {
   buocTiep: TrangThaiBuocTiep | null;
   /** N317 ⑥: lộ trình FT đã kết thúc, người xem đổi được lộ trình → tên bấm được, sửa nhãn ghi nhầm. */
   suaLt?: boolean; route?: string | null;
+  /** GVCN lúc lộ trình đóng. */ gvcn?: string | null;
 };
 
 const LT_CHON = ROUTE_LO_TRINH_MOI.filter((k) => k !== ROUTE_KHAC);

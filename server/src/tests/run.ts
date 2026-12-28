@@ -10840,6 +10840,9 @@ await runDot57bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, class
 /* Đợt 59 (N534): hộp Lọc có Trạng thái, panel không cuộn ngang thừa. */
 const { runPrDot59Tests } = bocTep('prDot59', await import('./prDot59.tests.ts'));
 runPrDot59Tests({ check, assert });
+/* Đợt 43a-1 (N477 mục 6): đầu Hồ sơ HV. */
+const { runPrDot43a1Tests } = bocTep('prDot43a1', await import('./prDot43a1.tests.ts'));
+await runPrDot43a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
