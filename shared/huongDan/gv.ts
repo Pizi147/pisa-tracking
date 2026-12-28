@@ -388,7 +388,7 @@ export const HD_GV: HuongDan = {
       id: 'bao-cao-ph', ten: 'Viết Báo cáo PH', nhom: 'khac', tab: 'van-hanh', viecWeb: ['bao_cao_ph'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành', duong: CV },
       loiTat: ['ho-so-lop', 'p-bao-cao-ph'], cung: 'mở tab Báo cáo của lớp.',
-      khiCo: 'Đợt báo cáo phụ huynh mở: GV viết phần môn mình, GVCN viết phần Chung. HV đổi lớp trong tháng: GV dạy HV nhiều tuần hơn viết, bằng nhau thì GV mới.',
+      khiCo: 'Đợt báo cáo phụ huynh mở: GV viết phần môn mình, GVCN viết phần Chung; HV đổi lớp thì GV dạy nhiều tuần hơn viết.',
       buoc: ['Bấm dòng việc: mở tab <b>Báo cáo</b> của lớp (Fast Track: <b>Báo cáo tháng/tuần</b>).', 'Viết từng HV; chữ tự lưu khi rời ô.', 'Bấm <b>Lưu, sang HV kế</b>.'],
       xong: 'Mọi HV đủ phần của bạn.',
       han: 'Theo đợt, ghi ở dòng việc; quá hạn vẫn viết được.',

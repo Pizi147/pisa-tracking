@@ -146,7 +146,7 @@ export const EN_HD3_GV = {
   'Đọc lý do cạnh nút; không phải việc của bạn thì nhờ đúng người.': 'Read the reason by the button; if it is not your task, ask the right person.',
   'Đổi GV: nhận lớp mới / rời lớp': 'Teacher change: new class / leaving a class',
   'Đổi bằng <b>Sửa kết quả</b> ở thẻ PA.': 'Change with <b>Edit result</b> on the PA card.',
-  'Đợt báo cáo phụ huynh mở: GV viết phần môn mình, GVCN viết phần Chung. HV đổi lớp trong tháng: GV dạy HV nhiều tuần hơn viết, bằng nhau thì GV mới.': 'A parent report round opens: teachers write their subject, the core teacher writes the General part. If a student changes class during the month, the teacher who taught the student for more weeks writes it; on a tie, the new teacher.',
+  'Đợt báo cáo phụ huynh mở: GV viết phần môn mình, GVCN viết phần Chung; HV đổi lớp thì GV dạy nhiều tuần hơn viết.': 'A parent report round opens: teachers write their subject, the core teacher writes the General part; for a student who changed class, the teacher with more weeks writes it.',
 
   'Bấm dòng <b>Speaking chung</b>, tìm HV.': 'Click the <b>Shared Speaking</b> row, find the student.',
   'Bấm <b>Xác nhận Case</b>.': 'Click <b>Confirm Case</b>.',
