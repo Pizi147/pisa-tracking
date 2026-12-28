@@ -4,7 +4,8 @@
  */
 import { MuiChev } from '../../../ui/HangNhom.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, kemGio, lopChonLoTrinhMoi, ngayTheoGioVN, tuanLich, type HuongSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
+import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, kemGio, lopChonLoTrinhMoi, ngayTheoGioVN, tuanLich, type HuongSauThi, type ViecSeGiao, type ViecSinh } from '@shared/domain/index.ts';
+import { useViecVuaSinh } from '../../congViec/khoVuaSinh.ts';
 import { khoangTuan } from '@shared/domain/tongKetLoTrinh.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { api, invalidate } from '../../../lib/api.ts';
@@ -51,7 +52,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
   onClose: () => void; onDoi: () => void; /** Đã chọn bước tiếp: đóng khung, trang đứng yên ở lộ trình vừa thi. */ onXong: () => void;
 }) {
   const { homNay } = useNgayNghiepVu(), hn = homNay ?? '';
-  const ngayHan = useNgayHan(), toast = useToast();
+  const ngayHan = useNgayHan(), toast = useToast(), moVuaSinh = useViecVuaSinh();
   const x = useThiThat(cy.id, onDoi);
   const { b, c, lfD, lf } = x;
   const dong = !!d && !d.dangHoc;
@@ -65,17 +66,17 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
   const thanRef = useRef<HTMLDivElement>(null), buocRef = useRef<HTMLElement>(null);
 
   /* Hoàn tác chạy được cả khi khung đã đóng: chỉ gọi máy chủ rồi làm mới trang. */
-  const daLuuBuoc = (chu: string, ht?: () => Promise<unknown>) => {
+  const daLuuBuoc = (nhan: string, so: number, ht?: () => Promise<unknown>, ds?: ViecSinh[]) => {
     NHAP.delete(cy.id);
-    toast.hoanTac(`${hv.ten} · ${chu}`, () => {
-      (ht ? ht() : api.del(`/cycles/${cy.id}/buoc-tiep`)).then(() => { LAM_MOI.forEach((k) => invalidate(k)); onDoi(); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
-    }, { key: `buoc-tiep:${cy.id}` });
+    const chu = `${hv.ten} · ${kemGiao(nhan, so)}`;
+    const hoan = () => (ht ? ht() : api.del(`/cycles/${cy.id}/buoc-tiep`)).then(() => { LAM_MOI.forEach((k) => invalidate(k)); onDoi(); return true; }, (e: any) => { toast.push('error', e?.message ?? t('Không lưu được')); return false; });
     onXong();
+    if (!moVuaSinh(ds, { chu, so, hoan })) toast.hoanTac(chu, () => void hoan(), { key: `buoc-tiep:${cy.id}` });
   };
   const lt = useLoTrinhMoi({ bt: b, hocVien: hv, mo: x.chon === 'lo_trinh_moi' && !!x.bt.data,
-    onSaved: (s, n) => { LAM_MOI.forEach((k) => invalidate(k)); onDoi(); daLuuBuoc(kemGiao(tenNut, n), s.hoanTac); } });
+    onSaved: (s, n, ds) => { LAM_MOI.forEach((k) => invalidate(k)); onDoi(); daLuuBuoc(tenNut, n, s.hoanTac, ds); } });
   const daChotRef = useRef(false);
-  useEffect(() => { if (x.daChot && !daChotRef.current) { daChotRef.current = true; daLuuBuoc(kemGiao(tenNut, x.daChot.soViec ?? 0), x.daChot.ht); } }, [x.daChot]);
+  useEffect(() => { if (x.daChot && !daChotRef.current) { daChotRef.current = true; daLuuBuoc(tenNut, x.daChot.soViec ?? 0, x.daChot.ht, x.daChot.viecSinh); } }, [x.daChot]);
 
   const khongThi = !!c?.thi_that_khong_thi;
   const daNhap = !!c && (khongThi || KN.some((k) => c[`thi_that_${k}`] != null));

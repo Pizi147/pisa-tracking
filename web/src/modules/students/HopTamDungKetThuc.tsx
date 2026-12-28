@@ -8,8 +8,9 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { NHAN_VIEC_QUAN_LY, type ViecSeGiao, type XemTruocHangLoat } from '@shared/domain/index.ts';
+import { NHAN_VIEC_QUAN_LY, type ViecSeGiao, type ViecSinh, type XemTruocHangLoat } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { chayHangLoat, hoanTacHangLoat, noiTen } from './hangLoatEm.ts';
 
 const LAM_MOI = ['/students', '/classes', '/hoc-vien-lop', '/cases', '/my-work', '/tong-quan', '/hoc-vien-lop/luu-tru'];
@@ -48,7 +49,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
   /** Dòng thêm của nơi gọi khi Tạm dừng (O2: vi phạm Ý thức còn mở dừng hạn — số đã có ở hồ sơ). */
   dongTamDung?: string[];
 }) {
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const { homNay } = useNgayNghiepVu();
   const [ds, setDs] = useState(em);
   const [ngay, setNgay] = useState(homNay ?? '');
@@ -85,17 +86,17 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
   const nguCanh = [lop, ds.map((e) => tenCua(e.id)).join(', ')].filter(Boolean).join(' · ');
 
   /* Câu báo do máy chủ trả (`thongBao`, một em); hàng loạt: câu chung. Kết thúc học luôn vào Lưu trữ (NGHI-HOC-LUU-TRU). */
-  const hoanTac = (ids: number[], ten: string, thongBao?: string | null, giao = 0) => toast.hoanTac(
-    thongBao ? kemGiao(`${ten}: ${dich(thongBao)}`, giao)
+  const hoanTac = (ids: number[], ten: string, thongBao?: string | null, giao = 0, ds?: ViecSinh[]) => {
+    const chu = thongBao ? kemGiao(`${ten}: ${dich(thongBao)}`, giao)
       : ketThuc ? t('{ten} đã vào Lưu trữ · Kết thúc học', { ten })
-        : t('{ten} đã vào Lưu trữ · Tạm dừng', { ten }),
-    async () => {
+        : t('{ten} đã vào Lưu trữ · Tạm dừng', { ten });
+    const hoan = async () => {
       /* Một em Tạm dừng: đường riêng (TVV / CX có `student.edit_more` hoàn tác được); hàng loạt giữ quyền `cycle.edit`. */
       /* RKC-5b: quyết định chuyển lớp đã huỷ cùng lúc được trả lại; không trả được → toast nói lý do. */
       let canhBao: string | null = null;
       /* PR-09 (B4-02): `chiCuaToi` — máy chủ chỉ đảo lần chính người bấm vừa làm; người khác đã đổi sau đó → báo, giữ việc của họ. */
       if (mot && !ketThuc) {
-        try { canhBao = (await api.post<{ canhBao?: string }>(`/students/${ids[0]}/hoan-tac-tam-dung`, { chiCuaToi: true }))?.canhBao ?? null; } catch (e: any) { lamMoi(); toast.push('error', e?.message ?? t('Mất kết nối')); return; }
+        try { canhBao = (await api.post<{ canhBao?: string }>(`/students/${ids[0]}/hoan-tac-tam-dung`, { chiCuaToi: true }))?.canhBao ?? null; } catch (e: any) { lamMoi(); toast.push('error', e?.message ?? t('Mất kết nối')); return false; }
       } else {
         const r = await hoanTacHangLoat(viec, ids, { chiCuaToi: true });
         if (r.failed.length) {
@@ -104,14 +105,17 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
           const loiEm = r.failed.map((f) => `${tenCua(f.studentId)}: ${dich(f.message)}`).join(' · ');
           toast.push('error', r.ok.length ? `${t('Đã hoàn tác {n} HV', { n: r.ok.length })} · ${loiEm}` : loiEm);
           if (r.ok.length) onDone();
-          return;
+          return false;
         }
         canhBao = r.canhBao?.[0]?.message ?? null;
       }
       lamMoi();
       toast.push(canhBao ? 'error' : 'ok', canhBao ? `${t('Đã hoàn tác')} · ${dich(canhBao)}` : t('Đã hoàn tác'));
       onDone();
-    }, { key: `${viec}:${ids.join(',')}` });
+      return true;
+    };
+    if (!moVuaSinh(ds, { chu, so: giao, hoan })) toast.hoanTac(chu, () => void hoan(), { key: `${viec}:${ids.join(',')}` });
+  };
 
   /* N367: "Tạo việc" đang tích và có việc sẽ giao → hộp báo trước; bỏ tích thì lưu luôn. */
   const viecGiao = coOTaoViec && taoViec ? motXem.data?.viec ?? [] : [];
@@ -125,10 +129,10 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
     setBusy(true); setLoi(null);
     try {
       if (mot) {
-        const r = await api.post<{ thongBao?: string | null; khongDoi?: boolean }>(`/students/${mot.id}/status`, { status: ketThuc ? 'finished' : 'inactive', date: ngay || undefined, reason: lyDo.trim() || undefined, ...(motXem.data?.huyLenh ? { huyLenh: true } : {}), ...(coOTaoViec ? { taoViec: taoViec && giao !== false } : {}) });
+        const r = await api.post<{ thongBao?: string | null; khongDoi?: boolean; viecSinh?: ViecSinh[] }>(`/students/${mot.id}/status`, { status: ketThuc ? 'finished' : 'inactive', date: ngay || undefined, reason: lyDo.trim() || undefined, ...(motXem.data?.huyLenh ? { huyLenh: true } : {}), ...(coOTaoViec ? { taoViec: taoViec && giao !== false } : {}) });
         lamMoi();
         /* PR-09 (B4-02): em đã ở trạng thái này từ trước (người khác vừa làm) → báo, KHÔNG Hoàn tác (sẽ đảo việc của người khác). */
-        if (r?.khongDoi) toast.push('info', `${tenCua(mot.id)}: ${dich(r.thongBao ?? '')}`); else hoanTac([mot.id], tenCua(mot.id), r?.thongBao, giao ? viecGiao.length : 0);
+        if (r?.khongDoi) toast.push('info', `${tenCua(mot.id)}: ${dich(r.thongBao ?? '')}`); else hoanTac([mot.id], tenCua(mot.id), r?.thongBao, giao ? viecGiao.length : 0, r?.viecSinh);
         onDone(); onClose();
         return;
       }

@@ -150,7 +150,8 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   /** Thứ Hai của lịch chờ đang đổi (ô Chờ đổi chọn người khác cùng mốc) — mở sẵn "Từ tuần" đó. */
   tuanMacDinh?: string | null;
   onQuayLai: () => void;
-  onDaLuu: (kq: KetQuaLuuPc & { viec: number; nguoiCu: string | null }) => void;
+  /** `soViec` (43c): số dòng "Việc sẽ giao" hộp vừa kê, để khung việc vừa giao ghi cùng số (`viec` chỉ đếm Bàn giao). */
+  onDaLuu: (kq: KetQuaLuuPc & { viec: number; soViec: number; nguoiCu: string | null }) => void;
   onLoi?: (e: unknown) => void;
   neo?: 'dong' | 'tam-duoi';
   canh?: 'duoi' | 'trai';
@@ -206,7 +207,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
       });
       /* #8 (G4-15): toast theo số việc máy chủ thật sự tạo (đổi về GV cũ = huỷ việc cũ, không tạo việc). */
       const soThat = kq.viec ?? 0;
-      onDaLuu({ ...kq, viec: soThat, nguoiCu: soThat && nguoiCu.length === 1 && new Set(cap.map((c) => c.nguoiMoi)).size === 1 ? ten(nguoiCu[0]) : null });
+      onDaLuu({ ...kq, viec: soThat, soViec: viec.length, nguoiCu: soThat && nguoiCu.length === 1 && new Set(cap.map((c) => c.nguoiMoi)).size === 1 ? ten(nguoiCu[0]) : null });
     } catch (e) {
       setBusy(false);
       onLoi?.(e);

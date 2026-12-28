@@ -12,7 +12,8 @@ import { HOC_TIEP_TRONG, loiHocTiep, thanHocTiep, viecHocTiep, type GiaTriDung, 
 import { diemBanDau, layLaiBanDau, type KyNangThi } from '../diemLanTruoc.tsx';
 import { kemGiao, useHopGiaoViec } from '../../../ui/HopGiaoViec.tsx';
 import { gioVnNay } from '../../congViec/gioVn.ts';
-import { NHAN_SAU_THI, giuHocTiep, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, type HuongSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
+import { useViecVuaSinh } from '../../congViec/khoVuaSinh.ts';
+import { NHAN_SAU_THI, giuHocTiep, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, type HuongSauThi, type ViecSeGiao, type ViecSinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 export const KN = ['l', 'r', 'w', 's'] as const;
@@ -35,7 +36,7 @@ const DIEM_TRONG: DiemThi = { l: '', r: '', w: '', s: '' };
  */
 export function useThiThat(cycleId: number, onDaLam: () => void) {
   const { homNay } = useNgayNghiepVu();
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const cy = useApi<any>(`/cycles/${cycleId}`, [cycleId]);
   /* N224 lệch 1: `quyen=1` — chưa có KQ (mục chưa có) máy chủ vẫn trả `coTheChon` (cùng hàm lúc chọn): bước 2 mở / khoá theo quyền thật. */
   const bt = useApi<TrangThaiBuocTiep>(`/cycles/${cycleId}/buoc-tiep?quyen=1`, [cycleId]);
@@ -60,7 +61,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   const [tt, setTt] = useState<TtLuu | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   /* VH3 (#2): `ht` = Hoàn tác riêng của lần lưu (Lộ trình mới · lớp khác · ngay — bản chụp `dao`), khi Hoàn tác chung (DELETE) không gỡ được. */
-  const [daChot, setDaChot] = useState<{ gio: string; chu: string; k?: HuongSauThi; ht?: () => Promise<unknown>; /** Số việc vừa giao từ hộp. */ soViec?: number } | null>(null);
+  const [daChot, setDaChot] = useState<{ gio: string; chu: string; k?: HuongSauThi; ht?: () => Promise<unknown>; /** Số việc vừa giao từ hộp. */ soViec?: number; viecSinh?: ViecSinh[] } | null>(null);
   const [lichSu, setLichSu] = useState(false);
   const [suaKq, setSuaKq] = useState(false);   // đã chọn bước tiếp từ trước → "Sửa" ở PanelBuocTiep về form này
   /* Lúc MỞ panel em đã có bước tiếp chưa — chốt / Hoàn tác ngay trong panel không đổi kiểu panel (bt cũ còn `chon` tới khi tải lại). */
@@ -101,6 +102,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   /* `diemDaGui`: điểm vừa lưu ở lần bấm này mà bước tiếp chưa xong — bấm lại không gửi điểm lần nữa, Hoàn tác vẫn trả được điểm. */
   const diemDaGui = useRef<{ than: string; ids: number[] } | null>(null);
   const htBuoc = useRef<(() => Promise<unknown>) | undefined>(undefined);   // Hoàn tác riêng của bước tiếp vừa lưu
+  const sinhBuoc = useRef<{ ds?: ViecSinh[]; so: number }>({ so: 0 });   // 43c: việc chính bước tiếp vừa lưu giao ra
   /** `kem`: còn gửi bước tiếp ngay sau — chưa tải lại, chưa hiện toast riêng (một lần lưu, một toast); lỗi thì ném lại cho `luuCaHai`. */
   const guiDiem = async (than: object, kem = false): Promise<boolean> => {
     if (kem && diemDaGui.current?.than === JSON.stringify(than)) return true;
@@ -170,7 +172,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
     setTt('dang'); setLoi(null);
     try {
       /* "Tạm dừng / Kết thúc học": ô bật → `tam_dung`, tắt → `ket_thuc` (máy chủ ghi như cũ). N51 Học tiếp: hai ô tuỳ chọn Target / Lớp. */
-      const kq2 = await api.post<{ dao?: number }>(`/cycles/${cycleId}/buoc-tiep`, chon === 'hoc_tiep' ? { ...giuHocTiep(b), ...thanHocTiep(hocTiep), ghiChu: ghiChu.trim() || null, ...suaHt, ...giaoLe }
+      const kq2 = await api.post<{ dao?: number; viecSinh?: ViecSinh[] }>(`/cycles/${cycleId}/buoc-tiep`, chon === 'hoc_tiep' ? { ...giuHocTiep(b), ...thanHocTiep(hocTiep), ghiChu: ghiChu.trim() || null, ...suaHt, ...giaoLe }
         : { ...(sua ? { sua: true } : {}), chon: dung.quayLai ? 'tam_dung' : 'ket_thuc', ghiChu: ghiChu.trim() || null, date: dung.ngay || undefined, lyDo: dung.lyDo.trim() || undefined, ...giaoLe });
       /* P1-07: Học tiếp — chụp KQ lúc lưu (vừa gộp "Lưu điểm · Học tiếp" thì lấy điểm vừa gõ). */
       const vua = diemDaGui.current && JSON.parse(diemDaGui.current.than);
@@ -178,7 +180,9 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
       LAM_MOI.forEach((k) => invalidate(k));
       /* Học tiếp đổi lớp ngay trả `dao` (bản chụp trước khi chuyển lớp); sửa ô thì gỡ đúng lần sửa. */
       const ht = kq2?.dao ? () => api.post(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: kq2.dao }) : sua ? () => api.del(`/cycles/${cycleId}/buoc-tiep?sua=1`) : undefined;
-      htBuoc.current = ht; setTt(null); setDaChot({ gio: gioVnNay(), chu: kemGiao(chuChot, giao ? viecGiao.length : 0), k: chon ?? undefined, ht, soViec: giao ? viecGiao.length : 0 }); bt.reload(); onDaLam();
+      const soViec = giao ? viecGiao.length : 0;
+      sinhBuoc.current = { ds: kq2?.viecSinh, so: soViec };
+      htBuoc.current = ht; setTt(null); setDaChot({ gio: gioVnNay(), chu: kemGiao(chuChot, soViec), k: chon ?? undefined, ht, soViec, viecSinh: kq2?.viecSinh }); bt.reload(); onDaLam();
       return true;
     } catch (e: any) { if (nem) { setTt(null); throw e; } setTt('loi'); setLoi(e?.message ?? null); return false; }
   };
@@ -194,17 +198,18 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
     catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); if (b.daoDoiLop) bt.reload(); return e?.message ?? t('Không lưu được'); }   // Đợt 36b: hết hạn / đã đổi tiếp → tải lại, nút tự ẩn
   };
   /* Lộ trình mới lưu bằng `useLoTrinhMoi`, hai nơi vẽ gọi về đây. */
-  const daMoLoTrinh = (x: { hoanTac?: () => Promise<unknown> }, soViec = 0) => {
+  const daMoLoTrinh = (x: { hoanTac?: () => Promise<unknown> }, soViec = 0, ds?: ViecSinh[]) => {
     LAM_MOI.forEach((k) => invalidate(k)); setChon(null); lf.datLai();   /* VH3: về panel Thi thật không báo "Chọn một bước" của lần rời ô trước */
-    htBuoc.current = x.hoanTac;
+    htBuoc.current = x.hoanTac; sinhBuoc.current = { ds, so: soViec };
     setDaChot({ gio: gioVnNay(), chu: kemGiao(NHAN_SAU_THI.lo_trinh_moi, soViec), k: 'lo_trinh_moi', ht: x.hoanTac }); cy.reload(); bt.reload(); onDaLam();
   };
   /**
    * LƯU MỘT LẦN (Đợt 40c-2, N495 ①, N496 ⑬): PUT điểm rồi POST bước tiếp, cho cả ba hướng. Nơi gọi đã kiểm HẾT ô và hỏi xong hộp giao việc trước khi vào đây.
    * Điểm lỗi: dừng, bước tiếp chưa gửi. Bước tiếp lỗi: nói rõ điểm đã lưu, chữ giữ nguyên, bấm lại chỉ gửi bước tiếp. Hoàn tác một lần: gỡ bước tiếp trước, rồi trả điểm.
+   * `dong`: đóng khung đang đứng khi việc vừa giao mở ở chỗ chung; trống = người dùng đã bấm sang việc tiếp, chỉ báo.
    * `diem` null = điểm không đổi · `gopChot` = bước tiếp của hướng đang chọn (Lộ trình mới do `useLoTrinhMoi` gửi).
    */
-  const luuCaHai = async (diem: object | null, gopChot: ((giao?: boolean) => Promise<boolean>) | null, giao?: boolean): Promise<boolean> => {
+  const luuCaHai = async (diem: object | null, gopChot: ((giao?: boolean) => Promise<boolean>) | null, giao?: boolean, dong?: () => void): Promise<boolean> => {
     if (!gopChot) return diem ? guiDiem(diem) : true;
     setLoi(null);
     if (diem) try { await guiDiem(diem, true); } catch (e) { if (giao !== undefined) throw e; return false; }
@@ -223,7 +228,9 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
     const con = [go, ...(daGui?.ids ?? []).map((id) => () => khoiPhuc(id, true))];
     const ht = async () => { while (con.length) { await con[0](); con.shift(); } };
     setDaChot((x) => x && { ...x, ht });
-    toast.hoanTac(daGui ? t('Đã lưu KQ và bước tiếp') : t('Đã lưu bước tiếp'), () => { void hoanTac(ht).then((e) => { if (e) toast.push('error', e); }); }, { key: `buoc-tiep:${cycleId}` });
+    const chu = daGui ? t('Đã lưu KQ và bước tiếp') : t('Đã lưu bước tiếp'), { ds, so } = sinhBuoc.current;
+    const hoan = () => hoanTac(ht).then((e) => { if (e) toast.push('error', e); return !e; });
+    if (!dong || !moVuaSinh(ds, { chu, so, hoan, tai: true, dong })) toast.hoanTac(chu, () => void hoan(), { key: `buoc-tiep:${cycleId}` });
     return true;
   };
 

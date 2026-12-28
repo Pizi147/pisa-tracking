@@ -1,6 +1,6 @@
 import { db, theoLo } from '../db.ts';
 import {
-  NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
+  NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, tenLanXuLy, KHONG_NANG_SQL, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
   type NhomEm, type TrangThaiVp, soTenViet } from '../../../shared/domain/index.ts';
 import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -179,7 +179,7 @@ function phuCuaLan(mIds: readonly number[]): any[] {
   for (let i = 0; i < mIds.length; i += 400) {
     const lo = mIds.slice(i, i + 400);
     ra.push(...db().prepare(
-      `SELECT m.id, m.created_by AS lap, m.status = 'thu_hoi' AS th, COALESCE(m.performer_name, pu.full_name) AS nguoi,
+      `SELECT m.id, ${KHONG_NANG_SQL('m')} AS khong_nang, m.created_by AS lap, m.status = 'thu_hoi' AS th, COALESCE(m.performer_name, pu.full_name) AS nguoi,
               (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep,
               EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = m.id AND mp.trang_thai = 'mo') AS hop_mo,
               (SELECT json_object('ngay', COALESCE(mp.ngay_gio, (SELECT x.ngay_gio FROM meeting_phan x WHERE x.xu_ly_id = m.id AND x.phan = 'xep_lich' AND x.trang_thai = 'xong' ORDER BY x.id DESC LIMIT 1)),
@@ -279,11 +279,11 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   }
   /* LUAT-5: lần "Đã thu hồi" vẫn hiện (giữ dòng + lịch sử) — chỉ ở đây, không vào số nào. */
   const xuLy = lanHien(emIds, trang, o);
-  const phu = new Map<number, { nguoi: string | null; soTep: number; hopMo?: boolean; hopKq?: string | null; xin?: boolean; baoPh: BaoPhLan | null; baoLai?: BaoPhLan | null }>();
+  const phu = new Map<number, { nguoi: string | null; khongNang: boolean; soTep: number; hopMo?: boolean; hopKq?: string | null; xin?: boolean; baoPh: BaoPhLan | null; baoLai?: BaoPhLan | null }>();
   const homNay = o.homNay ?? demoToday();
   const bp: any[] = [], thuHoi: Parameters<typeof khoiPhucDuoc>[1][number][] = [];
   for (const r of phuCuaLan(xuLy.map((x) => x.m.id))) {
-    phu.set(r.id, { nguoi: r.nguoi ?? null, soTep: r.so_tep, hopMo: !!r.hop_mo, hopKq: r.hop_kq, xin: !!r.xin, baoPh: null }); if (r.bp_id) bp.push(r);
+    phu.set(r.id, { nguoi: r.nguoi ?? null, khongNang: !!r.khong_nang, soTep: r.so_tep, hopMo: !!r.hop_mo, hopKq: r.hop_kq, xin: !!r.xin, baoPh: null }); if (r.bp_id) bp.push(r);
       if (r.th) thuHoi.push({ id: r.id, student_id: r.student_id, created_by: r.lap, giuXl: r.th_giu ?? null, ...(r.th_dot ? JSON.parse(r.th_dot) : { lop: null, han: null }) });
   }
   /* G3-14: việc "Báo lại PH" của các lần đã thu hồi — MỘT câu (chỉ mục bao_lai_cua), chỉ khi lớp có lần thu hồi. */
@@ -307,7 +307,7 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   for (const { sid, m } of xuLy) {
     out.push({
       loai: 'xu-ly', id: m.id, studentId: sid, ten: ten.get(sid) ?? '', ngay: ngayVn(m.performedOn ?? m.quyetLuc ?? m.createdAt),
-      nhan: nhanLoaiXuLy(m.kind, m.customName), kind: m.kind, status: m.status,
+      nhan: tenLanXuLy(m.kind, m.customName, phu.get(m.id)?.khongNang), kind: m.kind, status: m.status,
       statusLabel: (XU_LY_STATUS_LABEL as Record<string, string>)[m.status] ?? m.status,
       soViPham: m.violationIds.length, nguoi: phu.get(m.id)?.nguoi ?? null, soTep: phu.get(m.id)?.soTep ?? 0,
       tenViPham: m.violationIds.map((id) => tenVp.get(id)).filter((x): x is string => !!x), baoPh: phu.get(m.id)?.baoPh ?? null, ...(m.status === 'thu_hoi' ? { baoLai: phu.get(m.id)?.baoLai ?? null } : {}), viPhamIds: m.violationIds, ...(phu.get(m.id)?.hopMo ? { hopMo: true as const } : {}),

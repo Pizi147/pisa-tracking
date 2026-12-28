@@ -23,7 +23,7 @@ import { LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, dongBanGiao
 import { demoToday } from '../demoConfig.ts';
 import { baoViecLuot, boDongLuot } from './tinLuotChuyen.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
-import { laNangCap } from '../platform/nguCanhRequest.ts';
+import { ghiVuaSinh, laNangCap } from '../platform/nguCanhRequest.ts';
 import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
 import { can, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
@@ -195,6 +195,7 @@ function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number |
   /* Khung đã có: tên + HV theo các em của lô (sửa / huỷ một em → khung đổi theo). ponytail: tên do máy đặt — người đổi tên khung thì lần đổi lô sau ghi đè. */
   const sua = con.filter((x) => x.kh);
   if (sua.length) {
+    if (boi !== null) ghiVuaSinh(sua.filter((x) => x.sinh.some((l) => lenhIds.includes(l.id))).map((x) => x.kh!.id));   // Đợt 43c: HV sau của cùng lần chuyển vào việc đang mở
     const luc = nowIso();
     for (const x of sua) if (x.kh!.title !== ten(x)) db().prepare('UPDATE tasks SET title = ?, updated_at = ? WHERE id = ?').run(ten(x), luc, x.kh!.id);
     theoQuyetDinh(sua.map((x) => ({ id: x.kh!.id, moTa: moTa(x), raLenh: x.hv.map((l) => l.nguoi_ra_lenh) })), luc);
@@ -795,6 +796,7 @@ export function sinhNhanTinDoiGv(p: Principal, ds: readonly { lop: { id: number;
   const chinh = docViecChinh('doi_gv', cu.map((x) => vid.get(x.lop.id)!));
   for (const x of cu) {
     const v = vid.get(x.lop.id)!, t = chinh.get(v);
+    if (t) ghiVuaSinh([t.id]);   // Đợt 43c
     if (t) suaMoTaChinh(t.id, (dong) => { const cuoi = dong.map((l) => LA_DONG_DOI.test(l)).lastIndexOf(true); dong.splice(cuoi < 0 ? dong.length : cuoi + 1, 0, ...(cap.get(v)?.ds ?? []).slice(-x.doi.length).map((d) => d.dong)); return dong; });
   }
 }

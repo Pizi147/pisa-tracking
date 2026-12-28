@@ -205,7 +205,7 @@ export function kiemDongKyVong(x: any, ten: string): DongKyVong {
  * PUT "Lưu · n em" — MỘT tx: ghi kết luận cả lô (`lo_trinh_tiep_theo`) rồi tạo Case cho em đã sang FT. Em phải thuộc lớp và có điểm MT0.
  * Đổi kết luận sau khi đã tạo Case → Case cũ GIỮ (người phụ trách tự xử lý), không tạo trùng.
  */
-export function luuKyVong(p: Principal, classId: number, body: any): { luu: number; taoCase: number; boQua: number; huyCase: number; luuY: string | null } {
+export function luuKyVong(p: Principal, classId: number, body: any): { luu: number; taoCase: number; boQua: number; huyCase: number; luuY: string | null; /** 43c: Case vừa tạo. */ caseIds: number[] } {
   const lop = lopNguon(p, classId);
   const vao: any[] = Array.isArray(body?.dong) ? body.dong : [];
   if (!vao.length) throw badRequest('Chưa có HV nào để lưu.');
@@ -228,12 +228,12 @@ export function luuKyVong(p: Principal, classId: number, body: any): { luu: numb
       ` ON CONFLICT(student_id, class_id) DO UPDATE SET ky_vong_dat = excluded.ky_vong_dat, ky_vong_nguyen_nhan = excluded.ky_vong_nguyen_nhan,
          ky_vong_mon = excluded.ky_vong_mon, ky_vong_ghi_chu = excluded.ky_vong_ghi_chu, ky_vong_tutor = excluded.ky_vong_tutor, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
     );
-    const { tao: taoCase, boQua } = taoCaseKyVong(p, emDaSangFt(dong.filter((d) => !d.dat && em.get(d.sid)!.daChuyen && em.get(d.sid)!.lopFtId).map((d) => ({ ...d, fromClassId: classId, ftClassId: em.get(d.sid)!.lopFtId! }))));
+    const { tao: taoCase, boQua, ids: caseIds } = taoCaseKyVong(p, emDaSangFt(dong.filter((d) => !d.dat && em.get(d.sid)!.daChuyen && em.get(d.sid)!.lopFtId).map((d) => ({ ...d, fromClassId: classId, ftClassId: em.get(d.sid)!.lopFtId! }))));
     const { huy: huyCase, giu } = huyCaseKyVongKhongCon(p.userId, dong);   // VH3 #5
     viecPhKetLuanFt(p, classId, dong);   // N178
     writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ky_vong_lop', entityType: 'class', entityId: classId, entityLabel: lop.code,
       after: { dat: dong.filter((d) => d.dat).length, khongDat: dong.filter((d) => !d.dat).length, taoCase, boQua, huyCase, giuCase: giu } });
-    return { luu: dong.length, taoCase, boQua, huyCase, luuY: luuYGiuCaseKyVong(giu) };
+    return { luu: dong.length, taoCase, boQua, huyCase, luuY: luuYGiuCaseKyVong(giu), caseIds };
   });
 }
 
@@ -261,11 +261,11 @@ const buoiCua = (d: Pick<DongKyVong, 'nguyenNhan' | 'tutor'>) => (d.nguyenNhan =
  * (N17 — phương án ghi ở `ky_vong_ghi_chu`). Chủ Case = GVBM kỹ năng đó ở lớp FT (`suggestCaseOwner`). Một lần cho mỗi (lộ trình, kỹ năng) — đã có Case "Kỳ vọng
  * đầu ra…" bất kỳ trạng thái thì không tạo lại; Case đang mở cùng khoá (vd Case Mock) thì giữ, không gắn PA. Trả số Case mới + số em bị bỏ qua vì vậy (`boQua`).
  */
-export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): { tao: number; boQua: number } {
+export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): { tao: number; boQua: number; ids: number[] } {
   /* N17 (chủ SP 25/10, quy chế lớp thường mục IV): Học viên = ghi phương án, KHÔNG Case — chỉ Trung tâm có Case + Tutor. */
   /* N163 (chủ SP 08/12): Học viên có số buổi Tutor > 0 cũng Case + PA Tutor (đúng số buổi đó), cùng đường Trung tâm. */
   const ds = tatCa.filter(coCaseKyVong);
-  if (!ds.length) return { tao: 0, boQua: 0 };
+  if (!ds.length) return { tao: 0, boQua: 0, ids: [] };
   const conn = db();
   const daCo = new Set<string>();
   theoLo([...new Set(ds.map((d) => d.sid))], (lo, ph) => {
@@ -282,7 +282,7 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
       return [{ d, mon: m, skill, category, khoa: caseDedupKey({ category: category as any, studentId: d.sid, cycleId: d.ftCycleId })!, title }];
     });
   });
-  if (!o.length) return { tao: 0, boQua: 0 };
+  if (!o.length) return { tao: 0, boQua: 0, ids: [] };
   /* Khoá chống trùng: Case đang mở → giữ (bỏ qua); Case đã đóng → nhả khoá, Case mới nối `previous_case_id` (hiếm — từng câu). */
   const coSan = new Map<string, { id: number; status: string }>();
   theoLo(o.map((y) => y.khoa), (lo, ph) => {
@@ -291,7 +291,7 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
   const moi = o.filter((y) => !coSan.has(y.khoa) || coSan.get(y.khoa)!.status === 'done');
   const boQua = new Set(o.filter((y) => !moi.includes(y)).map((y) => y.d.sid)).size;
   for (const y of moi) if (coSan.has(y.khoa)) conn.prepare('UPDATE sos_cases SET dedup_key = NULL, updated_at = ? WHERE id = ?').run(nowIso(), coSan.get(y.khoa)!.id);
-  if (!moi.length) return { tao: 0, boQua };
+  if (!moi.length) return { tao: 0, boQua, ids: [] };
   const chu = new Map<string, number | null>();
   const chuCase = (classId: number, category: string) => {
     const k = `${classId}:${category}`;
@@ -323,7 +323,7 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
   chenPa(conn, pa);
   chenNhieuDong('INSERT OR IGNORE INTO case_milestones (case_id, kind, occurred_on, note, created_by, created_at, dedup_key)', moc);
   dongBoTrangThaiCaseLo([...caseCua.values()]);
-  return { tao: moi.length, boQua };
+  return { tao: moi.length, boQua, ids: [...caseCua.values()] };
 }
 
 // ------------------------------------------------------------------ OV-3c: Kết quả đầu ra lớp trước ở hồ sơ lớp FT (đặc tả OV 3.1, 4; mockup M2 §5)
