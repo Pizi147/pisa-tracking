@@ -1,7 +1,7 @@
 import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { boLeadTvv, cnLuatChon, coBoChonNguoi, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
-import { ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, kemKy, kyKqPaHieuLuc, paKyCua, toiKyGhi, type PaKy, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh } from '../../../shared/domain/index.ts';
+import { laMtFt, ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, kemKy, kyKqPaHieuLuc, paKyCua, toiKyGhi, type PaKy, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, docTruoc, motLanTinh, tx } from '../db.ts';
@@ -838,7 +838,7 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
   const buckets = new Map<string, ScoreBucket>();
   const lcCua = kemDoiCham ? luaChonCham([...new Set(dongs.map((d) => d.classId).filter((x): x is number => !!x))], today) : null;
   for (const d of dongs) {
-    const testLabel = d.kind && d.kind !== 'mock'
+    const testLabel = d.kind && !laMtFt(d)
       ? (tenBaiLop(d.classId, d.kind, d.attemptNo) ?? tenLoaiBai(d.kind, d.attemptNo) ?? 'Bài kiểm tra')
       : `MT${d.attemptNo}`;
     const skillLabel = tenMon(ctCua(d.classId), d.skill);
@@ -915,7 +915,7 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
       actionLabel: 'Nhập điểm',
       href: first.href,
       /* Mã lượt của Điểm theo lớp (`docMaLuot`): MT `mt:n`, Checkpoint lớp liên tục `cp:n` (OV-6b2), lớp thường `thuong:{bài}`. */
-      luot: first.kind === 'checkpoint' ? `cp:${first.attemptNo}` : first.kind && first.kind !== 'mock' ? `thuong:${first.kind}` : `mt:${first.attemptNo}`, kn: first.skill,
+      luot: first.kind === 'checkpoint' ? `cp:${first.attemptNo}` : first.kind && !laMtFt(first) ? `thuong:${first.kind}` : `mt:${first.attemptNo}`, kn: first.skill,
       kns: [...new Set(list.map((b) => b.skill))],
       knsQuaHan: [...new Set(list.filter((b) => b.quaHan).map((b) => b.skill))],
       soBai: list.reduce((n, b) => n + b.students.size, 0),   // OV-5a: "bài cần chấm" = kỹ năng × em

@@ -103,7 +103,7 @@ export function duongDotTest(d: { id: number; kind?: string | null; classId?: nu
   const k = kn && KY_NANG_HOP_LE.includes(kn) ? kn : null;
   const q = k ? `?kn=${k}` : '';
   /* PR-MT0: MT0 mở hồ sơ Mock (chấm band), không trang lớp thường. */
-  if (d.kind && d.kind !== 'mock' && d.kind !== 'mt0') {
+  if (d.kind && d.kind !== 'mock' && d.kind !== 'mtp' && d.kind !== 'mt0') {
     /* R1-SUA-NHO: lượt lớp thường mất lớp — máy chủ không dựng được trang lượt (404), nên về hồ sơ HV. */
     if (!d.classId && d.studentId) return duongHoSoHocVien(d.studentId);
     return `/luot-test/${d.id}${q}`;

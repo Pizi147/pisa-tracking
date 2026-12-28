@@ -15,7 +15,7 @@ import { demoToday } from '../demoConfig.ts';
 import {
   LOP_NAY_SQL, activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laGvSpeaking, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
-import { ASSESSED_SKILLS, SO_BAI_GOC, tachBaiId, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
+import { laMtFt, ASSESSED_SKILLS, SO_BAI_GOC, tachBaiId, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
 import { classScoreSheet, conBaiCanCham, cuaLuoiFt, docClassScoreSheet, docListAttempts, listAttempts, type AttemptFilters, type MonDoiLich } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
@@ -185,7 +185,7 @@ function gomGvMon(ds: readonly { ten: string; kn: string }[]): Record<string, st
 
 /** Tên đợt trên dòng: FT gọi MT{n}; lớp thường gọi "Giữa khoá"/"Cuối khoá" — không bao giờ gọi đợt lớp thường là MT. */
 export const dotLabelOf = (kind: string, attemptNo: number | null) =>
-  (kind === 'mock' ? `MT${attemptNo ?? ''}` : nhanBai(khoaBai(kind, attemptNo)));   // OV-6b2: "Checkpoint 2"
+  (laMtFt({ kind }) ? `MT${attemptNo ?? ''}` : nhanBai(khoaBai(kind, attemptNo)));   // OV-6b2: "Checkpoint 2"
 
 /** Thứ tự môn cố định L · R · W · S (W1, W2 của FT nằm chỗ W) — dòng nào cũng đọc cùng một thứ tự. */
 const THU_TU_KY_NANG = ['listening', 'reading', 'writing', 'writing1', 'writing2', 'speaking', 'tong_hop'];
@@ -865,7 +865,7 @@ function hangLopTuan(
     let d = lop.dong.get(key);
     if (!d) {
       const qs = new URLSearchParams();
-      if (r.kind !== 'mock') qs.set('kind', bai);
+      if (!laMtFt(r)) qs.set('kind', bai);
       /* Lớp FT mở lưới đúng tuần đang xem. Lớp thường kèm `kn` = môn của dòng: con trỏ đặt sẵn vào ô trống đầu tiên
          của môn đó. */
       if (mode === 'ielts_band') qs.set('periodId', String(periodId));

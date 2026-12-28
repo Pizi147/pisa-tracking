@@ -3203,7 +3203,7 @@ export function classScoreSheet(
   quaViec = false,
 ) {
   const chon = chonLuoi(chonVao);
-  if (chon.theo === 'luot' && !(chon.attemptNo > 0)) {
+  if (chon.theo === 'luot' && !(chon.attemptNo > 0 && Number.isInteger(chon.attemptNo * 10))) {
     throw badRequest('Số lượt MT không hợp lệ.');
   }
   const emBoTro = emChiXemBoTro(p, classId);   // GV-CU-BO-TRO [XM-2]

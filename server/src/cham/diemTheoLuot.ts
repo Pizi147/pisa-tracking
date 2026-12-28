@@ -13,7 +13,7 @@ import { db, docNho, theoLo } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { classScopeSql, defaultWorkScope, requireXemLuotCham, scopeXemLuotCham, type Principal } from '../permissions.ts';
 import { docNoDiemLop, scoreDebtCells } from '../worklist/scoreDebt.ts';
-import {
+import { laMtFt,
   DA_HUY_THAT_SQL, O_FT_XONG_SQL, docMaLuot, laBaiDat, luotMacDinh, mondayOfDate, nhanMaLuot, soSanhLop, vietMaLuot, type AssessedSkill, type MaLuot, type TomTatLuot,
 } from '../../../shared/domain/index.ts';
 import { oNhapHoc } from '../fasttrack/scoring.ts';
@@ -62,7 +62,7 @@ export function tomTatLop(classIds: number[], today: string, quaHan?: ReadonlyMa
       ...lo, ...lo, ...lo)) {
       const ft = cheDoCua(a.programme_code) === 'ielts_band';
       let m: MaLuot;
-      if (ft && a.kind === 'mock' && a.attempt_no) m = { loai: 'mt', so: a.attempt_no };
+      if (ft && laMtFt(a) && a.attempt_no) m = { loai: 'mt', so: a.attempt_no };
       else if (ft && a.kind === 'mt0') m = { loai: 'mt', so: 0 };   // MT0-THEO-EM: lượt `mt:0` của lớp FT, đứng đầu
       /* PR-OV1a: MT0 của lớp thường là lượt `thuong:mt0` (bảng band, ô nhập W1 + W2). */
       else if (!ft && (a.kind === 'progress' || a.kind === 'final' || a.kind === 'mt0') && a.archived_at === null) m = { loai: 'thuong', kind: a.kind };
@@ -150,9 +150,11 @@ export function docBangTheoLuot(p: Principal, classId: number, ma: string, today
   const m = docMaLuot(ma);
   if (!m || (m.loai === 'mt') === isRatioClass(classId)) return [];
   return [() => tomTatLop([classId], today), ...docChamSheet(p, classId, chonBang(m), today),
-    ...(m.loai === 'mt' && m.so ? [() => emChuaCoLich(classId, m.so)] : [])];
+    ...(m.loai === 'mt' && soMtChinh(m.so) ? [() => emChuaCoLich(classId, m.so)] : [])];
 }
 const chonBang = (m: MaLuot) => (m.loai === 'mt' ? (m.so ? { attemptNo: m.so } : { kind: 'mt0' }) : m.loai === 'cp' ? { kind: 'checkpoint', attemptNo: m.so } : { kind: m.kind });
+/** MT chính: 1, 2, 3… (không MT0, không MT thêm 4.1). */
+const soMtChinh = (so: number) => so > 0 && Number.isInteger(so);
 /** HV đang học ở lớp FT chưa có lượt MT số `so`. */
 const emChuaCoLich = (classId: number, so: number) =>
   db().prepare(
@@ -180,7 +182,7 @@ export function bangTheoLuot(p: Principal, classId: number, ma: string, today: s
   if (!luot) throw notFound('Lớp chưa có lượt này');
   const sheet = chamSheet(p, classId, chonBang(m), today);
   /* Lớp thường không có hàng mờ: em vào sau bài đó không có bài (DL-0). */
-  const chuaCoLich = m.loai === 'mt' && m.so   // MT0 chỉ của em lên từ lớp thường — không hàng mờ "chưa có lịch"
+  const chuaCoLich = m.loai === 'mt' && soMtChinh(m.so)   // MT0 chỉ của em lên từ lớp thường, MT thêm chỉ của em được xếp — không hàng mờ "chưa có lịch"
     ? emChuaCoLich(classId, m.so)
     : [];
   /*

@@ -187,7 +187,7 @@ const baiTestLop = (classId: number): string | null => (coNho() || thamChieuNhoD
  * Đọc bảng lớp đã nhớ như `programmeOfClass`, không thêm câu ở đường đọc.
  */
 export function tenBaiLop(classId: number | null | undefined, kind: string | null | undefined, no: number | null | undefined): string | null {
-  if (!classId || !kind || kind === 'mock' || kind === 'mt0') return null;
+  if (!classId || !kind || kind === 'mock' || kind === 'mtp' || kind === 'mt0') return null;
   return tenBaiTu(baiTestLop(classId), kind, no);
 }
 /** Như `tenBaiLop` khi nơi gọi đã đọc sẵn cột `classes.bai_test` (hàm ghi: khỏi thêm câu). */

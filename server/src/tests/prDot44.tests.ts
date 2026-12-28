@@ -69,7 +69,7 @@ export async function runPrDot44Tests(t: any) {
       assert(HV.length >= 3, `bộ demo: cần 3 HV có MT đã xong (được ${HV.length})`);
       const vai = [QL, P.admin.userId, P.coreTeacher.userId, P.sTeacher.userId, HV.find((x) => x.tvv)?.tvv].filter(Boolean) as number[];
       const duong = ['/hoc-vien-lop', '/hoc-vien-lop?goc=sos', '/hoc-vien-lop?kem=sos', '/students', `/classes/${LOP}`, `/classes/${LOP}/roster`, `/classes/${LOP}/progress`, `/classes/${LOP}/tien-do`, `/classes/${LOP}/tong-ket`,
-        `/classes/${LOP}/ho-so?phan=overview,roster,diemTheoLuot,hvCu`, `/classes/${LOP}/phan-tich-lop`, `/classes/${LOP}/issue-board`, `/classes/${LOP}/phoi-hop-sos`, `/classes/${LOP}/y-thuc`, `/classes/${LOP}/transition`, `/classes/${LOP}/bao-cao-ph`,
+        `/classes/${LOP}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1`, `/classes/${LOP}/phan-tich-lop`, `/classes/${LOP}/issue-board`, `/classes/${LOP}/phoi-hop-sos`, `/classes/${LOP}/y-thuc`, `/classes/${LOP}/transition`, `/classes/${LOP}/bao-cao-ph`,
         '/tong-quan/v5?ct=ft', '/tong-quan/ql?ct=ft', '/tong-quan/chi-nhanh', '/tong-quan/lop-toi-day?ct=ft', '/tong-quan/mock-test', '/phan-tich/tong-hop?ct=ft', '/phan-tich/giao-vien', '/phan-tich/ket-qua-thi', '/phan-tich/bao-cao/ket-qua-mt', '/phan-tich/hieu-qua-pa',
         '/metrics/hv-sos-hien-tai', '/metrics/hv-duoi-ky-vong-mon?skill=reading', '/metrics/hv-duoi-ky-vong-mon?skill=speaking', '/my-work', '/cases', '/highlights', '/xuat-mt/xem-truoc',
         ...HV.slice(0, 3).flatMap((h) => [...['', '/hanh-trinh', '/skill-board', '/lo-trinh', '/phoi-hop-sos', '/y-thuc', '/bai-tren-lop', '/handover', '/quay-lai'].map((x) => `/students/${h.sid}${x}`), `/hoc-vien-lop/em/${h.sid}`, `/lo-trinh/${h.cy}/tong-ket`, `/cycles/${h.cy}/buoc-tiep`])];
@@ -156,6 +156,32 @@ export async function runPrDot44Tests(t: any) {
       xoaNho(); xoaBoNhoDoc();
       const { nextAttemptNo }: any = await import('../fasttrack/cycles.ts');
       const n = nextAttemptNo(h.cy); assert(Number.isInteger(n) && n > nen, `MT kế: ${n}`);
+    });
+  // ---------------------------------------------------------------- Việc 4
+    await checkAsync('44-4 · nhãn "MT2.1" và đường mở: Công việc, Lịch Test, bảng Điểm theo lượt, bảng GV trễ; không chỗ nào hiện chữ "mtp"', async () => {
+      const x = HV[1]!, so = Number(`${x.n}.1`), nhan = `MT${so}`, id = chenMtThem(x.cy, so, addDays(T2, -7), null), ky = ensurePeriod(addDays(T2, -7)).id;
+      (await import('../fasttrack/conOCho.ts') as any).capNhatConOChoTatCa(); xoaNho(); xoaBoNhoDoc();
+      const nhanMtp = (o: any, duong = ''): string[] => o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => nhanMtp(v, `${duong}.${k}`))
+        : typeof o === 'string' && /mtp/i.test(o) && !/kind$|^\.?.*\.key$|khoa$|viec$|\.bai$/i.test(duong) ? [`${duong}=${o}`] : [];
+      const gvR = P.lrTeacher.userId as number;
+      const mw = await goi(gvR, 'GET', '/my-work'), dong = (mw.json?.dong ?? mw.json?.items ?? []).filter((d: any) => JSON.stringify(d).includes(nhan));
+      assert(dong.length, `/my-work của GV không có dòng ${nhan}: ${JSON.stringify(mw.json).slice(0, 400)}`);
+      const viec = dong.find((v: any) => v.luot === `mt:${so}`);
+      assert(viec && String(viec.contextLabel).includes(nhan), `dòng việc: ${JSON.stringify(dong).slice(0, 500)}`);
+      const lt = await goi(QL, 'GET', `/cham/lich-test?periodId=${ky}`);
+      assert(JSON.stringify(lt.json).includes(`"dotLabel":"${nhan}"`), `Lịch Test không có ${nhan}: ${JSON.stringify(lt.json).slice(0, 300)}`);
+      const bg = await goi(QL, 'GET', `/classes/${LOP}/diem-theo-luot/${encodeURIComponent(`mt:${so}`)}`);
+      bang([bg.status, bg.json?.luot?.nhan, bg.json?.ft?.rows?.some((r: any) => r.attemptId === id), bg.json?.chuaCoLich], [200, nhan, true, []], `bảng lượt ${JSON.stringify(bg.json).slice(0, 200)}`);
+      const ct = await goi(QL, 'GET', `/attempts/${id}`);
+      bang([ct.status, ct.json?.kind, ct.json?.attemptNo, ct.json?.result?.expectation ?? null, ct.json?.result?.sosLevel ?? null, ct.json?.caseLuot ?? []], [200, 'mtp', so, null, null, []], 'phiếu Test');
+      const duong = ['/cham/lich-test', `/cham/lich-test?periodId=${ky}`, '/cham/lich-test/qua-han', '/cham/thieu-diem', '/cham/qua-30-ngay', `/classes/${LOP}/diem-theo-luot`, `/classes/${LOP}/ho-so?phan=viecCuaToi,overview&tuy=1`, '/my-work', '/my-work/cham-speaking', '/tong-quan/v5?ct=ft', '/tong-quan/ql?ct=ft', '/ke-hoach-test/lop',
+        `/ke-hoach-test/ft/${LOP}`, `/students/${x.sid}`, `/students/${x.sid}/quay-lai`, `/attempts/${id}`, '/hoc-vien-lop', `/hoc-vien-lop/em/${x.sid}`];
+      const sai: string[] = [];
+      for (const u of [QL, gvR, P.coreTeacher.userId]) for (const w of duong) { const r = await goi(u, 'GET', w); if (r.status === 200) sai.push(...nhanMtp(r.json).map((s) => `${w} ${s}`)); }
+      assert(!sai.length, `chữ mtp: ${[...new Set(sai)].slice(0, 12).join(' · ')}`);
+      bang([d.duongDotTest({ id: 9, kind: 'mtp' }), d.duongDotTest({ id: 9, kind: 'mtp', classId: 1 }, 'reading'), d.nhanDotNgan('mtp', 4.1)], ['/mock-test/9', '/mock-test/9?kn=reading', 'MT4.1'], 'đường mở');
+      for (const b of ['assessment_scores', 'attempt_skills']) conn.prepare(`DELETE FROM ${b} WHERE attempt_id = ?`).run(id);
+      conn.prepare('DELETE FROM assessment_attempts WHERE id = ?').run(id); xoaBoNhoDoc();
     });
   } finally { may.close(); }
 }

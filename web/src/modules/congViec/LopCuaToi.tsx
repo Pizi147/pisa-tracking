@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useSession, type Assignment } from '../../lib/session.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { donViDem, dongTab, laViecChamCheo, nhanTabCv, tabCuaViec, tenLoaiBai, tuanLich } from '@shared/domain/index.ts';
+import { donViDem, dongTab, laViecChamCheo, nhanTabCv, tabCuaViec, tenLoaiBai, tuanLich, laMtFt } from '@shared/domain/index.ts';
 import { fmtDate } from '../../lib/format.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -66,7 +66,7 @@ export function dungLopCuaToi(phanCong: readonly Assignment[], viec: readonly Wo
     const sapToi = testSapToi?.find((x) => x.classId === d.classId)?.testKeTiep ?? null;
     /* A1-07: MỘT tên ngắn cho cột Test — bài của tôi và Test sắp tới đều bỏ chữ "Test" sau Progress / Final. */
     const ngan = (x: string) => x.replace(/^(Progress|Final) Test/, '$1');
-    d.test = bai ? { chu: ngan([bai.tenBai ?? (bai.kind === 'mock' && bai.attemptNo ? `MT${bai.attemptNo}` : (bai.kind === 'checkpoint' ? tenLoaiBai(bai.kind, bai.attemptNo) : TEN_BAI[bai.kind ?? '']) ?? bai.contextLabel), bai.tuanThi ? tuanLich(bai.tuanThi) : null].filter(Boolean).join(' · ')), han: bai }
+    d.test = bai ? { chu: ngan([bai.tenBai ?? (laMtFt(bai) && bai.attemptNo ? `MT${bai.attemptNo}` : (bai.kind === 'checkpoint' ? tenLoaiBai(bai.kind, bai.attemptNo) : TEN_BAI[bai.kind ?? '']) ?? bai.contextLabel), bai.tuanThi ? tuanLich(bai.tuanThi) : null].filter(Boolean).join(' · ')), han: bai }
       : sapToi ? { chu: ngan(sapToi), han: null } : null;
   }
   const hanSom = (d: Dong) => d.chip.map((c) => c.dau).sort(xepHan)[0];

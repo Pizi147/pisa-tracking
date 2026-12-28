@@ -38,7 +38,7 @@ import { MAU_MO_TA_CASE,
   type AssessedSkill, type TheYeuCauDto, type ThaoTac, type LoiTruong,
   vaiXemHocVien, KY_NANG_KE_HOACH, type KyNangKH, khongDuThiTuO, oKyNangTuLich, type KetQuaHuy, trangCha,
   TRAN_CHU,
-  tenRoute, toiKyGhi,
+  tenRoute, toiKyGhi, laMtFt, laMtThem,
 } from '@shared/domain/index.ts';
 import { DuongVe } from '../../ui/ThanhTruocSau.tsx';
 import { useKhoaCuoiTuan, useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -237,7 +237,7 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
    * nhưng đường dẫn cũ, thông báo cũ và link người dùng lưu lại thì vẫn còn, nên chặn ngay
    * ở đây thay vì tin rằng không ai vào được.
    */
-  if (data.kind && data.kind !== 'mock' && data.kind !== 'mt0') {   // PR-MT0: MT0 chấm band, dùng màn này
+  if (data.kind && !laMtFt(data) && data.kind !== 'mt0') {   // PR-MT0: MT0 chấm band, dùng màn này
     /* R1-SUA-NHO: có `studentId` nên lượt mất lớp về hồ sơ HV, không chuyển về chính trang này (vòng). */
     return <Navigate to={attemptHref({ id: data.id, kind: data.kind, classId: data.classId, studentId: data.student.id })} replace />;
   }
@@ -249,6 +249,7 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
   /** PR-MT0: kết luận MT0 đủ điểm — chip SOS hiển thị, hoặc `MT0 ✓` (cùng chữ Chuyển tiếp lớp, lưới Nhập điểm). */
   const ketQuaMt0 = d.mt0 && d.result.complete
     ? (d.mt0.sos.length ? <>{d.mt0.sos.map((x) => <Nhan key={x.skill} tone="bad">{chipSosMt0(x)}</Nhan>)}</> : <Nhan tone="ok">MT0 ✓</Nhan>)
+    : laMtThem(d) && d.result.complete ? <Nhan tone="ok">{nhanMt(d)} ✓</Nhan>
     : null;
   /* Đủ điểm và có kỳ vọng thì mới kết luận đạt; còn lại là "chưa biết" — không phải "đạt". */
   const passed: boolean | null = d.result.evaluable ? d.result.sosLevel === 0 : null;
@@ -479,10 +480,10 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
         <div className="min-w-0">
           <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400">Overall
             {/* Luật V6: câu giải thích phạm vi / Target vào ⓘ, không nằm trên màn chính. */}
-            {(d.result.scopeDetail || (d.result.complete && !d.result.evaluable)) && (
+            {(d.result.scopeDetail || (d.result.complete && !d.result.evaluable && !laMtThem(d))) && (
               <NutLuat label="Overall">
                 {d.result.scopeDetail && <p className="m-0">{t('{scopeDetail}. Kỹ năng ngoài phạm vi không tính vào mẫu số SOS và không bị coi là thiếu điểm; vì không đủ bốn kỹ năng nên đợt này không có Overall.', { scopeDetail: d.result.scopeDetail })}</p>}
-                {d.result.complete && !d.result.evaluable && <p className="m-0">{t('Đã đủ điểm nhưng lộ trình chưa có Target, nên chưa tính được kỳ vọng và SOS.')}</p>}
+                {d.result.complete && !d.result.evaluable && !laMtThem(d) && <p className="m-0">{t('Đã đủ điểm nhưng lộ trình chưa có Target, nên chưa tính được kỳ vọng và SOS.')}</p>}
               </NutLuat>
             )}
           </span>
@@ -571,7 +572,7 @@ export function PanelPhieuMt({ ds, hv, onDong, onDoi }: { /** Trang mở phiếu
   const sau = i >= 0 ? ds[i + 1] : undefined;
   return (
     <PhieuMt id={o.id} kn={o.kn} emTiep={sau ? (kn) => setO({ ...sau, kn }) : null}
-      onDoiLuot={(r, studentId) => (r.kind === 'mock' || r.kind === 'mt0' ? setO({ ...o, id: r.id, ten: `${o.ten.split(' · ')[0]} · ${nhanMt(r)}`, kn: null }) : navigate(attemptHref({ ...r, studentId })))}
+      onDoiLuot={(r, studentId) => (laMtFt(r) || r.kind === 'mt0' ? setO({ ...o, id: r.id, ten: `${o.ten.split(' · ')[0]} · ${nhanMt(r)}`, kn: null }) : navigate(attemptHref({ ...r, studentId })))}
       panel={{ ten: o.ten, viTri: i + 1, tong: i >= 0 ? ds.length : 0, truoc: sang(i - 1), sau: sang(i + 1), onDong, onDoi: () => { invalidate('/classes'); onDoi?.(); } }} />
   );
 }
@@ -710,7 +711,7 @@ export function ChonDot({ hienTai, ds, homNay, onChon, doan }: {
   const xep = [...ds].sort((a, b) =>
     (a.period?.weekStart ?? '9999').localeCompare(b.period?.weekStart ?? '9999') || a.attemptNo - b.attemptNo || a.id - b.id);
   const nhan = (r: DotCuaHv) => {
-    const ten = r.kind === 'mock' || !r.kind ? `MT${r.attemptNo}` : r.tenBai ?? tenLoaiBai(r.kind, r.attemptNo) ?? r.kind;
+    const ten = laMtFt(r) || !r.kind ? `MT${r.attemptNo}` : r.tenBai ?? tenLoaiBai(r.kind, r.attemptNo) ?? r.kind;
     const tuan = r.period ? tuanLich(r.period.weekStart, homNay) : t('chưa chốt tuần');
     return `${ten} · ${tuan}${r.status === 'cancelled' ? ` · ${attemptStatusLabel(r.status)}` : ''}`;
   };

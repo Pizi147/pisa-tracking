@@ -6,7 +6,7 @@ import { HopTinhHinh } from '../yThuc/TinhHinh.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { menuHvTheoTang, type MucMenu } from '../../ui/MenuDong.tsx';
 import {
-  DUONG_TAB_TEST, khoaBai, nhanBai, vietMaLuot, type MaLuot, MUC_MENU_DONG_NHAN, duongHoSoHocVien, duongLoTrinhLop, mucQuanLyDong, mucMenuDongHocVien, type MucMenuDong, type ViecQuanLy,
+  DUONG_TAB_TEST, khoaBai, nhanBai, vietMaLuot, type MaLuot, MUC_MENU_DONG_NHAN, duongHoSoHocVien, duongLoTrinhLop, mucQuanLyDong, mucMenuDongHocVien, type MucMenuDong, type ViecQuanLy, laMtFt,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { moLuoiDiemLop } from '../cham/moLuoiDiemLop.ts';
@@ -74,7 +74,7 @@ export function nhapDiemCua(
   const ma: MaLuot | null = laLopThuong
     ? lu.kind === 'checkpoint' ? (lu.attemptNo ? { loai: 'cp', so: lu.attemptNo } : null)
       : lu.kind === 'progress' || lu.kind === 'final' || lu.kind === 'mt0' ? { loai: 'thuong', kind: lu.kind } : null
-    : lu.kind === 'mock' && lu.attemptNo ? { loai: 'mt', so: lu.attemptNo } : null;
+    : laMtFt(lu) && lu.attemptNo ? { loai: 'mt', so: lu.attemptNo } : null;
   return {
     nhan: t('Nhập điểm {dot}', { dot: lu.tenBai ?? (lu.kind === 'checkpoint' ? nhanBai(khoaBai(lu.kind, lu.attemptNo)) : dich(lu.kindLabel)) }),   // OV-6b2: "Checkpoint 2"
     /* `den` cho link "Việc tiếp theo" (đường cũ mở Lịch Test + panel lớp); ⋯ dòng mở panel Nhập điểm lớp tại chỗ (OV-15b) bằng `classId` + `luot`. */
