@@ -119,4 +119,14 @@ export async function runPrDot61eTests(t: YThucTestKit) {
     const xem = (startWeek: string) => { const r = lam(() => intake.previewIntake(P.admin, { classId: id, rows: [{ ...dan, startWeek }] } as any)); return [r.rows[0].startWeek ?? null, r.rows[0].issues.filter((x: any) => x.field === 'startWeek' && x.muc === 'loi').length]; };
     bang([xem(ma), xem(ma.toLowerCase()), xem('W9 JAN')], [[sau, 0], [sau, 0], [null, 1]], 'xem trước');
   }));
+
+  // ---------------------------------------------------------------- ý 63, 66 · Chữ ở chuông
+  const { dichMau }: any = await import('../../../shared/i18n/index.ts');
+  check('D61e-63 · chuông nhận lớp có Case bản Anh: từng đoạn cũng dịch hết', () => {
+    for (const x of ['Bạn nhận MB FT 563', 'Tin · Bạn nhận MB FT 563 · S · 1 Case · 5 PA']) assert(!/Bạn nhận|1 Cases/.test(dichMau('en', x)), dichMau('en', x));
+  });
+  check('D61e-66 · chuông chờ duyệt: tên yêu cầu viết hoa đầu câu, câu ngắn "… chờ duyệt"', () => {
+    const c = dm.cauDong(dm.gopTin([{ id: 1, kind: 'x', loai: 'cho_duyet', cua_ban: 1, ten_boi: 'Phạm Mai Anh', title: 'Việc mới · Duyệt xin xoá · Vũ An', body: null, created_at: NOW, read_at: null }], true)[0], TODAY, '10:00');
+    bang([c.viec, c.dau.map((x: any) => x.chu).join('')], ['Xin xoá · Vũ An', 'Phạm Mai Anh chờ duyệt'], 'chuông');
+  });
 }
