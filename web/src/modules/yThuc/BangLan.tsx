@@ -300,7 +300,7 @@ export function ODaXuLy({ gv, tvv }: { gv?: ReactNode; tvv?: ReactNode }) {
   if (!gv && !tvv) return <span className="text-slate-500" aria-label={t('Chưa xử lý')}>—</span>;
   return (
     <span className="grid grid-cols-[44px_minmax(0,1fr)] items-start gap-x-2.5 gap-y-2">
-      {gv && <><span className="text-xs font-semibold leading-[22px] text-slate-500">GVCN</span><span className="min-w-0">{gv}</span></>}
+      {gv && <><span className="text-xs font-semibold leading-[22px] text-slate-500">{t('GVCN')}</span><span className="min-w-0">{gv}</span></>}
       {tvv && <><span className="text-xs font-semibold leading-[22px] text-slate-500">{t('TVV')}</span><span className="min-w-0">{tvv}</span></>}
     </span>
   );

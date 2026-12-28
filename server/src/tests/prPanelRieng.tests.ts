@@ -29,7 +29,7 @@ export async function runPrPanelRiengTests(t: YThucTestKit & { P: any; checkAsyn
     assert(/<DongDiem d=\{data\.diem\}/.test(motEm), 'thiếu DongDiem của data.diem');
     assert(/<ChipSos[^>]*hienKyNang=\{false\}[^>]*soLieu=/.test(motEm.replace(/\n\s*/g, ' ')), 'ChipSos chưa nhận soLieu / hienKyNang={false}');
     assert(/tieu: \(/.test(motEm) && /to=\{duongHoSoHocVien\(studentId\)\}>\{ten\}<\/Link>/.test(motEm), 'tên HV ở đầu panel chưa là link hồ sơ');
-    assert(motEm.includes("['Target', data.em.target]") && motEm.includes("['TVV', data.em.tvv]") && motEm.includes('tachNhanLichThi('), 'thiếu hàng Lớp · Target · TVV · Thi');
+    assert(motEm.includes("['Target', data.em.target]") && motEm.includes("[t('TVV'), data.em.tvv]") && motEm.includes('tachNhanLichThi('), 'thiếu hàng Lớp · Target · TVV · Thi');
   });
 
   await checkAsync('R1 · máy chủ panelMotEm: em.target = Target lộ trình mới nhất ("6.5" / "… KCK"), lichThi cùng hàm trangThaiLichThi', async () => {

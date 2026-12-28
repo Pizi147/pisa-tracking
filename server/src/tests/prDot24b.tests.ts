@@ -145,7 +145,7 @@ export async function runPrDot24bTests(t: any) {
 
   check('24B-20 · Chữ xuống dòng không để lại "·" cuối dòng: đầu cột Nhận xét chung (Theo dõi Báo cáo PH), chip SOS ở Tổng kết FT', () => {
     const bc = doc('web/src/modules/congViec/PanelTheoDoiBc.tsx');
-    assert(!bc.includes("'GVCN · '") && bc.includes("? 'GVCN\\n' : ''"), 'GVCN một dòng, ngày một dòng');
+    assert(!bc.includes("'GVCN · '") && bc.includes("? `${t('GVCN')}\\n` : ''"), 'GVCN một dòng, ngày một dòng');
     const tk = doc('web/src/modules/students/NganTongKet.tsx');
     assert(!tk.includes('`SOS ${l.sos} · ${') && tk.includes('`SOS ${l.sos} ·\\u00a0${'), 'dấu · dính với kỹ năng đầu');
   });

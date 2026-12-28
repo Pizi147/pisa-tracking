@@ -277,7 +277,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
                         <tr>
                           <Th className="sticky-col">{t('Lớp / nhóm vi phạm')}</Th><Th align="center">{t('Vi phạm')}</Th><Th align="center">{t('Chưa xử lý')}</Th>
                           <Th align="center">{t('HV có vi phạm')}</Th>
-                          <Th align="center">{t('± kỳ trước')}</Th><Th>GVCN</Th>
+                          <Th align="center">{t('± kỳ trước')}</Th><Th>{t('GVCN')}</Th>
                         </tr>
                       </thead>
                       <tbody>
