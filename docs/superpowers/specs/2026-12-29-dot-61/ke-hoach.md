@@ -61,6 +61,15 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 44. Vào Kết quả đầu ra từ ⋯ › Cuối khoá, sang Tổng hợp thì tab Kết quả đầu ra biến mất · Hồ sơ HV đã Học tiếp, ⋯ › "Bước tiếp…" lại mở "Nhập điểm thi thật".
 45. Câu báo sai lý do: gõ ngày hoặc tuần đã qua ở ô Tuần thì báo "Chọn tuần bắt đầu"; Lịch thi gõ 02/2027 thì báo "Ngày không có thật" trong khi ô ở Hồ sơ HV nhận tháng. Dùng chung một cách đọc ô ngày.
 
+## Lô 6 · Điểm, Test, vắng (mảng 2)
+46. **Nặng, mất chữ.** Hồ sơ lớp, phiếu MT của HV: gõ điểm dở rồi bấm › hoặc ✕ thì số mất, không hỏi (`web/src/modules/fasttrack/HopNhapDiemHop.tsx` khoảng 646). Hỏi như Lịch Test ("Bỏ điểm…?"); không có số dở thì không hỏi.
+47. **Nặng.** Lịch Test, tuần chưa tới, ô đã dời vì vắng lần 1, bấm "Vắng → huỷ bài": báo "✓ Đã ghi vắng" mà không ghi, Hoàn tác thì xoá luôn lần vắng 1 (`server/src/fasttrack/attempts.ts` khoảng 2722). Nút mờ như ở Kế hoạch Test, và máy chủ từ chối rõ ràng khi không ghi gì; Hoàn tác không bao giờ gỡ lần ghi trước.
+48. Lịch Test, Quá hạn chấm: đầu mục "1 lớp · còn 1 bài", bảng dưới có 3 lớp hoặc hơn 9 lớp (`KhoiNo.tsx` khoảng 69). Đếm cùng phạm vi với bảng.
+49. "Xoá Listening khỏi MT1" báo "Đã huỷ Listening": ghi "Đã xoá" (`HopThaoTacMt.tsx` khoảng 115).
+50. Gõ dở, cuộn lên bấm tuần khác: câu hỏi nằm ngoài màn. Cuộn tới hộp hỏi hoặc đặt hộp ngay dưới nút vừa bấm (K4).
+51. BPXL "Xếp cả lớp theo đề xuất" ở lớp thiếu ngày khai giảng: bị từ chối, không có lối đi tiếp. Câu báo nói ai nhập ngày khai giảng, ở đâu; không đổi quyền.
+52. Tiến độ, phím Tab từ ô nhận xét phải qua ba chỗ mới tới ô kế: Tab đi thẳng tới ô nhận xét kế, các nút khác vẫn dùng được bằng bàn phím (Shift + Tab hoặc phím mũi tên). Không làm gọn được thì [XM].
+
 ## Chờ chủ SP (không làm)
 - HV Tạm dừng rồi Quay lại: bước SOS của TVV, GVCN đóng luôn. Khuyên mở lại đúng bước đã đóng.
 - Thẻ "Bỏ n phần" chỉ duyệt cả gói. Khuyên cho duyệt từng phần.
@@ -78,3 +87,4 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 - Đổi Tuần bắt đầu, hộp "Dời MT theo?" không kể MT đứng yên. Khuyên ghi thêm một dòng "MT1 giữ nguyên".
 - Lưu kết quả thi + Lộ trình mới, hoặc Học tiếp giữ lớp, đóng panel là hết nút Hoàn tác (Học tiếp kèm đổi lớp thì còn). Khuyên cho Hoàn tác ở cả hai.
 - Mở lại lớp: các HV đã Kết thúc học vẫn kết thúc, hộp không nói. Khuyên hộp ghi rõ "HV không tự học lại".
+- Lưu điểm MT ở Lịch Test và ở phiếu HV không có Hoàn tác (lớp thường, chấm bù thì có). Gõ nhầm một điểm đã sinh hai Case, đổi PA; sửa lại điểm thì một Case vẫn mở. Khuyên cho Hoàn tác, trả cả Case và PA.
