@@ -21,6 +21,8 @@ import { ClassCreatePanel } from './ClassCreatePanel.tsx';
 import { KHOI_VANG, NutHomNay, OResetBac, OTuan, guiTheoLo } from './chuyenLopChung.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { NgaySinh } from './BangHoSoLop.tsx';
+import { ONhanXetKhoa } from './ONhanXetKhoa.tsx';
+import { nhanXetKhac, thieuDeChot, type OThieu } from './dongKetQua.ts';
 import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
   boTroKhiLen, ghepMucTieu, huongChung, mucHan, ngay, khacGoiY, kiemDongLenh, locSeChot, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, suaApChung, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
@@ -34,7 +36,7 @@ import { fmtBand } from '../../lib/format.ts';
 const BanGiaoPanel = lazyHop(() => import('./BanGiaoPanel.tsx').then((x) => x.BanGiaoPanel));
 
 type Lenh = {
-  id: number; huong: HuongLenh; lopDichId: number | null; lopDichMa: string | null; tuan: string; mucTieu: MucTieuLenh | null;
+  id: number; huong: HuongLenh; lopDichId: number | null; lopDichMa: string | null; tuan: string; mucTieu: MucTieuLenh | null; /** ngày chốt */ ngayRaLenh?: string | null;
   ngayXemLai: string | null; lyDo: string | null; loi: string | null;
   banGiao: { xacNhan: boolean; monXong: string[]; lamLai: boolean; hanGvbm: string | null; hanGvcn: string | null };
 };
@@ -68,7 +70,7 @@ type KeHoach = {
 type ChonHuong = '' | 'len_lop' | 'fast_track' | 'hoc_lai' | 'dung';
 type KySua = { dat: boolean; nn: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; phuongAn: string };
 /** Phần QL đã đổi trên dòng (chưa lưu). Khoá vắng = lấy theo lệnh / nháp / gợi ý máy. */
-type Sua = { huong?: ChonHuong; quayLai?: boolean; lop?: number | null; tuan?: string; lyDo?: string; target?: string; kck?: boolean; xemLai?: string; kv?: KySua; mo?: boolean };
+type Sua = { huong?: ChonHuong; quayLai?: boolean; lop?: number | null; tuan?: string; lyDo?: string; target?: string; kck?: boolean; xemLai?: string; kv?: KySua; mo?: boolean; /** N36, Hồ sơ Lớp: Reset bậc vi phạm của riêng HV này. */ reset?: boolean };
 type Dong = { huong: ChonHuong; quayLai: boolean; lop: number | null; tuan: string; lyDo: string; target: string; kck: boolean; xemLai: string; kv: KySua | null };
 
 const NGAN: Record<RegularSkill, string> = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S' };
@@ -107,6 +109,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const { homNay } = useNgayNghiepVu();
   const dt = useDienThoai();
   const bang = useManHinh(panel ? '(min-width: 768px)' : '(min-width: 1280px)');
+  /* Đợt 57a (khung v75 màn 8): Hồ sơ Lớp từ 1280 = bảng phẳng, mỗi HV một dòng có nút Chốt. Panel Công việc và thẻ màn hẹp giữ bố cục cũ. */
+  const bangMoi = bang && !panel;
   const toast = useToast();
   const navigate = useNavigate();
   const kh = useApi<KeHoach>(`/classes/${classId}/transition`, [classId]);
@@ -141,6 +145,9 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   /* AUDIT-1611 B3-13: mở lớp mới từ ô nào điền vào ô đó — thanh áp chung · một em · ô "Lớp cho cả nhóm" (`nhom`). */
   const [moLop, setMoLop] = useState<{ huong: ChonHuong; ganCho: 'thanh' | number | { nhom: string } } | null>(null);
   const [huy, setHuy] = useState<{ em: Em; lyDo: string } | null>(null);
+  const neoHuy = useRef<HTMLElement | null>(null);
+  /* Đợt 57a: bấm Chốt ở dòng còn thiếu ô → nhắc ngay tại ô đó. */
+  const [nhac, setNhac] = useState<({ id: number } & OThieu) | null>(null);
   const [banGiao, setBanGiao] = useState<number | null>(null);
   const [nhanXet, setNhanXet] = useState<Record<number, string>>({});
   /* 375 (mockup k9): thẻ gọn "hướng · lớp"; "Sửa" mở ô của em đó tại thẻ. */
@@ -169,6 +176,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     });
   }, [kh.data]);
   /* Lỗi b (nâng cấp 25/11): bấm số "n em chờ chọn lớp / cần sửa / chưa có hướng" ở chân → lọc ĐÚNG các em lúc bấm (không nhảy khi sửa xong từng em) + con trỏ vào ô đầu. */
+  /* Đợt 57a: mốc bản nhận xét vừa lưu ở trang này (lần lưu kế không tự đụng 409 khi trang chưa kịp vẽ lại). */
+  const lucNx = useRef(new Map<number, string>());
   const [locTam, setLocTam] = useState<{ k: string; nhan: string; ids: ReadonlySet<number> } | null>(null);
 
   /* OV-10b: TVV / CX / Admin chỉ đọc lộ trình ĐÃ CHỐT — nháp của Quản lý không hiện. */
@@ -260,11 +269,10 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const dongs = ds.map((e) => { const x = dongCua(e); return { e, x, sai: kiem(e, x) ?? (doiKv(e, x) ? kvLoi(x) : null), lenh: doiLenh(e, x), kv: doiKv(e, x) }; });
   const guiDuoc = dongs.filter((r) => (r.lenh || r.kv) && !r.sai);
   const seChot = locSeChot(guiDuoc, chon);
+  const coBac = (e: Em, x: Dong) => (e.bacYThuc ?? 0) > 0 && ['len_lop', 'hoc_lai', 'fast_track'].includes(huongLenh(x) ?? '');
   /* Dòng QL đã sửa mà chưa gửi được: lý do hiện ngay dưới ô Hướng (trừ "chọn lớp" — đếm riêng "chờ chọn lớp"; "Ghi lý do ngắn" đã hiện ở ô Lý do). */
   const canSua = new Map(dongs.filter((r) => (r.lenh || r.kv) && r.sai && r.sai !== 'Chọn lớp chuyển đến' && sua[r.e.id]).map((r) => [r.e.id, r.sai!]));
   const laChoLop = (r: (typeof dongs)[number]) => !khoa(r.e) && !!r.x.huong && r.x.huong !== 'dung' && !r.x.lop;
-  const choLop = dongs.filter(laChoLop).length;
-  const chuaHuong = dongs.filter((r) => !r.e.lenh && !r.x.huong).length;
   const daChot = ds.filter((e) => e.lenh).length;
   const conBanGiao = (e: Em) => !!e.lenh && coPhieu(e.lenh.huong) && !e.lenh.banGiao.xacNhan;
   const khop = (e: Em) => (locTam ? locTam.ids.has(e.id) : loc === 'chua-chot' ? !e.lenh : loc === 'con-ban-giao' ? conBanGiao(e) : loc === 'loi' ? !!loi[e.id] : true);
@@ -276,6 +284,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     /* Bỏ Lên FT → bỏ Kỳ vọng đang sửa (không gửi theo lô). */
     setSua((m) => { const n = { ...m[sid], ...p }; if (p.huong !== undefined && p.huong !== 'fast_track') delete n.kv; return { ...m, [sid]: n }; });
     setLoi((m) => { if (!(sid in m)) return m; const { [sid]: _, ...con } = m; return con; });
+    setNhac((n) => (n?.id === sid ? null : n));
   };
   /* Panel ở Công việc: báo danh sách bên trái tải lại ngay (số "n em" của dòng việc) — một lần, qua đường `onDaLam` có sẵn. */
   const lamMoi = () => { invalidate('/classes'); invalidate('/my-work'); invalidate('/hoc-vien-lop'); kh.reload(); panel?.onDone?.(); };
@@ -285,8 +294,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     ...(ke && ke !== 'FT' ? [{ k: 'len_lop' as const, nhan: t('Lên {ke}', { ke: tenKe ?? '' }) }] : []), { k: 'fast_track', nhan: t('Lên FT') },
     { k: 'hoc_lai', nhan: t('Học lại') }, { k: 'dung', nhan: t('Tạm dừng / Kết thúc học') }, { k: '', nhan: t('Chưa có hướng') },
   ];
-  const demNhom = NHOM.map((n) => ({ ...n, so: dongs.filter((r) => r.x.huong === n.k).length })).filter((n) => n.so);
-  const chonNhom = (k: ChonHuong) => setChon(new Set(dongs.filter((r) => r.x.huong === k && chonDuoc(r.e)).map((r) => r.e.id)));
+  const demNhom = NHOM.map((n) => ({ ...n, so: dongs.filter((r) => r.x.huong === n.k && !khoa(r.e)).length })).filter((n) => n.so);
+  const chonNhom = (k: ChonHuong) => setChon(new Set(dongs.filter((r) => r.x.huong === k && !khoa(r.e)).map((r) => r.e.id)));
   const dsChon = dongs.filter((r) => chon.has(r.e.id));
   const tatCaFt = dsChon.length > 0 && dsChon.every((r) => r.x.huong === 'fast_track');
   /* 43b: ô áp chung đọc giá trị CHUNG của các HV đã tích còn sửa được; khác Bước tiếp thì Lớp mới, Tuần khoá. */
@@ -325,6 +334,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     lamMoi();
   };
   /* DUONG-LUI-2 (P1-09), Đợt 22b: chốt có Hoàn tác → không hỏi lại trước khi chốt. Rà PTA ③: mọi bản ghi của lần chốt hoàn tác MỘT lời gọi (tất cả hoặc không). */
+  const khoaToast = `chot-${classId}`;
   const hoanTacLuot = async (l: LuotChot) => {
     setBusy(true);
     try {
@@ -333,11 +343,21 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       setKetQua(null);
       setLuotBo(l.dao.join());
       invalidate('/cases');
-      toast.push('ok', l.ngay ? t('Đã hoàn tác — HV về lại {lop}', { lop: d.from.code }) : t('Đã hoàn tác'));
+      toast.push('ok', l.ngay ? t('Đã hoàn tác — HV về lại {lop}', { lop: d.from.code }) : t('Đã hoàn tác'), { key: khoaToast });
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); lamMoi(); }
   };
-  /** N367: `giao` = trả lời từ hộp báo giao việc ("Chỉ chốt" = false; cả lượt hỏng → ném lại cho hộp hiện). Trống = chưa hỏi. */
-  const chot = async (chiEm?: number[], giao?: boolean): Promise<void> => {
+  /** Đợt 57a: chốt xong MỘT dòng — các dòng khác (ô tích, phần đang sửa, lỗi) giữ nguyên; Hoàn tác chỉ lượt này. */
+  const xongMot = (id: number, hong: string | undefined, giao: number, luot: LuotChot) => {
+    const bo = <T,>(m: Record<number, T>) => { const { [id]: _, ...con } = m; return con; };
+    setLoi((m) => (hong ? { ...m, [id]: hong } : bo(m)));
+    if (!hong) {
+      setSua(bo); setChon((c) => new Set([...c].filter((x) => x !== id))); setKetQua(null);
+      toast.hoanTac(kemGiao(t('Đã chốt · {ten}', { ten: ds.find((e) => e.id === id)?.fullName ?? '' }), giao), () => void hoanTacLuot(luot), { key: khoaToast });
+    }
+    lamMoi();
+  };
+  /** N367: `giao` = trả lời từ hộp báo giao việc ("Chỉ chốt" = false; cả lượt hỏng → ném lại cho hộp hiện). Trống = chưa hỏi. `mot` = nút Chốt ở dòng của HV (không phải "Thử lại"). */
+  const chot = async (chiEm?: number[], giao?: boolean, mot?: boolean): Promise<void> => {
     const nhom = chiEm ? guiDuoc.filter((r) => chiEm.includes(r.e.id)) : seChot;
     if (!nhom.length) return;
     /* HV chưa có quyết định (sửa quyết định cũ giữ phiếu như trước, không qua hộp) — cùng thứ tự gửi: cả lô, rồi từng HV chuyển ngay / chi nhánh khác. */
@@ -345,7 +365,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     const moi = nhom.filter((r) => r.lenh && !r.e.lenh);
     const viec = d.nguonGiao ? viecChotLop(d.nguonGiao, [...moi.filter((r) => !rieng0(r)), ...moi.filter(rieng0)].map((r) => ({ sid: r.e.id, huong: huongLenh(r.x)!, tuan: r.x.tuan, lop: r.x.lop ? lopCua.get(r.x.lop) ?? null : null })), h) : [];
     if (viec.length && giao === undefined) {
-      hop.mo({ tieuDe: t('Chốt {n} HV và giao {k} việc', { n: nhom.length, k: viec.length }), viec, chi: t('Chỉ chốt'), chinh: t('Chốt và giao việc'), luu: (g) => chot(chiEm, g) });
+      hop.mo({ tieuDe: t('Chốt {n} HV và giao {k} việc', { n: nhom.length, k: viec.length }), viec, chi: t('Chỉ chốt'), chinh: t('Chốt và giao việc'), luu: (g) => chot(chiEm, g, mot) });
       return;
     }
     const laNgay = (r: (typeof nhom)[number]) => !!r.lenh && laChuyenNgay(r.x.tuan, h);
@@ -358,7 +378,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
         studentId: r.e.id, huong: huongLenh(r.x), toClassId: canLopDich(huongLenh(r.x)!) ? r.x.lop : null, tuan: r.x.tuan || null,
         mucTieu: mucTieuCua(r.e, r.x), ngayXemLai: r.x.huong === 'dung' && r.x.quayLai ? r.x.xemLai || null : null, lyDo: r.x.lyDo.trim() || null,
         /* Không tích → không gửi: máy chủ giữ cờ của lệnh đang chờ (đặt ở Chuyển lớp một em). */
-        ...(resetBac && soBac ? { resetBac: true } : {}),
+        ...((resetBac && soBac) || (sua[r.e.id]?.reset && coBac(r.e, r.x)) ? { resetBac: true } : {}),
         ...(khacCn(r) ? { khacChiNhanh: true } : {}),
         ...(giao === false && !r.e.lenh ? { banGiao: false } : {}),
       });
@@ -390,15 +410,23 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       for (const c of luuYKv) toast.push('info', dich(c));
       if (kv.length || rieng.some((r) => r.kv)) invalidate('/cases');
       if (giao !== undefined && !ok.length && failed.length && !kq.dao.length) {   // hộp ở lại; lý do từng HV vẫn ghi ở dòng của HV
-        setLoi(Object.fromEntries(failed.map((f) => [f.studentId, f.message])));
+        setLoi((m) => ({ ...(mot ? m : {}), ...Object.fromEntries(failed.map((f) => [f.studentId, f.message])) }));
         throw new Error(failed[0].message);
       }
       /* "Thử lại n HV" là phần còn lại của cùng lượt → gộp vào lượt trước, vẫn một nút. */
-      const cu = chiEm && ketQua?.luot;
+      const cu = chiEm && !mot && ketQua?.luot;
       const luot: LuotChot = { ok: [...new Set([...(cu ? cu.ok : []), ...ok])], dao: [...(cu ? cu.dao : []), ...kq.dao, ...daoKv], ngay: !!(cu && cu.ngay) || kq.daChuyen.length > 0, huyKv: (cu ? cu.huyKv : 0) + huyKv,
         sua: { ...(cu ? cu.sua : {}), ...Object.fromEntries(moi.filter((r) => ok.includes(r.e.id) && sua[r.e.id]).map((r) => [r.e.id, sua[r.e.id]])) } };
-      ketThuc(ok, failed, 'chot', giao && !failed.length ? viec.length : 0, luot);
+      if (mot) xongMot(nhom[0].e.id, failed[0]?.message, giao ? viec.length : 0, luot);
+      else ketThuc(ok, failed, 'chot', giao && !failed.length ? viec.length : 0, luot);
     } catch (e: any) { if (giao !== undefined) throw e; toast.push('error', e.message); } finally { setBusy(false); setTienDo(null); }
+  };
+  /** Nút Chốt ở dòng (Đợt 57a): đủ ô thì chốt đúng HV đó, thiếu thì nhắc tại ô thiếu + con trỏ vào ô. */
+  const chotDong = ({ e, x, sai, lenh, kv }: (typeof dongs)[number]) => {
+    const thieu = thieuDeChot({ huong: x.huong, sai, doi: lenh || kv });
+    setNhac(thieu && { id: e.id, ...thieu });
+    if (!thieu) { void chot([e.id], undefined, true); return; }
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`#ck-em-${e.id} [data-o="${thieu.o}"] :is(select, input:not([type="checkbox"]))`)?.focus());
   };
   /** `chiEm`: "Thử lại n em" sau lần lưu nháp lỗi một phần — chỉ gửi lại em lỗi, em đã lưu không gửi lại. */
   const luuNhap = async (chiEm?: number[]) => {
@@ -431,7 +459,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     setBusy(false);
     if (kq.failed.length) { toast.push('error', kq.failed[0].message); return; }
     setHuy(null); doi(em.id, { mo: false }); setSua((m) => { const { [em.id]: _, ...con } = m; return con; }); lamMoi();
-    toast.hoanTac(t('Đã huỷ quyết định · {ten}', { ten: em.fullName }), async () => {
+    toast.hoanTac(bangMoi ? t('Đã bỏ chốt · {ten}', { ten: em.fullName }) : t('Đã huỷ quyết định · {ten}', { ten: em.fullName }), async () => {
       const r = await hoanTacHangLoat('huy-lenh', [em.id]);
       lamMoi();
       toast.push(r.failed.length ? 'error' : 'ok', r.failed.length ? r.failed[0].message : t('Đã khôi phục quyết định'));
@@ -450,6 +478,30 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     if (hong.length) toast.push('error', hong.join(' · '));
     else toast.push('ok', t('Đã lưu nhận xét · {n} HV', { n: doiNx.length }));
     kh.reload();
+  };
+  /** Đợt 57a: lưu MỘT nhận xét (rời ô) — cùng đường và cùng kiểm `luc`; xong thay đúng dòng đó, không tải lại cả lớp. */
+  const luuMotNhanXet = async (e: Em, v: string, luc?: string | null) => {
+    const biet = [e.nhanXetLuc, lucNx.current.get(e.id)].filter((x) => !!x).sort().pop() ?? null;
+    const r = await api.put<{ nhanXet: string | null; luc: string }>(`/classes/${classId}/danh-gia-dau-ra/${e.id}`, { nhanXet: v, luc: luc !== undefined ? luc : biet });
+    lucNx.current.set(e.id, r.luc);
+    kh.setData((c) => ({ ...c!, students: c!.students.map((s) => (s.id === e.id ? { ...s, nhanXet: r.nhanXet, nhanXetLuc: r.luc } : s)) }), true);
+    setNhanXet((m) => { if (m[e.id] !== v) return m; const { [e.id]: _, ...con } = m; return con; });
+  };
+  /** Một nhận xét chung cho các HV đã tích: lưu ngay, một Hoàn tác; HV lỗi thì chữ còn trong ô. */
+  const ghiNhanXetChung = async () => {
+    const v = nxChung.trim(), em = ds.filter((e) => chon.has(e.id) && nhanXetKhac(e.nhanXet, v));
+    const lo = async (viec: [Em, string][]) => {
+      const xong: Em[] = [], hong: string[] = [];
+      setBusy(true);
+      for (const [e, x] of viec) { try { await luuMotNhanXet(e, x); xong.push(e); } catch (l: any) { hong.push(`${e.fullName}: ${l?.message ?? l}`); } }
+      setBusy(false);
+      if (hong.length) toast.push('error', hong.join(' · '));
+      return xong;
+    };
+    setNhanXet((m) => ({ ...m, ...Object.fromEntries(em.map((e) => [e.id, v])) }));
+    const xong = await lo(em.map((e) => [e, v]));
+    setNxChung(''); setChon(new Set());
+    if (xong.length) toast.hoanTac(t('Đã lưu nhận xét · {n} HV', { n: xong.length }), () => void lo(xong.map((e) => [e, e.nhanXet ?? ''])), { key: `nx-${classId}` });
   };
 
   /* ------------------------------------------------------------------ nhóm theo gợi ý Final (MOCKUP-1111 màn 3, chủ SP duyệt 11/11)
@@ -470,7 +522,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     const ds2 = dongNhomHuong(k); const l = ds2[0]?.x.lop ?? null;
     return l !== null && ds2.every((r) => r.x.lop === l) ? l : null;
   };
-  const theoNhom = (e: Em, x: Dong) => { const k = nhomCua(e); return coDai(k) && !!HUONG_NHOM[k] && x.huong === HUONG_NHOM[k] && x.lop !== null && x.lop === lopCuaNhom(k) && x.tuan === tuanNhom(k) && !doiLopRieng.has(e.id); };
+  const theoNhom = (e: Em, x: Dong) => { const k = nhomCua(e); return !bangMoi && coDai(k) && !!HUONG_NHOM[k] && x.huong === HUONG_NHOM[k] && x.lop !== null && x.lop === lopCuaNhom(k) && x.tuan === tuanNhom(k) && !doiLopRieng.has(e.id); };
   /* Lớp / tuần cho cả nhóm: áp cho mọi em trong nhóm đang chọn đúng bước của nhóm (trừ em đã "Đổi lớp" riêng). */
   const chonLopNhom = (k: KhoaNhom, id: number | null) => { setLopNhom((m) => ({ ...m, [k]: id })); for (const r of dongNhomHuong(k)) if (!doiLopRieng.has(r.e.id)) doi(r.e.id, { lop: id }); };
   const tuanNhom = (k: KhoaNhom) => { const ds2 = dongNhomHuong(k); const t0 = ds2[0]?.x.tuan ?? tuanMac(HUONG_NHOM[k]); return ds2.every((r) => r.x.tuan === t0) ? t0 : ''; };
@@ -500,7 +552,9 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   };
   /** Vùng bấm ≥ 44 px ở 375 mà không đội chiều cao dòng (thẻ gọn như khung K3). */
   const HIT = "relative after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']";
-  const VIEN_DAT = { color: 'rgb(var(--ok-rgb))', borderColor: 'rgb(var(--ok-line-rgb))' };   // DAT-XANH-LA (chủ SP 24/11): Đạt = xanh lá theo mockup v23 `.so-f.dat` (--ok / --ok-vien) — thay MK-6 xanh dương
+  const VIEN_DAT = !panel ? { color: 'rgb(var(--kq-bang-rgb))', borderColor: 'rgb(var(--kq-bang-rgb))' }   // Đợt 57a: khung v75 `text-kq-bang`, cùng màu Đạt của cả app
+    : { color: 'rgb(var(--ok-rgb))', borderColor: 'rgb(var(--ok-line-rgb))' };   // DAT-XANH-LA (chủ SP 24/11): Đạt = xanh lá theo mockup v23 `.so-f.dat` (--ok / --ok-vien) — thay MK-6 xanh dương
+  const NUT_DAT = panel ? 'border-ok-line text-ok' : 'border-kq-bang text-kq-bang';
   const VIEN_TRUOT = { color: 'rgb(var(--bad-rgb))', borderColor: 'rgb(var(--bad-line-rgb))' };
   /** `gon` (thẻ < 1280, khung K3): chữ màu không viền, vùng bấm vẫn ≥ 44 px ở 375. */
   const nutDiem = (e: Em, chu: ReactNode, dat: boolean | null, nhan: string, gon = false) => (
@@ -530,7 +584,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   };
   const oKv = (e: Em, x: Dong) => {
     const k = kvTrang(e, x);
-    return k === 'dat' ? <span className="text-[13px] font-semibold text-ok">✓ {t('Đạt')}</span>
+    return k === 'dat' ? <span className={`text-[13px] font-semibold ${panel ? 'text-ok' : 'text-kq-bang'}`}>✓ {t('Đạt')}</span>
       : k === 'khong' ? <span className="text-[13px] font-semibold text-late">✗ {t('Không đạt')}</span>
         : k === 'can' ? <span className="text-[13px] text-dim">{t('Head cân nhắc')}</span>
           : k === 'cho' ? <span className="text-[13px] text-faint">{t('Chờ MT0')}</span> : <span className="text-faint">—</span>;
@@ -579,7 +633,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
         <b className="text-slate-200">{ten}</b>
         <span className="flex gap-1" role="group" aria-label={t('Kỳ vọng · {ten}', { ten: e.fullName })}>
-          <button type="button" aria-pressed={kv?.dat === true} className={`${nut} ${kv?.dat === true ? 'border-ok-line text-ok' : ''}`} onClick={() => dat(true)}>{t('Đạt')}</button>
+          <button type="button" aria-pressed={kv?.dat === true} className={`${nut} ${kv?.dat === true ? NUT_DAT : ''}`} onClick={() => dat(true)}>{t('Đạt')}</button>
           {/* KY-VONG-MT0: MT0 đạt mốc → Đạt; "Không đạt" tắt có lý do (máy chủ cũng chặn). */}
           <button type="button" aria-pressed={kv?.dat === false} className={`${nut} ${kv?.dat === false ? 'border-late text-late' : ''}`} onClick={() => dat(false)}
             disabled={goiDat === true} title={goiDat === true ? t('MT0 đã đạt mốc {ct} — Kết quả đầu ra là Đạt.', { ct: ma ?? '' }) : undefined}>{t('Không đạt')}</button>
@@ -630,16 +684,20 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       );
     }
     /* NHẸ HƠN PR-5: Bước tiếp ▾ (thay 4 chip) — lựa chọn gợi ý theo Final ghi "· gợi ý"; chọn "Chưa có hướng" = bỏ hướng. */
-    return oChonHuong({ value: x.huong, goi: goiYHuong(e), onChange: (k) => chonHuong(e, x, k), ariaLabel: t('Hướng · {ten}', { ten: e.fullName }), trong: t('Chưa chọn') });
+    return oChonHuong({ value: x.huong, goi: goiYHuong(e), onChange: (k) => chonHuong(e, x, k), ariaLabel: t('Hướng · {ten}', { ten: e.fullName }), trong: bangMoi ? t('Chọn') : t('Chưa chọn') });
   };
   const oChonHuong = ({ value, goi, onChange, ariaLabel, trong }: { value: ChonHuong; goi?: ChonHuong; onChange: (k: ChonHuong) => void; ariaLabel: string; trong?: string }) => (
     <select className={`field h-9 w-full min-w-0 !py-0 text-[13px] max-sm:h-11 ${value ? '' : 'text-faint'}`} aria-label={ariaLabel} value={value} onChange={(ev) => onChange(ev.target.value as ChonHuong)}>
       <option value="">{trong ?? t('Chưa có hướng')}</option>
       {/* Ô hẹp (112 px): đang chọn thì chữ ngắn — "· gợi ý" chỉ ở lựa chọn chưa chọn, "Tạm dừng" thay "Tạm dừng / Kết thúc học" (menu vẫn đủ chữ). */}
-      {NHOM.filter((n) => n.k).map((n) => <option key={n.k} value={n.k}>{n.k === value && n.k === 'dung' ? t('Tạm dừng') : n.nhan}{n.k === goi && n.k !== value ? ` · ${t('gợi ý')}` : ''}</option>)}
+      {NHOM.filter((n) => n.k).map((n) => <option key={n.k} value={n.k}>{n.k === value && n.k === 'dung' ? t('Tạm dừng') : n.nhan}{n.k === goi && (bangMoi || n.k !== value) ? ` · ${t('gợi ý')}` : ''}</option>)}
     </select>
   );
   /** Phần mở dưới hàng — chỉ khi cần: tạm dừng (quay lại · xem lại) · Target (Lên FT chưa có Target) · lý do / ghi chú · Kỳ vọng FT · Bỏ sửa / Huỷ quyết định. */
+  const oQuayLai = (e: Em, x: Dong) => (
+    <label className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-dim sm:min-h-0"><input type="checkbox" checked={x.quayLai} onChange={(ev) => doi(e.id, { quayLai: ev.target.checked })} /> {t('Có thể quay lại học')}</label>
+  );
+  const oXemLai = (e: Em, x: Dong) => <OTuan tuanChon={d.tuanChon} value={x.xemLai} onChange={(v) => doi(e.id, { xemLai: v })} ariaLabel={t('Tuần xem lại · {ten}', { ten: e.fullName })} chuaChon={t('Xem lại…')} rong gon={bangMoi} />;
   const oDuoi = (e: Em, x: Dong) => {
     if (khoa(e) || !laQl) return null;
     const hl = huongLenh(x);
@@ -647,10 +705,10 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     const coLyDo = canLyDo || !!x.lyDo || sua[e.id]?.lyDo !== undefined;
     const canTarget = x.huong === 'fast_track' && e.target == null && !e.kck;
     const phan = [
-      x.huong === 'dung' && (
+      x.huong === 'dung' && !bangMoi && (
         <span key="dung" className="flex flex-wrap items-center gap-2 text-[13px]">
-          <label className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-dim sm:min-h-0"><input type="checkbox" checked={x.quayLai} onChange={(ev) => doi(e.id, { quayLai: ev.target.checked })} /> {t('Có thể quay lại học')}</label>
-          {x.quayLai && <span className="w-32"><OTuan tuanChon={d.tuanChon} value={x.xemLai} onChange={(v) => doi(e.id, { xemLai: v })} ariaLabel={t('Tuần xem lại · {ten}', { ten: e.fullName })} chuaChon={t('Xem lại…')} rong /></span>}
+          {oQuayLai(e, x)}
+          {x.quayLai && <span className="w-32">{oXemLai(e, x)}</span>}
         </span>
       ),
       canTarget && (
@@ -666,7 +724,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
             aria-label={t('Lý do · {ten}', { ten: e.fullName })} value={x.lyDo} maxLength={2000} onChange={(ev) => doi(e.id, { lyDo: ev.target.value })} />
         </label>
       ),
-      e.lenh && (
+      bangMoi && coBac(e, x) && <OResetBac key="bac" checked={!!sua[e.id]?.reset} onChange={(v) => doi(e.id, { reset: v })} disabled={busy} phu={t('{n} HV đang có bậc', { n: 1 })} />,
+      e.lenh && !bangMoi && (
         <span key="sua" className="flex gap-3 text-[13px]">
           <button type="button" className="link min-h-[44px] border-0 bg-transparent p-0 sm:min-h-0" onClick={() => setSua((m) => { const { [e.id]: _, ...con } = m; return con; })}>{t('Bỏ sửa')}</button>
           <button type="button" className="link min-h-[44px] border-0 bg-transparent p-0 text-late sm:min-h-0" onClick={() => setHuy({ em: e, lyDo: '' })}>{t('Huỷ quyết định')}</button>
@@ -684,9 +743,9 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     const bo = boTroKhiLen(e.cuoiKhoa?.goiY, len === 'fast_track');
     const loiDong = loi[e.id] ?? (canSua.get(e.id) && canSua.get(e.id) !== 'Ghi lý do ngắn' ? dich(canSua.get(e.id)!) : null);
     const muc = [
-      e.nhanXet && !laGvcn && <span key="nx" className="min-w-0 truncate" title={`GVCN: ${e.nhanXet}`}>GVCN: {e.nhanXet}</span>,
+      e.nhanXet && !laGvcn && !bangMoi && <span key="nx" className="min-w-0 truncate" title={`GVCN: ${e.nhanXet}`}>GVCN: {e.nhanXet}</span>,
       bo && (len === 'len_lop' || (len === 'fast_track' && bo.buoiMon)) && <span key="bo" className="whitespace-nowrap">{t('+ bổ trợ {n} buổi · {tuan} tuần', { n: bo.soBuoi, tuan: bo.soTuan })}</span>,
-      !khoa(e) && canLyDo && !x.lyDo.trim() && <span key="ly-do" className="whitespace-nowrap font-semibold text-soon">⚠ {t('Ghi lý do ngắn')}</span>,
+      !khoa(e) && canLyDo && !x.lyDo.trim() && !bangMoi && <span key="ly-do" className="whitespace-nowrap font-semibold text-soon">⚠ {t('Ghi lý do ngắn')}</span>,
       !e.lenh && e.nhap && laQl && <span key="nhap" className="whitespace-nowrap">{t('Nháp — chỉ Head thấy')}</span>,
       khoa(e) && e.lenh?.lyDo && <span key="gc" className="min-w-0 truncate text-faint" title={e.lenh.lyDo}>{e.lenh.lyDo}</span>,
     ].filter(Boolean);
@@ -794,17 +853,19 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       ...(td.caseTutor ? [t('{n} Case Tutor FT', { n: td.caseTutor })] : []),
     ];
     /* Nâng cấp (b): số còn thiếu bấm được — lọc đúng các em đó + con trỏ vào ô cần điền đầu tiên. */
+    /* Bảng mới: chỉ nói HV đang tích (dòng khác có nút Chốt tự nhắc). */
+    const xet = bangMoi ? dsChon : dongs, choLop = xet.filter(laChoLop), chuaHuong = xet.filter((r) => !r.e.lenh && !r.x.huong), sua1 = [...canSua.keys()].filter((id) => !bangMoi || chon.has(id));
     const thieu = [
-      choLop ? { k: 'cho-lop', nhan: t('{n} HV chờ chọn lớp', { n: choLop }), ids: dongs.filter(laChoLop).map((r) => r.e.id), o: 'lop' as const } : null,
-      canSua.size ? { k: 'can-sua', nhan: t('{n} HV cần sửa', { n: canSua.size }), ids: [...canSua.keys()], o: 'huong' as const } : null,
-      chuaHuong ? { k: 'chua-huong', nhan: t('{n} HV chưa có hướng', { n: chuaHuong }), ids: dongs.filter((r) => !r.e.lenh && !r.x.huong).map((r) => r.e.id), o: 'huong' as const } : null,
+      choLop.length ? { k: 'cho-lop', nhan: t('{n} HV chờ chọn lớp', { n: choLop.length }), ids: choLop.map((r) => r.e.id), o: 'lop' as const } : null,
+      sua1.length ? { k: 'can-sua', nhan: t('{n} HV cần sửa', { n: sua1.length }), ids: sua1, o: 'huong' as const } : null,
+      chuaHuong.length ? { k: 'chua-huong', nhan: t('{n} HV chưa có hướng', { n: chuaHuong.length }), ids: chuaHuong.map((r) => r.e.id), o: 'huong' as const } : null,
     ].filter((x) => !!x);
     return { dong1, dong2, thieu };
   })();
   /** Lọc tạm theo một số thiếu ở chân, rồi đưa con trỏ vào ô Lớp / Hướng của em đầu tiên (thẻ 375: mở ô của các em đó). */
   const locThieu = (m: { k: string; nhan: string; ids: number[]; o: 'lop' | 'huong' }) => {
     const ids = new Set(m.ids);
-    setLocTam({ k: m.k, nhan: m.nhan, ids });
+    if (!bangMoi) setLocTam({ k: m.k, nhan: m.nhan, ids });
     if (!bang) setMoThe((s) => new Set([...s, ...ids]));
     const dau = hien.find((r) => ids.has(r.e.id)) ?? dongs.find((r) => ids.has(r.e.id));
     if (!dau) return;
@@ -832,7 +893,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   })();
   const soLoi = Object.keys(loi).length;
   /* N36: em có bậc > 0 sẽ mở lộ trình mới (Lên lớp / Học lại / Lên FT) ở lần chốt này → hiện ô chung. */
-  const soBac = seChot.filter((r) => r.lenh && (r.e.bacYThuc ?? 0) > 0 && ['len_lop', 'hoc_lai', 'fast_track'].includes(huongLenh(r.x) ?? '')).length;
+  const soBac = seChot.filter((r) => r.lenh && coBac(r.e, r.x)).length;
 
   /* QC-GAN (Q74 / Q75 / Q77): câu quy chế theo lựa chọn đang sửa — NHẸ HƠN: bỏ hàng "Quy chế" ở chân, câu vào ⓘ đầu trang. */
   const qcChot = laQl && !(soLoi && ketQua) ? quyCheChotLoTrinh({
@@ -899,7 +960,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const apKv = tatCaFt && d.coTheChotKq && (
     <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-slate-400">{t('Kỳ vọng FT')}
       {[true, false].map((v) => (
-        <button key={String(v)} type="button" aria-pressed={ap.kv?.dat === v} className={`btn btn-sm min-h-[44px] sm:min-h-0 ${ap.kv?.dat === v ? (v ? 'border-ok-line text-ok' : 'border-late text-late') : ''}`}
+        <button key={String(v)} type="button" aria-pressed={ap.kv?.dat === v} className={`btn btn-sm min-h-[44px] sm:min-h-0 ${ap.kv?.dat === v ? (v ? NUT_DAT : 'border-late text-late') : ''}`}
           onClick={() => apNgay({ kv: { dat: v, nn: v ? null : ap.kv?.nn ?? 'trung_tam' } })}>{v ? t('Đạt') : t('Không đạt')}</button>
       ))}
       {ap.kv && !ap.kv.dat && (['trung_tam', 'hoc_sinh'] as const).map((n) => (
@@ -913,8 +974,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     <span className="flex min-w-0 flex-[1_1_22rem] items-center gap-2 max-sm:col-span-2">
       <input className="field min-h-[44px] min-w-0 flex-1 text-[13px] sm:min-h-0" maxLength={2000} value={nxChung} onChange={(ev) => setNxChung(ev.target.value)}
         placeholder={t('Nhận xét chung')} aria-label={t('Nhận xét chung cho các HV đã chọn')} />
-      <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={!nxChung.trim()}
-        onClick={() => setNhanXet((m) => { const n = { ...m }; for (const id of chon) n[id] = nxChung.trim(); return n; })}>{t('Ghi cho {n} HV', { n: chon.size })}</button>
+      <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !nxChung.trim()}
+        onClick={() => { if (bangMoi) { void ghiNhanXetChung(); return; } setNhanXet((m) => { const n = { ...m }; for (const id of chon) n[id] = nxChung.trim(); return n; }); }}>{t('Ghi cho {n} HV', { n: chon.size })}</button>
     </span>
   );
   const boChon = <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" onClick={() => setChon(new Set())}>{t('Bỏ chọn')}</button>;
@@ -944,15 +1005,17 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   };
   /** Tên em + nhãn nhóm / Trao đổi với PH / bàn giao + chữ nhỏ (`oPhu`) — dùng chung bảng và thẻ. */
   const oTenEm = (e: Em, x: Dong, anNhan = false) => {
-    const mot = !coDai(nhomCua(e));
+    /* Bảng mới (khung v75): nhãn nhóm chỉ còn "Head cân nhắc", ngày sinh chỉ khi trùng tên. */
+    const mot = bangMoi ? nhomCua(e) === 'cn' : !coDai(nhomCua(e));
+    const hienNs = !bangMoi || ds.some((s) => s.id !== e.id && s.fullName === e.fullName);
     const bg = oBanGiao(e);
     return (
       <>
         <span className="flex flex-wrap items-center gap-x-1.5"><Link className="ten-ho-so" to={`/hoc-vien/${e.id}`}>{e.fullName}</Link>
           {sua[e.id] && Object.keys(sua[e.id]).some((k) => k !== 'mo') && !loi[e.id] && !(laQl && !khoa(e) && theoNhom(e, x)) && <Nhan tone="doing">{t('đã sửa')}</Nhan>}</span>
-        {(e.dob || (mot && nhomCua(e) !== 'cho' && !anNhan) || e.cuoiKhoa?.goiY?.baoPhTvv || bg) && (
+        {((e.dob && hienNs) || (mot && nhomCua(e) !== 'cho' && !anNhan) || e.cuoiKhoa?.goiY?.baoPhTvv || bg) && (
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
-            <NgaySinh dob={e.dob} />
+            {hienNs && <NgaySinh dob={e.dob} />}
             {mot && nhomCua(e) !== 'cho' && !anNhan && <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-dim">{/* N126 ⑭ (v25 A1): ngoại lệ = vạch màu + chữ nhỏ, không nền chip */}
               <span aria-hidden className="h-3 w-[3px] rounded-sm" style={{ background: nhomCua(e) === 'lai' ? 'rgb(var(--bad-rgb))' : nhomCua(e) === 'cn' ? 'rgb(var(--soon-rgb))' : 'var(--text-faint)' }} />{TEN_NHOM[nhomCua(e)]}</span>}
             {e.cuoiKhoa?.goiY?.baoPhTvv && !e.lenh && <span className="text-faint">{t('Trao đổi với PH về kết quả Test')}</span>}
@@ -1109,6 +1172,15 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       ref={(el) => { if (el) el.indeterminate = !daChonHet && chon.size > 0; }}
       onChange={() => setChon(daChonHet ? new Set() : new Set(tatCaQl.map((e) => e.id)))} />
   );
+  const chipLoc = (
+    <span className="ck-bar-loc">
+      <span className="text-[12px] text-slate-500">{t('Lọc')}</span>
+      {locTam && chip(<>{locTam.nhan} <span aria-hidden>✕</span></>, true, () => setLocTam(null))}
+      {soLoi > 0 && chip(<>{t('Lỗi')} <span className="tabular-nums">{soLoi}</span></>, !locTam && loc === 'loi', () => datLoc(loc === 'loi' && !locTam ? '' : 'loi'))}
+      {chip(<>{t('Chưa chốt')} <span className="tabular-nums">{ds.length - daChot}</span></>, !locTam && loc === 'chua-chot', () => datLoc(loc === 'chua-chot' && !locTam ? '' : 'chua-chot'))}
+      {ds.some(conBanGiao) && chip(<>{t('Còn bàn giao')} <span className="tabular-nums">{ds.filter(conBanGiao).length}</span></>, !locTam && loc === 'con-ban-giao', () => datLoc(loc === 'con-ban-giao' && !locTam ? '' : 'con-ban-giao'))}
+    </span>
+  );
   const thanhCt = ds.length > 0 && (
     <div role="toolbar" aria-label={t('Chọn HV')} className="ck-bar">
       {tatCaQl.length > 0 && !trongBang && (
@@ -1117,13 +1189,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
           {t('Chọn tất cả')} <span className="font-medium text-dim">· <span className="tabular-nums">{tatCaQl.length}</span></span>
         </label>
       )}
-      <span className="ck-bar-loc">
-        <span className="text-[12px] text-slate-500">{t('Lọc')}</span>
-        {locTam && chip(<>{locTam.nhan} <span aria-hidden>✕</span></>, true, () => setLocTam(null))}
-        {soLoi > 0 && chip(<>{t('Lỗi')} <span className="tabular-nums">{soLoi}</span></>, !locTam && loc === 'loi', () => datLoc(loc === 'loi' && !locTam ? '' : 'loi'))}
-        {chip(<>{t('Chưa chốt')} <span className="tabular-nums">{ds.length - daChot}</span></>, !locTam && loc === 'chua-chot', () => datLoc(loc === 'chua-chot' && !locTam ? '' : 'chua-chot'))}
-        {ds.some(conBanGiao) && chip(<>{t('Còn bàn giao')} <span className="tabular-nums">{ds.filter(conBanGiao).length}</span></>, !locTam && loc === 'con-ban-giao', () => datLoc(loc === 'con-ban-giao' && !locTam ? '' : 'con-ban-giao'))}
-      </span>
+      {chipLoc}
     </div>
   );
   /* Nâng cấp (c), Đợt 35d: tích = chọn để ÁP CHUNG và để CHỐT; HV đã chọn mà còn thiếu lớp / hướng không gửi — tách hai số ngay trên thanh. */
@@ -1175,6 +1241,63 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       {dsLe.map(dongThe)}
     </div>
   ));
+  /* ------------------------------------------------------------------ Đợt 57a: bảng phẳng của Hồ sơ Lớp (khung v75 `B.veCuoiKhoa`) */
+  const trong = <span className="text-faint">–</span>;
+  const dongTrang = (r: (typeof hien)[number]) => {
+    const { e, x } = r;
+    const dk = khoa(e), diem = diemCua(e), dat = diem.coFinal ? datFinalMon(diem.tyLe!, diem.nguong) : null, chuDiem = diem.coFinal ? `${Math.round(diem.tyLe! * 100)}%` : '–';
+    const nh = (o: OThieu['o']) => nhac?.id === e.id && nhac.o === o && <span role="alert" className="kqt-nhac">⚠ {dich(nhac.chu)}</span>;
+    const hl = dk ? e.lenh!.huong : null, goi = NHOM.find((n) => n.k && n.k === goiYHuong(e));
+    const ft = hopFt(e, x), duoi = oDuoi(e, x), nhDuoi = nh('duoi');
+    return (
+      <div key={e.id} id={`ck-em-${e.id}`} className={`kqt-g ${trangThaiDong(e)}`}>
+        <div className="kqt-r" role="row">
+          {coTick && <span role="cell">{laQl && dk && !kvMo(e, x) ? null : oChon(e)}</span>}
+          <span role="cell">{oTenEm(e, x)}</span>
+          <span className="kqt-fk">
+            <span role="cell" className="kqt-fin">{diem.coFinal || diem.dangCham || diem.theoProgress
+              ? nutDiem(e, <span className={dat === null ? 'text-dim' : dat ? 'text-kq-bang' : 'text-kq-duoi'}>{chuDiem}</span>, null, t('Final {d} — xem điểm từng kỹ năng', { d: chuDiem }), true) : trong}</span>
+            <span role="cell" className={`kqt-kq ${dat === null ? 'text-dim' : dat ? 'font-bold text-kq-bang' : 'font-bold text-kq-duoi'}`}>{dat === null ? (diem.dangCham ? t('Đang chấm') : t('Chờ Final')) : dat ? `✓ ${t('Đạt')}` : t('Không đạt')}</span>
+          </span>
+          <span role="cell">{laGvcn ? <ONhanXetKhoa nhan={t('Nhận xét · {ten}', { ten: e.fullName })} daLuu={e.nhanXet} chu={nhanXet[e.id]} luu={(v, luc) => luuMotNhanXet(e, v, luc)} taiLai={kh.reload}
+            onChu={(v) => setNhanXet((m) => { if (v !== undefined) return { ...m, [e.id]: v }; const { [e.id]: _, ...con } = m; return con; })} /> : e.nhanXet ? <span className="whitespace-pre-line break-words">{e.nhanXet}</span> : trong}</span>
+          <span role="cell" data-o="huong">{hl ? (
+            <><b className="font-semibold">{chuHuongLenh(hl)}</b>
+              {laQl && hl !== 'chuyen_lop' && <button type="button" className="link-nho ml-2" aria-label={t('Sửa quyết định · {ten}', { ten: e.fullName })} onClick={() => doi(e.id, { mo: true })}>{t('Sửa')}</button>}
+              {laQl && hl === 'chuyen_lop' && <small className="block text-faint">{t('sửa ở ⋯ Chuyển lớp… của HV')}</small>}</>
+          ) : laQl ? oHuong(e, x) : goi ? <>{goi.nhan}<small className="block text-faint">{t('gợi ý')}</small></> : trong}{nh('huong')}</span>
+          <span role="cell" data-o="lop">{hl ? (hl === 'bao_luu' ? t('Có thể quay lại học') : canLopDich(hl) ? e.lenh!.lopDichMa ?? '—' : trong)
+            : !laQl ? trong : x.huong === 'dung' ? oQuayLai(e, x) : x.huong ? oLop(e, x) : oKhoaAp(t('Chọn'), t('Lớp · {ten}', { ten: e.fullName }))}{nh('lop')}</span>
+          <span role="cell" data-o="tuan" className="tabular-nums">{hl ? (hl === 'bao_luu' && e.lenh!.ngayXemLai ? tuanLich(e.lenh!.ngayXemLai, h) : canLopDich(hl) ? (laChuyenNgay(e.lenh!.tuan, h) ? t('Hôm nay') : tuanLich(e.lenh!.tuan, h)) : trong)
+            : !laQl ? trong : x.huong === 'dung' ? (x.quayLai ? oXemLai(e, x) : trong) : x.huong ? oTuanDong(e, x) : oKhoaAp(t('Chọn'), t('Tuần · {ten}', { ten: e.fullName }))}{nh('tuan')}</span>
+          <span role="cell" className="kqt-chot">
+            {dk && <b className="whitespace-nowrap text-kq-bang">✓ {e.lenh!.ngayRaLenh ? ngay(e.lenh!.ngayRaLenh) : t('Đã chốt')}</b>}
+            {laQl && (!dk || r.kv) && <button type="button" className="btn btn-sm" disabled={busy} aria-label={t('Chốt · {ten}', { ten: e.fullName })} onClick={() => chotDong(r)}>{t('Chốt')}</button>}
+            {laQl && e.lenh && (!dk ? <button type="button" className="link-nho" onClick={() => { setNhac(null); setSua((m) => { const { [e.id]: _, ...con } = m; return con; }); }}>{t('Bỏ sửa')}</button>
+              : hl !== 'chuyen_lop' && <button type="button" className="link-nho" aria-label={t('Bỏ chốt · {ten}', { ten: e.fullName })} onClick={(ev) => { neoHuy.current = ev.currentTarget; setHuy({ em: e, lyDo: '' }); }}>{t('Bỏ chốt')}</button>)}
+            {!laQl && !e.lenh && <span className="whitespace-nowrap text-dim">{t('Head chưa chốt')}</span>}
+          </span>
+        </div>
+        {(ft || duoi || nhDuoi) && <div className="kqt-duoi" role="row"><div role="cell" data-o="duoi" className="ck-hop">{ft}{duoi}{nhDuoi}</div></div>}
+      </div>
+    );
+  };
+  const coTick = tatCaQl.length > 0;
+  const bangTrang = (
+    <div className="kqt">
+      <div role="table" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })} className="kqt-b" data-k={laQl ? 'ql' : 'xem'} data-tick={coTick ? '' : undefined}>
+        <div className="kqt-th" role="row">
+          {coTick && <span role="columnheader">{tickHet}</span>}
+          <span role="columnheader">{t('Học viên')}</span>
+          <span className="kqt-fk"><span role="columnheader" className="kqt-fin">Final</span><span role="columnheader" className="kqt-kq">{t('Kết quả')}</span></span>
+          <span role="columnheader">{t('Nhận xét GVCN')}</span><span role="columnheader">{t('Bước tiếp')}</span><span role="columnheader">{t('Lớp mới')}</span><span role="columnheader">{t('Tuần')}</span>
+          <span role="columnheader">{laQl ? <span className="sr-only">{t('Chốt')}</span> : t('Quyết định')}</span>
+        </div>
+        {hien.map(dongTrang)}
+      </div>
+    </div>
+  );
+
   /* Đợt 25b Q4 (N407 ④): rời trang rồi mở lại — lượt chốt gần nhất vẫn còn dòng kết quả và nút Hoàn tác. */
   const luotCu: typeof ketQua = laQl && d.luotChot && d.luotChot.dao.join() !== luotBo
     ? { ok: d.luotChot.ok.length, loi: 0, loai: 'chot', luot: { ...d.luotChot, huyKv: 0, sua: {} } } : null;
@@ -1185,6 +1308,53 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       {kq.loi > 0 && <span className="text-late">⚠ {t('{n} HV chưa lưu — xem lý do ở dòng', { n: kq.loi })}</span>}
       {!!kq.luot?.huyKv && <span className="text-dim">{t('huỷ {c} Case chưa có ghi nhận', { c: kq.luot.huyKv })}</span>}
       {!!kq.luot?.dao.length && <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => hoanTacLuot(kq.luot!)}>{t('Hoàn tác')}</button>}
+    </div>
+  );
+  /** Hàng đầu của bảng mới: chưa tích = tóm tắt + chọn nhóm + lọc; đang tích = ô áp chung và "Chốt n HV". Dòng dưới chỉ khi có gì để nói. */
+  const conMo = dongs.filter((r) => !khoa(r.e)).length;
+  const nutNhap = laQl && dongs.some((r) => !r.e.lenh && sua[r.e.id] && Object.keys(sua[r.e.id]).some((k) => k !== 'mo' && k !== 'reset')) && <button type="button" className="btn" disabled={busy} onClick={() => luuNhap()}>{t('Lưu nháp')}</button>;
+  const kqDong = kq && (kq.ok > 0 || !!kq.luot?.dao.length) && (
+    <span role="status" className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+      <span className="tt-luu da">✓ {kq.loai === 'nhap' ? t('Đã lưu nháp {n} HV', { n: kq.ok }) : kemGiao(t('Đã chốt {n} HV', { n: kq.ok }), kq.giao ?? 0)}</span>
+      {!!kq.luot?.huyKv && <span className="text-dim">{t('huỷ {c} Case chưa có ghi nhận', { c: kq.luot.huyKv })}</span>}
+      {!!kq.luot?.dao.length && <button type="button" className="link-nho" disabled={busy} onClick={() => hoanTacLuot(kq.luot!)}>{t('Hoàn tác')}</button>}
+    </span>
+  );
+  const dsBac = dsChon.filter((r) => r.lenh && coBac(r.e, r.x));
+  const dauDuoi = soLoi > 0 && ketQua ? <>{kqDong}<span className="min-w-0 flex-1">{chanTrai}</span>{chanNut}</> : chon.size > 0 && laQl ? (
+    [kqDong, seChot.length ? tomTat.dong2.join(' · ') : '', ...tomTat.thieu, apVang, apKv, dsBac.length].some(Boolean) ? (
+      <>
+        {kqDong}
+        {seChot.length > 0 && tomTat.dong2.length > 0 && <span className="text-dim">{tomTat.dong2.join(' · ')}</span>}
+        {tomTat.thieu.map((m) => <button key={m.k} type="button" className="link-nho" onClick={() => locThieu(m)}><span className="text-soon">⚠ {m.nhan}</span></button>)}
+        {apVang}{apKv}
+        {dsBac.length > 0 && <OResetBac checked={dsBac.every((r) => sua[r.e.id]?.reset)} onChange={(v) => { for (const r of dsBac) doi(r.e.id, { reset: v }); }} disabled={busy} phu={t('{n} HV đang có bậc', { n: dsBac.length })} />}
+      </>
+    ) : null
+  ) : null;
+  const dauTrang = (
+    <div role="toolbar" aria-label={chon.size ? t('Áp cho các HV đã chọn') : t('Chọn HV')} className={`kqt-dau ${chon.size ? 'dang' : ''}`}>
+      {!chon.size ? (
+        <>
+          {d.tuanCuoiKhoa && <b className="text-slate-100">Final {tuanLich(d.tuanCuoiKhoa, h)}</b>}
+          <span>{t('{n} HV', { n: ds.length })}</span>
+          <span className={daChot === ds.length ? 'font-semibold text-kq-bang' : ''}>{daChot === ds.length ? '✓ ' : ''}{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>
+          {chipHan}{!dauDuoi && kqDong}
+          <span className="kqt-phai">
+            {laQl && demNhom.some((n) => n.k && n.so > 1 && n.so < conMo) && <span className="ck-bar-loc"><span className="text-[12px] text-faint">{t('Chọn')}</span>
+              {demNhom.filter((n) => n.k && n.so > 1 && n.so < conMo).map((n) => chip(<>{n.nhan} <span className="tabular-nums">{n.so}</span></>, false, () => chonNhom(n.k), n.k))}</span>}
+            {chipLoc}{nutNhap}
+          </span>
+        </>
+      ) : (
+        <>
+          <b className="tabular-nums text-slate-100">{t('{n} HV', { n: chon.size })}{seChot.length !== chon.size && chonChot}</b>
+          {laQl ? <><span className="kqt-ap">{apHuong}{apLop}{apTuan}</span>{!ngayNayAp && apNgayNut}</> : nxChungO}
+          <span className="kqt-phai"><button type="button" className="btn" onClick={() => setChon(new Set())}>{t('Bỏ chọn')}</button>{nutNhap}
+            {laQl && <button type="button" className="btn btn-primary" disabled={busy || !seChot.length} onClick={() => chot()}>{tienDo && busy ? t('Đang chuyển… {a}/{b} HV', { a: tienDo[0], b: tienDo[1] }) : t('Chốt {n} HV', { n: seChot.length })}</button>}</span>
+        </>
+      )}
+      {dauDuoi && <div className="kqt-dau2">{dauDuoi}</div>}
     </div>
   );
   /* Đợt 25b b6 (K8): HV đã sang lớp mới — chốt xong mở lại vẫn thấy ai đi đâu. */
@@ -1200,12 +1370,13 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       ))}</ul>
     </section>
   );
+  const rong = !hien.length && <Empty title={locTam ? t('Đã xử lý hết các HV này') : loc === 'chua-chot' ? t('Mọi HV đã chốt') : loc === 'loi' ? t('Không còn HV lỗi') : t('Không còn HV chờ bàn giao')} />;
   const than = (
     <>
       {thanhCt}
       {chon.size > 0 && !dt && !trongBang && (laQl ? apBar : nxChungO)}
       {hopKetQua}
-      {!hien.length && <Empty title={locTam ? t('Đã xử lý hết các HV này') : loc === 'chua-chot' ? t('Mọi HV đã chốt') : loc === 'loi' ? t('Không còn HV lỗi') : t('Không còn HV chờ bàn giao')} />}
+      {rong}
       {dsHien}
       {dsDaChuyen}
     </>
@@ -1215,7 +1386,15 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   const hopCon = (
     <>
       {hop.hop}
-      {huy && (
+      {huy && bangMoi && (
+        <HopNeo neo={neoHuy} nhan={t('Bỏ chốt · {ten}', { ten: huy.em.fullName })} rong={300} onNgoai={() => setHuy(null)} lop="grid gap-3 p-3">
+          <label className="grid gap-1 text-[13px] font-semibold text-dim">{t('Lý do bỏ chốt')}
+            <input className="field w-full font-normal" maxLength={2000} value={huy.lyDo} onChange={(e) => setHuy({ ...huy, lyDo: e.target.value })} />
+          </label>
+          <button type="button" className="btn btn-primary justify-self-end" disabled={busy} onClick={huyQuyetDinh}>{t('Bỏ chốt')}</button>
+        </HopNeo>
+      )}
+      {huy && !bangMoi && (
         <Modal open onClose={() => setHuy(null)} width="max-w-md" title={t('Huỷ quyết định · {ten}', { ten: huy.em.fullName })}
           footer={<>
             <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" onClick={() => setHuy(null)}>{t('Quay lại')}</button>
@@ -1275,6 +1454,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     <>
       <section className="card overflow-clip" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })}>
         {dauThe}
+        {bangMoi && ds.length > 0 ? <>{dauTrang}{rong || bangTrang}{dsDaChuyen && <div className="p-4">{dsDaChuyen}</div>}{hopCon}</> : <>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5 text-sm tabular-nums text-dim">
           {d.tuanCuoiKhoa && <b className="text-slate-100">Final {tuanLich(d.tuanCuoiKhoa, h)}</b>}
           <span>{t('{n} HV', { n: ds.length })}</span>
@@ -1290,6 +1470,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
           </div>
         )}
         {hopCon}
+        </>}
       </section>
       {moLop && lopMoiProps && <ClassCreatePanel moHoSo={false} {...lopMoiProps} />}
       {banGiao !== null && <BanGiaoPanel classId={classId} mon={null} lenhId={banGiao} onClose={() => setBanGiao(null)} onDone={lamMoi} />}

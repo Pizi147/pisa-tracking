@@ -1,5 +1,5 @@
 import { MuiTenMo } from '../../ui/HangNhom.tsx';
-import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
 import { ENTRY_SKILLS, type EntrySkill, TEN_KHONG_NANG, bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan, tenMon } from '@shared/domain/index.ts';
@@ -9,21 +9,32 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 
 import type { BuocTuyen, CaseLuot, TrangThaiBuoc, Tuyen } from './kieu.ts';
-import type { EmTuyen } from './moBuocChung.ts';
-import { moDuocBuoc, type XemCon } from './viecCuaBuoc.ts';
+import { MoViecBuoc } from './moViecBuoc.ts';
+import { buocDangChay, buocMoi, mocBuoc, moDuocBuoc } from './viecCuaBuoc.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
 import { MoCaseTaiCho, chuTtCase, cungLoaiPa } from '../congViec/KhoiCasePa.tsx';
-import { api, invalidate } from '../../lib/api.ts';
+import { api, invalidate, luGhiCuoi } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { DaiChoBo } from './DaiChoBo.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 export type { Tuyen } from './kieu.ts';
-/**
- * CV-2 (N95): bấm TÊN bước = mở đủ panel của việc đó (nơi chứa danh sách việc cung cấp — trang Công việc; panel mới có "‹" về việc trước).
- * Trả null = việc không mở được ở đây (không trong danh sách người xem) → tên là chữ thường, bấm dòng vẫn bung nội dung tại chỗ.
- */
-export const MoViecBuoc = createContext<((v: { loai: string; id: number; xem?: string; mon?: string; han?: string | null; gio?: string | null; ten?: string | null; nguoi?: string | null; khoa?: string | null; xemCon?: XemCon | null }, em?: EmTuyen) => (() => void) | null) | null>(null);   // KC-3: `em` = HV của tuyến (mở việc ngoài danh sách)
+export { MoViecBuoc } from './moViecBuoc.ts';
+/** Đợt 42e (N494): bước vừa bắt đầu chạy do thao tác của người xem ở khung này, tô nền ở khối Tuyến. */
+export const BuocVuaChay = createContext<ReadonlySet<string>>(new Set());
+/** So với trước thao tác (`mocBuoc`), trên Tuyến khung đang có (0 request). Tuyến khác (khoá đổi) hoặc lần lưu mới (`lan`: Mở tuyến, Đổi bước) thì tính lại từ đầu. */
+export function useBuocMoi(tuyen: Tuyen | null | undefined, lan?: object | null): ReadonlySet<string> {
+  const goc = useRef<{ k: string; truoc: readonly string[]; t: Tuyen; /** Lúc mở. */ mo: number; /** Lúc `t` về. */ luc: number; lan?: object | null } | null>(null);
+  if (tuyen) {
+    const k = `${tuyen.loai}:${tuyen.khoa}`, g = goc.current, nay = Date.now(), ghi = luGhiCuoi();
+    if (g?.k !== k) goc.current = { k, truoc: buocDangChay(tuyen.buoc), t: tuyen, mo: nay, luc: nay, lan };
+    else {
+      if (lan && lan !== g.lan) { g.lan = lan; g.truoc = buocDangChay(g.t.buoc); }
+      if (tuyen !== g.t) { g.truoc = mocBuoc(g.truoc, g.t.buoc, tuyen.buoc, ghi > g.mo, ghi > g.luc); g.t = tuyen; g.luc = nay; }
+    }
+  }
+  return useMemo(() => new Set(tuyen && goc.current ? buocMoi(goc.current.truoc, tuyen.buoc) : []), [tuyen, lan]);
+}
 
 /** N284 ①: Tuyến SOS báo số bước đang hiện → dòng "SOS · {HV}" trong danh sách cùng số ngay, 0 request (danh sách chỉ tải lại khi đóng panel — T8). */
 export const BaoSoBuoc = createContext<((khoaDong: string, xong: number, tong: number) => void) | null>(null);
@@ -110,7 +121,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, ca
   const hn = homNay ?? '';
   const ngay = useNgayHan();   // S8 (N176 ②): ngày Tuyến dd/mm/yy trong Công việc, trang khác dd/mm/yyyy
   const moViec = useContext(MoViecBuoc);
-  const baoSo = useContext(BaoSoBuoc);
+  const baoSo = useContext(BaoSoBuoc), vuaChay = useContext(BuocVuaChay);
   useEffect(() => { if (tuyen.loai === 'phoi_hop') baoSo?.(`sos_cha:${tuyen.khoa}`, tuyen.xong, tuyen.tong); }, [baoSo, tuyen.loai, tuyen.khoa, tuyen.xong, tuyen.tong]);
   const [mo, setMo] = useState<ReadonlySet<string>>(() => new Set(moSan ? tuyen.buoc.filter((b) => b.coNoiDung && moSan(b)).map((b) => b.khoa) : []));
   const khop = new Set(dang ? tuyen.buoc.filter(dang).map((b) => b.khoa) : []);
@@ -179,7 +190,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, ca
     const tenBan = dich(tenB);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
-      <li key={b.khoa} className={`tb ${choBo ? 'bo' : LOP[b.trangThai]}${con ? ' con' : ''}${b.cha && (trongDai(b) || laCon.has(b.cha)) ? ' chau' : ''}${nay(b) ? ' nay' : ''}`} aria-current={nay(b) ? 'step' : undefined} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
+      <li key={b.khoa} className={`tb ${choBo ? 'bo' : LOP[b.trangThai]}${con ? ' con' : ''}${b.cha && (trongDai(b) || laCon.has(b.cha)) ? ' chau' : ''}${nay(b) ? ' nay' : vuaChay.has(b.khoa) ? ' moi' : ''}`} aria-current={nay(b) ? 'step' : undefined} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
         <Dau tt={choBo ? 'bo' : b.trangThai} />
         <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !khop.has(b.khoa) && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, gio: b.gio, ten: tenB, nguoi: b.nguoi }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = dich(tenDu ? tenB : b.chiTiet ? [tenChinh, ...tenPhu.filter((x) => !trongTieuDe.has(x))].join(' · ') : tenChinh); return f
           ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenBan })}>{ten}</button> : ten; })()}{nay(b) && <span className="sr-only"> {t('Việc này')}</span>}</span>

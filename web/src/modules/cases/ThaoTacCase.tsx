@@ -171,12 +171,14 @@ export function ThemPaPanel({ caseId, studentId, coPaBatBuoc, giaoCho, hocVien, 
  * HOÀN THÀNH CASE — MỘT NÚT, MỘT PANEL (mục 9.3). Sau cả đợt, em tiến bộ đến đâu (bốn mức, bấm một cái) · kết luận (BẮT BUỘC —
  * ba tháng sau chính người viết cũng cần đọc lại) · ngày hoàn thành. Điểm chi tiết theo kỹ năng: tuỳ chọn, đúng kỹ năng của Case.
  */
-export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paGanNhat, ketLuanSan, soPaChay = 0, choHead = 0, hocVien, lop, quayLai, onClose, onSaved }: ChungPanel & {
+export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paGanNhat, ketLuanSan, soPaChay = 0, choHead = 0, truocLuu, hocVien, lop, quayLai, onClose, onSaved }: ChungPanel & {
   caseId: number; category: string | null; categoryLabel: string | null; ratio: boolean;
   /** GD-4b Q31: số PA còn chạy (chờ / đang theo dõi) — dừng khi chốt Case. */
   soPaChay?: number;
   /** Đợt 54: số PA đang chạy mà người xem không có quyền duyệt → gửi Head thay vì hoàn thành ngay. */
   choHead?: number;
+  /** Giữ phần đang ghi dở ở form Kết quả PA thành nháp, trước khi các PA khép theo Case. */
+  truocLuu?: () => Promise<void>;
   /** #3 (G2-07): Nhận xét của Kết quả PA gần nhất — điền sẵn ô kết luận (sửa được), không gõ lại cùng một ý. */
   ketLuanSan?: string | null;
   /** C6: kết quả cuối của PA gần nhất — gợi ý khi chọn mức. */
@@ -206,6 +208,7 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
     if (thieu.length > 0) return;
     setBusy(true);
     try {
+      await truocLuu?.();
       const ct = await api.post<any>(`/cases/${caseId}/outcome`, {
         outcome, note, closedOn: closedOn || undefined,
         metrics: componentsPayload(category, metrics, counts),

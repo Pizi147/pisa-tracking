@@ -331,7 +331,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'cuoi-khoa', ten: 'Cuối khoá lớp thường', nhom: 'hv', chiGvcn: true,
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › ⋯ › Cuối khoá…' },
-      buoc: ['Hồ sơ lớp thường, bấm <b>⋯ › Cuối khoá…</b>: hướng từng HV do Head chốt.', 'Bạn ghi nhận xét (không bắt buộc), chọn nhiều HV rồi <b>Lưu nhận xét</b>.'],
+      buoc: ['Hồ sơ lớp thường, bấm <b>⋯ › Cuối khoá…</b>: hướng từng HV do Head chốt.', 'Gõ nhận xét ở dòng HV (không bắt buộc), rời ô là lưu; nhiều HV thì tích rồi ghi <b>Nhận xét chung</b>.'],
       tuKhac: ['lên lớp', 'học lại', 'final', 'end of course'],
     },
     {

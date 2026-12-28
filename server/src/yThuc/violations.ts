@@ -343,7 +343,7 @@ export function recordViolation(p: Principal, input: {
   cycleId?: number | null;
   /** Đợt 40b: ô "Đề xuất nâng bậc" — người tự quyết được bậc (GVCN, Head, Admin) gửi thì bỏ qua. */
   deXuatNangBac?: boolean;
-}): { violation: ViolationView; similar: ViolationView[] } {
+}): { violation: ViolationView; similar: ViolationView[]; vaoLan?: { id: number; nhan: string } } {
   const student = loadStudent(input.studentId);
   const cu = ghiLoTrinhCu(p, input.studentId, input.cycleId);
   if (!cu) requireRecordViolation(p, input.studentId);

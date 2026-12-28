@@ -84,7 +84,7 @@ export function KyNangPhuongAn(props: PhamViPhanTich & { kyNang: TongHopKetQua['
       const x = kyNang?.[h.kn];
       return x ? <span className={GHEP}>{so(h.kn, '', 'duoi', x.duoi, t('Dưới kỳ vọng'))}<span className={NHAT}>/ {x.co}</span></span> : <span className={NHAT}>0</span>;
     }
-    if (c.key === 'nhom') { const x = nhomDung(h.nhom); return x && <>{dich(x.nhan)} <span className={`tabular-nums ${NHAT}`}>· {x.hv} HV</span></>; }
+    if (c.key === 'nhom') { const x = nhomDung(h.nhom); return x && <>{dich(x.nhan)} <span className={`tabular-nums ${NHAT}`}>· {t('{n} HV', { n: x.hv })}</span></>; }
     if (c.key === 'pa') {
       return h.totNhat ? <><b>{dich(h.totNhat.nhan)}</b> <span className="tabular-nums">· {tiLeCap(h.totNhat)} %</span></> : h.hv > 0 && <span className={NHAT}>{t('Chưa đủ 5 HV')}</span>;
     }
@@ -94,7 +94,7 @@ export function KyNangPhuongAn(props: PhamViPhanTich & { kyNang: TongHopKetQua['
 
   type Con = DongCap & { dong: string; mo?: boolean };
   const bangCon = (h: Hang, dau: string, ds: Con[]) => {
-    const cotCon: CotBang[] = [{ key: 'ten', nhan: dau, kieu: 'ten', rong: 300 }, { key: 'hv', nhan: 'HV', kieu: 'so', rong: 80 }, { key: 'tang', nhan: t('Tăng điểm'), kieu: 'so', rong: 150 }];
+    const cotCon: CotBang[] = [{ key: 'ten', nhan: dau, kieu: 'ten', rong: 300 }, { key: 'hv', nhan: t('HV'), kieu: 'so', rong: 80 }, { key: 'tang', nhan: t('Tăng điểm'), kieu: 'so', rong: 150 }];
     return (
       <Bang<Con> ten={`${caseCategoryLabel(h.kn)} · ${dau}`} cot={cotCon} hang={ds} khoa={(x) => x.dong} khung={false} deu the375={false} rong={{ tieuDe: t('Chưa có HV nào có PA') }}
         oCua={(x, c) => (c.key === 'ten' ? <span className={x.mo ? NHAT : ''}>{dich(x.nhan)}</span>

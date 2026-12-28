@@ -16,13 +16,14 @@ import {
   GOI_Y_VI_PHAM, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, VI_PHAM_TEN_TOI_DA, VI_PHAM_TOI_DA_DONG, LO_GHI_VI_PHAM, TOI_DA_EM_GHI_VI_PHAM,
   batTatCau, coCau, monViPham, tenMon, cauCanhBaoTrung, chiaLo, dsLoiGhiViPham, type LoiTruong, type ViolationCategory,
   quyCheViPham,
-  TRAN_CHU_DAI, bacDu,
+  TRAN_CHU_DAI, bacDu, type ViecSinh,
 } from '@shared/domain/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { boAnhVuaDan, useAnhO, type AnhO } from '../../ui/HangAnh.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { xungDotCua } from '../congViec/traLaiNhap.ts';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { GhiVaoLtCu } from '../students/hoSo/loTrinhCu.tsx';
 import { NgaySinh, phuHv } from '../classes/TenEm.tsx';
 import { useSession } from '../../lib/session.tsx';
@@ -101,7 +102,9 @@ export function RecordViolationPanel({
   const baoAnh = (k: number, v: boolean) => setAnhDo((m) => (!!m[k] === v ? m : { ...m, [k]: v }));
   /** N384: HV → lần xử lý mà mục vừa ghi đã tự vào (gộp qua các lô, cả khi Thử lại). */
   const vaoLan = useRef(new Map<number, VaoLan>());
-  useEffect(() => { if (open) { vaoLan.current.clear(); } }, [open, violation?.id]);
+  /** Đợt 42e: việc Xử lý vi phạm vừa sinh, gộp qua các lô. */
+  const sinh = useRef<ViecSinh[]>([]), moVuaSinh = useViecVuaSinh();
+  useEffect(() => { if (open) { vaoLan.current.clear(); sinh.current = []; } }, [open, violation?.id]);
 
   const idempotencyKey = useMemo(() => `violation:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`, [open]);
 
@@ -149,11 +152,12 @@ export function RecordViolationPanel({
   const themDong = () => setDong((ds) => [...ds, moiDong(Math.max(...ds.map((d) => d.key)) + 1, ds[ds.length - 1].ngay)]);
 
   /** NT-SUA (luật chủ SP 21/10 "luôn Hoàn tác ngắn"): Hoàn tác = xoá đúng các vi phạm vừa tạo bằng MỘT đường xoá chung (`xoaViPham`: người ghi xoá được, thùng rác 30 ngày, chỉ báo "Đã hoàn tác", không toast xoá thứ hai). */
-  const hoanTacGhi = async (ids: number[]) => {
+  const hoanTacGhi = async (ids: number[]): Promise<boolean> => {
     let hong = 0;
     for (const id of ids) { try { await xoaViPham(toast, id, true); } catch { hong++; } }
     onDone?.();
     toast.push(hong ? 'error' : 'ok', hong ? t('Chưa rút được {n} vi phạm', { n: hong }) : t('Đã hoàn tác'), { key: 'ghi-vi-pham' });
+    return !hong;
   };
   /** Hoàn tác một lần SỬA: gửi lại nội dung cũ kèm phiên bản vừa lưu — người khác đã sửa tiếp thì máy chủ từ chối (409), không ghi đè. */
   const hoanTacSua = async (id: number, cu: Record<string, unknown>, banVuaLuu: string, anhVua: number[]) => {
@@ -166,9 +170,10 @@ export function RecordViolationPanel({
     }
     lamMoiCache(); onDone?.();
   };
-  /** Tin sau khi ghi. N384: mục đã tự vào lần còn dở → nói vào lần nào, mở được lần đó ngay trên tin. */
+  /** Đợt 42e: ghi xong mà có việc cho GVCN → khung việc đó thay tin. Tin sau khi ghi. N384: mục đã tự vào lần còn dở → nói vào lần nào, mở được lần đó ngay trên tin. */
   const baoDaGhi = (cau: string, ids: number[], mo = true) => {
     const vao = [...vaoLan.current], mot = hocVien.length === 1 ? vao[0] : undefined;
+    if (mo && moVuaSinh(sinh.current, { chu: cau, hoan: () => hoanTacGhi(ids), them: vao.length ? t('{n} HV vào lần đang có', { n: vao.length }) : undefined })) return;
     toast.hoanTac(mot ? t('Đã ghi · vào {nhan}', { nhan: bacDu(dich(mot[1].nhan)) }) : vao.length ? t('{cau} · {n} HV vào lần đang có', { cau, n: vao.length }) : cau, () => void hoanTacGhi(ids),
       { key: 'ghi-vi-pham', phu: mot && mo && onXuLy ? { nhan: t('Mở lần'), onBam: () => onXuLy({ studentId: mot[0], ids, vaoLan: mot[1] }) } : undefined });
   };
@@ -219,7 +224,8 @@ export function RecordViolationPanel({
     const con = hocVien.filter((s) => !daXong.includes(s));
     if (hocVien.length === 1 && lines.length === 1) {
       const { moTa, ...l } = lines[0];
-      const res = await api.post<{ violation: { id: number }; vaoLan?: VaoLan }>('/violations', { studentId: con[0], ...l, description: moTa, idempotencyKey, cycleId, deXuatNangBac: deXuat });
+      const res = await api.post<{ violation: { id: number }; vaoLan?: VaoLan; viecSinh?: ViecSinh[] }>('/violations', { studentId: con[0], ...l, description: moTa, idempotencyKey, cycleId, deXuatNangBac: deXuat });
+      sinh.current.push(...res.viecSinh ?? []);
       if (res.vaoLan) vaoLan.current.set(con[0], res.vaoLan);
       return { daXong: [con[0]], ids: [res.violation.id], loi: {} };
     }
@@ -227,10 +233,11 @@ export function RecordViolationPanel({
     for (const lo of chiaLo(con, LO_GHI_VI_PHAM)) {
       setLuu({ daXong, ids, loi: {}, tien: [daXong.length, hocVien.length] });
       try {
-        const r = await api.post<{ ok: { studentId: number; ids: number[]; vaoLan?: VaoLan }[]; loi: { studentId: number; loi: string }[] }>('/violations/nhieu', {
+        const r = await api.post<{ ok: { studentId: number; ids: number[]; vaoLan?: VaoLan }[]; loi: { studentId: number; loi: string }[]; viecSinh?: ViecSinh[] }>('/violations/nhieu', {
           studentIds: lo, lines, idempotencyKey, cycleId, deXuatNangBac: deXuat,
           moTaRieng: Object.fromEntries(lo.filter((s) => moTaRieng[s]?.trim()).map((s) => [s, moTaRieng[s].trim()])),
         });
+        sinh.current.push(...r.viecSinh ?? []);
         for (const o of r.ok) { daXong.push(o.studentId); ids.push(...o.ids); if (o.vaoLan) vaoLan.current.set(o.studentId, o.vaoLan); }
         for (const l of r.loi) loiMoi[l.studentId] = l.loi;
       } catch (e: any) {
@@ -280,7 +287,7 @@ export function RecordViolationPanel({
 
   /* ✕ / Esc / nền / `Xong`: đã lưu (dở hoặc tệp lỗi) thì làm mới danh sách; đã ghi mà tệp lỗi thì báo kết quả. */
   const dongPanel = () => {
-    if (daGhi) { lamMoiCache(); baoDaGhi(daGhi.cau, daGhi.ids); onClose(); onDone?.(); return; }
+    if (daGhi) { lamMoiCache(); onClose(); onDone?.(); baoDaGhi(daGhi.cau, daGhi.ids); return; }
     /* Lưu dở rồi đóng: ảnh chờ vẫn gửi vào các vi phạm ĐÃ lưu (em chưa lưu thì không có gì để gắn). */
     if (luu?.daXong.length) { void taiAnh(luu.ids); lamMoiCache(); onClose(); onDone?.(); return; }
     /* Sửa mà đóng không lưu: bỏ ảnh mới dán trong lượt sửa (có Hoàn tác). */

@@ -1,0 +1,14 @@
+/** Đợt 42e (N494 mục 8 ②): khung việc vừa sinh. */
+import type { Dich } from '../en.ts';
+
+export const EN_DOT42E = {
+  'Đã giao {n} việc': '{n} tasks assigned',
+  'Đã tạo việc': 'Task created',
+  'Việc vừa giao': 'Tasks just assigned',
+  'Phần bỏ chờ Head duyệt': 'Skipped steps are waiting for the Head',
+  '{n} HV vào lần đang có': '{n} students added to the open record',
+  /* tên bước tuyến tình hình học tập */
+  'TVV hỏi tình hình': 'Counselor asks for an update',
+  'GVCN trả lời tình hình': 'Core teacher answers',
+  'TVV báo lại PH': 'Counselor reports back to parents',
+} satisfies Record<string, Dich>;

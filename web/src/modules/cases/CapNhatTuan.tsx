@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { KetQuaTutorChon } from '../../ui/PeoplePicker.tsx';
 import { DongTutorO, TRAN_NOI_DUNG_TUTOR } from './BuoiTutorO.tsx';
@@ -127,6 +127,10 @@ const DA_LUU: Partial<Record<LuaChonKq, string>> = {
   tiep_tuc: t('Đã lưu kết quả, PA vẫn đang chạy'), thay: t('Đã thay PA'), xin_ho_tro: t('Đã gửi Head — PA vẫn chạy'),
   ket_thuc_pa: t('Đã kết thúc PA'), ket_thuc_case: t('Đã chốt Case'), theo_doi: t('Đã lưu, chạy PA mới'),
 };
+/** Form Kết quả đang mở trong một Case (theo PA) → hàm lưu nháp phần đang ghi dở. Chốt Case gọi trước khi khép PA; false = chưa lưu được. */
+export type NhapDo = Map<number, () => Promise<boolean>>;
+export const NhapDoCuaCase = createContext<NhapDo | null>(null);
+
 export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, ngCanh, diem, kyDaGhi, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, ketThucNgay, caseCuoi, conPaChay, onTaiLai }: {
   /** Đợt 39b: Case của PA (gợi ý ô "Bài, dạng bài"); sửa lần ghi thì lấy ở `sua`. */
   caseId?: number;
@@ -547,8 +551,8 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
    * AUDIT-1454: gửi bản chụp + bản gốc + kỳ. Xong: bỏ nháp trình duyệt CHỈ khi ô vẫn đúng chữ đã gửi (N02); xung đột → giữ chữ, cho xem bản mới (N01).
    */
   const [vuaNhap, setVuaNhap] = useState(false);
-  const luuNhap = async (coSo = banNhap?.luc ?? null) => {
-    if (!batDauGui('nhap')) return;
+  const luuNhap = async (coSo = banNhap?.luc ?? null): Promise<boolean> => {
+    if (!batDauGui('nhap')) return false;
     setLoiNhap(null); setXungDot(null);
     const chup = { outcome, note: coBuoi ? '' : progress, ...tutorNhap(), bai: baiGui, noiDung: huongNhap, quyetDinh: qdNhap };
     try {
@@ -558,9 +562,11 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
       baoNhapPa(pa.id, r.nhap);
       if (!sapToiHan) invalidate('/my-work');
       /* S5 (chỗ 5): Case đang mở (`ThanCase`) nhận nháp qua `baoNhapPa` — đặt vào PA tại chỗ + quên bản vừa xem, không tải lại `/cases`. */
+      return true;
     } catch (e: any) {
       const xd = xungDotCua(e);
       if (xd) setXungDot({ ...xd, tu: 'nhap' }); else setLoiNhap({ chu: e?.message ?? t('Không lưu được'), thuLai: !daChotCua(e) });
+      return false;
     } finally { xongGui(); }
   };
   /* Xung đột: "Dùng bản mới" thay chữ đang gõ bằng bản máy chủ; "Lưu bản của tôi" gửi lại với bản gốc = bản mới (đè có chủ ý). Không tự gộp. */
@@ -620,6 +626,12 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   /* Form nằm trong panel việc / Ngăn Case: ✕ · Đóng · "‹ Công việc" là của panel ngoài — báo lên để panel hỏi trước khi bỏ chữ / Quyết định / Lý do (chỉ ở state). */
   useBaoDangSua(daSua);
   useBaoNhapGiu(!!banNhap);
+  const nhapDo = useContext(NhapDoCuaCase);
+  useEffect(() => {
+    if (!nhapDo || sua) return undefined;
+    nhapDo.set(pa.id, async () => !daSua || luuNhap());
+    return () => { nhapDo.delete(pa.id); };
+  });
   /* AUDIT-1611 A1-13: mở từ nút "Ghi Mini Test" → tên form cùng động từ của nút. */
   const tieuDe = sua ? (lanCuoi ? t('Sửa kết quả cuối') : t('Sửa kết quả')) : lanCuoi ? t('Kết quả cuối') : lienTuan(tuanGhi);
   /* Khung v75: đầu form là kỳ (hoặc "Kết quả cuối") và điểm trên một dòng; tên thẻ đã nói PA. */

@@ -193,12 +193,13 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
     if (v.loai === 'bao_ph') {
       const x = d.dongThoiGian.find((y): y is XuLyDong => y.loai === 'xu-ly' && (y.baoPh?.id === v.id || y.baoLai?.id === v.id));
       const b = x ? (x.baoPh?.id === v.id ? x.baoPh : x.baoLai) : null;
-      return x && b && (b.coTheGhi || b.coTheSuaHan) ? () => ghiBaoPh(x.studentId, b) : null;
+      if (x && b) return b.coTheGhi || b.coTheSuaHan ? () => ghiBaoPh(x.studentId, b) : null;
+      const th = d.tinhHinh.find((y) => y.baoPh?.id === v.id);
+      return th?.baoPh?.coTheGhi ? () => setBaoPh({ viecId: v.id, studentId: th.studentId, ten: tenEm(th.studentId), han: th.han ?? homNay }) : null;
     }
     if (v.loai === 'tinh_hinh') {
       const x = d.tinhHinh.find((y) => y.id === v.id);
       if (x?.coTheTraLoi) return moViec(x.studentId, x.noiDung);
-      if (x?.baoPh?.coTheGhi) return () => setBaoPh({ viecId: x.baoPh!.id, studentId: x.studentId, ten: tenEm(x.studentId), han: x.han ?? homNay });
     }
     /* KC-3 (N126 ①): loại khác (Meeting · Trả lại · Nhận thông tin · Phối hợp) → CÙNG panel việc từ bước (quyền máy chủ). Bốn loại trên giữ luật quyền sẵn có. */
     if (!em || v.loai === 'xu_ly' || v.loai === 'da_thuc_hien' || v.loai === 'bao_ph' || v.loai === 'tinh_hinh') return null;
@@ -304,7 +305,7 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
   const neoCho = (sid: number) => { if (daNeo.has(sid)) return undefined; daNeo.add(sid); return `yt-em-${sid}`; };
 
   /* ---------------- Nhóm tab Tình hình học tập ---------------- */
-  const laCuaToiTh = (x: TinhHinhView) => x.trangThai === 'mo' && (khoaToi.has(`yt_hoi_tinh_hinh:${x.id}`) || (!!x.baoPh && x.baoPh.trangThai === 'mo' && khoaToi.has(`bao-ph:${x.baoPh.id}`)));
+  const laCuaToiTh = (x: TinhHinhView) => x.trangThai === 'mo' && (x.buoc === 'tra_loi' ? khoaToi.has(`yt_hoi_tinh_hinh:${x.id}`) : !!x.baoPh && khoaToi.has(`bao-ph:${x.baoPh.id}`));
   const sosRows = coord.data?.rows ?? [];
   const tomSos = (r: CoordTurn) => coord.data?.chuoiTuyen?.[r.attemptId] ?? null;
   const rutTh = (x: TinhHinhView) => { const moi = () => { lamMoiYThucCua({ classId }); lamMoi(); };
@@ -313,16 +314,19 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
     : <Link className="text-[color:var(--text)] di-trang no-underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center" to={`/hoc-vien/${sid}?tab=y-thuc${sub ? `&sub=${sub}` : ''}`}>{ten}</Link>;
   const LINK_NHO = 'link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold max-sm:min-h-[44px]';
   const phaiTh = (x: TinhHinhView): ReactNode => {
-    const hoi = x.chieu === 'tvv_gvcn';
+    const choPh = x.buoc === 'bao_ph', l = x.baoPh?.lan;
+    /* Chiều TVV hỏi: câu trả lời của GVCN đứng trên, kết quả báo PH đứng dưới (Đợt 42e). */
+    const traLoi = x.traLoi && choPh && <><span className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · {ngay}', { ngay: ngayNgan(x.traLoiLuc).slice(0, 5) })}</span>
+      <span className="whitespace-pre-line break-words text-dim">{x.traLoi}</span></>;
     if (x.trangThai === 'mo') {
       if (laCuaToiTh(x)) {
-        const lam = moRieng({ loai: 'tinh_hinh', id: x.id, han: x.han });
-        return <>{x.han && <span className="text-dim">{t('hạn')} <HanO han={x.han} gio={x.gio} homNay={homNay} /></span>}
-          {lam && <button type="button" className="btn btn-primary h-9 justify-center max-sm:h-11" onClick={lam}>{x.coTheTraLoi ? t('Ghi kết quả') : t('Ghi kết quả báo PH')}</button>}</>;
+        const lam = moRieng(choPh ? { loai: 'bao_ph', id: x.baoPh!.id, han: x.han } : { loai: 'tinh_hinh', id: x.id, han: x.han });
+        return <>{traLoi}{x.han && <span className="text-dim">{t('hạn')} <HanO han={x.han} gio={x.gio} homNay={homNay} /></span>}
+          {lam && <button type="button" className="btn btn-primary h-9 justify-center max-sm:h-11" onClick={lam}>{choPh ? t('Ghi kết quả báo PH') : t('Ghi kết quả')}</button>}</>;
       }
-      const ai = hoi ? d.gvcn : x.baoPh?.tvv ?? emLop.get(x.studentId)?.tvv ?? null;
-      return <>
-        <span className="text-faint">○ {hoi ? t('Chờ GVCN') : t('Chờ TVV')}{ai && <> <b className="font-semibold text-dim">{ai}</b></>}</span>
+      const ai = choPh ? x.baoPh?.tvv ?? emLop.get(x.studentId)?.tvv ?? null : d.gvcn;
+      return <>{traLoi}
+        <span className="text-faint">○ {choPh ? t('Chờ TVV') : t('Chờ GVCN')}{ai && <> <b className="font-semibold text-dim">{ai}</b></>}</span>
         {x.han && <span className="text-dim">{t('hạn')} <HanO han={x.han} gio={x.gio} homNay={homNay} /></span>}
         {x.coTheSua && <span className="flex gap-4">
           <button type="button" className={LINK_NHO} onClick={(e) => setHop({ che: { loai: 'sua', x }, neo: { current: e.currentTarget } })}>{t('Sửa')}</button>
@@ -331,11 +335,10 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
       </>;
     }
     if (x.trangThai === 'rut') return <span className="text-dim">{t('Đã rút')}</span>;
-    if (x.trangThai === 'bo') return <span className="text-dim">{t('TVV bỏ việc')}</span>;
-    const l = x.baoPh?.lan;
-    if (!hoi && l) return <><span className="text-sm font-semibold text-ok">✓ {l.ketQua === 'da_bao' ? t('Đã báo PH · {ngay}', { ngay: ngayNgan(l.ngay).slice(0, 5) }) : t('Chưa liên hệ được · {ngay}', { ngay: ngayNgan(l.ngay).slice(0, 5) })}</span>
+    if (x.trangThai === 'bo') return <>{traLoi}<span className="text-dim">{t('TVV bỏ việc')}</span></>;
+    if (l) return <>{traLoi}<span className="text-sm font-semibold text-ok">✓ {l.ketQua === 'da_bao' ? t('Đã báo PH · {ngay}', { ngay: ngayNgan(l.ngay).slice(0, 5) }) : t('Chưa liên hệ được · {ngay}', { ngay: ngayNgan(l.ngay).slice(0, 5) })}</span>
       {l.noiDung && <span className="whitespace-pre-line break-words text-[color:var(--text)]">{l.noiDung}</span>}</>;
-    if (hoi && x.traLoi) return <><span className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · {ngay}', { ngay: ngayNgan(x.traLoiLuc).slice(0, 5) })}</span>
+    if (x.traLoi) return <><span className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · {ngay}', { ngay: ngayNgan(x.traLoiLuc).slice(0, 5) })}</span>
       <span className="whitespace-pre-line break-words text-dim">{x.traLoi}</span></>;
     return <span className="text-dim">{t('Xong')}</span>;
   };
@@ -367,7 +370,7 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
   /* Thứ tự "Các lượt khác" (v42 b1): lượt đang mở → SOS đang đi → lượt đã khép → SOS đã xong. */
   const dsKhac: ReactNode[] = [...thKhac.filter((x) => x.trangThai === 'mo').map(veTh), ...sosKhac.filter((r) => !sosXong(r)).map(veSos),
     ...thKhac.filter((x) => x.trangThai !== 'mo').map(veTh), ...sosKhac.filter(sosXong).map(veSos)];
-  const tieuToi = sosToi.length ? t('Chờ bạn') : thToi.every((x) => !x.coTheTraLoi) ? t('Chờ bạn báo PH') : t('Chờ bạn trả lời');
+  const tieuToi = sosToi.length ? t('Chờ bạn') : thToi.every((x) => x.buoc === 'bao_ph') ? t('Chờ bạn báo PH') : t('Chờ bạn trả lời');
   const coLuot = new Set([...d.tinhHinh.map((x) => x.studentId), ...sosRows.map((r) => r.studentId)]);
   const chuaCoLuot = d.emLop.filter((e) => !coLuot.has(e.studentId) && hienTh(e.studentId));
   const lopRongTh = !d.tinhHinh.length && coord.data !== null && !sosRows.length;

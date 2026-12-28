@@ -10828,6 +10828,13 @@ await runPrDot42cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 56 (N529): Báo cáo PH tháng theo GV dạy từng HV nhiều tuần hơn. */
 const { runPrDot56Tests } = bocTep('prDot56', await import('./prDot56.tests.ts'));
 await runPrDot56Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 42e (N494 mục 6 ⑩, mục 8 ②): tình hình học tập ba bước, khung việc vừa sinh. */
+const { runDot42eTests } = bocTep('dot42e', await import('./dot42e.tests.ts'));
+await runDot42eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+await bocTep('prDot58', await import('./prDot58.tests.ts')).runPrDot58Tests({ check, assert });   // Đợt 58: lỗi nhỏ còn lại
+/* Đợt 57a (N532): Kết quả đầu ra lớp thường, chốt từng dòng, nhận xét lưu ngay. */
+const { runDot57aTests } = bocTep('dot57a', await import('./dot57a.tests.ts'));
+await runDot57aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 const { runDot57bTests } = bocTep('dot57b', await import('./dot57b.tests.ts'));
 await runDot57bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */

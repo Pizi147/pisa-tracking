@@ -22,7 +22,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import {
-  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, ttBuocPa, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuMotDong, chuThat, tachMau, abBuoi, type Mau, type DongBai,
+  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, ttBuocPa, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuMotDong, chuThat, tachMau, abBuoi, daTongBuoi, type Mau, type DongBai,
   chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, demBuoi, moTaPa, tenKhac, dongPhuPa, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, paCuoiHoanThanh, outcomeLabelFor,
   kyGhiKetQua, moGhiKqTu, tenMon, thanSuaPa, toiKyGhi, tuanLich,
   type GiaTriPa, type TrangThai,
@@ -39,7 +39,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { KhoiChonPa, chiXacNhanPa, dongSosMoi, type ODaChon } from '../yThuc/KhoiChonPa.tsx';
 import { BuocPaXacNhan, KhongTheoDoiForm, XacNhanCasePanel, XacNhanPaPanel, ketQuaGanNhat, type PaQuyChe } from '../yThuc/CaseSosControls.tsx';
-import { GhiKetQuaPanel, SuaKetQuaPanel } from './CapNhatTuan.tsx';
+import { GhiKetQuaPanel, NhapDoCuaCase, SuaKetQuaPanel, type NhapDo } from './CapNhatTuan.tsx';
 import { HoanThanhCasePanel, ThemPaPanel } from './ThaoTacCase.tsx';
 import { ChonNhom } from '../fasttrack/NhanXet.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
@@ -280,7 +280,10 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   })();
   const dauForm = (): [number, FormThe] | null => {
     if (!dichMo || !vw.canEdit || dichGhiXong) return null;   // KC-2 (N88): người chỉ xem (CX · Head CN khác…) mở Case từ Công việc → thẻ đọc, không mở sẵn form ghi
-    if (dichMo.loai === 'ghi-ket-qua') return [dichMo.paId, 'ghi'];   // đã có lần ghi → khối gọn (`dichGhiXong`), không tới đây
+    if (dichMo.loai === 'ghi-ket-qua') {   // đã có lần ghi → khối gọn (`dichGhiXong`), không tới đây
+      const st = data.interventions?.find((x) => x.id === dichMo.paId)?.status;
+      return st === 'completed' || st === 'cancelled' ? null : [dichMo.paId, 'ghi'];   // PA đã khép mà chưa ghi (chốt Case thẳng): không còn gì để ghi, form sẽ bị coi là đang sửa
+    }
     if (dichMo.loai === 'xac-nhan-pa') return [dichMo.paId, 'xac-nhan'];
     return null;
   };
@@ -291,6 +294,11 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     return id && !dichGhiXong && dichMo?.loai !== 'ghi-ket-qua' ? { [id]: true } : {};
   });
   const [form, setForm] = useState<Record<number, FormThe | undefined>>(() => { const f = dauForm(); return f ? { [f[0]]: f[1] } : {}; });
+  /* Chốt Case khép luôn các PA: phần đang ghi dở ở form Kết quả lưu nháp trước, rồi form đóng. Hoàn tác thì mở lại từ nháp. Lưu nháp hỏng thì để form lại, không mất chữ. */
+  const [nhapDo] = useState<NhapDo>(() => new Map());
+  const nhapDaGiu = useRef(true);
+  const giuNhapDo = async () => { nhapDaGiu.current = (await Promise.all([...nhapDo.values()].map((luu) => luu()))).every(Boolean); };
+  const dongForm = () => { if (nhapDaGiu.current) setForm((f) => Object.fromEntries(Object.entries(f).filter(([, x]) => x && typeof x === 'object'))); };
   const [vuaDoi, setVuaDoi] = useState<VuaDoiPa | null>(null);
   const [daXoaPa, setDaXoaPa] = useState<{ paId: number; ten: string; thungRacId: number | null; viTri: number } | null>(null);
   /* KC-2 (rà bảo mật #2551, luật ⑯): mở sẵn form theo đích chỉ khi sửa được Case — người chỉ xem (CX, Head không SOS_EDIT) không thấy form rồi 403. */
@@ -611,7 +619,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
           ketLuanSan={(data.followups ?? []).find((x: any) => x.outcome && x.note)?.note ?? null}
           soPaChay={(data.interventions ?? []).filter((x: any) => x.status === 'planned' || x.status === 'started').length}
           choHead={vw.canApprove ? 0 : (data.interventions ?? []).filter((x: any) => x.status === 'started').length}
-          onClose={() => setHoanThanh(false)} onSaved={(x) => { setHoanThanh(false); setVuaHt(x ?? null); lamMoi(); }} />
+          truocLuu={giuNhapDo} onClose={() => setHoanThanh(false)} onSaved={(x) => { setHoanThanh(false); dongForm(); setVuaHt(x ?? null); lamMoi(); }} />
       </KhungTrongThe.Provider>
     </div>
   ) : hienHoanThanh && choXacNhan && !ktd ? (
@@ -645,7 +653,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   ) : <div className="muc cs-buoc" data-tt="cho" data-ket-luan><p className="muc-h">{t('Chốt Case')}</p></div>;
 
   return (
-    <div ref={box} className="cs-than">
+    <NhapDoCuaCase.Provider value={nhapDo}><div ref={box} className="cs-than">
       {vw.canEdit && <GhiVaoLtCu className="mt-3" />}
       {/* N71 · N207 ②: người xem còn ghi được kết quả một PA (GV cũ ghi nốt, người giữ việc lúc hạn — N83) — không nói "chỉ người phụ trách làm được" (sai với nút đang có). */}
       {data.banGiao ? <KhoiBanGiao data={data} toi={toi} onDoi={(d) => nhan(d, true)} />
@@ -691,7 +699,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         {tdDau?.nhatKy && <div className="pt-2">{tdDau.nhatKy}</div>}
       </div>
       <XoaCase data={data} toi={toi} onXong={lamMoi} onDaXoa={onDaXoaCase} ngoai={hanhDong ? { bam: hanhDong.hd === 'xoa', xong: hanhDong.xong } : null} />
-    </div>
+    </div></NhapDoCuaCase.Provider>
   );
 }
 
@@ -1116,7 +1124,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
 
   const mocChu = iv.chonPa?.quyChe ?? iv.mocChu;
   const phu = dongPhuPa({ quyChe: !!iv.preset, mocChu, tu: dangChay ? null : iv.startedDate, den: dangChay ? null : iv.completedDate, ketQua: null,
-    nguoi: coNguoiDay(iv.kind) ? iv.performer : null, buoi: [dem ? t('{da}/{tong} buổi', { da: dem.da, tong: dem.tong }) : null, chuTutor] }, homNay)
+    nguoi: coNguoiDay(iv.kind) ? iv.performer : null, buoi: [dem ? daTongBuoi(dem.da, dem.tong) : null, chuTutor] }, homNay)
     .replace(/\b(KQ|W\d) /g, '$1\u00a0');   // K7: mã tuần "W5 DEC" / "KQ W2 DEC" không ngắt giữa (PR-45; PR-62 thêm "KQ")
 
   /* Trạng thái = nút làm việc khi tới việc của người xem; còn lại viên xám + chấm màu (V4 ③). */
