@@ -210,11 +210,14 @@ export type NguoiViet = { id: number; ten: string };
 export type DoiNguoiViet = NguoiViet & { phan: string; hv: number | null };
 /**
  * Người viết MỘT ô (phần × HV) của Báo cáo PH: đổi riêng HV → đổi của cột → luật N359 / N368 / N388 (`luat`, `nguoiPhanDot`). `hv` null = người của cả cột.
+ * Đợt 56 (N529): `theoHv` = ô của HV đổi lớp trong tháng, xét trước `luat`; dòng `tay` (đã đổi riêng HV đó ở lớp cũ) xét như đổi riêng, trước cả đổi của cột.
  * Hàm duy nhất: đầu cột, dòng Công việc, quyền viết, Theo dõi, Phân tích GV đều gọi ở đây.
  */
-export function nguoiVietO(luat: ReadonlyMap<string, readonly NguoiViet[]>, doi: readonly DoiNguoiViet[], phan: string, hv: number | null): readonly NguoiViet[] {
-  const d = (hv != null && doi.find((x) => x.phan === phan && x.hv === hv)) || doi.find((x) => x.phan === phan && x.hv == null);
-  return d ? [{ id: d.id, ten: d.ten }] : luat.get(phan) ?? [];
+export function nguoiVietO(luat: ReadonlyMap<string, readonly NguoiViet[]>, doi: readonly DoiNguoiViet[], phan: string, hv: number | null,
+  theoHv: readonly (DoiNguoiViet & { tay?: boolean })[] = []): readonly NguoiViet[] {
+  const cua = hv == null ? [] : theoHv.filter((x) => x.phan === phan && x.hv === hv);
+  const d = (hv != null && doi.find((x) => x.phan === phan && x.hv === hv)) || cua.find((x) => x.tay) || doi.find((x) => x.phan === phan && x.hv == null);
+  return d ? [{ id: d.id, ten: d.ten }] : cua.length ? cua.map(({ id, ten }) => ({ id, ten })) : luat.get(phan) ?? [];
 }
 
 /**
