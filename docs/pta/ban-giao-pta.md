@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_a9a3f5a3-3035-43a4-97f9-99199e74825e` (nén 8 lần, chủ SP bảo bàn giao). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N531** · **Đợt 57** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N534** · **Đợt 59** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -28,6 +28,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613), 42a-3 (#3615), 40c-1 và 42a-2 (#3616), 42b-1 (#3618), 40c-2 (#3619), 42b-2 (#3620).
 2. **Phần kế, chỉ mở khi chủ SP bảo chạy:** ① Đợt 56, báo cáo tháng theo GV dạy từng HV nhiều tuần hơn (N529, `docs/superpowers/specs/2026-12-28-dot-56/ke-hoach.md`): PTA khuyên làm trước vì chủ SP đã nhắc lại lần hai, và đợt tháng 12 tới hạn cuối tháng. ② 42e (`42e-khung-viec-vua-sinh.md` Việc 1 đến 7, cộng "42e thêm" ở `ke-hoach.md`). ③ Lượt 9 (43a-1, 43a-2, 43c), lượt 10 (44). Thứ tự gốc: dòng "LÀM TIẾP" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`. PR khó tự duyệt thì gửi ảnh cho chủ SP trước.
    - 28/12 sáng sớm: 55c (#3630), 42d-1 (#3628, CÓ migrate), 43b-1 (#3629) đã vào main; ba phiên đã cất 28/12 (chủ SP: "cái gì xong rồi thì archive đi nhé"; phiên nào PR vào main thì PTA cất luôn, gỡ lối tắt node_modules trong worktree trước). 28/12 trưa: 55b (#3635, CÓ migrate), 55a và N526 (#3634, đã gồm nhánh 55a), N527 (#3638), 42d-2 (#3637, ảnh so khung đã gửi, phiên đã cất) đã vào main. 28/12 tối: 43b-2 (#3640, check 10.561 phép) và 42c kèm N528 Tuyến không gom bước đã xong (#3641, check 10.625 phép) đã vào main, không migrate, ảnh đã gửi chủ SP (`docs/anh/ban-giao-28-12/`, `docs/anh/duyet-28-12/`, không commit); mục "Để bấm thử cuối" ở `ban-giao-43b-2.md`, `ban-giao-42c.md`. Ảnh 55c, 42d-1 đã gửi chủ SP. Tuyến Case đã duyệt (N521), trang xem ở `docs/anh/tuyen-case-27-12/` (không commit).
+2b. **Đưa chủ SP dán sang account khác 28/12 đêm (đừng làm trùng):** 57a, 57b (`docs/superpowers/specs/2026-12-28-dot-57/ke-hoach.md`), 58 (`2026-12-28-dot-58/ke-hoach.md`) và 43a-1 (Việc 1 đến 3 làm ngay, Việc 4 chờ 42e vào main). Trên máy: Đợt 56 `local_e57841c0-abf0-4499-8c8b-33468108839f`, 42e `local_9934bc66-c910-467b-a7eb-45007e29c705`. Sau 42e: ô "Chọn TVV" ở dòng lớp, 43c. Sau 43a-1: 43a-2, 44.
 3. **Giao việc:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, dùng trợ lý (Agent) trong worktree riêng; tối đa hai, ba cái cùng lúc, cả máy một lượt check. Phần chạy cloud ở account khác: đưa khối chữ trong chat (N514, N519). Đừng làm trùng phần đã đưa.
 4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
@@ -38,7 +39,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 Mười câu chờ đã trả lời hết (N517).
 
-Chưa trả lời, đã nói một lần, đừng hỏi dồn: không nâng bậc ở HV đang RP 2.1 thì không họp PH (đang làm như vậy).
+Không nâng bậc ở HV đang RP 2.1 thì không họp PH: chủ SP đồng ý 28/12 (N532).
 
 11 câu chờ đã trả lời (N522). Câu BPXL đã trả lời (N524 ⑥). Phiên cloud của PR 3584, 3593, 3594, 3597, 3602, 3603, 3608 nhờ chủ SP cất (PTA không thấy phiên cloud trong danh sách của app).
 
@@ -56,18 +57,17 @@ Web có mà khung chưa vẽ, lúc code phải GIỮ: "Mở tất cả lớp" v�
 
 ## Biết mà chưa làm
 
+**Rà lại trên mã 28/12:** đã hết: dải "Quá hạn" của GV Speaking, form Hoàn thành Case hai nút "Đóng". Còn thật và chỗ sửa: `docs/superpowers/specs/2026-12-28-dot-58/ke-hoach.md`.
+
 **Rà lại 26/12 trên mã: `docs/superpowers/specs/2026-12-26-dot-37/de-sau.md` thắng danh sách dưới khi hai bên khác nhau.**
 
 - Sau 55c: Tuyến và Lịch sử của lần không nâng do Head duyệt vẫn ghi bậc cũ, nên đổi thành "Không nâng bậc VP" · "Họp với CX" ghi cố định cả khi người họp là GĐCN hoặc Head, đề xuất giữ.
-- Sau 55a: Phân tích SOS so với đợt trước bằng cách riêng, chưa có "Tái diễn SOS".
 - Sau 42d-1: từ năm bài một kỹ năng ở 1440 thì đầu cột không dính khi cuộn; nút Nhắc việc có thể che Hoàn tác ở dòng sát đáy.
 - Đợt 33c, lệch có từ trước giữa ô Theo dõi ở panel và tab Đang theo dõi: tin "Có kết quả" không tới người theo dõi mặc định · Xử lý vi phạm, Đã thực hiện: panel ghi Head, GVBM, GVCN mà tab không có · người giữ một bước SOS vẫn còn tên ở panel · GVBM lớp đích ở Chuyển lớp có ở panel, không ở tab · bỏ theo dõi cả tuyến thì panel vẫn ghi tên.
 - Đợt 33a: dải "Của bạn · Quá hạn" ở trang Test của GV Speaking đếm mọi lớp, đề xuất chỉ đếm phần của mình, làm cùng khung v74 · `DESIGN.md` G11 còn "Học viên & Lớp" và "Tutor", hạn NH4 còn "dd/mm/yyyy" · ảnh trong sổ tay còn tên trang cũ · DB demo cũ còn tài khoản Head tutor thì migrate dừng.
 - Gõ "MT0" ở ô tìm không ra dòng Mock Test L R W (giữ như nay). Trên Linux `npm run check` in thiếu cuối log của `chayNhom`.
 - Lệnh `tra-bai-ve-lop-cu` (Đợt 27) chưa chạy ở đâu ngoài bản chép; đã ghi vào `TRIEN_KHAI.md` 25/12, chạy cùng lần lên bản kế.
-- Sửa PA kèm Điều chỉnh / Thay PA / Mini Test không có nút Hoàn tác. Hai lượt cùng thêm vào một việc BPXL, hoàn tác lượt trước rồi lượt sau thì hạn dừng ở hạn lượt trước.
-- "Không có việc nào khớp bộ lọc" hiện ngay khi vừa xong việc (`DanhSachViec.tsx`).
-- Nhập điểm cho lượt `final` chỉ có kỹ năng tổng hợp thì máy chủ trả lỗi 500.
+- Hai lượt cùng thêm vào một việc BPXL, hoàn tác lượt trước rồi lượt sau thì hạn dừng ở hạn lượt trước.
 - Công việc của GVCN đúng trần lượt đọc (D19-2d): thêm một câu là đỏ.
 - Bố cục: Tuyến ở 1280 dòng đang làm hai dòng · tin tên Case dài ba dòng · Lịch Test lớp PET năm môn cột rộng hẹp · "1 / 4 buổi" có lúc ngắt dòng.
 - Plugin `thiet-ke` có tệp chạy impeccable xuống dòng kiểu Windows nên `kiem.mjs` hỏng trên cloud.
