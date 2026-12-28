@@ -765,7 +765,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
               : tg
                 ? <Bang deu ten={tieuDe} cot={cotT} hang={hangT} {...phuNhom<HT>('ten', oT, (h, c) => (c.key === 'ten' && !nhT.co ? lkLop(h.classId, h.lop) : null))} khung={false} theRieng={(h) => (laNhom(h) ? nhanNhomLop(h) : theT(h))} />
                 : <Bang deu day ten={tieuDe} cot={cotL} hang={hangL} {...phuNhom<HL>('ten', oL, (h, c) => (c.key === 'mt' ? tuanLich(h.tuan, homNay) : c.key === 'ten' && !nhL.co ? lkLop(h.classId, h.lop) : null))} khung={false} theRieng={(h) => (laNhom(h) ? nhanNhomLop(h) : theL(h))} />}
-              {tt ? <div className="px-5 pb-3"><XemThem {...pt} donVi={t('mục')} /></div> : <XemThem {...pt} donVi={t('mục')} />}
+              {tt ? <div className="px-5 pb-3"><XemThem {...pt} donVi={t('mục')} /></div> : <div className="px-4"><XemThem {...pt} donVi={t('mục')} /></div>}
             </div>
           )}
     </KhungPanel>

@@ -362,7 +362,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, onClose, onDone, tabs, chon }: NganPr
                 </tbody>
               </table>
             </div>
-            <p className="m-0 text-xs text-slate-500">{t('⇆ cuộn ngang')}</p>
+            <p className="m-0 text-xs text-slate-500 sm:hidden">{t('⇆ cuộn ngang')}</p>
           </>
         )}
       </Khoi>
@@ -413,7 +413,8 @@ function HangEm({ h, homNay, cot, dot, d, chon, dangXem, rieng, thiLai, onTick, 
         <td className="whitespace-nowrap border-t px-2.5 py-1.5 text-slate-300" style={{ borderColor: 'var(--line)' }}>{h.classCode}</td>
         <td className="border-t px-2.5 py-1.5" style={{ borderColor: 'var(--line)' }}>
           {homNay ? (
-            <div className="flex flex-wrap gap-1 sm:flex-nowrap sm:gap-1.5">
+            /* N534: HV nhiều đợt thì ô MT xuống hàng, cột "Sẽ xếp" luôn thấy, không phải cuộn ngang. */
+            <div className="flex flex-wrap gap-1 sm:gap-1.5">
               {[0, ...cot].filter((n) => (n ? h.dot[n] : h.mt0)?.attemptId || n === h.soKeTiep || n === dich).map((n) => {
                 const o = n ? h.dot[n] : h.mt0;
                 const laDich = n === dich && seXep;
