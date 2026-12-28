@@ -34,7 +34,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 
 type PhanCot = { khoa: string; ngan: string; ten: string; cuaToi: boolean; /** Người xem đang được giao việc của cột (N388 ①) — viết được như cột của mình (`cotMinhViet`). */ duocGiao: boolean;
   /** N388 ①: người viết của cột (đã tính đổi người) — tên ở đầu cột; `laToi`: đúng một người và là người xem. */ nguoi: NguoiViet[]; laToi: boolean;
-  /** Đợt 32b: mọi người giữ ít nhất một ô của phần (cả người viết riêng một HV) — `phanCuaViecBc`. */ gv: NguoiViet[] };
+  /** Đợt 32b: mọi người giữ ít nhất một ô của phần (cả người viết riêng một HV) — `phanCuaViecBc`. */ gv: NguoiViet[]; /** Đợt 61: người xem không mở được phần này (chỉ vào đợt nhờ ô ở phần khác). */ khongXem?: boolean };
 export type TrangBc = {
   lop: { id: number; ma: string; cn: number; ft: boolean; /** Rà #2353 P1-2: chương trình — bộ phần cho panel viết từ Công việc. */ ct: string | null; /** Đợt 50a: bộ phần của chương trình không có Test. */ bo?: readonly PhanBc[] }; dsDot: { ma: string; nhan: string; mo: string; han: string; /** N281: hạn tính khi đợt đã sửa hạn ở lớp này. */ hanGoc?: string | null; them: boolean; ten: string | null }[]; dot: string | null; dotDau: string | null;
   /** BC-DOT-QL: đợt đã bỏ (chỉ QL / Admin) · đợt bỏ đang xem · được bỏ / thêm đợt. */
@@ -662,14 +662,15 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
   const chiDoc = !data.vietHo && !!nguoi && nguoi !== toiId;
   /* Phần của việc = phần của GV trong khoá `bc-ph:{GV}:…` — việc giao cho người khác vẫn là phần của GV đó, không phải phần người nhận tự giữ (bấm thử 23/12). */
   const gvKhoa = Number((ptMoi?.khoa ?? khoa)?.split(':')[1]) || null;
-  const cuaViec = data.vietHo || nguoi === toiId || chiDoc ? phanCuaViecBc(data.phan, gvKhoa || nguoi, toiId) : [];
+  const phanXem = data.phan.filter((p) => !p.khongXem);
+  const cuaViec = data.vietHo || nguoi === toiId || chiDoc ? phanCuaViecBc(phanXem, gvKhoa || nguoi, toiId) : [];
   /* Đợt 32b: việc chỉ gồm ô người đó giữ — HV giao người khác viết riêng không tính là thiếu; không rõ phần của ai thì mọi HV. */
   const oCuaViec = (e: EmBc, k: string) => !cuaViec.length || oMinhViet({ ...data.phan.find((p) => p.khoa === k)!, duocGiao: false }, e, gvKhoa || nguoi || toiId);
   const thieu = (k: string) => data.em.filter((e) => !e.bo && can(e, k) && oCuaViec(e, k) && o(e, k) !== 'du').map((e) => e.id);
-  const cuaToi0 = cuaViec.length ? cuaViec : data.vietHo || chiDoc ? data.phan : [];
+  const cuaToi0 = cuaViec.length ? cuaViec : data.vietHo || chiDoc ? phanXem : [];
   /* N251: phần nay không còn của người xem (đổi phân công / đã xong) → vẫn CÙNG form, chỉ đọc + một dòng lý do — không màn chữ rỗng. */
   const khongCon = !cuaToi0.length;
-  const cuaToi = khongCon ? data.phan : cuaToi0;
+  const cuaToi = khongCon ? phanXem : cuaToi0;
   const dau = mo ?? (() => { const p = cuaToi.find((x) => thieu(x.khoa).length) ?? cuaToi[0]; return p ? { phan: p.khoa, em: thieu(p.khoa)[0] ?? data.em[0]?.id ?? 0 } : null; })();
   const ph = dau && bo.find((x) => x.khoa === dau.phan);
   const dong = () => (Object.keys(doi).length ? onXong() : onDong());

@@ -16,7 +16,7 @@ import { CON_LAM, conLam } from '../worklist/hieuLuc.ts';
 import { ghiNhanKhoa } from '../worklist/theoDoiViec.ts';
 import { doiKhoa } from '../worklist/viecKhoa.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso, toInt } from '../util.ts';
-import { docLop, dongPcBc, dotCuaLop, docNguoiViet, emCuaDot, kemLopCu, nguoiVietDot, phanCuaNguoi, type DongNguoiBc, type LopBc, type NguoiVietDot } from './baoCaoPh.ts';
+import { docLop, dongPcBc, dotCuaLop, docNguoiViet, emCuaDot, kemLopCu, nguoiVietDot, gopGiu, phanCuaNguoi, type DongNguoiBc, type LopBc, type NguoiVietDot } from './baoCaoPh.ts';
 
 const VUA_DOI = 'Người viết vừa được người khác đổi — mở lại để xem.';
 const LUOT = 'bao_cao_ph.nguoi', LUOT_HOAN = 'bao_cao_ph.nguoi_hoan';
@@ -120,10 +120,16 @@ const nhanTu = (uid: number, truoc: Giu, sau: Giu): number[] => {
  */
 function chuyenKhoa(p: Principal, { c, d }: BoiCanh, nvTruoc: NguoiVietDot, truoc: Giu, sau: Giu, dinh: readonly number[], hoan: boolean): void {
   const luc = nowIso();
+  /* Đợt 61 (ý 55): W → X → Y: dòng "W → X" của ô vừa sang Y đi theo sang khoá Y, W vẫn mở xem được đúng ô mình từng giữ. Một câu cho cả lượt. */
+  const truocDo = (db().prepare(`SELECT k.khoa, l.cu, l.moi, l.boi, l.luc, (SELECT json_group_array(json_extract(a.before_json, '$.giu."' || l.cu || '"') || '') FROM audit_logs a WHERE a.entity_type = 'class' AND a.entity_id = ?2
+        AND a.action IN (?3, ?4) AND json_extract(a.before_json, '$.dot') = ?5) AS giu
+      FROM viec_khoa k JOIN viec_giao_lan l ON l.loai = 'bc_ph' AND l.ref_id = k.id AND l.truong = 'phu_trach' AND l.cu IS NOT NULL
+     WHERE k.loai = 'bc_ph' AND k.khoa IN (SELECT value FROM json_each(?1))`).all(JSON.stringify(dinh.map((x) => khoaViec(x, c.id, d.ma))), c.id, LUOT, LUOT_HOAN, d.ma) as { khoa: string; cu: string; moi: string | null; boi: number | null; luc: string; giu: string }[])
+    .map((r) => ({ ...r, o: gopGiu(JSON.parse(r.giu)) }));
   for (const x of dinh) {
     const nhan = nhanTu(x, truoc, sau);
     if (!nhan.length) continue;
-    const kx = khoaViec(x, c.id, d.ma), ky = khoaViec(nhan[0], c.id, d.ma);
+    const kx = khoaViec(x, c.id, d.ma), ky = khoaViec(nhan[0], c.id, d.ma), mat = tru(truoc.get(x) ?? TRONG, sau.get(x) ?? TRONG);
     /* Đợt 56: ô của HV đổi lớp nhập vào việc cả cột của người đang viết lớp này → người theo dõi việc của GV lớp cũ không theo sang (họ sẽ đọc được cả lớp). */
     const chiTheoHv = nvTruoc.theoHv.some((r) => r.id === x) && !nvTruoc.doi.some((r) => r.id === x) && ![...nvTruoc.luat.keys()].some((ph) => nvTruoc.nguoi(ph, null).some((g) => g.id === x));
     if (!sau.has(x) && !(chiTheoHv && truoc.has(nhan[0]))) doiKhoa('bc_ph', { khoa: kx, han: d.han }, () => ({ khoa: ky, han: d.han, cuCon: false }));
@@ -134,6 +140,11 @@ function chuyenKhoa(p: Principal, { c, d }: BoiCanh, nvTruoc: NguoiVietDot, truo
       if (hoan && sau.has(x) && !truoc.has(y) && !db().prepare("SELECT 1 FROM viec_khoa WHERE loai = 'bc_ph' AND khoa = ?").get(k)) doiKhoa('bc_ph', { khoa: kx, han: d.han }, () => ({ khoa: k, han: d.han, cuCon: true }));
       db().prepare("INSERT INTO viec_khoa (loai, khoa, tao_luc, branch_id) VALUES ('bc_ph', ?, ?, ?) ON CONFLICT(loai, khoa) DO UPDATE SET branch_id = excluded.branch_id").run(k, luc, c.branch_id);
       ghiNhanKhoa('bc_ph', k, { nhan: 'Viết Báo cáo PH', lop: c.id, hv: null });
+      for (const r of truocDo) {
+        if (r.khoa !== kx || Number(r.cu) === y || !r.o || ![...mat].some(([ph, ds]) => ds.some((hv) => r.o!.get(ph)?.has(hv) && sau.get(y)?.get(ph)?.includes(hv)))) continue;
+        db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'bc_ph', k.id, 'phu_trach', ?1, ?2, ?3, ?4 FROM viec_khoa k WHERE k.loai = 'bc_ph' AND k.khoa = ?5
+          AND NOT EXISTS (SELECT 1 FROM viec_giao_lan l WHERE l.loai = 'bc_ph' AND l.ref_id = k.id AND l.truong = 'phu_trach' AND l.cu = ?1 AND l.moi IS ?2 AND l.luc = ?4)`).run(r.cu, r.moi, r.boi, r.luc, k);
+      }
       db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'bc_ph', id, 'phu_trach', ?, ?, ?, ? FROM viec_khoa WHERE loai = 'bc_ph' AND khoa = ?`).run(String(x), String(y), p.userId, luc, k);
     }
   }
@@ -142,12 +153,14 @@ function chuyenKhoa(p: Principal, { c, d }: BoiCanh, nvTruoc: NguoiVietDot, truo
 /**
  * Mục 9 (N463): mỗi (người, lớp, đợt) MỘT tin chưa đọc. Tin còn chưa đọc → so với ô người đó giữ TRƯỚC tin đó (`before.giu` ở nhật ký của lượt sinh tin): còn khác thì sửa
  * chữ tin ấy, hết khác thì gỡ. Đã đọc → tin mới; Hoàn tác thì dùng câu `tinRutViec`. Người bấm không nhận tin (tin chưa đọc của họ vẫn được sửa / gỡ cho đúng).
+ * Đợt 61 (ý 55): người đã thôi từ lượt trước mà tin chưa đọc → chỉ sửa tên người viết và đường mở trong tin đó, không tin mới, không đưa lên đầu, không đẩy ra máy.
  */
 function guiTin(p: Principal, b: BoiCanh, nvTruoc: NguoiVietDot, nvSau: NguoiVietDot, em: ReturnType<typeof emCuaDot>, truoc: Giu, sau: Giu, dinh: readonly number[], luot: number, hoan: boolean): void {
   const { c, d, homNay } = b, dau = khoaTin(c.id, d.ma);
-  const chua = new Map((db().prepare(`SELECT user_id AS uid, dedup_key AS khoa FROM notifications WHERE read_at IS NULL AND user_id IN (SELECT value FROM json_each(?)) AND dedup_key GLOB ? ORDER BY id`)
-    .all(JSON.stringify(dinh), `${dau}*`) as { uid: number; khoa: string }[]).map((r) => [r.uid, r.khoa]));
-  for (const uid of dinh) {
+  const chua = new Map((db().prepare(`SELECT user_id AS uid, dedup_key AS khoa FROM notifications WHERE read_at IS NULL AND dedup_key GLOB ?1 AND user_id IN (SELECT CAST(j.key AS INTEGER) FROM audit_logs a, json_each(a.before_json, '$.giu') j
+      WHERE a.entity_type = 'class' AND a.entity_id = ?2 AND a.action IN (?3, ?4) AND json_extract(a.before_json, '$.dot') = ?5) ORDER BY id`)
+    .all(`${dau}*`, c.id, LUOT, LUOT_HOAN, d.ma) as { uid: number; khoa: string }[]).map((r) => [r.uid, r.khoa]));
+  for (const uid of new Set([...dinh, ...chua.keys()])) {
     const cu = chua.get(uid);
     const goc = cu ? (db().prepare(`SELECT json_extract(before_json, '$.giu."' || ?2 || '"') AS giu FROM audit_logs WHERE id = ?1`).get(Number(cu.slice(dau.length)), String(uid)) as { giu: string | null } | undefined)?.giu : null;
     const nen = cu ? new Map<string, number[]>(Object.entries(JSON.parse(goc ?? '{}'))) : truoc.get(uid) ?? TRONG;
@@ -163,12 +176,14 @@ function guiTin(p: Principal, b: BoiCanh, nvTruoc: NguoiVietDot, nvSau: NguoiVie
     const sang = [...new Map([...bot].flatMap(([ph, ds]) => ds.flatMap((hv) => nvSau.nguoi(ph, hv))).map((x) => [x.id, x.ten])).entries()];
     const mat = `Việc chuyển sang ${sang.map(([, ten]) => ten).join(', ') || 'người theo luật'}: ${viec(bot, nvTruoc)}`;
     const khoa = cu ?? `${dau}${luot}`, co = them.size > 0;
-    notify({
+    const tin: Parameters<typeof notify>[0] = {
       userId: uid, kind: 'giao_viec', nhom: co ? 'viec' : 'biet', tay: co && !(hoan && !cu),
       title: hoan && !cu ? (co ? tinRutViec.veLai(viec(them, nvSau)) : tinRutViec.hoanTac(viec(bot, nvTruoc))) : co ? `Việc mới · ${viec(them, nvSau)}` : mat,
       body: co && bot.size ? mat : null, entityType: 'class', entityId: c.id, dedupKey: khoa, han: co ? d.han : null,
       duong: co ? `/cong-viec?viec=${encodeURIComponent(khoaViec(uid, c.id, d.ma))}` : sang.length ? `/cong-viec?viec=${encodeURIComponent(khoaViec(sang[0][0], c.id, d.ma))}` : '/cong-viec',
-    });
+    };
+    if (dinh.includes(uid)) notify(tin);
+    else db().prepare('UPDATE notifications SET title = ?, body = ?, duong = ? WHERE user_id = ? AND dedup_key = ?').run(tin.title, tin.body ?? null, tin.duong ?? null, uid, khoa);
   }
 }
 

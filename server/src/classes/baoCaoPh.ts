@@ -617,6 +617,7 @@ function quaViecBc(uid: number, c: Lop, homNay: string): QuaViecBc {
     const pv = m.get(d.ma) ?? m.set(d.ma, new Map()).get(d.ma)!;
     const gv = Number(t[1]), nv = nguoiVietDot(c.id, d, homNay), cu = k.tungGiu ? tungGiuBc(uid, c.id, d.ma) : null;
     for (const ph of phan) {
+      if (cu && !cu.get(ph)?.size) continue;   // Đợt 61 (ý 55): phần khác của người viết mới, người xem chưa từng giữ
       if (pv.get(ph) !== 'phu_trach') pv.set(ph, k.vai);
       /* Đợt 56: người chỉ TỪNG giữ → đúng các ô mình đã giữ; người theo dõi → cả phần khi người viết giữ cả cột, không thì đúng HV của người viết. */
       const caPhan = nv.nguoi(ph, null).some((x) => x.id === gv);
@@ -631,9 +632,20 @@ function quaViecBc(uid: number, c: Lop, homNay: string): QuaViecBc {
 function tungGiuBc(uid: number, classId: number, dot: string): Map<string, Set<number>> | null {
   const rows = db().prepare(`SELECT json_extract(before_json, '$.giu."' || ?1 || '"') AS giu FROM audit_logs WHERE entity_type = 'class' AND entity_id = ?2
     AND action IN ('bao_cao_ph.nguoi', 'bao_cao_ph.nguoi_hoan') AND json_extract(before_json, '$.dot') = ?3`).all(String(uid), classId, dot) as { giu: string | null }[];
+  return gopGiu(rows.map((r) => r.giu));
+}
+/** Gộp `before.giu` của MỘT người ở nhiều lượt: phần → HV; null = không có gì. */
+export function gopGiu(giu: readonly (string | null)[]): Map<string, Set<number>> | null {
   const m = new Map<string, Set<number>>();
-  for (const r of rows) for (const [ph, ds] of Object.entries(JSON.parse(r.giu ?? '{}') as Record<string, number[]>)) m.set(ph, new Set([...(m.get(ph) ?? []), ...ds]));
+  for (const x of giu) for (const [ph, ds] of Object.entries(JSON.parse(x ?? '{}') as Record<string, number[]>)) m.set(ph, new Set([...(m.get(ph) ?? []), ...ds]));
   return m.size ? m : null;
+}
+/** Đợt 61 (ý 55): người của khoá đang viết ít nhất một ô `uid` từng giữ (không có nhật ký: coi như có, như trước). */
+export function dangVietOTungGiu(uid: number, classId: number, gv: number, dot: string): boolean {
+  const cu = tungGiuBc(uid, classId, dot), homNay = demoToday(), d = cu && dotCuaLop(docLop(classId), homNay)?.ds.find((x) => x.ma === dot);
+  if (!cu || !d) return true;
+  const nv = nguoiVietDot(classId, d, homNay);
+  return [...cu].some(([ph, ds]) => ds.size > 0 && [...ds].some((hv) => nv.nguoi(ph, hv).some((x) => x.id === gv)));
 }
 /** Đợt 56: HV người xem đọc được ở đợt (một phần, hoặc bất kỳ phần nào khi không nêu `phan`) = ô của mình (`chiHv`) + ô nhờ việc (`quaViecBc`). null = mọi HV của đợt. */
 function hvDuocXem(q: ReturnType<typeof quyenBc>, qv: QuaViecBc | null, dot: string, phan?: string): Set<number> | null {
@@ -656,7 +668,8 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
     const nguoi = nv?.nguoi(x.khoa, null) ?? [];
     const gv = new Map([...nguoi, ...(nv?.rieng ?? []).filter((r) => r.phan === x.khoa && em.some((e) => e.id === r.hv))].map((r) => [r.id, r.ten]));
     return { khoa: x.khoa, ngan: x.ngan, ten: x.ten, cuaToi: toi.has(x.khoa), duocGiao: giao?.get(x.khoa) === 'phu_trach', nguoi, laToi: nguoi.length === 1 && nguoi[0].id === p.userId,
-      gv: [...gv].map(([id, ten]) => ({ id, ten })), luat: nv?.luat.get(x.khoa) ?? [], doi: !!nv?.doi.some((r) => r.phan === x.khoa && r.hv == null) };
+      gv: [...gv].map(([id, ten]) => ({ id, ten })), luat: nv?.luat.get(x.khoa) ?? [], doi: !!nv?.doi.some((r) => r.phan === x.khoa && r.hv == null),
+      ...(q.xem || toi.has(x.khoa) || giao?.has(x.khoa) ? {} : { khongXem: true }) };
   });
   /* N281: `hanGoc` = hạn tính khi đợt đã sửa hạn (web: "Về mặc định"). */
   const dsDot = ds.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay), mo: x.mo, han: x.han, hanGoc: x.hanGoc ?? null, them: x.loai === 'them', ten: x.ten ?? null }));

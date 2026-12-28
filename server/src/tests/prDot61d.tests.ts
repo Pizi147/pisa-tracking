@@ -115,4 +115,52 @@ export async function runPrDot61dTests(t: YThucTestKit) {
     }
     for (const e of xuat('pdf').ds) for (const p of e.phan) bang(p.gv, ten(gvBc(e.hocVien === tenHv ? A : B, p.khoa)), `PDF ${p.khoa}`);
   }));
+
+  // ---------------------------------------------------------------- ý 55 · GV cũ bấm tin "Việc chuyển sang …"
+  const accounts: any = await import('../platform/accounts.ts');
+  const bc: any = await import('../classes/baoCaoPh.ts');
+  const nvb: any = await import('../classes/nguoiVietBc.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const { moViecTheoKhoa }: any = await import('../worklist/moViec.ts');
+  let soTk = 0;
+  const gvMoi = (t0: string) => accounts.createAccount(P.admin, { email: `dot61d.${++soTk}${accounts.EMAIL_SUFFIX}`, password: `matkhau-dot61d-${soTk}`, fullName: `DOT61D ${t0}`, roles: [{ role: 'teacher', branches: ['MB'] }] }).userId as number;
+  const doi = (phan: string, moi: number | null, nguoiCu: number | null = null, hv: number | null = null) => lam(() => nvb.doiNguoiViet(QL, B, { dot: DOT, phan, studentId: hv, userId: moi, nguoiCu })) as { luot: number };
+  const tinCua = (u: number) => all("SELECT id, title, duong, created_at AS luc FROM notifications WHERE user_id = ? AND dedup_key LIKE 'bc-ph-nguoi:%' ORDER BY id", u);
+  const khoaTin = (u: number) => decodeURIComponent(tinCua(u).at(-1).duong.split('viec=')[1] ?? '');
+  /** Bấm tin như web: mở việc của link → trang theo khoá việc → phần đầu mở được → danh sách HV. */
+  const bamTin = (u: number) => {
+    const p = () => loadPrincipal(u), d = lam(() => moViecTheoKhoa(p(), khoaTin(u))), dot = d.key.split(':').slice(3).join(':');
+    const tr = lam(() => bc.trangBaoCaoPh(p(), B, dot)), cot = tr.phan.filter((x: any) => !x.khongXem && x.gv.some((g: any) => g.id === d.ownerId)).map((x: any) => x.khoa);
+    return { chu: d.ownerId, chiXem: d.chiXem, daGiaoCho: d.daGiaoCho, cot, hv: cot.map((k: string) => lam(() => bc.phanBaoCaoPh(p(), B, dot, k)).em.map((e: any) => [e.id, e.viet])), tatCa: tr.em.map((e: any) => e.id) };
+  };
+  check('D61d-55a · Head giao cả ba cột cho người khác: GV cũ của một HV bấm tin → đúng phần mình từng viết, đúng HV đó, chỉ đọc', thuBc(() => {
+    hocHaiLop();
+    const X = gvBc(A, 'speaking'), C = gvMoi('C');
+    for (const k of ['listening', 'reading', 'speaking']) doi(k, C);
+    const r = bamTin(X);
+    bang([r.chu, r.chiXem, r.cot, r.hv, r.tatCa], [C, true, ['speaking'], [[[HV, false]]], [HV]], 'mở từ tin');
+  }));
+  check('D61d-55b · Head đổi thêm lần nữa: tin chưa đọc ghi người đang viết, không thêm tin, link vẫn mở; người vừa thôi cũng mở được', thuBc(() => {
+    hocHaiLop();
+    const X = gvBc(A, 'speaking'), C = gvMoi('C'), Z = gvMoi('Z');
+    for (const k of ['listening', 'reading', 'speaking']) doi(k, C);
+    const n = tinCua(X).length, luc = tinCua(X).at(-1).luc;
+    for (const k of ['listening', 'reading', 'speaking']) doi(k, Z, C);
+    bang([tinCua(X).length, tinCua(X).at(-1).luc], [n, luc], 'không tin mới, không đẩy lên đầu');
+    assert(tinCua(X).at(-1).title.startsWith(`Việc chuyển sang ${ten(Z)}:`), tinCua(X).at(-1).title);
+    const r = bamTin(X);
+    bang([r.chu, r.chiXem, r.cot, r.hv], [Z, true, ['speaking'], [[[HV, false]]]], 'mở từ tin');
+  }));
+  check('D61d-55c · Đổi tiếp ĐÚNG ô của GV cũ khi người giữa còn cột khác: tin và việc mở theo người đang viết ô đó, không theo người giữa', thuBc(() => {
+    hocHaiLop();
+    const X = gvBc(A, 'speaking'), C = gvMoi('C'), Z = gvMoi('Z');
+    for (const k of ['listening', 'speaking']) doi(k, C);
+    doi('speaking', Z, C);
+    assert(tinCua(X).at(-1).title.startsWith(`Việc chuyển sang ${ten(Z)}:`), tinCua(X).at(-1).title);
+    const r = bamTin(X);
+    bang([r.chu, r.chiXem, r.cot, r.hv], [Z, true, ['speaking'], [[[HV, false]]]], 'mở từ tin');
+    const y = gvMoi('ngoài');
+    assert(loiCua(() => moViecTheoKhoa(loadPrincipal(y), khoaTin(X))) !== null && loiCua(() => bc.phanBaoCaoPh(loadPrincipal(y), B, DOT, 'reading')) !== null, 'người ngoài vẫn bị chặn');
+    assert(loiCua(() => bc.phanBaoCaoPh(loadPrincipal(X), B, DOT, 'listening')) !== null, 'phần không phải của mình vẫn bị chặn');
+  }));
 }
