@@ -37,9 +37,9 @@ export function OMau({ mau, value, onChange, autoFocus, kyNang, layLai, soan, ..
     <span className="relative block">
       <textarea className="field block w-full" {...r} ref={o} value={hien} onScroll={() => { if (mo.current && o.current) mo.current.scrollTop = o.current.scrollTop; }}
         onChange={(e) => { setGo(e.target.value); onChange(raMau(e.target.value, mau)); }} />
-      {/* Ví dụ mờ sau nhãn chưa có chữ: lớp chữ trùng khít ô, chữ thật ẩn đi. */}
+      {/* Ví dụ mờ sau nhãn chưa có chữ: lớp chữ trùng khít ô, chữ thật ẩn đi. Dòng ví dụ chỉ một dòng (ô hẹp thì cắt …), xuống dòng là đè nhãn dưới. */}
       {viDu.length > 0 && <div ref={mo} aria-hidden className="field pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words !border-transparent !bg-transparent">
-        {hien.split('\n').map((l, i) => { const v = viDu[mau.findIndex((n) => l.trim() === `${n}:`)]; return <div key={i}><span className="invisible">{l || ' '}</span>{v && <span className="text-[color:var(--o-nhap-goi-y)]">{v}</span>}</div>; })}
+        {hien.split('\n').map((l, i) => { const v = viDu[mau.findIndex((n) => l.trim() === `${n}:`)]; return <div key={i} className={v ? 'overflow-hidden text-ellipsis whitespace-pre' : undefined}><span className="invisible">{l || ' '}</span>{v && <span className="text-[color:var(--o-nhap-goi-y)]">{v}</span>}</div>; })}
       </div>}
     </span>
   );

@@ -16,6 +16,7 @@ export async function runPrDot61cTests(t: YThucTestKit) {
   const pc: any = await import('../classes/phanCongGv.ts');
   const bg: any = await import('../classes/banGiaoGv.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
+  const i18n: any = await import('../../../shared/i18n/index.ts');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
   const web = (f: string) => fs.readFileSync(path.join(REPO, 'web/src', f), 'utf8');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -188,6 +189,26 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     assert(/invalidate\('\/tuyen\/phoi_hop'\)/.test(doan('const nhan = (d: CaseDetail, pa = false)', '\n  };')), 'sửa trường PA');
     assert(/invalidate\('\/cases'\)/.test(doan('const lamMoiViec = ', '\n')) && /lamMoiViec\(\)/.test(doan('const moLaiPa = async', '\n  };')), 'mở lại PA');
     assert((doan('onXepBu={', '\n').match(/lamMoiViec\(\)/g) ?? []).length >= 2, 'xếp bù và Hoàn tác');
+  });
+
+  // ---------------------------------------------------------------- ý 16 · đề xuất thêm PA không trông như đổi PA
+  const yeuCau: any = await import('../duyet/yeuCau.ts');
+  check('D61-16 · GV xin thêm PA khi Case còn PA chạy: khung ghi PA cũ "Vẫn chạy", danh sách không vẽ mũi tên; chưa có PA nào thì ghi Hiện tại như trước', thu(() => {
+    const dto = (id: number) => { xoaNho(); return yeuCau.hopChoDuyet(HEAD, {}).the.find((x: any) => x.loai === 'de_xuat_pa' && x.id === id); };
+    const xin = (caseId: number) => { kq(cases.recordIntervention(GV, caseId, { kind: 'tutor', description: 'Kèm Section 2', status: 'planned', needsApproval: true })); return one(`SELECT MAX(id) id FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa'`).id as number; };
+    const c = caseMoi(); themPa(c.id); const y = dto(xin(c.id));
+    bang([y.truong.nhanHt, d.tomTatYeuCau(y).cu], ['Vẫn chạy', null], 'còn PA chạy');
+    const r = dto(xin(caseMoi().id)); bang([r.truong.nhanHt ?? null, r.truong.ht], [null, ['Chưa có PA']], 'chưa có PA');
+    assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', 'Vẫn chạy')), 'thiếu bản Anh');
+  }));
+
+  // ---------------------------------------------------------------- ý 18 · panel Xác nhận Case nhiều HV
+  check('D61-18 · panel nhiều HV: tên việc và lượt Test cùng chữ với danh sách; chữ mẫu không đè dòng dưới', () => {
+    const viec = (group: string) => ({ group, tieuDe: 'x', luot: 'progress1', contextLabel: 'Progress · W3 DEC' });
+    bang([d.tenViecCaseTheoNhom('cause'), d.tenViecCaseTheoNhom('ghi_nhan_xet'), d.luotViec(viec('cause'))], ['Xác nhận Case', 'Mô tả Case', 'Progress'], 'tên việc theo nhóm');
+    const lo = web('modules/congViec/CaseLo.tsx'); assert(/luotViec\(it\)/.test(lo) && /tenViecCaseTheoNhom/.test(lo), 'panel nhiều HV');
+    assert(/!data\.sos\?\.laMt \|\| data\.choXacNhanS/.test(web('modules/students/NganCase.tsx')), 'panel một HV');
+    assert(/v \? 'overflow-hidden text-ellipsis whitespace-pre'/.test(web('ui/OMau.tsx')), 'dòng ví dụ không xuống dòng');
   });
   void emY;
 }
