@@ -1,6 +1,6 @@
 # Đợt 56 · Báo cáo PH tháng theo GV dạy TỪNG HV nhiều tuần hơn (N529)
 
-Trạng thái: **chưa code**. Chủ SP bảo dừng sau 43b-2 và 42c, phiên planning mới làm tiếp khi chủ SP bảo chạy. Một phiên, một PR. Opus bản mới nhất · high (phương án B: Sonnet bản mới nhất · high).
+Trạng thái: **đang code từ 28/12 tối (N530)**. Một phiên, một PR. Opus bản mới nhất · high (phương án B: Sonnet bản mới nhất · high).
 
 ## Lời chủ SP (28/12)
 "Tôi đã bảo là HV nếu GV dạy HV nào nhiều hơn thì mặc định trong tháng đấy sẽ phải có trách nhiệm viết báo cáo cho HV đấy mà? Tại sao vẫn không tự động chuyển?"

@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_a9a3f5a3-3035-43a4-97f9-99199e74825e` (nén 8 lần, chủ SP bảo bàn giao). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N530** · **Đợt 57** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N531** · **Đợt 57** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -23,7 +23,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Việc dở, theo thứ tự
 
-(Cập nhật 28/12 tối. 43b-2 và 42c đã vào main, không còn phiên code nào chạy. **TẠM DỪNG**, chủ SP nguyên văn: "làm nốt đợt PR đang làm này tạm thời dừng lại và cho tôi prompt bàn giao sang session planning khác nhé".)
+(Cập nhật 28/12 tối. 43b-2 và 42c đã vào main, rồi **CHẠY TIẾP theo N530**: Đợt 56 và 42e đang code cùng lúc. Trước đó chủ SP bảo tạm dừng, nguyên văn: "làm nốt đợt PR đang làm này tạm thời dừng lại và cho tôi prompt bàn giao sang session planning khác nhé".)
 
 1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613), 42a-3 (#3615), 40c-1 và 42a-2 (#3616), 42b-1 (#3618), 40c-2 (#3619), 42b-2 (#3620).
 2. **Phần kế, chỉ mở khi chủ SP bảo chạy:** ① Đợt 56, báo cáo tháng theo GV dạy từng HV nhiều tuần hơn (N529, `docs/superpowers/specs/2026-12-28-dot-56/ke-hoach.md`): PTA khuyên làm trước vì chủ SP đã nhắc lại lần hai, và đợt tháng 12 tới hạn cuối tháng. ② 42e (`42e-khung-viec-vua-sinh.md` Việc 1 đến 7, cộng "42e thêm" ở `ke-hoach.md`). ③ Lượt 9 (43a-1, 43a-2, 43c), lượt 10 (44). Thứ tự gốc: dòng "LÀM TIẾP" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`. PR khó tự duyệt thì gửi ảnh cho chủ SP trước.
