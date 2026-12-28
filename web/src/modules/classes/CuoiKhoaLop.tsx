@@ -755,7 +755,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
     const bo = boTroKhiLen(e.cuoiKhoa?.goiY, len === 'fast_track');
     const loiDong = loi[e.id] ?? (canSua.get(e.id) && canSua.get(e.id) !== 'Ghi lý do ngắn' ? dich(canSua.get(e.id)!) : null);
     const muc = [
-      e.nhanXet && !laGvcn && !bangMoi && <span key="nx" className="min-w-0 truncate" title={`GVCN: ${e.nhanXet}`}>GVCN: {e.nhanXet}</span>,
+      e.nhanXet && !laGvcn && !bangMoi && <span key="nx" className="min-w-0 truncate" title={`${t('GVCN')}: ${e.nhanXet}`}>{t('GVCN')}: {e.nhanXet}</span>,
       bo && (len === 'len_lop' || (len === 'fast_track' && bo.buoiMon)) && <span key="bo" className="whitespace-nowrap">{t('+ bổ trợ {n} buổi · {tuan} tuần', { n: bo.soBuoi, tuan: bo.soTuan })}</span>,
       !khoa(e) && canLyDo && !x.lyDo.trim() && !bangMoi && <span key="ly-do" className="whitespace-nowrap font-semibold text-soon">⚠ {t('Ghi lý do ngắn')}</span>,
       !e.lenh && e.nhap && laQl && <span key="nhap" className="whitespace-nowrap">{t('Nháp — chỉ Head thấy')}</span>,

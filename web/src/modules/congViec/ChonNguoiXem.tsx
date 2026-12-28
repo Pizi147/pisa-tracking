@@ -6,7 +6,7 @@ import { t } from '@shared/i18n/index.ts';
 
 /** N141: một người trong bộ chọn (`GET /my-work/nguoi-chon`). */
 export type NguoiChon = { id: number; ten: string; loai: 'gv' | 'tvv' | 'bpxl' | 'quan-ly'; moTa: string; viec: number; quaHan: number };
-const NHAN_LOAI: Record<NguoiChon['loai'], string> = { gv: 'GV', tvv: 'TVV', bpxl: 'BPXL', 'quan-ly': 'Head' };   // HEAD-2: vai manager tên "Head" (mockup a7 vẽ "Quản lý" trước đổi tên)
+const NHAN_LOAI: Record<NguoiChon['loai'], string> = { gv: t('GV'), tvv: t('TVV'), bpxl: 'BPXL', 'quan-ly': 'Head' };   // HEAD-2: vai manager tên "Head" (mockup a7 vẽ "Quản lý" trước đổi tên)
 
 /**
  * N141 (mockup v34 a1 · a7 · a8 · a12): "Chọn GV / TVV / BPXL / người" cạnh Của tôi · Của GV · Tất cả. MỘT request khi MỞ hộp (giữ trong phiên — `useApi`),

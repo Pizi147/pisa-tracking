@@ -12,7 +12,7 @@ import { DauThe, NutXemToanBo, NutXuat, RongDau, VaoHangLoc, thamSoLoc, type Pha
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { napDanhSach, ptX, sheetDanhSachHoacLoi, soX, xuatBaoCao } from './xuatV2.ts';
 import type { OXlsx, SheetDep } from '../../lib/xlsxDep.ts';
-import { donViHv, t } from '@shared/i18n/index.ts';
+import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { nhanKhoang, tenMonNgan, type ChiNhanhV2Kq, type DongChiNhanhV2, type TyLeCn } from '@shared/domain/index.ts';
 
 /**
@@ -53,7 +53,7 @@ export function BaoCao(pv: PhamViPhanTich) {
 
   if (api.error) return <ErrorState message={api.error.message} hint={api.error.hint} status={api.error.status} onRetry={api.reload} />;
   if (!api.data) return <Skeleton rows={8} />;
-  const d = api.data;
+  const d = { ...api.data, tong: { ...api.data.tong, ten: dich(api.data.tong.ten) } };   // "Toàn hệ thống" từ máy chủ
   const lop = d.cheDo === 'lop';
   /* Nguồn panel của một hàng: lớp → `lop=`, chi nhánh → `branchId=` (cùng tham số kỳ / khung). */
   const qHang = (h: DongChiNhanhV2) => (h.khoa === 'tong' ? q : h.khoa.startsWith('lop:') ? `${q}&lop=${h.id}` : thamSoLoc({ ...pv, ct, classId: null, branchId: h.id }));

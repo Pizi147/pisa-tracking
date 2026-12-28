@@ -88,7 +88,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   if (!d) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 
   const mo = d.trangThai === 'mo';
-  const nguoiTra = d.nguoiTra.ten ?? 'TVV';   // N504: TVV, CX, Head hoặc GVCN
+  const nguoiTra = d.nguoiTra.ten ?? t('TVV');   // N504: TVV, CX, Head hoặc GVCN
   const lamDuoc = mo && d.coTheLam;
   const dsCach: [Cach, string][] = [['sua', t('Sửa rồi gửi lại')], ['giu', t('Giữ nguyên')],
     ...(caLan ? (d.coTheThuHoi ? [['thu_hoi', t('Thu hồi')] as [Cach, string]] : []) : d.coTheXoa ? [['xoa', t('Xoá vi phạm')] as [Cach, string]] : [])];

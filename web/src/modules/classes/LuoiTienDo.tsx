@@ -417,7 +417,7 @@ export function LuoiTienDo({ cot, ems, tenHv, bai, baiChung, truocBai, truocCode
     return () => o.disconnect();
   }, [rongToiThieu]);
   const donVi = (b: BaiChung) => (b.kieu === 'diem' ? `/${so(b.thang!)}` : b.kieu === 'band' ? 'Band' : '');
-  const cotRong = <colgroup>{s && <col style={{ width: 44 }} />}{phan.map((c, i) => <col key={i} style={{ width: `${((c / tong) * (s ? 96 : 100)).toFixed(2)}%` }} />)}</colgroup>;
+  const cotRong = <colgroup>{s && <col style={{ width: 44 }} />}{phan.map((c, i) => <col key={i} style={i === phan.length - 1 ? undefined : { width: `${((c / tong) * (s ? 96 : 100)).toFixed(2)}%` }} />)}</colgroup>;   // cột cuối nhận phần dư: đặt % cho mọi cột thì trình duyệt nới cả cột ô tích (44 → 58), cột tên xê khi kéo ngang
   /* `noi` = bản nổi của bảng phải kéo ngang: khung kéo ngang giữ đầu cột thật lại, bản nổi dính theo trang và đi theo thanh kéo. */
   const dauCot = (noi = false) => (
     <thead>

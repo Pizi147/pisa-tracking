@@ -23,7 +23,7 @@ import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
 import { BUOC_HAN, CHO_DOI_PA, CHON_DA_MO, CHUA_CHON, PA_DE_CHON, SOS_LUC, UNCONFIRMED_PRESET, hanCha } from '../cases/sosState.ts';
 import { CHI_NHANH_EM } from './baoPhTvv.ts';
 import { hoiDong, moTaSosTuDong } from './phoiHop.ts';
-import { LEN_TAY_SQL } from './tuyen.ts';
+import { LEN_TAY_SQL, hetBoTuyen, nguoiBoSos } from './tuyen.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { kiemNguoiNhanLo, laCxThuan, nguoiGiuHop, thuSuaXong, vaiHeadQt, vuaBo } from '../worklist/giaoViec.ts';
@@ -341,6 +341,11 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
   return out;
 }
 
+/** Việc chính để vẽ khung (đọc, trả về sau khi sửa): người đã bỏ theo dõi cả tuyến không còn tên. Nơi gửi tin đọc `chaCuaLuot`. */
+export function chaChoKhung(p: Principal, attemptId: number, o: { kemCase?: boolean } = {}): ChaSos | undefined {
+  const c = chaCuaLuot([attemptId], p, o).get(attemptId), bo = c && nguoiBoSos(attemptId);
+  return bo?.size ? { ...c!, theoDoi: c!.theoDoi.filter((x) => !bo.has(x.id)) } : c;
+}
 export function chaSua(p: Principal, attemptId: number): ChaSos {
   const c = chaCuaLuot([attemptId], p).get(attemptId);
   if (!c) throw notFound('Không tìm thấy việc chính của lần lên SOS này.');
@@ -475,7 +480,7 @@ export function suaMoTaCha(p: Principal, attemptId: number, body: { moTa?: unkno
   const dangLuu = c.moTaTuDong ? null : c.moTa;
   const cu = body.moTaCu == null || body.moTaCu === '' ? null : String(body.moTaCu);
   if (!c.moTaTuDong && cu !== dangLuu) throw conflict('Mô tả vừa được người khác sửa — mở lại để xem.');
-  if (moi === dangLuu) return c;
+  if (moi === dangLuu) return chaChoKhung(p, attemptId)!;
   tx(() => {
     if (moi) db().prepare(`INSERT INTO viec_mo_ta (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('sos', ?, ?, ?, ?)
         ON CONFLICT(loai, ref_id) DO UPDATE SET noi_dung = excluded.noi_dung, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`).run(attemptId, moi, p.userId, nowIso());
@@ -484,7 +489,7 @@ export function suaMoTaCha(p: Principal, attemptId: number, body: { moTa?: unkno
     writeAudit({ actorUserId: p.userId, action: 'sos_cha.mo_ta', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, before: { moTa: dangLuu }, after: { moTa: moi } });
     if (c.trangThai !== 'mo') baoSuaCha(c, p, 'sửa mô tả');
   });
-  return chaCuaLuot([attemptId], p).get(attemptId)!;
+  return chaChoKhung(p, attemptId)!;
 }
 
 /** GVCN bấm hạn việc chính để gia hạn (`han` null = về mặc định) — KHÔNG dời hạn việc con. So-và-đổi theo `hanCu`. */
@@ -496,7 +501,7 @@ export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown
   const hanCu = body.hanCu == null || body.hanCu === '' ? null : String(body.hanCu);
   if (hanCu !== c.hanChon) throw conflict('Hạn vừa được người khác sửa — mở lại để xem.');
   const { gioCu, gio } = gioMoiCua('sos', attemptId, body, c.han, han);   // N326
-  if (han === c.hanChon && gio === gioCu) return c;
+  if (han === c.hanChon && gio === gioCu) return chaChoKhung(p, attemptId)!;
   tx(() => {
     db().prepare(`INSERT INTO viec_sos_cha (attempt_id, han_chon) VALUES (?, ?) ON CONFLICT(attempt_id) DO UPDATE SET han_chon = excluded.han_chon`).run(attemptId, han);
     datGioHan('sos', attemptId, han ?? c.hanMacDinh, gio, p.userId);
@@ -504,7 +509,7 @@ export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown
     writeAudit({ actorUserId: p.userId, action: 'sos_cha.han', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, before: { han: hanKemGio(c.han, gioCu) }, after: { han: hanKemGio(han ?? c.hanMacDinh, gio) } });
     if (c.trangThai !== 'mo') baoSuaCha(c, p, 'sửa hạn');   // chủ SP 09/12 chiều: việc đã xong sửa hạn được
   });
-  return chaCuaLuot([attemptId], p).get(attemptId)!;
+  return chaChoKhung(p, attemptId)!;
 }
 
 /** N434: HV đang học, lượt chưa huỷ, lộ trình chưa đóng — điều kiện mở lại bước / dòng chọn đã đóng theo HV hay lượt. */
@@ -546,7 +551,7 @@ function moLaiChon(p: Principal, c: ChaSos, chon: { id: number }): ChaSos {
     baoSuaCha(c, p, 'mở lại');
     writeAudit({ actorUserId: p.userId, action: 'sos_cha.mo_lai', entityType: 'assessment_attempt', entityId: id, entityLabel: c.ten, after: { chonBuoc: chon.id } });
   });
-  return chaCuaLuot([id], p).get(id)!;
+  return chaChoKhung(p, id)!;
 }
 
 /**
@@ -571,7 +576,7 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
       thuSuaXong({ loai: 'sos', id: attemptId, tieuDe: c.ten } as any, p, 'mở lại');
       writeAudit({ actorUserId: p.userId, action: 'sos_cha.hoan_tac_mo_lai', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten });
     });
-    return chaCuaLuot([attemptId], p).get(attemptId)!;
+    return chaChoKhung(p, attemptId)!;
   }
   /* N295 ⑲: Hoàn tác "Mở lại" — lần mở lại vừa dời hạn (dòng hạn ngay sau dòng mở) thì trả hạn cũ. */
   const [lanHan, lanMo] = !lai && body.nhanh === true
@@ -608,7 +613,7 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
     else db().prepare('DELETE FROM notifications WHERE dedup_key GLOB ? AND read_at IS NULL').run(`${KHOA_XONG_SOS(attemptId)}*`);
     writeAudit({ actorUserId: p.userId, action: lai ? 'sos_cha.mo_lai' : 'sos_cha.xong', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { conMo: c.conMo } });
   });
-  return chaCuaLuot([attemptId], p).get(attemptId)!;
+  return chaChoKhung(p, attemptId)!;
 }
 
 /**
@@ -627,7 +632,7 @@ export function bamTrangThaiCha(p: Principal, attemptId: number, body: { hoanTac
   return tx(() => {
     const c = hoanThanhCha(p, attemptId, { nhanh: true });
     /* Lượt chưa mở tuyến (`moLaiChon`): `hoanThanhCha` đã trả nguyên bản chụp, dòng mở lại không còn. */
-    if (!cu || !db().prepare('SELECT 1 FROM viec_giao_lan WHERE id = ?').get(mo.id)) return c;
+    if (!cu || !db().prepare('SELECT 1 FROM viec_giao_lan WHERE id = ?').get(mo.id)) return chaChoKhung(p, attemptId)!;
     /* Từ lúc mở lại tuyến có thêm bước chờ (lấy lại, việc con mới): hoàn tác thì khép luôn bước đó mà không qua Head → chặn. */
     if ((cu.truong === 'tu_xong_con' && c.conMo) || db().prepare(`SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ? AND remove_reason_code = 'system_theo_cha' AND removed_at >= ?`).get(attemptId, mo.luc))
       throw conflict('Tuyến đã có bước mới từ lúc mở lại nên không hoàn tác được. Làm hoặc bỏ bước đó thì tuyến tự đóng.');
@@ -637,7 +642,7 @@ export function bamTrangThaiCha(p: Principal, attemptId: number, body: { hoanTac
     const lan = db().prepare(`SELECT id, truong, cu, moi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND id >= ? AND boi IN (?, ?) AND truong IN ('mo_lai', 'han', 'xong') ORDER BY id`).all(attemptId, mo.id, p.userId, mo.boi) as { id: number; truong: string; cu: string | null; moi: string | null }[];
     const han = lan.filter((l) => l.truong === 'han'), hanVe = han[0]?.cu === han.at(-1)?.moi;
     db().prepare('DELETE FROM viec_giao_lan WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(lan.filter((l) => l.truong !== 'han' || hanVe).map((l) => l.id)));
-    return chaCuaLuot([attemptId], p).get(attemptId)!;
+    return chaChoKhung(p, attemptId)!;
   });
 }
 
@@ -656,9 +661,10 @@ export function themTheoDoiCha(p: Principal, attemptId: number, body: { userIds?
   if (!ds.length) throw badRequest('Chọn người theo dõi.');
   tx(() => {
     const moi = themDongTheoDoi(c, ds, p.userId, undefined, true);
+    hetBoTuyen('sos', attemptId, ds);
     if (moi.length) writeAudit({ actorUserId: p.userId, action: 'sos_cha.theo_doi', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { them: moi } });
   });
-  return chaCuaLuot([attemptId], p).get(attemptId)!;
+  return chaChoKhung(p, attemptId)!;
 }
 /** TRONG tx: thêm người theo dõi việc chính SOS + lịch sử; trả người vừa thêm. `tay`: người đang theo dõi chỉ vì việc con thành thêm tay. Nơi tự thêm (N287) bỏ người đang phụ trách trước khi gọi. */
 export function themDongTheoDoi(c: ChaSos, ds: readonly number[], boi: number, luc = nowIso(), tay = false): number[] {
@@ -684,7 +690,7 @@ export function boTheoDoiCha(p: Principal, attemptId: number, uid: number): ChaS
     ghiLanSos(attemptId, 'theo_doi', String(uid), null, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'sos_cha.theo_doi', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { bo: uid } });
   });
-  return chaCuaLuot([attemptId], p).get(attemptId)!;
+  return chaChoKhung(p, attemptId)!;
 }
 
 /**
@@ -700,9 +706,9 @@ export function doiPhuTrachCha(p: Principal, attemptId: number, body: { userId?:
   if ((body.phuTrachCu == null || body.phuTrachCu === '' ? null : Number(body.phuTrachCu)) !== cu) throw conflict('Người phụ trách vừa được người khác đổi — mở lại việc để xem.');
   const chon = body.userId == null || body.userId === '' ? null : kiemNguoiNhanLo([body.userId])[0];
   const moi = chon === c.phuTrachLuat?.id ? null : chon;   // chọn đúng người theo luật = về mặc định
-  if (moi === cu) return c;
+  if (moi === cu) return chaChoKhung(p, attemptId)!;
   ghiPhuTrach(p, c, cu, moi, () => { if (moi !== null && moi !== p.userId) themDongTheoDoi(c, [p.userId], p.userId); });   // N287 ②: người giao tự theo dõi
-  return chaCuaLuot([attemptId], p).get(attemptId)!;
+  return chaChoKhung(p, attemptId)!;
 }
 /** N273 c19: Hoàn tác lần đổi người phụ trách gần nhất — 409 khi sau đó đã đổi tiếp. */
 export function hoanTacPhuTrachCha(p: Principal, attemptId: number): ChaSos {
@@ -716,7 +722,7 @@ export function hoanTacPhuTrachCha(p: Principal, attemptId: number): ChaSos {
   ghiPhuTrach(p, c, cu, l.cu == null ? null : Number(l.cu), () => {   // N287 ②: gỡ theo dõi mà chính lần giao đó thêm cho người giao
     if (db().prepare(`DELETE FROM viec_theo_doi WHERE loai = 'sos' AND ref_id = ?1 AND user_id = ?2 AND them_boi = ?2 AND luc >= ?3`).run(attemptId, l.boi, l.luc).changes) ghiLanSos(attemptId, 'theo_doi', String(l.boi), null, p.userId);
   }, true);
-  return chaCuaLuot([attemptId], p).get(attemptId)!;
+  return chaChoKhung(p, attemptId)!;
 }
 function ghiPhuTrach(p: Principal, c: ChaSos, cu: number | null, moi: number | null, theoDoi: () => void, hoanTac = false): void {
   tx(() => {

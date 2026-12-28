@@ -176,7 +176,7 @@ function useTenNguoi() {
 /** K1-02 (chủ SP 17/12): nhãn vai cạnh tên — "GV" · "TVV" · "CX · Admin"… */
 function ChipVai({ g }: { g: { viec: readonly Dong[] } }) {
   const vai = nhanVaiNguoi(g.viec[0]?.ownerVai);
-  return vai ? <span className={`${CHIP_VUONG} text-dim`}>{vai}</span> : null;
+  return vai ? <span className={`${CHIP_VUONG} text-dim`}>{vai.split(' · ').map((v) => dich(v)).join(' · ')}</span> : null;
 }
 type MoPanel = { tieuDe: string; phu?: ReactNode; nhom: NhomPanel[]; chan: { to: string; nhan: string } };
 function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: number | null | undefined) => string | null) | null; onMo: (p: MoPanel) => void }) {

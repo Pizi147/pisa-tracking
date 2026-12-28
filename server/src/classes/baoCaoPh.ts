@@ -13,7 +13,7 @@ import { GV_CON_DAY_SQL, activeAt, lopDayDu, vaiTaiChiNhanh, type Principal } fr
 import { coNho, datNho, goiY, nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { kyVongCuaLuot } from '../fasttrack/attempts.ts';
 import { ghiNhatKy, writeAudit, writeAuditLo } from '../platform/audit.ts';
-import { HV_DANG_HOC_SQL, SU_KIEN_NGHI_SQL, quangThucHoc } from '../students/tamDung.ts';
+import { HV_DANG_HOC_SQL, ngayKetThucHoc, SU_KIEN_NGHI_SQL, quangThucHoc } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
 import { allProgrammes, programmeByCode, tenBaiTu } from '../normal/regular.ts';
@@ -339,7 +339,7 @@ function dotThieuLo(lops: readonly { c: Lop; bo: readonly PhanBc[]; ds: readonly
   const can = lops.filter((l) => l.ds.length);
   if (!can.length) return out;
   const ghiDanh = db().prepare(
-    `SELECT e.class_id, s.id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon, ${COT_MOI_FT('e')}
+    `SELECT e.class_id, s.id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_KET_THUC('s', 'e')} AS kt, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon, ${COT_MOI_FT('e')}
        FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn'`,
   ).all(JSON.stringify(can.map((l) => l.c.id))) as any[];
   const emDot = new Map(can.flatMap((l) => l.ds.map((x) => {
@@ -407,7 +407,7 @@ const KET_THUC_CUNG_LOP = `(s.status = 'finished' AND e.status = 'completed' AND
 /** Ghi danh lớp cho đợt (bắt đầu ≤ `moc`; không nêu: mọi ghi danh — đọc một lần cho nhiều đợt, `emCuaDot` lọc lại theo mốc từng đợt). Xếp theo tên. */
 function docGhiDanhBc(classId: number, moc = '9999-12-31'): any[] {
   return (db().prepare(
-    `SELECT s.id, s.full_name, s.dob, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon, ${COT_MOI_FT('e')}
+    `SELECT s.id, s.full_name, s.dob, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_KET_THUC('s', 'e')} AS kt, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon, ${COT_MOI_FT('e')}
        FROM enrollments e JOIN students s ON s.id = e.student_id
       WHERE e.class_id = ? AND (${HV_DANG_HOC_SQL('s')} OR ${KET_THUC_CUNG_LOP}) AND substr(e.started_at, 1, 10) <= ? AND e.status != 'withdrawn'
       ORDER BY s.id`,
@@ -415,8 +415,10 @@ function docGhiDanhBc(classId: number, moc = '9999-12-31'): any[] {
 }
 
 /** N71: loại bài Progress / Final em có ở lớp của ghi danh ĐÃ RỜI (`group_concat`); ghi danh còn mở → NULL, không đọc lượt. `e` bí danh `enrollments`. */
-export const COT_BAI_ROI = (e: string) => `CASE WHEN ${e}.ended_at IS NOT NULL THEN (SELECT group_concat(DISTINCT a.kind) FROM assessment_attempts a
+export const COT_BAI_ROI = (e: string) => `CASE WHEN ${e}.ended_at IS NOT NULL OR ${e}.status = 'completed' THEN (SELECT group_concat(DISTINCT a.kind) FROM assessment_attempts a
   WHERE a.student_id = ${e}.student_id AND a.class_id = ${e}.class_id AND a.kind IN ('progress', 'final') AND a.status != 'cancelled') END`;
+/** Đợt 60a: HV đã Học lại ở lớp khác, ghi danh lớp cũ đã xong mà trống ngày hết → các lần Kết thúc học, `emTrongDot` lấy ra ngày hết; dòng khác NULL (không đọc Hành trình). */
+export const COT_KET_THUC = (s: string, e: string) => `CASE WHEN ${e}.status = 'completed' AND ${e}.ended_at IS NULL AND ${s}.status = 'active' THEN ${SU_KIEN_NGHI_SQL(`${e}.student_id`)} END`;
 /**
  * BO-BAO-CAO-PH (chủ SP 26/11): mã các đợt Head / Quản trị / Admin đã bỏ báo cáo của em Ở LỚP CỦA GHI DANH (`group_concat`, khoá em × lớp × đợt) — cột kèm
  * câu ghi danh, KHÔNG thêm câu. `s` bí danh `students`, `e` bí danh `enrollments`. Bỏ theo lớp (PTA 26/11): lớp khác của em không bị ảnh hưởng. Mọi nơi đếm em trong đợt đi qua `emTrongDot` nên em bỏ rời mọi nơi cùng lúc.
@@ -485,12 +487,13 @@ const hocTheoMon = (c: Pick<Lop, 'programme_code' | 'is_fast_track' | 'moc_lap'>
  * `emCuaDot` và `emTheoLo` (việc GV / Admin / QL, xuất) dùng chung. BO-BAO-CAO-PH: em Head / Quản trị / Admin đã bỏ đợt này → không trong đợt (`kemBo`: vẫn tính, để tab lớp
  * hiện "Không báo cáo" + Khôi phục).
  */
-export function emTrongDot(r: { tu: string | null; den: string | null; bai: string | null; bo?: string | null } & DongMoiFt, d: DotBc, homNay: string, kemBo = false): boolean {
+export function emTrongDot(r: { tu: string | null; den: string | null; bai: string | null; kt?: string | null; bo?: string | null } & DongMoiFt, d: DotBc, homNay: string, kemBo = false): boolean {
   if (!kemBo && emBoDot(r, d)) return false;
   const moc = mocDot(d, homNay);
   if (!r.tu || r.tu > moc) return false;
-  if (!r.den || r.den > moc) return true;
-  return (d.loai === 'progress' || d.loai === 'final') && r.den >= d.mo && (r.bai ?? '').split(',').includes(d.loai);
+  const den = r.den ?? (r.kt ? ngayKetThucHoc(r.kt, r.tu) : null);
+  if (!den || den > moc) return true;
+  return (d.loai === 'progress' || d.loai === 'final') && den >= d.mo && (r.bai ?? '').split(',').includes(d.loai);
 }
 
 /**

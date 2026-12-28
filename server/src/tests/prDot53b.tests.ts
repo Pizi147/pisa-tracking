@@ -385,10 +385,9 @@ export async function runPrDot53bTests(t: any) {
   });
 
   // ---------------------------------------------------------------- Việc 7
-  check('D53b-7 · mã Phối hợp SOS không ai gọi đã gỡ: tệp cũ chỉ còn dòng chuyển kiểu, đường thêm việc và thẻ kết quả SOS không còn', () => {
+  check('D53b-7 · mã Phối hợp SOS không ai gọi đã gỡ: tệp cũ, đường thêm việc và thẻ kết quả SOS không còn', () => {
     const doc = (f: string) => fs.readFileSync(f, 'utf8');
-    const cu = doc('web/src/modules/yThuc/PhoiHopSosSection.tsx');
-    assert(!/function |useState|api\./.test(cu) && /export type \{ CoordAction, CoordTurn \} from '\.\/kieuPhoiHop\.ts';/.test(cu), 'PhoiHopSosSection.tsx còn thân component');
+    assert(!fs.existsSync('web/src/modules/yThuc/PhoiHopSosSection.tsx'), 'PhoiHopSosSection.tsx còn');   // Đợt 60b ý 7: ba tệp congViec đã lấy kiểu ở kieuPhoiHop.ts
     assert(/export type CoordTurn = /.test(doc('web/src/modules/yThuc/kieuPhoiHop.ts')), 'kiểu chưa ở kieuPhoiHop.ts');
     assert(!fs.existsSync('web/src/ui/TheKetQuaSos.tsx'), 'TheKetQuaSos.tsx còn');
     assert(!/'\/attempts\/:id\/phoi-hop-sos'/.test(doc('server/src/routes/index.ts')), 'POST /attempts/:id/phoi-hop-sos còn');

@@ -39,7 +39,7 @@ const COT: { key: Cot; nhan: string; rong: number; so?: boolean }[] = [
   /* P8 (mockup k5): Môn học ngay sau tên — thấy được không cần cuộn ngang. */
   { key: 'monDangKy', nhan: t('Môn học'), rong: 300 },
   { key: 'dob', nhan: t('Ngày sinh'), rong: 190 },
-  { key: 'email', nhan: 'Email', rong: 250 }, { key: 'consultantUserId', nhan: 'TVV', rong: 210 },
+  { key: 'email', nhan: 'Email', rong: 250 }, { key: 'consultantUserId', nhan: t('TVV'), rong: 210 },
   { key: 'phone', nhan: dich(NHAN_LIEN_HE.phone), rong: 150 }, { key: 'parentName', nhan: dich(NHAN_LIEN_HE.parentName), rong: 190 },
   { key: 'parentRelation', nhan: dich(NHAN_LIEN_HE.parentRelation), rong: 110 }, { key: 'parentPhone', nhan: dich(NHAN_LIEN_HE.parentPhone), rong: 150 },
   { key: 'startWeek', nhan: t('Tuần bắt đầu LT'), rong: 172 },
@@ -299,7 +299,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                 </span>
               )}
               <span className="flex flex-wrap items-center gap-2" role="group" aria-label="TVV">
-                <span className="text-xs text-slate-400">TVV</span>
+                <span className="text-xs text-slate-400">{t('TVV')}</span>
                 <span className="w-44"><ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} anh ds={d.tvv} placeholder={t('Chọn')} ariaLabel={t('TVV áp cho HV đã chọn')}
                   value={apTvv ? { kieu: 'tai_khoan', id: apTvv, ten: d.tvv.find((x) => x.id === apTvv)?.ten ?? `#${apTvv}` } : null}
                   onChange={(x) => setApTvv(x?.kieu === 'tai_khoan' ? x.id : null)} /></span>

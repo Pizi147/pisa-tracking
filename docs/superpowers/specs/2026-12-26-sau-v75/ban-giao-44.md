@@ -1,6 +1,6 @@
 # Bàn giao Đợt 44: MT thêm (MT4.1)
 
-Nhánh `claude/dot-44-mt-them-3d5961`, đã gộp main tới `65df47506` (43a-2, 43c). Phiếu `44-mt-4-1.md`, cả sáu việc. Khung `thiet-ke/v75` màn 6. Không migrate.
+Nhánh `claude/dot-44-mt-them-3d5961`, đã gộp main tới `cea562c7a` (43a-2, 43c, Đợt 60). Phiếu `44-mt-4-1.md`, cả sáu việc. Khung `thiet-ke/v75` màn 6. Không migrate.
 
 ## Đã làm
 - **Xếp:** HV Fast Track có thêm MT xen giữa: đã thi MT4 thì ra MT4.1, rồi MT4.2; chưa thi MT nào thì MT0.1. MT kế giữ số và tuần. Quyền, luật không trùng tuần, dời, vắng, bỏ, Hoàn tác như MT thường.

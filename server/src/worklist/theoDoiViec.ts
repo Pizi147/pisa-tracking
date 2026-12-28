@@ -24,6 +24,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { kiemNguoiNhanLo, nguoiCuaCha, themTuChinh, vuaBo } from './giaoViec.ts';
 import { daBoTheoLichSu } from './theoDoiMacDinh.ts';
 import { chaCuaLuot } from '../yThuc/sosCha.ts';
+import { nguoiBoSos } from '../yThuc/tuyen.ts';
 import { nhoDoiNguoi, quyenBc } from '../classes/baoCaoPh.ts';
 import { ctxSuaCaseNhieu } from '../cases/cases.ts';
 import { TEN as TEN_GHI_DE, doiDuoc, ghiDeHieuLuc, lamDuoc, nguCanh, nguoiXemGoc, nhomCua, type LoaiGhiDe } from './ghiDe.ts';
@@ -190,7 +191,8 @@ function nguoiSosCuaCase(caseId: number, da: readonly number[], daBo: (u: number
   const c = db().prepare(`SELECT c.attempt_id AS luot, c.owner_user_id AS giu, (SELECT json_group_array(i.performer_user_id) FROM case_interventions i WHERE i.case_id = c.id AND i.performer_user_id IS NOT NULL AND i.status IN ('planned', 'started')) AS pa
       FROM sos_cases c WHERE c.id = ?`).get(caseId) as { luot: number | null; giu: number | null; pa: string } | undefined;
   const cha = c?.luot ? chaCuaLuot([c.luot], undefined, { boMoTa: true }).get(c.luot) : undefined;
-  return cha ? themTuChinh(nguoiCuaCha(cha), [...da, c!.giu ?? 0, ...JSON.parse(c!.pa) as number[]], daBo, () => null) : [];
+  const bo = cha && nguoiBoSos(cha.attemptId);
+  return cha ? themTuChinh(nguoiCuaCha(cha), [...da, c!.giu ?? 0, ...JSON.parse(c!.pa) as number[]], (u) => bo!.has(u) || daBo(u), () => null) : [];
 }
 
 /** N287 ③: `uid` đang theo dõi đúng việc này (Case: id Case; chấm / Báo cáo PH: dòng `viec_khoa`). Một câu. */

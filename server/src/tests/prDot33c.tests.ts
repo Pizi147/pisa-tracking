@@ -17,6 +17,7 @@ export async function runPrDot33cTests(t: YThucTestKit) {
   const perm: any = await import('../permissions.ts');
   const { loadPrincipal } = perm;
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { demoToday: demo }: any = await import('../demoConfig.ts');
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const ma = (fn: () => unknown): number => { try { fn(); return 200; } catch (e: any) { return e?.status ?? 500; } };
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -104,15 +105,12 @@ export async function runPrDot33cTests(t: YThucTestKit) {
   const O_MOI = ['sos/gv', 'sos/tvv', 'xu_ly/tvv', 'da_thuc_hien/tvv', 'tra_lai/tvv', 'bao_ph/tvv', 'tinh_hinh/tvv', 'buoc_tiep/tvv', 'thi_that/tvv', 'bo_sung_ho_so/tvv', 'van_hanh/tvv', 'xep_lich_mt/bpxl'];
   check('33c-1 · quét mọi việc × mọi người: GVBM, TVV, BPXL ở panel ⇔ ĐÚNG một dòng ở tab; mở dòng nào cũng đọc được; đủ các ô mới, không vai nào vào ô không đổi', () => thu(() => {
     const viec = moiViec(dung()), tabs = new Map(nguoi.map((u) => [u, tab(u)])), lech: string[] = [], dem: Record<string, number> = {};
-    const lenh = new Set(all('SELECT id FROM viec_bao_ph WHERE lenh_chuyen_id IS NOT NULL').map((r) => r.id));
     for (const [loai, id] of viec) {
       const pn = panel(loai, id), k = `${loai}:${id}`;
       for (const u of nguoi) {
         const v = pn.get(u), x = tabs.get(u)!, n = x.co(k);
         if (v) dem[`${loai}/${v}`] = (dem[`${loai}/${v}`] ?? 0) + 1;
-        /* Lệch có từ TRƯỚC 33c (cùng kết quả trên main e8f3e1c, ghi ở bàn giao): GVBM lớp đích ở Trao đổi với PH của Chuyển lớp. Đợt 42a (A9): GVBM ở Xử lý vi phạm / Đã thực hiện đã có dòng. */
-        const cu = v === 'gv' && loai === 'bao_ph' && lenh.has(id);
-        if (v && ['gv', 'tvv', 'bpxl'].includes(v) && n !== 1 && !cu) lech.push(`${k}: panel có ${v} ${u}, tab ${n} dòng`);
+        if (v && ['gv', 'tvv', 'bpxl'].includes(v) && n !== 1) lech.push(`${k}: panel có ${v} ${u}, tab ${n} dòng`);
         if (n > 1) lech.push(`${k}: ${u} có ${n} dòng`);
         /* Việc chính (`van_hanh`): người giữ và người giữ việc con vào tab theo luật riêng (L04a). */
         if (!v && loai !== 'van_hanh' && x.le.some((d: any) => `${d.loai}:${d.refId}` === k)) lech.push(`${k}: tab có ${u}, panel không`);
@@ -181,6 +179,53 @@ export async function runPrDot33cTests(t: YThucTestKit) {
     assert(panel('xep_lich_mt', id).get(bpxl) === 'bpxl' && tab(bpxl).co(`xep_lich_mt:${id}`) === 1, 'BPXL chưa theo dõi Xếp lịch MT');
     giao.boTheoDoi(p, 'xep_lich_mt', id, bpxl);
     assert(!panel('xep_lich_mt', id).has(bpxl) && tab(bpxl).co(`xep_lich_mt:${id}`) === 0, 'BPXL đã bỏ mà còn');
+  }));
+
+  check('33c-8 · Đợt 60a ý 5: Trao đổi với PH của Chuyển lớp: GV lớp mới, GV lớp cũ có dòng và mở được; GV lớp cũ hết quyền xem HV thì không còn dòng', () => thu(() => {
+    const b = all(`SELECT b.id, b.student_id AS sid, l.lop_nguon_id AS cu, l.lop_dich_id AS moi FROM viec_bao_ph b JOIN lenh_chuyen_lop l ON l.id = b.lenh_chuyen_id WHERE b.trang_thai = 'mo' AND l.lop_nguon_id != l.lop_dich_id ORDER BY 1`)
+      .map((x) => ({ ...x, gv: (md.gvCuaLop([x.cu]) as number[]).find((u) => !(md.gvCuaLop([x.moi]) as number[]).includes(u)) })).find((x) => x.gv && loadPrincipal(x.gv).roleKeys.every((r: string) => r === 'teacher'));
+    assert(b, 'seed: không có Trao đổi với PH của Chuyển lớp');
+    chay(`UPDATE tasks SET tuyen_loai = NULL, tuyen_khoa = NULL WHERE tuyen_loai = 'chuyen_lop'`); chay('DELETE FROM viec_theo_doi WHERE user_id = ?', b.gv);
+    const ngay = (n: number) => new Date(Date.parse(`${demo()}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+    chay(`UPDATE enrollments SET class_id = ?2, started_at = ?3, ended_at = ?4, status = 'transferred' WHERE student_id = ?1`, b.sid, b.cu, ngay(200), ngay(3));
+    chay(`INSERT INTO enrollments (student_id, class_id, started_at, status, created_at) VALUES (?1, ?2, ?3, 'active', ?4)`, b.sid, b.moi, ngay(3), nay); xoaNho();
+    const xem = (u: number) => [tab(u).co(`bao_ph:${b.id}`), mo(loadPrincipal(u), 'bao_ph', b.id)].join();
+    for (const u of [b.gv, ...md.gvCuaLop([b.moi]) as number[]]) if (panel('bao_ph', b.id).get(u) === 'gv') assert(xem(u) === '1,200', `GV ${u}: ${xem(u)}`);
+    assert(panel('bao_ph', b.id).get(b.gv) === 'gv', 'GV lớp cũ không ở khung');
+    chay(`UPDATE enrollments SET ended_at = ? WHERE student_id = ? AND class_id = ?`, ngay(60), b.sid, b.cu); chay('UPDATE lenh_chuyen_lop SET han_gvcn = NULL WHERE student_id = ?', b.sid); xoaNho();   // phiếu bàn giao còn mở thì GV lớp cũ còn được xem (N68)
+    assert(xem(b.gv) === '0,403', `GV lớp cũ quá 30 ngày: ${xem(b.gv)}`);
+  }));
+
+  check('33c-7 · Đợt 60a ý 5: bỏ theo dõi cả tuyến ở tab thì khung của mọi việc trong tuyến cũng hết tên; theo dõi lại thì tên về; người nhận tin giữ nguyên', () => thu(() => {
+    dung();
+    const lech: string[] = [], dem: Record<string, number> = {};
+    /* Mọi tên ở ô Theo dõi, kể cả tên lấy từ việc chính SOS. Chuyển lớp, Đổi GV: việc chính là dòng riêng ở tab, người đó vẫn theo dõi nó nên tên từ việc chính ở lại. */
+    let boChinh = false;
+    const ten = (loai: string, id: number, u: number) => { xoaNho(); return (loai === 'sos' ? tuyen.dungTuyen(qt, { loai: 'phoi_hop', khoa: String(id) }).cha?.theoDoi ?? [] : loai === 'van_hanh' ? mg.mgmtTaskDetail(qt, id).theoDoi : giao.xemGiaoViec(qt, loai, id).theoDoi).some((x: any) => x.id === u && !(boChinh && x.nguon === 'viec_chinh')); };
+    const tin = (k: string) => { xoaNho(); const [l, id] = k.split(':'); return [...(giao.nguoiCuaChinh([{ loai: l, id: Number(id) }]).get(k)?.ds ?? [])].map((x: any) => x.id).sort(); };
+    for (const u of nguoi) for (const r of tab(u).tuyen.filter((x: any) => !x.ketThuc).slice(0, 6)) {
+      boChinh = r.loai === 'chuyen_lop' || r.loai === 'doi_gv';
+      const p = loadPrincipal(u), ks = (r.khoaLo ?? [r.khoa]).map((khoa: string) => ({ loai: r.loai, khoa }));
+      const viec = (r.viec as string[]).map((v) => [v, v.split(':')[0], Number(v.split(':')[1])] as const).filter(([, l, id]) => ten(l, id, u));
+      const nhan = viec.map(([v]) => tin(v));
+      for (const k of ks) tuyen.boTheoDoiTuyen(p, k);
+      const sau = tab(u);
+      for (const [i, [v, l, id]] of viec.entries()) {
+        dem[`${r.loai}/${l}`] = (dem[`${r.loai}/${l}`] ?? 0) + 1;
+        if (!sau.co(v) && ten(l, id, u)) lech.push(`${r.loai}:${r.khoa} ${v}: tab hết, khung còn tên ${u}`);
+        if (sau.co(v) && !ten(l, id, u)) lech.push(`${r.loai}:${r.khoa} ${v}: tab còn, khung hết tên ${u}`);
+        if (JSON.stringify(tin(v)) !== JSON.stringify(nhan[i])) lech.push(`${v}: người nhận tin đổi`);
+      }
+      /* Về lại: nửa số người bấm Hoàn tác ở tab, nửa còn lại được thêm lại ở khung. */
+      const [v0, l0, id0] = viec[0] ?? [];
+      if (u % 2 && l0 === 'sos') sos.themTheoDoiCha(qt, id0, { userIds: [u] });
+      else if (u % 2 && l0 && giao.LOAI_GIAO.includes(l0)) giao.themTheoDoi(qt, l0, id0, { userIds: [u] });
+      else for (const k of ks) tuyen.theoDoiLaiTuyen(p, k);
+      if (v0 && !tab(u).co(v0)) lech.push(`${v0}: theo dõi lại mà tab chưa có dòng của ${u}`);
+      for (const [v, l, id] of viec) if (!ten(l, id, u)) lech.push(`${v}: theo dõi lại mà khung chưa có tên ${u}`);
+    }
+    assert(!lech.length, `${lech.length} lệch:\n${lech.slice(0, 40).join('\n')}`);
+    assert(dem['phoi_hop/sos'] && dem['vi_pham/xu_ly'] && dem['vi_pham/bao_ph'], `thiếu ô: ${JSON.stringify(dem)}`);
   }));
 
   check('33c-5 · quyền: BPXL chỉ đọc Xếp lịch MT chi nhánh mình (không Case, điểm; không ghi được); Bàn giao vẫn 403; người ngoài chi nhánh không thấy; GVBM mở SOS không thấy ghi chú riêng của TVV', () => thu(() => {

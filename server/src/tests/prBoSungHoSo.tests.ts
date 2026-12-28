@@ -18,7 +18,7 @@ export async function runPrBoSungHoSoTests(t: YThucTestKit) {
     /* Form thường: tiêu đề + quy chế + chân như cũ, thân = phanDay. */
     assert(/<KhungPanel hd="sua-thong-tin" tieuDe=\{tiep && tiep\.tong > 1 \? [^\n]*hocVien=\{studentName\} lop=\{lop\} onDong=\{onClose\}\n\s*\/\*[^\n]*\*\/\n\s*quyChe=\{tiep \? quyCheBoSungHoSo\(\) : null\}\n\s*chan=\{chanForm\}>\n\s*\{phanDay\}\n\s*\{hop\}\n\s*<\/KhungPanel>/.test(s), 'return thường giữ nguyên');
     const than = s.slice(s.indexOf('const phanDay = ('), s.indexOf('if (ct) {'));
-    const thuTu = ["<Khoi tieuDe={t('Học viên')}>", "nhan={t('Họ tên')}", "{!an('ngay-sinh') && oNgaySinh}", "{!an('email') && oEmail}", 'nhan="TVV"', "nhan={t('Ghi chú')}",
+    const thuTu = ["<Khoi tieuDe={t('Học viên')}>", "nhan={t('Họ tên')}", "{!an('ngay-sinh') && oNgaySinh}", "{!an('email') && oEmail}", "nhan={t('TVV')}", "nhan={t('Ghi chú')}",
       "<Khoi tieuDe={t('Liên hệ')}>", "<Khoi tieuDe={t('Lộ trình đang học')}", "{!an('tuan') && oTuan}", "nhan={t('Dự kiến thi')}", "{!an('target') && oTarget}", "{coMon && (", '{coDauVao && ('];
     let i = 0;
     for (const x of thuTu) { const j = than.indexOf(x, i); assert(j >= 0, `phanDay thiếu / sai thứ tự: ${x}`); i = j; }

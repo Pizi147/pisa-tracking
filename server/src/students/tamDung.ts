@@ -169,19 +169,25 @@ const docSuKien = (json: string | null | undefined): [string, number, string][] 
 export const SU_KIEN_NGHI_SQL = (sid: string) =>
   `(SELECT json_group_array(json_array(j_.event_date, j_.id, CASE WHEN j_.title = 'Hoàn tác Kết thúc học' THEN 'huy' ELSE j_.event_type END)) FROM journey_events j_
     WHERE j_.student_id = ${sid} AND (j_.event_type IN ('pause', 'resume') OR (j_.event_type = 'finish' AND j_.title = 'Kết thúc học')))`;
+/** Ghi danh đã xong mà không có ngày hết (`setStudentStatus` không ghi, Học lại sang lớp khác giữ nguyên): hết ở lần Kết thúc học đầu tiên từ ngày vào lớp `tu`, bỏ lần đã Hoàn tác. */
+export function ngayKetThucHoc(suKien: string | null | undefined, tu: string): string | null {
+  const ketThuc: string[] = [];
+  for (const [ngay, , loai] of docSuKien(suKien)) if (loai === 'huy') ketThuc.pop(); else if (loai === 'finish') ketThuc.push(ngay);
+  return ketThuc.find((n) => n >= tu) ?? null;
+}
 /**
  * Quãng THẬT SỰ học trong một ghi danh: bỏ khoảng Tạm dừng, Kết thúc học tới ngày quay lại (dừng chỉ đổi trạng thái, ghi danh không ghi ngày hết).
- * Ghi danh đã xong (`xong`) mà không có ngày hết: hết ở lần Kết thúc học đầu tiên sau khi vào lớp.
+ * Ghi danh đã xong (`xong`) mà không có ngày hết: `ngayKetThucHoc`.
  */
 export function quangThucHoc(q: { tu: string; den: string | null; xong: boolean }, suKien: string | null | undefined): { tu: string; den: string | null }[] {
-  const nghi: { tu: string; den: string | null; ketThuc: boolean }[] = [], ketThuc: string[] = [];
+  const nghi: { tu: string; den: string | null; ketThuc: boolean }[] = [];
   for (const [ngay, , loai] of docSuKien(suKien)) {
     const mo = nghi.at(-1)?.den === null ? nghi.at(-1)! : null;
-    if (loai === 'huy') { ketThuc.pop(); if (mo?.ketThuc) nghi.pop(); else if (mo) mo.den = ngay; }
+    if (loai === 'huy') { if (mo?.ketThuc) nghi.pop(); else if (mo) mo.den = ngay; }
     else if (loai === 'resume') { if (mo) mo.den = ngay; }
-    else { if (loai === 'finish') ketThuc.push(ngay); if (!mo) nghi.push({ tu: ngay, den: null, ketThuc: loai === 'finish' }); }
+    else if (!mo) nghi.push({ tu: ngay, den: null, ketThuc: loai === 'finish' });
   }
-  const het = q.den ?? (q.xong ? ketThuc.find((n) => n >= q.tu) ?? null : null), out: { tu: string; den: string | null }[] = [];
+  const het = q.den ?? (q.xong ? ngayKetThucHoc(suKien, q.tu) : null), out: { tu: string; den: string | null }[] = [];
   const them = (tu: string, den: string | null) => { if (den === null || tu < den) out.push({ tu, den }); };
   let tu = q.tu;
   for (const n of nghi) {

@@ -84,7 +84,8 @@ export async function runPrKhungNganXepTests(t: YThucTestKit) {
     assert(/‹/.test(k) && /(?:aria-label=\{|nutQuayLai\(veLai, )t\('Quay lại \{x\}'/.test(k), 'đầu panel không có nút ‹ {view trước}');
     const veLai = k.slice(k.indexOf('const veLai'), k.indexOf('const dauCv'));
     /* 6c: + chữ chỉ trong state của panel không chân (`daSua`) / form con (`useBaoDangSua`) — vẫn không tính nháp. */
-    assert(/if \(chan\?\.daSua(?: \|\| daSuaRieng \|\| conSua)?\) setHoi/.test(veLai), '‹ vẫn hỏi cả khi chữ đã ở nháp, hoặc bỏ hỏi khi nơi gọi tự hỏi (tuHoi chỉ cho ✕ / Esc / nền)');
+    const mat = /const mat = ([^;]*);/.exec(k)?.[1] ?? '';   // Đợt 60b: ‹ hỏi theo `mat` (chữ sẽ mất), cùng một chỗ với Đóng trang
+    assert(/if \(mat\) setHoi/.test(veLai) && /chan\?\.daSua \|\| !!daSuaRieng \|\| conSua/.test(mat) && !/coChu/.test(mat), '‹ vẫn hỏi cả khi chữ đã ở nháp, hoặc bỏ hỏi khi nơi gọi tự hỏi (tuHoi chỉ cho ✕ / Esc / nền)');
   });
 
   check('6b-1 · nhãn loại không đoán "VIỆC" theo `dau`: panel việc khai qua dauViec / loai; panel chỉ đọc không mang nhãn VIỆC', () => {

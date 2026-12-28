@@ -64,7 +64,9 @@ export function useChonBuoc(id: number | null, setVua: DatVua) {
   const mucBuoc = (b: BuocChon): Muc => ({ khoa: `b:${b.kind}`, ten: tenBuoc(b.ten), tichSan: b.tich, mienLyDo: b.thiGan });
   const mucKn = (k: KyNangChon): Muc => ({ khoa: `k:${k.caseId}`, ten: k.ten, tichSan: true, mienLyDo: false });
   const coO = kyNang.filter((k) => k.coO), muc = [...buoc.map(mucBuoc), ...coO.map(mucKn)];
-  const n = useNhapTich(muc, !!id), { con, chuCua } = n;
+  const [daMo, setDaMo] = useState(false);   // vừa mở tuyến: chữ đã lưu, đổi việc không hỏi; Hoàn tác (dòng chọn quay lại) thì hỏi như cũ
+  useEffect(() => { if (!id) setDaMo(false); }, [id]);
+  const n = useNhapTich(muc, !!id && !daMo), { con, chuCua } = n;
   const soChay = muc.filter(con).length + kyNang.length - coO.length;
   const moTuyen = async () => {
     if (!id || !data || !muc.length || dang || n.chan()) return;
@@ -75,7 +77,7 @@ export function useChonBuoc(id: number | null, setVua: DatVua) {
         kyNang: kyNang.filter((k) => k.trangThai === 'cho').map((k) => k.caseId), boKyNang: coO.filter((k) => !con(mucKn(k))).map((k) => ({ caseId: k.caseId, lyDo: chuCua(mucKn(k)) })) });
       setVua(vuaLuu(t('Đã mở tuyến'), r, `/phoi-hop-sos/${id}/mo-tuyen/hoan-tac`, () => setVua(null), toast,
         kyNang.filter((k) => k.trangThai === 'cho' && (!k.coO || con(mucKn(k)))).map((k) => k.caseId)));
-      n.setDaBam(false);
+      n.setDaBam(false); setDaMo(true);
       lamMoi();
     } catch (e: any) {
       toast.push('error', e?.message ?? t('Không lưu được'));
@@ -125,7 +127,7 @@ export function KhoiChonBuoc({ c, tuyen }: { c: C; tuyen: Tuyen }) {
   if (!c.data) return c.error ? <ErrorState message={c.error.message} hint={c.error.hint} status={c.error.status} onRetry={c.reload} /> : <Skeleton rows={4} />;
   const { duocChon } = c.data;
   const ten = (n: Nguoi | null | undefined) => (n ? (n.id === toi ? t('Bạn') : n.ten) : null);
-  const dong = (m: Muc, ng: Nguoi | null | undefined, ct: ReactNode) => <DongTich key={m.khoa} n={c.n} m={m} ng={ng ? { ten: ng.ten, toi: ng.id === toi } : null} ct={ct} khoa={!duocChon || c.dang} />;
+  const dong = (m: Muc, ng: Nguoi | null | undefined, ct: ReactNode) => <DongTich key={m.khoa} n={c.n} m={m} ng={ng ? { ten: ng.id ? ng.ten : dichDu(ng.ten), toi: ng.id === toi } : null} ct={ct} khoa={!duocChon || c.dang} />;
   return <KhoiTuyen tuyen={tuyen} anCha chon={{
     thay: (b) => b.viec?.loai === 'phoi_hop' && b.viec.id === c.id,
     tien: <>{t('Chọn')} <b>{c.soChay}/{c.tong}</b></>,

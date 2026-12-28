@@ -148,7 +148,7 @@ function BangDoi({ doi, hn }: { doi: DongDoi[]; hn: string }) {
       </div>
       {doi.map((d) => (
         <div key={d.doiId} role="row" className={`grid min-h-[48px] grid-cols-[minmax(0,1fr)_max-content] items-center gap-x-4 gap-y-0.5 border-t px-3.5 py-1.5 ${LUOI_3}`} style={{ borderColor: 'var(--line)' }}>
-          <span role="cell" className="font-semibold">{d.khoa === 'gvcn' ? 'GVCN' : tenMon(null, d.khoa)}</span>
+          <span role="cell" className="font-semibold">{d.khoa === 'gvcn' ? t('GVCN') : tenMon(null, d.khoa)}</span>
           <span role="cell" className="min-w-0 max-sm:col-span-2 max-sm:row-start-2">{d.gvCu ?? '—'} <span aria-hidden className="text-dim">→</span><span className="sr-only">{t('sang')}</span> <b className="font-semibold">{d.gvMoi ?? '—'}</b></span>
           <span role="cell" className="justify-self-end tabular-nums max-sm:col-start-2 max-sm:row-start-1">{d.trangThai === 'huy' ? t('đã huỷ') : tuanLich(d.hieuLuc, hn)}</span>
         </div>

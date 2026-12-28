@@ -62,7 +62,7 @@ export async function runPrOv12eTests(t: YThucTestKit) {
 
   check('OV12e-2c · không mất chữ đang gõ: "‹ {view trước}" (nút quayLai của KhungPanel) hỏi trước khi form đang sửa dở (chan.daSua — M6 6b-1: chữ đã ở nháp thì không hỏi); Chốt Case báo daSua', () => {
     const kp = doc('web/src/ui/KhungPanel.tsx');
-    assert(/const veLai = \(\) => \{\s*if \(chan\?\.daSua(?: \|\| daSuaRieng \|\| conSua)?\) setHoi\(/.test(kp)   // NEN-PANEL: hỏi bằng hộp "Bỏ chữ đang gõ?" thay window.confirm
+    assert(/const veLai = \(\) => \{\s*if \(mat\) setHoi\(/.test(kp) && /const mat = !!chan\?\.daSua/.test(kp)   // NEN-PANEL: hỏi bằng hộp "Bỏ chữ đang gõ?" thay window.confirm
        && /onClick=\{veLai\}|nutQuayLai\(veLai,/.test(kp), 'quayLai chưa qua veLai');
     assert(/tieuDe=\{?t?\(?['"]Chốt Case['"]\)?\}?[\s\S]{0,200}daSua:/.test(doc('web/src/modules/cases/ThaoTacCase.tsx')), 'Chốt Case thiếu daSua');
   });

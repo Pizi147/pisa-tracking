@@ -148,7 +148,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
   const lich = data?.em.lichThi && homNay ? tachNhanLichThi(data.em.lichThi, homNay) : null;
   /* Hàng thông tin (mockup `.em-dau .gt`): nhãn mờ 13 · giá trị 600; mục không có dữ liệu thì không vẽ. */
   const thongTin: [string, string][] = data ? ([
-    [t('Lớp'), lop], ['Target', data.em.target], ['TVV', data.em.tvv], [lich?.nhan ?? t('Thi'), lich?.gt || null],
+    [t('Lớp'), lop], ['Target', data.em.target], [t('TVV'), data.em.tvv], [lich?.nhan ?? t('Thi'), lich?.gt || null],
   ] as [string, string | null][]).filter((x): x is [string, string] => !!x[1]) : [];
 
   return (

@@ -43,9 +43,9 @@ export function ChipLuot({ hoi }: { hoi: boolean }) {
 
 const LUOI_TH = '[@container(min-width:640px)]:grid-cols-[clamp(200px,22cqw,260px)_minmax(0,1fr)_260px]';
 /** Dòng một lượt (Tình hình · SOS) — v42 b1: Học viên | chip + nội dung + người · ngày | kết quả / nút / hạn. `duoi`: khối mở dưới dòng (tuyến SOS). `onMo`: bấm cả dòng (bàn phím: nút trong `giua`). */
-export function DongLuot({ ten, giua, phai, mo = false, duoi, onMo }: { ten: ReactNode; giua: ReactNode; phai: ReactNode; mo?: boolean; duoi?: ReactNode; onMo?: () => void }) {
+export function DongLuot({ ten, giua, phai, mo = false, duoi, onMo, neo }: { ten: ReactNode; giua: ReactNode; phai: ReactNode; mo?: boolean; duoi?: ReactNode; onMo?: () => void; /** Mốc cuộn tới khi mở từ link có `hv=`. */ neo?: string }) {
   return (
-    <div className="border-t first:border-t-0" style={VIEN}>
+    <div className="scroll-mt-24 border-t first:border-t-0" style={VIEN} data-neo={neo}>
       <div className={`grid min-h-14 gap-x-4 gap-y-2 px-4 py-2.5 max-sm:px-3 [@container(min-width:640px)]:items-baseline ${LUOI_TH} ${mo ? 'shadow-[inset_0_-2px_0_var(--accent)]' : ''} ${onMo ? 'cursor-pointer hover:bg-[color:var(--accent-soft)]' : ''}`} onClick={onMo && bamHang(onMo)}>
         <span className="min-w-0 text-[14px] font-bold">{ten}</span>
         <span className="flex min-w-0 flex-col items-start gap-1">{giua}</span>
@@ -57,11 +57,11 @@ export function DongLuot({ ten, giua, phai, mo = false, duoi, onMo }: { ten: Rea
 }
 
 /** Dòng SOS: "SOS n · MTx" + "đang ở {bước} · {người}" (xong: "✓ xong dd/mm") + "Mở tuyến" — mở khối Tuyến ngay dưới (tải khi mở). */
-export function DongSos({ ten, chip, tom }: { ten: ReactNode; chip: ReactNode; tom: TomTuyen }) {
+export function DongSos({ ten, chip, tom, neo }: { ten: ReactNode; chip: ReactNode; tom: TomTuyen; neo?: string }) {
   const [mo, setMo] = useState(false);
   const o = tom.dangO;
   return (
-    <DongLuot ten={ten} mo={mo}
+    <DongLuot ten={ten} mo={mo} neo={neo}
       giua={<>{chip}<span className="text-[14px] text-[color:var(--text)]">{tom.ketThuc
         ? <><span aria-hidden className="text-ok">✓ </span>{tom.ketThucLuc ? t('xong {ngay}', { ngay: ngayNgan(tom.ketThucLuc).slice(0, 5) }) : t('xong')}</>
         : o ? <>{t('đang ở')} <b className="font-semibold">{dich(buocNgan(o.ten))}</b>{(o.laToi || o.nguoi) && <> · {o.laToi ? <b className="font-bold">{t('Bạn')}</b> : o.nguoi}</>}</> : null}</span></>}

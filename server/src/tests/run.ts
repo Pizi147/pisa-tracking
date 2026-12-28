@@ -10849,8 +10849,14 @@ await runPrDot43a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 44 (A6, N478 câu 19): MT thêm (MT4.1) của HV Fast Track. */
 const { runPrDot44Tests } = bocTep('prDot44', await import('./prDot44.tests.ts'));
 await runPrDot44Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 60b (N537): bảy lỗi web. */
+const { runPrDot60bTests } = bocTep('prDot60b', await import('./prDot60b.tests.ts'));
+runPrDot60bTests({ check, assert });
 const { runPrDot43a2Tests } = bocTep('prDot43a2', await import('./prDot43a2.tests.ts'));
 await runPrDot43a2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 60a: lỗi máy chủ gom lại. */
+const { runPrDot60aTests } = bocTep('prDot60a', await import('./prDot60a.tests.ts'));
+await runPrDot60aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

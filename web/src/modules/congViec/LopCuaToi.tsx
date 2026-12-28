@@ -5,7 +5,7 @@ import { Skeleton } from '../../ui/ui.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { donViDem, dongTab, laViecChamCheo, nhanTabCv, tabCuaViec, tenLoaiBai, tuanLich, laMtFt } from '@shared/domain/index.ts';
 import { fmtDate } from '../../lib/format.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 
 /** LG-8: "Test sắp tới" từng lớp GV đang dạy hôm nay (`/my-work`, chỉ vai GV) — cũng là danh sách lớp còn hiệu lực. */
 export type TestSapToi = { classId: number; testKeTiep: string | null; testTuanNay: boolean };
@@ -169,7 +169,7 @@ export function LopCuaToi({ dong, onLoc, dangLoc, dangTai, loi }: {
 
 function DongLop({ d, dau, onLoc, dangLoc }: { d: Dong; dau: boolean; onLoc: (tab: string, classId: number | null) => void; dangLoc?: DangLoc }) {
   const nhat = !d.chip.length && !d.test;
-  const day = [d.chuNhiem ? t('GVCN') : null, d.mon.join(d.mon.some((m) => /\p{Ll}/u.test(m)) ? ' · ' : ' ')].filter(Boolean) as string[];
+  const day = [d.chuNhiem ? t('GVCN') : null, d.mon.map((m) => dich(m)).join(d.mon.some((m) => /\p{Ll}/u.test(m)) ? ' · ' : ' ')].filter(Boolean) as string[];
   return (
     <li className={`${COT} min-h-[44px] py-2 text-[13px] ${dau ? '' : 'border-t'} max-lg:[@container(max-width:359px)]:flex max-lg:[@container(max-width:359px)]:flex-wrap max-lg:[@container(max-width:359px)]:gap-x-2 max-lg:[@container(max-width:359px)]:gap-y-1 max-lg:[@container(max-width:359px)]:px-4`} style={{ borderColor: 'var(--line)' }}>
       <span className={`flex min-w-0 flex-col max-lg:[@container(max-width:359px)]:flex-row max-lg:[@container(max-width:359px)]:items-baseline max-lg:[@container(max-width:359px)]:gap-2`}>

@@ -14,7 +14,7 @@ import type { CaseLuot, TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { KhungCasePa } from './KhoiCasePa.tsx';
 import { lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
 import { TheDeNghiBo } from '../yThuc/BangPhoiHop.tsx';
-import type { CoordAction } from '../yThuc/PhoiHopSosSection.tsx';
+import type { CoordAction } from '../yThuc/kieuPhoiHop.ts';
 import type { TraLaiMo, ViPhamBaoPh } from '../yThuc/TraLai.tsx';
 
 /** Máy chủ `moTaBaoPhLo` / Chuyển lớp (`GET /y-thuc/bao-ph-lo`): câu đầu + mục nhãn đậm (ký hiệu nhẹ `ChuNhe`). */

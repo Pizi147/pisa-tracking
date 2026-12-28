@@ -299,7 +299,7 @@ export function VungMo({ r, bpxl, moCase }: { r: HangHien; bpxl: boolean; moCase
       {canDu && day.error && <LoiTaiNho chu={dich(day.error.message)} onRetry={day.reload} className="mt-2" />}
     </div>
   );
-  const phu: [string, string][] = [['GVCN', r.gvcn ?? t('Chưa có')], ['TVV', r.tvv ?? t('Chưa có')], ...(!coKq && r.buoc !== 'cho-kq' && c.sapToi ? [[t('Test sắp tới'), `${c.sapToi.luot} · ${tuanLich(c.sapToi.tuan, homNay)}`] as [string, string]] : [])];
+  const phu: [string, string][] = [[t('GVCN'), r.gvcn ?? t('Chưa có')], [t('TVV'), r.tvv ?? t('Chưa có')], ...(!coKq && r.buoc !== 'cho-kq' && c.sapToi ? [[t('Test sắp tới'), `${c.sapToi.luot} · ${tuanLich(c.sapToi.tuan, homNay)}`] as [string, string]] : [])];
   const khoi = [diem, cases, lichSu].filter(Boolean).length;
   return (
     <div className="hvl-mo lt-vung">
