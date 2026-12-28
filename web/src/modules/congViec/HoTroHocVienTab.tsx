@@ -1287,7 +1287,8 @@ export function HoTroHocVienTab() {
               </div> : coLoc ? nutXoaLoc : tab === 'van-hanh' && coVanHanh ? loiVanHanh : undefined} />
           )}
           {data && (!data.scopeEmpty || tt !== 'chua') && laViec && (mucHien.length > 0 || (coMucDx && tt !== 'chua') || (tab === 'case-hoc-thuat' && !dangTim && tt !== 'da' && !!data.paDangChay?.length)) && (
-            <DanhSachViec muc={mucHien} moHet={dangTim} nho={uid != null ? `u${uid}:${tabVe}` : undefined} dem={demMuc} soHien={10} coPt={nguoi !== 'toi' && !xemMotGv && laQuanLy}
+            /* Ý 78 (Đợt 61): panel đang mở thì danh sách hoãn tải (T8) — đổi người trên dòng hay trong panel đều phải thấy tên mới ở dòng ngay. */
+            <BaoDaGiao.Provider value={viec ? reload : null}><DanhSachViec muc={mucHien} moHet={dangTim} nho={uid != null ? `u${uid}:${tabVe}` : undefined} dem={demMuc} soHien={10} coPt={nguoi !== 'toi' && !xemMotGv && laQuanLy}
               cotHan={tt === 'da' ? t('Hoàn thành') : undefined} chan={mucHien.length > 0 && goiXong ? <div className="flex justify-center px-1 pt-1">{goiXong}</div> : undefined}
               cum={coMucDx && tt !== 'chua' && !dxRong ? { chiCuoi: tabVe === 'tat-ca', mo: moCum, doiMo: () => setCumMo(!moCum), tai: taiDx, loc: (x) => trongTabK(x, tabVe) && (tabVe === 'tat-ca' || (x.xong ?? homNay) < moc7), tim: q.trim(), so: taiDx.demLoc?.[tabVe] ?? null, luuTru: duongLuuTru } : undefined} dauPhai={tab === 'van-hanh' && coVanHanh ? loiVanHanh : null} 
               /* VX-WEB: dòng "Vừa xong" máy chủ trả không có trong `/my-work` — nhớ như việc dựng ngoài danh sách (`ngoai`) để panel tìm được. */
@@ -1295,7 +1296,7 @@ export function HoTroHocVienTab() {
               theoDoi={theoDoi} nguoiAn={xemMotGv ? nguoi : null} anNguoi={chiChamDiem} theCn={dsCn.length > 1 ? (x) => (x.cn != null ? maCn.get(x.cn) ?? null : null) : undefined}
               /* TU2-4 (mockup Ⓣ1 D1): "PA đang chạy" ngay dưới nhóm Kết quả PA (cuối tab Case học thuật) — không phải việc, không vào số việc / badge / chuông. Cùng lưới cột với các nhóm trên. */
               cuoi={tab === 'case-hoc-thuat' && !dangTim && tt !== 'da' && !!data.paDangChay?.length ? <PaDangChayKhoi ds={data.paDangChay} uid={uid ?? null} chon={viec} onMo={(x) => { if (x.key === viec) mo(x); else boChuRoi(() => mo(x)); }} /> : undefined}
-            />
+            /></BaoDaGiao.Provider>
           )}
           {(tab === 'van-hanh' || tabVe === 'tat-ca') && !khanXuyen && !!data?.daBoQua?.length && <DaBoQua ds={data.daBoQua} homNay={homNay} onKhoiPhuc={khoiPhuc} />}
           {tab === 'yeu-cau' && <YeuCauCuaToi />}
@@ -1344,7 +1345,7 @@ export function HoTroHocVienTab() {
                   )}
                   {/* Panel vẫn gắn khi thẻ "Hết việc" hiện: "Xem lại việc vừa lưu" mở lại đúng panel đã lưu (sửa / hoàn tác của chính panel). */}
                   <div hidden={!!het}>
-                    <ViecVuaLuu.Provider value={viecVuaLuu}><BaoHoanTac.Provider value={(f) => ghiHoanTac(chon.key, f)}><BaoDaGiao.Provider value={() => giaoDi.current.set(chon.key, chon)}><BaoDoiViec.Provider value={baoDoiViec}>
+                    <ViecVuaLuu.Provider value={viecVuaLuu}><BaoHoanTac.Provider value={(f) => ghiHoanTac(chon.key, f)}><BaoDaGiao.Provider value={() => { giaoDi.current.set(chon.key, chon); reload(); }}><BaoDoiViec.Provider value={baoDoiViec}>
                     <BaoDoiKhoa.Provider value={doiKhoa}><PanelViec key={`${khoaGoc.current.get(chon.key) ?? chon.key}:${lan}`} xemUrl it={chon} lopCham={lopCham} onLopCham={(id) => setParam('lc', String(id))} onDong={dong} onDaLam={() => daLam(chon)} onTaiLai={reload}
                       onTiep={keTiep ? () => mo(keTiep) : hienTai && !theoDoiChon ? () => setHet({ nhom: hienTai.nhom, ke: keNhomKhac }) : null}
                       onMo={(x) => boChuRoi(() => mo(x))} /></BaoDoiKhoa.Provider>
