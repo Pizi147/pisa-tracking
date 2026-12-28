@@ -23,7 +23,7 @@ import { CHUONG_NHAN_CU_SQL, LOAI_CHO_SQL, traVeGiu } from '../cases/hanChuyenLo
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
-import { EM_GV_CU_DA_DAY_SQL, doiMocViecTheoDoi, docBanGiaoLo, hoanTacViecDuoc, dongBoViecBanGiao, huyViecTheoDoi, viecBanGiaoGv } from './banGiaoGv.ts';
+import { EM_GV_CU_DA_DAY_SQL, doiMocViecTheoDoi, docBanGiaoLo, hoanTacViecDuoc, dongBoViecBanGiao, huyViecTheoDoi, mangChuBanGiao, viecBanGiaoGv } from './banGiaoGv.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { boChonNhanTin, capCanXet, cvxlCacLop, dongBoNhanTinDoi, sinhNhanTinDoiGv, traHanNhanTin, viecDoiGvMo } from './lienPhongBan.ts';
@@ -245,6 +245,7 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
     if (homNay) traVeGiu(lop.flatMap((l) => capTrong(l.classId, l.doi)), g);
     return ra;
     });
+    if (moi.length) mangChuBanGiao(moi, g);
     if (homNay) thuTinNhanLop(ids, g);
     if (homNay ? ntThay.length : moi.length) dongBoTinSapNhan(ids, p.userId);
     const ntMo: ReturnType<typeof viecDoiGvMo> = ntLo.some((x) => x.doi.length) ? viecDoiGvMo(ntLo.filter((x) => x.doi.length).map((x) => x.lop.id)) : new Map();
@@ -773,8 +774,8 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
     }
     /* PR-B: việc / cột bàn giao vừa tạo đã có góp ý, hoặc việc vừa tạo đã có cột của lần lưu sau → không đảo (không xoá chữ người khác vừa viết). */
     const taoCua = (bang: string) => muc.filter((m) => m.bang === bang && m.k === 'tao').flatMap((m) => m.truoc.map((d) => Number(d.__r)));
-    if (!hoanTacViecDuoc(taoCua('ban_giao_gv'), taoCua('ban_giao_gv_mon'))) {
-      throw conflict('Không hoàn tác được: việc bàn giao vừa tạo đã có góp ý — sửa trực tiếp ở bảng phân công.');
+    if (!hoanTacViecDuoc(taoCua('ban_giao_gv'), taoCua('ban_giao_gv_mon'), g.luc)) {
+      throw conflict('Không hoàn tác được: GV cũ đã viết góp ý bàn giao. Đổi lại ở bảng phân công, góp ý vẫn được giữ.');
     }
     conn.pragma('defer_foreign_keys = ON');   // A → B → C: cột bàn giao trỏ lần đổi này được trả về sau khi xoá lần đổi; khoá ngoại kiểm lúc chốt
     traHanNhanTin(g);

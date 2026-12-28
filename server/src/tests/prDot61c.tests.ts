@@ -1,0 +1,113 @@
+/** PHÉP KIỂM ĐỢT 61, lô 2 và 3 (29/12): Case, PA; chuyển lớp, đổi GV, bàn giao. Mỗi ca cuộn lại. */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+
+export async function runPrDot61cTests(t: YThucTestKit) {
+  const { check, assert, conn, P, TODAY, addDays } = t as any;
+  console.log('\nĐợt 61 · lỗi bấm thử theo vai, lô 2 và 3');
+  const d: any = await import('../../../shared/domain/index.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const week: any = await import('../platform/week.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const pc: any = await import('../classes/phanCongGv.ts');
+  const bg: any = await import('../classes/banGiaoGv.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
+  const web = (f: string) => fs.readFileSync(path.join(REPO, 'web/src', f), 'utf8');
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
+  const chay = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
+  const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const maLoi = (fn: () => unknown): any => { try { fn(); return null; } catch (e: any) { return e; } };
+
+  // ---------------------------------------------------------------- bộ mẫu lớp + GV (như prBanGiaoGv)
+  const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number, NOW = new Date().toISOString(), T2 = week.mondayOf(TODAY) as string, HEAD = P.mbManager;
+  let seq = 0;
+  const nguoi = () => accounts.createAccount(P.admin, { email: `d61c.${++seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d61c', fullName: `Dot Sau Mot C${seq}`, roles: [{ role: 'teacher', branches: ['MB'] }] }).userId as number;
+  const lopMoi = (code: string) => intake.createClass(P.admin, { code, branchId: MB, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: addDays(T2, -28), startPeriodId: week.ensurePeriod(addDays(T2, -28)).id }).id as number;
+  const gan = (l: number, u: number, skill: string | null) => chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?,'2026-01-01','active',?)`, u, l, skill, skill === null ? 1 : 0, NOW);
+  const hocVien = (l: number) => {
+    const n = ++seq;
+    const sid = Number(chay(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`, `PISA-D61C${n}`, `Hoc vien D${n}`, `hoc vien d${n}`, MB, NOW).lastInsertRowid);
+    chay(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`, sid, l, TODAY, NOW);
+    return sid;
+  };
+  const [gA, gB, gC, gD] = [nguoi(), nguoi(), nguoi(), nguoi()];
+  const X = lopMoi('MB D61C-X'), Y = lopMoi('MB D61C-Y');
+  for (const l of [X, Y]) { gan(l, gA, null); gan(l, gA, 'listening'); gan(l, gC, 'reading'); gan(l, gD, 'writing1'); gan(l, gD, 'writing2'); gan(l, gA, 'speaking'); }
+  const emX = [hocVien(X), hocVien(X)], emY = [hocVien(Y)];
+  xoaNho();
+  const luu = (l: number, o: Record<string, number>, hieuLuc?: any, tich = true) => {
+    xoaNho();
+    const s = all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, l).map((r) => ({ userId: r.user_id, skill: r.skill, isCore: r.is_core === 1 }))
+      .filter((x) => !((x.isCore ? 'gvcn' : x.skill) in o)).concat(Object.entries(o).map(([k, u]) => ({ userId: u, skill: k === 'gvcn' ? null : k, isCore: k === 'gvcn' })));
+    return pc.luuPhanCong(HEAD, { lop: [{ classId: l, slots: s, ...(tich ? { banGiao: Object.fromEntries(Object.keys(o).map((k) => [k, true])) } : {}) }], ...(hieuLuc ? { hieuLuc } : {}) });
+  };
+  const phieuMo = (l: number, cu = gA) => all(`SELECT * FROM ban_giao_gv WHERE class_id = ? AND nguoi_cu = ? AND trang_thai = 'mo' ORDER BY id`, l, cu).at(-1);
+  const viet = (id: number, sid: number, mon: string, noiDung: string, u = gA) => bg.ghiGopYGv(loadPrincipal(u), id, { studentId: sid, mon, noiDung });
+  const chu = (id: number) => all('SELECT student_id AS s, mon, noi_dung AS n, nguoi_ghi AS u FROM ban_giao_gv_em WHERE ban_giao_id = ? ORDER BY student_id, mon', id).map((r) => [r.s, r.mon, r.n, r.u]);
+  /** Đồng hồ nhích, để chữ và lần lưu không cùng mili giây. */
+  const cho = () => { const t0 = Date.now(); while (Date.now() - t0 < 3) { /* chờ */ } };
+
+  // ---------------------------------------------------------------- ý 22 · đổi GV về rồi đổi lại: phiếu mới mang chữ đã viết sang
+  check('D61-22a · GV cũ viết góp ý, Head đổi về rồi đổi lại: phiếu mới có đủ chữ, nhận xét chung; đếm đủ; xác nhận được', thu(() => {
+    luu(X, { listening: gB }); const cu = phieuMo(X);
+    for (const s of emX) viet(cu.id, s, 'listening', `Nghe tốt ${s}`);
+    bg.ghiNhanXetChungGv(loadPrincipal(gA), cu.id, 'Lớp hay đi muộn'); cho();
+    luu(X, { listening: gA }); bang(phieuMo(X), undefined, 'đổi về: phiếu huỷ'); cho();
+    luu(X, { listening: gB }); const moi = phieuMo(X);
+    assert(moi.id !== cu.id, 'phiếu mới'); bang(chu(moi.id), chu(cu.id), 'chữ'); bang(moi.nhan_xet_chung, 'Lớp hay đi muộn', 'nhận xét chung');
+    const v = bg.viecBanGiaoGv(gA).find((x: any) => x.id === moi.id); bang([v.du, v.tong], [2, 2], 'đếm');
+    bg.xacNhanBanGiaoGv(loadPrincipal(gA), moi.id);
+  }));
+  check('D61-22b · đổi sang GV thứ ba, hoặc đổi lại từ tuần sau: vẫn mang; hai phiếu cũ thì lấy chữ mới nhất', thu(() => {
+    luu(X, { listening: gB }); viet(phieuMo(X).id, emX[0], 'listening', 'Bản một'); cho(); luu(X, { listening: gA }); cho();
+    luu(X, { listening: gC }); const hai = phieuMo(X); bang(chu(hai.id), [[emX[0], 'listening', 'Bản một', gA]], 'GV thứ ba');
+    viet(hai.id, emX[0], 'listening', 'Bản hai'); cho(); luu(X, { listening: gA }); cho();
+    luu(X, { listening: gB }, { loai: 'tuan', tuanId: week.ensurePeriod(addDays(T2, 14)).id });
+    bang(chu(phieuMo(X).id), [[emX[0], 'listening', 'Bản hai', gA]], 'từ tuần sau');
+  }));
+  check('D61-22c · lớp khác, GV cũ khác, môn khác: không mang', thu(() => {
+    luu(X, { listening: gB }); viet(phieuMo(X).id, emX[0], 'listening', 'Chỉ của lớp X môn L'); cho(); luu(X, { listening: gA }); cho();
+    luu(Y, { listening: gB }); bang(chu(phieuMo(Y).id), [], 'lớp khác');
+    luu(X, { speaking: gB }); bang(chu(phieuMo(X).id), [], 'môn khác');
+    luu(X, { reading: gB }); bang(chu(phieuMo(X, gC).id), [], 'GV khác');
+  }));
+  check('D61-22d · cột quay lại phiếu còn mở: giữ chữ sẵn có, chỉ nhận chữ mới hơn', thu(() => {
+    const W = 'writing1';   // gD giữ W1, W2: W2 giữ phiếu còn mở
+    luu(X, { [W]: gB, writing2: gB }); const p1 = phieuMo(X, gD);
+    viet(p1.id, emX[0], W, 'Cũ', gD); viet(p1.id, emX[1], W, 'Em hai', gD); cho();
+    luu(X, { [W]: gD }); cho();
+    const lai = luu(X, { [W]: gB }); bang(phieuMo(X, gD).id, p1.id, 'cùng phiếu'); cho();
+    bang(chu(p1.id), [[emX[0], W, 'Cũ', gD], [emX[1], W, 'Em hai', gD]], 'chữ sẵn có');
+    pc.hoanTacLuu(HEAD, { lo: lai.lo }); bang(chu(p1.id).length, 2, 'Hoàn tác: chữ còn'); cho();
+    luu(X, { [W]: gB }, { loai: 'tuan', tuanId: week.ensurePeriod(addDays(T2, 14)).id }); const p2 = phieuMo(X, gD);
+    assert(p2.id !== p1.id, 'phiếu tuần sau'); viet(p2.id, emX[0], W, 'Mới hơn', gD); cho();
+    pc.huyCho(HEAD, all('SELECT doi_id AS i FROM ban_giao_gv_mon WHERE ban_giao_id = ?', p2.id).map((r) => r.i)); cho();
+    const nay = luu(X, { [W]: gB }); bang(chu(p1.id), [[emX[0], W, 'Mới hơn', gD], [emX[1], W, 'Em hai', gD]], 'nhận chữ mới hơn'); cho();
+    pc.hoanTacLuu(HEAD, { lo: nay.lo }); bang(chu(p1.id)[0][2], 'Cũ', 'Hoàn tác trả chữ của phiếu');
+  }));
+  check('D61-22e · Hoàn tác lần đổi lại: chữ mang sang không chặn, phiếu cũ còn chữ; đã viết thêm thì chặn và không mất chữ; đổi về rồi Hoàn tác thì phiếu cũ mở lại', thu(() => {
+    luu(X, { listening: gB }); const p1 = phieuMo(X); viet(p1.id, emX[0], 'listening', 'Giữ'); cho();
+    const ve = luu(X, { listening: gA }); cho();
+    pc.hoanTacLuu(HEAD, { lo: ve.lo }); bang([phieuMo(X).id, chu(p1.id).length], [p1.id, 1], 'Hoàn tác đổi về'); cho();
+    luu(X, { listening: gA }); cho();
+    const lai = luu(X, { listening: gB }); const p2 = phieuMo(X); cho();
+    pc.hoanTacLuu(HEAD, { lo: lai.lo }); bang([phieuMo(X), chu(p1.id).length, chu(p2.id).length], [undefined, 1, 0], 'Hoàn tác đổi lại'); cho();
+    const nua = luu(X, { listening: gB }); const p3 = phieuMo(X); cho(); viet(p3.id, emX[0], 'listening', 'Viết thêm');
+    const e = maLoi(() => pc.hoanTacLuu(HEAD, { lo: nua.lo }));
+    bang([e?.status, chu(p3.id)[0][2]], [409, 'Viết thêm'], 'viết thêm thì chặn');
+    assert(/góp ý/.test(e.message) && /giữ/.test(e.message), `câu báo: ${e.message}`);
+  }));
+  check('D61-22f · phiếu cũ đã xác nhận, đổi về rồi đổi lại: phiếu mới có chữ, phiếu cũ nguyên vẹn', thu(() => {
+    luu(X, { listening: gB }); const p1 = phieuMo(X); for (const s of emX) viet(p1.id, s, 'listening', 'Đã xong'); bg.xacNhanBanGiaoGv(loadPrincipal(gA), p1.id); cho();
+    luu(X, { listening: gA }, undefined, false); cho(); luu(X, { listening: gB }); const p2 = phieuMo(X);
+    bang([chu(p2.id).length, chu(p1.id).length, one('SELECT trang_thai AS t FROM ban_giao_gv WHERE id = ?', p1.id).t], [2, 2, 'xong'], 'hai phiếu');
+  }));
+  void d; void web; void emY;
+}
