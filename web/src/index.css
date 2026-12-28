@@ -1164,8 +1164,7 @@
     cursor: pointer; outline: none; }
   .bg-ds-hv:hover { background: var(--surface-2); }
   .bg-ds-hv.dang { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
-  .bg-ds-hv.nhap { outline: 1.5px dashed rgb(var(--soon-rgb)); outline-offset: -5px; border-radius: 8px; }
-  .bg-ds-hv:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }   /* không dùng outline — giữ viền nháp nét đứt khi focus */
+  .bg-ds-hv:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
   @media (max-width: 639px) {
     /* 375 (mockup g3): HV thành hàng chip xuống dòng — không cột dọc đẩy phiếu xuống. */
     .bg-ds { display: flex; flex-wrap: wrap; gap: 8px; border: 0; background: none; overflow: visible; }
@@ -1173,6 +1172,18 @@
     .bg-ds-nhom { flex-basis: 100%; border: 0; padding: 4px 0 0; }
     .bg-ds-hv { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
   }
+  /* 43b (khung v75 màn 11 `.a-bg-hv`): mỗi HV một hàng, bấm tên mở phiếu ngay dưới. */
+  .bg-hv + .bg-hv, .bg-hv + .bg-ds-nhom { border-top: 1px solid var(--line); }
+  .bg-hv-dau { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 15px; }
+  .bg-hv-ten { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 36px; padding: 0; border: 0; background: none; font-size: 16px; text-align: left; color: var(--text); }
+  button.bg-hv-ten { cursor: pointer; }
+  .bg-hv-ten > b { font-weight: 700; }
+  .bg-hv-phu { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+  .bg-hv-tt { margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; color: var(--text-dim); }
+  .bg-hv-tt[data-tone='xong'] { color: rgb(var(--ok-rgb)); }
+  .bg-hv-tt[data-tone='qua'] { font-weight: 600; color: rgb(var(--late-rgb)); }
+  .bg-hv-than { display: grid; gap: 16px; padding: 2px 0 20px; }
+  .bg-hv-than > .cs-dong { margin: 0; }
   .bg-chi-tiet { border: 1px solid var(--line); border-radius: var(--bo-10); background: var(--surface); }
   /* d18: ô môn = MỘT khung (nhãn môn + ô chữ không viền) — nhãn dài (G+V) không đè chữ; khung sáng viền khi gõ. */
   .bg-o-mon { display: flex; align-items: flex-start; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--o-nhap-nen, var(--surface)); }

@@ -16,6 +16,7 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
   const d: any = await import('../../../shared/domain/index.ts');
   const own: any = await import('../cases/owner.ts');
   const hcl: any = await import('../cases/hanChuyenLop.ts');
+  const bg: any = await import('../classes/banGiao.ts');
   const cases: any = await import('../cases/cases.ts');
   const ss: any = await import('../cases/sosState.ts');
   const nhanSvc: any = await import('../cases/nhanCase.ts');
@@ -673,5 +674,24 @@ export async function runPrDot43bTests(t: { check: any; assert: any; conn: any; 
     assert(!xem(thuong).length, `về lớp thường, Case FT tự đóng: ${JSON.stringify(xem(thuong))}`);
     chuyen(x, Y, T1);
     assert(cs(x.cid).u === B && cs(nghe.cid).u === A, `chuyển thật: ${JSON.stringify([cs(x.cid), cs(nghe.cid)])}`);
+  }));
+
+  // ---------------------------------------------------------------- 43b-2 Việc 8: panel Bàn giao 720
+  check('43b-8 · Panel Bàn giao: một khung 720, mỗi HV một hàng mở được, chữ còn thiếu không tô vàng', () => {
+    const doc = (f: string) => fs.readFileSync(path.join(process.cwd(), 'web/src/modules/classes', f), 'utf8');
+    for (const f of ['BanGiaoGvPanel.tsx', 'BanGiaoPanel.tsx']) {
+      const s = doc(f);
+      assert(!/ rong=/.test(s), `${f}: còn đặt bề rộng riêng`);
+      assert(/<HangHvBanGiao/.test(s) && !/CotDsHv|DsEmBanGiao/.test(s), `${f}: còn cột danh sách HV bên trái`);
+      assert(!/text-soon/.test(s), `${f}: còn chữ vàng ngoài "Cần làm lại"`);
+    }
+    assert(!/lg:grid-cols-2/.test(doc('BanGiaoGvPanel.tsx')), 'hai ô môn còn nằm cạnh nhau');
+  });
+  check('43b-8b · Phiếu bàn giao còn mở mà HV đã sang lớp: nói Case nào đã sang ai, từ ngày nào; Case ở nguyên người cũ thì không nói', thu(() => {
+    const X = lop([...W(A), [null, A]]), Y = lop(W(B)), x = hv(X), nghe = themCase(x.sid, null, 'listening', A);
+    const phieu = () => { xoaNho(); return bg.phieuBanGiao(QL, { lopNguonId: X }).ds.find((e: any) => e.studentId === x.sid)?.tuDien.caseMo as any[]; };
+    chuyen(x, Y, T1);
+    const c = phieu();
+    assert(JSON.stringify(c.find((o) => o.id === x.cid)?.sang) === JSON.stringify({ ten: ten(B), tu: T1 }) && !c.find((o) => o.id === nghe.cid).sang, JSON.stringify(c));
   }));
 }

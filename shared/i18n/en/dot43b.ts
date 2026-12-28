@@ -8,6 +8,11 @@ export const EN_DOT43B = {
   'Case đổi GV': 'Cases changing teacher',
   'GV cũ, GV mới': 'Old teacher, new teacher',
   '{ten} giữ': '{ten} keeps it',
+  /* panel Bàn giao */
+  'Case đã sang {ten} từ {tuan}': 'The case moved to {ten} from {tuan}',
+  '✓ Xong {ngay}': '✓ Done {ngay}',
+  '✓ Đủ': '✓ Complete',
+  'Đủ, chưa xác nhận': 'Complete, not confirmed',
   /* Hướng dẫn */
   'HV sắp sang lớp bạn: Case ở GV cũ tới ngày chuyển, rồi mới sang bạn.': 'Student about to join your class: the Case stays with the old teacher until the transfer date, then moves to you.',
   'GV giữ Case đã nghỉ, kết quả PA đã ghi đủ.': 'The teacher holding the Case has left and the plan results are all recorded.',

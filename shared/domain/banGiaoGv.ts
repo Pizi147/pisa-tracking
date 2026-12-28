@@ -23,10 +23,3 @@ export type PhieuBanGiaoGvDto = {
   viecChinh?: { id: number; ten: string } | null;
 };
 
-/** Trạng thái một em trên phiếu: "Đủ" · "Thiếu {cột}" (một cột còn trống) · "Chưa có" (chưa cột nào / thiếu nhiều cột). */
-export function trangThaiEmBg(cot: readonly string[], gopY: Record<string, unknown | null>, nhan: (mon: string) => string = (m) => (m === 'gvcn' ? 'GVCN' : m)): { khoa: 'du' | 'thieu' | 'chua'; nhan: string } {
-  const thieu = cot.filter((m) => !gopY[m]);
-  if (!thieu.length) return { khoa: 'du', nhan: 'Đủ' };
-  if (thieu.length === cot.length) return { khoa: 'chua', nhan: 'Chưa có' };
-  return { khoa: 'thieu', nhan: `Thiếu ${thieu.map(nhan).join(', ')}` };
-}

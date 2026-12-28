@@ -384,7 +384,8 @@ export const coDoiNgay = (dai: Pick<DaiHocVien, 'nut' | 'lopDich'>): boolean => 
 
 export type TuDien = {
   ketQua: string;
-  caseMo: { id: number; ten: string; nguoiNhan: string | null }[];
+  /** 43b `sang`: Case đã đổi người phụ trách, ai giữ nay, từ ngày nào. */
+  caseMo: { id: number; ten: string; nguoiNhan: string | null; sang?: { ten: string; tu: string } }[];
   yThuc: string; viecConDo: string;
 };
 

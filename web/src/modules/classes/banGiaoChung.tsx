@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
-import { type TuDien } from '@shared/domain/index.ts';
+import { tuanLich, type TuDien } from '@shared/domain/index.ts';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { taoHangLuu, type HangLuu, type TrangThaiO } from '../../lib/luuChac.ts';
 
@@ -15,26 +16,53 @@ export function useXepThieuDau<T>(ds: T[], id: (x: T) => number, hang: (x: T) =>
 
 /**
  * KHUNG BÀN GIAO DÙNG CHUNG (PR-B, đặc tả phân công GV mục 2.8): bàn giao chuyển lớp (`BanGiaoPanel`, mẫu F) và bàn giao khi đổi GV
- * (`BanGiaoGvPanel`) cùng ba thành phần — danh sách em (listbox ↑/↓), phần tự điền chỉ đọc, ô góp ý lưu khi rời ô (không mất chữ).
+ * (`BanGiaoGvPanel`) cùng ba thành phần: hàng HV gập mở, phần tự điền chỉ đọc, ô góp ý lưu khi rời ô (không mất chữ).
  */
 
-const TONE: Record<'du' | 'thieu' | 'chua' | 'muted', ToneNhan> = { du: 'ok', thieu: 'soon', chua: 'muted', muted: 'muted' };
+/** 43b (khung v75 màn 11 `.a-bg-hv`): một HV một hàng, bấm tên thì mở phiếu ngay dưới. `mot` = phiếu một HV: luôn mở, không nút. */
+export function HangHvBanGiao({ id, ten, phu, tt, mo, mot, onMo, children }: {
+  id: number; ten: string; phu?: ReactNode; tt?: { chu: string; tone: 'xong' | 'thieu' | 'qua' } | null; mo: boolean; mot: boolean; onMo: () => void; children: ReactNode;
+}) {
+  const tenEl = <><b className="ten-hv">{ten}</b>{phu && <span className="bg-hv-phu">{phu}</span>}</>;
+  return (
+    <section className="bg-hv" aria-label={ten}>
+      <div className="bg-hv-dau">
+        {mot ? <span id={idHvBg(id)} tabIndex={-1} className="bg-hv-ten">{tenEl}</span>
+          : <button type="button" id={idHvBg(id)} className="bg-hv-ten" aria-expanded={mo} onClick={onMo}><MuiChev noi mo={mo} />{tenEl}</button>}
+        {tt && <span className="bg-hv-tt" data-tone={tt.tone}>{tt.chu}</span>}
+      </div>
+      {mo && <div className="bg-hv-than">{children}</div>}
+    </section>
+  );
+}
+const idHvBg = (id: number) => `bg-hv-${id}`;
+/** Sang HV khác bằng nút (Xác nhận, "Còn n HV…"): focus hàng vừa mở. */
+export const denHvBg = (id: number) => requestAnimationFrame(() => document.getElementById(idHvBg(id))?.focus());
+
+/** Trạng thái ở đầu hàng: tối đa hai mục thì đủ tên, nhiều hơn thì mã môn. */
+export const chuThieuBg = (ds: readonly { ten: string; ngan: string }[]) => t('Còn thiếu {ds}', { ds: ds.map((x) => (ds.length > 2 ? x.ngan : x.ten)).join(', ') });
+
+/** 43b: bàn giao quá hạn mà Case của HV đã sang GV mới (`tu` = ngày chuyển của HV). */
+export function DongQuaHan({ ds, homNay }: { ds: readonly { tuDien: TuDien | null; tu: string }[]; homNay: string }) {
+  const sang = ds.flatMap((e) => (e.tuDien?.caseMo ?? []).flatMap((c) => (c.sang && c.sang.tu >= e.tu ? [c.sang] : [])));
+  if (!sang.length) return null;
+  return <p className="cs-dong canh"><b className="text-late">{t('Quá hạn')}</b>
+    <span>{t('Case đã sang {ten} từ {tuan}', { ten: [...new Set(sang.map((x) => x.ten))].join(', '), tuan: tuanLich(sang.map((x) => x.tu).sort()[0], homNay) })}</span></p>;
+}
+
+const TONE: Record<'du' | 'thieu' | 'chua' | 'muted', ToneNhan> = { du: 'ok', thieu: 'muted', chua: 'muted', muted: 'muted' };
 
 /**
- * Danh sách em bên trái (mockup v30 `.ds-hv`): hộp có đầu "HV · n"; mỗi em một dòng tên. `dauNhin` (N98, N126 ⑩): ✓ = xong, viền vàng nét đứt = nháp —
- * không chữ trạng thái; không có thì chip chữ `trangThai` (bàn giao đổi GV, bổ sung hồ sơ). ↑ / ↓ đi từng em, focus theo em đang chọn.
+ * Danh sách em bên trái (mockup v30 `.ds-hv`, việc Bổ sung hồ sơ): hộp có đầu "HV · n"; mỗi em một dòng tên + chip `trangThai`. ↑ / ↓ đi từng em, focus theo em đang chọn.
  */
-export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, onChon, trangThai, dauNhin, nhanPhai, phu, nhan, dau, nhom }: {
+export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, onChon, trangThai, nhanPhai, nhan, dau }: {
   ds: T[]; chon: number; onChon: (id: number) => void;
   trangThai?: (e: T) => { khoa: 'du' | 'thieu' | 'chua' | 'muted'; nhan: string } | null;
-  dauNhin?: (e: T) => 'xong' | 'nhap' | null;
   /** d26: chữ mờ căn phải cùng dòng tên (trường còn thiếu) — ẩn khi đã ✓. */
   nhanPhai?: (e: T) => string | null;
-  phu?: (e: T) => ReactNode; nhan: string;
+  nhan: string;
   /** GD-20b (mockup ⑫ B3): nút / dải ngay trên danh sách ("Chèn cho n em", "✓ Đã chèn n em · Hoàn tác"). */
   dau?: ReactNode;
-  /** BAN-GIAO-DOT: chia khối (đợt bàn giao theo tuần chuyển) — dòng đầu khối khi `khoa` đổi; `ds` đã xếp theo khối. */
-  nhom?: { khoa: (e: T) => string; nhan: (khoa: string) => ReactNode };
 }) {
   const ref = useRef<HTMLUListElement>(null);
   const phim = (ev: KeyboardEvent<HTMLUListElement>) => {
@@ -50,29 +78,18 @@ export function DsEmBanGiao<T extends { id: number; ten: string }>({ ds, chon, o
       {dau && <div className="mb-2 grid gap-2">{dau}</div>}
       <ul ref={ref} role="listbox" aria-label={nhan} onKeyDown={phim} className="bg-ds m-0 list-none p-0">
         <li role="presentation" className="bg-ds-dau tabular-nums">{t('HV · {n}', { n: ds.length })}</li>
-        {ds.map((e, i) => {
-          const dn = dauNhin?.(e) ?? null;
-          const tt = dauNhin ? null : trangThai?.(e) ?? null;
-          const k = nhom?.khoa(e);
-          const p = phu?.(e);
+        {ds.map((e) => {
+          const tt = trangThai?.(e) ?? null;
           return (
-            <Fragment key={e.id}>
-            {nhom && k !== undefined && (i === 0 || nhom.khoa(ds[i - 1]) !== k) && (
-              <li role="presentation" className="bg-ds-nhom tabular-nums">{nhom.nhan(k)}</li>
-            )}
-            <li role="option" aria-selected={e.id === chon} tabIndex={e.id === chon ? 0 : -1}
+            <li key={e.id} role="option" aria-selected={e.id === chon} tabIndex={e.id === chon ? 0 : -1}
               onClick={() => onChon(e.id)} onFocus={() => onChon(e.id)}
-              className={`bg-ds-hv${e.id === chon ? ' dang' : ''}${dn === 'nhap' ? ' nhap' : ''}`}>
+              className={`bg-ds-hv${e.id === chon ? ' dang' : ''}`}>
               <span className="flex items-center justify-between gap-2">
                 <span className="ten-hv min-w-0">{e.ten}</span>
-                {dn === 'xong' && <><span className="text-ok" aria-hidden>✓</span><span className="sr-only">{t('Xong')}</span></>}
-                {dn === 'nhap' && <span className="sr-only">{t('nháp')}</span>}
-                {dn !== 'xong' && nhanPhai?.(e) && <span className="shrink-0 text-right text-[12px] font-semibold text-faint">{nhanPhai(e)}</span>}
+                {nhanPhai?.(e) && <span className="shrink-0 text-right text-[12px] font-semibold text-faint">{nhanPhai(e)}</span>}
                 {tt && <Nhan tone={TONE[tt.khoa]}>{tt.nhan}</Nhan>}
               </span>
-              {p && <span className="flex items-center justify-between gap-2 text-xs font-normal text-slate-500">{p}</span>}
             </li>
-            </Fragment>
           );
         })}
       </ul>
