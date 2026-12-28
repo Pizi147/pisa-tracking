@@ -5395,8 +5395,8 @@ fieldset:disabled .hang-thang .ten > [role='img'] { display: none; }
 .kqt select.field { padding-inline: 6px 2px; }
 .kqt .oc { padding: 0 2px 0 8px; gap: 2px; }
 .kqt .oc > .ic, .kqt .oc .da small { display: none; }
-.kqt :is([data-o='tuan'], .kqt-ap) input:has(+ [aria-haspopup='dialog']) { padding-inline: 8px 30px; }
-.kqt :is([data-o='tuan'], .kqt-ap) input + [aria-haspopup='dialog'] { width: 30px; }   /* Đợt 61: đủ chỗ cho mã tuần có năm (W3 JAN 2027) */
+:is(.kqt [data-o='tuan'], .kqt-ap) input:has(+ [aria-haspopup='dialog']) { padding-inline: 8px 30px; }
+:is(.kqt [data-o='tuan'], .kqt-ap) input + [aria-haspopup='dialog'] { width: 30px; }   /* Đợt 61: đủ chỗ cho mã tuần có năm (W3 JAN 2027) */
 .kqt-nx { display: block; width: 100%; min-height: 36px; padding-block: 7px; field-sizing: content; font-size: 14px; line-height: 20px; resize: none; }
 .kqt-luu { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 13px; }
 .kqt-nhac { display: block; margin-top: 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: rgb(var(--bad-rgb)); }
