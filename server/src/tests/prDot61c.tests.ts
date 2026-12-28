@@ -257,9 +257,10 @@ export async function runPrDot61cTests(t: YThucTestKit) {
   };
   check('D61-25 · phiếu bàn giao: mỗi Case chưa có tên riêng ghi kỹ năng', thu(() => {
     const x = chuyen(); chay(`UPDATE sos_cases SET title = NULL WHERE 1 = 1`);
-    for (const k of ['listening', 'reading', 'writing1']) chay(`INSERT INTO sos_cases (student_id, topic, category, dedup_key, status, detected_at, owner_user_id, created_at, origin_kind) VALUES (?,?,?,?, 'todo', ?, ?, ?, 'mock')`, x.hv[0], k, k, `d61c:${x.hv[0]}:${k}`, TODAY, x.mon, NOW);
+    for (const [k, tu] of [['listening', 'mock'], ['reading', 'mock'], ['writing1', 'teacher_report']]) chay(`INSERT INTO sos_cases (student_id, topic, category, dedup_key, status, detected_at, owner_user_id, created_at, origin_kind) VALUES (?,?,?,?, 'todo', ?, ?, ?, ?)`, x.hv[0], k, k, `d61c:${x.hv[0]}:${k}`, TODAY, x.mon, NOW, tu);
     xoaNho(); const ten = bgl.phieuBanGiao(loadPrincipal(x.cn), { lopNguonId: x.N }).ds.find((e: any) => e.studentId === x.hv[0]).tuDien.caseMo.map((c: any) => c.ten);
-    bang(ten, ['Case Listening', 'Case Reading', 'Case Writing Task 1'], 'tên Case');
+    bang(ten, ['Listening không đạt', 'Reading không đạt', 'Case Writing Task 1'], 'tên Case');
+    for (const c of ten) assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', c)), `thiếu bản Anh: ${c}`);
   }));
   check('D61-27 · quyết định vừa huỷ: GV lớp đến và GV lớp cũ mở phiếu thấy "đã huỷ"; người ngoài vẫn 403', thu(() => {
     const x = chuyen(), mo = (u: number, f: any) => { xoaNho(); const e = maLoi(() => bgl.phieuBanGiao(loadPrincipal(u), f)); return e && [e.status, e.message]; };
@@ -278,9 +279,11 @@ export async function runPrDot61cTests(t: YThucTestKit) {
   check('D61-29 · GV dạy hai kỹ năng: mô tả việc bàn giao kể đủ kỹ năng, lớp nào nhận kỹ năng nào; "n bài chưa làm" có bản Anh', thu(() => {
     const moTa = (x: any) => { xoaNho(); const u = loadPrincipal(x.mon), { id } = gvs.moBanGiaoMon(u, { lopId: x.N, mon: 'listening' }); xoaNho(); return gvs.xemGiaoViec(u, 'ban_giao_mon', id).moTaTuDong; };
     const x = chuyen(), [mN, mA, mB] = [x.N, x.A, x.B].map((l) => one('SELECT code c FROM classes WHERE id = ?', l).c);
-    bang(moTa(x), `GV Listening, Speaking bàn giao phần Listening, Speaking lớp ${mN} cho GV lớp ${mA}, ${mB}.`, 'cùng lớp nhận');
+    bang(moTa(x), `GV bàn giao phần Listening, Speaking lớp ${mN} cho GV lớp ${mA}, ${mB}.`, 'cùng lớp nhận');
+    for (const l of x.lenh) bgl.ghiMon(loadPrincipal(x.mon), l, 'speaking', 'Nói tốt');
+    bang(moTa(x), `GV bàn giao phần Listening, Speaking lớp ${mN} cho GV lớp ${mA}, ${mB}.`, 'đã ghi S: câu đứng yên');
     const y = chuyen({ boS: true }), [nN, nA, nB] = [y.N, y.A, y.B].map((l) => one('SELECT code c FROM classes WHERE id = ?', l).c);
-    bang(moTa(y), `GV Listening, Speaking bàn giao lớp ${nN}: Listening cho GV lớp ${nA}, ${nB}; Speaking cho GV lớp ${nA}.`, 'khác lớp nhận');
+    bang(moTa(y), `GV bàn giao lớp ${nN}: Listening cho GV lớp ${nA}, ${nB}; Speaking cho GV lớp ${nA}.`, 'khác lớp nhận');
     for (const c of ['1 bài chưa làm', '4 bài chưa làm', '4 bài chưa làm · PA bổ trợ Progress Test L chờ Kết quả cuối (Tran An)', 'PA bổ trợ Progress Test L chờ Kết quả cuối']) assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', c)), `thiếu bản Anh: ${i18n.dichMau('en', c)}`);
   }));
 

@@ -226,7 +226,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     assert(maLoi(() => bg.ghiGopYGv(loadPrincipal(gA), v.id, { studentId: emX[0], mon: 'reading', noiDung: 'x' }))?.status === 400, 'cột lạ 400');
     luu(X, { listening: gA });   // về lại A → việc huỷ
     assert(one(`SELECT trang_thai FROM ban_giao_gv WHERE id = ?`, v.id).trang_thai === 'huy', 'việc huỷ');
-    assert(maLoi(() => bg.phieuBanGiaoGv(loadPrincipal(gA), v.id))?.status === 403, 'rà sâu #731: GV cũ đọc việc đã huỷ → 403');
+    assert(maLoi(() => bg.phieuBanGiaoGv(loadPrincipal(gA), v.id))?.status === 410, 'rà sâu #731: GV cũ đọc việc đã huỷ → chặn (410 "đã huỷ", Đợt 61 ý 27)');
   }));
   check('GD-20b · gỡ góp ý vừa chèn (Hoàn tác): khớp câu → xoá + nhật ký; đã sửa → giữ (false); GVBM khác → 403', () => thu(() => {
     luu(X, { listening: gB });

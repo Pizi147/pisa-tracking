@@ -119,7 +119,6 @@ export function docViecKhungLo(loai: LoaiKhung, ids: readonly number[]): Map<num
     const kn = kyNangPhuTrach(l.ct ?? null, mon);
     const gm = gvMon.get(lopId!)?.find((r) => kn.includes(r.skill))?.user_id ?? null;
     hang(!!it, it?.han || null, gm ? [gm] : g ? [g] : ql(cn), `${NHAN_KHUNG[loai]} ${tenMonNgan(l.ct ?? null, mon)} · ${l.code}`, g);
-    if (it?.loai === 'gvbm') out.get(id)!.row.tungMon = it.tung ?? [{ mon, dich: it.dich }];   // Đợt 61 ý 29: mô tả kể đủ môn của việc
   }
   return out;
 }
