@@ -708,15 +708,15 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     for (const f of ['JourneyTimeline', 'HanhTrinh', 'HanhTrinhKyNang', 'BieuDoD', 'hoSo/BangHanhTrinh']) assert(!fs.existsSync(path.join(ROOT, `web/src/modules/students/${f}.tsx`)), `${f}.tsx phải bị xoá`);
   });
 
-  check('N454 · không còn chữ "Hành trình" hiện trên màn: web/src, hướng dẫn (trừ chú thích)', () => {
+  check('N454 · chữ "Hành trình" chỉ là tab của Hồ sơ HV (Đợt 43a): web/src ngoài khối đó không có (trừ chú thích)', () => {
     const di = (dir: string): string[] => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? di(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
-    const con = [...di('web/src'), ...di('shared/huongDan')].filter((f) => /hành trình/i.test(doc(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')));
+    const con = di('web/src').filter((f) => !f.endsWith('hoSo/HanhTrinhHv.tsx') && /hành trình/i.test(doc(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')));
     assert(!con.length, `còn chữ Hành trình: ${con.join(', ')}`);
   });
 
-  check('N454 · "Lớp đã học" ở tab Học thuật cho mọi HV: ngoài nhánh theo loại lộ trình và nhánh chưa có lộ trình; gập sẵn, mở mới gọi máy chủ', () => {
+  check('N454 · "Lớp đã học" ở cuối tab Hành trình (Đợt 43a) cho mọi HV: ngoài nhánh theo loại lộ trình và nhánh chưa có lộ trình; gập sẵn, mở mới gọi máy chủ', () => {
     const hs = doc('web/src/modules/students/StudentDetailPage.tsx');
-    assert((hs.match(/<LopDaHoc /g) ?? []).length === 1 && /\n        \{tab === 'hoc-thuat' && <LopDaHoc studentId=\{data\.id\}/.test(hs), 'Lớp đã học không đứng riêng ở Học thuật');
+    assert((hs.match(/<LopDaHoc /g) ?? []).length === 1 && /\n        \{tab === 'hanh-trinh' && <LopDaHoc studentId=\{data\.id\}/.test(hs), 'Lớp đã học không đứng riêng ở Hành trình');
     const src = doc('web/src/modules/students/hoSo/LopDaHoc.tsx');
     assert(/useState\(false\)/.test(src) && src.includes('mo ? `/students/${studentId}/hanh-trinh` : null'), 'gập sẵn, chưa mở thì không gọi');
   });

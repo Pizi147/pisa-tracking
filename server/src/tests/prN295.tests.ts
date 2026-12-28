@@ -305,7 +305,7 @@ export async function runPrN295Tests(t: any) {
       const gvcn = taiKhoan('teacher', ['MB']), gvbm = taiKhoan('teacher', ['MB']), gvKhac = taiKhoan('teacher', ['MB']), sau = taiKhoan('teacher', ['MB']), het = taiKhoan('teacher', ['MB']), nguon = taiKhoan('teacher', ['MB']);
       phanCong(gvcn, dich); phanCong(gvbm, dich, 'reading'); phanCong(gvKhac, khac); phanCong(sau, dich, null, addDays(TODAY, 10)); phanCong(het, dich, null, '2026-01-01', addDays(TODAY, -1)); phanCong(nguon, FT);
       const cy = mot(`SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY id DESC LIMIT 1`, a).id;
-      const doc = ['', '/cycles', '/lo-trinh', '/skill-board', '/s-expert', '/bai-tren-lop', '/hanh-trinh', '/violations', '/y-thuc', '/handover'].map((x) => `/students/${a}${x}`).concat(`/cycles/${cy}`, `/cycles/${cy}/suggested-mocks`);
+      const doc = ['', '/cycles', '/lo-trinh', '/skill-board', '/s-expert', '/bai-tren-lop', '/hanh-trinh', '/su-kien', '/violations', '/y-thuc', '/handover'].map((x) => `/students/${a}${x}`).concat(`/cycles/${cy}`, `/cycles/${cy}/suggested-mocks`);
       const ma = async (u: number) => { const r: string[] = []; for (const d of doc) r.push(`${(await goi(u, 'GET', d)).status}`); return r; };
       const tat = (m: string[], k: string, ten: string) => assert(m.every((x) => x === k), `${ten}: ${doc.map((d, i) => `${d}=${m[i]}`).filter((x) => !x.endsWith(`=${k}`))}`);
       /* N368 ④: GV cùng chi nhánh vẫn đọc được trang hồ sơ bằng "Chỉ xem", KHÔNG phải nhờ lớp sắp vào; đường ngoài trang hồ sơ vẫn 403. */

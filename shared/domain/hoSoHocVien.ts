@@ -26,9 +26,9 @@ export type HoSoTab = (typeof HO_SO_TABS)[number];
 export const HO_SO_TAB_LABEL: Record<HoSoTab, string> = {
   'hoc-thuat': t('Học thuật'), 'y-thuc': t('Ý thức - Vi phạm'), 'tinh-hinh': t('Tình hình học tập - SOS'), 'hanh-trinh': t('Hành trình'),
 };
-/** Giá trị lạ, rỗng hay thiếu → 'hoc-thuat' (tab mặc định). `hanh-trinh` cũng về đó cho tới khi 43a-2 vẽ tab. Không nhớ bằng localStorage (A6). */
+/** Giá trị lạ, rỗng hay thiếu → 'hoc-thuat' (tab mặc định). `hanh-trinh`: tab của Đợt 43a, cũng là link cũ của trục tuần đã bỏ. Không nhớ bằng localStorage (A6). */
 export function parseHoSoTab(v: string | null | undefined): HoSoTab {
-  return v !== 'hanh-trinh' && (HO_SO_TABS as readonly string[]).includes(v ?? '') ? (v as HoSoTab) : 'hoc-thuat';
+  return (HO_SO_TABS as readonly string[]).includes(v ?? '') ? (v as HoSoTab) : 'hoc-thuat';
 }
 
 // ====================================================================== ô số nhỏ của tab Ý thức (A3)

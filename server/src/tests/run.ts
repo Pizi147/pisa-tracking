@@ -10849,6 +10849,8 @@ await runPrDot43a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 60b (N537): bảy lỗi web. */
 const { runPrDot60bTests } = bocTep('prDot60b', await import('./prDot60b.tests.ts'));
 runPrDot60bTests({ check, assert });
+const { runPrDot43a2Tests } = bocTep('prDot43a2', await import('./prDot43a2.tests.ts'));
+await runPrDot43a2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

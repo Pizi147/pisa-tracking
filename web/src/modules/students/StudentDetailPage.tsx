@@ -16,6 +16,7 @@ import { TenLoTrinh, type DongCacLoTrinh } from './CacLoTrinh.tsx';
 import { CanChuY } from './hoSo/CanChuY.tsx';
 import { DiemKyNang } from './hoSo/DiemKyNang.tsx';
 import { LopDaHoc } from './hoSo/LopDaHoc.tsx';
+import { HanhTrinhHv } from './hoSo/HanhTrinhHv.tsx';
 import { rowsCuaLoTrinh, type LoTrinhHs, type LuotHs } from './hoSo/oDiem.tsx';
 import type { MoKhung } from './hoSo/KhungThiThat.tsx';
 import { DuongToiTarget } from './hoSo/DuongToiTarget.tsx';
@@ -54,7 +55,7 @@ import { PhoiHopHocVien, StudentYThucSection, soTabYThuc } from '../yThuc/Studen
 import { attemptHref, fmtBand, skillLabel, studentStatusLabel } from '../../lib/format.ts';
 import {
   HO_SO_TAB_LABEL, caseCategoriesFor, tenMonNgan, docThamSoHoSo, duongHoSoHocVien,
-  nhanKetQuaThuong, tenBaiThuong, khongChiaMon as laKhongChiaMon, ngayNgan, tuanLich, trangCha, tuanLoTrinh, ketQuaTestGanNhat, sosTruocCua, type HoSoTab, type LtTuan, type LuotTomTat,
+  nhanKetQuaThuong, tenBaiThuong, khongChiaMon as laKhongChiaMon, ngayNgan, tuanLich, trangCha, tuanLoTrinh, ketQuaTestGanNhat, sosTruocCua, type HoSoTab, type LtTuan, type LuotTomTat, type PhieuChuyen,
 } from '@shared/domain/index.ts';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { KetQuaDot } from '../../ui/KetQuaDot.tsx';
@@ -66,6 +67,8 @@ import { dich, t } from '@shared/i18n/index.ts';
 const StudentManagePanel = lazyHop(() => import('./StudentManagePanel.tsx').then((x) => x.StudentManagePanel), (p) => p.viec == null);
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const BanGiaoPanel = lazyHop(() => import('../classes/BanGiaoPanel.tsx').then((x) => x.BanGiaoPanel));
+const BanGiaoGvPanel = lazyHop(() => import('../classes/BanGiaoGvPanel.tsx').then((x) => x.BanGiaoGvPanel));
+const PhieuChuyenLop = lazyHop(() => import('./PhieuChuyenLop.tsx').then((x) => x.PhieuChuyenLop));
 const QuickReport = lazyHop(() => import('../cases/QuickReport.tsx').then((x) => x.QuickReport));
 const PanelPhieuMt = lazyHop(() => import('../fasttrack/PhieuMt.tsx').then((x) => x.PanelPhieuMt));
 const NganTongKet = lazyHop(() => import('./NganTongKet.tsx').then((x) => x.NganTongKet));
@@ -85,7 +88,7 @@ type Profile = any;
  *
  *   Đầu trang    EM NÀY LÀ AI          tên, {khoá đang học lớp thường | Target FT}, GVCN; nút + Case · ⋮
  *   Bốn ô số     LIẾC MỘT CÁI, BẤM ĐƯỢC  Kết quả Test gần nhất · Kỹ năng cần hỗ trợ · Case đang mở · Việc cần làm tiếp
- *   Ba tab       Học thuật (mặc định: điểm từng kỹ năng, Case, Lớp đã học) · Ý thức - Vi phạm · Tình hình học tập - SOS
+ *   Bốn tab      Học thuật (mặc định: điểm từng kỹ năng, Case) · Ý thức - Vi phạm · Tình hình học tập - SOS · Hành trình (mốc theo MT, Lớp đã học)
  *
  * Tab nằm NGAY DƯỚI đầu trang, không dồn xuống cuối; tab nhớ qua địa chỉ `?tab=` — có `?dot=`/`?kn=` thì
  * luôn mở Học thuật (R7, Q10).
@@ -152,6 +155,12 @@ export default function StudentDetailPage() {
   const [chonTay, setChonTay] = useState<ChonKn | null>(null);
   /** Phiếu MT mở tại chỗ từ tên lượt cạnh Overall. */
   const [phieuMt, setPhieuMt] = useState<{ hv: number; id: number; ten: string } | null>(null);
+  /** Đợt 43a, tab Hành trình: phiếu bàn giao đổi GV · phiếu chuyển lớp không bàn giao. */
+  const [bgGv, setBgGv] = useState<number | null>(null);
+  const [phieuCl, setPhieuCl] = useState<PhieuChuyen | null>(null);
+  /* Hồ sơ vừa tải lại sau một lần lưu → sự kiện cũng đọc lại. */
+  const hsTruoc = useRef(data);
+  useEffect(() => { if (data && hsTruoc.current && hsTruoc.current !== data && hsTruoc.current.cycle?.id === data.cycle?.id) invalidate(`/students/${data.id}/su-kien`); hsTruoc.current = data; }, [data]);
   /*
    * BẢNG KỸ NĂNG NẠP Ở ĐÂY, KHÔNG NẠP TRONG KHỐI CON.
    *
@@ -550,7 +559,7 @@ export default function StudentDetailPage() {
             : <DongThongTin tt={tt} tvv={data.tvv?.ten ?? data.consultantName} mon={cy?.monHoc ?? null} khongTest={!!cy?.khongCoTest}
               ten={gLt?.suaLt ? <TenLoTrinh d={gLt} onDoi={sauDoiLt} /> : null}
               thoiGian={gLt?.thoiGian ?? (cy?.startedAt ? khoangTuan(cy.startedAt, cy.endedAt ?? null, homNay ?? cy.startedAt) : null)}
-              lopTruoc={data.dauHoSo.lopTruoc} moiVao={data.dauHoSo.moiVao} onBanGiao={docBanGiao}
+              lopTruoc={data.dauHoSo.lopTruoc} moiVao={data.dauHoSo.moiVao} onBanGiao={docBanGiao} onPhieu={setPhieuCl}
               cu={laCu ? { lop: gLt?.lop ?? null, lopId: lopLt, gvcn: gLt?.gvcn ?? null, onVe: () => chonLt(null) } : null}
               coDuong={!!cy && !!homNay}
               phai={nutDau} />}
@@ -569,9 +578,9 @@ export default function StudentDetailPage() {
       </div>
 
       {/*
-        BA TAB NGAY DƯỚI ĐẦU TRANG (D2, spec 2026-09-22; Đợt 43a): Học thuật (mặc định) · Ý thức - Vi phạm · Tình hình học tập - SOS. BPXL: Học thuật · Phối hợp SOS.
+        BỐN TAB NGAY DƯỚI ĐẦU TRANG (D2, spec 2026-09-22; Đợt 43a): Học thuật (mặc định) · Ý thức - Vi phạm · Tình hình học tập - SOS · Hành trình. BPXL: Học thuật · Phối hợp SOS · Hành trình.
         Tab nhớ qua địa chỉ `?tab=` (A6) để Việc cần làm / hồ sơ lớp mở thẳng đúng tab — không nhớ bằng localStorage.
-        Không có lộ trình thì chỉ tab Học thuật trống; "Lớp đã học" và tab Ý thức vẫn mở được (J8).
+        Không có lộ trình thì chỉ tab Học thuật trống; tab Ý thức, Hành trình ("Lớp đã học") vẫn mở được (J8).
       */}
       <HangTab className="hs-tab max-sm:[&>[role=tab]]:!shrink max-sm:[&>[role=tab]]:flex-1 max-sm:[&>[role=tab]]:justify-center" panelId="hshv-vung" ariaLabel={t('Nội dung hồ sơ học viên')} value={tab} onChange={setTab}
         tabs={[
@@ -579,6 +588,7 @@ export default function StudentDetailPage() {
           /* Đợt 43a: số chờ của hai tab con cũ lên thẳng tab (`soTabYThuc`). */
           ...(xemYt ? [{ key: 'y-thuc' as const, label: nhanTab('y-thuc'), ngan: t('Ý thức'), ...soCho.yThuc }] : []),
           { key: 'tinh-hinh', label: nhanTab('tinh-hinh'), ngan: xemYt ? t('Tình hình') : undefined, ...soCho.tinhHinh },
+          { key: 'hanh-trinh', label: HO_SO_TAB_LABEL['hanh-trinh'] },
         ]} />
 
       {/* DON-NHO-3 (TAB-A11Y): vùng tab cùng space-y-4 của trang → khoảng cách không đổi. */}
@@ -636,8 +646,11 @@ export default function StudentDetailPage() {
             )}
           </>
         ))}
-        {/* N454: chuyển từ tab Hành trình đã bỏ, mọi loại lộ trình. */}
-        {tab === 'hoc-thuat' && <LopDaHoc studentId={data.id} onChon={(c) => { const x = ((data.cycles ?? []) as LoTrinhHs[]).find((l) => (l.startedAt ?? '') <= (c.den ?? '9999') && (!l.endedAt || l.endedAt >= c.tu)); if (x) chonLt(x.id); }} />}
+        {tab === 'hanh-trinh' && (!cy ? <Empty title={t('Học viên chưa có lộ trình nào')} /> : homNay && <HanhTrinhHv key={cy.id} studentId={data.id} cy={cy} attempts={data.attempts} homNay={homNay} lichHien={laCu ? null : tt?.thiDuKien}
+          mo={{ buoc: (v) => moBuoc(v), kase: (id) => moCase(id), yThuc: () => setTab('y-thuc'), luot: (m) => (cy.ratio ? moLuot(m.id!) : setPhieuMt({ hv: data.id, id: m.id!, ten: `${data.fullName} · ${m.ten}` })),
+            banGiao: (loai, id) => (loai === 'hv' ? docBanGiao(id) : setBgGv(id)), phieu: setPhieuCl }} />)}
+        {/* Đợt 43a: khối này ở cuối tab Hành trình, mọi loại lộ trình. */}
+        {tab === 'hanh-trinh' && <LopDaHoc studentId={data.id} onChon={(c) => { const x = ((data.cycles ?? []) as LoTrinhHs[]).find((l) => (l.startedAt ?? '') <= (c.den ?? '9999') && (!l.endedAt || l.endedAt >= c.tu)); if (x) chonLt(x.id); }} />}
 
         {(tab === 'y-thuc' || tab === 'tinh-hinh') && (
           /* UI-Y-THUC-HV: các khối của tab tự là thẻ (mockup v7) — không bọc thêm một thẻ ngoài (thẻ lồng thẻ). */
@@ -684,7 +697,9 @@ export default function StudentDetailPage() {
       {!viecMo && !ngan && nutTask('noi')}
 
       {phieuMt && <PanelPhieuMt hv={phieuMt} ds={[phieuMt]} onDong={() => setPhieuMt(null)} onDoi={reload} />}
-      {p.banGiao != null && <BanGiaoPanel docLenh={p.banGiao} onClose={() => xoaThamSo('ban-giao')} onDone={() => {}} />}
+      {p.banGiao != null && <BanGiaoPanel docLenh={p.banGiao} onClose={() => { xoaThamSo('ban-giao'); invalidate(`/students/${data.id}/su-kien`); }} onDone={() => {}} />}
+      {bgGv != null && <BanGiaoGvPanel id={bgGv} onClose={() => { setBgGv(null); invalidate(`/students/${data.id}/su-kien`); }} />}
+      {phieuCl && homNay && <PhieuChuyenLop x={phieuCl} hocVien={data.fullName} homNay={homNay} onDong={() => setPhieuCl(null)} />}
       {khung && cy && cy.id === cidKhung && skillRows && homNay && (
         <KhungThiThat key={cy.id} cy={cy as LoTrinhHs} mo={khung} hv={{ id: data.id, ten: data.fullName }} d={gLt ?? undefined} attempts={data.attempts as LuotHs[]} rows={skillRows}
           lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null} tenLt={tenLt(cy as LoTrinhCua, gLt ?? undefined)}

@@ -99,9 +99,9 @@ export async function runPrDot43a1Tests(t: any) {
     const [X, Y, Z] = [lop(), lop(), lop()], [a, b, c] = [nguoi(), nguoi(), nguoi()], sid = em(X), D1 = addDays(TODAY, -28);
     for (const [l, u] of [[X, a], [Y, b], [Z, c]]) gan(l, u);
     const l1 = chuyen(sid, Y, D1), l2 = chuyen(sid, Z, TODAY, false), truoc = (u: number | any, s = sid) => hs(u, s).dauHoSo.lopTruoc;
-    bang(truoc(QL), [{ lenhId: l2.id, code: ma(Y), coPhieu: false, doc: false }, { lenhId: l1.id, code: ma(X), coPhieu: true, doc: true }], 'X → Y → Z');
+    bang(truoc(QL), [{ lenhId: l2.id, code: ma(Y), coPhieu: false, doc: false, chuyen: { tu: ma(Y), den: ma(Z), tuan: TODAY, nguoi: ten(QL.userId), lyDo: 'Phép kiểm 43a' } }, { lenhId: l1.id, code: ma(X), coPhieu: true, doc: true }], 'X → Y → Z');
     const bp = get(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler' AND NOT EXISTS (SELECT 1 FROM user_roles k WHERE k.user_id = ur.user_id AND k.id != ur.id) LIMIT 1`);
-    assert(bp, 'thiếu tài khoản BPXL'); bang(truoc(bp.id).map((x: any) => x.doc), [false, false], 'BPXL không đọc phiếu');
+    assert(bp, 'thiếu tài khoản BPXL'); bang(truoc(bp.id).map((x: any) => [x.doc, !!x.chuyen]), [[false, false], [false, false]], 'BPXL không đọc phiếu');
     htcn.hoanTacChuyenNgay(QL, sid, l2.dao, 'students'); xoaNho();
     bang(truoc(QL).map((x: any) => x.lenhId), [l1.id], 'Hoàn tác lần sau');
     const cho = em(X); lenh.raLenh(QL, { lopNguonId: X, boiCanh: 'giua-khoa', tuanChung: null, dongs: [{ studentId: cho, huong: 'chuyen_lop', toClassId: Y, tuan: addDays(T2, 7) }] });
@@ -160,11 +160,11 @@ export async function runPrDot43a1Tests(t: any) {
     bang([d.tomPa([]), d.tomPa(null)], [{ so: 0, dong: [] }, { so: 0, dong: [] }], 'không có gì');
   });
   // ---------------------------------------------------------------- Việc 4
-  check('43a1-4 · link cũ mở đúng tab: phối hợp, tình hình → Tình hình học tập; còn lại của Ý thức → Ý thức; Hành trình chưa vẽ → Học thuật', () => {
+  check('43a1-4 · link cũ mở đúng tab: phối hợp, tình hình → Tình hình học tập; còn lại của Ý thức → Ý thức; Hành trình → Hành trình', () => {
     const tab = (q: string) => { const x = new URLSearchParams(q); return d.docThamSoHoSo((k: string) => x.get(k)).tab; };
     bang(['tab=y-thuc&sub=phoi-hop', 'tab=y-thuc&sub=tinh-hinh', 'tab=tinh-hinh'].map(tab), ['tinh-hinh', 'tinh-hinh', 'tinh-hinh'], 'tab thứ ba');
     bang(['tab=y-thuc', 'tab=y-thuc&mo=xu-ly&xl=5', 'tab=y-thuc&vp=9', 'tab=y-thuc&sub=la'].map(tab), ['y-thuc', 'y-thuc', 'y-thuc', 'y-thuc'], 'tab Ý thức');
-    bang([tab('tab=hanh-trinh') ?? null, tab('sub=phoi-hop') ?? null, tab('tab=hoc-thuat&sub=phoi-hop')], [null, null, 'hoc-thuat'], 'không có tab Ý thức thì sub không đổi tab');
+    bang([tab('tab=hanh-trinh') ?? null, tab('sub=phoi-hop') ?? null, tab('tab=hoc-thuat&sub=phoi-hop')], ['hanh-trinh', null, 'hoc-thuat'], 'không có tab Ý thức thì sub không đổi tab');
     bang(d.HO_SO_TABS.map((k: string) => d.HO_SO_TAB_LABEL[k]), ['Học thuật', 'Ý thức - Vi phạm', 'Tình hình học tập - SOS', 'Hành trình'], 'nhãn');
   });
   check('43a1-4b · mọi link hồ sơ HV có `sub=` mà máy chủ sinh trong bộ mẫu mở tab Tình hình học tập', () => {
