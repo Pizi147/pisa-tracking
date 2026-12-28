@@ -20,9 +20,9 @@ Nhánh `claude/dot-43a-1-dau-ho-so`, nền `b8485aa6c`. Phiếu `43a-ho-so-hv.md
 | Nội dung hai phần giữ nguyên | Đổi thứ tự: Phối hợp SOS trước, Tình hình học tập sau | theo khung |
 | Không nhắc khung "Ý thức · HV" ở Báo cáo PH | Hai phần thành tab ngay trong khung đó | tab con cũ đã bỏ, giữ thao tác |
 
-## [XM] cho PTA
+## [XM] cho PTA (PTA rà 28/12: 1, 3 đến 13 giữ như đang làm)
 1. Overall nhỏ lại, 52 px còn 21 px, đúng số đo khung v75 màn 6; nhờ vậy ba nhóm đứng một hàng.
-2. "PA · n đang chạy" đếm cả PA chờ xác nhận (trạng thái `planned`), theo `dangChay` như phiếu ghi. HV vừa SOS sẽ thấy "5 đang chạy" khi cả năm còn chờ xác nhận.
+2. "PA · n đang chạy" đếm cả PA chờ xác nhận (trạng thái `planned`), theo `dangChay` như phiếu ghi. PTA 28/12: khép, giữ số đếm; hộp PA thêm cột trạng thái, cùng chữ với thẻ PA trong Case (Chờ xác nhận, Chờ Head duyệt, Chưa bắt đầu, Đang chạy).
 3. MT mới nhất chưa đủ điểm để kết luận thì không vẽ ô SOS, không ghi "Không SOS".
 4. Các môn chưa có GV gộp một dòng "Chưa có"; lớp chưa có GVCN có dòng GVCN "Chưa có".
 5. HV không còn lớp nào người xem mở được: Quay lại về Danh sách học sinh, giữ bộ lọc.
@@ -43,6 +43,24 @@ Nhánh `claude/dot-43a-1-dau-ho-so`, nền `b8485aa6c`. Phiếu `43a-ho-so-hv.md
 - Hai tab: bấm chuông Phối hợp, việc Trao đổi với PH, link lớp → HV: mở đúng tab. Đổi HV bằng ‹ › giữ tab đang xem.
 - "SOS các đợt trước": HV có từ hai đợt cũ trở lên; đợt có tuyến và đợt chưa có tuyến.
 - Báo cáo PH, khung "Ý thức · HV" mở từ dòng tham khảo: hai tab trong khung (mới kiểm kiểu, chưa bấm).
+
+## PTA rà 28/12, đã sửa
+- Hộp PA trống ô cuối ở PA chưa xác nhận: thêm trạng thái (`ttPa`), tên PA dài xuống dòng thay vì bị cắt. Kiểm `43a1-3`.
+- HV vừa lên Fast Track có nhãn Mới vào ở Hồ sơ Lớp mà không có ở hồ sơ HV: tái hiện đúng, nay `moiVao` nhận mọi hướng vào lớp trừ dừng học, bảo lưu, chỉ khi xem lộ trình hiện tại; `lopTruoc` vẫn chỉ chuyển lớp cùng lộ trình. Vẫn một câu SQL. Kiểm `43a1-1d2`.
+
+## Tốc độ + compute
+Đo `scripts/do-ban-chep.mjs` và `do-it.py` trên bản chép dữ liệu mẫu, main `e29cd1948` → nhánh, `GET /students/:id`:
+
+| Người xem, HV | Câu | Dòng trả | Dòng quét cả bảng | Bước máy |
+|---|---|---|---|---|
+| Head, HV chuyển hai lần | 65 → 66 | 96 → 115 | 163 → 167 | 13.663 → 14.504 |
+| Head, HV không chuyển | 62 → 63 | 152 → 157 | 126 → 126 | 19.904 → 20.088 |
+| Head, lớp thường | 70 → 71 | 66 → 70 | 126 → 126 | 9.996 → 10.173 |
+| GV, HV chuyển hai lần | 66 → 69 | 125 → 144 | 163 → 167 | 14.665 → 15.553 |
+| GV, HV không chuyển | 66 → 67 | 182 → 187 | 126 → 126 | 22.475 → 22.659 |
+| BPXL | 23 → 24 | 30 → 35 | 39 → 39 | 4.289 → 4.473 |
+
+Request: mở tab Ý thức - Vi phạm bớt một (`/phoi-hop-sos` chỉ gọi ở tab Tình hình); đầu hồ sơ, số trên tab, thanh SOS các đợt trước: 0 request thêm.
 
 ## Đã kiểm
 - `prDot43a1.tests.ts`: 43a1-1 đến 43a1-4d, viết đỏ trước rồi sửa.

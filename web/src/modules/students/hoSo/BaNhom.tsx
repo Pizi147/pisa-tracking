@@ -28,10 +28,11 @@ export function NhomSosPa({ attempts, homNay, ratio, bang, onSos, onCase }: {
         : khong && <div><dt>SOS</dt><dd className="text-dim">{t('Không SOS')}</dd></div>}
       {pa.so > 0 && <div><dt>PA</dt><dd>
         <button ref={nut} type="button" aria-haspopup="dialog" aria-expanded={mo} className="hs-o-bam" onClick={() => setMo(!mo)}><b>{pa.so}</b> {t('đang chạy')}<IconGap mo={mo} className="h-3 w-3 text-dim" /></button>
-        {mo && <HopNeo neo={nut} nhan={t('Phương án')} rong={600} lop="p-1.5" ngayDuoi onNgoai={() => setMo(false)}>
+        {mo && <HopNeo neo={nut} nhan={t('Phương án')} rong={640} lop="p-1.5" ngayDuoi onNgoai={() => setMo(false)}>
           <ul className="hs-pa">{pa.dong.map((x) => (
             <li key={x.paId}><button type="button" onClick={() => { setMo(false); onCase(x.caseId, x.paId); }}>
               <b>{x.kn}</b><span title={dich(x.ten)}>{dich(x.ten)}</span><span className="text-dim" title={x.nguoi ?? undefined}>{x.nguoi ?? t('Chưa có')}</span>
+              <span className="text-dim">{dich(x.tt)}</span>
               <span className={`tabular-nums ${x.quaHan ? 'font-semibold text-bad' : ''}`}>{x.han ? ngayNgan(x.han) : ''}</span>
             </button></li>
           ))}</ul>

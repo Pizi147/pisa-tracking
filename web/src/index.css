@@ -470,9 +470,9 @@
   button.hs-o-bam { margin-inline: -8px; padding-inline: 8px; border-radius: 8px; }
   :is(.hs-luot, button.hs-o-bam):hover { background: var(--accent-soft); }
   .hs-o-bam > b { font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .hs-pa > li > button { display: grid; grid-template-columns: 40px minmax(0, 1fr) 150px 72px; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 8px; font-size: 14px; text-align: left; }
+  .hs-pa > li > button { display: grid; grid-template-columns: 32px minmax(0, 1fr) 124px 112px 76px; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 8px; font-size: 14px; text-align: left; }
   .hs-pa > li > button:hover { background: var(--accent-soft); }
-  .hs-pa > li > button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hs-pa > li > button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }  .hs-pa > li > button > b + span { white-space: normal; }
   .hs-so dt { font-size: 13px; line-height: 20px; color: var(--text-faint); }
   .hs-so dd { display: flex; align-items: center; gap: 10px; height: 52px; font-size: 14px; }
   .hs-so dd > b { font-size: 21px; font-weight: 600; line-height: 32px; font-variant-numeric: tabular-nums; }

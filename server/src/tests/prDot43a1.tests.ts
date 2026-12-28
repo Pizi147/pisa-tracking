@@ -18,6 +18,7 @@ export async function runPrDot43a1Tests(t: any) {
   const { studentProfile }: any = await import('../students/profile.ts');
   const { setConfig }: any = await import('../demoConfig.ts');
   const { myWork }: any = await import('../worklist/mywork.ts');
+  const { daiLop }: any = await import('../classes/daiChuyenLop.ts');
   const { classRoster }: any = await import('../classes/classes.ts');
   const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
   const check = t.check as (ten: string, fn: () => void) => void;
@@ -115,6 +116,18 @@ export async function runPrDot43a1Tests(t: any) {
     bang([m(b), m(QL)], [{ lenhId: l1.id, phieu: true }, { lenhId: l1.id, phieu: true }], 'chưa đủ bàn giao, 16 ngày');
     setConfig('demo_date', addDays(TODAY, 30)); bang(m(QL), null, 'quá 1 tháng');
   }));
+  check('43a1-1d2 · HV vừa lên Fast Track (mở lộ trình mới): có nhãn Mới vào như Hồ sơ Lớp, không thêm lớp trước; xem lộ trình cũ thì không có nhãn', thu(() => {
+    const X = lop(), F = lop('FOU'), [a, b] = [nguoi(), nguoi()], sid = em(F, 'FOU'); gan(F, a); gan(X, b);
+    const l1 = chuyen(sid, X, addDays(TODAY, -3)); setConfig('demo_date', TODAY); xoaNho();
+    const lenhF = get('SELECT huong, trang_thai tt FROM lenh_chuyen_lop WHERE id = ?', l1.id); bang([lenhF.huong, lenhF.tt], ['fast_track', 'da_chuyen'], 'lệnh lên Fast Track');
+    const cu = get('SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq LIMIT 1', sid).id, doc = (u: number | any, cy: number | null = null) => { const h = hs(u, sid, cy).dauHoSo; return [h.moiVao, h.lopTruoc]; };
+    for (const u of [QL, b]) {
+      const l = chayTrongRequest('GET', () => daiLop(nguoiXem(u), X, { pr: null, ft: true, ct: 'FT' })).moiVao.find((x: any) => x.studentId === sid);
+      assert(l, 'Hồ sơ Lớp không có nhãn'); bang(doc(u), [{ lenhId: l.lenhId, phieu: l.phieu }, []], 'hồ sơ HV');
+    }
+    bang(doc(QL, cu)[0], null, 'lộ trình cũ');
+    conn.prepare(`UPDATE lenh_chuyen_lop SET huong = 'bao_luu' WHERE id = ?`).run(l1.id); bang(doc(QL)[0], null, 'bảo lưu không phải mới vào');
+  }));
   check('43a1-1e · GET hồ sơ HV: đúng +1 câu so với trước (lớp trước), số câu không theo số lần chuyển', thu(() => {
     const [X, Y, Z] = [lop(), lop(), lop()], [a, b, c] = [nguoi(), nguoi(), nguoi()], sid = em(X), s2 = em(Z);
     for (const [l, u] of [[X, a], [Y, b], [Z, c]]) gan(l, u);
@@ -142,6 +155,8 @@ export async function runPrDot43a1Tests(t: any) {
     const r = d.tomPa([{ short: 'R', cases: [ca] }, { short: 'W1', cases: [{ id: 10, plans: [pa(5, 'done')] }] }, { short: 'L', cases: [ca] }]);
     assert(r.so === 2, `so = ${r.so}`);
     bang(r.dong.map((x: any) => [x.caseId, x.paId, x.kn, x.ten, x.nguoi, x.han, x.quaHan]), [[9, 2, 'R', 'PA 2', 'GV A', '2026-12-20', true], [9, 1, 'R', 'PA 1', 'GV A', '2026-12-30', false]], 'hai dòng, hạn gần trước');
+    const tt = (o: object) => d.tomPa([{ short: 'R', cases: [{ id: 9, plans: [pa(1, 'planned', o)] }] }]).dong[0].tt;
+    bang([tt({ choXacNhan: true, preset: true }), tt({ chuaChay: true, preset: true }), tt({ preset: true }), tt({ pendingApproval: true }), tt({ status: 'started', preset: true })], ['Chờ xác nhận', 'Chưa bắt đầu', 'Chờ Head duyệt', 'Chờ Head duyệt', 'Đang chạy'], 'trạng thái như thẻ PA trong Case');
     bang([d.tomPa([]), d.tomPa(null)], [{ so: 0, dong: [] }, { so: 0, dong: [] }], 'không có gì');
   });
   // ---------------------------------------------------------------- Việc 4

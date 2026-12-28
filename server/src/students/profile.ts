@@ -637,7 +637,8 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         WHERE t.class_id = ? AND t.status = 'active' ORDER BY t.id`,
     ).all(lopDangGiu.class_id) as any[]).map((r) => ({ userId: r.user_id as number, ten: r.full_name as string, skill: r.skill as string | null, isCore: !!r.is_core }))
     : []);
-  const docLopTruoc = () => (selected ? lopTruocCua(p, studentId, { tu: String(selected.started_at ?? '').slice(0, 10), den: selected.ended_at ? String(selected.ended_at).slice(0, 10) : null }, lopDangGiu?.class_id ?? null)
+  const docLopTruoc = () => (selected ? lopTruocCua(p, studentId, { tu: String(selected.started_at ?? '').slice(0, 10), den: selected.ended_at ? String(selected.ended_at).slice(0, 10) : null,
+    nay: selected.id === ([...allCycles].reverse().find((c: any) => c.status === 'active') ?? allCycles[allCycles.length - 1])?.id }, lopDangGiu?.class_id ?? null)
     : { lopTruoc: [], moiVao: null });
   const docThiThatTruoc = () => conn.prepare(`SELECT ngay_thi, thi_that_l, thi_that_r, thi_that_w, thi_that_s, thi_that_khong_thi, outcome_score, target
             FROM thi_that_lich_su WHERE cycle_id = ? ORDER BY ngay_thi, id`).all(selected!.id) as any[];

@@ -10,7 +10,7 @@ Khung duyệt: `thiet-ke/v75` màn 6 (`y/b-1-ho-so.js`, `y/b-1-dung-chung.js`). 
 | Hàng người: Lớp · TVV, GVCN và GV từng môn, Liên hệ | `DauHoSo` `.hs-nguoi` | KHỚP; thêm "tuần vào lớp – nay" web đang có |
 | Điểm: Overall · Kỳ vọng · Thiếu nhiều nhất, một hàng | `DuongToiTarget` | KHỚP |
 | SOS, PA, vạch ngăn; nhóm rỗng thì bỏ | `NhomSosPa` | KHỚP; thêm "Không SOS" theo phiếu |
-| Hộp PA | `HopNeo` trong `NhomSosPa` | KHỚP; web ghi người giữ, khung ghi trạng thái |
+| Hộp PA | `HopNeo` trong `NhomSosPa` | KHỚP; web thêm cột người giữ |
 | Ý thức: bậc, n chờ xử lý | `NhomYThuc` | KHỚP |
 | Đường tới Target, khối Công việc | giữ | GIỮ |
 | Bốn tab | ba tab; Hành trình ở 43a-2 | KHÁC theo phiếu |
