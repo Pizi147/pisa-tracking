@@ -24,10 +24,10 @@ import {
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiQuaBpxl, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
-import { nho } from '../platform/nguCanhRequest.ts';
+import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { VP_CHUA_XU_LY, nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
-import { LENH_TU_DUYET_SQL, laChoXuLy, tenHop } from '../../../shared/domain/index.ts';
+import { LENH_TU_DUYET_SQL, khoaViecSinh, laChoXuLy, tenHop, type ViecSinh } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
 import { quanYThucNho, studentCtx, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, SUA_LA_GVCN_SQL, coTheGhi, nhanChoSua } from './baoPhTvv.ts';
@@ -1154,6 +1154,22 @@ export function nguoiCuaTuyen(keys: readonly KhoaTuyen[]): { ids: number[]; qua:
 /** Tuyến người xem được (C3) — lô; tuyến ngoài quyền bị bỏ (đường panel: trường `tuyen` null). */
 export function dungTuyenLo(p: Principal, keys: readonly KhoaTuyen[]): Tuyen[] {
   return themViecCon(dungLo(keys)).filter((t) => xemKhung(p, t)).map((t) => xuat(p, t));
+}
+
+/**
+ * Đợt 42e: việc đang chạy của các tuyến một lần lưu vừa đụng, theo đúng quyền xem của người bấm (`dungTuyenLo`) — đường ghi trả để web mở khung việc vừa sinh. Gọi SAU giao dịch:
+ * lần lưu đã xong nên đọc lỗi thì ghi log và trả [], không báo hỏng (người dùng bấm lại là ghi trùng). Việc con giao tay (`mgmt`) không phải việc máy vừa giao.
+ */
+export function viecSinhCua(p: Principal, keys: readonly KhoaTuyen[]): ViecSinh[] {
+  if (!keys.length) return [];
+  try {
+    const ds = trongBoNho(() => dungTuyenLo(p, keys)).flatMap((x) => x.buoc.flatMap((b): ViecSinh[] => (b.trangThai !== 'dang' || !b.viec || b.viec.loai === 'mgmt' ? []
+      : [{ loai: b.viec.loai, id: b.viec.id, ten: b.ten, nguoi: b.nguoi, laToi: b.laToi, han: b.han, ...(b.gio ? { gio: b.gio } : {}), ...(b.viec.xem ? { xem: b.viec.xem } : {}), em: x.em }])));
+    return [...new Map(ds.map((v) => [khoaViecSinh(v), v])).values()];
+  } catch (e) {
+    console.error('[viec-sinh] đọc việc vừa sinh', keys.map((k) => `${k.loai}:${k.khoa}`).join(), e);
+    return [];
+  }
 }
 
 /**

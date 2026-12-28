@@ -21,7 +21,7 @@ export async function runDot42eTests(t: { check: any; checkAsync: any; assert: a
   const qh: any = await import('../worklist/quaHan.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   const { myWork } = await import('../worklist/mywork.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
   const LOP = classId('MB FT 101'), GVCN = P.coreTeacher, QL = P.mbManager;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -186,4 +186,78 @@ export async function runDot42eTests(t: { check: any; checkAsync: any; assert: a
     const vg = viec(g)[0].id, xg = doc(() => bp.xemViecBaoPh(A, vg));
     assert(xg.boiCanh.noiDung === 'HV vắng 2 buổi Writing' && xg.boiCanh.nguoiLuu === P.w1Teacher.fullName && doc(() => gv.xemGiaoViec(A, 'bao_ph', vg)).moTaTuDong === 'TVV báo PH tình hình học tập GV đã gửi.', JSON.stringify(xg.boiCanh));
   }));
+
+  // ------------------------------------------------------------------ Việc 3: đường ghi trả việc vừa sinh (HTTP thật: máy chủ cuộn giao dịch treo ở đầu mỗi lời gọi nên các ca này không bọc `thu`; tệp chạy trên bản DB riêng)
+  const { createApp } = await import('../app.ts');
+  const { TRAN_VIEC_SINH } = await import('./tocDoDuong.ts') as any;
+  const viol: any = await import('../yThuc/violations.ts');
+  const xu: any = await import('../yThuc/xuLy.ts');
+  const may = createApp().listen(0), goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
+  const ck = new Map<number, string>();
+  const goi = async (p: any, url: string, body: unknown): Promise<any> => {
+    if (!ck.has(p.userId)) ck.set(p.userId, (await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: p.userId }) })).headers.get('set-cookie')!.split(';')[0]!);
+    const r = await fetch(goc + url, { method: 'POST', headers: { 'content-type': 'application/json', cookie: ck.get(p.userId)! }, body: JSON.stringify(body) });
+    const j: any = await r.json();
+    assert(r.status === 200, `${url}: ${r.status} ${JSON.stringify(j).slice(0, 300)}`);
+    return j;
+  };
+  const khoa = (ds: any[]) => ds.map((v) => `${v.loai}:${v.id}`);
+  const nhieu = (ids: number[], ten = 'Đi muộn 42e') => ({ studentIds: ids, lines: [{ category: 'conduct', ten, occurredOn: addDays(TODAY, -1) }], idempotencyKey: `42e-${++dem}-${Math.random()}` });
+  const dang = (p: any, k: string) => doc(() => tuyen.dungTuyen(p, { loai: 'vi_pham', khoa: k })).buoc.filter((b: any) => b.trangThai === 'dang' && b.viec);
+
+  await checkAsync('42e-3a · Ghi vi phạm cho 3 HV của 3 GVCN: 3 việc Xử lý vi phạm, đúng tên GVCN, hạn, HV', async () => {
+    const hv = all(`SELECT MIN(e.student_id) sid, ta.user_id gvcn, u.full_name ten FROM enrollments e JOIN classes c ON c.id = e.class_id AND c.status = 'active' JOIN students s ON s.id = e.student_id AND s.archived_at IS NULL
+        JOIN teacher_assignments ta ON ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' JOIN users u ON u.id = ta.user_id
+      WHERE e.status = 'active' AND c.branch_id = (SELECT id FROM branches WHERE code = 'MB') AND NOT EXISTS (SELECT 1 FROM violations v WHERE v.student_id = s.id) GROUP BY ta.user_id LIMIT 3`);
+    assert(hv.length === 3, `seed: ${hv.length} GVCN`);
+    const r = await goi(P.admin, '/violations/nhieu', nhieu(hv.map((x) => x.sid)));
+    assert(r.viecSinh.length === 3 && r.viecSinh.every((v: any) => v.loai === 'xu_ly' && v.han >= TODAY), JSON.stringify(r.viecSinh));
+    for (const h of hv) assert(r.viecSinh.find((v: any) => v.em.id === h.sid)?.nguoi === h.ten, `${h.ten}: ${JSON.stringify(r.viecSinh)}`);
+    const m = await goi(P.admin, '/violations', { studentId: moiEm(), category: 'conduct', ten: 'Đi muộn', occurredOn: TODAY });
+    assert(m.viecSinh.length === 1 && m.viecSinh[0].nguoi === GVCN.fullName, 'ghi một HV');
+  });
+
+  await checkAsync('42e-3b · Xử lý bậc có họp: đúng bằng các bước đang chạy của tuyến, có bao_ph và meeting; tình hình: gửi, trả lời', async () => {
+    const sid = moiEm(), vid = viol.recordViolation(P.subjectTeacher, { studentId: sid, category: 'homework', ten: 'Không làm bài', occurredOn: addDays(TODAY, -1) }).violation.id;
+    xu.khaiBac(GVCN, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' });
+    xoaNho();
+    const r = await goi(GVCN, `/students/${sid}/y-thuc/xu-ly`, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở và hẹn họp phụ huynh' });
+    const can = dang(GVCN, String(r.id)).map((b: any) => `${b.viec.loai}:${b.viec.id}`);
+    assert(khoa(r.viecSinh).join() === can.join() && ['bao_ph', 'meeting'].every((l) => r.viecSinh.some((v: any) => v.loai === l)), `${khoa(r.viecSinh)} ≠ ${can}`);
+    assert(r.viecSinh.find((v: any) => v.loai === 'bao_ph').nguoi === A.fullName, 'TVV giữ việc báo PH');
+    const h = await goi(A, '/tinh-hinh', { chieu: 'tvv_gvcn', studentIds: [sid], noiDung: 'PH hỏi HV học thế nào' });
+    assert(h.viecSinh.length === 1 && h.viecSinh[0].loai === 'tinh_hinh' && h.viecSinh[0].nguoi === GVCN.fullName, JSON.stringify(h.viecSinh));
+    const t1 = await goi(GVCN, `/tinh-hinh/${h.ids[0]}/tra-loi`, { traLoi: TL }), t2 = await goi(GVCN, `/tinh-hinh/${h.ids[0]}/tra-loi`, { traLoi: `${TL} và 1` });
+    assert(t1.viecSinh.length === 1 && t1.viecSinh[0].loai === 'bao_ph' && t1.viecSinh[0].nguoi === A.fullName && !t1.viecSinh[0].laToi && t2.viecSinh.length === 0, JSON.stringify([t1, t2]));
+  });
+
+  await checkAsync('42e-3c · GV bộ môn ghi vi phạm: không đọc được chữ vi phạm của người khác, việc của GVCN mở chỉ xem', async () => {
+    const sid = moiEm();
+    viol.recordViolation(GVCN, { studentId: sid, category: 'conduct', ten: 'Chuyện riêng GVCN ghi', occurredOn: addDays(TODAY, -2) }); xoaNho();
+    const r = await goi(P.subjectTeacher, '/violations', { studentId: sid, category: 'homework', ten: 'Thiếu bài', occurredOn: TODAY });
+    const v = r.viecSinh.find((x: any) => x.loai === 'xu_ly');
+    assert(v && v.xem === `vi_pham:em${sid}` && !v.laToi && !JSON.stringify(r.viecSinh).includes('Chuyện riêng'), JSON.stringify(r.viecSinh));
+    assert(doc(() => tuyen.xemViecQuaTuyen(P.subjectTeacher, { loai: 'vi_pham', khoa: `em${sid}` }, v.loai, v.id)), 'khoá xem mở được việc');
+  });
+
+  await checkAsync('42e-3d · Đọc việc vừa sinh bị lỗi: lần lưu vẫn 200, viecSinh = [], vi phạm đã lưu', async () => {
+    const sid = moiEm(), log = console.error; let dong = '';
+    conn.exec('ALTER TABLE tasks RENAME TO tasks_42e');
+    console.error = (...a: unknown[]) => { dong += a.join(' '); };
+    try {
+      const r = await goi(P.subjectTeacher, '/violations', { studentId: sid, category: 'conduct', ten: 'Đi muộn', occurredOn: TODAY });
+      assert(Array.isArray(r.viecSinh) && r.viecSinh.length === 0 && one('SELECT id FROM violations WHERE id = ?', r.violation.id), JSON.stringify(r).slice(0, 200));
+      assert(dong.includes('[viec-sinh]') && dong.includes(`vi_pham:em${sid}`), `log: ${dong}`);
+    } finally { console.error = log; conn.exec('ALTER TABLE tasks_42e RENAME TO tasks'); xoaNho(); }
+  });
+
+  await checkAsync('42e-3e · 1 HV và 8 HV: cùng số câu SQL đọc việc vừa sinh (`TRAN_VIEC_SINH`)', thu(() => {
+    const ids = Array.from({ length: 8 }, () => moiEm());
+    for (const s of ids) viol.recordViolation(P.subjectTeacher, { studentId: s, category: 'conduct', ten: 'Đi muộn', occurredOn: TODAY });
+    const dem1 = (ds: number[]) => { xoaNho(); const c = soCauSql(); const r = tuyen.viecSinhCua(P.subjectTeacher, ds.map((s) => ({ loai: 'vi_pham', khoa: `em${s}` }))); assert(r.length === ds.length, `${r.length}/${ds.length}`); return soCauSql() - c; };
+    const mot = dem1(ids.slice(0, 1)), tam = dem1(ids);
+    console.log(`    đo 42e-3e: 1 HV ${mot} câu · 8 HV ${tam} câu`);
+    assert(mot === tam && tam <= TRAN_VIEC_SINH, `${mot} · ${tam} > ${TRAN_VIEC_SINH}`);
+  }));
+  may.close();
 }
