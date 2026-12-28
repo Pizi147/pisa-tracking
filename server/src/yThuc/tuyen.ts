@@ -285,7 +285,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
             ${MP_JSON('mp.xu_ly_id = m.id')} AS mp, ${KHONG_NANG_SQL('m')} AS khong_nang,
             json((SELECT json_group_array(json_object('id', t.id, 'tt', t.trang_thai, 'lyDo', t.ly_do, 'tra', t.nguoi_tra, 'traTen', tu.full_name, 'luc', t.tra_luc, 'han', COALESCE(t.han_chon, t.han),
                 'pt', t.phu_trach_id, 'nhan', COALESCE(t.phu_trach_id, t.nguoi_nhan), 'nhanTen', nu.full_name, 'kq', t.ket_qua, 'traLoi', t.tra_loi, 'xongBoi', t.xong_boi, 'xongTen', xb.full_name, 'xongLuc', t.xong_luc,
-                'vp', t.violation_id))
+                'vp', t.violation_id, 'cuaLan', CASE WHEN t.trang_thai = 'mo' AND t.violation_id IS NOT NULL THEN ${XL_CUA_VI_PHAM('t.violation_id', 't.tra_luc')} = m.id END))
               FROM vi_pham_tra_lai t LEFT JOIN users tu ON tu.id = t.nguoi_tra LEFT JOIN users nu ON nu.id = COALESCE(t.phu_trach_id, t.nguoi_nhan) LEFT JOIN users xb ON xb.id = t.xong_boi
               WHERE t.measure_id = m.id OR t.rut_khoi_id = m.id
                 OR (t.violation_id IN (SELECT mv2.violation_id FROM measure_violations mv2 WHERE mv2.measure_id = m.id) AND t.tra_luc >= m.created_at))) AS tl,
@@ -337,10 +337,11 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       const ids2 = [r.tra, r.nhan, r.xongBoi].filter(Boolean) as number[];
       const nd = [`**${r.traTen ?? 'TVV'} trả lại:** ${r.lyDo}`, r.traLoi ? `**Trả lời:** ${r.traLoi}` : null].filter(Boolean).join('\n');   // N156: nhãn đậm
       const viec: ViecBuoc = { loai: 'tra_lai', id: r.id };
-      /* PTA rà #2231 P2-4: lần xử lý đã thu hồi / bị từ chối → yêu cầu còn mở không phải bước đang ở (đóng theo đường sẵn có). */
+      /* PTA rà #2231 P2-4: lần xử lý đã thu hồi / bị từ chối → yêu cầu còn mở không phải bước đang ở (đóng theo đường sẵn có).
+         Đợt 60a: trừ trả lại MỘT vi phạm mà Tuyến của nó là lần này: việc của GV ghi còn mở thật, lần xử lý đóng không đóng nó. */
       const heThongRut = r.tt === 'rut' && !r.xongBoi;
       const may = r.tt === 'xong' && !r.xongBoi && (r.kq === 'tu_rut' || r.kq === 'thu_hoi');   // máy rút / máy thu hồi vì GV không phản hồi
-      tlBuoc.push(r.tt === 'mo' && xlCon
+      tlBuoc.push(r.tt === 'mo' && (xlCon || r.cuaLan)
         ? buoc({ khoa: `tl${r.id}`, ten, trangThai: 'dang', chiTiet: `${r.traTen ?? 'TVV'} trả`, nguoi: r.nhanTen ?? null, han: r.han ?? null,
             ids: r.nhan ? [r.nhan] : [], nd, viec })   // #2607 lệch 1: người GIỮ bước = người nhận (GV ghi); người trả chỉ đọc (`docRieng`) — không "Bạn"
         : buoc({ khoa: `tl${r.id}`, ten, trangThai: r.tt === 'xong' && !may ? 'xong' : 'bo',

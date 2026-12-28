@@ -2,7 +2,7 @@
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot60aTests(t: YThucTestKit) {
-  const { check, assert, conn, P, classId } = t as any;
+  const { check, assert, conn, TODAY, addDays, P, classId } = t as any;
   console.log('\nĐợt 60a · lỗi máy chủ gom lại');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
@@ -36,5 +36,36 @@ export async function runPrDot60aTests(t: YThucTestKit) {
     assert(co(B, 'thang:2026-12'), 'lớp mới có HV ở tháng 12');
     assert(!co(A, 'thang:2026-12'), 'lớp cũ không còn HV ở tháng 12');
     assert(co(A, 'thang:2026-11') && !co(B, 'thang:2026-11'), 'tháng 11 ở lớp cũ');
+  }));
+
+  // ---------------------------------------------------------------- ý 2 · Tuyến của vi phạm bị trả lại sau khi Head từ chối đề xuất
+  const viol: any = await import('../yThuc/violations.ts');
+  const xu: any = await import('../yThuc/xuLy.ts');
+  const tl: any = await import('../yThuc/traLai.ts');
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const tu: any = await import('../yThuc/tuyen.ts');
+  const { myWork }: any = await import('../worklist/mywork.ts');
+  const roi = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const [GVCN, GVBM, HEAD] = [P.coreTeacher, P.w1Teacher, P.mbManager];
+  const LOP = classId('MB FT 101') as number;
+  /** HV đang học FT 101, chưa có vi phạm. */
+  const hvSach = (): number => mot(`SELECT e.student_id AS id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active'
+    AND NOT EXISTS (SELECT 1 FROM violations v WHERE v.student_id = s.id) ORDER BY e.student_id`, LOP).id;
+  check('D60a-2 · Head từ chối đề xuất rồi trả lại một vi phạm trong đó: Tuyến ghi bước đang mở của GV ghi; gửi lại xong thì hết; lần xử lý mới không kéo hai Tuyến cùng mở', roi(() => {
+    const sid = hvSach();
+    const vp = viol.recordViolation(GVBM, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng', occurredOn: addDays(TODAY, -1) }).violation.id as number;
+    const deXuat = () => { xoaNho(); const m = xu.deXuat(GVCN, sid, { kind: 'meeting_cx', violationIds: [vp], note: 'HV vi phạm nhiều lần, cần Head quyết' }); xu.guiDeXuat(GVCN, m.id); xoaNho(); return m.id as number; };
+    const tuChoi = (m: number) => { yc.tuChoiYeuCau(HEAD, mot(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`, m).id, 'Chưa đủ căn cứ để xử lý'); xoaNho(); };
+    const buoc = (m: number, id: number) => { xoaNho(); const x = tu.dungTuyen(HEAD, { loai: 'vi_pham', khoa: String(m) }); return { b: x.buoc.find((y: any) => y.khoa === `tl${id}`), x }; };
+    const viec = () => { xoaNho(); return (myWork(loadPrincipal(GVBM.userId), {}).items as any[]).some((i) => i.group === 'yt_tra_lai' && i.studentId === sid); };
+    const m1 = deXuat(); tuChoi(m1);
+    const r = tl.traLai(HEAD, { violationId: vp, lyDo: 'Ghi rõ HV nói chuyện lúc nào' });
+    assert(viec(), 'GV ghi có việc Sửa vi phạm');
+    const a = buoc(m1, r.id);
+    assert(a.b?.trangThai === 'dang' && a.b.nguoi === GVBM.fullName && !a.x.ketThuc && a.x.dangO?.viec?.id === r.id, JSON.stringify([a.b, a.x.ketThuc]));
+    tl.giuNguyenTraLai(GVBM, r.id, { traLoi: 'Em nói chuyện đầu giờ học' });
+    assert(!viec() && buoc(m1, r.id).b.trangThai === 'xong' && buoc(m1, r.id).x.ketThuc, 'xong');
+    const m2 = deXuat(), r2 = tl.traLai(HEAD, { violationId: vp, lyDo: 'Ghi rõ HV nói chuyện với ai' });
+    assert(buoc(m2, r2.id).b.trangThai === 'dang' && buoc(m1, r2.id).b?.trangThai !== 'dang' && buoc(m1, r2.id).x.ketThuc, `lần mới: ${JSON.stringify([buoc(m2, r2.id).b, buoc(m1, r2.id).b])}`);
   }));
 }
