@@ -41,6 +41,8 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 **29/12, hỏi sáng:** Case còn mở mà mọi PA đã kết thúc (gồm Case chốt rồi mở lại) không sinh việc Thêm PA, chỉ chờ MT kế; bản chép có 71 Case như vậy. Có nhắc GV thêm PA không (chạy vậy từ trước, đổi là đổi luật).
 
+**29/12, từ bấm thử:** ba câu ở `docs/superpowers/specs/2026-12-29-dot-61/ke-hoach.md` mục "Chờ chủ SP".
+
 Mười câu chờ đã trả lời hết (N517).
 
 Không nâng bậc ở HV đang RP 2.1 thì không họp PH: chủ SP đồng ý 28/12 (N532).
