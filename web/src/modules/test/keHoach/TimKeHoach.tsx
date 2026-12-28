@@ -80,7 +80,7 @@ export function TimKeHoach({ branchId, value, onChange, onChonLop, onChonHv, cla
                     <div role="presentation" className="oc-nhom">{t('Lớp')} <span className="so">{r.lop.length}</span></div>
                     {!r.lop.length && <div className="oc-rong !py-1.5 text-[13px]">{t('Không có lớp khớp “{q}”', { q })}</div>}
                     {r.lop.map((l, i) => muc(i, { loai: 'lop', x: l }, l.code,
-                      [l.loai === 'ft' ? 'Fast Track' : t('Lớp thường'), t('{n} HV', { n: l.soHv }), l.gvcn ? `GVCN ${l.gvcn}` : null].filter(Boolean).join(' · ')))}
+                      [l.loai === 'ft' ? 'Fast Track' : t('Lớp thường'), t('{n} HV', { n: l.soHv }), l.gvcn ? t('GVCN {ten}', { ten: l.gvcn }) : null].filter(Boolean).join(' · ')))}
                     <div role="presentation" className="oc-nhom">{t('Học viên')} <span className="so">{r.hocVien.length}</span></div>
                     {!r.hocVien.length && <div className="oc-rong !py-1.5 text-[13px]">{t('Không có học viên khớp “{q}”', { q })}</div>}
                     {r.hocVien.map((h, j) => muc(r.lop.length + j, { loai: 'hv', x: h }, <ToKhop chu={h.ten} q={q} />, [h.classCode, h.email].filter(Boolean).join(' · ')))}

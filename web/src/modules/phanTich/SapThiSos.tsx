@@ -59,7 +59,7 @@ function PanelSapThi({ nguon, tieuDe, ngCanh, so, onDong }: { nguon: string; tie
     { key: 'lop', nhan: t('Lớp'), kieu: 'chu', rong: 110 },
     { key: 'lich', nhan: t('Lịch thi'), kieu: 'chu', rong: 112 },
     { key: 'sos', nhan: t('SOS · MT mới nhất'), kieu: 'chu', rong: 160 },
-    { key: 'tvv', nhan: 'TVV', kieu: 'chu', rong: 128 },
+    { key: 'tvv', nhan: t('TVV'), kieu: 'chu', rong: 128 },
   ];
   const oCua = (r: DongSapThi, c: CotBang): ReactNode => {
     switch (c.key) {

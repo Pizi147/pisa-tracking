@@ -147,7 +147,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
           { nhan: t('Chưa xử lý'), noiDung: <OSo giaTri={x.chuaXuLy} nguon={nguon(x.khoa, 'chua-xu-ly')} tieuDe={t('{ten} · chưa xử lý', { ten: x.nhan })} className={mauCx(x)} /> },
           { nhan: t('HV có vi phạm'), noiDung: <><OSo giaTri={x.hvCoViPham} nguon={nguon(x.khoa, 'hv-co-vi-pham')} tieuDe={t('{ten} · học viên có vi phạm', { ten: x.nhan })} />{x.siSo !== null && <span className="text-slate-400">/{x.siSo}</span>}</> },
           { nhan: t('± kỳ trước'), noiDung: soVoi(x) },
-          ...(x.gvcn ? [{ nhan: 'GVCN', noiDung: x.gvcn }] : []),
+          ...(x.gvcn ? [{ nhan: t('GVCN'), noiDung: x.gvcn }] : []),
           ...(dangMo ? (x.con ?? []).map((c) => ({ nhan: dich(c.nhan), noiDung: <><OSo giaTri={c.viPham} nguon={nguon(c.khoa, 'vi-pham')} tieuDe={t('{ten} · vi phạm', { ten: `${x.nhan} · ${c.nhan}` })} /> <span className="text-faint">· {t('{n} chưa xử lý', { n: c.chuaXuLy })}</span></> })) : []),
         ]} />
     );
