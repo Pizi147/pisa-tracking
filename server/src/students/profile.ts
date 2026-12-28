@@ -6,9 +6,9 @@ import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { addDays, diffDays, notFound } from '../util.ts';
-import { boVaiBpxl, can, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, napTruocPhamVi, require_, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, scoreEditPath, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, napTruocPhamVi, require_, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
 import { diemCuaLuot, entryBandsOf, kckCuaLuot, routeCuaLuot, scoresOf, skipsOf, tuanVangCu } from '../fasttrack/attempts.ts';
-import { choSuaLichTest } from '../platform/moSuaLichTest.ts';
+import { choSuaLichTest, laBpxlXepLich } from '../platform/moSuaLichTest.ts';
 import { assessedBands, boTaskTrong, evaluateAttempt, expectationFor, type EntryBands } from '../fasttrack/scoring.ts';
 import { evaluateRegular, isRatioClass, kemTenBai, tenBaiLop, nguongDatLop, isRatioCycle, programmeByCode, programmeCodeOfCycle, programmeOfClass } from '../normal/regular.ts';
 import { cycleById, cyclesOf, currentCycle, duocDoiTarget, examPlanOf, targetRevisions } from '../fasttrack/cycles.ts';
@@ -1159,7 +1159,9 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     /** Đợt 44: MT thêm (MT4.1) của lộ trình đang xem, chấm mờ ở thẻ Điểm từng kỹ năng — riêng, không vào `attempts` (không là lần đo, không kỳ vọng). */
     mtThem: luotCa.filter((a) => laMtThem(a) && a.status !== 'cancelled').reverse().map((a) => {
       const o = JSON.parse(a.diem_mtp) as EntryBands, bo = a.bo_task_mtp ? [a.bo_task_mtp as string] : [], co = Object.entries({ ...o, ...assessedBands(o, a.bo_task_mtp) }).filter(([, v]) => v !== null);
-      return { id: a.id as number, nhan: `MT${a.attempt_no}`, tuan: (a.week_start ?? null) as string | null, diem: Object.fromEntries(co) as Partial<Record<string, number>>, overall: evaluateAttempt(null, a.attempt_no, o, bo as AssessedSkill[]).overall };
+      /* Đợt 61: cùng luật `xoaLuot` (đã có điểm mà không sửa được điểm thì không bỏ được). ponytail: không tra điểm đang cất chờ khôi phục, thêm một câu mỗi lượt; hiếm, máy chủ vẫn chặn lúc bấm. */
+      const khoaBo = co.length > 0 && xepMt() && (laBpxlXepLich(p, { classId: a.class_id, studentId }) || Object.entries(o).some(([k, v]) => v !== null && !scoreEditPath(p, a.class_id, k, { lich_su: a.lich_su ?? 0, kind: a.kind, id: a.id })));
+      return { id: a.id as number, nhan: `MT${a.attempt_no}`, ...(khoaBo ? { khoaBo } : {}), tuan: (a.week_start ?? null) as string | null, diem: Object.fromEntries(co) as Partial<Record<string, number>>, overall: evaluateAttempt(null, a.attempt_no, o, bo as AssessedSkill[]).overall };
     }),
     progress: progressOf(attempts, isRatioCycle(selected ?? {}), cases.map((c: any) => c.id),
       selected ? selected.programme_code ?? programmeCodeOfCycle(selected.id) : null),
