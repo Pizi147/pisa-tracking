@@ -991,13 +991,17 @@ function boChonGop(p: Principal, cycleId: number, motBuoc = false) {
   /* SUA-LUU-TRU: lựa chọn này là một lần ĐỔI → Hoàn tác = chọn lại lựa chọn trước (một giao dịch: gỡ cái mới, làm lại cái cũ), giữ chuỗi lùi phía trước. */
   const g = JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep;
   /* N254: đang HẸN → Huỷ hẹn bỏ cả các lần sửa ô (N251) của chính hẹn đó (cùng lựa chọn, còn hẹn), về lựa chọn trước hẹn. `motBuoc` (Hoàn tác một lần sửa ô) chỉ lùi một. */
+  /* Đợt 61: thôi Học tiếp → tin "Học tiếp" (N257) chưa đọc của lựa chọn đó gỡ; lùi một lần sửa ô vẫn là Học tiếp thì tin giữ. */
+  const goTinHocTiep = () => { if (c.buoc_tiep === 'hoc_tiep' && truoc?.vao?.chon !== 'hoc_tiep') db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`hoc_tiep:${cycleId}:`, `hoc_tiep:${cycleId};`); };
   let truoc = g.truoc;
   while (c.buoc_tiep_hen && !motBuoc && truoc?.vao && truoc.vao.chon === c.buoc_tiep && truoc.vao.batDau) truoc = truoc.truoc ?? undefined;
   if (truoc?.vao) {
-    try { return chonBuocTiep(p, cycleId, truoc.vao, { truoc: truoc.truoc ?? null, kq: truoc.kq, hoanTac: true, batDauTuan: truoc.batDauTuan, tin: truoc.tin }); }
+    const { vao } = truoc, o = { truoc: truoc.truoc ?? null, kq: truoc.kq, hoanTac: true, batDauTuan: truoc.batDauTuan, tin: truoc.tin };
+    try { return tx(() => { goTinHocTiep(); return chonBuocTiep(p, cycleId, vao, o); }); }
     catch (e) { if (e instanceof HttpError && (e.status === 400 || e.status === 409)) throw conflict(KHONG_HOAN_TAC); throw e; }   // vd Hẹn cũ đã qua tuần
   }
   docKhiMo([...docChoXem(p, cycleId, c.student_id), ...docChoTrangThai(c.student_id)]);
+    goTinHocTiep();
   return tx(() => {
     hoanTac(nguoiLam(p, c), c);
     ghiHanhTrinh({
