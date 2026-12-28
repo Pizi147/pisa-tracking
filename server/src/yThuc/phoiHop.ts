@@ -776,8 +776,9 @@ export function dongBoViecTvv(id: number, truoc: string | null): void {
   }
   if (truoc === r.status) return;   // Rà PTA (4): "Sửa" việc đã xong (ngày, chữ) không sinh lại việc TVV / chuông
   /* CAU-HINH-CASE-SOS: bước TVV theo bản chụp của dòng (`pb_moc`); không có bước TVV → không sinh việc.
-     BAOPH-0 C8 (chủ SP 26/11): lượt đã có Trao đổi gia đình (việc TVV báo PH, nói luôn việc họp) → Meeting KHÔNG sinh việc Trao đổi với PH thứ hai — còn hai phần Meeting. */
-  const buoc = laMeetingCx(r.kind) && db().prepare(`SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'talk_family' AND status != 'removed'`).get(r.attempt_id)
+     BAOPH-0 C8 (chủ SP 26/11): lượt đã có Trao đổi gia đình (việc TVV báo PH, nói luôn việc họp) → Meeting KHÔNG sinh việc Trao đổi với PH thứ hai — còn hai phần Meeting.
+     Đợt 61: bỏ Trao đổi gia đình (chờ duyệt hoặc đã bỏ) cũng là quyết định không gọi PH ở lượt này: Meeting không sinh thay (N524 ③). */
+  const buoc = laMeetingCx(r.kind) && db().prepare(`SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'talk_family'`).get(r.attempt_id)
     ? null : buocTvvViec(r);
   const hanTvv = () => hanBaoPh(demoToday(), 'meeting');
   let bp: number | null = buoc ? v?.id ?? null : null;
