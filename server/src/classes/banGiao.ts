@@ -284,8 +284,27 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
 // ==================================================================== đọc phiếu
 
 /**
+ * Phía lớp ĐẾN đọc phiếu tới đâu: MỘT luật cho dải Sắp chuyển (`daiChuyenLop.ts`) và phiếu. 'du' = đã xác nhận hoặc đã chuyển, ai xem được lớp đến cũng đọc (Q15).
+ * 'truoc' (N532) = còn chờ chuyển, chưa xác nhận: chỉ GV đang phân công ở lớp đến, chỉ phần môn đã ghi. null = không đọc.
+ */
+export const docPhiaDich = (l: { xacNhanLuc: string | null; trangThai: string }, xemLop: boolean, laGv: boolean): 'du' | 'truoc' | null =>
+  (l.xacNhanLuc || l.trangThai === 'da_chuyen' ? (xemLop ? 'du' : null) : l.trangThai === 'cho' && laGv ? 'truoc' : null);
+
+/** N532: ai còn nợ phần nào của phiếu, cùng người với việc Bàn giao (kể cả đã giao tay): khoá `{lệnh}:{môn}`, phần GVCN `gvcn:{HV}`. */
+function tenConNo(lopId: number, branchId: number | null): Map<string, string[]> {
+  const no = viecBanGiaoGoc(null, branchId, [lopId]).flatMap((v): [string, number][] => (v.loai === 'gvcn'
+    ? v.emIds.map((sid) => [`gvcn:${sid}`, giaoCua('ban_giao', lopId)?.pt ?? v.userId])
+    : v.lenhEm.map(([lenhId]) => [`${lenhId}:${v.mon}`, giaoCua('ban_giao_mon', `${lopId}:${v.mon}`)?.pt ?? v.userId])));
+  const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify([...new Set(no.map(([, u]) => u))])) as any[]).map((u) => [u.id as number, u.full_name as string]));
+  const out = new Map<string, string[]>();
+  for (const [k, u] of no) { const ds = out.get(k) ?? out.set(k, []).get(k)!; if (ten.has(u) && !ds.includes(ten.get(u)!)) ds.push(ten.get(u)!); }
+  return out;
+}
+
+/**
  * Màn F/G và "Đọc bàn giao": mọi lệnh có phiếu của MỘT lớp nguồn (hoặc một lệnh). Số câu SQL KHÔNG tăng theo số em.
- * Người đọc: GV/QL lớp nguồn; GV/QL lớp chuyển đến chỉ khi phiếu đã xác nhận hoặc lệnh đã chuyển (Q15). Còn lại 403.
+ * Người đọc: GV/QL lớp nguồn; phía lớp chuyển đến theo `docPhiaDich`, đọc trước CHỈ qua đường của dải Sắp chuyển (`dich` + `sap`): đường một lệnh (`lenhId`) còn là cổng
+ * quyền của nút Dịch, nơi đọc thẳng cột nhận xét nháp. Còn lại 403.
  */
 /** MON-CT-1311 PR 2: một bộ nhớ cho cả lượt gọi (cả NGOÀI request) — bộ môn chương trình (`boMonCt`) đọc một lần, không một câu mỗi lệnh / em. */
 /** `chon` (BAN-GIAO-DOT): lệnh người dùng mở thẳng trong panel cả lớp — panel hiện thêm đúng đợt của lệnh đó (Sửa phiếu đã xác nhận của em đợt cũ). */
@@ -322,18 +341,23 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   /* Quyền đọc: phía nguồn xem hết; phía đích chỉ dòng đã xác nhận/đã chuyển của lớp chuyển đến mình có quyền. */
   /* N64: Quản lý lớp nguồn xác nhận thay mọi lúc (không xét hạn — bỏ luật PR-S5F-a theo hạn dòng chưa xác nhận). */
   const q = quyenBanGiao(p, { lop_nguon_id: lopId }, undefined, { ct });
-  let thay = q.chiCu ? rows.filter((r) => q.chiCu!(r.ngay_ra_lenh)) : rows;
+  let thay = (q.chiCu ? rows.filter((r) => q.chiCu!(r.ngay_ra_lenh)) : rows).filter((r) => !f.dich || !f.chon || r.id === f.chon);   // N261: mở từ lớp đích theo một em, chỉ em đó
+  const docTruoc = new Set<number>();   // N532: lệnh chỉ được đọc phần môn đã ghi
   if (!q.doNguon) {
     const dich = [...new Set(rows.map((r) => r.lop_dich_id).filter((x): x is number => !!x))];
-    const laGvDich = new Set<number>();
+    const laGvDich = new Set<number>(), xemDich = new Set<number>();
     if (dich.length) {
       theoLo(dich, (lo, ph) => {
         for (const r of conn.prepare(`SELECT DISTINCT class_id FROM teacher_assignments WHERE user_id = ? AND status = 'active' AND class_id IN (${ph})`).all(p.userId, ...lo) as any[]) laGvDich.add(r.class_id);
       });
-      for (const id of dich) if (!laGvDich.has(id) && can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: id })) laGvDich.add(id);   // RA-2511 (N57)
+      for (const id of dich) if (laGvDich.has(id) || can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: id })) xemDich.add(id);   // RA-2511 (N57)
     }
-    thay = rows.filter((r) => r.lop_dich_id && (laGvDich.has(r.lop_dich_id) || (!!f.lenhId && chiXemCaCn(p, r.student_id, r.lop_dich_id))) && (r.xac_nhan_luc || r.trang_thai === 'da_chuyen')
-      && (!f.chon || r.id === f.chon));   // N261: phía đích mở theo một em (`lenh`) — chỉ em đó, không kéo em khác
+    thay = rows.filter((r) => {
+      if (!r.lop_dich_id || (f.chon && r.id !== f.chon)) return false;   // N261: phía đích mở theo một em (`lenh`) — chỉ em đó, không kéo em khác
+      const muc = docPhiaDich({ xacNhanLuc: r.xac_nhan_luc, trangThai: r.trang_thai }, xemDich.has(r.lop_dich_id) || (!!f.lenhId && chiXemCaCn(p, r.student_id, r.lop_dich_id)), !!f.dich && !!f.sap && laGvDich.has(r.lop_dich_id));
+      if (muc === 'truoc') docTruoc.add(r.id);
+      return !!muc;
+    });
     if (!thay.length) throw forbidden('Bạn không có quyền đọc bàn giao của lớp này.');
   }
   if (f.lenhId && !thay.length) throw forbidden('Bạn không có quyền đọc bàn giao này.');
@@ -363,7 +387,8 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   /* PR-39 (chủ SP 16/12): em cần ghi từng môn = ĐÚNG tập của việc GVBM / Tuyến (cùng hàm) — một nguồn cho "a/b HV đã ghi" và "n HV chưa ghi". Chỉ phía nguồn. */
   const canGhiMon = new Map<string, Set<number>>();
   if (q.doNguon && thay.length) viecBanGiaoGoc(null, nguon.branch_id ?? null, [lopId], canGhiMon);   // chi nhánh của lớp: vế GV cũ (N83) chỉ quét lớp cùng chi nhánh
-  const chuaXacNhan = thay.filter((r) => !r.xac_nhan_luc);
+  const conNo = docTruoc.size ? tenConNo(lopId, nguon.branch_id ?? null) : null;
+  const chuaXacNhan = thay.filter((r) => !r.xac_nhan_luc && !docTruoc.has(r.id));   // đọc trước: không phần tự điền
   const stEm = new Map<number, Standing>();
   const diemCk = new Map<number, DiemHv>();
   const tuDien = tuDienTheoLo({ id: lopId, ct }, chuaXacNhan, stEm, diemCk);
@@ -398,15 +423,20 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   const monCua = (ma: string) => ({ ma, ten: tenMon(ct, ma), ngan: tenMonNgan(ct, ma) });
   const monDs = boMonBanGiaoCt(ct).map(monCua);
 
-  const ds: PhieuEm[] = thay.map((r) => {
+  const tenGvcn = gv.find((r) => !!r.is_core)?.full_name as string | undefined;
+  /** `choGvcn` (N532): chỉ có ở phiếu đọc trước, tên người web ghi "Chờ …" ở phần Nhận xét. */
+  const ds: (PhieuEm & { choGvcn?: string })[] = thay.map((r) => {
+    const choGvcn = docTruoc.has(r.id) ? conNo!.get(`gvcn:${r.student_id}`)?.[0] ?? tenGvcn ?? nguon.code as string : undefined;
     const dong = dongMon.get(r.id) ?? new Map();
     const bo = monBoCua(r);
     const monEm = monCuaLenh(ct, r.mdk, dong, tungXacNhan(r), bo);
     const cu = monEm.includes('writing') ? null : dong.get('writing');   // 17.4: câu Writing chung cũ — chỉ đọc
     const mon: PhieuMon[] = monEm.map(monCua).map((m) => {
-      const x = dong.get(m.ma);
+      const x = choGvcn && dong.get(m.ma)?.lam_lai ? undefined : dong.get(m.ma);   // đọc trước: câu cũ chờ làm lại chưa tính là đã ghi
       return {
-        ...m, noiDung: x?.noi_dung ?? null, nguoiGhi: x?.ten_ghi ?? null, ghiLuc: x?.ghi_luc ?? null, dienThay: !!x?.dien_thay, gvbm: gvbmCua(m.ma),
+        ...m, noiDung: x?.noi_dung ?? null, nguoiGhi: x?.ten_ghi ?? null, ghiLuc: x?.ghi_luc ?? null, dienThay: !!x?.dien_thay,
+        /* Đọc trước: môn không là việc của ai thì GVCN viết trong phần của mình; HV tạm dừng (không ai có việc) thì tên GV đang dạy môn. */
+        gvbm: choGvcn && (conNo!.has(`gvcn:${r.student_id}`) || !gvbmCua(m.ma).length) ? conNo!.get(`${r.id}:${m.ma}`) ?? [choGvcn] : gvbmCua(m.ma),
         lamLai: !!x?.lam_lai, id: (x?.id ?? null) as number | null, cungGv: !!cung.get(r.id)?.mon.has(m.ma),
         canGhi: !!canGhiMon.get(m.ma)?.has(r.id),
       };
@@ -420,7 +450,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
       hanGvbm: r.han_gvbm, hanGvcn: r.han_gvcn,
       phieu: trangThaiPhieu({ soMonDaGhi: daGhi, soMon: mon.length, daXacNhan: !!r.xac_nhan_luc }), soMonDaGhi: daGhi, soMon: mon.length,
       tuDien: chup ? { ...chup.tuDien, ketQua: ketQuaMoi.get(r.student_id) ?? chup.tuDien.ketQua } : tuDien.get(r.id) ?? null, tuDienDaChup: !!chup,
-      mon, writingCu: cu ? { noiDung: cu.noi_dung, nguoiGhi: cu.ten_ghi, ghiLuc: cu.ghi_luc } : null, nhanXetChung: r.nhan_xet_chung ?? null,
+      mon, writingCu: cu ? { noiDung: cu.noi_dung, nguoiGhi: cu.ten_ghi, ghiLuc: cu.ghi_luc } : null, nhanXetChung: choGvcn ? null : r.nhan_xet_chung ?? null, choGvcn,   // chữ nháp GVCN chưa xác nhận: không ra khỏi máy chủ
       diemMon: diemMonCua(r.student_id, monEm),
       xacNhan: r.xac_nhan_luc ? { boi: r.xn_ten ?? null, luc: r.xac_nhan_luc, thay: !!r.xac_nhan_thay } : null,
       gvbmChuaBanGiao: chup?.gvbmChuaBanGiao ?? mon.filter((m) => (!m.noiDung || m.lamLai) && !m.cungGv).map((m) => m.ngan),
