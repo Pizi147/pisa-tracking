@@ -94,16 +94,19 @@ export function ganXepLich(p: Principal, classId: number, body: { userId?: unkno
     if (nt.length) chotNguoiNhanTin(nt, moi);
     g.boKhongDoi('meeting_phan');
     g.boKhongDoi('viec_nhan_tin');
-    const gid = luuGhiDao(db(), { loai: LOAI, bang: 'classes', id: classId, nguoi: p.userId, ghi: g });
     const aid = writeAudit({ actorUserId: p.userId, action: moi === null ? 'xep_lich_lop.bo' : 'xep_lich_lop.nhan', entityType: 'classes', entityId: classId, entityLabel: lop.code,
       before: { cvxl: cu }, after: { cvxl: moi, soViec: phan.length + nt.length } });
-    if (cu && cu !== p.userId && cu !== moi) {
-      notify({ nhom: 'biet', userId: cu, kind: 'cap_nhat', title: `Lớp ${lop.code}: ${moi ? 'người khác đã nhận xếp lịch' : 'đã bỏ bạn khỏi xếp lịch'}`,
-        body: phan.length + nt.length ? `${phan.length + nt.length} việc xếp lịch đang mở đã chuyển.` : null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}` });
-    }
-    if (moi && moi !== p.userId) {
-      notify({ nhom: 'viec', userId: moi, kind: 'cap_nhat', title: `Bạn được gán xếp lịch lớp ${lop.code}`, body: null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}:moi`, tay: true });
-    }
+    /* Đợt 61: tin của lần gán cũng chụp → Hoàn tác thu lại. */
+    g.theoDoi('notifications', 'dedup_key IN (?, ?)', [`xep-lich-lop:${aid}`, `xep-lich-lop:${aid}:moi`], () => {
+      if (cu && cu !== p.userId && cu !== moi) {
+        notify({ nhom: 'biet', userId: cu, kind: 'cap_nhat', title: `Lớp ${lop.code}: ${moi ? 'người khác đã nhận xếp lịch' : 'đã bỏ bạn khỏi xếp lịch'}`,
+          body: phan.length + nt.length ? `${phan.length + nt.length} việc xếp lịch đang mở đã chuyển.` : null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}` });
+      }
+      if (moi && moi !== p.userId) {
+        notify({ nhom: 'viec', userId: moi, kind: 'cap_nhat', title: `Bạn được gán xếp lịch lớp ${lop.code}`, body: null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}:moi`, tay: true });
+      }
+    });
+    const gid = luuGhiDao(db(), { loai: LOAI, bang: 'classes', id: classId, nguoi: p.userId, ghi: g });
     return { xepLich: xemXepLich(classId), hoanTac: gid, soViec: phan.length, viecIds: phan };   // VAI-1: toast "n việc Xếp lịch họp chuyển theo"
   });
 }

@@ -265,6 +265,7 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
     if (nhan && nhan !== p.userId) {
       baoBiTraLai(nhan, { id, violation_id: vid, student_id: s.student_id, full_name: s.full_name, han, ly_do: lyDo });
     }
+    thuTinDaRut(id, cot, id0, p.userId, lyDo);
     writeAudit({ actorUserId: p.userId, action: 'tra_lai.tao', entityType: 'vi_pham_tra_lai', entityId: id,
       entityLabel: `${s.student_code} · trả lại ${vid ? 'vi phạm' : nhanLoaiXuLy(goc.kind, goc.custom_name ?? null)}`, after: { violationId: vid, measureId: mid, lyDo, nguoiNhan: nhan, han } });
     return id;
@@ -272,6 +273,18 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
   return xemTraLai(p, id);
 }
 
+/**
+ * Đợt 61: Hoàn tác của Rút (web gửi lại đúng lý do cũ) → tin "đã rút" chưa đọc của lần rút đó gỡ, tin trả lại cũ (đã đọc) mở yêu cầu đang sống.
+ * Nhận ra bằng: yêu cầu gần nhất của cùng nội dung, do chính người này rút, cùng lý do.
+ */
+function thuTinDaRut(id: number, cot: 'violation_id' | 'measure_id', ref: number, boi: number, lyDo: string): void {
+  const cu = db().prepare(`SELECT id, trang_thai, xong_boi, ly_do FROM vi_pham_tra_lai WHERE ${cot} = ? AND id < ? ORDER BY id DESC LIMIT 1`).get(ref, id) as { id: number; trang_thai: string; xong_boi: number | null; ly_do: string } | undefined;
+  if (cu?.trang_thai !== 'rut' || cu.xong_boi !== boi || cu.ly_do !== lyDo) return;
+  db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND (dedup_key = ? OR (dedup_key >= ? AND dedup_key < ?))').run(`tra-lai-kq:${cu.id}`, `gv:tra_lai:${cu.id}:bo:`, `gv:tra_lai:${cu.id}:bo;`);
+  db().prepare('UPDATE notifications SET duong = ? WHERE dedup_key = ? OR (dedup_key >= ? AND dedup_key < ?)').run(duongTraLai(id), `tra-lai:${cu.id}`, `tra-lai:${cu.id}:nhan:`, `tra-lai:${cu.id}:nhan;`);
+}
+
+const duongTraLai = (id: number) => `/cong-viec?viec=${encodeURIComponent(`yt_tra_lai:${id}`)}`;
 /** GVCN trả lại vi phạm đã báo PH: việc Trao đổi với PH mở lại → người giữ việc một tin để biết. Hoàn tác / Rút gỡ (`KHOA_MO_LAI`). */
 const KHOA_MO_LAI = (id: number) => `tra-lai-mo:${id}`;
 function baoMoLaiBaoPh(b: GiuBaoPh & { id: number }, id: number, s: { student_id: number; full_name: string }, boi: number): void {
@@ -282,7 +295,7 @@ function baoMoLaiBaoPh(b: GiuBaoPh & { id: number }, id: number, s: { student_id
 /** Tin "bị trả lại" tới người nhận việc. */
 const baoBiTraLai = (userId: number, r: { id: number; violation_id: number | null; student_id: number; full_name: string; han: string; ly_do: string }) =>
   notify({ nhom: 'viec', userId, kind: KIND, title: `${r.violation_id ? 'Vi phạm' : 'Lần xử lý'} bị trả lại · ${r.full_name} · hạn ${r.han.slice(8, 10)}/${r.han.slice(5, 7)}`, body: r.ly_do.slice(0, 160),
-    entityType: 'student', entityId: r.student_id, dedupKey: `tra-lai:${r.id}`, duong: `/cong-viec?viec=${encodeURIComponent(`yt_tra_lai:${r.id}`)}`, han: r.han });
+    entityType: 'student', entityId: r.student_id, dedupKey: `tra-lai:${r.id}`, duong: duongTraLai(r.id), han: r.han });
 /**
  * Hoàn tác (người trả, ≤ 60 giây, còn chờ) → xoá hẳn: Trao đổi với PH bỏ tạm dừng (hạn như cũ), lịch sử + tin của lần trả gỡ.
  * B1-11 (AUDIT-2111): GV vừa "Sửa rồi gửi lại" / "Giữ nguyên" (người làm, ≤ 60 giây) → đảo về "mở" (`hoanTacGv`).
