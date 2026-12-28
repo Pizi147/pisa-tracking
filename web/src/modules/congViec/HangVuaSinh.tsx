@@ -26,7 +26,7 @@ export function HangVuaSinh({ m, dang = null, onHet }: { m: MucVuaSinh; dang?: s
     const h = setTimeout(() => setHet(true), Math.max(0, m.het - Date.now()));
     return () => clearTimeout(h);
   }, [m.het]);
-  const n = m.ds.length, nhieu = n > 1, v0 = m.ds.length ? m.ds[0] : null;
+  const nhieu = m.ds.length > 1, n = m.so || (nhieu ? m.ds.length : 0), v0 = m.ds.length ? m.ds[0] : null;
   const moViec = (v: ViecSinh) => { if (v !== nay) moViecSinh(m, v, moTai, (chu) => toast.push('error', chu)); };
   const hoan = async () => {
     setBan(true);
@@ -43,8 +43,8 @@ export function HangVuaSinh({ m, dang = null, onHet }: { m: MucVuaSinh; dang?: s
   useEffect(() => { if (m.hoan) goc.current?.scrollIntoView({ block: 'nearest' }); }, [m.hoan]);
   return <div ref={goc} className="c-vg-khoi">
     <div className="c-vg" role="status">
-      <b>✓ {!v0 ? m.chu : nhieu ? t('Đã giao {n} việc', { n }) : !coNguoi(v0) ? t('Đã tạo việc') : t('Đã giao cho {ten}', { ten: v0.laToi ? t('bạn') : v0.nguoi! })}</b>
-      {v0 && !nhieu && !coNguoi(v0) && v0.nguoi && <span>{dichDu(v0.nguoi)}</span>}
+      <b>✓ {!v0 ? m.chu : n ? t('Đã giao {n} việc', { n }) : !coNguoi(v0) ? t('Đã tạo việc') : t('Đã giao cho {ten}', { ten: v0.laToi ? t('bạn') : v0.nguoi! })}</b>
+      {v0 && !n && !coNguoi(v0) && v0.nguoi && <span>{dichDu(v0.nguoi)}</span>}
       {m.them && <span>{m.them}</span>}
       {m.hoan && !het && <button type="button" className="link-nho" disabled={ban} onClick={() => void hoan()}>{t('Hoàn tác')}</button>}
     </div>

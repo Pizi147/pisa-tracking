@@ -17,6 +17,7 @@ import { DongXem, PhanThongTin } from './ThongTinLopPanel.tsx';
 import { TenGiaoVien } from './TenGiaoVien.tsx';
 import { DongLuuO, HopLuuPhanCong, luuThang, type LopLuuPc, type LuuTaiO } from './HopLuuPhanCong.tsx';
 import type { HoSoLop } from './DauTrangLop.tsx';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -77,7 +78,7 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
   /** AUDIT-1611 B3-11: "gvcn" hoặc mã kỹ năng bấm "Đổi" ở dải GV — ô đó (kể cả ô gộp FOU chứa kỹ năng) mở sẵn danh sách chọn. */
   oMo?: string | null;
 }) {
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const { homNay } = useNgayNghiepVu();
   const [dangSua, setDangSua] = useState(moSua && suaDuoc);
   const { data, loading, error, refreshing, reload, setData } = useApi<Teachers>(dangSua ? `/classes/${lop.id}/teachers` : null, [dangSua]);
@@ -162,16 +163,14 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
     const text = viec
       ? (nguoiCu ? t('Đã lưu phân công {lop} · tạo {n} việc bàn giao cho {gv}', { lop: lop.code, n: viec, gv: nguoiCu }) : t('Đã lưu phân công {lop} · tạo {n} việc bàn giao', { lop: lop.code, n: viec }))
       : t('Đã lưu phân công {lop}', { lop: lop.code });
-    if (kq.lo !== null) {
-      toast.hoanTac(text, () => {
-        api.post('/phan-cong/hoan-tac', { lo: kq.lo })
-          .then(() => { invalidateGop('/classes', '/my-work', '/hoc-vien-lop/phan-cong'); toast.push('ok', t('Đã hoàn tác')); onDone(); })
-          .catch((e: any) => toast.push('error', e?.message ?? t('Không hoàn tác được')));
-      });
-    } else toast.push('ok', text);
+    const hoan = kq.lo === null ? undefined : () => api.post('/phan-cong/hoan-tac', { lo: kq.lo })
+      .then(() => { invalidateGop('/classes', '/my-work', '/hoc-vien-lop/phan-cong'); toast.push('ok', t('Đã hoàn tác')); onDone(); return true; },
+        (e: any) => { toast.push('error', e?.message ?? t('Không hoàn tác được')); return false; });
     invalidateGop('/classes', '/my-work', '/hoc-vien-lop/phan-cong');
     setHop(null); thoat();
     onDone();
+    if (moVuaSinh(kq.viecSinh, { chu: text, so: viec, hoan })) return;
+    if (hoan) toast.hoanTac(text, () => void hoan()); else toast.push('ok', text);
   };
   const thoat = () => { setDangSua(false); setLoiLuu(null); setOLuu({}); daNap.current = false; };
   /** Lỗi lưu: giữ nguyên lựa chọn đang sửa; 409 → tải bức tranh mới, gộp lại (`gopChonSau409`). */

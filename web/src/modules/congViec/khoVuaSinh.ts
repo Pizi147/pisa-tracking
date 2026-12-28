@@ -12,6 +12,7 @@ import { moBuocChung } from '../yThuc/moBuocChung.ts';
  * mở tại chỗ trong khung đang đứng thì nơi mở của khung đó giữ, `w` trống.
  */
 export type MucVuaSinh = { ds: ViecSinh[]; /** Một câu ngắn cạnh dòng ✓. */ them?: string;
+  /** Đợt 43c: số việc lần lưu này giao, kể cả việc con chỉ kể ở khung việc chính. Trống = số việc trong `ds`. */ so?: number;
   /** Trả lại cả lần lưu; `false` = không hoàn tác được (đã tự báo lỗi) → khung ở lại. */ hoan?: () => Promise<boolean | void>; /** Máy chủ thôi nhận Hoàn tác từ mốc này (ms) → gỡ nút. */ het?: number; /** Lần lưu không sinh việc đang chạy nào mà vẫn Hoàn tác được. */ chu?: string;
   /** Hoàn tác xong ở khung không phải việc vừa sinh. */ onHet?: () => void; /** Mở tại chỗ từ khung việc này (khoá dòng): Hoàn tác xong thì về lại đó. */ tu?: string; w?: WorkItem | null };
 let muc: MucVuaSinh | null = null;

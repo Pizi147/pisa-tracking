@@ -13,11 +13,12 @@ import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { KHOI_VANG, OResetBac, OTuan, OTuanBatDau } from '../classes/chuyenLopChung.tsx';
 import { ClassCreatePanel } from '../classes/ClassCreatePanel.tsx';
+import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { hoanTacHangLoat } from './hangLoatEm.ts';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 import {
   CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, hanTruocTuanVao, kyHieuLop, laChuyenNgay,
-  mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanHopLe, tuanLich, tuanXemTruoc, khiChuyenTheoTuan, tuanVaoLopMacDinh, chiaTheoHan, gopViecSeGiao, nguoiNhan, xepViecSeGiao, type LoiTruong, type LuatTruong, type ViecSeGiao, type MucTieuLenh, bacDu } from '@shared/domain/index.ts';
+  mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanHopLe, tuanLich, tuanXemTruoc, khiChuyenTheoTuan, tuanVaoLopMacDinh, chiaTheoHan, gopViecSeGiao, nguoiNhan, xepViecSeGiao, type LoiTruong, type LuatTruong, type ViecSeGiao, type ViecSinh, type MucTieuLenh, bacDu, khoaViecSinh } from '@shared/domain/index.ts';
 import { hanDuyetNgay, quyCheChuyenLop, TEN_VIEC_NHAN_TIN, tenMon } from '@shared/domain/index.ts';
 
 type LopDich = {
@@ -204,7 +205,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
   onClose: () => void; studentId: number; studentName?: string; lop?: string | null; onDone?: () => void;
   cheDo: 'lenh' | 'de-xuat'; duyet?: DuyetDeXuat; onTaiLai: (boThe: boolean) => void;
 }) {
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const { homNay } = useNgayNghiepVu();
   const dt = useDienThoai();
   const dx = cheDo === 'de-xuat';
@@ -306,15 +307,17 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
   const mucTieuGui = oTarget ? oT.giaTri : undefined;
   const xong = (chu: string) => { xongChuyen(); toast.push('ok', chu); onDone?.(); onClose(); };
   /* DUONG-LUI-2 (A2-23): lệnh chờ (tuần sau) — toast có Hoàn tác như mọi loại duyệt; `hoan` = đúng đường "Huỷ quyết định" đang có. */
-  const xongCoHoanTac = (chu: string, hoan: () => Promise<{ failed?: { message: string }[] } | unknown>) => {
-    xongChuyen(); onDone?.(); onClose();
-    toast.hoanTac(chu, async () => {
+  const xongCoHoanTac = (chu: string, hoan: () => Promise<{ failed?: { message: string }[] } | unknown>, ds?: ViecSinh[], so?: number) => {
+    const traLai = async () => {
       try {
         const r = await hoan() as { failed?: { message: string }[] } | undefined;
         xongChuyen(); onDone?.();
         toast.push(r?.failed?.length ? 'error' : 'ok', r?.failed?.length ? r.failed[0].message : t('Đã hoàn tác'));
-      } catch (e: any) { toast.push('error', loiMayChu(e)); }
-    }, { key: `chuyen-lop-${studentId}` });
+        return !r?.failed?.length;
+      } catch (e: any) { toast.push('error', loiMayChu(e)); return false; }
+    };
+    xongChuyen(); onDone?.(); onClose();
+    if (!moVuaSinh(ds, { chu, so, hoan: traLai })) toast.hoanTac(chu, () => void traLai(), { key: `chuyen-lop-${studentId}` });
   };
   /* OV-13l: ngày máy chủ (cùng ngày `tuanHopLe` kiểm). Chuyển ngay chỉ ở chế độ Quản lý ra lệnh. */
   const homNayMay = nen?.today ?? homNay ?? null;
@@ -340,18 +343,18 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
   const luu = async (giao: boolean, de?: Trung) => {
     setBusy(true); setTrung(null);
     const tao = giao && !tatBg && taoBanGiao;
-    const chu = (c: string) => kemGiao(c, giao ? viecGiao.length : 0);
+    const soGiao = giao ? viecGiao.length : 0, chu = (c: string) => kemGiao(c, soGiao);
     const oBanGiao = !giao || chamBg ? { banGiao: tao } : {}, oTheoCk = chonTheoCk ? { theoCuoiKhoa: theoCk } : {};
     const chung = { ...oBanGiao, moc: de?.moc ?? moc.current, ...(de ? { luuDe: true } : {}) };
     /* #8: Duyệt "Ngay hôm nay" — Hoàn tác = Huỷ quyết định của thẻ (thẻ về Chờ duyệt, em về lớp cũ). */
-    const xongDuyet = (the: number) => {
+    const xongDuyet = (the: number, ds?: ViecSinh[]) => {
       if (ngayNay && dich) { xongChuyen(); setDaChuyen({ lop: { id: dich.id, code: dich.code }, han: tao ? hanGvcn : null, theDuyet: the }); }
-      else xongCoHoanTac(chu(t('Đã duyệt và quyết định chuyển lớp')), () => api.post(`/yeu-cau/${the}/huy-quyet-dinh`, {}));
+      else xongCoHoanTac(chu(t('Đã duyệt và quyết định chuyển lớp')), () => api.post(`/yeu-cau/${the}/huy-quyet-dinh`, {}), ds, soGiao);
     };
     /* N291 C2: Hoàn tác theo đúng lượt vừa lưu (`dao`) — ra mới thì bỏ, sửa thì về bản trước; người khác đã sửa sau đó → máy chủ báo ai, không đổi gì. */
-    const xongLenh = (daSang: boolean, dao?: number) => {
+    const xongLenh = (daSang: boolean, dao?: number, ds?: ViecSinh[]) => {
       if (daSang && dich) { xongChuyen(); setDaChuyen({ lop: { id: dich.id, code: dich.code }, han: tao ? hanGvcn : null, dao }); }
-      else if (dao) xongCoHoanTac(chu(t('Đã lưu quyết định chuyển lớp')), () => hoanTacLuot(studentId, dao));
+      else if (dao) xongCoHoanTac(chu(t('Đã lưu quyết định chuyển lớp')), () => hoanTacLuot(studentId, dao), ds, soGiao);
       else xong(chu(t('Đã lưu quyết định chuyển lớp')));
     };
     try {
@@ -363,12 +366,12 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
         await api.post(`/students/${studentId}/de-xuat-chuyen-lop`, { toClassId: toClassId ?? undefined, tuan: tuan || undefined, lyDo: lyDo.trim(), resetBac: oReset && resetBac });
         xong(t('Đã gửi đề xuất — Head sẽ xem trong Chờ duyệt'));
       } else if (duyet && !de?.theDong) {
-        await api.post(`/yeu-cau/${duyet.id}/duyet`, { duLieu: { lopDichId: toClassId, tuan, lyDo: lyDo.trim(), mucTieu: mucTieuGui, resetBac: oReset && resetBac, ...chung } });
-        xongDuyet(duyet.id);
+        const r = await api.post<{ viecSinh?: ViecSinh[] }>(`/yeu-cau/${duyet.id}/duyet`, { duLieu: { lopDichId: toClassId, tuan, lyDo: lyDo.trim(), mucTieu: mucTieuGui, resetBac: oReset && resetBac, ...chung } });
+        xongDuyet(duyet.id, r.viecSinh);
       } else {
         /* PR-CL (B1, D15): ra mới hoặc sửa lệnh đang chờ — cùng một đường, máy chủ tính bối cảnh + hướng. */
-        const r = await api.post<{ daChuyen?: number[]; dao?: number }>(`/students/${studentId}/transfer`, { toClassId, tuan, lyDo: lyDo.trim(), mucTieu: mucTieuGui, resetBac: oReset && resetBac, ...chung, ...oTheoCk });
-        xongLenh(!!r?.daChuyen?.includes(studentId), r?.dao);
+        const r = await api.post<{ daChuyen?: number[]; dao?: number; viecSinh?: ViecSinh[] }>(`/students/${studentId}/transfer`, { toClassId, tuan, lyDo: lyDo.trim(), mucTieu: mucTieuGui, resetBac: oReset && resetBac, ...chung, ...oTheoCk });
+        xongLenh(!!r?.daChuyen?.includes(studentId), r?.dao, r?.viecSinh);
       }
     } catch (e: any) {
       const tr = docTrung(e), cu = tr?.cuaToi;
@@ -540,7 +543,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
   /** R5.3: em đã chọn ở lớp FT (thay "Chuyển tiếp lớp"). `lop` = lớp đang xem (mã + chi nhánh cho "+ Mở lớp mới…"). */
   emIds: number[]; lop: { code: string; branchId: number };
 }) {
-  const toast = useToast();
+  const toast = useToast(), moVuaSinh = useViecVuaSinh();
   const { homNay } = useNgayNghiepVu();
   const dt = useDienThoai();
   const ro = useApi<EmRoster[]>(`/classes/${classId}/roster`, [classId]);
@@ -567,6 +570,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
   const luot = useRef(`${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);   // N295 ㉕: cả panel = một lượt, mỗi người nhận một tin
   const [chamBg, setChamBg] = useState(false);
   const [taoBanGiao, setTaoBanGiao] = useState(true);   // N291 A: MỘT ô cho cả lượt, mặc định bật như panel một HV
+  const sinh = useRef(new Map<string, ViecSinh>());   // 43c: việc vừa giao của mọi HV đã lưu ở panel này, bỏ trùng
   const daLuu = useRef<{ sid: number; dao: number }[]>([]);   // N291 C1: mọi HV đã lưu ở panel này, theo thứ tự — toast Hoàn tác trả lại cả lượt
   const [busy, setBusy] = useState(false);
   const lf = useLoiForm();
@@ -663,7 +667,9 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
       const noiDung = { toClassId: r.lop, tuan, lyDo: lyDo.trim(), banGiao: giuBgTat(r.e) ? undefined : tao, mucTieu: hoiTarget(sid) ? docOTarget(mucTieu[sid] ?? '', coKck(sid)).giaTri : undefined };
       const daGhi = (dao?: number | null) => { ok.push(sid); if (dao) daLuu.current.push({ sid, dao }); };
       try {
-        daGhi((await api.post<{ dao?: number }>(`/students/${sid}/transfer`, { ...noiDung, luot: luot.current, moc: deEm ? trungEm[deEm]?.moc : r.e.moc, luuDe: deEm ? true : undefined }))?.dao);
+        const r1 = await api.post<{ dao?: number; viecSinh?: ViecSinh[] }>(`/students/${sid}/transfer`, { ...noiDung, luot: luot.current, moc: deEm ? trungEm[deEm]?.moc : r.e.moc, luuDe: deEm ? true : undefined });
+        for (const v of r1?.viecSinh ?? []) sinh.current.set(khoaViecSinh(v), v);
+        daGhi(r1?.dao);
       } catch (e: any) {
         const tr = docTrung(e);
         if (daLuuRoi(tr?.cuaToi, noiDung)) { daGhi(tr?.cuaToi?.dao); continue; }
@@ -682,24 +688,30 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
     const chuLoi = [k > khongRo ? t('{n} HV chưa chuyển được — xem lỗi ở từng hàng', { n: k - khongRo }) : null, khongRo ? t('{n} HV chưa rõ đã lưu chưa · Thử lại', { n: khongRo }) : null].filter(Boolean).join(' · ');
     const gay = k && !ok.length && !Object.keys(trung).length && trongHop ? Object.values(hong)[0] : null;
     if (gay) return gay;
-    if (n) toast.hoanTac([kemGiao(homNay && laChuyenNgay(tuan, homNay) ? t('Đã chuyển {n} HV', { n }) : t('Đã quyết định chuyển lớp {n} HV', { n }), tao && !k && !deEm ? soViec : 0), chuLoi].filter(Boolean).join(' · '), hoanTacCaLuot, { key });
-    else if (chuLoi) toast.push('error', chuLoi, { key });
-    if (!k && dsGui.length === canGui.length) { onDone?.(); onClose(); }
+    const het = !k && dsGui.length === canGui.length, so = tao && !k && !deEm ? soViec : 0;
+    if (het) { onDone?.(); onClose(); }
+    if (n) {
+      const chu = [kemGiao(homNay && laChuyenNgay(tuan, homNay) ? t('Đã chuyển {n} HV', { n }) : t('Đã quyết định chuyển lớp {n} HV', { n }), so), chuLoi].filter(Boolean).join(' · ');
+      /* 43c: cả lượt xong mới mở khung việc; còn HV lỗi thì ở lại form. Lượt gửi nhiều lần thì số việc của lần cuối không phải số của cả lượt. */
+      if (!(het && moVuaSinh([...sinh.current.values()], { chu, so: n === dsGui.length ? so : undefined, hoan: hoanTacCaLuot }))) toast.hoanTac(chu, () => void hoanTacCaLuot(), { key });
+    } else if (chuLoi) toast.push('error', chuLoi, { key });
     return null;
   };
   /* N291 C1: trả từng HV về đúng trước lượt này, HV lưu sau trả trước; HV người khác đã sửa → nêu tên, HV khác vẫn trả. */
   const hoanTacCaLuot = async () => {
-    const hong: string[] = [];
+    const hong: string[] = [], con: typeof daLuu.current = [];
     let n = 0;
     for (const { sid, dao } of daLuu.current.splice(0).reverse()) {
       try {
         await hoanTacLuot(sid, dao);
         n += 1;
         setDaXong((s) => { const n = new Set(s); n.delete(sid); return n; });
-      } catch (e: any) { hong.push(loiMayChu(e)); }
+      } catch (e: any) { hong.push(loiMayChu(e)); con.unshift({ sid, dao }); }
     }
+    daLuu.current.unshift(...con);
     xongChuyen(); onDone?.();
     toast.push(hong.length ? 'error' : 'ok', [n ? t('Đã hoàn tác {n} HV', { n }) : null, ...new Set(hong)].filter(Boolean).join(' · '));
+    return !hong.length;
   };
 
   const tieuDe = data ? `${t('Chuyển lớp')} · ${data.lop.code} · ${t('{n} HV', { n: ds.length })}` : t('Chuyển lớp');
