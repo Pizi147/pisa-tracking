@@ -360,9 +360,9 @@ export async function runPrDot42cTests(t: any) {
       assert(!/bước đã xong/.test(h), 'còn dòng gom bước đã xong');
     }
   });
-  check('42c-8e · Tuyến: cột chi tiết co theo chữ từ 640 px, tuyến SOS giữ tỉ lệ riêng', () => {
+  check('42c-8e · Tuyến: cột chi tiết co theo chữ từ 640 px, tuyến SOS, Case tối đa 22%', () => {
     const c = ma('web/src/index.css');
-    assert(/@container \(min-width: 640px\) \{ \.tn-ds \{ grid-template-columns: [^;]*fit-content\(18%\) max-content 32px; \} \}/.test(c) && /\.tn-ds\.tn-sos \{ grid-template-columns/.test(c), 'lưới cột Tuyến');
+    assert(/@container \(min-width: 640px\) \{ \.tn-ds \{ grid-template-columns: [^;]*fit-content\(18%\) max-content 32px; \} \}/.test(c) && /\.tn-sos \{ grid-template-columns: [^;]*fit-content\(22%\)/.test(c), 'lưới cột Tuyến');
   });
   void demoToday;
 }

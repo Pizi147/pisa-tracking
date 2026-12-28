@@ -1,6 +1,6 @@
 # Bàn giao phần 42c: trang Duyệt
 
-Nhánh `phong/dot-42c-trang-duyet`, đã gộp main `afb7ba33c`. Phiếu `42c-trang-duyet.md`, khung `thiet-ke/v75` màn 5. Khung → web và bảng thao tác: `khop-khac-42c.md`.
+Nhánh `phong/dot-42c-trang-duyet`, đã gộp main `4bbea6537`. Phiếu `42c-trang-duyet.md`, khung `thiet-ke/v75` màn 5. Khung → web và bảng thao tác: `khop-khac-42c.md`.
 
 **Chưa chạy `npm run check` đầy đủ**, chờ PTA báo lượt.
 
@@ -37,7 +37,7 @@ Nhánh `phong/dot-42c-trang-duyet`, đã gộp main `afb7ba33c`. Phiếu `42c-tr
 - Danh sách tải lại nền không đổi thẻ bên phải khi thẻ còn trong danh sách (`theDangXem`); buộc phải đổi thì khoá nút nửa giây. Đang mở Xem phiếu, Sửa… thì giữ thẻ, kể cả khi thẻ rời danh sách hay kéo cửa sổ qua 1100.
 - Mở thẻ từ chuông thì xoá chữ tìm. Hoàn tác chỉ mở lại thẻ ở lần tải đầu; chữ tìm đang che thẻ đó thì xoá.
 - Thẻ đã xử lý mở từ chuông có nút "Xem ở Đã xử lý". Hướng dẫn theo chữ trên thẻ mới, cả mục Duyệt đang mở, Tổng quan, PA khác quy chế.
-- Cột chi tiết của Tuyến co theo chữ, tối đa 18%, từ khung 640 px. Đo 45 tuyến mẫu ở 570, 679, 1100: không tên bước nào gãy, chi tiết tối đa hai dòng ở panel 1440.
+- Cột chi tiết của Tuyến co theo chữ, tối đa 18%, từ khung 640 px; tuyến SOS, Case tối đa 22%. Đo 45 tuyến mẫu ở 570, 679, 1100: không tên bước nào gãy, chi tiết tối đa hai dòng ở panel 1440.
 - PTA trả lời [XM]: viền bốn cạnh giữ; Yêu cầu của tôi để đợt danh sách Công việc; Căn cứ giữ dòng điểm bốn kỹ năng.
 
 ## Khác khung, [XM]
