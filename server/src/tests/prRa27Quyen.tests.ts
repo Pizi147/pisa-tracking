@@ -83,7 +83,7 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
   const DOI_TUONG_CUA: Xep[] = [
     { re: /^\/(regular\/)?classes\/:(id|classId)/, dt: 'lop' },
     { re: /^\/ke-hoach-test\/(ft|thuong)\/:classId/, dt: 'lop' },
-    { re: /^\/(students|hoc-vien-lop\/em)\/:id/, dt: 'em' },
+    { re: /^\/(students|hoc-vien-lop\/em)\/:id|^\/ke-hoach-test\/them-mt\/:studentId/, dt: 'em' },
     { re: /^\/(cycles\/:id|hoc-vien-lop\/lich-thi\/:cycleId|lo-trinh\/:cycleId)/, dt: 'chuKy' },
     { re: /^\/(regular\/)?attempts\/:id/, dt: 'luot' },
     { re: /^\/phoi-hop-sos\/luot\/:id/, dt: 'luot' },
@@ -134,7 +134,7 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
   ];
   /** Vai được phép ngoài chi nhánh gán theo LUẬT (khớp "PHƯƠNG_THỨC đường-mẫu") — lý do ngay đây. */
   const MIEN_VAI: { vai: Vai; re: RegExp; lyDo: string }[] = [
-    { vai: 'BPXL', re: /^(GET \/classes\/:id\/xep-lich|GET \/ke-hoach-test\/(ft|thuong)\/:classId|PATCH \/classes\/:id\/progress|GET \/classes\/:id\/progress\/mt-se-doi|POST \/regular\/classes\/:classId\/plan)$/,
+    { vai: 'BPXL', re: /^(GET \/classes\/:id\/xep-lich|GET \/ke-hoach-test\/((ft|thuong)\/:classId|them-mt\/:studentId)|PATCH \/classes\/:id\/progress|GET \/classes\/:id\/progress\/mt-se-doi|POST \/regular\/classes\/:classId\/plan)$/,
       lyDo: 'VAI-0 (N77, chủ SP 26/11 "cứ cho xếp hết toàn bộ"): quyền LỊCH của BPXL phủ mọi chi nhánh (`QUYEN_LICH_BPXL`, `duocSuaLichLop`)' },
     { vai: 'BPXL', re: /^(POST \/attempts\/:id\/(bo-tuan|xoa|dua-lai-ca-luot)|POST \/cycles\/:id\/apply-suggested-mocks|POST \/classes\/:id\/xep-lich)$/,
       lyDo: 'N77 như trên: huỷ lịch / xoá / khôi phục MT, áp lịch MT đề xuất (`requireSuaLichTest`) và tự nhận lớp xếp lịch (`ganXepLich`, `coVaiBpxl`) — mọi chi nhánh' },

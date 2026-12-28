@@ -49,7 +49,7 @@ export function HopThemMt({ neo, studentId, ten, chiThem, onDong, onXong }: {
         : !data ? <p className="m-0 text-sm text-dim" role="status">{t('Đang tải…')}</p>
         : !loai || !w ? <p className="m-0 text-sm text-dim">{t('Không còn tuần trống trước MT kế')}</p> : <>
           {co.length > 1 ? <div className="flex"><BoLocDoan v8 ariaLabel={t('Loại')} value={loai} onChange={(k) => { setLoai(k); setTuan(null); }} muc={co.map((k) => ({ key: k, nhan: `MT${data[k].so}` }))} /></div>
-            : <b className="text-[15px]">MT{data[loai].so}</b>}
+            : <b className="text-sm">MT{data[loai].so}</b>}
           <Truong nhan={t('Tuần')}>
             <select className="field w-full" aria-label={t('Tuần')} disabled={busy} value={w.periodId} onChange={(e) => setTuan(Number(e.target.value))}>
               {ds.map((x) => <option key={x.periodId} value={x.periodId}>{tuanLich(x.weekStart, homNay)}</option>)}

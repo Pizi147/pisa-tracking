@@ -1,7 +1,7 @@
 import { db, docTruoc, theoLo } from '../db.ts';
 import { tachMaNhom } from '../cases/cases.ts';
 import { datNho } from '../platform/nguCanhRequest.ts';
-import { khongKyVong, BO_MT_THEM_SQL, daHuyThat, khongCoTest, xepLuot, monHocCua, ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG, gopGvKyNang, khongChiaMon, monBanGiao } from '../../../shared/domain/index.ts';
+import { khongKyVong, laMtThem, daHuyThat, khongCoTest, xepLuot, monHocCua, ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG, gopGvKyNang, khongChiaMon, monBanGiao } from '../../../shared/domain/index.ts';
 import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
@@ -599,26 +599,22 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   /* OV-13q: "Đã thi · chờ kết quả" / "chờ bước tiếp" — chỉ hỏi khi lộ trình FT mới nhất có thể đã thi (đa số hồ sơ không tốn thêm câu nào). */
   const coTheDaThi = !!cuoiFt && !cuoiFt.buoc_tiep && !s.archived_at && (coKetQuaThi(cuoiFt)
     || (cuoiFt.thi_that_ngay ?? cuoiFt.exam_date ?? cuoiFt.ended_at ?? '9999') < demoToday());   // LT-SV: tuần / tháng không phải ngày thi
-  const docLuot = () => selected
+  /** Mọi lượt của lộ trình; MT thêm mang sẵn điểm trong cùng câu, không thêm câu cho hồ sơ (CT-9). */
+  const docLuotCa = () => selected
     ? conn
       .prepare(
         `SELECT a.*, c.code AS class_code, c.programme_code AS lop_ct, pr.code AS period_code, pr.week_start, pr.week_end AS period_end, (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS route, (SELECT cy.khong_cam_ket FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_kck,
-                ${LUOT_HUY_HET_SQL('a')} AS huyHet
+                ${LUOT_HUY_HET_SQL('a')} AS huyHet,
+                CASE WHEN a.kind = 'mtp' THEN (SELECT json_group_object(sc.skill, sc.band) FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.band IS NOT NULL) END AS diem_mtp,
+                CASE WHEN a.kind = 'mtp' THEN (SELECT k.bo_task FROM attempt_skills k WHERE k.attempt_id = a.id AND k.skill = 'writing') END AS bo_task_mtp
            FROM assessment_attempts a
            LEFT JOIN classes c ON c.id = a.class_id
            LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
-          WHERE a.cycle_id = ? ${selected.route ? `AND ${BO_MT_THEM_SQL('a')}` : `AND a.kind != 'mt0'`} AND NOT ${LUOT_DA_XOA_SQL('a')} ORDER BY a.attempt_no DESC`,   /* PR-MT0: bảng lớp thường không có MT0; Đợt 12: MT đã xoá không ở hồ sơ */
+          WHERE a.cycle_id = ? ${selected.route ? '' : `AND a.kind != 'mt0'`} AND NOT ${LUOT_DA_XOA_SQL('a')} ORDER BY a.attempt_no DESC`,   /* PR-MT0: bảng lớp thường không có MT0; Đợt 12: MT đã xoá không ở hồ sơ */
       )
       .all(selected.id) as any[]
     : [];
-  /** Đợt 44: MT thêm (MT4.1) của lộ trình đang xem — riêng, không vào `attempts` (không là lần đo, không kỳ vọng). Điểm nối cùng câu. */
-  const docMtThem = () => (selected?.route
-    ? conn.prepare(
-      `SELECT a.id, a.attempt_no, a.status, pr.week_start, (SELECT json_group_object(sc.skill, sc.band) FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.band IS NOT NULL) AS diem,
-              (SELECT k.bo_task FROM attempt_skills k WHERE k.attempt_id = a.id AND k.skill = 'writing') AS bo_task
-         FROM assessment_attempts a LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
-        WHERE a.cycle_id = ? AND a.kind = 'mtp' AND a.status != 'cancelled' AND NOT ${LUOT_DA_XOA_SQL('a')} ORDER BY a.attempt_no`).all(selected.id) as any[]
-    : []);
+  const docLuot = () => docLuotCa().filter((a) => !laMtThem(a));
   const docCase = () => !xemCase ? [] as any[] : conn
     .prepare(
       `SELECT sc.*, cy.seq AS cycle_seq, cy.route, cy.programme_code AS cy_ct, u.full_name AS reporter_name,
@@ -687,13 +683,13 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   const cuaCase = (fn: (ids: readonly number[]) => unknown) => () => fn(docCase().map((c) => c.id as number));
   /** Đợt 44: nút "+ MT" ở thẻ Điểm — cùng luật máy chủ `xepMoi`, lộ trình Fast Track đang chạy. */
   const xepMt = () => !!selected?.route && selected.status === 'active' && !s.archived_at && choSuaLichTest(p, { classId: activeClassOf(studentId), studentId });
-  docTruoc([docLuot, docMtThem, xepMt, docCase, cuaLuot(docCaseCuaLuot), cuaLuot(docLich), cuaLuot(diemCuaLuot),
+  docTruoc([docLuot, xepMt, docCase, cuaLuot(docCaseCuaLuot), cuaLuot(docLich), cuaLuot(diemCuaLuot),
     () => { for (const a of docLuot()) if (chamTyLe(a, ctCuaLuot({ ...a, cy_programme_code: selected!.programme_code }))) docDiemTyLe(a.id); }, docYThuc, docTvvChon, () => daiHocVien(p, studentId), docGv, docLopTruoc, docNhapThiThat, docSauThi, docBuocTiep, docLopHoc, docCuoiKhoa, () => xemCase && miniTestCuaHocVien([studentId]), () => selected?.start_period_id && tuanTheoId([selected.start_period_id]),
     () => selected?.route && docThiThatTruoc(), () => selected && targetRevisions(selected.id), cuaCase(docDiemTuCham), cuaCase(docDaiPa), cuaCase(docMocPa),
     ...docBangKyNang(p, studentId, selected?.id ?? null), ...docTrangThai([studentId]).map((f) => () => { if (xemYThucHv(p, studentId)) f(); }), ...docCk, tuanCuoi, ...(s.status === 'active' ? docViecCuaHocVien(p, studentId, current?.class_id ?? null) : [])]);
 
   // --------------------------------------------------------- lượt đánh giá của lộ trình
-  const attemptRows = xepLuot(docLuot().reverse()).reverse();
+  const luotCa = docLuotCa(), attemptRows = xepLuot(luotCa.filter((a) => !laMtThem(a)).reverse()).reverse();
   for (const a of attemptRows) a.cy_programme_code = selected!.programme_code;   // LECH-KHONG-LOP: mọi lượt thuộc `selected` — `typedResult` chấm lượt không lớp theo lộ trình
 
   const caseByAttempt = new Map<number, any>();
@@ -1160,9 +1156,9 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     },
     trajectory,
     attempts,
-    /** Đợt 44: chấm mờ ở thẻ Điểm từng kỹ năng. */
-    mtThem: docMtThem().map((a) => {
-      const o = JSON.parse(a.diem) as EntryBands, bo = a.bo_task ? [a.bo_task as string] : [], co = Object.entries({ ...o, ...assessedBands(o, a.bo_task) }).filter(([, v]) => v !== null);
+    /** Đợt 44: MT thêm (MT4.1) của lộ trình đang xem, chấm mờ ở thẻ Điểm từng kỹ năng — riêng, không vào `attempts` (không là lần đo, không kỳ vọng). */
+    mtThem: luotCa.filter((a) => laMtThem(a) && a.status !== 'cancelled').reverse().map((a) => {
+      const o = JSON.parse(a.diem_mtp) as EntryBands, bo = a.bo_task_mtp ? [a.bo_task_mtp as string] : [], co = Object.entries({ ...o, ...assessedBands(o, a.bo_task_mtp) }).filter(([, v]) => v !== null);
       return { id: a.id as number, nhan: `MT${a.attempt_no}`, tuan: (a.week_start ?? null) as string | null, diem: Object.fromEntries(co) as Partial<Record<string, number>>, overall: evaluateAttempt(null, a.attempt_no, o, bo as AssessedSkill[]).overall };
     }),
     progress: progressOf(attempts, isRatioCycle(selected ?? {}), cases.map((c: any) => c.id),

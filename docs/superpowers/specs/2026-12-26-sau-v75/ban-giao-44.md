@@ -80,9 +80,9 @@ Bản chép dữ liệu thật, trước (main) → sau, số câu / số dòng:
 | `/hoc-vien-lop` | 1 / 1, không đổi | 1 / 1, không đổi | 1 / 1, không đổi |
 | `/ke-hoach-test/ft/:lop` | 11 / 563, không đổi | như QT | như QT |
 | `/cham/lich-test` | 30 / 4.803, không đổi | 20 / 2.685, không đổi | 19 / 3.632, không đổi |
-| `/students/:id` | 60 → 61 / 381 | 63 → 65 / 412 | 56 → 58 / 337 |
+| `/students/:id` | 60 / 381, không đổi | 63 → 64 / 412 | 56 → 57 / 337 |
 
-- `/students/:id` thêm một câu đọc MT thêm (GV thêm một câu hỏi quyền xếp), đi chung lượt mạng.
+- `/students/:id`: MT thêm lấy ngay trong câu đọc lượt sẵn có, không thêm câu. GV thêm một câu hỏi quyền xếp, đi chung lượt mạng. Lượt mạng của HV mẫu ở `CT-9`: lần đầu 16, sau hai HV cùng khuôn 12.
 - Đường mới `GET /ke-hoach-test/them-mt/:hv`, chỉ gọi khi bấm "+ MT": QL 9 câu, QT 8, BPXL 9, GV bộ môn 403 (4 câu). Có trần ở `tocDoDuong.ts`.
 
 ## Đã kiểm
