@@ -1,6 +1,6 @@
 # Bàn giao phần 43a-1: đầu Hồ sơ HV
 
-Nhánh `claude/dot-43a-1-dau-ho-so`, nền `b8485aa6c`. Phiếu `43a-ho-so-hv.md` Việc 1 đến 4; Việc 5 đến 8 là 43a-2, chưa làm. Khung `thiet-ke/v75` màn 6. Khung → web và bảng thao tác: `khop-khac-43a-1.md`.
+Nhánh `claude/dot-43a-1-dau-ho-so`, nền `b8485aa6c`, đã gộp main tới `eefdb421b` (Đợt 59). Phiếu `43a-ho-so-hv.md` Việc 1 đến 4; Việc 5 đến 8 là 43a-2, chưa làm. Khung `thiet-ke/v75` màn 6. Khung → web và bảng thao tác: `khop-khac-43a-1.md`.
 
 ## Đã làm
 - **Dữ liệu (Việc 1):** hồ sơ HV trả thêm GVCN và GV từng môn (`thongTin.gv`), các lớp trước cùng lộ trình (`lopTruoc`), nhãn Mới vào (`moiVao`), lớp để Quay lại (`viewer.lopVe`).
@@ -67,4 +67,4 @@ Request: mở tab Ý thức - Vi phạm bớt một (`/phoi-hop-sos` chỉ gọi
 - Chạy lẻ `sosV3`, `prYt4` có 14 phép đỏ; main sạch `e29cd1948` chạy cùng bộ cũng đỏ đúng 14 phép đó (cần dữ liệu của các tệp chạy trước).
 - Bấm app dữ liệu mẫu (Head, GVCN, GV, TVV, BPXL): link cũ, đổi tab, tải lại trang, mở tuyến đợt cũ bằng chuột và bàn phím, `mo=xu-ly`. Không lỗi mạng, không tràn ngang ở 1440 và 1280, tối và sáng.
 - Máy kiểm: 26a báo nhầm (viền focus chung ở `index.css`); còn lại là mức nên xem, có từ trước.
-- CHƯA: `npm run check` đầy đủ, đang chờ lượt.
+- `npm run check` đầy đủ: kết quả ở mô tả PR.
