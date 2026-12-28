@@ -100,7 +100,7 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
 
   // ---------------------------------------------------------------- tạm dừng, Target, việc tay
   for (const [k, x] of (khoangTamDung([studentId])[studentId] ?? []).entries()) {
-    khac.push({ khoa: `tam_dung:${k}`, loai: 'tam_dung', ngay: x.tu, ten: 'Tạm dừng', ...(x.lyDo ? { phu: x.lyDo } : {}) });
+    khac.push({ khoa: `tam_dung:${k}`, loai: 'tam_dung', ngay: x.tu, ten: 'Tạm dừng', /* lý do chỉ của lần đang dừng, như đầu hồ sơ */ ...(x.lyDo && !x.den ? { phu: x.lyDo } : {}) });
     if (x.den) khac.push({ khoa: `hoc_lai:${k}`, loai: 'tam_dung', ngay: x.den, ten: 'Quay lại học' });
   }
   const muc = (v: number | null, kck: number) => (kck ? 'KCK' : fmtBand(v));

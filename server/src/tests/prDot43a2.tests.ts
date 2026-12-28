@@ -122,7 +122,7 @@ export async function runPrDot43a2Tests(t: any) {
     them(`INSERT INTO cycle_target_revisions (cycle_id, old_target, new_target, effective_from, created_at) VALUES (?, 6, 6.5, ?, ?)`, c1, addDays(TODAY, -26), NOW);
     const xl = them(`INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, status, performed_on, violation_count_at_confirm, created_at, created_by) VALUES (?,?,?, 'report_1', 'done', ?, 3, ?, ?)`, sid, c1, X, addDays(TODAY, -15), NOW, QL.userId);
     const g = (r: any) => [...r.moc, ...r.khac].map((x: any) => [x.loai, x.ngay, x.ten, x.phu ?? null]);
-    bang(g(sk(a, sid)), [['vi_pham', addDays(TODAY, -15), 'Vi phạm · RP 1.1', '3 vi phạm'], ['tinh_hinh', addDays(TODAY, -30), 'Tình hình học tập', ten(a)], ['tam_dung', addDays(TODAY, -28), 'Tạm dừng', 'Đi du lịch'],
+    bang(g(sk(a, sid)), [['vi_pham', addDays(TODAY, -15), 'Vi phạm · RP 1.1', '3 vi phạm'], ['tinh_hinh', addDays(TODAY, -30), 'Tình hình học tập', ten(a)], ['tam_dung', addDays(TODAY, -28), 'Tạm dừng', null],
       ['tam_dung', addDays(TODAY, -21), 'Quay lại học', null], ['target', addDays(TODAY, -26), 'Đổi Target', '6.0 → 6.5']], 'đủ sự kiện');
     assert(!JSON.stringify(sk(a, sid)).includes('NOI DUNG RIENG'), 'mốc tình hình không mang nội dung');
     const c2 = them(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, start_period_id, started_at, status, created_at) VALUES (?,2,'LT2','FT',7,?,?, 'active', ?)`, sid, ensurePeriod(T2).id, addDays(TODAY, -21), NOW);

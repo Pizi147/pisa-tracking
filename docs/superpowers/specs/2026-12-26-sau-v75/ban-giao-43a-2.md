@@ -25,7 +25,9 @@ Nhánh `claude/dot-43a-2-hanh-trinh`, nền `38317f694`, đã gộp main tới `
 7. "n sự kiện" đếm theo cái người đó được xem, nên hai người có thể thấy hai số.
 8. SOS ở mốc lấy mức của tuyến; ô SOS đầu hồ sơ tính thẳng từ điểm. Trên 19 lượt SOS mẫu, 17 khớp; 2 lượt lệch là lượt chưa có tuyến, không có mốc SOS.
 9. Bản Anh: tên người ở dòng đổi GV giữ nguyên; "GVCN" ở dòng đó chưa dịch.
-10. Nút Sửa hiện cả khi phiếu chưa xác nhận, cho người ghi được phiếu.
+10. Lý do tạm dừng chỉ hiện ở lần đang dừng, như đầu hồ sơ; lần đã qua chỉ có ngày.
+11. GV cùng chi nhánh không dạy lớp đó đọc được tên GV cũ, GV mới và người còn nợ bàn giao ở mốc đổi GV; nội dung phiếu vẫn không mở được. Theo kế hoạch (dòng "Còn chờ {tên}"), nhưng hồ sơ hiện nay không cho người này xem. Muốn chặt hơn thì ẩn tên khi không mở được phiếu.
+12. Nút Sửa hiện cả khi phiếu chưa xác nhận, cho người ghi được phiếu.
 
 ## Để bấm thử cuối
 - GVCN lớp cũ, GV bộ môn lớp cũ, GV lớp mới mở cùng một phiếu từ Hành trình: ai có Sửa, sửa được môn nào, sửa xong "‹ Bàn giao" thấy chữ mới, dòng "Còn chờ" đổi theo.
@@ -54,5 +56,7 @@ Bản đầu đọc theo khoảng ngày của cả trung tâm; nay đi từ HV. 
 - 45 tệp kiểm liên quan chạy lẻ: xanh. `prVaiB` chạy lẻ đỏ đúng 14 phép như main (cần dữ liệu của tệp chạy trước).
 - Đọc thử cả 954 hồ sơ trên bản chép dữ liệu thật (CX, một TVV, một GV): 0 lỗi, không mốc nào hỏng ngày.
 - Bấm app mẫu (Head, GVCN, GVCN lớp cũ, TVV, BPXL), 1440 tối và 1280 sáng: không tràn ngang, không lỗi mạng sau khi sửa.
+- Rà bảo mật (một agent đọc lập): không có lỗi phải sửa; hai chỗ đáng xem là [XM 10] (đã sửa) và [XM 11].
+- `tocDo.run`: 99 phép đạt với trần mới.
 - Máy kiểm: 26a báo nhầm (viền focus chung ở `index.css`).
 - `npm run check` đầy đủ: CHƯA chạy, chờ PTA xếp lượt.
