@@ -31,7 +31,7 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
   const conn = db();
   const cys = conn.prepare(`SELECT id, status, substr(started_at, 1, 10) AS tu FROM learning_cycles WHERE student_id = ? ORDER BY seq`).all(studentId) as { id: number; status: string; tu: string | null }[];
   const nay = [...cys].reverse().find((c) => c.status === 'active') ?? cys.at(-1), i = cys.findIndex((c) => c.id === (cycleId ?? nay?.id));
-  if (i < 0) { if (cycleId != null) throw notFound('Không tìm thấy lộ trình này.'); return { moc: [], khac: [] }; }
+  if (i < 0) { if (cycleId != null) throw notFound('Không tìm thấy lộ trình'); return { moc: [], khac: [] }; }
   const cy = cys[i], tu = i ? cy.tu ?? '' : '', den = cys[i + 1]?.tu ?? '9999';
   const trong = (n: string) => n >= tu && n < den, cua = (cid: number | null, n: string) => (cid == null ? trong(n) : cid === cy.id);
   const bpxl = chiQuaBpxl(p, studentId), xemCase = !bpxl && xemCaseHv(p, studentId), moc: MocHv[] = [], khac: MocHv[] = [];
