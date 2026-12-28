@@ -11,6 +11,7 @@ Khung duyệt: `thiet-ke/v75` màn 6 (`y/b-1-ho-so.js`, `y/b-1-dung-chung.js`). 
 | Điểm: Overall · Kỳ vọng · Thiếu nhiều nhất, một hàng | `DuongToiTarget` | KHỚP |
 | SOS, PA, vạch ngăn; nhóm rỗng thì bỏ | `NhomSosPa` | KHỚP; thêm "Không SOS" theo phiếu |
 | Hộp PA | `HopNeo` trong `NhomSosPa` | KHỚP; web thêm cột người giữ |
+| Chip SOS ở đầu hồ sơ | cao 28 px như khung | chữ 14 px theo thang chữ (K-CHU-1), không lấy 15 px |
 | Ý thức: bậc, n chờ xử lý | `NhomYThuc` | KHỚP |
 | Đường tới Target, khối Công việc | giữ | GIỮ |
 | Bốn tab | ba tab; Hành trình ở 43a-2 | KHÁC theo phiếu |

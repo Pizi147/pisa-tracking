@@ -9,7 +9,7 @@ import { HopNeo } from '../../../ui/HopNeo.tsx';
 /** HAI NHÓM SAU DÃY ĐIỂM ở thẻ đầu hồ sơ (Đợt 43a, khung v75 màn 6): SOS và PA · Ý thức. Chỉ đọc dữ liệu hồ sơ đã nạp. Nhóm rỗng thì không vẽ, kể cả vạch ngăn. */
 
 /** Chip SOS cỡ của thẻ đầu (khung: 28 px), to hơn chip trong bảng. */
-const CHIP_TO = 'hs-o-bam [&>span:first-child]:!h-7 [&>span:first-child]:!px-2.5 [&>span:first-child]:!text-[15px] [&>span:first-child]:!font-bold';
+const CHIP_TO = 'hs-o-bam [&>span:first-child]:!h-7 [&>span:first-child]:!px-2.5 [&>span:first-child]:!text-sm [&>span:first-child]:!font-bold';
 
 /** `onSos` null = chỉ đọc (BPXL). Lớp thường không có ô SOS. */
 export function NhomSosPa({ attempts, homNay, ratio, bang, onSos, onCase }: {
