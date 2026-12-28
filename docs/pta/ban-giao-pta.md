@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_a9a3f5a3-3035-43a4-97f9-99199e74825e` (nén 8 lần, chủ SP bảo bàn giao). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N531** · **Đợt 57** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N533** · **Đợt 58** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -38,7 +38,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 Mười câu chờ đã trả lời hết (N517).
 
-Chưa trả lời, đã nói một lần, đừng hỏi dồn: không nâng bậc ở HV đang RP 2.1 thì không họp PH (đang làm như vậy).
+Không nâng bậc ở HV đang RP 2.1 thì không họp PH: chủ SP đồng ý 28/12 (N532).
 
 11 câu chờ đã trả lời (N522). Câu BPXL đã trả lời (N524 ⑥). Phiên cloud của PR 3584, 3593, 3594, 3597, 3602, 3603, 3608 nhờ chủ SP cất (PTA không thấy phiên cloud trong danh sách của app).
 
