@@ -161,5 +161,31 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     assert(!/t\('đang chạy'\)/.test(web('modules/classes/BangHoSoLop.tsx')), 'hồ sơ lớp dùng chung bộ chữ');
     assert(/p\.choDuyet \? t\('chờ Head duyệt'\) : p\.duocThay \? t\('được thay'\)/.test(web('modules/students/MoRongSos.tsx')), 'danh sách SOS');
   }));
+  // ---------------------------------------------------------------- ý 14 · xếp bù: tuần của MT ở chữ mốc PA theo lịch MT, Tuyến tải lại
+  const sosAuto: any = await import('../cases/sosAuto.ts');
+
+  check('D61-14 · xếp bù dời hạn và mốc PA, chữ "đến MT2 · W…" vẫn là tuần thi của MT2; Head dời MT2 thì chữ đi theo; Hoàn tác về như cũ', thu(() => {
+    const { sid, id } = caseMoi(), pa = themPa(id), tuan = (k: number) => week.ensurePeriod(addDays(T2, 7 * k)), chuTuan = (k: number) => d.tuanLich(addDays(T2, 7 * k + 6), TODAY);
+    const cy = Number(chay(`INSERT INTO learning_cycles (student_id, seq, status, started_at, created_at) VALUES (?, 9, 'active', ?, ?)`, sid, TODAY, NOW).lastInsertRowid);
+    const luot = (no: number, k: number) => Number(chay(`INSERT INTO assessment_attempts (student_id, cycle_id, class_id, attempt_no, kind, status, planned_period_id, created_at) VALUES (?, ?, ?, ?, 'mock', 'planned', ?, ?)`, sid, cy, LOP, no, tuan(k).id, NOW).lastInsertRowid);
+    const mt1 = luot(1, -1), mt2 = luot(2, 5);
+    chay('UPDATE sos_cases SET cycle_id = ?, attempt_id = ? WHERE id = ?', cy, mt1, id);
+    chay(`INSERT INTO case_milestones (case_id, kind, attempt_id, attempt_no, occurred_on, created_at) VALUES (?, 'opened', ?, 1, ?, '2020-01-01')`, id, mt1, TODAY);
+    chay(`UPDATE case_interventions SET preset = 1, confirmed_at = ?, moc_quy_che = 'until_next_mt', followup_due = NULL WHERE id = ?`, `${TODAY}T01:00:00.000Z`, pa); xoaNho();
+    sosAuto.dienMocQuyChe({ caseIds: [id] }); xoaNho();
+    const xem = () => { xoaNho(); return cases.caseDetail(GV, id).interventions.find((x: any) => x.id === pa).mocChu; }, moc = () => one('SELECT followup_due f FROM case_interventions WHERE id = ?', pa).f;
+    bang([xem(), moc()], [`đến MT2 · ${chuTuan(5)}`, addDays(T2, 41)], 'trước');
+    kq(cases.xepBuPa(GV, pa)); bang([xem(), moc()], [`đến MT2 · ${chuTuan(5)}`, addDays(T2, 48)], 'xếp bù: hạn dời, MT2 không dời');
+    assert(cases.chanHoanThanhCua(id).dong.includes(`đến MT2 · ${chuTuan(5)}`), 'dòng Chốt Case');
+    kq(cases.xepBuPa(GV, pa, { lui: true })); bang([xem(), moc()], [`đến MT2 · ${chuTuan(5)}`, addDays(T2, 41)], 'Hoàn tác');
+    chay('UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?', tuan(7).id, mt2); bang(xem(), `đến MT2 · ${chuTuan(7)}`, 'MT2 dời');
+  }));
+  check('D61-14 · mọi thao tác đổi hạn PA ở panel Case đều tải lại Tuyến', () => {
+    const w = web('modules/cases/CasePanel.tsx').replace(/\r/g, '');
+    const doan = (tu: string, den: string) => { const i = w.indexOf(tu); assert(i >= 0, `không thấy ${tu}`); return w.slice(i, w.indexOf(den, i)); };
+    assert(/invalidate\('\/tuyen\/phoi_hop'\)/.test(doan('const nhan = (d: CaseDetail, pa = false)', '\n  };')), 'sửa trường PA');
+    assert(/invalidate\('\/cases'\)/.test(doan('const moLaiPa = async', '\n  };')), 'mở lại PA');
+    assert((doan('onXepBu={', '\n').match(/lamMoiViec\(\)/g) ?? []).length >= 2, 'xếp bù và Hoàn tác');
+  });
   void emY;
 }

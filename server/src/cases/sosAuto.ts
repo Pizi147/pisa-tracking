@@ -1,6 +1,6 @@
 import { db, docKhiMo, docNhoTheoId, docTruocGhi, DS_JSON, ghiGop, ghiNhe, henTruocCommit, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
-import { BO_MT_THEM_SQL, maNhomHopLe, cauHinh, DANH_MUC_DOI,
+import { BO_MT_THEM_SQL, TUAN_MT_KE_SQL, maNhomHopLe, cauHinh, DANH_MUC_DOI,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, CONFIRM_EDIT_REASON, URGENCY_LEVELS, academicSupportFor, caseTopicLabel, coNguoiPa, issueBranchOf, MOC_QUY_CHE_SOS, tenMonNgan,
   hanXacNhan, issuesForTopic, kiemGhiRoKhac, laKhac, mocQuyChe, ngay, reasonNeedsText, tenCaseSos, hanKhiDat, hanKhiDoiMoc, hanKyGhiKetQua, hanTuNgay, kyMoiTuNgay, canKy4Tuan, paKyCua, MOC_DAT_KY_VONG, HAN_HANG,
   type AcademicSupportPreset, type AcademicSupportSpan, type CaseDismissReason, type MilestoneKind, nhanBaiThuong, duocHoanTacPa, quyCheNangHon, canHeadDuyetGiu, LUA_CHON_PA, TRAN_CHU, TRAN_CHU_DAI, vuotTran, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, gonMau, LY_DO_TU_CHOT_PA, LUOT_DA_XOA_SQL, CHU_TOI_THIEU_CASE } from '../../../shared/domain/index.ts';
@@ -661,9 +661,7 @@ const SRC_PA = (thuTu: string, dk: string) => `(SELECT m.attempt_id FROM case_mi
     WHERE m.case_id = iv.case_id AND m.kind IN ('opened', 'repeat')${dk} ORDER BY m.created_at ${thuTu}, m.id ${thuTu} LIMIT 1)`;
 const CHON_MOC = `SELECT iv.*, sc.cycle_id AS case_cycle_id, cy.exam_period_id, cy.exam_month, cy.exam_date,
        ep.code AS exam_week_code, ep.week_start AS exam_week_start,
-       (SELECT p.week_start FROM assessment_attempts nx LEFT JOIN report_periods p ON p.id = nx.planned_period_id
-         WHERE nx.cycle_id = src.cycle_id AND nx.attempt_no > src.attempt_no AND ${BO_MT_THEM_SQL('nx')} AND nx.status != 'cancelled' AND NOT ${LUOT_DA_XOA_SQL('nx')}   -- chủ SP 07/11: MT đã xoá = chưa xếp
-         ORDER BY nx.attempt_no LIMIT 1) AS tuan_mt_ke,
+       ${TUAN_MT_KE_SQL('src')} AS tuan_mt_ke,
        (SELECT nx.id FROM assessment_attempts nx WHERE nx.cycle_id = src.cycle_id AND nx.attempt_no > src.attempt_no AND ${BO_MT_THEM_SQL('nx')} AND nx.status != 'cancelled' AND NOT ${LUOT_DA_XOA_SQL('nx')}
          ORDER BY nx.attempt_no LIMIT 1) AS mt_ke,
        (SELECT p.week_start FROM assessment_attempts l JOIN report_periods p ON p.id = l.planned_period_id

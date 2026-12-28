@@ -356,7 +356,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     const doiViec = pa || dauViecCase(data) !== dauViecCase(d);
     setData(d);
     quenBanXem(`/cases/${d.id}$`);   // mở lại panel trong 10 s không hiện bản trước lần lưu
-    if (doiViec) invalidate('/my-work');
+    if (doiViec) { invalidate('/my-work'); invalidate('/tuyen/phoi_hop'); }   // Đợt 61: Tuyến đang mở ghi trạng thái, hạn của Case
     lamMoiHoSoEm(d.student?.id);
     (pa ? onChanged : onDoiChu ?? onChanged)?.();   // trường PA (hạn, người) có thể đổi số đếm của lớp → làm mới rộng như cũ
   };
@@ -1168,8 +1168,10 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       if (r?.choDuyet) lamMoi(); else onDaXoa({ ten: tenPa, thungRacId: r?.thungRacId ?? null });
     } catch (e: any) { toast.push('error', e?.message ?? t('Không xoá được')); } finally { setBusyXoa(false); }
   };
+  /* Đợt 61: thao tác PA không qua form tự làm mới — Tuyến (theo `/cases`), Công việc, hồ sơ HV. */
+  const lamMoiViec = () => { invalidate('/cases'); invalidate('/my-work'); lamMoiHoSoEm(data.student?.id); };
   const moLaiPa = async () => {
-    try { await api.post(`/interventions/${iv.id}/hoan-tac-ket-thuc`); toast.push('ok', t('Đã mở lại PA')); onHoanTac(); }
+    try { await api.post(`/interventions/${iv.id}/hoan-tac-ket-thuc`); lamMoiViec(); toast.push('ok', t('Đã mở lại PA')); onHoanTac(); }
     catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
   };
 
@@ -1186,7 +1188,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       {formHien === 'xac-nhan' ? <XacNhanPaPanel key="xn" {...chung} pa={iv as PaQuyChe} data={data} onXong={onXongForm} chonDau={chonDau} />   /* N151 (chủ SP 07/12, thay RKC-2b ③): xác nhận PA trước, ghi kết quả khi tới kỳ — form xác nhận không còn lối "Ghi kết quả…" */
         : formHien === 'ghi' || ketThucMt ? (
           <GhiKetQuaPanel key={ketThucMt ? 'ket-thuc-mt' : taiLaiKy != null && (iv.cycleNo ?? 1) !== taiLaiKy ? `ghi:k${iv.cycleNo ?? 1}` : 'ghi'} ketThucNgay={ketThucMt} {...chung} caseId={data.id} studentId={data.student?.id} onSaved={(x) => { setTaiLaiKy(null); onXongForm(x); }} onTaiLai={() => setTaiLaiKy(iv.cycleNo ?? 1)}
-            onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!(iv.ketThucSom ?? vw.coTheKetThucPa)}
+            onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); lamMoiViec(); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); lamMoiViec(); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!(iv.ketThucSom ?? vw.coTheKetThucPa)}
             caseCuoi={paCuoiHoanThanh(data, iv.id) ? caseCuoi : null} conPaChay={conPaChay}
             tiep={kyNangTiep ? { ten: kyNangTiep.ten, lam: (x) => { toast.push('ok', x?.chu ?? t('Đã lưu')); lamMoi(); kyNangTiep.di(); } } : undefined} chuTiep={kyNangTiep?.chu ?? t('Lưu · kỹ năng tiếp ›')}
             diem={ketQuaGanNhat(data)}

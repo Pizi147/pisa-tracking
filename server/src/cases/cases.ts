@@ -5,7 +5,7 @@ import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { boTroCuaCase, quyenBoTro, type BoTroDto } from './boTro.ts';
 import { HV_CUA_CASE, MINI_TEST_CHO_SQL, khongLamMiniTestTrongTx, ghiMiniTestTrongTx, hoanThanhCaseMiniTestDaDat, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
 import { TIN_HIEU_CASE_DA_XOA } from './signals.ts';
-import { BO_MT_THEM_SQL, mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
+import { BO_MT_THEM_SQL, TUAN_MT_KE_SQL, mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   DISPOSITIONS, INTERVENTION_KINDS, SYSTEM_KINDS, INTERVENTION_KIND_LABEL, INTERVENTION_STATUSES, tenPaViecTiep,
   INTERVENTION_STATUS_LABEL, shortDate,
   FOLLOWUP_OUTCOMES, CASE_DECISIONS, CASE_OUTCOMES, ENTRY_SKILLS,
@@ -95,8 +95,8 @@ const NAP_CASE = {
          LEFT JOIN classes cl ON cl.id = a.class_id
         WHERE m.case_id IN (${DS_JSON}) AND m.attempt_no IS NOT NULL ORDER BY m.occurred_on, m.id`],
   paChan: ['case-pa-chan:', `SELECT * FROM case_interventions WHERE case_id IN (${DS_JSON}) AND status != 'cancelled' ORDER BY id`],
-  mocMt: ['case-moc-mt:', `SELECT case_id, attempt_no, created_at FROM case_milestones WHERE case_id IN (${DS_JSON}) AND kind IN ('opened', 'repeat')
-      AND attempt_no IS NOT NULL ORDER BY created_at DESC, id DESC`],
+  mocMt: ['case-moc-mt:', `SELECT m.case_id, m.attempt_no, m.created_at, ${TUAN_MT_KE_SQL('a')} AS tuan_ke FROM case_milestones m LEFT JOIN assessment_attempts a ON a.id = m.attempt_id
+      WHERE m.case_id IN (${DS_JSON}) AND m.kind IN ('opened', 'repeat') AND m.attempt_no IS NOT NULL ORDER BY m.created_at DESC, m.id DESC`],
   nhom: ['case-nhom:', `SELECT case_id, taxonomy_code, taxonomy_version, role, observation FROM case_issues WHERE case_id IN (${DS_JSON}) AND role IN ('primary', 'secondary')
                ORDER BY CASE role WHEN 'primary' THEN 0 ELSE 1 END, id`],
   paThe: ['case-pa-the:', `SELECT iv.*, u.full_name AS performer_user_name, rb.full_name AS recorder_user_name,
@@ -2944,7 +2944,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
   /* PR-DUYET (Task 5, 9): thẻ hộp Chờ duyệt của mọi PA trong Case và của chính Case — nạp chữ một lần cho cả hai. */
   const [theCuaPa, theCase] = theCuaCacDoiTuong(nhomThe);
   const tenChu = c.owner_user_id ? docTen(c.owner_user_id)?.full_name ?? null : null;
-  const mtKeCua = mtKeTheoPa(caseId);
+  const mtKeCua = mtKeVaTuan(caseId);
   /* PR-PA (§8): PA web tạo — 'ky_vong' = PA Tutor đầu tiên của Case "Kỳ vọng đầu ra…" (Chuyển cấp; `preset 0`, người ghi là Quản lý bấm Lưu);
      'he_thong' = PA quy chế / Bổ trợ / không người ghi; null = PA người tạo tay. */
   const kyVong = c.origin_kind === 'chuyen_cap' && String(c.title ?? '').startsWith('Kỳ vọng đầu ra');
@@ -3049,7 +3049,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
       batBuoc: iv.preset === 1,
       mocQuyChe: (iv.preset === 1 ? iv.moc_quy_che ?? null : null) as string | null,   // N331: PA của GV kéo mốc theo MT mới vẫn đếm buổi như PA của GV
       mocChu: iv.preset === 1
-        ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: iv.followup_due ?? null, mtKe: mtKeCua(iv), daXacNhan: !!iv.confirmed_at, mtCuoi: iv.moc_quy_che === 'until_exam' ? mtCuoiNho(c.cycle_id) : null }, demoToday())
+        ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: iv.followup_due ?? null, ...mtKeCua(iv), daXacNhan: !!iv.confirmed_at, mtCuoi: iv.moc_quy_che === 'until_exam' ? mtCuoiNho(c.cycle_id) : null }, demoToday())
         : null,
       lanCuoi: (iv.status === 'started' && laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, duocThay: conNoCuoi(iv), mienPhi: iv.kind === 'bo_tro_mien_phi', buoi: { daDay: daDayTheoPa.get(iv.id) ?? 0, kyNay: 0, tong: iv.so_buoi ?? null } }, demoToday()))
         || gvCuCuoi,
@@ -4328,7 +4328,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
   const follows = docNhoTheoId(NAP_CASE.theoDoi[0], [caseId], NAP_CASE.theoDoi[1]).get(caseId) ?? [];
   /* PR-S2 (S2): lịch sử điều chỉnh, một truy vấn cho cả Case (gộp nhiều Case: xem plan PR-S2 Q18). */
   const revs = lichSuDieuChinhCuaCase(caseId);
-  const mtKe = mtKeTheoPa(caseId);
+  const mtKe = mtKeVaTuan(caseId);
   /* PR-S5F-a: Case đã đi theo em sang lộ trình mới — PA bổ trợ bắt đầu TRƯỚC lộ trình này là PA của lớp cũ (người dạy cũ ghi tiếp). */
   const batDauLoTrinh: string | null = c.lo_trinh_bat_dau ?? null;   // đọc sẵn trong câu Case của bảng kỹ năng — không thêm câu mỗi thẻ
   const laPaLopCu = (iv: any) => iv.kind === 'bo_tro' && !!batDauLoTrinh
@@ -4351,7 +4351,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
       batBuoc: iv.preset === 1,
       choXacNhan: iv.kind !== 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && !choDoiPa(iv),
       chuaChay: iv.kind === 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned',
-      mocChu: iv.preset === 1 ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: iv.followup_due ?? null, mtKe: mtKe(iv), daXacNhan: !!iv.confirmed_at, mtCuoi: iv.moc_quy_che === 'until_exam' ? mtCuoiNho(c.cycle_id) : null }, today) : null,
+      mocChu: iv.preset === 1 ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: iv.followup_due ?? null, ...mtKe(iv), daXacNhan: !!iv.confirmed_at, mtCuoi: iv.moc_quy_che === 'until_exam' ? mtCuoiNho(c.cycle_id) : null }, today) : null,
       lanCuoi: (iv.status === 'started' && laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, duocThay: conNoCuoi(iv), mienPhi: iv.kind === 'bo_tro_mien_phi', buoi: { daDay: follows.reduce((n: number, f: any) => n + (f.intervention_id === iv.id ? Number(f.so_buoi ?? 0) : 0), 0), kyNay: 0, tong: iv.so_buoi ?? null } }, today))
         || (giuKq.get(iv.id)?.id !== p.userId && !quyenPaTheoVaiTro(p, iv, c) && !!hanGvCuGhiPa(p, iv)),   // N71: GV cũ ghi = lần cuối
       performer: iv.performer_user_name ?? iv.performer_name ?? null,
@@ -5911,7 +5911,7 @@ export function moSuaKetQua(p: Principal, followupId: number) {
       actionDue: (doiDot ? f.cycle_due : iv.action_due) ?? null as string | null, cycleNo: (doiDot ? f.cycle_no : iv.cycle_no) ?? 1,
       batBuoc: iv.preset === 1, lanCuoi: x.quyetDinh === null,
       mocChu: iv.preset === 1
-        ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: truoc.followupDue ?? null, mtKe: mtKeTheoPa(iv.case_id)(iv), daXacNhan: !!iv.confirmed_at,
+        ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: truoc.followupDue ?? null, ...mtKeVaTuan(iv.case_id)(iv), daXacNhan: !!iv.confirmed_at,
           mtCuoi: iv.moc_quy_che === 'until_exam' ? mtCuoiNho((db().prepare('SELECT cycle_id FROM sos_cases WHERE id = ?').get(iv.case_id) as any)?.cycle_id) : null }, demoToday())
         : null,
       soBuoi: (truoc.soBuoi ?? null) as number | null, daDay,
@@ -6206,26 +6206,29 @@ const CASE_CYCLE = ['case-cycle:', `SELECT id AS case_id, cycle_id FROM sos_case
 /** PR-SOS (K3 §4a, K3-09): chặn Hoàn thành — PA theo quy chế chưa khép thì ẨN nút (`an`) + một dòng; còn lại lý do như cũ. */
 export function chanHoanThanhCua(caseId: number) {
   const rows = docNhoTheoId(NAP_CASE.paChan[0], [caseId], NAP_CASE.paChan[1]).get(caseId) ?? [];
-  const mtKe = mtKeTheoPa(caseId);
+  const mtKe = mtKeVaTuan(caseId);
   const mtCuoi = rows.some((r) => r.preset === 1 && r.moc_quy_che === 'until_exam') ? mtCuoiNho(docNhoTheoId(CASE_CYCLE[0], [caseId], CASE_CYCLE[1]).get(caseId)?.[0]?.cycle_id) : null;
   return chanHoanThanh(rows.map((r) => ({
     batBuoc: r.preset === 1, xong: r.status === 'completed', choDuyet: r.approval_state === 'pending', followupDue: r.followup_due ?? null,
-    mocChu: r.preset === 1 ? mocChuPa({ span: r.moc_quy_che ?? null, followupDue: r.followup_due ?? null, mtKe: mtKe(r), daXacNhan: !!r.confirmed_at, mtCuoi }, demoToday()) : '',
+    mocChu: r.preset === 1 ? mocChuPa({ span: r.moc_quy_che ?? null, followupDue: r.followup_due ?? null, ...mtKe(r), daXacNhan: !!r.confirmed_at, mtCuoi }, demoToday()) : '',
   })));
 }
 
-/** Số thứ tự của một lượt — nhớ theo request. */
-const soLuot = (id: number): number =>
-  nhoTheoBang(['assessment_attempts'], `so-luot:${id}`, () => (db().prepare('SELECT attempt_no FROM assessment_attempts WHERE id = ?').get(id) as any).attempt_no as number);
-/** Số MT kế tiếp của lượt mà mỗi PA quy chế tính mốc: `moc_tu_luot` (N331), không có thì mốc `opened`/`repeat` mới nhất không muộn hơn PA. MỘT câu cho cả Case. */
-export function mtKeTheoPa(caseId: number): (iv: { created_at: string; moc_tu_luot?: number | null }) => number | null {
+/** Số thứ tự của một lượt + tuần thi của MT kế nó — nhớ theo request. */
+const soLuot = (id: number) =>
+  nhoTheoBang(['assessment_attempts', 'attempt_skills'], `so-luot:${id}`, () => db().prepare(`SELECT a.attempt_no, ${TUAN_MT_KE_SQL('a')} AS tuan_ke FROM assessment_attempts a WHERE a.id = ?`).get(id) as { attempt_no: number; tuan_ke: string | null });
+/**
+ * MT kế tiếp của lượt mà mỗi PA quy chế tính mốc (số + Thứ Hai tuần thi): `moc_tu_luot` (N331), không có thì mốc `opened`/`repeat` mới nhất không muộn hơn PA.
+ * MỘT câu cho cả Case.
+ */
+export function mtKeVaTuan(caseId: number): (iv: { created_at: string; moc_tu_luot?: number | null }) => { mtKe: number | null; tuanMtKe: string | null } {
   const moc = docNhoTheoId(NAP_CASE.mocMt[0], [caseId], NAP_CASE.mocMt[1]).get(caseId) ?? [];
   return (iv) => {
-    if (iv.moc_tu_luot) return soLuot(iv.moc_tu_luot) + 1;
-    const m = moc.find((x) => x.created_at <= iv.created_at) ?? moc[moc.length - 1];
-    return m ? m.attempt_no + 1 : null;
+    const m = iv.moc_tu_luot ? soLuot(iv.moc_tu_luot) : moc.find((x) => x.created_at <= iv.created_at) ?? moc[moc.length - 1];
+    return { mtKe: m ? m.attempt_no + 1 : null, tuanMtKe: m?.tuan_ke ?? null };
   };
 }
+export const mtKeTheoPa = (caseId: number) => { const x = mtKeVaTuan(caseId); return (iv: Parameters<typeof x>[0]) => x(iv).mtKe; };
 
 /** CAU-HINH-CASE-SOS: phiên bản nhóm nguyên nhân ghi vào `case_issues.taxonomy_version` (bản gốc = 1 như dữ liệu cũ). */
 export const pbNguyenNhan = (): number => cauHinh('nguyen_nhan').id || 1;
