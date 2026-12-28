@@ -22,6 +22,9 @@ Nhánh `claude/dot-59-panel-khong-cuon-ngang-dfece9`. Không migrate, không đ�
 
 Các panel còn lại đã đo đều vừa khung, gồm mọi nhóm việc có trong bản chép. Chỗ nghi trong kế hoạch mà đo thấy vừa: Tổng kết HV, Chuyển lớp (một và nhiều HV), Xếp lịch Test lớp thường, Xếp theo học viên. `StudentDetailPage` 835, `TabTongKetLop`, `YThucPhoiHop` 274 là bảng ở trang, không ở panel.
 
+## Chưa làm
+Việc 4 (N535, bấm lại mức thì bỏ chọn) và Việc 5 (N536, bỏ Đặt nhanh) được thêm vào kế hoạch trên main sau khi phiên này nhận việc. Nhánh này chưa có hai việc đó, chờ PTA giao.
+
 ## Chưa đo được
 - Loại việc không có dòng nào trong bản chép: `yt_thuc_hien`, `yt_hoi_tinh_hinh`, `yt_tra_lai`, `xem_viec`, `no_owner`, `chot_len_ft` chỉ một việc, `missing_data` chỉ hai việc.
 - "Phần mở bên trong" bấm tối đa 7 nút mỗi việc, 4 nút mỗi panel ở trang khác; không bấm nút lưu.
