@@ -387,7 +387,7 @@ function FormEm({ em, phan, form, dotTruoc, thang, homNay, onDoi, onRoiChu, tham
           {tc.length > 1 && !chiDoc && (
             <div className="ca">
               <span id={`ca-em-${em.id}`} className="ten">{t('Cả {n} tiêu chí', { n: tc.length })}</span>
-              {nhuTruoc && <button type="button" className="nhu" onClick={() => onDoi((f) => ({ ...f, muc: { ...cu, ...f.muc }, datSan: [] }))}>{t('Như {dot}', { dot: dotTruoc!.replace(/^Tháng/, 'tháng') })}</button>}
+              {nhuTruoc && <button type="button" className="nhu" onClick={() => onDoi((f) => ({ ...f, muc: { ...cu, ...f.muc }, datSan: [] }))}>{t('Như {dot}', { dot: dotTruoc!.replace(/^T(?=háng)/, 't') })}</button>}
               <DaiChon nhan={`ca-em-${em.id}`} ds={MUC_BC.map((m) => ({ k: m, chu: nhanMucBc(m), ten: nhanMucBc(m) }))} chon={mot} onChon={(k) => datCa(k as MucBc)} />
             </div>
           )}
