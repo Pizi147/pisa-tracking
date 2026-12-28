@@ -3835,7 +3835,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .dyc2-dau > .dyc-lop, .dyc2-viec { font-size: 14px; color: var(--text-dim); }
   .dyc2-dau > .dyc-hn { margin-left: auto; font-size: 14px; }
   .dyc2-tom { color: var(--text-dim); overflow-wrap: anywhere; }
-  .dyc2-tom > b { font-weight: 600; color: var(--text); }
+  .dyc2-tom > b { display: inline-block; max-width: 100%; font-weight: 600; color: var(--text); }
   /* Đã xử lý: một bảng */
   .dyc-bang { container-type: inline-size; padding: 0; overflow: clip; background: var(--tang-cha); }
   .dyc-bang > table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 15px; }
@@ -3849,15 +3849,15 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .dyc-bang > table > tbody > tr[data-nhan] { box-shadow: inset 0 0 0 2px var(--accent-strong); }
   .dyc-bang small { display: block; font-size: 13px; color: var(--text-dim); }
   .dyc-bang-hv { margin: 0; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: var(--text); cursor: pointer; }
-  .dyc-bang-hv b { margin-right: 8px; font-weight: 600; }
+  .dyc-bang-hv b { display: inline-block; margin-right: 8px; font-weight: 600; }
   .dyc-bang-hv small { display: inline; white-space: nowrap; }
   .dyc-bang .tai-cho { font-size: 13px; font-weight: 600; color: var(--accent); }
   .dyc-bang > table > tbody > .dyc-bang-mo > td { padding: 0; border-top: 0; text-align: left; }
   .dyc2-pn { display: grid; gap: 14px; padding-top: 12px; }
   .dyc2-o { display: grid; gap: 10px; padding: 12px 16px 14px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--tang-cha); }
   :is(.dyc2-ct, .dyc2-pn) .dyc-hang .btn { min-height: 36px; }
-  @media (max-width: 1360px) { .kgv.mot-hang > .kgv-o { padding-inline: 10px; } .kgv.mot-hang > .kgv-o > .kgv-nhan { width: auto; } .kgv.mot-hang .nguoi-anh > :first-child { display: none; } }
   .kgv.mot-hang > .kgv-ht { grid-row: auto; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; padding: 12px 16px; }
+  @media (max-width: 1360px) { .kgv.mot-hang > .kgv-ht { padding-inline: 12px; } .kgv.mot-hang > .kgv-o { padding-inline: 10px 2px; } .kgv.mot-hang > .kgv-o > .kgv-nhan { width: auto; } .kgv.mot-hang .nguoi-anh > :first-child { display: none; } }
   .kgv .dyc-hn { font-size: 15px; }
   @container pn (min-width: 560px) {
     .kgv.co-ht.mot-hang { grid-template-columns: max-content minmax(0, 1fr) max-content; }
