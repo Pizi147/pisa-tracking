@@ -126,12 +126,12 @@ type QuangHoc = { hv: number; lop: number; tu: string; den: string | null; gd: n
 const LA_FT = (c: string) => `(${c}.programme_code = 'FT' OR ${c}.is_fast_track = 1)`, CO_BC_THANG = (c: string) => `(${LA_FT(c)} OR ${c}.moc_lap IS NOT NULL)`;
 /** Lớp có báo cáo tháng: FT, chương trình liên tục, không có Test, và chương trình có mẫu. */
 const coBcThang = (ct: string, mocLap: number | null): boolean => !!boPhanCua({ programme_code: ct, kind: ct, moc_lap: mocLap });
-/* ponytail: quét ghi danh một lần mỗi request (khoảng 1.300 dòng ở bản chép 25/12), dòng trả về lớn dần theo số HV đổi lớp từ 12/2026; bảng quá vài chục nghìn dòng thì thêm chỉ mục `ended_at`. */
+/* ponytail: đọc ghi danh của mọi lớp có báo cáo tháng một lần mỗi request (theo chỉ mục lớp, khoảng 3 ms ở bản chép 25/12); quá vài chục nghìn ghi danh thì thêm chỉ mục `ended_at`. */
 const COT_QUANG = `SELECT e.class_id AS class_id, '@lop' AS dot, COALESCE(c.programme_code, c.kind) AS phan, e.student_id AS hv, c.moc_lap AS id, substr(e.started_at, 1, 10) AS ten, substr(e.ended_at, 1, 10) AS giao_boi,
     e.id AS gd, e.status = 'completed' AS xong, ${SU_KIEN_NGHI_SQL('e.student_id')} AS nghi
-  FROM enrollments e JOIN classes c ON c.id = e.class_id
+  FROM classes c CROSS JOIN enrollments e ON e.class_id = c.id
   WHERE e.status != 'withdrawn' AND ${CO_BC_THANG('c')} AND (e.ended_at IS NULL OR e.ended_at > '${DAU_THEO_HV}')
-    AND e.student_id IN (SELECT student_id FROM enrollments WHERE status != 'withdrawn' AND (ended_at IS NULL OR ended_at > '${DAU_THEO_HV}') GROUP BY student_id HAVING COUNT(*) > 1)`;   // ghi danh cũ có khi không ghi ngày hết: đếm quãng, không dựa vào ngày hết
+    AND EXISTS (SELECT 1 FROM enrollments e2 WHERE e2.student_id = e.student_id AND e2.id != e.id AND e2.status != 'withdrawn' AND (e2.ended_at IS NULL OR e2.ended_at > '${DAU_THEO_HV}'))`;   // ghi danh cũ có khi không ghi ngày hết: đếm quãng, không dựa vào ngày hết
 const docQuang = (rows: readonly any[]): QuangHoc[] => rows.filter((r) => coBcThang(r.phan, r.id))
   .flatMap((r) => quangThucHoc({ tu: r.ten, den: r.giao_boi ?? null, xong: !!r.xong }, r.nghi).map((q) => ({ hv: r.hv, lop: r.class_id, ...q, gd: r.gd })))
   .sort((x, y) => x.tu.localeCompare(y.tu) || x.gd - y.gd);   // cùng ngày: ghi danh sau là lớp sau
