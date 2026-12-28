@@ -263,6 +263,16 @@ export function nhanThe(y: Pick<TheYeuCauDto, 'trangThai' | 'tuDuyet' | 'nguoiDu
   return tuLamTheoNguoiGui(y) ? { t: 'xong', chu: t('Tự duyệt · quá hạn') } : nhanTrangThaiYc(y.trangThai, y.tuDuyet);
 }
 
+/**
+ * 42c (N495 ⑪): thẻ theo trường, một khung cho mọi loại. `ht` hiện tại, `dn` đề nghị (phần tử đầu là dòng đậm; dòng "Nhãn: giá trị" web tách nhãn),
+ * `lyDo` một đoạn chữ hoặc cặp tên và lý do, `khongTraLoi` hết hạn mà chưa ai trả lời thì sao (`null` = thẻ không còn chờ).
+ */
+export type TruongYeuCau = {
+  ht: string[]; dn: string[]; nhanHt?: string; nhanDn?: string;
+  lyDo: string | [string, string][] | null; canCu: [string, string][];
+  duyetThi: string | null; tuChoiThi: string | null; khongTraLoi: string | null;
+};
+
 /** Một thẻ như máy chủ trả cho giao diện (`GET /yeu-cau`). Chữ đã dựng sẵn — giao diện không tự ghép từ mã. */
 export type TheYeuCauDto = {
   id: number;
@@ -279,6 +289,7 @@ export type TheYeuCauDto = {
   phu: string | null;
   dong: string[];
   neuDuyet: string | null;
+  truong: TruongYeuCau;
   /** Đường "Mở" (hồ sơ HV / Ngăn Case / trang lượt thi). */
   mo: string | null;
   hocVienId: number | null;

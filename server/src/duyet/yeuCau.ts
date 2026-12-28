@@ -9,7 +9,7 @@ import { DS_JSON, chayHenNgay, db, ghiGop, theoLo, tx } from '../db.ts';
 import { kem, t, type Khoa } from '../../../shared/i18n/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, loi as loiHttp, notFound, nowIso, addDays, todayInBusinessTz, canXacNhan } from '../util.ts';
-import { fmtDateGioVn } from '../../../shared/domain/display.ts';
+import { fmtDateGioVn, shortDate } from '../../../shared/domain/display.ts';
 import { branchesOfStudent, can, duyetYThuc, loadPrincipal, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { navOf } from '../platform/nav.ts';
 import { baoHeadDuyet, notify, notifyLo, writeAudit } from '../platform/audit.ts';
@@ -20,7 +20,7 @@ import { GhiDao, HOAN_TAC_PHUT, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao 
 import {
   PERMISSIONS, HEAD_DA_HUY, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, LY_DO_TU_DUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetChuyenLop, hanDuyetMacDinh, laPhanLoai, laTuDuyet, duongThe,
   nhanHanhDongNhatKy, nhanLoaiXuLy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
-  type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type VaiNguoiXin,
+  type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type TruongYeuCau, type VaiNguoiXin,
   tuChoiChungDuoc,
 } from '../../../shared/domain/index.ts';
 import { dongHuy } from './hoanTacHuy.ts';
@@ -454,16 +454,37 @@ function napNguCanh(conn: any, rows: YeuCauRow[], homNay: string): NguCanhThe {
   };
 }
 
+/**
+ * 42c (N334): hết hạn mà chưa ai trả lời thì sao, nói đúng việc máy sẽ làm (`tuDuyetQuaHan`, `quetYThucHetHan`, `quetGiuPaGv`, `sweepExpiredMoves`, `hetHan`).
+ * `quaHan` rỗng = loại không tự duyệt, hoặc máy sẽ không làm được: thẻ vẫn chờ.
+ */
+function cauKhongTraLoi(r: YeuCauRow & { loi_tu_duyet?: string | null }, ngu: NguCanhThe, quaHan: string | null): string | null {
+  if (r.trang_thai !== 'cho' || nhomCuaLoai(r.loai) === 'de-biet') return null;
+  if (r.loi_tu_duyet) return r.loi_tu_duyet === HEAD_DA_HUY ? 'Head đã huỷ, chờ Head trả lời lại' : `Chưa làm theo được: ${r.loi_tu_duyet}`;
+  const het = `Hết ${shortDate(r.han_duyet, ngu.homNay)}`;
+  if (quaHan && r.han_duyet) {
+    if (r.loai === 'y_thuc' || r.loai === 'sua_khai_bac') return `${het} web chốt theo GVCN: ${quaHan}`;
+    if (r.loai === 'giu_pa_gv') return `${het} web ${quaHan}`;
+    if (r.loai === 'lich_thi') return `${het} web huỷ ${quaHan}`;
+    if (ngu.tuDuyetHet?.has(r.id)) return `${het} web tự duyệt: ${quaHan}`;
+    if (dinhNghiaCua(r.loai)?.hetHan) return `${het} đề nghị tự đóng, bước chạy lại`;
+  }
+  return choNguoiGiao(r) ? 'Vẫn chờ người giao trả lời' : 'Vẫn chờ Head trả lời';
+}
+
 function theRa(r: any, ngu: NguCanhThe): TheYeuCauDto {
   const meta = metaCua(r.loai);
   const def = dinhNghiaCua(r.loai);
   const mt: ReturnType<NonNullable<typeof def>['moTa']> = def ? def.moTa(r, ngu) : { tieuDe: meta.nhan, dong: r.ly_do ? [r.ly_do] : [] };
   let duLieu: Record<string, unknown> | null = null;
   try { duLieu = r.du_lieu ? JSON.parse(r.du_lieu) : null; } catch { duLieu = null; }
+  const { quaHan, ...khai } = mt.truong ?? {};
+  const truong: TruongYeuCau = { ht: [], dn: mt.truong ? [mt.tieuDe] : [mt.tieuDe, ...mt.dong], canCu: [], tuChoiThi: null, duyetThi: mt.neuDuyet ?? null,
+    lyDo: mt.truong ? r.ly_do || null : null, ...khai, khongTraLoi: cauKhongTraLoi(r, ngu, quaHan ?? null) };
   return {
     id: r.id, loai: r.loai, nhanLoai: meta.nhan, phanLoai: meta.phanLoai, nhanPhanLoai: PHAN_LOAI_LABEL[meta.phanLoai], doiTuongId: r.doi_tuong_id ?? null,
     kieuNut: meta.kieuNut, hangLoat: meta.hangLoat,
-    tieuDe: mt.tieuDe, phu: mt.phu ?? null, dong: mt.dong, neuDuyet: mt.neuDuyet ?? null,
+    tieuDe: mt.tieuDe, phu: mt.phu ?? null, dong: mt.dong, neuDuyet: mt.neuDuyet ?? null, truong,
     mo: mt.mo ?? (r.hoc_vien_id ? duongHoSoHocVien(r.hoc_vien_id) : null),
     hocVienId: r.hoc_vien_id, hocVien: ngu.hocVien.get(r.hoc_vien_id) ?? null,
     lopId: r.lop_id, lop: ngu.lop.get(r.lop_id) ?? null,

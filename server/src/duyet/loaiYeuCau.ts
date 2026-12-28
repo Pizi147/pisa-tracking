@@ -11,9 +11,9 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, chuMotDong, chuTron, moTaPa, tenKhac, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, CASE_OUTCOME_LABEL, caseTopicLabel, hanKyGhiKetQua, soNgayKyKqPa, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, chuMotDong, chuTron, moTaPa, tenKhac, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, CASE_OUTCOME_LABEL, MAU_MO_TA_CASE, caseTopicLabel, chuThat, laWl, hanKyGhiKetQua, soNgayKyKqPa, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type CaseOutcome, type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
-  type TruongDeXuat,
+  type TruongDeXuat, type TruongYeuCau,
 } from '../../../shared/domain/index.ts';
 import { apDungKetThucCase, apDungKetThucPa, apDungXinXoa, caseCuaPa, caseTitleOf, dongKhepCase, dongKhepPa, huyQuyetDinhPa, moiHanTheCuaCase, moiHanTheCuaPa, moLaiCase, napTenCase, respondToPlan } from '../cases/cases.ts';
 import { khoiPhucRac } from '../platform/khoiPhucRac.ts';
@@ -37,7 +37,7 @@ import { duocDoiLoTrinh } from '../fasttrack/monDangKy.ts';
 import { chuyenCaseSangLoTrinh } from '../cases/systemClose.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { NHAN_TRUONG_DE_XUAT, TRUONG_TU_AP, hienTaiCua, kiemGiaTriDeXuat, lyDoDeXuat } from './deXuatSua.ts';
-import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, PA_DE_CHON, TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
+import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, LA_CASE_MT, LY_DO_KHI_MO_LAI, PA_DANG_CHAY, PA_DE_CHON, TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { chotYeuCau } from './yeuCau.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
@@ -169,8 +169,12 @@ export type DinhNghiaLoai = {
     tieuDe: string; phu?: string | null; dong: string[]; neuDuyet?: string; mo?: string;
     /** Trộn vào `duLieu` của thẻ cho giao diện (ví dụ tuần đề nghị để ô chọn tuần mặc định). */
     duLieu?: Record<string, unknown>;
+    /** 42c: thẻ theo trường (khung của trang Duyệt). Không khai = suy từ `tieuDe`, `dong`, `neuDuyet`. */
+    truong?: TruongKhai;
   };
 };
+/** `duyetThi` không khai = `neuDuyet`; `lyDo` không khai = `ly_do` của thẻ. `quaHan`: web làm gì khi hết hạn mà chưa ai trả lời; không có = thẻ vẫn chờ. */
+export type TruongKhai = Partial<Omit<TruongYeuCau, 'khongTraLoi'>> & { quaHan?: string | null };
 
 /** TINH-HINH: tên cách xử lý khác mặc định (thẻ `y_thuc`). */
 const CACH_NHAN = { khong_nang: 'Không nâng bậc VP', vuot: 'Vượt bậc', ngoai: 'Ngoài thang' } as const;
@@ -239,6 +243,18 @@ const nhanPaDong = (kind: string | null | undefined) => (kind === 'tutor' ? 'Kè
 const phuPa = (kind: string | null | undefined, x: { attempt_kind: string | null; attempt_no: number | null; lop_bai?: number | null } | undefined) =>
   [nhanPaDong(kind), x ? tenBaiLop(x.lop_bai, x.attempt_kind, x.attempt_no) ?? nhanDotNgan(x.attempt_kind, x.attempt_no) : null].filter(Boolean).join(' · ') || null;
 
+/** 42c · ô của khung: tên PA (dòng đậm), nội dung, người dạy. */
+const oPa = (x: { kind: string; description?: string | null }, nguoiDay?: string | null): string[] =>
+  [tenKhac(x) ?? tenLoaiPa(x.kind), chuTron(moTaPa(x)), nguoiDay ? `Người dạy: ${nguoiDay}` : ''].filter(Boolean);
+const canCuKq = (nhan: string, x: { outcome?: string | null; note?: string | null } | null | undefined): [string, string][] =>
+  (x?.outcome ? [[nhan, [outcomeLabelFor(x.outcome), chuTron(x.note)].filter(Boolean).join(' · ')]] : []);
+const canCuMoTa = (chu: string | null | undefined): [string, string][] => (chuThat(chu, MAU_MO_TA_CASE) ? [['Mô tả Case', chuTron(chu)]] : []);
+/** Mô tả Case trên bí danh `sc`, một luật với `loiCaseVuaDoi` (cases.ts): Case máy tạo từ Test chỉ có mô tả của GV ở `case_issues` (`summary` là chữ máy viết). */
+const MO_TA_CASE_SQL = `COALESCE(CASE WHEN NOT ${LA_CASE_MT('sc')} THEN NULLIF(TRIM(sc.summary), '') END,
+  (SELECT ci.observation FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary' LIMIT 1)) AS mo_ta_case`;
+
+const tenBac = (b: number | undefined): string => (b ? nhanLoaiXuLy(kindCuaBac(b)) : BAC_0_NHAN);
+
 /** N469: kỳ Kết quả của PA bắt đầu hôm nay; 2 tuần giữ chữ cũ. */
 const chuSoTuan = (n: number) => (n === 2 ? 'hai' : n);
 
@@ -281,13 +297,22 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       sau: (yc) => apDungDoiPa(yc, 'tra'),
     },
     nap: (conn, ds) => napTheoDoiTuong(conn, ds,
-      `SELECT iv.id, iv.kind, iv.case_id, iv.description, iv.so_buoi, sc.topic, sc.category, a.attempt_no, a.kind AS attempt_kind, a.class_id AS lop_bai, COALESCE(u.full_name, iv.performer_name) AS nguoi_day
+      `SELECT iv.id, iv.kind, iv.case_id, iv.description, iv.so_buoi, sc.topic, sc.category, a.attempt_no, a.kind AS attempt_kind, a.class_id AS lop_bai, COALESCE(u.full_name, iv.performer_name) AS nguoi_day, ${MO_TA_CASE_SQL},
+              (SELECT json_group_array(json_object('kind', c.kind, 'description', c.description, 'goc', c.superseded_by IS iv.id)) FROM case_interventions c
+                WHERE c.case_id = iv.case_id AND c.id != iv.id AND (${PA_DANG_CHAY('c')} OR c.superseded_by = iv.id)) AS pa_khac,
+              (SELECT json_object('outcome', f.outcome, 'note', f.note) FROM case_followups f LEFT JOIN case_interventions g ON g.id = f.intervention_id AND g.superseded_by = iv.id
+                WHERE f.case_id = iv.case_id ORDER BY g.id IS NULL, f.id DESC LIMIT 1) AS kq
          FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
          LEFT JOIN users u ON u.id = iv.performer_user_id
         WHERE iv.id IN (?)`),
     moTa: (yc, ngu) => {
       const x = ngu.them.get(yc.id);
       const doi = duLieuDoiPa(yc);
+      /* 42c: PA đang chạy, kết quả gần nhất là số sống, chỉ đúng lúc thẻ còn chờ. */
+      const cho = yc.trang_thai === 'cho' && !!x, paKhac = cho ? JSON.parse(x.pa_khac) as { kind: string; description: string | null; goc: number }[] : [];
+      const dangChay = paKhac.filter((c) => !c.goc), kq = canCuKq('Kết quả gần nhất', cho && x.kq ? JSON.parse(x.kq) : null);
+      const hetCho = !doi?.goc.chay && dangChay.length >= TOI_DA_PA_CHAY;   // `khiDuyet`: tự duyệt không vượt trần PA
+      const oMoi = x ? oPa(x, x.nguoi_day) : ['PA đã xoá'];
       if (doi) {
         /* OV-13b (mockup §8–§9): "Đổi PA · Writing Task 1" — PA gốc → PA mới · người dạy, nội dung, lý do, "Nếu duyệt: …". */
         const goc = tenLoaiPa(doi.goc.kind);
@@ -303,6 +328,11 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           ],
           neuDuyet: doi.goc.chay ? `${goc} kết thúc (Đổi PA) · ${moi} chạy từ ngày duyệt` : `${moi} chạy từ ngày duyệt · ${goc} bỏ (Đổi PA)`,
           mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id }) : x ? undefined : '',
+          truong: {
+            ht: [goc, doi.goc.chay ? '' : 'PA quy chế, chưa chạy', chuTron(moTaPa(paKhac.find((c) => c.goc) ?? { kind: doi.goc.kind }))].filter(Boolean),
+            dn: oMoi, lyDo: doi.lyDo, canCu: doi.goc.chay ? kq : [], tuChoiThi: doi.goc.chay ? 'PA cũ chạy tiếp.' : 'PA quy chế vẫn chờ chọn.',
+            quaHan: hetCho || !x ? null : doi.goc.chay ? `đổi sang ${moi}` : `${moi} chạy, bỏ ${goc}`,
+          },
         };
       }
       const moTa = yc.ly_do || (x ? tenKhac(x) ?? INTERVENTION_KIND_LABEL[x.kind as InterventionKind] ?? 'PA học thuật' : 'PA học thuật');
@@ -314,6 +344,11 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         neuDuyet: `PA bắt đầu hôm nay · ghi kết quả ${chuSoTuan(soNgayKyKqPa(ngu.homNay, x?.so_buoi) / 7)} tuần một lần · hạn đầu ${ngay(hanKyGhiKetQua(ngu.homNay, null, x?.so_buoi), ngu)}.`,
         /* Rà #229: PA / Case đã xoá (PR-LUI-a2) — không có nút Mở trỏ vào chỗ không còn. */
         mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id }) : x ? undefined : '',
+        /* `ly_do` của thẻ này chính là nội dung PA, đã ở ô Đề nghị. */
+        truong: {
+          ht: !cho ? [] : !dangChay.length ? ['Chưa có PA'] : dangChay.length === 1 ? oPa(dangChay[0]) : [`${dangChay.length} PA đang chạy`, dangChay.map((c) => oPa(c)[0]).join(', ')],
+          dn: oMoi, lyDo: null, canCu: [...canCuMoTa(cho ? x.mo_ta_case : null), ...kq], tuChoiThi: 'Case giữ như nay.', quaHan: hetCho || !x ? null : 'PA bắt đầu chạy',
+        },
       };
     },
   },
@@ -364,6 +399,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         neuDuyet: x?.week_start ? `${kn} làm bài tuần ${tuanLich(x.week_start, ngu.homNay)}.` : undefined,
         mo: x ? attemptHref({ id: x.attempt_id, kind: x.kind, classId: x.class_id }) : undefined,
         duLieu: x?.week_start ? { tuanDeNghi: x.week_start } : undefined,
+        truong: { dn: [x?.week_start ? tuanLich(x.week_start, ngu.homNay) : 'Chưa chọn tuần'], quaHan: kn },
       };
     },
   },
@@ -406,6 +442,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         ],
         mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id }) : x ? undefined : '',   // rà #229: PA đã xoá
         duLieu: x ? { caseId: x.case_id } : undefined,
+        truong: { nhanHt: 'PA đang chạy', nhanDn: 'Câu hỏi', ht: x ? oPa(x) : ['PA đã xoá'], dn: [yc.ly_do ?? ''], lyDo: null, canCu: canCuKq('Kết quả tuần', x), duyetThi: null, tuChoiThi: null },
       };
     },
   },
@@ -507,6 +544,12 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           ? (d.truong === 'target' ? 'Target đổi từ hôm nay; kỳ vọng của các lượt đã làm bài giữ nguyên.' : 'Lộ trình đổi ngay.')
           : 'hệ thống không tự đổi — sửa ở màn gốc trước, rồi Duyệt và ghi đã làm gì.',
         duLieu: { canGhiChu: !tuAp },
+        truong: (() => {
+          const ten = d.truong === 'target' ? 'Target' : d.truong === 'lo-trinh' ? 'Lộ trình' : d.truong === 'lich-mt' ? 'Lịch MT' : '';
+          const cu = d.cuTen ?? d.cu, gia = (x: unknown) => (x == null || x === '' ? `Chưa có ${ten}` : `${ten} ${hien(x)}`);
+          return tuAp ? { ht: [gia(cu)], dn: [gia(d.moi)], tuChoiThi: 'Giữ như cũ.', quaHan: `${ten} thành ${hien(d.moi)}` }
+            : { ht: ten && cu != null ? [gia(cu)] : [], dn: [ten ? gia(d.moi) : hien(d.moi)], duyetThi: 'Web không tự đổi: sửa ở màn gốc trước, rồi Duyệt và ghi đã làm gì.', tuChoiThi: 'Giữ như cũ.' };
+        })(),
       };
     },
   },
@@ -601,7 +644,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     chet: { sql: `NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.id = y.doi_tuong_id AND sc.status != 'done')`, lyDo: 'Case đã đóng' },
     nap: (conn, ds) => {
       const m = napTheoDoiTuong(conn, ds,
-        `SELECT sc.id, sc.topic, sc.category, sc.title, sc.origin_kind, sc.sos_level, sc.student_id, sc.cycle_id FROM sos_cases sc WHERE sc.id IN (?)`);
+        `SELECT sc.id, sc.topic, sc.category, sc.title, sc.origin_kind, sc.sos_level, sc.student_id, sc.cycle_id, ${MO_TA_CASE_SQL} FROM sos_cases sc WHERE sc.id IN (?)`);
       napTenCase(m.values());   // TD-QUET: tên Case của mọi thẻ một câu (trước: một câu mỗi thẻ ở `caseTitleOf`)
       return m;
     },
@@ -612,6 +655,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         dong: [...(x ? [caseTitleOf(x)] : []), `${nguoiXin(yc, ngu)} (${ngay(yc.tao_luc, ngu)}) · Lý do: ${yc.ly_do ?? ''}`],
         neuDuyet: 'Case và PA theo quy chế huỷ — không tính thất bại.',
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: yc.doi_tuong_id }) : undefined,
+        truong: { ht: [x ? caseTitleOf(x) : 'Case đã xoá'], dn: ['Bỏ Case'], canCu: canCuMoTa(x?.mo_ta_case), tuChoiThi: 'Case giữ nguyên.', quaHan: 'bỏ Case' },
       };
     },
   },
@@ -704,10 +748,11 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
        tệp, gộp vi phạm mới khi thẻ còn chờ) — một câu cho cả lô; lần xử lý đã xoá thì giữ số lúc gửi. */
     nap: (conn, ds) => napTheoDoiTuong(conn, ds,
       `SELECT m.id, (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep,
+         EXISTS (SELECT 1 FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id IN (m.id, m.thay_cho) AND TRIM(a.url) <> '') AS co_thu,
          (SELECT COUNT(*) FROM measure_violations v WHERE v.measure_id = m.id) AS so_vp FROM discipline_measures m WHERE m.id IN (?)`),
     moTa: (yc, ngu) => {
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as
-        { kind?: string; customName?: string | null; bacKe?: string | null; soViPham?: number; soTep?: number; cach?: 'ngoai' | 'khong_nang' | 'vuot'; nhanCu?: string };
+        { kind?: string; customName?: string | null; bacKe?: string | null; soViPham?: number; soTep?: number; cach?: 'ngoai' | 'khong_nang' | 'vuot'; nhanCu?: string; bac?: number };
       d.soTep = ngu.them.get(yc.id)?.so_tep ?? d.soTep;
       d.soViPham = ngu.them.get(yc.id)?.so_vp || d.soViPham;   // từ chối / rút gỡ hết vi phạm khỏi lần → giữ số lúc gửi
       const nhan = nhanLoaiXuLy(d.kind ?? '', d.customName ?? null), nhanCu = bacNgan(d.nhanCu);   // N346: thẻ cũ lưu tên bậc cũ ở `nhanCu`, `bacKe`
@@ -724,6 +769,15 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         neuDuyet: `${nhanCu ? `${nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới` : 'Xử lý xong ngay · TVV nhận việc báo PH'}${BAC_CO_MEETING.includes(d.kind ?? '') && cach !== 'khong_nang' ? ' · BPXL xếp lịch họp với PH · CX/GĐCN ghi kết quả họp' : ''}.`,   // N282
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
         duLieu: { cach, soTep: d.soTep ?? 0 },   // rà 25/11 (7b): hộp Rút nêu đúng số tệp sẽ mất (số đếm sống ở `nap`)
+        truong: (() => {
+          /* 42c: bậc lúc gửi (`bac`); thẻ gửi trước 42c không lưu thì bỏ dòng, không đoán. */
+          const bac = d.bac == null ? null : bacNgan(tenBac(d.bac)), giu = cach === 'khong_nang' && !nhanCu ? `Giữ ${bac ?? 'bậc hiện tại'}` : null;
+          const soVp = [d.soViPham ? `${d.soViPham} vi phạm` : null, d.bacKe ? `bậc kế tiếp ${bacNgan(d.bacKe)}` : null].filter(Boolean).join(', ');
+          /* N146: đề xuất nâng bậc WL chưa có thư thì web không tự chốt (`deXuatThieuBangChung`). */
+          const thieuThu = laWl(d.kind ?? '') && cach !== 'khong_nang' && !ngu.them.get(yc.id)?.co_thu;
+          return { ht: [nhanCu || bac, soVp ? soVp[0].toUpperCase() + soVp.slice(1) : null].filter((v): v is string => !!v), dn: giu ? [giu, ...(bac !== nhan ? [`Xử lý ở mức ${nhan}`] : [])] : [nhan],
+            tuChoiThi: nhanCu ? 'Lần cũ giữ nguyên.' : 'GVCN xử lý lại.', quaHan: thieuThu ? null : giu ? giu[0].toLowerCase() + giu.slice(1) : nhan };
+        })(),
       };
     },
   },
@@ -797,6 +851,11 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         neuDuyet: 'Mở panel quyết định chuyển lớp — sửa được lớp, tuần.',
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id) : undefined,
         duLieu: { moPanelChuyenLop: true, lopDichId: d.lopDichId ?? null, tuan: d.tuan ?? null, resetBac: d.resetBac === true },
+        truong: {
+          ht: [ngu.lop.get(yc.lop_id!) ?? 'Chưa có lớp'], dn: [lop ?? 'Chưa chọn lớp', ...(d.tuan ? [`Từ ${tuanLich(d.tuan, ngu.homNay)}`] : [])],
+          duyetThi: 'Mở phiếu chuyển lớp, sửa được lớp và tuần.', tuChoiThi: 'HV ở lại lớp.',
+          quaHan: lop && !(d.tuan && yc.han_duyet && d.tuan <= yc.han_duyet) ? `HV chuyển sang ${lop}` : null,   // chưa chọn lớp, tuần vào đã qua: `apDungDeXuatChuyenLop` không tự làm
+        },
       };
     },
   },
@@ -1052,6 +1111,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as
         { ten?: string; tenCase?: string; caseId?: number; paId?: number; soPa?: number; soKetQua?: number };
       const laCase = yc.doi_tuong_loai === 'sos_case';
+      const vaoRac = { dn: ['Vào Thùng rác', 'Khôi phục được trong 30 ngày'], tuChoiThi: 'Giữ nguyên.', quaHan: 'vào Thùng rác' };
       /* VIEC-SAU-LOGIC: xin xoá MỘT kết quả PA (PA theo quy chế) — mở đúng Case + PA. */
       if (yc.doi_tuong_loai === 'case_followup') {
         return {
@@ -1060,6 +1120,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           neuDuyet: 'Kết quả PA vào Thùng rác — khôi phục được trong 30 ngày.',
           mo: yc.trang_thai === 'cho' && yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: d.caseId, paId: d.paId }) : undefined,
           duLieu: d.caseId ? { caseId: d.caseId } : undefined,
+          truong: { ht: [d.ten ?? 'Kết quả PA'], ...vaoRac },
         };
       }
       const kq = d.soKetQua ? ` và ${d.soKetQua} kết quả PA` : '';
@@ -1071,6 +1132,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         mo: yc.trang_thai === 'cho' && yc.hoc_vien_id
           ? duongHoSoHocVien(yc.hoc_vien_id, laCase ? { caseId: yc.doi_tuong_id } : { caseId: d.caseId, paId: yc.doi_tuong_id }) : undefined,
         duLieu: !laCase && d.caseId ? { caseId: d.caseId } : undefined,
+        truong: { ht: [d.ten || (laCase ? 'Case' : 'PA'), [laCase && d.soPa ? `${d.soPa} PA` : '', d.soKetQua ? `${d.soKetQua} kết quả` : ''].filter(Boolean).join(', ')].filter(Boolean), ...vaoRac },
       };
     },
   },
@@ -1118,11 +1180,14 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           `${tenLoaiPa(d.kindQ ?? '')} (quy chế) → ${[tenKhac(gv) ?? tenLoaiPa(gv.kind), x?.nguoi_gv].filter(Boolean).join(' · ')} (đang chạy)`,
           ...(x?.mo_ta_gv ? [`“${chuTron(moTaPa(gv))}”`] : []),
           `${nguoiXin(yc, ngu)}${yc.ly_do ? ` · Lý do: “${yc.ly_do}”` : ''}`,
-          ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Quá ${ngay(yc.han_duyet, ngu)} chưa trả lời: giữ PA đang chạy`] : []),
         ],
         neuDuyet: 'Giữ PA đang chạy, PA quy chế kết thúc. Từ chối: PA quy chế chạy từ hôm nay, cùng PA đang chạy.',
         mo: yc.trang_thai === 'cho' && yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id, paId: yc.doi_tuong_id }) : undefined,
         duLieu: x ? { caseId: x.case_id } : undefined,
+        truong: {
+          ht: [tenLoaiPa(d.kindQ ?? ''), 'PA quy chế'], dn: ((o) => [`Giữ ${o[0]}`, ...o.slice(1)])(oPa(gv, x?.nguoi_gv)),
+          duyetThi: 'Giữ PA đang chạy, PA quy chế kết thúc.', tuChoiThi: 'PA quy chế chạy từ hôm nay, cùng PA đang chạy.', quaHan: 'giữ PA của GV',
+        },
       };
     },
   },
@@ -1153,7 +1218,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     /* Mọi thứ thẻ nói đã lưu ở `du_lieu` lúc gửi (bậc cũ → bậc mới · ngày / tháng · lý do) — không câu nạp riêng. */
     moTa: (yc, ngu) => {
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { bacCu?: number; bac?: number; thang?: string | null };
-      const ten = (b: number | undefined) => (b ? nhanLoaiXuLy(kindCuaBac(b)) : BAC_0_NHAN);
+      const ten = tenBac;
       return {
         tieuDe: `Sửa cấp bậc · ${ten(d.bacCu)} → ${ten(d.bac)}`,
         phu: d.thang ? hienONgay(d.thang, 'ngay-hoac-thang') : null,
@@ -1163,6 +1228,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         ],
         neuDuyet: `Bậc HV đã tới thành ${ten(d.bac)} · lần xử lý kế tiếp: ${nhanLoaiXuLy(kindCuaBac((d.bac ?? 0) + 1))}.`,
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
+        truong: { ht: [ten(d.bacCu)], dn: [ten(d.bac), ...(d.thang ? [`${d.thang.length === 7 ? 'Tháng' : 'Ngày'} xử lý: ${hienONgay(d.thang, 'ngay-hoac-thang')}`] : [])], tuChoiThi: 'Giữ bậc đã khai.', quaHan: `bậc thành ${ten(d.bac)}` },
       };
     },
   },
@@ -1184,16 +1250,20 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     /* Mọi chữ thẻ đã lưu ở `du_lieu` lúc gửi (tên việc · hạn cũ → mới) — không câu nạp riêng. */
     moTa: (yc, ngu) => {
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { loaiViec?: string; han?: string; hanCu?: string | null; tieuDe?: string };
+      /* Tên HV đã ở đầu dòng thẻ — bỏ đuôi " · {HV}" của tên việc. */
+      const ten = d.tieuDe ?? '', duoi = ` · ${ngu.hocVien.get(yc.hoc_vien_id!) ?? ''}`, viec = yc.hoc_vien_id && ten.endsWith(duoi) ? ten.slice(0, -duoi.length) : ten;
       return {
-        /* Tên HV đã ở đầu dòng thẻ — bỏ đuôi " · {HV}" của tên việc. */
-        tieuDe: `Đổi hạn · ${(() => { const ten = d.tieuDe ?? '', duoi = ` · ${ngu.hocVien.get(yc.hoc_vien_id!) ?? ''}`;
-          return yc.hoc_vien_id && ten.endsWith(duoi) ? ten.slice(0, -duoi.length) : ten; })()}`,
+        tieuDe: `Đổi hạn · ${viec}`,
         dong: [
           `Hạn ${d.hanCu ? ngay(d.hanCu, ngu) : 'chưa đặt'} → ${ngay(d.han, ngu)}`,
           `${nguoiXin(yc, ngu)} đề nghị ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
         ],
         neuDuyet: `Hạn việc thành ${ngay(d.han, ngu)} — người phụ trách và người theo dõi nhận tin.`,
         mo: d.loaiViec === 'van_hanh' ? `/cong-viec?viec=mgmt:${yc.doi_tuong_id}` : `/cong-viec?theo-doi=${d.loaiViec}:${yc.doi_tuong_id}`,
+        truong: {
+          ht: [d.hanCu ? ngay(d.hanCu, ngu) : 'Chưa đặt hạn'], dn: [ngay(d.han, ngu)], canCu: viec ? [['Việc', viec]] : [], tuChoiThi: 'Hạn giữ nguyên.',
+          quaHan: d.han && yc.han_duyet && d.han <= yc.han_duyet ? null : `hạn thành ${ngay(d.han, ngu)}`,   // `apDungDeNghiHan`: tự duyệt không đặt hạn đã qua
+        },
       };
     },
   },
@@ -1226,12 +1296,10 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { ten?: string };
       return {
         tieuDe: `Bỏ bước · ${d.ten ?? ''}`,
-        dong: [
-          `${nguoiXin(yc, ngu)} đề nghị ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
-          ...(yc.trang_thai === 'cho' && yc.han_duyet && !ngu.tuDuyetHet?.has(yc.id) ? [`Bước tạm dừng · quá ${ngay(yc.han_duyet, ngu)} chưa duyệt: chạy lại, hạn dời theo số ngày dừng`] : []),
-        ],
+        dong: [`${nguoiXin(yc, ngu)} đề nghị ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`],
         neuDuyet: 'Bước thành "Đã bỏ" — GVCN Khôi phục được.',
         mo: `/cong-viec?theo-doi=phoi_hop:${yc.doi_tuong_id}`,
+        truong: { ht: [d.ten || 'Bước phối hợp', ...(yc.trang_thai === 'cho' ? ['Đang tạm dừng'] : [])], dn: ['Bỏ bước'], tuChoiThi: 'Bước chạy lại, hạn dời theo số ngày đã dừng.', quaHan: 'bỏ bước' },
       };
     },
   },
@@ -1249,7 +1317,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     moTa: (yc) => {
       const d = JSON.parse(yc.du_lieu ?? '{}') as { attemptId?: number; mt?: number; buoc?: { ten: string; lyDo: string }[]; kyNang?: { ten: string; lyDo: string }[] }, buoc = [...d.buoc ?? [], ...d.kyNang ?? []];
       return { tieuDe: `Bỏ ${buoc.map((b) => b.ten).join(', ')}`, phu: d.mt ? `MT${d.mt}` : null, dong: buoc.map((b) => (buoc.length > 1 ? `${b.ten}: “${b.lyDo}”` : `“${b.lyDo}”`)),
-        neuDuyet: 'Phần bỏ thành "Đã bỏ". GVCN Khôi phục được.', mo: `/cong-viec?viec=sos_cha:${d.attemptId}` };
+        neuDuyet: 'Phần bỏ thành "Đã bỏ". GVCN Khôi phục được.', mo: `/cong-viec?viec=sos_cha:${d.attemptId}`,
+        truong: { ht: [buoc.map((b) => b.ten).join(', '), ...(d.mt ? [`Tuyến SOS của MT${d.mt}`] : [])], dn: [buoc.length > 1 ? `Bỏ ${buoc.length} phần` : 'Bỏ bước'], lyDo: buoc.map((b): [string, string] => [b.ten, b.lyDo]),
+          tuChoiThi: 'Phần bị bỏ chạy lại, hạn tính từ hôm nay.', quaHan: 'bỏ các phần này' } };
     },
   },
   /* ------------------------------------------------------------ Đợt 39b (N494, N495) · GV, GVCN xin Kết thúc PA — PA chạy tới khi Head duyệt */
@@ -1292,6 +1362,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         neuDuyet: 'PA dừng từ ngày duyệt, Case còn mở',
         mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id }) : x ? undefined : '',
         duLieu: x ? { caseId: x.case_id } : undefined,
+        truong: { ht: x ? oPa(x) : ['PA đã xoá'], dn: ['Kết thúc PA'], canCu: canCuKq('Kết quả gần nhất', x), tuChoiThi: 'PA chạy tiếp.', quaHan: 'PA dừng, Case còn mở' },
       };
     },
   },
@@ -1313,7 +1384,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     nap: (conn, ds) => {
       const m = napTheoDoiTuong(conn, ds,
         `SELECT sc.id, sc.topic, sc.category, sc.title, sc.origin_kind, sc.sos_level, sc.student_id, sc.cycle_id,
-                (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status = 'started') AS so_chay FROM sos_cases sc WHERE sc.id IN (?)`);
+                (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status = 'started') AS so_chay, ${MO_TA_CASE_SQL} FROM sos_cases sc WHERE sc.id IN (?)`);
       napTenCase(m.values());
       return m;
     },
@@ -1329,6 +1400,8 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         neuDuyet: x?.so_chay ? `${x.so_chay} PA đang chạy sẽ dừng, Case hoàn thành` : 'Case hoàn thành',
         mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: yc.doi_tuong_id }) : x ? undefined : '',
         duLieu: x ? { caseId: yc.doi_tuong_id } : undefined,
+        truong: { ht: [x ? caseTitleOf(x) : 'Case đã xoá', ...(yc.trang_thai === 'cho' && x?.so_chay ? [`${x.so_chay} PA đang chạy`] : [])],
+          dn: ['Chốt Case', ...(d.outcome ? [`Kết quả: ${CASE_OUTCOME_LABEL[d.outcome]}`] : [])], canCu: canCuMoTa(x?.mo_ta_case), tuChoiThi: 'Case và PA chạy tiếp.', quaHan: 'Case hoàn thành, PA dừng' },
       };
     },
   },
