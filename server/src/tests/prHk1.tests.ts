@@ -18,9 +18,9 @@ export function runPrHk1Tests({ check, assert }: Pick<YThucTestKit, 'check' | 'a
   });
   /* CD-GON (05/11, M10 — thay H4 "chip không viền"): loại yêu cầu = chip VIỀN chữ 12 / 500 mờ, không nền (`ThePhu vien`) — một dáng với dòng Chờ bạn duyệt
      ở Công việc v12 / Hộp duyệt; khác nút (nút có nền + chữ sáng), khác chip SOS. */
-  check('H4 · nhãn phân loại ở thẻ Chờ duyệt dùng chip loại chung (ThePhu vien) như Công việc v12, không chip riêng', () => {
+  /* 42c: phân loại là đầu nhóm ở danh sách, thẻ không ghi lại. */
+  check('H4 · thẻ yêu cầu không có chip loại riêng', () => {
     const s = doc('web/src/modules/duyet/TheYeuCau.tsx');
-    assert(s.includes('<ThePhu vien={[dich(yc.nhanPhanLoai)]}'), 'thẻ không dùng ThePhu vien cho loại');
     assert(!s.includes('w-24 shrink-0'), 'còn chip loại riêng w-24');
   });
   check('H5 · (V8-PT, mockup v8 chủ SP duyệt 29/10) Phân tích Test + SOS không còn chú giải màu riêng — đầu cột ghi chữ Đạt / SOS n, giải thích ở ⓘ Cách tính đầu thẻ', () => {

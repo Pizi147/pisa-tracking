@@ -330,6 +330,23 @@ export type TheYeuCauDto = {
   soLichSu?: number;
 };
 
+/* 42c: loại mà Hiện tại / Đề nghị đã nói đủ vế sau của tiêu đề ("· MB FT 102 · từ W1 OCT") → tên thẻ chỉ còn việc. */
+const VE_TRUNG: ReadonlySet<LoaiYeuCau> = new Set(['xin_y_kien', 'xin_xoa', 'y_thuc', 'sua_khai_bac', 'sua_thong_tin', 'de_xuat_chuyen_lop', 'bo_phoi_hop', 'bo_buoc_sos'] as LoaiYeuCau[]);
+/** 42c: tên thẻ ở đầu khung và ở dòng: việc, rồi vế sau (kỹ năng, bài Test). Chữ Việt, nơi vẽ tự dịch từng vế. */
+export function tenTheYc(y: Pick<TheYeuCauDto, 'loai' | 'nhanLoai' | 'tieuDe' | 'phu'>): [string, ...string[]] {
+  if (y.loai === 'sua_thong_tin' || y.loai === 'bo_buoc_sos') return [y.nhanLoai];
+  const [viec, ...ve] = y.tieuDe.split(' · ');
+  return VE_TRUNG.has(y.loai) ? [viec] : [viec, ...ve, ...(y.phu ?? '').split(' · ').filter((x) => x && !/^(Kèm 1-1|Bổ trợ)$/.test(x))];
+}
+/** 42c: dòng tóm tắt "cũ → mới" của danh sách bên trái. */
+export const tomTatYeuCau = (y: Pick<TheYeuCauDto, 'truong'>): { cu: string | null; moi: string } => ({ cu: y.truong.nhanHt ? null : y.truong.ht[0] ?? null, moi: y.truong.dn[0] ?? '' });
+
+/** 42c: thẻ mở tiếp sau khi quyết `vuaXong` (theo thứ tự đang thấy `ds`): thẻ còn lại đứng sau, hết thì thẻ đứng trước. */
+export function theKeTiep(ds: readonly number[], vuaXong: readonly number[]): number | null {
+  const i = ds.findIndex((x) => vuaXong.includes(x)), con = (x: number) => !vuaXong.includes(x);
+  return ds.slice(Math.max(i, 0)).find(con) ?? ds.filter(con).at(-1) ?? null;
+}
+
 /** PR-GVb (J5b): `cho` = thẻ PHẢI QUYẾT (= chip "Tất cả" = badge); `quaHan` = trong đó thẻ đỏ; `deBiet`/`deBietQuaHan` = thẻ Nhắc việc, KHÔNG cộng vào `cho` — xem `demHop`. */
 export type DemYeuCau = {
   cho: number; quaHan: number; /** N349: thẻ phải quyết hạn trong 3 ngày (chỉ người duyệt). */ ganHan?: number; /** PR-TB3: thẻ phải quyết hạn hôm nay (chỉ người duyệt). */ homNay?: number; /** N362: thẻ phải quyết hạn từ mai tới ngày thứ 7 (chỉ người duyệt). */ toi?: number; baoLen: number; deBiet: number; deBietQuaHan: number; cuaToiCho: number; cuaToiTuChoi: number;

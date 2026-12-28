@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -11,18 +10,17 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
-import { DongDiem } from '../../ui/SoLieu.tsx';
 import { KhungPanel, KhungTaiCho, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { useSession } from '../../lib/session.tsx';
-import { TheYeuCau } from './TheYeuCau.tsx';
+import { TheYeuCau, dongPhuYc } from './TheYeuCau.tsx';
 import { DsDuyet, catHien, type LenhDong } from './DsDuyet.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import {
-  LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, tuChoiChungDuoc, laDaXuLy, hanDuyetNgay, quyCheDuyet, loiLyDoTuChoi, nhanThe, ngayNgan,
+  LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, tuChoiChungDuoc, laDaXuLy, tenTheYc, loiLyDoTuChoi, nhanThe, ngayNgan,
   type KhoaChip, type LoaiYeuCau, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 
@@ -410,57 +408,14 @@ function ChipLoc({ bat, so, onClick, children }: { bat: boolean; so?: number | n
 
 type MoSan = 'duyet' | 'tu-choi' | 'tra-loi';
 
-/** PANEL DUYỆT (UI-CON-LAI k3, V8-CV) — một khuôn cho Hộp duyệt và Công việc: loại · tên · em · lớp · chip hạn, thân là thẻ ở dạng panel.
- *  DUYET-QL (mockup v10 #cv): thân cuộn, CHÂN DÍNH "Tiếp: {yêu cầu kế}" · Từ chối… · Duyệt (nút của thẻ vẽ vào chân qua portal); đầu có chip SOS;
- *  "Lịch sử · n" gập cuối thân. `xong` = vừa quyết ở panel: khối "✓ … · Hoàn tác", chân "✓ Đã lưu · Yêu cầu tiếp ›". */
-export function PanelDuyet({ yc, moSan, tiep, xong, onDong, onXong, onThemPa }: {
-  yc: TheYeuCauDto; moSan?: MoSan; tiep?: TheYeuCauDto | null; onDong: () => void; onXong: (id: number, chu?: string, huy?: boolean, soLichSu?: number) => void; onThemPa?: (caseId: number) => void;
-  xong?: { chu: string; onHoanTac?: () => void; onTiep: (y: TheYeuCauDto) => void };
+/** PANEL DUYỆT ở tab Ý thức của lớp: tên thẻ ở đầu panel, thân là thẻ (42c: cùng khối nút · Người gửi · Hạn và khung với cột phải của trang Duyệt). */
+export function PanelDuyet({ yc, moSan, onDong, onXong, onThemPa }: {
+  yc: TheYeuCauDto; moSan?: MoSan; onDong: () => void; onXong: (id: number, chu?: string, huy?: boolean, soLichSu?: number) => void; onThemPa?: (caseId: number) => void;
 }) {
-  const [chanEl, setChanEl] = useState<HTMLElement | null>(null);
-  /* Thẻ đã xử lý (tab Đã xử lý · Sửa trả lời… · Huỷ quyết định) giữ nút trong thân như cũ — chân dính chỉ cho thẻ đang chờ quyết. */
-  const cho = yc.trangThai === 'cho';
-  const { homNay } = useNgayNghiepVu();
-  const chuTiep = tiep ? t('Tiếp: {tieuDe}', { tieuDe: [dich(tiep.tieuDe), tiep.hocVien].filter(Boolean).join(' · ') }) : null;
   return (
     <KhungTaiCho.Provider value>
-      <KhungPanel hd="duyet" tieuDe={dich(yc.tieuDe)} loai={`${t('Việc · Duyệt')} · ${dich(yc.nhanPhanLoai)}`}
-        dau={{ han: !xong && yc.trangThai === 'cho' && yc.hanDuyet ? <ChipHan loai="duyet" han={yc.hanDuyet} /> : undefined,
-          dong2: [
-            yc.hocVien && (yc.hocVienId != null ? <Link to={`/hoc-vien/${yc.hocVienId}`} className="link">{yc.hocVien}</Link> : yc.hocVien),
-            yc.lop, yc.phu && dich(yc.phu),
-            yc.sos && <ChipSos muc={yc.sos.muc} kyNang={yc.sos.kyNang} tam={yc.sos.tam} dot={yc.diemHv?.luot} ten={yc.hocVien} />,
-          ].filter(Boolean) }}
-        chan={xong ? {
-          huy: tiep ? null : { nhan: t('Đóng'), onClick: onDong },
-          trai: <span className="ten-hv min-w-0 text-dim"><b className={`font-semibold ${LOP_DA_LUU}`}>{t('✓ Đã lưu')}</b>{chuTiep && ` · ${chuTiep}`}</span>,
-          chinh: tiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => xong.onTiep(tiep)}>{t('Yêu cầu tiếp ›')}</button> : undefined,
-        } : !cho ? undefined : {
-          huy: null,
-          trai: chuTiep && <span className="ten-hv min-w-0 text-dim">{chuTiep}</span>,
-          chinh: <span ref={setChanEl} className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>.btn]:flex-1 max-sm:[&>.btn]:justify-center" />,
-        }}
-        /* GD-4b Q69–Q73: theo loại thẻ, chỉ thẻ đang chờ quyết. */
-        quyChe={cho && !xong ? quyCheDuyet(yc.loai, yc.hanDuyet ?? null, homNay, hanDuyetNgay(), !!(yc.tuDuyetHet || yc.loiTuDuyet)) : null}
-        onDong={onDong}>
-        {xong ? (
-          <div role="status" className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-ok-line bg-ok-bg px-3 py-2.5 text-[13px]">
-            <b className="min-w-0 flex-1 font-semibold text-ok">✓ {dich(xong.chu)}</b>
-            {xong.onHoanTac && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={xong.onHoanTac}>{t('Hoàn tác')}</button>}
-          </div>
-        ) : null}
-        {/* Mockup #cv nth=1: bối cảnh vẫn đọc được sau khi quyết (bản chụp thẻ lúc quyết — chỉ đọc). */}
-        {xong && (
-          <div className="mt-3 rounded-lg bg-[color:var(--surface-2)] px-3 py-2.5 text-[13px] leading-snug text-slate-300">
-            {yc.dong.map((d, i) => <p key={i} className="m-0 whitespace-pre-line">{dich(d)}</p>)}
-            {yc.diemHv && (
-              <dl className="m-0 mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border-t pt-2" style={{ borderColor: 'var(--line)' }}>
-                <dt className="pt-1.5 text-[13px] text-dim">{t('Điểm')}</dt><dd className="m-0 min-w-0"><DongDiem d={yc.diemHv} /></dd>
-              </dl>
-            )}
-          </div>
-        )}
-        {xong ? null : <TheYeuCau yc={yc} panel moSan={moSan} onXong={onXong} onThemPa={onThemPa} chanEl={cho ? chanEl : undefined} />}
+      <KhungPanel hd="duyet" tieuDe={[dich(tenTheYc(yc)[0]), yc.hocVien].filter(Boolean).join(' · ')} dau={{ dong2: dongPhuYc(yc) }} onDong={onDong}>
+        <TheYeuCau yc={yc} panel moSan={moSan} onXong={onXong} onThemPa={onThemPa} />
         <LichSuYeuCau id={yc.id} n={yc.soLichSu ?? 0} />
       </KhungPanel>
     </KhungTaiCho.Provider>

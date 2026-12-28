@@ -224,5 +224,37 @@ export async function runPrDot42cTests(t: any) {
     const wl = yc.taoYeuCau(conn, { loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: m, hocVienId: s, lopId: lop, nguoiXin: GV.userId, lyDo: 'Vượt bậc', duLieu: { kind: 'wl_3' } }) as number;
     nhu(dto(wl).truong.khongTraLoi, 'Vẫn chờ Head trả lời', 'WL chưa có thư');
   }));
-  void ma; void demoToday;
+  /* ------------------------------------------------------------------ Việc 3 */
+  const the3: any = await (await import('./prDot25d.tests.ts')).napVe('TheYeuCau', 'duyet');
+  const { chuCua }: any = await import('./prDot25d.tests.ts');
+  const ve3 = (yc: any, o: object = {}): string => the3.ve({ yc, onXong: () => {}, ...o });
+  const nhanCua = (html: string) => [...html.matchAll(/<dt[^>]*>(.*?)<\/dt>/g)].map((x) => chuCua(x[1]));
+  check('42c-3a · một khung: Đổi PA đủ bảy nhãn đúng thứ tự; Xin ý kiến có Câu hỏi, không có Từ chối thì; người gửi xem thì không có Căn cứ', thu(() => {
+    const doi = dto(cua('de_xuat_pa · Đổi PA')); doi.truong.canCu = [['Kết quả gần nhất', 'Không tiến bộ']];
+    const BAY = ['Hiện tại', 'Đề nghị', 'Lý do', 'Căn cứ', 'Kết quả gần nhất', 'Duyệt thì', 'Từ chối thì', 'Không trả lời'];
+    for (const dang of [{ cot: true }, { panel: true }, { dong: true }]) nhu(nhanCua(ve3(doi, dang)), BAY, JSON.stringify(dang));
+    const cot = chuCua(ve3(doi, { cot: true }));
+    assert(cot.includes(`Đổi PA · ${doi.hocVien}`) && /Duyệt Từ chối Người gửi .* GV(CN)? Hạn/.test(cot) && cot.includes('Người dạy'), cot);
+    assert(!/Sau khi duyệt|Nếu duyệt|chưa trả lời đến hết/.test(cot), `còn chữ cũ: ${cot}`);
+    const hoi = ve3(dto(cua('xin_y_kien')), { cot: true }), n = nhanCua(hoi);
+    assert(n.includes('PA đang chạy') && n.includes('Câu hỏi') && !n.includes('Từ chối thì') && !n.includes('Duyệt thì') && /Trả lời Người gửi/.test(chuCua(hoi)), n.join());
+    nhu(nhanCua(ve3(doi, { dong: true, laNguoiXin: true })), ['Hiện tại', 'Đề nghị', 'Lý do', 'Không trả lời'], 'Yêu cầu của tôi');
+    assert(/Xem phiếu Từ chối/.test(chuCua(ve3(dto(cua('de_xuat_chuyen_lop')), { cot: true }))), 'chuyển lớp mở phiếu');
+    const kt = ve3({ ...doi, trangThai: 'tu_choi', nguoiDuyet: 'Head Mẫu', lyDoTuChoi: 'Đợi MT2', truong: { ...doi.truong, khongTraLoi: null } }, { cot: true });
+    assert(/Head Mẫu Đợi MT2/.test(chuCua(kt)) && !/>Duyệt</.test(kt), `đã xử lý: ${chuCua(kt)}`);
+  }));
+  check('42c-3a · một trong hai ô cạnh nhau rỗng thì ô kia hết bề ngang; ô rỗng không vẽ', thu(() => {
+    const k = ve3(dto(cua('sua_thong_tin · khác')), { cot: true });
+    assert(!nhanCua(k).includes('Hiện tại') && /class="hai"[^>]*><dt[^>]*>Đề nghị/.test(k), k.slice(0, 3000));
+  }));
+  check('42c-3b · thẻ gọn chưa mở là một dòng, không có khung; Tuyến chưa bấm thì không gọi máy chủ', thu(() => {
+    const y = dto(cua('de_xuat_pa')); nhu(nhanCua(ve3(y, { gon: true })), [], 'thẻ gọn');
+    assert(/Xem thêm/.test(ve3(y, { gon: true })), 'thiếu Xem thêm');
+    nhu(nhanCua(ve3(dto(cua('ket_thuc_pa')), { gon: true })).slice(0, 2), ['Hiện tại', 'Đề nghị'], 'Kết thúc PA mở sẵn');
+    const w = ma('web/src/modules/duyet/TheYeuCau.tsx');
+    assert(/mo && <TuyenDuyet/.test(w), 'Tuyến phải nằm sau lần bấm mở');
+    for (const ten of ['y_thuc · vượt', 'sua_khai_bac', 'bo_phoi_hop', 'bo_buoc_sos']) assert(/aria-expanded="false"[^>]*>.*?Tuyến/.test(ve3(dto(cua(ten)), { cot: true })), `${ten}: thiếu mục Tuyến gập`);
+    assert(!/Tuyến/.test(chuCua(ve3(y, { cot: true }))), 'Đề xuất PA không có Tuyến');
+  }));
+  void demoToday;
 }

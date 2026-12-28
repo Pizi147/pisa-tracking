@@ -23,13 +23,12 @@ export async function runPrDuyetQlTests(t: YThucTestKit) {
   const hop = doc('web/src/modules/duyet/HopChoDuyet.tsx');
   const the = doc('web/src/modules/duyet/TheYeuCau.tsx');
 
-  check('D1 · PanelDuyet truyền chan cho KhungPanel (huy null, trái "Tiếp: …"); TheYeuCau ở panel đưa nút quyết vào chân (portal), không vẽ trong thân', () => {
+  /* 42c (N495 ⑪, khung v75 màn 5): nút quyết ở khối đầu thẻ, cạnh Người gửi · Hạn, thay chân dính "Tiếp: …". */
+  check('D1 · PanelDuyet không còn chân; TheYeuCau vẽ nút quyết ở khối đầu thẻ (.kgv), ô lý do ngay dưới', () => {
     const pd = than(hop, 'function PanelDuyet');
-    assert(/<KhungPanel[\s\S]*chan=\{xong \? \{[\s\S]*\} : !cho \? undefined : \{/.test(pd) && pd.includes('chanEl={cho ? chanEl : undefined}'), 'PanelDuyet chưa truyền chan');
-    assert(/huy: null/.test(pd) && pd.includes("t('Tiếp: {tieuDe}'"), 'chân thiếu huy: null / "Tiếp: …"');
-    assert(/chanEl=\{/.test(pd), 'PanelDuyet chưa đưa chỗ chân cho TheYeuCau');
-    assert(/createPortal\(o \? nutO : nutQuyet, chanEl\)/.test(the), 'TheYeuCau chưa đưa nút quyết vào chân');
-    assert(/chanEl === undefined && nutQuyet/.test(the), 'TheYeuCau vẫn vẽ nút quyết trong thân khi có chân');
+    assert(/<KhungPanel /.test(pd) && !/chan=/.test(pd) && /<TheYeuCau yc=\{yc\} panel /.test(pd), 'PanelDuyet còn chân');
+    const dau = the.slice(the.indexOf('if (coDau) {'));
+    assert(/kgv co-ht mot-hang[\s\S]*\{nutQuyet \?\?[\s\S]*className="dyc2-o" onKeyDown=\{phim\}[\s\S]*\{khung\}/.test(dau), 'thứ tự: nút · ô lý do · khung');
   });
 
   check('D1 · Lịch sử · n: chỉ tải /lich-su?loai=yeu-cau khi mở; ẩn khi 0', () => {
@@ -44,14 +43,13 @@ export async function runPrDuyetQlTests(t: YThucTestKit) {
 
   check('D1 · chip SOS ở Chờ bạn duyệt (y.sos) + đầu panel; dòng Điểm ở bối cảnh dùng DongDiem', () => {
     assert(/y\.sos && <span className="dyc-sos"><ChipSos tinh muc=\{y\.sos\.muc\}/.test(doc('web/src/modules/duyet/DsDuyet.tsx')), 'dòng duyệt chưa vẽ ChipSos theo sos');
-    assert(/yc\.sos && <ChipSos/.test(than(hop, 'function PanelDuyet')), 'đầu panel chưa có ChipSos');
-    assert(/panel && yc\.diemHv && [\s\S]{0,600}<DongDiem d=\{yc\.diemHv\}/.test(the), 'bối cảnh chưa có dòng Điểm');
+    assert(/yc\.sos && <ChipSos/.test(the) && /dong2: dongPhuYc\(yc\)/.test(than(hop, 'function PanelDuyet')), 'đầu panel chưa có ChipSos');
+    assert(/yc\.diemHv && [\s\S]{0,200}<DongDiem d=\{yc\.diemHv\}/.test(doc('web/src/modules/duyet/KhungYeuCau.tsx')), 'bối cảnh chưa có dòng Điểm');
   });
 
-  check('D2 · dòng vừa duyệt giữ chỗ "✓ … · Hoàn tác" (cả Duyệt tại dòng và ở panel); panel sau Duyệt có chân "✓ Đã lưu · Yêu cầu tiếp ›"', () => {
-    /* v24 H1: dòng vừa duyệt biến mất, toast "✓ Đã duyệt · … · Hoàn tác" (10 s) thay dải giữ chỗ. */
+  check('D2 · duyệt xong có toast "✓ Đã duyệt · … · Hoàn tác"', () => {
+    /* v24 H1: dòng vừa duyệt biến mất, toast (10 s) thay dải giữ chỗ. */
     assert(/toast\.hoanTac\(chu, \(\) => \{ void huyQd\(y\.id\)/.test(than(hop, 'export function HopChoDuyet')), 'duyệt tại dòng chưa có toast Hoàn tác');
-    assert(hop.includes("t('✓ Đã lưu')") && hop.includes("t('Yêu cầu tiếp ›')"), 'panel sau Duyệt thiếu chân Đã lưu / Yêu cầu tiếp');
   });
 
   check('D1 · dòng Lịch sử không lộ mã máy (case.dismiss.request) — mã ngoài bảng riêng dùng nhãn nhật ký chung', () => {
