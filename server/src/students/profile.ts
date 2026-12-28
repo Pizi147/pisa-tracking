@@ -1,7 +1,7 @@
 import { db, docTruoc, theoLo } from '../db.ts';
 import { tachMaNhom } from '../cases/cases.ts';
 import { datNho } from '../platform/nguCanhRequest.ts';
-import { daHuyThat, khongCoTest, xepLuot, monHocCua, ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG } from '../../../shared/domain/index.ts';
+import { daHuyThat, khongCoTest, xepLuot, monHocCua, ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG, gopGvKyNang, khongChiaMon, monBanGiao } from '../../../shared/domain/index.ts';
 import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
@@ -14,7 +14,7 @@ import { cycleById, cyclesOf, currentCycle, duocDoiTarget, examPlanOf, targetRev
 import { docBangKyNang, ghiDuocPaMany, parseMetrics, skillSupportBoard } from '../cases/cases.ts';
 import { missingForStudent } from '../classes/schedule.ts';
 import { lopHocCua } from '../classes/loTrinhTiep.ts';
-import { daiHocVien } from '../classes/daiChuyenLop.ts';
+import { daiHocVien, lopTruocCua } from '../classes/daiChuyenLop.ts';
 import { cuoiKhoaTheoHocVien, docCuoiKhoaHv, emConMiniTest, emLenFtTu, miniTestCuaHocVien, quyenGhiMiniTest, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { mt0TheoLop } from '../normal/kyVong.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
@@ -630,12 +630,15 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         WHERE sc.student_id = ? ORDER BY (sc.status != 'done') DESC, sc.detected_at DESC, sc.id DESC`,
     )
     .all(studentId) as any[];
-  const docGvcn = () => lopDangGiu
+  /** Mọi người dạy lớp đang học; GVCN = dòng `isCore` đầu tiên theo id. */
+  const docGv = () => (lopDangGiu
     ? (conn.prepare(
-      `SELECT u.full_name FROM teacher_assignments t JOIN users u ON u.id = t.user_id
-        WHERE t.class_id = ? AND t.is_core = 1 AND t.status = 'active' ORDER BY t.id LIMIT 1`,
-    ).get(lopDangGiu.class_id) as any)?.full_name ?? null
-    : null;
+      `SELECT t.user_id, u.full_name, t.skill, t.is_core FROM teacher_assignments t JOIN users u ON u.id = t.user_id
+        WHERE t.class_id = ? AND t.status = 'active' ORDER BY t.id`,
+    ).all(lopDangGiu.class_id) as any[]).map((r) => ({ userId: r.user_id as number, ten: r.full_name as string, skill: r.skill as string | null, isCore: !!r.is_core }))
+    : []);
+  const docLopTruoc = () => (selected ? lopTruocCua(p, studentId, { tu: String(selected.started_at ?? '').slice(0, 10), den: selected.ended_at ? String(selected.ended_at).slice(0, 10) : null }, lopDangGiu?.class_id ?? null)
+    : { lopTruoc: [], moiVao: null });
   const docThiThatTruoc = () => conn.prepare(`SELECT ngay_thi, thi_that_l, thi_that_r, thi_that_w, thi_that_s, thi_that_khong_thi, outcome_score, target
             FROM thi_that_lich_su WHERE cycle_id = ? ORDER BY ngay_thi, id`).all(selected!.id) as any[];
   /* SUA-LUU-TRU + N363 (Đợt 24d): HV đã lưu trữ hoặc lộ trình đã kết thúc — đúng hàm máy chủ (`coTheNhapThiThat`: cả GVCN, GV lớp cuối).
@@ -673,7 +676,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   const cuaLuot = (fn: (ids: number[]) => unknown) => () => { const ids = docLuot().map((a) => a.id as number); if (ids.length) fn(ids); };
   const cuaCase = (fn: (ids: readonly number[]) => unknown) => () => fn(docCase().map((c) => c.id as number));
   docTruoc([docLuot, docCase, cuaLuot(docCaseCuaLuot), cuaLuot(docLich), cuaLuot(diemCuaLuot),
-    () => { for (const a of docLuot()) if (chamTyLe(a, ctCuaLuot({ ...a, cy_programme_code: selected!.programme_code }))) docDiemTyLe(a.id); }, docYThuc, docTvvChon, () => daiHocVien(p, studentId), docGvcn, docNhapThiThat, docSauThi, docBuocTiep, docLopHoc, docCuoiKhoa, () => xemCase && miniTestCuaHocVien([studentId]), () => selected?.start_period_id && tuanTheoId([selected.start_period_id]),
+    () => { for (const a of docLuot()) if (chamTyLe(a, ctCuaLuot({ ...a, cy_programme_code: selected!.programme_code }))) docDiemTyLe(a.id); }, docYThuc, docTvvChon, () => daiHocVien(p, studentId), docGv, docLopTruoc, docNhapThiThat, docSauThi, docBuocTiep, docLopHoc, docCuoiKhoa, () => xemCase && miniTestCuaHocVien([studentId]), () => selected?.start_period_id && tuanTheoId([selected.start_period_id]),
     () => selected?.route && docThiThatTruoc(), () => selected && targetRevisions(selected.id), cuaCase(docDiemTuCham), cuaCase(docDaiPa), cuaCase(docMocPa),
     ...docBangKyNang(p, studentId, selected?.id ?? null), ...docTrangThai([studentId]).map((f) => () => { if (xemYThucHv(p, studentId)) f(); }), ...docCk, tuanCuoi, ...(s.status === 'active' ? docViecCuaHocVien(p, studentId, current?.class_id ?? null) : [])]);
 
@@ -858,7 +861,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   // Đọc MỘT LẦN, dùng lại cho cả `programme` lẫn khối `khoa` dưới — tránh gọi lại `programmeOfClass`
   // (và qua đó `isRatioClass`) hai lần cho cùng một lớp (sửa sau rà #75, vấn đề 5).
   const progHienTai = lopDangGiu ? programmeOfClass(lopDangGiu.class_id) : null;
-  const gvcnHienTai = docGvcn();
+  const gvHienTai = docGv(), gvcnHienTai = gvHienTai.find((x) => x.isCore)?.ten ?? null;
   const khoaHienTai = progHienTai?.scoringMode === 'ratio' && lopDangGiu
     ? {
       ma: progHienTai.code,
@@ -924,7 +927,10 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     tuanCuoiKhoa: attemptRows.filter((a) => a.kind === 'final' && a.status !== 'cancelled' && a.week_start && a.class_id === lopDangGiu?.class_id)
       .map((a) => a.week_start as string).sort()[0] ?? null }),
     /** Người xem mở được trang lớp đó (cùng quyền `classOverview`) — không thì tên lớp chỉ là chữ, không link dẫn tới 403. */
-    { moLop: !!lopDangGiu && can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: lopDangGiu.class_id }) });
+    { moLop: !!lopDangGiu && can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: lopDangGiu.class_id }),
+      /** 43a (N477 mục 6a): GVCN và GV từng môn của lớp đang học. */
+      ...(lopDangGiu ? { gv: gopGvKyNang(gvHienTai, khongChiaMon(progHienTai?.code) ? []
+        : monBanGiao(progHienTai?.code, boMonThuong(progHienTai?.code)).map((ma) => ({ ma, ngan: tenMonNgan(progHienTai?.code, ma) }))) } : {}) });
   const cuoiKhoaEm = docCuoiKhoa();
   function docCuoiKhoa() {
     /* MỘT câu: lớp đang học + lớp thường vừa rời (nếu có). PR-S5F-a: vừa chuyển (lên lớp / học lại / sang FT) mà lớp đang học chưa có điểm Cuối khoá
@@ -1154,7 +1160,12 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
        * vẫn giữ nguyên cho phần hiển thị (ngày bắt đầu, mã lớp…) — chỉ hai quyền dưới đây đổi nguồn.
        */
       const lopDangHoc = activeClassOf(studentId);
+      const moLop = (id: number | undefined) => { const e = id ? enrollments.find((x) => x.class_id === id) : undefined; return e && can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: e.class_id }) ? { id: e.class_id as number, code: e.class_code as string } : null; };
+      let lopVe: { id: number; code: string } | null = null;
+      for (const id of [lopDangGiu?.class_id, chiXemLopCu(p, studentId, lopDangHoc)?.lopId, ...enrollments.map((e) => e.class_id as number)]) if ((lopVe = moLop(id))) break;
       return {
+        /** 43a (N477 mục 6d): lớp nút Quay lại về: lớp đang học (Tạm dừng: lớp giữ chỗ), GV lớp cũ thì lớp mình dạy, rồi các lớp đã học. */
+        lopVe,
         canEdit: can(p, PERMISSIONS.STUDENT_EDIT, { studentId }),
         /** PR-OV2b: Admin / TVV / CX (`student.edit_info`) — ⋯ Sửa thông tin, chỉ các ô thông tin. */
         coTheSuaThongTin: can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId }),
@@ -1205,6 +1216,8 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     })(),
     /** PR-VAI-b: đầu hồ sơ "hiểu trong 30 giây" (mockup 24) — em là ai · em đang thế nào · bốn ô · việc của bạn. */
     dauHoSo: {
+      /** 43a (N477 mục 6f): lớp trước cùng lộ trình đang xem · nhãn Mới vào của lớp đang học. */
+      ...docLopTruoc(),
       thongTin, viec, tomTat: dau.tomTat, o: dau.o, soViPhamMo: dau.soViPhamMo,
       /** Kỹ năng dưới kỳ vọng ở đợt gần nhất (tên ngắn) — dựng từ CÙNG bảng kỹ năng bên dưới, hai chỗ không nói ngược nhau (mục 4.1). */
       duoi: board.rows.filter((r) => r.missed === true).map((r) => (r.short ?? r.label) as string),
