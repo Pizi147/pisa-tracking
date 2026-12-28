@@ -200,4 +200,34 @@ export async function runPrDot61bTests(t: YThucTestKit) {
     z.chon(z.tvv, { chon: 'ket_thuc' }); z.chon(z.tvv, { chon: 'hoc_tiep' }); z.bo(z.tvv);
     bang([get('SELECT buoc_tiep b FROM learning_cycles WHERE id = ?', z.c).b, ht(z.gv, tu2)], ['ket_thuc', 0], 'về Kết thúc');
   }));
+
+  // ---------------------------------------------------------------- ý 35, 36 · Hồ sơ HV
+  const ho: any = await import('../students/profile.ts');
+  const at: any = await import('../fasttrack/attempts.ts');
+  const d: any = await import('../../../shared/domain/index.ts');
+  const hoSo = (p: any, sid: number) => lam(() => ho.studentProfile(p, sid));
+  check('D61b-35 · HV đã hẹn quay lại: hồ sơ trả tuần hẹn; chưa hẹn thì null', thu(() => {
+    const L = lop('FT', addDays(T2, -70)), sid = hv(L, null, null, addDays(T2, -70)), T1 = addDays(T2, 7);
+    lam(() => tt.doiTrangThai(HEAD, sid, { status: 'inactive', date: TODAY, reason: 'Thử 61b' }));
+    bang(hoSo(HEAD, sid).henQuayLai, null, 'chưa hẹn');
+    lam(() => tt.quayLaiHoc(HEAD, sid, { cach: 'hoc_tiep', tuan: T1 }));
+    bang(hoSo(HEAD, sid).henQuayLai, T1, 'đã hẹn');
+  }));
+  check('D61b-36 · MT thêm đã có điểm: cờ khoaBo khớp đúng người bấm Bỏ bị máy chủ từ chối; chưa có điểm thì ai xếp được cũng bỏ được', thu(() => {
+    const L = lop('FT', addDays(T2, -70)), sid = hv(L, null, null, addDays(T2, -70)), c = cy(sid), W = addDays(T2, 7), bpxl = nguoi('scheduler');
+    const id = Number(conn.prepare(`INSERT INTO assessment_attempts (student_id, class_id, cycle_id, kind, attempt_no, status, planned_period_id, created_at) VALUES (?,?,?, 'mtp', 4.1, 'planned', ?, ?)`).run(sid, L, c, week.ensurePeriod(W).id, NOW).lastInsertRowid);
+    xoaNho(); at.ensureSkillRows?.(id);
+    const xem = (p: any) => { const h = hoSo(p, sid); return [h.viewer.xepMt, h.mtThem.map((x: any) => !!x.khoaBo)]; };
+    const boDuoc = (p: any) => { conn.exec('SAVEPOINT bo'); try { lam(() => at.xoaLuot(p, id)); return true; } catch (e: any) { if (e.status === 403) return false; return true; } finally { conn.exec('ROLLBACK TO bo'); conn.exec('RELEASE bo'); xoaNho(); } };
+    bang([xem(bpxl), boDuoc(bpxl), xem(HEAD), boDuoc(HEAD)], [[true, [false]], true, [true, [false]], true], 'chưa có điểm');
+    conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_by, entered_at) VALUES (?, 'reading', 3, ?, ?)`).run(id, HEAD.userId, NOW);
+    bang([xem(bpxl), boDuoc(bpxl), xem(HEAD), boDuoc(HEAD)], [[true, [true]], false, [true, [false]], true], 'đã có điểm');
+  }));
+
+  // ---------------------------------------------------------------- ý 45 · Câu báo của ô ngày
+  check('D61b-45 · ô ngày: gõ tháng ở ô chỉ nhận ngày thì nhắc cách gõ, ô nhận tháng thì nhận; ngày sai vẫn "Ngày không có thật"; tuần đã qua nói rõ mốc', () => {
+    const N = '2026-12-29', doc2 = (s: string, k: string, l: object = {}) => d.docONgay(s, k, N, l);
+    bang([doc2('02/2027', 'ngay').loi, doc2('02/2027', 'ngay-hoac-thang').iso, doc2('31/02/2027', 'ngay').loi, doc2('05/01', 'ngay').iso], ['Gõ dạng dd/mm/yy', '2027-02', 'Ngày không có thật', '2026-01-05'], 'ô ngày');
+    bang([doc2('W5 DEC', 'tuan', { toiThieu: '2027-01-04' }).loi, doc2('22/12/26', 'tuan', { toiThieu: '2027-01-04' }).loi], Array(2).fill(`Không được trước ${d.tuanLich('2027-01-04', N)}`), 'ô tuần');
+  });
 }

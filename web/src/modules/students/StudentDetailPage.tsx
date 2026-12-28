@@ -465,8 +465,8 @@ export default function StudentDetailPage() {
               {laCu && <Info>{t('Lộ trình cũ')}</Info>}
               <MissingBadge items={data.missing} />
               {/* P7 (k6): em Tạm dừng ở Lưu trữ — "Tạm dừng 14/09/26 · Có thể quay lại"; em Kết thúc học — "Kết thúc học 22/08/26" (dd/mm/yy — PTA rà #3047). */}
-              {data.status === 'inactive' && data.archivedAt ? <Info>{t('Tạm dừng {ngay} · Có thể quay lại', { ngay: ngayNgan(data.archivedAt) })}</Info>
-                : data.status === 'finished' && data.finishedAt ? <Info>{t('Kết thúc học {ngay}', { ngay: ngayNgan(data.finishedAt) })}</Info>
+              {data.status === 'inactive' && data.archivedAt ? <Info>{data.henQuayLai ? t('Tạm dừng {ngay} · Hẹn quay lại {tuan}', { ngay: ngayNgan(data.archivedAt), tuan: tuanLich(data.henQuayLai, homNay) }) : t('Tạm dừng {ngay} · Có thể quay lại', { ngay: ngayNgan(data.archivedAt) })}</Info>
+                : data.status === 'finished' && data.finishedAt ? <Info>{data.henQuayLai ? t('Kết thúc học {ngay} · Hẹn quay lại {tuan}', { ngay: ngayNgan(data.finishedAt), tuan: tuanLich(data.henQuayLai, homNay) }) : t('Kết thúc học {ngay}', { ngay: ngayNgan(data.finishedAt) })}</Info>
                   : data.status !== 'active' && <Info>{studentStatusLabel(data.status)}</Info>}
               {data.archivedAt && data.status === 'active' && <Info>{t('Đã lưu trữ')}</Info>}
               {/* N48 (③ K9f): GV / GVCN lớp cũ xem chỉ đọc 30 ngày từ ngày em rời lớp. */}

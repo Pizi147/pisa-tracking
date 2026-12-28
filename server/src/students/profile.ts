@@ -986,7 +986,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   return {
     bangKyNang: board,
     id: s.id, studentCode: s.student_code, fullName: s.full_name, dob: s.dob, email: s.email ?? null,
-    status: s.status, finishedAt: s.finished_at, archivedAt: s.archived_at,
+    status: s.status, finishedAt: s.finished_at, archivedAt: s.archived_at, henQuayLai: (s.hen_quay_lai_tuan ?? null) as string | null,
     consultantName: s.consultant_name,
     ...(xemGhiChuHv(p, studentId) ? { note: s.note } : {}),   // N412 a5: vai khác không nhận trường này
     /** OV-10b: liên hệ — mọi vai xem được (dòng Liên hệ đầu hồ sơ), không bắt buộc. */
