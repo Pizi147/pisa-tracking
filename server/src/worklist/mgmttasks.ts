@@ -9,7 +9,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
 import { chaCuaLuot, goTinTuXongSos } from '../yThuc/sosCha.ts';
-import { kiemXemTuyen, viecChinhQuaTuyen } from '../yThuc/tuyen.ts';
+import { kiemXemTuyen, nguoiBoSos, viecChinhQuaTuyen } from '../yThuc/tuyen.ts';
 import { xemYThucHv } from '../yThuc/access.ts';
 import { boLopCu, can, scopeFor, type Principal, type Scope } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -872,7 +872,7 @@ function chaViecCua(p: Principal, loai: string, id: number) {
     /* Rà PTA #3225: tên máy của Đã thực hiện · Trao đổi với PH · Meeting mang mức xử lý → người chỉ nhận việc con thấy tên loại việc · HV. */
     const ten = c ? `SOS · ${c.ten}` : qt?.kin ? tenKin(v!) : v!.tieuDe;
     return { loai: c ? 'sos_cha' : loai, id, moDuoc: doc || !!xem, xem, ten, tuyen: kt, ...(v && laKhung(loai) ? { khoa: khoaKhung(loai, id, v.row), ...(kt ? {} : { don: donKhung(v) }) } : {}),
-      em: c ? { id: c.studentId, ten: c.ten } : v!.studentId ? { id: v!.studentId, ten: v!.tenEm } : null, con, nguoi: c ? nguoiCuaCha(c) : nguoiVaTheoDoi(v!) };
+      em: c ? { id: c.studentId, ten: c.ten } : v!.studentId ? { id: v!.studentId, ten: v!.tenEm } : null, con, nguoi: c ? ((bo) => nguoiCuaCha(c).filter((x) => !bo.has(x.id)))(nguoiBoSos(id)) : nguoiVaTheoDoi(v!) };
   } catch { return null; }
 }
 const VIEC_Y_THUC = new Set(['xu_ly', 'da_thuc_hien', 'tra_lai']);

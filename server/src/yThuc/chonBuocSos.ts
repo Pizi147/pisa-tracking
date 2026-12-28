@@ -18,6 +18,8 @@ import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 import { badRequest, conflict, loi, notFound, nowIso } from '../util.ts';
 import { baoHopMoi, chonNguoiLuat, nguoiMeeting } from '../worklist/giaoViec.ts';
+import { nguoiO } from '../worklist/nguoiNhan.ts';
+import { khongTvvCua } from '../worklist/viecTvv.ts';
 import { gvcnCuaEm } from './access.ts';
 import { CHI_NHANH_EM, dongBoViecTvvLuot, nguoiGiuBaoPh } from './baoPhTvv.ts';
 import { DOI_TUONG_BO, LOAI_BO_PHOI_HOP, boThang, boThiGan, cacDong, chuBuocXinBo, daChonBuoc, dongBoViecTvv, duocLamChon, goBuocKhoiThe, hoiDong, kiemPhamVi, loadAction, ghiMoLaiPhoiHop, requireLam, sinhBuoc,
@@ -43,7 +45,7 @@ function bangCuaLuot(r: any): { a: any; muc: number; kinds: readonly string[]; t
   return { a, muc, kinds, thiGan: boThiGan(a.id, kinds) };
 }
 
-/** `nguoi`: Meeting = [người xếp lịch, người ghi kết quả]; bước khác = một người. Chưa có ai giữ → bỏ trống. */
+/** `nguoi`: Meeting = [người xếp lịch, người ghi kết quả]; bước khác = một người. Chưa có ai giữ → bỏ trống; TVV báo PH chưa có TVV → `id` 0 và chữ. */
 export type BuocChon = { kind: string; ten: string; nguoi: { id: number; ten: string }[]; tich: boolean; thiGan: boolean };
 /** `GET /phoi-hop-sos/:id/chon-buoc`. Đã mở tuyến → `buoc`, `kyNang` rỗng (Tuyến có các bước thật, phần đã bỏ). Người không xem được Case (BPXL): `kyNang` rỗng. */
 export function xemChon(p: Principal, id: number): { updatedAt: string | null; han: string | null; buoc: BuocChon[]; kyNang: KyNangChon[]; duocChon: boolean; boThang: boolean } {
@@ -62,10 +64,10 @@ function nguoiBuoc(sid: number, kinds: readonly string[]): BuocChon['nguoi'][] {
   const g = gvcnCuaEm(sid, demoToday());
   const hv = db().prepare('SELECT consultant_user_id AS tvv, branch_id AS cn FROM students WHERE id = ?').get(sid) as { tvv: number | null; cn: number | null };
   const cn = g.branchId ?? hv.cn;
-  const ids = kinds.map((k) => (laMeetingCx(k) ? ['xep_lich', 'ket_qua'].map((phan) => nguoiMeeting(phan, cn, chonNguoiLuat(phan, cn, sid, false, g.lopId), hv.tvv, false).u)
-    : laViecTvvBaoPh(k) ? nguoiGiuBaoPh(sid).slice(0, 1) : [g.gvcn]));
-  const ten = new Map((db().prepare('SELECT id, full_name AS ten FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ids.flat().filter(Boolean))) as { id: number; ten: string }[]).map((u) => [u.id, u]));
-  return ids.map((x) => x.flatMap((u) => ten.get(u!) ?? []));
+  const ids: (number | string | null)[][] = kinds.map((k) => (laMeetingCx(k) ? ['xep_lich', 'ket_qua'].map((phan) => nguoiMeeting(phan, cn, chonNguoiLuat(phan, cn, sid, false, g.lopId), hv.tvv, false).u)
+    : laViecTvvBaoPh(k) ? [hv.tvv && nguoiGiuBaoPh(sid)[0] === hv.tvv ? hv.tvv : nguoiO('lead_consultant', cn).length ? 'Lead TVV' : khongTvvCua(hv.tvv) === 'da_nghi' ? 'TVV đã nghỉ' : 'Chưa có TVV'] : [g.gvcn]));   // N487 ⑥: Head chỉ gán TVV, không báo PH; chữ như Tuyến (`cuaTvv`)
+  const ten = new Map((db().prepare('SELECT id, full_name AS ten FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ids.flat().filter((u) => typeof u === 'number'))) as { id: number; ten: string }[]).map((u) => [u.id, u]));
+  return ids.map((x) => x.flatMap((u) => (typeof u === 'string' ? { id: 0, ten: u } : ten.get(u!) ?? [])));
 }
 
 /** Lý do bỏ một bước / kỹ năng: thiếu, quá dài → 400. */
