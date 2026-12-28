@@ -647,7 +647,7 @@ export default function StudentDetailPage() {
             )}
           </>
         ))}
-        {tab === 'hanh-trinh' && (!cy ? <Empty title={t('Học viên chưa có lộ trình nào')} /> : homNay && <HanhTrinhHv key={cy.id} studentId={data.id} cy={cy} attempts={data.attempts} homNay={homNay} lichHien={laCu ? null : tt?.thiDuKien}
+        {tab === 'hanh-trinh' && (!cy ? <Empty title={t('Học viên chưa có lộ trình nào')} /> : homNay && <HanhTrinhHv key={cy.id} studentId={data.id} cy={cy} attempts={data.attempts} mtThem={data.mtThem} homNay={homNay} lichHien={laCu ? null : tt?.thiDuKien}
           mo={{ buoc: (v) => moBuoc(v), kase: (id) => moCase(id), yThuc: () => setTab('y-thuc'), luot: (m) => (cy.ratio ? moLuot(m.id!) : setPhieuMt({ hv: data.id, id: m.id!, ten: `${data.fullName} · ${m.ten}` })),
             banGiao: (loai, id) => (loai === 'hv' ? docBanGiao(id) : setBgGv(id)), phieu: setPhieuCl }} />)}
         {/* Đợt 43a: khối này ở cuối tab Hành trình, mọi loại lộ trình. */}

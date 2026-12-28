@@ -6,6 +6,7 @@ import { MuiChev, MuiTenMo } from '../../../ui/HangNhom.tsx';
 import { Empty, ErrorState, Skeleton } from '../../../ui/ui.tsx';
 import { Dau, LOP } from '../../yThuc/KhoiTuyen.tsx';
 import { moDuocBuoc } from '../../yThuc/viecCuaBuoc.ts';
+import type { MtThem } from './HopMtThem.tsx';
 import { mocDuong, type LoTrinhMoc, type LuotMoc, type Moc } from './DuongToiTarget.tsx';
 
 /**
@@ -14,7 +15,7 @@ import { mocDuong, type LoTrinhMoc, type LuotMoc, type Moc } from './DuongToiTar
  */
 type Mo = {
   /** Mở việc của một bước, tuyến SOS, lần xử lý, tình hình, việc tay; null = người xem không mở được. */ buoc: (v: { loai: string; id: number }) => (() => void) | null;
-  kase: (id: number) => void; yThuc: () => void; luot: (m: Moc) => void; banGiao: (loai: 'hv' | 'gv', id: number) => void; phieu: (x: PhieuChuyen) => void;
+  kase: (id: number) => void; yThuc: () => void; luot: (m: Pick<Moc, 'id' | 'ten'>) => void; banGiao: (loai: 'hv' | 'gv', id: number) => void; phieu: (x: PhieuChuyen) => void;
 };
 
 const BaiDaLam = ({ ds }: { ds: readonly DongBai[] }) => <ul className="hs-ht-bai" aria-label={t('Bài đã làm')}>{ds.map((x, i) => <li key={i}><span>{x.bai}</span><b>{x.kq}</b></li>)}</ul>;
@@ -50,7 +51,7 @@ function DongMoc({ m, mo }: { m: MocHv; mo: Mo }) {
 }
 
 /** Các mốc của một giai đoạn, rồi "Sự kiện khác · n" gập. */
-function CacMoc({ moc, khac, mo }: SuKienHv & { mo: Mo }) {
+function CacMoc({ moc, khac, mo, homNay }: SuKienHv & { mo: Mo; homNay: string }) {
   const [xo, setXo] = useState(false);
   if (!moc.length && !khac.length) return null;
   return (
@@ -59,7 +60,7 @@ function CacMoc({ moc, khac, mo }: SuKienHv & { mo: Mo }) {
       {khac.length > 0 && <li className="hs-mh khac"><em /><i aria-hidden />
         <button type="button" className="hs-mh-them" aria-expanded={xo} onClick={() => setXo(!xo)}>{t('Sự kiện khác · {n}', { n: khac.length })}<MuiChev noi nho mo={xo} /></button>
         {xo && <ul className="hs-mh-khac">{khac.map((k) => {
-          const bam = k.mo && mo.buoc(k.mo), chu = <><em>{ngayNgan(k.ngay)}</em><span>{dichDu(k.ten)}</span><span className="text-dim">{k.loai === 'doi_gv' ? dich(k.phu ?? '') : dichDu(k.phu)}</span></>;
+          const mt = k.loai === 'mt_them', bam = mt ? () => mo.luot({ id: k.luotId, ten: k.ten }) : k.mo && mo.buoc(k.mo), chu = <><em>{mt ? tuanLich(k.ngay, homNay) : ngayNgan(k.ngay)}</em><span>{dichDu(k.ten)}</span><span className="text-dim">{k.loai === 'doi_gv' ? dich(k.phu ?? '') : dichDu(k.phu)}</span></>;
           return <li key={k.khoa}>{bam ? <button type="button" onClick={bam}>{chu}</button> : <div>{chu}</div>}</li>;
         })}</ul>}
       </li>}
@@ -67,15 +68,19 @@ function CacMoc({ moc, khac, mo }: SuKienHv & { mo: Mo }) {
   );
 }
 
-export function HanhTrinhHv({ studentId, cy, attempts, homNay, lichHien, mo }: {
-  studentId: number; cy: LoTrinhMoc & { id: number; startedAt?: string | null }; attempts: LuotMoc[]; homNay: string; /** Thi thật sắp tới, chữ máy chủ; null ở lộ trình cũ. */ lichHien: { nhan: string; gt: string } | null | undefined; mo: Mo;
+export function HanhTrinhHv({ studentId, cy, attempts, mtThem, homNay, lichHien, mo }: {
+  studentId: number; cy: LoTrinhMoc & { id: number; startedAt?: string | null }; attempts: LuotMoc[]; mtThem: MtThem[]; homNay: string; /** Thi thật sắp tới, chữ máy chủ; null ở lộ trình cũ. */ lichHien: { nhan: string; gt: string } | null | undefined; mo: Mo;
 }) {
   const { data, loading, error, reload } = useApi<SuKienHv>(`/students/${studentId}/su-kien?lo-trinh=${cy.id}`, [studentId, cy.id]);
   if (error) return <section className="card p-4"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></section>;
   if (loading || !data) return <section className="card p-4"><Skeleton rows={3} /></section>;
-  const cacMoc = mocDuong(cy, attempts, homNay), vao = cacMoc.find((d) => d.khoa === 'vao'), luot = cacMoc.filter((d) => d !== vao), cua = new Map(luot.map((d) => [d.khoa, d]));
-  if (!luot.length && !data.moc.length && !data.khac.length) return <section className="card"><Empty title={t('Chưa có mốc nào')} /></section>;
-  const { sapToi, giaiDoan, dau } = chiaGiaiDoan(luot.map((d) => ({ khoa: d.khoa, id: d.id, iso: d.iso, coDiem: d.v != null || !!d.rieng })), homNay, data);
+  const cacMoc = mocDuong(cy, attempts, homNay), vao = cacMoc.find((d) => d.khoa === 'vao'), luot = cacMoc.filter((d) => d !== vao), them = mtThem.flatMap((x) => (x.tuan ? [{ ...x, nhan: x.nhan.replace('MT', 'MT '), khoa: `mtp${x.id}`, iso: x.tuan }] : []));
+  const cua = new Map<string, Pick<Moc, 'nhan' | 'tuan'>>([...luot, ...them.map((x) => ({ khoa: x.khoa, nhan: x.nhan, tuan: tuanLich(x.iso, homNay) }))].map((d) => [d.khoa, d])), cuaMt = new Map(luot.map((d) => [d.khoa, d]));
+  if (!luot.length && !them.length && !data.moc.length && !data.khac.length) return <section className="card"><Empty title={t('Chưa có mốc nào')} /></section>;
+  const { sapToi, giaiDoan, dau } = chiaGiaiDoan([...luot.map((d) => ({ khoa: d.khoa, id: d.id, iso: d.iso, coDiem: d.v != null || !!d.rieng })), ...them.map((x) => {
+    const coDiem = Object.keys(x.diem).length > 0;
+    return { khoa: x.khoa, id: x.id, iso: x.iso, coDiem, them: { khoa: x.khoa, loai: 'mt_them' as const, luotId: x.id, ngay: x.iso, ten: x.nhan, phu: x.overall !== null ? fmtBand(x.overall) ?? undefined : coDiem ? 'Chưa đủ điểm' : 'Chưa có điểm' } };
+  })], homNay, data);
   const so = (x: number) => (cy.ratio ? `${Math.round(x * 100)}%` : fmtBand(x)), thi = lichHien && !luot.some((d) => d.khoa === 'thi' || d.nhan === dich(lichHien.nhan)) ? lichHien : null;
   const nSk = (s: SuKienHv) => { const n = s.moc.length + s.khac.length; return n ? <span className="hs-gd-n">{t('{n} sự kiện', { n })}</span> : null; };
   const diem = (d: Moc): ReactNode => {
@@ -93,13 +98,13 @@ export function HanhTrinhHv({ studentId, cy, attempts, homNay, lichHien, mo }: {
         {[...sapToi].reverse().map((k) => <li key={k} className="hs-mh toi"><em>{cua.get(k)!.tuan}</em><i aria-hidden /><div className="hs-mh-h"><span className="hs-mh-t"><b>{cua.get(k)!.nhan}</b></span></div></li>)}
       </ul></div>}
       {giaiDoan.map((g) => {
-        const d = cua.get(g.khoa)!;
+        const d = cuaMt.get(g.khoa)!;
         return <div key={g.khoa} className="hs-gd"><header><em>{d.tuan}</em><i aria-hidden /><div>
           {d.id != null && (d.v != null || d.rieng) ? <button type="button" className="hs-gd-t" onClick={() => mo.luot(d)}>{d.nhan}</button> : <span className="hs-gd-t">{d.nhan}</span>}{diem(d)}
-        </div>{nSk(g)}</header><CacMoc moc={g.moc} khac={g.khac} mo={mo} /></div>;
+        </div>{nSk(g)}</header><CacMoc moc={g.moc} khac={g.khac} mo={mo} homNay={homNay} /></div>;
       })}
       <div className="hs-gd cuoi"><header><em>{cy.startedAt && tuanLich(cy.startedAt, homNay)}</em><i aria-hidden /><div><span className="hs-gd-t">{t('Bắt đầu lộ trình')}</span>{vao?.v != null && <span className="text-dim">{vao.nhan} {so(vao.v)}</span>}</div>{nSk(dau)}</header>
-        <CacMoc moc={dau.moc} khac={dau.khac} mo={mo} /></div>
+        <CacMoc moc={dau.moc} khac={dau.khac} mo={mo} homNay={homNay} /></div>
     </section>
   );
 }

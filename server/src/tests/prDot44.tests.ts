@@ -217,6 +217,15 @@ export async function runPrDot44Tests(t: any) {
       const ten = JSON.stringify(d.tenViecDu({ key: 'mt-trung:1:2026-09-14', group: 'missing_data', tieuDe: 'Xếp lại MT trùng tuần · HV Thử', phu: 'MT4 · MT4.1 · W3 SEP', studentName: 'HV Thử', contextLabel: null, reason: '', kind: null }));
       assert(ten.includes('MT4, 4.1'), ten);
     });
+    check('44-4c · tab Hành trình: MT thêm không mở giai đoạn; chưa thi thì ở Sắp tới, đã qua thì ở Sự kiện khác của MT chính trước nó', () => {
+      const L = [{ khoa: 'a4', id: 4, iso: '2026-08-17', coDiem: true }, { khoa: 'a5', id: 5, iso: '2026-10-19', coDiem: false }];
+      const mt = (so: string, id: number, iso: string, coDiem: boolean) => ({ khoa: `mtp${id}`, id, iso, coDiem, them: { khoa: `mtp${id}`, loai: 'mt_them', luotId: id, ngay: iso, ten: so } });
+      const sk = { moc: [{ khoa: 'case', ngay: '2026-09-09', loai: 'case', luotId: 4, ten: 'Case' }, { khoa: 'cl', ngay: '2026-09-10', loai: 'chuyen_lop', ten: 'Chuyển lớp' }], khac: [] };
+      const r = d.chiaGiaiDoan([...L, mt('MT4.1', 41, '2026-09-07', true), mt('MT4.2', 42, '2026-09-28', false)], '2026-09-16', sk);
+      bang([r.sapToi, r.giaiDoan.map((g: any) => [g.khoa, g.moc.map((m: any) => m.khoa), g.khac.map((m: any) => m.ten)])], [['mtp42', 'a5'], [['a4', ['cl', 'case'], ['MT4.1']]]], 'có MT thêm');
+      const r0 = d.chiaGiaiDoan(L, '2026-09-16', sk); bang(r0.giaiDoan.map((g: any) => [g.khoa, g.moc]), r.giaiDoan.map((g: any) => [g.khoa, g.moc]), 'mốc của MT chính');
+      bang(d.chiaGiaiDoan([mt('MT0.1', 1, '2026-08-03', false)], '2026-09-16', { moc: [], khac: [] }).dau.khac.map((m: any) => m.ten), ['MT0.1'], 'chưa có MT chính: ở Bắt đầu lộ trình');
+    });
   // ---------------------------------------------------------------- Việc 5
     await checkAsync('44-5 · Hồ sơ HV có `mtThem` riêng, Kế hoạch Test có MT thêm mà cột, MT kế y hệt; hộp "+ MT" chỉ đưa tuần xếp được; HV đã bỏ MT thêm thì không hiện', async () => {
       const x = HV[2]!, so = Number(`${x.n}.1`), luoi = async () => (await goi(QL, 'GET', `/ke-hoach-test/ft/${LOP}`)).json, emO = (l: any) => l.hang.find((q: any) => q.studentId === x.sid);
