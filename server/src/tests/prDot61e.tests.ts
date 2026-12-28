@@ -87,4 +87,26 @@ export async function runPrDot61eTests(t: YThucTestKit) {
       assert(daDoc ? con.every((x) => x.u === gvcn.userId) && con.filter((x) => x.title.startsWith('Dừng hẳn')).length === 1 : !con.length, `đã đọc ${daDoc}: ${JSON.stringify(con)}`);
     }
   }));
+
+  // ---------------------------------------------------------------- ý 70 · Tên bài tự đặt ở việc Trao đổi với PH
+  const rg: any = await import('../normal/regular.ts');
+  const ph: any = await import('../yThuc/phoiHop.ts');
+  const ty: any = await import('../yThuc/tuyen.ts');
+  check('D61e-70 · lớp đặt tên bài, HV trượt bài đầu: tên việc, tuyến, câu Lưu ý, chuông TVV đều ghi tên đã đặt; lớp không đặt vẫn Progress, Final', thu(() => {
+    for (const [dat, giua, cuoi] of [[true, 'Unit 1', 'Cuối kỳ'], [false, 'Progress', 'Final']] as const) {
+      const tvv = nguoi('consultant'), id = lop('BE', addDays(T2, -21), nguoi()), tu = mocTin();
+      if (dat) conn.prepare('UPDATE classes SET bai_test = ? WHERE id = ?').run(JSON.stringify({ bai: [{ k: 'progress', ten: giua }, { k: 'final', ten: cuoi }] }), id);
+      const sid = lam(() => intake.commitIntake(P.admin, { classId: id, taoViec: false, rows: [{ fullName: `Thu bai ${dat}`, startWeek: T2, consultantUserId: tvv.userId, consultant: tvv.fullName, email: `d61e70${dat}@vidu.test`, dob: '2012-01-01' }] } as any)).studentIds[0];
+      const bai = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'progress'`, sid).id;
+      for (const [k, score] of [['listening', 5], ['speaking', 5], ['reading', 5], ['writing', 20]] as const) lam(() => rg.saveRegularScore(P.admin, bai, k, { score, total: 25 }, TODAY));
+      const v = get('SELECT nhan, phoi_hop_id p FROM viec_bao_ph WHERE student_id = ?', sid);
+      bang(v?.nhan, `Kết quả ${giua}`, 'tên việc');
+      const luuY = lam(() => ph.moTaBaoPhLo(P.admin, [v.p])).get(v.p).dong.find((x: any) => x.nhan === 'Lưu ý')?.chu ?? '';
+      assert(luuY.includes(`nếu ${cuoi} `), `Lưu ý: ${luuY}`);
+      const t = lam(() => ty.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(bai) }));
+      assert(JSON.stringify(t).includes(`Trao đổi với PH · Kết quả ${giua}`) && (!dat || !JSON.stringify(t).includes('Progress')), `tuyến: ${JSON.stringify(t)}`);
+      const tin = JSON.stringify(all('SELECT title, body FROM notifications WHERE user_id = ? AND id > ?', tvv.userId, tu));
+      assert(!dat || !/Progress|Final/.test(tin), `chuông: ${tin}`);
+    }
+  }));
 }

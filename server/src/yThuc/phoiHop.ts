@@ -1444,7 +1444,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
         return (['comment', 'nhan_xet_phu_trach'] as const).filter((cot) => d?.[cot]?.trim())
           .map((cot) => ({ attemptId: a.id, kyNang: s, ten: tenMon(cts, s) + (cot === 'nhan_xet_phu_trach' ? ' · GV phụ trách' : ''), cot, chu: d[cot] as string }));
       });
-      const hocLai = tinh.length && w?.fw ? `Có nguy cơ — nếu Final ${tuanLich(w.fw, homNay)} dưới ${pc(nguongThuongTai(w.fc).hocLai)}, gợi ý học lại ${cts ?? 'trình độ này'}` : null;
+      const hocLai = tinh.length && w?.fw ? `Có nguy cơ — nếu ${tenBaiLop(a.class_id, 'final', null) ?? 'Final'} ${tuanLich(w.fw, homNay)} dưới ${pc(nguongThuongTai(w.fc).hocLai)}, gợi ý học lại ${cts ?? 'trình độ này'}` : null;
       ra.set(x.id, {
         cauDau: `**${t.studentName}** ${datMon.truot.length ? 'chưa đạt' : 'đạt'} kỳ vọng sau **${t.nhanDot ?? t.the.luot}${ma(w?.w)}**.`,
         luot: `${t.nhanDot ?? t.the.luot}${ma(w?.w)}`, chuaDat: datMon.truot.length > 0,

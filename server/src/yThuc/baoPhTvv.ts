@@ -34,6 +34,7 @@ import { nhanCoQuyetBac, trangThaiYThuc } from './trangThai.ts';
 import { laNangCap, nguoiLam, nho } from '../platform/nguCanhRequest.ts';
 import type { BoChup } from '../platform/thungRac.ts';
 import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoHopBo, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, docViec, donViec, duongTinViec, ghiLan, goTinHopBo, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam, docTheoDoiLo } from '../worklist/giaoViec.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 import { banChupBaoPh, deNghiBoCua, docNguonTvv, moTaBaoPhLo, nhanXetSosLuot, noiDungNguonTvv, type DeNghiBo, type MoTaBaoPh } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
 import { CN_EM, SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
@@ -431,9 +432,11 @@ export function moLaiViecTheoXuLy(measureId: number): void {
 
 // ---------------------------------------------------------------- BAOPH-0 (N72 ⑤): việc TVV từ nguồn Phối hợp (Trao đổi gia đình · kết quả Progress / Final)
 
-/** Tên việc TVV theo nguồn — `aKind` = loại bài của lượt (Trao đổi với PH về kết quả Test: Progress / Final). */
-const nhanViecTvvNguon = (kind: string, pb: number | null, aKind: string | null): string =>
-  kind === 'bao_ph_tvv' ? `Kết quả ${aKind === 'final' ? 'Final' : 'Progress'}` : kind === 'talk_family' ? 'Phối hợp SOS' : tenViec(kind, pb);   // N126 ⑰: nhãn = nguồn (tên việc luôn "Trao đổi với PH")
+/** Kết quả bài nào (việc Trao đổi với PH về kết quả Test): tên riêng của bài ở lớp của lượt, không đặt thì Progress / Final. MỘT nguồn cho tên việc, tuyến. */
+export const nhanKetQuaBai = (lop: number | null, aKind: string | null, so: number | null): string => `Kết quả ${tenBaiLop(lop, aKind, so) ?? (aKind === 'final' ? 'Final' : 'Progress')}`;
+/** Tên việc TVV theo nguồn (dòng đọc ở `dongBoViecTvvLuot`). */
+const nhanViecTvvNguon = (r: any): string =>
+  r.kind === 'bao_ph_tvv' ? nhanKetQuaBai(r.a_lop, r.a_kind, r.a_so) : r.kind === 'talk_family' ? 'Phối hợp SOS' : tenViec(r.kind, r.pb_moc ?? null);   // N126 ⑰: nhãn = nguồn (tên việc luôn "Trao đổi với PH")
 
 /**
  * TRONG tx — đồng bộ dòng nguồn (`VIEC_TVV_BAO_PH`) của các lượt với việc TVV (`viec_bao_ph.phoi_hop_id`), MỘT câu đọc; chạy lặp không đổi gì:
@@ -453,7 +456,7 @@ export function dongBoViecTvvLoTrinh(cycleIds: readonly number[]): void {
 export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: number | null = null, o: { /** migrate BAOPH-0 tự gộp + ghi nhật ký (bước ②) */ khongGopMeeting?: boolean } = {}): number[] {
   if (!attemptIds.length) return [];
   const rows = db().prepare(
-    `SELECT x.id, x.student_id, x.kind, x.pb_moc, x.status, x.remove_reason_code AS ly_do, a.kind AS a_kind, a.status AS a_tt, a.class_id AS a_lop, v.id AS viec, v.trang_thai, v.bo_ly_do, v.lenh_chuyen_id AS lenh,
+    `SELECT x.id, x.student_id, x.kind, x.pb_moc, x.status, x.remove_reason_code AS ly_do, a.kind AS a_kind, a.status AS a_tt, a.class_id AS a_lop, a.attempt_no AS a_so, v.id AS viec, v.trang_thai, v.bo_ly_do, v.lenh_chuyen_id AS lenh,
             (a.status = 'cancelled' OR ${LUOT_SAU_THI_SQL('a')}) AS ngoai,   -- N46 (rà #2233 P1-4): lượt huỷ / lộ trình đã thi thật không sinh việc
             (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS so_lan
        FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id LEFT JOIN viec_bao_ph v ON v.phoi_hop_id = x.id
@@ -476,13 +479,13 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
     }
     if (r.status === 'pending' && !r.viec && r.kind === 'bao_ph_tvv' && r.a_kind === 'final') {
       /* LPB-0 (N73 ①, gộp hai chiều): em đang có việc Trao đổi với PH · Chuyển lớp còn mở → nhập Kết quả Final vào việc đó (một lần báo PH, hạn muộn hơn). */
-      const gop = gopFinalVaoChuyenLop(r.id, r.student_id, nhanViecTvvNguon(r.kind, r.pb_moc ?? null, r.a_kind ?? null), homNay);
+      const gop = gopFinalVaoChuyenLop(r.id, r.student_id, nhanViecTvvNguon(r), homNay);
       if (gop) { moi.push({ id: gop, sid: r.student_id }); continue; }
     }
     /* N273 c4 (thay N206 Q7): Kết quả Progress sinh ngay, không chờ Báo cáo PH của HV. */
     if (r.status === 'pending' && !r.viec) {
       const k = db().prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, ?, 'mo', ?)`)
-        .run(r.id, r.student_id, nhanViecTvvNguon(r.kind, r.pb_moc ?? null, r.a_kind ?? null), hanBaoPh(homNay, r.kind === 'talk_family' ? 'sos' : 'test'), luc);
+        .run(r.id, r.student_id, nhanViecTvvNguon(r), hanBaoPh(homNay, r.kind === 'talk_family' ? 'sos' : 'test'), luc);
       moi.push({ id: Number(k.lastInsertRowid), sid: r.student_id });
       chotLead.push(Number(k.lastInsertRowid));   // VAI-0 (N76b) — chốt theo lô sau vòng lặp (RA-2711: trước một câu mỗi việc)
       if (r.kind === 'talk_family') gopMeeting.push(r.id);
