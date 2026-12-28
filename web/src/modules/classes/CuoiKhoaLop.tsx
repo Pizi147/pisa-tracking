@@ -1287,7 +1287,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
             {laQl && (!dk || r.kv) && <button type="button" className="btn btn-sm" disabled={busy} aria-label={t('Chốt · {ten}', { ten: e.fullName })} onClick={() => chotDong(r)}>{t('Chốt')}</button>}
             {laQl && e.lenh && (!dk ? <button type="button" className="link-nho" onClick={() => { setNhac(null); setSua((m) => { const { [e.id]: _, ...con } = m; return con; }); }}>{t('Bỏ sửa')}</button>
               : hl !== 'chuyen_lop' && <button type="button" className="link-nho" aria-label={t('Bỏ chốt · {ten}', { ten: e.fullName })} onClick={(ev) => { neoHuy.current = ev.currentTarget; setHuy({ em: e, lyDo: '' }); }}>{t('Bỏ chốt')}</button>)}
-            {!laQl && !e.lenh && <span className="whitespace-nowrap text-dim">{t('Head chưa chốt')}</span>}
+            {!laQl && !e.lenh && <span className="text-dim">{t('Head chưa chốt')}</span>}
           </span>
         </div>
         {(ft || duoi || nhDuoi) && <div className="kqt-duoi" role="row"><div role="cell" data-o="duoi" className="ck-hop">{ft}{duoi}{nhDuoi}</div></div>}

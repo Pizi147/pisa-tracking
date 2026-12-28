@@ -5388,7 +5388,6 @@ fieldset:disabled .hang-thang .ten > [role='img'] { display: none; }
 .kqt-fk { display: contents; }
 .kqt-fin { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .kqt-th .kqt-fin { font-weight: 600; }
-.kqt-kq { white-space: nowrap; }
 .kqt-chot { display: grid; justify-items: end; gap: 2px; }
 .kqt-b[data-k='xem'] .kqt-chot { justify-items: start; }
 .kqt-b input[type='checkbox'] { display: block; accent-color: var(--accent); }
