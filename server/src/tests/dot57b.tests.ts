@@ -209,6 +209,21 @@ export async function runDot57bTests(t: any) {
       console.log(`      (câu của phiếu đọc trước: 1 HV ${mot} · 6 HV ${sau})`);
       assert(mot === sau && mot <= 20, `câu: ${mot} / ${sau}`);
     });
+
+    await checkAsync('57b-8 · ô "Writing cũ" theo cùng luật: câu chờ làm lại, câu của môn đã bỏ khỏi bàn giao không ra khi đọc trước (security-review)', async () => {
+      const c = canh(), id = chuyen(c.cu, c.moi, em(c.cu)), CU = 'Câu Writing chung viết cho lớp trước.';
+      them(`INSERT INTO ban_giao_mon (lenh_id, mon, noi_dung, nguoi_ghi, dien_thay, ghi_luc) VALUES (?, 'writing', ?, ?, 0, ?)`, id, CU, c.cn, NOW); xoaNho();
+      const doi = (sql: string, ...a: unknown[]) => { conn.prepare(sql).run(...a); xoaNho(); };
+      const lo = async () => JSON.stringify((await doc(c.cnMoi, c.cu, c.moi, id)).json).includes(CU);
+      assert(await lo(), 'câu cũ còn hiệu lực: đọc được');
+      doi('UPDATE ban_giao_mon SET lam_lai = 1 WHERE lenh_id = ?', id);
+      assert(!(await lo()), 'lộ câu chờ làm lại');
+      doi('UPDATE ban_giao_mon SET lam_lai = 0 WHERE lenh_id = ?', id);
+      doi(`UPDATE classes SET programme_code = 'FOU', is_fast_track = 0 WHERE id = ?`, c.cu);
+      assert(await lo(), 'lớp thường: câu Writing là phần môn');
+      doi(`UPDATE lenh_chuyen_lop SET mon_bo = '["writing"]' WHERE id = ?`, id);
+      assert((await doc(c.cnMoi, c.cu, c.moi, id)).status === 200 && !(await lo()), 'lộ câu của môn đã bỏ');
+    });
   } finally { may.close(); }
 
   function ten2(sid: number) { return get('SELECT full_name n FROM students WHERE id = ?', sid).n as string; }

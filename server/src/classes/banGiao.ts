@@ -430,7 +430,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
     const dong = dongMon.get(r.id) ?? new Map();
     const bo = monBoCua(r);
     const monEm = monCuaLenh(ct, r.mdk, dong, tungXacNhan(r), bo);
-    const cu = monEm.includes('writing') ? null : dong.get('writing');   // 17.4: câu Writing chung cũ — chỉ đọc
+    const w = dong.get('writing'), cu = monEm.includes('writing') || (choGvcn && (w?.lam_lai || bo.has('writing'))) ? null : w;   // 17.4: câu Writing chung cũ — chỉ đọc
     const mon: PhieuMon[] = monEm.map(monCua).map((m) => {
       const x = choGvcn && dong.get(m.ma)?.lam_lai ? undefined : dong.get(m.ma);   // đọc trước: câu cũ chờ làm lại chưa tính là đã ghi
       return {
