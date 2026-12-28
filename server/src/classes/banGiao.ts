@@ -45,7 +45,7 @@ export const PC_CU_LENH_SQL = (ta: string) => `${ta}.status = 'ended' AND (${ta}
   AND EXISTS (SELECT 1 FROM lenh_chuyen_lop lx WHERE lx.lop_nguon_id = ${ta}.class_id AND lx.trang_thai != 'huy' AND ${CO_PHIEU_SQL('lx')}
     AND lx.ngay_ra_lenh >= substr(${ta}.effective_from, 1, 10) AND lx.ngay_ra_lenh < substr(${ta}.effective_to, 1, 10))`;
 /** Một dòng phân công theo ngày — `core` = dòng GVCN (`skill` null). */
-type DongGiu = { skill: string | null; tu: string; den: string | null; core?: boolean };
+export type DongGiu = { skill: string | null; tu: string; den: string | null; core?: boolean };
 /**
  * N80: mốc bật — phiếu GVCN xác nhận TỪ ngày này giữ việc GVBM tới khi ghi; phiếu xác nhận trước đó như cũ (rời việc) — deploy không bật lại việc quá hạn
  * của các lệnh đã xác nhận từ tháng 10 (bản chép 26/11: 15 → 38 việc GVBM nếu không có mốc). Như `MOC_BC_THANG_LIEN_TUC` (#2350).
@@ -69,6 +69,13 @@ const giuXacNhanCu = (tuDien: string | null | undefined): { xacNhanCu?: string }
 };
 /** Dòng `r` giữ môn ở ngày `ngay` (dòng kết thúc đúng ngày đó là của người sau). */
 const giuNgay = (r: DongGiu, ngay: string) => r.tu <= ngay && (!r.den || r.den > ngay);
+/** N83 (PTA 30/11): người giữ MÔN (`m = 'gvcn'`: GVCN) ngày ra lệnh `ngay`; không ai giữ hôm đó (GV đã nghỉ…) → người đang giữ. `ds` = phân công đang chạy + đã hết (`PC_CU_LENH_SQL`) của lớp nguồn. */
+export function giuMonLuc(ds: readonly (DongGiu & { userId: number })[], ct: string | null, m: string, ngay: string): Set<number> {
+  const kn = kyNangPhuTrach(ct, m);
+  const rs = ds.filter((r) => (m === 'gvcn' ? r.core : !r.core && kn.includes(r.skill!)));
+  const luc = rs.filter((r) => giuNgay(r, ngay));
+  return new Set((luc.length ? luc : rs.filter((r) => !r.den)).map((r) => r.userId));
+}
 /** Dòng phân công ĐÃ KẾT THÚC của MỘT người ở lớp nguồn (`PC_CU_LENH_SQL`) — một câu nhỏ, nhớ theo request; chỉ đường quyền của người không là GVCN hiện tại. */
 function pcCuLenh(userId: number, classId: number): DongGiu[] {
   return nho(`pc-cu-lenh:${userId}:${classId}`, () => (db().prepare(
@@ -894,13 +901,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
   }
   /* N80: cả lệnh ĐÃ xác nhận (việc GVBM còn tới khi ghi) — môn cùng GV ở lớp mới vẫn không là việc. */
   const cung = cungGvTuPhanCong(lenh, pcLop);
-  /* N83 (PTA 30/11): người giữ MÔN (`m = 'gvcn'`: GVCN) ngày ra lệnh (`dongLop` từ `dg_json`); không ai giữ hôm đó (GV đã nghỉ…) → người đang giữ. */
-  const giuMon = (l: any, ct: string | null, m: string): Set<number> => {
-    const kn = kyNangPhuTrach(ct, m);
-    const rs = (dongLop.get(l.lop_nguon_id) ?? []).filter((r) => (m === 'gvcn' ? r.core : !r.core && kn.includes(r.skill!)));
-    const luc = rs.filter((r) => giuNgay(r, String(l.ngay_ra_lenh ?? '').slice(0, 10)));
-    return new Set((luc.length ? luc : rs.filter((r) => !r.den)).map((r) => r.userId));
-  };
+  const giuMon = (l: any, ct: string | null, m: string): Set<number> => giuMonLuc(dongLop.get(l.lop_nguon_id) ?? [], ct, m, String(l.ngay_ra_lenh ?? '').slice(0, 10));
   /* BAN-GIAO-DOT (chủ SP 26/11): mỗi lớp nguồn chỉ các đợt còn em chờ (cùng hàm với panel) — "a/n đã xác nhận" của việc = của panel. */
   const theoLop = new Map<number, any[]>();
   for (const l of lenh) (theoLop.get(l.lop_nguon_id) ?? theoLop.set(l.lop_nguon_id, []).get(l.lop_nguon_id)!).push(l);
