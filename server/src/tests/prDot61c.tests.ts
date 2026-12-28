@@ -206,7 +206,8 @@ export async function runPrDot61cTests(t: YThucTestKit) {
   check('D61-18 · panel nhiều HV: tên việc và lượt Test cùng chữ với danh sách; chữ mẫu không đè dòng dưới', () => {
     const viec = (group: string) => ({ group, tieuDe: 'x', luot: 'progress1', contextLabel: 'Progress · W3 DEC' });
     bang([d.tenViecCaseTheoNhom('cause'), d.tenViecCaseTheoNhom('ghi_nhan_xet'), d.luotViec(viec('cause'))], ['Xác nhận Case', 'Mô tả Case', 'Progress'], 'tên việc theo nhóm');
-    const lo = web('modules/congViec/CaseLo.tsx'); assert(/luotViec\(it\)/.test(lo) && /tenViecCaseTheoNhom/.test(lo), 'panel nhiều HV');
+    bang(d.tenViecDu({ group: 'cause', tieuDe: 'x', luot: 'progress1', con: [viec('cause'), viec('cause')] }).dau, 'Progress', 'dòng nhóm lấy lượt của các HV');
+    const lo = web('modules/congViec/CaseLo.tsx'); assert(/tenViecDu\(it\)\.dau/.test(lo) && /tenViecCaseTheoNhom/.test(lo), 'panel nhiều HV');
     assert(/!data\.sos\?\.laMt \|\| data\.choXacNhanS/.test(web('modules/students/NganCase.tsx')), 'panel một HV');
     assert(/v \? 'overflow-hidden text-ellipsis whitespace-pre'/.test(web('ui/OMau.tsx')), 'dòng ví dụ không xuống dòng');
   });
