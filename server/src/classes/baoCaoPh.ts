@@ -246,6 +246,10 @@ function gvCuBc(p: Principal, classId: number, giuDot: (d: DotBc) => Set<string>
   return out;
 }
 
+/** Đợt 61 (ý 56): bản ghi CHƯA đủ (ô chữ trống) có mức tự chọn, điểm sửa tay hoặc "không in điểm" → "Nháp"; không thì như chưa viết. Cùng luật `trongBc`. */
+export const CO_NHAP_SQL = (b: string): string => `(${b}.du = 0 AND (${b}.diem_sua IS NOT NULL OR ${b}.bo_diem = 1 OR EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(${b}.muc) THEN ${b}.muc ELSE '{}' END) m
+  WHERE m.key NOT IN (SELECT value FROM json_each(CASE WHEN json_valid(${b}.dat_san) THEN ${b}.dat_san ELSE '[]' END)))))`;
+
 /** ponytail: mốc cố định ngày bật Báo cáo PH tháng KET / PET (đợt tháng 12/2026 là đợt đầu); thành cấu hình nếu cần đổi theo chi nhánh. */
 export const MOC_BC_THANG_LIEN_TUC = '2026-12-01';
 export const lopFt = (c: Pick<Lop, 'programme_code' | 'is_fast_track'>): boolean => (c.programme_code ?? '') === 'FT' || !!c.is_fast_track;
@@ -691,7 +695,7 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
   const em = emCuaDot(c, bo, d, homNay, true).filter((e) => !chi || chi.has(e.id));
   const o = new Map<string, 'du' | 'nhap'>();
   if (em.length) {
-    for (const r of db().prepare(`SELECT student_id, phan, du FROM bao_cao_ph WHERE dot = ? AND student_id IN (${DS_JSON})`)
+    for (const r of db().prepare(`SELECT b.student_id, b.phan, b.du FROM bao_cao_ph b WHERE b.dot = ? AND b.student_id IN (${DS_JSON}) AND (b.du = 1 OR ${CO_NHAP_SQL('b')})`)
       .all(d.ma, JSON.stringify(em.map((e) => e.id))) as any[]) o.set(`${r.student_id}:${r.phan}`, r.du ? 'du' : 'nhap');
   }
   const boBoi = new Map<number, { ten: string | null; luc: string }>();

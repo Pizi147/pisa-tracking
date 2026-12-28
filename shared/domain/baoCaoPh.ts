@@ -136,6 +136,9 @@ export function phanDu(_p: PhanBc, b: Pick<BanGhiBc, 'muc' | 'chu'> | null | und
   return !!b && !!b.chu.trim();
 }
 
+/** Đợt 61 (ý 56): bản ghi không có gì do người viết đặt (mức đặt sẵn từ đợt trước không tính) → như chưa viết, không phải "Nháp". Máy chủ: `CO_NHAP_SQL`. */
+export const trongBc = (b: BanGhiBc | null | undefined): boolean => !b || (!b.chu.trim() && b.diemSua == null && !b.boDiem && Object.keys(b.muc).every((k) => b.datSan.includes(k)));
+
 /**
  * BC-PH-KY-NANG (chủ SP 28/11): phần KHÔNG cần làm của MỘT em trong một đợt — `khong_hoc`: kỹ năng em không học (lớp FT, môn đăng ký của lộ trình — N13;
  * N518: lớp của chương trình không có Test cũng vậy, `hocTheo` = 'mon'; lớp thường khác không chia môn, em không có dữ liệu môn → đủ); `bo`: Head / Quản trị / Admin bỏ kỹ năng đó. Kỹ năng "không học" mà Head / QT / Admin chọn

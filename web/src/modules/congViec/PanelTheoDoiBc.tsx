@@ -14,7 +14,7 @@ import { OHanKhoi, chanViec } from './KhungViecChung.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { PanelVietBc, nguoiVietPanel, tenCotBc, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
+import { PanelVietBc, nguoiVietPanel, oNay, tenCotBc, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
 import { useThamKhao } from '../classes/VietBc.tsx';
 import { NgaySinh } from '../classes/TenEm.tsx';
 import { guiDotBc, lamMoiBaoCaoPh } from '../classes/HopDotBaoCaoPh.tsx';
@@ -196,7 +196,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
     goc.current.querySelector<HTMLElement>(`[data-o="${cuon.current.o}"]`)?.focus({ preventScroll: true });
     cuon.current = null;
   }, [mo]);
-  const em = (b?.em.filter((e) => !e.bo) ?? []).map((e) => ({ ...e, o: Object.fromEntries((b?.phan ?? []).map((p) => [p.khoa, doi[`${e.id}:${p.khoa}`] ?? e.o[p.khoa] ?? null])) }));
+  const em = (b?.em.filter((e) => !e.bo) ?? []).map((e) => ({ ...e, o: Object.fromEntries((b?.phan ?? []).map((p) => [p.khoa, oNay(doi, e, p.khoa)])) }));
   const can = (e: TrangBc['em'][number], k: string) => !e.khong[k];
   const tenPhan = (p: TrangBc['phan'][number]) => (p.khoa === 'chung' ? t('Nhận xét chung') : p.ngan);
   const dem = (k: string) => [em.filter((e) => can(e, k) && e.o[k] === 'du').length, em.filter((e) => can(e, k)).length] as const;

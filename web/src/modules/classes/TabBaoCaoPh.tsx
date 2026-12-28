@@ -95,7 +95,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   useEffect(() => {
     if (!data?.dot || !onDuHet) return;
     const ds = data.em.filter((e) => !e.bo);
-    onDuHet(data.dot, ds.length > 0 && ds.every((e) => data.phan.every((p) => e.khong[p.khoa] || (doi[`${e.id}:${p.khoa}`] ?? e.o[p.khoa]) === 'du')));
+    onDuHet(data.dot, ds.length > 0 && ds.every((e) => data.phan.every((p) => e.khong[p.khoa] || oNay(doi, e, p.khoa) === 'du')));
   }, [data, doi]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!viet || !data?.dot) return;
@@ -655,7 +655,7 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
       </KhungPanel>
     );
   }
-  const o = (e: EmBc, k: string): OBc => doi[`${e.id}:${k}`] ?? e.o[k] ?? null;
+  const o = (e: EmBc, k: string): OBc => oNay(doi, e, k);
   /* bcph 30/11: việc của GV khác (QL / QT "Tất cả") → đúng phần người đó, kể cả khi người xem cũng có phần ở lớp; không khớp phần nào mà viết hộ được → mọi phần. */
   /* KC-2 (rà bảo mật #2551, luật ⑯): không viết hộ được và không phải việc của mình (CX / Lead TVV ở "Tất cả") → chỉ xem.
      N172 (chủ SP 08/12): chỉ xem = CÙNG form, khoá + một dòng lý do (trước: một câu chặn, không thấy bài). */
@@ -695,6 +695,8 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
     onPhanTiep={(k, emId) => setMo({ phan: k, em: emId })} onDong={dong} />;
 }
 
+/** Trạng thái ô sau các lần lưu tại chỗ; lưu về trống = `null` thật, không rơi lại bản lúc tải (Đợt 61, ý 56). */
+export const oNay = (doi: Record<string, OBc>, e: { id: number; o: Record<string, OBc> }, k: string): OBc => (`${e.id}:${k}` in doi ? doi[`${e.id}:${k}`] : e.o[k] ?? null);
 /** N388 ①: tên ở đầu cột — tab Báo cáo PH và Theo dõi Báo cáo PH dùng chung. */
 export const tenCotBc = (p: TrangBc['phan'][number]) => (p.laToi ? t('Bạn') : p.nguoi.map((g) => g.ten).join(', ') || t('Chưa phân công'));
 const phanHop = (p: PhanCot) => ({ khoa: p.khoa, ten: p.khoa === 'chung' ? t('Nhận xét chung') : p.ten });

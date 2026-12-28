@@ -3,7 +3,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
 
 export async function runPrDot61dTests(t: YThucTestKit) {
-  const { check, assert, conn, P, classId } = t as any;
+  const { check, checkAsync, assert, conn, P, classId } = t as any;
   console.log('\nĐợt 61 · lô 6, 7: điểm, Test, vắng, Báo cáo PH');
   const attempts: any = await import('../fasttrack/attempts.ts');
   const regular: any = await import('../normal/regular.ts');
@@ -11,6 +11,7 @@ export async function runPrDot61dTests(t: YThucTestKit) {
   const kh: any = await import('../keHoach/keHoachTest.ts');
   const week: any = await import('../platform/week.ts');
   const xb: any = await import('../classes/xuatBaoCaoPh.ts');
+  const dom: any = await import('../../../shared/domain/index.ts');
   const { getConfig, setConfig }: any = await import('../demoConfig.ts');
   const { KHOA_MOC_BC_PH_VIEC_GV }: any = await import('../migrate/prBcPhViecGv.ts');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
@@ -150,6 +151,9 @@ export async function runPrDot61dTests(t: YThucTestKit) {
     assert(tinCua(X).at(-1).title.startsWith(`Việc chuyển sang ${ten(Z)}:`), tinCua(X).at(-1).title);
     const r = bamTin(X);
     bang([r.chu, r.chiXem, r.cot, r.hv], [Z, true, ['speaking'], [[[HV, false]]]], 'mở từ tin');
+    conn.prepare('UPDATE notifications SET read_at = ? WHERE user_id = ?').run(luc, X);
+    const W = gvMoi('W'); doi('speaking', W, Z);
+    bang([tinCua(X).length, tinCua(X).at(-1).title.startsWith(`Việc chuyển sang ${ten(W)}:`), bamTin(X).chu, get('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL', X).n], [n, true, W, 0], 'tin đã đọc: đổi tên, vẫn đã đọc');
   }));
   check('D61d-55c · Đổi tiếp ĐÚNG ô của GV cũ khi người giữa còn cột khác: tin và việc mở theo người đang viết ô đó, không theo người giữa', thuBc(() => {
     hocHaiLop();
@@ -162,5 +166,46 @@ export async function runPrDot61dTests(t: YThucTestKit) {
     const y = gvMoi('ngoài');
     assert(loiCua(() => moViecTheoKhoa(loadPrincipal(y), khoaTin(X))) !== null && loiCua(() => bc.phanBaoCaoPh(loadPrincipal(y), B, DOT, 'reading')) !== null, 'người ngoài vẫn bị chặn');
     assert(loiCua(() => bc.phanBaoCaoPh(loadPrincipal(X), B, DOT, 'listening')) !== null, 'phần không phải của mình vẫn bị chặn');
+  }));
+
+  // ---------------------------------------------------------------- ý 54 · hộp Đổi người viết đứng ở "Đang tải…"
+  await checkAsync('D61d-54 · đang tải lần đầu mà `quenBanXem` bỏ lời gọi: khối chưa có dữ liệu thì tự gọi lại, đã có thì giữ bản đang hiện', async () => {
+    const ua: any = await import('../../../web/src/lib/useApi.ts');
+    const goc = globalThis.fetch, cho: (() => void)[] = [];
+    globalThis.fetch = (() => new Promise((res) => { cho.push(() => res({ ok: true, status: 200, text: async () => '{"v":1}' } as Response)); })) as typeof fetch;
+    try {
+      for (const co of [false, true]) {
+        const log = { data: [] as unknown[], tai: [] as boolean[], lai: 0 }, path = `/d61d/bao-cao-ph/nguoi?co=${co}`;
+        ua.batDauTai(path, { latest: { current: 0 }, currentPath: { current: co ? path : null }, coDuLieu: { current: co }, setData: (d: unknown) => log.data.push(d), setFetching: (v: boolean) => log.tai.push(v), setError: () => {}, reload: () => { log.lai += 1; } });
+        ua.quenBanXem('/d61d/bao-cao-ph');
+        cho.pop()!();
+        await new Promise((r) => setTimeout(r, 20));
+        assert(!log.data.some((d) => d) && log.lai === (co ? 0 : 1) && log.tai.at(-1) === !co, `${co}: ${JSON.stringify(log)}`);
+      }
+    } finally { globalThis.fetch = goc; }
+  });
+
+  // ---------------------------------------------------------------- ý 56, 57 · trống như chưa viết; ngày xử lý
+  check('D61d-56 · xoá hết mức và chữ rồi lưu: ô về "chưa viết" ở bảng lớp và ở số nháp của việc GV; còn một mức tự chọn hoặc "không in điểm" thì vẫn là Nháp', thuBc(() => {
+    const dm = B, u = gvBc(B, 'reading'), p = () => loadPrincipal(u);
+    const o = () => lam(() => bc.trangBaoCaoPh(QL, dm, DOT)).em.find((e: any) => e.id === HV).o.reading;
+    const nhap = () => lam(() => xb.viecBaoCaoPhGv([{ userId: u, ten: '', assignments: p().assignments, lopCu: [] }], NAY)).find((x: any) => x.classId === dm && x.dot === DOT)?.nhap;
+    const khoaTc = dom.tieuChiPhan(bc.boPhanCua(bc.docLop(dm)).find((x: any) => x.khoa === 'reading'))[0].khoa as string;
+    const luu = (b: object) => lam(() => bc.luuBaoCaoPh(p(), dm, { dot: DOT, phan: 'reading', studentId: HV, muc: {}, datSan: [], chu: '', ...b }));
+    conn.prepare('DELETE FROM bao_cao_ph WHERE dot = ? AND class_id = ?').run(DOT, dm);
+    bang([o(), nhap()], [null, 0], 'trước');
+    luu({ muc: { [khoaTc]: 'kha' } }); bang([o(), nhap()], ['nhap', 1], 'một mức');
+    luu({}); bang([o(), nhap()], [null, 0], 'xoá hết');
+    luu({ muc: { [khoaTc]: 'kha' }, datSan: [khoaTc] }); bang([o(), nhap()], [null, 0], 'chỉ mức đặt sẵn');
+    luu({ boDiem: true }); bang([o(), nhap()], ['nhap', 1], 'không in điểm');
+    luu({ chu: 'Ghi thử' }); bang([o(), nhap()], ['du', 0], 'có chữ');
+    const r = (x: object) => dom.trongBc({ muc: {}, datSan: [], chu: '', diemSua: null, boDiem: false, ...x });
+    bang([r({}), r({ muc: { a: 'kha' } }), r({ muc: { a: 'kha' }, datSan: ['a'] }), r({ boDiem: true }), r({ diemSua: 0 }), r({ chu: ' ' })], [true, false, true, false, false, true], 'web cùng luật');
+  }));
+  check('D61d-51 · Xếp cả lớp theo đề xuất ở lớp thường chưa có tuần khai giảng: câu báo nói ai nhập, nhập ở đâu', thu(() => {
+    const id = classId('MB FOU 12');
+    conn.prepare('UPDATE classes SET start_period_id = NULL, start_date = NULL, progress_week_override = NULL, final_week_override = NULL WHERE id = ?').run(id);
+    const l = loiCua(() => regular.planRegularTests(P.mbManager, id)) ?? '';
+    assert(/tuần khai giảng/.test(l) && /GVCN, Head hoặc Admin/.test(l) && /Thông tin lớp/.test(l), l);
   }));
 }
