@@ -1,8 +1,8 @@
 # Bàn giao phần 42d-2: Báo cáo tháng / tuần (Việc 7 đến 10)
 
-Nhánh `phong/dot-42d-2-bao-cao`, trên main `75c783abb`. Phiếu `42d-tien-do-bao-cao.md`, khung `thiet-ke/v75` màn 8. Khung → web và bảng thao tác: `khop-khac-42d-2.md`.
+Nhánh `phong/dot-42d-2-bao-cao`, trên main `07e78bffc`. Phiếu `42d-tien-do-bao-cao.md`, khung `thiet-ke/v75` màn 8. Khung → web và bảng thao tác: `khop-khac-42d-2.md`.
 
-`npm run check` đầy đủ: **chưa** chạy trên nền này (PTA rà trước rồi mới chạy một lượt). Lượt trước trên nền cũ `493a2caa1` đỏ bốn phép: cách viết `@container` ở CSS, ngoại lệ cỡ chữ theo khung, `man-gv.json` cùng một chữ Việt cứng, và worktree chưa cài gói. Đã sửa cả bốn, chạy lại từng phép đều đạt. Trên main `75c783abb`: 829 phép liên quan đạt, `tsc` web và các bước `kiem-*` sạch.
+`npm run check` đầy đủ: **chưa** chạy trên nền này (PTA rà trước rồi mới chạy một lượt). Lượt trước trên nền cũ `493a2caa1` đỏ bốn phép: cách viết `@container` ở CSS, ngoại lệ cỡ chữ theo khung, `man-gv.json` cùng một chữ Việt cứng, và worktree chưa cài gói. Đã sửa cả bốn, chạy lại từng phép đều đạt. Trên main `07e78bffc`: 854 phép liên quan đạt, `tsc` web và các bước `kiem-*` sạch.
 
 ## Đã làm
 - `GET /classes/:id/chu-da-ghi`: thêm bậc Ý thức, vi phạm xảy ra hoặc xử lý trong kỳ kèm cách xử lý, PA đang chạy của Case, điểm bài Test từng kỹ năng (`diemGocNhieu`). Một lần đọc cho cả lớp.
@@ -26,7 +26,7 @@ Nhánh `phong/dot-42d-2-bao-cao`, trên main `75c783abb`. Phiếu `42d-tien-do-b
 5. Bấm ‹ › giữa hai lớp: tab dựng lại theo lớp, bài đang gõ được đẩy lưu trước.
 6. "Vi phạm T9" lấy tháng từ đợt, không theo hạn đã dời; đợt thêm chỉ ghi "Vi phạm".
 
-Phép `42d2-7a`, `42d2-10b` đến `42d2-10e` thấy đỏ rồi xanh; 817 phép liên quan đạt. Đã bấm trên trình duyệt chỗ 1, 2, 4, 5 (dữ liệu mẫu, làm chậm lượt tải 2,5 giây).
+Phép `42d2-7a`, `42d2-10b` đến `42d2-10e` thấy đỏ rồi xanh; các phép liên quan đạt. Đã bấm trên trình duyệt chỗ 1, 2, 4, 5 (dữ liệu mẫu, làm chậm lượt tải 2,5 giây).
 
 ## Khác khung, [XM] (PTA đã duyệt giữ cả ba)
 - [XM] "Không báo cáo" ở chân bài chỉ cho người quyết đợt; khung vẽ cả ở GV. Đề xuất: giữ, vì cho GV là đổi quyền.
