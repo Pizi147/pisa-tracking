@@ -48,21 +48,16 @@ export function chiaSos(rows: readonly Hang[]): { sos: DongSosHv[]; khong: { r: 
   return { sos: sos.sort((a, b) => b.nay.muc - a.nay.muc), khong };
 }
 
-/**
- * SOS THEO TỪNG HV · LỚP FAST TRACK (Đợt 42b, N506, khung v75 màn 8): HV đang SOS so với đợt trước, mũi đầu dòng mở các đợt cũ thẳng cột; ngay dưới là HV từng SOS mà nay không SOS.
- * Bấm dòng mở tuyến của đợt đó (`onTuyen`); đợt chưa có tuyến thì mở phiếu MT. Điểm và mức từ `/roster` của trang, hạn từ `tuyen` (`/phoi-hop-sos`): 0 request thêm.
- */
-export function BangSosLop({ sos, khong, tuyen, homNay, lop, onTuyen }: ReturnType<typeof chiaSos> & { tuyen: Readonly<Record<number, TomTuyen>>; homNay: string; lop: string; onTuyen: MoTuyen }) {
-  const [moCu, setMoCu] = useState<ReadonlySet<number>>(new Set());
+/** HV của một đợt SOS: dòng danh sách lớp, hoặc HV của hồ sơ. */
+type HvSos = Pick<Hang, 'id' | 'fullName'> & { timeline: readonly { id: number; kindLabel?: string; weekStart?: string | null }[]; standing?: Hang['standing'] | null };
+/** Các ô của một đợt SOS, chỗ mở đợt đó (tuyến, chưa có tuyến thì phiếu MT): hồ sơ lớp và hồ sơ HV dùng chung. */
+function useDotSos(tuyen: Readonly<Record<number, TomTuyen>>, homNay: string, onTuyen: MoTuyen) {
   const [phieu, setPhieu] = useState<{ hv: number; id: number; ten: string } | null>(null);
-  const bat = (id: number) => setMoCu((c) => { const n = new Set(c); if (!n.delete(id)) n.add(id); return n; });
-  const ngCanh = (ds: readonly { r: Hang }[]): NguCanhDs => ({ loai: 'hoc-vien', ids: ds.map((x) => x.r.id), nhan: t('Lớp {lop}', { lop }) });
-
-  const mtCua = (r: Hang, x: DotSos) => {
+  const mtCua = (r: HvSos, x: DotSos) => {
     const l = r.timeline.find((y) => y.id === x.attemptId), s = r.standing;
     return { ten: dich(l?.kindLabel ?? s?.attemptLabel ?? 'MT'), tuan: l?.weekStart ?? (s as { attemptWeekStart?: string | null } | null | undefined)?.attemptWeekStart ?? null };
   };
-  const moDot = (r: Hang, x: DotSos) => (tuyen[x.attemptId]
+  const moDot = (r: HvSos, x: DotSos) => (tuyen[x.attemptId]
     ? onTuyen({ loai: tuyen[x.attemptId].loai, khoa: tuyen[x.attemptId].khoa, tieuDe: `SOS ${x.muc} · ${mtCua(r, x).ten}`, hocVien: r.fullName })
     : setPhieu({ hv: r.id, id: x.attemptId, ten: `${r.fullName} · ${mtCua(r, x).ten}` }));
   const oKn = (kn: readonly string[]) => (kn.length ? <span className="inline-flex gap-1">{kn.map((k) => <span key={k} className="cv-kn">{k}</span>)}</span> : GACH);
@@ -72,7 +67,7 @@ export function BangSosLop({ sos, khong, tuyen, homNay, lop, onTuyen }: ReturnTy
     if (tom?.ketThuc) return <span className="whitespace-nowrap text-[13px] text-dim">{tom.ketThucLuc ? t('xong {ngay}', { ngay: ngayNgan(tom.ketThucLuc).slice(0, 5) }) : t('xong')}</span>;
     return o?.han ? <span title={[dich(o.ten), o.laToi ? t('Bạn') : o.nguoi].filter(Boolean).join(' · ')}><HanO han={o.han} gio={o.gio} homNay={homNay} /></span> : GACH;
   };
-  const oDot = (r: Hang, x: DotSos, truoc: DotSos | null, k: string): ReactNode => {
+  const oDot = (r: HvSos, x: DotSos, truoc: DotSos | null, k: string): ReactNode => {
     const mt = mtCua(r, x);
     switch (k) {
       case 'mt': return <><b className="font-semibold">{mt.ten}</b>{mt.tuan && <small>{tuanLich(mt.tuan, homNay)}</small>}</>;
@@ -85,6 +80,19 @@ export function BangSosLop({ sos, khong, tuyen, homNay, lop, onTuyen }: ReturnTy
       default: return null;
     }
   };
+  return { mtCua, moDot, oDot, oKn, oOvr, phieu: phieu && <PanelPhieuMt hv={phieu} ds={[phieu]} onDong={() => setPhieu(null)} /> };
+}
+
+/**
+ * SOS THEO TỪNG HV · LỚP FAST TRACK (Đợt 42b, N506, khung v75 màn 8): HV đang SOS so với đợt trước, mũi đầu dòng mở các đợt cũ thẳng cột; ngay dưới là HV từng SOS mà nay không SOS.
+ * Bấm dòng mở tuyến của đợt đó (`onTuyen`); đợt chưa có tuyến thì mở phiếu MT. Điểm và mức từ `/roster` của trang, hạn từ `tuyen` (`/phoi-hop-sos`): 0 request thêm.
+ */
+export function BangSosLop({ sos, khong, tuyen, homNay, lop, onTuyen }: ReturnType<typeof chiaSos> & { tuyen: Readonly<Record<number, TomTuyen>>; homNay: string; lop: string; onTuyen: MoTuyen }) {
+  const [moCu, setMoCu] = useState<ReadonlySet<number>>(new Set());
+  const bat = (id: number) => setMoCu((c) => { const n = new Set(c); if (!n.delete(id)) n.add(id); return n; });
+  const ngCanh = (ds: readonly { r: Hang }[]): NguCanhDs => ({ loai: 'hoc-vien', ids: ds.map((x) => x.r.id), nhan: t('Lớp {lop}', { lop }) });
+
+  const { mtCua, moDot, oDot, oKn, oOvr, phieu } = useDotSos(tuyen, homNay, onTuyen);
   const hangSos = ({ r, nay, cu }: DongSosHv) => {
     const mo = cu.length > 0 && moCu.has(r.id);
     return (
@@ -129,7 +137,23 @@ export function BangSosLop({ sos, khong, tuyen, homNay, lop, onTuyen }: ReturnTy
           <div className="bang-mt bang-sos khong"><Bang deu ten={t('Không SOS')} cot={COT_KHONG} hang={khong} khoa={(x) => x.r.id} hangRieng={hangKhong} khung={false} the375={false} /></div>
         </TangVp>
       )}
-      {phieu && <PanelPhieuMt hv={phieu} ds={[phieu]} onDong={() => setPhieu(null)} />}
+      {phieu}
+    </>
+  );
+}
+
+const COT_CU = COT_SOS.filter((c) => c.key !== 'ten').map((c) => (c.key === 'mt' ? { ...c, kieu: 'ten' as const, rong: 150 } : c.key === 'han' ? { ...c, nhan: t('Kết thúc') } : c));
+/** SOS CÁC ĐỢT TRƯỚC của một HV (Đợt 43a, hồ sơ HV): cùng ô, cùng chỗ mở với dòng đợt cũ ở hồ sơ lớp, mới nhất trên cùng. */
+export function BangSosCu({ hv, cu, tuyen, homNay, onTuyen }: { hv: HvSos; cu: DotSos[]; tuyen: Readonly<Record<number, TomTuyen>>; homNay: string; onTuyen: MoTuyen }) {
+  const { moDot, oDot, phieu } = useDotSos(tuyen, homNay, onTuyen);
+  const hang = cu.map((x, i) => ({ x, truoc: cu[i - 1] ?? null })).reverse();
+  return (
+    <>
+      <div className="bang-mt bang-sos"><Bang deu ten={t('SOS các đợt trước')} cot={COT_CU} hang={hang} khoa={({ x }) => x.attemptId} khung={false} the375={false}
+        hangRieng={({ x, truoc }) => (
+          <tr key={x.attemptId} className="cursor-pointer" onClick={bamHang(() => moDot(hv, x))}>{COT_CU.map((c) => <OBang key={c.key} c={c}>{oDot(hv, x, truoc, c.key)}</OBang>)}</tr>
+        )} /></div>
+      {phieu}
     </>
   );
 }

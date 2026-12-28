@@ -384,6 +384,8 @@ export type DaiHocVien = {
   mon: { ma: string; ngan: string } | null;
   /** N273 c13: id bản ghi Hoàn tác của lần "Chuyển ngay" (có khi nút `hoan-tac-chuyen`). */ dao?: number;
 };
+/** Đợt 43a (N477 mục 6f): một lần chuyển lớp cùng lộ trình, tên lớp cũ. `doc` = người xem mở được phiếu bàn giao. */
+export type LopTruoc = { lenhId: number; code: string; coPhieu: boolean; doc: boolean };
 /** N391: ai huỷ được quyết định thì đổi được ngày (panel Chuyển lớp); Tạm dừng / Kết thúc không có lớp chuyển đến thì không. */
 export const coDoiNgay = (dai: Pick<DaiHocVien, 'nut' | 'lopDich'>): boolean => dai.nut.includes('huy-lenh') && !!dai.lopDich;
 

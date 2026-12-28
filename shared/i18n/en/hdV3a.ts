@@ -127,7 +127,7 @@ export const EN_HD_V3A = {
   'Nút ⋯ của lớp': 'The class ⋯ button',
   'GVCN: <b>Thông tin lớp</b> · <b>Sửa thông tin học viên</b> · <b>+ Học viên</b> · <b>Cuối khoá…</b> (lớp thường) · <b>Xuất Excel</b>.': 'Core teacher: <b>Class info</b> · <b>Edit student info</b> · <b>+ Student</b> · <b>End of course…</b> (regular class) · <b>Export Excel</b>.',
   'Mọi GV: <b>Lịch sử</b> — mỗi lần lưu: ai · lúc · nguồn · lý do · trước → sau.': 'Every teacher: <b>History</b> — each save: who · when · source · reason · before → after.',
-  'Hai tab: <b>Vi phạm</b> · <b>Tình hình học tập</b> (gồm Phối hợp SOS); số = đang chờ.': 'Two tabs: <b>Incident</b> · <b>Learning update</b> (with SOS coordination); the number = still open.',
+  'Tab <b>Ý thức - Vi phạm</b>; tab <b>Tình hình học tập - SOS</b> (gồm Phối hợp SOS); số = đang chờ.': 'Tab <b>Conduct - Violations</b>; tab <b>Learning status - SOS</b> (with SOS coordination); the number = still open.',
   'Menu Tài khoản: <b>Ngôn ngữ</b> VI / EN (nhớ theo tài khoản) · <b>Giao diện</b> Theo máy / Sáng / Tối.': 'Account menu: <b>Language</b> VI / EN (kept per account) · <b>Display</b> System / Light / Dark.',
   'Dải chỉ số theo <b>Từ tuần → Đến tuần</b>; bấm số mở danh sách.': 'Metrics strip by <b>From week → To week</b>; tap a number for the list.',
   'Khối <b>Lớp đang dạy</b> · <b>Học thuật</b> · <b>Việc đang tồn</b> (<b>Mở Công việc ›</b>).': 'Blocks <b>Classes taught</b> · <b>Academic</b> · <b>Open tasks</b> (<b>Open Tasks ›</b>).',

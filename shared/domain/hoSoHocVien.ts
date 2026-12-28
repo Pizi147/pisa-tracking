@@ -19,16 +19,16 @@ import { dich, ghepChu, kem, t, type ChuKhoa } from '../i18n/index.ts';
 import { fmtBand } from './display.ts';
 import type { PaKy } from './week.ts';
 
-// ====================================================================== hai tab (D2, A6; N454 bỏ Hành trình)
+// ====================================================================== các tab (D2, A6; Đợt 43a: tách Ý thức và Tình hình học tập)
 
-export const HO_SO_TABS = ['hoc-thuat', 'y-thuc'] as const;
+export const HO_SO_TABS = ['hoc-thuat', 'y-thuc', 'tinh-hinh', 'hanh-trinh'] as const;
 export type HoSoTab = (typeof HO_SO_TABS)[number];
 export const HO_SO_TAB_LABEL: Record<HoSoTab, string> = {
-  'hoc-thuat': t('Học thuật'), 'y-thuc': t('Ý thức & Phối hợp'),
+  'hoc-thuat': t('Học thuật'), 'y-thuc': t('Ý thức - Vi phạm'), 'tinh-hinh': t('Tình hình học tập - SOS'), 'hanh-trinh': t('Hành trình'),
 };
-/** Giá trị lạ (gồm `hanh-trinh` ở link cũ, N454), rỗng hay thiếu → 'hoc-thuat' (tab mặc định). Không nhớ bằng localStorage (A6). */
+/** Giá trị lạ, rỗng hay thiếu → 'hoc-thuat' (tab mặc định). `hanh-trinh` cũng về đó cho tới khi 43a-2 vẽ tab. Không nhớ bằng localStorage (A6). */
 export function parseHoSoTab(v: string | null | undefined): HoSoTab {
-  return (HO_SO_TABS as readonly string[]).includes(v ?? '') ? (v as HoSoTab) : 'hoc-thuat';
+  return v !== 'hanh-trinh' && (HO_SO_TABS as readonly string[]).includes(v ?? '') ? (v as HoSoTab) : 'hoc-thuat';
 }
 
 // ====================================================================== ô số nhỏ của tab Ý thức (A3)
@@ -63,6 +63,20 @@ export type PhuongAnTomTat = {
   closedReason?: string | null;
 };
 export const dangChay = (p: { status: string }) => p.status === 'planned' || p.status === 'started';
+
+type PaDauHoSo = { id: number; status: string; name: string; performer: string | null; actionDue: string | null; actionOverdue: boolean;
+  preset?: boolean; confirmedAt?: string | null; choXacNhan?: boolean; chuaChay?: boolean; pendingApproval?: boolean };
+/** Trạng thái một PA đang chạy, cùng chữ với thẻ PA trong Case (`CasePanel`). PA quy chế chưa xác nhận mà không chờ xác nhận = đang chờ Head duyệt đổi PA. */
+const ttPa = (p: PaDauHoSo) => (p.choXacNhan ? t('Chờ xác nhận') : p.chuaChay ? t('Chưa bắt đầu')
+  : p.pendingApproval || (p.preset && !p.confirmedAt && p.status === 'planned') ? t('Chờ Head duyệt') : t('Đang chạy'));
+/** Ô "PA" ở đầu hồ sơ (Đợt 43a): mọi PA đang chạy của lộ trình, hạn gần trước, không hạn ở cuối. Một PA nằm ở hai hàng kỹ năng đếm một lần. */
+export function tomPa(bang: readonly { short: string; cases: readonly { id: number; plans: readonly PaDauHoSo[] }[] }[] | null | undefined) {
+  const thay = new Set<number>();
+  const dong = (bang ?? []).flatMap((r) => r.cases.flatMap((c) => c.plans.filter((p) => dangChay(p) && !thay.has(p.id) && !!thay.add(p.id))
+    .map((p) => ({ caseId: c.id, paId: p.id, kn: r.short, ten: p.name, nguoi: p.performer, tt: ttPa(p), han: p.actionDue, quaHan: p.actionOverdue }))))
+    .sort((a, b) => (a.han ?? '9999').localeCompare(b.han ?? '9999'));
+  return { so: dong.length, dong };
+}
 
 /**
  * Cột 2 đầu thẻ case: `{n} PA · {k} có kết quả` + việc gần nhất có hạn (`tiep`). Chỉ xét PA ĐANG CHẠY; Case đã xong → không

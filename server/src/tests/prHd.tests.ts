@@ -290,7 +290,7 @@ export async function runPrHdTests(t: any) {
     for (const [vai, h] of [['tvv', tvv], ['cx', cx]] as [string, any][]) for (const v of h.lam) {
       const [dau, cuoi] = v.loiChinh.chu.split(' › ').filter((x: string) => x !== '⋯');
       if (dau === 'Công việc' && cuoi) assert(nhom.includes(cuoi), `${vai} ${v.id}: nhóm Công việc "${cuoi}" không có ở NHOM_VIEC_LABEL`);
-      if (dau === 'Hồ sơ HV' && cuoi && !cuoi.includes('&')) assert(nut.includes(cuoi) || cuoi === 'Ý thức & Phối hợp', `${vai} ${v.id}: nút "${cuoi}" không có ở NHAN_VIEC_QUAN_LY`);
+      if (dau === 'Hồ sơ HV' && cuoi && !cuoi.includes('&')) assert(nut.includes(cuoi) || cuoi === 'Tình hình học tập - SOS', `${vai} ${v.id}: nút "${cuoi}" không có ở NHAN_VIEC_QUAN_LY`);
     }
     /* N52 (chủ SP 18/11) + N58 / N63 (21/11): CX có màn Công việc (xem / làm thay); lối chính ở đó chỉ ba thẻ giao việc (trả lại, đổi người, đang theo dõi); chọn bước tiếp là việc của QL / TVV. */
     assert(cx.man.some((m: any) => m.id === 'cong-viec') && cx.lam.every((v: any) => ['tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'giao-viec', 'viec-duoc-giao'].includes(v.id) || (v.loiChinh.man !== 'cong-viec' && !(v.loiTat ?? []).includes('cong-viec'))), 'CX: lối chính ở Công việc chỉ ba thẻ N58 (trả lại, đổi người, đang theo dõi) + hai thẻ việc tay N226 (giao việc, việc được giao)');

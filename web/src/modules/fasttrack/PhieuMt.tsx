@@ -563,7 +563,7 @@ const nhanMt = (d: { kind: string; attemptNo: number }) => (d.kind === 'mt0' ? '
 /**
  * Panel phiếu MT ở hồ sơ Lớp: ‹ n/N › đi theo danh sách HV đang hiện (mỗi HV lượt của dòng đó), đổi đợt ở trong phiếu. Bài lớp thường mở trang của nó như cũ.
  */
-export function PanelPhieuMt({ ds, hv, onDong }: { /** HV đang hiện có MT, đúng thứ tự bảng. */ ds: readonly { hv: number; id: number; ten: string }[]; hv: { hv: number; id: number; ten: string }; onDong: () => void }) {
+export function PanelPhieuMt({ ds, hv, onDong, onDoi }: { /** Trang mở phiếu cần tải lại thêm (hồ sơ HV). */ onDoi?: () => void; /** HV đang hiện có MT, đúng thứ tự bảng. */ ds: readonly { hv: number; id: number; ten: string }[]; hv: { hv: number; id: number; ten: string }; onDong: () => void }) {
   const [o, setO] = useState<{ hv: number; id: number; ten: string; kn: string | null }>({ ...hv, kn: null });
   const navigate = useNavigate();
   const i = ds.findIndex((x) => x.hv === o.hv);
@@ -572,7 +572,7 @@ export function PanelPhieuMt({ ds, hv, onDong }: { /** HV đang hiện có MT, �
   return (
     <PhieuMt id={o.id} kn={o.kn} emTiep={sau ? (kn) => setO({ ...sau, kn }) : null}
       onDoiLuot={(r, studentId) => (r.kind === 'mock' || r.kind === 'mt0' ? setO({ ...o, id: r.id, ten: `${o.ten.split(' · ')[0]} · ${nhanMt(r)}`, kn: null }) : navigate(attemptHref({ ...r, studentId })))}
-      panel={{ ten: o.ten, viTri: i + 1, tong: i >= 0 ? ds.length : 0, truoc: sang(i - 1), sau: sang(i + 1), onDong, onDoi: () => invalidate('/classes') }} />
+      panel={{ ten: o.ten, viTri: i + 1, tong: i >= 0 ? ds.length : 0, truoc: sang(i - 1), sau: sang(i + 1), onDong, onDoi: () => { invalidate('/classes'); onDoi?.(); } }} />
   );
 }
 

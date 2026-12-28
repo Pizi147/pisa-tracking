@@ -151,3 +151,4 @@ export * from './tenBuoc.ts';
 export * from './chonPa.ts';
 export * from './camXuc.ts';
 export * from './phanCongNgay.ts';
+export * from './suKienHv.ts';
