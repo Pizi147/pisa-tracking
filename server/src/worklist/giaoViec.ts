@@ -31,7 +31,7 @@ import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { gvcnCuaEm, nguoiGiuDot, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
 import type { BoChup } from '../platform/thungRac.ts';
 import { chaCuaLuot, chaSua, docChaCuaLuot, giuChinhSos, goTinTuXongSos, themDongTheoDoi, type ChaSos, docGiuChinhSos, mocTuXongSos, sosLuotSql } from '../yThuc/sosCha.ts';
-import { aiBaoPh, dongCauPh, CHI_NHANH_EM, CHO_GV_SUA, CHUA_HT, DA_HT, nhanChoSua, MOI_SQL, coTheGhi, MO_TA_TAY_SQL, daRutBaoPh, ghiChuNguoiGo, moTaViPham, suaHanBaoPh, viPhamThem, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
+import { aiBaoPh, dongCauPh, CHI_NHANH_EM, CHO_GV_SUA, CHUA_HT, DA_HT, nhanChoSua, MOI_SQL, coTheGhi, MO_TA_TAY_SQL, TRA_LOI_TH_SQL, daRutBaoPh, ghiChuNguoiGo, moTaViPham, suaHanBaoPh, viPhamThem, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { docPhCuaViPham, traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { deNghiBoCua, dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop, moTaSosTuDong } from '../yThuc/phoiHop.ts';
 import { diemCuaLuot } from '../fasttrack/attempts.ts';
@@ -285,7 +285,7 @@ export function docViec(loai: LoaiGiao, id: number): Viec {
   return ganTen(docViecMay(loai, id));
 }
 const dongViecBaoPh = (id: number): any => db().prepare(`SELECT v.*, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, m.status AS xu_ly_status,
-        m.kind AS mt_kind, m.custom_name AS mt_ten, m.note AS mt_note, ${MO_TA_TAY_SQL} AS mt_tay, (SELECT th.noi_dung FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_nd, ${CAU_PH_SQL('v')} AS md_cau,
+        m.kind AS mt_kind, m.custom_name AS mt_ten, m.note AS mt_note, ${MO_TA_TAY_SQL} AS mt_tay, (SELECT COALESCE(${TRA_LOI_TH_SQL('th')}, th.noi_dung) FROM tinh_hinh_hoc_tap th WHERE th.id = v.tinh_hinh_id) AS th_nd, ${CAU_PH_SQL('v')} AS md_cau,
         (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS attempt_id, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
         (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot,
         ${LOP_EM_SQL('v.student_id')} AS md_lop, ${LENH_LOP_SQL('v.lenh_chuyen_id')} AS md_lenh, ${CHINH_CL_SQL('v.lenh_chuyen_id')} AS md_chinh FROM viec_bao_ph v

@@ -263,7 +263,7 @@ async function hoanThanhGop(t: YThucTestKit) {
       if (process.env.VET) for (const [k2, v] of luot) console.log(`      ${k2}: ${v.join('  ')}`);
       console.log(`      lượt cao nhất ${JSON.stringify(cao)} · số câu cả chuỗi ${cau[1]} → ${cau[0]}`);
       /* Đợt 39d: tinh_hinh 26 → 28 (tin Có kết quả tới người theo dõi mặc định), nhan_tin 20 → 22 (tin tới người theo dõi việc chính): các câu đọc nối nhau. */
-      const TRAN: Record<string, number> = { bao_ph: 38, phoi_hop: 36, meeting: 32, tinh_hinh: 28, nhan_tin: 22 };
+      const TRAN: Record<string, number> = { bao_ph: 38, phoi_hop: 36, meeting: 32, tinh_hinh: 32, nhan_tin: 22 };   // Đợt 42e: tinh_hinh 28 → 32 (trả lời sinh việc báo PH, mở lại gỡ việc đó)
       const vuot = [...Object.entries(cao).filter(([l, n]) => n > TRAN[l]).map(([l, n]) => `${l}: ${n} lượt > ${TRAN[l]}`), ...nhieu, ...(cau[0] > cau[1] * 1.1 ? [`số câu ${cau[1]} → ${cau[0]}, quá 10 %`] : [])];
       assert(!vuot.length, vuot.join('\n      '));
       assert(!kq.sai.length && VIEC.every(([, ds]) => ds.length), `${JSON.stringify(kq.ma)} ${JSON.stringify(VIEC)}\n      ${kq.sai.join('\n      ')}`);

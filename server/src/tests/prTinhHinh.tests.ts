@@ -197,7 +197,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     assert(cam, 'GVBM không trả lời');
     th.traLoiTinhHinh(gvcn, id, { traLoi: 'Cô Writing nói HV theo kịp, cần thêm Task 2' });
     const v = th.tinhHinhCuaEm(tvv, [sid])[0];
-    assert(v.trangThai === 'xong' && /Task 2/.test(v.traLoi), JSON.stringify(v));
+    assert(v.trangThai === 'mo' && v.buoc === 'bao_ph' && /Task 2/.test(v.traLoi), JSON.stringify(v));   // Đợt 42e (N494 mục 6 ⑩): trả lời xong là tới bước TVV báo PH
     let camTvv = false;
     try { th.guiTinhHinh(tvv, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'TVV gửi chiều GV thử' }); } catch { camTvv = true; }
     assert(camTvv, 'TVV không có quyền chiều gv_tvv');

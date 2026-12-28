@@ -669,7 +669,12 @@ function dungTinhHinh(ids: number[], homNay: string): TuyenNoi[] {
         ids: [...new Set([...giu.ids, ...(r.tra_loi_boi ? [r.tra_loi_boi] : [])])], lam: r.tra_loi_boi ? [r.tra_loi_boi] : [], nd: r.tra_loi ?? null, nhanNd: 'tra_loi', viec: vt })
       : buoc({ khoa: 'tra_loi', ten: 'Tình hình học tập', trangThai: 'dang', chiTiet: 'GVCN trả lời', ...giu, han: r.han ?? null, viec: vt }));
     tt.buoc.at(-1)!.pt = r.phu_trach_id ? [r.phu_trach_id] : [];
-    tt.buoc.at(-1)!.docRieng = (p) => giuBuoc(p, tt, tt.buoc.at(-1)!) || theoDoiCon(p, tt.cn, `tinh_hinh:${r.id}`);
+    const tl = tt.buoc.at(-1)!;   // bước ba thêm dưới đây không đổi quyền đọc câu trả lời
+    tl.docRieng = (p) => giuBuoc(p, tt, tl) || theoDoiCon(p, tt.cn, `tinh_hinh:${r.id}`);
+    /* N494 mục 6 ⑩: bước ba. Câu đã xong mà không có việc = trả lời trước ngày lên bản, hoặc máy tự chốt: tuyến dừng ở hai bước. */
+    const bp = ds(r.bp)[0], ba = { khoa: 'bao_ph', ten: 'TVV báo lại PH', tvvTen: r.tvv_ten ?? null };
+    if (bp) tt.buoc.push(...buocBaoPh(tt, bp, homNay, ba));
+    else if (r.trang_thai === 'mo') tt.buoc.push(baoPhCho(tt, { ...ba, sau: 'sau khi GVCN trả lời' }));
     return tt;
   });
 }

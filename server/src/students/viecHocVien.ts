@@ -31,7 +31,7 @@ import { kem, type Bien } from '../../../shared/i18n/index.ts';
 const gapCua = (han: string | null, today: string, quaHan = false): ViecHocVien['gap'] =>
   quaHan || (han && han < today) ? 'qua-han' : !han ? null : han <= addDays(today, HAN_GAN_NGAY) ? 'gan' : 'chua';
 
-const TRUONG_GOC = ['tieuDe', 'phu', 'contextLabel', 'actionLabel', 'reason', 'kind', 'luot', 'attemptNo', 'tuanThi', 'ten', 'loaiPa', 'loaiBaoPh', 'noiDung', 'nhomChuyenLop', 'nguoiHoi', 'classCode', 'kyNang', 'kns', 'kn', 'chonBuoc', 'conTong', 'conXong'] as const;
+const TRUONG_GOC = ['tieuDe', 'phu', 'contextLabel', 'actionLabel', 'reason', 'kind', 'luot', 'attemptNo', 'tuanThi', 'ten', 'loaiPa', 'loaiBaoPh', 'noiDung', 'nhomChuyenLop', 'nguoiHoi', 'nguoiTraLoi', 'classCode', 'kyNang', 'kns', 'kn', 'chonBuoc', 'conTong', 'conXong'] as const;
 export type GocViec = Partial<Record<(typeof TRUONG_GOC)[number], any>>;
 const gocCua = (v: any): GocViec => Object.fromEntries(TRUONG_GOC.filter((k) => v[k] != null).map((k) => [k, v[k]]));
 
