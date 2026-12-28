@@ -4227,7 +4227,7 @@ api.patch('/mgmt-tasks/:id', requireAuth, wrap((req) =>
 /** R2 C8: Xoá việc vận hành chưa có cập nhật → Thùng rác (Hoàn tác / Khôi phục); đã có cập nhật → 400 (dùng Dừng hẳn). */
 api.delete('/mgmt-tasks/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return mgmtSvc.xoaViec(principalOf(req), pInt(req, 'id'));
+  return mgmtSvc.xoaViec(principalOf(req), pInt(req, 'id'), req.query.hoanTac === '1');
 }));
 
 // ============================================================ Quản trị (lối phụ)

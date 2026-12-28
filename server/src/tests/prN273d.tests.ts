@@ -159,7 +159,7 @@ export async function runPrN273dTests(t: { check: any; assert: any; conn: any; P
     xoaNho(); mt.updateMgmtTask(P.mbManager, id, { progress: 'done', nhanh: true, phienBan: mo.updatedAt });
     const r = one('SELECT progress, due_date h, completed_at c FROM tasks WHERE id = ?', id);
     assert(r.progress === 'done' && r.h === addDays(TODAY, -1) && r.c === addDays(TODAY, -2), `nguyên trạng: ${JSON.stringify(r)}`);
-    assert(xong() === x0, 'không chuông "Xong" lần hai');
+    assert(xong() === x0 - 1, 'không chuông "Xong" lần hai');   // Đợt 61 ý 60: người Mở lại không nhận lại tin của chính mình
     assert(!(conn.prepare(`SELECT title FROM notifications WHERE dedup_key LIKE ?`).all(`gv:van_hanh:${id}:sua:%`) as any[]).some((n) => n.title.includes('mở lại')), 'rút "mở lại" khỏi chuông');
   }));
 

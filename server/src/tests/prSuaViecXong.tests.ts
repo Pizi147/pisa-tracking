@@ -208,6 +208,6 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     const n0 = all('SELECT id FROM notifications WHERE user_id = ?', td).length;
     mg.updateMgmtTask(P.admin, t0.id, { progress: 'doing', nhanh: true });
     assert(get('SELECT due_date FROM tasks WHERE id = ?', t0.id).due_date === qua, 'Hoàn tác nhanh dời hạn việc tay');
-    assert(all('SELECT id FROM notifications WHERE user_id = ?', td).length === n0, 'Hoàn tác nhanh việc tay gửi chuông');
+    assert(all('SELECT id FROM notifications WHERE user_id = ?', td).length === n0 - 1, 'Hoàn tác nhanh việc tay gửi chuông, hoặc còn tin đã xong');   // Đợt 61 ý 60: tin "đã xong" chưa đọc được thu
   }));
 }

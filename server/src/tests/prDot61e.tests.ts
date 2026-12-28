@@ -1,0 +1,69 @@
+/** PHÉP KIỂM ĐỢT 61, lô 8 và lô 9 (`docs/superpowers/specs/2026-12-29-dot-61/ke-hoach.md`, ý 60 đến 75). Mỗi ca cuộn lại (`thu`). */
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+export async function runPrDot61eTests(t: YThucTestKit) {
+  const { check, assert, conn, P, TODAY, addDays } = t as any;
+  console.log('\nĐợt 61 · lô 8, 9: chuông sau Hoàn tác, giao việc, lớp và HV');
+  const mg: any = await import('../worklist/mgmttasks.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const ttl: any = await import('../classes/thongTinLop.ts');
+  const week: any = await import('../platform/week.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const { xoaNho, voiXacNhan }: any = await import('../platform/nguCanhRequest.ts');
+
+  const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const lam = <T>(fn: () => T): T => { xoaNho(); const r = fn(); xoaNho(); return r; };
+  const HEAD = P.mbManager, NOW = new Date().toISOString(), T2 = week.mondayOf(TODAY) as string;
+  const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  let so = 0;
+  const nguoi = (role = 'teacher') => loadPrincipal(accounts.createAccount(P.admin, { email: `d61e.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d61e', fullName: `Thử D61E ${so}`, roles: [{ role, branches: ['MB'] }] }).userId);
+  const mocTin = () => get('SELECT COALESCE(MAX(id), 0) m FROM notifications').m as number;
+  const chuTin = (u: any, tu = 0) => all('SELECT title FROM notifications WHERE user_id = ? AND id > ? ORDER BY id', u.userId, tu).map((x) => x.title as string);
+  const doc = (u: any) => conn.prepare('UPDATE notifications SET read_at = ? WHERE user_id = ?').run(NOW, u.userId);
+
+  // ---------------------------------------------------------------- ý 68, 69 · Đổi số lớp, chương trình rồi Hoàn tác
+  check('D61e-68 · đổi cả số lớp và chương trình, gửi lại số và chương trình cũ: mã lớp về như cũ; chỉ đổi số cũng vậy', thu(() => {
+    const id = intake.createClass(P.admin, { code: 'MB ELE 9917', branchId: MB, kind: 'ELE', startDate: T2, startPeriodId: week.ensurePeriod(T2).id }).id as number;
+    const ma = () => get('SELECT code c, programme_code p FROM classes WHERE id = ?', id), sua = (b: object) => lam(() => voiXacNhan(() => ttl.capNhatThongTinLop(HEAD, id, b)));
+    const cu = ma();
+    sua({ so: '9117', programmeCode: 'BE' }); bang(ma().c, 'MB BE 9117', 'đổi cả hai');
+    sua({ so: '9917', programmeCode: 'ELE' }); bang(ma(), cu, 'Hoàn tác cả hai');
+    sua({ so: '9118' }); sua({ so: '9917' }); bang(ma(), cu, 'Hoàn tác số lớp');
+  }));
+
+  // ---------------------------------------------------------------- ý 60 · Hoàn thành việc giao tay rồi Hoàn tác
+  const viec = (o: object) => lam(() => mg.createMgmtTask(HEAD, { title: 'Thử 61e', due: addDays(TODAY, 3), ...o })).id as number;
+  check('D61e-60 · việc giao tay Hoàn thành rồi Hoàn tác hoặc Mở lại: người theo dõi hết tin "đã xong" chưa đọc, đã đọc thì giữ; Hoàn tác Mở lại thì về đúng chữ cũ, đúng người; việc con cũng vậy', thu(() => {
+    const [gv, a, b] = [nguoi(), nguoi(), nguoi()], theoDoiIds = [a.userId, b.userId];
+    for (const cach of ['nhanh', 'mo-lai'] as const) for (const con of [false, true]) {
+      const chinh = con ? viec({ assigneeUserId: b.userId }) : null;
+      if (chinh) viec({ parentTaskId: chinh, assigneeUserId: a.userId });   // còn một việc con mở: việc chính không tự xong
+      const id = viec({ assigneeUserId: gv.userId, theoDoiIds, ...(chinh && { parentTaskId: chinh }) });
+      const dat = (p: any, progress: string, nhanh = false) => lam(() => mg.updateMgmtTask(p, id, { progress, ...(nhanh && { nhanh }) }));
+      const tin = () => all(`SELECT user_id u, title FROM notifications WHERE dedup_key GLOB ? ORDER BY user_id`, `gv:van_hanh:${id}:xong:*`);
+      dat(gv, 'done');
+      const goc = tin();
+      assert(goc.length >= 2 && goc.every((x) => x.title === `${gv.fullName} đã xong · Thử 61e`), `dựng ${cach} ${con}: ${JSON.stringify(goc)}`);
+      dat(gv, 'doing', cach === 'nhanh');
+      bang(tin(), [], `${cach}, việc con ${con}`);
+      if (cach === 'mo-lai') { dat(gv, 'done', true); bang(tin(), goc, `Hoàn tác Mở lại, việc con ${con}`); dat(gv, 'doing', true); }
+      dat(gv, 'done'); doc(a); dat(gv, 'doing', cach === 'nhanh');
+      bang(tin().map((x) => x.u), [a.userId], 'đã đọc thì giữ');
+    }
+  }));
+
+  // ---------------------------------------------------------------- ý 61 · + Task rồi Hoàn tác
+  check('D61e-61 · + Task rồi Hoàn tác: người nhận chưa đọc thì hết tin, đã đọc thì nhận đúng một tin đã xoá; Xoá việc thường vẫn báo', thu(() => {
+    for (const [cach, daDoc, kq] of [['hoan-tac', false, 0], ['hoan-tac', true, 1], ['xoa', false, 1]] as const) {
+      const [gv, td] = [nguoi(), nguoi()], id = viec({ assigneeUserId: gv.userId, theoDoiIds: [td.userId] });
+      bang([chuTin(gv).length, chuTin(td)], [1, []], 'dựng');
+      if (daDoc) doc(gv);
+      lam(() => mg.xoaViec(HEAD, id, cach === 'hoan-tac'));
+      bang([chuTin(gv).length, chuTin(gv).every((x) => x.includes('đã xoá việc')), chuTin(td)], [kq, true, []], `${cach} ${daDoc}: ${JSON.stringify(chuTin(gv))}`);
+    }
+  }));
+}

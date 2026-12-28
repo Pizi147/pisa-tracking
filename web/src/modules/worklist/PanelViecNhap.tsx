@@ -167,8 +167,8 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
         const key = `giao-viec-${r.id}`;
         toast.hoanTac(con.length ? t('Đã giao việc · kèm {n} việc con', { n: con.length }) : t('Đã giao việc'), async () => {
           try {
-            for (const id of idsCon) await api.del(`/mgmt-tasks/${id}`);
-            await api.del(`/mgmt-tasks/${r.id}`); invalidate('/mgmt-tasks'); invalidate('/my-work'); onDone(); onDong(); toast.push('ok', t('Đã hoàn tác'), { key });
+            for (const id of idsCon) await api.del(`/mgmt-tasks/${id}?hoanTac=1`);
+            await api.del(`/mgmt-tasks/${r.id}?hoanTac=1`); invalidate('/mgmt-tasks'); invalidate('/my-work'); onDone(); onDong(); toast.push('ok', t('Đã hoàn tác'), { key });
           } catch (e: any) { invalidate('/mgmt-tasks'); invalidate('/my-work'); toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
         }, { key });
       }
