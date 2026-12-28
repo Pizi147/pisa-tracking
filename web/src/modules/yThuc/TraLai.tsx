@@ -219,7 +219,7 @@ export function useMoViecSua(onDoi: () => void) {
     const ten = r.phuTrach.map((x) => x.ten).filter(Boolean).join(', '), chu = t('Đã trả lại cho {ten}', { ten: ten || t('GV') }), het = Date.now() + HOAN_TAC_MS;
     const hoan = () => hoanTacTraLai(r.id).then(() => { onDoi(); toast.push('ok', t('Đã hoàn tác')); return true; }, (e: any) => { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); return false; });
     const b = r.tuyen?.buoc.find((x) => x.viec?.loai === 'tra_lai' && x.viec.id === r.id);
-    const v: ViecSinh = { loai: 'tra_lai', id: r.id, ten: b?.ten ?? (r.violationId ? 'Vi phạm bị trả lại' : 'Lần xử lý bị trả lại'), nguoi: ten || null, laToi: !!b?.laToi, han: r.han, gio: r.gio, xem: b?.viec?.xem,
+    const v: ViecSinh = { loai: 'tra_lai', id: r.id, ten: b?.ten ?? t(r.violationId ? 'Vi phạm bị trả lại' : 'Lần xử lý bị trả lại'), nguoi: ten || null, laToi: !!b?.laToi, han: r.han, gio: r.gio, xem: b?.viec?.xem,
       em: { id: r.studentId, ten: r.tenEm, lop: r.viPham[0]?.classCode ?? null } };
     /* Ô Lý do vừa gửi được dọn ngay sau lời gọi này: chờ một nhịp rồi mới xem khung còn chữ dở không. */
     setTimeout(() => { if (coPanelDangSua() || !moVuaSinh([v], { chu, tai: true, het, hoan })) giu(chu, hoan); }, 100);

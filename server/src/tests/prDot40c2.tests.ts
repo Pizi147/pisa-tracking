@@ -29,7 +29,7 @@ const S = globalThis.__W40;
 export const api = { get: (u) => S.api('GET', u), put: (u, b) => S.api('PUT', u, b), post: (u, b) => S.api('POST', u, b), del: (u) => S.api('DELETE', u) };
 export const invalidate = () => S.doc.clear(), invalidateGop = invalidate, invalidateDung = invalidate, LAM_MOI_VIEC_CHINH = [];
 export class ApiError extends Error {}
-export const cauHetPhien = () => {}, datKhiHoanTac = () => {}, datKhiTuXong = () => {}, onInvalidate = () => () => {};
+export const cauHetPhien = () => {}, datKhiHoanTac = () => {}, datKhiTuXong = () => {}, batHoanTac = () => {}, nkVuaTuXong = () => [], luGhiCuoi = () => 0, onInvalidate = () => () => {};
 export const useApi = (u) => { if (u && !S.doc.has(u)) S.can.add(u); return { data: u ? S.doc.get(u) ?? null : null, loading: !!u && !S.doc.has(u), error: null, reload() { S.doc.delete(u); S.doi = true; } }; };
 export const getChung = async () => null, ngheBanMoi = () => () => {};
 export const useToast = () => ({ push() {}, hoanTac: (chu, fn) => { S.toast = { chu, fn }; } });`;
