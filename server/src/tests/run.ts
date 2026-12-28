@@ -10825,6 +10825,9 @@ await runPrDot42d2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 42c (N334, N495 ⑪): trang Duyệt, một khung cho mọi loại thẻ. */
 const { runPrDot42cTests } = bocTep('prDot42c', await import('./prDot42c.tests.ts'));
 await runPrDot42cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 57a (N532): Kết quả đầu ra lớp thường, chốt từng dòng, nhận xét lưu ngay. */
+const { runDot57aTests } = bocTep('dot57a', await import('./dot57a.tests.ts'));
+await runDot57aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
