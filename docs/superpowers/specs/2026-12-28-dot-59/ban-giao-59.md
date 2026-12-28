@@ -1,6 +1,6 @@
-# Bàn giao Đợt 59 · Hộp Lọc có trạng thái, panel không cuộn ngang thừa (N534)
+# Bàn giao Đợt 59 · Hộp Lọc, panel không cuộn ngang thừa, báo cáo PH (N534 đến N536)
 
-Nhánh `claude/dot-59-panel-khong-cuon-ngang-dfece9`. Không migrate, không đổi luật, quyền, API. Chưa chạy `npm run check` (chờ PTA xếp lượt, gộp `origin/main` trước).
+Nhánh `claude/dot-59-panel-khong-cuon-ngang-dfece9`. Không migrate, không đổi quyền. API: bỏ một đường (`POST /classes/:id/bao-cao-ph/dat-nhanh`), không thêm. Chưa chạy `npm run check`: chờ PTA xếp lượt, sau khi gộp `origin/main` có Đợt 58.
 
 ## Đã làm
 1. **Hộp Lọc ở Công việc:** hàng đầu là Trạng thái (Chưa xong · Đã xong · Tất cả), cùng giá trị với ô trạng thái ngoài hộp. Hộp chỉ dùng khi hàng gọn, nên lúc màn rộng trạng thái không bị bày hai lần. "Bỏ lọc" không đổi trạng thái, trạng thái không tính vào số ở nút Lọc.
@@ -22,8 +22,12 @@ Nhánh `claude/dot-59-panel-khong-cuon-ngang-dfece9`. Không migrate, không đ�
 
 Các panel còn lại đã đo đều vừa khung, gồm mọi nhóm việc có trong bản chép. Chỗ nghi trong kế hoạch mà đo thấy vừa: Tổng kết HV, Chuyển lớp (một và nhiều HV), Xếp lịch Test lớp thường, Xếp theo học viên. `StudentDetailPage` 835, `TabTongKetLop`, `YThucPhoiHop` 274 là bảng ở trang, không ở panel.
 
-## Chưa làm
-Việc 4 (N535, bấm lại mức thì bỏ chọn) và Việc 5 (N536, bỏ Đặt nhanh) được thêm vào kế hoạch trên main sau khi phiên này nhận việc. Nhánh này chưa có hai việc đó, chờ PTA giao.
+## Báo cáo PH (Việc 4, 5)
+- **Bỏ chọn mức (N535):** bấm lại mức đang chọn, ở từng tiêu chí hoặc ở "Cả n tiêu chí", hay bấm phím số trùng mức. Có mức kỳ trước thì về mức đó (viền đứt), không thì trống, có chấm vàng. Dùng chung cho tuần, tháng, đợt, ở tab của lớp và panel Công việc. Hàm thuần `bamMuc`, `bamCa`, `phimDai` ở `web/src/lib/nhapBc.ts`.
+- **Lưu:** đường lưu cũ ghi nguyên cả hàng nên không phải sửa máy chủ. HV đã có bản ghi mở lại thì không nạp lại mức kỳ trước. Bỏ một mức không đổi "Đủ", vì đủ tính theo nhận xét.
+- **Mũi tên ở đầu, cuối dải** nay không làm gì. Trước đây nó gọi lại đúng mức đang chọn, nên cũng nhận luôn mức viền đứt; muốn nhận thì bấm phím cách hoặc phím số.
+- **Đặt nhanh (N536):** bỏ nút, hộp, đường máy chủ, `tieuChiTrong`, câu hướng dẫn, chữ Anh riêng của nó. Giữ nhãn nhật ký và lịch sử ô để đọc dòng cũ.
+- **Còn lại để PTA biết:** `taiLaiHet` và `nhanBanMoiBc` (nhận bản mới khi cả phần đổi) chỉ có Đặt nhanh gọi. Kế hoạch bảo giữ phần kiểm này nên đã giữ, nhưng nay app không còn chỗ nào gọi.
 
 ## Chưa đo được
 - Loại việc không có dòng nào trong bản chép: `yt_thuc_hien`, `yt_hoi_tinh_hinh`, `yt_tra_lai`, `xem_viec`, `no_owner`, `chot_len_ft` chỉ một việc, `missing_data` chỉ hai việc.
@@ -31,7 +35,9 @@ Việc 4 (N535, bấm lại mức thì bỏ chọn) và Việc 5 (N536, bỏ Đ�
 - Panel Báo cáo PH, khung vi phạm: đo trên main lúc này, chưa có phần của Đợt 56 và 42e.
 
 ## Phép kiểm
-`server/src/tests/prDot59.tests.ts`: ba câu, đỏ trên mã cũ ở hai câu đầu. Câu ba bắt panel mới tự thêm khung cuộn ngang phải ghi lý do vào `CUON_DUOC`.
+`prBaoCaoPh`: BC-23 (bấm, lưu, đọc lại qua đúng hàm web; gồm 409) và BC-29 (Đặt nhanh đã hết, thứ cần giữ còn). `prDot59` thêm ba câu N535, đỏ trên hành vi cũ.
+
+`server/src/tests/prDot59.tests.ts`: ba câu cho N534, đỏ trên mã cũ ở hai câu đầu. Câu ba bắt panel mới tự thêm khung cuộn ngang phải ghi lý do vào `CUON_DUOC`.
 
 ## Để bấm thử cuối
 - Công việc, mở một việc rồi bấm Lọc: đổi Trạng thái trong hộp, ô ngoài hộp đổi theo; "Bỏ lọc" giữ trạng thái (Head, GV).
@@ -39,3 +45,6 @@ Việc 4 (N535, bấm lại mức thì bỏ chọn) và Việc 5 (N536, bỏ Đ�
 - Kết quả PA nhiều HV, Case chưa mô tả: "Viết Mô tả" ở hàng dưới tiêu đề Phương án vẫn bấm được (GV).
 - Mô tả Case: thêm ảnh trong ô soạn vẫn chọn được tệp (GV).
 - Xếp nhiều MT với HV đã có 5 đợt trở lên: bấm một ô MT để xếp riêng (Head, BPXL).
+- Báo cáo PH ở tab của lớp và ở panel Công việc: bấm lại mức đang chọn, đóng, mở lại HV (GV). Làm cả với HV có mức tháng trước và HV chưa có.
+- "Cả n tiêu chí" bấm hai lần; "Như tháng 11" vẫn nhận mức cũ (GV).
+- Mở Lịch sử của một ô từng Đặt nhanh: dòng cũ vẫn hiện (Head).
