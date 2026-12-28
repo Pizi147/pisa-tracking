@@ -109,6 +109,7 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     luu(X, { listening: gA }, undefined, false); cho(); luu(X, { listening: gB }); const p2 = phieuMo(X);
     bang([chu(p2.id).length, chu(p1.id).length, one('SELECT trang_thai AS t FROM ban_giao_gv WHERE id = ?', p1.id).t], [2, 2, 'xong'], 'hai phiếu');
   }));
+
   // ---------------------------------------------------------------- bộ mẫu Case + PA
   const cases: any = await import('../cases/cases.ts');
   const { voiXacNhan }: any = await import('../platform/nguCanhRequest.ts');
@@ -141,6 +142,7 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     const c = caseMoi(), k = paCuoi(c.id); themPa(c.id); bang(cases.moSuaKetQua(GV, ghiCuoi(k, THEO_DOI)).conPaChay, true, 'còn PA khác');
     assert(/<GhiKetQuaPanel \{\.\.\.rest\}[^>]*conPaChay=\{data\.conPaChay\}/.test(web('modules/cases/CapNhatTuan.tsx')), 'panel Sửa đọc theo máy chủ');
   }));
+
   // ---------------------------------------------------------------- ý 15, 17 · trạng thái PA nói đúng
   check('D61-15 · PA bị Head từ chối ghi "Bị từ chối", không ghi "Xong"', thu(() => {
     const c = caseMoi(), pa = themPa(c.id); chay(`UPDATE case_interventions SET status = 'planned', needs_approval = 1, approval_state = 'pending' WHERE id = ?`, pa);
@@ -161,9 +163,9 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     assert(!/t\('đang chạy'\)/.test(web('modules/classes/BangHoSoLop.tsx')), 'hồ sơ lớp dùng chung bộ chữ');
     assert(/p\.choDuyet \? t\('chờ Head duyệt'\) : p\.duocThay \? t\('được thay'\)/.test(web('modules/students/MoRongSos.tsx')), 'danh sách SOS');
   }));
+
   // ---------------------------------------------------------------- ý 14 · xếp bù: tuần của MT ở chữ mốc PA theo lịch MT, Tuyến tải lại
   const sosAuto: any = await import('../cases/sosAuto.ts');
-
   check('D61-14 · xếp bù dời hạn và mốc PA, chữ "đến MT2 · W…" vẫn là tuần thi của MT2; Head dời MT2 thì chữ đi theo; Hoàn tác về như cũ', thu(() => {
     const { sid, id } = caseMoi(), pa = themPa(id), tuan = (k: number) => week.ensurePeriod(addDays(T2, 7 * k)), chuTuan = (k: number) => d.tuanLich(addDays(T2, 7 * k + 6), TODAY);
     const cy = Number(chay(`INSERT INTO learning_cycles (student_id, seq, status, started_at, created_at) VALUES (?, 9, 'active', ?, ?)`, sid, TODAY, NOW).lastInsertRowid);
@@ -184,7 +186,7 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     const w = web('modules/cases/CasePanel.tsx').replace(/\r/g, '');
     const doan = (tu: string, den: string) => { const i = w.indexOf(tu); assert(i >= 0, `không thấy ${tu}`); return w.slice(i, w.indexOf(den, i)); };
     assert(/invalidate\('\/tuyen\/phoi_hop'\)/.test(doan('const nhan = (d: CaseDetail, pa = false)', '\n  };')), 'sửa trường PA');
-    assert(/invalidate\('\/cases'\)/.test(doan('const moLaiPa = async', '\n  };')), 'mở lại PA');
+    assert(/invalidate\('\/cases'\)/.test(doan('const lamMoiViec = ', '\n')) && /lamMoiViec\(\)/.test(doan('const moLaiPa = async', '\n  };')), 'mở lại PA');
     assert((doan('onXepBu={', '\n').match(/lamMoiViec\(\)/g) ?? []).length >= 2, 'xếp bù và Hoàn tác');
   });
   void emY;
