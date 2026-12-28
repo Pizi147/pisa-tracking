@@ -354,6 +354,16 @@ export function theKeTiep(ds: readonly number[], vuaXong: readonly number[]): nu
   return ds.slice(Math.max(i, 0)).find(con) ?? ds.filter(con).at(-1) ?? null;
 }
 
+/**
+ * 42c: thẻ ở cột phải trang Duyệt. Danh sách tải lại nền không được đổi thẻ dưới con trỏ: thẻ đang hiện (`cu`) còn trong danh sách thì giữ, dù có thẻ mới đứng đầu.
+ * `giu` = đang gõ dở hoặc đang mở panel con: giữ cả khi thẻ đã rời danh sách. `chon` = thẻ vừa bấm; `link` = thẻ từ chuông (`daXuLy` nếu đã có người quyết); `dau` = dòng đầu.
+ */
+export function theDangXem<T extends { id: number }>(x: { giu: boolean; cu: T | null; chon: number | null; link: number | null; ds: readonly T[]; dau: T | null; daXuLy?: T | null }): T | null {
+  if (x.giu && x.cu) return x.cu;
+  const co = (id: number | null | undefined) => (id == null ? undefined : x.ds.find((y) => y.id === id));
+  return co(x.chon) ?? (x.chon == null ? co(x.link) ?? x.daXuLy : null) ?? co(x.cu?.id) ?? x.dau;
+}
+
 /** PR-GVb (J5b): `cho` = thẻ PHẢI QUYẾT (= chip "Tất cả" = badge); `quaHan` = trong đó thẻ đỏ; `deBiet`/`deBietQuaHan` = thẻ Nhắc việc, KHÔNG cộng vào `cho` — xem `demHop`. */
 export type DemYeuCau = {
   cho: number; quaHan: number; /** N349: thẻ phải quyết hạn trong 3 ngày (chỉ người duyệt). */ ganHan?: number; /** PR-TB3: thẻ phải quyết hạn hôm nay (chỉ người duyệt). */ homNay?: number; /** N362: thẻ phải quyết hạn từ mai tới ngày thứ 7 (chỉ người duyệt). */ toi?: number; baoLen: number; deBiet: number; deBietQuaHan: number; cuaToiCho: number; cuaToiTuChoi: number;

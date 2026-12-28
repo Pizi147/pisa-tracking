@@ -21,7 +21,7 @@ export const EN_GD14 = {
   'Bấm số ở cột <b>Quá hạn</b> của GV.': 'Click the number in the teacher’s <b>Overdue</b> column.',
   'Ở <b>Tổng quan</b>, bảng <b>Người quá hạn</b>: bấm số ở cột <b>Quá hạn</b> của GV.': 'In <b>Home</b>, table <b>Overdue people</b>: click the teacher’s number in the <b>Overdue</b> column.',
   'Ba ô đầu trang: <b>Người quá hạn</b> · <b>Chờ duyệt</b> · <b>HV SOS cần chú ý</b>; số 0 không bấm.': 'Three tiles at the top: <b>Overdue people</b> · <b>Pending</b> · <b>SOS students to watch</b>; 0 is not clickable.',
-  'Khối <b>Chờ duyệt</b>: bấm dòng mở panel, <b>Duyệt</b> hoặc <b>Từ chối…</b>.': 'The <b>Pending</b> block: click a row to open the panel, <b>Approve</b> or <b>Decline…</b>.',
+  'Khối <b>Chờ duyệt</b>: bấm dòng mở panel, <b>Duyệt</b> hoặc <b>Từ chối</b>.': 'The <b>Pending</b> block: click a row to open the panel, <b>Approve</b> or <b>Decline</b>.',
   'Khối hiện 5 yêu cầu; <b>+ n yêu cầu</b> hoặc ô <b>Chờ duyệt</b> mở đủ ngay tại trang, <b>Công việc ›</b> mở trang Công việc.': 'The block shows 5 requests; <b>+ n requests</b> or the <b>Pending</b> tile opens them all on the page, <b>Tasks ›</b> opens the Tasks page.',
   '<b>Lớp cần chú ý</b>: <b>Case chưa PA</b> · <b>Điểm thiếu</b> · <b>Meeting</b> · <b>SOS 2–3</b>; 5 lớp cần chú ý nhất, bấm số mở danh sách.': '<b>Classes needing attention</b>: <b>Cases without plan</b> · <b>Missing scores</b> · <b>Meeting</b> · <b>SOS levels 2–3</b>; top 5 classes, click a number for its list.',
   '<b>Giáo viên</b>: % đúng hạn · Chưa làm · <b>Tới hôm nay</b> (bài quá hạn); bấm số mở danh sách.': '<b>Teachers</b>: % on time · Not done · <b>Up to today</b> (overdue tests); click a number to open the list.',

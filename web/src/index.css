@@ -4136,6 +4136,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 .tn-ds > li.tb.chon-b.tat :is(.tb-ten, .tb-ng, .tb-ct, .tb-phu2) { color: var(--text-faint); font-weight: 400; }
 .tn-ds > li.chon-ld { display: block; min-height: 0; padding: 2px 0 8px 78px; contain: inline-size; }
 /* Tuyến SOS: cột chi tiết rộng hơn (khung v75) — "Chờ mô tả Case" một dòng. */
+/* 42c (K9): chi tiết co theo chữ, tối đa 18% — "đề xuất Meeting CX/GĐCN" hai dòng; khung hẹp hơn giữ tỉ lệ cũ để tên bước không gãy. */
+@container (min-width: 640px) { .tn-ds { grid-template-columns: 34px minmax(min-content,8fr) minmax(max-content,3fr) fit-content(18%) max-content 32px; } }
 @container (min-width: 561px) { .tn-ds.tn-sos { grid-template-columns: 34px minmax(min-content,5fr) minmax(max-content,3fr) minmax(min-content,3.6fr) max-content 32px; } }
 .chon-diem { font-variant-numeric: tabular-nums; } .chon-diem b { color: var(--text); }
 .chon-thieu { flex: 99 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; align-self: center; font-size: 14px; line-height: 20px; color: var(--text-dim); }

@@ -323,6 +323,33 @@ export async function runPrDot42cTests(t: any) {
   }));
   /* ------------------------------------------------------------------ N528 */
   const tuyenN: any = await (await import('./prDot25d.tests.ts')).napVe('KhoiTuyen', 'yThuc');
+  /* ------------------------------------------------------------------ PTA rà 243c37161 */
+  check('42c-8a · thẻ bên phải không tự đổi khi danh sách tải lại: thẻ mới đứng đầu, thẻ bị đẩy sau "Xem thêm", đang mở panel con', () => {
+    const the = (...ids: number[]) => ids.map((id) => ({ id })), goc = { giu: false, chon: null, link: null, daXuLy: null };
+    const xem = (o: any) => d.theDangXem({ ...goc, dau: o.ds[0] ?? null, cu: null, ...o })?.id ?? null;
+    nhu([xem({ ds: the(1, 2) }), xem({ ds: the(9, 1, 2), cu: { id: 1 } }), xem({ ds: the(9, 1, 2), cu: { id: 1 }, chon: 2 }), xem({ ds: the(9, 2), cu: { id: 1 }, chon: 1 })], [1, 1, 2, 9], 'giữ thẻ đang hiện');
+    nhu([xem({ ds: the(9, 2), cu: { id: 1 }, giu: true }), xem({ ds: [], cu: { id: 1 }, giu: true }), xem({ ds: [] })], [1, 1, null], 'đang gõ hoặc mở panel con');
+    nhu([xem({ ds: the(1, 7), cu: { id: 1 }, link: 7 }), xem({ ds: the(1, 7), cu: { id: 7 }, link: 7, chon: 1 }), xem({ ds: the(1), cu: { id: 1 }, link: 7, daXuLy: { id: 7 } })], [7, 1, 7], 'link từ chuông');
+    const h = ma('web/src/modules/duyet/HopChoDuyet.tsx'), y = ma('web/src/modules/duyet/TheYeuCau.tsx');
+    assert(/theDangXem\(\{[^}]*\bds,/.test(h), 'phải tìm trong cả danh sách, không chỉ phần đang hiện');
+    assert(/useLayoutEffect\(\(\) => \{[^}]*khoaMotNhip\(\)/.test(h), 'thẻ tự đổi thì phải khoá nút trước khi vẽ');
+    assert(/onO\?\.\(!!o \|\| moChuyenLop \|\| moPanelSua\)/.test(y), 'panel con đang mở phải giữ thẻ');
+  });
+  check('42c-8b · mở thẻ khác từ chuông thì xoá chữ tìm', () => {
+    assert(/useEffect\(\(\) => \{ if \(theTuLink\) setTim\(''\); \}, \[theTuLink\]\)/.test(ma('web/src/modules/duyet/HopChoDuyet.tsx')), 'chữ tìm còn che thẻ từ chuông');
+  });
+  check('42c-8c · Hoàn tác: tìm thẻ trong danh sách đã tải (không qua ô tìm), chỉ dùng cho lần tải đầu', () => {
+    const e = /const id = choVe\.current;([\s\S]*?)\}, \[data\]\)/.exec(ma('web/src/modules/duyet/HopChoDuyet.tsx'))?.[1] ?? '';
+    assert(/choVe\.current = null;[\s\S]*dsTai\.some/.test(e), 'choVe phải xoá trước, rồi mới tìm trong dsTai');
+  });
+  check('42c-8d · thẻ chỉ đọc ở cột phải có nút "Xem ở Đã xử lý"; hướng dẫn dùng đúng chữ trên thẻ', () => {
+    const h = ma('web/src/modules/duyet/HopChoDuyet.tsx'), ql = ma('shared/huongDan/ql.ts');
+    assert(/theXem\.trangThai !== 'cho' && <[^\n]*onClick=\{xemDaXuLy\}/.test(h), 'thiếu nút ở thẻ chỉ đọc');
+    for (const id of ['duyet', 'duyet-y-thuc', 'ql-cd-loc', 'pd-duyet']) {
+      const khoi = ql.slice(ql.indexOf(`id: '${id}'`)).slice(0, 1400).split(/\n {4}\}|\n {8}\{ id: 'ql-cd-nhieu'/)[0];
+      assert(!/<b>(Duyệt|Từ chối|Trả lời)…<\/b>|Yêu cầu tiếp ›|Nếu duyệt/.test(khoi), `${id}: chữ hướng dẫn cũ`);
+    }
+  });
   check('N528 · Tuyến dài vẫn hiện đủ bước đã xong, đúng thứ tự, không dòng "Xem n bước đã xong"; kể cả khi đang ở một bước', () => {
     const tt = ['xong', 'xong', 'bo', 'xong', 'xong', 'xong', 'dang', 'cho'];
     const buoc = tt.map((trangThai, i) => ({ khoa: `k${i}`, ten: `Bước số ${i + 1}`, trangThai, chiTiet: null, nguoi: null, ngay: null, han: null, noiDung: null, coNoiDung: false, laToi: false }));
@@ -332,6 +359,10 @@ export async function runPrDot42cTests(t: any) {
       nhu([...h.matchAll(/Bước số (\d)/g)].map((m) => +m[1]).filter((x, i, a) => a.indexOf(x) === i), [1, 2, 3, 4, 5, 6, 7, 8], 'các bước hiện ra');
       assert(!/bước đã xong/.test(h), 'còn dòng gom bước đã xong');
     }
+  });
+  check('42c-8e · Tuyến: cột chi tiết co theo chữ từ 640 px, tuyến SOS giữ tỉ lệ riêng', () => {
+    const c = ma('web/src/index.css');
+    assert(/@container \(min-width: 640px\) \{ \.tn-ds \{ grid-template-columns: [^;]*fit-content\(18%\) max-content 32px; \} \}/.test(c) && /\.tn-ds\.tn-sos \{ grid-template-columns/.test(c), 'lưới cột Tuyến');
   });
   void demoToday;
 }

@@ -33,13 +33,20 @@ Nhánh `phong/dot-42c-trang-duyet`, đã gộp main `afb7ba33c`. Phiếu `42c-tr
 - Khối Tuyến ở mọi nơi hiện đủ bước đã xong theo thứ tự, bỏ dòng "Xem n bước đã xong". Phép `N528` trong `prDot42c`.
 - `prYt4`, `sosV3`, `keHoachTest`, `prSos` chạy lẻ đỏ 14 phép; bản trước khi sửa (`84778d8f5`) chạy lẻ cũng đỏ đúng 14 phép đó.
 
+## PTA rà 243c37161, đã sửa
+- Danh sách tải lại nền không đổi thẻ bên phải khi thẻ còn trong danh sách (`theDangXem`); buộc phải đổi thì khoá nút nửa giây. Đang mở Xem phiếu, Sửa… thì giữ thẻ, kể cả khi thẻ rời danh sách hay kéo cửa sổ qua 1100.
+- Mở thẻ từ chuông thì xoá chữ tìm. Hoàn tác chỉ mở lại thẻ ở lần tải đầu; chữ tìm đang che thẻ đó thì xoá.
+- Thẻ đã xử lý mở từ chuông có nút "Xem ở Đã xử lý". Hướng dẫn theo chữ trên thẻ mới, cả mục Duyệt đang mở, Tổng quan, PA khác quy chế.
+- Cột chi tiết của Tuyến co theo chữ, tối đa 18%, từ khung 640 px. Đo 45 tuyến mẫu ở 570, 679, 1100: không tên bước nào gãy, chi tiết tối đa hai dòng ở panel 1440.
+- PTA trả lời [XM]: viền bốn cạnh giữ; Yêu cầu của tôi để đợt danh sách Công việc; Căn cứ giữ dòng điểm bốn kỹ năng.
+
 ## Khác khung, [XM]
-- [XM] Cột chi tiết của Tuyến hẹp nên "đề xuất Meeting CX/GĐCN" gãy ba dòng, trong khi cột tên còn chỗ. Tỉ lệ cột theo khung v41, dùng chung mọi tuyến; trước đây dòng này hay bị gập. Đề xuất: PTA quyết có nới cột không.
 - [XM] Dòng đang chọn: viền bốn cạnh theo luật chung của web, khung vẽ vạch trái. Đề xuất: giữ.
 - [XM] Yêu cầu của tôi: chỉ đổi phần mở theo phiếu; khung còn đổi tiêu đề trang và bỏ cột Lớp của tôi. Đề xuất: để đợt sửa danh sách Công việc.
 - [XM] Căn cứ giữ dòng điểm bốn kỹ năng, khung ghi một câu. Đề xuất: giữ, Head thấy đủ điểm.
 
 ## Để bấm thử cuối
+- Head: mở trang Duyệt, sang trang khác hơn 10 giây rồi quay lại lúc có yêu cầu mới; thẻ đang xem không đổi.
 - Mở panel một việc có tuyến hơn 5 bước (vi phạm, chuyển lớp, SOS): bước đã xong hiện đủ, bấm › xem nội dung vẫn được.
 - Head: duyệt liền năm thẻ bằng chuột rồi bằng bàn phím; Hoàn tác thẻ vừa duyệt; đang gõ lý do thì bấm thẻ khác, đổi lọc, tìm, kéo hẹp cửa sổ.
 - Head: tích ba Đề xuất PA cùng lớp, cùng kỹ năng, rồi Duyệt và Từ chối; tích xong gõ tìm cho khuất một dòng.

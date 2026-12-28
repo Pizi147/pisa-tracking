@@ -32,7 +32,7 @@ const HD_QL_DAY: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Chờ duyệt', duong: CV, chi: { hd: 'cd-dong', duong: DUYET, chu: 'Tab <b>Chờ duyệt</b> — bấm dòng để duyệt.' } },
       loiTat: ['tong-quan', 'ho-so-hv', 'p-duyet'], cung: 'mở cùng panel duyệt.',
       khiCo: 'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá.',
-      buoc: ['Chuông báo từng yêu cầu mới; hoặc tab <b>Chờ duyệt</b>: bấm dòng.', 'Đọc <b>Duyệt thì</b>, <b>Không trả lời</b>, rồi bấm <b>Duyệt</b> hoặc <b>Từ chối</b> kèm lý do.', 'Xin ý kiến: <b>Trả lời…</b>.'],
+      buoc: ['Chuông báo từng yêu cầu mới; hoặc tab <b>Chờ duyệt</b>: bấm dòng.', 'Đọc <b>Duyệt thì</b>, <b>Không trả lời</b>, rồi bấm <b>Duyệt</b> hoặc <b>Từ chối</b> kèm lý do.', 'Xin ý kiến: <b>Trả lời</b>.'],
       xong: 'Thẻ rời danh sách; người gửi nhận tin.',
       han: '{han:ql_duyet_pa}, tính cả ngày gửi; quá hạn thì làm theo người gửi.',
       sai: '<b>Hoàn tác</b>; về sau: <b>Huỷ quyết định</b> ở Đã xử lý.',
@@ -45,7 +45,7 @@ const HD_QL_DAY: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Chờ duyệt › Ý thức', duong: CV, chi: { hd: 'cd-loc', duong: DUYET, chu: 'Chọn <b>Ý thức</b> ở ô <b>Mọi loại</b>.' } },
       loiTat: ['tong-quan', 'p-duyet'], cung: 'mở cùng panel duyệt.',
       khiCo: 'GVCN chọn cách khác Nâng 1 bậc, hoặc sửa bậc đã khai.',
-      buoc: ['<b>Chờ duyệt</b>, ô <b>Mọi loại</b> chọn <b>Ý thức</b>: bấm dòng.', 'Bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.'],
+      buoc: ['<b>Chờ duyệt</b>, ô <b>Mọi loại</b> chọn <b>Ý thức</b>: bấm dòng.', 'Bấm <b>Duyệt</b> hoặc <b>Từ chối</b> kèm lý do.'],
       xong: 'Thẻ rời danh sách; GVCN nhận tin.',
       han: '{han:ql_duyet_pa}; quá hạn máy chốt theo GVCN.',
       sai: '<b>Hoàn tác</b>; về sau: <b>Huỷ quyết định</b> ở Đã xử lý.',
@@ -58,7 +58,7 @@ const HD_QL_DAY: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Chờ duyệt › PA khác quy chế', duong: CV, chi: { hd: 'cd-dong', duong: DUYET, chu: 'Thẻ <b>PA khác quy chế</b> ở danh sách này.' } },
       loiTat: ['tong-quan', 'p-case', 'p-duyet'], cung: 'mở cùng panel duyệt.',
       khiCo: 'MT mới còn SOS, GV chọn Giữ PA khác loại quy chế.',
-      buoc: ['Tab <b>Chờ duyệt</b> hoặc ngay trong Case: thẻ <b>PA khác quy chế</b>.', 'So PA của GV với PA quy chế; bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.'],
+      buoc: ['Tab <b>Chờ duyệt</b> hoặc ngay trong Case: thẻ <b>PA khác quy chế</b>.', 'So PA của GV với PA quy chế; bấm <b>Duyệt</b> hoặc <b>Từ chối</b> kèm lý do.'],
       xong: 'Thẻ rời danh sách.',
       han: '{han:giu_pa_gv} sau ngày gửi; quá hạn máy chốt theo PA của GV.',
       sai: '<b>Huỷ quyết định</b> ở Đã xử lý.',
@@ -444,7 +444,7 @@ const HD_QL_DAY: HuongDan = {
       muc: [
         { id: 'ql-tq-cho-duyet', ten: 'Chỉ số', buoc: ['Ba ô đầu trang: <b>Người quá hạn</b> · <b>Chờ duyệt</b> · <b>HV SOS cần chú ý</b>; số 0 không bấm.', 'Bấm số mở danh sách ngay tại trang.', '<b>Tình hình</b>: Đạt MT · SOS 1 · 2 · 3 · Thi tháng này · Đạt Target thi thật; bấm số mở danh sách.'],
           chi: { hd: 'tq-can-xu-ly', duong: '/', chu: 'Bấm một số để mở đúng danh sách.' } },
-        { id: 'tq-duyet', viec: 'duyet', ten: 'Chờ duyệt', buoc: ['Khối <b>Chờ duyệt</b>: bấm dòng mở panel, <b>Duyệt</b> hoặc <b>Từ chối…</b>.', 'Khối hiện 5 yêu cầu; <b>+ n yêu cầu</b> hoặc ô <b>Chờ duyệt</b> mở đủ ngay tại trang, <b>Công việc ›</b> mở trang Công việc.'],
+        { id: 'tq-duyet', viec: 'duyet', ten: 'Chờ duyệt', buoc: ['Khối <b>Chờ duyệt</b>: bấm dòng mở panel, <b>Duyệt</b> hoặc <b>Từ chối</b>.', 'Khối hiện 5 yêu cầu; <b>+ n yêu cầu</b> hoặc ô <b>Chờ duyệt</b> mở đủ ngay tại trang, <b>Công việc ›</b> mở trang Công việc.'],
           chi: { hd: 'tq-can-xu-ly', duong: '/', chu: 'Chờ duyệt — bấm dòng để duyệt.' } },
         { id: 'ql-tq-so-lieu', ten: 'Lớp cần chú ý · Người quá hạn', buoc: ['<b>Lớp cần chú ý</b>: <b>Case chưa PA</b> · <b>Điểm thiếu</b> · <b>Meeting</b> · <b>SOS 2–3</b>; 5 lớp cần chú ý nhất, bấm số mở danh sách.', '<b>Người quá hạn</b>: việc quá hạn của từng người (không tính S chấm chéo, việc của Head / GĐCN / Quản trị); bấm số mở danh sách.'],
           chi: { hd: 'tq-lop-chu-y', duong: '/', chu: 'Mỗi lớp một hàng; bấm số để xử lý.' } },
@@ -562,7 +562,7 @@ const HD_QL_DAY: HuongDan = {
       muc: [
         /* AUDIT-UI B6 (chủ SP 08/11): Hộp duyệt = tab "Chờ bạn duyệt" có hàng lọc — trang Chờ duyệt riêng đã bỏ. */
         { id: 'ql-cd-loc', viec: 'duyet', ten: 'Lọc yêu cầu chờ duyệt', buoc: ['<b>Chờ duyệt</b>: tìm HV, lớp, yêu cầu; lọc <b>Mọi loại</b>, <b>Mọi lớp</b>. Bấm dòng, thẻ mở bên phải; quyết xong thì thẻ kế tự mở.',
-          '<b>Duyệt</b> / <b>Duyệt…</b> · <b>Từ chối…</b> (lý do bắt buộc) · <b>Mở</b>; <b>Xin ý kiến</b>: <b>Trả lời…</b> hoặc <b>+ Thêm PA</b>.', '<b>Đã xử lý</b> (30 ngày): <b>Huỷ quyết định</b> ở cuối dòng; bấm dòng để xem thẻ, <b>Sửa trả lời…</b>.'],
+          '<b>Duyệt</b> · <b>Từ chối</b> (lý do bắt buộc); chuyển lớp: <b>Xem phiếu</b>; <b>Xin ý kiến</b>: <b>Trả lời</b> hoặc <b>+ Thêm PA</b>.', '<b>Đã xử lý</b> (30 ngày): <b>Huỷ quyết định</b> ở cuối dòng; bấm dòng để xem thẻ, <b>Sửa trả lời…</b>.'],
           chi: { hd: 'cd-loc', duong: DUYET, chu: 'Tìm, chọn loại, lớp, Đã xử lý ở đây.' } },
         { id: 'ql-cd-nhieu', ten: 'Duyệt nhiều', buoc: ['Đề xuất PA: đánh dấu ô ở các thẻ cùng loại.', '<b>Duyệt n yêu cầu</b> hoặc <b>Từ chối n…</b>.'] },
         { id: 'ql-cv-cua-gv', ten: 'Việc của GV', buoc: ['<b>Của tôi · Của GV · Tất cả</b>; một người: chọn ở ô cạnh đó.', '<b>Trạng thái</b>: Chưa xong · Đã xong · Tất cả, cả khi xem việc của người khác.'],
@@ -664,7 +664,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'p-duyet', ten: 'Duyệt đang mở', duong: [], panel: 'duyet', the: 'duyet',
       dangO: { cau: 'Một thẻ chờ bạn quyết: duyệt, từ chối hoặc trả lời.' },
       khongLam: [DEN_KH],
-      muc: [{ id: 'pd-duyet', viec: 'duyet', ten: 'Duyệt yêu cầu', buoc: ['Đọc thẻ (“Nếu duyệt: …”), bấm <b>Duyệt</b> (hoặc <b>Duyệt…</b> khi cần chọn thêm) hoặc <b>Từ chối…</b> kèm lý do.', 'Thẻ <b>Xin ý kiến</b>: <b>Trả lời…</b>; xong <b>Yêu cầu tiếp ›</b>; sai thì <b>Hoàn tác</b>.'] }],
+      muc: [{ id: 'pd-duyet', viec: 'duyet', ten: 'Duyệt yêu cầu', buoc: ['Đọc <b>Duyệt thì</b>, <b>Từ chối thì</b>, <b>Không trả lời</b>; bấm <b>Duyệt</b> hoặc <b>Từ chối</b> kèm lý do.', 'Thẻ <b>Xin ý kiến</b>: <b>Trả lời</b>; sai thì <b>Hoàn tác</b>.'] }],
     },
     {
       id: 'p-sua-thong-tin', ten: 'Sửa thông tin đang mở', duong: [], panel: 'sua-thong-tin',

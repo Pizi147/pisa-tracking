@@ -199,7 +199,7 @@ export const EN_HD_V2B = {
   'Hộp duyệt': 'Approval box',
   'Thẻ cần bạn quyết, thẻ để biết, thẻ đã xử lý.': 'Cards for you to decide, cards for information, cards handled.',
   '<b>Chờ duyệt</b> · <b>Báo Head</b> (để biết) · <b>Đã xử lý (30 ngày)</b>; loại: <b>Tất cả · Học thuật · Ý thức · Dời lịch Test · Thông tin HV</b>.': '<b>Pending</b> · <b>Notify Head</b> (for information) · <b>Handled (30 days)</b>; types: <b>All · Academic · Conduct · Test reschedule · Student info</b>.',
-  '<b>Duyệt</b> / <b>Duyệt…</b> · <b>Từ chối…</b> (lý do bắt buộc) · <b>Mở</b>; <b>Xin ý kiến</b>: <b>Trả lời…</b> hoặc <b>+ Thêm PA</b>.': '<b>Approve</b> / <b>Approve…</b> · <b>Decline…</b> (reason required) · <b>Open</b>; <b>Ask for opinion</b>: <b>Reply…</b> or <b>+ Add PA</b>.',
+  '<b>Duyệt</b> · <b>Từ chối</b> (lý do bắt buộc); chuyển lớp: <b>Xem phiếu</b>; <b>Xin ý kiến</b>: <b>Trả lời</b> hoặc <b>+ Thêm PA</b>.': '<b>Approve</b> · <b>Decline</b> (reason required); class change: <b>Open form</b>; <b>Ask for opinion</b>: <b>Reply</b> or <b>+ Add PA</b>.',
   'Mọi việc của bạn và của GV; Chờ duyệt ở đầu.': 'Your tasks and the teachers’; Pending on top.',
   '<b>Của tôi · Của GV · Tất cả</b>; ô <b>▾</b> chọn một GV.': '<b>Mine · Teachers’ · All</b>; the <b>▾</b> picker chooses one teacher.',
   '<b>Việc quản lý</b> cuối (gập) có <b>+ Giao việc</b>, <b>Tất cả việc đã giao ›</b>, <b>Họp đơn vị ›</b>.': '<b>Management tasks</b> at the bottom (collapsed) has <b>+ Assign work</b>, <b>All assigned tasks ›</b>, <b>Unit meeting ›</b>.',

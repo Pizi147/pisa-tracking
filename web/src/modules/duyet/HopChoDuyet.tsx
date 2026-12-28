@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
@@ -23,7 +23,7 @@ import { DsDuyet, catHien, theoNhom, type LenhDong } from './DsDuyet.tsx';
 import { useManHinh } from '../../ui/TheDong.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import {
-  LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, tuChoiChungDuoc, laDaXuLy, tenTheYc, theKeTiep, locTimYeuCau, loiLyDoTuChoi, nhanThe, ngayNgan,
+  LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, tuChoiChungDuoc, laDaXuLy, tenTheYc, theDangXem, theKeTiep, locTimYeuCau, loiLyDoTuChoi, nhanThe, ngayNgan,
   type KhoaChip, type LoaiYeuCau, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 
@@ -131,6 +131,8 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
   useEffect(() => { if (!chon.size) { setLyDoTc(null); setTcDaBam(false); } }, [chon.size]);
   /* 42c: ô tìm lọc trên danh sách đã tải, 0 request. */
   const [tim, setTim] = useState('');
+  /* Mở thẻ khác từ chuông: chữ tìm cũ không được che thẻ đó. */
+  useEffect(() => { if (theTuLink) setTim(''); }, [theTuLink]);
   const dsTai = data?.the ?? KHONG;
   const ds = useMemo(() => locTimYeuCau(dsTai, tim), [dsTai, tim]);
   /* Dòng đã tích mà bị tìm khuất thì bỏ tích: không gửi thứ không nhìn thấy. */
@@ -182,31 +184,44 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
   if (!dangO.size) kieu.current = rong;
   const haiCot = !gon && xem === 'cho' && kieu.current;
   const thuTu = useMemo(() => theoNhom(dsHien), [dsHien]);
-  /* Thẻ đang xem: thẻ vừa bấm → thẻ từ link (kể cả thẻ đã có người xử lý, chỉ đọc) → dòng đầu. Đang gõ dở thì giữ nguyên thẻ dù danh sách tải lại hay lọc mất nó. */
+  /* Thẻ đang xem (`theDangXem`): đang gõ dở hay mở panel con thì giữ nguyên; danh sách tải lại nền không đổi thẻ còn trong danh sách. */
   const [chonThe, setChonThe] = useState<number | null>(null);
   const [khoaNut, setKhoaNut] = useState(false);
   const theGiu = useRef<TheYeuCauDto | null>(null), choVe = useRef<number | null>(null), henKhoa = useRef<number | undefined>(undefined);
-  const theXem = !haiCot ? null : theGiu.current && dangO.has(theGiu.current.id) ? theGiu.current
-    : thuTu.find((y) => y.id === chonThe) ?? (chonThe == null ? thuTu.find((y) => y.id === theTuLink) ?? data?.theDaXuLy : null) ?? thuTu[0] ?? null;
-  theGiu.current = theXem;
+  const theXem = !haiCot ? null : theDangXem({ giu: !!theGiu.current && dangO.has(theGiu.current.id), cu: theGiu.current, chon: chonThe, link: theTuLink, ds, dau: thuTu[0] ?? null, daXuLy: data?.theDaXuLy });
+  if (theXem) theGiu.current = theXem;
   useEffect(() => () => window.clearTimeout(henKhoa.current), []);
+  const khoaMotNhip = () => { setKhoaNut(true); window.clearTimeout(henKhoa.current); henKhoa.current = window.setTimeout(() => setKhoaNut(false), 500); };
+  /* Thẻ đổi mà không phải do bấm dòng (thẻ cũ rời danh sách, Hoàn tác, chuông): khoá nút nửa giây, trước khi vẽ — cú bấm đang dở không rơi vào HV khác. */
+  const idHien = useRef<number | null>(null), vuaBam = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const cu = idHien.current, nay = theXem?.id ?? null;
+    idHien.current = nay;
+    if (cu != null && nay != null && cu !== nay && vuaBam.current !== nay) {
+      khoaMotNhip();
+      if (chonThe != null) setChonThe(nay);   // thẻ cũ có về lại danh sách cũng không nhảy ngược
+    }
+    vuaBam.current = null;
+  }, [theXem?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* Thẻ mới chen lên đầu đẩy thẻ đang xem quá "Xem thêm": dòng của nó vẫn hiện bên trái. */
+  useEffect(() => { const i = theXem ? ds.findIndex((y) => y.id === theXem.id) : -1; if (i >= 0) setSoHien((n) => Math.max(n, i + 1)); }, [data, theXem?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Quyết xong một hay nhiều thẻ: mở thẻ kế, con trỏ bàn phím về DÒNG của nó, khoá nút nửa giây (bấm đúp không duyệt luôn thẻ kế). */
   const sangTheKe = (vuaXong: readonly number[]) => {
     if (!theXem || !vuaXong.includes(theXem.id)) return;
     const ke = theKeTiep(thuTu.map((y) => y.id), vuaXong);
-    setChonThe(ke); setKhoaNut(true);
-    window.clearTimeout(henKhoa.current); henKhoa.current = window.setTimeout(() => setKhoaNut(false), 500);
+    setChonThe(ke); khoaMotNhip();
     setTimeout(() => document.querySelector<HTMLElement>(`#the-${ke} .dyc2-mo`)?.focus({ preventScroll: true }), 0);
   };
   const doiCho = (id: number, ve: boolean) => { if (ve) choVe.current = id; else sangTheKe([id]); };
-  /* Hoàn tác: thẻ về danh sách thì mở lại đúng thẻ đó. */
+  /* Hoàn tác: thẻ về danh sách thì mở lại đúng thẻ đó (chữ tìm đang che thì xoá chữ tìm). Chỉ tính lần tải đầu sau Hoàn tác, lần sau không kéo trang về nữa. */
   useEffect(() => {
-    const i = choVe.current == null ? -1 : ds.findIndex((y) => y.id === choVe.current);
-    if (i < 0) return;
-    if (!dangO.size) setChonThe(choVe.current);
-    choVe.current = null; setSoHien((n) => Math.max(n, i + 1));
+    const id = choVe.current;
+    choVe.current = null;
+    if (id == null || dangO.size || !dsTai.some((y) => y.id === id)) return;
+    if (!ds.some((y) => y.id === id)) setTim('');
+    setChonThe(id);
   }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const bamCot = (y: TheYeuCauDto) => { if (y.id !== theXem?.id) hoiTruocKhiDoi(() => { setDangO(new Set()); setChonThe(y.id); }, t('Bỏ chữ, mở thẻ này')); };
+  const bamCot = (y: TheYeuCauDto) => { if (y.id !== theXem?.id) hoiTruocKhiDoi(() => { setDangO(new Set()); setChonThe(y.id); vuaBam.current = y.id; }, t('Bỏ chữ, mở thẻ này')); };
   const lamMoi = () => { invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan'); };
   /* Quyết ở phần mở (TheYeuCau đã báo toast): gập dòng, tải lại danh sách. */
   const xongDong = (id: number) => { boMo(id); xong(); };
@@ -460,6 +475,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
       {theXem && (
         <div className="dyc2-phai">
           <TheYeuCau key={theXem.id} cot yc={theXem} khoa={khoaNut} onXong={xong} onDoiCho={doiCho} onThemPa={setNgan} onO={(d) => datO(theXem.id, d)} />
+          {theXem.trangThai !== 'cho' && <button type="button" className="btn btn-sm mt-3" onClick={xemDaXuLy}>{t('Xem ở Đã xử lý')}</button>}
           {(theXem.soLichSu ?? 0) > 0 && <LichSuYeuCau id={theXem.id} n={theXem.soLichSu ?? 0} />}
         </div>
       )}

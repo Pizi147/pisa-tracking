@@ -76,7 +76,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
    *  gửi lệnh qua `lenh` (`n` tăng mỗi lần bấm). */
   dong?: boolean;
   lenh?: { loai: 'duyet' | 'tu-choi' | 'tra-loi'; n: number };
-  /** Ô lý do / trả lời đang mở — dòng khoá nút và không gập khi còn chữ đang gõ. */
+  /** Ô lý do / trả lời hay panel con (Xem phiếu, Sửa…) đang mở — dòng khoá nút và không gập, trang Duyệt giữ nguyên thẻ. */
   onO?: (dang: boolean) => void;
   /** 42c: thẻ vừa rời danh sách chờ (đã quyết, đã rút, người khác xử lý) hoặc vừa về lại (huỷ quyết định): trang Duyệt mở thẻ kế / mở lại đúng thẻ. */
   onDoiCho?: (id: number, ve: boolean) => void;
@@ -205,7 +205,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     if (lenh.loai === 'duyet') return duyet(null);
     setO({ loai: lenh.loai }); setChu(''); setDaBam(false); setLoiMay(null);
   }, [lenh?.n]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { onO?.(!!o); }, [o]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onO?.(!!o || moChuyenLop || moPanelSua); }, [o, moChuyenLop, moPanelSua]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => onO?.(false), []);   // eslint-disable-line react-hooks/exhaustive-deps
   const guiO = () => {
     setDaBam(true);
