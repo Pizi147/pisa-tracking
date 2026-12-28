@@ -47,7 +47,7 @@ const lamMoi = () => { invalidate('/tuyen'); invalidate('/my-work'); invalidate(
 export type VuaLuu = Omit<MucVuaSinh, 'ds'>;
 type DatVua = (v: VuaLuu | null) => void;
 /** Đợt 42e: Hoàn tác của Mở tuyến / Đổi bước nằm ở hàng đầu khung, cạnh các bước vừa chạy (thay thông báo nổi). */
-const vuaLuu = (chu: string, r: { hoanTacGiay: number; choDuyet: boolean }, duong: string, onHet: () => void, toast: ReturnType<typeof useToast>): VuaLuu => ({ chu, onHet,
+const vuaLuu = (chu: string, r: { hoanTacGiay: number; choDuyet: boolean }, duong: string, onHet: () => void, toast: ReturnType<typeof useToast>, kyNang?: number[]): VuaLuu => ({ chu, onHet, kyNang,
   them: r.choDuyet ? t('Phần bỏ chờ Head duyệt') : undefined, het: Date.now() + r.hoanTacGiay * 1000, hoan: kemViecChinh(async () => {
     try { await api.post(duong); return true; } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); return false; } finally { lamMoi(); }
   }) });
@@ -75,7 +75,8 @@ export function useChonBuoc(id: number | null, setVua: DatVua) {
       const r = await api.post<{ hoanTacGiay: number; choDuyet: boolean }>(`/phoi-hop-sos/${id}/mo-tuyen`, { updatedAt: data.updatedAt, buoc: buoc.map((b) => b.kind),
         bo: buoc.filter((b) => !con(mucBuoc(b))).map((b) => ({ kind: b.kind, lyDo: b.thiGan ? '' : chuCua(mucBuoc(b)) })),
         kyNang: kyNang.filter((k) => k.trangThai === 'cho').map((k) => k.caseId), boKyNang: coO.filter((k) => !con(mucKn(k))).map((k) => ({ caseId: k.caseId, lyDo: chuCua(mucKn(k)) })) });
-      setVua(vuaLuu(t('Đã mở tuyến'), r, `/phoi-hop-sos/${id}/mo-tuyen/hoan-tac`, () => setVua(null), toast));
+      setVua(vuaLuu(t('Đã mở tuyến'), r, `/phoi-hop-sos/${id}/mo-tuyen/hoan-tac`, () => setVua(null), toast,
+        kyNang.filter((k) => k.trangThai === 'cho' && (!k.coO || con(mucKn(k)))).map((k) => k.caseId)));
       n.setDaBam(false); setDaMo(true);
       lamMoi();
     } catch (e: any) {

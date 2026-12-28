@@ -20,7 +20,7 @@ import { gioHanLo } from '../worklist/hanGio.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, nhanLyDoBo, tenViec,
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
-  BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc,
+  BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, tenLanXuLy, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiQuaBpxl, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -290,7 +290,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
               WHERE t.measure_id = m.id OR t.rut_khoi_id = m.id
                 OR (t.violation_id IN (SELECT mv2.violation_id FROM measure_violations mv2 WHERE mv2.measure_id = m.id) AND t.tra_luc >= m.created_at))) AS tl,
             /* TUYEN-3: lần xử lý TRƯỚC (đã duyệt / đã thực hiện) của HV + ngày báo PH đầu — dòng "Lần trước" đầu khối (đặc tả 4.5). */
-            (SELECT json_object('kind', p.kind, 'ten', p.custom_name, 'ngay', COALESCE(p.performed_on, substr(p.created_at, 1, 10)),
+            (SELECT json_object('kind', p.kind, 'ten', p.custom_name, 'kn', ${KHONG_NANG_SQL('p')}, 'ngay', COALESCE(p.performed_on, substr(p.created_at, 1, 10)),
                 'bao', (SELECT MIN(l.ngay) FROM viec_bao_ph b2 JOIN viec_bao_ph_lan l ON l.viec_id = b2.id WHERE b2.measure_id = p.id AND l.ket_qua = 'da_bao'))
               FROM discipline_measures p WHERE p.student_id = m.student_id AND p.id != m.id AND p.created_at < m.created_at AND p.status IN ('da_duyet', 'done')
               ORDER BY p.created_at DESC LIMIT 1) AS truoc
@@ -299,17 +299,17 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       WHERE m.id IN (SELECT value FROM json_each(?1)) AND m.status NOT IN ('nhap', 'rut')`,
   ).all(JSON.stringify(ids), homNay) as any[];
   return rows.map((m) => {
-    const t: TuyenNoi = { loai: 'vi_pham', khoa: String(m.id), tieuDe: `Vi phạm · ${nhanLoaiXuLy(m.kind, m.custom_name)}`, em: { id: m.sid, ten: m.em_ten, lop: m.lop ?? null },
-      chiXem: !!m.archived_at, buoc: [], luc: m.created_at, tvv: m.tvv ?? null, cn: m.cn ?? null, bac: { ten: nhanLoaiXuLy(m.kind, m.custom_name) } };
+    const nhan = tenLanXuLy(m.kind, m.custom_name, m.khong_nang);
+    const t: TuyenNoi = { loai: 'vi_pham', khoa: String(m.id), tieuDe: `Vi phạm · ${nhan}`, em: { id: m.sid, ten: m.em_ten, lop: m.lop ?? null },
+      chiXem: !!m.archived_at, buoc: [], luc: m.created_at, tvv: m.tvv ?? null, cn: m.cn ?? null, bac: { ten: nhan } };
     if (m.truoc) {
       const p = JSON.parse(m.truoc);
-      t.lanTruoc = `Lần trước: ${nhanLoaiXuLy(p.kind, p.ten)} · ${ngayNgan(p.ngay)}${p.bao ? ` · đã báo PH ${p.bao.slice(8, 10)}/${p.bao.slice(5, 7)}` : ''}`;
+      t.lanTruoc = `Lần trước: ${tenLanXuLy(p.kind, p.ten, p.kn)} · ${ngayNgan(p.ngay)}${p.bao ? ` · đã báo PH ${p.bao.slice(8, 10)}/${p.bao.slice(5, 7)}` : ''}`;
     }
     const vp = ds(m.vp).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id);
     const nguoiGhi = [...new Set(vp.map((v) => v.boi as number))];
     t.buoc.push(buoc({ khoa: 'ghi', ten: `GV ghi ${vp.length} vi phạm`, trangThai: 'xong', nguoi: tenGop(vp.map((v) => v.boiTen)), ngay: vp.at(-1)?.ngay ?? null, ids: nguoiGhi,
       nd: vp.map((v) => `- ${ngay(v.ngay)} · **${v.ten}**${v.boiTen ? ` · ${v.boiTen}` : ''}`).join('\n') || null, nhanNd: 'vi_pham' }));   // N156: danh sách, tên vi phạm đậm
-    const nhan = nhanLoaiXuLy(m.kind, m.custom_name);
     const the = ds(m.the).sort((a, b) => a.id - b.id);
     const de = the.filter((y) => y.loai === 'y_thuc').at(-1);
     const tao = { ids: [m.created_by], lam: [m.created_by], nguoi: m.tao_ten ?? null };

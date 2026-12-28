@@ -7,12 +7,13 @@ import { ChonLop } from '../../ui/ChonLop.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { Khoi, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { addDaysIso, ngay, tuanLich, type LoiTruong } from '@shared/domain/index.ts';
+import { addDaysIso, ngay, tuanLich, type LoiTruong, type ViecSinh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { useXemViec } from '../congViec/khoVuaSinh.ts';
 
 /** `POST /bao-cao-ph/dot` — khớp `doiDotBaoCaoPh` của máy chủ. */
 type KetQua = { lopDoi: number[]; boQua: number; dotIds?: number[]; ma?: { classId: number; ma: string }[]; truoc?: { ten: string | null; mo: string; han: string };
-  /** N281 `viec: 'han'`: hạn hiệu lực + hạn tính (null = đang là hạn tính). */ han?: string; hanGoc?: string | null };
+  /** N281 `viec: 'han'`: hạn hiệu lực + hạn tính (null = đang là hạn tính). */ han?: string; hanGoc?: string | null; /** 43c: phần phải viết của đợt vừa mở ở lớp này. */ viecSinh?: ViecSinh[] };
 type LopCho = { id: number; ma: string; ft: boolean; ct: string };
 
 export const lamMoiBaoCaoPh = () => { for (const k of ['/classes', '/my-work', '/hoc-vien-lop']) invalidate(k); };
@@ -33,7 +34,7 @@ export function HopDotBaoCaoPh({ kieu, lopId, lopMa, chiNhanh, ft, dot, sua, onC
   /** `ma` = mã đợt vừa thêm của lớp này (để mở ngay) hoặc `null` (về đợt mặc định); `undefined` = chỉ tải lại. */
   onDone: (ma?: string | null) => void;
 }) {
-  const toast = useToast();
+  const toast = useToast(), xemViec = useXemViec();
   const { homNay } = useNgayNghiepVu();
   const [them, setThem] = useState<number[]>([]);
   const [ten, setTen] = useState(sua?.ten ?? '');
@@ -73,7 +74,7 @@ export function HopDotBaoCaoPh({ kieu, lopId, lopMa, chiNhanh, ft, dot, sua, onC
         toast.hoanTac(moHien > homNay ? t('Đã hẹn đợt báo cáo · mở {ngay} · {n} lớp', { ngay: ngay(moHien, homNay), n: r.lopDoi.length })
           : t('Đã thêm đợt báo cáo · {n} lớp', { n: r.lopDoi.length }), async () => {
           try { await guiDotBc({ viec: 'xoa', dotIds: r.dotIds }); lamMoiBaoCaoPh(); toast.push('ok', t('Đã hoàn tác')); onDone(null); } catch (e: any) { toast.push('error', e.message); }
-        }, { key: `bc-dot:${lopId}` });
+        }, { key: `bc-dot:${lopId}`, phu: xemViec(r.viecSinh) });
         onDone(r.ma?.find((x) => x.classId === lopId)?.ma ?? null);
       }
       onClose();

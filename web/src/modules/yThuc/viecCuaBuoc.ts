@@ -52,7 +52,9 @@ export function buocDaiDien<B extends { trangThai: string; viec?: { loai: string
 export const moDuocBuoc = (b: { viec?: { xem?: string } | null; khongQuyen?: boolean } | null | undefined): boolean => !!b?.viec && (!b.khongQuyen || !!b.viec.xem);
 
 /** Đợt 42e: dòng việc đang mở (`WorkItem`) có phải việc `v` vừa sinh không, theo đúng khoá các nơi mở dựng (`NHOM`, `moBuocChung`). */
-export function laDongCua(khoa: string, v: { loai: string; id: number; em: { id: number } | null }): boolean {
+export function laDongCua(khoa: string, v: { loai: string; id: number; em: { id: number } | null; khoa?: string }): boolean {
+  if (v.khoa) return khoa === v.khoa;
+  if (v.loai === 'case' || v.loai === 'sos_cha') return khoa === `${v.loai}:${v.id}`;
   if (khoa.startsWith('xem_viec:')) return khoa.endsWith(`|${v.loai}:${v.id}`);
   if (v.loai === 'meeting') return khoa === `meeting_xep_lich:${v.id}` || khoa === `meeting_ket_qua:${v.id}`;
   return NHOM[v.loai]?.(v, v.em?.id ?? 0)[1] === khoa;

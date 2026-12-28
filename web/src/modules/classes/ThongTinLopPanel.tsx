@@ -26,14 +26,14 @@ export function ThongTinLopPanel({ lop, phan, onClose, onDone, onChuyenTiep, oMo
 }) {
   return (
     <KhungPanel tieuDe={t('Thông tin lớp')} lop={lop.code} onDong={onClose}>
-      <NoiDungThongTinLop lop={lop} phan={phan} onDone={onDone} onChuyenTiep={onChuyenTiep} oMo={oMo} />
+      <NoiDungThongTinLop lop={lop} phan={phan} onDone={onDone} onDong={onClose} onChuyenTiep={onChuyenTiep} oMo={oMo} />
     </KhungPanel>
   );
 }
 
 /** Ba phần Lớp → Phân công → Lịch Test; nút Sửa theo quyền. OV-10b: cách xem "Thông tin lớp" (TVV / CX / Admin) vẽ chỉ đọc ngay trong tab (`chiDoc`). */
-export function NoiDungThongTinLop({ lop, phan, onDone, onChuyenTiep, chiDoc = false, oMo = null }: {
-  lop: HoSoLop; phan?: 'phan-cong' | null; onDone: () => void; onChuyenTiep?: () => void; chiDoc?: boolean; oMo?: string | null;
+export function NoiDungThongTinLop({ lop, phan, onDone, onDong, onChuyenTiep, chiDoc = false, oMo = null }: {
+  lop: HoSoLop; phan?: 'phan-cong' | null; onDone: () => void; /** Đóng khung chứa phần này (chỉ khi mở trong panel). */ onDong?: () => void; onChuyenTiep?: () => void; chiDoc?: boolean; oMo?: string | null;
 }) {
   const thuong = lop.programme?.scoringMode === 'ratio';
   return (
@@ -41,7 +41,7 @@ export function NoiDungThongTinLop({ lop, phan, onDone, onChuyenTiep, chiDoc = f
       <PhanLop suaDuoc={!chiDoc && lop.viewer.canEditProgress} doiDuoc={!!lop.viewer.canDoiChuongTrinh} onDone={onDone}
         lop={{ id: lop.id, code: lop.code, branchCode: lop.branchCode, route: lop.route, programmeCode: lop.programme?.code ?? null,
           programmeName: lop.programme?.name ?? null }} />
-      <PhanPhanCong lop={lop} suaDuoc={!chiDoc && (lop.viewer.canAssign || !!lop.viewer.canAssignSubject)} moSua={phan === 'phan-cong'} onDone={onDone} oMo={oMo} />
+      <PhanPhanCong lop={lop} suaDuoc={!chiDoc && (lop.viewer.canAssign || !!lop.viewer.canAssignSubject)} moSua={phan === 'phan-cong'} onDone={onDone} onDong={onDong} oMo={oMo} />
       <PhanLichTest classId={lop.id} tieuDe={thuong ? t('Lịch Test của lớp') : t('Tuần khai giảng')} suaDuoc={!!lop.viewer.canEditSchedule}
         onDone={onDone} onChuyenTiep={chiDoc ? undefined : onChuyenTiep} />
     </>

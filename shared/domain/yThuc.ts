@@ -184,6 +184,8 @@ export const MEASURE_KINDS = [...THANG, ...NGOAI_THANG] as const;
 /** N524 ⑤ (chủ SP 27/12): "Báo PH, không nâng bậc" của HV chưa đủ 3 vi phạm / 2 tuần, lưu là lần xử lý loại `other` mang tên này: ngoài thang nên bậc giữ nguyên, không họp,
  *  không đòi thư WL. Đủ 3 thì vẫn là đề xuất gửi Head (bậc thang ≤ bậc hiện tại). */
 export const TEN_KHONG_NANG = t('Không nâng bậc VP');
+/** Tên một LẦN xử lý ở Tuyến, Lịch sử, khung lần đó: quyết định không nâng bậc (`KHONG_NANG_SQL`) thì nói thế, không ghi tên bậc HV đang giữ. */
+export const tenLanXuLy = (kind: string, customName: string | null | undefined, khongNang: unknown): string => (khongNang ? TEN_KHONG_NANG : nhanLoaiXuLy(kind, customName));
 export const laKhongNang = (kind: string | null | undefined, customName: string | null | undefined): boolean => kind === 'other' && customName?.trim() === TEN_KHONG_NANG;
 export const CHU_DU_BA = t('HV vừa đủ 3 vi phạm / 2 tuần: không nâng bậc thì ghi lý do và gửi Head duyệt.');
 /** N146 (chủ SP 06/12, sửa N117 riêng cho WL): lần xử lý WL 1 / 2 / 3 chỉ CHỐT khi có ≥ 1 tệp / liên kết hợp lệ — máy chủ kiểm, web báo tại chỗ Tệp. */

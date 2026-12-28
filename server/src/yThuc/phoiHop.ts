@@ -31,7 +31,7 @@ import { CON_LAM, baoTheoDoi, conLam, docTheoDoiLo, dongPhanMeeting, laNguoiGiao
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { KHONG_TVV_SQL } from '../worklist/nguoiNhan.ts';
 import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, docGiuChinhSos, giuChinhSos, goTinTuXongSos, goTuXongSos, khepLuotCu, LUOT_MOCK_TRUOC, mocTuXongSos } from './sosCha.ts';
-import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
+import { ghiVuaRaSos, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { PHOI_HOP_METRIC_IDS } from './chiSoPhoiHop.ts';
 
 /**
@@ -230,7 +230,8 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
       db().prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at, pb_moc) VALUES (?,?,?, 1, 'pending', ?, ?)`)
         .run(attempt.id, attempt.student_id, KIND_CHON_BUOC, nowNghiepVu(), pbGhi(pb));
       added = 1;
-    } else if (want.length && chon.status === 'removed' && COORDINATION_SYNC_REVIVE_REASONS.includes(chon.remove_reason_code)) { hoiDong(chon.id, now); revived = 1; }
+      ghiVuaRaSos(attempt.id);
+    } else if (want.length && chon.status === 'removed' && COORDINATION_SYNC_REVIVE_REASONS.includes(chon.remove_reason_code)) { hoiDong(chon.id, now); revived = 1; ghiVuaRaSos(attempt.id); }
     else if (!want.length && chon?.status === 'pending') { rutDong(chon.id, now); removed = 1; }
   } else {
     /* Bước cũ rút rồi bước mới mới có việc: giữa hai lúc đó trigger đếm 0 việc con, khép việc chính và N284 không mở lại → cuối hàm gỡ. Chỉ hỏi khi có bước sẽ đổi trạng thái. */
