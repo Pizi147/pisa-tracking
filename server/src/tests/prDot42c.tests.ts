@@ -350,6 +350,20 @@ export async function runPrDot42cTests(t: any) {
       assert(!/<b>(Duyệt|Từ chối|Trả lời)…<\/b>|Yêu cầu tiếp ›|Nếu duyệt/.test(khoi), `${id}: chữ hướng dẫn cũ`);
     }
   });
+  check('42c-8f · đề xuất PA còn chờ duyệt không phải PA đang chạy: hai đề xuất → cả hai thẻ "Chưa có PA"; vẫn tính vào trần 3 PA', thu(() => {
+    const xin = { kind: 'tutor', status: 'planned', needsApproval: true, startedDate: undefined }, c = caseMoi();
+    const the2 = ['Kèm Section 1', 'Kèm Section 2'].map((description) => { themPa(c, { ...xin, description }); return cuoi('de_xuat_pa'); });
+    nhu(the2.map((id) => dto(id).truong.ht), [['Chưa có PA'], ['Chưa có PA']], 'hai đề xuất chờ');
+    themPa(c); nhu(the2.map((id) => dto(id).truong.ht[0]), [d.INTERVENTION_KIND_LABEL.self_study, d.INTERVENTION_KIND_LABEL.self_study], 'một PA đang chạy, một đề xuất chờ');
+    nhu(dto(the2[0]).truong.khongTraLoi === 'Vẫn chờ Head trả lời', false, '2 / 3 chỗ: còn tự duyệt');
+    chay(`INSERT INTO case_interventions (case_id, kind, description, status, needs_approval, approval_state, started_date, performer_user_id, created_at, updated_at, recorded_by)
+      SELECT case_id, 'self_study', 'PA nữa', 'started', 0, NULL, ?, performer_user_id, created_at, updated_at, recorded_by FROM case_interventions WHERE id = ?`, G, the(the2[0]).doi_tuong_id);
+    nhu([dto(the2[0]).truong.ht[0], dto(the2[0]).truong.khongTraLoi], ['2 PA đang chạy', 'Vẫn chờ Head trả lời'], 'hai PA chạy và một đề xuất chờ = hết chỗ');
+    /* PA đang chạy có đề xuất Đổi PA chờ duyệt: PA đó vẫn đang chạy ở thẻ Đề xuất PA khác cùng Case. */
+    const c2 = caseMoi(), goc = paQuyChe(c2, true); goi(() => doiPa.deXuatDoiPa(GV, goc, { kind: 'teaching_adjust', description: '3 bài Listening mỗi tuần trên lớp', performerSelf: true, lyDo: LY }));
+    themPa(c2, xin); const z = dto(cuoi('de_xuat_pa')).truong;
+    nhu(z.ht[0], d.INTERVENTION_KIND_LABEL.self_study, 'PA gốc đang chờ Head đổi vẫn đang chạy');
+  }));
   check('N528 · Tuyến dài vẫn hiện đủ bước đã xong, đúng thứ tự, không dòng "Xem n bước đã xong"; kể cả khi đang ở một bước', () => {
     const tt = ['xong', 'xong', 'bo', 'xong', 'xong', 'xong', 'dang', 'cho'];
     const buoc = tt.map((trangThai, i) => ({ khoa: `k${i}`, ten: `Bước số ${i + 1}`, trangThai, chiTiet: null, nguoi: null, ngay: null, han: null, noiDung: null, coNoiDung: false, laToi: false }));

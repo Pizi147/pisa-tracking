@@ -37,7 +37,7 @@ import { duocDoiLoTrinh } from '../fasttrack/monDangKy.ts';
 import { chuyenCaseSangLoTrinh } from '../cases/systemClose.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { NHAN_TRUONG_DE_XUAT, TRUONG_TU_AP, hienTaiCua, kiemGiaTriDeXuat, lyDoDeXuat } from './deXuatSua.ts';
-import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, LA_CASE_MT, LY_DO_KHI_MO_LAI, PA_DANG_CHAY, PA_DE_CHON, TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
+import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, LA_CASE_MT, LY_DO_KHI_MO_LAI, NOT_UNCONFIRMED_PRESET, PA_DANG_CHAY, PA_DE_CHON, TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { chotYeuCau } from './yeuCau.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
@@ -298,8 +298,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     },
     nap: (conn, ds) => napTheoDoiTuong(conn, ds,
       `SELECT iv.id, iv.kind, iv.case_id, iv.description, iv.so_buoi, sc.topic, sc.category, a.attempt_no, a.kind AS attempt_kind, a.class_id AS lop_bai, COALESCE(u.full_name, iv.performer_name) AS nguoi_day, ${MO_TA_CASE_SQL},
-              (SELECT json_group_array(json_object('kind', c.kind, 'description', c.description, 'goc', c.superseded_by IS iv.id)) FROM case_interventions c
-                WHERE c.case_id = iv.case_id AND c.id != iv.id AND (${PA_DANG_CHAY('c')} OR c.superseded_by = iv.id)) AS pa_khac,
+              (SELECT json_group_array(json_object('kind', c.kind, 'description', c.description, 'goc', c.superseded_by IS iv.id,
+                       'tran', ${PA_DANG_CHAY('c')}, 'cho', c.approval_state IS 'pending')) FROM case_interventions c
+                WHERE c.case_id = iv.case_id AND c.id != iv.id AND (c.superseded_by = iv.id OR (c.status IN ('planned', 'started') AND c.closed_reason IS NULL AND ${NOT_UNCONFIRMED_PRESET('c')}))) AS pa_khac,
               (SELECT json_object('outcome', f.outcome, 'note', f.note) FROM case_followups f LEFT JOIN case_interventions g ON g.id = f.intervention_id AND g.superseded_by = iv.id
                 WHERE f.case_id = iv.case_id ORDER BY g.id IS NULL, f.id DESC LIMIT 1) AS kq
          FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
@@ -309,9 +310,10 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const x = ngu.them.get(yc.id);
       const doi = duLieuDoiPa(yc);
       /* 42c: PA đang chạy, kết quả gần nhất là số sống, chỉ đúng lúc thẻ còn chờ. */
-      const cho = yc.trang_thai === 'cho' && !!x, paKhac = cho ? JSON.parse(x.pa_khac) as { kind: string; description: string | null; goc: number }[] : [];
-      const dangChay = paKhac.filter((c) => !c.goc), kq = canCuKq('Kết quả gần nhất', cho && x.kq ? JSON.parse(x.kq) : null);
-      const hetCho = !doi?.goc.chay && dangChay.length >= TOI_DA_PA_CHAY;   // `khiDuyet`: tự duyệt không vượt trần PA
+      const cho = yc.trang_thai === 'cho' && !!x, paKhac = cho ? JSON.parse(x.pa_khac) as { kind: string; description: string | null; goc: number; tran: number; cho: number }[] : [];
+      /* Đề xuất còn chờ Head duyệt chiếm chỗ trong trần 3 PA (`tran`) nhưng chưa chạy; PA gốc đang chờ Head đổi thì vẫn chạy. */
+      const dangChay = paKhac.filter((c) => !c.goc && !c.cho), kq = canCuKq('Kết quả gần nhất', cho && x.kq ? JSON.parse(x.kq) : null);
+      const hetCho = !doi?.goc.chay && paKhac.filter((c) => !c.goc && c.tran).length >= TOI_DA_PA_CHAY;   // `khiDuyet`: tự duyệt không vượt trần PA
       const oMoi = x ? oPa(x, x.nguoi_day) : ['PA đã xoá'];
       if (doi) {
         /* OV-13b (mockup §8–§9): "Đổi PA · Writing Task 1" — PA gốc → PA mới · người dạy, nội dung, lý do, "Nếu duyệt: …". */
