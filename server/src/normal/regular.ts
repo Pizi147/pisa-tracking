@@ -1253,7 +1253,13 @@ export function reportRegularNoShow(
  * Dùng CHUNG bảng `sos_cases` với lớp FT — cùng một hệ thống theo dõi xử lý, chỉ khác cách
  * sinh ra mức SOS. Sửa điểm làm đổi mức thì GIỮ Case và lịch sử, không xoá đi làm lại.
  */
-/** `chiGhiDiem` (N517 ⑤): chấm bù Progress quá 30 ngày khi HV đã có điểm Final (`chamBuBaiCu`) — không tín hiệu, Case, Trao đổi với PH. */
+/** N522 ⑤: HV đã có điểm một bài thi sau tuần Final này (Final khác, hoặc MT / Test của khoá kế; MT0 là đầu vào nên không tính) → đã học tiếp. */
+const daHocTiep = (a: { id: number; student_id: number; cycle_id: number | null; planned_period_id: number | null }): boolean => !!db().prepare(
+  `SELECT 1 FROM assessment_attempts b JOIN report_periods rb ON rb.id = b.planned_period_id JOIN report_periods ra ON ra.id = ?3
+    WHERE b.student_id = ?1 AND b.id != ?2 AND b.status != 'cancelled' AND b.kind != 'mt0' AND (b.kind = 'final' OR b.cycle_id IS NOT ?4) AND rb.week_start > ra.week_start
+      AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = b.id AND COALESCE(s.band, s.raw_score) IS NOT NULL) LIMIT 1`,
+).get(a.student_id, a.id, a.planned_period_id, a.cycle_id);
+/** `chiGhiDiem` (N517 ⑤): chấm bù Progress quá 30 ngày khi HV đã có điểm Final (`chamBuBaiCu`) — không tín hiệu, Case, Trao đổi với PH. Final của HV đã học tiếp cũng vậy (`daHocTiep`): không sinh, không đóng gì. */
 export function refreshRegularOutcome(p: Principal, attemptId: number, chiGhiDiem = false) {
   const conn = db();
   lamMoiDiemBanChup(conn, [attemptId]);   // PR-TK (TK-5): lộ trình đã đóng → bản chụp theo điểm mới
@@ -1271,6 +1277,7 @@ export function refreshRegularOutcome(p: Principal, attemptId: number, chiGhiDie
    * bên dưới (Q30-4: lớp tự đóng khi cả lớp đã chuyển, điểm Final về muộn vẫn sinh bổ trợ / Mini Test ở lớp đích).
    */
   const ketThuc = laLopKetThuc(a.class_id);
+  chiGhiDiem ||= a.kind === 'final' && daHocTiep(a);
   if (!ketThuc && !chiGhiDiem) {
     const bu = a.kind === 'progress' ? oChamBu(a, scoresOf(attemptId)) : new Set<string>(), x = bu.size ? regularResultOf(attemptId, bu) : r;
     /*
@@ -1297,7 +1304,7 @@ export function refreshRegularOutcome(p: Principal, attemptId: number, chiGhiDie
    * PR-LT2b (Q30-4): Cuối khoá ĐỦ điểm mà em đã chuyển đi → luật Cuối khoá áp ở lộ trình mới. Không sinh tín hiệu / Case ở lớp cũ (T70).
    * PR-CT2 (§8): em CÒN học lớp đó → đồng bộ bổ trợ Final theo điểm + quyết định đang chờ (sinh sớm / huỷ phần chưa ai đụng).
    */
-  if (a.kind === 'final' && a.class_id) {
+  if (a.kind === 'final' && a.class_id && !chiGhiDiem) {
     if (r.complete || conn.prepare('SELECT 1 FROM mini_test WHERE tu_attempt_id = ?').get(a.id)) dongBoCheTaiFinal(p, a.class_id, [a.student_id]);
     if (r.complete) capNhatCuoiKhoaSauChuyen(p, a);
   }
