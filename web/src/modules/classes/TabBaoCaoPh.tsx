@@ -103,7 +103,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
     if (!viet || !data?.dot) return;
     const ph = data.phan.find(cotMinhViet);
     const e = ph && data.em.find((x) => !x.bo && can(x, ph.khoa) && oMinhViet(ph, x, toiId) && x.o[ph.khoa] !== 'du');
-    if (ph && e) { if (dt) setMo({ phan: ph.khoa, em: e.id }); else setCho((x) => ({ phan: ph.khoa, em: e.id, lan: x.lan + 1 })); }
+    if (ph && e) { if (dt) setMo({ phan: ph.khoa, em: e.id }); else void (tay.current?.roi() ?? Promise.resolve(true)).then((xong) => { if (xong) setCho((x) => ({ phan: ph.khoa, em: e.id, lan: x.lan + 1 })); }); }
     onViet?.();
   }, [viet, data]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [them, setThem] = useState(false);
@@ -253,7 +253,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const roi = async (viec: () => void) => { if (!tay.current || await tay.current.roi()) viec(); };
   const doiDot = (ma: string | null) => void roi(() => onDot(ma));
   const thanhChon = data.quyetDot && (
-    <ThanhChonNhieu chon={chon} dangChay={dangBo} onViec={(k) => void (k === 'bo' ? boEm(chonCan, kyQuyet ?? 'em') : boEm(chonBo, null))}
+    <ThanhChonNhieu chon={chon} dangChay={dangBo} onViec={(k) => void roi(() => void (k === 'bo' ? boEm(chonCan, kyQuyet ?? 'em') : boEm(chonBo, null)))}
       /* Chọn tại chỗ trên thanh: "Cả em" hoặc từng kỹ năng không cần / cần báo cáo (bấm lại để bỏ chọn) — không mở hộp. */
       dongTren={chonCan.length > 0 && (
         <span className="grid gap-1.5">
@@ -497,7 +497,7 @@ function VietTaiTab({ data, lopId, cot, phan, emDau, tk, tay, khong, oTick, onLu
   const v = useVietBc({ lopId, dot: data.dot!, phan, emDau, chiDoc: cotMinhViet(cot) || data.vietHo ? undefined : LY_DO_CHI_DOC(), onDoi: onLuu });
   const [moTk, setMoTk] = useState<MoThamKhao | null>(null);
   const { em, b, ds } = v, id = em?.id ?? null;
-  tay.current = v;
+  useEffect(() => { tay.current = v; });   // sau khi form của phần cũ đã gỡ (nó đặt về null)
   useEffect(() => () => { tay.current = null; }, [tay]);
   useEffect(() => onEm(v.chon ?? id), [v.chon, id]);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ báo khi đổi HV
   /* Rời tab: đẩy lưu và chờ kết quả; còn bài gửi hỏng thì mới hỏi. */
@@ -530,7 +530,7 @@ function VietTaiTab({ data, lopId, cot, phan, emDau, tk, tay, khong, oTick, onLu
             <button type="button" className="btn btn-primary" onClick={() => void luuSang()}>{!ke ? t('Lưu') : ke.phan === phan.khoa ? t('Lưu, sang HV kế') : t('Lưu, sang {phan}', { phan: ke.phan === 'chung' ? t('Chung') : data.phan.find((p) => p.khoa === ke.phan)!.ten })}</button>
           </footer>
         )} />
-      {moTk && <KhungThamKhao mo={moTk} onDong={() => setMoTk(null)} />}
+      {moTk && <KhungThamKhao lopId={lopId} mo={moTk} onDong={() => setMoTk(null)} />}
       {hoi && <HopBoChu tieuDe={t('Bỏ nháp chưa lưu?')} than={moTa} nut={t('Bỏ nháp, rời đi')} onO={() => { hoi.o(); setHoi(null); }} onBo={() => { setHoi(null); hoi.di(); }} />}
     </div>
   );
@@ -873,8 +873,9 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
       {b?.tt === 'dang' ? t('Đang lưu…') : t('Lưu · HV tiếp ›')}</button>,
   };
 
-  /* Bấm Case / vi phạm ở tham khảo: thay ruột khung này, "‹" về bài đang viết (form vẫn giữ ở `useVietBc`); không khung chồng khung. */
-  if (moTk) return <QuayLaiPanel.Provider value={{ nhan: tieuDe, onClick: () => setMoTk(null) }}><KhungThamKhao mo={moTk} onDong={dongPanel} /></QuayLaiPanel.Provider>;
+  /* Bấm Case / vi phạm ở tham khảo: thay ruột khung này, "‹" về bài đang viết (form vẫn giữ ở `useVietBc`); không khung chồng khung.
+     Chỉ mở khi mọi bài đã lưu xong (`roi`): khung này không biết còn chữ lưu hỏng, đóng nó là mất. */
+  if (moTk) return <QuayLaiPanel.Provider value={{ nhan: tieuDe, onClick: () => setMoTk(null) }}><KhungThamKhao lopId={lopId} mo={moTk} onDong={dongPanel} /></QuayLaiPanel.Provider>;
   return (
     <KhungPanel hd="bao-cao-ph" tieuDe={tieuDe} loai={chiDoc ? t('Báo cáo PH · đọc') : t('Báo cáo PH · viết')} rong="bang" onDong={dongPanel} quayLai={dt || onLui ? { nhan: lopMa, onClick: lui } : undefined}
       dau={{ dong2: ngCanh ?? [], han: hanDau, su: phuTrach ? [[t('Phụ trách'), phuTrach]] : undefined }} chan={chan}>
@@ -887,7 +888,7 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
           {khoi && <KhoiPtHan pt={khoi.pt} ptId={khoi.ptId} han={khoi.han} loaiHan="viec-van-hanh" theoDoi={khoi.theoDoi} />}
           {chiDoc && <p className="m-0 text-[13px] text-slate-400">{chiDoc}</p>}
           {tabs && <TabPhan tabs={tabs} dang={phan.khoa} onTab={(k) => { xaHet(); onTab?.(k); }} />}
-          <RuotVietBc v={v} lopId={lopId} dot={dot} phan={phan} nguoiCua={nguoiCua} tenPhan={tenPhan} tk={tk} onMo={setMoTk} />
+          <RuotVietBc v={v} lopId={lopId} dot={dot} phan={phan} nguoiCua={nguoiCua} tenPhan={tenPhan} tk={tk} onMo={(m) => void v.roi().then((xong) => { if (xong) setMoTk(m); })} />
           {khoi?.nhatKy}
           </div>
         )}

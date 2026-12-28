@@ -205,8 +205,8 @@ const HD_QL_DAY: HuongDan = {
       id: 'bao-cao-ph', ten: 'Báo cáo PH: viết phần của GV, thêm / bỏ đợt, xuất', nhom: 'hv',
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › Báo cáo' },
       loiTat: ['p-bao-cao-ph'], cung: 'mở cùng panel viết.',
-      buoc: ['Mở hồ sơ lớp, tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>); chọn <b>Đợt báo cáo</b>.', 'Phần GV còn thiếu: bấm ô là viết (tự lưu khi rời ô), hoặc <b>Đặt nhanh</b> một mức cho mọi ô trống; panel một HV: <b>Cả n tiêu chí</b>. Đổi người viết: bấm tên trong đầu cột (cả cột), hoặc mở một ô rồi bấm <b>Người viết cho</b> HV đó (chỉ HV đó).',
-        '<b>+ Đợt báo cáo</b> thêm đợt; <b>Không báo cáo đợt này</b> bỏ đợt (<b>Khôi phục</b> được); đổi hạn đợt: bấm ngày hạn cạnh tên đợt.', '<b>Xuất PDF lớp</b> · <b>Xuất Excel lớp</b>, hoặc PDF / Excel từng HV ở cột <b>Xuất</b>.'],
+      buoc: ['Mở hồ sơ lớp, tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>); chọn <b>Đợt báo cáo</b>.', 'Phần GV còn thiếu: chọn phần, chọn HV rồi viết (tự lưu khi rời ô), hoặc <b>Đặt nhanh</b> một mức cho mọi ô trống; một HV: <b>Cả n tiêu chí</b>. Đổi người viết: bấm tên trên thẻ phần (cả phần), hoặc bấm tên ở đầu bài của HV (chỉ HV đó).',
+        '<b>+ Đợt báo cáo</b> thêm đợt; <b>Không báo cáo đợt này</b> bỏ đợt (<b>Khôi phục</b> được); đổi hạn đợt: bấm ngày hạn cạnh tên đợt.', '<b>Xuất</b>: cả lớp hoặc HV đang mở, Excel hoặc PDF.'],
       tuKhac: ['phụ huynh', 'báo cáo ph', 'parent report', 'đợt', 'pdf'],
     },
     {

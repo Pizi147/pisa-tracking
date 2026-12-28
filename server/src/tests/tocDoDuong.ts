@@ -1980,9 +1980,9 @@ export const TRAN_DONG: Record<string, number> = {
   'TVV /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 323,   // đo 273 · trước 42d-2: đo 1 · B2-14: TVV MB 49 em đo 134 (trần cũ 51, TVV Cẩm Phả 4 em)
   'QL /classes/{lopThuong}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 77,   // đo 27
   'GVCN_THUONG /classes/{lopThuong}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 77,   // đo 27
-  'QL /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 250,   // đo 200 (42d-2: +138 dòng Ý thức cả lớp)
-  'GVCN /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 250,   // đo 200 (42d-2: +138 dòng Ý thức cả lớp)
-  'GVBM /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 250,   // đo 200 (42d-2: +138 dòng Ý thức cả lớp)
+  'QL /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 397,   // đo 347 (42d-2: +138 dòng Ý thức, +147 dòng điểm bài Test cả lớp)
+  'GVCN /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 397,   // đo 347 (42d-2: +138 dòng Ý thức, +147 dòng điểm bài Test cả lớp)
+  'GVBM /classes/{lopFT}/chu-da-ghi?dot=thang:2026-08': 397,   // đo 347 (42d-2: +138 dòng Ý thức, +147 dòng điểm bài Test cả lớp)
   'QL /classes/{lopFT}/bao-cao-ph/xuat?kieu=pdf': 192,   // đo 142
   'QT /classes/{lopFT}/bao-cao-ph/xuat?kieu=pdf': 192,   // đo 142
   'ADMIN /classes/{lopFT}/bao-cao-ph/xuat?kieu=pdf': 192,   // đo 142

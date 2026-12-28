@@ -39,13 +39,13 @@ export function nhanCachXuLy(x: Pick<ChuDaGhi, 'cach' | 'xuLy'>): { nhan: string
   }
 }
 
-/** Câu cho MỘT phần (khoá phần Báo cáo PH / môn bàn giao): `chung` → phần Chung; `writing` gồm W1 + W2. Trùng chữ → một dòng (giữ dòng mới nhất). Mới nhất trước. */
+/** Câu cho MỘT phần (khoá phần Báo cáo PH / môn bàn giao): `chung` → phần Chung; `writing` gồm W1 + W2. Trùng chữ → một dòng (giữ dòng mới nhất); Case chưa mô tả thì mỗi Case một dòng. Mới nhất trước. */
 export function chuCuaPhan(em: ChuDaGhiEm | null | undefined, khoa: string): ChuDaGhi[] {
   if (!em) return [];
   const ds = khoa === 'chung' ? em.chung
     : (khoa === 'writing' ? ['writing', 'writing1', 'writing2'] : [khoa]).flatMap((k) => em.kyNang[k] ?? []);
   const da = new Set<string>();
-  return [...ds].sort((a, b) => b.ngay.localeCompare(a.ngay)).filter((x) => !da.has(x.chu) && !!da.add(x.chu));
+  return [...ds].sort((a, b) => b.ngay.localeCompare(a.ngay)).filter((x) => { const k = x.chu || `#${x.id}`; return !da.has(k) && !!da.add(k); });
 }
 
 /** "Chèn cho n em" ở bàn giao (H2, [XM-2]): câu đầu của ô — nhận xét Test gần nhất, không có thì mô tả Case; phần Chung (`chung`): câu mới nhất. Không có → null. */

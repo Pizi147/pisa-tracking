@@ -271,7 +271,7 @@ const VIEC_RIENG_TVV: ViecHd[] = [
     id: 'bao-cao-ph-lop', ten: 'Xem, xuất báo cáo PH của lớp', nhom: 'hv',
     loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › Báo cáo' },
     buoc: ['Mở hồ sơ lớp có mẫu (FT, FOU, BE, ELE), tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>); chọn đợt ở chip đầu tab.',
-      'Bấm <b>Xuất Excel lớp</b> hoặc <b>Xuất PDF lớp</b>; từng HV: cột <b>Xuất</b> › <b>Excel</b> / <b>PDF</b>.', 'Bạn chỉ xem và xuất; viết báo cáo là việc của giáo viên.'],
+      'Bấm <b>Xuất</b>, chọn cả lớp hoặc HV đang mở, Excel hoặc PDF, rồi <b>Tải</b>.', 'Bạn chỉ xem và xuất; viết báo cáo là việc của giáo viên.'],
     tuKhac: ['báo cáo phụ huynh', 'pdf', 'excel', 'parent report', 'đợt'],
   },
 ];
@@ -327,7 +327,7 @@ const manHoSoLop = (cx = false): ManHd => ({
       ? ['Tab <b>Học viên</b> · <b>Ý thức - Vi phạm</b> · <b>Tình hình học tập - SOS</b> · <b>Phân tích lớp</b> · <b>Báo cáo</b>; phần còn lại chỉ xem.']
       : ['Tab <b>Học viên</b> · <b>Ý thức - Vi phạm</b> · <b>Tình hình học tập - SOS</b> · <b>Phân tích lớp</b> · <b>Báo cáo</b> (chỉ lớp có mẫu); <b>Tổng hợp</b> · <b>Kết quả đầu ra</b> · <b>Thông tin lớp</b> chỉ xem.',
         'Tab <b>Học viên</b>: khối <b>Ở lớp này · học viên của tôi</b>; đầu trang ghi <b>TVV</b> của lớp.'] },
-    ...chiTvvMuc(cx, [{ id: 'tvv-lop-bcph', ten: 'Báo cáo PH của lớp', buoc: ['Mở tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>), chọn đợt ở chip đầu tab.', '<b>Xuất Excel lớp</b> · <b>Xuất PDF lớp</b>; từng HV: cột <b>Xuất</b> › <b>Excel</b> / <b>PDF</b>.'] }]),
+    ...chiTvvMuc(cx, [{ id: 'tvv-lop-bcph', ten: 'Báo cáo PH của lớp', buoc: ['Mở tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>), chọn đợt ở chip đầu tab.', '<b>Xuất</b>: cả lớp hoặc HV đang mở, Excel hoặc PDF.'] }]),
   ],
 });
 

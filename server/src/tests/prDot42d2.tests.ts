@@ -118,6 +118,12 @@ export async function runPrDot42d2Tests(t: any) {
     assert(doc(ho).em.every((e: any) => Object.keys(e.diem ?? {}).every((k) => k === 'listening')), 'người viết hộ phần L nhận điểm kỹ năng khác');
   }));
 
+  check('42d2-9d · Hai Case chưa mô tả cùng kỹ năng vẫn là hai dòng tham khảo; trùng chữ thì gộp một', () => {
+    const x = (id: number, chu: string) => ({ id, loai: 'case', ngay: '2026-08-01', chu, nguoiId: null, nguoi: null });
+    const so = (...ds: any[]) => d.chuCuaPhan({ id: 1, chung: [], kyNang: { reading: ds } }, 'reading').length;
+    assert(so(x(1, ''), x(2, '')) === 2 && so(x(1, 'a'), x(2, 'a')) === 1, `${so(x(1, ''), x(2, ''))} dòng`);
+  });
+
   check('42d2-9b · keTiepBc: HV còn thiếu kế tiếp (vòng lại đầu) → hết thì phần kế của mình → hết cả thì null; HV không thiếu (kể cả giao người khác viết riêng) bị bỏ qua', () => {
     const phan = ['chung', 'listening', 'reading'], em = [1, 2, 3, 4];
     const chay = (o: { phan: string; em: number }, thieu: Record<string, number[]>, ph = phan) => JSON.stringify(d.keTiepBc(o, ph, em, (k: string, e: number) => !!thieu[k]?.includes(e)));
@@ -145,9 +151,22 @@ export async function runPrDot42d2Tests(t: any) {
     assert(!/<PanelVietBc |<KhungPanel/.test(viet), 'tab còn mở khung để viết');
     const nut = the.match(/<button[\s\S]*?<\/button>/)?.[0] ?? '';
     assert(/aria-pressed/.test(nut) && !/ONguoiViet/.test(nut) && /<ONguoiViet/.test(the), 'nút đổi phần chứa nút tên người viết');
-    assert((VB.match(/chu-da-ghi/g) ?? []).length === 1 && !/chu-da-ghi/.test(TAB) && !/chu-da-ghi/.test(TD), 'chu-da-ghi phải khai một chỗ');
+    assert((VB.match(/chu-da-ghi\?dot=/g) ?? []).length === 1 && !/chu-da-ghi/.test(TAB) && !/chu-da-ghi/.test(TD), 'chu-da-ghi phải khai một chỗ');
     assert(/chu-da-ghi\?dot=/.test(VB) && !/chu-da-ghi[^`]*em=/.test(VB), 'tham khảo không theo từng HV');
     assert(!/Chèn/.test(VB.replace(/\/\*[\s\S]*?\*\//g, '')), 'tham khảo chỉ để đọc');
     assert(/useChanRoiNhap\(/.test(viet), 'rời tab khi còn chữ chưa lưu phải hỏi');
+  });
+  check('42d2-9e · Khung viết: mở Case / vi phạm phải đẩy lưu xong trước (còn chữ lưu hỏng thì ở lại); sửa Case thì tham khảo đọc lại', () => {
+    const khung = TAB.slice(TAB.indexOf('export function PanelVietBc(')).split('\n}\n')[0];
+    assert(!/onMo=\{setMoTk\}/.test(khung) && /onMo=\{\(m\) => void v\.roi\(\)\.then\(\(xong\) => \{ if \(xong\) setMoTk\(m\); \}\)\}/.test(khung), 'mở tham khảo khi còn chữ lưu hỏng: đóng khung đó là mất chữ');
+    const tk = VB.slice(VB.indexOf('export function KhungThamKhao(')).split('\n}\n')[0];
+    assert(/<NganCase [^>]*onChanged=\{\(\) => invalidate\(`\/classes\/\$\{lopId\}\/chu-da-ghi`\)\}/.test(tk), 'sửa Case xong dòng tham khảo còn chữ cũ');
+  });
+  check('42d2-10a · Hướng dẫn tab Báo cáo: không chỉ tới nút, cột đã bỏ', () => {
+    for (const f of ['admin', 'gv', 'ql', 'tvv']) {
+      const h = goc(`shared/huongDan/${f}.ts`);
+      const cu = ['Xuất PDF lớp', 'Xuất Excel lớp', 'ở cột <b>Xuất</b>', 'cột <b>Xuất</b>', 'tên trong đầu cột'].filter((x) => h.includes(x));
+      assert(!cu.length, `${f}.ts còn: ${cu.join(', ')}`);
+    }
   });
 }

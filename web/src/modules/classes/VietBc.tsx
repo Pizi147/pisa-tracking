@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { api, invalidateGop } from '../../lib/api.ts';
+import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
@@ -63,7 +63,7 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
   const hang = useState(() => taoHangLuu(() => ve((x) => x + 1)))[0];
   /* PR-11 (K10-01): `moc` = `sua_luc` bản đang thấy — gửi kèm mỗi lần lưu (so-và-đổi); `xd` = máy chủ báo người khác vừa lưu ô này (409): chữ giữ, không tự lưu tiếp đè. */
   const ban = useRef(new Map<number, { form: Form; daLuu: Form; o: ReturnType<typeof hang.o>; tt: TrangThaiO; loi: string; luc: string | null; moc: string | null; xd: boolean;
-    /** Bản đã lưu lúc mở HV này (đặt ở lần sửa đầu): Hoàn tác đổi chỗ với bản đang có, bấm lần nữa thì về lại. */ goc: Form | null }>());
+    /** Form lúc mở HV này, gồm mức đặt sẵn (đặt ở lần sửa đầu): Hoàn tác đổi chỗ với bản đang có, bấm lần nữa thì về lại. */ goc: Form | null }>());
   const song = useRef(true);
   useEffect(() => { song.current = true; return () => { song.current = false; }; }, []);
   const lay = (e: EmPhan) => {
@@ -157,7 +157,7 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
   const doiForm = (doi: (f: Form) => Form) => {
     if (!b || !em || chiDoc) return;
     const id = em.id;
-    b.goc ??= b.daLuu;
+    b.goc ??= b.form;
     b.form = doi(b.form); b.o.go(json(b.form)); ve((x) => x + 1);
     clearTimeout(hen.current.get(id));
     hen.current.set(id, setTimeout(() => void luuNgayEm(id), 1500));
@@ -206,8 +206,8 @@ export type ThamKhao = { yThuc: boolean; khoang: { tu: string; den: string }; em
 export type MoThamKhao = { loai: 'case'; id: number; ten: string } | { loai: 'vi-pham'; em: number; ten: string };
 
 /** Khung mở từ dòng tham khảo. Đang trong một khung khác (Công việc) thì nơi gọi bọc `QuayLaiPanel` và thay ruột khung đó. */
-export function KhungThamKhao({ mo, onDong }: { mo: MoThamKhao; onDong: () => void }) {
-  if (mo.loai === 'case') return <NganCase caseId={mo.id} hocVien={mo.ten} onClose={onDong} />;
+export function KhungThamKhao({ lopId, mo, onDong }: { lopId: number; mo: MoThamKhao; onDong: () => void }) {
+  if (mo.loai === 'case') return <NganCase caseId={mo.id} hocVien={mo.ten} onClose={onDong} onChanged={() => invalidate(`/classes/${lopId}/chu-da-ghi`)} />;
   return (
     <KhungPanel tieuDe={t('Ý thức · {ten}', { ten: mo.ten })} rong="bang" onDong={onDong} dau={{ dong2: [] }} chan={{ huy: { nhan: t('Đóng'), onClick: onDong } }}>
       <div className="pt-4"><Suspense fallback={<Skeleton rows={5} />}><YThucHv studentId={mo.em} /></Suspense></div>
