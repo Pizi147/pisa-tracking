@@ -23,7 +23,7 @@ import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
 import { BUOC_HAN, CHO_DOI_PA, CHON_DA_MO, CHUA_CHON, PA_DE_CHON, SOS_LUC, UNCONFIRMED_PRESET, hanCha } from '../cases/sosState.ts';
 import { CHI_NHANH_EM } from './baoPhTvv.ts';
 import { hoiDong, moTaSosTuDong } from './phoiHop.ts';
-import { LEN_TAY_SQL } from './tuyen.ts';
+import { LEN_TAY_SQL, hetBoTuyen } from './tuyen.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { kiemNguoiNhanLo, laCxThuan, nguoiGiuHop, thuSuaXong, vaiHeadQt, vuaBo } from '../worklist/giaoViec.ts';
@@ -656,6 +656,7 @@ export function themTheoDoiCha(p: Principal, attemptId: number, body: { userIds?
   if (!ds.length) throw badRequest('Chọn người theo dõi.');
   tx(() => {
     const moi = themDongTheoDoi(c, ds, p.userId, undefined, true);
+    hetBoTuyen('sos', attemptId, ds);
     if (moi.length) writeAudit({ actorUserId: p.userId, action: 'sos_cha.theo_doi', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { them: moi } });
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;

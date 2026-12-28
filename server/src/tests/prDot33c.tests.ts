@@ -104,15 +104,12 @@ export async function runPrDot33cTests(t: YThucTestKit) {
   const O_MOI = ['sos/gv', 'sos/tvv', 'xu_ly/tvv', 'da_thuc_hien/tvv', 'tra_lai/tvv', 'bao_ph/tvv', 'tinh_hinh/tvv', 'buoc_tiep/tvv', 'thi_that/tvv', 'bo_sung_ho_so/tvv', 'van_hanh/tvv', 'xep_lich_mt/bpxl'];
   check('33c-1 · quét mọi việc × mọi người: GVBM, TVV, BPXL ở panel ⇔ ĐÚNG một dòng ở tab; mở dòng nào cũng đọc được; đủ các ô mới, không vai nào vào ô không đổi', () => thu(() => {
     const viec = moiViec(dung()), tabs = new Map(nguoi.map((u) => [u, tab(u)])), lech: string[] = [], dem: Record<string, number> = {};
-    const lenh = new Set(all('SELECT id FROM viec_bao_ph WHERE lenh_chuyen_id IS NOT NULL').map((r) => r.id));
     for (const [loai, id] of viec) {
       const pn = panel(loai, id), k = `${loai}:${id}`;
       for (const u of nguoi) {
         const v = pn.get(u), x = tabs.get(u)!, n = x.co(k);
         if (v) dem[`${loai}/${v}`] = (dem[`${loai}/${v}`] ?? 0) + 1;
-        /* Lệch có từ TRƯỚC 33c (cùng kết quả trên main e8f3e1c, ghi ở bàn giao): GVBM lớp đích ở Trao đổi với PH của Chuyển lớp. Đợt 42a (A9): GVBM ở Xử lý vi phạm / Đã thực hiện đã có dòng. */
-        const cu = v === 'gv' && loai === 'bao_ph' && lenh.has(id);
-        if (v && ['gv', 'tvv', 'bpxl'].includes(v) && n !== 1 && !cu) lech.push(`${k}: panel có ${v} ${u}, tab ${n} dòng`);
+        if (v && ['gv', 'tvv', 'bpxl'].includes(v) && n !== 1) lech.push(`${k}: panel có ${v} ${u}, tab ${n} dòng`);
         if (n > 1) lech.push(`${k}: ${u} có ${n} dòng`);
         /* Việc chính (`van_hanh`): người giữ và người giữ việc con vào tab theo luật riêng (L04a). */
         if (!v && loai !== 'van_hanh' && x.le.some((d: any) => `${d.loai}:${d.refId}` === k)) lech.push(`${k}: tab có ${u}, panel không`);
@@ -181,6 +178,38 @@ export async function runPrDot33cTests(t: YThucTestKit) {
     assert(panel('xep_lich_mt', id).get(bpxl) === 'bpxl' && tab(bpxl).co(`xep_lich_mt:${id}`) === 1, 'BPXL chưa theo dõi Xếp lịch MT');
     giao.boTheoDoi(p, 'xep_lich_mt', id, bpxl);
     assert(!panel('xep_lich_mt', id).has(bpxl) && tab(bpxl).co(`xep_lich_mt:${id}`) === 0, 'BPXL đã bỏ mà còn');
+  }));
+
+  check('33c-7 · Đợt 60a ý 5: bỏ theo dõi cả tuyến ở tab thì khung của mọi việc trong tuyến cũng hết tên; theo dõi lại thì tên về; người nhận tin giữ nguyên', () => thu(() => {
+    dung();
+    const lech: string[] = [], dem: Record<string, number> = {};
+    /* Mọi tên ở ô Theo dõi, kể cả tên lấy từ việc chính SOS. Chuyển lớp, Đổi GV: việc chính là dòng riêng ở tab, người đó vẫn theo dõi nó nên tên từ việc chính ở lại. */
+    let boChinh = false;
+    const ten = (loai: string, id: number, u: number) => { xoaNho(); return (loai === 'sos' ? tuyen.dungTuyen(qt, { loai: 'phoi_hop', khoa: String(id) }).cha?.theoDoi ?? [] : loai === 'van_hanh' ? mg.mgmtTaskDetail(qt, id).theoDoi : giao.xemGiaoViec(qt, loai, id).theoDoi).some((x: any) => x.id === u && !(boChinh && x.nguon === 'viec_chinh')); };
+    const tin = (k: string) => { xoaNho(); const [l, id] = k.split(':'); return [...(giao.nguoiCuaChinh([{ loai: l, id: Number(id) }]).get(k)?.ds ?? [])].map((x: any) => x.id).sort(); };
+    for (const u of nguoi) for (const r of tab(u).tuyen.filter((x: any) => !x.ketThuc).slice(0, 6)) {
+      boChinh = r.loai === 'chuyen_lop' || r.loai === 'doi_gv';
+      const p = loadPrincipal(u), ks = (r.khoaLo ?? [r.khoa]).map((khoa: string) => ({ loai: r.loai, khoa }));
+      const viec = (r.viec as string[]).map((v) => [v, v.split(':')[0], Number(v.split(':')[1])] as const).filter(([, l, id]) => ten(l, id, u));
+      const nhan = viec.map(([v]) => tin(v));
+      for (const k of ks) tuyen.boTheoDoiTuyen(p, k);
+      const sau = tab(u);
+      for (const [i, [v, l, id]] of viec.entries()) {
+        dem[`${r.loai}/${l}`] = (dem[`${r.loai}/${l}`] ?? 0) + 1;
+        if (!sau.co(v) && ten(l, id, u)) lech.push(`${r.loai}:${r.khoa} ${v}: tab hết, khung còn tên ${u}`);
+        if (sau.co(v) && !ten(l, id, u)) lech.push(`${r.loai}:${r.khoa} ${v}: tab còn, khung hết tên ${u}`);
+        if (JSON.stringify(tin(v)) !== JSON.stringify(nhan[i])) lech.push(`${v}: người nhận tin đổi`);
+      }
+      /* Về lại: nửa số người bấm Hoàn tác ở tab, nửa còn lại được thêm lại ở khung. */
+      const [v0, l0, id0] = viec[0] ?? [];
+      if (u % 2 && l0 === 'sos') sos.themTheoDoiCha(qt, id0, { userIds: [u] });
+      else if (u % 2 && l0 && giao.LOAI_GIAO.includes(l0)) giao.themTheoDoi(qt, l0, id0, { userIds: [u] });
+      else for (const k of ks) tuyen.theoDoiLaiTuyen(p, k);
+      if (v0 && !tab(u).co(v0)) lech.push(`${v0}: theo dõi lại mà tab chưa có dòng của ${u}`);
+      for (const [v, l, id] of viec) if (!ten(l, id, u)) lech.push(`${v}: theo dõi lại mà khung chưa có tên ${u}`);
+    }
+    assert(!lech.length, `${lech.length} lệch:\n${lech.slice(0, 40).join('\n')}`);
+    assert(dem['phoi_hop/sos'] && dem['vi_pham/xu_ly'] && dem['vi_pham/bao_ph'], `thiếu ô: ${JSON.stringify(dem)}`);
   }));
 
   check('33c-5 · quyền: BPXL chỉ đọc Xếp lịch MT chi nhánh mình (không Case, điểm; không ghi được); Bàn giao vẫn 403; người ngoài chi nhánh không thấy; GVBM mở SOS không thấy ghi chú riêng của TVV', () => thu(() => {
