@@ -113,6 +113,12 @@ export function chuCaseTheoKyNang(classId: number | null, topics: readonly strin
   })) as Record<string, { id: number; ten: string | null } | null>;
 }
 
+/** `con_day` (`CHU_THEO_LOP_SQL`) cho `nguoiNhanGoiY`: chủ còn dạy môn của Case ở lớp này (Case không kỹ năng: là GVCN) → chuyển lớp thì Case ở nguyên. Phân công lớp đã đọc, không thêm câu. */
+export const chuConDay = (classId: number, category: string | null, uid: number) => {
+  const o = oCuaHangMuc(category);
+  return phanCongLop(classId).find((r) => r.user_id === uid && (o.length ? o.includes(r.skill ?? '') : r.is_core === 1));
+};
+
 /** Case / PA mỗi người vừa thật sự đứng tên trong một lần đổi phân công. */
 export type NhanViec = Map<number, { soCase: number; soPa: number }>;
 const congNhan = (m: NhanViec, u: number, soCase: number, soPa: number) => { const x = m.get(u); m.set(u, { soCase: (x?.soCase ?? 0) + soCase, soPa: (x?.soPa ?? 0) + soPa }); };

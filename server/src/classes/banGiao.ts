@@ -228,11 +228,11 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
   const sids = [...new Set(ds.map((l) => l.student_id))];
   const ketQua = ketQuaTheoLo(nguon, sids, giuStanding, giuDiem);
   const yt = trangThaiYThuc(sids);
-  const cases: { id: number; student_id: number; title: string | null; category: string | null; owner: string | null; nhan: string | null; sang_tu: string | null }[] = [];
+  const cases: { id: number; student_id: number; title: string | null; category: string | null; owner_user_id: number | null; owner: string | null; nhan: string | null; sang_tu: string | null }[] = [];
   theoLo(sids, (lo, ph) => {
     /* PR-08 (B3-05): N140 — Case đang giữ / chờ nhận đã có người nhận (`viec_han_lan.nguoi_moi`, vd GV mới của ô đổi) → gợi ý người đó, không phải chủ hiện tại. */
     cases.push(...conn.prepare(
-      `SELECT sc.id, sc.student_id, sc.title, sc.category, u.full_name AS owner,
+      `SELECT sc.id, sc.student_id, sc.title, sc.category, sc.owner_user_id, u.full_name AS owner,
           (SELECT un.full_name FROM viec_han_lan h JOIN users un ON un.id = h.nguoi_moi WHERE h.viec_id = sc.id AND h.loai IN ${LOAI_CHO_SQL} LIMIT 1) AS nhan,
           (SELECT h.ngay FROM viec_han_lan h WHERE h.loai = 'chuyen_lop:moc' AND h.viec_id = sc.id AND h.nguoi_cu != sc.owner_user_id ORDER BY h.id DESC LIMIT 1) AS sang_tu
         FROM sos_cases sc LEFT JOIN users u ON u.id = sc.owner_user_id
@@ -260,7 +260,7 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
   /* Người nhận gợi ý: MỘT lần mỗi lớp chuyển đến (không mỗi em). */
   const goiYTheoDich = new Map<number, Map<number, { id: number; ten: string } | null>>();
   for (const dich of new Set(ds.map((l) => l.lop_dich_id).filter((x): x is number => !!x))) {
-    goiYTheoDich.set(dich, nguoiNhanGoiY(cases.map((c) => ({ id: c.id, category: c.category })), dich));
+    goiYTheoDich.set(dich, nguoiNhanGoiY(cases, dich));
   }
   for (const l of ds) {
     const em = yt.get(l.student_id);
