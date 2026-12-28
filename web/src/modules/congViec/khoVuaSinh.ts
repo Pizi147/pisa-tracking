@@ -13,8 +13,10 @@ import { moBuocChung } from '../yThuc/moBuocChung.ts';
  */
 export type MucVuaSinh = { ds: ViecSinh[]; /** Việc nhiều hơn số hiện được. */ so?: number; /** Một câu ngắn cạnh dòng ✓. */ them?: string;
   /** Trả lại cả lần lưu; `false` = không hoàn tác được (đã tự báo lỗi) → khung ở lại. */ hoan?: () => Promise<boolean | void>; /** Máy chủ thôi nhận Hoàn tác từ mốc này (ms) → gỡ nút. */ het?: number; /** Lần lưu không sinh việc đang chạy nào mà vẫn Hoàn tác được. */ chu?: string;
-  /** Hoàn tác xong ở khung không phải việc vừa sinh. */ onHet?: () => void; w?: WorkItem | null };
+  /** Hoàn tác xong ở khung không phải việc vừa sinh. */ onHet?: () => void; /** Mở tại chỗ từ khung việc này (khoá dòng): Hoàn tác xong thì về lại đó. */ tu?: string; w?: WorkItem | null };
 let muc: MucVuaSinh | null = null;
+/** Khoá các khung việc đang gắn, khung mở sau đứng cuối (`useVuaSinhCua` ghi). */
+export const khungDangMo: string[] = [];
 const nghe = new Set<() => void>();
 export const mucVuaSinh = (): MucVuaSinh | null => muc;
 export function datVuaSinh(m: MucVuaSinh | null): void { muc = m; for (const f of nghe) f(); }
@@ -25,9 +27,9 @@ const buocCua = (v: ViecSinh): Parameters<typeof moBuocChung>[0] => ({ loai: v.l
 /** Mở một việc của mục: `tai` = nơi mở của khung đang đứng; không có thì chỗ mở chung. */
 export function moViecSinh(m: MucVuaSinh, v: ViecSinh, tai: MoTai, loi: (chu: string) => void): boolean {
   const f = tai?.({ ...buocCua(v), gio: v.gio, nguoi: v.nguoi }, v.em ?? undefined);
-  if (f) { datVuaSinh({ ...m, w: muc?.w ?? null }); f(); return true; }   // đang ở chính chỗ mở chung: giữ khung, nó tự đổi việc
+  if (f) { datVuaSinh({ ...m, tu: m.tu ?? khungDangMo.at(-1), w: muc?.w ?? null }); f(); return true; }   // đang ở chính chỗ mở chung: giữ khung, nó tự đổi việc
   const g = moBuocChung(buocCua(v), v.em, (w) => datVuaSinh({ ...m, w }), loi);
-  if (g) boChuRoi(g);
+  if (g) setTimeout(() => boChuRoi(g), 0);   // form vừa đóng ở lời gọi trước chưa gỡ khỏi `panelDangSua`: chờ React vẽ xong, kẻo hỏi bỏ chữ trong form đã đóng
   return !!g;
 }
 type MoTai = ContextType<typeof MoViecBuoc>;
@@ -38,7 +40,7 @@ type MoTai = ContextType<typeof MoViecBuoc>;
  */
 export function useViecVuaSinh() {
   const moTai = useContext(MoViecBuoc), toast = useToast();
-  return useCallback((ds: ViecSinh[] | undefined, o: Omit<MucVuaSinh, 'ds' | 'w' | 'chu'> & { /** Câu báo cũ, dùng khi không mở được khung. */ chu: string; tai?: boolean }): boolean => {
+  return useCallback((ds: ViecSinh[] | undefined, o: Omit<MucVuaSinh, 'ds' | 'w' | 'chu' | 'tu'> & { /** Câu báo cũ, dùng khi không mở được khung. */ chu: string; tai?: boolean }): boolean => {
     if (!ds?.length) return false;
     const { chu, tai, ...m } = o, hoan = m.hoan && kemViecChinh(m.hoan);
     return moViecSinh({ ...m, hoan, ds }, ds[0], tai ? moTai : null, () => (hoan ? toast.hoanTac(chu, () => void hoan()) : toast.push('ok', chu)));

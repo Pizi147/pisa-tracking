@@ -138,7 +138,7 @@ export function ThanViec({ gv, hangMoi, tuyen, khongTuyen, chon, mon, chaLoai, d
   const cases = khongTuyen ? null : tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
   const laToi = dang ?? (chaLoai ? () => false : laBuocCua(g, mon));
   /* Đợt 42e: bước vừa chạy từ lúc mở khung (GVCN trả lời xong, mở tuyến SOS, xác nhận một bước…) → ở lại khung, hàng đầu ghi đã giao ai, Tuyến tô các bước đó. */
-  const sinh = (t1?.buoc ?? []).filter((b) => moi.has(b.khoa) && !laToi(b)).map((b): ViecSinh => ({ loai: b.viec!.loai, id: b.viec!.id, ten: b.ten, nguoi: b.nguoi, laToi: b.laToi, han: b.han, gio: b.gio, xem: b.viec!.xem, em: t1!.em }));
+  const sinh = (t1?.buoc ?? []).filter((b) => moi.has(b.khoa) && !laToi(b)).map((b): ViecSinh => ({ loai: b.viec!.loai, id: b.viec!.id, ten: b.ten.split(' · Phối hợp SOS')[0], nguoi: b.nguoi, laToi: b.laToi, han: b.han, gio: b.gio, xem: b.viec!.xem, em: t1!.em }));
   return <BuocVuaChay.Provider value={moi}><DiemLuot.Provider value={(tuyen ?? g.tuyen)?.buoc.find((b) => b.khoa === 'len_sos')?.them?.diem ?? null}>
     {(sinh.length > 0 || hangMoi) && <HangVuaSinh m={{ ...hangMoi, ds: sinh }} />}<KhoiGiaoViec {...o} {...(chon && { sauMoTa: chon })} g={g} dat={gv.dat} reload={doi}
     casePa={chaLoai !== 'sos' && !!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}

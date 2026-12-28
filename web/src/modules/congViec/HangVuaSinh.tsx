@@ -1,10 +1,10 @@
-import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { bacDu, gopViecSinh, khoaViecSinh, type ViecSinh } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { MoViecBuoc } from '../yThuc/moViecBuoc.ts';
 import { laDongCua } from '../yThuc/viecCuaBuoc.ts';
-import { datVuaSinh, moViecSinh, mucVuaSinh, useMucVuaSinh, type MucVuaSinh } from './khoVuaSinh.ts';
+import { datVuaSinh, khungDangMo, moViecSinh, mucVuaSinh, useMucVuaSinh, type MucVuaSinh } from './khoVuaSinh.ts';
 
 export const cuaMuc = (m: MucVuaSinh | null, khoa: string) => !!m?.ds.some((v) => laDongCua(khoa, v));
 /** Chữ người giữ của máy chủ khi HV chưa có TVV: không phải tên người, không ghi "Đã giao cho". */
@@ -38,7 +38,10 @@ export function HangVuaSinh({ m, dang = null, onHet }: { m: MucVuaSinh; dang?: s
   const nhieuHv = new Set(m.ds.map((v) => v.em?.id)).size > 1;
   const tung = nhom.length === 1 ? nhom[0] : nhom.find((g) => g.ten === moNhom && g.ds.length > 1);
   const luoi = (ds: ReactNode[], nhan: string) => <div className="c-vg-ds" role="group" aria-label={nhan} data-n={ds.length}>{ds}</div>;
-  return <>
+  /* Vừa lưu ở giữa khung dài (Thu hồi, Đổi bước): đưa hàng này vào tầm nhìn. Bước mới do tải lại (không có Hoàn tác) thì không giật khung. */
+  const goc = useRef<HTMLDivElement>(null), coHoan = !!m.hoan;
+  useEffect(() => { if (coHoan) goc.current?.scrollIntoView({ block: 'nearest' }); }, [coHoan]);
+  return <div ref={goc} className="c-vg-khoi">
     <div className="c-vg" role="status">
       <b>✓ {!v0 ? m.chu : nhieu ? t('Đã giao {n} việc', { n }) : !coNguoi(v0) ? t('Đã tạo việc') : t('Đã giao cho {ten}', { ten: v0.laToi ? t('bạn') : v0.nguoi! })}</b>
       {v0 && !nhieu && !coNguoi(v0) && v0.nguoi && <span>{dichDu(v0.nguoi)}</span>}
@@ -50,13 +53,14 @@ export function HangVuaSinh({ m, dang = null, onHet }: { m: MucVuaSinh; dang?: s
       : o(g.ten, ten(g.ds[0]), [ai(g.ds[0]), nhieuHv && g.ds[0].em?.ten].filter(Boolean).join(' · '), g.ds[0] === nay, () => moViec(g.ds[0])))), t('Việc vừa giao'))}
     {tung && (tung.ds.length > 1 ? luoi(tung.ds.map((v) => o(khoaViecSinh(v), v.em?.ten ?? ten(v), ai(v), v === nay, () => moViec(v))), ten(tung.ds[0]))
       : !nay && v0 && luoi([o('mot', ten(v0), ai(v0), false, () => moViec(v0))], t('Việc vừa giao')))}
-  </>;
+  </div>;
 }
 
 /** Khung việc `khoa` đang mở có thuộc mục vừa sinh không. Mục mở trong khung sẵn có thì hết khi khung cuối của nó đóng (chỗ mở chung tự xoá). */
 let soKhung = 0;
 export function useVuaSinhCua(khoa: string): MucVuaSinh | null {
   const m = useMucVuaSinh(), co = cuaMuc(m, khoa);
+  useEffect(() => { khungDangMo.push(khoa); return () => { khungDangMo.splice(khungDangMo.lastIndexOf(khoa), 1); }; }, [khoa]);
   useEffect(() => {
     if (!co) return undefined;
     soKhung++;

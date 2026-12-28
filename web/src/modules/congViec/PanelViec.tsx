@@ -122,8 +122,8 @@ export function PanelViec(p: PropsViec) {
   const lopCase = useRef<HTMLDivElement>(null);
   const { xong, nguoiXong, phuTrachNay, neoLo, daGiaoCho } = p.it;
   /* Đợt 42e: việc vừa sinh. Hoàn tác xong thì về khung trước (việc còn đó), không có thì đóng. */
-  const sinh = useVuaSinhCua(key), ve = useContext(QuayLaiPanel), hetSinh = useRef(p.onDong);
-  hetSinh.current = ve && !cuaMuc(sinh, ve.khoa ?? '') ? ve.onClick : p.onDong;
+  const sinh = useVuaSinhCua(key), ve = useContext(QuayLaiPanel), moLai = useContext(MoViecBuoc), hetSinh = useRef(p.onDong);
+  hetSinh.current = ve && !cuaMuc(sinh, ve.khoa ?? '') ? ve.onClick : sinh?.tu && moLai?.({ loai: '', id: 0, khoa: sinh.tu }) || p.onDong;
   const tinGiao = useMemo(() => (sinh ? <HangVuaSinh m={sinh} dang={key} onHet={() => hetSinh.current()} /> : daGiaoCho ? <HangDaGiao ten={daGiaoCho} /> : null), [sinh, key, daGiaoCho]);
   const khacHv = useMemo(() => <ViecKhacHv it={p.it} />, [p.it]);
   const toi = useSession().session?.user?.fullName ?? null;
