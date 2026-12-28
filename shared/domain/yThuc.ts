@@ -188,6 +188,8 @@ export const TEN_KHONG_NANG = t('Không nâng bậc VP');
 export const tenLanXuLy = (kind: string, customName: string | null | undefined, khongNang: unknown): string => (khongNang ? TEN_KHONG_NANG : nhanLoaiXuLy(kind, customName));
 export const laKhongNang = (kind: string | null | undefined, customName: string | null | undefined): boolean => kind === 'other' && customName?.trim() === TEN_KHONG_NANG;
 export const CHU_DU_BA = t('HV vừa đủ 3 vi phạm / 2 tuần: không nâng bậc thì ghi lý do và gửi Head duyệt.');
+/** Đợt 61: HV chưa có bậc thì không có gì để giữ, nút "Không nâng bậc VP" tắt: câu báo không chỉ sang Head. */
+export const chuDuBa = (bac: number): string => (bac > 0 ? CHU_DU_BA : t('HV vừa đủ 3 vi phạm / 2 tuần và chưa có bậc để giữ: xử lý bằng cách nâng bậc.'));
 /** N146 (chủ SP 06/12, sửa N117 riêng cho WL): lần xử lý WL 1 / 2 / 3 chỉ CHỐT khi có ≥ 1 tệp / liên kết hợp lệ — máy chủ kiểm, web báo tại chỗ Tệp. */
 export const laWl = (kind: string): boolean => kind === 'wl_1' || kind === 'wl_2' || kind === 'wl_3';
 export const CHU_WL_CAN_BANG_CHUNG = t('WL cần ít nhất 1 tệp hoặc liên kết riêng (thư WL) — tệp từ vi phạm không tính.');

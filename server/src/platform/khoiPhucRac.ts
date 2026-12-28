@@ -1,7 +1,7 @@
 import { nho } from './nguCanhRequest.ts';
 import { db, tx } from '../db.ts';
 import { badRequest, conflict, forbidden } from '../util.ts';
-import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tenMon } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tachTenMoTa, tenMon } from '../../../shared/domain/index.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import { TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { thoiChoKhiKhoiPhuc } from '../cases/chonKyNang.ts';
@@ -164,7 +164,7 @@ export function viPhamDaXoa(p: Principal, studentId: number, loTrinh?: number | 
     const v = dongGoc(m, 'violations');
     if (!v || (loTrinh != null && v.cycle_id !== loTrinh) || !coQuyen(p, m)) return [];
     return [{ thungRacId: m.id, ngay: v.occurred_on as string, nhom: nhanNhomViPham(nhomViPham(v)), categories: nhomViPham(v), mon: kyNangViPham(v).map((s) => tenMon(m.ct, s)).join(' · ') || null,
-      chiNhac: !!v.chi_nhac, xoaBoi: m.ten_xoa, xoaLuc: m.xoa_luc }];
+      viPham: tachTenMoTa(v.ten, v.description, v.category).ten, chiNhac: !!v.chi_nhac, xoaBoi: m.ten_xoa, xoaLuc: m.xoa_luc }];
   });
 }
 

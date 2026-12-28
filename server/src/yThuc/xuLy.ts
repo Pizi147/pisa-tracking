@@ -19,7 +19,7 @@ import { ngayTheoGioVN,
   NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL,
   LY_DO_SUA_KHAI_LECH, LY_DO_TU_CHOT_Y_THUC, bacCuaLoai, bacHienTai, khongTangBac, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViecSeGiao, type ViolationCategory,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN, CHU_DU_BA, TEN_KHONG_NANG, KHONG_NANG_SQL, TEN_LAN_SQL, tenLanXuLy, laKhongNang,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, laQuaCu, viPhamDangCho, VI_PHAM_TOI_DA_LAN, chuDuBa, TEN_KHONG_NANG, KHONG_NANG_SQL, TEN_LAN_SQL, tenLanXuLy, laKhongNang,
 } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, duyetYThuc, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -269,7 +269,7 @@ export function luuXuLy(p: Principal, hv: { full_name: string; student_code: str
       throw conflict('Bậc đã đổi, mở lại panel.', { bac: em.bac });
     }
     /* N524 ⑤: số vi phạm đọc trong CHÍNH giao dịch này — vi phạm thứ ba vừa được ghi thì 409, web nạp lại và chuyển sang gửi Head. */
-    if (v.khongNang && em.duBa) throw conflict(CHU_DU_BA, { duBa: true });
+    if (v.khongNang && em.duBa) throw conflict(chuDuBa(em.bac), { duBa: true });
     const ke = v.khongNang ? { kind: 'other', bac: em.bac } : em.keTiep, ten = v.khongNang ? TEN_KHONG_NANG : null;
     const note = v.note || moTaTuDong(ids, ke.kind, undefined, ten);   // N56 ③
     const tepBo = kiemTepBo(v.tepBo, ids);   // N116 ③
@@ -1419,7 +1419,10 @@ function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly
   if (them.length && moi.length > VI_PHAM_TOI_DA_LAN && !(hoanTac && vuaBoRa(p, measureId, them))) throw badRequest(CHU_QUA_NHIEU);   // N384 luật 13, 14
   kiemViPhamThem(m, them);
   /* N525, N526: HV còn đủ 3 vi phạm chờ xử lý → không gom vào lần "không nâng bậc" chưa qua Head. */
-  if (them.length && laKhongNang(m.kind, m.custom_name) && !(hoanTac && vuaBoRa(p, measureId, them)) && emCua(m.student_id).duBa) throw conflict(CHU_DU_BA, { duBa: true });
+  if (them.length && laKhongNang(m.kind, m.custom_name) && !(hoanTac && vuaBoRa(p, measureId, them))) {
+    const em = emCua(m.student_id);
+    if (em.duBa) throw conflict(chuDuBa(em.bac), { duBa: true });
+  }
   let note: string | null = m.note ?? null;
   if (!them.length && !bo.length) return { them, bo, note };
   const ten = note?.startsWith('**') ? tenViPham([...cu, ...them]) : null;

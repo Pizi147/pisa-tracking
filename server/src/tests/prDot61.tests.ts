@@ -185,7 +185,7 @@ export async function runPrDot61Tests(t: YThucTestKit) {
   const viol: any = await import('../yThuc/violations.ts'), xu: any = await import('../yThuc/xuLy.ts'), tl: any = await import('../yThuc/traLai.ts'), bao: any = await import('../yThuc/baoPhTvv.ts'), board: any = await import('../yThuc/board.ts');
   const { studentProfile }: any = await import('../students/profile.ts'), { suKienHocVien }: any = await import('../students/suKien.ts');
   const { trangThaiYThuc }: any = await import('../yThuc/trangThai.ts');
-  const giao: any = await import('../worklist/giaoViec.ts');
+  const giao: any = await import('../worklist/giaoViec.ts'), xl: any = await import('../classes/xepLichLop.ts'), racSvc: any = await import('../platform/khoiPhucRac.ts');
   const doc = <T = any,>(fn: () => T): T => { xoaNho(); try { return fn(); } finally { xoaNho(); } };
   const KN = 'Không nâng bậc VP';
   const ghiVp = (ten: string, luc = 1) => goi(P.admin, () => viol.recordViolation(P.admin, { studentId: sid, category: 'homework', ten, occurredOn: addDays(TODAY, -luc) }).violation.id as number);
@@ -247,5 +247,48 @@ export async function runPrDot61Tests(t: YThucTestKit) {
     goi(GVCN, () => xu.xacNhanXuLy(GVCN, sid, { violationIds: x.ids, note: '', bacDaThay: 1 }));
     const v = all("SELECT nhan FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo' AND measure_id IS NOT NULL", sid).map((r) => r.nhan);
     bang(v, ['RP 1.2'], 'lần nâng thật');
+  }));
+  // ---------------------------------------------------------------- ý 10, 12
+  check('D61-10 · HV chưa có bậc, đủ 3 vi phạm mà chọn không nâng: câu báo không chỉ sang Head; HV có bậc thì câu cũ', thu(() => {
+    const ids = [1, 2, 3].map((n) => ghiVp(`Không làm bài ${n}`));
+    const loi = () => { try { goi(GVCN, () => xu.xacNhanXuLy(GVCN, sid, { violationIds: ids, note: 'HV đã hứa sửa', khongNang: true })); } catch (e: any) { return [e.status, e.message, e.details?.duBa]; } return null; };
+    const a = loi(); assert(a?.[0] === 409 && a[2] === true && /chưa có bậc để giữ/.test(a[1]) && !/Head/.test(a[1]), `chưa bậc: ${JSON.stringify(a)}`);
+    goi(GVCN, () => xu.khaiBac(GVCN, sid, { bac: 2, ghiChu: 'theo hồ sơ cũ' }));
+    const b = loi(); assert(b?.[0] === 409 && /gửi Head duyệt/.test(b[1]), `có bậc: ${JSON.stringify(b)}`);
+  }));
+  check('D61-12 · vi phạm đã xoá ở Lịch sử trả về tên vi phạm', thu(() => {
+    const ten = 'Nộp bài của bạn khác';
+    goi(P.admin, () => viol.deleteViolation(P.admin, ghiVp(ten)));
+    bang(doc(() => racSvc.viPhamDaXoa(P.admin, sid)).map((x: any) => x.viPham), [ten], 'tên');
+  }));
+  // ---------------------------------------------------------------- ý 9, 23 · Hoàn tác thu lại tin
+  check('D61-9 · GVCN Rút yêu cầu trả lại rồi Hoàn tác: GV hết tin "đã rút" chưa đọc, tin trả lại cũ mở yêu cầu đang sống; lý do khác thì không phải Hoàn tác', thu(() => {
+    const gv = one(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND u.status = 'active' AND ur.branch_id = ? AND u.id != ? ORDER BY u.id LIMIT 1`, cnLop, GVCN.userId).id as number;
+    const vp = ghiVp('Đi muộn'); chay('UPDATE violations SET reported_by = ? WHERE id = ?', gv, vp);
+    const LD = 'Ghi rõ ngày giờ giúp cô', n0 = one('SELECT COALESCE(MAX(id), 0) n FROM notifications').n as number;
+    const cua = () => all('SELECT title, duong, read_at FROM notifications WHERE id > ? AND user_id = ? ORDER BY id', n0, gv);
+    const tra = (ly: string) => goi(GVCN, () => tl.traLai(GVCN, { violationId: vp, lyDo: ly })).id as number;
+    const a = tra(LD);
+    chay('UPDATE notifications SET read_at = ? WHERE user_id = ?', '2026-11-05T00:00:00Z', gv);   // GV đã đọc
+    goi(GVCN, () => tl.rutTraLai(GVCN, a));
+    bang(cua().filter((r) => /đã rút/.test(r.title)).length, 1, 'rút: GV đã biết thì có tin rút');
+    const b = tra(LD);
+    assert(b !== a && !cua().some((r) => /đã rút/.test(r.title)), `còn tin rút: ${JSON.stringify(cua())}`);
+    assert(cua().length === 2 && cua().every((r) => r.duong.endsWith(encodeURIComponent(`yt_tra_lai:${b}`))), `đường: ${JSON.stringify(cua())}`);
+    chay('UPDATE notifications SET read_at = ? WHERE user_id = ?', '2026-11-05T00:00:00Z', gv);
+    goi(GVCN, () => tl.rutTraLai(GVCN, b)); tra('Sai môn, xem lại giúp cô');
+    bang(cua().filter((r) => /đã rút/.test(r.title)).length, 1, 'trả lại lần mới, lý do khác: tin rút còn');
+  }));
+  check('D61-23 · đổi người xếp lịch của lớp rồi Hoàn tác: hết tin "Bạn được gán xếp lịch" và "người khác đã nhận", kể cả khi đã đọc', thu(() => {
+    const bp = [GVCN.userId as number, HEAD.userId as number];
+    for (const id of bp) chay(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, NULL, 'active', '2026-01-01' FROM roles WHERE key = 'scheduler'`, id);
+    chay('DELETE FROM lop_xep_lich WHERE class_id = ?', lop);
+    goi(P.admin, () => xl.ganXepLich(P.admin, lop, { userId: bp[0], cu: null }));
+    const n0 = one('SELECT MAX(id) n FROM notifications').n as number;
+    goi(P.admin, () => xl.ganXepLich(P.admin, lop, { userId: bp[1], cu: bp[0] }));
+    bang(tin(n0).length, 2, `tin lúc đổi ${JSON.stringify(tin(n0))}`);
+    chay('UPDATE notifications SET read_at = ? WHERE id > ? AND user_id = ?', '2026-11-05T00:00:00Z', n0, bp[1]);
+    goi(P.admin, () => xl.hoanTacXepLich(P.admin, lop));
+    bang([tin(n0), xl.xemXepLich(lop)?.userId], [[], bp[0]], 'sau Hoàn tác');
   }));
 }
