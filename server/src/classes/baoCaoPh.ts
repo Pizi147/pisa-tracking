@@ -24,7 +24,7 @@ import { CON_LAM } from '../worklist/hieuLuc.ts';
 import {
   MUC_BC, RATIO_PASS_THRESHOLD, khoaBai, nhanBai, addDaysIso, laLienTuc, khongCoTest, boPhanMon, mondayOfDate, nguoiVietO, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, kieuLopBc, nhanDotBc, phanDu, tenTabBaoCaoPh, phanKhongCan, soNgayQuaHan,
 
-  tieuChiPhan, tieuChiTrong, type BanGhiBc, type DiemGocBc, type DoiNguoiViet, type DotBc, type KhongCan, type MucBc, type NguoiViet, type PhanBc, type QuyetKyNang, type TuyChinhDot,
+  tieuChiPhan, type BanGhiBc, type DiemGocBc, type DoiNguoiViet, type DotBc, type KhongCan, type MucBc, type NguoiViet, type PhanBc, type QuyetKyNang, type TuyChinhDot,
 } from '../../../shared/domain/index.ts';
 
 /** N324 (chủ SP 22/12): Admin viết hộ được như Head, chỉ quyền VIẾT; quyền giao / theo dõi việc vẫn là `qlViec`. */
@@ -735,101 +735,6 @@ function luuMotO(p: Principal, classId: number, body: any) {
       after: { dot: d.ma, phan: ph.khoa, du: !!du, vietHo: !toi, ...(boDiem ? { boDiem } : {}) } });
   });
   return { du: !!du, suaLuc: luc };
-}
-
-/**
- * POST /classes/:id/bao-cao-ph/dat-nhanh { dot, phan, muc, o: { [em]: tiêu chí[] }, hoanTac?, moi? } — BAO-PH-DAT-NHANH (chủ SP 15/11).
- * Đặt: điền `muc` vào đúng các ô hộp đã cho xem là TRỐNG (`tieuChiTrong`); ô đã có mức lúc lưu (người khác vừa chấm) bỏ qua — không đè. Ô chữ, điểm giữ.
- * Hoàn tác (`hoanTac`): trả về trống đúng các ô đó nếu còn đúng mức vừa đặt (ai sửa sau thì giữ); em `moi` (chưa có bản ghi trước khi đặt) còn rỗng thì xoá dòng.
- * Quyền như lưu một ô (GV đúng phần / QL viết hộ), kiểm từng em có trong đợt. MỘT giao dịch, MỘT câu ghi nhiều dòng + MỘT câu nhật ký nhiều dòng.
- * Turso: lớp (nhớ) + đợt (tiến độ, tuỳ chỉnh) + em + MỘT câu bản ghi (đợt này + đợt trước, phần này) ≈ 6 câu, ≤ 3 × em dòng; + 2 câu khi lớp vừa đủ.
- */
-export function datNhanhBaoCaoPh(p: Principal, classId: number, body: any) {
-  const c = docLop(classId);
-  const homNay = demoToday();
-  const q = quyenBc(p, c, homNay);
-  let qv: Map<string, Map<string, VaiCuaViec>> | undefined;
-  const viecBc = () => (qv ??= quaViecBc(p.userId, c, homNay));   // Đợt 3 (N287 ③): người phụ trách việc Báo cáo PH — chỉ hỏi khi quyền sẵn có hỏng
-  if (!q.xem && !q.gvCu().size && !viecBc().size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');   // PR-27 A8: phạm vi trước đợt / phần
-  const d0 = dotCuaLop(c, homNay);
-  if (!d0) throw badRequest('Chương trình của lớp chưa có mẫu báo cáo PH');
-  const d = d0.ds.find((x) => x.ma === String(body?.dot ?? ''));
-  if (!d) throw badRequest('Đợt báo cáo chưa mở hoặc không có ở lớp này');
-  const ph = d0.bo.find((x) => x.khoa === body?.phan);
-  if (!ph) throw badRequest('Phần báo cáo không hợp lệ');
-  const vietHet = q.vietHo || viecBc().get(d.ma)?.get(ph.khoa) === 'phu_trach';
-  if (!q.cuaToi(d).has(ph.khoa) && !vietHet) throw forbidden('Bạn không được phân công viết phần này.');
-  const muc = body?.muc as MucBc;
-  if (!(MUC_BC as readonly unknown[]).includes(muc)) throw badRequest('Mức tiêu chí không hợp lệ');
-  const khoaTc = new Set(tieuChiPhan(ph).map((x) => x.khoa));
-  const o = new Map<number, string[]>();
-  for (const [k, v] of Object.entries(body?.o && typeof body.o === 'object' ? body.o : {})) {
-    const sid = toInt(k);
-    if (!sid || !Array.isArray(v) || !v.length || v.some((x) => !khoaTc.has(x))) throw badRequest('Danh sách ô không hợp lệ');
-    o.set(sid, [...new Set(v as string[])]);
-  }
-  if (!o.size) throw badRequest('Chưa có ô nào để đặt');
-  if (o.size > 500) throw badRequest('Quá nhiều học viên một lần');
-  const hoanTac = body?.hoanTac === true;
-  const moi = new Set((Array.isArray(body?.moi) ? body.moi : []).map(toInt));
-
-  const emDot = new Map(emCuaDot(c, d0.bo, d, homNay).filter((e) => !e.khong[ph.khoa]).map((e) => [e.id, e]));
-  const truoc = hoanTac ? null : dotTruoc(d, d0.ds);
-  const ids = [...o.keys()].filter((sid) => emDot.has(sid));
-  const bg = new Map<string, any>();
-  if (ids.length) {
-    for (const r of db().prepare(`SELECT dot, student_id, muc, dat_san, chu, diem_sua, bo_diem FROM bao_cao_ph WHERE phan = ? AND dot IN (?, ?) AND student_id IN (${DS_JSON})`)
-      .all(ph.khoa, d.ma, truoc?.ma ?? '', JSON.stringify(ids)) as any[]) bg.set(`${r.dot}:${r.student_id}`, r);
-  }
-  const luc = nowIso();
-  const ghi: unknown[][] = [];
-  const xoa: number[] = [];
-  const ls: unknown[][] = [];   // N172: lịch sử từng ô (một câu nhiều dòng, trong cùng giao dịch)
-  const ket: { studentId: number; khoa: string[]; o: 'du' | 'nhap' | null; moi: boolean }[] = [];
-  const loi: { studentId: number; lyDo: string }[] = [];
-  let boQua = 0, thieuChu = 0;
-  for (const [sid, ds] of o) {
-    if (!emDot.has(sid)) { loi.push({ studentId: sid, lyDo: 'Học viên không có trong đợt báo cáo này' }); continue; }
-    if (!vietHet && !q.vietO(d, ph.khoa, sid)) { loi.push({ studentId: sid, lyDo: 'Phần này của học viên đã giao người khác viết' }); continue; }
-    const r = bg.get(`${d.ma}:${sid}`);
-    /* Chưa có bản ghi: mức đợt trước = đặt sẵn (như panel viết `formDau`). */
-    const rt = truoc && bg.get(`${truoc.ma}:${sid}`);
-    const mt = rt ? docBanGhi(rt).muc : {};
-    const b: BanGhiBc = r ? docBanGhi(r) : { muc: { ...mt }, datSan: Object.keys(mt), chu: '', diemSua: null };
-    let doi: string[];
-    if (hoanTac) {
-      doi = ds.filter((k) => b.muc[k] === muc && !b.datSan.includes(k));
-      for (const k of doi) delete b.muc[k];
-    } else {
-      const trong = new Set(tieuChiTrong(ph, b, null));
-      doi = ds.filter((k) => trong.has(k));
-      for (const k of doi) b.muc[k] = muc;
-    }
-    boQua += ds.length - doi.length;
-    if (!doi.length) continue;
-    const du = phanDu(ph, b);
-    if (!du && !b.chu.trim()) thieuChu++;
-    /* Hoàn tác em vừa có dòng mới: chỉ còn mức đặt sẵn, không chữ, không điểm → xoá dòng (như trước khi đặt). */
-    if (hoanTac && moi.has(sid) && r && !b.chu.trim() && b.diemSua == null && !b.boDiem && Object.keys(b.muc).every((k) => b.datSan.includes(k))) {
-      xoa.push(sid); ket.push({ studentId: sid, khoa: doi, o: null, moi: false });
-      ls.push([classId, d.ma, sid, ph.khoa, p.userId, luc, 'hoan_dat_nhanh', anhBc(docBanGhi(r)), null]); continue;
-    }
-    ghi.push([classId, d.ma, sid, ph.khoa, JSON.stringify(b.muc), JSON.stringify(b.datSan), b.chu, b.diemSua, du ? 1 : 0, p.userId, luc]);
-    ket.push({ studentId: sid, khoa: doi, o: du ? 'du' : 'nhap', moi: !r });
-    ls.push([classId, d.ma, sid, ph.khoa, p.userId, luc, hoanTac ? 'hoan_dat_nhanh' : 'dat_nhanh', r ? anhBc(docBanGhi(r)) : null, anhBc(b)]);
-  }
-  if (ghi.length || xoa.length) {
-    tx(() => {
-      chenNhieuDong('INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, muc, dat_san, chu, diem_sua, du, sua_boi, sua_luc)', ghi,
-        ` ON CONFLICT (dot, student_id, phan) DO UPDATE SET class_id = excluded.class_id, muc = excluded.muc, dat_san = excluded.dat_san,
-          du = excluded.du, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`);
-      if (xoa.length) db().prepare(`DELETE FROM bao_cao_ph WHERE dot = ? AND phan = ? AND student_id IN (${DS_JSON})`).run(d.ma, ph.khoa, JSON.stringify(xoa));
-      chenNhieuDong(DAU_LS, ls);
-      writeAuditLo(ket.map((k) => ({ actorUserId: p.userId, action: hoanTac ? 'bao_cao_ph.hoan_dat_nhanh' : 'bao_cao_ph.dat_nhanh', entityType: 'student', entityId: k.studentId,
-        entityLabel: c.code, after: { dot: d.ma, phan: ph.khoa, muc, o: k.khoa, du: k.o === 'du', vietHo: q.vietHo && !q.vietO(d, ph.khoa, k.studentId) } })));
-    });
-  }
-  return { o: ket, soO: ket.reduce((n, k) => n + k.khoa.length, 0), boQua, loi, thieuChu, suaLuc: luc };
 }
 
 /** Tối đa em một lần bỏ / khôi phục (lớp đông nhất ~40 em). */

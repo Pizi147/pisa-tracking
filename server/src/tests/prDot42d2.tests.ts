@@ -184,7 +184,7 @@ export async function runPrDot42d2Tests(t: any) {
     return Object.assign(b, { hang });
   };
   const emMoi = (banGhi: any, luc: string | null) => ({ banGhi, mucTruoc: null, sua: luc ? { luc } : null });
-  await (t.checkAsync as (ten: string, fn: () => Promise<void>) => Promise<void>)('42d2-10b · Đặt nhanh rồi bản mới về: HV sạch dựng lại; đang gõ thì giữ chữ, nhận mốc và mức mới; đang gửi thì chờ; người khác đổi chữ thì để 409', async () => {
+  await (t.checkAsync as (ten: string, fn: () => Promise<void>) => Promise<void>)('42d2-10b · người khác đổi cả phần rồi bản mới về: HV sạch dựng lại; đang gõ thì giữ chữ, nhận mốc và mức mới; đang gửi thì chờ; người khác đổi chữ thì để 409', async () => {
     const go = (b: any, chu: string) => nb.suaNhapBc(b, (f: any) => ({ ...f, chu }));
     const cu = bg({ a: 'kha' }), moi = bg({ a: 'kha', b: 'tot' });
     assert(nb.nhanBanMoiBc(nhap(cu, 'L1'), emMoi(moi, 'L2')) === 'bo', 'HV sạch phải dựng lại từ bản mới');
@@ -192,15 +192,15 @@ export async function runPrDot42d2Tests(t: any) {
     const g = nhap(cu, 'L1'); go(g, 'đang gõ');
     assert(nb.nhanBanMoiBc(g, emMoi(moi, 'L2')) === 'giu' && g.form.chu === 'đang gõ' && g.form.muc.b === 'tot' && g.moc === 'L2' && g.o.chuaLuu(), `đang gõ: ${JSON.stringify([g.form, g.moc])}`);
     nb.luiNhapBc(g); assert(g.form.chu === '' && g.form.muc.b === 'tot', 'Hoàn tác chữ không gỡ mức vừa đặt');
-    /* Hoàn tác Đặt nhanh: mức vừa đặt mất, chữ và mức tự chọn còn. */
+    /* Người khác gỡ mức: mức đó mất, chữ và mức tự chọn còn. */
     const h = nhap(moi, 'L2'); nb.suaNhapBc(h, (f: any) => ({ ...f, chu: 'chữ', muc: { ...f.muc, a: 'yeu' } }));
-    assert(nb.nhanBanMoiBc(h, emMoi(cu, 'L3')) === 'giu' && h.form.chu === 'chữ' && h.form.muc.a === 'yeu' && !('b' in h.form.muc), `hoàn tác Đặt nhanh: ${JSON.stringify(h.form)}`);
+    assert(nb.nhanBanMoiBc(h, emMoi(cu, 'L3')) === 'giu' && h.form.chu === 'chữ' && h.form.muc.a === 'yeu' && !('b' in h.form.muc), `gỡ mức: ${JSON.stringify(h.form)}`);
     /* Đang gửi: chờ; gửi xong thì mốc trùng bản mới, không dựng lại. */
     let tra: (x: string | null) => void = () => {}; const s = nhap(cu, 'L1', () => new Promise((r) => { tra = r; })); go(s, 'gửi'); const p = s.o.luu();
     assert(nb.nhanBanMoiBc(s, emMoi(moi, 'L2')) === 'cho' && s.form.chu === 'gửi', 'đang gửi mà dựng lại là mất chữ');
-    /* 409 do chính Đặt nhanh của mình: gỡ, giữ chữ, còn phải gửi lại. */
+    /* 409 nhưng hai bên đổi hai chỗ khác nhau: gỡ, giữ chữ, còn phải gửi lại. */
     s.xd = true; tra('Người khác vừa lưu'); await p;
-    assert(s.tt === 'loi' && nb.nhanBanMoiBc(s, emMoi(moi, 'L2')) === 'giu' && !s.xd && s.moc === 'L2' && s.form.chu === 'gửi' && s.o.chuaLuu(), `409 của mình: ${JSON.stringify([s.tt, s.xd, s.moc])}`);
+    assert(s.tt === 'loi' && nb.nhanBanMoiBc(s, emMoi(moi, 'L2')) === 'giu' && !s.xd && s.moc === 'L2' && s.form.chu === 'gửi' && s.o.chuaLuu(), `409 khác chỗ: ${JSON.stringify([s.tt, s.xd, s.moc])}`);
     /* Người khác thật sự đổi chữ: không nhận mốc, lần lưu sau vẫn 409. */
     const k = nhap(bg({}, 'gốc'), 'L1'); go(k, 'của tôi');
     assert(nb.nhanBanMoiBc(k, emMoi(bg({}, 'của người khác'), 'L2')) === 'trung' && k.moc === 'L1' && k.form.chu === 'của tôi', 'hai người cùng đổi chữ');

@@ -29,6 +29,27 @@ export function luiNhapBc(b: NhapBc): void {
   [b.form, b.goc] = [b.goc, b.form]; b.vuaLui = true; b.o.go(jsonBc(b.form));
 }
 
+/** N535: bấm một mức của tiêu chí `k`. Đang chọn đúng mức đó thì bỏ chọn: về mức đặt sẵn của kỳ trước (viền đứt), không có thì trống. */
+export function bamMuc(f: BanGhiBc, k: string, m: MucBc, mucTruoc: Record<string, MucBc> | null): BanGhiBc {
+  const san = new Set(f.datSan), muc = { ...f.muc, [k]: m };
+  if (f.muc[k] !== m || san.has(k)) san.delete(k);
+  else if (mucTruoc?.[k]) { muc[k] = mucTruoc[k]; san.add(k); }
+  else delete muc[k];
+  return { ...f, muc, datSan: Object.keys(muc).filter((x) => san.has(x)) };   // giữ thứ tự: bấm rồi bỏ thì y bản cũ, không gửi lại
+}
+/** N535: hàng "Cả n tiêu chí". Mọi tiêu chí đã chọn đúng mức này (không còn viền đứt) thì bấm là bỏ hết, còn lại là đặt hết. */
+export function bamCa(f: BanGhiBc, ds: readonly string[], m: MucBc, mucTruoc: Record<string, MucBc> | null): BanGhiBc {
+  return ds.every((k) => f.muc[k] === m && !f.datSan.includes(k))
+    ? ds.reduce((x, k) => bamMuc(x, k, m, mucTruoc), f)
+    : { ...f, muc: Object.fromEntries(ds.map((k) => [k, m])), datSan: [] };
+}
+/** Phím trong dải nút chọn một: vị trí nút được bấm, null = không bấm. Mũi tên ở đầu, cuối dải trả null, kẻo thành bấm lại đúng mức đang chọn. */
+export function phimDai(n: number, i: number, phim: string, so = false): number | null {
+  if (so && Number(phim) >= 1 && Number(phim) <= n) return Number(phim) - 1;
+  const j = phim === 'ArrowRight' || phim === 'ArrowDown' ? Math.min(n - 1, i + 1) : phim === 'ArrowLeft' || phim === 'ArrowUp' ? Math.max(0, i - 1) : null;
+  return j === i ? null : j;
+}
+
 /** Ghép ba bên: máy chủ đổi gì so với `goc` thì nhận, chỗ người dùng đang sửa thì giữ. Hai bên cùng đổi một chỗ đã có nội dung → null. */
 function ghepBc(form: BanGhiBc, goc: BanGhiBc, moi: BanGhiBc): BanGhiBc | null {
   const ra: BanGhiBc = { ...form, muc: { ...form.muc } }, san = new Set(form.datSan);
@@ -47,7 +68,7 @@ function ghepBc(form: BanGhiBc, goc: BanGhiBc, moi: BanGhiBc): BanGhiBc | null {
 }
 
 /**
- * Bản máy chủ vừa về sau khi cả phần đổi (Đặt nhanh, Hoàn tác Đặt nhanh): `cu` HV này không đổi · `cho` đang gửi, đợi gửi xong rồi tải lại ·
+ * Bản máy chủ vừa về sau khi người khác đổi cả phần: `cu` HV này không đổi · `cho` đang gửi, đợi gửi xong rồi tải lại ·
  * `bo` HV sạch, nơi gọi dựng lại · `giu` còn chữ chưa lưu: đã nhận mốc và mức mới, chữ nguyên, nơi gọi hẹn lưu · `trung` người khác đổi cùng chỗ:
  * không đụng gì, lần lưu sau vẫn 409.
  */

@@ -1,22 +1,20 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { taiXlsx, type SheetXuat } from '../test/keHoach/taiXlsx.ts';
-import { quenBanXem, useApi } from '../../lib/useApi.ts';
+import { useApi } from '../../lib/useApi.ts';
 import { dongSauKhiLuu } from '../../lib/luuChac.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { ChonDangNut } from '../../ui/ui.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
-import { KhungPanel, NUT_DONG, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
+import { KhungPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
-import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ChuLuu } from '../../ui/KhuonViec.tsx';
 import { ONguoiViet, tenViet } from './NguoiVietBc.tsx';
-import { DaiChon, HangThang, KhungThamKhao, LY_DO_CHI_DOC, RuotVietBc, useThamKhao, useVietBc, type DuLieuPhan, type EmKhong, type EmPhan, type MoThamKhao, type OBc, type ThamKhao, type VietBc } from './VietBc.tsx';
+import { KhungThamKhao, LY_DO_CHI_DOC, RuotVietBc, useThamKhao, useVietBc, type EmKhong, type EmPhan, type MoThamKhao, type OBc, type ThamKhao, type VietBc } from './VietBc.tsx';
 import { HopDotBaoCaoPh, guiDotBc, lamMoiBaoCaoPh } from './HopDotBaoCaoPh.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
@@ -29,10 +27,10 @@ import { useTheoDoiViec } from '../congViec/theoDoiViec.tsx';
 import { OPtGhiDe } from '../congViec/OPtGhiDe.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import {
-  boPhanBc, keTiepBc, nhanMucBc, nhanOChu, ngay, tieuChiPhan, tieuChiTrong,
-  cotMinhViet, oMinhViet, phanCuaViecBc, type MucBc, type NguoiViet, type NguonNhap, type PhanBc,
+  boPhanBc, keTiepBc, ngay,
+  cotMinhViet, oMinhViet, phanCuaViecBc, type NguoiViet, type NguonNhap, type PhanBc,
 } from '@shared/domain/index.ts';
-import { dich, donViHv, t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 
 type PhanCot = { khoa: string; ngan: string; ten: string; cuaToi: boolean; /** Người xem đang được giao việc của cột (N388 ①) — viết được như cột của mình (`cotMinhViet`). */ duocGiao: boolean;
   /** N388 ①: người viết của cột (đã tính đổi người) — tên ở đầu cột; `laToi`: đúng một người và là người xem. */ nguoi: NguoiViet[]; laToi: boolean;
@@ -110,8 +108,6 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const [hopXuat, setHopXuat] = useState(false);
   const nutXuat = useRef<HTMLButtonElement>(null);
   const [hop, setHop] = useState<'bo' | 'them' | 'sua' | null>(null);
-  const [datNhanh, setDatNhanh] = useState(false);
-  const nutDatNhanh = useRef<HTMLButtonElement>(null);
   const { homNay } = useNgayNghiepVu();
   const bo = useMemo(() => data?.lop.bo ?? boPhanBc(ct), [data?.lop.bo, ct]);
   const toast = useToast();
@@ -150,7 +146,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   if (loading || !data || !bo) return <Skeleton rows={6} />;
   const tatCa = data.em.map((e) => ({ ...e, o: { ...e.o, ...Object.fromEntries(data.phan.flatMap((p) => (`${e.id}:${p.khoa}` in doi ? [[p.khoa, doi[`${e.id}:${p.khoa}`]]] : []))) } }));
-  /* BO-BAO-CAO-PH: `em` = em CẦN báo cáo đợt này (mọi số đếm, ô viết, Đặt nhanh); `emBo` = em Head / Quản trị / Admin đã bỏ — dòng mờ cuối bảng. */
+  /* BO-BAO-CAO-PH: `em` = em CẦN báo cáo đợt này (mọi số đếm, ô viết); `emBo` = em Head / Quản trị / Admin đã bỏ — dòng mờ cuối bảng. */
   const em = tatCa.filter((e) => !e.bo);
   const emBo = tatCa.filter((e) => e.bo);
   const soDu = em.filter((e) => emDuHet(e, data.phan)).length;
@@ -280,7 +276,6 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const nhanBo = (b: { ten: string | null; luc: string }) => [t('Không báo cáo'), b.ten, b.luc ? ngay(b.luc, homNay) : null].filter(Boolean).join(' · ');
   const nutDot = 'btn btn-sm min-h-[44px] font-semibold sm:min-h-0';
   /* Phần người xem đặt nhanh được = phần viết được (GV đúng phần · QL viết hộ — như quyền máy chủ) có tiêu chí. */
-  const phanDat = data.dot && em.length ? data.phan.filter((p) => (cotMinhViet(p) || data.vietHo) && canPhan(p.khoa).length && bo.some((x) => x.khoa === p.khoa && tieuChiPhan(x).length > 0)) : [];
   const mucDot = !data.quyetDot ? [] : [
     { key: 'them', nhan: t('+ Đợt báo cáo'), onChon: () => setHop('them') },
     ...(data.sapMo || (data.dot && dotHien?.them) ? [{ key: 'sua', nhan: t('Sửa đợt'), onChon: () => setHop('sua') }, { key: 'xoa', nhan: t('Xoá đợt'), nguyHiem: true, onChon: () => void xoaDotThem() }] : []),
@@ -303,8 +298,6 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
         ? <span className="font-semibold tabular-nums text-soon">{t('Bạn còn {n} phần', { n: toiCon })}</span>
         : <span className="font-semibold text-ok">✓ {t('Xong phần của bạn')}</span>)}
       <span className="flex-1" />
-      {/* BAO-PH-DAT-NHANH (chủ SP 15/11). Chỉ khi người xem viết được một phần có tiêu chí. */}
-      {phanDat.length > 0 && <button ref={nutDatNhanh} type="button" className="btn" aria-haspopup="dialog" aria-expanded={datNhanh} onClick={() => void roi(() => { setMo(null); setDatNhanh((x) => !x); })}>{t('Đặt nhanh')}</button>}
       {data.xuat && data.dot && <button ref={nutXuat} type="button" className="btn" aria-haspopup="dialog" aria-expanded={hopXuat} onClick={() => void roi(() => setHopXuat((x) => !x))}>
         {dangXuat ? chuDangXuat(dangXuat.split(':')[0] as KieuXuat, td) : t('Xuất')}</button>}
       <MenuDong muc={mucDot} nhan={t('Đợt báo cáo')} giuMenu lopNut="btn w-9 justify-center px-0" />
@@ -320,10 +313,6 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   ) || (hopXuat && data.xuat && data.dot && (
     <HopXuat neo={nutXuat} soHv={em.length} hv={emXuat} dang={dangXuat ? chuDangXuat(dangXuat.split(':')[0] as KieuXuat, td) : null} tuy={{ ghiDiem, banGoc }}
       onTuy={(x) => { setGhiDiem(x.ghiDiem); setBanGoc(x.banGoc); }} onTai={(kieu, id) => void xuat(id, kieu).then(() => setHopXuat(false))} onDong={() => setHopXuat(false)} />
-  )) || (datNhanh && data.dot && phanDat.length > 0 && (
-    <HopDatNhanh neo={nutDatNhanh} lopId={lopId} lopMa={data.lop.ma} dot={data.dot} bo={bo}
-      phan={phanDat.map((p) => ({ khoa: p.khoa, ngan: p.ngan, ten: p.khoa === 'chung' ? t('Nhận xét chung') : p.ten, vietHo: !cotMinhViet(p), conThieu: canPhan(p.khoa).some((e) => e.o[p.khoa] !== 'du') }))} dau={dt ? undefined : cotDang?.khoa}
-      onDoi={(ds) => { setDoi((x) => ({ ...x, ...ds })); tay.current?.taiLaiHet(); }} onDong={() => setDatNhanh(false)} />
   ));
   if (!data.dot) {
     return (
@@ -489,7 +478,7 @@ const conTrong: NguonNhap['conTrong'] = (tu, den) => tu.pathname === den.pathnam
 
 /** Viết một phần ngay tại tab: ruột chung với khung ở Công việc, thêm chân "Lưu, sang HV kế". */
 function VietTaiTab({ data, lopId, cot, phan, emDau, tk, tay, khong, oTick, onLuu, onEm, onPhan, thieu, khongBc }: {
-  data: TrangBc; lopId: number; cot: PhanCot; phan: PhanBc; emDau: number; tk: ThamKhao | null; /** Tab đẩy lưu trước khi đổi phần, đổi đợt, Đặt nhanh. */ tay: MutableRefObject<VietBc | null>;
+  data: TrangBc; lopId: number; cot: PhanCot; phan: PhanBc; emDau: number; tk: ThamKhao | null; /** Tab đẩy lưu trước khi đổi phần, đổi đợt. */ tay: MutableRefObject<VietBc | null>;
   khong: readonly EmKhong[]; oTick?: (e: { id: number; ten: string }) => ReactNode; onLuu: (sid: number, o: OBc) => void; onEm: (id: number | null) => void; onPhan: (k: string, em?: number) => void;
   thieu: (phan: string, em: number) => boolean; khongBc?: (e: EmPhan) => ReactNode;
 }) {
@@ -571,117 +560,6 @@ function HopXuat({ neo, soHv, hv, dang, tuy, onTuy, onTai, onDong }: {
     </HopNeo>
   );
 }
-
-type KqDatNhanh = { o: { studentId: number; khoa: string[]; o: OBc; moi: boolean }[]; soO: number; boQua: number; loi: { studentId: number; lyDo: string }[]; thieuChu: number };
-
-/**
- * BAO-PH-DAT-NHANH (chủ SP 15/11, nghiệm thu P1-4): hộp nhỏ neo nút "Đặt nhanh" — chọn phần (phần người xem viết được) + mức → "Áp cho n ô trống".
- * Chỉ điền tiêu chí còn trống của em chưa đủ (`tieuChiTrong`, cùng hàm máy chủ); ô đã có mức / đặt sẵn giữ; ô chữ không đụng (nói số em còn thiếu).
- * Lưu MỘT request; xong đóng hộp, ô bảng đổi tại chỗ, toast Hoàn tác trả về trống đúng các ô vừa đặt. Đếm ô từ đường GET panel một phần (sẵn có).
- */
-function HopDatNhanh({ neo, lopId, lopMa, dot, bo, phan, dau, onDoi, onDong }: {
-  neo: RefObject<HTMLButtonElement | null>; /** Phần đang mở ở tab. */ dau?: string; lopId: number; lopMa: string; dot: string; bo: readonly PhanBc[];
-  phan: { khoa: string; ngan: string; ten: string; vietHo: boolean; conThieu: boolean }[];
-  onDoi: (ds: Record<string, OBc>) => void; onDong: () => void;
-}) {
-  const toast = useToast();
-  /* bcph 30/11: phần mặc định tính lại theo danh sách hiện tại — phần đã chọn rời danh sách (dữ liệu đổi khi hộp đang mở) thì về mặc định, không `!` sập trang. */
-  const macDinh = (phan.find((p) => p.khoa === dau) ?? phan.find((p) => !p.vietHo && p.conThieu) ?? phan.find((p) => p.conThieu) ?? phan[0]).khoa;
-  const [chon, setKhoa] = useState(macDinh);
-  const khoa = phan.some((p) => p.khoa === chon) ? chon : macDinh;
-  const [muc, setMuc] = useState<MucBc>('tot');
-  const [busy, setBusy] = useState(false);
-  const [loi, setLoi] = useState<string | null>(null);
-  const ph = bo.find((x) => x.khoa === khoa)!;   // `phan` lấy từ `bo` (phanDat) — luôn có
-  const duong = `/classes/${lopId}/bao-cao-ph`;
-  const { data: dl, loading, error, reload } = useApi<DuLieuPhan>(`${duong}/phan?dot=${encodeURIComponent(dot)}&phan=${encodeURIComponent(khoa)}`, [lopId, dot, khoa]);
-  /* harden: vừa đổi phần mà bản phần cũ còn trên tay → coi như đang tải (không đếm / gửi ô của phần cũ). */
-  const data = dl?.phan === khoa ? { ...dl, em: dl.em.filter((e) => e.viet) } : null;   // Đợt 32b: HV đã giao người khác viết riêng không đặt
-  /* Ô trống từng em (BC-PH-KY-NANG: em đủ vẫn có thể còn ô trống — mức không bắt buộc, Đặt nhanh vẫn điền được). */
-  const o = useMemo(() => Object.fromEntries((data?.em ?? []).map((e) => [e.id, tieuChiTrong(ph, e.banGhi, e.mucTruoc)] as const).filter(([, k]) => k.length)), [data, ph]);
-  const soEm = Object.keys(o).length;
-  const soO = Object.values(o).reduce((n, k) => n + k.length, 0);
-  const thieuChu = (data?.em ?? []).filter((e) => o[e.id] && !e.banGhi?.chu.trim()).length;
-  const ten = (sid: number) => data?.em.find((e) => e.id === sid)?.ten ?? `#${sid}`;
-  const tenPhan = phan.find((p) => p.khoa === khoa)!.ten;
-  const oChu = nhanOChu(ph).toLowerCase();
-  const nhan = (r: KqDatNhanh) => Object.fromEntries(r.o.map((x) => [`${x.studentId}:${khoa}`, x.o]));
-
-  const ap = async () => {
-    setBusy(true); setLoi(null);
-    try {
-      const r = await api.post<KqDatNhanh>(`${duong}/dat-nhanh`, { dot, phan: khoa, muc, o });
-      quenBanXem(duong);
-      onDoi(nhan(r));
-      const phu = [r.thieuChu ? t('{n} HV còn thiếu {o}', { n: r.thieuChu, o: oChu }) : null,
-        r.boQua ? t('{n} ô vừa có người chấm — giữ nguyên', { n: r.boQua }) : null].filter(Boolean).join(' · ');
-      const kq = Object.fromEntries(r.o.map((x) => [x.studentId, x.khoa]));
-      const moi = r.o.filter((x) => x.moi).map((x) => x.studentId);
-      if (r.soO) {
-        /* Phần Chung: ô chữ đã mang tên phần ("nhận xét chung") — không nhắc tên phần hai lần. */
-        toast.hoanTac([t('Đã đặt {muc} cho {n} ô', { muc: nhanMucBc(muc), n: r.soO }), khoa === 'chung' ? null : tenPhan, phu || null].filter(Boolean).join(' · '), async () => {
-          try {
-            const h = await api.post<KqDatNhanh>(`${duong}/dat-nhanh`, { dot, phan: khoa, muc, o: kq, moi, hoanTac: true });
-            quenBanXem(duong);
-            onDoi(nhan(h));
-            toast.push('ok', h.boQua ? `${t('Đã hoàn tác')} · ${t('{n} ô đã có người sửa — giữ nguyên', { n: h.boQua })}` : t('Đã hoàn tác'));
-          } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); }
-        }, { key: `bc-dat-nhanh:${lopId}` });
-      } else if (phu) toast.push('info', phu);
-      if (r.loi.length) toast.push('error', t('Chưa đặt được: {ds}', { ds: r.loi.map((x) => `${ten(x.studentId)} (${dich(x.lyDo)})`).join(', ') }));
-      onDong();
-    } catch (e: any) {
-      setLoi(e?.message ?? t('Không lưu được'));   // một giao dịch: không ô nào được lưu — ở lại hộp, bấm lại được
-    } finally { setBusy(false); }
-  };
-
-  /* Đang lưu thì chưa đóng (kết quả về sẽ đóng hộp). Không có chữ gõ dở nên không hỏi. */
-  const ngoai = () => { if (!busy) onDong(); };
-  /* PTA rà #1719: hai lựa chọn + một nút = HỘP NHỎ neo nút (không panel). 375 → tấm dưới (như hộp Tình hình học tập).
-     Thang 5 nấc (chủ SP 30/11): hộp 440 → 540 để nhãn "Mức" + 5 nút cùng một hàng. */
-  const hep = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches;
-  const nhanPhan = (p: (typeof phan)[number]) => p.ten;
-  const than = (
-    <>
-      <div className="-mt-1 flex items-center gap-2 border-b pb-2.5" style={{ borderColor: 'var(--line)' }}>
-        <b className="min-w-0 flex-1 truncate text-[14px] font-bold text-slate-100">{t('Đặt nhanh')} <span className="text-[13px] font-medium text-dim">· {lopMa}</span></b>
-        <button type="button" className={`${NUT_DONG} -mr-1`} aria-label={t('Đóng')} onClick={ngoai}>✕</button>
-      </div>
-      {/* Cùng dáng hàng Mức (`HangThang`): nhãn trái · dải phải; 375 xếp dọc, dải rộng hết. */}
-      <div className="grid items-center gap-x-3.5 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <span id="dn-phan" className="text-sm leading-[1.45] text-slate-100">{t('Phần')}</span>
-        {phan.length === 1 ? <b className="text-sm font-semibold text-slate-100">{nhanPhan(phan[0])}</b>
-          : phan.length <= 4 ? <DaiChon nhan="dn-phan" ds={phan.map((p) => ({ k: p.khoa, chu: p.ngan, ten: nhanPhan(p) }))} chon={khoa} onChon={setKhoa} />
-          : <ChonNguoi key={khoa} value={{ kieu: 'tai_khoan', id: phan.findIndex((p) => p.khoa === khoa) + 1, ten: nhanPhan(phan.find((p) => p.khoa === khoa)!) }}
-              nhom="nhan_vien" choToi={false} choNgoai={false} ariaLabel={t('Phần')} ds={phan.map((p, k) => ({ id: k + 1, ten: nhanPhan(p) }))}
-              onChange={(v) => { if (v?.kieu === 'tai_khoan' && phan[v.id - 1]) setKhoa(phan[v.id - 1].khoa); }} />}
-      </div>
-      <HangThang ten={t('Mức')} muc={muc} san={false} dotTruoc={null} onChon={setMuc} />
-      <div aria-live="polite" className="border-t pt-2.5 text-sm" style={{ borderColor: 'var(--line)' }}>
-        {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
-          : loading || !data ? <Skeleton rows={2} />
-          : soO ? <>
-            <p className="m-0 text-slate-100"><b className="tabular-nums">{soO}</b> {t('ô trống')} · <b className="tabular-nums">{soEm}</b> {donViHv(soEm)}</p>
-            <p className="m-0 mt-1 text-slate-400">{t('Ô đã chấm giữ nguyên.')}</p>
-            {thieuChu > 0 && <p className="m-0 mt-1 font-semibold text-soon">{t('{n} HV còn thiếu {o} — viết từng HV sau', { n: thieuChu, o: oChu })}</p>}
-          </> : <p className="m-0 text-slate-400">{t('Mọi HV đã có mức ở phần này.')}</p>}
-        {loi && <p role="alert" className="m-0 mt-2 font-semibold text-bad">{loi} · {t('Chưa ô nào được lưu.')}</p>}
-      </div>
-      <div className="flex justify-end gap-2 border-t pt-2.5" style={{ borderColor: 'var(--line)' }}>
-        <button type="button" className="btn max-sm:h-11 max-sm:flex-1" disabled={busy} onClick={ngoai}>{t('Đóng')}</button>
-        <button type="button" className="btn btn-primary font-semibold max-sm:h-11 max-sm:flex-1" disabled={busy || !data || !soO} onClick={() => void ap()}>
-          {busy ? t('Đang lưu…') : soO ? t('Áp cho {n} ô trống', { n: soO }) : t('Không còn ô trống')}</button>
-      </div>
-    </>
-  );
-  return hep
-    ? createPortal(
-      <div className="fixed inset-0 z-[60] flex flex-col justify-end bg-black/60" onClick={(e) => { if (e.target === e.currentTarget) ngoai(); }} onKeyDown={(e) => { if (e.key === 'Escape') ngoai(); }}>
-        <div role="dialog" aria-label={t('Đặt nhanh')} className="grid gap-3 rounded-t-[14px] border-t p-4 pb-5" style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>{than}</div>
-      </div>, document.body)
-    : <HopNeo neo={neo} nhan={t('Đặt nhanh')} rong={540} onNgoai={ngoai}>{than}</HopNeo>;
-}
-
 
 type KieuXuat = 'xlsx' | 'pdf';
 /** Tải báo cáo PH: Excel, hoặc PDF (BCPH-PDF — mỗi em một tệp; thư viện + phông nạp lười chỉ khi bấm). Trả tên tệp. */

@@ -2588,10 +2588,8 @@ export const TRAN_GHI_LO = {
   chiGhiNhan: 29, hoanTacChiGhiNhan: 27,   // đo 15/12 (seed, cả HTTP): 19 · 17 câu → đo + 10
   khoiPhucRut: 53, hoanTacKhoiPhucRut: 44,   // Đợt 40b, cùng đường, vi phạm máy đã rút: đo 26/12 (seed, ngoài request) 43 · 34 câu → đo + 10
   khoiPhuc: 33, hoanTacKhoiPhuc: 30,   // đo 09/12 (seed, ngoài request): 23 · 20 câu → đo + 10   // đo 15/11: 26 câu → max(26 + 10, ⌈26 × 1,3⌉)
-  /** BAO-PH-DAT-NHANH: POST /classes/:id/bao-cao-ph/dat-nhanh — một phần × cả lớp một lần (MB FT 101): lớp, đợt, em, MỘT câu bản ghi, MỘT câu ghi nhiều dòng, MỘT câu nhật ký; đo trong prBaoCaoPh BC-23. */
   /** Đợt 42d-1: POST /classes/:id/tien-do/ghi (một HV hay cả lớp cùng số câu) · POST …/hoan-tac; đo trong prDot42d1 42d1-4. */
   ghiTienDoLop: 16, hoanTacTienDoLop: 16,   // đo 27/12 (seed, ngoài HTTP): 13 câu với 1, 34 và 36 HV · Hoàn tác 13 → đo + 3. Trước đó mỗi HV một request
-  datNhanhBaoCaoPh: 24,   // đo 15/11: 14 câu, 50 dòng (33 em, gồm 2 câu báo Admin khi có em vừa đủ) → max(14 + 10, ⌈14 × 1,3⌉)
   /** Đợt 32b (N459): người viết Báo cáo PH — GET /classes/:id/bao-cao-ph/nguoi (chỉ khi mở hộp chọn) · POST cùng đường (đổi / Hoàn tác, gồm tin chuông); đo trong prDot32b D32b-14. */
   chonNguoiVietBc: 10, doiNguoiVietBc: 60,   // đo 25/12 (seed, trong request): 8 câu · 43 / 56 / 50 câu (cả cột / riêng một HV / Hoàn tác, gồm ~15 câu chốt người của việc đã xong dùng chung với ghi đè) → đo + ít
   /** BC-GOP-HANG: PUT /classes/:id/bao-cao-ph — một HÀNG (HV × phần: mọi tiêu chí + chữ + điểm) một lần; đo trong prBaoCaoPh BC-25. */
