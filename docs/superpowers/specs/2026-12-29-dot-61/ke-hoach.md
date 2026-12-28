@@ -99,6 +99,16 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 74. Hoàn tác thêm HV để lại 4 tin cũ, gửi thêm 9 tin "Dừng hẳn": cùng cách với ý 31.
 75. Bản Anh, nút lớp kế ở Hồ sơ Lớp có nhãn đọc màn hình "Sau": dịch.
 
+## Lô 10 · Công việc hằng ngày (mảng 1) và máy chạy thử
+76. **Làm trước.** GVCN lưu Kết quả PA rồi bấm "Việc tiếp ›": nhảy sang việc của Tuần này, bỏ qua các việc Hôm nay phía dưới. Dòng vừa xong xuống cuối mục là đúng luật (N150), nhưng "việc tiếp" phải tính từ chỗ cũ của dòng (`web/src/modules/congViec/HoTroHocVienTab.tsx` khoảng 653, 719).
+77. Dòng chấm của lớp có nhiều MT: dòng và đầu panel ghi "MT5", bên trong có bài MT1; nhập xong một HV thì dòng đổi thành "MT1"; dòng gộp hai kỹ năng ghi "MT" không số. Ghi như tin gửi GV: "MT1, MT4, MT5, MT6", cùng một hàm.
+78. Head đổi người chấm trong panel: dòng bên trái vẫn tên người cũ tới khi đóng panel. Đổi ngay, như khi đổi trên dòng.
+79. Head gộp hai kỹ năng của một HV: dòng ghi "1 HV", mất tên. Một HV thì ghi tên. "Đã xong" của GV: hai dòng "Xác nhận PA" cùng HV không ghi kỹ năng thì ghi thêm.
+80. Admin rời Công việc rồi quay lại thì mất người đang chọn (tải lại thì giữ): giữ (K4, Quay lại về đúng nguồn).
+81. Đổi TVV của HV: TVV cũ có khi vẫn còn dòng ở Đang theo dõi, có khi mất ngay. Tìm gốc: người đó tự theo dõi thì giữ là đúng; do luật tự thêm mà còn thì gỡ.
+82. Hồ sơ HV ghi "Kết quả PA MT1 S", panel cùng việc ghi "Case Speaking · MT2": một việc một mã MT.
+83. Máy chạy thử (không đổi web thật): `vite.config.ts` thêm `optimizeDeps.entries: ['index.html']` và bỏ theo dõi `.claude/worktrees`, `thiet-ke`, `docs`. Nay lúc khởi động vite dò mọi tệp HTML trong kho, kể cả worktree khác, nên treo hoặc trang trắng.
+
 ## Chờ chủ SP (không làm)
 - HV Tạm dừng rồi Quay lại: bước SOS của TVV, GVCN đóng luôn. Khuyên mở lại đúng bước đã đóng.
 - Thẻ "Bỏ n phần" chỉ duyệt cả gói. Khuyên cho duyệt từng phần.
@@ -125,3 +135,4 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 - HV vào lớp từ tuần sau vẫn bị xếp bài thi của tuần này (web so với hôm nay, không so với tuần HV bắt đầu). Khuyên bỏ bài thi trước tuần HV vào.
 - Huỷ lịch đổi GV: 9 người nhận "Dừng hẳn", 7 người chưa từng nhận tin về lần đổi. Khuyên chỉ báo người đã nhận tin.
 - Chương trình tự đặt: bài đầu trượt thì TVV có việc báo PH, bài giữa thì không (50b-1). Khuyên làm như nhau.
+- Admin bấm "Đã xong" ở Công việc luôn thấy 0 việc, kể cả bài vừa nhập hộ. Khuyên cho Admin xem như Head (N274 nói lọc trạng thái có ở mọi cách xem); là mở thêm quyền xem nên phải hỏi.
