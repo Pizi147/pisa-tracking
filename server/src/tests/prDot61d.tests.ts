@@ -10,6 +10,9 @@ export async function runPrDot61dTests(t: YThucTestKit) {
   const ss: any = await import('../fasttrack/skillSchedule.ts');
   const kh: any = await import('../keHoach/keHoachTest.ts');
   const week: any = await import('../platform/week.ts');
+  const xb: any = await import('../classes/xuatBaoCaoPh.ts');
+  const { getConfig, setConfig }: any = await import('../demoConfig.ts');
+  const { KHOA_MOC_BC_PH_VIEC_GV }: any = await import('../migrate/prBcPhViecGv.ts');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
 
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -79,5 +82,37 @@ export async function runPrDot61dTests(t: YThucTestKit) {
     cu(aid);
     assert(/W2 NOV/.test(loiCua(ghi) ?? ''), 'từ chối');
     bang(ky(aid, 'listening').tuan, W1S, 'tuần giữ');
+  }));
+
+  // ---------------------------------------------------------------- Báo cáo PH · HV đổi lớp giữa tháng: đang ở MB FT 105 (B), trước ở MB FT 101 (A)
+  const NAY = '2026-12-25', DOT = 'thang:2026-12', A = FT, B = classId('MB FT 105') as number, QL = P.mbManager;
+  const HV = get("SELECT student_id AS id FROM enrollments WHERE class_id = ? AND status = 'active' AND ended_at IS NULL ORDER BY student_id", B).id as number;
+  const thuBc = (fn: () => void) => () => {
+    const cu = [getConfig('demo_date'), getConfig(KHOA_MOC_BC_PH_VIEC_GV)];
+    try { thu(() => { setConfig('demo_date', NAY); setConfig(KHOA_MOC_BC_PH_VIEC_GV, '2026-10-01'); xoaNho(); fn(); })(); }
+    finally { setConfig('demo_date', cu[0] ?? ''); if (cu[1]) setConfig(KHOA_MOC_BC_PH_VIEC_GV, cu[1]); xoaNho(); }
+  };
+  const hocHaiLop = () => {
+    conn.prepare('DELETE FROM enrollments WHERE student_id = ?').run(HV);
+    for (const [lop, tu, den] of [[A, '2026-09-07', '2026-12-21'], [B, '2026-12-21', null]] as const) conn.prepare('INSERT INTO enrollments (student_id, class_id, status, started_at, ended_at, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(HV, lop, den ? 'transferred' : 'active', tu, den, `${tu}T00:00:00.000Z`);
+  };
+  const gvBc = (lop: number, phan: string): number => get(`SELECT user_id AS u FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND ${phan === 'chung' ? 'is_core = 1' : `is_core = 0 AND skill = '${phan}'`}`, lop).u;
+  const ten = (uid: number) => get('SELECT full_name AS t FROM users WHERE id = ?', uid).t as string;
+  check('D61d-53 · Báo cáo PH cả lớp, HV đổi lớp giữa tháng: Excel (một lớp, nhiều lớp) và PDF in GV theo từng HV; lớp không ai đổi thì giữ một tên như mẫu', thuBc(() => {
+    const hangGv = (r: any) => (r.sheets.find((x: any) => x.aoa[0][0] === get('SELECT code FROM classes WHERE id = ?', B).code).aoa as any[][]).filter((h) => /Teacher\)|Core teacher/i.test(String(h[0])));
+    const xuat = (kieu: string) => lam(() => xb.xuatLopBaoCaoPh(QL, B, DOT, null, kieu));
+    for (const h of hangGv(xuat('xlsx'))) assert(h.length === 2, `một tên cho cả lớp: ${JSON.stringify(h)}`);
+    hocHaiLop();
+    const tenHv = get('SELECT full_name AS t FROM students WHERE id = ?', HV).t;
+    const nhieu = lam(() => xb.xuatBaoCaoPhNhieu(QL, { ids: all("SELECT student_id AS id FROM enrollments WHERE class_id = ? AND status = 'active'", B).map((x) => x.id), thang: '2026-12' }));
+    for (const r of [xuat('xlsx'), nhieu]) {
+      const dau = r.sheets.find((x: any) => x.aoa[0].includes(tenHv)).aoa[0] as string[], hang = hangGv(r);
+      hang.forEach((h, i) => {
+        const phan = ['chung', 'listening', 'reading', 'writing1', 'writing2', 'speaking'][i];
+        dau.slice(1).forEach((x, j) => bang(h[j + 1], ten(gvBc(x === tenHv ? A : B, phan)), `${phan} · cột ${j + 1}`));
+      });
+      assert(hang.length === 6, `số hàng GV ${hang.length}`);
+    }
+    for (const e of xuat('pdf').ds) for (const p of e.phan) bang(p.gv, ten(gvBc(e.hocVien === tenHv ? A : B, p.khoa)), `PDF ${p.khoa}`);
   }));
 }

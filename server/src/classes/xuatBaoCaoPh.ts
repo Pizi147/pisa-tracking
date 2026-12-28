@@ -49,12 +49,14 @@ function dungSheet(ten: string, ma: string, bo: readonly PhanBc[], nd: NoiDung):
   const aoa: (string | number | null)[][] = [[ma, ...nd.map((x) => x.em.ten)]];
   bo.forEach((p, i) => {
     const o = nd.map((x) => x.phan[i]);
-    const tenGv = o[0]?.gv ?? '';
+    /* Đợt 61 ý 53 (N529): cả lớp chung một GV → một tên như mẫu; HV đổi lớp giữa tháng có GV khác → tên theo từng cột HV. */
+    const viet = o.filter((x) => x.can), chungGv = new Set(viet.map((x) => x.gv)).size < 2;
+    const tenGv = chungGv ? [(viet[0] ?? o[0])?.gv ?? ''] : o.map((x) => (x.can ? x.gv || null : null));
     if (p.khoa === 'chung') {
-      aoa.push(['Giáo viên chủ nhiệm (Core teacher):', tenGv]);
+      aoa.push(['Giáo viên chủ nhiệm (Core teacher):', ...tenGv]);
       aoa.push(['Nhận xét chung (General comment):', ...o.map((x) => x.chu || null)]);
     } else {
-      aoa.push([`${p.excelVi} (${p.excelEn}) :`, tenGv]);
+      aoa.push([`${p.excelVi} (${p.excelEn}) :`, ...tenGv]);
       aoa.push(['Điểm:\nScore:', ...o.map((x) => {
         if (typeof x.sua === 'string') return x.sua;   // FT sửa thành chữ ("6.5 - 7.0")
         const so = x.sua ?? x.goc?.so ?? null;
