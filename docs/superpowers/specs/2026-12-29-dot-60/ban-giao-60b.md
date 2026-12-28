@@ -21,5 +21,5 @@ Nhánh `claude/dot-60b-loi-web-f97ab2`. Phép kiểm: `server/src/tests/prDot60b
 - Case đã chốt rồi mở lại: máy chủ không trả lại việc "Thêm PA" nên dòng rời danh sách sau khi mở lại (`mywork.ts`, `cases.ts` `moLaiCase`). Phần máy chủ, chưa sửa.
 - Đang gõ mà bấm "Công việc" trên thanh menu khi đang ở trang Công việc: panel đóng không hỏi. Có từ trước, ở mọi panel.
 - Cột Bàn giao có 3–6 người thì hàng cao 55–76 px.
-- Bản Anh còn chữ Việt: mô tả SOS máy viết và lưu sẵn, tên Case "[MT1] … không đạt" ở hồ sơ HV, nhãn GVCN ở `KhungThiThat.tsx` (hai chỗ sau thuộc Đợt 43a-2).
+- Bản Anh còn chữ Việt: mô tả SOS máy viết và lưu sẵn, tên Case "[MT1] … không đạt" ở hồ sơ HV.
 - Đường `POST /tinh-hinh/:id/tra-loi` và `/hoan-tac`: web không còn gọi, chỉ phép kiểm gọi. Chưa gỡ.

@@ -48,12 +48,12 @@ export function runPrDot60bTests({ check, assert }: any) {
     const sai = ['GVCN', 'TVV', 'GV', 'HV', 'Tổng hợp', 'Toàn hệ thống', '3 chi nhánh của bạn', 'GVCN trao đổi ngắn với HV', 'MT2 đã xong', 'GVCN Hà', 'Chưa có TVV', 'Lead TVV', 'TVV đã nghỉ'].filter((x) => { const e = dichMau('en', x); return e === x || /\b(GVCN|TVV|HV|GV)\b|đã|của bạn/.test(e); });
     assert(!sai.length && EN['MT{n} đã xong'], `chưa dịch: ${sai.join(' | ')}`);
     assert(/ng\.id \|\| !ng\.ten \? ng\.ten : dich\(ng\.ten\)/.test(doc('modules/yThuc/KhoiChonBuoc.tsx')), 'Chọn bước SOS: chữ thay tên người (id 0) chưa dịch');
-    /* Nhãn cứng ngoài t(): cột, chip, nhãn ô. KhungThiThat thuộc Đợt 43a-2, sửa ở đó. */
+    /* Nhãn cứng ngoài t(): cột, chip, nhãn ô. */
     const con: string[] = [];
     const duyet = (d: string) => { for (const e of fs.readdirSync(path.join(WEB, d), { withFileTypes: true })) {
       const f = `${d}/${e.name}`;
       if (e.isDirectory()) duyet(f);
-      else if (f.endsWith('.tsx') && !f.includes('/dev/') && !f.endsWith('hoSo/KhungThiThat.tsx')) for (const m of doc(f).matchAll(/nhan: '(?:GVCN|TVV|GV|HV)'|nhan="(?:GVCN|TVV|GV|HV)"|>(?:GVCN|TVV|GV|HV)<\/|\?\? 'TVV'/g)) con.push(`${f}: ${m[0]}`);
+      else if (f.endsWith('.tsx') && !f.includes('/dev/')) for (const m of doc(f).matchAll(/nhan: '(?:GVCN|TVV|GV|HV)'|nhan="(?:GVCN|TVV|GV|HV)"|>(?:GVCN|TVV|GV|HV)<\/|\?\? 'TVV'/g)) con.push(`${f}: ${m[0]}`);
     } };
     duyet('modules');
     assert(!con.length, con.join(' | '));
