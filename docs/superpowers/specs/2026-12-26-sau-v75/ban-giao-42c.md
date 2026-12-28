@@ -1,0 +1,42 @@
+# Bàn giao phần 42c: trang Duyệt
+
+Nhánh `phong/dot-42c-trang-duyet`, trên main `aa000d012`. Phiếu `42c-trang-duyet.md`, khung `thiet-ke/v75` màn 5. Khung → web và bảng thao tác: `khop-khac-42c.md`.
+
+**Chưa chạy `npm run check` đầy đủ**, chờ PTA báo lượt.
+
+## Đã làm
+- Máy chủ: mỗi thẻ trả thêm `truong` (Hiện tại, Đề nghị, Lý do, Căn cứ, Duyệt thì, Từ chối thì, Không trả lời). Câu "Không trả lời" khớp đúng việc lượt quét làm khi hết hạn.
+- Web: `KhungYeuCau` là một khung cho mọi loại thẻ, dùng ở trang Duyệt, Yêu cầu của tôi, panel Tổng quan, tab Ý thức của lớp, Hồ sơ HV, Case, Test.
+- Trang Duyệt hai cột; quyết xong mở thẻ kế; ô tìm, Mọi loại, Mọi lớp; Đã xử lý là một bảng.
+- Bản Anh cho mọi chữ của khung; hướng dẫn "?" của Head sửa theo trang mới.
+- Không migrate, không đổi quyền. Không có chú thích `ponytail:`.
+
+## Đã kiểm
+- 57 phép trong `prDot42c` đạt (17 nhóm phép, phần lớn chạy cho từng loại thẻ); các tệp phép có liên quan đạt; `tsc` web, build máy chủ và chín bước `kiem-*` sạch.
+- Tốc độ: 1.148 số đo, không số nào đổi.
+- Bản chép dữ liệu thật (đã nâng cấu trúc trên một bản tạm): 27 người có quyền duyệt, 3.223 lượt thẻ, thêm 226 thẻ ở Yêu cầu của tôi, 0 lỗi, không thẻ nào thiếu ô.
+- Bấm máy trên dữ liệu mẫu: bấm Duyệt bốn lần liền chỉ một thẻ được duyệt; đang gõ lý do mà tìm, hoặc kéo hẹp cửa sổ thì chữ còn; bấm thẻ khác thì hỏi; Hoàn tác mở lại đúng thẻ; duyệt nhiều gồm thẻ đang mở thì sang thẻ kế; Huỷ quyết định ở bảng thì dòng rời bảng.
+- `prSos` chạy lẻ một tệp thì đỏ 5 phép ("Viết Mô tả Case trước…", "sauHoanTat"). Bản nền `aa000d012` chạy lẻ cũng đỏ đúng 5 phép đó, nên không do phần này.
+
+## Quyết định khi phiếu chưa nói
+- Loại thứ 23 `ket_thuc_case` phiếu chưa kê: làm luôn, cùng khung.
+- "Vẫn chờ Head trả lời" cho loại web không tự làm: Xin ý kiến, Sửa thông tin Khác, đề xuất WL chưa có thư, chuyển lớp chưa chọn lớp hoặc tuần đã qua, Case đã đủ 3 PA, hạn mới không sau hạn duyệt.
+- Loại mà Hiện tại, Đề nghị đã nói đủ thì tên thẻ không lặp. Lời người duyệt đã hiện ở dòng thì khung không lặp (K6).
+- Đang soạn Từ chối vẫn thấy Duyệt thì, Từ chối thì (N495 thay luật ẩn cũ).
+- Thanh chọn nhiều trước đây không dính khi cuộn, dù mã có ý đó; đã sửa.
+
+## Khác khung, [XM]
+- [XM] Dòng đang chọn: viền bốn cạnh theo luật chung của web, khung vẽ vạch trái. Đề xuất: giữ.
+- [XM] Yêu cầu của tôi: chỉ đổi phần mở theo phiếu; khung còn đổi tiêu đề trang và bỏ cột Lớp của tôi. Đề xuất: để đợt sửa danh sách Công việc.
+- [XM] Căn cứ giữ dòng điểm bốn kỹ năng, khung ghi một câu. Đề xuất: giữ, Head thấy đủ điểm.
+
+## Để bấm thử cuối
+- Head: duyệt liền năm thẻ bằng chuột rồi bằng bàn phím; Hoàn tác thẻ vừa duyệt; đang gõ lý do thì bấm thẻ khác, đổi lọc, tìm, kéo hẹp cửa sổ.
+- Head: tích ba Đề xuất PA cùng lớp, cùng kỹ năng, rồi Duyệt và Từ chối; tích xong gõ tìm cho khuất một dòng.
+- Head: Xin ý kiến › Trả lời, + Thêm PA; Đề xuất chuyển lớp › Xem phiếu › chốt; Sửa thông tin Khác › ghi đã làm gì.
+- Head: Đã xử lý › Huỷ quyết định, Sửa trả lời; mở từ chuông một thẻ người khác vừa xử lý.
+- GĐCN, QT: mở trang, đổi chi nhánh, "n yêu cầu ở chi nhánh khác · Xem ›".
+- CX: duyệt, từ chối thẻ Ý thức ở tab của lớp; không thấy trang Duyệt.
+- GV, GVCN: Yêu cầu của tôi, bấm dòng, Sửa, Rút, gửi lại thẻ bị từ chối.
+- Mất mạng giữa lúc Duyệt: thẻ ở lại, chữ còn.
+- Bản Anh: mở vài loại thẻ, chỉ chữ người gõ còn tiếng Việt.
