@@ -1,4 +1,4 @@
-import { useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
+import { useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
 import { api } from '../../lib/api.ts';
 import { createPortal } from 'react-dom';
 import { HopNeo } from '../../ui/HopNeo.tsx';
@@ -6,10 +6,9 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { DongQuyChe, KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
-import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, hanBaoPh, kemGio, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh, type ViecSinh } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, hanBaoPh, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh, type ViecSinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { BadgeViec } from './khoiYThuc.tsx';
-import { TheLoai } from './BangLan.tsx';
 import { DUONG_LAM_MOI_Y_THUC, type TinhHinhView } from './kieu.ts';
 import { invalidate } from '../../lib/api.ts';
 import { hoanTacLo } from './hoanTacLo.ts';
@@ -27,19 +26,6 @@ import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 const TOI_DA = TRAN_CHU_DAI, TOI_THIEU = CHU_TOI_THIEU;   // N50 (6), N138: không giới hạn chữ — chỉ trần kỹ thuật, cùng máy chủ
 const LINK = 'link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]';
 const lamMoi = () => DUONG_LAM_MOI_Y_THUC.forEach((x) => invalidate(x));
-
-/** Dòng đầu ô Vấn đề: nhãn loại + người gửi (GV báo) · ngày. */
-export function TheTinhHinh({ x, homNay }: { x: TinhHinhView; homNay: string }) {
-  return (
-    <>
-      <TheLoai loai={x.chieu === 'gv_tvv' ? 'th' : 'hoi'} />
-      <span className="text-[13px] text-slate-400">
-        {x.chieu === 'gv_tvv' && x.nguoiGui && <b className="font-semibold text-slate-200">{x.nguoiGui} · </b>}
-        <span className="tabular-nums">{ngayNgan(x.taoLuc)}</span>
-      </span>
-    </>
-  );
-}
 
 /** Nội dung gửi — 3 dòng, "Xem đủ ▾" mở tại chỗ. */
 export function NoiDungTinhHinh({ chu }: { chu: string }) {
@@ -77,54 +63,6 @@ export function daXuLyTinhHinh(x: TinhHinhView, homNay: string): { gv?: ReactNod
   };
 }
 
-export type ThaoTacTh = {
-  /** TVV / QL ghi kết quả báo PH (panel Trao đổi với PH sẵn có). */ onGhiBaoPh: (x: TinhHinhView) => void;
-  onSua: (x: TinhHinhView, neo: RefObject<HTMLElement | null>) => void;
-  onRut: (x: TinhHinhView) => void;
-  onTraLoi: (x: TinhHinhView, neo: RefObject<HTMLElement | null>) => void;
-  onHoanTacTraLoi: (x: TinhHinhView) => void;
-};
-
-/** Ô "Bước đang làm" của dòng tình hình — chip + đúng nút của người xem; không phải việc của mình → "Chờ …". */
-export function BuocTinhHinh({ x, homNay, tvv, gvcn, f }: { x: TinhHinhView; homNay: string; tvv: string | null; gvcn: string | null; f: ThaoTacTh }) {
-  const neo = useRef<HTMLButtonElement>(null);
-  const neoSua = useRef<HTMLButtonElement>(null);
-  const cho = (vai: string, ten: string | null) => <span className="text-[13px] text-slate-500">{t('Chờ {vai}', { vai })}{ten && <> <b className="whitespace-nowrap font-semibold text-slate-300">{ten}</b></>}</span>;
-  const han = x.han ? (
-    <span className="flex flex-col items-start gap-1.5">
-      <BadgeViec tong={x.quaHan ? 'qua' : x.han <= addDaysIso(homNay, 1) ? 'cho' : 'dang'}>
-        {x.buoc === 'bao_ph' ? t('TVV báo PH · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) })
-          : x.coTheTraLoi ? t('Bạn trả lời · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) }) : t('GVCN trả lời · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) })}
-      </BadgeViec>
-    </span>
-  ) : null;
-  const sua = x.coTheSua && (
-    <span className="flex gap-4">
-      <button ref={neoSua} type="button" className={LINK} onClick={() => f.onSua(x, neoSua)}>{t('Sửa')}</button>
-      <button type="button" className={LINK} onClick={() => f.onRut(x)}>{t('Rút')}</button>
-    </span>
-  );
-  if (x.trangThai === 'mo') {
-    if (x.buoc === 'bao_ph') {
-      return <>{han}{x.baoPh?.coTheGhi
-        ? <button type="button" className="btn btn-primary w-full justify-center max-sm:h-11" onClick={() => f.onGhiBaoPh(x)}>{t('Ghi kết quả báo PH')}</button>
-        : cho('TVV', x.baoPh?.tvv ?? tvv)}{sua}</>;
-    }
-    return <>{han}{x.coTheTraLoi
-      ? <button ref={neo} type="button" className="btn btn-primary w-full justify-center max-sm:h-11" onClick={() => f.onTraLoi(x, neo)}>{t('Ghi kết quả')}</button>
-      : cho('GVCN', gvcn)}{sua}</>;
-  }
-  if (x.trangThai === 'rut') return <span className="text-[13px] text-slate-500">—</span>;
-  if (x.trangThai === 'bo') return <span className="text-[13px] text-slate-500">{t('TVV bỏ việc')}</span>;   // rà 25/11 PR 2: khép nhưng không báo "✓ Xong"
-  return (
-    <span className="flex flex-col items-start gap-1.5">
-      <span className="text-sm font-semibold text-ok">✓ {t('Xong')}</span>
-      {x.chieu === 'tvv_gvcn' && x.hoanTacDuoc && <button type="button" className={LINK} onClick={() => f.onHoanTacTraLoi(x)}>{t('Hoàn tác')}</button>}
-      {x.chieu === 'tvv_gvcn' && x.coTheTraLoi && !x.hoanTacDuoc && <button ref={neo} type="button" className={LINK} onClick={() => f.onTraLoi(x, neo)}>{t('Sửa kết quả')}</button>}
-    </span>
-  );
-}
-
 export type EmTinhHinh = { id: number; ten: string; tvv: string | null; /** dòng phụ ô chọn (lớp) */ phu?: string };
 /** GD-4d (dòng 40d, ⑤ F3 / ① K5c): ô chọn em do nơi mở vẽ ("+ Task" dùng ô tìm mẫu A) — hộp giữ danh sách em, gửi, Hoàn tác. */
 export type ChonEmTinhHinh = (p: { em: EmTinhHinh[]; setEm: Dispatch<SetStateAction<EmTinhHinh[]>>; luu: boolean }) => ReactNode;
@@ -132,18 +70,17 @@ export type ChonEmTinhHinh = (p: { em: EmTinhHinh[]; setEm: Dispatch<SetStateAct
 export type CheDoHop =
   | { loai: 'bao'; em: EmTinhHinh[]; chonThem?: EmTinhHinh[]; chonEm?: ChonEmTinhHinh }
   | { loai: 'hoi'; em: { id: number; ten: string } | null; ds?: { id: number; ten: string; phu?: string }[]; gvcn: string | null }
-  | { loai: 'sua'; x: TinhHinhView }
-  | { loai: 'tra-loi'; x: TinhHinhView };
+  | { loai: 'sua'; x: TinhHinhView };
 
 /**
- * HỘP NHỎ neo nút (việc ngắn → hộp, không panel): Báo tình hình (GV / QL → TVV, một hoặc nhiều em ≤ 8) · Hỏi tình hình (TVV / QL → GVCN) · Sửa · Ghi kết quả.
+ * HỘP NHỎ neo nút (việc ngắn → hộp, không panel): Báo tình hình (GV / QL → TVV, một hoặc nhiều em ≤ 8) · Hỏi tình hình (TVV / QL → GVCN) · Sửa.
  * Một ô chữ 10–500 ký tự có bộ đếm; lỗi lưu → ở lại hộp, giữ chữ. Gửi xong: toast Hoàn tác (≤ 2 phút máy chủ còn cho xoá hẳn).
  */
 export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
   neo: RefObject<HTMLElement | null>; che: CheDoHop; homNay: string; onDong: () => void; onXong: () => void;
 }) {
   const toast = useToast(), moVuaSinh = useViecVuaSinh();
-  const [chu, setChu] = useState(che.loai === 'sua' ? che.x.noiDung : che.loai === 'tra-loi' ? che.x.traLoi ?? '' : '');
+  const [chu, setChu] = useState(che.loai === 'sua' ? che.x.noiDung : '');
   const [em, setEm] = useState<{ id: number; ten: string; tvv: string | null }[]>(che.loai === 'bao' ? che.em : che.loai === 'hoi' && che.em ? [{ ...che.em, tvv: null }] : []);
   /* Chọn em: Báo tình hình ≤ 8 em; Hỏi tình hình một em (từ hồ sơ lớp chưa có em). */
   const chonThem = che.loai === 'bao' ? che.chonThem : che.loai === 'hoi' && !che.em ? che.ds?.map((x) => ({ ...x, tvv: null })) : undefined;
@@ -152,11 +89,11 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
   const [luu, setLuu] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [hoiBo, setHoiBo] = useState(false);   // S4-GD: hộp chung "Bỏ chữ đang gõ?" thay hộp gốc trình duyệt
-  const daDoi = chu.trim() !== (che.loai === 'sua' ? che.x.noiDung : che.loai === 'tra-loi' ? che.x.traLoi ?? '' : '');
+  const daDoi = chu.trim() !== (che.loai === 'sua' ? che.x.noiDung : '');
   const chonEm = che.loai === 'bao' ? che.chonEm : undefined;
   const tieuDe = che.loai === 'bao' ? t('Báo tình hình học tập') : che.loai === 'hoi' ? t('Hỏi tình hình học tập')
-    : che.loai === 'sua' ? (che.x.chieu === 'gv_tvv' ? t('Sửa tình hình học tập') : t('Sửa câu hỏi')) : t('Ghi kết quả tình hình học tập');
-  const nhanO = che.loai === 'hoi' || (che.loai === 'sua' && che.x.chieu === 'tvv_gvcn') ? t('Câu hỏi') : che.loai === 'tra-loi' ? t('Kết quả') : t('Nội dung');
+    : che.x.chieu === 'gv_tvv' ? t('Sửa tình hình học tập') : t('Sửa câu hỏi');
+  const nhanO = che.loai === 'hoi' || (che.loai === 'sua' && che.x.chieu === 'tvv_gvcn') ? t('Câu hỏi') : t('Nội dung');
   const ngan = chu.trim().length < TOI_THIEU;
   const dai = chu.length > TOI_DA;
   const gui = async () => {
@@ -177,13 +114,9 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
         /* Đợt 42e: hiện ngay khung việc của TVV / GVCN vừa sinh; không có việc xem được thì tin như trước. */
         if (!moVuaSinh(r.viecSinh, { chu: cau, hoan: rut })) toast.hoanTac(cau, () => void rut(), { key: 'tinh-hinh' });
         return;
-      } else if (che.loai === 'sua') {
-        await api.patch(`/tinh-hinh/${che.x.id}`, { noiDung: chu.trim() });
-        toast.push('ok', t('Đã lưu'));
-      } else {
-        await api.post(`/tinh-hinh/${che.x.id}/tra-loi`, { traLoi: chu.trim() });
-        toast.push('ok', t('Đã gửi kết quả cho TVV'));
       }
+      await api.patch(`/tinh-hinh/${che.x.id}`, { noiDung: chu.trim() });
+      toast.push('ok', t('Đã lưu'));
       lamMoi(); onXong(); onDong();
     } catch (e: any) { setLoi(e.message); } finally { setLuu(false); }
   };
@@ -204,7 +137,6 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
       ) : (
       <div className="grid gap-0.5 border-b pb-2.5" style={{ borderColor: 'var(--line)' }}>
         <b className="text-base font-bold text-slate-100">{tieuDe}</b>
-        {(che.loai === 'tra-loi' || che.loai === 'sua') && <span className="text-[13px] text-slate-400">{che.x.chieu === 'tvv_gvcn' && che.loai === 'tra-loi' ? `“${che.x.noiDung}”` : null}</span>}
       </div>
       )}
       {chonEm ? (
@@ -259,7 +191,7 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
         <button type="button" className="btn max-sm:h-11 max-sm:flex-1" onClick={ngoai}>{t('Đóng')}</button>
         <button type="button" className="btn btn-primary max-sm:h-11 max-sm:flex-1" disabled={luu || ngan || dai || (canEm && !em.length)} onClick={() => void gui()}
           title={luu ? undefined : canEm && !em.length ? t('Chọn HV trước') : ngan ? t('Cần ít nhất {n} ký tự', { n: TOI_THIEU }) : dai ? t('Tối đa {n} ký tự', { n: TOI_DA }) : undefined}>
-          {luu ? t('Đang gửi…') : che.loai === 'bao' ? t('Gửi TVV') : che.loai === 'hoi' ? t('Gửi GVCN') : che.loai === 'tra-loi' ? t('Lưu · gửi TVV') : t('Lưu')}
+          {luu ? t('Đang gửi…') : che.loai === 'bao' ? t('Gửi TVV') : che.loai === 'hoi' ? t('Gửi GVCN') : t('Lưu')}
         </button>
       </div>
       {/* Trong thân (cây React của hộp neo): bấm hộp hỏi không tính là bấm ngoài hộp Tình hình. */}

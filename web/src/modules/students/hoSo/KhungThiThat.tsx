@@ -207,7 +207,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
                 <BangTongKet p={p} ten={hv.ten} hn={hn} />
                 <dl className="hs-tk-d">
                   <div><dt>{t('Lớp')}</dt><dd>{(dong ? tk.data?.lop : null) ?? lop ?? '–'}</dd></div>
-                  <div><dt>GVCN</dt><dd>{(dong ? tk.data?.gvcn : null) ?? gvcn ?? '–'}</dd></div>
+                  <div><dt>{t('GVCN')}</dt><dd>{(dong ? tk.data?.gvcn : null) ?? gvcn ?? '–'}</dd></div>
                   <div><dt>Case</dt><dd>{!caseMo.length ? t('Không có') : <>{xong > 0 && t('{n} xong', { n: xong })}{xong > 0 && dangCase > 0 && ', '}{dangCase > 0 && <span className="cho">{t('{n} đang làm', { n: dangCase })}</span>}</>}</dd></div>
                   {yThuc !== null && <div><dt>{t('Ý thức')}</dt><dd>{yThuc}</dd></div>}
                 </dl>

@@ -217,7 +217,7 @@ export function DaiSapChuyen({ dai, maLop, homNay, onBanGiao, onDoc }: { dai: Da
     if (x.chieu === 'di' && dai.banGiaoMon.length) return onBanGiao({ lenhId: x.lenhId, mon: dai.banGiaoMon.map((m) => m.mon).join(',') });
     return onDoc(x.lenhId);
   };
-  const choAi = (x: DaiLop['sapChuyen'][number]) => [...new Set([...(x.cho.some((c) => c.toi) ? [t('bạn')] : []), ...x.cho.filter((c) => !c.toi).map((c) => (c.ten ? tenGon(c.ten) : x.chieu === 'den' ? x.lop : maLop))])].join(', ');
+  const choAi = (x: DaiLop['sapChuyen'][number]) => [...new Set([...(x.cho.some((c) => c.toi) ? [t('bạn')] : []), ...x.cho.filter((c) => !c.toi).map((c) => (c.ten ? tenGon(c.ten) : x.chieu === 'den' ? x.lop : maLop))])].map((ten) => ten.replace(/ /g, '\u00a0')).join(', ');   // tên không gãy đôi khi ô xuống dòng
   return (
     <div className="sap-chuyen">
       <button type="button" className="sap-chuyen-dau" aria-expanded={mo} aria-controls={id} onClick={() => setMo(!mo)}>
@@ -234,7 +234,7 @@ export function DaiSapChuyen({ dai, maLop, homNay, onBanGiao, onDoc }: { dai: Da
               case 'lop': return x.chieu === 'den' ? t('từ {lop}', { lop: x.lop }) : t('sang {lop}', { lop: x.lop });
               case 'tuan': return <span className="tabular-nums">{tuanLich(x.tuan, homNay ?? '')}</span>;
               case 'bg': return !x.phieu ? <span className="text-dim">{t('Không cần')}</span> : x.nghi ? <span className="text-dim">{t('Tạm dừng')}</span>
-                : x.cho.length ? <b>{t('Chờ {ai}', { ai: choAi(x) })}</b> : <span className="text-kq-vuot">✓ {t('Đủ')}</span>;
+                : x.cho.length ? <b className="sap-chuyen-ai">{t('Chờ {ai}', { ai: choAi(x) })}</b> : <span className="text-kq-vuot">✓ {t('Đủ')}</span>;
               default: return nut && <button type="button" className={nut === 'viet' ? 'btn btn-sm btn-primary' : 'btn btn-sm'} aria-label={`${nut === 'viet' ? t('Viết bàn giao') : t('Đọc bàn giao')} · ${x.ten}`} onClick={() => bam(x)}>{nut === 'viet' ? t('Viết bàn giao') : t('Đọc bàn giao')}</button>;
             }
           }} />

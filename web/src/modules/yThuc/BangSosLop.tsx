@@ -97,7 +97,7 @@ export function BangSosLop({ sos, khong, tuyen, homNay, lop, onTuyen }: ReturnTy
     const mo = cu.length > 0 && moCu.has(r.id);
     return (
       <Fragment key={r.id}>
-        <tr className="cursor-pointer" onClick={bamHang(() => moDot(r, nay))}>
+        <tr data-neo={`sos-${r.id}`} className="scroll-mt-24 cursor-pointer" onClick={bamHang(() => moDot(r, nay))}>
           {COT_SOS.map((c) => <OBang key={c.key} c={c}>{c.key === 'ten' ? <TenEm s={r} mo={mo} onMo={cu.length ? () => bat(r.id) : undefined} ds={ngCanh(sos)} /> : oDot(r, nay, cu.at(-1) ?? null, c.key)}</OBang>)}
         </tr>
         {mo && cu.map((x, i) => ({ x, truoc: cu[i - 1] ?? null })).reverse().map(({ x, truoc }, i) => (
@@ -116,7 +116,7 @@ export function BangSosLop({ sos, khong, tuyen, homNay, lop, onTuyen }: ReturnTy
   const hangKhong = ({ r, dot }: { r: Hang; dot: DotSos[] }) => (
     <Fragment key={r.id}>
       {[...dot].reverse().map((x, i) => (
-        <tr key={x.attemptId} className="cursor-pointer" onClick={bamHang(() => moDot(r, x))}>
+        <tr key={x.attemptId} data-neo={`sos-${r.id}`} className="scroll-mt-24 cursor-pointer" onClick={bamHang(() => moDot(r, x))}>
           {COT_KHONG.map((c) => <OBang key={c.key} c={c}>{c.key === 'ten' ? (i ? null : <TenEm s={r} mo={false} ds={ngCanh(khong)} />)
             : c.key === 'tung' ? <button type="button" aria-haspopup="dialog" className={`${NUT_MT} sos-tung`} aria-label={`SOS ${x.muc} · ${mtCua(r, x).ten} · ${r.fullName}`} onClick={() => moDot(r, x)}><span className="sos-cu">SOS {x.muc}</span>{mtCua(r, x).ten}</button>
             : c.key === 'kn' ? oKn(x.kn)

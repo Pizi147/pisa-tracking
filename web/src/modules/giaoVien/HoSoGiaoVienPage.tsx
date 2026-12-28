@@ -67,7 +67,7 @@ const nguon = (id: number, q: string) => `/giao-vien/${id}/o?${q}`;
 const vung = 'inline-block py-2 -my-2';
 
 /** AUDIT-UI GV1: chip vai trung tính — xanh lá là màu kết quả «Đạt» (V4), không dùng cho vai. */
-const ChipGvcn = () => <span className={`${CHIP_TRON} bg-[color:var(--surface-2)] font-semibold text-dim`}>GVCN</span>;
+const ChipGvcn = () => <span className={`${CHIP_TRON} bg-[color:var(--surface-2)] font-semibold text-dim`}>{t('GVCN')}</span>;
 
 type TabHs = 'lop' | 'hoc-thuat' | 'viec';
 
@@ -152,7 +152,7 @@ export function HoSoGiaoVienPage() {
           <NhanDau nhan={t('Vai')}>{[gv.vai.map((v) => dich(v)).join(' · '), gv.chiNhanh.join(', ')].filter(Boolean).join(' · ') || '—'}</NhanDau>
           <NhanDau nhan={t('Kỹ năng')}><KyNangGv gv={gv} onDaLuu={reload} /></NhanDau>
           {lopCn.length > 0 && (
-            <NhanDau nhan="GVCN">
+            <NhanDau nhan={t('GVCN')}>
               <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
                 {lopCn.map((l, i) => <Fragment key={l.id}>{i > 0 && <span className="text-faint" aria-hidden>·</span>}<Link to={`/hoc-vien/lop/${l.id}`} className="text-slate-100 di-trang">{l.ma}</Link></Fragment>)}
               </span>
@@ -330,7 +330,7 @@ function KhoiLop({ data, phu }: { data: HoSo; phu: Map<number, string> | null })
     { key: 'lop', nhan: t('Lớp'), kieu: 'ten', linhHoat: true, rong: 200 },
     { key: 'ky', nhan: t('Kỹ năng'), kieu: 'chip', rong: 128 },
     { key: 'hv', nhan: t('HV'), kieu: 'diem', rong: 128 },
-    { key: 'gvcn', nhan: 'GVCN', kieu: 'chu', rong: 128 },
+    { key: 'gvcn', nhan: t('GVCN'), kieu: 'chu', rong: 128 },
     /* Rà 25/11 PR 2 (V13): hai cột đếm BÀI — tên cột ghi đơn vị (trước "Chưa nhập / Quá hạn" đọc như số việc của badge, 12 vs 8). */
     { key: 'chua', nhan: t('Bài chưa nhập điểm'), kieu: 'diem', rong: 128 },
     { key: 'qh', nhan: t('Bài quá hạn'), kieu: 'diem', rong: 128 },
@@ -358,7 +358,7 @@ function KhoiLop({ data, phu }: { data: HoSo; phu: Map<number, string> | null })
     <div className="grid gap-1.5">
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">{oCua(l, COT[0])}{oCua(l, COT[1])}</span>
       {(phu?.get(l.id) || (!l.laGvcn && l.gvcn)) && (
-        <span className="text-[13px] text-dim">{[phu?.get(l.id), !l.laGvcn && l.gvcn ? `GVCN ${l.gvcn}` : null].filter(Boolean).join(' · ')}</span>
+        <span className="text-[13px] text-dim">{[phu?.get(l.id), !l.laGvcn && l.gvcn ? t('GVCN {ten}', { ten: l.gvcn }) : null].filter(Boolean).join(' · ')}</span>
       )}
       {/* Rà 25/11 PR 2: nhãn có đơn vị dài hơn ("Bài chưa nhập điểm") — một dòng, cột theo nội dung, số thẳng hàng (375). */}
       <span className="mt-1 grid grid-cols-[repeat(3,auto)] justify-between gap-x-3">

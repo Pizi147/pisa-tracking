@@ -14,7 +14,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { dichLo } from '../dich/dich.ts';
-import { boPhanCua, COT_BAI_ROI, COT_BO_EM, COT_MOI_FT, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, kemLopCu, khongCuaEm, lopFt, lopHvSang, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
+import { boPhanCua, COT_BAI_ROI, COT_BO_EM, COT_KET_THUC, COT_MOI_FT, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, kemLopCu, khongCuaEm, lopFt, lopHvSang, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
   addDaysIso, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, phanCanLam, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
@@ -103,11 +103,11 @@ function emTheoLo(ds: readonly { c: LopBc; d: DotBc }[], homNay: string): Map<st
   theoLoJson([...new Set(ds.map((x) => x.c.id))], (json) => {
     /* TOC-DO-2511c: nhớ trong request — Tổng quan kèm "Của tôi" (Admin) gọi hai lượt Công việc cùng câu (dòng chỉ đọc). */
     rows.push(...nho(`em-dot-bc:${json}`, () => docGoi(
-      `SELECT e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon, ${COT_MOI_FT('e')},
+      `SELECT e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_KET_THUC('s', 'e')} AS kt, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon, ${COT_MOI_FT('e')},
               s.id, s.full_name
          FROM enrollments e JOIN students s ON s.id = e.student_id
         WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn' ORDER BY s.id`,
-      ['class_id', 'tu', 'den', 'bai', 'bo', 'mon', 'ft', 'nghi', 'ghi', 'id', 'full_name'], json)));
+      ['class_id', 'tu', 'den', 'bai', 'kt', 'bo', 'mon', 'ft', 'nghi', 'ghi', 'id', 'full_name'], json)));
   });
   rows.sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123): cùng thứ tự tab Báo cáo PH (`docGhiDanhBc`)
   for (const { c, d } of ds) {

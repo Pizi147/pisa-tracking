@@ -85,7 +85,7 @@ const cotCua = (o: { theoVai: boolean; motNut: boolean; coCase: boolean }): Dinh
   { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 72 }, { key: 'target', nhan: 'Target', kieu: 'so', rong: 64 },
   { key: 'kq', nhan: t('Kết quả'), kieu: 'chu', rong: 166 },
   ...(o.coCase ? [{ key: 'case', nhan: t('Case đang mở'), kieu: 'chu' as const, rong: 162 }] : []),
-  { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 94 }, { key: 'tvv', nhan: 'TVV', kieu: 'chu', rong: 118 },
+  { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 94 }, { key: 'tvv', nhan: t('TVV'), kieu: 'chu', rong: 118 },
   ...(o.theoVai && HIEN_PH ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
   { key: 'nut', nhan: '', kieu: 'nut', rong: o.motNut ? 136 : 46 },
 ];

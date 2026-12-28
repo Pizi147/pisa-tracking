@@ -560,7 +560,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       { ...buocCho, khoa: 'ghi', ten: t('GV ghi {n} vi phạm', { n: vpTich.length }), trangThai: 'xong', chiTiet: null, ngay: vpTich.map((v) => v.occurredOn).sort().pop() ?? null,
         nguoi: [...new Set(vpTich.map((v) => v.reportedByName).filter(Boolean))].join(', ') || null },
       { ...buocCho, khoa: 'xu_ly', ten: t('GVCN xử lý'), trangThai: 'dang', chiTiet: bacKe ? bacDu(dich(bacKe.nhan)) : null, nguoi: d.gvcn ?? null, laToi: true, viec: { loai: 'xu_ly', id: studentId } },
-      { ...buocCho, khoa: 'bao_ph', ten: t('TVV trao đổi với PH'), chiTiet: null, nguoi: d.tvv ?? 'TVV' },
+      { ...buocCho, khoa: 'bao_ph', ten: t('TVV trao đổi với PH'), chiTiet: null, nguoi: d.tvv ?? t('TVV') },
     ],
   } : null;
   const tuyenPanel = d.tuyen ?? tuyenXl ?? tuyenDot;

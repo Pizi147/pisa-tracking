@@ -132,12 +132,19 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
   const daCuon = useRef(false);
   useEffect(() => {
     if (!d || daCuon.current) return;
+    if (phan === 'tinh-hinh' && moHv) {
+      /* Đợt 60b: tab này còn chờ lượt SOS và danh sách HV; có đủ mới cuộn. Lượt Tình hình của HV trước, không có thì dòng SOS. */
+      if (!(coord.data || coord.error) || !(roster.data || roster.error)) return;
+      daCuon.current = true;
+      cuonToi(document.querySelector(`[data-neo="th-${moHv}"]`) ?? document.querySelector(`[data-neo="sos-${moHv}"]`));
+      return;
+    }
     daCuon.current = true;
     if (!moHv) return;
     if (document.getElementById(`yt-em-${moHv}`)) cuonToi(document.getElementById(`yt-em-${moHv}`));
     else moLichSu(moHv);   // HV không có gì ở hai tầng đầu: mở tầng Bậc
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d]);
+  }, [d, coord.data, coord.error, roster.data, roster.error]);
 
   /** Mở lịch sử của HV ở tầng Bậc rồi cuộn tới dòng đó. */
   const moLichSu = (sid: number) => { setMoBac(true); setMoKhong(true); setMoLs((c) => new Set(c).add(sid)); requestAnimationFrame(() => cuonToi(document.getElementById(`yt-bac-${sid}`))); };
@@ -344,7 +351,7 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
   };
   const moTuyenTh = (x: TinhHinhView) => setTuyenMo({ loai: 'tinh_hinh', khoa: String(x.id), tieuDe: t('Tình hình học tập'), hocVien: tenEm(x.studentId) });
   const veTh = (x: TinhHinhView) => (
-    <DongLuot key={`th${x.id}`} ten={tenLink(x.studentId, tenEm(x.studentId))} onMo={() => moTuyenTh(x)}
+    <DongLuot key={`th${x.id}`} neo={`th-${x.studentId}`} ten={tenLink(x.studentId, tenEm(x.studentId))} onMo={() => moTuyenTh(x)}
       giua={<><button type="button" aria-haspopup="dialog" className="sos-mo" aria-label={`${t('Tình hình học tập')} · ${tenEm(x.studentId)}`} onClick={() => moTuyenTh(x)}><ChipLuot hoi={x.chieu === 'tvv_gvcn'} /></button><span className="text-[14px] text-[color:var(--text)]"><NoiDungTinhHinh chu={x.noiDung} /></span>
         <span className="text-xs text-faint">{[x.nguoiGui, ngayNgan(x.taoLuc).slice(0, 5)].filter(Boolean).join(' · ')}</span></>}
       phai={phaiTh(x)} />
@@ -352,8 +359,8 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
   const veSos = (r: CoordTurn) => {
     const tom = tomSos(r);
     const chip = !thuong && r.sosLevel !== null ? <ChipSos muc={r.sosLevel} kyNang={r.kyNangNgan} hienKyNang={false} dot={`MT${r.attemptNo}`} ten={r.studentName} tinh /> : <span className="text-xs font-semibold text-dim">{r.nhanDot ?? `MT${r.attemptNo}`}{r.ketQua ? ` · ${r.ketQua.chinh}` : ''}</span>;
-    return tom ? <DongSos key={`sos${r.attemptId}`} ten={tenLink(r.studentId, r.studentName, 'phoi-hop')} chip={chip} tom={tom} />
-      : <DongLuot key={`sos${r.attemptId}`} ten={tenLink(r.studentId, r.studentName, 'phoi-hop')} giua={<>{chip}<span className="text-[13px] text-dim">{t('{label} việc xong', { label: r.summary.label })}</span></>} phai={null} />;
+    return tom ? <DongSos key={`sos${r.attemptId}`} neo={`sos-${r.studentId}`} ten={tenLink(r.studentId, r.studentName, 'phoi-hop')} chip={chip} tom={tom} />
+      : <DongLuot key={`sos${r.attemptId}`} neo={`sos-${r.studentId}`} ten={tenLink(r.studentId, r.studentName, 'phoi-hop')} giua={<>{chip}<span className="text-[13px] text-dim">{t('{label} việc xong', { label: r.summary.label })}</span></>} phai={null} />;
   };
   const hienTh = (sid: number) => hien(sid, cuaToiTh);
   const thMo = d.tinhHinh.filter((x) => hienTh(x.studentId));

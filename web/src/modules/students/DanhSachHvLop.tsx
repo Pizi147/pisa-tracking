@@ -287,7 +287,7 @@ const COT_HV: CotBang[] = [
   { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 64 },
   { key: 'target', nhan: 'Target', kieu: 'so', rong: 58 },
   { key: 'thi', nhan: t('Dự kiến thi'), kieu: 'so', rong: 94 },
-  { key: 'tvv', nhan: 'TVV', kieu: 'chu', rong: 114 },
+  { key: 'tvv', nhan: t('TVV'), kieu: 'chu', rong: 114 },
   { key: 'y', nhan: t('Ý thức'), kieu: 'chu', rong: 98 },
   { key: 'sos', nhan: 'SOS', kieu: 'chu', rong: 138 },
   { key: 'viec', nhan: t('Việc của bạn'), kieu: 'viec', rong: 228 },

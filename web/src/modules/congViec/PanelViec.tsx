@@ -10,7 +10,7 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { BaoDuongCha, DauViecCongViec, HienLaiPanel, KhungPanel, NUT_DONG, NhapViec, QuayLaiPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
-import { dauViec } from '../../ui/KhuonViec.tsx';
+import { BaoHoanTacCase, ViecVuaLuu, dauViec } from '../../ui/KhuonViec.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { duongHoSoHocVien, khoaGopCua, tenViecDu } from '@shared/domain/index.ts';
 import { XemCaseViec, useXem } from '../../lib/quayLai.ts';
@@ -44,7 +44,7 @@ import { ViecKhacHv } from './ViecKhacHv.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { soCuaKhoa } from './lamTaiCho.ts';
 import { PanelTraLai } from './PanelTraLai.tsx';
-import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
+import type { CoordTurn } from '../yThuc/kieuPhoiHop.ts';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { KhoiTuyen, MoViecBuoc, soBuocConMo } from '../yThuc/KhoiTuyen.tsx';
 import { DaiChoBoLuot, coChoBo } from '../yThuc/KhoiTuyen.tsx';
@@ -117,6 +117,13 @@ export function PanelViec(p: PropsViec) {
   const caseId = caseKhac ? Number(caseKhac) : caseViec;
   const dangXemCase = caseId !== null && (cuoi === 'case' || !!caseKhac);
   const baoDoi = useContext(BaoDoiViec);
+  /* Đợt 60b: Case vừa mở lại / vừa hoàn tác chốt → danh sách tải lại một lần; là Case của chính việc này thì dòng bỏ ✓. */
+  const cv = useContext(ViecVuaLuu);
+  const caseVeMo = (id: number) => {
+    const cua = id === caseViec;
+    if (cua) cv?.bao(null);
+    if (baoDoi) baoDoi({ loai: 'dong', id: 0, han: p.it.due ?? null, taiLai: true, moLai: cua });
+  };
   /* Nút vừa bấm ("Xem Case" / ‹) ẩn theo lớp của nó — focus sang lớp vừa hiện, người dùng bàn phím không mất chỗ. */
   const lopViec = useRef<HTMLDivElement>(null);
   const lopCase = useRef<HTMLDivElement>(null);
@@ -139,7 +146,7 @@ export function PanelViec(p: PropsViec) {
     (dangXemCase ? lopCase : lopViec).current?.querySelector<HTMLElement>('section[tabindex]')?.focus();
   }, [dangXemCase]);
   return (
-    <NhapViec khoa={p.it.key} cu={khoaGopCua(p.it)}>   {/* N272 a3: nhóm còn một HV đổi khoá `gop:…` → `action:…` — nháp cũ theo sang */}
+    <BaoHoanTacCase.Provider value={caseVeMo}><NhapViec khoa={p.it.key} cu={khoaGopCua(p.it)}>   {/* N272 a3: nhóm còn một HV đổi khoá `gop:…` → `action:…` — nháp cũ theo sang */}
       <HienLaiPanel.Provider value={dangXemCase ? xem.lui : null}>
         <XemCaseViec.Provider value={caseViec !== null ? () => xem.vao('case') : null}><MoCaseTaiCho.Provider value={(id) => xem.vao(`case-${id}`)}>
           <div ref={lopViec} hidden={dangXemCase}>
@@ -157,7 +164,7 @@ export function PanelViec(p: PropsViec) {
             veNguon={{ nhan: tenBoEm(p.it), onClick: xem.lui }} />
         </div>
       )}
-    </NhapViec>
+    </NhapViec></BaoHoanTacCase.Provider>
   );
 }
 

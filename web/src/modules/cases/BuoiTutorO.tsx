@@ -52,7 +52,7 @@ export function DongTutorO({ i, b, dat, paId, lf, loi, nhieu, coSo, onBo, loiTon
           placeholder={t('Tìm GV, tutor…')} xBo id={lf.oId(k('tutor'))} onBlur={lf.roi(k('tutor'))} invalid={!!lf.loiCua(loi, k('tutor'))}
           /* TU4: dòng GV gửi `gvId` (máy chủ tìm / tạo dòng danh bạ của GV); tutor → `tutorId`; "Dùng tên" → chỉ tên. Hình thức thôi hỏi (R1.10). */
           onChange={(v, tu) => dat(tu?.loai === 'gv' && tu.gvId
-            ? { gvId: tu.gvId, tutorId: null, tutor: tu.ten, hinhThuc: null, phu: ['GV', tu.noiDay].filter(Boolean).join(' · ') } as Partial<DongForm>
+            ? { gvId: tu.gvId, tutorId: null, tutor: tu.ten, hinhThuc: null, phu: [t('GV'), tu.noiDay].filter(Boolean).join(' · ') } as Partial<DongForm>
             : v?.kieu === 'tai_khoan' ? { tutorId: v.id, gvId: null, tutor: v.ten, hinhThuc: null, phu: tu ? ['Tutor', tu.noiDay, tu.kyNang.split(',').join(', ')].filter(Boolean).join(' · ') : undefined } as Partial<DongForm>
             : { tutorId: null, gvId: null, tutor: v && v.kieu === 'ngoai' ? v.ten : '', hinhThuc: null, phu: undefined } as Partial<DongForm>)} />
       </div>

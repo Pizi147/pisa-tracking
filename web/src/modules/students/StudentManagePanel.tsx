@@ -504,7 +504,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
         </Truong>
         {!an('ngay-sinh') && oNgaySinh}
         {!an('email') && oEmail}
-        <Truong nhan="TVV" tuyChon loi={lf.loiCua(loi, 'tvv')}
+        <Truong nhan={t('TVV')} tuyChon loi={lf.loiCua(loi, 'tvv')}
           phu={[student.consultantName ? t('Ghi cũ: “{ten}”', { ten: student.consultantName }) : null,
             !(student.tvvChon ?? []).length ? t('Chưa có tài khoản Tư vấn viên — Quản trị tạo ở Tài khoản') : null].filter(Boolean).join(' · ') || undefined}>
           <ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} anh ds={student.tvvChon ?? []} choTrong={t('— Chưa chọn —')}

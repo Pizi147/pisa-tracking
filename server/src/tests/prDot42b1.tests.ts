@@ -102,7 +102,7 @@ export async function runPrDot42b1Tests(t: any) {
     const s = doc('web/src/modules/classes/DauTrangLop.tsx'), ma = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
     assert(!/ HV`/.test(ma) && !/<\/span> HV/.test(ma) && !/\/> HV\b/.test(ma), 'còn "HV" viết cứng');
     const nguoi = s.slice(s.indexOf('function DongNguoi('));
-    assert(nguoi.indexOf('<u>TVV</u>') > 0 && nguoi.indexOf('<u>TVV</u>') < nguoi.indexOf('gon.map('), 'TVV phải đứng trước GVCN');
+    assert(nguoi.indexOf("<u>{t('TVV')}</u>") > 0 && nguoi.indexOf("<u>{t('TVV')}</u>") < nguoi.indexOf('gon.map('), 'TVV phải đứng trước GVCN');
     assert(/<section className="card hs-dau"[\s\S]*<DongNguoi[\s\S]*className="lop-so"[\s\S]*\{thieuDiem\}[\s\S]*<\/section>/.test(s), 'người, bốn số, Thiếu điểm cùng một thẻ');
     assert(/coTheXemDiem && !data\.isFastTrack \? duongDiemTheoLuot/.test(s), 'Fast Track còn gọi diem-theo-luot');
     assert(/data\.isFastTrack[\s\S]{0,420}duongLichTest\(\{ classId: data\.id, periodId: tomTat\?\.tuanCham \}\)[\s\S]{0,40}t\('Chấm Test'\)/.test(s), 'Chấm Test chưa mở đúng lớp, đúng tuần');

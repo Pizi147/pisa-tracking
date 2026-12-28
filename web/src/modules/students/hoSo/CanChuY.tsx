@@ -22,7 +22,7 @@ function TheChuyenLop({ dai, homNay, onBanGiao }: { dai: DaiHocVien; homNay: str
   const than = <>
     <span className="tcl-dau"><b>{xong ? t('✓ Đã bàn giao') : t('Bàn giao chuyển lớp')}</b>{!xong && <ChipHan loai="viec-van-hanh" han={bg.hanGvcn} />}</span>
     <span className="tcl-lop"><span>{dai.lopNguon.code} <i aria-hidden>→</i><span className="sr-only">{t('sang')}</span> {dai.lopDich?.code ?? (dai.huong === 'bao_luu' ? t('Tạm dừng học (bảo lưu)') : t('Rời lớp'))}</span><small>{tuanLich(dai.tuan, homNay ?? '')}</small></span>
-    <span className="tcl-mon">{bg.mon.map((m) => o(m.ngan, m.xong))}{o('GVCN', bg.daXacNhan)}</span>
+    <span className="tcl-mon">{bg.mon.map((m) => o(m.ngan, m.xong))}{o(t('GVCN'), bg.daXacNhan)}</span>
   </>;
   const chung = { className: `tcl ${xong ? 'xong' : ''}`, title: bg.daXacNhan ? t('bàn giao của {ai}, xác nhận {ngay}', { ai: bg.nguoiXacNhan ?? t('GVCN'), ngay: ngayNgan(bg.ngayXacNhan) }) : undefined };
   return viec ? <button type="button" {...chung} onClick={() => onBanGiao(viec)}>{than}</button> : <div {...chung}>{than}</div>;
@@ -43,7 +43,7 @@ export function CanChuY({ viec, em, gvcn, dai, buocTiep, homNay, dangMo, onLam, 
   const tat = [...(viec?.cuaBan ?? []), ...(viec?.nguoiKhac ?? [])];
   const laBg = (x: Viec) => x.loai === 'ban-giao' || x.loai === 'ban-giao-mon';
   const hien = (the ? tat.filter((x) => !laBg(x)) : tat).sort((a, b) => (gvcn ? THU_TU_TANG.indexOf(a.tang) - THU_TU_TANG.indexOf(b.tang) : 0) || soHanGio(a.han, a.gio, b.han, b.gio));
-  const TEN_TANG: Record<Viec['tang'], string> = { ban: t('Của bạn'), gv: t('GV bộ môn'), tvv: 'TVV', head: 'Head', 'xep-lich': t('Xếp lịch'), gdcn: t('GĐCN') };
+  const TEN_TANG: Record<Viec['tang'], string> = { ban: t('Của bạn'), gv: t('GV bộ môn'), tvv: t('TVV'), head: 'Head', 'xep-lich': t('Xếp lịch'), gdcn: t('GĐCN') };
 
   const dongViec = (x: Viec): Dong => {
     const w = viecCoTen(x, em), v = w && tenViecDu(w), cu = soCuaKhoa(x.key);

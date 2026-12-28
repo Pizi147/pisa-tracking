@@ -34,7 +34,7 @@ const COT_CASE: CotBang[] = [
   { key: 'kn', nhan: t('Kỹ năng'), kieu: 'ten', rong: 128 },
   { key: 'diem', nhan: t('Điểm'), kieu: 'chu', rong: 110 },
   { key: 'pa', nhan: t('Phương án'), kieu: 'chu', rong: 330 },
-  { key: 'gv', nhan: 'GV', kieu: 'chu', rong: 140 },
+  { key: 'gv', nhan: t('GV'), kieu: 'chu', rong: 140 },
   { key: 'buoc', nhan: t('Bước'), kieu: 'chu', rong: 140 },
   { key: 'han', nhan: t('Hạn'), kieu: 'chu', rong: 90 },
   { key: 'mo', nhan: '', kieu: 'nut', rong: 36 },

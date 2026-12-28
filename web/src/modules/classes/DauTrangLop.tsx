@@ -423,7 +423,7 @@ function DongNguoi({ tvv, gon, du, onDoi, doiGvcn, children }: { tvv: string[]; 
   return (
     <>
       <div className="hs-tt">
-        {tvv.length > 0 && <><span className="nv flex-wrap"><u>TVV</u>{tvv.map((x) => <b key={x}>{x}</b>)}</span><span aria-hidden className="lop-vach" /></>}
+        {tvv.length > 0 && <><span className="nv flex-wrap"><u>{t('TVV')}</u>{tvv.map((x) => <b key={x}>{x}</b>)}</span><span aria-hidden className="lop-vach" /></>}
         {gon.map((g, i) => (
           <span key={`${g.nhan}-${i}`} className="nv" title={g.title}><u>{g.nhan}</u><b>{g.id !== null ? <TenGiaoVien id={g.id} ten={g.ten} /> : <span className="text-soon">{g.ten}</span>}</b></span>
         ))}

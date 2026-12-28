@@ -48,7 +48,8 @@ export const panelHdTren = (): PanelHd | null => panelHd.reduce<{ hd: PanelHd; t
 /* TOC-DO-2511: kho "đang sửa" + hằng nút ✕ ở `khungPanelChung.ts` (gói đầu dùng — Toast, đổi ngôn ngữ — không kéo cả KhungPanel); xuất lại cho nơi cũ. */
 export { NUT_DONG, NUT_DONG_NHO, boChuRoi, coPanelDangSua } from './khungPanelChung.ts';
 
-type NhapPanel = { viec: string; /** N272 a3: khoá dòng gộp cũ của việc — nháp chưa có dưới `viec` thì lấy từ đây. */ cu?: string | null; coChu: boolean; bao: (o: string, coChu: boolean) => void; xoa: () => () => void };
+type NhapPanel = { viec: string; /** N272 a3: khoá dòng gộp cũ của việc — nháp chưa có dưới `viec` thì lấy từ đây. */ cu?: string | null; coChu: boolean; bao: (o: string, coChu: boolean) => void; xoa: () => () => void;
+  /** Đợt 60b: component VẼ `KhungPanel` gọi `useBaoDangSua` (hook chạy ngoài khung) → báo về đây, panel ngoài cùng của việc đọc. `conGo`: có chữ gõ, không chỉ ô chọn. */ conSua: boolean; conGo: boolean };
 const NhapCuaPanel = createContext<NhapPanel | null>(null);
 /** Đã ở trong một `KhungPanel` — panel con (hộp mở đè) không tính nháp của việc là "đang sửa" của nó. */
 /** 6C-NHO (bảng kê lỗi 4): hộp mở từ ô nằm trong panel (lưới điểm trong Nhập điểm / panel việc) phải `longTrong` — không đóng panel cha. */
@@ -61,8 +62,11 @@ const khoNhap = (): KhoNhap | null => { try { return window.sessionStorage; } ca
  */
 export function NhapViec({ khoa, cu, children }: { khoa: string; cu?: string | null; children: ReactNode }) {
   const [coChu, bao, boHet] = useTapCoChu();
-  const v = useMemo<NhapPanel>(() => ({ viec: khoa, cu, coChu, bao, xoa: () => { const traLai = xoaNhapViec(khoNhap(), khoa); boHet(); return traLai; } }), [khoa, cu, coChu, bao, boHet]);
-  return <NhapCuaPanel.Provider value={v}>{children}</NhapCuaPanel.Provider>;
+  const [conSua, baoSua] = useTapCoChu();
+  const [conGo, baoGo] = useTapCoChu();
+  const suaNgoai = useContext(BaoSuaPanel), goNgoai = useContext(BaoChuGo);   // đã ở trong một panel: vẫn báo panel đó
+  const v = useMemo<NhapPanel>(() => ({ viec: khoa, cu, coChu, conSua, conGo, bao, xoa: () => { const traLai = xoaNhapViec(khoNhap(), khoa); boHet(); return traLai; } }), [khoa, cu, coChu, conSua, conGo, bao, boHet]);
+  return <NhapCuaPanel.Provider value={v}><BaoSuaPanel.Provider value={suaNgoai ?? baoSua}><BaoChuGo.Provider value={goNgoai ?? baoGo}>{children}</BaoChuGo.Provider></BaoSuaPanel.Provider></NhapCuaPanel.Provider>;
 }
 /** Như `NhapViec`, chỉ khi nơi mở chưa có kho nháp (Case mở từ hồ sơ HV, lớp, chuông). Trong Công việc thì dùng kho của việc đang mở. */
 export function GiuNhapViec({ khoa, children }: { khoa: string; children: ReactNode }) {
@@ -407,8 +411,9 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* 6c (lỗi 5): form trong con báo qua `useBaoDangSua` — chữ chỉ ở state như `chan.daSua`. */
   const [conSua, baoSua] = useTapCoChu();
   const [conGo, baoGo] = useTapCoChu();
-  const daSua = !!chan?.daSua || !!daSuaRieng || conSua || (!trongKhung && !!nhap?.coChu);
-  const chiOChon = conSua && !conGo && !chan?.daSua && !daSuaRieng && !nhap?.coChu;
+  const vietSua = !trongKhung && !!nhap?.conSua, conSuaDu = conSua || vietSua;   // Đợt 60b: + chữ do chính component vẽ panel này giữ
+  const daSua = !!chan?.daSua || !!daSuaRieng || conSuaDu || (!trongKhung && !!nhap?.coChu);
+  const chiOChon = conSuaDu && !conGo && !(vietSua && nhap?.conGo) && !chan?.daSua && !daSuaRieng && !nhap?.coChu;
   const [conNhapGiu, baoNhapGiu] = useTapCoChu();
   const trai = typeof chan?.trai === 'function' ? chan.trai(daSua) : chan?.trai;
   const [xongViec, setXongViec] = useState(false);
@@ -500,14 +505,14 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   }, [id, taiCho]);
 
   /* Chữ chỉ ở state (không qua `useNhap`): rời trang là mất. Chữ ở nháp máy: rời trang còn (mở lại việc là thấy), chỉ đổi tài khoản / đăng xuất mới mất. */
-  const mat = !!chan?.daSua || !!daSuaRieng || conSua;
+  const mat = !!chan?.daSua || !!daSuaRieng || conSua || (vietSua && !quayLaiRieng);   // `quayLai` riêng = view Case trong panel việc: chữ của form việc (ẩn, vẫn gắn) do panel việc giữ
   useEffect(() => {
     if (!daSua) { daBo.current = false; return undefined; }
     const hoiBo = (nut: string) => (tiep: () => void, o?: () => void, nutRieng?: string) => { if (daBo.current) { tiep(); return; } hienLaiRef.current?.(); setHoi({ nut: nutRieng ?? nut, tiep, o }); };   // vừa Bỏ chữ ở hộp này (chưa vẽ lại) → không hỏi lần hai
     panelDangSua.set(id, hoiBo(t('Bỏ chữ, sang việc khác')));
-    /* CHAN-ROI-NHAP-2: link sang trang khác, Back / tiến của trình duyệt (kể cả cùng trang — đóng panel), đổi tài khoản → bộ chặn gốc (`ChanRoiNhapGoc`)
+    /* CHAN-ROI-NHAP-2: link sang trang khác, Back / tiến của trình duyệt (kể cả cùng trang — đóng panel; trừ lùi từ view Case về chính form đang ẩn này), đổi tài khoản → bộ chặn gốc (`ChanRoiNhapGoc`)
        gọi chính hộp này. App tự đổi URL trong cùng trang (đổi việc, lọc, việc tiếp sau khi lưu) thì panel tự lo như cũ. */
-    khoRoiNhap.dat(id, { moTa: tieuDe, conTrong: (a, b, kieu) => daBo.current || !mat || (kieu !== 'POP' && a.pathname === b.pathname), hoi: hoiBo(t('Bỏ chữ, rời đi')) });
+    khoRoiNhap.dat(id, { moTa: tieuDe, conTrong: (a, b, kieu) => daBo.current || !mat || (a.pathname === b.pathname && (kieu !== 'POP' || !!hienLaiRef.current)), hoi: hoiBo(t('Bỏ chữ, rời đi')) });
     return () => { panelDangSua.delete(id); khoRoiNhap.dat(id, null); };
   }, [id, daSua, mat, tieuDe]);
   /* N272 a10 (K5): chữ chỉ ở state (ô lưu lỗi, ô chưa lưu) → tải lại / đóng thẻ hỏi bằng hộp trình duyệt như trang (`useChanRoiNhap`). */
@@ -522,7 +527,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
      thì vẫn hỏi (cùng hộp), không mất chữ âm thầm — kể cả khi nơi gọi `tuHoi` (nơi gọi chỉ tự hỏi ở ✕ / Esc / nền). */
   const lui = quayLai && !quayLai.xem ? quayLai : undefined;
   const veLai = () => {
-    if (chan?.daSua || daSuaRieng || conSua) setHoi({ nut: t('Bỏ chữ, quay lại'), tiep: () => lui?.onClick() });
+    if (mat) setHoi({ nut: t('Bỏ chữ, quay lại'), tiep: () => lui?.onClick() });
     else lui?.onClick();
   };
   /* 6b-3: "Xem Case" — form việc vẫn gắn (ẩn) dưới view Case, không mất chữ nên không hỏi. */
