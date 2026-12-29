@@ -11,6 +11,8 @@ export async function runPrDot62hTests(t: any) {
   const week: any = await import('../platform/week.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const lenhKck: any = await import('../classes/lenhChuyen.ts');
   const { createApp } = await import('../app.ts');
   const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -156,6 +158,28 @@ export async function runPrDot62hTests(t: any) {
     });
   });
 
+  await checkAsync('D62h-4b · hai người ra lệnh cùng lớp, cùng tuần, Target KCK: dòng Target của mỗi HV cũng ghi đúng người hẹn của mình (giữa khoá, cuối khoá)', async () => {
+    const H2 = nguoi('manager');
+    for (const boiCanh of ['giua-khoa', 'cuoi-khoa']) {
+      const L = lop(), D = lop(), x1 = em(L.id), x2 = em(L.id);
+      if (boiCanh === 'cuoi-khoa') conn.prepare('UPDATE classes SET is_fast_track = 0, route = NULL WHERE id = ?').run(L.id);
+      await vaoNgay(TODAY, async () => {
+        for (const [ai, x] of [[HEAD, x1], [H2, x2]] as const) {
+          const r = lenhKck.raLenh(loadPrincipal(ai), { lopNguonId: L.id, boiCanh, tuanChung: null, dongs: [{ studentId: x.sid, huong: boiCanh === 'cuoi-khoa' ? 'fast_track' : 'chuyen_lop', toClassId: D.id, tuan: TUAN_SAU, lyDo: 'Thử 62h', mucTieu: '7 KCK' }] });
+          assert(!r.failed.length, JSON.stringify(r.failed));
+        }
+      });
+      const m = maxNk();
+      await vaoNgay(TUAN_SAU, async (goi) => { await quet(goi, x1.cy); });
+      for (const [ai, x] of [[HEAD, x1], [H2, x2]] as const) {
+        const kck = one('SELECT khong_cam_ket k FROM learning_cycles WHERE student_id = ? ORDER BY id DESC LIMIT 1', x.sid).k;
+        assert(kck === 1, `${boiCanh}: chưa đặt KCK`);
+        const ds = all(`SELECT a.action, json_extract(a.after_json, '$._theoHen[1]') AS ai FROM audit_logs a WHERE a.id > ? AND a.action LIKE '%target%' AND a.entity_id IN (SELECT id FROM learning_cycles WHERE student_id = ?)`, m, x.sid);
+        assert((boiCanh === 'cuoi-khoa' || ds.length) && ds.every((d) => d.ai === ai), `${boiCanh} · ${ten(ai)}: ${JSON.stringify(ds)}`);
+      }
+    }
+  });
+
   await checkAsync('D62h-5 · hẹn Quay lại học tới tuần: Lịch sử ghi hệ thống theo hẹn', async () => {
     const x = em(lop().id);
     await vaoNgay(TODAY, async (goi) => {
@@ -202,24 +226,71 @@ export async function runPrDot62hTests(t: any) {
   });
 
   /* Ý 4: đúng hàm web dùng (`taoGopSua`), máy chủ giả trả lời khi phép kiểm cho phép. */
-  await checkAsync('D62h-8 · bấm nhanh Môn học trong lúc đang lưu: gửi lần lượt, lần cuối mang đủ mọi ô mới nhất; lỗi giữa chừng bỏ qua khi đã bấm tiếp, lỗi cuối giữ lựa chọn và Thử lại được', async () => {
+  const giaGui = async () => {
     const { taoGopSua }: any = await import('../../../web/src/lib/luuChac.ts');
     const gui: { phu: any; xong: (r: any) => void; hong: (e: any) => void }[] = [], bao: any[] = [];
     const h = taoGopSua((phu: any) => new Promise((xong, hong) => gui.push({ phu, xong, hong })), (x: any) => bao.push(x));
-    const nhip = () => new Promise((r) => setTimeout(r, 0));
-    const cho = h.sua({ monDangKy: ['reading', 'speaking'] });
-    void h.sua({ monDangKy: ['reading'] }); void h.sua({ mucTieu: '7.0' }); void h.sua({ monDangKy: ['listening', 'reading'] });
+    return { h, gui, bao, nhip: () => new Promise((r) => setTimeout(r, 0)), loi: (status: number, chu = 'lỗi') => Object.assign(new Error(chu), { status }) };
+  };
+  const bang = (co: unknown, can: unknown, chu = '') => assert(JSON.stringify(co) === JSON.stringify(can), `${chu}: có ${JSON.stringify(co)}, cần ${JSON.stringify(can)}`);
+  await checkAsync('D62h-8 · bấm nhanh Môn học trong lúc đang lưu: gửi lần lượt, lần cuối mang đủ mọi ô mới nhất; mất mạng giữa chừng bỏ qua khi đã bấm tiếp, lỗi cuối giữ lựa chọn và Thử lại được', async () => {
+    const { h, gui, bao, nhip } = await giaGui();
+    const cho = h.sua('mon', { monDangKy: ['reading', 'speaking'] });
+    void h.sua('mon', { monDangKy: ['reading'] }); void h.sua('target', { mucTieu: '7.0' }); void h.sua('mon', { monDangKy: ['listening', 'reading'] });
     assert(gui.length === 1 && h.dangGui(), `một lúc một lần gửi: ${gui.length}`);
-    assert(JSON.stringify(h.phu()) === JSON.stringify({ monDangKy: ['listening', 'reading'], mucTieu: '7.0' }), `ô hiện đúng lần bấm cuối: ${JSON.stringify(h.phu())}`);
+    bang(h.phu(), { mucTieu: '7.0', monDangKy: ['listening', 'reading'] }, 'ô hiện đúng lần bấm cuối');
     gui[0].hong(new Error('mất mạng')); await nhip();
-    assert(gui.length === 2 && JSON.stringify(gui[1].phu) === JSON.stringify({ monDangKy: ['listening', 'reading'], mucTieu: '7.0' }), JSON.stringify(gui[1]?.phu));
+    bang([gui.length, gui[1]?.phu], [2, { mucTieu: '7.0', monDangKy: ['listening', 'reading'] }]);
     assert(!bao.some((x) => x.tt !== 'dang'), 'chưa báo xong / lỗi khi còn lần chờ');
     gui[1].xong('ban-moi'); await cho;
-    assert(bao.at(-1).tt === 'da' && bao.at(-1).r === 'ban-moi' && !Object.keys(h.phu()).length && !h.dangGui(), JSON.stringify(bao));
-    const loi = h.sua({ monDangKy: ['speaking'] }).catch((e: any) => e.message); gui[2].hong(new Error('mất mạng'));
+    bang([bao.at(-1), h.phu(), h.dangGui()], [{ tt: 'da', ds: ['ban-moi'], o: 'mon' }, {}, false]);
+    const loi = h.sua('mon', { monDangKy: ['speaking'] }).catch((e: any) => e.message); gui[2].hong(new Error('mất mạng'));
     assert(await loi === 'mất mạng' && bao.at(-1).tt === 'loi' && h.phu().monDangKy[0] === 'speaking', 'lỗi: giữ lựa chọn');
     const lai = h.thuLai(); gui[3].xong('x'); await lai;
     assert(gui.length === 4 && gui[3].phu.monDangKy[0] === 'speaking' && bao.at(-1).tt === 'da', 'Thử lại gửi đúng lựa chọn');
+  });
+  await checkAsync('D62h-9 · máy chủ từ chối một ô (4xx): lỗi ở đúng ô đó, ô khác vẫn lưu, lần sau không gửi kèm; Thử lại ô đó được; hết phiên (401) thì giữ như mất mạng', async () => {
+    const { h, gui, bao, nhip, loi } = await giaGui();
+    const dau = h.sua('mon', { monDangKy: ['reading'] }); const tg = h.sua('target', { mucTieu: '9.9' }).catch((e: any) => e.message); void h.sua('soMt', { soMt: 4 });
+    gui[0].xong('r1'); await nhip();
+    bang(gui[1].phu, { mucTieu: '9.9', soMt: 4 }, 'ô đã lưu không gửi lại');
+    gui[1].hong(loi(400, 'Target sai')); await nhip();
+    bang(gui[2].phu, { mucTieu: '9.9' }, 'nhiều ô bị từ chối: gửi từng ô để biết ô nào');
+    gui[2].hong(loi(400, 'Target sai')); await nhip();
+    bang(gui[3].phu, { soMt: 4 }); gui[3].xong('r2'); await dau;
+    bang(await tg, 'Target sai', 'nơi gọi biết ô của mình bị từ chối');
+    bang([h.hong().map(([o, x]: any) => [o, x.loi.message]), bao.at(-1)], [[['target', 'Target sai']], { tt: 'da', ds: ['r1', 'r2'], o: 'soMt' }]);
+    bang(h.phu(), { mucTieu: '9.9' }, 'ô vẫn hiện chữ người gõ');
+    const sau = h.sua('mon', { monDangKy: ['speaking'] }); bang(gui[4].phu, { monDangKy: ['speaking'] }, 'lần sau không kèm ô bị từ chối'); gui[4].xong('r3'); await sau;
+    const lai = h.thuLai('target'); bang(gui[5].phu, { mucTieu: '9.9' }); gui[5].xong('r4'); await lai;
+    bang([h.hong(), h.phu()], [[], {}]);
+    const het = h.sua('mon', { monDangKy: ['listening'] }).catch(() => 'loi'); gui[6].hong(loi(401)); await het;
+    bang([h.hong(), h.phu(), bao.at(-1).tt], [[], { monDangKy: ['listening'] }, 'loi']);
+  });
+  await checkAsync('D62h-10 · mỗi lần lưu được đều báo để làm mới các màn, kể cả khi lần sau đó lỗi; "Đã lưu" nhận đủ mọi lần lưu của loạt bấm để Hoàn tác hết; bấm về đúng cái đang gửi thì không gửi lại', async () => {
+    const { h, gui, bao, nhip } = await giaGui();
+    void h.sua('mon', { monDangKy: ['reading'] }).catch(() => {}); const hai = h.sua('mon', { monDangKy: ['speaking'] }).catch(() => {});
+    gui[0].xong('r1'); await nhip();
+    bang(bao.filter((x) => x.tt === 'luu').map((x) => x.r), ['r1'], 'làm mới ngay sau lần đầu');
+    gui[1].hong(new Error('mất mạng')); await hai;
+    bang([bao.at(-1).tt, bao.some((x) => x.tt === 'da')], ['loi', false]);
+    const lai = h.thuLai(); gui[2].xong('r2'); await lai;
+    bang(bao.at(-1), { tt: 'da', ds: ['r1', 'r2'], o: 'mon' }, 'lần đã lưu trước lỗi cũng thuộc loạt này');
+    const x = h.sua('mon', { monDangKy: ['reading'] }); void h.sua('mon', { monDangKy: ['listening'] }); void h.sua('mon', { monDangKy: ['reading'] });
+    gui[3].xong('r3'); await x;
+    bang([gui.length, bao.at(-1).ds], [4, ['r3']], 'không gửi lại bản đã lưu');
+  });
+  await checkAsync('D62h-11 · Hoàn tác cả loạt = Hoàn tác từng lần một: ba lần lưu ô liền nhau, ba lần lùi thì lựa chọn về đúng trước loạt', async () => {
+    await vaoNgay(TODAY, async (goi) => {
+      const x = await coKetQua(goi);
+      const url = `/cycles/${x.cy}/buoc-tiep`, doc = async () => { const r = await goi(HEAD, url); return [r.chon, r.hen, r.chiTiet.vao]; };
+      const l0 = { chon: 'lo_trinh_moi', route: 'LT2', batDau: TUAN_SAU, monDangKy: ['reading', 'speaking'], mucTieu: '7' };
+      await goi(HEAD, url, l0); await goi(HEAD, url, { ...l0, mucTieu: '6.5', sua: true });
+      const truoc = await doc();
+      for (const them of [{ monDangKy: ['reading'] }, { monDangKy: ['listening'], mucTieu: '7.5' }, { monDangKy: ['listening'], mucTieu: '7.5', soMt: 4 }]) await goi(HEAD, url, { ...l0, mucTieu: '6.5', ...them, sua: true });
+      for (let i = 0; i < 3; i++) await goi(HEAD, `${url}?sua=1`, undefined, 'DELETE');
+      bang(await doc(), truoc, 'về trước loạt');
+    });
   });
   void check;
 }

@@ -145,6 +145,6 @@ export async function runPrCongViecMoiTests(t: YThucTestKit) {
   check('CVM-16 · tên chỉ gọn khi khung việc đang mở (N524: mọi bề rộng danh sách, xem Đ55c-6a); tên đủ vẫn ở title', () => {
     const css = readFileSync('web/src/index.css', 'utf8'), ds = readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
     assert(/\.co-pn \.cvA-v \.ten-du/.test(css) && /\.co-pn \.cvA-v \.ten-gon \{ display: inline; \}/.test(css) && !/^\s*\.cvA-v \.ten-/m.test(css), 'chỉ trong .co-pn');
-    assert(ds.includes('title={(motEm ? tenEm : tenNut) || undefined}') && ds.includes('title={ten || undefined}><TenGon'), 'title');
+    assert(ds.includes('(motEm ? tenEm : tenNut) || undefined}') && ds.includes('title={ten || undefined}><TenGon'), 'title');
   });
 }

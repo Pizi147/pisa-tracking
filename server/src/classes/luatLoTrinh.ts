@@ -12,7 +12,7 @@ import { badRequest, chuTuDo, forbidden, notFound, nowIso } from '../util.ts';
 import { LOI_LENH_HEAD, datKckKhiChuyen, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { ganChuCaseThieu, nguoiNhanTheoLop } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
-import { nguoiVaoLop } from '../worklist/nguoiNhan.ts';
+import { henDaBao, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
 import { seGiaoChuyenLop } from './lienPhongBan.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import { addJourney, notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
@@ -186,6 +186,7 @@ export function thongBaoChuyenVao(i: {
   tuMa: string; tuChiNhanh: string; lyDo: string | null; chiGvcn?: boolean;
   denLop: { id: number; code: string; branchId: number };
 }) {
+  if (henDaBao()?.lop === i.denLop.id) return;   // N543: đã báo lúc lưu hẹn
   const nhan = nguoiVaoLop(i.denLop.id, i.denLop.branchId);
   /* K5-18 (PR-YT4): GVCN mới biết ngay em mang theo việc Ý thức (hạn đặt lại từ ngày chuyển — M-08). */
   const yt = trangThaiYThuc([i.sid]).get(i.sid);

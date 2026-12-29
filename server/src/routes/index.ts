@@ -2599,7 +2599,7 @@ api.get('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
   return buocTiepSvc.trangThaiBuocTiep(p, c.id) ?? (qStr(req, 'quyen') === '1' ? buocTiepSvc.formBuocTiep(p, c.id) : null);
 }));
 /** Đợt 40c-2: việc và người nhận dưới ô "Giao việc" (`chon` = hoc_tiep | ket_thuc | tam_dung) — web gọi khi tích ô; cùng quyền lúc chọn. */
-api.get('/cycles/:id/buoc-tiep/viec', requireAuth, wrap((req) => ({ viec: buocTiepSvc.viecSeGiaoBuocTiep(principalOf(req), pInt(req, 'id'), qStr(req, 'chon')) })));
+api.get('/cycles/:id/buoc-tiep/viec', requireAuth, wrap((req) => ({ viec: buocTiepSvc.viecSeGiaoBuocTiep(principalOf(req), pInt(req, 'id'), qStr(req, 'chon'), { tuan: qStr(req, 'tuan'), lop: qInt(req, 'lop') }) })));
 /** P7 (N12, k1–k3): "Khi lưu, web sẽ" của panel Lộ trình mới — cùng hàm lúc thi hành; lỗi chọn (lớp sai loại, thiếu tên) ở `loi`. Ai xem được em thì đọc được. */
 api.get('/cycles/:id/lo-trinh-moi/xem-truoc', requireAuth, wrap((req) => {
   const p = principalOf(req);

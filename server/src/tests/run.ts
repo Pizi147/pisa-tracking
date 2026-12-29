@@ -10892,6 +10892,9 @@ await runPrDot62gTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 62h (N542): Lịch sử ghi đúng ai làm. */
 const { runPrDot62hTests } = bocTep('prDot62h', await import('./prDot62h.tests.ts'));
 await runPrDot62hTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 62i (N543): việc sinh ngay lúc quyết, nhận thông tin trước tuần xảy ra. */
+const { runPrDot62iTests } = bocTep('prDot62i', await import('./prDot62i.tests.ts'));
+await runPrDot62iTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 62d (N539 ⑭ đến ⑱): quyền xem, Hoàn tác trả lời. */
 const { runPrDot62dTests } = bocTep('prDot62d', await import('./prDot62d.tests.ts'));
 await runPrDot62dTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
@@ -10903,7 +10906,7 @@ const { runPrDot62bTests } = bocTep('prDot62b', await import('./prDot62b.tests.t
 await runPrDot62bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 62j (N546): việc hẹn gặp lúc máy chủ bận. */
 const { runPrDot62jTests } = bocTep('prDot62j', await import('./prDot62j.tests.ts'));
-await runPrDot62jTests({ check, assert, conn, P, TODAY, classId } as any);
+await runPrDot62jTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 62k (N547): số buổi chỉ ở Kết quả PA. */
 const { runPrDot62kTests } = bocTep('prDot62k', await import('./prDot62k.tests.ts'));
 await runPrDot62kTests({ check, assert, conn, P, TODAY, addDays, classId } as any);

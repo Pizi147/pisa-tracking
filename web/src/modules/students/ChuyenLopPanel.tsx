@@ -89,7 +89,7 @@ function SeGiao({ ds, thuc, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSe
     /* Tắt Bàn giao: hai người này chỉ nhận tin, không có việc (chủ SP 07/12, máy chủ `baoKhongBanGiao`). */
     ...(ngayNay ? [] : ([
       ['Trao đổi với PH', ({ g }) => (g.baoPh.ten ? `${g.baoPh.vai} ${g.baoPh.ten}` : null), () => hanVao],
-      [TEN_VIEC_NHAN_TIN.chuyen_lop, ({ g }) => (g.nhanTin ? `BPXL ${g.nhanTin}` : null), ({ g }) => g.hanNhanTin],
+      [TEN_VIEC_NHAN_TIN.chuyen_lop, ({ g }) => (g.nhanTin ? `BPXL ${g.nhanTin}` : null), ({ g, viec }) => viec?.find((v) => v.viec === TEN_VIEC_NHAN_TIN.chuyen_lop)?.han ?? g.hanNhanTin],
     ] as [string, (x: MotSeGiao) => string | null, (x: MotSeGiao) => string | null][]).flatMap(([viec, ai, han]): [string, string | null, string | null][] => {
       if (tao) return dongHan(viec, ds.map((x) => ({ x, ai: ai(x), han: han(x) })));
       const nguoi = gopNguoi(ds.map(ai));

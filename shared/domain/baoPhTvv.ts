@@ -111,6 +111,16 @@ export const hanTruocTuanVao = (tuanVao: string, homNay: string, toiThieu = 3): 
   return cn > som ? cn : som;
 };
 /**
+ * N543 (chủ SP 29/12): hạn việc Nhận thông tin của GVCN (chưa có thì Head), BPXL. `tuan` = ngày chuyện xảy ra (tuần vào lớp, khai giảng, GV mới dạy): không sau Chủ nhật của tuần
+ * trước đó, không trước hôm nay. BPXL: Chủ nhật tuần giao việc (N430) nếu sớm hơn. Làm ngay, hoặc không có tuần: `hanChuNhat` như cũ.
+ */
+export const hanNhanTin = (vai: string, tuan: string | null | undefined, homNay: string): string => {
+  const giao = hanChuNhat(homNay);
+  if (!tuan || tuan <= homNay) return giao;
+  const cn = hanTruocTuanVao(tuan, homNay, 0);
+  return vai === 'BPXL' && giao < cn ? giao : cn;
+};
+/**
  * TL-1 (rà #1927 (3)): MỘT luật quá hạn cho việc Trao đổi với PH ở mọi nơi đọc (Công việc, panel, tab lớp, hồ sơ HV, Đang theo dõi): đang "Chờ GV sửa" (`viec_bao_ph.tra_lai_id`
  * / `WorkItem.choGvSua`) → hạn tạm dừng, không quá hạn. `han` = hạn hiệu lực (`hanBaoPhHieuLuc`).
  */

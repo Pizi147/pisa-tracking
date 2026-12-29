@@ -630,6 +630,18 @@ export function laLoiMatKetNoiTurso(e: unknown): boolean {
  */
 export const laLoiTam = (e: unknown): boolean => (e instanceof HttpError ? e.status === 503 : laLoiBan(e) || laLoiMatKetNoiTurso(e) || /mất giữa chừng/.test(String((e as Error)?.message)));
 
+/**
+ * Lượt quét việc hẹn (mỗi nhóm một giao dịch) gặp lỗi ở một nhóm. `dung`: máy bận, sắp hết giờ → các nhóm sau cũng vậy, để cả cho lượt sau. `bo`: riêng nhóm này rớt mạng / mất
+ * giao dịch → giữ hẹn của nó, nối lại (luồng cũ coi như chết, cờ `inTransaction` của nó có thể kẹt), làm nhóm kế. null: lỗi khác, nơi gọi tự ghi. Gọi NGOÀI giao dịch.
+ * ponytail: nhóm đầu tự nó mất lâu hơn hạn giờ của lượt đọc thì nhóm sau chỉ chạy ở hàm sáng thứ Hai; gặp thật thì cho nhóm vừa hỏng xuống cuối hàng.
+ */
+export function gapLoiTam(e: unknown): 'dung' | 'bo' | null {
+  if (!laLoiTam(e)) return null;
+  if (e instanceof HttpError || laLoiBan(e)) return 'dung';
+  if (instance) noiLai.get(instance)?.();
+  return 'bo';
+}
+
 /** Lỗi ném ra từ bên trong tx() — kể cả savepoint lồng. Bộ thử lại bỏ qua các lỗi này: giao dịch có thể đã ghi dở. */
 const loiTuGiaoDich = new WeakSet<object>();
 export function loiTrongGiaoDich(e: unknown): boolean {

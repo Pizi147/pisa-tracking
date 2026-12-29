@@ -959,7 +959,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
          FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes n ON n.id = l.lop_nguon_id LEFT JOIN classes d ON d.id = l.lop_dich_id
         WHERE (l.lop_nguon_id IN (${DS_JSON}) OR l.lop_nguon_id IN (${userId !== null
           ? `SELECT ta.class_id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.user_id = ? AND ${PC_CU_LENH_SQL('ta')}${branchId ? ' AND c.branch_id = ?' : ''}`
-          : `SELECT j.value FROM json_each(?) j WHERE EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = j.value AND ${PC_CU_LENH_SQL('ta')})`}))
+          : `SELECT js.value FROM json_each(?) js WHERE EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = js.value AND ${PC_CU_LENH_SQL('ta')})`}))
           AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} AND NOT ${LENH_TRUOC_QUAY_LAI_SQL('l')} AND s.status = 'active' ORDER BY s.full_name`,   // rà #2545 ② (N128 ①): HV đã tạm dừng / nghỉ sau khi chuyển → không còn việc Bàn giao; N539 ⑩: quay lại học cũng không (cả môn GV chưa ghi của phiếu đã xác nhận)
     ).all(json, ...thamCu) as any[]) if (!lenhTheoId.has(r.id)) lenhTheoId.set(r.id, r);
   });

@@ -4,7 +4,7 @@
  * "Ngay hôm nay" → áp ngay (`da_ap`); "Từ tuần …" → `cho`, quét tới hạn như `lenh_chuyen_lop`. Không ghi `teacher_assignments` tương lai
  * (mọi câu `status = 'active'` sẽ thấy hai người một ô).
  */
-import { db, docKhiMo, docTruocGhi, ghiGop, laLoiTam, tx } from '../db.ts';
+import { db, docKhiMo, docTruocGhi, ghiGop, gapLoiTam, tx } from '../db.ts';
 import {
   ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, kiemPhanCong, laCapBanGiao, maTuan, moRongPhanCong, nguoiVietBanGiao, oPhanCong, tenMonNgan, xemDen,
   type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
@@ -590,10 +590,11 @@ export const docNhomDoi = (homNay: string, toiDa: number) => db().prepare(
 export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: number } = {}): { daAp: number; loi: number } {
   const kq = { daAp: 0, loi: 0 };
   const conn = db();
-  const batDau = Date.now();
+  const batDau = Date.now(), giu = new Set<number>();   // lớp có lịch vừa mất giao dịch: lịch sau của lớp đó đợi, không thì lượt sau lịch cũ đè lên
   const nhom = docNhomDoi(homNay, o.toiDa ?? NHOM_TOI_DA);   // ponytail: 40 nhóm/lượt (quét khi đọc: 5 nhóm, ≤ 1 s), lượt quét sau làm tiếp
   for (const n of nhom) {
     if (o.ms !== undefined && Date.now() - batDau > o.ms) break;
+    if (giu.has(n.class_id)) continue;
     /* Áp muộn (cron lỡ, quét khi đọc sau thứ Hai) → hiệu lực ghi từ HÔM NAY, không ghi lùi (trước đó người cũ vẫn dạy thật). */
     const ngayAp = n.hieu_luc < homNay ? homNay : n.hieu_luc;
     try {
@@ -625,7 +626,9 @@ export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: numb
     } catch (e) {
       kq.loi += 1;
       console.error('[phan-cong] áp lịch đổi tới hạn', e);
-      if (laLoiTam(e)) break;   // N546: máy bận, rớt mạng → giữ nguyên lịch, lượt quét sau (1 phút) làm lại
+      const tam = gapLoiTam(e);   // N546: giữ nguyên lịch, lượt quét sau (1 phút) làm lại
+      if (tam === 'dung') break;
+      if (tam) { giu.add(n.class_id); continue; }
       /* Lỗi lạ (không phải lỗi luật): cũng ghi `thu_ngay` để quét khi đọc không thử lại mỗi request trong ngày (lượt cron / ngày sau thử lại). */
       try {
         conn.prepare(`UPDATE doi_phan_cong SET loi = ?, thu_ngay = ? WHERE trang_thai = 'cho' AND class_id = ? AND hieu_luc = ?`)

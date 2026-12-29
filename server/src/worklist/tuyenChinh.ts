@@ -282,6 +282,9 @@ export function moLaiViecChinh(ds: readonly DongChinh[], boi: number | null = 0)
   return lai.map((d) => ({ ...d, progress: 'not_started', ly_do: LY_DO_HE_THONG, mo_tay: 0 }));
 }
 
+/** Việc chính đã tự xong mà vừa có thêm việc con (hẹn đổi sang lớp khác) → mở lại, không báo. */
+export const moLaiVaoThem = (d: DongChinh): void => { if (d.progress === 'done') ghiTienDo([d], 'not_started', LY_DO_MO_LAI, null, null); };
+
 /** Việc con vừa đổi (id theo loại) — tìm việc chính của nó. */
 export type ConDoi = { lenh?: readonly number[]; baoPh?: readonly number[]; nhanTin?: readonly number[]; banGiaoGv?: readonly number[]; task?: readonly number[];
   /** S5: người thao tác — không nhận chuông tự xong của chính lần này (0 = máy). */ boi?: number | null; /** PR-84: Hoàn tác — không chuông. */ hoanTac?: boolean;

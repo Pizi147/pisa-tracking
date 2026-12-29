@@ -74,11 +74,12 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
       UNION ALL SELECT 'viec_bo_sung_ho_so', id FROM viec_bo_sung_ho_so WHERE trang_thai = 'mo' AND id = ?1
       UNION ALL SELECT 'viec_xep_lich_mt', id FROM viec_xep_lich_mt WHERE trang_thai = 'mo' AND id IN (SELECT iv.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
         WHERE sc.student_id = ?1)`).all(studentId) as { bang: string; id: number }[];
-  /* Việc đang mở gắn HV. Tạm dừng: mọi việc trừ tuyến của chính lần Tạm dừng, kèm việc con giao tay dưới việc của HV (`cha_loai`, thường không gắn HV; dưới dòng nhắc cả lớp thì không) và việc con chưa gắn HV nào của việc sẽ dừng; đường khác: chỉ việc gốc không tuyến. */
+  /* Việc đang mở gắn HV. Tạm dừng: mọi việc trừ tuyến của chính lần Tạm dừng, kèm việc con giao tay dưới việc của HV (`cha_loai`, thường không gắn HV; dưới dòng nhắc cả lớp thì không) và việc con chưa gắn HV nào của việc sẽ dừng; đường khác: chỉ việc gốc không tuyến + việc của hẹn chưa tới tuần (N543). */
   const CON_HV = (t: string) => `EXISTS (SELECT 1 FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id = ${t}.id AND ts.student_id != ?1 AND s.status = 'active')`;
   const MO = (t: string) => `${t}.progress NOT IN ('done', 'stopped')`;
   const docViecTay = () => db().prepare(`WITH RECURSIVE v(id) AS (SELECT t.id FROM tasks t LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE t.id IN (SELECT task_id FROM task_students WHERE student_id = ?1) AND ${MO('t')} AND NOT ${CON_HV('t')}
-        AND ${tamDung ? `COALESCE(t.tuyen_loai, c.tuyen_loai, '') != 'tam_dung'` : 't.tuyen_loai IS NULL AND t.parent_task_id IS NULL AND t.cha_loai IS NULL'}
+        AND ${tamDung ? `COALESCE(t.tuyen_loai, c.tuyen_loai, '') != 'tam_dung'` : `(t.tuyen_loai IS NULL AND t.parent_task_id IS NULL AND t.cha_loai IS NULL OR COALESCE(t.tuyen_khoa, c.tuyen_khoa) < 0
+          OR COALESCE(t.tuyen_loai, c.tuyen_loai) = 'hoc_tiep' AND EXISTS (SELECT 1 FROM learning_cycles h WHERE h.id = COALESCE(t.tuyen_khoa, c.tuyen_khoa) AND h.buoc_tiep_hen IS NOT NULL))`}
       ${tamDung ? `UNION SELECT t.id FROM tasks t WHERE t.cha_loai IS NOT NULL AND ${VIEC_CUA_EM('t.cha_loai', 't.cha_id')} AND ${MO('t')} AND NOT ${CON_HV('t')}
       UNION SELECT k.id FROM v JOIN tasks k ON k.parent_task_id = v.id WHERE ${MO('k')} AND NOT EXISTS (SELECT 1 FROM task_students e WHERE e.task_id = k.id)` : ''})
       SELECT t.id, t.progress, t.review_on, t.stop_reason FROM tasks t WHERE t.id IN (SELECT id FROM v) ORDER BY t.id`).all(studentId) as { id: number; progress: string; review_on: string | null; stop_reason: string | null }[];
