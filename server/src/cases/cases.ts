@@ -41,7 +41,7 @@ import { COT_THIEU_GV_MON, KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChu
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
 import { duLieuChonPa, keoMoc } from './chonPa.ts';
 import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from './doiPa.ts';
-import { CASE_THAT, HAN_KQ_NGOAI_TAM, laCaseSos, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, TOI_DA_PA_CHAY, choDoiPa, conNoCuoi, phaiChonPa, NOT_UNCONFIRMED_PRESET, soPaDangChay, awaitingCauseCaseIds, dongBoTrangThaiCase, kiemCoMoTa, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
+import { CASE_THAT, HAN_KQ_NGOAI_TAM, HET_PA_SQL, laCaseSos, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, TOI_DA_PA_CHAY, choDoiPa, conNoCuoi, phaiChonPa, NOT_UNCONFIRMED_PRESET, soPaDangChay, awaitingCauseCaseIds, dongBoTrangThaiCase, kiemCoMoTa, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
 import { khanViecCase } from '../worklist/khanDong.ts';
 import { laTheoDoiCase } from '../worklist/viecKhoa.ts';
 import { kemKy, kyDai, type PaKy, moGhiKqTu, paKyCua, toiKyGhi, CHU_TOI_THIEU_CASE, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, type NhapQd, docNhapQd, nhapQdQuaTran, luaChonDaGhi, giaTriCuaPa, coNguoiDay, chuThat, giongMau, gonMau, moTaPa, chuanHoaBai, docBai, type DongBai, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, mtTenCase, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
@@ -51,7 +51,7 @@ import { ganMoTaTuO } from './nguyenNhanO.ts';
 import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
 import { BO_CON_PA_CHAY, PA_GIU_MINI_TEST, chuNghi, nguoiDayPa, nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
 import { loTrinhDaDong, moLaiBoFinal } from './systemClose.ts';
-import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop.ts';
+import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, datHanThemPaHomNay, giuMatVai } from './hanChuyenLop.ts';
 import { type CaseLucXoa, banCuoiCua, dauCase, dongDiKem, dongKetQuaPa, moLaiCoChup, mocDotToi, paMoiCua, paTruocCua } from './hoanTacKetQua.ts';
 import { LY_DO_TIEP_TUC, NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, dongDieuChinhCuaCase, ghiBanDieuChinh, lichSuDieuChinhCuaCase, moTaSauSua, noiDungKy, noiDungTiepTuc, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
@@ -466,6 +466,7 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
                    closed_by = NULL, closed_at = NULL, dismiss_reason_code = NULL, dismiss_reason_text = NULL, system_close_reason = NULL,
                    sos_level = CASE WHEN tam = 1 THEN NULL ELSE sos_level END, tam = 0,   -- N406 ④: Case tạm đã rút mà mở lại tay = Case thường
                    chon_sos = CASE WHEN tam = 0 AND chon_sos = 'cho' THEN 'cho' END,   -- Đợt 41b: Case từ MT trước đóng lúc chờ GVCN chọn
+                   disposition = CASE WHEN disposition IN ('action', 'other', 'no_action') THEN NULL ELSE disposition END,   -- Đợt 62b: hướng máy đặt lúc đóng; giữ thì Case mở lại không ra việc Thêm PA
                    dedup_key = COALESCE(dedup_key, ?), updated_at = ?
                   WHERE id = ? AND status = 'done'${o.hoanTac ? ' AND outcome_by = ? AND outcome_at >= ?' : ''}`)
       .run(chanMoLaiKhoa(c), nowIso(), caseId, ...(o.hoanTac ? [p.userId, new Date(Date.now() - HOAN_TAC_PHUT * 60_000).toISOString()] : [])).changes;
@@ -478,6 +479,7 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
       moiHanThe(ve);
       if (ve.length) conn.prepare(`DELETE FROM notifications WHERE dedup_key IN (${ve.map(() => '?').join(',')})`).run(...ve.map((id) => `duyet_ket_qua:${id}`));   // tin "Tự đóng" của thẻ vừa về chờ đã sai
     }
+    if (!o.hoanTac) datHanThemPaHomNay(caseId);   // Đợt 62b ④: Case mở lại mà không còn PA → hạn Thêm PA từ hôm nay; Hoàn tác thì về hạn cũ
     if (c.system_close_reason === 'moved_to_ft') moLaiBoFinal(caseId);   // N355 ②
     if (c.chon_sos) chinhKyNangCho(p.userId, c.eff_student_id);   // tuyến đã mở trong lúc Case đóng: chạy, hỏi PA như các kỹ năng khác
     if (conn.prepare('SELECT 1 FROM case_interventions WHERE case_id = ? LIMIT 1').get(caseId)) dongBoTrangThaiCase(caseId);
@@ -579,7 +581,7 @@ export function loadCase(caseId: number) {
               a.class_id AS attempt_class_id, a.attempt_no, a.kind AS attempt_kind,
               (SELECT e.class_id FROM enrollments e
                 WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status = 'active'
-                ORDER BY e.id DESC LIMIT 1) AS current_class_id
+                ORDER BY e.id DESC LIMIT 1) AS current_class_id, ${HET_PA_SQL()} AS het_pa
          FROM sos_cases sc
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
         WHERE sc.id = ?`,
@@ -2264,9 +2266,10 @@ export function xoaPaTrongTx(p: { userId: number | null }, iv: any, c: any, lyDo
   const chup = new BoChup(conn);
   const ketQua = conn.prepare('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id').all(iv.id) as any[];
   goPaTrongTx(conn, iv, { lyDo }, chup.tep, chup);
+  const hanThemPaDoi = datHanThemPaHomNay(iv.case_id);   // Đợt 62b ④: xoá PA cuối cùng → hạn Thêm PA từ hôm nay; Khôi phục trả hạn cũ
   const hv = (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.eff_student_id) as any)?.full_name;
   const thungRacId = ghiThungRac(conn, { loai: 'pa', doiTuongId: iv.id, nhan: [iv.description ?? iv.kind, caseTitleOf(c), hv].filter(Boolean).join(' · '),
-    hocVienId: c.eff_student_id, classId: c.class_id, nguoi: p.userId, chup });
+    hocVienId: c.eff_student_id, classId: c.class_id, nguoi: p.userId, chup, ...(hanThemPaDoi ? { phu: { hanThemPa: hanThemPaDoi } } : {}) });
   writeAudit({ actorUserId: p.userId, action: 'intervention.delete', entityType: 'case_intervention', entityId: iv.id,
     entityLabel: iv.description ?? iv.kind, before: { pa: iv, ketQua, soTep: chup.tep.length }, after: { thungRacId, lyDo } });
   return { ok: true as const, caseId: iv.case_id as number, thungRacId };
@@ -3290,7 +3293,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
         followupDue: i.followupDue, choDuyet: i.approvalState === 'pending', mienPhi: i.kind === 'bo_tro_mien_phi', duocThay: i.status === 'started' && i.closedReason === 'superseded',
       }));
       const hanLapPa = hanThemPa(c)   /* OV-11c (HV-14): cùng hàm với Công việc, kể cả Case hệ thống mở */;
-      const trangThaiV4 = trangThaiCaseV4(v4, demoToday()), viecTiep = viecTiepCuaCase(v4, pas, demoToday(), hanLapPa);
+      const trangThaiV4 = trangThaiCaseV4(v4, demoToday()), viecTiep = viecTiepCuaCase(v4, pas, demoToday(), hanLapPa, !!c.het_pa);
       /* L53: Khẩn cấp của việc tiếp — panel Case mở ngoài Công việc cũng có nút (theo quyền). */
       return { trangThaiV4, viecTiep, khanViec: khanViecCase(p, caseId, trangThaiV4.k, viecTiep, student?.branch_id ?? null) };
     })(),
@@ -3872,7 +3875,7 @@ function cauBangKyNang(studentId: number, cycle: { id: number } | null | undefin
               (SELECT a.class_id FROM assessment_attempts a WHERE a.id = sos_cases.attempt_id) AS attempt_class_id,
               (${LUOT_CASE_SQL}) AS luot_json,
               ${TEN_CHU_SQL('sos_cases.owner_user_id')} AS owner_name,
-              ${CASE_SAU_THI_SQL('sos_cases', 'sos_cases.student_id')} AS sau_thi FROM sos_cases
+              ${CASE_SAU_THI_SQL('sos_cases', 'sos_cases.student_id')} AS sau_thi, ${HET_PA_SQL('sos_cases')} AS het_pa FROM sos_cases
         WHERE student_id = ?
           AND (COALESCE(cycle_id, 0) = ? OR status != 'done')
         ORDER BY carried_over, (status = 'done'), parallel, id DESC`,
@@ -4317,9 +4320,15 @@ function luotTuJson(j: string | null | undefined): LuotCase | null {
   return { id: a.id, kind: a.kind, classId: a.class_id ?? null, dot: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no ?? null), tuan: a.week_start ?? null };
 }
 /** PR-49 ③: cùng câu — `coTuyenPhoiHop` = lượt của Case có việc Phối hợp (tuyến `phoi_hop` tồn tại); web chỉ GET `/tuyen/phoi_hop/{lượt}` khi có (trước: 404 ngầm ở ~70 % Case từ Test). */
-function luotCuaCase(caseId: number): { luot: LuotCase | null; coTuyenPhoiHop: boolean } {
-  const r = db().prepare(`SELECT (${LUOT_CASE_SQL}) AS j, EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = sos_cases.attempt_id) AS ph FROM sos_cases WHERE id = ?`).get(caseId) as any;
-  return { luot: luotTuJson(r?.j), coTuyenPhoiHop: !!r?.ph };
+/** Đợt 62b (N539 ⑤): HV vắng (dời, huỷ vì vắng, huỷ không thi) kỹ năng của Case ở một MT SAU lượt của Case, và chưa MT nào sau đó có điểm kỹ năng này. */
+const VANG_MT_SQL = `EXISTS (SELECT 1 FROM assessment_attempts g JOIN assessment_attempts m ON m.student_id = g.student_id AND m.cycle_id = g.cycle_id AND m.kind = 'mock' AND m.attempt_no > g.attempt_no
+    JOIN attempt_skills k ON k.attempt_id = m.id AND k.skill = CASE WHEN sos_cases.topic LIKE 'writing%' THEN 'writing' ELSE sos_cases.topic END
+  WHERE g.id = sos_cases.attempt_id AND g.kind = 'mock' AND (k.absence_move_count > 0 OR k.sit_status IN ('absent', 'cancelled')))
+  AND NOT EXISTS (SELECT 1 FROM assessment_attempts g JOIN assessment_attempts m ON m.student_id = g.student_id AND m.cycle_id = g.cycle_id AND m.kind = 'mock' AND m.attempt_no > g.attempt_no
+    JOIN assessment_scores d ON d.attempt_id = m.id AND d.skill = sos_cases.topic AND d.band IS NOT NULL WHERE g.id = sos_cases.attempt_id)`;
+function luotCuaCase(caseId: number): { luot: LuotCase | null; coTuyenPhoiHop: boolean; vangMt: boolean } {
+  const r = db().prepare(`SELECT (${LUOT_CASE_SQL}) AS j, EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = sos_cases.attempt_id) AS ph, ${VANG_MT_SQL} AS vang FROM sos_cases WHERE id = ?`).get(caseId) as any;
+  return { luot: luotTuJson(r?.j), coTuyenPhoiHop: !!r?.ph, vangMt: !!r?.vang };
 }
 
 function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<number, number>, boTro: BoTroDto | null,
@@ -4443,7 +4452,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
     lopCu: laPaLopCu(ivs.find((iv) => iv.id === pl.id)),
     id: pl.id, ten: tenPaViecTiep(pl.kind, pl.name), batBuoc: pl.batBuoc, choXacNhan: pl.choXacNhan, xong: pl.status === 'completed',
     actionDue: pl.actionDue, ky: pl.ky, followupDue: pl.followupDue, choDuyet: pl.pendingApproval, mienPhi: pl.kind === 'bo_tro_mien_phi', duocThay: pl.status === 'started' && pl.closedReason === 'superseded',
-  })), today, hanThemPa(c))   // OV-11c (HV-14);
+  })), today, hanThemPa(c), !!c.het_pa)   // OV-11c (HV-14);
   /* Lượt đánh giá mà Case này đã đi qua — "MT2 · 17/08" ở chân thẻ (lớp thường: "Giữa khoá"/"Cuối khoá" thay MT{n}). */
   const dot = docNhoTheoId(NAP_CASE.dot[0], [caseId], NAP_CASE.dot[1]).get(caseId) ?? [];
   const attempts = dot.map((r) => ({ attemptNo: r.attempt_no as number, week: r.week_start ?? null, attemptKind: r.attempt_kind ?? null, tenBai: tenBaiLop(r.lop_bai, r.attempt_kind, r.attempt_no) }));

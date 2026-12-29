@@ -5,7 +5,7 @@ import { Modal } from './Drawer.tsx';
 import { useKhoaGiay } from './khoaGiay.ts';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 
-/** N351: một MT sẽ dời nếu chọn "Dời MT theo" (máy chủ `mtSeDoi`). `tuanCu` null = chưa có tuần. `giu` (N365): MT xếp tay, đứng yên. */
+/** N351: một MT sẽ dời nếu chọn "Dời MT theo" (máy chủ `mtSeDoi`). `tuanCu` null = chưa có tuần. `giu` (N365, N539 ⑫): MT đứng yên. */
 export type MtSeDoi = { studentId: number; mt: number; tuanCu: string | null; tuan: string; giu?: true };
 
 /** Gộp theo (MT, tuần cũ, tuần mới) — nhiều HV cùng một lần dời là một dòng. */
@@ -19,7 +19,7 @@ function gopMt(ds: readonly MtSeDoi[]) {
   return [...m].sort(([a], [b]) => (a < b ? -1 : 1)).map(([khoa, x]) => ({ khoa, ...x }));
 }
 
-/** "MT2, MT3" của các MT xếp tay, đứng yên; rỗng = không có. */
+/** "MT2, MT3" của các MT đứng yên; rỗng = không có. */
 const tenMtGiu = (ds: readonly MtSeDoi[]) => [...new Set(ds.filter((x) => x.giu).map((x) => x.mt))].sort((a, b) => a - b).map((n) => `MT${n}`).join(', ');
 
 /**
@@ -53,7 +53,7 @@ function HopDoiMt({ ds, onChon }: { ds: readonly MtSeDoi[]; onChon: (doi: boolea
           ))}
           {giu && (
             <li className="flex min-h-9 items-center justify-between gap-3 text-dim">
-              <span>{t('{ds} xếp tay, giữ nguyên', { ds: giu })}</span>
+              <span>{t('{ds} giữ nguyên', { ds: giu })}</span>
               {nhieu && <span className="whitespace-nowrap">{t('{n} HV', { n: hvGiu })}</span>}
             </li>
           )}

@@ -275,7 +275,7 @@ export async function runPrXoaCasePaTests(t: any) {
     assert(r.thungRacId > 0 && !r.choDuyet && !mot('SELECT 1 FROM case_followups WHERE id = ?', b.id), 'chưa xoá thẳng');
     assert(mot('SELECT trang_thai t FROM yeu_cau_duyet WHERE id = ?', the.id).t === 'tu_dong', 'thẻ xin cũ còn chờ Head');
     phuTrach(caseId, QL);
-    for (const ai of [P.w1Teacher, P.lrTeacher]) assert(maLoi(() => kp.khoiPhucRac(ai, r.thungRacId)) === 403, 'không xoá thẳng được mà khôi phục được');
+    assert(maLoi(() => kp.khoiPhucRac(P.w1Teacher, r.thungRacId)) === 403, 'không xoá thẳng được mà khôi phục được');   // Đợt 62b (N539 ⑥): người đã xoá thì khôi phục được, kể cả khi Case sang người khác
     phuTrach(caseId, P.lrTeacher);
     kp.khoiPhucRac(P.lrTeacher, r.thungRacId);
     const lech = khac(truoc, anh());

@@ -122,7 +122,8 @@ export type Tuyen = {
 
 /* ---------------------------------------------------------------- phần dùng chung */
 
-type BuocNoi = Omit<BuocTuyen, 'laToi' | 'coNoiDung' | 'khongQuyen' | 'noiDung'> & {
+type BuocNoi = Omit<BuocTuyen, 'laToi' | 'coNoiDung' | 'khongQuyen' | 'noiDung' | 'ganTvv'> & {
+  /** HV chưa có TVV: việc đang do ai giữ theo luật. */ ganTvv?: 'head' | 'lead';
   /** Người có mặt ở bước (giữ / làm / nhận) — quyền khung + "Bạn". */ ids: number[];
   /** Người ĐÃ LÀM bước (theo dõi theo tuyến, C1). */ lam: number[];
   /** N287 (PTA 20/12): người được CHỌN TAY phụ trách việc của bước, cả khi bước đã xong — đọc được dù không có vai ở chi nhánh của tuyến (`giuBuoc`). */ pt: number[];
@@ -227,9 +228,9 @@ function giuBaoPh(t: TuyenNoi, pt: number | null, ptTen: string | null, tvvTen: 
 
 /**
  * Đợt 46 (N487 ⑥): HV không có TVV, việc Trao đổi với PH còn mở nằm ở Head theo luật chỉ để gán TVV → bước vẫn của TVV, người "Chưa có TVV" / "TVV đã nghỉ", không "Bạn".
- * `ids` giữ Head: quyền đọc, mở việc, Đang theo dõi không đổi.
+ * `ids` giữ Head: quyền đọc, mở việc, Đang theo dõi không đổi. N539 ⑱: Lead TVV giữ thì bước như cũ, thêm cờ gán.
  */
-const cuaTvv = (t: TuyenNoi, g: ReturnType<typeof giuBaoPh>) => (g.vaiTen === 'Head' ? { ...g, vaiTen: 'TVV', nguoi: khongTvvCua(t.tvv) === 'da_nghi' ? 'TVV đã nghỉ' : 'Chưa có TVV', toi: [], ganTvv: true as const } : g);
+const cuaTvv = (t: TuyenNoi, g: ReturnType<typeof giuBaoPh>) => (g.vaiTen === 'Head' ? { ...g, vaiTen: 'TVV', nguoi: khongTvvCua(t.tvv) === 'da_nghi' ? 'TVV đã nghỉ' : 'Chưa có TVV', toi: [], ganTvv: 'head' as const } : g.vaiTen === 'Lead TVV' ? { ...g, ganTvv: 'lead' as const } : g);
 
 /**
  * Rà 03/12 (chủ SP, N88): bước ĐÃ XONG ghi người phụ trách (như ô Phụ trách của panel) — người bấm hộ (Admin, Head…) chỉ ở Nhật ký. Người giữ theo VAI nhiều người
@@ -1027,7 +1028,7 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     const duoc = co && doc;
     const { ids: _i, lam: _l, pt: _p, nd: _n, docRieng: _d, vai: _v, luc: _c, them, nhanNd, ganTvv, ...goc } = b;
     const { toi: _t, ...goc2 } = goc as typeof goc & { toi?: number[] };
-    return { ...goc2, ...(ganTvv && t.em && coTvvO(t.cn) && can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: t.em.id }) ? { ganTvv } : {}), ten: tenB(b), ...(kin || (kinVp && b.viec?.loai !== 'meeting') ? { chiTiet: null } : kinLyDo && b.trangThai === 'bo' && b.chiTiet?.startsWith('Đã bỏ · ') ? { chiTiet: 'Đã bỏ' } : {}), viec: viecMo(b), ...gioCua(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
+    return { ...goc2, ...(ganTvv && t.em && coTvvO(t.cn) && ((ganTvv === 'head' && can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: t.em.id })) || p.grants.some((g) => laVaiThat(g, 'lead_consultant') && g.branchId === t.cn)) ? { ganTvv: true as const } : {}), ten: tenB(b), ...(kin || (kinVp && b.viec?.loai !== 'meeting') ? { chiTiet: null } : kinLyDo && b.trangThai === 'bo' && b.chiTiet?.startsWith('Đã bỏ · ') ? { chiTiet: 'Đã bỏ' } : {}), viec: viecMo(b), ...gioCua(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
       coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd!, ...(nhanNd ? { nhanNd } : {}) } : {}), ...(them && doc && !(kinLyDo && them.choBo) ? { them } : {}) };   // S11: trường riêng cùng quyền đọc nội dung
   });
   const chinh = t.buoc.filter(khongPhaiCon);
@@ -1551,7 +1552,7 @@ const VIEC_TRONG_BO = (loai: string) => `(b_.loai, b_.khoa) IN (SELECT l, CAST(k
  * ponytail: quét cả bảng `tuyen_bo_theo_doi` (khoá chính theo người; bản chép thật 0 dòng) — thêm chỉ mục (loai, khoa) khi bảng quá vài nghìn dòng.
  */
 export const BO_TUYEN_SQL = (loai: string): string => (TUYEN_TAB_SQL(loai) ? `(SELECT json_group_array(json_array(b_.loai, b_.khoa, b_.user_id, b_.luc${loai === 'nhan_tin' ? `, (SELECT COUNT(DISTINCT k) FROM (${TUYEN_TAB_SQL(loai)}))` : ''})) FROM tuyen_bo_theo_doi b_ WHERE ${VIEC_TRONG_BO(loai)})` : 'NULL');
-/** Người đã bỏ theo dõi cả tuyến, CÙNG điều kiện với tab: khung thôi ghi tên. Chỉ để hiển thị, người nhận tin không đổi. `md`: tab giấu cả việc theo dõi mặc định của tuyến đó. */
+/** Người đã bỏ theo dõi cả tuyến, CÙNG điều kiện với tab: khung thôi ghi tên. Riêng tuyến SOS (`nguoiBoSos`) còn dùng để thôi gửi tin (`nguoiBoTinSos`, N539 ㉒); tuyến khác người nhận tin không đổi. `md`: tab giấu cả việc theo dõi mặc định của tuyến đó. */
 export function nguoiBoTuyen(boJson: string | null | undefined, loai: string): { dong: Set<number>; md: Set<number> } {
   const cua = new Map<number, DongTheoDoiTho[]>(), dongCua = (u: number) => cua.get(u) ?? cua.set(u, dongTheoDoi(u)).get(u)!;   // một câu mỗi người đã bỏ (hiếm)
   const con = (JSON.parse(boJson ?? '[]') as [loai: string, khoa: string, nguoi: number, luc: string, soTuyen?: number][]).filter(([l, k, u, luc]) =>

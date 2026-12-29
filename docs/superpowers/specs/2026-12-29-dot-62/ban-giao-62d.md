@@ -1,0 +1,101 @@
+# Bàn giao Đợt 62d · Quyền xem, Hoàn tác trả lời
+
+Nhánh `claude/dot-62d-quyen-xem`, cắt từ `claude/dot-62` (1ea024916). Luật: N539 ⑭ ⑮ ⑯ ⑰ ⑱. Đủ 5 ý, mỗi ý một commit. Không migrate, không mở PR, chưa chạy `npm run check` đầy đủ.
+Phép kiểm mới: `server/src/tests/prDot62d.tests.ts` (đăng ký ở `run.ts`), mọi ca đều đỏ trên mã cũ trước khi sửa. Riêng 62d-14c lúc đó đỏ vì phép kiểm gọi sai tên hàm liệt kê, nên chưa thấy nó đỏ đúng lý do.
+
+## Vai × dữ liệu
+
+| Ý | Vai | Trước | Sau |
+|---|---|---|---|
+| ⑮ Danh sách HV | BPXL chi nhánh, Lead BPXL | Mức SOS chỉ của HV Fast Track (suy từ bài của HV); số trên tab trống | Mức SOS của mọi HV đang SOS trong phạm vi, cùng tập với Head, cùng trường với Admin: HV, lớp, khung, TVV, mức, kỹ năng, tạm. Không điểm, không Case, PA |
+| | Admin | Đã đủ | Như cũ |
+| | BPXL, Admin gọi thẳng bảng Đang SOS | 403 | 403 |
+| | GV, GVCN, TVV, CX, Head, GĐCN, Quản trị | | Không đổi |
+| ⑯ Công việc › Đã xong | Admin, "Tất cả" và "Của GV" | Chỉ việc của chính mình; gọi thẳng thì 403 | Việc đã xong của mọi người ở chi nhánh có vai Admin, trừ Case, PA và mọi việc gắn Case. Số theo mục cũng không đếm Case |
+| | Admin chọn một GV | Chỉ việc chấm | Như Head xem GV đó, trừ Case, PA |
+| | Admin kiêm GV chi nhánh khác | | Không thấy việc của người khác ở chi nhánh kia |
+| | GV, TVV, BPXL | 403 khi xem người khác | 403 |
+| | Head, GĐCN, CX, Quản trị | | Không đổi |
+| ⑰ Hành trình | GV cùng chi nhánh, không dạy lớp đó | "Đổi GV" chỉ có môn, không tên; Chuyển lớp không ghi ai còn nợ | GV cũ, GV mới, tên người còn nợ bàn giao |
+| | GV đó mở phiếu bàn giao đổi GV | 403 | 403 |
+| | GV chi nhánh khác | 403 | 403 |
+| | BPXL | Không có mốc này | Không có mốc này |
+| ⑱ Chọn TVV ở dòng | Lead TVV đúng chi nhánh HV | Không có ô | Có ô, khi mình giữ việc và khi Head giữ. Danh sách chỉ TVV của chi nhánh |
+| | Head | Có ô khi Head giữ | Như cũ |
+| | Lead TVV chi nhánh khác, TVV, GVCN | Không có ô | Không có ô; Lead chi nhánh khác gán qua API thì 403 |
+| ⑭ Câu trả lời xin ý kiến | Người duyệt được thẻ, người hỏi chưa đọc | Chỉ Sửa trả lời | Hoàn tác (ngay ở tin vừa gửi, và ở Đã xử lý) hoặc Sửa trả lời |
+| | Người duyệt được thẻ, người hỏi đã đọc | Chỉ Sửa trả lời | Chỉ Sửa trả lời; gọi thẳng thì 409 |
+| | GV hỏi, GV khác, Head chi nhánh khác | 403 | 403 |
+
+## Năm ý
+
+| Ý | Gốc | Sửa ở đâu | Phép kiểm |
+|---|---|---|---|
+| ⑮ BPXL đếm đủ HV đang SOS | Máy chủ chỉ gửi mức SOS cho Admin (`chiXemMucSos`), không gửi cho BPXL | `classes/hocVienSos.ts`, `routes/index.ts` (`trangHocVienLop`), web `StudentsPage.tsx` | 62d-15a, 15b, 15c; 40c1-3b đổi theo luật |
+| ⑯ Admin xem Đã xong | Web không gửi "Tất cả" cho Admin, khoá ở việc chấm; máy chủ không coi Admin là người xem được việc người khác | `worklist/xemViec.ts` (`cnAdminXemXong`), `phanTich/viecDaXong.ts`, `routes/index.ts`, `shared/domain/tongQuan.ts` (`laViecCase`), `congViecNhe.ts` (`tabCuaAdmin`), web `HoTroHocVienTab.tsx`, `DanhSachViec.tsx` | 62d-16a, 16b, 16c; D39a3-13 đổi theo luật |
+| ⑰ Hành trình | `students/suKien.ts` cố ý che tên với GV chỉ xem nhờ cùng chi nhánh | Bỏ phần che và câu đọc lớp chỉ dùng cho nó | 43a2-5e đổi sang luật mới |
+| ⑱ Lead TVV chọn TVV | Cờ ở dòng (`yThuc/tuyen.ts`) chỉ có khi Head giữ việc và người xem duyệt được yêu cầu. Panel và danh sách TVV vốn đã đúng cho Lead | `yThuc/tuyen.ts`, web `DongYtHv.tsx` (Lead đang giữ vẫn có nút Ghi kết quả) | 62d-18a, 18b, 18c |
+| ⑭ Hoàn tác trả lời | Trả lời không nằm trong các quyết định huỷ được | `duyet/loaiYeuCau.ts` (`traLoiChuaDoc`, `khiHuy`), `duyet/yeuCau.ts`, web `TheYeuCau.tsx`, `BangDaXuLy.tsx`. Dùng đường Huỷ quyết định sẵn có, không thêm cột | 62d-14a đến 14d |
+
+"Đã đọc" ở ⑭ = người hỏi đã đọc tin trả lời hoặc tin sửa trả lời ở chuông. Hoàn tác thì thẻ về chờ, tin chưa đọc và dòng Hành trình của câu trả lời được gỡ; lần Hoàn tác đó cũng Hoàn tác lại được.
+
+## Trên bản chép
+
+Bản chép `mig.sqlite` ra thư mục tạm, đã migrate. So 860 câu trả lời của máy chủ (20 tài khoản, 43 đường) trước và sau: chỉ khác ở các dòng của bảng vai. Bản chép không có thẻ xin ý kiến nào, nên ⑭ thử bằng dữ liệu dựng.
+
+- ⑮: BPXL chi nhánh 87 HV, bằng GĐCN cùng chi nhánh.
+- ⑯: hai Admin, 854 và 702 việc đã xong trong 30 ngày; không Case, không việc chi nhánh khác, không việc nào Head không thấy.
+- ⑱: cờ mới chỉ hiện với Lead TVV đúng chi nhánh, ở hai việc báo PH đang chờ.
+
+## Số câu SQL (đo trên bản chép)
+
+| Đường | Trước | Sau |
+|---|---|---|
+| Danh sách HV, BPXL | 52 | 57 (Admin 50, Head 57 ở chi nhánh tương đương) |
+| Đã xong "Tất cả", Admin | 403 | 26 (bằng Head) |
+| Đã xong "Của GV", Admin | 403 | 27 (bằng Head) |
+| Hành trình | 17 đến 26 | bớt 1 câu |
+| `/my-work`, chuông, Hồ sơ HV, Ý thức | | không đổi |
+| Đã xử lý ở Chờ duyệt | | thêm 1 câu khi danh sách có thẻ xin ý kiến đã trả lời |
+
+## Bảng mã câu (K19)
+
+| Mã | Trả lời | Phép kiểm |
+|---|---|---|
+| A4 | Trả lời lại sau Hoàn tác: người hỏi chỉ có một tin, Hành trình một dòng | 62d-14a |
+| E1 | Trả lời xong có Hoàn tác ở tin vừa hiện | 62d-14d |
+| E5, G3 | Hoàn tác trả đủ thẻ, tin, Hành trình; Hoàn tác lần nữa về đúng như trước | 62d-14a |
+| F3 | Mỗi quyền thử gọi thẳng máy chủ, có người chi nhánh khác | 62d-15b, 16a, 16b, 18a, 18b, 14c, 43a2-5e |
+| H1 | BPXL, Admin, Head đếm SOS bằng một hàm; số theo mục của Admin bằng số dòng | 62d-15a, 16a |
+
+## Chú thích `ponytail:`
+
+- `duyet/loaiYeuCau.ts`: người hỏi đọc câu trả lời ở Case mà chưa mở tin chuông thì chưa tính là đã đọc.
+
+## Đã kiểm
+
+- `tsc` máy chủ và web sạch. Phép kiểm chạy theo nhóm, tất cả đạt: ý mới và Công việc, thẻ duyệt, Trao đổi với PH, Hành trình, Bàn giao, quyền, bản dịch (51 tệp). `tocDo` 99/99; thêm trần cho hai đường mới mở (`tocDoDuong.ts`: Admin xem Đã xong "Tất cả", BPXL xem Danh sách).
+- Mở mỗi màn một lần trên bản chép, tối, 1440: Danh sách của BPXL, Đã xong của Admin, Hành trình của GV cùng chi nhánh, dòng việc của Lead TVV, Chờ duyệt và Đã xử lý của Head. Máy kiểm giao diện: các chỗ báo đều có từ trước, không ở dòng vừa sửa.
+- **Chưa chạy:** `npm run check` đầy đủ.
+
+## PTA cần biết
+
+**Luật nói chưa tới, đã chọn cách ít đổi nhất**
+- ⑮ Tab "Đang SOS" của BPXL nay có số, nhưng bấm vào vẫn ra câu "dành cho người theo dõi Case" như trước. Khuyến nghị: ẩn tab này với BPXL như Admin.
+- ⑯ "Case" hiểu là việc Case, PA và mọi việc gắn một Case. Phối hợp SOS, Meeting, Vi phạm, Trao đổi với PH, việc giao tay vẫn hiện như Head. Panel Phối hợp SOS mở được với quyền Admin vốn có, trong đó có số thiếu so với kỳ vọng.
+- ⑯ Chỉ mở phần đã xong. "Chưa xong" của Admin vẫn là việc chấm và việc của mình, nên số hai bên không cùng phạm vi. Ô Chọn người vẫn chỉ kể GV đang có việc chấm.
+- ⑯ Admin kiêm Lead BPXL: giữ như trước (chỉ người của đội BPXL), không cộng thêm phần Admin.
+- ⑰ Phiếu của lần chuyển lớp thì GV cùng chi nhánh vốn đọc được từ trước; không đổi.
+- ⑭ "Đánh dấu đã đọc tất cả" ở chuông cũng tính là đã đọc. PA đã huỷ hoặc Case đã đóng thì không có Hoàn tác.
+
+**Lỗi có trước, chưa sửa**
+- Đã xong, nút "Xem thêm": danh sách sắp bằng một cách so chữ, cắt trang bằng cách khác (`viecDaXong.ts` `daXongCua`), nên có thể rơi một dòng ở mép trang. Mọi vai đều dính; phép kiểm 62d-16a gặp đúng một dòng như vậy.
+- Mở việc theo khoá (`/my-work/mo`, `moViec.ts` `viecNguoiKhac`): theo code, đường này không lọc Case và chi nhánh khi Admin xem việc đã xong của một GV. Chỉ đọc code, chưa thử. Nên xem khi chạy `/security-review`.
+
+## Để bấm thử cuối
+
+1. BPXL mở Danh sách HV: số trên tab Đang SOS bằng số của Head cùng chi nhánh, lớp thường cũng có mức SOS.
+2. Admin mở Công việc › Đã xong: thấy việc của mọi người trong chi nhánh, có tên người làm, không việc Case; đổi "Của GV", chọn một GV, bấm từng mục bên trái.
+3. GV mở Hành trình của HV cùng chi nhánh mà mình không dạy: có GV cũ, GV mới, ai còn nợ bàn giao.
+4. Lead TVV mở lớp có HV chưa có TVV, tab Ý thức - Vi phạm: chọn TVV ngay ở dòng, rồi Hoàn tác.
+5. Head trả lời xin ý kiến rồi bấm Hoàn tác: thẻ về Chờ duyệt, GV không còn tin. GV đọc tin rồi thì ở Đã xử lý không còn nút Hoàn tác, Sửa trả lời vẫn còn.

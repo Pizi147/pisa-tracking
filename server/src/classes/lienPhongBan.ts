@@ -877,7 +877,16 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
   const tt = new Map((conn.prepare(`SELECT id, trang_thai FROM viec_nhan_tin WHERE id IN (${DS_JSON})`).all(viec) as { id: number; trang_thai: string }[]).map((r) => [r.id, r.trang_thai]));
   const ds = [...co.values()];
   const ai = o.hoanTac ? null : boi ?? 0;
-  dungViecChinh(ds.filter((d) => tt.get(d.k) === 'bo'), 'Lịch đổi GV đã huỷ', ai);
+  /* N539 ㉑: huỷ lịch đổi chỉ báo người từng có tin về lần đổi đó (đã đọc hay chưa), không báo hết người theo dõi. Một câu, theo khoảng khoá tin. */
+  const huy = ds.filter((d) => tt.get(d.k) === 'bo'), nhan = new Map<number, Set<number>>(huy.map((d) => [d.id, new Set()]));
+  if (huy.length && ai !== null) for (const r of conn.prepare(`SELECT DISTINCT k.c, n.user_id AS u FROM (
+        SELECT json_extract(value, '$[0]') AS c, 'gv:van_hanh:' || json_extract(value, '$[0]') || ':' AS dau FROM json_each(?1)
+        UNION SELECT json_extract(value, '$[0]'), 'gv:nhan_tin:' || json_extract(value, '$[1]') || ':' FROM json_each(?1)
+        UNION SELECT json_extract(j.value, '$[0]'), t.value || p.class_id || ':' || p.hieu_luc || ':' FROM json_each(?1) j JOIN viec_nhan_tin_dong d ON d.viec_id = json_extract(j.value, '$[1]') JOIN doi_phan_cong p ON p.id = d.doi_id, json_each('["sap_day:","thoi_day:"]') t
+      ) k JOIN notifications n ON n.dedup_key >= k.dau AND n.dedup_key < substr(k.dau, 1, length(k.dau) - 1) || ';'
+      UNION SELECT json_extract(j.value, '$[0]'), n.user_id FROM json_each(?1) j JOIN viec_nhan_tin_dong d ON d.viec_id = json_extract(j.value, '$[1]') JOIN doi_phan_cong p ON p.id = d.doi_id JOIN notifications n ON n.dedup_key = 'doi-gv:' || p.lo`)
+    .all(J(huy.map((d) => [d.id, d.k]))) as { c: number; u: number }[]) nhan.get(r.c)?.add(r.u);
+  dungViecChinh(huy, 'Lịch đổi GV đã huỷ', ai, undefined, nhan);
   const lai = new Map(moLaiViecChinh(ds.filter((d) => tt.get(d.k) !== 'bo'), ai).map((r) => [r.k, r]));
   datTheoCon(ds.filter((d) => tt.get(d.k) !== 'bo').map((d) => lai.get(d.k) ?? d), ai);
   return kq;

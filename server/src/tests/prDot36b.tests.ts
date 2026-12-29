@@ -161,7 +161,7 @@ export async function runPrDot36bTests(t: YThucTestKit) {
     const ps = doc36('congViec/PanelSauThi.tsx');
     assert(/b\.chon && b\.coTheChon && \(b\.hen \|\| b\.hoanTacDuoc \|\| b\.daoDoiLop\)/.test(ps), 'PanelSauThi hiện nút');
     assert(/\(daChonTruoc && !doiChon\) \|\| !b\.coTheChon\) \? \{\s*trai: tt === 'loi' \? <ChuLuu tt="loi" loi=\{loi\} \/>/.test(ps), 'PanelSauThi hiện lý do');
-    assert(/!b\.hen && b\.coTheChon && b\.daoDoiLop && <button[^\n]*x\.hoanTac\(\)[^\n]*\{t\('Hoàn tác'\)\}/.test(doc36('students/hoSo/KhungThiThat.tsx')), 'KhungThiThat hiện nút');
+    assert(/!b\.hen && b\.coTheChon && \(b\.daoDoiLop \|\| \(b\.hoanTacDuoc && [^\n]*\)\) && <button[^\n]*x\.hoanTac\(\)[^\n]*\{t\('Hoàn tác'\)\}/.test(doc36('students/hoSo/KhungThiThat.tsx')), 'KhungThiThat hiện nút');
   });
 
   /* ---------------------------------------------------------------- Việc 4 */

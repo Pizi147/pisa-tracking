@@ -103,12 +103,12 @@ export async function runPrN298Tests(t: any) {
     const ds = tinHop(x.moc, 'hop-moi');
     assert(ds.length === 1 && ds[0].user_id === x.bpxl, JSON.stringify(ds));
   }));
-  check('N295 ⑤ · thu hồi khi CHƯA xếp lịch: không tin huỷ họp; tin "Việc mới" chưa đọc không hiện nữa, đã đọc giữ; Hoàn tác / Khôi phục / Hoàn tác khôi phục → đúng như trước', thu(() => {
+  check('N295 ⑤ · thu hồi khi CHƯA xếp lịch: hai người giữ phần họp mỗi người một tin huỷ họp (N539 ⑲); tin "Việc mới" chưa đọc không hiện nữa, đã đọc giữ; Hoàn tác / Khôi phục / Hoàn tác khôi phục → đúng như trước', thu(() => {
     const x = lanHop();
     doc(x.gd);
     const truoc = bangTin(x.moc);
     thuHoi(x);
-    assert(!tinHop(x.moc, 'hop-bo').length, 'chưa có lịch: không báo huỷ họp');
+    assert(tinHop(x.moc, 'hop-bo').map((t) => t.user_id).join() === [x.bpxl, x.gd].sort((a, b) => a - b).join(), 'chưa có lịch: vẫn báo huỷ họp');
     assert(!chuong(x.bpxl, x.moc).some((t) => /Việc mới/.test(t.title)), 'tin Việc mới chưa đọc phải ẩn');
     assert(chuong(x.gd, x.moc).some((t) => /Việc mới/.test(t.title)), 'tin đã đọc giữ');
     tb.docHet(x.bpxl, TODAY);

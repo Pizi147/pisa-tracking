@@ -163,6 +163,7 @@ export function MoLaiLopPanel({ classId, classCode, chiNhanh, ketThuc, onClose, 
           {chiNhanh && (<><dt className="text-slate-400">{t('Chi nhánh')}</dt><dd className="m-0 text-slate-200">{chiNhanh}</dd></>)}
           {ketThuc && (<><dt className="text-slate-400">{t('Kết thúc')}</dt><dd className="m-0 text-slate-200">{ketThuc}</dd></>)}
         </dl>
+        <p className="m-0 text-sm text-slate-200">{t('HV không tự học lại')}</p>
         <Truong nhan={t('Lý do')} tuyChon>
           <input className="field w-full" maxLength={2000} value={lyDo} onChange={(e) => setLyDo(e.target.value)} />
         </Truong>

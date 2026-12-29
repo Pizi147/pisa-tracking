@@ -415,6 +415,8 @@ export function programmeOf(kind: string | null | undefined): string | null {
 export const MA_CHUONG_TRINH_MOI = /^[A-Z][A-Z0-9]{1,5}$/;
 /** OV-6b2: chương trình có sẵn trong mã (luật riêng FOU/BE/ELE/FT…); còn lại là chương trình Quản trị tạo. */
 export const laChuongTrinhGoc = (ct: string | null | undefined): boolean => !!ct && ct in PROGRAMME_TEMPLATES;
+/** N539 ㉖: mọi mã có sẵn (kể cả KET, PET và mã cũ); mã khác là chương trình tự đặt. */
+export const CHUONG_TRINH_CO_SAN: readonly string[] = [...Object.keys(PROGRAMME_TEMPLATES), ...CHUONG_TRINH_LIEN_TUC_CO_SAN.map((x) => x.code), ...Object.keys(LEGACY_PROGRAMME_CODE)];
 
 /**
  * OV-6b2 — CHƯƠNG TRÌNH LIÊN TỤC (PET, KET…): không số tuần, Test lặp mỗi n tuần (`classes.moc_lap`, chụp lúc tạo lớp). MỘT cổng cho mọi nơi:

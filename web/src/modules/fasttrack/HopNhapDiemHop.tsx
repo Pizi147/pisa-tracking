@@ -18,6 +18,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { MuiTenKyVong } from '../../ui/BieuTuong.tsx';
 import { useBaoHopLyDoMo } from '../../ui/SaveState.tsx';
+import { SK_HOAN_TAC_DIEM } from '../cham/thongBaoVang.ts';
 import { cungGvCham, gvChamPayload, gvChamThanhChon } from '../cham/GvCham.tsx';
 import { ChonNhom, viDuNhanXet } from './NhanXet.tsx';
 import {
@@ -46,17 +47,21 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const laW = cell.skill === 'writing1' || cell.skill === 'writing2';
   const tc = tieuChiNganCua(cell.skill) ?? [];
   /* Chấm trùng (PTA 30/11): điểm ô LÚC MỞ hộp — máy chủ so với điểm hiện tại, người khác vừa nhập khác → hỏi Ghi đè / Giữ điểm. */
-  const [diemLucMo] = useState(() => diemLucMoCua(cell));
+  const [diemLucMo, setDiemLucMo] = useState(() => diemLucMoCua(cell));
 
-  const [t0] = useState(() => {
+  /** Chữ trong ô điểm theo số trên máy chủ: ô một số · bốn tiêu chí · ô Band. */
+  const chuT = () => {
     if (vang) return '';
     /* "-" sẵn trong ô chỉ khi là dấu của CHÍNH tuần thi (`chanDau`) — dấu tuần gốc ở tuần thi bù thì ô trống: gõ "-" là lệnh mới (TE-2). */
     return cell.rawScore !== null ? String(cell.rawScore) : cell.band !== null ? fmtBand(cell.band) : chanDau(cell) ? '-' : '';
-  });
-  const [vals0] = useState<string[]>(() => (vang || motO ? ['', '', '', '']
-    : chanDau(cell) && cell.criteria.every((v) => v === null) ? ['-', '', '', ''] : cell.criteria.map((v) => (v === null ? '' : String(v)))));
+  };
+  const chuVals = (): string[] => (vang || motO ? ['', '', '', '']
+    : chanDau(cell) && cell.criteria.every((v) => v === null) ? ['-', '', '', ''] : cell.criteria.map((v) => (v === null ? '' : String(v))));
   /* BAND-THANG: W1 / W2 / S ở mọi lượt — 4 tiêu chí (Band tự tính, hiện mờ trong ô Band) HOẶC chỉ ô Band; ô cũ chỉ có band thì ô Band mang sẵn band đó. */
-  const [band0] = useState(() => (vang || motO ? '' : bandBanDau(cell)));
+  const chuBand = () => (vang || motO ? '' : bandBanDau(cell));
+  const [t0, setT0] = useState(chuT);
+  const [vals0, setVals0] = useState<string[]>(chuVals);
+  const [band0, setBand0] = useState(chuBand);
   const [tho, setT] = useState(t0);
   const [vals, setVals] = useState(vals0);
   const [bandText, setBandText] = useState(band0);
@@ -133,11 +138,28 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const thieu = nhapDuoc ? thieuNhanXetMt({ nenCo, coDiem: coDiemSau, band: bandSau, kyVong: kv, nhanXet: nx, nhom }) : null;
   const anh = JSON.stringify([tho, vals, bandText, nx, nhom, gv, lyDo]);
   const daLuu = luuAnh === anh;
-  /* N539 ⑦: vừa lưu xong mà ô về số cũ (bấm Hoàn tác khi hộp còn mở) → hết "✓ Đã lưu", nút Lưu trở lại; chữ đang có giữ nguyên. */
-  const daKhop = useRef(false);
+  /* N539 ⑦: bấm Hoàn tác ở thông báo khi hộp còn mở → hết "✓ Đã lưu"; số mới của máy chủ về tới thì hộp lấy theo. Phần GV gõ thêm từ lần lưu (hoặc từ lúc mở hộp) thì giữ, chưa lưu. */
+  const moc = useRef({ diem: JSON.stringify([t0, vals0, band0]), nx, nhom: nhom.join(), gv });
+  const oMay = JSON.stringify([cell.rawScore, cell.band, cell.criteria, cell.nhanXet, cell.nhomNguyenNhan, cell.gvCham, cell.noShow, cell.progress]);
+  const oMayRef = useRef(oMay); oMayRef.current = oMay;
+  const choMay = useRef<string | null>(null);
+  const khoaO = `${ctx.attemptId}:${cell.skill}`;
   useEffect(() => {
-    if (!daLuu) daKhop.current = false; else if (!doiDiem) daKhop.current = true; else if (daKhop.current) setLuuAnh(null);
-  }, [daLuu, doiDiem]);
+    const nghe = (e: Event) => { if ((e as CustomEvent).detail === khoaO) { choMay.current = oMayRef.current; setLuuAnh(null); } };
+    window.addEventListener(SK_HOAN_TAC_DIEM, nghe);
+    return () => window.removeEventListener(SK_HOAN_TAC_DIEM, nghe);
+  }, [khoaO]);
+  useEffect(() => {
+    if (choMay.current === null || choMay.current === oMay) return;
+    choMay.current = null;
+    const m = moc.current, may = { t: chuT(), vals: chuVals(), band: chuBand(), nx: cell.nhanXet ?? '', gv: gvCu ?? gvMacDinh };
+    setT0(may.t); setVals0(may.vals); setBand0(may.band); setDiemLucMo(diemLucMoCua(cell)); setLoi(null);
+    if (JSON.stringify([tho, vals, bandText]) === m.diem) { setT(may.t); setVals(may.vals); setBandText(may.band); setLyDo(''); }
+    if (nx === m.nx) { setNx(may.nx); setGoNx(!may.nx.trim()); }
+    if (nhom.join() === m.nhom) setNhom(nhom0);
+    if (gv === m.gv) setGv(may.gv);
+    moc.current = { diem: JSON.stringify([may.t, may.vals, may.band]), nx: may.nx, nhom: nhom0.join(), gv: may.gv };
+  }, [oMay]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* PR-19 K5-01: W / S mới gõ 1–3 tiêu chí, không Band = NHÁP (máy chủ giữ tiêu chí, band chưa có) — lưu xong ở lại hộp, báo thiếu mấy tiêu chí. */
   const thieuTc = motO || vang || bandText.trim() ? 0 : 4 - vals.filter((v) => v.trim() !== '' && v.trim() !== '-').length;
   const nhap = thieuTc > 0 && thieuTc < 4;
@@ -207,6 +229,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       dangGui.current = false;
       setDangLuu(null);
     }
+    choMay.current = null;
+    moc.current = { diem: JSON.stringify([tho, vals, bandText]), nx, nhom: nhom.join(), gv };
     setLuuAnh(anh);
     sau();
   };

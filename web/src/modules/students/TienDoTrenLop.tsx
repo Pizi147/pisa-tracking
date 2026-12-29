@@ -79,7 +79,7 @@ export function NutGhiTienDo({ studentId, lopNay, kn, chiKn = false, ct, homNay,
   return (
     <>
       {bao}
-      <button ref={nut} type="button" className={`btn hs-nut-ghi ${chiKn ? 'btn-primary' : ''}`} aria-haspopup="dialog" aria-expanded={mo} onClick={() => setMo(!mo)}>{t('+ Ghi tiến độ')}</button>
+      <button ref={nut} type="button" className={chiKn ? 'btn btn-primary hs-nut-ghi' : 'btn hs-nut-ghi'} aria-haspopup="dialog" aria-expanded={mo} onClick={() => setMo(!mo)}>{t('+ Ghi tiến độ')}</button>
       {mo && (
         <HopNeo neo={nut} nhan={t('Ghi tiến độ')} rong={440} onNgoai={() => { if (!daSua.current) setMo(false); }}>
           <FormTienDo trongHop duong={duongBai(studentId)} bai={null} lop={data.lop} lopNay={lopNay} knDau={kn} ct={ct} homNay={homNay}

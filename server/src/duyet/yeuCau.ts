@@ -27,6 +27,7 @@ import { dongHuy } from './hoanTacHuy.ts';
 import { BANG_CASE_CHUP } from '../cases/chonKyNang.ts';
 import { BANG_XOA_KHI_CHUYEN } from '../classes/hoanTacChuyenNgay.ts';
 import { DINH_NGHIA_LOAI, dinhNghiaCua, type DinhNghiaLoai, type DongDao, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
+import { chotPhan, chuyenPhan, daQuyetCua, phanCho } from './phanThe.ts';
 import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { laHieuLuc } from '../worklist/mgmttasks.ts';
 import { duongTinViec, type LoaiTheoDoi } from '../worklist/giaoViec.ts';
@@ -194,10 +195,13 @@ export function chotYeuCau(
   if (!rows.length) return 0;
   const nguoiDuyet = v.nguoiDuyet ?? null;
   const quaHan = trangThai === 'duyet' && nguoiDuyet == null;   // N334
-  const lyDo = quaHan ? LY_DO_TU_DUYET : v.lyDo?.trim() || null;
+  const lyDoVao = quaHan ? LY_DO_TU_DUYET : v.lyDo?.trim() || null, trangThaiVao = trangThai;
   return tx(() => {
     let n = 0;
     for (const r of rows) {
+      /* Đợt 62b: đã quyết riêng vài phần → trạng thái và lời của cả thẻ gộp mọi phần. */
+      const phan = chotPhan(r.du_lieu, trangThaiVao, lyDoVao), trangThai = phan?.trangThai ?? trangThaiVao, lyDo = phan?.trangThai && !quaHan ? phan.chu : lyDoVao;
+      if (phan) conn.prepare('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?').run(phan.duLieu, r.id);
       const meta = metaCua(r.loai);
       const tuDuyet = trangThai === 'duyet' && nguoiDuyet != null && laTuDuyet(r.nguoi_xin, nguoiDuyet);
       const doi = conn.prepare(
@@ -222,14 +226,14 @@ export function chotYeuCau(
         const title = `Đã làm theo yêu cầu, ${ai} chưa trả lời trong hạn · ${meta.nhan}${ve ? ` · ${ve}` : ''}`.slice(0, 200);
         const nhan = new Map<number, string | null>(den.map((u) => [u, duongHead]));
         if (r.nguoi_xin != null) nhan.set(r.nguoi_xin, duongXin());
-        notifyLo([...nhan].map(([userId, duong]) => ({ nhom: 'biet' as const, userId, kind: 'duyet_ket_qua', title, duong, entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`, cuaBan: userId === r.nguoi_xin })));
+        notifyLo([...nhan].map(([userId, duong]) => ({ nhom: 'biet' as const, userId, kind: 'duyet_ket_qua', title, duong, entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`, cuaBan: userId === r.nguoi_xin, ...(phan ? { body: phan.chu } : {}) })));
         continue;
       }
       /* #6 (rà 11/11 G3-7): Duyệt đề xuất Ý thức có tin RIÊNG "Cần làm" (`baoSauDuyetDeXuat`) — không gửi thêm tin chung "Đã duyệt" (Để biết). */
       const baoNguoiXin = r.nguoi_xin != null && r.nguoi_xin !== nguoiDuyet && !(trangThai === 'tu_dong' && meta.kieuNut === 'nhac')
         && !(r.loai === 'y_thuc' && (trangThai === 'duyet' || (trangThai === 'tu_dong' && lyDo === LY_DO_TU_CHOT_Y_THUC)));   // N279 ④: tự chốt cũng đã có tin "Tự chốt …" (`baoSauDuyetDeXuat`)
       if (baoNguoiXin) {
-        const ketQua = trangThai === 'duyet' ? 'Đã duyệt'
+        const ketQua = phan?.motPhan ? 'Đã duyệt một phần' : trangThai === 'duyet' ? 'Đã duyệt'
           : trangThai === 'tu_choi' ? `Bị từ chối: ${lyDo ?? ''}`
           : trangThai === 'da_tra_loi' ? `Đã trả lời: ${(v.traLoi ?? '').trim()}`
           : `Tự đóng: ${lyDo ?? ''}`;
@@ -239,7 +243,7 @@ export function chotYeuCau(
           userId: r.nguoi_xin, kind: trangThai === 'tu_choi' || (r.loai === 'bo_phoi_hop' && trangThai === 'tu_dong' && lyDo === LY_DO_HET_HAN_BO) ? 'duyet_tu_choi' : 'duyet_ket_qua',
           title: `Yêu cầu ${meta.nhan}${ve ? ` · ${ve}` : ''} · ${ketQua}`.slice(0, 200),
           entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`, cuaBan: true,
-          duong: duongXin(),
+          duong: duongXin(), ...(phan ? { body: phan.chu } : {}),
         });
       }
     }
@@ -651,7 +655,7 @@ function ganBoiCanh(the: TheYeuCauDto[], rows: any[]) {
 }
 
 const NHAN_HANH_DONG: Record<string, string> = {
-  'request.create': 'Gửi yêu cầu', 'request.approve': 'Duyệt', 'request.decline': 'Từ chối', 'request.withdraw': 'Rút yêu cầu',
+  'request.create': 'Gửi yêu cầu', 'request.approve': 'Duyệt', 'request.decline': 'Từ chối', 'request.approve_part': 'Đồng ý một phần', 'request.decline_part': 'Từ chối một phần', 'request.undo_part': 'Hoàn tác một phần', 'request.withdraw': 'Rút yêu cầu',
   'request.edit': 'Sửa yêu cầu', 'request.answer': 'Trả lời', 'request.answer_edit': 'Sửa trả lời', 'request.undo': 'Hoàn tác',
 };
 
@@ -842,6 +846,52 @@ export function tuChoiYeuCau(p: Principal, id: number, lyDo: unknown, o: { boCo?
   });
 }
 
+/** Khoá bản ghi đảo của một phần (thẻ là đối tượng). */
+const gdPhan = (ma: string) => `quyet_phan:${ma}`;
+const luuPhan = (id: number, duLieu: string) => db().prepare('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?').run(duLieu, id);
+/**
+ * Đợt 62b (N539 ②): Head Đồng ý / Từ chối MỘT phần của thẻ nhiều phần — có hiệu lực ngay, phần khác vẫn chờ (quá hạn theo N334 như thường). Phần cuối cùng = Duyệt / Từ chối
+ * cả thẻ: thẻ đóng, người gửi nhận một tin gộp mọi phần.
+ */
+export function quyetPhan(p: Principal, id: number, v: { phan?: unknown; dongY?: unknown; lyDo?: unknown }) {
+  if (typeof v.phan !== 'string' || typeof v.dongY !== 'boolean') throw badRequest('Chọn một phần của yêu cầu.');
+  const ma = v.phan, dongY = v.dongY, ld = dongY ? null : typeof v.lyDo === 'string' ? chuTuDo(v.lyDo, 'Lý do', 2000) ?? '' : '';
+  if (ld !== null) kiemLyDoTuChoi(ld);
+  const con = quyetDinh(p, id, (yc, meta) => {
+    const def = dinhNghiaCua(yc.loai)?.phan, cho = phanCho(yc.du_lieu);
+    if (!def) throw badRequest('Yêu cầu này chỉ duyệt được cả thẻ.');
+    if (!cho.includes(ma)) throw conflict('Phần này vừa được xử lý. Tải lại rồi xem.');
+    if (cho.length === 1) return 0;
+    const conn = db(), g = new GhiDao(conn), ds = def.dao(yc, ma, !dongY);
+    chupQuanh(g, ds, () => def.lam(p, yc, ma, dongY));
+    g.xoaThat();
+    for (const bang of new Set(ds.map((d) => d.bang))) g.boKhongDoi(bang);
+    luuGhiDao(conn, { loai: gdPhan(ma), bang: GD.bang, id, nguoi: p.userId, ghi: g });
+    luuPhan(id, chuyenPhan(yc.du_lieu, ma, { dongY, vi: ld, boi: p.userId, luc: nowIso() }));
+    writeAudit({ actorUserId: p.userId, action: dongY ? 'request.approve_part' : 'request.decline_part', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan, after: { phan: ma, lyDo: ld } });
+    return cho.length - 1;
+  });
+  if (!con) return { ...(ld === null ? duyetYeuCau(p, id) : tuChoiYeuCau(p, id, ld)), con: 0 };
+  xoaNho();
+  return { ok: true, id, trangThai: 'cho' as const, con };
+}
+/** Hoàn tác một phần đã quyết khi thẻ còn chờ (thẻ đã đóng thì Huỷ quyết định trước). Như Huỷ quyết định: từ đây web không tự duyệt thẻ này nữa. */
+export function hoanTacPhan(p: Principal, id: number, ma: unknown) {
+  return quyetDinh(p, id, (yc, meta) => {
+    const def = dinhNghiaCua(yc.loai)?.phan, x = daQuyetCua(yc.du_lieu).find((k) => k.ma === ma), g = x && timGhiDao(db(), gdPhan(x.ma), GD.bang, id);
+    if (!def || !x || !g) throw conflict('Phần này vừa được xử lý. Tải lại rồi xem.');
+    const chan = x.dongY ? null : def.chan(x.ma, g.luc);
+    if (chan) throw conflict(chan);
+    daoLai(db(), g, p.userId);
+    def.sau(yc);
+    luuPhan(id, chuyenPhan(yc.du_lieu, x.ma, null));
+    if (thuocTuDuyet(yc as any, tuDuyetTu())) db().prepare('UPDATE yeu_cau_duyet SET loi_tu_duyet = ? WHERE id = ?').run(HEAD_DA_HUY, id);
+    writeAudit({ actorUserId: p.userId, action: 'request.undo_part', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan, before: { phan: x.ma, dongY: x.dongY, lyDo: x.vi } });
+    xoaNho();
+    return { ok: true, id, trangThai: 'cho' as const };
+  });
+}
+
 export function traLoiYeuCau(p: Principal, id: number, traLoi: unknown) {
   const tl = typeof traLoi === 'string' ? chuTuDo(traLoi, 'Câu trả lời', 2000) ?? '' : '';   // PR-Dọn (Q4, quét #24)
   if (!tl) throw badRequest('Ghi câu trả lời.');
@@ -850,7 +900,7 @@ export function traLoiYeuCau(p: Principal, id: number, traLoi: unknown) {
     dinhNghiaCua(yc.loai)?.khiTraLoi?.(p, yc, tl);
     chotYeuCau(db(), doiTuongCua(yc), 'da_tra_loi', { nguoiDuyet: p.userId, traLoi: tl });
     writeAudit({ actorUserId: p.userId, action: 'request.answer', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan, after: { traLoi: tl } });
-    return { ok: true, id, trangThai: 'da_tra_loi' as const };
+    return { ok: true, id, trangThai: 'da_tra_loi' as const, coTheHuy: coTheHuyNgay(id) };
   });
 }
 
@@ -1037,6 +1087,7 @@ function lyDoKhongHuy(yc: YeuCauRow & { xu_ly_luc?: string | null }): string | n
   if (yc.trang_thai === 'cho') return 'Yêu cầu này chưa có quyết định.';
   const def = dinhNghiaCua(yc.loai);
   if (!def?.khiHuy && !def?.dao) return 'Loại yêu cầu này không huỷ quyết định được.';
+  if (yc.trang_thai === 'da_tra_loi' && def.khiHuy) return null;   // N539 ⑭: Hoàn tác câu trả lời, `khiHuy` kiểm người hỏi đã đọc chưa
   if (yc.trang_thai !== 'duyet' && yc.trang_thai !== 'tu_choi') return 'Yêu cầu này đã tự đóng — không huỷ quyết định được.';
   if (!def.khiHuy && !daoCua(yc.loai, yc.trang_thai)) return 'Loại yêu cầu này không huỷ quyết định được.';   // Q-RL2c: vd Duyệt chuyển lớp — huỷ lệnh riêng
   /* RKC-3b (chủ SP 07/11 "không chặn cứng"; trước: chỉ trong ngày): huỷ được mọi lúc — bảng nguồn vẫn kiểm dữ liệu sau (`khiHuy` / bản ghi đảo, giữ 30 ngày). */

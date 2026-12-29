@@ -1515,6 +1515,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   /* PR-B (30/10): chụp lại GVBM toi · QL / QT tat-ca · QT tat-ca cn · GVS toi — đổi CÓ CHỦ Ý (luật chủ SP 30/10 "Cùng GV · không cần bàn giao"): seed kịch bản 6
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
+    /* Đợt 62b (N539 ③, chủ SP 29/12): chụp lại 3 băm (8 góc khác giữ) — đổi CÓ CHỦ Ý: Case mà mọi PA đã xong có việc Thêm PA ("Hết PA"). Đã kiểm: `thieuPa` về như cũ
+       (chỉ Case chưa có PA) trong bản build → cả 11 băm trùng ảnh cũ. Trước: QL tat-ca cfceac4476e1636c, QT tat-ca 6fbc50aa805b4500, QT tat-ca cn 44275764d7641583 */
     /* Đợt 41a (N480 ⑥, chủ SP 26/12): chụp lại 8 băm (QL / QT / ADMIN toi giữ) — đổi CÓ CHỦ Ý: bài quá 30 ngày từ tuần thi rời việc Nhập điểm, Chấm Speaking ngay từ 0 giờ.
        So JSON ×3 nền 80ccef925 ↔ nhánh, 11 góc: mất CHỈ các dòng `score:` tuần thi trước 03/08 (hôm nay 14/09) và số đếm của chúng; không dòng nào thêm.
        Trước: GVCN toi 3c945c71d0dab412, GVBM toi 9f32acd349513ef8, GVCN_THUONG toi 3c945c71d0dab412, QL tat-ca 4e8eb047d636c612, QT tat-ca e29891c009cca93f, QT tat-ca cn d96bc8e2842a6555, QL gvcn 818571f835a04474, GVS toi a301102876b8360f */
@@ -1852,8 +1854,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 0947db62e767fc33 · QL tat-ca 463c7240a17ca82a · QT tat-ca 17ecf6994070878e · QT tat-ca cn 06281fae9b366c62 */
     /* Đợt 39a-3 (PTA rà 27/12): chụp lại 3 băm (8 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ thêm `sos` (mức SOS) ở dòng Trao đổi với PH · SOS, theo khung v75. Đã kiểm: bỏ trường đó
        trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0). Trước: QL tat-ca 76d2e92973d58cb7 · QT tat-ca 9836c89b68db2c71 · QT tat-ca cn 0cd218a43edff850 */
-    'GVCN_THUONG toi': '1d355c4514ec7b57', 'ADMIN toi': 'c455a0fd7e160061', 'QL tat-ca': 'cfceac4476e1636c', 'QT tat-ca': '6fbc50aa805b4500',
-    'QT tat-ca cn': '44275764d7641583', 'QL gvcn': '9e8f6b4897edcadb', 'GVS toi': 'dcafd1308797ba9d',
+    'GVCN_THUONG toi': '1d355c4514ec7b57', 'ADMIN toi': 'c455a0fd7e160061', 'QL tat-ca': 'a2697200fa0f1509', 'QT tat-ca': 'f6b8b04e622d293d',
+    'QT tat-ca cn': '0da38aa1efb8b52b', 'QL gvcn': '9e8f6b4897edcadb', 'GVS toi': 'dcafd1308797ba9d',
     /* Đợt 36c (N487 ⑥, chủ SP 25/12 "Phải gán TVV thôi"): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ `actionLabel` của việc báo PH Head giữ
        vì HV chưa có TVV: "Ghi báo PH" / "Ghi KQ" → "Gán TVV". Đã kiểm: bỏ đúng nhãn đó trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f (giá trị mới thay tại chỗ ở các dòng băm phía trên)

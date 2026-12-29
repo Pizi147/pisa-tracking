@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom';
 import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { ngheNhapPa } from '../../lib/nhapPa.ts';
 import { ApiError, api, invalidate, lamMoiHoSoEm } from '../../lib/api.ts';
-import { hoanTacXoa } from '../../lib/thungRac.ts';
+import { chuKhoiPhucCaseMo, hoanTacXoa } from '../../lib/thungRac.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
@@ -77,6 +77,8 @@ export type CaseDetail = {
   capNhatLuc?: string | null;
   /** Còn thiếu gì để hoàn thành case. Rỗng = đủ điều kiện đóng (mục 7.7 [5]). */
   closeBlockers: string[];
+  /** Đợt 62b (N539 ⑥): kết quả PA đã xoá mà người xem khôi phục được. */
+  ketQuaDaXoa?: { thungRacId: number; paId: number; ngay: string }[];
   /** N157: lý do khi Case đủ 3 PA đang chạy (nút + Thêm PA tắt) — null = thêm được. */
   themPaChan?: string | null;
   paChay?: { n: number; toiDa: number };
@@ -112,6 +114,8 @@ export type CaseDetail = {
   luot?: LuotCase | null;
   /** PR-49 ③: lượt có việc Phối hợp (tuyến `phoi_hop`) — chỉ khi đó Ngăn Case đọc Tuyến. */
   coTuyenPhoiHop?: boolean;
+  /** Đợt 62b (N539 ⑤): HV vắng MT kế của kỹ năng này, chưa có điểm mới. */
+  vangMt?: boolean;
   sosLevel: number | null; urgency: string | null;
   summary: string | null; headline: string; detectedAt: string; reportedBy: string | null;
   status: string; disposition: string | null; dispositionNote: string | null; closedAt: string | null;
@@ -481,6 +485,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* N364: Case chưa có Mô tả → chưa thêm / chọn PA; nút vẫn hiện nhưng khoá, "Viết Mô tả" đưa con trỏ vào ô Mô tả ngay trong khung. Máy chủ chặn cùng luật. */
   const thieuMoTa = !data.sos?.hasCause;
   const themPaDuoc = !!vw.canEdit && !thieuMoTa;
+  /** Đợt 62b (N539 ③): mọi PA đã xong mà Case còn phải có PA → hạn Thêm PA cạnh nút. */
+  const hanHetPa = dsPa.length && canDong && data.viecTiep?.loaiHan === 'lap-pa' ? data.viecTiep.han : null;
   const vietMoTa = () => {
     setMoCase(true);
     setTimeout(() => {
@@ -540,7 +546,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         {themPaDuoc && !themPa && <>
           {/* N157: đủ 3 PA đang chạy → nút tắt, lý do + bước tiếp cạnh nút (375: dòng riêng dưới tiêu đề); máy chủ `themPaChan`, cũng chặn khi lưu. */}
           {data.themPaChan && <span id={`pa-chan-${data.id}`} className="ly-do sm:ml-auto max-sm:order-last max-sm:basis-full">{dich(data.themPaChan)}</span>}
-          <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${data.themPaChan ? 'max-sm:ml-auto' : 'ml-auto'} ${dsPa.length ? '' : 'btn-primary'}`} disabled={!!data.themPaChan}
+          {hanHetPa && <span className="muc-phu ml-auto whitespace-nowrap">{t('Hết PA')} · {t('hạn {ngay}', { ngay: ngan(hanHetPa) })}</span>}
+          <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${data.themPaChan ? 'max-sm:ml-auto' : hanHetPa ? '' : 'ml-auto'} ${dsPa.length && !hanHetPa ? '' : 'btn-primary'}`} disabled={!!data.themPaChan}
             aria-describedby={data.themPaChan ? `pa-chan-${data.id}` : undefined} onClick={() => setThemPa(true)}>{t('+ Thêm PA')}</button>
         </>}
       </p>
@@ -645,7 +652,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
             <p className="m-0">{t('PA còn mở sẽ kết thúc · Mở lại Case thì PA mở lại.')}</p>
             {paBatBuoc && <button type="button" className="link-nho mt-1.5" onClick={() => toiPa(paBatBuoc.id)}>{t('Tới PA {ten} ↑', { ten: dich(INTERVENTION_KIND_LABEL[paBatBuoc.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? paBatBuoc.kind) })}</button>}
           </>} />
-        ) : <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" onClick={() => setHoanThanh(true)}>{t('Chốt Case')}</button>}
+        ) : <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${hanHetPa ? '' : 'btn-primary'}`} onClick={() => setHoanThanh(true)}>{t('Chốt Case')}</button>}
         {/* G2-10: form Xác nhận PA đang mở đã có "Không cần theo dõi…" — không hiện nút thứ hai cùng việc. */}
         {!hanhDong && data.sos?.fromSos && !data.sos?.choDuyetKhongTheoDoi && !ktd && !formXacNhanMo && (
           <button type="button" className={NUT_MO} onClick={() => setKtd(true)}>{t('Không cần theo dõi…')}</button>
@@ -1057,6 +1064,20 @@ function NutXoaKetQua({ f, onXong, chiNut = false, nho = false }: { /** Chữ "X
   return cho && !chiNut ? <span className="flex flex-col items-start gap-2">{cho}{nut}</span> : nut;
 }
 
+/** Đợt 62b (N539 ⑥): kết quả đã xoá còn khôi phục được — ở lại thẻ PA sau khi thông báo Hoàn tác đã tắt. */
+function DongDaXoaKq({ x, ngan, lamMoi }: { x: { thungRacId: number; ngay: string }; ngan: (d: string) => string; lamMoi: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const khoiPhuc = async () => {
+    setBusy(true);
+    try { const r = await api.post<{ caseMo?: boolean }>(`/thung-rac/${x.thungRacId}/khoi-phuc`); toast.push('ok', r?.caseMo ? chuKhoiPhucCaseMo() : t('Đã khôi phục')); lamMoi(); }
+    catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); setBusy(false); }
+  };
+  return (
+    <p className="m-0 px-3.5 pb-2.5 text-[13px] text-faint" data-kq-da-xoa={x.thungRacId}>{t('Đã xoá kết quả {ngay}', { ngay: ngan(x.ngay) })} · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void khoiPhuc()}>{busy ? t('Đang lưu…') : t('Khôi phục')}</button></p>
+  );
+}
+
 /** U02 dòng 7 (N35, `00` 21 "Mô tả dài"): mô tả = đoạn trích vạch trái (`.trich`); dài ≤ 3 dòng + "Xem đầy đủ" tại chỗ — không cắt dữ liệu lưu; nút Dịch nằm trong chữ (ChuDich) như cũ. */
 function MoTaGon({ dai, children }: { dai: boolean; children: ReactNode }) {
   const [du, setDu] = useState(false);
@@ -1193,7 +1214,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const ghiKq = formHien === 'ghi' && !iv.miniTestHan;
   const chinhCase = data.issues.find((i) => i.role === 'primary');
   const conPaChay = (data.interventions ?? []).some((x: any) => x.id !== iv.id && x.status === 'started');
-  const caseCuoi = { moTa: (data.sos?.laMt ? chinhCase?.observation : data.summary) ?? '', luc: data.capNhatLuc ?? null };
+  const caseCuoi = { moTa: (data.sos?.laMt ? chinhCase?.observation : data.summary) ?? '', luc: data.capNhatLuc ?? null, vangMt: !!data.vangMt };
   /* N273 c18: "Kết thúc sớm…" của Bổ trợ miễn phí = form Kết quả ở lần cuối (Mini Test / "Không làm Mini Test"), cùng khung với Ghi kết quả. */
   const ketThucMt = formHien === 'ket-thuc-mt';
   const formKq = laFormKq(formHien);
@@ -1297,7 +1318,8 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
 
   /* N521: phần của PA ở bước Kết quả. Một dòng: kết quả gần nhất · hạn · nút ghi; form, các kỳ đã ghi mở ngay dưới. */
   const kqDs = ketQua.filter((f: any) => f.interventionId === iv.id && f.outcome);
-  const phanKq = khung || !oKq || iv.awaitingConfirmation || iv.chuaChay || !((dangChay && !choDuyet) || kqDs.length || formKq) ? null : createPortal(
+  const daXoa = (data.ketQuaDaXoa ?? []).filter((x) => x.paId === iv.id);
+  const phanKq = khung || !oKq || iv.awaitingConfirmation || iv.chuaChay || !((dangChay && !choDuyet) || kqDs.length || formKq || daXoa.length) ? null : createPortal(
     <section className={`the-pa ${formKq || moKy ? 'mo' : ''} ${vua?.oKq || (laDich && dichKq) ? 'moi-doi' : ''}`} data-kq-pa={iv.id} aria-label={t('Kết quả {ten}', { ten: tenThe })}>
       {!(formKq && !nhieuPa) && <div className="kq-dau">
         <div className="kq-chu">
@@ -1320,6 +1342,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
           : dangChay ? t('Đã ghi kết quả') : t('Đã ghi kết quả · PA đã xong')}
           {fSua && <> · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setForm({ suaKq: fSua.id })}>{t('Sửa')}</button></>}</p>
       )}
+      {!formKq && daXoa.map((x) => <DongDaXoaKq key={x.thungRacId} x={x} ngan={ngan} lamMoi={lamMoi} />)}
       {formKq ? (
         <div className="pa-than">
           {/* Khung v75: đang ghi kết quả thì nội dung PA là bảng chỉ đọc ngay trên form; xem đủ PA thì bấm thẻ ở bước Phương án. Ghi Mini Test: không bảng (chủ SP 02/12). */}

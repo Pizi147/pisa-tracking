@@ -1,7 +1,7 @@
 import { db, theoLo } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { mondayOf } from '../platform/week.ts';
-import { CO_DIEM_SQL, LAN_QUAY_LAI_SQL, LUA_CHON_SAU_THI } from '../../../shared/domain/index.ts';
+import { CHUONG_TRINH_CO_SAN, CO_DIEM_SQL, LAN_QUAY_LAI_SQL, LUA_CHON_SAU_THI } from '../../../shared/domain/index.ts';
 import { MOC_N199_SQL } from '../fasttrack/mocN199.ts';
 
 /** PR-Dọn (Task 9b): dòng `students` của một em, nhớ trong request GET — hồ sơ HV đọc ba lần (đầu hồ sơ, bảng kỹ năng, khối lớp học). */
@@ -130,6 +130,8 @@ export const CASE_SAU_THI_SQL = (sc: string, sid: string) => `EXISTS (SELECT 1 F
     ORDER BY cyz.seq DESC LIMIT 1)))`;
 /** N46: như `CASE_SAU_THI_SQL` cho việc gắn LƯỢT (Phối hợp SOS) — lộ trình của lượt đã có KQ thi thật. `a` bí danh `assessment_attempts`. */
 export const LUOT_SAU_THI_SQL = (a: string) => `EXISTS (SELECT 1 FROM learning_cycles cyx WHERE cyx.id = ${a}.cycle_id AND ${DA_THI_THAT_SQL('cyx')})`;
+/** N539 ㉖: lớp của chương trình Quản trị tự đặt — không có việc Trao đổi với PH về bài Test. `lop` = biểu thức id lớp. */
+export const LOP_TU_DAT_SQL = (lop: string) => `EXISTS (SELECT 1 FROM classes td_ WHERE td_.id = ${lop} AND td_.programme_code NOT IN (${CHUONG_TRINH_CO_SAN.map((k) => `'${k}'`).join(', ')}))`;
 /** NGHI-HOC-LUU-TRU (chủ SP 05/11): lượt vào tệp Excel — lượt CHƯA THI (planned, chưa có điểm) chỉ của em đang học (như màn Kế hoạch Test);
  *  lượt đã thi luôn giữ (lịch sử thật). Một nguồn cho Xuất điểm Test và Xuất kết quả Test. `a` bí danh `assessment_attempts`, `s` bí danh `students`. */
 export const LUOT_XUAT_SQL = (a: string, s: string) => `(${a}.status != 'planned' OR ${CO_DIEM_SQL(a)} OR (${HV_DANG_HOC_SQL(s)}))`;

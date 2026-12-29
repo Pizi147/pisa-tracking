@@ -10895,6 +10895,15 @@ await runPrDot62hTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as
 /* Đợt 62i (N543): việc sinh ngay lúc quyết, nhận thông tin trước tuần xảy ra. */
 const { runPrDot62iTests } = bocTep('prDot62i', await import('./prDot62i.tests.ts'));
 await runPrDot62iTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 62d (N539 ⑭ đến ⑱): quyền xem, Hoàn tác trả lời. */
+const { runPrDot62dTests } = bocTep('prDot62d', await import('./prDot62d.tests.ts'));
+await runPrDot62dTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62e (N539): tin báo, hộp, Phân tích. */
+const { runPrDot62eTests } = bocTep('prDot62e', await import('./prDot62e.tests.ts'));
+await runPrDot62eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62b (N539 ② ③ ④ ⑤ ⑥ ⑧): Case, phương án. */
+const { runPrDot62bTests } = bocTep('prDot62b', await import('./prDot62b.tests.ts'));
+await runPrDot62bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

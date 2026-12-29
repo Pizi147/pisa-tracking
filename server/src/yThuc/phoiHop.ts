@@ -16,7 +16,7 @@ import { KHOA_LUOT_N166 } from '../migrate/prN166.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { countAttachments } from '../platform/attachments.ts';
-import { LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
+import { LOP_TU_DAT_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { loadSkillRows } from '../fasttrack/skillSchedule.ts';
 import { diemCuaLuot, kckCuaLuot, loadBundle, resultOf, routeCuaLuot, scoresOf } from '../fasttrack/attempts.ts';
 import { boTaskTrong, expectationFor } from '../fasttrack/scoring.ts';
@@ -257,12 +257,14 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
     added = thieu.length; revived = hoi.length;
     if (dangMo && (removed || revived)) goTuXongSos(attempt.id);
   }
-  if (existing.some((r) => hoi.includes(r.id) && r.remove_reason_code === LY_DO_VE_TAM)) chotLaiSos(attempt.id, attempt.student_id, hoi);   // N541 ③
+  const tuTam = existing.some((r) => hoi.includes(r.id) && r.remove_reason_code === LY_DO_VE_TAM);
+  if (tuTam) chotLaiSos(attempt.id, attempt.student_id, hoi);   // N541 ③
   /* Chốt lại mà lượt không còn cần bước đó: lý do là điểm, không còn "chờ đủ điểm". */
   if (existing.some((r) => r.status === 'removed' && r.remove_reason_code === LY_DO_VE_TAM && !hoi.includes(r.id))) {
     db().prepare(`UPDATE sos_coordination_actions SET remove_reason_code = 'system_sos_changed' WHERE attempt_id = ? AND status = 'removed' AND remove_reason_code = '${LY_DO_VE_TAM}'`).run(attempt.id);
   }
-  if (!existing.length && added) dongViecLuotCu(attempt);   // N273 c9 + N331: lượt SOS mới mở → việc chính + việc chưa làm của lượt cũ khép "Thay bởi MTn"
+  /* N273 c9 + N331: lượt SOS mới mở → việc chính + việc chưa làm của lượt cũ khép "Thay bởi MTn". Lượt về tạm rồi chốt lại: việc cũ đã được Hoàn tác mở lại thì khép lần nữa, đã khép rồi thì hàm tự thôi. */
+  if ((!existing.length && added) || tuTam) dongViecLuotCu(attempt);
   if (added || revived || removed) {
     writeAudit({
       actorUserId: null, action: 'sos_coordination.sync', entityType: 'assessment_attempt', entityId: attempt.id,
@@ -272,7 +274,7 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
 }
 
 /** Đã đóng việc MT cũ cho lượt này (nhật ký trên lượt MỚI) — mỗi MT mới một lần, để việc người dùng Khôi phục không bị đóng lại khi lưu lại điểm. */
-const DA_THAY_MT = 'sos_coordination.thay_mt';
+export const DA_THAY_MT = 'sos_coordination.thay_mt';
 /** Đợt 35d: Hoàn tác lần lưu làm lượt chốt đã mở lại việc của lượt cũ → chốt lại thì đóng lại được. */
 const GO_THAY_MT = 'sos_coordination.go_thay_mt';
 export function goThayMt(luot: readonly number[], nguoi: number): void {
@@ -324,8 +326,8 @@ function dongBoNguonBaoPh(attempt: { id: number; student_id: number; class_id?: 
   const conn = db();
   if (kckCuaLuot(attempt)) monTruot = [];   // OV-9: em KCK — Case nhẹ, không Trao đổi với PH (việc chưa làm tự rút như hết môn trượt)
   /* N215: bài không còn điểm nào (huỷ / xoá hết — tín hiệu cũ không đủ căn cứ) hoặc em đã rời lớp của bài → không sinh / hồi, việc chưa làm rút. Một câu. */
-  const hl = conn.prepare(`SELECT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.raw_score IS NOT NULL) AS co_diem, ${ROI_LOP_SQL('a')} AS roi
-      FROM assessment_attempts a WHERE a.id = ?`).get(attempt.id) as { co_diem: number; roi: number } | undefined;
+  const hl = conn.prepare(`SELECT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND s.raw_score IS NOT NULL) AS co_diem, ${ROI_LOP_SQL('a')} AS roi, ${LOP_TU_DAT_SQL('a.class_id')} AS tu_dat
+      FROM assessment_attempts a WHERE a.id = ?`).get(attempt.id) as { co_diem: number; roi: number; tu_dat: number } | undefined;
   const roiLop = !!hl?.roi;
   if (!hl?.co_diem) monTruot = [];
   /* CAU-HINH-CASE-SOS: việc của mốc Progress Test theo bản của bài (bản gốc chỉ Trao đổi với PH về kết quả Test) — việc khác cùng luật sinh / rút / hồi. */
@@ -334,7 +336,7 @@ function dongBoNguonBaoPh(attempt: { id: number; student_id: number; class_id?: 
   const viec = mocThuong(pb).progress.viec;
   dongBoViecKhac(conn, attempt, viec.filter((k) => k !== 'bao_ph_tvv'), coSan, monTruot.length > 0, pb);
   /* Rà PTA #2897 vòng 2: em rời lớp chỉ rút Trao đổi với PH (luật N215) — cùng phạm vi + mã `system_roi_lop` với `rutBaoPhRoiLop`; việc khác của mốc theo điểm như cũ. */
-  if (!viec.includes('bao_ph_tvv') || roiLop) monTruot = [];
+  if (!viec.includes('bao_ph_tvv') || roiLop || hl?.tu_dat) monTruot = [];   // N539 ㉖: chương trình tự đặt không báo PH
   const now = nowIso();
   const row = conn.prepare(`SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'bao_ph_tvv'`).get(attempt.id) as any;
   if (!monTruot.length) {

@@ -135,7 +135,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   /** Đợt 39b: Case của PA (gợi ý ô "Bài, dạng bài"); sửa lần ghi thì lấy ở `sua`. */
   caseId?: number;
   /** Đợt 39b (N494): PA này là PA cuối còn chạy của Case và người xem kết thúc được Case → lần cuối có Chốt Case · Tiếp tục theo dõi. Mô tả hiện có điền sẵn. */
-  caseCuoi?: { moTa: string; luc: string | null } | null;
+  caseCuoi?: { moTa: string; luc: string | null; /** Đợt 62b: HV vắng MT kế, chưa có điểm mới → không chọn sẵn. */ vangMt?: boolean } | null;
   /** Đợt 54: Case còn PA khác đang chạy → Chốt Case là xin Head. */
   conPaChay?: boolean;
   /** N269 ④: "Tải lại" sau 409 kỳ đã có người lưu — nơi gọi mở lại form theo kỳ mới (CasePanel). */
@@ -332,7 +332,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   useEffect(() => { if (trungNhap) { daLuuO(progress); daLuuBai(bai); } }, [trungNhap]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Lần cuối của PA cuối còn chạy: Chốt Case · Tiếp tục theo dõi. Bổ trợ miễn phí theo Mini Test, GV cũ ghi nốt thì máy tự khép: không hỏi. */
   const coCuoi = lanCuoi && !ketThucVang && pa.kind !== 'bo_tro_mien_phi' && !pa.gvCuCuoi && (sua ? !!g?.cuoi : !!caseCuoi);
-  const luaChon = luaChonHien({ chon, coCuoi, lanCuoi, tuNhap });
+  const luaChon = luaChonHien({ chon, coCuoi, lanCuoi, tuNhap, vangMt: !!caseCuoi?.vangMt });
   /* PA quy chế: Thay PA là đề xuất, Head duyệt; người có quyền duyệt thay được ngay (RKC-2c) và còn cả hai cách. */
   const { dieuChinh } = nhomQuyetDinh(quyetDinhChoPa({ preset: !!pa.batBuoc && !vuotLuat, mienPhi: pa.kind === 'bo_tro_mien_phi' }, lanCuoi));
   const thayNgay = dieuChinh.includes('replace'), coDoi = !!pa.laMacDinh && !pa.doiPaCho && !sua;

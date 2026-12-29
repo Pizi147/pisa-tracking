@@ -38,6 +38,7 @@ import { chuyenCaseSangLoTrinh } from '../cases/systemClose.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { NHAN_TRUONG_DE_XUAT, TRUONG_TU_AP, hienTaiCua, kiemGiaTriDeXuat, lyDoDeXuat } from './deXuatSua.ts';
 import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, LA_CASE_MT, LY_DO_KHI_MO_LAI, NOT_UNCONFIRMED_PRESET, PA_DANG_CHAY, PA_DE_CHON, TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
+import { phanHien } from './phanThe.ts';
 import { chotYeuCau } from './yeuCau.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
@@ -46,7 +47,7 @@ import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuye
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongMeetingHuyDuyet, dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan, donChuongDeNghiHan, huyDuocDoiHan, huyDuyetHan } from '../worklist/deNghiHan.ts';
-import { THE_CHET_SQL, chanDuaVeCho, chayBuocBiBo, dongCuaThe, dongTheoThe, duyetBoBuoc, goTinKyNang } from '../yThuc/chonBuocSos.ts';
+import { THE_CHET_SQL, chanDuaVeCho, chanPhanVeCho, chayBuocBiBo, dongCuaPhan, dongCuaThe, dongTheoThe, duyetBoBuoc, goTinKyNang, quyetPhanBo } from '../yThuc/chonBuocSos.ts';
 import { apDungDeNghiBo, chayLaiSauDung, huyQuyetDinhBo, phuDungCua } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -130,6 +131,8 @@ export type DinhNghiaLoai = {
     /** N282: ngay sau khi Huỷ quyết định đảo xong (cùng giao dịch; `yc` là thẻ TRƯỚC khi huỷ) — phần nguồn không chụp. */
     sau?: (p: Principal, yc: YeuCauRow) => void;
   };
+  /** Đợt 62b (N539 ②): thẻ nhiều phần — quyết MỘT phần (`yeuCau.ts` `quyetPhan`), các dòng nó đụng, câu chặn và việc làm sau khi Hoàn tác phần đó. */
+  phan?: { lam: (p: Principal, yc: YeuCauRow, ma: string, dongY: boolean) => void; dao: (yc: YeuCauRow, ma: string, chay: boolean) => DongDao[]; chan: (ma: string, luc: string) => string | null; sau: (yc: YeuCauRow) => void };
   /**
    * OV-7a: NGƯỜI GỬI sửa / rút thẻ còn chờ (loại trong `LOAI_NGUOI_XIN_SUA`) — chạy TRONG tx của hộp. `khiSua` kiểm như lúc gửi và trả phần thẻ mới;
    * `khiRut` đảo bảng nguồn (thẻ đã đóng trước), đẩy khoá tệp cần xoá sau giao dịch vào `khoaTep`.
@@ -225,6 +228,14 @@ export function napTheoDoiTuong(conn: any, ds: YeuCauRow[], sql: string): Map<nu
   return new Map(ds.map((y) => [y.id, theoId.get(y.doi_tuong_id)]));
 }
 /** PR-NV (rà #205): tên người nhận cho thẻ Báo QL nạp theo đối tượng (Mini Test, Cuối khoá). OV-12h: bỏ giờ "đã nhắc". */
+/** N539 ⑭: thẻ Xin ý kiến đã trả lời mà người hỏi chưa đọc tin nào của câu trả lời (tự hỏi tự trả lời: không có tin), PA còn chạy. Một câu. */
+const traLoiChuaDoc = (conn: any, ds: readonly { id: number }[]): Set<number> => new Set((conn.prepare(`SELECT y.id FROM yeu_cau_duyet y
+    WHERE y.id IN (SELECT value FROM json_each(?)) AND y.trang_thai = 'da_tra_loi'
+      AND EXISTS (SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = y.doi_tuong_id AND iv.status != 'cancelled' AND sc.status != 'done')
+      AND (y.nguoi_xin = y.nguoi_duyet OR (SELECT COUNT(*) > 0 AND COUNT(n.read_at) = 0 FROM notifications n WHERE n.user_id = y.nguoi_xin
+        AND (n.dedup_key = 'duyet_ket_qua:' || y.id OR (n.dedup_key >= 'sua_tra_loi:' || y.id || ':' AND n.dedup_key < 'sua_tra_loi:' || y.id || ';'))))`)
+  .all(JSON.stringify(ds.map((y) => y.id))) as { id: number }[]).map((r) => r.id));
+
 function napNguoiNhac(conn: any, ds: YeuCauRow[], them: Map<number, any>): Map<number, any> {
   const ids = ds.map((y) => y.id);
   const nhac = new Map<number, any>();
@@ -420,6 +431,15 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         title: `Head trả lời: ${traLoi.slice(0, 80)}`, detail: yc.ly_do ? `Giáo viên hỏi: ${yc.ly_do}` : null,
         refTable: 'case_interventions', refId: yc.doi_tuong_id, createdBy: p.userId, dedupKey: `xin-y-kien:${yc.id}`,
       });
+    },
+    /* N539 ⑭: Hoàn tác câu trả lời khi người hỏi CHƯA đọc tin nào của nó (tin trả lời, tin sửa); đã đọc thì chỉ còn Sửa trả lời.
+       ponytail: đọc câu trả lời ở Case mà chưa mở tin thì chưa tính là đã đọc; ghi mốc xem ở Case khi thật sự cần. */
+    huyDuoc: traLoiChuaDoc,
+    khiHuy: (_p, yc) => {
+      if (!traLoiChuaDoc(db(), [yc]).has(yc.id)) throw conflict('Người hỏi đã đọc câu trả lời hoặc PA đã đóng. Bấm Sửa trả lời nếu cần đổi.');
+      const [hanhTrinh, tin] = [`xin-y-kien:${yc.id}`, `sua_tra_loi:${yc.id}`];
+      db().prepare('DELETE FROM journey_events WHERE dedup_key = ?1 OR (dedup_key >= ?1 || \':\' AND dedup_key < ?1 || \';\')').run(hanhTrinh);
+      db().prepare('DELETE FROM notifications WHERE dedup_key >= ?1 || \':\' AND dedup_key < ?1 || \';\'').run(tin);
     },
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
@@ -1314,15 +1334,18 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     khiTuChoi: (p, yc) => chayBuocBiBo(p, yc),
     khiRut: (p, yc) => chayBuocBiBo(p, yc),
     hoanTacRut: { dao: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, luc) => chanDuaVeCho(yc, luc), sau: (yc) => goTinKyNang(yc) },
-    dao: { duyet: (yc) => dongCuaThe(yc, false), tuChoi: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, g) => (yc.trang_thai === 'tu_choi' ? chanDuaVeCho(yc, g.luc) : null), sau: (_p, yc) => goTinKyNang(yc) },
+    dao: { duyet: (yc) => dongCuaThe(yc, false), tuChoi: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, g) => (phanHien(yc).some((x) => x.kq === 'tu_choi') ? chanDuaVeCho(yc, g.luc) : null), sau: (_p, yc) => goTinKyNang(yc) },
+    phan: { lam: quyetPhanBo, dao: dongCuaPhan, chan: chanPhanVeCho, sau: goTinKyNang },
     get chet() { return { sql: THE_CHET_SQL, lyDo: 'Việc đã đổi', sau: dongTheoThe }; },
     /* Mọi chữ thẻ đã lưu ở `du_lieu` lúc gửi — không câu nạp riêng. */
     moTa: (yc) => {
-      const d = JSON.parse(yc.du_lieu ?? '{}') as { attemptId?: number; mt?: number; buoc?: { ten: string; lyDo: string }[]; kyNang?: { ten: string; lyDo: string }[] }, buoc = [...d.buoc ?? [], ...d.kyNang ?? []];
+      const d = JSON.parse(yc.du_lieu ?? '{}') as { attemptId?: number; mt?: number }, phan = phanHien(yc);
+      const buoc = yc.trang_thai === 'cho' ? phan.filter((b) => !b.kq) : phan;   // thẻ còn chờ: chỉ phần chưa quyết
       return { tieuDe: `Bỏ ${buoc.map((b) => b.ten).join(', ')}`, phu: d.mt ? `MT${d.mt}` : null, dong: buoc.map((b) => (buoc.length > 1 ? `${b.ten}: “${b.lyDo}”` : `“${b.lyDo}”`)),
         neuDuyet: 'Phần bỏ thành "Đã bỏ". GVCN Khôi phục được.', mo: `/cong-viec?viec=sos_cha:${d.attemptId}`,
         truong: { ht: [buoc.map((b) => b.ten).join(' · '), ...(d.mt ? [`Tuyến SOS của MT${d.mt}`] : [])], dn: [buoc.length > 1 ? `Bỏ ${buoc.length} phần` : 'Bỏ bước'], lyDo: buoc.map((b): [string, string] => [b.ten, b.lyDo]),
-          tuChoiThi: 'Phần bị bỏ chạy lại, hạn tính từ hôm nay.', quaHan: 'bỏ các phần này' } };
+          tuChoiThi: 'Phần bị bỏ chạy lại, hạn tính từ hôm nay.', quaHan: 'bỏ các phần này' },
+        ...(phan.length > 1 ? { duLieu: { phan } } : {}) };
     },
   },
   /* ------------------------------------------------------------ Đợt 39b (N494, N495) · GV, GVCN xin Kết thúc PA — PA chạy tới khi Head duyệt */

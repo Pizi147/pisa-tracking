@@ -190,7 +190,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
      chuyển sang tab (TD-QUET: trang không mở tab bớt QL ~1,3 K · CX ~2,7 K dòng). `null` = không xem được Case. */
   const vaoTabSos = useState(goc === 'sos')[0];
   type DongDem = Pick<DongSos, 'studentId' | 'classId' | 'ft' | 'tvv' | 'sosLevel' | 'kyNang' | 'tam'>;
-  const trang = useApi<TrangHocVienLop & { sos?: TrangSos | null; sosDem?: { rows: DongDem[] } | null; /** Admin: chỉ mức SOS từng HV, không có góc Đang SOS (ý 87 Đợt 61). */ sosMuc?: { rows: DongDem[] } }>(
+  const trang = useApi<TrangHocVienLop & { sos?: TrangSos | null; sosDem?: { rows: DongDem[] } | null; /** Admin, BPXL: chỉ mức SOS từng HV, không xem bảng Đang SOS (ý 87 Đợt 61, N539 ⑮). */ sosMuc?: { rows: DongDem[] } }>(
     'chuyenDen' in doc ? null : `${qs}&kem=${vaoTabSos ? 'sos' : 'sos-dem'}`, [], { giuCu: true });
   const branches = useApi<Branch[]>('/ref/branches');
   const data = trang.data;
@@ -318,7 +318,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
 
   const trongLoc = (classId: number, ft: boolean) => (!chiLop || classId === chiLop) && (khung === 'tat-ca' || (ft ? 'ft' : 'thuong') === khung);
   const sosTat = (sos.data?.rows ?? []).filter((r) => trongLoc(r.classId, r.ft));
-  const soSos = demSos ? soEm(demSos.filter((r) => trongLoc(r.classId, r.ft)).map((r) => ({ id: r.studentId }))) : null;
+  const soSos = mucSos ? soEm(mucSos.filter((r) => trongLoc(r.classId, r.ft)).map((r) => ({ id: r.studentId }))) : null;
   /* PR-18 (chủ SP 17/12): xếp theo lớp (cùng `thuTu` với tab Tất cả, em ngoài danh sách lớp cuối) → mức SOS cao trước → tên. Máy chủ chỉ xếp mức → tên. */
   const theoHv = (f: (h: { id: number }) => boolean) => (r: DongSos) => f({ id: r.studentId });
   const nhomLocSos = nhomDangSos<DongSos>({ sos: (r) => r.sosLevel, chuaPa: chuaCoPa, paQua: coPaQuaHan, viec: hoiViec && { coViec: theoHv(hoiViec.coViec), quaHan: theoHv(hoiViec.quaHan) } });

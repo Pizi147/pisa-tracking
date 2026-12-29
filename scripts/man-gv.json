@@ -126,6 +126,7 @@
  "web/src/modules/congViec/vuaXong.ts",
  "web/src/modules/duyet/DeXuatSuaPanel.tsx",
  "web/src/modules/duyet/KhungYeuCau.tsx",
+ "web/src/modules/duyet/PhanYeuCau.tsx",
  "web/src/modules/duyet/TheYeuCau.tsx",
  "web/src/modules/duyet/YeuCauCuaToi.tsx",
  "web/src/modules/fasttrack/CaseLuotKn.tsx",

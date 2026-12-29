@@ -16,7 +16,7 @@ import { nowIso, padCode } from '../util.ts';
 import { ngayTheoGioVN, type ViecSinh } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
 import { soCvLonNhat } from '../platform/thungRac.ts';
-import { THEO_DOI_CON, baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
+import { THEO_DOI_CON, baoTheoDoiLo, nguoiChuyenLop, type TinTheoDoi } from './giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { viecMoCuaTuyen, type KhoaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
 import { LO_LENH_SQL } from './hieuLuc.ts';
@@ -236,13 +236,14 @@ export function goTin(ids: readonly number[], s: 'dung' | 'xong' | 'giao', chuaD
   if (!ids.length) return;
   db().prepare(`DELETE FROM notifications WHERE id IN (SELECT n.id FROM json_each(?) j JOIN notifications n ON n.dedup_key >= 'gv:van_hanh:' || j.value || ':${s}:' AND n.dedup_key < 'gv:van_hanh:' || j.value || ':${s};'${chuaDoc ? ' WHERE n.read_at IS NULL' : ''})`).run(J(ids));
 }
-function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stopped', lyDo: string, chu: string | null = null, boi: number | null = 0, boQua: readonly number[] = []): void {
+function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stopped', lyDo: string, chu: string | null = null, boi: number | null = 0, boQua: readonly number[] = [], /** N539 ㉑: việc chính → chỉ những người này nhận (người ngoài theo dõi: tin mở Công việc). */ chiBao?: ReadonlyMap<number, ReadonlySet<number>>): void {
   if (!ds.length) return;
   /* S5 (L44): người phụ trách + người theo dõi việc chính biết tuyến tự xong / Dừng hẳn / mở lại — MỘT câu đọc người nhận + MỘT câu chèn tin cho cả lô; trừ người thao tác.
      `boi = null`: Hoàn tác — trả về như trước, không chuông. `boQua` (PR-84): người đã có tin riêng của cùng thao tác. */
   const luc0 = nowIso();
   if (boi !== null) {
-    const tin = ds.filter((d) => d.title).map((d) => ({ id: d.id, tieuDe: d.title!, khoa: luc0, boQua,
+    const cl = moi === 'done' ? nguoiChuyenLop(ds.filter((d) => d.l === 'chuyen_lop').map((d) => d.k), true) : null;   // N539 ㉑: ghi xong → chỉ người liên quan
+    const tin = ds.filter((d) => d.title).map((d) => ({ id: d.id, tieuDe: d.title!, khoa: luc0, boQua, chi: chiBao?.get(d.id) ?? (d.l === 'chuyen_lop' ? cl?.get(d.k) : undefined), rieng: [...chiBao?.get(d.id) ?? []], duongRieng: '/cong-viec',
       suKien: moi === 'done' ? 'xong' as const : moi === 'stopped' ? 'dung' as const : 'tien_do' as const,
       chiTiet: moi === 'done' ? 'Tự xong theo việc con' : moi === 'stopped' ? chu : 'Mở lại theo việc con' }));
     if (dangGom) dangGom.push({ boi, tin });   // người theo dõi mặc định: đọc khi gửi cả lượt
@@ -267,8 +268,8 @@ function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stop
 }
 
 /** TRONG tx: nơi khởi đầu dừng tuyến → việc chính đang mở Dừng hẳn (hệ thống, `chu` = lý do hiện ở việc). */
-export function dungViecChinh(ds: readonly DongChinh[], chu: string, boi: number | null = 0, boQua?: readonly number[]): void {
-  ghiTienDo(ds.filter((d) => d.progress !== 'done' && d.progress !== 'stopped'), 'stopped', LY_DO_HE_THONG, chu, boi, boQua);
+export function dungViecChinh(ds: readonly DongChinh[], chu: string, boi: number | null = 0, boQua?: readonly number[], chiBao?: ReadonlyMap<number, ReadonlySet<number>>): void {
+  ghiTienDo(ds.filter((d) => d.progress !== 'done' && d.progress !== 'stopped'), 'stopped', LY_DO_HE_THONG, chu, boi, boQua, chiBao);
 }
 /** TRONG tx: việc chính Chuyển lớp còn mở của các lệnh (câu con `lenhSql`, tham số `args`) → Dừng hẳn (máy) — xoá HV xoá lệnh của HV (rà PTA #2777 (2)). */
 export function dungViecChinhLenh(lenhSql: string, chu: string, ...args: unknown[]): void {
