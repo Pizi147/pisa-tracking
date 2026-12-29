@@ -164,5 +164,3 @@ Gộp vào `claude/dot-62` → rà diff, `/code-review high` cho 62a, 62b, 62c, 
 - Khung thi thật ở Hồ sơ HV: Hoàn tác điểm xong bấm Esc thì đóng cả hộp điểm lẫn khung. Không mất điểm (62c).
 - Panel lượt ở Phân tích › SOS: chấm bù xong, ô phía sau còn ghi "chưa chấm" tới khi mở lại (62c).
 - Panel Báo cáo PH mở từ Đang theo dõi ghi "Phụ trách: Chưa có người", trong khi Công việc của Admin có tên.
-- **Chờ chủ SP:** Lead BPXL mở được việc giao tay của người trong đội nhưng chỉ đọc (62d). N141 cho Lead làm thay việc của đội: có mở quyền sửa, hoàn thành ở loại việc này không.
-- **Chờ chủ SP:** tin Kết thúc học có gửi thêm Head, GĐCN, GV bộ môn không (nay GVCN, TVV, BPXL).
