@@ -181,7 +181,7 @@ export async function runPrDot61fTests(t: YThucTestKit) {
     bang(cua(ad), head, 'Admin khác Head');
     assert(loi(() => sosSvc.dangSos(ad, f))?.status === 403, 'Admin mở được Đang SOS');
   }));
-  check('D61-88 · Đang SOS: Case còn mở từ MT trước của kỹ năng đang SOS vẫn được đếm; Case của kỹ năng khác, Case đã xong thì không; Case tạm chỉ ở lượt tạm', thu(() => {
+  check('D61-88 · Đang SOS: Case còn mở từ MT trước của kỹ năng đang SOS vẫn được đếm; Case của kỹ năng khác, Case đã xong, Case tạm thì không', thu(() => {
     const f = { phamVi: 'chi-nhanh', branchId: one("SELECT id FROM branches WHERE code = 'MB'").id };
     const doc = (sid?: number) => { xoaNho(); const r = sosSvc.dangSos(HEAD, f).rows; return sid ? r.find((x: any) => x.studentId === sid) : r; };
     const r0 = doc().find((x: any) => x.ft && !x.tam && x.cases.some((c: any) => !c.done && x.kyNang.includes(c.topic)));
@@ -193,7 +193,7 @@ export async function runPrDot61fTests(t: YThucTestKit) {
     conn.prepare("DELETE FROM case_milestones WHERE case_id = ? AND attempt_id = ?").run(c.id, r0.attemptId);
     const co = () => doc(r0.studentId).cases.some((x: any) => x.id === c.id);
     assert(co(), 'mất Case mở từ lượt trước');
-    conn.prepare('UPDATE sos_cases SET tam = 1 WHERE id = ?').run(c.id); assert(!co(), 'Case tạm lên lượt đã chốt');
+    conn.prepare('UPDATE sos_cases SET tam = 1 WHERE id = ?').run(c.id); assert(!co(), 'Case tạm vào số đếm');
     conn.prepare("UPDATE sos_cases SET tam = 0, status = 'done' WHERE id = ?").run(c.id); assert(!co(), 'Case lượt trước đã xong');
   }));
   check('D61-89 · Danh sách và Đang SOS vẽ mức SOS tạm như Hồ sơ Lớp (viền đứt, chữ "tạm")', () => {

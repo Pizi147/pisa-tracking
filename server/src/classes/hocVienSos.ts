@@ -228,7 +228,7 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
   const cn = docCn(), lapLai = docLapLai();
   const caseLapLai = new Set([...lapLai.values()].flat());
   /* ponytail: Case lấy theo chi nhánh lớp em ĐANG học — em vừa chuyển chi nhánh thì Case của lượt ở chi nhánh cũ không hiện trong dòng (panel một em vẫn đủ). */
-  const caseCn = [...new Set([...cn.values()].map((x) => x.branchId))].map((b) => () => listCases(p, { branchId: b, anSauThi: true, kemTam: true }).rows);
+  const caseCn = [...new Set([...cn.values()].map((x) => x.branchId))].map((b) => () => listCases(p, { branchId: b, anSauThi: true }).rows);
   docTruoc([...caseCn, docPhoiHop, ...(idLuot.size ? [nguoiGiuVai, nguoiVai, vaiTvvConHieuLuc] : [])]);   // đếm phối hợp cần ba bảng vai (như `/my-work`): đi cùng lượt với danh sách Case
   const phoiHop = docPhoiHop();
   const conMoTuTruoc = (c: MappedCase) => {
@@ -237,8 +237,8 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
   };
   const cases = caseCn
     .flatMap((doc) => doc())   // D-01 (N46): tóm tắt Case / PA đang mở bỏ Case của lộ trình đã thi thật
-    /* Ý 88 (Đợt 61): thêm Case còn mở từ lượt trước của kỹ năng đang SOS, và Case tạm của lượt đang tạm (như "Case đang mở" ở Hồ sơ lớp). */
-    .filter((c) => (!c.tam || tam.has(c.studentId ?? 0)) && ((c.attemptId !== null && idLuot.has(c.attemptId)) || caseLapLai.has(c.id) || conMoTuTruoc(c)));
+    /* Ý 88 (Đợt 61): thêm Case còn mở từ lượt trước của kỹ năng đang SOS. Case tạm không vào số đếm (OV-13a). */
+    .filter((c) => (c.attemptId !== null && idLuot.has(c.attemptId)) || caseLapLai.has(c.id) || conMoTuTruoc(c));
   const moTruoc = new Map(cases.filter(conMoTuTruoc).map((c) => [c.id, c.studentId]));
   const tt = tomTatCase(cases), lopLuot = lopCuaLuot(luot.values());
 
