@@ -83,3 +83,29 @@ GV, GVCN, Head, GĐCN, Admin, TVV, Lead TVV, BPXL, CX × Chưa xong, Tất cả,
 5. Panel mở từ Đang theo dõi ghi "Phụ trách: Chưa có người", mở từ Công việc của Admin thì ghi tên Admin (có từ trước, chưa sửa).
 
 TD4-a: chụp lại 4 băm (ADMIN toi, QL / QT tat-ca, QT tat-ca cn), lệch chỉ do N551; bộ đo 99/99.
+
+## N552: đổi kỹ năng trong khung Case, ✓ đúng dòng
+Nguyên nhân (dựng lại trên dữ liệu mẫu, đúng như PTA đọc): chip kỹ năng chỉ thay Case trong khung, mọi lời báo (đã lưu, Hoàn tác) vẫn về việc gốc. Xong W2 thì dòng W2 đứng nguyên; Hoàn tác W2 lại gỡ ✓ của R.
+
+Sửa: trang Công việc cấp `CaseKhacViec` (`congViec/CaseKhacViec.tsx`). Nơi không cấp (Hồ sơ HV, lớp, chuông, Đang theo dõi) giữ như cũ.
+1. Bấm chip có dòng: mở đúng dòng đó (dòng sáng, form mở sẵn, hạn, "Việc tiếp" theo nó). Dòng vừa ✓ cũng mở lại được. Chữ dở nằm trong nháp của việc cũ, quay lại còn nguyên, không hỏi.
+2. Không có dòng, Case mở từ Tuyến, từ việc chính SOS, hoặc việc chính SOS mở từ Case: làm tại chỗ, lưu xong tải lại một lần. Máy chủ không còn trả dòng nào thì dòng đó ✓, ở lại cuối mục; việc gốc không bị ghi ✓ và không mất ✓. Hoàn tác đi cùng đường.
+3. Khung nhiều HV: bấm Case trong Tuyến mà Case thuộc nhóm thì sang đúng HV đó. Case nằm trong dòng "n HV" không xổ thì dòng nhóm sáng.
+
+Số lượt gọi `/my-work` (tính cả lượt mở trang), hai kỹ năng làm liền rồi đóng khung: trước 2, sau 2. Làm qua chip: thêm 0 lượt. Làm tại chỗ từ Tuyến / SOS: 1 lượt mỗi lần lưu hoặc Hoàn tác, như trước.
+
+| Ca | Kết quả bấm thử (Chrome, 1440, GVCN mẫu, Listening / Reading) |
+|---|---|
+| Xong R, bấm L, xong L | cả hai ✓ |
+| Mở R, bấm L, chỉ xong L | R còn, L ✓ |
+| Hoàn tác L (trong khung, ở băng của việc kế) | L về chưa xong, R giữ ✓ |
+| Gõ dở R, bấm L, quay lại | chữ còn |
+| Từ Tuyến; từ việc chính SOS; R › SOS › L | L ✓, dòng gốc không đổi |
+| Khung 2 HV, Tuyến › R, lưu mô tả | dòng R của HV đó ✓, nhóm đang mở không đổi |
+| Head xem "Tất cả": xong R, bấm L, xong L, Hoàn tác L, bấm S của GV khác | như GV; dòng nhóm của GV đó sáng |
+| "Việc tiếp" sau khi xong cả hai | sang HV kế, bỏ qua dòng ✓ |
+
+Chưa bấm: lưu ở kỹ năng không có dòng (chỉ thử mở; cùng đường với ca Tuyến).
+
+Kiểm: `tsc` web sạch; các tệp kiểm đọc những màn vừa sửa đều đạt; chưa chạy check đầy đủ. `scripts/man-gv.json` thêm một dòng vì có tệp mới.
+Hai lượt `run.js` cùng worktree dùng chung `dist-server/data/test.sqlite`, chạy song song thì sập "database is locked": chạy lần lượt.

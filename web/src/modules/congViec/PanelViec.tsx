@@ -41,6 +41,7 @@ import { tenBoEm } from './DanhSachViec.tsx';
 import { KHOA_CHAM_SPEAKING, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv } from '@shared/domain/index.ts';
 import { PanelChamSpeaking } from './PanelChamSpeaking.tsx';
 import { ViecKhacHv } from './ViecKhacHv.tsx';
+import { CaseKhacViec, TrongViecKhac } from './CaseKhacViec.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { soCuaKhoa } from './lamTaiCho.ts';
 import { PanelTraLai } from './PanelTraLai.tsx';
@@ -116,13 +117,14 @@ export function PanelViec(p: PropsViec) {
   const caseKhac = /^case-(\d+)$/.exec(cuoi)?.[1];
   const caseId = caseKhac ? Number(caseKhac) : caseViec;
   const dangXemCase = caseId !== null && (cuoi === 'case' || !!caseKhac);
-  const baoDoi = useContext(BaoDoiViec);
+  const baoDoi = useContext(BaoDoiViec), kv = useContext(CaseKhacViec);
   /* Đợt 60b: Case vừa mở lại / vừa hoàn tác chốt → danh sách tải lại một lần; là Case của chính việc này thì dòng bỏ ✓. */
   const cv = useContext(ViecVuaLuu);
   const caseVeMo = (id: number) => {
     const cua = id === caseViec;
     if (cua) cv?.bao(null);
-    if (baoDoi) baoDoi({ loai: 'dong', id: 0, han: p.it.due ?? null, taiLai: true, moLai: cua });
+    else if (kv) kv.lam(id);
+    if (baoDoi && (cua || !kv)) baoDoi({ loai: 'dong', id: 0, han: p.it.due ?? null, taiLai: true, moLai: cua });
   };
   /* Nút vừa bấm ("Xem Case" / ‹) ẩn theo lớp của nó — focus sang lớp vừa hiện, người dùng bàn phím không mất chỗ. */
   const lopViec = useRef<HTMLDivElement>(null);
@@ -156,12 +158,13 @@ export function PanelViec(p: PropsViec) {
       </HienLaiPanel.Provider>
       {dangXemCase && (
         <div ref={lopCase}>
-          <NganCase caseId={caseId} viecBanDau={{ loai: 'case' }} paViec={p.it.paId ?? null} tuSos={!!caseKhac} hocVien={p.it.studentId !== null ? p.it.studentName : null} lop={p.it.classCode} onClose={p.onDong} onChanged={(paId) => {
-            /* Đợt 42a: Case mở từ Tuyến là việc khác — việc đang mở chưa chắc xong: tải lại danh sách, không ghi "✓ Xong" cho nó. */
-            if (caseKhac && baoDoi) baoDoi({ loai: 'dong', id: 0, han: p.it.due ?? null, taiLai: true });
+          <TrongViecKhac cua={caseKhac ? Number(caseKhac) : null}><NganCase caseId={caseId} viecBanDau={{ loai: 'case' }} paViec={p.it.paId ?? null} tuSos={!!caseKhac} hocVien={p.it.studentId !== null ? p.it.studentName : null} lop={p.it.classCode} onClose={p.onDong} onChanged={(paId) => {
+            /* Đợt 42a: Case mở từ Tuyến là việc khác — việc đang mở chưa chắc xong: tải lại danh sách, không ghi "✓ Xong" cho nó. N552: dòng của đúng Case đó mới ✓. */
+            if (caseKhac && kv) kv.lam(Number(caseKhac));
+            else if (caseKhac && baoDoi) baoDoi({ loai: 'dong', id: 0, han: p.it.due ?? null, taiLai: true });
             else if (paId == null || p.it.paId == null || paId === p.it.paId) p.onDaLam();
           }}
-            veNguon={{ nhan: tenBoEm(p.it), onClick: xem.lui }} />
+            veNguon={{ nhan: tenBoEm(p.it), onClick: xem.lui }} /></TrongViecKhac>
         </div>
       )}
     </NhapViec></BaoHoanTacCase.Provider>
