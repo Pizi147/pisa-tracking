@@ -71,6 +71,21 @@ Ba chỗ 2, 3, 6 chung một commit vì cùng một hàm và cùng một chỗ n
 
 `ponytail:` mới, `luuChac.ts`: mất mạng **sau khi** máy chủ đã ghi, rồi bấm tiếp giá trị khác, thì Hoàn tác lùi thiếu một bước.
 
+## Sửa sau rà phần 62j (N546), làm trên nhánh này
+| Chỗ | Kiểm lại | Sửa | Phép kiểm |
+|---|---|---|---|
+| 1 · Rớt mạng giữa lúc chuyển một HV | Có thật: HV bị ghi "Lỗi hệ thống", bỏ cả ngày, người quyết nhận tin | `thiHanhGiuaKhoa`: lỗi tạm ném tiếp, cả nhóm cuộn lại và giữ hẹn | D62j-4 |
+| 2 · Nhóm đầu hỏng chặn nhóm sau | Có thật, dựng được trên Turso giả | `db.ts` `gapLoiTam`: máy bận hoặc sắp hết giờ thì dừng cả lượt; rớt mạng hoặc mất giao dịch thì giữ hẹn nhóm đó, làm nhóm kế | D62j-5, 7, 8 |
+
+Ba điều thêm ngoài lời rà, thiếu thì bản sửa 2 không đúng:
+- Phải nối lại sau khi rớt: không nối lại thì nhóm kế cũng hỏng theo (D62j-8).
+- Một lớp có hai lịch đổi GV cùng tới hạn: lịch trước bị giữ thì lịch sau của lớp đó cũng đợi, không thì lượt sau lịch cũ đè lên GV mới (D62j-6).
+- `batDauHenDenHan` lúc đọc trước đây không có hạn giờ, nay 3 giây như chuyển lớp.
+
+Các `catch` khác trong lượt quét: hẹn Quay lại học vốn đã giữ hẹn, nay dùng chung `gapLoiTam`; đường cuối khoá, Bảo lưu, Dừng học không có `catch` từng HV. "Ngay hôm nay" dùng chung hàm: rớt mạng vẫn huỷ cả lần lưu như trước, câu báo đổi từ "Chưa chuyển được…" sang câu lỗi chung của app.
+
+`ponytail:` mới, `db.ts`: nhóm đầu mà tự nó mất hơn 3 giây mới hỏng thì lượt quét lúc đọc hết hạn trước khi tới nhóm sau; nhóm sau khi đó chỉ chạy ở hàm sáng thứ Hai. Gặp thật thì cho nhóm vừa hỏng xuống cuối hàng.
+
 ## Để bấm thử cuối
 - Head, HV đang hẹn Lộ trình mới: bấm nhanh bốn, năm nút Môn học liền nhau, rồi mở lại panel: đúng cái vừa thấy; Lịch sử có dòng cho các lần sửa.
 - Đổi Môn học rồi gõ ngay Target khi đang "Đang lưu…": chữ không mất.
