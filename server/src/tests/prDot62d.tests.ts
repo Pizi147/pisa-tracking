@@ -142,6 +142,14 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     bang(ds.map((v) => v.key).sort(), day, 'tải hết các trang');
     assert(ds.every((v, i) => !i || ds[i - 1].xong >= v.xong), 'ngày mới nhất trước');
   }));
+  check('62d-1a2 · hai người làm hai kỳ của một PA cùng ngày = hai dòng cùng khoá: dòng nào ở mép trang cũng không mất', () => {
+    const ds = Array.from({ length: 45 }, (_, i) => ({ xong: TODAY, key: `action:${1000 + (i >> 1)}`, ownerId: 7 + (i % 2) }));
+    for (let bo = 0; bo < 3; bo++) {   // xê một dòng để cặp trùng khoá rơi đúng mép
+      const ra: any[] = []; let sau: string | undefined;
+      do { const r: any = dx.catTrang(ds.slice(bo), sau); ra.push(...r.trang); sau = r.tiep ?? undefined; } while (sau);
+      bang(ra.map((v) => `${v.key}|${v.ownerId}`).sort(), ds.slice(bo).map((v) => `${v.key}|${v.ownerId}`).sort(), `bỏ ${bo} dòng đầu`);
+    }
+  });
   check('62d-1b · Admin mở việc đã xong của GV bằng link: chỉ chi nhánh mình, không Case, PA (như danh sách); Head, GĐCN, CX, QT và GV đó mở như trước; TVV, BPXL, Admin chi nhánh khác không', thu(() => {
     const gv = nguoi(['teacher', ['MB', 'CP']]), bg = banGiaoXong(gv, [MB, CP], 10), cua = (c: number) => bg.find((x) => x.cn === c)!.key;
     const moDuoc = (p: any, key: string) => ma(() => mo.moViecTheoKhoa(p, key));

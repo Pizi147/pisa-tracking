@@ -778,7 +778,7 @@ function tungKhan(ds: readonly ViecXong[]): Set<string> {
 /**
  * N142 (v34 mục 5): `GET /my-work/da-xong` — việc đã xong của `x` (người giữ như Công việc). Mặc định 30 ngày gần nhất; `cu` = Lưu trữ (cũ hơn 30 ngày, lọc
  * `tu` – `den`, trống = mọi ngày). Tìm `q` (tên HV · mã HV · lớp · tên việc, không dấu) + `lop` lọc TRƯỚC khi đếm → `dem` = số khớp theo nhóm (tab); `nhom` chỉ
- * cắt danh sách. `loai` · `khung` lọc trước khi đếm; `loc` (hạn) thì `dem` giữ nguyên (số trên cột chưa áp lọc hạn, như việc đang làm), `demLoc` = số khớp cả hạn. Phân trang keyset theo (ngày xong ↓, khoá ↓): `sau` = "ngày|khoá" của dòng cuối lượt trước, `tiep` = con trỏ lượt sau (null = hết).
+ * cắt danh sách. `loai` · `khung` lọc trước khi đếm; `loc` (hạn) thì `dem` giữ nguyên (số trên cột chưa áp lọc hạn, như việc đang làm), `demLoc` = số khớp cả hạn. Phân trang keyset theo (ngày xong ↓, khoá ↓, người làm ↓ — `catTrang`): `sau` = khoá sắp của dòng cuối lượt trước, `tiep` = con trỏ lượt sau (null = hết).
  * ponytail: dựng cả tập trong khoảng ngày rồi cắt 20 dòng (nguồn là ~10 câu trên dữ liệu sẵn có, không bảng "việc đã xong") — bảng riêng có chỉ mục nếu đo Lưu trữ chậm.
  */
 /** Đợt 39a-3: Đã xong của MỘT người khác — cùng luật xem với `/my-work?nguoi=` (`viecCuaNguoi`): Admin không Case, PA (N539 ⑯), quản lý chỉ việc ở chi nhánh mình (chủ SP 06/11). */
@@ -840,12 +840,18 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   }
   const demLoc = loc && demNhom();
   if (o.nhom && o.nhom !== 'tat-ca') ds = ds.filter((v) => nhomCua(v) === o.nhom);
-  const khoa = (v: ViecXong) => `${v.xong}|${v.key}`;
-  /* Sắp và cắt trang cùng một phép so (`<`): `localeCompare` xếp dấu câu, chữ có dấu khác `<` nên "Xem thêm" từng rơi dòng ở mép trang. Khoá việc có loại + id: không trùng. */
-  ds.sort((a, b) => (khoa(a) < khoa(b) ? 1 : khoa(a) > khoa(b) ? -1 : 0));
-  if (o.sau) ds = ds.filter((v) => khoa(v) < o.sau!);
-  const trang = ds.slice(0, DA_XONG_LUOT);
-  return { ds: trang, dem, ...(demLoc && { demLoc }), tiep: ds.length > DA_XONG_LUOT ? khoa(trang.at(-1)!) : null, tu: w.tu, den: w.den };
+  const { trang, tiep } = catTrang(ds, o.sau);
+  return { ds: trang, dem, ...(demLoc && { demLoc }), tiep, tu: w.tu, den: w.den };
+}
+/**
+ * Một lượt "Xem thêm": sắp và cắt cùng một phép so (`<`) trên cùng một khoá. `localeCompare` xếp dấu câu, chữ có dấu khác `<` nên từng rơi dòng ở mép trang.
+ * Khoá phụ là người làm: hai người làm hai kỳ của một PA là hai dòng cùng `key`.
+ */
+export function catTrang<T extends Pick<ViecXong, 'xong' | 'key' | 'ownerId'>>(ds: readonly T[], sau?: string): { trang: T[]; tiep: string | null } {
+  const khoa = (v: T) => `${v.xong}|${v.key}|${v.ownerId ?? ''}`;
+  const con = ds.filter((v) => !sau || khoa(v) < sau).sort((a, b) => (khoa(a) < khoa(b) ? 1 : khoa(a) > khoa(b) ? -1 : 0));
+  const trang = con.slice(0, DA_XONG_LUOT);
+  return { trang, tiep: con.length > DA_XONG_LUOT ? khoa(trang.at(-1)!) : null };
 }
 
 /* 43b: Case sang thẳng GV mới chốt người lúc xong như mọi đường đổi chủ (`datChotTruoc`: hanChuyenLop không nhập được tệp này). */
