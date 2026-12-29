@@ -39,6 +39,7 @@ export async function runPrThongBaoTests(t: any) {
   const CVXL = get(`SELECT user_id u FROM lop_xep_lich WHERE class_id = ?`, LOP)?.u as number | undefined;
   const BPXL = CVXL ? [CVXL] : vai('scheduler');
   const GVCN = all(`SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'`, LOP).map((r) => r.u as number);
+  const GVBM = all(`SELECT DISTINCT user_id u FROM teacher_assignments WHERE class_id = ? AND is_core = 0 AND status = 'active'`, LOP).map((r) => r.u as number);
   let dem = 0;
   const emMoi = () => {
     const r = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: `PRTB HV ${++dem}`, target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }] });
@@ -169,7 +170,7 @@ export async function runPrThongBaoTests(t: any) {
     assert(!all(`SELECT 1 FROM notifications WHERE kind = 'ket_thuc_lop' AND entity_id = ?`, lop).length, 'PR-TB2: vẫn chuông kết thúc lớp');
   }));
 
-  /* N177: người nhận = GVCN lớp + TVV của em + BPXL lớp, trừ người bấm; không việc mới. */
+  /* N177, N553: người nhận = GVCN lớp + TVV của em + BPXL lớp + GV bộ môn, Head, GĐCN, trừ người bấm; không việc mới. */
   const ktHoc = (n: number) => {
     const tvv = vai('consultant')[0];
     const ems = Array.from({ length: n }, () => emMoi().sid);
@@ -178,9 +179,9 @@ export async function runPrThongBaoTests(t: any) {
     xoaNho();
     return { tvv, ems, viec: (get('SELECT COUNT(*) n FROM tasks').n as number) };
   };
-  const canNhan = (tvv: number) => [...new Set([...GVCN, ...BPXL, tvv])].filter((x) => x !== P.admin.userId);
+  const canNhan = (tvv: number) => [...new Set([...GVCN, ...BPXL, tvv, ...GVBM, HEAD[0], ...vai('branch_director').slice(0, 1)])].filter((x) => x !== P.admin.userId);
 
-  check('TB-10 · N177 Kết thúc học một HV → GVCN · TVV · BPXL mỗi người MỘT chuông, không việc; người bấm không nhận', () => thu(() => {
+  check('TB-10 · N177 Kết thúc học một HV → GVCN · TVV · BPXL GV bộ môn · Head · GĐCN (N553) mỗi người MỘT chuông, không việc; người bấm không nhận', () => thu(() => {
     const { tvv, ems: [sid], viec } = ktHoc(1);
     students.setStudentStatus(P.admin, sid, 'finished', TODAY, 'Học xong');
     const ds = all(`SELECT user_id u, title, duong FROM notifications WHERE kind = 'ket_thuc_hoc'`);

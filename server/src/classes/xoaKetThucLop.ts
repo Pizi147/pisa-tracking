@@ -20,6 +20,7 @@ import { XEP_LICH_SQL, headCua } from '../worklist/nguoiNhan.ts';
 import { conLam } from '../worklist/hieuLuc.ts';
 import { emChuaCoLenh, huyNhieuLenh, khoaLenhNguoiKhac, quyenLenh } from './lenhChuyen.ts';
 import { doiTrangThai } from '../students/trangThaiHv.ts';
+import { gomKetThucHoc } from '../worklist/tuyenLe.ts';
 import { quetMoiNgay, type ViecQuet } from '../platform/mocHeThong.ts';
 import { docTruocKhung, dongKhungHetViec, donTheoDoiCu } from '../worklist/giaoViec.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
@@ -227,7 +228,7 @@ export function ketThucLop(p: Principal | null, classId: number, o: { lyDo?: str
       const r = huyNhieuLenh(p, ids, `Lớp ${c.code} kết thúc`);
       if (r.failed.length) throw loi(400, '{x} — huỷ quyết định đó ở Chuyển lớp rồi kết thúc lớp.', { x: r.failed[0].message });
     }
-    for (const sid of ketThucEm) doiTrangThai(p!, sid, { status: 'finished', date: ngay, reason: `Lớp ${c.code} kết thúc`, huyLenh: true });
+    if (ketThucEm.length) gomKetThucHoc(p!.userId, () => { for (const sid of ketThucEm) doiTrangThai(p!, sid, { status: 'finished', date: ngay, reason: `Lớp ${c.code} kết thúc`, huyLenh: true }); });   // N553: một tin mỗi người cho cả lớp
     if (conCho) {
       writeAudit({ actorUserId: p!.userId, action: 'class.finish_scheduled', entityType: 'class', entityId: classId, entityLabel: c.code,
         after: { ketThucHoc: ketThucEm, conCho } });
