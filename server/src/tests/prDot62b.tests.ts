@@ -80,6 +80,9 @@ export async function runPrDot62bTests(t: any) {
       chay(`INSERT INTO yeu_cau_duyet ${cot} VALUES (?, 'hoc-thuat', ?, ?, ?, 'cho', ?)`, loai, dt, dtId, GV.userId, new Date().toISOString());
       bang(cv(id), null, `thẻ ${loai}`); chay(`DELETE FROM yeu_cau_duyet WHERE loai = ? AND doi_tuong_id = ?`, loai, dtId); assert(cv(id), 'hết thẻ');
     }
+    for (const moc of ['den_cuoi_khoa', 'mini_test']) {   // PA bổ trợ chạy hết khoá: việc tiếp vẫn Chốt Case
+      chay(`UPDATE case_interventions SET closed_reason = 'het_moc', moc_quy_che = ? WHERE id = ?`, moc, pa); bang([cv(id), tiep(id)?.[0]], [null, 'Chốt Case'], moc); chay(`UPDATE case_interventions SET closed_reason = 'done', moc_quy_che = NULL WHERE id = ?`, pa); assert(cv(id), `${moc}: trả lại`);
+    }
     chay(`UPDATE case_interventions SET status = 'planned', approval_state = 'pending', completed_date = NULL WHERE id = ?`, themPa(id)); bang(cv(id), null, 'PA chờ duyệt');
   }));
   check('D62b-3d · HV đã đạt lại (MT sau, hoặc Overall): PA xong thì việc tiếp là Chốt Case; chưa đạt tiếp thì lại Thêm PA', thu(() => {
