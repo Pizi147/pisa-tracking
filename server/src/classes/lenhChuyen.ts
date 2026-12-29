@@ -614,13 +614,13 @@ export function huyCacLenh(p: Principal, ls: readonly any[], why: string | null)
   /* OV-13m: lệnh của Bước tiếp "Lộ trình mới · Lớp khác" bị huỷ (ở đâu cũng vậy) → lộ trình về "Chọn bước tiếp", không kẹt ở lựa chọn không còn lệnh.
      ponytail: ghi theo từng lộ trình — lệnh loại này ra từng HV một, không ra theo lô Cuối khoá. */
   const cuaLenh = new Map(ls.map((l) => [l.id, l]));
-  for (const bt of conn.prepare(`SELECT id, student_id, buoc_tiep_hen, json_extract(buoc_tiep_json, '$.lenhId') AS lenh FROM learning_cycles WHERE student_id IN (${DS_JSON}) AND buoc_tiep = 'lo_trinh_moi'`).all(sids) as any[]) {
+  for (const bt of conn.prepare(`SELECT id, student_id, buoc_tiep, buoc_tiep_hen, json_extract(buoc_tiep_json, '$.lenhId') AS lenh FROM learning_cycles WHERE student_id IN (${DS_JSON}) AND (buoc_tiep = 'lo_trinh_moi' OR (buoc_tiep = 'hoc_tiep' AND buoc_tiep_hen IS NOT NULL))`).all(sids) as any[]) {
     if (cuaLenh.get(bt.lenh)?.student_id !== bt.student_id) continue;
     conn.prepare('UPDATE learning_cycles SET buoc_tiep = NULL, buoc_tiep_luc = NULL, buoc_tiep_boi = NULL, buoc_tiep_json = NULL, buoc_tiep_hen = NULL WHERE id = ?').run(bt.id);
-    addJourney({ studentId: bt.student_id, cycleId: bt.id, eventType: 'buoc_tiep', eventDate: demoToday(), title: 'Sau thi: huỷ hẹn Lộ trình mới', detail: why,
+    addJourney({ studentId: bt.student_id, cycleId: bt.id, eventType: 'buoc_tiep', eventDate: demoToday(), title: `Sau thi: huỷ hẹn ${bt.buoc_tiep === 'hoc_tiep' ? 'Học tiếp' : 'Lộ trình mới'}`, detail: why,
       refTable: 'learning_cycles', refId: bt.id, createdBy: p.userId, dedupKey: `buoc_tiep:${bt.id}:${nowIso()}` });
     writeAudit({ actorUserId: p.userId, action: 'cycle.buoc_tiep', entityType: 'learning_cycle', entityId: bt.id,
-      before: { buocTiep: 'lo_trinh_moi', buocTiepHen: bt.buoc_tiep_hen ?? null }, after: { buocTiep: null, buocTiepHen: null, _nguon: 'Huỷ quyết định chuyển lớp' } });
+      before: { buocTiep: bt.buoc_tiep, buocTiepHen: bt.buoc_tiep_hen ?? null }, after: { buocTiep: null, buocTiepHen: null, _nguon: 'Huỷ quyết định chuyển lớp' } });
   }
   const ten = new Map((conn.prepare(`SELECT id, full_name FROM students WHERE id IN (${DS_JSON})`).all(sids) as any[]).map((h) => [h.id, h.full_name as string]));
   writeAuditLo(ls.map((l) => ({ actorUserId: p.userId, action: 'lenh_chuyen.huy', entityType: 'student', entityId: l.student_id, entityLabel: ten.get(l.student_id) ?? null, before: { huong: l.huong, tuan: l.tuan_bat_dau }, after: { lyDo: why } })));

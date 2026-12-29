@@ -133,4 +133,216 @@ export async function runPrDot62iTests(t: any) {
       bang(one(`SELECT due_date han FROM tasks WHERE class_id = ? AND tuyen_loai = 'hv_moi'`, L.id).han, [d.hanNhanTin('GVCN', tuan, n), d.hanNhanTin('BPXL', tuan, n)].sort().at(-1), 'việc chính theo việc con muộn nhất');
     });
   });
+
+  // ------------------------------------------------------------------ 2–5 · hẹn
+  const bt: any = await import('../loTrinh/buocTiep.ts');
+  const hv: any = await import('../students/trangThaiHv.ts');
+  const st: any = await import('../students/students.ts');
+  const lenhSvc: any = await import('../classes/lenhChuyen.ts');
+  const Q = () => loadPrincipal(HEAD), QV = () => loadPrincipal(TVV);
+  const coKq = (cy: number) => conn.prepare(`UPDATE learning_cycles SET thi_that_l = 6, thi_that_r = 6, thi_that_w = 6, thi_that_s = 6, thi_that_ngay = ?, outcome_score = 6 WHERE id = ?`).run(cong(T2, -3), cy);
+  const emThi = (l: number) => { const x = em(l); coKq(x.cy); return x; };
+  const chinh = (sid: number) => all(`SELECT t.id, t.title, t.tuyen_loai AS loai, t.tuyen_khoa AS khoa, t.due_date AS han, t.progress AS tt FROM tasks t JOIN task_students s ON s.task_id = t.id WHERE s.student_id = ? AND t.parent_task_id IS NULL ORDER BY t.id`, sid);
+  /** Tin về HV (theo tên hoặc HV gắn tin) của một người, chữ gọn. */
+  const tin = (sid: number, u?: number) => all(`SELECT n.id, n.user_id AS u, n.title, n.body, n.read_at AS doc, n.dedup_key AS k FROM notifications n JOIN students s ON s.id = ? WHERE (instr(n.title, s.full_name) OR instr(COALESCE(n.body, ''), s.full_name) OR (n.entity_type = 'student' AND n.entity_id = s.id)) ${u ? 'AND n.user_id = ?' : ''} ORDER BY n.id`, ...(u ? [sid, u] : [sid]));
+  const docHet = (u: number) => conn.prepare('UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL').run(new Date().toISOString(), u);
+  const xongViec = (id: number) => conn.prepare(`UPDATE tasks SET progress = 'done', completed_at = ? WHERE id = ?`).run(T2, id);
+  const chon = (cy: number, body: any, p = Q()) => { const r = bt.chonBuocTiep(p, cy, body); xoaNho(); return r; };
+  const bo = (cy: number, motBuoc = false) => { const r = bt.boChonBuocTiep(Q(), cy, motBuoc); xoaNho(); return r; };
+  const quay = (sid: number, body: any, p = Q()) => { const r = hv.quayLaiHoc(p, sid, body); xoaNho(); return r; };
+  const suaHen = (sid: number, lam: string, luc?: string) => { const r = hv.suaHenQuayLai(Q(), sid, lam, luc); xoaNho(); return r; };
+  const dung = (sid: number) => {
+    const cu = getConfig('demo_date'); setConfig('demo_date', T2); xoaNho();
+    try { st.setStudentStatus(Q(), sid, 'inactive', cong(T2, -14), 'Thử'); } finally { setConfig('demo_date', cu); xoaNho(); }
+    conn.prepare(`DELETE FROM notifications WHERE dedup_key LIKE 'tuyen-le:tam_dung:%'`).run();
+  };
+  const toi = (n: string) => vaoNgay(n, async () => { lenhSvc.quetLenhDenHan(n); xoaNho(); hv.chayHenQuayLai(n, 500); xoaNho(); });   // lượt quét khi đọc chỉ làm 3 HV
+  const NGAY_HEN = T6, LTM = { chon: 'lo_trinh_moi', route: 'LT2', batDau: BA, mucTieu: '7', thiTiep: '2027-09', monDangKy: ['listening', 'reading'], taoViec: true };
+  const HT = { chon: 'hoc_tiep', batDau: BA, mucTieu: '7', thiTiep: '2027-09', taoViec: true };
+  /** Ba loại hẹn giữ lớp: [tên, lưu hẹn (thân thêm), loại việc]. */
+  const HEN: [string, (l: number) => { sid: number; cy: number; ten: string }, (x: any, them?: any, p?: any) => any, string][] = [
+    ['Lộ trình mới', emThi, (x, them = {}, p) => chon(x.cy, { ...LTM, ...them }, p), 'lo_trinh_moi'],
+    ['Học tiếp', emThi, (x, them = {}, p) => chon(x.cy, { ...HT, ...them }, p), 'hoc_tiep'],
+    ['Quay lại học · Học tiếp', (l) => { const x = em(l); dung(x.sid); return x; }, (x, { batDau, ...them } = {} as any, p) => quay(x.sid, { cach: 'hoc_tiep', tuan: batDau ?? BA, thiTiep: '2027-09', taoViec: true, ...them }, p), 'quay_lai'],
+    ['Quay lại học · Lộ trình mới', (l) => { const x = em(l); dung(x.sid); return x; }, (x, { batDau, ...them } = {} as any, p) => quay(x.sid, { cach: 'lo_trinh_moi', tuan: batDau ?? BA, mucTieu: '7', route: 'LT2', thiTiep: '2027-09', ...them }, p), 'lo_trinh_moi'],
+  ];
+  const W = (n: string, h = NGAY_HEN) => d.tuanLich(n, h).replace(' ', '\u00a0');
+
+  for (const [ten, dungEm, hen, loai] of HEN) {
+    await checkAsync(`D62i-2 · ${ten} hẹn tuần: việc, tin có ngay lúc lưu, hạn trước tuần đó, mô tả đủ`, async () => {
+      for (const n of NGAY) for (const tuan of [KE, BA]) await vaoNgay(n, async () => {
+        const L = lop(), x = dungEm(L.id), da = viec(x.sid).length;
+        hen(x, { batDau: tuan });
+        const ds = viec(x.sid).slice(da), c = chinh(x.sid).at(-1);
+        bang(hanCua(L, ds), CAN[tuan][NGAY.indexOf(n)], `quyết ${n} cho ${tuan}`);
+        bang([c.loai, c.tt, c.han], [loai, 'not_started', cong(tuan, -1)], 'việc chính');
+        for (const v of ds) for (const can of [`: ${L.ma}`, `- Bắt đầu: ${W(tuan, n)}`, '- Target: ', '- Thi tiếp: ', '- Kỹ năng học: ']) assert(v.note.includes(can), `mô tả thiếu "${can}": ${v.note}`);
+        const bao = tin(x.sid).filter((r: any) => !r.k.startsWith('gv:') && r.k.includes(loai));
+        if (loai !== 'hoc_tiep') assert(bao.some((r: any) => r.u === L.gvbm && r.body === `Bắt đầu ${d.tuanLich(tuan, n)}`), `GV bộ môn có tin: ${JSON.stringify(bao)}`);
+        for (const u of [L.gvcn, L.bpxl, L.gvbm, TVV]) assert(bao.filter((r: any) => r.u === u).length + ds.filter((v: any) => v.u === u).length <= 1, `mỗi người một tin (${u}): ${JSON.stringify(bao)}`);
+      });
+    });
+    await checkAsync(`D62i-2 · ${ten} hẹn, không giao việc: chỉ tin, gửi lúc lưu; tới tuần không báo lần hai`, async () => {
+      const L = lop(), x = dungEm(L.id), da = viec(x.sid).length;
+      await vaoNgay(NGAY_HEN, async () => { hen(x, { taoViec: false }); });
+      bang(viec(x.sid).length, da, 'không việc');
+      const truoc = tin(x.sid);
+      assert(truoc.some((r: any) => r.u === L.gvcn), `GVCN có tin: ${JSON.stringify(truoc)}`);
+      await toi(BA);
+      bang([viec(x.sid).length, tin(x.sid).filter((r: any) => !truoc.some((q: any) => q.id === r.id))], [da, []], 'tới tuần');
+      bang(one('SELECT status s FROM students WHERE id = ?', x.sid).s, 'active', 'đã học');
+    });
+    await checkAsync(`D62i-3 · ${ten}: tới tuần chỉ thi hành, việc giữ; Hoàn tác sau đó dừng đúng việc`, async () => {
+      const L = lop(), x = dungEm(L.id);
+      await vaoNgay(NGAY_HEN, async () => { hen(x); });
+      const v0 = viec(x.sid), t0 = tin(x.sid);
+      await toi(BA); await toi(BA);
+      bang(viec(x.sid), v0, 'việc y nguyên');
+      bang(tin(x.sid).filter((r: any) => !t0.some((q: any) => q.id === r.id)), [], 'không tin mới');
+      const s = one('SELECT status s, hen_quay_lai h FROM students WHERE id = ?', x.sid), lt = one('SELECT buoc_tiep_hen h, buoc_tiep_json j FROM learning_cycles WHERE id = ?', x.cy);
+      bang([s.s, s.h, lt.h, /viecHen/.test(lt.j ?? '')], ['active', null, null, false], 'đã thi hành');
+      await vaoNgay(BA, async () => { if (ten.startsWith('Quay lại')) { hv.hoanTacQuayLai(Q(), x.sid); xoaNho(); } else bo(x.cy); });
+      bang([...new Set(viec(x.sid).filter((v: any) => v0.some((o: any) => o.id === v.id && o.tt !== 'stopped')).map((v: any) => v.tt))], ['stopped'], 'Hoàn tác: việc Dừng hẳn');
+    });
+    await checkAsync(`D62i-3 · ${ten} đặt trước bản này (chưa có việc): sinh lúc thi hành như cũ`, async () => {
+      const L = lop(), x = dungEm(L.id), da = viec(x.sid).length;
+      await vaoNgay(NGAY_HEN, async () => { hen(x, { taoViec: false }); });
+      conn.prepare(`UPDATE learning_cycles SET buoc_tiep_json = json_set(json_remove(buoc_tiep_json, '$.viecHen'), '$.vao.taoViec', json('true')) WHERE id = ? AND buoc_tiep_json IS NOT NULL`).run(x.cy);
+      conn.prepare(`UPDATE students SET hen_quay_lai = json_set(json_remove(hen_quay_lai, '$.viecHen'), '$.vao.taoViec', json('true')) WHERE id = ? AND hen_quay_lai IS NOT NULL`).run(x.sid);
+      await toi(BA);
+      bang(viec(x.sid).length - da, 2, 'GVCN, BPXL');
+    });
+    await checkAsync(`D62i-3 · ${ten}: bắt đầu sớm một hẹn đã có việc: việc giữ, không báo lần hai`, async () => {
+      const L = lop(), x = dungEm(L.id);
+      await vaoNgay(NGAY_HEN, async () => {
+        hen(x); const v0 = viec(x.sid);
+        hen(x, { batDau: ten.startsWith('Quay lại') ? NGAY_HEN : 'ngay' });
+        const v1 = viec(x.sid);
+        bang(v1.map((v: any) => [v.id, v.u, v.tt]), v0.map((v: any) => [v.id, v.u, v.tt]), 'cùng việc');
+        assert(v1.at(-1).note.includes(`- Bắt đầu: ${W(NGAY_HEN)}`), v1.at(-1).note);
+        bang(one('SELECT status s FROM students WHERE id = ?', x.sid).s, 'active');
+      });
+    });
+    await checkAsync(`D62i-4 · ${ten}: đổi tuần, Target, môn bốn lần liền: việc giữ, mô tả theo bản cuối, mỗi người đúng một tin Cập nhật; người đặt có tin`, async () => {
+      const L = lop(), x = dungEm(L.id);
+      await vaoNgay(NGAY_HEN, async () => {
+        hen(x, {}, QV());
+        const v0 = viec(x.sid).filter((v: any) => v.tt !== 'stopped'); docHet(L.gvcn);
+        conn.prepare(`UPDATE tasks SET note = note || char(10) || 'Ghi thêm tay' WHERE id = ?`).run(v0.find((v: any) => v.u === L.gvcn).id);
+        for (const mon of [['listening'], ['listening', 'reading'], ['writing2'], ['speaking']]) hen(x, { monDangKy: mon, batDau: KE });
+        const v1 = viec(x.sid).filter((v: any) => v.tt !== 'stopped');
+        bang(v1.map((v: any) => [v.id, v.u]), v0.map((v: any) => [v.id, v.u]), 'cùng việc');
+        bang(hanCua(L, v1), [CN, CN], 'hạn theo tuần mới');
+        for (const v of v1) { assert(v.note.includes(`- Bắt đầu: ${W(KE)}`) && v.note.includes('- Kỹ năng học: S') && !v.note.includes(W(BA)), v.note); bang(v.note.split('\n').filter((s: string) => s.startsWith('- Kỹ năng')).length, 1); }
+        assert(v1.find((v: any) => v.u === L.gvcn).note.endsWith('Ghi thêm tay'), 'giữ chữ người dùng');
+        const cn = (u: number) => tin(x.sid, u).filter((r: any) => r.title.startsWith('Cập nhật · '));
+        bang([L.gvcn, TVV, L.bpxl, HEAD].map((u) => cn(u).length), [1, 1, 0, 0], 'một tin cho người đã đọc và người đặt');
+        assert(/Bắt đầu: .* → /.test(cn(TVV)[0].body) && /Kỹ năng học: .* → S/.test(cn(TVV)[0].body), cn(TVV)[0].body);
+      });
+    });
+    await checkAsync(`D62i-5 · ${ten}: huỷ hẹn thì việc thôi, tin chưa đọc gỡ; Hoàn tác trả đủ`, async () => {
+      const L = lop(), x = dungEm(L.id);
+      await vaoNgay(NGAY_HEN, async () => {
+        hen(x);
+        const v0 = viec(x.sid), t0 = tin(x.sid), hen0 = one('SELECT buoc_tiep_json j FROM learning_cycles WHERE id = ?', x.cy).j;
+        if (loai !== 'hoc_tiep' && !ten.startsWith('Quay lại') || loai === 'hoc_tiep') bo(x.cy); else suaHen(x.sid, 'huy');
+        bang([...new Set(viec(x.sid).map((v: any) => v.tt))], ['stopped'], 'việc thôi');
+        bang(tin(x.sid).filter((r: any) => !r.doc && /^(Việc mới|Lộ trình mới|Quay lại học|Học tiếp) · /.test(r.title)).map((r: any) => r.title), [], 'tin chưa đọc gỡ');
+        if (ten.startsWith('Quay lại')) suaHen(x.sid, 'khoi_phuc'); else chon(x.cy, JSON.parse(hen0).vao);
+        bang(viec(x.sid), v0, 'việc trả đủ');
+        const gon = (ds: any[]) => ds.filter((r) => !/^(hoc_tiep|gv:buoc_tiep):/.test(r.k)).map((r) => [r.u, r.title, r.body, r.doc, r.k]);   // hai loại tin sẵn có của Bước tiếp, không phải của việc
+        bang(gon(tin(x.sid)), gon(t0), 'tin trả đủ');
+      });
+    });
+    await checkAsync(`D62i-5 · ${ten}: người đã xong việc thì việc đó giữ, có tin huỷ; Kết thúc học, Tạm dừng khi còn chờ thì việc còn mở thôi`, async () => {
+      const L = lop(), x = dungEm(L.id), y = dungEm(L.id);
+      await vaoNgay(NGAY_HEN, async () => {
+        hen(x); xongViec(viec(x.sid).find((v: any) => v.u === L.gvcn && v.tt === 'not_started').id);
+        if (ten.startsWith('Quay lại')) suaHen(x.sid, 'huy'); else bo(x.cy);
+        bang(viec(x.sid).filter((v: any) => v.u === L.gvcn).at(-1).tt, 'done');
+        bang(tin(x.sid, L.gvcn).filter((r: any) => r.title.startsWith('Đã huỷ hẹn · ')).length, 1, 'tin huỷ');
+        hen(y); const mo = () => viec(y.sid).filter((v: any) => v.tt === 'not_started').length;
+        bang(mo(), 2);
+        st.setStudentStatus(Q(), y.sid, 'finished', NGAY_HEN, 'Thử'); xoaNho();
+        bang(mo(), 0, 'Kết thúc học');
+      });
+    });
+  }
+  await checkAsync('D62i-4b · đổi lớp hai lần: người lớp cũ thôi, người lớp mới nhận; người lớp cũ đã xong thì có tin, việc đó giữ', async () => {
+    const A = lop(), B = lop(), C = lop(), x = em(A.id); dung(x.sid);
+    await vaoNgay(NGAY_HEN, async () => {
+      const luu = (l: any) => quay(x.sid, { cach: 'lo_trinh_moi', tuan: BA, mucTieu: '7', route: 'LT2', ...(l.id === A.id ? {} : { lopMoiId: l.id }) });
+      luu(A); luu(B);
+      let mo = viec(x.sid).filter((v: any) => v.tt === 'not_started');
+      bang(mo.map((v: any) => v.u).sort(), [B.gvcn, B.bpxl].sort(), 'lớp B giữ');
+      bang(tin(x.sid, A.gvcn).length, 0, 'GVCN lớp A chưa đọc: không còn tin');
+      assert(tin(x.sid, B.gvbm).length === 1 && tin(x.sid, A.gvbm).length === 0, 'GV bộ môn theo lớp');
+      xongViec(mo.find((v: any) => v.u === B.gvcn).id); luu(C);
+      mo = viec(x.sid).filter((v: any) => v.tt === 'not_started');
+      bang(mo.map((v: any) => v.u).sort(), [C.gvcn, C.bpxl].sort(), 'lớp C giữ');
+      const cn = tin(x.sid, B.gvcn).filter((r: any) => r.title.startsWith('Cập nhật · '));
+      bang([cn.length, cn[0]?.body.includes(`Lớp: ${B.ma} → ${C.ma}`)], [1, true], `tin cho người đã xong: ${JSON.stringify(cn)}`);
+      assert(mo.every((v: any) => v.note.includes(`- Lớp: ${A.ma} → ${C.ma}`)), mo[0].note);
+    });
+    const t0 = tin(x.sid), v0 = viec(x.sid);
+    await toi(BA);
+    bang([viec(x.sid), tin(x.sid).filter((r: any) => !t0.some((q: any) => q.id === r.id))], [v0, []], 'tới tuần sang lớp C: không sinh, không báo');
+    bang(one(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, x.sid).c, C.id);
+  });
+  await checkAsync('D62i-4c · Lộ trình mới và Học tiếp sang lớp khác khi đang học: quyết định chuyển lớp ra ngay; đổi hẹn thì cùng quyết định, một tin gộp; tới tuần vào lớp, áp Target', async () => {
+    for (const than of [LTM, HT]) {
+      const A = lop(), B = lop(), C = lop(), x = emThi(A.id);
+      await vaoNgay(NGAY_HEN, async () => {
+        const xem = than === HT ? bt.viecSeGiaoBuocTiep(Q(), x.cy, 'hoc_tiep', { tuan: BA, lop: B.id }) : bt.xemTruocLoTrinhMoi(Q(), x.cy, { ...LTM, lopMoiId: B.id }).viec; xoaNho();
+        const { taoViec: _, ...b } = than;
+        chon(x.cy, { ...b, lopMoiId: B.id }, QV());
+        const l = () => one(`SELECT id, lop_dich_id d, trang_thai tt, tuan_bat_dau t FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1`, x.sid), l0 = l();
+        bang([l0.d, l0.tt, l0.t], [B.id, 'cho', BA], 'quyết định');
+        const nt = one(`SELECT v.han, COALESCE(v.phu_trach_id, v.nguoi_luat) u FROM viec_nhan_tin v WHERE v.class_id = ? AND v.trang_thai = 'mo'`, B.id);
+        bang([nt?.u, nt?.han], [B.bpxl, CAN[BA][1][1]], 'BPXL lớp đến');
+        assert(xem.some((v: any) => v.vai === 'BPXL' && v.han === nt.han), `hộp báo trước: ${JSON.stringify(xem)}`);
+        for (const [mon, lm] of [[['listening'], B], [['reading'], B], [['writing2'], C], [['speaking'], C]] as any) chon(x.cy, { ...b, monDangKy: mon, lopMoiId: lm.id });
+        bang([l().id, l().d], [l0.id, C.id], 'cùng quyết định, lớp mới');
+        const cn = tin(x.sid, TVV).filter((r: any) => r.title.startsWith('Cập nhật · '));
+        bang(cn.length, 1, `một tin gộp: ${JSON.stringify(cn)}`);
+        assert(cn[0].body.includes(`${B.ma} → ${C.ma}`) && /Kỹ năng học: .* → S/.test(cn[0].body), cn[0].body);
+      });
+      await toi(BA);
+      bang([one(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, x.sid).c, one('SELECT target_score t FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1', x.sid).t, one('SELECT buoc_tiep b FROM learning_cycles WHERE id = ?', x.cy).b], [C.id, 7, than.chon], 'tới tuần');
+    }
+  });
+  await checkAsync('D62i-4d · Học tiếp ↔ Lộ trình mới, bật tắt Giao việc: đúng một bộ việc mở', async () => {
+    const L = lop(), x = emThi(L.id);
+    await vaoNgay(NGAY_HEN, async () => {
+      const mo = () => viec(x.sid).filter((v: any) => v.tt === 'not_started').length, loai = () => chinh(x.sid).filter((c: any) => c.tt === 'not_started').map((c: any) => c.loai);
+      chon(x.cy, HT); chon(x.cy, LTM); bang([mo(), loai()], [2, ['lo_trinh_moi']]);
+      chon(x.cy, { ...LTM, taoViec: false }); bang([mo(), loai()], [0, []]);
+      chon(x.cy, { ...HT }); bang([mo(), loai()], [2, ['hoc_tiep']]);
+      chon(x.cy, { chon: 'ket_thuc' }); bang(chinh(x.sid).filter((c: any) => c.tt === 'not_started' && c.loai !== 'dung_hoc').length, 0, 'Kết thúc học');
+    });
+  });
+  await checkAsync('D62i-3f · tới tuần không thi hành được: việc Dừng hẳn, mô tả ghi lý do, người hẹn có tin', async () => {
+    const A = lop(), B = lop(), x = em(A.id); dung(x.sid);
+    await vaoNgay(NGAY_HEN, async () => { quay(x.sid, { cach: 'lo_trinh_moi', tuan: BA, mucTieu: '7', route: 'LT2', lopMoiId: B.id }); });
+    conn.prepare(`UPDATE classes SET status = 'finished' WHERE id = ?`).run(B.id);
+    await toi(BA);
+    const ds = viec(x.sid).filter((v: any) => v.note?.includes('Chưa bắt đầu được: '));
+    bang(ds.map((v: any) => v.tt), ['stopped', 'stopped'], JSON.stringify(viec(x.sid)));
+    assert(tin(x.sid, HEAD).some((r: any) => r.title.startsWith('Chưa quay lại học được')), 'người hẹn có tin');
+  });
+  await checkAsync('D62i-5b · HV học lại bằng đường khác trong lúc chờ: việc của hẹn thôi; Hoàn tác lần sửa hẹn trả việc như trước', async () => {
+    const A = lop(), x = em(A.id), y = em(A.id); dung(x.sid); dung(y.sid);
+    await vaoNgay(NGAY_HEN, async () => {
+      quay(x.sid, { cach: 'lo_trinh_moi', tuan: BA, mucTieu: '7', route: 'LT2' });
+      st.setStudentStatus(Q(), x.sid, 'active', NGAY_HEN, 'Thử'); xoaNho();
+      bang(viec(x.sid).filter((v: any) => v.tt === 'not_started').length, 0);
+      quay(y.sid, { cach: 'lo_trinh_moi', tuan: BA, mucTieu: '7', route: 'LT2' });
+      docHet(A.gvcn);
+      const v0 = viec(y.sid), t0 = tin(y.sid).map((r: any) => [r.u, r.title, r.body]);
+      const { luc } = quay(y.sid, { cach: 'lo_trinh_moi', tuan: KE, mucTieu: '6', route: 'LT2' });
+      bang(tin(y.sid, A.gvcn).filter((r: any) => r.title.startsWith('Cập nhật')).length, 1);
+      suaHen(y.sid, 'hoan_tac', luc);
+      bang([viec(y.sid), tin(y.sid).map((r: any) => [r.u, r.title, r.body])], [v0, t0]);
+    });
+  });
 }
