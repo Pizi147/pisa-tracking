@@ -24,7 +24,7 @@ import { demoToday, gioNay, nowNghiepVu } from '../demoConfig.ts';
 import { datGioHan, gioHan, gioMoiCua, hanKemGio, hanTin } from '../worklist/hanGio.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit, type TinMoi } from '../platform/audit.ts';
-import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
+import { HV_DANG_HOC_SQL, LOP_TU_DAT_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
 import { khongTvvCua, laLeadTvv, tvvConVai, tvvHieuLuc } from '../worklist/viecTvv.ts';
 import { KHONG_TVV_SQL, chonLanLuot, coVai, conVaiO, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
@@ -1356,7 +1356,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
        LEFT JOIN enrollments e ON e.id = (SELECT MAX(x.id) FROM enrollments x WHERE x.student_id = s.id AND x.status = 'active')
        LEFT JOIN classes c ON c.id = e.class_id
       WHERE v.trang_thai = 'mo'${o.studentId ? ' AND v.student_id = ?' : ''}
-        AND (pa.id IS NULL OR (pa.status != 'cancelled' AND NOT ${LUOT_SAU_THI_SQL('pa')}))`;   // N46 (rà #2233 P1-4): việc theo lượt sau thi thật / lượt huỷ không còn là việc
+        AND (pa.id IS NULL OR (pa.status != 'cancelled' AND NOT ${LOP_TU_DAT_SQL('pa.class_id')} AND NOT ${LUOT_SAU_THI_SQL('pa')}))`;   // N539 ㉖ · N46 (rà #2233 P1-4): việc theo lượt sau thi thật / lượt huỷ không còn là việc
   const em = o.studentId ? [o.studentId] : [];
   const rows = docNho(   // TOC-DO-2511: nhớ trong request; chép dòng — dưới còn push + gán `r.nhan`
     `${COT}${baoPhCuKhiKiem.bat ? ' AND (s.consultant_user_id = ? OR ? = 1)' : gvXem || pv.all ? '' : !ql ? ` AND (s.consultant_user_id = ?${lead ? ' OR v.nguoi_luat = ?' : ''})`

@@ -25,7 +25,7 @@ import { datGioHan, gioHan, gioHanLo, gioMoiCua, hanKemGio, hanTin } from './han
 import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { ghiNhatKy, notify, notifyLo, nguoiVaiCuaChiNhanh, quanLyCuaChiNhanh, writeAudit, type NhomTin, type TinMoi } from '../platform/audit.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
-import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
+import { HV_DANG_HOC_SQL, LOP_TU_DAT_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import { laNangCap, nguoiLam, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { gvcnCuaEm, nguoiGiuDot, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
@@ -2769,7 +2769,9 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
                 -- N479: hạn khi HV quay lại học
               ${SU_KIEN_TAM_DUNG_SQL('v.student_id')} AS quay_lai,   -- rà 25/11 PR 2 (N34 ③): Trao đổi với PH = sự kiện Tạm dừng / Quay lại (JSON, khoangTuSuKien); Vận hành dùng cột này cho tên HV
               CASE WHEN v.tra_lai_id IS NOT NULL THEN CASE WHEN ${SUA_LA_GVCN_SQL('v.tra_lai_id', 'v.student_id')} THEN 'gvcn' ELSE 'gv' END END AS cho   -- N295 ⑭ (chữ, không trùng cho = 1 của Vận hành)
-         FROM viec_bao_ph v LEFT JOIN discipline_measures m ON m.id = COALESCE(v.measure_id, v.bao_lai_cua) WHERE v.phu_trach_id = ? AND v.trang_thai = 'mo'`, 'v'),
+         FROM viec_bao_ph v LEFT JOIN discipline_measures m ON m.id = COALESCE(v.measure_id, v.bao_lai_cua) WHERE v.phu_trach_id = ? AND v.trang_thai = 'mo'
+          AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id AND ${LOP_TU_DAT_SQL('a.class_id')})   -- N539 ㉖
+        `, 'v'),
     /* như dòng theo luật (dongPhoiHopTheoViec · Trao đổi với PH về kết quả Test) */
     veToi(`SELECT 'phoi_hop', x.id, x.student_id, x.phu_trach_id, x.giao_boi, NULL, x.han_chon, NULL, x.attempt_id, NULL, NULL, x.kind, x.custom_name, a.attempt_no, x.pb_moc, x.created_at, NULL, NULL, NULL, NULL, NULL
          FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
