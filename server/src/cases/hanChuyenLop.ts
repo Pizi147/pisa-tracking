@@ -78,7 +78,7 @@ function hanTruocKhiRoi(conn: any, ds: readonly CaseSang[], homNay: string): Map
   const kq = new Map<string, HanVe>();
   for (const r of conn.prepare(`WITH roi AS (SELECT json_extract(j.value, '$[0]') AS c, (SELECT m.luc FROM viec_han_lan m WHERE m.loai = 'chuyen_lop:moc' AND m.viec_id = json_extract(j.value, '$[0]')
           AND m.nguoi_cu = json_extract(j.value, '$[1]') AND m.ngay = ?2 ORDER BY m.id DESC LIMIT 1) AS tu FROM json_each(?1) j)
-      SELECT h.id, h.loai, h.viec_id, h.han_cu, h.han_moi, h.gio_cu FROM roi JOIN viec_han_lan h ON h.loai IN ('chuyen_lop:han_xac_nhan', 'chuyen_lop:han_them_pa') AND h.viec_id = roi.c AND h.luc >= roi.tu
+      SELECT h.id AS id, h.loai AS loai, h.viec_id AS viec_id, h.han_cu AS han_cu, h.han_moi AS han_moi, h.gio_cu AS gio_cu FROM roi JOIN viec_han_lan h ON h.loai IN ('chuyen_lop:han_xac_nhan', 'chuyen_lop:han_them_pa') AND h.viec_id = roi.c AND h.luc >= roi.tu
       UNION ALL SELECT h.id, h.loai, h.viec_id, h.han_cu, h.han_moi, h.gio_cu FROM roi JOIN case_interventions iv ON iv.case_id = roi.c JOIN viec_han_lan h ON h.loai = 'chuyen_lop:action_due' AND h.viec_id = iv.id AND h.luc >= roi.tu
       ORDER BY 1`).all(JSON.stringify(ds.map((x) => [x.caseId, x.moi])), homNay) as any[]) {
     const k = `${r.loai}|${r.viec_id}`, co = kq.get(k);
