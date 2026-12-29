@@ -349,7 +349,7 @@ function dongBoTinThoi(ids: readonly number[], boi: number, ngayCu: readonly str
            'bg', EXISTS (SELECT 1 FROM ban_giao_gv b JOIN ban_giao_gv_mon m ON m.ban_giao_id = b.id AND m.trang_thai = 'mo'
               WHERE b.class_id = d.class_id AND b.nguoi_cu = d.nguoi_cu AND b.nguoi_lam = d.nguoi_cu AND b.hieu_luc = d.hieu_luc AND m.mon = d.khoa
                 AND (b.trang_thai = 'xong' OR b.trang_thai = 'mo' AND EXISTS (SELECT 1 FROM enrollments e JOIN students s ON s.id = e.student_id
-                     WHERE e.class_id = b.class_id AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc')}))),
+                     WHERE e.class_id = b.class_id AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc', 'b.tao_luc')}))),
            'giu', json((SELECT json_group_array(CASE WHEN t.is_core = 1 THEN 'gvcn' ELSE t.skill END) FROM teacher_assignments t WHERE t.class_id = d.class_id AND t.user_id = d.nguoi_cu AND t.status = 'active'))))
          FROM doi_phan_cong d JOIN classes c ON c.id = d.class_id LEFT JOIN users u ON u.id = d.nguoi_cu LEFT JOIN users um ON um.id = d.nguoi_moi
         WHERE d.class_id IN (SELECT value FROM json_each(?1)) AND d.nguoi_moi IS NOT d.nguoi_cu

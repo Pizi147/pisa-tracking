@@ -2,7 +2,7 @@ import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { daoDuoc, type BanGhiDao } from '../platform/ghiDao.ts';
 import { boMonBanGiaoCt } from '../normal/regular.ts';
 import { db } from '../db.ts';
-import { CO_PHIEU_GOC_SQL, CO_PHIEU_SQL, LENH_BI_THAY_SQL, LENH_TU_DUYET_SQL, PERMISSIONS, coPhieu, dotBanGiao, kyNangPhuTrach, hienMoiVao, mocLoTrinh, nhanCotBg, tenMonNgan, xemDen } from '../../../shared/domain/index.ts';
+import { CON_PHIEU_SQL, CO_PHIEU_SQL, LENH_BI_THAY_SQL, LENH_TU_DUYET_SQL, PERMISSIONS, coPhieu, dotBanGiao, kyNangPhuTrach, hienMoiVao, mocLoTrinh, nhanCotBg, tenMonNgan, xemDen } from '../../../shared/domain/index.ts';
 import { addDays } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, can, chiXemCaCn, emChiXemBoTro, lopSapNhan, lopXemTam, type Principal } from '../permissions.ts';
@@ -36,11 +36,11 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
   const ra = coTheRaLenh(p, classId);
   const tuMoi = addDays(homNay, -45), cu = [classId, tuMoi];   // tham số của `LOP_CU_SQL`
   const rows = conn.prepare(
-    `SELECT 'nguon' AS k, l.id AS a, l.huong AS b, l.trang_thai AS c, l.tuan_bat_dau AS d, l.xac_nhan_luc AS e, l.han_gvcn AS f, l.han_gvbm AS g, l.loi AS h
+    `SELECT 'nguon' AS k, l.id AS a, l.huong AS b, l.trang_thai AS c, l.tuan_bat_dau AS d, l.xac_nhan_luc AS e, CASE WHEN ${CON_PHIEU_SQL('l')} THEN l.han_gvcn END AS f, l.han_gvbm AS g, l.loi AS h
        FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND NOT ${LENH_BI_THAY_SQL('l')}   -- N255: bỏ quyết định đã có quyết định sau thay
      UNION ALL SELECT 'td', l.id, NULL, NULL, NULL, NULL, NULL, NULL, NULL   -- N273 c1: HV Tạm dừng giữ quyết định chờ — hạn bàn giao dừng (không tính vào hạn dải)
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id WHERE l.lop_nguon_id = ? AND l.trang_thai = 'cho' AND s.status = 'inactive'
-     UNION ALL SELECT 'dich', l.lop_nguon_id, n.code, l.trang_thai, l.tuan_bat_dau, l.xac_nhan_luc, l.student_id, s.full_name, ${CO_PHIEU_GOC_SQL('l')}   -- PR-85: HV sắp nhận có tên · h = có phiếu bàn giao
+     UNION ALL SELECT 'dich', l.lop_nguon_id, n.code, l.trang_thai, l.tuan_bat_dau, l.xac_nhan_luc, l.student_id, s.full_name, ${CON_PHIEU_SQL('l')}   -- PR-85: HV sắp nhận có tên · h = có phiếu bàn giao
        FROM lenh_chuyen_lop l JOIN classes n ON n.id = l.lop_nguon_id JOIN students s ON s.id = l.student_id
       WHERE l.lop_dich_id = ? AND ((l.trang_thai = 'cho' AND NOT ${LENH_BI_THAY_SQL('l')}) OR (l.trang_thai = 'da_chuyen' AND l.tuan_bat_dau >= ? AND ${CO_PHIEU_SQL('l')}))   -- Sắp nhận đếm mọi HV như chuông; N268 ②: Đã nhận không phiếu → không đếm · N269 ⑫: HV đã rời lớp này không còn ở Đã nhận
      UNION ALL SELECT 'mon', b.lenh_id, b.mon, NULL, NULL, NULL, NULL, NULL, NULL
@@ -57,7 +57,7 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
         OR ta.class_id IN (${LOP_CU_SQL}))
      UNION ALL SELECT 'tc', ta.class_id, NULL, ta.user_id, ta.skill, ta.is_core, u.full_name, substr(ta.effective_from, 1, 10), substr(ta.effective_to, 1, 10)   -- 43b-2 (N83): GV cũ còn giữ phần bàn giao của quyết định ra lúc họ dạy
        FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id WHERE (ta.class_id = ? OR ta.class_id IN (${LOP_CU_SQL})) AND ${PC_CU_LENH_SQL('ta')}
-     UNION ALL SELECT 'sap', l.id, l.student_id, s.full_name, l.lop_nguon_id, l.lop_dich_id, json_object('st', s.status, 'tt', l.trang_thai, 'huong', l.huong, 'tuan', l.tuan_bat_dau, 'ngay', substr(l.ngay_ra_lenh, 1, 10), 'xn', l.xac_nhan_luc, 'phieu', ${CO_PHIEU_GOC_SQL('l')},
+     UNION ALL SELECT 'sap', l.id, l.student_id, s.full_name, l.lop_nguon_id, l.lop_dich_id, json_object('st', s.status, 'tt', l.trang_thai, 'huong', l.huong, 'tuan', l.tuan_bat_dau, 'ngay', substr(l.ngay_ra_lenh, 1, 10), 'xn', l.xac_nhan_luc, 'phieu', ${CON_PHIEU_SQL('l')},
          'ma', CASE WHEN l.lop_nguon_id = ? THEN d.code ELSE n.code END, 'ct', n.programme_code, 'mdk', ${MDK_SQL('l')}, 'bo', l.mon_bo),
          (SELECT group_concat(b.mon) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0), (SELECT MAX(b.ghi_luc) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0)   -- Đợt 42b: Sắp chuyển hai chiều + Mới vào (45 ngày = hạn dài nhất của nhãn)
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes n ON n.id = l.lop_nguon_id JOIN classes d ON d.id = l.lop_dich_id
@@ -77,7 +77,7 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
        JOIN enrollments e ON e.student_id = x.student_id AND e.class_id = b.class_id AND e.status = 'active' JOIN students s ON s.id = x.student_id AND ${HV_DANG_HOC_SQL('s')}
      UNION ALL SELECT 'hv', COUNT(*), NULL, NULL, NULL, NULL, NULL, NULL, NULL
        FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')}
-         AND EXISTS (SELECT 1 FROM ban_giao_gv b WHERE b.class_id = e.class_id AND b.trang_thai = 'mo' AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc')})
+         AND EXISTS (SELECT 1 FROM ban_giao_gv b WHERE b.class_id = e.class_id AND b.trang_thai = 'mo' AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc', 'b.tao_luc')})
      UNION ALL SELECT 'xt', d.khoa, um.full_name, d.nguoi_moi, d.hieu_luc, d.id, NULL, NULL, NULL
        FROM doi_phan_cong d JOIN users um ON um.id = d.nguoi_moi WHERE d.class_id = ? AND d.nguoi_cu = ? AND d.trang_thai = 'da_ap' AND d.xem_den IS NOT NULL
      UNION ALL SELECT 'kqdr', COUNT(DISTINCT substr(e.started_at, 1, 10)), NULL, NULL, NULL, NULL, NULL, NULL, NULL ${EM_KQDR_FT_SQL}`,
@@ -325,7 +325,7 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
 
 /** Các quyết định `ds` (id, cung) kèm phân công, việc giao tay của các lớp `lm` (lop, cu = lớp cũ): đủ vế cho `lenhConNo`. */
 const lenhKemPcSql = () => `SELECT 'sap' AS k, l.id AS a, l.student_id AS b, s.full_name AS c, l.lop_nguon_id AS d, l.lop_dich_id AS e, json_object('st', s.status, 'tt', l.trang_thai, 'huong', l.huong, 'tuan', l.tuan_bat_dau,
-           'ngay', substr(l.ngay_ra_lenh, 1, 10), 'xn', l.xac_nhan_luc, 'phieu', ${CO_PHIEU_GOC_SQL('l')}, 'thay', ${LENH_BI_THAY_SQL('l')}, 'ma', n.code, 'ct', n.programme_code, 'mdk', ${MDK_SQL('l')}, 'bo', l.mon_bo, 'cung', (SELECT cung FROM ds WHERE ds.id = l.id), 'maDich', d.code, 'nguoi', ur.full_name, 'lyDo', l.ly_do) AS f,
+           'ngay', substr(l.ngay_ra_lenh, 1, 10), 'xn', l.xac_nhan_luc, 'phieu', ${CON_PHIEU_SQL('l')}, 'thay', ${LENH_BI_THAY_SQL('l')}, 'ma', n.code, 'ct', n.programme_code, 'mdk', ${MDK_SQL('l')}, 'bo', l.mon_bo, 'cung', (SELECT cung FROM ds WHERE ds.id = l.id), 'maDich', d.code, 'nguoi', ur.full_name, 'lyDo', l.ly_do) AS f,
            (SELECT group_concat(b.mon) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS g, (SELECT MAX(b.ghi_luc) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS h
          FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes n ON n.id = l.lop_nguon_id LEFT JOIN classes d ON d.id = l.lop_dich_id LEFT JOIN users ur ON ur.id = l.nguoi_ra_lenh WHERE l.id IN (SELECT id FROM ds)
        UNION ALL SELECT 'ta', ta.class_id, c.programme_code, ta.user_id, ta.skill, ta.is_core, u.full_name, substr(ta.effective_from, 1, 10), NULL

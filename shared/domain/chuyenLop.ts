@@ -126,7 +126,7 @@ export const coPhieu = (h: HuongLenh): boolean => h !== 'dung_hoc' && h !== 'bao
 export const lenhDemHv = (l: { lop_dich_id: number | null; trang_thai: string; han_gvcn: string | null; huong: string }): boolean =>
   l.lop_dich_id != null && l.trang_thai !== 'huy' && l.han_gvcn != null && coPhieu(l.huong as HuongLenh);
 /**
- * Cùng luật `coPhieu` ở SQL — mọi câu đọc phiếu / việc Bàn giao dùng chung. N153 ② (chủ SP 07/12): + có hạn bàn giao — lệnh tắt "Tạo Bàn giao" lưu hạn rỗng
+ * Cùng luật `coPhieu` ở SQL (+ `CON_PHIEU_SQL`) — mọi câu đọc phiếu / việc Bàn giao dùng chung. N153 ② (chủ SP 07/12): + có hạn bàn giao — lệnh tắt "Tạo Bàn giao" lưu hạn rỗng
  * (như lệnh cũ trước OV-13l): không phiếu, không việc Bàn giao GVCN / môn. Ở JS: `coPhieu(huong) && !!han_gvcn`.
  */
 /**
@@ -151,7 +151,11 @@ export const LAN_QUAY_LAI_SQL = (sid: string, cot: 'event_date' | 'created_at' =
           ORDER BY k.event_date DESC, k.id DESC LIMIT 1) = 1)`;
 /** Phiếu của MỘT lệnh, không xét lệnh sau — đọc thẳng một phiếu (`/lenh-chuyen/:id/ban-giao`, hồ sơ HV: phiếu cũ đã xác nhận vẫn đọc lại được). */
 export const CO_PHIEU_GOC_SQL = (l: string) => `${l}.huong NOT IN ('dung_hoc', 'bao_luu') AND ${l}.han_gvcn IS NOT NULL`;
-export const CO_PHIEU_SQL = (l: string) => `${CO_PHIEU_GOC_SQL(l)} AND NOT ${LENH_BI_THAY_SQL(l)}`;
+/** N539 ⑩: lệnh `l` ra trước lần quay lại học gần nhất của HV — chuyển lớp vẫn chạy (N273 c1), Bàn giao chưa làm thì thôi luôn. */
+export const LENH_TRUOC_QUAY_LAI_SQL = (l: string) => `COALESCE(${l}.tao_luc < ${LAN_QUAY_LAI_SQL(`${l}.student_id`, 'created_at')}, 0)`;
+/** Phiếu còn dùng của lệnh `l`: đã xác nhận thì vẫn đọc được, chưa thì HV không được nghỉ rồi quay lại sau khi ra lệnh. */
+export const CON_PHIEU_SQL = (l: string) => `${CO_PHIEU_GOC_SQL(l)} AND (${l}.xac_nhan_luc IS NOT NULL OR NOT ${LENH_TRUOC_QUAY_LAI_SQL(l)})`;
+export const CO_PHIEU_SQL = (l: string) => `${CON_PHIEU_SQL(l)} AND NOT ${LENH_BI_THAY_SQL(l)}`;
 /**
  * Phiếu bàn giao chuyển lớp CÒN LÀ VIỆC (chưa xác nhận) — MỘT biểu thức SQL cho thẻ "Bàn giao quá hạn" (`duyet/loaiYeuCau.ts`) và quyền xem GV cũ (N68,
  * `permissions.ts`). Lệnh cũ không có phiếu (trước OV-13l: `han_gvcn` NULL — không sinh việc, không ai xác nhận) KHÔNG tính: không mở quyền xem vô hạn.
