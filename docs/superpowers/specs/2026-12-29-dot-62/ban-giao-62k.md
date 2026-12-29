@@ -50,6 +50,11 @@ Ba vai soi bằng một agent không phải người vẽ, bấm thật ở 1440
 - **Tốc độ + compute:** mở form không gọi thêm lượt mạng; `/ref/bang-quy-doi` chỉ gọi khi chọn Số câu. Trang Case không thêm câu đọc bảng.
 - PA bổ trợ mới không còn chụp số buổi / tuần trong mô tả, nên `buoiMoiTuan` lấy theo cấu hình hiện hành; chưa màn nào dùng số này.
 
+## Sửa sau rà của PTA
+- **Case nhập bù mở lại rồi chốt:** kiểm điểm và tính band như Case thường; lớp thường không nhận điểm (D62k-24).
+- **Thẻ Chốt Case bị từ chối hoặc rút:** điểm của lần đó chỉ còn ở Lịch sử, không thành "Đánh giá sau Case" (D62k-23).
+- **Bảng quy đổi chưa tải được:** gõ số câu rồi sang Band trống vẫn gửi số câu. Chỉ Band do người dùng tự xoá mới bỏ điểm (D62k-22).
+
 ## Để bấm thử cuối
 - Thêm, sửa, thay, điều chỉnh PA: không thấy ô Số buổi. PA cũ có 10 buổi: sửa nội dung, luật lần cuối vẫn đúng.
 - Kết quả PA Tutor: để trống, 0, 3, 61. Sửa một lần ghi cũ có "dự kiến".

@@ -143,7 +143,7 @@ export async function runPrDot62kTests(t: YThucTestKit) {
     const tc = O('tc', { cach: 'phu', phu: ['6', '7', '6', '7'] }), sang = d.doiCach('tc', 'writing2', tc, 'band');
     bang([sang.band, sang.phu, d.doiCach('tc', 'writing2', { ...tc, band: '8.0', tay: true }, 'band').band], [d.fmtBand(d.bandTieuChi([6, 7, 6, 7])), tc.phu, '8.0'], 'sang Band mang band vừa tính, band gõ tay giữ nguyên');
     const luu = (x: object) => d.truocKhiLuu('tc', 'writing2', O('tc', x)).cach;
-    bang([luu({ phu: ['6', '7', '', ''] }), luu({ phu: ['6', '7', '6', '7'] }), luu({ cach: 'phu', band: '6.5', tay: true }), luu({ cach: 'phu', phu: ['6', '', '', ''], band: '6.5', tay: true }), luu({})],
+    bang([luu({ phu: ['6', '7', '', ''] }), luu({ phu: ['6', '7', '6', '7'], tay: true }), luu({ cach: 'phu', band: '6.5', tay: true }), luu({ cach: 'phu', phu: ['6', '', '', ''], band: '6.5', tay: true }), luu({})],
       ['phu', 'band', 'band', 'phu', 'band'], 'bên kia gõ dở thì mở lại; Band xoá có chủ ý thì để trống; Band gõ tay thì dùng');
     bang([d.dongDiemGui('tc', 'writing2', O('tc', {})), d.dongDiemGui('cau', 'listening', O('cau', { band: '6,5' })), d.dongDiemGui('cau', 'reading', O('cau', { cach: 'phu', phu: ['32'] })), d.dongDiemGui('tc', 'writing2', tc)],
       [[], band('listening', 6.5), cau('reading', 32), tieuChi('writing2', [6, 7, 6, 7])], 'dòng gửi');
@@ -229,6 +229,15 @@ export async function runPrDot62kTests(t: YThucTestKit) {
     bang(cases.caseDetail(QL, cid).diemChot, null, 'bỏ điểm');
   }));
 
+  check('D62k-22 · Bảng quy đổi chưa tải được: gõ 26 câu rồi sang Band (trống) và Lưu thì vẫn gửi 26 câu; đang Sửa thì điểm đã lưu còn; tự xoá Band thì mới bỏ', () => {
+    const go = O('cau', { cach: 'phu', phu: ['26'] }), sang = d.doiCach('cau', 'listening', go, 'band', null), luu = (o: any) => d.truocKhiLuu('cau', 'listening', o);
+    bang([sang.band, luu(sang), d.dongDiemGui('cau', 'listening', luu(sang))], ['', go, cau('listening', 26)], 'ghi mới');
+    const gui = (o: any) => d.diemGuiKhiLuu({ kieu: 'cau', skill: 'listening', chot: true, cuChot: true, sua: true, dau: go, o: luu(o) });
+    bang([gui(sang), gui({ ...sang, tay: true })], [undefined, []], 'đang Sửa: giữ; tự xoá Band: bỏ');
+    const xoaRoiGo = d.doiCach('cau', 'listening', { ...go, phu: ['30'], tay: true }, 'band', bangHienHanh());
+    bang([xoaRoiGo.band, xoaRoiGo.tay], [d.fmtBand(d.bandTuSoCau(bangHienHanh(), 'listening', 30)), false], 'xoá Band rồi gõ số câu khác: Band điền lại');
+    assert(/band: v, tay: true/.test(web('modules/cases/DanhGiaDiem.tsx')), 'ô Band phải ghi nhận người dùng đã sửa, kể cả khi xoá trống');
+  });
   check('D62k-20 · Sửa kết quả cuối ở form không có Chốt Case (Case đã mở lại, còn PA khác): không gửi điểm nên điểm cũ còn; chỉ đổi từ Chốt Case sang lựa chọn khác mới bỏ', () => {
     const dau = O('cau', { cach: 'phu', phu: ['26'] }), moi = O('cau', { cach: 'phu', phu: ['30'] });
     const gui = (x: any) => d.diemGuiKhiLuu({ kieu: 'cau', skill: 'listening', chot: false, cuChot: false, dau, o: dau, sua: true, ...x });
@@ -273,6 +282,36 @@ export async function runPrDot62kTests(t: YThucTestKit) {
     bang(the().truong.dn.slice(2), ['Đánh giá sau Case: Band 6.5'], 'sửa điểm');
     yc.duyetYeuCau(QL, the().id); xoaNho();
     bang([doc(cases.caseDetail(QL, cid))?.band, one('SELECT COUNT(*) n FROM case_followups WHERE case_id = ? AND metrics IS NOT NULL', cid).n], ['6.5', 1], 'duyệt');
+  }));
+
+  check('D62k-24 · Case nhập bù của Fast Track, Mở lại rồi Chốt kèm điểm: máy chủ tính band, có "Đánh giá sau Case", form Sửa điền sẵn; của lớp thường thì mở lại rồi chốt cũng không nhận điểm; lúc nhập bù giữ cách kiểm cũ', thu(() => {
+    const bu = (topic: string, lop: string, metrics?: unknown) => {
+      const { sid } = caseMoi(topic, lop);
+      const cid = cases.backfillCase(QL, { studentId: sid, topic, primaryCode: d.issuesForTopic(topic, lop === 'MB FT 101' ? null : 'FOU')[0].code, title: 'Nhập bù thử 62k', summary: 'Nhập bù cho phép kiểm 62k.', fromDate: addDays(TODAY, -40), toDate: addDays(TODAY, -20),
+        actions: [{ description: 'Nghe chép Section 3 mỗi tuần', performerSelf: true, fromDate: addDays(TODAY, -40), toDate: addDays(TODAY, -21), ketQua: 'improved' }], outcome: 'improved', note: KL, metrics, confirmDuplicate: true, idempotencyKey: `d62k-bu-${so}` }).id as number;
+      xoaNho(); return cid;
+    };
+    const moLai = (cid: number) => { cases.moLaiCase(QL, cid); xoaNho(); conn.prepare(`UPDATE case_milestones SET created_at = '2000-01-01T00:00:00.000Z' WHERE case_id = ? AND kind = 'reopened'`).run(cid); xoaNho(); };
+    const L = bu('listening', 'MB FT 101'), W = bu('writing2', 'MB FT 101'), F = bu('reading', 'MB FOU 12', cau('reading', 18, 25));
+    for (const c of [L, W, F]) moLai(c);
+    bang(doc(chot(L, cau('listening', 26))), { band: d.fmtBand(d.bandTuSoCau(bangHienHanh(), 'listening', 26)), goc: '26/40 câu' }, 'Listening');
+    const w = chot(W, tieuChi('writing2', [6, 7, 6, 7]));
+    bang([doc(w)?.band, d.oDiemTu('tc', 'writing2', w.diemChot).phu], [d.fmtBand(d.bandTieuChi([6, 7, 6, 7])), ['6', '7', '6', '7']], 'Writing 2');
+    bang([nemLoi(() => chot(F, cau('reading', 20, 25)))?.message, chot(F).status], ['Lớp thường chốt Case bằng nhận xét, không ghi điểm.', 'done'], 'lớp thường');
+  }));
+  check('D62k-23 · Lần ghi có điểm mà thẻ Chốt Case bị từ chối hoặc rút: Head chốt sau đó không ghi điểm thì không hiện điểm cũ; ghi thì hiện điểm mới; thẻ gửi lại được duyệt thì hiện', thu(() => {
+    const cho = () => {
+      const { cid, id } = paCuoi();
+      cases.recordIntervention(QL, cid, { kind: 'self_study', description: 'Nghe chép Section 2 mỗi tuần', status: 'started', startedDate: TODAY }); xoaNho();
+      cases.updateResult(GV, id, cuoi({ metrics: cau('listening', 20) }), { boQuaKy: true }); xoaNho();
+      return { cid, id, the: one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'ket_thuc_case' AND doi_tuong_id = ? AND trang_thai = 'cho'`, cid).id as number };
+    };
+    const headChot = (cid: number, m?: unknown) => { xoaNho(); voiXacNhan(() => chot(cid, m)); xoaNho(); return doc(cases.caseDetail(QL, cid)); };
+    const a = cho(); yc.tuChoiYeuCau(QL, a.the, 'Cần thêm một bài kiểm'); bang(headChot(a.cid), null, 'từ chối');
+    bang(cases.caseDetail(QL, a.cid).followups.some((f: any) => f.metrics?.[0]?.score === 20), true, 'điểm cũ còn ở Lịch sử');
+    const b = cho(); yc.rutYeuCau(GV, b.the); bang(headChot(b.cid), null, 'rút');
+    const e = cho(); yc.tuChoiYeuCau(QL, e.the, 'Cần thêm một bài kiểm'); bang(headChot(e.cid, band('listening', 6))?.band, '6.0', 'từ chối, Head ghi điểm');
+    const g = cho(); yc.duyetYeuCau(QL, g.the); xoaNho(); bang(doc(cases.caseDetail(QL, g.cid))?.goc, '20/40 câu', 'duyệt');
   }));
 
   check('D62k-17 · Điểm Section, Passage cũ vẫn đọc được; sửa chữ lần ghi cũ không mất; điểm band 40 câu không thành "26 trên 40" ở biểu đồ', thu(() => {

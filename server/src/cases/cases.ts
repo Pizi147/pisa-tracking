@@ -243,7 +243,7 @@ export function closeCaseOutcome(p: Principal, caseId: number, input: {
   /** Ghi chi tiết theo thành phần của kỹ năng Case (mục 9.3). TUỲ CHỌN. */
   metrics?: unknown;
 }, /** N71: đóng kèm lần ghi kết quả cuối của GV cũ (`updateResult`, quyền đã kiểm ở đó) — PA khác còn mở khép luôn, không hỏi. */ o: { gvCu?: true; /** Đợt 39b: gọi trong lần ghi kết quả cuối này, nơi gọi tự trả Case. */ lanGhi?: number;
-  /** Đợt 54: Head duyệt thẻ `ket_thuc_case` (hoặc quá hạn tự duyệt) — không hỏi lại, nhật ký ghi người xin. */ theoThe?: { nguoiXin: number | null } } = {}) {
+  /** Đợt 54: Head duyệt thẻ `ket_thuc_case` (hoặc quá hạn tự duyệt) — không hỏi lại, nhật ký ghi người xin. */ theoThe?: { nguoiXin: number | null }; /** Chốt ngay trong lượt nhập bù: điểm kiểm theo cách cũ. */ nhapBu?: true } = {}) {
   const conn = db();
   const c = loadCase(caseId);
   if (c.tam) throw badRequest(CASE_TAM_CHUA_XONG);
@@ -272,7 +272,7 @@ export function closeCaseOutcome(p: Principal, caseId: number, input: {
   if (closedOn > demoToday()) throw badRequest('Không ghi được ngày hoàn thành ở tương lai.');
 
   /* Duyệt thẻ: điểm đã kiểm, đã tính band lúc gửi — giữ đúng số Head đọc ở thẻ. */
-  const metrics = o.theoThe ? (input.metrics as TeacherMetric[] | undefined) ?? null : chuanDiem(input.metrics, c);
+  const metrics = o.theoThe ? (input.metrics as TeacherMetric[] | undefined) ?? null : chuanDiem(input.metrics, c, o.nhapBu);
 
   /*
    * MỘT ĐIỀU KIỆN ĐÓNG DUY NHẤT cho cả hai đường vào (mục 7.7 [5]).
@@ -2540,7 +2540,7 @@ export function backfillCase(p: Principal, input: {
 
     const closed = closeCaseOutcome(p, created.id, {
       outcome: input.outcome, note, closedOn: input.toDate, metrics: input.metrics,
-    });
+    }, { nhapBu: true });
     writeAudit({ actorUserId: p.userId, action: 'case.backfill.done', entityType: 'sos_case',
       entityId: created.id, entityLabel: input.title ?? input.summary.slice(0, 40),
       after: { from: input.fromDate, to: input.toDate, actions: input.actions.length } });
@@ -3258,7 +3258,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     outcomeDecision: c.outcome_decision ?? null,
     outcomeAt: c.outcome_at ?? null,
     /** N547 ③: điểm giáo viên ghi lúc chốt ("Đánh giá sau Case"); Case đang mở hoặc chốt không ghi điểm → null. */
-    diemChot: c.status === 'done' ? diemChotCua(dongFu, mocs.filter((m) => m.kind === 'reopened').at(-1)?.luc ?? null) : null,
+    diemChot: c.status === 'done' ? diemChotCua(dongFu, mocs.filter((m) => m.kind === 'reopened').at(-1)?.luc ?? null, theCase) : null,
     /*
      * CHỈ CHỐT ĐƯỢC KHI MỌI PHƯƠNG ÁN ĐÃ CÓ KẾT QUẢ. Giao diện dùng cờ này để làm mờ nút
      * thay vì để người dùng bấm rồi mới nhận lỗi.
@@ -4599,13 +4599,13 @@ export function normalizeMetrics(input: unknown): TeacherMetric[] | null {
 const laCaseTiLe = (c: any): boolean => isRatioCycle(db().prepare('SELECT * FROM learning_cycles WHERE id = ?').get(c.eff_cycle_id ?? null) as any ?? {});
 /**
  * Điểm giáo viên tự chấm của một Case (N547 ③) — đúng kỹ năng của Case, kiểm cùng câu với form (`loiDiem`), máy chủ tính band: L / R từ số câu / 40, W / S từ bốn tiêu chí.
- * Case nhập bù và dòng điểm Section, Passage giữ cách kiểm cũ.
+ * Lượt nhập bù (`nhapBu`) và dòng điểm Section, Passage giữ cách kiểm cũ; Case nhập bù đã mở lại thì như Case thường.
  */
-function chuanDiem(raw: unknown, c: any): TeacherMetric[] | null {
+function chuanDiem(raw: unknown, c: any, nhapBu = false): TeacherMetric[] | null {
   const ds = normalizeMetrics(raw);
   if (!ds) return null;
   if (c.category && ds.some((m) => m.skill !== c.category)) throw badRequest('Phần đánh giá chi tiết chỉ ghi cho đúng kỹ năng của Case này.');
-  if (c.origin_kind === 'backfill') return ds;
+  if (nhapBu) return ds;
   const skill = ds[0].skill, chung = ds.find((m) => !m.component);
   const tiLe = laCaseTiLe(c), kieu = kieuDiemCua(skill, tiLe);
   if (tiLe) throw badRequest('Lớp thường chốt Case bằng nhận xét, không ghi điểm.');
@@ -4621,9 +4621,10 @@ function chuanDiem(raw: unknown, c: any): TeacherMetric[] | null {
   kiem({ cach: 'phu', phu: [String(chung.score)] });
   return ds.map((m) => (m === chung ? { ...m, band: bandTuSoCau(bangHienHanh(), skill as 'listening' | 'reading', m.score) ?? undefined } : m));
 }
-/** Điểm ghi cùng lần chốt đang có hiệu lực: dòng lúc Chốt Case hoặc lần ghi kết quả cuối, sau lần Mở lại gần nhất. `fu` mới trước cũ sau. */
-function diemChotCua(fu: readonly any[], moLai: string | null): TeacherMetric[] | null {
-  const f = [...fu].sort((a, b) => b.id - a.id).find((x) => (x.intervention_id == null || x.next_step === 'complete') && (!moLai || x.created_at > moLai) && parseMetrics(x.metrics));
+/** Điểm ghi cùng lần chốt đang có hiệu lực: dòng lúc Chốt Case hoặc lần ghi kết quả cuối, sau lần Mở lại gần nhất. Lần ghi đã gửi thẻ Chốt Case thì chỉ tính khi thẻ đó được duyệt (từ chối, rút thì không). `the` mới trước. */
+function diemChotCua(fu: readonly any[], moLai: string | null, the: readonly { loai: string; trangThai: string; duLieu: Record<string, unknown> | null }[]): TeacherMetric[] | null {
+  const khongDuyet = (id: number) => { const y = the.find((x) => x.loai === 'ket_thuc_case' && x.duLieu?.followupId === id); return !!y && y.trangThai !== 'duyet'; };
+  const f = [...fu].sort((a, b) => b.id - a.id).find((x) => (x.intervention_id == null || x.next_step === 'complete') && (!moLai || x.created_at > moLai) && !khongDuyet(x.id) && parseMetrics(x.metrics));
   return f ? parseMetrics(f.metrics) : null;
 }
 
