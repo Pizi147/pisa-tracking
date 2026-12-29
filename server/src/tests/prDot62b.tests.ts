@@ -290,6 +290,18 @@ export async function runPrDot62bTests(t: any) {
     chay("UPDATE case_interventions SET status = 'completed', completed_date = ? WHERE case_id = ?", n(11), t.id); themNay(t.id); bang(xongCua(t.id).at(-1), ['x:2', TODAY, hanTu(n(10))], 'hết PA trước ngày lên bản, thêm sau');
   }));
 
+  check('D62b-15 · Tạm dừng HV rồi Hoàn tác: thẻ "Bỏ n phần" đã quyết một phần, Case đang hết PA về y như cũ; Case khôi phục từ Thùng rác giữ hạn cũ', thu2(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const x = theBa(), dao = (ten: string, sid: number, xem: () => unknown, giua: () => void) => {
+      const truoc = xem(); goi(HEAD, () => students.setStudentStatus(HEAD, sid, 'inactive', TODAY, 'thử')); giua(); goi(HEAD, () => students.hoanTacTamDung(HEAD, sid)); goi(HEAD, () => yc.quetYeuCau(TODAY)); bang(xem(), truoc, ten);
+    };
+    phan(HEAD, x.y, `b${x.b1}`, true); phan(HEAD, x.y, `k${x.cs}`, false, 'Vẫn cần kèm kỹ năng này');
+    dao('thẻ đã quyết hai phần', hv2, () => [tt(x), the(x.y).trang_thai, dongChon(x), JSON.parse(the(x.y).du_lieu)], () => bang(the(x.y).trang_thai, 'tu_dong', 'nghỉ: thẻ tự đóng'));
+    phan(HEAD, x.y, `b${x.b2}`, false, 'Vẫn cần gặp PH'); bang([tt(x), the(x.y).trang_thai], [['bỏ', 'chạy', 'chạy'], 'duyet'], 'quyết tiếp phần còn lại');
+    const { id, sid } = caseMoi(), h = hanTu(addDays(TODAY, -4)); xongPa(themPa(id), addDays(TODAY, -4)); const xem = () => { const v = cv(id); return [v?.due, v?.statusLabel, tiep(id), one('SELECT han_them_pa h FROM sos_cases WHERE id = ?', id).h]; };
+    bang(xem(), [h, 'Hết PA', ['Thêm PA', h], null], 'tiền đề'); dao('Case hết PA', sid, xem, () => bang(cv(id), null, 'nghỉ thì không có việc'));
+    const r = cases.xoaCase(HEAD, id); xoaNho(); bang(cv(id), null, 'Case đã xoá'); goi(HEAD, () => kp.khoiPhucRac(HEAD, r.thungRacId)); bang(xem(), [h, 'Hết PA', ['Thêm PA', h], null], 'khôi phục từ Thùng rác');
+  }));
 
   // ---------------------------------------------------------------- ⑤ HV vắng MT: không chọn sẵn Chốt Case
   check('D62b-5 · Kết quả cuối khi HV vắng MT kế: không chọn sẵn, thiếu Quyết định thì chưa lưu được; có điểm MT kế thì chọn sẵn như cũ', thu(() => {
