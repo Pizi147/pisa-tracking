@@ -18,6 +18,7 @@ import { ghiMoLaiBuoc } from '../yThuc/chonBuocSos.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
 import { moLaiNhanTin, xacNhanNhanTin } from '../classes/lienPhongBan.ts';
 import { baoSuaCha, chaSua, docGiuChinhSos, mocTuXongSos, suaMoTaCha } from '../yThuc/sosCha.ts';
+import { buocVeTam, loiVeTam } from '../yThuc/sosVeTam.ts';
 import { activeClassOf } from '../yThuc/access.ts';
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { baoSuaVh, ketQuaVh, vhDaXong } from './mgmttasks.ts';
@@ -66,6 +67,7 @@ function hoanThanhGoc(p: Principal, loai: LoaiGiao, id: number, body: { xong?: u
     if (x.studentId !== v.studentId) throw badRequest('Việc cùng báo phải của cùng học viên.');
     if (!coTheHoanThanh(p, x)) throw forbidden(lyDoChan(p, x.branchId, 'Bạn không bấm Hoàn thành được việc cùng báo.'));
   }
+  if (!v.mo && buocVeTam(loai === 'phoi_hop' ? id : v.row.phoi_hop_id)) throw loiVeTam();   // N541: việc vừa rút lúc panel đang mở
   if (!trongBoNho(() => coTheHoanThanh(p, v))) throw forbidden(lyDoChan(p, v.branchId, 'Bạn không bấm Hoàn thành được việc này.'));
   if (laXong(v) === body.xong) return { ...traDoi(p, v), daCo: true };   // bấm đôi / hai người cùng bấm: không làm hai lần
   /* N223 (mỗi em một việc): Kết quả nằm ở nội dung ĐẦU (id nhỏ nhất) — bỏ tích nội dung đầu thì web gửi `ketQuaTu` = nội dung đầu (cùng em). */

@@ -138,7 +138,7 @@ export async function runPrN134Tests(t: YThucTestKit) {
     /* Rà #2629 (2): lượt mọi việc hệ thống bỏ → không việc chính "SOS · HV", không "Tự xong"; b (còn việc đã ghi) giữ việc chính. */
     xoaNho();
     const cha: any = sosCha.chaCuaLuot([a, b], P.admin);
-    assert(!cha.has(a) && cha.has(b), `việc chính: a ${cha.has(a)} (phải không), b ${cha.has(b)}`);
+    assert(cha.get(a)?.veTam === true && !!cha.get(b) && !cha.get(b).veTam, `việc chính: a ${cha.get(a)?.veTam} (N541: chỉ mở lại được, ghi SOS về tạm), b ${cha.get(b)?.veTam}`);
     assert(!sosCha.dongChaCongViec([lop], true).some((c: any) => c.attemptId === a), 'Công việc không còn dòng SOS của lượt tạm');
     assert(migratePrN134(conn, []).length === 0, 'chạy lại (đã khoá) không đổi');
   }));

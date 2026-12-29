@@ -3,9 +3,10 @@
  * trừ khi người mở bỏ thẳng được (Head / QT) hoặc máy bỏ sẵn vì thi thật gần.
  * Tệp riêng (như `deNghiBo.ts`) để `phoiHop` không nhập `duyet/yeuCau`.
  */
-import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_KHOI_PHUC_BUOC, LY_DO_RUT, LY_DO_THI_GAN, PERMISSIONS, TRAN_CHU_DAI, boTheoThe, duLyDoBuoc, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, maViecHop, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
+import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_KHOI_PHUC_BUOC, LY_DO_RUT, LY_DO_THI_GAN, LY_DO_VE_TAM, PERMISSIONS, TRAN_CHU_DAI, boTheoThe, duLyDoBuoc, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, maViecHop, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
 import { caseCoNguoiLam, chayKyNang, chinhKyNangCho, dongCaseChup, dongKyNangBo, kyNangCuaLuot, kyNangXinBo, moKyNang, xetXongPa, xinBoKyNang, type KyNangChon, type KyNangXinBo } from '../cases/chonKyNang.ts';
 import { goChuCase } from '../cases/sos.ts';
+import { loiVeTam } from './sosVeTam.ts';
 import { chayHenNgay, db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import type { DongDao, YeuCauRow } from '../duyet/loaiYeuCau.ts';
@@ -113,6 +114,7 @@ export function moTuyen(p: Principal, id: number, body: { updatedAt?: unknown; b
   });
   const { a, muc, kinds, thiGan } = bang;
   if (body.updatedAt !== null && typeof body.updatedAt !== 'string') throw badRequest('Thiếu bản đang xem — tải lại rồi chọn lại.');
+  if (r.status === 'removed' && r.remove_reason_code === LY_DO_VE_TAM) throw loiVeTam();
   if (r.status !== 'pending' || body.updatedAt !== (r.updated_at ?? null) || daChonBuoc(dong)) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
   if (!kinds.length) throw conflict('Lượt này không còn bước phối hợp (điểm đã đổi) — tải lại.');
   /* Điểm sửa không đổi `updated_at` của dòng chọn: bảng bước khác lúc GVCN xem thì không chạy bước họ chưa thấy. */

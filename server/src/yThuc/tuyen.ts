@@ -20,7 +20,7 @@ import { gioHanLo } from '../worklist/hanGio.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, nhanLyDoBo, tenViec,
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
-  BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, tenLanXuLy, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc,
+  BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, tenLanXuLy, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_VE_TAM, laChonBuoc,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiQuaBpxl, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -40,6 +40,7 @@ import { gvcnCuaLop, theoDoiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
 import { caseMoLo, caseTrongDong, chaChoKhung, chaCuaLuot, docChaCuaLuot, xemCaseHv, type ChaSos } from './sosCha.ts';
+import { CHU_VE_TAM } from './sosVeTam.ts';
 import { DOI_TUONG_BO, boThang, daChonBuoc, diemSosLuot, duocLamChon, type BuocXinBo } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
 import { chiTietCaseMo, docChiTietCase, viecTiepNguoi } from '../cases/caseLop.ts';
@@ -133,6 +134,7 @@ type BuocNoi = Omit<BuocTuyen, 'laToi' | 'coNoiDung' | 'khongQuyen' | 'noiDung'>
 };
 type TuyenNoi = Omit<Tuyen, 'buoc' | 'xong' | 'tong' | 'soDang' | 'dangO' | 'ketThuc' | 'ketThucLuc' | 'head' | 'lop' | 'phuTrachChinh'> & { buoc: BuocNoi[]; luc: string | null; tvv: number | null; cn: number | null;
   /** Đợt 41b: dòng chọn của lượt SOS (`dungPhoiHop`): số bước chạy / tổng lúc mở tuyến, thẻ `bo_buoc_sos` đang chờ. */ chonSos?: { row: any; dem: [number, number] | null; the: [number, string | null, number] | null };
+  /** N541: SOS về tạm, ngày rút việc. */ veTam?: string | null;
   /** Đợt 42a: các dòng việc của lượt SOS mà tuyến đang hiện (khung "Đổi bước", `buocDoi`). */ hangSos?: any[]; /** Số MT, mức SOS của lượt (dòng Đang theo dõi). */ luotSos?: { mt: number; sos: number | null }; /** Bậc vi phạm của tuyến; `neu` = bậc nếu xử lý, GVCN chưa quyết (dòng Đang theo dõi). */ bac?: { ten: string; neu?: true };
   lop?: Tuyen['lop']; /** N204: mã lớp đích (Chuyển lớp — gộp khung lô). */ dich?: string | null;
   /** N204 H1: dựng theo lô (`dungChuyenLop` `theoLo`) — lệnh neo của khung + hạn bàn giao môn của lệnh. */ neo?: number; hanGvbm?: string | null; /** LPB-0: phụ trách chính (có mặt cả tuyến). */ chinh?: { id: number; ten: string } | null; /** LPB-0: khoá lô chuyển lớp (lớp nguồn × ngày ra lệnh) — Đang theo dõi một dòng mỗi lô. */ lo?: string;
@@ -558,6 +560,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     const viec = luot.filter((x) => !laChonBuoc(x.kind) || (x.status === 'removed' && !daMo)).filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || huyHop(x) || thayMt(x) || theoCha(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
       .sort((a, b) => THU_TU_VIEC(a.kind) - THU_TU_VIEC(b.kind) || a.id - b.id);
     t.hangSos = viec;
+    t.veTam = luot.filter((x) => x.status === 'removed' && x.remove_reason_code === LY_DO_VE_TAM).map((x) => x.removed_at as string).sort().at(-1) ?? null;
     const song = viec.length > 1;
     for (const x of viec) {
       const khoa = `x${x.id}`;
@@ -1291,7 +1294,9 @@ const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
     nguoi: null, laToi: false, ngay: ngay10(cha?.lichSu.filter((l) => l.truong === 'chot_lai').at(-1)?.luc ?? tn.chonSos?.row.created_at ?? cha?.sosLuc) /* Đợt 61: lúc SOS chốt = dòng chọn; `sosLuc` là lúc mở tuyến · N541 ③: lần chốt mới nhất */, han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null,
     ...(kemCase ? { them: { diem: { overall: d.overall, kyVong: d.kyVong, mt: d.mt, target: d.target, tam: d.tam }, ...(d.thieu.length ? { thieu: d.thieu } : {}), ...(d.huy.length ? { huy: d.huy } : {}) } } : {}) }] : [];
   /* PTA 09/12: bước máy KHÔNG tính vào "Xong a/b" — cùng số với danh sách / chuỗi chấm (`xuat`) và dòng "SOS · HV" (`demBuocSos`). */
-  const t2: Tuyen = { ...t, buoc: [...len, ...t.buoc] };
+  /* N541: việc rút vì SOS về tạm không phải bước ✕ từng dòng, chỉ một dòng nói vì sao. */
+  const ve: BuocTuyen[] = tn.veTam ? [{ khoa: 've_tam', ten: CHU_VE_TAM, trangThai: 'bo', chiTiet: null, nguoi: null, laToi: false, ngay: ngay10(tn.veTam), han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null }] : [];
+  const t2: Tuyen = { ...t, buoc: [...len, ...t.buoc, ...ve] };
   if (cha && chiXepLich(p, tn)) return { ...t2, cha: { ...cha, moTa: null, ketQua: null, lichSu: [], cases: undefined, conCase: undefined, truoc: undefined } };
   const cs = tn.chonSos;
   if (kemCase && cha && cs) {   // Đợt 41b: kỹ năng đã bỏ, và "n/m" của bước chọn tính cả kỹ năng
@@ -1749,6 +1754,7 @@ export function theoDoiTuyen(p: Principal, them: ReadonlyMap<string, string[]> =
   for (const { t, x: x0 } of xem) {
     const d = theo.get(`${t.loai}:${t.khoa}`)!, cs = t.luotSos && caseCua.get(Number(t.khoa)), chiConCase = !!cs?.kns.length;
     const x = chiConCase ? { ...x0, ketThuc: false, ketThucLuc: null } : cs?.dongLuc && cs.dongLuc > (x0.ketThucLuc ?? '') ? { ...x0, ketThucLuc: cs.dongLuc } : x0;
+    if (t.veTam && x.ketThuc) continue;   // N541: SOS về tạm, việc đã rút: không phải tuyến đã xong
     const lam = t.buoc.filter((b) => b.lam.includes(p.userId));
     const lamKhiMo = !!d.lam && lam.length > 0 && (!x.ketThuc || lam.some((b) => lamTruocKetThuc(t.buoc, x.ketThucLuc, b)));
     if (!lamKhiMo && !d.viec.length) continue;

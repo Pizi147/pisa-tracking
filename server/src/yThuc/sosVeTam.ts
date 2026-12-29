@@ -1,7 +1,7 @@
 /**
  * N541 (chủ SP 29/12), nối N134: lượt Mock FT đã chốt SOS mà HẾT CHỐT (xếp lại lịch, dời tuần, khôi phục phần thi, bỏ vắng, xoá điểm, Hoàn tác) → SOS tạm, việc SOS rút ngay.
  * MỘT hàm cho lúc chạy (`raiseSignalsForResult`) và hai migrate (`prN134`, `dot62g`):
- *   · bước điền sẵn Cần xử lý mà CHƯA AI GHI (không kết quả / mô tả / bình luận / tệp riêng, việc TVV chưa ghi lần gọi, họp chưa xếp lịch / ghi kết quả), cả dòng "Chọn bước" →
+ *   · bước điền sẵn Cần xử lý mà CHƯA AI GHI (không kết quả / mô tả / bình luận / tệp / việc con riêng, việc TVV chưa ghi lần gọi, họp chưa xếp lịch / ghi kết quả), cả dòng "Chọn bước" →
  *     "Đã bỏ · SOS về tạm" (`system_ve_tam`); lượt chốt lại thì tự hồi (`syncSosCoordination`), việc TVV / phần Meeting theo nguồn;
  *   · bước đang chờ Head duyệt bỏ → cũng về tạm, thẻ tự đóng;
  *   · Case do CHÍNH lượt mở, kỹ năng còn dưới kỳ vọng, chưa ai đụng → Case tạm: hết hạn, PA quy chế chờ huỷ; chốt lại thì `chotCaseTam` đặt hạn + PA mới. Kỹ năng vừa mất điểm:
@@ -14,7 +14,7 @@
 import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_VE_TAM, laMeetingCx } from '../../../shared/domain/index.ts';
 import { db } from '../db.ts';
 import { nowNghiepVu } from '../demoConfig.ts';
-import { nowIso } from '../util.ts';
+import { conflict, nowIso } from '../util.ts';
 import { CASE_CHUA_DUNG, goChuCase } from '../cases/sos.ts';
 import { UNCONFIRMED_PRESET, dongBoTrangThaiCase, rutPaChoCuaLuot } from '../cases/sosState.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
@@ -27,6 +27,10 @@ import { goTuXongSos } from './sosCha.ts';
 
 export type LuotVeTam = { attemptId: number; viecBo: number[]; caseVeTam: number[] };
 export const CHU_VE_TAM = 'SOS về tạm, chờ đủ điểm';
+/** Người đang mở việc mà việc vừa rút: bấm lưu → câu này, web tải lại panel (không báo lỗi chung "do hệ thống bỏ"). */
+export const loiVeTam = () => conflict(CHU_VE_TAM, { veTam: true });
+export const buocVeTam = (phoiHopId: number | null | undefined): boolean => !!phoiHopId
+  && !!db().prepare(`SELECT 1 FROM sos_coordination_actions WHERE id = ? AND status = 'removed' AND remove_reason_code = '${LY_DO_VE_TAM}'`).get(phoiHopId);
 
 /** Bước `x` đã có người ghi, ở chính nó hoặc việc con của nó. */
 const DA_GHI = `(EXISTS (SELECT 1 FROM viec_bao_ph b JOIN viec_bao_ph_lan l ON l.viec_id = b.id WHERE b.phoi_hop_id = x.id)
@@ -35,7 +39,8 @@ const DA_GHI = `(EXISTS (SELECT 1 FROM viec_bao_ph b JOIN viec_bao_ph_lan l ON l
   OR EXISTS (SELECT 1 FROM (SELECT 'phoi_hop' AS loai, x.id AS id UNION ALL SELECT 'bao_ph', b.id FROM viec_bao_ph b WHERE b.phoi_hop_id = x.id UNION ALL SELECT 'meeting', m.id FROM meeting_phan m WHERE m.phoi_hop_id = x.id) v
     WHERE EXISTS (SELECT 1 FROM viec_ket_qua k WHERE k.loai = v.loai AND k.ref_id = v.id) OR EXISTS (SELECT 1 FROM viec_mo_ta k WHERE k.loai = v.loai AND k.ref_id = v.id)
       OR EXISTS (SELECT 1 FROM viec_binh_luan k WHERE k.loai = v.loai AND k.ref_id = v.id AND k.xoa_luc IS NULL)
-      OR EXISTS (SELECT 1 FROM attachments k WHERE k.owner_type = 'gv_' || v.loai AND k.owner_id = v.id)))`;
+      OR EXISTS (SELECT 1 FROM attachments k WHERE k.owner_type = 'gv_' || v.loai AND k.owner_id = v.id)
+      OR EXISTS (SELECT 1 FROM tasks k WHERE k.cha_loai = v.loai AND k.cha_id = v.id)))`;
 
 /** `ghi` = false: chỉ đếm (`kiem-truoc`). Trả từng lượt đổi gì. */
 export function veTamSos(conn: any, ids: readonly number[], ghi: boolean, dem: { chuong: number } = { chuong: 0 }): LuotVeTam[] {
@@ -49,6 +54,7 @@ export function veTamSos(conn: any, ids: readonly number[], ghi: boolean, dem: {
     const cases = (conn.prepare(`SELECT c.id, c.tam, (c.tam = 0 AND ${CASE_CHUA_DUNG('c', 'c.attempt_id')}
           AND NOT EXISTS (SELECT 1 FROM case_issues i WHERE i.case_id = c.id AND i.role = 'primary' AND i.created_by IS NOT NULL)
           AND NOT EXISTS (SELECT 1 FROM viec_binh_luan k WHERE k.loai = 'case' AND k.ref_id = c.id AND k.xoa_luc IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM task_case_links k WHERE k.case_id = c.id)
           AND EXISTS (SELECT 1 FROM case_signals g JOIN assessment_scores s ON s.attempt_id = g.attempt_id AND s.skill = g.skill
             WHERE g.case_id = c.id AND g.attempt_id = c.attempt_id AND g.status = 'linked' AND s.band < COALESCE(g.expectation, 99))) AS ve,
         c.chon_sos IS NOT NULL AS chon,

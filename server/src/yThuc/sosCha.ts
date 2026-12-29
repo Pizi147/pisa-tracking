@@ -9,7 +9,7 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { DS_JSON, datXetConSos, db, tx } from '../db.ts';
-import { ENTRY_SKILLS, ENTRY_SKILL_LABEL, ENTRY_SKILL_SHORT, PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, type EntrySkill, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, hanPhoiHop, hanSos, issueLabel, ngayTheoGioVN, tenKhac } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, ENTRY_SKILL_LABEL, ENTRY_SKILL_SHORT, PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, type EntrySkill, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, LY_DO_VE_TAM, hanPhoiHop, hanSos, issueLabel, ngayTheoGioVN, tenKhac } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, type Principal } from '../permissions.ts';
 import type { ViecTiepNguoi } from '../cases/caseLop.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -46,6 +46,7 @@ export type ChaSos = {
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
   /** Đợt 42a: số Case còn mở của lượt (chỉ gửi cho người xem được Case của HV) · tuyến đã đóng: hết bước và hết Case, hoặc MT mới thay (người không xem được Case: tính theo bước). */
   conCase?: number; dong: boolean;
+  /** N541: SOS về tạm nên việc đã rút, không còn việc con nào mở — không phải Hoàn thành; chốt lại thì việc tự về. */ veTam?: true;
   /** Đợt 42a: lượt MT liền trước cùng lộ trình có tuyến SOS (dòng gập "SOS trước") — chỉ khi `kemCase`; không có thì không có khoá này. */
   truoc?: { attemptId: number; mt: number; sos: number | null; tuan: string | null };
   /** Chủ SP 03/12 (dòng "2/4" ↔ Tuyến "Xong 6/6"): tổng việc con — CÙNG `CON_TONG` với dòng Công việc (`dongChaCongViec`); đầu Tuyến SOS đọc số này. */
@@ -91,6 +92,8 @@ const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHER
 const CHON_LUU_TRU = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.kind = '${KIND_CHON_BUOC}' AND x.status = 'removed' AND x.remove_reason_code = 'system_luu_tru' AND NOT ${CHON_DA_MO('x')})`;
 /** N331 (Đợt 11): lượt mà việc con đều đã "Thay bởi MTn" vẫn mở được việc chính, đủ nội dung (K8). Tách riêng: `LUOT_CO_VIEC_SONG` nằm trong view `v_sos_cha_dem`. */
 export const LUOT_XEM_DUOC = `(${LUOT_CO_VIEC_SONG} OR EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.remove_reason_code = 'system_thay_mt') OR ${CHON_LUU_TRU})`;
+/** N541: lượt có việc vừa rút vì SOS về tạm — panel đang mở, link cũ vẫn mở được việc chính, đủ nội dung. Chỉ `dongChaCuaLuot`: hồ sơ, "SOS trước" không tính lượt này. */
+const LUOT_VE_TAM = `(a.status != 'cancelled' AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'removed' AND x.remove_reason_code = '${LY_DO_VE_TAM}'))`;
 /** Đợt 42a: số Case còn mở đang ĐỨNG ở lượt `a`. Không đếm qua `case_signals`: Case đi tiếp sang MT sau vẫn còn tín hiệu ở lượt cũ, tuyến cũ sẽ không bao giờ đóng. */
 const CASE_MO = (a: string): string => `(SELECT COUNT(*) FROM sos_cases mc WHERE mc.attempt_id = ${a}.id AND mc.tam = 0 AND mc.status != 'done')`;
 /** Đợt 42a: Case đứng ở từng lượt MT, theo lô (Đang theo dõi, chỉ hỏi cho tuyến đã hết bước): kỹ năng và người giữ các Case còn mở, ngày Case đóng muộn nhất.
@@ -269,7 +272,7 @@ const dongChaCuaLuot = (ids: readonly number[], kemCase: boolean): any[] => db()
             ${SOS_LUC} AS sos_luc, ${BUOC_HAN}, ${CHUA_CHON} AS chua_chon, ${CHON_LUU_TRU} AS chon_luu_tru,
             ${ROI_GOC} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc,   -- N219 A3: HV rời lớp của lượt → người lớp đó giữ
             (SELECT value FROM demo_config WHERE key = '${KHOA_QUA_HAN_CHUNG}') AS moc_b,   -- PR-B (rà #2505 (2)): việc chính xong trước mốc giữ hạn cũ (+ 5)
-            ${CON_MO} AS con_mo, ${CON_TONG} AS con_tong, ${CASE_MO('a')} AS con_case, vc.han_chon, vc.xong_luc, vc.ly_do, vc.phu_trach_id AS pt_tay, xu.full_name AS xong_ten, mt.noi_dung AS mo_ta, kq.noi_dung AS kq, kq.sua_luc AS kq_luc, ku.full_name AS kq_ten,
+            ${CON_MO} AS con_mo, ${CON_TONG} AS con_tong, ${LUOT_VE_TAM} AS ve_tam, ${CASE_MO('a')} AS con_case, vc.han_chon, vc.xong_luc, vc.ly_do, vc.phu_trach_id AS pt_tay, xu.full_name AS xong_ten, mt.noi_dung AS mo_ta, kq.noi_dung AS kq, kq.sua_luc AS kq_luc, ku.full_name AS kq_ten,
             json((SELECT json_group_array(json_object('truong', l.truong, 'cu', l.cu, 'moi', l.moi, 'nguoi', lu.full_name, 'luc', l.luc,
                 'ten', CASE WHEN l.truong = 'theo_doi' THEN (SELECT full_name FROM users WHERE id = COALESCE(l.moi, l.cu)) END,
                 -- N273 c19: đổi người phụ trách — tên cũ / mới (NULL = theo luật)
@@ -287,7 +290,7 @@ const dongChaCuaLuot = (ids: readonly number[], kemCase: boolean): any[] => db()
        LEFT JOIN viec_mo_ta mt ON mt.loai = 'sos' AND mt.ref_id = a.id
        LEFT JOIN viec_ket_qua kq ON kq.loai = 'sos' AND kq.ref_id = a.id LEFT JOIN users ku ON ku.id = kq.sua_boi   -- CV-M2b: cùng câu, 0 câu thêm
       WHERE a.id IN (SELECT value FROM json_each(?1)) AND COALESCE(a.kind, 'mock') = 'mock'
-        AND ${LUOT_XEM_DUOC}`,
+        AND (${LUOT_XEM_DUOC} OR ${LUOT_VE_TAM})`,
   ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), demoToday()) as any[];
 /** Case của lượt, đọc từ dòng việc chính (cùng câu `chaCuaLuot` có `kemCase`). */
 export const caseTrongDong = (luot: number): { id: number }[] => (JSON.parse(dongChaCuaLuot([luot], true)[0]?.cs ?? '[]') as any[]).filter(Boolean);
@@ -331,7 +334,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
     out.set(r.id, {
       attemptId: r.id, attemptNo: r.mt_so ?? null, sos: r.sos_muc ?? null, tuanThi: r.tuan_thi ?? null, sosLuc: r.sos_luc ?? null, studentId: r.sid, ten: `SOS · ${r.ten}`, phuTrach: pt ? { id: pt, ten: tenCua.get(pt) ?? null } : null,
       han: r.han_chon ?? md, gio: gioHan('sos', r.id, r.han_chon ?? md), hanMacDinh: md, hanChon: r.han_chon ?? null, trangThai, xongLuc: r.xong_luc ?? null, xongBoi: r.xong_ten ?? null,
-      thay, ...(conCase !== undefined && { conCase }), dong: thay != null || (trangThai !== 'mo' && !r.con_mo && !conCase),
+      thay, ...(r.ve_tam && !r.con_mo && trangThai === 'mo' && { veTam: true as const }), ...(conCase !== undefined && { conCase }), dong: thay != null || (trangThai !== 'mo' && !r.con_mo && !conCase),
       phuTrachTay: r.pt_tay != null, phuTrachLuat: luat ? { id: luat, ten: tenCua.get(luat) ?? null } : null, coTheDoiPhuTrach: !!p && vaiHeadQt(p, r.cn ?? null),
       moTa: r.mo_ta ?? anDiemMoTa(p, r.sid, tuDong.get(r.id) ?? null), moTaTuDong: r.mo_ta == null, conMo: r.con_mo, conTong: Math.max(r.con_tong ?? 0, r.con_mo), coTheSua, lichSu,
       branchId: r.cn ?? null, theoDoi: td, macDinh: (mdCua.get(r.id) ?? []).map((x) => x.u), viecCon: (JSON.parse(r.vcon ?? '[]') as ChaSos['viecCon']).map((c) => ({ ...c, gio: gioHan('van_hanh', c.id, c.han) })), ...(o.kemCase ? { cases: (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot), kyNangBo: kyNangBoCua(r.kn_bo) } : {}), quanViecCon: coTheSua,
