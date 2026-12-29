@@ -525,7 +525,7 @@ export function planRegularTests(p: Principal, classId: number, opts: {
 
 /**
  * M1b (K2-23, Câu 2 = A): em VÀO LỚP THƯỜNG (thêm mới, chuyển vào, Chuyển tiếp lớp) tự có bài Giữa khoá + Cuối khoá theo mốc của lớp — không có bài thì
- * không có Case Giữa khoá. Bỏ mốc có tuần thi KẾT THÚC TRƯỚC `ngayVao` (không dựng bài quá hạn — lớp thường không có "lịch sử"); Pre FOU chỉ Cuối khoá
+ * không có Case Giữa khoá. Bỏ mốc có tuần thi KẾT THÚC TRƯỚC `ngayVao`, hoặc trước tuần HV bắt đầu lộ trình (N539 ⑩: vào từ tuần sau) (không dựng bài quá hạn — lớp thường không có "lịch sử"); Pre FOU chỉ Cuối khoá
  * (lớp không có mốc thì bỏ). Việc HỆ THỐNG: KHÔNG kiểm quyền (như `taoMtMacDinh`), gọi TRONG tx của nơi mở lộ trình. Số câu SQL KHÔNG phụ thuộc số em
  * (lô 900). Chạy lại không tạo trùng. `planRegularTests` (Quản lý xếp tay, kể cả tuần đã qua) không đổi. Trả id các lượt mới.
  */
@@ -534,7 +534,7 @@ export function taoBaiThuongMacDinh(cycleIds: readonly number[], actorUserId: nu
   if (!cycleIds.length) return [];
   const conn = db();
   const cys: any[] = [];
-  theoLo([...new Set(cycleIds)], (lo, ph) => { cys.push(...(conn.prepare(`SELECT id, student_id FROM learning_cycles WHERE id IN (${ph}) AND route IS NULL AND status = 'active'`).all(...lo) as any[])); });
+  theoLo([...new Set(cycleIds)], (lo, ph) => { cys.push(...(conn.prepare(`SELECT id, student_id, substr(started_at, 1, 10) AS bd FROM learning_cycles WHERE id IN (${ph}) AND route IS NULL AND status = 'active'`).all(...lo) as any[])); });
   if (!cys.length) return [];
   const lopOf = new Map<number, number>();
   theoLo([...new Set(cys.map((c) => c.student_id as number))], (lo, ph) => {
@@ -562,15 +562,16 @@ export function taoBaiThuongMacDinh(cycleIds: readonly number[], actorUserId: nu
     if (classId === undefined || !lopThuong.includes(classId)) continue;
     const pr = moc.get(classId);
     if (!pr) continue;
+    const tu = cy.bd > ngayVao ? cy.bd : ngayVao;
     for (const kind of ['progress', 'final'] as const) {
       const week = kind === 'progress' ? pr.progressWeekStart : pr.finalWeekStart;
-      if (!week || daCo.has(`${cy.id}:${kind}`) || addDays(week, 6) < ngayVao || (o && !o.chi.has(`${classId}:${kind}`))) continue;   // không tạo bài quá hạn
+      if (!week || daCo.has(`${cy.id}:${kind}`) || addDays(week, 6) < tu || (o && !o.chi.has(`${classId}:${kind}`))) continue;   // không tạo bài quá hạn
       const no = (soLuot.get(cy.id) ?? 0) + 1;
       soLuot.set(cy.id, no);
       moi.push({ cycleId: cy.id, studentId: cy.student_id, kind, classId, week, no });
     }
     for (const b of pr.baiThem ?? []) {   // Đợt 50b: bài tự đặt, số của bài là số chung cả chương trình
-      if (b.weekStart && !daCo.has(`${cy.id}#${b.so}`) && addDays(b.weekStart, 6) >= ngayVao && (!o || o.chi.has(`${classId}:${khoaBai('checkpoint', b.so)}`))) moi.push({ cycleId: cy.id, studentId: cy.student_id, kind: 'checkpoint', classId, week: b.weekStart, no: b.so });
+      if (b.weekStart && !daCo.has(`${cy.id}#${b.so}`) && addDays(b.weekStart, 6) >= tu && (!o || o.chi.has(`${classId}:${khoaBai('checkpoint', b.so)}`))) moi.push({ cycleId: cy.id, studentId: cy.student_id, kind: 'checkpoint', classId, week: b.weekStart, no: b.so });
     }
   }
   const ids = ghiLuotThuong(moi, ctLop, actorUserId, o?.chu ?? 'Tự xếp khi vào lớp', baiLop);

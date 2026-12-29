@@ -7,6 +7,7 @@ export async function runPrDot62aTests(t: any) {
   const st: any = await import('../students/students.ts'), thv: any = await import('../students/trangThaiHv.ts'), lenh: any = await import('../classes/lenhChuyen.ts');
   const hl: any = await import('../students/hangLoat.ts'), gv: any = await import('../worklist/giaoViec.ts'), yt: any = await import('../yThuc/trangThai.ts');
   const att: any = await import('../fasttrack/attempts.ts');
+  const intake: any = await import('../classes/intake.ts'), lich: any = await import('../classes/schedule.ts'), { mondayOf, ensurePeriod: tuanCua } = await import('../platform/week.ts') as any;
   const { myWork } = await import('../worklist/mywork.ts') as any;
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -161,4 +162,17 @@ export async function runPrDot62aTests(t: any) {
       else assert(t.ca.some((c: any) => c.topic === k) && t.ca.length === 1, `điểm mới: đúng một Case ${JSON.stringify(t)}`);
     })();
   });
+  check('62a-7 · HV vào lớp thường từ tuần sau: không có bài thi của tuần trước tuần vào; bài từ tuần vào trở đi vẫn có', thu(() => {
+    const cls = one(`SELECT c.id FROM classes c JOIN programmes g ON g.code = c.programme_code WHERE c.status = 'active' AND c.programme_code IN ('FOU', 'BE', 'ELE') AND c.start_period_id IS NOT NULL ORDER BY c.id LIMIT 1`).id as number;
+    const nay = mondayOf(TODAY), pr = lich.classProgress(cls);
+    conn.prepare('UPDATE classes SET start_period_id = ? WHERE id = ?').run(tuanCua(addDays(nay, -7 * (pr.progressWeek - 1))).id, cls); xoaNho();
+    assert(lich.classProgress(cls).progressWeekStart === nay, 'tiền đề: Progress tuần này');
+    const bai = (tu: string) => {
+      const r = intake.commitIntake(P.admin, { classId: cls, rows: [{ fullName: `Thử Sáu Hai ${tu}`, startWeek: tu, email: `d62a-${tu}@vi-du.test`, dob: '2010-01-01' }] }); xoaNho();
+      assert(r.added === 1, `Thêm HV: ${JSON.stringify(r)}`);
+      return all(`SELECT a.kind FROM assessment_attempts a WHERE a.student_id = ? AND a.status != 'cancelled' ORDER BY a.kind`, r.studentIds[0]).map((x) => x.kind).join();
+    };
+    assert(bai(nay) === 'final,progress', 'vào tuần này: đủ hai bài');
+    assert(bai(addDays(nay, 7)) === 'final', 'vào tuần sau: chỉ Final');
+  }));
 }
