@@ -88,7 +88,8 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
       ['Phân công GVCN', { key: 'owner:1', group: 'no_owner', tieuDe: 'Phân công GVCN', contextLabel: 'Case' }, 'Phân công | GVCN | -'],
       ['Báo cáo PH', { key: 'bc-ph:1', group: 'bao_cao_ph', tieuDe: 'Viết Báo cáo PH', contextLabel: 'Báo cáo Progress · W2 SEP' }, 'Báo cáo PH | Progress | W2 SEP'],
       ['Báo cáo PH tháng', { key: 'bc-ph:1', group: 'bao_cao_ph', tieuDe: 'Viết Báo cáo PH', contextLabel: 'Báo cáo tháng · Tháng 12' }, 'Báo cáo PH | Tháng 12 | -'],
-      ['Theo dõi báo cáo', { key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Báo cáo Progress · W2 SEP' }, 'Theo dõi báo cáo | Progress | W2 SEP'],
+      ['Đợt báo cáo', { key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Báo cáo Progress · W2 SEP' }, 'Báo cáo Progress | - | W2 SEP'],
+      ['Đợt báo cáo tháng, tên đã lưu', { key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Theo dõi Báo cáo tháng · Tháng 12' }, 'Báo cáo tháng 12 | - | -'],
       /* mục 3: giữ tên */
       ['Nhận Case', { key: 'nhan_case:1', group: 'nhan_case', tieuDe: 'Nhận Case · Writing · Lê An · từ Trần Bình' }, 'Nhận Case | - | từ Trần Bình'],
       ['Tình hình học', { key: 'yt_hoi_tinh_hinh:1', group: 'yt_hoi_tinh_hinh', tieuDe: 'x' }, 'Tình hình học tập | - | -'],

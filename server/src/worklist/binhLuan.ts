@@ -12,7 +12,7 @@
 import { DS_JSON, db, tx } from '../db.ts';
 import { can, loadPrincipal, type Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
-import { CAM_XUC, PERMISSIONS, TRAN_CHU_DAI, tenTin, type CamXuc } from '../../../shared/domain/index.ts';
+import { CAM_XUC, PERMISSIONS, TRAN_CHU_DAI, tenDotBcPh, tenTin, type CamXuc } from '../../../shared/domain/index.ts';
 import { requireViewClass, requireViewStudent } from '../yThuc/access.ts';
 import { headCua, headGdcnO } from './nguoiNhan.ts';
 import { gvcnCuaLop } from './theoDoiMacDinh.ts';
@@ -112,7 +112,7 @@ function congViec(p: Principal | null, loai: LoaiBinhLuan, id: number): Cong {
     const td = JSON.parse(k.td) as number[];
     const vai = p!.grants.some((g) => ['office_admin', 'manager', 'branch_director', 'system_admin'].includes(g.roleKey) && (g.branchId == null || g.branchId === cn));
     if (!vai && !td.includes(p!.userId)) throw forbidden('Bạn không xem được việc này.');
-    return { tieuDe: k.nhan ?? 'Theo dõi báo cáo PH', studentId: null, khoa: k.khoa, them: () => [...nguoiVaiCuaChiNhanh(cn, 'office_admin'), ...td] };
+    return { tieuDe: k.nhan ? tenDotBcPh(k.nhan) : 'Báo cáo PH', studentId: null, khoa: k.khoa, them: () => [...nguoiVaiCuaChiNhanh(cn, 'office_admin'), ...td] };
   }
   if (loai === 'case') {
     const { c, giu } = kiemXemCase(p!, id);   // `p` null chỉ khi qua cổng hệ; `heCua` không dựng hệ cho Case
