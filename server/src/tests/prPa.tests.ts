@@ -43,7 +43,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     && (iv.kind !== 'self_study' || (iv.performer_user_id === null && iv.performer_name === null))
     && (iv.so_buoi === null || (d.coSoBuoi(iv.kind) && iv.so_buoi >= 1 && iv.so_buoi <= 60));
 
-  check('PA0 · luật thuần: coSoBuoi / coNguoiDay / nhanNguoiDay · kiemSoBuoiPa · kiemSoBuoiTuan · demBuoi', () => {
+  check('PA0 · luật thuần: coSoBuoi / coNguoiDay / nhanNguoiDay · kiemSoBuoiPa · kiemSoBuoiTuan', () => {
     assert(['tutor', 'self_study', 'bo_tro', 'bo_tro_mien_phi'].every(d.coSoBuoi) && !d.coSoBuoi('teaching_adjust') && !d.coSoBuoi('extra_support'), 'coSoBuoi');
     /* TU1 (chủ SP 19/11): PA Tutor không còn ô Người dạy trên web; máy chủ vẫn nhận (`coNguoiPa`). N273 c6: "Người thực hiện" cũng không còn ô (người = chủ Case). */
     assert(!d.coNguoiDay('self_study') && !d.coNguoiDay('tutor') && !d.coNguoiDay('teaching_adjust') && d.coNguoiDay('bo_tro') && d.coNguoiPa('tutor') && !d.coNguoiPa('self_study'), 'coNguoiDay');
@@ -54,9 +54,6 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert([0, 61, 2.5, 'abc', -1].every((v) => d.kiemSoBuoiPa(v) === L), 'ngoài 1–60');
     assert(d.kiemSoBuoiPa(2, 3) === 'Đã dạy 3 buổi — Số buổi từ 3 trở lên, hoặc để trống' && d.kiemSoBuoiPa(3, 3) === null && d.kiemSoBuoiPa(null, 3) === null, 'nhỏ hơn đã dạy');
     assert(d.kiemSoBuoiTuan(0) === null && d.kiemSoBuoiTuan('60') === null && d.kiemSoBuoiTuan('') === null && d.kiemSoBuoiTuan(null) === null && [61, -1, 1.5].every((v) => d.kiemSoBuoiTuan(v) !== null), 'kiemSoBuoiTuan');
-    const k = (a: number, b: number) => JSON.stringify(d.demBuoi(a, b));
-    assert(k(5, 10) === JSON.stringify({ da: 5, tong: 10, con: 5, tt: 'chua' }) && k(10, 10) === JSON.stringify({ da: 10, tong: 10, con: 0, tt: 'du' })
-      && k(12, 10) === JSON.stringify({ da: 12, tong: 10, con: 0, tt: 'vuot' }), 'demBuoi');
   });
 
   // ------------------------------------------------------------------ PA1 · chenPa + mọi đường cùng dạng
@@ -626,10 +623,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(tayKhongNguoi.length === 1 && tayKhongNguoi[0].ai === 'Lê Minh Khoa' && tayKhongNguoi[0].chu === 'Tạo "Kèm 1-1 với GV"', JSON.stringify(tayKhongNguoi));
   });
 
-  check('PA17 · Kết quả (luật thuần web): đếm sau khi lưu còn / đủ / vượt; lỗi + thân khối đếm; không người dạy lưu được (PR-CT2); Điều chỉnh xoá Người dạy', () => {
-    const k = (a: number, b: number, tuan: string) => { const x = d.demSauKetQua(a, b, tuan); return `${x.truoc}>${x.da}/${x.tong}·${x.con}·${x.tt}·${x.vuot}`; };
-    assert(k(3, 10, '2') === '3>5/10·5·chua·0' && k(8, 10, '2') === '8>10/10·0·du·0' && k(10, 10, '1') === '10>11/10·0·vuot·1'
-      && k(3, 10, '') === '3>3/10·7·chua·0' && k(3, 10, 'x') === '3>3/10·7·chua·0', 'demSauKetQua');
+  check('PA17 · Kết quả (luật thuần web): lỗi + thân ô Số buổi; không người dạy lưu được (PR-CT2); Điều chỉnh xoá Người dạy', () => {
     const tutor = { kind: 'tutor', soBuoi: 10 };
     const khoa = (pa: any, tuan: string, ng: any) => d.loiKetQuaTuan(pa, tuan, ng).map((l: any) => `${l.khoa}:${l.lyDo}`).join('|');
     assert(khoa(tutor, '2', null) === '' && khoa(tutor, '0', null) === '' && khoa(tutor, '', null) === '' && khoa(tutor, '61', null) === 'so-buoi-tuan:Từ 0 đến 60 buổi'   /* N339 */

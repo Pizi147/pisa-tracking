@@ -600,8 +600,7 @@ function MoRongThuong({ s, moc, mon, khongTest, chot, ct, ds, homNay, coTheBaoCa
                     {c.pas.filter((p) => !p.xong).map((p) => (
                       <span key={p.id} className="grid gap-px">
                         <span className="mt-1 text-[14px] font-semibold text-slate-100">{p.ten.split(' · ')[0]}</span>
-                        {(p.buoi || p.mocChu) && <span className="text-[13px] tabular-nums text-dim">
-                          {[p.buoi && t('buổi {a} / {b}', { a: p.buoi.da, b: p.buoi.tong }), p.mocChu && dich(p.mocChu)].filter(Boolean).join(' · ')}</span>}
+                        {p.mocChu && <span className="text-[13px] tabular-nums text-dim">{dich(p.mocChu)}</span>}
                       </span>
                     ))}
                     {!c.pas.some((p) => !p.xong) && <span className="mt-1 text-[13px] text-dim">{t('Chưa có PA')}</span>}

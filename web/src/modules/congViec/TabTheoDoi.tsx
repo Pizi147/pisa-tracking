@@ -258,12 +258,13 @@ function DongTheoDoiViec({ d, chon, con = false, onMo }: { d: DongTd; chon: bool
   const { viec, nguoi, them } = chuDong(d);
   const lop = d.classCode ?? (d.khungTuyen ? / · ([^·]+) → /.exec(d.tieuDe)?.[1] ?? null : null);   // việc chính Chuyển lớp: lớp cũ, như dòng tuyến
   const sos = d.tuyen?.loai === 'phoi_hop' ? d.tuyen.sos ?? (Number(d.tieuDe.match(/SOS (\d)/)?.[1]) || null) : null, bac = d.tuyen?.bac, chuBac = bac && nhanBacGon(bac.ten);
+  const laTen = !soHv(d) && !d.classCode;   // ô HV đang ghi tên việc: đủ chữ, không rút như tên người (N551)
   const muc = d.quaHan ? 'qua' : d.han ? (mucHan(d.han, hn) === 'qua' ? 'xa' : mucHan(d.han, hn)) : 'xa';
   return (
-    <div data-khoa={khoaTd(d)} onClick={onMo} className={`cvA-v ${d.studentName || lop ? '' : 'cvA-kl'} ${chon ? 'dang-chon' : ''}`}>
+    <div data-khoa={khoaTd(d)} onClick={onMo} className={`cvA-v ${d.studentName || lop ? '' : 'cvA-kl'} ${laTen ? 'cvA-tv' : ''} ${chon ? 'dang-chon' : ''}`}>
       <span className={`cvA-lop ${con ? 'invisible' : ''}`}>{lop}</span>
       <span className="cvA-ai"><button type="button" className="cvA-ten" title={tenCot(d) || undefined} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
-        {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span><TenGon ten={tenCot(d)} /></span></button>{sos ? <NhanSos muc={sos} /> : null}
+        {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span>{laTen ? tenCot(d) : <TenGon ten={tenCot(d)} />}</span></button>{sos ? <NhanSos muc={sos} /> : null}
         {chuBac && <span className={`cv-nhan ${bac!.neu ? 'cv-nhan-dk' : 'cv-nhan-bac'}`} title={bac!.neu ? t('Bậc nếu xử lý') : t('Bậc vi phạm')}>{bac!.neu && <span className="sr-only">{t('Bậc nếu xử lý')} </span>}{chuBac}</span>}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
       <span className="cvA-ct" title={chuDuTen(viec) || undefined}><OViec ten={viec} kn={d.trangThai === 'mo' ? d.tuyen?.kns ?? [] : []}>{them && <span className="cv-them" data-giu="">{them}</span>}</OViec></span>
       <span className="cvA-pt" title={nguoi || undefined}>{nguoi === t('Chưa có TVV') || nguoi === t('TVV đã nghỉ') ? <span className="font-semibold text-soon">{nguoi}</span> : <TenGon ten={nguoi ?? ''} />}</span>

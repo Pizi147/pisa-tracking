@@ -37,17 +37,17 @@ export async function runPrNhanTrangThaiTests(t: { check: any; checkAsync: any; 
     assert(dai.length > 100 && !/border-l-\[3px\]|borderLeftColor/.test(dai), 'DaiNhom còn vạch trái');
   });
 
-  check('PR85-② N307: dòng theo dõi Báo cáo PH — 1 lớp, nhiều lớp, quá ba mã, đủ hết', () => {
+  check('PR85-② N307, N551: dòng theo dõi Báo cáo PH — 1 lớp, nhiều lớp, đủ hết; tên đợt gọn', () => {
     const lop = (n: number, thieu: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1, ma: `MB L${i + 1}`, du: i >= thieu }));
     const dong = (n: number, thieu: number) => td.truongDongBc({ key: 'k', chiNhanh: 1, ten: 'Báo cáo tháng · Tháng 12', han: '2026-12-30', hanRieng: false, lop: lop(n, thieu), thieu, xong: null });
     const a = dong(1, 1);
-    assert(a.studentName === 'MB L1' && a.statusLabel === 'Thiếu báo cáo' && a.contextLabel === null, '1 lớp: ' + JSON.stringify(a));
+    assert(a.studentName === 'MB L1' && a.statusLabel === 'Thiếu báo cáo' && a.contextLabel === null && a.tieuDe === 'Báo cáo tháng 12', '1 lớp: ' + JSON.stringify(a));
     const b = dong(3, 2);
-    assert(b.studentName === '3 lớp' && b.statusLabel === 'Thiếu 2 lớp' && b.contextLabel === 'MB L1, MB L2', 'nhiều lớp: ' + JSON.stringify(b));
+    assert(b.studentName === '' && b.statusLabel === 'Thiếu 2 / 3 lớp' && b.contextLabel === 'MB L1, MB L2', 'nhiều lớp: ' + JSON.stringify(b));
     const c = dong(6, 5);
-    assert(c.statusLabel === 'Thiếu 5 lớp' && c.contextLabel === 'MB L1, MB L2, MB L3 +2', 'quá ba mã: ' + c.contextLabel);
+    assert(c.statusLabel === 'Thiếu 5 / 6 lớp' && c.contextLabel === 'MB L1, MB L2, MB L3, MB L4, MB L5', 'đủ mã ở title: ' + c.contextLabel);
     const d = dong(5, 0);
-    assert(d.statusLabel === 'Đủ 5 / 5 lớp' && d.contextLabel === null, 'đủ hết: ' + JSON.stringify(d));
+    assert(d.studentName === '' && d.statusLabel === 'Đủ 5 / 5 lớp' && d.contextLabel === null, 'đủ hết: ' + JSON.stringify(d));
   });
 
   check('PR85-③ N298 ⑦: Đang theo dõi — các việc của MỘT lần xử lý gộp vào MỘT dòng tuyến; hai lần = hai dòng; số dòng khớp', () => {

@@ -281,6 +281,9 @@ export function tenBaoCaoPh(d: Pick<DotBc, 'loai' | 'mo'> & { ten?: string | nul
   return `${dau} · ${d.loai === 'thang' ? nhanDotBc(d, homNay) : tuanLich(d.mo, homNay)}`;
 }
 
+/** N551: tên đợt gọn cho dòng Theo dõi Báo cáo PH, panel, tin: "Báo cáo tháng · Tháng 12" → "Báo cáo tháng 12". Nhận cả tên đã lưu từ trước ("Theo dõi …"). Khoá dòng vẫn dùng `tenBaoCaoPh`. */
+export const tenDotBcPh = (ten: string): string => ten.replace(/^Theo dõi (?=Báo cáo )/, '').replace(/^(Báo cáo(?: Checkpoint)?)(?: tháng)? · Tháng /, '$1 tháng ');
+
 /** Lịch của lớp đủ để tính đợt: `ft` = đợt THÁNG (FT, và lớp liên tục KET / PET — KET-PET-BC) từ ngày khai giảng; lớp thường thứ Hai tuần Progress / Final (`classProgress`). */
 export type LichLopBc = { ft: boolean; batDau: string | null; progress: string | null; final: string | null };
 

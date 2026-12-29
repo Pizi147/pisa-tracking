@@ -109,7 +109,7 @@ export function chuanHoaDieuChinh(p: Principal, iv: any, input: DieuChinhVao | n
     && performerName === (iv.performer_name ?? null)
     && soBuoi === (iv.so_buoi ?? null);
   if (same) {
-    throw badRequest('Điều chỉnh thì phải đổi ít nhất một thứ: mô tả, Số buổi hoặc người thực hiện. Không đổi gì thì chọn Tiếp tục.');
+    throw badRequest('Điều chỉnh thì phải đổi ít nhất một thứ: mô tả hoặc người thực hiện. Không đổi gì thì chọn Tiếp tục.');
   }
   /* Mô tả rỗng chỉ xảy ra khi KHÔNG đổi mô tả (mô tả mới phải ≥ 8 ký tự): giữ đúng bản cũ, PA chưa có mô tả thì vẫn NULL. */
   return {

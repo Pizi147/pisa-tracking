@@ -62,6 +62,8 @@ Thứ tự (29/12, máy ít RAM): 62a, 62c, 62f trước; rồi 62g, 62b; 62d, 6
 3. **⑰** GV cùng chi nhánh mở Hành trình của HV: thấy dòng đổi GV cũ, GV mới, ai còn nợ bàn giao. Chỉ ba điều đó, không nội dung bàn giao.
 4. **⑱** Lead TVV dùng được ô "Chọn TVV" ngay trong dòng việc, danh sách là TVV của chi nhánh mình; Head giữ như nay.
 5. **⑭** Head trả lời xin ý kiến: Hoàn tác được khi GV chưa đọc; GV đã đọc thì chỉ còn Sửa trả lời như nay. "Đã đọc" lấy từ tin chuông hoặc việc đã mở, không thêm cột nếu suy ra được.
+6. **N549** Đã xong, mục Tất cả: hiện cả việc của HV không còn lớp, tính theo chi nhánh của HV; cùng tập và cùng số với chọn từng GV. Không lộ HV chi nhánh khác.
+7. **N550** Danh sách HV của GV, GVCN: mục "Lớp từng dạy" ở cuối, mờ. Lớp ở mục này khi còn việc cũ của người đó hoặc còn hạn xem N68; dùng chung một hàm với quyền xem và khung "Lớp của tôi". Không tính vào số HV, số tab của lớp đang dạy. Khung "Lớp của tôi" ở Công việc: dòng mờ sẵn có nằm dưới cùng tên mục. **[M]** đổi GV · HV chuyển lớp · lớp kết thúc · còn việc quá 30 ngày · hết việc và hết hạn thì rời · GV lạ không thấy · GV dạy lại lớp đó thì chỉ một dòng ở phần đang dạy · quyền ghi không rộng hơn. **[B]** ảnh tối 1440, 1280.
 
 **[M]** mỗi quyền hai chiều: người được thì thấy đúng phần, người không được thì máy chủ từ chối; thử người chi nhánh khác. PTA chạy `/security-review` sau khi xong (K30).
 
@@ -75,6 +77,8 @@ Thứ tự (29/12, máy ít RAM): 62a, 62c, 62f trước; rồi 62g, 62b; 62d, 6
 7. **㉖** Chương trình tự đặt: không sinh việc Báo PH, không việc "Trượt test" cho TVV, không tin nào về PH, ở mọi bài. Việc đang mở thuộc loại này thì ẩn khỏi Công việc, giữ lịch sử. Sửa 50b-1 và câu báo ở ý 70 Đợt 61. Chương trình có sẵn (BE, FOU…) không đổi.
 
 **[M]** đếm đúng người nhận cho ⑲ ㉑ ㉒ ㉖; **[B]** ảnh hai hộp ở ⑫.
+
+**N551 (thêm 29/12 tối):** dòng Theo dõi Báo cáo PH ở Công việc của Admin: "Thiếu 8 / 12 lớp" · "Báo cáo tháng 12" · hạn; không mã lớp, không chữ cụt. Rà mọi dòng Công việc theo vai ở 1280, 1440, 1787: ô nào cụt chữ thì sửa.
 
 ## 62f · Rời lớp thường giữa chừng, bàn giao (N540)
 Ca trong ảnh có trên bản chép: lệnh 394 (lớp 102 sang 121, ra lệnh 22/12, vào 28/12, hạn lưu 14/02/2027).
@@ -152,3 +156,7 @@ Cắt từ `claude/dot-62`. Tệp chính: `web/src/modules/cases/FormPa.tsx`, `C
 
 ## Sau khi bảy phần xong (PTA)
 Gộp vào `claude/dot-62` → rà diff, `/code-review high` cho 62a, 62b, 62c, `/security-review` cho 62d → so trên bản chép: số việc theo từng vai trước và sau, lệch phải giải thích được bằng ① ③ ㉖ → check đầy đủ một lượt → PR → gộp theo N439 → "Bấm bù" gom chung với mục Bấm bù của Đợt 61.
+
+## Để sau (thấy khi làm, chưa sửa)
+- Khung thi thật ở Hồ sơ HV: Hoàn tác điểm xong bấm Esc thì đóng cả hộp điểm lẫn khung. Không mất điểm (62c).
+- Panel lượt ở Phân tích › SOS: chấm bù xong, ô phía sau còn ghi "chưa chấm" tới khi mở lại (62c).

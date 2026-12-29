@@ -4,6 +4,7 @@
  * nên không bao giờ ghi bậc.
  */
 import { dich, t } from '../i18n/index.ts';
+import { tenDotBcPh } from './baoCaoPh.ts';
 import { boTenEm, laChaSos } from './gopViec.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { tenLoaiBai } from './normal.ts';
@@ -119,9 +120,10 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
     const gv = /^Phân công (.+)$/.exec(it.tieuDe)?.[1], luot = luotViec(it);
     return [gv ? t('Phân công') : dich(dauTen), gv ? dich(gv) : null, luot && `Case ${luot}`];
   }
-  if (g === 'bao_cao_ph' || g === 'bc_ph_dot') {
-    const [loai, ...sau] = (g === 'bao_cao_ph' ? it.contextLabel ?? '' : it.tieuDe).split(' · '), dau = loai.replace(/^Báo cáo ?/, ''), duoi = sau.join(' · ');
-    const viec = g === 'bao_cao_ph' ? t('Báo cáo PH') : t('Theo dõi báo cáo');
+  if (g === 'bc_ph_dot') { const [viec, ...sau] = tenDotBcPh(it.tieuDe).split(' · '); return [dich(viec), null, sau.length ? dich(sau.join(' · ')) : null]; }   // N551
+  if (g === 'bao_cao_ph') {
+    const [loai, ...sau] = (it.contextLabel ?? '').split(' · '), dau = loai.replace(/^Báo cáo ?/, ''), duoi = sau.join(' · ');
+    const viec = t('Báo cáo PH');
     return dau === 'tháng' && duoi ? [viec, dich(duoi)] : [viec, dau ? dich(dau.charAt(0).toUpperCase() + dau.slice(1)) : null, duoi ? dich(duoi) : null];
   }
   if (g === 'mgmt') {
