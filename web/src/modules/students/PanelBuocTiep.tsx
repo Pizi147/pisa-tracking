@@ -145,7 +145,9 @@ export function useKhoiPhucThiThat(cycleId: number, sau?: () => void) {
  * tắt sẵn) · "Học tiếp" (`KhoiHocTiep` ngay trong panel: chọn là xong, Target / Lớp tuỳ chọn) · "Lộ trình mới" (nội dung panel đổi thành `PanelLoTrinhMoi`, ‹ Bước tiếp). Gia hạn 1 tuần, Lịch sử, Hoàn tác, Huỷ hẹn giữ. Đã chọn → khối trạng thái + Huỷ hẹn / Hoàn tác (Tạm dừng: Quay lại học = Lộ trình mới). GVCN / người
  * không chọn được: chỉ đọc. Dùng ở panel Kết quả thi thật (đổi tại chỗ), ngăn Tổng kết, hồ sơ (`?buoc-tiep=`), Công việc.
  */
-export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua, onClose, onDone, onTiep }: {
+/** `key`: đổi lộ trình = panel mới; lần gửi đang chờ của lộ trình cũ vẫn gửi xong vào đúng lộ trình đó. */
+export function PanelBuocTiep(x: Parameters<typeof PanelMotLoTrinh>[0]) { return <PanelMotLoTrinh key={x.cycleId} {...x} />; }
+function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua, onClose, onDone, onTiep }: {
   cycleId: number; hocVien: { id: number; ten: string } | null; lop?: string | null;
   quayLai?: { nhan: string; onClick: () => void };
   /** Mở sẵn một lựa chọn — "Quay lại học" của em Tạm dừng sau thi mở sẵn Lộ trình mới. */
