@@ -36,6 +36,22 @@ Số câu tới tuần, một hẹn đã có việc: Lộ trình mới 133 → 1
 
 Để ý: đổi TVV chỉ báo TVV mới với loại hẹn vốn báo TVV (Học tiếp, Quay lại học).
 
+## Thử 12 tình huống trên bản chép dữ liệu thật (30/12)
+Bản chép `mig.sqlite` đã migrate, HV và lớp Fast Track thật, 75 lượt (A1 đến A12 nhân các loại hẹn, thêm ba ca), mỗi lượt một bản chép riêng. Mỗi bước xem: ai có việc, hạn, ai có tin, Lịch sử của HV và của việc, khoá ngoại.
+
+**Hẹn đặt trước bản này.** Bản chính chạy mã `4cf93f54b` (25/12): mã đó và `main` không có `viecHen.ts`, bản chép có 0 dòng chứa `viecHen`. Nên hẹn cũ là hẹn **không có** `viecHen`; loại có `viecHen` mà thiếu `vai`, `nhan` (chỉ mã 62i giữa chừng, 29/12, ghi ra) không thể có ở bản chính, không thêm mã phòng. Đã đặt hẹn bằng chính mã `4cf93f54b`, migrate, rồi chạy mã mới: đổi GVCN, TVV, BPXL · huỷ, hẹn lại · dời tuần · bắt đầu sớm, Hoàn tác · nghỉ giữa chừng · tới tuần. Không lỗi; việc sinh khi sửa hẹn hoặc khi tới tuần, cho người đang phụ trách.
+
+Lộ ba lỗi, đã sửa (đỏ trước, D62i-A1c, A1d, A2):
+| Lỗi | Nay |
+|---|---|
+| Tới tuần mà HV vẫn đang nghỉ (gồm ca Tạm dừng và Bước tiếp cùng tuần): hẹn đưa HV về học, nhưng Học tiếp không ai có việc, có tin; Lộ trình mới sinh bộ việc thứ hai, TVV không có tin | Việc cũ sống lại, hạn tính lại; người còn lại mỗi người một tin "Quay lại học"; Hoàn tác gỡ tin chưa đọc |
+| Như trên với Học tiếp đặt trước bản này (có sẵn trên `main`) | Có việc, có tin |
+| Đổi GVCN, BPXL: Lịch sử của việc không ghi đổi người | Có dòng, lý do "Theo người đang phụ trách" |
+
+Để ý: Học tiếp giữ lớp đặt trước bản này rồi dời tuần, TVV chưa đọc tin cũ thì tin đó còn ghi tuần cũ. Bản chép không có hẹn nào loại này.
+
+**Cần chủ SP quyết (hành vi có từ trước Đợt 62, chưa đổi):** hẹn Bước tiếp còn chờ mà HV Tạm dừng hoặc Kết thúc học, tới tuần hẹn máy tự đưa HV về đang học.
+
 ## Bảo lưu, Dừng học theo quyết định có tuần (đã sửa, xem `ban-giao-62h.md`)
 Bảng dưới là hiện trạng TRƯỚC khi sửa.
 
