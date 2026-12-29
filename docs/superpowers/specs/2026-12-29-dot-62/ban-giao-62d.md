@@ -81,7 +81,7 @@ Bản chép `mig.sqlite` ra thư mục tạm, đã migrate. So 860 câu trả l�
 ## PTA cần biết
 
 **Luật nói chưa tới, đã chọn cách ít đổi nhất**
-- ⑮ Tab "Đang SOS" của BPXL nay có số, nhưng bấm vào vẫn ra câu "dành cho người theo dõi Case" như trước. Chủ SP chốt 29/12: giữ nguyên, không ẩn tab.
+- ⑮ Tab "Đang SOS" của BPXL nay có số, nhưng bấm vào vẫn ra câu "dành cho người theo dõi Case" như trước. **N545 (chủ SP 29/12) chốt ẩn tab này với BPXL: CHƯA làm ở nhánh này.** Trước đó ở phiên 62d chủ SP có nói "giữ nguyên cũng được"; N545 mới hơn.
 - ⑯ "Case" hiểu là việc Case, PA và mọi việc gắn một Case. Phối hợp SOS, Meeting, Vi phạm, Trao đổi với PH, việc giao tay vẫn hiện như Head. Panel Phối hợp SOS mở được với quyền Admin vốn có, trong đó có số thiếu so với kỳ vọng.
 - ⑯ Chỉ mở phần đã xong. "Chưa xong" của Admin vẫn là việc chấm và việc của mình, nên số hai bên không cùng phạm vi. Ô Chọn người vẫn chỉ kể GV đang có việc chấm.
 - ⑯ Admin kiêm Lead BPXL: giữ như trước (chỉ người của đội BPXL), không cộng thêm phần Admin.
