@@ -39,7 +39,7 @@ Nhánh `claude/dot-62a-tam-dung`. Luật: N539 ① ⑨ ⑩ ⑪ ⑳, N273 c1, N27
 | 2 · Tạm dừng đóng hết | Nhiều loại việc chỉ ẩn (bảng trên) | `dongLuuTru.ts` | 62a-2 (hai ca), 62a-2b, N203 (C), N434-3h |
 | 3 · Hoàn tác trả đủ | Lần Hoàn tác Quay lại che mất nhật ký của lần Tạm dừng | `tamDung.ts` `veLanTamDung`, `students.ts` `ghiVeTamDung`, `trangThaiHv.ts` `chupDoiLop`, hạn vi phạm `docHanChot` / `traHanChot` | 62a-2, 62a-2b, 37a-1, 37a-3, 39b3-4 |
 | 4 · Còn lịch sử | Case ở Thùng rác không còn ở hồ sơ | Đóng Case lý do `luu_tru` (`closeCasesBySystem`) thay vì Thùng rác. Dữ liệu cũ không đụng | 62a-4 |
-| 5 · Không tự sinh lại | Lưu lại lượt cũ thì điểm cũ sinh Case, SOS | `tamDung.ts` `oDiemTruocQuayLai`, dùng ở `attempts.ts`, `sos.ts`, `regular.ts` | 62a-5 |
+| 5 · Không tự sinh lại | Lưu lại lượt cũ thì điểm cũ sinh Case, SOS | `tamDung.ts` `oDiemTruocQuayLai`, dùng ở `cases/sos.ts`, `normal/regular.ts` | 62a-5 |
 | 6 · Bàn giao | Phiếu tính khi đọc, HV học lại là hiện | `chuyenLop.ts` `CON_PHIEU_SQL`, `banGiao.ts`, `banGiaoGv.ts`, `daiChuyenLop.ts`, `lienPhongBan.ts`, `phanCongGv.ts`, `suKien.ts`, `yThuc/tuyen.ts` | 62a-6 |
 | 7 · Bài thi trước tuần vào | So với hôm nay, không so với tuần HV vào | `regular.ts` `taoBaiThuongMacDinh` | 62a-7 |
 | 8 · Nhắc MT thêm | Chưa có ở hộp; mô tả việc nhắc từ một tuần | `QuayLaiHoc.tsx`, `trangThaiHv.ts` `nghiTu`, `lichMt.ts` `TUAN_NHAC_MT` = 2, `tuyenLe.ts` | 62a-8, 44-6 |
