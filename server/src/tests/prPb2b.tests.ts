@@ -174,7 +174,7 @@ export async function runPrPb2bTests(t: YThucTestKit) {
   /* Lưu trữ (chủ SP 26/11, thay "hạn tính lại từ ngày quay lại"): vi phạm chưa phản hồi trước lần quay lại dừng hẳn — hạn chốt bỏ; đã phản hồi giữ. */
   check('Pb2b (1h) · Tạm dừng rồi Quay lại: chưa phản hồi → dừng hẳn, bỏ hạn chốt; đã phản hồi → giữ', () => {
     const a = hv(); const b = hv();
-    const va = [ghiVp(a, addDays(D, -2)), ghiVp(a, addDays(D, -1)), ghiVp(a, D)];
+    const va = [ghiVp(a, addDays(D, -2)), ghiVp(a, addDays(D, -1))];
     const vb = [ghiVp(b, addDays(D, -2)), ghiVp(b, addDays(D, -1)), ghiVp(b, D)];
     const hCu = vp(va[0]).han_xu_ly;
     conn.prepare(`UPDATE violations SET han_xu_ly = ? WHERE id IN (${va.join(',')})`).run(addDays(D, -20));
@@ -184,6 +184,8 @@ export async function runPrPb2bTests(t: YThucTestKit) {
       studentsSvc.setStudentStatus(P.mbManager, s, 'inactive', addDays(D, -1), 'Tạm nghỉ');   // lần dừng thật (ngày trước ngày quay lại)
       studentsSvc.setStudentStatus(P.mbManager, s, 'active', D, 'Đi học lại');
     }
+    while (new Date().toISOString() <= (conn.prepare(`SELECT MAX(created_at) AS l FROM journey_events WHERE student_id = ?`).get(a) as any).l) { /* N539 ①: cùng ngày thì xét theo giờ ghi, qua mili giây kế */ }
+    va.push(ghiVp(a, D)); xoaNhoPb();
     /* Ghi trước ngày quay lại (D−2, D−1) → dừng hẳn, bỏ hạn chốt; ghi đúng ngày quay lại (D) là vi phạm sau lần dừng — còn một mình, hết bắt buộc → N246: chờ GVCN quyết, hạn chờ quyết. */
     assert(hCu && va.slice(0, 2).every((v) => vp(v).han_xu_ly === null), va.map((v) => vp(v).han_xu_ly).join());
     /* Rà #2223 P2-7: nhãn — ghi trước ngày quay lại (D−2, D−1) "Dừng", ghi đúng ngày quay lại (D) không. */
