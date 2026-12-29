@@ -157,7 +157,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Công việc · Đã hoàn thành', vai: ['QL', 'QT', 'GVCN', 'GVBM', 'TVV', 'CX', 'ADMIN'], url: '/my-work/da-xong' },
   { trang: 'Công việc · Đã hoàn thành', vai: ['GVCN'], url: '/my-work/da-xong?q=ng' },
   /* N274 (PR-59): Leader xem Đã hoàn thành "Tất cả" / "Của GV" — mọi câu lọc `IN` cả tập người (số câu không theo số người). */
-  { trang: 'Công việc · Đã hoàn thành', vai: ['QL', 'QT', 'CX'], url: '/my-work/da-xong?nguoi=tat-ca' },
+  { trang: 'Công việc · Đã hoàn thành', vai: ['QL', 'QT', 'CX', 'ADMIN'], url: '/my-work/da-xong?nguoi=tat-ca' },
   { trang: 'Công việc · Đã hoàn thành', vai: ['QL', 'QT'], url: '/my-work/da-xong?nguoi=gv' },
   { trang: 'Lưu trữ · Công việc', vai: ['QL', 'GVCN', 'GVBM'], url: '/my-work/da-xong?cu=1' },
   /* N251 ① (PR-38a): mở MỘT việc theo khoá khi không có trong danh sách (chuông / F5) — đường dài nhất: tra Đã hoàn thành mọi ngày, không thấy → việc giao (Xử lý vi phạm của {hv}). */
@@ -235,7 +235,7 @@ export const DUONG_DO: MucDo[] = [
   /* TURSO-1211: trang Học viên & Lớp mở = danh sách + Đang SOS CÙNG request (`kem=sos`); Admin: `sos: null`. */
   { trang: 'Danh sách học sinh', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/hoc-vien-lop?kem=sos' },
   /* TD-QUET (17/11): trang mở = danh sách + SỐ tab Đang SOS (`kem=sos-dem`); bảng SOS `goc=sos` chỉ khi mở tab. */
-  { trang: 'Danh sách học sinh', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/hoc-vien-lop?kem=sos-dem' },
+  { trang: 'Danh sách học sinh', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN', 'BPXL'], url: '/hoc-vien-lop?kem=sos-dem' },
   { trang: 'Danh sách học sinh · panel một HV', vai: MOI_VAI, url: '/hoc-vien-lop/em/{hv}' },
   { trang: 'Hồ sơ HV CX / Admin', vai: ['CX', 'ADMIN'], url: '/students/{hv}' },
   { trang: 'Danh sách học sinh', vai: MOI_VAI, url: '/hoc-vien-lop/luu-tru' },
@@ -705,6 +705,7 @@ export const TRAN: Record<string, number> = {
   'QL /my-work/nguoi-chon': 68, 'QT /my-work/nguoi-chon': 69, 'GDCN /my-work/nguoi-chon': 68, 'LEADTVV /my-work/nguoi-chon': 69,   // N141 (v34): đo 58–59 (= một lần dựng "Tất cả" của người xem + hai câu danh sách người; chỉ khi mở hộp chọn) → đo + 10
   'QL /my-work/da-xong': 31, 'QT /my-work/da-xong': 32, 'GVCN /my-work/da-xong': 32, 'GVBM /my-work/da-xong': 32, 'TVV /my-work/da-xong': 31, 'CX /my-work/da-xong': 32, 'ADMIN /my-work/da-xong': 31, 'GVCN /my-work/da-xong?q=ng': 33,   // N142 (v34): đo 21–22 câu (= vua-xong — cùng `viecXongCua`, cửa sổ 30 ngày; tìm +1 câu mã HV) → đo + 10
   'QL /my-work/da-xong?cu=1': 29, 'GVCN /my-work/da-xong?cu=1': 30, 'GVBM /my-work/da-xong?cu=1': 30,   // N142 Lưu trữ › Công việc (trống Từ = mọi ngày): đo 19–20 → đo + 10
+  'ADMIN /my-work/da-xong?nguoi=tat-ca': 39,   // N539 ⑯: như Head
   'QL /my-work/da-xong?nguoi=tat-ca': 39, 'QT /my-work/da-xong?nguoi=tat-ca': 41, 'CX /my-work/da-xong?nguoi=tat-ca': 40, 'QL /my-work/da-xong?nguoi=gv': 40, 'QT /my-work/da-xong?nguoi=gv': 41,   // N274 (PR-59): đo 29–31 (một người 26–28: + câu tập người, tên người làm) → đo + 10
   'QL /my-work/mo?khoa=yt_xu_ly:{hv}': 41, 'QT /my-work/mo?khoa=yt_xu_ly:{hv}': 43, 'GVCN /my-work/mo?khoa=yt_xu_ly:{hv}': 42,   // N251 ① (PR-38a) mở việc theo khoá: đo 33–35 câu (Đã hoàn thành mọi ngày + đọc việc giao) → đo + 8
   'QL /my-work/mo?khoa=ban_giao_mon:{lopFT}:listening': 38, 'QT /my-work/mo?khoa=ban_giao_mon:{lopFT}:listening': 40, 'GVCN /my-work/mo?khoa=ban_giao_mon:{lopFT}:listening': 38,   // PR-38c Bàn giao môn theo khoá: đo 30 / 32 / 30 câu → đo + 8
@@ -1548,6 +1549,7 @@ export const TRAN: Record<string, number> = {
   'TVV /hoc-vien-lop?kem=sos-dem': 63,   // đo 50
   'CX /hoc-vien-lop?kem=sos-dem': 80,   // đo 63
   'ADMIN /hoc-vien-lop?kem=sos-dem': 66,   // đo 52
+  'BPXL /hoc-vien-lop?kem=sos-dem': 66,   // N539 ⑮: như Admin
 };
 
 /**
@@ -1597,6 +1599,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'QL /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40, 'QT /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'QT /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40, 'TVV /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'TVV /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40, 'CX /ref/nguoi?nhom=giao_viec&chiNhanh={cn}': 40, 'CX /ref/nguoi?q=ng&nhom=giao_viec&chiNhanh={cn}': 40,
   /* BAOPH-0 (N72 ⑤): Head + CX theo dõi MỌI việc Trao đổi với PH (không chỉ vi phạm) — QL đo 57 dòng (seed) → đo + 50.
      TUYEN-0 (N72 ①): + một dòng một tuyến (tìm tuyến người xem đã làm bước / theo dõi việc N58 + dựng theo lô) — câu không đổi trần; sau gộp BAOPH-0 đo QL 173 → max(173 + 50, ⌈173 × 1,3⌉) = 225; GVCN 135 → 185 · CX 149 → 200 · vai khác đo ≤ 25 → 100. */
+  'ADMIN /my-work/da-xong?nguoi=tat-ca': 995,
   'QL /my-work/da-xong?nguoi=tat-ca': 995, 'QT /my-work/da-xong?nguoi=tat-ca': 1115, 'CX /my-work/da-xong?nguoi=tat-ca': 1061, 'QL /my-work/da-xong?nguoi=gv': 1017, 'QT /my-work/da-xong?nguoi=gv': 1086,   // Đợt 48 (N502): chỉ đọc việc xong trong khoảng, hạ trần (đo 765–857 · một người 37–242, cùng công thức) · N274 (PR-59): đo 1 231–1 366 dòng (việc đã xong 30 ngày của cả phạm vi) → ⌈đo × 1,3⌉
   'QL /my-work/da-xong': 225, 'QT /my-work/da-xong': 319, 'GVCN /my-work/da-xong': 362, 'GVBM /my-work/da-xong': 348, 'TVV /my-work/da-xong': 226, 'CX /my-work/da-xong': 279, 'ADMIN /my-work/da-xong': 224, 'GVCN /my-work/da-xong?q=ng': 392, 'QL /my-work/da-xong?cu=1': 187, 'GVCN /my-work/da-xong?cu=1': 189, 'GVBM /my-work/da-xong?cu=1': 187,   // Đợt 48 (N502): chỉ đọc việc xong trong khoảng, hạ trần (đo 765–857 · một người 37–242, cùng công thức) · N142 (v34): đo 170–391 dòng (30 ngày; = vua-xong + 15–38 vì cửa sổ xong rộng hơn) · tìm 406 (+ mã HV) · Lưu trữ mọi ngày 148–368 → max(đo + 150, ⌈đo × 1,3⌉)
   'QL /my-work/mo?khoa=yt_xu_ly:{hv}': 351, 'QT /my-work/mo?khoa=yt_xu_ly:{hv}': 457, 'GVCN /my-work/mo?khoa=yt_xu_ly:{hv}': 585,   // N251 ① (PR-38a): đo 201 / 307 / 435 dòng → max(đo + 150, ⌈đo × 1,3⌉)
@@ -2457,6 +2460,7 @@ export const TRAN_DONG: Record<string, number> = {
   'TVV /hoc-vien-lop?kem=sos-dem': 3117,   // đo 274 · B2-14: TVV MB 49 em đo 2403 (trần cũ 357, TVV Cẩm Phả 4 em)
   'CX /hoc-vien-lop?kem=sos-dem': 5138,   // đo 3957
   'ADMIN /hoc-vien-lop?kem=sos-dem': 3399,   // đo 2620
+  'BPXL /hoc-vien-lop?kem=sos-dem': 3399,   // N539 ⑮: như Admin
 };
 
 /** AU-2111 P1-01: TVV mở MỘT việc Vận hành được giao (`GET /mgmt-tasks/:id`, cổng khu Công việc + chi tiết) — đo trên seed có dữ liệu (tocDo.run.ts). */

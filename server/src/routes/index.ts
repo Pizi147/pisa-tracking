@@ -176,7 +176,7 @@ import { oSapThiSos } from '../phanTich/sapThiSos.ts';
 import * as tuanDaySvc from '../phanTich/tuanDay.ts';
 import { khungPtGvTuThamSo } from '../../../shared/domain/index.ts';   // PR-Pb2-b: dòng riêng (Hợp đồng a↔b — không sửa import chung)
 import { O_KE_HOACH, laMonRieng } from '../../../shared/domain/index.ts';   // MON-CT-1311: ô xếp lịch (cả L+S, R+W)
-import { locLienHe, type ViecSinh } from '../../../shared/domain/index.ts';   // PR-27 A1
+import { laChiXepLich, locLienHe, type ViecSinh } from '../../../shared/domain/index.ts';   // PR-27 A1
 import { vaiPhVoiEm, xemGhiChuHv } from '../permissions.ts';   // PR-27 A1
 /** PR-27 A1: đường ghi trả HÀNG `students` — tên / quan hệ / SĐT PH theo luật xem PH (`locLienHe`), Ghi chú theo `xemGhiChuHv` (N412). Vai đọc TRƯỚC khi ghi: chung bộ nhớ chi nhánh em với kiểm quyền, không thêm câu. */
 /** Đợt 43c: đường ghi có thể giao việc, trả thêm `viecSinh` = việc chính vừa giao (`viecChinhVuaSinh`) + việc hàm ghi tự trả, web mở khung ngay. */
@@ -2250,7 +2250,7 @@ function trangHocVienLop(req: Request, p: Principal) {
   /* OV-12f + SL2: góc "Đang SOS" = SOS hiện tại (`hv-sos-hien-tai`) trong phạm vi trang — không lọc tuần (link cũ `tuan=` bỏ qua). */
   const fSos = { phamVi: qStr(req, 'phamVi') ?? null, branchId: qInt(req, 'branchId') ?? null, cnNho: qInt(req, 'cnNho') ?? null, q: qStr(req, 'q') ?? null, tvv: qStr(req, 'tvv') ?? null };
   if (qStr(req, 'goc') === 'sos') return hocVienSosSvc.dangSos(p, fSos);
-  const kem = qStr(req, 'kem'), kemSos = (kem === 'sos' || kem === 'sos-dem') && hocVienSosSvc.xemDuocSos(p), mucSos = (kem === 'sos' || kem === 'sos-dem') && hocVienSosSvc.chiXemMucSos(p);
+  const kem = qStr(req, 'kem'), kemSos = (kem === 'sos' || kem === 'sos-dem') && hocVienSosSvc.xemDuocSos(p), mucSos = (kem === 'sos-dem' || (kem === 'sos' && laChiXepLich(p.roleKeys))) && hocVienSosSvc.chiXemMucSos(p);   // N539 ⑮: BPXL có tab Đang SOS nên vào thẳng tab cũng cần mức; Admin không có tab
   const lopKhac = () => studentSvc.timLopKhac(p, qStr(req, 'q'));
   const ds = hocVienLopSvc.danhSachHocVienLop(p, {
     branchId: qInt(req, 'branchId') ?? null, q: qStr(req, 'q') ?? null, phamVi: qStr(req, 'phamVi') ?? null,
