@@ -52,17 +52,22 @@ export async function runPrDot62dTests(t: YThucTestKit) {
       });
     } finally { await new Promise((r) => sv.close(r)); }
   };
-  await checkAsync('62d-15b · đường API: BPXL nhận `sosMuc` ở cả hai lối vào trang, `sos` / `sosDem` vẫn null, không chữ Case, PA; `goc=sos` 403; GV không nhận `sosMuc`', () => goiHttp(async (goi) => {
+  await checkAsync('62d-15b · đường API: BPXL nhận `sosMuc` khi vào trang, `sosDem` vẫn null, không chữ Case, PA; `goc=sos` 403; GV không nhận `sosMuc`', () => goiHttp(async (goi) => {
     const b = nguoi(['scheduler', ['MB']]);
-    const dem = await goi(b, '/hoc-vien-lop?kem=sos-dem'), bangSos = await goi(b, '/hoc-vien-lop?kem=sos');
-    bang([dem.status, dem.body.sosDem, bangSos.status, bangSos.body.sos], [200, null, 200, null], 'cổng Case');
-    assert(dem.body.sosMuc.rows.length > 0, 'không có mức SOS'); bang(bangSos.body.sosMuc, dem.body.sosMuc, 'vào thẳng tab Đang SOS');
+    const dem = await goi(b, '/hoc-vien-lop?kem=sos-dem');
+    bang([dem.status, dem.body.sosDem], [200, null], 'cổng Case'); assert(dem.body.sosMuc.rows.length > 0, 'không có mức SOS');
     assert(!/"cases"|"nhanXet"|"nguyenNhan"|"lienHe"/.test(JSON.stringify(dem.body.sosMuc)), 'lộ nội dung Case');
     assert((await goi(b, '/hoc-vien-lop?goc=sos')).status === 403, 'goc=sos');
     assert(!('sosMuc' in (await goi(P.coreTeacher.userId, '/hoc-vien-lop?kem=sos-dem')).body), 'GV nhận sosMuc');
   }));
-  check('62d-15c · web: số trên tab Đang SOS đọc cùng tập mức SOS', () => {
-    assert(/const soSos = mucSos \?/.test(web('modules/students/StudentsPage.tsx')), 'soSos');
+  check('62d-15c · N545 web: chỉ BPXL (như Admin) không có tab Đang SOS và số trên tab; link `view=sos` và số SOS ở dòng lớp mở tab Tất cả kèm lọc SOS; BPXL kiêm vai khác vẫn có tab', () => {
+    const tr = web('modules/students/StudentsPage.tsx'), co = (r: RegExp, ten: string) => assert(r.test(tr), ten);
+    co(/const chiBpxl = laChiXepLich\(session\?\.roles\), khongTabSos = admin \|\| chiBpxl;/, 'cờ');
+    co(/gocUrl\.goc === 'sos' && !khongTabSos \? 'sos'/, 'link'); co(/\.\.\.\(khongTabSos \? \[\] : \[\{ key: 'sos'/, 'tab'); co(/view: khongTabSos \? null : 'sos'/, 'số SOS ở dòng lớp');
+    co(/docTich\(chiBpxl && gocUrl\.goc === 'sos' \? 'sos' : goc,/, 'link kèm lọc');
+    bang([['scheduler'], ['scheduler', 'teacher'], ['scheduler', 'manager'], ['teacher'], ['consultant'], ['cx']].map((r) => d.laChiXepLich(r)), [true, false, false, false, false, false], 'ai không có tab');
+    const o = (qs: string) => [...d.docTich('sos', (k: string) => new URLSearchParams(qs).get(k))].sort(), muc = d.nhomTatCa({ viec: null }).flatMap((n: any) => n.muc.map((m: any) => m.k));
+    bang([o('view=sos'), o('view=sos&muc=23')], [['sos1', 'sos2', 'sos3'], ['sos2', 'sos3']], 'ô lọc từ link'); for (const k of o('view=sos')) assert(muc.includes(k), `tab Tất cả không có ô ${k}`);
   });
 
   // ---------------------------------------------------------------- ⑯ Admin xem Đã xong như Head, trừ Case
@@ -167,6 +172,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     for (const v of cs) assert(moDuoc(ad, v.key) >= 403, `Admin mở được ${v.group}`);
     for (const v of khac) bang(moDuoc(ad, v.key), 200, `Admin mất ${v.group}`);
   }));
+
   check('62d-1c · chọn MỘT GV: HV không còn lớp tính theo chi nhánh của HV — Admin, Head, GĐCN không thấy việc của HV chi nhánh khác, vẫn thấy HV chi nhánh mình; GV tự xem vẫn đủ', thu(() => {
     const gv = nguoi(['teacher', ['MB', 'CP']]), T = week.mondayOf(TODAY) as string;
     const viec = (cn: number, coLop: boolean) => {
