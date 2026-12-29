@@ -10911,6 +10911,9 @@ await runPrDot62jTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 62k (N547): số buổi chỉ ở Kết quả PA. */
 const { runPrDot62kTests } = bocTep('prDot62k', await import('./prDot62k.tests.ts'));
 await runPrDot62kTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 63d: dừng cả tuyến, việc giao tay khi xoá tài khoản, Báo cáo PH đã xong. */
+const { runPrDot63dTests } = bocTep('prDot63d', await import('./prDot63d.tests.ts'));
+await runPrDot63dTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 62h ⑤ (N542): "hệ thống", không "máy". */
 const { runPrDot62hHeThongTests } = bocTep('prDot62hHeThong', await import('./prDot62hHeThong.tests.ts'));
 await runPrDot62hHeThongTests({ check, assert, conn, P } as any);

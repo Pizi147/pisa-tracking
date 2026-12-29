@@ -788,6 +788,8 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
             (SELECT json_array(CASE WHEN k.trang_thai = 'mo' AND ${CON_LAM('k.phu_trach_id')} THEN k.phu_trach_id END, ku.full_name, CASE WHEN k.trang_thai = 'mo' THEN ${HAN_TAY_BG_SQL('ban_giao', 'k', 'l')} END,
                 CASE WHEN k.tao_luc <= l.xac_nhan_luc THEN k.phu_trach_id END) FROM viec_ban_giao k
               LEFT JOIN users ku ON ku.id = k.phu_trach_id WHERE k.id = l.lop_nguon_id AND k.trang_thai != 'bo') AS kbg, l.han_gvbm, ${LENH_BI_THAY_SQL('l')} AS bi_thay, ${LENH_TRUOC_QUAY_LAI_SQL('l')} AS truoc_ql,
+            /* Đợt 63d: người dừng cả tuyến → phiếu chưa xác nhận về "không bàn giao" (dungTuyen.ts); tuyến vẫn còn bước, "Đã bỏ" (N251). */
+            CASE WHEN l.han_gvcn IS NULL AND l.han_gvbm IS NOT NULL THEN EXISTS (SELECT 1 FROM tasks k WHERE k.tuyen_loai = 'chuyen_lop' AND k.progress = 'stopped' AND k.tuyen_khoa IN ${LO_LENH_SQL('l.id')}) END AS dung,
             ${theoLo ? `(SELECT MIN(x.id) FROM lenh_chuyen_lop x WHERE x.id IN (SELECT value FROM json_each(?1)) AND x.lop_nguon_id = l.lop_nguon_id AND x.ngay_ra_lenh = l.ngay_ra_lenh)` : 'NULL'} AS neo
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id LEFT JOIN users nu ON nu.id = l.nguoi_ra_lenh
        LEFT JOIN users xu ON xu.id = l.xac_nhan_boi JOIN classes cn ON cn.id = l.lop_nguon_id LEFT JOIN classes cd ON cd.id = l.lop_dich_id
@@ -812,6 +814,7 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
         : r.truoc_ql ? buoc({ khoa: 'ban_giao', ten: 'Bàn giao', trangThai: 'bo', chiTiet: 'HV nghỉ rồi quay lại', cungLuc: true })
         : buoc({ khoa: 'ban_giao', ten: 'Bàn giao', trangThai: 'dang', nguoi: kb?.[0] ? kb[1] ?? null : chinh?.ten ?? null, ids: gv, pt: kb?.[0] ? gv : [], han: kb?.[2] ?? r.han_gvcn, cungLuc: true, viec }));
     }
+    if (r.dung && !huy && coPhieu(r.huong)) t.buoc.push(buoc({ khoa: 'ban_giao', ten: BUOC_CL.gvcn, trangThai: 'bo', chiTiet: 'Việc chính đã dừng', nguoi: chinh?.ten ?? null, cungLuc: true }));
     ds(r.bp).forEach((b, i) => t.buoc.push(...buocBaoPh(t, b, homNay, { khoa: `bao_ph:${b.id}`, ten: i ? 'Báo lại PH' : BUOC_CL.tvv, tvvTen: r.tvv_ten ?? null }).map((x) => Object.assign(x, { cungLuc: true }))));
     for (const n of ds(r.nt)) t.buoc.push(buocNhanTin(n, `nhan_tin:${n.id}`));
     if (r.lop_dich_id && !huy) {
@@ -1136,12 +1139,12 @@ function themViecCon(ts: TuyenNoi[]): TuyenNoi[] {
  * Khoá `loai:khoa`; tuyến không dựng được → không có trong Map.
  */
 /** `mon` false: khung Chuyển lớp bỏ bước Bàn giao môn (`viecBanGiao` ~8 câu) — nơi gọi chỉ cần biết còn bước khác mở / người trong tuyến ngoài GV lớp. */
-export function viecMoCuaTuyen(keys: readonly KhoaTuyen[], mon = true): Map<string, { mo: number; han: string | null; giu: number[]; nguoi: number[] }> {
-  const ra = new Map<string, { mo: number; han: string | null; giu: number[]; nguoi: number[] }>();
+export function viecMoCuaTuyen(keys: readonly KhoaTuyen[], mon = true): Map<string, { mo: number; han: string | null; giu: number[]; nguoi: number[]; /** Tên các bước mở (bước nhóm Bàn giao kể theo bước con). */ ten: string[] }> {
+  const ra: ReturnType<typeof viecMoCuaTuyen> = new Map();
   for (const t of dungLo(keys, mon)) {
     const mo = t.buoc.filter((b) => b.viec && b.trangThai !== 'xong' && b.trangThai !== 'bo');
     ra.set(`${t.loai}:${t.khoa}`, { mo: mo.length, han: mo.map((b) => b.han ?? '').sort().at(-1) || null, giu: [...new Set(mo.flatMap((b) => b.ids))],
-      nguoi: [...new Set(t.buoc.filter((b) => b.trangThai !== 'bo').flatMap((b) => b.ids))] });
+      nguoi: [...new Set(t.buoc.filter((b) => b.trangThai !== 'bo').flatMap((b) => b.ids))], ten: mo.filter((b) => b.khoa !== 'ban_giao_nhom').map((b) => b.ten) });
   }
   return ra;
 }

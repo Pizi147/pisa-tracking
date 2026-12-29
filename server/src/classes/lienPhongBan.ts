@@ -43,7 +43,7 @@ export type LoaiNhanTin = (typeof LOAI_NHAN_TIN)[number];
 export const NHAN_BAO_PH_CL = { moi: 'Chuyển lớp', baoLai: 'Báo lại · Chuyển lớp', huy: 'Báo lại · Huỷ chuyển lớp' } as const;
 const GOP = ' · Chuyển lớp';
 /** Lý do hệ thống tự đóng việc TVV theo lệnh (chữ ở `LY_DO_HE_THONG`, baoPhTvv) — lệnh trở lại "sinh việc" (khôi phục / sửa lại) thì mở lại. */
-const LY_DO_LENH = { system_lenh_huy: 1, system_chuyen_ngay: 1, system_lenh_khoi_phuc: 1, system_khong_ban_giao: 1 } as const;
+const LY_DO_LENH = { system_lenh_huy: 1, system_chuyen_ngay: 1, system_lenh_khoi_phuc: 1, system_khong_ban_giao: 1, system_dung_tuyen: 1 } as const;
 const NHAN_HUONG: Record<string, string> = { len_lop: 'Lên lớp', hoc_lai: 'Học lại', fast_track: 'Lên FT', chuyen_lop: 'Chuyển lớp' };
 
 type Lenh = { id: number; student_id: number; lop_nguon_id: number; lop_dich_id: number | null; tuan_bat_dau: string; trang_thai: string; nguoi_ra_lenh: number; han_gvcn: string | null; ngay_ra_lenh: string };
@@ -177,7 +177,8 @@ function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number |
   const dung = sinh.filter((x) => !x.hv.length && x.kh).map((x) => ({ kh: x.kh!, t: trangLenh(x.ds.find((d) => lenhIds.includes(d.id)) ?? x.ds[0], homNay) as Exclude<TrangLenh, 'sinh'> }));
   for (const t of ['huy', 'ngay', 'tat'] as const) dungViecChinh(dung.filter((x) => x.t === t).map((x) => x.kh), DUNG_CHINH[t], boi, daBao);
   const con = sinh.filter((x) => x.hv.length);
-  const lai = new Map(moLaiViecChinh(con.flatMap((x) => (x.kh && x.sinh.length ? [x.kh] : [])), boi).map((r) => [r.id, r]));
+  /* Đợt 63d: người đã dừng tay cả tuyến mà quyết định vừa đổi lại sinh việc (thêm HV cùng ngày) → việc đó cần việc chính đang mở. */
+  const lai = new Map(moLaiViecChinh(con.flatMap((x) => (x.kh && x.sinh.length ? [x.kh] : [])), boi, (d) => con.some((x) => x.kh === d && x.sinh.some((l) => lenhIds.includes(l.id)))).map((r) => [r.id, r]));
   /* N219 A3: cùng cách đếm đầu Tuyến (`dungChuyenLopLo`) — lệnh đã chuyển vẫn tính; ⊇ `sinh` nên không rỗng. Tên, mô tả và "Liên quan" cùng MỘT tập HV (PR-84). */
   const emCua = (x: (typeof con)[number]) => x.ds.filter(lenhDemHv);
   const ten = (x: (typeof con)[number]) => {
@@ -252,6 +253,10 @@ export function lenhVuaLuu(lopNguonId: number, sids: readonly number[]): number[
 
 // ---------------------------------------------------------------- TVV · Trao đổi với PH · Chuyển lớp
 
+/** Việc gộp Kết quả Final: bỏ phần chuyển lớp, việc còn. */
+export function tachBaoPh(ids: readonly number[]): void {
+  if (ids.length) db().prepare(`UPDATE viec_bao_ph SET lenh_chuyen_id = NULL, lenh_mau = NULL, nhan = REPLACE(nhan, '${GOP}', ''), han = MIN(han, ?2) WHERE id IN (SELECT value FROM json_each(?1))`).run(J(ids), hanBaoPh(demoToday(), 'test'));
+}
 function dongBoBaoPh(ls: Lenh[], homNay: string, gom: TinGom, hoanTac = false): void {
   const conn = db();
   const viec = conn.prepare(`SELECT v.id, v.tao_luc, v.lenh_chuyen_id AS lenh, v.trang_thai, v.bo_ly_do, v.lenh_mau, v.phoi_hop_id,
@@ -316,7 +321,7 @@ function dongBoBaoPh(ls: Lenh[], homNay: string, gom: TinGom, hoanTac = false): 
   if (moLai.length) conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_boi = NULL, bo_luc = NULL WHERE trang_thai = 'bo' AND id IN (SELECT value FROM json_each(?1))`).run(J(moLai));
   if (mau.length) conn.prepare(`UPDATE viec_bao_ph SET lenh_mau = json_extract(j.value, '$[1]'), han = json_extract(j.value, '$[2]') FROM json_each(?1) j WHERE viec_bao_ph.id = json_extract(j.value, '$[0]')`).run(J(mau));
   /* Hạn lúc gộp theo tuần vào lớp có thể xa nhiều tuần → về hạn của việc Kết quả Final, tính từ hôm nay. */
-  if (tach.length) conn.prepare(`UPDATE viec_bao_ph SET lenh_chuyen_id = NULL, lenh_mau = NULL, nhan = REPLACE(nhan, '${GOP}', ''), han = MIN(han, ?2) WHERE id IN (SELECT value FROM json_each(?1))`).run(J(tach), hanBaoPh(homNay, 'test'));
+  tachBaoPh(tach);
   /* Gộp: một dòng hai nguồn — hạn theo tuần vào lớp (N333, trước: hạn muộn hơn). */
   if (gop.length) conn.prepare(`UPDATE viec_bao_ph SET lenh_chuyen_id = json_extract(j.value, '$[1]'), lenh_mau = json_extract(j.value, '$[2]'), nhan = nhan || '${GOP}',
         han = json_extract(j.value, '$[3]') FROM json_each(?1) j WHERE viec_bao_ph.id = json_extract(j.value, '$[0]') AND viec_bao_ph.lenh_chuyen_id IS NULL`).run(J(gop));
