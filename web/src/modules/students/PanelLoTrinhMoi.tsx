@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
@@ -384,9 +384,10 @@ export function KhoiLoTrinhDaLuu({ bt, onSua, dong, tat }: {
   useEffect(() => setLopO(undefined), [lopMoiId]);
   const [tg, setTg] = useState(ct.target ?? '');
   const [soMt, setSoMt] = useState(ct.soMt != null ? String(ct.soMt) : '');
-  /* Đợt 62h: ô khác vừa lưu mà Target / Số lượng MT đổi theo (vd đổi Lộ trình) → theo bản mới; không đổi thì chữ đang gõ còn nguyên. */
-  useEffect(() => setTg(ct.target ?? ''), [ct.target]);
-  useEffect(() => setSoMt(ct.soMt != null ? String(ct.soMt) : ''), [ct.soMt]);
+  /* Đợt 62h: ô khác vừa lưu mà Target / Số lượng MT đổi theo (vd đổi Lộ trình), hoặc máy chủ ghi "7" thành "7.0" → theo bản mới; đang gõ dở thì giữ chữ người gõ. */
+  const dangGo = useRef({ tg: false, soMt: false });
+  useEffect(() => { if (!dangGo.current.tg) setTg(ct.target ?? ''); }, [ct.target]);
+  useEffect(() => { if (!dangGo.current.soMt) setSoMt(ct.soMt != null ? String(ct.soMt) : ''); }, [ct.soMt]);
   const dsLop = useApi<{ lop: LopDich[] }>(lopKhac ? `/students/${bt.studentId}/hoc-lai/lop-dich` : null, [lopKhac, bt.studentId]);
   const tuan = tuanChonDuoc(hn, 4);
   /* N367: đổi Lớp / Bắt đầu có thể giao việc → cùng câu xem trước của panel Lộ trình mới, với lựa chọn sau khi đổi. */
@@ -414,14 +415,14 @@ export function KhoiLoTrinhDaLuu({ bt, onSua, dong, tat }: {
       {o('mon', t('Môn học'), <NutMon ariaLabel={t('Môn học')} value={ct.mon ?? null} disabled={tat} onChange={(m) => { if (m?.length !== 0) onSua('mon', { monDangKy: m }); }} />)}
       <div className="grid gap-3 sm:grid-cols-2">
         {o('target', 'Target', <>
-          <input className="field w-24 tabular-nums" inputMode="decimal" autoComplete="off" aria-label="Target" aria-invalid={!!loiTargetCua(tg) || undefined} value={tg} disabled={tat} onChange={(e) => setTg(e.target.value)}
-            onBlur={() => { const v = tg.trim().replace(',', '.'); if (v && v !== (ct.target ?? '') && !loiTargetCua(v)) onSua('target', { mucTieu: v }); }} />
+          <input className="field w-24 tabular-nums" inputMode="decimal" autoComplete="off" aria-label="Target" aria-invalid={!!loiTargetCua(tg) || undefined} value={tg} disabled={tat} onChange={(e) => { dangGo.current.tg = true; setTg(e.target.value); }}
+            onBlur={() => { const v = tg.trim().replace(',', '.'); if (!v || loiTargetCua(v)) return; dangGo.current.tg = false; if (v !== (ct.target ?? '')) onSua('target', { mucTieu: v }); }} />
           {loiTargetCua(tg) && <span role="alert" className="text-sm text-bad">{loiTargetCua(tg)}</span>}
         </>)}
         {route !== ROUTE_KHAC && o('soMt', t('Số lượng MT'), <>
           <input className="field w-24 tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} autoComplete="off" aria-label={t('Số lượng MT')}
-            aria-invalid={!!loiSoMtCua(soMt) || undefined} placeholder={route === 'RF' ? '2' : '3'} value={soMt} disabled={tat} onChange={(e) => setSoMt(e.target.value)}
-            onBlur={() => { if (!loiSoMtCua(soMt) && soMt.trim() !== (ct.soMt != null ? String(ct.soMt) : '')) onSua('soMt', { soMt: soMt.trim() ? Number(soMt.trim()) : undefined }); }} />
+            aria-invalid={!!loiSoMtCua(soMt) || undefined} placeholder={route === 'RF' ? '2' : '3'} value={soMt} disabled={tat} onChange={(e) => { dangGo.current.soMt = true; setSoMt(e.target.value); }}
+            onBlur={() => { if (loiSoMtCua(soMt)) return; dangGo.current.soMt = false; if (soMt.trim() !== (ct.soMt != null ? String(ct.soMt) : '')) onSua('soMt', { soMt: soMt.trim() ? Number(soMt.trim()) : undefined }); }} />
           {loiSoMtCua(soMt) && <span role="alert" className="text-sm text-bad">{loiSoMtCua(soMt)}</span>}
         </>)}
       </div>
