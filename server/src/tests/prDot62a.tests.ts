@@ -8,6 +8,7 @@ export async function runPrDot62aTests(t: any) {
   const hl: any = await import('../students/hangLoat.ts'), gv: any = await import('../worklist/giaoViec.ts'), yt: any = await import('../yThuc/trangThai.ts');
   const att: any = await import('../fasttrack/attempts.ts');
   const intake: any = await import('../classes/intake.ts'), lich: any = await import('../classes/schedule.ts'), { mondayOf, ensurePeriod: tuanCua } = await import('../platform/week.ts') as any;
+  const bg: any = await import('../classes/banGiao.ts');
   const luat: any = await import('../classes/luatLoTrinh.ts');
   const { myWork } = await import('../worklist/mywork.ts') as any;
   const { loadPrincipal } = await import('../permissions.ts');
@@ -121,6 +122,13 @@ export async function runPrDot62aTests(t: any) {
       nhuCu(truoc, JSON.stringify(o));
     })();
   });
+  check('62a-6 · Bàn giao đã xác nhận trước khi nghỉ: quay lại học không còn việc (kể cả môn GV chưa ghi), phiếu còn nguyên, không mở lại thành phiếu không ai thấy', thu(() => {
+    const o = dung('ngay');
+    conn.prepare('UPDATE lenh_chuyen_lop SET xac_nhan_luc = ?, xac_nhan_boi = ? WHERE id = ?').run(NOW(), HEAD.userId, o.lenhId);
+    dungHv(o.sid); thv.quayLaiHoc(HEAD, o.sid, { cach: 'hoc_tiep' }); khongCon(o.sid, 'Quay lại học');
+    let ma = 0; try { bg.moLaiBanGiao(P.admin, o.lenhId); } catch (e: any) { ma = e.status; }
+    assert(ma === 400 && one('SELECT xac_nhan_luc AS x FROM lenh_chuyen_lop WHERE id = ?', o.lenhId).x, `mở lại: ${ma}`);
+  }));
   check('62a-4 · Case đã thôi vì Tạm dừng vẫn đọc được ở hồ sơ sau khi quay lại, không vào Thùng rác', thu(() => {
     const o = dung('cho'), rac = one('SELECT COUNT(*) AS n FROM thung_rac').n, so = one('SELECT COUNT(*) AS n FROM sos_cases WHERE student_id = ?', o.sid).n;
     dungHv(o.sid); thv.quayLaiHoc(HEAD, o.sid, { cach: 'hoc_tiep' }); xoaNho();
@@ -151,7 +159,7 @@ export async function runPrDot62aTests(t: any) {
         WHERE a.kind = 'mock' AND a.status = 'done' AND a.lich_su = 0 AND COALESCE(a.kck_at_attempt, 0) = 0 AND NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.student_id = s.id AND sc.topic = x.skill)
           AND NOT EXISTS (SELECT 1 FROM assessment_attempts b JOIN assessment_scores y ON y.attempt_id = b.id WHERE b.student_id = s.id AND b.kind = 'mock' AND b.attempt_no > a.attempt_no)
         ORDER BY a.id DESC LIMIT 1`) as { sid: number; id: number; skill: string } | undefined;
-      assert(o, 'tiền đề: có HV');
+      if (!o) throw new Error('tiền đề: có HV');
       const a = o.id, k = o.skill;
       conn.prepare('UPDATE assessment_scores SET nhap_dau_ngay = ? WHERE attempt_id = ?').run(addDays(TODAY, -10), a);
       dungHv(o.sid, addDays(TODAY, -3)); thv.quayLaiHoc(HEAD, o.sid, { cach: 'hoc_tiep' }); xoaNho();
@@ -238,4 +246,17 @@ export async function runPrDot62aTests(t: any) {
     thv.hoanTacQuayLai(p, o.ds[0]); xoaNho();
     assert(!tinTu(m).length, `Hoàn tác xếp lớp: ${JSON.stringify(tinTu(m))}`);
   }));
+  check('62a-8 · Hộp Quay lại học: HV Fast Track nghỉ từ hai tuần, người xếp được MT mới có mốc nghỉ để nhắc MT thêm; mô tả việc cũng từ hai tuần', () => {
+    for (const [ngay, mong] of [[-14, true], [-13, false]] as const) thu(() => {
+      const o = hvTin(1), sid = o.ds[0], tu = addDays(TODAY, ngay);
+      dungHv(sid, tu);
+      const doc = (p: any) => thv.thongTinQuayLai(p, sid).nghiTu;
+      assert(doc(HEAD) === tu, `Head: ${doc(HEAD)}`); xoaNho();
+      const gv = loadPrincipal(o.gv.find((u) => !loadPrincipal(u)!.roleKeys.some((k: string) => k !== 'teacher'))!);
+      assert(doc(gv) === null, `GV không xếp MT: ${doc(gv)}`); xoaNho();
+      thv.quayLaiHoc(HEAD, sid, { cach: 'hoc_tiep', taoViec: true });
+      const note = one(`SELECT note FROM tasks WHERE tuyen_loai = 'quay_lai' AND tuyen_khoa = ? ORDER BY id DESC LIMIT 1`, sid).note as string;
+      assert(/xem có cần MT/.test(note) === mong, `nghỉ ${-ngay} ngày: ${note}`);
+    })();
+  });
 }
