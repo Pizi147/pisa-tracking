@@ -6,7 +6,7 @@
 import { chayHenNgay, db, tx, DS_JSON } from '../db.ts';
 import { HttpError, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { NHAN_SAU_THI, duongHoSoHocVien, tuanLich, type LuaChonSauThi } from '../../../shared/domain/index.ts';
+import { DUOI_HUY_KT, NHAN_SAU_THI, duongHoSoHocVien, tuanLich, type LuaChonSauThi } from '../../../shared/domain/index.ts';
 import { chupKhac, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { addJourney, notifyLo, writeAudit } from '../platform/audit.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
@@ -46,10 +46,10 @@ export function boHenKetThuc(p: Pick<Principal, 'userId'>, sid: number, s: HvHen
     ...(l ? dongDaoChuyenNgay(sid, [l.n, ...(l.d ? [l.d] : [])]).filter((d) => BANG_LENH.has(d.bang)) : [])];
   const homNay = demoToday(), ten = (conn.prepare('SELECT full_name AS t FROM students WHERE id = ?').get(sid) as { t: string }).t;
   const bao = (us: readonly (number | null)[], loai: string, tuan: string, khoa: string) => notifyLo([...new Set(us)].filter((u): u is number => !!u && u !== p.userId).map((userId) => ({ nhom: 'biet', userId, kind: 'giao_viec',
-    title: `Đã huỷ hẹn · ${loai} · ${ten}`, body: `Bắt đầu: ${tuanLich(tuan, homNay)}`, entityType: 'student', entityId: sid, dedupKey: `hen-huy:${khoa}:${luc}`, duong: duongHoSoHocVien(sid) })));
+    title: `Đã huỷ hẹn · ${loai} · ${ten}`, body: `Bắt đầu: ${tuanLich(tuan, homNay)}`, entityType: 'student', entityId: sid, dedupKey: `hen-huy:${khoa}:${luc}${DUOI_HUY_KT}`, duong: duongHoSoHocVien(sid) })));
   const { g } = chupKhac(conn, ds, () => {
     if (cuaLenh) lenh!.huy();   // cũng đưa lộ trình về "Chọn bước tiếp" (`huyCacLenh`)
-    for (const h of viec) thoiHen(p, sid, h, LY_DO);
+    for (const h of viec) thoiHen(p, sid, h, LY_DO, false, DUOI_HUY_KT);
     for (const h of hang) {
       const nhanBt = NHAN_SAU_THI[h.buoc_tiep as LuaChonSauThi], daDoc = h.buoc_tiep !== 'hoc_tiep' ? [] : (conn.prepare('SELECT DISTINCT user_id AS u FROM notifications WHERE read_at IS NOT NULL AND dedup_key >= ? AND dedup_key < ?').all(...TIN_N257(h.id)) as { u: number }[]).map((r) => r.u);
       if (h.buoc_tiep === 'hoc_tiep') conn.prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(...TIN_N257(h.id));

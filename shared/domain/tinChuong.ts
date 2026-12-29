@@ -14,6 +14,9 @@ export type LoaiTinChuong =
   | 'nghi_hoc' | 'tam_dung' | 'quay_lai' | 'case_dong' | 'hoc_tiep' | 'co_bg' | 'bc_ph_dot' | 'bc_ph_han' | 'tvv_moi' | 'khong_toi'
   | 'vang_test' | 'cam_xuc' | 'sua_xong' | 'khac';
 
+/** Đuôi khoá của tin "Đã huỷ hẹn" sinh vì HV Kết thúc học (N555): chuông không ẩn tin này. */
+export const DUOI_HUY_KT = ':kt';
+
 /** Phần Đợt 23 của một tin trả về web (`/notifications`, `tinMoi.ds`), cộng với các trường đã có. `hv` chỉ có ở tin nhiều HV, đã bỏ HV nghỉ học / đã xoá (có thể rỗng). */
 export type TinDoc = {
   loai: LoaiTinChuong; cua_ban: 0 | 1; gop: string | null; boi: number | null; ten_boi: string | null;

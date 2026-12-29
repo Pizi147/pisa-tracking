@@ -332,7 +332,7 @@ function quayLaiGoc(p: Principal, studentId: number, o: VaoQuayLai) {
     const r = db().prepare(HEN_CUA).get(studentId) as any;
     const cu = r?.t ? { ...(JSON.parse(r.j) as HenQuayLai), truoc: null, viecHen: undefined } : null;
     const moi: HenQuayLai = { tuan, vao, nguoi: p.userId, luc: nowIso(), truoc: cu };
-    moi.viecHen = dongBoViecHen(p, studentId, r?.j ? (JSON.parse(r.j) as HenQuayLai).viecHen : null, moTaHen(studentId, tuan, vao), { chu: 'Đổi hẹn' });
+    moi.viecHen = dongBoViecHen(p, studentId, r?.j ? (JSON.parse(r.j) as HenQuayLai).viecHen : null, moTaHen(studentId, tuan, vao), { chu: 'Đổi hẹn', chup: true });
     ghiHen(tuan, JSON.stringify(moi), studentId);
     writeAudit({ actorUserId: p.userId, action: 'student.hen_quay_lai', entityType: 'student', entityId: studentId,
       before: { henQuayLai: cu?.tuan ?? null }, after: { henQuayLai: tuan, cach: vao.cach, lopMoiId: vao.lopMoiId ?? null } });
