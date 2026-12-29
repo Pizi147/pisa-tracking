@@ -1,43 +1,61 @@
-# Bàn giao PTA Plan · 28/12/2026 tối
+# Bàn giao PTA Plan · 29/12/2026 tối
 
-Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_a9a3f5a3-3035-43a4-97f9-99199e74825e` (nén 8 lần, chủ SP bảo bàn giao). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
+Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_cb1f6a4a-a5ef-47ba-a567-4c9277106b51` (nén 14 lần, chạy gần 24 giờ, chủ SP bảo chuyển). Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N542** · **Đợt 63** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+**Sổ mới nhất nằm ở nhánh `claude/dot-62`, chưa vào main:** `plan.md` có N542 đến N548, `docs/pta/trang-thai.md` dòng 5 mới hơn. Đọc hai tệp đó trong worktree `D:/Github/Pisa-tracking/.claude/worktrees/dot-62`.
+
+Số kế tiếp: luật **N549** · **Đợt 63** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
 ```
-Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_a9a3f5a3-3035-43a4-97f9-99199e74825e. Tôi là Phong Đỗ, chủ SP, không biết code.
+Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_cb1f6a4a-a5ef-47ba-a567-4c9277106b51. Tôi là Phong Đỗ, chủ SP, không biết code.
 
 Làm theo thứ tự:
 1. Đặt tên phiên này là "PTA Plan".
-2. Đọc CLAUDE.md, docs/pta/trang-thai.md, docs/pta/ban-giao-pta.md, rồi F18 đến F25 và C23 trong docs/pta/so-tay.md.
-3. Xem git status, git log origin/main -5, gh pr list. Tệp và git khác nhau thì tin git.
-4. PR 3640 (43b-2) và 3641 (42c) đã vào main 28/12, không còn PR code nào dở. Cất phiên cũ.
-5. Đang TẠM DỪNG: không mở phần mới, không giao phiên code nào cho tới khi tôi bảo chạy. Đọc xong thì báo tôi ngắn gọn: phần nào đã xong, phần kế là gì, bạn khuyên làm gì trước. Phần kế gồm Đợt 56 (báo cáo tháng tự về GV dạy HV đó nhiều hơn, N529) và 42e.
+2. Đọc CLAUDE.md, docs/pta/ban-giao-pta.md, dòng 5 của docs/pta/trang-thai.md trong worktree .claude/worktrees/dot-62, rồi F18 đến F25 và C23 trong docs/pta/so-tay.md.
+3. Xem git status, git log origin/main -5, gh pr list, git log origin/claude/dot-62 -8.
+4. Cất phiên cũ. Lời tôi: "di chuyển luôn archive cái cũ này đi và chuyển hết sang session planning mới nhé". Các phiên con đã tách khỏi phiên cũ, đừng cất chúng.
+5. Làm tiếp Đợt 62 theo mục "Việc dở". Báo tôi ngắn gọn là đã nhận việc, phần nào đang chạy, còn gì chờ tôi.
 
-Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Khi tôi đã bảo chạy thì tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439; chỗ khó quyết thì đưa ảnh cho tôi trước. Phiên nào PR đã vào main thì cất luôn. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công.
+Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Khi tôi đã bảo chạy thì tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439; chỗ khó quyết thì đưa ảnh cho tôi trước. Phiên nào PR đã vào main thì cất luôn. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công. Không nói số ID với tôi, ghi tên HV, tên lớp. Gọi là "hệ thống", không gọi "máy".
 ```
 
-> Remote Control: N511 (26/12) dặn phiên mới bật khi chủ SP đi vắng. 28/12 chủ SP từ chối bật ở phiên này, nên phiên mới không tự bật, chờ chủ SP bảo.
+Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ chủ SP bảo.
 
 ## Việc dở, theo thứ tự
 
-(Cập nhật 28/12 tối. 43b-2 và 42c đã vào main, rồi **CHẠY TIẾP theo N530**: Đợt 56 và 42e đang code cùng lúc. Trước đó chủ SP bảo tạm dừng, nguyên văn: "làm nốt đợt PR đang làm này tạm thời dừng lại và cho tôi prompt bàn giao sang session planning khác nhé".)
+**Đợt 62** (N539 đến N548): kế hoạch, bàn giao từng phần ở `docs/superpowers/specs/2026-12-29-dot-62/` trên `claude/dot-62`. Worktree gộp của PTA: `.claude/worktrees/dot-62`, sạch, đã đẩy. `node_modules` ở đó là lối tắt tới thư mục chính, gỡ trước khi dọn worktree. Chưa check đầy đủ, chưa mở PR.
 
-1. **Đã vào main tới 27/12 sáng:** lượt 1 đến 4, Đợt 54, 50b, 53c, 41c, 40a-2, 39f (#3578 đến #3610), 42a-1 (#3612), 41a (#3613), 42a-3 (#3615), 40c-1 và 42a-2 (#3616), 42b-1 (#3618), 40c-2 (#3619), 42b-2 (#3620).
-2. **Phần kế, chỉ mở khi chủ SP bảo chạy:** ① Đợt 56, báo cáo tháng theo GV dạy từng HV nhiều tuần hơn (N529, `docs/superpowers/specs/2026-12-28-dot-56/ke-hoach.md`): PTA khuyên làm trước vì chủ SP đã nhắc lại lần hai, và đợt tháng 12 tới hạn cuối tháng. ② 42e (`42e-khung-viec-vua-sinh.md` Việc 1 đến 7, cộng "42e thêm" ở `ke-hoach.md`). ③ Lượt 9 (43a-1, 43a-2, 43c), lượt 10 (44). Thứ tự gốc: dòng "LÀM TIẾP" ở mục 2 của `2026-12-26-sau-v75/ke-hoach.md`. PR khó tự duyệt thì gửi ảnh cho chủ SP trước.
-   - 28/12 sáng sớm: 55c (#3630), 42d-1 (#3628, CÓ migrate), 43b-1 (#3629) đã vào main; ba phiên đã cất 28/12 (chủ SP: "cái gì xong rồi thì archive đi nhé"; phiên nào PR vào main thì PTA cất luôn, gỡ lối tắt node_modules trong worktree trước). 28/12 trưa: 55b (#3635, CÓ migrate), 55a và N526 (#3634, đã gồm nhánh 55a), N527 (#3638), 42d-2 (#3637, ảnh so khung đã gửi, phiên đã cất) đã vào main. 28/12 tối: 43b-2 (#3640, check 10.561 phép) và 42c kèm N528 Tuyến không gom bước đã xong (#3641, check 10.625 phép) đã vào main, không migrate, ảnh đã gửi chủ SP (`docs/anh/ban-giao-28-12/`, `docs/anh/duyet-28-12/`, không commit); mục "Để bấm thử cuối" ở `ban-giao-43b-2.md`, `ban-giao-42c.md`. Ảnh 55c, 42d-1 đã gửi chủ SP. Tuyến Case đã duyệt (N521), trang xem ở `docs/anh/tuyen-case-27-12/` (không commit).
-2b. **29/12 sáng: Đợt 61 và Đợt 48 lượt 2 vào main (#3683, #3680 đóng), không phiên, không trợ lý nào đang chạy.** Đoạn dưới là nhật ký đêm 28 và 29/12. **Mới nhất:** 57a, 57b, 58 đã vào main (không theo dõi nữa); 43a-1 vào main (#3665). 43c vào main (#3663, `315cba4ed`), phiên đã cất. 43a-2 vào main (#3669, `71b318a3f`), phiên đã cất. Đợt 60 vào main (#3671, `cea562c7a`, gồm 60a; #3672 đóng), hai phiên đã cất. 44 vào main (#3674, `28fa30f8f`), phiên đã cất: HẾT hàng code. **Bấm thử theo vai (từ 03:10 29/12):** bản chép đã migrate, ảnh, báo cáo ở scratchpad phiên PTA `s/476944631065/scratchpad/bam-thu/` (`goc.sqlite`, mỗi mảng một thư mục `mN/bao-cao.md`); thứ tự 5, 3, 4, 7, 8, 9, 6, 2, 10, 11, 1, 12, hai mảng một lúc, cổng 330N / 530N. Không build lại thư mục chính khi agent đang bấm. **06:25: bấm đủ 12 mảng.** Lỗi ở `2026-12-29-dot-61/ke-hoach.md` (94 ý, 11 lô, mục "Chờ chủ SP" có các câu để hỏi buổi sáng), năm nhánh `claude/dot-61{,b,c,d,e,f}-loi-bam-thu`, gộp vào PR #3683 (gồm Đợt 48 lượt 2, #3680 đóng khi gộp), rồi một lượt check. Lượt 2 Đợt 48 xong (#3680), chưa có log Netlify, ảnh Turso (chờ chủ SP). Bước phép kiểm máy chủ nay mất tới 20 phút khi máy ít RAM, đừng dừng ở phút 10. Bẫy: app cấp lại worktree của phiên đã cất cho phiên mới, nên check ở worktree tự tạo. Cloud ở account khác, chủ SP đã dán: 57a, 57b (`docs/superpowers/specs/2026-12-28-dot-57/ke-hoach.md`), 58 (`2026-12-28-dot-58/ke-hoach.md`); nhánh `claude/dot-57a-ket-qua-dau-ra`, `claude/dot-57b-doc-truoc-ban-giao`, `claude/dot-58-loi-nho`, theo qua PR nháp. Trên máy: Đợt 56 `local_e57841c0-abf0-4499-8c8b-33468108839f`, 42e `local_9934bc66-c910-467b-a7eb-45007e29c705`, 43a-1 `local_fb26eeeb-f337-46ca-bdbd-bb44dbdc2cfe` (Việc 4 chờ 42e vào main: PTA nhắn khi gộp). Sau 42e: ô "Chọn TVV" ở dòng lớp cùng chữ "Không nâng bậc VP" ở Tuyến (cuối kế hoạch Đợt 58), 43c. Sau 43a-1: 43a-2, 44. **57b XONG (#3652).** 58 (PR 3653) PTA ghép main, thêm bản sửa hộp "Bỏ chữ đang gõ?", đang chờ check. **Đợt 59 (N534 đến N536)** chạy trên máy: `docs/superpowers/specs/2026-12-28-dot-59/ke-hoach.md`.
-3. **Giao việc:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, dùng trợ lý (Agent) trong worktree riêng; tối đa hai, ba cái cùng lúc, cả máy một lượt check. Phần chạy cloud ở account khác: đưa khối chữ trong chat (N514, N519). Đừng làm trùng phần đã đưa.
-4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
-5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
-6. Luật "ba vai chỉ soi lần đầu" (N494): đã sửa K10, C23 (N517 ⑩).
-7. Khi mọi đợt sắp lên web đã vào main: lượt 2 của Đợt 48 (`2026-12-26-giam-doc-turso/ke-hoach.md` mục 6). **35b và 35d phải lên web cùng lần.**
+| Phần | Phiên, nhánh | Trạng thái |
+|---|---|---|
+| 62a, c, e, f, g | bảng Phiên con | xong, đã gộp, đã rà |
+| 62d | `claude/dot-62d-quyen-xem` `f6321b437` | xong, đã gộp cả N545, N548; lượt sửa cuối chưa ai rà |
+| 62j (N546) | PTA làm, `712f35087` | xong, `prDot62j` 3 đạt |
+| 62b | `claude/dot-62b-case` | năm lỗi rà đã gộp. Đang sửa bốn phép quá trần lượt mạng: `prDot20c` DC-1, DC-1b; `prDot28a` GB-8, GB-13 (main xanh) |
+| 62h, 62i (N543) | `claude/dot-62h-lich-su` | 62h đã gộp; 62i và sáu chỗ sau rà đang làm. Gộp nhánh này phải giữ các dòng `laLoiTam` ở `lenhChuyen.ts`, `buocTiep.ts` |
+| 62k (N547) | `claude/dot-62k-band-diem` | mới mở. Chặng 1 số buổi: code luôn. Chặng 2 Đánh giá band điểm: mockup, ba vai soi, PTA gửi chủ SP duyệt, rồi mới code |
+
+1. Phần nào báo xong: đọc bàn giao, gộp vào `claude/dot-62`. `server/src/tests/run.ts`, `shared/i18n/en.ts` xung đột thì giữ cả hai bên (`python "$TEMP/hop.py" <tệp>`). Rồi `npm run -s build:server`, chạy lẻ song song bằng nhóm khác nhau: `PISA_NHOM=k/9 PISA_CHI_TEP=prDot62x node dist-server/server/src/tests/run.js` (k = 2, 3, 4…), `npx tsc -p tsconfig.web.json --noEmit`. Chạy lẻ `anToan` có ba ca đỏ sẵn, main cũng đỏ y vậy.
+2. Đủ mọi phần: phiên 62h làm ý 5 của 62h (đổi chữ "máy" thành "hệ thống" cả web, khoảng 120 câu, cắt từ `claude/dot-62`).
+3. Rà: agent phụ, chỉ 62i, 62j, 62k và các chỗ sửa sau rà. Migrate của đợt: 62f ý 2, 4; 62g ý 6.
+4. So số việc từng vai trước và sau trên bản chép, một lượt check đầy đủ, một PR, gộp theo N439.
+5. Bấm bù: mục "Bấm bù" ở kế hoạch Đợt 61 và "Để bấm thử cuối" ở các bàn giao 62.
+6. Cất phiên, dọn worktree. Gửi chủ SP ảnh panel nhận thông tin (62i), ảnh BPXL.
+
+**Việc nhỏ kèm Đợt 62:** 62c báo ở 1440 thông báo Hoàn tác che góc phải dưới hộp nhập điểm, chưa sửa. **35b và 35d phải lên web cùng lần.**
+
+**Giao việc:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, dùng trợ lý trong worktree riêng; tối đa hai, ba cái, cả máy một lượt check. Phần chạy cloud ở account khác: đưa khối chữ trong chat (N514, N519).
+
+**Bẫy:** `node_modules` là lối tắt thì gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 
 ## Đang chờ chủ SP
 
-**29/12: 26 câu đã trả lời (N539), làm ở Đợt 62** (`docs/superpowers/specs/2026-12-29-dot-62/ke-hoach.md`). Còn chờ: HV 386 và 952 (lớp 99) trùng tên, trùng ngày sinh, chủ SP xem trên web · log Netlify 24 giờ và ảnh Turso Top Queries cho Đợt 48.
+1. **Đã xong, mục Tất cả:** việc của HV không còn lớp có hiện không? Nay chọn từng GV thì thấy, Tất cả thì không, hai số lệch. PTA khuyên cho hiện, chỉ với HV chi nhánh mình. Chủ SP chọn thì giao phiên 62d.
+2. **Kết quả câu tra ở Turso** (N546): 28/12 có HV nào bị mất hẹn Lộ trình mới, Học tiếp không (dòng "Mất hẹn").
+3. Lớp, môn của HV mà chủ SP hỏi 29/12 (vụ lịch sử bị sửa, tên ở chat) (lớp UB FT 16): chủ SP tự sửa, PTA không sửa dữ liệu thật.
+4. Hai hồ sơ cùng tên ở lớp MB FT RF 14 có trùng không.
+5. Log Netlify 24 giờ và ảnh Turso Top Queries cho lượt cuối Đợt 48.
 
 Mười câu chờ đã trả lời hết (N517).
 
@@ -54,6 +72,14 @@ Nhãn Ý thức nét đứt tới khi hết báo PH và họp · Lịch thi ch�
 Web có mà khung chưa vẽ, lúc code phải GIỮ: "Mở tất cả lớp" và lọc theo TVV ở Test (Head) · hai người cùng sửa một ô, "chưa lưu được, thử lại" ở Tiến độ và Báo cáo · ghi nhận xét GVCN một lần cho nhiều HV, ghi chú cho GV lớp mới, bổ trợ n buổi, Kỳ vọng FT lúc chốt cuối khoá · các nút báo "Mở như web đang dùng".
 
 ## Phiên con
+
+Đang làm, đã được nhắn báo về phiên planning mới:
+- 62b `local_843ae74e-463f-44ff-a05d-4fdc298e117d` · 62h `local_0711375a-2d50-434f-8a3a-877ce25dd049` · 62k `local_76234872-db6b-477b-8923-57e00b1e9291`
+
+Xong, giữ tới khi PR Đợt 62 vào main rồi cất:
+- 62a `local_e16ae6f2-0f9d-4637-88b1-1bf80689bbc5` · 62c `local_819db98e-ed63-461b-a62e-ba88a55d2c3d` · 62d `local_4771eb26-1ca9-431f-808a-552cc7467645` · 62e `local_e5f74a09-a699-4088-8631-90ab95ebf53a` · 62f `local_aea9b47b-e17f-4a3e-962b-bb6def233d78` (worktree `dot-60b-loi-web-f97ab2`, `node_modules` là lối tắt) · 62g `local_67b6de2e-70d3-4847-b194-cdc03b04a489`
+
+Các phiên này đã tách khỏi phiên planning cũ, app không tự báo khi chúng xong: chờ tin nhắn, hoặc xem `git fetch` và `list_sessions`.
 
 "Duplicate skills cleanup" `local_474beb08-61b4-44ac-993c-3011cb947a20`: đừng cất. "MT FIX" `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02`: chủ SP bảo giữ nguyên. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở. Lượt do sự kiện tự động thì app không cho mở phiên cloud: mở sẵn trong lượt chủ SP nhắn, dặn phiên tự chờ.
 
@@ -99,3 +125,4 @@ Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đ
 - Gộp PR (K24): `CLEAN` + đúng sha, kiểm MERGED rồi mới xoá nhánh. Commit và mô tả PR không có dòng ghi công. Không commit `docs/anh/`.
 - Không push nhánh cục bộ `docs/pta-ban-giao-19-12`. Không đụng worktree `giao-dien-dong-bo`, `hvl-ds-1-51756c`. Hai worktree `hvl-lop-c-5ca490`, `pr-d-ho-so-hv-dang-cho-b3a438` là của phiên 41b, 39d đã cất 27/12, app tự dọn.
 - Đồ nghề 27/12 ở `C:\Users\Admin\AppData\Local\Temp\claude\s\686234071038\scratchpad\`: `go-en-run.py` (gỡ xung đột `en.ts`, `run.ts`), `quet-nhanh.py` (quét tên HV trên nhánh), `42b2\` (dựng CSDL mẫu, mở app cổng 4860 / 5860, chụp ảnh: `mo.sh`, `tat.ps1`, `lib.mjs`), `pr-*.md` (mẫu mô tả PR).
+- Đồ nghề 29/12 ở `C:\Users\Admin\AppData\Local\Temp\claude\s\476944631065\scratchpad\`: `mo-gop.sh`, `gop-code.sh`, `quet-ten2.py` (chạy với `PYTHONUTF8=1`; quét worktree khác thì đổi dòng `chdir`), `doi-gv/` (chạy hàm quét trên bản chép), `td/` (app demo cổng 4870 / 5870), `bam-thu/m1…m12/bao-cao.md`. Playwright: `C:/Users/Admin/AppData/Local/Temp/claude/s/019781932272/scratchpad/pw/node_modules/playwright/index.mjs`.
