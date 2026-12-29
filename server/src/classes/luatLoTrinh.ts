@@ -608,7 +608,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     const denLop: LoaiLop = { ma: (toClass.programme_code ?? null) as ProgrammeCode | null, ft: !!toClass.is_fast_track, lt: toClass.route };
     huong = huongChuyenMotEm(enr, toClass, homNay, tuCuoiKhoa);
     luat = luatDoiLop(tuLop, denLop, huong.boiCanh);
-    seGiao = seGiaoChuyenLop(sid, { id: enr.class_id, ft, vao: enr.started_at }, { id: toClassId, branch_id: toClass.branch_id ?? null }, { ...huong, tuanFinal: pr?.finalWeekStart ?? null, homNay, tuan });
+    seGiao = seGiaoChuyenLop(sid, { id: enr.class_id, ft, vao: enr.started_at }, { id: toClassId, branch_id: toClass.branch_id ?? null }, { ...huong, homNay, tuan });
     goiY = nguoiNhanGoiY(openCases, toClassId);
     doiChiNhanh = enr.branch_id !== toClass.branch_id;
     if (!ft && denLop.ft) {
@@ -684,7 +684,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     /** Đợt 53: false = ô Target không có KCK (người này không đặt được, HV chưa có KCK — cùng luật `raLenh`). */
     datKck: targetSan !== null || !!cyc?.khong_cam_ket || datKckKhiChuyen(p, { id: enr.class_id, branch_id: enr.branch_id }),
     khiChuyen: khoi.khiChuyen, canhBao: khoi.canhBao, seGiao,
-    /** OV-11d (HV-13): tuần Final của lớp nguồn (lớp thường) — panel tính hạn bàn giao bằng `hanBanGiaoLenh` như lúc ra lệnh. */
+    /** OV-11d (HV-13): tuần Final của lớp nguồn (lớp thường) — panel điền sẵn tuần vào lớp FT. */
     tuanFinal: (pr?.finalWeekStart ?? null) as string | null,
     /** Em FT có ghi danh ngay trước ở lớp thường → mã lớp đó ("tuần 1 · từ CP ELE 30"). */
     tuLopThuong: truoc && !truoc.is_fast_track ? (truoc.code as string) : null,

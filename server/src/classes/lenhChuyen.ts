@@ -153,7 +153,7 @@ export function raLenh(p: Principal, v: {
     const prNguon = nguonFt ? null : classProgressMany([v.lopNguonId]).get(v.lopNguonId);
     const tuCuoiKhoa = v.boiCanh === 'cuoi-khoa' || (!nguonFt && mocKetKhoa(prNguon, homNay).tuCuoiKhoa);
     /* N333: hạn bàn giao theo tuần vào của TỪNG HV ("Từ tuần" → Chủ nhật trước tuần đó). */
-    const hanMoi = (tuanVao: string | null) => hanBanGiaoLenh({ nguonFt, boiCanh: v.boiCanh, tuanFinal: prNguon?.finalWeekStart ?? null, ngay: homNay, tuanVao });
+    const hanMoi = (tuanVao: string | null) => hanBanGiaoLenh({ ngay: homNay, tuanVao });
     const ck = tuCuoiKhoa ? cuoiKhoaTheoHocVien(v.lopNguonId, dongs.filter((d) => hopLe.has(d.studentId)).map((d) => d.studentId), { tuanFinal: prNguon?.finalWeekStart ?? null }) : null;
     /*
      * PR-LCa: lớp nguồn thường — Lộ trình tiếp theo ở lớp này (Target Lên FT LCa-2 + Hướng cũ cho đồng bộ LCa-1) và khoá lớp thường đang

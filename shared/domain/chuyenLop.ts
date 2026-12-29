@@ -100,23 +100,20 @@ export function hanBanGiao(ngayRaLenh: string): { gvbm: string; gvcn: string } {
 
 /**
  * N20 (chủ SP 25/10, thay OV-3b "Final − 2"): mốc Chốt lộ trình lớp thường theo tuần Final (thứ Hai). Nhắc từ thứ Hai tuần trước Final · QL chốt
- * hạn thứ Năm tuần đó (quá hạn đỏ, không chặn) · GV bàn giao trước hết Chủ nhật tuần Final. Final T2 21/09 → nhắc 14/09, hạn 17/09, bàn giao 27/09.
+ * hạn thứ Năm tuần đó (quá hạn đỏ, không chặn). Final T2 21/09 → nhắc 14/09, hạn 17/09.
  */
-export function mocLoTrinh(tuanFinal: string): { nhacTu: string; hanChot: string; hanBanGiao: string } {
+export function mocLoTrinh(tuanFinal: string): { nhacTu: string; hanChot: string } {
   const t2 = mondayOfDate(tuanFinal.slice(0, 10));
-  return { nhacTu: congNgay(t2, -7), hanChot: congNgay(t2, lechTuThuHai(hanTai('chot_lo_trinh', t2))), hanBanGiao: congNgay(t2, 6) };   // QTV2-HAN: hạn chốt (gốc T5 tuần trước = −4)
+  return { nhacTu: congNgay(t2, -7), hanChot: congNgay(t2, lechTuThuHai(hanTai('chot_lo_trinh', t2))) };   // QTV2-HAN: hạn chốt (gốc T5 tuần trước = −4)
 }
 
 /**
  * Hạn bàn giao của MỌI lệnh, máy chủ + web cùng hàm (OV-13l); GVBM = GVCN. "Từ tuần …" (`tuanVao` sau `ngay`): Chủ nhật trước tuần vào (N333).
- * "Ngay hôm nay": muộn hơn của `hanBanGiao` (L33 Chủ nhật) và, ở lớp thường Cuối khoá, hết Chủ nhật tuần Final (S3 XM-1).
+ * "Ngay hôm nay": `hanBanGiao` (L33 Chủ nhật). N540 ②: không theo tuần Final của lớp cũ nữa.
  */
-export function hanBanGiaoLenh(o: { nguonFt: boolean; boiCanh: string; tuanFinal: string | null; ngay: string; tuanVao: string | null }): { gvbm: string; gvcn: string } {
-  if (o.tuanVao && o.tuanVao > o.ngay) { const h = hanTruocTuanVao(o.tuanVao, o.ngay); return { gvbm: h, gvcn: h }; }
-  const bay = hanBanGiao(o.ngay);
-  if (o.nguonFt || o.boiCanh !== 'cuoi-khoa' || !o.tuanFinal) return bay;
-  const cuoi = mocLoTrinh(o.tuanFinal).hanBanGiao;
-  const h = cuoi > bay.gvcn ? cuoi : bay.gvcn;
+export function hanBanGiaoLenh(o: { ngay: string; tuanVao: string | null }): { gvbm: string; gvcn: string } {
+  if (!o.tuanVao || o.tuanVao <= o.ngay) return hanBanGiao(o.ngay);
+  const h = hanTruocTuanVao(o.tuanVao, o.ngay);
   return { gvbm: h, gvcn: h };
 }
 

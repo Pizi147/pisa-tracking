@@ -76,14 +76,10 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     assert(d.kiemDongLenh({ huong: 'chuyen_lop', lopDichId: 5, lopDichFt: true, nguonFt: true, tuan: T2, homNay: THU5, lyDo: 'x', khacGoiY: false, mucTieu: null, ngayXemLai: null }) === d.LOI_TUAN_BAT_DAU, 'câu lỗi');
     assert(d.nhanTuanBatDau(THU5, THU5) === `Ngay hôm nay · T5 ${THU5.slice(8, 10)}/${THU5.slice(5, 7)}/${THU5.slice(2, 4)}`, d.nhanTuanBatDau(THU5, THU5));
   });
-  check('L13-2 · hanBanGiaoLenh: hạn theo L33 (S3 XM-1: T5 → CN), GVBM = GVCN; Cuối khoá giữ mốc hết tuần Final khi muộn hơn', () => {
+  check('L13-2 · hanBanGiaoLenh: hạn theo L33 (S3 XM-1: T5 → CN), GVBM = GVCN', () => {
     const bay = addDays(THU5, 3);   // S3 XM-1 (L33): T5 → Chủ nhật
-    for (const o of [{ nguonFt: true, boiCanh: 'giua-khoa', tuanFinal: null }, { nguonFt: false, boiCanh: 'giua-khoa', tuanFinal: null }, { nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: addDays(T2, -7) }]) {
-      const h = d.hanBanGiaoLenh({ ...o, ngay: THU5 });
-      assert(h.gvbm === bay && h.gvcn === bay, `${JSON.stringify(o)} → ${JSON.stringify(h)}`);
-    }
-    const xa = d.hanBanGiaoLenh({ nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: addDays(T2, 14), ngay: THU5 });
-    assert(xa.gvbm === addDays(T2, 20) && xa.gvcn === addDays(T2, 20), `Final xa: ${JSON.stringify(xa)}`);
+    const h = d.hanBanGiaoLenh({ ngay: THU5, tuanVao: null });
+    assert(h.gvbm === bay && h.gvcn === bay, JSON.stringify(h));
   });
 
   // ------------------------------------------------------------------ chuyển ngay — FT → FT cùng lộ trình

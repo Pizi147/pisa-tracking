@@ -15,9 +15,9 @@ export async function runPrCuoiKhoaTests(t: any) {
   const d: any = await import('../../../shared/domain/index.ts');
   console.log('\nP9b CUOI-KHOA — trang Cuối khoá lớp thường + hạn chốt N20');
 
-  check('CK-1a · mocLoTrinh N20: Final T2 21/09 → nhắc T2 14/09, hạn T5 17/09, bàn giao CN 27/09', () => {
+  check('CK-1a · mocLoTrinh N20: Final T2 21/09 → nhắc T2 14/09, hạn T5 17/09', () => {
     const m = d.mocLoTrinh('2026-09-21');
-    assert(m.nhacTu === '2026-09-14' && m.hanChot === '2026-09-17' && m.hanBanGiao === '2026-09-27', JSON.stringify(m));
+    assert(m.nhacTu === '2026-09-14' && m.hanChot === '2026-09-17', JSON.stringify(m));
     assert(d.mocLoTrinh('2026-09-23').hanChot === '2026-09-17', 'ngày giữa tuần Final phải về T2 tuần đó');
   });
 
