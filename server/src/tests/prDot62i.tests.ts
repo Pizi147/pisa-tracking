@@ -13,7 +13,7 @@ export async function runPrDot62iTests(t: any) {
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { createApp } = await import('../app.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts') as any;
+  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts') as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
   const cong = (n: string, k: number) => new Date(Date.parse(`${n}T00:00:00Z`) + k * 864e5).toISOString().slice(0, 10);
@@ -156,7 +156,13 @@ export async function runPrDot62iTests(t: any) {
     try { st.setStudentStatus(Q(), sid, 'inactive', cong(T2, -14), 'Thử'); } finally { setConfig('demo_date', cu); xoaNho(); }
     conn.prepare(`DELETE FROM notifications WHERE dedup_key LIKE 'tuyen-le:tam_dung:%'`).run();
   };
-  const toi = (n: string) => vaoNgay(n, async () => { lenhSvc.quetLenhDenHan(n); xoaNho(); hv.chayHenQuayLai(n, 500); xoaNho(); });   // lượt quét khi đọc chỉ làm 3 HV
+  /** Cả kho trừ nhật ký, lịch sử chỉ thêm dòng; ba tập có mốc lưu riêng thì so ở phép khác. */
+  const KHONG_SO = ['audit_logs', 'ghi_dao', 'task_history', 'journey_events', 'nghia_vu', 'moc_he_thong', 'user_sessions', 'sessions', 'users', 'learning_cycles', 'students', 'ban_chup_lo_trinh', 'ban_chup_luot'];
+  const caKho = () => all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).map((r) => r.name as string).filter((b) => !KHONG_SO.includes(b))
+    .flatMap((b) => all(`SELECT rowid AS r_, * FROM "${b}" ORDER BY rowid`).filter((r) => b !== 'notifications' || !/^(hoc_tiep|gv:buoc_tiep):/.test(r.dedup_key ?? ''))
+      .map((r) => `${b} ${JSON.stringify(b === 'notifications' ? { ...r, r_: 0, id: 0 } : r)}`));   // tin gỡ rồi trả: số dòng có thể mới, chữ và giờ như cũ
+  let cauToi = 0;
+  const toi = (n: string) => vaoNgay(n, async () => { const c0 = soCauSql(); lenhSvc.quetLenhDenHan(n); xoaNho(); hv.chayHenQuayLai(n, 500); xoaNho(); cauToi = soCauSql() - c0; });   // lượt quét khi đọc chỉ làm 3 HV
   const NGAY_HEN = T6, LTM = { chon: 'lo_trinh_moi', route: 'LT2', batDau: BA, mucTieu: '7', thiTiep: '2027-09', monDangKy: ['listening', 'reading'], taoViec: true };
   const HT = { chon: 'hoc_tiep', batDau: BA, mucTieu: '7', thiTiep: '2027-09', taoViec: true };
   /** Ba loại hẹn giữ lớp: [tên, lưu hẹn (thân thêm), loại việc]. */
@@ -196,7 +202,7 @@ export async function runPrDot62iTests(t: any) {
       const L = lop(), x = dungEm(L.id);
       await vaoNgay(NGAY_HEN, async () => { hen(x); });
       const v0 = viec(x.sid), t0 = tin(x.sid);
-      await toi(BA); await toi(BA);
+      await toi(BA); console.log(`    đo tới tuần · ${ten}: ${cauToi} câu`); await toi(BA);
       bang(viec(x.sid), v0, 'việc y nguyên');
       bang(tin(x.sid).filter((r: any) => !t0.some((q: any) => q.id === r.id)), [], 'không tin mới');
       const s = one('SELECT status s, hen_quay_lai h FROM students WHERE id = ?', x.sid), lt = one('SELECT buoc_tiep_hen h, buoc_tiep_json j FROM learning_cycles WHERE id = ?', x.cy);
@@ -209,7 +215,7 @@ export async function runPrDot62iTests(t: any) {
       await vaoNgay(NGAY_HEN, async () => { hen(x, { taoViec: false }); });
       conn.prepare(`UPDATE learning_cycles SET buoc_tiep_json = json_set(json_remove(buoc_tiep_json, '$.viecHen'), '$.vao.taoViec', json('true')) WHERE id = ? AND buoc_tiep_json IS NOT NULL`).run(x.cy);
       conn.prepare(`UPDATE students SET hen_quay_lai = json_set(json_remove(hen_quay_lai, '$.viecHen'), '$.vao.taoViec', json('true')) WHERE id = ? AND hen_quay_lai IS NOT NULL`).run(x.sid);
-      await toi(BA);
+      await toi(BA); console.log(`    đo tới tuần, chưa có việc · ${ten}: ${cauToi} câu`);
       bang(viec(x.sid).length - da, 2, 'GVCN, BPXL');
     });
     await checkAsync(`D62i-3 · ${ten}: bắt đầu sớm một hẹn đã có việc: việc giữ, không báo lần hai`, async () => {
@@ -244,7 +250,7 @@ export async function runPrDot62iTests(t: any) {
       const L = lop(), x = dungEm(L.id);
       await vaoNgay(NGAY_HEN, async () => {
         hen(x);
-        const v0 = viec(x.sid), t0 = tin(x.sid), hen0 = one('SELECT buoc_tiep_json j FROM learning_cycles WHERE id = ?', x.cy).j;
+        const v0 = viec(x.sid), t0 = tin(x.sid), kho0 = caKho(), hen0 = one('SELECT buoc_tiep_json j FROM learning_cycles WHERE id = ?', x.cy).j;
         if (loai !== 'hoc_tiep' && !ten.startsWith('Quay lại') || loai === 'hoc_tiep') bo(x.cy); else suaHen(x.sid, 'huy');
         bang([...new Set(viec(x.sid).map((v: any) => v.tt))], ['stopped'], 'việc thôi');
         bang(tin(x.sid).filter((r: any) => !r.doc && /^(Việc mới|Lộ trình mới|Quay lại học|Học tiếp) · /.test(r.title)).map((r: any) => r.title), [], 'tin chưa đọc gỡ');
@@ -252,6 +258,8 @@ export async function runPrDot62iTests(t: any) {
         bang(viec(x.sid), v0, 'việc trả đủ');
         const gon = (ds: any[]) => ds.filter((r) => !/^(hoc_tiep|gv:buoc_tiep):/.test(r.k)).map((r) => [r.u, r.title, r.body, r.doc, r.k]);   // hai loại tin sẵn có của Bước tiếp, không phải của việc
         bang(gon(tin(x.sid)), gon(t0), 'tin trả đủ');
+        const nay = caKho(), a = new Set(kho0), b = new Set(nay);
+        bang([...kho0.filter((r) => !b.has(r)).map((r) => `mất ${r}`), ...nay.filter((r) => !a.has(r)).map((r) => `thêm ${r}`)], [], 'cả kho như trước khi huỷ');
       });
     });
     await checkAsync(`D62i-5 · ${ten}: người đã xong việc thì việc đó giữ, có tin huỷ; Kết thúc học, Tạm dừng khi còn chờ thì việc còn mở thôi`, async () => {
