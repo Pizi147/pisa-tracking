@@ -80,6 +80,9 @@ Thứ tự (29/12, máy ít RAM): 62a, 62c, 62f trước; rồi 62g, 62b; 62d, 6
 
 **N551 (thêm 29/12 tối):** dòng Theo dõi Báo cáo PH ở Công việc của Admin: "Thiếu 8 / 12 lớp" · "Báo cáo tháng 12" · hạn; không mã lớp, không chữ cụt. Rà mọi dòng Công việc theo vai ở 1280, 1440, 1787: ô nào cụt chữ thì sửa.
 
+**N552 (thêm 29/12 tối):** nút kỹ năng trong khung Case (`NganCase`, `doi`) vẫn báo xong cho việc gốc, dòng của Case vừa làm không đổi. Kỹ năng có dòng trong danh sách → mở đúng việc đó; không có → làm tại chỗ, tải lại danh sách một lần. Không ghi xong hộ dòng gốc.
+**[M]** hai kỹ năng cùng HV: xong R, bấm W2, xong W2 → cả hai ✓ · mở R, bấm W2, chỉ xong W2 → R còn, W2 ✓ · Hoàn tác W2 → W2 về chưa xong, R giữ ✓ · đang gõ dở ở R rồi bấm W2, quay lại → chữ còn · mở từ Tuyến, từ việc chính SOS, từ khung nhiều HV · "Việc tiếp" bỏ qua dòng đã ✓.
+
 ## 62f · Rời lớp thường giữa chừng, bàn giao (N540)
 Ca trong ảnh có trên bản chép: lệnh 394 (lớp 102 sang 121, ra lệnh 22/12, vào 28/12, hạn lưu 14/02/2027).
 

@@ -177,8 +177,8 @@ const LOAI_DAO = 'hen.viec';
 function dongChup(hs: readonly HenVao[]): DongChup[] {
   const cap = J([...new Map(hs.map((h) => [khoaTin(h), [h.loai, h.khoa, khoaTin(h)]])).values()]);
   const CHA = `SELECT v_.id FROM json_each(?) k_ JOIN tasks v_ ON v_.tuyen_loai = json_extract(k_.value, '$[0]') AND v_.tuyen_khoa = json_extract(k_.value, '$[1]')`;
-  const VIEC = `SELECT id FROM tasks WHERE id IN (${CHA}) UNION SELECT id FROM tasks WHERE parent_task_id IN (${CHA})`;
-  const TIN = `SELECT n_.id FROM json_each(?) k_ JOIN json_each('["tuyen-le:","hen-cap-nhat:","hen-huy:",""]') d_ JOIN notifications n_ ON n_.dedup_key >= d_.value || json_extract(k_.value, '$[2]') || ':' AND n_.dedup_key < d_.value || json_extract(k_.value, '$[2]') || ';'
+  const VIEC = `SELECT id AS id FROM tasks WHERE id IN (${CHA}) UNION SELECT id FROM tasks WHERE parent_task_id IN (${CHA})`;
+  const TIN = `SELECT n_.id AS id FROM json_each(?) k_ JOIN json_each('["tuyen-le:","hen-cap-nhat:","hen-huy:",""]') d_ JOIN notifications n_ ON n_.dedup_key >= d_.value || json_extract(k_.value, '$[2]') || ':' AND n_.dedup_key < d_.value || json_extract(k_.value, '$[2]') || ';'
     UNION SELECT n_.id FROM (${VIEC}) t_ JOIN notifications n_ ON n_.dedup_key >= 'gv:van_hanh:' || t_.id || ':' AND n_.dedup_key < 'gv:van_hanh:' || t_.id || ';'`;
   return [
     { bang: 'tasks', dk: `id IN (${VIEC})`, args: [cap, cap], k: 'ca' }, { bang: 'task_students', dk: `task_id IN (${VIEC})`, args: [cap, cap], k: 'ca' },

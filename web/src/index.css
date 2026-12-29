@@ -3389,6 +3389,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cv-trang .cvA-v { grid-template-columns: max(80px, calc(var(--lop-ch, 0) * .54em + 4px)) minmax(0, 1fr) max-content; grid-template-rows: auto auto; row-gap: 3px; min-height: 52px; padding-block: 7px; }
     /* Quản lý: người phụ trách dưới mã lớp (mockup v54). */
     .cv-trang .cvA-v:has(.cvA-pt) { grid-template-columns: max(96px, calc(var(--lop-ch, 0) * .54em + 4px)) minmax(0, 1fr) max-content; grid-template-areas: 'lop ai hn' 'pt ct ct'; }
+    .cv-trang .cvA-v.cvA-gom:has(.cvA-pt) { grid-template-areas: 'ai ai hn' 'pt ct ct'; }  .cv-trang .cvA-v.cvA-gom:has(.cvA-pt:empty) { grid-template-areas: 'ai ai hn' 'ct ct ct'; }  .cv-trang .cvA-gom > .cvA-pt:empty { display: none; }   /* N551 */
     .cv-trang .cvA-v .cvA-pt { justify-self: stretch; max-width: 100%; padding-left: 0; }
     /* N326: giờ dưới ngày hạn đứng cạnh dòng chi tiết, dòng không cao thêm. */
     .cv-trang .cvA-v:not(:has(.cvA-pt)):has(> .cvA-hn .han-gio) .cvA-ct { grid-column: 2; }
