@@ -3,9 +3,10 @@
  * trừ khi người mở bỏ thẳng được (Head / QT) hoặc máy bỏ sẵn vì thi thật gần.
  * Tệp riêng (như `deNghiBo.ts`) để `phoiHop` không nhập `duyet/yeuCau`.
  */
-import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_KHOI_PHUC_BUOC, LY_DO_RUT, LY_DO_THI_GAN, PERMISSIONS, TRAN_CHU_DAI, boTheoThe, duLyDoBuoc, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, maViecHop, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
+import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_KHOI_PHUC_BUOC, LY_DO_RUT, LY_DO_THI_GAN, LY_DO_VE_TAM, PERMISSIONS, TRAN_CHU_DAI, boTheoThe, duLyDoBuoc, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, maViecHop, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
 import { caseCoNguoiLam, chayKyNang, chinhKyNangCho, dongCaseChup, dongKyNangBo, kyNangCuaLuot, kyNangXinBo, moKyNang, xetXongPa, xinBoKyNang, type KyNangChon, type KyNangXinBo } from '../cases/chonKyNang.ts';
 import { goChuCase } from '../cases/sos.ts';
+import { loiVeTam } from './sosVeTam.ts';
 import { chayHenNgay, db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import type { DongDao, YeuCauRow } from '../duyet/loaiYeuCau.ts';
@@ -113,6 +114,7 @@ export function moTuyen(p: Principal, id: number, body: { updatedAt?: unknown; b
   });
   const { a, muc, kinds, thiGan } = bang;
   if (body.updatedAt !== null && typeof body.updatedAt !== 'string') throw badRequest('Thiếu bản đang xem — tải lại rồi chọn lại.');
+  if (r.status === 'removed' && r.remove_reason_code === LY_DO_VE_TAM) throw loiVeTam();
   if (r.status !== 'pending' || body.updatedAt !== (r.updated_at ?? null) || daChonBuoc(dong)) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
   if (!kinds.length) throw conflict('Lượt này không còn bước phối hợp (điểm đã đổi) — tải lại.');
   /* Điểm sửa không đổi `updated_at` của dòng chọn: bảng bước khác lúc GVCN xem thì không chạy bước họ chưa thấy. */
@@ -237,7 +239,7 @@ export function coNguoiLam(ph: readonly number[], tu: string, luot?: readonly nu
       UNION ALL SELECT 1 FROM tasks WHERE (cha_loai, cha_id) IN ${V}${tuLuc('created_at')} LIMIT 1`).get(JSON.stringify(ph), tu, JSON.stringify(luot ?? []));
 }
 /** Tin "việc mới" cho BPXL + CX / GĐCN của các bước Meeting vừa chạy. TRONG tx. */
-function baoMeeting(ph: readonly number[], studentId: number): void {
+export function baoMeeting(ph: readonly number[], studentId: number): void {
   const phan = db().prepare(`SELECT id, phan, nguoi_luat AS u, branch_id AS cn FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`)
     .all(JSON.stringify(ph)) as { id: number; phan: string; u: number | null; cn: number | null }[];
   if (phan.length) baoHopMoi(phan, studentId, phan[0].cn, false);
@@ -276,7 +278,7 @@ const buocDangCho = (yc: YeuCauRow): any[] => db().prepare(`SELECT * FROM sos_co
 const luotCuaThe = (yc: YeuCauRow): number => (db().prepare('SELECT attempt_id AS id FROM sos_coordination_actions WHERE id = ?').get(yc.doi_tuong_id) as { id: number }).id;
 const kyNangCuaThe = (yc: YeuCauRow): number[] => ((JSON.parse(yc.du_lieu!) as { kyNang?: KyNangXinBo[] }).kyNang ?? []).map((k) => k.caseId);   // thẻ N434 cũ không có
 /** Thẻ đóng cách nào thì dòng chọn cũng xong (người và ngày = lúc GVCN chọn). Gọi SAU khi các bước đã đổi: việc chính tự khép khi không còn gì mở. */
-const khepDongChon = (chonId: number) => db().prepare(`UPDATE sos_coordination_actions SET status = 'done', remove_reason_code = NULL, removed_at = NULL, updated_at = ?2,
+export const khepDongChon = (chonId: number) => db().prepare(`UPDATE sos_coordination_actions SET status = 'done', remove_reason_code = NULL, removed_at = NULL, updated_at = ?2,
     (performed_by, performed_on) = (SELECT nguoi_xin, date(tao_luc, '+7 hours') FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND doi_tuong_id = ?1 ORDER BY id DESC LIMIT 1) WHERE id = ?1 AND status != 'done'`).run(chonId, nowIso());
 const ghiNhatKy = (boi: number | null, r: any, action: 'remove' | 'reopen', after: Record<string, unknown>) => writeAudit({ actorUserId: boi, action: `sos_coordination.${action}`, entityType: 'sos_coordination_action',
   entityId: r.id, entityLabel: r.kind, before: { status: r.status, removeReason: r.remove_reason_code, removeText: r.remove_reason_text }, after });

@@ -1160,6 +1160,7 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
     if (l.truong === 'tu_xong_con' || l.truong === 'tu_mo_lai_con') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'tu_xong_con' ? t('Tự xong theo việc con') : t('Mở lại theo việc con')}`, phu: [] };
     /* N434: GVCN chọn bước rồi mở tuyến; quá hạn thì máy mở. `moi` = bước chạy, `cu` = bước bỏ. */
     if (l.truong === 'chon_buoc') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.nguoi ? t('Mở tuyến') : t('Máy mở đủ bước')}`, phu: [l.moi && dich(l.moi), l.cu && t('Bỏ: {ds}', { ds: dich(l.cu) })].filter(Boolean) as string[] };
+    if (l.truong === 've_tam' || l.truong === 'chot_lai') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 've_tam' ? t('SOS về tạm, chờ đủ điểm') : t('SOS chốt lại')}`, phu: [] };   // N541
     if (l.truong === 'thay') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Thay bởi {mt}', { mt: l.moi ?? '' })}`, phu: [] };
     /* N67: Xếp lịch họp tự xong / về như trước theo Kết quả meeting. */
     if (l.truong === 'tu_xong' || l.truong === 'tu_mo_lai') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'tu_xong' ? t('Tự xong theo Kết quả') : t('Mở lại theo Kết quả')}`, phu: l.moi ? [dich(l.moi)] : [] };

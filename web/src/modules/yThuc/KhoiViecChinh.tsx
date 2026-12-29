@@ -41,7 +41,7 @@ export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuy�
   const moLai = () => void goi('hoan-thanh', { hoanTac: true }).then((ok) => { if (ok) toast.hoanTac(`${t('Mở lại')} · ${dich(cha.ten)}`, () => void goi('hoan-thanh', { nhanh: true })); });
   /* N292 ③: "Hoàn thành / Chưa hoàn thành" ở ô `TrangThaiViec`; dòng phụ chỉ còn điều riêng của việc chính. */
   const chiCase = chiConCase(cha);
-  const trangThai = chiCase || cha.trangThai === 'xong' ? null : cha.trangThai === 'tu_xong' ? (cha.thay ? t('Thay bởi {mt}', { mt: `MT${cha.thay}` }) : t('Tự xong theo việc con')) : t('Còn {n} việc con', { n: conMo });
+  const trangThai = chiCase || cha.trangThai === 'xong' ? null : cha.trangThai === 'tu_xong' ? (cha.thay ? t('Thay bởi {mt}', { mt: `MT${cha.thay}` }) : t('Tự xong theo việc con')) : cha.veTam ? t('SOS về tạm, chờ đủ điểm') : t('Còn {n} việc con', { n: conMo });
   const daXong = cha.trangThai !== 'mo';   // N284: tự xong cũng là xong (máy chủ chặn Hoàn thành lần hai)
   const sua0 = cha.coTheSua && cha.trangThai !== 'xong';
   return (
@@ -55,7 +55,7 @@ export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuy�
             onLuu={async (han, hanCu, _ht, gio, gioCu) => { setCha(await api.post<ChaSos>(`/phoi-hop-sos/luot/${cha.attemptId}/viec-chinh/han`, { han, hanCu, gio, gioCu })); invalidate('/my-work'); }} />
             : cha.han && !chiCase ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: kemGio(ngayHan(cha.han), cha.gio) })}</span> : null}
           {daXong && <TrangThaiViec xong={!chiCase} moLai={chiCase} chu={t('Chỉ còn Case')} dang={dang} onClick={cha.coTheSua ? moLai : undefined} />}
-          {!daXong && !conMo && <TrangThaiViec xong={false} dang={dang} onClick={cha.coTheSua ? () => void goi('hoan-thanh', { nhanh: true }) : undefined} />}
+          {!daXong && !conMo && !cha.veTam && <TrangThaiViec xong={false} dang={dang} onClick={cha.coTheSua ? () => void goi('hoan-thanh', { nhanh: true }) : undefined} />}
         </span>
       </div>
       {sua ? (

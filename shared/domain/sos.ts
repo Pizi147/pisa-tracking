@@ -129,6 +129,8 @@ export const laChonBuoc = (kind: string): boolean => kind === KIND_CHON_BUOC;
 export const HAN_CHON_BUOC_NGAY = 1;
 /** N434: bước GVCN bỏ lúc mở tuyến, đang chờ Head / GĐCN duyệt. */
 export const LY_DO_CHO_DUYET_BO = 'cho_duyet_bo';
+/** N541: lượt hết chốt, SOS về tạm — bước chưa ai ghi rút, chốt lại thì tự hồi. */
+export const LY_DO_VE_TAM = 'system_ve_tam';
 /** Nhãn GỐC — bản gốc của danh mục việc (cấu hình); nơi hiển thị đọc `COORDINATION_KIND_LABEL` / `tenViec`. */
 export const NHAN_VIEC_GOC: Record<CoordinationKind, string> = {
   talk_student: t('Trao đổi ngắn với HV'),
@@ -287,9 +289,9 @@ export const COORDINATION_STATUS_LABEL: Record<CoordinationStatus, string> = {
 /** BỐN lý do người dùng chọn nhanh khi bỏ một việc (P06) — chỉ `Khác` hiện ô chữ. */
 export const COORDINATION_USER_REMOVE_REASONS = ['not_needed', 'handled_otherwise', 'duplicate_measure', 'other'] as const;
 /** Mã chỉ HỆ THỐNG ghi: sửa điểm làm mức SOS đổi (P03) · lượt bị "Huỷ cả lượt" (PR-MT, T67) · kết quả MT huỷ do dời vượt (PR-MTa T2) · bảng §5.3 đổi (migrate OV-13n). */
-export const COORDINATION_REMOVE_REASONS = [...COORDINATION_USER_REMOVE_REASONS, 'system_sos_changed', 'system_thay_mt', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'system_thi_gan', 'system_qua_han_30', 'system_don_qua_han', 'system_roi_lop', 'system_theo_cha', LY_DO_CHO_DUYET_BO] as const;
+export const COORDINATION_REMOVE_REASONS = [...COORDINATION_USER_REMOVE_REASONS, 'system_sos_changed', 'system_thay_mt', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'system_thi_gan', 'system_qua_han_30', 'system_don_qua_han', 'system_roi_lop', 'system_theo_cha', LY_DO_VE_TAM, LY_DO_CHO_DUYET_BO] as const;
 /** Lý do hệ thống mà `syncSosCoordination` được HỒI LẠI khi bảng lại cần việc đó (mức SOS đổi). */
-export const COORDINATION_SYNC_REVIVE_REASONS: readonly string[] = ['system_sos_changed', 'system_bang_doi'];
+export const COORDINATION_SYNC_REVIVE_REASONS: readonly string[] = ['system_sos_changed', 'system_bang_doi', LY_DO_VE_TAM];
 /** N434: bước GVCN bỏ (còn lý do họ gõ) mà thẻ duyệt tự đóng vì HV Lưu trữ / lượt huỷ / hết lộ trình / MT mới thay — chưa ai quyết, nên khi HV đang học thì Khôi phục tay được.
  *  Bước ĐANG CHẠY bị MT mới thay mang chữ máy "Thay bởi MTn" → không phải ca này. */
 export const boTheoThe = (code: string | null | undefined, text: string | null | undefined): boolean => !!text
@@ -302,6 +304,7 @@ export const COORDINATION_REMOVE_REASON_LABEL: Record<CoordinationRemoveReason, 
   other: t('Khác'),
   system_sos_changed: t('Điểm được sửa — mức SOS không còn cần việc này'),
   system_thay_mt: t('Thay bởi MT mới'),   // N331
+  system_ve_tam: t('SOS về tạm, chờ đủ điểm'),   // N541
   system_luot_huy: t('Lượt Test đã huỷ'),
   system_ket_qua_huy: t('Kết quả MT đã huỷ'),
   system_bang_doi: t('Luật mới: SOS 2–3 không còn việc này'),

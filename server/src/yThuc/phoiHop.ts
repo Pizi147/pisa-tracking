@@ -2,7 +2,7 @@ import { DS_JSON, db, docKhiMo, docTruocGhi, theoLo, theoLoJson, tx } from '../d
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL, loiLyDoBo, nhanLyDoBo,
-  khongChiaMon, COORDINATION_SYNC_REVIVE_REASONS, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, gopMaHop, maViecHop, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
+  khongChiaMon, COORDINATION_SYNC_REVIVE_REASONS, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_VE_TAM, laChonBuoc, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, gopMaHop, maViecHop, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
   type CoordinationKind, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPh, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
 import { INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI, daHuyThat } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiQuaBpxl, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
@@ -31,6 +31,7 @@ import { CON_LAM, baoTheoDoi, conLam, docTheoDoiLo, dongPhanMeeting, laNguoiGiao
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { KHONG_TVV_SQL } from '../worklist/nguoiNhan.ts';
 import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, docGiuChinhSos, giuChinhSos, goTinTuXongSos, goTuXongSos, khepLuotCu, LUOT_MOCK_TRUOC, mocTuXongSos } from './sosCha.ts';
+import { chotLaiSos, loiVeTam } from './sosVeTam.ts';
 import { ghiVuaRaSos, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { PHOI_HOP_METRIC_IDS } from './chiSoPhoiHop.ts';
 
@@ -190,9 +191,9 @@ export function sinhBuoc(attempt: LuotSos, sosLevel: number, { bo, coSan }: { bo
   for (const id of chay) dongBoViecTvv(id, null);
   return chay;
 }
-/** A3 (03-nang-cap #3): hồi việc — hạn = max(hạn gốc, hôm nay + n) qua mốc hạn `created_at` (không đỏ ngay khi bước trước trễ). */
+/** A3 (03-nang-cap #3): hồi việc — hạn = max(hạn gốc, hôm nay + n) qua mốc hạn `created_at` (không đỏ ngay khi bước trước trễ). N541: rút vì SOS về tạm thì bỏ cả hạn chọn tay của lần chốt trước. */
 export const hoiDong = (id: number, now: string) => db().prepare(
-  `UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL,
+  `UPDATE sos_coordination_actions SET han_chon = CASE WHEN remove_reason_code = '${LY_DO_VE_TAM}' THEN NULL ELSE han_chon END, status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL,
           removed_by = NULL, removed_at = NULL, updated_at = ?, created_at = MAX(created_at, ?) WHERE id = ?`).run(now, nowNghiepVu(), id);
 const rutDong = (id: number, now: string) => db().prepare(
   `UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_sos_changed',
@@ -223,6 +224,7 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
   const want = sosCoordinationFor(attempt.attempt_no, sosLevel, routeCuaLuot(attempt), pb);   // T4: RF theo hàng RF
   const now = nowIso();
   let added = 0, revived = 0, removed = 0;
+  let hoi: number[] = [];   // bước vừa hồi
   const chon = existing.find((r) => laChonBuoc(r.kind));
   if (chon ? !daChonBuoc(existing) : !existing.length && !TU_CHON.bat) {
     /* N434: chưa chọn → chỉ giữ dòng chọn, không sinh bước. Lượt đã có bước mà không có dòng chọn = tuyến mở trước N434, chạy như cũ (nhánh dưới). */
@@ -231,7 +233,7 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
         .run(attempt.id, attempt.student_id, KIND_CHON_BUOC, nowNghiepVu(), pbGhi(pb));
       added = 1;
       ghiVuaRaSos(attempt.id);
-    } else if (want.length && chon.status === 'removed' && COORDINATION_SYNC_REVIVE_REASONS.includes(chon.remove_reason_code)) { hoiDong(chon.id, now); revived = 1; ghiVuaRaSos(attempt.id); }
+    } else if (want.length && chon.status === 'removed' && COORDINATION_SYNC_REVIVE_REASONS.includes(chon.remove_reason_code)) { hoiDong(chon.id, now); hoi = [chon.id]; revived = 1; ghiVuaRaSos(attempt.id); }
     else if (!want.length && chon?.status === 'pending') { rutDong(chon.id, now); removed = 1; }
   } else {
     /* Bước cũ rút rồi bước mới mới có việc: giữa hai lúc đó trigger đếm 0 việc con, khép việc chính và N284 không mở lại → cuối hàm gỡ. Chỉ hỏi khi có bước sẽ đổi trạng thái. */
@@ -251,8 +253,14 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
     }
     const thieu = want.filter((k) => !existing.some((r) => maViecHop(r.kind) === k && !(r.custom_name ?? '').length));
     const chay = sinhBuoc(attempt, sosLevel, { bo: boThiGan(attempt.id, thieu), coSan: existing });
-    added = thieu.length; revived = chay.filter((id) => existing.some((r) => r.id === id)).length;
+    hoi = chay.filter((id) => existing.some((r) => r.id === id));
+    added = thieu.length; revived = hoi.length;
     if (dangMo && (removed || revived)) goTuXongSos(attempt.id);
+  }
+  if (existing.some((r) => hoi.includes(r.id) && r.remove_reason_code === LY_DO_VE_TAM)) chotLaiSos(attempt.id, attempt.student_id, hoi);   // N541 ③
+  /* Chốt lại mà lượt không còn cần bước đó: lý do là điểm, không còn "chờ đủ điểm". */
+  if (existing.some((r) => r.status === 'removed' && r.remove_reason_code === LY_DO_VE_TAM && !hoi.includes(r.id))) {
+    db().prepare(`UPDATE sos_coordination_actions SET remove_reason_code = 'system_sos_changed' WHERE attempt_id = ? AND status = 'removed' AND remove_reason_code = '${LY_DO_VE_TAM}'`).run(attempt.id);
   }
   if (!existing.length && added) dongViecLuotCu(attempt);   // N273 c9 + N331: lượt SOS mới mở → việc chính + việc chưa làm của lượt cũ khép "Thay bởi MTn"
   if (added || revived || removed) {
@@ -1201,6 +1209,7 @@ export function ghiXongPhoiHop(p: Principal, id: number, input: Parameters<typeo
   /* RKC-3a: việc NGƯỜI DÙNG bỏ xác nhận thẳng được — tự khôi phục (xoá lý do bỏ) rồi ghi xong, cùng giao dịch; nhật ký giữ trạng thái trước.
      R1-L3: việc HỆ THỐNG bỏ (mức SOS đổi, lượt huỷ) theo điểm — không xác nhận tay, như `moLaiCoordination`. */
   if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code) && !laTheoCha(r)) {   // PR-68: khép theo việc chính là xong, không phải "bỏ theo điểm"
+    if (r.remove_reason_code === LY_DO_VE_TAM) throw loiVeTam();
     throw badRequest('Việc này do hệ thống bỏ theo điểm — không xác nhận tay được; điểm / lượt về như cũ thì việc tự mở lại.');
   }
   if (!input.performedOn) throw badRequest('Cần chọn ngày thực hiện.');
@@ -1523,6 +1532,7 @@ export function ghiMoLaiPhoiHop(p: Principal, id: number): void {
   if (r.status === 'pending') throw conflict('Việc này đang ở trạng thái Cần xử lý.');   // Q-RL2c: bấm lần hai / đã có người mở lại → 409
   if (r.status === 'removed' && r.remove_reason_code === LY_DO_THI_GAN) { tx(() => hoiThiGan(p, r)); return; }   // N165: Khôi phục = thêm tay
   if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code) && r.remove_reason_code !== 'system_thay_mt' && !laTheoCha(r)) {
+    if (r.remove_reason_code === LY_DO_VE_TAM) throw loiVeTam();
     throw badRequest('Việc này do hệ thống bỏ theo điểm — không khôi phục tay được; điểm / lượt về như cũ thì việc tự mở lại.');
   }
   tx(() => {

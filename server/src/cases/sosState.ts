@@ -306,9 +306,11 @@ export function rutPaChoCuaLuot(caseIds: readonly number[], attemptId: number): 
   }
 }
 
-/** N434: mốc tính hạn việc chính SOS của lượt `a.id` = lúc bước đầu tiên chạy — không tính dòng chọn và bước đang chờ duyệt bỏ; chưa mở tuyến → lúc SOS chốt. */
-export const SOS_LUC = `(SELECT COALESCE(MIN(CASE WHEN x.kind != 'chon_buoc_sos' AND x.remove_reason_code IS NOT 'cho_duyet_bo' THEN x.created_at END),
-    MIN(CASE WHEN x.kind != 'chon_buoc_sos' THEN x.created_at END), MIN(x.created_at)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id)`;
+/** N434: mốc tính hạn việc chính SOS của lượt `a.id` = lúc bước đầu tiên chạy — không tính dòng chọn và bước đang chờ duyệt bỏ; chưa mở tuyến → lúc SOS chốt.
+ *  N541 ③: lượt về tạm rồi chốt lại → lần chốt mới (dòng `chot_lai`). */
+export const SOS_LUC = `(SELECT MAX(COALESCE(MIN(CASE WHEN x.kind != 'chon_buoc_sos' AND x.remove_reason_code IS NOT 'cho_duyet_bo' THEN x.created_at END),
+    MIN(CASE WHEN x.kind != 'chon_buoc_sos' THEN x.created_at END), MIN(x.created_at)),
+    COALESCE((SELECT MAX(l_.luc) FROM viec_giao_lan l_ WHERE l_.loai = 'sos' AND l_.ref_id = a.id AND l_.truong = 'chot_lai'), '')) FROM sos_coordination_actions x WHERE x.attempt_id = a.id)`;
 /** N479: mọi bước của lượt `a` (cùng tập `CON_TONG`) `[loại, mã, sinh lúc, hạn chọn, hạn ghi / bản chụp, đã bỏ]` + khoảng Tạm dừng của HV — cho `hanCha`, trong chính câu đang đọc. */
 export const BUOC_HAN = `(SELECT json_group_array(json(b_)) FROM (
     SELECT json_array('gvcn', x.kind, x.created_at, x.han_chon, x.pb_moc, x.status = 'removed' AND x.remove_reason_code IS NOT 'system_theo_cha') AS b_ FROM sos_coordination_actions x

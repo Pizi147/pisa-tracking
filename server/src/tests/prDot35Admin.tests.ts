@@ -176,8 +176,10 @@ export async function runPrDot35AdminTests(t: any) {
     });
 
     /** Mọi bảng trừ nhật ký, bản ghi Hoàn tác, phiên, bộ đếm phiên bản (`moc_he_thong`, chỉ tăng): rowid + cả dòng. */
+    /** Tin gộp nhiều HV: HV ra khỏi tin rồi về lại lúc Hoàn tác thì đứng cuối (N541), không phải khác. */
+    const xepHv = (d: any) => (typeof d.hv === 'string' && String(d.dedup_key).startsWith('case-mt:') ? { ...d, hv: JSON.stringify(JSON.parse(d.hv).sort()) } : d);
     const caDb = () => new Map((conn.prepare(`SELECT name n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao', 'demo_sessions', 'moc_he_thong')`).all() as { n: string }[])
-      .map(({ n }) => [n, new Map((conn.prepare(`SELECT rowid AS r_, * FROM ${n}`).all() as any[]).map((d) => [d.r_, JSON.stringify(d)]))]));
+      .map(({ n }) => [n, new Map((conn.prepare(`SELECT rowid AS r_, * FROM ${n}`).all() as any[]).map((d) => [d.r_, JSON.stringify(xepHv(d))]))]));
     const lech = (a: ReturnType<typeof caDb>, b: ReturnType<typeof caDb>) => [...a].flatMap(([n, x]) => [...new Set([...x.keys(), ...b.get(n)!.keys()])].filter((r) => x.get(r) !== b.get(n)!.get(r)).map((r) => `${n}#${r}: ${x.get(r)} → ${b.get(n)!.get(r)}`));
     const boS = (id: number, xn: string[], k = ['speaking']) => goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id, kyNang: k.map((skill) => ({ skill, bo: true })), hoanTac: true }, xn);
     const hoanTac = (dao: number) => goi(ID.adminMb, '/ke-hoach-test/hoan-tac', { dao: [dao] });
@@ -357,11 +359,15 @@ export async function runPrDot35AdminTests(t: any) {
     };
     /** Sổ của việc: người ghi gì thì sau Hoàn tác phải còn nguyên. */
     const SO_VIEC = /^(viec_|tasks|sos_coordination_actions|meeting_phan|attachments|task_)/;
-    for (const [ten, ghi] of Object.entries(GHI)) await checkAsync(`D35-18 · có người ghi ở ${ten} rồi Admin Hoàn tác → việc SOS giữ, không mất chữ, việc con không mồ côi; Case chưa ai làm vẫn rút, lịch về`, async () => {
+    for (const [ten, ghi] of Object.entries(GHI)) await checkAsync(`D35-18 · có người ghi ở ${ten} rồi Admin Hoàn tác → việc đó giữ, không mất chữ, việc con không mồ côi; bước chưa ai ghi, Case chưa ai làm rút, lịch về`, async () => {
       const x = await chot(), g = await ghi(x), giua = caDb();
       assert(g.ma === 200 || g.ma === 201, `ghi: ${g.ma} ${g.loi}`);
-      const h = await hoanTac(x.dao), l = lech(giua, caDb()).filter((y) => SO_VIEC.test(y) && !y.startsWith('viec_xong_nguoi#'));
-      assert(h.ma === 200 && !l.length && x.mo() > 0, `hoàn tác ${h.ma} ${h.loi} · việc mở ${x.mo()}\n      ${l.join('\n      ').slice(0, 1500)}`);
+      /* N541 (29/12): Hoàn tác làm lượt hết chốt thì bước CHƯA AI GHI rút ("SOS về tạm"); việc đã có người ghi, việc có việc con giữ. Đổi người, đổi hạn, Khẩn không phải là ghi. */
+      const cuaGhi = /^việc chính|Khẩn|· đổi /.test(ten) ? null : ten.startsWith('Meeting') ? x.gm.id : x.bp.phoi_hop_id, cacBuoc = () => conn.prepare('SELECT id, status s, remove_reason_code r FROM sos_coordination_actions WHERE attempt_id = ?').all(x.id) as any[], buoc = cacBuoc();
+      const h = await hoanTac(x.dao), sauHt = cacBuoc();
+      const l = lech(giua, caDb()).filter((y) => SO_VIEC.test(y) && !/^(viec_xong_nguoi|sos_coordination_actions|viec_sos_cha)#/.test(y) && !/→ \{.*("ve_tam"|"bo_ly_do":"system_ve_tam")/.test(y));
+      assert(sauHt.length === buoc.length && sauHt.every((b, i) => (b.id === cuaGhi ? b.s === buoc[i].s : b.r === 'system_ve_tam')), `bước: ${JSON.stringify(sauHt)}, đã ghi ${cuaGhi}`);
+      assert(h.ma === 200 && !l.length, `hoàn tác ${h.ma} ${h.loi} · việc mở ${x.mo()}\n      ${l.join('\n      ').slice(0, 1500)}`);
       assert(batBuoc(x.id, 'speaking') === 1 && caseCua(x.sid, 'listening').tam === 1, 'lịch phải về, Case phải rút');
     });
     await checkAsync('D35-19 · chỉ thêm người theo dõi (Trao đổi với PH, Meeting, việc chính SOS) → việc SOS vẫn rút', async () => {

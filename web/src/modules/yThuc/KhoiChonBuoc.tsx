@@ -80,7 +80,7 @@ export function useChonBuoc(id: number | null, setVua: DatVua) {
       n.setDaBam(false); setDaMo(true);
       lamMoi();
     } catch (e: any) {
-      toast.push('error', e?.message ?? t('Không lưu được'));
+      toast.push(e?.details?.veTam ? 'info' : 'error', e?.message ?? t('Không lưu được'));   // N541: việc vừa rút, không phải lưu hỏng
       reload(); invalidate('/tuyen');
     } finally { setDang(false); }
   };
