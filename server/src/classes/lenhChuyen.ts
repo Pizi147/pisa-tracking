@@ -1159,6 +1159,7 @@ function thiHanhGiuaKhoa(p: Principal, g: any, con: any[]): { id: number; loi: s
         }));
         xong.push(l);
       } catch (e) {
+        if (laLoiTam(e)) throw e;   // N546: rớt mạng giữa chừng không phải lỗi của HV này → cả nhóm cuộn lại, giữ hẹn
         loi.push({ id: l.id, loi: chuLoi(e, 'lenh', l.id) });
       }
     }
