@@ -12,10 +12,10 @@ import { refreshRegularOutcome } from '../normal/regular.ts';
 import { entrySkillsOf } from './scoring.ts';
 import { mocPaTheoDao } from './skillSchedule.ts';
 import { dongDaoChuyenNgay, theoViec } from '../classes/hoanTacChuyenNgay.ts';
-import { tenNganCaseSv } from '../cases/cases.ts';
+import { DONG_CUA_CASE, DONG_CUA_LUOT_S, DONG_CUA_PA, tenNganCaseSv } from '../cases/cases.ts';
 import { goChuCase } from '../cases/sos.ts';
 import { goKhepGiuaChung } from '../yThuc/sosCha.ts';
-import { DA_THAY_MT, goThayMt } from '../yThuc/phoiHop.ts';
+import { DA_THAY_MT, DOI_TUONG_BO, goThayMt } from '../yThuc/phoiHop.ts';
 
 /**
  * Rà chặn cứng ④ (PTA rà #2602): HOÀN TÁC SỬA ĐIỂM ĐÈ, nay chỉ còn lớp thường (MT: N539 ⑦ ở `BANG_LUU_DIEM`). Lần lưu đè một điểm bằng điểm khác chụp dòng ô (`ghi_dao` loại `sua_diem`) — CHỈ khi lần lưu
@@ -38,8 +38,20 @@ export const LOAI_BO_VANG = 'bo_vang';
 const CUA_CASE = 'case_id IN (SELECT id FROM sos_cases WHERE student_id = ?1)';
 const NHAT_KY = 'audit_logs';
 const CASE_VA_PA = (c: string, pa: string) => `SELECT '${c}', id FROM sos_cases WHERE student_id = ?1 UNION ALL SELECT '${pa}', id FROM case_interventions WHERE ${CUA_CASE}`;
+/** Thẻ Chờ duyệt về Case, PA, bước SOS của HV. */
+const theCuaHv = () => `(doi_tuong_loai, doi_tuong_id) IN (${CASE_VA_PA('sos_case', 'intervention')} UNION ALL SELECT '${DOI_TUONG_BO}', id FROM sos_coordination_actions WHERE student_id = ?1)`;
 const LUOT = 'CAST(?2 AS INTEGER)';   // libsql gửi số dạng thực: nối chuỗi thẳng thì ra "1009.0", không khớp khoá nào
 const dauKhoa = (cot: string, dau: string) => `(${cot} >= ${dau} || ':' AND ${cot} < ${dau} || ';')`;   // theo chỉ mục, không LIKE
+/** Tin cũ mà một lần lưu có thể gỡ hay đổi (Case vào Thùng rác, SOS về tạm, thẻ tự đóng), theo dòng mà tin nói tới. Bảng tin chỉ có chỉ mục theo khoá, nên tìm theo đầu khoá + id, không theo `entity_id`.
+ *  Hàm, không tính sẵn lúc nạp: tệp này và `cases.ts` nạp vòng nhau. */
+const khan = (ds: readonly string[]) => ds.map((l) => `khan-dong:${l}:`);
+const tinCua = (): [ids: string, dau: string[]][] => [
+  ['sos_cases WHERE student_id = ?1', ['case_open:', 'sos-case:', 'case_giao:', 'case_dong_gv:', 'case_dong_gv_cu:', 'case_nhan:', 'case_review:', 'tu_choi_ktd:', 'case-tam-dung:', ...khan(DONG_CUA_CASE)]],
+  [`case_interventions WHERE ${CUA_CASE}`, ['pa_moi:', ...khan(DONG_CUA_PA)]],
+  ['assessment_attempts WHERE student_id = ?1', ['sos:', 'gv:sos:', 'nxs:', ...khan(DONG_CUA_LUOT_S)]], ['mini_test WHERE student_id = ?1', khan(['minitest'])],
+  ['sos_coordination_actions WHERE student_id = ?1', ['gv:phoi_hop:', 'hop-bo:sos:']], ['viec_bao_ph WHERE student_id = ?1', ['gv:bao_ph:', 'bao-ph-moi:', 'bao-ph-dong:']],
+  ['meeting_phan WHERE student_id = ?1', ['gv:meeting:', 'hop-moi:']], [`yeu_cau_duyet WHERE ${theCuaHv()}`, ['duyet_moi:', 'duyet_ket_qua:', 'duyet_huy:', 'tu_duyet:']],
+];
 export const BANG_LUU_DIEM = (): [bang: string, dk: string][] => [
   ['learning_cycles', 'student_id = ?1'], ['assessment_attempts', 'student_id = ?1'], ['attempt_skills', 'attempt_id = ?2'], ['assessment_scores', 'attempt_id = ?2'],
   ['ket_qua_huy', 'attempt_id = ?2'], ['attempt_schedule_history', 'attempt_id = ?2'], ['ban_chup_lo_trinh', 'student_id = ?1'], ['ban_chup_luot', 'attempt_id = ?2'],
@@ -47,18 +59,18 @@ export const BANG_LUU_DIEM = (): [bang: string, dk: string][] => [
   /* Bảng còn lại mà xoá Case đụng tới (`CAU_XOA_CASE`): thiếu bảng nào thì Hoàn tác trả Case mà mất dòng bảng đó. D62c-5b so danh sách này với câu xoá. */
   ['case_followups', CUA_CASE], ['case_intervention_revisions', CUA_CASE], ['case_sources', CUA_CASE], ['task_case_links', CUA_CASE], ['task_students', 'student_id = ?1'],
   ['tasks', 'source_sos_case_id IN (SELECT id FROM sos_cases WHERE student_id = ?1)'], ['attachments', `(owner_type, owner_id) IN (${CASE_VA_PA('sos_case', 'case_intervention')})`],
-  ['yeu_cau_duyet', `(doi_tuong_loai, doi_tuong_id) IN (${CASE_VA_PA('sos_case', 'intervention')})`],
+  ['yeu_cau_duyet', theCuaHv()],
   /* Chỉ để biết lần lưu này có đóng việc của MT cũ không: `hoanTacDiemMt` ghi dấu gỡ, không xoá nhật ký. */
   [NHAT_KY, `entity_type = 'assessment_attempt' AND entity_id = ?2 AND action = '${DA_THAY_MT}'`],
   ['mini_test', 'student_id = ?1'], ['sos_coordination_actions', 'student_id = ?1'], ['meeting_phan', 'student_id = ?1'], ['viec_bao_ph', 'student_id = ?1'],
   ['viec_bao_ph_lan', 'viec_id IN (SELECT id FROM viec_bao_ph WHERE student_id = ?1)'], ['viec_sos_cha', 'attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?1)'],
   ['nghia_vu', dauKhoa('khoa', `'bai:' || ${LUOT}`)], ['journey_events', 'student_id = ?1'], ['thung_rac', 'rowid > ?6'],
   ...(['viec_theo_doi', 'viec_giao_lan'].map((b) => [b, `${theoViec().replaceAll('?1', '?3')} OR (loai = 'sos' AND ref_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?1))`]) as [string, string][]),
-  ['notifications', `rowid > ?5 OR ${dauKhoa('dedup_key', `'sos:' || ${LUOT}`)} OR ${dauKhoa('dedup_key', `'gv:sos:' || ${LUOT}`)} OR dedup_key = 'nxs:' || ${LUOT} OR dedup_key = 'case-mt:' || ?4
-    OR dedup_key IN (SELECT 'case_review:' || id || ':' || ${LUOT} FROM sos_cases WHERE student_id = ?1)`],
+  ['notifications', `rowid > ?5 OR dedup_key = 'case-mt:' || ?4 OR rowid IN (SELECT n.rowid FROM (${tinCua().map(([ids, dau]) => `SELECT j.value || x.id AS k FROM json_each('${JSON.stringify(dau)}') j, (SELECT id FROM ${ids}) x`).join(' UNION ALL ')}) t
+    JOIN notifications n ON n.dedup_key = t.k OR (n.dedup_key > t.k || ':' AND n.dedup_key < t.k || ';'))`],
 ];
 /** Lần lưu có thể làm dòng thôi khớp điều kiện mà dòng vẫn còn (xoá Case gỡ dấu trỏ ở việc, đóng thẻ của nó): lần chụp sau tìm thêm theo số dòng đã chụp trước (?7). */
-const THEO_DONG_CU = ['tasks', 'yeu_cau_duyet'];
+const THEO_DONG_CU = ['tasks', 'yeu_cau_duyet', 'notifications'];
 type Dong = Record<string, unknown>;
 type AnhHv = { bang: Map<string, Map<number, Dong>>; tin: number; rac: number; dao: number };
 /** Câu đọc và tên cột của `BANG_LUU_DIEM`, dựng một lần cho mỗi kết nối. */

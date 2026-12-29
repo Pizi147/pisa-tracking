@@ -163,6 +163,10 @@ export async function runPrDot62cTests(t: YThucTestKit) {
   // ---------------------------------------------------------------- ý 4 · ⑦ Hoàn tác mọi lần lưu điểm MT
   const ht: any = await import('../fasttrack/hoanTacDiem.ts');
   const cases: any = await import('../cases/cases.ts');
+  const phoiHop: any = await import('../yThuc/phoiHop.ts');
+  const chonBuoc: any = await import('../yThuc/chonBuocSos.ts');
+  const absence: any = await import('../fasttrack/absence.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
   const { chayHenNgay }: any = await import('../db.ts');
   const CAC_BANG = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao')`).map((r) => r.name as string);
   /** Mọi dòng của mọi bảng (trừ chính bản ghi đảo). Nhật ký chỉ thêm, không rút; riêng dấu "đã đóng việc MT cũ" máy có đọc lại nên so theo dòng cuối của mỗi lượt. */
@@ -298,5 +302,27 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     assert(cho > 0, 'ca vô nghĩa: MT1 không có việc chờ');
     const v = vong(x.cuoi, 'môn cuối MT2');
     bang([v, dongThay(x.m1), one('SELECT ly_do l FROM viec_sos_cha WHERE attempt_id = ?', x.m1)?.l], [[], cho, 'thay:2'], 'sau lưu lại');
+  }));
+  check('D62c-5d · lần lưu làm lượt hết chốt (nhập một bài Writing vào phần đã huỷ) khi có bước đang xin Head bỏ: bước rút, thẻ tự đóng, tin gỡ; Hoàn tác trả bước, thẻ và mọi tin như trước', thu(() => {
+    const h = hvFt(), mt = h.luot(1), gv = loadPrincipal(one("SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1", FT).u);
+    phoiHop.TU_CHON.bat = false;
+    try {
+      for (const [k, patch] of THAP) if (!k.startsWith('writing')) nhap(mt, k, patch);
+      lam(() => absence.huyDiemKn(P.admin, mt, 'writing', true, 'HV không thi'));
+      const chon = viecCua(mt).find((v) => v.kind === 'chon_buoc_sos')!, v = lam(() => chonBuoc.xemChon(gv, chon.id));
+      const bo = v.buoc.find((b: any) => b.kind === 'talk_student') ?? v.buoc[0];
+      lam(() => chonBuoc.moTuyen(gv, chon.id, { updatedAt: v.updatedAt, buoc: v.buoc.map((b: any) => b.kind), bo: [{ kind: bo.kind, lyDo: 'Thử bỏ bước' }], kyNang: v.kyNang.filter((k: any) => k.trangThai === 'cho').map((k: any) => k.caseId), boKyNang: [] }));
+      /* Mỗi loại tin mà lượt về tạm gỡ: một dòng chưa đọc, một dòng đã đọc. */
+      const [b, m, c] = [one('SELECT b.id FROM viec_bao_ph b WHERE b.student_id = ?', h.sid), one('SELECT id FROM meeting_phan WHERE student_id = ?', h.sid), caseMo(mt)[0]];
+      const khoa = [...viecCua(mt).map((x) => `gv:phoi_hop:${x.id}:giao:thu`), ...(b ? [`gv:bao_ph:${b.id}:giao:thu`, `bao-ph-moi:${b.id}:thu`] : []), ...(m ? [`gv:meeting:${m.id}:giao:thu`, `hop-moi:${m.id}:thu`] : []), `case_open:${c.id}`, `sos-case:${c.id}`, `gv:sos:${mt}:thu`, `sos:${mt}:thu`];
+      const tin = conn.prepare(`INSERT OR IGNORE INTO notifications (user_id, kind, title, entity_type, entity_id, dedup_key, read_at, created_at) VALUES (?, 'giao_viec', 'thử', ?, ?, ?, ?, '2026-12-01T03:00:00.000Z')`);
+      for (const k of khoa) for (const [u, doc] of [[gv.userId, null], [HEAD.userId, '2026-12-02T03:00:00.000Z']]) tin.run(u, /case/.test(k) ? 'sos_case' : 'student', /case/.test(k) ? c.id : h.sid, k, doc);
+      const the = () => one(`SELECT trang_thai t FROM yeu_cau_duyet WHERE doi_tuong_loai = 'sos_coordination_action' AND doi_tuong_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?) ORDER BY id DESC LIMIT 1`, mt)?.t;
+      bang([the(), viecCua(mt).some((x) => x.ly === 'cho_duyet_bo')], ['cho', true], 'dựng: thẻ xin bỏ bước đang chờ');
+      const soTin = () => khoa.filter((k) => one('SELECT 1 FROM notifications WHERE dedup_key = ? AND read_at IS NULL', k)).length, co = soTin();
+      const luu = () => nhap(mt, 'writing1', { criteria: [6, 6, 6, 6], tuanThi: T2 });
+      thu(() => { luu(); bang([the(), soTin() < co, viecCua(mt).some((x) => x.ly === 'system_ve_tam')], ['tu_dong', true, true], 'dựng: về tạm'); })();
+      bang(vong(luu, 'về tạm'), [], 'lệch');
+    } finally { phoiHop.TU_CHON.bat = true; }
   }));
 }
