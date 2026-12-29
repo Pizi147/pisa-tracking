@@ -26,6 +26,17 @@ Bốn nhóm bấm thử trên main `6671bbbc4`, dữ liệu bản chép 25/12. K
 9. **Số ở Đã xong** (Admin): nút "Của GV", "Tất cả" và đầu trang đếm việc đã xong theo mục đang chọn, không đếm việc chưa xong.
 10. **Chữ:** tin huỷ lịch đổi GV mở đầu "Đã huỷ", không "Dừng hẳn". Link việc ngoài phạm vi: một câu "Việc này ngoài phạm vi của bạn." ở mọi loại việc, mã 403, 404 giữ nguyên.
 
+## 63c · Điểm, Case, Tuyến (Opus 5.6 · high; phương án B Sonnet 5.6 · high)
+1. **Xoá trắng điểm của HV đã ra SOS** (N539 ⑦, N541, K5). SOS về tạm và rút việc là đúng luật, nhưng web không nói gì và không có Hoàn tác. Xoá điểm cũng có Hoàn tác như lưu điểm (trả điểm, SOS, việc, tin, Case, PA) và câu báo "SOS về tạm" khi lần xoá đó làm SOS hết chốt. Cả Lịch Test, phiếu HV, khung Chấm bài.
+2. **GV Hoàn tác điểm khi Head đã viết mô tả Case** (N539 ⑦): Case bị rút vào lịch sử, GV chỉ thấy "Đã hoàn tác". Case đã có người khác viết thì giữ mở và câu báo nêu tên Case, như Case có PA.
+3. **Bấm kỹ năng khác ở khối Tuyến** (N552): dòng của kỹ năng đó trong danh sách sáng lên, như khi bấm nút kỹ năng đầu khung. Cả khung nhiều HV.
+4. **Kết quả PA lỡ xoá** (N539 ⑥): mở lại từ Công việc vẫn thấy dòng Khôi phục, dù form đang mở.
+5. **Dời lịch một kỹ năng ở Lịch Test** (K5): có Hoàn tác, trả đúng tuần, trạng thái, việc và tin. Dùng lại đường Hoàn tác dời MT đang có.
+6. **Kỹ năng "Đã huỷ" dời vào đúng tuần đó** (N38 "kể cả cùng tuần"): cho dời. Kỹ năng còn đang xếp thì vẫn báo chọn tuần khác.
+7. **Chữ:** điểm sau Case một tên "Đánh giá band điểm" (N547) ở mọi nơi · hộp Speaking một tên "GV chấm" · gợi ý nhận xét Task 1 không nhắc "Task 2" · thẻ chờ Head không hiện chữ thô "[MT3] … [SOS 2]".
+8. **Hình:** "GVCN meeting với HV" ở Tuyến không xuống dòng ở 1440, 1280 khi tên GV dài (tên GV rút gọn trước) · SOS đang tạm thì đầu khung vẽ kiểu tạm như Lịch Test · nút nổi góc phải không che "Còn n bài", "Bỏ nhận" ở dòng cuối.
+9. **Số buổi gõ 2.5** (K5): báo tại ô "Nhập số nguyên", không lặng lẽ lưu 2.
+
 ## Chờ chủ SP
 1. Hộp Kết thúc học thêm một dòng "Bỏ hẹn Lộ trình mới, W2 JAN 2027" khi HV đang có hẹn. Khuyên: thêm.
 2. TVV nhận tin khi HV của mình được hẹn Lộ trình mới, như Học tiếp. Khuyên: gửi.
@@ -34,3 +45,5 @@ Bốn nhóm bấm thử trên main `6671bbbc4`, dữ liệu bản chép 25/12. K
 5. "Của BPXL" của Lead BPXL thêm việc giao tay của đội. Nay chỉ thấy khi chọn từng người. Khuyên: thêm, vì Lead đã được làm thay (N554).
 6. Đổi GV thành "Chưa có": hộp thêm một dòng "6 Case vẫn ở [tên GV]". Khuyên: thêm.
 7. Một việc ba tên: GV bấm "Xin hỗ trợ Head", Head thấy "Xin ý kiến", chuông ghi "Duyệt xin ý kiến". Khuyên: dùng "Xin ý kiến" ở mọi nơi.
+8. Xin chốt Case bị Head từ chối: GV phải gõ lại hết điểm, tiêu chí. Khuyên: Case giữ nội dung đã gửi và ghi lý do từ chối, GV sửa rồi gửi lại.
+9. Một Case mở hai form (Kết quả và PA mới): nút Lưu ở chân khung là của Kết quả. Khuyên: chân khung đi theo form đang gõ.
