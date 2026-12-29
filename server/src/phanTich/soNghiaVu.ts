@@ -316,7 +316,7 @@ const NHAT_KY_HAN: [RegExp, string][] = [
 /** TOC-DO-2511c: mọi chi nhánh `cns` MỘT câu, chia theo chi nhánh của em (thứ tự `h.ngay, h.id` giữ trong từng chi nhánh). */
 function chuyenLopCn(cns: readonly number[]): Map<number, ReturnType<typeof chuyenLop1Cn>> {
   const theoCn = new Map<number, any[]>(cns.map((cn) => [cn, []]));
-  for (const r of db().prepare(`SELECT h.id, h.loai, h.han_cu, h.han_moi, h.nguoi_cu, h.ngay, h.luc, sc.id AS case_id, sc.student_id, ${LA_CASE_MT('sc')} AS mt, sc.mo_ta_luc, s.branch_id AS cn_
+  for (const r of db().prepare(`SELECT h.id, h.loai, h.viec_id, h.han_cu, h.han_moi, h.nguoi_cu, h.ngay, h.luc, sc.id AS case_id, sc.student_id, ${LA_CASE_MT('sc')} AS mt, sc.mo_ta_luc, s.branch_id AS cn_
       FROM viec_han_lan h LEFT JOIN case_interventions iv ON h.loai = 'chuyen_lop:action_due' AND iv.id = h.viec_id
       JOIN sos_cases sc ON sc.id = COALESCE(iv.case_id, h.viec_id) JOIN students s ON s.id = sc.student_id
      WHERE h.loai LIKE 'chuyen_lop:%' AND s.branch_id IN (SELECT value FROM json_each(?)) ORDER BY h.ngay, h.id`).all(JSON.stringify(cns)) as any[]) theoCn.get(r.cn_)!.push(r);
@@ -333,7 +333,9 @@ function chuyenLop1Cn(cn: number, rows: any[]) {
   const cot = (loai: string, r: any) => (loai === 'chuyen_lop:han_them_pa' ? 'no_plan' : loai === 'chuyen_lop:action_due' ? 'ghi_ket_qua_pa'
     : r.mo_ta_luc && String(r.mo_ta_luc).slice(0, 10) <= r.ngay ? 'xac_nhan_pa' : r.mt ? 'ghi_nhan_xet' : 'cause');
   /* N83: `chuyen_lop:moc` chỉ là mốc chuyển (người theo ngày), không là việc. */
-  const cu: (DongNv & { hanGoc: string | null })[] = rows.filter((r) => r.loai !== 'chuyen_lop:moc').map((r) => ({
+  /* Đợt 62b (N539 ⑧): việc đã quá hạn, đổi GV rồi về lại người cũ trong ngày (hạn về hạn cũ) → chính việc đang mở nói Chưa làm, không thêm dòng "GV cũ". */
+  const daVe = (r: any) => r.han_cu < r.ngay && rows.some((x) => x.id > r.id && x.loai === r.loai && x.viec_id === r.viec_id && x.ngay === r.ngay && x.han_moi === r.han_cu);
+  const cu: (DongNv & { hanGoc: string | null })[] = rows.filter((r) => r.loai !== 'chuyen_lop:moc' && !daVe(r)).map((r) => ({
     loai: 'viec', kieu: cot(r.loai, r), khoa: khoaViec(`chuyen:${r.id}`), chiNhanh: cn, lop: null, hocVien: r.student_id ?? null,
     nguoi: nguoiChiuViec({ ownerId: r.nguoi_cu }), sCheo: false, pcNhapSau: false, han: r.han_cu, tuan: null, xongLuc: null, nguoiLam: null,
     khongTinh: r.han_cu < r.ngay ? null : 'chuyen-lop', hanGoc: null,

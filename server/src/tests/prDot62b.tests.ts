@@ -111,6 +111,23 @@ export async function runPrDot62bTests(t: any) {
     bang(han.hanThemPaTuNgay(sid, TODAY).map((x: any) => [x[0], x[1], x[3][0]]), [['them_pa', id, hanTu(TODAY)]], 'đặt lại');
   }));
 
+  // ---------------------------------------------------------------- ⑧ đổi GV rồi đổi về trong ngày
+  check('D62b-8 · đổi GV rồi đổi về trong ngày: hạn Kết quả PA (kể cả chọn tay) và kỳ 4 tuần về như cũ; đã ghi hoặc dời tay ở giữa, hoặc về từ hôm sau thì tính lại; đổi sang người khác thì như thường', thu(() => {
+    const A = GV.userId, B = P.w1Teacher.userId, C = HEAD.userId, luc = (giay: number) => new Date(Date.now() + giay * 1000).toISOString();
+    const tay = addDays(TODAY, 5), ky4 = addDays(TODAY, -16);
+    const moi = () => { const x = caseMoi(), pa = themPa(x.id); chay('UPDATE case_interventions SET started_date = ?, cycle_started_on = ?, action_due = ?, ky_4_tuan_tu = ?, performer_user_id = ? WHERE id = ?', addDays(TODAY, -30), addDays(TODAY, -30), tay, ky4, A, pa); return { ...x, pa }; };
+    const doi = (id: number, cu: number, m: number, l: string) => { bang(han.giaoCaseLo([{ caseId: id, cu, moi: m }], C, l), [id], 'đổi chủ'); xoaNho(); };
+    const xem = (pa: number) => { const r = one('SELECT action_due a, ky_4_tuan_tu k, performer_user_id u FROM case_interventions WHERE id = ?', pa); return [r.a, r.k, r.u]; };
+    const a = moi(); doi(a.id, A, B, luc(1)); const o = xem(a.pa); assert(o[0] !== tay && o[2] === B, `tiền đề: GV mới có hạn mới ${o}`);
+    doi(a.id, B, A, luc(2)); bang(xem(a.pa), [tay, ky4, A], 'đổi về');
+    doi(a.id, A, B, luc(3)); doi(a.id, B, C, luc(4)); doi(a.id, C, A, luc(5)); bang(xem(a.pa), [tay, ky4, A], 'qua người thứ ba rồi về');
+    const b = moi(); doi(b.id, A, B, luc(1)); chay('UPDATE case_interventions SET action_due = ? WHERE id = ?', addDays(TODAY, 9), b.pa); doi(b.id, B, A, luc(2)); assert(xem(b.pa)[0] !== tay, 'đã dời tay ở giữa');
+    const c = moi(); doi(c.id, A, B, luc(1)); chay("UPDATE viec_han_lan SET ngay = ? WHERE loai LIKE 'chuyen_lop:%' AND viec_id IN (?, ?)", addDays(TODAY, -1), c.id, c.pa); doi(c.id, B, A, luc(2)); assert(xem(c.pa)[0] !== tay, 'về từ hôm sau');
+    const e = moi(), qua = addDays(TODAY, -3); chay('UPDATE case_interventions SET action_due = ? WHERE id = ?', qua, e.pa); doi(e.id, A, B, luc(1)); doi(e.id, B, A, luc(2)); bang(xem(e.pa)[0], qua, 'hạn đã quá: vẫn của người cũ');
+    /* Case chưa có PA: hạn Thêm PA cũng về như cũ. */
+    const f = caseMoi(4), cu = cv(f.id)?.due; doi(f.id, A, B, luc(1)); doi(f.id, B, A, luc(2)); bang(cv(f.id)?.due, cu, 'Thêm PA');
+  }));
+
   // ---------------------------------------------------------------- ⑤ HV vắng MT: không chọn sẵn Chốt Case
   check('D62b-5 · Kết quả cuối khi HV vắng MT kế: không chọn sẵn, thiếu Quyết định thì chưa lưu được; có điểm MT kế thì chọn sẵn như cũ', thu(() => {
     const chon = (x: any) => d.luaChonHien({ chon: '', coCuoi: true, lanCuoi: true, tuNhap: false, ...x });
