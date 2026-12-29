@@ -29,6 +29,8 @@ Quyết định khi làm, đã theo kế hoạch hoặc N540:
 | Dòng Việc dở | 8 bài chưa làm | 1 bài chờ điểm (MT0 tuần 21/12) |
 | Quản trị mở từ lớp đích | chỉ đọc | viết, sửa hạn, bỏ phiếu, Hoàn tác được |
 
+Chuyển chính HV này "Ngay hôm nay" rồi Hoàn tác trên bản chép: mọi bảng về y như trước (trừ nhật ký, chuông, sổ Hoàn tác không so).
+
 **Migrate:** lần một đổi 12 dòng: 1 hạn (lệnh 394) và 11 bài sót (357, 2469, 2473, 3157, 3158, 3167, 3168, 3174, 3693, 3694, 3695). Lần hai 0 dòng. Giữ 2327, 2600 (thi bù) và 3507 (HV kết thúc học, không phải chuyển lớp). Kế hoạch ước khoảng 14 bài.
 
 ## Bảng mã câu (K19)
@@ -58,7 +60,7 @@ Quyết định khi làm, đã theo kế hoạch hoặc N540:
 | `/my-work` GVCN cũ · Quản trị | 2538 · 2818 | 2538 · 2818 |
 | Sửa hạn một HV · bỏ phiếu một HV | mới | 15 · 7 |
 
-Số ở `/my-work` đo ngoài bộ nhớ của request nên lớn hơn lúc chạy thật; chỉ dùng để so hai bản. Trần mới `suaHanBanGiaoHv`, `boBanGiaoHv` ở `tocDoDuong.ts`; `chotCaLopNgay` 281 → 282 (thêm một câu tìm bài chưa tới, không theo số HV).
+Số ở `/my-work` đo ngoài bộ nhớ của request nên lớn hơn lúc chạy thật; chỉ dùng để so hai bản. Trần mới `suaHanBanGiaoHv`, `boBanGiaoHv` ở `tocDoDuong.ts`; `chotCaLopNgay` 281 → 282, `chuyenCaLopSangFT` 332 → 335 (tìm, huỷ bài chưa tới và ghi nhật ký lịch: số câu cố định cho cả lô, không theo số HV).
 
 ## PTA cần biết
 - **GVCN cũ chưa sửa hạn, chưa bỏ được cả phiếu.** N540 ③ kể cả GVCN cũ, kế hoạch ý 7 chỉ ghi Quản trị, Head, GĐCN; đang làm theo kế hoạch. Mở thêm thì sửa một chỗ: `suaPhieuDuoc` ở `banGiao.ts`. Đã hỏi, chưa có trả lời.
