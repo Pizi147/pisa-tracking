@@ -62,6 +62,9 @@ function luatChon(p: Principal): { vai: ReadonlySet<string>; cn: number | null }
   }
   return out;
 }
+/** N554: người trong đội của Lead BPXL, cùng luật với bộ chọn người và danh sách. Người khác: rỗng, 0 câu. */
+export const doiBpxl = (p: Principal): ReadonlySet<number> => nho(`n554:doi:${p.userId}`, () =>
+  new Set(nguoiTheoLuat(p, luatChon(p).filter((l) => l.vai.size === 1 && l.vai.has('scheduler'))).map((n) => n.id)));
 export const coBoChonNguoi = (p: Principal): boolean => luatChon(p).length > 0;
 /** Chi nhánh số liệu khi xem người đã chọn (null = mọi chi nhánh) — như `phamViHoSoGv().branchIds`. */
 export const cnLuatChon = (p: Principal): number[] | null => {

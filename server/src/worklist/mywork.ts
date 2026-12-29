@@ -1,5 +1,5 @@
 import { tuanKnSql } from '../fasttrack/mt0.ts';
-import { boLeadTvv, cnLuatChon, coBoChonNguoi, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
+import { boLeadTvv, cnLuatChon, coBoChonNguoi, doiBpxl, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { laMtFt, ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, kemKy, kyKqPaHieuLuc, paKyCua, toiKyGhi, type PaKy, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
@@ -2782,6 +2782,9 @@ export function gvDangXem(p: Principal, nguoi: number) {
  */
 export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkItem) => boolean {
   const ctx = ctxSuaCaseNhieu(items.filter((it) => it.caseId && laViecHocThuat(it)).map((it) => it.caseId!), coKhoa(CASE_MO_DA_NAP) ? nho(CASE_MO_DA_NAP, () => []) : undefined);
+  /* N554: Lead BPXL làm thay việc giao tay của đội, không phải việc máy sinh (chỉ xem): cùng luật `lamThayVh`. Một câu, chỉ với Lead. */
+  const doi = doiBpxl(p), cuaDoi = doi.size ? items.filter((it) => it.group === 'mgmt' && doi.has(it.ownerId!)).map((it) => Number(it.key.slice(5))) : [];
+  const giaoTay = new Set(cuaDoi.length ? (db().prepare(`SELECT id FROM tasks WHERE id IN (SELECT value FROM json_each(?)) AND source_type IS NOT 'tuyen' AND tuyen_loai IS NULL`).all(JSON.stringify(cuaDoi)) as { id: number }[]).map((r) => `mgmt:${r.id}`) : []);
   return (it) => {
     if (it.ownerId === null) return false;   // việc chưa có người giữ (chưa phân công): không "làm thay" ai
     if (it.group === 'score') return !!it.classId && !!it.kns?.length && editableSkills(p, it.classId, it.kns).length === it.kns.length;
@@ -2793,7 +2796,7 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     /* N64 (PTA 22/11): Bàn giao (chuyển lớp · môn · đổi GV) — Head lớp (nguồn) điền / xác nhận thay, không hỏi; cùng quyền máy chủ (`quyenBanGiao` / `quyenViec` → `coTheRaLenh`). */
     if (it.group === 'ban_giao') return !!it.classId && coTheRaLenh(boVaiCx(p), it.classId);
     /* N128 ④: việc Vận hành của người khác ("Tất cả") — người quản lý Vận hành của chi nhánh việc sửa / đổi người / hạn (cùng hàm máy chủ `coQuyenViec`). */
-    if (it.group === 'mgmt') return quanLyVanHanh(p, { branchId: it.cn ?? null, anyScope: it.cn == null });
+    if (it.group === 'mgmt') return giaoTay.has(it.key) || quanLyVanHanh(p, { branchId: it.cn ?? null, anyScope: it.cn == null });
     /* bcph 30/11: Báo cáo PH của GV khác — Head / Quản trị chi nhánh lớp viết hộ, cùng quyền máy chủ khi lưu (`quyenBc().vietHo`, không câu thêm). */
     if (it.group === 'bao_cao_ph') { const c = it.classId ? bangLop().get(it.classId) : undefined; return !!c && c.branchId != null && quyenBc(p, { id: it.classId!, branch_id: c.branchId }).vietHo; }
     /* N64 (PTA rà #1983 — "mọi loại việc"): cờ = phép kiểm máy chủ khi lưu, theo lớp của dòng (đã có, không câu thêm; em khác chi nhánh lớp hiếm — máy chủ vẫn kiểm lại).

@@ -149,9 +149,10 @@ function suaKhoiChuGoc(p: Principal, loai: LoaiGiao, id: number, body: { khoi?: 
 }
 
 /** Ghi / xoá MỘT khối Kết quả (`viec_ket_qua`) + một dòng lịch sử + nhật ký — một giao dịch. Trả giờ lưu. */
-function ghiKetQua(p: Principal, loai: LoaiGiao | 'sos' | 'van_hanh', id: number, cu: string | null, moi: string | null, nhan: string): string {
+function ghiKetQua(p: Principal, loai: LoaiGiao | 'sos' | 'van_hanh', id: number, cu: string | null, moi: string | null, nhan: string, kem?: () => void): string {
   const luc = nowIso();
   tx(() => {
+    kem?.();
     if (moi) db().prepare(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES (?,?,?,?,?)
         ON CONFLICT(loai, ref_id) DO UPDATE SET noi_dung = excluded.noi_dung, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`).run(loai, id, moi, p.userId, luc);
     else db().prepare('DELETE FROM viec_ket_qua WHERE loai = ? AND ref_id = ?').run(loai, id);
@@ -183,7 +184,7 @@ export function suaKetQuaRieng(p: Principal, loai: 'sos' | 'van_hanh', id: numbe
   const cuGui = body.noiDungCu == null || body.noiDungCu === '' ? null : String(body.noiDungCu);
   if (cuGui !== cuHien) throw conflict('Kết quả vừa được người khác sửa — mở lại việc để xem.');
   if (moi === cuHien) return { loai, id, ketQua: dang.ketQua, lichSuMoi: [] };
-  const luc = ghiKetQua(p, loai, id, cuHien, moi, dang.ten);
+  const luc = ghiKetQua(p, loai, id, cuHien, moi, dang.ten, 'ghiThay' in dang ? dang.ghiThay : undefined);
   /* Chủ SP 09/12 trưa: việc đã xong → chuông "A đã sửa kết quả". */
   if ('cha' in dang) { if (dang.cha.trangThai !== 'mo') baoSuaCha(dang.cha, p, 'sửa kết quả'); } else { const t = vhDaXong(id); if (t) baoSuaVh(t, p, 'sửa kết quả'); }
   return { loai, id, ketQua: moi ? { noiDung: moi, suaBoi: p.fullName ?? null, suaLuc: luc } : null,

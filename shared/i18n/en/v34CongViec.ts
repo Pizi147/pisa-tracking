@@ -46,4 +46,5 @@ export const EN_V34_CONG_VIEC = {
   'Chưa có việc nào bạn giao': 'No tasks assigned by you',
   'Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.': '<b>Tasks</b> tab: by task group · MT round · student · class · month.',
   '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.': '<b>Search the archive…</b> · <b>Completed date</b> · tap a row to open the task.',
+  'Lead {ten} làm thay {nguoi}': 'Lead {ten} on behalf of {nguoi}',
 };
