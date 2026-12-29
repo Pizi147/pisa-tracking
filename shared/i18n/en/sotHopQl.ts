@@ -41,7 +41,7 @@ export const EN_SOT_HOP_QL = {
   'Chưa chia việc con.': 'No sub-tasks yet.',
   'Case làm căn cứ': 'Supporting cases',
   'Về Case làm căn cứ': 'About supporting cases',
-  'Chỉ là căn cứ: Hoàn thành không đóng Case, không tạo PA.': 'Reference only: Complete does not close the Case or create a plan.',
+  'Chỉ là căn cứ: Hoàn thành không đóng Case, không tạo PA.': 'Reference only: Complete does not close the Case or create a PA.',
   'Cần ai hỗ trợ': 'Who can help',
   'Ngày xem lại': 'Review date',
   'Từ hôm nay trở đi': 'Today or later',

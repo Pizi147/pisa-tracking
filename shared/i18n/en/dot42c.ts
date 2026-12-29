@@ -74,7 +74,7 @@ export const EN_DOT42C = {
   '{n} PA đang chạy': '{n} PAs running',
   'Khôi phục được trong 30 ngày': 'Can be restored within 30 days',
   'Case, {n} PA vào Thùng rác — khôi phục được trong 30 ngày.': 'The case and {n} PAs move to Bin and can be restored within 30 days.',
-  '{n} vi phạm, bậc kế tiếp {bac}': '{n} violations, next level {bac}',
+  '{n} vi phạm, bậc kế tiếp {bac}': '{n} incidents, next level {bac}',
   'Bậc kế tiếp {bac}': 'Next level {bac}',
   'Xử lý ở mức {bac}': 'Handled at {bac}',
   'Xử lý xong ngay': 'Handled at once',

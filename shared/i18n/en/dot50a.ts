@@ -15,7 +15,7 @@ export const EN_DOT50A = {
   'Tên môn này không dùng được, đặt tên khác.': 'This subject name cannot be used. Choose another name.',
   'Báo cáo PH mỗi tháng chỉ có ở chương trình không có Test.': 'Monthly parent reports are only for programmes without tests.',
   'Bấm để mở bảng điểm.': 'Click to open the score table.',
-  'Có vi phạm': 'Has violations',
+  'Có vi phạm': 'Has incidents',
   'Số câu đúng / tổng số câu từng môn.': 'Correct answers / total questions per subject.',
   'Không chia môn': 'No separate subjects',
   'Báo cáo PH hằng tháng': 'Monthly parent report',

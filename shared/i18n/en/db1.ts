@@ -1,10 +1,10 @@
 /** ĐB-1 (mockup v31 b1–b6): hồ sơ HV › Ý thức & Phối hợp — khối Cấp bậc, Ý thức đang chờ, Phối hợp SOS theo lượt, Lịch sử vi phạm. Khoá = chữ Việt trên web. */
 export const EN_DB_1 = {
   '+{n} bước': '+{n} step(s)',
-  'Chi tiết vi phạm': 'Violation details',
+  'Chi tiết vi phạm': 'Incident details',
   'Chưa có lượt Phối hợp SOS.': 'No SOS coordination rounds yet.',
-  'Chưa có vi phạm.': 'No violations yet.',
-  'Chưa có vi phạm trong lịch sử.': 'No violations in history yet.',
+  'Chưa có vi phạm.': 'No incidents yet.',
+  'Chưa có vi phạm trong lịch sử.': 'No incidents in history yet.',
   'Chỉ lượt chưa xong': 'Open rounds only',
   'Cấp bậc': 'Level',
   /* N146 (06/12): WL cần bằng chứng khi chốt. */
@@ -14,7 +14,7 @@ export const EN_DB_1 = {
   'Thư WL': 'WL letter',
   'Đề xuất WL chưa có tệp hoặc liên kết làm bằng chứng — Từ chối để người gửi đề xuất lại kèm tệp.': 'This WL proposal has no file or link as evidence — Reject it so the sender can propose again with files.',
   'Hiện lượt đã xong': 'Show finished rounds',
-  'Không có vi phạm hay tình hình chờ': 'No violations or study updates waiting',
+  'Không có vi phạm hay tình hình chờ': 'No incidents or study updates waiting',
   'Mọi lượt đã xong.': 'All rounds are finished.',
   'Thang xử lý: đã tới {a}; bậc kế {b}': 'Action scale: reached {a}; next {b}',
   'Trong đợt xử lý': 'In this action',
@@ -26,12 +26,12 @@ export const EN_DB_1 = {
   'hỏi': 'asked',
   '{ten} {ngay}: xem mô tả và tệp': '{ten} {ngay}: view details and files',
   'Ý thức đang chờ': 'Conduct waiting',
-  'Đã xem {n} vi phạm': 'Seen {n} violation(s)',
+  'Đã xem {n} vi phạm': 'Seen {n} incident(s)',
   'đã báo PH': 'parents told',
   /* TEP-XU-LY (mockup v31 a3c): khối Tệp đính kèm ở panel Xử lý. */
   'Tệp đính kèm': 'Attachments',
   'Tệp các vi phạm tự gộp vào — ✕ để bỏ; thêm tệp riêng bên dưới.': 'Incident files are added automatically — ✕ to remove; add separate files below.',
-  'Từ vi phạm · {n}': 'From violations · {n}',
+  'Từ vi phạm · {n}': 'From incidents · {n}',
   'bỏ {n} tệp': 'dropped {n} files',
   'Lấy lại tệp {ten}': 'Restore file {ten}',
   'Bỏ tệp {ten} khỏi lần xử lý': 'Drop file {ten} from this action',

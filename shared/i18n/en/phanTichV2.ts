@@ -11,7 +11,7 @@ export const EN_PHAN_TICH_V2 = {
   'Kết thúc học trong kỳ': 'Finished in the period',
   'gồm KCK': 'incl. no-commitment',
   'Dưới {n} PA ghi "Ít dữ liệu".': (b) => `Under ${b.n} plans: "Little data".`,
-  'PA nào hiệu quả': 'Which plans work',
+  'PA nào hiệu quả': 'Which PAs work',
   'có cải thiện': 'improved',
   'trên lượt MT': 'of MT attempts',
   'trừ KCK': 'excl. no-commitment',

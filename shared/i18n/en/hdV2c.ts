@@ -42,7 +42,7 @@ export const EN_HD_V2C = {
   'Ở hồ sơ HV, bấm <b>Lịch sử</b>: ai sửa gì, lúc nào.': 'On the student profile, press <b>History</b>: who changed what, and when.',
   'Lọc nhóm HV cần theo dõi': 'Filter the students to follow',
   'Danh sách học sinh › lọc': 'Student list › filter',
-  '<b>Tất cả</b> · <b>Đang SOS</b> · <b>Lịch thi</b>; lọc <b>Cần chú ý</b>, <b>Tạm dừng</b>, <b>Sắp thi</b>, <b>Có việc quá hạn</b>, <b>Thiếu thông tin</b>, <b>Chờ chọn bước tiếp</b>.': '<b>All</b> · <b>In SOS</b> · <b>Test schedule</b>; filter <b>Needs attention</b>, <b>Paused</b>, <b>Exam soon</b>, <b>Has overdue tasks</b>, <b>Missing info</b>, <b>Next step not chosen</b>.',
+  '<b>Tất cả</b> · <b>Đang SOS</b> · <b>Lịch thi</b>; lọc <b>Cần chú ý</b>, <b>Tạm dừng</b>, <b>Sắp thi</b>, <b>Có việc quá hạn</b>, <b>Thiếu thông tin</b>, <b>Chờ chọn bước tiếp</b>.': '<b>All</b> · <b>In SOS</b> · <b>Exam schedule</b>; filter <b>Needs attention</b>, <b>Paused</b>, <b>Exam soon</b>, <b>Has overdue tasks</b>, <b>Missing info</b>, <b>Next step not chosen</b>.',
   'Bấm dòng HV mở panel một HV; <b>⋯</b> cuối dòng: <b>Sửa thông tin</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Kết quả thi thật</b> · <b>Mở hồ sơ</b>.': 'Press a student’s row to open the one-student panel; <b>⋯</b> at the end of the row: <b>Edit info</b> · <b>Pause / End study</b> · <b>Real exam result</b> · <b>Open profile</b>.',
   'Mở <b>Danh sách học sinh</b>: <b>+ Lớp mới</b> · <b>+ Học viên</b> (một HV hoặc dán danh sách).': 'Open <b>Student list</b>: <b>+ New class</b> · <b>+ Student</b> (one student or paste a list).',
   'Lớp chi nhánh mình; phân công giáo viên do Head làm.': 'Classes of your branch; assigning teachers is done by the Head.',

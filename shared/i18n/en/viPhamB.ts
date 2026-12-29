@@ -1,6 +1,6 @@
 /** S2 giao diện vi phạm (mockup v35 `vi-pham.html`, N158 · L61 · L62) — khối vi phạm ở panel Xử lý vi phạm, chế độ xử lý cả cụm, Lịch sử / Khôi phục. Khoá = chữ Việt trên web. */
 export const EN_VI_PHAM_B = {
-  'Xử lý vi phạm · {n}': 'Handle violations · {n}',
+  'Xử lý vi phạm · {n}': 'Handle incidents · {n}',
   'Đưa vào xử lý': 'Included',
   'Đưa vào xử lý: {ten} {ngay}': 'Include in handling: {ten} {ngay}',
   '→ Lịch sử {ngay}': '→ History {ngay}',
@@ -10,10 +10,10 @@ export const EN_VI_PHAM_B = {
   'đã trả lại · chờ {ten} sửa': 'returned · waiting for {ten} to fix',
   'đưa lại vào lần này': 'added back to this handling',
   'Đã xem · {ten}': 'Seen · {ten}',
-  'Không còn vi phạm chờ xử lý': 'No violations pending',
-  'Vi phạm GV ghi mới sẽ hiện ở đây': 'New violations logged by teachers will show here',
-  'Lưu xử lý · {n} vi phạm': 'Save handling · {n} violations',
-  'Gửi Head duyệt · {n} vi phạm': 'Send to Head · {n} violations',
+  'Không còn vi phạm chờ xử lý': 'No incidents pending',
+  'Vi phạm GV ghi mới sẽ hiện ở đây': 'New incidents logged by teachers will show here',
+  'Lưu xử lý · {n} vi phạm': 'Save handling · {n} incidents',
+  'Gửi Head duyệt · {n} vi phạm': 'Send to Head · {n} incidents',
   'Đã khôi phục về Chờ xử lý': 'Restored to Pending',
   'Thôi': 'Cancel',
   'Mô tả cho TVV': 'Description for the counsellor',
@@ -23,25 +23,25 @@ export const EN_VI_PHAM_B = {
   'Đã ghi nhận, nhắc nhở': 'Noted, reminders',
   'Đã lưu vi phạm — {n} tệp chưa tải được': 'Incident saved — {n} files failed to upload',
   'Trả lại {ten}': 'Return to {ten}',
-  'Tích ít nhất 1 vi phạm để lưu': 'Tick at least 1 violation to save',
-  '**{ten}** đang ở **{bac}**. {n} vi phạm chờ xử lý → bậc kế tiếp **{ke}**.': '**{ten}** is at **{bac}**. {n} violations pending → next level **{ke}**.',
-  '**{ten}** chưa có bậc. {n} vi phạm chờ xử lý → bậc kế tiếp **{ke}**.': '**{ten}** has no level yet. {n} violations pending → next level **{ke}**.',
-  '**{ten}** đang ở **{bac}**. Không còn vi phạm chờ xử lý.': '**{ten}** is at **{bac}**. No violations pending.',
-  '**{ten}** chưa có bậc. Không còn vi phạm chờ xử lý.': '**{ten}** has no level yet. No violations pending.',
+  'Tích ít nhất 1 vi phạm để lưu': 'Tick at least 1 incident to save',
+  '**{ten}** đang ở **{bac}**. {n} vi phạm chờ xử lý → bậc kế tiếp **{ke}**.': '**{ten}** is at **{bac}**. {n} incidents pending → next level **{ke}**.',
+  '**{ten}** chưa có bậc. {n} vi phạm chờ xử lý → bậc kế tiếp **{ke}**.': '**{ten}** has no level yet. {n} incidents pending → next level **{ke}**.',
+  '**{ten}** đang ở **{bac}**. Không còn vi phạm chờ xử lý.': '**{ten}** is at **{bac}**. No incidents pending.',
+  '**{ten}** chưa có bậc. Không còn vi phạm chờ xử lý.': '**{ten}** has no level yet. No incidents pending.',
   /* L62: chữ dưới dòng việc chính (máy chủ `mywork.ts`) — dịch theo mẫu. */
-  'GV ghi {n} vi phạm': 'Teachers logged {n} violations',
+  'GV ghi {n} vi phạm': 'Teachers logged {n} incidents',
   /* N184: một em một lần xử lý đang đi — vi phạm mới gộp vào lần đó. */
-  'Học viên đang có lần xử lý chưa xong — vi phạm mới gộp vào lần đó.': 'The student has an unfinished action — add new violations to it.',
+  'Học viên đang có lần xử lý chưa xong — vi phạm mới gộp vào lần đó.': 'The student has an unfinished action — add new incidents to it.',
   /* N384: tối đa 8 mục một lần; có lần còn dở thì lô không chọn hộ. */
-  'Mỗi lần xử lý tối đa 8 vi phạm.': 'Up to 8 violations per action.',
-  'Vi phạm mới': 'New violations',
-  'Vi phạm mới · {n}': 'New violations · {n}',
+  'Mỗi lần xử lý tối đa 8 vi phạm.': 'Up to 8 incidents per action.',
+  'Vi phạm mới': 'New incidents',
+  'Vi phạm mới · {n}': 'New incidents · {n}',
   '{ten} đang có {nhan} chưa thực hiện — gộp vào lần này, không tạo lần mới.': '{ten} has {nhan} not carried out yet — add to this action, no new one.',
   '{ten} đang có {nhan} chờ Head duyệt — gộp vào lần này, không tạo lần mới.': '{ten} has {nhan} awaiting Head approval — add to this action, no new one.',
   'TVV nhận việc Trao đổi với PH bổ sung.': 'The counsellor gets a follow-up parent call task.',
   'Gộp vào lần này: {ten} {ngay}': 'Add to this action: {ten} {ngay}',
   'Gộp vào lần này · {n}': 'Add to this action · {n}',
-  'Đã gộp {n} vi phạm vào {nhan}': 'Added {n} violations to {nhan}',
+  'Đã gộp {n} vi phạm vào {nhan}': 'Added {n} incidents to {nhan}',
   'Kỹ năng trượt': 'Failed skills',   // PR-20b N243: nhãn dòng mô tả SOS (lý do dòng em trong lô)
-  '{ten} không còn vi phạm bắt buộc xử lý (vi phạm đã được trả lại, xoá hoặc dừng).': '{ten} has no violations that must be handled (returned, deleted or stopped).',   // PR-20b N242
+  '{ten} không còn vi phạm bắt buộc xử lý (vi phạm đã được trả lại, xoá hoặc dừng).': '{ten} has no incidents that must be handled (returned, deleted or stopped).',   // PR-20b N242
 } as const;

@@ -27,7 +27,7 @@ export const EN_HD_CHU_2111 = {
   'Cuối khoá: CX chỉ xem, Head chốt. Xét lại lộ trình: CX chỉ xem.': 'End of course: CX can only view; Head confirms. Pathway review: CX can only view.',
   // TVV · CX (dùng chung)
   'Dải số đầu <b>Công việc</b>: <b>Việc</b> · <b>Trao đổi với PH đúng hạn</b> · <b>Thi tháng này ›</b> · <b>Chờ KQ ›</b> · <b>Chưa chốt bước tiếp ›</b>.': 'Numbers strip at the top of <b>To do</b>: <b>Tasks</b> · <b>Parent reports on time</b> · <b>Exams this month ›</b> · <b>Awaiting results ›</b> · <b>Next step pending ›</b>.',
-  'Vi phạm GVCN ghi chưa đúng, HV chưa thể báo PH.': 'The core teacher’s violation entry is not right, so the parent call cannot be made yet.',
+  'Vi phạm GVCN ghi chưa đúng, HV chưa thể báo PH.': 'The core teacher’s incident entry is not right, so the parent call cannot be made yet.',
   'Panel Trao đổi với PH về vi phạm: bấm <b>Trả lại</b> ở vi phạm đó, gõ <b>Lý do trả lại</b>.': 'Talk with parents about an incident: click <b>Return</b> on that incident and type the <b>Reason for return</b>.',
   'Lấy lại: <b>Rút</b>; bấm nhầm: <b>Hoàn tác</b>.': 'To take it back: <b>Withdraw</b>; by mistake: <b>Undo</b>.',
   'GV nhận việc Sửa vi phạm; hạn Trao đổi với PH tạm dừng.': 'The teacher gets an Edit incident task; the Parent call deadline pauses.',
@@ -62,5 +62,5 @@ export const EN_HD_CHU_2111 = {
   'Cột trái, mục <b>Đang theo dõi</b>: việc Xếp lịch MT của chi nhánh đã giao cho người khác; chỉ xem.': 'Left column, <b>Tracking</b>: branch MT scheduling tasks given to others; view only.',
   'Việc của HV: GVCN, GV dạy lớp HV đang học, TVV, Head, GĐCN tự theo dõi; ai đang giữ một bước thì việc nằm ở <b>Của tôi</b>.': 'Student tasks: the core teacher, teachers of the student\'s current class, the consultant, the Head and the branch director follow automatically; whoever holds a step sees it under <b>Mine</b>.',
   'Việc vận hành lớp: thêm Admin. Xếp lịch MT: thêm BPXL của chi nhánh.': 'Class operations: plus Admin. MT scheduling: plus the branch\'s schedulers.',
-  'Case, PA, nhập điểm, Báo cáo PH, việc giao tay: chỉ người được thêm vào <b>Theo dõi</b>.': 'Case, action plans, score entry, parent reports and manually assigned tasks: only people added to <b>Followers</b>.',
+  'Case, PA, nhập điểm, Báo cáo PH, việc giao tay: chỉ người được thêm vào <b>Theo dõi</b>.': 'Case, PAs, score entry, parent reports and manually assigned tasks: only people added to <b>Followers</b>.',
 } as const;

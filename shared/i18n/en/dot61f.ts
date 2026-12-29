@@ -2,6 +2,7 @@
 import type { Dich } from '../en.ts';
 
 export const EN_DOT61F = {
+  'KQ': 'Result',
   'người khác': 'someone else',
   '{o}: {ai} vừa sửa, chữ của bạn chưa lưu. Lưu lần nữa để thay.': '{o}: {ai} just changed this. Your text is not saved. Save again to replace it.',
   '{o}: {ai} vừa sửa thành “{hien}”, chữ của bạn chưa lưu. Lưu lần nữa để thay.': '{o}: {ai} just changed this to “{hien}”. Your text is not saved. Save again to replace it.',

@@ -46,7 +46,7 @@ export const EN_P9B_CUOI_KHOA = {
   "Mọi HV đã chốt": "Every student is confirmed",
   "Nháp — chỉ Head thấy": "Draft — Heads only",
   "Nhận xét · {ten}": "Comment · {ten}",
-  "Phương án · {ten}": "Plan · {ten}",
+  "Phương án · {ten}": "PA · {ten}",
   "Head chưa chốt": "Not confirmed by Head",
   "Head thấy dưới cột \"Gợi ý\"; nhận xét đi kèm việc Trao đổi với PH về kết quả Test": "Heads see it under \"Suggestion\"; it goes with the Test-result report to parents",
   "Quay lại": "Back",

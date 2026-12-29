@@ -273,7 +273,7 @@ export const EN_SOT_QUAN_TRI = {
   'Báo vấn đề mới': 'Report a new issue',
   'Sửa và xử lý Case học vụ (đúng kỹ năng hoặc GVCN)': 'Edit and handle academic cases (own skill or core teacher)',
   'Đóng Case học vụ': 'Close academic cases',
-  'Duyệt phương án học thuật': 'Approve academic plans',
+  'Duyệt phương án học thuật': 'Approve academic PAs',
   'Phân công giáo viên vào lớp': 'Assign teachers to classes',
   'Phân công GV bộ môn lớp mình chủ nhiệm': 'Assign subject teachers in own class',
   'Sửa tiến độ lớp (tuần bắt đầu, tuần kiểm tra)': 'Edit class timeline (start week, test weeks)',

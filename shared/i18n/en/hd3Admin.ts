@@ -48,7 +48,7 @@ export const EN_HD3_ADMIN = {
   'Lưu: đợt về lịch mới; Thứ Sáu tới Chủ nhật máy hỏi trước, bấm <b>Vẫn đổi lịch</b> để đổi.': 'Save: the round moves to the new schedule; Friday to Sunday the system asks first, click <b>Change anyway</b>.',
   'Lượt chốt → Case, PA về GV, GVCN như thường.': 'Attempt closes → Cases and PAs go to teachers as usual.',
   'Lượt chốt: GV, GVCN nhận việc Case, PA như thường.': 'Attempt closes: teachers get Case and PA tasks as usual.',
-  'Lượt chốt: PA khác loại quy chế → việc <b>Chọn PA</b>; Head duyệt trong {han:giu_pa_gv}, quá hạn tự duyệt.': 'On finalising: a plan of another type → <b>Choose plan</b> task; the Head decides within {han:giu_pa_gv}, auto-approved when overdue.',
+  'Lượt chốt: PA khác loại quy chế → việc <b>Chọn PA</b>; Head duyệt trong {han:giu_pa_gv}, quá hạn tự duyệt.': 'On finalising: a PA of another type → <b>Choose PA</b> task; the Head decides within {han:giu_pa_gv}, auto-approved when overdue.',
   'Lịch Test đổi / HV vắng': 'Test schedule change / absent student',
   'Lớp còn thiếu: <b>Báo cáo PH ›</b> mở tab của lớp, xem HV thiếu.': 'Class incomplete: <b>Parent report ›</b> opens the class tab, see who is missing.',
   /* N234 PR-C: thẻ Theo dõi Báo cáo PH. */

@@ -15,7 +15,7 @@ export const EN_DOT43B = {
   'Đủ, chưa xác nhận': 'Complete, not confirmed',
   /* Hướng dẫn */
   'HV sắp sang lớp bạn: Case ở GV cũ tới ngày chuyển, rồi mới sang bạn.': 'Student about to join your class: the Case stays with the old teacher until the transfer date, then moves to you.',
-  'GV giữ Case đã nghỉ, kết quả PA đã ghi đủ.': 'The teacher holding the Case has left and the plan results are all recorded.',
-  'Case, PA đang mở sang GV lớp mới đúng ngày chuyển; lớp mới chưa có GV thì GV cũ giữ tới khi Head xếp người.': 'Open Cases and plans move to the new class teacher on the transfer date; if the new class has no teacher yet, the old teacher keeps them until the Head assigns one.',
-  'Bài chưa chấm, Case, PA đang mở sang GV mới từ ngày đổi.': 'Unmarked tests, open Cases and plans move to the new teacher from the change date.',
+  'GV giữ Case đã nghỉ, kết quả PA đã ghi đủ.': 'The teacher holding the Case has left and the PA results are all recorded.',
+  'Case, PA đang mở sang GV lớp mới đúng ngày chuyển; lớp mới chưa có GV thì GV cũ giữ tới khi Head xếp người.': 'Open Cases and PAs move to the new class teacher on the transfer date; if the new class has no teacher yet, the old teacher keeps them until the Head assigns one.',
+  'Bài chưa chấm, Case, PA đang mở sang GV mới từ ngày đổi.': 'Unmarked tests, open Cases and PAs move to the new teacher from the change date.',
 } as const;
