@@ -883,8 +883,8 @@ export function hoanTacPhan(p: Principal, id: number, ma: unknown) {
     const chan = x.dongY ? null : def.chan(x.ma, g.luc);
     if (chan) throw conflict(chan);
     daoLai(db(), g, p.userId);
-    def.sau(yc);
     luuPhan(id, chuyenPhan(yc.du_lieu, x.ma, null));
+    def.sau(docThe(id));   // đọc lại: phần vừa về chờ phải có trong thẻ thì mới gỡ được tin Case của nó
     if (thuocTuDuyet(yc as any, tuDuyetTu())) db().prepare('UPDATE yeu_cau_duyet SET loi_tu_duyet = ? WHERE id = ?').run(HEAD_DA_HUY, id);
     writeAudit({ actorUserId: p.userId, action: 'request.undo_part', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan, before: { phan: x.ma, dongY: x.dongY, lyDo: x.vi } });
     xoaNho();

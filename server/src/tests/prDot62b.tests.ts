@@ -222,6 +222,15 @@ export async function runPrDot62bTests(t: any) {
       goi(HEAD, () => yc.quetYeuCau(TODAY)); bang([tt(x), the(x.y).trang_thai, the(x.y).nguoi_duyet], [['chạy', 'bỏ', 'bỏ'], 'duyet', null], 'quá hạn'); assert(/Vẫn cần gặp PH/.test(tin(x.y)[0]?.body ?? ''), `tin quá hạn: ${JSON.stringify(tin(x.y))}`); });
   }));
 
+  // ---------------------------------------------------------------- Sửa sau rà
+  const { PERMISSIONS }: any = d, { can }: any = await import('../permissions.ts'), vx: any = await import('../phanTich/viecDaXong.ts'), so: any = await import('../phanTich/soNghiaVu.ts'), students: any = await import('../students/students.ts');
+  check('D62b-9 · Hoàn tác "Từ chối" phần kỹ năng: GV chỉ giữ đúng Case đó hết tin Case vừa mở', thu2(() => {
+    const x = theBa(), KHAC = P.w1Teacher.userId, tinCase = () => all("SELECT hv FROM notifications WHERE user_id = ? AND dedup_key LIKE 'case-mt:%'", KHAC).filter((r) => JSON.parse(r.hv).includes(hv2)).length;
+    chay('UPDATE sos_cases SET owner_user_id = CASE WHEN id = ? THEN ? ELSE ? END WHERE student_id = ?', x.cs, KHAC, GVCN.userId, hv2); chay("DELETE FROM notifications WHERE user_id = ? AND dedup_key LIKE 'case-mt:%'", KHAC); const truoc = tinCase();
+    phan(HEAD, x.y, `k${x.cs}`, false, 'Vẫn cần kèm kỹ năng này'); bang(tinCase(), truoc + 1, 'từ chối thì GV nhận tin');
+    goi(HEAD, () => yc.hoanTacPhan(HEAD, x.y, `k${x.cs}`)); bang([tt(x), tinCase()], [['chờ', 'chờ', 'chờ'], truoc], 'hoàn tác');
+  }));
+
   // ---------------------------------------------------------------- ⑤ HV vắng MT: không chọn sẵn Chốt Case
   check('D62b-5 · Kết quả cuối khi HV vắng MT kế: không chọn sẵn, thiếu Quyết định thì chưa lưu được; có điểm MT kế thì chọn sẵn như cũ', thu(() => {
     const chon = (x: any) => d.luaChonHien({ chon: '', coCuoi: true, lanCuoi: true, tuNhap: false, ...x });
