@@ -110,6 +110,8 @@ export async function runPrDot62gTests(t: any) {
   const viecChinh = (id: number) => { xoaNho(); return cha.chaCuaLuot([id], loadPrincipal(GVCN)).get(id); };
   const caDb = () => new Map((conn.prepare(`SELECT name n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao', 'demo_sessions', 'moc_he_thong')`).all() as { n: string }[])
     .map(({ n }) => [n, new Map((conn.prepare(`SELECT rowid AS r_, * FROM ${n}`).all() as any[]).map((r) => [r.r_, JSON.stringify(r)]))]));
+  /** Tin gộp nhiều HV `case-mt:` gỡ rồi gửi lại lúc Hoàn tác nên khác id, giờ: so người nhận, chữ, HV. */
+  const tinCaseMt = () => all("SELECT user_id u, dedup_key k, title, hv, duong, read_at IS NULL moi FROM notifications WHERE dedup_key LIKE 'case-mt:%' ORDER BY 1, 2").map((r) => JSON.stringify(r)).join();
   const lech = (a: ReturnType<typeof caDb>, b: ReturnType<typeof caDb>) => [...a].flatMap(([n, x]) => [...new Set([...x.keys(), ...b.get(n)!.keys()])].filter((r) => x.get(r) !== b.get(n)!.get(r)).map((r) => `${n}#${r}: ${x.get(r)} → ${b.get(n)!.get(r)}`));
 
   ph.TU_CHON.bat = false; xoaNho();
@@ -125,7 +127,7 @@ export async function runPrDot62gTests(t: any) {
       const c = caseS(x.sid);
       assert(c?.tam === 1 && c.chon_sos === null && c.han_xac_nhan === null, `Case: ${JSON.stringify(c)}`);
       assert(!viecChinh(x.id) || viecChinh(x.id).trangThai === 'mo', 'việc chính hiện thành đã xong');
-      assert(!viecChinh(x.id), 'việc chính còn');
+      assert(viecChinh(x.id)?.veTam === true && viecChinh(x.id).trangThai === 'mo', `việc chính: ${JSON.stringify(viecChinh(x.id))}`);
     });
 
     await checkAsync('62g-1b · thẻ xin bỏ bước, xin bỏ kỹ năng đang chờ Head: về tạm thì thẻ tự đóng, bước và kỹ năng thôi chờ; lưu lại lần nữa không đổi gì', async () => {
@@ -231,6 +233,109 @@ export async function runPrDot62gTests(t: any) {
         assert(tinChuaDoc(x.id, x.sid).some((s) => s.startsWith(`sos:${x.id}:`)), `lần ${lan}: không có tin SOS mới`);
         assert(all("SELECT 1 x FROM case_interventions p JOIN sos_cases c ON c.id = p.case_id WHERE c.student_id = ? AND c.topic = 'speaking' AND p.status != 'cancelled'", x.sid).length === 1, `lần ${lan}: PA quy chế`);
       }
+    });
+
+    /** Bảng người dùng thấy: so cả DB, trừ bản ghi Hoàn tác, nhật ký. */
+    await checkAsync('62g-4 · Hoàn tác xếp lịch trả đúng như trước lần lưu: tuyến chưa mở, tuyến đã mở, còn thẻ chờ Head (so cả DB)', async () => {
+      const ca: [string, () => Promise<{ id: number; sid: number }>][] = [
+        ['chưa mở tuyến', async () => chot()],
+        ['đã mở tuyến', async () => { const x = chot(); await moTuyen(x.id); return x; }],
+        ['xin bỏ bước và kỹ năng', async () => { const x = chot(); await moTuyen(x.id, [BUOC_GV], true); return x; }],
+      ];
+      for (const [ten, dung] of ca) {
+        const x = await dung(), truoc = caDb(), tin = tinCaseMt(), viec = viecSos(x.sid, x.id).sort().join();
+        const r = await doi(x.id);
+        assert(r.ma === 200 && r.kq.dao && !viecSos(x.sid, x.id).length, `${ten}: dời ${r.ma} ${r.loi} ${viecSos(x.sid, x.id)}`);
+        const h = await hoanTac(r.kq.dao);
+        assert(h.ma === 200, `${ten}: hoàn tác ${h.ma} ${h.loi}`);
+        const l = lech(truoc, caDb()).filter((d) => !d.includes('"case-mt:'));
+        assert(tinCaseMt() === tin, `${ten}: tin Case ${tinCaseMt()} / ${tin}`);
+        assert(!l.length, `${ten}: còn lệch ${l.length}: ${l.slice(0, 6).join('\n')}`);
+        assert(viecSos(x.sid, x.id).sort().join() === viec && kq(x.id).chot, `${ten}: việc ${viecSos(x.sid, x.id)}`);
+      }
+    });
+
+    await checkAsync('62g-4b · sau lần xếp lịch có người bình luận ở Case: Hoàn tác giữ chữ, lịch về, lượt chốt lại nên việc SOS vẫn về', async () => {
+      const x = chot(), r = await doi(x.id), c = caseS(x.sid);
+      await new Promise((z) => setTimeout(z, 5));
+      conn.prepare("INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('case', ?, ?, 'Đã gọi HV', ?)").run(c.id, GVCN, new Date().toISOString());
+      const h = await hoanTac(r.kq.dao);
+      assert(h.ma === 200, `hoàn tác ${h.ma} ${h.loi}`);
+      assert(kq(x.id).chot && chonCua(x.id).status === 'pending' && caseS(x.sid).chon_sos === 'cho' && viecSos(x.sid, x.id).length > 0, `sau: ${JSON.stringify([kq(x.id).chot, chonCua(x.id).status, caseS(x.sid)])}`);
+      assert(one("SELECT 1 x FROM viec_binh_luan WHERE loai = 'case' AND ref_id = ?", c.id) && soCase(x.sid) === 1, 'mất bình luận / Case trùng');
+    });
+
+    await checkAsync('62g-4c · Xếp hàng loạt dời lượt đang có việc SOS: việc rút, Hoàn tác cả lô trả lại', async () => {
+      const x = chot(), z = tam(), truoc = caDb();
+      const p1 = tuan(1).id, lo = await goi(HEAD, '/ke-hoach-test/hang-loat', { classId: LOP, attemptNo: 1, studentIds: [x.sid, z.sid], tuan: { listening: p1, reading: p1, writing: p1 }, kyNang: LRW, force: true, lyDo: 'Đổi phòng' });
+      assert(lo.ma === 200 && lo.kq.daLuu === 2 && lo.kq.dao, `lô: ${lo.ma} ${lo.loi} ${JSON.stringify(lo.kq?.dong)}`);
+      assert(!kq(x.id).chot && !cho(x.id).length && !viecSos(x.sid, x.id).length, `còn: ${viecSos(x.sid, x.id)}`);
+      const h = await hoanTac(lo.kq.dao);
+      assert(h.ma === 200, `hoàn tác ${h.ma} ${h.loi}`);
+      const l = lech(truoc, caDb());
+      assert(!l.length, `còn lệch ${l.length}: ${l.slice(0, 6).join('\n')}`);
+    });
+
+    await checkAsync('62g-5 · panel đang mở lúc việc vừa rút: bấm lưu ở bước nào cũng nhận "SOS về tạm, chờ đủ điểm"; panel mở lại đủ nội dung, Tuyến một dòng; không vai nào còn ở Đang theo dõi', async () => {
+      const CHU = 'SOS về tạm, chờ đủ điểm', td: any = await import('../yThuc/tuyen.ts');
+      const x = chot(), v = await xemChon(x.id), body = { updatedAt: v.updatedAt, buoc: v.buoc.map((b: any) => b.kind), bo: [], kyNang: v.kyNang.map((k: any) => k.caseId), boKyNang: [] };
+      await doi(x.id);
+      const m = await goi(GVCN, `/phoi-hop-sos/${chonCua(x.id).id}/mo-tuyen`, body);
+      assert(m.ma === 409 && m.loi === CHU, `mở tuyến: ${m.ma} ${m.loi}`);
+      const t = await goi(GVCN, `/tuyen/phoi_hop/${x.id}`);
+      assert(t.ma === 200 && t.kq.cha?.veTam === true && t.kq.cha.trangThai === 'mo' && !t.kq.cha.viecChon, `tuyến: ${t.ma} ${JSON.stringify(t.kq?.cha)}`);
+      assert(JSON.stringify(t.kq.buoc.map((b: any) => [b.khoa, b.ten, b.ngay])) === JSON.stringify([['len_sos', t.kq.buoc[0].ten, TODAY], ['ve_tam', CHU, t.kq.buoc[1]?.ngay]]), `bước: ${JSON.stringify(t.kq.buoc)}`);
+
+      const y = tam(2.5, 2); nhap(y.id, { writing1: 2.5, writing2: 2.5, reading: 4 }); huyLrw(y.id, ['listening']);
+      await moTuyen(y.id);
+      const theoDoi = (u: number) => { xoaNho(); return td.theoDoiTuyen(loadPrincipal(u)).tuyen.filter((z: any) => z.khoa === String(y.id)); };
+      const buoc = cho(y.id), viec = con(y.id), gv = buoc.find((z) => z.kind === 'gvcn_meeting');
+      await doi(y.id, 1, ['listening']);
+      const lan: [string, any][] = [
+        ['Hoàn thành bước GVCN', await goi(GVCN, `/giao-viec/phoi_hop/${gv.id}/hoan-thanh`, { xong: true })],
+        ...await Promise.all(viec.map(async (z) => [`Hoàn thành ${z.l}`, await goi(P.admin.userId, `/giao-viec/${z.l}/${z.id}/hoan-thanh`, { xong: true, ketQua: 'Đã làm', noiDung: 'Đã làm' })] as [string, any])),
+        ['Xác nhận bước', await goi(GVCN, `/phoi-hop-sos/${gv.id}/confirm`, { performedOn: TODAY, note: 'Đã gặp' })],
+        ['Đưa lại bước', await goi(GVCN, `/phoi-hop-sos/${gv.id}/mo-lai`, {})],
+      ];
+      assert(lan.length === 6 && lan.every(([, r]) => r.ma === 409 && r.loi === CHU), lan.map(([k, r]) => `${k}: ${r.ma} ${r.loi}`).join(' | '));
+      for (const z of [{ l: 'phoi_hop', id: gv.id }, ...viec]) { const r = await goi(P.admin.userId, `/giao-viec/${z.l}/${z.id}`); assert(r.ma === 200 && r.kq.mo === false, `mở panel ${z.l}: ${r.ma} ${r.loi} mo=${r.kq?.mo}`); }
+      for (const u of VAI) assert(!theoDoi(u).length, `Đang theo dõi của ${u}: ${JSON.stringify(theoDoi(u))}`);
+      huyLrw(y.id, ['listening']);
+      const t2 = (await goi(GVCN, `/tuyen/phoi_hop/${y.id}`)).kq;
+      assert(!t2.cha.veTam && !t2.buoc.some((b: any) => b.khoa === 've_tam'), 'chốt lại mà còn dòng SOS về tạm');
+      const z = chot(); await moTuyen(z.id); await doi(z.id); nhap(z.id, { listening: 9, reading: 9, writing1: 9, writing2: 9, speaking: 9 });
+      assert(kq(z.id).chot && !dong(z.id).some((b) => b.remove_reason_code === 'system_ve_tam') && !viecChinh(z.id)?.veTam && !viecSos(z.sid, z.id).length, `đạt rồi: ${JSON.stringify(dong(z.id).map((b) => [b.kind, b.status, b.remove_reason_code]))}`);
+    });
+
+    await checkAsync('62g-3c · xoá kỹ năng đã có điểm ở lượt đang SOS (một lần lưu: hết điểm rồi chốt lại): việc, hạn, tin đứng yên, không dòng "SOS về tạm" / "chốt lại"', async () => {
+      const x = tam(); nhap(x.id, { listening: 4, reading: 4, writing1: 4, writing2: 4 }); await moTuyen(x.id);
+      const chup = () => JSON.stringify([dong(x.id).map((b) => [b.id, b.status, b.han_chon, b.updated_at]), con(x.id), tinChuaDoc(x.id, x.sid).sort()]), truoc = chup();
+      const r = await fetch(`${goc}/ke-hoach-test/dot`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: phien.get(HEAD) ?? (await goi(HEAD, '/me'), phien.get(HEAD)!), 'x-xac-nhan': ['Kỹ năng đã có điểm — Xoá cả điểm?', 'Lượt đủ điểm, máy sẽ chốt kết quả. Vẫn xoá?'].map(encodeURIComponent).join(',') }, body: JSON.stringify({ attemptId: x.id, kyNang: [{ skill: 'listening', bo: true }], hoanTac: true, force: true }) });
+      const k: any = await r.json(); xoaNho();
+      assert(r.status === 200 && kq(x.id).chot && kq(x.id).sosLevel, `xoá: ${r.status} ${k?.error} ${kq(x.id).chot}`);
+      const lan = all("SELECT truong FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong IN ('ve_tam', 'chot_lai')", x.id);
+      assert(!lan.length && chup() === truoc, `${JSON.stringify(lan)}\n      ${truoc}\n      ${chup()}`);
+    });
+
+    await checkAsync('62g-6 · migrate: lượt đang kẹt (hết chốt mà còn việc SOS) về tạm một lần; bước đã ghi, Case đã đụng giữ; HV đã lưu trữ không đụng; chạy lại không đổi', async () => {
+      const m: any = await import('../migrate/dot62g.ts');
+      /** Như bản trước 62g: lịch về "chưa thi" mà không ai xét lại lượt. */
+      const ket = (id: number) => { conn.prepare("UPDATE attempt_skills SET sit_status = 'scheduled' WHERE attempt_id = ? AND skill IN ('listening', 'reading', 'writing')").run(id); conn.prepare('DELETE FROM assessment_scores WHERE attempt_id = ? AND band IS NULL').run(id); assert(!kq(id).chot, 'dựng lượt kẹt'); };
+      const a = chot(), b = chot(), c = chot(), z = chot(), du = chot();
+      await moTuyen(b.id); await moTuyen(c.id, [BUOC_GV]);
+      const ghi = cho(b.id).find((x) => x.kind === BUOC_GV); await goi(GVCN, `/giao-viec/phoi_hop/${ghi.id}/ket-qua`, { noiDung: 'Đã gặp HV' });
+      conn.prepare("INSERT OR IGNORE INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('phoi_hop', ?, 'Đã gặp HV', ?, ?)").run(ghi.id, GVCN, new Date().toISOString());
+      for (const x of [a, b, c, z]) ket(x.id);
+      conn.prepare('UPDATE students SET archived_at = ? WHERE id = ?').run(TODAY, z.sid);
+      conn.prepare('DELETE FROM demo_config WHERE key = ?').run(m.KHOA_DOT62G); xoaNho();
+      const giu = JSON.stringify([dong(z.id), dong(du.id)]), nk: string[] = [], lam = m.migrateDot62g(conn, nk).map((x: any) => x.attemptId); xoaNho();
+      assert([a, b, c].every((x) => lam.includes(x.id)) && ![z, du].some((x) => lam.includes(x.id)) && nk.length === 1 && /^Đợt 62g: \d+ lượt/.test(nk[0]), `đổi ${lam} · ${nk}`);
+      assert(!cho(a.id).length && cho(b.id).map((x) => x.id).join() === String(ghi.id) && !cho(c.id).length && theCua(c.id).trang_thai !== 'cho', `còn: a ${cho(a.id).length}, b ${cho(b.id).map((x) => x.kind)}, c ${cho(c.id).length}, thẻ ${theCua(c.id).trang_thai}`);
+      assert(!viecSos(a.sid, a.id).length && !tinChuaDoc(a.id, a.sid).length && caseS(a.sid).tam === 1 && giu === JSON.stringify([dong(z.id), dong(du.id)]), `a: ${viecSos(a.sid, a.id)} ${tinChuaDoc(a.id, a.sid)} tạm ${caseS(a.sid).tam}`);
+      const chup = () => JSON.stringify([a, b, c].map((x) => [dong(x.id), all('SELECT * FROM viec_giao_lan WHERE loai = ? AND ref_id = ?', 'sos', x.id)]));
+      const mot = chup(); assert(!m.migrateDot62g(conn, []).length && chup() === mot, 'chạy lại (đã khoá)');
+      conn.prepare('DELETE FROM demo_config WHERE key = ?').run(m.KHOA_DOT62G); assert(!m.migrateDot62g(conn, []).some((x: any) => [a, b, c].some((y) => y.id === x.attemptId)) && chup() === mot, 'gỡ khoá chạy lại vẫn không đổi');
+      huyLrw(a.id); assert(cho(a.id).length === 1 && caseS(a.sid).chon_sos === 'cho' && viecSos(a.sid, a.id).length > 0, `chốt lại ${kq(a.id).chot}: ${JSON.stringify([cho(a.id).map((x) => x.kind), caseS(a.sid).chon_sos, viecSos(a.sid, a.id)])}`);
     });
   } finally {
     ph.TU_CHON.bat = true; xoaNho(); may.close();

@@ -21,6 +21,7 @@ import { KHOA_HAN_BPXL, KHOA_HAN_DOT35, KHOA_HAN_MEETING, KHOA_N91, KHOA_QUA_HAN
 import { KHOA_CHU_CASE_LOP_MOI } from '../migrate/prChuCaseLopMoi.ts';
 import { KHOA_N219_HAN_HOC_TIEP } from '../migrate/prN219HocTiep.ts';
 import { KHOA_N134 } from '../migrate/prN134.ts';
+import { KHOA_DOT62G } from '../migrate/dot62g.ts';
 import { KHOA_N182 } from '../migrate/prN182.ts';
 import { KHOA_N315 } from '../migrate/prN315.ts';
 import { KHOA_N317 } from '../migrate/prN317.ts';
@@ -156,6 +157,7 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_HAN_DOT35, '', now);   // N479: DB mới — mọi việc theo hạn mới
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_CHU_CASE_LOP_MOI, '', now);   // rà soát 03/12 (N83): DB mới — chủ Case theo luật mới từ đầu, không đổi chủ một lần
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N134, '', now);   // N134: DB mới — lượt chốt SOS theo luật đủ điểm từ đầu
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_DOT62G, '', now);   // N541: DB mới — hết chốt thì rút việc SOS từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N182, '', now);   // N182: DB mới — không sinh Case trên lộ trình đã đóng từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N315, '', now);   // N315: DB mới — chuyển lớp đã theo lớp mới từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N317, '', now);   // N317 ④: DB mới — lộ trình FT đóng đã đóng Phối hợp từ đầu

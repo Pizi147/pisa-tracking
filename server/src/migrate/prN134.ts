@@ -17,7 +17,7 @@ import { resultOf } from '../fasttrack/attempts.ts';
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
 import { isFastTrackMock } from '../cases/sosAuto.ts';
 import { veTamSos, type LuotVeTam } from '../yThuc/sosVeTam.ts';
-import { laMt0 } from '../../../shared/domain/index.ts';
+import { LY_DO_CHO_DUYET_BO, laMt0 } from '../../../shared/domain/index.ts';
 
 export const KHOA_N134 = 'pr_n134_sos_ve_tam_da_chay';
 const co = (conn: any, ten: string) => !!conn.prepare('SELECT 1 FROM sqlite_master WHERE name = ?').get(ten);
@@ -27,8 +27,8 @@ export function luotChotSaiN134(conn: any): number[] {
   const ung = conn.prepare(
     `SELECT a.* FROM assessment_attempts a
       WHERE COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled'
-        AND (EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.preset = 1)
-          OR EXISTS (SELECT 1 FROM sos_cases c WHERE c.attempt_id = a.id AND c.tam = 0 AND c.status != 'done'))`,
+        AND (EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.preset = 1 AND (x.status = 'pending' OR (x.status = 'removed' AND x.remove_reason_code = '${LY_DO_CHO_DUYET_BO}')))
+          OR EXISTS (SELECT 1 FROM sos_cases c WHERE c.attempt_id = a.id AND (c.tam = 0 OR c.chon_sos IS NOT NULL) AND c.status != 'done'))`,
   ).all() as any[];
   return ung.filter((a) => !laMt0(a) && isFastTrackMock(a, scoringModeOf(a)) && !resultOf(a).chot).map((a) => a.id as number);
 }

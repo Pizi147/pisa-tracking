@@ -117,6 +117,7 @@ import { migratePrKhanDong } from './migrate/prKhanDong.ts';
 import { migratePrChuongTinBo, migratePrTb2NgayChuyen, migratePrTb3TinCu } from './migrate/prChuongTinBo.ts';
 import { migratePrN91 } from './migrate/prN91.ts';
 import { migratePrN134 } from './migrate/prN134.ts';
+import { migrateDot62g } from './migrate/dot62g.ts';
 import { migratePrDauVao } from './migrate/prDauVao.ts';
 import { migratePrGhiDe } from './migrate/prGhiDe.ts';
 import { migratePrDot3ViecKhoa } from './migrate/prDot3ViecKhoa.ts';
@@ -857,6 +858,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot40b(conn, applied));
   /* Đợt 55b (N522 ①): trigger xoá MT thì dòng sổ nghĩa vụ đi theo + dọn dòng của MT đã xoá (chép sang nghia_vu_luu). */
   buoc(() => migratePrDot55b(conn, applied));
+  /* Đợt 62g (N541): một lần — lượt đã hết chốt mà còn việc SOS về tạm (khoá demo_config). Xoá tin nên đứng sau mọi bước có thể sinh tin. */
+  buoc(() => { migrateDot62g(conn, applied); });
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };
