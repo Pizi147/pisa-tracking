@@ -30,7 +30,7 @@ import { laNangCap, nguoiLam, nho, trongBoNho } from '../platform/nguCanhRequest
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { gvcnCuaEm, nguoiGiuDot, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
 import type { BoChup } from '../platform/thungRac.ts';
-import { chaCuaLuot, chaSua, docChaCuaLuot, giuChinhSos, goTinTuXongSos, themDongTheoDoi, type ChaSos, docGiuChinhSos, mocTuXongSos, sosLuotSql } from '../yThuc/sosCha.ts';
+import { chaCuaLuot, chaSua, docChaCuaLuot, giuChinhSos, goTinTuXongSos, themDongTheoDoi, type ChaSos, docGiuChinhSos, mocTuXongSos, nguoiBoTinSos, sosLuotSql } from '../yThuc/sosCha.ts';
 import { aiBaoPh, dongCauPh, CHI_NHANH_EM, CHO_GV_SUA, CHUA_HT, DA_HT, nhanChoSua, MOI_SQL, coTheGhi, MO_TA_TAY_SQL, TRA_LOI_TH_SQL, daRutBaoPh, ghiChuNguoiGo, moTaViPham, suaHanBaoPh, viPhamThem, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { docPhCuaViPham, traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { deNghiBoCua, dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop, moTaSosTuDong } from '../yThuc/phoiHop.ts';
@@ -59,7 +59,7 @@ import { BO_TUYEN_SQL, LEN_TAY_SQL, VE_CON_SQL, XL_CUA_VI_PHAM, hetBoTuyen, khoa
 import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.ts';
 import { CHA_TUYEN_COT, CON_VC_SQL, EM_VC_SQL, KHUNG_TUYEN_SQL, LENH_VC_SQL, TVV_VC_SQL, docTuyenCha, nguoiViecChinh, theoDoiViecChinh, type NguoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
 import { noiChuyenLopTuyenLe } from './tuyenLe.ts';
-import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh, type NhomTheoDoi } from './theoDoiMacDinh.ts';
+import { daBoTheoLichSu, gvCuaLop, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh, type NhomTheoDoi } from './theoDoiMacDinh.ts';
 
 /* TL-1 (N61): `tra_lai` = vi_pham_tra_lai — GV xử lý vi phạm / lần xử lý TVV trả lại (người theo luật = `nguoi_nhan`, hết vai → GVCN → Head). */
 /* BAOPH-0 (N72 ⑥, 4.6 — chủ SP 26/11 "Cho mọi việc"): + `xu_ly` (Xử lý vi phạm — việc tính theo em, dòng `viec_xu_ly` id = em) · `da_thuc_hien` (discipline_measures da_duyet). */
@@ -933,19 +933,41 @@ export function baoTheoDoi(loai: LoaiTheoDoi, refId: number, boi: number, o: { s
    *  dù sự kiện không báo người theo dõi; link `duongRieng` (vd mở thẳng việc chính) hoặc như người theo dõi. */ rieng?: readonly (number | null | undefined)[]; duongRieng?: string;
   /** N312 ②: người có việc riêng nối tiếp — tin mở thẳng việc đó (người → link), thắng mọi link khác. */ duongNguoi?: ReadonlyMap<number, string>;
   /** Đợt 3 · Việc 12 (PTA 21/12): tiêu đề tin riêng theo người (người giữ Kết quả họp: "Đến lượt bạn · Kết quả họp · {HV}"), thắng nhãn sự kiện. */ tieuNguoi?: ReadonlyMap<number, string>;
+  /** N539 ㉑: chỉ những người này, cùng người giữ việc và người được thêm tay, nhận tin; người theo dõi máy thêm thì thôi. */ chi?: ReadonlySet<number>;
   /** Đợt 23: người giao tay (không phải máy sinh việc) → người nhận việc thấy loại "giao". */ tay?: boolean }): Set<number> {
   return baoTheoDoiLo(loai, [{ ...o, id: refId }], boi).get(refId) ?? new Set();
 }
 export type TinTheoDoi = Parameters<typeof baoTheoDoi>[3] & { id: number };
-/** Câu người nhận của `baoTheoDoiLo`: dòng theo dõi còn hiệu lực + người phụ trách. */
+/** Lượt SOS của việc con `j.value` (câu con); null = loại việc không thuộc tuyến SOS nào. */
+const LUOT_SOS_CON = (loai: LoaiTheoDoi): string | null => (loai === 'phoi_hop' || loai === 'meeting' || loai === 'bao_ph' || loai === 'van_hanh' ? `(SELECT c_.i FROM (${CHINH_LO[loai]}) c_ WHERE c_.l = 'sos' LIMIT 1)` : null);
+/** N539 ㉒: việc con (`?2`) thuộc tuyến SOS có người từng bỏ theo dõi → (việc con, lượt). */
+const CO_BO_SOS = (loai: LoaiTheoDoi): string | null => (LUOT_SOS_CON(loai) ? `SELECT b_.id AS id, b_.a AS a FROM (SELECT j.value AS id, ${LUOT_SOS_CON(loai)} AS a FROM json_each(?2) j) b_
+      WHERE b_.a IS NOT NULL AND (EXISTS (SELECT 1 FROM viec_giao_lan g WHERE g.loai = 'sos' AND g.ref_id = b_.a AND g.truong = 'theo_doi' AND g.moi IS NULL)
+        OR EXISTS (SELECT 1 FROM tuyen_bo_theo_doi x_ WHERE x_.loai = 'phoi_hop' AND x_.khoa = CAST(b_.a AS TEXT)))` : null);
+/** N539 ㉒: người đã bỏ theo dõi tuyến SOS của việc con: không nhận tin việc con, trừ người đang giữ việc con, việc chính, hoặc được thêm tay vào chính việc con sau lần bỏ. */
+function boTinCon(loai: LoaiTheoDoi, id: number, luot: number): Set<number> {
+  const bo = nguoiBoTinSos(luot);
+  if (!bo.size) return bo;
+  for (const { u } of db().prepare(`SELECT t.user_id AS u FROM viec_theo_doi t WHERE t.loai = ?1 AND t.ref_id = ?2 AND t.nguon = 'tay' AND t.luc > COALESCE((SELECT MAX(g.luc) FROM viec_giao_lan g
+      WHERE g.loai = 'sos' AND g.ref_id = ?3 AND g.truong = 'theo_doi' AND g.moi IS NULL AND g.cu = CAST(t.user_id AS TEXT)), (SELECT b.luc FROM tuyen_bo_theo_doi b WHERE b.user_id = t.user_id AND b.loai = 'phoi_hop' AND b.khoa = CAST(?3 AS TEXT)))`)
+    .all(loai, id, luot) as { u: number }[]) bo.delete(u);
+  if (bo.size && loai !== 'van_hanh') for (const u of docViec(loai as LoaiGiao, id).phuTrach) bo.delete(u);
+  return bo;
+}
+/** N539 ㉒, cho nơi gửi tin riêng (báo quá hạn): việc con → người đã bỏ theo dõi tuyến SOS của nó. Một câu, thường 0 dòng. */
+export function boTinSosLo(loai: LoaiTheoDoi, ids: readonly number[]): Map<number, Set<number>> {
+  const cau = CO_BO_SOS(loai);
+  return new Map(cau && ids.length ? (db().prepare(`${cau} AND ?1 = ?1`).all(loai, JSON.stringify(ids)) as { id: number; a: number }[]).map((r) => [r.id, boTinCon(loai, r.id, r.a)]) : []);
+}
+/** Câu người nhận của `baoTheoDoiLo`: dòng theo dõi còn hiệu lực (`la` 0; 3 = được thêm tay) + người phụ trách (1) + lượt SOS có người từng bỏ theo dõi (2, `u` = lượt). */
 function nguoiNhanLo(loai: LoaiTheoDoi, ids: readonly number[]): { id: number; u: number; la: number; vc: number }[] {
   /* VH-1: việc Vận hành — chi nhánh của việc, người phụ trách = assignee_user_id. */
   const cn = loai === 'van_hanh' ? 'v.branch_id' : CN_VIEC(loai, 'v');   // LPB-0: việc của lớp — chi nhánh lớp
   const pt = loai === 'van_hanh' ? 'v.assignee_user_id' : 'v.phu_trach_id';
   /* Tuyến quá hạn PR-B: người theo dõi nguồn `qua_han` (Head / Lead được báo quá hạn) không nhận tin sự kiện sau đó. */
-  return db().prepare(`SELECT t.ref_id AS id, t.user_id AS u, 0 AS la, ${VE_CON_SQL('t')} AS vc FROM viec_theo_doi t JOIN ${BANG[loai]} v ON v.id = t.ref_id
+  return db().prepare(`SELECT t.ref_id AS id, t.user_id AS u, CASE WHEN t.nguon = 'tay' THEN 3 ELSE 0 END AS la, ${VE_CON_SQL('t')} AS vc FROM viec_theo_doi t JOIN ${BANG[loai]} v ON v.id = t.ref_id
       WHERE t.loai = ?1 AND t.ref_id IN (SELECT value FROM json_each(?2)) AND t.nguon != 'qua_han' AND ${THEO_DOI_CON(loai, 't', cn, 't.ref_id')}
-      UNION SELECT v.id, ${pt}, 1, 0 FROM ${BANG[loai]} v WHERE v.id IN (SELECT value FROM json_each(?2)) AND ${pt} IS NOT NULL AND ${CON_LAM(pt)}`)
+      UNION SELECT v.id, ${pt}, 1, 0 FROM ${BANG[loai]} v WHERE v.id IN (SELECT value FROM json_each(?2)) AND ${pt} IS NOT NULL AND ${CON_LAM(pt)}${CO_BO_SOS(loai) ? ` UNION ALL SELECT id, a, 2, 0 FROM (${CO_BO_SOS(loai)})` : ''}`)
     .all(loai, JSON.stringify(ids)) as { id: number; u: number; la: number; vc: number }[];
 }
 /** Đợt 28b: câu đọc của `baoTheoDoiLo` khai trước. `chinh` false: sự kiện không tới người theo dõi (giao, hạn, sửa) thì không đọc việc chính. */
@@ -997,10 +1019,13 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
   /* N499 ⑩: chỉ sự kiện người theo dõi được nhận (Có kết quả, Xong, Dừng, Bỏ). Hai câu đọc đi một lượt mạng. */
   const ids = ds.map((o) => o.id), idChinh = ds.filter((o) => NHOM_SU_KIEN[o.suKien][1] !== 'bo').map((o) => o.id);
   if (idChinh.length) docTruocGhi([() => nguoiNhanLo(loai, ids), () => nhanTuChinh(loai, idChinh)]);
+  const themTay = new Set<string>(), boSos = new Map<number, Set<number>>();
   for (const r of nguoiNhanLo(loai, ids)) {
+    if (r.la === 2) { boSos.set(r.id, boTinCon(loai, r.id, r.u)); continue; }
     if (!ra.has(r.id)) ra.set(r.id, new Set());
     ra.get(r.id)!.add(r.u);
-    if (r.la) giu.add(`${r.id}:${r.u}`);
+    if (r.la === 1) giu.add(`${r.id}:${r.u}`);
+    if (r.la === 3) themTay.add(`${r.id}:${r.u}`);
     if (r.vc) veCon.add(`${r.id}:${r.u}`);
   }
   const tin: TinMoi[] = [], dau = new Map<string, { tin: TinMoi; viec: TinTheoDoi[]; noi?: string }>();
@@ -1009,6 +1034,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
     const nhan = ra.get(o.id) ?? new Set<number>();
     for (const u of o.them ?? []) nhan.add(u);
     const rieng = new Set((o.rieng ?? []).filter((u): u is number => !!u));
+    if (o.chi) for (const u of [...rieng]) if (nhan.has(u)) rieng.delete(u);   // N539 ㉑: người đang theo dõi vẫn mở thẳng việc
     for (const u of rieng) nhan.add(u);
     /* Người chỉ biết việc này qua việc chính: tin mở việc chính, không kèm nội dung kết quả. */
     const chinh = new Map([...(tuChinh.get(o.id) ?? [])].filter(([u]) => !nhan.has(u) && NHOM_SU_KIEN[o.suKien][1] !== 'bo'));
@@ -1017,6 +1043,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
     nhan.delete(boi);
     for (const u of o.boQua ?? []) if (u) nhan.delete(u);
     for (const u of o.phuTrach ?? []) giu.add(`${o.id}:${u}`);
+    for (const u of [...nhan]) if (!giu.has(`${o.id}:${u}`) && !o.traLoi?.includes(u) && (boSos.get(o.id)?.has(u) || (o.chi && !o.chi.has(u) && !themTay.has(`${o.id}:${u}`)))) nhan.delete(u);
     const [nhomPt, nhomTd] = NHOM_SU_KIEN[o.suKien];
     for (const uid of [...nhan]) {
       const pt = giu.has(`${o.id}:${uid}`) || !!o.traLoi?.includes(uid);
@@ -1037,6 +1064,22 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
     }
   }
   notifyLo(tin);
+  return ra;
+}
+/**
+ * N539 ㉑: người liên quan của lệnh chuyển lớp: người ra quyết định, GVCN lớp cũ, mọi GV đang dạy lớp mới, cùng người giữ / người được thêm tay ở việc chính. `caLo`: gộp mọi HV của lần chuyển (việc chính).
+ * Khoá = id lệnh gửi vào. Một câu; GV lớp đọc từ phân công đã nhớ.
+ */
+export function nguoiChuyenLop(lenhIds: readonly number[], caLo = false): Map<number, Set<number>> {
+  const ra = new Map<number, Set<number>>();
+  if (!lenhIds.length) return ra;
+  const chinh = `t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN ${LO_LENH_SQL('j.value')}`;
+  for (const r of db().prepare(`SELECT j.value AS k, l.nguoi_ra_lenh AS ra, l.lop_nguon_id AS cu, l.lop_dich_id AS moi, (SELECT json_group_array(u) FROM (SELECT t.assignee_user_id AS u FROM tasks t WHERE ${chinh} AND t.assignee_user_id IS NOT NULL
+        UNION SELECT v.user_id FROM tasks t JOIN viec_theo_doi v ON v.loai = 'van_hanh' AND v.ref_id = t.id AND v.nguon = 'tay' WHERE ${chinh})) AS them
+      FROM json_each(?) j JOIN lenh_chuyen_lop l ON l.id ${caLo ? `IN ${LO_LENH_SQL('j.value')}` : '= j.value'}`).all(JSON.stringify([...new Set(lenhIds)])) as { k: number; ra: number; cu: number; moi: number | null; them: string }[]) {
+    const s = ra.get(r.k) ?? ra.set(r.k, new Set()).get(r.k)!;
+    for (const u of [r.ra, gvcnCuaLop(r.cu), ...gvCuaLop([r.moi]), ...(JSON.parse(r.them) as number[])]) if (u) s.add(u);
+  }
   return ra;
 }
 const khungSua = (ms: number) => Math.floor(ms / 1_800_000);
