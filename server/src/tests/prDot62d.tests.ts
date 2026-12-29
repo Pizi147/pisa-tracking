@@ -111,7 +111,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- Hai lỗi có trước (PTA 29/12): "Xem thêm" rơi dòng · Admin mở việc đã xong bằng link
-  const dx: any = await import('../phanTich/viecDaXong.ts');
+  const dx: any = await import('../phanTich/viecDaXong.ts'), mo: any = await import('../worklist/moViec.ts');
   /** GV dạy hai chi nhánh, mỗi lớp `n` dòng Bàn giao môn xong cùng một lúc: khoá là tiền tố của nhau (`900001` · `9000011`), tên môn có dấu, chữ hoa thường. */
   const banGiaoXong = (gv: number, cns: number[], n: number) => {
     const MON = ['m:Đọc hiểu', 'm:đọc hiểu', 'm:Ấn phẩm', 'm:Âm vị', 'm:Zoom', 'm:a_b', 'm:a b', 'm:A-b', 'reading', 'speaking'], ra: { key: string; cn: number }[] = [];
@@ -141,6 +141,23 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     do { const r: any = dx.daXongCua(p, { sau }); bang(tong(r.dem), 100, 'số đếm'); ds.push(...r.ds); sau = r.tiep ?? undefined; } while (sau);
     bang(ds.map((v) => v.key).sort(), day, 'tải hết các trang');
     assert(ds.every((v, i) => !i || ds[i - 1].xong >= v.xong), 'ngày mới nhất trước');
+  }));
+  check('62d-1b · Admin mở việc đã xong của GV bằng link: chỉ chi nhánh mình, không Case, PA (như danh sách); Head, GĐCN, CX, QT và GV đó mở như trước; TVV, BPXL, Admin chi nhánh khác không', thu(() => {
+    const gv = nguoi(['teacher', ['MB', 'CP']]), bg = banGiaoXong(gv, [MB, CP], 10), cua = (c: number) => bg.find((x) => x.cn === c)!.key;
+    const moDuoc = (p: any, key: string) => ma(() => mo.moViecTheoKhoa(p, key));
+    const ad = vai(['office_admin', ['MB']]), adCp = vai(['office_admin', ['CP']]), gdcn = vai(['branch_director', ['MB']]), cx = vai(['cx', ['MB', 'CP']]);
+    bang([moDuoc(ad, cua(MB)), moDuoc(ad, cua(CP)), moDuoc(adCp, cua(MB)), moDuoc(adCp, cua(CP))], [200, 404, 404, 200], 'Admin theo chi nhánh');
+    for (const [ten, p] of [['Head', HEAD], ['GĐCN', gdcn], ['CX', cx], ['QT', P.admin], ['GV', loadPrincipal(gv)]] as const) bang([moDuoc(p, cua(MB)), moDuoc(p, cua(CP))], [200, 200], ten);
+    for (const p of [vai(['consultant', ['MB']]), vai(['scheduler', ['MB']]), P.subjectTeacher]) assert(moDuoc(p, cua(MB)) >= 403, 'vai không xem việc người khác');
+    const d1 = (xoaNho(), mo.moViecTheoKhoa(ad, cua(MB))); bang([d1.mine, d1.owner, d1.xong], [false, one('SELECT full_name t FROM users WHERE id = ?', gv).t, TODAY], 'dòng Admin nhận');
+    /* Case, PA: việc thật trong mẫu mà Head mở được bằng link. */
+    const cot = all(`SELECT DISTINCT user_id id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.branch_id = ?`, MB).map((r) => r.id as number);
+    const viec = cot.flatMap((id) => { xoaNho(); return dx.viecXongCua(loadPrincipal(id), { tu: '2025-01-01', den: TODAY }).filter((v: any) => v.ownerId === id && !v.tuGiao && cnDong(v) === MB && !d.giaoCuaDong({ key: v.key })); });
+    const mau = [...new Map<string, any>(viec.map((v: any) => [`${v.group}`, v])).values()].filter((v) => moDuoc(HEAD, v.key) === 200);
+    const cs = mau.filter((v) => d.laViecCase(v)), khac = mau.filter((v) => !d.laViecCase(v));
+    assert(cs.length >= 2 && khac.length >= 1, `mẫu: ${mau.map((v) => v.group)}`);
+    for (const v of cs) assert(moDuoc(ad, v.key) >= 403, `Admin mở được ${v.group}`);
+    for (const v of khac) bang(moDuoc(ad, v.key), 200, `Admin mất ${v.group}`);
   }));
 
   // ---------------------------------------------------------------- ⑱ Lead TVV chọn TVV ngay ở dòng

@@ -782,8 +782,8 @@ function tungKhan(ds: readonly ViecXong[]): Set<string> {
  * ponytail: dựng cả tập trong khoảng ngày rồi cắt 20 dòng (nguồn là ~10 câu trên dữ liệu sẵn có, không bảng "việc đã xong") — bảng riêng có chỉ mục nếu đo Lưu trữ chậm.
  */
 /** Đợt 39a-3: Đã xong của MỘT người khác — cùng luật xem với `/my-work?nguoi=` (`viecCuaNguoi`): Admin không Case, PA (N539 ⑯), quản lý chỉ việc ở chi nhánh mình (chủ SP 06/11). */
-export function daXongCuaNguoi(p: Principal, nguoi: number, o: LocDaXong) {
-  const { xemViec, pv, x } = gvDangXem(p, nguoi);
+export function daXongCuaNguoi(p: Principal, nguoi: number, o: LocDaXong, dang = gvDangXem(p, nguoi)) {
+  const { xemViec, pv, x } = dang;
   return daXongCua(x, { ...o, boTuGiao: true, chiCn: pv.branchIds, boCase: xemViec === 'cham-diem' });
 }
 export function daXongCua(x: Principal, o: LocDaXong) {

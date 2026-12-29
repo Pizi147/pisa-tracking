@@ -11,7 +11,7 @@ import { forbidden, loi, notFound, type HttpError } from '../util.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { khoaGopCu, khoaGopCua, khoaGopTruocDot16 } from '../../../shared/domain/gopViec.ts';
-import { daXongCua } from '../phanTich/viecDaXong.ts';
+import { daXongCua, daXongCuaNguoi } from '../phanTich/viecDaXong.ts';
 import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
 import { docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
@@ -263,7 +263,8 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
   for (const ai of ung) {
     try {
       const g = gvDangXem(p, ai);
-      const xong = daXongCua(g.x, { khoa, boTuGiao: true }).ds[0];
+      /* Admin (`cham-diem`): đúng luật của danh sách Đã xong (N539 ⑯: chi nhánh mình, không Case, PA). Vai khác giữ như trước: Head mở được cả việc của GV mình ở chi nhánh khác. */
+      const xong = (g.xemViec === 'cham-diem' ? daXongCuaNguoi(p, ai, { khoa }, g) : daXongCua(g.x, { khoa, boTuGiao: true })).ds[0];
       if (xong) return { ...xong, owner: g.pv.ten, mine: false } as unknown as Dong;   // Phụ trách = người làm (dòng Đã hoàn thành chỉ điền người xong)
     } catch (e) { loi ??= e; }   // ngoài phạm vi người đó: vẫn thử người khác / việc đang mở, hết thì trả 403 đúng lời
   }
