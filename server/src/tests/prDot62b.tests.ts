@@ -259,6 +259,37 @@ export async function runPrDot62bTests(t: any) {
     bang([sang(TODAY), sang(addDays(TODAY, -1)), sang(addDays(TODAY, -2)), sang(addDays(TODAY, -5))], [false, false, true, true], 'mốc sau, đúng, trước ngày hết PA');
     chay('UPDATE sos_cases SET disposition = ? WHERE id = ?', 'monitor', id); bang(sang(TODAY), true, 'đã chọn theo dõi');
   }));
+  const luiPa = (pa: number, n: number) => chay('UPDATE case_interventions SET created_at = ? WHERE id = ?', `${addDays(TODAY, -n)}T03:00:00.000Z`, pa);
+  const themNay = (id: number) => { const pa = themPa(id); luiPa(pa, 0); return pa; };   // giờ máy đi trước ngày demo
+  const xongCua = (id: number, p = GV) => { xoaNho(); return (vx.viecXongCua(p, { tu: '2025-01-01', den: TODAY }) as any[]).filter((v) => v.group === 'no_plan' && v.caseId === id).map((v) => [v.key.replace(`support:${id}`, 'x'), v.xong, v.due]).sort(); };
+  const soCua = (id: number) => { xoaNho(); return (so.tinhViecChiNhanh(MB) as any[]).filter((v) => v.khoa.startsWith(`viec:support:${id}`)).map((v) => [v.khoa.replace(`viec:support:${id}`, 'x'), v.han, v.xongLuc?.slice(0, 10) ?? null]).sort(); };
+  check('D62b-13 · mỗi lần Case hết PA rồi có PA mới là một việc đã xong, khoá và hạn riêng; Đã xong = sổ nghĩa vụ; việc đang mở mang khoá lần kế', thu(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const { id } = caseMoi(40), h1 = d.hanThemPa(one('SELECT * FROM sos_cases WHERE id = ?', id)), n = (k: number) => addDays(TODAY, -k), a = themPa(id); luiPa(a, 39); bang(xongCua(id), [['x', n(39), h1]], 'lần đầu');
+    xongPa(a, n(20)); bang(soCua(id), [['x', h1, n(39)], ['x:2', hanTu(n(20)), null]], 'sổ: lần đầu xong, lần hai còn mở');
+    const b = themPa(id); luiPa(b, 18); const l2 = ['x:2', n(18), hanTu(n(20))]; bang(xongCua(id), [['x', n(39), h1], l2], 'lần hai');
+    const c = themPa(id); luiPa(c, 10); bang(xongCua(id).length, 2, 'thêm PA khi còn PA chạy: không phải việc mới');
+    xongPa(b, n(6)); xongPa(c, n(5)); themNay(id); bang(xongCua(id), [['x', n(39), h1], l2, ['x:3', TODAY, hanTu(n(5))]], 'lần ba'); bang(soCua(id).map((v: any) => [v[0], v[2], v[1]]), xongCua(id), 'sổ = Đã xong');
+    /* Head xoá PA, mở lại Case đặt hạn mới: hạn các lần trước giữ nguyên. */
+    const cuoi = one('SELECT MAX(id) id FROM case_interventions WHERE case_id = ?', id).id; cases.xoaPa(HEAD, cuoi); bang(xongCua(id), [['x', n(39), h1], l2], 'Head xoá PA cuối'); bang(soCua(id).at(-1), ['x:3', hanTu(TODAY), null], 'việc mở');
+    themNay(id); bang(xongCua(id).at(-1), ['x:3', TODAY, hanTu(TODAY)], 'hạn của lần này theo hạn Head đặt');
+    /* Người lúc xong giữ dòng dù Case đã sang GV khác. */
+    vx.chotTruocDoiNguoi({ caseIds: [id] }); chay('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?', P.w1Teacher.userId, id); assert(xongCua(id).some((v: any) => v[0] === 'x:3'), 'GV cũ còn thấy việc mình xong');
+  }));
+  check('D62b-14 · lần Thêm PA: Case có PA quy chế tính từ lần hết PA; thay PA trong một lần ghi, PA máy tạo, trước ngày lên bản, bổ trợ chạy hết khoá thì không tính', thu(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const n = (k: number) => addDays(TODAY, -k), lan = (fn: (id: number, a: number) => void, ten: string, mong: unknown) => { const { id } = caseMoi(40), a = themPa(id); luiPa(a, 39); fn(id, a); bang(xongCua(id).slice(-1), mong, ten); bang(xongCua(id).length, soCua(id).filter((v: any) => v[2]).length, `${ten}: sổ`); };
+    const dau = (id: number) => [['x', n(39), d.hanThemPa(one('SELECT * FROM sos_cases WHERE id = ?', id))]];
+    lan((id, a) => { chay('UPDATE case_interventions SET preset = 1, confirmed_at = created_at WHERE id = ?', a); bang(xongCua(id), [], 'chỉ có PA quy chế'); xongPa(a, n(3)); themNay(id); }, 'Case có PA quy chế', [['x', TODAY, hanTu(n(3))]]);
+    const { id } = caseMoi(40), a = themPa(id); luiPa(a, 39);
+    cases.updateResult(GV, a, { decision: 'replace', decisionNote: 'Tự học chưa đủ', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn', newPlan: { kind: 'self_study', description: 'Nghe chép 20 phút' } }, { boQuaKy: true }); luiPa(one('SELECT MAX(id) id FROM case_interventions WHERE case_id = ?', id).id, 0);
+    bang([one('SELECT status s FROM case_interventions WHERE id = ?', a).s, xongCua(id)], ['completed', dau(id)], 'thay PA trong một lần ghi');
+    const m = caseMoi(40), ma = themPa(m.id); luiPa(ma, 39); xongPa(ma, n(4)); chay('UPDATE case_interventions SET preset = 1 WHERE id = ?', themNay(m.id)); bang(xongCua(m.id).length, 0, 'PA máy tạo');
+    const k = caseMoi(40), ka = themPa(k.id); luiPa(ka, 39); xongPa(ka, n(4)); chay("UPDATE case_interventions SET closed_reason = 'het_moc', moc_quy_che = 'den_cuoi_khoa' WHERE id = ?", ka); themNay(k.id); bang(xongCua(k.id), dau(k.id), 'bổ trợ chạy hết khoá');
+    const t = caseMoi(40), ta = themPa(t.id); luiPa(ta, 39); xongPa(ta, n(20)); luiPa(themPa(t.id), 12); datMoc(n(10)); ch.xoaNhoHan(); bang(xongCua(t.id), dau(t.id), 'trước ngày lên bản');
+    chay("UPDATE case_interventions SET status = 'completed', completed_date = ? WHERE case_id = ?", n(11), t.id); themNay(t.id); bang(xongCua(t.id).at(-1), ['x:2', TODAY, hanTu(n(10))], 'hết PA trước ngày lên bản, thêm sau');
+  }));
+
 
   // ---------------------------------------------------------------- ⑤ HV vắng MT: không chọn sẵn Chốt Case
   check('D62b-5 · Kết quả cuối khi HV vắng MT kế: không chọn sẵn, thiếu Quyết định thì chưa lưu được; có điểm MT kế thì chọn sẵn như cũ', thu(() => {

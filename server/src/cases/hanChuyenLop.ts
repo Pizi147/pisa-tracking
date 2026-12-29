@@ -152,6 +152,8 @@ export function datHanThemPaHomNay(caseId: number): { cu: string | null; moi: st
   if (!c) return null;
   const moi = hanThemPaMoi(c, demoToday());
   db().prepare('UPDATE sos_cases SET han_them_pa = ? WHERE id = ?').run(moi, caseId);
+  /* Nhật ký: lần Thêm PA sau còn biết hạn lúc đó khi cột bị đặt lại lần nữa (`phanTich/lanThemPa.ts`). */
+  db().prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, luc) VALUES ('dat_lai:han_them_pa', ?, ?, ?, 0, ?)`).run(caseId, c.han_them_pa ?? null, moi, nowIso());
   return { cu: c.han_them_pa ?? null, moi };
 }
 

@@ -6,7 +6,7 @@
  * Ngày xong (đọc sẵn, trừ một cột mới):
  *   Xác nhận Case · Mô tả Case (cả Xác nhận Case S) — `sos_cases.mo_ta_luc` (migrate `prNgayXong0711`; Xác nhận Case cũ: mốc `xac_nhan_case`) · hạn `han_xac_nhan`
  *   Xác nhận PA — `confirmed_at` của PA quy chế · hạn `han_xac_nhan` (một Case một việc)
- *   Thêm PA — PA đầu tiên (`created_at`) của Case không có PA quy chế · hạn `hanThemPa`
+ *   Thêm PA — PA đầu tiên (`created_at`) của Case không có PA quy chế, và mỗi lần Case hết PA rồi có PA mới (`lanThemPa`) · hạn `hanThemPa` của đúng lần đó
  *   Ghi Mini Test — `ghi_luc` · `han`  ·  Trao đổi với PH — lần "đã báo" đầu (`viec_bao_ph_lan.ngay`) · `hanBaoPhHieuLuc` (không trượt theo Tạm dừng)
  *   Chọn bước tiếp — `buoc_tiep_luc` · `trangThaiSauThi`  ·  Bàn giao — `xac_nhan_luc` / `ban_giao_mon.ghi_luc` / `ban_giao_gv.xong_luc` · hạn của lệnh
  *   Xử lý vi phạm — `phan_hoi_ngay` · `han_xu_ly` (một lần phản hồi một việc)  ·  Phối hợp SOS — meeting CX `performed_on` · `hanPhoiHop`
@@ -25,7 +25,7 @@ import { COT_SAU_THI, NGAY_CO_KQ, ngayCoKq } from '../loTrinh/cotSauThi.ts';
 import { HV_TUNG_HOC_SQL, tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { KHONG_NANG_SQL, LOAI_BP_SQL, tenHop, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, tenKhac, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { KHONG_NANG_SQL, LOAI_BP_SQL, tenHop, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, INTERVENTION_KIND_LABEL, tenKhac, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, gvDangXem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
@@ -37,6 +37,7 @@ import { dungHan, mocXong } from '../../../shared/domain/hienThiNgay.ts';
 import { nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { nhomBoSauFinal } from '../cases/boTro.ts';
 import { datChotTruoc } from '../cases/hanChuyenLop.ts';
+import { COT_LAN_THEM_PA, khoaLanThemPa, lanThemPa } from './lanThemPa.ts';
 import { giaoCuaDong, khoaCoKhan, laViecCase, nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
 import { LOC_NHANH, khopLocNhanh, type LocNhanh } from '../../../shared/domain/congViec.ts';
 import { tabAdminCua } from '../../../shared/domain/congViecNhe.ts';
@@ -149,7 +150,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
             (SELECT MAX(iv.confirmed_at) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1 AND iv.kind != 'bo_tro') AS xnpa,
             (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1 AND iv.kind != 'bo_tro' ORDER BY iv.confirmed_at DESC, iv.id DESC LIMIT 1) AS xnpa_pa,   -- XM-2: mở đúng PA
             (SELECT MIN(iv.created_at) FROM case_interventions iv WHERE iv.case_id = sc.id) AS pa_dau,
-            EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1) AS co_qc,
+            EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1) AS co_qc, ${COT_LAN_THEM_PA},
             EXISTS (SELECT 1 FROM sos_case_history h WHERE h.case_id = sc.id AND h.field = 'chon_pa' AND (h.new_value NOT LIKE 'Giữ %' OR h.new_value LIKE '%Head duyệt%' OR h.new_value LIKE '%chốt theo GV%')) AS chon_pa,   -- N331: tên việc như lúc còn mở
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             a.attempt_no AS lan, a.kind AS loai_bai, a.class_id AS lop_bai, sc.topic, ${tuanKnSql('a.id', 'sc.topic', '(SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id)')} AS tuan_thi
@@ -157,12 +158,13 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
        JOIN classes l ON l.id = COALESCE(a.class_id, ${lopEm('sc.student_id', 'NULL')})   -- lớp của lượt trước, như COT_CASE của Công việc
       WHERE ${CUA_HV} AND l.branch_id = s.branch_id AND sc.owner_user_id IS NOT NULL
         AND (sc.han_xac_nhan BETWEEN ?2 AND ?3 OR sc.han_them_pa BETWEEN ?2 AND ?3
-          OR date(sc.created_at, '+7 hours') BETWEEN date(?2, '-7 day') AND ?3 OR sc.detected_at BETWEEN date(?2, '-7 day') AND ?3)   -- Thêm PA: từ ngày tạo (N479); Case trước ngày lên bản từ ngày phát hiện
+          OR date(sc.created_at, '+7 hours') BETWEEN date(?2, '-7 day') AND ?3 OR sc.detected_at BETWEEN date(?2, '-7 day') AND ?3   -- Thêm PA: từ ngày tạo (N479); Case trước ngày lên bản từ ngày phát hiện
+          OR EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.created_at >= date(?2, '-7 day')))   -- lần Thêm PA sau của Case cũ
         ${x ? `AND sc.id IN (SELECT o.id FROM sos_cases o WHERE o.owner_user_id IN (SELECT value FROM json_each(?6)) UNION SELECT value FROM json_each(?7))
         AND (sc.mo_ta_luc >= ?4 AND sc.mo_ta_luc < ?5
           OR EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND (iv.created_at >= ?4 AND iv.created_at < ?5 OR iv.confirmed_at >= ?4 AND iv.confirmed_at < ?5))
           OR sc.mo_ta_luc IS NULL AND EXISTS (SELECT 1 FROM case_milestones m WHERE m.case_id = sc.id AND m.kind = 'xac_nhan_case' AND m.occurred_on >= ?4 AND m.occurred_on < ?5))` : ''}`,
-  ).all(jHv, c.tu, c.cuoi, ...(x ? [...tsXong, x.ai, JSON.stringify(x.khoa.flatMap((k) => /^(?:ghi_nhan_xet|cause|xnpa-case|support):(\d+)$/.exec(k)?.slice(1).map(Number) ?? []))] : [])) as any[]) {
+  ).all(jHv, c.tu, c.cuoi, ...(x ? [...tsXong, x.ai, JSON.stringify(x.khoa.flatMap((k) => /^(?:ghi_nhan_xet|cause|xnpa-case|support):(\d+)(?::\d+)?$/.exec(k)?.slice(1).map(Number) ?? []))] : [])) as any[]) {
     /* `caseSos` + mức SOS: dòng gộp như Công việc (Case SOS FT giữ từng dòng / gộp theo mức SOS). */
     const ca = { href: duongHoSoHocVien(r.hv, { caseId: r.id }), caseSos: !!r.sos, sos: r.sos_level ?? null, caseId: r.id as number };
     /* v35 XM-A3 (PTA 08/12): Case đã xong vẫn ghi lượt · tuần · kỹ năng như khi đang làm (`mywork` dòng Case) — cột đã đọc, 0 câu thêm. */
@@ -172,8 +174,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
         { ...ca, ...bai, ...(r.mt && r.lan ? { luot: `mt:${r.lan}`, kn: r.topic ?? undefined } : {}), key: `${r.mt ? 'ghi_nhan_xet' : 'cause'}:${r.id}`, group: r.mt ? 'ghi_nhan_xet' : 'cause', tieuDe: r.mt ? 'Mô tả Case' : 'Xác nhận Case' });
       them({ ...lopCua(r), owner: r.owner, han: r.han_xac_nhan, xong: ngayTheoGioVN(r.xnpa) }, { ...ca, ...bai, paId: r.xnpa_pa ?? null, key: `xnpa-case:${r.id}`, group: 'xac_nhan_pa', tieuDe: r.chon_pa ? 'Chọn PA' : 'Xác nhận PA' });
     }
-    /* Case có PA quy chế không từng là việc "Thêm PA" (PA có sẵn từ lúc mở). */
-    if (!r.co_qc) them({ ...lopCua(r), owner: r.owner, han: hanThemPa(r), xong: ngayTheoGioVN(r.pa_dau) }, { ...ca, ...bai, key: `support:${r.id}`, group: 'no_plan', tieuDe: 'Thêm PA học thuật' });
+    for (const [i, l] of lanThemPa(r).entries()) them({ ...lopCua(r), owner: r.owner, ...l }, { ...ca, ...bai, key: khoaLanThemPa(r.id, i), group: 'no_plan', tieuDe: 'Thêm PA học thuật' });
   }
 
   });
