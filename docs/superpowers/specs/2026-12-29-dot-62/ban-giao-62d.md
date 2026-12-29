@@ -9,6 +9,7 @@ Phép kiểm mới: `server/src/tests/prDot62d.tests.ts` (đăng ký ở `run.ts
 |---|---|---|---|
 | ⑮ Danh sách HV | BPXL chi nhánh, Lead BPXL | Mức SOS chỉ của HV Fast Track (suy từ bài của HV); số trên tab trống | Mức SOS của mọi HV đang SOS trong phạm vi, cùng tập với Head, cùng trường với Admin: HV, lớp, khung, TVV, mức, kỹ năng, tạm. Không điểm, không Case, PA |
 | | Admin | Đã đủ | Như cũ |
+| | Chỉ là BPXL: tab Đang SOS | Có tab, bấm vào ra câu báo không xem được | Không có tab (N545) |
 | | BPXL, Admin gọi thẳng bảng Đang SOS | 403 | 403 |
 | | GV, GVCN, TVV, CX, Head, GĐCN, Quản trị | | Không đổi |
 | ⑯ Công việc › Đã xong | Admin, "Tất cả" và "Của GV" | Chỉ việc của chính mình; gọi thẳng thì 403 | Việc đã xong của mọi người ở chi nhánh có vai Admin, trừ Case, PA và mọi việc gắn Case. Số theo mục cũng không đếm Case |
@@ -31,7 +32,7 @@ Phép kiểm mới: `server/src/tests/prDot62d.tests.ts` (đăng ký ở `run.ts
 
 | Ý | Gốc | Sửa ở đâu | Phép kiểm |
 |---|---|---|---|
-| ⑮ BPXL đếm đủ HV đang SOS | Máy chủ chỉ gửi mức SOS cho Admin (`chiXemMucSos`), không gửi cho BPXL | `classes/hocVienSos.ts`, `routes/index.ts` (`trangHocVienLop`), web `StudentsPage.tsx` | 62d-15a, 15b, 15c; 40c1-3b đổi theo luật |
+| ⑮ BPXL đếm đủ HV đang SOS | Máy chủ chỉ gửi mức SOS cho Admin (`chiXemMucSos`), không gửi cho BPXL | `classes/hocVienSos.ts`, `routes/index.ts` (`trangHocVienLop`), web `StudentsPage.tsx` | 62d-15a, 15b, 15c (N545); 40c1-3b đổi theo luật |
 | ⑯ Admin xem Đã xong | Web không gửi "Tất cả" cho Admin, khoá ở việc chấm; máy chủ không coi Admin là người xem được việc người khác | `worklist/xemViec.ts` (`cnAdminXemXong`), `phanTich/viecDaXong.ts`, `routes/index.ts`, `shared/domain/tongQuan.ts` (`laViecCase`), `congViecNhe.ts` (`tabCuaAdmin`), web `HoTroHocVienTab.tsx`, `DanhSachViec.tsx` | 62d-16a, 16b, 16c; D39a3-13 đổi theo luật |
 | ⑰ Hành trình | `students/suKien.ts` cố ý che tên với GV chỉ xem nhờ cùng chi nhánh | Bỏ phần che và câu đọc lớp chỉ dùng cho nó | 43a2-5e đổi sang luật mới |
 | ⑱ Lead TVV chọn TVV | Cờ ở dòng (`yThuc/tuyen.ts`) chỉ có khi Head giữ việc và người xem duyệt được yêu cầu. Panel và danh sách TVV vốn đã đúng cho Lead | `yThuc/tuyen.ts`, web `DongYtHv.tsx` (Lead đang giữ vẫn có nút Ghi kết quả) | 62d-18a, 18b, 18c |
@@ -81,7 +82,7 @@ Bản chép `mig.sqlite` ra thư mục tạm, đã migrate. So 860 câu trả l�
 ## PTA cần biết
 
 **Luật nói chưa tới, đã chọn cách ít đổi nhất**
-- ⑮ Tab "Đang SOS" của BPXL nay có số, nhưng bấm vào vẫn ra câu "dành cho người theo dõi Case" như trước. **N545 (chủ SP 29/12) chốt ẩn tab này với BPXL: CHƯA làm ở nhánh này.** Trước đó ở phiên 62d chủ SP có nói "giữ nguyên cũng được"; N545 mới hơn.
+- ⑮ N545 (chủ SP 29/12): BPXL không còn tab "Đang SOS" và số trên tab. Mức SOS ở tab Tất cả, lọc SOS 1, 2, 3 bên trái. Link `view=sos` và số SOS ở dòng lớp mở tab Tất cả, tích sẵn đúng mức. BPXL kiêm vai khác vẫn có tab. Admin như cũ: `view=sos` mở Tất cả, không tích sẵn.
 - ⑯ "Case" hiểu là việc Case, PA và mọi việc gắn một Case. Phối hợp SOS, Meeting, Vi phạm, Trao đổi với PH, việc giao tay vẫn hiện như Head. Panel Phối hợp SOS mở được với quyền Admin vốn có, trong đó có số thiếu so với kỳ vọng.
 - ⑯ Chỉ mở phần đã xong. "Chưa xong" của Admin vẫn là việc chấm và việc của mình, nên số hai bên không cùng phạm vi. Ô Chọn người vẫn chỉ kể GV đang có việc chấm.
 - ⑯ Admin kiêm Lead BPXL: giữ như trước (chỉ người của đội BPXL), không cộng thêm phần Admin.
@@ -89,29 +90,38 @@ Bản chép `mig.sqlite` ra thư mục tạm, đã migrate. So 860 câu trả l�
 - ⑭ "Đánh dấu đã đọc tất cả" ở chuông cũng tính là đã đọc. PA đã huỷ hoặc Case đã đóng thì không có Hoàn tác.
 
 **Cần quyết**
+- "Tất cả" vẫn bỏ mọi việc của HV không còn lớp, kể cả HV chi nhánh mình (có từ trước). Chọn từng GV thì thấy các việc đó, nên số ở "Tất cả" có thể ít hơn. Muốn khớp: dùng cùng cách lấy chi nhánh của HV.
 - Head, GĐCN mở bằng link được việc đã xong của GV mình ở chi nhánh khác (GV dạy hai chi nhánh), dù danh sách Đã xong không hiện việc đó (chủ SP 06/11: quản lý chỉ việc ở chi nhánh mình). Có từ trước, giữ nguyên để không mất quyền đang có. Muốn chặn: bỏ điều kiện `cham-diem` ở `viecNguoiKhac`.
 
-## Hai lỗi có trước, đã sửa (PTA giao 29/12, sau khi gộp `claude/dot-62` ee648fc2f)
+## Ba lỗi có trước, đã sửa (PTA giao 29/12, sau khi gộp `claude/dot-62` ee648fc2f)
 
 | Lỗi | Gốc | Sửa ở đâu | Phép kiểm |
 |---|---|---|---|
 | Đã xong, "Xem thêm" rơi dòng (mọi vai) | Sắp bằng `localeCompare`, cắt trang bằng `<`: hai phép so xếp dấu câu và chữ có dấu khác nhau | `phanTich/viecDaXong.ts` (`catTrang`): sắp và cắt cùng phép `<` trên "ngày, khoá việc, người làm". Cần người làm vì hai người làm hai kỳ của một PA là hai dòng cùng khoá (bản chép: 8 cặp). Thứ tự các dòng cùng một ngày có thể đổi nhẹ, ngày mới vẫn ở trên | 62d-1a (100 dòng cùng giờ, tên môn có dấu), 62d-1a2 (hai dòng cùng khoá ở mép trang); 62d-16a, 16b nay bắt số dòng tải hết bằng số đếm |
 | Admin mở bằng link việc đã xong của GV: thấy cả Case, PA và việc chi nhánh khác | `worklist/moViec.ts` (`viecNguoiKhac`) đọc thẳng việc của GV, không qua phần lọc của danh sách | Admin đi qua `daXongCuaNguoi`, đúng hàm của danh sách, không viết điều kiện thứ hai. Vai khác giữ đường cũ | 62d-1b (Admin hai chi nhánh, Head, GĐCN, CX, QT, GV, TVV, BPXL) |
+| Đã xong khi chọn MỘT GV: thấy tên HV và việc của HV chi nhánh khác, khi HV đó không còn lớp và GV dạy hai chi nhánh | `daXongCua` cho qua dòng không rõ chi nhánh | `phanTich/viecDaXong.ts`, một chỗ cho mọi vai: dòng không có lớp thì theo chi nhánh của HV, vẫn không rõ thì bỏ. Thêm một câu SQL, chỉ khi có dòng như vậy | 62d-1c (Admin, Head hai chi nhánh, GĐCN, QT, GV tự xem) |
 
 Admin mở link việc bị chặn thì nhận "Không tìm thấy việc" (404).
 
 Trên bản chép:
 - "Xem thêm": 56 người có hơn một trang, trước thiếu 1 dòng (một GV: 134 việc, tải được 133), sau đủ. "Tất cả" của hai Head, hai Admin, Quản trị cũng đủ, không trùng.
 - Mở bằng link: 264 lần mở của Admin, TVV kiêm Admin, Quản trị, CX, BPXL, Lead TVV, trước và sau chỉ khác 12 lần, đều là Admin với việc Case hoặc việc chi nhánh khác. Head, GĐCN không nằm trong lượt đo này; phép kiểm 62d-1b giữ hai vai đó.
-- Không thêm câu SQL nào (đọc theo code, không đo lại).
+- Chọn một GV: trước đây Head thấy tới 25 việc, Admin tới 20 việc của HV chi nhánh khác (tính mọi thời gian). Sau khi sửa: so 468 cặp người xem và người được chọn trong 30 ngày, không cặp nào còn việc của HV chi nhánh khác, việc của HV đúng chi nhánh vẫn đủ.
+- Hai lỗi đầu không thêm câu SQL nào (đọc theo code, không đo lại).
 
-Phép kiểm: mọi tệp có dùng hai đường này đều đạt (39 tệp), trừ một tệp đỏ sẵn ở dưới.
+Phép kiểm: mọi tệp có dùng các đường này và màn Danh sách HV đều đạt, trừ hai tệp đỏ sẵn ở dưới.
 
-**Đỏ sẵn trên `claude/dot-62` ee648fc2f, không do phần này** (đã chạy lại với mã chưa sửa, đỏ y hệt): `prDot28a` GB-8 (mở lại Case: 35 lượt mạng, trần 34) và GB-13 (Kết thúc PA: 17 lượt, trần 16). Chưa tìm phần nào của đợt gây ra.
+**Đỏ sẵn trên `claude/dot-62` ee648fc2f, không do phần này** (đã chạy lại với mã chưa sửa, đỏ y hệt): `prDot28a` GB-8 (mở lại Case: 35 lượt mạng, trần 34) và GB-13 (Kết thúc PA: 17 lượt, trần 16); `prDot20c` DC-1 (trang Case: 11 lượt, trần 10) và DC-1b (9 lượt, trần 8). Chưa tìm phần nào của đợt gây ra.
+
+## Góp ý của chủ SP ở phiên này (29/12)
+
+Nguyên văn, kèm ảnh Danh sách HV: "trường thông tin rõ ra, ví dụ như kiẻu GVCN nên in đậm hẳn còn tên GV viết gọn lại cho đỡ dày chữ và để chữ tone nhẹ nhàng là được".
+Đã làm ở Danh sách HV, mọi vai: dòng lớp, dòng Lớp cũ, dải lớp khi lọc một lớp (`StudentsPage.tsx` `GvcnLop`, `index.css`). Tên gọn theo cách rút tên của N524, tên đủ khi rê chuột. Chưa có số N trong `plan.md`: PTA ghi giúp.
+Còn chỗ khác ghi "GVCN + tên đủ" (đầu Hồ sơ lớp, Hồ sơ HV, Chuyển lớp): chưa đổi, chủ SP mới nói về màn này.
 
 ## Để bấm thử cuối
 
-1. BPXL mở Danh sách HV: số trên tab Đang SOS bằng số của Head cùng chi nhánh, lớp thường cũng có mức SOS.
+1. BPXL mở Danh sách HV: không có tab Đang SOS; số ở ô lọc SOS 1, 2, 3 cộng lại bằng số trên tab Đang SOS của Head cùng chi nhánh, lớp thường cũng có mức SOS; bấm số SOS ở dòng lớp thì lọc tại chỗ.
 2. Admin mở Công việc › Đã xong: thấy việc của mọi người trong chi nhánh, có tên người làm, không việc Case; đổi "Của GV", chọn một GV, bấm từng mục bên trái.
 3. GV mở Hành trình của HV cùng chi nhánh mà mình không dạy: có GV cũ, GV mới, ai còn nợ bàn giao.
 4. Lead TVV mở lớp có HV chưa có TVV, tab Ý thức - Vi phạm: chọn TVV ngay ở dòng, rồi Hoàn tác.
