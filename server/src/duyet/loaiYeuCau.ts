@@ -228,6 +228,14 @@ export function napTheoDoiTuong(conn: any, ds: YeuCauRow[], sql: string): Map<nu
   return new Map(ds.map((y) => [y.id, theoId.get(y.doi_tuong_id)]));
 }
 /** PR-NV (rà #205): tên người nhận cho thẻ Báo QL nạp theo đối tượng (Mini Test, Cuối khoá). OV-12h: bỏ giờ "đã nhắc". */
+/** N539 ⑭: thẻ Xin ý kiến đã trả lời mà người hỏi chưa đọc tin nào của câu trả lời (tự hỏi tự trả lời: không có tin), PA còn chạy. Một câu. */
+const traLoiChuaDoc = (conn: any, ds: readonly { id: number }[]): Set<number> => new Set((conn.prepare(`SELECT y.id FROM yeu_cau_duyet y
+    WHERE y.id IN (SELECT value FROM json_each(?)) AND y.trang_thai = 'da_tra_loi'
+      AND EXISTS (SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = y.doi_tuong_id AND iv.status != 'cancelled' AND sc.status != 'done')
+      AND (y.nguoi_xin = y.nguoi_duyet OR (SELECT COUNT(*) > 0 AND COUNT(n.read_at) = 0 FROM notifications n WHERE n.user_id = y.nguoi_xin
+        AND (n.dedup_key = 'duyet_ket_qua:' || y.id OR (n.dedup_key >= 'sua_tra_loi:' || y.id || ':' AND n.dedup_key < 'sua_tra_loi:' || y.id || ';'))))`)
+  .all(JSON.stringify(ds.map((y) => y.id))) as { id: number }[]).map((r) => r.id));
+
 function napNguoiNhac(conn: any, ds: YeuCauRow[], them: Map<number, any>): Map<number, any> {
   const ids = ds.map((y) => y.id);
   const nhac = new Map<number, any>();
@@ -423,6 +431,15 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         title: `Head trả lời: ${traLoi.slice(0, 80)}`, detail: yc.ly_do ? `Giáo viên hỏi: ${yc.ly_do}` : null,
         refTable: 'case_interventions', refId: yc.doi_tuong_id, createdBy: p.userId, dedupKey: `xin-y-kien:${yc.id}`,
       });
+    },
+    /* N539 ⑭: Hoàn tác câu trả lời khi người hỏi CHƯA đọc tin nào của nó (tin trả lời, tin sửa); đã đọc thì chỉ còn Sửa trả lời.
+       ponytail: đọc câu trả lời ở Case mà chưa mở tin thì chưa tính là đã đọc; ghi mốc xem ở Case khi thật sự cần. */
+    huyDuoc: traLoiChuaDoc,
+    khiHuy: (_p, yc) => {
+      if (!traLoiChuaDoc(db(), [yc]).has(yc.id)) throw conflict('Người hỏi đã đọc câu trả lời hoặc PA đã đóng. Bấm Sửa trả lời nếu cần đổi.');
+      const [hanhTrinh, tin] = [`xin-y-kien:${yc.id}`, `sua_tra_loi:${yc.id}`];
+      db().prepare('DELETE FROM journey_events WHERE dedup_key = ?1 OR (dedup_key >= ?1 || \':\' AND dedup_key < ?1 || \';\')').run(hanhTrinh);
+      db().prepare('DELETE FROM notifications WHERE dedup_key >= ?1 || \':\' AND dedup_key < ?1 || \';\'').run(tin);
     },
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id

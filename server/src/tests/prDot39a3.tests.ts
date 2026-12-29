@@ -312,7 +312,7 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     const tab = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
     assert(/chiChamDiem && nguoi !== 'toi' \? gopDiemAdmin\(ds\)/.test(tab), 'màn: Của GV chưa gộp');
     /* Admin đọc "Tất cả" rồi lọc tại máy; Đã xong của một GV chỉ có việc chấm (đường máy chủ còn trả cả vi phạm, Case). */
-    assert(/!chiChamDiem && typeof nguoi === 'number' \? String\(nguoi\) : 'tat-ca'/.test(tab) && /chiChamDiem && xemMotGv\) qsDx\.set\('loai', 'score'\)/.test(tab), 'màn: Chọn người của Admin');
+    assert(/!chiChamDiem && typeof nguoi === 'number' \? String\(nguoi\) : 'tat-ca'/.test(tab) && !/qsDx\.set\('loai', 'score'\)/.test(tab), 'màn: Chọn người của Admin');
   }));
 
   /* ------------------------------------------------------------------ Sau khi PTA rà · ghép Đợt 50a-2 (môn tự đặt, bài "Test") */
@@ -328,14 +328,14 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     assert(d.gopDiemAdmin([g(['Toán', 'Lý'], 'A'), g(['S', 'Sử'], 'B'), g(['R', 'L'], 'C')])[0].kyNang.join() === 'L,R,S,Toán,Lý,Sử', 'dòng gộp Admin');
   });
 
-  check('D39a3-13 · quyền gọi thẳng API: BPXL không mở được vi phạm bị trả lại; Admin xem Đã xong của GV chỉ có việc chấm; Head không thấy việc đã xong ở chi nhánh khác', thu(() => {
+  check('D39a3-13 · quyền gọi thẳng API: BPXL không mở được vi phạm bị trả lại; Admin xem Đã xong của GV không có Case, PA (N539 ⑯); Head không thấy việc đã xong ở chi nhánh khác', thu(() => {
     const ma = (f: () => unknown) => { try { f(); return 200; } catch (e: any) { return e.status ?? String(e); } };
     let tl: any = null; for (const v of all('SELECT v.id FROM violations v JOIN students s ON s.id = v.student_id JOIN branches b ON b.id = s.branch_id AND b.code = ? WHERE v.reported_by != ? ORDER BY v.id DESC', 'MB', P.mbManager.userId)) { try { tl = traLai.traLai(P.mbManager, { violationId: v.id, lyDo: 'Ghi thiếu ngày, xem lại' }); break; } catch { /* vi phạm này không trả được, thử cái sau */ } }
     const bp = vai('scheduler', 'MB'), xemTl = (p: any) => { xoaNho(); return ma(() => traLai.xemTraLai(p, tl.id)); };
     const ma3 = [xemTl(P.mbManager), xemTl(bp), xemTl(lead())]; assert(tl && ma3.join() === '200,403,403', `trả lại (Head, BPXL, Lead BPXL): ${ma3}`);
     const ad = vai('office_admin', 'MB'), cua = (p: any, id: number) => { xoaNho(); return dxSvc.daXongCuaNguoi(p, id, {}).ds as any[]; };
     const gv = P.coreTeacher.userId, cuaAd = cua(ad, gv), cuaHead = cua(P.mbManager, gv);
-    assert(cuaAd.length > 0 && cuaAd.every((x) => x.group === 'score') && cuaHead.some((x) => x.group !== 'score'), `Admin: ${[...new Set(cuaAd.map((x) => x.group))]}`);
+    assert(cuaAd.some((x) => x.group !== 'score') && cuaAd.every((x) => !d.laViecCase(x)) && cuaHead.some((x) => d.laViecCase(x)), `Admin: ${[...new Set(cuaAd.map((x) => x.group))]}`);
     /* GV dạy hai chi nhánh: Head mỗi nơi chỉ thấy việc nơi mình. */
     const hai = one(`SELECT ur.user_id u, MIN(ur.branch_id) a, MAX(ur.branch_id) b FROM user_roles ur JOIN roles r ON r.id = ur.role_id AND r.key = 'teacher' WHERE ur.branch_id IS NOT NULL GROUP BY ur.user_id HAVING COUNT(DISTINCT ur.branch_id) > 1 ORDER BY ur.user_id DESC LIMIT 1`);
     assert(hai, 'thiếu GV hai chi nhánh');

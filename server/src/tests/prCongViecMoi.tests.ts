@@ -42,7 +42,7 @@ export async function runPrCongViecMoiTests(t: YThucTestKit) {
 
   check('CVM-6 · mọi vai (TAB_CV và TAB_ADMIN) mở trang ở Mọi việc; danh sách, số đầu mục, "việc tiếp" cùng một hàm chia', () => {
     const m = readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
-    assert(d.TAB_ADMIN[0] === 'tat-ca' && d.NHAN_TAB_ADMIN['tat-ca'] === 'Mọi việc' && m.includes("chiChamDiem ? tabCuaAdmin(data?.dong ?? []) : ['tat-ca', ...TAB_CV]"), 'mục đầu của mọi vai');
+    assert(d.TAB_ADMIN[0] === 'tat-ca' && d.NHAN_TAB_ADMIN['tat-ca'] === 'Mọi việc' && m.includes("chiChamDiem ? tabCuaAdmin(data?.dong ?? [], demDx) : ['tat-ca', ...TAB_CV]"), 'mục đầu của mọi vai');
     assert(m.includes("tabs.some((x) => x.key === tabUrl) ? tabUrl! : 'tat-ca'"), 'mặc định Mọi việc, kể cả link ?viec=');
     assert((m.match(/chiaTab\(dongCuaTab\(/g) ?? []).length === 2 && m.includes('tabThuTu.flatMap((k) => chenTheoViTri('), 'một hàm chia');
   });

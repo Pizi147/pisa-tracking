@@ -111,3 +111,35 @@ Hai lỗi do chính đợt này gây ra, phép kiểm cũ bắt được, đã s
 4. Chọn hai HV rồi Quay lại học: mỗi người nhận một tin "2 HV".
 5. HV có Bàn giao chưa xác nhận, nghỉ rồi quay lại: không ai có việc Bàn giao.
 6. Thêm HV vào lớp thường từ tuần sau: không có bài thi của tuần này.
+
+## Sửa sau rà (rà bản gộp, 29/12)
+
+Cả năm lỗi đều có thật, mỗi lỗi có phép kiểm đỏ trước (`prDot62a`, mã 62a-R1 tới R5) và một commit.
+
+| # | Trước | Sau |
+|---|---|---|
+| 1 | Bước tiếp Tạm dừng → Lộ trình mới → Hoàn tác: ghi một lần Tạm dừng mới, việc cũ không nút nào trả | Gỡ đúng lần quay lại mà lựa chọn đó ghi (mốc, lịch MT, hạn vi phạm, quyết định nghỉ), dùng chung hàm với Hoàn tác Quay lại học. Hoàn tác tiếp Tạm dừng thì việc về đủ, cả khi hẹn tuần sau |
+| 2 | HV quay lại trước Đợt 62: lưu lại điểm cũ thì bước SOS bị rút, Case tạm bị xoá | Ô đang có Case mở tính như thường; lượt đang có bước SOS chờ thì bước giữ |
+| 3 | Việc con giao tay dưới việc SOS, Phối hợp, Trao đổi với PH, Tình hình… vẫn mở khi HV Tạm dừng | Dừng cùng HV, kèm con cháu; Hoàn tác trả đủ. Việc con của dòng nhắc cả lớp giữ |
+| 4 | Việc chung dừng vì cả hai HV nghỉ; Hoàn tác một HV thì việc vẫn dừng | Việc và việc con chạy lại, đúng tiến độ và ngày hẹn cũ. Người dừng tay thì giữ dừng |
+| 5 | Hàng loạt Học lại mở lộ trình mới hoặc sang lớp khác: TVV, GĐCN không có tin | Một tin "Quay lại học · n HV". HV về lớp cũ, lộ trình cũ chạy tiếp thì trước đó đã báo đúng |
+
+PTA cần biết:
+- **Lỗi 2, chặn theo từng ô, không theo cả lượt.** PTA ghi "lượt đang có Case mở thì tính theo `failing` đầy đủ". Làm theo cả lượt thì HV quay lại sau Đợt 62, có một điểm mới sinh Case, sẽ làm các ô điểm cũ của lượt đó sinh Case theo, trái N539 ①. Nên ô cũ chưa có Case vẫn bị chặn sinh mới; mọi thứ đang mở thì giữ.
+- **Lỗi 2 trên bản chép:** 17 HV đang học từng quay lại, 0 HV còn bước SOS hay Case mở ở lượt cũ. Bản chép ngày 25/12, bản chính có thể khác.
+- **Lỗi 3 trên bản chép:** 3 việc con giao tay đang mở, đều dưới Trao đổi với PH.
+- **Sửa thêm một chỗ cùng gốc lỗi 4:** việc Nhận thông tin Chuyển lớp chung của hai HV cũng kẹt "đã bỏ" (62a-R4b).
+- **Lỗi 4, còn lại:** HV kia vẫn Tạm dừng thì tên vẫn nằm trong việc chung vừa chạy lại, vì Hoàn tác của HV đó cần dòng này.
+- **Lỗi 5, còn lại:** GVCN, GV, Head của lớp nhận vẫn có tin "chuyển vào lớp" và việc theo từng HV như trước; ai đã có tin hay việc riêng thì không thêm tin gộp.
+- **Lỗi 1, giữ nguyên:** HV đã tự quay lại học trước khi chọn Lộ trình mới thì Hoàn tác vẫn chạy đường cũ (Tạm dừng mới).
+
+- **Phép kiểm cũ của 62g còn sót:** `prOv1c` OV1c-5 đỏ sẵn trên bản gộp vì chỉ đếm Case thật, còn N541 đưa Case về tạm. Đã sửa phép kiểm ở một commit riêng, không đổi code 62g.
+
+Đã kiểm sau khi sửa:
+- 156 tệp phép kiểm liên quan, gồm 62a, 62c, 62f, 62g: đạt hết ở lần chạy cuối. `tocDo` 99/99. `tsc` máy chủ và web sạch.
+- Bản chép: 5 HV nhiều việc nhất và 2 HV có việc con giao tay, Tạm dừng → Quay lại → Hoàn tác → Hoàn tác: lệch 0 dòng, không việc cũ nào sống lại. Một HV có việc Ghi KQ thi thật sau khi quay lại: việc mới, do ngày thi rơi vào ba tuần nghỉ giả lập.
+- Chưa chạy: `npm run check` đầy đủ, bấm thử theo vai.
+
+Để bấm thử cuối, thêm:
+7. Bước tiếp của HV có kết quả thi: Tạm dừng, đổi sang Lộ trình mới, Hoàn tác, Hoàn tác tiếp. HV đang học, Case và SOS về đủ.
+8. Chọn hai HV đã Kết thúc học, Học lại sang lớp khác: TVV và GĐCN mỗi người một tin "2 HV".

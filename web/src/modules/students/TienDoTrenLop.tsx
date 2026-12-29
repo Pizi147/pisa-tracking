@@ -66,7 +66,7 @@ export function useVuaLuu(duong: string, lamMoi: () => void = () => invalidate(d
 /** Nút "Ghi tiến độ" (đầu hồ sơ, đầu thẻ): hộp nhỏ ngay dưới nút, bấm ngoài chỉ đóng khi chưa gõ gì. Người xem không ghi được ở lớp nào thì không có nút (`lop[].kyNang` của máy chủ). */
 export function NutGhiTienDo({ studentId, lopNay, kn, chiKn = false, ct, homNay, onXong }: {
   studentId: number; lopNay: number | null; kn: string | null; ct: string | null; homNay: string;
-  /** Nút trong thẻ: chỉ hiện khi ghi được đúng kỹ năng đang xem. */
+  /** Nút trong thẻ: chỉ hiện khi ghi được đúng kỹ năng đang xem; là nút chính của thẻ (N544). */
   chiKn?: boolean;
   /** Nơi gọi tự báo "Đã lưu" ở dòng vừa ghi; bỏ trống thì báo ngay cạnh nút. */
   onXong?: (x: VuaLuu) => void;
@@ -79,7 +79,7 @@ export function NutGhiTienDo({ studentId, lopNay, kn, chiKn = false, ct, homNay,
   return (
     <>
       {bao}
-      <button ref={nut} type="button" className="btn hs-nut-ghi" aria-haspopup="dialog" aria-expanded={mo} onClick={() => setMo(!mo)}>{t('+ Ghi tiến độ')}</button>
+      <button ref={nut} type="button" className={chiKn ? 'btn btn-primary hs-nut-ghi' : 'btn hs-nut-ghi'} aria-haspopup="dialog" aria-expanded={mo} onClick={() => setMo(!mo)}>{t('+ Ghi tiến độ')}</button>
       {mo && (
         <HopNeo neo={nut} nhan={t('Ghi tiến độ')} rong={440} onNgoai={() => { if (!daSua.current) setMo(false); }}>
           <FormTienDo trongHop duong={duongBai(studentId)} bai={null} lop={data.lop} lopNay={lopNay} knDau={kn} ct={ct} homNay={homNay}
@@ -109,7 +109,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
   const { vua, xong: luuXong, bao } = useVuaLuu(duong);
   const [du, setDu] = useState(false);
   const [suaBai, setSuaBai] = useState<number | null>(null);
-  const [moNx, setMoNx] = useState<string | null>(null);
+  const [moNx, setMoNx] = useState<ReadonlySet<string>>(new Set());
   const kn = chon === OVERALL ? null : chon;
   const ds: Dong[] = [
     ...(data?.bai ?? []).map((b) => ({ loai: 'bai' as const, ...b })),
@@ -118,6 +118,10 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
     ...(kn ? (data?.lopGhi ?? []).map((l) => ({ loai: 'lop' as const, ...l })) : []),
   ].filter((d) => (!kn || khopKn(d.skill, kn)) && (cuaLt?.(d.tuan) ?? true)).sort((a, b) => b.tuan.localeCompare(a.tuan) || THU_TU[a.loai] - THU_TU[b.loai] || b.id - a.id);
   const hien = du || ds.length <= TOI_DA + 1 ? ds : ds.slice(0, TOI_DA);
+  /* N544: mặc định thu gọn, một nút mở / thu mọi dòng mở được (cả dòng sau "Xem thêm"). */
+  const moDuoc = ds.filter((d) => d.loai === 'gy' || (d.loai === 'bai' && (!!d.nhanXet || d.sua))).map((d) => `${d.loai}${d.id}`);
+  const moHet = moDuoc.length > 0 && moDuoc.every((k) => moNx.has(k));
+  const doiMo = (k: string) => setMoNx((cu) => { const m = new Set(cu); if (!m.delete(k)) m.add(k); return m; });
   const soBai = ds.filter((d) => d.loai === 'bai').length;
   const xong = (x: VuaLuu) => { setSuaBai(null); luuXong(x); };
   const rong = !!data && !error && !vua && !ds.length;
@@ -129,6 +133,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
         <span>{tenKn === '' ? data && (soBai ? t('{n} bài', { n: soBai }) : t('Chưa có')) : <>{kn && tenKn ? tenKn : t('Tất cả kỹ năng')}{data && <>, {soBai ? t('{n} bài', { n: soBai }) : t('chưa có')}</>}</>}</span>
         <span className="hs-the-nut">
           {lopNay != null && <Link className="hs-nut-chu" to={duongTienDoLop(lopNay)}>{t('Cả lớp')}<IconSang /></Link>}
+          {moDuoc.length > 1 && <button type="button" className="btn hs-nut-ghi" aria-expanded={moHet} onClick={() => setMoNx(new Set(moHet ? [] : moDuoc))}>{moHet ? t('Thu gọn tất cả') : t('Mở tất cả')}</button>}
           <NutGhiTienDo studentId={studentId} lopNay={lopNay} kn={kn} chiKn ct={ct} homNay={homNay} onXong={xong} />
         </span>
       </div>
@@ -139,7 +144,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
             if (d.loai === 'bai' && suaBai === d.id) {
               return <li key={`b${d.id}`} className="py-2"><FormTienDo duong={duong} bai={d} lop={data.lop} lopNay={lopNay} knDau={kn} ct={ct} homNay={homNay} onHuy={() => setSuaBai(null)} onXong={xong} /></li>;
             }
-            const khoa = `${d.loai}${d.id}`, mo = moNx === khoa, tuan = <span className="hs-bl-tuan">{d.tuanMa}</span>;
+            const khoa = `${d.loai}${d.id}`, mo = moNx.has(khoa), tuan = <span className="hs-bl-tuan">{d.tuanMa}</span>;
             if (d.loai === 'lop') {
               return (
                 <li key={khoa}><div className="hs-bl lop">{tuan}<Link to={duongTienDoLop(d.classId, d.tuan)} title={t('Hồ sơ lớp · Tiến độ trên lớp')}>{t('Cả lớp')}</Link>
@@ -161,7 +166,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
             return (
               <li key={khoa} className={bai && vua?.id === d.id ? 'vua' : undefined}>
                 {coLoi || bai?.sua
-                  ? <button type="button" className="hs-bl" aria-expanded={mo} aria-label={coLoi ? undefined : `${d.tuanMa} · ${bai!.tenBai ?? t('Bài trên lớp')}`} onClick={() => setMoNx(mo ? null : khoa)}>{trong}<MuiChev noi nho mo={mo} /></button>
+                  ? <button type="button" className="hs-bl" aria-expanded={mo} aria-label={coLoi ? undefined : `${d.tuanMa} · ${bai!.tenBai ?? t('Bài trên lớp')}`} onClick={() => doiMo(khoa)}>{trong}<MuiChev noi nho mo={mo} /></button>
                   : <div className="hs-bl">{trong}</div>}
                 {mo && (
                   <div className="hs-nx-mo">

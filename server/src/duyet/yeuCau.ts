@@ -900,7 +900,7 @@ export function traLoiYeuCau(p: Principal, id: number, traLoi: unknown) {
     dinhNghiaCua(yc.loai)?.khiTraLoi?.(p, yc, tl);
     chotYeuCau(db(), doiTuongCua(yc), 'da_tra_loi', { nguoiDuyet: p.userId, traLoi: tl });
     writeAudit({ actorUserId: p.userId, action: 'request.answer', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan, after: { traLoi: tl } });
-    return { ok: true, id, trangThai: 'da_tra_loi' as const };
+    return { ok: true, id, trangThai: 'da_tra_loi' as const, coTheHuy: coTheHuyNgay(id) };
   });
 }
 
@@ -1087,6 +1087,7 @@ function lyDoKhongHuy(yc: YeuCauRow & { xu_ly_luc?: string | null }): string | n
   if (yc.trang_thai === 'cho') return 'Yêu cầu này chưa có quyết định.';
   const def = dinhNghiaCua(yc.loai);
   if (!def?.khiHuy && !def?.dao) return 'Loại yêu cầu này không huỷ quyết định được.';
+  if (yc.trang_thai === 'da_tra_loi' && def.khiHuy) return null;   // N539 ⑭: Hoàn tác câu trả lời, `khiHuy` kiểm người hỏi đã đọc chưa
   if (yc.trang_thai !== 'duyet' && yc.trang_thai !== 'tu_choi') return 'Yêu cầu này đã tự đóng — không huỷ quyết định được.';
   if (!def.khiHuy && !daoCua(yc.loai, yc.trang_thai)) return 'Loại yêu cầu này không huỷ quyết định được.';   // Q-RL2c: vd Duyệt chuyển lớp — huỷ lệnh riêng
   /* RKC-3b (chủ SP 07/11 "không chặn cứng"; trước: chỉ trong ngày): huỷ được mọi lúc — bảng nguồn vẫn kiểm dữ liệu sau (`khiHuy` / bản ghi đảo, giữ 30 ngày). */

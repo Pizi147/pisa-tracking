@@ -241,6 +241,51 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     bg.suaHanLenh(P.mbManager, x.la, { han: rieng, hanCu: ca }); bang(han(), [rieng, ca], 'riêng một HV'); bang(viec(x)[0][2], rieng, 'Công việc'); cho1();
     gv.suaHan(P.mbManager, 'ban_giao', x.nguon, { han: sau, hanCu: ca }); bang(han(), [sau, sau], 'đặt lại cả lớp');
   }));
+  check('62f-7d · Hoàn tác sửa hạn một HV trả đúng như trước: cả hai hạn, hạn đặt tay theo môn; mấy lần sửa liền trong một lần mở; người khác vừa sửa thì 409', thu(() => {
+    const x = haiLop(), gv: any = giaoViec, D = (n: number) => addDays(TODAY, n), cho1 = () => { const t0 = Date.now(); while (Date.now() - t0 < 3); };
+    const km = Number(conn.prepare("INSERT INTO viec_ban_giao_mon (lop_id, mon, trang_thai, tao_luc) VALUES (?, 'listening', 'mo', ?)").run(x.nguon, new Date().toISOString()).lastInsertRowid);
+    conn.prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(D(6), D(5), x.la); xoaNho(); cho1();   // bản cũ: hai hạn khác nhau
+    gv.suaHan(P.mbManager, 'ban_giao_mon', km, { han: D(10), hanCu: null }); cho1();
+    const anh = () => { xoaNho(); const l = get('SELECT han_gvcn c, han_gvbm b FROM lenh_chuyen_lop WHERE id = ?', x.la);
+      const mon = bg.viecBanGiao(null, null, x.nguon).filter((v: any) => v.loai === 'ban_giao_mon' || v.mon).flatMap((v: any) => v.lenhEm ?? []).filter((e: any) => e[0] === x.la).map((e: any) => e[2]);
+      return [l.c, l.b, mo(P.admin, { lenhId: x.la }).ds[0].hanGvcn, mon]; };
+    const goc = anh(); bang(goc, [D(6), D(5), D(6), [D(10)]], 'trước khi sửa');
+    const r1 = bg.suaHanLenh(P.mbManager, x.la, { han: D(15), hanCu: D(6) }); cho1();
+    bang(anh(), [D(15), D(15), D(15), [D(15)]], 'sửa riêng một HV');
+    bg.suaHanLenh(P.mbManager, x.la, { han: D(6), hanCu: D(15), hoanTac: r1?.lan }); bang(anh(), goc, 'Hoàn tác');
+    /* Gõ hai ngày trong một lần mở ô: Hoàn tác về lúc mở. */
+    const a = bg.suaHanLenh(P.mbManager, x.la, { han: D(7), hanCu: D(6) }); cho1(); bg.suaHanLenh(P.mbManager, x.la, { han: D(8), hanCu: D(7) });
+    bg.suaHanLenh(P.mbManager, x.la, { han: D(6), hanCu: D(8), hoanTac: a.lan }); bang(anh(), goc, 'Hoàn tác hai lần sửa');
+    bang(maLoi(() => bg.suaHanLenh(P.mbManager, x.la, { han: D(6), hanCu: D(6), hoanTac: a.lan })), 409, 'Hoàn tác lần hai');
+    const c = bg.suaHanLenh(P.mbManager, x.la, { han: D(7), hanCu: D(6) }); cho1(); bg.suaHanLenh(P.admin, x.la, { han: D(9), hanCu: D(7) });
+    bang(maLoi(() => bg.suaHanLenh(P.mbManager, x.la, { han: D(6), hanCu: D(9), hoanTac: c.lan })), 409, 'người khác sửa sau'); bang(anh()[0], D(9), 'giữ hạn người sau');
+    bang(maLoi(() => bg.suaHanLenh(GV[0], x.la, { han: D(6), hanCu: D(9), hoanTac: c.lan })), 403, 'GVCN cũ');
+  }));
+  check('62f-7e · Hoàn tác hạn CẢ LỚP, cả môn trả đúng như trước: hạn riêng của HV đặt trước đó lại thắng; đổi đi đổi lại trong một lần mở; người khác vừa sửa thì 409', thu(() => {
+    const x = haiLop(), gv: any = giaoViec, D = (n: number) => addDays(TODAY, n), cho1 = () => { const t0 = Date.now(); while (Date.now() - t0 < 3); };
+    const km = Number(conn.prepare("INSERT INTO viec_ban_giao_mon (lop_id, mon, trang_thai, tao_luc) VALUES (?, 'listening', 'mo', ?)").run(x.nguon, new Date().toISOString()).lastInsertRowid);
+    const anh = () => { xoaNho(); const mon = bg.viecBanGiao(null, null, x.nguon).flatMap((v: any) => v.lenhEm ?? []).map((e: any) => [e[0], e[2]]);
+      return [[x.la, x.lb].map((id) => mo(P.admin, { lenhId: id }).ds[0].hanGvcn), mon]; };
+    const sua = (loai: string, id: number, han: string, hanCu: string | null, o: object = {}, p: any = P.mbManager) => { const r = gv.suaHan(p, loai, id, { han, hanCu, ...o }); xoaNho(); cho1(); return r; };
+    cho1(); sua('ban_giao', x.nguon, D(20), null); sua('ban_giao_mon', km, D(21), null);
+    bg.suaHanLenh(P.mbManager, x.la, { han: D(15), hanCu: D(20) }); cho1();
+    const goc = anh(); bang(goc[0], [D(15), D(20)], 'trước khi sửa');
+    for (const [loai, id, cu] of [['ban_giao', x.nguon, D(20)], ['ban_giao_mon', km, D(21)]] as const) {
+      const r = sua(loai, id, D(25), cu); assert(JSON.stringify(anh()) !== JSON.stringify(goc), `${loai}: sửa cả lớp phải đè`);
+      sua(loai, id, cu, D(25), { hoanTac: r.hanLan }); bang(anh(), goc, `${loai}: Hoàn tác`);
+      const a = sua(loai, id, D(25), cu); sua(loai, id, cu, D(25)); sua(loai, id, cu, cu, { hoanTac: a.hanLan }); bang(anh(), goc, `${loai}: đổi đi đổi lại rồi Hoàn tác`);
+      const c = sua(loai, id, D(25), cu); sua(loai, id, D(26), D(25), {}, P.admin);
+      bang(maLoi(() => sua(loai, id, cu, D(26), { hoanTac: c.hanLan })), 409, `${loai}: người khác sửa sau`);
+      sua(loai, id, D(25), D(26), { hoanTac: get('SELECT MAX(id) i FROM viec_han_lan WHERE loai = ? AND viec_id = ?', loai, id).i }, P.admin); sua(loai, id, cu, D(25), { hoanTac: c.hanLan }); bang(anh(), goc, `${loai}: gỡ lần lượt`);
+    }
+  }));
+  check('62f-7f · "Về mặc định" không ra ngày đã qua: quyết định đổi tuần sát ngày vào thì hôm nay + 3; phiếu quá hạn chưa ai sửa thì vẫn là hạn mặc định', thu(() => {
+    const x = haiLop(), dat = (id: number, han: string) => conn.prepare('UPDATE lenh_chuyen_lop SET ngay_ra_lenh = ?, tuan_bat_dau = ?, han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(addDays(T2, -10), T2, han, han, id);
+    dat(x.la, addDays(TODAY, 5)); dat(x.lb, addDays(T2, -1));
+    const em1 = (id: number) => { const e = mo(P.admin, { lenhId: id }).ds[0]; return [e.hanGvcn, e.hanMacDinh]; };
+    bang([em1(x.la), em1(x.lb)], [[addDays(TODAY, 5), addDays(TODAY, 3)], [addDays(T2, -1), addDays(T2, -1)]], 'phiếu');
+    bg.suaHanLenh(P.mbManager, x.la, { han: null, hanCu: addDays(TODAY, 5) }); bang(em1(x.la), [addDays(TODAY, 3), addDays(TODAY, 3)], 'về mặc định');
+  }));
   check('62f-7c · bỏ bàn giao một HV (N261): việc GVCN, GVBM của HV đó thôi, HV kia còn; dải đếm lại; Hoàn tác, Khôi phục trả đúng từng dòng; bỏ HV cuối thì hết việc; GVCN cũ, GV lớp đích 403', thu(() => {
     const x = haiLop(), dongLenh = () => JSON.stringify(all('SELECT * FROM lenh_chuyen_lop WHERE id IN (?, ?) ORDER BY id', x.la, x.lb)), truoc = dongLenh();
     bang(viec(x).map((v: any) => [v[0], v[1]]), [['gvcn', 2], ['gvbm', 2]], 'trước');
@@ -265,6 +310,20 @@ export async function runPrDot62fTests(t: YThucTestKit) {
   }));
 
   // ------------------------------------------------------------------ ý 2, 4 · dữ liệu cũ
+  check('62f-2b · migrate: quyết định đổi tuần sát ngày vào lớp (ngày ra giữ ngày cũ) mà hạn tính lại đã qua thì giữ hạn đang có; hạn sinh từ tuần Final cũ mà Chủ nhật trước tuần vào đã qua thì hôm nay + 3; chạy lại không đổi', thu(() => {
+    const m: any = MIG; m.suaDot62f(conn);
+    const nguon = lop('BE', 3), dich = lop('FT', 1, true), a = em(nguon), b = em(nguon), c = em(nguon); gan(nguon, GV[0].userId, null, true); xoaNho();
+    ra(nguon, [a, b, c].map((x) => ({ sid: x.sid, dich, tuan: addDays(T2, 14) })));
+    const [la, lb, lc] = [a, b, c].map((x) => lenhCua(x.sid).id as number), con = addDays(TODAY, 3);
+    /* Ra từ tuần trước, hôm qua đổi thành vào ngay: hạn đang có còn 3 ngày, tính lại từ ngày ra cũ thì là Chủ nhật tuần trước. */
+    conn.prepare('UPDATE lenh_chuyen_lop SET ngay_ra_lenh = ?, tuan_bat_dau = ?, han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(addDays(T2, -10), T2, con, con, la);
+    conn.prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(addDays(T2, 48), addDays(T2, 48), lb);
+    conn.prepare('UPDATE lenh_chuyen_lop SET ngay_ra_lenh = ?, tuan_bat_dau = ?, han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(addDays(T2, -6), T2, addDays(T2, 48), addDays(T2, 48), lc);
+    bang(m.suaDot62f(conn).han, [lb, lc], 'chỉ đổi hạn sinh từ tuần Final');
+    const han = () => [la, lb, lc].map((i) => { const l = get('SELECT han_gvcn c, han_gvbm b FROM lenh_chuyen_lop WHERE id = ?', i); return [l.c, l.b]; });
+    bang(han(), [[con, con], [addDays(T2, 13), addDays(T2, 13)], [addDays(TODAY, 3), addDays(TODAY, 3)]], 'hạn');
+    bang([m.suaDot62f(conn).han, han()[2][0]], [[], addDays(TODAY, 3)], 'chạy lại');
+  }));
   check('62f-2 · migrate: hạn cũ theo tuần Final → theo tuần chuyển; hạn đặt tay, phiếu vừa Mở lại, hạn đã qua thì giữ; bài sót của khoá đóng vì chuyển lớp huỷ, HV kết thúc học thì giữ; chạy lại không đổi', thu(() => {
     const m: any = MIG;
     m.suaDot62f(conn);   // dữ liệu của chuỗi trước

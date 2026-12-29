@@ -11,7 +11,7 @@ import { DauHan, GioHan, LOP_MUC_HAN, NhanChoGv } from './Nhan.tsx';
 import { HanBam } from './HanBam.tsx';
 import { useBamNgoai } from './useBamNgoai.ts';
 
-type HanGio = { han: string | null; gio: string | null };
+type HanGio = { han: string | null; gio: string | null; /** khoá Hoàn tác máy chủ trả ở lần lưu ĐẦU của lần mở ô (`onLuu`); có khoá = đang Hoàn tác, kể cả bấm Thử lại */ dau?: number | null };
 
 /**
  * DÒNG HẠN + SỬA HẠN TẠI CHỖ (HAN-BAO-PH, chủ SP 03/11 N34; mockup `thiet-ke/audit-0311/u10-y-thuc.html` K5 · K8) — dùng chung việc Trao đổi với PH và Meeting CX.
@@ -42,8 +42,8 @@ export function DongHan({ han, gio, hanMacDinh, hanChon, xong, suaDuoc: suaDuocG
   xong?: boolean;
   suaDuoc: boolean;
   /** `han` null = về mặc định; `hanCu` = hạn chọn đang thấy (máy chủ so để báo 409). */
-  /** `hoanTac`: bấm Hoàn tác ở "✓ Đã lưu" (PR-84 — hạn Báo cáo PH: không gửi tin). */
-  onLuu: (han: string | null, hanCu: string | null, hoanTac: boolean, gio: string | null, gioCu: string | null) => Promise<void>;
+  /** `hoanTac`: bấm Hoàn tác ở "✓ Đã lưu" (PR-84 — hạn Báo cáo PH: không gửi tin). Trả một số = khoá Hoàn tác của lần lưu; Hoàn tác nhận lại khoá của lần lưu đầu ở `dau`. */
+  onLuu: (han: string | null, hanCu: string | null, hoanTac: boolean, gio: string | null, gioCu: string | null, dau?: number | null) => Promise<number | null | void>;
   onTaiLai: () => void;
   /** Trong dòng việc (Phối hợp SOS): không nhãn "Hạn", chữ nhỏ. */
   gon?: boolean;
@@ -82,13 +82,13 @@ export function DongHan({ han, gio, hanMacDinh, hanChon, xong, suaDuoc: suaDuocG
   const chan = useRef<HTMLDivElement>(null);
   useEffect(() => { if (sua) document.getElementById(idO)?.focus(); }, [sua, idO]);
 
-  const luu = async (moi: HanGio, hoanTac = false) => {
+  const luu = async (moi: HanGio, hoanTac = moi.dau != null) => {
     if (dangR.current) { cho.current = moi; return; }
     dangR.current = true; loiR.current = false;
     setDang(true); setLoi(null); setVua(null);
     let v = moi;
     for (;;) {
-      try { await onLuu(v.han, cu.current.han, hoanTac && v === moi, v.gio, cu.current.gio); cu.current = v; }
+      try { const k = await onLuu(v.han, cu.current.han, hoanTac && v === moi, v.gio, cu.current.gio, v.dau); goc.current.dau ??= k || null; cu.current = v; }
       catch (e: any) {
         if (cho.current) { v = cho.current; cho.current = null; continue; }
         dangR.current = false; loiR.current = true;
@@ -107,7 +107,7 @@ export function DongHan({ han, gio, hanMacDinh, hanChon, xong, suaDuoc: suaDuocG
   const dong = () => { setSua(false); if (!dangR.current && !vua) onDong?.(); };
   /* Ngày / giờ vừa chọn hoặc gõ xong: có ngày hợp lệ và khác cái đang có → lưu; ô trống / gõ sai → không gửi (lỗi đã hiện dưới ô). */
   const doi = (x: Partial<HanGio>) => {
-    const moi = { ...o.current, ...x };
+    const moi = { ...o.current, ...x, dau: null };
     if (boGo.current || (moi.han === o.current.han && moi.gio === o.current.gio)) return;
     datNhap(moi);
     if (moi.han) void luu(moi);
@@ -118,7 +118,7 @@ export function DongHan({ han, gio, hanMacDinh, hanChon, xong, suaDuoc: suaDuocG
     const sai = chan.current?.querySelector<HTMLElement>('[aria-invalid=true]');
     if (sai) sai.focus(); else if (!loiR.current) dong();
   };
-  const moSua = () => { datNhap({ han, gio: gio ?? null }); goc.current = cu.current; setLoi(null); loiR.current = false; boGo.current = false; setVua(null); setSua(true); };
+  const moSua = () => { datNhap({ han, gio: gio ?? null }); goc.current = { ...cu.current, dau: null }; setLoi(null); loiR.current = false; boGo.current = false; setVua(null); setSua(true); };
   const bamNgay = () => (sua ? thoi() : moSua());
   const chuaNgay = () => { setLoi({ chu: t('Chọn ngày hạn'), xungDot: false, sai: true }); document.getElementById(idO)?.focus(); };
   const enter = () => { if (!o.current.han && !document.querySelector<HTMLInputElement>(`[id="${idO}"]`)?.value.trim()) chuaNgay(); else thoi(); };

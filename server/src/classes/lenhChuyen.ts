@@ -12,7 +12,7 @@ import { conLaiMs } from '../platform/hanGio.ts';
 import { mondayOf } from '../platform/week.ts';
 import { CHI_DAT_KCK, CHI_DOI_KCK, reviseTarget } from '../fasttrack/cycles.ts';
 import { demoToday } from '../demoConfig.ts';
-import { addJourney, notify, notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
+import { addJourney, cuaNguoiHen, notify, notifyLo, theoHen, vaiTheoHen, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { xepTin } from '../../../shared/domain/tinChuong.ts';
 import { chotYeuCau, taoYeuCau, vaiHeThong } from '../duyet/yeuCau.ts';
 import { applyTransition } from './transition.ts';
@@ -868,6 +868,8 @@ export const NHOM_TOI_DA = 40;
 /** Placeholder cho lệnh KCK CHƯA có Target: `apDungMotDong`/`applyTransition` chỉ nhận số, KCK đặt ngay sau ở `datKck` (Q29-1) — số tạm không ra Hành trình. */
 const TARGET_TAM = 5;
 
+/** Đợt 62h: việc ghi ở Lịch sử khi hệ thống thi hành quyết định tới tuần ("Ngay hôm nay" do người bấm thì không). */
+const VIEC_HEN = 'Chuyển lớp';
 type KetQuaThiHanh = { daChuyen: number; huy: number; loi: number };
 
 /**
@@ -880,7 +882,7 @@ export function thiHanhLenhDenHan(homNay = demoToday()): KetQuaThiHanh {
   const kq: KetQuaThiHanh = { daChuyen: 0, huy: 0, loi: 0 };
   for (const g of docNhomDenHan(homNay)) {
     try {
-      tx(() => {
+      theoHen(VIEC_HEN, () => tx(() => {
         const r = thiHanhMotNhom(g, homNay);
         if (r.mat.length) kq.huy += r.mat.length;
         kq.daChuyen += r.con.length - r.loiDong.length;
@@ -889,7 +891,7 @@ export function thiHanhLenhDenHan(homNay = demoToday()): KetQuaThiHanh {
           ...r.mat.map((l) => ({ l, vi: 'huy' as const, msg: 'HV không còn học lớp nguồn lúc thi hành' })),
           ...r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, vi: 'loi' as const, msg: x.loi })),
         ]);
-      });
+      }));
     } catch (e) {
       kq.loi += 1;
       ghiLoiNhom(g, e, homNay);   // UPDATE loi ngoài tx đã cuộn lại
@@ -908,7 +910,7 @@ function thiHanhMotNhom(g: { lop_nguon_id: number; tuan_bat_dau: string; boi_can
   /* N273 c1: HV tạm dừng ở lớp nguồn (ghi danh `paused`) → lệnh GIỮ chờ (`giu`, thử lại ngày sau), Quay lại học thi hành (`thiHanhLenhKhiQuayLai`). */
   const ds = conn.prepare(
     `SELECT l.*, e.id AS enr_id, EXISTS (SELECT 1 FROM enrollments p JOIN students s ON s.id = p.student_id WHERE p.student_id = l.student_id
-         AND p.class_id = l.lop_nguon_id AND p.status = 'paused' AND s.status = 'inactive') AS tam_dung, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet FROM lenh_chuyen_lop l
+         AND p.class_id = l.lop_nguon_id AND p.status = 'paused' AND s.status = 'inactive') AS tam_dung, (SELECT full_name FROM users WHERE id = l.nguoi_ra_lenh) AS ten_ra, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet FROM lenh_chuyen_lop l
        LEFT JOIN enrollments e ON e.student_id = l.student_id AND e.class_id = l.lop_nguon_id AND e.status = 'active'
       WHERE l.trang_thai = 'cho' AND l.lop_nguon_id = ? AND l.tuan_bat_dau = ? AND l.boi_canh = ? AND (l.thu_ngay IS NULL OR l.thu_ngay < ?)
         ${sids ? `AND l.student_id IN (SELECT value FROM json_each(?))` : ''}`,
@@ -921,7 +923,7 @@ function thiHanhMotNhom(g: { lop_nguon_id: number; tuan_bat_dau: string; boi_can
   /* Người ra lệnh = tác giả nhật ký. N334: lệnh tự duyệt không có người ra → vai hệ thống, chạy riêng. */
   const may = con.filter((l) => mayRa || l.tu_duyet), nguoi = con.filter((l) => !may.includes(l));
   const phan: [Principal, any[]][] = [];
-  if (nguoi.length) phan.push([loadPrincipal(nguoi[0].nguoi_ra_lenh), nguoi]);
+  if (nguoi.length) phan.push([vaiTheoHen(loadPrincipal(nguoi[0].nguoi_ra_lenh)), nguoi]);
   if (may.length) phan.push([vaiHeThong([lopCn(g.lop_nguon_id)], [PERMISSIONS.CLASS_EDIT]), may]);
   const loiDong: { id: number; loi: string }[] = [];
   phan.forEach(([p, ds], i) => {
@@ -944,7 +946,7 @@ export function thiHanhLenhKhiQuayLai(sid: number, ngay: string): void {
   const l = db().prepare(`SELECT id, lop_nguon_id, boi_canh, tuan_bat_dau FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho' AND tuan_bat_dau <= ?`).get(sid, ngay) as any;
   if (!l) return;
   db().prepare(`UPDATE lenh_chuyen_lop SET tuan_bat_dau = ?, thu_ngay = NULL, loi = NULL, sua_luc = ? WHERE id = ?`).run(ngay, nowIso(), l.id);
-  const r = thiHanhMotNhom({ lop_nguon_id: l.lop_nguon_id, tuan_bat_dau: ngay, boi_canh: l.boi_canh }, ngay, [sid]);
+  const r = theoHen(VIEC_HEN, () => thiHanhMotNhom({ lop_nguon_id: l.lop_nguon_id, tuan_bat_dau: ngay, boi_canh: l.boi_canh }, ngay, [sid]));
   if (r.loiDong.length) traVeCho(r.loiDong, ngay);
   thongBaoNguoiRaLenh(r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, vi: 'loi' as const, msg: x.loi })));
 }
@@ -1140,13 +1142,15 @@ function thiHanhGiuaKhoa(p: Principal, g: any, con: any[]): { id: number; loi: s
         const goiY = nguoiNhanGoiY(caseMo.get(l.student_id) ?? [], l.lop_dich_id);
         const nguoiNhan: Record<number, number> = {};
         for (const [caseId, u] of goiY) if (u) nguoiNhan[caseId] = u.id;   // bỏ giá trị null (giữ người cũ)
-        tx(() => {
+        /* Đợt 62h: nhóm gồm quyết định của nhiều người — Lịch sử, tin của HV này theo người ra quyết định này; quyền vẫn của nhóm. */
+        const chay = (fn: () => void) => (p.userId === null ? fn() : cuaNguoiHen(l.nguoi_ra_lenh, fn));
+        chay(() => tx(() => {
           if (!lopDichHopLe(l.lop_dich_id, g.lop_nguon_id)) throw badRequest('Lớp chuyển đến không hợp lệ.');
-          apDungMotDong(p, {
+          apDungMotDong(p.userId === null ? p : vaiTheoHen(p, l.ten_ra), {
             sid: l.student_id, toClassId: l.lop_dich_id, ngay: g.tuan_bat_dau, lyDo: l.ly_do, mucTieu: soTuKck(l), thangThi: l.ngay_thi,
             nguoiNhan, boiCanh: 'giua-khoa', resetBac: !!l.reset_bac, nhieu: nhieu.has(l.lop_dich_id),
           });
-        });
+        }));
         xong.push(l);
       } catch (e) {
         loi.push({ id: l.id, loi: chuLoi(e, 'lenh', l.id) });

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from 'r
 import { ODiem } from '../../ui/ODiem.tsx';
 import { api, invalidate, invalidateGop, type HoiTaiCho } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { nutHoanTacDiem, thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
+import { SK_HOAN_TAC_DIEM, nutHoanTacDiem, thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
 import { Info, Status } from '../../ui/ui.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
@@ -226,7 +226,7 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
         thongBaoVang(toast, `${attemptId}:${skill}`, caBuoi ? `${ENTRY_SKILL_SHORT.writing1} · ${ENTRY_SKILL_SHORT.writing2}` : ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r?.vang,
           r?.lapVang ? undefined : () => void save(skill, r?.daCat ? { khoiPhuc: true } : { noShow: false }));   // Đợt 61 ý 47: gửi lặp, không ghi gì → không có gì để hoàn tác
       }
-      const sauHoanTac = (s: any) => { setVuaLuu((v) => { const { [skill]: _bo, ...con } = v; return s ? { ...con, [skill]: s } : con; }); onSaved?.(); };
+      const sauHoanTac = (s: any) => { setVuaLuu((v) => { const { [skill]: _bo, ...con } = v; return s ? { ...con, [skill]: s } : con; }); window.dispatchEvent(new CustomEvent(SK_HOAN_TAC_DIEM, { detail: `${attemptId}:${skill}` })); onSaved?.(); };
       thongBaoTuDong(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r?.tuDong, r?.dao ? { dao: r.dao, sauKhi: sauHoanTac } : null);   // rà chặn cứng ⑤
       /* N539 ⑦: MỌI lần lưu điểm, nhập lần đầu hay đè, một thông báo có Hoàn tác (`dao`: máy chủ trả cả Case, PA, SOS, tin). Một khoá: nhập liền nhiều ô thì thay nhau, không chồng.
          43c (N499 ⑧): lần lưu làm lượt ra SOS thì kèm "Xem việc", con trỏ ở lại ô. */

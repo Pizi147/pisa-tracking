@@ -164,7 +164,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
       invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');
       /* UI-CON-LAI k3: quyết định CỦA CHÍNH MÌNH vừa bấm → Hoàn tác 5 s (đường "Huỷ quyết định" sẵn có — máy chủ kiểm lại quyền + trong ngày).
          Q-RL2c: theo cờ `coTheHuy` máy chủ trả về sau Duyệt / Từ chối (không danh sách loại cứng ở web). Sau 5 s: "Huỷ quyết định" ở Đã xử lý. */
-      const huyDuoc = !!kq?.coTheHuy && /\/(duyet|tu-choi|phan)$/.test(duongDan);
+      const huyDuoc = !!kq?.coTheHuy && /\/(duyet|tu-choi|tra-loi|phan)$/.test(duongDan);
       /* Rà Hoàn tác 25/11: Rút → Hoàn tác ngắn theo cờ `coTheHoanTac` của máy chủ (thẻ về Chờ duyệt như trước). */
       /* 43c: duyệt mà có việc giao đi → khung việc đó thay tin; danh sách ở dưới vẫn sang thẻ kế như trước. */
       if (moVuaSinh(kq?.viecSinh, { chu: xongChu, hoan: huyDuoc ? huy : undefined, tai: true, dong: true })) { /* khung thay tin */ }
@@ -378,7 +378,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     {nguoiGuiSua && <button type="button" className="btn btn-sm" disabled={busy || !!o} aria-expanded={o?.loai === 'sua' || moPanelSua} onClick={(e) => moSua(e.currentTarget)}>{t('Sửa…')}</button>}
     {(nguoiGuiSua || chiRut) && <button type="button" className="btn btn-sm" disabled={busy || !!o} onClick={(e) => rut(e.currentTarget)}>{busy && !o ? t('Đang rút…') : t('Rút')}</button>}
     {suaTraLoiDuoc && <button type="button" className="btn btn-sm" disabled={busy || !!o} aria-expanded={o?.loai === 'sua-tra-loi'} onClick={(e) => moO('sua-tra-loi', e.currentTarget, yc.traLoi ?? '')}>{t('Sửa trả lời…')}</button>}
-    {huyDuoc && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void huy()}>{busy ? t('Đang huỷ…') : t('Huỷ quyết định')}</button>}
+    {huyDuoc && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void huy()}>{busy ? t('Đang huỷ…') : yc.trangThai === 'da_tra_loi' ? t('Hoàn tác') : t('Huỷ quyết định')}</button>}
   </>;
   const loiNgoai = !o && loiMay;
   const panelCon = (

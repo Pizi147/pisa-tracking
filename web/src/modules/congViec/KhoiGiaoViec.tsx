@@ -59,7 +59,7 @@ export type KhoiGv = {
   /** Trao đổi với PH "Chờ GV sửa" (TL-1): hạn tạm dừng — không tô quá hạn. */ tamDung?: boolean;
   /** N362 mục 7: Đề nghị bỏ đang chờ Head, hạn đang lùi. */ choBo?: boolean;
   /** N434: việc "Chọn bước SOS" → lượt của nó. */ chonBuoc?: number;
-  /** TL-2: hạn do máy tính lại sau khi GV gửi lại (không "đã chỉnh"). */ hanTinhLai?: boolean;
+  /** TL-2: hạn do máy tính lại sau khi GV gửi lại (không "đã chỉnh"). */ hanTinhLai?: boolean; /** khoá Hoàn tác của lần sửa hạn vừa lưu (Bàn giao cả lớp / môn) */ hanLan?: number;
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** Đợt 8 · Việc 2: người xem từng giữ việc, nay người khác giữ — dòng "Đã giao cho …" đầu panel. */ daGiaoCho?: string;
   /** GV-3 (N62): Mô tả tuỳ chọn — `noiDung` gửi lại làm `moTaCu` khi sửa (so-và-đổi); người theo dõi chỉ đọc (`coTheSuaMoTa` của máy chủ). */
@@ -103,7 +103,7 @@ export const duongGiaoViec = (loai: KhoiGv['loai'], id: number) => `/giao-viec/$
 export type ThaoTacKhoi = {
   doiNguoi: (g: KhoiGv, userId: number | null) => Promise<KhoiGv>;
   hoanTacNguoi: (g: KhoiGv) => Promise<KhoiGv>;
-  /** `gio` (N326): `HH:MM`, null = hết ngày. */ suaHan: (g: KhoiGv, han: string | null, gio: string | null) => Promise<KhoiGv>;
+  /** `gio` (N326): `HH:MM`, null = hết ngày. */ suaHan: (g: KhoiGv, han: string | null, gio: string | null, /** khoá Hoàn tác (`hanLan`) */ hoanTac?: number) => Promise<KhoiGv>;
   themTheoDoi: (g: KhoiGv, ids: number[]) => Promise<KhoiGv>;
   boTheoDoi: (g: KhoiGv, userId: number) => Promise<KhoiGv>;
   /** KHAN (N84): bật / tắt Khẩn cấp — `khanCu` = ngược lại (409 khi người khác vừa đổi). Không truyền → đường chung. */
@@ -118,7 +118,7 @@ export type ThaoTacKhoi = {
 export const thaoTacChung: ThaoTacKhoi = {
   doiNguoi: (g, userId) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/phu-trach`, { userId, phuTrachCu: g.duocGiao ? g.phuTrach[0]?.id ?? null : null }),
   hoanTacNguoi: async (g) => { const r = await api.post<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/phu-trach/hoan-tac`); return r && 'loai' in r ? r : g; },   // AU-2111: đã đảo, không còn quyền xem
-  suaHan: (g, han, gio) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/han`, { han, hanCu: g.loai === 'tinh_hinh' ? g.han : g.hanChon, gio, gioCu: g.gio ?? null }),
+  suaHan: (g, han, gio, hoanTac) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/han`, { han, hanCu: g.loai === 'tinh_hinh' ? g.han : g.hanChon, gio, gioCu: g.gio ?? null, hoanTac }),
   themTheoDoi: async (g, ids) => { const r = await api.post<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/theo-doi`, { userIds: ids }); return r && 'loai' in r ? r : g; },   // tự thêm lại, không còn quyền xem
   boTheoDoi: async (g, userId) => { const r = await api.del<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/theo-doi/${userId}`); return r && 'loai' in r ? r : g; },
   datKhan: (g, bat) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/khan`, { khan: bat, khanCu: !bat }),
@@ -250,10 +250,11 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   /* N147: DongHan gửi lần đổi kế ngay khi lần trước xong (chưa chắc đã vẽ lại) → lần kế so trên khối máy chủ vừa trả (`hanChon` mới), không khối cũ. */
   const gHan = useRef<KhoiGv | null>(null);
   useEffect(() => { gHan.current = null; }, [g]);
-  const suaHan = async (han: string | null, _hanCu: string | null, _hoanTac: boolean, gio: string | null) => {
-    const moi = await thaoTac.suaHan(gHan.current ?? g, han, gio);
+  const suaHan = async (han: string | null, _hanCu: string | null, _hoanTac: boolean, gio: string | null, _gioCu: string | null, dau?: number | null) => {
+    const moi = await thaoTac.suaHan(gHan.current ?? g, han, gio, dau ?? undefined);
     gHan.current = moi;   // N147: "✓ Đã lưu · Hoàn tác" cạnh ngày (DongHan) — không toast trùng
     daDoi(moi);
+    return moi.hanLan;
   };
   /* N119: người nhận giao tay — bấm Hạn = hộp "Đề nghị hạn mới"; đang chờ → "chờ Head duyệt · {ngày}" + Rút (Hoàn tác ngắn). */
   const [hopHan, setHopHan] = useState(false);

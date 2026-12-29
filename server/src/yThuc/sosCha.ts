@@ -366,11 +366,18 @@ export function baoSuaCha(c: ChaSos, p: Principal, muc: string): void {
   notifyLo([{ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã ${muc} · ${c.ten}`, entityType: 'student', entityId: c.studentId,
     dedupKey: `gv:sos:${c.attemptId}:sua:${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` }]);
 }
+/** N539 ㉒: người đã bỏ theo dõi tuyến SOS của lượt, ở Đang theo dõi (cả tuyến) hoặc ở khung việc chính; trừ người đang phụ trách việc chính. Hai câu (+ việc chính khi có người bỏ). */
+export function nguoiBoTinSos(attemptId: number): Set<number> {
+  const bo = nguoiBoSos(attemptId), daBo = daBoTheoLichSu(db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(attemptId) as { truong: string; cu: string | null; moi: string | null }[]);
+  for (const { u } of db().prepare(`SELECT DISTINCT CAST(cu AS INTEGER) AS u FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'theo_doi' AND moi IS NULL`).all(attemptId) as { u: number }[]) if (daBo(u)) bo.add(u);
+  if (bo.size) bo.delete(chaCuaLuot([attemptId], undefined, { boMoTa: true }).get(attemptId)?.phuTrach?.id ?? 0);
+  return bo;
+}
 /** N273 c3 ("SOS xong không báo ai"): Hoàn thành việc chính → người phụ trách + người theo dõi (trừ người bấm) "A đã xong · SOS · HV". Hoàn tác trên toast gỡ tin chưa đọc. */
 export const KHOA_XONG_SOS = (id: number) => `gv:sos:${id}:xong:`;
 /** `lai` (N298 ④): Hoàn tác "Mở lại" — chỉ người không còn tin Xong nào và không phải người đã Hoàn thành; chữ không ghi người. */
 function baoXongCha(c: ChaSos, p: Principal, lai = false): void {
-  const nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== p.userId));
+  const bo = nguoiBoTinSos(c.attemptId), nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== p.userId && !bo.has(u)));
   const khoa = `${KHOA_XONG_SOS(c.attemptId)}${nowIso()}`;
   if (lai) for (const { u } of db().prepare(`SELECT user_id AS u FROM notifications WHERE dedup_key GLOB ?1 UNION SELECT (SELECT boi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?2 AND truong IN ('xong', 'tu_xong_con')
       AND id < (SELECT MAX(id) FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?2 AND truong = 'mo_lai') ORDER BY id DESC LIMIT 1)`).all(`${KHOA_XONG_SOS(c.attemptId)}*`, c.attemptId) as { u: number }[]) nhan.delete(u);
@@ -399,7 +406,7 @@ export function xetTuXongSos(boi: number | null = nguoiLam()): () => void {
       const c = cha.get(d.id);
       if (!c) continue;
       const duong = `/cong-viec?viec=sos_cha:${d.id}`;
-      const nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== boi));
+      const bo = nguoiBoTinSos(d.id), nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== boi && !bo.has(u)));
       /* Một lần bấm một tin: tin kết quả / Xong của ĐÚNG các việc con lượt này cho người nhận tin việc chính (N298 ③: cả người theo dõi) → thay bằng tin Xong này. Tin khác về HV (việc mới, việc tay ngoài lượt) giữ. */
       if (nhan.size) db().prepare(`DELETE FROM notifications WHERE id > ?1 AND user_id IN (SELECT value FROM json_each(?2)) AND dedup_key NOT GLOB '*+' AND EXISTS (SELECT 1 FROM (
           SELECT 'gv:phoi_hop:' || id || s.k AS k FROM sos_coordination_actions, (SELECT ':ket_qua:*' AS k UNION ALL SELECT ':bo:*') s WHERE attempt_id = ?3

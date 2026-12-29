@@ -99,6 +99,43 @@ export function dongSauKhiLuu(hang: HangLuu, onClose: () => void, baoLoi: (n: nu
   };
 }
 
+/**
+ * Đợt 62h (ý 4): các ô "bấm là lưu" của MỘT lựa chọn (Bước tiếp đã lưu). `sua(ô mới)` gộp vào phần chưa tới máy chủ (`phu`) rồi gửi cả phần đó, mỗi lúc MỘT lần gửi:
+ * bấm tiếp khi đang gửi thì xong lần này gửi thêm một lần với mọi ô mới nhất, nên máy chủ nhận đúng thứ tự và lần cuối = cái người bấm đang thấy.
+ * Lỗi: `phu` giữ nguyên (ô vẫn hiện lựa chọn), `thuLai` gửi lại. Báo `da` / `loi` chỉ khi không còn lần nào chờ; `da` kèm phản hồi cuối.
+ */
+export function taoGopSua<R>(gui: (phu: Record<string, unknown>) => Promise<R>, bao: (x: { tt: 'dang' } | { tt: 'da'; r: R } | { tt: 'loi'; loi: unknown }) => void) {
+  let phu: Record<string, unknown> = {};
+  let dang: Promise<void> | null = null;
+  let con = false;
+  const chay = async () => {
+    bao({ tt: 'dang' });
+    for (;;) {
+      con = false;
+      let kq: { r: R } | { loi: unknown };
+      try { kq = { r: await gui({ ...phu }) }; } catch (loi) { kq = { loi }; }
+      if (con) continue;   // đã bấm tiếp: lần sau gửi đủ, lỗi của lần này không còn nghĩa
+      dang = null;
+      if ('loi' in kq) { bao({ tt: 'loi', loi: kq.loi }); throw kq.loi; }
+      phu = {};
+      return bao({ tt: 'da', r: kq.r });
+    }
+  };
+  const luu = (): Promise<void> => {
+    if (dang) con = true; else { const p = chay(); dang ??= p; }
+    return dang!;
+  };
+  return {
+    sua: (them: Record<string, unknown>) => { phu = { ...phu, ...them }; return luu(); },
+    thuLai: luu,
+    phu: () => phu,
+    datPhu: (x: Record<string, unknown>) => { phu = x; },
+    dangGui: () => !!dang,
+    /** Chờ lần gửi đang chạy xong (kể cả lỗi). */
+    xong: async () => { while (dang) await dang.catch(() => {}); },
+  };
+}
+
 type PhienGon = { authenticated: boolean; user?: { id: number }; gocNhin?: { dangChon: string | null } | null; hetPhien?: boolean };
 /**
  * LUU-HET-PHIEN (GV báo 03/12): phiên vừa tải so với phiên đang dùng. Đang dùng mà máy chủ báo chưa đăng nhập (deploy sang DB mới, 30 ngày không dùng)

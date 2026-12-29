@@ -1,7 +1,7 @@
 import { db, theoLo } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { mondayOf } from '../platform/week.ts';
-import { CO_DIEM_SQL, LAN_QUAY_LAI_SQL, LUA_CHON_SAU_THI } from '../../../shared/domain/index.ts';
+import { CHUONG_TRINH_CO_SAN, CO_DIEM_SQL, LAN_QUAY_LAI_SQL, LUA_CHON_SAU_THI } from '../../../shared/domain/index.ts';
 import { MOC_N199_SQL } from '../fasttrack/mocN199.ts';
 
 /** PR-Dọn (Task 9b): dòng `students` của một em, nhớ trong request GET — hồ sơ HV đọc ba lần (đầu hồ sơ, bảng kỹ năng, khối lớp học). */
@@ -63,10 +63,11 @@ const EM_DANG_HOC_SQL = (s: string, kemTamDung: boolean) => `${HV_DANG_HOC_SQL(s
 export const QUAY_LAI_SQL = (sid: string) => LAN_QUAY_LAI_SQL(sid);
 /**
  * N539 ①: trong các ô `kyNang` của lượt, ô có điểm TRƯỚC ngày HV quay lại học → điểm cũ, lưu lại hay sửa cũng không sinh Case / việc SOS. Điểm không có ngày = nhập trước khi có cột.
- * Cùng ngày thì tính là mới: tín hiệu đã nối Case cũ vẫn chặn sinh lại.
+ * Cùng ngày thì tính là mới: tín hiệu đã nối Case cũ vẫn chặn sinh lại. Ô đang có Case mở (HV quay lại trước Đợt 62, Case còn chạy) thì không tính là cũ: chỉ chặn sinh mới.
  */
 export const oDiemTruocQuayLai = (a: { id: number; student_id: number }, kyNang: readonly string[]): ReadonlySet<string> => new Set(!kyNang.length ? [] : (db().prepare(
-  `SELECT skill FROM assessment_scores WHERE attempt_id = ? AND skill IN (SELECT value FROM json_each(?)) AND COALESCE(nhap_dau_ngay, '') < ${LAN_QUAY_LAI_SQL('?')}`)
+  `SELECT skill FROM assessment_scores WHERE attempt_id = ? AND skill IN (SELECT value FROM json_each(?)) AND COALESCE(nhap_dau_ngay, '') < ${LAN_QUAY_LAI_SQL('?')}
+      AND NOT EXISTS (SELECT 1 FROM case_signals g JOIN sos_cases c ON c.id = g.case_id AND c.status != 'done' WHERE g.attempt_id = assessment_scores.attempt_id AND g.skill = assessment_scores.skill)`)
   .all(a.id, JSON.stringify(kyNang), a.student_id) as { skill: string }[]).map((r) => r.skill));
 /** Ô có tuần thi `tuan` còn là việc chấm của em: em không trong Lưu trữ, và ô không thi trước tuần em quay lại học (`quayLai` = `QUAY_LAI_SQL`). */
 export const oConNoKhiDung = (archivedAt: string | null | undefined, tuan: string | null | undefined, quayLai: string | null | undefined): boolean =>
@@ -129,6 +130,8 @@ export const CASE_SAU_THI_SQL = (sc: string, sid: string) => `EXISTS (SELECT 1 F
     ORDER BY cyz.seq DESC LIMIT 1)))`;
 /** N46: như `CASE_SAU_THI_SQL` cho việc gắn LƯỢT (Phối hợp SOS) — lộ trình của lượt đã có KQ thi thật. `a` bí danh `assessment_attempts`. */
 export const LUOT_SAU_THI_SQL = (a: string) => `EXISTS (SELECT 1 FROM learning_cycles cyx WHERE cyx.id = ${a}.cycle_id AND ${DA_THI_THAT_SQL('cyx')})`;
+/** N539 ㉖: lớp của chương trình Quản trị tự đặt — không có việc Trao đổi với PH về bài Test. `lop` = biểu thức id lớp. */
+export const LOP_TU_DAT_SQL = (lop: string) => `EXISTS (SELECT 1 FROM classes td_ WHERE td_.id = ${lop} AND td_.programme_code NOT IN (${CHUONG_TRINH_CO_SAN.map((k) => `'${k}'`).join(', ')}))`;
 /** NGHI-HOC-LUU-TRU (chủ SP 05/11): lượt vào tệp Excel — lượt CHƯA THI (planned, chưa có điểm) chỉ của em đang học (như màn Kế hoạch Test);
  *  lượt đã thi luôn giữ (lịch sử thật). Một nguồn cho Xuất điểm Test và Xuất kết quả Test. `a` bí danh `assessment_attempts`, `s` bí danh `students`. */
 export const LUOT_XUAT_SQL = (a: string, s: string) => `(${a}.status != 'planned' OR ${CO_DIEM_SQL(a)} OR (${HV_DANG_HOC_SQL(s)}))`;

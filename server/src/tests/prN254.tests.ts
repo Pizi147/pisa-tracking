@@ -297,7 +297,7 @@ export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P:
     assert(chu(nay()) === chu(b), `${chu(b)} → ${chu(nay())} (không kèm số đang hiện: ${cu})`);
     console.log(`      (đo: gửi lại lựa chọn cũ không kèm số đang hiện ${chu(b)} → ${cu})`);
     const web = fs.readFileSync('web/src/modules/students/PanelBuocTiep.tsx', 'utf8');
-    assert(web.includes('...vao, ...giuHocTiep(bt), ...them'), 'PanelBuocTiep.suaO phải gửi kèm số đang hiện');
+    assert(web.includes('...b.chiTiet?.vao, ...giuHocTiep(b), ...phu'), 'PanelBuocTiep.suaO phải gửi kèm số đang hiện');
   }));
   check('D25b-15 · Học tiếp đã áp từ tuần trước, lưu lại Học tiếp mà không chọn tuần (không phải sửa ô): tuần Bắt đầu giữ; từ Kết thúc chọn Học tiếp thì lấy tuần mới', () => thu(() => {
     const { cy } = emCoKq();

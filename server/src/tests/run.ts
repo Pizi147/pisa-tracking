@@ -10889,6 +10889,15 @@ await runPrDot62fTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P
 /* Đợt 62g (N541): SOS về tạm thì rút việc. */
 const { runPrDot62gTests } = bocTep('prDot62g', await import('./prDot62g.tests.ts'));
 await runPrDot62gTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62h (N542): Lịch sử ghi đúng ai làm. */
+const { runPrDot62hTests } = bocTep('prDot62h', await import('./prDot62h.tests.ts'));
+await runPrDot62hTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 62d (N539 ⑭ đến ⑱): quyền xem, Hoàn tác trả lời. */
+const { runPrDot62dTests } = bocTep('prDot62d', await import('./prDot62d.tests.ts'));
+await runPrDot62dTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62e (N539): tin báo, hộp, Phân tích. */
+const { runPrDot62eTests } = bocTep('prDot62e', await import('./prDot62e.tests.ts'));
+await runPrDot62eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 62b (N539 ② ③ ④ ⑤ ⑥ ⑧): Case, phương án. */
 const { runPrDot62bTests } = bocTep('prDot62b', await import('./prDot62b.tests.ts'));
 await runPrDot62bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
