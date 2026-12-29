@@ -806,7 +806,12 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   if (o.boTuGiao || o.ai) ds = ds.filter((v) => !(v as { tuGiao?: boolean }).tuGiao || (!o.boTuGiao && v.ownerId === x.userId));
   if (o.boQl) { const ql = nguoiQuanLy(); ds = ds.filter((v) => !viecQuanLy(v, ql)); }
   const cnDong = (v: ViecXong) => (v.classId != null ? bangLop().get(v.classId)?.branchId : null) ?? v.cn ?? null;
-  if (o.chiCn) ds = ds.filter((v) => { const cn = cnDong(v); return cn == null || o.chiCn!.includes(cn); });
+  if (o.chiCn) {
+    /* HV không còn lớp: theo chi nhánh của HV (một câu, chỉ khi có dòng như vậy); vẫn không rõ thì bỏ, như "Tất cả" — GV dạy hai chi nhánh, trước đây lộ HV chi nhánh kia. */
+    const hv = [...new Set(ds.filter((v) => v.studentId != null && cnDong(v) == null).map((v) => v.studentId))];
+    const cnHv = new Map(hv.length ? (db().prepare('SELECT id, branch_id AS cn FROM students WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(hv)) as { id: number; cn: number | null }[]).map((r) => [r.id, r.cn]) : []);
+    ds = ds.filter((v) => { const cn = cnDong(v) ?? cnHv.get(v.studentId!); return cn != null && o.chiCn!.includes(cn); });
+  }
   if (o.ai) {
     /* N274 · N273 c7 (bấm thử PR-59): nhiều người — dòng người khác làm chỉ khi chi nhánh của dòng (lớp → `cn`) trong grant người xem; chi nhánh đang chọn lọc mọi dòng.
        Dòng không rõ chi nhánh của người khác: bỏ (quyền trước). */

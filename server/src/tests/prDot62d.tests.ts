@@ -167,6 +167,27 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     for (const v of cs) assert(moDuoc(ad, v.key) >= 403, `Admin mở được ${v.group}`);
     for (const v of khac) bang(moDuoc(ad, v.key), 200, `Admin mất ${v.group}`);
   }));
+  check('62d-1c · chọn MỘT GV: HV không còn lớp tính theo chi nhánh của HV — Admin, Head, GĐCN không thấy việc của HV chi nhánh khác, vẫn thấy HV chi nhánh mình; GV tự xem vẫn đủ', thu(() => {
+    const gv = nguoi(['teacher', ['MB', 'CP']]), T = week.mondayOf(TODAY) as string;
+    const viec = (cn: number, coLop: boolean) => {
+      const sid = them(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`, `PISA-D62D-${++so}`, `Học viên D62D ${so}`, `hoc vien d62d ${so}`, cn, NOW);
+      if (coLop) {
+        const start = addDays(T, -70), lop = intake.createClass(P.admin, { code: `${cn === MB ? 'MB' : 'CP'} D62D-HV-${++so}`, branchId: cn, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number;
+        them(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`, sid, lop, start, NOW);
+      }
+      const id = them(`INSERT INTO viec_bao_ph (nhan, han, trang_thai, tao_luc, student_id, phu_trach_id) VALUES ('Report 1', ?, 'xong', ?, ?, ?)`, TODAY, NOW, sid, gv);
+      them(`INSERT INTO viec_bao_ph_lan (viec_id, ngay, ket_qua, ghi_boi, ghi_luc) VALUES (?, ?, 'da_bao', ?, ?)`, id, TODAY, gv, `${TODAY}T03:00:00.000Z`);
+      return `bao-ph:${id}`;
+    };
+    const mbKhong = viec(MB, false), cpKhong = viec(CP, false), mbCo = viec(MB, true), cpCo = viec(CP, true);
+    const tuXem = (xoaNho(), dx.daXongCua(loadPrincipal(gv), {}));
+    bang([khoaCua(tuXem.ds), tong(tuXem.dem)], [[mbKhong, cpKhong, mbCo, cpCo].sort(), 4], 'GV tự xem');
+    bang(tuXem.ds.filter((v: any) => v.classId == null).length, 2, 'mẫu cần HV không còn lớp');
+    const xem = (p: any) => { xoaNho(); const r = dx.daXongCuaNguoi(p, gv, {}); bang(tong(r.dem), r.ds.length, 'số đếm'); return khoaCua(r.ds); };
+    const cuaMb = [mbKhong, mbCo].sort(), cuaCp = [cpKhong, cpCo].sort();
+    for (const [ten, p, mong] of [['Admin MB', vai(['office_admin', ['MB']]), cuaMb], ['Head MB', HEAD, cuaMb], ['GĐCN MB', vai(['branch_director', ['MB']]), cuaMb],
+      ['Admin CP', vai(['office_admin', ['CP']]), cuaCp], ['Head CP', P.cpManager, cuaCp], ['QT', P.admin, [...cuaMb, ...cuaCp].sort()]] as const) bang(xem(p), mong, ten);
+  }));
 
   // ---------------------------------------------------------------- ⑱ Lead TVV chọn TVV ngay ở dòng
   const tuyen: any = await import('../yThuc/tuyen.ts'), baoPh: any = await import('../yThuc/baoPhTvv.ts');
