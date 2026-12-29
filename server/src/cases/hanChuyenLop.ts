@@ -423,7 +423,7 @@ export function kyCuoiXong(ds: readonly { caseId: number; moc: string }[]): Set<
         EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND iv.kind != 'bo_tro'
                   AND NOT ${CHO_DOI_PA('iv')} AND date(iv.created_at, '+7 hours') < json_extract(j.value, '$[1]')) AS pa_cho,
         (${CHO_THEM_PA_HET_SQL()}) AS cho_them_pa, ${HET_PA_SQL()} AS het_pa,
-        (SELECT date(MAX(h.luc), '+7 hours') FROM viec_han_lan h WHERE h.loai = 'dat_lai:han_them_pa' AND h.viec_id = sc.id) AS dat_lai
+        (SELECT date(MAX(h.luc), '+7 hours') FROM viec_han_lan h WHERE h.loai = 'dat_lai:han_them_pa' AND h.viec_id = sc.id AND h.luc >= sc.created_at) AS dat_lai
       FROM json_each(?) j JOIN sos_cases sc ON sc.id = json_extract(j.value, '$[0]') WHERE sc.status != 'done'`).all(JSON.stringify([...moc])) as any[]) {
     const xacNhan = r.han_xac_nhan != null && (r.chua_mo_ta || r.pa_cho);
     /* Việc Thêm PA có từ ngày nào. Head xoá PA cuối, mở lại Case: từ hôm đó (`datHanThemPaHomNay`) — dòng PA đã mất, `het_pa` chỉ còn ngày của PA xong trước. */
