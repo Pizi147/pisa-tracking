@@ -233,7 +233,9 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
       const xem = r?.viecSinh?.length ? xemViec(r.viecSinh) : undefined;
       if (r?.dao && !r.tuDong) {
         const chu = { mon: ENTRY_SKILL_SHORT[skill as EntrySkill], ai: tenHv ? ` · ${tenHv}` : '' };
-        toast.push('ok', xem ? t('Đã lưu {mon}{ai} — {viec}', { ...chu, viec: t('ra SOS') }) : t('Đã lưu {mon}{ai}', chu), { ...nutHoanTacDiem(toast, 'luu-diem', r.dao, sauHoanTac), phu: xem });
+        /* Đợt 63c: xoá trắng cũng một thông báo có Hoàn tác; N541: SOS hết chốt thì nói luôn. */
+        const xoa = r.score?.band == null && r.score?.rawScore == null;
+        toast.push('ok', xem ? t('Đã lưu {mon}{ai} — {viec}', { ...chu, viec: t('ra SOS') }) : r.sosVeTam ? t('Đã bỏ điểm {mon}{ai} — {viec}', { ...chu, viec: t('SOS về tạm') }) : xoa ? t('Đã bỏ điểm {mon}{ai}', chu) : t('Đã lưu {mon}{ai}', chu), { ...nutHoanTacDiem(toast, 'luu-diem', r.dao, sauHoanTac), phu: xem });
       } else if (xem) toast.push('info', r.viecSinh[0].ten, { key: 'ra-sos', ms: 8000, phu: xem });
       if (r?.score && patch.noShow === undefined) setVuaLuu((v) => ({ ...v, [skill]: r.score }));
       tt.thanhCong(skill);

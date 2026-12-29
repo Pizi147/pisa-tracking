@@ -7,6 +7,7 @@ import { KhungPanel, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
+import { baoXepCoHoanTac } from '../test/keHoach/hoanTacXep.ts';
 import { TuanNho, type Tuan } from '../test/keHoach/TuanNho.tsx';
 import { useKhoaCuoiTuan, useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../lib/format.ts';
@@ -43,7 +44,7 @@ export type HopThaoTacProps = {
   quanLy: boolean;
   /** Chủ SP 28/10: GVCN lớp đó — dời kỹ năng tuần ĐÃ QUA sang tuần đã qua / tuần này (máy chủ `gvcnDoiMtCu`). */
   gvcn?: boolean;
-  row: { periodId: number | null; weekStart: string | null; deadline?: string | null; vangRa?: VangRa | null };
+  row: { periodId: number | null; weekStart: string | null; deadline?: string | null; vangRa?: VangRa | null; /** Đợt 63c (N38): đã huỷ / đã vắng thì dời vào đúng tuần đó được. */ sit?: string | null };
   /** Mở từ hộp xếp lịch nổi (`HopKyNang`, z-60): panel nằm trên hộp đó và không thay panel đang mở bên dưới (PR-LM). */
   trongHop?: boolean;
   /** Đợt 26 (mockup v65 k4): ô / nút vừa bấm — Vắng mở hộp nhỏ ngay dưới nó thay panel; không có thì vẫn panel. */
@@ -91,9 +92,10 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   const khoa = !laThuong && (['dat-lich', 'doi-lich', 'bo-ky-nang'] as ThaoTac[]).includes(tt)
     ? khoaCt(row.weekStart, coTuan && tuan?.periodId !== row.periodId ? tuan?.weekStart : null) : null;
 
+  const cungTuan = !laThuong && (row.sit === 'cancelled' || row.sit === 'absent');
   const loi: LoiTruong[] = [
     ...(kiemLyDoThaoTac(tt, lyDo) ? [{ khoa: 'ly-do', nhan: t('Lý do'), lyDo: t('Chưa điền') }] : []),
-    ...(coTuan && (!tuan || (tt === 'doi-lich' && tuan.periodId === row.periodId)) ? [{ khoa: 'tuan', nhan: t('Tuần Test mới'), lyDo: t('Chọn tuần khác tuần hiện tại') }]
+    ...(coTuan && (!tuan || (tt === 'doi-lich' && !cungTuan && tuan.periodId === row.periodId)) ? [{ khoa: 'tuan', nhan: t('Tuần Test mới'), lyDo: t('Chọn tuần khác tuần hiện tại') }]
       : coTuan && tuanNay && tuan!.weekStart < tuanNay ? [{ khoa: 'tuan', nhan: t('Tuần Test mới'), lyDo: t('Tuần đã qua — chọn từ tuần này trở đi') }]
       : gvcnCu && tuan!.weekStart.slice(0, 10) > mondayOfDate(homNay!) ? [{ khoa: 'tuan', nhan: t('Tuần Test mới'), lyDo: t('Chọn tuần đã qua hoặc tuần này — tuần tới do Head xếp') }] : []),
     ...(tt === 'doi-han' && !han ? [{ khoa: 'han', nhan: t('Hạn chấm mới'), lyDo: t('Chưa chọn') }] : []),
@@ -105,7 +107,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
     switch (tt) {
       case 'dat-lich':
       case 'doi-lich':
-        await api.post(`${goc}/week`, { periodId: tuan!.periodId, reason: lyDoGui ?? null, force });
+        daoLich = (await api.post<{ dao?: number }>(`${goc}/week`, { periodId: tuan!.periodId, reason: lyDoGui ?? null, force, hoanTac: true }))?.dao;
         return `${tt === 'doi-lich' ? t('Đã dời lịch Test') : t('Đã lên lịch Test')} ${mon} ${tt === 'doi-lich' ? t('sang') : t('vào')} ${tuanLich(tuan!.weekStart, homNay)}`;
       case 'doi-han':
         await api.post(`${goc}/deadline`, { deadline: han, reason: lyDoGui ?? null });
@@ -138,6 +140,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   /* NHAP-DIEM-b (PTA 14/11): Vắng trên kỹ năng đã có điểm — máy chủ cất điểm (không hỏi) → Hoàn tác = Khôi phục (điểm về + bỏ vắng). */
   let catVua = false;
   let lapVang = false;   // máy chủ nhận lần gửi lặp, không ghi gì: không mời Hoàn tác
+  let daoLich: number | undefined;   // Đợt 63c: đặt / dời lịch có Hoàn tác (bản chụp máy chủ)
   let diemVua = false;   // Xoá kỹ năng kèm xoá điểm
   const hoanTacVang = async () => {
     try {
@@ -170,6 +173,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
       invalidate('/attempts'); invalidate('/tong-quan'); invalidate('/classes'); invalidate('/ke-hoach-test'); invalidate('/my-work'); invalidate('/cycles');
       const traLai = () => void guiHuyDiem(toast, { attemptId, skill, mon, tenHv: hocVien, huy: false, onDone });
       if (vangVua) thongBaoVang(toast, `${attemptId}:${skill}`, mon, hocVien ?? undefined, vangVua, lapVang ? undefined : catVua ? traLai : () => void hoanTacVang());
+      else if (daoLich) baoXepCoHoanTac(toast, [daoLich], 'ok', cau, onDone);
       else toast.push('ok', cau, tt === 'bo-ky-nang' ? { key: `bo-kn:${attemptId}:${skill}`, ms: HOAN_TAC_VANG_MS, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: () => void traLaiKn() } } : undefined);
       onDone(); dong();
     } catch (e: any) {

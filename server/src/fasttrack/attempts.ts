@@ -2647,6 +2647,8 @@ function luuDiem(
     daChup?: boolean;
     /** Đợt 35d: xoá nhiều ô một lần (`xoaDiemCua`) — nơi gọi tự `refreshOutcome` sau ô cuối. */
     xetSau?: boolean;
+    /** Đợt 63c: người dùng xoá trắng ô (đường của web) → trả kèm Hoàn tác. Hàm khác gọi xoá điểm giữa chừng (Ghi vắng, Xoá kỹ năng) có Hoàn tác riêng. */
+    hoanTacXoa?: boolean;
   } = {},
 ) {
   const conn = db();
@@ -2663,6 +2665,7 @@ function luuDiem(
   /* T19: có ghi một giá trị điểm (không phải xoá) → kỹ năng phải tới tuần thi (kiểm dưới). */
   const ghiDiem = (patch.rawScore !== undefined && patch.rawScore !== null) || (patch.band !== undefined && patch.band !== null)
     || (Array.isArray(patch.criteria) && patch.criteria.some((v) => v !== null && v !== undefined && (v as unknown) !== ''));
+  const xoaTrang = !!o.hoanTacXoa && !ghiDiem && (patch.rawScore !== undefined || patch.band !== undefined || patch.criteria !== undefined);
   /*
    * HOTFIX-2 (chủ SP 15/10: "không chặn cứng người đúng nhiệm vụ dù đã lâu"): lệnh chỉ nhận xét / nhóm — GV đúng kỹ năng (cả GV Speaking
    * chấm chéo), GVCN, Quản lý sửa MỌI LÚC: sau hoàn tất, cả khi lớp đã kết thúc. Kiểm nhập vẫn đủ (`luuNhanXet`); kèm điểm → luật dưới như cũ.
@@ -2764,7 +2767,8 @@ function luuDiem(
     ...(ghiDiem && !ltCu && doiVeTuanNayNeuChua(p, a, scheduleRow, today) ? [...docChoDoiVeTuan(attemptId, assessed, mondayOf(today), today), () => dongDiem(attemptId, skill)] : [])]);
   return tx(() => {
     /* N539 ⑦: chụp mọi dòng của HV TRƯỚC mọi ghi — Hoàn tác trả cả Case, PA, SOS, tin của lần lưu (`hoanTacDiem.ts`). `daChup`: đường ngoài đã chụp. */
-    const chup = ghiDiem && !o.thiLai && !o.daChup ? chupTruocLuu(conn, a) : null;
+    const chup = (ghiDiem || xoaTrang) && !o.thiLai && !o.daChup ? chupTruocLuu(conn, a) : null;
+    const sosTruoc = chup && xoaTrang ? resultOf(a) : null;   // Đợt 63c: xoá điểm làm SOS hết chốt (N541) thì web nói rõ
     /* Rà chặn cứng ⑤: việc máy TỰ làm kèm lần lưu (bỏ vắng / bỏ huỷ / dời tuần) trả về `tuDong` — web báo tại ô, không lặng lẽ. */
     const tuDong: { boVang?: true; boHuy?: true; /** N484 */ chamBu?: true; tuan?: string; giuTuan?: string; trungTuan?: string; trungMt?: string } = {};
     /* N239: tuần máy tự đặt khi lưu điểm (ba việc dưới) không bao giờ bị chặn vì thứ tự MT — `khongChanThuTu`. */
@@ -3123,10 +3127,11 @@ function luuDiem(
     const fresh = luotVaEm(attemptId);
     /* TOC-PUT: hàng lưới tính TRONG giao dịch (bộ nhớ request còn ấm: điểm, lịch kỹ năng vừa đọc) — sổ nghĩa vụ ghi trước COMMIT không đổi gì hàng đọc. */
     const critCu = [before?.c1 ?? null, before?.c2 ?? null, before?.c3 ?? null, before?.c4 ?? null];
-    const doiDiem = (daCoDiem ? hasValue : coDiemThat) && ((before?.raw_score ?? null) !== raw || (before?.band ?? null) !== band || critCu.some((v, i) => v !== crit[i]));
+    const doiDiem = (daCoDiem || coDiemThat) && ((before?.raw_score ?? null) !== raw || (before?.band ?? null) !== band || critCu.some((v, i) => v !== crit[i]));
     const kq = { score: after, result: resultOf(fresh), attemptStatus: fresh.status, ...(Object.keys(tuDong).length ? { tuDong } : {}), ...(o.hang ? { hang: hangLuoiFt(p, attemptId, o.hang, today) } : {}) };
-    /* N539 ⑦: ô có điểm mới (nhập lần đầu hay đè) → `dao` (Hoàn tác: POST /diem/hoan-tac). Sau hàng lưới: bộ nhớ request còn ấm. */
-    return { ...kq, ...(chup && doiDiem ? luuHoanTacDiem(conn, p, chup, a) : {}) };
+    const sosVeTam = !!sosTruoc?.chot && !!sosTruoc.sosLevel && !kq.result.chot;
+    /* N539 ⑦: ô có điểm mới (nhập lần đầu hay đè) hoặc vừa xoá trắng → `dao` (Hoàn tác: POST /diem/hoan-tac). Sau hàng lưới: bộ nhớ request còn ấm. */
+    return { ...kq, ...(sosVeTam ? { sosVeTam } : {}), ...(chup && doiDiem ? luuHoanTacDiem(conn, p, chup, a) : {}) };
   });
 }
 

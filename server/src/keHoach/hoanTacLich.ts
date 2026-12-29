@@ -16,6 +16,8 @@ import { duocBoKyNang, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { luotChiGhiDiem, refreshOutcome, resultOf } from '../fasttrack/attempts.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
+import { demoToday } from '../demoConfig.ts';
+import { capNhatTinVang } from './tinVang.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
 import { CO_VIEC_SOS, chupSosKem, daoSosKem } from './hoanTacSos.ts';
 import { dongBanCat } from '../fasttrack/ketQuaHuy.ts';
@@ -42,7 +44,7 @@ function dongLich(sids: readonly number[], /** Phần SOS chụp riêng (`chupSo
     { bang: 'attempt_schedule_history', dk: luot, args: [j], k: 'them' },
     { bang: 'journey_events', dk: `student_id ${em}`, args: [j], k: 'them' },
     { bang: 'nghia_vu', dk: `hoc_vien ${em}`, args: [j], k: 'ca' },
-    { bang: 'notifications', dk: `entity_type = 'assessment_attempt' AND entity_id IN (SELECT id FROM assessment_attempts WHERE student_id ${em})`, args: [j], k: 'them' },
+    { bang: 'notifications', dk: `entity_type = 'assessment_attempt' AND entity_id IN (SELECT id FROM assessment_attempts WHERE student_id ${em})`, args: [j], k: coSos ? 'them' : 'ca' },   // Đợt 63c: dời lần hai trong ngày ghi đè tin lần một; có phần SOS thì `dongSos` đã chụp
     ...(coSos ? [] : [MOC_PA(j)]),   // Đợt 54: dời MT thì mốc, hạn PA đi theo
   ];
 }
@@ -140,7 +142,7 @@ function hoanTacXepGoc(p: Principal, daoVao: unknown, homNayIso = nowIso()): { o
   if (ds.length !== ids.length) throw notFound('Không còn bản ghi để hoàn tác.');
   for (const g of ds) {
     const ctx = g.bang === 'classes' ? { classId: g.doi_tuong_id } : { studentId: g.doi_tuong_id };
-    requireSuaLichTest(p, ctx, PLAN_MSG);   // kiểm quyền TRƯỚC khi ghi
+    if (g.bang === 'classes' || g.nguoi !== p.userId) requireSuaLichTest(p, ctx, PLAN_MSG);   // kiểm quyền TRƯỚC khi ghi; GVCN dời MT tuần đã qua của một HV tự hoàn tác được lần của mình
     kiemQuyenTraDiem(p, g);
     if (Date.parse(homNayIso) - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw conflict(`Đã quá ${HOAN_TAC_PHUT} phút — không hoàn tác cả lần lưu được, sửa từng ô ở Kế hoạch Test.`);
   }
@@ -149,6 +151,10 @@ function hoanTacXepGoc(p: Principal, daoVao: unknown, homNayIso = nowIso()): { o
     for (const g of ds) {
       const oXoa = oBiXoaDiem(g), chiGhi = new Map([...oXoa].map(([id, o]) => [id, luotChiGhiDiem(id, o)]));   // N363: hỏi TRƯỚC khi đảo
       daoLai(conn, g, p.userId);
+      const dau = (JSON.parse(g.du_lieu) as { bang: string; truoc: any[] }[]).filter((m) => m.bang === 'assessment_scores').flatMap((m) => m.truoc.filter((d) => d.no_show_settled_at).map((d) => d.__r as number));
+      /* Đợt 63c: tin "n HV vắng" gộp cả lớp nên không chụp được; dấu "-" vừa về thì tính lại. */
+      if (dau.length) for (const v of conn.prepare(`SELECT DISTINCT a.class_id AS lop, substr(r.week_start, 1, 10) AS tuan FROM assessment_scores s JOIN assessment_attempts a ON a.id = s.attempt_id
+          JOIN report_periods r ON r.id = s.no_show_period_id WHERE s.id IN (SELECT value FROM json_each(?)) AND a.kind IN ('mock', 'mtp')`).all(JSON.stringify(dau)) as { lop: number; tuan: string }[]) capNhatTinVang(v.lop, v.tuan, false, demoToday());
       const traDu = daoSosKem(p, g.id);
       if (!traDu) mocPaTheoDao(g);   // Đợt 54: Case phải giữ vì đã có người làm thì PA không về theo bản chụp
       /* Đợt 35d: điểm vừa về → bản cất của ô hết hiệu lực. Phần SOS đã trả đủ từ bản chụp thì KHÔNG xét lại (xét lại lượt cũ kéo Case đang theo lượt mới về); có phần phải giữ thì xét theo điểm vừa về. */

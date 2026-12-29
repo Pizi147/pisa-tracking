@@ -833,15 +833,19 @@ const coPaSong = (caseId: number): boolean => !!db().prepare(`SELECT 1 FROM case
  * không PA quy chế), PA chạy tiếp (hạn ghi kết quả từ hôm nay), mốc "giữ Case + PA". Không PA → false: nơi gọi bỏ Case (`boCaseTam`).
  */
 function giuCaseTamDaLam(actor: number | null, id: number, attempt: { id: number; attempt_no?: number | null } | null, ghiChu: string): boolean {
-  const conn = db();
   if (!coPaSong(id)) return false;
+  giuCaseHetSos(actor, id, attempt, `${ghiChu} — giữ Case + PA (PA chạy tiếp)`);
+  return true;
+}
+/** Case tạm hết SOS mà phải giữ → Case thường (N271 f; Đợt 63c: đã có người viết, lần lưu điểm được Hoàn tác). */
+export function giuCaseHetSos(actor: number | null, id: number, attempt: { id: number; attempt_no?: number | null } | null, note: string): void {
+  const conn = db();
   conn.prepare('UPDATE sos_cases SET tam = 0, chon_sos = NULL, han_xac_nhan = NULL, sos_level = NULL, updated_at = ? WHERE id = ?').run(nowIso(), id);
   recordChange(id, 'tam', '1', '0', actor);
   hanKqLucChot(id);
   addMilestone({ caseId: id, kind: 'overall_dat', attemptId: attempt?.id ?? null, attemptNo: attempt?.attempt_no ?? null, occurredOn: demoToday(),
-    note: `${ghiChu} — giữ Case + PA (PA chạy tiếp)`, createdBy: actor, dedupKey: `mt:${attempt?.id ?? 0}:${id}:overall_dat` });   // cùng khoá mốc của `xoaSosOverallDat` — không hai mốc
+    note, createdBy: actor, dedupKey: `mt:${attempt?.id ?? 0}:${id}:overall_dat` });   // cùng khoá mốc của `xoaSosOverallDat` — không hai mốc
   dongBoTrangThaiCase(id);
-  return true;
 }
 
 const caseCoMoTa = (caseId: number) => db().prepare(`SELECT topic FROM sos_cases WHERE id = ? AND (NULLIF(TRIM(summary), '') IS NOT NULL OR EXISTS (SELECT 1 FROM case_issues WHERE case_id = sos_cases.id))`).get(caseId) as { topic: string } | undefined;

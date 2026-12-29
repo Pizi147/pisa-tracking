@@ -13,7 +13,7 @@ export function baoXepCoHoanTac(toast: ReturnType<typeof useToast>, dao: readonl
   toast.hoanTac(chu, async () => {
     try {
       await api.post('/ke-hoach-test/hoan-tac', { dao: ids });
-      invalidate('/ke-hoach-test'); invalidate('/attempts'); invalidate('/cham'); invalidate('/cycles');
+      invalidate('/ke-hoach-test'); invalidate('/attempts'); invalidate('/cham'); invalidate('/cycles'); invalidate('/my-work'); invalidate('/classes'); invalidate('/tong-quan');
       lamMoi();
       toast.push('ok', t('Đã hoàn tác'), { key });
     } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
