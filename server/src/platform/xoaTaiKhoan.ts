@@ -19,6 +19,7 @@ import { badRequest, canXacNhan, notFound, nowIso } from '../util.ts';
 import { require_, type Principal } from '../permissions.ts';
 import { writeAudit } from './audit.ts';
 import { donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { xetLaiHen } from '../worklist/viecHen.ts';
 import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, traLaiViecNguoiNghi, veLaiNguoiCu, type MucChuyen } from '../cases/owner.ts';
 
 const CHI_ADMIN = 'Chỉ Quản trị hệ thống mới xoá được tài khoản.';
@@ -381,6 +382,7 @@ export function khoiPhucTaiKhoan(p: Principal, userId: number): { ok: true; canh
         if (ten) canhBao.push(`Case / PA đã chuyển cho ${ten} giữ nguyên — đổi lại ở từng Case.`);
       }
     }
+    xetLaiHen(p.userId);
     veLaiNguoiCu(userId, p.userId);   // N140 PR-A2 (chủ SP 07/12): Case chờ nhận khi nghỉ về lại người được khôi phục
     const coMatKhau = !!(conn.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as any)?.password_hash;
     if (!coMatKhau) canhBao.push(truoc.phanCong ? 'Đặt lại mật khẩu để người này đăng nhập.' : 'Đặt lại mật khẩu để người này đăng nhập; phân công lớp làm lại ở hồ sơ lớp.');

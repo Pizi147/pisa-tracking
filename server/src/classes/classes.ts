@@ -38,6 +38,7 @@ import { duocSuaCaLop } from './suaCaLop.ts';
 import { sauThiTheoEm } from '../loTrinh/thiThat.ts';
 import { luuPhanCong } from './phanCongGv.ts';
 import { theoGvcnCuaLop } from '../worklist/giaoViec.ts';
+import { xetLaiHen } from '../worklist/viecHen.ts';
 import { cotMoc, lenhVaMoc } from './mocChuyen.ts';
 
 /**
@@ -1316,6 +1317,7 @@ export function ghiPhanCong(p: Principal, classId: number, slots: SlotPhanCong[]
   if (doiGvcn) theoGvcnCuaLop(classId);
   /* CV-LOI (A13): phân công vừa có người cho môn / GVCN → Case mở chưa có người phụ trách của lớp tự có chủ, cùng giao dịch, có lịch sử. */
   if (added) ganChuCaseThieu({ classId, actorId: p.userId, luc: nowIso(), nhan, ...(san?.caseThieu ? { caseThieu: san.caseThieu } : {}) });
+  if (added || ended) xetLaiHen(p.userId, { lop: [classId] });   // N543: việc của hẹn chưa tới tuần theo người mới
   if (added || ended) ghiSoTheoLop(classId);   // SỔ NGHĨA VỤ: người chịu trách nhiệm bài của lớp đổi theo phân công
   if (added || ended) {
     const code = maLop ?? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(classId) as any)?.code ?? null;

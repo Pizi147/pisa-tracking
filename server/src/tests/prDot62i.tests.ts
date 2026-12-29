@@ -485,4 +485,103 @@ export async function runPrDot62iTests(t: any) {
     await toi(BON);
     bang([chu(x.sid, H2), chu(x.sid, HEAD).length], [[], 1], 'tới tuần');
   });
+  // ------------------------------------------------------------------ 7 · rà độc lập: việc của hẹn theo HV, theo người đang phụ trách
+  const pcGv: any = await import('../classes/phanCongGv.ts');
+  const xl: any = await import('../classes/xepLichLop.ts');
+  const TUAN3 = cong(KE, 7);   // tuần giữa tuần hẹn (KE) và tuần bắt đầu (BA)
+  const mo = (sid: number) => viec(sid).filter((v: any) => v.tt === 'not_started');
+  const doiGv = (l: { id: number; gvcn: number; gvbm: number }, moi: { gvcn?: number; gvbm?: number }) => {
+    Object.assign(l, moi);
+    pcGv.luuPhanCong(Q(), { lop: [{ classId: l.id, slots: [{ userId: l.gvcn, skill: null, isCore: true }, { userId: l.gvcn, skill: 'listening', isCore: false }, { userId: l.gvbm, skill: 'reading', isCore: false }] }] }); xoaNho();
+  };
+  const cuaHen = (sid: number, u: number) => tin(sid, u).filter((r: any) => /^(Việc mới|Lộ trình mới|Quay lại học|Học tiếp) · /.test(r.title));
+  for (const [ten, dungEm, hen] of HEN.slice(0, 2)) for (const xong of [false, true]) {
+    await checkAsync(`D62i-A1 · ${ten} hẹn, HV Tạm dừng rồi quay lại trước tuần đó${xong ? ', GVCN đã xong việc' : ''}: việc sống lại ngay, tới tuần không sinh thêm`, async () => {
+      const L = lop(), x = dungEm(L.id);
+      await vaoNgay(T6, async () => { hen(x); docHet(L.gvcn); docHet(L.bpxl); if (xong) xongViec(viec(x.sid).find((v: any) => v.u === L.gvcn).id); });
+      const v0 = viec(x.sid), can = xong ? [L.bpxl] : [L.gvcn, L.bpxl];
+      await vaoNgay(KE, async () => { st.setStudentStatus(Q(), x.sid, 'inactive', KE, 'Thử'); xoaNho(); });
+      bang(mo(x.sid), [], 'Tạm dừng: việc đóng');
+      await vaoNgay(TUAN3, async () => { docHet(L.gvcn); docHet(L.bpxl); st.setStudentStatus(Q(), x.sid, 'active', TUAN3, 'Thử'); xoaNho(); });
+      bang(mo(x.sid).map((v: any) => [v.id, v.u]), v0.filter((v: any) => can.includes(v.u)).map((v: any) => [v.id, v.u]), 'việc sống lại');
+      assert(mo(x.sid).every((v: any) => v.han >= TUAN3 && v.han < BA), `hạn còn hiệu lực: ${JSON.stringify(mo(x.sid))}`);
+      for (const u of can) bang(tin(x.sid, u).filter((r: any) => !r.doc && r.title.startsWith('Việc mới')).length, 1, `tin việc, người ${u}`);
+      bang(chinh(x.sid).at(-1).tt, 'not_started', 'việc chính');
+      const v1 = viec(x.sid), t1 = tin(x.sid);
+      await toi(BA);
+      bang([viec(x.sid), tin(x.sid).filter((r: any) => !t1.some((q: any) => q.id === r.id))], [v1, []], 'tới tuần');
+    });
+  }
+  await checkAsync('D62i-A1b · hẹn Lộ trình mới, HV Kết thúc học rồi học lại lớp cũ; Hoàn tác Tạm dừng: đúng một bộ việc mở', async () => {
+    const L = lop(), x = emThi(L.id), y = emThi(L.id);
+    await vaoNgay(T6, async () => { chon(x.cy, LTM); chon(y.cy, LTM); });
+    await vaoNgay(KE, async () => { st.setStudentStatus(Q(), x.sid, 'finished', KE, 'Thử'); st.setStudentStatus(Q(), y.sid, 'inactive', KE, 'Thử'); xoaNho(); st.hoanTacTamDung(Q(), y.sid); xoaNho(); });
+    bang([mo(x.sid).length, mo(y.sid).length], [0, 2], 'Kết thúc học · Hoàn tác Tạm dừng');
+    await vaoNgay(TUAN3, async () => { st.hocLai(Q(), x.sid, { date: TUAN3, lyDo: 'Thử' }); xoaNho(); });
+    bang(mo(x.sid).length, one('SELECT buoc_tiep_hen h FROM learning_cycles WHERE id = ?', x.cy).h ? 2 : 0, 'học lại');
+    await toi(BA);
+    bang([mo(x.sid).length, mo(y.sid).length], [2, 2], 'tới tuần');
+  });
+  for (const [ten, dungEm, hen, loai] of HEN) {
+    await checkAsync(`D62i-A2 · ${ten} hẹn, đổi GVCN: việc chưa xong sang GVCN mới, có tin ngay; dời tuần, tới tuần vẫn của người mới`, async () => {
+      const L = lop(), x = dungEm(L.id), cu = L.gvcn, moi = nguoi('teacher');
+      await vaoNgay(T6, async () => {
+        hen(x); const v0 = mo(x.sid);
+        doiGv(L, { gvcn: moi });
+        bang(mo(x.sid).map((v: any) => [v.id, v.u]), v0.map((v: any) => [v.id, v.u === cu ? moi : v.u]), 'việc sang người mới');
+        bang([cuaHen(x.sid, moi).length, cuaHen(x.sid, cu).length], [1, 0], 'người mới có tin, tin chưa đọc của người cũ gỡ');
+        hen(x, { batDau: KE });
+        bang(mo(x.sid).map((v: any) => v.u).sort(), [moi, L.bpxl].sort(), 'dời tuần');
+      });
+      const v1 = viec(x.sid), t1 = tin(x.sid);
+      await toi(KE);
+      bang([viec(x.sid), tin(x.sid).filter((r: any) => !t1.some((q: any) => q.id === r.id))], [v1, []], 'tới tuần');
+    });
+    await checkAsync(`D62i-A2 · ${ten} hẹn, GVCN cũ đã xong: việc đó giữ, GVCN mới nhận đúng một tin; GV bộ môn, TVV, BPXL mới cũng biết ngay; Hoàn tác đổi GV trả việc`, async () => {
+      const L = lop(), x = dungEm(L.id), y = dungEm(L.id), cu = L.gvcn, moi = nguoi('teacher'), bm = nguoi('teacher'), tvvMoi = nguoi('consultant'), bp = nguoi('scheduler'), bpCu = L.bpxl;
+      await vaoNgay(T6, async () => {
+        hen(x); hen(y); const vx = viec(x.sid).find((v: any) => v.u === cu && v.tt === 'not_started').id; xongViec(vx);
+        const pc = pcGv.luuPhanCong(Q(), { lop: [{ classId: L.id, slots: [{ userId: moi, skill: null, isCore: true }, { userId: moi, skill: 'listening', isCore: false }, { userId: bm, skill: 'reading', isCore: false }] }] }); xoaNho();
+        const v = viec(x.sid).find((r: any) => r.id === vx);
+        bang([v.u, v.tt, cuaHen(x.sid, moi).length, cuaHen(x.sid, bm).length], [cu, 'done', 1, loai === 'hoc_tiep' ? 0 : 1], 'GVCN, GV bộ môn mới');
+        pcGv.hoanTacLuu(Q(), { lo: pc.lo }); xoaNho();
+        bang(mo(y.sid).map((r: any) => r.u).sort(), [cu, bpCu].sort(), 'Hoàn tác đổi GV');
+        bang(cuaHen(y.sid, moi).length, 0, 'Hoàn tác: tin của người nhận nhầm gỡ');
+        xl.ganXepLich(Q(), L.id, { userId: bp, cu: bpCu }); xoaNho();
+        bang([mo(x.sid).map((r: any) => r.u), cuaHen(x.sid, bp).length], [[bp], 1], 'BPXL mới');
+        st.updateStudent(Q(), x.sid, { consultantUserId: tvvMoi }); xoaNho();
+        bang(cuaHen(x.sid, tvvMoi).length, ten === 'Lộ trình mới' ? 0 : 1, 'TVV mới: như người nhận lúc hẹn');
+      });
+      const t1 = tin(x.sid);
+      await toi(BA);
+      bang(tin(x.sid).filter((r: any) => !t1.some((q: any) => q.id === r.id)), [], 'tới tuần không báo lại');
+    });
+    await checkAsync(`D62i-A2 · ${ten} hẹn, không giao việc: GVCN mới có tin ngay, tới tuần không lặp; giao tay cho người khác thì giữ`, async () => {
+      const L = lop(), x = dungEm(L.id), y = dungEm(L.id), moi = nguoi('teacher'), tay = nguoi('teacher'), bm = nguoi('teacher');
+      await vaoNgay(T6, async () => {
+        hen(x, { taoViec: false }); hen(y);
+        conn.prepare('UPDATE tasks SET assignee_user_id = ? WHERE id = ?').run(tay, mo(y.sid).find((v: any) => v.u === L.gvcn).id);
+        doiGv(L, { gvbm: bm });
+        bang(mo(y.sid).map((v: any) => v.u).sort(), [tay, L.bpxl].sort(), 'GVCN không đổi: người được giao tay giữ');
+        doiGv(L, { gvcn: moi });
+        bang(cuaHen(x.sid, moi).length, 1);
+      });
+      const t1 = tin(x.sid);
+      await toi(BA);
+      bang(tin(x.sid).filter((r: any) => !t1.some((q: any) => q.id === r.id)), [], 'tới tuần');
+    });
+  }
+  await checkAsync('D62i-A2b · đổi người bằng đường không báo hẹn: tới tuần vẫn về người đang phụ trách; GVCN mới từ tuần kề có việc khi lịch đổi tới hạn', async () => {
+    const L = lop(), M = lop(), x = emThi(L.id), y = emThi(M.id), moi = nguoi('teacher');
+    await vaoNgay(T6, async () => {
+      chon(x.cy, LTM); chon(y.cy, LTM);
+      pcGv.luuPhanCong(Q(), { hieuLuc: { loai: 'tuan', tuanId: week.ensurePeriod(KE).id }, lop: [{ classId: M.id, slots: [{ userId: moi, skill: null, isCore: true }, { userId: moi, skill: 'listening', isCore: false }, { userId: M.gvbm, skill: 'reading', isCore: false }] }] }); xoaNho();
+      bang(mo(y.sid).some((v: any) => v.u === M.gvcn), true, 'chưa tới ngày đổi: GVCN cũ giữ');
+    });
+    await vaoNgay(KE, async () => { pcGv.apDoiDenHan(KE); xoaNho(); });
+    bang(mo(y.sid).map((v: any) => v.u).sort(), [moi, M.bpxl].sort(), 'lịch đổi tới hạn');
+    conn.prepare(`UPDATE teacher_assignments SET user_id = ? WHERE class_id = ? AND is_core = 1 AND status = 'active'`).run(moi, L.id);
+    await toi(BA);
+    bang([mo(x.sid).map((v: any) => v.u).sort(), cuaHen(x.sid, moi).length], [[moi, L.bpxl].sort(), 1], 'tới tuần');
+  });
 }

@@ -352,12 +352,15 @@ export function gopFinalVaoChuyenLop(phoiHopId: number, studentId: number, nhanF
 /**
  * Người nhận việc BPXL của lớp (N74 / N77): CVXL nhận lớp → BPXL gán chi nhánh lớp ít việc mở nhất → Head. Một bộ chọn cho MỘT lô (rà PTA #2266): đếm việc mở
  * một lần mỗi chi nhánh rồi chia LẦN LƯỢT (`chonLanLuot`, cộng dần), CVXL lớp đọc một lần mỗi lớp (`cvSan` = đã đọc sẵn cả lô).
+ * `giu` = người đã nhận chuyện này từ trước: còn là BPXL chi nhánh thì giữ, không chọn lại người ít việc.
  */
-export function boChonNhanTin(cvSan: ReadonlyMap<number, number>): (classId: number, cn: number | null) => number | null {
+export function boChonNhanTin(cvSan: ReadonlyMap<number, number>): (classId: number, cn: number | null, giu?: readonly number[]) => number | null {
   const lanLuot = new Map<number, () => number | null>();
-  return (classId, cn) => {
+  return (classId, cn, giu) => {
     const c = cvSan.get(classId);
     if (c) return c;
+    const cu = cn && giu?.length ? nhomVaiCn('scheduler', cn).find((u) => giu.includes(u)) : undefined;
+    if (cu) return cu;
     if (cn && !lanLuot.has(cn)) lanLuot.set(cn, chonLanLuot(nhomVaiCn('scheduler', cn)));
     return (cn ? lanLuot.get(cn)!() : null) ?? headCua(cn);
   };
