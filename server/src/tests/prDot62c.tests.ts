@@ -142,4 +142,78 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     for (const f of ['fasttrack/PhieuMt.tsx', 'fasttrack/ODiemLon.tsx', 'classes/BangHoSoLop.tsx', 'classes/BangMockTest.tsx', 'students/NganTongKet.tsx', 'students/hoSo/DuongToiTarget.tsx', 'cham/LuoiFT.tsx'])
       assert(web(`modules/${f}`).includes('overallTam('), f);
   });
+
+  // ---------------------------------------------------------------- ý 4 · ⑦ Hoàn tác mọi lần lưu điểm MT
+  const ht: any = await import('../fasttrack/hoanTacDiem.ts');
+  const cases: any = await import('../cases/cases.ts');
+  const { chayHenNgay }: any = await import('../db.ts');
+  const CAC_BANG = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao')`).map((r) => r.name as string);
+  /** Mọi dòng của mọi bảng (trừ nhật ký và chính bản ghi đảo). */
+  const moiBang = () => { lam(() => chayHenNgay()); return new Map(CAC_BANG.map((b) => [b, all(`SELECT * FROM "${b}"`).map((r) => JSON.stringify(r))])); };
+  const lech = (a: Map<string, string[]>, b: Map<string, string[]>) => CAC_BANG.flatMap((t) => {
+    const x = a.get(t)!, y = b.get(t)!, sx = new Set(x), sy = new Set(y);
+    return x.length === y.length && x.every((r) => sy.has(r)) ? [] : [`${t}: mất ${x.filter((r) => !sy.has(r)).slice(0, 2).join(' ')} · thừa ${y.filter((r) => !sx.has(r)).slice(0, 2).join(' ')}`];
+  });
+  const hoanTac = (dao: unknown, p = HEAD) => lam(() => { const r = ht.hoanTacSuaDiem(p, dao); chayHenNgay(); return r; });
+  const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e) { return e; } };
+  const THAP: [string, object][] = [['listening', { rawScore: 8, nhanXet: 'nghe yếu' }], ['reading', { rawScore: 9, nhanXet: 'đọc chậm' }], ['writing1', { criteria: [3, 3, 3, 3], nhanXet: 'thiếu ý' }],
+    ['writing2', { criteria: [3, 4, 3, 3], nhanXet: 'sai ngữ pháp' }], ['speaking', { band: 3.5, nhanXet: 'nói ngắn' }]];
+  const caseMo = (aid: number) => all(`SELECT id, topic FROM sos_cases WHERE attempt_id = ? AND status != 'done' ORDER BY id`, aid);
+  check('D62c-4a · nhập từng môn (môn cuối chốt SOS, sinh Case, PA, việc, tin) rồi Hoàn tác: MỌI bảng y như trước; đè điểm cũ cũng vậy, trả nhận xét cũ', thu(() => {
+    const h = hvFt(), mt = h.luot(1), sai: string[] = [];
+    const thuLuu = (k: string, patch: object, ten: string) => {
+      const truoc = moiBang(), r = nhap(mt, k, patch);
+      if (!r.dao) { sai.push(`${ten}: không có Hoàn tác`); return; }
+      hoanTac(r.dao);
+      sai.push(...lech(truoc, moiBang()).map((x) => `${ten} · ${x}`));
+    };
+    for (const [k, patch] of THAP) { thuLuu(k, patch, `nhập ${k}`); nhap(mt, k, patch); }
+    assert(caseMo(mt).length > 0 && one('SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ?', mt), 'ca vô nghĩa: chưa ra SOS');
+    thuLuu('listening', { rawScore: 38, nhanXet: 'nhầm bài', lyDo: 'sửa' }, 'sửa lên đạt');
+    thuLuu('writing1', { criteria: [4, 3, 3, 3], nhanXet: 'chữ khác' }, 'sửa tiêu chí');
+    bang(sai, [], 'lệch sau Hoàn tác');
+    bang([oCua(mt, 'listening').rawScore, oCua(mt, 'listening').comment ?? one(`SELECT comment FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, mt).comment], [8, 'nghe yếu'], 'điểm và nhận xét cũ');
+  }));
+  check('D62c-4b · đã có người thêm PA vào Case lần lưu sinh ra: Hoàn tác trả điểm, GIỮ Case đó và nêu tên; Case chưa ai đụng thì rút', thu(() => {
+    const h = hvFt(), mt = h.luot(1);
+    for (const [k, patch] of THAP) if (k !== 'writing1') nhap(mt, k, patch);
+    const daoW = nhap(mt, 'writing1', { ...THAP[2][1], nhomNguyenNhan: [d.issuesForTopic('writing1').find((i: any) => !d.laKhac(i.code)).code] }).dao, cS = caseMo(mt).find((c) => c.topic === 'writing1');
+    assert(cS, 'ca vô nghĩa: không có Case Writing 1');
+    lam(() => cases.recordIntervention(P.admin, cS.id, { kind: 'other_proposal', ghiRoKhac: 'Viết lại bài', description: 'Viết lại bài theo góp ý' }));
+    const kq = hoanTac(daoW);
+    bang([kq.score ?? null, oCua(mt, 'writing1').band], [null, null], 'ô Writing 1 trống lại');
+    assert(kq.giuCase?.length === 1 && /Writing/.test(kq.giuCase[0]), `nêu tên Case giữ lại: ${JSON.stringify(kq.giuCase)}`);
+    assert(one('SELECT status FROM sos_cases WHERE id = ?', cS.id).status !== 'done' && one(`SELECT 1 FROM case_interventions WHERE case_id = ? AND description LIKE '%Viết lại bài theo góp ý%' AND status != 'cancelled'`, cS.id), 'Case và PA còn');
+    nhap(mt, 'listening', { rawScore: 9 });
+    assert(one('SELECT status FROM sos_cases WHERE id = ?', cS.id).status !== 'done', 'lưu ô khác sau đó không rút Case đã giữ');
+  }));
+  check('D62c-4e · web: mọi lần lưu điểm MT một thông báo có Hoàn tác, chung một khoá; Case giữ lại được nêu tên; hộp còn mở thì hết "✓ Đã lưu" sau Hoàn tác', () => {
+    const se = web('modules/fasttrack/ScoreEntry.tsx'), tb = web('modules/cham/thongBaoVang.ts'), hop = web('modules/fasttrack/HopNhapDiemHop.tsx');
+    assert(/if \(r\?\.dao && !r\.tuDong\) \{[\s\S]{0,400}nutHoanTacDiem\(toast, 'luu-diem', r\.dao, sauHoanTac\)/.test(se) && !/thongBaoSuaDiem/.test(se), 'một thông báo, một khoá');
+    assert(/r\?\.giuCase\?\.length/.test(tb) && /r\.giuCase\.join/.test(tb), 'nêu tên Case giữ lại');
+    assert(/daKhop\.current\) setLuuAnh\(null\)/.test(hop), 'hộp');
+  });
+  check('D62c-4d · tin gộp "Case SOS · n HV" chung nhiều HV: HV khác vào sau không chặn Hoàn tác, tin còn đúng HV kia', thu(() => {
+    const ds = [hvFt(), hvFt()], mt = ds.map((h) => h.luot(1)), r: any[] = [];
+    for (const m of mt) for (const [k, patch] of THAP) r[mt.indexOf(m)] = nhap(m, k, patch, P.admin);
+    const khoa = one(`SELECT 'case-mt:' || class_id || ':' || attempt_no AS k FROM assessment_attempts WHERE id = ?`, mt[0]).k;
+    const coHv = (sid: number) => all('SELECT hv FROM notifications WHERE dedup_key = ?', khoa).filter((n) => (JSON.parse(n.hv) as number[]).includes(sid)).length;
+    const [a, b] = ds.map((h) => coHv(h.sid));
+    assert(a > 0 && a === b, `ca vô nghĩa: ${a} | ${b}`);
+    const kq = hoanTac(r[0].dao, P.admin);
+    bang([kq.giuCase ?? null, coHv(ds[0].sid), coHv(ds[1].sid), oCua(mt[0], 'speaking').band, oCua(mt[1], 'speaking').band], [null, 0, b, null, 3.5], 'chỉ HV vừa hoàn tác rời tin');
+  }));
+  check('D62c-4c · Hoàn tác khi đã nhập tiếp môn khác: chỉ trả ô đó, môn kia giữ, Case của ô đó rút; người khác 403; ô đã sửa tiếp 409; hai lần 409', thu(() => {
+    const h = hvFt(), mt = h.luot(1);
+    const l = nhap(mt, 'listening', { rawScore: 8 });
+    for (const [k, patch] of THAP.slice(1)) nhap(mt, k, patch);
+    bang(loiCua(() => hoanTac(l.dao, P.admin))?.status, 403, 'người khác');
+    const kq = hoanTac(l.dao);
+    bang([oCua(mt, 'listening').rawScore, oCua(mt, 'reading').rawScore, kq.giuCase ?? null], [null, 9, null], 'chỉ ô Listening');
+    assert(!caseMo(mt).some((c) => c.topic === 'listening') && caseMo(mt).some((c) => c.topic === 'reading'), `Case: ${JSON.stringify(caseMo(mt))}`);
+    bang(loiCua(() => hoanTac(l.dao))?.status, 409, 'hai lần');
+    const a = nhap(mt, 'reading', { rawScore: 12 });
+    nhap(mt, 'reading', { rawScore: 13 });
+    bang([loiCua(() => hoanTac(a.dao))?.status, oCua(mt, 'reading').rawScore], [409, 13], 'ô đã sửa tiếp');
+  }));
 }

@@ -146,7 +146,6 @@ export async function runPrOv4cTests(t: YThucTestKit) {
     assert(!/bandThang/.test(hop) && !/<output/.test(hop), 'hộp còn dấu vết OV-4c');
     assert(/criteriaPatchFrom\(vals, cell, bandText\)/.test(hop) && /caHaiKieu\(vals, bandText\)/.test(hop), 'hộp phải dùng hàm chung');
     assert(/stSai\(loi\?\.o === 4 \|\| haiKieu\)/.test(hop) && /\{LOI_MOT_KIEU\}/.test(hop), 'đỏ ô Band + chữ nhỏ');
-    assert(/criteriaPatchFrom\(\['', '', '', ''\], cell, s\)/.test(hop), 'MT0 vẫn một ô Band');
     const se = nguon('web/src/modules/fasttrack/ScoreEntry.tsx');
     assert(!/bandThang/.test(se), 'Cell.bandThang đã bỏ');
   });

@@ -284,7 +284,7 @@ function OYThuc({ h, lop, onXuLy }: { h: HvGon; lop: LopGon | undefined; onXuLy:
  */
 const COT_HV: CotBang[] = [
   { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 194 },
-  { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 64 },
+  { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 88 },
   { key: 'target', nhan: 'Target', kieu: 'so', rong: 58 },
   { key: 'thi', nhan: t('Dự kiến thi'), kieu: 'so', rong: 94 },
   { key: 'tvv', nhan: t('TVV'), kieu: 'chu', rong: 114 },

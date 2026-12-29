@@ -133,6 +133,11 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const thieu = nhapDuoc ? thieuNhanXetMt({ nenCo, coDiem: coDiemSau, band: bandSau, kyVong: kv, nhanXet: nx, nhom }) : null;
   const anh = JSON.stringify([tho, vals, bandText, nx, nhom, gv, lyDo]);
   const daLuu = luuAnh === anh;
+  /* N539 ⑦: vừa lưu xong mà ô về số cũ (bấm Hoàn tác khi hộp còn mở) → hết "✓ Đã lưu", nút Lưu trở lại; chữ đang có giữ nguyên. */
+  const daKhop = useRef(false);
+  useEffect(() => {
+    if (!daLuu) daKhop.current = false; else if (!doiDiem) daKhop.current = true; else if (daKhop.current) setLuuAnh(null);
+  }, [daLuu, doiDiem]);
   /* PR-19 K5-01: W / S mới gõ 1–3 tiêu chí, không Band = NHÁP (máy chủ giữ tiêu chí, band chưa có) — lưu xong ở lại hộp, báo thiếu mấy tiêu chí. */
   const thieuTc = motO || vang || bandText.trim() ? 0 : 4 - vals.filter((v) => v.trim() !== '' && v.trim() !== '-').length;
   const nhap = thieuTc > 0 && thieuTc < 4;

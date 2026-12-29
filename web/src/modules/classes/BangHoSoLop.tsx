@@ -82,7 +82,7 @@ export const caseKn = <C extends { category: string | null }>(ca: readonly C[], 
  */
 const cotCua = (o: { theoVai: boolean; motNut: boolean; coCase: boolean }): DinhNghiaCot[] => [
   { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: o.motNut ? 156 : 196 },
-  { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 72 }, { key: 'target', nhan: 'Target', kieu: 'so', rong: 64 },
+  { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 88 }, { key: 'target', nhan: 'Target', kieu: 'so', rong: 64 },
   { key: 'kq', nhan: t('Kết quả'), kieu: 'chu', rong: o.motNut ? 158 : 166 },
   ...(o.coCase ? [{ key: 'case', nhan: t('Case đang mở'), kieu: 'chu' as const, rong: o.motNut ? 130 : 162 }] : []),
   { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 94 }, { key: 'tvv', nhan: t('TVV'), kieu: 'chu', rong: 118 },
