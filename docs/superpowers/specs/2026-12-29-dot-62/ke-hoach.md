@@ -62,6 +62,7 @@ Thứ tự (29/12, máy ít RAM): 62a, 62c, 62f trước; rồi 62g, 62b; 62d, 6
 3. **⑰** GV cùng chi nhánh mở Hành trình của HV: thấy dòng đổi GV cũ, GV mới, ai còn nợ bàn giao. Chỉ ba điều đó, không nội dung bàn giao.
 4. **⑱** Lead TVV dùng được ô "Chọn TVV" ngay trong dòng việc, danh sách là TVV của chi nhánh mình; Head giữ như nay.
 5. **⑭** Head trả lời xin ý kiến: Hoàn tác được khi GV chưa đọc; GV đã đọc thì chỉ còn Sửa trả lời như nay. "Đã đọc" lấy từ tin chuông hoặc việc đã mở, không thêm cột nếu suy ra được.
+6. **N549** Đã xong, mục Tất cả: hiện cả việc của HV không còn lớp, tính theo chi nhánh của HV; cùng tập và cùng số với chọn từng GV. Không lộ HV chi nhánh khác.
 
 **[M]** mỗi quyền hai chiều: người được thì thấy đúng phần, người không được thì máy chủ từ chối; thử người chi nhánh khác. PTA chạy `/security-review` sau khi xong (K30).
 
