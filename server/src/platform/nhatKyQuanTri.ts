@@ -6,6 +6,7 @@
  * Đọc: lọc `entity_type IN (…)` — đi chỉ mục `idx_audit_entity`, không quét cả `audit_logs`.
  */
 import { db } from '../db.ts';
+import { NGUOI_NK, TEN_NK } from './audit.ts';
 import { can, type Principal } from '../permissions.ts';
 import { PERMISSIONS, PERMISSION_LABEL, laMaHanNhatKy, lonCuaHangMuc, nhanTabCv, nhanTruongHan, roleLabel, shortDate, tenMon } from '../../../shared/domain/index.ts';
 import { badRequest, forbidden } from '../util.ts';

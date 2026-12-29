@@ -12,7 +12,7 @@ export async function runPrDot62hTests(t: any) {
   const accounts: any = await import('../platform/accounts.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { createApp } = await import('../app.ts');
-  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts') as any;
+  const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
   const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
@@ -187,7 +187,7 @@ export async function runPrDot62hTests(t: any) {
     const ls: any = await import('../platform/lichSu.ts');
     const { loadPrincipal } = await import('../permissions.ts');
     const p = loadPrincipal(HEAD);
-    const dem = (sid: number) => { xoaNho(); const n = soCauSql(); ls.lichSu(p, { loai: 'hv', id: sid }); return soCauSql() - n; };
+    const dem = (sid: number): number => { let so = 0; chayTrongRequest('GET', () => { const n = soCauSql(); ls.lichSu(p, { loai: 'hv', id: sid }); so = soCauSql() - n; }); return so; };
     await vaoNgay(TODAY, async (goi) => {
       const x = await coKetQua(goi);
       const chon = (o: any) => goi(HEAD, `/cycles/${x.cy}/buoc-tiep`, { chon: 'hoc_tiep', batDau: TUAN_SAU, ...o });

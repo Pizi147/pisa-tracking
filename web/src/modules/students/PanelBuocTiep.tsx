@@ -1,7 +1,8 @@
-import { useContext, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useApi } from '../../lib/useApi.ts';
+import { taoGopSua } from '../../lib/luuChac.ts';
 import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
 import { KhungPanel, NutTiep } from '../../ui/KhungPanel.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
@@ -100,6 +101,16 @@ function KhoiSuaHocTiep({ bt, onSua, tat }: { bt: TrangThaiBuocTiep; onSua: SuaO
   return <div onBlur={roiO}><KhoiHocTiep key={lan} bt={bt} v={v} onChange={doi} loTrinh={bt.route ?? null} disabled={tat} daBatDau={bt.hen ? null : ct.tuan ?? null} /></div>;
 }
 
+/** Đợt 62h: bản đang vẽ của lựa chọn đã lưu. `tho` = bản `useApi` đã xét; `lan` đổi → dựng lại các ô (bản mới không phải do chính các ô này lưu). */
+type BanVe = { tho: TrangThaiBuocTiep; bt: TrangThaiBuocTiep; lan: number };
+const khoaVe = (b: TrangThaiBuocTiep) => `${b.chon}|${b.luc}|${b.hen}|${JSON.stringify(b.chiTiet)}|${b.target}|${b.lopNay?.id}|${JSON.stringify(b.monDangKy)}`;
+/** Lựa chọn đã lưu + các ô vừa bấm chưa tới máy chủ (`phu`): ô hiện đúng cái người bấm, lần bấm sau tính tiếp từ đó. */
+const kemPhu = (b: TrangThaiBuocTiep, phu: Record<string, unknown>): TrangThaiBuocTiep => (!b.chiTiet?.vao || !Object.keys(phu).length ? b : {
+  ...b, chiTiet: { ...b.chiTiet, vao: { ...b.chiTiet.vao, ...phu },
+    ...('monDangKy' in phu ? { mon: phu.monDangKy as string[] | null } : {}), ...('mucTieu' in phu ? { target: phu.mucTieu == null ? b.chiTiet.target : String(phu.mucTieu) } : {}),
+    ...('soMt' in phu ? { soMt: (phu.soMt as number | null | undefined) ?? null } : {}), ...('lyDo' in phu ? { lyDo: (phu.lyDo as string | undefined) ?? null } : {}) },
+});
+
 const LAM_MOI = ['/students', '/classes', '/hoc-vien-lop', '/cases', '/lo-trinh', '/my-work', '/cycles', '/tong-quan'];
 const lamMoi = () => LAM_MOI.forEach((k) => invalidate(k));
 const gio = gioVnNay;
@@ -135,7 +146,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   onClose: () => void; onDone?: () => void; onTiep?: (() => void) | null;
 }) {
   const { homNay } = useNgayNghiepVu();
-  const { data: bt, error, reload } = useApi<TrangThaiBuocTiep>(`/cycles/${cycleId}/buoc-tiep`, [cycleId]);
+  const { data: btTai, error, reload } = useApi<TrangThaiBuocTiep>(`/cycles/${cycleId}/buoc-tiep`, [cycleId]);
   const [chon, setChon] = useState<Chon | null>(chonSan ?? null);
   const [dung, setDung] = useState<GiaTriDung>({ ngay: '', lyDo: '', quayLai: false });
   const [hocTiep, setHocTiep] = useState<GiaTriHocTiep>(HOC_TIEP_TRONG);
@@ -150,6 +161,23 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   const [luuO, setLuuO] = useState<{ o: string; tt: TtLuu; loi?: string | null; luc?: string; hoanTac?: () => Promise<void> } | null>(null);
   const coHangXong = useContext(CoHangXong);
   const khoiPhuc = useKhoiPhucThiThat(cycleId, () => { reload(); onDone?.(); });
+  /* Đợt 62h (ý 4): các ô của lựa chọn đã lưu gửi lần lượt, bấm tiếp lúc đang lưu vẫn nhận (`taoGopSua`). Bản tải lại về giữa chừng không đè lên ô vừa bấm. */
+  type KqSua = TrangThaiBuocTiep & { dao?: number };
+  const oSua = useRef('');
+  const [khoaO, setKhoaO] = useState(false);   // hộp giao việc / đang Hoàn tác: không nhận bấm
+  const ve = useRef<BanVe | null>(null), taiCuoi = useRef(btTai);
+  taiCuoi.current = btTai;
+  const goiSua = useRef<{ gui: (phu: Record<string, unknown>) => Promise<KqSua>; da: (r: KqSua) => void }>(null!);
+  const [hang] = useState(() => taoGopSua<KqSua>((phu) => goiSua.current.gui(phu), (x) => (x.tt === 'da' ? goiSua.current.da(x.r)
+    : setLuuO({ o: oSua.current, tt: x.tt, ...(x.tt === 'loi' ? { loi: (x.loi as Error)?.message ?? null } : {}) }))));
+  if (btTai && btTai !== ve.current?.tho && !hang.dangGui()) {
+    const cu = ve.current, moi = btTai, cungVe = !!cu && cu.bt.cycleId === moi.cycleId && khoaVe(cu.bt) === khoaVe(moi);
+    /* Còn ô lưu lỗi mà vẫn là lựa chọn đó: giữ ô, chỉ thay nền; lựa chọn đã khác thì theo bản mới. */
+    const giuO = !!cu && cu.bt.cycleId === moi.cycleId && cu.bt.chon === moi.chon && Object.keys(hang.phu()).length > 0;
+    if (!cungVe && !giuO) hang.datPhu({});
+    ve.current = { tho: moi, bt: moi, lan: (cu?.lan ?? 0) + (cungVe || giuO ? 0 : 1) };
+  }
+  const bt = btTai && ve.current ? ve.current.bt : null;
 
   const tieuDe = t('Bước tiếp');
   const em = hocVien ?? (bt ? { id: bt.studentId, ten: '' } : null);
@@ -208,31 +236,47 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   /* N251 (chủ SP 16/12): sửa một ô của lựa chọn đã lưu = gửi lại lựa chọn + ô mới (máy chủ gỡ cũ, áp mới một giao dịch; `sua` → không đi thẳng). Hoàn tác = về đúng lựa chọn trước
      (đổi lớp ngay: bản chụp `dao`). "✓ Đã lưu · Hoàn tác" ngay dưới ô vừa sửa. */
   const xongSua = () => { lamMoi(); reload(); onDone?.(); };
-  const suaO: SuaO = (o, them, hoi, huy) => {
-    const vao = bt.chiTiet?.vao;
-    if (!vao) return;
-    const luu = async (giao?: boolean) => {
-      /* Hộp trả lời cho lần đổi này thay lựa chọn "Chỉ lưu" cũ trong `vao`. Học tiếp đã áp: Target / kỹ năng / Số MT có thể đã sửa ở hồ sơ, gửi số đang hiện. */
-      const r = await api.post<{ dao?: number }>(`/cycles/${cycleId}/buoc-tiep`, { ...vao, ...giuHocTiep(bt), ...them, ...(giao === undefined ? {} : { taoViec: giao ? undefined : false }), sua: true });
+  /** Phản hồi của máy chủ là bản mới nhất: vẽ luôn, không chờ tải lại. `dungLai` (Hoàn tác, vừa đổi lớp): các ô điền lại từ bản đó. */
+  const nhanBan = (r: KqSua | null, dungLai: boolean) => { if (r && 'chon' in r && ve.current) ve.current = { tho: taiCuoi.current ?? ve.current.tho, bt: r, lan: ve.current.lan + (dungLai ? 1 : 0) }; };
+  goiSua.current = {
+    /* Hộp trả lời cho lần đổi này thay lựa chọn "Chỉ lưu" cũ trong `vao`. Học tiếp đã áp: Target / kỹ năng / Số MT có thể đã sửa ở hồ sơ, gửi số đang hiện. */
+    gui: (phu) => { const b = ve.current!.bt; return api.post<KqSua>(`/cycles/${cycleId}/buoc-tiep`, { ...b.chiTiet?.vao, ...giuHocTiep(b), ...phu, sua: true }); },
+    da: (r) => {
       const dao = r?.dao;
-      setLuuO({ o, tt: 'da', luc: gio(), hoanTac: () => (dao ? api.post(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao }) : api.del(`/cycles/${cycleId}/buoc-tiep?sua=1`)).then(xongSua) });
+      nhanBan(r, r?.lopNay?.id !== ve.current?.bt.lopNay?.id);
+      setLuuO({ o: oSua.current, tt: 'da', luc: gio(), hoanTac: async () => {
+        setKhoaO(true);
+        try {
+          nhanBan(await (dao ? api.post<KqSua>(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao }) : api.del<KqSua>(`/cycles/${cycleId}/buoc-tiep?sua=1`)), true);
+          xongSua();
+        } finally { setKhoaO(false); }
+      } });
       xongSua();
-    };
-    setLuuO({ o, tt: 'dang' }); setDaLuu(null);
+    },
+  };
+  const suaO: SuaO = (o, them, hoi, huy) => {
+    if (!bt.chiTiet?.vao) return;
+    oSua.current = o; setDaLuu(null);
+    if (!hoi) { setLuuO({ o, tt: 'dang' }); void hang.sua(them).catch(() => { /* báo tại ô (`taoGopSua`) */ }); return; }
+    setKhoaO(true); setLuuO({ o, tt: 'dang' });
     (async () => {
-      const viec = await hoi?.() ?? [];
-      if (!viec.length) return luu();
+      await hang.xong();
+      const viec = await hoi();
+      if (!viec.length) return void await hang.sua(them).catch(() => { /* báo tại ô */ });
+      const truoc = hang.phu();
       setLuuO(null);
-      hop.mo({ tieuDe: daLuuK === 'hoc_tiep' ? t('Học tiếp và giao {n} việc', { n: viec.length }) : t('Lộ trình mới và giao {n} việc', { n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu, huy });
-    })().catch((e: any) => { huy?.(); setLuuO({ o, tt: 'loi', loi: e?.message ?? null }); });
+      hop.mo({ tieuDe: daLuuK === 'hoc_tiep' ? t('Học tiếp và giao {n} việc', { n: viec.length }) : t('Lộ trình mới và giao {n} việc', { n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'),
+        luu: (giao) => hang.sua({ ...them, taoViec: giao ? undefined : false }), huy: () => { hang.datPhu(truoc); setLuuO(null); huy?.(); } });
+    })().catch((e: any) => { huy?.(); setLuuO({ o, tt: 'loi', loi: e?.message ?? null }); }).finally(() => setKhoaO(false));
   };
   const dongO = (o: string) => (luuO?.o === o ? (
-    <p className="m-0 flex flex-wrap items-center gap-2 text-[13px]"><ChuLuu tt={luuO.tt} loi={luuO.loi} luc={luuO.luc} />{luuO.tt === 'da' && <NutHoanTac hoanTac={luuO.hoanTac} onHoanTac={() => setLuuO(null)} />}</p>
+    <p className="m-0 flex flex-wrap items-center gap-2 text-[13px]"><ChuLuu tt={luuO.tt} loi={luuO.loi} luc={luuO.luc} />{luuO.tt === 'da' && <NutHoanTac hoanTac={luuO.hoanTac} onHoanTac={() => setLuuO(null)} />}
+      {luuO.tt === 'loi' && Object.keys(hang.phu()).length > 0 && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => void hang.thuLai().catch(() => { /* báo tại ô */ })}>{t('Thử lại')}</button>}</p>
   ) : null);
   const ct = bt.chiTiet ?? null;
   const suaTaiCho = !!ct?.suaDuoc && bt.coTheChon;
-  const tatSua = luuO?.tt === 'dang' || tt === 'dang';
-  const khoaKhoi = `${bt.luc}|${JSON.stringify(ct)}|${bt.target}|${bt.lopNay?.id}|${JSON.stringify(bt.monDangKy)}`;
+  const tatSua = khoaO || tt === 'dang';   // Đợt 62h: đang lưu ô khác vẫn bấm, gõ được
+  const btO = kemPhu(bt, hang.phu());
   const chiTietDoc: [string, ReactNode][] = !ct ? [] : daLuuK === 'dung'
     ? [[t('Từ ngày'), ct.ngay ? ngayHan(ct.ngay) : null], [t('Lý do'), ct.lyDo], [t('Có thể quay lại học'), bt.chon === 'tam_dung' ? t('Có') : t('Không')]]
     : daLuuK === 'hoc_tiep'
@@ -242,10 +286,10 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
       : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Môn học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : null],
         [t('Số lượng MT'), ct.vao?.route === ROUTE_KHAC ? null : ct.soMt ?? null]];
   const khoiChiTiet = !ct || ((chon === 'dung' || chon === 'hoc_tiep') && chon !== daLuuK) ? null : suaTaiCho ? (
-    <div key={khoaKhoi} className="mt-3 flex flex-col gap-1.5">
-      {daLuuK === 'dung' && <><KhoiSuaDung bt={bt} onSua={suaO} tat={tatSua} />{dongO('dung')}</>}
-      {daLuuK === 'hoc_tiep' && <><KhoiSuaHocTiep bt={bt} onSua={suaO} tat={tatSua} />{dongO('hoc_tiep')}</>}
-      {daLuuK === 'lo_trinh_moi' && <KhoiLoTrinhDaLuu bt={bt} onSua={suaO} dong={dongO} tat={tatSua} />}
+    <div key={ve.current!.lan} className="mt-3 flex flex-col gap-1.5">
+      {daLuuK === 'dung' && <><KhoiSuaDung bt={btO} onSua={suaO} tat={tatSua} />{dongO('dung')}</>}
+      {daLuuK === 'hoc_tiep' && <><KhoiSuaHocTiep bt={btO} onSua={suaO} tat={tatSua} />{dongO('hoc_tiep')}</>}
+      {daLuuK === 'lo_trinh_moi' && <KhoiLoTrinhDaLuu bt={btO} onSua={suaO} dong={dongO} tat={tatSua} />}
     </div>
   ) : <div className="mt-3"><TruongDoc dong={chiTietDoc} /></div>;
   const viecTiep = onTiep ? <NutTiep onClick={onTiep} /> : undefined;
