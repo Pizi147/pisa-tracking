@@ -45,7 +45,7 @@ Case hết PA từ trước ngày lên bản tính hạn từ ngày lên bản (
 ## PTA cần biết
 1. **②** Có phần được đồng ý thì thẻ ghi "Đã duyệt", dù phần cuối bị từ chối; lời kèm kể từng phần, tiêu đề tin là "Đã duyệt một phần". Huỷ quyết định của thẻ đã đóng chỉ trả phần cuối; các phần quyết trước có Hoàn tác riêng ở thẻ. Từ chối từng phần vẫn cần lý do (N50-6).
 2. **②** Hoàn tác một phần thì web không tự duyệt thẻ đó khi quá hạn nữa (như N334 ②). Phần bị từ chối đã có người làm thì không Hoàn tác được.
-3. **③** HV đã đạt lại, SOS 0, Case nhẹ, Case đã chọn hướng theo dõi: không ra Thêm PA. **PA bổ trợ đã chạy tới Cuối khoá (hoặc Mini Test) cũng không**: tôi giữ luật sẵn có là việc tiếp thành Chốt Case (phép kiểm LT2a (5)), N539 ③ không nói tới ca này. Muốn vẫn ra Thêm PA thì bỏ một dòng ở `HET_PA_SQL`. Mở lại Case thì hướng cũ do máy đặt lúc đóng được xoá, nếu không Case mở lại không ra việc.
+3. **③** HV đã đạt lại, SOS 0, Case nhẹ, Case đã chọn hướng theo dõi: không ra Thêm PA. **PA bổ trợ đã chạy tới Cuối khoá (hoặc Mini Test) cũng không**: việc tiếp vẫn là Chốt Case, đã được chốt "Giữ Chốt Case" ngày 29/12 (phép kiểm LT2a (5), D62b-3c). Chưa ghi vào `plan.md` 1.6, PTA ghi khi gộp. Mở lại Case thì hướng cũ do máy đặt lúc đóng được xoá, nếu không Case mở lại không ra việc.
 4. **③** Chỉ số Phân tích `case-thieu-pa` và chuông giao Case giữ nguyên (vùng của 62e).
 5. **⑤** Chỉ chặn ở form; máy chủ không bắt buộc ô Quyết định.
 6. **⑧** Áp cho mọi hạn của Case dời khi đổi GV, kể cả đổi qua người thứ ba. Đã ghi kết quả hoặc dời tay ở giữa thì tính lại như thường. Sổ nghĩa vụ không đếm đôi: sửa `phanTich/soNghiaVu.ts`, **62e cũng làm ở tệp này**, gộp thì xem hai chỗ `chuyenLopCn`, `chuyenLop1Cn`.
