@@ -468,22 +468,12 @@ export async function runPrDot41bTests(t: any) {
   }));
   const ngayGia = async () => (await import('../demoConfig.ts')) as any;
   void ngayGia;
-  check('41b-7d · Tạm dừng lúc chờ chọn rồi quay lại: hai Case về, việc chọn mở lại, hạn từ hôm quay lại; Tạm dừng lúc chờ Head: quay lại thì S chạy; Hoàn tác Tạm dừng về như cũ', thu(() => {
+  check('41b-7d (N539 ①) · Tạm dừng lúc chờ chọn, lúc chờ Head rồi quay lại: Case, việc chọn đã thôi, thẻ đóng, không gì mở lại; Hoàn tác Tạm dừng về như cũ', thu(() => {
     const nghi = (tt: string) => goi(() => students.setStudentStatus(HEAD, sid, tt, TODAY, 'thử'));
     m1Chot(); quaHan();
-    nghi('inactive');
-    bang([moCua().length, dongChon().status, may()], [0, 'removed', 0], 'lúc nghỉ');
-    nghi('active');
-    bang([moCua().map((c) => c.chon_sos), dongChon().status, goi(() => cb.xemChon(GVCN, chonId())).han], [['cho', 'cho'], 'pending', d.hanPhoiHop('chon_buoc_sos', `${TODAY}T03:00:00.000Z`, null)], 'quay lại');
-    mo(GVCN, than()); for (const c of moCua()) chayThat(c.id, `mở sau khi quay lại ${c.topic}`);
-    for (const quet of [false, true]) {
-      const x = choDuyet();
-      nghi('inactive'); if (quet) goi(() => yc.quetYeuCau(TODAY));
-      nghi('active'); goi(() => yc.quetYeuCau(TODAY));
-      const S = caseCua('S');
-      assert(S, 'Case S mất'); chayThat(S.id, `S sau khi quay lại (quét ${quet})`);
-      bang([one('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', x.t.id).trang_thai, dongChon().status], ['tu_dong', 'done'], 'thẻ');
-    }
+    const daThoi = (luc: string) => bang([moCua().length, dongChon().status, may(), the().length], [0, 'removed', 0, 0], luc);
+    nghi('inactive'); daThoi('lúc nghỉ');
+    goi(() => students.hoanTacTamDung(HEAD, sid));
     m1Chot();
     const truoc = moCua().map((c) => [c.id, c.chon_sos, c.tam]);
     nghi('inactive'); goi(() => students.hoanTacTamDung(HEAD, sid));
@@ -491,6 +481,9 @@ export async function runPrDot41bTests(t: any) {
     const y = choDuyet();
     nghi('inactive'); goi(() => students.hoanTacTamDung(HEAD, sid));
     bang([cs(y.S)?.chon_sos, the().length, dongChon().status], ['xin_bo', 1, 'pending'], 'Hoàn tác Tạm dừng lúc chờ Head');
+    nghi('inactive'); daThoi('nghỉ lúc chờ Head'); goi(() => yc.quetYeuCau(TODAY));
+    nghi('active'); goi(() => yc.quetYeuCau(TODAY)); daThoi('quay lại');
+    bang(one('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', y.t.id).trang_thai, 'tu_dong', 'thẻ');
   }));
   check('41b-7e · sửa điểm hết SOS, huỷ lượt rồi khôi phục lượt: không Case treo, khôi phục về đúng số Case và trạng thái', thu(() => {
     m1Chot();

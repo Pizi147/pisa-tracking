@@ -605,7 +605,7 @@ function quayLaiDeHocTiep(q: Principal, c: any, homNay: string, ghi: GhiBuocTiep
   if (!c.em_archived) return c;
   /* Rà PTA #2939 ③: như POST /quay-lai — lớp cũ đã kết thúc thì không mở lại lớp cho một em: ghi danh về lớp cũ rồi Học tiếp sang lớp chọn (Chuyển lớp, cùng giao dịch). */
   if (c.em_status === 'inactive') { setStudentStatus(q, c.student_id, 'active', homNay, 'Quay lại học — Học tiếp sau thi', null, { lopKetThucDuoc: true, buocTiep: true }); ghi.quayLaiTu = 'tam_dung'; }
-  else if (c.em_status === 'finished') { hocLai(q, c.student_id, { date: homNay, lyDo: 'Học tiếp sau thi', lopKetThucDuoc: true }); ghi.quayLaiTu = 'ket_thuc'; }
+  else if (c.em_status === 'finished') { hocLai(q, c.student_id, { date: homNay, lyDo: 'Học tiếp sau thi', lopKetThucDuoc: true, baoSau: true }); ghi.quayLaiTu = 'ket_thuc'; }
   const c2 = docLoTrinh(c.id);
   const lop = db().prepare('SELECT code, status FROM classes WHERE id = ?').get(c2.lop_id ?? -1) as any;
   if (lop?.status === 'finished' && (!lopMoiId || lopMoiId === c2.lop_id)) throw loiHttp(400, 'Lớp {x} đã kết thúc — chọn lớp để HV học tiếp.', { x: lop.code });
@@ -713,7 +713,7 @@ function batDauBangHocLai(q: Principal, c: any, o: { date: string; lopMoiId: num
   if (!o.lopMoiId) ghi.dongHan = conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE id = ? AND status = 'abandoned'`).run(c.id).changes > 0;
   /* P7 (E2): Lộ trình mới "Giữ lớp" khi lớp cũ đã kết thúc → máy chủ tự mở lại lớp (web không phải gửi `moLaiLop`). */
   hocLai(q, c.student_id, { date: o.date, lyDo: o.lyDo ?? LY_DO_MOI, moLaiLop: o.moLaiLop === true || !!ghi.loTrinhMoi, lopMoiId: o.lopMoiId, mucTieu: o.mucTieu ?? null, thangThi: o.thangThi ?? null, sauThi: ghi.loTrinhMoi ?? null, taoViec: o.taoViec,
-    resetBac: !!ghi.tuLuuTru });   // N224 ⑥: em ở Lưu trữ lúc chọn — Bước tiếp › Lộ trình mới là Quay lại học › Lộ trình mới: reset bậc vi phạm (đang học: giữ, N36)
+    resetBac: !!ghi.tuLuuTru, baoDu: !!(ghi.tuTamDung || ghi.tuLuuTru) });   // N224 ⑥: em ở Lưu trữ lúc chọn — Bước tiếp › Lộ trình mới là Quay lại học › Lộ trình mới: reset bậc vi phạm (đang học: giữ, N36)
 }
 
 /** "Hướng tiếp" của bản chụp mới nhất theo lựa chọn (một nguồn cho Tổng kết, Các lộ trình, Tổng kết lớp); nhớ hướng cũ để hoàn tác. Chưa có bản chụp (hẹn chưa bắt đầu) → không làm gì. */
@@ -854,7 +854,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       if (c.em_status === 'active') {
         const giao = taoViec === true && !giuViec && !c.em_archived && !!c.lop_id, luc = nowIso();
         setStudentStatus(q, c.student_id, 'inactive', ngayDung, lyDoDung ?? 'Tạm dừng sau thi', undefined, { buocTiep: true, viecLuc: ghi.viecLuc }); ghi.tamDung = true;
-        if (giao && tuyenLeHv(p, 'tam_dung', c.student_id, c.student_id, dongDung('Tạm dừng', ngayDung, lyDoDung), true).length) ghi.viecLuc = luc;
+        if (!giuViec && tuyenLeHv(p, 'tam_dung', c.student_id, c.student_id, dongDung('Tạm dừng', ngayDung, lyDoDung), giao).length) ghi.viecLuc = luc;   // N539 ⑳: không giao việc vẫn báo
       }
       else if (c.em_status === 'finished') { ketThucSangTamDung(q, c.student_id, ngayDung, lyDoDung ?? 'Tạm dừng sau thi', { buocTiep: true }); ghi.ketThucSangTd = true; }   // HOTFIX-MO-KHOA: Kết thúc → Tạm dừng thẳng · N224: Hoàn tác về Kết thúc
     } else if (chon === 'lo_trinh_moi' && lopMoiId && c.ghi_danh === 'active' && (conn.prepare('SELECT status FROM students WHERE id = ?').get(c.student_id) as any).status === 'active') {
@@ -910,6 +910,8 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       notifyLo([...nhan].map((userId) => ({ nhom: 'biet', userId, kind: 'hoc_tiep', title: `Học tiếp · ${s.full_name}${lop ?? c.lop_code ? ` · ${lop ?? c.lop_code}` : ''}`,
         body: hen ? `Bắt đầu ${tuanLich(hen, homNay)}` : null, entityType: 'student', entityId: c.student_id,
         dedupKey: `hoc_tiep:${cycleId}:${homNay}`, duong: duongHoSoHocVien(c.student_id, { buocTiep: cycleId }) })));
+      /* N539 ⑳: HV đang ở Lưu trữ thì đây cũng là quay lại học — báo nốt người chưa có tin trên. */
+      if (ghi.quayLaiTu) tuyenLeHv(p, 'quay_lai', c.student_id, c.student_id, [], false, !hen && !!lopMoiId && lopMoiId !== c.lop_id, null, { tru: [...nhan] });
     }
     docTruocGhi([...docChoXem(p, cycleId, c.student_id), () => ttEm(c.student_id)]);
     const kq = trangThaiBuocTiep(p, cycleId, false);

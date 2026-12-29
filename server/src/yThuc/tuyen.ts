@@ -19,7 +19,7 @@ import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, nhanLyDoBo, tenViec,
-  buocNgan, coPhieu, LENH_BI_THAY_SQL,
+  buocNgan, coPhieu, LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL,
   BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, tenLanXuLy, cauBaoPh, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiQuaBpxl, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
@@ -783,7 +783,7 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
                N287: ô 4 = người được giao của đợt đã xong phiếu này (dòng khung theo LỚP, đợt mới đặt lại tao_luc, đợt sau không tính cho phiếu cũ). */
             (SELECT json_array(CASE WHEN k.trang_thai = 'mo' AND ${CON_LAM('k.phu_trach_id')} THEN k.phu_trach_id END, ku.full_name, CASE WHEN k.trang_thai = 'mo' THEN ${HAN_TAY_BG_SQL('ban_giao', 'k', 'l')} END,
                 CASE WHEN k.tao_luc <= l.xac_nhan_luc THEN k.phu_trach_id END) FROM viec_ban_giao k
-              LEFT JOIN users ku ON ku.id = k.phu_trach_id WHERE k.id = l.lop_nguon_id AND k.trang_thai != 'bo') AS kbg, l.han_gvbm, ${LENH_BI_THAY_SQL('l')} AS bi_thay,
+              LEFT JOIN users ku ON ku.id = k.phu_trach_id WHERE k.id = l.lop_nguon_id AND k.trang_thai != 'bo') AS kbg, l.han_gvbm, ${LENH_BI_THAY_SQL('l')} AS bi_thay, ${LENH_TRUOC_QUAY_LAI_SQL('l')} AS truoc_ql,
             ${theoLo ? `(SELECT MIN(x.id) FROM lenh_chuyen_lop x WHERE x.id IN (SELECT value FROM json_each(?1)) AND x.lop_nguon_id = l.lop_nguon_id AND x.ngay_ra_lenh = l.ngay_ra_lenh)` : 'NULL'} AS neo
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id LEFT JOIN users nu ON nu.id = l.nguoi_ra_lenh
        LEFT JOIN users xu ON xu.id = l.xac_nhan_boi JOIN classes cn ON cn.id = l.lop_nguon_id LEFT JOIN classes cd ON cd.id = l.lop_dich_id
@@ -805,6 +805,7 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
         ? buoc({ khoa: 'ban_giao', ten: 'Bàn giao', trangThai: 'xong', nguoi: r.xn_ten ?? null, ...moc(r.xac_nhan_luc), ids: [r.xac_nhan_boi], lam: [r.xac_nhan_boi], pt: kb?.[3] ? [kb[3]] : [], cungLuc: true, viec })
         /* N255: lệnh sau cùng lớp nguồn đã thay → không còn việc Bàn giao ở lệnh này (bàn giao theo lệnh sau). */
         : r.bi_thay ? buoc({ khoa: 'ban_giao', ten: t.hanGvbm ? BUOC_CL.gvcn : 'Bàn giao', trangThai: 'bo', chiTiet: 'Theo quyết định sau', cungLuc: true })
+        : r.truoc_ql ? buoc({ khoa: 'ban_giao', ten: 'Bàn giao', trangThai: 'bo', chiTiet: 'HV nghỉ rồi quay lại', cungLuc: true })
         : buoc({ khoa: 'ban_giao', ten: 'Bàn giao', trangThai: 'dang', nguoi: kb?.[0] ? kb[1] ?? null : chinh?.ten ?? null, ids: gv, pt: kb?.[0] ? gv : [], han: kb?.[2] ?? r.han_gvcn, cungLuc: true, viec }));
     }
     ds(r.bp).forEach((b, i) => t.buoc.push(...buocBaoPh(t, b, homNay, { khoa: `bao_ph:${b.id}`, ten: i ? 'Báo lại PH' : BUOC_CL.tvv, tvvTen: r.tvv_ten ?? null }).map((x) => Object.assign(x, { cungLuc: true }))));

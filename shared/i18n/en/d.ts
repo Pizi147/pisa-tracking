@@ -160,7 +160,7 @@ const EN_D_WEB = {
   'Vấn đề khác, mở Case riêng': 'Different issue, new case',
 
   /* Bảng kỹ năng (SkillBoard) */
-  'HV đang Tạm dừng học — mọi hạn đang dừng; quay lại học thì hạn tính lại từ ngày quay lại': 'Student is on pause — all due dates are paused and restart from the return date',
+  'HV đang Tạm dừng học. Quay lại học không mở lại việc cũ': 'Student is on pause. Return to study does not reopen old work',
   'Chưa có hạng mục nào để theo dõi': 'Nothing to track yet',
   'Gần nhất': 'Latest',
   'Không có việc tiếp': 'Nothing next',

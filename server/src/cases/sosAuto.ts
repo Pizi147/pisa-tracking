@@ -792,12 +792,6 @@ export function datLaiHanCase(studentId: number, homNay: string, ketThucTu?: str
   ghiHanDoi(ds);
   return ds;
 }
-/** Đợt 39b-3: quay lại học dời lịch MT → mốc PA quy chế đi theo và kéo hạn lần nữa. Điền ngay, không chờ COMMIT (`henDienMoc`), để nhật ký giữ được trước, sau cho Hoàn tác. */
-export function dienMocSauNghi(studentId: number): HanDoi[] {
-  const ds = keHoachMocQuyChe({ studentIds: [studentId], doi: choMoc.doi }).map((r): HanDoi => ['pa_moc', r.id, r.cu, [r.han, r.moc]]);
-  if (ds.length) ghiHanDoi(ds);
-  return ds;
-}
 
 /**
  * OV-13a (A, chủ SP 15/10): KỸ NĂNG ĐÃ ĐẠT kỳ vọng (lượt MT sau — mốc `passed`; hoặc Overall đạt — mốc `overall_dat`) → PA quy chế ĐANG CHẠY của Case sang

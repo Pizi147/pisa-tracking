@@ -1,15 +1,15 @@
 /**
  * LƯU TRỮ ĐÓNG HẲN VIỆC (chủ SP 26/11): em vào Lưu trữ (Tạm dừng / Kết thúc học) → việc còn mở của em ĐÓNG — Phối hợp SOS (+ phần Meeting), Trao đổi với PH, Tình hình
  * học tập, Trả lại vi phạm; Tạm dừng đóng cả Case / PA (Kết thúc học đã đóng Case "Học viên kết thúc khoá" ở `setStudentStatus`). Mã hệ thống `system_luu_tru` /
- * lý do Case `luu_tru`, dòng giữ nguyên. N273 c1 (chủ SP 18/12): Tạm dừng đưa Case còn mở vào Thùng rác (`thungRac`, khôi phục được) thay vì đóng `luu_tru`;
- * nhật ký cũ (`case`) vẫn mở lại theo đường cũ. Quay lại học KHÔNG mở lại (chỉ việc mới); Hoàn tác Tạm dừng / Kết thúc học trả ĐÚNG các dòng lần đó đóng
- * (`moLaiViecLuuTru`, chỉ dòng còn mang dấu hệ thống). Id lưu ở nhật ký `student.status` của lần đó. Gọi trong giao dịch của nơi gọi.
- * Không đóng (luật / dữ liệu): ghi KQ thi thật (chủ SP giữ); vi phạm chưa xử lý và Mini Test chưa có trạng thái để đóng — ẩn khỏi việc khi em Lưu trữ như cũ.
+ * lý do Case `luu_tru`, dòng giữ nguyên. N539 ⑨ (thay N273 c1): Case thôi hẳn mà hồ sơ vẫn xem lại được, không vào Thùng rác (Thùng rác xoá hẳn sau 30 ngày); nhật ký Đợt 53
+ * tới 61 còn mang `thungRac`, Hoàn tác vẫn trả. Tạm dừng đóng thêm mọi thẻ đang chờ, việc giao tay, việc tuyến và Nhận thông tin Chuyển lớp của HV. Quay lại học KHÔNG mở lại
+ * (chỉ việc mới); Hoàn tác Tạm dừng / Kết thúc học trả ĐÚNG các dòng lần đó đóng (`moLaiViecLuuTru`, chỉ dòng còn mang dấu hệ thống). Id lưu ở nhật ký `student.status` của lần đó.
+ * Gọi trong giao dịch của nơi gọi. Không đóng: ghi KQ thi thật (chủ SP giữ), quyết định chuyển lớp đã chốt (N273 c1), việc của chính lần Tạm dừng. Việc tính khi đọc (vi phạm, ô
+ * chấm, Bàn giao) lọc theo mốc quay lại (`LAN_QUAY_LAI_SQL`); Mini Test ẩn theo Case đã đóng.
  */
-import { db, docTruocGhi, theoLo } from '../db.ts';
+import { chenNhieuDong, db, docTruocGhi, theoLo } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
-import { boCaseTamVaoThungRac, docChoXoaCase } from '../cases/cases.ts';
 import { chinhKyNangCho } from '../cases/chonKyNang.ts';
 import { boNguoiNhanMatVai } from '../cases/hanChuyenLop.ts';
 import { docChoKhoiPhuc, docMucRac, khoiPhucMuc, theTrongRac } from '../platform/thungRac.ts';
@@ -17,12 +17,16 @@ import { moiHanThe } from '../duyet/yeuCau.ts';
 import { notifyLo } from '../platform/audit.ts';
 import { sauMoLaiHopViPham } from '../worklist/giaoViec.ts';
 import { goTinTuXongSos, moChaTuXong } from '../yThuc/sosCha.ts';
-import { caseTopicLabel, duongHoSoHocVien } from '../../../shared/domain/index.ts';
+import { ROI } from '../classes/lienPhongBan.ts';
+import { headGdcnO, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
+import { LY_DO_CHO_DUYET_BO, caseTopicLabel, duongHoSoHocVien } from '../../../shared/domain/index.ts';
 
-/** N276 · N273 (Việc để sau PR-53): chuông GV giữ Case khi Case vào Thùng rác lúc HV Tạm dừng — khoá theo mục Thùng rác; khôi phục gỡ tin chưa đọc. */
+/** N273 (Việc để sau PR-53): chuông GV giữ Case khi Case đóng vì HV Tạm dừng; Hoàn tác gỡ tin chưa đọc. */
+const KHOA_CASE_DONG = (caseId: number) => `case-tam-dung:${caseId}:`;
+/** Như trên, của các lần Tạm dừng còn bỏ Case vào Thùng rác (trước Đợt 62). */
 const KHOA_CASE_RAC = (rac: number) => `case-rac-tam:${rac}`;
 
-export type DongLuuTru = { lyDoCase?: 'luu_tru' | 'course_ended'; case: ChupCaseDong[]; /** N273 c1: mục Thùng rác của Case lần Tạm dừng này bỏ. */ thungRac?: number[]; tinHieu: number[]; phoiHop: number[]; meeting: number[]; baoPh: number[]; tinhHinh: number[]; traLai: number[];
+export type DongLuuTru = { lyDoCase?: 'luu_tru' | 'course_ended'; case: ChupCaseDong[]; /** Lần Tạm dừng trước Đợt 62: mục Thùng rác của Case. */ thungRac?: number[]; tinHieu: number[]; phoiHop: number[]; meeting: number[]; baoPh: number[]; tinhHinh: number[]; traLai: number[];
   /** Rà #2223 P2-3: đề xuất xử lý Ý thức chờ duyệt / đã duyệt chờ thực hiện → `thu_hoi` (không vào số nào, giữ dòng) + thẻ duyệt chờ đóng. */
   xuLy?: { id: number; status: string }[]; theDuyet?: number[];
   /** BAOPH-0 (4.6): khối giao việc "Xử lý vi phạm" của em (`viec_xu_ly`, id = em) → `bo`; Hoàn tác trả `mo`. */
@@ -30,8 +34,12 @@ export type DongLuuTru = { lyDoCase?: 'luu_tru' | 'course_ended'; case: ChupCase
   /** LPB-1 (N73 ⑤): khung việc của em (Chốt ngày thi · Bổ sung hồ sơ · Xếp lịch MT) → `bo`; Hoàn tác trả `mo`. KQ thi thật giữ (chủ SP); Bước tiếp `bo` khi chưa ai được giao làm
    *  (`lam_boi` NULL) — người được giao ĐÃ CHỌN (Tạm dừng / Kết thúc chính là lựa chọn) giữ dòng để Hoàn tác ngắn (rà #2280 v3); lượt quét ngày đóng `xong`. */
   khung?: { bang: string; id: number }[];
-  /** N203 (C, N11 · N128): việc tay (`tasks` qua `task_students`, không phải việc chính tuyến / việc con — chúng theo việc chính) mà MỌI em gắn đều đã rời lớp → `stopped`; Hoàn tác trả tiến độ cũ. */
-  viecTay?: { id: number; progress: string }[];
+  /** N203 (C, N11 · N128): việc tay (`tasks` qua `task_students`) mà MỌI em gắn đều đã rời lớp → `stopped`; Hoàn tác trả tiến độ cũ. Tạm dừng: + việc con, việc chính các tuyến. */
+  viecTay?: { id: number; progress: string; review_on?: string | null; stop_reason?: string | null }[];
+  /** N539 ①: việc còn HV khác đang học → chỉ gỡ HV này khỏi việc; giữ nguyên dòng để Hoàn tác chèn lại. */ viecRoi?: Record<string, unknown>[];
+  /** N539 ①: dòng của HV ở việc Nhận thông tin Chuyển lớp (rời bảng), và việc hết HV vì thế. */ nhanTin?: { id: number; mau: string | null }[]; nhanTinBo?: number[];
+  /** N539 ①: đề nghị dời lịch thi đang chờ → `withdrawn`. */ doiLich?: number[];
+  /** N539 ①: bước SOS đang chờ duyệt bỏ (N434) — thẻ đóng thì bước là "đã bỏ" của hệ thống, không còn "Chờ duyệt bỏ". */ choBo?: number[];
   /** Đợt 22a: lượt có việc chính SOS còn mở lúc đóng việc con — máy đóng hết việc con thì việc chính tự xong (trigger), Hoàn tác mở lại. */
   sosMo?: number[] };
 const MA = 'system_luu_tru';
@@ -43,15 +51,15 @@ const capNhat = (ids: readonly number[], sql: (ph: string) => string, ...truoc: 
 
 /** Đóng việc còn mở của em. `lyDoCase`: đóng cả Case — 'luu_tru' (Tạm dừng), 'course_ended' (migrate: em đã Kết thúc học); null = không (Kết thúc học đóng Case ở đường riêng). */
 export function dongViecLuuTru(actorUserId: number | null, studentId: number, ngay: string, lyDoCase: 'luu_tru' | 'course_ended' | null,
-  /** N273 c1: Case còn mở vào Thùng rác (Tạm dừng); migrate cũ truyền false để giữ đường đóng `luu_tru` (Q1). */ caseVaoRac = lyDoCase === 'luu_tru'): DongLuuTru {
-  const luc = nowIso();
-  /* Một câu đọc + một lần bỏ mỗi Case; sau đó `closeCasesBySystem` chỉ còn rút tín hiệu chờ (không còn Case mở). */
-  const caseMo = caseVaoRac ? db().prepare(`SELECT c.id, ou.id AS u, c.topic, s.full_name AS hv FROM sos_cases c JOIN students s ON s.id = c.student_id
+  /** Migrate LUU-TRU-DONG truyền false: dữ liệu cũ, không báo ai. */ bao = lyDoCase === 'luu_tru'): DongLuuTru {
+  const luc = nowIso(), tamDung = lyDoCase === 'luu_tru', json = (x: unknown) => JSON.stringify(x);
+  const caseMo = bao ? db().prepare(`SELECT c.id, ou.id AS u, c.topic, s.full_name AS hv FROM sos_cases c JOIN students s ON s.id = c.student_id
       LEFT JOIN users ou ON ou.id = c.owner_user_id AND ou.status = 'active' AND ou.deleted_at IS NULL WHERE c.student_id = ? AND c.status != 'done'`).all(studentId) as { id: number; u: number | null; topic: string | null; hv: string }[] : [];
-  docTruocGhi(caseMo.flatMap((c) => docChoXoaCase(c.id, studentId)));   // Đợt 28a: mọi Case đọc chung lượt
-  const thungRac = caseMo.map((c) => boCaseTamVaoThungRac(c.id));
-  notifyLo(caseMo.flatMap((c, i) => c.u && c.u !== actorUserId ? [{ nhom: 'biet' as const, userId: c.u, kind: 'case_giao', title: `Case ${c.topic ? caseTopicLabel(c.topic) : 'Ý thức'} vào Thùng rác · ${c.hv} · HV Tạm dừng`,
-    entityType: 'student', entityId: studentId, dedupKey: KHOA_CASE_RAC(thungRac[i]), duong: duongHoSoHocVien(studentId) }] : []));
+  /* N539 ⑳: GV, Head, GĐCN của lớp đã có tin "Tạm dừng" của lần này → chỉ báo người giữ Case ngoài lớp. */
+  const lop = caseMo.length ? db().prepare(`SELECT c.id, c.branch_id AS cn FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status IN ('active', 'paused') ORDER BY e.status = 'active' DESC, e.id DESC LIMIT 1`).get(studentId) as { id: number; cn: number | null } | undefined : undefined;
+  const coTin = new Set(lop ? [...nguoiVaoLop(lop.id, lop.cn).keys(), ...headGdcnO(lop.cn).map((x) => x.u)] : []);
+  notifyLo(caseMo.flatMap((c) => c.u && c.u !== actorUserId && !coTin.has(c.u) ? [{ nhom: 'biet' as const, userId: c.u, kind: 'case_giao', title: `Case ${c.topic ? caseTopicLabel(c.topic) : 'Ý thức'} đã đóng · ${c.hv} · HV Tạm dừng`,
+    entityType: 'student', entityId: studentId, dedupKey: KHOA_CASE_DONG(c.id) + luc, duong: duongHoSoHocVien(studentId) }] : []));
   const cs = lyDoCase ? closeCasesBySystem({ actorUserId, studentId, reason: lyDoCase, on: ngay }) : null;
   /* Đợt 28a: câu đọc không chờ nhau đi một lượt (chỉ trong giao dịch gộp). */
   const docPhoiHop = () => idCua(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND status = 'pending'`, studentId);
@@ -65,12 +73,22 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
       UNION ALL SELECT 'viec_bo_sung_ho_so', id FROM viec_bo_sung_ho_so WHERE trang_thai = 'mo' AND id = ?1
       UNION ALL SELECT 'viec_xep_lich_mt', id FROM viec_xep_lich_mt WHERE trang_thai = 'mo' AND id IN (SELECT iv.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
         WHERE sc.student_id = ?1)`).all(studentId) as { bang: string; id: number }[];
-  const docViecTay = () => db().prepare(`SELECT t.id, t.progress FROM tasks t WHERE t.progress NOT IN ('done', 'stopped') AND t.tuyen_loai IS NULL AND t.parent_task_id IS NULL AND t.cha_loai IS NULL
-      AND t.id IN (SELECT task_id FROM task_students WHERE student_id = ?1)
-      AND NOT EXISTS (SELECT 1 FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id = t.id AND ts.student_id != ?1 AND s.status = 'active')`)
-    .all(studentId) as { id: number; progress: string }[];
+  /* Việc đang mở gắn HV. Tạm dừng: mọi việc trừ tuyến của chính lần Tạm dừng, kèm việc con chưa gắn HV nào của việc sẽ dừng; đường khác: chỉ việc gốc không tuyến. */
+  const CON_HV = (t: string) => `EXISTS (SELECT 1 FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id = ${t}.id AND ts.student_id != ?1 AND s.status = 'active')`;
+  const MO = (t: string) => `${t}.progress NOT IN ('done', 'stopped')`;
+  const docViecTay = () => db().prepare(`WITH RECURSIVE v(id) AS (SELECT t.id FROM tasks t LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE t.id IN (SELECT task_id FROM task_students WHERE student_id = ?1) AND ${MO('t')} AND NOT ${CON_HV('t')}
+        AND ${tamDung ? `COALESCE(t.tuyen_loai, c.tuyen_loai, '') != 'tam_dung'` : 't.tuyen_loai IS NULL AND t.parent_task_id IS NULL AND t.cha_loai IS NULL'}
+      ${tamDung ? `UNION SELECT k.id FROM v JOIN tasks k ON k.parent_task_id = v.id WHERE ${MO('k')} AND NOT EXISTS (SELECT 1 FROM task_students e WHERE e.task_id = k.id)` : ''})
+      SELECT t.id, t.progress, t.review_on, t.stop_reason FROM tasks t WHERE t.id IN (SELECT id FROM v) ORDER BY t.id`).all(studentId) as { id: number; progress: string; review_on: string | null; stop_reason: string | null }[];
+  const docViecRoi = () => (tamDung ? db().prepare(`SELECT e.* FROM task_students e JOIN tasks t ON t.id = e.task_id LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE e.student_id = ?1 AND ${MO('t')} AND ${CON_HV('t')}
+      AND COALESCE(t.tuyen_loai, c.tuyen_loai, '') != 'tam_dung' ORDER BY e.id`).all(studentId) as Record<string, unknown>[] : []);
+  const docNhanTin = () => (tamDung ? db().prepare(`SELECT d.id, d.mau, d.viec_id AS v FROM lenh_chuyen_lop l JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id JOIN viec_nhan_tin v ON v.id = d.viec_id AND v.trang_thai = 'mo'
+      WHERE l.student_id = ? AND COALESCE(d.mau, '') != '${ROI}'`).all(studentId) as { id: number; mau: string | null; v: number }[] : []);
+  const docDoiLich = () => (tamDung ? idCua(`SELECT r.id FROM skill_move_requests r JOIN assessment_attempts a ON a.id = r.attempt_id WHERE a.student_id = ? AND r.status = 'pending'`, studentId) : []);
+  const docThe = () => (tamDung ? idCua(`SELECT id FROM yeu_cau_duyet WHERE hoc_vien_id = ? AND trang_thai = 'cho'`, studentId) : []);
   const docXuLy = () => db().prepare(`SELECT id, status FROM discipline_measures WHERE student_id = ? AND status IN ('cho_duyet', 'da_duyet')`).all(studentId) as { id: number; status: string }[];
-  docTruocGhi([docPhoiHop, docMeetingXuLy, docBaoPh, docTinhHinh, docTraLai, docGiaoXuLy, docKhung, docViecTay, docXuLy]);
+  const docChoBo = () => (tamDung ? idCua(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND status = 'removed' AND remove_reason_code = '${LY_DO_CHO_DUYET_BO}'`, studentId) : []);
+  docTruocGhi([docPhoiHop, docMeetingXuLy, docBaoPh, docTinhHinh, docTraLai, docGiaoXuLy, docKhung, docViecTay, docXuLy, docViecRoi, docNhanTin, docDoiLich, docThe, docChoBo]);
   const phoiHop = docPhoiHop();
   const meeting = [...(phoiHop.length ? idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`, JSON.stringify(phoiHop)) : []),
     ...docMeetingXuLy()];
@@ -81,12 +99,22 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
   const khung = docKhung();
   const viecTay = docViecTay();
   const xuLy = docXuLy();
-  const theDuyet = xuLy.length ? idCua(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND trang_thai = 'cho' AND doi_tuong_loai = 'discipline_measure'
-      AND doi_tuong_id IN (SELECT value FROM json_each(?))`, JSON.stringify(xuLy.map((m) => m.id))) : [];
+  const viecRoi = docViecRoi(), dongNt = docNhanTin(), doiLich = docDoiLich(), theHv = docThe(), choBo = docChoBo();
   const sosMo = phoiHop.length || baoPh.length ? idCua(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x WHERE (x.id IN (SELECT value FROM json_each(?1))
       OR x.id IN (SELECT phoi_hop_id FROM viec_bao_ph WHERE id IN (SELECT value FROM json_each(?2)))) AND NOT EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = x.attempt_id AND c.xong_luc IS NOT NULL)`,
     JSON.stringify(phoiHop), JSON.stringify(baoPh)) : [];
+  /* Việc Nhận thông tin hết HV thì đóng như lúc quyết định cuối bị huỷ. */
+  capNhat(dongNt.map((d) => d.id), (ph) => `UPDATE viec_nhan_tin_dong SET mau = '${ROI}' WHERE id IN (${ph})`);
+  const nhanTinBo = dongNt.length ? idCua(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_em', bo_luc = ?1 WHERE id IN (SELECT value FROM json_each(?2))
+      AND NOT EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = viec_nhan_tin.id AND COALESCE(d.mau, '') != '${ROI}') RETURNING id`, luc, json([...new Set(dongNt.map((d) => d.v))])) : [];
+  /* Đề nghị đổi hạn của việc vừa dừng không mang HV: tìm theo việc. */
+  const theDuyet = [...new Set([...theHv, ...(xuLy.length || viecTay.length || nhanTinBo.length ? idCua(`SELECT id FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND ((loai = 'y_thuc' AND doi_tuong_loai = 'discipline_measure'
+      AND doi_tuong_id IN (SELECT value FROM json_each(?1))) OR (loai = 'doi_han' AND (doi_tuong_loai, doi_tuong_id) IN (SELECT 'viec:van_hanh', value FROM json_each(?2) UNION ALL SELECT 'viec:nhan_tin', value FROM json_each(?3))))`,
+    json(xuLy.map((m) => m.id)), json(tamDung ? viecTay.map((v) => v.id) : []), json(nhanTinBo)) : [])])];
+  capNhat(doiLich, (ph) => `UPDATE skill_move_requests SET status = 'withdrawn', updated_at = ? WHERE id IN (${ph})`, luc);
+  capNhat(viecRoi.map((r) => r.id as number), (ph) => `DELETE FROM task_students WHERE id IN (${ph})`);
   capNhat(phoiHop, (ph) => `UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = '${MA}', removed_by = NULL, removed_at = ?, updated_at = ? WHERE id IN (${ph})`, ngay, luc);
+  capNhat(choBo, (ph) => `UPDATE sos_coordination_actions SET remove_reason_code = '${MA}', updated_at = ? WHERE id IN (${ph})`, luc);
   capNhat(meeting, (ph) => `UPDATE meeting_phan SET trang_thai = 'bo' WHERE id IN (${ph})`);
   capNhat(baoPh, (ph) => `UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = '${MA}', bo_boi = NULL, bo_luc = ? WHERE id IN (${ph})`, luc);
   /* Tình hình / Trả lại không có cột lý do: "rút" với người rút / người xong trống = hệ thống (người dùng rút luôn ghi người). */
@@ -100,12 +128,13 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
   }
   capNhat(xuLy.map((m) => m.id), (ph) => `UPDATE discipline_measures SET status = 'thu_hoi', updated_at = ? WHERE id IN (${ph})`, luc);
   capNhat(theDuyet, (ph) => `UPDATE yeu_cau_duyet SET trang_thai = 'tu_dong', ly_do_dong = '${LY_DO_THE}', xu_ly_luc = ? WHERE id IN (${ph}) AND trang_thai = 'cho'`, luc);
-  return { ...(lyDoCase ? { lyDoCase } : {}), case: cs?.chup ?? [], ...(thungRac.length ? { thungRac } : {}), tinHieu: cs?.withdrawnSignalIds ?? [], phoiHop, meeting, baoPh, tinhHinh, traLai,
-    ...(xuLy.length ? { xuLy, theDuyet } : {}), ...(giaoXuLy.length ? { giaoXuLy } : {}), ...(khung.length ? { khung } : {}), ...(viecTay.length ? { viecTay } : {}), ...(sosMo.length ? { sosMo } : {}) };
+  return { ...(lyDoCase ? { lyDoCase } : {}), case: cs?.chup ?? [], tinHieu: cs?.withdrawnSignalIds ?? [], phoiHop, meeting, baoPh, tinhHinh, traLai,
+    ...(xuLy.length ? { xuLy } : {}), ...(theDuyet.length ? { theDuyet } : {}), ...(viecRoi.length ? { viecRoi } : {}), ...(dongNt.length ? { nhanTin: dongNt.map((d) => ({ id: d.id, mau: d.mau })), nhanTinBo } : {}), ...(doiLich.length ? { doiLich } : {}), ...(choBo.length ? { choBo } : {}),
+    ...(giaoXuLy.length ? { giaoXuLy } : {}), ...(khung.length ? { khung } : {}), ...(viecTay.length ? { viecTay } : {}), ...(sosMo.length ? { sosMo } : {}) };
 }
 
 /**
- * N273 c1 · N276: khôi phục Case lần Tạm dừng bỏ vào Thùng rác — Hoàn tác Tạm dừng và Quay lại học (Học tiếp). Mục đã khôi phục / hết hạn / gốc đổi → bỏ qua
+ * N273 c1: khôi phục Case mà lần Tạm dừng trước Đợt 62 bỏ vào Thùng rác — chỉ Hoàn tác Tạm dừng (N539 ①: Quay lại học không mở lại). Mục đã khôi phục / hết hạn / gốc đổi → bỏ qua
  * (mục vẫn ở Quản trị › Đã xoá). Trả id Case đã về. Gọi trong giao dịch của nơi gọi.
  */
 export function khoiPhucCaseRac(actorUserId: number | null, ids: readonly number[] | undefined): number[] {
@@ -138,23 +167,32 @@ export function moLaiMeetingDaDong(ids: readonly number[]): number {
 export function moLaiViecLuuTru(actorUserId: number | null, studentId: number, d: Partial<DongLuuTru> | null | undefined, lyDo = 'Hoàn tác Tạm dừng'): void {
   if (!d) return;
   const luc = nowIso();
-  khoiPhucCaseRac(actorUserId, d.thungRac);   // N273 c1: Case lần đó bỏ vào Thùng rác
-  if (d.case?.length || d.tinHieu?.length) moLaiCaseHeThongDong({ actorUserId, studentId, reason: d.lyDoCase ?? 'luu_tru', chup: d.case ?? [], tinHieu: d.tinHieu ?? [], lyDo });
+  khoiPhucCaseRac(actorUserId, d.thungRac);
+  if (d.case?.length || d.tinHieu?.length) boNguoiNhanMatVai(moLaiCaseHeThongDong({ actorUserId, studentId, reason: d.lyDoCase ?? 'luu_tru', chup: d.case ?? [], tinHieu: d.tinHieu ?? [], lyDo }).moLai);
+  for (const c of d.case ?? []) db().prepare(`DELETE FROM notifications WHERE dedup_key >= ?1 AND dedup_key < ?1 || '~' AND read_at IS NULL`).run(KHOA_CASE_DONG(c.id));
   /* Meeting, Trao đổi với PH mở TRƯỚC dòng phối hợp: mở dòng phối hợp lúc chưa việc con nào mở thì trigger khép việc chính SOS ngay (`trg_sos_cha_ph_doi`). */
   moLaiMeetingDaDong(d.meeting ?? []);
   capNhat(d.baoPh ?? [], (ph) => `UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_boi = NULL, bo_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'bo' AND bo_ly_do = '${MA}'`);
   capNhat(d.phoiHop ?? [], (ph) => `UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?
     WHERE id IN (${ph}) AND status = 'removed' AND remove_reason_code = '${MA}'`, luc);
+  capNhat(d.choBo ?? [], (ph) => `UPDATE sos_coordination_actions SET remove_reason_code = '${LY_DO_CHO_DUYET_BO}', updated_at = ? WHERE id IN (${ph}) AND status = 'removed' AND remove_reason_code = '${MA}'`, luc);
   for (const { id } of d.sosMo?.length ? db().prepare(`SELECT attempt_id AS id FROM viec_sos_cha WHERE attempt_id IN (SELECT value FROM json_each(?)) AND xong_luc IS NOT NULL AND ly_do = 'tu_xong'`)
     .all(JSON.stringify(d.sosMo)) as { id: number }[] : []) { moChaTuXong(id, actorUserId as number); goTinTuXongSos({ luot: id }); }
+  /* Dòng việc chính do chính lần đóng sinh ra (trigger tự xong) nay trống mọi ô: như chưa có dòng. */
+  if (d.sosMo?.length) db().prepare(`DELETE FROM viec_sos_cha WHERE attempt_id IN (SELECT value FROM json_each(?)) AND COALESCE(han_chon, xong_luc, xong_boi, ly_do, phu_trach_id) IS NULL`).run(JSON.stringify(d.sosMo));
   capNhat(d.tinhHinh ?? [], (ph) => `UPDATE tinh_hinh_hoc_tap SET trang_thai = 'mo', rut_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'rut' AND rut_boi IS NULL`);
   capNhat(d.traLai ?? [], (ph) => `UPDATE vi_pham_tra_lai SET trang_thai = 'mo', xong_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'rut' AND xong_boi IS NULL`);
   capNhat(d.giaoXuLy ?? [], (ph) => `UPDATE viec_xu_ly SET trang_thai = 'mo' WHERE id IN (${ph}) AND trang_thai = 'bo'`);
   for (const k of d.khung ?? []) if (/^viec_[a-z_]+$/.test(k.bang)) db().prepare(`UPDATE ${k.bang} SET trang_thai = 'mo', xong_luc = NULL WHERE id = ? AND trang_thai = 'bo'`).run(k.id);
   for (const v of d.viecTay ?? []) {
-    if (db().prepare(`UPDATE tasks SET progress = ?, stop_reason = NULL, updated_at = ? WHERE id = ? AND progress = 'stopped' AND stop_reason = '${LY_DO_THE}'`).run(v.progress, luc, v.id).changes)
+    if (db().prepare(`UPDATE tasks SET progress = ?, stop_reason = ?, review_on = ?, updated_at = ? WHERE id = ? AND progress = 'stopped' AND stop_reason = '${LY_DO_THE}'`).run(v.progress, v.stop_reason ?? null, v.review_on ?? null, luc, v.id).changes)
       db().prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'progress', 'stopped', ?, ?, ?)`).run(v.id, v.progress, actorUserId, luc);
   }
+  chenNhieuDong('INSERT OR IGNORE INTO task_students (id, task_id, student_id, case_id, intervention_id, created_at)', (d.viecRoi ?? []).filter((r) => db().prepare('SELECT 1 FROM tasks WHERE id = ?').get(r.task_id))
+    .map((r) => [r.id, r.task_id, r.student_id, r.case_id, r.intervention_id, r.created_at]));
+  for (const x of d.nhanTin ?? []) db().prepare(`UPDATE viec_nhan_tin_dong SET mau = ? WHERE id = ? AND mau = '${ROI}'`).run(x.mau, x.id);
+  capNhat(d.nhanTinBo ?? [], (ph) => `UPDATE viec_nhan_tin SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'bo' AND bo_ly_do = 'het_em'`);
+  capNhat(d.doiLich ?? [], (ph) => `UPDATE skill_move_requests SET status = 'pending', updated_at = ? WHERE id IN (${ph}) AND status = 'withdrawn'`, luc);
   for (const m of d.xuLy ?? []) db().prepare(`UPDATE discipline_measures SET status = ?, updated_at = ? WHERE id = ? AND status = 'thu_hoi'`).run(m.status, luc, m.id);
   capNhat(d.theDuyet ?? [], (ph) => `UPDATE yeu_cau_duyet SET trang_thai = 'cho', ly_do_dong = NULL, xu_ly_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'tu_dong' AND ly_do_dong = '${LY_DO_THE}'`);
   moiHanThe(d.theDuyet ?? []);

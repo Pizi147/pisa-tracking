@@ -1,7 +1,7 @@
 import { db, theoLo } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { mondayOf } from '../platform/week.ts';
-import { CO_DIEM_SQL, LUA_CHON_SAU_THI } from '../../../shared/domain/index.ts';
+import { CO_DIEM_SQL, LAN_QUAY_LAI_SQL, LUA_CHON_SAU_THI } from '../../../shared/domain/index.ts';
 import { MOC_N199_SQL } from '../fasttrack/mocN199.ts';
 
 /** PR-Dọn (Task 9b): dòng `students` của một em, nhớ trong request GET — hồ sơ HV đọc ba lần (đầu hồ sơ, bảng kỹ năng, khối lớp học). */
@@ -16,6 +16,14 @@ export const dongHocVien = (id: number): any => nho(`hv:${id}`, () => db().prepa
 export const HANH_DONG_TRANG_THAI = `'student.status', 'student.rejoin', 'student.rejoin_undo', 'student.finish_undo', 'student.pause_undo', 'student.resume_undo', 'student.transfer'`;
 export const VIEC_CUOI_SQL = (sid: string) => `(SELECT json_array(a_.action, a_.actor_user_id, a_.before_json, a_.after_json, a_.created_at) FROM audit_logs a_
   WHERE a_.entity_type = 'student' AND a_.entity_id = ${sid} AND a_.action IN (${HANH_DONG_TRANG_THAI}) ORDER BY a_.id DESC LIMIT 1)`;
+/**
+ * N539 ①: TRONG tx, HV vừa Hoàn tác Quay lại học (mọi cách) và lại Tạm dừng → các dòng nhật ký trạng thái SAU lần Tạm dừng đánh dấu đã hoàn tác (`…_hoan_tac`, vẫn đọc được) để lần Tạm
+ * dừng lại là việc cuối: Hoàn tác tiếp được, trả đủ việc của chính lần đó.
+ */
+export function veLanTamDung(sid: number): void {
+  db().prepare(`UPDATE audit_logs SET action = action || '_hoan_tac' WHERE entity_type = 'student' AND entity_id = ?1 AND action IN (${HANH_DONG_TRANG_THAI})
+      AND id > (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action = 'student.status' AND json_extract(after_json, '$.status') = 'inactive')`).run(sid);
+}
 export type ViecCuoi = { action: string; actor: number | null; before: any; after: any; luc: string };
 export function docViecCuoi(j: string | null | undefined): ViecCuoi | null {
   if (!j) return null;
@@ -50,15 +58,16 @@ const EM_DANG_HOC_SQL = (s: string, kemTamDung: boolean) => `${HV_DANG_HOC_SQL(s
 /**
  * LƯU TRỮ (chủ SP 26/11, THAY ngoại lệ N71 "em dừng vẫn nợ ô thi trước ngày dừng"): em vào Lưu trữ (Tạm dừng / Kết thúc học) → MỌI ô chấm của em thôi là
  * việc, không tính quá hạn, không vào sổ; em Quay lại học / Học lại KHÔNG mở lại ô cũ — chỉ ô thi từ tuần quay lại trở đi. Mốc = lần quay lại gần nhất
- * (journey `resume`) đứng NGAY SAU một lần dừng thật (Tạm dừng / Kết thúc học) ở NGÀY TRƯỚC — Lộ trình mới khi em vẫn đang học (Kết thúc + Học lại cùng
- * ngày, rà #2217 P2-3) không phải quay lại. Hoàn tác trả đủ việc cũ: Hoàn tác Tạm dừng / Quay lại / Học lại xoá mốc của chúng; "Hoàn tác Kết thúc học" ghi
- * mốc `resume` cho Hành trình nhưng là hoàn tác → bỏ theo tên. `sid` = biểu thức id em. Câu con trên chỉ mục idx_journey_student — không thêm câu.
+ * (`LAN_QUAY_LAI_SQL`). `sid` = biểu thức id em — câu con, không thêm câu.
  */
-export const QUAY_LAI_SQL = (sid: string) => `(SELECT MAX(j.event_date) FROM journey_events j
-  WHERE j.student_id = ${sid} AND j.event_type = 'resume' AND j.title != 'Hoàn tác Kết thúc học'
-    AND (SELECT CASE WHEN k.event_type != 'resume' AND k.event_date < j.event_date THEN 1 END FROM journey_events k
-          WHERE k.student_id = j.student_id AND k.event_type IN ('pause', 'finish', 'resume') AND (k.event_date < j.event_date OR (k.event_date = j.event_date AND k.id < j.id))
-          ORDER BY k.event_date DESC, k.id DESC LIMIT 1) = 1)`;
+export const QUAY_LAI_SQL = (sid: string) => LAN_QUAY_LAI_SQL(sid);
+/**
+ * N539 ①: trong các ô `kyNang` của lượt, ô có điểm TRƯỚC ngày HV quay lại học → điểm cũ, lưu lại hay sửa cũng không sinh Case / việc SOS. Điểm không có ngày = nhập trước khi có cột.
+ * Cùng ngày thì tính là mới: tín hiệu đã nối Case cũ vẫn chặn sinh lại.
+ */
+export const oDiemTruocQuayLai = (a: { id: number; student_id: number }, kyNang: readonly string[]): ReadonlySet<string> => new Set(!kyNang.length ? [] : (db().prepare(
+  `SELECT skill FROM assessment_scores WHERE attempt_id = ? AND skill IN (SELECT value FROM json_each(?)) AND COALESCE(nhap_dau_ngay, '') < ${LAN_QUAY_LAI_SQL('?')}`)
+  .all(a.id, JSON.stringify(kyNang), a.student_id) as { skill: string }[]).map((r) => r.skill));
 /** Ô có tuần thi `tuan` còn là việc chấm của em: em không trong Lưu trữ, và ô không thi trước tuần em quay lại học (`quayLai` = `QUAY_LAI_SQL`). */
 export const oConNoKhiDung = (archivedAt: string | null | undefined, tuan: string | null | undefined, quayLai: string | null | undefined): boolean =>
   !archivedAt && !(quayLai && tuan && tuan.slice(0, 10) < mondayOf(String(quayLai).slice(0, 10)));

@@ -5,7 +5,7 @@ import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { baoSuaXong, docViec, thuSuaXong } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { BO_MT_THEM_SQL,
-  NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
+  NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, chiXemCaCn, phanCongDaNap, type Principal } from '../permissions.ts';
@@ -706,7 +706,9 @@ export function moLaiBanGiao(p: Principal, lenhId: number): void {
   if (!q.xacNhan && !coTheRaLenh(boVaiCx(p), l.lop_nguon_id)) throw forbidden('Chỉ GVCN lớp nguồn hoặc Head mở lại được bàn giao.');
   if (!l.xac_nhan_luc) throw conflict('Phiếu chưa xác nhận — viết nhận xét chung rồi Xác nhận bàn giao.');
   /* N128 ①: HV đã tạm dừng / nghỉ → không còn việc Bàn giao (viecBanGiao lọc `s.status = 'active'`) — mở lại sẽ thành phiếu chờ không ai thấy. */
-  if (l.hv_status !== 'active') throw loi(400, '{ten} không còn học — không mở lại bàn giao được; HV quay lại học thì mở lại.', { ten: l.full_name });
+  if (l.hv_status !== 'active') throw loi(400, '{ten} không còn học — không mở lại bàn giao được.', { ten: l.full_name });
+  /* N539 ⑨: cùng lý do — HV nghỉ rồi quay lại thì phiếu cũ chưa xác nhận không là việc của ai (`CON_PHIEU_SQL`). Phiếu đã xác nhận vẫn đọc và Sửa được. */
+  if ((db().prepare(`SELECT ${LENH_TRUOC_QUAY_LAI_SQL('l')} AS t FROM lenh_chuyen_lop l WHERE l.id = ?`).get(lenhId) as { t: number }).t) throw loi(400, '{ten} đã nghỉ rồi quay lại học — không mở lại bàn giao được.', { ten: l.full_name });
   /* Chủ SP 09/12 trưa (thay rà #2578 ②): bỏ xác nhận = về đang làm — hạn giữ; đã qua → hôm nay + 3. */
   const han = l.han_gvcn && l.han_gvcn >= demoToday() ? l.han_gvcn : addDays(demoToday(), 3);
   tx(() => {
@@ -911,7 +913,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
         WHERE (l.lop_nguon_id IN (${DS_JSON}) OR l.lop_nguon_id IN (${userId !== null
           ? `SELECT ta.class_id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.user_id = ? AND ${PC_CU_LENH_SQL('ta')}${branchId ? ' AND c.branch_id = ?' : ''}`
           : `SELECT j.value FROM json_each(?) j WHERE EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = j.value AND ${PC_CU_LENH_SQL('ta')})`}))
-          AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} AND s.status = 'active' ORDER BY s.full_name`,   // rà #2545 ② (N128 ①): HV đã tạm dừng / nghỉ sau khi chuyển → không còn việc Bàn giao; quay lại học → hiện lại
+          AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} AND NOT ${LENH_TRUOC_QUAY_LAI_SQL('l')} AND s.status = 'active' ORDER BY s.full_name`,   // rà #2545 ② (N128 ①): HV đã tạm dừng / nghỉ sau khi chuyển → không còn việc Bàn giao; N539 ⑩: quay lại học cũng không (cả môn GV chưa ghi của phiếu đã xác nhận)
     ).all(json, ...thamCu) as any[]) if (!lenhTheoId.has(r.id)) lenhTheoId.set(r.id, r);
   });
   const lenh = [...lenhTheoId.values()].filter((l) => !lopIds || lopIds.includes(l.lop_nguon_id));

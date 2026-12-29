@@ -126,7 +126,7 @@ export const coPhieu = (h: HuongLenh): boolean => h !== 'dung_hoc' && h !== 'bao
 export const lenhDemHv = (l: { lop_dich_id: number | null; trang_thai: string; han_gvcn: string | null; huong: string }): boolean =>
   l.lop_dich_id != null && l.trang_thai !== 'huy' && l.han_gvcn != null && coPhieu(l.huong as HuongLenh);
 /**
- * Cùng luật `coPhieu` ở SQL — mọi câu đọc phiếu / việc Bàn giao dùng chung. N153 ② (chủ SP 07/12): + có hạn bàn giao — lệnh tắt "Tạo Bàn giao" lưu hạn rỗng
+ * Cùng luật `coPhieu` ở SQL (+ `CON_PHIEU_SQL`) — mọi câu đọc phiếu / việc Bàn giao dùng chung. N153 ② (chủ SP 07/12): + có hạn bàn giao — lệnh tắt "Tạo Bàn giao" lưu hạn rỗng
  * (như lệnh cũ trước OV-13l): không phiếu, không việc Bàn giao GVCN / môn. Ở JS: `coPhieu(huong) && !!han_gvcn`.
  */
 /**
@@ -139,9 +139,25 @@ export const LENH_BI_THAY_SQL = (l: string) =>
 /** N334: lệnh web tự ra vì Head quá hạn trả lời đề xuất (`nguoi_ra_lenh` khi đó là NGƯỜI GỬI — cột bắt buộc có người). Head sửa lệnh thì người ra lệnh là Head → hết đúng. */
 export const LENH_TU_DUYET_SQL = (l: string) =>
   `EXISTS (SELECT 1 FROM yeu_cau_duyet ytd WHERE ytd.id = ${l}.tu_yeu_cau_id AND ytd.trang_thai = 'duyet' AND ytd.nguoi_duyet IS NULL AND ytd.nguoi_xin = ${l}.nguoi_ra_lenh)`;
+/**
+ * LẦN QUAY LẠI HỌC THẬT gần nhất của HV (N539 ①): mốc `resume` đứng ngay sau một lần dừng (Tạm dừng / Kết thúc học), kể cả quay lại cùng ngày. Kết thúc học CÙNG NGÀY với mốc là bước
+ * nối của Lộ trình mới nên xét lần Tạm dừng / quay lại trước đó: HV đang học thì không phải quay lại (rà #2217 P2-3; mốc xong lớp, xong lộ trình cũ không tính), HV đang Tạm dừng thì phải. "Hoàn tác Kết thúc học" là hoàn tác, bỏ theo
+ * tên. Hoàn tác Quay lại xoá mốc nên mọi thứ lọc theo mốc về như cũ. `cot`: ngày nghiệp vụ, hoặc giờ ghi thật (so trong cùng ngày). Theo chỉ mục idx_journey_student.
+ */
+export const LAN_QUAY_LAI_SQL = (sid: string, cot: 'event_date' | 'created_at' = 'event_date') => `(SELECT MAX(j.${cot}) FROM journey_events j
+  WHERE j.student_id = ${sid} AND j.event_type = 'resume' AND j.title != 'Hoàn tác Kết thúc học'
+    AND (SELECT CASE WHEN k.event_type = 'finish' AND k.event_date = j.event_date
+          THEN (SELECT n.event_type = 'pause' FROM journey_events n WHERE n.student_id = j.student_id AND n.event_type IN ('pause', 'resume') AND (n.event_date, n.id) < (k.event_date, k.id)
+            ORDER BY n.event_date DESC, n.id DESC LIMIT 1) ELSE k.event_type != 'resume' END FROM journey_events k
+          WHERE k.student_id = j.student_id AND k.event_type IN ('pause', 'finish', 'resume') AND (k.event_date, k.id) < (j.event_date, j.id)
+          ORDER BY k.event_date DESC, k.id DESC LIMIT 1) = 1)`;
 /** Phiếu của MỘT lệnh, không xét lệnh sau — đọc thẳng một phiếu (`/lenh-chuyen/:id/ban-giao`, hồ sơ HV: phiếu cũ đã xác nhận vẫn đọc lại được). */
 export const CO_PHIEU_GOC_SQL = (l: string) => `${l}.huong NOT IN ('dung_hoc', 'bao_luu') AND ${l}.han_gvcn IS NOT NULL`;
-export const CO_PHIEU_SQL = (l: string) => `${CO_PHIEU_GOC_SQL(l)} AND NOT ${LENH_BI_THAY_SQL(l)}`;
+/** N539 ⑩: lệnh `l` ra trước lần quay lại học gần nhất của HV — chuyển lớp vẫn chạy (N273 c1), Bàn giao chưa làm thì thôi luôn. */
+export const LENH_TRUOC_QUAY_LAI_SQL = (l: string) => `COALESCE(${l}.tao_luc < ${LAN_QUAY_LAI_SQL(`${l}.student_id`, 'created_at')}, 0)`;
+/** Phiếu còn dùng của lệnh `l`: đã xác nhận thì vẫn đọc được, chưa thì HV không được nghỉ rồi quay lại sau khi ra lệnh. */
+export const CON_PHIEU_SQL = (l: string) => `${CO_PHIEU_GOC_SQL(l)} AND (${l}.xac_nhan_luc IS NOT NULL OR NOT ${LENH_TRUOC_QUAY_LAI_SQL(l)})`;
+export const CO_PHIEU_SQL = (l: string) => `${CON_PHIEU_SQL(l)} AND NOT ${LENH_BI_THAY_SQL(l)}`;
 /**
  * Phiếu bàn giao chuyển lớp CÒN LÀ VIỆC (chưa xác nhận) — MỘT biểu thức SQL cho thẻ "Bàn giao quá hạn" (`duyet/loaiYeuCau.ts`) và quyền xem GV cũ (N68,
  * `permissions.ts`). Lệnh cũ không có phiếu (trước OV-13l: `han_gvcn` NULL — không sinh việc, không ai xác nhận) KHÔNG tính: không mở quyền xem vô hạn.

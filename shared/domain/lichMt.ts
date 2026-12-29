@@ -67,6 +67,9 @@ export function soMtKeTiep(ds: LuotSo[]): number {
   return Math.max(0, ...ds.filter((x) => x.status !== 'cancelled' || x.coDiem).map((x) => Math.floor(x.attempt_no))) + 1;   // Đợt 44: MT4.1 không đẩy MT kế thành 5.1
 }
 
+/** N539 ⑪: HV Fast Track nghỉ từ hai tuần tròn rồi Học tiếp → nhắc xem có cần MT thêm. */
+export const TUAN_NHAC_MT = 2;
+export const tuanNghi = (tu: string, den: string): number => Math.floor((Date.parse(den) - Date.parse(tu)) / 6048e5);
 /**
  * Đợt 44: số MT THÊM kế tiếp = `n.k` — n = MT lớn nhất đã thi (0 = chưa thi MT nào), k = 1…9 nhỏ nhất còn trống (đã huỷ không điểm thì dùng lại).
  * Hết 9 số → null. `ds` = mọi lượt MT của lộ trình, kể cả MT thêm.

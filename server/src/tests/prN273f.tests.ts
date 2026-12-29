@@ -106,17 +106,19 @@ export async function runPrN273fTests(t: { check: any; assert: any; conn: any; P
     assert(dem(h, `hv-moi:n277-b:${lopId}`) === 0, 'Head bấm thì không tự báo mình');
   }));
 
-  check('PR-53 kèm · HV Tạm dừng: Case vào Thùng rác → GV giữ Case nhận tin; khôi phục gỡ tin chưa đọc', thu(() => {
+  check('PR-53 kèm · HV Tạm dừng: Case đóng → GV giữ Case ngoài lớp nhận tin; Hoàn tác gỡ tin chưa đọc', thu(() => {
     const c = one(`SELECT c.student_id sid, c.owner_user_id u FROM sos_cases c JOIN students s ON s.id = c.student_id AND s.archived_at IS NULL
         JOIN users ou ON ou.id = c.owner_user_id AND ou.status = 'active' AND ou.deleted_at IS NULL
       WHERE c.status != 'done' AND c.owner_user_id != ? ORDER BY c.id LIMIT 1`, P.admin.userId);
     if (!c) return;
+    /* N539 ⑳: GV của lớp đã có tin Tạm dừng → chỉ người giữ Case ngoài lớp có tin riêng. */
+    conn.prepare(`UPDATE teacher_assignments SET status = 'ended' WHERE user_id = ? AND class_id IN (SELECT class_id FROM enrollments WHERE student_id = ?)`).run(c.u, c.sid);
     xoaNho(); const r = dl.dongViecLuuTru(P.admin.userId, c.sid, TODAY, 'luu_tru');
-    assert(r.thungRac?.length, 'Case vào Thùng rác');
-    const n = one(`SELECT title FROM notifications WHERE user_id = ? AND dedup_key = ?`, c.u, `case-rac-tam:${r.thungRac[0]}`);
-    assert(n?.title.includes('Thùng rác') && n.title.includes('Tạm dừng'), `tin GV giữ Case: ${n?.title}`);
-    xoaNho(); dl.khoiPhucCaseRac(P.admin.userId, r.thungRac);
-    assert(dem(c.u, 'case-rac-tam:%') === 0, 'khôi phục gỡ tin chưa đọc');
+    assert(r.case?.length, 'Case đóng');
+    const n = one(`SELECT title FROM notifications WHERE user_id = ? AND dedup_key LIKE 'case-tam-dung:%'`, c.u);
+    assert(n?.title.includes('đã đóng') && n.title.includes('Tạm dừng'), `tin GV giữ Case: ${n?.title}`);
+    xoaNho(); dl.moLaiViecLuuTru(P.admin.userId, c.sid, r);
+    assert(dem(c.u, 'case-tam-dung:%') === 0, 'Hoàn tác gỡ tin chưa đọc');
   }));
 
   check('N273 c22 · "Có kết quả" / "Đã duyệt" mở thẳng việc / PA · PR-52 kèm: Hoàn tác Mở lại gửi `nhanh`', () => {

@@ -104,6 +104,7 @@ export const EN_P7_SV_LO_TRINH = {
   'Lớp {x} đã kết thúc — chọn lớp để HV học tiếp.': 'Class {x} has ended — pick a class for the student to continue.',
   'Lần học lại này không làm từ Quay lại học — hoàn tác ở Bước tiếp hoặc Hàng loạt.': 'This re-enrolment was not made from Back to study — undo it in Next step or Bulk actions.',  /* N224 ⑩: Lớp + Tuần bắt đầu, hẹn quay lại học. */
   'Vào lại {lop} {khi} · đẩy tiếp MT · giữ bậc vi phạm': 'Back in {lop} {khi} · MTs carry on · incident level kept',
+  'Nghỉ {n} tuần, xem có cần MT thêm': 'Away {n} weeks: check whether an extra MT is needed',
   'Vào lại {lop} {khi} · bậc vi phạm về 0': 'Back in {lop} {khi} · incident level reset to 0',
   'tuần này': 'this week',
   'từ {tuan}': 'from {tuan}',
