@@ -14,6 +14,7 @@ import { caseTitleOf, chanMoLai, chanMoLaiKhoa, loadCase } from './cases.ts';
 import { baoChuCase, chotCaseTam, datHanXacNhan, xoaCaseTamThua } from './sos.ts';
 import { dongKhongTheoDoi, ghiMoc, resyncUnconfirmedPresets, taoPaChoChon } from './sosAuto.ts';
 import { LA_CASE_MT, UNCONFIRMED_PRESET } from './sosState.ts';
+import { nguoiBoTinSos } from '../yThuc/sosCha.ts';
 
 export type KyNangXinBo = { caseId: number; skill: string; ten: string; lyDo: string };
 export type KyNangChon = {
@@ -210,7 +211,7 @@ function baoXongChonPa(): void {
       if (r.tin && !r.doc) conn.prepare('DELETE FROM notifications WHERE id = ?').run(r.tin);
       continue;
     }
-    if (r.tin || !cases.length || cases.some((c) => them.has(c.id) && c.pa.length > 1)) continue;
+    if (r.tin || !cases.length || cases.some((c) => them.has(c.id) && c.pa.length > 1) || nguoiBoTinSos(r.id).has(r.tvv)) continue;   // N539 ㉒
     notify({ nhom: 'biet', userId: r.tvv, kind: 'giao_viec', title: `GV đã chọn xong PA · ${r.ten}`, entityType: 'assessment_attempt', entityId: r.id, dedupKey: `sos:${r.id}:chon_xong_pa`, duong: `/cong-viec?viec=sos_cha:${r.id}`,
       body: cases.sort((x, y) => ENTRY_SKILLS.indexOf(x.kn) - ENTRY_SKILLS.indexOf(y.kn)).map((c) => `${ENTRY_SKILL_LABEL[c.kn]}: ${c.pa.map((x) => tenKhac(x) ?? INTERVENTION_KIND_LABEL[x.kind]).join(', ')}`).join('\n') });
   }

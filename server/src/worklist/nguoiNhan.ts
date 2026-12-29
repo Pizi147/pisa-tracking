@@ -7,7 +7,7 @@
  */
 import { db } from '../db.ts';
 import { nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
+import { LOP_TU_DAT_SQL, LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 import { CN_EM } from './hieuLuc.ts';
 
 /** Người còn hoạt động + còn vai BPXL (bất kỳ chi nhánh) — người nhận lớp đã nghỉ / gỡ vai không hiện, lớp như chưa ai nhận. */
@@ -34,7 +34,7 @@ const CON_VIEC = (pa: string) => `(${pa}.id IS NULL OR (${pa}.status != 'cancell
 function soViecMo(ids: readonly number[]): Map<number, number> {
   const ds = JSON.stringify(ids);
   const MP = `FROM meeting_phan mp LEFT JOIN sos_coordination_actions mx ON mx.id = mp.phoi_hop_id LEFT JOIN assessment_attempts pa ON pa.id = mx.attempt_id WHERE mp.trang_thai = 'mo' AND ${CON_VIEC('pa')}`;
-  const VIEC_TVV = `FROM viec_bao_ph v LEFT JOIN sos_coordination_actions bx ON bx.id = v.phoi_hop_id LEFT JOIN assessment_attempts pa ON pa.id = bx.attempt_id WHERE v.trang_thai = 'mo' AND ${CON_VIEC('pa')}`;
+  const VIEC_TVV = `FROM viec_bao_ph v LEFT JOIN sos_coordination_actions bx ON bx.id = v.phoi_hop_id LEFT JOIN assessment_attempts pa ON pa.id = bx.attempt_id WHERE v.trang_thai = 'mo' AND ${CON_VIEC('pa')} AND NOT ${LOP_TU_DAT_SQL('pa.class_id')}`;
   const rows = db().prepare(`SELECT nguoi, COUNT(*) AS n FROM (
       SELECT mp.phu_trach_id AS nguoi ${MP} AND mp.phu_trach_id IN (SELECT value FROM json_each(?1))
       UNION ALL SELECT mp.nguoi_luat ${MP} AND mp.phu_trach_id IS NULL AND mp.nguoi_luat IN (SELECT value FROM json_each(?1))

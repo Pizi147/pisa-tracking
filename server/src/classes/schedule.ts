@@ -161,7 +161,7 @@ function goiYLo(yc: readonly YeuCauLichMt[], /** N351: xem trước — không t
 
 export type LuotMacDinh = { attemptId: number; attemptNo: number; weekStart: string; lichSu: boolean };
 export type KetQuaLichMacDinh = { created: LuotMacDinh[]; moved: { attemptNo: number; weekStart: string; /** Tuần trước khi dời (null = chưa có tuần). */ tuanCu: string | null }[]; kept: number;
-  /** N365: MT còn ở phía trước mà người xếp tay, tuần đề xuất đã khác — đứng yên khi "Dời MT theo". */ giuTay?: { attemptNo: number; tuanCu: string }[] };
+  /** N365: MT còn ở phía trước mà người xếp tay, tuần đề xuất đã khác — đứng yên khi "Dời MT theo". N539 ⑫: HV có MT dời thì gồm mọi MT đứng yên đang có tuần (đã thi, đã có điểm, xếp tay, đúng tuần sẵn). */ giuTay?: { attemptNo: number; tuanCu: string }[] };
 
 /** Ngày tạo lượt theo lịch nghiệp vụ — chuyển sang `skillSchedule.ts` (PR-LM, dùng chung với `tinhLaiLichSu`). */
 export { ngayTaoLuot } from '../fasttrack/skillSchedule.ts';
@@ -287,7 +287,10 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
         }
       }
       kq.moved = doi.map(({ had, s }) => ({ attemptNo: s.attemptNo, weekStart: s.weekStart, tuanCu: tuanCuCua(had) }));
-      if (o.chiXem) continue;
+      if (o.chiXem) {
+        if (doi.length) kq.giuTay = mtCon.filter((x) => tuanCuCua(x) && !doi.some((d) => d.had.id === x.id)).map((x) => ({ attemptNo: x.attempt_no as number, tuanCu: tuanCuCua(x)! }));
+        continue;
+      }
       /* N239: MT tạo mới đứng sau mọi MT số nhỏ hơn (tuần hoàn thành + 7); không tạo MT có tuần từ tuần ngày thi trở đi (trừ MT đã thi ngoài web) —
          việc "Xếp lịch MT" ghi lý do (`mocQuyChe`). Chỉ ngày thi cụ thể (thi thật / dự kiến), không xét tháng thi. */
       const ngayThi = String(cy.thi_that_ngay ?? cy.exam_date ?? '');
@@ -402,7 +405,7 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
   return o.chiXem ? chay() : tx(chay);
 }
 
-/** N351: một MT sẽ dời nếu chọn "Dời MT theo". `tuanCu` null = chưa có tuần. `giu` (N365): MT xếp tay, đứng yên ở `tuanCu` — hộp chỉ kể tên. */
+/** N351: một MT sẽ dời nếu chọn "Dời MT theo". `tuanCu` null = chưa có tuần. `giu` (N365, N539 ⑫): MT đứng yên ở `tuanCu` — hộp chỉ kể tên. */
 export type MtSeDoi = { studentId: number; mt: number; tuanCu: string | null; tuan: string; giu?: true };
 /** N351: xem trước "Dời MT theo" — cùng lõi, cùng cờ với `doiMtTheoTuan`, không ghi gì. Không dòng nào ngoài `giu` = không MT nào dời (web lưu luôn, không hỏi). KHÔNG kiểm quyền. */
 export function mtSeDoi(ds: readonly { cycleId: number; tuanMoi: string }[]): MtSeDoi[] {

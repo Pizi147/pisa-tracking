@@ -1552,7 +1552,7 @@ const VIEC_TRONG_BO = (loai: string) => `(b_.loai, b_.khoa) IN (SELECT l, CAST(k
  * ponytail: quét cả bảng `tuyen_bo_theo_doi` (khoá chính theo người; bản chép thật 0 dòng) — thêm chỉ mục (loai, khoa) khi bảng quá vài nghìn dòng.
  */
 export const BO_TUYEN_SQL = (loai: string): string => (TUYEN_TAB_SQL(loai) ? `(SELECT json_group_array(json_array(b_.loai, b_.khoa, b_.user_id, b_.luc${loai === 'nhan_tin' ? `, (SELECT COUNT(DISTINCT k) FROM (${TUYEN_TAB_SQL(loai)}))` : ''})) FROM tuyen_bo_theo_doi b_ WHERE ${VIEC_TRONG_BO(loai)})` : 'NULL');
-/** Người đã bỏ theo dõi cả tuyến, CÙNG điều kiện với tab: khung thôi ghi tên. Chỉ để hiển thị, người nhận tin không đổi. `md`: tab giấu cả việc theo dõi mặc định của tuyến đó. */
+/** Người đã bỏ theo dõi cả tuyến, CÙNG điều kiện với tab: khung thôi ghi tên. Riêng tuyến SOS (`nguoiBoSos`) còn dùng để thôi gửi tin (`nguoiBoTinSos`, N539 ㉒); tuyến khác người nhận tin không đổi. `md`: tab giấu cả việc theo dõi mặc định của tuyến đó. */
 export function nguoiBoTuyen(boJson: string | null | undefined, loai: string): { dong: Set<number>; md: Set<number> } {
   const cua = new Map<number, DongTheoDoiTho[]>(), dongCua = (u: number) => cua.get(u) ?? cua.set(u, dongTheoDoi(u)).get(u)!;   // một câu mỗi người đã bỏ (hiếm)
   const con = (JSON.parse(boJson ?? '[]') as [loai: string, khoa: string, nguoi: number, luc: string, soTuyen?: number][]).filter(([l, k, u, luc]) =>
