@@ -459,13 +459,13 @@ function trangThaiCase(r: DongSos): { chu: string; tone: 'qua' | 'cho' | 'lam' }
 /* CỘT CỦA ĐANG SOS (N493, khung v75 `c-1-sos.js`) — `rong` như `COT_HV`. */
 const COT_SOS: CotBang[] = [
   { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 192 },
-  { key: 'muc', nhan: 'SOS', kieu: 'chu', rong: 76 },
+  { key: 'muc', nhan: 'SOS', kieu: 'chu', rong: 108 },
   { key: 'kn', nhan: t('Kỹ năng yếu'), kieu: 'chu', rong: 116 },
-  { key: 'tu', nhan: t('Từ tuần'), kieu: 'chu', rong: 82 },
+  { key: 'tu', nhan: t('Từ tuần'), kieu: 'chu', rong: 104 },
   { key: 'ovr', nhan: t('Overall / kỳ vọng'), kieu: 'chu', rong: 148 },
   { key: 'case', nhan: t('Case · PA'), kieu: 'chu', rong: 134 },
   { key: 'ph', nhan: t('Phối hợp'), kieu: 'so', rong: 76 },
-  { key: 'viec', nhan: t('Việc của bạn'), kieu: 'viec', rong: 214 },
+  { key: 'viec', nhan: t('Việc của bạn'), kieu: 'viec', rong: 160 },
 ];
 
 /** Một lớp ở Đang SOS: hàng lớp + các HV của lớp nằm trên trang này. */

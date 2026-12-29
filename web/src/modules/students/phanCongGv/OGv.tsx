@@ -31,8 +31,8 @@ export const OGv = forwardRef<HTMLButtonElement, {
         aria-haspopup="listbox" aria-expanded={mo} aria-label={nhanDoc} title={ten ?? undefined}
         aria-invalid={trangThai === 'loi' || undefined} aria-describedby={loi ? idLoi : undefined} onClick={khoa ? undefined : onMo}>
         <span className="t">
-          <span className="truncate">{ten ?? t('Chưa có')}</span>
-          {phu && <span className="p truncate">{phu}</span>}
+          <span>{ten ?? t('Chưa có')}</span>
+          {phu && <span className="p">{phu}</span>}
         </span>
       </button>
       {loi && <span className="pc-loi-o" id={idLoi}>{loi}</span>}
