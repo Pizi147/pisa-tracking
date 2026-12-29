@@ -347,7 +347,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const c = caseCuaEm(l.sids[0], cycleMoi(l.sids[0]));
     assert(c.length === 1 && c[0].category === 'tong_hop' && c[0].title === 'Final Test Pre FOU · Tổng hợp không đạt', JSON.stringify(c.map((x) => x.title)));
     const pa = paCuaCase(c[0].id);
-    assert(pa.length === 1 && /4 buổi miễn phí · 2 tuần/.test(pa[0].description), pa[0]?.description);
+    assert(pa.length === 1 && /^Bổ trợ miễn phí · 2 tuần/.test(pa[0].description) && pa[0].so_buoi === 4, pa[0]?.description);
     const mt = conn.prepare('SELECT * FROM mini_test WHERE student_id = ?').get(l.sids[0]) as any;
     assert(mt.so_buoi === 4 && mt.ngay_du_kien === d.lichBoTro({ batDau: NGAY_CHUYEN, soTuan: 2 }).ngayMiniTest, JSON.stringify(mt));
     const ghi = (who: any) => casesMod.updateResult(who, pa[0].id, { outcome: 'improved', note: 'HV làm bài tốt hơn hẳn', observedOn: TODAY, miniTest: { tyLe: 80, ngay: TODAY }, soBuoi: (conn.prepare('SELECT so_buoi FROM case_interventions WHERE id = ?').get(pa[0].id) as any).so_buoi });   // N131: lần cuối = đủ tổng buổi   // PR-PA: PA có Số buổi
@@ -381,7 +381,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(cs.map((c) => c.category).sort().join() === 'reading,writing2', `Case FT: ${cs.map((c) => c.category)}`);
     assert(cs.every((c) => c.origin_kind === 'chuyen_cap' && /^Kỳ vọng đầu ra chưa đạt · /.test(c.title)), JSON.stringify(cs.map((c) => c.title)));
     const tutor = conn.prepare(`SELECT * FROM case_interventions WHERE case_id = ?`).all(cs[0].id) as any[];
-    assert(tutor.length === 1 && tutor[0].kind === 'tutor' && tutor[0].preset === 0 && /Tutor 10 buổi/.test(tutor[0].description), JSON.stringify(tutor));
+    assert(tutor.length === 1 && tutor[0].kind === 'tutor' && tutor[0].preset === 0 && tutor[0].so_buoi === 10 && tutor[0].description === 'Tutor · tính vào buổi Free, có lương GV', JSON.stringify(tutor));
     const cb = caseCuaEm(b, cycleMoi(b));
     assert(cb.length === 4 && cb.every((c) => (conn.prepare(`SELECT so_buoi FROM case_interventions WHERE case_id = ?`).get(c.id) as any)?.so_buoi === 5), `Học viên (N163 mặc định 5 buổi): ${cb.map((c) => c.category)}`);
     assert(caseCuaEm(c2, cycleMoi(c2)).length === 0, 'chưa đánh dấu → không Case');
@@ -940,7 +940,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     const bao = hv('Ninh Gia Bảo');
     const c = caseChuyenCap(bao);
     assert(lopHienTai(bao).code === 'MB FOU 15' && c.length === 1 && c[0].title === 'Final Test Pre FOU · Tổng hợp không đạt', JSON.stringify(c.map((x) => x.title)));
-    assert(/4 buổi miễn phí · 2 tuần/.test(paCuaCase(c[0].id)[0].description), 'Pre FOU 4 buổi · 2 tuần');
+    assert(/^Bổ trợ miễn phí · 2 tuần/.test(paCuaCase(c[0].id)[0].description) && paCuaCase(c[0].id)[0].so_buoi === 4, 'Pre FOU 4 buổi · 2 tuần');
     const minh = hv('Chu Nhật Minh'), nhi = hv('Kiều Thảo Nhi');
     const cm = caseChuyenCap(minh);
     assert(lopHienTai(minh).code === 'MB FT 101' && cm.length === 1 && cm[0].title === 'Kỳ vọng đầu ra chưa đạt · Reading', JSON.stringify(cm.map((x) => x.title)));

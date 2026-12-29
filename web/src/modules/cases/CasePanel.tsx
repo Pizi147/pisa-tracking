@@ -29,7 +29,8 @@ import {
 } from '@shared/domain/index.ts';
 import { DongXinYKien } from './DongXinYKien.tsx';
 import { DongBuoiTutor, coTraLoiTutor, tungBuoi } from './BuoiTutorO.tsx';
-import type { BuoiTutor, PaKy, TheYeuCauDto } from '@shared/domain/index.ts';
+import { docDiemChot, kieuDiemCua } from '@shared/domain/index.ts';
+import type { BuoiTutor, DongDiem, PaKy, TheYeuCauDto } from '@shared/domain/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
 import { nhatKyPa, ngay, ngayNgan, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
@@ -40,7 +41,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { KhoiChonPa, chiXacNhanPa, dongSosMoi, type ODaChon } from '../yThuc/KhoiChonPa.tsx';
 import { BuocPaXacNhan, KhongTheoDoiForm, XacNhanCasePanel, XacNhanPaPanel, ketQuaGanNhat, type PaQuyChe } from '../yThuc/CaseSosControls.tsx';
 import { GhiKetQuaPanel, NhapDoCuaCase, SuaKetQuaPanel, type NhapDo } from './CapNhatTuan.tsx';
-import { HoanThanhCasePanel, ThemPaPanel } from './ThaoTacCase.tsx';
+import { HoanThanhCasePanel, ThemPaPanel, type ChotVuaGhi } from './ThaoTacCase.tsx';
 import { ChonNhom } from '../fasttrack/NhanXet.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { KyNangMau, OMau } from '../../ui/OMau.tsx';
@@ -140,6 +141,8 @@ export type CaseDetail = {
   /** Kết quả chung đã chốt. */
   outcome: string | null; outcomeLabel: string | null;
   outcomeNote: string | null; outcomeDecision: string | null; outcomeAt: string | null;
+  /** N547 ③: điểm giáo viên ghi lúc chốt. */
+  diemChot?: DongDiem[] | null;
   /** Case bị PR-LT tự đóng khi em chuyển khỏi lớp/khoá (S16/S17) — không phải GV kết luận. */
   systemCloseReason?: string | null; systemCloseLabel: string | null;
   /** Mọi phương án đã có kết quả chưa — điều kiện để chốt kết quả chung. */
@@ -308,6 +311,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* KC-2 (rà bảo mật #2551, luật ⑯): mở sẵn form theo đích chỉ khi sửa được Case — người chỉ xem (CX, Head không SOS_EDIT) không thấy form rồi 403. */
   const [themPa, setThemPa] = useState(dichMo?.loai === 'them-pa' && !!vw.canEdit);
   const [hoanThanh, setHoanThanh] = useState(dichMo?.loai === 'hoan-thanh' && !!vw.canEdit);
+  const chotVuaGhi = useRef<ChotVuaGhi | null>(null);
   const [vuaHt, setVuaHt] = useState<DaLuuPanel | null>(null);   // PR-64 (K5): vừa Chốt Case → "✓ … · Hoàn tác" ở Kết luận
   const [ktdTrong, setKtdTrong] = useState(false);
   const ktd = hanhDong ? hanhDong.hd === 'ktd' : ktdTrong;
@@ -603,6 +607,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   useEffect(() => { hanhDong?.baoKtd?.(coKtd); }, [coKtd]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Đợt 39b (N494, khung v75): form kết quả cuối đang mở có Chốt Case · Tiếp tục theo dõi → Kết luận không có nút thứ hai (N116: một chỗ chốt Case). */
   const chonOCuoi = (data.interventions ?? []).some((iv: any) => form[iv.id] === 'ghi' && iv.lanCuoi && iv.kind !== 'bo_tro_mien_phi' && !iv.gvCuCuoi && paCuoiHoanThanh(data, iv.id));
+  const diemChot = docDiemChot(data.diemChot);
   const ketLuan = !canDong ? (
     <div className="muc cs-buoc" data-tt="xong" data-ket-luan>
       <p className="muc-h">{t('Chốt Case')}</p>
@@ -610,9 +615,10 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         <dt>{t('Cả Case')}</dt>
         <dd>{data.outcomeLabel ? <span className={`ket ${LOP_KET[OUTCOME_TONE[data.outcome as keyof typeof OUTCOME_TONE] ?? 'muted'] ?? 'cd'}`}>{dich(data.outcomeLabel)}</span> : <span>{t('Đã kết luận')}</span>}
           <span className="text-[13px] text-slate-300">{data.outcomeNote ? `“${data.outcomeNote}”` : ''}{data.closedAt ? ` · ${t('kết thúc theo dõi {tuanLich}', { tuanLich: tuanLich(data.closedAt, homNay) })}` : ''}</span></dd>
+        {diemChot && <><dt>{t('Đánh giá sau Case')}</dt><dd className="diem-chot"><b className="font-bold">{t('Band')} {diemChot.band}</b>{diemChot.goc && <span className="text-[13px] text-slate-300">{dichDu(diemChot.goc)}</span>}</dd></>}
       </dl>
-      {vuaHt && <DaiVuaDoi x={{ paId: 0, ...vuaHt }} onHoanTac={() => { setVuaHt(null); veMo(); }} />}
-      <MoLaiCase data={data} onXong={() => { setVuaHt(null); veMo(); }} />
+      {vuaHt && <DaiVuaDoi x={{ paId: 0, ...vuaHt }} onHoanTac={() => { setVuaHt(null); setHoanThanh(!!chotVuaGhi.current); veMo(); }} />}
+      <MoLaiCase data={data} onXong={() => { setVuaHt(null); chotVuaGhi.current = null; veMo(); }} />
     </div>
   ) : data.yeuCauKetThuc ? (
     /* Đợt 54 (N517 ②): xin Chốt Case, chờ Head. Head duyệt ngay ở đây; người khác thấy đang chờ, người gửi Rút được. */
@@ -624,12 +630,12 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     <div className="muc cs-buoc" data-tt="dang" data-ket-luan>
       <p className="muc-h">{t('Chốt Case')}</p>
       <KhungTrongThe.Provider value>
-        <HoanThanhCasePanel caseId={data.id} category={data.category} categoryLabel={data.categoryLabel} ratio={!!data.ratio}
+        <HoanThanhCasePanel caseId={data.id} category={data.category} ratio={!!data.ratio}
           paGanNhat={(() => { const f = (data.followups ?? []).find((x: any) => x.outcome); return f ? outcomeLabelFor(f.outcome) : null; })()}
           ketLuanSan={(data.followups ?? []).find((x: any) => x.outcome && x.note)?.note ?? null}
           soPaChay={(data.interventions ?? []).filter((x: any) => x.status === 'planned' || x.status === 'started').length}
           choHead={vw.canApprove ? 0 : (data.interventions ?? []).filter((x: any) => x.status === 'started').length}
-          truocLuu={giuNhapDo} onClose={() => setHoanThanh(false)} onSaved={(x) => { setHoanThanh(false); dongForm(); setVuaHt(x ?? null); lamMoi(); }} />
+          truocLuu={giuNhapDo} giu={chotVuaGhi} onClose={() => { chotVuaGhi.current = null; setHoanThanh(false); }} onSaved={(x) => { setHoanThanh(false); dongForm(); setVuaHt(x ?? null); lamMoi(); }} />
       </KhungTrongThe.Provider>
     </div>
   ) : hienHoanThanh && choXacNhan && !ktd ? (
@@ -1214,6 +1220,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const caseCuoi = { moTa: (data.sos?.laMt ? chinhCase?.observation : data.summary) ?? '', luc: data.capNhatLuc ?? null, vangMt: !!data.vangMt };
   /* N273 c18: "Kết thúc sớm…" của Bổ trợ miễn phí = form Kết quả ở lần cuối (Mini Test / "Không làm Mini Test"), cùng khung với Ghi kết quả. */
   const ketThucMt = formHien === 'ket-thuc-mt';
+  const kieuDiem = kieuDiemCua(data.category, !!data.ratio), khoiDiem = kieuDiem && { kieu: kieuDiem, skill: data.category! };
   const formKq = laFormKq(formHien);
   const formThan = !formHien ? null : (
     <KhungTrongThe.Provider value>
@@ -1223,7 +1230,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
             onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); lamMoiViec(); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); lamMoiViec(); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!(iv.ketThucSom ?? vw.coTheKetThucPa)}
             caseCuoi={paCuoiHoanThanh(data, iv.id) ? caseCuoi : null} conPaChay={conPaChay}
             tiep={kyNangTiep ? { ten: kyNangTiep.ten, lam: (x) => { toast.push('ok', x?.chu ?? t('Đã lưu')); lamMoi(); kyNangTiep.di(); } } : undefined} chuTiep={kyNangTiep?.chu ?? t('Lưu · kỹ năng tiếp ›')}
-            diem={ketQuaGanNhat(data)}
+            diem={ketQuaGanNhat(data)} khoiDiem={khoiDiem}
             pa={{
               id: iv.id, kind: iv.kind, description: iv.description ?? null, performer: iv.performer ?? null, performerUserId: iv.performerUserId ?? null,
               actionDue: iv.actionDue ?? null, ky: iv.ky, miniTestHan: iv.miniTestHan ?? null, boConPaChay: iv.boConPaChay, miniTestTong: iv.miniTestTong ?? null, cycleNo: iv.cycleNo ?? null,
@@ -1232,7 +1239,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
               nhap: iv.nhapKetQua ?? null, mocQuyChe: iv.mocQuyChe ?? null,
             }} />
         ) : formHien === 'ket-thuc' ? <KetThucSom iv={iv} duyetDuoc={!!vw.canApprove} onThoi={() => setForm(null)} onXong={() => { setForm(null); lamMoi(); }} />
-        : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} diem={ketQuaGanNhat(data)} kyDaGhi={kyCuaLanGhi(ketQua.find((f: any) => f.id === formHien.suaKq), homNay)} studentId={data.student?.id} caseCuoi={caseCuoi} vuotLuat={!!data.viewer.canApprove} onSaved={onXongForm} />}
+        : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} diem={ketQuaGanNhat(data)} khoiDiem={khoiDiem} kyDaGhi={kyCuaLanGhi(ketQua.find((f: any) => f.id === formHien.suaKq), homNay)} studentId={data.student?.id} caseCuoi={caseCuoi} vuotLuat={!!data.viewer.canApprove} onSaved={onXongForm} />}
     </KhungTrongThe.Provider>
   );
 
@@ -1774,14 +1781,14 @@ function SuaXemLai({ f }: { f: any }) {
 /** Điểm cô tự chấm: LUÔN có chữ "cô chấm" — một con số 6.5 đứng trơ sẽ bị đọc nhầm thành điểm mock. */
 function MetricPills({ metrics, ct = null }: {
   ct?: string | null;
-  metrics?: { skill: string; component?: string | null; score: number; total: number | null }[] | null;
+  metrics?: DongDiem[] | null;
 }) {
   if (!metrics?.length) return null;
   return (
     <span className="mt-1 flex flex-wrap gap-1">
       {metrics.map((m) => (
         <Nhan key={`${m.skill}:${m.component ?? ''}`} tone="muted">
-          {t('cô chấm {x} {x2}', { x: m.component ?? tenMon(ct, m.skill), x2: m.total ? `${m.score}/${m.total}` : fmtBand(m.score) })}
+          {t('cô chấm {x} {x2}', { x: m.component ?? tenMon(ct, m.skill), x2: m.total ? `${m.score}/${m.total}${m.band != null ? ` · Band ${fmtBand(m.band)}` : ''}` : fmtBand(m.score) })}
         </Nhan>
       ))}
     </span>
