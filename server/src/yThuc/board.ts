@@ -1,6 +1,6 @@
 import { db, theoLo } from '../db.ts';
 import {
-  NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, tenLanXuLy, KHONG_NANG_SQL, TEN_LAN_SQL, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
+  NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, bacHienTai, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, tenLanXuLy, KHONG_NANG_SQL, TEN_LAN_SQL, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
   type NhomEm, type TrangThaiVp, soTenViet } from '../../../shared/domain/index.ts';
 import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -8,7 +8,7 @@ import { gioHanLo } from '../worklist/hanGio.ts';
 import { notFound } from '../util.ts';
 import { khoiPhucDuoc, requireViewClass } from './access.ts';
 import { khoiPhucRutDuoc } from './khoiPhucRut.ts';
-import { daVaoLan, docTrangThai, emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
+import { daVaoLan, docTrangThai, emCuaLop, ghiDanhLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { violationsOfStudents } from './violations.ts';
 import { LY_DO_NHAC_ROI_SQL, SUA_LA_GVCN_SQL, nhanChoSua, coTheGhi, coTheSuaHan, nhanTrangThaiBaoPh } from './baoPhTvv.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
@@ -117,6 +117,7 @@ export type BangYThucLop = {
   tinhHinh: TinhHinhView[]; /** PR-D: lượt SOS chưa xong của HV lớp. */ sosMo: { hv: number; luot: number }[];
   /** TINH-HINH: nút "Báo tình hình" (GV dạy lớp / QL — quyền ghi vi phạm) · "Hỏi tình hình" (TVV / QL). Máy chủ kiểm lại từng em. */
   coTheBao: boolean; coTheHoi: boolean;
+  /** N71, N550: lớp đã kết thúc — HV từng học, chỉ xem. */ daKetThuc?: true;
 };
 /** `bac` / `bacNhan` cùng `trangThaiYThuc` với thang (`/students/:id/y-thuc`) — mốc dưới tên em = `nhanMocViPham(bac)` (chủ SP 12/11). */
 export type EmLop = { studentId: number; ten: string; bac: number; bacNhan: string | null; tvv: string | null; soLs: number };
@@ -235,7 +236,7 @@ function dongBaoPhMoi(ids: readonly number[]): any[] {
  * `danhDauChuoi` (UI-2, tab lớp): không lọc — ghi `trongChuoi` từng dòng để trình duyệt đổi phạm vi không cần request mới.
  * N304: dòng của lộ trình cũ (có lộ trình, ngoài chuỗi) không hiện; `giuLoTrinhCu` (lớp đã kết thúc) giữ. Dòng không gắn lộ trình (dữ liệu cũ) vẫn hiện mờ.
  */
-type TuyChonDong = { chiTrongChuoi?: boolean; danhDauChuoi?: boolean; giuLoTrinhCu?: boolean; p?: Principal; homNay?: string; kqHop?: boolean };
+type TuyChonDong = { /** Lớp đã kết thúc: chỉ vi phạm ghi ở lớp này và lần xử lý của chúng. */ chiLop?: number; chiTrongChuoi?: boolean; danhDauChuoi?: boolean; giuLoTrinhCu?: boolean; p?: Principal; homNay?: string; kqHop?: boolean };
 export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThuc>, o: TuyChonDong = {}): DongThoiGianYt[] {
   if (!emIds.length) return [];
   const conn = db();
@@ -253,7 +254,7 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   if (o.p) napTruocPhamVi(dsVp.filter((v) => v.rutLuc).map((v) => v.studentId));   // Đợt 40b: cờ `coTheKhoiPhuc` hỏi quyền từng HV
   for (const v of dsVp) {
     tenVp.set(v.id, v.ten); ngayGhi.set(v.id, v.reportedOn);
-    if (!trongChuoi(v.studentId, v.cycleId)) continue;
+    if (!trongChuoi(v.studentId, v.cycleId) || (o.chiLop && v.classId !== o.chiLop)) continue;
     out.push({
       loai: 'vi-pham', id: v.id, studentId: v.studentId, ten: v.studentName, ngay: v.occurredOn, nhom: v.categoryLabel, category: v.category, categories: v.categories,
       mon: v.skillLabel, viPham: v.ten, trangThai: (v.chiNhac && nhacVaoLan.get(v.id)) || v.trangThai, nhanTrangThai: v.nhanTrangThai, han: v.han, nguoiGhi: v.reportedByName, nguoiGhiId: v.reportedBy,
@@ -278,7 +279,7 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
     for (const x of nhac) { const b = viec.get(x.id); if (b) x.nhacPh = { trangThai: b.tt, ngay: b.ngay }; }
   }
   /* LUAT-5: lần "Đã thu hồi" vẫn hiện (giữ dòng + lịch sử) — chỉ ở đây, không vào số nào. */
-  const xuLy = lanHien(emIds, trang, o);
+  const cuaLop = new Set(vpIds), xuLy = lanHien(emIds, trang, o).filter((x) => !o.chiLop || x.m.violationIds.some((id) => cuaLop.has(id)));
   const phu = new Map<number, { nguoi: string | null; khongNang: boolean; soTep: number; hopMo?: boolean; hopKq?: string | null; xin?: boolean; baoPh: BaoPhLan | null; baoLai?: BaoPhLan | null }>();
   const homNay = o.homNay ?? demoToday();
   const bp: any[] = [], thuHoi: Parameters<typeof khoiPhucDuoc>[1][number][] = [];
@@ -327,25 +328,29 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   return out;
 }
 
-const docSosMo = (ids: readonly number[]) => (ids.length ? db().prepare(`SELECT DISTINCT x.student_id AS hv, x.attempt_id AS luot FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled'
-        WHERE x.status = 'pending' AND x.student_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as { hv: number; luot: number }[] : []);
+const docSosMo = (ids: readonly number[], lop: number | null = null) => (ids.length ? db().prepare(`SELECT DISTINCT x.student_id AS hv, x.attempt_id AS luot FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled'
+        WHERE x.status = 'pending' AND x.student_id IN (SELECT value FROM json_each(?1)) AND (?2 IS NULL OR a.class_id = ?2)`).all(JSON.stringify(ids), lop) as { hv: number; luot: number }[] : []);
 const emConMo = (dong: readonly any[]): number[] => dong.filter((r) => r.trang_thai === 'mo').map((r) => r.student_id);
 /** Bảng lớp và lô Tuyến của nó hỏi quyền từng em: nạp phạm vi MỘT lần cho em có hàng, việc mở, câu hỏi hoặc SOS mở (em không có gì thì không đọc). */
 const napPhamViBang = (trang: Map<number, EmYThuc>, baoPh: readonly any[], tinhHinh: readonly any[], sosMo: readonly { hv: number }[]) =>
   napTruocPhamVi([...[...trang.values()].filter((x) => x.nhom).map((x) => x.studentId), ...emConMo(baoPh), ...emHoiQuyen(tinhHinh), ...sosMo.map((x) => x.hv)]);
 /** Lớp có thật + quyền xem lớp (404 / 403) — cũng là cổng `docTruocSauCong` của `GET /classes/:id/y-thuc`. */
 export function lopYThucXemDuoc(p: Principal, classId: number): any {
-  const cls = db().prepare('SELECT id, code, status FROM classes WHERE id = ?').get(classId) as any;
+  const cls = db().prepare('SELECT id, code, status, finished_at FROM classes WHERE id = ?').get(classId) as any;
   if (!cls) throw notFound('Không tìm thấy lớp');
   requireViewClass(p, classId);
   return cls;
 }
 /** Đợt 28b (`docTruocSauCong`): câu đọc của `bangYThucLop` không chờ nhau, khai sau khi qua `lopYThucXemDuoc`. */
 export function docBangYThucLop(p: Principal, classId: number, homNay = demoToday()): (() => unknown)[] {
+  if (lopDayDu().get(classId)?.status === 'finished') {
+    const cu = emTungHoc(classId), tr = () => trangThaiYThuc(cu, homNay);
+    return cu.length ? [...docTrangThai(cu, homNay), ...docDongThoiGian(cu, tr, () => dongLopCu(classId, homNay)), () => tinhHinhLopCu(p, classId, cu, homNay), () => docSosMo(cu, classId)] : [];
+  }
   const ids = emCuaLop(classId), trang = () => trangThaiYThuc(ids, homNay);
   if (!ids.length) return [];
   return [...docTrangThai(ids, homNay), () => tenTvvCacEm(ids, trang().get(ids[0])?.gvcnId ?? 0),
-    ...docDongThoiGian(ids, trang, () => ({ danhDauChuoi: true, giuLoTrinhCu: lopDayDu().get(classId)?.status === 'finished', p, homNay, kqHop: true })),
+    ...docDongThoiGian(ids, trang, () => ({ danhDauChuoi: true, p, homNay, kqHop: true })),
     () => { napPhamViBang(trang(), dongBaoPhMoi(ids), dongTinhHinh(ids), docSosMo(ids)); return tinhHinhCuaEm(p, ids, homNay); }, () => docSosMo(ids)];
 }
 /** Tên, mã, TVV các em + tên GVCN `gvcnId` (câu con hằng). */
@@ -360,8 +365,31 @@ const tenTvvCacEm = (ids: readonly number[], gvcnId: number): any[] => {
   }
   return ra;
 };
+/** N71, N550: HV từng học ở lớp đã kết thúc, cùng tập với bảng HV (`hocVienCuaLop`). */
+const emTungHoc = (classId: number): number[] => [...new Set(ghiDanhLop(classId).map((e) => e.studentId))].sort((a, b) => a - b);
+const dongLopCu = (classId: number, homNay: string): TuyChonDong => ({ danhDauChuoi: true, giuLoTrinhCu: true, homNay, kqHop: true, chiLop: classId });   // không `p`: không cờ sửa
+const tinhHinhLopCu = (p: Principal, classId: number, ids: readonly number[], homNay: string): TinhHinhView[] =>
+  tinhHinhCuaEm(p, ids, homNay, dongTinhHinh(ids).filter((r) => r.class_id === classId))
+    .map((x) => ({ ...x, coTheSua: false, coTheTraLoi: false, hoanTacDuoc: false, baoPh: x.baoPh && { ...x.baoPh, coTheGhi: false } }));
+/** Lớp đã kết thúc (chỉ xem): vi phạm, lần xử lý, tình hình, SOS CỦA LỚP NÀY; chuyện của HV ở lớp mới không hiện. Việc còn dở của ai thì người đó làm ở Công việc (N71). */
+function bangLopDaKetThuc(p: Principal, cls: { id: number; code: string; finished_at: string | null }, homNay: string): BangYThucLop {
+  const ids = emTungHoc(cls.id), trang = trangThaiYThuc(ids, homNay);
+  const dong = dongThoiGian(ids, trang, dongLopCu(cls.id, homNay)), tinhHinh = tinhHinhLopCu(p, cls.id, ids, homNay);
+  const lanCuaLop = new Set(dong.flatMap((x) => (x.loai === 'xu-ly' ? [x.id] : [])));
+  const bacCua = (em: EmYThuc) => bacHienTai(em.xuLy.filter((m) => m.status === 'done' && lanCuaLop.has(m.id)), em.khai && (!cls.finished_at || em.khai.luc.slice(0, 10) <= cls.finished_at.slice(0, 10)) ? em.khai.bac : null);
+  return {
+    classId: cls.id, classCode: cls.code, homNay, daKetThuc: true,
+    canManage: false, canRecord: false, coTheDuyet: false, coTheBao: false, coTheHoi: false, laGvcn: false, gvcn: null,
+    nhom: Object.fromEntries(NHOM_EM.map((k) => [k, []])) as unknown as Record<NhomEm, DongEm[]>, choBaoPh: [], choThuHoi: [],
+    dongThoiGian: dong, catLs: false, tinhHinh, sosMo: docSosMo(ids, cls.id),
+    emLop: tenTvvCacEm(ids, 0).map((r) => { const bac = bacCua(trang.get(r.id)!); return { studentId: r.id, ten: r.full_name, bac, bacNhan: bac > 0 ? nhanLoaiXuLy(kindCuaBac(bac)) : null, tvv: r.tvv ?? null,
+      soLs: dong.filter((x) => x.studentId === r.id && laDongLs(x)).length + tinhHinh.filter((x) => x.studentId === r.id && x.trangThai !== 'mo').length }; })
+      .sort((a, b) => soTenVi(a.ten, b.ten) || a.studentId - b.studentId),
+  };
+}
 export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()): BangYThucLop {
   const cls = lopYThucXemDuoc(p, classId);
+  if (cls.status === 'finished') return bangLopDaKetThuc(p, cls, homNay);
   const ids = emCuaLop(classId);
   const trang = trangThaiYThuc(ids, homNay);
   const info = new Map<number, { ten: string; ma: string; tvv: string | null; tvvId: number | null }>();
@@ -409,7 +437,7 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
         ...(v.yeuCauXuLy && !v.khongXuLy ? { yeuCau: v.reportedByName ?? '' } : {}), ...(v.deXuatNangBac ? { deXuatNangBac: true } : {}) });
     }
   }
-  const dong = dongThoiGian(ids, trang, { danhDauChuoi: true, giuLoTrinhCu: cls.status === 'finished', p, homNay, kqHop: true });   // `requireViewClass`: BPXL không vào được
+  const dong = dongThoiGian(ids, trang, { danhDauChuoi: true, p, homNay, kqHop: true });   // `requireViewClass`: BPXL không vào được
   const tinhHinh = tinhHinhCuaEm(p, ids, homNay, dongTh);
   /* PR-D: dòng đang chờ + vi phạm của lần đang chờ luôn gửi đủ; trần 150 chỉ cắt phần còn lại (Lịch sử). */
   const cuaLanCho = new Set(dong.flatMap((x) => (x.loai === 'xu-ly' && x.dangCho ? x.viPhamIds : [])));
