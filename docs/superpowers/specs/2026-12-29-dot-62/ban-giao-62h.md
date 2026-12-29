@@ -86,7 +86,31 @@ Các `catch` khác trong lượt quét: hẹn Quay lại học vốn đã giữ 
 
 `ponytail:` mới, `db.ts`: nhóm đầu mà tự nó mất hơn 3 giây mới hỏng thì lượt quét lúc đọc hết hạn trước khi tới nhóm sau; nhóm sau khi đó chỉ chạy ở hàm sáng thứ Hai. Gặp thật thì cho nhóm vừa hỏng xuống cuối hàng.
 
+## Hẹn Tạm dừng, Kết thúc học: báo ngay lúc lưu (N543 ①, N539 ⑳, PTA giao 29/12)
+Áp cho quyết định chuyển lớp hướng Bảo lưu, Dừng học đặt từ tuần sau. Mã ở `server/src/classes/henNghi.ts`; mọi đường ra, sửa, huỷ, khôi phục, Hoàn tác đều qua một chỗ (`dongBoLienPhongLenh`).
+
+| Lúc | Ai có tin | Chữ | Phép kiểm |
+|---|---|---|---|
+| Lưu hẹn | đúng người đang nhận lúc thi hành, trừ người bấm; nhiều HV một lần thì một tin mỗi người | "Tạm dừng từ W4 MAR · [HV] · [lớp]" | D62i-6a, 6b |
+| Tới tuần | chỉ người chưa có tin (GV, TVV mới phụ trách) | "Tạm dừng · [HV] · [lớp]" như cũ | D62i-6a, 6c, 6f |
+| Đổi tuần, đổi hướng | chưa đọc: tin cũ thay bằng tin mới; đã đọc: thêm một tin | "Đổi hẹn · Tạm dừng từ W1 APR · …" | D62i-6c |
+| Huỷ hẹn, đổi sang chuyển lớp | chưa đọc: gỡ; đã đọc: một tin | "Đã huỷ hẹn · Tạm dừng từ W4 MAR · …" | D62i-6b, 6d, 6e |
+| Hoàn tác, khôi phục | về như trước | | D62i-6c, 6d, 6e |
+
+Lưu hẹn không sinh việc, không đóng việc; việc còn mở của HV đóng ở lúc thi hành như cũ. Đổi mỗi lý do thì không báo. Hẹn đặt trước bản này chưa ai có tin: tới tuần vẫn báo đủ.
+
+**PTA xem lại:** người nhận của **Kết thúc học** lúc thi hành chỉ có GVCN, TVV, BPXL; lúc lưu tôi giữ y vậy ("đúng những người đang nhận"). GV bộ môn, Head, GĐCN không có tin Kết thúc học ở cả hai lúc. Muốn đủ như Tạm dừng thì đổi một chỗ (`nguoiNhanLo`).
+
+Hệ thống tự bỏ hẹn vì HV đã rời lớp: gỡ tin chưa đọc, không gửi thêm "Đã huỷ hẹn", vì chuyện mới đã có tin riêng. HV quay lại học khi hẹn đã tới tuần: tin để nguyên, như tin Tạm dừng thường; người ra quyết định vẫn có tin như trước.
+
+`ponytail:` "ai đã được báo gì" đọc từ chính khoá của tin, không thêm bảng. Xoá tin bằng tay trong DB thì người đó được báo lại lúc tới tuần.
+
+Tốc độ: ra, sửa, huỷ, thi hành quyết định chuyển lớp thường không thêm câu SQL nào; huỷ nhiều, khôi phục thêm hai câu một lần bấm; quyết định nghỉ thêm vài câu cho cả lô, không theo số HV (trừ tin nhiều HV phải viết lại: một câu mỗi tin).
+
+Đã kiểm (không chạy check đầy đủ, chưa bấm trên app): sau khi gộp `claude/dot-62` tới `6518e51e2`, chạy 17 tệp kiểm liên quan và `tocDo.run` đạt hết, `tsc` máy chủ và web sạch. 22 tệp liên quan khác đạt ở lượt trước hai chỗ sửa cuối (HV quay lại học giữ tin; Hoàn tác Tạm dừng đọc chung lượt mạng), không chạy lại.
+
 ## Để bấm thử cuối
+- Head chốt Bảo lưu hai HV từ hai tuần sau: GVCN, GV bộ môn, TVV, GĐCN có một tin ghi tuần; công việc của HV còn nguyên. Đổi tuần, rồi huỷ: tin đổi theo.
 - Head, HV đang hẹn Lộ trình mới: bấm nhanh bốn, năm nút Môn học liền nhau, rồi mở lại panel: đúng cái vừa thấy; Lịch sử có dòng cho các lần sửa.
 - Đổi Môn học rồi gõ ngay Target khi đang "Đang lưu…": chữ không mất.
 - Ngắt mạng, bấm một môn: báo lỗi tại ô, môn vẫn hiện; nối mạng, bấm Thử lại.

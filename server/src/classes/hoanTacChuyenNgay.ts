@@ -24,6 +24,7 @@ import { KHOA_GVCN_MOI } from '../worklist/tuyenLe.ts';
 import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
+import { baoHenNghi, laNghi } from './henNghi.ts';
 import { LOAI_TUAN_SAU, goTinDeXuat, khacQuyetDinh, hoanTacLenhTuanSau, raLenhCoHoanTac } from './hoanTacLenh.ts';
 
 const LOAI = 'lenh.chuyen_ngay';
@@ -295,6 +296,8 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
       if (x.deXuat.length) dongDeXuatCho(x.deXuat.map((y) => y.doi_tuong_id), p.userId);
       daoLai(conn, x.g, p.userId);
       goTinDeXuat(x.deXuat);
+      /* Hẹn Tạm dừng / Kết thúc học chờ lại: ai mất tin hẹn chưa đọc vì lần này thì có lại. */
+      baoHenNghi((JSON.parse(g.du_lieu) as { bang: string; truoc: any[] }[]).filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => m.truoc.filter((l) => l.trang_thai === 'cho' && laNghi(l.huong)).map((l) => l.id as number)), p.userId);
       /* Lịch sử sửa của TỪNG em thấy lần Hoàn tác. */
       for (const em of dsEm) {
         writeAudit({ actorUserId: p.userId, action: 'student.transfer', entityType: 'student', entityId: em,

@@ -360,4 +360,129 @@ export async function runPrDot62iTests(t: any) {
       bang([viec(y.sid), tin(y.sid).map((r: any) => [r.u, r.title, r.body])], [v0, t0]);
     });
   });
+
+  // ------------------------------------------------------------------ 6 · hẹn Tạm dừng / Kết thúc học (quyết định chuyển lớp Bảo lưu, Dừng học)
+  const GDCN = nguoi('branch_director');
+  const TEN_NGHI: Record<string, string> = { bao_luu: 'Tạm dừng', dung_hoc: 'Kết thúc học' };
+  const nghi = (goi: Goi, l: { id: number }, ds: [{ sid: number }, string, string][], lyDo = 'Thử nghỉ', ai = HEAD) =>
+    goi(ai, `/classes/${l.id}/transition`, { tuanChung: null, dongs: ds.map(([x, huong, tuan]) => ({ studentId: x.sid, huong, tuan, lyDo, ...(huong === 'bao_luu' ? { ngayXemLai: cong(BA, 28) } : {}) })) }).then((r) => { assert(!r.failed.length, JSON.stringify(r)); return r; });
+  const daoLai = (goi: Goi, l: { id: number }, dao: number) => goi(HEAD, `/classes/${l.id}/hoan-tac-chuyen-ngay`, { dao });
+  const lenhCua = (sid: number) => one('SELECT id, trang_thai AS tt, tuan_bat_dau AS tuan FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1', sid);
+  const chu = (sid: number, u: number) => tin(sid, u).map((r: any) => r.title);
+  const tuNghi = (huong: string, tuan: string, x: { ten: string }, l: { ma: string }, n = T6) => `${TEN_NGHI[huong]} từ ${d.tuanLich(tuan, n)} · ${x.ten} · ${l.ma}`;
+  const lopThuong = (l: { id: number }) => { conn.prepare('UPDATE classes SET is_fast_track = 0, route = NULL WHERE id = ?').run(l.id); return l; };
+  for (const [huong, thuong] of [['bao_luu', false], ['bao_luu', true], ['dung_hoc', false], ['dung_hoc', true]] as const) {
+    await checkAsync(`D62i-6a · hẹn ${TEN_NGHI[huong]} (${thuong ? 'lớp thường' : 'FT'}): lưu là có tin ghi tuần, chưa sinh hay đóng việc; tới tuần chỉ người mới phụ trách có tin`, async () => {
+      const L = lop(), x = em(L.id), moi = nguoi('teacher'), tvvMoi = nguoi('consultant');
+      if (thuong) lopThuong(L);
+      const tk = Number(conn.prepare(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, source_type, created_by, created_at) VALUES (?, 'Gọi PH', 'branch_ops', 'long_term', ?, ?, ?, 'not_started', 'tay', ?, ?)`)
+        .run(`I62-N${x.sid}`, MB, L.gvcn, BA, HEAD, NOW).lastInsertRowid);
+      conn.prepare('INSERT INTO task_students (task_id, student_id, created_at) VALUES (?,?,?)').run(tk, x.sid, NOW);
+      const nhan = huong === 'bao_luu' ? [TVV, L.gvcn, L.gvbm, L.bpxl, GDCN] : [TVV, L.gvcn, L.bpxl], khong = huong === 'bao_luu' ? [HEAD] : [HEAD, L.gvbm, GDCN];
+      const soViec = () => one('SELECT COUNT(*) n FROM task_students WHERE student_id = ?', x.sid).n, viecTay = () => one('SELECT progress p FROM tasks WHERE id = ?', tk).p;
+      await vaoNgay(T6, async (goi) => {
+        await nghi(goi, L, [[x, huong, BA]]);
+        for (const u of nhan) bang(chu(x.sid, u), [tuNghi(huong, BA, x, L)], `lúc lưu, người ${u}`);
+        for (const u of khong) bang(chu(x.sid, u), [], `không nhận, người ${u}`);
+        bang([soViec(), viecTay(), one('SELECT status s FROM students WHERE id = ?', x.sid).s], [1, 'not_started', 'active'], 'chưa động tới việc');
+      });
+      docHet(L.gvcn);
+      cho(moi, L.id, 0, 'listening'); conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvvMoi, x.sid);
+      await toi(BA);
+      bang(one('SELECT status s FROM students WHERE id = ?', x.sid).s, huong === 'bao_luu' ? 'inactive' : 'finished');
+      for (const u of nhan) bang(chu(x.sid, u), [tuNghi(huong, BA, x, L)], `tới tuần, người ${u}`);
+      for (const u of khong) bang(chu(x.sid, u), [], `tới tuần không nhận, người ${u}`);
+      bang([chu(x.sid, tvvMoi), chu(x.sid, moi)], [[`${TEN_NGHI[huong]} · ${x.ten} · ${L.ma}`], huong === 'bao_luu' ? [`Tạm dừng · ${x.ten} · ${L.ma}`] : []], 'người mới');
+      bang(viecTay(), 'stopped', 'tới tuần mới đóng việc');
+    });
+  }
+  await checkAsync('D62i-6b · hẹn nhiều HV một lần: một tin mỗi người; bỏ một HV thì tin chưa đọc chỉ còn HV kia, ai đã đọc nhận tin huỷ', async () => {
+    const L = lop(), x = em(L.id), y = em(L.id), z = em(L.id);
+    await vaoNgay(T6, async (goi) => {
+      await nghi(goi, L, [[x, 'bao_luu', BA], [y, 'bao_luu', BA], [z, 'dung_hoc', BA]]);
+      const [a] = tin(x.sid, L.gvcn);
+      bang([tin(x.sid, L.gvcn).length, a.title, tin(y.sid, L.gvcn)[0].id === a.id, chu(z.sid, L.gvcn)], [1, `Tạm dừng từ ${d.tuanLich(BA, T6)} · 2 HV · ${L.ma}`, true, [tuNghi('dung_hoc', BA, z, L)]], 'một tin hai HV');
+      bang(JSON.parse(one('SELECT hv FROM notifications WHERE id = ?', a.id).hv).sort(), [x.sid, y.sid].sort(), 'trải ra từng HV');
+      docHet(L.gvcn);
+      await goi(HEAD, `/lenh-chuyen/${lenhCua(x.sid).id}/huy`, {});
+      bang([chu(x.sid, TVV), chu(y.sid, TVV)], [[], [tuNghi('bao_luu', BA, y, L)]], 'TVV chưa đọc');
+      bang([chu(x.sid, L.gvcn).at(-1), chu(y.sid, L.gvcn).length], [`Đã huỷ hẹn · ${tuNghi('bao_luu', BA, x, L)}`, 1], 'GVCN đã đọc');
+      bang(chu(x.sid, HEAD), [], 'người bấm');
+      const a2 = em(L.id), b2 = em(L.id);
+      await nghi(goi, L, [[a2, 'bao_luu', BA], [b2, 'bao_luu', BA]]);
+      conn.prepare('DELETE FROM lenh_chuyen_lop WHERE student_id = ?').run(a2.sid);   // như khi xoá hẳn HV
+      await goi(HEAD, `/lenh-chuyen/${lenhCua(b2.sid).id}/huy`, {});
+      bang(chu(b2.sid, TVV), [], 'HV kia đã xoá: không lỗi, tin hết HV thì gỡ');
+    });
+  });
+  await checkAsync('D62i-6c · đổi tuần, đổi hướng hẹn nghỉ: chưa đọc thì thay tin, đã đọc thì có tin đổi; đổi lý do không báo; Hoàn tác về như trước', async () => {
+    const L = lop(), x = em(L.id), BON = cong(BA, 7);
+    await vaoNgay(T6, async (goi) => {
+      const { dao: d0 } = await nghi(goi, L, [[x, 'bao_luu', BA]]);
+      docHet(L.gvcn);
+      const t0 = [L.gvcn, TVV, GDCN].map((u) => chu(x.sid, u));
+      const { dao } = await nghi(goi, L, [[x, 'bao_luu', BON]]);
+      const doi = `Đổi hẹn · ${tuNghi('bao_luu', BON, x, L)}`;
+      bang([chu(x.sid, L.gvcn), chu(x.sid, TVV)], [[tuNghi('bao_luu', BA, x, L), doi], [tuNghi('bao_luu', BON, x, L)]], 'đổi tuần');
+      await daoLai(goi, L, dao);
+      bang([L.gvcn, TVV, GDCN].map((u) => chu(x.sid, u)), t0, 'Hoàn tác đổi tuần');
+      await nghi(goi, L, [[x, 'bao_luu', BA]], 'Lý do khác');
+      bang([L.gvcn, TVV, GDCN].map((u) => chu(x.sid, u)), t0, 'đổi lý do');
+      docHet(GDCN);
+      await nghi(goi, L, [[x, 'dung_hoc', BA]]);
+      bang([L.gvcn, GDCN].map((u) => chu(x.sid, u).at(-1)), Array(2).fill(`Đổi hẹn · ${tuNghi('dung_hoc', BA, x, L)}`), 'đổi hướng: người đã đọc đều biết');
+      bang([chu(x.sid, TVV), chu(x.sid, L.gvbm)], [[tuNghi('dung_hoc', BA, x, L)], []], 'chưa đọc: thay, GV bộ môn thôi');
+      const y = em(L.id), { dao: d1 } = await nghi(goi, L, [[y, 'bao_luu', BA]]);
+      docHet(L.gvcn); await daoLai(goi, L, d1);
+      bang([chu(y.sid, TVV), chu(y.sid, L.gvcn).at(-1)], [[], `Đã huỷ hẹn · ${tuNghi('bao_luu', BA, y, L)}`], 'Hoàn tác lần đặt');
+      assert(d0, 'có Hoàn tác');
+    });
+    await toi(BA);
+    bang([chu(x.sid, L.gvcn).length, chu(x.sid, TVV).length], [2, 1], 'tới tuần không báo lại');
+  });
+  await checkAsync('D62i-6d · huỷ nhiều hẹn nghỉ rồi khôi phục: một tin mỗi lần cho cả lô, khôi phục thì gỡ tin huỷ', async () => {
+    const L = lop(), x = em(L.id), y = em(L.id);
+    await vaoNgay(T6, async (goi) => {
+      await nghi(goi, L, [[x, 'bao_luu', BA], [y, 'bao_luu', BA]]);
+      docHet(L.gvcn);
+      const ids = [x, y].map((e) => lenhCua(e.sid).id), t0 = [L.gvcn, TVV].map((u) => chu(x.sid, u)), hai = `Tạm dừng từ ${d.tuanLich(BA, T6)} · 2 HV · ${L.ma}`;
+      lenhSvc.huyNhieuLenh(Q(), ids, null); xoaNho();
+      bang([chu(x.sid, L.gvcn), chu(x.sid, TVV)], [[hai, `Đã huỷ hẹn · ${hai}`], []], 'huỷ cả lô');
+      lenhSvc.khoiPhucLenh(Q(), ids); xoaNho();
+      bang([L.gvcn, TVV].map((u) => chu(x.sid, u)), t0, 'khôi phục');
+    });
+  });
+  await checkAsync('D62i-6e · hẹn nghỉ đặt trước bản này: tới tuần vẫn báo đủ; đổi thành Ngay hôm nay: đúng một tin; Hoàn tác Tạm dừng gỡ tin hẹn chưa đọc', async () => {
+    const L = lop(), x = em(L.id), y = em(L.id), z = em(L.id);
+    await vaoNgay(T6, async (goi) => {
+      await nghi(goi, L, [[x, 'bao_luu', BA]]);
+      conn.prepare('DELETE FROM notifications WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(tin(x.sid).map((r: any) => r.id)));
+      await nghi(goi, L, [[y, 'bao_luu', BA]]); docHet(L.gvcn);
+      const t0 = [TVV, L.gvcn, GDCN].map((u) => chu(y.sid, u)), { dao } = await nghi(goi, L, [[y, 'bao_luu', T6]]);
+      await daoLai(goi, L, dao);
+      bang([lenhCua(y.sid).tt, lenhCua(y.sid).tuan, [TVV, L.gvcn, GDCN].map((u) => chu(y.sid, u))], ['cho', BA, t0], 'Hoàn tác Ngay hôm nay');
+      const { dao: d2 } = await goi(HEAD, `/students/${y.sid}/transfer`, { huong: 'chuyen_lop', toClassId: lop().id, tuan: T6, lyDo: 'Thử' });
+      bang(chu(y.sid, L.gvcn).filter((c: string) => c === `Đã huỷ hẹn · ${tuNghi('bao_luu', BA, y, L)}`).length, 1, 'chuyển lớp ngay: hẹn nghỉ đã bỏ');
+      await goi(HEAD, `/students/${y.sid}/hoan-tac-chuyen-ngay`, { dao: d2 });
+      bang([lenhCua(y.sid).tt, [TVV, L.gvcn, GDCN].map((u) => chu(y.sid, u))], ['cho', t0], 'Hoàn tác chuyển lớp ngay');
+      await nghi(goi, L, [[y, 'bao_luu', T6]]);
+      bang([chu(y.sid, TVV), chu(y.sid, L.gvcn)], [[`Tạm dừng · ${y.ten} · ${L.ma}`], [tuNghi('bao_luu', BA, y, L), `Tạm dừng · ${y.ten} · ${L.ma}`]], 'ngay hôm nay');
+      await nghi(goi, L, [[z, 'bao_luu', BA]]);
+    });
+    await toi(BA);
+    bang([TVV, L.gvcn, L.gvbm, L.bpxl, GDCN].map((u) => chu(x.sid, u)), Array(5).fill([`Tạm dừng · ${x.ten} · ${L.ma}`]), 'hẹn cũ');
+    await vaoNgay(BA, async () => { st.hoanTacTamDung(Q(), z.sid); xoaNho(); });
+    bang([one('SELECT status s FROM students WHERE id = ?', z.sid).s, chu(z.sid, TVV)], ['active', []], 'Hoàn tác Tạm dừng');
+  });
+  await checkAsync('D62i-6f · hẹn nghỉ bị người khác đổi: người đặt có đúng một tin, tới tuần không báo lại; người vừa đổi không tự nhận', async () => {
+    const L = lop(), x = em(L.id), H2 = nguoi('manager'), BON = cong(BA, 7);
+    await vaoNgay(T6, async (goi) => {
+      await nghi(goi, L, [[x, 'bao_luu', BA]]);
+      bang(chu(x.sid, H2).length, 1, 'Head kia có tin');
+      await nghi(goi, L, [[x, 'bao_luu', BON]], 'Đổi', H2);
+      bang([chu(x.sid, H2), chu(x.sid, HEAD).length], [[], 1], 'người đổi, người đặt');
+    });
+    await toi(BON);
+    bang([chu(x.sid, H2), chu(x.sid, HEAD).length], [[], 1], 'tới tuần');
+  });
 }
