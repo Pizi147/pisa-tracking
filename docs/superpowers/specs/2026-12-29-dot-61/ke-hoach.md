@@ -151,3 +151,33 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 - Admin bấm "Đã xong" ở Công việc luôn thấy 0 việc, kể cả bài vừa nhập hộ. Khuyên cho Admin xem như Head (N274 nói lọc trạng thái có ở mọi cách xem); là mở thêm quyền xem nên phải hỏi.
 - Cột Đầu vào: Hồ sơ Lớp lấy MT0, Danh sách và Hồ sơ HV lấy số nhập tay, khác nhau ở 7/11 HV của một lớp. Khuyên mọi nơi lấy MT0, chưa có MT0 thì lấy số nhập tay (N264).
 - MT thiếu một kỹ năng: Hồ sơ HV ghi Overall 3.0, phiếu MT và Lớp đã học ghi "—". Khuyên mọi nơi ghi "3.0 · 3/4 kỹ năng".
+- Ý 93: Phân tích › Thi thật mở theo hai tuần (lời chủ SP 06/11) nên thường trống, trong khi tab Chi nhánh mở theo tháng. Khuyên mở theo tháng như Chi nhánh.
+- Ý 87: BPXL vẫn đếm thiếu 13 HV lớp thường đang SOS ở Danh sách (129). Sửa là đổi điều BPXL xem được. Khuyên cho đếm đủ, chỉ hiện mức SOS như Admin.
+- Ý 67: Head trả lời xin ý kiến chưa Hoàn tác được, chỉ có Sửa trả lời. Khuyên cho Hoàn tác khi GV chưa đọc.
+- Ý 19: dòng Case có hiện thêm điểm tạm của MT mới không. Khuyên không: dễ đọc nhầm là điểm đã chốt.
+
+## PTA đã quyết khi làm (đổi được)
+- Ý 6: hai số Quá hạn khác nhau, giữ (chủ SP 24/12 "Giữ hai số như vậy"). Ý 48: giữ cách đếm, thêm chữ "Bạn".
+- Ý 28: Lưu phân công GV thêm một câu đọc (trần 76 lên 77) để giữ góp ý bàn giao.
+- Ý 58: khung báo ở form Báo cáo PH sang góc trái dưới, không che nút Lưu.
+- Ý 88: Đang SOS kể cả Case còn mở từ MT trước của kỹ năng đang SOS; Case tạm không đếm.
+- Ý 93: trả về như cũ. Ý 19, 81, 94: đúng luật, giữ.
+
+## Việc để sau
+- Ý 86: 24 trong 317 lượt trên bản chép có mức SOS ở Hành trình khác đầu hồ sơ, có từ trước; muốn sửa phải sinh lại tín hiệu.
+- Ý 21: Đề xuất PA, thẻ xin không theo dõi: rút xong chưa có Hoàn tác.
+- Ý 62: tin Báo cáo PH của đợt đã bỏ vẫn ghi "Không tìm thấy việc.".
+- Ý 68: đổi chương trình bỏ môn rồi Hoàn tác, phân công GV môn đó có về không: chưa kiểm.
+- Ý 70: câu "Có nguy cơ, nếu …" chưa có bản Anh. Ý 29: Tuyến bản Anh "GVBM bàn giao môn R" chưa dịch hết.
+- Ý 72: nút Hoàn tác đếm giây trong ngoặc ở mọi thông báo, chưa đổi.
+- Ý 73: lớp vừa đổi sang FOU còn môn cũ, ở 1440 khi mở cột Công việc phải cuộn ngang mới thấy ⋯.
+- Ý 32: tin "Quay lại học" vẫn mở lớp cũ, vì người nhận là người của lớp cũ.
+- Hoàn tác Quay lại học đưa Case về Thùng rác thì người phụ trách Case nhận lại tin "Case … vào Thùng rác".
+
+## Bấm bù
+Các chỗ mới sửa: mục "Để bấm thử cuối" của `ban-giao-61.md`, `-61b` đến `-61f`. Các chỗ đêm 29/12 chưa bấm tới:
+- **Báo cáo PH:** đi hết phần rồi tự sang phần kế; "Viết ›" ở Công việc khi đang gõ; Lịch sử ô từng Đặt nhanh; Head đổi người ở dòng việc; hoàn tác "Không báo cáo" của hai HV cùng lúc; thêm, bỏ đợt; đợt quá hạn từ Hồ sơ lớp.
+- **Chuyển lớp, đổi GV:** Head bỏ tuyến Chuyển lớp rồi Hoàn tác; xoá tài khoản hoặc gỡ vai GV đang được mời nhận Case; huỷ lịch đổi GV; đổi GV thành "Chưa có"; chuyển nhiều HV có HV lỗi; tạo lớp có HV; GVCN cũ mở lại phiếu đã xác nhận.
+- **Đầu ra, sau thi:** Lên FT chưa có Target, không đạt MT0, reset bậc; trộn "Ngay hôm nay" với "Từ tuần"; Học tiếp kèm đổi lớp, kèm lịch thi; Hoàn tác sau 15 phút; lớp đã kết thúc đổi mốc.
+- **Lớp, chương trình:** kết thúc, mở lại lớp; chương trình không Test, 0 môn, lặp 6 tuần; Thi lại hàng loạt; dời MT cả lớp FT; "+ Mở lớp mới…" ở từng HV; người vừa Admin vừa GVCN lớp chi nhánh khác.
+- **Chung:** khổ 1280; mất mạng thật khi lưu; Thông tin lớp đổi số rồi Hoàn tác khi người khác vừa sửa.
