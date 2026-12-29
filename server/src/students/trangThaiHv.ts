@@ -83,7 +83,7 @@ function dongTomTat(em: { status: string; lop: string | null; loTrinh: string | 
     return [
       `Đưa ${ten(dung.length)} vào Lưu trữ · Tạm dừng`,
       mot ? `Giữ chỗ ở ${mot.lop ?? '—'}${mot.loTrinh ? ` · lộ trình ${mot.loTrinh} đứng yên` : ''}` : 'Giữ chỗ ở lớp · lộ trình đứng yên',
-      ...(soCase ? [`Bỏ ${soCase} Case vào Thùng rác`] : []),   // N273 c1: Tạm dừng bỏ Case (+ PA) vào Thùng rác, Hoàn tác khôi phục
+      ...(soCase ? [`Đóng ${soCase} Case`] : []),
     ];
   }
   return [
