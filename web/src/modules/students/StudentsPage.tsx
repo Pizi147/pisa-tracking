@@ -189,9 +189,9 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
      dùng lại lượt / điểm vừa nạp). Vào tab khác: chỉ SỐ trên tab (`kem=sos-dem` — em · lớp · FT · TVV, cùng tập dòng bảng); bảng tải riêng `goc=sos` khi
      chuyển sang tab (TD-QUET: trang không mở tab bớt QL ~1,3 K · CX ~2,7 K dòng). `null` = không xem được Case. */
   const vaoTabSos = useState(goc === 'sos')[0];
-  type DongDem = Pick<DongSos, 'studentId' | 'classId' | 'ft' | 'tvv' | 'sosLevel' | 'kyNang'>;
-  const trang = useApi<TrangHocVienLop & { sos?: TrangSos | null; sosDem?: { rows: DongDem[] } | null }>(
-    'chuyenDen' in doc ? null : admin ? qs : `${qs}&kem=${vaoTabSos ? 'sos' : 'sos-dem'}`, [], { giuCu: true });
+  type DongDem = Pick<DongSos, 'studentId' | 'classId' | 'ft' | 'tvv' | 'sosLevel' | 'kyNang' | 'tam'>;
+  const trang = useApi<TrangHocVienLop & { sos?: TrangSos | null; sosDem?: { rows: DongDem[] } | null; /** Admin: chỉ mức SOS từng HV, không có góc Đang SOS (ý 87 Đợt 61). */ sosMuc?: { rows: DongDem[] } }>(
+    'chuyenDen' in doc ? null : `${qs}&kem=${vaoTabSos ? 'sos' : 'sos-dem'}`, [], { giuCu: true });
   const branches = useApi<Branch[]>('/ref/branches');
   const data = trang.data;
   const khongXemSos = data?.sos === null || data?.sosDem === null;
@@ -286,8 +286,9 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   /* Chỉ một loại lớp thì không có đoạn chọn. */
   const khung = coHaiKhung ? khungMuon ?? 'tat-ca' : 'tat-ca';
   /* Mức SOS của dòng = cùng tập với tab Đang SOS (cả HV lớp thường); vai không xem Case thì theo bài gần nhất. */
-  const sosTheoEm = useMemo(() => demSos && new Map(demSos.map((r) => [r.studentId, { muc: r.sosLevel, kyNang: r.kyNang }])), [demSos]);
-  const oSos = (h: HvGon) => (sosTheoEm ? sosTheoEm.get(h.id) : h.hang?.hoTro.sos ? { muc: h.hang.hoTro.sos, kyNang: h.hang.hoTro.kyNang } : undefined);
+  const mucSos = demSos ?? data?.sosMuc?.rows ?? null;
+  const sosTheoEm = useMemo(() => mucSos && new Map(mucSos.map((r) => [r.studentId, { muc: r.sosLevel, kyNang: r.kyNang, tam: r.tam }])), [mucSos]);
+  const oSos = (h: HvGon): SosDong | undefined => (sosTheoEm ? sosTheoEm.get(h.id) : h.hang?.hoTro.sos ? { muc: h.hang.hoTro.sos, kyNang: h.hang.hoTro.kyNang } : undefined);
   const sosCua = (h: HvGon) => oSos(h)?.muc ?? null;
   const thangNay = homNay.slice(0, 7);
   const thiThangNay = (h: HvGon) => !!h.lich?.ngay && h.lich.ngay.slice(0, 7) === thangNay;   // P4: thi thật trong tháng này (đã chốt / đã thi)

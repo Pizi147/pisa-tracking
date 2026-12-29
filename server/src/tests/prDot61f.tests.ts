@@ -168,4 +168,35 @@ export async function runPrDot61fTests(t: YThucTestKit) {
     bang(doc(cs), { contextLabel: 'MT2', tuanThi: '2026-08-03' }, 'hai lượt');
     bang(doc({ ...cs, luot: null }), { contextLabel: 'MT1', tuanThi: '2026-07-06' }, 'không biết lượt');
   });
+
+  // ---------------------------------------------------------------- ý 87, 88, 89 · số SOS và Case ở Danh sách
+  const sosSvc: any = await import('../classes/hocVienSos.ts');
+  check('D61-87 · Danh sách: Admin đếm SOS cùng tập với Head (cả HV lớp thường), kèm dấu tạm; góc Đang SOS vẫn không mở cho Admin', thu(() => {
+    const ad = loadPrincipal((accounts.createAccount(ADMIN, { email: `dot61f.admin${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot61f', fullName: 'Admin Dot Sau Mot F', roles: [{ role: 'office_admin', branches: ['MB'] }] }) as any).userId); xoaNho();
+    const f = { phamVi: 'chi-nhanh', branchId: one("SELECT id FROM branches WHERE code = 'MB'").id };
+    const cua = (p: any) => { xoaNho(); return sosSvc.demSos(p, f).rows.map((r: any) => [r.studentId, r.sosLevel, r.tam]); };
+    const head = cua(HEAD);
+    assert(head.length > 2, 'mẫu thiếu HV SOS');
+    bang(cua(ad), head, 'Admin khác Head');
+    assert(loi(() => sosSvc.dangSos(ad, f))?.status === 403, 'Admin mở được Đang SOS');
+  }));
+  check('D61-88 · Đang SOS: Case còn mở từ MT trước của kỹ năng đang SOS vẫn được đếm; Case của kỹ năng khác, Case đã xong thì không; Case tạm chỉ ở lượt tạm', thu(() => {
+    const f = { phamVi: 'chi-nhanh', branchId: one("SELECT id FROM branches WHERE code = 'MB'").id };
+    const doc = (sid?: number) => { xoaNho(); const r = sosSvc.dangSos(HEAD, f).rows; return sid ? r.find((x: any) => x.studentId === sid) : r; };
+    const r0 = doc().find((x: any) => x.ft && !x.tam && x.cases.some((c: any) => !c.done && x.kyNang.includes(c.topic)));
+    assert(r0, 'mẫu thiếu HV SOS có Case');
+    const c = r0.cases.find((x: any) => !x.done && r0.kyNang.includes(x.topic));
+    /* Case mở từ lượt trước: gắn lượt khác của chính HV, không có mốc trượt lại ở lượt này. */
+    const cu = one('SELECT id FROM assessment_attempts WHERE student_id = ? AND id != ? ORDER BY id LIMIT 1', r0.studentId, r0.attemptId)?.id ?? null;
+    conn.prepare('UPDATE sos_cases SET attempt_id = ? WHERE id = ?').run(cu, c.id);
+    conn.prepare("DELETE FROM case_milestones WHERE case_id = ? AND attempt_id = ?").run(c.id, r0.attemptId);
+    const co = () => doc(r0.studentId).cases.some((x: any) => x.id === c.id);
+    assert(co(), 'mất Case mở từ lượt trước');
+    conn.prepare('UPDATE sos_cases SET tam = 1 WHERE id = ?').run(c.id); assert(!co(), 'Case tạm lên lượt đã chốt');
+    conn.prepare("UPDATE sos_cases SET tam = 0, status = 'done' WHERE id = ?").run(c.id); assert(!co(), 'Case lượt trước đã xong');
+  }));
+  check('D61-89 · Danh sách và Đang SOS vẽ mức SOS tạm như Hồ sơ Lớp (viền đứt, chữ "tạm")', () => {
+    const w = web('modules/students/DanhSachHvLop.tsx');
+    bang([w.match(/tam=\{s\.tam\}/g)?.length, w.includes('lopSos(r.sosLevel, r.tam)')], [2, true], 'chip');
+  });
 }

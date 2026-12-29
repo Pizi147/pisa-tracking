@@ -2228,7 +2228,7 @@ await checkAsync('TD-QUET (×3) · Danh sách học sinh kem=sos-dem: trang y h�
     const dem = await doSql(vai, 'GET', '/hoc-vien-lop?kem=sos-dem');
     const trang = await doSql(vai, 'GET', '/hoc-vien-lop');
     const sos = await doSql(vai, 'GET', '/hoc-vien-lop?goc=sos');
-    const { sosDem, ...phanTrang } = dem.json as any;
+    const { sosDem, sosMuc, ...phanTrang } = dem.json as any;   // ý 87 Đợt 61: Admin nhận `sosMuc` (mức SOS từng HV)
     if (dem.status !== 200 || JSON.stringify(phanTrang) !== JSON.stringify(trang.json)) loi.push(`${vai}: phần trang khác`);
     if (vai === 'ADMIN') { if (sosDem !== null) loi.push('ADMIN: sosDem phải null'); continue; }
     const tap = (rows: any[]) => JSON.stringify(rows.map((r) => [r.studentId, r.classId, r.ft, r.tvv]).sort());
