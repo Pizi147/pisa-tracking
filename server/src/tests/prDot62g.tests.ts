@@ -21,6 +21,7 @@ export async function runPrDot62gTests(t: any) {
   const absence: any = await import('../fasttrack/absence.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
   const cha: any = await import('../yThuc/sosCha.ts');
+  const chonKn: any = await import('../cases/chonKyNang.ts');
   const { myWork } = await import('../worklist/mywork.ts');
 
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -51,22 +52,23 @@ export async function runPrDot62gTests(t: any) {
     for (const [k, b] of Object.entries(diem)) svc.saveScore(P.admin, id, k, { ...(k === 'listening' ? { rawScore: scoring.LISTENING_BY_RAW.indexOf(b) } : k === 'reading' ? { rawScore: scoring.READING_BY_RAW.indexOf(b) } : { criteria: tieuChiThu(b) }), lyDo: 'Phép kiểm' });
     xoaNho();
   };
+  const BUOC_GV = 'talk_student';   // bước GVCN tự làm, có ở mọi mức
   const LRW = ['listening', 'reading', 'writing'];
   /** HV mới, MT1 tuần này, Speaking dưới kỳ vọng, ba kỹ năng còn lại trống. */
-  const tam = (speaking = 4) => {
+  const tam = (speaking = 4, no = 1) => {
     const ten = `D62g HV ${++seq}`;
     intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `d62g-${seq}` });
     const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(ID.tvv, sid);
     const cy = one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid).id as number;
     boLichTuTao(conn, cy);
-    const id = luotThu(conn, svc.createAttempt, P.admin, { studentId: sid, cycleId: cy, classId: LOP, no: 1, periodId: tuan(0).id }).id as number;
+    const id = luotThu(conn, svc.createAttempt, P.admin, { studentId: sid, cycleId: cy, classId: LOP, no, periodId: tuan(0).id }).id as number;
     nhap(id, { speaking });
     return { id, sid };
   };
-  const huyLrw = (id: number) => { for (const k of LRW) absence.huyDiemKn(P.admin, id, k, true, 'HV không thi'); xoaNho(); };
+  const huyLrw = (id: number, ds = LRW) => { for (const k of ds) absence.huyDiemKn(P.admin, id, k, true, 'HV không thi'); xoaNho(); };
   /** Ca của chủ SP: huỷ L R W → máy chốt SOS. */
-  const chot = (speaking = 4) => { const x = tam(speaking); huyLrw(x.id); return x; };
+  const chot = (speaking = 4, no = 1) => { const x = tam(speaking, no); huyLrw(x.id); return x; };
   const doi = (id: number, n = 1, skills = LRW, them: object = {}) => goi(HEAD, '/ke-hoach-test/dot', { attemptId: id, kyNang: skills.map((skill) => ({ skill, periodId: tuan(n).id })), hoanTac: true, force: true, ...them });
   const hoanTac = (dao: number) => goi(HEAD, '/ke-hoach-test/hoan-tac', { dao: [dao] });
 
@@ -78,13 +80,33 @@ export async function runPrDot62gTests(t: any) {
   const soCase = (sid: number) => one("SELECT COUNT(*) n FROM sos_cases WHERE student_id = ? AND topic = 'speaking'", sid).n as number;
   /** Việc SOS / Case của HV ở Công việc của mọi vai: `người: khoá`. Việc nhập điểm, lịch Test không phải việc SOS. */
   const viecSos = (sid: number, id: number): string[] => VAI.flatMap((u) => { xoaNho(); return ((myWork(loadPrincipal(u), {}) as any).items ?? [])
-    .filter((i: any) => (i.studentId === sid || i.attemptId === id) && /^(sos|phoi|bao_ph|meeting|case|pa|xac_nhan|chon|ket_qua)/.test(i.key)).map((i: any) => `${u}: ${i.key}`); });
+    .filter((i: any) => (i.studentId === sid || i.attemptId === id) && !/^(score|chotft|moc|mgmt|khai_bac|kyvong|ban_giao|minitest|nhan_tin|ghi_nhan_xet|thieu-mt)/.test(i.key)).map((i: any) => `${u}: ${i.key}`); });
   const tinChuaDoc = (id: number, sid: number): string[] => {
     const cs = all('SELECT id FROM sos_cases WHERE student_id = ?', sid).map((c) => c.id), v = dong(id).map((x) => x.id);
     return all('SELECT dedup_key k, title, entity_type e, entity_id i FROM notifications WHERE read_at IS NULL')
       .filter((n) => n.k.startsWith(`sos:${id}:`) || n.k.startsWith(`gv:sos:${id}:`) || (n.e === 'sos_case' && cs.includes(n.i)) || v.some((x) => n.k.startsWith(`gv:phoi_hop:${x}:`)) || (n.k.startsWith('case-mt:') && one('SELECT 1 x FROM notifications n, json_each(n.hv) j WHERE n.dedup_key = ? AND j.value = ? AND n.read_at IS NULL', n.k, sid)))
       .map((n) => `${n.k} ${n.title}`);
   };
+  const theCua = (id: number) => one("SELECT y.* FROM yeu_cau_duyet y JOIN sos_coordination_actions c ON c.id = y.doi_tuong_id WHERE y.loai = 'bo_buoc_sos' AND c.attempt_id = ? ORDER BY y.id DESC LIMIT 1", id);
+  /** Việc con còn mở của tuyến: Trao đổi với PH (TVV), hai phần họp. */
+  const con = (id: number) => [...all("SELECT b.id, 'bao_ph' l, b.han, b.han_chon FROM viec_bao_ph b JOIN sos_coordination_actions x ON x.id = b.phoi_hop_id WHERE x.attempt_id = ? AND b.trang_thai = 'mo'", id),
+    ...all("SELECT m.id, 'meeting' l, m.tao_luc han, m.han_chon FROM meeting_phan m JOIN sos_coordination_actions x ON x.id = m.phoi_hop_id WHERE x.attempt_id = ? AND m.trang_thai = 'mo'", id)];
+  const xemChon = async (id: number) => (await goi(GVCN, `/phoi-hop-sos/${chonCua(id).id}/chon-buoc`)).kq;
+  /** GVCN mở tuyến như web; bỏ các bước `bo`, `boCase` = xin bỏ luôn kỹ năng Speaking. */
+  const moTuyen = async (id: number, bo: string[] = [], boCase = false) => {
+    const v = await xemChon(id), kn = v.kyNang.filter((k: any) => k.trangThai === 'cho').map((k: any) => k.caseId);
+    const r = await goi(GVCN, `/phoi-hop-sos/${chonCua(id).id}/mo-tuyen`, { updatedAt: v.updatedAt, buoc: v.buoc.map((b: any) => b.kind), bo: bo.map((kind) => ({ kind, lyDo: 'Thử bỏ bước' })), kyNang: kn, boKyNang: boCase ? kn.map((caseId: number) => ({ caseId, lyDo: 'Thử bỏ kỹ năng' })) : [] });
+    assert(r.ma === 200, `mở tuyến: ${r.ma} ${r.loi}`);
+  };
+  /** Lùi mọi mốc của lượt `n` ngày: như lần chốt đã từ mấy hôm trước. */
+  const cuDi = (id: number, n: number) => {
+    const m = `${addDays(TODAY, -n)}T03:00:00.000Z`;
+    conn.prepare('UPDATE sos_coordination_actions SET created_at = ? WHERE attempt_id = ?').run(m, id);
+    conn.prepare('UPDATE meeting_phan SET tao_luc = ? WHERE phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)').run(m, id);
+    conn.prepare('UPDATE viec_bao_ph SET tao_luc = ?, han = ? WHERE phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)').run(m, addDays(TODAY, -n + 3), id);
+    xoaNho();
+  };
+  const luuLai = (id: number) => { xoaNho(); svc.refreshOutcome(P.admin, id); xoaNho(); };
   const viecChinh = (id: number) => { xoaNho(); return cha.chaCuaLuot([id], loadPrincipal(GVCN)).get(id); };
   const caDb = () => new Map((conn.prepare(`SELECT name n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao', 'demo_sessions', 'moc_he_thong')`).all() as { n: string }[])
     .map(({ n }) => [n, new Map((conn.prepare(`SELECT rowid AS r_, * FROM ${n}`).all() as any[]).map((r) => [r.r_, JSON.stringify(r)]))]));
@@ -104,6 +126,111 @@ export async function runPrDot62gTests(t: any) {
       assert(c?.tam === 1 && c.chon_sos === null && c.han_xac_nhan === null, `Case: ${JSON.stringify(c)}`);
       assert(!viecChinh(x.id) || viecChinh(x.id).trangThai === 'mo', 'việc chính hiện thành đã xong');
       assert(!viecChinh(x.id), 'việc chính còn');
+    });
+
+    await checkAsync('62g-1b · thẻ xin bỏ bước, xin bỏ kỹ năng đang chờ Head: về tạm thì thẻ tự đóng, bước và kỹ năng thôi chờ; lưu lại lần nữa không đổi gì', async () => {
+      const x = chot(), k = (await xemChon(x.id)).buoc.map((b: any) => b.kind);
+      await moTuyen(x.id, [k[0]], true);
+      const the = theCua(x.id);
+      assert(the?.trang_thai === 'cho' && dong(x.id).some((y) => y.remove_reason_code === 'cho_duyet_bo') && caseS(x.sid).chon_sos === 'xin_bo', `dựng: ${JSON.stringify([the, caseS(x.sid)])}`);
+      assert((await doi(x.id)).ma === 200, 'dời');
+      assert(theCua(x.id).trang_thai === 'tu_dong' && theCua(x.id).ly_do_dong === 'SOS về tạm, chờ đủ điểm', `thẻ: ${JSON.stringify(theCua(x.id))}`);
+      assert(chonCua(x.id).status === 'done' && dong(x.id).filter((y) => y.kind !== 'chon_buoc_sos').every((y) => y.remove_reason_code === 'system_ve_tam'), JSON.stringify(dong(x.id).map((y) => [y.kind, y.status, y.remove_reason_code])));
+      assert(caseS(x.sid).tam === 1 && caseS(x.sid).chon_sos === null, 'kỹ năng còn chờ duyệt');
+      assert(!viecSos(x.sid, x.id).length && !tinChuaDoc(x.id, x.sid).length, `còn: ${viecSos(x.sid, x.id)} · ${tinChuaDoc(x.id, x.sid)}`);
+      const a = caDb(); luuLai(x.id); chonKn.chinhKyNangCho(null, x.sid);
+      const l = lech(a, caDb()).filter((d) => !/^(assessment_attempts|assessment_scores|sos_cases)#/.test(d));
+      assert(!l.length && caseS(x.sid)?.tam === 1, `lưu lại đổi: ${l.slice(0, 5).join('\n')}`);
+    });
+
+    await checkAsync('62g-2 · tuyến đã mở, một bước đã ghi: bước đó giữ, bước khác rút ở mọi vai, việc chính còn mở; hết việc con thì không thành "Tự xong"', async () => {
+      const x = chot();
+      await moTuyen(x.id);
+      const b = cho(x.id).find((y) => y.kind === BUOC_GV);
+      assert(b && caseS(x.sid).tam === 0, `dựng: ${JSON.stringify(dong(x.id).map((y) => [y.kind, y.status]))}`);
+      const ghi = await goi(GVCN, `/giao-viec/phoi_hop/${b.id}/chu`, { khoi: 'ket_qua', noiDung: 'Đã gặp HV', noiDungCu: null }, 'PUT');
+      assert(ghi.ma === 200, `ghi: ${ghi.ma} ${ghi.loi}`);
+      assert((await doi(x.id)).ma === 200, 'dời');
+      assert(JSON.stringify(cho(x.id).map((y) => y.id)) === JSON.stringify([b.id]), `còn chờ: ${JSON.stringify(cho(x.id).map((y) => y.kind))}`);
+      assert(caseS(x.sid).tam === 1 && !all("SELECT 1 x FROM case_interventions WHERE case_id = ? AND status != 'cancelled'", caseS(x.sid).id).length, 'Case chưa ai đụng phải về tạm');
+      assert(!con(x.id).length, `việc con còn: ${JSON.stringify(con(x.id))}`);
+      const v = viecSos(x.sid, x.id);
+      assert(v.length > 0 && v.every((s) => s.startsWith(`${GVCN}: `)), `việc còn: ${v}`);
+      assert(viecChinh(x.id)?.trangThai === 'mo', `việc chính: ${viecChinh(x.id)?.trangThai}`);
+
+      const y = chot();
+      await moTuyen(y.id);
+      const c = cho(y.id).find((z) => z.kind === b.kind);
+      assert((await goi(GVCN, `/giao-viec/phoi_hop/${c.id}/chu`, { khoi: 'ket_qua', noiDung: 'Đã gặp HV', noiDungCu: null }, 'PUT')).ma === 200, 'ghi y');
+      conn.prepare("INSERT INTO viec_giao_lan (loai, ref_id, truong, luc) VALUES ('sos', ?, 'mo_lai', ?)").run(y.id, new Date().toISOString());   // GVCN từng tự Mở lại việc chính
+      const xong = await goi(GVCN, `/giao-viec/phoi_hop/${c.id}/hoan-thanh`, { xong: true });
+      assert(xong.ma === 200, `xong bước: ${xong.ma} ${xong.loi}`);
+      assert((await doi(y.id)).ma === 200, 'dời y');
+      assert(one('SELECT status s FROM sos_coordination_actions WHERE id = ?', c.id).s === 'done' && !cho(y.id).length, 'bước xong bị đụng');
+      assert(!viecSos(y.sid, y.id).length, `việc còn: ${viecSos(y.sid, y.id)}`);
+      assert(!one("SELECT 1 x FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'tu_xong_con'", y.id) && viecChinh(y.id)?.trangThai === 'mo', `tự xong: ${viecChinh(y.id)?.trangThai}`);
+      assert(!one("SELECT 1 x FROM notifications WHERE dedup_key LIKE ?", `gv:sos:${y.id}:xong:%`), 'tin Xong');
+    });
+
+    await checkAsync('62g-3 · chốt lại (đủ điểm vẫn trượt, hoặc huỷ lại): việc về đúng một lần, không Case trùng, hạn và "Máy báo SOS" theo lần chốt mới; bước Head đã duyệt bỏ vẫn bỏ', async () => {
+      const x = chot();
+      cuDi(x.id, 6);
+      assert((await doi(x.id)).ma === 200, 'dời');
+      conn.prepare("UPDATE notifications SET read_at = '2026-01-01T00:00:00.000Z' WHERE dedup_key LIKE ?").run(`sos:${x.id}:%`);
+      nhap(x.id, { listening: 5.5, reading: 5.5, writing1: 5.5, writing2: 5.5 });
+      assert(kq(x.id).chot && dong(x.id).length === 1 && chonCua(x.id).status === 'pending', `chốt lại: ${JSON.stringify(dong(x.id).map((y) => [y.kind, y.status, y.remove_reason_code]))}`);
+      assert(d.ngayTheoGioVN(chonCua(x.id).created_at) === TODAY && viecChinh(x.id).han === d.hanPhoiHop('chon_buoc_sos', chonCua(x.id).created_at, null), `hạn: ${viecChinh(x.id).han}`);
+      assert(soCase(x.sid) === 1 && caseS(x.sid).chon_sos === 'cho', `Case: ${soCase(x.sid)} ${JSON.stringify(caseS(x.sid))}`);
+      assert(tinChuaDoc(x.id, x.sid).some((n) => n.startsWith(`sos:${x.id}:`)), 'GVCN không có tin SOS mới');
+      assert(viecSos(x.sid, x.id).length > 0, 'không ai có việc');
+
+      const y = tam(2.5, 2), LR = ['listening'];
+      nhap(y.id, { writing1: 2.5, writing2: 2.5, reading: 4 }); huyLrw(y.id, LR);
+      const ks = (await xemChon(y.id)).buoc.map((b: any) => b.kind); const boK = 'talk_family';
+      assert(ks.length === 3 && ks.includes(boK), `dựng: cần 3 bước, có ${ks}`);
+      await moTuyen(y.id, [boK]);
+      assert((await goi(HEAD, `/yeu-cau/${theCua(y.id).id}/duyet`, {})).ma === 200, 'duyệt bỏ');
+      cuDi(y.id, 6);
+      const xong = cho(y.id).find((z) => z.kind === 'gvcn_meeting');
+      conn.prepare("UPDATE sos_coordination_actions SET status = 'done' WHERE id = ?").run(xong.id);
+      conn.prepare('UPDATE sos_coordination_actions SET han_chon = ? WHERE attempt_id = ? AND status = ?').run(addDays(TODAY, -4), y.id, 'pending');
+      assert((await doi(y.id, 1, LR)).ma === 200 && !cho(y.id).length, 'dời y');
+      const n0 = dong(y.id).length;
+      huyLrw(y.id, LR);
+      const song = dong(y.id);
+      assert(kq(y.id).chot && song.length === n0, `thêm dòng: ${song.length} / ${n0}`);
+      assert(song.find((z) => z.kind === boK).status === 'removed' && song.find((z) => z.kind === boK).remove_reason_code === 'other', 'bước Head duyệt bỏ sống lại');
+      const lai = cho(y.id);
+      assert(lai.length === ks.length - 2 && lai.every((z) => d.ngayTheoGioVN(z.created_at) === TODAY && z.han_chon === null), `hồi: ${JSON.stringify(song.map((z) => [z.kind, z.status, z.created_at, z.han_chon]))}`);
+      assert(con(y.id).every((z) => (z.han_chon ?? TODAY) >= TODAY && (z.han ?? TODAY) >= TODAY), `hạn việc con: ${JSON.stringify(con(y.id))}`);
+      assert(soCase(y.sid) === 1 && caseS(y.sid).tam === 0 && caseS(y.sid).han_xac_nhan > TODAY, `Case y: ${JSON.stringify(caseS(y.sid))}`);
+      assert(all("SELECT 1 x FROM case_interventions WHERE case_id = ? AND status != 'cancelled'", caseS(y.sid).id).length === 1, 'PA quy chế trùng');
+      const c = viecChinh(y.id);
+      assert(c.trangThai === 'mo' && d.ngayTheoGioVN(c.sosLuc) === TODAY && c.han >= TODAY, `việc chính: ${JSON.stringify([c.trangThai, c.sosLuc, c.han])}`);
+      const t = (await goi(GVCN, `/tuyen/phoi_hop/${y.id}`)).kq;
+      assert(t.buoc[0].khoa === 'len_sos' && t.buoc[0].ngay === TODAY, `Máy báo SOS: ${t.buoc[0].ngay}`);
+    });
+
+    await checkAsync('62g-3b · chốt lại hai lần: việc của TVV và hai phần họp mở lại đúng dòng cũ, hạn mới, không sinh thêm; người nhận có tin mới', async () => {
+      const x = tam(2.5, 2), L = ['listening'];
+      nhap(x.id, { writing1: 2.5, writing2: 2.5, reading: 4 }); huyLrw(x.id, L);
+      await moTuyen(x.id);
+      const k = () => con(x.id).map((z) => `${z.l}:${z.id}`).sort().join(), dau = k(), n0 = dong(x.id).length, viec = () => viecSos(x.sid, x.id).map((z) => (/meeting_xep_lich/.test(z) ? '' : z)).filter(Boolean).sort().join(), viec0 = viec();   // người xếp lịch họp chọn lại lúc mở lại (luật sẵn có)
+      assert(viec0.includes(`${ID.tvv}: `), `dựng: TVV không có việc: ${viec0}`);
+      assert(/bao_ph/.test(dau) && dau.split(',').filter((z) => z.startsWith('meeting')).length === 2, `dựng: ${dau}`);
+      for (const lan of [1, 2]) {
+        cuDi(x.id, 6);
+        conn.prepare("UPDATE viec_bao_ph SET han_chon = ? WHERE student_id = ?").run(addDays(TODAY, -5), x.sid);
+        conn.prepare("UPDATE meeting_phan SET han_chon = ? WHERE student_id = ?").run(addDays(TODAY, -5), x.sid);
+        conn.prepare("UPDATE notifications SET read_at = '2026-01-01T00:00:00.000Z' WHERE read_at IS NULL").run();
+        assert((await doi(x.id, lan, L)).ma === 200 && !con(x.id).length, `lần ${lan}: việc con còn ${k()}`);
+        huyLrw(x.id, L);
+        assert(k() === dau && dong(x.id).length === n0 && cho(x.id).length === 3, `lần ${lan}: ${k()} / ${dau}, ${dong(x.id).length} dòng`);
+        assert(con(x.id).every((z) => z.han_chon === null && z.han >= TODAY), `lần ${lan} hạn: ${JSON.stringify(con(x.id))}`);
+        assert(viec() === viec0, `lần ${lan}: việc các vai ${viec()} / ${viec0}`);
+        assert(tinChuaDoc(x.id, x.sid).some((s) => s.startsWith(`sos:${x.id}:`)), `lần ${lan}: không có tin SOS mới`);
+        assert(all("SELECT 1 x FROM case_interventions p JOIN sos_cases c ON c.id = p.case_id WHERE c.student_id = ? AND c.topic = 'speaking' AND p.status != 'cancelled'", x.sid).length === 1, `lần ${lan}: PA quy chế`);
+      }
     });
   } finally {
     ph.TU_CHON.bat = true; xoaNho(); may.close();

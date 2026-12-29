@@ -795,8 +795,8 @@ export function dongChaCongViec(classIds: readonly number[], caCoConGvcn = false
     .map((r) => (theoViecChon(r), { attemptId: r.id, viecChon: (r.viec_chon ?? null) as number | null, attemptNo: r.attempt_no, studentId: r.sid, sos: r.sos ?? null, conTong: Math.max(r.con_tong ?? 0, r.con_mo), tuanThi: r.tuan_thi ?? null, ten: r.ten, classId: r.class_id, conMo: r.con_mo,
       han: r.han_chon ?? r.md, gio: gioHan('sos', r.id, r.han_chon ?? r.md), hanChon: r.han_chon ?? null, dang: !!r.dang, roi: r.roi ?? null, cnGoc: r.cn_goc ?? null, phuTrachId: r.phu_trach_id ?? null, moTay: !!r.mo_tay }));
 }
-/** N295 ⑳: lần đổi trạng thái cuối của việc chính SOS là Mở lại (tay / "Để mở"). */
-const MO_TAY_SOS = `COALESCE((SELECT l.truong = 'mo_lai' FROM viec_giao_lan l WHERE l.loai = 'sos' AND l.ref_id = a.id AND l.truong IN ('xong', 'tu_xong_con', 'thay', 'mo_lai') ORDER BY l.id DESC LIMIT 1), 0)`;
+/** N295 ⑳: lần đổi trạng thái cuối của việc chính SOS là Mở lại (tay / "Để mở"); N541: SOS về tạm sau đó thì thôi. */
+const MO_TAY_SOS = `COALESCE((SELECT l.truong = 'mo_lai' FROM viec_giao_lan l WHERE l.loai = 'sos' AND l.ref_id = a.id AND l.truong IN ('xong', 'tu_xong_con', 'thay', 'mo_lai', 've_tam') ORDER BY l.id DESC LIMIT 1), 0)`;
 
 /** N219 A3: câu con ngày em rời lớp của lượt `a` (null = vẫn học lớp đó). */
 const ROI_GOC = ROI_LOP_SQL('a.student_id', 'a.class_id');

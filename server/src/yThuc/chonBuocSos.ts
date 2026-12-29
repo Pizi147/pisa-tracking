@@ -237,7 +237,7 @@ export function coNguoiLam(ph: readonly number[], tu: string, luot?: readonly nu
       UNION ALL SELECT 1 FROM tasks WHERE (cha_loai, cha_id) IN ${V}${tuLuc('created_at')} LIMIT 1`).get(JSON.stringify(ph), tu, JSON.stringify(luot ?? []));
 }
 /** Tin "việc mới" cho BPXL + CX / GĐCN của các bước Meeting vừa chạy. TRONG tx. */
-function baoMeeting(ph: readonly number[], studentId: number): void {
+export function baoMeeting(ph: readonly number[], studentId: number): void {
   const phan = db().prepare(`SELECT id, phan, nguoi_luat AS u, branch_id AS cn FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`)
     .all(JSON.stringify(ph)) as { id: number; phan: string; u: number | null; cn: number | null }[];
   if (phan.length) baoHopMoi(phan, studentId, phan[0].cn, false);

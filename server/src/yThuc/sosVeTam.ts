@@ -12,6 +12,7 @@
  * Gọi TRONG giao dịch của nơi gọi, chạy lặp không đổi thêm.
  */
 import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_VE_TAM, laMeetingCx } from '../../../shared/domain/index.ts';
+import { db } from '../db.ts';
 import { nowNghiepVu } from '../demoConfig.ts';
 import { nowIso } from '../util.ts';
 import { CASE_CHUA_DUNG, goChuCase } from '../cases/sos.ts';
@@ -20,7 +21,7 @@ import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { dongPhanMeeting } from '../worklist/giaoViec.ts';
 import { dongBoViecTvvLuot } from './baoPhTvv.ts';
-import { khepDongChon } from './chonBuocSos.ts';
+import { baoMeeting, khepDongChon } from './chonBuocSos.ts';
 import { DOI_TUONG_BO } from './phoiHop.ts';
 import { goTuXongSos } from './sosCha.ts';
 
@@ -63,7 +64,7 @@ export function veTamSos(conn: any, ids: readonly number[], ghi: boolean, dem: {
     if (!ghi) continue;
     const luc = nowIso(), rut = JSON.stringify(buoc.map((x) => x.id));
     const con = conn.prepare(`SELECT 'gv:phoi_hop:' || value || ':' AS k FROM json_each(?1) UNION ALL SELECT 'gv:bao_ph:' || id || ':' FROM viec_bao_ph WHERE phoi_hop_id IN (SELECT value FROM json_each(?1))
-        UNION ALL SELECT 'gv:meeting:' || id || ':' FROM meeting_phan WHERE phoi_hop_id IN (SELECT value FROM json_each(?1))`).all(rut) as { k: string }[];
+        UNION ALL SELECT d.k || m.id || ':' FROM meeting_phan m, (SELECT 'gv:meeting:' AS k UNION ALL SELECT 'hop-moi:') d WHERE m.phoi_hop_id IN (SELECT value FROM json_each(?1))`).all(rut) as { k: string }[];
     xoaTin([`sos:${aid}:`, ...con.map((x) => x.k)]);
     for (const { id } of conn.prepare(`SELECT DISTINCT doi_tuong_id AS id FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND doi_tuong_loai = '${DOI_TUONG_BO}' AND doi_tuong_id IN (SELECT value FROM json_each(?))`).all(rut) as { id: number }[]) {
       chotYeuCau(conn, { doiTuongLoai: DOI_TUONG_BO, doiTuongId: id }, 'tu_dong', { lyDo: CHU_VE_TAM });
@@ -93,4 +94,18 @@ export function veTamSos(conn: any, ids: readonly number[], ghi: boolean, dem: {
     goChuCase([aid], true);
   }
   return ra;
+}
+
+/**
+ * N541 ③: lượt về tạm nay CHỐT LẠI, các bước `chay` vừa hồi (`syncSosCoordination`, hạn từng bước đã tính lại) → hạn việc chính và "Máy báo SOS" theo lần chốt này
+ * (`SOS_LUC` đọc dòng `chot_lai`), việc chính mở lại nếu trong lúc tạm đã tự xong, tin đã đọc của lần chốt trước nhường khoá để tin mới tới được. TRONG tx.
+ */
+export function chotLaiSos(attemptId: number, studentId: number, chay: readonly number[]): void {
+  const conn = db(), luc = nowNghiepVu();
+  conn.prepare('UPDATE viec_sos_cha SET han_chon = NULL WHERE attempt_id = ?').run(attemptId);
+  conn.prepare(`UPDATE notifications SET dedup_key = dedup_key || ':cu:' || id WHERE dedup_key >= ?1 || ':' AND dedup_key < ?1 || ';' AND dedup_key NOT LIKE '%:cu:%'`).run(`sos:${attemptId}`);
+  conn.prepare(`UPDATE meeting_phan SET han_chon = NULL WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(chay));
+  goTuXongSos(attemptId);
+  conn.prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('sos', ?, 'chot_lai', NULL, NULL, NULL, ?)`).run(attemptId, luc);
+  baoMeeting(chay, studentId);
 }
