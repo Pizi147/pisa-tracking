@@ -1,4 +1,3 @@
-import { nho } from './nguCanhRequest.ts';
 import { db, tx } from '../db.ts';
 import { badRequest, conflict, forbidden } from '../util.ts';
 import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tachTenMoTa, tenMon } from '../../../shared/domain/index.ts';
@@ -19,7 +18,7 @@ import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { kiemKhoiPhucBanGiao } from '../classes/xoaBanGiao.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
-import { GIU_NGAY, docMucRac, duCot, khoiPhucMuc, kiemGoc, theTrongRac, type DuLieuRac, type MucRac } from './thungRac.ts';
+import { GIU_NGAY, docKetQuaDaXoa, docMucRac, duCot, khoiPhucMuc, kiemGoc, mocRac, theTrongRac, type DuLieuRac, type MucRac } from './thungRac.ts';
 
 /**
  * Q-RL2a — quyền + đồng bộ khi KHÔI PHỤC một mục thùng rác. Quyền như thao tác GỐC, xét theo bản ghi cha HIỆN TẠI (đã so dấu nhận diện — `kiemGoc`):
@@ -135,7 +134,6 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
 }
 
 const TRAN_DS_RAC = 300;
-const mocRac = () => nho('moc-rac', () => new Date(Date.now() - (GIU_NGAY + 1) * 86_400_000).toISOString());   // Đợt 28b: một mốc cho cả request GET — đọc trước và lần chạy thật cùng tham số
 
 /** Quản trị › Đã xoá: mục trong `GIU_NGAY` ngày (cả đã khôi phục — lịch sử), mới trước; Quản trị thấy mọi mục, người khác chỉ mục mình khôi phục được. */
 export function danhSachRac(p: Principal, loaiVao?: MucRac['loai'] | readonly MucRac['loai'][] | null) {
@@ -177,8 +175,7 @@ export function viPhamDaXoa(p: Principal, studentId: number, loTrinh?: number | 
 
 /** Đợt 62b (N539 ⑥): kết quả PA đã xoá của một Case mà người xem khôi phục được (dòng "Đã xoá kết quả · Khôi phục" ở thẻ PA) — cùng quyền, cùng câu chặn với lúc bấm. */
 export function ketQuaDaXoa(p: Principal, caseId: number, studentId: number | null): { thungRacId: number; paId: number; ngay: string }[] {
-  const ds = db().prepare(`SELECT * FROM thung_rac WHERE loai = 'ket_qua_pa' AND hoc_vien_id IS ? AND khoi_phuc_luc IS NULL AND het_han_luc IS NULL AND xoa_luc >= ? ORDER BY id DESC`).all(studentId, mocRac()) as MucRac[];
-  return ds.flatMap((m) => { const f = dongGoc(m, 'case_followups'); return f?.case_id === caseId && coQuyen(p, m) ? [{ thungRacId: m.id, paId: f.intervention_id as number, ngay: f.observed_on as string }] : []; });
+  return docKetQuaDaXoa(studentId).flatMap((m) => { const f = dongGoc(m, 'case_followups'); return f?.case_id === caseId && coQuyen(p, m) ? [{ thungRacId: m.id, paId: f.intervention_id as number, ngay: f.observed_on as string }] : []; });
 }
 
 /** GD-16: số trên tab "Đã xoá" của Lưu trữ — CÙNG tập `danhSachRac` → số tab = số dòng tab. RA-2511: Quản trị (thấy mọi mục) đếm bằng MỘT câu, không xét quyền từng mục. `branchId` như ô chi nhánh của tab (web lọc trên 300 mục đã tải). */
