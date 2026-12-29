@@ -252,6 +252,13 @@ export async function runPrDot62bTests(t: any) {
     goi(HEAD, () => yc.duyetYeuCau(HEAD, x.yeuCauId)); bang(cv(id)?.due, hanTu(TODAY), 'Head duyệt xoá');
     cases.xoaPa(GV, themPa(id)); bang(cv(id)?.due, hanTu(TODAY), 'GV xoá sau đó: giữ hạn Head đã đặt');
   }));
+  check('D62b-12 · đổi GV: Case hết PA trước mốc là việc của GV cũ, chưa Thêm PA thì chưa sang; hết PA từ mốc trở đi là việc người nhận', thu(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const { id } = caseMoi(), pa = themPa(id), sang = (moc: string) => { xoaNho(); return han.kyCuoiXong([{ caseId: id, moc }]).has(id); };
+    chay('DELETE FROM case_followups WHERE intervention_id = ?', pa); xongPa(pa, addDays(TODAY, -2));
+    bang([sang(TODAY), sang(addDays(TODAY, -1)), sang(addDays(TODAY, -2)), sang(addDays(TODAY, -5))], [false, false, true, true], 'mốc sau, đúng, trước ngày hết PA');
+    chay('UPDATE sos_cases SET disposition = ? WHERE id = ?', 'monitor', id); bang(sang(TODAY), true, 'đã chọn theo dõi');
+  }));
 
   // ---------------------------------------------------------------- ⑤ HV vắng MT: không chọn sẵn Chốt Case
   check('D62b-5 · Kết quả cuối khi HV vắng MT kế: không chọn sẵn, thiếu Quyết định thì chưa lưu được; có điểm MT kế thì chọn sẵn như cũ', thu(() => {

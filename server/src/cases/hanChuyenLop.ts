@@ -16,7 +16,7 @@ import { COT_LOAI, cotLoai, DAT_LOAI, notify, writeAuditLo } from '../platform/a
 import { baoNhanCaseLop, type HvNhanCase } from './tinNhanCase.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { CHO_THEM_PA_HET_SQL, viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
-import { BUOC_HAN, CHON_DA_MO, CHO_DOI_PA, CHUA_CHON, SOS_LUC, UNCONFIRMED_PRESET, hanCha } from './sosState.ts';
+import { BUOC_HAN, CHON_DA_MO, CHO_DOI_PA, CHUA_CHON, HET_PA_SQL, SOS_LUC, UNCONFIRMED_PRESET, hanCha } from './sosState.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import type { Ctx } from '../permissions.ts';
 import type { GhiDao } from '../platform/ghiDao.ts';
@@ -406,7 +406,7 @@ export function giuMatVai(): ReadonlyMap<number, { nguoiCu: number; ten: string;
  * N140: GV cũ đã XONG KỲ CUỐI của mình chưa (spec A mục 2, PTA duyệt K1–K8) — Case giữ đủ điều kiện thả. Kỳ cuối = kỳ chứa NGÀY CUỐI GV cũ giữ (`moc − 1`):
  *  · bước tuyến Case của GV cũ chưa xong — cùng điều kiện cột `han_xac_nhan` của `viecCaseQuaHan`: Mô tả / Xác nhận Case; Xác nhận PA máy gán TRƯỚC mốc (rà #2683:
  *    PA máy gán từ mốc trở đi là việc người nhận; Speaking chờ chấm chéo là chờ người khác — không chặn); Thêm PA phát sinh TRƯỚC mốc (Case mô tả / xác nhận trước mốc,
- *    hoặc không có bước đó) — Thêm PA phát sinh từ mốc trở đi là việc người nhận;
+ *    hoặc không có bước đó; Case hết PA trước mốc) — Thêm PA phát sinh từ mốc trở đi là việc người nhận;
  *  · PA đang chạy bắt đầu trước mốc (trừ Bổ trợ miễn phí — Người dạy giữ, GV-CU-BO-TRO): kỳ chứa `moc − 1` (hạn = `hanKyGhiKetQua(batDau, moc)`) chưa ghi
  *    (`action_due` ≤ hạn kỳ đó) → chưa. PA không lịch kỳ (Tự học, không hạn — K1) không đòi gì.
  * Xét việc ĐÃ GHI, không xét hôm nay ("tới ngày cuối kỳ mà chưa làm thì CHƯA đủ"). Hai câu cho cả lô.
@@ -420,11 +420,11 @@ export function kyCuoiXong(ds: readonly { caseId: number; moc: string }[]): Set<
         NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary') AS chua_mo_ta,
         EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND iv.kind != 'bo_tro'
                   AND NOT ${CHO_DOI_PA('iv')} AND date(iv.created_at, '+7 hours') < json_extract(j.value, '$[1]')) AS pa_cho,
-        (sc.kck = 0 AND sc.tam = 0 AND sc.disposition IS NULL AND COALESCE(sc.sos_level, 1) > 0
-          AND NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled')) AS cho_them_pa
+        (${CHO_THEM_PA_HET_SQL()}) AS cho_them_pa, ${HET_PA_SQL()} AS het_pa
       FROM json_each(?) j JOIN sos_cases sc ON sc.id = json_extract(j.value, '$[0]') WHERE sc.status != 'done'`).all(JSON.stringify([...moc])) as any[]) {
     const xacNhan = r.han_xac_nhan != null && (r.chua_mo_ta || r.pa_cho);
-    const themPa = r.cho_them_pa && hanThemPa(r) && !(r.mo_ta_luc && String(r.mo_ta_luc).slice(0, 10) >= moc.get(r.id)!);
+    const tu = r.het_pa ?? r.mo_ta_luc;   // việc Thêm PA có từ ngày nào
+    const themPa = r.cho_them_pa && hanThemPa(r) && !(tu && String(tu).slice(0, 10) >= moc.get(r.id)!);
     if (xacNhan || themPa) out.delete(r.id);
   }
   for (const r of conn.prepare(`SELECT case_id, ${COT_KY} FROM case_interventions
