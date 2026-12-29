@@ -20,7 +20,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
-import { BaoDoiViec, HopXoaViec, KhoiGiaoViec, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
+import { BaoDoiViec, HopXoaViec, KhoiGiaoViec, nguoiGhi, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
 import { CoHangXong, HangHoanThanh, chanViec } from '../congViec/KhungViecChung.tsx';
 import { ThemViecCon, TuyenViecChinh, type TuyenCha, type ViecConBuoc } from '../congViec/MucViecCon.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
@@ -97,8 +97,6 @@ function khoiCua(d: any): KhoiGv {
   };
 }
 
-/** N554: người ghi ở Nhật ký; Lead BPXL ghi thay người trong đội thì nói rõ thay ai. */
-const nguoiGhi = (ten: string | null, thay?: string) => (ten && thay ? t('Lead {ten} làm thay {nguoi}', { ten, nguoi: thay }) : ten);
 /** VH-2 (V3): một dòng lịch sử máy chủ (`lichSu`) → chữ hiện. */
 function dongLichSu(l: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; noi?: { hangMuc: string | null; nhom: string | null }[] }): { tieu: string; phu: string | null; nguoi: string | null } {
   const doi = (a: string | null, b: string | null, chuTrong: string) => `${a ?? chuTrong} → ${b ?? chuTrong}`;

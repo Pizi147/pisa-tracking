@@ -9,7 +9,7 @@ import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { LOAI_HOAN_THANH, baoDoiKetQuaHop, baoSuaXong, coTheHoanThanh, coTheoTrangThai, khungChinh, lyDoChan, daXong, docBaoSuaXong, docKhoiViec, docNguoiViec, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, thuSuaXong, traHanMoLai, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao, type Viec } from './giaoViec.ts';
+import { LOAI_HOAN_THANH, baoDoiKetQuaHop, baoSuaXong, coTheHoanThanh, coTheoTrangThai, ghiLamThay, laLeadBpxl, khungChinh, lyDoChan, daXong, docBaoSuaXong, docKhoiViec, docNguoiViec, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, thuSuaXong, traHanMoLai, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao, type Viec } from './giaoViec.ts';
 import { daRutBaoPh, ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
 import { suaMoTaLan } from '../yThuc/xuLy.ts';
 import { moLaiTraLaiKhiHoanTacBaoPh } from '../yThuc/traLai.ts';
@@ -140,19 +140,20 @@ function suaKhoiChuGoc(p: Principal, loai: LoaiGiao, id: number, body: { khoi?: 
   const cuGui = body.noiDungCu == null || body.noiDungCu === '' ? null : String(body.noiDungCu);
   if (cuGui !== cuHien) throw conflict('Kết quả vừa được người khác sửa — mở lại việc để xem.');
   if (moi === cuHien) return dang;
-  const luc = ghiKetQua(p, loai, id, cuHien, moi, dang.tieuDe);
+  const luc = ghiKetQua(p, loai, id, cuHien, moi, dang.tieuDe, laLeadBpxl(p) ? () => ghiLamThay(p, docViec(loai, id)) : undefined);
   if (!dang.mo || dang.hoanThanh?.xong) { const v = docViec(loai, id); if (loai === 'meeting' && v.row.trang_thai === 'xong') baoDoiKetQuaHop(v, p, moi, luc); else if (daXong(v)) baoSuaXong(v, p, 'sửa kết quả'); }   // chủ SP 09/12 trưa
   /* Tốc độ: chỉ phần vừa đổi (Kết quả + một dòng lịch sử) — không đọc lại cả khối; xoá chữ thì đọc lại (về chữ của luồng cũ). */
-  if (!moi) { docTruocGhi(docKhoiViec(p, loai, id)); return xemGiaoViec(p, loai, id); }
+  if (!moi || laLeadBpxl(p)) { docTruocGhi(docKhoiViec(p, loai, id)); return xemGiaoViec(p, loai, id); }
   return { ...dang, ketQua: { noiDung: moi, suaBoi: p.fullName ?? null, suaLuc: luc },
     lichSu: [...dang.lichSu, { truong: 'ket_qua', cu: cuHien, moi, cuTen: null, moiTen: null, nguoi: p.fullName ?? null, luc }] };
 }
 
 /** Ghi / xoá MỘT khối Kết quả (`viec_ket_qua`) + một dòng lịch sử + nhật ký — một giao dịch. Trả giờ lưu. */
 function ghiKetQua(p: Principal, loai: LoaiGiao | 'sos' | 'van_hanh', id: number, cu: string | null, moi: string | null, nhan: string, kem?: () => void): string {
-  const luc = nowIso();
+  let luc = '';
   tx(() => {
     kem?.();
+    luc = nowIso();
     if (moi) db().prepare(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES (?,?,?,?,?)
         ON CONFLICT(loai, ref_id) DO UPDATE SET noi_dung = excluded.noi_dung, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`).run(loai, id, moi, p.userId, luc);
     else db().prepare('DELETE FROM viec_ket_qua WHERE loai = ? AND ref_id = ?').run(loai, id);

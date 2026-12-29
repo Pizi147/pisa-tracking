@@ -154,10 +154,10 @@ function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number
 }
 /**
  * N119 (chủ SP 02/12, cùng luật `chiDeNghiHan` của giaoViec): người ĐƯỢC GIAO việc Vận hành / việc con (không phải người tạo — người giao, không quản lý Vận hành,
- * không giữ việc cha, không Head / Quản trị / CX / GĐCN của chi nhánh) không tự đổi hạn — gửi "Đề nghị hạn mới" cho Head duyệt (`deNghiHan.ts`).
+ * không giữ việc cha, không Head / Quản trị / CX / GĐCN của chi nhánh) không tự đổi hạn — gửi "Đề nghị hạn mới" cho Head duyệt (`deNghiHan.ts`). Lead BPXL với việc của đội đổi thẳng (N133).
  */
 export function chiDeNghiHanVh(p: Principal, t: any): boolean {
-  return !closed(t.progress) && t.created_by !== p.userId && nhuPhuTrach(p, t)
+  return !closed(t.progress) && t.created_by !== p.userId && t.assignee_user_id === p.userId && laHieuLuc(p.userId, t.branch_id ?? null)
     && !coQuyenViec(p, t) && !quanKhanCn(p, t.branch_id ?? null, [t.assignee_user_id]) && !giuViecCha(p, t);
 }
 /** Trường người giữ việc cha (không quản lý Vận hành) được sửa ở việc con — trường khác 403 (P1 PTA: không đường vòng lặp / nhóm / hạng mục / chi nhánh). */
@@ -783,11 +783,10 @@ function xemQuaTuyen(p: Principal, t: any): boolean {
   return !!db().prepare(`SELECT 1 FROM tasks WHERE cha_loai = ?1 AND cha_id = ?2 AND id != ?3 AND (assignee_user_id = ?4 OR created_by = ?4) LIMIT 1`).get(t.cha_loai, t.cha_id, t.id, p.userId)
     && laHieuLuc(p.userId, t.branch_id ?? null);
 }
-/** Việc của người trong đội mà danh sách của Lead BPXL có (N141): không việc tự giao, không việc khung. Một câu đọc đội, nhớ theo request; người khác 0 câu. */
-const cuaDoiBpxl = (p: Principal, t: any): boolean => laLeadBpxl(p) && t.kind === 'branch_ops' && !!t.assignee_user_id && t.assignee_user_id !== p.userId && !laTuGiao(t)
+/** N118, N141, N554: Lead BPXL làm thay việc của người trong đội, cả việc máy sinh, đúng những gì người phụ trách làm được; không việc tự giao, không việc khung. Hạn đổi thẳng (N133);
+ *  quyền của người giao (Khẩn, lặp, Xoá) không đi theo. Một câu đọc đội, nhớ theo request; người khác 0 câu. */
+const lamThayVh = (p: Principal, t: any): boolean => laLeadBpxl(p) && t.kind === 'branch_ops' && !!t.assignee_user_id && t.assignee_user_id !== p.userId && !laTuGiao(t)
   && (!t.tuyen_loai || t.tuyen_loai === 'ket_luan_ft') && doiBpxl(p).has(t.assignee_user_id);
-/** N554 (chủ SP 30/12): Lead BPXL làm thay việc GIAO TAY của người trong đội, đúng những gì người phụ trách làm được. Quyền của người giao (hạn, lặp, Khẩn, Xoá) không đi theo. */
-const lamThayVh = (p: Principal, t: any): boolean => viecTayVh(t) && cuaDoiBpxl(p, t);
 /** Người phụ trách còn hiệu lực, hoặc Lead làm thay người đó. */
 const nhuPhuTrach = (p: Principal, t: any): boolean => (t.assignee_user_id === p.userId && laHieuLuc(p.userId, t.branch_id ?? null)) || lamThayVh(p, t);
 /** N554: TRONG tx của lần ghi: Lead làm thay ai (một dòng mỗi cặp Lead, người phụ trách); Lịch sử đọc dòng này để ghi "Lead X làm thay Y". */
@@ -796,8 +795,8 @@ function ghiLamThay(p: Principal, t: any): void {
   db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'van_hanh', ?1, 'lam_thay', NULL, ?2, ?3, ?4
     WHERE NOT EXISTS (SELECT 1 FROM viec_giao_lan WHERE loai = 'van_hanh' AND ref_id = ?1 AND truong = 'lam_thay' AND moi = ?2 AND boi = ?3)`).run(t.id, String(t.assignee_user_id), p.userId, nowIso());
 }
-/** Việc chỉ xem được vì có ở danh sách của người xem: đã xong → Đã xong "Tất cả" (hỏi thẳng danh sách); đang mở → việc máy sinh của đội Lead BPXL. */
-const trongDanhSach = (p: Principal, t: any): boolean => (t.progress === 'done' ? !!dongDaXong(p, `mgmt:${t.id}`) : !closed(t.progress) && cuaDoiBpxl(p, t));
+/** Việc đã xong chỉ xem được vì có ở Đã xong "Tất cả" của người xem (hỏi thẳng danh sách). */
+const trongDanhSach = (p: Principal, t: any): boolean => t.progress === 'done' && !!dongDaXong(p, `mgmt:${t.id}`);
 /** Người xem một việc: quản lý · người phụ trách · người tạo · người theo dõi (còn hiệu lực) · người phụ trách việc con / cháu (CHA-CON: đi ngược lên tới việc gốc). */
 function quyenXem(p: Principal, t: any, coDanhSach = true) {
   const quanLy = coQuyenViec(p, t) || giuViecCha(p, t);
@@ -812,7 +811,7 @@ function quyenXem(p: Principal, t: any, coDanhSach = true) {
     || (t.progress === 'done' && nguoiLucXongVh(t.id) === p.userId && laHieuLuc(p.userId, t.branch_id ?? null));   // N203 #4 (N142): người phụ trách lúc xong
   /* RC12 (N152 · N267): cửa cuối — chỉ chạy khi mọi cửa trên đã đóng. Người chỉ thấy bước trong Tuyến: đọc đủ, không ghi. */
   const quaTuyen = !thuong && xemQuaTuyen(p, t);
-  /* N539 ⑯, N141: việc đang có ở danh sách của người xem (Admin: Đã xong; Lead BPXL: việc máy sinh của đội) thì đọc được — không ghi, không bình luận, không mở việc con. */
+  /* N539 ⑯: việc đã xong có ở danh sách của người xem (Admin) thì đọc được — không ghi, không bình luận, không mở việc con. */
   const chiDoc = coDanhSach && !thuong && !quaTuyen && nho(`viec-tay:trong-ds:${p.userId}:${t.id}`, () => trongDanhSach(p, t));
   const xem = thuong || quaTuyen || chiDoc;
   let nc: boolean | undefined;
@@ -1126,7 +1125,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       canTep: coQuyen || q.phuTrach || q.nguoiTao,
       canDungLap: !!goc?.lap_kieu && (coQuyenViec(p, goc) || laNguoiGiaoVh(p, goc)),
       /** KHAN (N84): bật / tắt Khẩn cấp — người giao · Head / Quản trị / CX / GĐCN của chi nhánh (cùng hàm `datKhanVh`). */
-      canKhan: !closed(t.progress) && (coQuyenViec(p, t) || quanKhanCn(p, t.branch_id ?? null, [t.assignee_user_id]) || q.nguoiTao || giuViecCha(p, t) || (!viecTayVh(t) && (coQuyen || q.phuTrach || q.nguoiChuyen()))),   // = `coTheKhanVh`, dùng lại `q` (0 câu)
+      canKhan: !closed(t.progress) && (coQuyenViec(p, t) || quanKhanCn(p, t.branch_id ?? null, [t.assignee_user_id]) || q.nguoiTao || giuViecCha(p, t) || (!viecTayVh(t) && (coQuyen || (q.phuTrach && t.assignee_user_id === p.userId) || q.nguoiChuyen()))),   // = `coTheKhanVh`, dùng lại `q` (0 câu)
       /** CHA-CON (chủ SP 30/11): "+ Việc con" — Head / Quản trị / CX của chi nhánh, người phụ trách, người giao; cùng điều kiện `createMgmtTask`. N283: mọi trạng thái, cả ở việc con
        *  (việc mới gắn vào việc chính — tuyến vẫn hai tầng, N137 · N212). */
       canThemCon: !(t.cha_loai && !t.cha_id) && (coQuyenViec(p, t) || q.phuTrach || q.nguoiTao),   // `cha_id` 0: việc con của đợt trước đã tách — không còn việc chính
@@ -1876,7 +1875,7 @@ function suaViecVh(p: Principal, taskId: number, patch: {
   if (!quanLy) {
     const duoc = laPhuTrach || laNguoiGiaoVh(p, t);   // PTA mục 7
     /* N167: người phụ trách sửa tên, mô tả việc của mình (+ hạn, theo dõi, chuyển việc như cũ). */
-    const ngoai = Object.keys(patch).filter((k) => !['title', 'note', 'due', 'lyDoDoiHan', 'theoDoiIds', 'phienBan', ...(chuyenViec ? ['assigneeUserId'] : [])].includes(k) && (patch as any)[k] !== undefined);
+    const ngoai = Object.keys(patch).filter((k) => !['title', 'note', 'due', 'gio', 'gioCu', 'lyDoDoiHan', 'theoDoiIds', 'phienBan', ...(chuyenViec ? ['assigneeUserId'] : [])].includes(k) && (patch as any)[k] !== undefined);
     if (!duoc || ngoai.length) throw forbidden(duoc ? 'Người phụ trách chỉ sửa được tên, mô tả, hạn, người theo dõi và chuyển việc cho người khác.' : 'Chỉ Head, Quản trị hoặc CX mới sửa được công việc vận hành.');
   }
 

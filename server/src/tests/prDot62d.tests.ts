@@ -116,6 +116,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- Hai lỗi có trước (PTA 29/12): "Xem thêm" rơi dòng · Admin mở việc đã xong bằng link
+  const giaoViecMod: any = await import('../worklist/giaoViec.ts'), mgm: any = await import('../worklist/mgmttasks.ts'), ht: any = await import('../worklist/hoanThanh.ts');
   const dx: any = await import('../phanTich/viecDaXong.ts'), mo: any = await import('../worklist/moViec.ts'), mw: any = await import('../worklist/mywork.ts');
   /** GV dạy hai chi nhánh, mỗi lớp `n` dòng Bàn giao môn xong cùng một lúc: khoá là tiền tố của nhau (`900001` · `9000011`), tên môn có dấu, chữ hoa thường. */
   const banGiaoXong = (gv: number, cns: number[], n: number) => {
@@ -354,7 +355,8 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     try {
       await goiHttp(async (goi) => {
         const doc = async (u: number, id: number) => { xoaNho(); return (await goi(u, `/mgmt-tasks/${id}`)).body; };
-        const co = (x: any) => Object.entries(x.viewer ?? {}).filter(([, y]) => y === true).map(([k]) => k).sort();
+        const co = (x: any) => Object.entries(x.viewer ?? {}).filter(([, y]) => y === true).map(([k]) => k).sort(), boHan = (x: string[]) => x.filter((k) => !['canSuaHan', 'deNghiHan', 'canKhan'].includes(k));
+        const lech = (x: [string, number][], y: [string, number][]) => x.flatMap(([k, m], i) => (m === y[i][1] ? [] : [`${k} ${m}`]));
         /** Mọi đường ghi của việc giao tay, theo thứ tự một người làm thật; trả mã từng bước. `ban`: phiên bản đọc bằng QT để người bị chặn cũng gửi đúng. */
         const chuoi = async (u: number, id: number) => {
           const ra: [string, number][] = [], b = async () => ({ phienBan: (await doc(P.admin.userId, id)).updatedAt ?? null });
@@ -372,9 +374,11 @@ export async function runPrDot62dTests(t: YThucTestKit) {
           await g('chuyển', v, 'PATCH', { assigneeUserId: gv, ...await b() }); await g('hoàn tác chuyển', v, 'PATCH', { hoanTacGiao: true, ...await b() });
           return ra;
         };
-        const [a, z] = [tay(bp), tay(bp)], [xa, xz] = [tay(bp, 'done'), tay(bp, 'done')], [da, dz] = [tay(bp, 'stopped'), tay(bp, 'stopped')];
-        for (const [i, j] of [[a, z], [xa, xz], [da, dz]]) { const c = co(await doc(bp, j)); assert(c.length > 5, 'mẫu cờ'); bang(co(await doc(lead, i)), c, 'cờ'); }
-        const cuaBp = await chuoi(bp, z), cuaLead = await chuoi(lead, a); bang(cuaLead, cuaBp, 'từng đường ghi');
+        const [a, z] = [tay(bp), tay(bp)], [ma, mz] = [tay(bp, 'doing', { source_type: 'tuyen' }), tay(bp, 'doing', { source_type: 'tuyen' })], [mxa, mxz] = [tay(bp, 'done', { source_type: 'tuyen' }), tay(bp, 'done', { source_type: 'tuyen' })], [xa, xz] = [tay(bp, 'done'), tay(bp, 'done')], [da, dz] = [tay(bp, 'stopped'), tay(bp, 'stopped')];
+        for (const [i, j] of [[a, z], [ma, mz], [xa, xz], [mxa, mxz], [da, dz]]) { const c = co(await doc(bp, j)), l = co(await doc(lead, i)); assert(c.length > 5, 'mẫu cờ'); bang(boHan(l), boHan(c), `cờ ${j}`);
+          bang([l.includes('canSuaHan'), l.includes('deNghiHan'), l.includes('canKhan')], [true, false, false], `Lead đổi hạn thẳng (N133), không Khẩn ${i}`); }
+        const cuaBp = await chuoi(bp, z), cuaLead = await chuoi(lead, a); bang(lech(cuaLead, cuaBp), ['hạn 200', 'đề nghị hạn 403'], 'từng đường ghi');
+        const mayBp = await chuoi(bp, mz), mayLead = await chuoi(lead, ma); bang(lech(mayLead, mayBp), ['hạn 200', 'đề nghị hạn 403', 'khẩn 403'], 'việc máy sinh');
         const chan = cuaBp.filter(([, m]) => m >= 400).map(([k]) => k); bang(chan, ['hạn', 'hạng mục', 'lặp', 'dừng lặp', 'khẩn', 'dừng', 'xoá'], 'mẫu: người phụ trách không được');
         for (const [i, j] of [[xa, xz], [da, dz]]) for (const [u, id] of [[lead, i], [bp, j]]) { xoaNho(); const r = await goi(u!, `/mgmt-tasks/${id}/update`, { m: 'POST', than: { progress: 'doing' } }); bang([r.status, one('SELECT progress p FROM tasks WHERE id = ?', id).p], [200, 'doing'], 'mở lại việc cũ'); }
         { const r = await goi(lead, `/mgmt-tasks/${da}/update`, { m: 'POST', than: { progress: 'stopped', reason: 'Dừng hẳn', nhanh: true } }); bang(r.status, 200, 'Hoàn tác mở lại việc đã dừng'); }
@@ -384,6 +388,13 @@ export async function runPrDot62dTests(t: YThucTestKit) {
         const ls = (v: any) => v.lichSu.filter((l: any) => l.truong !== 'giao').map((l: any) => [l.truong, l.thay ?? null]); bang(ls(x).filter(([k]: any) => k === 'ket_qua'), [['ket_qua', ten]], 'kết quả');
         bang(ls(x).filter(([k]: any) => k === 'assignee_user_id'), [['assignee_user_id', ten], ['assignee_user_id', null]], 'chuyển, hoàn tác chuyển'); assert(ls(x).some(([k, v]: any) => k === 'theo_doi' && v === ten), 'theo dõi');
         assert(!JSON.stringify(y).includes('"thay"') && !JSON.stringify(x).includes('lam_thay'), 'người phụ trách tự làm: không ghi');
+        bang([x.dueHistory.map((h: any) => h.thay), (await doc(bp, ma)).updates.every((u: any) => u.thay === ten)], [[ten], true], 'đổi hạn, việc máy sinh');
+        /* N133: Lead đổi hạn thẳng, kèm giờ như web gửi; không chuông (N206 Q5, mới hơn); việc đã xong người phụ trách sửa hạn được, web gửi kèm `gio` */
+        const h1 = tay(bp); them(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('van_hanh', ?, ?, 'tay', ?, ?)`, h1, tvv, giao, NOW);
+        bang((await goi(lead, `/mgmt-tasks/${h1}`, { m: 'PATCH', than: { due: addDays(TODAY, 6), gio: '15:00', gioCu: null } })).status, 200, 'hạn có giờ'); bang([(await doc(bp, h1)).due, (await doc(bp, h1)).gio], [addDays(TODAY, 6), '15:00'], 'hạn mới');
+        bang(all(`SELECT DISTINCT user_id u FROM notifications WHERE dedup_key LIKE ? AND user_id IN (?, ?) ORDER BY user_id`, `gv:van_hanh:${h1}:han:%`, bp, tvv).map((r: any) => r.u), [], 'tin đổi hạn');
+        const h2 = tay(bp, 'done'); bang((await goi(bp, `/mgmt-tasks/${h2}`, { m: 'PATCH', than: { due: addDays(TODAY, 6), gio: null, gioCu: null } })).status, 200, 'việc đã xong, người phụ trách sửa hạn');
+        bang((await goi(bp, `/mgmt-tasks/${h1}`, { m: 'PATCH', than: { gio: '16:00', gioCu: '15:00' } })).status, 403, 'người phụ trách đổi giờ của hạn đang mở');
         /* Tin của người phụ trách */
         const tin = all(`SELECT title t FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`, bp, `gv:van_hanh:${a}:%`).map((r: any) => r.t); assert(tin.some((k: string) => k.startsWith(`${tenLead} đã `) && k.includes('mở lại')), `tin ${JSON.stringify(tin)}`);
         const x2 = tay(bp); await goi(lead, `/mgmt-tasks/${x2}/update`, { m: 'POST', than: { progress: 'done' } }); assert(all(`SELECT title t FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`, bp, `gv:van_hanh:${x2}:xong:%`).map((r: any) => r.t).join().startsWith(`${tenLead} đã xong`), 'tin xong');
@@ -392,15 +403,35 @@ export async function runPrDot62dTests(t: YThucTestKit) {
         const td = tay(bp); them(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('van_hanh', ?, ?, 'tay', ?, ?)`, td, lead, giao, NOW); assert(co(await doc(lead, td)).includes('canXong'), 'Lead đang theo dõi');
         /* Ngoài đội */
         const mat = nguoi(['scheduler', []]); conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?`).run(mat); const doiVai = nguoi(['scheduler', ['MB']]), nghi = nguoi(['scheduler', ['MB']]);
-        const rieng = tay(bp, 'doing', { created_by: bp }), cuaGv = tay(gv), cuaTvv = tay(tvv), cuaNghi = tay(nghi), may = tay(bp, 'doing', { source_type: 'tuyen' }), v = tay(bp2), vx = tay(bp2, 'done'), adm = nguoi(['office_admin', ['CP']]); conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?`).run(nghi);
-        for (const [t2, u, ds] of [['Lead', lead, [rieng, cuaGv, cuaTvv, cuaNghi]], ['Lead mất vai', mat, [v, vx]], ['BPXL một chi nhánh', doiVai, [v, vx]], ['GV', gv, [v, vx]], ['Admin', adm, [v, vx]]] as [string, number, number[]][]) for (const id of ds) {
+        const rieng = tay(bp, 'doing', { created_by: bp }), cuaGv = tay(gv), cuaTvv = tay(tvv), cuaNghi = tay(nghi), khung = tay(bp, 'doing', { source_type: 'tuyen', tuyen_loai: 'doi_gv', tuyen_khoa: 987654 }), may = tay(bp, 'doing', { source_type: 'tuyen' }), conGv = tay(gv, 'doing', { source_type: 'tuyen', parent_task_id: khung }), v = tay(bp2), vx = tay(bp2, 'done'), adm = nguoi(['office_admin', ['CP']]); conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?`).run(nghi);
+        for (const [t2, u, ds] of [['Lead', lead, [rieng, cuaGv, cuaTvv, cuaNghi, khung, conGv]], ['Lead mất vai', mat, [v, vx]], ['BPXL một chi nhánh', doiVai, [v, vx]], ['GV', gv, [v, vx]], ['Admin', adm, [v, vx]]] as [string, number, number[]][]) for (const id of ds) {
           const truoc = anh(id), r = await chuoi(u, id); assert(r.every(([k, m]) => m === 403 || (k === 'sửa bình luận' && m === 404) || (k === 'hoàn tác chuyển' && m === 409)), `${t2} · ${ds.indexOf(id)}: ${JSON.stringify(r.filter(([, m]) => m !== 403))}`); bang(anh(id), truoc, `${t2}: không đổi gì`); }
-        { const truoc = anh(may), r = await chuoi(lead, may); assert(r.every(([, m]) => m >= 400), `việc máy: ${JSON.stringify(r)}`); bang(anh(may), truoc, 'việc máy sinh: chỉ xem'); bang(co(await doc(lead, may)), [], 'việc máy sinh: không nút'); }
-        /* Dòng ở danh sách: cờ làm thay đúng việc giao tay */
-        xoaNho(); const ds = new Map(mw.viecCuaNguoi(loadPrincipal(lead), bp).items.map((i: any) => [i.key, i.lamThay])); bang([ds.get(`mgmt:${td}`), ds.get(`mgmt:${may}`), ds.has(`mgmt:${rieng}`)], [true, false, false], 'cờ ở dòng');
+        /* Dòng ở danh sách: cờ làm thay cùng luật với panel */
+        xoaNho(); const ds = new Map(mw.viecCuaNguoi(loadPrincipal(lead), bp).items.map((i: any) => [i.key, i.lamThay])); bang([ds.get(`mgmt:${td}`), ds.get(`mgmt:${may}`), ds.has(`mgmt:${rieng}`)], [true, true, false], 'cờ ở dòng');
       });
     } finally { for (const { id } of all('SELECT id FROM tasks WHERE id > ? ORDER BY id DESC', cuoi)) { for (const b of ['task_history', 'task_updates', 'task_students']) conn.prepare(`DELETE FROM ${b} WHERE task_id = ?`).run(id); for (const b of ['viec_binh_luan', 'viec_theo_doi', 'viec_giao_lan', 'viec_ket_qua']) conn.prepare(`DELETE FROM ${b} WHERE loai = 'van_hanh' AND ref_id = ?`).run(id);
       conn.prepare(`DELETE FROM attachments WHERE owner_type = 'task' AND owner_id = ?`).run(id); conn.prepare(`DELETE FROM yeu_cau_duyet WHERE doi_tuong_loai = 'viec:van_hanh' AND doi_tuong_id = ?`).run(id); conn.prepare('DELETE FROM notifications WHERE dedup_key LIKE ?').run(`gv:van_hanh:${id}:%`); conn.prepare('DELETE FROM tasks WHERE id = ?').run(id); } xoaNho(); }
+  });
+  check('62d-1m · N118, N133, N141 Lead BPXL làm thay Xếp lịch họp, Nhận thông tin của BPXL trong đội: từng đường ghi như người phụ trách (trừ Khẩn), đổi hạn thẳng, Nhật ký ghi thay ai; BPXL khác 403', () => {
+    const lead = nguoi(['scheduler', []]), bp = nguoi(['scheduler', ['MB']]), bpKhac = nguoi(['scheduler', ['CP']]), gv = nguoi(['teacher', ['MB']]), L = one('SELECT full_name t FROM users WHERE id = ?', lead).t, B = one('SELECT full_name t FROM users WHERE id = ?', bp).t;
+    const hop = one(`SELECT mp.id FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE mp.phan = 'xep_lich' AND mp.trang_thai = 'mo' AND mp.branch_id = ? AND x.attempt_id IS NOT NULL AND mp.phu_trach_id IS NULL ORDER BY mp.id`, MB)?.id; assert(hop, 'mẫu: Xếp lịch họp đang mở');
+    const gvs: any = giaoViecMod, chay = (loai: string, uid: number) => { let ra: any; thu(() => {
+      const id = loai === 'meeting' ? hop : them(`INSERT INTO viec_nhan_tin (loai, class_id, branch_id, han, nguoi_luat, tao_luc) VALUES ('doi_gv', ?, ?, ?, ?, ?)`, classId('MB FT 101'), MB, addDays(TODAY, 2), bp, NOW);
+      if (loai === 'meeting') { conn.prepare('UPDATE meeting_phan SET nguoi_luat = ? WHERE id = ?').run(bp, id); conn.prepare('DELETE FROM lop_xep_lich').run(); }
+      const p = loadPrincipal(uid), khoi = (): any => { xoaNho(); return gvs.xemGiaoViec(P.admin, loai, id); }, buoc: [string, () => unknown][] = [
+        ['mô tả', () => gvs.suaMoTa(p, loai, id, { moTa: 'Hẹn tối', moTaCu: null })], ['tên', () => gvs.suaTen(p, loai, id, { ten: 'Tên riêng', tenCu: null })], ['hạn', () => gvs.suaHan(p, loai, id, { han: addDays(TODAY, 8), hanCu: khoi().hanChon })],
+        ['theo dõi', () => gvs.themTheoDoi(p, loai, id, { userIds: [gv] })], ['bỏ theo dõi', () => gvs.boTheoDoi(p, loai, id, gv)], ['khẩn', () => gvs.datKhan(p, loai, id, { khan: true, khanCu: false })],
+        ['việc con', () => mgm.createMgmtTask(p, { title: 'Gọi phòng', chaLoai: loai, chaId: id, due: TODAY })], ['kết quả', () => ht.suaKhoiChu(p, loai, id, { khoi: 'ket_qua', noiDung: 'Đã xếp', noiDungCu: null })],
+        ['hoàn thành', () => ht.hoanThanhViec(p, loai, id, { xong: true })], ['hoàn tác', () => ht.hoanThanhViec(p, loai, id, { xong: false, nhanh: true })], ['chuyển', () => gvs.doiPhuTrach(p, loai, id, { userId: gv, phuTrachCu: null })], ['hoàn tác chuyển', () => gvs.hoanTacGiao(p, loai, id)]];
+      xoaNho(); const x = ma(() => gvs.xemGiaoViec(p, loai, id)) === 200 ? gvs.xemGiaoViec(p, loai, id) : {};
+      const co = Object.entries(x).filter(([k, y]) => y === true && k !== 'coTheKhan').map(([k]) => k).sort(); ra = { co, khan: x.coTheKhan, ma: buoc.map(([k, f]) => { conn.exec('SAVEPOINT s62'); const m = ma(f); if (m !== 200) conn.exec('ROLLBACK TO s62'); conn.exec('RELEASE s62'); return [k, m]; }), ls: khoi().lichSu }; })(); return ra; };
+    for (const loai of ['meeting', 'nhan_tin']) {
+      const b = chay(loai, bp), l = chay(loai, lead);
+      bang(b.ma.map(([, m]: any) => m), b.ma.map(() => 200), `${loai} mẫu: người phụ trách làm được hết`); bang(l.ma.filter(([, m]: any) => m !== 200), [['khẩn', 403]], `${loai}: Lead`); bang([l.co, l.khan], [b.co, false], `${loai}: cờ`); assert(l.co.includes('coTheSuaHan'), 'hạn thẳng');
+      const cua = l.ls.filter((x: any) => x.nguoi === L), khong = cua.filter((x: any) => x.thay !== B).map((x: any) => x.truong); bang(khong, ['phu_trach'], `${loai}: chỉ lần Hoàn tác chuyển (việc đang ở GV) không ghi thay`); assert(cua.length >= 9 && !JSON.stringify(l.ls).includes('lam_thay'), `${loai}: ${cua.length} dòng`);
+      assert(!b.ls.some((x: any) => x.thay), `${loai}: người phụ trách tự làm`);
+      const k = chay(loai, bpKhac); bang(k.ma.filter(([, m]: any) => m === 200), [], `${loai}: BPXL chi nhánh khác`);
+    }
   });
   check('62d-1j · link việc đã xong mở được mọi dòng danh sách của mình có: người làm là TVV (CX, Admin không chọn được TVV), dòng cũ không có trong sổ người làm; chi nhánh khác, GV khác vẫn không', thu(() => {
     const tvv = nguoi(['consultant', ['MB']]), gv = nguoi(['teacher', ['MB']]), cu = banGiaoXong(tvv, [MB], 10)[0].key, khongSo = banGiaoXong(gv, [MB], 10)[0].key;
