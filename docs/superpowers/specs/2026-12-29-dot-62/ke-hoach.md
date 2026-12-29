@@ -156,3 +156,7 @@ Cắt từ `claude/dot-62`. Tệp chính: `web/src/modules/cases/FormPa.tsx`, `C
 
 ## Sau khi bảy phần xong (PTA)
 Gộp vào `claude/dot-62` → rà diff, `/code-review high` cho 62a, 62b, 62c, `/security-review` cho 62d → so trên bản chép: số việc theo từng vai trước và sau, lệch phải giải thích được bằng ① ③ ㉖ → check đầy đủ một lượt → PR → gộp theo N439 → "Bấm bù" gom chung với mục Bấm bù của Đợt 61.
+
+## Để sau (thấy khi làm, chưa sửa)
+- Khung thi thật ở Hồ sơ HV: Hoàn tác điểm xong bấm Esc thì đóng cả hộp điểm lẫn khung. Không mất điểm (62c).
+- Panel lượt ở Phân tích › SOS: chấm bù xong, ô phía sau còn ghi "chưa chấm" tới khi mở lại (62c).
