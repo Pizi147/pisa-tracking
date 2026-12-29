@@ -588,7 +588,8 @@ export function HoTroHocVienTab() {
     if (params.get('bl') && /^sos_cha:\d+$/.test(k)) { setLoiMo(k); return; }
     if (coTheMoRong && !idMgmt) { daTra.current = null; setMoRong(true); return; }   // thử lại trên danh sách mọi chi nhánh, hết mới báo
     toast.push('error', e?.status === 404 && idMgmt ? t('Việc đã xoá — xem ở Đã xoá.') : e?.message || t('Không mở được việc này.'),
-      e?.status === 404 && idMgmt ? { hanhDong: { nhan: t('Đã xoá'), onBam: () => navigate('/hoc-vien/luu-tru?tab=xoa') } } : undefined);
+      e?.status === 404 && idMgmt ? { hanhDong: { nhan: t('Đã xoá'), onBam: () => navigate('/hoc-vien/luu-tru?tab=xoa') } }
+        : e?.details?.lopId ? { hanhDong: { nhan: t('Mở lớp'), onBam: () => navigate(`/hoc-vien/lop/${e.details.lopId}`) } } : undefined);   // Đợt 61 ý 62
     dong();
   };
   const moNgoai = (w: WorkItem) => {

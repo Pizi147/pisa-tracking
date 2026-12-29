@@ -585,7 +585,7 @@ export function loadCase(caseId: number) {
         WHERE sc.id = ?`,
     )
     .get(caseId) as any;
-  if (!c) throw notFound('Không tìm thấy Case');
+  if (!c) throw notFound('Case này không còn');
   /* PR-DEPLOY (0b-2): LỚP HIỆN TẠI của em trước, lớp của lượt chỉ khi em không còn ghi danh `active` — cùng một biểu thức với `listCases`
      (`LOP_CUA_CASE`, Q5 Dọn-a): dòng thấy ở danh sách thì mở được, đóng được. Lớp của lượt giữ ở `attempt_class_id` để hiển thị. */
   c.class_id = c.current_class_id ?? c.attempt_class_id ?? null;
@@ -2769,10 +2769,18 @@ export const locXemCase = (nguoi: Principal, ids: readonly number[]): number[] =
   return ids.filter((id) => { const c = ctx.get(id); return !!c && xemDuocCase(p, { class_id: c.classId, eff_student_id: c.studentId }); });
 });
 
+/** Đợt 61 ý 62: tin cũ trỏ Case đã vào Thùng rác → nói đã xoá ngày nào. Không còn dấu vết, hoặc không xem được HV: null (câu chung, không lộ gì). */
+function caseDaXoa(p: Principal, caseId: number): HttpError | null {
+  const r = db().prepare(`SELECT hoc_vien_id AS hv, xoa_luc FROM thung_rac WHERE loai = 'case' AND doi_tuong_id = ? AND khoi_phuc_luc IS NULL ORDER BY id DESC LIMIT 1`).get(caseId) as { hv: number | null; xoa_luc: string } | undefined;
+  return r?.hv && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: activeClassOf(r.hv), studentId: r.hv }) ? loi(404, 'Case đã xoá ngày {ngay}.', { ngay: ngayNgan(r.xoa_luc) }) : null;
+}
+
 /** `kemTep` (Đợt 28c): trả thêm `kem` = đúng câu trả lời của GET `/attachments` của Case; quyền xem tệp hẹp hơn quyền xem Case → không kèm. */
 export function caseDetail(p: Principal, caseId: number, kemTep = false) {
   const conn = db();
-  const { c, ivCuaCase, giu } = kiemXemCase(p, caseId);
+  let xem: ReturnType<typeof kiemXemCase>;
+  try { xem = kiemXemCase(p, caseId); } catch (e) { throw (e as HttpError)?.status === 404 ? caseDaXoa(p, caseId) ?? e : e; }
+  const { c, ivCuaCase, giu } = xem;
   /* logic-cham-case PR3: KHÔNG ghi mốc PA quy chế ở lượt đọc — mốc điền ở đường ghi lịch (`henDienMoc`) + hàm đêm `doi-chieu-so`. */
 
   const docHv = () => conn

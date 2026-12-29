@@ -147,13 +147,15 @@ function PhanLop({ lop, suaDuoc, doiDuoc, onDone }: {
         ...(doiLt ? { loTrinh } : {}),   // lớp FT cũ chưa có lộ trình: không gửi thì không bị khoá Q6
       });
       invalidate('/classes'); invalidate('/ref/classes'); invalidate('/hoc-vien-lop');
-      /* RKC-4b: đổi chương trình / lộ trình → Hoàn tác = đổi lại cái cũ (cùng đường, máy chủ hỏi lại nếu lớp có HV). */
-      if (doiCt || doiLt) {
-        const cu = { programmeCode: lop.programmeCode, ...(lop.route ? { loTrinh: lop.route } : {}) };
+      /* RKC-4b: Hoàn tác = gửi lại số lớp, chương trình, lộ trình cũ (cùng đường); người dùng đã bấm Hoàn tác nên không hỏi lại. */
+      if (doiCt || doiLt || so !== (soCu ?? '')) {
+        const cu = { ...(soCu !== null ? { so: soCu } : {}), ...(doiCt ? { programmeCode: lop.programmeCode } : {}), ...((doiCt || doiLt) && lop.route ? { loTrinh: lop.route } : {}) };
         toast.hoanTac(t('Đã lưu thông tin lớp'), async () => {
-          await api.patch(`/classes/${lop.id}/thong-tin`, cu);
-          invalidate('/classes'); invalidate('/ref/classes'); invalidate('/hoc-vien-lop');
-          onDone();
+          try {
+            await api.patch(`/classes/${lop.id}/thong-tin`, cu, { hoi: async () => true });
+            invalidate('/classes'); invalidate('/ref/classes'); invalidate('/hoc-vien-lop');
+            onDone();
+          } catch (e: any) { toast.push('error', e.message); }
         }, { key: `doi-ct:${lop.id}` });
       } else toast.push('ok', t('Đã lưu thông tin lớp'));
       setDangSua(false);
@@ -164,7 +166,7 @@ function PhanLop({ lop, suaDuoc, doiDuoc, onDone }: {
   return (
     <PhanThongTin tieuDe={t('Lớp')} suaDuoc={suaDuoc} dangSua={dangSua} busy={busy} loi={loiLuu}
       daDoi={so !== (soCu ?? '') || chuongTrinh !== (lop.programmeCode ?? '') || loTrinh !== (lop.route ?? 'LT1')}
-      onSua={() => setDangSua(true)} onHuy={huy} onLuu={luu}>
+      onSua={() => { huy(); setDangSua(true); }} onHuy={huy} onLuu={luu}>
       {!dangSua ? (
         <DongXem dong={[
           [t('Số lớp'), <span className="tabular-nums">{soCu ?? lop.code}</span>],

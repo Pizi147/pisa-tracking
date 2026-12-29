@@ -325,8 +325,10 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const VACH = { boxShadow: 'inset 1px 0 0 var(--line)' };
   const soCot = khongTest ? cotRieng.length + 2 : 1 + (lienTuc ? 0 : 1) + BAI.reduce((n, b) => n + monCua(b.kind).length + cotPhu(b.kind).length, 0) + (lienTuc ? 0 : 1) + (cotPh ? 1 : 0) + 1;
   /* Đợt 50b: từ ba bài, hoặc môn tự đặt → cột môn rộng theo chữ ("21/25", "Hình học"); bảng rộng hơn khung hẹp nhất thì cuộn ngang, cột tên đứng yên. */
-  const cotBai = BAI.flatMap((b) => [...monCua(b.kind), ...cotPhu(b.kind)].map((k) => ({ key: `${b.kind}-${k}`, w: k === '%' ? 60 : Math.max(64, 8 * tenMonNgan(chuongTrinh, k).length + 28) })));
-  const rongBai = !khongTest && !lienTuc && (BAI.length > 2 || mon.some((k) => k.startsWith('m:'))) ? 516 + (cotPh ? 160 : 0) + cotBai.reduce((n, c) => n + c.w, 0) : 0;
+  /* Đợt 61 ý 73: cột điểm vừa "✓ 30/40" (tổng 100 thì rộng thêm), không đè vạch; lớp vừa đổi chương trình còn lượt mang môn tự đặt cũ cũng tính theo chữ. */
+  const rongSo = 44 + 8 * Math.max(5, ...tatCa.flatMap((s) => BAI.flatMap((b) => Object.values(luotCua(s, b.kind)?.ratios ?? {}).map((x) => (x?.score != null ? `${x.score}/${x.total}`.length : 0)))));
+  const cotBai = BAI.flatMap((b) => [...monCua(b.kind), ...cotPhu(b.kind)].map((k) => ({ key: `${b.kind}-${k}`, w: k === '%' ? 60 : Math.max(rongSo, 8 * tenMonNgan(chuongTrinh, k).length + 28) })));
+  const rongBai = !khongTest && !lienTuc && (BAI.length > 2 || cotBai.some((c) => c.key.includes('-m:'))) ? 516 + (cotPh ? 160 : 0) + cotBai.reduce((n, c) => n + c.w, 0) : 0;
   /* Các ô sau cột tên — hàng HV đang học và hàng HV cũ (N359 ③) cùng một chỗ dựng. */
   const oSauTen = (s: DongThuong, nut: ReactNode) => (khongTest ? <>
     {cotRieng.map((c) => <td key={c.key} className={`td ${c.giua ? 'text-center' : ''}`}>{c.o(s)}</td>)}
@@ -355,7 +357,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
     <section className="card overflow-clip">
     {thanh}
     {sapChuyen}
-    {rongLoc || <div className={`table-scroll ${rongBai > 1240 ? '' : 'bang-dinh xl:overflow-clip'}`}>
+    {rongLoc || <div className={`table-scroll ${rongBai > 1040 ? '' : 'bang-dinh xl:overflow-clip'}`}>
       <table className="w-full min-w-[1040px] table-fixed text-sm" style={rongBai ? { minWidth: rongBai } : undefined}>
         {khongTest ? <>
           <colgroup>{[24, ...cotRieng.map((c) => c.rong), 6].map((w, i) => <col key={i} style={{ width: `${(w / tongRong) * 100}%` }} />)}</colgroup>

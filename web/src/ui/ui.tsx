@@ -262,8 +262,8 @@ export function ErrorState({ message, hint, status, onRetry, trang = false }: { 
   const { pathname } = useLocation();
   const session = useSession()?.session;   // khung lỗi có thể vẽ ngoài SessionProvider
   const k403 = status === 403, k404 = status === 404 || (trang && status === 400);
-  /* UI-CON-LAI k6: nói loại lỗi + đường khác. 404 hồ sơ HV → tìm trong lưu trữ; 403 hồ sơ GV người khác → hồ sơ của chính mình (nếu là GV). */
-  const hsHv = k404 && /^\/hoc-vien\/\d+$/.test(pathname);
+  /* UI-CON-LAI k6: nói loại lỗi + đường khác. 404 hồ sơ HV (cả trang, không phải panel trên hồ sơ — Đợt 61 ý 62) → tìm trong lưu trữ; 403 hồ sơ GV người khác → hồ sơ của chính mình (nếu là GV). */
+  const hsHv = trang && k404 && /^\/hoc-vien\/\d+$/.test(pathname);
   const hsGvToi = k403 && /^\/giao-vien\/\d+$/.test(pathname) && session?.user && session.roles?.includes('teacher') ? `/giao-vien/${session.user.id}` : null;
   const trungTinh = k403 || k404 || status === 410;   // 410: đã huỷ, không phải lỗi
   /* SUA-NHO-UI U1 (mockup v8 `.bao-loi`, spec 30/10): dải hết bề rộng khối cha — ⚠ · chữ trái · nút phải (< 640 nút xuống dưới chữ, cao 44).

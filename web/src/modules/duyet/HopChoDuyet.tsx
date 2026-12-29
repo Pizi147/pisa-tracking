@@ -275,9 +275,20 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
   /* Lỗi 7: một câu tổng (toast) + lý do TỪNG thẻ ngay dưới dòng; thẻ lỗi GIỮ trong lựa chọn (cùng chữ lý do Từ chối) để "Thử lại" chỉ gửi chúng.
      Chủ SP 07/11 (mục 7): thẻ đã được xử lý (người khác / tự đóng) và thẻ không còn (404) không phải lỗi — chỉ đếm trong câu tổng, rời lựa chọn.
      Trước lần gửi kế tiếp: danh sách tải lại (`xong` → effect `data`); chưa về / tải lỗi thì `idsGui` tự đọc lại một lần lúc bấm. */
-  const baoKetQua = (viec: 'duyet' | 'tu-choi', ok: number, loi: { id: number; loi: string; ma: number }[]) => {
+  /* Đợt 61 ý 67: Hoàn tác cả lô = Huỷ quyết định từng thẻ, thẻ quyết sau huỷ trước. */
+  const huyNhieu = async (ids: number[], tong: number) => {
+    let n = 0, loi = '';
+    for (const id of [...ids].reverse()) {
+      try { await api.post(`/yeu-cau/${id}/huy-quyet-dinh`); n++; } catch (e: any) { loi ||= e instanceof ApiError ? e.message : t('Mất kết nối, chưa huỷ được. Kiểm tra mạng rồi bấm lại.'); }
+    }
+    lamMoi(); xong();
+    toast.push(loi ? 'error' : 'ok', [t('Đã hoàn tác {ok}/{n}', { ok: n, n: tong }), loi].filter(Boolean).join(' · '));
+  };
+  const baoKetQua = (viec: 'duyet' | 'tu-choi', ok: number, loi: { id: number; loi: string; ma: number }[], huy: number[]) => {
     const giu = loi.filter((l) => l.ma !== 404 && !laDaXuLy({ status: l.ma, message: l.loi }));
-    toast.push(giu.length ? 'error' : loi.length ? 'info' : 'ok', tomTatKetQuaHangLoat(viec, ok, loi));
+    const cau = tomTatKetQuaHangLoat(viec, ok, loi), hoan = () => { void huyNhieu(huy, ok); };
+    if (huy.length && !loi.length) toast.hoanTac(cau, hoan);
+    else toast.push(giu.length ? 'error' : loi.length ? 'info' : 'ok', cau, huy.length ? { hanhDong: { nhan: t('Hoàn tác'), onBam: hoan }, ms: 7000 } : undefined);
     setLoiThe(new Map(giu.map((l) => [l.id, dich(l.loi)])));
     setChon(new Set(giu.map((l) => l.id)));
     if (giu.length) canDoiSoat.current = true;
@@ -303,9 +314,9 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
     try {
       const ids = await idsGui();
       if (!ids?.length) return;
-      const r = await api.post<{ ok: number[]; loi: { id: number; loi: string; ma: number }[] }>('/yeu-cau/duyet-nhieu', { ids });
+      const r = await api.post<{ ok: number[]; loi: { id: number; loi: string; ma: number }[]; huyDuoc: number[] }>('/yeu-cau/duyet-nhieu', { ids });
       invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');   // SL1 (A7-14): số "Chờ duyệt n" + dải
-      baoKetQua('duyet', r.ok.length, r.loi);
+      baoKetQua('duyet', r.ok.length, r.loi, r.huyDuoc);
       sangTheKe(r.ok);
       xong();
     } catch (e: any) {
@@ -322,15 +333,15 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
       /* Lô 6 thẻ mỗi request (~21 câu SQL mỗi thẻ, Case nhiều PA nhiều hơn → ≤ 200 câu, kịp trần 10 s). Lô lỗi mạng giữa chừng: báo, làm mới để thấy thẻ nào đã xong. */
       const ids = await idsGui();
       if (!ids?.length) return;
-      const r = { ok: [] as number[], loi: [] as { id: number; loi: string; ma: number }[] };
+      const r = { ok: [] as number[], loi: [] as { id: number; loi: string; ma: number }[], huyDuoc: [] as number[] };
       for (const lo of chiaLo(ids, LO_TU_CHOI)) {
         const k = await api.post<typeof r>('/yeu-cau/tu-choi-nhieu', { ids: lo, lyDo: (lyDoTc ?? '').trim() });
-        r.ok.push(...k.ok); r.loi.push(...k.loi);
+        r.ok.push(...k.ok); r.loi.push(...k.loi); r.huyDuoc.push(...k.huyDuoc);
         /* Lô sau lỗi mạng: thẻ của lô đã xong rời lựa chọn ngay — bấm lại chỉ gửi phần chưa gửi (chữ lý do giữ nguyên). */
         setChon((s) => { const n = new Set(s); for (const id of k.ok) n.delete(id); return n; });
       }
       invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');
-      baoKetQua('tu-choi', r.ok.length, r.loi);
+      baoKetQua('tu-choi', r.ok.length, r.loi, r.huyDuoc);
       sangTheKe(r.ok);
       xong();
     } catch (e: any) {

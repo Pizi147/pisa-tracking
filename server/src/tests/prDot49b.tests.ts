@@ -97,14 +97,14 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     for (const l of (dm.LOAI_YEU_CAU as string[]).filter((x) => dm.LOAI_YC_META[x].kieuNut === 'nhac')) taoThe(l, e, { nguoiXin: null });
     assert(mocTin() === m, `${mocTin() - m} tin`);
   });
-  check('D49b-5 · chữ: tên loại viết thường, giữ "PA", "SOS", "HV"; web hiện "… chờ bạn duyệt" + việc · HV', () => {
+  check('D49b-5 · chữ: tên loại viết thường, giữ "PA", "SOS", "HV"; web hiện "… chờ duyệt" + việc · HV, viết hoa đầu câu (Đợt 61)', () => {
     const e = emMoi(), chu = (l: string, duLieu: unknown = {}) => { const id = taoThe(l, e, { duLieu })!; const x = tinThe(id)[0].title; conn.prepare("UPDATE yeu_cau_duyet SET trang_thai = 'duyet' WHERE id = ?").run(id); return x; };
     bang(chu('de_xuat_pa'), `Việc mới · Duyệt đề xuất PA · ${e.ten}`, 'đề xuất PA');
     bang(chu('giu_pa_gv'), `Việc mới · Duyệt PA khác quy chế · ${e.ten}`, 'giữ PA');
     bang(chu('y_thuc', { kind: 'other', customName: 'Meeting riêng' }), `Việc mới · Duyệt xử lý vi phạm · Meeting riêng · ${e.ten}`, 'xử lý vi phạm');
     const id = guiSua(gvcn, e.sid);
     const c = cauDong(gopTin(thongBaoCua(head.userId).filter((n: any) => n.dedup_key === `duyet-yt:${id}`), true)[0], TODAY, '10:00');
-    assert(/^(.+ c|C)hờ bạn duyệt$/.test(c.dau.map((x: any) => x.chu).join('')) && c.viec === `đề xuất sửa · ${e.ten}`, `${JSON.stringify(c.dau)} · ${c.viec}`);
+    assert(/^(.+ chờ|Chờ bạn) duyệt$/.test(c.dau.map((x: any) => x.chu).join('')) && c.viec === `Đề xuất sửa · ${e.ten}`, `${JSON.stringify(c.dau)} · ${c.viec}`);
   });
   check('D49b-5 · bản Anh: tên loại ở dòng việc dịch hết', () => {
     for (const loai of LOAI) {

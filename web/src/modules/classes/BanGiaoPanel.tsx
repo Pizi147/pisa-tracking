@@ -635,6 +635,8 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
   /* PR-20b (N242): không HV cần ghi → không ô "0/0". K2-10 (rà 16/12): mẫu số = HV cần ghi môn này (bỏ em không học / cùng GV) — cùng số "n HV" của dòng Công việc và "n HV chưa ghi" ở Tuyến. */
   /* PR-39: đếm theo HV (một HV có hai lệnh = một HV, như `emIds` của việc / Tuyến). */
   const canEm = [...new Set(dto.ds.filter((e) => mons.some((m) => can(e, m))).map((e) => e.studentId))];
+  /* Đợt 61 ý 64: hết HV cần ghi (lớp đã kết thúc) thì đầu panel đếm HV có bàn giao môn này ở bảng dưới, không "0 HV". */
+  const nDau = canEm.length || new Set(dto.ds.filter((e) => mons.some((m) => oMon(e, m)?.noiDung)).map((e) => e.studentId)).size;
   const daCoDu = canEm.length - new Set(dto.ds.filter((e) => mons.some((m) => can(e, m) && !daCo(e, m))).map((e) => e.studentId)).size;
   const dsQuaHan = dto.ds.filter((e) => e.hanGvbm && e.hanGvbm < (homNay ?? dto.homNay) && mons.some((m) => can(e, m) && !daCo(e, m)));
   const oTrong = (chuO: string) => (
@@ -646,7 +648,7 @@ function BangGvbm({ dto, mons, lenhId, onClose, onDone, reload, quayLai, onTiep 
     <KhungPanel hd="ban-giao" quayLai={quayLai} loai={t('Việc · Bàn giao')} onDong={dong}
       quyChe={conThieu.length ? quyCheBanGiao(false, han, homNay) : null}
       /* PR-28 RC08: tên bước "GVBM bàn giao môn R" trong Tuyến (`tenBuocTuyen`) + số HV cần ghi; lớp cũ → mới xuống dòng phụ (mockup v41 A3). */
-      tieuDe={`${dich(tenBuocTuyen(BUOC_CL.mon(mDs.map((x) => x.ngan).join(' + ')), 'GVBM', true))} · ${t('{n} HV', { n: canEm.length })}`}
+      tieuDe={`${dich(tenBuocTuyen(BUOC_CL.mon(mDs.map((x) => x.ngan).join(' + ')), 'GVBM', true))}${nDau ? ` · ${t('{n} HV', { n: nDau })}` : ''}`}
       dau={{ dong2: [<span key="mon" className="tabular-nums">{t('Chuyển lớp')} · {dto.lop.code}{dsDichMon.length === 1 ? ` → ${dsDichMon[0]}` : ''}{canEm.length > 0 && <> · <b className="font-semibold text-slate-200">{t('{a}/{b} HV đã ghi', { a: daCoDu, b: canEm.length })}</b></>}</span>] }}
       /* d18: dòng phụ không lặp hạn (hạn ở khối đầu); Đóng / ✕ chờ ô đang lưu. */
       chan={{

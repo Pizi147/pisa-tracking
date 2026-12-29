@@ -4,7 +4,7 @@ import { chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import { ngayTheoGioVN,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
-  NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
+  NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, docTuanLich, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
   docTargetKyThi, duocDoiKck, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, hanTheoNgay, HAN_KHAI_BAC_NGAY, type ViecSeGiao,
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
@@ -194,7 +194,7 @@ export function parsePaste(text: string, o: { classId?: number | null; coTieuDe?
     const row: IntakeRow = {};
     cot.forEach((k, i) => { const v = cells[i]; if (k && v !== undefined && v !== '') (row as any)[k] = v; });
     /* Ô tuần của lưới là ô ngày thống nhất (giá trị ISO) — đổi sẵn chữ dán đọc được; đọc không được thì giữ chữ để xem trước báo lỗi. */
-    if (row.startWeek) { const w = docNgayNhap(row.startWeek, homNay); if (w.iso) row.startWeek = mondayOf(w.iso); }
+    if (row.startWeek) { const w = docNgayNhap(docTuanLich(row.startWeek, homNay) ?? row.startWeek, homNay); if (w.iso) row.startWeek = mondayOf(w.iso); }
     /* Q29-1 + OV-9: '-' / "không cam kết" hiện thống nhất là KCK trên lưới; "6.5 kck" → "6.5 KCK" (Target + dấu KCK). */
     if (typeof row.target === 'string') row.target = chuanOTarget(row.target);
     if (Object.keys(row).length) rows.push(row);
@@ -266,7 +266,8 @@ export function previewIntake(
   /* PR-Dọn (Q17, VN21): cận năm chỉ áp khi tuần KHÁC mặc định của lớp và khác tuần khai giảng — lớp khai giảng đã lâu vẫn thêm HV với tuần khai giảng
      (N47: mặc định nay là tuần này cho lớp đã chạy). */
   const tuanKg = cls.start_date ? mondayOf(cls.start_date) : null;
-  const docTuan = (v: string) => {
+  const docTuan = (chu: string) => {
+    const v = docTuanLich(chu, homNay) ?? chu;   // Đợt 61 ý 71: dán cũng nhận mã tuần ("W1 JAN") như ô gõ tay
     const w = docNgayNhap(v, homNay);
     return w.iso && mondayOf(w.iso) !== tuanMacDinh && mondayOf(w.iso) !== tuanKg ? docNgayNhap(v, homNay, canNamGan(homNay)) : w;
   };
@@ -560,7 +561,7 @@ export function hoanTacNhap(p: Principal, nhapVao: unknown, homNayIso = nowIso()
   /* S3 L32: cả lô đã gỡ → việc HV mới của lô Dừng hẳn (còn em nào ở lại thì việc giữ). */
   if (kq.ok.length && !kq.failed.length) tx(() => {
     dungTuyenLe('hv_moi', nhap, 'Hoàn tác thêm HV', '', p.userId);
-    conn.prepare('DELETE FROM notifications WHERE dedup_key GLOB ?').run(`doi-tvv:lo:${nhap}:*`);
+    conn.prepare('DELETE FROM notifications WHERE dedup_key GLOB ?1 OR dedup_key GLOB ?2').run(`doi-tvv:lo:${nhap}:*`, `hv-moi:${nhap}:*`);   // Đợt 61 ý 74: + chuông GV, Head của lớp
   });
   return kq;
 }

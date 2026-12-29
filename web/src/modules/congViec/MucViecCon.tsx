@@ -197,7 +197,7 @@ export function ThemViecCon({ branchId, gan, hanDau = '', gioDau = null, nguoiDa
       else {
         const key = `viec-con-${viec.id}`;
         toast.hoanTac(t('Đã thêm việc con'), async () => {
-          try { await api.del(`/mgmt-tasks/${viec.id}`); invalidate('/mgmt-tasks'); onTaiLai(); toast.push('ok', t('Đã hoàn tác'), { key }); }
+          try { await api.del(`/mgmt-tasks/${viec.id}?hoanTac=1`); invalidate('/mgmt-tasks'); onTaiLai(); toast.push('ok', t('Đã hoàn tác'), { key }); }
           catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
         }, { key });
       }

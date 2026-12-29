@@ -1,8 +1,9 @@
 /** PC-GV (đặc tả 2026-10-30-phan-cong-gv-design.md): Phân công GV có hiệu lực — câu máy chủ (PR-A). Khoá = chữ Việt. */
 export const EN_PHAN_CONG_GV = {
   /* Thông báo (máy chủ lưu chữ Việt, web dịch theo mẫu) */
-  'Bạn nhận {lop} · {mon} · {soCase} Case · {soPa} PA': 'You now teach {lop} · {mon} · {soCase} Case · {soPa} action plans',
+  'Bạn nhận {lop} · {mon} · {soCase} Case · {soPa} PA': (b: Record<string, unknown>) => `You now teach ${b.lop} · ${b.mon} · ${b.soCase} ${Number(b.soCase) === 1 ? 'Case' : 'Cases'} · ${b.soPa} ${Number(b.soPa) === 1 ? 'plan' : 'plans'}`,
   'Bạn nhận {lop} · {mon}': 'You now teach {lop} · {mon}',
+  'Bạn nhận {lop}': 'You now teach {lop}',   // Đợt 61 ý 63: chuông dịch từng đoạn
   'Chưa đổi được phân công {lop}: {loi}': 'Could not change the assignment of {lop}: {loi}',
   'Hoàn tác phân công giáo viên': 'Undo teacher assignment',
   '{o}: {ten} đã nghỉ — chọn người thay hoặc Bỏ trống': '{o}: {ten} has left — pick a replacement or leave it empty',
@@ -92,7 +93,7 @@ export const EN_PHAN_CONG_GV = {
   "tuần {n}/{tong}": "week {n}/{tong}",
   "{lop}: sửa ô báo lỗi trước khi lưu": "{lop}: fix the flagged slots before saving",
   "{mon} lớp này": "{mon} in this class",
-  "{n} Case": "{n} Cases",
+  "{n} Case": (b: Record<string, unknown>) => `${b.n} ${Number(b.n) === 1 ? 'Case' : 'Cases'}`,
   "{n} ô đổi ở {l} lớp chưa lưu — rời đi sẽ mất.": "{n} changed slots in {l} classes are unsaved — leaving will lose them.",
   "Bỏ nháp chưa lưu?": "Discard unsaved draft?",
   "Bỏ nháp, rời đi": "Discard and leave",

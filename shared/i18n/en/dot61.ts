@@ -17,4 +17,9 @@ export const EN_DOT61 = {
   '{n} bài chưa làm': (b) => `${b.n} ${Number(b.n) === 1 ? 'test' : 'tests'} not taken`,
   'PA bổ trợ Progress Test {mon} chờ Kết quả cuối': 'Extra support after Progress Test {mon}: awaiting final result',
   'PA bổ trợ Progress Test {mon} chờ Kết quả cuối ({gv})': 'Extra support after Progress Test {mon}: awaiting final result ({gv})',
+  /* Ý 62: tin cũ mở việc, Case không còn. */
+  'Case này không còn': 'This Case no longer exists',
+  'Case đã xoá ngày {ngay}.': 'Case deleted on {ngay}.',
+  'Bài ở {lop} đã chấm xong.': 'Tests in {lop} are all marked.',
+  'Việc chấm ở {lop} không còn: bài đã chấm, đã huỷ, đổi lịch hoặc đổi người chấm.': 'This marking task in {lop} is gone: the tests were marked, cancelled, rescheduled or reassigned.',
 } satisfies Record<string, Dich>;
