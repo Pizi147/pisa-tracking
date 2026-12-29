@@ -547,7 +547,7 @@ function baoNguoiRaCu(p: Principal, nguonId: number, cu: readonly any[], viec: '
 }
 const COT_NHAN = [['ly_do', 'lý do'], ['muc_tieu', 'Target'], ['khong_cam_ket', 'Target'], ['ngay_thi', 'ngày thi'], ['huong', 'hướng'], ['ngay_xem_lai', 'ngày xem lại'], ['reset_bac', 'bậc vi phạm']] as const;
 
-function docLenh(id: number): any {
+export function docLenh(id: number): any {
   const l = db().prepare('SELECT * FROM lenh_chuyen_lop WHERE id = ?').get(id) as any;
   if (!l) throw notFound('Không tìm thấy quyết định chuyển lớp');
   return l;
@@ -639,6 +639,8 @@ export function huyMotLenh(p: Principal, l: any, why: string | null): void {
   } else if (l.boi_canh === 'giua-khoa') mt0GiuaKhoa(p, l.lop_nguon_id, [{ sid: l.student_id, len: false, tuLen: l.huong === 'fast_track', mucTieu: null, doiTuan: true }]);
 }
 
+/** N555: Hoàn tác Kết thúc học trả lại quyết định này được không: đúng quyền, lớp đến còn chạy. */
+export const duocHuyLenh = (p: Principal, id: number): boolean => { const l = docLenh(id); return quyenLenh(p, l) && (!l.lop_dich_id || !!db().prepare(`SELECT 1 FROM classes WHERE id = ? AND status = 'active'`).get(l.lop_dich_id)); };
 export function huyLenh(p: Principal, id: number, lyDo?: string | null): void {
   const l = docLenh(id);
   if (!duocChuyenLop(p, l.lop_nguon_id)) throw chanChuyenLop();

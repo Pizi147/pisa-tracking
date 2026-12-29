@@ -98,7 +98,7 @@ export function aiBietHen(h: ViecHen): number[] {
   return [...new Set([h.dat, ...docTin(h).filter((x) => x.doc).map((x) => x.u), ...con.filter((x) => x.tt === 'done').map((x) => x.u!)])].filter((u) => u && !giu.has(u));
 }
 /** Huỷ hẹn: việc còn mở Dừng hẳn, tin chưa đọc gỡ; ai đã biết thì có tin "Đã huỷ hẹn". `im` = hẹn chỉ đổi cách: nơi gọi báo Cập nhật, gộp vào tin Cập nhật còn chưa đọc. */
-function thoi(p: Principal, sid: number, h: ViecHen, chu: string, im = false): void {
+export function thoiHen(p: Boi, sid: number, h: ViecHen, chu: string, im = false): void {
   const bao = im ? [] : aiBietHen(h);
   dungTuyenLe(h.loai, h.khoa, chu, h.luc, p.userId);
   if (im) return;
@@ -107,6 +107,8 @@ function thoi(p: Principal, sid: number, h: ViecHen, chu: string, im = false): v
   notifyLo(bao.filter((u) => u !== p.userId).map((userId) => ({ nhom: 'biet', userId, kind: 'giao_viec', title: `Đã huỷ hẹn · ${TEN[h.loai]} · ${hv.ten}`, body: chuHen(h),
     entityType: 'student', entityId: sid, dedupKey: `hen-huy:${khoaTin(h)}:${luc}`, duong: duongHoSoHocVien(sid) })));
 }
+/** Phần đầu vào của hẹn, để sinh lại. */
+export const vaoCuaHen = ({ loai, khoa, lop, tuan, tao, o, tuLop, quayLai, lopCu, phu }: ViecHen): HenVao => ({ loai, khoa, lop, tuan, tao, o, tuLop, quayLai, lopCu, phu });
 const chuHen = (h: HenVao) => h.o.filter(([n]) => n === LOP || n === 'Bắt đầu').map((x) => chuO(h, x)).join(' · ');
 
 type Doi = [nhan: string, cu: string, moi: string];
@@ -272,7 +274,7 @@ function xetCho(): void {
 
 const LOAI_DAO = 'hen.viec';
 /** Dòng của việc, tin một hẹn (mọi khoá trong `hs`): chụp trước / sau để Hoàn tác. */
-function dongChup(hs: readonly HenVao[]): DongChup[] {
+export function dongChupHen(hs: readonly HenVao[]): DongChup[] {
   const cap = J([...new Map(hs.map((h) => [khoaTin(h), [h.loai, h.khoa, khoaTin(h)]])).values()]);
   const CHA = `SELECT v_.id FROM json_each(?) k_ JOIN tasks v_ ON v_.tuyen_loai = json_extract(k_.value, '$[0]') AND v_.tuyen_khoa = json_extract(k_.value, '$[1]')`;
   const VIEC = `SELECT id AS id FROM tasks WHERE id IN (${CHA}) UNION SELECT id FROM tasks WHERE parent_task_id IN (${CHA})`;
@@ -284,7 +286,7 @@ function dongChup(hs: readonly HenVao[]): DongChup[] {
     { bang: 'notifications', dk: `id IN (${TIN})`, args: [cap, cap, cap], k: 'ca' }];
 }
 function coChup(p: Boi, sid: number, cu: ViecHen, hs: readonly HenVao[], fn: () => ViecHen): ViecHen {
-  const { kq, g } = chupKhac(db(), dongChup(hs), fn), { truoc: _, ...truoc } = cu;
+  const { kq, g } = chupKhac(db(), dongChupHen(hs), fn), { truoc: _, ...truoc } = cu;
   return { ...kq, truoc, ngay: demoToday(), dao: g.rong ? undefined : luuGhiDao(db(), { loai: LOAI_DAO, bang: 'students', id: sid, nguoi: p.userId, ghi: g }) };
 }
 /** Đảo lần sửa / huỷ `h.dao`. Người đã đọc tin của lần đó nhận một tin Cập nhật (tin đó đã gỡ theo). false = đã có người đổi việc sau đó. */
@@ -311,7 +313,7 @@ export function dongBoViecHen(p: Principal, sid: number, cu: ViecHen | null | un
     ...lop.flatMap((id) => [() => { const l = docLop(id); nguoiVaoLop(l.id, l.branch_id); headGdcnO(l.branch_id); }, ...(moi!.tao || !cu ? [() => viecConLe(p.userId, moi!.loai, [docLop(id)])] : [])])]);
   if (moi && cu?.truoc && nhuNhau(cu.truoc, moi) && lui(p, sid, cu)) return theoHienTai(p, sid, { ...cu.truoc, nhan: [...new Set([...cu.truoc.nhan, ...cu.nhan])] }, cu.ngay !== demoToday());
   if (!cu || cu.huy) return moi ? sinh(p, sid, moi, [...o.tru ?? [], ...(o.dat ? [o.dat] : [])], o.dat) : cu ?? null;
-  if (!moi) return coChup(p, sid, cu, [cu], () => { thoi(p, sid, cu, o.chu, o.im); return { ...cu, huy: true as const }; });
+  if (!moi) return coChup(p, sid, cu, [cu], () => { thoiHen(p, sid, cu, o.chu, o.im); return { ...cu, huy: true as const }; });
   const vc = viecCua(cu), coViec = Object.keys(cu.han).length > 0;
   if (cu.loai === moi.loai && cu.khoa === moi.khoa && cu.tao === moi.tao && cu.tt === hocVien(sid).tt && (!coViec || (vc && vc.progress !== 'stopped'))) {
     return coChup(p, sid, cu, [cu], () => capNhat(p, sid, cu, moi, vc));
@@ -319,7 +321,7 @@ export function dongBoViecHen(p: Principal, sid: number, cu: ViecHen | null | un
   /* Đổi cách (Học tiếp ↔ Lộ trình mới), bật / tắt Tạo việc, hoặc việc đã đóng theo HV: thôi việc cũ, sinh lại. */
   return coChup(p, sid, cu, [cu, moi], () => {
     const biet = aiBietHen(cu);
-    thoi(p, sid, cu, o.chu, true);
+    thoiHen(p, sid, cu, o.chu, true);
     const m = sinh(p, sid, moi, [cu.dat], cu.dat), vc = viecCua(m);
     const co = new Set([...o.tru ?? [], ...docTin(m).map((x) => x.u), ...(vc ? docCon(vc.id).map((x) => x.u) : [])]);   // lần này đã có tin, việc riêng
     baoCapNhatHen(p, khoaTin(moi), [...biet, ...doiKhoaCapNhat(khoaTin(cu), khoaTin(moi))].filter((u) => u === cu.dat || !co.has(u)), sid, `${TEN[moi.loai]} · ${hocVien(sid).ten}`, doiCua(cu, moi));

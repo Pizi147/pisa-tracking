@@ -18,10 +18,11 @@ import { addJourney, notify, theoHen, vaiTheoHen, writeAudit } from '../platform
 import { DA_DOI_SAU, HOAN_TAC_PHUT, chupKhac, daoLai, luuGhiDao, timGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { LY_DO_HOAN_TAC, apThiMonQuayLai, docChoTrangThai, ghiVeTamDung, hoanTacQuayLai as hoanTacQuayLaiCu, hocLai, loTrinhDoKetThuc, nhatKyKetThucGanNhat, setStudentStatus, traHenQuayLai, transferStudent, viecTrangThaiCuoi } from './students.ts';
-import { LOI_LENH_HEAD, huyLenh, khoaLenhNguoiKhac, khoiPhucLenh, quyenLenh, thiHanhLenhKhiQuayLai } from '../classes/lenhChuyen.ts';
+import { docLenh, LOI_LENH_HEAD, huyLenh, khoaLenhNguoiKhac, khoiPhucLenh, quyenLenh, thiHanhLenhKhiQuayLai } from '../classes/lenhChuyen.ts';
 import { danhSachLopDich, docTenKhac, lopDichHopLe } from '../classes/luatLoTrinh.ts';
 import { chanThemKck, docTarget, duocDatKck } from '../fasttrack/cycles.ts';
 import { coTheChonBuocTiep, docThiTiep, lopCua, oHen, tgChu, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
+import { ketThucSau, boHenKetThuc } from '../loTrinh/henKetThuc.ts';
 import { daBaoLucHen, dongBoViecHen, henKhongThanh, henToiTuan, thiHanhHen, type HenVao, type ViecHen } from '../worklist/viecHen.ts';
 
 /** RKC-5b: lý do ghi vào quyết định chuyển lớp bị huỷ CÙNG Tạm dừng / Kết thúc học — Hoàn tác trạng thái tìm đúng quyết định này để trả lại. */
@@ -170,10 +171,9 @@ function doiTrangThaiGoc(p: Principal, studentId: number, b: { status: 'active' 
   if (l && !b.huyLenh) canXacNhan('HV đang có quyết định chuyển lớp chờ {x} — huỷ quyết định rồi lưu?', { x: tuanLich(l.tuan_bat_dau, demoToday()) }, 'Huỷ quyết định và lưu');
   /* N177: Kết thúc học giữa chừng + tích "Tạo việc" → việc chính "Kết thúc học" + TVV báo PH · BPXL gỡ lịch MT; họ không nhận thêm chuông Kết thúc học. */
   const dung = b.status === 'finished' && docTaoViec('dung_hoc', b.taoViec) ? dungGiuaChung(studentId) : null;
-  docKhiMo([() => quyenTrangThai(p, studentId), ...docChoTrangThai(studentId, b.status === 'active')]);
+  docKhiMo([() => quyenTrangThai(p, studentId), ...docChoTrangThai(studentId, b.status === 'active'), ...(l ? [() => docLenh(l.id)] : [])]);
   return gomKetThucHoc(p.userId, () => tx(() => {
-    if (l) huyLenh(p, l.id, LY_DO_HUY_THEO_TRANG_THAI);
-    const s = setStudentStatus(p, studentId, b.status, b.date ?? demoToday(), b.reason, b.endKind ?? null) as any;
+    const s = setStudentStatus(p, studentId, b.status, b.date ?? demoToday(), b.reason, b.endKind ?? null, l ? { lenh: { id: l.id, huy: () => huyLenh(p, l.id, LY_DO_HUY_THEO_TRANG_THAI) } } : {}) as any;
     if (dung) boChuongKetThuc(tuyenLe(p, 'dung_hoc', { khoa: studentId, lop: dung.lop, hv: [{ id: studentId, ten: dung.ten }], tao: true, tvv: dung.tvv,
       dong: [`- Kết thúc học từ ${ngayNgan(b.date ?? demoToday())}`, ...(b.reason?.trim() ? [`- Lý do: ${b.reason.trim()}`] : [])] }));
     /* S3 L34: Tạm dừng / bảo lưu → việc (ô "Tạo việc", mặc định TẮT) hoặc chỉ chuông GVCN · BPXL. */
@@ -393,6 +393,7 @@ export function chayHenQuayLai(homNay = demoToday(), /** Rà #2939 ⑩-6: quét 
         if (!r?.t || r.t > homNay) return;
         const h = JSON.parse(r.j) as HenQuayLai;
         nguoi = h.nguoi;
+        if (ttHv(id) === 'finished' && ketThucSau(id, h.luc)) { boHenKetThuc({ userId: 0 }, id, { hen_quay_lai_tuan: r.t, hen_quay_lai: r.j }); return; }   // N555
         const lam = () => lamQuayLai(vaiTheoHen(loadPrincipal(h.nguoi)), id, h.vao, r.t);
         const vh = henToiTuan(h.nguoi, id, h.viecHen, ttHv(id));
         if (vh) thiHanhHen(vh, id, h.nguoi, lam); else lam();   // N543: việc đã sinh lúc lưu hẹn

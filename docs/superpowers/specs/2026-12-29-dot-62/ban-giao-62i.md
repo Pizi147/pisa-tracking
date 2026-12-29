@@ -50,7 +50,24 @@ Lộ ba lỗi, đã sửa (đỏ trước, D62i-A1c, A1d, A2):
 
 Để ý: Học tiếp giữ lớp đặt trước bản này rồi dời tuần, TVV chưa đọc tin cũ thì tin đó còn ghi tuần cũ. Bản chép không có hẹn nào loại này.
 
-**Cần chủ SP quyết (hành vi có từ trước Đợt 62, chưa đổi):** hẹn Bước tiếp còn chờ mà HV Tạm dừng hoặc Kết thúc học, tới tuần hẹn máy tự đưa HV về đang học.
+HV Tạm dừng mà còn hẹn Bước tiếp: tới tuần hẹn máy vẫn đưa HV về đang học, như trước. HV Kết thúc học: xem N555 ngay dưới.
+
+## Kết thúc học thì bỏ hẹn đang chờ (N555, 30/12)
+Mã: `server/src/loTrinh/henKetThuc.ts`, gọi từ `setStudentStatus` nên mọi đường Kết thúc học đều qua.
+
+| Tình huống | Nay |
+|---|---|
+| Kết thúc học khi còn hẹn (Lộ trình mới, Học tiếp, sang lớp khác, Quay lại học) | hẹn bỏ ngay, việc còn mở dừng, tin chưa đọc gỡ; mỗi người một tin Kết thúc học, ghi "Bỏ hẹn Lộ trình mới, W3 JAN" |
+| Ai biết hẹn mà không thuộc người nhận tin Kết thúc học | một tin "Đã huỷ hẹn" |
+| Đặt hẹn Kết thúc học cho tuần sau | hẹn kia còn nguyên, bỏ khi Kết thúc học có hiệu lực |
+| Hoàn tác Kết thúc học, tuần hẹn chưa tới | hẹn, việc, tin về đúng như trước; việc đã bị sửa thì hẹn vẫn về, việc sinh lại |
+| Hoàn tác khi tuần hẹn đã qua, hoặc đã chọn bước tiếp khác | HV về trạng thái trước, có câu báo chọn lại bước tiếp |
+| Kết thúc học rồi mới hẹn (N224) | vẫn chạy khi tới tuần |
+| Hẹn có sẵn, đặt trước lúc Kết thúc học | tới tuần bỏ hẹn, HV không về học. Xét theo nhật ký, không migrate |
+
+Trước bản này hẹn Quay lại học cũng còn nguyên khi HV Kết thúc học, tới tuần cũng tự đưa HV về đang học; nay xử như trên.
+Bản chép (`mig.sqlite`): 0 HV đã Kết thúc học mà còn hẹn. Còn hẹn Bước tiếp: 2 HV đang học, 1 HV Tạm dừng, đều Lộ trình mới sang lớp khác.
+Phép kiểm: `D62i-8a` đến `8e`. `D62i-A1b` đổi kỳ vọng theo N555.
 
 ## Tin Kết thúc học gửi đủ người (N553, 30/12)
 GVCN, TVV, BPXL, GV bộ môn, Head, GĐCN đều có tin, trừ người làm; mỗi người một tin, không sinh việc. Áp cho Kết thúc học ngay, hàng loạt, Bước tiếp › Kết thúc, đặt, dời, huỷ hẹn, Hoàn tác, tới tuần. Tới tuần chỉ người chưa có tin nhận.
@@ -134,3 +151,4 @@ Chú thích `ponytail:` mới: `lienPhongBan.ts`, Hoàn tác dời mốc đổi 
 - GVCN bấm xong rồi Head huỷ hẹn: việc đã xong còn đó, GVCN có tin huỷ.
 - Quay lại học hẹn tuần rồi Huỷ hẹn, Khôi phục: việc và tin về như cũ.
 - Học tiếp hẹn sang lớp khác: có quyết định chuyển lớp ngay ở hồ sơ lớp; huỷ quyết định ở đó thì hẹn cũng huỷ.
+- HV đang hẹn Lộ trình mới, Head bấm Kết thúc học: GVCN chỉ một tin, việc dừng; Hoàn tác thì hẹn và việc trở lại.
