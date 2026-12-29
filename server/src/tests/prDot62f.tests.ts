@@ -241,6 +241,26 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     bg.suaHanLenh(P.mbManager, x.la, { han: rieng, hanCu: ca }); bang(han(), [rieng, ca], 'riêng một HV'); bang(viec(x)[0][2], rieng, 'Công việc'); cho1();
     gv.suaHan(P.mbManager, 'ban_giao', x.nguon, { han: sau, hanCu: ca }); bang(han(), [sau, sau], 'đặt lại cả lớp');
   }));
+  check('62f-7d · Hoàn tác sửa hạn một HV trả đúng như trước: cả hai hạn, hạn đặt tay theo môn; mấy lần sửa liền trong một lần mở; người khác vừa sửa thì 409', thu(() => {
+    const x = haiLop(), gv: any = giaoViec, D = (n: number) => addDays(TODAY, n), cho1 = () => { const t0 = Date.now(); while (Date.now() - t0 < 3); };
+    const km = Number(conn.prepare("INSERT INTO viec_ban_giao_mon (lop_id, mon, trang_thai, tao_luc) VALUES (?, 'listening', 'mo', ?)").run(x.nguon, new Date().toISOString()).lastInsertRowid);
+    conn.prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(D(6), D(5), x.la); xoaNho(); cho1();   // bản cũ: hai hạn khác nhau
+    gv.suaHan(P.mbManager, 'ban_giao_mon', km, { han: D(10), hanCu: null }); cho1();
+    const anh = () => { xoaNho(); const l = get('SELECT han_gvcn c, han_gvbm b FROM lenh_chuyen_lop WHERE id = ?', x.la);
+      const mon = bg.viecBanGiao(null, null, x.nguon).filter((v: any) => v.loai === 'ban_giao_mon' || v.mon).flatMap((v: any) => v.lenhEm ?? []).filter((e: any) => e[0] === x.la).map((e: any) => e[2]);
+      return [l.c, l.b, mo(P.admin, { lenhId: x.la }).ds[0].hanGvcn, mon]; };
+    const goc = anh(); bang(goc, [D(6), D(5), D(6), [D(10)]], 'trước khi sửa');
+    const r1 = bg.suaHanLenh(P.mbManager, x.la, { han: D(15), hanCu: D(6) }); cho1();
+    bang(anh(), [D(15), D(15), D(15), [D(15)]], 'sửa riêng một HV');
+    bg.suaHanLenh(P.mbManager, x.la, { han: D(6), hanCu: D(15), hoanTac: r1?.lan }); bang(anh(), goc, 'Hoàn tác');
+    /* Gõ hai ngày trong một lần mở ô: Hoàn tác về lúc mở. */
+    const a = bg.suaHanLenh(P.mbManager, x.la, { han: D(7), hanCu: D(6) }); cho1(); bg.suaHanLenh(P.mbManager, x.la, { han: D(8), hanCu: D(7) });
+    bg.suaHanLenh(P.mbManager, x.la, { han: D(6), hanCu: D(8), hoanTac: a.lan }); bang(anh(), goc, 'Hoàn tác hai lần sửa');
+    bang(maLoi(() => bg.suaHanLenh(P.mbManager, x.la, { han: D(6), hanCu: D(6), hoanTac: a.lan })), 409, 'Hoàn tác lần hai');
+    const c = bg.suaHanLenh(P.mbManager, x.la, { han: D(7), hanCu: D(6) }); cho1(); bg.suaHanLenh(P.admin, x.la, { han: D(9), hanCu: D(7) });
+    bang(maLoi(() => bg.suaHanLenh(P.mbManager, x.la, { han: D(6), hanCu: D(9), hoanTac: c.lan })), 409, 'người khác sửa sau'); bang(anh()[0], D(9), 'giữ hạn người sau');
+    bang(maLoi(() => bg.suaHanLenh(GV[0], x.la, { han: D(6), hanCu: D(9), hoanTac: c.lan })), 403, 'GVCN cũ');
+  }));
   check('62f-7c · bỏ bàn giao một HV (N261): việc GVCN, GVBM của HV đó thôi, HV kia còn; dải đếm lại; Hoàn tác, Khôi phục trả đúng từng dòng; bỏ HV cuối thì hết việc; GVCN cũ, GV lớp đích 403', thu(() => {
     const x = haiLop(), dongLenh = () => JSON.stringify(all('SELECT * FROM lenh_chuyen_lop WHERE id IN (?, ?) ORDER BY id', x.la, x.lb)), truoc = dongLenh();
     bang(viec(x).map((v: any) => [v[0], v[1]]), [['gvcn', 2], ['gvbm', 2]], 'trước');

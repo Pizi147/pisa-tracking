@@ -238,9 +238,10 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
   const trongKhung = useTrongKhung();
   const suaPhieuCua = (e: PhieuEm) => dto.nguoiXem.suaPhieu && e.trangThaiLenh !== 'huy' && !!e.hanGvcn;
   const lamMoiViec = () => { for (const k of ['/lenh-chuyen', '/classes', '/my-work', '/students', '/giao-viec', '/tuyen']) invalidate(k); };
-  const luuHan = async (e: PhieuEm, han: string | null, hanCu: string | null) => {
-    await api.put(`/lenh-chuyen/${e.lenhId}/han-ban-giao`, { han, hanCu: hanCu ?? e.hanMacDinh });
+  const luuHan = async (e: PhieuEm, han: string | null, hanCu: string | null, hoanTac: number | null) => {
+    const r = await api.put<{ lan: number | null }>(`/lenh-chuyen/${e.lenhId}/han-ban-giao`, { han, hanCu: hanCu ?? e.hanMacDinh, hoanTac });
     lamMoiViec(); reload();
+    return r.lan;
   };
   const boPhieu = async (e: PhieuEm) => {
     setBusy(true);
@@ -371,7 +372,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
             {!trongKhung && suaPhieuCua(em) && !em.xacNhan && (
               <p className="bg-hv-han m-0"><span className="text-slate-400">{t('Hạn')}</span>
                 <DongHan key={em.lenhId} gon han={em.hanGvcn} hanMacDinh={em.hanMacDinh} hanChon={em.hanGvcn === em.hanMacDinh ? null : em.hanGvcn} suaDuoc
-                  onLuu={(han, hanCu) => luuHan(em, han, hanCu)} onTaiLai={reload} /></p>
+                  onLuu={(han, hanCu, _ht, _gio, _gioCu, dau) => luuHan(em, han, hanCu, dau ?? null)} onTaiLai={reload} /></p>
             )}
             {quaHan(em) && homNay && <DongQuaHan ds={[{ tuDien: em.tuDien, tu: em.tuan }]} homNay={homNay} />}
             {/* d17 + v30 mục 7 #22: "Cần lưu ý" CHỈ khi có ngoại lệ (việc dở / Case đang mở) — còn lại ở "Chi tiết" gập dưới. */}

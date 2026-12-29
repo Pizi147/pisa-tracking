@@ -521,24 +521,38 @@ const hanMacDinhCua = (l: { ngay_ra_lenh: string; tuan_bat_dau: string | null })
 export const suaPhieuDuoc = (p: Principal, lopNguonId: number, branchId: number | null): boolean => coTheRaLenh(boVaiCx(p), lopNguonId) || quanKhanCn(p, branchId);
 
 /**
- * N540 ③: sửa hạn bàn giao của MỘT HV (GVCN và GVBM cùng hạn) — `han` null = về hạn theo tuần chuyển; `hanCu` = hạn đang thấy (khác → 409); Hoàn tác = gửi lại hạn cũ.
- * Lịch sử và mốc "đặt sau cùng" ở `viec_han_lan` (`ban_giao_lenh`); HV khác của lớp nguồn không đổi (N261).
+ * N540 ③: sửa hạn bàn giao của MỘT HV (GVCN và GVBM cùng hạn) — `han` null = về hạn theo tuần chuyển; `hanCu` = hạn đang thấy (khác → 409).
+ * Mốc "đặt sau cùng" ở `viec_han_lan` (`ban_giao_lenh`: `han_cu` · `ngay` = cột han_gvcn · han_gvbm TRƯỚC lần sửa); HV khác của lớp nguồn không đổi (N261).
+ * `hoanTac` = `lan` (id dòng) của lần sửa đầu trong lần mở ô: trả hai cột, gỡ các dòng từ đó → hạn đặt tay cho cả lớp, cho môn lại thắng như trước. Nhật ký vẫn đủ.
  */
-export function suaHanLenh(p: Principal, lenhId: number, b: { han?: unknown; hanCu?: unknown }): void {
+export function suaHanLenh(p: Principal, lenhId: number, b: { han?: unknown; hanCu?: unknown; hoanTac?: unknown }): { lan: number | null } {
   if (b.han != null && !isIsoDate(b.han)) throw badRequest('Ngày hạn không hợp lệ.');
-  tx(() => {
+  return tx(() => {
     const l = docLenhPhieu(lenhId), v = docViec('ban_giao', l.lop_nguon_id);
     if (!suaPhieuDuoc(p, l.lop_nguon_id, v.branchId)) throw forbidden('Chỉ Head, GĐCN của lớp nguồn hoặc Quản trị sửa được hạn bàn giao.');
     if (l.trang_thai === 'huy') throw badRequest('Quyết định chuyển lớp đã huỷ — không sửa bàn giao được.');
     if (!coPhieu(l.huong) || !l.han_gvcn) throw badRequest('Quyết định này không có phiếu bàn giao.');
-    const cu = hanGvcnCua({ ...l, moc_han: (db().prepare(`SELECT ${MOC_HAN_LENH_SQL('l')} AS m FROM lenh_chuyen_lop l WHERE l.id = ?`).get(lenhId) as any).m });
+    const hieuLuc = (han_gvcn: string) => hanGvcnCua({ ...l, han_gvcn, moc_han: (db().prepare(`SELECT ${MOC_HAN_LENH_SQL('l')} AS m FROM lenh_chuyen_lop l WHERE l.id = ?`).get(lenhId) as any).m });
+    const cu = hieuLuc(l.han_gvcn);
     if ((b.hanCu ?? null) !== cu) throw conflict('Hạn vừa được người khác sửa — mở lại để xem hạn mới.');
-    const han = (b.han as string | null | undefined) ?? hanMacDinhCua(l), luc = nowIso();
-    if (han === cu) return;
-    db().prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ?, sua_luc = ? WHERE id = ?').run(han, han, mocNghiepVu(), lenhId);
-    db().prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES ('ban_giao_lenh',?,?,?,?,?,?)`).run(lenhId, cu, han, b.han == null ? 1 : 0, p.userId, luc);
+    const ghi = (gvcn: string, gvbm: string | null) => db().prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ?, sua_luc = ? WHERE id = ?').run(gvcn, gvbm, mocNghiepVu(), lenhId);
+    let han: string | null, lan: number | null = null;
+    if (b.hoanTac != null) {
+      const ds = db().prepare(`SELECT id, han_cu, ngay, boi FROM viec_han_lan WHERE loai = 'ban_giao_lenh' AND viec_id = ? AND id >= ? ORDER BY id`).all(lenhId, Number(b.hoanTac)) as { id: number; han_cu: string; ngay: string | null; boi: number }[];
+      if (ds[0]?.id !== Number(b.hoanTac) || ds.some((x) => x.boi !== p.userId)) throw conflict('Hạn vừa được người khác sửa — mở lại để xem hạn mới.');
+      ghi(ds[0].han_cu, ds[0].ngay);
+      db().prepare(`DELETE FROM viec_han_lan WHERE loai = 'ban_giao_lenh' AND viec_id = ? AND id >= ?`).run(lenhId, ds[0].id);
+      han = hieuLuc(ds[0].han_cu);
+    } else {
+      han = (b.han as string | null | undefined) ?? hanMacDinhCua(l);
+      if (han === cu) return { lan };
+      ghi(han, han);
+      lan = Number(db().prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, ngay, han_moi, mac_dinh, boi, luc) VALUES ('ban_giao_lenh',?,?,?,?,?,?,?)`)
+        .run(lenhId, l.han_gvcn, l.han_gvbm, han, b.han == null ? 1 : 0, p.userId, nowIso()).lastInsertRowid);
+    }
     const aid = writeAudit({ actorUserId: p.userId, action: 'ban_giao.han', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name, before: { lenhId, han: cu }, after: { lenhId, han } });
     baoTheoDoi('ban_giao', l.lop_nguon_id, p.userId, { suKien: 'han', tieuDe: v.tieuDe, chiTiet: `${l.full_name} · Hạn mới: ${ngayNgan(han)}`, khoa: aid, studentId: l.student_id, them: macDinhNhanTin(v) });
+    return { lan };
   });
 }
 
