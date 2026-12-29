@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -320,17 +320,19 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
 
 /**
  * THẺ TIÊU CHÍ khi rê / focus ô W · S (mockup U03 `.the-tc`): mỗi bài một dòng "S FC 7 · LR 6.5 · GRA 6 · P 6.5 → 6.5". Vẽ qua portal, vị trí
- * cố định dưới ô — khung cuộn của bảng không cắt. Không dòng nào (ô chỉ có band) → chỉ vẽ ô, không thẻ.
+ * cố định dưới ô — khung cuộn của bảng không cắt. Không dòng nào (ô chỉ có band) → không thẻ, khung vẫn bọc:
+ * lưu làm ô đổi giữa 4 tiêu chí và chỉ Band mà khung đổi theo thì React dựng lại ô, hộp nhập đang mở tự đóng (K5).
  */
 export function TheTieuChi({ dong, children }: { dong: { nhan: string; d: [string, string][]; band: number | null }[]; children: ReactNode }) {
   const [re, setRe] = useState(false);
   const neo = useRef<HTMLSpanElement>(null);
-  if (!dong.length) return <>{children}</>;
+  /* Hộp nhập mở từ ô là con React của khung (portal): chuột, con trỏ gõ ở trong hộp không tính là ở ô, thẻ không đè lên hộp. */
+  const vao = (e: SyntheticEvent) => setRe(!!neo.current?.contains(e.target as Node));
   /* SUA-2211-A: `NoiTren` — sát đáy màn thì lật lên, không bị cắt. */
   return (
-    <span ref={neo} className="inline-block" onMouseEnter={() => setRe(true)} onMouseLeave={() => setRe(false)} onFocus={() => setRe(true)} onBlur={() => setRe(false)}>
+    <span ref={neo} className="inline-block" onMouseEnter={vao} onMouseLeave={() => setRe(false)} onFocus={vao} onBlur={() => setRe(false)}>
       {children}
-      {re && (
+      {re && dong.length > 0 && (
         <NoiTren neo={neo} role="tooltip"
           className="pointer-events-none grid gap-1 whitespace-nowrap rounded-lg border bg-[color:var(--surface)] px-3 py-2 text-left text-[13px] font-medium tabular-nums text-dim shadow-xl [border-color:var(--line-strong)]">
           {dong.map((x) => <span key={x.nhan}><DongTieuChi nhan={x.nhan} d={x.d} band={x.band} /></span>)}
@@ -443,7 +445,7 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
                     /* N120 (chủ SP 02/12): ô điểm MT bấm mở CÙNG hộp chấm (sửa / chỉ xem + Dịch nhận xét); tiêu chí vẫn hiện khi rê. */
                     const so = v != null && (h.kind === 'mock' || h.kind === 'mt0')
                       ? <NutDiemMt attemptId={h.id} skill={s} nhan={`${h.kind === 'mt0' ? tenMt0DauVao() : dich(h.label)} · ${NHAN_KN[k.key as Kn]} ${fmtBand(v)}`}>{o(v, h.expectation)}</NutDiemMt> : null;
-                    return <OBang key={k.key} c={k}>{d ? <TheTieuChi dong={[{ nhan: NHAN_KN[k.key as Kn], d, band: v }]}>{so ?? <span tabIndex={0} className="rounded px-0.5">{o(v, h.expectation)}</span>}</TheTieuChi> : so ?? o(v, h.expectation)}</OBang>;
+                    return <OBang key={k.key} c={k}><TheTieuChi dong={d ? [{ nhan: NHAN_KN[k.key as Kn], d, band: v }] : []}>{so ?? (d ? <span tabIndex={0} className="rounded px-0.5">{o(v, h.expectation)}</span> : o(v, h.expectation))}</TheTieuChi></OBang>;
                   })}
                 </tr>
               );

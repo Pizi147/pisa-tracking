@@ -70,11 +70,10 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
   /** Một ô nhập: điểm (bấm sửa / xem) · không học · quá 30 ngày "chưa chấm" · huỷ, vắng · chờ ai · MT nhập bù còn trống. Null = không có gì để nói ("–"). `ten` = W1 / W2 đứng trước. */
   const o = (r: Hang, x: Mt, k: O1, ten?: string): ReactNode => {
     const nhan = `${dich(x.kindLabel)} · ${TEN[k]}`, v = x.bands?.[k] ?? null, truoc = ten && <span className="mr-1">{ten}</span>;
-    if (v !== null) {
-      const d = dongTieuChi(k as EntrySkill, x.tieuChi?.[k]);
-      const nut = <NutDiemMt attemptId={x.id} skill={k} nhan={`${r.fullName}, ${nhan}: ${fmtBand(v)}`}>{truoc}{diem(v, x)}</NutDiemMt>;
-      return d ? <TheTieuChi dong={[{ nhan: TEN[k], d, band: v }]}>{nut}</TheTieuChi> : nut;
-    }
+    const d = v !== null && dongTieuChi(k as EntrySkill, x.tieuChi?.[k]);
+    /* Mọi ô nhập đi chung một khung: lưu xong ô đổi kiểu (trống · chỉ Band · 4 tiêu chí) mà hộp nhập vẫn ở lại. */
+    const nut = (doc: string, chu: ReactNode) => <TheTieuChi dong={d ? [{ nhan: TEN[k], d, band: v }] : []}><NutDiemMt attemptId={x.id} skill={k} nhan={`${r.fullName}, ${nhan}: ${doc}`}>{chu}</NutDiemMt></TheTieuChi>;
+    if (v !== null) return nut(fmtBand(v), <>{truoc}{diem(v, x)}</>);
     if (x.khongHoc?.includes(k)) return <OKhongHoc nhan={TEN[k]} />;
     if (maHuyKn(x.huyKn, k) === 3) return <>{truoc}<OChuaChamMt attemptId={x.id} skill={k} nhan={`${r.fullName}, ${nhan}`} /></>;
     if (maHuyKn(x.huyKn, k) !== undefined) return <span className="whitespace-nowrap text-[13px] text-dim" title={lyDoHuyTuMa(maHuyKn(x.huyKn, k)!)}>{truoc}{t('Đã huỷ')}</span>;
@@ -82,10 +81,10 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
     if (x.cho?.includes(k)) {
       const c = chuCho({ kn: k, cuaToi: x.myPending.includes(k), gv: gvCua(x, k) });
       /* Lớp đã kết thúc không còn ở trang Test: chấm nốt ngay tại ô. */
-      if (daKetThuc) return <NutDiemMt attemptId={x.id} skill={k} nhan={`${r.fullName}, ${nhan}: ${c.chu}`}><span className="text-[13px] text-dim">{truoc}{c.chu}</span></NutDiemMt>;
+      if (daKetThuc) return nut(c.chu, <span className="text-[13px] text-dim">{truoc}{c.chu}</span>);
       return c.loai === 'cham' ? cham(x, k, ten ? t('Chấm {kn} ›', { kn: ten }) : c.chu) : <span className="text-[13px] text-dim" title={gvCua(x, k) ?? undefined}>{truoc}{c.chu}</span>;
     }
-    if (x.nhap?.includes(k)) return <NutDiemMt attemptId={x.id} skill={k} nhan={`${r.fullName}, ${nhan}: ${t('Nhập điểm')}`}>{truoc}{GACH}</NutDiemMt>;
+    if (x.nhap?.includes(k)) return nut(t('Nhập điểm'), <>{truoc}{GACH}</>);
     return null;
   };
   /** W: số W tự tính, dưới là từng bài — mỗi bài một nút riêng, bấm W2 không bao giờ mở W1. Hai bài cùng "Không học" / huỷ / vắng thì ghi một lần. */
