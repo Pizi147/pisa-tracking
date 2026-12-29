@@ -37,6 +37,14 @@ Bốn nhóm bấm thử trên main `6671bbbc4`, dữ liệu bản chép 25/12. K
 8. **Hình:** "GVCN meeting với HV" ở Tuyến không xuống dòng ở 1440, 1280 khi tên GV dài (tên GV rút gọn trước) · SOS đang tạm thì đầu khung vẽ kiểu tạm như Lịch Test · nút nổi góc phải không che "Còn n bài", "Bỏ nhận" ở dòng cuối.
 9. **Số buổi gõ 2.5** (K5): báo tại ô "Nhập số nguyên", không lặng lẽ lưu 2.
 
+## 63d · Chuyển lớp, Báo cáo PH, tài khoản, bảng lớp (Opus 5.6 · high; phương án B Sonnet 5.6 · high)
+1. **Head "Dừng việc" ở việc chính Chuyển lớp / Đổi GV** (N167: "Bỏ = Dừng hẳn cả tuyến + Mở lại, lệnh còn"). Nay chỉ việc chính "Đã bỏ", Bàn giao, Trao đổi với PH, Nhận thông tin vẫn mở. Dừng thì mọi việc con chưa xong dừng theo, câu hỏi nêu số; Hoàn tác, Mở lại trả đủ. Quyết định chuyển lớp vẫn chạy như luật. Chuyển thêm HV cùng ngày, cùng lớp sau khi đã dừng tay: việc mới có việc chính đang mở, không chui vào việc chính đã dừng.
+2. **GV viết xong Báo cáo PH thì việc biến mất** (K8, N251, N278 ①): Đã xong có dòng đó, mở ra đủ nội dung, đường dẫn cũ mở được.
+3. **Lưu HV cuối của phần cuối** (`TabBaoCaoPh.tsx:675`, `:798`): đóng khung bằng "Xong phần của bạn", không quay về HV đầu, không mời "Phần tiếp" đã đủ; dòng ở danh sách thành ✓ ngay, không chờ tải lại.
+4. **Xoá tài khoản GV rồi Hoàn tác / Khôi phục** (N69 ②): việc giao tay trả về GV như Case, PA; ai đã nhận hoặc sửa tiếp thì giữ nguyên.
+5. **Bảng Học viên ở Hồ sơ lớp thường, 1440 và 1280** (K9): điểm Progress không tràn ô, nút ⋯ không ra ngoài khung; lớp FT ở 1280 "6.5 · KCK" không chạm cột Kết quả.
+6. **Chữ, hình nhỏ:** Hoàn tác số lớp khi người khác vừa sửa: "[Người] vừa đổi thành 127, không hoàn tác được", màn hiện số mới · "Đã xoá đợt Đợt W5 DEC" lặp chữ · Kết thúc lớp chỉ hỏi một lần · hộp xoá tài khoản ghi đúng chỗ khôi phục "Tài khoản › Đã xoá" · email dài ở Quản trị › Tài khoản không gãy giữa chữ · "Xếp lịch" ở Hồ sơ lớp không rớt dòng, bỏ vạch lẻ · Đổi người cả việc Báo cáo PH: nhóm "Đang dạy lớp" như hộp từng HV.
+
 ## Chờ chủ SP
 1. Hộp Kết thúc học thêm một dòng "Bỏ hẹn Lộ trình mới, W2 JAN 2027" khi HV đang có hẹn. Khuyên: thêm.
 2. TVV nhận tin khi HV của mình được hẹn Lộ trình mới, như Học tiếp. Khuyên: gửi.
@@ -47,3 +55,9 @@ Bốn nhóm bấm thử trên main `6671bbbc4`, dữ liệu bản chép 25/12. K
 7. Một việc ba tên: GV bấm "Xin hỗ trợ Head", Head thấy "Xin ý kiến", chuông ghi "Duyệt xin ý kiến". Khuyên: dùng "Xin ý kiến" ở mọi nơi.
 8. Xin chốt Case bị Head từ chối: GV phải gõ lại hết điểm, tiêu chí. Khuyên: Case giữ nội dung đã gửi và ghi lý do từ chối, GV sửa rồi gửi lại.
 9. Một Case mở hai form (Kết quả và PA mới): nút Lưu ở chân khung là của Kết quả. Khuyên: chân khung đi theo form đang gõ.
+10. Dừng việc chính Chuyển lớp: HV vẫn chuyển lớp khi tới tuần (luật N167). Khuyên: hộp Dừng hỏi thêm "Huỷ luôn việc chuyển 2 HV?".
+11. Kết thúc học thì việc "Nhận thông tin HV mới" vẫn đỏ ở GVCN, BPXL (Tạm dừng thì đã đóng). Khuyên: đóng luôn, Hoàn tác thì trả lại.
+12. Xoá tài khoản GV: hộp nói 5 việc trong khi GV có 9; Head không biết việc nào thành chưa có người. Khuyên: hộp ghi đủ, Head nhận một tin.
+13. Báo cáo PH chỉ có một chữ nhận xét, chưa chấm tiêu chí nào, vẫn tính là đủ. Khuyên: giữ cách tính, chỉ ghi rõ HV nào, ô nào thiếu.
+14. Chương trình lặp 6 tuần: lớp đang ở tuần 6 mà trang Test ghi "Tuần này không có Test"; lớp KET cũng không có lượt nào. Hỏi: Checkpoint do GV tự mở, hay hệ thống tự xếp?
+15. Head thêm đợt Báo cáo PH: GV không có tin. Khuyên: gửi một tin.
