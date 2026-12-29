@@ -146,4 +146,43 @@ export async function runPrDot62dTests(t: YThucTestKit) {
   check('62d-18c · web: Lead đang giữ việc vẫn có nút Ghi kết quả ở hồ sơ HV', () => {
     assert(/o\.ganTvv && !o\.laToi \? t\('Gán TVV'\)/.test(web('modules/yThuc/DongYtHv.tsx')), 'nút');
   });
+
+  // ---------------------------------------------------------------- ⑭ Hoàn tác câu trả lời khi người hỏi chưa đọc
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const GV = P.coreTeacher;
+  const hoi = (xin: number = GV.userId) => {
+    const iv = one(`SELECT iv.id, sc.student_id sid FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id JOIN students s ON s.id = sc.student_id WHERE iv.status IN ('planned', 'started') AND sc.status != 'done' AND s.branch_id = ?
+      AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'xin_y_kien' AND y.doi_tuong_id = iv.id) ORDER BY iv.id LIMIT 1`, MB);
+    return { ...iv, id: yc.taoYeuCau(conn, { loai: 'xin_y_kien', doiTuongLoai: 'intervention', doiTuongId: iv.id, hocVienId: iv.sid, nguoiXin: xin, lyDo: 'HV không tiến bộ, nên đổi PA?' }) as number };
+  };
+  const the = (id: number) => one('SELECT trang_thai tt, tra_loi tl, nguoi_duyet nd FROM yeu_cau_duyet WHERE id = ?', id);
+  const tinCua = (id: number) => all(`SELECT dedup_key k, read_at doc FROM notifications WHERE entity_type = 'yeu_cau_duyet' AND entity_id = ? AND user_id = ? ORDER BY id`, id, GV.userId);
+  const hanhTrinh = (id: number) => all(`SELECT title FROM journey_events WHERE dedup_key = ? OR dedup_key LIKE ?`, `xin-y-kien:${id}`, `xin-y-kien:${id}:%`).length;
+  const lam = <T>(fn: () => T): T => { xoaNho(); return fn(); };
+  check('62d-14a · Head trả lời rồi Hoàn tác khi GV chưa đọc: thẻ về chờ, tin và dòng Hành trình gỡ, trả lời lại GV nhận một tin; Hoàn tác của lần Hoàn tác trả đủ', thu(() => {
+    const { id } = hoi(), r = lam(() => yc.traLoiYeuCau(HEAD, id, 'Giữ PA thêm 2 tuần'));
+    bang([r.coTheHuy, tinCua(id).length, hanhTrinh(id)], [true, 1, 1], 'sau trả lời');
+    lam(() => yc.suaTraLoi(HEAD, id, 'Giữ PA thêm 3 tuần')); bang([tinCua(id).length, hanhTrinh(id)], [2, 2], 'sau sửa');
+    lam(() => yc.huyQuyetDinh(HEAD, id)); bang([the(id), tinCua(id), hanhTrinh(id)], [{ tt: 'cho', tl: null, nd: null }, [], 0], 'sau Hoàn tác');
+    lam(() => yc.boHuyQuyetDinh(HEAD, id)); bang([the(id).tl, tinCua(id).length, hanhTrinh(id)], ['Giữ PA thêm 3 tuần', 2, 2], 'trả lại');
+    lam(() => yc.huyQuyetDinh(HEAD, id)); lam(() => yc.traLoiYeuCau(HEAD, id, 'Đổi sang Tutor')); bang([the(id).tl, tinCua(id).length, hanhTrinh(id)], ['Đổi sang Tutor', 1, 1], 'trả lời lại');
+  }));
+  check('62d-14b · GV đã đọc (tin đầu hoặc tin sửa) thì không Hoàn tác, 409, câu trả lời còn nguyên, vẫn Sửa trả lời được; Head tự hỏi tự trả lời thì Hoàn tác được', thu(() => {
+    const huy = (p: any, id: number) => ma(() => yc.huyQuyetDinh(p, id)), doc = (id: number, k: string) => conn.prepare('UPDATE notifications SET read_at = ? WHERE entity_id = ? AND dedup_key LIKE ?').run(NOW, id, k);
+    const a = hoi().id; lam(() => yc.traLoiYeuCau(HEAD, a, 'Giữ PA')); doc(a, 'duyet_ket_qua:%');
+    bang([huy(HEAD, a), the(a).tl], [409, 'Giữ PA'], 'đã đọc'); lam(() => yc.suaTraLoi(HEAD, a, 'Giữ PA, thêm Tutor')); bang([the(a).tl, huy(HEAD, a)], ['Giữ PA, thêm Tutor', 409], 'sửa sau khi đọc');
+    const b = hoi().id; lam(() => yc.traLoiYeuCau(HEAD, b, 'Giữ PA')); lam(() => yc.suaTraLoi(HEAD, b, 'Giữ PA nhé')); doc(b, 'sua_tra_loi:%'); bang(huy(HEAD, b), 409, 'đọc tin sửa');
+    const c = hoi(HEAD.userId).id; bang([lam(() => yc.traLoiYeuCau(HEAD, c, 'Tự ghi')).coTheHuy, huy(HEAD, c)], [true, 200], 'tự hỏi');
+  }));
+  check('62d-14c · GV hỏi, GV khác, Head chi nhánh khác không Hoàn tác được; Đã xử lý chỉ có nút ở thẻ chưa đọc; PA đã huỷ thì không có nút', thu(() => {
+    const { id } = hoi(); lam(() => yc.traLoiYeuCau(HEAD, id, 'Giữ PA'));
+    for (const p of [GV, P.subjectTeacher, P.cpManager]) bang(ma(() => yc.huyQuyetDinh(p, id)), 403, 'quyền'); bang(the(id).tt, 'da_tra_loi', 'còn nguyên');
+    const co = () => lam(() => yc.hopChoDuyet(HEAD, { xem: 'da-xu-ly' })).the.find((x: any) => x.id === id)?.coTheHuy ?? false;
+    bang(co(), true, 'chưa đọc'); conn.prepare(`UPDATE notifications SET read_at = ? WHERE dedup_key = ?`).run(NOW, `duyet_ket_qua:${id}`); bang(co(), false, 'đã đọc');
+    const x = hoi(); lam(() => yc.traLoiYeuCau(HEAD, x.id, 'Giữ PA')); conn.prepare(`UPDATE case_interventions SET status = 'cancelled' WHERE id = (SELECT doi_tuong_id FROM yeu_cau_duyet WHERE id = ?)`).run(x.id); bang(ma(() => yc.huyQuyetDinh(HEAD, x.id)), 409, 'PA đã huỷ');
+  }));
+  check('62d-14d · web: gửi trả lời xong có Hoàn tác, nút ở Đã xử lý ghi "Hoàn tác"', () => {
+    assert(/\(duyet\|tu-choi\|tra-loi\)\$/.test(web('modules/duyet/TheYeuCau.tsx')), 'toast');
+    for (const f of ['TheYeuCau', 'BangDaXuLy']) assert(/=== 'da_tra_loi' \? t\('Hoàn tác'\) : t\('Huỷ quyết định'\)/.test(web(`modules/duyet/${f}.tsx`)), f);
+  });
 }
