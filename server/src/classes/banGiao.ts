@@ -23,7 +23,7 @@ import { mocNghiepVu } from '../duyet/yeuCau.ts';
 import { HOAN_TAC_PHUT } from '../platform/ghiDao.ts';
 import { LOAI_CHO_SQL } from '../cases/hanChuyenLop.ts';
 import { coTheRaLenh, phanCongO } from './quyenChuyenLop.ts';
-import { duocGiao, ghiNguoiLam, giaoChoNguoi, giaoCua, giaoKhung, hanTayCho, MOC_HAN_LENH_SQL } from '../worklist/khungViec.ts';
+import { duocGiao, ghiNguoiLam, giaoChoNguoi, giaoCua, giaoKhung, goLanHan, hanTayCho, MOC_HAN_LENH_SQL } from '../worklist/khungViec.ts';
 
 /**
  * BÀN GIAO (PR-CT, §3.1f Q30-2): có quyết định chuyển lớp → mỗi GVBM ghi MỘT CÂU mỗi em cho môn mình (cùng hạn với GVCN), GVCN lớp cũ gom lại, viết nhận xét
@@ -542,11 +542,9 @@ export function suaHanLenh(p: Principal, lenhId: number, b: { han?: unknown; han
     const ghi = (gvcn: string, gvbm: string | null) => db().prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ?, sua_luc = ? WHERE id = ?').run(gvcn, gvbm, mocNghiepVu(), lenhId);
     let han: string | null, lan: number | null = null;
     if (b.hoanTac != null) {
-      const ds = db().prepare(`SELECT id, han_cu, ngay, boi FROM viec_han_lan WHERE loai = 'ban_giao_lenh' AND viec_id = ? AND id >= ? ORDER BY id`).all(lenhId, Number(b.hoanTac)) as { id: number; han_cu: string; ngay: string | null; boi: number }[];
-      if (ds[0]?.id !== Number(b.hoanTac) || ds.some((x) => x.boi !== p.userId)) throw conflict('Hạn vừa được người khác sửa — mở lại để xem hạn mới.');
-      ghi(ds[0].han_cu, ds[0].ngay);
-      db().prepare(`DELETE FROM viec_han_lan WHERE loai = 'ban_giao_lenh' AND viec_id = ? AND id >= ?`).run(lenhId, ds[0].id);
-      han = hieuLuc(ds[0].han_cu);
+      const truoc = goLanHan('ban_giao_lenh', lenhId, Number(b.hoanTac), p.userId);
+      ghi(truoc.han_cu, truoc.ngay);
+      han = hieuLuc(truoc.han_cu);
     } else {
       han = (b.han as string | null | undefined) ?? hanMacDinhCua(l, cu);
       if (han === cu) return { lan };

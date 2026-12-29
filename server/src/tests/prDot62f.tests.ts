@@ -261,6 +261,24 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     bang(maLoi(() => bg.suaHanLenh(P.mbManager, x.la, { han: D(6), hanCu: D(9), hoanTac: c.lan })), 409, 'người khác sửa sau'); bang(anh()[0], D(9), 'giữ hạn người sau');
     bang(maLoi(() => bg.suaHanLenh(GV[0], x.la, { han: D(6), hanCu: D(9), hoanTac: c.lan })), 403, 'GVCN cũ');
   }));
+  check('62f-7e · Hoàn tác hạn CẢ LỚP, cả môn trả đúng như trước: hạn riêng của HV đặt trước đó lại thắng; đổi đi đổi lại trong một lần mở; người khác vừa sửa thì 409', thu(() => {
+    const x = haiLop(), gv: any = giaoViec, D = (n: number) => addDays(TODAY, n), cho1 = () => { const t0 = Date.now(); while (Date.now() - t0 < 3); };
+    const km = Number(conn.prepare("INSERT INTO viec_ban_giao_mon (lop_id, mon, trang_thai, tao_luc) VALUES (?, 'listening', 'mo', ?)").run(x.nguon, new Date().toISOString()).lastInsertRowid);
+    const anh = () => { xoaNho(); const mon = bg.viecBanGiao(null, null, x.nguon).flatMap((v: any) => v.lenhEm ?? []).map((e: any) => [e[0], e[2]]);
+      return [[x.la, x.lb].map((id) => mo(P.admin, { lenhId: id }).ds[0].hanGvcn), mon]; };
+    const sua = (loai: string, id: number, han: string, hanCu: string | null, o: object = {}, p: any = P.mbManager) => { const r = gv.suaHan(p, loai, id, { han, hanCu, ...o }); xoaNho(); cho1(); return r; };
+    cho1(); sua('ban_giao', x.nguon, D(20), null); sua('ban_giao_mon', km, D(21), null);
+    bg.suaHanLenh(P.mbManager, x.la, { han: D(15), hanCu: D(20) }); cho1();
+    const goc = anh(); bang(goc[0], [D(15), D(20)], 'trước khi sửa');
+    for (const [loai, id, cu] of [['ban_giao', x.nguon, D(20)], ['ban_giao_mon', km, D(21)]] as const) {
+      const r = sua(loai, id, D(25), cu); assert(JSON.stringify(anh()) !== JSON.stringify(goc), `${loai}: sửa cả lớp phải đè`);
+      sua(loai, id, cu, D(25), { hoanTac: r.hanLan }); bang(anh(), goc, `${loai}: Hoàn tác`);
+      const a = sua(loai, id, D(25), cu); sua(loai, id, cu, D(25)); sua(loai, id, cu, cu, { hoanTac: a.hanLan }); bang(anh(), goc, `${loai}: đổi đi đổi lại rồi Hoàn tác`);
+      const c = sua(loai, id, D(25), cu); sua(loai, id, D(26), D(25), {}, P.admin);
+      bang(maLoi(() => sua(loai, id, cu, D(26), { hoanTac: c.hanLan })), 409, `${loai}: người khác sửa sau`);
+      sua(loai, id, D(25), D(26), { hoanTac: get('SELECT MAX(id) i FROM viec_han_lan WHERE loai = ? AND viec_id = ?', loai, id).i }, P.admin); sua(loai, id, cu, D(25), { hoanTac: c.hanLan }); bang(anh(), goc, `${loai}: gỡ lần lượt`);
+    }
+  }));
   check('62f-7f · "Về mặc định" không ra ngày đã qua: quyết định đổi tuần sát ngày vào thì hôm nay + 3; phiếu quá hạn chưa ai sửa thì vẫn là hạn mặc định', thu(() => {
     const x = haiLop(), dat = (id: number, han: string) => conn.prepare('UPDATE lenh_chuyen_lop SET ngay_ra_lenh = ?, tuan_bat_dau = ?, han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(addDays(T2, -10), T2, han, han, id);
     dat(x.la, addDays(TODAY, 5)); dat(x.lb, addDays(T2, -1));
