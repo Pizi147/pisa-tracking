@@ -3071,7 +3071,10 @@ api.get('/tong-quan/chi-nhanh/sos23', requireAuth, wrap((req) => {
 
 /** P14 DICH (N19): dịch chữ GV nhập — máy chủ tự đọc chữ theo (bang, cot) cố định, quyền như đường đọc (gồm hồ sơ "Chỉ xem", N368 ④); không ghi đè chữ gốc. */
 api.post('/dich', requireAuth, wrap((req) => dichSvc.dich(moXemCaCn(principalOf(req)), req.body ?? {})));
-api.get('/cases/:id', requireAuth, wrap((req) => caseSvc.caseDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'), true)));
+api.get('/cases/:id', requireAuth, wrap((req) => {
+  const c = caseSvc.caseDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'), true);
+  return 'interventions' in c ? { ...c, ketQuaDaXoa: khoiPhucRacSvc.ketQuaDaXoa(principalOf(req), c.id, c.student?.id ?? null) } : c;   // Đợt 62b
+}));
 
 /** Đợt 39b: gợi ý ô "Bài, dạng bài" của Kết quả PA — web chỉ gọi khi bấm vào ô. Quyền thường, không mở cho người chỉ xem cả chi nhánh: họ không ghi kết quả. */
 api.get('/cases/:id/goi-y-bai', requireAuth, wrap((req) => caseSvc.goiYBai(principalOf(req), pInt(req, 'id'))));
@@ -3534,6 +3537,16 @@ api.post('/yeu-cau/:id/tu-choi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const id = pInt(req, 'id');
   return { ...yeuCauSvc.tuChoiYeuCau(principalOf(req), id, (req.body ?? {}).lyDo), soLichSu: yeuCauSvc.soLichSuYeuCau(id) };
+}));
+/* Đợt 62b (N539 ②): quyết từng phần của thẻ "Bỏ n phần" { phan, dongY, lyDo } · Hoàn tác phần đó { phan }. */
+api.post('/yeu-cau/:id/phan', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const id = pInt(req, 'id');
+  return { ...yeuCauSvc.quyetPhan(principalOf(req), id, req.body ?? {}), soLichSu: yeuCauSvc.soLichSuYeuCau(id) };
+}));
+api.post('/yeu-cau/:id/phan/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return yeuCauSvc.hoanTacPhan(principalOf(req), pInt(req, 'id'), (req.body ?? {}).phan);
 }));
 api.post('/yeu-cau/:id/tra-loi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

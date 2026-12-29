@@ -32,7 +32,7 @@ export function loiKetQua(yc: TheYeuCauDto): [string, string] | null {
  * 42c (N495 ⑪, khung v75 màn 5): MỘT khung kẻ liền cho mọi loại thẻ, nhãn nhạt trên giá trị đậm:
  * Hiện tại | Đề nghị · Lý do · Căn cứ · Duyệt thì | Từ chối thì · Không trả lời. Ô rỗng không vẽ; ô cạnh rỗng thì ô kia hết bề ngang.
  */
-export function KhungYeuCau({ yc, dn, them, canCu, cuoi, chiDoc }: {
+export function KhungYeuCau({ yc, dn, them, canCu, cuoi, chiDoc, phan }: {
   yc: TheYeuCauDto;
   /** Điều khiển thay ô Đề nghị (chọn tuần của thẻ Dời Test cũ). */
   dn?: ReactNode;
@@ -42,6 +42,8 @@ export function KhungYeuCau({ yc, dn, them, canCu, cuoi, chiDoc }: {
   canCu?: ReactNode;
   /** Ô cuối thay "Không trả lời". */
   cuoi?: [nhan: string, chu: string] | null;
+  /** Đợt 62b: thẻ nhiều phần — danh sách phần (tên, lý do, nút) thay ô Lý do. */
+  phan?: ReactNode;
   /** Người gửi xem lại, thẻ đã xử lý: bỏ Căn cứ, Duyệt thì, Từ chối thì. */
   chiDoc?: boolean;
 }) {
@@ -54,7 +56,7 @@ export function KhungYeuCau({ yc, dn, them, canCu, cuoi, chiDoc }: {
     <dl className="dyk">
       {doi([r.nhanHt ? dich(r.nhanHt) : t('Hiện tại'), r.ht.length > 0 && <Ben ds={r.ht} />],
         [r.nhanDn ? dich(r.nhanDn) : t('Đề nghị'), dn || them || r.dn.length ? <>{dn ?? <Ben ds={r.dn} />}{them}</> : null])}
-      {o(t('Lý do'), Array.isArray(r.lyDo)
+      {phan ? o(t('Từng phần'), phan) : o(t('Lý do'), Array.isArray(r.lyDo)
         ? <span className="dyk-cc">{r.lyDo.map(([a, b], i) => <Fragment key={i}><i>{dichDu(a)}</i><span>{dichDu(b)}</span></Fragment>)}</span>
         : r.lyDo && <ChuNhe chu={chuO(r.lyDo)} />)}
       {coCanCu && o(t('Căn cứ'), (

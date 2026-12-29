@@ -2592,6 +2592,8 @@ export const TRAN_GHI_LO = {
    *  với 4 em đã khai (web chia lô 4 khi có em gửi duyệt); đo trong prN70 N70-9. */
   /** Rà Hoàn tác 25/11: POST /yeu-cau/:id/rut/hoan-tac (đo trong prOv7a OV7a-5a) · POST /giao-viec/:loai/:id/theo-doi tự thêm lại chính mình (prGiaoViec GV1-HT) ·
    *  POST /classes/:id/y-thuc/lo/cap-bac/hoan-tac Head 2 em (1 về bậc trước đọc nhật ký máy chủ, 1 xoá dòng vừa khai; prOv13d KHAI-BAC-LO). */
+  /** Đợt 62b (N539 ②): POST /yeu-cau/:id/phan và …/phan/hoan-tac, một phần là bước SOS; đo trong prDot62b D62b-2d. */
+  quyetPhan: 54, hoanTacPhan: 46,   // đo 29/12 (seed): đồng ý 18, từ chối 41 (đưa bước về chạy) · hoàn tác 17, 35 → max(đo + 10, ⌈đo × 1,3⌉)
   boRutYeuCau: 18, tuThemLaiTheoDoi: 45,   /* N244 17/12: +1 câu tệp (ảnh Mô tả / Kết quả) đi cùng chi tiết khối → đo 45 */ loHoanTacCapBac2Em: 33,   // đo 25/11 (seed, ngoài request, sau rà PTA #2166 lần 2): 8 · 28 · 23 câu → max(đo + 10, ⌈đo × 1,3⌉); tự thêm lại đo lại 09/12: 40 câu (N167 khung quyền ≤ 38 + tên ghi đè `viec_ten` đọc 2 lần ngoài request — trong request nhớ theo bảng, +1) → 42 (chặt như PR ①); N187 10/12: 44 câu (dòng Bậc kèm quyết định — `quyetBac` đọc trạng thái ý thức của em, ngoài request không nhớ; GET /giao-viec/bao_ph trong request không đổi) → 44
   /** RA-2511 (N66): POST /students/:id/y-thuc/khai-bac/hoan-tac — GVCN hoàn tác khai mới một em (cùng lõi lô + một câu tìm lớp em); đo trong prSuaQuyen SQ-5. */
   hoanTacCapBacEm: 22,   // đo 25/11 (seed, ngoài request): 12 câu → max(đo + 10, ⌈đo × 1,3⌉)

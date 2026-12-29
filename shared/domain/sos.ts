@@ -209,6 +209,13 @@ export const KHOA_HAN_DOT35 = 'dot35_han_moi_da_chay';
 let mocHanDot35: () => string = () => '';
 /** Như `datMocHanMeeting`, cho `KHOA_HAN_DOT35`. */
 export function datMocHanDot35(f: (() => string) | null): void { mocHanDot35 = f ?? (() => ''); }
+/** Đợt 62b (N539 ③): khoá `demo_config` của bản Đợt 62 (`migrate/dot62g.ts` ghi) — GIÁ TRỊ = ngày lên bản; Case hết PA từ trước mốc tính hạn Thêm PA từ mốc, '' = không mốc (DB mới). */
+export const KHOA_HAN_HET_PA = 'dot62g_sos_ve_tam_da_chay';
+let mocHanHetPa: () => string = () => '';
+/** Như `datMocHanMeeting`, cho `KHOA_HAN_HET_PA`. */
+export function datMocHanHetPa(f: (() => string) | null): void { mocHanHetPa = f ?? (() => ''); }
+/** Ngày bắt đầu đếm hạn Thêm PA của Case hết PA ngày `ngay`. */
+export const mocHetPa = (ngay: string): string => { const m = mocHanHetPa(); return m > ngay ? m : ngay; };
 /** Việc sinh ngày `ngay` (YYYY-MM-DD, giờ VN) theo hạn mới của Đợt 35c. */
 export const theoHanDot35 = (ngay: string): boolean => ngay >= mocHanDot35();
 /**

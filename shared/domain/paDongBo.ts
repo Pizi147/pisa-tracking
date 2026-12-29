@@ -335,12 +335,13 @@ export type FormKetQua = {
 export const luaChonDaGhi = (g: { decision: string | null; cuoi?: { ket: string } | null }): LuaChonKq | null => (g.cuoi ? (g.cuoi.ket === 'ket_thuc' ? 'ket_thuc_case' : 'theo_doi')
   : ({ keep: 'tiep_tuc', adjust: 'tiep_tuc', replace: 'thay', ask_manager: 'xin_ho_tro', end: 'ket_thuc_pa', xin_ket_thuc: 'ket_thuc_pa' } as Record<string, LuaChonKq>)[g.decision ?? ''] ?? null);
 /**
- * Lựa chọn hiện trên form. Lần cuối mở mới thì chọn sẵn Chốt Case; mở từ nháp (`tuNhap`) thì chỉ hiện cái người đó đã chọn. Lựa chọn của kỳ thường
+ * Lựa chọn hiện trên form. Lần cuối mở mới thì chọn sẵn Chốt Case; mở từ nháp (`tuNhap`) thì chỉ hiện cái người đó đã chọn; HV vắng MT
+ * (`vangMt`, Đợt 62b, N539 ⑤) thì để trống, người ghi phải tự chọn. Lựa chọn của kỳ thường
  * không mang sang lần cuối, và ngược lại (nháp lưu trước khi PA thành PA cuối).
  */
-export function luaChonHien(x: { chon: LuaChonKq | ''; coCuoi: boolean; lanCuoi: boolean; tuNhap: boolean }): LuaChonKq | '' | null {
+export function luaChonHien(x: { chon: LuaChonKq | ''; coCuoi: boolean; lanCuoi: boolean; tuNhap: boolean; vangMt?: boolean }): LuaChonKq | '' | null {
   const cuaCuoi = x.chon === 'ket_thuc_case' || x.chon === 'theo_doi';
-  if (x.coCuoi) return cuaCuoi ? x.chon : x.tuNhap ? '' : 'ket_thuc_case';
+  if (x.coCuoi) return cuaCuoi ? x.chon : x.tuNhap || x.vangMt ? '' : 'ket_thuc_case';
   return x.lanCuoi ? null : cuaCuoi ? '' : x.chon;
 }
 
