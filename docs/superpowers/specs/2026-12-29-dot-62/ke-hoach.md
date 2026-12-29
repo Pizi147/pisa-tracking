@@ -101,14 +101,18 @@ Ca trong ảnh có trên bản chép: lệnh 394 (lớp 102 sang 121, ra lệnh 
 
 **[M]** ca của chủ SP: Speaking dưới kỳ vọng, huỷ L R W → có việc Chọn bước; xếp lại L R W sang tuần khác → không vai nào còn việc, tin chưa đọc hết, chuông và số đếm khớp; Hoàn tác xếp lịch → việc về đủ; nhập đủ điểm vẫn trượt → một việc mới, hạn mới. Lặp với tuyến đã mở, một bước đã ghi. Chạy trên bản chép với ca có thật (MT4 của một HV lớp CP FT 137). **[B]** ảnh Công việc của GVCN trước và sau.
 
-## 62h · Lịch sử ghi đúng ai làm (chủ SP hỏi 29/12, ĐỀ XUẤT, chờ chủ SP)
+## 62h · Lịch sử ghi đúng ai làm và gọi là "hệ thống" (N542)
 **Chủ SP hỏi:** Lịch sử của một HV lớp UB FT 16 có ba khối lúc 00:05 28/12 mang tên một Quản trị, người đó nói không sửa gì.
 
-**Đã tra (đọc mã và bản chép tới 25/12 01:46):** 00:05 thứ Hai là lượt quét đêm `batDauHenDenHan`, thi hành Bước tiếp › Lộ trình mới hẹn W5 DEC. TVV hẹn 24/12 16:16 sang UB FT 27. Bản chạy lại giữ UB FT 16 dưới tên khác, nên từ 25/12 tới 27/12 có một lần lưu lại Bước tiếp bằng tài khoản đó (`buoc_tiep_boi` chỉ đổi ở `chonBuocTiep`). Khớp nhất: một lần bấm nút "Giữ {lớp}" ở `PanelLoTrinhMoi.tsx:434`, lưu ngay. Chủ SP đã tra trên dữ liệu thật: tài khoản đó lưu tám lần liền trong 19 giây (25/12 16:52:28 tới 16:52:47), lần đầu đổi UB FT 27 thành giữ lớp; bảy lần sau lớp không đổi (nhiều khả năng bấm ô khác lưu ngay, như Môn học). Không lần nào hiện ở Lịch sử.
+**Đã tra (đọc mã và bản chép tới 25/12 01:46):** 00:05 thứ Hai là lượt quét đêm `batDauHenDenHan`, thi hành Bước tiếp › Lộ trình mới hẹn W5 DEC. TVV hẹn 24/12 16:16 sang UB FT 27. Bản chạy lại giữ UB FT 16 dưới tên khác, nên từ 25/12 tới 27/12 có một lần lưu lại Bước tiếp bằng tài khoản đó (`buoc_tiep_boi` chỉ đổi ở `chonBuocTiep`). Khớp nhất: một lần bấm nút "Giữ {lớp}" ở `PanelLoTrinhMoi.tsx:434`, lưu ngay. Chủ SP đã tra trên dữ liệu thật: tài khoản đó lưu tám lần liền trong 19 giây (25/12 16:52:28 tới 16:52:47), lần đầu đổi UB FT 27 thành giữ lớp; bảy lần sau đổi Môn học từ R W1 W2 S còn L. Không lần nào hiện ở Lịch sử.
 
-1. Máy thi hành lịch hẹn (Lộ trình mới, Học tiếp, chuyển lớp, quay lại học) thì Lịch sử ghi "Máy · theo hẹn của …", không ghi như người đó vừa bấm.
+1. Máy thi hành lịch hẹn (Lộ trình mới, Học tiếp, chuyển lớp, quay lại học) thì Lịch sử ghi "Hệ thống · theo hẹn của …", không ghi như người đó vừa bấm.
 2. Sửa ô của Bước tiếp đang hẹn (Lớp, Target, Môn, Thi tiếp) phải có dòng ở Lịch sử: nay `lichSuSua.ts` chỉ so `buocTiep` và `buocTiepHen`, hai ô không đổi thì cả dòng bị ẩn.
 3. "Bước tiếp: trống → true" là cờ nội bộ của `setStudentStatus` lọt ra Lịch sử: bỏ. Ba khối của một lần thi hành gộp thành một.
+4. Môn học bấm nhanh liên tiếp: lần sau dựng từ danh sách cũ (dữ liệu thật: đang còn W2, bấm L thì ghi ra L W2 S, môn S vừa bỏ quay lại). Gốc nghi ở `PanelLoTrinhMoi.tsx` `NutMon` gửi cả danh sách theo `ct.mon` chưa tải lại. Phải tính từ lựa chọn mới nhất; cuối cùng đúng như người bấm thấy. Soát các ô lưu ngay cùng kiểu.
+5. Đổi "máy" thành "hệ thống" ở mọi chữ người dùng đọc (N542): `web/src`, `server/src` (tên nhật ký, tin, lý do), `shared/domain`, `shared/huongDan`, khoá `shared/i18n/en`. Khoảng 120 câu. Chú ý: chuỗi đang LƯU trong DB và được so bằng chữ (`Máy rút · GV không phản hồi`, `Máy thu hồi · …`, `Máy chốt · HV đã vào lớp`): dòng cũ vẫn phải nhận ra và hiện ra "Hệ thống", đọc được cả hai, không migrate nếu chỉ cần đổi lúc hiện. Thêm phép kiểm quét chữ, chặn "máy" nghĩa hệ thống quay lại.
+
+**Làm SAU KHI gộp đủ bảy phần** (đụng gần như mọi tệp chữ, làm sớm thì xung đột với sáu phiên đang chạy), cắt từ `claude/dot-62`.
 
 ## Sau khi bảy phần xong (PTA)
 Gộp vào `claude/dot-62` → rà diff, `/code-review high` cho 62a, 62b, 62c, `/security-review` cho 62d → so trên bản chép: số việc theo từng vai trước và sau, lệch phải giải thích được bằng ① ③ ㉖ → check đầy đủ một lượt → PR → gộp theo N439 → "Bấm bù" gom chung với mục Bấm bù của Đợt 61.
