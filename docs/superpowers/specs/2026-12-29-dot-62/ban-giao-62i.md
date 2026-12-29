@@ -35,7 +35,7 @@ Tức là hai quyết định này chưa theo tinh thần N543. GV bộ môn kh�
 - Đã gộp `claude/dot-62` tới `8873d07cb` (có 62b, c, d, e, j, k). 194 tệp kiểm liên quan, chạy theo nhóm qua các lần gộp; sau lần gộp cuối chỉ chạy lại các tệp 62, `prDot21a`, `prDot28a`, `prDot40b`, `prPhanCongGv`.
 - Còn đỏ một phép: DEPLOY-3b (`prDeploy`), vì worktree này không có `node_modules` riêng, phép kiểm chỉ tìm gói ở đó. Chạy lại ở thư mục có `npm ci`. Các phép vượt trần có sẵn trên `claude/dot-62` (GB-8, GB-13, GG-10) đã được 62b sửa.
 - N546 đúng với việc hẹn của 62i: máy bận thì giữ hẹn, không báo "không thành". Hai lỗi rà của 62j ghi ở `ban-giao-62h.md`.
-- Bộ đo tốc độ `tocDo.run`: 99 đạt. `tsc` máy chủ và web sạch.
+- Bộ đo tốc độ `tocDo.run`: 98 đạt, 1 đỏ: TD4-a (ảnh chụp JSON trang Công việc của Admin, QL, QT đã đổi). `claude/dot-62` nguyên bản tại `8c7e31b2f` cũng đỏ phép này; nghi do dòng Theo dõi Báo cáo PH (N551, 62e), chưa kiểm. `tsc` máy chủ và web sạch.
 - Máy kiểm giao diện: 4 "phải sửa" đều có từ trước (viền bàn phím đặt chung ở `index.css`; dấu ⚠ ở Quay lại học). `kiem-o-soan`, `kiem-tran-chu` **chưa chạy được**: worktree thiếu gói `playwright`.
 - Phép kiểm ý 2 đến 5 viết **sau** mã, không đỏ trước. Bù lại đã chạy ngược với mã cũ: 32 phép đỏ. Ý 1 đỏ trước đúng luật.
 - Ý 2 đến 5 chung **một commit** vì cùng nằm trong `viecHen.ts`, không tách được mỗi ý một commit.
