@@ -124,7 +124,7 @@ function docThan(body: Record<string, unknown>, cu: Than | null, today: string):
    */
   if (diem !== null && lich.tuan > mondayOf(today)) {
     const giuLich = !guiLich || (!!cu && lich.tuan === cu.tuan && (lich.ngay ?? lich.tuan) === (cu.ngay ?? cu.tuan));
-    if (!giuLich) throw badRequest('Chưa tới tuần của lượt S Expert — chọn ngày từ tuần này trở về trước, hoặc lưu điểm giữ nguyên ngày để máy dời về tuần này.');
+    if (!giuLich) throw badRequest('Chưa tới tuần của lượt S Expert — chọn ngày từ tuần này trở về trước, hoặc lưu điểm giữ nguyên ngày để hệ thống dời về tuần này.');
     return { tuan: mondayOf(today), ngay: null, diem, nhanXet, tuDoi: true };
   }
   return { ...lich, diem, nhanXet, tuDoi: false };

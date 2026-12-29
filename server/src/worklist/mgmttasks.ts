@@ -1890,7 +1890,7 @@ function suaViecVh(p: Principal, taskId: number, patch: {
     && hmCua(conn.prepare('SELECT hang_muc FROM task_groups WHERE id = ?').get(t.group_id) as any) !== hmMoi) groupId = null;
   /* N226 (L-VT6): việc máy tự sinh (khung tuyến) — chip chỉ đọc. */
   if (t.tuyen_loai && ((hangMuc !== undefined && hangMuc !== (t.hang_muc ?? null)) || (groupId !== undefined && groupId !== (t.group_id ?? null)))) {
-    throw badRequest('Việc máy tự sinh không đổi hạng mục.');
+    throw badRequest('Việc hệ thống tự sinh không đổi hạng mục.');
   }
   if (groupId !== undefined && groupId !== (t.group_id ?? null)) {
     historyRows.push({ field: 'group_id', oldValue: t.group_id ? String(t.group_id) : null, newValue: groupId ? String(groupId) : null, reason: null });
@@ -1968,7 +1968,7 @@ function suaViecVh(p: Principal, taskId: number, patch: {
   if (patch.lap !== undefined) {
     /* N226 (L-VT5): việc con lặp được (chuỗi riêng); bản kỳ thì đặt ở gốc chuỗi. */
     if (t.lap_goc_id) throw badRequest('Đặt lặp lại ở việc gốc của chuỗi.');
-    if (!viecTayVh(t)) throw badRequest('Việc máy tự sinh không đặt lặp lại.');   // rà #2947 S3: không nhân bản việc máy mỗi kỳ
+    if (!viecTayVh(t)) throw badRequest('Việc hệ thống tự sinh không đặt lặp lại.');   // rà #2947 S3: không nhân bản việc máy mỗi kỳ
     lap = docLap(patch.lap);
   }
   /* PATCH mang `lap` y như đang có → không đổi gì (không bỏ Dừng lặp, không ghi lịch sử). */

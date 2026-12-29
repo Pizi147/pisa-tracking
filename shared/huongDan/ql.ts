@@ -47,7 +47,7 @@ const HD_QL_DAY: HuongDan = {
       khiCo: 'GVCN chọn cách khác Nâng 1 bậc, hoặc sửa bậc đã khai.',
       buoc: ['<b>Chờ duyệt</b>, ô <b>Mọi loại</b> chọn <b>Ý thức</b>: bấm dòng.', 'Bấm <b>Duyệt</b> hoặc <b>Từ chối</b> kèm lý do.'],
       xong: 'Thẻ rời danh sách; GVCN nhận tin.',
-      han: '{han:ql_duyet_pa}; quá hạn máy chốt theo GVCN.',
+      han: '{han:ql_duyet_pa}; quá hạn hệ thống chốt theo GVCN.',
       sai: '<b>Hoàn tác</b>; về sau: <b>Huỷ quyết định</b> ở Đã xử lý.',
       sau: 'Duyệt: xử lý xong, TVV trao đổi với PH; sửa bậc thì bậc tính lại.',
       tuKhac: ['ý thức', 'sửa cấp bậc', 'wl 3', 'meeting', 'đình chỉ', 'ngoài thang', 'discipline'],
@@ -60,7 +60,7 @@ const HD_QL_DAY: HuongDan = {
       khiCo: 'MT mới còn SOS, GV chọn Giữ PA khác loại quy chế.',
       buoc: ['Tab <b>Chờ duyệt</b> hoặc ngay trong Case: thẻ <b>PA khác quy chế</b>.', 'So PA của GV với PA quy chế; bấm <b>Duyệt</b> hoặc <b>Từ chối</b> kèm lý do.'],
       xong: 'Thẻ rời danh sách.',
-      han: '{han:giu_pa_gv} sau ngày gửi; quá hạn máy chốt theo PA của GV.',
+      han: '{han:giu_pa_gv} sau ngày gửi; quá hạn hệ thống chốt theo PA của GV.',
       sai: '<b>Huỷ quyết định</b> ở Đã xử lý.',
       sau: 'Duyệt: PA đang chạy giữ nguyên; từ chối: PA quy chế chạy thêm.',
       tuKhac: ['pa khác quy chế', 'giữ pa', 'pa quy chế', 'sos'],
@@ -219,7 +219,7 @@ const HD_QL_DAY: HuongDan = {
       xong: 'Mọi HV có quyết định.',
       han: '{han:chot_lo_trinh} tuần Final; quá hạn vẫn làm.',
       sai: '<b>Bỏ chốt</b> ở dòng HV tới khi chuyển lớp; chuyển ngay thì bấm <b>Hoàn tác</b> ngay sau đó.',
-      sau: 'Thứ Hai tuần bắt đầu máy chuyển lớp.',
+      sau: 'Thứ Hai tuần bắt đầu hệ thống chuyển lớp.',
       tuKhac: ['hết khoá', 'lên lớp', 'học lại', 'lộ trình tiếp theo', 'end of course'],
     },
     {
@@ -375,7 +375,7 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'duyet-qua-han', ten: 'Thẻ chờ duyệt quá hạn', the: 'duyet',
-      may: ['Thẻ quá hạn xếp trước, tô đỏ; ô Chờ duyệt ở Tổng quan ghi số quá hạn.', 'PA khác quy chế quá hạn: máy chốt theo PA của GV; Ý thức: theo GVCN.'],
+      may: ['Thẻ quá hạn xếp trước, tô đỏ; ô Chờ duyệt ở Tổng quan ghi số quá hạn.', 'PA khác quy chế quá hạn: hệ thống chốt theo PA của GV; Ý thức: theo GVCN.'],
       ban: 'Mở <b>Chờ duyệt</b>, quyết thẻ sắp tới hạn trước; quá hạn thì làm theo người gửi, riêng <b>Xin ý kiến</b> vẫn chờ bạn.',
       ai: ['Người gửi nhận tin khi bạn quyết.'],
       tuKhac: ['chờ duyệt', 'quá hạn', 'tự duyệt', 'overdue approval'],
@@ -403,7 +403,7 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'final-lech', ten: 'Final khác hướng đã chốt', the: 'chuyen-lop',   // N108: bỏ Xét lại lộ trình
-      may: ['Máy giữ hướng đã chốt, không hỏi.'],
+      may: ['Hệ thống giữ hướng đã chốt, không hỏi.'],
       ban: 'Cần đổi: vào <b>Chuyển lớp</b> sửa tay.',
       tuKhac: ['final', 'xét lại', 'mini test', 'lệch hướng'],
     },
@@ -696,7 +696,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'p-xep-lich-mt', ten: 'Xếp lịch Test đang mở', duong: [], panel: 'xep-lich-mt',
       dangO: { cau: 'Xếp lịch MT cho một hay nhiều lớp.' },
       khongLam: [{ ten: 'Nhập bài quá hạn', den: { chu: 'Tổng quan › Người quá hạn', duong: '/' } }],
-      muc: [{ id: 'pxl-xep', viec: 'xep-lich', ten: 'Xếp, dời lịch Test nhiều lớp', buoc: ['Chọn lớp, tuần từng MT; mỗi tuần một lượt MT — tuần đã có MT thì máy chặn, lý do ở ô.', 'Lưu: đợt về lịch mới; MT cuối tuần (T6–CN) hỏi lại, bấm <b>Vẫn đổi lịch</b>.'] }],
+      muc: [{ id: 'pxl-xep', viec: 'xep-lich', ten: 'Xếp, dời lịch Test nhiều lớp', buoc: ['Chọn lớp, tuần từng MT; mỗi tuần một lượt MT — tuần đã có MT thì hệ thống chặn, lý do ở ô.', 'Lưu: đợt về lịch mới; MT cuối tuần (T6–CN) hỏi lại, bấm <b>Vẫn đổi lịch</b>.'] }],
     },
     {
       id: 'p-them-hv', ten: 'Thêm học viên đang mở', duong: [], panel: 'them-hv',
@@ -725,7 +725,7 @@ const HD_QL_DAY: HuongDan = {
   ],
   luat: [
     ...luatGv('han-cham', 'han-xac-nhan', 'han-ket-qua', 'han-vi-pham', 'dau-gach', 'sos-case', 'nhan-xet'),
-    { id: 'ql-han-duyet', ten: 'Hạn trả lời thẻ', buoc: ['Thẻ Chờ duyệt: {han:ql_duyet_pa}, tính cả ngày gửi (<b>Hạn mặc định</b>); Đề nghị bỏ bước: hạn ghi trên thẻ.', 'Thẻ <b>PA khác quy chế</b>: {han:giu_pa_gv}; quá hạn máy chốt theo PA của GV. Ý thức quá hạn: máy chốt theo GVCN; loại khác: làm theo người gửi. <b>Xin ý kiến</b> vẫn chờ.'] },
+    { id: 'ql-han-duyet', ten: 'Hạn trả lời thẻ', buoc: ['Thẻ Chờ duyệt: {han:ql_duyet_pa}, tính cả ngày gửi (<b>Hạn mặc định</b>); Đề nghị bỏ bước: hạn ghi trên thẻ.', 'Thẻ <b>PA khác quy chế</b>: {han:giu_pa_gv}; quá hạn hệ thống chốt theo PA của GV. Ý thức quá hạn: hệ thống chốt theo GVCN; loại khác: làm theo người gửi. <b>Xin ý kiến</b> vẫn chờ.'] },
     { id: 'ql-tu-choi', ten: 'Từ chối', buoc: ['Lý do bắt buộc; người gửi đọc được.', 'Từ chối đề xuất PA: việc cũ của GV quay lại kèm lý do.', 'Từ chối Ý thức: vi phạm về <b>Cần làm</b>, bậc giữ nguyên.'] },
     { id: 'ql-de-xuat-pa', ten: 'Đề xuất PA khác', buoc: ['GV gửi khi Xác nhận PA hoặc khi PA đang chạy; Case "Chờ duyệt đổi PA".', 'Duyệt: PA mới chạy từ ngày duyệt.', '<b>Xin ý kiến</b>: chỉ trả lời, PA vẫn chạy; câu trả lời ghi vào lịch sử HV.'] },
     { id: 'ql-tu-duyet', ten: 'Head tự gửi', buoc: ['Thẻ bạn tự gửi: "Bạn tự gửi · tự duyệt được".', 'Có nhật ký, báo Quản trị.'] },

@@ -19,7 +19,7 @@ export const EN_SOT_KE_HOACH_TEST = {
   'Mỗi đợt (Progress Test, Final Test) xếp riêng từng môn của chương trình lớp': 'Each round (Progress Test, Final Test) schedules every subject of the class programme separately',
   'Môn khác tuần trong cùng đợt ghi riêng.': 'A subject in a different week of the same round is shown separately.',
   'Lớp thường ghi thêm tuần trong khoá': 'Normal classes also show the course week',
-  'Hai đợt trùng tuần thì máy chặn; cách đúng một tuần thì hỏi lại để xác nhận.': 'Two rounds in the same week are blocked; exactly one week apart asks you to confirm.',
+  'Hai đợt trùng tuần thì hệ thống chặn; cách đúng một tuần thì hỏi lại để xác nhận.': 'Two rounds in the same week are blocked; exactly one week apart asks you to confirm.',
   'Xếp nhiều MT…': 'Schedule MTs…',
   'Xếp lịch Test…': 'Schedule tests…',
   'Không có lớp nào khớp "{chu}"': 'No class matches "{chu}"',

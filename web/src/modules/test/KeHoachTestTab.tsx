@@ -305,7 +305,7 @@ export function KeHoachTestTab() {
             </span>
           )}
           {loai !== 'ft' && <span className="block">{t('Lớp thường ghi thêm tuần trong khoá')} (<b>{t('tuần {n}/{tong}', { n: 5, tong: 10 })}</b>).</span>}
-          <span className="block">{t('Hai đợt trùng tuần thì máy chặn; cách đúng một tuần thì hỏi lại để xác nhận.')}</span>
+          <span className="block">{t('Hai đợt trùng tuần thì hệ thống chặn; cách đúng một tuần thì hỏi lại để xác nhận.')}</span>
           {/* VAI-1 (chủ SP 26/11 "Ẩn điểm, chỉ lịch"): vì sao lớp chi nhánh khác không có điểm. */}
           {data.lop.some((l) => l.xemHoSo === false) && <span className="block">{t('Lớp ở chi nhánh bạn không được gán: chỉ lịch, không có điểm.')}</span>}
         </NutLuat></span>

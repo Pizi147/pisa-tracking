@@ -22,7 +22,7 @@ import { BANG_VIEC_MO, VAI_BPXL, boTinSosLo, damBaoDong, type LoaiTheoDoi } from
 
 export const NGUON_QUA_HAN = 'qua_han';
 const KHONG_TRA_LOI = 'Không có trả lời';
-const MAY_CHOT_NHAN_TIN = 'Máy chốt · HV đã vào lớp';
+const MAY_CHOT_NHAN_TIN = 'Hệ thống chốt · HV đã vào lớp';
 
 /** Khoá sổ (`viec:<khoá Công việc>[~c<n>]`) → (loại việc theo dõi, id dòng). Dòng Phối hợp SOS theo lớp × việc (không id) → null (đọc riêng). */
 export function viecCuaKhoa(khoa: string): { loai: LoaiTheoDoi; id: number } | null {
@@ -64,7 +64,7 @@ function tuChotTinhHinh(cn: number, homNay: string): number {
       n += 1;
       writeAudit({ actorUserId: null, action: 'tinh_hinh.tu_chot', entityType: 'tinh_hinh_hoc_tap', entityId: r.id, entityLabel: `${r.full_name} · ${luat.ketQua}`,
         before: { trangThai: 'mo' }, after: { trangThai: 'xong', traLoi: luat.ketQua } });
-      notify({ nhom: 'biet', userId: r.nguoi_gui, kind: 'tinh_hinh', title: `Hỏi tình hình · ${r.full_name} · ${KHONG_TRA_LOI} (máy chốt sau ${luat.sauNgay} ngày)`, body: null,
+      notify({ nhom: 'biet', userId: r.nguoi_gui, kind: 'tinh_hinh', title: `Hỏi tình hình · ${r.full_name} · ${KHONG_TRA_LOI} (hệ thống chốt sau ${luat.sauNgay} ngày)`, body: null,
         entityType: 'student', entityId: r.student_id, dedupKey: `tinh-hinh-tu-chot:${r.id}`, duong: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }) });
     });
   }

@@ -211,7 +211,7 @@ export function moBuocQuaHan(branchId: number, homNay: string): number {
         db().prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ?, performed_by = NULL, updated_at = ? WHERE id = ?`).run(homNay, luc, r.id);
         writeAudit({ actorUserId: null, action: 'sos_coordination.may_mo', entityType: 'assessment_attempt', entityId: a.id, entityLabel: `MT${a.attempt_no} · Chọn bước SOS`, after: { chay: chayKind, bo: [...thiGan.keys()], kyNang } });
         const c = chaCuaLuot([a.id], undefined, { boMoTa: true }).get(a.id);
-        if (c?.phuTrach) notifyLo([{ nhom: 'biet', userId: c.phuTrach.id, kind: 'giao_viec', title: `Máy mở đủ bước · ${c.ten}`, body: 'Quá hạn chọn bước', entityType: 'student', entityId: c.studentId,
+        if (c?.phuTrach) notifyLo([{ nhom: 'biet', userId: c.phuTrach.id, kind: 'giao_viec', title: `Hệ thống mở đủ bước · ${c.ten}`, body: 'Quá hạn chọn bước', entityType: 'student', entityId: c.studentId,
           dedupKey: `gv:sos:${a.id}:may_mo:${luc}`, duong: `/cong-viec?viec=sos_cha:${a.id}` }]);
         n += 1;
       });

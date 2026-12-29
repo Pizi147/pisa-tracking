@@ -4,7 +4,7 @@ import type { Dich } from '../en.ts';
 export const EN_QUY_CHE_VANHANH = {
   'MT cũ: không hạn · MT trong 4 tuần gần đây vẫn sinh Case': 'Past MT: no due date · MTs in the last 4 weeks still create Cases',
   '"-" lúc này = Đã huỷ, không dời': '"-" now = Cancelled, no move',
-  'Chưa tới tuần Test {tuan} · lưu điểm thì máy dời về tuần này': (b) => `Test week ${b.tuan} not reached · saving a score moves it to this week`,
+  'Chưa tới tuần Test {tuan} · lưu điểm thì hệ thống dời về tuần này': (b) => `Test week ${b.tuan} not reached · saving a score moves it to this week`,
   'Quá hạn từ {ngay}, vẫn nhập được · "-" = vắng, dời sang tuần sau': (b) => `Overdue since ${b.ngay}, still editable · "-" = absent, moves to next week`,
   'Quá hạn từ {ngay}, vẫn nhập được · "-" = vắng, lần 2 huỷ': (b) => `Overdue since ${b.ngay}, still editable · "-" = absent, 2nd time cancelled`,
   'MT0: "-" = vắng: lần 1 dời sang tuần sau · lần 2 huỷ': 'MT0: "-" = absent: 1st time moves to next week · 2nd time cancelled',
@@ -28,10 +28,10 @@ export const EN_QUY_CHE_VANHANH = {
   'Bắt đầu Thứ Hai tuần sau · Case, PA mở sang GV lớp mới': 'Starts next Monday · open Cases and PAs pass to the new class teachers',
   'Không làm gì = Tiếp tục · Tiếp tục khi Final < 50 cần lý do': 'No action = Continue · Continue with Final < 50 needs a reason',
   'Phân công xong, Case về người đó': 'Once assigned, the Case goes to that person',
-  'hết hạn máy chốt theo GVCN': 'on expiry it is settled as the homeroom teacher chose',
+  'hết hạn hệ thống chốt theo GVCN': 'on expiry it is settled as the homeroom teacher chose',
   'từ chối cần lý do': 'rejecting needs a reason',
   'duyệt thì bậc tính lại': 'approving recalculates the level',
-  'quá hạn máy chốt theo PA của GV': "overdue settles on the teacher's PA",
+  'quá hạn hệ thống chốt theo PA của GV': "overdue settles on the teacher's PA",
   'Hạn {n} ngày': (b) => `${b.n}-day deadline`,
   'quá hạn vẫn chờ': 'stays pending when overdue',
   'Duyệt = mở Chuyển lớp điền sẵn': 'Approve = open a prefilled Class transfer',
@@ -41,8 +41,8 @@ export const EN_QUY_CHE_VANHANH = {
   // QC-GAN: Q74 / Q75 / Q77 (Cuối khoá) · Q83 (Xuất báo cáo PH)
   'Do Trung tâm: Case + Tutor {n} buổi mỗi kỹ năng cho GV lớp FT': 'Centre-caused: Case + Tutor {n} sessions per skill for the FT class teachers',
   'Khác gợi ý: cần lý do': 'Different from suggestion: reason needed',
-  'Hạn {ngay} · tới Thứ Hai tuần bắt đầu máy tự chuyển lớp': 'Due {ngay} · on the Monday of the start week the system moves the class',
-  'Tới Thứ Hai tuần bắt đầu máy tự chuyển lớp': 'On the Monday of the start week the system moves the class',
+  'Hạn {ngay} · tới Thứ Hai tuần bắt đầu hệ thống tự chuyển lớp': 'Due {ngay} · on the Monday of the start week the system moves the class',
+  'Tới Thứ Hai tuần bắt đầu hệ thống tự chuyển lớp': 'On the Monday of the start week the system moves the class',
   'Lớp đủ báo cáo · việc xong khi đã xuất': 'Class reports complete · the task is done once exported',
   'Đợt quá hạn còn thiếu HV: việc Xuất hiện 7 ngày từ hạn': 'Round overdue with students missing: the Export task shows for 7 days from the due date',
 } satisfies Record<string, Dich>;

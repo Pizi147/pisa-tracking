@@ -56,6 +56,7 @@ import { sExCuaHv } from '../cham/sExpert.ts';
 import { tuanKnSql, MT0_THEO_EM_SQL, MT_THEO_EM_SQL, dauVaoTuMt0, finalLenFt } from './mt0.ts';
 import { LT_DONG_SQL, MOC_N199_SQL, chanLtDong, choDiemLtDong, khoaLtDong, luotLtChiXem, luotLtDong, nhanLoTrinhCua } from './loTrinhDong.ts';
 import { fmtBand, thoiGianThongBao } from '../../../shared/domain/display.ts';
+import { chuHeThong } from '../../../shared/domain/chuHeThong.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 
 export type ScoreRow = {
@@ -1479,7 +1480,7 @@ export function lichSuLichCua(attemptId: number): {
        LEFT JOIN users u ON u.id = h.actor_user_id WHERE h.attempt_id = ? ORDER BY h.id DESC`,
   ).all(attemptId) as any[]).map((h) => ({
     id: h.id, action: h.action, field: h.field, oldValue: h.old_value, newValue: h.new_value,
-    reason: h.reason, actorName: h.actor_name, createdAt: h.created_at,
+    reason: chuHeThong(h.reason), actorName: h.actor_name, createdAt: h.created_at,
   }));
 }
 
@@ -1727,7 +1728,7 @@ export function setSkillSkip(p: Principal, attemptId: number, skill: string, ski
     const r = setSkillScope(p, attemptId, skill, !skipped, reason ?? null, opts);
     const sau = refreshOutcome(p, attemptId);
     /* Đợt 35d: xoá kỹ năng trống cuối cùng = máy chốt lượt, có thể mở SOS → hỏi (chưa đồng ý thì cả giao dịch lùi, không gì được ghi). */
-    if (chuaChot && sau?.chot && sau.scoredRequired > 0) canXacNhan('Lượt đủ điểm, máy sẽ chốt kết quả. Vẫn xoá?', undefined, 'Xoá');
+    if (chuaChot && sau?.chot && sau.scoredRequired > 0) canXacNhan('Lượt đủ điểm, hệ thống sẽ chốt kết quả. Vẫn xoá?', undefined, 'Xoá');
     return daXoaDiem ? { ...r, daXoaDiem } : r;
   });
 }
@@ -3010,7 +3011,7 @@ function luuDiem(
      * (QL / Admin nhập hộ) phải chọn "GV chấm" — không ghi ngầm người nhập là người chấm (đúng hạn / trễ tính sai người).
      */
     if (hasValue && laChamCheo(a.kind, skill) && exUser == null && !exName) {
-      if (!laGvSpeaking(p) && !GHI_NGAM_NGUOI_CHAM.bat) throw badRequest('Chọn "GV chấm" trước khi lưu điểm Speaking chấm chéo — bạn không phải GV Speaking nên máy không ghi bạn là người chấm.');
+      if (!laGvSpeaking(p) && !GHI_NGAM_NGUOI_CHAM.bat) throw badRequest('Chọn "GV chấm" trước khi lưu điểm Speaking chấm chéo — bạn không phải GV Speaking nên hệ thống không ghi bạn là người chấm.');
       exUser = p.userId;
     }
     const gvMacDinh = exUser === p.userId && gv === undefined && existing?.examiner_user_id !== p.userId;   // người chấm vừa đặt mặc định ở lần lưu này

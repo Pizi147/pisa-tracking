@@ -12,6 +12,7 @@
  * LUAT-5 (luật 5, 21/10): lần xử lý đã lưu KHÔNG xoá — "Thu hồi…" kèm lý do (GVCN gửi QL duyệt, QL làm thẳng) → `thu_hoi` giữ dòng; xử lý không
  * tăng bậc = Đề xuất với bậc ≤ bậc hiện tại. [XM 5] (PTA 11/11, thay B15): Hoàn tác 10 s ở toast (`hoanTacXuLy`); quá hạn thì Thu hồi.
  */
+import { chuHeThong } from '../../../shared/domain/chuHeThong.ts';
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { DS_JSON, db, docTruocGhi, tx } from '../db.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
@@ -677,7 +678,7 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
 function docNkThuHoi(json: string, status: string): LuotThuHoi[] {
   const out: LuotThuHoi[] = [];
   for (const r of JSON.parse(json) as { a: string; luc: string; nguoi: string | null; lyDo: string | null; nhanh: number | null }[]) {
-    if (r.a === 'discipline.revoke') out.push({ viec: 'thu_hoi', luc: r.luc, nguoi: r.nguoi, lyDo: r.lyDo });
+    if (r.a === 'discipline.revoke') out.push({ viec: 'thu_hoi', luc: r.luc, nguoi: r.nguoi, lyDo: chuHeThong(r.lyDo) });
     else if (r.a === 'discipline.revoke_undo_undo' || r.nhanh) out.pop();
     else {
       if (out.at(-1)?.viec === 'khoi_phuc') out.pop();   // lượt trước đã bị Head hoàn tác "Huỷ quyết định" (nhật ký ghi ở thẻ duyệt, không ở lần xử lý)
@@ -1949,7 +1950,7 @@ export function apDungThuHoi(boi: number | null, m: any, hv: { student_code: str
   dongViecTheoXuLy(m.id, 'system_thu_hoi', lyDo, boi, { baoLai, daBiet });
   const daBaoPh = !!db().prepare("SELECT 1 FROM sos_coordination_actions WHERE student_id = ? AND kind = 'bao_ph_tvv' AND status = 'done' LIMIT 1").get(m.student_id);
   writeAudit({ actorUserId: boi, action: 'discipline.revoke', entityType: 'discipline_measure', entityId: m.id,
-    entityLabel: `${hv.student_code} · ${tuChot === 'may' ? 'máy ' : tuChot === 'n125' ? 'áp theo GVCN (N125) · ' : tuChot ? 'tự chốt vì hết hạn duyệt · ' : ''}thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
+    entityLabel: `${hv.student_code} · ${tuChot === 'may' ? 'hệ thống ' : tuChot === 'n125' ? 'áp theo GVCN (N125) · ' : tuChot ? 'tự chốt vì hết hạn duyệt · ' : ''}thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
     before: { status: m.status, kind: m.kind, violations: vIds, daBaoPhuHuynh: daBaoPh }, after: { status: 'thu_hoi', lyDo, baoLai, ...(tuChot ? { tuChot: true } : {}) } });
 }
 

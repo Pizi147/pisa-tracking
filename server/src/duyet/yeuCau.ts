@@ -10,6 +10,7 @@ import { kem, t, type Khoa } from '../../../shared/i18n/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, loi as loiHttp, notFound, nowIso, addDays, todayInBusinessTz, canXacNhan } from '../util.ts';
 import { fmtDateGioVn, shortDate } from '../../../shared/domain/display.ts';
+import { chuHeThong } from '../../../shared/domain/chuHeThong.ts';
 import { branchesOfStudent, can, duyetYThuc, loadPrincipal, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { navOf } from '../platform/nav.ts';
 import { baoHeadDuyet, notify, notifyLo, writeAudit } from '../platform/audit.ts';
@@ -495,7 +496,7 @@ function theRa(r: any, ngu: NguCanhThe): TheYeuCauDto {
     lopId: r.lop_id, lop: ngu.lop.get(r.lop_id) ?? null,
     nguoiXinId: r.nguoi_xin, nguoiXin: r.nguoi_xin == null ? null : ngu.nguoi.get(r.nguoi_xin) ?? null, vaiNguoiXin: (ngu.vaiXin?.get(r.id) as VaiNguoiXin | undefined) ?? null,
     nguoiDuyet: r.nguoi_duyet == null ? null : ngu.nguoi.get(r.nguoi_duyet) ?? null,
-    lyDo: r.ly_do, lyDoTuChoi: r.ly_do_tu_choi, traLoi: r.tra_loi, lyDoDong: r.ly_do_dong,
+    lyDo: r.ly_do, lyDoTuChoi: r.ly_do_tu_choi, traLoi: r.tra_loi, lyDoDong: chuHeThong(r.ly_do_dong),
     tuDuyetHet: !ngu.tuDuyetHet?.has(r.id) ? null : choNguoiGiao(r) ? 'Người giao' : 'Head', loiTuDuyet: r.loi_tu_duyet ?? null,
     hanDuyet: r.han_duyet, trangThai: r.trang_thai, tuDuyet: !!r.tu_duyet, taoLuc: r.tao_luc, xuLyLuc: r.xu_ly_luc,
     duLieu: mt.duLieu ? { ...(duLieu ?? {}), ...mt.duLieu } : duLieu,
@@ -671,7 +672,7 @@ export function lichSuYeuCau(p: Principal, id: number): { dong: { luc: string; n
       WHERE y.id = ? ORDER BY a.id DESC LIMIT 50`,
   ).all(id) as any[];
   return { dong: dong.map((r) => ({ luc: r.created_at, nguoi: r.full_name ?? null,
-    chu: NHAN_HANH_DONG[r.action] ? t(NHAN_HANH_DONG[r.action] as Parameters<typeof t>[0]) : [nhanHanhDongNhatKy(r.action), r.entity_label].filter(Boolean).join(' · ') })) };   // DUYET-QL: nhãn nhật ký chung, không lộ mã máy
+    chu: NHAN_HANH_DONG[r.action] ? t(NHAN_HANH_DONG[r.action] as Parameters<typeof t>[0]) : [nhanHanhDongNhatKy(r.action), chuHeThong(r.entity_label)].filter(Boolean).join(' · ') })) };   // DUYET-QL: nhãn nhật ký chung, không lộ mã máy
 }
 
 /** N353: thẻ `y` bị từ chối CÒN VIỆC — quyết trong NGAY_DA_XU_LY ngày (tham số `?`), người gửi chưa gửi lại. Một luật cho số ở cột mục và nhóm "Bị từ chối". */

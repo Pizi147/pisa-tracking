@@ -109,6 +109,25 @@ Tốc độ: ra, sửa, huỷ, thi hành quyết định chuyển lớp thườn
 
 Đã kiểm (không chạy check đầy đủ, chưa bấm trên app): sau khi gộp `claude/dot-62` tới `6518e51e2`, chạy 17 tệp kiểm liên quan và `tocDo.run` đạt hết, `tsc` máy chủ và web sạch. 22 tệp liên quan khác đạt ở lượt trước hai chỗ sửa cuối (HV quay lại học giữ tin; Hoàn tác Tạm dừng đọc chung lượt mạng), không chạy lại.
 
+## Gọi "hệ thống", không gọi "máy" (ý 5, N542, PTA giao 29/12)
+Đổi 141 chỗ ở 74 tệp (web, máy chủ, `shared/domain`, Hướng dẫn, khoá từ điển Anh). Bản Anh vốn không gọi là "machine", không đổi. Chỉ đổi chữ, không đổi luật, không xếp lại dòng.
+
+| Chữ đã lưu từ trước | Đọc ra ở | Cách |
+|---|---|---|
+| "Máy chốt · HV đã vào lớp" | Kết quả việc Nhận thông tin, lịch sử sửa Kết quả | `chuHeThong` lúc đọc |
+| "Máy thu hồi · …", "Máy rút · …" | chuông, lý do bỏ Trao đổi với PH, lịch sử thu hồi, thẻ Chờ duyệt | như trên |
+| "Máy mở đủ bước · …", "(máy chốt sau 7 ngày)" | chuông | như trên |
+| "Không dự thi — máy tự dời" | lịch sử lịch Test | như trên |
+
+- Hàm ở `shared/domain/chuHeThong.ts`, chỉ nhận đúng các câu phần mềm từng ghi: chữ người dùng gõ ("làm bài máy móc", "máy tính hỏng") giữ nguyên. Dữ liệu không ghi lại, không migrate, không thêm câu SQL.
+- Chỗ duy nhất so nguyên chữ: xác nhận Nhận thông tin sau khi hệ thống tự chốt (`lienPhongBan.ts`), nay gỡ được cả câu cũ lẫn câu mới. Hoàn tác, đếm, lọc khác đi theo mã (`tu_rut`, `thu_hoi`), không theo chữ.
+- Phép kiểm `prDot62hHeThong`: D62h-5a quét mọi chuỗi trong `web/src`, `server/src`, `shared` (chạy trên mã cũ bắt đủ 141 chỗ), danh sách miễn nằm ở đầu tệp; D62h-5b, 5c chữ cũ đọc ra chữ mới. Phép quét không xem `migrate`, `ops`, `db.ts` (chữ in ra cửa sổ lệnh).
+
+**Câu còn phân vân, PTA xem:**
+1. "Khôi phục vi phạm hệ thống rút" (tên dòng nhật ký): đúng nghĩa nhưng hơi khó đọc; gọn hơn có thể là "Khôi phục vi phạm đã rút".
+2. "Chưa có dữ liệu demo trong máy", "Chưa có dữ liệu mẫu trong máy" (màn chào bản chạy thử): để nguyên, hiểu là máy đang chạy bản thử.
+3. "{form} chưa lưu · nháp giữ trên máy", "giữ chữ đang gõ trên máy": để nguyên, là máy của người dùng.
+
 ## Để bấm thử cuối
 - Head chốt Bảo lưu hai HV từ hai tuần sau: GVCN, GV bộ môn, TVV, GĐCN có một tin ghi tuần; công việc của HV còn nguyên. Đổi tuần, rồi huỷ: tin đổi theo.
 - Head, HV đang hẹn Lộ trình mới: bấm nhanh bốn, năm nút Môn học liền nhau, rồi mở lại panel: đúng cái vừa thấy; Lịch sử có dòng cho các lần sửa.
@@ -119,3 +138,5 @@ Tốc độ: ra, sửa, huỷ, thi hành quyết định chuyển lớp thườn
 - Gõ Target sai luật máy chủ rồi bấm một môn: môn lưu, lỗi nằm ở ô Target, chữ còn.
 - Bấm ba môn liền nhau rồi Hoàn tác: về đúng trước loạt bấm.
 - Đóng panel khi đang lưu lúc mất mạng: có thông báo.
+- Mở tuyến SOS và một tuyến có vi phạm hệ thống rút: bước "Hệ thống báo SOS 1", "Hệ thống rút · GV không phản hồi" dài hơn chữ cũ, xem có xuống dòng lạ không.
+- Mở chuông, tìm tin cũ "thu hồi · GV không phản hồi": hiện "Hệ thống thu hồi".

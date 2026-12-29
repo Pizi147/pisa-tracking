@@ -102,7 +102,7 @@ function dongLichSu(l: { truong: string; cu: string | null; moi: string | null; 
   const doi = (a: string | null, b: string | null, chuTrong: string) => `${a ?? chuTrong} → ${b ?? chuTrong}`;
   switch (l.truong) {
     case 'giao': return { tieu: t('Giao việc'), phu: l.moi, nguoi: l.nguoi };
-    case 'tao_ban_lap': return { tieu: t('Tạo bản lặp'), phu: l.moi, nguoi: t('Máy') };
+    case 'tao_ban_lap': return { tieu: t('Tạo bản lặp'), phu: l.moi, nguoi: t('Hệ thống') };
     case 'assignee_user_id': return { tieu: t('Đổi người phụ trách'), phu: doi(l.cu, l.moi, t('chưa giao')), nguoi: l.nguoi };
     case 'noi': return { tieu: t('Đổi hạng mục'), phu: (l.noi ?? []).map((x) => tenNoi(x.hangMuc, x.nhom)).join(' → '), nguoi: l.nguoi };
     case 'lap': return { tieu: t('Đổi lặp lại'), phu: null, nguoi: l.nguoi };

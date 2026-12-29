@@ -61,7 +61,7 @@ export const EN_P9B_CUOI_KHOA = {
   "hướng, lớp đã chọn vẫn giữ": "chosen directions and classes are kept",
   "khác gợi ý · cần lý do": "differs from suggestion · reason needed",
   "kỹ năng theo MT0 từng HV": "skills follow each student’s MT0",
-  "máy gợi ý: {kq}": "suggested: {kq}",
+  "hệ thống gợi ý: {kq}": "suggested: {kq}",
   "sửa ở ⋯ Chuyển lớp… của HV": "edit via the student’s ⋯ Move class…",
   "thiếu band": "missing bands",
   "{n} Case Tutor FT": "{n} FT Tutor Cases",

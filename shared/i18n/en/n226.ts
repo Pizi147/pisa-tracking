@@ -18,7 +18,7 @@ export const EN_N226 = {
   'Tối đa {n} việc con mỗi lần giao.': 'At most {n} subtasks per assignment.',
   'Việc con gộp chỉ đi cùng việc chính.': 'Bundled subtasks only come with a main task.',
   'Việc con không hợp lệ.': 'Invalid subtask.',
-  'Việc máy tự sinh không đặt lặp lại.': 'System-generated tasks cannot repeat.',
+  'Việc hệ thống tự sinh không đặt lặp lại.': 'System-generated tasks cannot repeat.',
   'Việc này đã có đề nghị đổi hạn đang chờ người giao duyệt — rút đề nghị cũ rồi gửi lại.': 'This task already has a due-date request waiting for the assigner — withdraw it, then send again.',
   'Việc được giao cho bạn: đổi hạn cần người giao duyệt — bấm Hạn để gửi "Đề nghị hạn mới".': 'This task was assigned to you: changing the due date needs the assigner\'s approval — click Due to send "Request new due date".',
   'Đặt lặp lại ở việc gốc của chuỗi.': 'Set the repeat on the series\' first task.',

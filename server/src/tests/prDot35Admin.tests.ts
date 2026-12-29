@@ -74,7 +74,7 @@ export async function runPrDot35AdminTests(t: any) {
   };
   const xoa = (ai: number, id: number, k: string, them: object = {}, xn: string[] = []) => goi(ai, `/attempts/${id}/skills/${k}/skip`, { skipped: true, ...them }, xn);
   const CAU_DIEM = 'Kỹ năng đã có điểm — Xoá cả điểm?';
-  const CAU_CHOT = 'Lượt đủ điểm, máy sẽ chốt kết quả. Vẫn xoá?';
+  const CAU_CHOT = 'Lượt đủ điểm, hệ thống sẽ chốt kết quả. Vẫn xoá?';
 
   try {
     await checkAsync('D35-1 · kỹ năng trống: Admin đúng chi nhánh xoá / khôi phục 200, ô trống về; Admin chi nhánh khác, GV, GVCN, TVV, CX 403; BPXL giữ luật cũ', async () => {

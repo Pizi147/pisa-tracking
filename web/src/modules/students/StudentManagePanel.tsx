@@ -477,7 +477,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
   </>;
   /* N239: Số lượng MT — số MT HV mua, máy xếp đủ số này (trống = mặc định lộ trình). */
   const oSoMt = coSoMt && (
-          <Truong nhan={t('Số lượng MT')} tuyChon thieu={cycle.soMt === 0 && !soMt.trim()} loi={lf.loiCua(loi, 'so-mt')} luat={cycle.ratio ? undefined : t('Trống = mặc định lộ trình. Tăng thì máy xếp thêm MT.')}>
+          <Truong nhan={t('Số lượng MT')} tuyChon thieu={cycle.soMt === 0 && !soMt.trim()} loi={lf.loiCua(loi, 'so-mt')} luat={cycle.ratio ? undefined : t('Trống = mặc định lộ trình. Tăng thì hệ thống xếp thêm MT.')}>
             <input className="field max-w-[8rem] tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} aria-label={t('Số lượng MT')}
               {...lf.o(loi, 'so-mt')} value={soMt} onChange={(e) => sua(setSoMt)(e.target.value)} />
           </Truong>

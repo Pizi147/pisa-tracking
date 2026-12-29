@@ -243,7 +243,7 @@ export async function runPrN91Tests(t: any) {
     xoaNho();
     const t = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(aId) });
     const b0 = t.buoc[0];
-    assert(b0.khoa === 'len_sos' && b0.ten === `Máy báo SOS ${dd.sos}` && b0.trangThai === 'xong' && b0.nguoi === null && !b0.viec && b0.chiTiet === (dd.overall != null ? `Overall ${d.fmtBand(dd.overall)}` : null), `bước đầu: ${JSON.stringify(b0)}`);
+    assert(b0.khoa === 'len_sos' && b0.ten === `Hệ thống báo SOS ${dd.sos}` && b0.trangThai === 'xong' && b0.nguoi === null && !b0.viec && b0.chiTiet === (dd.overall != null ? `Overall ${d.fmtBand(dd.overall)}` : null), `bước đầu: ${JSON.stringify(b0)}`);
     assert(b0.them?.diem?.overall === dd.overall && b0.them.diem.kyVong === dd.kyVong && b0.them.diem.mt === dd.mt, `Điểm: ${JSON.stringify(b0.them)}`);
     assert(JSON.stringify(b0.them.thieu ?? []) === JSON.stringify(dd.thieu) && dd.thieu.every((k: any) => k.x > 0), `Thiếu: ${JSON.stringify(b0.them.thieu)}`);
     /* PTA 09/12: bước máy không tính vào "Xong a/b". K2-08 (rà 16/12): panel = danh sách / chuỗi chấm (`dungTuyenLo`) = `demBuocSos` (dòng "SOS · HV"), có việc chính hay không. */
