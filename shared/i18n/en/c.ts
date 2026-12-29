@@ -138,6 +138,7 @@ export const EN_C = {
   'Đề xuất chuyển lớp…': 'Propose transfer…',
   'Chuyển tiếp lớp': 'Class progression',
   'Mở lại lớp': 'Reopen class',
+  'HV không tự học lại': 'Students do not resume automatically',
   'Xoá lớp': 'Delete class',
   'Kết thúc lớp': 'Finish class',
   '+ Học viên': '+ Student',
