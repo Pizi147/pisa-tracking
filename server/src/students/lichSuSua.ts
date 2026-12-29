@@ -121,7 +121,7 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
       /* Sắp mới → cũ: dòng này CŨ hơn khối trước — giá trị cũ của nó là "cũ" của cả khối. Đợt 62h: một lượt thi hành hẹn = một khối, mọi việc. */
       if (tr && tr.luot === luot && (luot || (tr.uid === r.uid && tr.nguon === nguon && Math.abs(Date.parse(tr.luc) - Date.parse(r.luc)) <= 5000
         && GOP.has(r.action) && [...tr.hd].every((x) => GOP.has(x))))) {
-        for (const [c, [cu, moi]] of doi) tr.doi.set(c, [cu, tr.doi.get(c)?.[1] ?? moi]);
+        for (const [c, [cu, moi]] of doi) tr.doi.set(c, [cu, tr.doi.has(c) ? tr.doi.get(c)![1] : moi]);   // mới nhất là "trống" cũng phải giữ
         tr.id = r.id; tr.hd.add(r.action); tr.ct ??= ctCua(r, f);
       } else khoi.push({ id: r.id, luc: r.luc, uid: r.uid, nguoi: r.ten ?? 'Hệ thống', nguon, hd: new Set([r.action]), doi, ct: ctCua(r, f), luot });
     }
@@ -167,6 +167,8 @@ function doiCuaDong(r: { action: string; et: string; b: string | null; bt?: stri
     if (!(k in f) && r.action !== 'student.create') continue;   // trường chỉ có ở `before` (vd ghi danh giữ) — không phải đổi
     doi.set(c, c === 'route' ? [tenRoute(b), tenRoute(f)] : [b[k] ?? null, f[k] ?? null]);   // N381: "Khác" → tên đã đặt
   }
+  /* Đợt 62h: học lại luôn bỏ lưu trữ mà nhật ký không ghi. Trong khối của một lượt hẹn (kết thúc rồi học lại ngay) phải bù, không thì khối ghi HV bị lưu trữ. */
+  if (r.action === 'student.rejoin' && viecHen(f) && b.archivedAt && (!loai || TRUONG.archived_at[1] === loai)) doi.set('archived_at', [b.archivedAt, null]);
   if (r.action === 'cycle.buoc_tiep') for (const [c, v] of oBuocTiep(f, r.bt ?? null)) if (!loai || TRUONG[c][1] === loai) doi.set(c, v);
   return doi;
 }

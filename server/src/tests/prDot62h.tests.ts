@@ -131,6 +131,7 @@ export async function runPrDot62hTests(t: any) {
       const ds = (await lichSu(goi, a.sid)).filter((d) => d.id > m);
       assert(ds.length === 1 && ds[0].nguoi === theo(HEAD) && ds[0].nguon === 'Lộ trình mới', ds.map(chu).join('\n'));
       assert(!ds[0].truong.some((x: any) => x.moi === 'true'), chu(ds[0]));
+      assert(!ds[0].truong.some((x: any) => x.ten === 'Lưu trữ' || x.ten === 'Trạng thái'), `HV vẫn đang học, không lưu trữ: ${chu(ds[0])}`);
     });
   });
 
