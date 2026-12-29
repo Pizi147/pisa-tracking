@@ -213,11 +213,11 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     nhap(mt, 'listening', { rawScore: 9 });
     assert(one('SELECT status FROM sos_cases WHERE id = ?', cS.id).status !== 'done', 'lưu ô khác sau đó không rút Case đã giữ');
   }));
-  check('D62c-4e · web: mọi lần lưu điểm MT một thông báo có Hoàn tác, chung một khoá; Case giữ lại được nêu tên; hộp còn mở thì hết "✓ Đã lưu" sau Hoàn tác', () => {
+  check('D62c-4e · web: mọi lần lưu điểm MT một thông báo có Hoàn tác, chung một khoá; Case giữ lại được nêu tên; hộp còn mở thì về đúng số trên máy chủ sau Hoàn tác', () => {
     const se = web('modules/fasttrack/ScoreEntry.tsx'), tb = web('modules/cham/thongBaoVang.ts'), hop = web('modules/fasttrack/HopNhapDiemHop.tsx');
     assert(/if \(r\?\.dao && !r\.tuDong\) \{[\s\S]{0,400}nutHoanTacDiem\(toast, 'luu-diem', r\.dao, sauHoanTac\)/.test(se) && !/thongBaoSuaDiem/.test(se), 'một thông báo, một khoá');
     assert(/r\?\.giuCase\?\.length/.test(tb) && /r\.giuCase\.join/.test(tb), 'nêu tên Case giữ lại');
-    assert(/daKhop\.current\) setLuuAnh\(null\)/.test(hop), 'hộp');
+    assert(/dispatchEvent\(new CustomEvent\(SK_HOAN_TAC_DIEM, \{ detail: `\$\{attemptId\}:\$\{skill\}` \}\)\)/.test(se) && /addEventListener\(SK_HOAN_TAC_DIEM, nghe\)/.test(hop) && /setT\(may\.t\); setVals\(may\.vals\); setBandText\(may\.band\)/.test(hop), 'hộp còn mở về đúng số máy chủ');
   });
   check('D62c-4d · tin gộp "Case SOS · n HV" chung nhiều HV: HV khác vào sau không chặn Hoàn tác, tin còn đúng HV kia', thu(() => {
     const ds = [hvFt(), hvFt()], mt = ds.map((h) => h.luot(1)), r: any[] = [];

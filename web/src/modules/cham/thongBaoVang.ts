@@ -31,6 +31,8 @@ export function thongBaoSuaDiem(
   toast.push('ok', (chamBu ? t('Đã lưu {mon}{ai} — chấm bù', { mon, ai: tenHv ? ` · ${tenHv}` : '' }) : t('Đã sửa {mon}{ai}', { mon, ai: tenHv ? ` · ${tenHv}` : '' })), nutHoanTacDiem(toast, key, dao, sauKhi));
 }
 
+/** Sự kiện "ô này vừa hoàn tác" (`detail` = `{lượt}:{kỹ năng}`): hộp nhập của ô còn mở thì lấy lại số trên máy chủ. */
+export const SK_HOAN_TAC_DIEM = 'pisa:hoan-tac-diem';
 /** Nút Hoàn tác của một lần lưu điểm có `dao` (mọi lần lưu điểm MT · đè điểm lớp thường · nhập vào phần đã huỷ · Đợt 45: Bỏ vắng ở Mock). */
 export const nutHoanTacDiem = (toast: { push: (kind: 'ok' | 'error', text: string, opts?: { key?: string; ms?: number }) => void }, key: string, dao: number, sauKhi: (score: any) => void) => ({
   key, ms: HOAN_TAC_VANG_MS, demLui: true,
