@@ -16,6 +16,14 @@ export const dongHocVien = (id: number): any => nho(`hv:${id}`, () => db().prepa
 export const HANH_DONG_TRANG_THAI = `'student.status', 'student.rejoin', 'student.rejoin_undo', 'student.finish_undo', 'student.pause_undo', 'student.resume_undo', 'student.transfer'`;
 export const VIEC_CUOI_SQL = (sid: string) => `(SELECT json_array(a_.action, a_.actor_user_id, a_.before_json, a_.after_json, a_.created_at) FROM audit_logs a_
   WHERE a_.entity_type = 'student' AND a_.entity_id = ${sid} AND a_.action IN (${HANH_DONG_TRANG_THAI}) ORDER BY a_.id DESC LIMIT 1)`;
+/**
+ * N539 ⑨: TRONG tx, HV vừa Hoàn tác Quay lại học (mọi cách) và lại Tạm dừng → các dòng nhật ký trạng thái SAU lần Tạm dừng đánh dấu đã hoàn tác (`…_hoan_tac`, vẫn đọc được) để lần Tạm
+ * dừng lại là việc cuối: Hoàn tác tiếp được, trả đủ việc của chính lần đó.
+ */
+export function veLanTamDung(sid: number): void {
+  db().prepare(`UPDATE audit_logs SET action = action || '_hoan_tac' WHERE entity_type = 'student' AND entity_id = ?1 AND action IN (${HANH_DONG_TRANG_THAI})
+      AND id > (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action = 'student.status' AND json_extract(after_json, '$.status') = 'inactive')`).run(sid);
+}
 export type ViecCuoi = { action: string; actor: number | null; before: any; after: any; luc: string };
 export function docViecCuoi(j: string | null | undefined): ViecCuoi | null {
   if (!j) return null;

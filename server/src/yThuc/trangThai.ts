@@ -427,6 +427,13 @@ export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean;
   dongBoNhac?.(studentIds, { ve: o.nhacVe, tinVe: o.tinVe, trang, nhan: o.nhan });
 }
 
+/** N539 ⑨: hạn đã chốt của vi phạm chưa phản hồi trước lần Quay lại học (`chotHanXuLy` bỏ / đổi) — nhật ký giữ để Hoàn tác trả đúng. */
+export type HanChot = [id: number, han: string][];
+export const docHanChot = (sid: number): HanChot => (db().prepare('SELECT id, han_xu_ly AS h FROM violations WHERE student_id = ? AND han_xu_ly IS NOT NULL AND phan_hoi_ngay IS NULL ORDER BY id').all(sid) as { id: number; h: string }[]).map((r) => [r.id, r.h]);
+export function traHanChot(ds: HanChot | undefined): void {
+  if (ds?.length) db().prepare(`UPDATE violations SET han_xu_ly = json_extract(j.value, '$[1]') FROM json_each(?) j WHERE violations.id = json_extract(j.value, '$[0]') AND violations.phan_hoi_ngay IS NULL`).run(JSON.stringify(ds));
+}
+
 /** PR-Pb2-b (Q14): ngày nghiệp vụ lần đầu GVCN phản hồi (xác nhận xử lý / gửi đề xuất) các vi phạm này — lần sau không đổi. */
 export function ghiPhanHoi(violationIds: readonly number[], homNay = demoToday()): void {
   for (let i = 0; i < violationIds.length; i += LO) {
