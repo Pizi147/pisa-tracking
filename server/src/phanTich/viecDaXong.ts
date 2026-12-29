@@ -610,7 +610,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string; /** Tìm
      ) WHERE xong_boi IN (SELECT value FROM json_each(?1)) OR pt IN (SELECT value FROM json_each(?1))`,
   ).all(jsAi, addDaysIso(w.tu, -1), w.tu, w.den) as any[];
   /* 6. Báo cáo PH đã viết đủ phần. Chỉ của mình: lớp đang / từng dạy; nhiều người: mọi lớp ở chi nhánh; một lớp: lớp đó. */
-  const docBc = motLanTinh(() => (w.khoa && !w.khoa.startsWith('bc-ph:') ? [] : viecBcPhXong({ userId: p.userId, assignments: p.assignments, lopCu: p.lopPcHet }, ai, homNay, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay, w,
+  const docBc = motLanTinh(() => (w.khoa && !w.khoa.startsWith('bc-ph:') ? [] : viecBcPhXong({ userId: p.userId, assignments: p.assignments, lopCu: p.lopPcHet }, ai, homNay, () => getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay, w,
     motLop !== undefined ? [motLop] : ai.length === 1 && ai[0] === p.userId ? undefined : [...bangLop()].filter(([, c]) => c.branchId != null && cns.includes(c.branchId)).map(([id]) => id))));
   docTruoc([...mucCn, docKq, docCham, docVtx, docChinh, docBc]);
   const out = [...gomXongCn(cns, mucCn).values()].flat()

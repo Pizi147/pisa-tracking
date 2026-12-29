@@ -131,6 +131,25 @@ export async function runPrDot63dTests(t: any) {
     assert(mo() && !ds(), 'sửa làm thiếu: việc về Đang làm');
   }));
 
+  // ------------------------------------------------------------------ ý 6 · đổi người cả việc Báo cáo PH; Hoàn tác khi người khác vừa sửa
+  const ghiDe: any = await import('../worklist/ghiDe.ts');
+  const nv: any = await import('../classes/nguoiVietBc.ts');
+  check('63d-6a · Đổi người cả việc Báo cáo PH: người đang dạy lớp đứng đầu, kèm cột đang viết, như hộp từng HV; người khác vẫn ở "Liên quan", không ai có hai dòng', thu(() => {
+    const cid = get(`SELECT id FROM classes WHERE code = 'MB FT 101'`).id as number, ma = lam(() => dq.doiDotBaoCaoPh(HEAD, { viec: 'them', classIds: [cid], ten: 'Đợt thử 63d6', mo: TODAY, han: addDays(TODAY, 6) })).ma[0].ma as string;
+    const h = lam(() => ghiDe.xemHopGhiDe(HEAD, 'bc_ph', `bc-ph:${P.w1Teacher.userId}:${cid}:${ma}`)), ds = h.ungVien as any[];
+    const mau = lam(() => nv.chonNguoiViet(HEAD, cid, ma, 'writing1', null)).dangDay as any[], n = mau.length;
+    assert(n > 1, 'dựng: lớp có nhiều GV');
+    bang(ds.slice(0, n).map((u) => [u.id, u.nhom, u.phu ?? '']), mau.map((g) => [g.id, 'Đang dạy lớp', g.cot.join(' ')]), 'nhóm Đang dạy lớp');
+    assert(ds.length > n && ds.slice(n).every((u) => !u.nhom) && new Set(ds.map((u) => u.id)).size === ds.length, 'người khác');
+  }));
+  const ttLop: any = await import('../classes/thongTinLop.ts');
+  check('63d-6b · Hoàn tác số lớp khi người khác vừa sửa: không ghi đè, báo đủ tên người, giá trị mới', thu(() => {
+    const c = get(`SELECT id, code FROM classes WHERE code = 'MB FT 101'`), so = (id: number) => get('SELECT code FROM classes WHERE id = ?', id).code as string;
+    lam(() => ttLop.capNhatThongTinLop(HEAD, c.id, { so: '926' })); lam(() => ttLop.capNhatThongTinLop(P.admin, c.id, { so: '927' }));
+    let e: any; try { lam(() => ttLop.capNhatThongTinLop(HEAD, c.id, { so: '101', cu: { so: '926' } })); } catch (x) { e = x; }
+    bang([e?.status, e?.details?.truong, e?.details?.ai, e?.details?.chu, so(c.id)], [409, 'so', get('SELECT full_name n FROM users WHERE id = ?', P.admin.userId).n, '927', 'MB FT 927'], 'báo trùng');
+  }));
+
   // ------------------------------------------------------------------ ý 4 · xoá tài khoản rồi khôi phục
   const xoa: any = await import('../platform/xoaTaiKhoan.ts');
   const giaoViec: any = await import('../worklist/giaoViec.ts');

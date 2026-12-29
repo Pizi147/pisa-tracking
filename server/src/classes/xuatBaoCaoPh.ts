@@ -480,13 +480,14 @@ export function nghiaVuBcPh(cns: readonly number[], homNay: string, batTu: strin
  * ponytail: tìm theo lớp của trang đã lưu — HV đổi lớp sau khi đủ mà lớp mới không lưu gì thêm thì đợt ở lớp mới không có dòng.
  */
 export type BcPhXong = Omit<ViecBcGv, 'thieu' | 'nhap' | 'phan'> & { xong: string };
-export function viecBcPhXong(nguoi: NguoiBc, ai: readonly number[], homNay: string, batTu: string, w: { tu: string; den: string }, lop?: readonly number[]): BcPhXong[] {
+export function viecBcPhXong(nguoi: NguoiBc, ai: readonly number[], homNay: string, docBatTu: () => string, w: { tu: string; den: string }, lop?: readonly number[]): BcPhXong[] {
   const cua = JSON.stringify(lop ?? [...new Set([...nguoi.assignments.map((a) => a.classId), ...(nguoi.lopCu ?? [])])]);
   const trong = lop ? DS_JSON : `${DS_JSON} UNION SELECT class_id FROM bao_cao_ph_nguoi WHERE user_id = ?3
       UNION SELECT s_.class_id FROM enrollments e_ JOIN enrollments s_ ON s_.student_id = e_.student_id WHERE e_.class_id IN (${DS_JSON})`;
   const co = new Set((db().prepare(`SELECT DISTINCT class_id, dot FROM bao_cao_ph WHERE class_id IN (${trong.replaceAll('?)', '?1)')}) AND sua_luc >= ?2`)
     .all(cua, addDaysIso(w.tu, -1), ...(lop ? [] : [nguoi.userId])) as { class_id: number; dot: string }[]).map((r) => `${r.class_id}|${r.dot}`));
   if (!co.size) return [];
+  const batTu = docBatTu();
   const con = capNguoiDot([lop ? { userId: 0, assignments: [], lopCu: lop } : nguoi], homNay, homNay, batTu, (d) => d.mo <= homNay && d.han >= batTu, lop && new Set(lop))
     .filter((x) => ai.includes(x.userId) && co.has(`${x.c.id}|${x.d.ma}`));
   if (!con.length) return [];

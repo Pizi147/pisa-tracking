@@ -26,7 +26,7 @@ export function boOKhongDoi<T extends Record<string, any>>(gui: T | null | undef
     if (giong(k, con[k], cu[k])) { delete con[k]; continue; }
     if (giong(k, hien[k], cu[k]) || giong(k, hien[k], con[k])) continue;
     const nay = chu(hien[k]) === '' ? 'trống' : o.hienChu ? o.hienChu(k, hien[k]) : chu(hien[k]);
-    const bien = { o: ten[k] ?? k, ai: o.ai(k) ?? 'người khác' }, them = { truong: k, hien: hien[k] ?? null };
+    const bien = { o: ten[k] ?? k, ai: o.ai(k) ?? 'người khác' }, them = { truong: k, hien: hien[k] ?? null, ai: bien.ai, chu: nay };   // `ai`, `chu`: câu báo riêng của Hoàn tác (web `cauHoanTacTrung`)
     throw nay === null ? loi(409, '{o}: {ai} vừa sửa, chữ của bạn chưa lưu. Lưu lần nữa để thay.', bien, them)
       : loi(409, '{o}: {ai} vừa sửa thành “{hien}”, chữ của bạn chưa lưu. Lưu lần nữa để thay.', { ...bien, hien: nay.length > 120 ? `${nay.slice(0, 120)}…` : nay }, them);
   }

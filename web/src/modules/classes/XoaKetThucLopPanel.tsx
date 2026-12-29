@@ -14,6 +14,7 @@ export type TinhTrangXoaKetThuc = {
   coDuLieu: boolean; dangGan: string[]; coTheXoa: boolean; coTheKetThuc: boolean; lyDoChanKetThuc: string | null;
   /** RKC-4b: còn em đang học — lưu ý (máy chủ hỏi lúc bấm, rồi Kết thúc học từng em). */
   luuYKetThuc?: string | null; giuHvDaChot?: boolean;
+  /** Quyết định chuyển ĐẾN lớp: Kết thúc lớp thì huỷ. */ soSapNhan: number;
   /** PR-LT2b (K2-35): việc còn treo, KHÔNG chặn — `Còn treo: 2 Mini Test chưa ghi`. */
   conTreo?: string | null;
 };
@@ -85,7 +86,14 @@ export function KetThucLopPanel({ classId, classCode, onClose, onDone, diTiep }:
   const ketThuc = async () => {
     setBusy(true);
     try {
-      const r = await api.post<{ ketThucHoc?: number[]; hen?: boolean; conCho?: number }>(`/classes/${classId}/ket-thuc`, {});
+      const r = await api.post<{ ketThucHoc?: number[]; hen?: boolean; conCho?: number }>(`/classes/${classId}/ket-thuc`, {}, {
+        /* Đợt 63d: panel đã nêu hệ quả, bấm là làm. Số liệu đổi từ lúc mở thì không làm: panel về số mới để người dùng xem lại. */
+        hoi: async () => {
+          const nay = await api.get<TinhTrangXoaKetThuc>(`/classes/${classId}/xoa-ket-thuc`), giong = JSON.stringify(nay) === JSON.stringify(tt.data);
+          if (!giong) { tt.setData(nay); toast.push('error', t('Lớp vừa đổi, xem lại rồi bấm lần nữa')); }
+          return giong;
+        },
+      });
       invalidate('/classes'); invalidate('/hoc-vien-lop'); invalidate('/tong-quan'); invalidate('/students');
       const em = r?.ketThucHoc ?? [];
       const chu = r?.hen ? t('Đã Kết thúc học {k} HV — lớp {classCode} tự vào Lưu trữ khi {c} HV chuyển đi', { k: em.length, classCode, c: r.conCho ?? 0 })
@@ -119,6 +127,7 @@ export function KetThucLopPanel({ classId, classCode, onClose, onDone, diTiep }:
             </p>
             {chan && <p className="m-0 text-xs text-late">{dich(chan)}</p>}
             {tt.data.luuYKetThuc && <p className="m-0 text-xs text-soon">{dich(tt.data.luuYKetThuc)} {tt.data.giuHvDaChot ? t('Kết thúc lớp = Kết thúc học HV chưa chốt, giữ HV đã chốt · Hoàn tác được.') : t('Kết thúc lớp = Kết thúc học mọi HV · Hoàn tác được.')}</p>}
+            {!chan && tt.data.soSapNhan > 0 && <p className="m-0 mt-1 text-xs text-soon">{t('{n} quyết định chuyển đến lớp này sẽ huỷ.', { n: tt.data.soSapNhan })}</p>}
             {chan && diTiep && tt.data.soDangHoc > 0 && (
               <button type="button" className="btn btn-sm mt-2 min-h-[44px] sm:min-h-0" onClick={diTiep.onChon}>{diTiep.nhan}</button>
             )}

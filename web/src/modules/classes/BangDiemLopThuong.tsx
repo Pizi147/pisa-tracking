@@ -363,7 +363,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
     <section className="card overflow-clip">
     {thanh}
     {sapChuyen}
-    {rongLoc || <div className={`table-scroll ${rongBai > 1078 ? '' : rongBai > 918 ? 'bang-dinh bang-dinh-1440' : 'bang-dinh xl:overflow-clip'}`}>
+    {rongLoc || <div className={`table-scroll ${rongBai > 1078 ? '' : 'bang-dinh xl:overflow-clip'}`}>
       <table className="w-full table-fixed text-sm" style={{ minWidth: rongBai || 1040 }}>
         {khongTest ? <>
           <colgroup>{[24, ...cotRieng.map((c) => c.rong), 6].map((w, i) => <col key={i} style={{ width: `${(w / tongRong) * 100}%` }} />)}</colgroup>

@@ -76,19 +76,27 @@ export const ketQua = (r: Hang): 'sos' | 'dat' | 'thieu' | 'khac' => {
 };
 /** Case đang mở của một kỹ năng (Case Writing cũ chung hai bài → cả W1, W2). */
 export const caseKn = <C extends { category: string | null }>(ca: readonly C[], k: Kn): C[] => ca.filter((c) => c.category === BAND[k] || (c.category === 'writing' && (k === 'w1' || k === 'w2')));
+/** Bề ngang ít nhất từng cột, mỗi hàng vừa khung 918: [thường, có KCK ở Target] cho lớp có ⋯ và lớp có dòng chỉ còn một việc (nút chữ). */
+const RONG_COT = {
+  mucKhac: [{ ten: 196, vao: 72, target: 64, kq: 166, case: 156, thi: 100, tvv: 118, nut: 46 }, { ten: 188, vao: 72, target: 88, kq: 158, case: 148, thi: 100, tvv: 118, nut: 46 }],
+  motNut: [{ ten: 156, vao: 72, target: 64, kq: 158, case: 124, thi: 100, tvv: 118, nut: 126 }, { ten: 150, vao: 72, target: 88, kq: 158, case: 112, thi: 100, tvv: 112, nut: 126 }],
+};
 /**
  * Cột Tổng hợp (Đợt 42b, khung v75 màn 8): điểm từng kỹ năng nằm ở cách xem Mock Test. `rong` = bề ngang ít nhất, vừa khung 918 cạnh cột Công việc ở 1280; phần dư
  * chia đều theo tỉ lệ (`deu`). BPXL không xem Case. GIỮ cột Phụ huynh của TVV / CX (OV-10b) và ⋯ từng dòng (V4). `motNut`: có dòng chỉ còn một việc (`MenuDong` vẽ thành nút chữ), cột khác nhường chỗ cho vừa khung 918. `coKck`: cột Target chứa "6.5 · KCK" (Đợt 63d).
  */
-const cotCua = (o: { theoVai: boolean; motNut: boolean; coCase: boolean; coKck: boolean }): DinhNghiaCot[] => [
-  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: (o.motNut ? 156 : 196) - (!o.coKck ? 0 : o.motNut ? 6 : 8) },
-  { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 72 }, { key: 'target', nhan: 'Target', kieu: 'so', rong: o.coKck ? 88 : 64 },
-  { key: 'kq', nhan: t('Kết quả'), kieu: 'chu', rong: o.motNut || o.coKck ? 158 : 166 },
-  ...(o.coCase ? [{ key: 'case', nhan: t('Case đang mở'), kieu: 'chu' as const, rong: (o.motNut ? 124 : 156) - (!o.coKck ? 0 : o.motNut ? 12 : 8) }] : []),
-  { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 100 }, { key: 'tvv', nhan: t('TVV'), kieu: 'chu', rong: o.coKck && o.motNut ? 112 : 118 },
-  ...(o.theoVai && HIEN_PH ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
-  { key: 'nut', nhan: '', kieu: 'nut', rong: o.motNut ? 126 : 46 },
-];
+const cotCua = (o: { theoVai: boolean; motNut: boolean; coCase: boolean; coKck: boolean }): DinhNghiaCot[] => {
+  const r = RONG_COT[o.motNut ? 'motNut' : 'mucKhac'][o.coKck ? 1 : 0];
+  return [
+    { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: r.ten },
+    { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: r.vao }, { key: 'target', nhan: 'Target', kieu: 'so', rong: r.target },
+    { key: 'kq', nhan: t('Kết quả'), kieu: 'chu', rong: r.kq },
+    ...(o.coCase ? [{ key: 'case', nhan: t('Case đang mở'), kieu: 'chu' as const, rong: r.case }] : []),
+    { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: r.thi }, { key: 'tvv', nhan: t('TVV'), kieu: 'chu', rong: r.tvv },
+    ...(o.theoVai && HIEN_PH ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
+    { key: 'nut', nhan: '', kieu: 'nut', rong: r.nut },
+  ];
+};
 
 /**
  * LỌC CHUNG của Tổng hợp và Mock Test (`?loc=`): Tất cả · SOS · Thiếu điểm. "Thiếu điểm" cùng luật với dòng ở đầu lớp (thiếu từ tuần trước); `thieu-3` = chỉ MT3, mở từ dòng đó.

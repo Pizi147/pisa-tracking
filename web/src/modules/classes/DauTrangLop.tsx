@@ -410,7 +410,7 @@ function XepLichDau({ classId, code, hien }: { classId: number; code: string; hi
   const x = useApi<{ xepLich: NguoiXepLich; ganHo: boolean; ungVien?: { id: number; ten: string; chiNhanh: string }[] }>(hien ? `/classes/${classId}/xep-lich` : null);
   if (!x.data) return null;
   return (
-    <span className="inline-flex min-h-7 items-center border-l pl-4 max-sm:border-l-0 max-sm:pl-0" style={{ borderColor: 'var(--line)' }}>
+    <span className="inline-flex min-h-7 shrink-0 items-center">
       <XepLichLop classId={classId} code={code} xepLich={x.data.xepLich} ganHo={x.data.ganHo} ungVien={x.data.ungVien} onDoi={() => x.reload()} />
     </span>
   );
@@ -424,11 +424,14 @@ function DongNguoi({ tvv, gon, du, onDoi, doiGvcn, children }: { tvv: string[]; 
   const [mo, setMo] = useState(false);
   return (
     <>
-      <div className="hs-tt">
-        {tvv.length > 0 && <><span className="nv flex-wrap"><u>{t('TVV')}</u>{tvv.map((x) => <b key={x}>{x}</b>)}</span><span aria-hidden className="lop-vach" /></>}
-        {gon.map((g, i) => (
-          <span key={`${g.nhan}-${i}`} className="nv" title={g.title}><u>{g.nhan}</u><b>{g.id !== null ? <TenGiaoVien id={g.id} ten={g.ten} /> : <span className="text-soon">{g.ten}</span>}</b></span>
-        ))}
+      {/* Đợt 63d: nút mở và "Xếp lịch" luôn ở hàng đầu; thiếu chỗ thì tên GV xuống dòng trong khối bên trái. */}
+      <div className="flex items-baseline gap-x-[18px] max-sm:flex-wrap">
+        <div className="hs-tt min-w-0">
+          {tvv.length > 0 && <><span className="nv flex-wrap"><u>{t('TVV')}</u>{tvv.map((x) => <b key={x}>{x}</b>)}</span><span aria-hidden className="lop-vach" /></>}
+          {gon.map((g, i) => (
+            <span key={`${g.nhan}-${i}`} className="nv" title={g.title}><u>{g.nhan}</u><b>{g.id !== null ? <TenGiaoVien id={g.id} ten={g.ten} /> : <span className="text-soon">{g.ten}</span>}</b></span>
+          ))}
+        </div>
         {onDoi && gon.length > 0 && <MuiTenMo nho mo={mo} onMo={() => setMo((v) => !v)} nhan={t('Đổi giáo viên')} doc={t('Đổi giáo viên')} />}
         {children}
       </div>
