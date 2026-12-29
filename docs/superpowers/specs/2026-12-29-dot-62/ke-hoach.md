@@ -78,6 +78,8 @@ Thứ tự (29/12, máy ít RAM): 62a, 62c, 62f trước; rồi 62g, 62b; 62d, 6
 
 **[M]** đếm đúng người nhận cho ⑲ ㉑ ㉒ ㉖; **[B]** ảnh hai hộp ở ⑫.
 
+**N551 (thêm 29/12 tối):** dòng Theo dõi Báo cáo PH ở Công việc của Admin: "Thiếu 8 / 12 lớp" · "Báo cáo tháng 12" · hạn; không mã lớp, không chữ cụt. Rà mọi dòng Công việc theo vai ở 1280, 1440, 1787: ô nào cụt chữ thì sửa.
+
 ## 62f · Rời lớp thường giữa chừng, bàn giao (N540)
 Ca trong ảnh có trên bản chép: lệnh 394 (lớp 102 sang 121, ra lệnh 22/12, vào 28/12, hạn lưu 14/02/2027).
 
