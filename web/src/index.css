@@ -1210,6 +1210,9 @@
   .bg-hv-tt { margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; color: var(--text-dim); }
   .bg-hv-tt[data-tone='xong'] { color: rgb(var(--ok-rgb)); }
   .bg-hv-tt[data-tone='qua'] { font-weight: 600; color: rgb(var(--late-rgb)); }
+  .bg-hv-bo { min-width: 32px; margin-right: 15px; justify-content: center; padding-inline: 0; color: var(--text-faint); }
+  .bg-hv-bo:hover { color: var(--text); }
+  .bg-hv-han { display: flex; align-items: center; gap: 12px; font-size: 14px; }
   .bg-hv-than { display: grid; gap: 16px; padding: 2px 0 20px; }
   .bg-hv-than > .cs-dong { margin: 0; }
   .bg-chi-tiet { border: 1px solid var(--line); border-radius: var(--bo-10); background: var(--surface); }

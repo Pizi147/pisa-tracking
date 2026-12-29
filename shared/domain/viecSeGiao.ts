@@ -59,7 +59,6 @@ export type NhanTinLop = { nguoi: string | null; hanChon: string | null; /** mô
 /** Trang Cuối khoá: người nhận máy chủ đã chọn cho cả lớp (`nguonChotLop`, một lần đọc theo lô). */
 export type NguonChotLop = {
   banGiao: { vai: string; nguoi: string[]; /** môn → GV bộ môn có việc */ mon: Record<string, string[]> };
-  nguonFt: boolean; tuanFinal: string | null;
   /** `nguoi` null = HV chưa có TVV, chia lần lượt theo `leadTvv`. */ hv: Record<number, { vao: string; /** môn HV phải bàn giao */ mon: string[]; vai: string; nguoi: string | null; hanChon: string | null }>;
   leadTvv: string[]; xepLich: string[];
 };
@@ -70,7 +69,7 @@ export type NguonChotLop = {
 export function viecChotLop(n: NguonChotLop, dongs: readonly { sid: number; huong: HuongLenh; tuan: string; lop: { id: number; nhanTin?: NhanTinLop | null } | null }[], homNay: string): ViecSeGiao[] {
   const co = dongs.filter((d) => coPhieu(d.huong) && n.hv[d.sid] && mondayOfDate(n.hv[d.sid].vao.slice(0, 10)) !== mondayOfDate(d.tuan));   // rời lớp trong tuần vào lớp → không việc
   if (!co.length) return [];
-  const hanBg = co.map((d) => hanBanGiaoLenh({ nguonFt: n.nguonFt, boiCanh: n.nguonFt ? 'giua-khoa' : 'cuoi-khoa', tuanFinal: n.tuanFinal, ngay: homNay, tuanVao: d.tuan }).gvcn);
+  const hanBg = co.map((d) => hanBanGiaoLenh({ ngay: homNay, tuanVao: d.tuan }).gvcn);
   /* GV bộ môn: hạn theo HV vào sớm nhất trong các HV người đó phải ghi (môn cùng GV ở lớp đến thì bỏ). */
   const hanGv = new Map<string, string>();
   co.forEach((d, i) => { for (const m of n.hv[d.sid].mon) if (!d.lop?.nhanTin?.monCungGv.includes(m)) for (const x of n.banGiao.mon[m] ?? []) if (!(hanGv.get(x)! <= hanBg[i])) hanGv.set(x, hanBg[i]); });

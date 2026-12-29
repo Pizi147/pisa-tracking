@@ -100,23 +100,20 @@ export function hanBanGiao(ngayRaLenh: string): { gvbm: string; gvcn: string } {
 
 /**
  * N20 (chủ SP 25/10, thay OV-3b "Final − 2"): mốc Chốt lộ trình lớp thường theo tuần Final (thứ Hai). Nhắc từ thứ Hai tuần trước Final · QL chốt
- * hạn thứ Năm tuần đó (quá hạn đỏ, không chặn) · GV bàn giao trước hết Chủ nhật tuần Final. Final T2 21/09 → nhắc 14/09, hạn 17/09, bàn giao 27/09.
+ * hạn thứ Năm tuần đó (quá hạn đỏ, không chặn). Final T2 21/09 → nhắc 14/09, hạn 17/09.
  */
-export function mocLoTrinh(tuanFinal: string): { nhacTu: string; hanChot: string; hanBanGiao: string } {
+export function mocLoTrinh(tuanFinal: string): { nhacTu: string; hanChot: string } {
   const t2 = mondayOfDate(tuanFinal.slice(0, 10));
-  return { nhacTu: congNgay(t2, -7), hanChot: congNgay(t2, lechTuThuHai(hanTai('chot_lo_trinh', t2))), hanBanGiao: congNgay(t2, 6) };   // QTV2-HAN: hạn chốt (gốc T5 tuần trước = −4)
+  return { nhacTu: congNgay(t2, -7), hanChot: congNgay(t2, lechTuThuHai(hanTai('chot_lo_trinh', t2))) };   // QTV2-HAN: hạn chốt (gốc T5 tuần trước = −4)
 }
 
 /**
  * Hạn bàn giao của MỌI lệnh, máy chủ + web cùng hàm (OV-13l); GVBM = GVCN. "Từ tuần …" (`tuanVao` sau `ngay`): Chủ nhật trước tuần vào (N333).
- * "Ngay hôm nay": muộn hơn của `hanBanGiao` (L33 Chủ nhật) và, ở lớp thường Cuối khoá, hết Chủ nhật tuần Final (S3 XM-1).
+ * "Ngay hôm nay": `hanBanGiao` (L33 Chủ nhật). N540 ②: không theo tuần Final của lớp cũ nữa.
  */
-export function hanBanGiaoLenh(o: { nguonFt: boolean; boiCanh: string; tuanFinal: string | null; ngay: string; tuanVao: string | null }): { gvbm: string; gvcn: string } {
-  if (o.tuanVao && o.tuanVao > o.ngay) { const h = hanTruocTuanVao(o.tuanVao, o.ngay); return { gvbm: h, gvcn: h }; }
-  const bay = hanBanGiao(o.ngay);
-  if (o.nguonFt || o.boiCanh !== 'cuoi-khoa' || !o.tuanFinal) return bay;
-  const cuoi = mocLoTrinh(o.tuanFinal).hanBanGiao;
-  const h = cuoi > bay.gvcn ? cuoi : bay.gvcn;
+export function hanBanGiaoLenh(o: { ngay: string; tuanVao: string | null }): { gvbm: string; gvcn: string } {
+  if (!o.tuanVao || o.tuanVao <= o.ngay) return hanBanGiao(o.ngay);
+  const h = hanTruocTuanVao(o.tuanVao, o.ngay);
   return { gvbm: h, gvcn: h };
 }
 
@@ -434,7 +431,7 @@ export type PhieuEm = {
   lopDich: { id: number; code: string } | null; tuan: string; ngayXemLai: string | null;
   /** BAN-GIAO-DOT: đợt của em = Thứ Hai tuần chuyển (`tuanDotBanGiao`). */
   dot: string;
-  hanGvbm: string | null; hanGvcn: string | null;
+  hanGvbm: string | null; hanGvcn: string | null; /** N540 ②: hạn theo tuần chuyển ("Về mặc định"). */ hanMacDinh: string;
   phieu: { khoa: string; nhan: string }; soMonDaGhi: number; soMon: number;
   tuDien: TuDien | null; tuDienDaChup: boolean;
   mon: PhieuMon[];
@@ -458,7 +455,7 @@ export type PhieuBanGiaoDto = {
   /** `ql`: Quản lý lớp nguồn — OV-7a: sửa được phiếu đã xác nhận cả sau ngày thi hành. */
   /** `monDay` (#8): môn người xem dạy ở lớp nguồn — nút "Viết" thay "Điền thay". */
   /** N64: `lamThay` = Head làm thay GVCN (panel hiện dải, không hỏi). */
-  nguoiXem: { gvcn: boolean; qlThay: boolean; monGhi: string[]; monDay: string[]; xacNhan: boolean; xemTuNguon: boolean; ql: boolean; lamThay: { ten: string | null } | null };
+  nguoiXem: { gvcn: boolean; qlThay: boolean; monGhi: string[]; monDay: string[]; xacNhan: boolean; xemTuNguon: boolean; ql: boolean; /** N540 ③: sửa hạn, bỏ phiếu của một HV được. */ suaPhieu: boolean; lamThay: { ten: string | null } | null };
   tong: number; daXacNhan: number; hanGvcn: string | null;
   /** BAN-GIAO-DOT: các đợt đang hiện (mới trước) — "a/b đã xác nhận" từng đợt; `ds` xếp theo cùng thứ tự. */
   dot: { tuan: string; tong: number; daXacNhan: number }[];
@@ -577,7 +574,7 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
   const ct = kyHieuLop(x.maNguon, null) ?? 'lớp thường';
   const dong: string[] = [];
   if (!x.nguonFt && x.dichFt) {
-    dong.push(`Đóng lộ trình ${ct}, mở lộ trình FT ${x.routeDich ?? 'LT1'}`);
+    dong.push(`Đóng lộ trình ${ct}, mở lộ trình FT ${x.routeDich ?? 'LT1'}`, 'Huỷ bài chưa tới tuần');   // N540 ①
     if (x.mt0) dong.push(x.mt0.tuXep ? cauMt0TuXep(x.mt0.tuXep) : `MT0 làm đầu vào${x.mt0.dangO ? `, đang ở ${x.mt0.dangO}` : ''}`);
     if (x.target) dong.push(`Target ${hienMucTieu(x.target.giaTri)} (${x.target.nguon === 'gvcn' ? 'GVCN ghi' : x.target.nguon === 'quyet-dinh' ? 'đã quyết' : 'khoá'})`);
   } else if (x.nguonFt && !x.dichFt) {
@@ -595,7 +592,7 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
     dong.push(x.nguonFt ? `Giữ lộ trình FT ${x.routeNguon ?? ''}`.trim() : `Giữ khoá ${ct}`);
     dong.push(x.nguonFt ? 'MT chưa làm bài chuyển sang lớp mới' : 'Bài chưa làm chuyển sang lớp mới');
   } else {
-    dong.push('Đóng lộ trình cũ và mở lộ trình mới theo lớp chuyển đến', 'Bài chưa làm ở lại lớp cũ');
+    dong.push('Đóng lộ trình cũ và mở lộ trình mới theo lớp chuyển đến', 'Huỷ bài chưa tới tuần');
   }
   /* OV-13l (chủ SP 15/10): đổi chương trình → khoá cũ đóng, điểm ở lại khoá cũ; "điểm đi theo" chỉ khi cùng chương trình (giữ lộ trình). */
   if (x.khoa !== 'giu' && !(x.nguonFt && !x.dichFt)) dong.push('Điểm đã có ở lại khoá cũ (xem ở hồ sơ)');

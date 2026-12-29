@@ -135,6 +135,7 @@ import { migratePrN182 } from './migrate/prN182.ts';
 import { migratePrN315 } from './migrate/prN315.ts';
 import { migratePrN317 } from './migrate/prN317.ts';
 import { migratePrFinalMt0 } from './migrate/prFinalMt0.ts';
+import { migratePrDot62f } from './migrate/prDot62f.ts';
 import { migratePaCuMocLuot, migratePrDot11Case, themCotMiniTestLanGhi, themCotPrDot11Case } from './migrate/prDot11Case.ts';
 import { migratePrDot10Han } from './migrate/prDot10Han.ts';
 import { migratePrDot10Gio } from './migrate/prDot10Gio.ts';
@@ -857,6 +858,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot40b(conn, applied));
   /* Đợt 55b (N522 ①): trigger xoá MT thì dòng sổ nghĩa vụ đi theo + dọn dòng của MT đã xoá (chép sang nghia_vu_luu). */
   buoc(() => migratePrDot55b(conn, applied));
+  /* Đợt 62f (N540): một lần — hạn bàn giao theo tuần chuyển, huỷ bài chưa tới của khoá lớp thường đã đóng vì chuyển lớp (khoá demo_config). */
+  buoc(() => migratePrDot62f(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

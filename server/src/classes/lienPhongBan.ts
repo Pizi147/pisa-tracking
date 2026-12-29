@@ -434,7 +434,7 @@ export function phuTrachChinh(ids: readonly number[]): Map<number, { id: number;
  * Hạn Bàn giao, Trao đổi với PH trong khối do web tính theo tuần đang chọn. `viecGiao` (Đợt 13): tuần chọn được → việc thật sẽ sinh, cho hộp báo giao việc.
  */
 export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; vao: string }, lopDich: { id: number; branch_id: number | null },
-  o: { huong: string; boiCanh: string; tuanFinal: string | null; homNay: string; /** Lệnh đang chờ sẽ bị huỷ ngay trước khi ra lệnh mới (sửa Bước tiếp đã lưu) → tính như chưa có. */ boLenh?: number; /** Tuần đang chọn, khi xa hơn `tuanChonDuoc`. */ tuan?: string | null }):
+  o: { huong: string; boiCanh: string; homNay: string; /** Lệnh đang chờ sẽ bị huỷ ngay trước khi ra lệnh mới (sửa Bước tiếp đã lưu) → tính như chưa có. */ boLenh?: number; /** Tuần đang chọn, khi xa hơn `tuanChonDuoc`. */ tuan?: string | null }):
   { banGiao: string | null; banGiaoGvcn: boolean; banGiaoXong: boolean; /** N367: tên GV bộ môn có việc Bàn giao môn. */ banGiaoMon: string[]; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; /** N430: hạn việc Nhận thông tin, không theo tuần chọn; null = BPXL đã xác nhận việc của HV này. */ hanNhanTin: string | null; viecGiao: Record<string, ViecSeGiao[]> } {
   /* PR-08 (rà 16/12 B3-11): mở lại lệnh đang chờ CÙNG lớp đích → việc đã sinh là nguồn: BPXL = người đang giữ việc Nhận thông tin (có thể đã giao lại), Bàn giao đã xác nhận nói rõ. */
   const lenh = db().prepare(`SELECT l.xac_nhan_luc AS xn, l.lop_dich_id AS dich, l.huong, l.han_gvcn AS han,
@@ -482,7 +482,7 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
     /* Quyết định đang chờ đã có phiếu → không việc Bàn giao mới, trừ đổi hướng / lớp ở Cuối khoá lớp thường (`phieuLamLai`). */
     if (!lenh?.han || (o.boiCanh === 'cuoi-khoa' && !nguon.ft && (lenh.huong !== o.huong || lenh.dich !== lopDich.id))) {
       /* Q1 (N407): HV chuyển có hạn riêng theo tuần chuyển, không theo hạn các HV đang chờ của lớp. */
-      const hanLenh = hanBanGiaoLenh({ nguonFt: nguon.ft, boiCanh: o.boiCanh, tuanFinal: o.tuanFinal, ngay: o.homNay, tuanVao: tuan }).gvcn;
+      const hanLenh = hanBanGiaoLenh({ ngay: o.homNay, tuanVao: tuan }).gvcn;
       const giuBg = giaoBg?.pt ? ten.get(giaoBg.pt) : bg?.ten;
       ra.push(...dongBanGiao(giaoBg?.pt || bg?.gvcn ? 'GVCN' : bg ? 'Head' : '', giuBg ? [giuBg] : [], hanLenh, tenMonBg.map((x) => [x, hanLenh])));
     }
@@ -534,7 +534,7 @@ const tenCacNguoi = (ids: readonly (number | null | undefined)[]): Map<number, s
 };
 
 /** Đợt 13 (N367): trang Cuối khoá — ai nhận việc nếu chốt các HV của lớp (`viecChotLop` dựng danh sách theo lựa chọn). Mọi câu theo LÔ, không câu theo HV. */
-export function nguonChotLop(lop: { id: number; ft: boolean; cn: number | null; tuanFinal: string | null }, hv: readonly { id: number; tvv: number | null; vao: string; mdk: string | null }[], soLopChia: number): NguonChotLop {
+export function nguonChotLop(lop: { id: number; cn: number | null }, hv: readonly { id: number; tvv: number | null; vao: string; mdk: string | null }[], soLopChia: number): NguonChotLop {
   const conn = db();
   const pc = docPhanCongLop([lop.id]), ct = pc.get(lop.id)?.ct ?? null, gvMon = gvMonBanGiao(lop.id, pc);
   /* Kết quả Final đang mở: Trao đổi với PH nhập vào việc đó (`dongBoBaoPh`). */
@@ -556,7 +556,6 @@ export function nguonChotLop(lop: { id: number; ft: boolean; cn: number | null; 
   const dsTen = (ids: number[]) => ids.map((u) => ten.get(u) ?? '');
   return {
     banGiao: { vai: giao?.pt || bg?.gvcn ? 'GVCN' : bg ? 'Head' : '', nguoi: [giao?.pt ? ten.get(giao.pt) : bg?.ten].filter((x): x is string => !!x), mon: Object.fromEntries([...gvMon].map(([m, ds]) => [m, dsTen(ds)])) },
-    nguonFt: lop.ft, tuanFinal: lop.tuanFinal,
     hv: Object.fromEntries(hv.map((s) => {
       const g = giuCua.get(s.id);
       return [s.id, { vao: s.vao, mon: boMonBanGiaoCt(ct, s.mdk), vai: g?.[1] ?? 'Lead TVV', nguoi: g?.[0] ? ten.get(g[0]) ?? null : null, hanChon: final.get(s.id)?.han ?? null }];

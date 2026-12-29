@@ -5,6 +5,7 @@
  * · Bàn giao đổi GV (`ban_giao_gv`): phiếu + các môn đang mở → 'huy' (như khi đổi GV bị huỷ).
  * · Bàn giao môn (`ban_giao_mon`, id = khung lớp × môn — N189, chủ SP 10/12): các môn của việc (việc gộp "L · R": mọi môn) bỏ khỏi bàn giao của các em còn chưa
  *   ghi — CHÍNH đường "bỏ môn" của phiếu (L05 c7, `apBoMon`); câu đã ghi giữ nguyên, việc GVCN không đổi.
+ * · Bàn giao của MỘT HV (`ban_giao_lenh`, id = quyết định — N540 ③): như `ban_giao` nhưng đúng một quyết định, HV khác của lớp giữ việc.
  * Quyền: như bật Khẩn — Head / Quản trị / CX / GĐCN của chi nhánh lớp (`quanKhanCn`). Khôi phục: cùng quyền + dòng chưa bị đổi sau lúc xoá.
  */
 import { db, tx } from '../db.ts';
@@ -16,26 +17,27 @@ import { quanKhanCn } from '../worklist/giaoViec.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';
 import { boMonBanGiaoCt } from '../normal/regular.ts';
-import { apBoMon, docLenhPhieu, monBoCua, viecBanGiao } from './banGiao.ts';
+import { apBoMon, docLenhPhieu, monBoCua, suaPhieuDuoc, viecBanGiao } from './banGiao.ts';
 import { badRequest, conflict, forbidden, notFound } from '../util.ts';
 
-export type LoaiXoaBanGiao = 'ban_giao' | 'ban_giao_gv' | 'ban_giao_mon';
-export const laXoaBanGiao = (loai: string): loai is LoaiXoaBanGiao => loai === 'ban_giao' || loai === 'ban_giao_gv' || loai === 'ban_giao_mon';
+export type LoaiXoaBanGiao = 'ban_giao' | 'ban_giao_gv' | 'ban_giao_mon' | 'ban_giao_lenh';
+export const laXoaBanGiao = (loai: string): loai is LoaiXoaBanGiao => loai === 'ban_giao' || loai === 'ban_giao_gv' || loai === 'ban_giao_mon' || loai === 'ban_giao_lenh';
 const CHAN = 'Chỉ Head, Quản trị, CX hoặc GĐCN của chi nhánh lớp xoá được việc Bàn giao.';
 
-function lopCua(loai: LoaiXoaBanGiao, id: number): { id: number; code: string; branch_id: number | null; mon: string | null } {
+function lopCua(loai: LoaiXoaBanGiao, id: number): { id: number; code: string; branch_id: number | null; mon: string | null; hv?: string; sid?: number } {
   const lop = db().prepare(loai === 'ban_giao' ? 'SELECT id, code, branch_id, NULL AS mon FROM classes WHERE id = ?'
     : loai === 'ban_giao_mon' ? 'SELECT c.id, c.code, c.branch_id, v.mon FROM viec_ban_giao_mon v JOIN classes c ON c.id = v.lop_id WHERE v.id = ?'
+    : loai === 'ban_giao_lenh' ? 'SELECT c.id, c.code, c.branch_id, NULL AS mon, s.full_name AS hv, s.id AS sid FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_nguon_id JOIN students s ON s.id = l.student_id WHERE l.id = ?'
     : 'SELECT c.id, c.code, c.branch_id, NULL AS mon FROM ban_giao_gv b JOIN classes c ON c.id = b.class_id WHERE b.id = ?').get(id) as any;
   if (!lop) throw notFound('Không tìm thấy việc Bàn giao.');
   return lop;
 }
 
-export const coTheXoaBanGiao = (p: Principal, branchId: number | null) => quanKhanCn(p, branchId);
+const duocXoa = (p: Principal, loai: LoaiXoaBanGiao, lop: { id: number; branch_id: number | null }) => (loai === 'ban_giao_lenh' ? suaPhieuDuoc(p, lop.id, lop.branch_id) : quanKhanCn(p, lop.branch_id));
 
 export function xoaBanGiao(p: Principal, loai: LoaiXoaBanGiao, id: number): { ok: true; thungRacId: number } {
   const lop = lopCua(loai, id);
-  if (!coTheXoaBanGiao(p, lop.branch_id)) throw forbidden(CHAN);
+  if (!duocXoa(p, loai, lop)) throw forbidden(CHAN);
   const conn = db();
   const chup = new BoChup(conn);
   const luc = mocNghiepVu();
@@ -55,10 +57,11 @@ export function xoaBanGiao(p: Principal, loai: LoaiXoaBanGiao, id: number): { ok
       chup.chupSua('lenh_chuyen_lop', 'id IN (SELECT value FROM json_each(?))', JSON.stringify(ids));
       n = doi.filter(([l, m]) => apBoMon(p, l, m, true, luc)).length;
       if (n) dongBoViecChinh({ lenh: ids, boi: p.userId });   // như bỏ môn: việc con cuối hết → việc chính tự xong
-    } else if (loai === 'ban_giao') {
-      const dk = `lop_nguon_id = ? AND ${PHIEU_BAN_GIAO_MO_SQL('lenh_chuyen_lop')}`;
+    } else if (loai === 'ban_giao' || loai === 'ban_giao_lenh') {
+      const dk = `${loai === 'ban_giao' ? 'lop_nguon_id' : 'id'} = ? AND ${PHIEU_BAN_GIAO_MO_SQL('lenh_chuyen_lop')}`;
       chup.chupSua('lenh_chuyen_lop', dk, id);
       n = conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvcn = NULL WHERE ${dk}`).run(id).changes;
+      if (n && loai === 'ban_giao_lenh') dongBoViecChinh({ lenh: [id], boi: p.userId });   // như bỏ môn: việc con cuối hết → việc chính tự xong
     } else {
       chup.chupSua('ban_giao_gv_mon', `ban_giao_id = ? AND trang_thai = 'mo'`, id);
       chup.chupSua('ban_giao_gv', `id = ? AND trang_thai = 'mo'`, id);
@@ -66,8 +69,8 @@ export function xoaBanGiao(p: Principal, loai: LoaiXoaBanGiao, id: number): { ok
       conn.prepare(`UPDATE ban_giao_gv_mon SET trang_thai = 'huy' WHERE ban_giao_id = ? AND trang_thai = 'mo'`).run(id);
     }
     if (!n) throw badRequest('Việc Bàn giao này đã xong hoặc đã xoá — không còn gì để xoá.');
-    const nhan = `${loai === 'ban_giao' ? 'Bàn giao' : loai === 'ban_giao_mon' ? 'Bàn giao môn' : 'Bàn giao đổi GV'} · ${lop.code}`;
-    const thungRacId = ghiThungRac(conn, { loai: 'ban_giao', doiTuongId: id, nhan, classId: lop.id, branchId: lop.branch_id, nguoi: p.userId, chup, phu: { loai, luc } });
+    const nhan = `${loai === 'ban_giao' ? 'Bàn giao' : loai === 'ban_giao_lenh' ? `Bàn giao · ${lop.hv}` : loai === 'ban_giao_mon' ? 'Bàn giao môn' : 'Bàn giao đổi GV'} · ${lop.code}`;
+    const thungRacId = ghiThungRac(conn, { loai: 'ban_giao', doiTuongId: id, nhan, hocVienId: lop.sid ?? null, classId: lop.id, branchId: lop.branch_id, nguoi: p.userId, chup, phu: { loai, luc } });
     writeAudit({ actorUserId: p.userId, action: `${loai}.xoa`, entityType: loai, entityId: id, entityLabel: nhan, before: { n }, after: { thungRacId } });
     return { ok: true as const, thungRacId };
   });
@@ -76,7 +79,7 @@ export function xoaBanGiao(p: Principal, loai: LoaiXoaBanGiao, id: number): { ok
 /** Khôi phục (gọi từ `khoiPhucRac.kiemQuyen`): cùng quyền + dòng còn đúng như lúc xoá (người khác chưa bật lại / sửa quyết định) — ghi đè cả dòng nên phải chặn. */
 export function kiemKhoiPhucBanGiao(p: Principal, du: DuLieuRac, doiTuongId: number): void {
   const loai = du.phu?.loai as LoaiXoaBanGiao;
-  if (!coTheXoaBanGiao(p, lopCua(loai, doiTuongId).branch_id)) throw forbidden(CHAN.replace('xoá', 'khôi phục'));
+  if (!duocXoa(p, loai, lopCua(loai, doiTuongId))) throw forbidden(CHAN.replace('xoá', 'khôi phục'));
   for (const b of du.ban) {
     for (const d of b.dong as any[]) {
       const r = db().prepare(`SELECT * FROM ${b.bang} WHERE rowid = ?`).get(d.__r) as any;

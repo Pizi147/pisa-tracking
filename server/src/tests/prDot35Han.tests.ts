@@ -129,8 +129,8 @@ export async function runPrDot35HanTests(t: any) {
     /* Lệnh ra trước mốc: hạn = Chủ nhật trước tuần vào, không cộng 3 ngày. */
     conn.prepare(`UPDATE lenh_chuyen_lop SET ngay_ra_lenh = '2026-12-30', han_gvcn = date(tuan_bat_dau, '-1 day'), han_gvbm = date(tuan_bat_dau, '-1 day') WHERE lop_nguon_id = ?`).run(nguon);
     bang(doiFinal(T6), [['2027-01-10', '2027-01-10'], ['2027-01-17', '2027-01-17']], 'lệnh cũ giữ hạn');
-    conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvcn = '2027-01-05', han_gvbm = NULL WHERE lop_nguon_id = ?`).run(nguon);
-    bang(doiFinal(T6), [['2027-01-10', '2027-01-10'], ['2027-01-17', '2027-01-17']], 'hạn đã quá → Chủ nhật trước tuần vào, như trước nay');
+    conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvcn = '2027-01-05' WHERE lop_nguon_id = ?`).run(nguon);
+    bang(doiFinal(T6).map((x) => x[0]), ['2027-01-05', '2027-01-05'], 'dời Final không đụng hạn bàn giao (N540 ②)');
     bang([d.hanTruocTuanVao('2027-01-11', T6)], ['2027-01-11'], 'hàm có mức tối thiểu');
   }));
 

@@ -272,10 +272,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
   const dich = (lopDich.data?.lop ?? []).find((l) => l.id === toClassId) ?? null;
   const ds = dsLopDich(lopDich.data?.lop ?? []);
   /* OV-11d (HV-13): CÙNG hạn máy chủ ghi lên lệnh — lệnh đang có mà không đổi tuần giữ hạn đã lưu; còn lại `hanBanGiaoLenh` theo tuần đang chọn (N333). */
-  const hanGvcn = (lenh?.tuan === tuan ? lenh.hanGvcn : null) ?? hanBanGiaoLenh({
-    nguonFt: !!nen?.hienTai.ft, boiCanh: xem.data?.boiCanh ?? (lopDich.data?.nguon.tuCuoiKhoa ? 'cuoi-khoa' : 'giua-khoa'),
-    tuanFinal: nen?.tuanFinal ?? null, ngay: nen?.today ?? homNay ?? '2000-01-01', tuanVao: tuan || null,
-  }).gvcn;
+  const hanGvcn = (lenh?.tuan === tuan ? lenh.hanGvcn : null) ?? hanBanGiaoLenh({ ngay: nen?.today ?? homNay ?? '2000-01-01', tuanVao: tuan || null }).gvcn;
   const dangHoc = nen?.hienTai;
   /* Xem trước của ĐÚNG lớp đang chọn (đổi lớp → đường mới, dữ liệu cũ không dùng). */
   const xemLop = !dx && toClassId && xem.data?.huong && !xem.loading ? xem.data : null;
@@ -623,7 +620,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
     await api.get<XemChuyenLopData>(`/students/${sid}/chuyen-lop?toClassId=${id}${kem}`)
       .then((r) => { if (dung()) setXem((m) => ({ ...m, [sid]: { nguonFt: r.hienTai.ft, dichFt, khiChuyen: r.khiChuyen, canhBao: r.canhBao, hoiTarget: canHoiTarget(r.hienTai.ft, dichFt, r.targetSan), coKck: r.datKck, canLyDo: !!r.canLyDo, caseDoiGv: r.caseDoiGv ?? [],
         seGiao: r.seGiao ? { g: r.seGiao, hanBg: (tv) => (r.lenh?.tuan === tv ? r.lenh.hanGvcn : null)
-          ?? hanBanGiaoLenh({ nguonFt: r.hienTai.ft, boiCanh: r.boiCanh ?? 'giua-khoa', tuanFinal: r.tuanFinal ?? null, ngay: r.today, tuanVao: tv || null }).gvcn } : null } })); })
+          ?? hanBanGiaoLenh({ ngay: r.today, tuanVao: tv || null }).gvcn } : null } })); })
       .catch((e: any) => { if (dung()) { setXem((m) => ({ ...m, [sid]: { loi: loiMayChu(e) } })); setLoiEm((m) => ({ ...m, [sid]: loiMayChu(e) })); } });
   };
   /* N298 ⑥: một lớp cho mọi HV đang tick, trừ HV đã đổi riêng. Điền hết ô lớp ngay, xem trước 5 HV một lần. */

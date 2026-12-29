@@ -2752,6 +2752,12 @@ api.put('/lenh-chuyen/:id/ban-giao', requireAuth, wrap((req) => {
   banGiaoSvc.suaBanGiao(principalOf(req), pInt(req, 'id'), String(req.body?.nhanXetChung ?? ''));
   return { ok: true };
 }));
+/* N540 ③: sửa hạn bàn giao của MỘT HV — { han: 'YYYY-MM-DD' | null (về hạn theo tuần chuyển), hanCu }. */
+api.put('/lenh-chuyen/:id/han-ban-giao', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  banGiaoSvc.suaHanLenh(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+  return { ok: true };
+}));
 /* ④c (PTA 03/12): GVCN lớp nguồn / Head mở lại phiếu đã xác nhận — về chưa xác nhận, việc GVBM không sinh lại. */
 api.post('/lenh-chuyen/:id/mo-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
