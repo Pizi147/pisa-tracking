@@ -493,6 +493,7 @@ export function hocLai(p: Principal, studentId: number, o: {
    *  ngay trong cùng giao dịch. `quayLai`: Học lại do Lưu trữ › Quay lại học — chỉ lần này `hoanTacQuayLai` gỡ được (Bước tiếp / hàng loạt có đường Hoàn tác riêng). */
   lopKetThucDuoc?: boolean; quayLai?: boolean;
   /** Nơi gọi chuyển lớp ngay sau đó rồi tự báo (`tuyenLeHv` ở lớp mới) — không báo ở lớp cũ đã kết thúc. */ baoSau?: boolean;
+  /** N539 ⑳: Bước tiếp › Lộ trình mới của HV đang ở Lưu trữ = quay lại học, báo đủ người. */ baoDu?: boolean;
   /** Đợt 61: như `SuKienLe.vaoLop`. */ vaoLop?: string | null;
 } = {}) {
   /* N224: nhóm xử lý Lưu trữ — một cổng với `lopChoHocLai`, cờ `quyen.hocLai`, hàng loạt `hoc-lai`; phía TVV / Admin làm bằng quyền tạm cùng phạm vi. */
@@ -601,7 +602,7 @@ export function hocLai(p: Principal, studentId: number, o: {
     /* S3 L32 (lộ trình mới) / L34 (học lại về lộ trình cũ): việc chính + GVCN · BPXL nhận thông tin, hoặc chỉ chuông. */
     /* N227: mô tả ghi lộ trình (+ trước) · Target · lớp trước (sang lớp mới) · tuần bắt đầu (mã tuần) · lý do. */
     const lopViec = { lop: lopMoi?.code ?? (khoiPhuc[0] ? enr.code : null), tuLop: lopMoi && khoiPhuc[0] ? enr.code : null };   // N227: "Lớp: {cũ} → {mới} · …"
-    if (o.baoSau) { /* nơi gọi báo */ } else if (moi.loTrinhId) tuyenLeHv(p, 'lo_trinh_moi', studentId, moi.loTrinhId, dongLoTrinh(conn, 'lo_trinh_moi', moi.loTrinhId, { ngay: date, lyDo, ...lopViec }), o.taoViec, !!lopMoi, o.vaoLop);
+    if (o.baoSau) { /* nơi gọi báo */ } else if (moi.loTrinhId) tuyenLeHv(p, 'lo_trinh_moi', studentId, moi.loTrinhId, dongLoTrinh(conn, 'lo_trinh_moi', moi.loTrinhId, { ngay: date, lyDo, ...lopViec }), o.taoViec, !!lopMoi, o.vaoLop, { quayLai: !!(o.quayLai || o.baoDu) });
     else tuyenLeHv(p, 'quay_lai', studentId, studentId, [...dongLoTrinh(conn, 'quay_lai', loTrinhKhoiPhuc[0] ?? null, { ngay: date, lyDo, ...lopViec }), ...dongXemMtThem(studentId, date)], o.taoViec, !!lopMoi);
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });

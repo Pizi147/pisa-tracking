@@ -19,6 +19,7 @@ import { addJourney, notifyLo, writeAudit, writeAuditLo } from '../platform/audi
 import { closeCasesBySystem, closeCasesOnProgrammeSwitch, dongPhoiHopLoTrinh, programmeOfCase } from '../cases/systemClose.ts';
 import { boQuyetDinhNghi } from './lenhChuyen.ts';
 import { taoMtMacDinh, taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
+import { baoTrongLo } from '../worklist/tuyenLe.ts';
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { isRatioClass, programmeByCode, taoBaiThuongMacDinh, theoLopMoiKhiChuyen } from '../normal/regular.ts';
 import { cuoiKhoaTheoHocVien, sauChuyenCuoiKhoa } from '../normal/cuoiKhoa.ts';
@@ -987,4 +988,5 @@ export function apDungBaoLuuCaLop(p: Principal, o: { fromClassId: number; ngay: 
       dongLuuTru: dongViecLuuTru(p.userId, d.sid, o.ngay, 'luu_tru') },
   })));
   ghiSoHocVien(ids);   // SỔ NGHĨA VỤ: em tạm dừng từ ngày này
+  baoTrongLo('tam_dung', p.userId, ...ids);   // N539 ⑳: một tin cho cả lô
 }

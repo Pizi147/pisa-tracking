@@ -18,6 +18,7 @@ import { notifyLo } from '../platform/audit.ts';
 import { sauMoLaiHopViPham } from '../worklist/giaoViec.ts';
 import { goTinTuXongSos, moChaTuXong } from '../yThuc/sosCha.ts';
 import { ROI } from '../classes/lienPhongBan.ts';
+import { headGdcnO, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
 import { caseTopicLabel, duongHoSoHocVien } from '../../../shared/domain/index.ts';
 
 /** N273 (Việc để sau PR-53): chuông GV giữ Case khi Case đóng vì HV Tạm dừng; Hoàn tác gỡ tin chưa đọc. */
@@ -53,7 +54,10 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
   const luc = nowIso(), tamDung = lyDoCase === 'luu_tru', json = (x: unknown) => JSON.stringify(x);
   const caseMo = bao ? db().prepare(`SELECT c.id, ou.id AS u, c.topic, s.full_name AS hv FROM sos_cases c JOIN students s ON s.id = c.student_id
       LEFT JOIN users ou ON ou.id = c.owner_user_id AND ou.status = 'active' AND ou.deleted_at IS NULL WHERE c.student_id = ? AND c.status != 'done'`).all(studentId) as { id: number; u: number | null; topic: string | null; hv: string }[] : [];
-  notifyLo(caseMo.flatMap((c) => c.u && c.u !== actorUserId ? [{ nhom: 'biet' as const, userId: c.u, kind: 'case_giao', title: `Case ${c.topic ? caseTopicLabel(c.topic) : 'Ý thức'} đã đóng · ${c.hv} · HV Tạm dừng`,
+  /* N539 ⑳: GV, Head, GĐCN của lớp đã có tin "Tạm dừng" của lần này → chỉ báo người giữ Case ngoài lớp. */
+  const lop = caseMo.length ? db().prepare(`SELECT c.id, c.branch_id AS cn FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status IN ('active', 'paused') ORDER BY e.status = 'active' DESC, e.id DESC LIMIT 1`).get(studentId) as { id: number; cn: number | null } | undefined : undefined;
+  const coTin = new Set(lop ? [...nguoiVaoLop(lop.id, lop.cn).keys(), ...headGdcnO(lop.cn).map((x) => x.u)] : []);
+  notifyLo(caseMo.flatMap((c) => c.u && c.u !== actorUserId && !coTin.has(c.u) ? [{ nhom: 'biet' as const, userId: c.u, kind: 'case_giao', title: `Case ${c.topic ? caseTopicLabel(c.topic) : 'Ý thức'} đã đóng · ${c.hv} · HV Tạm dừng`,
     entityType: 'student', entityId: studentId, dedupKey: KHOA_CASE_DONG(c.id) + luc, duong: duongHoSoHocVien(studentId) }] : []));
   const cs = lyDoCase ? closeCasesBySystem({ actorUserId, studentId, reason: lyDoCase, on: ngay }) : null;
   /* Đợt 28a: câu đọc không chờ nhau đi một lượt (chỉ trong giao dịch gộp). */

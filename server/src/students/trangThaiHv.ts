@@ -7,7 +7,7 @@
  */
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { chayHenNgay, db, docKhiMo, docTruocGhi, ghiGop, theoLo, tx } from '../db.ts';
-import { dongXemMtThem, boChuongKetThuc, docTaoViec, gomKetThucHoc, seGiaoTuyenLe, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
+import { dongXemMtThem, boChuongKetThuc, docTaoViec, gomKetThucHoc, seGiaoTuyenLe, trongLuot, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, tachKck, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type ViecSeGiao, type MucTieuLenh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, loi, nowIso } from '../util.ts';
@@ -258,7 +258,8 @@ export function thongTinQuayLai(p: Principal, studentId: number, /** Rà #2939 �
 }
 
 type VaoQuayLai = { cach?: unknown; lopMoiId?: unknown; date?: unknown; tuan?: unknown; taoViec?: unknown; mucTieu?: unknown;
-  thiTiep?: unknown; monDangKy?: unknown; route?: unknown; routeTen?: unknown };
+  thiTiep?: unknown; monDangKy?: unknown; route?: unknown; routeTen?: unknown;
+  /** N539 ⑳: khoá chung của một lần bấm Quay lại học nhiều HV → gom một tin (`trongLuot`). */ luot?: unknown };
 /** N224 ⑩: hẹn Quay lại học (`students.hen_quay_lai`, JSON) — đầu vào đã kiểm + người hẹn; `truoc` = hẹn bị lần lưu này thay (Hoàn tác trả về). */
 type HenQuayLai = { tuan: string; vao: VaoQuayLai & { cach: CachQuayLai }; nguoi: number; luc: string; truoc?: HenQuayLai | null };
 const HEN_CUA = 'SELECT hen_quay_lai_tuan AS t, hen_quay_lai AS j FROM students WHERE id = ?';
@@ -272,7 +273,7 @@ export const ghiHen = (tuan: string | null, j: string, id: number) => { if (!db(
  * (như "Hẹn bắt đầu" của Bước tiếp), tới tuần thì `chayHenQuayLai` làm đúng lựa chọn đó với ngày = Thứ Hai đã hẹn. Lưu lại = sửa hẹn.
  */
 /** Đợt 37a: sang lớp khác chụp cả dữ liệu của HV để Hoàn tác → giao dịch gộp (`ghiGop`, db.ts). */
-export const quayLaiHoc = (...a: Parameters<typeof quayLaiGoc>): ReturnType<typeof quayLaiGoc> => (a[2].lopMoiId ? ghiGop(() => quayLaiGoc(...a)) : quayLaiGoc(...a));
+export const quayLaiHoc = (...a: Parameters<typeof quayLaiGoc>): ReturnType<typeof quayLaiGoc> => trongLuot(a[2].luot, () => (a[2].lopMoiId ? ghiGop(() => quayLaiGoc(...a)) : quayLaiGoc(...a)));
 function quayLaiGoc(p: Principal, studentId: number, o: VaoQuayLai) {
   const homNay = demoToday();
   const tuan = o.tuan === undefined || o.tuan === null || o.tuan === '' ? homNay : String(o.tuan);
@@ -495,7 +496,8 @@ function chupDoiLop<T>(p: Principal, studentId: number, lopIds: readonly number[
  */
 export function xepLopCoHoanTac<T>(p: Principal, studentId: number, lopMoiId: number, fn: () => T): T {
   const giu = db().prepare(`SELECT e.class_id AS id FROM enrollments e JOIN students s ON s.id = e.student_id AND s.status = 'inactive' WHERE e.student_id = ? AND e.status = 'paused' ORDER BY e.id DESC LIMIT 1`).get(studentId) as { id: number } | undefined;
-  return giu ? ghiGop(() => tx(() => chupDoiLop(p, studentId, [giu.id, lopMoiId], fn))) : fn();
+  /* N539 ⑳: xếp lớp cho HV Tạm dừng cũng là quay lại học — GV, Head lớp mới có tin "chuyển vào lớp". */
+  return giu ? ghiGop(() => tx(() => chupDoiLop(p, studentId, [giu.id, lopMoiId], () => { const r = fn(); tuyenLeHv(p, 'quay_lai', studentId, studentId, [], false, true); return r; }))) : fn();
 }
 
 /** Case mới nằm trong lộ trình / lượt thi mà lần đảo vừa gỡ (`traLai` ở Thùng rác cũng kiểm bằng câu này). */
