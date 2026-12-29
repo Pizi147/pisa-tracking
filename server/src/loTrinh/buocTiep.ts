@@ -46,7 +46,7 @@ import { COT_SAU_THI, MUC_BO_CHON, NGAY_CO_KQ } from './cotSauThi.ts';
 import { lopCuoiCuaLoTrinh, sauThiHieuLuc } from './thiThat.ts';
 import { gioHan } from '../worklist/hanGio.ts';
 import { chuViecTvv, coTheGiuViecTvv, khongTvvDong } from '../worklist/viecTvv.ts';
-import { ghiHanhTrinh, ghiNhatKy, notify, notifyLo } from '../platform/audit.ts';
+import { ghiHanhTrinh, ghiNhatKy, notify, notifyLo, theoHen, vaiTheoHen } from '../platform/audit.ts';
 import { gvcnCua } from '../fasttrack/skillSchedule.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { CO_KET_QUA_THI_SQL } from '../students/tamDung.ts';
@@ -1020,27 +1020,27 @@ function boChonGop(p: Principal, cycleId: number, motBuoc = false) {
 }
 
 /** N254: Học tiếp hẹn tuần cũng tới hạn ở đây — mỗi loại một nhánh có chỉ mục một phần riêng (`idx_cycle_hen_lo_trinh`, `idx_cycle_hen_hoc_tiep`). */
-export const docHenBatDau = (homNay: string) => db().prepare(`SELECT id FROM (SELECT id, buoc_tiep_hen FROM learning_cycles WHERE buoc_tiep = 'lo_trinh_moi' AND buoc_tiep_hen IS NOT NULL AND buoc_tiep_hen <= ?
-      UNION ALL SELECT id, buoc_tiep_hen FROM learning_cycles WHERE buoc_tiep = 'hoc_tiep' AND buoc_tiep_hen IS NOT NULL AND buoc_tiep_hen <= ?) ORDER BY buoc_tiep_hen, id LIMIT 20`)
+export const docHenBatDau = (homNay: string) => db().prepare(`SELECT id, buoc_tiep FROM (SELECT id, buoc_tiep, buoc_tiep_hen FROM learning_cycles WHERE buoc_tiep = 'lo_trinh_moi' AND buoc_tiep_hen IS NOT NULL AND buoc_tiep_hen <= ?
+      UNION ALL SELECT id, buoc_tiep, buoc_tiep_hen FROM learning_cycles WHERE buoc_tiep = 'hoc_tiep' AND buoc_tiep_hen IS NOT NULL AND buoc_tiep_hen <= ?) ORDER BY buoc_tiep_hen, id LIMIT 20`)
   .all(homNay, homNay) as any[];   // shortcut: 20 em / lượt quét, lượt sau làm tiếp
 
 /**
  * HẸN BẮT ĐẦU tới tuần (OV-13m) — cron Thứ Hai (`chotVangDinhKy`) + quét khi đọc (`quetLenhDenHan`). Một câu rẻ khi không có gì đến hạn; mỗi lộ trình một giao dịch, đọc lại
- * trong giao dịch (chạy hai lần liền → lần hai không làm gì). Ngày bắt đầu = đúng Thứ Hai đã hẹn (tuần đó là tuần 1), kể cả khi quét muộn. Thực hiện dưới tên người đã chọn.
+ * trong giao dịch (chạy hai lần liền → lần hai không làm gì). Ngày bắt đầu = đúng Thứ Hai đã hẹn (tuần đó là tuần 1), kể cả khi quét muộn. Quyền theo người đã chọn; Lịch sử, tin ghi hệ thống theo hẹn của họ (Đợt 62h).
  */
 export function batDauHenDenHan(homNay = demoToday()): number {
   const ds = docHenBatDau(homNay);
   let n = 0;
-  for (const { id } of ds) {
+  for (const { id, buoc_tiep: viec } of ds) {
     try {
-      tx(() => {
+      theoHen(NHAN_SAU_THI[viec as LuaChonSauThi], () => tx(() => {
         const c = docLoTrinh(id);
         if (!c || (c.buoc_tiep !== 'lo_trinh_moi' && c.buoc_tiep !== 'hoc_tiep') || !c.buoc_tiep_hen || c.buoc_tiep_hen > homNay) return;
         const g = JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep;
         if (c.buoc_tiep === 'hoc_tiep') {
           /* N254: áp đúng đường "Ngay bây giờ" (`apHocTiep`) với đầu vào đã kiểm lúc chọn (`vao`), dưới tên người đã chọn; ngày = hôm nay (lần quét đầu của tuần hẹn). */
           const v = g.vao ?? {};
-          const boi = loadPrincipal(c.buoc_tiep_boi);
+          const boi = vaiTheoHen(loadPrincipal(c.buoc_tiep_boi));
           const mucTieu = v.mucTieu ?? null;
           apHocTiep(nguoiLam(boi, c, { heThong: true }), boi, c, homNay, g, {
             tg: mucTieu === null ? null : docTarget(mucTieu), mucTieu, lopMoiId: Number(v.lopMoiId) || null, thiTiep: typeof v.thiTiep === 'string' ? v.thiTiep : null,
@@ -1050,14 +1050,14 @@ export function batDauHenDenHan(homNay = demoToday()): number {
           if (g.vao) delete g.vao.batDau;   // đã áp = như "Ngay bây giờ": sửa ô sau đó không gửi lại tuần đã qua (tuần giữ ở `batDauTuan`)
           n++;
         } else if (!g.lenhId) {
-          const q = nguoiLam(loadPrincipal(c.buoc_tiep_boi), c, { heThong: true });
+          const q = nguoiLam(vaiTheoHen(loadPrincipal(c.buoc_tiep_boi)), c, { heThong: true });
           batDauBangHocLai(q, c, { date: c.buoc_tiep_hen, lopMoiId: g.lopMoiId ?? null, mucTieu: g.mucTieu ?? null, taoViec: (g.vao?.taoViec as boolean | undefined) ?? (g.lopMoiId ? undefined : false) }, g);   // P7 · N200 ② ô Tạo việc: `g.loTrinhMoi` đi theo
           if (g.thiTiep) { const moi = loTrinhCuoiCua(c.student_id); if (moi && moi !== c.id) updateCycle(q, moi, { examDate: g.thiTiep }); }   // N126 ⑫
           datHuong(id, 'lo_trinh_moi', g.loTrinhMoi?.route ?? (g.lopMoiId ? (db().prepare('SELECT route FROM classes WHERE id = ?').get(g.lopMoiId) as any)?.route ?? null : null), g);
           n++;
         }
         db().prepare('UPDATE learning_cycles SET buoc_tiep_hen = NULL, buoc_tiep_json = ? WHERE id = ?').run(JSON.stringify(g), id);
-      });
+      }));
     } catch (e) {
       /* Không bắt đầu được (Target / lớp / quyền đổi sau khi hẹn): ghi MỘT lần, lộ trình về "Chọn bước tiếp" (việc hiện lại, hạn cũ), báo người đã chọn — không thử lại mãi. */
       const loi = String((e as Error)?.message ?? e).slice(0, 300);

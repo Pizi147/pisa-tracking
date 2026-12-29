@@ -14,7 +14,7 @@ import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThan
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, loi, nowIso } from '../util.ts';
 import { can, coQuyenBuocTiepCtx, laAdminCua, loadPrincipal, nhomXuLy, quyenHoanTac, quyenTamXuLy, quyenTrangThai, require_, type Principal } from '../permissions.ts';
-import { addJourney, notify, writeAudit } from '../platform/audit.ts';
+import { addJourney, notify, theoHen, vaiTheoHen, writeAudit } from '../platform/audit.ts';
 import { DA_DOI_SAU, HOAN_TAC_PHUT, chupKhac, daoLai, luuGhiDao, timGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { LY_DO_HOAN_TAC, apThiMonQuayLai, docChoTrangThai, ghiVeTamDung, hoanTacQuayLai as hoanTacQuayLaiCu, hocLai, loTrinhDoKetThuc, nhatKyKetThucGanNhat, setStudentStatus, traHenQuayLai, transferStudent, viecTrangThaiCuoi } from './students.ts';
@@ -355,14 +355,14 @@ export function chayHenQuayLai(homNay = demoToday(), /** Rà #2939 ⑩-6: quét 
   for (const { id } of ds) {
     let nguoi: number | null = null;
     try {
-      tx(() => {
+      theoHen('Quay lại học', () => tx(() => {
         const r = db().prepare(HEN_CUA).get(id) as any;
         if (!r?.t || r.t > homNay) return;
         const h = JSON.parse(r.j) as HenQuayLai;
         nguoi = h.nguoi;
-        lamQuayLai(loadPrincipal(h.nguoi), id, h.vao, r.t);
+        lamQuayLai(vaiTheoHen(loadPrincipal(h.nguoi)), id, h.vao, r.t);
         n++;
-      });
+      }));
     } catch (e) {
       const msg = String((e as Error)?.message ?? e).slice(0, 300);
       console.error('[quay-lai] hẹn', id, msg);

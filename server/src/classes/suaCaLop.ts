@@ -3,7 +3,7 @@ import {
   CHI_SUA_THONG_TIN, chuTargetKck, fmtBand, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, ROI_LOP_SUA_CA_LOP, coONhapLienHe, locLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan, luuMon, luuMonCt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
-import { voiNguon, writeAudit } from '../platform/audit.ts';
+import { NGUOI_NK, TEN_NK, voiNguon, writeAudit } from '../platform/audit.ts';
 import { can, laAdminCua, napTruocPhamVi, require_, vaiTaiChiNhanh, vaiVoiEm, type Ctx, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, kiemKieuO, loi, loi as loiHttp, notFound, nowIso } from '../util.ts';
 import { chanDoiLienHe, chuanHoaSuaHoSo, docDauVao, docGrammar, dsTvv, kiemTvvCungChiNhanh, updateStudent } from '../students/students.ts';
@@ -293,7 +293,7 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
   /* PR-11: tên người sửa cuối (nhật ký hồ sơ em hoặc lộ trình) — MỘT câu, chỉ khi có ô lệch. */
   const xungDot = dong.filter((x) => x.issues.some((i) => i.xungDot));
   if (xungDot.length) {
-    const ten = new Map((conn.prepare(`SELECT json_extract(j.value, '$[0]') AS sid, (SELECT u.full_name FROM audit_logs a JOIN users u ON u.id = a.actor_user_id
+    const ten = new Map((conn.prepare(`SELECT json_extract(j.value, '$[0]') AS sid, (SELECT ${TEN_NK} FROM audit_logs a JOIN users u ON u.id = ${NGUOI_NK}
         WHERE (a.entity_type = 'student' AND a.entity_id = json_extract(j.value, '$[0]')) OR (a.entity_type = 'learning_cycle' AND a.entity_id = json_extract(j.value, '$[1]'))
         ORDER BY a.id DESC LIMIT 1) AS ten FROM json_each(?) j`).all(JSON.stringify(xungDot.map((x) => [x.s.id, x.c?.id ?? null]))) as any[]).map((x) => [x.sid as number, x.ten as string | null]));
     for (const x of xungDot) {
