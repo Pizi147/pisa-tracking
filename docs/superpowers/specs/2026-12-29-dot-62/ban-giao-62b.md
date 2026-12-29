@@ -85,6 +85,11 @@ PTA rà ra năm lỗi, cả năm tái hiện được bằng phép kiểm đỏ 
 - Hai nguyên nhân: 62b hỏi thẻ "Bỏ n phần" lại cho từng mục lấy lại (3 câu); 62g thêm thẻ duyệt vào `dongSos` nên Đổi bước chụp bảng đó hai lần (2 câu).
 - Sửa: `doiBuoc` gỡ một lần cho cả lô trước khi trả từng mục (`boDaQuyet`), bỏ dòng chụp trùng ở `dongDoi`. Luật không đổi. Đổi 1 mục 100 → 98, Hoàn tác 30. Phép kiểm D62b-18.
 
+### Hai phép quá trần tìm thêm khi quét mọi tệp có trần
+- **Lưu phân công GV** (`prDot21a` GG-10, trần 77 lượt mạng): lớp 19 79, lớp 16 78, nay đạt. Hạn cũ khi đổi về người cũ (`hanTruocKhiRoi`) đi chung lượt với hạn theo luật.
+- **Đổi người viết báo cáo cho một HV** (`prDot32b` D32b-14, trần 60 câu): 61 → 56. Tên bài của việc Case đã xong đọc ngay trong câu Case, thôi hỏi từng lớp.
+- Còn đỏ, không thuộc 62b: `prDot40b` 40b-8 so chữ trong `DongYtHv.tsx`, dòng "Gán TVV" đã đổi ở 62d (`96830cb0e`).
+
 ## Đã kiểm
 - `tsc` máy chủ và web sạch. Gỡ mã từng ý thì cả 14 ca D62b đỏ, trả lại thì xanh.
 - 125 tệp phép kiểm liên quan (Case, duyệt, Công việc, SOS, hạn, xoá và khôi phục) cùng chuỗi chính của `run.ts`: xanh, trừ L17 đã đỏ sẵn (mục 9). Bộ đo `tocDo.run`: xanh.
