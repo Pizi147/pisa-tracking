@@ -438,9 +438,9 @@ export function veTuXongSos(id: number, boi: number): boolean {
   db().prepare('DELETE FROM viec_giao_lan WHERE id = ?').run(mo.id);
   return true;
 }
-/** Gỡ lần tự xong đang đứng khi việc chính còn việc con mở: bỏ luôn dòng lịch sử, như chưa từng khép. Trả false khi không có gì để gỡ. TRONG tx. */
-export function goTuXongSos(id: number): boolean {
-  if (!(db().prepare('SELECT con_mo FROM v_sos_cha_dem WHERE attempt_id = ?').get(id) as { con_mo: number } | undefined)?.con_mo) return false;
+/** Gỡ lần tự xong đang đứng khi việc chính còn việc con mở (`veTam`, N541: cả khi hết việc con vì SOS về tạm): bỏ luôn dòng lịch sử, như chưa từng khép. Trả false khi không có gì để gỡ. TRONG tx. */
+export function goTuXongSos(id: number, veTam = false): boolean {
+  if (!veTam && !(db().prepare('SELECT con_mo FROM v_sos_cha_dem WHERE attempt_id = ?').get(id) as { con_mo: number } | undefined)?.con_mo) return false;
   if (!db().prepare(`UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = ? AND ly_do = '${LY_DO_TU_XONG_SOS}'`).run(id).changes) return false;
   db().prepare(`DELETE FROM viec_giao_lan WHERE id = (SELECT MAX(id) FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'tu_xong_con')`).run(id);
   return true;

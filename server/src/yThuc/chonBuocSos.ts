@@ -276,7 +276,7 @@ const buocDangCho = (yc: YeuCauRow): any[] => db().prepare(`SELECT * FROM sos_co
 const luotCuaThe = (yc: YeuCauRow): number => (db().prepare('SELECT attempt_id AS id FROM sos_coordination_actions WHERE id = ?').get(yc.doi_tuong_id) as { id: number }).id;
 const kyNangCuaThe = (yc: YeuCauRow): number[] => ((JSON.parse(yc.du_lieu!) as { kyNang?: KyNangXinBo[] }).kyNang ?? []).map((k) => k.caseId);   // thẻ N434 cũ không có
 /** Thẻ đóng cách nào thì dòng chọn cũng xong (người và ngày = lúc GVCN chọn). Gọi SAU khi các bước đã đổi: việc chính tự khép khi không còn gì mở. */
-const khepDongChon = (chonId: number) => db().prepare(`UPDATE sos_coordination_actions SET status = 'done', remove_reason_code = NULL, removed_at = NULL, updated_at = ?2,
+export const khepDongChon = (chonId: number) => db().prepare(`UPDATE sos_coordination_actions SET status = 'done', remove_reason_code = NULL, removed_at = NULL, updated_at = ?2,
     (performed_by, performed_on) = (SELECT nguoi_xin, date(tao_luc, '+7 hours') FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND doi_tuong_id = ?1 ORDER BY id DESC LIMIT 1) WHERE id = ?1 AND status != 'done'`).run(chonId, nowIso());
 const ghiNhatKy = (boi: number | null, r: any, action: 'remove' | 'reopen', after: Record<string, unknown>) => writeAudit({ actorUserId: boi, action: `sos_coordination.${action}`, entityType: 'sos_coordination_action',
   entityId: r.id, entityLabel: r.kind, before: { status: r.status, removeReason: r.remove_reason_code, removeText: r.remove_reason_text }, after });

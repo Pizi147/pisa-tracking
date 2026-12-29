@@ -14,7 +14,8 @@ export async function runPrN134Tests(t: YThucTestKit) {
   const absence: any = await import('../fasttrack/absence.ts');
   const week: any = await import('../platform/week.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
-  const { migratePrN134, luotChotSaiN134, veTamN134, KHOA_N134 } = await import('../migrate/prN134.ts');
+  const { migratePrN134, luotChotSaiN134, KHOA_N134 } = await import('../migrate/prN134.ts');
+  const { veTamSos } = await import('../yThuc/sosVeTam.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nN134 · SOS chỉ chốt khi đủ điểm');
 
@@ -120,7 +121,7 @@ export async function runPrN134Tests(t: YThucTestKit) {
     conn.prepare('DELETE FROM demo_config WHERE key = ?').run(KHOA_N134);
     const ds = luotChotSaiN134(conn);
     assert(ds.includes(a) && ds.includes(b), `lượt chốt sai: ${JSON.stringify(ds.filter((x: number) => luot.includes(x)))}`);
-    const ke = veTamN134(conn, [a, b], false);
+    const ke = veTamSos(conn, [a, b], false);
     const applied: string[] = [];
     const lam = migratePrN134(conn, applied).filter((d: any) => luot.includes(d.attemptId));
     assert(JSON.stringify(ke) === JSON.stringify(lam), `kế hoạch khớp làm: ${JSON.stringify(ke)} · ${JSON.stringify(lam)}`);
@@ -128,7 +129,7 @@ export async function runPrN134Tests(t: YThucTestKit) {
     assert(viecCho(a).length === 0 && caseThat(a).length === 0 && caseTam(a).length === 1, `a: chờ ${viecCho(a).length}, thật ${caseThat(a).length}, tạm ${caseTam(a).length}`);
     assert(caseTam(a)[0].han_xac_nhan === null, 'Case tạm không hạn');
     assert(!one(`SELECT 1 x FROM case_interventions WHERE case_id = ? AND status != 'cancelled'`, caseTam(a)[0].id), 'PA quy chế chờ đã huỷ');
-    assert(all(`SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'removed' AND remove_reason_code = 'system_sos_changed'`, a).length === truocA.length, 'việc bỏ có lý do hệ thống');
+    assert(all(`SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'removed' AND remove_reason_code = 'system_ve_tam'`, a).length === truocA.length, 'việc bỏ có lý do hệ thống');
     assert(viecCho(b).length === 1 && viecCho(b)[0].id === truocB[0].id && caseThat(b).length === 1, `b: giữ việc đã ghi ${viecCho(b).length}, Case ${caseThat(b).length}`);
     assert(one(`SELECT COUNT(*) n FROM sos_case_history WHERE case_id = ? AND field = 'tam' AND new_value = '1'`, caseTam(a)[0].id).n === 1, 'lịch sử Case về tạm');
     assert(applied.length === 1 && /^N134: .*xoá \d+ chuông/.test(applied[0]), `nhật ký: ${applied.join(' | ')}`);
