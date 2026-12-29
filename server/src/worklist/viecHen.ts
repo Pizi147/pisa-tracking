@@ -23,19 +23,22 @@ import { headGdcnO, henDaBao, nguoiVaoLop, trongHenDaBao } from './nguoiNhan.ts'
 type Boi = Pick<Principal, 'userId'>;
 type LoaiHen = Extract<LoaiTuyenLe, 'lo_trinh_moi' | 'hoc_tiep' | 'quay_lai'>;
 /** Hẹn viết thành việc. `o` = các dòng mô tả [nhãn, giá trị], cũng là các ô so lúc sửa hẹn. */
-export type HenVao = { loai: LoaiHen; khoa: number; lop: number; tuan: string; tao: boolean; o: [string, string][];
+/** [nhãn, chữ, giá trị gốc]: tuần, ngày thi so theo giá trị gốc, chữ của chúng đổi theo năm đang đứng ("W2 JAN 2027" sang năm là "W2 JAN"). */
+export type OHen = [nhan: string, chu: string, goc?: string];
+export type HenVao = { loai: LoaiHen; khoa: number; lop: number; tuan: string; tao: boolean; o: OHen[];
   /** Lớp trước (dòng "Lớp: A → B"). */ tuLop?: string | null; /** Cũng là lần quay lại học (N539 ⑳). */ quayLai?: boolean; /** HV vào thẳng lớp của quyết định chuyển lớp: người lớp cũ cũng biết (Đợt 61). */ lopCu?: number; /** Dòng mô tả thêm, đổi hẹn không báo (nhắc MT sau khi nghỉ). */ phu?: string[] };
 export type ViecHen = HenVao & {
   luc: string; /** Người đặt hẹn đầu tiên. */ dat: number; /** Trạng thái HV lúc hẹn: khác đi thì việc đã đóng theo. */ tt: string;
   /** Hạn hệ thống đặt cho từng việc: người dùng sửa rồi thì giữ. */ han: Record<string, string>;
   /** Người phụ trách từng vai lần xét gần nhất: vai đổi người thì việc theo, giao tay cho người khác thì giữ. */ vai: Record<string, number>;
   /** Mọi người đã được báo hẹn này. */ nhan: number[];
-  /** Bản đảo của lần sửa / huỷ gần nhất + trạng thái trước đó. */ dao?: number; truoc?: ViecHen; huy?: true };
+  /** Bản đảo của lần sửa / huỷ gần nhất (ngày làm) + trạng thái trước đó. */ dao?: number; ngay?: string; truoc?: ViecHen; huy?: true;
+  /** Đã bắt đầu sớm: khoá lộ trình việc đang mang. */ khoaThat?: number };
 
 const J = (x: unknown) => JSON.stringify(x);
 const LOP = 'Lớp';
 export const tuanO = (tuan: string): string => tuanLich(tuan, demoToday()).replace(' ', '\u00a0');
-const chuO = (h: HenVao, [n, v]: [string, string]) => (n === LOP && h.tuLop && h.tuLop !== v ? `${h.tuLop} → ${v}` : v);
+const chuO = (h: HenVao, [n, v]: OHen) => (n === LOP && h.tuLop && h.tuLop !== v ? `${h.tuLop} → ${v}` : v);
 const dongCua = (h: HenVao): string[] => [...h.o.map((x) => `- ${x[0]}: ${chuO(h, x)}`), ...(h.phu ?? [])];
 const khoaTin = (h: HenVao) => `${h.loai}:${h.khoa}`;
 const khoang = (dau: string): [string, string] => [`${dau}:`, `${dau};`];
@@ -53,10 +56,11 @@ const docTin = (h: ViecHen) => db().prepare(`SELECT id, user_id AS u, read_at IS
 
 const BPXL = 'BPXL nhận thông tin';
 /** Người đang phụ trách của hẹn: việc con theo vai (trừ người đặt) và mọi người cần biết. `giu` = BPXL đang giữ. Học tiếp: TVV, GVCN (N257), thêm BPXL khi có việc. */
-function nguoiCua(dat: number, sid: number, h: HenVao, giu?: number): { con: ConLe[]; vai: Record<string, number>; nhan: number[] } {
+function nguoiCua(dat: number, sid: number, h: HenVao, giu?: number): { con: ConLe[]; vai: Record<string, number>; nhan: number[]; bao?: number[] } {
   const lop = docLop(h.lop), con = viecConLe(dat, h.loai, [lop], null, giu ? [giu] : []).get(lop.id)!;
-  const nhan = h.loai === 'hoc_tiep' ? [...tvvCua([sid]), ...con.filter((c) => h.tao || c.vai === 'GVCN').map((c) => c.u)] : [...con.map((c) => c.u), ...nguoiBaoLop(h.loai, lop, [sid], h.quayLai)];
-  return { con, vai: Object.fromEntries(con.map((c) => [c.ten, c.u])), nhan: [...new Set(nhan)] };
+  const bao = h.loai === 'hoc_tiep' ? undefined : nguoiBaoLop(h.loai, lop, [sid], h.quayLai);
+  const nhan = !bao ? [...tvvCua([sid]), ...con.filter((c) => h.tao || c.vai === 'GVCN').map((c) => c.u)] : [...con.map((c) => c.u), ...bao];
+  return { con, vai: Object.fromEntries(con.map((c) => [c.ten, c.u])), nhan: [...new Set(nhan)], bao };
 }
 /** Việc chính hẹn này đã sinh (việc của lần trước cùng khoá thì không phải). */
 const viecCua = (h: ViecHen): DongChinh | undefined => {
@@ -77,8 +81,8 @@ function baoLopCu(p: Boi, sid: number, h: HenVao, luc: string, tru: readonly num
   baoGvLop(p, h.loai, docLop(h.lopCu), { khoa: h.khoa, lop: h.lopCu, hv: [hocVien(sid)], dong: [], tao: false, tuan: h.tuan, hen: true, quayLai: h.quayLai, vaoLop: docLop(h.lop).code }, [...da, ...tru]);
 }
 function sinh(p: Principal, sid: number, h: HenVao, tru: readonly number[], dat = p.userId): ViecHen {
-  const luc = nowIso(), hv = hocVien(sid), { con, vai, nhan } = nguoiCua(dat, sid, h);
-  const giao = tuyenLe(p, h.loai, { khoa: h.khoa, lop: h.lop, hv: [hv], dong: dongCua(h), tao: h.tao, tuan: h.tuan, hen: true, quayLai: h.quayLai, tru, con });
+  const luc = nowIso(), hv = hocVien(sid), { con, vai, nhan, bao } = nguoiCua(dat, sid, h);
+  const giao = tuyenLe(p, h.loai, { khoa: h.khoa, lop: h.lop, hv: [hv], dong: dongCua(h), tao: h.tao, tuan: h.tuan, hen: true, quayLai: h.quayLai, tru, con, bao });
   baoLopCu(p, sid, h, luc, [...tru, ...giao]);
   return { ...h, luc, dat, tt: hv.tt, han: giao.length ? hanCua(h) : {}, vai, nhan };
 }
@@ -87,16 +91,20 @@ const hanCua = (h: HenVao): Record<string, string> => {
   return c ? Object.fromEntries((db().prepare('SELECT id, due_date AS han FROM tasks WHERE id = ?1 OR parent_task_id = ?1').all(c.id) as { id: number; han: string }[]).map((r) => [r.id, r.han])) : {};
 };
 
-/** Huỷ hẹn: việc còn mở Dừng hẳn, tin chưa đọc gỡ; ai đã đọc / đã xong và người đặt hẹn biết hẹn đã huỷ (người giữ việc còn mở nhận tin "Dừng hẳn" của chính việc đó). */
-function thoi(p: Principal, sid: number, h: ViecHen, chu: string, im = false): void {
+/** Ai đã biết hẹn này (đã đọc, đã xong việc, người đặt), trừ người còn giữ việc: việc Dừng hẳn thì họ có tin của chính việc đó. */
+export function aiBietHen(h: ViecHen): number[] {
   const c = viecCua(h), con = c ? docCon(c.id) : [];
   const giu = new Set(con.filter((x) => !dong(x.tt)).map((x) => x.u));
-  const bao = new Set([h.dat, ...docTin(h).filter((x) => x.doc).map((x) => x.u), ...con.filter((x) => x.tt === 'done').map((x) => x.u!)]);
+  return [...new Set([h.dat, ...docTin(h).filter((x) => x.doc).map((x) => x.u), ...con.filter((x) => x.tt === 'done').map((x) => x.u!)])].filter((u) => u && !giu.has(u));
+}
+/** Huỷ hẹn: việc còn mở Dừng hẳn, tin chưa đọc gỡ; ai đã biết thì có tin "Đã huỷ hẹn". `im` = hẹn chỉ đổi cách: nơi gọi báo Cập nhật, gộp vào tin Cập nhật còn chưa đọc. */
+function thoi(p: Principal, sid: number, h: ViecHen, chu: string, im = false): void {
+  const bao = im ? [] : aiBietHen(h);
   dungTuyenLe(h.loai, h.khoa, chu, h.luc, p.userId);
-  db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(...khoang(`hen-cap-nhat:${khoaTin(h)}`));
   if (im) return;
+  db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(...khoang(`hen-cap-nhat:${khoaTin(h)}`));
   const luc = nowIso(), hv = hocVien(sid);
-  notifyLo([...bao].filter((u) => u && u !== p.userId && !giu.has(u)).map((userId) => ({ nhom: 'biet', userId, kind: 'giao_viec', title: `Đã huỷ hẹn · ${TEN[h.loai]} · ${hv.ten}`, body: chuHen(h),
+  notifyLo(bao.filter((u) => u !== p.userId).map((userId) => ({ nhom: 'biet', userId, kind: 'giao_viec', title: `Đã huỷ hẹn · ${TEN[h.loai]} · ${hv.ten}`, body: chuHen(h),
     entityType: 'student', entityId: sid, dedupKey: `hen-huy:${khoaTin(h)}:${luc}`, duong: duongHoSoHocVien(sid) })));
 }
 const chuHen = (h: HenVao) => h.o.filter(([n]) => n === LOP || n === 'Bắt đầu').map((x) => chuO(h, x)).join(' · ');
@@ -105,9 +113,11 @@ type Doi = [nhan: string, cu: string, moi: string];
 const TRONG = '—';
 /** Các ô khác nhau giữa hai bản của hẹn. */
 export function doiCua(cu: Pick<HenVao, 'o'>, moi: Pick<HenVao, 'o'>): Doi[] {
-  const a = new Map(cu.o), b = new Map(moi.o);
-  return [...new Set([...b.keys(), ...a.keys()])].filter((k) => a.get(k) !== b.get(k)).map((k) => [k, a.get(k) ?? TRONG, b.get(k) ?? TRONG]);
+  const a = new Map(cu.o.map((x) => [x[0], x])), b = new Map(moi.o.map((x) => [x[0], x])), goc = (x?: OHen) => x?.[2] ?? x?.[1];
+  return [...new Set([...b.keys(), ...a.keys()])].filter((k) => goc(a.get(k)) !== goc(b.get(k))).map((k) => [k, a.get(k)?.[1] ?? TRONG, b.get(k)?.[1] ?? TRONG]);
 }
+/** Tin gộp qua năm mới: "W2 JAN 2027" và "W2 JAN" là một tuần. */
+const cungChu = (n: string, a: string, b: string): boolean => a === b || (n === 'Bắt đầu' || n === 'Thi tiếp') && [[a, b], [b, a]].some(([x, y]) => x.startsWith(y) && /^[ /]\d{2,4}$/.test(x.slice(y.length)));
 const sach = (s: string) => s.replace(/;/g, ',').replace(/→/g, '-');
 /** MỘT tin "Cập nhật" mỗi người mỗi hẹn: tin trước còn chưa đọc thì gộp vào (giữ giá trị đầu, lấy giá trị cuối); đổi về như cũ thì gỡ. */
 export function baoCapNhatHen(p: Boi, khoa: string, us: Iterable<number | null>, sid: number, tieuDe: string, doi: readonly Doi[], duong: ReadonlyMap<number, string> = new Map()): void {
@@ -119,10 +129,26 @@ export function baoCapNhatHen(p: Boi, khoa: string, us: Iterable<number | null>,
   notifyLo(ds.flatMap((userId) => {
     const gop = new Map((cu.get(userId) ?? '').split('; ').map((x) => /^(.+?): (.*) → (.*)$/.exec(x)).filter((x) => !!x).map((x) => [x![1], [x![2], x![3]]]));
     for (const [n, a, b] of doi) gop.set(n, [gop.get(n)?.[0] ?? sach(a), sach(b)]);
-    const con = [...gop].filter(([, [a, b]]) => a !== b);
+    const con = [...gop].filter(([n, [a, b]]) => !cungChu(n, a, b));
     return con.length ? [{ nhom: 'biet' as const, userId, kind: 'giao_viec', title: `Cập nhật · ${tieuDe}`, body: con.map(([n, [a, b]]) => `${n}: ${a} → ${b}`).join('; '),
       entityType: 'student', entityId: sid, dedupKey: `hen-cap-nhat:${khoa}:${luc}`, duong: duong.get(userId) ?? duongHoSoHocVien(sid) }] : [];
   }));
+}
+
+/** Hẹn đổi cách (giữ lớp ↔ quyết định chuyển lớp, Học tiếp ↔ Lộ trình mới): tin Cập nhật còn chưa đọc theo khoá mới rồi gộp như mọi lần sửa. Trả người đang có tin đó. */
+function doiKhoaCapNhat(tu: string, sang: string): number[] {
+  const cu = `hen-cap-nhat:${tu}`;
+  return tu === sang ? [] : (db().prepare('UPDATE notifications SET dedup_key = ? || substr(dedup_key, ?) WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ? RETURNING user_id AS u')
+    .all(`hen-cap-nhat:${sang}`, cu.length + 1, ...khoang(cu)) as { u: number }[]).map((r) => r.u);
+}
+/** Hẹn giữ lớp `h` vừa thành quyết định chuyển lớp: `biet` (đọc trước khi thôi việc) nhận một tin Cập nhật. */
+export function baoSangLenh(p: Principal, sid: number, h: ViecHen, biet: readonly number[], lenhId: number, moi: Pick<HenVao, 'o'>): void {
+  baoCapNhatHen(p, `lenh:${lenhId}`, [...biet, ...doiKhoaCapNhat(khoaTin(h), `lenh:${lenhId}`)], sid, `Chuyển lớp · ${hocVien(sid).ten}`, doiCua(h, moi));
+}
+/** Ngược lại: quyết định chuyển lớp đang chờ vừa thành hẹn giữ lớp `h`. Tin "huỷ quyết định" của lần này (từ `luc`) gộp vào. */
+export function baoRoiLenh(p: Principal, sid: number, lenhId: number, luc: string, cu: Pick<HenVao, 'o'>, h: ViecHen): void {
+  const thay = db().prepare('DELETE FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND created_at >= ? RETURNING user_id AS u').all(...khoang(`lenh_doi:${lenhId}`), luc) as { u: number }[];
+  baoCapNhatHen(p, khoaTin(h), [h.dat, ...thay.map((r) => r.u), ...doiKhoaCapNhat(`lenh:${lenhId}`, khoaTin(h))], sid, `${TEN[h.loai]} · ${hocVien(sid).ten}`, doiCua(cu, h));
 }
 
 /** Mô tả: các dòng của bản cũ → dòng bản mới, đứng đúng chỗ; chữ người dùng thêm giữ nguyên. */
@@ -140,7 +166,7 @@ function capNhat(p: Boi, sid: number, cu: ViecHen, moi: HenVao, vc: DongChinh | 
   const doi = doiCua(cu, moi), doiLop = cu.lop !== moi.lop, doiTuan = cu.tuan !== moi.tuan, sua = doi.length > 0 || doiLop || doiTuan, homNay = demoToday(), conn = db();
   const nay = nguoiCua(cu.dat, sid, moi, cu.vai[BPXL]), khac = (ten: string) => nay.vai[ten] !== cu.vai[ten];
   const roi = new Set(cu.nhan.filter((u) => !nay.nhan.includes(u))), moiNhan = nay.nhan.filter((u) => !cu.nhan.includes(u));
-  if (!sua && !o.hanLai && !o.song?.size && !roi.size && !moiNhan.length && !Object.keys({ ...cu.vai, ...nay.vai }).some(khac)) return { ...cu, ...moi };
+  if (!sua && !o.hanLai && !o.song?.size && !roi.size && !moiNhan.length && !Object.keys({ ...cu.vai, ...nay.vai }).some(khac)) return { ...cu, ...moi, o: cu.o };
   const hv = hocVien(sid), lop = docLop(moi.lop), tieuDe = `${TEN[moi.loai]} · ${hv.ten}`;
   const bao = new Set<number | null>([cu.dat]), giuViec = new Set<number>(), duong = new Map<number, string>(), them: ConMoi[] = [];
   const han = { ...cu.han };
@@ -197,7 +223,7 @@ function capNhat(p: Boi, sid: number, cu: ViecHen, moi: HenVao, vc: DongChinh | 
   if (vietLai) baoLopCu(p, sid, moi, cu.luc, tru);
   baoCapNhatHen(p, khoaTin(moi), bao, sid, tieuDe, doi, duong);
   const daGo = new Set(go.map((x) => x.u));
-  return { ...cu, ...moi, han, vai: nay.vai, nhan: vietLai ? nay.nhan : [...new Set([...cu.nhan.filter((u) => !daGo.has(u)), ...nay.nhan])] };
+  return { ...cu, ...moi, ...(sua ? {} : { o: cu.o }), han, vai: nay.vai, nhan: vietLai ? nay.nhan : [...new Set([...cu.nhan.filter((u) => !daGo.has(u)), ...nay.nhan])] };
 }
 
 /** Việc của hẹn đã đóng theo HV (Tạm dừng, Kết thúc học) → mở lại như trước lúc đóng. Trả các việc vừa mở. */
@@ -226,7 +252,10 @@ export function xetLaiHen(boi: number | null, o: { lop?: readonly number[]; hv?:
   cho.boi = boi ?? 0;
   if (!henTruocCommit('hen-viec', xetCho)) xetCho();
 }
+/** Lần lưu Bước tiếp này đã tự xét hẹn của HV: khỏi đọc lại trước COMMIT. */
+export const daXetHen = (sid: number): void => { cho.hv.delete(sid); };
 function xetCho(): void {
+  if (!cho.tatCa && !cho.lop.size && !cho.hv.size) return;
   const { tatCa, boi } = cho, lop = J([...cho.lop]), hv = J([...cho.hv]);
   cho.tatCa = false; cho.lop.clear(); cho.hv.clear();
   const ve = (bang: string, cot: string, sid: string, dk: string) => `SELECT '${bang}' AS bang, '${cot}' AS cot, id AS id, ${sid} AS sid, json_extract(${cot}, '$.viecHen') AS v FROM ${bang}
@@ -255,7 +284,7 @@ function dongChup(hs: readonly HenVao[]): DongChup[] {
 }
 function coChup(p: Boi, sid: number, cu: ViecHen, hs: readonly HenVao[], fn: () => ViecHen): ViecHen {
   const { kq, g } = chupKhac(db(), dongChup(hs), fn), { truoc: _, ...truoc } = cu;
-  return { ...kq, truoc, dao: g.rong ? undefined : luuGhiDao(db(), { loai: LOAI_DAO, bang: 'students', id: sid, nguoi: p.userId, ghi: g }) };
+  return { ...kq, truoc, ngay: demoToday(), dao: g.rong ? undefined : luuGhiDao(db(), { loai: LOAI_DAO, bang: 'students', id: sid, nguoi: p.userId, ghi: g }) };
 }
 /** Đảo lần sửa / huỷ `h.dao`. Người đã đọc tin của lần đó nhận một tin Cập nhật (tin đó đã gỡ theo). false = đã có người đổi việc sau đó. */
 function lui(p: Principal, sid: number, h: ViecHen): boolean {
@@ -267,34 +296,48 @@ function lui(p: Principal, sid: number, h: ViecHen): boolean {
   baoCapNhatHen(p, khoaTin(h.truoc), daDoc, sid, `${TEN[h.truoc.loai]} · ${hocVien(sid).ten}`, h.huy ? [['Hẹn', 'đã huỷ', chuHen(h.truoc)]] : doiCua(h, h.truoc));
   return true;
 }
-const nhuNhau = (a: HenVao, b: HenVao) => a.loai === b.loai && a.khoa === b.khoa && a.lop === b.lop && a.tuan === b.tuan && a.tao === b.tao && J(a.o) === J(b.o);
+const nhuNhau = (a: HenVao, b: HenVao) => a.loai === b.loai && a.khoa === b.khoa && a.lop === b.lop && a.tuan === b.tuan && a.tao === b.tao && !doiCua(a, b).length;
 
 /**
  * Việc của hẹn theo lần lưu này. `cu` = trạng thái đang giữ (`huy` = hẹn vừa huỷ, có thể khôi phục), `moi` = hẹn sau khi lưu (null = không còn hẹn).
- * `tru` = người đã có tin riêng của chính thao tác. Trả trạng thái mới để nơi gọi cất cùng hẹn.
+ * `tru` = người đã có tin riêng của chính thao tác · `dat` = người đặt hẹn, khi hẹn có từ trước mà chưa có việc · `im` = chỉ đổi cách, nơi gọi tự báo. Trả trạng thái mới để nơi gọi cất cùng hẹn.
  */
-export function dongBoViecHen(p: Principal, sid: number, cu: ViecHen | null | undefined, moi: HenVao | null, o: { chu: string; tru?: readonly number[] }): ViecHen | null {
+export function dongBoViecHen(p: Principal, sid: number, cu: ViecHen | null | undefined, moi: HenVao | null, o: { chu: string; tru?: readonly number[]; dat?: number; im?: boolean }): ViecHen | null {
   if (!cu && !moi) return null;
   /* Gửi trước các câu đọc chắc chắn cần, một hai lượt mạng thay vì từng câu. */
   const lop = [moi?.lop, moi?.lopCu].filter((x) => !!x) as number[];
   docTruocGhi([() => hocVien(sid), ...(cu ? [() => docTin(cu), () => { const c = viecCua(cu); if (c) docCon(c.id); }] : []),
     ...lop.flatMap((id) => [() => { const l = docLop(id); nguoiVaoLop(l.id, l.branch_id); headGdcnO(l.branch_id); }, ...(moi!.tao || !cu ? [() => viecConLe(p.userId, moi!.loai, [docLop(id)])] : [])])]);
-  if (moi && cu?.truoc && nhuNhau(cu.truoc, moi) && lui(p, sid, cu)) return theoHienTai(p, sid, { ...cu.truoc, nhan: [...new Set([...cu.truoc.nhan, ...cu.nhan])] });
-  if (!cu || cu.huy) return moi ? sinh(p, sid, moi, o.tru ?? []) : cu ?? null;
-  if (!moi) return coChup(p, sid, cu, [cu], () => { thoi(p, sid, cu, o.chu); return { ...cu, huy: true as const }; });
+  if (moi && cu?.truoc && nhuNhau(cu.truoc, moi) && lui(p, sid, cu)) return theoHienTai(p, sid, { ...cu.truoc, nhan: [...new Set([...cu.truoc.nhan, ...cu.nhan])] }, cu.ngay !== demoToday());
+  if (!cu || cu.huy) return moi ? sinh(p, sid, moi, [...o.tru ?? [], ...(o.dat ? [o.dat] : [])], o.dat) : cu ?? null;
+  if (!moi) return coChup(p, sid, cu, [cu], () => { thoi(p, sid, cu, o.chu, o.im); return { ...cu, huy: true as const }; });
   const vc = viecCua(cu), coViec = Object.keys(cu.han).length > 0;
   if (cu.loai === moi.loai && cu.khoa === moi.khoa && cu.tao === moi.tao && cu.tt === hocVien(sid).tt && (!coViec || (vc && vc.progress !== 'stopped'))) {
     return coChup(p, sid, cu, [cu], () => capNhat(p, sid, cu, moi, vc));
   }
   /* Đổi cách (Học tiếp ↔ Lộ trình mới), bật / tắt Tạo việc, hoặc việc đã đóng theo HV: thôi việc cũ, sinh lại. */
   return coChup(p, sid, cu, [cu, moi], () => {
+    const biet = aiBietHen(cu);
     thoi(p, sid, cu, o.chu, true);
-    const m = sinh(p, sid, moi, [cu.dat], cu.dat);
-    baoCapNhatHen(p, khoaTin(moi), [cu.dat], sid, `${TEN[moi.loai]} · ${hocVien(sid).ten}`, doiCua(cu, moi));
+    const m = sinh(p, sid, moi, [cu.dat], cu.dat), vc = viecCua(m);
+    const co = new Set([...o.tru ?? [], ...docTin(m).map((x) => x.u), ...(vc ? docCon(vc.id).map((x) => x.u) : [])]);   // lần này đã có tin, việc riêng
+    baoCapNhatHen(p, khoaTin(moi), [...biet, ...doiKhoaCapNhat(khoaTin(cu), khoaTin(moi))].filter((u) => u === cu.dat || !co.has(u)), sid, `${TEN[moi.loai]} · ${hocVien(sid).ten}`, doiCua(cu, moi));
     return m;
   });
 }
 
+/** Hoàn tác một lần bắt đầu sớm (`fn`): việc của hẹn để nguyên cho `dongBoViecHen` đổi về, không dừng rồi giao lại. */
+export const trongTraHen = <T>(h: ViecHen, fn: () => T): T => trongHenDaBao(h.lop, fn, { loai: h.loai, khoa: h.khoaThat ?? h.khoa });
+const noiKhoa = (loai: LoaiHen, tu: number, sang: number, luc: string): void => {
+  const cu = `tuyen-le:${loai}:${tu}`;
+  db().prepare('UPDATE tasks SET tuyen_khoa = ? WHERE tuyen_loai = ? AND tuyen_khoa = ? AND created_at >= ?').run(sang, loai, tu, luc);
+  db().prepare('UPDATE notifications SET dedup_key = ? || substr(dedup_key, ?) WHERE dedup_key >= ? AND dedup_key < ?').run(`tuyen-le:${loai}:${sang}`, cu.length + 1, ...khoang(cu));
+};
+/** Lần bắt đầu sớm đã gỡ: việc, tin mang lại khoá của hẹn. */
+export function traKhoaHen({ khoaThat, ...h }: ViecHen): ViecHen {
+  if (khoaThat) noiKhoa(h.loai, khoaThat, h.khoa, h.luc);
+  return h;
+}
 /** Hẹn đã sinh việc và HV vẫn như lúc hẹn → lượt thi hành không sinh, không báo lại. */
 export const daBaoLucHen = (h: ViecHen | null | undefined, tt: string): h is ViecHen => !!h && !h.huy && h.tt === tt;
 /** Tới tuần: hẹn theo hiện trạng lần cuối. null = chưa sinh việc, hoặc HV đổi trạng thái giữa chừng nên việc đã đóng theo → lúc thi hành sinh như làm ngay. */
@@ -305,11 +348,7 @@ export function henToiTuan(boi: number, sid: number, h: ViecHen | null | undefin
 /** Thi hành hẹn (`fn`) rồi nối việc sang khoá thật (`khoaMoi`: lộ trình vừa mở) để Hoàn tác, chuyển lớp sau này tìm đúng việc. */
 export function thiHanhHen<T>(h: ViecHen, sid: number, boi: number, fn: () => T, khoaMoi?: () => number | null): T {
   const kq = trongHenDaBao(h.lop, fn), k = khoaMoi?.();
-  if (k) {
-    db().prepare('UPDATE tasks SET tuyen_khoa = ? WHERE tuyen_loai = ? AND tuyen_khoa = ? AND created_at >= ?').run(k, h.loai, h.khoa, h.luc);
-    const cu = `tuyen-le:${khoaTin(h)}`;
-    db().prepare('UPDATE notifications SET dedup_key = ? || substr(dedup_key, ?) WHERE dedup_key >= ? AND dedup_key < ?').run(`tuyen-le:${h.loai}:${k}`, cu.length + 1, ...khoang(cu));
-  }
+  if (k) noiKhoa(h.loai, h.khoa, k, h.luc);
   noiChuyenLopTuyenLe([sid], boi);
   return kq;
 }

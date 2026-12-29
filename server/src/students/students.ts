@@ -36,7 +36,7 @@ import { boOKhongDoi } from '../platform/oVuaDoi.ts';
 
 import { veLanTamDung, HANH_DONG_TRANG_THAI, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, VIEC_CUOI_SQL, docViecCuoi, type ViecCuoi } from './tamDung.ts';
 import { sauDoiChiNhanhEm, theoTvvHienTai } from '../worklist/giaoViec.ts';
-import { xetLaiHen } from '../worklist/viecHen.ts';
+import { trongTraHen, xetLaiHen, type ViecHen } from '../worklist/viecHen.ts';
 
 
 
@@ -936,7 +936,7 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
     /* Rà PTA #2939 ①: chỉ Học lại do CHÍNH Quay lại học tạo (`quayLai`) — Học lại của Bước tiếp / hàng loạt hoàn tác ở đó (có gỡ phần riêng của chúng). */
     if (!cuoi0.after?.quayLai) throw conflict('Lần học lại này không làm từ Quay lại học — hoàn tác ở Bước tiếp hoặc Hàng loạt.');
     if (!quyenHoanTac(p, studentId, 'quay_lai', cuoi0, () => [])) throw forbidden(LY_DO_HOAN_TAC);   // N224 ⑦: GV chỉ gỡ lần mình làm
-    return tx(() => { traThiMonQuayLai(p, studentId); const kq = hoanTacHocLai(p, studentId, { daKiem: !nhomXuLy(p, studentId) }); traHenQuayLai(p, studentId, hen); return kq; });   // ⑧: Thi tiếp / môn trước
+    return tx(() => { traThiMonQuayLai(p, studentId); const kq = trongTraHenQuayLai(hen, () => hoanTacHocLai(p, studentId, { daKiem: !nhomXuLy(p, studentId) })); traHenQuayLai(p, studentId, hen); return kq; });   // ⑧: Thi tiếp / môn trước
   }
   if (!quyenHoanTac(p, studentId, 'quay_lai', cuoi0 ?? { action: '', actor: null, after: null }, () => [])) throw forbidden(LY_DO_HOAN_TAC);   // N224 ⑦
   const conn = db();
@@ -948,7 +948,7 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
   }
   return tx(() => {
     traThiMonQuayLai(p, studentId);   // N224 ⑧: lộ trình còn mở — trả Thi tiếp / môn trước khi về Lưu trữ
-    goLanQuayLai(p, s, cuoi);
+    trongTraHenQuayLai(hen, () => goLanQuayLai(p, s, cuoi));
     traHenQuayLai(p, studentId, hen);
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
@@ -960,11 +960,20 @@ function henBoKhiQuayLai(studentId: number): string | null {
     AND id > (SELECT COALESCE(MAX(id), 0) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action IN (${HANH_DONG_TRANG_THAI})) ORDER BY id DESC LIMIT 1`).get(studentId, studentId) as any;
   return (r ? JSON.parse(r.after_json)?._hen : null) ?? null;
 }
+/** Tuần của hẹn trả lại được (còn sau tuần này). */
+function tuanTraHen(j: string | null): string | null {
+  const tuan = j ? (JSON.parse(j) as { tuan?: string }).tuan : null, homNay = demoToday();
+  return tuan && tuan !== homNay && tuanHopLe(tuan, homNay) ? tuan : null;
+}
+/** Hẹn cũ sẽ trở lại → gỡ lần quay lại học mà giữ việc của hẹn. */
+function trongTraHenQuayLai<T>(j: string | null, fn: () => T): T {
+  const h = tuanTraHen(j) ? (JSON.parse(j!) as { viecHen?: ViecHen }).viecHen : null;
+  return h && !h.huy ? trongTraHen(h, fn) : fn();
+}
 /** Hoàn tác Quay lại học: HV về Lưu trữ → hẹn cũ trở lại nếu tuần hẹn còn sau tuần này (tới / qua rồi → bỏ, mở hộp hẹn lại). */
 export function traHenQuayLai(p: Principal, studentId: number, j: string | null) {
-  const tuan = j ? (JSON.parse(j) as { tuan?: string }).tuan : null;
-  const homNay = demoToday();
-  if (!j || !tuan || tuan === homNay || !tuanHopLe(tuan, homNay)) return;
+  const tuan = tuanTraHen(j);
+  if (!j || !tuan) return;
   if (!db().prepare(`UPDATE students SET hen_quay_lai_tuan = ?, hen_quay_lai = ? WHERE id = ? AND status IN ('inactive', 'finished')`).run(tuan, j, studentId).changes) return;
   const sau = viecKhiTraHen(p, studentId, j, tuan);
   if (sau !== j) db().prepare('UPDATE students SET hen_quay_lai = ? WHERE id = ?').run(sau, studentId);
