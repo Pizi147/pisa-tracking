@@ -352,7 +352,7 @@ export function QuickReport({
   };
 
   const category = categoryOf(topic);
-  const bfComponents = componentsFor(category, chuDe.data?.ratio ? 'ratio' : 'band');
+  const bfComponents = chuDe.data?.ratio ? [] : componentsFor(category, 'band');   // N547: lớp thường chỉ có nhận xét
   const bfCounts = componentsAreCounts(category);
 
   /* Ô lỗi (YC-12.5.2): lý do dưới ô khi rời ô; chân chỉ đếm "n ô cần sửa ↑" sau khi bấm nút chính — không toast trước khi gửi. */

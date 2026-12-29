@@ -4608,6 +4608,7 @@ check('Điểm giáo viên tự chấm KHÔNG đụng vào điểm chính thức
          JOIN case_interventions iv ON iv.case_id = sc.id
         WHERE sc.status != 'done'
           AND iv.status IN ('planned','started') AND COALESCE(iv.approval_state,'') != 'pending'
+          AND sc.category IS NOT NULL AND EXISTS (SELECT 1 FROM learning_cycles lc WHERE lc.id = sc.cycle_id AND lc.route IS NOT NULL)   -- N547: lớp thường không ghi điểm
         ORDER BY sc.id LIMIT 1`,
     )
     .get() as any;
@@ -4620,7 +4621,7 @@ check('Điểm giáo viên tự chấm KHÔNG đụng vào điểm chính thức
 
   cases.updateResult(P.admin, c.iv_id, {
     outcome: 'partial', nextStep: 'monitor', note: 'Có khá hơn',
-    metrics: [{ skill: 'reading', score: 6, total: null }],
+    metrics: [{ skill: c.category, score: 6, total: null }],
   });
 
   const after = conn.prepare('SELECT sos_level FROM sos_cases WHERE id = ?').get(c.id) as any;
@@ -4632,7 +4633,7 @@ check('Điểm giáo viên tự chấm KHÔNG đụng vào điểm chính thức
     .prepare('SELECT metrics FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1')
     .get(c.iv_id) as any;
   const m = JSON.parse(f.metrics);
-  assert(m[0].skill === 'reading' && m[0].score === 6 && m[0].total === null,
+  assert(m[0].skill === c.category && m[0].score === 6 && m[0].total === null,
     `Điểm cô chấm lưu sai: ${f.metrics}`);
 });
 

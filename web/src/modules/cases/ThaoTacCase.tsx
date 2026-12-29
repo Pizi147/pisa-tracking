@@ -10,9 +10,9 @@ import { BoiCanh, CanLam, DongTiep, NutVaTiep, TrangThaiLuu, type TiepViec } fro
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { CHU_TOI_THIEU_CASE,
   CASE_OUTCOMES, INTERVENTION_KIND_LABEL, CASE_OUTCOME_LABEL, hanDuyetNgay,
-  componentsAreCounts, componentsFor, interventionKindsFor, isProposalKind,
+  interventionKindsFor, isProposalKind, dongDiemGui, kieuDiemCua, oDiemKhop, truocKhiLuu, type ODiem,
   chuMotDong, chuTron, dsLoi, moiKhoaGui, loiFormPa, nguoiLaChuCase, paMoi, paPayload, type GiaTriPa, quyCheHoanThanhCase, quyCheThemPa, } from '@shared/domain/index.ts';
-import { ComponentsField, componentsPayload } from './ChiTietKyNang.tsx';
+import { DanhGiaDiem, loiKhoiDiem } from './DanhGiaDiem.tsx';
 import { FormPa } from './FormPa.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { DaLuuPanel } from '../../ui/KhuonViec.tsx';
@@ -167,18 +167,21 @@ export function ThemPaPanel({ caseId, studentId, coPaBatBuoc, giaoCho, hocVien, 
 
 // ==================================================================== Chốt Case
 
+export type ChotVuaGhi = { outcome: string; note: string; closedOn: string; diem: ODiem | null };
 /**
  * HOÀN THÀNH CASE — MỘT NÚT, MỘT PANEL (mục 9.3). Sau cả đợt, em tiến bộ đến đâu (bốn mức, bấm một cái) · kết luận (BẮT BUỘC —
- * ba tháng sau chính người viết cũng cần đọc lại) · ngày hoàn thành. Điểm chi tiết theo kỹ năng: tuỳ chọn, đúng kỹ năng của Case.
+ * ba tháng sau chính người viết cũng cần đọc lại) · Đánh giá band điểm (N547: tuỳ chọn, lớp thường không có) · ngày hoàn thành.
  */
-export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paGanNhat, ketLuanSan, soPaChay = 0, choHead = 0, truocLuu, hocVien, lop, quayLai, onClose, onSaved }: ChungPanel & {
-  caseId: number; category: string | null; categoryLabel: string | null; ratio: boolean;
+export function HoanThanhCasePanel({ caseId, category, ratio, paGanNhat, ketLuanSan, soPaChay = 0, choHead = 0, truocLuu, giu, hocVien, lop, quayLai, onClose, onSaved }: ChungPanel & {
+  caseId: number; category: string | null; ratio: boolean;
   /** GD-4b Q31: số PA còn chạy (chờ / đang theo dõi) — dừng khi chốt Case. */
   soPaChay?: number;
   /** Đợt 54: số PA đang chạy mà người xem không có quyền duyệt → gửi Head thay vì hoàn thành ngay. */
   choHead?: number;
   /** Giữ phần đang ghi dở ở form Kết quả PA thành nháp, trước khi các PA khép theo Case. */
   truocLuu?: () => Promise<void>;
+  /** N547 ③: chữ và điểm của lần chốt vừa xong — Hoàn tác thì form mở lại đủ như lúc bấm. */
+  giu?: { current: ChotVuaGhi | null };
   /** #3 (G2-07): Nhận xét của Kết quả PA gần nhất — điền sẵn ô kết luận (sửa được), không gõ lại cùng một ý. */
   ketLuanSan?: string | null;
   /** C6: kết quả cuối của PA gần nhất — gợi ý khi chọn mức. */
@@ -187,31 +190,35 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
   /* OV-11d (HV-22, thay K3-19): điền sẵn theo Kết quả của PA gần nhất (cùng thang chữ) — đổi một bấm; PA "Chưa đủ dữ liệu" / chưa có thì để trống. */
-  const [outcome, setOutcome] = useState<string>(() => CASE_OUTCOMES.find((o) => CASE_OUTCOME_LABEL[o] === paGanNhat) ?? '');
-  const [note, setNote] = useState(chuTron(ketLuanSan));
-  const [closedOn, setClosedOn] = useState(homNay);
-  const [metrics, setMetrics] = useState<Record<string, { score: string; total: string }>>({});
+  const [outcome, setOutcome] = useState<string>(() => giu?.current?.outcome ?? CASE_OUTCOMES.find((o) => CASE_OUTCOME_LABEL[o] === paGanNhat) ?? '');
+  const [note, setNote] = useState(giu?.current?.note ?? chuTron(ketLuanSan));
+  const [closedOn, setClosedOn] = useState(giu?.current?.closedOn ?? homNay);
+  const kieu = kieuDiemCua(category, ratio);
+  const [oDiem, setDiem] = useState<ODiem | null>(giu?.current?.diem ?? null);
+  const diem = oDiemKhop(kieu ?? 'cau', oDiem);
   const lf = useLoiForm();
   const [busy, setBusy] = useState(false);
-  const components = componentsFor(category, ratio ? 'ratio' : 'band');
-  const counts = componentsAreCounts(category);
   const tienBoRo = outcome === 'much_better';
-  const loi = dsLoi([
+  const loiChu = dsLoi([
     { khoa: 'muc', nhan: t('HV tiến bộ đến đâu'), chon: true },
     /* #4 ngưỡng chung · N56 ⑤ (chủ SP 20/11): "Tiến bộ rõ" để trống được (máy chủ cùng luật). */
     { khoa: 'vi-sao', nhan: t('Vì sao kết luận vậy'), toiThieu: tienBoRo ? undefined : CHU_TOI_THIEU_CASE },
   ], { muc: outcome, 'vi-sao': note });
-  const thieu = loi.map((l) => l.nhan);
+  const loiDiemCua = (o: ODiem) => (kieu ? loiKhoiDiem(kieu, category!, o) : []);
+  const loi = [...loiChu, ...loiDiemCua(diem)];
 
   const luu = async () => {
+    /* Số gõ dở ở cách ghi đang ẩn thì mở lại cách đó, không bỏ âm thầm. */
+    const o = kieu ? truocKhiLuu(kieu, category!, diem) : diem;
+    if (o !== diem) setDiem(o);
     lf.bam();
-    if (thieu.length > 0) return;
+    if (loiChu.length || loiDiemCua(o).length) return;
     setBusy(true);
     try {
       await truocLuu?.();
       const ct = await api.post<any>(`/cases/${caseId}/outcome`, {
         outcome, note, closedOn: closedOn || undefined,
-        metrics: componentsPayload(category, metrics, counts),
+        metrics: kieu ? dongDiemGui(kieu, category!, o) : undefined,
       });
       const lamMoi = () => { invalidate('/cases'); invalidate('/my-work'); invalidate('/students'); invalidate('/yeu-cau'); invalidate('/tong-quan'); };
       lamMoi();
@@ -228,6 +235,7 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
       }
       /* Rà 25/11 (5c): Hoàn tác ngắn — máy chủ chỉ nhận người vừa hoàn thành, trong cửa sổ ngắn (`moLaiCase` `hoanTac`); trả cả PA đã dừng cùng lần.
          PR-64 (K5): "✓ Đã chốt Case · Hoàn tác" tại khối Kết luận (nơi gọi vẽ), không toast. */
+      if (giu) giu.current = { outcome, note, closedOn, diem: o };
       onSaved({ chu: t('Đã chốt Case'), hoanTac: async () => { await api.post(`/cases/${caseId}/mo-lai`, { hoanTac: true }); lamMoi(); } });
     } catch (e: any) {
       toast.push('error', e?.message ?? t('Không lưu được'));
@@ -238,7 +246,7 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
     <KhungPanel tieuDe={t('Chốt Case')} hocVien={hocVien} lop={lop} quayLai={quayLai} onDong={onClose}
       quyChe={quyCheHoanThanhCase(soPaChay, CHU_TOI_THIEU_CASE, choHead)}
       chan={{
-        daSua: !!note.trim() || Object.keys(metrics).length > 0,   // "← …" hỏi trước khi bỏ chữ đang gõ (rà #395)
+        daSua: !!note.trim() || !!diem.band.trim() || diem.phu.some((x) => x.trim()),   // "← …" hỏi trước khi bỏ chữ đang gõ (rà #395)
         conThieu: lf.conThieu(loi),
         chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={luu}>{t('Chốt Case')}</button>,
       }}>
@@ -260,13 +268,9 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
           <textarea className="field w-full" title={t('Phương án đã áp dụng cho HV, kết quả ra sao, vì sao dừng ở đây')} {...lf.o(loi, 'vi-sao')} rows={3} value={note} onChange={(e) => setNote(e.target.value)}
             placeholder={t('Ví dụ: MT3 Listening lên 6.0')} />
         </Truong>
+        {kieu && <DanhGiaDiem kieu={kieu} skill={category!} o={diem} dat={setDiem} lf={lf} tat={busy} />}
         <Truong nhan={t('Ngày chốt')}><ONgay kieu="ngay" value={closedOn} onChange={setClosedOn} toiDa={homNay} /></Truong>
       </Khoi>
-      {components.length > 0 && (
-        <Khoi tieuDe={t('Điểm chi tiết · không bắt buộc')}>
-          <ComponentsField label={categoryLabel ?? ''} components={components} counts={counts} value={metrics} onChange={setMetrics} />
-        </Khoi>
-      )}
     </KhungPanel>
   );
 }

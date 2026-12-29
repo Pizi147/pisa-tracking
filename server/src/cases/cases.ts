@@ -32,10 +32,11 @@ import { coNho, daXacNhan, datNho, nho, nhoTheoBang, nhoTheoId, trongBoNho } fro
 import { addJourney, ghiHanhTrinh, ghiNhatKy, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { currentCycle, cyclesOf } from '../fasttrack/cycles.ts';
 import { expectationFor } from '../fasttrack/scoring.ts';
+import { bangHienHanh } from '../platform/bangQuyDoi.ts';
 import { CASE_SAU_THI_SQL, dongHocVien, khoangTamDung } from '../students/tamDung.ts';
 import { activeClassOf, lopCuoiCuaLoTrinh } from '../yThuc/access.ts';
 import { isRatioCycle, nguongDatLop, programmeByCode, programmeCodeOfCycle, tenBaiLop, tenBaiTu } from '../normal/regular.ts';
-import { KIND_CHON_BUOC, TRAN_CHU_DAI, locLienHe, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
+import { type DongDiem, type EntrySkill, type ODiem, bandTieuChi, bandTuSoCau, kieuDiemCua, loiDiem, oDiemTrong, oDiemTu, tieuChiCua, KIND_CHON_BUOC, TRAN_CHU_DAI, locLienHe, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { COT_THIEU_GV_MON, KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOwner } from './owner.ts';
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
@@ -208,7 +209,7 @@ export function milestonesOf(caseId: number) {
       /* PR-UXF-b (G5): mốc MT bấm được tới đúng đợt (FT → hồ sơ Mock; lớp thường → bảng điểm lớp). */
       href: m.attempt_id ? duongDotTest({ id: m.attempt_id, kind: m.attempt_kind, classId: m.attempt_class_id }) : null,
       band: m.diem_dang_co, expectation: m.expectation, sosLevel: m.sos_level,
-      occurredOn: m.occurred_on, note: m.note, actorName: m.actor_name,
+      occurredOn: m.occurred_on, luc: m.created_at as string, note: m.note, actorName: m.actor_name,
       ...tuanMoc(m),
     }));
 }
@@ -270,18 +271,8 @@ export function closeCaseOutcome(p: Principal, caseId: number, input: {
   if (!isIsoDate(closedOn)) throw badRequest('Ngày hoàn thành không hợp lệ.');
   if (closedOn > demoToday()) throw badRequest('Không ghi được ngày hoàn thành ở tương lai.');
 
-  const metrics = normalizeMetrics(input.metrics);
-  /*
-   * ĐÁNH GIÁ CHI TIẾT PHẢI ĐÚNG KỸ NĂNG CỦA CASE (mục 9.3) — không bắt chấm cả năm kỹ năng,
-   * và cũng không cho ghi Reading vào một Case Listening.
-   */
-  if (metrics && c.category) {
-    for (const m of metrics) {
-      if (m.skill !== c.category) {
-        throw badRequest('Phần đánh giá chi tiết chỉ ghi cho đúng kỹ năng của Case này.');
-      }
-    }
-  }
+  /* Duyệt thẻ: điểm đã kiểm, đã tính band lúc gửi — giữ đúng số Head đọc ở thẻ. */
+  const metrics = o.theoThe ? (input.metrics as TeacherMetric[] | undefined) ?? null : chuanDiem(input.metrics, c);
 
   /*
    * MỘT ĐIỀU KIỆN ĐÓNG DUY NHẤT cho cả hai đường vào (mục 7.7 [5]).
@@ -3112,7 +3103,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
   const paGiuCho = interventions.filter((x) => (x.status === 'planned' || x.status === 'started') && !x.closedReason && x.supersededBy == null && !(x.preset && !x.confirmedAt));
   const soPaChay = paGiuCho.length, soPaCho = paGiuCho.filter((x) => x.approvalState === 'pending').length;
 
-  const dongFu = docTheoDoi();
+  const dongFu = docTheoDoi(), mocs = milestonesOf(caseId);
   /* OV-7b: "Sửa" — lần ghi Kết quả mới nhất của mỗi PA / lần Xem lại mới nhất của Case; người đã ghi + Quản lý; Case chưa hoàn thành. */
   const quanLyCase = can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id });
   let ptCase: boolean | undefined;   // N272 a9: chỉ tính khi có lần ghi của người khác (đường đọc Case — không thêm câu cho người tự ghi)
@@ -3266,13 +3257,15 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     outcomeNote: c.outcome_note ?? null,
     outcomeDecision: c.outcome_decision ?? null,
     outcomeAt: c.outcome_at ?? null,
+    /** N547 ③: điểm giáo viên ghi lúc chốt ("Đánh giá sau Case"); Case đang mở hoặc chốt không ghi điểm → null. */
+    diemChot: c.status === 'done' ? diemChotCua(dongFu, mocs.filter((m) => m.kind === 'reopened').at(-1)?.luc ?? null) : null,
     /*
      * CHỈ CHỐT ĐƯỢC KHI MỌI PHƯƠNG ÁN ĐÃ CÓ KẾT QUẢ. Giao diện dùng cờ này để làm mờ nút
      * thay vì để người dùng bấm rồi mới nhận lỗi.
      */
     canFinish: interventions.every((i: any) => i.status === 'completed' || i.status === 'cancelled'),
     /** Các mốc trong vòng đời Case — cũ trước mới sau, để màn Case kể thành câu chuyện. */
-    milestones: milestonesOf(caseId),
+    milestones: mocs,
     /* Ngày demo, để giao diện so hạn mà không phải hỏi thêm một lần nữa. */
     today: demoToday(),
     issues, interventions, followups, nguyenNhanTheoLuot, choXacNhanS,
@@ -4529,7 +4522,7 @@ function nguoiLamCua(v: { chu: string; paId?: number } | null, c: any, plans: { 
  * Resource của Speaking (mục 9.3). Để trống nghĩa là chấm chung cả kỹ năng. Mỗi kỹ năng chỉ
  * ghi một dòng chung, nhưng ghi được nhiều thành phần khác nhau trong cùng một lần.
  */
-export type TeacherMetric = { skill: string; component?: string | null; score: number; total: number | null };
+export type TeacherMetric = DongDiem;
 
 /**
  * ĐIỂM GIÁO VIÊN TỰ ĐÁNH GIÁ — kiểm tra và chuẩn hoá (mục 7.7 [5] Option 2).
@@ -4600,6 +4593,38 @@ export function normalizeMetrics(input: unknown): TeacherMetric[] | null {
     out.push({ skill, component, score, total });
   }
   return out.length ? out : null;
+}
+
+/** Case của lớp thường (chấm đạt / tổng), cùng phép xét `ratio` của `caseDetail`. */
+const laCaseTiLe = (c: any): boolean => isRatioCycle(db().prepare('SELECT * FROM learning_cycles WHERE id = ?').get(c.eff_cycle_id ?? null) as any ?? {});
+/**
+ * Điểm giáo viên tự chấm của một Case (N547 ③) — đúng kỹ năng của Case, kiểm cùng câu với form (`loiDiem`), máy chủ tính band: L / R từ số câu / 40, W / S từ bốn tiêu chí.
+ * Case nhập bù và dòng điểm Section, Passage giữ cách kiểm cũ.
+ */
+function chuanDiem(raw: unknown, c: any): TeacherMetric[] | null {
+  const ds = normalizeMetrics(raw);
+  if (!ds) return null;
+  if (c.category && ds.some((m) => m.skill !== c.category)) throw badRequest('Phần đánh giá chi tiết chỉ ghi cho đúng kỹ năng của Case này.');
+  if (c.origin_kind === 'backfill') return ds;
+  const skill = ds[0].skill, chung = ds.find((m) => !m.component);
+  const tiLe = laCaseTiLe(c), kieu = kieuDiemCua(skill, tiLe);
+  if (tiLe) throw badRequest('Lớp thường chốt Case bằng nhận xét, không ghi điểm.');
+  const kiem = (o: Partial<ODiem>) => { const l = loiDiem(kieu!, skill, { ...oDiemTrong(kieu!), ...o }); if (l) throw badRequest(l.chu); };
+  if (kieu === 'tc') {
+    const tc = tieuChiCua(skill as EntrySkill)!.map((k) => ds.find((m) => m.component === k));
+    if (!tc.some(Boolean)) { if (chung?.total != null) throw badRequest('Band từ 0 đến 9, bậc 0.5'); return ds; }
+    kiem({ cach: 'phu', phu: tc.map((m) => (m ? String(m.score) : '')) });
+    return [...tc.map((m) => m!), { skill, component: null, score: bandTieuChi(tc.map((m) => m!.score)), total: null }];
+  }
+  if (kieu === null || !chung || chung.total == null) return ds;
+  if (chung.total !== 40) throw badRequest('Số câu đúng từ 0 đến 40');
+  kiem({ cach: 'phu', phu: [String(chung.score)] });
+  return ds.map((m) => (m === chung ? { ...m, band: bandTuSoCau(bangHienHanh(), skill as 'listening' | 'reading', m.score) ?? undefined } : m));
+}
+/** Điểm ghi cùng lần chốt đang có hiệu lực: dòng lúc Chốt Case hoặc lần ghi kết quả cuối, sau lần Mở lại gần nhất. `fu` mới trước cũ sau. */
+function diemChotCua(fu: readonly any[], moLai: string | null): TeacherMetric[] | null {
+  const f = [...fu].sort((a, b) => b.id - a.id).find((x) => (x.intervention_id == null || x.next_step === 'complete') && (!moLai || x.created_at > moLai) && parseMetrics(x.metrics));
+  return f ? parseMetrics(f.metrics) : null;
 }
 
 // ================================================================ chu kỳ xử lý
@@ -5254,7 +5279,7 @@ function chuKetQuaTuan(p: Principal, iv: any, c: any, input: {
   const buoiDuKien = coDem ? soBuoiTu(input.buoiDuKien) : null;
   const nguoiDay = coNguoiPa(iv.kind)
     ? chuanHoaNguoiThucHien(p, input.nguoiDay ?? {}, { nhom: 'nhan_vien', batBuoc: false, nhan: 'Người dạy tuần này' }) : null;
-  const metrics = normalizeMetrics(input.metrics);
+  const metrics = chuanDiem(input.metrics, c);
   if (input.evidenceAttemptId) {
     const a = db().prepare('SELECT student_id FROM assessment_attempts WHERE id = ?').get(input.evidenceAttemptId) as any;
     if (!a || a.student_id !== c.eff_student_id) throw badRequest('Bằng chứng không thuộc học viên này.');
@@ -5517,6 +5542,11 @@ function giongCuoi(cu: VaoCuoi | null, moi: VaoCuoi, outcome: string): boolean {
 const revTiepTuc = (x: Pick<NguCanhSua, 'chinh'>) => docDieuChinh(db(), [x.chinh.id]).find((r) => r.source === 'tiep_tuc') ?? null;
 const noiDungDaGhi = (x: Pick<NguCanhSua, 'chinh' | 'iv'>): string | null => { const r = revTiepTuc(x); return r ? moTaPa({ kind: x.iv.kind, description: r.new_description }) : null; };
 
+/** Điểm đã ghi → ô của khối Đánh giá, để về nháp khi hoàn tác. */
+const oDiemCuaCase = (c: any, ds: TeacherMetric[] | null): ODiem | undefined => {
+  const kieu = ds && kieuDiemCua(ds[0].skill, laCaseTiLe(c));
+  return kieu ? oDiemTu(kieu, ds![0].skill, ds) : undefined;
+};
 /** Đợt 39b-5: lựa chọn, Lý do, Mô tả, PA mới của lần ghi sắp hoàn tác, để trả về nháp. `doi` = thẻ Đề xuất PA khác gửi cùng lần ghi. Kết thúc sớm không có Quyết định, chỉ giữ Lý do. */
 function nhapQdDaGhi(x: NguCanhSua, doi: readonly any[]): NhapQd | null {
   const f = x.chinh, som = f.next_step === 'complete' && x.iv.closed_reason === 'ket_thuc_som';
@@ -5531,6 +5561,7 @@ function nhapQdDaGhi(x: NguCanhSua, doi: readonly any[]): NhapQd | null {
     lyDo: deXuat ? duLieuDoiPa(doi[0])?.lyDo : f.decision_note, muc: x.cuoi?.ket === 'ket_thuc' && f.outcome === 'insufficient' ? x.cuoi.muc : '', moTa: theoDoi?.moTa,
     paMoi: m ? { ...giaTriCuaPa({ kind: m.kind, soBuoi: m.soBuoi as number | null, ...nguoi(m.kind, m.performerUserId ?? null, m.performerName ?? null) }), description: m.description ?? '', ghiRo: m.ghiRoKhac ?? '' }
       : cuaPa(deXuat || x.paMoi),
+    diem: oDiemCuaCase(x.c, parseMetrics(f.metrics)),
   });
 }
 
@@ -5942,7 +5973,7 @@ export function moSuaKetQua(p: Principal, followupId: number) {
       mocQuyChe: (iv.preset === 1 ? iv.moc_quy_che ?? null : null) as string | null,
     },
     giaTri: {
-      outcome: f.outcome as string, note: (f.note ?? '') as string, bai: docBai(f.metrics), remainingIssue: (f.remaining_issue ?? '') as string, decision: x.quyetDinh,
+      outcome: f.outcome as string, note: (f.note ?? '') as string, bai: docBai(f.metrics), /** N547 ③: điểm đã ghi. */ diem: parseMetrics(f.metrics), remainingIssue: (f.remaining_issue ?? '') as string, decision: x.quyetDinh,
       decisionNote: (f.decision_note ?? '') as string, observedOn: f.observed_on as string,
       completedOn: (x.quyetDinh === 'end' ? iv.completed_date : null) as string | null, soBuoi: (f.so_buoi ?? null) as number | null,
       buoiDuKien: (f.buoi_du_kien ?? null) as number | null,

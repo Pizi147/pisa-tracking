@@ -26,6 +26,8 @@ import { CHU_TOI_THIEU_CASE, CASE_OUTCOMES, CASE_OUTCOME_LABEL, nhanNguoiDay,
   canBuoiTutor, TIEU_CHI_TUTOR, coNguoiDay, coSoBuoiKy, kiemSoBuoiTuan, soBuoiTu, type BuoiTutor, type DongBai, giaTriCuaPa, loiKetQuaTuan, nguoiCuaPa, paMoi, tenKhac, thanKetQuaTuan,
   type GiaTriPa, type NhapQd, docNhapQd, luaChonDaGhi, luaChonHien,
 } from '@shared/domain/index.ts';
+import { diemGuiKhiLuu, oDiemKhop, oDiemTu, truocKhiLuu, type DongDiem, type KieuDiem } from '@shared/domain/index.ts';
+import { DanhGiaDiem, loiKhoiDiem } from './DanhGiaDiem.tsx';
 import { fmtDateGioVn, moGhiKqTu, nguongMiniTest, quyCheGhiKetQua, soNgayKyCuaHan, toiKyGhi, type PaKy } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { chuPtMiniTest, tyLeMiniTest } from './miniTestCau.ts';
@@ -79,7 +81,7 @@ const daChotCua = (e: any) => e?.status === 409 && !!e.details?.daChot;
 export type SuaKetQua = {
   followupId: number; caseId: number; chan: string | null; /** Còn PA khác chạy, không kể PA lần ghi này mở. */ conPaChay: boolean; pa: PaCanCapNhat;
   giaTri: {
-    outcome: string; note: string; /** Đợt 39b: dòng bài đã làm. */ bai?: DongBai[]; remainingIssue: string; decision: PlanDecision | null; decisionNote: string; observedOn: string;
+    outcome: string; note: string; /** Đợt 39b: dòng bài đã làm. */ bai?: DongBai[]; /** N547 ③ */ diem?: DongDiem[] | null; remainingIssue: string; decision: PlanDecision | null; decisionNote: string; observedOn: string;
     completedOn: string | null; soBuoi: number | null; nguoiDay: { userId: number | null; ten: string } | null;
     /** OV-12h: dòng buổi Tutor đã ghi (lần ghi cũ: []). */
     buoi?: BuoiTutor[];
@@ -129,13 +131,15 @@ const DA_LUU: Partial<Record<LuaChonKq, string>> = {
 export type NhapDo = Map<number, () => Promise<boolean>>;
 export const NhapDoCuaCase = createContext<NhapDo | null>(null);
 
-export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, ngCanh, diem, kyDaGhi, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, ketThucNgay, caseCuoi, conPaChay, onTaiLai }: {
+export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, ngCanh, diem, kyDaGhi, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, ketThucNgay, caseCuoi, conPaChay, khoiDiem, onTaiLai }: {
   /** Đợt 39b: Case của PA (gợi ý ô "Bài, dạng bài"); sửa lần ghi thì lấy ở `sua`. */
   caseId?: number;
   /** Đợt 39b (N494): PA này là PA cuối còn chạy của Case và người xem kết thúc được Case → lần cuối có Chốt Case · Tiếp tục theo dõi. Mô tả hiện có điền sẵn. */
   caseCuoi?: { moTa: string; luc: string | null; /** Đợt 62b: HV vắng MT kế, chưa có điểm mới → không chọn sẵn. */ vangMt?: boolean } | null;
   /** Đợt 54: Case còn PA khác đang chạy → Chốt Case là xin Head. */
   conPaChay?: boolean;
+  /** N547 ③: kỹ năng của Case để vẽ Đánh giá band điểm khi chọn Chốt Case; null = lớp thường, Case không gắn kỹ năng. */
+  khoiDiem?: { kieu: KieuDiem; skill: string } | null;
   /** N269 ④: "Tải lại" sau 409 kỳ đã có người lưu — nơi gọi mở lại form theo kỳ mới (CasePanel). */
   onTaiLai?: () => void;
   /** AUDIT-1611 P1-13: người xem là GVCN lớp em / QL (`viewer.coTheKetThucPa`) → dòng quy chế PA quy chế nói "kết thúc sớm ở thẻ PA". */
@@ -208,6 +212,9 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   const noiDungPa = moTaPa(pa);
   const huongDau = g ? g.adjust ? dau.dc.description : g.noiDung ?? noiDungPa : nhapMc?.noiDung ?? noiDungPa;
   const [huong, setHuong] = useState(huongDau);
+  const diemDau = khoiDiem ? g ? oDiemTu(khoiDiem.kieu, khoiDiem.skill, g.diem) : oDiemKhop(khoiDiem.kieu, qdMc?.diem) : null;
+  const [oDiem, setDiem] = useState(diemDau);
+  const dg = khoiDiem ? oDiemKhop(khoiDiem.kieu, oDiem) : null;
   const [muc, setMuc] = useState<string>((g?.cuoi?.ket === 'ket_thuc' && g.cuoi.muc) || qdMc?.muc || '');
   const moTaDau = g?.cuoi?.ket === 'theo_doi' ? g.cuoi.moTa : caseCuoi?.moTa ?? '';
   /* Chưa gõ thì theo mô tả hiện có của Case; gõ rồi thì nhớ `luc` lúc bắt đầu gõ — Case bị người khác sửa sau đó thì máy chủ báo, không đè. */
@@ -313,7 +320,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   /* Phần Quyết định của nháp: ô nào khác giá trị điền sẵn thì giữ; ô điền sẵn đã xoá trắng ghi một dấu cách. */
   const khacDau = (v: string, goc: string) => (v === goc ? undefined : v || ' ');
   const qdNhap = docNhapQd({
-    chon, lyDo: reason, muc, moTa: moTa === moTaDau ? '' : moTa, lucCase, paMoi: paThay,
+    chon, lyDo: reason, muc, moTa: moTa === moTaDau ? '' : moTa, lucCase, paMoi: paThay, diem: dg,
     khac: { ngay: khacDau(on, homNay), tuan: coBuoi ? undefined : khacDau(tuan, dau.tuan), mtDung: khacDau(mtDung, dau.mtDung), mtTong: khacDau(mtTong, dau.mtTong), mtNgay: khacDau(mtNgay, dau.mtNgay),
       khongLam: khongLamMt ? '1' : undefined, lyDoKhongLam: lyDoKhongLam === null ? undefined : lyDoKhongLam || ' ', nguoiDay: JSON.stringify(nguoiDay) === JSON.stringify(dau.nguoiDay) ? undefined : nguoiDay },
   });
@@ -381,6 +388,8 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
     }
   }
   loi.push(...loiChung.filter((x) => !laDau(x)));
+  const chotDiem = luaChon === 'ket_thuc_case' ? khoiDiem : null;
+  if (chotDiem) loi.push(...loiKhoiDiem(chotDiem.kieu, chotDiem.skill, dg!));
   const huongGui = { luaChon, kindMoi: paThay.kind, duyetDuoc: !!vuotLuat, conPaChay };
   const thieu = loi.map((l) => l.nhan);
   const loiCua = (khoa: string) => lf.loiCua(loi, khoa);
@@ -392,9 +401,12 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
     try { await onXepBu?.(); } catch (e: any) { setLoiLuu(e?.message ?? t('Không lưu được')); }
   };
   const luu = async (diTiep = false, coSo = banNhap?.luc ?? null, lucDe?: string) => {
+    /* Số gõ dở ở cách ghi đang ẩn thì mở lại cách đó, không bỏ âm thầm. */
+    const oGui = chotDiem ? truocKhiLuu(chotDiem.kieu, chotDiem.skill, dg!) : dg;
+    if (oGui !== dg) setDiem(oGui);
     lf.bam();
     setBam(diTiep ? 'tiep' : 'luu');
-    if (thieu.length > 0) return;
+    if (thieu.length > 0 || (chotDiem && loiKhoiDiem(chotDiem.kieu, chotDiem.skill, oGui!).length)) return;
     if (!batDauGui('chot')) return;
     setLoiLuu(null); setXungDot(null); setCaseKhac(null);
     const noteGui = progress;
@@ -408,6 +420,8 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
         ...thanKetQuaTuan(paKq, tuan, nguoiDay),
         ...(coBuoi ? { buoi: coDong ? dongGui(soA) : [] } : {}),
       };
+      const diemGui = khoiDiem ? diemGuiKhiLuu({ ...khoiDiem, o: oGui!, dau: diemDau!, sua: !!sua, chot: !!chotDiem, cuChot: !!g && luaChonDaGhi(g) === 'ket_thuc_case' }) : undefined;
+      if (diemGui) body.metrics = diemGui;
       if (lucDe && body.cuoi) body.cuoi = { ...body.cuoi, luc: lucDe };   // Lưu đè bản Case người khác vừa sửa
       /* OV-7b: sửa mà giữ lựa chọn + không đổi PA thay / Điều chỉnh / Mini Test → không gửi các khối đó: máy chủ chỉ sửa chữ, không đảo gì. */
       const giuLuaChon = !!g && outcome === g.outcome && luaChon === luaChonDaGhi(g) && on === g.observedOn
@@ -537,7 +551,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
     const m = xungDot.moi;
     setOutcome(m.outcome); setProgress(m.note); setBai(m.bai ?? []); setHuong(m.noiDung ?? noiDungPa); setBanNhap(m); setXungDot(null);
     const q = m.quyetDinh, k = q?.khac;
-    setTuNhap(true); setChon(q?.chon ?? ''); setReason(q?.lyDo ?? ''); setMuc(q?.muc ?? ''); setMoTaGo(q?.moTa ? { chu: q.moTa, luc: q.lucCase ?? caseCuoi?.luc ?? null } : null); setPaThay(q?.paMoi ?? dau.thay);
+    setTuNhap(true); setChon(q?.chon ?? ''); setReason(q?.lyDo ?? ''); setMuc(q?.muc ?? ''); setMoTaGo(q?.moTa ? { chu: q.moTa, luc: q.lucCase ?? caseCuoi?.luc ?? null } : null); setPaThay(q?.paMoi ?? dau.thay); setDiem(q?.diem ?? null);
     setOn(k?.ngay?.trim() ?? homNay); setNguoiDay(k?.nguoiDay !== undefined ? k.nguoiDay : dau.nguoiDay); setMtDung(k?.mtDung?.trim() ?? dau.mtDung); setMtTong(k?.mtTong?.trim() ?? dau.mtTong); setMtNgay(k?.mtNgay?.trim() ?? dau.mtNgay);
     setKhongLamMt(k?.khongLam === '1'); setLyDoKhongLam(k?.lyDoKhongLam?.trim() ?? null); if (!coBuoi) setTuan(k?.tuan?.trim() ?? dau.tuan);
     if (coBuoi) {
@@ -579,7 +593,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
     ? <NutVaTiep chu={nhanNut} chuTiep={chuTiep ?? t('Lưu · việc tiếp ›')} busy={busy} tat={!!gui} tiep={tiep} bam={bam} luu={(x) => void luu(x)} coDong={false} />
     : <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={!!gui} onClick={() => void luu()}>{nhanNut}</button>;
   /* F06 (audit 13/11): Sửa lần ghi cũ — form điền sẵn nên "đang sửa" = khác giá trị LÚC MỞ (chụp lần vẽ đầu, mọi ô gửi đi), không phải "có chữ". */
-  const chupSua = JSON.stringify([outcome, progress.trim(), baiGui, luaChon, reason.trim(), on, buoi, huong, muc, moTa, paThay, tuan, mtDung, mtTong, mtNgay, nguoiDay]);
+  const chupSua = JSON.stringify([outcome, progress.trim(), baiGui, luaChon, reason.trim(), on, buoi, huong, muc, moTa, paThay, tuan, mtDung, mtTong, mtNgay, nguoiDay, dg]);
   const [gocSua] = useState(chupSua);
   /* Tên tutor điền sẵn (kỳ trước) chưa phải "đang sửa". */
   const coTutorGo = coBuoi && !!(tuan.trim() || buoi.length > 1
@@ -792,6 +806,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
             </Truong>
           )}
           {khoiQd}
+          {chotDiem && <DanhGiaDiem kieu={chotDiem.kieu} skill={chotDiem.skill} o={dg!} dat={setDiem} lf={lf} tat={busy} />}
           {/* c2d (v33): Người dạy + Ngày ghi (ghi muộn) gập vào "Thêm chi tiết" — dòng "Ghi ngày · Đổi" dễ lẫn với ô Ngày làm Mini Test. */}
           {coMiniTest && <ThemChiTiet tom={[oNguoi && `${dich(nhanNguoiDay(pa.kind))}${nguoiDay && 'ten' in nguoiDay && nguoiDay.ten ? ' · ' + nguoiDay.ten : ''}`,
             on !== homNay && t('Ghi ngày {ngay}', { ngay: ngan(on) })].filter(Boolean).join(' · ') || t('Ngày ghi')} mo={!!loiCua('nguoi-day')}>

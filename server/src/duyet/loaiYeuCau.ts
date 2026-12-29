@@ -15,7 +15,7 @@ import { laMtFt,
   type CaseOutcome, type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat, type TruongYeuCau,
 } from '../../../shared/domain/index.ts';
-import { apDungKetThucCase, apDungKetThucPa, apDungXinXoa, caseCuaPa, caseTitleOf, dongKhepCase, dongKhepPa, huyQuyetDinhPa, moiHanTheCuaCase, moiHanTheCuaPa, moLaiCase, napTenCase, respondToPlan } from '../cases/cases.ts';
+import { apDungKetThucCase, apDungKetThucPa, apDungXinXoa, caseCuaPa, caseTitleOf, dongKhepCase, dongKhepPa, huyQuyetDinhPa, moiHanTheCuaCase, moiHanTheCuaPa, moLaiCase, napTenCase, parseMetrics, respondToPlan } from '../cases/cases.ts';
 import { khoiPhucRac } from '../platform/khoiPhucRac.ts';
 import { apDungDoiPa, doiPaHuyDuoc, duLieuDoiPa, rutDoiPa, tenLoaiPa } from '../cases/doiPa.ts';
 import { apDungGiuPaGv, apDungKhongTheoDoi, quetGiuPaGv, rutKhongTheoDoi, suaKhongTheoDoi, tuChoiKhongTheoDoi } from '../cases/sosAuto.ts';
@@ -52,6 +52,8 @@ import { apDungDeNghiBo, chayLaiSauDung, huyQuyetDinhBo, phuDungCua } from '../y
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { tenBaiLop } from '../normal/regular.ts';
+import { type DongDiem, docDiemChot } from '../../../shared/domain/diemChot.ts';
+import { nhanDot } from '../../../shared/domain/phanTich.ts';
 
 /**
  * PR-YT4 — vì sao em cần Báo QL (null = không): bắt buộc quá hạn · đã duyệt chưa thực hiện quá 5 ngày. Chủ SP 06/11: vi phạm Mới quá 5 ngày chưa xem
@@ -226,6 +228,13 @@ export function napTheoDoiTuong(conn: any, ds: YeuCauRow[], sql: string): Map<nu
   const theoId = new Map((conn.prepare(sql.replace('IN (?)', `IN (${ids.map(() => '?').join(',')})`)).all(...ids) as any[])
     .map((r) => [r.id as number, r]));
   return new Map(ds.map((y) => [y.id, theoId.get(y.doi_tuong_id)]));
+}
+/** N547 ③, dòng "Đánh giá sau Case" của thẻ Chốt Case: "MT1 5.5 → 6.0 · 26/40 câu"; bài đã sinh Case chưa có band → "Band 6.0". Không ghi điểm → null. */
+function chuDiemThe(x: any, ds: DongDiem[] | null): string | null {
+  const m = docDiemChot(ds);
+  if (!m) return null;
+  const dau = x?.dot_loai && x.diem_cu != null ? `${nhanDot(x.dot_loai, x.dot_so)} ${fmtBand(x.diem_cu)} → ${m.band}` : `Band ${m.band}`;
+  return [dau, m.goc].filter(Boolean).join(' · ');
 }
 /** PR-NV (rà #205): tên người nhận cho thẻ Báo QL nạp theo đối tượng (Mini Test, Cuối khoá). OV-12h: bỏ giờ "đã nhắc". */
 /** N539 ⑭: thẻ Xin ý kiến đã trả lời mà người hỏi chưa đọc tin nào của câu trả lời (tự hỏi tự trả lời: không có tin), PA còn chạy. Một câu. */
@@ -1410,12 +1419,18 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     nap: (conn, ds) => {
       const m = napTheoDoiTuong(conn, ds,
         `SELECT sc.id, sc.topic, sc.category, sc.title, sc.origin_kind, sc.sos_level, sc.student_id, sc.cycle_id,
-                (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status = 'started') AS so_chay, ${MO_TA_CASE_SQL} FROM sos_cases sc WHERE sc.id IN (?)`);
+                (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status = 'started') AS so_chay, ${MO_TA_CASE_SQL},
+                a.kind AS dot_loai, a.attempt_no AS dot_so, s.band AS diem_cu,
+                (SELECT json_group_object(y.id, f.metrics) FROM yeu_cau_duyet y JOIN case_followups f ON f.id = json_extract(y.du_lieu, '$.followupId')
+                  WHERE y.loai = 'ket_thuc_case' AND y.doi_tuong_loai = 'sos_case' AND y.doi_tuong_id = sc.id) AS diem_lan_ghi
+           FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+           LEFT JOIN assessment_scores s ON s.attempt_id = a.id AND s.skill = COALESCE(sc.category, sc.topic) WHERE sc.id IN (?)`);
       napTenCase(m.values());
       return m;
     },
     moTa: (yc, ngu) => {
-      const x = ngu.them.get(yc.id), d = JSON.parse(yc.du_lieu ?? '{}') as { outcome?: CaseOutcome; closedOn?: string };
+      const x = ngu.them.get(yc.id), d = JSON.parse(yc.du_lieu ?? '{}') as { outcome?: CaseOutcome; closedOn?: string; metrics?: DongDiem[] };
+      const diem = chuDiemThe(x, d.metrics ?? parseMetrics(JSON.parse(x?.diem_lan_ghi ?? '{}')[yc.id]));
       return {
         tieuDe: `Chốt Case${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
         dong: [
@@ -1427,7 +1442,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: yc.doi_tuong_id }) : x ? undefined : '',
         duLieu: x ? { caseId: yc.doi_tuong_id } : undefined,
         truong: { ht: [x ? caseTitleOf(x) : 'Case đã xoá', ...(yc.trang_thai === 'cho' && x?.so_chay ? [`${x.so_chay} PA đang chạy`] : [])],
-          dn: ['Chốt Case', ...(d.outcome ? [`Kết quả: ${CASE_OUTCOME_LABEL[d.outcome]}`] : [])], canCu: canCuMoTa(x?.mo_ta_case), tuChoiThi: 'Case và PA chạy tiếp.', quaHan: 'Case hoàn thành, PA dừng' },
+          dn: ['Chốt Case', ...(d.outcome ? [`Kết quả: ${CASE_OUTCOME_LABEL[d.outcome]}`] : []), ...(diem ? [`Đánh giá sau Case: ${diem}`] : [])], canCu: canCuMoTa(x?.mo_ta_case), tuChoiThi: 'Case và PA chạy tiếp.', quaHan: 'Case hoàn thành, PA dừng' },
       };
     },
   },

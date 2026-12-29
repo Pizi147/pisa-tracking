@@ -142,7 +142,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(pas.length === 2 && pas.every((x) => x.status === 'planned' && x.preset === 1 && x.confirmed_at === null && x.confirmed_by === null), 'PA chờ');
     assert(new Set(pas.map((x) => x.nhom_bo_tro)).size === 1 && pas[0].nhom_bo_tro === `gk:${em.pt}`, 'cùng một nhóm FOU');
     assert(pas.every((x) => x.performer_user_id === gvcnFou && x.moc_quy_che === 'den_cuoi_khoa' && x.han_ke_hoach === null), 'người dạy = GVCN; PR-CT2: không ghi han_ke_hoach');
-    assert(pas.every((x) => x.description.includes('2 buổi/tuần') && x.description.includes('trừ buổi Free')), pas[0].description);
+    assert(pas.every((x) => x.description === 'Bổ trợ · chung các môn trượt · đến Cuối khoá · trừ buổi Free'), pas[0].description);
     nhap(em.pt!, { writing: 11, speaking: 12 });   // lưu lại điểm
     cs = caseCua(em.id);
     assert(cs.length === 2 && cs.flatMap((c) => paCua(c.id)).length === 2, 'chạy lặp không thêm Case/PA');
@@ -164,7 +164,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     nhap(em.pt!, { listening: 18, reading: 18, writing: 10, speaking: 10 });
     const pas = caseCua(em.id).flatMap((c) => paCua(c.id));
     assert(pas.length === 2 && new Set(pas.map((x) => x.nhom_bo_tro)).size === 2, 'hai nhóm');
-    assert(pas.every((x) => /^gk:\d+:(writing|speaking)$/.test(x.nhom_bo_tro) && x.description.includes('1 buổi/tuần')), pas.map((x) => x.nhom_bo_tro).join());
+    assert(pas.every((x) => /^gk:\d+:(writing|speaking)$/.test(x.nhom_bo_tro) && /^Bổ trợ · .+ · đến Cuối khoá/.test(x.description)), pas.map((x) => x.nhom_bo_tro).join());
     const dayW = pas.find((x) => x.nhom_bo_tro.endsWith('writing'))!.performer_user_id, dayS = pas.find((x) => x.nhom_bo_tro.endsWith('speaking'))!.performer_user_id;
     const gv = (lop: string, skill: string) => get(`SELECT ta.user_id u FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.code = ? AND ta.skill = ? AND ta.status = 'active'`, lop, skill).u;
     assert(dayW === gv('MB BE 04', 'writing') && dayS === gv('MB BE 04', 'speaking'), `người dạy ${dayW}/${dayS}`);

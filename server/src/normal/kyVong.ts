@@ -251,7 +251,8 @@ export function emDaSangFt(ds: readonly (DongKyVong & { fromClassId: number; ftC
 
 /* CAU-HINH-CASE-SOS: số buổi Tutor Quản trị đặt (bản gốc 10); PA đã tạo giữ số. */
 const soBuoiTutor = () => mocThuong().khongDatKyVong.tutor;
-const moTaTutor = (n: number) => `Tutor ${n} buổi/kỹ năng · tính vào buổi Free, có lương GV`;
+/* N547: không ghi số buổi — số nằm ở cột `so_buoi`. */
+const MO_TA_TUTOR = 'Tutor · tính vào buổi Free, có lương GV';
 /** Số buổi PA Tutor của một dòng: Trung tâm = mốc cấu hình; Học viên = số Quản lý chọn (N163). */
 const buoiCua = (d: Pick<DongKyVong, 'nguyenNhan' | 'tutor'>) => (d.nguyenNhan === 'hoc_sinh' ? d.tutor ?? 0 : soBuoiTutor());
 
@@ -314,7 +315,7 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
   for (const y of moi) {
     const caseId = caseCua.get(y.khoa)!;
     pa.push({
-      caseId, kind: 'tutor', description: moTaTutor(buoiCua(y.d)), soBuoi: buoiCua(y.d), performerUserId: gvCu.get(y.d.ngay)?.get(`${y.d.fromClassId}|${y.mon}`)?.userId ?? null,
+      caseId, kind: 'tutor', description: MO_TA_TUTOR, soBuoi: buoiCua(y.d), performerUserId: gvCu.get(y.d.ngay)?.get(`${y.d.fromClassId}|${y.mon}`)?.userId ?? null,
       recordedBy: p.userId, status: 'started', startedDate: y.d.ngay, confirmedBy: p.userId, confirmedAt: nowIso(),
       cycleStartedOn: y.d.ngay, actionDue: hanKyGhiKetQua(y.d.ngay, null, buoiCua(y.d)),   // N131 ①: một buổi → kỳ 1 tuần
     });
