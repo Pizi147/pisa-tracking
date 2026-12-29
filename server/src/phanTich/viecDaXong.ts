@@ -841,7 +841,8 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   const demLoc = loc && demNhom();
   if (o.nhom && o.nhom !== 'tat-ca') ds = ds.filter((v) => nhomCua(v) === o.nhom);
   const khoa = (v: ViecXong) => `${v.xong}|${v.key}`;
-  ds.sort((a, b) => khoa(b).localeCompare(khoa(a)));
+  /* Sắp và cắt trang cùng một phép so (`<`): `localeCompare` xếp dấu câu, chữ có dấu khác `<` nên "Xem thêm" từng rơi dòng ở mép trang. Khoá việc có loại + id: không trùng. */
+  ds.sort((a, b) => (khoa(a) < khoa(b) ? 1 : khoa(a) > khoa(b) ? -1 : 0));
   if (o.sau) ds = ds.filter((v) => khoa(v) < o.sau!);
   const trang = ds.slice(0, DA_XONG_LUOT);
   return { ds: trang, dem, ...(demLoc && { demLoc }), tiep: ds.length > DA_XONG_LUOT ? khoa(trang.at(-1)!) : null, tu: w.tu, den: w.den };
