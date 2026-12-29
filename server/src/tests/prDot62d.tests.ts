@@ -116,7 +116,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- Hai lỗi có trước (PTA 29/12): "Xem thêm" rơi dòng · Admin mở việc đã xong bằng link
-  const dx: any = await import('../phanTich/viecDaXong.ts'), mo: any = await import('../worklist/moViec.ts');
+  const dx: any = await import('../phanTich/viecDaXong.ts'), mo: any = await import('../worklist/moViec.ts'), mw: any = await import('../worklist/mywork.ts');
   /** GV dạy hai chi nhánh, mỗi lớp `n` dòng Bàn giao môn xong cùng một lúc: khoá là tiền tố của nhau (`900001` · `9000011`), tên môn có dấu, chữ hoa thường. */
   const banGiaoXong = (gv: number, cns: number[], n: number) => {
     const MON = ['m:Đọc hiểu', 'm:đọc hiểu', 'm:Ấn phẩm', 'm:Âm vị', 'm:Zoom', 'm:a_b', 'm:a b', 'm:A-b', 'reading', 'speaking'], ra: { key: string; cn: number }[] = [];
@@ -193,6 +193,23 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     const cuaMb = [mbKhong, mbCo].sort(), cuaCp = [cpKhong, cpCo].sort();
     for (const [ten, p, mong] of [['Admin MB', vai(['office_admin', ['MB']]), cuaMb], ['Head MB', HEAD, cuaMb], ['GĐCN MB', vai(['branch_director', ['MB']]), cuaMb],
       ['Admin CP', vai(['office_admin', ['CP']]), cuaCp], ['Head CP', P.cpManager, cuaCp], ['QT', P.admin, [...cuaMb, ...cuaCp].sort()]] as const) bang(xem(p), mong, ten);
+  }));
+
+  check('62d-1d · chọn MỘT GV: việc giao tay "Toàn hệ thống" (không chi nhánh, HV, lớp) làm xong vẫn ở Đã xong và số đếm, như lúc đang mở; gắn HV không rõ chi nhánh, hoặc của chi nhánh khác thì không', thu(() => {
+    const gv = nguoi(['teacher', ['MB', 'CP']]);
+    const viec = (cn: number | null, tienDo: string, hv = false) => {
+      const id = them(`INSERT INTO tasks (code, title, kind, branch_id, assignee_user_id, created_by, due_date, progress, completed_at, created_at) VALUES (?,?, 'branch_ops', ?,?,?,?,?,?,?)`,
+        `D62D-VT-${++so}`, `Việc tay ${so}`, cn, gv, P.admin.userId, TODAY, tienDo, tienDo === 'done' ? `${TODAY}T03:00:00.000Z` : null, NOW);
+      if (hv) them('INSERT INTO task_students (task_id, student_id, created_at) VALUES (?,?,?)', id, one('SELECT id FROM students WHERE branch_id = ?', CP).id, NOW);
+      return `mgmt:${id}`;
+    };
+    const mo1 = viec(null, 'doing'), xong = viec(null, 'done'), mb = viec(MB, 'done'), cp = viec(CP, 'done'), coHv = viec(null, 'done', true);
+    assert(mw.viecCuaNguoi(HEAD, gv).items.some((v: any) => v.key === mo1), 'mẫu: Head phải thấy lúc việc đang mở');
+    xoaNho(); bang(khoaCua(dx.daXongCua(loadPrincipal(gv), {}).ds), [xong, mb, cp, coHv].sort(), 'GV tự xem');
+    for (const [ten, p, mong] of [['Head MB', HEAD, [xong, mb]], ['GĐCN MB', vai(['branch_director', ['MB']]), [xong, mb]], ['Admin MB', vai(['office_admin', ['MB']]), [xong, mb]],
+      ['Head CP', P.cpManager, [xong, cp]], ['QT', P.admin, [xong, mb, cp, coHv]]] as const) {
+      xoaNho(); const r = dx.daXongCuaNguoi(p, gv, {}); bang([khoaCua(r.ds), tong(r.dem)], [[...mong].sort(), mong.length], ten);
+    }
   }));
 
   // ---------------------------------------------------------------- ⑱ Lead TVV chọn TVV ngay ở dòng

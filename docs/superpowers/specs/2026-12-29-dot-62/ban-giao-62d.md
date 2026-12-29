@@ -113,6 +113,16 @@ Phép kiểm: mọi tệp có dùng các đường này và màn Danh sách HV �
 
 **Đỏ sẵn trên `claude/dot-62` ee648fc2f, không do phần này** (đã chạy lại với mã chưa sửa, đỏ y hệt): `prDot28a` GB-8 (mở lại Case: 35 lượt mạng, trần 34) và GB-13 (Kết thúc PA: 17 lượt, trần 16); `prDot20c` DC-1 (trang Case: 11 lượt, trần 10) và DC-1b (9 lượt, trần 8). Chưa tìm phần nào của đợt gây ra.
 
+**Sau khi gộp `claude/dot-62` a770f0896:** thêm `prDot42a1` 42a1-5e (đổi 4 mục của Case: 219 câu SQL, trần 218), cũng đỏ y hệt với mã chưa sửa.
+
+## Sửa sau rà của PTA (29/12): việc tay "Toàn hệ thống"
+
+- Lỗi: Quản trị giao tay cho GV một việc "Toàn hệ thống" (không chi nhánh, không lớp, không HV). Head chọn GV đó thì thấy lúc việc đang mở, làm xong thì việc mất khỏi Đã xong và số đếm. Do lượt sửa `7c94f0a16` bỏ mọi dòng không rõ chi nhánh.
+- Sửa: `daXongCua`, khi chọn một GV, giữ dòng đó, như `viecCuaNguoi` lúc việc còn mở. Mọi vai xem được Đã xong của GV đều thấy, kể cả Admin (N539 ⑯: thấy như Head). Không thêm câu SQL.
+- Việc "Toàn hệ thống" có gắn HV thì vẫn ẩn ở Đã xong: dòng chỉ mang tên HV, không biết HV chi nhánh nào. Lúc đang mở thì việc này vẫn hiện (có từ trước, không đổi). Bản chép không có việc "Toàn hệ thống" nào.
+- Phép kiểm: 62d-1d (Head và Admin MB, GĐCN MB, Head CP, QT, GV tự xem; có việc của chi nhánh kia và việc gắn HV chi nhánh kia).
+- Không đụng "Tất cả": đang chờ chủ SP trả lời.
+
 ## Góp ý của chủ SP ở phiên này (29/12)
 
 Nguyên văn, kèm ảnh Danh sách HV: "trường thông tin rõ ra, ví dụ như kiẻu GVCN nên in đậm hẳn còn tên GV viết gọn lại cho đỡ dày chữ và để chữ tone nhẹ nhàng là được".

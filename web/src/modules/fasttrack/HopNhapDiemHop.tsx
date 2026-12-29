@@ -658,6 +658,9 @@ function KhungHop({ anchor, ten, phu, nhanHop, daGo, cauBo, onDong, onKeyDown, c
     }
     b.style.top = `${top}px`;
     b.style.left = `${left}px`;
+    /* Hộp lấn vào góc phải dưới (thông báo rộng tối đa 384 + mép 16 + hở 16) → index.css đưa thông báo sang góc trái dưới, không che nút của hộp.
+       Hộp 440: từ 1280 trở lên, đã lấn góc phải thì góc trái luôn trống. */
+    b.toggleAttribute('data-lan-toast', left + rong > window.innerWidth - 416);
   };
   /* CA3-7: ô lên giữa vùng cuộn — hộp em kế neo dưới, ô vừa lưu phía trên vẫn thấy. */
   useLayoutEffect(() => { if (!dienThoai) anchor.scrollIntoView({ block: 'center', inline: 'nearest' }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps

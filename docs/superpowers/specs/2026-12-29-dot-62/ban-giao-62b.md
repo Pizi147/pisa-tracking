@@ -72,6 +72,15 @@ PTA rà ra năm lỗi, cả năm tái hiện được bằng phép kiểm đỏ 
 - **Đo trên bản chép 25/12:** 153 việc Thêm PA đã xong giữ nguyên từng dòng (khoá, hạn, ngày xong). Số câu không đổi ở cả ba đường: việc đã xong mọi chi nhánh, sổ một chi nhánh, Đã xong 30 ngày của một GV. Thời gian ngang nhau.
 - **Kiểm thêm (D62b-15), không phải sửa:** Tạm dừng HV rồi Hoàn tác thì thẻ đã quyết hai phần về đúng như cũ và quyết tiếp được; Case đang hết PA về đúng việc và hạn cũ. Case khôi phục từ Thùng rác giữ hạn cũ. Tạm dừng rồi Quay lại học thì Case vẫn đóng (N539 ①).
 
+### Lượt mạng của trang Case và hai đường lưu PA (sau gộp)
+- **Gốc:** ba câu đọc của 62b chưa đi chung lượt: kết quả PA đã xoá (`GET /cases/:id`), cờ Khẩn cấp của việc Thêm PA khi Case hết PA (trang Case, Kết thúc PA), hạn Thêm PA lúc mở lại Case.
+- **Sửa:** khai cả ba vào `docTruoc` / `docTruocGhi` sẵn có, ở `caseDetail`, `moLaiCase`, `xoaPaTrongTx` (`cases.ts`) và `docKetQuaDaXoa` (`thungRac.ts`). Không nâng trần, không bỏ câu, không đụng FormPa, CapNhatTuan, ThaoTacCase, normalizeMetrics, closeCaseOutcome, updateResult.
+- **Đo:** trang Case 11 → 10 lượt, Case có thẻ 9 → 8, mở lại Case 35 → 34, Kết thúc PA 17 → 16. `prDot20c`, `prDot28a`, `prDot28b1`, `prDot62b` xanh.
+
+### Hai lỗi nhẹ rà lần hai (đều tái hiện được, phép kiểm đỏ trước)
+- **Case giữ ở GV cũ, Head xoá PA cuối sau ngày đổi** (D62b-16): `kyCuoiXong` lấy ngày muộn hơn giữa ngày hết PA và lần đặt lại hạn Thêm PA gần nhất (`dat_lai:han_them_pa`, cùng câu, không thêm lượt). Case thôi giữ ở lượt quét kế tiếp, tức lần mở trang đầu tiên sau khi xoá. GV cũ tự xoá PA, hoặc Head xoá trước ngày đổi: vẫn là việc GV cũ. Mở lại Case cũng đặt lại hạn nên tính như vậy.
+- **Link Thêm PA mở ra dòng đã xong cũ** (D62b-17): khoá `support:<Case>` tìm việc đang mở trước, không có mới tới việc đã xong (`moViecGoc`). Head chỉ gặp lỗi này khi lần một xong trong 7 ngày gần đây (sổ người làm). Link việc loại khác không đổi.
+
 ## Đã kiểm
 - `tsc` máy chủ và web sạch. Gỡ mã từng ý thì cả 14 ca D62b đỏ, trả lại thì xanh.
 - 125 tệp phép kiểm liên quan (Case, duyệt, Công việc, SOS, hạn, xoá và khôi phục) cùng chuỗi chính của `run.ts`: xanh, trừ L17 đã đỏ sẵn (mục 9). Bộ đo `tocDo.run`: xanh.
