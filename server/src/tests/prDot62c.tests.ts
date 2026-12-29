@@ -16,6 +16,12 @@ export async function runPrDot62cTests(t: YThucTestKit) {
   const bqd: any = await import('../platform/bangQuyDoi.ts');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
   const { tx }: any = await import('../db.ts');
+  const cls: any = await import('../classes/classes.ts');
+  const hvl: any = await import('../classes/hocVienLop.ts');
+  const profile: any = await import('../students/profile.ts');
+  const st: any = await import('../students/students.ts');
+  const xuat: any = await import('../classes/xuatDanhSach.ts');
+  const banChup: any = await import('../loTrinh/banChup.ts');
 
   const web = (f: string) => fs.readFileSync(path.join(REPO, 'web/src', f), 'utf8').replace(/\r\n/g, '\n');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -65,4 +71,54 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     assert(/const kv = laMt0 \? null/.test(s) && /nenCoNhanXet && !laMt0/.test(s) && /coNhom && !laMt0/.test(s), 'T5: không kỳ vọng, không nhắc nhận xét, không nhóm nguyên nhân');
     bang([d.rawPatchFrom('5.5', {}), d.rawPatchFrom('27', {})], [{ band: 5.5 }, { rawScore: 27 }], 'band cũ gửi lại vẫn là band, số nguyên là số câu');
   });
+
+  // ---------------------------------------------------------------- ý 2 · ㉓ cột Đầu vào một nguồn
+  /** Overall Đầu vào ở mọi nơi: Hồ sơ lớp, Danh sách HV, Hồ sơ HV, Xuất, bản chụp lộ trình. */
+  const dauVaoMoiNoi = (h: { sid: number; cy: number }) => {
+    const r = lam(() => cls.classRoster(HEAD, FT)).find((x: any) => x.id === h.sid).dauVao;
+    const ds = lam(() => hvl.danhSachHocVienLop(HEAD, {})).hocVien.find((x: any) => x.id === h.sid);
+    const hs = lam(() => profile.studentProfile(HEAD, h.sid)).cycle.baseline;
+    const aoa = lam(() => xuat.xuatDanhSach(HEAD, { ids: [h.sid], mau: 'ket-qua-thi', cot: null, boLoc: '', pham: 'loc', xemTruoc: true })).sheets[0].aoa;
+    const iHang = aoa.findIndex((x: any[]) => x.includes('Đầu vào OVR'));
+    conn.exec('SAVEPOINT bc');   // ghi bản chụp huỷ MT chưa thi: chỉ xem số rồi trả lại
+    lam(() => banChup.ghiBanChup(conn, [h.cy], { lyDo: 'chuyen_lop', ngay: TODAY }));
+    const bc = one('SELECT * FROM ban_chup_lo_trinh WHERE cycle_id = ? ORDER BY id DESC LIMIT 1', h.cy);
+    conn.exec('ROLLBACK TO bc'); conn.exec('RELEASE bc'); xoaNho();
+    return { so: [r?.overall ?? null, ds.dauVao, hs?.dauVao?.overall ?? null, hs?.score ?? null, aoa[iHang + 1][aoa[iHang].indexOf('Đầu vào OVR')], bc.dau_vao],
+      mt0: [!!r?.mt0, !!ds.dauVaoMt0, !!hs?.dauVao?.mt0, bc.dau_vao_nguon === 'mt0'], w1: [r?.writing1, hs?.dauVao?.writing1, bc.dau_vao_w1], hs };
+  };
+  const moi = <T>(x: T, n: number) => Array(n).fill(x) as T[];
+  check('D62c-2a · có cả số nhập tay và MT0 có điểm: mọi nơi lấy MT0 kèm nhãn; số nhập tay vẫn giữ, vẫn sửa được', thu(() => {
+    const h = hvFt();
+    lam(() => st.updateStudent(HEAD, h.sid, { dauVao: { listening: 4, reading: 4, writing1: 4, writing2: 4, speaking: 4 }, dauVaoGrammar: '35/50' }));
+    let x = dauVaoMoiNoi(h);
+    bang([x.so, x.mt0], [moi(4, 6), moi(false, 4)], 'chưa có MT0: số nhập tay');
+    const mt0 = h.luot(0);
+    x = dauVaoMoiNoi(h);
+    bang([x.so, x.mt0], [moi(4, 6), moi(false, 4)], 'MT0 chưa có điểm: vẫn số nhập tay, không mất cột');
+    for (const k of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) nhap(mt0, k, { band: 6 });
+    x = dauVaoMoiNoi(h);
+    bang([x.so, x.mt0, x.w1], [moi(6, 6), moi(true, 4), moi(6, 3)], 'MT0 đủ điểm: mọi nơi lấy MT0');
+    bang([x.hs.attemptId, x.hs.dauVao.grammar, x.hs.nhap.score, x.hs.nhap.bands.writing1], [mt0, '35/50', 4, 4], 'hồ sơ: nối đúng lượt MT0, ô sửa vẫn là số nhập tay');
+    lam(() => st.updateStudent(HEAD, h.sid, { dauVao: { listening: 5, reading: 5, writing1: 5, writing2: 5, speaking: 5 } }));
+    x = dauVaoMoiNoi(h);
+    bang([x.so, x.hs.nhap.score], [moi(6, 6), 5], 'sửa số nhập tay: lưu được, chỗ hiện vẫn MT0');
+    chay(`UPDATE assessment_attempts SET status = 'cancelled' WHERE id = ?`, mt0);
+    x = dauVaoMoiNoi(h);
+    bang([x.so, x.mt0], [moi(5, 6), moi(false, 4)], 'MT0 huỷ: về số nhập tay');
+  }));
+  check('D62c-2c · web: cột Đầu vào chỉ đọc số máy chủ chọn, kèm "MT0"; có dòng MT0 thì không vẽ dòng Đầu vào thứ hai; ô sửa là số nhập tay', () => {
+    const lop = web('modules/classes/BangHoSoLop.tsx'), ds = web('modules/students/DanhSachHvLop.tsx'), form = web('modules/students/StudentManagePanel.tsx');
+    assert(/export const soDauVao = \(r: Hang\): number \| null => r\.dauVao\?\.overall \?\? null;/.test(lop) && /r\.dauVao\?\.mt0 && <span className="dong2">MT0<\/span>/.test(lop), 'Hồ sơ lớp');
+    assert(/ls\.length < 3 && !ls\.some\(\(h\) => h\.kind === 'mt0'\) \? r\.dauVao/.test(lop), 'Hồ sơ lớp: một dòng');
+    assert(/h\.dauVaoMt0 \? <>\{chuSo\(h\.dauVao\)\}<span className="dong2">MT0<\/span><\/>/.test(ds), 'Danh sách HV');
+    assert(/\.\.\.cycle\.baseline, \.\.\.cycle\.baseline\.nhap/.test(form), 'Sửa thông tin: ô là số nhập tay');
+  });
+  check('D62c-2b · chỉ có MT0 (không số nhập tay): mọi nơi lấy MT0, kể cả khi chưa nối vào lộ trình', thu(() => {
+    const h = hvFt(), mt0 = h.luot(0);
+    for (const k of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) nhap(mt0, k, { band: 5.5 });
+    chay('UPDATE learning_cycles SET baseline_attempt_id = NULL, baseline_source = NULL WHERE id = ?', h.cy);
+    const x = dauVaoMoiNoi(h);
+    bang([x.so, x.mt0], [moi(5.5, 6), moi(true, 4)], 'MT0 chưa nối');
+  }));
 }

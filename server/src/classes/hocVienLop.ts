@@ -19,7 +19,7 @@ import { listClassSummaries, lopKhopTim, lopTrongPhamVi, type ClassSummary } fro
 import { lichMtCua, missingForStudent } from './schedule.ts';
 import { caseMoTheoEm, standingFor, type Standing } from '../students/standing.ts';
 import { diemCuaLuot } from '../fasttrack/attempts.ts';
-import { dauVaoCua } from '../loTrinh/dauVao.ts';
+import { MT0_DAU_VAO_SQL, dauVaoCua } from '../loTrinh/dauVao.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { luotTheoLoTrinh, luotTruocCoOverall } from '../fasttrack/overallLuot.ts';
 import { listCases, type MappedCase } from '../cases/cases.ts';
@@ -59,7 +59,7 @@ export type TrangHocVienLop = {
   /** `khung`: Fast Track hay lớp thường của em — công tắc `Tất cả · Fast Track · Lớp thường` đếm chip bằng `demLoc(hocVien, khung)`. */
   hocVien: { id: number; classId: number; loc: LocHocVien[]; khung: 'ft' | 'thuong'; ten: string; ma: string; thieu?: string[]; ketThuc?: true; them?: ThemEm; hang?: HangHv;
     /** Đợt 40c-1 (N493): cột ngày sinh, Đầu vào (`dauVaoCua`, cùng số hồ sơ HV), Target, Ý thức — cả lớp thường (`hang` chỉ có ở Fast Track). BPXL không có `yThuc`. */
-    ngaySinh: string | null; dauVao: number | null; target?: { so: number | null; kck: boolean }; yThuc?: YThucDongHv;
+    ngaySinh: string | null; dauVao: number | null; /** N539 ㉓: số lấy từ MT0. */ dauVaoMt0?: true; target?: { so: number | null; kck: boolean }; yThuc?: YThucDongHv;
     /** UI-HV-LOP (khu d): TVV của em + lịch thi thật (`trangThaiLichThi`, cùng hàm góc Lịch thi) — cột Học viên / Lịch thi, chip "Thi tháng này". */
     tvv?: string | null; lich?: LichThi;
     nhapDiem?: { kind: string; attemptNo: number; dot: string | null };
@@ -195,8 +195,9 @@ function docHocVien(ids: readonly number[], f: { tvv?: number | 'chua' | null })
     `SELECT e.class_id, s.id, s.full_name, s.normalized_name, s.student_code, s.dob, s.email, s.status,
             cy.id AS cycle_id, cy.start_period_id, cy.exam_month, cy.target_score, cy.khong_cam_ket, cy.so_mt, cy.baseline_attempt_id, cy.baseline_score,
             cy.baseline_listening, cy.baseline_reading, cy.baseline_writing, cy.baseline_speaking, cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar,
-            /* Đầu vào liên kết MT0 / MT: điểm của bài đọc ngay ở đây, chỉ HV có liên kết — không thêm câu. */
-            CASE WHEN cy.baseline_attempt_id IS NOT NULL THEN (SELECT json_group_object(b.skill, b.band) FROM assessment_scores b WHERE b.attempt_id = cy.baseline_attempt_id) END AS dau_vao_mt,
+            /* Đầu vào từ MT0 của lộ trình / MT liên kết (như luotDauVao): điểm của bài đọc ngay ở đây — không thêm câu. */
+            ${MT0_DAU_VAO_SQL('cy')} AS mt0_dau_vao,
+            (SELECT json_group_object(b.skill, b.band) FROM assessment_scores b WHERE b.attempt_id = COALESCE(${MT0_DAU_VAO_SQL('cy')}, cy.baseline_attempt_id)) AS dau_vao_mt,
             cy.route, cy.route_ten, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, erp.week_start AS exam_week_start, erp.code AS exam_week_code, tv.full_name AS tvv,
             c.lich_mt AS lop_lich_mt, c.route AS lop_route,
             ${hocVienLopCuKhiKiem.soLuot ?? SO_LUOT_SQL}
@@ -432,10 +433,11 @@ export function danhSachHocVienLop(
     const nd = ndEm.get(h.id);
     const kq = daThi.get(h.id);
     const y = vl.yThucHop.get(h.id), sx = sauXuLy.get(h.id);
+    const dv = dauVaoCua(h, JSON.parse(h.dau_vao_mt));
     return { id: h.id as number, classId: h.class_id as number, loc, khung: ft ? 'ft' as const : 'thuong' as const,
       ten: h.full_name as string, ma: (h.student_code ?? '') as string, ...(thieu.length ? { thieu: thieu.map((m) => m.label) } : {}),
       ...(them ? { them: them.get(h.id as number) } : {}), ...(ft && hang.has(h.id) ? { hang: hang.get(h.id) } : {}),
-      ngaySinh: h.dob ?? null, dauVao: dauVaoCua(h, h.dau_vao_mt ? JSON.parse(h.dau_vao_mt) : undefined)?.overall ?? null,
+      ngaySinh: h.dob ?? null, dauVao: dv?.overall ?? null, ...(dv?.mt0 ? { dauVaoMt0: true as const } : {}),
       ...(h.cycle_id ? { target: { so: h.target_score ?? null, kck: !!h.khong_cam_ket } } : {}),
       ...(y ? { yThuc: { bac: y.bac, dang: y.dang || !!sx?.hop || (!!sx?.baoPh && !sx.baoPh.xong), hop: { canLam: y.canLam, viPhamCho: y.viPhamCho, lanNay: y.lanNay, baoPh: sx?.baoPh ?? null } } } : {}),
       tvv: h.tvv ?? null, lich: trangThaiLichThi(h, examPlanOf(h), today),

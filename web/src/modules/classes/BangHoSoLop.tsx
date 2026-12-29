@@ -128,8 +128,8 @@ export const nutTatCa = (loc: LocLop) => <button type="button" className="btn bt
 /** Kết quả để xếp cột: SOS (mức cao trước) → đạt → chưa đủ dữ liệu; HV không xét (KCK dưới, đã nghỉ) như ô trống, đứng cuối. */
 export const soKetQua = (r: Hang, v: ReturnType<typeof ketQua> | undefined): number | null => (v === 'sos' ? 10 + (r.standing?.sosLevel ?? 0) : v === 'dat' ? 1 : v === 'thieu' ? 0 : null);
 
-/** Điểm đầu vào của HV: bài MT0, không có thì điểm nhập ở lộ trình. */
-export const soDauVao = (r: Hang): number | null => r.timeline.find((x) => x.kind === 'mt0')?.overall ?? r.dauVao?.overall ?? null;
+/** Điểm đầu vào của HV: máy chủ đã chọn MT0 hay số nhập tay (`dauVaoCua`, một luật cho mọi màn). */
+export const soDauVao = (r: Hang): number | null => r.dauVao?.overall ?? null;
 
 /**
  * TỔNG HỢP · LỚP FAST TRACK (Đợt 42b, khung v75 màn 8): Học viên · Đầu vào · Target · Kết quả (+ MT) · Case đang mở · Ngày thi · TVV · ⋯. Bấm mũi đầu dòng hoặc chỗ trống
@@ -230,7 +230,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         : <TargetText band={r.cycle?.target} kck={false} />;
       case 'ph': return r.lienHe ? <OPhuHuynh l={r.lienHe} /> : <span className="text-faint">—</span>;
       case 'nut': return <MenuDong muc={mucHang(r)} lopNut={NUT_BA_TRAN} />;
-      case 'vao': return soDauVao(r) !== null ? fmtBand(soDauVao(r)) : <span className="text-faint">–</span>;
+      case 'vao': return soDauVao(r) !== null ? <>{fmtBand(soDauVao(r))}{r.dauVao?.mt0 && <span className="dong2">MT0</span>}</> : <span className="text-faint">–</span>;
       case 'kq': return <OKetQuaTong r={r} kq={kq.get(r.id)!} onMo={setPhieu} />;
       case 'case': return oCase(r);
       case 'tvv': return r.tvv ? <span title={r.tvv}>{tenGon(r.tvv)}</span> : <span className="text-faint">{t('Chưa có TVV')}</span>;
@@ -359,7 +359,7 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
 }) {
   const { homNay } = useNgayNghiepVu();
   const ls = r.history as Moc[];
-  const dv = ls.length < 3 ? r.dauVao ?? null : null;
+  const dv = ls.length < 3 && !ls.some((h) => h.kind === 'mt0') ? r.dauVao ?? null : null;   // N264: có dòng MT0 thì không thêm dòng Đầu vào
   /* F09: W1 / W2 riêng khi có; W gộp cũ (phiếu IELTS) thì cả hai thẻ W1 · W2 cùng hiện W gộp như trước. */
   const diemDv = (k: Kn) => dv ? (k === 'w1' ? dv.writing1 ?? dv.writing : k === 'w2' ? dv.writing2 ?? dv.writing : dv[BAND[k] as 'listening' | 'reading' | 'speaking']) : null;
   const o = (v: number | null | undefined, kv: number | null | undefined) => <ODiem kieu="gon" so={v == null ? null : fmtBand(v)} kq={soKyVong(v ?? null, kv ?? null)} />;

@@ -14,7 +14,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { CON_O_SQL, diemCuaLuot, loadBundle, pendingInputOf, regularSkillViews, resultOf, skillCells, tuanVangCu } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
-import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
+import { MT0_DAU_VAO_SQL, dauVaoCua, luotDauVao, type DauVaoFt } from '../loTrinh/dauVao.ts';
 export type { DauVaoFt };
 import { dotHoanTatMany, quyenSuaSauHoanTat, type HoanTatInfo } from '../fasttrack/hoanTat.ts';
 import { caseMoTheoEm, diemHvTuStanding, standingFor, standingLine } from '../students/standing.ts';
@@ -294,7 +294,7 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string, ghiDanh?: numb
   let sql = `SELECT s.*, e.status AS enrollment_status, e.end_kind AS enrollment_end_kind, e.started_at AS enrollment_started_at,
                     cy.id AS cycle_id, cy.seq AS cycle_seq, cy.route, cy.route_ten, cy.target_score, cy.khong_cam_ket, cy.so_mt,
                     cy.baseline_attempt_id, cy.baseline_score, cy.baseline_listening, cy.baseline_reading, cy.baseline_writing, cy.baseline_speaking,
-                    cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar,
+                    cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar, ${MT0_DAU_VAO_SQL('cy')} AS mt0_dau_vao,
                     cy.start_period_id, cy.exam_month, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, sp.week_start AS start_week,
                     ep.code AS exam_week_code, ep.week_start AS exam_week_start, tv.full_name AS tvv_ten,
                     /* Rà 11/11 G4-17: có quyết định chuyển lớp CHỜ từ lớp này — cùng câu (không thêm câu đọc). */
@@ -379,7 +379,7 @@ const docThiThatCuaEm = (students: readonly any[]) => {
     ) ORDER BY uu DESC, k DESC`).all(lt, lt) as any[];
 };
 const docDiemDauVao = (students: readonly any[]) => {
-  const id = [...new Set(students.filter((s) => s.baseline_attempt_id).map((s) => s.baseline_attempt_id as number))];
+  const id = [...new Set(students.map(luotDauVao).filter((x): x is number => !!x))];
   return id.length ? db().prepare(`SELECT attempt_id, skill, band FROM assessment_scores WHERE attempt_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(id)) as any[] : [];
 };
 
@@ -500,7 +500,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
   const loTrinhChot = isRatio ? loTrinhDaChot(classId, maChuongTrinhHienTai, cuoiKhoaLop!) : null;
 
   const dauTuanNay = mondayOf(demoToday());   // MỘT lần — không tính lại theo từng em (N+1)
-  /* N153 ④: đầu vào lấy từ MT lộ trình trước (`baseline_attempt_id`, cột điểm trống) → điểm bài đó. Một câu cho cả lớp, chỉ khi có em như vậy. */
+  /* N539 ㉓, N153 ④: đầu vào lấy từ MT0 của lộ trình hoặc MT liên kết (`luotDauVao`) → điểm bài đó. Một câu cho cả lớp, chỉ khi có em như vậy. */
   const diemDv = new Map<number, Record<string, number | null>>();
   for (const r of docDiemDauVao(students)) {
     diemDv.set(r.attempt_id, { ...(diemDv.get(r.attempt_id) ?? {}), [r.skill]: r.band ?? null });
@@ -793,8 +793,8 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
       dauRa: isRatio ? danhGiaDauRa(cuoiKhoaLop?.get(s.id)) : null,
       loTrinhChot: loTrinhChot?.get(s.id) ?? null,
       /* PR-OV3a (M2 §5): FT chưa có MT0 → dòng "Đầu vào" từ điểm đầu vào của lộ trình — chỉ để nhìn, không vào SOS / Overall / Phân tích. */
-      /* F09 / N144 (chủ SP 06/12): lớp thường cũng có (L · R · Grammar · S); FT có MT0 thì MT0 là mốc đầu vào — không đếm trùng. */
-      dauVao: timeline.some((t) => t.kind === 'mt0' && t.status !== 'cancelled') ? null : dauVaoCua(s, diemDv.get(s.baseline_attempt_id)),
+      /* F09 / N144 (chủ SP 06/12): lớp thường cũng có (L · R · Grammar · S). N539 ㉓: số lấy từ MT0 mang `mt0` — web không vẽ thêm dòng Đầu vào cạnh dòng MT0 (N264). */
+      dauVao: dauVaoCua(s, diemDv.get(luotDauVao(s) ?? 0)),
     };
   });
 }
