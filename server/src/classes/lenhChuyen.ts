@@ -1063,6 +1063,9 @@ function thongBaoNguoiRaLenh(ds: { l: any; vi: 'huy' | 'loi'; msg: string }[], /
 
 const soTuKck = (l: any): number | null => l.muc_tieu ?? (l.khong_cam_ket ? TARGET_TAM : null);
 
+/** Phần việc của MỘT quyết định trong nhóm: Lịch sử, tin theo người ra quyết định đó; quyền vẫn của nhóm. */
+const trongQuyetDinh = (p: Principal, l: any, fn: (q: Principal) => void): void => (p.userId === null ? fn(p) : cuaNguoiHen(l.nguoi_ra_lenh, () => fn(vaiTheoHen(p, l.ten_ra))));
+
 /**
  * Sau khi chuyển: em có lệnh KCK thì đặt dấu KCK (OV-9: Target của lệnh giữ; lệnh "KCK" không số → Target trống). Lộ trình VỪA MỞ bởi lệnh (bắt đầu
  * đúng Thứ Hai của lệnh, Target = số của lệnh hoặc số tạm) → ghi thẳng, không có sự kiện "Đổi Target 5 → KCK" (số tạm không phải Target thật).
@@ -1083,7 +1086,8 @@ function datKck(p: Principal, ds: any[]) {
     if (!c || c.khong_cam_ket) continue;
     const tg = (l.muc_tieu ?? null) as number | null;
     if (c.started_at === l.tuan_bat_dau && c.target_score === (tg ?? TARGET_TAM)) (tg === null ? moiTam : moiCoSo).push(c.id);
-    else reviseTarget(p, c.id, { newTarget: chuTargetKck(tg ?? c.target_score ?? null, true), effectiveFrom: l.tuan_bat_dau, reason: 'Không cam kết (quyết định chuyển lớp)' }, { daDuyet: true });
+    /* Đợt 62h: nhóm gồm quyết định của nhiều người — dòng Target của HV ghi theo người ra quyết định đó (như `thiHanhGiuaKhoa`). */
+    else trongQuyetDinh(p, l, (q) => reviseTarget(q, c.id, { newTarget: chuTargetKck(tg ?? c.target_score ?? null, true), effectiveFrom: l.tuan_bat_dau, reason: 'Không cam kết (quyết định chuyển lớp)' }, { daDuyet: true }));
   }
   theoLo(moiTam, (lo, ph) => {
     conn.prepare(`UPDATE learning_cycles SET target_score = NULL, khong_cam_ket = 1 WHERE id IN (${ph})`).run(...lo);
@@ -1143,10 +1147,9 @@ function thiHanhGiuaKhoa(p: Principal, g: any, con: any[]): { id: number; loi: s
         const nguoiNhan: Record<number, number> = {};
         for (const [caseId, u] of goiY) if (u) nguoiNhan[caseId] = u.id;   // bỏ giá trị null (giữ người cũ)
         /* Đợt 62h: nhóm gồm quyết định của nhiều người — Lịch sử, tin của HV này theo người ra quyết định này; quyền vẫn của nhóm. */
-        const chay = (fn: () => void) => (p.userId === null ? fn() : cuaNguoiHen(l.nguoi_ra_lenh, fn));
-        chay(() => tx(() => {
+        trongQuyetDinh(p, l, (q) => tx(() => {
           if (!lopDichHopLe(l.lop_dich_id, g.lop_nguon_id)) throw badRequest('Lớp chuyển đến không hợp lệ.');
-          apDungMotDong(p.userId === null ? p : vaiTheoHen(p, l.ten_ra), {
+          apDungMotDong(q, {
             sid: l.student_id, toClassId: l.lop_dich_id, ngay: g.tuan_bat_dau, lyDo: l.ly_do, mucTieu: soTuKck(l), thangThi: l.ngay_thi,
             nguoiNhan, boiCanh: 'giua-khoa', resetBac: !!l.reset_bac, nhieu: nhieu.has(l.lop_dich_id),
           });

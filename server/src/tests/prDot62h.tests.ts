@@ -11,6 +11,8 @@ export async function runPrDot62hTests(t: any) {
   const week: any = await import('../platform/week.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const lenhKck: any = await import('../classes/lenhChuyen.ts');
   const { createApp } = await import('../app.ts');
   const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -154,6 +156,28 @@ export async function runPrDot62hTests(t: any) {
       const tin = all('SELECT title FROM notifications WHERE id > ?', tin0).map((r) => r.title as string).filter((s) => s.startsWith(`${ten(HEAD)} đã`) || s.startsWith(`${ten(H2)} đã`));
       assert(!tin.length, tin.join('\n'));
     });
+  });
+
+  await checkAsync('D62h-4b · hai người ra lệnh cùng lớp, cùng tuần, Target KCK: dòng Target của mỗi HV cũng ghi đúng người hẹn của mình (giữa khoá, cuối khoá)', async () => {
+    const H2 = nguoi('manager');
+    for (const boiCanh of ['giua-khoa', 'cuoi-khoa']) {
+      const L = lop(), D = lop(), x1 = em(L.id), x2 = em(L.id);
+      if (boiCanh === 'cuoi-khoa') conn.prepare('UPDATE classes SET is_fast_track = 0, route = NULL WHERE id = ?').run(L.id);
+      await vaoNgay(TODAY, async () => {
+        for (const [ai, x] of [[HEAD, x1], [H2, x2]] as const) {
+          const r = lenhKck.raLenh(loadPrincipal(ai), { lopNguonId: L.id, boiCanh, tuanChung: null, dongs: [{ studentId: x.sid, huong: boiCanh === 'cuoi-khoa' ? 'fast_track' : 'chuyen_lop', toClassId: D.id, tuan: TUAN_SAU, lyDo: 'Thử 62h', mucTieu: '7 KCK' }] });
+          assert(!r.failed.length, JSON.stringify(r.failed));
+        }
+      });
+      const m = maxNk();
+      await vaoNgay(TUAN_SAU, async (goi) => { await quet(goi, x1.cy); });
+      for (const [ai, x] of [[HEAD, x1], [H2, x2]] as const) {
+        const kck = one('SELECT khong_cam_ket k FROM learning_cycles WHERE student_id = ? ORDER BY id DESC LIMIT 1', x.sid).k;
+        assert(kck === 1, `${boiCanh}: chưa đặt KCK`);
+        const ds = all(`SELECT a.action, json_extract(a.after_json, '$._theoHen[1]') AS ai FROM audit_logs a WHERE a.id > ? AND a.action LIKE '%target%' AND a.entity_id IN (SELECT id FROM learning_cycles WHERE student_id = ?)`, m, x.sid);
+        assert((boiCanh === 'cuoi-khoa' || ds.length) && ds.every((d) => d.ai === ai), `${boiCanh} · ${ten(ai)}: ${JSON.stringify(ds)}`);
+      }
+    }
   });
 
   await checkAsync('D62h-5 · hẹn Quay lại học tới tuần: Lịch sử ghi hệ thống theo hẹn', async () => {
