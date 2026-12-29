@@ -498,7 +498,8 @@ export async function runPrDot62dTests(t: YThucTestKit) {
         bang(cs, await soCase(HEAD.userId), 'số Case đang mở của lớp như Head'); assert(cs > 0, 'mẫu: lớp phải có Case đang mở');
         /* Mọi đường GET của trang lớp: không ghi gì (việc tới hạn đã quét ở lượt của Head) — so số dòng ghi với một đường GET chỉ đọc. `POST /dich` chỉ đọc: theo đúng quyền xem của trang. */
         const duongLop = [...new Set([...fs.readFileSync(path.join(REPO, 'server/src/routes/index.ts'), 'utf8').matchAll(/^api\.get\('(\/classes\/:(?:id|classId)[^':]*|\/ke-hoach-test\/thuong\/:classId)'/gm)].map((m) => m[1].replace(/:\w+/, String(FT))))];
-        const ghi = async (u: number, dg: string) => { const n0 = one('SELECT total_changes() n').n; const ma1 = (await goi(u, dg)).status; return [ma1, one('SELECT total_changes() n').n - n0]; };
+        const ghi = async (u: number, dg: string) => { conn.prepare("UPDATE moc_he_thong SET luc = ?, ngay = ? WHERE khoa LIKE 'quet:%'").run(new Date().toISOString(), TODAY);   // lượt quét định kỳ tới giờ giữa chừng không tính là đường GET ghi
+          const n0 = one('SELECT total_changes() n').n; const ma1 = (await goi(u, dg)).status; return [ma1, one('SELECT total_changes() n').n - n0]; };
         for (const dg of duongLop) await goi(HEAD.userId, dg);
         const nen = (await ghi(cu, '/hoc-vien-lop'))[1], maGet: number[] = [];
         for (const dg of duongLop) { const [m1, g1] = await ghi(cu, dg); maGet.push(m1); bang(g1, nen, `GET ${dg} có ghi`); }

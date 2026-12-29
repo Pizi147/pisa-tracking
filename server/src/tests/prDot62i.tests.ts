@@ -584,4 +584,164 @@ export async function runPrDot62iTests(t: any) {
     await toi(BA);
     bang([mo(x.sid).map((v: any) => v.u).sort(), cuaHen(x.sid, moi).length], [[moi, L.bpxl].sort(), 1], 'tới tuần');
   });
+  const huyHen = (ten: string, x: { sid: number; cy: number }) => (ten.startsWith('Quay lại') ? suaHen(x.sid, 'huy') : bo(x.cy));
+  for (const [ten, dungEm, hen, loai] of HEN) {
+    await checkAsync(`D62i-A3 · ${ten}: huỷ rồi hẹn lại tuần khác trong ngày: người đã đọc vẫn có tin mới chưa đọc`, async () => {
+      const L = lop(), x = dungEm(L.id), u = loai === 'hoc_tiep' ? TVV : L.gvbm;
+      await vaoNgay(T6, async () => {
+        hen(x); docHet(u); huyHen(ten, x); docHet(u); hen(x, { batDau: KE });
+        const ds = cuaHen(x.sid, u).filter((r: any) => !r.doc);
+        bang(ds.map((r: any) => r.body), [`Bắt đầu ${d.tuanLich(KE, T6)}`], JSON.stringify(tin(x.sid, u)));
+      });
+    });
+    for (const xongSau of [false, true]) await checkAsync(`D62i-A4 · ${ten}: bắt đầu sớm rồi Hoàn tác${xongSau ? ', BPXL đã xong việc sau khi bắt đầu' : ''}: việc cũ trở lại, việc đã xong không giao lại, không còn tin đổi ngày`, async () => {
+      const L = lop(), x = dungEm(L.id);
+      await vaoNgay(NGAY_HEN, async () => {
+        hen(x, {}, QV()); xongViec(viec(x.sid).find((v: any) => v.u === L.gvcn && v.tt === 'not_started').id); docHet(L.gvbm);
+        const gon = () => tin(x.sid).filter((r: any) => !/^(hoc_tiep|gv:buoc_tiep):/.test(r.k)).map((r: any) => [r.u, r.title, r.body, r.doc]), v0 = viec(x.sid), c0 = chinh(x.sid), t0 = gon();
+        hen(x, { batDau: ten.startsWith('Quay lại') ? NGAY_HEN : 'ngay' });
+        if (xongSau) xongViec(viec(x.sid).find((v: any) => v.u === L.bpxl && v.tt === 'not_started').id);
+        if (ten.startsWith('Quay lại')) { hv.hoanTacQuayLai(Q(), x.sid); xoaNho(); } else bo(x.cy);
+        bang(viec(x.sid).map((v: any) => [v.id, v.u, v.tt, v.note, v.han]), v0.map((v: any) => [v.id, v.u, xongSau && v.u === L.bpxl && v.tt === 'not_started' ? 'done' : v.tt, v.note, v.han]), 'việc như trước');
+        bang(chinh(x.sid).map((c: any) => [c.id, c.khoa]), c0.map((c: any) => [c.id, c.khoa]), 'việc chính');
+        if (!xongSau) bang(gon(), t0, 'tin như trước');
+        bang(tin(x.sid).filter((r: any) => !r.doc && r.title.startsWith('Cập nhật')).map((r: any) => [r.u, r.body]), xongSau ? [[L.bpxl, `Bắt đầu: ${W(T2, NGAY_HEN)} → ${W(BA, NGAY_HEN)}`]] : [], 'chỉ người đã làm theo tuần bắt đầu sớm biết hẹn về tuần cũ');
+      });
+      const v1 = viec(x.sid);
+      await toi(BA);
+      bang(viec(x.sid), v1, 'tới tuần');
+    });
+    await checkAsync(`D62i-A7 · ${ten}: huỷ, mấy ngày sau hẹn lại y hệt: việc cũ trở lại với hạn, người của hôm nay; việc đã xong giữ`, async () => {
+      const L = lop(), x = dungEm(L.id), cu = L.gvcn, moi = nguoi('teacher'), HAI = cong(KE, 2);
+      await vaoNgay(T2, async () => { hen(x); huyHen(ten, x); });
+      const v0 = viec(x.sid);
+      await vaoNgay(HAI, async () => {
+        doiGv(L, { gvcn: moi });
+        if (ten.startsWith('Quay lại')) suaHen(x.sid, 'khoi_phuc'); else hen(x);
+        const m = mo(x.sid);
+        bang(m.map((v: any) => [v.u, v.han]), [[moi, cong(BA, -1)], [L.bpxl, d.hanNhanTin('BPXL', BA, HAI)]], 'hạn, người');
+        bang(m.map((v: any) => v.id), v0.slice(-2).map((v: any) => v.id), 'cùng việc');
+        bang(chinh(x.sid).at(-1).han, cong(BA, -1), 'việc chính');
+        bang([cuaHen(x.sid, moi).length, cuaHen(x.sid, cu).length], [1, 0], 'tin');
+      });
+    });
+  }
+  await checkAsync('D62i-A5 · hẹn giữ lớp đổi sang lớp khác: người đặt, người đã đọc nhận Cập nhật (không phải Đã huỷ hẹn); sửa tiếp thì gộp', async () => {
+    for (const than of [LTM, HT]) {
+      const A = lop(), B = lop(), C = lop(), x = emThi(A.id), doc = than === HT ? A.gvcn : A.gvbm;
+      await vaoNgay(T6, async () => {
+        chon(x.cy, { ...than, taoViec: than === LTM }, QV()); docHet(doc);
+        const { taoViec: _, ...b } = than;
+        chon(x.cy, { ...b, lopMoiId: B.id });
+        for (const u of [TVV, doc]) {
+          bang(tin(x.sid, u).filter((r: any) => r.title.startsWith('Đã huỷ hẹn')).length, 0, `${than.chon}: không tin huỷ`);
+          const cn = tin(x.sid, u).filter((r: any) => r.title.startsWith('Cập nhật · '));
+          bang([cn.length, cn[0]?.body.includes(`Lớp: ${A.ma} → ${B.ma}`)], [1, true], `${than.chon}, người ${u === TVV ? 'đặt' : 'đã đọc'}: ${JSON.stringify(tin(x.sid, u))}`);
+        }
+        chon(x.cy, { ...b, lopMoiId: C.id });
+        const cn = tin(x.sid, TVV).filter((r: any) => r.title.startsWith('Cập nhật · '));
+        bang([cn.length, cn[0]?.body.includes(`Lớp: ${A.ma} → ${C.ma}`)], [1, true], `gộp: ${JSON.stringify(cn)}`);
+      });
+    }
+  });
+  await checkAsync('D62i-A6 · hẹn sang lớp khác đổi về giữ lớp: người đặt hẹn vẫn nhận tin sửa', async () => {
+    for (const than of [LTM, HT]) {
+      const A = lop(), B = lop(), x = emThi(A.id), { taoViec: _, ...b } = than;
+      await vaoNgay(T6, async () => {
+        chon(x.cy, { ...b, lopMoiId: B.id }, QV());
+        chon(x.cy, than);
+        const cn = () => tin(x.sid, TVV).filter((r: any) => r.title.startsWith('Cập nhật · '));
+        bang([cn().length, cn()[0]?.body.includes(`Lớp: ${B.ma} → ${A.ma}`)], [1, true], `${than.chon}, đổi về: ${JSON.stringify(tin(x.sid, TVV))}`);
+        docHet(TVV); chon(x.cy, { ...than, mucTieu: '6' });
+        const moi = cn().filter((r: any) => !r.doc);
+        bang([moi.length, moi[0]?.body], [1, 'Target: 7 → 6'], `${than.chon}, sửa tiếp`);
+        bang(mo(x.sid).map((v: any) => v.u).sort(), [A.gvcn, A.bpxl].sort(), 'việc của lớp A');
+      });
+    }
+  });
+  const thiThatSvc: any = await import('../loTrinh/thiThat.ts');
+  for (const [ten, dungEm, hen] of HEN) {
+    await checkAsync(`D62i-A8 · ${ten}: hẹn cuối năm, sang năm mới: chữ tuần thôi năm không phải là đổi hẹn; hẹn lại y hệt trả việc cũ`, async () => {
+      const L = lop(), x = dungEm(L.id), y = dungEm(L.id), CUOI = '2026-12-29', MOI = '2027-01-04', JAN = '2027-01-18', KIA = '2027-01-25';
+      assert(d.tuanLich(JAN, CUOI) !== d.tuanLich(JAN, MOI), 'chữ tuần đổi theo năm');
+      const nghiTu = (s: number) => { for (const [b, c, k] of [['students', 'archived_at', 'id'], ['journey_events', 'event_date', 'student_id']]) conn.prepare(`UPDATE ${b} SET ${c} = '2026-12-28' WHERE ${k} = ? AND ${c} IS NOT NULL`).run(s); };   // Tạm dừng trước ngày hẹn
+      if (ten.startsWith('Quay lại')) { nghiTu(x.sid); nghiTu(y.sid); }
+      await vaoNgay(CUOI, async () => { hen(x, { batDau: JAN }); hen(y, { batDau: JAN }); for (const u of [L.gvbm, TVV]) docHet(u); huyHen(ten, y); });
+      const vx = viec(x.sid).filter((v: any) => v.tt === 'not_started'), vy = viec(y.sid);
+      await vaoNgay(MOI, async () => {
+        hen(x, { batDau: JAN, mucTieu: '7.5' });
+        const co = tin(x.sid).filter((r: any) => r.title.startsWith('Cập nhật'));
+        assert(co.length > 0 && co.every((r: any) => /^Target: /.test(r.body) && !/Bắt đầu/.test(r.body)), JSON.stringify(co));
+        bang(mo(x.sid).map((v: any) => v.id), vx.map((v: any) => v.id), 'cùng việc');
+        for (const v of mo(x.sid)) bang(v.note.split('\n').filter((s: string) => s.startsWith('- Bắt đầu')), [`- Bắt đầu: ${W(JAN, MOI)}`], 'một dòng tuần');
+        if (ten.startsWith('Quay lại')) suaHen(y.sid, 'khoi_phuc'); else hen(y, { batDau: JAN });
+        bang(viec(y.sid).map((v: any) => v.id), vy.map((v: any) => v.id), 'hẹn lại y hệt: việc cũ');
+        bang(mo(y.sid).length, 2, 'việc mở lại');
+      });
+      const z = dungEm(L.id); if (ten.startsWith('Quay lại')) nghiTu(z.sid);
+      await vaoNgay(CUOI, async () => { hen(z, { batDau: JAN }); docHet(L.gvbm); docHet(TVV); hen(z, { batDau: KIA }); });
+      await vaoNgay(MOI, async () => {
+        hen(z, { batDau: JAN });
+        bang(tin(z.sid).filter((r: any) => !r.doc && r.title.startsWith('Cập nhật')).map((r: any) => r.body), [], 'đổi rồi đổi về qua năm mới: không còn gì để báo');
+      });
+    });
+  }
+  await checkAsync('D62i-A9 · hẹn Lộ trình mới đổi sang Học tiếp (và ngược lại): ai đã đọc đều biết, mỗi người một tin', async () => {
+    for (const [tu, sang] of [[LTM, HT], [HT, LTM]]) {
+      const L = lop(), x = emThi(L.id);
+      await vaoNgay(T6, async () => {
+        chon(x.cy, tu, QV());
+        const biet = [...new Set(tin(x.sid).map((r: any) => r.u))].filter((u) => u !== TVV) as number[];
+        for (const u of biet) docHet(u);
+        const t0 = new Set(tin(x.sid).map((r: any) => r.id));
+        chon(x.cy, sang, QV());
+        const moi = tin(x.sid).filter((r: any) => !t0.has(r.id) && !r.doc && !/^gv:buoc_tiep/.test(r.k));
+        for (const u of biet) {
+          const cua = moi.filter((r: any) => r.u === u && !/Dừng hẳn/.test(r.title));
+          bang(cua.length, 1, `${tu.chon} → ${sang.chon}, người ${u === L.gvbm ? 'GV bộ môn' : u === HEAD ? 'Head' : u === L.gvcn ? 'GVCN' : u === L.bpxl ? 'BPXL' : u}: ${JSON.stringify(moi.filter((r: any) => r.u === u))}`);
+        }
+        if (tu === LTM) for (const u of [L.gvbm, HEAD]) assert(moi.some((r: any) => r.u === u && r.title.startsWith('Cập nhật · Học tiếp')), `${u}`);
+      });
+    }
+  });
+  await checkAsync('D62i-A10 · Học tiếp lần 2 lúc việc lần 1 còn mở: không giao trùng, GVCN và BPXL vẫn có tin lần này; sửa hẹn thì đã đọc nhận Cập nhật', async () => {
+    const L = lop(), x = emThi(L.id);
+    await vaoNgay(T2, async () => { chon(x.cy, { ...HT, batDau: 'ngay' }); });
+    const v1 = mo(x.sid); bang(v1.length, 2, 'việc lần 1');
+    await vaoNgay(T6, async () => {
+      thiThatSvc.datKetQuaThiThat(Q(), x.cy, { ngayThi: cong(T2, 3), l: 6, r: 6, w: 6, s: 6 }); xoaNho();
+      bang(one('SELECT buoc_tiep b FROM learning_cycles WHERE id = ?', x.cy).b, null, 'chọn lại được');
+      docHet(L.gvcn); docHet(L.bpxl);
+      const t0 = new Set(tin(x.sid).map((r: any) => r.id));
+      chon(x.cy, HT);
+      bang(mo(x.sid).map((v: any) => v.id), v1.map((v: any) => v.id), 'không giao trùng');
+      const moi = (u: number) => tin(x.sid, u).filter((r: any) => !t0.has(r.id) && !r.doc);
+      for (const [ai, u] of [['GVCN', L.gvcn], ['BPXL', L.bpxl], ['TVV', TVV]] as const) bang(moi(u).filter((r: any) => !/^gv:buoc_tiep/.test(r.k)).length, 1, `${ai}: ${JSON.stringify(moi(u))}`);
+      docHet(L.gvcn); docHet(L.bpxl);
+      chon(x.cy, { ...HT, batDau: KE });
+      for (const u of [L.gvcn, L.bpxl]) bang(moi(u).map((r: any) => r.body), [`Bắt đầu: ${W(BA, T6)} → ${W(KE, T6)}`], `sửa hẹn, người ${u}`);
+    });
+  });
+  await checkAsync('D62i-A11 · Học tiếp hẹn sang lớp khác kèm Tạo việc: tới tuần không sinh thêm việc Học tiếp', async () => {
+    const A = lop(), B = lop(), x = emThi(A.id);
+    await vaoNgay(T6, async () => { chon(x.cy, { ...HT, lopMoiId: B.id }); });
+    await toi(BA); await toi(BA);
+    bang([one('SELECT buoc_tiep_hen h FROM learning_cycles WHERE id = ?', x.cy).h, one(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, x.sid).c], [null, B.id], 'đã thi hành');
+    bang(chinh(x.sid).filter((c: any) => c.loai === 'hoc_tiep'), [], 'việc Học tiếp');
+  });
+  await checkAsync('D62i-A12 · hẹn Tạm dừng, lớp chưa có người xếp lịch: đổi lý do, tới tuần đều giữ một BPXL', async () => {
+    const L = lop(), x = em(L.id);
+    conn.prepare('DELETE FROM lop_xep_lich WHERE class_id = ?').run(L.id);
+    const bp = new Set(((await import('../worklist/nguoiNhan.ts')) as any).nhomVaiCn('scheduler', MB) as number[]), co = () => [...new Set(tin(x.sid).map((r: any) => r.u))].filter((u) => bp.has(u));
+    await vaoNgay(T6, async (goi) => {
+      await nghi(goi, L, [[x, 'bao_luu', BA]]);
+      const [u] = co(); assert(u && bp.size > 1, `${co()} / ${bp.size}`);
+      for (let i = 0; i < 40; i++) conn.prepare(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, progress, source_type, created_by, created_at) VALUES (?,?, 'branch_ops', 'long_term', ?, ?, 'not_started', 'manual', ?, ?)`).run(`D62I-A12-${i}`, 'Việc khác', MB, u, HEAD, NOW);
+      await nghi(goi, L, [[x, 'bao_luu', BA]], 'Lý do khác');
+      bang(co(), [u], 'chỉ đổi lý do');
+    });
+    const [u] = co();
+    await toi(BA);
+    bang([one('SELECT status s FROM students WHERE id = ?', x.sid).s, co()], ['inactive', [u]], 'tới tuần');
+  });
 }

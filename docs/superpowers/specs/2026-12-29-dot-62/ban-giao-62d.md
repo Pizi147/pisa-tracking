@@ -187,7 +187,7 @@ Phép kiểm: 62d-1i, 1j, 7b3, đỏ trước khi sửa. `mgmttasks.ts` nạp v�
 | DB2-16 | Mở một việc tay đã xong dựng cả danh sách Đã xong: 22 lượt mạng, 37 câu | Đọc đúng một việc (`viecTayXongMot`), qua cùng bộ lọc của danh sách; việc đang mở chỉ hỏi danh sách cho Lead BPXL. Trong phép kiểm còn nhiều nhất 10 lượt, không nâng trần |
 
 Phép kiểm: 62d-1g thêm CX một chi nhánh, 62d-1k (một việc = đúng dòng của danh sách, 7 vai × 7 việc), 62d-7b4, 7b5, 7b6. 62d-7a sửa mẫu: người đang dạy nhận môn đúng ngày đổi, vì trước đó ô vốn là của người đang dạy.
-Đo trên bản chép (lượt mạng, câu): Lead BPXL mở việc đang mở 9, 18; đã xong 21 đến 32, 32 đến 40; Admin mở việc đã xong 19, 27. Người bị từ chối chỉ thêm một câu so với khi chưa có phần này. Link việc đã xong mà các đường cũ không thấy: thêm 6 đến 7 lượt, khoảng 20 câu (30 đến 35 lượt cả trang, đường hiếm).
+Đo trên bản chép (lượt mạng, câu): Lead BPXL mở việc đang mở 9, 18; đã xong 21 đến 32, 32 đến 40; Admin mở việc đã xong 19, 27. Người bị từ chối ở phép kiểm: 9 câu khi chưa có phần này, nay 10. Link việc đã xong mà các đường cũ không thấy: thêm 6 đến 7 lượt, khoảng 20 câu (30 đến 35 lượt cả trang, đường hiếm).
 
 **Chưa làm:** N141 cho Lead BPXL làm thay việc của đội; việc giao tay thì nay chỉ đọc, không mở thêm quyền ghi.
 
