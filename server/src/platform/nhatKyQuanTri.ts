@@ -125,8 +125,8 @@ export function nhatKyQuanTri(p: Principal, q: { muc?: string | null; nguoi?: nu
   if (q.den) { where.push('a.created_at < ?'); ts.push(`${q.den}T99`); }   // hết ngày `den` (ISO so chuỗi)
   if (q.tiep) { where.push('a.id < ?'); ts.push(q.tiep); }
   const rows = db().prepare(
-    `SELECT a.id, a.action, a.entity_type, a.entity_label, a.before_json, a.after_json, a.created_at, u.full_name AS ten
-       FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT ${gioiHan ?? TRANG + 1}`,
+    `SELECT a.id, a.action, a.entity_type, a.entity_label, a.before_json, a.after_json, a.created_at, ${TEN_NK} AS ten
+       FROM audit_logs a LEFT JOIN users u ON u.id = ${NGUOI_NK} WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT ${gioiHan ?? TRANG + 1}`,
   ).all(...ts) as any[];
   const dong: DongNhatKy[] = rows.slice(0, TRANG).map((r) => {
     const truoc = docJson(r.before_json); const sau = chuanHoa(r.action, docJson(r.after_json));

@@ -4,6 +4,7 @@ import { badRequest, forbidden, notFound } from '../util.ts';
 import { NHAN_SAU_THI, coONhapLienHe, kyThiCuaChuongTrinh, nhanHanhDongNhatKy, PERMISSIONS, STUDENT_STATUS_LABEL, tuanLich, type LuaChonSauThi, tenRoute } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { fmtBand, ngayNgan } from '../../../shared/domain/display.ts';
+import { NGUOI_NK, TEN_NK } from '../platform/audit.ts';
 
 /**
  * OV-13j — LỊCH SỬ SỬA THÔNG TIN HỌC VIÊN (chủ SP 15/10): ai sửa gì, cũ → mới. Đọc `audit_logs` của em (entity `student`) và các lộ trình của em
@@ -90,9 +91,9 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
 
   const ph = HANH_DONG.map(() => '?').join(',');
   const cau = conn.prepare(
-    `SELECT a.id, a.action, a.entity_type et, a.before_json b, a.after_json f, a.created_at luc, a.actor_user_id uid, u.full_name ten,
+    `SELECT a.id, a.action, a.entity_type et, a.before_json b, a.after_json f, a.created_at luc, a.actor_user_id uid, ${TEN_NK} ten,
             (SELECT CASE WHEN x.route IS NULL THEN x.programme_code END FROM learning_cycles x WHERE a.entity_type IN ('learning_cycle', 'lich_thi') AND x.id = a.entity_id) ct
-       FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
+       FROM audit_logs a LEFT JOIN users u ON u.id = ${NGUOI_NK}
       WHERE a.action IN (${ph}) AND a.id < ?
         AND ((a.entity_type = 'student' AND a.entity_id = ?)
           OR (a.entity_type IN ('learning_cycle', 'lich_thi') AND a.entity_id IN (SELECT id FROM learning_cycles WHERE student_id = ?)))
@@ -112,7 +113,7 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
       const f = docJson(r.f);
       const doi = doiCuaDong(r, f, loai);
       if (!doi.size) continue;
-      const nguon = (typeof f._nguon === 'string' ? f._nguon : null) ?? (CO_NGUON.has(r.action) ? nhanHanhDongNhatKy(r.action) : null);
+      const nguon = viecHen(f) ?? (typeof f._nguon === 'string' ? f._nguon : null) ?? (CO_NGUON.has(r.action) ? nhanHanhDongNhatKy(r.action) : null);
       const tr = khoi[khoi.length - 1];
       /* Sắp mới → cũ: dòng này CŨ hơn khối trước — giá trị cũ của nó là "cũ" của cả khối. */
       if (tr && tr.uid === r.uid && tr.nguon === nguon && Math.abs(Date.parse(tr.luc) - Date.parse(r.luc)) <= 5000
@@ -197,6 +198,10 @@ export function truongSuaCaLop(tu: number, den: number): { ten: string; cu: stri
       .filter((x) => x.cu !== x.moi).filter((x, i, ds) => ds.findIndex((y) => y.ten === x.ten) === i);
   });
 }
+
+/** Đợt 62h: việc (vd "Học tiếp") và khoá lượt của dòng do hệ thống thi hành lịch hẹn (`theoHen`, audit.ts); dòng khác → null. */
+export const viecHen = (f: Record<string, any>): string | null => (Array.isArray(f._theoHen) ? f._theoHen[2] ?? null : null);
+export const luotCuaHen = (f: Record<string, any>): string | null => (Array.isArray(f._theoHen) ? f._theoHen[0] ?? null : null);
 
 function docJson(s: string | null): Record<string, any> {
   try { const v = JSON.parse(s ?? 'null'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }

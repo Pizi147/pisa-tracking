@@ -11,7 +11,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf, periodById } from '../platform/week.ts';
 import { bangLop, can, loadPrincipal, phanCongGvDuoc, require_, type Principal } from '../permissions.ts';
-import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
+import { notify, notifyLo, quanLyCuaChiNhanh, theoHen, vaiTheoHen, writeAudit } from '../platform/audit.ts';
 import { DUNG_GOM, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { GhiDao, daoDuocLuot, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
@@ -597,13 +597,13 @@ export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: numb
     /* Áp muộn (cron lỡ, quét khi đọc sau thứ Hai) → hiệu lực ghi từ HÔM NAY, không ghi lùi (trước đó người cũ vẫn dạy thật). */
     const ngayAp = n.hieu_luc < homNay ? homNay : n.hieu_luc;
     try {
-      tx(() => {
+      theoHen('Đổi phân công', () => tx(() => {
         const rows = conn.prepare(
           `SELECT * FROM doi_phan_cong WHERE trang_thai = 'cho' AND class_id = ? AND hieu_luc = ? AND (thu_ngay IS NULL OR thu_ngay < ?) ORDER BY id`,
         ).all(n.class_id, n.hieu_luc, homNay) as any[];
         if (!rows.length) return;
         const ids = rows.map((r) => r.id as number);
-        const p = loadPrincipal(rows[0].tao_boi);
+        const p = vaiTheoHen(loadPrincipal(rows[0].tao_boi));
         try {
           tx(() => apDoiLop(p, n.class_id, rows, ngayAp));
         } catch (e) {
@@ -621,7 +621,7 @@ export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: numb
         dongBoTinSapNhan([n.class_id], null);
         dongBoNhanTinDoi(capCanXet(rows.map((r) => ({ classId: n.class_id, khoa: r.khoa })), homNay), null);   // Đợt 24a mục 5: lịch tới hạn về GV cũ / sang người khác
         kq.daAp += ids.length;
-      });
+      }));
     } catch (e) {
       kq.loi += 1;
       console.error('[phan-cong] áp lịch đổi tới hạn', e);

@@ -10,7 +10,7 @@ import { demoToday } from '../demoConfig.ts';
 import { closeCasesBySystem } from '../cases/systemClose.ts';
 import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, kiemKieuO, notFound, nowIso, loi as loiHttp } from '../util.ts';
 import { can as coQuyen, laAdminCua, require_, vaiVoiEm, type Ctx, type Principal } from '../permissions.ts';
-import { addJourney, writeAudit } from '../platform/audit.ts';
+import { addJourney, NGUOI_NK, TEN_NK, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, mondayOf, periodById } from '../platform/week.ts';
 import { boOKhongDoi } from '../platform/oVuaDoi.ts';
 import { apLichMacDinh, doiMtTheoTuan, mtSeDoi, type MtSeDoi } from '../classes/schedule.ts';
@@ -328,7 +328,7 @@ export function neuChuaAiDoi<T>(cycleId: number, gui: Record<string, unknown>, c
       boOKhongDoi({ ...gui, cu }, { startWeek: nay.start_period_id ? periodById(nay.start_period_id)?.weekStart : null, examDate: nay.exam_date ?? nay.exam_month, soMt: nay.so_mt || null,
         target: nay.khong_cam_ket ? chuTargetKck(nay.target_score ?? null, true) : nay.target_score, targetScore: nay.target_score, route: nay.route, monDangKy: nay.mon_dang_ky ? JSON.parse(nay.mon_dang_ky) : null },
       { startWeek: 'Tuần bắt đầu LT', examDate: 'Dự kiến thi', soMt: 'Số lượng MT', target: 'Target', targetScore: 'Target', route: 'Lộ trình', monDangKy: 'Môn học' }, {
-        ai: () => (db().prepare(`SELECT u.full_name AS ten FROM audit_logs a JOIN users u ON u.id = a.actor_user_id WHERE a.entity_type = 'learning_cycle' AND a.entity_id = ? ORDER BY a.id DESC LIMIT 1`).get(cycleId) as any)?.ten,
+        ai: () => (db().prepare(`SELECT ${TEN_NK} AS ten FROM audit_logs a JOIN users u ON u.id = ${NGUOI_NK} WHERE a.entity_type = 'learning_cycle' AND a.entity_id = ? ORDER BY a.id DESC LIMIT 1`).get(cycleId) as any)?.ten,
         hienChu: (k, v) => (k === 'monDangKy' || k === 'startWeek' ? null : k === 'examDate' && String(v).length === 10 ? ngayNgan(v) : String(v)),
       });
     } catch (e) { doi = e; }

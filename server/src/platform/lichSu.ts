@@ -16,7 +16,8 @@ import { require_, requireXemLuotCham, xemGhiChuHv, type Principal } from '../pe
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { CYCLE_OUTCOME_LABEL, docMaLuot, kyThiCuaChuongTrinh, NHAN_SAU_THI, nhanMaLuot, PERMISSIONS, tenMon, tuanLich, type LuaChonSauThi } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
-import { TEN_GHI_CHU, TEN_TRUONG_PH, lichSuSua, truongSuaCaLop, xemLichSuHv, xemPhCuaEm } from '../students/lichSuSua.ts';
+import { NGUOI_NK, TEN_NK } from './audit.ts';
+import { TEN_GHI_CHU, TEN_TRUONG_PH, lichSuSua, viecHen, truongSuaCaLop, xemLichSuHv, xemPhCuaEm } from '../students/lichSuSua.ts';
 import { scoreHistoryOf } from '../fasttrack/attempts.ts';
 import { tenBaiLop } from '../normal/regular.ts';
 import { coTheNhapThiThat } from '../loTrinh/thiThat.ts';
@@ -99,6 +100,7 @@ function docNhatKy(where: string, thamSo: unknown[], tiep: number | null, loc: s
       const m = doi({ ...r, b: docJson(r.b), f: docJson(r.f) });
       const truong = m?.truong.filter((x) => (!loc || x.n === loc) && x.cu !== x.moi) ?? [];
       if (!m || !truong.length) continue;
+      m.nguon = viecHen(docJson(r.f)) ?? m.nguon;   // Đợt 62h
       const tr = khoi[khoi.length - 1];
       if (tr && tr.uid === r.uid && tr.nguon === m.nguon && Math.abs(Date.parse(tr.luc) - Date.parse(r.luc)) <= GOP_MS && gop(tr.action, r.action)) {
         /* Sắp mới → cũ: dòng này CŨ hơn khối — giá trị cũ của nó là "cũ" của cả khối. */
@@ -123,8 +125,8 @@ function docNhatKy(where: string, thamSo: unknown[], tiep: number | null, loc: s
 }
 
 export const sqlNhatKy = (where: string) =>
-  `SELECT a.id, a.action, a.entity_label label, a.before_json b, a.after_json f, a.created_at luc, a.actor_user_id uid, u.full_name ten, s.full_name hv
-     FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id LEFT JOIN students s ON a.entity_type = 'student' AND s.id = a.entity_id
+  `SELECT a.id, a.action, a.entity_label label, a.before_json b, a.after_json f, a.created_at luc, a.actor_user_id uid, ${TEN_NK} ten, s.full_name hv
+     FROM audit_logs a LEFT JOIN users u ON u.id = ${NGUOI_NK} LEFT JOIN students s ON a.entity_type = 'student' AND s.id = a.entity_id
     WHERE ${where} AND a.id < ? ORDER BY a.id DESC LIMIT ?`;
 
 function docJson(s: string | null): Record<string, any> {

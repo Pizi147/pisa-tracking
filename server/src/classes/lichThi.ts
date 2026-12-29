@@ -17,7 +17,7 @@ import { demoToday } from '../demoConfig.ts';
 import { badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { can, type Principal } from '../permissions.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
-import { writeAudit } from '../platform/audit.ts';
+import { NGUOI_NK, TEN_NK, writeAudit } from '../platform/audit.ts';
 import { lopTrongPhamVi } from './classes.ts';
 import { phamViTrang, sqlTvv } from './hocVienLop.ts';
 import { ensurePeriod } from '../platform/week.ts';
@@ -130,7 +130,7 @@ export function chotNgayCua(ds: readonly { id: number; exam_date: string | null 
   const out = new Map<number, { luc: string; ai: string | null }>();
   theoLo([...ngay.keys()], (lo, ph) => {
     for (const r of db().prepare(
-      `SELECT a.entity_id, a.created_at, u.full_name AS ai, json_extract(a.after_json, '$.exam_date') AS ngay FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
+      `SELECT a.entity_id, a.created_at, ${TEN_NK} AS ai, json_extract(a.after_json, '$.exam_date') AS ngay FROM audit_logs a LEFT JOIN users u ON u.id = ${NGUOI_NK}
         WHERE a.entity_type = 'learning_cycle' AND a.entity_id IN (${ph}) AND a.action = 'cycle.update'
           AND json_extract(a.after_json, '$.exam_date') IS NOT json_extract(a.before_json, '$.exam_date') ORDER BY a.id`).all(...lo) as any[]) {
       if (r.ngay === ngay.get(r.entity_id)) out.set(r.entity_id, { luc: r.created_at, ai: r.ai ?? null }); else out.delete(r.entity_id);
@@ -228,10 +228,10 @@ export function lichSuLichThi(cyc: readonly number[], gioiHan: number, dem?: Map
   theoLo([...cyc], (lo, ph) => {
     const nk = [
       ...db().prepare(
-        `SELECT a.id, a.entity_id, a.action, a.created_at, u.full_name AS ai, a.after_json FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
+        `SELECT a.id, a.entity_id, a.action, a.created_at, ${TEN_NK} AS ai, a.after_json FROM audit_logs a LEFT JOIN users u ON u.id = ${NGUOI_NK}
           WHERE a.entity_type = 'lich_thi' AND a.entity_id IN (${ph}) AND a.action = 'lich_thi.luu'`).all(...lo) as any[],
       ...db().prepare(
-        `SELECT a.id, a.entity_id, a.action, a.created_at, u.full_name AS ai, a.after_json FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
+        `SELECT a.id, a.entity_id, a.action, a.created_at, ${TEN_NK} AS ai, a.after_json FROM audit_logs a LEFT JOIN users u ON u.id = ${NGUOI_NK}
           WHERE a.entity_type = 'learning_cycle' AND a.entity_id IN (${ph})
             AND ((a.action = 'cycle.update' AND (json_extract(a.after_json, '$.exam_date') IS NOT json_extract(a.before_json, '$.exam_date')
               OR json_extract(a.after_json, '$.exam_month') IS NOT json_extract(a.before_json, '$.exam_month')))
