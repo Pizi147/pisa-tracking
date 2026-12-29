@@ -292,12 +292,16 @@ function chayBuoc(boi: number | null, rows: readonly any[]): void {
   for (const r of rows) dongBoViecTvv(r.id, null);
   baoMeeting(rows.map((r) => r.id), rows[0].student_id);
 }
-/** Q6 — Head duyệt, hoặc quá hạn (`p.userId` trống = máy). */
-export function duyetBoBuoc(p: Principal, yc: YeuCauRow): void {
-  const rows = buocDangCho(yc), luc = nowIso();
+/** Bước đang chờ duyệt → bỏ hẳn. TRONG tx. */
+function boBuoc(p: Principal, rows: readonly any[]): void {
+  const luc = nowIso();
   db().prepare(`UPDATE sos_coordination_actions SET remove_reason_code = 'other', removed_by = ?1, removed_at = ?2, updated_at = ?2 WHERE id IN (SELECT value FROM json_each(?3))`)
     .run(p.userId ?? null, luc, JSON.stringify(rows.map((r) => r.id)));
   for (const r of rows) ghiNhatKy(p.userId ?? null, r, 'remove', { status: 'removed', reason: 'other', text: r.remove_reason_text });
+}
+/** Q6 — Head duyệt, hoặc quá hạn (`p.userId` trống = máy). */
+export function duyetBoBuoc(p: Principal, yc: YeuCauRow): void {
+  boBuoc(p, buocDangCho(yc));
   const a = luotCuaThe(yc);
   dongKyNangBo(p.userId ?? null, kyNangXinBo(a));
   khepDongChon(yc.doi_tuong_id);
@@ -309,6 +313,21 @@ export function chayBuocBiBo(p: Principal, yc: YeuCauRow): void {
   chayKyNang(p.userId, a, kyNangXinBo(a).map((k) => k.caseId));
   khepDongChon(yc.doi_tuong_id);
 }
+/** Đợt 62b (N539 ②): MỘT phần của thẻ (`b<id bước>` · `k<id Case>`) có hiệu lực ngay; dòng chọn vẫn chờ tới khi thẻ hết phần. */
+export function quyetPhanBo(p: Principal, yc: YeuCauRow, ma: string, dongY: boolean): void {
+  const a = luotCuaThe(yc), id = Number(ma.slice(1)), kn = ma[0] === 'k' ? kyNangXinBo(a).filter((k) => k.caseId === id) : [], rows = ma[0] === 'b' ? buocDangCho(yc).filter((r) => r.id === id) : [];
+  if (!kn.length && !rows.length) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
+  if (dongY) { boBuoc(p, rows); dongKyNangBo(p.userId, kn); }
+  else { chayBuoc(p.userId, rows); chayKyNang(p.userId, a, kn.map((k) => k.caseId)); }
+}
+/** Các dòng một phần đụng tới. */
+export const dongCuaPhan = (yc: YeuCauRow, ma: string, chay: boolean): DongDao[] => (ma[0] === 'k' ? dongCaseChup([Number(ma.slice(1))])
+  : [{ bang: 'sos_coordination_actions', dk: 'id = ?', args: [Number(ma.slice(1))], k: 'sua' }, ...dongCuaThe(yc, chay).filter((d) => ['viec_bao_ph', 'meeting_phan', 'viec_sos_cha'].includes(d.bang))]);
+/** Phần bị từ chối đã chạy: có người làm rồi thì không đưa về chờ duyệt. */
+export const chanPhanVeCho = (ma: string, luc: string): string | null => {
+  const id = Number(ma.slice(1));
+  return (ma[0] === 'k' ? caseCoNguoiLam([id], luc).size : coNguoiLam([id], luc)) ? CO_NGUOI_LAM : null;
+};
 /** Các dòng quyết định / Rút đụng tới (cha trước con) — `chay`: bước chạy lại nên có cả việc con. */
 export const dongCuaThe = (yc: YeuCauRow, chay: boolean): DongDao[] => {
   const attemptId = Number(JSON.parse(yc.du_lieu!).attemptId), con = `phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`, khoa = KHOA_XONG_SOS(attemptId);
@@ -317,9 +336,10 @@ export const dongCuaThe = (yc: YeuCauRow, chay: boolean): DongDao[] => {
     { bang: 'viec_sos_cha', dk: 'attempt_id = ?', args: [attemptId], k: 'ca' }, { bang: 'viec_giao_lan', dk: `loai = 'sos' AND ref_id = ?`, args: [attemptId], k: 'them' },
     { bang: 'notifications', dk: 'dedup_key >= ? AND dedup_key < ?', args: [khoa, `${khoa.slice(0, -1)};`], k: 'them' }, ...dongCaseChup(kyNangCuaThe(yc))];
 };
+const CO_NGUOI_LAM = 'Bước đã có người làm. Đề nghị bỏ từng bước nếu vẫn muốn bỏ.';
 /** Từ chối / Rút đã cho bước chạy: có người làm rồi thì không đưa về chờ duyệt (sẽ xoá mất chữ họ ghi). */
 export const chanDuaVeCho = (yc: YeuCauRow, luc: string): string | null =>
-  (coNguoiLam((JSON.parse(yc.du_lieu!) as { buoc: BuocXinBo[] }).buoc.map((b) => b.id), luc) || caseCoNguoiLam(kyNangCuaThe(yc), luc).size ? 'Bước đã có người làm. Đề nghị bỏ từng bước nếu vẫn muốn bỏ.' : null);
+  (coNguoiLam((JSON.parse(yc.du_lieu!) as { buoc: BuocXinBo[] }).buoc.map((b) => b.id), luc) || caseCoNguoiLam(kyNangCuaThe(yc), luc).size ? CO_NGUOI_LAM : null);
 
 /** Thẻ về chờ duyệt: Case của kỹ năng lại đứng yên, gỡ HV khỏi tin Case của GV. */
 export const goTinKyNang = (yc: YeuCauRow): void => { const a = luotCuaThe(yc); if (kyNangCuaThe(yc).length) goChuCase([a]); xetXongPa({ luot: a }); };

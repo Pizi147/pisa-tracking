@@ -3876,6 +3876,14 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .dyk-cc > dd { margin: 0; min-width: 0; }
   .dyk-cc .dd { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 0; }
   .dyk-cc .dd > .ov { margin-left: auto; }
+  /* Đợt 62b: thẻ nhiều phần, mỗi phần một dòng tên + lý do | nút. */
+  .dyk-phan { display: grid; margin: 0; padding: 0; list-style: none; }
+  .dyk-phan > li { display: grid; gap: 6px; padding: 9px 0; }
+  .dyk-phan > li + li { border-top: 1px solid var(--line); }
+  .dyk-phan-d { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .dyk-phan-d > :first-child { display: grid; gap: 1px; }
+  .dyk-phan-nut { display: flex; flex: none; align-items: center; gap: 8px; font-weight: 600; }
+  .dyk-phan-o { display: grid; gap: 6px; }
   .dyk-tuyen { border-top: 1px solid var(--line); }
   .dyk-tuyen > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; font-size: 16px; color: var(--text); text-align: left; cursor: pointer; }
   .dyk-tuyen > button > b { padding-left: 9px; border-left: 3px solid var(--accent); line-height: 18px; font-weight: 700; }

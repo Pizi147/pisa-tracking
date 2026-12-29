@@ -3539,6 +3539,16 @@ api.post('/yeu-cau/:id/tu-choi', requireAuth, wrap((req) => {
   const id = pInt(req, 'id');
   return { ...yeuCauSvc.tuChoiYeuCau(principalOf(req), id, (req.body ?? {}).lyDo), soLichSu: yeuCauSvc.soLichSuYeuCau(id) };
 }));
+/* Đợt 62b (N539 ②): quyết từng phần của thẻ "Bỏ n phần" { phan, dongY, lyDo } · Hoàn tác phần đó { phan }. */
+api.post('/yeu-cau/:id/phan', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  const id = pInt(req, 'id');
+  return { ...yeuCauSvc.quyetPhan(principalOf(req), id, req.body ?? {}), soLichSu: yeuCauSvc.soLichSuYeuCau(id) };
+}));
+api.post('/yeu-cau/:id/phan/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return yeuCauSvc.hoanTacPhan(principalOf(req), pInt(req, 'id'), (req.body ?? {}).phan);
+}));
 api.post('/yeu-cau/:id/tra-loi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const id = pInt(req, 'id');

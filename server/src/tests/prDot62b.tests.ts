@@ -146,6 +146,79 @@ export async function runPrDot62bTests(t: any) {
     ghi(); bang([xem(GV), xem(HEAD)], [[], []], 'PA đã có kết quả mới');
   }));
 
+  // ---------------------------------------------------------------- ② thẻ "Bỏ n phần"
+  const cb: any = await import('../yThuc/chonBuocSos.ts'), ph: any = await import('../yThuc/phoiHop.ts'), yc: any = await import('../duyet/yeuCau.ts');
+  const intake: any = await import('../classes/intake.ts'), week: any = await import('../platform/week.ts'), attempts: any = await import('../fasttrack/attempts.ts'), skillSchedule: any = await import('../fasttrack/skillSchedule.ts');
+  const { emailThu } = await import('../seed/emailThu.ts'), { tieuChiThu } = await import('../seed/tieuChiThu.ts');
+  const { chayTrongRequest, datNguoiLam }: any = await import('../platform/nguCanhRequest.ts'), { chayHenNgay, tx }: any = await import('../db.ts');
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[], GVCN = P.coreTeacher, KY = week.ensurePeriod('2026-11-02').id as number;
+  const hv2 = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: 'Dot Sau Hai B HV', target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: 'dot62b' }).studentIds[0] as number;
+  const MT = all("SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no", hv2).at(-1).id as number, luot = () => one('SELECT * FROM assessment_attempts WHERE id = ?', MT);
+  chay('UPDATE learning_cycles SET exam_date = NULL, exam_period_id = NULL, exam_month = NULL WHERE id = ?', luot().cycle_id);
+  const HET = new Error('cuộn lại');
+  const thu2 = (fn: () => void) => () => { ph.TU_CHON.bat = false; xoaNho(); try { tx(() => { fn(); throw HET; }); } catch (e) { if (e !== HET) throw e; } finally { ph.TU_CHON.bat = true; xoaNho(); } };
+  const goi = <T,>(p: any, fn: () => T): T => { xoaNho(); try { return chayTrongRequest('POST', () => { datNguoiLam(p.userId); const ra = fn(); chayHenNgay(); return ra; }); } finally { xoaNho(); } };
+  /** HV SOS 3 ở MT, GVCN mở tuyến và xin bỏ hai bước, một kỹ năng → thẻ ba phần. */
+  const theBa = () => {
+    skillSchedule.ensureSkillRows(MT);
+    chay("UPDATE attempt_skills SET planned_period_id = ?, sit_status = 'scheduled', required = 1, absence_move_count = 0, huy_vang = 0, absent_from_no_show = 0, deadline_override = NULL WHERE attempt_id = ?", KY, MT);
+    chay("UPDATE assessment_attempts SET status = 'planned', lich_su = 0, planned_period_id = ?, deadline_override = NULL, target_at_attempt = ? WHERE id = ?", KY, 6.5 + d.expectationDelta(luot().attempt_no, attempts.routeCuaLuot(luot())), MT);
+    for (const s of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) {
+      attempts.saveScore(HEAD, MT, s, { ...(s === 'listening' || s === 'reading' ? { band: 1 } : { criteria: tieuChiThu(1) }), nhanXet: `Nhận xét ${s}: làm chậm, sai dạng bài quen thuộc.`, nhomNguyenNhan: d.issuesForTopic(s).filter((i: any) => !d.laKhac(i.code)).slice(0, 2).map((i: any) => i.code) }, '2026-11-04'); xoaNho();
+    }
+    const chon = one("SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'chon_buoc_sos'", MT).id as number, x = cb.xemChon(GVCN, chon), kn = x.kyNang.filter((k: any) => k.trangThai === 'cho').map((k: any) => k.caseId), bo = x.buoc.slice(0, 2).map((b: any) => b.kind), cs = x.kyNang.find((k: any) => k.coO).caseId as number;
+    goi(GVCN, () => cb.moTuyen(GVCN, chon, { updatedAt: x.updatedAt, buoc: x.buoc.map((b: any) => b.kind), bo: bo.map((kind: string) => ({ kind, lyDo: 'PH đã gặp hôm qua' })), kyNang: kn, boKyNang: [{ caseId: cs, lyDo: 'HV đang học thêm' }] }));
+    const y = one("SELECT id FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND hoc_vien_id = ? AND trang_thai = 'cho'", hv2).id as number, [b1, b2] = bo.map((k: string) => one('SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind = ?', MT, k).id as number);
+    return { y, chon, b1, b2, cs };
+  };
+  const tt = (x: ReturnType<typeof theBa>) => [x.b1, x.b2].map((id) => { const r = one('SELECT status s, remove_reason_code m FROM sos_coordination_actions WHERE id = ?', id); return r.s === 'pending' ? 'chạy' : r.m === d.LY_DO_CHO_DUYET_BO ? 'chờ' : 'bỏ'; })
+    .concat((() => { const r = one('SELECT chon_sos c, status s FROM sos_cases WHERE id = ?', x.cs); return r.c === 'xin_bo' ? 'chờ' : r.c === 'bo' && r.s === 'done' ? 'bỏ' : 'chạy'; })());
+  const { soCauSql }: any = await import('../platform/nguCanhRequest.ts'), { TRAN_GHI_LO }: any = await import('./tocDoDuong.ts');
+  const the = (id: number) => one('SELECT * FROM yeu_cau_duyet WHERE id = ?', id), dongChon = (x: any) => one('SELECT status s FROM sos_coordination_actions WHERE id = ?', x.chon).s;
+  const phan = (p: any, id: number, ma: string, dongY: boolean, lyDo?: string) => goi(p, () => yc.quyetPhan(p, id, { phan: ma, dongY, lyDo }));
+  const loi = (fn: () => unknown) => { try { fn(); return 0; } catch (e: any) { return e.status; } finally { xoaNho(); } };
+  const tin = (id: number) => all('SELECT title, body FROM notifications WHERE dedup_key = ? AND user_id = ?', `duyet_ket_qua:${id}`, GVCN.userId);
+  const BANG_BO = new Set(['audit_logs', 'ghi_dao', 'sqlite_sequence', 'moc_he_thong', 'demo_config']);
+  const anh = () => new Map(all("SELECT name FROM sqlite_master WHERE type = 'table'").filter((x) => !BANG_BO.has(x.name)).map((x) => [x.name, all(`SELECT * FROM ${x.name}`).map((r) => JSON.stringify({ ...r, updated_at: 0, loi_tu_duyet: 0, du_lieu: x.name === 'yeu_cau_duyet' ? JSON.stringify({ ...JSON.parse(r.du_lieu ?? '{}'), daQuyet: undefined }) : r.du_lieu })).sort().join('\n')]));
+  const giong = (a: Map<string, string>, b: Map<string, string>, ten: string) => bang([...a].filter(([k, v]) => b.get(k) !== v).map(([k]) => k), [], ten);
+
+  check('D62b-2a · thẻ ba phần: đồng ý, từ chối từng phần có hiệu lực ngay, phần khác vẫn chờ; hết phần thì thẻ đóng, người gửi một tin gộp', thu2(() => {
+    const x = theBa(), y = x.y;
+    bang([tt(x), dongChon(x)], [['chờ', 'chờ', 'chờ'], 'pending'], 'lúc gửi');
+    bang(phan(HEAD, y, `b${x.b1}`, true).con, 2, 'còn hai phần'); bang([tt(x), the(y).trang_thai, dongChon(x), tin(y).length], [['bỏ', 'chờ', 'chờ'], 'cho', 'pending', 0], 'đồng ý phần 1');
+    bang(loi(() => phan(HEAD, y, `b${x.b1}`, true)), 409, 'quyết lại phần đã quyết'); bang(loi(() => phan(HEAD, y, `k${x.cs}`, false)), 400, 'từ chối phải có lý do');
+    bang(loi(() => phan(GVCN, y, `b${x.b2}`, true)), 403, 'người gửi không tự quyết'); bang(tt(x), ['bỏ', 'chờ', 'chờ'], 'không đổi');
+    phan(HEAD, y, `k${x.cs}`, false, 'Vẫn cần kèm kỹ năng này'); bang([tt(x), the(y).trang_thai], [['bỏ', 'chờ', 'chạy'], 'cho'], 'từ chối phần 3');
+    const dto = goi(HEAD, () => yc.theCuaDoiTuong(the(y).doi_tuong_loai, [the(y).doi_tuong_id]))[0]; bang([dto.duLieu.phan.map((p: any) => p.kq), dto.truong.lyDo.length], [['dong_y', null, 'tu_choi'], 1], 'thẻ cho giao diện');
+    phan(HEAD, y, `b${x.b2}`, false, 'Vẫn cần gặp PH'); bang([tt(x), the(y).trang_thai, dongChon(x)], [['bỏ', 'chạy', 'chạy'], 'duyet', 'done'], 'hết phần');
+    const ds = tin(y); bang(ds.length, 1, 'một tin'); assert(/Đã duyệt một phần/.test(ds[0].title) && /Đồng ý: /.test(ds[0].body) && /Vẫn cần kèm kỹ năng này/.test(ds[0].body) && /Vẫn cần gặp PH/.test(ds[0].body), `tin: ${JSON.stringify(ds)}`);
+  }));
+  check('D62b-2b · Hoàn tác từng phần: cả DB về như trước phần đó, thứ tự nào cũng được; có người làm rồi thì chặn; thẻ đóng thì Huỷ quyết định trả đúng phần cuối', thu2(() => {
+    const x = theBa(), y = x.y, goc = anh();
+    for (const [ma, dy] of [[`b${x.b1}`, true], [`b${x.b1}`, false], [`k${x.cs}`, true], [`k${x.cs}`, false]] as const) { phan(HEAD, y, ma, dy, 'Vẫn cần làm bước này'); goi(HEAD, () => yc.hoanTacPhan(HEAD, y, ma)); giong(goc, anh(), `${ma[0]} ${dy ? 'đồng ý' : 'từ chối'}`); }
+    phan(HEAD, y, `b${x.b1}`, false, 'Vẫn cần gặp PH'); phan(HEAD, y, `k${x.cs}`, true); goi(HEAD, () => yc.hoanTacPhan(HEAD, y, `b${x.b1}`)); bang(tt(x), ['chờ', 'chờ', 'bỏ'], 'hoàn tác phần quyết trước');
+    goi(HEAD, () => yc.hoanTacPhan(HEAD, y, `k${x.cs}`)); giong(goc, anh(), 'hai phần');
+    bang(loi(() => goi(HEAD, () => yc.hoanTacPhan(HEAD, y, `k${x.cs}`))), 409, 'hoàn tác lần hai'); bang(loi(() => goi(GVCN, () => yc.hoanTacPhan(GVCN, y, `k${x.cs}`))), 403, 'GVCN');
+    phan(HEAD, y, `b${x.b1}`, false, 'Vẫn cần gặp PH'); chay("INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('phoi_hop', ?, ?, 'Đã gọi PH', ?)", x.b1, GVCN.userId, new Date(Date.now() + 1000).toISOString());
+    bang(loi(() => goi(HEAD, () => yc.hoanTacPhan(HEAD, y, `b${x.b1}`))), 409, 'có người làm');
+    phan(HEAD, y, `k${x.cs}`, true); phan(HEAD, y, `b${x.b2}`, true); bang([tt(x), the(y).trang_thai], [['chạy', 'bỏ', 'bỏ'], 'duyet'], 'đóng');
+    goi(HEAD, () => yc.huyQuyetDinh(HEAD, y)); bang([tt(x), the(y).trang_thai, dongChon(x)], [['chạy', 'chờ', 'bỏ'], 'cho', 'pending'], 'Huỷ quyết định');
+  }));
+  check('D62b-2d · trần câu SQL của Đồng ý / Từ chối một phần và Hoàn tác phần đó', thu2(() => {
+    const x = theBa(), dem = (fn: () => void) => { const a = soCauSql(); fn(); return soCauSql() - a; }, ma = `b${x.b1}`, do_: number[] = [];
+    for (const dy of [true, false]) do_.push(dem(() => phan(HEAD, x.y, ma, dy, 'Vẫn cần gặp PH')), dem(() => goi(HEAD, () => yc.hoanTacPhan(HEAD, x.y, ma))));
+    console.log(`    (đo: đồng ý ${do_[0]} · hoàn tác ${do_[1]} · từ chối ${do_[2]} · hoàn tác ${do_[3]} câu)`);
+    assert(Math.max(do_[0], do_[2]) <= TRAN_GHI_LO.quyetPhan && Math.max(do_[1], do_[3]) <= TRAN_GHI_LO.hoanTacPhan, do_.join(' · '));
+  }));
+  check('D62b-2c · còn lại: Đồng ý cả n, quá hạn (N334), GVCN Rút chỉ đụng phần còn chờ; tin quá hạn kể đủ phần', thu2(() => {
+    const mot = (fn: (x: ReturnType<typeof theBa>) => void) => { try { tx(() => { const x = theBa(); phan(HEAD, x.y, `b${x.b1}`, false, 'Vẫn cần gặp PH'); fn(x); throw HET; }); } catch (e) { if (e !== HET) throw e; } xoaNho(); };
+    mot((x) => { goi(HEAD, () => yc.duyetYeuCau(HEAD, x.y)); bang([tt(x), the(x.y).trang_thai], [['chạy', 'bỏ', 'bỏ'], 'duyet'], 'Đồng ý cả hai'); });
+    mot((x) => { goi(HEAD, () => yc.tuChoiYeuCau(HEAD, x.y, 'Làm đủ các bước')); bang([tt(x), the(x.y).trang_thai], [['chạy', 'chạy', 'chạy'], 'tu_choi'], 'Từ chối cả hai'); });
+    mot((x) => { goi(GVCN, () => yc.rutYeuCau(GVCN, x.y)); bang([tt(x), the(x.y).trang_thai], [['chạy', 'chạy', 'chạy'], 'tu_dong'], 'Rút'); });
+    mot((x) => { chay("INSERT INTO demo_config (key, value, updated_at) VALUES (?, '2026-01-01', 'x') ON CONFLICT(key) DO UPDATE SET value = excluded.value", 'tu_duyet_tu'); chay('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?', addDays(TODAY, -1), x.y);
+      goi(HEAD, () => yc.quetYeuCau(TODAY)); bang([tt(x), the(x.y).trang_thai, the(x.y).nguoi_duyet], [['chạy', 'bỏ', 'bỏ'], 'duyet', null], 'quá hạn'); assert(/Vẫn cần gặp PH/.test(tin(x.y)[0]?.body ?? ''), `tin quá hạn: ${JSON.stringify(tin(x.y))}`); });
+  }));
+
   // ---------------------------------------------------------------- ⑤ HV vắng MT: không chọn sẵn Chốt Case
   check('D62b-5 · Kết quả cuối khi HV vắng MT kế: không chọn sẵn, thiếu Quyết định thì chưa lưu được; có điểm MT kế thì chọn sẵn như cũ', thu(() => {
     const chon = (x: any) => d.luaChonHien({ chon: '', coCuoi: true, lanCuoi: true, tuNhap: false, ...x });
