@@ -626,7 +626,7 @@ function KhungHop({ anchor, ten, phu, nhanHop, daGo, cauBo, onDong, onKeyDown, c
   /* Hotfix 19/10: vị trí ghi thẳng vào style, KHÔNG qua state — setState trong layout effect chạy mỗi lần vẽ, gặp setPos của sự kiện cuộn
      đang chờ (ưu tiên thấp hơn) thì React tính lại từ state gốc mãi → "Maximum update depth" → trang lỗi khi gõ ô L/R. */
   const dat = () => {
-    if (dienThoai || !box.current) return;
+    if (dienThoai || !box.current || !anchor.isConnected) return;   // chấm bù xong, ô "chưa chấm" đã thay bằng điểm: hộp đứng yên chỗ cũ
     const b = box.current;
     /* RA-GD-0711c: hộp nằm TRONG vùng nội dung — mép trên = mép trên <main> (dưới thanh trên), không đè ô tìm / tài khoản.
        Dưới đủ chỗ → dưới; trên đủ → trên; không bên nào đủ (ô ở giữa màn thấp) → cuộn khung chứa ô vừa đủ để hộp nằm dưới (hoặc trên);

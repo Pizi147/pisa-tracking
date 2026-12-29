@@ -8,15 +8,15 @@ import { OKhac } from '../../ui/OKhac.tsx';
 import { OMau } from '../../ui/OMau.tsx';
 import { CHU_TOI_THIEU_CASE,
   INTERVENTION_KIND_LABEL, TEN_PA_TOI_DA, MAU_NOI_DUNG_PA, chuThat,
-  coNguoiDay, coSoBuoi, interventionKindsFor, khacNguoi, nguoiMacDinh, nhanNguoiDay, nhatKyPa,
+  coNguoiDay, interventionKindsFor, khacNguoi, nguoiMacDinh, nhanNguoiDay, nhatKyPa,
   type GiaTriPa, type KetQuaNhatKy, type LoiTruong, type PaNhatKy,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /**
  * MỘT FORM PA (PR-PA §8, mockup pa-dong-bo mục 3–7) — Thêm PA · Sửa PA · Thay PA · Xác nhận PA · Điều chỉnh dùng chung khối này:
- * "Phương án" (Loại · Nội dung · Số buổi) + "Người và thời gian" (Người dạy / Người thực hiện · Ngày bắt đầu do nơi gọi đưa vào).
- * Ô hiện theo Loại (`coSoBuoi`, `coNguoiDay`, `nhanNguoiDay`); đổi Loại giữ chữ Nội dung. Không có ô Người theo dõi.
+ * "Phương án" (Loại · Nội dung) + "Người và thời gian" (Người dạy / Người thực hiện · Ngày bắt đầu do nơi gọi đưa vào).
+ * N547: không ô Số buổi (số cũ giữ trong dữ liệu, ghi ở Kết quả). Ô hiện theo Loại (`coNguoiDay`, `nhanNguoiDay`); đổi Loại giữ chữ Nội dung. Không có ô Người theo dõi.
  * Luật thuần (giá trị, lỗi, thân gửi) ở `shared/domain/paDongBo.ts`: `paMoi`, `loiFormPa`, `paPayload`, `thanSuaPa`.
  */
 
@@ -34,7 +34,7 @@ export function ThemChiTiet({ tom, mo, children }: { tom: string; mo?: boolean; 
 
 const tenLoai = (k: string) => INTERVENTION_KIND_LABEL[k as keyof typeof INTERVENTION_KIND_LABEL] ?? k;
 
-export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, daDay = 0, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, gonThem = false, goc, dsLoai, nhanLoai = t('Loại PA') }: {
+export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, gonThem = false, goc, dsLoai, nhanLoai = t('Loại PA') }: {
   v: GiaTriPa; dat: (p: Partial<GiaTriPa>) => void;
   lf: ReturnType<typeof useLoiForm>; loi: readonly LoiTruong[];
   /** Thêm PA / Thay PA: chọn Loại. Không có = Loại khoá (Sửa PA, Xác nhận PA); `phang` mà không chọn Loại (Điều chỉnh) = không có ô Loại. */
@@ -42,8 +42,6 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   /** PA theo quy chế (khoá có chữ "theo quy chế"; không có Thay PA nên phụ nói mốc). */
   quyChe?: { mocChu: string | null } | null;
   toiThieu?: number;
-  /** Số buổi đã dạy (Sửa PA): Số buổi không nhỏ hơn. */
-  daDay?: number;
   /** Ô Ngày bắt đầu (`ChonNgayGan` hoặc `NgayKhoa`) hay ô thay nó; không có = Thay PA (PA mới chạy từ Ngày ghi). */
   ngay?: ReactNode;
   /** ⓘ của khối Phương án · dòng cuối khối Người và thời gian. */
@@ -53,11 +51,11 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   studentId?: number | null;
   /** Khoá ô lỗi riêng (cùng `tienTo` của `loiFormPa`) khi form nằm trong panel khác — Thay PA trong Kết quả: 'moi-'. */
   tienTo?: string;
-  /** Xác nhận PA. TU11 (chủ SP 19/11, mockup Ⓣ1 B1): PA Tutor không còn ô Số buổi khi xác nhận — số buổi ghi "a / b" ở Kết quả. */
+  /** Xác nhận PA. */
   xacNhan?: boolean;
   /** Góp ý GV 03/12 C (v33 c1g) — Thêm PA gọn như Xác nhận PA (Thêm chi tiết). */
   gonThem?: boolean;
-  /** N339 (chủ SP 22/12): chọn PA không hỏi Người dạy, Số buổi — hai ô chỉ hiện khi PA đang có (`goc`) đã mang giá trị đó, để sửa / xoá được. */
+  /** N339 (chủ SP 22/12): chọn PA không hỏi Người dạy — ô chỉ hiện khi PA đang có (`goc`) đã mang người, để sửa / xoá được. */
   goc?: GiaTriPa;
   /** Form Kết quả PA: loại được chọn và nhãn "Phương án mới"; chưa chọn loại (`kind` trống) thì chưa có ô Nội dung. */
   dsLoai?: readonly string[]; nhanLoai?: string;
@@ -67,7 +65,7 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   const nhanNguoi = nhanNguoiDay(v.kind);
   /* Đổi Loại: Nội dung giữ; người còn là mặc định của loại cũ thì đổi theo mặc định của loại mới. */
   /* Đợt 8 · N321: Nội dung GV tự ghi — đổi Loại giữ chữ đang gõ (bỏ câu mẫu). */
-  const doiLoai = (k: string) => dat({ kind: k, ...(khacNguoi(v.nguoi, nguoiMacDinh(v.kind)) ? {} : { nguoi: nguoiMacDinh(k) }) });
+  const doiLoai = (k: string) => dat({ kind: k, soBuoi: k === goc?.kind ? goc.soBuoi : '', ...(khacNguoi(v.nguoi, nguoiMacDinh(v.kind)) ? {} : { nguoi: nguoiMacDinh(k) }) });
   const gon = xacNhan || gonThem;
 
   /* PA "Khác" (T13, Đợt 39b): Tên phương án ngay dưới Loại; máy chủ ghép "{tên} — {mô tả}" (Q9). */
@@ -100,17 +98,7 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
       <OMau mau={MAU_NOI_DUNG_PA} soan={t('Nội dung')} {...lf.o(loi, k('noi-dung'))} value={v.description} onChange={(x) => dat({ description: x })} />
     </Truong>
   );
-  /* UI-CONG-VIEC (mockup U01): bỏ câu "Có số buổi thì web đếm…" — không đổi quyết định; giữ câu chặn khi đã dạy. */
-  /* TU11 (mockup Ⓣ1 B3, XM-9): PA Tutor — "Tổng số buổi" tuỳ chọn (đếm "Đã học x / tổng"); PA loại khác giữ "Số buổi".
-     Rà #1872 P2-17: PA Tutor có mốc quy chế SOS không đếm tổng (`coTongBuoi`) — Sửa / Điều chỉnh không hiện ô (số cũ là "/ 2 tuần", chỉ điền sẵn "b"). */
-  const soBuoi = coSoBuoi(v.kind) && !!goc?.soBuoi.trim() && !(v.kind === 'tutor' && (xacNhan || quyChe || v.quyCheSos)) ? (
-    <Truong nhan={v.kind === 'tutor' ? t('Tổng số buổi') : t('Số buổi')} tuyChon loi={lf.loiCua(loi, k('so-buoi'))}
-      phu={daDay > 0 ? t('Đã dạy {daDay} buổi — không nhỏ hơn {daDay}', { daDay }) : undefined}>
-      <input className={`field tabular-nums ${phang ? 'w-full' : 'w-24'}`} inputMode="numeric" maxLength={2} {...lf.o(loi, k('so-buoi'))} value={v.soBuoi}
-        onChange={(e) => dat({ soBuoi: e.target.value })} placeholder="—" />
-    </Truong>
-  ) : null;
-  const phuongAn = <>{loai}{noiDung}{soBuoi}</>;
+  const phuongAn = <>{loai}{noiDung}</>;
 
   const nguoi = coNguoiDay(v.kind) && goc?.nguoi ? (
     <Truong nhan={nhanNguoi} tuyChon as="div" loi={lf.loiCua(loi, k('nguoi'))}
@@ -124,23 +112,21 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   /* Ô người và Ngày bắt đầu mỗi ô một hàng: chữ phụ dưới Người dạy (mockup a1440) không bị cắt ở nửa cột. */
   const nguoiVaNgay = nguoi || ngay ? <>{nguoi}{ngay}</> : null;
 
-  /* UI-CONG-VIEC (mockup U01 A1, PTA 04/11): trong khối con — Số buổi · Người · Bắt đầu MỘT hàng (≥ 640), 375 mỗi ô một hàng. */
+  /* UI-CONG-VIEC (mockup U01 A1, PTA 04/11): trong khối con — Người · Bắt đầu MỘT hàng (≥ 640), 375 mỗi ô một hàng. */
   if (phang) {
     return (
       <div className="space-y-4">
         {loai}{noiDung}
         {gon ? <>
-          {/* Góp ý GV 03/12 C (v33 c1 · c1f): Xác nhận PA — Bắt đầu một hàng; Người dạy / Số buổi (ít dùng) gập vào "Thêm chi tiết". */}
+          {/* Góp ý GV 03/12 C (v33 c1 · c1f): Xác nhận PA — Bắt đầu một hàng; Người dạy (ít dùng) gập vào "Thêm chi tiết". */}
           {ngay && <div className="w-[200px] max-sm:w-full">{ngay}</div>}
-          {(soBuoi || nguoi) && (
-            <ThemChiTiet tom={[nguoi ? dich(nhanNguoi) : null, soBuoi ? t('Số buổi') : null].filter(Boolean).join(' · ')}>
-              {nguoi && <div className="min-w-[180px] flex-1">{nguoi}</div>}
-              {soBuoi && <div className="w-[140px] max-sm:w-full">{soBuoi}</div>}
+          {nguoi && (
+            <ThemChiTiet tom={dich(nhanNguoi)}>
+              <div className="min-w-[180px] flex-1">{nguoi}</div>
             </ThemChiTiet>
           )}
-        </> : (soBuoi || nguoi || ngay) && (
+        </> : (nguoi || ngay) && (
           <div className="flex flex-wrap items-start gap-3.5 max-sm:flex-col max-sm:items-stretch">
-            {soBuoi && <div className="w-[140px] max-sm:w-full">{soBuoi}</div>}
             {nguoi && <div className="min-w-[180px] flex-1">{nguoi}</div>}
             {ngay && <div className="w-[200px] max-sm:w-full">{ngay}</div>}
           </div>
@@ -177,16 +163,6 @@ export function OKhoa({ nhan, chu, phu, sau }: { nhan: string; chu: string; phu?
       </Truong>
       {phu && <span id={idPhu} className="mt-1 block truncate text-xs text-slate-500">{phu}</span>}
     </div>
-  );
-}
-
-/** Vạch buổi 120 × 6 (mockup `.vach`): chưa đủ màu nhấn · đủ xanh · vượt cam. Chữ bên cạnh đã nói số, nên vạch ẩn với trình đọc. */
-export function VachBuoi({ da, tong, tt }: { da: number; tong: number; tt: 'chua' | 'du' | 'vuot' }) {
-  const mau = tt === 'du' ? 'bg-ok' : tt === 'vuot' ? 'bg-late' : 'bg-[color:var(--accent)]';
-  return (
-    <span aria-hidden className="relative block h-1.5 w-[120px] shrink-0 overflow-hidden rounded-full" style={{ background: 'var(--line-strong)' }}>
-      <i className={`absolute inset-y-0 left-0 rounded-full ${mau}`} style={{ width: `${Math.min(100, Math.round((da / tong) * 100))}%` }} />
-    </span>
   );
 }
 

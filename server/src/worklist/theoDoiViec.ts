@@ -13,7 +13,7 @@
  */
 import { db, tx } from '../db.ts';
 import { bangLop, boVaiBpxl, can, coTheXemLuotCham, loadPrincipal, qlDiem, type Principal } from '../permissions.ts';
-import { CASE_CATEGORY_SHORT, PERMISSIONS, TRAN_CHU_DAI, quaHan30, type CaseCategory } from '../../../shared/domain/index.ts';
+import { CASE_CATEGORY_SHORT, PERMISSIONS, TRAN_CHU_DAI, quaHan30, tenDotBcPh, type CaseCategory } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { listAttempts } from '../fasttrack/attempts.ts';
 import { gomBaiNhapDiem, myWork, type BaiChuaCham, type WorkItem } from './mywork.ts';
@@ -29,7 +29,7 @@ import { nhoDoiNguoi, quyenBc } from '../classes/baoCaoPh.ts';
 import { ctxSuaCaseNhieu } from '../cases/cases.ts';
 import { TEN as TEN_GHI_DE, doiDuoc, ghiDeHieuLuc, lamDuoc, nguCanh, nguoiXemGoc, nhomCua, type LoaiGhiDe } from './ghiDe.ts';
 import type { WorkGroupKey } from './mywork.ts';
-import { VAI_XEM_TD, cnTheoDoiBc, dongTheoDoiBcPh } from '../classes/theoDoiBcPh.ts';
+import { VAI_XEM_TD, cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBcPh.ts';
 import { tungGiu } from './viecKhoa.ts';
 
 export const LOAI_THEO_DOI_VIEC = ['cham', 'bc_ph', 'case'] as const;
@@ -124,7 +124,7 @@ function viecCua(p: Principal, loai: string, khoa: string): ViecKhoa {
     if (!m || !ten) throw badRequest('Khoá việc không hợp lệ.');
     const cn = Number(m[1]);
     const coTheSua = cnTheoDoiBc(p, VAI_XEM_TD).includes(cn);
-    return { loai, lopId: null, nguoi: null, branchId: cn, ctx: null, khoa: k, refCase: null, coTheSua, xem: coTheSua, bang: 'k:bc_ph_dot', lk: 'bc_ph_dot', ten: `Theo dõi ${ten}` };
+    return { loai, lopId: null, nguoi: null, branchId: cn, ctx: null, khoa: k, refCase: null, coTheSua, xem: coTheSua, bang: 'k:bc_ph_dot', lk: 'bc_ph_dot', ten: tenDotBcPh(ten) };
   }
   if (loai === 'no_owner') {
     const m = /^owner:(\d+)$/.exec(k);
@@ -341,7 +341,7 @@ export function trangThaiNhacNhieu(ds: readonly { loai: Exclude<LoaiNhac, 'no_ow
   const dongBc = cns.length ? dongTheoDoiBcPh(cns, today) : [];
   for (const { khoa } of bc) {
     const d = dongBc.find((x) => x.key === khoa);
-    kq.set(khoa, d?.thieu ? { han: d.han, pt: null, ptId: null, nhan: d.lop.length === 1 ? 'Thiếu báo cáo' : `Thiếu ${d.thieu} lớp` } : null);
+    kq.set(khoa, d?.thieu ? { han: d.han, pt: null, ptId: null, nhan: truongDongBc(d).statusLabel } : null);
   }
   /* Dòng có ghi đè (Khai bậc · Kỳ vọng · 4 dòng MT): gom theo (Head chi nhánh, nhóm Công việc) — một lớp thì chỉ lớp đó.
      ponytail: dòng MT theo HV đọc chi nhánh mỗi khoá một câu (`nguCanh`) — vài dòng theo dõi; gom một câu nếu có người theo dõi hàng chục dòng MT. */
@@ -508,7 +508,7 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
     const viec: WorkItem | undefined = !mt ? undefined : it?.it ? { ...it.it, mine: false }
       : { key: r.khoa, group: 'missing_data', studentId: r.hv_id ?? null, studentName: r.hv_ten ?? null, classId: r.lop_id ?? null, classCode: r.ma_lop ?? null,
         tieuDe: r.nhan ?? tenNhom(loai), ...(loai === 'du_kien_thi' ? { kind: 'thi' } : {}), cycleId: loTrinhNhacMt(loai, r.khoa), mine: false } as unknown as WorkItem;
-    them({ loai, refId: r.ref_id, khoa: r.khoa, tieuDe: r.nhan ?? `${tenNhom(loai)}${r.ma_lop ? ` · ${r.ma_lop}` : ''}`, studentId: r.hv_id ?? null, studentName: r.hv_ten ?? null,
+    them({ loai, refId: r.ref_id, khoa: r.khoa, tieuDe: (loai === 'bc_ph_dot' && r.nhan ? tenDotBcPh(r.nhan) : r.nhan) ?? `${tenNhom(loai)}${r.ma_lop ? ` · ${r.ma_lop}` : ''}`, studentId: r.hv_id ?? null, studentName: r.hv_ten ?? null,
       classCode: r.ma_lop ?? it?.it?.classCode ?? null, phuTrach: it?.pt ?? null, han: it?.han ?? null, quaHan: !!it?.han && it.han < today, trangThai: it ? 'mo' : 'xong',
       nhanTrangThai: it ? it.nhan ?? 'Đang mở' : 'Xong', xongLuc: null, cn: cnCua(r), ...(viec ? { viec } : {}) });
   }

@@ -61,7 +61,7 @@ export async function runPrN298HanTests(t: { check: any; assert: any; conn: any;
     assert(hanCua(FT102).han === '2027-01-08', 'FT 102 giữ hạn riêng');
     const moi = dongCo(FT101);
     assert(k.panel?.key === moi.key && moi.key !== r.key && moi.han === '2027-01-03' && ids(moi).join() === lop.join(), `khoá mới: ${k.panel?.key} / ${moi.key}`);
-    assert(k.panel.ten === r.ten && k.panel.suaHan.hanGoc === '2026-12-30', 'tên giữ, có Về mặc định: ' + JSON.stringify(k.panel.suaHan));
+    assert(k.panel.ten === 'Báo cáo tháng 12' && k.panel.suaHan.hanGoc === '2026-12-30', 'tên giữ, có Về mặc định: ' + JSON.stringify(k.panel.suaHan));
     const nk = hang(`SELECT entity_id AS id, before_json AS b, after_json AS a FROM audit_logs WHERE action = 'bao_cao_ph.dot_han' AND json_extract(after_json, '$.han') = '2027-01-03'`);
     assert(nk.map((x) => x.id).sort((a, b) => a - b).join() === lop.join() && nk.every((x) => JSON.parse(x.b).han === '2026-12-30'), 'nhật ký: ' + JSON.stringify(nk));
     gui(P.mbManager, moi, '2026-12-30');

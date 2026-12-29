@@ -39,7 +39,6 @@ export const EN_HO_SO_HV_MOI = {
   'trên kỳ vọng': 'above expectation',
   'đóng {tuan}': 'closed {tuan}',
   'Gập': 'Collapse',
-  '{n}/{m} buổi': '{n}/{m} sessions',
   /* Lớp đã học, khung thi thật */
   'Xem lộ trình {lop}': 'View course of {lop}',
   'Xem lộ trình': 'View course',

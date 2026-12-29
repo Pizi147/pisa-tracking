@@ -1082,7 +1082,7 @@ export const PLAN_DECISION_LABEL: Record<PlanDecision, string> = {
 };
 export const PLAN_DECISION_HINT: Record<PlanDecision, string> = {
   keep: t('Phương án chạy tiếp như cũ. Kỳ sau ghi kết quả tiếp.'),
-  adjust: t('Cùng phương án, sửa nội dung, số buổi hoặc người. Bản cũ giữ trong lịch sử.'),
+  adjust: t('Cùng phương án, sửa nội dung hoặc người. Bản cũ giữ trong lịch sử.'),
   replace: t('Khép phương án này (Được thay thế) và mở phương án mới. Đổi loại phương án thì chọn ở đây.'),
   end: t('Khép phương án này. Case chỉ hoàn thành được khi mọi phương án đã khép.'),
   ask_manager: t('Kết quả tính như Tiếp tục và gửi câu hỏi cho Head. PA vẫn chạy.'),
@@ -1095,7 +1095,7 @@ export const PLAN_DECISION_NGAN: Record<PlanDecision, string> = {
 };
 export const PLAN_DECISION_NGHIA: Record<PlanDecision, string> = {
   keep: t('Tiếp tục PA này, hẹn kết quả kỳ sau'),
-  adjust: t('Cùng PA, sửa nội dung, số buổi hoặc người'),
+  adjust: t('Cùng PA, sửa nội dung hoặc người'),
   replace: t('Khép PA này, mở PA khác thay vào'),
   end: t('Khép PA này; Case chỉ xong khi mọi PA đã khép'),
   ask_manager: t('Lưu như Tiếp tục, gửi câu hỏi cho Head'),

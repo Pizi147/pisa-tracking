@@ -13,7 +13,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { chupKhac, daoLai, luuGhiDao, timGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { badRequest, conflict, loi } from '../util.ts';
 import { boViecBaoPh, khoiPhucViecBaoPh } from './baoPhTvv.ts';
-import { DA_LAM, HOAN_TAC_GIAY, coNguoiLam, ghiMoLaiBuoc, moLaiKyNang } from './chonBuocSos.ts';
+import { DA_LAM, HOAN_TAC_GIAY, boDaQuyet, coNguoiLam, ghiMoLaiBuoc, moLaiKyNang } from './chonBuocSos.ts';
 import { deNghiBo } from './deNghiBo.ts';
 import { DOI_TUONG_BO, boThang, cacDong, loadAction, removeCoordination } from './phoiHop.ts';
 import { chaSua, goKhepGiuaChung } from './sosCha.ts';
@@ -59,13 +59,13 @@ function laiMot(p: Principal, id: number): void {
     return;
   }
   const bp = laViecTvvBaoPh(r.kind) && r.preset ? viecBaoPhCua(id, 'bo') : undefined;
-  if (bp) khoiPhucViecBaoPh(p, bp); else ghiMoLaiBuoc(p, id);
+  if (bp) khoiPhucViecBaoPh(p, bp); else ghiMoLaiBuoc(p, id, true);
 }
 
 /** Mọi dòng một lần đổi có thể đụng: phần SOS của HV (`dongSos`) + thẻ, chuông của thẻ và của việc chính, bản ghi đảo của từng bước (Khôi phục đánh dấu đã đảo). */
 const dongDoi = (attemptId: number, sid: number): DongChup[] => {
   const ph = 'SELECT id FROM sos_coordination_actions WHERE attempt_id = ?1', the = 'SELECT id FROM yeu_cau_duyet WHERE hoc_vien_id = ?2';
-  return [...dongSos(sid), { bang: 'journey_events', dk: 'student_id = ?', args: [sid], k: 'ca' }, { bang: 'yeu_cau_duyet', dk: 'hoc_vien_id = ?', args: [sid], k: 'ca' },
+  return [...dongSos(sid), { bang: 'journey_events', dk: 'student_id = ?', args: [sid], k: 'ca' },   // thẻ duyệt của HV: `dongSos` đã chụp
     { bang: 'ghi_dao', dk: `(bang = 'sos_coordination_actions' AND doi_tuong_id IN (${ph})) OR (bang = 'viec_bao_ph' AND doi_tuong_id IN (SELECT id FROM viec_bao_ph WHERE phoi_hop_id IN (${ph}))) OR (bang = 'yeu_cau_duyet' AND doi_tuong_id IN (${the}))`, args: [attemptId, sid], k: 'ca' },
     { bang: 'notifications', dk: `(entity_type = 'yeu_cau_duyet' AND entity_id IN (${the})) OR (entity_type = 'student' AND entity_id = ?2) OR (entity_type = 'assessment_attempt' AND entity_id = ?1)`, args: [attemptId, sid], k: 'ca' }];
 };
@@ -82,8 +82,10 @@ export function doiBuoc(p: Principal, attemptId: number, body: { thay?: unknown;
     if (v.laiCase.length && !chon) throw badRequest('Kỹ năng không lấy lại được ở đây. Tải lại.');
     const { kq, g } = chupKhac(conn, dongDoi(attemptId, cha.studentId), () => {
       /* Lấy lại trước, bỏ sau: giữa chừng không có lúc nào hết bước mở mà việc chính tự khép. */
+      const lai = [...v.laiBuoc.map((x) => `b${x}`), ...v.laiCase.map((x) => `k${x}`)];
+      if (lai.length) boDaQuyet(attemptId, lai);   // trước vòng lặp: mục còn chờ duyệt có thể đóng thẻ, lúc đó thẻ phải sạch phần đã lấy lại
       for (const x of v.laiBuoc) laiMot(p, x);
-      for (const x of v.laiCase) moLaiKyNang(p, chon.id, x);
+      for (const x of v.laiCase) moLaiKyNang(p, chon.id, x, true);
       const the = v.bo.map((x) => boMot(p, x.id, x.lyDo));
       chayHenNgay();
       return the.some(Boolean);

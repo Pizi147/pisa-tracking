@@ -3,7 +3,7 @@
  * lớp FT / Checkpoint có hạn sửa riêng → dòng riêng `hanRieng`; lớp thường gom theo tuần, hạn = ngày muộn nhất. Không nút Hoàn thành: dòng tự xong khi mọi lớp đủ (CÙNG luật "đủ" `emDuDot` với tab Báo cáo / việc GV).
  * Lớp đợt "Không cần báo cáo" (`dotCuaLop` đã bỏ) / không còn em trong đợt → không vào dòng.
  */
-import { kieuLopBc, tenBaoCaoPh, type DotBc } from '../../../shared/domain/index.ts';
+import { kieuLopBc, tenBaoCaoPh, tenDotBcPh, type DotBc } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { forbidden, notFound } from '../util.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
@@ -26,17 +26,17 @@ export function cnTheoDoiBc(p: Principal, vai: readonly string[]): number[] {
   return gr.some((g) => g.branchId == null) ? bangChiNhanhNho().map((b) => b.id) : [...new Set(gr.map((g) => g.branchId as number))];
 }
 /**
- * Trường chung của dòng ở Công việc và Đã hoàn thành (N307, mockup v45): ô lớp `studentName` = mã lớp (một lớp) / "n lớp"; ô HV `statusLabel` = "Thiếu báo cáo" (một lớp) ·
- * "Thiếu n lớp" + tối đa 3 mã mờ "+k" (`contextLabel`, nhiều lớp) · đủ hết "Đủ n / n lớp"; ô Việc = "Theo dõi {tên đợt}" (web). Tin chuông (`tinTheoDoiBcPh`) giữ chữ riêng.
+ * Trường chung của dòng ở Công việc và Đã hoàn thành (N307, N551): một lớp → ô Lớp = mã lớp (`studentName`), ô HV "Thiếu báo cáo"; nhiều lớp → `studentName` trống,
+ * "Thiếu 8 / 12 lớp" / "Đủ 12 / 12 lớp" (`statusLabel`) chiếm cả hai ô, mã lớp thiếu (`contextLabel`) chỉ ở title; ô Việc = tên đợt gọn.
  */
 export function truongDongBc(d: DongBcPh) {
   const thieu = d.lop.filter((l) => !l.du).map((l) => l.ma);
   const mot = d.lop.length === 1;
   return {
-    key: d.key, group: 'bc_ph_dot' as const, urgency: 'normal' as const, studentId: null, studentName: mot ? d.lop[0].ma : `${d.lop.length} lớp`, classId: null, classCode: null,
-    tieuDe: d.ten, href: '', actionLabel: '', cn: d.chiNhanh, due: d.han, count: d.lop.length,
-    statusLabel: !d.thieu ? `Đủ ${d.lop.length} / ${d.lop.length} lớp` : mot ? 'Thiếu báo cáo' : `Thiếu ${d.thieu} lớp`,
-    contextLabel: thieu.length && !mot ? thieu.slice(0, 3).join(', ') + (thieu.length > 3 ? ` +${thieu.length - 3}` : '') : null,
+    key: d.key, group: 'bc_ph_dot' as const, urgency: 'normal' as const, studentId: null, studentName: mot ? d.lop[0].ma : '', classId: null, classCode: null,
+    tieuDe: tenDotBcPh(d.ten), href: '', actionLabel: '', cn: d.chiNhanh, due: d.han, count: d.lop.length,
+    statusLabel: !d.thieu ? `Đủ ${d.lop.length} / ${d.lop.length} lớp` : mot ? 'Thiếu báo cáo' : `Thiếu ${d.thieu} / ${d.lop.length} lớp`,
+    contextLabel: thieu.length && !mot ? thieu.join(', ') : null,
     ...(d.hanRieng ? { hanRieng: true as const } : {}),
   };
 }
@@ -111,7 +111,7 @@ export function panelDotBc(p: Principal, key: string) {
   const homNay = demoToday();
   const ids = kemLopCu(d.lop.map((l) => l.id)), san = { dong: dongPcBc(ids), doi: docNguoiViet(ids) };
   return {
-    key: d.key, ten: d.ten, chiNhanh: tenChiNhanhNho(d.chiNhanh), han: d.han, hanRieng: d.hanRieng, xong: d.xong, thieu: d.thieu, homNay, suaHan: suaHanCua(d),
+    key: d.key, ten: tenDotBcPh(d.ten), chiNhanh: tenChiNhanhNho(d.chiNhanh), han: d.han, hanRieng: d.hanRieng, xong: d.xong, thieu: d.thieu, homNay, suaHan: suaHanCua(d),
     lop: d.lop.map((l) => {
       const nv = l.dot ? nguoiVietDot(l.id, l.dot, homNay, san) : null;
       /* Đợt 32b: người còn thiếu = người viết của đúng các ô chưa đủ. */
@@ -147,11 +147,11 @@ export function tinTheoDoiBcPh(cn: number, homNay: string): number {
   if (!tin.length) return 0;
   const ai = nguoiVaiCuaChiNhanh(cn, 'office_admin');
   const ds: TinMoi[] = tin.flatMap((d) => {
-    const truong = truongDongBc(d);
+    const ten = tenDotBcPh(d.ten), ma = d.lop.length > 1 ? d.lop.filter((l) => !l.du).map((l) => l.ma) : [];
     const mau = {
       nhom: 'biet' as const, kind: 'bc_ph_dot', duong: `/cong-viec?viec=${encodeURIComponent(d.key)}`, han: d.han,
-      ...(d.thieu ? { title: `${d.ten}: ${d.thieu} lớp thiếu`, body: truong.contextLabel, dedupKey: `bc_ph_dot:${d.key}:${homNay}` }
-        : { title: `${d.ten}: đủ ${d.lop.length} / ${d.lop.length} lớp`, body: null, dedupKey: `bc_ph_dot:xong:${d.key}` }),
+      ...(d.thieu ? { title: `${ten}: ${d.thieu} lớp thiếu`, body: ma.length ? ma.slice(0, 3).join(', ') + (ma.length > 3 ? ` +${ma.length - 3}` : '') : null, dedupKey: `bc_ph_dot:${d.key}:${homNay}` }
+        : { title: `${ten}: đủ ${d.lop.length} / ${d.lop.length} lớp`, body: null, dedupKey: `bc_ph_dot:xong:${d.key}` }),
     };
     return ai.map((userId) => ({ ...mau, userId }));
   });

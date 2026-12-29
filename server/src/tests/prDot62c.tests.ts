@@ -352,6 +352,23 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     assert(web('modules/fasttrack/HopNhapDiemHop.tsx').includes("toggleAttribute('data-lan-toast'"), 'hộp không đánh dấu');
     assert(/body:has\(\[data-lan-toast\]\) \.vung-toast \{[^}]*right: auto; left: 1rem/.test(web('index.css')), 'index.css không dời thông báo');
   });
+  check('D62c-7 · lưu đổi giữa 4 tiêu chí và chỉ Band thì ô không bị dựng lại, hộp nhập ở lại: thẻ tiêu chí luôn bọc ô, có tiêu chí hay không (đọc mã web)', () => {
+    const lop = web('modules/classes/BangHoSoLop.tsx'), mt = web('modules/classes/BangMockTest.tsx');
+    const the = lop.slice(lop.indexOf('export function TheTieuChi'), lop.indexOf('function DongTieuChi'));
+    assert(!/return <>\{children\}<\/>/.test(the) && /re && dong\.length > 0/.test(the), 'TheTieuChi đổi khung khi hết tiêu chí');
+    assert(/onMouseEnter=\{vao\}/.test(the) && /onFocus=\{vao\}/.test(the) && /neo\.current\?\.contains\(e\.target/.test(the), 'thẻ tiêu chí đè lên hộp đang mở');
+    assert(!/\? <TheTieuChi[^\n]*: (nut|so \?\?)/.test(mt + lop), 'nơi gọi bọc thẻ tuỳ có tiêu chí');
+    bang((mt.match(/<NutDiemMt /g) ?? []).length, 1, 'mọi ô nhập của bảng Mock Test đi chung một khung');
+  });
+  check('D62c-8 · chấm bù ở ô "chưa chấm" xong ô đổi thành điểm, hộp nhập vẫn ở lại: hộp do cả khối giữ, không do ô (đọc mã web)', () => {
+    const nut = web('modules/fasttrack/NutDiemMt.tsx'), bu = nut.slice(nut.indexOf('export const OChuaChamMt') >= 0 ? nut.indexOf('export const OChuaChamMt') : nut.indexOf('export function OChuaChamMt'));
+    assert(/export function KhungGiuHop/.test(nut) && /useContext\(GiuHop\)/.test(bu), 'ô "chưa chấm" tự giữ hộp');
+    for (const [tep, khoi] of [['modules/classes/BangMockTest.tsx', '<section className="card bang-mt'], ['modules/students/StudentDetailPage.tsx', '<DiemKyNang '], ['modules/students/hoSo/KhungThiThat.tsx', '<div className={`hs-ht hs-tk-bang']]) {
+      const ma = web(tep), o = ma.indexOf(khoi);
+      assert(o > 0 && /<KhungGiuHop[^>]*>\s*$/.test(ma.slice(0, o)), `${tep}: ${khoi} chưa nằm trong KhungGiuHop`);
+    }
+    assert(/!anchor\.isConnected/.test(web('modules/fasttrack/HopNhapDiemHop.tsx')), 'ô mở hộp mất thì hộp nhảy về góc màn');
+  });
   check('D62c-5f · nhập điểm vào ô từng ghi vắng thì tin "n HV vắng" của BPXL bớt HV đó; Hoàn tác trả lại, kể cả khi HV khác vừa vắng thêm ở giữa', thu(() => {
     const T1 = addDays(T2, -7), khoa = `vang_lop:${FT}:${T1}`;
     const vang = (h: any) => { const m = h.luot(1, addDays(T2, 7)); chay(`INSERT INTO assessment_scores (attempt_id, skill, no_show_period_id, no_show_at, no_show_settled_at, entered_at, entered_by) VALUES (?, 'listening', ?, '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', ?)`, m, pid(T1), HEAD.userId); lam(() => tv.capNhatTinVang(FT, T1, true, TODAY)); return m; };

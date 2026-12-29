@@ -8,7 +8,7 @@
  * chưa tới hạn → không tính `chuyen-lop`). Đợt 39b-3 (N499 ⑤): lưới các kỳ Kết quả PA sau cũng đếm từ tuần đó (`kyMoiTuNgay`).
  * N83 (chủ SP 02/12): kỳ Kết quả PA đã quá hạn lúc chuyển KHÔNG đặt lại (giữ người lúc hạn). Mini Test không đặt lại (người giữ là GVCN lớp đang học — đi theo em).
  */
-import { chenNhieuDong, db } from '../db.ts';
+import { chenNhieuDong, db, docTruocGhi } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { kyNangHangMuc, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhanMeeting, hanPhoiHop, hanTuNgay, kyMoiTuNgay, mondayOfDate, paKyCua, tinhLai, type DongPaKy, type PaKy, hanSos, hanThemPa, ngayTheoGioVN, planDueDate, theoHanDot35, urgencyFromSos } from '../../../shared/domain/index.ts';
@@ -594,6 +594,7 @@ export function giaoCaseLo(ds: readonly CaseSang[], boi: number | null, luc: str
       SELECT ${o(0)}, 'pa_performer', COALESCE(c.full_name, '—'), COALESCE(c.full_name, '—') || ' → ' || COALESCE(m.full_name, '—') || ${o(3)}, ?1, ?2
         FROM json_each(?3) j LEFT JOIN users c ON c.id = ${o(1)} LEFT JOIN users m ON m.id = ${o(2)} ORDER BY j.key`)
     .run(boi, luc, JSON.stringify(pas.map((pa) => { const x = cua.get(pa.case_id)!; return [x.caseId, x.cu, x.moi, ` (${viSao} · PA ${pa.id})`]; })));
+  docTruocGhi([() => hanTruocKhiRoi(conn, doi, homNay), () => hanTheoLuat(conn, doi.map((x) => x.caseId), homNay)]);   // một lượt mạng
   const ve = hanTruocKhiRoi(conn, doi, homNay);   // trước khi ghi nhật ký của lần này
   datLaiHanKhiChuyenLop(doi.map((x) => ({ caseId: x.caseId, nguoiCu: x.cu })), homNay, boi, luc, true, ngayDoi && ngayDoi < homNay ? ngayDoi : homNay, ve);
   return doi.map((x) => x.caseId);

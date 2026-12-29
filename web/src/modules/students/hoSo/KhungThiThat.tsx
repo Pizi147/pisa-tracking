@@ -33,6 +33,7 @@ import { HOC_TIEP_TRONG, OThiTiep, useLoTrinhMoi, type GiaTriDung, type GiaTriHo
 import { DongLanTruoc, type KyNangThi } from '../diemLanTruoc.tsx';
 import type { Moc } from './DuongToiTarget.tsx';
 import { GhiVaoLtCu } from './loTrinhCu.tsx';
+import { KhungGiuHop } from '../../fasttrack/NutDiemMt.tsx';
 import { ODiem, diemLoTrinh, type DiemLt, type LoTrinhHs, type LopQua, type LuotHs } from './oDiem.tsx';
 import { Chon, ChonMon, ChonTuan, O, OGiaoViec, TEN_KN, monDuoiTarget } from './oThiThat.tsx';
 import { KN, LAM_MOI, useThiThat } from './useThiThat.ts';
@@ -399,7 +400,7 @@ function BangTongKet({ p, ten, hn, boThiThat }: { p: DiemLt; ten: string; hn: st
   const coDiem = (m: Moc) => m.v != null || !!m.rieng || ds.some((r) => p.o(r.category as ChonKn, m).v != null);
   const tenKn = (k: ChonKn) => (k === OVERALL ? 'Overall' : p.tenKn(ds.find((r) => r.category === k)!));
   return (
-    <div className={`hs-ht hs-tk-bang${coO ? ' co-o' : ''}${ks.length < 4 ? ' it' : ''}`}>
+    <KhungGiuHop><div className={`hs-ht hs-tk-bang${coO ? ' co-o' : ''}${ks.length < 4 ? ' it' : ''}`}>
       <Bang ten={t('Các lần đo')} khung={false} the375={false} hang={hang} khoa={(m) => m.khoa}
         cot={[{ key: 'moc', nhan: t('Lần đo'), kieu: 'ten', rong: 152, linhHoat: true }, ...ks.map((k) => ({ key: String(k), nhan: tenKn(k), kieu: 'diem' as const, rong: k === OVERALL ? 88 : ks.length < 4 ? 480 / ks.length : 78 }))]}
         hangRieng={(m) => (
@@ -411,6 +412,6 @@ function BangTongKet({ p, ten, hn, boThiThat }: { p: DiemLt; ten: string; hn: st
             {coDiem(m) ? o(m) : <td className="td k dau cuoi" colSpan={ks.length}><em>{ks.length === 1 ? '–' : m.cho ?? t('Chưa có điểm')}</em></td>}
           </tr>
         )} />
-    </div>
+    </div></KhungGiuHop>
   );
 }
