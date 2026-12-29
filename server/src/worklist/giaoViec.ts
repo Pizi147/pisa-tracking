@@ -47,7 +47,7 @@ import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, itViecNhat, nguoiNhanTuD
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
 import { CAU_PH_SQL, KHONG_NANG_SQL, TEN_LAN_SQL, tenLanXuLy, TEN_KHONG_NANG, type CauPh, LY_DO_CHO_DUYET_BO, laChonBuoc, BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, tenTin, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, kyHieuKyNang, tenMon, TEN_VIEC_NHAN_TIN, tuLopCu } from '../../../shared/domain/index.ts';
-import { BANG_KHUNG, CN_KHUNG, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
+import { BANG_KHUNG, CN_KHUNG, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, goLanHan, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
 import { dongMacDinh } from './dongMacDinh.ts';
 import { chuCuaLan, docQuyenMoTaLan, lanCuaViecXong, quyenMoTaLan, suaMoTaLan } from '../yThuc/xuLy.ts';
 import { buocVeTam, loiVeTam } from '../yThuc/sosVeTam.ts';
@@ -1636,7 +1636,7 @@ export function theoDoiVaiBaoPh(o: { userId?: number; studentIds?: readonly numb
  * Sửa / đặt hạn — `han` YYYY-MM-DD | null (về mặc định; việc không hạn → bỏ hạn), `hanCu` = hạn chọn đang thấy (409 khi khác).
  * bao_ph / phoi_hop đi đường sẵn có (`han_chon`, `viec_han_lan`, đã mở quyền người phụ trách + người giao); tinh_hinh sửa cột `han`; meeting `han_chon`.
  */
-export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: unknown; hanCu?: unknown; gio?: unknown; gioCu?: unknown }): KhoiGiaoViec {
+export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: unknown; hanCu?: unknown; gio?: unknown; gioCu?: unknown; hoanTac?: unknown }): KhoiGiaoViec {
   /* AU-2111 P0-01: quyền đọc khối kiểm TRƯỚC khi ghi — không còn "403 nhưng đã ghi" (quyền ghi của đường riêng rộng hơn quyền đọc khi vai đã đổi). */
   if (loai === 'bao_ph' || loai === 'phoi_hop') {
     const v0 = docViec(loai, id); requireDoc(p, v0); chanDeNghiHan(p, loai, id, v0);
@@ -1667,19 +1667,26 @@ export function suaHan(p: Principal, loai: LoaiGiao, id: number, body: { han?: u
   /* tinh_hinh: `hanCu` = hạn hiệu lực đang thấy; meeting: hạn chọn đang thấy. */
   if (hanCu !== hienTai) throw conflict('Hạn vừa được người khác sửa — mở lại việc để xem hạn mới.');
   const { gioCu, gio } = gioMoiCua(loai, id, body, hl(hienTai), han);   // N326
-  if (ganMoi === hienTai && gio === gioCu) return xemGiaoViec(p, loai, id);
+  /* Bàn giao cả lớp / môn: hạn đặt SAU CÙNG thắng hạn riêng của HV (`hanTayCho`) → Hoàn tác gỡ dòng, không ghi thêm. Loại khác không so thứ tự: giữ như cũ. */
+  const xepSau = loai === 'ban_giao' || loai === 'ban_giao_mon', hoanTac = xepSau && body.hoanTac != null ? Number(body.hoanTac) : null;
+  if (hoanTac === null && ganMoi === hienTai && gio === gioCu) return xemGiaoViec(p, loai, id);
+  let hanLan: number | undefined;
   tx(() => {
     if (v.mo) damBaoDong(loai, id);
     if (!db().prepare(`UPDATE ${BANG[loai]} SET ${cot} = ? WHERE id = ? AND ${cot} IS ?${v.mo ? ` AND ${MO[loai]}` : ''}`).run(ganMoi, id, hienTai).changes) throw conflict('Hạn vừa được người khác sửa — mở lại việc để xem hạn mới.');
     /* `han_moi` NOT NULL: bỏ hạn (việc không hạn) ghi chuỗi rỗng. ponytail: '' = "không hạn" trong lịch sử; tách cột nếu cần. */
-    db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, gio_cu, gio_moi) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(loai, id, hl(hienTai), hl(ganMoi) ?? '', han === null ? 1 : 0, p.userId, nowIso(), gioCu, gio);
+    if (hoanTac !== null) goLanHan(loai as 'ban_giao', id, hoanTac, p.userId);
+    else {
+      const r = db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, gio_cu, gio_moi) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(loai, id, hl(hienTai), hl(ganMoi) ?? '', han === null ? 1 : 0, p.userId, nowIso(), gioCu, gio);
+      if (xepSau) hanLan = Number(r.lastInsertRowid);
+    }
     datGioHan(loai, id, hl(ganMoi), gio, p.userId);
     const aid = writeAudit({ actorUserId: p.userId, action: 'giao_viec.han', entityType: BANG[loai], entityId: id, entityLabel: v.tieuDe, before: { han: hanKemGio(hienTai, gioCu) }, after: { han: hanKemGio(ganMoi, gio) } });
     const moi = hl(ganMoi);
     if (!v.mo) baoSuaXong(v, p, 'sửa hạn'); else baoTheoDoi(loai, id, p.userId, { suKien: 'han', tieuDe: v.tieuDe, chiTiet: moi ? `Hạn mới: ${hanTin(moi, gio)}` : 'Bỏ hạn', khoa: aid, studentId: v.studentId, them: themMacDinh(v) });
   });
-  return xemGiaoViec(p, loai, id);
+  return { ...xemGiaoViec(p, loai, id), ...(hanLan && { hanLan }) };
 }
 
 /**
@@ -1878,6 +1885,7 @@ export type KhoiGiaoViec = {
   /** N434: việc này là "Chọn bước SOS" → lượt của nó; web mở panel việc chính, không mở panel việc con. */ chonBuoc?: number;
   /** TL-2: hạn đang có do MÁY tính lại khi hết "Chờ GV sửa" (dòng hạn cuối `mac_dinh` = 2, còn đúng hạn chọn) — không hiện như "đã chỉnh". */
   hanTinhLai: boolean;
+  /** Khoá Hoàn tác của lần sửa hạn vừa lưu (`suaHan`, chỉ Bàn giao cả lớp / môn) — gửi lại ở `hoanTac`. */ hanLan?: number;
   theoDoi: (Nguoi & { nguon: Nguon; vai: VaiTheoDoi | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** Đợt 8 · Việc 2: người xem từng giữ việc (người theo luật đã giao đi / người phụ trách trước), nay người khác giữ — dòng "Đã giao cho …" đầu panel. */
   daGiaoCho?: string;

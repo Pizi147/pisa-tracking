@@ -117,6 +117,12 @@ export function hanBanGiaoLenh(o: { ngay: string; tuanVao: string | null }): { g
   return { gvbm: h, gvcn: h };
 }
 
+/** N540: tính LẠI hạn của lệnh đã ra — `ngay` (ngày ra) không đổi khi sửa quyết định nên có thể ra ngày đã qua: khi đó hôm nay + 3 (tối thiểu của N479). */
+export function hanLenhTinhLai(o: { ngay: string; tuanVao: string | null; homNay: string }): string {
+  const h = hanBanGiaoLenh(o).gvcn;
+  return h >= o.homNay ? h : hanTruocTuanVao(o.tuanVao ?? o.homNay, o.homNay);
+}
+
 /** Mọi hướng có phiếu bàn giao trừ Dừng học hẳn (Q16). */
 export const coPhieu = (h: HuongLenh): boolean => h !== 'dung_hoc' && h !== 'bao_luu';   // N128 ①: bảo lưu / tạm dừng không lớp đích → không bàn giao
 /** N219 A3 (mục 6, [XM] #2883): MỘT cách đếm HV của lần chuyển — tên khung và đầu Tuyến: lệnh chưa huỷ, có lớp đích, có Bàn giao (= tuyến có bước Bàn giao). */
