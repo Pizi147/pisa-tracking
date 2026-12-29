@@ -182,7 +182,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     const x = hoi(); lam(() => yc.traLoiYeuCau(HEAD, x.id, 'Giữ PA')); conn.prepare(`UPDATE case_interventions SET status = 'cancelled' WHERE id = (SELECT doi_tuong_id FROM yeu_cau_duyet WHERE id = ?)`).run(x.id); bang(ma(() => yc.huyQuyetDinh(HEAD, x.id)), 409, 'PA đã huỷ');
   }));
   check('62d-14d · web: gửi trả lời xong có Hoàn tác, nút ở Đã xử lý ghi "Hoàn tác"', () => {
-    assert(/\(duyet\|tu-choi\|tra-loi\)\$/.test(web('modules/duyet/TheYeuCau.tsx')), 'toast');
+    assert(/\(duyet\|tu-choi\|tra-loi(\|phan)?\)\$/.test(web('modules/duyet/TheYeuCau.tsx')), 'toast');
     for (const f of ['TheYeuCau', 'BangDaXuLy']) assert(/=== 'da_tra_loi' \? t\('Hoàn tác'\) : t\('Huỷ quyết định'\)/.test(web(`modules/duyet/${f}.tsx`)), f);
   });
 }
