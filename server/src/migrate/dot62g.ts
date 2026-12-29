@@ -5,6 +5,7 @@
  */
 import { demoToday } from '../demoConfig.ts';
 import { veTamSos, type LuotVeTam } from '../yThuc/sosVeTam.ts';
+import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { luotChotSaiN134 } from './prN134.ts';
 
 export const KHOA_DOT62G = 'dot62g_sos_ve_tam_da_chay';
@@ -13,7 +14,7 @@ export const KHOA_DOT62G = 'dot62g_sos_ve_tam_da_chay';
 export function luotKet62g(conn: any): number[] {
   const ids = luotChotSaiN134(conn);
   return ids.length ? (conn.prepare(`SELECT a.id FROM assessment_attempts a JOIN students s ON s.id = a.student_id LEFT JOIN learning_cycles y ON y.id = a.cycle_id LEFT JOIN classes c ON c.id = a.class_id
-      WHERE a.id IN (SELECT value FROM json_each(?)) AND s.status = 'active' AND s.archived_at IS NULL AND COALESCE(y.status, 'active') = 'active' AND c.finished_at IS NULL ORDER BY a.id`)
+      WHERE a.id IN (SELECT value FROM json_each(?)) AND ${HV_DANG_HOC_SQL('s')} AND COALESCE(y.status, 'active') = 'active' AND c.finished_at IS NULL ORDER BY a.id`)
     .all(JSON.stringify(ids)) as { id: number }[]).map((r) => r.id) : [];
 }
 
