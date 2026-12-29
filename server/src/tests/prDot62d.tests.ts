@@ -110,4 +110,40 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     bang(d.tabCuaAdmin([diem], { [d.TAB_CV[0]]: 0 }).join(), d.TAB_ADMIN.join(), 'mục trống');
     assert(/anNguoi && !it\.xong/.test(web('modules/congViec/DanhSachViec.tsx')), 'người làm');
   });
+
+  // ---------------------------------------------------------------- ⑱ Lead TVV chọn TVV ngay ở dòng
+  const tuyen: any = await import('../yThuc/tuyen.ts'), intake: any = await import('../classes/intake.ts'), week: any = await import('../platform/week.ts'), baoPh: any = await import('../yThuc/baoPhTvv.ts');
+  const T2 = week.mondayOf(TODAY) as string;
+  const viecPh = (tvv: number | null, o: Record<string, unknown> = {}) => {
+    const start = addDays(T2, -70), LOP = intake.createClass(P.admin, { code: `MB D62D-${++so}`, branchId: MB, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number;
+    const sid = them(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at, consultant_user_id) VALUES (?,?,?,?, 'active', ?, ?)`, `PISA-D62D-${++so}`, `Học viên D62D ${so}`, `hoc vien d62d ${so}`, MB, NOW, tvv);
+    them(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`, sid, LOP, start, NOW);
+    const mid = them(`INSERT INTO discipline_measures (student_id, class_id, kind, status, performed_on, created_at, created_by) VALUES (?,?, 'report_1', 'done', ?, ?, ?)`, sid, LOP, TODAY, NOW, HEAD.userId);
+    const cot = { nhan: 'Report 1', han: addDays(TODAY, 3), trang_thai: 'mo', tao_luc: NOW, student_id: sid, measure_id: mid, ...o };
+    const id = them(`INSERT INTO viec_bao_ph (${Object.keys(cot).join(', ')}) VALUES (${Object.keys(cot).map(() => '?').join(', ')})`, ...Object.values(cot));
+    return { id, sid, mid, LOP };
+  };
+  const dong = (p: any, v: { mid: number }) => { xoaNho(); return tuyen.tomTat(tuyen.dungTuyen(p, { loai: 'vi_pham', khoa: String(v.mid) })).dangO; };
+  const boLead = () => conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE branch_id = ? AND role_id = (SELECT id FROM roles WHERE key = 'lead_consultant')`).run(MB);
+  check('62d-18a · HV chưa có TVV: Lead TVV chi nhánh có ô Chọn TVV ở dòng, cả khi mình giữ (vẫn "Bạn") và khi Head giữ; Head như cũ; GVCN, TVV, Lead chi nhánh khác không có', thu(() => {
+    boLead(); const lead = vai(['lead_consultant', ['MB']]), leadCp = vai(['lead_consultant', ['CP']]), tvv = vai(['consultant', ['MB']]);
+    const cuaLead = viecPh(null, { nguoi_luat: lead.userId }), cuaHead = viecPh(null), coTvv = viecPh(tvv.userId), giao = viecPh(null, { nguoi_luat: lead.userId, phu_trach_id: lead.userId, giao_boi: HEAD.userId, giao_luc: NOW });
+    const co = (p: any, v: any) => { let o: any = null; const m = ma(() => { o = dong(p, v); }); return m === 200 ? !!o?.ganTvv : m; };
+    bang([co(lead, cuaLead), dong(lead, cuaLead).laToi, co(lead, cuaHead)], [true, true, true], 'Lead');
+    bang([co(HEAD, cuaHead), co(HEAD, cuaLead)], [true, false], 'Head như cũ');
+    for (const [ten, p] of [['TVV', tvv], ['GVCN', P.coreTeacher], ['Lead CP', leadCp]] as const) for (const v of [cuaLead, cuaHead]) assert(co(p, v) !== true, `${ten} có ô gán`);
+    bang([co(lead, coTvv), co(lead, giao)], [false, false], 'có TVV, đã giao tay');
+  }));
+  await checkAsync('62d-18b · danh sách chỉ TVV của chi nhánh; Lead gán được, Hoàn tác về chưa có TVV; Lead chi nhánh khác không gán được', () => goiHttp(async (goi) => {
+    const lead = nguoi(['lead_consultant', ['MB']]), leadCp = nguoi(['lead_consultant', ['CP']]), tvv = nguoi(['consultant', ['MB']]), tvvCp = nguoi(['consultant', ['CP']]), v = viecPh(null, { nguoi_luat: lead });
+    const ds = (await goi(lead, `/y-thuc/bao-ph/${v.id}`)).body.ganTvv.ds.map((x: any) => x.id);
+    assert(ds.includes(tvv) && !ds.includes(tvvCp) && ds.every((id: number) => one(`SELECT 1 x FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND ur.branch_id = ? AND ur.status = 'active' AND r.key IN ('consultant', 'lead_consultant')`, id, MB)), `danh sách ${ds}`);
+    const gan = (u: number, id: number | null) => goi(u, `/students/${v.sid}`, { m: 'PATCH', than: { consultantUserId: id } }).then((r) => r.status), nay = () => one('SELECT consultant_user_id c FROM students WHERE id = ?', v.sid).c;
+    assert((await gan(leadCp, tvv)) === 403 && nay() === null, 'Lead CP gán được');
+    bang([await gan(lead, tvv), nay()], [200, tvv], 'gán'); assert(!dong(loadPrincipal(lead), v)?.ganTvv, 'gán xong vẫn còn cờ');
+    bang([await gan(lead, null), nay(), !!dong(loadPrincipal(lead), v)?.ganTvv], [200, null, true], 'Hoàn tác');
+  }));
+  check('62d-18c · web: Lead đang giữ việc vẫn có nút Ghi kết quả ở hồ sơ HV', () => {
+    assert(/o\.ganTvv && !o\.laToi \? t\('Gán TVV'\)/.test(web('modules/yThuc/DongYtHv.tsx')), 'nút');
+  });
 }
