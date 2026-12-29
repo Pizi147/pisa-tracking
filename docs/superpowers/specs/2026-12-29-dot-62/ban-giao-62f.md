@@ -15,7 +15,7 @@ Nhánh `claude/dot-62f-ban-giao`, gốc `5428289b7`. Không có PR (PTA gộp s�
 
 Quyết định khi làm, đã theo kế hoạch hoặc N540:
 - Bài của đúng tuần chuyển: chuyển thứ Hai thì huỷ, giữa tuần thì ở lại.
-- Bài chưa xếp tuần, bài GV đã huỷ tay hết ô: cũng huỷ khi chuyển.
+- Bài chưa xếp tuần, bài GV đã huỷ tay hết ô: cũng huỷ khi chuyển (migrate thì không đụng bài đã huỷ tay hết ô).
 - Thi bù (đã tới tuần rồi mới dời ra sau): ở lại cho GV cũ (N476).
 - Hạn đặt sau cùng thắng: hạn cả lớp đặt trước không đè hạn riêng của HV, đặt lại cả lớp sau đó thì đè.
 - Bỏ phiếu cuối của lần chuyển thì việc chính Chuyển lớp tự xong; Hoàn tác mở lại việc chính.
@@ -31,7 +31,7 @@ Quyết định khi làm, đã theo kế hoạch hoặc N540:
 
 Chuyển chính HV này "Ngay hôm nay" rồi Hoàn tác trên bản chép: mọi bảng về y như trước (trừ nhật ký, chuông, sổ Hoàn tác không so).
 
-**Migrate:** lần một đổi 12 dòng: 1 hạn (lệnh 394) và 11 bài sót (357, 2469, 2473, 3157, 3158, 3167, 3168, 3174, 3693, 3694, 3695). Lần hai 0 dòng. Giữ 2327, 2600 (thi bù) và 3507 (HV kết thúc học, không phải chuyển lớp). Kế hoạch ước khoảng 14 bài.
+**Migrate:** lần một đổi 9 dòng: 1 hạn (lệnh 394) và 8 bài sót (357, 2469, 2473, 3157, 3158, 3167, 3168, 3174). Lần hai 0 dòng. Giữ 2327, 2600 (thi bù), 3693, 3694, 3695 (GV đã huỷ tay hết ô) và 3507 (HV kết thúc học, không phải chuyển lớp). Kế hoạch ước khoảng 14 bài.
 
 ## Bảng mã câu (K19)
 | Mã | Trả lời | Phép kiểm |
@@ -63,8 +63,8 @@ Chuyển chính HV này "Ngay hôm nay" rồi Hoàn tác trên bản chép: mọ
 Số ở `/my-work` đo ngoài bộ nhớ của request nên lớn hơn lúc chạy thật; chỉ dùng để so hai bản. Trần mới `suaHanBanGiaoHv`, `boBanGiaoHv` ở `tocDoDuong.ts`; `chotCaLopNgay` 281 → 282, `chuyenCaLopSangFT` 332 → 335 (tìm, huỷ bài chưa tới và ghi nhật ký lịch: số câu cố định cho cả lô, không theo số HV).
 
 ## PTA cần biết
-- **GVCN cũ chưa sửa hạn, chưa bỏ được cả phiếu.** N540 ③ kể cả GVCN cũ, kế hoạch ý 7 chỉ ghi Quản trị, Head, GĐCN; đang làm theo kế hoạch. Mở thêm thì sửa một chỗ: `suaPhieuDuoc` ở `banGiao.ts`. Đã hỏi, chưa có trả lời.
-- **Thi bù:** bài đã tới tuần rồi GV dời ra sau ngày chuyển vẫn ở lại lớp cũ. Đã hỏi, chưa có trả lời.
+- **Quyền (PTA chốt 29/12):** GVCN cũ viết, xác nhận, bỏ môn; không sửa hạn, không bỏ phiếu (N153 ③). Sửa hạn, bỏ phiếu: Quản trị, Head, GĐCN. Một chỗ quyết: `suaPhieuDuoc` ở `banGiao.ts`.
+- **Thi bù (PTA chốt 29/12):** bài đã tới tuần trước ngày chuyển rồi mới dời ra sau thì ở lại cho GV cũ.
 - **MT0 chưa tới tuần vẫn ở lớp cũ** (giữ luật `noiMt0VaoFt`): GV cũ chấm, và lớp cũ chờ MT0 có điểm mới tự kết thúc. Trong đợt này không đổi.
 - Lệnh 394 sau migrate là quá hạn ngay (27/12), vì tuần vào đã qua.
 - Hạn đã quá mà dời Final: nay giữ nguyên (trước tự kéo theo Final).

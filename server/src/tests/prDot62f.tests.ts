@@ -277,13 +277,13 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     conn.prepare(`UPDATE lenh_chuyen_lop SET tu_dien = '{"moLai":{"boi":1}}' WHERE id = ?`).run(id[2]);
     conn.prepare('UPDATE lenh_chuyen_lop SET xac_nhan_luc = ? WHERE id = ?').run(new Date().toISOString(), id[4]);
     /* Bài sót: rời khoá hôm nay, bài tuần sau còn `planned` như bản cũ để lại. */
-    const y = em(nguon), z = em(nguon), con = [bai(y, nguon, 'progress', deu(1)), bai(y, nguon, 'final', deu(5))], cu = bai(y, nguon, 'checkpoint', deu(-1)), giu = bai(z, nguon, 'final', deu(5));
+    const y = em(nguon), z = em(nguon), con = [bai(y, nguon, 'progress', deu(1)), bai(y, nguon, 'final', deu(5))], cu = bai(y, nguon, 'checkpoint', deu(-1)), giu = bai(z, nguon, 'final', deu(5)), tay = bai(y, nguon, 'checkpoint', deu(4), { huyTay: true });
     conn.prepare(`UPDATE learning_cycles SET status = 'completed', ended_at = ? WHERE id IN (?, ?)`).run(TODAY, y.cyc, z.cyc);
     conn.prepare(`UPDATE enrollments SET status = 'transferred', end_kind = 'sang_ft', ended_at = ? WHERE student_id = ?`).run(TODAY, y.sid);
     conn.prepare(`UPDATE enrollments SET status = 'completed', end_kind = 'ket_thuc', ended_at = ? WHERE student_id = ?`).run(TODAY, z.sid); xoaNho();
     bang(m.suaDot62f(conn), { han: [id[0]], bai: con }, 'lần một');
     bang(id.map((i) => get('SELECT han_gvcn h FROM lenh_chuyen_lop WHERE id = ?', i).h), [addDays(vao, -1), addDays(xa, 1), xa, qua, xa], 'hạn');
-    bang([...con, cu, giu].map((i) => get('SELECT status s, cancel_reason r FROM assessment_attempts WHERE id = ?', i)).map((r) => `${r.s}:${r.r}`), ['cancelled:Chuyển lớp', 'cancelled:Chuyển lớp', 'planned:null', 'planned:null'], 'bài');
+    bang([...con, cu, giu, tay].map((i) => get('SELECT status s, cancel_reason r FROM assessment_attempts WHERE id = ?', i)).map((r) => `${r.s}:${r.r}`), ['cancelled:Chuyển lớp', 'cancelled:Chuyển lớp', 'planned:null', 'planned:null', 'planned:null'], 'bài');
     bang(m.suaDot62f(conn), { han: [], bai: [] }, 'lần hai');
     conn.prepare('DELETE FROM demo_config WHERE key = ?').run(m.KHOA_DOT62F);
     const a1: string[] = [], a2: string[] = []; dat(0, xa); m.migratePrDot62f(conn, a1); dat(0, xa); m.migratePrDot62f(conn, a2);
