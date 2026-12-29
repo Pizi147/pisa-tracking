@@ -61,6 +61,13 @@ const EM_DANG_HOC_SQL = (s: string, kemTamDung: boolean) => `${HV_DANG_HOC_SQL(s
  * (`LAN_QUAY_LAI_SQL`). `sid` = biểu thức id em — câu con, không thêm câu.
  */
 export const QUAY_LAI_SQL = (sid: string) => LAN_QUAY_LAI_SQL(sid);
+/**
+ * N539 ①: trong các ô `kyNang` của lượt, ô có điểm TRƯỚC ngày HV quay lại học → điểm cũ, lưu lại hay sửa cũng không sinh Case / việc SOS. Điểm không có ngày = nhập trước khi có cột.
+ * Cùng ngày thì tính là mới: tín hiệu đã nối Case cũ vẫn chặn sinh lại.
+ */
+export const oDiemTruocQuayLai = (a: { id: number; student_id: number }, kyNang: readonly string[]): ReadonlySet<string> => new Set(!kyNang.length ? [] : (db().prepare(
+  `SELECT skill FROM assessment_scores WHERE attempt_id = ? AND skill IN (SELECT value FROM json_each(?)) AND COALESCE(nhap_dau_ngay, '') < ${LAN_QUAY_LAI_SQL('?')}`)
+  .all(a.id, JSON.stringify(kyNang), a.student_id) as { skill: string }[]).map((r) => r.skill));
 /** Ô có tuần thi `tuan` còn là việc chấm của em: em không trong Lưu trữ, và ô không thi trước tuần em quay lại học (`quayLai` = `QUAY_LAI_SQL`). */
 export const oConNoKhiDung = (archivedAt: string | null | undefined, tuan: string | null | undefined, quayLai: string | null | undefined): boolean =>
   !archivedAt && !(quayLai && tuan && tuan.slice(0, 10) < mondayOf(String(quayLai).slice(0, 10)));

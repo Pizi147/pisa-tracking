@@ -12,6 +12,7 @@ import { thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
 import { ghiHanhTrinh, ghiNhatKy, notify, notifyLo, writeAudit } from '../platform/audit.ts';
 import { TIN_HIEU_CASE_DA_XOA, caseDongDoXoaSql, raiseSignal, labelOf, retireCaseForCorrectedScore, tinHieuDaCoCase } from './signals.ts';
 import { failingEntrySkills, type AttemptResult, type EntryBands } from '../fasttrack/scoring.ts';
+import { oDiemTruocQuayLai } from '../students/tamDung.ts';
 import { resultOf, scoresOf, weekStartOf } from '../fasttrack/attempts.ts';
 import { laLopKetThuc } from '../fasttrack/hoanTat.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
@@ -425,6 +426,9 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
     return null;
   }
 
+  /* N539 ①: HV đã nghỉ rồi quay lại — ô điểm cũ không sinh Case; lượt chỉ còn ô cũ dưới kỳ vọng thì cũng không Phối hợp. */
+  const cu = oDiemTruocQuayLai(attempt, failing), failingMoi = failing.filter((s) => !cu.has(s));
+
   /*
    * NGÀY PHÁT HIỆN = thứ Hai của TUẦN THI. Đây là ngày NGHIỆP VỤ của kết quả.
    * Nó KHÁC ngày ghi nhận tín hiệu (hôm nay) — và hạn ba ngày đếm từ ngày ghi nhận, không
@@ -440,8 +444,8 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
    * gỡ gì đã sinh; chốt lại đi qua nhánh "tín hiệu đã nối" nên không Case trùng.
    */
   if (isFastTrackMock(attempt, scoringModeOf(attempt))) {
-    if (!result.chot) { dongBoCaseTam(p.userId, attempt, result, failing, entry, detectedAt); return null; }
-    const thua = keHoachCaseTam(attempt, failing).xoa;
+    if (!result.chot) { dongBoCaseTam(p.userId, attempt, result, failingMoi, entry, detectedAt); return null; }
+    const thua = keHoachCaseTam(attempt, failingMoi).xoa;
     xoaCaseTamThua(p.userId, attempt.id, attempt.student_id, thua);
     if (thua.length) goBuocKhoiThe(attempt.id);   // Đợt 41b: kỹ năng đang chờ Head duyệt bỏ mà nay đạt
   }
@@ -451,7 +455,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
    * điền sẵn chưa làm (P03). Điểm sửa qua sửa lại thì việc theo mức SOS thật; việc đã xong không bao giờ bị xoá.
    */
   if (isFastTrackMock(attempt, scoringModeOf(attempt))) {
-    syncSosCoordination(attempt, kck ? 0 : result.sosLevel);   // OV-9: KCK = không Phối hợp
+    syncSosCoordination(attempt, kck || (cu.size && !failingMoi.length) ? 0 : result.sosLevel);   // OV-9: KCK = không Phối hợp
     if (result.complete && (kck || result.sosLevel === 0)) dongViecLuotCu(attempt);   // N331: MT mới đủ điểm, không SOS → việc MT cũ "Thay bởi MTn"
   }
 
@@ -459,7 +463,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
 
   /* OV-1c: còn kỹ năng dưới kỳ vọng mà mức 0 = Overall ≥ kỳ vọng → xoá SOS của chính lượt này. */
   if (result.sosLevel === 0 && failing.length) xoaSosOverallDat(p.userId, attempt, result, failing);
-  if (result.sosLevel === 0 || !failing.length) {
+  if (result.sosLevel === 0 || !failingMoi.length) {
     if (openHere.some((c) => c.chon_sos)) chinhKyNangCho(p.userId, attempt.student_id);
     return null;
   }
@@ -476,7 +480,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
   const raised: { skill: string; signalId: number; linkedCaseId: number | null }[] = [];
   const coViec = new Set<number>();   // N503 2a: Case vừa sinh việc Mô tả Case / Chọn PA ở lượt này
   let paQC: any[] | null = null;   // PA quy chế của mọi Case đang mở — một câu cho cả vòng, đọc lại khi vòng này vừa ghi PA
-  for (const skill of failing) {
+  for (const skill of failingMoi) {
     const category = categoryOf(skill);
     if (!category) continue;
     const band = (wCu ? scoresOf(attempt.id).find((r) => r.skill === skill)?.band : entry[skill]) ?? null;   // N169: tín hiệu ghi band thật của ô
@@ -894,7 +898,7 @@ export function docChoCaseCuaO(p: Principal, attempt: any, skill: string): (() =
 export function docChoXetSos(attempt: any, result: AttemptResult, failing: readonly string[]): (() => unknown)[] {
   const wCu = () => ketQuaWCu(attempt, result);
   if (!failing.length) return [wCu];
-  return [wCu, () => caseXoaSos(attempt.id, failing), ...(result.chot ? [] : [() => keHoachCaseTam(attempt, failing), () => caseCuChuaMoTa(attempt, failing)])];
+  return [wCu, () => oDiemTruocQuayLai(attempt, failing), () => caseXoaSos(attempt.id, failing), ...(result.chot ? [] : [() => keHoachCaseTam(attempt, failing), () => caseCuChuaMoTa(attempt, failing)])];
 }
 
 /** Đồng bộ Case tạm của lượt chưa chốt (gọi từ `raiseSignalsForResult`): xoá Case tạm thừa, sinh Case tạm còn thiếu. Trả số Case tạm vừa sinh. */

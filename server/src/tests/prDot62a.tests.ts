@@ -6,6 +6,7 @@ export async function runPrDot62aTests(t: any) {
   const { check, assert, conn, P, TODAY, addDays } = t;
   const st: any = await import('../students/students.ts'), thv: any = await import('../students/trangThaiHv.ts'), lenh: any = await import('../classes/lenhChuyen.ts');
   const hl: any = await import('../students/hangLoat.ts'), gv: any = await import('../worklist/giaoViec.ts'), yt: any = await import('../yThuc/trangThai.ts');
+  const att: any = await import('../fasttrack/attempts.ts');
   const { myWork } = await import('../worklist/mywork.ts') as any;
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -136,6 +137,28 @@ export async function runPrDot62aTests(t: any) {
       const cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active' ORDER BY seq DESC LIMIT 1`, o.sid).id;
       const moi = them('violations', { student_id: o.sid, cycle_id: cy, class_id: o.nguon, category: 'khac', occurred_on: TODAY, reported_on: TODAY, reported_by: HEAD.userId, description: 'mới', yeu_cau_xu_ly: 1, created_at: new Date(Date.now() + 5).toISOString() });
       assert(['can_xu_ly', 'qua_han'].includes(vp(moi).t), `${ngayDung} ${cach}: vi phạm mới ${JSON.stringify(vp(moi))}`);
+    })();
+  });
+  check('62a-5 · Điểm cũ lưu lại, sửa xuống sau khi quay lại: không Case, không việc SOS; điểm mới dưới kỳ vọng: sinh Case bình thường', () => {
+    const mo = (sid: number) => { xoaNho(); return { ca: all(`SELECT id, topic FROM sos_cases WHERE student_id = ? AND status != 'done'`, sid), ph: all(`SELECT id, kind FROM sos_coordination_actions WHERE student_id = ? AND status = 'pending'`, sid) }; };
+    for (const kieu of ['cu', 'moi'] as const) thu(() => {
+      /* MT đủ điểm gần nhất của HV đang học, có một ô Reading / Listening đạt và chưa từng có Case của kỹ năng đó. */
+      const o = one(`SELECT a.student_id AS sid, a.id, x.skill FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.status = 'active' AND s.archived_at IS NULL
+          JOIN enrollments e ON e.student_id = s.id AND e.class_id = a.class_id AND e.status = 'active' JOIN classes c ON c.id = a.class_id AND c.status = 'active' AND c.code LIKE 'MB FT %'
+          JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.status = 'active' JOIN assessment_scores x ON x.attempt_id = a.id AND x.skill IN ('reading', 'listening')
+        WHERE a.kind = 'mock' AND a.status = 'done' AND a.lich_su = 0 AND COALESCE(a.kck_at_attempt, 0) = 0 AND NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.student_id = s.id AND sc.topic = x.skill)
+          AND NOT EXISTS (SELECT 1 FROM assessment_attempts b JOIN assessment_scores y ON y.attempt_id = b.id WHERE b.student_id = s.id AND b.kind = 'mock' AND b.attempt_no > a.attempt_no)
+        ORDER BY a.id DESC LIMIT 1`) as { sid: number; id: number; skill: string } | undefined;
+      assert(o, 'tiền đề: có HV');
+      const a = o.id, k = o.skill;
+      conn.prepare('UPDATE assessment_scores SET nhap_dau_ngay = ? WHERE attempt_id = ?').run(addDays(TODAY, -10), a);
+      dungHv(o.sid, addDays(TODAY, -3)); thv.quayLaiHoc(HEAD, o.sid, { cach: 'hoc_tiep' }); xoaNho();
+      const t0 = mo(o.sid); assert(!t0.ca.length && !t0.ph.length, `tiền đề: quay lại không còn gì ${JSON.stringify(t0)}`);
+      if (kieu === 'moi') conn.prepare('UPDATE assessment_scores SET nhap_dau_ngay = ? WHERE attempt_id = ? AND skill = ?').run(TODAY, a, k);   // ô này có điểm lần đầu sau khi quay lại
+      xoaNho(); att.saveScore(P.admin, a, k, { rawScore: 8, lyDo: 'nhập nhầm' }, TODAY);
+      const t = mo(o.sid);
+      if (kieu === 'cu') assert(!t.ca.length && !t.ph.length, `điểm cũ mở việc: ${JSON.stringify(t)}`);
+      else assert(t.ca.some((c: any) => c.topic === k) && t.ca.length === 1, `điểm mới: đúng một Case ${JSON.stringify(t)}`);
     })();
   });
 }

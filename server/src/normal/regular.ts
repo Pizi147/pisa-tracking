@@ -2,7 +2,7 @@ import { capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { huyLuotChuaDiem } from '../fasttrack/mt0.ts';   // N315
 import { batDauChupDiem, ketThucChupDiem, luuCoHoanTacHuy } from '../fasttrack/hoanTacDiem.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
-import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
+import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung, oDiemTruocQuayLai } from '../students/tamDung.ts';
 import { addMilestone, caseKhacChuongTrinh, chuongTrinhCuaLop, followUntilAfter, taoCaseTuDong } from '../cases/sos.ts';
 import { dongBoBaoPh, monBaoPh } from '../yThuc/phoiHop.ts';
 import { nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
@@ -1320,7 +1320,8 @@ export function refreshRegularOutcome(p: Principal, attemptId: number, chiGhiDie
  */
 function taoCaseGiuaKhoa(p: Principal, a: any, r: RegularResult) {
   const conn = db();
-  const failing = r.skills.filter((x) => x.outcome === 'fail').map((x) => x.skill);
+  const truot = r.skills.filter((x) => x.outcome === 'fail').map((x) => x.skill), cu = oDiemTruocQuayLai(a, truot);   // N539 ①: điểm trước lần quay lại học không sinh Case
+  const failing = truot.filter((s) => !cu.has(s));
   /* PR-S4F #3: chỉ môn CÓ ĐIỂM ĐẠT ở lượt này mới là "đã đạt" — môn trống / không thuộc lượt này không nói gì về Case. */
   const passingCats = new Set(r.skills.filter((x) => x.outcome === 'pass').map((x) => categoryOf(x.skill)).filter(Boolean) as string[]);
   /* Mục 9.4: Case có căn cứ từ CHÍNH lượt này → đạt ở đây là SỬA ĐIỂM, không phải tiến bộ — không ghi mốc "đã đạt". */
