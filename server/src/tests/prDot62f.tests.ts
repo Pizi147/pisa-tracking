@@ -8,7 +8,7 @@ export async function runPrDot62fTests(t: YThucTestKit) {
   const { check, assert, conn, TODAY, P, addDays } = t;
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
   const bg: any = await import('../classes/banGiao.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const sch: any = await import('../classes/schedule.ts');
@@ -196,7 +196,7 @@ export async function runPrDot62fTests(t: YThucTestKit) {
   }));
 
   // ------------------------------------------------------------------ ý 6, 7 · quyền theo người, sửa hạn, bỏ phiếu của một HV
-  const giaoViec: any = await import('../worklist/giaoViec.ts');
+  const giaoViec: any = await import('../worklist/giaoViec.ts'), { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
   const xoa: any = await import('../classes/xoaBanGiao.ts'), tc: any = await import('../worklist/tuyenChinh.ts');
   const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts');
   const { myWork } = await import('../worklist/mywork.ts');
@@ -223,7 +223,8 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     const x = haiLop(), goc = d.hanChuNhat(TODAY), moi = addDays(TODAY, 2), hai = () => { xoaNho(); return [x.la, x.lb].map((id) => { const l = get('SELECT han_gvcn c, han_gvbm b FROM lenh_chuyen_lop WHERE id = ?', id); return [l.c, l.b]; }); };
     for (const [ten, p] of [['GVCN cũ', GV[0]], ['GV lớp đích', GV[2]], ['GVBM', GV[1]]] as const) bang(maLoi(() => bg.suaHanLenh(p, x.la, { han: moi, hanCu: goc })), 403, ten);
     bang(maLoi(() => bg.suaHanLenh(P.mbManager, x.la, { han: '31/12', hanCu: goc })), 400, 'ngày sai');
-    bg.suaHanLenh(P.mbManager, x.la, { han: moi, hanCu: goc });
+    xoaNho(); const c0 = soCauSql(); bg.suaHanLenh(P.mbManager, x.la, { han: moi, hanCu: goc }); const n = soCauSql() - c0; console.log(`      sửa hạn một HV: ${n} câu`);
+    assert(n <= TRAN_GHI_LO.suaHanBanGiaoHv, `sửa hạn: ${n} câu > trần`);
     bang(hai(), [[moi, moi], [goc, goc]], 'đúng một HV');
     bang([mo(P.admin, { lenhId: x.la }).ds[0].hanGvcn, mo(P.admin, { lenhId: x.la }).ds[0].hanMacDinh], [moi, goc], 'phiếu');
     bang(viec(x).map((v: any) => v[2]), [moi, moi], 'việc GVCN, GVBM lấy hạn sớm nhất');
@@ -244,7 +245,8 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     const x = haiLop(), dongLenh = () => JSON.stringify(all('SELECT * FROM lenh_chuyen_lop WHERE id IN (?, ?) ORDER BY id', x.la, x.lb)), truoc = dongLenh();
     bang(viec(x).map((v: any) => [v[0], v[1]]), [['gvcn', 2], ['gvbm', 2]], 'trước');
     for (const [ten, p] of [['GVCN cũ', GV[0]], ['GV lớp đích', GV[2]]] as const) bang(maLoi(() => xoa.xoaBanGiao(p, 'ban_giao_lenh', x.la)), 403, ten);
-    const r = xoa.xoaBanGiao(P.admin, 'ban_giao_lenh', x.la); xoaNho();
+    xoaNho(); const c0 = soCauSql(), r = xoa.xoaBanGiao(P.admin, 'ban_giao_lenh', x.la), n = soCauSql() - c0; xoaNho(); console.log(`      bỏ phiếu một HV: ${n} câu`);
+    assert(n <= TRAN_GHI_LO.boBanGiaoHv, `bỏ phiếu: ${n} câu > trần`);
     bang(viec(x).map((v: any) => [v[0], v[1]]), [['gvcn', 1], ['gvbm', 1]], 'sau khi bỏ');
     const px = mo(P.mbManager, { lopNguonId: x.nguon });
     bang([px.tong, px.ds.map((e: any) => e.lenhId)], [1, [x.lb]], 'phiếu của lớp');
