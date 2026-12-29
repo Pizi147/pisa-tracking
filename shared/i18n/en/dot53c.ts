@@ -30,4 +30,10 @@ export const EN_DOT53C = {
   'Thường → FT: {viec}': 'Regular → FT: {viec}',
   'FT → Thường: {viec}': 'FT → Regular: {viec}',
   'Thường → Thường: {viec}': 'Regular → Regular: {viec}',
+  'Bỏ bàn giao': 'Remove handover',
+  'Bỏ bàn giao {ten}': 'Remove the handover for {ten}',
+  'Đã bỏ bàn giao {ten}': 'Handover for {ten} removed',
+  'Sửa hạn bàn giao': 'Change handover due date',
+  'Chỉ Head, GĐCN của lớp nguồn hoặc Quản trị sửa được hạn bàn giao.': 'Only the Head or Branch Director of the previous class, or an Admin, can change the handover due date.',
+  'Hạn vừa được người khác sửa — mở lại để xem hạn mới.': 'Someone else just changed the due date — reopen to see the new one.',
 } satisfies Record<string, Dich>;

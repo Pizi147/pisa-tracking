@@ -171,4 +171,71 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     assert(get(`SELECT COUNT(*) n FROM assessment_attempts WHERE student_id = ? AND class_id = ? AND status = 'planned'`, b.sid, ft).n > 0, 'FT chưa xếp MT');
     bang(do1(), ['2 bài chờ điểm', 'Không có'], 'sau khi sang FT');
   }));
+
+  // ------------------------------------------------------------------ ý 6, 7 · quyền theo người, sửa hạn, bỏ phiếu của một HV
+  const giaoViec: any = await import('../worklist/giaoViec.ts');
+  const xoa: any = await import('../classes/xoaBanGiao.ts'), tc: any = await import('../worklist/tuyenChinh.ts');
+  const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts');
+  const { myWork } = await import('../worklist/mywork.ts');
+  const maLoi = (fn: () => unknown): number | string => { try { fn(); return 'qua'; } catch (e: any) { return e?.status ?? String(e?.message ?? e); } finally { xoaNho(); } };
+  /** N261: một lớp nguồn, hai HV đi HAI lớp khác nhau, cùng tuần. GVCN nguồn GV0, GVBM Listening GV1, GVCN hai lớp đích GV2, GV3. */
+  const haiLop = () => {
+    const nguon = lop('BE', 4), d1 = lop('FT', 1, true), d2 = lop('FT', 1, true), a = em(nguon), b = em(nguon);
+    gan(nguon, GV[0].userId, null, true); gan(nguon, GV[1].userId, 'listening', false); gan(d1, GV[2].userId, null, true); gan(d2, GV[3].userId, null, true); xoaNho();
+    ra(nguon, [{ sid: a.sid, dich: d1, tuan: TODAY }, { sid: b.sid, dich: d2, tuan: TODAY }]);
+    return { nguon, d1, d2, a, b, la: lenhCua(a.sid).id as number, lb: lenhCua(b.sid).id as number };
+  };
+  const mo = (p: any, f: object) => { xoaNho(); return bg.phieuBanGiao(p, f); };
+  const viec = (x: { nguon: number }) => { xoaNho(); return bg.viecBanGiao(null, null, x.nguon).map((v: any) => [v.loai, v.n, v.han, v.tenHv.length]); };
+
+  check('62f-6 · mở từ lớp đích, lớp nguồn, hồ sơ HV: cùng một quyền theo người; người chỉ thuộc lớp đích không có quyền nào, máy chủ chặn ghi', thu(() => {
+    const x = haiLop();
+    for (const [ten, p, viet, sua] of [['Quản trị', P.admin, true, true], ['Head', P.mbManager, true, true], ['GVCN cũ', GV[0], true, false], ['GVCN lớp đích', GV[2], false, false]] as const) {
+      const cua = [mo(p, { lopNguonId: x.nguon, dich: x.d1 }), mo(p, { lenhId: x.la }), ...(viet ? [mo(p, { lopNguonId: x.nguon })] : [])].map((d) => [d.nguoiXem.xacNhan, d.nguoiXem.suaPhieu, d.nguoiXem.monGhi.length > 0]);
+      for (const c of cua) bang(c, [viet, sua, viet], ten);
+      bang(maLoi(() => { conn.exec('SAVEPOINT thu'); try { bg.luuNhapNhanXet(p, x.la, `Nháp của ${ten}`); } finally { conn.exec('ROLLBACK TO thu'); conn.exec('RELEASE thu'); } }), viet ? 'qua' : 403, `${ten}: viết`);
+    }
+  }));
+  check('62f-7a · sửa hạn một HV (N261): đúng HV đó đổi cả GVCN và GVBM, HV kia giữ; 409 khi hạn đã đổi; về mặc định; Hoàn tác = hạn cũ; GVCN cũ, GV lớp đích, Head chi nhánh khác 403; có lịch sử, nhật ký', thu(() => {
+    const x = haiLop(), goc = d.hanChuNhat(TODAY), moi = addDays(TODAY, 2), hai = () => { xoaNho(); return [x.la, x.lb].map((id) => { const l = get('SELECT han_gvcn c, han_gvbm b FROM lenh_chuyen_lop WHERE id = ?', id); return [l.c, l.b]; }); };
+    for (const [ten, p] of [['GVCN cũ', GV[0]], ['GV lớp đích', GV[2]], ['GVBM', GV[1]]] as const) bang(maLoi(() => bg.suaHanLenh(p, x.la, { han: moi, hanCu: goc })), 403, ten);
+    bang(maLoi(() => bg.suaHanLenh(P.mbManager, x.la, { han: '31/12', hanCu: goc })), 400, 'ngày sai');
+    bg.suaHanLenh(P.mbManager, x.la, { han: moi, hanCu: goc });
+    bang(hai(), [[moi, moi], [goc, goc]], 'đúng một HV');
+    bang([mo(P.admin, { lenhId: x.la }).ds[0].hanGvcn, mo(P.admin, { lenhId: x.la }).ds[0].hanMacDinh], [moi, goc], 'phiếu');
+    bang(viec(x).map((v: any) => v[2]), [moi, moi], 'việc GVCN, GVBM lấy hạn sớm nhất');
+    bang(maLoi(() => bg.suaHanLenh(P.admin, x.la, { han: addDays(TODAY, 9), hanCu: goc })), 409, 'hạn đã đổi');
+    bg.suaHanLenh(P.mbManager, x.la, { han: goc, hanCu: moi }); bang(hai(), [[goc, goc], [goc, goc]], 'Hoàn tác');
+    bg.suaHanLenh(P.admin, x.la, { han: moi, hanCu: goc }); bg.suaHanLenh(P.admin, x.la, { han: null, hanCu: moi }); bang(hai(), [[goc, goc], [goc, goc]], 'về mặc định');
+    bang([get(`SELECT COUNT(*) n FROM viec_han_lan WHERE loai = 'ban_giao_lenh' AND viec_id = ?`, x.la).n, get(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'ban_giao.han'`).n], [4, 4], 'lịch sử');
+  }));
+  check('62f-7b · hạn đặt sau cùng thắng: hạn đặt tay cho cả lớp trước đó không đè hạn riêng của HV; đặt lại cả lớp sau đó thì đè', thu(() => {
+    const x = haiLop(), gv: any = giaoViec, ca = addDays(TODAY, 20), rieng = addDays(TODAY, 3), sau = addDays(TODAY, 25);
+    const cho1 = () => { const t0 = Date.now(); while (Date.now() - t0 < 3); };
+    const han = () => [x.la, x.lb].map((id) => mo(P.admin, { lenhId: id }).ds[0].hanGvcn);
+    gv.suaHan(P.mbManager, 'ban_giao', x.nguon, { han: ca, hanCu: null }); xoaNho(); bang(han(), [ca, ca], 'cả lớp'); cho1();
+    bg.suaHanLenh(P.mbManager, x.la, { han: rieng, hanCu: ca }); bang(han(), [rieng, ca], 'riêng một HV'); bang(viec(x)[0][2], rieng, 'Công việc'); cho1();
+    gv.suaHan(P.mbManager, 'ban_giao', x.nguon, { han: sau, hanCu: ca }); bang(han(), [sau, sau], 'đặt lại cả lớp');
+  }));
+  check('62f-7c · bỏ bàn giao một HV (N261): việc GVCN, GVBM của HV đó thôi, HV kia còn; dải đếm lại; Hoàn tác, Khôi phục trả đúng từng dòng; bỏ HV cuối thì hết việc; GVCN cũ, GV lớp đích 403', thu(() => {
+    const x = haiLop(), dongLenh = () => JSON.stringify(all('SELECT * FROM lenh_chuyen_lop WHERE id IN (?, ?) ORDER BY id', x.la, x.lb)), truoc = dongLenh();
+    bang(viec(x).map((v: any) => [v[0], v[1]]), [['gvcn', 2], ['gvbm', 2]], 'trước');
+    for (const [ten, p] of [['GVCN cũ', GV[0]], ['GV lớp đích', GV[2]]] as const) bang(maLoi(() => xoa.xoaBanGiao(p, 'ban_giao_lenh', x.la)), 403, ten);
+    const r = xoa.xoaBanGiao(P.admin, 'ban_giao_lenh', x.la); xoaNho();
+    bang(viec(x).map((v: any) => [v[0], v[1]]), [['gvcn', 1], ['gvbm', 1]], 'sau khi bỏ');
+    const px = mo(P.mbManager, { lopNguonId: x.nguon });
+    bang([px.tong, px.ds.map((e: any) => e.lenhId)], [1, [x.lb]], 'phiếu của lớp');
+    bang(((myWork(GV[0]) as any).items ?? []).filter((i: any) => i.group === 'ban_giao' && i.classId === x.nguon).map((i: any) => i.count), [1], 'Công việc GVCN cũ');
+    khoiPhucRac(P.admin, r.thungRacId); xoaNho();
+    bang(dongLenh() === truoc, true, 'Hoàn tác'); bang(viec(x).map((v: any) => v[1]), [2, 2], 'Hoàn tác: việc');
+    tc.taoViecChinh('chuyen_lop', [{ khoa: x.la, tieuDe: 'Chuyển lớp', cn: MB, boi: P.mbManager.userId, moTa: null, lop: x.nguon, hv: [x.a.sid, x.b.sid] }]); xoaNho();
+    const chinh = () => all(`SELECT id, progress FROM tasks WHERE tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id = ?)`, x.nguon), chinh0 = chinh();
+    const hai = [x.la, x.lb].map((id) => { const k = xoa.xoaBanGiao(P.mbManager, 'ban_giao_lenh', id).thungRacId; xoaNho(); return k; });
+    bang(viec(x), [], 'bỏ hết'); bang(maLoi(() => xoa.xoaBanGiao(P.mbManager, 'ban_giao_lenh', x.lb)), 400, 'bỏ lần hai');
+    bang(get(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'ban_giao_lenh.xoa'`).n, 3, 'nhật ký');
+    bang(chinh().map((r) => r.progress), ['done'], 'bỏ phiếu cuối: việc chính tự xong');
+    for (const k of hai.reverse()) { khoiPhucRac(P.mbManager, k); xoaNho(); }
+    bang([dongLenh() === truoc, viec(x).map((v: any) => v[1]), chinh()], [true, [2, 2], chinh0], 'khôi phục cả hai: phiếu, việc, việc chính');
+    assert(chinh0.length > 0, 'thiếu việc chính để thử');
+  }));
 }

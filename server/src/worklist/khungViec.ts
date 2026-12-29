@@ -82,9 +82,11 @@ export const sosGiaoCho = (uid: number): { luot: number; lop: number | null }[] 
 export const giaoCua = (loai: LoaiKhung, id: number | string): GiaoKhung | undefined => giaoKhung().get(khoa(loai, id));
 /** Q1 (N407): hạn đặt tay của việc Bàn giao một lớp chỉ cho các quyết định có trước lúc đặt; HV chuyển sau giữ hạn theo tuần chuyển của mình. */
 export const hanTayCho = (g: Pick<GiaoKhung, 'han' | 'hanLuc'> | undefined, lenhTaoLuc: string): string | null => (g?.han && !(g.hanLuc && lenhTaoLuc > g.hanLuc) ? g.han : null);
+/** N540 ③: mốc so với hạn đặt tay của khung = lần sửa hạn riêng của quyết định (`suaHanLenh`), chưa sửa thì lúc ra quyết định — hạn đặt sau cùng thắng. `l` = quyết định. */
+export const MOC_HAN_LENH_SQL = (l: string): string => `COALESCE((SELECT MAX(hl_.luc) FROM viec_han_lan hl_ WHERE hl_.loai = 'ban_giao_lenh' AND hl_.viec_id = ${l}.id), ${l}.tao_luc)`;
 /** Cùng luật `hanTayCho` ở SQL: `v` = dòng khung, `l` = quyết định chuyển lớp. */
 export const HAN_TAY_BG_SQL = (loai: 'ban_giao' | 'ban_giao_mon', v: string, l: string): string =>
-  `CASE WHEN ${l}.tao_luc > (SELECT MAX(h_.luc) FROM viec_han_lan h_ WHERE h_.loai = '${loai}' AND h_.viec_id = ${v}.id) THEN NULL ELSE ${v}.han_chon END`;
+  `CASE WHEN ${MOC_HAN_LENH_SQL(l)} > (SELECT MAX(h_.luc) FROM viec_han_lan h_ WHERE h_.loai = '${loai}' AND h_.viec_id = ${v}.id) THEN NULL ELSE ${v}.han_chon END`;
 /** Việc khung giao cho `uid` (còn hiệu lực) của các loại `loai`. */
 export const giaoChoNguoi = (uid: number, ...loai: LoaiKhung[]): GiaoKhung[] => [...new Set(giaoKhung().values())].filter((g) => g.pt === uid && loai.includes(g.loai));
 

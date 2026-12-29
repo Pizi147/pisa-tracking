@@ -415,7 +415,7 @@ export type PhieuEm = {
   lopDich: { id: number; code: string } | null; tuan: string; ngayXemLai: string | null;
   /** BAN-GIAO-DOT: đợt của em = Thứ Hai tuần chuyển (`tuanDotBanGiao`). */
   dot: string;
-  hanGvbm: string | null; hanGvcn: string | null;
+  hanGvbm: string | null; hanGvcn: string | null; /** N540 ②: hạn theo tuần chuyển ("Về mặc định"). */ hanMacDinh: string;
   phieu: { khoa: string; nhan: string }; soMonDaGhi: number; soMon: number;
   tuDien: TuDien | null; tuDienDaChup: boolean;
   mon: PhieuMon[];
@@ -439,7 +439,7 @@ export type PhieuBanGiaoDto = {
   /** `ql`: Quản lý lớp nguồn — OV-7a: sửa được phiếu đã xác nhận cả sau ngày thi hành. */
   /** `monDay` (#8): môn người xem dạy ở lớp nguồn — nút "Viết" thay "Điền thay". */
   /** N64: `lamThay` = Head làm thay GVCN (panel hiện dải, không hỏi). */
-  nguoiXem: { gvcn: boolean; qlThay: boolean; monGhi: string[]; monDay: string[]; xacNhan: boolean; xemTuNguon: boolean; ql: boolean; lamThay: { ten: string | null } | null };
+  nguoiXem: { gvcn: boolean; qlThay: boolean; monGhi: string[]; monDay: string[]; xacNhan: boolean; xemTuNguon: boolean; ql: boolean; /** N540 ③: sửa hạn, bỏ phiếu của một HV được. */ suaPhieu: boolean; lamThay: { ten: string | null } | null };
   tong: number; daXacNhan: number; hanGvcn: string | null;
   /** BAN-GIAO-DOT: các đợt đang hiện (mới trước) — "a/b đã xác nhận" từng đợt; `ds` xếp theo cùng thứ tự. */
   dot: { tuan: string; tong: number; daXacNhan: number }[];

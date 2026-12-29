@@ -18,6 +18,9 @@ import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { BaoDoiViec } from '../congViec/KhoiGiaoViec.tsx';
+import { useTrongKhung } from '../congViec/KhungViecChung.tsx';
+import { DongHan } from '../../ui/DongHan.tsx';
+import { hoanTacXoa } from '../../lib/thungRac.ts';
 
 /**
  * BÀN GIAO (PR-CT, §3.1f Q30-2, mockup 20 màn F · G · đọc bàn giao) — MỘT panel, ba dạng theo người mở:
@@ -27,13 +30,12 @@ import { BaoDoiViec } from '../congViec/KhoiGiaoViec.tsx';
  *   PR-B: danh sách em + tự điền dùng khung chung (`banGiaoChung.tsx`, cùng panel bàn giao đổi GV); nhận xét chung lưu nháp khi rời ô (Xác nhận vẫn
  *   kiểm ≥ 15 ký tự). Chủ SP 30/10: môn ở lớp mới vẫn đúng GV cũ dạy → "Cùng GV · không cần bàn giao"; GVCN cùng người → nhận xét chung tuỳ chọn.
  *   Đọc trước (N532): GV lớp mới mở từ dải Sắp chuyển khi phiếu chưa xác nhận — phần môn đã ghi, phần còn lại "Chờ {tên}", không phần tự điền.
- *   Đọc: GV / Quản lý lớp mới, hoặc bất kỳ ai không ghi được — cùng bố cục F, chỉ đọc, hiện "Xác nhận bởi …".
+ *   Quyền theo NGƯỜI, không theo cửa mở (N540 ③): lớp cũ, lớp mới, hồ sơ HV hay Công việc đều viết / sửa hạn / bỏ như nhau; không có quyền nào thì chỉ đọc, hiện "Xác nhận bởi …".
  * Lối vào: Công việc › việc Bàn giao · hồ sơ lớp › dải Bàn giao / Sắp nhận · hồ sơ học viên › dải Sắp chuyển (mở thẳng em đó — `lenhId`).
- * BAN-GIAO-NHAN (chủ SP 05/11): `docLenh` — hồ sơ HV (dải Đã chuyển, thẻ chương, chuông) đọc MỘT phiếu theo lệnh, chỉ đọc, không cần quyền xem lớp cũ.
- *   Đợt 43a: người ghi được phiếu (máy chủ `suaDuoc`, `monGhi`, `xacNhan`) có nút Sửa ở chân, bấm là sửa ngay phiếu đó.
+ * BAN-GIAO-NHAN (chủ SP 05/11): `docLenh` — hồ sơ HV (dải Đã chuyển, thẻ chương, chuông) mở MỘT phiếu theo lệnh, không cần quyền xem lớp cũ.
  */
 export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, onClose, onDone, quayLai, onTiep = null }: {
-  /** N261: `dich` = mở từ lớp đích (dải Đã nhận / Sắp nhận — `sap`) — máy chủ chỉ trả em vào lớp này, đúng dải; panel chỉ đọc. */
+  /** N261: `dich` = mở từ lớp đích (dải Đã nhận / Sắp nhận — `sap`) — máy chủ chỉ trả em vào lớp này, đúng dải. */
   classId?: number; docLenh?: number; dich?: number | null; sap?: boolean; mon?: string | null; lenhId?: number | null; onClose: () => void; onDone: () => void;
   /** Việc kế ở danh sách Công việc (GD-4d) — GVCN: "Xác nhận · việc tiếp ›" ở em cuối; GVBM: "Việc tiếp ›". */
   onTiep?: (() => void) | null;
@@ -43,7 +45,6 @@ export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, onClose
   const { data, loading, error, reload } = useApi<PhieuBanGiaoDto>(
     /* BAN-GIAO-DOT: `lenh` — em mở thẳng (Cuối khoá, hồ sơ HV) thuộc đợt đã xong vẫn có trong panel (máy chủ thêm đúng đợt đó). */
     docLenh ? `/lenh-chuyen/${docLenh}/ban-giao` : `/lenh-chuyen/ban-giao?lop=${classId}${dich ? `&dich=${dich}${sap ? '&sap=1' : ''}` : ''}${mon ? `&mon=${encodeURIComponent(mon)}` : ''}${lenhId ? `&lenh=${lenhId}` : ''}`, [docLenh, classId, dich, sap, mon, lenhId]);
-  const [sua, setSua] = useState(false);
   if (error) {
     return (
       <KhungPanel hd="ban-giao" quayLai={quayLai} tieuDe={t('Bàn giao')} onDong={onClose} chan={{ huy: { nhan: t('Đóng'), onClick: onClose } }}>
@@ -54,7 +55,7 @@ export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, onClose
   if (loading || !data) {
     return <KhungPanel hd="ban-giao" quayLai={quayLai} tieuDe={t('Bàn giao')} onDong={onClose}><Skeleton rows={6} /></KhungPanel>;
   }
-  const monToi = data.nguoiXem.monGhi;
+  const nx = data.nguoiXem, monToi = nx.monGhi;
   /*
    * G: GVBM mở kèm môn của mình. GOPY-BG (góp ý GV 03/12, N80 · N128 ② mỗi người một việc): mở từ việc "Bàn giao môn" (`mon`) mà người xem ghi được
    * môn đó → LUÔN bảng môn (✓ / thứ tự theo môn mình) — kể cả Head / GVCN lớp khác kiêm dạy môn: trước đây rơi vào phiếu GVCN, HV chỉ ✓ khi GVCN
@@ -64,10 +65,8 @@ export function BanGiaoPanel({ classId, docLenh, dich, sap, mon, lenhId, onClose
   const cheDoG = !docLenh && !dich && data.nguoiXem.xemTuNguon && (monViec.length > 0 || (!data.nguoiXem.gvcn && !data.nguoiXem.xacNhan && monToi.length > 0));
   return cheDoG
     ? <BangGvbm dto={data} mons={monMo(mon, monToi)} lenhId={lenhId ?? null} onClose={onClose} onDone={onDone} reload={reload} quayLai={quayLai} onTiep={onTiep} />
-    /* `key`: rời chế độ sửa thì gắn lại, phiếu đọc lại bản vừa lưu (`useLamMoiPhieuKhiDong`). */
-    : <MasterDetail key={sua ? 'sua' : 'xem'} dto={data} lenhId={docLenh ?? lenhId ?? null} chiDoc={docLenh ? !sua : !!dich} dsHv={!docLenh && !(dich && lenhId)} laMon={!!mon} onClose={onClose} onDone={onDone} reload={reload}
-      quayLai={sua ? { nhan: t('Bàn giao'), onClick: () => setSua(false) } : quayLai} onTiep={docLenh ? null : onTiep}
-      onSua={docLenh && !sua && data.nguoiXem.xemTuNguon && data.ds.some((e) => (e.xacNhan ? e.suaDuoc : e.trangThaiLenh !== 'huy' && (data.nguoiXem.xacNhan || monToi.length > 0))) ? () => setSua(true) : undefined} />;
+    : <MasterDetail dto={data} lenhId={docLenh ?? lenhId ?? null} chiDoc={!(nx.xacNhan || nx.ql || nx.suaPhieu || monToi.length)} dsHv={!docLenh && !(dich && lenhId)} laMon={!!mon} onClose={onClose} onDone={onDone} reload={reload}
+      quayLai={quayLai} onTiep={docLenh ? null : onTiep} />;
 }
 
 /*
@@ -93,7 +92,7 @@ type Chung = { dto: PhieuBanGiaoDto; lenhId: number | null; chiDoc?: boolean; on
 
 // ==================================================================== F · GVCN
 
-function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose, onDone, reload, quayLai, onTiep = null, onSua }: Chung & { laMon?: boolean; dsHv?: boolean; onSua?: () => void }) {
+function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose, onDone, reload, quayLai, onTiep = null }: Chung & { laMon?: boolean; dsHv?: boolean }) {
   const ngayHan = useNgayHan();
   const toast = useToast();
   const baoDoi = useContext(BaoDoiViec);
@@ -235,6 +234,24 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
    * L05 c7 (PTA chốt 09/12): GVCN lớp nguồn / QL bỏ (✕) môn chưa ghi khỏi bàn giao của em — cả phiếu đã xác nhận. Lui = Hoàn tác ngắn hoặc dòng mờ "Khôi phục"
    * (câu đã ghi giữ nguyên). Việc GVBM của môn đó tự bớt em (hết em thì hết việc) — máy chủ tính lại, không chuông.
    */
+  /* N540 ③: hạn và cả phiếu của MỘT HV (HV khác của lớp cũ không đổi). Trong khung việc thì hạn cả lớp ở khối đầu — không vẽ thêm. */
+  const trongKhung = useTrongKhung();
+  const suaPhieuCua = (e: PhieuEm) => dto.nguoiXem.suaPhieu && e.trangThaiLenh !== 'huy' && !!e.hanGvcn;
+  const lamMoiViec = () => { for (const k of ['/lenh-chuyen', '/classes', '/my-work', '/students', '/giao-viec', '/tuyen']) invalidate(k); };
+  const luuHan = async (e: PhieuEm, han: string | null, hanCu: string | null) => {
+    await api.put(`/lenh-chuyen/${e.lenhId}/han-ban-giao`, { han, hanCu: hanCu ?? e.hanMacDinh });
+    lamMoiViec(); reload();
+  };
+  const boPhieu = async (e: PhieuEm) => {
+    setBusy(true);
+    try {
+      await hang.xong();   // chữ vừa gõ lưu xong rồi mới bỏ: Hoàn tác trả đủ
+      const r = await api.del<{ thungRacId?: number }>(`/giao-viec/ban_giao_lenh/${e.lenhId}`);
+      hoanTacXoa(toast, r?.thungRacId, t('Đã bỏ bàn giao {ten}', { ten: e.ten }), () => { lamMoiViec(); reload(); });
+      lamMoiViec();
+      if (dto.ds.length > 1) { if (chon === e.lenhId) setChon(null); reload(); } else onClose();
+    } catch (er: any) { toast.push('error', er.message); } finally { setBusy(false); }
+  };
   const boDuoc = !chiDoc && (ghi || dto.nguoiXem.ql) && !!em && em.trangThaiLenh !== 'huy';
   const boMon = async (e: PhieuEm, m: { ma: string; ngan: string }, bo: boolean) => {
     setBusy(true);
@@ -335,8 +352,6 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luuRoiTiep(xacNhan, onTiep)} disabled={busy}>{t('Xác nhận · việc tiếp ›')}</button>
         ) : ghi && em && !em.xacNhan ? (
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={xacNhan} disabled={busy} title={dich(CHU_CHUYEN_LOP.banGiao)}>{t('Xác nhận · {n} HV', { n: 1 })}</button>
-        ) : onSua ? (
-          <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onSua}>{t('Sửa')}</button>
         ) : suaPhieu && doiNx ? (
           <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luuSua} disabled={busy}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
         ) : undefined,
@@ -350,8 +365,14 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
           return (
           <Fragment key={e.lenhId}>
           {d && <p className="bg-ds-nhom m-0 tabular-nums">{tuanLich(d.tuan, homNay)} · {d.daXacNhan}/{d.tong}</p>}
-          <HangHvBanGiao id={e.lenhId} ten={e.ten} phu={phuEm(e)} tt={ttEm(e)} mo={mo} mot={mot} onMo={() => setChon(mo ? null : e.lenhId)}>
+          <HangHvBanGiao id={e.lenhId} ten={e.ten} phu={phuEm(e)} tt={ttEm(e)} mo={mo} mot={mot} onMo={() => setChon(mo ? null : e.lenhId)}
+            onBo={suaPhieuCua(e) && !e.xacNhan ? () => void boPhieu(e) : undefined} khoaBo={busy}>
           {em && mo && <>
+            {!trongKhung && suaPhieuCua(em) && !em.xacNhan && (
+              <p className="bg-hv-han m-0"><span className="text-slate-400">{t('Hạn')}</span>
+                <DongHan key={em.lenhId} gon han={em.hanGvcn} hanMacDinh={em.hanMacDinh} hanChon={em.hanGvcn === em.hanMacDinh ? null : em.hanGvcn} suaDuoc
+                  onLuu={(han, hanCu) => luuHan(em, han, hanCu)} onTaiLai={reload} /></p>
+            )}
             {quaHan(em) && homNay && <DongQuaHan ds={[{ tuDien: em.tuDien, tu: em.tuan }]} homNay={homNay} />}
             {/* d17 + v30 mục 7 #22: "Cần lưu ý" CHỈ khi có ngoại lệ (việc dở / Case đang mở) — còn lại ở "Chi tiết" gập dưới. */}
             {(viecDo || caseGon.length > 0) && (

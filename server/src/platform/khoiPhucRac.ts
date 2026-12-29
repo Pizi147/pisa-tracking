@@ -15,6 +15,7 @@ import { veViecBaoPh, type RoiBoSung } from '../yThuc/baoPhTvv.ts';
 import { giuMoTaMay } from '../yThuc/xuLy.ts';
 import { ownerAccess } from './attachments.ts';
 import { quyenXoaViec } from '../worklist/mgmttasks.ts';
+import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { kiemKhoiPhucBanGiao } from '../classes/xoaBanGiao.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
@@ -113,6 +114,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
     }
     if (m.loai === 'ket_qua_pa' && !daDong) dongBoTrangThaiCase(dongGoc(m, 'case_followups').case_id);   // N37: Case đã hoàn thành giữ nguyên (xoá PA không chặn Case xong)
     if (m.loai === 'vi_pham') { const v = dongGoc(m, 'violations'); if (!laLanLoTrinhCu(v)) chotHanXuLy([v.student_id], { tinVe: [Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id)] }); }   // N363: lộ trình cũ — không đụng hạn, việc đang có
+    if (m.loai === 'ban_giao' && duLieu(m).phu?.loai === 'ban_giao_lenh') dongBoViecChinh({ lenh: [m.doi_tuong_id], hoanTac: true });   // N540 ③: bỏ phiếu cuối đã đóng việc chính → mở lại
     if (m.loai === 'viec') conn.prepare(`DELETE FROM notifications WHERE dedup_key = ?`).run(`xoa-vh:${m.doi_tuong_id}`);   // PR-64: rút tin "đã xoá việc"
     /* P1-03 (AUDIT-2111): yêu cầu trả lại đã về "mở" theo bản chụp → Trao đổi với PH "Chờ GV sửa", hạn như trước, TVV nhận tin. */
     if (m.loai === 'vi_pham') db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`vp-xoa:${m.doi_tuong_id}`);

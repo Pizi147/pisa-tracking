@@ -19,9 +19,9 @@ export function useXepThieuDau<T>(ds: T[], id: (x: T) => number, hang: (x: T) =>
  * (`BanGiaoGvPanel`) cùng ba thành phần: hàng HV gập mở, phần tự điền chỉ đọc, ô góp ý lưu khi rời ô (không mất chữ).
  */
 
-/** 43b (khung v75 màn 11 `.a-bg-hv`): một HV một hàng, bấm tên thì mở phiếu ngay dưới. `mot` = phiếu một HV: luôn mở, không nút. */
-export function HangHvBanGiao({ id, ten, phu, tt, mo, mot, onMo, children }: {
-  id: number; ten: string; phu?: ReactNode; tt?: { chu: string; tone: 'xong' | 'thieu' | 'qua' } | null; mo: boolean; mot: boolean; onMo: () => void; children: ReactNode;
+/** 43b (khung v75 màn 11 `.a-bg-hv`): một HV một hàng, bấm tên thì mở phiếu ngay dưới. `mot` = phiếu một HV: luôn mở, không nút. `onBo` (N540 ③): ✕ bỏ bàn giao của HV. */
+export function HangHvBanGiao({ id, ten, phu, tt, mo, mot, onMo, onBo, khoaBo, children }: {
+  id: number; ten: string; phu?: ReactNode; tt?: { chu: string; tone: 'xong' | 'thieu' | 'qua' } | null; mo: boolean; mot: boolean; onMo: () => void; onBo?: () => void; khoaBo?: boolean; children: ReactNode;
 }) {
   const tenEl = <><b className="ten-hv">{ten}</b>{phu && <span className="bg-hv-phu">{phu}</span>}</>;
   return (
@@ -30,6 +30,7 @@ export function HangHvBanGiao({ id, ten, phu, tt, mo, mot, onMo, children }: {
         {mot ? <span id={idHvBg(id)} tabIndex={-1} className="bg-hv-ten">{tenEl}</span>
           : <button type="button" id={idHvBg(id)} className="bg-hv-ten" aria-expanded={mo} onClick={onMo}><MuiChev noi mo={mo} />{tenEl}</button>}
         {tt && <span className="bg-hv-tt" data-tone={tt.tone}>{tt.chu}</span>}
+        {onBo && <button type="button" className="btn btn-sm btn-ghost bg-hv-bo" disabled={khoaBo} title={t('Bỏ bàn giao')} aria-label={t('Bỏ bàn giao {ten}', { ten })} onClick={onBo}>✕</button>}
       </div>
       {mo && <div className="bg-hv-than">{children}</div>}
     </section>
