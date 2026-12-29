@@ -11,7 +11,7 @@ import { forbidden, loi, notFound, type HttpError } from '../util.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { khoaGopCu, khoaGopCua, khoaGopTruocDot16 } from '../../../shared/domain/gopViec.ts';
-import { daXongCua, daXongCuaNguoi } from '../phanTich/viecDaXong.ts';
+import { daXongCua, daXongCuaNguoi, dongDaXong } from '../phanTich/viecDaXong.ts';
 import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
 import { docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
@@ -280,6 +280,9 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
   if (thay) return thay;
   const xongGiao = giao ? daXongCua(loadPrincipal(giao.pt), { khoa, boTuGiao: true }).ds[0] : undefined;
   if (xongGiao) return { ...xongGiao, owner: giao!.ten, mine: false } as unknown as Dong;
+  /* Danh sách có thì link mở được: người làm không ở bộ chọn người (TVV với CX, Admin), dòng cũ không có trong sổ người làm. Chỉ khi các đường trên không thấy. */
+  const d = dongDaXong(p, khoa);
+  if (d) return { ...d, owner: d.nguoiXong ?? null, mine: d.ownerId === p.userId } as unknown as Dong;
   throw hetViecCham(p, khoa) ?? loi ?? notFound('Không tìm thấy việc.');
 }
 

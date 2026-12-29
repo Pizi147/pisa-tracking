@@ -3760,7 +3760,8 @@ export function listCases(p: Principal, f: CaseFilters = {}): {
 } {
   p = boVaiBpxl(p);   // BPXL-1 (N57): BPXL không xem Case — danh sách theo các vai khác của tài khoản
   const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
-  if (scope.none) return { rows: [], scopeEmpty: true };
+  /* N550: GV không còn dạy lớp nào mà còn quyền xem tạm (lớp cũ, bổ trợ) — đi tiếp, `can()` từng Case lọc như GV còn dạy lớp khác. */
+  if (scope.none && !p.xemTam?.length && !p.boTro?.length) return { rows: [], scopeEmpty: true };
   return trongBoNho(() => {
     const all = f.anSauThi ? caseTrongPhamVi(p, f).filter((r) => !r.sauThi) : caseTrongPhamVi(p, f);
 

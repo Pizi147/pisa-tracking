@@ -27,8 +27,8 @@ import { CN_EM, CON_LAM, KHUNG_SQL, TU_GIAO_SQL, conLam, laTuGiao } from './hieu
 import { GhiDao, cauDaoLai, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
 import { DUNG_GOM, nho } from '../platform/nguCanhRequest.ts';
-import { cnAdminXemXong } from './xemViec.ts';
-import { daXongPhamVi } from '../phanTich/viecDaXong.ts';
+import { viecCuaNguoi } from './mywork.ts';
+import { dongDaXong } from '../phanTich/viecDaXong.ts';
 
 /**
  * TIẾN ĐỘ CÔNG VIỆC — công việc quản lý vận hành (mục 8).
@@ -783,8 +783,16 @@ function xemQuaTuyen(p: Principal, t: any): boolean {
   return !!db().prepare(`SELECT 1 FROM tasks WHERE cha_loai = ?1 AND cha_id = ?2 AND id != ?3 AND (assignee_user_id = ?4 OR created_by = ?4) LIMIT 1`).get(t.cha_loai, t.cha_id, t.id, p.userId)
     && laHieuLuc(p.userId, t.branch_id ?? null);
 }
+/** Việc có ở danh sách của người xem: đã xong → Đã xong "Tất cả"; đang mở → danh sách của người phụ trách. Hỏi thẳng hai danh sách, không viết lại luật. */
+function trongDanhSach(p: Principal, t: any): boolean {
+  const khoa = `mgmt:${t.id}`;
+  if (t.progress === 'done') return !!dongDaXong(p, khoa);
+  if (closed(t.progress) || !t.assignee_user_id || t.assignee_user_id === p.userId) return false;
+  try { return viecCuaNguoi(p, t.assignee_user_id, null, ['mgmt']).items.some((v: { key: string }) => v.key === khoa); }
+  catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; return false; }   // người phụ trách ngoài phạm vi chọn
+}
 /** Người xem một việc: quản lý · người phụ trách · người tạo · người theo dõi (còn hiệu lực) · người phụ trách việc con / cháu (CHA-CON: đi ngược lên tới việc gốc). */
-function quyenXem(p: Principal, t: any, coDaXong = true) {
+function quyenXem(p: Principal, t: any, coDanhSach = true) {
   const quanLy = coQuyenViec(p, t) || giuViecCha(p, t);
   /* PTA mục 7: người phụ trách / người tạo chỉ còn quyền theo việc khi còn hoạt động + còn vai ở chi nhánh của việc. */
   const conVai = (t.assignee_user_id === p.userId || t.created_by === p.userId) && laHieuLuc(p.userId, t.branch_id ?? null);
@@ -797,13 +805,12 @@ function quyenXem(p: Principal, t: any, coDaXong = true) {
     || (t.progress === 'done' && nguoiLucXongVh(t.id) === p.userId && laHieuLuc(p.userId, t.branch_id ?? null));   // N203 #4 (N142): người phụ trách lúc xong
   /* RC12 (N152 · N267): cửa cuối — chỉ chạy khi mọi cửa trên đã đóng. Người chỉ thấy bước trong Tuyến: đọc đủ, không ghi. */
   const quaTuyen = !thuong && xemQuaTuyen(p, t);
-  /* N539 ⑯: Admin đọc việc giao tay ĐÃ XONG đang có ở danh sách Đã xong của mình (cùng một luật, `daXongPhamVi`) — không ghi, không bình luận, không mở việc con. */
-  const daXong = coDaXong && !thuong && !quaTuyen && t.progress === 'done' && !!cnAdminXemXong(p)
-    && nho(`n539:da-xong:${p.userId}:${t.id}`, () => daXongPhamVi(p, 'tat-ca', { khoa: `mgmt:${t.id}` }).ds.length > 0);
-  const xem = thuong || quaTuyen || daXong;
+  /* N539 ⑯, N118 · N141: việc đang có ở danh sách của người xem (Admin: Đã xong; Lead BPXL: việc của người trong đội) thì đọc được — không ghi, không bình luận, không mở việc con. */
+  const chiDoc = coDanhSach && !thuong && !quaTuyen && nho(`viec-tay:trong-ds:${p.userId}:${t.id}`, () => trongDanhSach(p, t));
+  const xem = thuong || quaTuyen || chiDoc;
   let nc: boolean | undefined;
   /* N226: người giao = người tạo (cố định, `nguoiTao`); người chuyển gần nhất (N167) — một câu, nhớ trong lượt. */
-  return { quanLy, phuTrach, nguoiTao, xem, quaTuyen, daXong, nguoiChuyen: () => (nc ??= !nguoiTao && laNguoiChuyenVh(p, t)) };
+  return { quanLy, phuTrach, nguoiTao, xem, quaTuyen, chiDoc, nguoiChuyen: () => (nc ??= !nguoiTao && laNguoiChuyenVh(p, t)) };
 }
 
 /**
@@ -818,13 +825,13 @@ export function coQuyenTheoViec(p: Principal, taskId: number): boolean {
   const t = db().prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as any;
   return !!t && quyenXem(p, t).xem;
 }
-/** Đợt 43c: như `mucXemViec(…) !== false` cho dòng `tasks` nơi gọi đã đọc; quyền quản lý đủ thì thôi, không hỏi thêm câu nào. */
-export const xemDuocDongViec = (p: Principal, t: any): boolean => coQuyenViec(p, t) || quyenXem(p, t).xem;
-/** PR-35b (N152 · N267): mức xem — 'tuyen' = chỉ nhờ thấy bước trong Tuyến: đọc đủ, không ghi, "@" không mở quyền xem cho ai (như người chỉ-bình-luận N220). 'da-xong' (N539 ⑯): chỉ đọc, không bình luận. */
-export function mucXemViec(p: Principal, taskId: number): 'du' | 'tuyen' | 'da-xong' | false {
+/** Đợt 43c: như `mucXemViec(…) !== false` cho dòng `tasks` nơi gọi đã đọc; quyền quản lý đủ thì thôi, không hỏi thêm câu nào. Gọi cho từng việc của một tuyến nên không hỏi danh sách (`trongDanhSach`). */
+export const xemDuocDongViec = (p: Principal, t: any): boolean => coQuyenViec(p, t) || quyenXem(p, t, false).xem;
+/** PR-35b (N152 · N267): mức xem — 'tuyen' = chỉ nhờ thấy bước trong Tuyến: đọc đủ, không ghi, "@" không mở quyền xem cho ai (như người chỉ-bình-luận N220). 'doc': chỉ nhờ danh sách (`trongDanhSach`), chỉ đọc, không bình luận. */
+export function mucXemViec(p: Principal, taskId: number): 'du' | 'tuyen' | 'doc' | false {
   const t = db().prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as any;
   const q = t ? quyenXem(p, t) : null;
-  return !q?.xem ? false : q.quaTuyen ? 'tuyen' : q.daXong ? 'da-xong' : 'du';
+  return !q?.xem ? false : q.quaTuyen ? 'tuyen' : q.chiDoc ? 'doc' : 'du';
 }
 
 /** Người cập nhật được việc (tiến độ, Kết quả): Head / Quản trị / CX · người được giao (còn vai — PTA mục 7) · người giữ việc cha. Người theo dõi thì không (mục 8.3). */

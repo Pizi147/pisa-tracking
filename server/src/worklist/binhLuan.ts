@@ -83,8 +83,8 @@ export function congBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): Cong
 function congViec(p: Principal | null, loai: LoaiBinhLuan, id: number): Cong {
   if (loai === 'van_hanh') {
     const m = p ? mucXemViec(p, id) : 'du';
-    /* N539 ⑯: Admin chỉ đọc việc đã xong — vẫn bình luận được nếu vốn qua cổng hệ của tuyến (`congBinhLuan`). */
-    if (m === 'da-xong') { const he = heCua(loai, id); return { ...congViec(null, loai, id), ...(he && trongHe(p!, he) ? { chiBl: he } : { chiDoc: true as const }) }; }
+    /* Chỉ đọc nhờ danh sách (Admin, Lead BPXL) — vẫn bình luận được nếu vốn qua cổng hệ của tuyến (`congBinhLuan`). */
+    if (m === 'doc') { const he = heCua(loai, id); return { ...congViec(null, loai, id), ...(he && trongHe(p!, he) ? { chiBl: he } : { chiDoc: true as const }) }; }
     if (!m) throw forbidden('Công việc này không được giao cho bạn.');
     /* PR-35b (N152 · N267): người chỉ thấy bước trong Tuyến đọc + trả lời bình luận, nhưng chỉ đọc → "@" theo luật người chỉ-bình-luận (không tạo Theo dõi). */
     return { tieuDe: '', studentId: null, ...(m === 'tuyen' ? { chiBl: heCua('van_hanh', id) ?? { ids: new Set<number>(), qua: new Set<number>(), cn: null } } : {}),

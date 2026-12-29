@@ -794,6 +794,9 @@ export function daXongPhamVi(p: Principal, kieu: 'tat-ca' | 'gv', o: LocDaXong) 
   if (!ai) throw forbidden('Bạn chỉ xem được việc của mình.');
   return daXongCua(p, { ...o, ai: kieu === 'tat-ca' ? [p.userId, ...ai] : ai, boQl: kieu === 'gv', chiCn: cnAdmin ? gopCn(cnAdmin) : cnPhamViViec(p, kieu), boCase: !!cnAdmin });
 }
+/** Dòng của khoá trong Đã xong "Tất cả" của người xem — một luật cho danh sách, link và panel việc tay. Người không xem việc người khác: undefined, 0 câu. */
+export const dongDaXong = (p: Principal, khoa: string): ViecXong | undefined =>
+  (nguoiPhamViViec(p, 'tat-ca') || cnAdminXemXong(p) ? daXongPhamVi(p, 'tat-ca', { khoa }).ds[0] : undefined);
 export function daXongCua(x: Principal, o: LocDaXong) {
   const homNay = demoToday();
   const moc = addDaysIso(homNay, -DA_XONG_NGAY);
