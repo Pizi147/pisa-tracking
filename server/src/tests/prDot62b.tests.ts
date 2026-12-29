@@ -1,0 +1,114 @@
+/**
+ * PHÉP KIỂM ĐỢT 62b (N539 ② ③ ④ ⑤ ⑥ ⑧, chủ SP 29/12): Case, phương án. Mỗi ca chạy trong giao dịch rồi cuộn lại.
+ */
+export async function runPrDot62bTests(t: any) {
+  const { check, assert, conn, P, TODAY, addDays, classId } = t;
+  console.log('\nĐợt 62b · Case, phương án');
+  const d: any = await import('../../../shared/domain/index.ts');
+  const cases: any = await import('../cases/cases.ts');
+  const kp: any = await import('../platform/khoiPhucRac.ts');
+  const ch: any = await import('../platform/cauHinh.ts');
+  const sos: any = await import('../cases/sosState.ts');
+  const dot62g: any = await import('../migrate/dot62g.ts');
+  const han: any = await import('../cases/hanChuyenLop.ts');
+  const { myWork }: any = await import('../worklist/mywork.ts');
+  const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
+
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const chay = (sql: string, ...a: unknown[]) => { conn.prepare(sql).run(...a); xoaNho(); };
+  const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const LOP = classId('MB FT 101'), MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  const GV = P.lrTeacher, HEAD = P.mbManager;
+  let seq = 0;
+  const hocVien = () => {
+    const tag = `D62B-${++seq}`, now = new Date().toISOString();
+    const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`).run(`PISA-${tag}`, `HV ${tag}`, `hv ${tag.toLowerCase()}`, MB, now).lastInsertRowid);
+    conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', '2026-07-27', ?)`).run(sid, LOP, now);
+    conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, started_at, status, created_at) VALUES (?, 1, 'LT1', '2026-07-27', 'active', ?)`).run(sid, now);
+    return sid;
+  };
+  /** Case GV môn L phụ trách, mở `tuoi` ngày trước. */
+  const caseMoi = (tuoi = 40) => {
+    const sid = hocVien();
+    const id = cases.reportIssue(GV, { studentId: sid, topic: 'listening', title: `Nghe sót số liệu ${seq}`, summary: 'Section 1–2 sai 6/20 câu điền số, nhầm 15 và 50.', primaryCode: d.issuesForTopic('listening')[0].code, idempotencyKey: `d62b-${seq}` }).id as number;
+    chay('UPDATE sos_cases SET owner_user_id = ?, created_at = ?, detected_at = ? WHERE id = ?', GV.userId, `${addDays(TODAY, -tuoi)}T03:00:00.000Z`, addDays(TODAY, -tuoi), id);
+    return { id, sid };
+  };
+  const themPa = (id: number): number => {
+    const r = cases.recordIntervention(GV, id, { kind: 'self_study', description: 'Tự học Listening — nghe chép 15 phút mỗi ngày', performerSelf: true, status: 'started', startedDate: TODAY });
+    xoaNho();
+    return Math.max(...r.interventions.map((i: any) => i.id));
+  };
+  const xongPa = (pa: number, ngay: string) => chay(`UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = 'done' WHERE id = ?`, ngay, pa);
+  const cv = (id: number, p = GV) => { xoaNho(); return (myWork(p).items as any[]).find((x) => x.key === `support:${id}`) ?? null; };
+  const tiep = (id: number) => { xoaNho(); const v = cases.caseDetail(GV, id).viecTiep; return v && [v.chu, v.han]; };
+  const hanTu = (ngay: string) => d.planDueDate(ngay, 'normal') as string;
+  const datMoc = (v: string) => chay(`INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,'x') ON CONFLICT(key) DO UPDATE SET value = excluded.value`, dot62g.KHOA_DOT62G, v);
+
+  // ---------------------------------------------------------------- ③ ④ Case hết PA
+  check('D62b-3a · Case mở mà mọi PA đã xong: GV giữ Case có việc Thêm PA, hạn từ ngày PA cuối xong; Công việc = Case = hồ sơ HV = Tổng quan', thu(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const { id, sid } = caseMoi(), a = themPa(id), b = themPa(id);
+    bang(cv(id), null, 'còn PA chạy'); xongPa(a, addDays(TODAY, -9)); bang(cv(id), null, 'còn một PA chạy');
+    xongPa(b, addDays(TODAY, -2));
+    const v = cv(id), h = hanTu(addDays(TODAY, -2));
+    bang([v?.group, v?.due, v?.statusLabel, v?.actionLabel, v?.mine], ['no_plan', h, 'Hết PA', 'Thêm PA', true], 'Công việc');
+    bang(tiep(id), ['Thêm PA', h], 'Case');
+    const the = cases.skillSupportBoard(GV, sid).rows.flatMap((r: any) => r.cases ?? r.items ?? []).find((c: any) => c.id === id);
+    if (the) bang([the.viecTiep?.chu, the.viecTiep?.han], ['Thêm PA', h], 'hồ sơ HV');
+    const x = sos.xuLyCaseMany([id], TODAY).get(id); bang([x.coPa, x.han], [false, h], 'Tổng quan');
+    themPa(id); bang(cv(id), null, 'thêm PA mới thì hết việc'); assert(tiep(id)?.[0] !== 'Thêm PA', 'Case có PA mới');
+  }));
+  check('D62b-3b · Case hết PA từ trước ngày lên bản: hạn tính từ ngày lên bản, không quá hạn hàng loạt; khoá mốc = khoá Đợt 62g', thu(() => {
+    bang(d.KHOA_HAN_HET_PA, dot62g.KHOA_DOT62G, 'một khoá');
+    datMoc(TODAY); ch.xoaNhoHan();
+    const { id } = caseMoi(90); xongPa(themPa(id), addDays(TODAY, -60));
+    const v = cv(id); bang([v?.due, v?.urgency === 'overdue'], [hanTu(TODAY), false], 'hạn');
+    chay('DELETE FROM demo_config WHERE key = ?', dot62g.KHOA_DOT62G); ch.xoaNhoHan(); bang(cv(id)?.due, hanTu(TODAY), 'chưa migrate: từ hôm nay');
+  }));
+  check('D62b-3c · không ra việc: đã chọn hướng theo dõi, Case nhẹ, SOS 0, Case tạm, HV không học, còn thẻ chờ Head, PA đang chờ duyệt', thu(() => {
+    const { id, sid } = caseMoi(), pa = themPa(id); xongPa(pa, addDays(TODAY, -2)); assert(cv(id), 'tiền đề');
+    const lan = (ten: string, dat: string, tra: string, ai: number) => { chay(dat, ai); bang(cv(id), null, ten); assert(tiep(id)?.[0] !== 'Thêm PA', `${ten}: panel Case`); chay(tra, ai); assert(cv(id), `${ten}: trả lại`); };
+    lan('theo dõi', `UPDATE sos_cases SET disposition = 'monitor' WHERE id = ?`, 'UPDATE sos_cases SET disposition = NULL WHERE id = ?', id);
+    lan('Case nhẹ', 'UPDATE sos_cases SET kck = 1 WHERE id = ?', 'UPDATE sos_cases SET kck = 0 WHERE id = ?', id);
+    lan('SOS 0', 'UPDATE sos_cases SET sos_level = 0 WHERE id = ?', 'UPDATE sos_cases SET sos_level = NULL WHERE id = ?', id);
+    lan('Case tạm', 'UPDATE sos_cases SET tam = 1 WHERE id = ?', 'UPDATE sos_cases SET tam = 0 WHERE id = ?', id);
+    lan('HV nghỉ', `UPDATE students SET status = 'paused' WHERE id = ?`, `UPDATE students SET status = 'active' WHERE id = ?`, sid);
+    for (const [loai, dt, dtId] of [['ket_thuc_case', 'sos_case', id], ['xin_xoa', 'intervention', pa]] as const) {
+      const cot = `(loai, phan_loai, doi_tuong_loai, doi_tuong_id, nguoi_xin, trang_thai, tao_luc)`;
+      chay(`INSERT INTO yeu_cau_duyet ${cot} VALUES (?, 'hoc-thuat', ?, ?, ?, 'cho', ?)`, loai, dt, dtId, GV.userId, new Date().toISOString());
+      bang(cv(id), null, `thẻ ${loai}`); chay(`DELETE FROM yeu_cau_duyet WHERE loai = ? AND doi_tuong_id = ?`, loai, dtId); assert(cv(id), 'hết thẻ');
+    }
+    chay(`UPDATE case_interventions SET status = 'planned', approval_state = 'pending', completed_date = NULL WHERE id = ?`, themPa(id)); bang(cv(id), null, 'PA chờ duyệt');
+  }));
+  check('D62b-3d · HV đã đạt lại (MT sau, hoặc Overall): PA xong thì việc tiếp là Chốt Case; chưa đạt tiếp thì lại Thêm PA', thu(() => {
+    const { id } = caseMoi(); xongPa(themPa(id), addDays(TODAY, -2)); assert(cv(id), 'tiền đề');
+    const moc = (kind: string) => chay('INSERT INTO case_milestones (case_id, kind, occurred_on, created_at) VALUES (?,?,?,?)', id, kind, TODAY, new Date().toISOString());
+    for (const k of ['passed', 'overall_dat']) { moc(k); bang([cv(id), tiep(id)?.[0]], [null, 'Chốt Case'], k); moc('repeat'); bang(tiep(id)?.[0], 'Thêm PA', `${k} rồi chưa đạt`); }
+  }));
+  check('D62b-4a · xoá PA cuối cùng: hạn Thêm PA từ hôm nay, không từ ngày mở Case; Khôi phục trả hạn cũ; Hoàn tác thêm PA không đẩy hạn', thu(() => {
+    const { id } = caseMoi(20), cu = cv(id)?.due; assert(cu && cu < TODAY, `tiền đề: Case cũ quá hạn ${cu}`);
+    const thua = themPa(id); cases.hoanTacThemPa(GV, thua); bang(cv(id)?.due, cu, 'Hoàn tác thêm PA');
+    const pa = themPa(id), r = cases.xoaPa(HEAD, pa);
+    bang([cv(id)?.due, tiep(id)], [hanTu(TODAY), ['Thêm PA', hanTu(TODAY)]], 'sau xoá');
+    xoaNho(); kp.khoiPhucRac(HEAD, r.thungRacId); bang(cv(id), null, 'khôi phục: còn PA');
+    bang(one('SELECT han_them_pa h FROM sos_cases WHERE id = ?', id).h, null, 'hạn đã đặt lại gỡ theo');
+    const hai = themPa(id); cases.xoaPa(HEAD, hai); bang(one('SELECT han_them_pa h FROM sos_cases WHERE id = ?', id).h, null, 'còn PA khác thì không đặt hạn');
+  }));
+  check('D62b-4b · mở lại Case không còn PA: có việc Thêm PA, hạn từ hôm nay; Hoàn tác chốt giữ hạn cũ; Case còn PA mở lại thì không', thu(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const xong = addDays(TODAY, -20), { id } = caseMoi(); xongPa(themPa(id), xong);
+    bang(cv(id)?.due, hanTu(xong), 'tiền đề');
+    const chot = () => { cases.closeCaseOutcome(HEAD, id, { outcome: 'improved', note: 'Nghe đúng 18/20 câu điền số', confirm: true }); xoaNho(); };
+    chot(); bang(cv(id), null, 'đã chốt'); cases.moLaiCase(HEAD, id, { hoanTac: true }); bang(cv(id)?.due, hanTu(xong), 'Hoàn tác');
+    chot(); cases.moLaiCase(HEAD, id); bang([cv(id)?.due, one('SELECT disposition d FROM sos_cases WHERE id = ?', id).d], [hanTu(TODAY), null], 'Mở lại');
+  }));
+  check('D62b-4c · Head duyệt kết thúc PA cuối: hạn từ ngày duyệt; đổi lớp / đổi GV đặt lại hạn Thêm PA của Case hết PA như Case chưa có PA', thu(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const { id, sid } = caseMoi(), pa = themPa(id); cases.apDungKetThucPa(HEAD.userId, pa, 'Đủ buổi'); bang(cv(id)?.due, hanTu(TODAY), 'duyệt hôm nay');
+    xongPa(pa, addDays(TODAY, -20)); xoaNho();
+    bang(han.hanThemPaTuNgay(sid, TODAY).map((x: any) => [x[0], x[1], x[3][0]]), [['them_pa', id, hanTu(TODAY)]], 'đặt lại');
+  }));
+
+}

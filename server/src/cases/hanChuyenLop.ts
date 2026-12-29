@@ -15,7 +15,7 @@ import { kyNangHangMuc, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanK
 import { COT_LOAI, cotLoai, DAT_LOAI, notify, writeAuditLo } from '../platform/audit.ts';
 import { baoNhanCaseLop, type HvNhanCase } from './tinNhanCase.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
-import { CHO_THEM_PA_SQL, viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
+import { CHO_THEM_PA_HET_SQL, viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
 import { BUOC_HAN, CHON_DA_MO, CHO_DOI_PA, CHUA_CHON, SOS_LUC, UNCONFIRMED_PRESET, hanCha } from './sosState.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import type { Ctx } from '../permissions.ts';
@@ -117,9 +117,22 @@ function hanTheoLuat(conn: any, caseIds: number[], ngay: string) {
   });
 }
 
+/**
+ * Đợt 62b (N539 ④): Case vừa hết PA vì xoá PA, hoặc vừa mở lại → hạn Thêm PA tính từ hôm nay (cột `han_them_pa`: dòng PA đã xoá, ngày mở lại không còn ở dữ liệu PA).
+ * Còn PA chưa khép, hoặc Case đã xong → không đổi. Trả hạn cũ và hạn mới để Khôi phục PA trả lại. Gọi trong giao dịch của thao tác.
+ */
+export function datHanThemPaHomNay(caseId: number): { cu: string | null; moi: string } | null {
+  const c = db().prepare(`SELECT urgency, sos_level, han_them_pa FROM sos_cases WHERE id = ? AND status != 'done'
+    AND NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sos_cases.id AND iv.status IN ('planned', 'started'))`).get(caseId) as any;
+  if (!c) return null;
+  const moi = hanThemPaMoi(c, demoToday());
+  db().prepare('UPDATE sos_cases SET han_them_pa = ? WHERE id = ?').run(moi, caseId);
+  return { cu: c.han_them_pa ?? null, moi };
+}
+
 /** Đợt 39b-3 (N499 ⑤): HV quay lại học ngày `ngay` → hạn Thêm PA của Case chưa có PA, cùng luật với lúc đổi lớp. Chỉ đọc. */
 export const hanThemPaTuNgay = (studentId: number, ngay: string): HanDoi[] =>
-  (db().prepare(`SELECT sc.id, sc.urgency, sc.sos_level, sc.han_them_pa FROM sos_cases sc WHERE sc.student_id = ? AND ${CHO_THEM_PA_SQL}`).all(studentId) as any[])
+  (db().prepare(`SELECT sc.id, sc.urgency, sc.sos_level, sc.han_them_pa FROM sos_cases sc WHERE sc.student_id = ? AND ${CHO_THEM_PA_HET_SQL()}`).all(studentId) as any[])
     .map((c) => ['them_pa', c.id, [c.han_them_pa], [hanThemPaMoi(c, ngay)]]);
 
 /** Theo lô (số câu không theo số việc): một UPDATE mỗi cột. `ds` = [khoá `COT`, id việc, hạn mới]. */

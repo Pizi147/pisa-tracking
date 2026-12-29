@@ -16,7 +16,7 @@
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDaysIso, hanThemPa } from '../../../shared/domain/index.ts';
-import { CHO_DOI_PA, NOT_UNCONFIRMED_PRESET, UNCONFIRMED_PRESET } from '../cases/sosState.ts';
+import { CHO_DOI_PA, HET_PA_SQL, NOT_UNCONFIRMED_PRESET, UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 
 export const KHOA_PR_RESET_HAN_CASE = 'pr_reset_han_case_da_chay';
 export const SO_NGAY_RESET = 7;
@@ -43,6 +43,10 @@ export function themCotHanThemPa(conn: any, applied: string[]) {
 export const CHO_THEM_PA_SQL = `sc.status != 'done' AND sc.kck = 0 AND sc.tam = 0 AND sc.disposition IS NULL AND COALESCE(sc.sos_level, 1) > 0
         AND NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled')`;
 
+/** Như trên + Case đã hết PA (Đợt 62b). Riêng: migrate một lần của tệp này giữ đúng tập cũ. */
+export const CHO_THEM_PA_HET_SQL = () => `sc.status != 'done' AND sc.kck = 0 AND sc.tam = 0 AND sc.disposition IS NULL AND COALESCE(sc.sos_level, 1) > 0
+        AND (${HET_PA_SQL()} IS NOT NULL OR NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled'))`;
+
 /**
  * Việc tuyến Case còn mở đã quá hạn tại `homNay` + PA có hạn trước mốc Kết quả PA (chỉ đọc) — mỗi dòng: loai, id, hạn hiệu lực cũ.
  * `caseIds` (chuyển lớp, `cases/hanChuyenLop.ts`): MỌI việc còn mở của các Case đó, mọi hạn; không Mini Test.
@@ -62,8 +66,8 @@ export function viecCaseQuaHan(conn: any, homNay: string, caseIds?: readonly num
   ).all(theoCase ?? homNay) as any[]) out.push({ loai: 'reset_case:han_xac_nhan', id: r.id, han: r.han });
   /* Thêm PA (`CHO_THEM_PA_SQL`); hạn qua `hanThemPa` (một hàm với Công việc / hồ sơ HV). */
   for (const r of conn.prepare(
-    `SELECT sc.id, sc.detected_at, sc.created_at, sc.urgency, sc.sos_level, sc.kck, sc.han_them_pa FROM sos_cases sc
-      WHERE ${CHO_THEM_PA_SQL}${theoCase ? ' AND sc.id IN (SELECT value FROM json_each(?))' : ''}
+    `SELECT sc.id, sc.detected_at, sc.created_at, sc.urgency, sc.sos_level, sc.kck, sc.han_them_pa${theoCase ? `, ${HET_PA_SQL()} AS het_pa` : ''} FROM sos_cases sc
+      WHERE ${theoCase ? CHO_THEM_PA_HET_SQL() : CHO_THEM_PA_SQL}${theoCase ? ' AND sc.id IN (SELECT value FROM json_each(?))' : ''}
       ORDER BY sc.id`,
   ).all(...(theoCase ? [theoCase] : [])) as any[]) {
     const han = hanThemPa(r);

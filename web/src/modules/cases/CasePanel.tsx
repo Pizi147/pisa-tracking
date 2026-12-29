@@ -481,6 +481,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   /* N364: Case chưa có Mô tả → chưa thêm / chọn PA; nút vẫn hiện nhưng khoá, "Viết Mô tả" đưa con trỏ vào ô Mô tả ngay trong khung. Máy chủ chặn cùng luật. */
   const thieuMoTa = !data.sos?.hasCause;
   const themPaDuoc = !!vw.canEdit && !thieuMoTa;
+  /** Đợt 62b (N539 ③): mọi PA đã xong mà Case còn phải có PA → hạn Thêm PA cạnh nút. */
+  const hanHetPa = dsPa.length && canDong && data.viecTiep?.loaiHan === 'lap-pa' ? data.viecTiep.han : null;
   const vietMoTa = () => {
     setMoCase(true);
     setTimeout(() => {
@@ -540,7 +542,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         {themPaDuoc && !themPa && <>
           {/* N157: đủ 3 PA đang chạy → nút tắt, lý do + bước tiếp cạnh nút (375: dòng riêng dưới tiêu đề); máy chủ `themPaChan`, cũng chặn khi lưu. */}
           {data.themPaChan && <span id={`pa-chan-${data.id}`} className="ly-do sm:ml-auto max-sm:order-last max-sm:basis-full">{dich(data.themPaChan)}</span>}
-          <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${data.themPaChan ? 'max-sm:ml-auto' : 'ml-auto'} ${dsPa.length ? '' : 'btn-primary'}`} disabled={!!data.themPaChan}
+          {hanHetPa && <span className="muc-phu ml-auto whitespace-nowrap">{t('Hết PA')} · {t('hạn {ngay}', { ngay: ngan(hanHetPa) })}</span>}
+          <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${data.themPaChan ? 'max-sm:ml-auto' : hanHetPa ? '' : 'ml-auto'} ${dsPa.length && !hanHetPa ? '' : 'btn-primary'}`} disabled={!!data.themPaChan}
             aria-describedby={data.themPaChan ? `pa-chan-${data.id}` : undefined} onClick={() => setThemPa(true)}>{t('+ Thêm PA')}</button>
         </>}
       </p>

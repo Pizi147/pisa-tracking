@@ -182,9 +182,9 @@ export type ViecTiepCase = { chu: string; loaiHan: DeadlineKind | null; han: str
 
 /**
  * VIỆC TIẾP của một Case (K3-07, thay `nextStepOf` và B1) — một việc. Không còn "Xác minh SOS", "Xác nhận PA gợi ý",
- * "Chờ QL trả lời". `hanLapPa`: hạn Thêm PA của Case tay (nếu biết).
+ * "Chờ QL trả lời". `hanLapPa`: hạn Thêm PA của Case tay (nếu biết). `hetPa` (Đợt 62b, `HET_PA_SQL`): mọi PA đã xong mà Case còn phải có PA → "Thêm PA".
  */
-export function viecTiepCuaCase(c: CaseV4Input, pas: PaViecTiep[], homNay: string, hanLapPa: string | null = null): ViecTiepCase | null {
+export function viecTiepCuaCase(c: CaseV4Input, pas: PaViecTiep[], homNay: string, hanLapPa: string | null = null, hetPa = false): ViecTiepCase | null {
   const s = trangThaiCaseV4(c, homNay);
   if (s.k === 'xong' || s.k === 'huy-khong-theo-doi' || s.k === 'he-thong-dong' || s.k === 'rut-sua-diem' || s.k === 'tam') return null;
   if (s.k === 'cho-nguyen-nhan') return { chu: t('Xác nhận Case'), loaiHan: 'xac-minh-sos', han: c.hanXacNhan };
@@ -202,7 +202,7 @@ export function viecTiepCuaCase(c: CaseV4Input, pas: PaViecTiep[], homNay: strin
   if (cuoi) return { chu: t('Kết quả cuối {tenPaGon}{cu}', { tenPaGon: tenPaGon(cuoi.ten), cu: cu(cuoi) }), loaiHan: 'cap-nhat-pa', han: cuoi.actionDue, paId: cuoi.id, ...kemKy(cuoi.ky), cuoi: true };
   const ganNhat = [...chay].sort((a, b) => (a.actionDue ?? '9999').localeCompare(b.actionDue ?? '9999'))[0];
   if (ganNhat) return { chu: t('Kết quả PA {tenPaGon}{cu}', { tenPaGon: tenPaGon(ganNhat.ten), cu: cu(ganNhat) }), loaiHan: 'cap-nhat-pa', han: ganNhat.actionDue, paId: ganNhat.id, ...kemKy(ganNhat.ky) };
-  if (!pas.length) return { chu: CHU_THEM_PA, loaiHan: 'lap-pa', han: hanLapPa };
+  if (!pas.length || (hetPa && pas.every((p) => p.xong))) return { chu: CHU_THEM_PA, loaiHan: 'lap-pa', han: hanLapPa };
   if (pas.every((p) => p.xong)) return { chu: t('Chốt Case'), loaiHan: null, han: null };
   return null;   // chỉ còn PA chờ Quản lý duyệt — việc của Quản lý
 }
