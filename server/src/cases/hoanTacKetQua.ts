@@ -39,6 +39,7 @@ export function dongKetQuaPa(sid: number, caseIds: readonly number[]): DongChup[
   return [
     { bang: 'sos_cases', dk: `id IN ${CASE}`, args: a, k: 'sua' },
     ...['case_issues', 'sos_case_history', 'case_milestones', 'case_interventions'].map(theoCase),
+    { bang: 'viec_han_lan', dk: `loai = 'dat_lai:han_them_pa' AND viec_id IN ${CASE}`, args: a, k: 'ca' },   // Đợt 62b: mở lại Case đặt hạn Thêm PA
     { bang: 'task_students', dk: `student_id = ?2 AND intervention_id IN ${PA}`, args: hv, k: 'sua' },   // PA mới bị bỏ thì việc đang gắn nó được gỡ
     { bang: 'mini_test', dk: 'student_id = ?', args: [sid], k: 'sua' },
     theoCase('case_followups'),
@@ -63,7 +64,7 @@ export function moLaiCoChup(nguoi: number, hv: number, c: { id: number; chon_sos
   const { g } = chupKhac(db(), dongKetQuaPa(hv, [c.id]), moLai);
   return luuGhiDao(db(), { loai: 'xoa_ket_qua', bang: 'sos_cases', id: c.id, nguoi, ghi: g });
 }
-const NGOAI_CASE = new Set(['mini_test', 'task_students', 'notifications', 'ghi_dao']);
+const NGOAI_CASE = new Set(['mini_test', 'task_students', 'notifications', 'ghi_dao', 'viec_han_lan']);   // hạn đổi thì dòng Case đã khác
 export const dauCase = (hv: number, caseId: number): string => createHash('sha1').update(JSON.stringify(dongKetQuaPa(hv, [caseId]).filter((d) => !NGOAI_CASE.has(d.bang))
   .map((d) => db().prepare(`SELECT * FROM ${d.bang} WHERE ${d.dk}`).all(...d.args)))).digest('hex');
 /** Gọi TRƯỚC khi chép kết quả lại: từ lúc xoá chưa ai đổi gì ở Case. */

@@ -439,7 +439,7 @@ export function setFollowUntil(p: Principal, caseId: number, date: string | null
  * `hoanTac` (rà 25/11, việc 5c — luật "không khoá cứng, luôn Hoàn tác ngắn"): toast "Đã chốt Case · Hoàn tác" gọi đây — chỉ CHÍNH người vừa hoàn thành,
  * trong `HOAN_TAC_PHUT` phút từ lúc lưu (`outcome_at`), Case vẫn ở đúng lần đóng đó; còn lại 409 (Mở lại Case vẫn là đường đầy đủ). Kiểm ngay trong câu UPDATE (0 câu thêm).
  */
-export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean } = {}) {
+export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean; /** nơi gọi trả PA về đang chạy ngay sau đó: Case không hết PA, giữ hạn Thêm PA */ paVe?: boolean } = {}) {
   const conn = db();
   const c = loadCase(caseId);
   if (!coTheMoLaiCase(p, c)) throw forbidden('Chỉ Head hoặc người hoàn thành được Case này mở lại được.');
@@ -471,8 +471,9 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
       if (ve.length) conn.prepare(`DELETE FROM notifications WHERE dedup_key IN (${ve.map(() => '?').join(',')})`).run(...ve.map((id) => `duyet_ket_qua:${id}`));   // tin "Tự đóng" của thẻ vừa về chờ đã sai
     }
     const docCoPa = () => conn.prepare('SELECT 1 FROM case_interventions WHERE case_id = ? LIMIT 1').get(caseId);
-    if (!o.hoanTac) docTruocGhi([() => datHanThemPaHomNay(caseId), docCoPa]);   // một lượt mạng
-    if (!o.hoanTac) datHanThemPaHomNay(caseId);   // Đợt 62b ④: Case mở lại mà không còn PA → hạn Thêm PA từ hôm nay; Hoàn tác thì về hạn cũ
+    const datHan = !o.hoanTac && !o.paVe;
+    if (datHan) docTruocGhi([() => datHanThemPaHomNay(caseId), docCoPa]);   // một lượt mạng
+    if (datHan) datHanThemPaHomNay(caseId);   // Đợt 62b ④: Case mở lại mà không còn PA → hạn Thêm PA từ hôm nay; Hoàn tác thì về hạn cũ
     if (c.system_close_reason === 'moved_to_ft') moLaiBoFinal(caseId);   // N355 ②
     if (c.chon_sos) chinhKyNangCho(p.userId, c.eff_student_id);   // tuyến đã mở trong lúc Case đóng: chạy, hỏi PA như các kỹ năng khác
     if (docCoPa()) dongBoTrangThaiCase(caseId);
@@ -1511,7 +1512,7 @@ export function huyQuyetDinhPa(p: Principal, interventionId: number) {
   /* RKC-3b: Case đã đóng → hỏi rồi Mở lại Case cùng giao dịch; PA đã có kết quả → hỏi, kết quả giữ ở lịch sử (PA về chờ duyệt như lúc gửi). */
   const soKq = (conn.prepare('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?').get(interventionId) as any).n as number;
   if (soKq) canXacNhan('PA đã có {n} lần ghi kết quả — vẫn huỷ quyết định? PA về chờ duyệt, kết quả giữ ở lịch sử.', { n: soKq }, 'Vẫn huỷ quyết định');
-  if (iv.case_status === 'done') { canXacNhan('Case đã chốt — mở lại Case rồi huỷ quyết định?', undefined, 'Mở lại và lưu'); moLaiCase(p, iv.case_id); }
+  if (iv.case_status === 'done') { canXacNhan('Case đã chốt — mở lại Case rồi huỷ quyết định?', undefined, 'Mở lại và lưu'); moLaiCase(p, iv.case_id, { paVe: true }); }
   const nk = conn.prepare(`SELECT before_json FROM audit_logs WHERE entity_type = 'case_intervention' AND entity_id = ? AND action = ?
       ORDER BY id DESC LIMIT 1`).get(interventionId, `case.plan.${iv.approval_state}`) as any;
   let batDau: string | null = iv.started_date ?? null;
@@ -2212,7 +2213,7 @@ export function hoanTacKetThucPa(p: Principal, interventionId: number) {
     /* RKC-2a: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch. */
     if ((conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(iv.case_id) as any)?.status === 'done') {
       canXacNhan('Case đã chốt — mở lại Case rồi mở lại PA?', undefined, 'Mở lại và lưu');
-      moLaiCase(p, iv.case_id);
+      moLaiCase(p, iv.case_id, { paVe: true });
     }
     const the = docTheKetThuc(conn, interventionId), r = banKetThucPa(conn, interventionId, the);
     if (!r) throw conflict('PA này không có lần Kết thúc PA nào để hoàn tác.');
@@ -2314,7 +2315,7 @@ function xoaKetQuaTrongTx(p: Principal, followupId: number): { ok: true; caseId:
   const daoPa = ganNhat && !!f.next_step && paKhopLanGhi(f.next_step, iv);
   let dao: number | null = null;   // Đợt 53c: bản đảo của lần mở lại Case
   if (daoPa) {
-    if (c.status === 'done') dao = moLaiCoChup(p.userId, c.eff_student_id, c, () => moLaiCaseXong(p, [c.id], 'Case đã chốt — mở lại Case rồi xoá kết quả gần nhất?', 'Mở lại và xoá'));   // RKC-2b
+    if (c.status === 'done') dao = moLaiCoChup(p.userId, c.eff_student_id, c, () => moLaiCaseXong(p, [c.id], 'Case đã chốt — mở lại Case rồi xoá kết quả gần nhất?', 'Mở lại và xoá', { paVe: true }));   // RKC-2b
     if (laLanCuoiMiniTest(f)) throw badRequest('Lần ghi này có Mini Test — dùng Sửa kết quả.');
     if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND loai IN ('xin_y_kien', 'de_xuat_pa', 'ket_thuc_pa') AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ?`).get(iv.id)) {
       throw badRequest('PA đang chờ Head trả lời — rút thẻ Chờ duyệt trước khi xoá kết quả.');
@@ -5720,7 +5721,7 @@ function hoanTacKetQuaGoc(p: Principal, followupId: number) {
        Mini Test của lần cuối Bổ trợ miễn phí. GV cũ hết hạn N71 không hoàn tác lần ghi nhiều ngày trước. */
     if (!vuaLamTrongHanHoanTac(p, x.chinh.observer_user_id, x.chinh.created_at) && !(x.mt && quyenGhiMiniTest(p, x.mt))) kiemQuyenPa(p, x.iv, x.c);
     if (x.chanDoi) throw badRequest(x.chanDoi);
-    moLaiCaseXong(p, x.caseXong, 'Case đã chốt — mở lại Case rồi hoàn tác kết quả PA?', 'Mở lại và hoàn tác');   // RKC-2b
+    moLaiCaseXong(p, x.caseXong, 'Case đã chốt — mở lại Case rồi hoàn tác kết quả PA?', 'Mở lại và hoàn tác', { paVe: true });   // RKC-2b
     /* Lý do lần này nối vào thẻ gửi trước (có thể của người khác): bỏ phần nối, thẻ đó vẫn chờ. */
     if (x.the && x.lyDoTruoc) boPhanNoi(conn, x.the, x.lyDoTruoc, x.nguoiXinSau);
     else if (x.the) chotYeuCau(conn, { loai: x.the.loai, doiTuongLoai: 'intervention', doiTuongId: x.iv.id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
@@ -5772,11 +5773,11 @@ const trangThaiCase = (id: number): string | undefined => (db().prepare('SELECT 
 export const trangThaiCaseCuaPa = (paId: number) => { const id = caseCuaPa(paId); return id && trangThaiCase(id); };
 
 /** RKC-2b: thao tác đảo kết quả PA trên Case đã hoàn thành → hỏi một câu rồi Mở lại (các) Case đó trong giao dịch của nơi gọi. */
-function moLaiCaseXong(p: Principal, caseIds: readonly number[], cau: Parameters<typeof canXacNhan>[0], nut: Parameters<typeof canXacNhan>[2] = 'Mở lại và lưu'): void {
+function moLaiCaseXong(p: Principal, caseIds: readonly number[], cau: Parameters<typeof canXacNhan>[0], nut: Parameters<typeof canXacNhan>[2] = 'Mở lại và lưu', o: Parameters<typeof moLaiCase>[2] = {}): void {
   if (!caseIds.length) return;
   if (caseIds.some((id) => !coTheMoLaiCase(p, loadCase(id)))) throw forbidden(LY_DO_NHO_MO_LAI);
   canXacNhan(cau, undefined, nut);
-  for (const id of new Set(caseIds)) moLaiCase(p, id);
+  for (const id of new Set(caseIds)) moLaiCase(p, id, o);
 }
 
 const docDieuChinh = (conn: any, ids: readonly number[]) => conn.prepare(`SELECT * FROM case_intervention_revisions WHERE followup_id IN (${ids.map(() => '?').join(',')})`).all(...ids) as any[];
