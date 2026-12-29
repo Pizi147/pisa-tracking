@@ -61,3 +61,16 @@ Bốn nhóm bấm thử trên main `6671bbbc4`, dữ liệu bản chép 25/12. K
 13. Báo cáo PH chỉ có một chữ nhận xét, chưa chấm tiêu chí nào, vẫn tính là đủ. Khuyên: giữ cách tính, chỉ ghi rõ HV nào, ô nào thiếu.
 14. Chương trình lặp 6 tuần: lớp đang ở tuần 6 mà trang Test ghi "Tuần này không có Test"; lớp KET cũng không có lượt nào. Hỏi: Checkpoint do GV tự mở, hay hệ thống tự xếp?
 15. Head thêm đợt Báo cáo PH: GV không có tin. Khuyên: gửi một tin.
+16. Nút tròn ở góc phải dưới che "Còn n bài", "Bỏ nhận" của dòng nằm dưới nó khi cuộn giữa trang. Muốn hết phải đổi chỗ nút. Khuyên: thu nhỏ nút khi đang cuộn, làm mockup trước.
+17. Khối "Bài quá 30 ngày": Head chuyển được bài cho GV khác ở dòng việc, chưa có ô ngay trong khối. Khuyên: thêm ô đổi người.
+
+## Để bấm thử cuối
+Gom ở mục cùng tên của `ban-giao-63a.md`, `63b`, `63c`, `63d`.
+
+## Để sau (thấy khi làm, chưa sửa)
+- Hoàn tác hồ sơ cá nhân, tài khoản, thông tin HV, Lịch Test khi người khác vừa sửa còn báo "chữ của bạn chưa lưu": đổi sang `cauHoanTacTrung(e)`, mỗi chỗ một dòng.
+- Hồ sơ, Sửa cả lớp, Thêm HV, Lịch sử còn ghi "Môn học", Lộ trình mới và Học tiếp ghi "Kỹ năng học".
+- Khung Báo cáo PH đã xong có hai nút "Đóng".
+- Hẹn đổi qua lại giữa giữ lớp và sang lớp khác rồi Hoàn tác: người nhận còn thêm tin "Dừng hẳn · Chuyển lớp".
+- Tài khoản › Đã xoá: nút Khôi phục sát mép phải khung.
+- Nâng cấp người thử gợi ý, chưa làm: lớp vừa tạo có nút thêm HV ngay ở chỗ trống · nút Học tiếp hẹn tuần sau ghi rõ tuần · tin "Đã duyệt một phần" ghi phần bị từ chối · hộp MT của BPXL nói lý do ở "Không xếp được".
