@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
-import { HopNho, useTimNguoi } from './KhoiGiaoViec.tsx';
+import { BaoDaGiao, HopNho, useTimNguoi } from './KhoiGiaoViec.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -45,6 +45,7 @@ export function OPtGhiDe({ it, ten, onDoi }: { it: Pick<WorkItem, 'doiNguoi' | '
 
 function HopGhiDe({ loai, khoa, dangLam, onDong, onDoi, onId }: { loai: string; khoa: string; dangLam: number | null; onDong: () => void; onId: (id: number | null, khoa: string) => void; onDoi?: DoiXong }) {
   const toast = useToast();
+  const baoDaGiao = useContext(BaoDaGiao);
   const { data, error, reload } = useApi<Hop>(duong(loai, khoa), [loai, khoa]);
   const [chon, setChon] = useState<Nguoi | null>(null);
   const [dang, setDang] = useState(false);
@@ -56,10 +57,10 @@ function HopGhiDe({ loai, khoa, dangLam, onDong, onDoi, onId }: { loai: string; 
     setDang(true); setLoi(null);
     try {
       const r = await gui(moi?.id ?? null, cu?.id ?? null);
-      invalidate('/my-work'); onId(moi?.id ?? r.macDinh?.id ?? null, r.khoa); onDoi?.(moi?.ten ?? null, r.macDinh?.ten, r.khoa);
+      invalidate('/my-work'); onId(moi?.id ?? r.macDinh?.id ?? null, r.khoa); onDoi?.(moi?.ten ?? null, r.macDinh?.ten, r.khoa); baoDaGiao?.();
       const key = `ghi-de:${loai}:${khoa}`;
       toast.hoanTac(moi ? t('Đã đổi người phụ trách: {ten}', { ten: moi.ten ?? '' }) : t('Về mặc định'), async () => {
-        try { const h = await gui(cu?.id ?? null, moi?.id ?? null, r); invalidate('/my-work'); onId(cu?.id ?? h.macDinh?.id ?? null, h.khoa); onDoi?.(cu?.ten ?? null, h.macDinh?.ten, h.khoa); toast.push('ok', t('Đã hoàn tác'), { key }); }
+        try { const h = await gui(cu?.id ?? null, moi?.id ?? null, r); invalidate('/my-work'); onId(cu?.id ?? h.macDinh?.id ?? null, h.khoa); onDoi?.(cu?.ten ?? null, h.macDinh?.ten, h.khoa); baoDaGiao?.(); toast.push('ok', t('Đã hoàn tác'), { key }); }
         catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
       }, { key });
       onDong();

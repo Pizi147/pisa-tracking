@@ -1371,7 +1371,7 @@
    * U04 HỌC VIÊN & LỚP (V11 `thiet-ke/v11/hoc-vien-lop.html`, chủ SP duyệt 03/11) — hàng lớp lưới thẳng cột, ô Overall mở dải dưới hàng, việc trong ô có khung,
    * hộp nhỏ tại chỗ (điểm thành phần, Ý thức K7), ô "Xem" (G1), đoạn chọn Fast Track / Lớp thường. Màu chỉ token.
    */
-  .hl-lop { display: grid; grid-template-columns: 26px 136px 84px 196px minmax(max-content, 1fr) minmax(0, max-content) 32px; align-items: center; gap: 0 10px;
+  .hl-lop { display: grid; grid-template-columns: 26px 136px 84px 228px minmax(max-content, 1fr) minmax(0, max-content) 32px; align-items: center; gap: 0 10px;
     min-height: 52px; padding: 4px 12px 4px 10px; border-top: 1px solid var(--line-strong); background: var(--tang-cha); font-size: 15px; cursor: pointer; }
   .bang-hv > section:first-child > .hl-lop { border-top: 0; }
   .hl-lop.mo-lop { box-shadow: inset 4px 0 0 var(--accent), inset 0 -1px var(--line-strong); }
@@ -1530,10 +1530,10 @@
   :is(.hvl-thu, .hvl-thu-dai, .hvl-bo-loc):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .hvl-cot fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .hvl-cot legend { padding: 0; margin-bottom: 2px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
-  .hvl-tich { display: flex; align-items: center; gap: 7px; min-height: 28px; font-size: 14px; white-space: nowrap; cursor: pointer; }
+  .hvl-tich { display: flex; align-items: center; gap: 5px; min-height: 28px; font-size: 14px; white-space: nowrap; cursor: pointer; }
   .hvl-tich:hover > span { color: var(--accent); }
   .hvl-tich > input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
-  .hvl-tich > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .hvl-tich > span { min-width: 0; white-space: normal; }
   .hvl-tich > b { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   .chan-trang { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 16px; border-top: 1px solid var(--line-strong); font-size: 14px; color: var(--text-dim); }
   .chan-trang-so { display: flex; align-items: center; gap: 4px; margin-left: auto; }
@@ -2320,7 +2320,7 @@
   .pc-o-gv { width: 100%; min-height: 38px; display: flex; align-items: center; gap: 4px; padding: 3px 6px 3px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent;
     color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.35; text-align: left; cursor: pointer; }
   .pc-o-gv .t { flex: 1; min-width: 0; display: grid; gap: 1px; }
-  .pc-o-gv .t > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-o-gv .t > span { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
   .pc-o-gv .t .p { font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--text-faint); }
   .pc-o-gv::after { content: ""; width: 10px; height: 6px; flex: none; background: var(--text-dim);
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat center;
@@ -5418,14 +5418,14 @@ fieldset:disabled .hang-thang .ten > [role='img'] { display: none; }
 /* Đợt 43a (khung v75 màn 6): tab Hành trình ở Hồ sơ HV. Ngày bên trái, vạch, rồi mốc; mỗi giai đoạn mở đầu bằng một MT. */
 .hs-ht { padding: 14px 20px 20px; }
 .hs-gd { position: relative; padding-bottom: 16px; }
-.hs-gd::before { content: ""; position: absolute; left: 98px; top: 22px; bottom: -22px; width: 2px; background: var(--line-strong); }
+.hs-gd::before { content: ""; position: absolute; left: 122px; top: 22px; bottom: -22px; width: 2px; background: var(--line-strong); }
 .hs-gd.cuoi::before { bottom: 22px; }
 .hs-gd.cuoi:not(:has(> ul))::before { display: none; }
 .hs-gd.sap::before { background: none; border-left: 2px dashed var(--line-strong); }
 .hs-gd.cuoi { padding-bottom: 0; }
-.hs-gd > header, .hs-mh { display: grid; grid-template-columns: 76px 18px minmax(0, 1fr) auto; gap: 0 14px; align-items: center; }
+.hs-gd > header, .hs-mh { display: grid; grid-template-columns: 100px 18px minmax(0, 1fr) auto; gap: 0 14px; align-items: center; }
 .hs-gd > header { min-height: 44px; }
-.hs-gd + .hs-gd > header::after { content: ""; position: absolute; left: 122px; right: 0; top: 0; height: 1px; background: var(--line); }
+.hs-gd + .hs-gd > header::after { content: ""; position: absolute; left: 146px; right: 0; top: 0; height: 1px; background: var(--line); }
 .hs-gd em { font-style: normal; font-size: 14px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-dim); }
 .hs-gd > header > em { color: var(--text); font-weight: 600; }
 .hs-gd > header > i { position: relative; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--surface); }
@@ -5453,7 +5453,7 @@ button.hs-mh-bg:hover { border-color: var(--accent); background: var(--accent-so
 .hs-mh-bg > b { font-weight: 600; }
 .hs-mh-them { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin-left: -8px; padding: 0 8px; border-radius: 8px; font-size: 14px; color: var(--text-dim); }
 .hs-mh-khac { grid-column: 3 / -1; margin: 0; padding: 0; list-style: none; }
-.hs-mh-khac > li > * { display: grid; grid-template-columns: 76px minmax(0, 300px) minmax(0, 1fr); gap: 16px; align-items: center; width: 100%; min-height: 36px; margin-left: -8px; padding: 6px 8px; border-radius: 8px; font-size: 14px; text-align: left; }
+.hs-mh-khac > li > * { display: grid; grid-template-columns: 100px minmax(0, 300px) minmax(0, 1fr); gap: 16px; align-items: center; width: 100%; min-height: 36px; margin-left: -8px; padding: 6px 8px; border-radius: 8px; font-size: 14px; text-align: left; }
 .hs-mh-khac em { text-align: left; }
 .hs-ht-bai { max-width: 560px; margin: 0; padding: 0; list-style: none; }
 .hs-ht-bai > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding-block: 4px; font-size: 14px; }

@@ -1,4 +1,5 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
+import { khoaDauVao } from '../../../shared/domain/lienHe.ts';
 import { db, docTruocGhi, tx } from '../db.ts';
 import { dongLoTrinh, dongXemMtThem, dungTuyenLe, ghiKetThucHoc, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
@@ -31,6 +32,7 @@ import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
 import { boQuyetDinhNghi, docQuyetDinhNghi, traQuyetDinhNghi } from '../classes/lenhChuyen.ts';
 import { cauEmailTrung, emailDangDung } from './emailHocVien.ts';
+import { boOKhongDoi } from '../platform/oVuaDoi.ts';
 
 import { HANH_DONG_TRANG_THAI, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, VIEC_CUOI_SQL, docViecCuoi, type ViecCuoi } from './tamDung.ts';
 import { sauDoiChiNhanhEm, theoTvvHienTai } from '../worklist/giaoViec.ts';
@@ -1239,8 +1241,39 @@ export function hoSoChiThieu(p: Principal, studentId: number) {
   };
 }
 
+const TEN_O_HV = { fullName: 'Họ tên', dob: 'Ngày sinh', email: 'Email', note: 'Ghi chú', consultantUserId: 'TVV', ...NHAN_LIEN_HE, dauVao: 'Điểm đầu vào', dauVaoGrammar: 'Điểm đầu vào' } as const;
+/**
+ * Đợt 61 ý 84: ô không đổi so với lúc mở form thì bỏ, ô người khác vừa đổi thì 409 (`boOKhongDoi`). Điểm đầu vào so cả cụm.
+ * Web bản cũ không gửi `cu` mà luôn gửi kèm Họ tên, Ngày sinh, Email: ô nào gửi lại đúng giá trị TRƯỚC lần người khác vừa sửa thì form đó là bản cũ, 409.
+ */
+function boOHoSoKhongDoi(p: Principal, patch: any, s: any) {
+  const conn = db();
+  if (!patch.cu) {
+    if (!('fullName' in patch && 'dob' in patch && 'email' in patch)) return patch;
+    for (const [k, cot] of [['fullName', 'full_name'], ['dob', 'dob'], ['email', 'email'], ['note', 'note']] as const) {
+      if (patch[k] === undefined || (patch[k] || null) === (s[cot] || null)) continue;
+      const x = conn.prepare(`SELECT a.actor_user_id AS boi, u.full_name AS ten, json_extract(a.before_json, '$.' || ?1) AS truoc FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
+          WHERE a.entity_type = 'student' AND a.action = 'student.update' AND a.entity_id = ?2 AND json_type(a.after_json, '$.' || ?1) IS NOT NULL ORDER BY a.id DESC LIMIT 1`).get(cot, s.id) as any;
+      if (x && x.boi !== p.userId && (x.truoc || null) === (patch[k] || null)) throw loi(409, '{o}: {ai} vừa sửa sau khi bạn mở. Chưa lưu, tải lại trang.', { o: TEN_O_HV[k], ai: x.ten ?? 'người khác' });
+    }
+    return patch;
+  }
+  const c = patch.dauVao !== undefined || patch.dauVaoGrammar !== undefined ? currentCycle(s.id) as any : null;
+  const laDv = (k: string) => k === 'dauVao' || k === 'dauVaoGrammar';
+  return boOKhongDoi(patch, { fullName: s.full_name, dob: s.dob, email: s.email, note: s.note, consultantUserId: s.consultant_user_id,
+    phone: s.phone, parentName: s.parent_name, parentRelation: s.parent_relation, parentPhone: s.parent_phone,
+    ...(c ? { dauVao: khoaDauVao(c.baseline_attempt_id, [c.baseline_score, c.baseline_listening, c.baseline_reading, c.baseline_writing, c.baseline_speaking, c.baseline_writing1, c.baseline_writing2]), dauVaoGrammar: c.baseline_grammar } : {}) }, TEN_O_HV, {
+    ai: (k) => (conn.prepare(`SELECT u.full_name AS ten FROM audit_logs a JOIN users u ON u.id = a.actor_user_id WHERE a.entity_type = ? AND a.entity_id = ? AND a.action LIKE ? ORDER BY a.id DESC LIMIT 1`)
+      .get(...(laDv(k) ? ['learning_cycle', c.id, 'cycle.baseline%'] : ['student', s.id, 'student.update'])) as any)?.ten,
+    chuan: (k, v) => (laDv(k) ? v : chuanHoaSuaHoSo({ [k]: v })[k]),
+    hienChu: (k, v) => (k === 'dauVao' ? null : k === 'dob' ? ngayNgan(v) : k === 'consultantUserId' ? ((conn.prepare('SELECT full_name AS ten FROM users WHERE id = ?').get(v) as any)?.ten ?? null) : String(v)),
+  });
+}
+
 /** `emailRoiDi`: em cùng lô Sửa cả lớp đang bỏ email cũ (VN-1: hai em đổi email cho nhau) — không tính là đang dùng. */
 export function updateStudent(p: Principal, studentId: number, patch: any, emailRoiDi: readonly number[] = []) {
+  const { cu, ...gui } = patch ?? {};
+  patch = gui;
   /* LPB-1 (N73 ⑤): người được giao "Bổ sung hồ sơ thiếu" của em (không có vai sửa thông tin em) — chỉ Ngày sinh / Email khi CÒN THIẾU. */
   let giaoHs = false;
   if (!can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) && !can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId }) && duocGiao(p, 'bo_sung_ho_so', studentId)) {
@@ -1259,6 +1292,7 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
   const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
   if (!s) throw notFound();
   chanDoiLienHe(p, patch, s);   // QUYEN-LIEN-HE: GV không đổi ô Liên hệ (máy chủ, không chỉ ẩn ô)
+  patch = boOHoSoKhongDoi(p, { ...patch, cu }, s);
   /* RKC (chủ SP 07/11, mở Q-B1 — thay SUA-LUU-TRU "chỉ trường không đụng lộ trình"): em đã lưu trữ sửa được mọi trường như em đang học, có lịch sử. */
   // Target và ngày thi IELTS nằm ở LỘ TRÌNH, sửa qua updateCycle chứ không qua hồ sơ.
   const map: Record<string, string> = {

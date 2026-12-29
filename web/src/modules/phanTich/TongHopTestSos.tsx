@@ -452,7 +452,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
                 <table className="w-full text-[14px]" style={{ tableLayout: 'fixed' }}>
                   <colgroup>
                     {/* PR-HK2 / OV-14b: lớp thường 22 cột — cột đầu 158 px để cả bảng ≤ 1398 px. FT theo mockup V8: 190 px. */}
-                    <col className={ct === 'thuong' ? 'w-[158px]' : 'w-[178px] max-[1399px]:w-[182px]'} />
+                    <col className={ct === 'thuong' ? 'w-[158px]' : 'w-[178px] max-[1399px]:w-[204px]'} />
                     {cols.map((c) => <col key={c.khoa} className={rongCot(c)} />)}
                   </colgroup>
                   <thead>

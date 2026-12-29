@@ -47,7 +47,7 @@ export const EN_CV_2 = {
   'Họp CX/GĐCN với **HV / PH** về vi phạm — *ghi kết quả họp*.': 'CX/Head meeting with the **student / parent** about the incident — *record the outcome*.',
   'Nắm thông tin {loai} của **{lop}**: {chi}.': 'Note the {loai} of **{lop}**: {chi}.',
   /* E1 (mockup v33 e1): khối Case & phương án trong việc chính SOS. */
-  'Case và phương án': 'Cases and plans',
+  'Case và phương án': 'Cases and PAs',
   '{n} kỹ năng': '{n} skills',
   'chưa mô tả': 'not described yet',
   'Mở Case {kn} ›': 'Open {kn} case ›',

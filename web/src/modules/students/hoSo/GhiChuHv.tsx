@@ -33,15 +33,20 @@ export function GhiChuHv({ studentId, note, phai }: { studentId: number; note: s
   const moRa = () => { setGoc(nay); setChu(nay); setLoi(null); setMo(true); };
   const dong = () => { if (!dang.current) setMo(false); };
   const dongNeuDuoc = () => { if (!daSua) dong(); };
-  const ghi = async (v: string) => { await api.patch(duong, { note: v || null }); setTam(v || null); setGoc(v); };
+  /* Đợt 61 ý 84: `cu` = chữ lúc mở; người khác vừa sửa thì 409, chữ đang gõ còn, Lưu lần nữa (so với chữ của họ) là thay. */
+  const ghi = async (v: string, cu: string) => {
+    try { await api.patch(duong, { note: v || null, cu: { note: cu } }); }
+    catch (e: any) { if (e?.status === 409 && e.details?.truong === 'note') setGoc(e.details.hien ?? ''); throw e; }
+    setTam(v || null); setGoc(v);
+  };
   const luu = async () => {
     if (dang.current) return;
     if (!daSua) { dong(); return; }
     const truoc = goc, moi = chu.trim();
     dang.current = true; setBusy(true); setLoi(null);
     try {
-      await ghi(moi);
-      xong({ id: null, chu: t('Đã lưu'), hoanTac: async () => { await ghi(truoc); setChu((x) => (x.trim() === moi ? truoc : x)); } });
+      await ghi(moi, truoc);
+      xong({ id: null, chu: t('Đã lưu'), hoanTac: async () => { await ghi(truoc, moi); setChu((x) => (x.trim() === moi ? truoc : x)); } });
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { dang.current = false; setBusy(false); }
   };
   const phim = (e: KeyboardEvent) => {

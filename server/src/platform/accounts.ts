@@ -7,6 +7,7 @@ import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, loi, n
 import { laNgonNgu } from '../../../shared/i18n/index.ts';
 import { COT_PRINCIPAL, laGvSpeaking, principalTuDong, require_, type Principal } from '../permissions.ts';
 import { writeAudit } from './audit.ts';
+import { boOKhongDoi } from './oVuaDoi.ts';
 import { dungMa, guiMa, kiemMa, thuMa } from './maXacNhan.ts';
 import { voiXacNhan } from './nguCanhRequest.ts';
 import { VAI_THEO_DOI, donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
@@ -598,7 +599,7 @@ function ghiEmailKhac(conn: any, userId: number, list: string[]) {
  * Lần đăng nhập sau phải dùng email mới — email cũ không còn khớp tài khoản nào.
  */
 export function adminUpdateAccount(p: Principal, userId: number, input: {
-  fullName?: unknown; email?: unknown; phone?: unknown; title?: unknown; extraEmails?: unknown;
+  fullName?: unknown; email?: unknown; phone?: unknown; title?: unknown; extraEmails?: unknown; cu?: unknown;
 }) {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị hệ thống sửa được thông tin tài khoản khác.');
   const conn = db();
@@ -607,6 +608,7 @@ export function adminUpdateAccount(p: Principal, userId: number, input: {
   if (u.status === 'deleted') throw badRequest('Tài khoản đã xoá — bấm Khôi phục ở Tài khoản › Đã xoá.');
   const phuCu = (conn.prepare('SELECT email FROM user_emails WHERE user_id = ? ORDER BY id').all(userId) as any[]).map((r) => r.email as string);
   const cu = { fullName: u.full_name, email: u.email, phone: u.phone, title: u.title, extraEmails: phuCu };
+  input = boOKhongDoi(input, cu, TEN_O_TK, { ai: () => nguoiSuaTk(userId), chuan: chuanTk });   // ý 84
   const moi = { ...cu };
   /* Kiểm HẾT trước khi ghi — một ô sai thì không đụng gì. */
   if (input.fullName !== undefined) {
@@ -645,6 +647,12 @@ export function adminUpdateAccount(p: Principal, userId: number, input: {
   return { id: userId, ...moi };
 }
 
+/** Ý 84: hai người cùng sửa thông tin một tài khoản (Quản trị, và chính người đó ở Hồ sơ cá nhân). Người tự sửa không ghi nhật ký nên có khi không rõ ai. */
+const TEN_O_TK = { fullName: 'Họ tên', email: 'Email', phone: 'Điện thoại', title: 'Chức danh', extraEmails: 'Email khác', skills: 'Kỹ năng phụ trách được' };
+const nguoiSuaTk = (userId: number) => (db().prepare(`SELECT u.full_name AS ten FROM audit_logs a JOIN users u ON u.id = a.actor_user_id
+  WHERE a.entity_type = 'users' AND a.action = 'user_info_set' AND a.entity_id = ? ORDER BY a.id DESC LIMIT 1`).get(userId) as any)?.ten;
+const chuanTk = (k: string, v: unknown) => (k === 'phone' ? docSdt(v) : k === 'email' ? checkEmail(v as string) : v);
+
 /* ------------------------------------------------------------------ hồ sơ cá nhân */
 
 export function myProfile(p: Principal) {
@@ -672,11 +680,15 @@ export function myProfile(p: Principal) {
  */
 export function updateProfile(p: Principal, input: {
   fullName?: string; phone?: string | null; skills?: string[]; extraEmails?: string[];
-  currentPassword?: string; newPassword?: string; ngonNgu?: unknown; daXemHuongDan?: unknown;
+  currentPassword?: string; newPassword?: string; ngonNgu?: unknown; daXemHuongDan?: unknown; cu?: unknown;
 }, giuPhien?: string) {
   const conn = db();
   const u = conn.prepare('SELECT * FROM users WHERE id = ?').get(p.userId) as any;
   return tx(() => {
+    if (input.cu) {
+      const nay = myProfile(p);
+      input = boOKhongDoi(input, { fullName: nay.fullName, phone: nay.phone, skills: nay.skills, extraEmails: nay.extraEmails }, TEN_O_TK, { ai: () => null, chuan: chuanTk });   // ý 84
+    }
     if (input.ngonNgu !== undefined) {
       if (!laNgonNgu(input.ngonNgu)) throw badRequest('Ngôn ngữ không hợp lệ.');
       conn.prepare('UPDATE users SET ngon_ngu = ? WHERE id = ?').run(input.ngonNgu, p.userId);

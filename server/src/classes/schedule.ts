@@ -11,6 +11,7 @@ import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.t
 import { demoToday } from '../demoConfig.ts';
 import { can, duocSuaLichLop, lopDayDu, phanCongDaNap, type Principal } from '../permissions.ts';
 import { voiNguon, writeAudit, writeAuditLo } from '../platform/audit.ts';
+import { boOKhongDoi } from '../platform/oVuaDoi.ts';
 import { chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { dongDaoLoTrinhNhieu, ghiSoTheoDao } from '../fasttrack/doiLoTrinh.ts';
 import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
@@ -893,11 +894,17 @@ export function setClassProgress(p: Principal, classId: number, input: {
   startPeriodId?: number | null; progressWeek?: number | null; finalWeek?: number | null;
   /** N351: lớp FT đổi khai giảng — chỉ `true` mới dời MT. */ doiMt?: unknown;
   /** N351: có khoá này = Hoàn tác (đảo đúng cái lần lưu đó đã đổi ở HV; `null` = lần đó không đổi HV nào). */ dao?: number | null;
+  /** Đợt 61 ý 84: giá trị lúc mở form. */ cu?: unknown;
 }) {
   const conn = db();
   const c = conn.prepare('SELECT * FROM classes WHERE id = ?').get(classId) as any;
   if (!c) throw notFound('Không tìm thấy lớp');
   if (!duocSuaLichLop(p, classId)) throw forbidden('Chỉ GVCN của lớp, Admin chi nhánh hoặc Head mới sửa được lịch lớp.');
+  input = boOKhongDoi(input, { startPeriodId: c.start_period_id, progressWeek: c.progress_week_override, finalWeek: c.final_week_override },
+    { startPeriodId: 'Tuần khai giảng', progressWeek: 'Tuần Progress Test', finalWeek: 'Tuần Final Test' }, {
+      ai: () => (conn.prepare(`SELECT u.full_name AS ten FROM audit_logs a JOIN users u ON u.id = a.actor_user_id WHERE a.entity_type = 'class' AND a.action = 'class.progress' AND a.entity_id = ? ORDER BY a.id DESC LIMIT 1`).get(classId) as any)?.ten,
+      hienChu: (k, v) => (k === 'startPeriodId' ? tuanLich(periodById(v)?.weekStart, demoToday()) : String(v)),
+    });
   /* RKC-4a (chủ SP 07/11, PTA Q-B1 mở khoá lớp kết thúc): GVCN / Admin chi nhánh sửa lịch lớp đã kết thúc như lớp đang chạy — nhật ký như cũ. */
 
   const code = (c.programme_code ?? programmeOf(c.kind)) as ProgrammeCode | null;

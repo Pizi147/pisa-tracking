@@ -21,7 +21,7 @@ import { nguoiO, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { docListAttempts } from '../fasttrack/attempts.ts';
 import type { SauThiEm } from '../loTrinh/thiThat.ts';
-import { duongHoSoHocVien, hanKqThiThat, ngay, nhanDotNgan, quaHanBaoPh } from '../../../shared/domain/index.ts';
+import { duongHoSoHocVien, hanKqThiThat, ngay, nhanDot, nhanDotNgan, quaHanBaoPh } from '../../../shared/domain/index.ts';
 import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
 import { gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { dongViecGiao, ganGio, giaoCuaDong, viecGiaoChoToi } from '../worklist/giaoViec.ts';
@@ -181,7 +181,9 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   const { choNhan, paChoNhan } = caseDangGiu();   // N140: Case bàn giao đang chờ người nhận chọn — việc "Nhận Case" thay các bước của Case, như Công việc
   for (const { r, c } of cases) {
     const kn: string = r.label;
-    const nhan = choNhan.get(c.id), luot = c.attempts?.[0];   // lượt sinh Case; Case tự tạo không có
+    const nhan = choNhan.get(c.id), dsLuot = c.attempts ?? [];
+    /* Lượt đang gắn với Case (chưa đạt tiếp thì là MT sau, `sos_cases.attempt_id`), như Công việc và panel — ý 82 Đợt 61; Case tự tạo không có. */
+    const luot = dsLuot.find((a: any) => (a.tenBai ?? nhanDot(a.attemptKind, a.attemptNo)) === c.luot?.dot) ?? dsLuot[0];
     const goc: GocViec = luot ? { contextLabel: luot.tenBai ?? nhanDotNgan(luot.attemptKind, luot.attemptNo), tuanThi: luot.week } : { ten: 'Case tự tạo' };
     if (nhan) {
       ds.push({ key: `nhan_case:${c.id}`, goc: {}, loai: 'nhan-case', ...kem('Nhận Case {kn}', { kn }), kyNang: r.category, caseId: c.id, paId: null, han: nhan.han, tone: 'info', nguoiId: nhan.nguoiMoi,

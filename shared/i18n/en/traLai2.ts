@@ -73,6 +73,6 @@ export const EN_TRA_LAI_2 = {
   'Quá thời gian Hoàn tác — đổi lại người phụ trách bằng nút Đổi.': 'Undo time has passed — reassign with Change.',
   'Thiếu phiên bản phân công — mở lại phân công lớp rồi lưu.': 'Missing assignment version — reopen the class assignment, then save.',
   'Lớp FT không có Progress / Final Test.': 'FT classes have no Progress / Final Test.',
-  'Hoàn tác GV gửi lại / giữ nguyên vi phạm bị trả lại': 'Undo teacher resend / keep of a sent-back violation',
+  'Hoàn tác GV gửi lại / giữ nguyên vi phạm bị trả lại': 'Undo teacher resend / keep of a sent-back incident',
   'Hoàn tác đổi người phụ trách công việc': 'Undo task reassignment',
 } as const;

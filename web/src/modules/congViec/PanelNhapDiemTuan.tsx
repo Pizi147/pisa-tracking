@@ -17,7 +17,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { duongCham, type Cham } from '../cham/LuoiChamLop.tsx';
 import { LuoiNhung } from '../test/lichTest/LuoiNhung.tsx';
 import { khopKn } from '../cham/LuoiFT.tsx';
-import { demBaiViec, xongViecCham, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, tuanLich, quyCheNhapDiem, kyHieuKyNang, laMtFt } from '@shared/domain/index.ts';
+import { demBaiViec, xongViecCham, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, tuanLich, quyCheNhapDiem, kyHieuKyNang, laMtFt, tenViecDu } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -106,8 +106,7 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep, onTaiLai 
   const periodId = lop[0].periodId ?? null;
   /* Hạn + Phụ trách ở khối đầu (`KhoiDauCham`); dòng phụ vẫn là link Lịch Test (giữ thao tác mở lưới tuần). Lớp thường: nhãn lượt đã gồm tuần ("Final Test W3 SEP"). */
   /* Đợt 7 (bấm thử, K6): lưới chưa đọc / nhiều lượt trong lưới → lượt + kỹ năng theo trường của việc, như dòng ở danh sách (`luot` mt:n, `kns`). */
-  const mtViec = /^mt:([\d.]+)$/.exec(it.luot ?? '')?.[1];
-  const luotTuan = it.khung === 'thuong' ? dich(it.contextLabel ?? '') : [it.tuanThi ? tuanLich(it.tuanThi) : null, demBai?.mt ?? (mtViec ? `MT${mtViec}` : null)].filter(Boolean).join(' · ');
+  const luotTuan = it.khung === 'thuong' ? dich(it.contextLabel ?? '') : [it.tuanThi ? tuanLich(it.tuanThi) : null, tenViecDu(it).dau ?? demBai?.mt].filter(Boolean).join(' · ');
   const knViec = it.kyNang ?? (it.kns?.length ? kyHieuKyNang(null, ...it.kns) : null);
   const dau = dauViec({
     ngCanh: (

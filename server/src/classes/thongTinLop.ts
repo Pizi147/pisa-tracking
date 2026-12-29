@@ -11,6 +11,7 @@ import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, notFound, loi } from '../util.ts';
 import { duocDoiChuongTrinhLop, duocSuaThongTinLop, require_, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
+import { boOKhongDoi } from '../platform/oVuaDoi.ts';
 import { ghiPhanCong } from './classes.ts';
 import { traVeGiu } from '../cases/hanChuyenLop.ts';
 import { mocChupVaoLop, programmeByCode } from '../normal/regular.ts';
@@ -27,9 +28,12 @@ function giuTenBaiCu(c: any, moi: Record<string, any>): string | null {
   return ghiBaiTest([...sau.bai, ...giu], sau.lap ?? (moi.moc_lap || ![...luot].some((k) => k.startsWith('checkpoint:') && Number(k.slice(11)) <= SO_TEST_GOC) ? null : cu.lap));
 }
 
+const nguoiSuaLop = (classId: number) => (db().prepare(`SELECT u.full_name AS ten FROM audit_logs a JOIN users u ON u.id = a.actor_user_id
+  WHERE a.entity_type = 'class' AND a.action = 'class.info' AND a.entity_id = ? ORDER BY a.id DESC LIMIT 1`).get(classId) as any)?.ten;
+
 export function capNhatThongTinLop(
   p: Principal, classId: number,
-  input: { so?: unknown; loTrinh?: unknown; note?: unknown; programmeCode?: unknown },
+  input: { so?: unknown; loTrinh?: unknown; note?: unknown; programmeCode?: unknown; /** ý 84: giá trị lúc mở form. */ cu?: unknown },
 ) {
   const conn = db();
   const c = conn.prepare(
@@ -38,6 +42,8 @@ export function capNhatThongTinLop(
   if (!c) throw notFound('Không tìm thấy lớp');
   if (!duocSuaThongTinLop(p, classId)) require_(p, PERMISSIONS.CLASS_EDIT, { classId }, 'Bạn không có quyền sửa thông tin lớp này.');
   const cn = String(c.branch_code);
+  input = boOKhongDoi(input, { so: tachSoLop(c.code, cn), loTrinh: c.route, note: c.note, programmeCode: c.programme_code ?? programmeOf(c.kind) },
+    { so: 'Số lớp', loTrinh: 'Lộ trình', note: 'Ghi chú', programmeCode: 'Chương trình' }, { ai: () => nguoiSuaLop(classId), chuan: (k, v) => (k === 'so' ? String(v ?? '').toUpperCase() : v) });
 
   /* Số lớp: chỉ phần số — ký hiệu/tiền tố do máy ghép (PR-Dọn Q22: bỏ khoá `code` kiểu cũ). */
   let soMoi: string | null = null;

@@ -670,7 +670,7 @@ function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên �
   const emCon = gop ? new Set(it.con!.map((c) => c.studentId)).size : 0;
   /* L24 XM 9: Phối hợp SOS đã xong — máy chủ trả tên HV (sổ nghĩa vụ giữ `studentId` null, đơn vị lớp) → ô HV ghi tên. */
   const moiEm = !cham && (it.studentId !== null || (daXong && it.group === 'phoi_hop_sos' && !!it.studentName)) && !gop && !(it.emTen && it.emTen.length > 1);
-  const motEm = moiEm || (gop && !it.gopHien && emCon === 1 && !diem);
+  const motEm = moiEm || (gop && !it.gopHien && emCon === 1 && (!diem || it.con![0].studentId !== null));   // ý 79 Đợt 61: hai kỹ năng của một HV cũng ghi tên
   /* K2-11: dòng gộp của MỘT em (vd Mô tả Case 2 việc) — ô HV ghi tên em, không "Lớp …" của dòng gộp. */
   const tenEm = gop && emCon === 1 ? it.con![0].studentName : it.studentName;
   /* Chấm Speaking của GV S: MỘT dòng nhiều lớp — ô lớp "n lớp", ô em "n em" (cùng bốn ô với dòng lớp). */

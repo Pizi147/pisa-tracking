@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useApi } from '../../lib/useApi.ts';
 import { api } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
@@ -68,14 +68,17 @@ export default function ProfilePage() {
   }>(null);
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [busy, setBusy] = useState(false);
+  /* Đợt 61 ý 84: hồ sơ lúc bắt đầu gõ. Quản trị vừa sửa ô nào thì máy chủ báo, không đè; Lưu lần nữa là thay. */
+  const goc = useRef<Profile | null>(null);
   const doiAnh = useDoiAnh();
   /* PR-24 (K1-12): ô khác bản đã lưu → rời trang thì hỏi. */
-  const doi = !!draft && !!data && (draft.fullName !== data.fullName || draft.phone !== (data.phone ?? '')
-    || draft.extraEmails !== data.extraEmails.join(', ') || khoaKn(draft.skills) !== khoaKn(data.skills));
+  const g = (draft && goc.current) || data;
+  const doi = !!draft && !!g && (draft.fullName !== g.fullName || draft.phone !== (g.phone ?? '')
+    || draft.extraEmails !== g.extraEmails.join(', ') || khoaKn(draft.skills) !== khoaKn(g.skills));
   useChanRoiNhap(doi, t('Thay đổi hồ sơ chưa lưu — rời đi sẽ mất.'), conTrongHoSo);
 
   if (error) return <ErrorState trang message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
-  if (loading || !data) return <Skeleton rows={6} />;
+  if (loading || !data || !g) return <Skeleton rows={6} />;
 
   const d = draft ?? {
     fullName: data.fullName,
@@ -83,9 +86,9 @@ export default function ProfilePage() {
     skills: new Set(data.skills),
     extraEmails: data.extraEmails.join(', '),
   };
-  const set = (patch: Partial<typeof d>) => setDraft({ ...d, ...patch });
+  const set = (patch: Partial<typeof d>) => { if (!draft) goc.current = data; setDraft({ ...d, ...patch }); };
   /* K1-22: chỉ bắt lỗi số VỪA SỬA — số cũ gõ kiểu khác không chặn lưu ô khác (máy chủ cùng luật). */
-  const loiSdt = loiSdtTaiKhoan(d.phone, data.phone);
+  const loiSdt = loiSdtTaiKhoan(d.phone, g.phone);
   const toggleSkill = (k: string) => {
     const next = new Set(d.skills);
     if (next.has(k)) next.delete(k); else next.add(k);
@@ -98,30 +101,31 @@ export default function ProfilePage() {
     const daGui = draft;
     /* Đợt 37c: giá trị cũ của ĐÚNG các ô vừa đổi — Hoàn tác chỉ gửi lại chúng. */
     const cu: Partial<typeof d> = {
-      ...(d.fullName !== data.fullName ? { fullName: data.fullName } : {}), ...(d.phone !== (data.phone ?? '') ? { phone: data.phone ?? '' } : {}),
-      ...(data.suaKyNang && khoaKn(d.skills) !== khoaKn(data.skills) ? { skills: new Set(data.skills) } : {}),
-      ...(d.extraEmails !== data.extraEmails.join(', ') ? { extraEmails: data.extraEmails.join(', ') } : {}),
+      ...(d.fullName !== g.fullName ? { fullName: g.fullName } : {}), ...(d.phone !== (g.phone ?? '') ? { phone: g.phone ?? '' } : {}),
+      ...(data.suaKyNang && khoaKn(d.skills) !== khoaKn(g.skills) ? { skills: new Set(g.skills) } : {}),
+      ...(d.extraEmails !== g.extraEmails.join(', ') ? { extraEmails: g.extraEmails.join(', ') } : {}),
     };
+    /* Ý 84: chỉ gửi ô đã đổi, kèm giá trị lúc mở. */
+    const doiO = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([k]) => k in cu)) as Partial<T>;
+    const moi = { fullName: d.fullName, phone: d.phone || null, skills: [...d.skills], extraEmails: d.extraEmails.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean) };
+    const truoc = { fullName: g.fullName, phone: g.phone, skills: g.skills, extraEmails: g.extraEmails };
     try {
-      await api.patch('/me/profile', {
-        fullName: d.fullName,
-        phone: d.phone || null,
-        ...(data.suaKyNang ? { skills: [...d.skills] } : {}),
-        extraEmails: d.extraEmails.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean),
-      });
+      await api.patch('/me/profile', { ...doiO(moi), cu: truoc });
+      goc.current = { ...g, ...moi };
       if (!doi) toast.push('ok', t('Đã lưu hồ sơ'));
       else toast.hoanTac(t('Đã lưu hồ sơ'), () => {
-        api.patch('/me/profile', {
-          ...('fullName' in cu ? { fullName: data.fullName } : {}), ...('phone' in cu ? { phone: data.phone } : {}),
-          ...('skills' in cu ? { skills: data.skills } : {}), ...('extraEmails' in cu ? { extraEmails: data.extraEmails } : {}),
-        }).then(() => {
+        api.patch('/me/profile', { ...doiO(truoc), cu: moi }).then(() => {
+          if (goc.current) goc.current = { ...goc.current, ...doiO(truoc) };
           /* Ô còn đúng chữ vừa lưu thì về chữ cũ; ô đã gõ tiếp thì giữ. */
           setDraft((x) => x && { ...x, ...Object.fromEntries(Object.entries(cu).filter(([k]) => x[k as keyof typeof d] === d[k as keyof typeof d])) });
           reload(); reloadSession(); toast.push('ok', t('Đã hoàn tác'));
         }, (e: any) => toast.push('error', e.message));
       }, { key: 'ho-so' });
       setDraft((x) => (x === daGui ? null : x)); reload(); reloadSession();
-    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
+    } catch (e: any) {
+      if (e?.status === 409 && e.details?.truong) goc.current = { ...g, [e.details.truong]: e.details.hien ?? '' };
+      toast.push('error', e.message);
+    } finally { setBusy(false); }
   };
 
   /* OV-11b (QT-10h): nút Đổi mật khẩu chỉ bật khi đủ độ dài và hai ô khớp; lệch thì báo dưới ô. */

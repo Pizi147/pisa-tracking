@@ -27,7 +27,7 @@ export const EN_OV13L = {
   '{ten} huỷ quyết định chuyển lớp · {x}': '{ten} cancelled the transfer decision · {x}',
   '{ten} đã ra quyết định khác cho {hv}{lop}.': '{ten} has made another decision for {hv}{lop}.',
   'Chỉ báo tin: {ten}': 'Notice only: {ten}',
-  'Chỉ đổi {cot}': 'Only changed {cot}', 'lý do': 'reason', 'hướng': 'direction', 'bàn giao': 'handover', 'ngày xem lại': 'review date', 'bậc vi phạm': 'violation level',
+  'Chỉ đổi {cot}': 'Only changed {cot}', 'lý do': 'reason', 'hướng': 'direction', 'bàn giao': 'handover', 'ngày xem lại': 'review date', 'bậc vi phạm': 'incident level',
   'Head chi nhánh mới và GVCN lớp mới được báo': 'The new branch Head and the new core teacher are notified',
   '{hv} vừa sang chi nhánh của bạn': '{hv} has just moved to your branch',
   'TVV {ten} báo PH nốt việc đang mở': 'Consultant {ten} will finish the open parent contact',

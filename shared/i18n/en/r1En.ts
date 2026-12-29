@@ -27,7 +27,7 @@ export const EN_R1_EN = {
   /* Cuối khoá lớp */
   'Chọn nguyên nhân': 'Pick a cause',
   'Chọn kỹ năng': 'Pick skills',
-  'Ghi phương án': 'Write the plan',
+  'Ghi phương án': 'Write the PA',
   'Chọn lớp chuyển đến': 'Pick the target class',
   'chờ KQ thi thật': 'awaiting real exam result',
   /* Hồ sơ HV › Lộ trình (lịch MT) */

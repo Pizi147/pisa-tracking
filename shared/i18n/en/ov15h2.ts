@@ -31,7 +31,7 @@ export const EN_OV15H2 = {
   'Có Case mở': 'Has open Case',
   'Không Case': 'No Case',
   'Case trống PA': 'Case without PA',
-  'PA chờ xác nhận / duyệt': 'Plan awaiting confirmation / approval',
-  'PA đang chạy': 'Plan running',
-  'PA xong · chờ đóng': 'Plan done · to close',
+  'PA chờ xác nhận / duyệt': 'PA awaiting confirmation / approval',
+  'PA đang chạy': 'PA running',
+  'PA xong · chờ đóng': 'PA done · to close',
 } satisfies Record<string, Dich>;

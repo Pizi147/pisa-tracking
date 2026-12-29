@@ -4,7 +4,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { soMtThem,
   BASELINE_SOURCES, CO_DIEM_SQL, CYCLE_OUTCOMES, CYCLE_OUTCOME_LABEL, PERMISSIONS, soMtKeTiep, tuanLich,
   canNamGan, docNgayNhap, hienTargetKck, mondayOfDate, tachKck, ngay, type ExamPlan, type LuotSo, type Route,
-  CHI_SUA_THONG_TIN, CAU_LIEN_TUC, duocDoiKck, laBandLenh, nhanThang, docTargetKyThi, kyThiCuaChuongTrinh,
+  chuTargetKck, ngayNgan, CHI_SUA_THONG_TIN, CAU_LIEN_TUC, duocDoiKck, laBandLenh, nhanThang, docTargetKyThi, kyThiCuaChuongTrinh,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { closeCasesBySystem } from '../cases/systemClose.ts';
@@ -12,6 +12,7 @@ import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, kiemKieuO, notFou
 import { can as coQuyen, laAdminCua, require_, vaiVoiEm, type Ctx, type Principal } from '../permissions.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, mondayOf, periodById } from '../platform/week.ts';
+import { boOKhongDoi } from '../platform/oVuaDoi.ts';
 import { apLichMacDinh, doiMtTheoTuan, mtSeDoi, type MtSeDoi } from '../classes/schedule.ts';
 import { taoMtMacDinh } from './mtMacDinh.ts';
 import { activeRouteCodes } from '../platform/sysconfig.ts';
@@ -315,6 +316,27 @@ export function updateCycleCoHoanTac(p: Principal, cycleId: number, patch: any):
 }
 /** Đợt 52: `reviseTarget` của một HV (Sửa thông tin), có Hoàn tác. */
 export const doiTargetCoHoanTac = (p: Principal, cycleId: number, input: Parameters<typeof reviseTarget>[2]) => coHoanTac(p, cycleId, () => reviseTarget(p, cycleId, input));
+
+/** Đợt 61 ý 84: sửa ô lộ trình từ form Sửa thông tin HV. `cu` = giá trị lúc mở form; người khác vừa đổi ô đó thì 409. Báo SAU khi `lam` đã kiểm quyền, cùng giao dịch nên lần lưu cuộn lại. */
+export function neuChuaAiDoi<T>(cycleId: number, gui: Record<string, unknown>, cu: unknown, lam: () => T): T {
+  const c = cu && typeof cu === 'object' ? cycleById(cycleId) : null;
+  if (!c) return lam();
+  return tx(() => {
+    const nay = cycleById(cycleId);
+    let doi: unknown = null;
+    try {
+      boOKhongDoi({ ...gui, cu }, { startWeek: nay.start_period_id ? periodById(nay.start_period_id)?.weekStart : null, examDate: nay.exam_date ?? nay.exam_month, soMt: nay.so_mt || null,
+        target: nay.khong_cam_ket ? chuTargetKck(nay.target_score ?? null, true) : nay.target_score, targetScore: nay.target_score, route: nay.route, monDangKy: nay.mon_dang_ky ? JSON.parse(nay.mon_dang_ky) : null },
+      { startWeek: 'Tuần bắt đầu LT', examDate: 'Dự kiến thi', soMt: 'Số lượng MT', target: 'Target', targetScore: 'Target', route: 'Lộ trình', monDangKy: 'Môn học' }, {
+        ai: () => (db().prepare(`SELECT u.full_name AS ten FROM audit_logs a JOIN users u ON u.id = a.actor_user_id WHERE a.entity_type = 'learning_cycle' AND a.entity_id = ? ORDER BY a.id DESC LIMIT 1`).get(cycleId) as any)?.ten,
+        hienChu: (k, v) => (k === 'monDangKy' || k === 'startWeek' ? null : k === 'examDate' && String(v).length === 10 ? ngayNgan(v) : String(v)),
+      });
+    } catch (e) { doi = e; }
+    const ra = lam();
+    if (doi) throw doi;
+    return ra;
+  });
+}
 
 /** Quyền sửa Tuần bắt đầu — cùng luật `updateCycle` (Sửa HV · TVV chi nhánh em `duocDoiMon` · người được giao Bổ sung hồ sơ). */
 const duocSuaTuanBatDau = (p: Principal, c: any) => coQuyen(p, PERMISSIONS.STUDENT_EDIT, { studentId: c.student_id })

@@ -1,7 +1,7 @@
 /** PC-GV (đặc tả 2026-10-30-phan-cong-gv-design.md): Phân công GV có hiệu lực — câu máy chủ (PR-A). Khoá = chữ Việt. */
 export const EN_PHAN_CONG_GV = {
   /* Thông báo (máy chủ lưu chữ Việt, web dịch theo mẫu) */
-  'Bạn nhận {lop} · {mon} · {soCase} Case · {soPa} PA': (b: Record<string, unknown>) => `You now teach ${b.lop} · ${b.mon} · ${b.soCase} ${Number(b.soCase) === 1 ? 'Case' : 'Cases'} · ${b.soPa} ${Number(b.soPa) === 1 ? 'plan' : 'plans'}`,
+  'Bạn nhận {lop} · {mon} · {soCase} Case · {soPa} PA': (b: Record<string, unknown>) => `You now teach ${b.lop} · ${b.mon} · ${b.soCase} ${Number(b.soCase) === 1 ? 'Case' : 'Cases'} · ${b.soPa} ${Number(b.soPa) === 1 ? 'PA' : 'PAs'}`,
   'Bạn nhận {lop} · {mon}': 'You now teach {lop} · {mon}',
   'Bạn nhận {lop}': 'You now teach {lop}',   // Đợt 61 ý 63: chuông dịch từng đoạn
   'Chưa đổi được phân công {lop}: {loi}': 'Could not change the assignment of {lop}: {loi}',
@@ -19,7 +19,7 @@ export const EN_PHAN_CONG_GV = {
   'Phân công GV dành cho Head và Admin.': 'Teacher assignment is for Heads and Admins.',
   'Không tìm thấy chi nhánh': 'Branch not found',
   'Case vừa đổi người phụ trách — tải lại rồi lưu.': 'A Case owner just changed — reload and save again.',
-  'PA vừa đổi người thực hiện — tải lại rồi lưu.': 'An action plan performer just changed — reload and save again.',
+  'PA vừa đổi người thực hiện — tải lại rồi lưu.': 'A PA performer just changed — reload and save again.',
   'Không hoàn tác được: ô này đã có lần đổi mới hơn — sửa trực tiếp ở bảng phân công.': 'Cannot undo: this slot has a newer change — edit it directly in the assignment table.',
   'Không hoàn tác được: lớp này có ô lưu sau. Hoàn tác ô lưu sau trước.': 'Cannot undo: this class has a slot saved later. Undo the later slot first.',
   'Không hoàn tác được — {lop} · {o}: {lyDo}. Hoàn tác ô lưu sau trước.': 'Cannot undo — {lop} · {o}: {lyDo}. Undo the later slot first.',

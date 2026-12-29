@@ -6,7 +6,7 @@ export const EN_N205 = {
   'Đang tải lần xử lý…': 'Loading the action…',
   'Vừa có người sửa thành «{ten}» — chữ của bạn còn nguyên; bấm Gửi lại để ghi bản của bạn': 'Someone just changed it to «{ten}» — your text is kept; click Send back to save your version',
   'Vừa có người sửa thành «{ten}» — chữ của bạn còn nguyên; bấm Lưu lần nữa để ghi bản của bạn': 'Someone just changed it to «{ten}» — your text is kept; click Save again to save your version',
-  'Vi phạm vừa được người khác sửa — xem bản mới rồi lưu lại.': 'Someone else just edited this violation — check the new version, then save again.',
+  'Vi phạm vừa được người khác sửa — xem bản mới rồi lưu lại.': 'Someone else just edited this incident — check the new version, then save again.',
   'Nhóm gửi trước đã được lưu — dữ liệu trong lưới đã khác nhóm đó. Kiểm lại lưới rồi bấm Thêm lần nữa.': 'The batch sent earlier was saved — the grid no longer matches it. Check the grid, then click Add again.',
   'Nhóm gửi trước đã lưu {n} học viên — kiểm lại lưới rồi bấm Thêm lần nữa.': 'The batch sent earlier saved {n} students — check the grid, then click Add again.',
   'Chưa tắt được trên máy này — thử lại.': 'Could not turn off on this device — try again.',

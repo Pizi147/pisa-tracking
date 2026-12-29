@@ -21,6 +21,7 @@ export type ViecCoTen = {
   xuLyId?: number; chonBuoc?: true; conTong?: number; conXong?: number; baiQuaHan?: number; nguoiHoi?: string; nguoiTraLoi?: string; /** N167: tên người dùng đặt lại — luôn thắng. */ tenRieng?: string;
   gopHien?: true; con?: readonly unknown[] | null;
   /** Đợt 50b: tên riêng của bài (lớp có bài tự đặt). */ tenBai?: string;
+  /** Dòng chấm: mọi lượt của dòng ("MT1, MT4"). */ luotNhan?: string;
 };
 
 const MA_TUAN = /\b(W[1-5] [A-Z]{3}(?: \d{4})?)\b/;
@@ -28,6 +29,7 @@ const MA_TUAN = /\b(W[1-5] [A-Z]{3}(?: \d{4})?)\b/;
 export function luotViec(it: ViecCoTen): string | null {
   if (it.tenBai) return it.tenBai;
   const cham = it.group === 'score';
+  if (cham && it.luotNhan?.includes(', ')) return it.luotNhan;   // Đợt 61 ý 77: lớp có HV ở nhiều lượt thì ghi đủ, như tin gửi GV (`attemptNo` chỉ là lượt của HV đầu)
   if (cham && it.kind === 'progress') return 'Progress';
   if (cham && it.kind === 'final') return 'Final';
   if (cham && it.kind === 'checkpoint') return tenLoaiBai(it.kind, it.attemptNo) ?? null;   // Đợt 50a: bài của lớp không có Test tên "Test"
@@ -138,6 +140,8 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
 export function tenViecDu(it: ViecCoTen, o: { dauMuc?: string | null } = {}): TenViecDu {
   const [viec, dau, nhat] = motViec(it.tieuDe ? it : { ...it, tieuDe: '' });   // dòng dựng từ bước Tuyến cũ có thể thiếu tiêu đề
   const x: TenViecDu = it.con?.length && !laChaSos(it) ? tenViecNhom((it.con as readonly ViecCoTen[]).map((c) => tenViecDu(c))) : { viec, dau: dau || null, nhat: nhat || null };
+  /* Ý 77: dòng gộp hai kỹ năng / nhiều lớp của việc chấm ghi đủ các lượt, không "MT" trống số. */
+  if (it.group === 'score' && x.dau === 'MT') x.dau = [...new Set((it.con as readonly ViecCoTen[]).flatMap((c) => tenViecDu(c).dau?.split(', ') ?? []))].sort((a, b) => Number(a.slice(2)) - Number(b.slice(2))).join(', ');
   const muc = o.dauMuc;
   if (!muc) return x;
   const bo = { viec: x.viec === muc ? '' : x.viec, dau: x.dau === muc ? null : x.dau, nhat: x.nhat === muc ? null : x.nhat };
@@ -164,12 +168,11 @@ export function tenTin(loai: string, tieuDe: string): string {
   return NHOM_TEN_MAY[dau] ? [ten(NHOM_TEN_MAY[dau]), ...sau].join(' · ') : tieuDe;
 }
 /** Tin về một dòng danh sách: tên của dòng · kỹ năng (danh sách để ở cột riêng) · HV hoặc lớp. */
-export function tenTinDong(it: ViecCoTen & { studentId?: number | null; luotNhan?: string }): string {
+export function tenTinDong(it: ViecCoTen & { studentId?: number | null }): string {
   if (it.group === 'mgmt' && !it.tenRieng) return tenTin('van_hanh', it.tieuDe);
   const [dau, mon] = it.tieuDe.split(' · '), hv = it.studentId ? it.studentName : it.classCode;
   const kyNang = it.tenRieng ? null : it.group === 'score' ? /^Nhập điểm (.+)$/.exec(dau)?.[1] : (CASE_VIEC[it.group] || it.group === 'nhan_case') && mon !== hv && !/^MT\d/.test(mon ?? '') ? mon : null;
-  const ten = tenViecDu(it);
-  return ghep(chuDuTen(it.luotNhan?.includes(', ') ? { ...ten, dau: it.luotNhan } : ten), kyNang, hv) ?? it.tieuDe;
+  return ghep(chuDuTen(tenViecDu(it)), kyNang, hv) ?? it.tieuDe;
 }
 
 /** Dòng Đang theo dõi (`GET /my-work/theo-doi`): `tuyen` = dòng một tuyến; `khungTuyen` = việc chính máy tạo của tuyến người xem không mở được. */
@@ -209,7 +212,7 @@ export function tenViecNhom(ds: readonly TenViecDu[]): TenViecDu {
   if (ds.length < 2) return ds[0] ?? { viec: '', dau: null, nhat: null };
   const chung = (f: (x: TenViecDu) => string | null) => { const a = f(ds[0]); return ds.every((x) => f(x) === a) ? a : null; };
   const laDem = (x: string | null) => !!x && (/^\d+ /.test(x) || /^\d+\/\d+$/.test(x));
-  const dau = ds.some((x) => laDem(x.dau)) ? t('Vi phạm') : chung((x) => x.dau) ?? (ds.every((x) => /^MT[\d, ]+$/.test(x.dau ?? '') || x.dau?.startsWith('MT ')) ? 'MT' : null);
+  const dau = ds.some((x) => laDem(x.dau)) ? t('Vi phạm') : chung((x) => x.dau) ?? (ds.every((x) => /^MT[MT\d, ]+$/.test(x.dau ?? '') || x.dau?.startsWith('MT ')) ? 'MT' : null);
   const nhat = chung((x) => x.nhat);
   return { viec: chung((x) => x.viec) ?? ds[0].viec, dau, nhat: laDem(nhat) ? null : nhat };
 }

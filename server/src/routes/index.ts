@@ -2250,18 +2250,19 @@ function trangHocVienLop(req: Request, p: Principal) {
   /* OV-12f + SL2: góc "Đang SOS" = SOS hiện tại (`hv-sos-hien-tai`) trong phạm vi trang — không lọc tuần (link cũ `tuan=` bỏ qua). */
   const fSos = { phamVi: qStr(req, 'phamVi') ?? null, branchId: qInt(req, 'branchId') ?? null, cnNho: qInt(req, 'cnNho') ?? null, q: qStr(req, 'q') ?? null, tvv: qStr(req, 'tvv') ?? null };
   if (qStr(req, 'goc') === 'sos') return hocVienSosSvc.dangSos(p, fSos);
-  const kem = qStr(req, 'kem'), kemSos = (kem === 'sos' || kem === 'sos-dem') && hocVienSosSvc.xemDuocSos(p);
+  const kem = qStr(req, 'kem'), kemSos = (kem === 'sos' || kem === 'sos-dem') && hocVienSosSvc.xemDuocSos(p), mucSos = kem === 'sos-dem' && hocVienSosSvc.chiXemMucSos(p);
   const lopKhac = () => studentSvc.timLopKhac(p, qStr(req, 'q'));
   const ds = hocVienLopSvc.danhSachHocVienLop(p, {
     branchId: qInt(req, 'branchId') ?? null, q: qStr(req, 'q') ?? null, phamVi: qStr(req, 'phamVi') ?? null,
     cnNho: qInt(req, 'cnNho') ?? null, them: qStr(req, 'them') === '1',   // OV-15h2: nhãn Bộ lọc thêm
     tvv: qStr(req, 'tvv') ?? null,   // HV-LOC-TVV: ô TVV (`toi` · id · `-` / `chua` — SV-TVV-VIEC "Bổ sung hồ sơ thiếu" của QL · `tat-ca`)
-  }, { doc: [lopKhac], ...(kemSos ? hocVienSosSvc.docTapSos(p, fSos) : {}) });
+  }, { doc: [lopKhac], ...(kemSos || mucSos ? hocVienSosSvc.docTapSos(p, fSos) : {}) });
   const trang = { ...lopKhac(), ...ds };
   /* TURSO-1211: `kem=sos` — "Đang SOS" (số trên tab + góc) trong CÙNG request: lượt / điểm / Case đã nạp cho trang dùng lại (bản chép thật: SOS thêm ~50 %
      thay 100 % của request riêng). Không xem được Case → `sos: null` (trước: request riêng 403). */
   if (kem === 'sos') return { ...trang, sos: kemSos ? hocVienSosSvc.dangSos(p, fSos) : null };
   /* TD-QUET: `kem=sos-dem` — chỉ số trên tab "Đang SOS" (em · lớp · FT · TVV, cùng tập dòng `dangSos`), không Case / PA; bảng tải `goc=sos` khi mở tab. */
+  if (mucSos) return { ...trang, sosDem: null, sosMuc: hocVienSosSvc.demSos(p, fSos) };
   if (kem === 'sos-dem') return { ...trang, sosDem: kemSos ? hocVienSosSvc.demSos(p, fSos) : null };
   return trang;
 }
@@ -2528,7 +2529,8 @@ api.get('/cycles/:id/tuan-day', requireAuth, wrap((req) => tuanDaySvc.tuanDayLoT
 
 api.patch('/cycles/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return cycleSvc.updateCycleCoHoanTac(principalOf(req), pInt(req, 'id'), req.body ?? {});
+  const { cu, ...b } = (req.body ?? {}) as Record<string, any>, id = pInt(req, 'id');
+  return cycleSvc.neuChuaAiDoi(id, b, cu, () => cycleSvc.updateCycleCoHoanTac(principalOf(req), id, b));
 }));
 /** N351: MT nào dời nếu đổi Tuần bắt đầu LT và chọn "Dời MT theo" — không ghi. */
 api.get('/cycles/:id/mt-se-doi', requireAuth, wrap((req) => cycleSvc.xemMtSeDoi(principalOf(req), pInt(req, 'id'), req.query.startWeek)));
@@ -2540,7 +2542,7 @@ api.post('/cycles/:id/mon-dang-ky', requireAuth, wrap((req) => {
   const b = (req.body ?? {}) as Record<string, any>;
   if (!('monDangKy' in b)) throw badRequest('Thiếu môn học — gửi danh sách môn (null = đủ môn).');
   if (!b.xemTruoc) maybeSimulateSaveFailure();
-  return hoanTacMonSvc.doiMonCoHoanTac(principalOf(req), pInt(req, 'id'), b.monDangKy, { xemTruoc: b.xemTruoc === true });
+  return cycleSvc.neuChuaAiDoi(pInt(req, 'id'), { monDangKy: b.monDangKy }, b.cu, () => hoanTacMonSvc.doiMonCoHoanTac(principalOf(req), pInt(req, 'id'), b.monDangKy, { xemTruoc: b.xemTruoc === true }));
 }));
 /** Đợt 52: Hoàn tác lần đổi môn { dao } — bài, Case, tín hiệu, việc về y như trước; đã có thay đổi sau đó thì 409. */
 api.post('/cycles/:id/mon-dang-ky/hoan-tac', requireAuth, wrap((req) => hoanTacMonSvc.hoanTacMon(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dao)));
@@ -2548,7 +2550,8 @@ api.post('/cycles/:id/mon-dang-ky/hoan-tac', requireAuth, wrap((req) => hoanTacM
 /** LO-TRINH-THEO-HV (chủ SP 11/11): đổi lộ trình của em { route, lyDo? } — lịch MT theo lộ trình mới, lượt có điểm giữ; trả tóm tắt + `dao` (Hoàn tác). */
 api.post('/cycles/:id/lo-trinh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return doiLoTrinhSvc.doiLoTrinh(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  return cycleSvc.neuChuaAiDoi(pInt(req, 'id'), { route: b.route }, b.cu, () => doiLoTrinhSvc.doiLoTrinh(principalOf(req), pInt(req, 'id'), b));
 }));
 api.post('/cycles/:id/lo-trinh/hoan-tac', requireAuth, wrap((req) => doiLoTrinhSvc.hoanTacDoiLoTrinh(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dao)));
 
@@ -2644,7 +2647,7 @@ api.post('/students/:id/de-xuat-chuyen-lop', requireAuth, wrap((req) => {
 /** Đổi Target: có hiệu lực từ ngày ghi trở đi, KHÔNG chấm lại các lượt đã chốt. */
 api.post('/cycles/:id/target-revision', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return cycleSvc.doiTargetCoHoanTac(principalOf(req), pInt(req, 'id'), req.body ?? {});
+  return cycleSvc.neuChuaAiDoi(pInt(req, 'id'), { target: req.body?.newTarget }, req.body?.cu, () => cycleSvc.doiTargetCoHoanTac(principalOf(req), pInt(req, 'id'), req.body ?? {}));
 }));
 /** Đợt 52: Hoàn tác lần đổi Target { dao }. */
 api.post('/cycles/:id/target-revision/hoan-tac', requireAuth, wrap((req) => cycleSvc.hoanTacTuanBatDau(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dao)));
@@ -3841,7 +3844,7 @@ api.get('/lich-su', requireAuth, wrap((req) => (qStr(req, 'loai') === 'yeu-cau'
 api.patch('/students/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const p = principalOf(req), id = pInt(req, 'id');
-  return voiPh(p, id, () => studentSvc.updateStudent(p, id, req.body ?? {}));
+  return voiPh(p, id, () => tx(() => studentSvc.updateStudent(p, id, req.body ?? {})));   // ý 84: so với lúc mở và ghi trong cùng giao dịch
 }));
 
 api.post('/students/:id/transfer', requireAuth, wrapViec((req) => {

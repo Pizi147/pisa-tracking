@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
@@ -775,6 +775,7 @@ function SuaThongTinPanel({ account, onClose, onDone }: { account: Account; onCl
     extraEmails: account.extraEmails.join(', '),
   }));
   const [form, setForm] = useState(goc);
+  const [mo] = useState(account), vuaBao = useRef<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
   const daDoi = (Object.keys(goc) as (keyof typeof goc)[]).some((k) => form[k] !== goc[k]);
   const lf = useLoiForm();
@@ -793,24 +794,21 @@ function SuaThongTinPanel({ account, onClose, onDone }: { account: Account; onCl
     if (loi.length > 0 || busy) return;
     setBusy(true);
     try {
-      await api.patch(`/admin/accounts/${account.id}`, {
-        fullName: form.fullName, title: form.title || null, email: form.email, phone: form.phone || null,
-        extraEmails: form.extraEmails.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean),
-      });
-      /* Đợt 37c: Hoàn tác gửi lại CHỈ ô đã đổi — ô người khác vừa sửa còn nguyên. Đổi email thì kèm email khác (máy bỏ email mới khỏi danh sách đó). */
+      /* Đợt 61 ý 84: chỉ gửi ô đã đổi, kèm giá trị lúc mở; người khác vừa sửa ô đó thì máy chủ báo, Lưu lần nữa là thay. */
       const doi = (k: keyof typeof goc) => form[k] !== goc[k];
-      const cu = {
-        ...(doi('fullName') ? { fullName: account.fullName } : {}), ...(doi('title') ? { title: account.title } : {}),
-        ...(doi('email') ? { email: account.email } : {}), ...(doi('phone') ? { phone: account.phone } : {}),
-        ...(doi('email') || doi('extraEmails') ? { extraEmails: account.extraEmails } : {}),
-      };
+      const moi = { fullName: form.fullName, title: form.title || null, email: form.email, phone: form.phone || null, extraEmails: form.extraEmails.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean) };
+      const truoc = { fullName: mo.fullName, title: mo.title, email: mo.email, phone: mo.phone, extraEmails: mo.extraEmails, ...vuaBao.current };
+      const sau = await api.patch<typeof moi>(`/admin/accounts/${account.id}`, { ...Object.fromEntries(Object.entries(moi).filter(([k]) => doi(k as keyof typeof goc))), cu: truoc });
+      /* Đợt 37c: Hoàn tác gửi lại CHỈ ô đã đổi — ô người khác vừa sửa còn nguyên. Đổi email thì kèm email khác (máy bỏ email mới khỏi danh sách đó). */
+      const cu = { ...Object.fromEntries(Object.entries(truoc).filter(([k]) => doi(k as keyof typeof goc) || (k === 'extraEmails' && doi('email')))), cu: sau };
       toast.hoanTac(t('Đã lưu thông tin'), () => {
         api.patch(`/admin/accounts/${account.id}`, cu)
           .then(() => { invalidate('/admin/accounts'); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e.message));
       }, { key: `tk-${account.id}` });
       onDone();
     } catch (e: any) {
-      if (e?.status === 409) { setTrung(email); document.getElementById(lf.oId('email'))?.focus(); }
+      if (e?.status === 409 && e.details?.truong) { vuaBao.current = { ...vuaBao.current, [e.details.truong]: e.details.hien }; toast.push('error', e.message); }
+      else if (e?.status === 409) { setTrung(email); document.getElementById(lf.oId('email'))?.focus(); }
       else toast.push('error', e.message);
     } finally { setBusy(false); }
   };
