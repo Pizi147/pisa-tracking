@@ -256,6 +256,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   };
   const suaO: SuaO = (o, them, hoi, huy) => {
     if (!bt.chiTiet?.vao) return;
+    const oTruoc = oSua.current;
     oSua.current = o; setDaLuu(null);
     if (!hoi) { setLuuO({ o, tt: 'dang' }); void hang.sua(them).catch(() => { /* báo tại ô (`taoGopSua`) */ }); return; }
     setKhoaO(true); setLuuO({ o, tt: 'dang' });
@@ -266,7 +267,9 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
       const truoc = hang.phu();
       setLuuO(null);
       hop.mo({ tieuDe: daLuuK === 'hoc_tiep' ? t('Học tiếp và giao {n} việc', { n: viec.length }) : t('Lộ trình mới và giao {n} việc', { n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'),
-        luu: (giao) => hang.sua({ ...them, taoViec: giao ? undefined : false }), huy: () => { hang.datPhu(truoc); setLuuO(null); huy?.(); } });
+        luu: (giao) => hang.sua({ ...them, taoViec: giao ? undefined : false }), 
+        /* Ô trước đó còn lưu lỗi: đóng hộp thì vẫn báo ở ô đó. */
+        huy: () => { hang.datPhu(truoc); oSua.current = oTruoc; setLuuO(Object.keys(truoc).length ? { o: oTruoc, tt: 'loi' } : null); huy?.(); } });
     })().catch((e: any) => { huy?.(); setLuuO({ o, tt: 'loi', loi: e?.message ?? null }); }).finally(() => setKhoaO(false));
   };
   const dongO = (o: string) => (luuO?.o === o ? (

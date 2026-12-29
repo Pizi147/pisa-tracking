@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { chuTron } from '../../../shared/domain/chuDinhDang.ts';
@@ -23,13 +24,12 @@ const kemNguon = (after: unknown, nguon = nguonHienTai) =>
  */
 type LuotHen = { luot: string; viec: string; nguoi?: number };
 let luotHen: LuotHen | null = null;
-let soLuotHen = 0;
 function trongLuotHen<T>(l: LuotHen | null, fn: () => T): T {
   const cu = luotHen;
   luotHen = l;
   try { return fn(); } finally { luotHen = cu; }
 }
-export const theoHen = <T>(viec: string, fn: () => T): T => trongLuotHen({ luot: `${Date.now().toString(36)}-${(soLuotHen += 1)}`, viec }, fn);
+export const theoHen = <T>(viec: string, fn: () => T): T => trongLuotHen({ luot: randomBytes(16).toString('hex'), viec }, fn);
 /** Một lượt gồm quyết định của nhiều người: dòng nhật ký trong `fn` ghi đúng người hẹn của dòng đó. Ngoài lượt hẹn thì không đổi gì. */
 export const cuaNguoiHen = <T>(nguoi: number, fn: () => T): T => trongLuotHen(luotHen && { ...luotHen, nguoi }, fn);
 const HE_THONG = 'Hệ thống', THEO_HEN = ' · theo hẹn của ';
