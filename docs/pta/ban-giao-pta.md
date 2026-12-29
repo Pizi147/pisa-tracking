@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_a9a3f5a3-3035-43a4-97f9-99199e74825e` (nén 8 lần, chủ SP bảo bàn giao). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N539** · **Đợt 62** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N540** · **Đợt 63** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -37,11 +37,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Đang chờ chủ SP
 
-**29/12, hỏi sáng:** GV cùng chi nhánh, không dạy lớp đó, mở tab Hành trình có được thấy tên GV cũ, GV mới, ai còn nợ bàn giao không. Đang để KHÔNG như hồ sơ nay; khuyên cho xem (N522 "đừng stingy").
-
-**29/12, hỏi sáng:** Case còn mở mà mọi PA đã kết thúc (gồm Case chốt rồi mở lại) không sinh việc Thêm PA, chỉ chờ MT kế; bản chép có 71 Case như vậy. Có nhắc GV thêm PA không (chạy vậy từ trước, đổi là đổi luật).
-
-**29/12, từ bấm thử:** các câu ở `docs/superpowers/specs/2026-12-29-dot-61/ke-hoach.md` mục "Chờ chủ SP", mỗi câu kèm khuyến nghị. Đợt 48 còn chờ log Netlify 24 giờ và ảnh Turso Top Queries.
+**29/12: 26 câu đã trả lời (N539), làm ở Đợt 62** (`docs/superpowers/specs/2026-12-29-dot-62/ke-hoach.md`). Còn chờ: HV 386 và 952 (lớp 99) trùng tên, trùng ngày sinh, chủ SP xem trên web · log Netlify 24 giờ và ảnh Turso Top Queries cho Đợt 48.
 
 Mười câu chờ đã trả lời hết (N517).
 
