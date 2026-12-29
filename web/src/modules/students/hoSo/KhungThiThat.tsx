@@ -282,7 +282,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
               <O nhan={t('Lý do')}><input className="field" maxLength={2000} autoComplete="off" placeholder={t('Tuỳ chọn')} value={x.dung.lyDo} disabled={dangLuu} onChange={(e) => x.setDung({ ...x.dung, lyDo: e.target.value })} /></O>
             </div>
             <label className="hs-tk-tich"><input type="checkbox" checked={x.dung.quayLai} disabled={dangLuu} onChange={(e) => x.setDung({ ...x.dung, quayLai: e.target.checked })} />{t('Có thể quay lại học')}</label>
-            {!b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={x.viecXem.data?.viec ?? null} hen={null} loi={x.viecXem.error?.message} taiLai={x.viecXem.reload} tat={dangLuu} />}
+            {!b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={x.viecXem.data?.viec ?? null} loi={x.viecXem.error?.message} taiLai={x.viecXem.reload} tat={dangLuu} />}
             {dongCase()}
           </div>
         )}
@@ -293,7 +293,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
 
   function giaoHocTiep() {
     const v = x.hocTiep, lopKhac = v.lopKhac && !!v.lopMoiId;
-    return !b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={lopKhac ? x.viecGiao : x.viecXem.data?.viec ?? null} hen={v.batDau === 'ngay' ? null : tuanLich(v.batDau, hn)} loi={lopKhac ? null : x.viecXem.error?.message} taiLai={x.viecXem.reload} lopKhac={lopKhac} tat={dangLuu} />;
+    return !b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={lopKhac ? x.viecGiao : x.viecXem.data?.viec ?? null} loi={x.viecXem.error?.message} taiLai={x.viecXem.reload} lopKhac={lopKhac} tat={dangLuu} />;
   }
   function dongCase() { return dangCase > 0 && <p className="hs-tk-phu">{t('{n} Case đang làm sẽ đóng: Kết thúc lộ trình', { n: dangCase })}</p>; }
 
@@ -322,7 +322,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
             : <ChonLop id={lt.lf.oId('lop')} ariaLabel={t('Lớp khác')} value={lt.lopMoiId} onChange={lt.setLopMoiId} invalid={lt.bamLuu && !lt.lopMoiId}
               khongKhop={lt.dsLop.data ? t('Không có lớp {lt} đang chạy', { lt: lt.r === 'RF' ? 'RF' : lt.khac ? 'FT' : 'LT' }) : t('Đang tải…')} ds={lt.r ? lopChonLoTrinhMoi(lt.r, lt.dsLop.data?.lop ?? []) : []} />)}
         </O>
-        {!b.luuTru && <OGiaoViec co={lt.taoViec} onCo={lt.setTaoViec} viec={lt.xem.data?.viec ?? null} hen={lt.hen ? tuanLich(lt.hen, hn) : null} loi={lt.xem.error?.message} taiLai={lt.xem.reload} lopKhac={lt.lopKhac && !!lt.lopMoiId} tat={khoa} />}
+        {!b.luuTru && <OGiaoViec co={lt.taoViec} onCo={lt.setTaoViec} viec={lt.xem.data?.viec ?? null} loi={lt.xem.error?.message} taiLai={lt.xem.reload} lopKhac={lt.lopKhac && !!lt.lopMoiId} tat={khoa} />}
         {!doi && dongCase()}
       </div>
     );

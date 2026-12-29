@@ -55,9 +55,43 @@ Không thêm câu SQL nào, không thêm request nào.
 
 Chú thích `ponytail:` mới: không có.
 
+## Sửa sau rà của PTA (lượt hai, làm cùng nhánh 62i)
+| Chỗ | Kiểm lại trước khi sửa | Sửa | Phép kiểm |
+|---|---|---|---|
+| 1 · Target KCK ghi sai người hẹn | Có thật: hai Head cùng lớp, cùng tuần, dòng Target của HV thứ hai ghi theo Head thứ nhất | `lenhChuyen.ts` `trongQuyetDinh`, dùng ngay trong `datKck` nên giữa khoá và cuối khoá cùng đúng | D62h-4b |
+| 2 · Ô bị máy chủ từ chối | Có thật: Target bị từ chối kéo lần bấm môn sau đó hỏng theo | `taoGopSua`: lần gửi nhiều ô bị từ chối thì gửi lại từng ô; ô sai giữ chữ, báo tại chính ô đó, có Thử lại riêng, không gửi kèm nữa. Hết phiên, mất mạng thì giữ như cũ. Học tiếp và Dừng nay cũng chỉ gửi ô vừa đổi | D62h-9 |
+| 3 · Làm mới và Hoàn tác | Có thật: bấm hai môn liền nhau, Hoàn tác chỉ lùi một | Làm mới các màn sau mỗi lần lưu được. Hoàn tác lùi hết các lần lưu của loạt bấm | D62h-10, 11 |
+| 4 · Target đang gõ bị đè | Có thật: đang gõ "6.5" thì ô thành "6.0" | Đang gõ dở thì giữ chữ; Số lượng MT cũng vậy | bấm trên app |
+| 5 · Đổi lộ trình lúc đang gửi | Ở Lịch thi **không xảy ra** (lần gửi sau vẫn vào đúng lộ trình cũ); bốn chỗ PTA nêu chưa bấm được từng chỗ | `key` đặt ngay trong `PanelBuocTiep`, phủ cả năm chỗ gọi, thay vì thêm ở từng chỗ | bấm trên app |
+| 6 · Đóng panel lúc lưu lỗi | Có thật: đóng rồi mất mạng thì im lặng | Thông báo chung "[HV] · Bước tiếp chưa lưu: …" | bấm trên app |
+
+Lúc bấm thử còn thấy một lỗi do chính bản sửa: gõ lại đúng số cũ rồi bấm Hoàn tác thì lùi nhầm lần sửa trước. Đã sửa: không có gì đổi thì không hiện Hoàn tác.
+
+Ba chỗ 2, 3, 6 chung một commit vì cùng một hàm và cùng một chỗ nhận kết quả.
+
+`ponytail:` mới, `luuChac.ts`: mất mạng **sau khi** máy chủ đã ghi, rồi bấm tiếp giá trị khác, thì Hoàn tác lùi thiếu một bước.
+
+## Sửa sau rà phần 62j (N546), làm trên nhánh này
+| Chỗ | Kiểm lại | Sửa | Phép kiểm |
+|---|---|---|---|
+| 1 · Rớt mạng giữa lúc chuyển một HV | Có thật: HV bị ghi "Lỗi hệ thống", bỏ cả ngày, người quyết nhận tin | `thiHanhGiuaKhoa`: lỗi tạm ném tiếp, cả nhóm cuộn lại và giữ hẹn | D62j-4 |
+| 2 · Nhóm đầu hỏng chặn nhóm sau | Có thật, dựng được trên Turso giả | `db.ts` `gapLoiTam`: máy bận hoặc sắp hết giờ thì dừng cả lượt; rớt mạng hoặc mất giao dịch thì giữ hẹn nhóm đó, làm nhóm kế | D62j-5, 7, 8 |
+
+Ba điều thêm ngoài lời rà, thiếu thì bản sửa 2 không đúng:
+- Phải nối lại sau khi rớt: không nối lại thì nhóm kế cũng hỏng theo (D62j-8).
+- Một lớp có hai lịch đổi GV cùng tới hạn: lịch trước bị giữ thì lịch sau của lớp đó cũng đợi, không thì lượt sau lịch cũ đè lên GV mới (D62j-6).
+- `batDauHenDenHan` lúc đọc trước đây không có hạn giờ, nay 3 giây như chuyển lớp.
+
+Các `catch` khác trong lượt quét: hẹn Quay lại học vốn đã giữ hẹn, nay dùng chung `gapLoiTam`; đường cuối khoá, Bảo lưu, Dừng học không có `catch` từng HV. "Ngay hôm nay" dùng chung hàm: rớt mạng vẫn huỷ cả lần lưu như trước, câu báo đổi từ "Chưa chuyển được…" sang câu lỗi chung của app.
+
+`ponytail:` mới, `db.ts`: nhóm đầu mà tự nó mất hơn 3 giây mới hỏng thì lượt quét lúc đọc hết hạn trước khi tới nhóm sau; nhóm sau khi đó chỉ chạy ở hàm sáng thứ Hai. Gặp thật thì cho nhóm vừa hỏng xuống cuối hàng.
+
 ## Để bấm thử cuối
 - Head, HV đang hẹn Lộ trình mới: bấm nhanh bốn, năm nút Môn học liền nhau, rồi mở lại panel: đúng cái vừa thấy; Lịch sử có dòng cho các lần sửa.
 - Đổi Môn học rồi gõ ngay Target khi đang "Đang lưu…": chữ không mất.
 - Ngắt mạng, bấm một môn: báo lỗi tại ô, môn vẫn hiện; nối mạng, bấm Thử lại.
 - Đổi Lớp có hộp giao việc: đóng hộp thì Lớp về như cũ; Hoàn tác sau khi lưu thì các ô về đúng lần trước.
 - TVV, GVCN mở Lịch sử của HV vừa được hệ thống chuyển lớp: "Hệ thống · theo hẹn của …".
+- Gõ Target sai luật máy chủ rồi bấm một môn: môn lưu, lỗi nằm ở ô Target, chữ còn.
+- Bấm ba môn liền nhau rồi Hoàn tác: về đúng trước loạt bấm.
+- Đóng panel khi đang lưu lúc mất mạng: có thông báo.

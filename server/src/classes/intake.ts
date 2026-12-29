@@ -580,11 +580,17 @@ function baoTvvMoi(p: Principal, cls: { id: number; code: string }, nhap: number
     ...(ds.length === 1 ? { entityType: 'student', entityId: ds[0].id } : { entityType: 'class', entityId: cls.id, duong: `/hoc-vien/lop/${cls.id}` }) })));
 }
 
+/** N543: ngày HV mới đầu tiên vào học, lớp chưa khai giảng thì không trước ngày khai giảng. */
+const tuanVaoLop = (classId: number, rows: readonly { startWeek?: string | null }[]): string | null => {
+  const mo = tuanKhaiGiang(classId), som = rows.map((r) => r.startWeek).filter((x): x is string => !!x).sort()[0] ?? null;
+  return mo && (!som || mo > som) ? mo : som;
+};
 /** Đợt 13 (N367): xem trước ở panel + việc sẽ giao nếu thêm, cho hộp báo. `rows` rỗng = không có quyền thêm ở lớp này → không kể người nhận. `commitIntake` không đi qua đây. */
 export function xemTruocNhap(p: Principal, input: Parameters<typeof previewIntake>[1] & { classId: number | null }): IntakePreview & { viec: ViecSeGiao[] } {
   const r = previewIntake(p, input);
   if (!r.rows.length || !input.classId) return { ...r, viec: [] };
-  const viec = [...seGiaoTuyenLe(p.userId, 'hv_moi', [input.classId]).get(input.classId) ?? []];
+  const vao = tuanVaoLop(input.classId, r.rows);
+  const viec = [...seGiaoTuyenLe(p.userId, 'hv_moi', [input.classId], { tuan: vao }).get(input.classId) ?? []];
   /* N401 ③: có HV đã học từ trước tuần này → Công việc sinh thêm việc Xác nhận cấp bậc (cùng mốc `HV_TUNG_HOC_SQL`), hộp phải kể đủ. */
   const homNay = demoToday(), tuan = mondayOf(homNay);
   if (r.rows.some((x) => x.startWeek && x.startWeek < tuan && x.fullName && !x.issues.some((i) => i.muc === 'loi'))) {
@@ -795,7 +801,7 @@ export function commitIntake(
     if (out.nhap) tuyenLe(p, 'hv_moi', { khoa: out.nhap, lop: cls.id, hv: ok.map((r, i) => ({ id: studentIds[i], ten: r.fullName ?? '' })),
       dong: ok.map((r) => `- **${r.fullName ?? ''}**${[r.baselineScore != null && r.baselineScore !== '' ? `Đầu vào ${r.baselineScore}` : null,
         r.target != null && r.target !== '' ? `Target ${r.target}` : null, r.examDate ? `Dự kiến thi ${ngayNgan(String(r.examDate))}` : null].filter(Boolean).map((x) => ` · ${x}`).join('')}`),
-      tao: docTaoViec('hv_moi', input.taoViec) });
+      tao: docTaoViec('hv_moi', input.taoViec), tuan: tuanVaoLop(cls.id, ok) });
     if (out.nhap) baoTvvMoi(p, cls, out.nhap, ok.map((r, i) => ({ id: studentIds[i], ten: r.fullName ?? '', tvv: r.consultantUserId ?? null })), luc);
     if (key) {
       donKhoaGuiCu(conn, nowIso());
@@ -997,7 +1003,7 @@ export function taoLopHangLoat(p: Principal, input: { rows: unknown; idempotency
     const lop = ok.map((d, i) => { const r = ghiDongTaoLop(p, d); sauMoiDong?.(i); return r; });
     /* S3 L34: lớp mới → việc GV · BPXL nhận thông tin (ô "Tạo việc") hoặc chỉ chuông. ponytail: vài câu mỗi lớp — lô tạo lớp ≤ TOI_DA_DONG_TAO_LOP, hiếm. */
     const tao = docTaoViec('lop_moi', input.taoViec);
-    ok.forEach((d, i) => tuyenLe(p, 'lop_moi', { khoa: lop[i].id, lop: lop[i].id, hv: [], dong: d.tuanBatDau ? [`- Khai giảng: ${tuanLich(d.tuanBatDau, demoToday())}`] : [], tao }));
+    ok.forEach((d, i) => tuyenLe(p, 'lop_moi', { khoa: lop[i].id, lop: lop[i].id, hv: [], dong: d.tuanBatDau ? [`- Khai giảng: ${tuanLich(d.tuanBatDau, demoToday())}`] : [], tao, tuan: d.tuanBatDau }));
     const out: KetQuaTaoLopHangLoat = { ok: true, lop };
     if (lop.length > 1) {
       writeAudit({ actorUserId: p.userId, action: 'class.bulk_create', entityType: 'class', entityLabel: `${lop.length} lớp`,

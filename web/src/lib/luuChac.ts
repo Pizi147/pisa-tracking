@@ -99,37 +99,65 @@ export function dongSauKhiLuu(hang: HangLuu, onClose: () => void, baoLoi: (n: nu
   };
 }
 
+/** Máy chủ từ chối nội dung (4xx). Hết phiên, chờ quá lâu, gửi quá dày thì như mất mạng: chữ không sai, gửi lại được. */
+const biTuChoi = (e: unknown) => { const s = (e as { status?: number } | null)?.status ?? 0; return s >= 400 && s < 500 && ![401, 408, 429].includes(s); };
+type PhanO = Record<string, unknown>;
+export type TinGop<R> = { tt: 'dang' } | /** Một lần gửi đã vào máy chủ. */ { tt: 'luu'; r: R } | { tt: 'hong'; o: string; loi: unknown }
+  | /** Hết phần chờ: mọi lần lưu từ lần báo `da` trước (Hoàn tác lùi hết), ô lưu sau cùng. */ { tt: 'da'; ds: R[]; o: string | null } | /** Mất mạng: phần chờ giữ nguyên. */ { tt: 'loi'; loi: unknown };
 /**
- * Đợt 62h (ý 4): các ô "bấm là lưu" của MỘT lựa chọn (Bước tiếp đã lưu). `sua(ô mới)` gộp vào phần chưa tới máy chủ (`phu`) rồi gửi cả phần đó, mỗi lúc MỘT lần gửi:
+ * Đợt 62h (ý 4): các ô "bấm là lưu" của MỘT lựa chọn (Bước tiếp đã lưu). `sua(ô, giá trị)` xếp vào phần chờ rồi gửi cả phần đó, mỗi lúc MỘT lần gửi:
  * bấm tiếp khi đang gửi thì xong lần này gửi thêm một lần với mọi ô mới nhất, nên máy chủ nhận đúng thứ tự và lần cuối = cái người bấm đang thấy.
- * Lỗi: `phu` giữ nguyên (ô vẫn hiện lựa chọn), `thuLai` gửi lại. Báo `da` / `loi` chỉ khi không còn lần nào chờ; `da` kèm phản hồi cuối.
+ * Mất mạng: phần chờ giữ nguyên (ô vẫn hiện lựa chọn), `thuLai()` gửi lại. Máy chủ từ chối: lần gửi có nhiều ô thì gửi lại từng ô để biết ô nào; ô đó ra khỏi phần chờ
+ * (`hong`, vẫn hiện, không gửi kèm lần sau), `thuLai(ô)` gửi lại riêng nó.
+ * ponytail: mất mạng SAU khi máy chủ đã ghi rồi bấm tiếp giá trị khác thì lần đó không vào `ds` (Hoàn tác lùi thiếu một bước); muốn đúng cả ca đó phải có mã lượt ở máy chủ.
  */
-export function taoGopSua<R>(gui: (phu: Record<string, unknown>) => Promise<R>, bao: (x: { tt: 'dang' } | { tt: 'da'; r: R } | { tt: 'loi'; loi: unknown }) => void) {
-  let phu: Record<string, unknown> = {};
-  let dang: Promise<void> | null = null;
-  let con = false;
+export function taoGopSua<R>(gui: (phu: PhanO) => Promise<R>, bao: (x: TinGop<R>) => void) {
+  const cho = new Map<string, PhanO>(), hong = new Map<string, { them: PhanO; loi: unknown }>();
+  let dang: Promise<void> | null = null, bamTiep = false, rieng = 0, ds: R[] = [], oCuoi: string | null = null;
+  const xep = (o: string, them: PhanO) => { hong.delete(o); cho.delete(o); cho.set(o, them); };   // xuống cuối: đúng thứ tự bấm
   const chay = async () => {
     bao({ tt: 'dang' });
-    for (;;) {
-      con = false;
-      let kq: { r: R } | { loi: unknown };
-      try { kq = { r: await gui({ ...phu }) }; } catch (loi) { kq = { loi }; }
-      if (con) continue;   // đã bấm tiếp: lần sau gửi đủ, lỗi của lần này không còn nghĩa
-      dang = null;
-      if ('loi' in kq) { bao({ tt: 'loi', loi: kq.loi }); throw kq.loi; }
-      phu = {};
-      return bao({ tt: 'da', r: kq.r });
+    while (cho.size) {
+      const lan = rieng > 0 ? [...cho].slice(0, 1) : [...cho];
+      bamTiep = false;
+      let r: R;
+      try { r = await gui(Object.assign({}, ...lan.map(([, x]) => x))); } catch (loi) {
+        if (!biTuChoi(loi)) {
+          rieng = 0;
+          if (bamTiep) continue;   // đã bấm tiếp: lần sau gửi đủ, lỗi của lần này không còn nghĩa
+          dang = null; bao({ tt: 'loi', loi }); throw loi;
+        }
+        if (lan.length > 1) { rieng = lan.length; continue; }
+        rieng = Math.max(0, rieng - 1);
+        const [o, them] = lan[0];
+        if (cho.get(o) === them) { cho.delete(o); hong.set(o, { them, loi }); bao({ tt: 'hong', o, loi }); }   // ô vừa bấm lại: chỉ xét giá trị mới
+        continue;
+      }
+      rieng = Math.max(0, rieng - 1);
+      ds.push(r); oCuoi = lan.at(-1)![0];
+      for (const [o, x] of lan) if (JSON.stringify(cho.get(o)) === JSON.stringify(x)) cho.delete(o);
+      bao({ tt: 'luu', r });
     }
+    dang = null;
+    const x = { tt: 'da' as const, ds, o: oCuoi };
+    ds = []; oCuoi = null;
+    bao(x);
   };
   const luu = (): Promise<void> => {
-    if (dang) con = true; else { const p = chay(); dang ??= p; }
+    if (dang) bamTiep = true; else { const p = chay(); if (cho.size) dang ??= p; else return p; }
     return dang!;
   };
   return {
-    sua: (them: Record<string, unknown>) => { phu = { ...phu, ...them }; return luu(); },
-    thuLai: luu,
-    phu: () => phu,
-    datPhu: (x: Record<string, unknown>) => { phu = x; },
+    /** Lỗi ném ra: mất mạng, hoặc chính ô này bị từ chối. */
+    sua: async (o: string, them: PhanO) => { xep(o, them); await luu(); const h = hong.get(o); if (h?.them === them) throw h.loi; },
+    thuLai: (o?: string) => { const h = o ? hong.get(o) : null; if (h) xep(o!, h.them); return luu(); },
+    /** Phần đang hiện mà máy chủ chưa có. */
+    phu: (): PhanO => Object.assign({}, ...[...hong.values()].map((h) => h.them), ...cho.values()),
+    hong: () => [...hong],
+    coCho: () => cho.size > 0,
+    /** Chụp / trả phần chưa lưu (đóng hộp giao việc = bỏ lần đổi đó); `null` = bỏ hết. Chỉ gọi khi không đang gửi. */
+    chup: () => ({ cho: [...cho], hong: [...hong] }),
+    tra: (x: { cho: [string, PhanO][]; hong: [string, { them: PhanO; loi: unknown }][] } | null) => { cho.clear(); hong.clear(); x?.cho.forEach(([o, v]) => cho.set(o, v)); x?.hong.forEach(([o, v]) => hong.set(o, v)); },
     dangGui: () => !!dang,
     /** Chờ lần gửi đang chạy xong (kể cả lỗi). */
     xong: async () => { while (dang) await dang.catch(() => {}); },
