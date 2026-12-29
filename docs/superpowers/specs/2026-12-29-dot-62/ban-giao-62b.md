@@ -79,7 +79,7 @@ PTA rà ra năm lỗi, cả năm tái hiện được bằng phép kiểm đỏ 
 
 ### Hai lỗi nhẹ rà lần hai (đều tái hiện được, phép kiểm đỏ trước)
 - **Case giữ ở GV cũ, Head xoá PA cuối sau ngày đổi** (D62b-16): `kyCuoiXong` lấy ngày muộn hơn giữa ngày hết PA và lần đặt lại hạn Thêm PA gần nhất (`dat_lai:han_them_pa`, cùng câu, không thêm lượt). Case thôi giữ ở lượt quét kế tiếp, tức lần mở trang đầu tiên sau khi xoá. GV cũ tự xoá PA, hoặc Head xoá trước ngày đổi: vẫn là việc GV cũ. Mở lại Case cũng đặt lại hạn nên tính như vậy.
-- **Link Thêm PA mở ra dòng đã xong cũ** (D62b-17): khoá `support:<Case>` tìm việc đang mở trước, không có mới tới việc đã xong (`moViecGoc`). Head chỉ gặp lỗi này khi lần một xong trong 7 ngày gần đây (sổ người làm); chính GV thì gặp mọi lúc. Link việc loại khác không đổi.
+- **Link Thêm PA mở ra dòng đã xong cũ** (D62b-17): khoá `support:<Case>` tìm việc đang mở trước, không có mới tới việc đã xong (`moViecGoc`). Head chỉ gặp lỗi này khi lần một xong trong 7 ngày gần đây (sổ người làm). Link việc loại khác không đổi.
 
 ## Đã kiểm
 - `tsc` máy chủ và web sạch. Gỡ mã từng ý thì cả 14 ca D62b đỏ, trả lại thì xanh.
