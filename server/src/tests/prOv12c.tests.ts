@@ -180,7 +180,8 @@ export async function runPrOv12cTests(t: YThucTestKit) {
       if (!daXacNhan) {
         assert(!sau, 'Case chưa xác nhận PA phải bị xoá hẳn');
         assert(!all('SELECT 1 FROM case_issues WHERE case_id = ?', c.id).length && !all('SELECT 1 FROM case_interventions WHERE case_id = ?', c.id).length, 'xoá cả nguyên nhân / PA');
-        assert(one(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'case.xoa_overall_dat' AND entity_id = ?`, c.id).n === 1, 'nhật ký xoá');
+        /* N541: đưa Speaking về "chưa thi" làm lượt hết chốt nên Case về tạm trước, đạt lại thì vào Thùng rác (khôi phục được) như Case tạm. */
+        assert(one(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'case.bo_tam' AND entity_id = ?`, c.id).n === 1, 'nhật ký xoá');
       } else {
         assert(sau && sau.status !== 'done', `Case ${ca} phải giữ`);
         assert(one(`SELECT COUNT(*) n FROM case_milestones WHERE case_id = ? AND kind = 'overall_dat'`, c.id).n === 1, 'thiếu mốc Overall đã đạt');
