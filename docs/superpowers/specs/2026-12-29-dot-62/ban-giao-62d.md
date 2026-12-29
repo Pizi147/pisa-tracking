@@ -81,16 +81,33 @@ Bản chép `mig.sqlite` ra thư mục tạm, đã migrate. So 860 câu trả l�
 ## PTA cần biết
 
 **Luật nói chưa tới, đã chọn cách ít đổi nhất**
-- ⑮ Tab "Đang SOS" của BPXL nay có số, nhưng bấm vào vẫn ra câu "dành cho người theo dõi Case" như trước. Khuyến nghị: ẩn tab này với BPXL như Admin.
+- ⑮ Tab "Đang SOS" của BPXL nay có số, nhưng bấm vào vẫn ra câu "dành cho người theo dõi Case" như trước. Chủ SP chốt 29/12: giữ nguyên, không ẩn tab.
 - ⑯ "Case" hiểu là việc Case, PA và mọi việc gắn một Case. Phối hợp SOS, Meeting, Vi phạm, Trao đổi với PH, việc giao tay vẫn hiện như Head. Panel Phối hợp SOS mở được với quyền Admin vốn có, trong đó có số thiếu so với kỳ vọng.
 - ⑯ Chỉ mở phần đã xong. "Chưa xong" của Admin vẫn là việc chấm và việc của mình, nên số hai bên không cùng phạm vi. Ô Chọn người vẫn chỉ kể GV đang có việc chấm.
 - ⑯ Admin kiêm Lead BPXL: giữ như trước (chỉ người của đội BPXL), không cộng thêm phần Admin.
 - ⑰ Phiếu của lần chuyển lớp thì GV cùng chi nhánh vốn đọc được từ trước; không đổi.
 - ⑭ "Đánh dấu đã đọc tất cả" ở chuông cũng tính là đã đọc. PA đã huỷ hoặc Case đã đóng thì không có Hoàn tác.
 
-**Lỗi có trước, chưa sửa**
-- Đã xong, nút "Xem thêm": danh sách sắp bằng một cách so chữ, cắt trang bằng cách khác (`viecDaXong.ts` `daXongCua`), nên có thể rơi một dòng ở mép trang. Mọi vai đều dính; phép kiểm 62d-16a gặp đúng một dòng như vậy.
-- Mở việc theo khoá (`/my-work/mo`, `moViec.ts` `viecNguoiKhac`): theo code, đường này không lọc Case và chi nhánh khi Admin xem việc đã xong của một GV. Chỉ đọc code, chưa thử. Nên xem khi chạy `/security-review`.
+**Cần quyết**
+- Head, GĐCN mở bằng link được việc đã xong của GV mình ở chi nhánh khác (GV dạy hai chi nhánh), dù danh sách Đã xong không hiện việc đó (chủ SP 06/11: quản lý chỉ việc ở chi nhánh mình). Có từ trước, giữ nguyên để không mất quyền đang có. Muốn chặn: bỏ điều kiện `cham-diem` ở `viecNguoiKhac`.
+
+## Hai lỗi có trước, đã sửa (PTA giao 29/12, sau khi gộp `claude/dot-62` ee648fc2f)
+
+| Lỗi | Gốc | Sửa ở đâu | Phép kiểm |
+|---|---|---|---|
+| Đã xong, "Xem thêm" rơi dòng (mọi vai) | Sắp bằng `localeCompare`, cắt trang bằng `<`: hai phép so xếp dấu câu và chữ có dấu khác nhau | `phanTich/viecDaXong.ts` (`catTrang`): sắp và cắt cùng phép `<` trên "ngày, khoá việc, người làm". Cần người làm vì hai người làm hai kỳ của một PA là hai dòng cùng khoá (bản chép: 8 cặp). Thứ tự các dòng cùng một ngày có thể đổi nhẹ, ngày mới vẫn ở trên | 62d-1a (100 dòng cùng giờ, tên môn có dấu), 62d-1a2 (hai dòng cùng khoá ở mép trang); 62d-16a, 16b nay bắt số dòng tải hết bằng số đếm |
+| Admin mở bằng link việc đã xong của GV: thấy cả Case, PA và việc chi nhánh khác | `worklist/moViec.ts` (`viecNguoiKhac`) đọc thẳng việc của GV, không qua phần lọc của danh sách | Admin đi qua `daXongCuaNguoi`, đúng hàm của danh sách, không viết điều kiện thứ hai. Vai khác giữ đường cũ | 62d-1b (Admin hai chi nhánh, Head, GĐCN, CX, QT, GV, TVV, BPXL) |
+
+Admin mở link việc bị chặn thì nhận "Không tìm thấy việc" (404).
+
+Trên bản chép:
+- "Xem thêm": 56 người có hơn một trang, trước thiếu 1 dòng (một GV: 134 việc, tải được 133), sau đủ. "Tất cả" của hai Head, hai Admin, Quản trị cũng đủ, không trùng.
+- Mở bằng link: 264 lần mở của Admin, TVV kiêm Admin, Quản trị, CX, BPXL, Lead TVV, trước và sau chỉ khác 12 lần, đều là Admin với việc Case hoặc việc chi nhánh khác. Head, GĐCN không nằm trong lượt đo này; phép kiểm 62d-1b giữ hai vai đó.
+- Không thêm câu SQL nào (đọc theo code, không đo lại).
+
+Phép kiểm: mọi tệp có dùng hai đường này đều đạt (39 tệp), trừ một tệp đỏ sẵn ở dưới.
+
+**Đỏ sẵn trên `claude/dot-62` ee648fc2f, không do phần này** (đã chạy lại với mã chưa sửa, đỏ y hệt): `prDot28a` GB-8 (mở lại Case: 35 lượt mạng, trần 34) và GB-13 (Kết thúc PA: 17 lượt, trần 16). Chưa tìm phần nào của đợt gây ra.
 
 ## Để bấm thử cuối
 
@@ -98,4 +115,5 @@ Bản chép `mig.sqlite` ra thư mục tạm, đã migrate. So 860 câu trả l�
 2. Admin mở Công việc › Đã xong: thấy việc của mọi người trong chi nhánh, có tên người làm, không việc Case; đổi "Của GV", chọn một GV, bấm từng mục bên trái.
 3. GV mở Hành trình của HV cùng chi nhánh mà mình không dạy: có GV cũ, GV mới, ai còn nợ bàn giao.
 4. Lead TVV mở lớp có HV chưa có TVV, tab Ý thức - Vi phạm: chọn TVV ngay ở dòng, rồi Hoàn tác.
-5. Head trả lời xin ý kiến rồi bấm Hoàn tác: thẻ về Chờ duyệt, GV không còn tin. GV đọc tin rồi thì ở Đã xử lý không còn nút Hoàn tác, Sửa trả lời vẫn còn.
+5. Công việc › Đã xong, bấm "Xem thêm" tới hết: số dòng bằng số ở đầu trang.
+6. Head trả lời xin ý kiến rồi bấm Hoàn tác: thẻ về Chờ duyệt, GV không còn tin. GV đọc tin rồi thì ở Đã xử lý không còn nút Hoàn tác, Sửa trả lời vẫn còn.
