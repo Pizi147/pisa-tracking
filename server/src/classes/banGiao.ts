@@ -239,12 +239,13 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
         WHERE sc.status != 'done' AND sc.student_id IN (${ph}) ORDER BY sc.id`,
     ).all(...lo) as any[]);
   });
-  const baiChuaLam = new Map<number, number>();
+  /* N540 (Đợt 62f ý 5): chỉ bài của LỚP NGUỒN đã tới tuần mà còn ô chờ điểm — không phải bài lộ trình mới ở lớp đích, không phải bài tuần sau. */
+  const baiChoDiem = new Map<number, number>();
   theoLo(sids, (lo, ph) => {
     for (const r of conn.prepare(
       `SELECT a.student_id, COUNT(*) AS n FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}   -- lỗi chủ SP 28/10: chỉ lượt hiện tại
-        WHERE a.status = 'planned' AND ${BO_MT_THEM_SQL('a')} AND a.student_id IN (${ph}) GROUP BY a.student_id`,
-    ).all(...lo) as any[]) baiChuaLam.set(r.student_id, r.n);
+        WHERE a.status = 'planned' AND ${BO_MT_THEM_SQL('a')} AND a.class_id = ? AND a.o_cho_tu <= ? AND a.student_id IN (${ph}) GROUP BY a.student_id`,
+    ).all(nguon.id, demoToday(), ...lo) as any[]) baiChoDiem.set(r.student_id, r.n);
   });
   /* PR-S5F-a (planning chốt): PA bổ trợ Giữa khoá CHƯA ghi kết quả cuối không tự khép khi chuyển — người dạy cũ ghi tiếp; phiếu nói rõ. */
   const paDo = new Map<number, string[]>();
@@ -276,7 +277,7 @@ export function tuDienTheoLo(nguon: { id: number; ct: string | null }, ds: { id:
         ...(c.sang_tu && c.owner ? { sang: { ten: c.owner, tu: c.sang_tu } } : {}),
       })),
       yThuc: `${bacTen} · ${cho > 0 ? `${cho} vi phạm chờ xử lý` : 'không có vi phạm chờ xử lý'}`,
-      viecConDo: [...(n > 0 ? [`${n} bài chưa làm`] : []), ...(paDo.get(l.student_id) ?? [])].join(' · ') || 'Không có',
+      viecConDo: [...(n > 0 ? [`${n} bài chờ điểm`] : []), ...(paDo.get(l.student_id) ?? [])].join(' · ') || 'Không có',
     });
   }
   return out;

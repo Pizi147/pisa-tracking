@@ -16,7 +16,7 @@ export const EN_DOT61 = {
   'Chưa đổi người, hạn, theo dõi. Kết quả PA ở mục Lịch sử.': 'No change of owner, due date or followers yet. Action results are under History.',
   'Quyết định chuyển lớp đã huỷ.': 'The class transfer was cancelled.',
   'Đã đổi ngày': 'Date changed',
-  '{n} bài chưa làm': (b) => `${b.n} ${Number(b.n) === 1 ? 'test' : 'tests'} not taken`,
+  '{n} bài chờ điểm': (b) => `${b.n} ${Number(b.n) === 1 ? 'test' : 'tests'} awaiting scores`,
   'PA bổ trợ Progress Test {mon} chờ Kết quả cuối': 'Extra support after Progress Test {mon}: awaiting final result',
   'PA bổ trợ Progress Test {mon} chờ Kết quả cuối ({gv})': 'Extra support after Progress Test {mon}: awaiting final result ({gv})',
   /* Ý 62: tin cũ mở việc, Case không còn. */

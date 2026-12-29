@@ -37,7 +37,7 @@ export async function runPrCtTests(t: YThucTestKit) {
   check('VH3 · Bàn giao "Cần lưu ý" (d17): gopCase gộp Case cùng đầu; viecDoNgoaiLe bỏ "Không có"', () => {
     const g = d.gopCase(['Final Test FOU · Listening không đạt', 'Final Test FOU · Reading không đạt', 'Mock · S chưa đạt', 'Case lẻ']);
     assert(JSON.stringify(g) === JSON.stringify(['Final Test FOU · Listening · Reading không đạt', 'Mock · S chưa đạt', 'Case lẻ']), JSON.stringify(g));
-    assert(d.viecDoNgoaiLe('Không có') === null && d.viecDoNgoaiLe('1 bài chưa làm') === '1 bài chưa làm', 'viecDoNgoaiLe');
+    assert(d.viecDoNgoaiLe('Không có') === null && d.viecDoNgoaiLe('1 bài chờ điểm') === '1 bài chờ điểm', 'viecDoNgoaiLe');
   });
   check('CT (1d) · coPhieu (N128 ①): trừ Dừng học hẳn + bảo lưu · canLopDich: trừ Tạm dừng học (bảo lưu) và Dừng học hẳn', () => {
     for (const h of d.HUONG_LENH) {

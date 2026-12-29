@@ -158,4 +158,17 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     hoanTac.hoanTacChuyenNgay(P.mbManager, nguon, kq.dao, 'classes'); xoaNho();
     bang(anh([b.sid, c.sid]) === t2, true, 'cả lớp: về như trước');
   }));
+
+  // ------------------------------------------------------------------ ý 5 · "bài chưa làm" ở phiếu bàn giao
+  check('62f-5 · Việc còn dở của phiếu: chỉ bài của lớp nguồn đã tới tuần còn chờ điểm; MT của lộ trình FT mới, bài tuần sau không tính; hết chờ thì "Không có"', thu(() => {
+    const nguon = lop('BE', 4), ft = lop('FT', 1, true), [a, b] = [boBai(nguon), em(nguon)];
+    gan(nguon, GV[0].userId, null, true); xoaNho();
+    bai(b, nguon, 'final', deu(8));
+    ra(nguon, [{ sid: a.sid, dich: ft, tuan: deu(2) }, { sid: b.sid, dich: ft, tuan: deu(2) }]);
+    const do1 = () => { xoaNho(); return [a, b].map((x) => bg.phieuBanGiao(P.mbManager, { lenhId: lenhCua(x.sid).id }).ds[0].tuDien.viecConDo); };
+    bang(do1(), ['2 bài chờ điểm', 'Không có'], 'trước khi chuyển: tuần trước + tuần này');
+    lenh.thiHanhLenhDenHan(deu(2));
+    assert(get(`SELECT COUNT(*) n FROM assessment_attempts WHERE student_id = ? AND class_id = ? AND status = 'planned'`, b.sid, ft).n > 0, 'FT chưa xếp MT');
+    bang(do1(), ['2 bài chờ điểm', 'Không có'], 'sau khi sang FT');
+  }));
 }
