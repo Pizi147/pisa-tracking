@@ -17,7 +17,7 @@ import { badRequest, forbidden, notFound } from '../util.ts';
 import { CYCLE_OUTCOME_LABEL, docMaLuot, kyThiCuaChuongTrinh, NHAN_SAU_THI, nhanMaLuot, PERMISSIONS, tenMon, tuanLich, type LuaChonSauThi } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { NGUOI_NK, TEN_NK } from './audit.ts';
-import { TEN_GHI_CHU, TEN_TRUONG_PH, lichSuSua, viecHen, truongSuaCaLop, xemLichSuHv, xemPhCuaEm } from '../students/lichSuSua.ts';
+import { TEN_GHI_CHU, TEN_TRUONG_PH, lichSuSua, COT_BT_TRUOC, oBuocTiep, TEN_O_BT, viecHen, truongSuaCaLop, xemLichSuHv, xemPhCuaEm } from '../students/lichSuSua.ts';
 import { scoreHistoryOf } from '../fasttrack/attempts.ts';
 import { tenBaiLop } from '../normal/regular.ts';
 import { coTheNhapThiThat } from '../loTrinh/thiThat.ts';
@@ -77,7 +77,7 @@ function batDauNeu(coTu: string | null | undefined, tiep: number | null): string
 
 // ------------------------------------------------------------------ đọc nhật ký theo con trỏ id
 
-type DongNk = { id: number; action: string; label: string | null; b: Record<string, any>; f: Record<string, any>; luc: string; uid: number | null; ten: string | null; hv: string | null };
+type DongNk = { id: number; action: string; label: string | null; b: Record<string, any>; f: Record<string, any>; luc: string; uid: number | null; ten: string | null; hv: string | null; bt?: string | null };
 /** `n` nhóm lọc · `hvId` em của dòng nhập HV · `lo` [tu, den] dòng nhật ký của một lần Sửa cả lớp — chỉ dùng trong máy chủ, bỏ trước khi trả. */
 type TruongNhom = TruongLs & { n?: string; hvId?: number; lo?: [number, number] };
 type Khoi = MucLs & { id: number; uid: number | null; action: string; truong: TruongNhom[] };
@@ -87,8 +87,8 @@ type Khoi = MucLs & { id: number; uid: number | null; action: string; truong: Tr
  * `gop` cho phép) gộp một mục — trường đổi hai lần lấy cũ của lần đầu, mới của lần sau (như OV-13j). Lọc nhóm có thể làm trống cả lô → đọc tối đa 4 lô.
  */
 function docNhatKy(where: string, thamSo: unknown[], tiep: number | null, loc: string | null,
-  doi: (r: DongNk) => { nguon: string | null; lyDo: string | null; truong: TruongNhom[]; khoiPhuc?: true } | null, gop: (a: string, b: string) => boolean = () => false): { dong: MucLs[]; tiep: number | null } {
-  const cau = db().prepare(sqlNhatKy(where));
+  doi: (r: DongNk) => { nguon: string | null; lyDo: string | null; truong: TruongNhom[]; khoiPhuc?: true } | null, gop: (a: string, b: string) => boolean = () => false, cotThem = ''): { dong: MucLs[]; tiep: number | null } {
+  const cau = db().prepare(sqlNhatKy(where, cotThem));
   const khoi: Khoi[] = [];
   let truoc = tiep ?? Number.MAX_SAFE_INTEGER;
   let conNua = true;
@@ -124,8 +124,8 @@ function docNhatKy(where: string, thamSo: unknown[], tiep: number | null, loc: s
   };
 }
 
-export const sqlNhatKy = (where: string) =>
-  `SELECT a.id, a.action, a.entity_label label, a.before_json b, a.after_json f, a.created_at luc, a.actor_user_id uid, ${TEN_NK} ten, s.full_name hv
+export const sqlNhatKy = (where: string, cotThem = '') =>
+  `SELECT a.id, a.action, a.entity_label label, a.before_json b, a.after_json f, a.created_at luc, a.actor_user_id uid, ${TEN_NK} ten, s.full_name hv${cotThem}
      FROM audit_logs a LEFT JOIN users u ON u.id = ${NGUOI_NK} LEFT JOIN students s ON a.entity_type = 'student' AND s.id = a.entity_id
     WHERE ${where} AND a.id < ? ORDER BY a.id DESC LIMIT ?`;
 
@@ -327,12 +327,12 @@ function thiThat(p: Principal, cycleId: number, tiep: number | null): TrangLs {
   const r = docNhatKy(`a.entity_type = 'learning_cycle' AND a.entity_id = ? AND a.action IN (${VIEC_THI.map(() => '?').join(',')})`, [cycleId, ...VIEC_THI], tiep, null, (r) => ({
     nguon: chu(r.f._nguon), lyDo: chu(r.f.lyDo),   // dòng hệ thống: người đã là "Hệ thống" — không lặp ở nguồn; SUA-LUU-TRU: "Khôi phục bản trước"
     ...(r.action === 'cycle.thi_that' && r.b._hoan && coTheKp() ? { khoiPhuc: true as const } : {}),
-    truong: Object.keys(r.f).filter((k) => TRUONG_THI[k]).map((k) => {
+    truong: [...Object.keys(r.f).filter((k) => TRUONG_THI[k]).map((k): TruongNhom => {
       const [ten, hien0, cuKhoa] = TRUONG_THI[k];
       const hien = kt && hien0 === band ? chu : hien0;   // P13: KET / PET — điểm Cambridge số nguyên, không định dạng band
       return { ten, cu: hien(r.b[cuKhoa ?? k] ?? (k === 'khongThi' ? false : null)), moi: hien(r.f[k]) };
-    }),
-  }));
+    }), ...(r.action === 'cycle.buoc_tiep' ? [...oBuocTiep(r.f, r.bt ?? null)].map(([k, [cu, moi]]): TruongNhom => ({ ten: TEN_O_BT(k), cu, moi, ...(k !== 'bt_ly_do' ? { heThong: true as const } : {}) })) : [])],   // Đợt 62h
+  }), undefined, `, ${COT_BT_TRUOC} bt`);
   return { ...r, nhom: [], batDau: batDauNeu(c.created_at, r.tiep) };
 }
 
