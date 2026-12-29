@@ -101,5 +101,14 @@ Ca trong ảnh có trên bản chép: lệnh 394 (lớp 102 sang 121, ra lệnh 
 
 **[M]** ca của chủ SP: Speaking dưới kỳ vọng, huỷ L R W → có việc Chọn bước; xếp lại L R W sang tuần khác → không vai nào còn việc, tin chưa đọc hết, chuông và số đếm khớp; Hoàn tác xếp lịch → việc về đủ; nhập đủ điểm vẫn trượt → một việc mới, hạn mới. Lặp với tuyến đã mở, một bước đã ghi. Chạy trên bản chép với ca có thật (MT4 của một HV lớp CP FT 137). **[B]** ảnh Công việc của GVCN trước và sau.
 
+## 62h · Lịch sử ghi đúng ai làm (chủ SP hỏi 29/12, ĐỀ XUẤT, chờ chủ SP)
+**Chủ SP hỏi:** Lịch sử của một HV lớp UB FT 16 có ba khối lúc 00:05 28/12 mang tên một Quản trị, người đó nói không sửa gì.
+
+**Đã tra (đọc mã và bản chép tới 25/12 01:46):** 00:05 thứ Hai là lượt quét đêm `batDauHenDenHan`, thi hành Bước tiếp › Lộ trình mới hẹn W5 DEC. TVV hẹn 24/12 16:16 sang UB FT 27. Bản chạy lại giữ UB FT 16 dưới tên khác, nên từ 25/12 tới 27/12 có một lần lưu lại Bước tiếp bằng tài khoản đó (`buoc_tiep_boi` chỉ đổi ở `chonBuocTiep`). Khớp nhất: một lần bấm nút "Giữ {lớp}" ở `PanelLoTrinhMoi.tsx:434`, lưu ngay. Dữ liệu thật chưa xem được, chủ SP chạy câu tra ở Turso.
+
+1. Máy thi hành lịch hẹn (Lộ trình mới, Học tiếp, chuyển lớp, quay lại học) thì Lịch sử ghi "Máy · theo hẹn của …", không ghi như người đó vừa bấm.
+2. Sửa ô của Bước tiếp đang hẹn (Lớp, Target, Môn, Thi tiếp) phải có dòng ở Lịch sử: nay `lichSuSua.ts` chỉ so `buocTiep` và `buocTiepHen`, hai ô không đổi thì cả dòng bị ẩn.
+3. "Bước tiếp: trống → true" là cờ nội bộ của `setStudentStatus` lọt ra Lịch sử: bỏ. Ba khối của một lần thi hành gộp thành một.
+
 ## Sau khi bảy phần xong (PTA)
 Gộp vào `claude/dot-62` → rà diff, `/code-review high` cho 62a, 62b, 62c, `/security-review` cho 62d → so trên bản chép: số việc theo từng vai trước và sau, lệch phải giải thích được bằng ① ③ ㉖ → check đầy đủ một lượt → PR → gộp theo N439 → "Bấm bù" gom chung với mục Bấm bù của Đợt 61.
