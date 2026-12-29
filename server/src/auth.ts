@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { db } from './db.ts';
-import { COT_PRINCIPAL, principalTuDong, type Principal } from './permissions.ts';
+import { COT_PRINCIPAL, boXemConViec, principalTuDong, type Principal } from './permissions.ts';
 import { coTheDoiGocNhin } from '../../shared/domain/index.ts';
 import { HttpError, nowIso } from './util.ts';
 import { datMoc, datNguoiLam, demHienTai } from './platform/nguCanhRequest.ts';
@@ -108,7 +108,8 @@ export const DA_VAO_API = Symbol('daVaoDuongApi');
 export function attachPrincipal(req: Request, res: Response, next: NextFunction) {
   const token = req.cookies?.[SESSION_COOKIE] as string | undefined;
   try {
-    const principal = resolveSession(token);
+    const nguoi = resolveSession(token);
+    const principal = nguoi && req.method !== 'GET' ? boXemConViec(nguoi) : nguoi;   // N550
     if (principal) {
       req.principal = principal;
       datNguoiLam(principal.userId);

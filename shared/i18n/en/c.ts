@@ -462,6 +462,7 @@ export const EN_C = {
   'vào lớp': 'joined',
   'hiện tới hết': 'shown until end of',
   'Lớp cũ': 'Old class',
+  'Lớp từng dạy': 'Classes you used to teach',
   'Bàn giao từ GV cũ': 'Handover from old teacher',
   '{n} vi phạm quá hạn': (b) => `${soNhieu(b.n, 'incident', 'incidents')} overdue`,
   '{n} vi phạm bắt buộc xử lý': (b) => `${soNhieu(b.n, 'incident', 'incidents')} · action required`,

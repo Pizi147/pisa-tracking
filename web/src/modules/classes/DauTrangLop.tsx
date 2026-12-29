@@ -73,6 +73,7 @@ export type HoSoLop = {
     /** OV-13p: `student.edit` ở lớp — `canAddStudents` chỉ là thêm học viên (`student.add`). */
     coTheSuaHocVien?: boolean;
     editableSkills: string[]; isCoreTeacher: boolean;
+    /** N550: lớp từng dạy, chỉ còn xem nhờ việc cũ. */ khongTask?: true;
     canReportCase: boolean; canRecordViolation: boolean; canEnterScores: boolean; canManageDiscipline?: boolean;
     /** OV-10b: ⋯ dòng của Admin / TVV / CX (`student.edit_info` · `student.edit_more`). */
     coTheSuaThongTin?: boolean; coTheSuaThem?: boolean; coTheSuaLoTrinh?: boolean; coTheNhapThiThat?: boolean; laGvLop?: boolean;
@@ -280,9 +281,9 @@ export function DauTrangLop({ data, oCuoiKhoa = false, onViec: onViecGoc, onBanG
               : <button type="button" className={NUT_DAU_HO_SO} onClick={() => moLuoiDiemLop(data.id)}>{t('Nhập điểm')}</button>)}
             {/* GD-6 (mockup ② K1, R2.2): "+ Task" (Case · Vi phạm · Tình hình học tập) thay "+ Case" — mục theo quyền, chọn em trong lớp
                 từ `/roster` đã nạp ([XM-7], không request). N458: luôn có "Việc tuỳ chỉnh"; lớp đã kết thúc chỉ còn mục đó. */}
-            <NutTask noi="dau" lopId={data.id} maLop={data.code} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />
+            {!data.viewer.khongTask && <NutTask noi="dau" lopId={data.id} maLop={data.code} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />}
             {/* 375 (K8, R2.9): "+ Task" nút tròn nổi trên thanh tab dưới — như trang đầu ①. */}
-            <NutTask noi="noi" lopId={data.id} maLop={data.code} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />
+            {!data.viewer.khongTask && <NutTask noi="noi" lopId={data.id} maLop={data.code} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />}
             <MenuDong muc={menu} nhan={t('Thao tác khác')} lopNut={NUT_BA_CHAM} />
           </div></>} />
       {data.status === 'finished' && (

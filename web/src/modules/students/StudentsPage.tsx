@@ -34,7 +34,7 @@ import {
   khopLocThem, laViecCham, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
   PHAM_VI_NHAN, coDichLienKet, laVaiQuanLy, docGoc, docThamSoLoc, duongHocVienLop, khungCua, vaiXemHocVien, xemYThucTheoVai,
   type HangHv, type KhoaCotXuatDs, type LichThi, type LocHocVien, type NguCanhDs, type PhamVi, type ThemEm, type WorkScope, type VaiXemHocVien, type YThucDongHv,
-  type ChipVai, laChiXepLich, soTenViet, tenGon, thangTrongKhoang, vaoLichThi } from '@shared/domain/index.ts';
+  type ChipVai, XEM_TOI_KHI_XONG, laChiXepLich, soTenViet, tenGon, thangTrongKhoang, vaoLichThi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const IntakePanel = lazyHop(() => import('./IntakePanel.tsx').then((x) => x.IntakePanel));
@@ -71,7 +71,7 @@ type TrangHocVienLop = {
   /** Số ở mục ⋯ "Lưu trữ" đầu trang (PR-LT, Q16). */
   demLuuTru: { lop: number; hv: number };
   /** N359 ③: lớp GV vừa bàn giao, còn xem được tới `den`. */
-  lopChiXem: { id: number; code: string; den: string; soHv: number; gvcn: { id: number; name: string } | null }[];
+  lopChiXem: { id: number; code: string; den: string; conXem: boolean; soHv: number; gvcn: { id: number; name: string } | null }[];
   /** N368 ④: đang tìm — HV lớp khác cùng chi nhánh (GV), chỉ tên + lớp. */
   lopKhac?: { id: number; fullName: string; lop: string }[];
 };
@@ -269,6 +269,11 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     for (const ds of m.values()) ds.sort(gapTruoc);
     return m;
   }, [work.data]);
+  /* N550: lớp đã kết thúc quá hạn xem ở lại khi `/my-work` còn việc của tôi ở lớp đó (như "Lớp của tôi"); còn việc thì không ghi ngày. */
+  const lopTungDay = useMemo(() => {
+    const conViec = new Set((work.data?.dong ?? []).flatMap((x) => (x.con?.length ? x.con : [x])).filter((x) => x.mine).map((x) => x.classId));
+    return (data?.lopChiXem ?? []).filter((l) => l.conXem || conViec.has(l.id)).map((l) => (conViec.has(l.id) ? { ...l, den: XEM_TOI_KHI_XONG } : l));
+  }, [data?.lopChiXem, work.data]);
   /*
    * Ô Việc của em: chỉ việc gắn em (hoặc không gắn lớp). Việc CẤP LỚP (Nhập điểm cả lớp, Phối hợp SOS…) không hiện trên hàng lớp nữa (chủ SP 28/10) —
    * làm ở Công việc / Hồ sơ lớp; chip tình trạng của hàng lớp ("n bài chờ chấm"…) là lối vào. `viec` (trên) vẫn tính cho chip "Có việc quá hạn", "Cần chú ý trước".
@@ -639,7 +644,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
                 <PhanTrang {...pt.thanh} duoi />
               </>
             )}
-            {!dangLoc && pt.thanh.trang >= pt.thanh.soTrang && data.lopChiXem.length > 0 && <LopCu ds={data.lopChiXem} />}
+            {!dangLoc && pt.thanh.trang >= pt.thanh.soTrang && lopTungDay.length > 0 && <LopTungDay ds={lopTungDay} />}
             {data.lopKhac && <LopKhac ds={data.lopKhac} />}
             </div>
             </div>
@@ -829,11 +834,11 @@ function LopKhac({ ds }: { ds: NonNullable<TrangHocVienLop['lopKhac']> }) {
   );
 }
 
-/** N359 ③ (khung `cu`): lớp vừa bàn giao, sau lớp cuối — không ⋯, SOS, việc; không vào số lớp, số HV, bộ lọc. */
-function LopCu({ ds }: { ds: TrangHocVienLop['lopChiXem'] }) {
+/** N359 ③ (khung `cu`), N550: lớp từng dạy (đã đổi GV hoặc đã kết thúc) còn việc cũ hoặc còn hạn xem, sau lớp cuối — không ⋯, SOS, việc; không vào số lớp, số HV, bộ lọc. */
+function LopTungDay({ ds }: { ds: TrangHocVienLop['lopChiXem'] }) {
   return (
-    <section aria-labelledby="lop-cu">
-      <h3 id="lop-cu" className="nhan-cu m-0 border-t" style={{ borderColor: 'var(--line)' }}>{t('Lớp cũ')}</h3>
+    <section aria-labelledby="lop-tung-day">
+      <h3 id="lop-tung-day" className="nhan-cu m-0 border-t" style={{ borderColor: 'var(--line)' }}>{t('Lớp từng dạy')}</h3>
       {ds.map((l) => (
         <div key={l.id} className="hl-lop hang-cu">
           <span className="hl-o" />

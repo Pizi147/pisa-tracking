@@ -8,12 +8,12 @@
 import { DS_JSON, db, docTruoc, theoLo, theoLoJson } from '../db.ts';
 import {
   ENTRY_SKILLS, LUOT_MT_TINH_SQL, LUOT_MT_XONG_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, chiNhanhMacDinh, chuanHoaMaLop, coMocTiepTheo, coMocTiepTheoThuong, demLoc, mondayOfDate, phamViCoThe, phamViMacDinh,
-  laVaiQuanLy, kyNangLoc, ketQuaLoc, nhomCaseEm, overallTam, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type YThucDongHv, type ThemEm, type KetQuaVao, tenRoute
+  laVaiQuanLy, XEM_TOI_KHI_XONG, xemCuDen, kyNangLoc, ketQuaLoc, nhomCaseEm, overallTam, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type YThucDongHv, type ThemEm, type KetQuaVao, tenRoute
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
 import { duocChuyenLop } from './quyenChuyenLop.ts';
-import { bangLop, can, duocTaoLop, duocThemHv, editableSkills, hasAssignment, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
+import { CON_VIEC_LOP_CU_SQL, bangLop, can, duocTaoLop, duocThemHv, editableSkills, hasAssignment, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
 import { coNho, nho } from '../platform/nguCanhRequest.ts';
 import { listClassSummaries, lopKhopTim, lopTrongPhamVi, type ClassSummary } from './classes.ts';
 import { lichMtCua, missingForStudent } from './schedule.ts';
@@ -30,6 +30,7 @@ import { docViecTheoLop, emCoBacYThuc, nhapDiemTheoEm, viecHocVienTheoLop, lan }
 import { coTheNhapThiThat, loTrinhChoKetQuaThi } from '../loTrinh/thiThat.ts';
 import { dsTvv } from '../students/students.ts';
 import { attemptsNewestFirst } from '../worklist/danhGia.ts';
+import { lopKetThucCuaGv } from '../worklist/tongQuan.ts';
 
 export type LopHocVienLop = ClassSummary & {
   gvcn: { id: number; name: string } | null;
@@ -71,8 +72,11 @@ export type TrangHocVienLop = {
   coTheThemHocVien: boolean;
   /** Số ở mục ⋯ "Lưu trữ" đầu trang (PR-LT, Q16) — cùng phạm vi, cùng hàm với `/hoc-vien-lop/luu-tru` (khớp G-10 theo cấu tạo). */
   demLuuTru: { lop: number; hv: number };
-  /** PC-GV-A (PTA 30/10): lớp GV vừa bị đổi khỏi — "Chỉ xem · đã bàn giao" tới `den`; không là hàng / không tính chip, việc, chỉ số. */
-  lopChiXem: { id: number; code: string; den: string; soHv: number; gvcn: { id: number; name: string } | null }[];
+  /**
+   * N550: "Lớp từng dạy" — lớp GV đã bị đổi khỏi (`lopXemTam`) hoặc lớp đã kết thúc (`lopKetThucCuaGv`); không là hàng / không tính chip, việc, chỉ số. `conXem` = còn hạn xem N68
+   * hoặc còn việc cũ; false (chỉ lớp đã kết thúc): web giữ dòng khi `/my-work` còn việc ở lớp đó, như "Lớp của tôi".
+   */
+  lopChiXem: { id: number; code: string; den: string; conXem: boolean; soHv: number; gvcn: { id: number; name: string } | null }[];
 };
 
 const demRong = (): Record<LocHocVien, number> => demLoc([], 'tat-ca');
@@ -228,12 +232,12 @@ export function danhSachHocVienLop(
    * `lopGon`: tập lớp có ngay sau câu lớp (`lopTrongPhamVi`, cùng tập + thứ tự với `listClassSummaries`; đang tìm thì cùng luật khớp `lopKhopTim`), không chờ các số đếm của lớp.
    */
   const q = (f.q ?? '').trim();
-  const xt = lopXemTam(p, today);
+  const xt = [...lopXemTam(p, today).map((x) => ({ ...x, conXem: true })), ...lopKetThucCuaGv(p).map((x) => ({ classId: x.classId, den: xemCuDen(x.ketThuc, false), conXem: x.conXem }))];
   const lopToi = new Set(phanCong.map((a) => a.classId));
   const locLop = <T extends { id: number }>(rows: T[]): T[] => (dangDung === 'toi' ? rows.filter((r) => lopToi.has(r.id)) : dangDung === 'cua-toi' ? rows.filter((r) => lopCuaToi.has(r.id)) : rows);
   const docLopXt = () => (conn.prepare(
-    `SELECT c.id, c.code, (SELECT COUNT(DISTINCT e.student_id) FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = c.id AND e.status = 'active' AND s.archived_at IS NULL) AS soHv,
-            u.id AS gv, u.full_name AS gvTen
+    `SELECT c.id, c.code, (SELECT COUNT(DISTINCT e.student_id) FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = c.id AND (c.status = 'finished' OR (e.status = 'active' AND s.archived_at IS NULL))) AS soHv,
+            u.id AS gv, u.full_name AS gvTen, c.status = 'finished' AND ${CON_VIEC_LOP_CU_SQL(String(Number(p.userId)), 'c.id')} AS conViec
        FROM classes c LEFT JOIN users u ON u.id = (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1)
       WHERE c.id IN (${xt.map(() => '?').join(',')})`).all(...xt.map((x) => x.classId)) as any[]);
   const docTomTat = lan(() => listClassSummaries(p, {
@@ -302,11 +306,11 @@ export function danhSachHocVienLop(
   /* HV-LOC-TVV: ô "TVV ▾" — đang chọn + TVV của chi nhánh (`dsTvv`, cùng ô Lịch Test); MỘT câu. */
   const phamVi = { coThe, dangDung, chiNhanh, tvv: { dang: tvvDang, ds: dsTvv(null, cnTvv).map(({ id, ten }) => ({ id, ten })) } };
   const demLuuTru = demLuuTruChiDem(p, chiNhanh);   // N201: chỉ đếm · PR-18 (K4-02): theo chi nhánh đang xem = `?cn=` của link Lưu trữ
-  /* N359 ③: hàng "Lớp cũ" cuối danh sách — số HV đang học + GVCN đọc ngay trong câu mã lớp. */
+  /* N359 ③, N550: mục "Lớp từng dạy" cuối danh sách — số HV đang học + GVCN đọc ngay trong câu mã lớp. */
   const lopXt = new Map<number, any>(xt.length ? docLopXt().map((r) => [r.id, r]) : []);
   const lopChiXem = xt.filter((x) => lopXt.has(x.classId)).map((x) => {
     const l = lopXt.get(x.classId)!;
-    return { id: x.classId, code: l.code as string, den: x.den, soHv: l.soHv as number, gvcn: l.gv ? { id: l.gv as number, name: l.gvTen as string } : null };
+    return { id: x.classId, code: l.code as string, den: l.conViec ? XEM_TOI_KHI_XONG : x.den, conXem: x.conXem || !!l.conViec, soHv: l.soHv as number, gvcn: l.gv ? { id: l.gv as number, name: l.gvTen as string } : null };
   });
   /* Đang tìm: hỏi theo mọi lớp trong phạm vi (không lọc tìm); không tìm thì đọc cờ của các hàng (dưới). */
   const themTheoPhamVi = q

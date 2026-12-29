@@ -62,7 +62,7 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, daMoKq = false, emMo = nul
   const cheDo: CheDoHocVien = cacCheDo.includes(cheDoUrl) ? cheDoUrl : 'diem';
   const quyen: QuyenDong = {
     coTheSuaHocVien: !!lop.viewer.coTheSuaHocVien, coTheBaoCase: lop.viewer.canReportCase,
-    coTheGhiViPham: lop.viewer.canRecordViolation, coTheXuLyYThuc: !!lop.viewer.canManageDiscipline, coTheNhapDiem: lop.viewer.canEnterScores, coTheChuyenTiep: lop.viewer.coTheChuyenTiep,
+    khongTask: lop.viewer.khongTask, coTheGhiViPham: lop.viewer.canRecordViolation, coTheXuLyYThuc: !!lop.viewer.canManageDiscipline, coTheNhapDiem: lop.viewer.canEnterScores, coTheChuyenTiep: lop.viewer.coTheChuyenTiep,
     theoVai: !!vai, coTheSuaThongTin: !!lop.viewer.coTheSuaThongTin, coTheSuaThem: !!lop.viewer.coTheSuaThem,
     /* F14: Quay lại học (em đã kết thúc) · Xoá — như ⋯ hồ sơ HV (`cycle.edit`); trong phạm vi lớp người xem ra lệnh được. */
     coTheSuaLoTrinh: !!lop.viewer.coTheSuaLoTrinh, coTheNhapThiThat: !!lop.viewer.coTheNhapThiThat, laGvLop: !!lop.viewer.laGvLop,

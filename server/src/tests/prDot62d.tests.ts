@@ -346,4 +346,79 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     assert(/\(duyet\|tu-choi\|tra-loi(\|phan)?\)\$/.test(web('modules/duyet/TheYeuCau.tsx')), 'toast');
     for (const f of ['TheYeuCau', 'BangDaXuLy']) assert(/=== 'da_tra_loi' \? t\('Hoàn tác'\) : t\('Huỷ quyết định'\)/.test(web(`modules/duyet/${f}.tsx`)), f);
   });
+
+  // ---------------------------------------------------------------- N550 · mục "Lớp từng dạy" ở Danh sách HV
+  const hvl: any = await import('../classes/hocVienLop.ts'), lopSvc: any = await import('../classes/classes.ts'), tq: any = await import('../worklist/tongQuan.ts'), qv: any = await import('../permissions.ts');
+  const { PERMISSIONS: PM }: any = d, FT = classId('MB FT 101');
+  const phanCong = (u: number, lop: number, tt = 'active', den: string | null = null) => them(`INSERT INTO teacher_assignments (class_id, user_id, skill, is_core, effective_from, effective_to, status, created_at) VALUES (?, ?, 'reading', 0, '2026-01-05', ?, ?, ?)`, lop, u, den, tt, NOW);
+  /** GV `u` bị đổi khỏi lớp `n` ngày trước. */
+  const doiGv = (u: number, n: number, lop = FT) => { const tu = addDays(TODAY, -n); phanCong(u, lop, 'ended', addDays(tu, -1));
+    them(`INSERT INTO doi_phan_cong (class_id, khoa, nguoi_cu, hieu_luc, trang_thai, xem_den, tao_boi, tao_luc) VALUES (?, 'reading', ?, ?, 'da_ap', ?, ?, ?)`, lop, u, tu, addDays(tu, 30), P.admin.userId, `${tu}T08:00:00`); };
+  /** Lớp không còn bài thi nào chờ chấm (`phanCongCu`). */ const hetBai = () => conn.prepare('UPDATE assessment_attempts SET o_cho_tu = NULL WHERE class_id = ?').run(FT);
+  const hvLop = (lop: number) => one(`SELECT e.student_id id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.archived_at IS NULL ORDER BY e.id`, lop).id as number;
+  const caseCua = (u: number, lop = FT, sid = hvLop(lop)) => them(`INSERT INTO sos_cases (student_id, cycle_id, topic, category, status, sos_level, owner_user_id, goc_class_id, created_at, updated_at) VALUES (?, (SELECT MAX(id) FROM learning_cycles WHERE student_id = ?), ?, 'reading', 'in_progress', 1, ?, ?, ?, ?)`, sid, sid, `D62D ${++so}`, u, lop, NOW, NOW);
+  const trang = (u: number) => { xoaNho(); return hvl.danhSachHocVienLop(loadPrincipal(u), {}); };
+  const mucCu = (u: number) => trang(u).lopChiXem.filter((x: any) => x.conXem).map((x: any) => x.id);
+  const moLop = (u: number, lop = FT) => ma(() => lopSvc.classOverview(loadPrincipal(u), lop));
+  const GHI = [PM.SCORE_EDIT, PM.SOS_REPORT, PM.SOS_EDIT, PM.CASE_CLOSE, PM.VIOLATION_RECORD, PM.DISCIPLINE_MANAGE, PM.STUDENT_EDIT, PM.SCHEDULE_MOVE, PM.CLASS_ASSIGN_SUBJECT];
+  const ghiDuoc = (u: number, lop = FT) => { xoaNho(); const p = loadPrincipal(u); return GHI.filter((q) => qv.can(p, q, { classId: lop, studentId: hvLop(lop), skill: 'reading' }) || qv.can(p, q, { classId: lop })); };
+
+  check('62d-7a · N550 đổi GV: hết 30 ngày mà còn bài chưa chấm hoặc Case của lớp đó thì lớp vẫn ở mục và mở được (chỉ xem); Case xong thì rời, 403; GV lạ, GV chi nhánh khác không thấy; không vào số HV, số lớp', thu(() => {
+    const cu = nguoi(['teacher', ['MB']]), la = nguoi(['teacher', ['MB']]), cp = nguoi(['teacher', ['CP']]); doiGv(cu, 40);
+    bang([mucCu(cu), moLop(cu), ghiDuoc(cu)], [[FT], 200, []], 'còn bài thi trước ngày đổi chưa chấm'); hetBai();
+    bang([mucCu(cu), moLop(cu)], [[], 403], 'hết việc, hết hạn');
+    const c = caseCua(cu); bang([mucCu(cu), moLop(cu), ghiDuoc(cu)], [[FT], 200, []], 'còn Case');
+    const tr = trang(cu); bang([tr.rows.length, tr.hocVien.length, tr.dem['tat-ca'] ?? 0], [0, 0, 0], 'không tính vào số');
+    for (const u of [la, cp]) bang([mucCu(u), moLop(u)], [[], 403], 'GV lạ');
+    conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(c); bang([mucCu(cu), moLop(cu)], [[], 403], 'xong Case');
+  }));
+  check('62d-7b · N550 còn việc khác ở lớp cũ (Báo cáo PH) cũng giữ; Case của lớp khác, Case của người khác thì không mở lớp này', thu(() => {
+    const cu = nguoi(['teacher', ['MB']]), ban = nguoi(['teacher', ['MB']]), lop2 = one(`SELECT id FROM classes WHERE status = 'active' AND id != ? AND branch_id = ? AND EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = classes.id AND e.status = 'active') ORDER BY id`, FT, MB).id; doiGv(cu, 40); hetBai();
+    caseCua(cu, lop2, hvLop(FT)); caseCua(ban); bang([mucCu(cu), moLop(cu)], [[], 403], 'Case không phải của lớp này, của mình');
+    const nv = them(`INSERT INTO nghia_vu (loai, kieu, khoa, chi_nhanh, lop, nguoi, han_goc, han, cap_nhat) VALUES ('bcph', 'bao_cao_ph', ?, ?, ?, ?, ?, ?, ?)`, `viec:bc-ph:${cu}:${FT}:d62d`, MB, FT, cu, addDays(TODAY, -20), addDays(TODAY, -20), NOW);
+    bang([mucCu(cu), moLop(cu), ghiDuoc(cu)], [[FT], 200, []], 'còn Báo cáo PH');
+    conn.prepare('UPDATE nghia_vu SET xong_luc = ? WHERE id = ?').run(NOW, nv); bang([mucCu(cu), moLop(cu)], [[], 403], 'đã viết xong');
+  }));
+  await checkAsync('62d-7b2 · N550 xem kéo dài nhờ việc cũ chỉ để ĐỌC trang của lớp: GET lớp 200, không nút giao việc; tạo việc cho lớp hoặc HV lớp đó, ghi vi phạm vẫn bị chặn y như khi hết việc; hồ sơ HV không đổi', async () => {
+    const cu = nguoi(['teacher', ['MB']]), sid = hvLop(FT), giu = all('SELECT id, o_cho_tu o FROM assessment_attempts WHERE class_id = ?', FT);
+    const viec = { title: 'D62D thử', branchId: MB, classId: FT, studentIds: [], due: addDays(TODAY, 3), assigneeUserId: cu };
+    try {
+      doiGv(cu, 40); hetBai(); phanCong(cu, one(`SELECT id FROM classes WHERE status = 'active' AND id != ? AND branch_id = ? ORDER BY id`, FT, MB).id);   // còn dạy lớp khác
+      await goiHttp(async (goi) => {
+        const tao = async (o: any) => { const r = await goi(cu, '/mgmt-tasks', { m: 'POST', than: { ...viec, ...o } }); return [r.status, r.body?.error ?? 'đã tạo']; };
+        const thuHet = async () => [await tao({}), await tao({ classId: null, studentIds: [sid] }),
+          (await goi(cu, '/violations', { m: 'POST', than: { studentId: sid, classId: FT } })).status, qv.can(loadPrincipal(cu), PM.STUDENT_VIEW, { studentId: sid }), { ...(await goi(cu, `/students/${sid}`)).body?.viewer, lopVe: 0 }];   // `lopVe`: link về lớp, có thêm vì lớp mở được
+        const truoc = await thuHet(); bang((await goi(cu, `/classes/${FT}/overview`)).status, 403, 'hết việc');
+        const c = caseCua(cu); const o = await goi(cu, `/classes/${FT}/overview`); bang([o.status, o.body.viewer?.khongTask], [200, true], 'còn Case');
+        const soCase = async (u: number) => Number(/"soCaseMo":(\d+)/.exec(JSON.stringify((await goi(u, `/classes/${FT}/overview`)).body))?.[1] ?? 0), cs = await soCase(cu);
+        bang(cs, await soCase(HEAD.userId), 'số Case đang mở của lớp như Head'); assert(cs > 0, 'mẫu: lớp phải có Case đang mở');
+        bang(await thuHet(), truoc, 'đường ghi'); assert(/Không tìm thấy lớp/.test(JSON.stringify(truoc[0])) && /không thuộc chi nhánh/.test(JSON.stringify(truoc[1])) && (truoc[2] as number) === 403, `mẫu: phải bị chặn ${JSON.stringify(truoc)}`);
+        conn.prepare('DELETE FROM sos_cases WHERE id = ?').run(c);
+      });
+    } finally {
+      conn.prepare('DELETE FROM teacher_assignments WHERE user_id = ?').run(cu); conn.prepare('DELETE FROM doi_phan_cong WHERE nguoi_cu = ?').run(cu);
+      for (const x of giu) conn.prepare('UPDATE assessment_attempts SET o_cho_tu = ? WHERE id = ?').run(x.o, x.id); xoaNho();
+    }
+  });
+  check('62d-7c · N550 lớp kết thúc: ở mục 30 ngày, còn Case thì giữ tiếp, hết cả hai thì rời; vẫn mở được lớp như N71', thu(() => {
+    const gv = nguoi(['teacher', ['MB']]), sid = hvLop(FT); phanCong(gv, FT);
+    bang([trang(gv).rows.map((r: any) => r.id), trang(gv).lopChiXem.length], [[FT], 0], 'đang dạy');
+    const kt = (n: number) => conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(`${addDays(TODAY, -n)}T03:00:00.000Z`, FT);
+    kt(30); const l = trang(gv).lopChiXem; bang([l.map((x: any) => [x.id, x.den, x.conXem]), trang(gv).rows.length], [[[FT, TODAY, true]], 0], 'trong hạn');
+    kt(31); bang([mucCu(gv), moLop(gv)], [[], 200], 'hết hạn, hết việc');
+    const c = caseCua(gv, FT, sid); bang(mucCu(gv), [FT], 'hết hạn, còn Case'); conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(c); bang(mucCu(gv), [], 'xong Case');
+  }));
+  check('62d-7d · N550 dạy lại lớp cũ: chỉ một dòng ở phần trên; HV chuyển đi thì lớp đang dạy vẫn ở phần trên, lớp mới của HV không vào mục', thu(() => {
+    const gv = nguoi(['teacher', ['MB']]), sid = hvLop(FT); doiGv(gv, 5); bang(mucCu(gv), [FT], 'vừa bị đổi');
+    phanCong(gv, FT); caseCua(gv, FT, sid); const co = () => [trang(gv).rows.map((r: any) => r.id), trang(gv).lopChiXem.length]; bang(co(), [[FT], 0], 'dạy lại');
+    const moi = one(`SELECT id FROM classes WHERE status = 'active' AND is_fast_track = 1 AND id != ? AND branch_id = ? ORDER BY id`, FT, MB).id;
+    conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND class_id = ?`).run(addDays(TODAY, -40), sid, FT); them(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', ?, ?)`, sid, moi, addDays(TODAY, -40), NOW);
+    bang([co(), moLop(gv, moi)], [[[FT], 0], 403], 'HV chuyển lớp');
+  }));
+  check('62d-7e · N550 "Lớp của tôi": lớp từng dạy (đã kết thúc, đã bị đổi) tách với lớp chưa dạy mà còn việc; web: hai nơi cùng tên mục, không còn "Lớp cũ"', thu(() => {
+    const gv = nguoi(['teacher', ['MB']]); doiGv(gv, 40); xoaNho(); bang(tq.lopTungDayCuaGv(loadPrincipal(gv)), [FT], 'đã bị đổi');
+    phanCong(gv, FT); xoaNho(); bang(tq.lopTungDayCuaGv(loadPrincipal(gv)), [], 'dạy lại');
+    const la = nguoi(['teacher', ['MB']]); xoaNho(); bang(tq.lopTungDayCuaGv(loadPrincipal(la)), [], 'GV lạ');
+    for (const f of ['modules/students/StudentsPage.tsx', 'modules/congViec/LopCuaToi.tsx']) { const s = web(f); assert(/t\('Lớp từng dạy'\)/.test(s) && !/t\('Lớp cũ'\)/.test(s), f); }
+  }));
 }

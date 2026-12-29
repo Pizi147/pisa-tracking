@@ -155,6 +155,31 @@ Mở bằng link: Admin bị chặn với HV chi nhánh khác. Head, GĐCN vẫn
 
 Phép kiểm: 62d-1e (chín kiểu người xem, thêm Head CP, GV bị 403, lọc chi nhánh, link của Admin; đỏ trước khi sửa), 62d-1f (web gửi chi nhánh); prN274 gọi hàm mới.
 
+## N550 · Mục "Lớp từng dạy" (đã làm)
+
+**Hiện trạng trước khi sửa** (bản chép, mọi GV):
+
+| Trường hợp | Danh sách HV | Mở lớp | Hồ sơ HV |
+|---|---|---|---|
+| GV bị đổi khỏi lớp, trong 30 ngày | có, mục "Lớp cũ" | được | được |
+| GV bị đổi quá 30 ngày, còn Case | không có | **bị chặn 403** | được |
+| HV chuyển lớp, GV vẫn dạy lớp cũ | lớp ở phần trên | được | được |
+| Lớp đã kết thúc, GV còn phân công | **không có** | được | được |
+
+Dòng hai là lỗi so với N71, bản chép có một GV ở hai lớp như vậy: đã sửa.
+
+**Nay:** cuối Danh sách HV có mục "Lớp từng dạy", chữ mờ: lớp đã đổi GV và lớp đã kết thúc. Còn hạn N68 hoặc còn việc cũ thì ở lại, hết cả hai thì rời. Không vào số HV, số lớp, số trên tab; dạy lại thì chỉ còn dòng ở phần trên. Bản chép: từ 7 GV, 9 lớp thành 30 GV, 51 lớp. "Lớp của tôi" ở Công việc gom các dòng mờ dưới cùng tên mục.
+
+- Việc cũ gồm: Case đang mở phát sinh ở lớp đó (`goc_class_id`), Báo cáo PH chưa viết xong (sổ nghĩa vụ), bài thi trước ngày đổi chưa chấm (`phanCongCu`), bàn giao còn mở. Lớp đã kết thúc: thêm mọi việc `/my-work` còn ở lớp đó. Hạn vẫn là `xemCuDen`, không có luật thời hạn thứ hai (`CON_VIEC_LOP_CU_SQL`, `xemTam.conViec`, `permissions.ts`; `lopChiXem`, `hocVienLop.ts`).
+- **Quyền ghi không rộng hơn.** Nhiều đường ghi chỉ hỏi "được xem lớp" (tạo việc cho lớp, chẳng hạn), nên phần xem kéo dài chỉ có ở request GET: `boXemConViec` gỡ nó ở mọi request ghi, tại một chỗ (`auth.ts`). Hồ sơ HV giữ luật cũ. Lớp chỉ còn xem nhờ việc cũ thì ẩn "+ Task", "Việc tuỳ chỉnh"; dải "Chỉ xem" ghi "còn xem tới khi xong việc cũ".
+- **Lớp GV chưa từng dạy mà còn việc** (lớp mới của HV cũ, Báo cáo PH viết hộ): "Lớp của tôi" vẫn giữ dòng mờ để không mất nút việc, đứng trên mục, bỏ nhãn "Lớp cũ" vì sai. Bấm mã lớp đó vẫn bị chặn như trước.
+
+**Số đo** (48 GV, bản chép): Danh sách HV thêm 1 câu ở 32 GV, 0 câu ở 16 GV, câu này đi chung lượt mạng (`docTruoc`); `/my-work` 0 câu. Câu phiên thêm hai phép tìm theo chỉ mục, thời gian không khác rõ (trung bình 0,2 đến 0,3 ms).
+
+**Phép kiểm:** 62d-7a đến 7e và 7b2 (đỏ khi bỏ phần còn việc, đỏ khi bỏ phần siết quyền ghi, đỏ khi cột Case đọc thiếu). Ảnh tối 1440 và 1280 đã xem: Danh sách HV, Công việc, trang lớp cũ.
+
+**Việc để sau, thuộc 62b (`cases/`):** `listCases` trả rỗng cho GV không còn dạy lớp nào (`scope.none`), nên người đó mở lớp cũ thấy 0 Case dù lớp có Case, cả trong 30 ngày. GV còn dạy lớp khác thì thấy đủ.
+
 ## Góp ý của chủ SP ở phiên này (29/12)
 
 Nguyên văn, kèm ảnh Danh sách HV: "trường thông tin rõ ra, ví dụ như kiẻu GVCN nên in đậm hẳn còn tên GV viết gọn lại cho đỡ dày chữ và để chữ tone nhẹ nhàng là được".
@@ -170,3 +195,4 @@ Còn chỗ khác ghi "GVCN + tên đủ" (đầu Hồ sơ lớp, Hồ sơ HV, Ch
 5. Công việc › Đã xong, bấm "Xem thêm" tới hết: số dòng bằng số ở đầu trang.
 6. Head trả lời xin ý kiến rồi bấm Hoàn tác: thẻ về Chờ duyệt, GV không còn tin. GV đọc tin rồi thì ở Đã xử lý không còn nút Hoàn tác, Sửa trả lời vẫn còn.
 7. Công việc › Đã xong, Tất cả: có việc của HV đã rời lớp ở chi nhánh mình; chọn một chi nhánh rồi chọn một người thì chỉ còn việc ở chi nhánh đó.
+8. GV vừa bị đổi khỏi lớp, và GV có lớp vừa kết thúc, mở Danh sách HV: lớp ở mục "Lớp từng dạy" cuối trang, mở được, không có "+ Task" khi đã quá 30 ngày; làm xong việc cuối thì lớp rời mục.
