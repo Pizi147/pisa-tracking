@@ -882,7 +882,7 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
   const ai = o.hoanTac ? null : boi ?? 0;
   /* N539 ㉑: huỷ lịch đổi chỉ báo người từng có tin về lần đổi đó (đã đọc hay chưa), không báo hết người theo dõi. Một câu, theo khoảng khoá tin. */
   const huy = ds.filter((d) => tt.get(d.k) === 'bo'), nhan = new Map<number, Set<number>>(huy.map((d) => [d.id, new Set()]));
-  if (huy.length && ai !== null) for (const r of conn.prepare(`SELECT DISTINCT k.c, n.user_id AS u FROM (
+  if (huy.length && ai !== null) for (const r of conn.prepare(`SELECT DISTINCT k.c AS c, n.user_id AS u FROM (
         SELECT json_extract(value, '$[0]') AS c, 'gv:van_hanh:' || json_extract(value, '$[0]') || ':' AS dau FROM json_each(?1)
         UNION SELECT json_extract(value, '$[0]'), 'gv:nhan_tin:' || json_extract(value, '$[1]') || ':' FROM json_each(?1)
         UNION SELECT json_extract(j.value, '$[0]'), t.value || p.class_id || ':' || p.hieu_luc || ':' FROM json_each(?1) j JOIN viec_nhan_tin_dong d ON d.viec_id = json_extract(j.value, '$[1]') JOIN doi_phan_cong p ON p.id = d.doi_id, json_each('["sap_day:","thoi_day:"]') t

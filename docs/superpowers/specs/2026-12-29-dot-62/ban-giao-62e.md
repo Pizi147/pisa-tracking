@@ -79,4 +79,7 @@ GV, GVCN, Head, GĐCN, Admin, TVV, Lead TVV, BPXL, CX × Chưa xong, Tất cả,
 1. GV, 1280, Đã xong và Tất cả: tên dài "Nguyễn Phương Thảo CT" cụt 11 px, vì cột Lớp của tôi chiếm bên phải. Rê chuột thấy đủ.
 2. GV, 1280 và 1440: ô Việc cụt câu ghi vi phạm GV tự gõ ("Nói lời thiếu tôn trọng…"). 1787 đủ.
 3. 1787, đang mở panel: ô Việc hụt 2–22 px ở "Meeting CX/GĐCN", "Không nâng bậc VP", "từ MB FOU 25", "W2 SEP". 1280 và 1440 không bị.
-4. Tab Đang theo dõi: dòng Báo cáo PH chỉ có tên đợt ở ô HV, ô Việc trống, không có "Thiếu 8 / 12 lớp" (có từ trước N551).
+4. (Đã làm, PTA quyết) Tab Đang theo dõi: dòng Báo cáo PH ghi "Thiếu 8 / 12 lớp | Báo cáo tháng 12" như Công việc, đợt đủ thì "Đủ 12 / 12 lớp" ở Vừa xong. Người theo dõi không mở được panel đợt (GV) thì title không liệt kê mã lớp thiếu.
+5. Panel mở từ Đang theo dõi ghi "Phụ trách: Chưa có người", mở từ Công việc của Admin thì ghi tên Admin (có từ trước, chưa sửa).
+
+TD4-a: chụp lại 4 băm (ADMIN toi, QL / QT tat-ca, QT tat-ca cn), lệch chỉ do N551; bộ đo 99/99.
