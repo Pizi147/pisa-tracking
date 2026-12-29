@@ -113,7 +113,9 @@ export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): number[] 
   /* Người có tin "chuyển vào lớp" của cùng thao tác (HV sang lớp khác, hoặc quyết định chuyển lớp chạy ngay sau đó) — không báo lần hai. */
   const vao = e.sangLop ? lop : e.vaoLop ? db().prepare('SELECT id, branch_id FROM classes WHERE code = ?').get(e.vaoLop) as { id: number; branch_id: number | null } | undefined : undefined;
   const daBao = new Set([...(e.tru ?? []), ...(vao ? nguoiVaoLop(vao.id, vao.branch_id).keys() : [])]);
-  if (BAO_DU.has(loai) || e.quayLai || (BAO_GV_LOP.has(loai) && !e.sangLop)) baoGvLop(p, loai, lop, e, [...con.map((c) => c[1]), ...daBao]);   // N329: HV cũ vào lớp cũng báo GV bộ môn + Head
+  /* Hàng loạt Học lại: tin "quay lại học" của cả lô gom một; người đã nhận việc hoặc tin "chuyển vào lớp" của HV này thì thôi. */
+  if (e.quayLai && dangGomKt) dangGomKt.hv.push(...e.hv.map((h) => ({ sid: h.id, lop: lop.id, loai: 'quay_lai' as const, tru: [...con.map((c) => c[1]), ...daBao] })));
+  else if (BAO_DU.has(loai) || e.quayLai || (BAO_GV_LOP.has(loai) && !e.sangLop)) baoGvLop(p, loai, lop, e, [...con.map((c) => c[1]), ...daBao]);   // N329: HV cũ vào lớp cũng báo GV bộ môn + Head
   if (!con.length) return [];
   const ai = e.hv.length === 1 ? e.hv[0].ten : e.hv.length ? `${lop.code} · ${e.hv.length} HV` : lop.code;
   const tieuDe = `${TEN[loai]} · ${ai}`;
@@ -302,7 +304,7 @@ type LoaiLo = keyof typeof CHUONG_LO;
 /**
  * Kết thúc / Tạm dừng hàng loạt bọc cả lô trong `gomKetThucHoc` → một chuông mỗi người nhận cho mỗi loại. Câu khi xả: HV + TVV (một) · GVCN (một–hai) · CVXL (một) · chèn tin (một).
  */
-type Gom = { boi: number; hv: { sid: number; lop: number | null; loai: LoaiLo }[]; bo: Set<number> };
+type Gom = { boi: number; hv: { sid: number; lop: number | null; loai: LoaiLo; /** Đã có tin hay việc riêng về HV này. */ tru?: readonly number[] }[]; bo: Set<number> };
 let dangGomKt: Gom | null = null;
 export function gomKetThucHoc<T>(boi: number, fn: () => T): T {
   if (dangGomKt) return fn();
@@ -352,7 +354,7 @@ export function ghiTamDung(p: Principal, sid: number, dong: readonly string[], t
   if (dangGomKt && !docTaoViec('tam_dung', tao)) { baoTrongLo('tam_dung', p.userId, sid); return; }
   tuyenLeHv(p, 'tam_dung', sid, sid, dong, tao);
 }
-function baoLo(loai: LoaiLo, boi: number, ds: readonly { sid: number; lop: number | null }[], bo: ReadonlySet<number> = new Set(), luot: string | null = null): void {
+function baoLo(loai: LoaiLo, boi: number, ds: readonly { sid: number; lop: number | null; tru?: readonly number[] }[], bo: ReadonlySet<number> = new Set(), luot: string | null = null): void {
   if (!ds.length) return;
   const g = CHUONG_LO[loai];
   /* Cùng lượt: tin trước của lượt này nhường chỗ cho tin kể đủ HV. Khoá mang giờ nên chỉ dò trong một giờ gần nhất. */
@@ -370,10 +372,10 @@ function baoLo(loai: LoaiLo, boi: number, ds: readonly { sid: number; lop: numbe
   const gvcn = phuTrachChinh(lops);
   const bpxl = boChonNhanTin(cvxlCacLop(lops));
   const lopCn = new Map(hv.map((h) => [h.lop, h.cn])), them = new Map(loai === 'ket_thuc' ? [] : lops.map((l) => [l, [...nguoiVaoLop(l, lopCn.get(l)!).keys(), ...headGdcnO(lopCn.get(l)!).map((x) => x.u)]] as const));   // ponytail: một câu mỗi lớp trong lô, gộp một câu nếu lô nhiều lớp
-  const theoNguoi = new Map<number, typeof hv>();
+  const theoNguoi = new Map<number, typeof hv>(), tru = new Map(ds.map((d) => [d.sid, d.tru]));
   for (const h of hv) {
     for (const u of new Set([gvcn.get(h.lop)?.id ?? null, h.tvv, bpxl(h.lop, h.cn), ...(them.get(h.lop) ?? [])])) {
-      if (u == null || u === boi || bo.has(u)) continue;
+      if (u == null || u === boi || bo.has(u) || tru.get(h.id)?.includes(u)) continue;
       const m = theoNguoi.get(u) ?? []; if (!m.some((x) => x.id === h.id)) m.push(h); theoNguoi.set(u, m);
     }
   }

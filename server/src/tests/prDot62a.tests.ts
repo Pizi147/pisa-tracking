@@ -9,6 +9,7 @@ export async function runPrDot62aTests(t: any) {
   const att: any = await import('../fasttrack/attempts.ts');
   const intake: any = await import('../classes/intake.ts'), lich: any = await import('../classes/schedule.ts'), { mondayOf, ensurePeriod: tuanCua } = await import('../platform/week.ts') as any;
   const bg: any = await import('../classes/banGiao.ts');
+  const bt: any = await import('../loTrinh/buocTiep.ts');
   const luat: any = await import('../classes/luatLoTrinh.ts');
   const { myWork } = await import('../worklist/mywork.ts') as any;
   const { loadPrincipal } = await import('../permissions.ts');
@@ -248,6 +249,107 @@ export async function runPrDot62aTests(t: any) {
     thv.hoanTacQuayLai(p, o.ds[0]); xoaNho();
     assert(!tinTu(m).length, `Hoàn tác xếp lớp: ${JSON.stringify(tinTu(m))}`);
   }));
+  /* ---- Sửa sau rà bản gộp Đợt 62 ---- */
+  check('62a-R1 · Bước tiếp Tạm dừng, đổi sang Lộ trình mới (ngay, hoặc hẹn tuần sau), Hoàn tác, Hoàn tác tiếp Tạm dừng: về đúng lần Tạm dừng cũ, việc cũ mở lại đủ', () => {
+    for (const them of [{}, { batDau: addDays(mondayOf(TODAY), 7) }]) thu(() => {
+      const x = dung('cho'), cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active' ORDER BY seq DESC LIMIT 1`, x.sid).id as number;
+      conn.prepare('UPDATE learning_cycles SET thi_that_l = 6, thi_that_r = 6, thi_that_w = 6, thi_that_s = 6, thi_that_ngay = ? WHERE id = ?').run(addDays(TODAY, -2), cy); xoaNho();
+      const nhatKy = ['journey_events', 'notifications'], khac = (ten: string, a: Map<string, string[]>) => { for (const b of nhatKy) a.delete(b); return a; };
+      const truoc = khac('', chup());
+      bt.chonBuocTiep(HEAD, cy, { chon: 'tam_dung', date: TODAY }); xoaNho(); khongCon(x.sid, 'Bước tiếp Tạm dừng');
+      const dangDung = khac('', chup()), mocDung = all(`SELECT id, event_type FROM journey_events WHERE student_id = ? AND event_type IN ('pause', 'resume') ORDER BY id`, x.sid);
+      bt.chonBuocTiep(HEAD, cy, { chon: 'lo_trinh_moi', route: 'LT2', taoViec: false, ...them }); xoaNho();
+      bt.boChonBuocTiep(HEAD, cy); xoaNho();
+      const soVoi = (a: Map<string, string[]>, ten: string) => { const nay = chup(), d = [...a.keys()].flatMap((b) => { const A = new Set(a.get(b)), N = new Set(nay.get(b)); return [...a.get(b)!.filter((r) => !N.has(r)).map((r) => `${b} − ${r.slice(0, 260)}`), ...nay.get(b)!.filter((r) => !A.has(r)).map((r) => `${b} + ${r.slice(0, 260)}`)]; }); assert(!d.length, `${JSON.stringify(them)} ${ten}: khác ${d.length} dòng:\n      ${d.slice(0, 8).join('\n      ')}`); };
+      soVoi(dangDung, 'Hoàn tác Lộ trình mới');
+      const moc = all(`SELECT id, event_type FROM journey_events WHERE student_id = ? AND event_type IN ('pause', 'resume') ORDER BY id`, x.sid);
+      assert(JSON.stringify(moc) === JSON.stringify(mocDung), `mốc: ${JSON.stringify([mocDung, moc])}`);
+      bt.boChonBuocTiep(HEAD, cy); xoaNho();
+      soVoi(truoc, 'Hoàn tác Tạm dừng');
+    })();
+  });
+  check('62a-R2 · HV quay lại học từ trước Đợt 62, SOS và Case còn mở: GV lưu lại ô điểm cũ thì bước SOS, Case (cả Case tạm) giữ nguyên', () => {
+    const MO = (id: number) => all(`SELECT 'b' AS k, id FROM sos_coordination_actions WHERE attempt_id = ?1 AND status = 'pending' UNION ALL SELECT 'c', id FROM sos_cases WHERE attempt_id = ?1 AND status != 'done' ORDER BY 1, 2`, id);
+    for (const tam of [false, true]) thu(() => {
+      const o = one(`SELECT a.id, a.student_id AS sid, a.class_id AS cid, x.skill, x.raw_score AS raw FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.status = 'active' AND s.archived_at IS NULL
+          JOIN sos_cases sc ON sc.attempt_id = a.id AND sc.status != 'done' AND sc.tam = 0 AND sc.chon_sos IS NULL JOIN case_signals g ON g.case_id = sc.id AND g.attempt_id = a.id AND g.status = 'linked'
+          JOIN assessment_scores x ON x.attempt_id = a.id AND x.skill = g.skill AND x.skill IN ('reading', 'listening') AND x.raw_score IS NOT NULL
+        WHERE a.kind = 'mock' AND a.status = 'done' AND a.lich_su = 0 AND EXISTS (SELECT 1 FROM sos_coordination_actions p WHERE p.attempt_id = a.id AND p.preset = 1 AND p.status = 'pending')
+          AND NOT EXISTS (SELECT 1 FROM assessment_attempts b JOIN assessment_scores y ON y.attempt_id = b.id WHERE b.student_id = s.id AND b.kind = 'mock' AND b.attempt_no > a.attempt_no) ORDER BY a.id DESC LIMIT 1`) as any;
+      assert(o, 'tiền đề: có lượt SOS đang chạy');
+      const luu = () => { xoaNho(); att.saveScore(P.admin, o.id, o.skill, { rawScore: o.raw, lyDo: 'lưu lại' }, TODAY); xoaNho(); att.saveScore(P.admin, o.id, o.skill, { rawScore: Math.max(0, o.raw - 1), lyDo: 'nhập nhầm' }, TODAY); xoaNho(); };
+      if (tam) {   // xoá một ô khác: lượt chưa đủ điểm, Case thành Case tạm
+        conn.prepare(`UPDATE sos_cases SET tam = 1, han_xac_nhan = NULL WHERE attempt_id = ? AND status != 'done'`).run(o.id);
+        conn.prepare(`UPDATE case_interventions SET status = 'cancelled' WHERE case_id IN (SELECT id FROM sos_cases WHERE attempt_id = ? AND status != 'done')`).run(o.id);
+        conn.prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_ve_tam' WHERE attempt_id = ?`).run(o.id);
+        conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill IN ('writing_task1', 'writing_task2', 'speaking', 'writing')`).run(o.id);
+        conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE attempt_id = ? AND topic != ?`).run(o.id, o.skill);
+      }
+      luu(); const truoc = MO(o.id); assert(truoc.some((r) => r.k === 'c') && (tam || truoc.some((r) => r.k === 'b')), `tiền đề ${tam}: ${JSON.stringify(truoc)}`);
+      conn.prepare('UPDATE assessment_scores SET nhap_dau_ngay = ? WHERE attempt_id = ?').run(addDays(TODAY, -20), o.id);
+      for (const [k, n] of [['pause', -12], ['resume', -5]] as const) them('journey_events', { student_id: o.sid, event_type: k, event_date: addDays(TODAY, n), title: 'thử', created_at: `${addDays(TODAY, n)}T03:00:00.000Z` });
+      luu();
+      assert(JSON.stringify(MO(o.id)) === JSON.stringify(truoc), `${tam ? 'Case tạm' : 'SOS đang chạy'}: ${JSON.stringify(truoc)} → ${JSON.stringify(MO(o.id))}`);
+    })();
+  });
+  check('62a-R3 · Việc con giao tay trong panel SOS, Phối hợp, Trao đổi với PH, Tình hình (không gắn HV), kèm con cháu: Tạm dừng thì dừng, Hoàn tác trả đủ; việc con của dòng nhắc cả lớp giữ', thu(() => {
+    const x = dung('cho'), khoa = (bangCha: string) => one(`SELECT MAX(id) AS id FROM ${bangCha} WHERE student_id = ?`, x.sid).id as number;
+    const cn = one('SELECT branch_id AS b FROM classes WHERE id = ?', x.nguon).b;
+    const viec = (loai: string | null, id: number | null, cha: number | null = null, prog = 'not_started') => them('tasks', { code: `CV-R3${Math.random()}`, title: `Việc con ${loai}`, kind: 'branch_ops', task_type: 'long_term', branch_id: cn, assignee_user_id: HEAD.userId, due_date: TODAY, progress: prog, source_type: 'tay', created_by: P.admin.userId, created_at: NOW(), cha_loai: loai, cha_id: id, parent_task_id: cha });
+    const luot = one('SELECT MAX(id) AS id FROM assessment_attempts WHERE student_id = ?', x.sid).id as number;
+    const ds = [viec('sos', luot, null, 'in_progress'), viec('phoi_hop', khoa('sos_coordination_actions')), viec('bao_ph', khoa('viec_bao_ph')), viec('tinh_hinh', khoa('tinh_hinh_hoc_tap'))];
+    ds.push(viec(null, null, ds[0])); ds.push(viec(null, null, ds[4]));
+    const giu = [viec('khoa', luot), viec('khoa', x.sid), viec('sos', one('SELECT MAX(id) AS id FROM assessment_attempts WHERE student_id = ?', x.ban).id)];
+    const tt = (ids: number[]) => all(`SELECT progress AS p FROM tasks WHERE id IN (${ids.join()}) ORDER BY id`).map((r) => r.p).join();
+    const truoc = chup(); dungHv(x.sid);
+    assert(tt(ds) === Array(6).fill('stopped').join(), `Tạm dừng: ${tt(ds)}`); assert(tt(giu) === 'not_started,not_started,not_started', `việc khác: ${tt(giu)}`);
+    thv.quayLaiHoc(HEAD, x.sid, { cach: 'hoc_tiep' }); assert(tt(ds) === Array(6).fill('stopped').join(), `Quay lại: ${tt(ds)}`);
+    thv.hoanTacQuayLai(HEAD, x.sid); xoaNho(); st.hoanTacTamDung(HEAD, x.sid); xoaNho(); nhuCu(truoc, 'Hoàn tác');
+  }));
+  check('62a-R4 · Việc chung hai HV, dừng vì cả hai Tạm dừng: Hoàn tác HV thứ nhất thì việc (và việc con) chạy lại như trước; người dừng tay thì giữ dừng; Hoàn tác nốt HV kia trả đủ', () => {
+    for (const tay of [false, true]) thu(() => {
+      const x = dung('cho'), tt = (id: number) => one('SELECT progress AS p, stop_reason AS r, review_on AS n FROM tasks WHERE id = ?', id);
+      conn.prepare(`UPDATE tasks SET progress = 'waiting', review_on = ? WHERE id = ?`).run(addDays(TODAY, 4), x.chung);
+      const con = them('tasks', { code: 'CV-R4', title: 'Con của việc chung', kind: 'branch_ops', task_type: 'long_term', assignee_user_id: HEAD.userId, due_date: TODAY, progress: 'in_progress', source_type: 'tay', created_by: P.admin.userId, created_at: NOW(), parent_task_id: x.chung });
+      const truoc = chup(), cu = JSON.stringify([tt(x.chung), tt(con)]);
+      dungHv(x.sid); assert(JSON.stringify([tt(x.chung), tt(con)]) === cu, 'còn HV kia thì việc chạy');
+      dungHv(x.ban); assert(tt(x.chung).p === 'stopped' && tt(con).p === 'stopped', 'hết HV thì dừng');
+      if (tay) conn.prepare(`UPDATE tasks SET stop_reason = 'Không cần nữa' WHERE id = ?`).run(x.chung);
+      st.hoanTacTamDung(HEAD, x.sid); xoaNho();
+      assert(one('SELECT COUNT(*) AS n FROM task_students WHERE task_id = ? AND student_id = ?', x.chung, x.sid).n === 1, 'HV có tên lại');
+      if (tay) { assert(tt(x.chung).p === 'stopped', 'người dừng thì giữ'); return; }
+      assert(JSON.stringify([tt(x.chung), tt(con)]) === cu, `Hoàn tác HV thứ nhất: ${cu} → ${JSON.stringify([tt(x.chung), tt(con)])}`);
+      st.hoanTacTamDung(HEAD, x.ban); xoaNho(); nhuCu(truoc, 'Hoàn tác cả hai');
+    })();
+  });
+  check('62a-R4b · Hai HV cùng một việc Nhận thông tin Chuyển lớp, cả hai Tạm dừng: Hoàn tác HV thứ nhất thì việc mở lại', thu(() => {
+    const o = hvTin(2), den = lop('MB FT 102');
+    lenh.raLenh(P.admin, { lopNguonId: o.cid, boiCanh: 'giua-khoa', tuanChung: tuanChonDuoc(TODAY)[0], dongs: o.ds.map((studentId) => ({ studentId, huong: 'chuyen_lop', toClassId: den, lyDo: 'Thử R4b' })) }); xoaNho();
+    const nt = () => all(`SELECT v.id, v.trang_thai AS t FROM viec_nhan_tin v WHERE v.id IN (SELECT d.viec_id FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id WHERE l.student_id = ?) ORDER BY v.id`, o.ds[0]);
+    const cu = JSON.stringify(nt()), truoc = chup(); assert(nt().some((v) => v.t === 'mo'), `tiền đề: ${cu}`);
+    for (const id of o.ds) dungHv(id);
+    assert(nt().every((v) => v.t === 'bo'), 'hết HV thì việc bỏ');
+    st.hoanTacTamDung(HEAD, o.ds[0]); xoaNho(); assert(JSON.stringify(nt()) === cu, `Hoàn tác HV thứ nhất: ${JSON.stringify(nt())}`);
+    st.hoanTacTamDung(HEAD, o.ds[1]); xoaNho(); nhuCu(truoc, 'Hoàn tác cả hai');
+  }));
+  check('62a-R5 · Hàng loạt Học lại (lộ trình cũ chạy tiếp, lộ trình mới ở lớp cũ, sang lớp khác): TVV, GĐCN mỗi người đúng một tin "2 HV", GV và Head không nhận tin trùng; Hoàn tác thì gỡ', () => {
+    for (const kieu of ['chay_tiep', 'lo_trinh_moi', 'lop_khac'] as const) thu(() => {
+      const o = hvTin(2), p = P.admin;
+      hl.chay(p, { viec: 'ket-thuc', studentIds: o.ds, date: TODAY, huyLenh: true }); xoaNho();
+      if (kieu === 'lo_trinh_moi') conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE status = 'abandoned' AND student_id IN (${o.ds.join()})`).run();
+      const den = one(`SELECT id FROM classes WHERE status = 'active' AND is_fast_track = 0 AND programme_code IS NOT NULL AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) ORDER BY id LIMIT 1`, o.cid).id as number;
+      const m = mocTin(), r = hl.chay(p, { viec: 'hoc-lai', studentIds: o.ds, ...(kieu === 'lop_khac' ? { lopMoiId: den } : {}) }); xoaNho();
+      assert(r.ok.length === 2, `${kieu}: ${JSON.stringify(r)}`);
+      const ds = tinTu(m);
+      for (const u of [o.tvv, o.gdcn]) { const t = ds.filter((x) => x.u === u); assert(t.length === 1 && t[0].title.startsWith('Quay lại học · 2 HV'), `${kieu} · người ${u}: ${JSON.stringify(t)}`); }
+      assert(!ds.some((x) => x.u === p.userId), `${kieu}: người bấm nhận tin`);
+      /* Người đã có việc hay tin "chuyển vào lớp" của từng HV thì không thêm tin gộp; người khác đúng một tin gộp. */
+      const theo = new Map<number, string[]>(); for (const x of ds) theo.set(x.u, [...(theo.get(x.u) ?? []), x.title]);
+      for (const [u, t] of theo) { const gop = t.filter((c) => c.startsWith('Quay lại học · 2 HV')).length; assert(gop === (t.some((c) => /^Việc mới · |chuyển vào lớp/.test(c)) ? 0 : 1) && (!gop || t.length === 1), `${kieu} · người ${u}: ${JSON.stringify(t)}`); }
+      hl.chay(p, { viec: 'hoan-tac-hoc-lai', studentIds: o.ds }); xoaNho();
+      assert(!tinTu(m).some((x) => x.u === o.tvv || x.u === o.gdcn), `${kieu} Hoàn tác: ${JSON.stringify(tinTu(m))}`);
+    })();
+  });
   check('62a-8 · Hộp Quay lại học: HV Fast Track nghỉ từ hai tuần, người xếp được MT mới có mốc nghỉ để nhắc MT thêm; mô tả việc cũng từ hai tuần', () => {
     for (const [ngay, mong] of [[-14, true], [-13, false]] as const) thu(() => {
       const o = hvTin(1), sid = o.ds[0], tu = addDays(TODAY, ngay);
