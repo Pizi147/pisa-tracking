@@ -34,7 +34,7 @@ import {
   khopLocThem, laViecCham, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
   PHAM_VI_NHAN, coDichLienKet, laVaiQuanLy, docGoc, docThamSoLoc, duongHocVienLop, khungCua, vaiXemHocVien, xemYThucTheoVai,
   type HangHv, type KhoaCotXuatDs, type LichThi, type LocHocVien, type NguCanhDs, type PhamVi, type ThemEm, type WorkScope, type VaiXemHocVien, type YThucDongHv,
-  type ChipVai, laChiXepLich, soTenViet, thangTrongKhoang, vaoLichThi } from '@shared/domain/index.ts';
+  type ChipVai, laChiXepLich, soTenViet, tenGon, thangTrongKhoang, vaoLichThi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const IntakePanel = lazyHop(() => import('./IntakePanel.tsx').then((x) => x.IntakePanel));
@@ -780,6 +780,9 @@ function nhoKhung(k: Khung) { try { sessionStorage.setItem(KHOA_KHUNG, k); } cat
 /** "Nguyễn Hoàng Dũng" → "N. H. Dũng" (hàng lớp 375). */
 const tenNgan = (ten: string) => { const w = ten.trim().split(/\s+/); return w.length < 2 ? ten : `${w.slice(0, -1).map((x) => `${x[0]}.`).join(' ')} ${w[w.length - 1]}`; };
 
+/** Chủ SP 29/12: nhãn GVCN đậm, tên GV viết gọn, màu nhẹ (tên đủ khi rê chuột). */
+const GvcnLop = ({ id, name }: { id: number | null; name: string }) => <span className="gvcn-lop" title={name}><b>{t('GVCN')}</b> <TenGiaoVien id={id} ten={tenGon(name)} /></span>;
+
 /**
  * HÀNG LỚP (khung v75, N494 mục 9 ②): chỉ thông tin căn bản — mã lớp (link Hồ sơ Lớp) · n HV (đang lọc: "3/7 HV") · GVCN · SOS · thiếu gì của lớp · Chờ duyệt (người duyệt) · ⋯.
  * Không số việc, quá hạn, Chấm Test. Lớp ngoài danh sách (HV của TVV Tạm dừng…) chỉ có mã. Dùng chung Tất cả và Đang SOS (`tiep`: lớp bị cắt sang trang này).
@@ -797,7 +800,7 @@ function DauLop({ lop, ten, n, sos, tiep, vai, dsLop, onThemHocVien, onSos }: {
         : <span className="hvl-ma">{ten ?? t('Chưa xếp lớp')}</span>}</span>
       <span className="hl-o whitespace-nowrap tabular-nums">{day && n < day.studentCount ? `${n}/${t('{n} HV', { n: day.studentCount })}` : t('{n} HV', { n })}{tiep && <i> {t('tiếp')}</i>}</span>
       <span className="hl-o">{day?.gvcn && <>
-        <span className="hvl-gvcn max-sm:hidden [&_.ten-ho-so]:font-normal"><i>{t('GVCN')}</i> <TenGiaoVien id={day.gvcn.id} ten={day.gvcn.name} /></span>
+        <span className="hvl-gvcn max-sm:hidden"><GvcnLop {...day.gvcn} /></span>
         {/* 375 (mockup): "7 HV · N. H. Dũng" — họ, đệm viết tắt. */}
         <span className="sm:hidden [&_.ten-ho-so]:font-normal">· <TenGiaoVien id={day.gvcn.id} ten={tenNgan(day.gvcn.name)} /></span>
       </>}</span>
@@ -836,7 +839,7 @@ function LopCu({ ds }: { ds: TrangHocVienLop['lopChiXem'] }) {
           <span className="hl-o" />
           <span className="hl-o"><Link to={`/hoc-vien/lop/${l.id}`} className="ten-ho-so khong-mui text-[14px]">{l.code}</Link></span>
           <span className="hl-o whitespace-nowrap text-[13px] tabular-nums">{t('{n} HV', { n: l.soHv })}</span>
-          <span className="hl-o text-[13px]">{l.gvcn && <>{t('GVCN')} <TenGiaoVien id={l.gvcn.id} ten={l.gvcn.name} /></>}</span>
+          <span className="hl-o text-[13px]">{l.gvcn && <GvcnLop {...l.gvcn} />}</span>
           <span className="hl-o whitespace-nowrap text-[13px] tabular-nums">{chuDen(l.den)}</span>
         </div>
       ))}
@@ -856,7 +859,7 @@ function DaiLop({ lop, vai, soViecQuaHan, dsLop, onThemHocVien, onBo }: {
     <div className="card flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2" aria-label={t('Lớp {lop}', { lop: lop.code })}>
       <Link to={`/hoc-vien/lop/${lop.id}`} state={{ ds: dsLop }} className="ten-ho-so khong-mui font-bold">{lop.code}</Link>
       <span className="min-w-0 text-xs text-slate-400">
-        {chuLop}{lop.gvcn && <> · {t('GVCN')} <TenGiaoVien id={lop.gvcn.id} ten={lop.gvcn.name} /></>}
+        {chuLop}{lop.gvcn && <> · <GvcnLop {...lop.gvcn} /></>}
       </span>
       <NhanLop lop={lop} vai={vai} soViecQuaHan={soViecQuaHan} />
       <span className="ml-auto flex items-center gap-2">
