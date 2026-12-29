@@ -6,12 +6,12 @@
  */
 import { db } from '../db.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
-import { bangLop, boVaiBpxl, can, loadPrincipal, type Principal } from '../permissions.ts';
+import { bangLop, boVaiBpxl, can, laVaiThat, loadPrincipal, type Principal } from '../permissions.ts';
 import { forbidden, loi, notFound, type HttpError } from '../util.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { khoaGopCu, khoaGopCua, khoaGopTruocDot16 } from '../../../shared/domain/gopViec.ts';
-import { daXongCua, daXongCuaNguoi } from '../phanTich/viecDaXong.ts';
+import { daXongCua, daXongCuaNguoi, dongDaXong } from '../phanTich/viecDaXong.ts';
 import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
 import { docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
@@ -266,12 +266,13 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
       FROM case_interventions ci JOIN sos_cases sc ON sc.id = ci.case_id WHERE ci.id = ?`).get(pa) ?? {}) as number[]),
   ].filter((x) => x && x !== p.userId));
   let loi: unknown = null;
+  const moiCn = p.grants.some((g) => laVaiThat(g, 'cx') || laVaiThat(g, 'system_admin'));
   for (const ai of ung) {
     try {
       const g = gvDangXem(p, ai);
-      /* N549: đúng luật của danh sách Đã xong (N273 c7: chi nhánh mình; Admin không Case, PA — N539 ⑯). Việc ở chi nhánh khác chỉ mở cho người theo dõi, người đã giao. */
+      /* N549: đúng luật của danh sách Đã xong (N273 c7: chi nhánh mình, riêng CX và QT mở được chi nhánh khác; Admin không Case, PA — N539 ⑯). Việc ở chi nhánh khác chỉ mở cho người theo dõi, người đã giao. */
       const v = (g.xemViec === 'cham-diem' ? daXongCuaNguoi(p, ai, { khoa }, g) : daXongCua(g.x, { khoa, boTuGiao: true })).ds[0];
-      const xong = v && (g.xemViec === 'cham-diem' || lienQuan(p, khoa, v.caseId) || daXongCuaNguoi(p, ai, { khoa }, g).ds.length) ? v : undefined;
+      const xong = v && (g.xemViec === 'cham-diem' || moiCn || lienQuan(p, khoa, v.caseId) || daXongCuaNguoi(p, ai, { khoa }, g).ds.length) ? v : undefined;
       if (xong) return { ...xong, owner: g.pv.ten, mine: false } as unknown as Dong;   // Phụ trách = người làm (dòng Đã hoàn thành chỉ điền người xong)
     } catch (e) { loi ??= e; }   // ngoài phạm vi người đó: vẫn thử người khác / việc đang mở, hết thì trả 403 đúng lời
   }
@@ -280,6 +281,9 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
   if (thay) return thay;
   const xongGiao = giao ? daXongCua(loadPrincipal(giao.pt), { khoa, boTuGiao: true }).ds[0] : undefined;
   if (xongGiao) return { ...xongGiao, owner: giao!.ten, mine: false } as unknown as Dong;
+  /* Danh sách có thì link mở được: người làm không ở bộ chọn người (TVV với CX, Admin), dòng cũ không có trong sổ người làm. Chỉ khi các đường trên không thấy. */
+  const d = dongDaXong(p, khoa);
+  if (d) return { ...d, owner: d.nguoiXong ?? null, mine: d.ownerId === p.userId } as unknown as Dong;
   throw hetViecCham(p, khoa) ?? loi ?? notFound('Không tìm thấy việc.');
 }
 

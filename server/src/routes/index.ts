@@ -13,7 +13,7 @@ import {
 import { demoToday, getConfig, mocPhien, scenarioMode, setConfig } from '../demoConfig.ts';
 import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso, toInt } from '../util.ts';
 import { SESSION_COOKIE, createSession, datGocNhin, destroySession, principalOf, requireAuth } from '../auth.ts';
-import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, moXemCaCn, napTruocPhamVi, permissionSummary, phanCongGvDuoc, require_, scopeFor, xemTestSos, type Principal } from '../permissions.ts';
+import { activeAt, bangLop, boVaiBpxl, boXemConViec, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, moXemCaCn, napTruocPhamVi, permissionSummary, phanCongGvDuoc, require_, scopeFor, xemTestSos, type Principal } from '../permissions.ts';
 import { khungPhamVi, navOf } from '../platform/nav.ts';
 import * as attachmentSvc from '../platform/attachments.ts';
 import * as khoiPhucRacSvc from '../platform/khoiPhucRac.ts';
@@ -3225,7 +3225,7 @@ api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
 /* N194 (chủ SP 10/12): bình luận + trả lời trong việc — `:loai` = LOAI_GIAO · van_hanh · case; quyền = quyền đọc việc (dịch vụ kiểm). */
 api.get('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return binhLuanSvc.docBinhLuan(principalOf(req), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'), moXemCaCn(principalOf(req)));
+  return binhLuanSvc.docBinhLuan(boXemConViec(principalOf(req)), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'), moXemCaCn(principalOf(req)));
 }));
 /* N197: danh sách "@" (người nhắc được) — tải một lần khi gõ "@" lần đầu, web lọc. */
 api.get('/binh-luan/:loai/:id/nguoi', requireAuth, wrap((req) => {

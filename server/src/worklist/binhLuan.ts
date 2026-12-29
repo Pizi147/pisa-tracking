@@ -83,8 +83,8 @@ export function congBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): Cong
 function congViec(p: Principal | null, loai: LoaiBinhLuan, id: number): Cong {
   if (loai === 'van_hanh') {
     const m = p ? mucXemViec(p, id) : 'du';
-    /* N539 ⑯: Admin chỉ đọc việc đã xong — vẫn bình luận được nếu vốn qua cổng hệ của tuyến (`congBinhLuan`). */
-    if (m === 'da-xong') { const he = heCua(loai, id); return { ...congViec(null, loai, id), ...(he && trongHe(p!, he) ? { chiBl: he } : { chiDoc: true as const }) }; }
+    /* Chỉ đọc nhờ danh sách (Admin, Lead BPXL) — vẫn bình luận được nếu vốn qua cổng hệ của tuyến (`congBinhLuan`). */
+    if (m === 'doc') { const he = heCua(loai, id); return { ...congViec(null, loai, id), ...(he && trongHe(p!, he) ? { chiBl: he } : { chiDoc: true as const }) }; }
     if (!m) throw forbidden('Công việc này không được giao cho bạn.');
     /* PR-35b (N152 · N267): người chỉ thấy bước trong Tuyến đọc + trả lời bình luận, nhưng chỉ đọc → "@" theo luật người chỉ-bình-luận (không tạo Theo dõi). */
     return { tieuDe: '', studentId: null, ...(m === 'tuyen' ? { chiBl: heCua('van_hanh', id) ?? { ids: new Set<number>(), qua: new Set<number>(), cn: null } } : {}),
@@ -189,7 +189,7 @@ function camXucCua(p: Principal, ids: readonly number[]): Map<number, CamXuc[]> 
 }
 
 /**
- * GET của khối Bình luận: danh sách + `chiDoc` (web ẩn ô viết). Viết được hay không tính theo TỪNG việc, bằng đúng cổng của `vietBinhLuan` với quyền thật `p`;
+ * GET của khối Bình luận: danh sách + `chiDoc` (web ẩn ô viết). Viết được hay không tính theo TỪNG việc, bằng đúng cổng của `vietBinhLuan` với quyền thật `p` (route bỏ phần xem kéo dài N550, như mọi request ghi);
  * `pXem` = quyền đọc của đường GET (có thể mở thêm theo N368 ④). Người viết được: không thêm câu nào.
  */
 export function docBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, pXem: Principal = p): { chiDoc: boolean; ds: DongBinhLuan[] } {
@@ -198,7 +198,7 @@ export function docBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, pXem: 
     return { chiDoc: !!chiDoc, ds: dsSauCong(p, loai, id) };
   } catch (e: any) {
     if (pXem === p || (e?.status !== 403 && e?.status !== 404)) throw e;
-    return { chiDoc: true, ds: dsBinhLuan(pXem, loai, id) };
+    return { chiDoc: true, ds: dsBinhLuan(pXem, loai, id).map((d) => ({ ...d, cuaToi: false, xoaDuoc: false })) };   // cổng ghi đã đóng: không mời Sửa, Xoá bình luận cũ
   }
 }
 

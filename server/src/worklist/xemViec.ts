@@ -1,6 +1,6 @@
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { can, coVaiCx, laVaiThat, type Principal } from '../permissions.ts';
-import { db } from '../db.ts';
+import { db, docTruoc } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { ghiDeHieuLuc } from './ghiDe.ts';
@@ -121,16 +121,19 @@ export const nguoiCuaCn = (p: Principal, cns: readonly (number | null)[]): numbe
 function nguoiTheoLuat(p: Principal, luat: { vai: ReadonlySet<string>; cn: number | null }[], chiNguoi?: number): NguoiChon[] {
   if (!luat.length) return [];
   const vaiCan = [...new Set(luat.flatMap((l) => [...l.vai]))];
-  const dong = db().prepare(
+  const homNay = demoToday();
+  const docDong = () => db().prepare(
     `SELECT u.id, u.full_name AS ten, r.key AS vai, ur.branch_id AS cn FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
       WHERE ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND u.id != ? AND r.key IN (SELECT value FROM json_each(?))${chiNguoi ? ' AND u.id = ?' : ''}`,
   ).all(p.userId, JSON.stringify(vaiCan), ...(chiNguoi ? [chiNguoi] : [])) as { id: number; ten: string; vai: string; cn: number | null }[];
-  const homNay = demoToday();
-  if (chiNguoi && !dong.length) return [];
-  const pc = vaiCan.includes('teacher') ? db().prepare(
+  const docPc = () => (vaiCan.includes('teacher') ? db().prepare(
     `SELECT ta.user_id AS id, c.branch_id AS cn, c.code FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
       WHERE ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)${chiNguoi ? ' AND ta.user_id = ?' : ''} ORDER BY c.code`,
-  ).all(homNay, homNay, ...(chiNguoi ? [chiNguoi] : [])) as { id: number; cn: number; code: string }[] : [];
+  ).all(homNay, homNay, ...(chiNguoi ? [chiNguoi] : [])) as { id: number; cn: number; code: string }[] : []);
+  if (!chiNguoi) docTruoc([docDong, docPc]);
+  const dong = docDong();
+  if (chiNguoi && !dong.length) return [];
+  const pc = docPc();
   const hop = (vai: string, cn: number | null) => luat.some((l) => l.vai.has(vai) && (l.cn === null || l.cn === cn));
   const gap = new Map<number, NguoiChon & { hang: number }>();
   const them = (id: number, ten: string, vai: string) => {

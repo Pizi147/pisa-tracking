@@ -5,7 +5,7 @@ import { demoToday } from './demoConfig.ts';
 import { forbidden } from './util.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoBang } from './platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from './platform/mocHeThong.ts';
-import { duocGiaoO, giaoCham, giuBaiQuaHan, laNguoiGiuO, tuanThiCuaO } from './worklist/scoreDebt.ts';
+import { conBaiCham, duocGiaoO, giaoCham, giuBaiQuaHan, laNguoiGiuO, tuanThiCuaO } from './worklist/scoreDebt.ts';
 import { docViecCuoi, loaiHoanTac, type LoaiHoanTac } from './students/tamDung.ts';
 
 /**
@@ -63,7 +63,7 @@ export type Principal = {
   kyNang?: string[];
   /** PC-GV-A: lớp vừa bị ĐỔI khỏi (A → B; bỏ người không có) — CHỈ XEM (`ATTEMPT_VIEW`, `STUDENT_VIEW`) từ hiệu lực tới `den`. Đọc cùng câu phiên. */
   xemTam?: { classId: number; tu: string; den: string; doiId: number;
-    /** N550: còn việc cũ của lớp (N71) — quá `den` vẫn MỞ được trang của lớp, chỉ ở request GET (`boXemConViec`); không mở hồ sơ HV hay đường ghi nào. */ conViec?: true }[];
+    /** N550: còn việc cũ của lớp (N71) — quá `den` vẫn MỞ được trang của lớp, chỉ ở request GET (`boXemConViec`); không mở hồ sơ HV hay đường ghi nào. 'cham': mới biết còn bài chưa chấm, hỏi `conViecCu` xem bài còn là của người này không. */ conViec?: true | 'cham' }[];
   /** GV-CU-BO-TRO (chủ SP 13/11, A): em mình là Người dạy PA Bổ trợ miễn phí ĐANG CHẠY + lớp đang học của em — CHỈ XEM (`boTroTamCo`). Đọc cùng câu phiên. */
   boTro?: { studentId: number; classId: number | null }[];
   /** N48 (rà bảo mật #1804): true = tắt quyền xem tạm GV lớp cũ (`lopCuTamCo`) và GVCN lớp sắp vào (`lopDenTamCo`, N295 ㉖), GV sắp nhận lớp (`sapNhanCo`, N407 ②). Dùng `khongQuyenTam(p)` / `boLopCu(p)`. */
@@ -118,14 +118,21 @@ export const GV_CON_DAY_SQL = (ta: string) => `EXISTS (SELECT 1 FROM users ux JO
  * N71 · Q2: dòng phân công MÔN đã kết thúc mà lớp còn ô ĐÚNG MÔN đó thi trong thời gian dòng hiệu lực ([từ, đến]) chưa có điểm — tập cha của ô `nguoiGiuO`
  * trả về người này (chiều ngược: người được giao việc có quyền nhập). Người còn dạy ở chi nhánh (`GV_CON_DAY_SQL`).
  */
-const PHAN_CONG_CU_SQL = (ta: string) => `${ta}.status = 'ended' AND ${ta}.is_core = 0 AND ${ta}.skill IS NOT NULL AND ${ta}.effective_to IS NOT NULL AND ${GV_CON_DAY_SQL(ta)}
-  AND EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.class_id = ${ta}.class_id AND a.o_cho_tu IS NOT NULL AND a.status != 'cancelled'
-    AND a.o_cho_tu <= substr(${ta}.effective_to, 1, 10)
-    AND COALESCE((SELECT MIN(kp.week_start) FROM attempt_skills k JOIN report_periods kp ON kp.id = k.planned_period_id
+const PHAN_CONG_CU_SQL = (ta: string) => `${DONG_CU_SQL(ta)} AND EXISTS (SELECT 1 FROM assessment_attempts a WHERE ${O_CU_SQL(ta)})`;
+const DONG_CU_SQL = (ta: string) => `${ta}.status = 'ended' AND ${ta}.is_core = 0 AND ${ta}.skill IS NOT NULL AND ${ta}.effective_to IS NOT NULL AND ${GV_CON_DAY_SQL(ta)}`;
+const TUAN_O_CU_SQL = (ta: string) => `COALESCE((SELECT MIN(kp.week_start) FROM attempt_skills k JOIN report_periods kp ON kp.id = k.planned_period_id
           WHERE k.attempt_id = a.id AND k.skill = (CASE WHEN ${ta}.skill IN ('writing1', 'writing2') THEN 'writing' ELSE ${ta}.skill END)
             AND k.required = 1 AND k.sit_status NOT IN ('cancelled', 'absent')),
-        (SELECT pr.week_start FROM report_periods pr WHERE pr.id = a.planned_period_id)) BETWEEN substr(${ta}.effective_from, 1, 10) AND substr(${ta}.effective_to, 1, 10)
-    AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.skill = ${ta}.skill AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL)))`;
+        (SELECT pr.week_start FROM report_periods pr WHERE pr.id = a.planned_period_id))`;
+const O_CU_SQL = (ta: string) => `a.class_id = ${ta}.class_id AND a.o_cho_tu IS NOT NULL AND a.status != 'cancelled'
+    AND a.o_cho_tu <= substr(${ta}.effective_to, 1, 10)
+    AND ${TUAN_O_CU_SQL(ta)} BETWEEN substr(${ta}.effective_from, 1, 10) AND substr(${ta}.effective_to, 1, 10)
+    AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.skill = ${ta}.skill AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL))`;
+/** Các ô chưa chấm (môn, loại bài, tuần thi) sau `phanCongCu` của người này ở một lớp. */
+export const oCuChuaCham = (userId: number, classId: number) => db().prepare(
+  `SELECT DISTINCT ta.skill, a.kind, substr(${TUAN_O_CU_SQL('ta')}, 1, 10) AS tuan FROM teacher_assignments ta JOIN assessment_attempts a ON ${O_CU_SQL('ta')}
+    WHERE ta.user_id = ? AND ta.class_id = ? AND ${DONG_CU_SQL('ta')}`,
+).all(userId, classId) as { skill: string; kind: string; tuan: string }[];
 
 /**
  * N71, N550 (chủ SP 29/12): người này còn việc CỦA LỚP này — Case đang mở phát sinh ở lớp (`goc_class_id`), hoặc Báo cáo PH chưa viết xong (sổ nghĩa vụ). Còn thì vẫn xem được
@@ -216,7 +223,7 @@ export function principalTuDong(row: any): Principal {
     daXemHuongDan: Number(row.u_da_xem_hd) || 0,
     kyNang: row.u_ky_nang ? JSON.parse(row.u_ky_nang) : [],
     xemTam: (row.u_xem_tam ? JSON.parse(row.u_xem_tam) as any[][] : []).map(([classId, tu, bgMo, doiId, conViec]) => ({ classId, tu, den: xemCuDen(tu, !!bgMo), doiId,
-      ...(conViec || phanCongCu.some((a) => a.classId === classId) ? { conViec: true as const } : {}) })),
+      ...(conViec ? { conViec: true as const } : phanCongCu.some((a) => a.classId === classId) ? { conViec: 'cham' as const } : {}) })),
     boTro: (row.u_bo_tro ? JSON.parse(row.u_bo_tro) as any[][] : []).map(([studentId, classId]) => ({ studentId, classId: classId ?? null })),
     phanCongCu,
     lopPcHet: row.u_lop_pc_het ? JSON.parse(row.u_lop_pc_het) : [],
@@ -648,8 +655,10 @@ export function xemTamCo(p: Principal, ctx: Ctx): boolean {
   const lop = ctx.classId ? [ctx.classId] : ctx.studentId ? classesOfStudent(ctx.studentId) : [];
   /* N550: chỉ khi hỏi theo LỚP (trang của lớp, Case của HV ở lớp đó); hồ sơ HV giữ luật riêng. */
   const conViec = !!ctx.classId;
-  return p.xemTam.some((x) => x.tu <= date && (date <= x.den || (conViec && !!x.conViec)) && lop.includes(x.classId));
+  return p.xemTam.some((x) => x.tu <= date && lop.includes(x.classId) && (date <= x.den || (conViec && conViecCu(p, x, date))));
 }
+/** N550: còn việc cũ của lớp. Bài chưa chấm đã chuyển người đang dạy (N225) hoặc giao người khác (N287) thì không còn là việc của GV cũ. */
+const conViecCu = (p: Principal, x: NonNullable<Principal['xemTam']>[number], date: string): boolean => x.conViec === true || (x.conViec === 'cham' && conBaiCham(p, x.classId, date));
 /** N550: request GHI không dùng phần xem kéo dài nhờ việc cũ — nhiều đường ghi chỉ hỏi "được xem lớp" (tạo việc, ghi chú…). Gọi một chỗ, lúc nhận người của request (auth.ts). */
 export const boXemConViec = (p: Principal): Principal => (p.xemTam?.some((x) => x.conViec) ? { ...p, xemTam: p.xemTam.map(({ conViec: _bo, ...x }) => x) } : p);
 /** N550: lớp chỉ còn mở được nhờ việc cũ (đã quá hạn xem N68) — web không mời giao việc ở đó. */
@@ -687,8 +696,9 @@ export function lopXemTam(p: Principal, date = demoToday()): { classId: number; 
   const dang = new Set(p.assignments.filter((a) => activeAt(a, date)).map((a) => a.classId));
   const m = new Map<number, string>();
   for (const x of p.xemTam ?? []) {
-    const den = x.conViec ? XEM_TOI_KHI_XONG : x.den;
-    if (x.tu > date || date > den || dang.has(x.classId)) continue;
+    if (x.tu > date || dang.has(x.classId)) continue;
+    const den = conViecCu(p, x, date) ? XEM_TOI_KHI_XONG : x.den;
+    if (date > den) continue;
     if (!m.has(x.classId) || m.get(x.classId)! < den) m.set(x.classId, den);
   }
   return [...m].map(([classId, den]) => ({ classId, den }));
