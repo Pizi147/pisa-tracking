@@ -49,7 +49,7 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
     assert(/const luaChon = luaChonHien\(\{ chon, coCuoi, lanCuoi, tuNhap, vangMt: !!caseCuoi\?\.vangMt \}\)/.test(c), 'chọn sẵn Chốt Case');
     assert(!/\/outcome`/.test(c) && !/mo-lai`/.test(c), 'không gọi thêm lần thứ hai');
     assert(/caseCuoi=\{paCuoiHoanThanh\(data, iv\.id\) \? caseCuoi : null\}/.test(p) && /ketLuanSan=/.test(p), 'CasePanel truyền PA cuối + kết luận sẵn');
-    assert(/useState\(chuTron\(ketLuanSan\)\)/.test(web('cases/ThaoTacCase.tsx')), 'Chốt Case điền sẵn kết luận (G2-07)');
+    assert(/useState\(giu\?\.current\?\.note \?\? chuTron\(ketLuanSan\)\)/.test(web('cases/ThaoTacCase.tsx')), 'Chốt Case điền sẵn kết luận (G2-07)');
   });
 
   check('HTC-3 · dòng Case (G2-04): mọi PA đã khép, Case chưa xong → "n PA xong · chờ Hoàn thành" ở hồ sơ HV + hồ sơ lượt Mock (không "Chưa có PA")', () => {

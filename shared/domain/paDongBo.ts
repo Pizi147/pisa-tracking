@@ -5,6 +5,7 @@
 import { dsLoi, type LoiTruong } from './loiForm.ts';
 import { nguoiThanhPayload, nguoiThieu, type NguoiChon } from './nguoiThucHien.ts';
 import type { DongBai } from './baiLam.ts';
+import { docODiem, type ODiem } from './diemChot.ts';
 import { MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, type Mau } from './mauNhan.ts';
 import { kiemTenPa, moTaPa, tenKhac } from './khac.ts';
 import { TRAN_CHU, TRAN_CHU_DAI } from './nhanXet.ts';
@@ -332,7 +333,7 @@ export function luaChonHien(x: { chon: LuaChonKq | ''; coCuoi: boolean; lanCuoi:
 /** Ô ít dùng của form, chỉ có khoá khi khác giá trị điền sẵn. Chữ người gõ, chưa kiểm. */
 const O_KHAC_NHAP = ['ngay', 'tuan', 'mtDung', 'mtTong', 'mtNgay', 'khongLam', 'lyDoKhongLam'] as const;
 /** Đợt 39b-5: phần Quyết định của nháp Kết quả PA, đủ mọi ô đã chọn, đã gõ. `chon` trống = chưa chọn; `lucCase` = mốc bản mô tả đang sửa; `nguoiDay` null = đã bỏ trống. */
-export type NhapQd = { chon: LuaChonKq | ''; lyDo: string; muc: string; moTa: string; lucCase: string | null; paMoi: GiaTriPa | null;
+export type NhapQd = { chon: LuaChonKq | ''; lyDo: string; muc: string; moTa: string; lucCase: string | null; paMoi: GiaTriPa | null; /** N547 ③: khối Đánh giá band điểm, kể cả gõ dở. */ diem?: ODiem;
   khac: Partial<Record<(typeof O_KHAC_NHAP)[number], string>> & { nguoiDay?: NguoiChon | null } };
 const LUA_CHON_KQ: readonly LuaChonKq[] = ['tiep_tuc', 'dieu_chinh', 'thay', 'de_xuat', 'xin_ho_tro', 'ket_thuc_pa', 'ket_thuc_case', 'theo_doi'];
 const chuoi = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -353,7 +354,9 @@ export function docNhapQd(v: unknown): NhapQd | null {
   const moTa = chuoi(x.moTa).trim();
   const n: NhapQd = { chon: LUA_CHON_KQ.includes(x.chon) ? x.chon : '', lyDo: chuoi(x.lyDo).trim(), muc: (CASE_OUTCOMES as readonly string[]).includes(x.muc) ? x.muc : '',
     moTa, lucCase: moTa ? chuoi(x.lucCase) || null : null, paMoi: paMoiGon, khac };
-  return n.chon || n.lyDo || n.muc || n.moTa || n.paMoi || Object.keys(khac).length ? n : null;
+  const diem = docODiem(x.diem);
+  if (diem) n.diem = diem;
+  return n.diem || n.chon || n.lyDo || n.muc || n.moTa || n.paMoi || Object.keys(khac).length ? n : null;
 }
 export const LY_DO_KQ_TOI_DA = 1000;
 /** Ô quá trần trong nháp: [tên ô, trần, số ký tự]; null = lưu được. */

@@ -31,6 +31,8 @@ import { gomChuongViecChinh } from '../worklist/tuyenChinh.ts';
 import { khacQuyetDinh } from './hoanTacLenh.ts';
 import { kiemMoc } from './mocChuyen.ts';
 import { gomTinLuot } from './tinLuotChuyen.ts';
+import { baoHenNghi, daBaoNghi } from './henNghi.ts';
+import { trongHenNghi } from '../worklist/tuyenLe.ts';
 
 /**
  * LỆNH CHUYỂN LỚP do QUẢN LÝ quyết (PR-CT, §3.1f Q30-1): em nào · lớp chuyển đến nào · tuần bắt đầu (Thứ Hai, từ tuần sau trở đi — hoặc
@@ -695,7 +697,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
       if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw (loiQuyen = khoaLenhNguoiKhac(p, l) ? forbidden(LOI_LENH_HEAD) : chanChuyenLop()); }   // N63 ①: lệnh Cuối khoá — CX không
       kiemConSuaDuoc(l);
       const gom = { khoa: [] as string[], ph: [] as string[] };
-      tx(() => { huyMotLenh(p, l, why); dongBoLienPhongLenh([l.id], p.userId, { khung: false, gom }); });   // LPB-0 (rà PTA #2266): đồng bộ CÙNG giao dịch huỷ
+      tx(() => { huyMotLenh(p, l, why); dongBoLienPhongLenh([l.id], p.userId, { khung: false, gom, henNghi: false }); });   // LPB-0 (rà PTA #2266): đồng bộ CÙNG giao dịch huỷ
       kq.ok.push(id); daHuy.push(l); tinGo.khoa.push(...gom.khoa); tinGo.ph.push(...gom.ph);   // chỉ lệnh huỷ XONG: lệnh lỗi giữ nguyên tin
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
@@ -707,6 +709,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
     goTinGom(tinGo);   // các lệnh thường nằm chung một tin lượt → sửa tin một lần, không một lần mỗi lệnh
     const daBao = [...new Set(daHuy.map((x) => x.lop_nguon_id as number))].flatMap((id) => baoNguoiRaCu(p, id, daHuy.filter((x) => x.lop_nguon_id === id), 'huy'));   // PR-84: ai đã có tin "huỷ quyết định" thì không thêm "Dừng hẳn"
     dongBoKhungChuyenLop(daHuy.map((x) => x.id), p.userId, daBao);
+    baoHenNghi(daHuy.map((x) => x.id), p.userId, daBao);
   });
   });
   if (ngoaiQuyen === ds.length) throw loiQuyen ?? chanChuyenLop();
@@ -799,7 +802,7 @@ export function khoiPhucLenh(p: Principal, ids: unknown): KetQuaLenhNhieu {
               tuan_bat_dau = COALESCE(?, tuan_bat_dau), han_gvbm = COALESCE(?, han_gvbm), han_gvcn = COALESCE(?, han_gvcn) WHERE id = ? AND trang_thai = 'huy'`,
         ).run(nowIso(), doiTuan, hanDoi, hanDoi, id);
         if (doiTuan) l.tuan_bat_dau = doiTuan;
-        dongBoLienPhongLenh([id], p.userId, { hoanTac: true });   // LPB-0: việc đã tự đóng theo lệnh huỷ mở lại
+        dongBoLienPhongLenh([id], p.userId, { hoanTac: true, henNghi: false });   // LPB-0: việc đã tự đóng theo lệnh huỷ mở lại
         dongBoCuoiKhoa(p, l);
         /* PR-84 (B2): quyết định về như cũ → gỡ tin "huỷ quyết định" đã gửi người ra. */
         conn.prepare('DELETE FROM notifications WHERE dedup_key GLOB ? AND created_at >= ?').run(KHOA_TIN_DOI(id, '*'), l.huy_luc ?? '');
@@ -813,6 +816,7 @@ export function khoiPhucLenh(p: Principal, ids: unknown): KetQuaLenhNhieu {
     }
   }
   if (ngoaiQuyen === ds.length) throw loiQuyen ?? chanChuyenLop();
+  tx(() => baoHenNghi(kq.ok, p.userId));
   /* Số "Sắp nhận" của lớp chuyển đến đếm lại từ bảng (`thongBaoSapNhan`) — cập nhật chuông cùng ngày. */
   const theoNguon = new Map<number, any[]>();
   for (const l of khoi) { if (!theoNguon.has(l.lop_nguon_id)) theoNguon.set(l.lop_nguon_id, []); theoNguon.get(l.lop_nguon_id)!.push(l); }
@@ -931,7 +935,7 @@ function thiHanhMotNhom(g: { lop_nguon_id: number; tuan_bat_dau: string; boi_can
   if (may.length) phan.push([vaiHeThong([lopCn(g.lop_nguon_id)], [PERMISSIONS.CLASS_EDIT]), may]);
   const loiDong: { id: number; loi: string }[] = [];
   phan.forEach(([p, ds], i) => {
-    const hong = g.boi_canh === 'cuoi-khoa' ? thiHanhCuoiKhoa(p, g, ds) : thiHanhGiuaKhoa(p, g, ds);
+    const hong = trongHenNghi(daBaoNghi(ds), () => (g.boi_canh === 'cuoi-khoa' ? thiHanhCuoiKhoa(p, g, ds) : thiHanhGiuaKhoa(p, g, ds)));
     loiDong.push(...hong);
     const huy = i === 0 ? mat.length : 0;
     if (ds.length > hong.length || huy) writeAudit({
@@ -1009,7 +1013,7 @@ function huyHeThong(mat: any[], lyDo: string, homNay: string) {
   const ids = mat.map((l) => l.id as number), lopNguon = mat[0].lop_nguon_id as number;
   db().prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy', huy_luc = ?, ly_do_huy = ?, sua_luc = ? WHERE trang_thai = 'cho' AND id IN (${inHang(ids)})`)
     .run(nowIso(), lyDo, nowIso(), ...ids);
-  dongBoLienPhongLenh(ids, null);   // LPB-0
+  dongBoLienPhongLenh(ids, null, { henNghi: lyDo !== DA_QUAY_LAI });   // LPB-0 · HV quay lại học: hẹn đã tới tuần, tin "Tạm dừng từ …" vẫn đúng, để nguyên như tin Tạm dừng
   const di = mat.filter((l) => l.lop_dich_id).map((l) => ({ lop: l.lop_dich_id, lenh: l.id, sid: l.student_id }));
   if (!di.length) return;
   const { code, cn } = db().prepare('SELECT code, branch_id AS cn FROM classes WHERE id = ?').get(lopNguon) as { code: string; cn: number };

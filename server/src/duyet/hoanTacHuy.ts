@@ -44,7 +44,8 @@ export function dongHuy(yc: YeuCauRow): DongChup[] {
     ...['viec_mo_ta', 'viec_ten', 'viec_han_gio', 'viec_ket_qua', 'viec_khan', 'viec_binh_luan'].map((bang): DongChup => ({ bang, dk: theoViec(), args: [json], k: 'ca' })),
     /* N360: cảm xúc đi theo bình luận (CASCADE) — khai TRƯỚC bình luận trong thứ tự đảo; chỉ dòng có sẵn. */
     { bang: 'viec_binh_luan_cam_xuc', dk: `binh_luan_id IN (SELECT id FROM viec_binh_luan WHERE ${theoViec()})`, args: [json], k: 'sua' },
-    { bang: 'viec_han_lan', dk: theoViec().replaceAll('ref_id', 'viec_id'), args: [json], k: 'ca' },
+    { bang: 'viec_han_lan', args: [json], k: 'ca',   // vế sau (Đợt 62b): huỷ có thể mở lại Case, khôi phục PA → hạn Thêm PA đặt lại hoặc trả về
+      dk: `${theoViec().replaceAll('ref_id', 'viec_id')} OR (loai = 'dat_lai:han_them_pa' AND viec_id IN (SELECT id FROM sos_cases WHERE student_id IN (SELECT value FROM json_each(?1))))` },
     /* N434: lịch sử việc chính SOS ("Tự xong theo việc con" khi duyệt bỏ bước cuối) — `theoViec` không có loại 'sos'. */
     { bang: 'viec_giao_lan', dk: `loai = 'sos' AND ref_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?)`, args: [sid], k: 'ca' },
     { bang: 'thung_rac', dk: 'id = ?', args: [Number(JSON.parse(yc.du_lieu ?? '{}').thungRacId) || 0], k: 'ca' },

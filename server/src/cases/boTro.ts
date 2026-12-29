@@ -1,6 +1,6 @@
 import { db } from '../db.ts';
 import { addDays, nowIso } from '../util.ts';
-import { PERMISSIONS, boTroGiuaKhoa, hanKyGhiKetQua, moTaBoTro, nhomBoTro, tenMonNgan } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, boTroGiuaKhoa, hanKyGhiKetQua, moTaPaBoTro, nhomBoTro, tenMonNgan } from '../../../shared/domain/index.ts';
 import { classProgress } from '../classes/schedule.ts';
 import { phanCongCuaLuot, suggestCaseOwner } from './owner.ts';
 import { can, isCoreTeacherOf, type Principal } from '../permissions.ts';
@@ -49,7 +49,7 @@ export function taoPaBoTro(conn: any, x: { caseId: number; attempt: any; skill: 
     : (conn.prepare(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active' ORDER BY id LIMIT 1`).get(luot.classId ?? 0) as any)?.user_id) ?? null;
   const nguoiDay = truoc ?? (b?.chung ? gvcn() : suggestCaseOwner(luot));
   return chenPa(conn, [{
-    caseId: x.caseId, kind: 'bo_tro', description: moTaBoTro(x.ct, x.skill), performerUserId: nguoiDay, status: 'planned', preset: true,
+    caseId: x.caseId, kind: 'bo_tro', description: moTaPaBoTro(x.ct, x.skill), performerUserId: nguoiDay, status: 'planned', preset: true,
     mocQuyChe: 'den_cuoi_khoa', nhomBoTro: nhom, followupDue: mocCuoiKhoa(x.attempt.cycle_id ?? null, x.attempt.class_id ?? null),
   }])[0];
 }
@@ -138,7 +138,7 @@ export function boTroCuaCase(caseIds: number[]): Map<number, BoTroDto> {
     if (!r0) continue;
     const rows = theoNhom.get(r0.nhom_bo_tro)!;
     const b = boTroGiuaKhoa(r0.ct) ?? { buoiMoiTuan: 1, chung: nhomChung(r0.nhom_bo_tro) };
-    /* CAU-HINH-CASE-SOS: PA đã tạo giữ số buổi / tuần lúc tạo (chụp trong mô tả); không có mới theo cấu hình. */
+    /* CAU-HINH-CASE-SOS: PA cũ giữ số buổi / tuần chụp trong mô tả; mô tả mới không ghi số (N547) thì theo cấu hình. */
     const daChup = Number(String(r0.description ?? '').match(/(\d+) buổi\/tuần/)?.[1]);
     out.set(cid, {
       nhom: r0.nhom_bo_tro, buoiMoiTuan: Number.isFinite(daChup) && daChup > 0 ? daChup : b.buoiMoiTuan, chung: b.chung,

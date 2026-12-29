@@ -280,12 +280,15 @@ function progressOf(
   if (caseIds.length) {
     const rows = docDiemTuCham(caseIds);
     for (const r of rows) {
-      for (const m of parseMetrics(r.metrics) ?? []) {
+      /* N547 ③: lần chấm có band chung thì chỉ vẽ band đó (số câu / 40 và bốn tiêu chí là cách ra band). */
+      const ds = parseMetrics(r.metrics) ?? [], coBand = ds.some((m) => !m.component && (m.band != null || m.total == null));
+      for (const m of ds) {
+        if (coBand && m.component) continue;
         /* Writing1/Writing2 của lớp Fast Track cùng thuộc đường Writing khi vẽ. */
         const skill = m.skill === 'writing1' || m.skill === 'writing2' ? 'writing' : m.skill;
         push(skill, {
           kind: 'teacher', at: r.observed_on, label: 'Cô đánh giá',
-          value: m.score, total: m.total ?? null, expectation: null,
+          value: m.band ?? m.score, total: m.band != null ? null : m.total ?? null, expectation: null,
         });
       }
     }

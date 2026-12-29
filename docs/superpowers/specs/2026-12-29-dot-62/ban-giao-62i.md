@@ -13,7 +13,9 @@ Làm tiếp trên nhánh 62h (`claude/dot-62h-lich-su`), sau khi gộp nhánh 62
 
 Web: phần Giao việc của Lộ trình mới, Học tiếp, Kết thúc và hộp của Quay lại học nay hiện đúng người (hộp có hạn) cả khi hẹn tuần; bỏ chữ "khi vào W…".
 
-## Bảo lưu, Dừng học theo quyết định có tuần (chỉ kiểm, chưa sửa)
+## Bảo lưu, Dừng học theo quyết định có tuần (đã sửa, xem `ban-giao-62h.md`)
+Bảng dưới là hiện trạng TRƯỚC khi sửa.
+
 Chạy thử trên DB giả, một HV, quyết định cho hai tuần sau:
 
 | Quyết định | Lúc lưu | Thứ Hai tuần đó |
@@ -21,7 +23,7 @@ Chạy thử trên DB giả, một HV, quyết định cho hai tuần sau:
 | Bảo lưu | **không ai có tin, không việc** | GVCN, TVV, BPXL, Head, Giám đốc chi nhánh có tin "Tạm dừng"; không việc |
 | Dừng học | **không ai có tin, không việc** | GVCN, TVV, BPXL có tin "Kết thúc học"; không việc |
 
-Tức là hai quyết định này chưa theo tinh thần N543. GV bộ môn không thử riêng (lớp thử không có). Cần chủ SP quyết có báo ngay lúc lưu không.
+GV bộ môn không thử riêng (lớp thử không có). PTA: theo N543 ①, báo ngay lúc lưu.
 
 ## Quyết định lúc làm (PTA xem lại)
 1. Lộ trình mới, Học tiếp hẹn sang **lớp khác** khi HV đang học: ra quyết định chuyển lớp ngay lúc lưu, việc là việc của quyết định đó (Bàn giao, Trao đổi với PH, Nhận thông tin). Trước đây Học tiếp chỉ ra quyết định lúc tới tuần. Hoàn tác sau khi hẹn đã chạy: lớp đã chuyển giữ, như cũ.

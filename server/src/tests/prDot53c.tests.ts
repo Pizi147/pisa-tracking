@@ -134,6 +134,33 @@ export async function runPrDot53cTests(t: any) {
     bang([xen > 0, nay.status !== 'done', nay.summary, r.caseMo ?? false], [true, true, 'GV viết đúng lúc đó', true], 'giữ phần người khác');
   }));
 
+  /* Đợt 62b: mở lại Case có đặt hạn Thêm PA (cột + dòng nhật ký `dat_lai`) — đường nào trả PA về đang chạy, hay Hoàn tác về lúc Case đã đóng, thì không được để sót. */
+  const yeuCau: any = await import('../duyet/yeuCau.ts');
+  const hanPa = (id: number) => [one('SELECT han_them_pa h FROM sos_cases WHERE id = ?', id).h, one("SELECT COUNT(*) n FROM viec_han_lan WHERE loai = 'dat_lai:han_them_pa' AND viec_id = ?", id).n];
+  check('62b-19 · Case mở lại vì trả PA về đang chạy (Hoàn tác kết quả cuối, xoá kết quả cuối, Mở lại PA, Huỷ quyết định PA): không đặt hạn Thêm PA, không để sót dòng nhật ký', that(() => {
+    const thu1 = (ten: string, dat: (x: { id: number; pa: number }) => void, lam: (x: { id: number; pa: number }) => void) => {
+      const c = caseMoi(), x = { id: c.id, pa: paQc(c.id, true) }; dat(x); if (ca(x.id).status !== 'done') xong(voiXacNhan(() => cases.closeCaseOutcome(HEAD, x.id, { outcome: 'much_better', note: KL })));
+      bang(ca(x.id).status, 'done', `${ten}: tiền đề`); xong(voiXacNhan(() => lam(x)));
+      bang([ca(x.id).status !== 'done', ['planned', 'started'].includes(paTt(x.id)[0]), ...hanPa(x.id)], [true, true, null, 0], ten);
+    };
+    thu1('Hoàn tác kết quả cuối', (x) => { ghiCuoi(x.pa); }, (x) => cases.hoanTacKetQua(GV, fCuoi(x.pa)));
+    thu1('xoá kết quả cuối', (x) => { ghiCuoi(x.pa); }, (x) => cases.xoaKetQuaPa(HEAD, fCuoi(x.pa)));
+    thu1('Mở lại PA', (x) => { xong(cases.ketThucPaQuyChe(HEAD, x.pa, { lyDo: 'HV đổi lịch' })); }, (x) => cases.hoanTacKetThucPa(HEAD, x.pa));
+    thu1('Huỷ quyết định PA', (x) => { chay("UPDATE case_interventions SET preset = 0, approval_state = 'approved', approval_by = ?, status = 'completed', completed_date = ?, closed_reason = 'done' WHERE id = ?", HEAD.userId, TODAY, x.pa); }, (x) => cases.huyQuyetDinhPa(HEAD, x.pa));
+  }));
+  check('62b-20 · Hoàn tác về lúc Case đã đóng trả cả hạn Thêm PA và dòng nhật ký: Hoàn tác lần sửa kết quả cuối, Hoàn tác sau khi Huỷ quyết định "Không cần theo dõi"', that(() => {
+    const c = caseMoi(), pa = paQc(c.id, true), f = ghiCuoi(pa), truoc = chup();
+    xong(voiXacNhan(() => cases.suaKetQua(GV, f, { outcome: 'improved', note: KL, cuoi: { ket: 'theo_doi', moTa: 'Nghe được số, còn sót tên riêng ở Section 2.', paMoi: { kind: 'tutor', description: 'Học Tutor hai buổi mỗi tuần' } } })));
+    bang([ca(c.id).status !== 'done', ...hanPa(c.id)], [true, null, 0], 'sửa sang tiếp tục theo dõi'); xong(cases.hoanTacSuaKetQua(GV, pa)); nhuCu(truoc, 'Hoàn tác lần sửa');
+    /* Lần ghi trước Đợt 39b không có bản đi kèm: sửa, hoàn tác đi đường mở lại Case. */
+    const c2 = caseMoi(), pa2 = paQc(c2.id, true), f2 = ghiCuoi(pa2); chay("DELETE FROM ghi_dao WHERE loai = 'ket_qua_cuoi' AND doi_tuong_id = ?", pa2); const cu2 = chup();
+    xong(voiXacNhan(() => cases.suaKetQua(GV, f2, { outcome: 'improved', note: KL, cuoi: { ket: 'theo_doi', moTa: 'Nghe được số, còn sót tên riêng ở Section 2.', paMoi: { kind: 'tutor', description: 'Học Tutor hai buổi mỗi tuần' } } })));
+    bang([ca(c2.id).status !== 'done', hanPa(c2.id)[1]], [true, 1], 'lần ghi cũ: mở lại Case'); xong(cases.hoanTacSuaKetQua(GV, pa2)); nhuCu(cu2, 'lần ghi cũ: Hoàn tác lần sửa');
+    const k = caseMoi(), y = yeuCau.taoYeuCau(conn, { loai: 'khong_theo_doi', doiTuongLoai: 'sos_case', doiTuongId: k.id, hocVienId: k.sid, nguoiXin: GV.userId, lyDo: 'HV chuyển trường', duLieu: { reasonCode: 'other', reasonText: 'HV chuyển trường' } }) as number; xoaNho();
+    xong(yeuCau.duyetYeuCau(HEAD, y)); bang(ca(k.id).status, 'done', 'tiền đề'); chay("UPDATE sos_cases SET summary = 'Head bổ sung sau' WHERE id = ?", k.id); const duyet = chup();
+    xong(voiXacNhan(() => yeuCau.huyQuyetDinh(HEAD, y))); bang([ca(k.id).status !== 'done', hanPa(k.id)[1]], [true, 1], 'huỷ thẳng'); xong(yeuCau.boHuyQuyetDinh(HEAD, y)); nhuCu(duyet, 'Hoàn tác huỷ');
+  }));
+
   const the = (paId: number) => all(`SELECT id, trang_thai AS tt, nguoi_xin AS ai, ly_do, du_lieu FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND doi_tuong_id = ? ORDER BY id`, paId);
   const GVCN = P.coreTeacher, GVBM = P.w1Teacher, paMoi = () => paQc(caseMoi('writing1', GVBM).id, false, GVBM), LY_GV = 'HV xin dừng tự học hẳn', LY_CN = 'HV đổi lịch, học Tutor thay';
   const NOI = `Bổ sung ${TODAY.slice(8, 10)}/${TODAY.slice(5, 7)}: `;

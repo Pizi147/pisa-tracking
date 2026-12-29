@@ -8,7 +8,7 @@
  *    Không tích → không gọi (chuông Kết thúc học của `ghiKetThucHoc` đã báo). Nơi gọi: `trangThaiHv.ts` `doiTrangThai`.
  * Chạy TRONG tx của nơi gọi. Câu: lớp + GVCN (một) · BPXL (một) · [tạo: việc chính ~8 · mã + chèn con + id + HV + tin] · [không: chuông].
  */
-import { DS_JSON, chenNhieuDong, db } from '../db.ts';
+import { DS_JSON, chenNhieuDong, db, docTruocGhi } from '../db.ts';
 import { duongHoSoHocVien, hanNhanTin, hienTargetKck, nhanLoTrinhMt, soMtThem, tenTin, TUAN_NHAC_MT, tuanLich, tuanNghi, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, writeAuditLo } from '../platform/audit.ts';
@@ -19,6 +19,7 @@ import { currentCycle, luotSoCuaLoTrinh } from '../fasttrack/cycles.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { baoTheoDoi, baoTheoDoiLo, duongTinViec, type TinTheoDoi } from './giaoViec.ts';
 import { headCua, headGdcnO, henDaBao, nguoiVaoLop } from './nguoiNhan.ts';
+import { docHenDaChay, goHenNghi } from '../classes/henNghi.ts';
 import { leadTvvCua, tvvConVai } from './viecTvv.ts';
 import { docViecChinh, dungViecChinh, goTin, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
 
@@ -296,7 +297,10 @@ function thuChuong(loai: LoaiTuyenLe, khoa: number, tu: string): void {
   conn.prepare(`DELETE FROM notifications WHERE dedup_key GLOB ? AND created_at >= ?${chuaDoc}`).run(`tuyen-le:${loai}:${khoa}:*`, tu);
   const g = loai === 'tam_dung' || loai === 'quay_lai' ? CHUONG_LO[loai] : loai === 'dung_hoc' ? CHUONG_LO.ket_thuc : null;
   if (!g) return;
-  const ds = conn.prepare(`SELECT dedup_key AS k FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND instr(dedup_key, ?) > 0`).all(g.tien + tu, `${g.tien}~`, `,${khoa},`) as { k: string }[];
+  const docDs = () => conn.prepare(`SELECT dedup_key AS k FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND instr(dedup_key, ?) > 0`).all(g.tien + tu, `${g.tien}~`, `,${khoa},`) as { k: string }[];
+  if (loai !== 'quay_lai') docTruocGhi([docDs, () => docHenDaChay(khoa)]);
+  const ds = docDs();
+  if (loai !== 'quay_lai') goHenNghi(khoa);
   for (const k of new Set(ds.map((n) => n.k))) {
     const ids = k.slice(k.lastIndexOf(':') + 1).split(',').filter(Boolean).map(Number);
     if (conn.prepare(`SELECT 1 FROM students WHERE id IN (SELECT value FROM json_each(?)) AND status = ? LIMIT 1`).get(J(ids), g.status)) continue;
@@ -370,6 +374,20 @@ export function ghiTamDung(p: Principal, sid: number, dong: readonly string[], t
   if (dangGomKt && !docTaoViec('tam_dung', tao)) { baoTrongLo('tam_dung', p.userId, sid); return; }
   tuyenLeHv(p, 'tam_dung', sid, sid, dong, tao);
 }
+/** Người cần biết HV Tạm dừng / Quay lại / Kết thúc học: GVCN, TVV, BPXL lớp; `du` (N539 ⑳) thêm GV bộ môn, Head, GĐCN. Trả theo `id` của dòng. */
+export function nguoiNhanLo<T extends { id: number; lop: number; cn: number | null; tvv: number | null }>(ds: readonly T[], du: (x: T) => boolean): Map<number, number[]> {
+  if (!ds.length) return new Map();
+  const lops = [...new Set(ds.map((h) => h.lop))], gvcn = phuTrachChinh(lops), bpxl = boChonNhanTin(cvxlCacLop(lops)), them = new Map<number, number[]>();
+  for (const h of ds) if (du(h) && !them.has(h.lop)) them.set(h.lop, [...nguoiVaoLop(h.lop, h.cn).keys(), ...headGdcnO(h.cn).map((x) => x.u)]);   // ponytail: một câu mỗi lớp trong lô, gộp một câu nếu lô nhiều lớp
+  return new Map(ds.map((h) => [h.id, [...new Set([gvcn.get(h.lop)?.id ?? null, h.tvv, bpxl(h.lop, h.cn), ...(du(h) ? them.get(h.lop)! : [])])].filter((u): u is number => u != null)]));
+}
+let daBiet: ReadonlyMap<number, readonly number[]> = new Map();
+/** N543 ①: thi hành hẹn nghỉ đã báo lúc lưu — trong lượt này không báo lại người đã biết (`daBaoNghi`: HV → người). */
+export function trongHenNghi<T>(biet: ReadonlyMap<number, readonly number[]>, fn: () => T): T {
+  const cu = daBiet;
+  daBiet = biet;
+  try { return fn(); } finally { daBiet = cu; }
+}
 function baoLo(loai: LoaiLo, boi: number, ds: readonly { sid: number; lop: number | null; tru?: readonly number[] }[], bo: ReadonlySet<number> = new Set(), luot: string | null = null): void {
   if (!ds.length) return;
   const g = CHUONG_LO[loai];
@@ -384,14 +402,11 @@ function baoLo(loai: LoaiLo, boi: number, ds: readonly { sid: number; lop: numbe
         ORDER BY e.status = 'active' DESC, e.id DESC LIMIT 1))
       WHERE s.status = ?2`).all(J(ds), g.status) as { id: number; ten: string; tvv: number | null; lop: number; code: string; cn: number | null }[];
   if (!hv.length) return;
-  const lops = [...new Set(hv.map((h) => h.lop))];
-  const gvcn = phuTrachChinh(lops);
-  const bpxl = boChonNhanTin(cvxlCacLop(lops));
-  const lopCn = new Map(hv.map((h) => [h.lop, h.cn])), them = new Map(loai === 'ket_thuc' ? [] : lops.map((l) => [l, [...nguoiVaoLop(l, lopCn.get(l)!).keys(), ...headGdcnO(lopCn.get(l)!).map((x) => x.u)]] as const));   // ponytail: một câu mỗi lớp trong lô, gộp một câu nếu lô nhiều lớp
+  const nhan = nguoiNhanLo(hv, () => loai !== 'ket_thuc');
   const theoNguoi = new Map<number, typeof hv>(), tru = new Map(ds.map((d) => [d.sid, d.tru]));
   for (const h of hv) {
-    for (const u of new Set([gvcn.get(h.lop)?.id ?? null, h.tvv, bpxl(h.lop, h.cn), ...(them.get(h.lop) ?? [])])) {
-      if (u == null || u === boi || bo.has(u) || tru.get(h.id)?.includes(u)) continue;
+    for (const u of nhan.get(h.id)!) {
+      if (u === boi || bo.has(u) || tru.get(h.id)?.includes(u) || daBiet.get(h.id)?.includes(u)) continue;
       const m = theoNguoi.get(u) ?? []; if (!m.some((x) => x.id === h.id)) m.push(h); theoNguoi.set(u, m);
     }
   }
