@@ -20,7 +20,7 @@ import { require_, type Principal } from '../permissions.ts';
 import { writeAudit } from './audit.ts';
 import { donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { xetLaiHen } from '../worklist/viecHen.ts';
-import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, traLaiViecNguoiNghi, veLaiNguoiCu, type MucChuyen } from '../cases/owner.ts';
+import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, mucViecGiao, traLaiViecNguoiNghi, veLaiNguoiCu, type MucChuyen } from '../cases/owner.ts';
 
 const CHI_ADMIN = 'Chỉ Quản trị hệ thống mới xoá được tài khoản.';
 const DA_XOA = 'Tài khoản đã xoá — bấm Khôi phục ở Tài khoản › Đã xoá.';
@@ -294,8 +294,10 @@ export function xoaTaiKhoanTrongGd(u: Nguoi, homNay: string, boi: number | null)
   conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?1 AND status = 'active'`).run(userId);
   conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ?2 WHERE user_id = ?1 AND status = 'active'`)
     .run(userId, homNay);
-  donGiaoHetHieuLuc({ userId }, boi);   // GV-1 (N58, 2): việc giao cho người bị xoá → về người theo luật (có lịch sử); dòng theo dõi giữ (Khôi phục), chuông bỏ người đã xoá
-  const chuyen = chuyenViecNguoiNghi(userId, boi as number);   // cột người làm nhận NULL (máy làm). N69: Case / PA / tín hiệu / lần xử lý người này đứng tên → người theo luật (Khôi phục không trả lại)
+  const roi: NonNullable<Parameters<typeof donGiaoHetHieuLuc>[0]['roi']> = [];
+  donGiaoHetHieuLuc({ userId, roi }, boi);   // GV-1 (N58, 2): việc giao cho người bị xoá → về người theo luật (có lịch sử); dòng theo dõi giữ (Khôi phục), chuông bỏ người đã xoá
+  const chuyen = chuyenViecNguoiNghi(userId, boi as number);   // cột người làm nhận NULL (máy làm). N69: Case / PA / tín hiệu / lần xử lý người này đứng tên → người theo luật (Khôi phục trong 15 phút trả lại)
+  chuyen.ds.push(...mucViecGiao(roi));
   writeAudit({
     actorUserId: boi, action: 'user.delete', entityType: 'users', entityId: userId, entityLabel: u.full_name,
     before: { email: u.email, vai: u.vai ? u.vai.split(',') : [], roleIds, emailPhu, quyenRieng, phanCong, hvTvv }, after: { cach, soDauVet, chuyen },
@@ -377,7 +379,7 @@ export function khoiPhucTaiKhoan(p: Principal, userId: number): { ok: true; canh
         const r = traLaiViecNguoiNghi(userId, p.userId, dsChuyen);
         if (r.giu) canhBao.push(`${r.giu} Case / PA / việc đã được sửa tiếp sau khi chuyển — giữ nguyên, đổi lại ở từng Case.`);
       } else {
-        const nguoi = [...new Set(dsChuyen.filter((m) => m.k !== 'g' && m.k !== 'n').map((m) => m.moi))];   // `g` (N140): Case giữ, không chuyển — về lại qua `veLaiNguoiCu`; `n`: lời mời, không phải việc đã chuyển
+        const nguoi = [...new Set(dsChuyen.filter((m) => m.moi).map((m) => m.moi))];   // `g` (N140): Case giữ, không chuyển — về lại qua `veLaiNguoiCu`; `n`: lời mời, không phải việc đã chuyển
         const ten = nguoi.length ? (conn.prepare(`SELECT full_name FROM users WHERE id IN (${nguoi.map(() => '?').join(',')})`).all(...nguoi) as any[]).map((u) => u.full_name).join(', ') : '';
         if (ten) canhBao.push(`Case / PA đã chuyển cho ${ten} giữ nguyên — đổi lại ở từng Case.`);
       }

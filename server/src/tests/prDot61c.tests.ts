@@ -296,10 +296,11 @@ export async function runPrDot61cTests(t: YThucTestKit) {
   });
   check('D61-28 · ô tuần đủ chỗ cho mã có năm ("W1 JAN 2027"); bảng HV của lớp: dòng chỉ còn một việc thì cột cuối đủ chỗ cho nút chữ, các cột vừa khung 918', () => {
     assert(/\.pc-o-tuan \{[^}]*width: 156px/.test(fs.readFileSync(path.join(REPO, 'web/src/index.css'), 'utf8')), 'hộp Lưu phân công');
-    const w = web('modules/classes/BangHoSoLop.tsx'), cot = w.slice(w.indexOf('const cotCua = '), w.indexOf('];', w.indexOf('const cotCua = ')));
+    const w = web('modules/classes/BangHoSoLop.tsx'), cot = w.slice(w.indexOf('const RONG_COT = '), w.indexOf('};', w.indexOf('const RONG_COT = ')));
     assert(/motNut: !!roster\.data\?\.some\(\(r\) => mucHang\(r\)/.test(w), 'cột cuối theo việc thật của từng dòng');
-    const rong = cot.split('\n').filter((x) => !x.includes("'ph'")).flatMap((x) => [...x.matchAll(/rong: (?:o\.motNut \? (\d+) : )?(\d+)/g)].map((m) => Number(m[1] ?? m[2])));
-    assert(rong.length === 8 && rong.reduce((a, b) => a + b, 0) <= 918, `tổng ${rong}`);
+    /* Đợt 63d: bốn bộ (⋯ hay nút chữ × có KCK), bộ nào cũng vừa khung. */
+    const bo = [...cot.matchAll(/\{ ten:[^}]*\}/g)].map((m) => [...m[0].matchAll(/: (\d+)/g)].map((x) => Number(x[1])));
+    assert(bo.length === 4 && bo.every((r) => r.length === 8 && r.reduce((x, y) => x + y, 0) <= 918), `tổng ${JSON.stringify(bo)}`);
   });
   void emY;
 }

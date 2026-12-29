@@ -168,7 +168,7 @@ export const nguoiXemGoc = (branchId: number | null): number | null => headCua(b
 type Nguoi = { id: number; ten: string | null };
 /** `ungVien` = người liên quan (đã làm được việc) — ô chọn đưa lên đầu; chọn được mọi tài khoản còn làm việc (`/ref/nguoi`, `branchId` xếp thứ tự). */
 /** `macDinh`: người theo luật khi khoá mang người (Nhập điểm · Báo cáo PH) — web vẽ lại tên ngay sau "Về mặc định"; null = không biết từ khoá. */
-export type HopGhiDe = { loai: LoaiGhiDe; khoa: string; tieuDe: string; duoc: boolean; phuTrach: Nguoi | null; macDinh: Nguoi | null; ungVien: Nguoi[]; branchId: number | null;
+export type HopGhiDe = { loai: LoaiGhiDe; khoa: string; tieuDe: string; duoc: boolean; phuTrach: Nguoi | null; macDinh: Nguoi | null; /** `nhom`, `phu`: Báo cáo PH, GV đang dạy lớp + cột đang viết (như hộp từng HV); không có = "Liên quan". */ ungVien: (Nguoi & { nhom?: string; phu?: string })[]; branchId: number | null;
   /** Báo cáo PH (Đợt 32b): id lượt vừa đổi — Hoàn tác gửi lại; `khoa` ở phản hồi là khoá mới (khoá mang người đang viết). */ luot?: number | null };
 
 /** Người liên quan: tài khoản hoạt động có vai ở chi nhánh việc (vai làm được loại đó) VÀ làm được đúng việc (`lamDuoc`). Một câu + nạp vai từng người (vài người). */
@@ -199,8 +199,9 @@ export function xemHopGhiDe(p: Principal, loai: unknown, khoa: unknown): HopGhiD
   const pt = ptHieuLuc(c);
   const tenCua = (id: number) => (db().prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? null;
   if (c.loai === 'bc_ph') {   // Đợt 32b: đổi theo ô — hộp nêu mọi ô người trong khoá đang giữ; `phuTrach` chỉ khi có ô do đổi mà có (mở "Về mặc định")
-    const v = viecCuaNguoi(p, c.gv!, c.classId!, dotCua(c));
-    return { loai: c.loai, khoa: c.khoa, tieuDe: v.ten ? `${TEN[c.loai]} · ${v.ten}` : TEN[c.loai], duoc: true, phuTrach: v.daDoi ? { id: c.gv!, ten: tenCua(c.gv!) } : null, macDinh: v.macDinh, ungVien: ungVienCua(c), branchId: c.branchId };
+    const v = viecCuaNguoi(p, c.gv!, c.classId!, dotCua(c)), day = new Set(v.dangDay.map((g) => g.id));
+    const ungVien = [...v.dangDay.map((g) => ({ id: g.id, ten: g.ten, nhom: 'Đang dạy lớp', phu: g.cot.join(' ') })), ...ungVienCua(c).filter((u) => !day.has(u.id))];
+    return { loai: c.loai, khoa: c.khoa, tieuDe: v.ten ? `${TEN[c.loai]} · ${v.ten}` : TEN[c.loai], duoc: true, phuTrach: v.daDoi ? { id: c.gv!, ten: tenCua(c.gv!) } : null, macDinh: v.macDinh, ungVien, branchId: c.branchId };
   }
   return { loai: c.loai, khoa: c.khoa, tieuDe: TEN[c.loai], duoc: true, phuTrach: pt ? { id: pt, ten: tenCua(pt) } : null,
     macDinh: c.gv ? { id: c.gv, ten: tenCua(c.gv) } : null, ungVien: ungVienCua(c), branchId: c.branchId };

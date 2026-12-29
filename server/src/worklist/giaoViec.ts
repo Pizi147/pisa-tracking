@@ -1389,7 +1389,8 @@ export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
 /** PR-84 (N291 B1) câu SQL: người phụ trách việc Trao đổi với PH `v` là TVV của HV, còn vai TVV (ở chi nhánh nào cũng được) — làm nốt việc khi HV sang chi nhánh khác. */
 const TVV_LAM_NOT = (loai: LoaiTheoDoi) => (loai !== 'bao_ph' ? '0' : `EXISTS (SELECT 1 FROM students st_ JOIN user_roles ur_ ON ur_.user_id = st_.consultant_user_id JOIN roles r_ ON r_.id = ur_.role_id
   JOIN users u_ ON u_.id = ur_.user_id WHERE st_.id = v.student_id AND st_.consultant_user_id = v.phu_trach_id AND r_.key = 'consultant' AND ur_.status = 'active' AND u_.status = 'active' AND u_.deleted_at IS NULL)`);
-type ViecRoi = { loai: LoaiGiao; id: number; pt: number };
+/** `giao`: ai giao, lúc nào (Đợt 63d: Khôi phục trả lại đúng như trước). */
+type ViecRoi = { loai: LoaiGiao | 'van_hanh'; id: number; pt: number; giao?: [number | null, string | null] };
 /**
  * (2) Người được giao hết hiệu lực (N287: khoá / xoá tài khoản, không còn vai nào; hoặc em sang CHI NHÁNH mà người đó không có vai): đặt lại NULL (việc về người theo luật) + lịch sử.
  * Họp vi phạm (N282) đang "Đã bỏ" cũng xét khi em đổi chi nhánh (mở lại được).
@@ -1405,22 +1406,22 @@ export function donGiaoHetHieuLuc(o: { userId?: number; studentIds?: readonly nu
     const pt = 'v.phu_trach_id', hd = `(${HD_VIEC(loai, pt, CN_VIEC(loai, 'v'))} OR ${TVV_LAM_NOT(loai)})`;
     /* `userId`: người được giao tay giữ việc tới khi hết mọi vai (N287); TVV cũ máy đặt tên thì phải còn vai TVV (N291 B1). */
     const con = !o.userId ? hd : loai === 'bao_ph' ? `(${CON_LAM(pt)} AND (v.giao_boi IS NOT NULL OR ${hd}))` : CON_LAM(pt);
-    return `SELECT '${loai}' AS loai, v.id AS id, v.phu_trach_id AS pt FROM ${BANG[loai]} v WHERE ${loai === 'meeting' && !o.userId ? `(v.${MO.meeting} OR (v.xu_ly_id IS NOT NULL AND v.trang_thai = 'bo'))` : `v.${MO[loai]}`} AND v.phu_trach_id IS NOT NULL
+    return `SELECT '${loai}' AS loai, v.id AS id, v.phu_trach_id AS pt, v.giao_boi AS gb, v.giao_luc AS gl FROM ${BANG[loai]} v WHERE ${loai === 'meeting' && !o.userId ? `(v.${MO.meeting} OR (v.xu_ly_id IS NOT NULL AND v.trang_thai = 'bo'))` : `v.${MO[loai]}`} AND v.phu_trach_id IS NOT NULL
         AND ${o.userId ? 'v.phu_trach_id = ?' : `${sid} IN (${DS_JSON})`}${o.mayDat ? ' AND v.giao_boi IS NULL' : ''} AND NOT ${con}`;
   });
-  const rows = db().prepare(ve.join(' UNION ALL ')).all(...loaiXet.map(() => o.userId ?? JSON.stringify(o.studentIds ?? []))) as { loai: LoaiGiao; id: number; pt: number }[];
+  const rows = db().prepare(ve.join(' UNION ALL ')).all(...loaiXet.map(() => o.userId ?? JSON.stringify(o.studentIds ?? []))) as { loai: LoaiGiao; id: number; pt: number; gb: number | null; gl: string | null }[];
   for (const loai of LOAI_GIAO) {
     const ds = rows.filter((r) => r.loai === loai);
     if (!ds.length) continue;
     db().prepare(`UPDATE ${BANG[loai]} SET phu_trach_id = NULL, giao_boi = NULL, giao_luc = NULL WHERE id IN (${DS_JSON})`).run(JSON.stringify(ds.map((r) => r.id)));
     for (const r of ds) ghiLan(loai, r.id, 'phu_trach', r.pt, null, boi);
   }
-  o.roi?.push(...rows);
+  o.roi?.push(...rows.map(({ gb, gl, ...r }) => ({ ...r, giao: [gb, gl] as [number | null, string | null] })));
   if (o.userId) capNhatNguoiNhanTraLai({ userId: o.userId }, boi);   // TL-1: người nhận theo luật hết vai → người kế (đổi chi nhánh em: `theoGvcnHienTai` làm)
   if (o.userId) nhanTinHetHieuLuc(o.userId);   // LPB-0 (rà PTA #2266 P1-3): người chốt việc Nhận thông tin hết vai → chốt lại theo N74 (một nguồn cho mọi nơi đọc)
   if (o.userId) xetLaiHen(boi);   // N543: hẹn chưa tới tuần: việc, tin sang người đang phụ trách
   if (o.userId) banGiaoGvHetVai(o.userId, boi);   // Tuyến quá hạn PR-B: người viết Bàn giao đổi GV hết vai → người viết theo luật lúc này
-  return rows.length + (o.userId ? vanHanhHetHieuLuc(o.userId, boi) : 0);
+  return rows.length + (o.userId ? vanHanhHetHieuLuc(o.userId, boi, o.roi) : 0);
 }
 
 /**
@@ -1440,7 +1441,7 @@ function banGiaoGvHetVai(userId: number, boi: number | null): number {
  * VH-1 (N59, 9): việc Vận hành còn mở giao cho `userId` mà người đó hết hiệu lực (N287: khoá / xoá tài khoản, không còn vai nào) → không người phụ trách
  * (Head thấy "Chưa giao") + lịch sử `task_history`. Một câu đọc (chỉ mục `idx_task_assignee`), ghi chỉ khi có dòng.
  */
-function vanHanhHetHieuLuc(userId: number, boi: number | null): number {
+function vanHanhHetHieuLuc(userId: number, boi: number | null, roi?: ViecRoi[]): number {
   const ds = db().prepare(`SELECT t.id FROM tasks t WHERE t.assignee_user_id = ? AND t.progress NOT IN ('done','stopped')   -- N203 #3: cả việc Giao GV theo lớp (teacher_task)
       AND NOT ${CON_LAM('t.assignee_user_id')}`).all(userId) as { id: number }[];
   const luc = nowIso();
@@ -1449,7 +1450,23 @@ function vanHanhHetHieuLuc(userId: number, boi: number | null): number {
     db().prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, actor_user_id, created_at, reason) VALUES (?, 'assignee_user_id', ?, NULL, ?, ?, ?)`)
       .run(r.id, String(userId), boi, luc, 'Người phụ trách không còn tài khoản hoặc không còn vai nào');
   }
+  roi?.push(...ds.map((r) => ({ loai: 'van_hanh' as const, id: r.id, pt: userId })));
   return ds.length;
+}
+/**
+ * Đợt 63d ④ (N69 ②): trả MỘT việc giao tay vừa rời người (`donGiaoHetHieuLuc.roi`) về lại người đó — chỉ khi việc còn mở, chưa ai nhận và chưa ai sửa sau mốc `sau`. Trả số dòng đã trả.
+ */
+export function traLaiViecGiao(r: ViecRoi, sau: string, boi: number): number {
+  if (r.loai === 'van_hanh') {
+    const luc = nowIso();
+    const doi = db().prepare(`UPDATE tasks SET assignee_user_id = ?, updated_at = ? WHERE id = ? AND assignee_user_id IS NULL AND updated_at <= ? AND progress NOT IN ('done','stopped')`).run(r.pt, luc, r.id, sau).changes as number;
+    if (doi) db().prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, actor_user_id, created_at, reason) VALUES (?, 'assignee_user_id', NULL, ?, ?, ?, 'Khôi phục / Hoàn tác')`).run(r.id, String(r.pt), boi, luc);
+    return doi;
+  }
+  const doi = db().prepare(`UPDATE ${BANG[r.loai]} SET phu_trach_id = ?, giao_boi = ?, giao_luc = ? WHERE id = ? AND phu_trach_id IS NULL AND ${MO[r.loai]}
+      AND NOT EXISTS (SELECT 1 FROM viec_giao_lan l WHERE l.loai = ? AND l.ref_id = ? AND l.luc > ?)`).run(r.pt, r.giao?.[0] ?? null, r.giao?.[1] ?? null, r.id, r.loai, r.id, sau).changes as number;
+  if (doi) ghiLan(r.loai, r.id, 'phu_trach', null, r.pt, boi);
+  return doi;
 }
 
 /**
@@ -1535,6 +1552,7 @@ function baoViecRoi(roi: readonly ViecRoi[], boi: number | null, luc: string): v
     else { n.khoa.add(ma); if (n.sang !== sang) n.sang = null; }
   };
   for (const r of roi) {
+    if (r.loai === 'van_hanh') continue;   // chỉ có khi xoá tài khoản, gỡ hết vai — không qua đây
     const v = docViec(r.loai, r.id);
     if (!v.mo || v.phuTrach.includes(r.pt)) continue;
     for (const u of v.phuTrach) them(u, true, v, null);

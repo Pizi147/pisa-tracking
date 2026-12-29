@@ -720,12 +720,12 @@ function timTuLienQuan(lq: ReadonlyMap<number, NguoiTrongDs>, cn: number | null,
  * PR-83 (N287 ③): ô chọn người của việc KHÔNG có khối giao việc (đổi người việc tính lúc đọc, người phụ trách Case) — cùng nguồn với ô Phụ trách việc có bản ghi:
  * `lienQuan` (máy chủ gửi) lên đầu, rồi cùng chi nhánh `cn`, rồi chi nhánh khác. `bo` = người không hiện (đang phụ trách).
  */
-export function useTimNguoi(lienQuan: readonly { id: number; ten: string | null }[] | undefined, cn: number | null | undefined, bo?: number | null): TimXa {
+export function useTimNguoi(lienQuan: readonly { id: number; ten: string | null; /** Không có = "Liên quan". */ nhom?: string; phu?: string }[] | undefined, cn: number | null | undefined, bo?: number | null): TimXa {
   const tenCn = useTenCn();
   const khoa = `${(lienQuan ?? []).map((n) => n.id).join(',')}|${cn ?? ''}|${bo ?? ''}`;
   return useMemo(() => {
     const lq = new Map<number, NguoiTrongDs>();
-    for (const n of lienQuan ?? []) if (n.ten && n.id !== bo) lq.set(n.id, { id: n.id, ten: n.ten, nhom: t('Liên quan') });
+    for (const n of lienQuan ?? []) if (n.ten && n.id !== bo) lq.set(n.id, { id: n.id, ten: n.ten, phu: n.phu, nhom: n.nhom ? dich(n.nhom) : t('Liên quan') });
     return { goi: timTuLienQuan(lq, cn ?? null, tenCn, new Set(bo ? [bo] : [])), toiThieu: 0, nguoi: true };
   }, [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
 }

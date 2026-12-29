@@ -5,6 +5,7 @@
  *  · Theo dõi (L04, L04a, N173): MẶC ĐỊNH tính khi đọc (`theoDoiViecChinh` — PR ①, PTA 08/12), không ghi dòng lúc tạo.
  *  · Tự xong khi việc con cuối xong (lịch sử `tu_xong`, người NULL); việc con mở lại → việc chính tự xong mở lại. Việc con = bước có việc của tuyến
  *    (`viecMoCuaTuyen` — CÙNG cách dựng tuyến) + việc con giao tay (`parent_task_id`).
+ *  · Người dừng tay việc chính → các bước chưa xong dừng theo (`classes/dungTuyen.ts`, Đợt 63d).
  *  · Nơi khởi đầu dừng tuyến (lệnh huỷ / chuyển ngay / bỏ "Cần bàn giao") → Dừng hẳn (`he_thong`); tuyến sinh việc lại → mở lại.
  * Mọi hàm chạy TRONG tx của nơi gọi, theo LÔ; không có việc chính → một câu đọc theo chỉ mục `idx_task_tuyen`.
  */
@@ -276,9 +277,9 @@ export function dungViecChinh(ds: readonly DongChinh[], chu: string, boi: number
 export function dungViecChinhLenh(lenhSql: string, chu: string, ...args: unknown[]): void {
   dungViecChinh(db().prepare(`SELECT ${COT_CHINH} FROM tasks t WHERE t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa IN (${lenhSql}) AND t.${MO}`).all(...args) as DongChinh[], chu);
 }
-/** TRONG tx: tuyến sinh việc lại → việc chính máy đã Dừng hẳn mở lại (người dừng tay: giữ). */
-export function moLaiViecChinh(ds: readonly DongChinh[], boi: number | null = 0): DongChinh[] {
-  const lai = ds.filter((d) => d.progress === 'stopped' && d.ly_do === LY_DO_HE_THONG);
+/** TRONG tx: tuyến sinh việc lại → việc chính máy đã Dừng hẳn mở lại (người dừng tay: giữ, trừ khi `coViecMoi`). */
+export function moLaiViecChinh(ds: readonly DongChinh[], boi: number | null = 0, coViecMoi: (d: DongChinh) => boolean = () => false): DongChinh[] {
+  const lai = ds.filter((d) => d.progress === 'stopped' && (d.ly_do === LY_DO_HE_THONG || coViecMoi(d)));
   ghiTienDo(lai, 'not_started', LY_DO_HE_THONG, null, boi);
   return lai.map((d) => ({ ...d, progress: 'not_started', ly_do: LY_DO_HE_THONG, mo_tay: 0 }));
 }

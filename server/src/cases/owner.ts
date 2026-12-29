@@ -13,6 +13,7 @@ import { activeClassOf, gvcnCuaEm } from '../yThuc/access.ts';
 import { kiemXemCase } from './cases.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { CN_EM, conLam } from '../worklist/hieuLuc.ts';
+import { traLaiViecGiao } from '../worklist/giaoViec.ts';
 
 /**
  * R1-L1 (rà 24/11, PTA rà #2024): chủ Case CÒN LÀM = tài khoản đang hoạt động, chưa xoá, còn ÍT NHẤT một vai đang hiệu lực (bất kỳ chi nhánh). Không xét chi nhánh
@@ -678,12 +679,15 @@ export function baoNhanLop(o: { classId: number; ct: string | null; code: string
       entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? `${o.classId}:${o.luc}`}`, duong: `/hoc-vien/lop/${o.classId}` });
   }
 }
-/** `g` (N140 PR-A2): Case GIỮ ở người nghỉ (không chuyển) — Khôi phục / Hoàn tác bỏ dòng giữ (`moi` = 0); 43b: Case lúc đó đang mời người nhận thì `cho` = lời mời cũ, trả lại đúng. `n` (Đợt 34): Case đang chờ người nghỉ NHẬN — `cho` = dòng chờ cũ để trả lại đúng. */
+/** `g` (N140 PR-A2): Case GIỮ ở người nghỉ (không chuyển) — Khôi phục / Hoàn tác bỏ dòng giữ (`moi` = 0); 43b: Case lúc đó đang mời người nhận thì `cho` = lời mời cũ, trả lại đúng. `n` (Đợt 34): Case đang chờ người nghỉ NHẬN — `cho` = dòng chờ cũ để trả lại đúng.
+ * `v` (Đợt 63d): việc giao tay vừa thành chưa có người (`moi` = 0), `giao` = dòng của `donGiaoHetHieuLuc`. */
 export type GomGiu = { ds: Parameters<typeof giuVaTha>[0][number][] };
 type DongCho = { /** người được mời (`g`) */ moi?: number; hid: number; loai: 'cho_chuyen' | 'cho_nhan'; han: string; boi: number | null; luc: string; /** Đợt 38: GV cũ, mốc giữ và lớp HV đang học lúc nghỉ. */ cu: number; ngay: string; lop: number | null };
 /** Lớp HV đang học (ghi danh active / paused mới nhất) — cùng lớp `banGiaoCaseCho` chọn người nhận. */
 const LOP_HV_SQL = "(SELECT e.class_id FROM enrollments e WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1)";
-export type MucChuyen = { k: 'c' | 'p' | 't' | 'x' | 'g' | 'n'; id: number; moi: number; luc: string; caseId: number | null; cho?: DongCho };
+type ViecRoi = Parameters<typeof traLaiViecGiao>[0];
+export type MucChuyen = { k: 'c' | 'p' | 't' | 'x' | 'g' | 'n' | 'v'; id: number; moi: number; luc: string; caseId: number | null; cho?: DongCho; giao?: ViecRoi };
+export const mucViecGiao = (ds: readonly ViecRoi[], luc = nowIso()): MucChuyen[] => ds.map((giao) => ({ k: 'v', id: giao.id, moi: 0, luc, caseId: null, giao }));
 export type KqChuyen = { soCase: number; soPa: number; soTinHieu: number; soXuLy: number; /** N140 PR-A2: Case của người nghỉ chuyển sang chờ người nhận chọn (`cho_nhan`) + Case đang chờ người nghỉ nhận (Đợt 34). */ soCaseGiu?: number; ds: MucChuyen[] };
 /**
  * N69 (chủ SP 24/11): người NGHỈ (xoá tài khoản · gỡ hết vai) còn đứng tên → TRONG tx của lần xoá / gỡ vai, việc còn mở người đó đứng tên tự chuyển về người theo luật:
@@ -794,6 +798,7 @@ export function traLaiViecNguoiNghi(userId: number, actorId: number, ds: readonl
   const moiLai: number[] = [];
   for (const m of ds) {
     let doi = 0;
+    if (m.k === 'v') { traLai += traLaiViecGiao(m.giao!, m.luc, actorId); continue; }
     if (m.k === 'g' && m.cho) {   // 43b: lời mời cũ về y như trước lúc nghỉ, khi mới chỉ có máy viết lại (người thao tác thì `boi` khác) và HV còn ở lớp đó
       const x = m.cho;
       const doi = conn.prepare(`UPDATE viec_han_lan SET loai = 'cho_nhan', nguoi_moi = ?1, han_moi = ?2, boi = ?3, luc = ?4, ngay = ?5 WHERE loai IN ('cho_chuyen', 'cho_nhan') AND viec_id = ?6 AND nguoi_cu = ?7

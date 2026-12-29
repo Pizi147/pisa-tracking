@@ -262,7 +262,7 @@ export function AccountsAdmin() {
           {/* K8-02 (mockup v21 K1): cột cố định — bảng vừa khung 1280 / 1440, không tràn ngang; Vai (và Quyền cấp riêng khi có) chia phần còn lại. */}
           <table className="w-full table-fixed text-sm">
             <colgroup>
-              <col style={{ width: hienQuyenRieng ? 200 : 220 }} /><col style={{ width: hienQuyenRieng ? 236 : 270 }} /><col />
+              <col style={{ width: hienQuyenRieng ? 200 : 220 }} /><col style={{ width: hienQuyenRieng ? 256 : 270 }} /><col />
               {hienQuyenRieng && <col />}
               <col style={{ width: 224 }} /><col style={{ width: 80 }} /><col style={{ width: loc === 'da-xoa' ? 200 : 112 }} />
             </colgroup>
@@ -366,7 +366,7 @@ function HangTaiKhoan({ u, hienQuyenRieng, tai, onSua, onSuaTt, onXoa, onDuyetLa
         <span className={u.status === 'deleted' ? 'text-faint' : 'text-slate-100'}>{u.fullName}</span>
         <span className="block text-[12px] text-slate-500">{u.code}{u.phone ? ` · ${u.phone}` : ''}</span>
       </td>
-      <td className="td text-xs text-slate-300 [overflow-wrap:anywhere]">{u.email ?? <span className="text-rose-200">{t('chưa có')}</span>}</td>
+      <td className="td text-xs text-slate-300 [overflow-wrap:anywhere]">{u.email?.includes('@') ? <>{u.email.split('@')[0]}<wbr />@{u.email.split('@')[1]}</> : u.email ?? <span className="text-rose-200">{t('chưa có')}</span>}</td>
       <td className="td">
         <span className="flex flex-wrap gap-1">
           {khongDuyet && <Info pending title={u.declineReason ?? undefined}>{t('Không duyệt')}</Info>}
