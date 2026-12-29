@@ -493,7 +493,7 @@ export function hocLai(p: Principal, studentId: number, o: {
    *  ngay trong cùng giao dịch. `quayLai`: Học lại do Lưu trữ › Quay lại học — chỉ lần này `hoanTacQuayLai` gỡ được (Bước tiếp / hàng loạt có đường Hoàn tác riêng). */
   lopKetThucDuoc?: boolean; quayLai?: boolean;
   /** Nơi gọi chuyển lớp ngay sau đó rồi tự báo (`tuyenLeHv` ở lớp mới) — không báo ở lớp cũ đã kết thúc. */ baoSau?: boolean;
-  /** N539 ⑳: Bước tiếp › Lộ trình mới của HV đang ở Lưu trữ = quay lại học, báo đủ người. */ baoDu?: boolean;
+  /** N539 ⑳: Bước tiếp › Lộ trình mới của HV đang ở Lưu trữ, hàng loạt Học lại = quay lại học, báo đủ người. */ baoDu?: boolean;
   /** Đợt 61: như `SuKienLe.vaoLop`. */ vaoLop?: string | null;
 } = {}) {
   /* N224: nhóm xử lý Lưu trữ — một cổng với `lopChoHocLai`, cờ `quyen.hocLai`, hàng loạt `hoc-lai`; phía TVV / Admin làm bằng quyền tạm cùng phạm vi. */
@@ -596,7 +596,7 @@ export function hocLai(p: Principal, studentId: number, o: {
     writeAudit({
       actorUserId: p.userId, action: 'student.rejoin', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
       before: { status: 'finished', finishedAt: s.finished_at, archivedAt: s.archived_at, branchId: s.branch_id, ...tgDoi.truoc },
-      after: { ...tgDoi.sau, status: 'active', date, lyDo, classId: lopMoi?.id ?? enr.class_id, lopMoi: !!lopMoi, moLaiLop: !lopMoi && lopDaDong && !o.lopKetThucDuoc, soGhiDanh: khoiPhuc.length, ghiDanhKhoiPhuc, loTrinhKhoiPhuc, lopMoLai, moi, journeyId, ...(hanVp.length ? { hanVp } : {}), ...(dichLich.length ? { dichLich } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.tuTamDung ? { tuTamDung: true } : {}), ...(o.quayLai ? { quayLai: true } : {}) },
+      after: { ...tgDoi.sau, status: 'active', date, lyDo, classId: lopMoi?.id ?? enr.class_id, lopMoi: !!lopMoi, moLaiLop: !lopMoi && lopDaDong && !o.lopKetThucDuoc, soGhiDanh: khoiPhuc.length, ghiDanhKhoiPhuc, loTrinhKhoiPhuc, lopMoLai, moi, journeyId, ...(hanVp.length ? { hanVp } : {}), ...(dichLich.length ? { dichLich } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.tuTamDung ? { tuTamDung: true } : {}), ...(o.quayLai ? { quayLai: true } : {}), ...(o.baoDu ? { baoDu: true } : {}) },
     });
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     /* S3 L32 (lộ trình mới) / L34 (học lại về lộ trình cũ): việc chính + GVCN · BPXL nhận thông tin, hoặc chỉ chuông. */
@@ -689,7 +689,8 @@ export function hoanTacHocLai(p: Principal, studentId: number, o: { daKiem?: boo
     writeAudit({ actorUserId: p.userId, action: 'student.rejoin_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code, before: a,
       after: { status: 'finished', finishedAt: b.finishedAt, archivedAt: b.archivedAt, ...(kt && !kt.buocTiep ? { veKetThuc: { ghiDanhDong: kt.ghiDanhDong, actor: kt.actor } } : {}) } });
     const chuHoan = a.quayLai ? 'Hoàn tác Quay lại học' : 'Hoàn tác Học lại';
-    if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, chuHoan, '', p.userId); else dungTuyenLe('quay_lai', studentId, chuHoan, cuoi.luc, p.userId);   // S3 L32 / L34
+    if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, chuHoan, '', p.userId);
+    if (!moi.loTrinhId || a.baoDu) dungTuyenLe('quay_lai', studentId, chuHoan, cuoi.luc, p.userId);   // S3 L32 / L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     nhacNhoTheoLoTrinh([studentId]);   // N301
     if (a.tuTamDung) {   // mọi đường gỡ (Lưu trữ, hàng loạt) đều về Tạm dừng; việc sinh sau lần quay lại đóng theo

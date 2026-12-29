@@ -332,6 +332,24 @@ export async function runPrDot62aTests(t: any) {
     st.hoanTacTamDung(HEAD, o.ds[0]); xoaNho(); assert(JSON.stringify(nt()) === cu, `Hoàn tác HV thứ nhất: ${JSON.stringify(nt())}`);
     st.hoanTacTamDung(HEAD, o.ds[1]); xoaNho(); nhuCu(truoc, 'Hoàn tác cả hai');
   }));
+  check('62a-R5 · Hàng loạt Học lại (lộ trình cũ chạy tiếp, lộ trình mới ở lớp cũ, sang lớp khác): TVV, GĐCN mỗi người đúng một tin "2 HV", GV và Head không nhận tin trùng; Hoàn tác thì gỡ', () => {
+    for (const kieu of ['chay_tiep', 'lo_trinh_moi', 'lop_khac'] as const) thu(() => {
+      const o = hvTin(2), p = P.admin;
+      hl.chay(p, { viec: 'ket-thuc', studentIds: o.ds, date: TODAY, huyLenh: true }); xoaNho();
+      if (kieu === 'lo_trinh_moi') conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE status = 'abandoned' AND student_id IN (${o.ds.join()})`).run();
+      const den = one(`SELECT id FROM classes WHERE status = 'active' AND is_fast_track = 0 AND programme_code IS NOT NULL AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) ORDER BY id LIMIT 1`, o.cid).id as number;
+      const m = mocTin(), r = hl.chay(p, { viec: 'hoc-lai', studentIds: o.ds, ...(kieu === 'lop_khac' ? { lopMoiId: den } : {}) }); xoaNho();
+      assert(r.ok.length === 2, `${kieu}: ${JSON.stringify(r)}`);
+      const ds = tinTu(m);
+      for (const u of [o.tvv, o.gdcn]) { const t = ds.filter((x) => x.u === u); assert(t.length === 1 && t[0].title.startsWith('Quay lại học · 2 HV'), `${kieu} · người ${u}: ${JSON.stringify(t)}`); }
+      assert(!ds.some((x) => x.u === p.userId), `${kieu}: người bấm nhận tin`);
+      /* Người đã có việc hay tin "chuyển vào lớp" của từng HV thì không thêm tin gộp; người khác đúng một tin gộp. */
+      const theo = new Map<number, string[]>(); for (const x of ds) theo.set(x.u, [...(theo.get(x.u) ?? []), x.title]);
+      for (const [u, t] of theo) { const gop = t.filter((c) => c.startsWith('Quay lại học · 2 HV')).length; assert(gop === (t.some((c) => /^Việc mới · |chuyển vào lớp/.test(c)) ? 0 : 1) && (!gop || t.length === 1), `${kieu} · người ${u}: ${JSON.stringify(t)}`); }
+      hl.chay(p, { viec: 'hoan-tac-hoc-lai', studentIds: o.ds }); xoaNho();
+      assert(!tinTu(m).some((x) => x.u === o.tvv || x.u === o.gdcn), `${kieu} Hoàn tác: ${JSON.stringify(tinTu(m))}`);
+    })();
+  });
   check('62a-8 · Hộp Quay lại học: HV Fast Track nghỉ từ hai tuần, người xếp được MT mới có mốc nghỉ để nhắc MT thêm; mô tả việc cũng từ hai tuần', () => {
     for (const [ngay, mong] of [[-14, true], [-13, false]] as const) thu(() => {
       const o = hvTin(1), sid = o.ds[0], tu = addDays(TODAY, ngay);
