@@ -114,5 +114,29 @@ Ca trong ảnh có trên bản chép: lệnh 394 (lớp 102 sang 121, ra lệnh 
 
 **Làm SAU KHI gộp đủ bảy phần** (đụng gần như mọi tệp chữ, làm sớm thì xung đột với sáu phiên đang chạy), cắt từ `claude/dot-62`.
 
+## 62i · Việc sinh ngay lúc quyết, nhận thông tin trước tuần xảy ra (N543)
+Làm tiếp trên nhánh 62h (cùng đụng `batDauHenDenHan`), sau khi gộp nhánh 62a mới nhất (`tuyenLe.ts`, `trangThaiHv.ts`).
+
+**PTA đã rà (đọc mã 29/12):**
+
+| Quyết định | Việc sinh lúc nào | Hạn | Phải sửa |
+|---|---|---|---|
+| Lộ trình mới hẹn tuần (giữ lớp; lớp khác khi HV ở Lưu trữ) | tới tuần hẹn (`batDauHenDenHan` → `hocLai` → `tuyenLeHv`) | Chủ nhật CUỐI tuần đã vào học | cả hai |
+| Học tiếp hẹn tuần | tới tuần hẹn (`apHocTiep` → `tuyenLeHv`) | như trên | cả hai |
+| Quay lại học hẹn tuần | tới tuần hẹn (`chayHenQuayLai` → `lamQuayLai`) | như trên | cả hai |
+| Chuyển lớp, Lên lớp, Lên FT (quyết định có tuần) | ngay ✓ | TVV, Bàn giao: Chủ nhật trước ✓ · BPXL: `hanChuNhat(homNay)`, quyết T6, T7, CN thì rơi SAU ngày vào lớp | hạn BPXL (`lienPhongBan.ts` 472, 666, 690) |
+| Đổi GV từ tuần sau | ngay ✓ | Bàn giao: Chủ nhật trước ✓ · BPXL `sinhNhanTinDoiGv`: như dòng trên | hạn BPXL |
+| HV mới vào lớp chưa khai giảng, Lớp mới | ngay ✓ | `hanChuNhat(hôm nay)`, thêm sát ngày khai giảng thì rơi sau | hạn GVCN, BPXL |
+| Bảo lưu, Dừng học theo quyết định có tuần | phiên tự kiểm: GVCN, GV, TVV, BPXL biết lúc nào | | báo PTA trước khi thêm việc mới |
+| Kết thúc học, Tạm dừng ở hồ sơ | làm ngay trong ngày, không có hẹn | giữ | không |
+
+1. **Một hàm hạn** ở `shared/domain`: Nhận thông tin có tuần xảy ra = không sau Chủ nhật trước tuần đó, không trước hôm nay. GVCN: đúng Chủ nhật đó. BPXL: Chủ nhật tuần giao việc (N430) hoặc Chủ nhật đó, lấy cái SỚM hơn. Hạn người dùng tự chọn vẫn thắng; việc đang mở giữ hạn cũ (N325).
+2. **Ba loại hẹn:** lúc lưu hẹn sinh việc chính, việc con, tin (cùng luật ô "Tạo việc": không tích thì chỉ tin, cũng gửi lúc này). Mô tả ghi đủ lớp, môn, Target, tuần bắt đầu, thi tiếp. Hộp báo trước (N367) hiện đúng người và hạn này.
+3. **Tới tuần:** hệ thống thi hành, không sinh việc hay tin lần hai (tin "chuyển vào lớp" của GV lớp mới cũng gửi lúc quyết). Hẹn đặt trước bản này chưa có việc thì sinh lúc thi hành như nay. Thi hành không thành thì việc đã sinh có dòng nói rõ, người hẹn có tin như nay.
+4. **Đổi hẹn:** lớp, tuần, môn, Target đổi thì mô tả và hạn đổi theo; đổi lớp thì người nhận cũ thôi, người mới nhận; người đã bấm xong có tin "Cập nhật" (theo mẫu việc Nhận thông tin của chuyển lớp). Bấm nhiều ô liền nhau chỉ ra MỘT tin gộp. Người ĐẶT hẹn ban đầu có tin khi người khác đổi hẹn của mình (ca thật 25/12: TVV không biết lớp và môn đã bị đổi).
+5. **Huỷ hẹn, Hoàn tác:** việc và tin chưa đọc gỡ; Hoàn tác trả đủ; phần đã có người ghi thì giữ. HV Kết thúc học, Tạm dừng trước tuần hẹn: theo N539 ①.
+
+**[M]** bảng quyết định trên × quyết T2, T6, T7, CN × tuần kề, ba tuần sau: việc có ngay, hạn không sau Chủ nhật trước; tới tuần không sinh, không báo lần hai; đổi lớp hai lần, đổi môn bốn lần liền → một tin gộp, người nhận đúng; huỷ, Hoàn tác so cả DB; hẹn cũ chưa có việc. Số câu lúc lưu hẹn và lượt quét đêm. **[B]** ảnh panel "BPXL nhận thông tin" và "GVCN nhận thông tin" của một hẹn chưa tới tuần; hộp báo trước.
+
 ## Sau khi bảy phần xong (PTA)
 Gộp vào `claude/dot-62` → rà diff, `/code-review high` cho 62a, 62b, 62c, `/security-review` cho 62d → so trên bản chép: số việc theo từng vai trước và sau, lệch phải giải thích được bằng ① ③ ㉖ → check đầy đủ một lượt → PR → gộp theo N439 → "Bấm bù" gom chung với mục Bấm bù của Đợt 61.
