@@ -7,14 +7,13 @@ import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { BO_MT_THEM_SQL, laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet, tenRoute } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
-import { chinhKyNangCho } from '../cases/chonKyNang.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import { can, classScopeSql, laAdminCua, nhomXuLy, quyenHoanTac, quyenTamXuLy, quyenTrangThai, require_, scopeFor, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
 import { addJourney, ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
 import { HOAN_TAC_PHUT } from '../platform/ghiDao.ts';
 import { CASE_THAT, NOT_UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
-import { datLaiHanCase, dienMocSauNghi } from '../cases/sosAuto.ts';
+import { datLaiHanCase } from '../cases/sosAuto.ts';
 import { ghiHanDoi } from '../cases/hanChuyenLop.ts';
 import { chotHanXuLy, nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
 import { entryBandsOf, kckCuaLuot, scoresOf, skipsOf } from '../fasttrack/attempts.ts';
@@ -27,7 +26,6 @@ import {
 } from '../classes/luatLoTrinh.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
-import { moLaiChonSauNghi } from '../yThuc/sosCha.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
 import { boQuyetDinhNghi, docQuyetDinhNghi, traQuyetDinhNghi } from '../classes/lenhChuyen.ts';
@@ -344,7 +342,7 @@ export function setStudentStatus(
   if (!nhomXuLy(p, studentId)) require_(p, PERMISSIONS.STUDENT_EDIT, { studentId });
   if (!(STUDENT_STATUSES as readonly string[]).includes(status)) throw badRequest('Trạng thái không hợp lệ.');
   if (!isIsoDate(date)) throw badRequest('Ngày không hợp lệ.');
-  /* PR-S3F #11: ngày hiệu lực không ở tương lai — và ngày Quay lại không trước ngày Tạm dừng, để hạn Case (`datLaiHanCase`) không tính từ ngày quá khứ tuỳ ý. */
+  /* PR-S3F #11: ngày hiệu lực không ở tương lai — và ngày Quay lại không trước ngày Tạm dừng. */
   if (date > demoToday()) throw badRequest('Ngày hiệu lực không được sau hôm nay.');
   const conn = db();
   docTruocGhi(docChoTrangThai(studentId, status === 'active'));
@@ -400,13 +398,7 @@ export function setStudentStatus(
      * PR-LT: lộ trình ĐANG CHẠY cũng khép lại — `updateCycle`/`setOutcome` chỉ đóng khi nơi gọi truyền cờ, và
      * setStudentStatus trước đây không đóng gì (Nhật ký PR-LT, mục 6 "Mâu thuẫn nguồn ↔ mã thật").
      */
-    /* N276 (chủ SP 18/12): Quay lại học (Học tiếp) → Case lần Tạm dừng bỏ vào Thùng rác tự về (trước khi tính lại hạn). Hoàn tác Quay lại học bỏ lại vào Thùng rác
-       (`dongViecLuuTru`). Lộ trình mới không đi đường này (Kết thúc nối → Học lại). Một câu đọc nhật ký (dòng trạng thái cuối = lần Tạm dừng / Hoàn tác Quay lại). */
-    const lucNghi = status === 'active' && s.status === 'inactive' ? (viecTrangThaiCuoi(studentId)?.after as any)?.dongLuuTru as DongLuuTru | undefined : undefined;
-    const caseVe = status === 'active' && s.status === 'inactive' ? khoiPhucCaseRac(p.userId, lucNghi?.thungRac) : [];
-    if (lucNghi?.phoiHop?.length) { moLaiChonSauNghi(p.userId, studentId); chinhKyNangCho(p.userId, studentId); }   // Đợt 41b: việc chọn đang chờ lúc Tạm dừng mở lại, hạn từ hôm nay
-    /* PR-SOS (K3-41): Quay lại học → hạn Case tính lại từ ngày quay lại. */
-    const hanDoi = status === 'active' && s.status === 'inactive' ? datLaiHanCase(studentId, date) : [];
+    /* N539 ① (thay N276): Quay lại học không mở lại việc cũ — Case, chọn bước SOS lần Tạm dừng đóng thì giữ đóng, SOS mới tạo việc mới. */
     const lenhBo = status === 'active' && s.status === 'inactive' ? boQuyetDinhNghi(studentId, date, p.userId) : null;   // Đợt 39b-3 (N499)
     let dongCase: ChupCaseDong[] = []; let rutTinHieu: number[] = [];
     if (status === 'finished') {
@@ -431,9 +423,8 @@ export function setStudentStatus(
     /* N198 ⑧: Quay lại học → MT chưa thi từ tuần dừng dời sau đúng số tuần nghỉ (Hoàn tác trả lại — `dichLich` trong nhật ký). */
     const dichLich = status === 'active' && s.status === 'inactive'
       ? dichLichSauNghi(p.userId, studentId, ngayCuoi(studentId, 'pause')!, date) : [];
-    if (dichLich.length && hanDoi.length) hanDoi.push(...dienMocSauNghi(studentId));
     ghiNhatKy({ actorUserId: p.userId, action: 'student.status', entityType: 'student', entityId: studentId,
-      entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(o.viecLuc ? { viecLuc: o.viecLuc } : {}), ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' || (status === 'finished' && !ghiDanhDung) ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}), ...(caseVe.length ? { caseVe } : {}), ...(hanDoi.length ? { hanDoi } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.buocTiep ? { buocTiep: true } : {}) } });
+      entityLabel: s.student_code, before: { status: s.status, archivedAt: s.archived_at ?? null }, after: { status, date, reason, archivedAt, ...dongBoiLanNay, dongCase, rutTinHieu, ...(o.viecLuc ? { viecLuc: o.viecLuc } : {}), ...(dongLuuTru ? { dongLuuTru } : {}), ...(ghiDanhDung ? { ghiDanhDung, journeyId } : {}), ...(status === 'active' || (status === 'finished' && !ghiDanhDung) ? { journeyId } : {}), ...(dichLich.length ? { dichLich } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.buocTiep ? { buocTiep: true } : {}) } });
     /* S5 N177: Kết thúc học bình thường → chỉ chuông GVCN · TVV · BPXL (không việc). Lộ trình mới (`giuViec`) không phải kết thúc thật. */
     if (status === 'finished' && !o.giuViec) ghiKetThucHoc(p.userId, studentId, curEnr?.class_id);
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
@@ -591,7 +582,6 @@ export function hocLai(p: Principal, studentId: number, o: {
         moi.loTrinhId = cycleId = moLoTrinhMoi(p, { sid: studentId, ngay: date, toClass: lopCu, tuLop, denLop: tuLop, cuCycle: gan ?? null, target: tg?.target ?? null, kck: !!tg?.kck, thangThi, sauThi: o.sauThi, resetBac: o.resetBac }).moiId;
       }
     }
-    const hanDoi = datLaiHanCase(studentId, date);
     const lenhBo = boQuyetDinhNghi(studentId, date, p.userId);   // Đợt 39b-3 (N499)
     /* CV-LOI: Học lại (lớp mới hoặc khôi phục lớp cũ) — Case chưa có người phụ trách của em gán theo lớp đang học, cùng giao dịch. */
     ganChuCaseThieu({ studentIds: [studentId], actorId: p.userId, luc: nowIso(), ngay: date });
@@ -603,7 +593,7 @@ export function hocLai(p: Principal, studentId: number, o: {
     writeAudit({
       actorUserId: p.userId, action: 'student.rejoin', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
       before: { status: 'finished', finishedAt: s.finished_at, archivedAt: s.archived_at, branchId: s.branch_id, ...tgDoi.truoc },
-      after: { ...tgDoi.sau, status: 'active', date, lyDo, classId: lopMoi?.id ?? enr.class_id, lopMoi: !!lopMoi, moLaiLop: !lopMoi && lopDaDong && !o.lopKetThucDuoc, soGhiDanh: khoiPhuc.length, ghiDanhKhoiPhuc, loTrinhKhoiPhuc, lopMoLai, moi, journeyId, ...(dichLich.length ? { dichLich } : {}), ...(hanDoi.length ? { hanDoi } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.tuTamDung ? { tuTamDung: true } : {}), ...(o.quayLai ? { quayLai: true } : {}) },
+      after: { ...tgDoi.sau, status: 'active', date, lyDo, classId: lopMoi?.id ?? enr.class_id, lopMoi: !!lopMoi, moLaiLop: !lopMoi && lopDaDong && !o.lopKetThucDuoc, soGhiDanh: khoiPhuc.length, ghiDanhKhoiPhuc, loTrinhKhoiPhuc, lopMoLai, moi, journeyId, ...(dichLich.length ? { dichLich } : {}), ...(lenhBo ? { lenhBo } : {}), ...(o.tuTamDung ? { tuTamDung: true } : {}), ...(o.quayLai ? { quayLai: true } : {}) },
     });
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     /* S3 L32 (lộ trình mới) / L34 (học lại về lộ trình cũ): việc chính + GVCN · BPXL nhận thông tin, hoặc chỉ chuông. */
@@ -673,7 +663,7 @@ export function hoanTacHocLai(p: Principal, studentId: number, o: { daKiem?: boo
       conn.prepare(`UPDATE learning_cycles SET status = 'abandoned', ended_at = ? WHERE student_id = ? AND status = 'active'`).run(b.finishedAt, studentId);
     }
     traLichSauNghi(p.userId, a?.dichLich);   // N198 ⑧: trả lịch MT trước khi đóng lại (lượt tuần chưa tới lại huỷ theo ngày kết thúc cũ)
-    ghiHanDoi(a?.hanDoi ?? [], true);   // Đợt 39b-3
+    ghiHanDoi(a?.hanDoi ?? [], true);   // Đợt 39b-3: chỉ nhật ký trước Đợt 62 có
     if (a?.lenhBo) traQuyetDinhNghi(a.lenhBo, p.userId);
     ghiBanChup(conn, dongLai, { lyDo: 'ket_thuc', ngay: b.finishedAt ?? demoToday() });
     conn.prepare('UPDATE students SET status = ?, finished_at = ?, archived_at = ?, branch_id = ? WHERE id = ?').run('finished', b.finishedAt, b.archivedAt ?? b.finishedAt ?? demoToday(), b.branchId ?? s.branch_id, studentId);   // NGHI-HOC-LUU-TRU: kết thúc = Lưu trữ (nhật ký cũ của em FT chờ KQ có archivedAt null)
@@ -985,7 +975,7 @@ function traThiMonQuayLai(p: Principal, studentId: number) {
 
 /* OV-13q: `coQuyenBuocTiep` chuyển sang permissions.ts (thiThat.ts dùng — tránh vòng import thiThat → students → buocTiep → thiThat). */
 import { coQuyenBuocTiep, grantPhiaTvv } from '../permissions.ts';
-import { dongViecLuuTru, khoiPhucCaseRac, moLaiViecLuuTru, type DongLuuTru } from './dongLuuTru.ts';
+import { dongViecLuuTru, moLaiViecLuuTru, type DongLuuTru } from './dongLuuTru.ts';
 import { dichLichSauNghi, traLichSauNghi, type DichLich } from '../fasttrack/dichLichNghi.ts';
 import { duocGiao, ghiNguoiLam, truongDaLam } from '../worklist/khungViec.ts';
 import { truongGiaoLoTrinh, updateCycle } from '../fasttrack/cycles.ts';

@@ -139,6 +139,16 @@ export const LENH_BI_THAY_SQL = (l: string) =>
 /** N334: lệnh web tự ra vì Head quá hạn trả lời đề xuất (`nguoi_ra_lenh` khi đó là NGƯỜI GỬI — cột bắt buộc có người). Head sửa lệnh thì người ra lệnh là Head → hết đúng. */
 export const LENH_TU_DUYET_SQL = (l: string) =>
   `EXISTS (SELECT 1 FROM yeu_cau_duyet ytd WHERE ytd.id = ${l}.tu_yeu_cau_id AND ytd.trang_thai = 'duyet' AND ytd.nguoi_duyet IS NULL AND ytd.nguoi_xin = ${l}.nguoi_ra_lenh)`;
+/**
+ * LẦN QUAY LẠI HỌC THẬT gần nhất của HV (N539 ①): mốc `resume` đứng ngay sau một lần dừng (Tạm dừng / Kết thúc học), kể cả quay lại cùng ngày. Kết thúc học CÙNG NGÀY với mốc là bước
+ * nối của Lộ trình mới nên bỏ qua nó mà xét sự kiện trước đó: HV đang học thì không phải quay lại (rà #2217 P2-3), HV đang Tạm dừng thì phải. "Hoàn tác Kết thúc học" là hoàn tác, bỏ theo
+ * tên. Hoàn tác Quay lại xoá mốc nên mọi thứ lọc theo mốc về như cũ. `cot`: ngày nghiệp vụ, hoặc giờ ghi thật (so trong cùng ngày). Theo chỉ mục idx_journey_student.
+ */
+export const LAN_QUAY_LAI_SQL = (sid: string, cot: 'event_date' | 'created_at' = 'event_date') => `(SELECT MAX(j.${cot}) FROM journey_events j
+  WHERE j.student_id = ${sid} AND j.event_type = 'resume' AND j.title != 'Hoàn tác Kết thúc học'
+    AND (SELECT k.event_type != 'resume' FROM journey_events k
+          WHERE k.student_id = j.student_id AND k.event_type IN ('pause', 'finish', 'resume') AND (k.event_date < j.event_date OR (k.event_date = j.event_date AND k.id < j.id AND k.event_type != 'finish'))
+          ORDER BY k.event_date DESC, k.id DESC LIMIT 1) = 1)`;
 /** Phiếu của MỘT lệnh, không xét lệnh sau — đọc thẳng một phiếu (`/lenh-chuyen/:id/ban-giao`, hồ sơ HV: phiếu cũ đã xác nhận vẫn đọc lại được). */
 export const CO_PHIEU_GOC_SQL = (l: string) => `${l}.huong NOT IN ('dung_hoc', 'bao_luu') AND ${l}.han_gvcn IS NOT NULL`;
 export const CO_PHIEU_SQL = (l: string) => `${CO_PHIEU_GOC_SQL(l)} AND NOT ${LENH_BI_THAY_SQL(l)}`;

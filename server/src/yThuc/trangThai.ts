@@ -9,11 +9,10 @@
 import { DS_JSON, db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { coNho, coKhoa, datNho, nho, xoaNho } from '../platform/nguCanhRequest.ts';
-import { QUAY_LAI_SQL } from '../students/tamDung.ts';
 import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
 import type { NguoiNhanTin } from './nhacNho.ts';
 import {
-  NGOAI_THANG, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
+  LAN_QUAY_LAI_SQL, NGOAI_THANG, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
   nhomViPham, hanThucHienTuMoc, tenRoute, maTuan, nhanLoaiXuLy, VI_PHAM_TOI_DA_LAN, laChoXuLy, TEN_KHONG_NANG, laKhongNang, CACH_LAN_SQL, TEN_LAN_SQL,
 } from '../../../shared/domain/index.ts';
@@ -187,7 +186,7 @@ const cauLoTrinh = (json: string): any[] => (db().prepare(
       WHERE lc.student_id IN (${ph})`).all(json) as any[]);
 const cauGhiDanh = (json: string, homNay: string): any[] => (db().prepare(
     `SELECT s.id, s.status AS s_status, s.archived_at AS s_luu_tru, e.class_id, e.started_at,
-            ${QUAY_LAI_SQL('s.id')} AS quay_lai,   -- Lưu trữ (26/11): lần quay lại THẬT (sau một lần dừng) — cùng mốc với việc chấm
+            ${LAN_QUAY_LAI_SQL('s.id')} AS quay_lai, ${LAN_QUAY_LAI_SQL('s.id', 'created_at')} AS quay_lai_luc,   -- Lưu trữ (26/11): lần quay lại THẬT (sau một lần dừng) — cùng mốc với việc chấm
             ${GVCN_LOP_SQL('e')} AS gvcn
        FROM students s LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
       WHERE s.id IN (${ph}) ORDER BY e.id`).all(homNay, homNay, json) as any[]);
@@ -243,10 +242,10 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
   }
   /* Ghi danh hiện tại (đang học hoặc tạm dừng) mới nhất + GVCN đang hiệu lực của lớp đó + trạng thái em + ngày Quay lại gần nhất. */
   const gd = new Map<number, { lopId: number | null; batDau: string | null; gvcn: number | null; tamDung: boolean; ketThuc?: boolean }>();
-  const quayLai = new Map<number, string>();
+  const quayLai = new Map<number, string>(), quayLaiLuc = new Map<number, string>();
   for (const r of cauGhiDanh(json, homNay)) {
     gd.set(r.id, { lopId: r.class_id ?? null, batDau: r.started_at ?? null, gvcn: r.gvcn ?? null, tamDung: r.s_status === 'inactive', ketThuc: r.s_status === 'finished' && !!r.s_luu_tru });
-    if (r.quay_lai) quayLai.set(r.id, r.quay_lai);
+    if (r.quay_lai) { quayLai.set(r.id, r.quay_lai); quayLaiLuc.set(r.id, r.quay_lai_luc); }
   }
 
   const out = new Map<number, EmYThuc>();
@@ -268,7 +267,12 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
        Ngày so theo giờ VN (mốc dấu thời gian UTC → `ngayTheoGioVN`, rà #2223 P2-4). Vi phạm có lần xử lý TẠO SAU mốc (GVCN đề xuất lại) đi luồng thường (P2-2).
        Em Kết thúc học (đang Lưu trữ): mọi vi phạm chưa xử lý Dừng — Hoàn tác / Học lại xoá Lưu trữ thì tự trả (P2-5). */
     const ql = quayLai.get(sid)?.slice(0, 10) ?? null;
-    const truocQl = (luc: string | null | undefined) => !!ql && !!luc && (ngayTheoGioVN(luc) ?? luc.slice(0, 10)) < ql;
+    /* N539 ①: cùng ngày thì so giờ ghi thật (`lucGhi`; mặc định chính `luc`). */
+    const truocQl = (luc: string | null | undefined, lucGhi: string | null | undefined = luc) => {
+      if (!ql || !luc) return false;
+      const x = ngayTheoGioVN(luc) ?? luc.slice(0, 10);
+      return x < ql || (x === ql && !!lucGhi && lucGhi.length > 10 && lucGhi < quayLaiLuc.get(sid)!);
+    };
     const coXuLySau = new Set(dsXl.filter((m) => !truocQl(m.createdAt)).flatMap((m) => m.violationIds));
     /* N158: lần xử lý bỏ vi phạm ra = lần ghi SAU vi phạm (và sau Khôi phục) không gồm nó; Head từ chối không tính (xử lý không diễn ra). */
     /* N246: ngày (giờ VN) của dấu thời gian thật — không quá `homNay` (bản thử có ngày demo lùi: so được với ngày ghi / ngày chạm ngưỡng theo ngày demo). */
@@ -294,7 +298,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     const xlTinh = chuoi.length ? dsXl.filter((m) => m.cycleId == null || trongChuoi.has(m.cycleId)) : dsXl;
     const vao: ViPhamVao[] = dsVp.map((v) => ({ id: v.id, occurredOn: v.occurredOn, reportedOn: v.reportedOn, boRaTu: boRaTu(v), ghiNhan: ghiNhan(v), khoiPhuc: ngayVN(v.khoiPhucLuc),
       yeuCau: v.yeuCau, khongXuLy: v.khongXuLy, vuotLuat: v.vuotLuat,
-      dungLuuTru: !!g.ketThuc || (truocQl(v.reportedOn) && !coXuLySau.has(v.id)),
+      dungLuuTru: !!g.ketThuc || (truocQl(v.reportedOn, v.createdAt) && !coXuLySau.has(v.id)),
       ...(chuoi.length && v.cycleId != null && !trongChuoi.has(v.cycleId) ? { loTrinhCu: true } : {}), xuLy: theoVp.get(v.id) ?? [] }));
     /* N504: vi phạm còn ở GV thì theo lần gửi lại mới nhất của HV — GV gửi lại từng vi phạm một, việc không đỏ vì vi phạm chưa gửi. */
     const guiMoi = vao.map((v) => guiLai.get(v.id)).filter((x): x is string => !!x).sort().pop() ?? null;
