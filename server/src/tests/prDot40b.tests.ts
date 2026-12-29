@@ -358,6 +358,6 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     assert(o(P.mbManager, khong)?.ganTvv === true && !o(gvcn, khong)?.ganTvv && !o(P.mbManager, co)?.ganTvv, JSON.stringify(o(P.mbManager, khong)));
     conn.prepare("UPDATE user_roles SET status = 'revoked' WHERE role_id IN (SELECT id FROM roles WHERE key = 'consultant')").run();
     assert(o(P.mbManager, khong) && !o(P.mbManager, khong).ganTvv, 'chi nhánh không có TVV');
-    assert(/o\.ganTvv \? t\('Gán TVV'\)/.test(web('modules/yThuc/DongYtHv.tsx')) && !/vua\?: boolean/.test(web('modules/yThuc/DongYtHv.tsx')), 'web');
+    assert(/o\.ganTvv && !o\.laToi \? t\('Gán TVV'\)/.test(web('modules/yThuc/DongYtHv.tsx')) && !/vua\?: boolean/.test(web('modules/yThuc/DongYtHv.tsx')), 'web');
   });
 }
