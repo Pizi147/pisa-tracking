@@ -33,6 +33,7 @@ Tức là hai quyết định này chưa theo tinh thần N543. GV bộ môn kh�
 ## Đã kiểm
 - Đã gộp `claude/dot-62` tới `41670ab64` (đủ 62a đến 62h, N545); chỉ vướng danh sách tệp kiểm, giữ cả hai.
 - Trên bản gộp: 172 tệp kiểm liên quan, tám lượt, đạt hết **trừ hai phép của `prDot28a`**: GB-8 (mở lại Case 35 / trần 34 lượt mạng), GB-13 (Kết thúc PA 17 / 16). `claude/dot-62` nguyên bản cũng đỏ đúng hai phép này, không do 62i; chưa sửa, PTA chuyển phiên giữ phần Case.
+- Sau đó gộp thêm `a770f0896` (62b, 62d sau rà, 62j), không vướng. Trên bản này chỉ chạy lại `prDot62b`, `d`, `h`, `i`, `j`, `prPhanCongGv`, `prCt`, `prDot28a` và bộ đo tốc độ: vẫn chỉ đỏ GB-8, GB-13; chưa chạy lại cả 172 tệp. N546 đúng với việc hẹn của 62i: máy bận thì giữ hẹn, không báo "không thành".
 - Bộ đo tốc độ `tocDo.run`: 99 đạt. `tsc` máy chủ và web sạch.
 - Máy kiểm giao diện: 4 "phải sửa" đều có từ trước (viền bàn phím đặt chung ở `index.css`; dấu ⚠ ở Quay lại học). `kiem-o-soan`, `kiem-tran-chu` **chưa chạy được**: worktree thiếu gói `playwright`.
 - Phép kiểm ý 2 đến 5 viết **sau** mã, không đỏ trước. Bù lại đã chạy ngược với mã cũ: 32 phép đỏ. Ý 1 đỏ trước đúng luật.
