@@ -7,6 +7,11 @@ import { fmtBand } from '../lib/format.ts';
 type Kq = KqDiem | null;
 const chuKq = (kq: KqDiem) => (kq === 'duoi' ? t('Dưới kỳ vọng') : kq === 'bang' ? t('Bằng kỳ vọng') : kq === 'dat' ? t('Đạt') : t('Vượt kỳ vọng'));
 
+/** N539 ㉔: Overall của MT còn thiếu kỹ năng ở phiếu MT — "3.0 · 3/4 kỹ năng", không so Kỳ vọng nên không màu, không ✓ ✗. */
+export const OverallTam = ({ v, du }: { v: number; du: string }) => (
+  <span className="whitespace-nowrap text-slate-100"><b className="text-[26px] font-bold leading-none tabular-nums">{fmtBand(v)}</b><span className="text-sm text-dim"> · {t('{du} kỹ năng', { du })}</span></span>
+);
+
 /**
  * Ô ĐIỂM MỘT MẪU (BANG-0, 04 mục 7) — thay 7+ dáng ô điểm (BANG-1 chuyển 29 nơi). Tô CHÍNH con số + chữ "✓ " / "✗ " đứng TRƯỚC trong CÙNG span
  * (mockup audit 03/11 `.da / .dd`: cùng cỡ, đậm 700, cùng màu số — vượt xanh lá · bằng xanh dương · dưới đỏ; `lon` dấu 17 px ≈ `.od .s small` 16 px, theo thang chữ);

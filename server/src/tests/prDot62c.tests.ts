@@ -109,9 +109,9 @@ export async function runPrDot62cTests(t: YThucTestKit) {
   }));
   check('D62c-2c · web: cột Đầu vào chỉ đọc số máy chủ chọn, kèm "MT0"; có dòng MT0 thì không vẽ dòng Đầu vào thứ hai; ô sửa là số nhập tay', () => {
     const lop = web('modules/classes/BangHoSoLop.tsx'), ds = web('modules/students/DanhSachHvLop.tsx'), form = web('modules/students/StudentManagePanel.tsx');
-    assert(/export const soDauVao = \(r: Hang\): number \| null => r\.dauVao\?\.overall \?\? null;/.test(lop) && /r\.dauVao\?\.mt0 && <span className="dong2">MT0<\/span>/.test(lop), 'Hồ sơ lớp');
+    assert(/export const soDauVao = \(r: Hang\): number \| null => r\.dauVao\?\.overall \?\? null;/.test(lop) && /r\.dauVao\?\.mt0 && <span className="dong2"[^>]*>MT0/.test(lop), 'Hồ sơ lớp');
     assert(/ls\.length < 3 && !ls\.some\(\(h\) => h\.kind === 'mt0'\) \? r\.dauVao/.test(lop), 'Hồ sơ lớp: một dòng');
-    assert(/h\.dauVaoMt0 \? <>\{chuSo\(h\.dauVao\)\}<span className="dong2">MT0<\/span><\/>/.test(ds), 'Danh sách HV');
+    assert(/h\.dauVaoMt0 \? <>\{chuSo\(h\.dauVao\)\}<span className="dong2"/.test(ds), 'Danh sách HV');
     assert(/\.\.\.cycle\.baseline, \.\.\.cycle\.baseline\.nhap/.test(form), 'Sửa thông tin: ô là số nhập tay');
   });
   check('D62c-2b · chỉ có MT0 (không số nhập tay): mọi nơi lấy MT0, kể cả khi chưa nối vào lộ trình', thu(() => {
@@ -121,4 +121,25 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     const x = dauVaoMoiNoi(h);
     bang([x.so, x.mt0], [moi(5.5, 6), moi(true, 4)], 'MT0 chưa nối');
   }));
+
+  // ---------------------------------------------------------------- ý 3 · ㉔ MT thiếu kỹ năng
+  check('D62c-3a · số tạm: trung bình kỹ năng đã có kèm n/4; W cần đủ hai bài; đủ bốn hoặc chưa có gì thì không có số tạm', () => {
+    bang([d.overallTam({ listening: 3, reading: 3, writing1: 3, writing2: 3 }), d.overallTam({ listening: 3, reading: 3.5, writing: null, speaking: null }), d.overallTam({ listening: 5, writing1: 6 })],
+      [{ v: 3, du: '3/4' }, { v: 3.5, du: '2/4' }, { v: 5, du: '1/4' }], 'số tạm');
+    bang([d.overallTam({ listening: 3, reading: 3, writing: 3, speaking: 3 }), d.overallTam({}), d.overallTam(null)], [null, null, null], 'không có số tạm');
+  });
+  check('D62c-3b · phép tính giữ nguyên: MT thiếu kỹ năng vẫn chưa có Overall, chưa kết luận; MT0 thiếu kỹ năng ở cột Đầu vào kèm "2/4"', thu(() => {
+    const h = hvFt(), mt = h.luot(1);
+    for (const k of ['listening', 'reading']) nhap(mt, k, { band: 6.5 });
+    const kq = lam(() => att.attemptDetail(HEAD, mt)).result;
+    bang([kq.overall, kq.complete, d.overallTam(kq.bands)], [null, false, { v: 6.5, du: '2/4' }], 'lượt thiếu kỹ năng');
+    const m = hvFt(), mt0 = m.luot(0);
+    for (const k of ['listening', 'reading']) nhap(mt0, k, { band: 4 });
+    const x = lam(() => hvl.danhSachHocVienLop(HEAD, {})).hocVien.find((y: any) => y.id === m.sid);
+    bang([x.dauVao, x.dauVaoMt0, x.dauVaoDu], [4, true, '2/4'], 'Danh sách HV');
+  }));
+  check('D62c-3c · web: phiếu MT, Hồ sơ lớp, Mock Test, Lớp đã học, Hồ sơ HV, Lịch Test cùng một hàm số tạm', () => {
+    for (const f of ['fasttrack/PhieuMt.tsx', 'fasttrack/ODiemLon.tsx', 'classes/BangHoSoLop.tsx', 'classes/BangMockTest.tsx', 'students/NganTongKet.tsx', 'students/hoSo/DuongToiTarget.tsx', 'cham/LuoiFT.tsx'])
+      assert(web(`modules/${f}`).includes('overallTam('), f);
+  });
 }

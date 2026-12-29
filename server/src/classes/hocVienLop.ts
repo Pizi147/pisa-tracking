@@ -8,7 +8,7 @@
 import { DS_JSON, db, docTruoc, theoLo, theoLoJson } from '../db.ts';
 import {
   ENTRY_SKILLS, LUOT_MT_TINH_SQL, LUOT_MT_XONG_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, chiNhanhMacDinh, chuanHoaMaLop, coMocTiepTheo, coMocTiepTheoThuong, demLoc, mondayOfDate, phamViCoThe, phamViMacDinh,
-  laVaiQuanLy, kyNangLoc, ketQuaLoc, nhomCaseEm, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type YThucDongHv, type ThemEm, type KetQuaVao, tenRoute
+  laVaiQuanLy, kyNangLoc, ketQuaLoc, nhomCaseEm, overallTam, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type YThucDongHv, type ThemEm, type KetQuaVao, tenRoute
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
@@ -59,7 +59,7 @@ export type TrangHocVienLop = {
   /** `khung`: Fast Track hay lớp thường của em — công tắc `Tất cả · Fast Track · Lớp thường` đếm chip bằng `demLoc(hocVien, khung)`. */
   hocVien: { id: number; classId: number; loc: LocHocVien[]; khung: 'ft' | 'thuong'; ten: string; ma: string; thieu?: string[]; ketThuc?: true; them?: ThemEm; hang?: HangHv;
     /** Đợt 40c-1 (N493): cột ngày sinh, Đầu vào (`dauVaoCua`, cùng số hồ sơ HV), Target, Ý thức — cả lớp thường (`hang` chỉ có ở Fast Track). BPXL không có `yThuc`. */
-    ngaySinh: string | null; dauVao: number | null; /** N539 ㉓: số lấy từ MT0. */ dauVaoMt0?: true; target?: { so: number | null; kck: boolean }; yThuc?: YThucDongHv;
+    ngaySinh: string | null; dauVao: number | null; /** N539 ㉓: số lấy từ MT0. */ dauVaoMt0?: true; /** ㉔: "3/4" — MT0 còn thiếu kỹ năng, `dauVao` là số tạm. */ dauVaoDu?: string; target?: { so: number | null; kck: boolean }; yThuc?: YThucDongHv;
     /** UI-HV-LOP (khu d): TVV của em + lịch thi thật (`trangThaiLichThi`, cùng hàm góc Lịch thi) — cột Học viên / Lịch thi, chip "Thi tháng này". */
     tvv?: string | null; lich?: LichThi;
     nhapDiem?: { kind: string; attemptNo: number; dot: string | null };
@@ -433,11 +433,11 @@ export function danhSachHocVienLop(
     const nd = ndEm.get(h.id);
     const kq = daThi.get(h.id);
     const y = vl.yThucHop.get(h.id), sx = sauXuLy.get(h.id);
-    const dv = dauVaoCua(h, JSON.parse(h.dau_vao_mt));
+    const dv = dauVaoCua(h, JSON.parse(h.dau_vao_mt)), tamDv = dv?.mt0 && dv.overall === null ? overallTam(dv) : null;   // ㉔: MT0 còn thiếu kỹ năng
     return { id: h.id as number, classId: h.class_id as number, loc, khung: ft ? 'ft' as const : 'thuong' as const,
       ten: h.full_name as string, ma: (h.student_code ?? '') as string, ...(thieu.length ? { thieu: thieu.map((m) => m.label) } : {}),
       ...(them ? { them: them.get(h.id as number) } : {}), ...(ft && hang.has(h.id) ? { hang: hang.get(h.id) } : {}),
-      ngaySinh: h.dob ?? null, dauVao: dv?.overall ?? null, ...(dv?.mt0 ? { dauVaoMt0: true as const } : {}),
+      ngaySinh: h.dob ?? null, dauVao: dv?.overall ?? tamDv?.v ?? null, ...(dv?.mt0 ? { dauVaoMt0: true as const } : {}), ...(tamDv ? { dauVaoDu: tamDv.du } : {}),
       ...(h.cycle_id ? { target: { so: h.target_score ?? null, kck: !!h.khong_cam_ket } } : {}),
       ...(y ? { yThuc: { bac: y.bac, dang: y.dang || !!sx?.hop || (!!sx?.baoPh && !sx.baoPh.xong), hop: { canLam: y.canLam, viPhamCho: y.viPhamCho, lanNay: y.lanNay, baoPh: sx?.baoPh ?? null } } } : {}),
       tvv: h.tvv ?? null, lich: trangThaiLichThi(h, examPlanOf(h), today),

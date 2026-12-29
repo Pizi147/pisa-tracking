@@ -28,7 +28,7 @@ import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
   CASE_CATEGORY_LABEL, GIAI_THICH_KCK, locThieu, tenGon, xemYThucTheoVai, INTERVENTION_KIND_LABEL, KCK, tenKhac, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat, ttPa,
   lyDoChuaDu, tenRoute, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DaiLop, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
-  HIEN_PH, khoaLichThi, oWDauVao, tenMt0DauVao,
+  HIEN_PH, khoaLichThi, oWDauVao, overallTam, tenMt0DauVao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { lazyHop } from '../../ui/lazyHop.tsx';
@@ -230,7 +230,10 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         : <TargetText band={r.cycle?.target} kck={false} />;
       case 'ph': return r.lienHe ? <OPhuHuynh l={r.lienHe} /> : <span className="text-faint">—</span>;
       case 'nut': return <MenuDong muc={mucHang(r)} lopNut={NUT_BA_TRAN} />;
-      case 'vao': return soDauVao(r) !== null ? <>{fmtBand(soDauVao(r))}{r.dauVao?.mt0 && <span className="dong2">MT0</span>}</> : <span className="text-faint">–</span>;
+      case 'vao': {
+        const tam = r.dauVao?.mt0 && soDauVao(r) === null ? overallTam(r.dauVao) : null, v = soDauVao(r) ?? tam?.v ?? null;
+        return v !== null ? <>{fmtBand(v)}{r.dauVao?.mt0 && <span className="dong2" title={tam ? t('{du} kỹ năng', { du: tam.du }) : undefined}>MT0{tam && ` · ${tam.du}`}</span>}</> : <span className="text-faint">–</span>;
+      }
       case 'kq': return <OKetQuaTong r={r} kq={kq.get(r.id)!} onMo={setPhieu} />;
       case 'case': return oCase(r);
       case 'tvv': return r.tvv ? <span title={r.tvv}>{tenGon(r.tvv)}</span> : <span className="text-faint">{t('Chưa có TVV')}</span>;
@@ -428,6 +431,9 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
                       </OBang>
                     );
                     if (k.key === 'kv') return <OBang key={k.key} c={k}>{h.kind === 'mt0' ? null : h.expectation != null ? fmtBand(h.expectation) : '–'}</OBang>;   // N264: dòng Đầu vào · MT0 Kỳ vọng trống
+                    /* N539 ㉔: MT thiếu kỹ năng — số tạm + "3/4" (cột hẹp, đủ chữ ở title), không so Kỳ vọng. */
+                    const tam = k.key === 'ovr' && h.overall == null && !h.khongDuBoMon ? overallTam({ ...h.bands, writing: h.writing }) : null;
+                    if (tam) return <OBang key={k.key} c={k}><span title={t('{du} kỹ năng', { du: tam.du })}><ODiem kieu="gon" so={fmtBand(tam.v)} phu={tam.du} /></span></OBang>;
                     if (k.key === 'ovr' || k.key === 'w') return <OBang key={k.key} c={k}>{(k.key === 'w' && h.writing == null && oHuyVang(h, 'writing')) || o(k.key === 'ovr' ? h.overall : h.writing, h.expectation)}</OBang>;
                     const s = BAND[k.key as Kn] as EntrySkill;
                     const d = dongTieuChi(s, h.tieuChi?.[s]);
