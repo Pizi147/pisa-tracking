@@ -10899,6 +10899,8 @@ await runPrDot62iTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as
 /* Đợt 62d (N539 ⑭ đến ⑱): quyền xem, Hoàn tác trả lời. */
 const { runPrDot62dTests } = bocTep('prDot62d', await import('./prDot62d.tests.ts'));
 await runPrDot62dTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+const { runPrDot63bTests } = bocTep('prDot63b', await import('./prDot63b.tests.ts'));
+await runPrDot63bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 62e (N539): tin báo, hộp, Phân tích. */
 const { runPrDot62eTests } = bocTep('prDot62e', await import('./prDot62e.tests.ts'));
 await runPrDot62eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
