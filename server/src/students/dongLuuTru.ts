@@ -18,7 +18,7 @@ import { notifyLo } from '../platform/audit.ts';
 import { sauMoLaiHopViPham } from '../worklist/giaoViec.ts';
 import { goTinTuXongSos, moChaTuXong } from '../yThuc/sosCha.ts';
 import { ROI } from '../classes/lienPhongBan.ts';
-import { headGdcnO, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
+import { headGdcnO, henDaBao, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
 import { VIEC_CUA_EM } from './xoaHocVien.ts';
 import { LY_DO_CHO_DUYET_BO, caseTopicLabel, duongHoSoHocVien } from '../../../shared/domain/index.ts';
 
@@ -77,12 +77,15 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
   /* Việc đang mở gắn HV. Tạm dừng: mọi việc trừ tuyến của chính lần Tạm dừng, kèm việc con giao tay dưới việc của HV (`cha_loai`, thường không gắn HV; dưới dòng nhắc cả lớp thì không) và việc con chưa gắn HV nào của việc sẽ dừng; đường khác: chỉ việc gốc không tuyến + việc của hẹn chưa tới tuần (N543). */
   const CON_HV = (t: string) => `EXISTS (SELECT 1 FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id = ${t}.id AND ts.student_id != ?1 AND s.status = 'active')`;
   const MO = (t: string) => `${t}.progress NOT IN ('done', 'stopped')`;
+  /* Hoàn tác một lần bắt đầu sớm: hẹn trở lại nên việc của nó còn, không đóng theo lần Tạm dừng cũ. */
+  const tra = henDaBao()?.tra;
   const docViecTay = () => db().prepare(`WITH RECURSIVE v(id) AS (SELECT t.id FROM tasks t LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE t.id IN (SELECT task_id FROM task_students WHERE student_id = ?1) AND ${MO('t')} AND NOT ${CON_HV('t')}
         AND ${tamDung ? `COALESCE(t.tuyen_loai, c.tuyen_loai, '') != 'tam_dung'` : `(t.tuyen_loai IS NULL AND t.parent_task_id IS NULL AND t.cha_loai IS NULL OR COALESCE(t.tuyen_khoa, c.tuyen_khoa) < 0
           OR COALESCE(t.tuyen_loai, c.tuyen_loai) = 'hoc_tiep' AND EXISTS (SELECT 1 FROM learning_cycles h WHERE h.id = COALESCE(t.tuyen_khoa, c.tuyen_khoa) AND h.buoc_tiep_hen IS NOT NULL))`}
       ${tamDung ? `UNION SELECT t.id FROM tasks t WHERE t.cha_loai IS NOT NULL AND ${VIEC_CUA_EM('t.cha_loai', 't.cha_id')} AND ${MO('t')} AND NOT ${CON_HV('t')}
       UNION SELECT k.id FROM v JOIN tasks k ON k.parent_task_id = v.id WHERE ${MO('k')} AND NOT EXISTS (SELECT 1 FROM task_students e WHERE e.task_id = k.id)` : ''})
-      SELECT t.id, t.progress, t.review_on, t.stop_reason FROM tasks t WHERE t.id IN (SELECT id FROM v) ORDER BY t.id`).all(studentId) as { id: number; progress: string; review_on: string | null; stop_reason: string | null }[];
+      SELECT t.id, t.progress, t.review_on, t.stop_reason FROM tasks t LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE t.id IN (SELECT id FROM v)
+        AND (?2 IS NULL OR COALESCE(t.tuyen_loai, c.tuyen_loai) IS NOT ?2 OR COALESCE(t.tuyen_khoa, c.tuyen_khoa) IS NOT ?3) ORDER BY t.id`).all(studentId, tra?.loai ?? null, tra?.khoa ?? null) as { id: number; progress: string; review_on: string | null; stop_reason: string | null }[];
   const docViecRoi = () => (tamDung ? db().prepare(`SELECT e.* FROM task_students e JOIN tasks t ON t.id = e.task_id LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE e.student_id = ?1 AND ${MO('t')} AND ${CON_HV('t')}
       AND COALESCE(t.tuyen_loai, c.tuyen_loai, '') != 'tam_dung' ORDER BY e.id`).all(studentId) as Record<string, unknown>[] : []);
   const docNhanTin = () => (tamDung ? db().prepare(`SELECT d.id, d.mau, d.viec_id AS v FROM lenh_chuyen_lop l JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id JOIN viec_nhan_tin v ON v.id = d.viec_id AND v.trang_thai = 'mo'
