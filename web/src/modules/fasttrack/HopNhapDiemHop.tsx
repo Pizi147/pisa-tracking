@@ -34,8 +34,8 @@ import { laLR, lucNgan, lyDoHuyO, LichSuO, O_NGUOI_CHAM, oVangCua, type HopProps
 export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTiep = null, tiepEm = false, ketThuc = null, gvMacDinh = null, tuanXem = null, thaoTac }: HopProps) {
   const { homNay } = useNgayNghiepVu();
   const { session } = useSession();
-  const motO = laLR(cell.skill) || !!ctx.mt0;     // một ô: số câu (L/R) hoặc Band (MT0)
-  const theoBand = !!ctx.mt0;
+  const motO = laLR(cell.skill);   // một ô: số câu
+  const laMt0 = !!ctx.mt0;   // nhập như mọi MT (N539 ㉓); khác ở chỗ không kỳ vọng, không nhắc nhận xét
   const vang = oVangCua(cell, tuanXem);
   /* OV-11a (TE-2): tuần thi bù — ô thường, dấu "-" tuần gốc chỉ còn là dòng "vắng lần 1 · dời từ …" (+ Bỏ vắng). */
   const thiBu = !!cell.daChot?.doiSang && !vang;
@@ -51,7 +51,6 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const [t0] = useState(() => {
     if (vang) return '';
     /* "-" sẵn trong ô chỉ khi là dấu của CHÍNH tuần thi (`chanDau`) — dấu tuần gốc ở tuần thi bù thì ô trống: gõ "-" là lệnh mới (TE-2). */
-    if (theoBand) return cell.band !== null ? fmtBand(cell.band) : chanDau(cell) ? '-' : '';
     return cell.rawScore !== null ? String(cell.rawScore) : cell.band !== null ? fmtBand(cell.band) : chanDau(cell) ? '-' : '';
   });
   const [vals0] = useState<string[]>(() => (vang || motO ? ['', '', '', '']
@@ -102,13 +101,6 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const diem = (() => {
     if (motO) {
       const doi = tho.trim() !== t0.trim();
-      if (theoBand) {
-        const s = tho.trim();
-        if (s === '-') return { doi, patch: { noShow: true } as SavePatch, loi: null, o: null, preview: null };
-        if (s === '') return { doi, patch: (chanDau(cell) ? { noShow: false } : { band: null }) as SavePatch, loi: null, o: null, preview: null };
-        const r = criteriaPatchFrom(['', '', '', ''], cell, s);   // MT0: một ô Band, nhập thẳng
-        return { doi, patch: r.patch as SavePatch | null, loi: r.loi, o: r.patch ? null : 0, preview: r.preview };
-      }
       const p = rawPatchFrom(tho, cell) as SavePatch | null;
       if (!p) return { doi, patch: null, loi: LOI_SO_CAU, o: 0, preview: null };
       if (p.rawScore != null) {
@@ -132,11 +124,11 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const doiNx = nxGui !== gonMau(cell.nhanXet ?? '', MAU_MO_TA_CASE);
   const doiGv = laS && !cungGvCham(gv, gv0, session?.user?.id);
   /* OV-12b: trạng thái SAU khi lưu (điểm đang gõ hoặc điểm cũ) — một luật với máy chủ (`thieuNhanXetMt`). */
-  const kv = theoBand ? null : ctx.kyVong ?? cell.kyVong ?? null;
+  const kv = laMt0 ? null : ctx.kyVong ?? cell.kyVong ?? null;
   const bandSau = doiDiem ? (diem.patch && !('noShow' in diem.patch) ? diem.preview : null) : cell.band;
   const coDiemSau = doiDiem ? bandSau !== null : coDiemChinhThuc(cell);
-  const nenCo = !!cell.nenCoNhanXet && !theoBand;
-  const canNhom = !!cell.coNhom && !theoBand && coDiemSau && canNhomNguyenNhan(bandSau, kv);   // SV-NX-CASE: chip ở mọi MT, nhắc chỉ MT mới nhất
+  const nenCo = !!cell.nenCoNhanXet && !laMt0;
+  const canNhom = !!cell.coNhom && !laMt0 && coDiemSau && canNhomNguyenNhan(bandSau, kv);   // SV-NX-CASE: chip ở mọi MT, nhắc chỉ MT mới nhất
   const doiNhom = canNhom && nhom.join() !== nhom0.join();
   const thieu = nhapDuoc ? thieuNhanXetMt({ nenCo, coDiem: coDiemSau, band: bandSau, kyVong: kv, nhanXet: nx, nhom }) : null;
   const anh = JSON.stringify([tho, vals, bandText, nx, nhom, gv, lyDo]);
@@ -319,13 +311,13 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <label className="text-xs font-medium text-slate-300" htmlFor="hop-diem-o">
-              {vang ? t('HV có làm bài? Số câu đúng') : theoBand ? 'Band' : t('Số câu đúng')}
+              {vang ? t('HV có làm bài? Số câu đúng') : t('Số câu đúng')}
             </label>
             <input id="hop-diem-o" className={oSo('w-16 max-sm:h-11 max-sm:text-base')} style={stSai(loi?.o === 0)} inputMode="decimal" value={tho}
               aria-invalid={loi?.o === 0 || undefined} disabled={busy} readOnly={chiXem}
               onChange={(e) => { setT(e.target.value); setLoi(null); }} />
-            {!theoBand && <span className="text-xs tabular-nums text-slate-500">/ 40</span>}
-            {!theoBand && !vang && (
+            <span className="text-xs tabular-nums text-slate-500">/ 40</span>
+            {!vang && (
               <span className="ml-auto inline-flex items-center gap-1 text-sm text-slate-400">Band <b className="tabular-nums text-slate-100">{diem.patch && 'noShow' in diem.patch ? '-' : fmtBand(diem.preview)}</b>
                 <MuiTenKyVong kq={soKyVong(bandSau, kvHien)} /></span>
             )}
