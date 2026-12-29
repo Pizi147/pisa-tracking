@@ -285,6 +285,17 @@ export async function runPrDot62fTests(t: YThucTestKit) {
   }));
 
   // ------------------------------------------------------------------ ý 2, 4 · dữ liệu cũ
+  check('62f-2b · migrate: quyết định đổi tuần sát ngày vào lớp (ngày ra giữ ngày cũ) mà hạn tính lại đã qua thì giữ hạn đang có, không thành quá hạn', thu(() => {
+    const m: any = MIG; m.suaDot62f(conn);
+    const nguon = lop('BE', 3), dich = lop('FT', 1, true), a = em(nguon), b = em(nguon); gan(nguon, GV[0].userId, null, true); xoaNho();
+    ra(nguon, [a, b].map((x) => ({ sid: x.sid, dich, tuan: addDays(T2, 14) })));
+    const [la, lb] = [a, b].map((x) => lenhCua(x.sid).id as number), con = addDays(TODAY, 3);
+    /* Ra từ tuần trước, hôm qua đổi thành vào ngay: hạn đang có còn 3 ngày, tính lại từ ngày ra cũ thì là Chủ nhật tuần trước. */
+    conn.prepare('UPDATE lenh_chuyen_lop SET ngay_ra_lenh = ?, tuan_bat_dau = ?, han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(addDays(T2, -10), T2, con, con, la);
+    conn.prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(addDays(T2, 48), addDays(T2, 48), lb);
+    bang(m.suaDot62f(conn).han, [lb], 'chỉ đổi quyết định có hạn mới còn ở phía trước');
+    bang([la, lb].map((i) => get('SELECT han_gvcn h FROM lenh_chuyen_lop WHERE id = ?', i).h), [con, addDays(T2, 13)], 'hạn');
+  }));
   check('62f-2 · migrate: hạn cũ theo tuần Final → theo tuần chuyển; hạn đặt tay, phiếu vừa Mở lại, hạn đã qua thì giữ; bài sót của khoá đóng vì chuyển lớp huỷ, HV kết thúc học thì giữ; chạy lại không đổi', thu(() => {
     const m: any = MIG;
     m.suaDot62f(conn);   // dữ liệu của chuỗi trước
