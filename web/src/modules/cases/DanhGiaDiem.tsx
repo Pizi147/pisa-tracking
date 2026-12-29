@@ -27,7 +27,7 @@ export function DanhGiaDiem({ kieu, skill, o, dat, lf, tat }: {
   const oNhap = (k: 'band' | number, nhan: string) => (
     <input className={`field text-center tabular-nums ${kieu === 'tc' && k !== 'band' ? 'w-12 px-0' : 'w-16'}`} inputMode="decimal" autoComplete="off" maxLength={5} aria-label={nhan} readOnly={tat}
       aria-invalid={hien?.o === k} placeholder={k === 'band' ? '0–9' : undefined} value={k === 'band' ? o.band : o.phu[k]}
-      onChange={(e) => { const v = e.target.value; dat(k === 'band' ? { ...o, band: v, tay: !!v.trim() } : { ...o, phu: o.phu.map((x, i) => (i === k ? v : x)) }); }} />
+      onChange={(e) => { const v = e.target.value; dat(k === 'band' ? { ...o, band: v, tay: true } : { ...o, phu: o.phu.map((x, i) => (i === k ? v : x)) }); }} />
   );
   const doi = (cach: ODiem['cach']) => {
     if (tat || cach === o.cach) return;

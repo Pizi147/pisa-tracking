@@ -12,7 +12,7 @@ import { bandTieuChi } from './tongKetLoTrinh.ts';
 export type DongDiem = { skill: string; component?: string | null; score: number; total: number | null; /** Band máy chủ tính lúc lưu (dòng đạt / 40 của L, R). */ band?: number };
 /** `cau` L, R: số câu / 40 · `tc` W1, W2, S: bốn tiêu chí. */
 export type KieuDiem = 'cau' | 'tc';
-/** Ô của khối: `band` và `phu` (số câu hoặc bốn tiêu chí) giữ riêng nên đổi cách ghi không mất chữ; `tay` = band do người gõ, không phải mang từ `phu`. */
+/** Ô của khối: `band` và `phu` (số câu hoặc bốn tiêu chí) giữ riêng nên đổi cách ghi không mất chữ; `tay` = người dùng đã sửa ô Band (kể cả xoá trống), không phải band mang từ `phu`. */
 export type ODiem = { cach: 'band' | 'phu'; band: string; tay: boolean; phu: string[] };
 
 /** Case lớp thường hoặc không gắn kỹ năng → null (không có khối). */
@@ -51,17 +51,17 @@ export function raDiem(kieu: KieuDiem, skill: string, phu: string[], bang?: Bang
   if (kieu === 'tc') return fmtBand(bandTieuChi(v));
   return bang ? fmtBand(bandTuSoCau(bang, skill as 'listening' | 'reading', v[0])) : null;
 }
-/** Đổi cách ghi. Sang Band mà chưa gõ tay: mang band vừa tính (trống nếu bên kia chưa đủ). */
+/** Đổi cách ghi. Sang Band mà ô Band chưa có chữ gõ tay: mang band vừa tính (trống nếu bên kia chưa đủ, hoặc bảng quy đổi chưa tải được). */
 export const doiCach = (kieu: KieuDiem, skill: string, o: ODiem, cach: ODiem['cach'], bang?: BangQuyDoi | null): ODiem =>
-  ({ ...o, cach, ...(cach === 'band' && !o.tay ? { band: raDiem(kieu, skill, o.phu, bang) ?? '' } : {}) });
+  ({ ...o, cach, ...(cach === 'band' && !(o.tay && o.band.trim()) ? { band: raDiem(kieu, skill, o.phu, bang) ?? '', tay: false } : {}) });
 /**
- * Trước khi lưu: không bỏ âm thầm số đã gõ ở cách kia. Band trống mà bên kia gõ dở / sai → mở lại bên đó (form báo lỗi). Số câu / tiêu chí trống mà Band gõ tay → dùng Band.
- * Bên kia đã đủ thì Band được điền sẵn, nên Band trống = cố ý xoá.
+ * Trước khi lưu: không bỏ âm thầm số đã gõ ở cách kia. Band trống mà bên kia gõ dở / sai → mở lại bên đó (form báo lỗi); bên kia đủ mà chưa đổi ra band được → gửi bên đó, máy chủ tự ra band. Số câu / tiêu chí trống mà Band gõ tay → dùng Band.
+ * Chỉ Band do người dùng tự xoá trống (`tay`) mới là bỏ điểm.
  */
 export function truocKhiLuu(kieu: KieuDiem, skill: string, o: ODiem): ODiem {
   const coPhu = o.phu.some((x) => x.trim());
-  if (o.cach === 'band') return !o.band.trim() && loiDiem(kieu, skill, { ...o, cach: 'phu' }) ? { ...o, cach: 'phu' } : o;
-  return !coPhu && o.tay ? { ...o, cach: 'band' } : o;
+  if (o.cach === 'band') return !o.band.trim() && coPhu && (!o.tay || loiDiem(kieu, skill, { ...o, cach: 'phu' })) ? { ...o, cach: 'phu' } : o;
+  return !coPhu && o.tay && o.band.trim() ? { ...o, cach: 'band' } : o;
 }
 /** Dòng `metrics` gửi máy chủ theo cách đang chọn; để trống → []. Gọi khi `loiDiem` là null. */
 export function dongDiemGui(kieu: KieuDiem, skill: string, o: ODiem): DongDiem[] {
