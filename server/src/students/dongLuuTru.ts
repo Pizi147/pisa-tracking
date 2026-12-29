@@ -44,7 +44,7 @@ export type DongLuuTru = { lyDoCase?: 'luu_tru' | 'course_ended'; case: ChupCase
   /** Đợt 22a: lượt có việc chính SOS còn mở lúc đóng việc con — máy đóng hết việc con thì việc chính tự xong (trigger), Hoàn tác mở lại. */
   sosMo?: number[] };
 const MA = 'system_luu_tru';
-const LY_DO_THE = 'Học viên vào Lưu trữ';
+export const LY_DO_THE = 'Học viên vào Lưu trữ';
 
 const idCua = (sql: string, ...a: unknown[]) => (db().prepare(sql).all(...a) as any[]).map((r) => r.id as number);
 const capNhat = (ids: readonly number[], sql: (ph: string) => string, ...truoc: unknown[]) =>

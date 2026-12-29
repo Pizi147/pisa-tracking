@@ -22,7 +22,7 @@ import { LOI_LENH_HEAD, huyLenh, khoaLenhNguoiKhac, khoiPhucLenh, quyenLenh, thi
 import { danhSachLopDich, docTenKhac, lopDichHopLe } from '../classes/luatLoTrinh.ts';
 import { chanThemKck, docTarget, duocDatKck } from '../fasttrack/cycles.ts';
 import { coTheChonBuocTiep, docThiTiep, lopCua, oHen, tgChu, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
-import { daBaoLucHen, dongBoViecHen, henKhongThanh, thiHanhHen, type HenVao, type ViecHen } from '../worklist/viecHen.ts';
+import { daBaoLucHen, dongBoViecHen, henKhongThanh, henToiTuan, thiHanhHen, type HenVao, type ViecHen } from '../worklist/viecHen.ts';
 
 /** RKC-5b: lý do ghi vào quyết định chuyển lớp bị huỷ CÙNG Tạm dừng / Kết thúc học — Hoàn tác trạng thái tìm đúng quyết định này để trả lại. */
 export const LY_DO_HUY_THEO_TRANG_THAI = 'Huỷ cùng Tạm dừng / Kết thúc học';
@@ -394,7 +394,8 @@ export function chayHenQuayLai(homNay = demoToday(), /** Rà #2939 ⑩-6: quét 
         const h = JSON.parse(r.j) as HenQuayLai;
         nguoi = h.nguoi;
         const lam = () => lamQuayLai(vaiTheoHen(loadPrincipal(h.nguoi)), id, h.vao, r.t);
-        if (daBaoLucHen(h.viecHen, ttHv(id))) thiHanhHen(h.viecHen, id, h.nguoi, lam); else lam();   // N543: việc đã sinh lúc lưu hẹn
+        const vh = henToiTuan(h.nguoi, id, h.viecHen, ttHv(id));
+        if (vh) thiHanhHen(vh, id, h.nguoi, lam); else lam();   // N543: việc đã sinh lúc lưu hẹn
         n++;
       }));
     } catch (e) {

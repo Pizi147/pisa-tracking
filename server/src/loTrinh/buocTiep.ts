@@ -55,7 +55,7 @@ import { chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi } from '../worklist/khung
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { baoSuaXong, docViec, hanKhiBoXong } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { baoCapNhatHen, daBaoLucHen, doiCua, dongBoViecHen, gopTinLenh, henKhongThanh, thiHanhHen, tuanO, type HenVao, type ViecHen } from '../worklist/viecHen.ts';
+import { doiCua, dongBoViecHen, gopTinLenh, henKhongThanh, henToiTuan, thiHanhHen, tuanO, type HenVao, type ViecHen } from '../worklist/viecHen.ts';
 import { boChuongKetThuc, docTaoViec, dungTuyenLe, gomKetThucHoc, khoaHenBuocTiep, khoaHenQuayLai, seGiaoTuyenLe, tinKetThuc, traTinKetThuc, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
 
 
@@ -1111,7 +1111,7 @@ export function batDauHenDenHan(homNay = demoToday(), /** Quét khi đọc: quá
       theoHen(NHAN_SAU_THI[viec as LuaChonSauThi], () => tx(() => {
         const c = docLoTrinh(id);
         if (!c || (c.buoc_tiep !== 'lo_trinh_moi' && c.buoc_tiep !== 'hoc_tiep') || !c.buoc_tiep_hen || c.buoc_tiep_hen > homNay) return;
-        const g = JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep, vh = daBaoLucHen(g.viecHen, c.em_status) ? g.viecHen : null;
+        const g = JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep, vh = henToiTuan(c.buoc_tiep_boi, c.student_id, g.viecHen, c.em_status);
         /* N543: việc đã sinh, đã báo lúc lưu hẹn thì ở đây chỉ thi hành; hẹn đặt trước Đợt 62i sinh như cũ. */
         const chay = (boi: number, fn: () => void, khoaMoi?: () => number | null) => (vh ? thiHanhHen(vh, c.student_id, boi, fn, khoaMoi) : fn());
         if (c.buoc_tiep === 'hoc_tiep') {
