@@ -896,6 +896,27 @@ export function ghiVeTamDung(p: Principal, s: { id: number; student_code: string
   writeAudit({ actorUserId: p.userId, action: caseDaVe ? 'student.resume_undo' : 'student.resume_undo_td', entityType: 'student', entityId: s.id, entityLabel: s.student_code,
     before: { status: 'active' }, after: { status: 'inactive', archivedAt, dongLuuTru } });
 }
+/** TRONG tx: gỡ một lần Quay lại học (`lan` = dòng nhật ký của nó), HV về đúng lần Tạm dừng trước. */
+function goLanQuayLai(p: Principal, s: { id: number; student_code: string }, lan: Pick<ViecCuoi, 'before' | 'after' | 'luc'>): void {
+  const conn = db(), archivedCu = (lan.before?.archivedAt ?? null) as string | null;
+  conn.prepare(`UPDATE students SET status = 'inactive', archived_at = ? WHERE id = ?`).run(archivedCu ?? demoToday(), s.id);
+  conn.prepare(`UPDATE enrollments SET status = 'paused', end_kind = 'bao_luu' WHERE student_id = ? AND status = 'active'`).run(s.id);
+  if (lan.after?.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'resume'`).run(lan.after.journeyId, s.id);
+  traLichSauNghi(p.userId, lan.after?.dichLich);   // N198 ⑧
+  ghiHanDoi(lan.after?.hanDoi ?? [], true);   // Đợt 39b-3: chỉ nhật ký trước Đợt 62 có
+  traHanChot(lan.after?.hanVp);
+  if (lan.after?.lenhBo) traQuyetDinhNghi(lan.after.lenhBo, p.userId);
+  dungTuyenLe('quay_lai', s.id, 'Hoàn tác Quay lại học', lan.luc, p.userId);   // S3 L34; trước `ghiVeTamDung` để thu cả tin của việc
+  ghiVeTamDung(p, s, archivedCu, !!lan.after?.caseVe);
+  ghiSoHocVien([s.id]);   // SỔ NGHĨA VỤ: em về Lưu trữ (rà #2217 P2-2)
+}
+/** TRONG tx: Hoàn tác Lộ trình mới chọn lúc HV Tạm dừng (Bước tiếp) → gỡ lần Quay lại học mà lựa chọn đó đã ghi. */
+export function goQuayLaiCuaBuocTiep(p: Principal, studentId: number): void {
+  const conn = db();
+  const r = conn.prepare(`SELECT before_json AS b, after_json AS a, created_at AS luc FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action = 'student.status'
+      AND json_extract(after_json, '$.status') = 'active' ORDER BY id DESC LIMIT 1`).get(studentId) as { b: string; a: string; luc: string };
+  goLanQuayLai(p, conn.prepare('SELECT id, student_code FROM students WHERE id = ?').get(studentId) as any, { before: JSON.parse(r.b), after: JSON.parse(r.a), luc: r.luc });
+}
 export function hoanTacQuayLai(p: Principal, studentId: number) {
   /* N224 ⑥: Quay lại học bằng Học lại (em Kết thúc · Lộ trình mới) → gỡ Học lại; em vốn Tạm dừng (Kết thúc nối trước) → gỡ nốt Kết thúc, về Tạm dừng như cũ. */
   const cuoi0 = viecTrangThaiCuoi(studentId);
@@ -914,19 +935,9 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
   if (s.status !== 'active' || cuoi?.action !== 'student.status' || cuoi.after?.status !== 'active' || cuoi.before?.status !== 'inactive') {
     throw conflict('Không còn hoàn tác được — học viên đã đổi trạng thái sau lần Quay lại học.');
   }
-  const archivedCu = (cuoi.before?.archivedAt ?? null) as string | null;
   return tx(() => {
     traThiMonQuayLai(p, studentId);   // N224 ⑧: lộ trình còn mở — trả Thi tiếp / môn trước khi về Lưu trữ
-    conn.prepare(`UPDATE students SET status = 'inactive', archived_at = ? WHERE id = ?`).run(archivedCu ?? demoToday(), studentId);
-    conn.prepare(`UPDATE enrollments SET status = 'paused', end_kind = 'bao_luu' WHERE student_id = ? AND status = 'active'`).run(studentId);
-    if (cuoi.after?.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'resume'`).run(cuoi.after.journeyId, studentId);
-    traLichSauNghi(p.userId, cuoi.after?.dichLich);   // N198 ⑧
-    ghiHanDoi(cuoi.after?.hanDoi ?? [], true);   // Đợt 39b-3: chỉ nhật ký trước Đợt 62 có
-    traHanChot(cuoi.after?.hanVp);
-    if (cuoi.after?.lenhBo) traQuyetDinhNghi(cuoi.after.lenhBo, p.userId);
-    dungTuyenLe('quay_lai', studentId, 'Hoàn tác Quay lại học', cuoi.luc, p.userId);   // S3 L34; trước `ghiVeTamDung` để thu cả tin của việc
-    ghiVeTamDung(p, s, archivedCu, !!cuoi.after?.caseVe);
-    ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em về Lưu trữ (rà #2217 P2-2)
+    goLanQuayLai(p, s, cuoi);
     traHenQuayLai(p.userId, studentId, hen);
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });

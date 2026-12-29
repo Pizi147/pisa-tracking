@@ -9,6 +9,7 @@ export async function runPrDot62aTests(t: any) {
   const att: any = await import('../fasttrack/attempts.ts');
   const intake: any = await import('../classes/intake.ts'), lich: any = await import('../classes/schedule.ts'), { mondayOf, ensurePeriod: tuanCua } = await import('../platform/week.ts') as any;
   const bg: any = await import('../classes/banGiao.ts');
+  const bt: any = await import('../loTrinh/buocTiep.ts');
   const luat: any = await import('../classes/luatLoTrinh.ts');
   const { myWork } = await import('../worklist/mywork.ts') as any;
   const { loadPrincipal } = await import('../permissions.ts');
@@ -248,6 +249,25 @@ export async function runPrDot62aTests(t: any) {
     thv.hoanTacQuayLai(p, o.ds[0]); xoaNho();
     assert(!tinTu(m).length, `Hoàn tác xếp lớp: ${JSON.stringify(tinTu(m))}`);
   }));
+  /* ---- Sửa sau rà bản gộp Đợt 62 ---- */
+  check('62a-R1 · Bước tiếp Tạm dừng, đổi sang Lộ trình mới (ngay, hoặc hẹn tuần sau), Hoàn tác, Hoàn tác tiếp Tạm dừng: về đúng lần Tạm dừng cũ, việc cũ mở lại đủ', () => {
+    for (const them of [{}, { batDau: addDays(mondayOf(TODAY), 7) }]) thu(() => {
+      const x = dung('cho'), cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active' ORDER BY seq DESC LIMIT 1`, x.sid).id as number;
+      conn.prepare('UPDATE learning_cycles SET thi_that_l = 6, thi_that_r = 6, thi_that_w = 6, thi_that_s = 6, thi_that_ngay = ? WHERE id = ?').run(addDays(TODAY, -2), cy); xoaNho();
+      const nhatKy = ['journey_events', 'notifications'], khac = (ten: string, a: Map<string, string[]>) => { for (const b of nhatKy) a.delete(b); return a; };
+      const truoc = khac('', chup());
+      bt.chonBuocTiep(HEAD, cy, { chon: 'tam_dung', date: TODAY }); xoaNho(); khongCon(x.sid, 'Bước tiếp Tạm dừng');
+      const dangDung = khac('', chup()), mocDung = all(`SELECT id, event_type FROM journey_events WHERE student_id = ? AND event_type IN ('pause', 'resume') ORDER BY id`, x.sid);
+      bt.chonBuocTiep(HEAD, cy, { chon: 'lo_trinh_moi', route: 'LT2', taoViec: false, ...them }); xoaNho();
+      bt.boChonBuocTiep(HEAD, cy); xoaNho();
+      const soVoi = (a: Map<string, string[]>, ten: string) => { const nay = chup(), d = [...a.keys()].flatMap((b) => { const A = new Set(a.get(b)), N = new Set(nay.get(b)); return [...a.get(b)!.filter((r) => !N.has(r)).map((r) => `${b} − ${r.slice(0, 260)}`), ...nay.get(b)!.filter((r) => !A.has(r)).map((r) => `${b} + ${r.slice(0, 260)}`)]; }); assert(!d.length, `${JSON.stringify(them)} ${ten}: khác ${d.length} dòng:\n      ${d.slice(0, 8).join('\n      ')}`); };
+      soVoi(dangDung, 'Hoàn tác Lộ trình mới');
+      const moc = all(`SELECT id, event_type FROM journey_events WHERE student_id = ? AND event_type IN ('pause', 'resume') ORDER BY id`, x.sid);
+      assert(JSON.stringify(moc) === JSON.stringify(mocDung), `mốc: ${JSON.stringify([mocDung, moc])}`);
+      bt.boChonBuocTiep(HEAD, cy); xoaNho();
+      soVoi(truoc, 'Hoàn tác Tạm dừng');
+    })();
+  });
   check('62a-8 · Hộp Quay lại học: HV Fast Track nghỉ từ hai tuần, người xếp được MT mới có mốc nghỉ để nhắc MT thêm; mô tả việc cũng từ hai tuần', () => {
     for (const [ngay, mong] of [[-14, true], [-13, false]] as const) thu(() => {
       const o = hvTin(1), sid = o.ds[0], tu = addDays(TODAY, ngay);
