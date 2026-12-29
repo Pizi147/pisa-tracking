@@ -706,7 +706,9 @@ export function moLaiBanGiao(p: Principal, lenhId: number): void {
   if (!q.xacNhan && !coTheRaLenh(boVaiCx(p), l.lop_nguon_id)) throw forbidden('Chỉ GVCN lớp nguồn hoặc Head mở lại được bàn giao.');
   if (!l.xac_nhan_luc) throw conflict('Phiếu chưa xác nhận — viết nhận xét chung rồi Xác nhận bàn giao.');
   /* N128 ①: HV đã tạm dừng / nghỉ → không còn việc Bàn giao (viecBanGiao lọc `s.status = 'active'`) — mở lại sẽ thành phiếu chờ không ai thấy. */
-  if (l.hv_status !== 'active') throw loi(400, '{ten} không còn học — không mở lại bàn giao được; HV quay lại học thì mở lại.', { ten: l.full_name });
+  if (l.hv_status !== 'active') throw loi(400, '{ten} không còn học — không mở lại bàn giao được.', { ten: l.full_name });
+  /* N539 ⑨: cùng lý do — HV nghỉ rồi quay lại thì phiếu cũ chưa xác nhận không là việc của ai (`CON_PHIEU_SQL`). Phiếu đã xác nhận vẫn đọc và Sửa được. */
+  if ((db().prepare(`SELECT ${LENH_TRUOC_QUAY_LAI_SQL('l')} AS t FROM lenh_chuyen_lop l WHERE l.id = ?`).get(lenhId) as { t: number }).t) throw loi(400, '{ten} đã nghỉ rồi quay lại học — không mở lại bàn giao được.', { ten: l.full_name });
   /* Chủ SP 09/12 trưa (thay rà #2578 ②): bỏ xác nhận = về đang làm — hạn giữ; đã qua → hôm nay + 3. */
   const han = l.han_gvcn && l.han_gvcn >= demoToday() ? l.han_gvcn : addDays(demoToday(), 3);
   tx(() => {

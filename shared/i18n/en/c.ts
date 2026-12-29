@@ -561,7 +561,7 @@ export const EN_C = {
   'Học viên đang tạm dừng': 'Student paused',
   'mọi hạn đang dừng': 'all deadlines paused',
   'người ghi:': 'by:',
-  'Quay lại học: Case trở lại, việc khác không mở lại': 'Return to study: Cases come back, other work stays closed',
+  'Quay lại học không mở lại việc cũ': 'Return to study does not reopen old work',
   'Yêu cầu chờ bạn duyệt': 'Requests awaiting you',
   '{n} yêu cầu chờ bạn duyệt': (b) => `${soNhieu(b.n, 'request', 'requests')} awaiting you`,
   'Đã mở lại Case': 'Case reopened',

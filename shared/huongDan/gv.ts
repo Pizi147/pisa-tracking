@@ -416,7 +416,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'em-tam-dung', ten: 'HV tạm dừng / kết thúc học', the: 'tam-dung',
-      may: ['HV tạm dừng: việc của HV ẩn, Case vào Thùng rác; quay lại học thì Case về như cũ, hạn tính lại.', 'Tạm dừng và kết thúc học đều vào Lưu trữ; tạm dừng giữ lớp và lộ trình.'],
+      may: ['HV tạm dừng: mọi việc đang mở của HV, cả Case, đóng lại; quay lại học không mở lại việc cũ.', 'Tạm dừng và kết thúc học đều vào Lưu trữ; tạm dừng giữ lớp và lộ trình.'],
       ban: 'GVCN: hồ sơ HV, <k>⋯</k> rồi <b>Tạm dừng / Kết thúc học</b>; HV quay lại: <b>Quay lại học</b>.',
       ai: ['Không có việc bàn giao; lớp cũ còn mở: GVCN bấm <b>Quay lại học</b> ở đầu hồ sơ; lớp đã kết thúc: nhờ TVV hoặc Head.'],
       tuKhac: ['tạm dừng', 'nghỉ học', 'thôi học', 'pause'],

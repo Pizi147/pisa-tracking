@@ -35,7 +35,7 @@ export const EN_HD5 = {
   'Nâng 1 bậc → TVV Trao đổi với PH.': 'Up one level → the consultant makes the Parent call.',
   'Mở <b>Công việc</b>: bốn nhóm việc, thêm <b>Đang theo dõi</b>; quá hạn ở đầu mục, chữ đỏ.': 'Open <b>Tasks</b>: four task groups, plus <b>Tracking</b>; overdue at the top of each section, in red.',
   'Bấm dòng: panel việc mở bên phải, làm xong không rời trang.': 'Click a row: the task panel opens on the right; finish without leaving the page.',
-  'HV tạm dừng: việc của HV ẩn, Case vào Thùng rác; quay lại học thì Case về như cũ, hạn tính lại.': 'Student paused: their tasks are hidden, Cases go to the Trash; on return the Cases come back as before and due dates restart.',
+  'HV tạm dừng: mọi việc đang mở của HV, cả Case, đóng lại; quay lại học không mở lại việc cũ.': 'Student paused: all their open work closes, Cases included; on return old work stays closed.',
   'Panel việc': 'Task panel',
   'Đầu panel: <b>Phụ trách</b> · <b>Hạn</b> · <b>Theo dõi</b> · <b>Khẩn cấp</b>; bấm ô là sửa nếu bạn có quyền.': 'Panel top: <b>In charge</b> · <b>Due</b> · <b>Follow-up</b> · <b>Urgent</b>; click a field to edit it if you may.',
   'Đầu panel, dấu tròn <b>Chưa hoàn thành</b>: bấm khi xong, bấm lại để mở; chân panel có <b>Lưu · việc tiếp ›</b> khi còn việc kế.': 'Top of the panel, <b>Not done</b> circle: click when finished, click again to reopen; the footer has <b>Save & next task ›</b> when more remain.',
