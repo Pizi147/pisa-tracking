@@ -6,7 +6,7 @@ import { useBamNgoai } from './useBamNgoai.ts';
  * HỘP NỔI NEO MỘT Ô (QTV2-TK) — sửa nhỏ ngay tại dòng bảng (đổi vai, kỹ năng). Vẽ RA NGOÀI bảng (portal, `fixed`) như `MenuDong`: bảng cuộn ngang
  * trong thẻ sẽ cắt hộp nếu vẽ bên trong. Đủ chỗ thì mở xuống, không thì mở lên; HVL-TINH-HINH (PTA rà #1708): cả hai phía đều thiếu → mở về phía rộng hơn,
  * ô neo ở mép phải (⋯ cuối dòng) thì đặt CẠNH trái ô neo; không thì hộp thấp lại và cuộn bên trong (không kẹp sát mép trên đè thanh đầu trang / chính ô neo). Cuộn / đổi cỡ màn thì đặt lại vị trí (không đóng — đang gõ dở).
- * Bấm ngoài / Esc → `onNgoai` (nơi gọi quyết: chưa đổi thì đóng, đã đổi thì hỏi). Mở xong focus phần tử bấm được đầu tiên; đóng trả focus về ô neo.
+ * Bấm ngoài / Esc → `onNgoai` (nơi gọi quyết: chưa đổi thì đóng, đã đổi thì hỏi). Mở xong focus ô nhập đầu tiên (không có thì nút đầu tiên); đóng trả focus về ô neo.
  */
 type ViTriHop = { top: number; left: number; xuong: boolean; muiX: number; maxH: number | null; canh: boolean };
 
@@ -76,8 +76,10 @@ export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4',
     /* Nội dung con tự đổi cao (tải xong, đổi kỹ năng) mà HopNeo không vẽ lại → đặt lại vị trí theo cỡ thật. */
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(datViTri);
     if (hop.current) ro?.observe(hop.current);
-    /* Ô `autoFocus` giữ focus; không thì phần tử đầu, bỏ qua ✕ ở đầu hộp. */
-    if (!hop.current?.contains(document.activeElement)) hop.current?.querySelector<HTMLElement>('select, button:not([data-dong-hop]), input')?.focus({ preventScroll: true });
+    /* Ô `autoFocus` giữ focus. Không thì ô nhập đầu tiên: mở ra gõ được ngay (Đợt 61 ý 85: con trỏ đứng ở nút Đóng, chữ không vào ô, dấu cách đóng hộp). Hộp không có ô nhập: nút đầu, bỏ qua ✕. */
+    const tim = (q: string) => hop.current?.querySelector<HTMLElement>(q);
+    if (!hop.current?.contains(document.activeElement)) (tim('select:not(:disabled), textarea:not(:disabled), input:not(:disabled):not([type="checkbox"]):not([type="radio"])')
+      ?? tim('select, button:not([data-dong-hop]), input'))?.focus({ preventScroll: true });
     const o = neo.current;
     return () => {
       document.removeEventListener('keydown', phim, true);

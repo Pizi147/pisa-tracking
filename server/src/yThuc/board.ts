@@ -1,6 +1,6 @@
 import { db, theoLo } from '../db.ts';
 import {
-  NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, tenLanXuLy, KHONG_NANG_SQL, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
+  NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, tenLanXuLy, KHONG_NANG_SQL, TEN_LAN_SQL, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
   type NhomEm, type TrangThaiVp, soTenViet } from '../../../shared/domain/index.ts';
 import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -219,7 +219,7 @@ function dongBaoPhMoi(ids: readonly number[]): any[] {
   const ra: any[] = [];
   theoLo(ids, (lo, ph) => {
     ra.push(...db().prepare(
-      `SELECT v.id, v.student_id, v.nhan, v.han, v.han_chon, CASE WHEN v.tra_lai_id IS NOT NULL THEN ${SUA_LA_GVCN_SQL('v.tra_lai_id', 'v.student_id')} END AS sua_gvcn, (SELECT h.mac_dinh FROM viec_han_lan h WHERE h.loai = 'bao_ph' AND h.viec_id = v.id AND v.han_chon IS NOT NULL ORDER BY h.id DESC LIMIT 1) AS han_lan, v.trang_thai, v.tra_lai_id, v.phu_trach_id, s.consultant_user_id, m.kind AS m_kind, m.custom_name AS m_custom,
+      `SELECT v.id, v.student_id, v.nhan, v.han, v.han_chon, CASE WHEN v.tra_lai_id IS NOT NULL THEN ${SUA_LA_GVCN_SQL('v.tra_lai_id', 'v.student_id')} END AS sua_gvcn, (SELECT h.mac_dinh FROM viec_han_lan h WHERE h.loai = 'bao_ph' AND h.viec_id = v.id AND v.han_chon IS NOT NULL ORDER BY h.id DESC LIMIT 1) AS han_lan, v.trang_thai, v.tra_lai_id, v.phu_trach_id, s.consultant_user_id, m.kind AS m_kind, ${TEN_LAN_SQL('m')} AS m_custom,
               (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS so_lan,
               (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS ngay_xong   -- rà 25/11 PR 2: lần "đã báo" ĐẦU như sổ đúng hạn
          FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = v.measure_id

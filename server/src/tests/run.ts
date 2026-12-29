@@ -10857,6 +10857,26 @@ await runPrDot43a2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 60a: lỗi máy chủ gom lại. */
 const { runPrDot60aTests } = bocTep('prDot60a', await import('./prDot60a.tests.ts'));
 await runPrDot60aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 61, lô 4 và 5. */
+const { runPrDot61bTests } = bocTep('prDot61b', await import('./prDot61b.tests.ts'));
+await runPrDot61bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 61: lỗi bấm thử theo vai, lô 1. */
+const { runPrDot61Tests } = bocTep('prDot61', await import('./prDot61.tests.ts'));
+await runPrDot61Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+const { runPrDot61cTests } = bocTep('prDot61c', await import('./prDot61c.tests.ts'));
+await runPrDot61cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 48 lượt 2: đọc ít bước hơn, kết quả giữ nguyên. */
+const { runPrDot48bTests } = bocTep('prDot48b', await import('./prDot48b.tests.ts'));
+await runPrDot48bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 61, lô 6 và 7. */
+const { runPrDot61dTests } = bocTep('prDot61d', await import('./prDot61d.tests.ts'));
+await runPrDot61dTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 61, lô 8 và 9. */
+const { runPrDot61eTests } = bocTep('prDot61e', await import('./prDot61e.tests.ts'));
+await runPrDot61eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 61, lô 10 và 11. */
+const { runPrDot61fTests } = bocTep('prDot61f', await import('./prDot61f.tests.ts'));
+await runPrDot61fTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

@@ -20,7 +20,7 @@ export const EN_DOT43A = {
   'Các tab': 'Tabs',
   '<b>Hành trình</b>: các mốc theo từng MT, <b>Lớp đã học</b>; chỉ xem.': '<b>Journey</b>: milestones by MT, <b>Classes taken</b>; view only.',
   'Tab Hành trình': 'Journey tab',
-  'Mỗi MT kèm việc xảy ra sau đó: SOS, vi phạm, chuyển lớp, đổi GV. Bấm một dòng để mở.': 'Each MT with what happened after it: SOS, violations, class transfers, teacher changes. Click a row to open it.',
+  'Mỗi MT kèm việc xảy ra sau đó: SOS, vi phạm, chuyển lớp, đổi GV. Bấm một dòng để mở.': 'Each MT with what happened after it: SOS, incidents, class transfers, teacher changes. Click a row to open it.',
   'SOS các đợt trước': 'Earlier SOS',
-  'mở tab Ý thức - Vi phạm': 'open the Conduct - Violations tab',
+  'mở tab Ý thức - Vi phạm': 'open the Conduct - Incidents tab',
 } satisfies Record<string, Dich>;

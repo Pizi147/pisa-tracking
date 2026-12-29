@@ -11,7 +11,7 @@ import { badRequest, conflict, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { resultOf, scoresOf } from '../fasttrack/attempts.ts';
-import { caseAccess, mtKeTheoPa, traTheKetThuc } from './cases.ts';
+import { caseAccess, mtKeTheoPa, mtKeVaTuan, traTheKetThuc } from './cases.ts';
 import { rutDoiPa, tenLoaiPa } from './doiPa.ts';
 import { apDungGiuPaGv, mocPaQuyChe } from './sosAuto.ts';
 import { CASE_CUNG_KY_NANG, PA_DE_CHON, TOI_DA_PA_CHAY, donPaChoCu, dongBoTrangThaiCase } from './sosState.ts';
@@ -170,7 +170,7 @@ export function duLieuChonPa(p: Principal, q: any) {
   const mtKe = mtKeTheoPa(q.case_id)(q);
   const chuMoc = (g: any | null) => mocChuPa({ span: q.moc_quy_che ?? null, followupDue: q.moc_quy_che ? mocPaQuyChe(q.id, q.moc_quy_che, ngayTinhMoc(g ?? {}, q.moc_quy_che, today)) : null, mtKe, daXacNhan: true }, today);
   /* PA chưa tới mốc chạy tiếp tới mốc của chính nó. */
-  const mocRieng = (g: any) => mocChuPa({ span: g.moc_quy_che ?? null, followupDue: g.followup_due ?? null, mtKe: mtKeTheoPa(g.case_id)(g), daXacNhan: true }, today)
+  const mocRieng = (g: any) => mocChuPa({ span: g.moc_quy_che ?? null, followupDue: g.followup_due ?? null, ...mtKeVaTuan(g.case_id)(g), daXacNhan: true }, today)
     || (g.followup_due ? `đến ${tuanLich(g.followup_due, today)}` : null);
   /* Mức SOS và kỹ năng của lượt này so với lượt trước của Case (N331: GV thấy vì sao PA đổi). */
   /* `sua` = GV đã chọn PA cho chính lượt này rồi điểm bị sửa (E): mức SOS lúc đó và lúc sửa — so trong cùng một MT. */

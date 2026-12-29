@@ -11,6 +11,7 @@ import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
 import { docTuanLich, tuanLich } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
+import { BO_MT_THEM_SQL } from './mt0.ts';
 
 export const CUA_SO_CASE_LICH_SU_NGAY = 28;
 /** Độ dài tối đa của LỊCH MT MẶC ĐỊNH ở Danh mục (sysconfig). RKC (N14 "không giới hạn số MT"): không còn là trần số MT của một lộ trình. */
@@ -193,6 +194,10 @@ export const LUOT_HUY_HET_SQL = (a: string) => `(EXISTS (SELECT 1 FROM attempt_s
  */
 export const LUOT_DA_XOA_SQL = (a: string) => `(NOT EXISTS (SELECT 1 FROM attempt_skills hk WHERE hk.attempt_id = ${a}.id AND hk.required = 1)
   AND EXISTS (SELECT 1 FROM attempt_skills hk WHERE hk.attempt_id = ${a}.id AND hk.huy_vang = 0))`;
+/** Thứ Hai tuần thi của MT kế tiếp sau lượt `src` (cùng lộ trình; bỏ MT thêm, MT huỷ, MT đã xoá) — mốc PA "đến MT kế" và chữ "đến MTn · W…". */
+export const TUAN_MT_KE_SQL = (src: string) => `(SELECT p.week_start FROM assessment_attempts nx LEFT JOIN report_periods p ON p.id = nx.planned_period_id
+         WHERE nx.cycle_id = ${src}.cycle_id AND nx.attempt_no > ${src}.attempt_no AND ${BO_MT_THEM_SQL('nx')} AND nx.status != 'cancelled' AND NOT ${LUOT_DA_XOA_SQL('nx')}
+         ORDER BY nx.attempt_no LIMIT 1)`;
 /** Cùng luật `mocKeTiep` cho câu đếm theo lô (không N+1). Tham số `?` = thứ Hai của tuần này. Đợt 44: MT thêm không là mốc. */
 export const MOC_KE_TIEP_SQL = (a: string, rp: string) =>
   `${a}.kind != 'mtp' AND ${a}.status = 'planned' AND ${a}.lich_su = 0 AND NOT ${LUOT_HUY_HET_SQL(a)} AND ${rp}.week_start >= ?`;

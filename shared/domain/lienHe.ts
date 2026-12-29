@@ -49,6 +49,10 @@ export function loiSdtTaiKhoan(moi: string, cu: string | null = null): string | 
   return l && l[0].toUpperCase() + l.slice(1);
 }
 
+/** Đợt 61 ý 84: cụm điểm đầu vào của lộ trình thành một chữ để so bản lúc mở form với bản đang lưu. `mt` = MT liên kết; `diem` = Overall, L, R, W, S, W1, W2 (đủ W1, W2 thì W tự tính, không so). */
+export const khoaDauVao = (mt: number | null | undefined, diem: (number | null | undefined)[]): string =>
+  (mt ? `mt:${mt}` : diem.some((x) => x != null) ? diem.map((x, i) => (i === 3 && diem[5] != null && diem[6] != null ? '' : x ?? '')).join('|') : '');
+
 /** "Phạm Văn Long (bố)" · "Phạm Văn Long" · "(bố)" · null. */
 export function chuPhuHuynh(l: Pick<LienHe, 'parentName' | 'parentRelation'> | null | undefined): string | null {
   const ten = l?.parentName?.trim() || null;

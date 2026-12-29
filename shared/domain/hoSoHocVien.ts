@@ -65,17 +65,20 @@ export type PhuongAnTomTat = {
 export const dangChay = (p: { status: string }) => p.status === 'planned' || p.status === 'started';
 
 type PaDauHoSo = { id: number; status: string; name: string; performer: string | null; actionDue: string | null; actionOverdue: boolean;
-  preset?: boolean; confirmedAt?: string | null; choXacNhan?: boolean; chuaChay?: boolean; pendingApproval?: boolean };
-/** Trạng thái một PA đang chạy, cùng chữ với thẻ PA trong Case (`CasePanel`). PA quy chế chưa xác nhận mà không chờ xác nhận = đang chờ Head duyệt đổi PA. */
-const ttPa = (p: PaDauHoSo) => (p.choXacNhan ? t('Chờ xác nhận') : p.chuaChay ? t('Chưa bắt đầu')
-  : p.pendingApproval || (p.preset && !p.confirmedAt && p.status === 'planned') ? t('Chờ Head duyệt') : t('Đang chạy'));
-/** Ô "PA" ở đầu hồ sơ (Đợt 43a): mọi PA đang chạy của lộ trình, hạn gần trước, không hạn ở cuối. Một PA nằm ở hai hàng kỹ năng đếm một lần. */
+  preset?: boolean; confirmedAt?: string | null; choXacNhan?: boolean; chuaChay?: boolean; pendingApproval?: boolean; closedReason?: string | null };
+/** Trạng thái một PA đang chạy, cùng chữ với thẻ PA trong Case (`CasePanel`). PA quy chế chưa xác nhận mà không chờ xác nhận = đang chờ Head duyệt đổi PA.
+ * PA được thay còn nợ kết quả cuối vẫn `started` (N331). */
+export const ttPa = (p: Pick<PaDauHoSo, 'status' | 'preset' | 'confirmedAt' | 'choXacNhan' | 'chuaChay' | 'pendingApproval' | 'closedReason'>) => (p.choXacNhan ? t('Chờ xác nhận') : p.chuaChay ? t('Chưa bắt đầu')
+  : p.pendingApproval || (p.preset && !p.confirmedAt && p.status === 'planned') ? t('Chờ Head duyệt') : p.closedReason === 'superseded' ? t('Được thay') : t('Đang chạy'));
+/** Ô "PA" ở đầu hồ sơ (Đợt 43a): mọi PA còn mở của lộ trình, hạn gần trước, không hạn ở cuối. Một PA nằm ở hai hàng kỹ năng đếm một lần. */
 export function tomPa(bang: readonly { short: string; cases: readonly { id: number; plans: readonly PaDauHoSo[] }[] }[] | null | undefined) {
   const thay = new Set<number>();
   const dong = (bang ?? []).flatMap((r) => r.cases.flatMap((c) => c.plans.filter((p) => dangChay(p) && !thay.has(p.id) && !!thay.add(p.id))
     .map((p) => ({ caseId: c.id, paId: p.id, kn: r.short, ten: p.name, nguoi: p.performer, tt: ttPa(p), han: p.actionDue, quaHan: p.actionOverdue }))))
     .sort((a, b) => (a.han ?? '9999').localeCompare(b.han ?? '9999'));
-  return { so: dong.length, dong };
+  /* Đợt 61: ô chỉ đếm PA đang chạy; không PA nào chạy thì nói trạng thái đang có ("5 chờ xác nhận"). `dong` vẫn đủ. */
+  const chu = [t('Đang chạy'), t('Chờ xác nhận'), t('Chưa bắt đầu'), t('Chờ Head duyệt'), t('Được thay')].find((x) => dong.some((d) => d.tt === x));
+  return { so: dong.filter((d) => d.tt === chu).length, chu, dong };
 }
 
 /**

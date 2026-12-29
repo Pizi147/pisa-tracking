@@ -323,7 +323,11 @@ export function batDauTai<T>(path: string | null, b: {
   tai
     .then((kq) => {
       if (seq !== latest.current) return;   // bỏ qua phản hồi cũ
-      if (!kq) { b.setFetching(false); return; }   // bị xoá giữa chừng: giữ dữ liệu đang có (invalidate tự tải lại)
+      if (!kq) {   // bị xoá giữa chừng: giữ dữ liệu đang có (invalidate tự tải lại)
+        /* Đợt 61 (ý 54): `quenBanXem` thì không ai gọi lại; khối chưa có gì để hiện mà cứ chờ là đứng mãi ở "Đang tải…". */
+        if (coDuLieu.current) b.setFetching(false); else reload();
+        return;
+      }
       loiNen.delete(reload);
       b.setData(kq.d);
       if (b.banTu) b.banTu.current = batDauLuc;

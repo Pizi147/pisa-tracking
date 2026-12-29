@@ -28,6 +28,8 @@ export function canXacNhan(cau: Khoa, bien?: Bien, nut?: Khoa, them?: { khong?: 
 export const badRequest = (m: string, d?: unknown) => new HttpError(400, m, d);
 export const forbidden = (m: string, d?: unknown) => new HttpError(403, m, d);
 export const notFound = (m = 'Không tìm thấy dữ liệu') => new HttpError(404, m);
+/** Thứ người này từng mở được nay đã huỷ (web: không phải lỗi, không "Không có quyền"). */
+export const daHuy = (m: string) => new HttpError(410, m);
 export const conflict = (m: string, d?: unknown) => new HttpError(409, m, d);
 
 /**

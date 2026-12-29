@@ -127,7 +127,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
         <>
           <button className="btn min-h-[44px] sm:min-h-0" onClick={dong} disabled={busy}>{closeLabel}</button>
           <button className={`btn min-h-[44px] sm:min-h-0 ${danger ? 'btn-danger' : 'btn-primary'} ${khoa === undefined ? '' : 'nut-khoa-giay'}`} onClick={onConfirm} disabled={busy || confirmDisabled || !!khoa} title={confirmDisabled ? confirmTitle : undefined}>
-            {busy ? busyLabel : confirmLabel}{khoa && !busy ? ` (${khoa})` : ''}
+            {busy ? busyLabel : confirmLabel}{khoa && !busy ? ` · ${khoa}s` : ''}
           </button>
         </>
       }>

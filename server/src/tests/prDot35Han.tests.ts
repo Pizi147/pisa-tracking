@@ -223,6 +223,9 @@ export async function runPrDot35HanTests(t: any) {
   check('D35c-10 · Trao đổi với PH sau họp: cùng hanBaoPh, lúc sinh và lúc mở lại', chon(() => {
     moTuyen(['talk_family']);
     const v = () => mot('SELECT * FROM viec_bao_ph WHERE phoi_hop_id = ?', buoc(MEETING).id);
+    /* Đợt 61 ý 1: bỏ Trao đổi với PH thì Meeting không sinh việc TVV thay. Hạn sau họp chỉ còn ở lượt chưa từng có bước đó. */
+    bang(v(), undefined, 'đã bỏ bước');
+    conn.prepare(`DELETE FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'talk_family'`).run(luot.id); ph.dongBoViecTvv(buoc(MEETING).id, null);
     bang(v()?.han, moi4, 'lúc sinh');
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, han = '2026-01-01' WHERE id = ?`).run('system_meeting_mo_lai', v().id);
     ph.dongBoViecTvv(buoc(MEETING).id, 'removed');

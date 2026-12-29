@@ -20,7 +20,8 @@ import { thiThatCuaCycle } from './banChup.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { datGioHan, gioHan, gioMoiCua } from '../worklist/hanGio.ts';
 import { BANG_KHUNG, chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi, giaoCua } from '../worklist/khungViec.ts';
-import { baoSuaXong, docViec } from '../worklist/giaoViec.ts';
+import { baoSuaXong, docViec, thuSuaXong } from '../worklist/giaoViec.ts';
+import { coKetQuaThi } from '../students/tamDung.ts';
 
 const DIEM = ['l', 'r', 'w', 's'] as const;
 type Diem = Record<(typeof DIEM)[number], number | null>;
@@ -217,6 +218,8 @@ export function khoiPhucThiThat(p: Principal, cycleId: number, input: { auditId?
     const cot = COT_HOAN.filter((k) => k in b.c);
     conn.prepare(`UPDATE learning_cycles SET ${cot.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...cot.map((k) => b.c[k] ?? null), cycleId);
     const sau = cycleById(cycleId);
+    /* Đợt 61: Hoàn tác "KQ + bước tiếp" gỡ bước tiếp trước rồi mới tới đây. Lộ trình lại chưa có KQ = việc Chọn bước tiếp chưa từng có → rút tin "đã bỏ chọn bước tiếp" chưa đọc vừa gửi. */
+    if (input.hoanTac === true && !coKetQuaThi(sau)) thuSuaXong(docViec('buoc_tiep', cycleId), p, MUC_BO_CHON, nowIso());
     /* Bản chụp mới nhất (FT đã đóng): đúng lần chụp đã ghi → trả nguyên cột; lần chụp MỚI hơn (đóng sau lần lưu) → tính lại từ kết quả vừa khôi phục,
        cùng cách `datKetQuaThiThat` (so Target trong bản chụp) — bản chụp và lộ trình không lệch nhau. */
     const bcNay = hoan.bc;
@@ -248,7 +251,7 @@ export function khoiPhucThiThat(p: Principal, cycleId: number, input: { auditId?
 // ------------------------------------------------------------------ việc nhắc "Cập nhật kết quả thi thật"
 /* OV-13q: cột / câu dùng chung ở tệp lá `cotSauThi.ts` (không import gì) — buocTiep.ts dựng SQL lúc nạp module, không vướng vòng import. */
 export { COT_SAU_THI, LO_TRINH_MOI_NHAT, NGAY_CO_KQ, cotSauThi, ngayCoKq } from './cotSauThi.ts';
-import { COT_SAU_THI, LO_TRINH_MOI_NHAT } from './cotSauThi.ts';
+import { COT_SAU_THI, LO_TRINH_MOI_NHAT, MUC_BO_CHON } from './cotSauThi.ts';
 
 /**
  * Lộ trình FT chưa có kết quả thi thật đã qua ngày thi (`trangThaiSauThi` = "Đã thi · chờ kết quả") — MỘT câu cho việc GVCN / QL (`viecThiThat`),

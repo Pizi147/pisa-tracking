@@ -8,7 +8,7 @@ import { tenBaiLop } from '../normal/regular.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { emXemYThuc } from './dongHocVien.ts';
 import { PA_DANG_CHAY } from '../cases/sosState.ts';
-import { BO_MT_THEM_SQL, addDaysIso, bacHoacNgoaiThang, chuTron, dotTruoc, nhanDot, type CachViPham, type ChuDaGhi, type ChuDaGhiEm, type DotBc, type DuLieuChuDaGhi, type PhanBc } from '../../../shared/domain/index.ts';
+import { TEN_LAN_SQL, BO_MT_THEM_SQL, addDaysIso, bacHoacNgoaiThang, chuTron, dotTruoc, nhanDot, type CachViPham, type ChuDaGhi, type ChuDaGhiEm, type DotBc, type DuLieuChuDaGhi, type PhanBc } from '../../../shared/domain/index.ts';
 
 /** Khoảng đọc tối đa — một đợt tháng / Progress + bàn giao cả khoá ngắn; chặn đọc cả lịch sử. */
 const TOI_DA_NGAY = 120;
@@ -29,7 +29,7 @@ function cachXuLy(em: EmYThuc | undefined, id: number, nhac: boolean): Pick<ChuD
   const thu = (s: string) => ['done', 'cho_duyet', 'da_duyet'].indexOf(s);
   const lan = em?.xuLy.filter((m) => m.violationIds.includes(id) && thu(m.status) >= 0)
     .sort((a, b) => thu(a.status) - thu(b.status) || (b.performedOn ?? '').localeCompare(a.performedOn ?? '') || b.id - a.id)[0];
-  if (lan) return lan.status === 'done' ? { cach: 'xong', xuLy: { kind: lan.kind, ten: lan.customName } } : { cach: lan.status === 'cho_duyet' ? 'cho' : 'da_duyet' };
+  if (lan) return lan.status === 'done' ? { cach: 'xong', xuLy: { kind: lan.kind, ten: lan.customName, ngay: lan.performedOn } } : { cach: lan.status === 'cho_duyet' ? 'cho' : 'da_duyet' };
   const cach: CachViPham = nhac ? 'nhac' : em?.dsViPham.find((v) => v.id === id)?.khongXuLy ? 'khong' : em?.viPham.get(id)?.t === 'da_ghi_nhan' ? 'ghi_nhan' : 'chua';
   return { cach };
 }
@@ -121,7 +121,7 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
       WHERE v.student_id IN (${DS_JSON}) AND (v.occurred_on BETWEEN ? AND ? OR EXISTS (SELECT 1 FROM measure_violations mv JOIN discipline_measures m ON m.id = mv.measure_id
             WHERE mv.violation_id = v.id AND m.status = 'done' AND m.performed_on BETWEEN ? AND ?))
      UNION ALL
-     SELECT m.student_id, 'xu-ly', m.performed_on, m.custom_name, m.note, m.kind, m.id, COALESCE(m.performed_by, m.confirmed_by), u.full_name
+     SELECT m.student_id, 'xu-ly', m.performed_on, ${TEN_LAN_SQL('m')}, m.note, m.kind, m.id, COALESCE(m.performed_by, m.confirmed_by), u.full_name
        FROM discipline_measures m LEFT JOIN users u ON u.id = COALESCE(m.performed_by, m.confirmed_by)
       WHERE m.student_id IN (${DS_JSON}) AND m.status = 'done' AND m.performed_on BETWEEN ? AND ?
      UNION ALL

@@ -50,7 +50,7 @@ export type EmVai = {
 /** Bảng ở góc nhìn TVV / CX: dữ liệu theo em · có cột Việc không (CX không có Công việc) · bấm nhãn sau thi mở panel một em. */
 export type VaiBang = { em: Map<number, EmVai>; coViec: boolean; onMoEm: (id: number) => void };
 /** Mức SOS + kỹ năng của dòng (cùng tập với tab Đang SOS). */
-export type SosDong = { muc: number; kyNang: readonly string[] };
+export type SosDong = { muc: number; kyNang: readonly string[]; tam?: boolean };
 
 const chuSo = (n: number | null | undefined) => (n == null ? null : fmtBand(n));
 const trong = <span className="text-faint">—</span>;
@@ -366,7 +366,7 @@ export function BangHvGon({ nhom, lop, viec, nguCanh, onMoViec, moXuLy, mucCua, 
       case 'thi': return <ODuKienThi h={h} ev={ev} onMoEm={vai?.onMoEm} />;
       case 'tvv': return h.tvv ? <span title={h.tvv}>{tenGon(h.tvv)}</span> : <span className="text-faint">{t('Chưa có TVV')}</span>;
       case 'y': return <OYThuc h={h} lop={l} onXuLy={() => moXuLy({ id: h.id, ten: h.ten, maLop: l?.code ?? null })} />;
-      case 'sos': { const s = sosCua(h); return s && <ChipSos muc={s.muc} kyNang={s.kyNang.map((x) => skillShort(x))} ten={h.ten} thuong={l?.scoringMode === 'ratio'} />; }
+      case 'sos': { const s = sosCua(h); return s && <ChipSos muc={s.muc} kyNang={s.kyNang.map((x) => skillShort(x))} tam={s.tam} ten={h.ten} thuong={l?.scoringMode === 'ratio'} />; }
       case 'viec': return <OViecCan v={viec.get(h.id)} onMo={onMoViec} />;
       case 'ph': return ev ? <span className="block text-sm"><OPhuHuynh l={ev.lienHe} /></span> : trong;
       default: return <MenuEm h={h} lop={l} ev={ev} mucCua={mucCua} />;
@@ -429,7 +429,7 @@ function TheEm({ h, mo, onMo, lop, viec, nguCanh, onMoViec, moXuLy, mucCua, vai,
           {m.ovr != null && <span className="tabular-nums">{m.kyVong != null ? `${t('kỳ vọng {kv}', { kv: chuSo(m.kyVong)! })} · ` : ''}MT{m.mt}</span>}</span>}
       </div>
       <div className="the-em-3">
-        {s && <ChipSos muc={s.muc} kyNang={s.kyNang.map((k) => skillShort(k))} />}
+        {s && <ChipSos muc={s.muc} kyNang={s.kyNang.map((k) => skillShort(k))} tam={s.tam} />}
         {h.yThuc && <span className="inline-flex items-center gap-1 text-[13px] text-dim">{t('Ý thức')} <OYThuc h={h} lop={lop.get(h.classId)} onXuLy={() => moXuLy({ id: h.id, ten: h.ten, maLop: lop.get(h.classId)?.code ?? null })} /></span>}
         <OLich h={h} ev={ev} onMoEm={vai?.onMoEm} />
       </div>
@@ -459,13 +459,13 @@ function trangThaiCase(r: DongSos): { chu: string; tone: 'qua' | 'cho' | 'lam' }
 /* CỘT CỦA ĐANG SOS (N493, khung v75 `c-1-sos.js`) — `rong` như `COT_HV`. */
 const COT_SOS: CotBang[] = [
   { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 192 },
-  { key: 'muc', nhan: 'SOS', kieu: 'chu', rong: 76 },
+  { key: 'muc', nhan: 'SOS', kieu: 'chu', rong: 108 },
   { key: 'kn', nhan: t('Kỹ năng yếu'), kieu: 'chu', rong: 116 },
-  { key: 'tu', nhan: t('Từ tuần'), kieu: 'chu', rong: 82 },
+  { key: 'tu', nhan: t('Từ tuần'), kieu: 'chu', rong: 104 },
   { key: 'ovr', nhan: t('Overall / kỳ vọng'), kieu: 'chu', rong: 148 },
   { key: 'case', nhan: t('Case · PA'), kieu: 'chu', rong: 134 },
   { key: 'ph', nhan: t('Phối hợp'), kieu: 'so', rong: 76 },
-  { key: 'viec', nhan: t('Việc của bạn'), kieu: 'viec', rong: 214 },
+  { key: 'viec', nhan: t('Việc của bạn'), kieu: 'viec', rong: 160 },
 ];
 
 /** Một lớp ở Đang SOS: hàng lớp + các HV của lớp nằm trên trang này. */
@@ -490,7 +490,7 @@ export function BangSosGon({ nhom, hang, nguCanh, onMo, onTuyen, viec, onMoViec,
           <MuiTenMo mo={mo === r.attemptId} onMo={() => doiMo(r)} nhan={r.ten} aria-controls={`mo-${r.studentId}`} />
           <Link className="ten-hv ten-ho-so khong-mui min-w-0" to={`/hoc-vien/${r.studentId}`} state={{ ds: nguCanh }}>{r.ten}</Link>
         </span>);
-      case 'muc': return <span className={`${CHIP_SOS} ${lopSos(r.sosLevel)}`}>SOS {r.sosLevel}</span>;
+      case 'muc': return <span className={`${CHIP_SOS} ${lopSos(r.sosLevel, r.tam)}`}>SOS {r.sosLevel}{r.tam ? ` ${t('tạm')}` : ''}</span>;
       case 'kn': return <span className="hvl-kn">{r.kyNang.map((k) => <span key={k} className="cv-kn" title={r.ft ? undefined : tenMon(r.ct, k)}>{r.ft ? skillShort(k) : tenMonNgan(r.ct, k)}</span>)}</span>;
       case 'tu': return <span className="hvl-2d"><span>{tuanLich(r.tuan, homNay)}</span><small>{r.luot.replace(/ Test$/, '')}</small></span>;
       case 'ovr': {

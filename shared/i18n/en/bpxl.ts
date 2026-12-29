@@ -18,7 +18,7 @@ export const EN_BPXL = {
   'Một HV: học thuật, lộ trình, lịch thi (chỉ xem).': 'One student: academics, route, exam dates (view only).',
   'Một kỹ năng: bấm ô MT, chọn tuần ở <b>Dời</b>, rồi <b>Lưu</b>.': 'One skill: click the MT cell, pick a week under <b>Move</b>, then <b>Save</b>.',
   'Một lớp: học viên, lịch, điểm (chỉ xem; lớp thường sửa được lịch).': 'One class: students, schedule, scores (view only; standard classes: schedule editable).',
-  'Mở <b>Danh sách học sinh</b>: ô <b>Xem</b> theo chi nhánh của bạn; tab <b>Lịch thi</b> xem lịch thi thật.': 'Open <b>Student list</b>: <b>View</b> follows your branches; the <b>Test schedule</b> tab shows real exams.',
+  'Mở <b>Danh sách học sinh</b>: ô <b>Xem</b> theo chi nhánh của bạn; tab <b>Lịch thi</b> xem lịch thi thật.': 'Open <b>Student list</b>: <b>View</b> follows your branches; the <b>Exam schedule</b> tab shows real exams.',
   'Mở <b>Test › Kế hoạch Test</b>: <b>Xếp nhiều MT…</b> (FT) · <b>Xếp lịch Test…</b> (lớp thường).': 'Open <b>Tests › Test plan</b>: <b>Schedule MTs…</b> (FT) · <b>Schedule tests…</b> (standard classes).',
   'Nhập, sửa điểm': 'Enter, edit scores',
   'Test của một tuần trong phạm vi của bạn (chỉ xem).': 'One week of Tests in your scope (view only).',

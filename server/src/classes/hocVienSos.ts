@@ -38,7 +38,7 @@ export type CaseTomTat = {
   id: number; topic: string | null; kyNang: string | null;
   nguyenNhan: string | null; nhanXet: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả + Nội dung PA người gõ (`moTa`) — nút Dịch tại chỗ ở hồ sơ HV / HV & Lớp. */ nhanXetId: number | null;
-  pa: { id: number; ten: string; nguoi: string | null; choXacNhan: boolean; xong: boolean; moTa: string | null }[];
+  pa: { id: number; ten: string; nguoi: string | null; choXacNhan: boolean; choDuyet: boolean; duocThay: boolean; xong: boolean; moTa: string | null }[];
   /** Kết quả PA gần nhất (tình trạng tới hôm nay) — chữ 5 mức + ngày ghi. */
   ketQua: string | null; ketQuaNgay: string | null;
   nhom: NhomXuLy; trangThai: string;
@@ -85,7 +85,7 @@ export function tomTatCase(cases: readonly MappedCase[]): Map<number, CaseTomTat
     if (!x) continue;
     out.set(c.id, {
       id: c.id, topic: c.topic, kyNang: c.topicLabel ?? c.categoryLabel, nguyenNhan: c.primaryLabel, nhanXet: nhanXet.get(c.id)?.chu ?? null, nhanXetId: nhanXet.get(c.id)?.id ?? null,
-      pa: x.pas.map((p) => ({ id: p.id, ten: tenPaGon(p.ten), nguoi: p.nguoi, choXacNhan: p.choXacNhan, xong: p.xong, moTa: p.moTa })),
+      pa: x.pas.map((p) => ({ id: p.id, ten: tenPaGon(p.ten), nguoi: p.nguoi, choXacNhan: p.choXacNhan, choDuyet: p.choDuyet, duocThay: p.duocThay, xong: p.xong, moTa: p.moTa })),
       ketQua: c.lastOutcome ? outcomeLabelFor(c.lastOutcome) : null, ketQuaNgay: c.lastOutcomeOn,
       nhom: NHOM_THEO_COT[xl.get(c.id)?.cot ?? 'choDuyet'], trangThai: x.trangThai.chu,
       viecTiep: viecTiepNguoi(x, c.ownerName ?? null, homNay),
@@ -133,6 +133,9 @@ export const sosCuaLuot = (a: AttemptEval, lopLuot: ReadonlyMap<number, number |
 /* Admin chỉ hai góc Tất cả · Cần làm (mockup 3 v2 §9 — Admin không làm Case): máy chủ chặn cùng giao diện. */
 export const xemDuocSos = (p: Principal): boolean => vaiXemHocVien(p.roleKeys) !== 'admin' && can(p, PERMISSIONS.CASE_VIEW, { anyScope: true });
 
+/** Ý 87 (Đợt 61): Admin không có góc Đang SOS nhưng cột SOS, ô lọc SOS ở Danh sách đếm cùng tập với Head, CX (trước: chỉ HV lớp FT). */
+export const chiXemMucSos = (p: Principal): boolean => vaiXemHocVien(p.roleKeys) === 'admin';
+
 type LocSos = { phamVi?: string | null; branchId?: number | null; cnNho?: number | null; q?: string | null; tvv?: string | null };
 
 /** Phạm vi của góc "Đang SOS": chi nhánh của tập SOS + lọc TVV. */
@@ -156,7 +159,6 @@ export function docTapSos(p: Principal, f: LocSos): { emSos: () => readonly numb
 
 /** Tập em "Đang SOS" của trang (phạm vi, ô tìm) + lượt SOS từng em — phần chung của bảng (`dangSos`) và số trên tab (`demSos`). */
 function tapSos(p: Principal, f: LocSos) {
-  if (!xemDuocSos(p)) throw forbidden('Đang SOS dành cho người theo dõi Case.');
   const homNay = demoToday();
   const { dangDung, phanCong, cnSos, theoTvv } = phamViSos(p, f);
   const sos = sosHienTai(p, cnSos);
@@ -185,16 +187,18 @@ function tapSos(p: Principal, f: LocSos) {
  * TD-QUET (17/11): số trên tab "Đang SOS" của Học viên & Lớp — cùng tập dòng với `dangSos` (em có lượt SOS + lớp đang học), chỉ các trường web lọc / đếm
  * (lớp, FT, TVV, mức, kỹ năng: ô SOS của dòng HV). Không đọc Case / PA / liên hệ (`listCases` từng chi nhánh — phần nặng); bảng SOS tải riêng khi mở tab (`goc=sos`).
  */
-export function demSos(p: Principal, f: LocSos = {}): { phamVi: PhamVi; rows: Pick<DongSos, 'studentId' | 'classId' | 'ft' | 'tvv' | 'sosLevel' | 'kyNang'>[] } {
-  const { dangDung, lop, ids, em, luot } = tapSos(p, f);
+export function demSos(p: Principal, f: LocSos = {}): { phamVi: PhamVi; rows: Pick<DongSos, 'studentId' | 'classId' | 'ft' | 'tvv' | 'sosLevel' | 'kyNang' | 'tam'>[] } {
+  if (!xemDuocSos(p) && !chiXemMucSos(p)) throw forbidden('Đang SOS dành cho người theo dõi Case.');
+  const { dangDung, sos, lop, ids, em, luot } = tapSos(p, f), tam = new Set(sos.splits?.tamThoi ?? []);
   return { phamVi: dangDung, rows: ids.flatMap((id) => {
     const l = lop.get(id);
     const a = luot.get(id);
-    return a && l?.classId ? [{ studentId: id, classId: l.classId, ft: !!l.isFt, tvv: em.get(id)?.tvv ?? null, ...mucKyNang(a) }] : [];
+    return a && l?.classId ? [{ studentId: id, classId: l.classId, ft: !!l.isFt, tvv: em.get(id)?.tvv ?? null, tam: tam.has(id), ...mucKyNang(a) }] : [];
   }) };
 }
 
 export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
+  if (!xemDuocSos(p)) throw forbidden('Đang SOS dành cho người theo dõi Case.');
   const { dangDung, sos, lop, ids, em, luot } = tapSos(p, f);
   const tam = new Set(sos.splits?.tamThoi ?? []);
   const lopIds = [...new Set(ids.map((id) => lop.get(id)?.classId).filter((x): x is number => !!x))];
@@ -227,9 +231,15 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
   const caseCn = [...new Set([...cn.values()].map((x) => x.branchId))].map((b) => () => listCases(p, { branchId: b, anSauThi: true }).rows);
   docTruoc([...caseCn, docPhoiHop, ...(idLuot.size ? [nguoiGiuVai, nguoiVai, vaiTvvConHieuLuc] : [])]);   // đếm phối hợp cần ba bảng vai (như `/my-work`): đi cùng lượt với danh sách Case
   const phoiHop = docPhoiHop();
+  const conMoTuTruoc = (c: MappedCase) => {
+    const a = c.status !== 'done' && c.studentId !== null ? luot.get(c.studentId) : undefined;
+    return !!a && mucKyNang(a).kyNang.some((k) => k === c.topic || k === c.category || (c.topic === 'writing' && k.startsWith('writing')));   // Case Writing cũ: cả W1, W2
+  };
   const cases = caseCn
     .flatMap((doc) => doc())   // D-01 (N46): tóm tắt Case / PA đang mở bỏ Case của lộ trình đã thi thật
-    .filter((c) => (c.attemptId !== null && idLuot.has(c.attemptId)) || caseLapLai.has(c.id));
+    /* Ý 88 (Đợt 61): thêm Case còn mở từ lượt trước của kỹ năng đang SOS. Case tạm không vào số đếm (OV-13a). */
+    .filter((c) => (c.attemptId !== null && idLuot.has(c.attemptId)) || caseLapLai.has(c.id) || conMoTuTruoc(c));
+  const moTruoc = new Map(cases.filter(conMoTuTruoc).map((c) => [c.id, c.studentId]));
   const tt = tomTatCase(cases), lopLuot = lopCuaLuot(luot.values());
 
   const rows: DongSos[] = ids.flatMap((id) => {
@@ -237,7 +247,7 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
     const l = lop.get(id);
     if (!a || !l?.classId) return [];
     const e = em.get(id);
-    const cuaLuot = [...tt.values()].filter((c) => c.attemptId === a.attemptId || (lapLai.get(a.attemptId) ?? []).includes(c.id));
+    const cuaLuot = [...tt.values()].filter((c) => c.attemptId === a.attemptId || (lapLai.get(a.attemptId) ?? []).includes(c.id) || moTruoc.get(c.id) === id);
     return [{
       attemptId: a.attemptId, studentId: id, ten: e?.ten ?? '', ma: e?.ma ?? '', classId: l.classId, classCode: l.code ?? '',
       branchName: cn.get(l.classId)?.ten ?? null, ft: !!l.isFt,

@@ -8,6 +8,8 @@
 export const ngayCoKq = (c = 'c', cot = 'event_date') => `(SELECT MIN(j.${cot}) FROM journey_events j WHERE j.student_id = ${c}.student_id AND j.cycle_id = ${c}.id AND j.event_type = 'cycle_outcome'
   AND j.event_date > COALESCE((SELECT MAX(h.chon_luc) FROM thi_that_lich_su h WHERE h.cycle_id = ${c}.id), ''))`;   // N51: lần thi sau Học tiếp tính từ sau ngày chọn
 export const NGAY_CO_KQ = ngayCoKq();
+/** Mục trong tin "A đã …" khi bỏ lựa chọn sau thi — `boChonBuocTiep` gửi, `khoiPhucThiThat` rút. */
+export const MUC_BO_CHON = 'bỏ chọn bước tiếp';
 /**
  * Cột `trangThaiSauThi` đọc — `c` = learning_cycles, `ep` = report_periods của tuần thi dự kiến (`LEFT JOIN report_periods ep ON ep.id = c.exam_period_id`).
  * Ngày có kết quả chỉ đọc khi lộ trình có kết quả mà chưa chọn bước tiếp (danh sách cả chi nhánh không tra Hành trình từng em).

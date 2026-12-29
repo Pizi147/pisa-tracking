@@ -55,6 +55,8 @@ export const CACH_LAN_SQL = (m: string) => `COALESCE(CASE WHEN ${m}.kind = 'othe
     WHERE kn_.doi_tuong_loai = 'discipline_measure' AND kn_.doi_tuong_id = ${m}.id AND kn_.loai = 'y_thuc' ORDER BY kn_.id DESC LIMIT 1),
   (SELECT json_extract(kn_.after_json, '$.cach') FROM audit_logs kn_ WHERE kn_.entity_type = 'discipline_measure' AND kn_.action = 'discipline.apply' AND kn_.entity_id = ${m}.id ORDER BY kn_.id DESC LIMIT 1))`;
 export const KHONG_NANG_SQL = (m: string) => `(${CACH_LAN_SQL(m)} IS 'khong_nang')`;
+/** Đợt 61: tên riêng của lần xử lý `m` để HIỆN (`nhanLoaiXuLy`): lần không nâng bậc qua Head lưu `kind` = bậc đang giữ, đọc `custom_name` trần thì thành tên bậc đó. Chữ so với câu máy ghi trong `note` (`ghiChuNguoiGo`) vẫn đọc `custom_name`. */
+export const TEN_LAN_SQL = (m: string) => `CASE WHEN ${KHONG_NANG_SQL(m)} THEN '${TEN_KHONG_NANG}' ELSE ${m}.custom_name END`;
 /** Dữ kiện của câu Mô tả việc Trao đổi với PH. Cờ 1 / 0 từ SQL. */
 export type CauPh = { loai: LoaiBaoPh; nhan?: string | null; /** MTn của lượt nguồn. */ luot?: number | null; kind?: string | null; ten?: string | null; khongNang?: unknown; /** Lần có việc họp thật (lần cũ trước N282 thì không); bỏ trống = theo bậc (form chưa lưu). */ hop?: unknown;
   /** Báo lại vì thu hồi · báo bổ sung vi phạm thêm sau. */ lai?: unknown; them?: unknown; /** Tình hình học tập: TVV hỏi, GVCN trả lời (không phải GV gửi). */ hoi?: unknown; /** Lớp mới, tuần vào (thứ Hai) của lệnh chuyển lớp. */ lop?: string | null; tuan?: string | null };

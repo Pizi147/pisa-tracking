@@ -124,7 +124,8 @@ const CAU_LUOT: [string, RegExp][] = [['lịch kỹ năng', /FROM attempt_skills
           doLap.thay.set(ten, dem);
           /* N385: câu gói dòng (`docGoi`) trả một ô JSON — mở ra mới thấy lượt. */
           const viTri = /^SELECT json_group_array\(json_array\((.*?)\)\)/.exec(this.__sql)?.[1].split(',').indexOf('"attempt_id"');
-          const luot = viTri === undefined ? out.map((r: any) => r.attempt_id) : (JSON.parse(out[0].goi) as any[][]).map((d) => d[viTri]);
+          /* Đợt 48 lượt 2: `loadSkillRows` trả một dòng { o, mon } — `o` là các dòng lịch, ô thứ hai là lượt. */
+          const luot = typeof out[0]?.o === 'string' ? (JSON.parse(out[0].o) as any[][]).map((d) => d[1]) : viTri === undefined ? out.map((r: any) => r.attempt_id) : (JSON.parse(out[0].goi) as any[][]).map((d) => d[viTri]);
           for (const id of new Set(luot as number[])) dem.set(id, (dem.get(id) ?? 0) + 1);
         }
       }
@@ -2227,7 +2228,7 @@ await checkAsync('TD-QUET (×3) · Danh sách học sinh kem=sos-dem: trang y h�
     const dem = await doSql(vai, 'GET', '/hoc-vien-lop?kem=sos-dem');
     const trang = await doSql(vai, 'GET', '/hoc-vien-lop');
     const sos = await doSql(vai, 'GET', '/hoc-vien-lop?goc=sos');
-    const { sosDem, ...phanTrang } = dem.json as any;
+    const { sosDem, sosMuc, ...phanTrang } = dem.json as any;   // ý 87 Đợt 61: Admin nhận `sosMuc` (mức SOS từng HV)
     if (dem.status !== 200 || JSON.stringify(phanTrang) !== JSON.stringify(trang.json)) loi.push(`${vai}: phần trang khác`);
     if (vai === 'ADMIN') { if (sosDem !== null) loi.push('ADMIN: sosDem phải null'); continue; }
     const tap = (rows: any[]) => JSON.stringify(rows.map((r) => [r.studentId, r.classId, r.ft, r.tvv]).sort());

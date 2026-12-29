@@ -24,7 +24,7 @@ export const EN_AUDIT_CONG_VIEC = {
   'Mức': 'Level',
   'Hạn ghi KQ': 'Result due',
   'Điều chỉnh PA…': 'Adjust PA…',
-  'Phương án · {loai}': 'Plan · {loai}',
+  'Phương án · {loai}': 'PA · {loai}',
   'kỳ vọng {kv}': 'expected {kv}',
   'Theo lượt': 'By round',
   'Xác nhận PA · {kn}': 'Confirm PA · {kn}',

@@ -10,11 +10,11 @@ import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday } from '../demoConfig.ts';
 import { lopConViec, lopDayDu, type Principal } from '../permissions.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
-import { nho } from '../platform/nguCanhRequest.ts';
+import { nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { dichLo } from '../dich/dich.ts';
-import { boPhanCua, COT_BAI_ROI, COT_BO_EM, COT_KET_THUC, COT_MOI_FT, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, kemLopCu, khongCuaEm, lopFt, lopHvSang, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
+import { boPhanCua, CO_NHAP_SQL, COT_BAI_ROI, COT_BO_EM, COT_KET_THUC, COT_MOI_FT, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, kemLopCu, khongCuaEm, lopFt, lopHvSang, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
   addDaysIso, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, phanCanLam, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
@@ -49,12 +49,14 @@ function dungSheet(ten: string, ma: string, bo: readonly PhanBc[], nd: NoiDung):
   const aoa: (string | number | null)[][] = [[ma, ...nd.map((x) => x.em.ten)]];
   bo.forEach((p, i) => {
     const o = nd.map((x) => x.phan[i]);
-    const tenGv = o[0]?.gv ?? '';
+    /* Đợt 61 ý 53 (N529): cả lớp chung một GV → một tên như mẫu; HV đổi lớp giữa tháng có GV khác → tên theo từng cột HV. */
+    const viet = o.filter((x) => x.can), chungGv = new Set(viet.map((x) => x.gv)).size < 2;
+    const tenGv = chungGv ? [(viet[0] ?? o[0])?.gv ?? ''] : o.map((x) => (x.can ? x.gv || null : null));
     if (p.khoa === 'chung') {
-      aoa.push(['Giáo viên chủ nhiệm (Core teacher):', tenGv]);
+      aoa.push(['Giáo viên chủ nhiệm (Core teacher):', ...tenGv]);
       aoa.push(['Nhận xét chung (General comment):', ...o.map((x) => x.chu || null)]);
     } else {
-      aoa.push([`${p.excelVi} (${p.excelEn}) :`, tenGv]);
+      aoa.push([`${p.excelVi} (${p.excelEn}) :`, ...tenGv]);
       aoa.push(['Điểm:\nScore:', ...o.map((x) => {
         if (typeof x.sua === 'string') return x.sua;   // FT sửa thành chữ ("6.5 - 7.0")
         const so = x.sua ?? x.goc?.so ?? null;
@@ -99,21 +101,23 @@ type Viec = { c: LopBc; d: DotBc; bo: readonly PhanBc[]; em: Em[]; tenSheet: str
 /** Em của nhiều (lớp, đợt) — MỘT câu ghi danh; cùng luật `emCuaDot` (phủ ngày mốc, em đang học; BO-BAO-CAO-PH: em đã bỏ đợt đó không có). */
 function emTheoLo(ds: readonly { c: LopBc; d: DotBc }[], homNay: string): Map<string, Em[]> {
   const out = new Map<string, Em[]>();
-  const rows: any[] = [];
-  theoLoJson([...new Set(ds.map((x) => x.c.id))], (json) => {
-    /* TOC-DO-2511c: nhớ trong request — Tổng quan kèm "Của tôi" (Admin) gọi hai lượt Công việc cùng câu (dòng chỉ đọc). */
-    rows.push(...nho(`em-dot-bc:${json}`, () => docGoi(
+  /* TOC-DO-2511c: nhớ trong request — Tổng quan kèm "Của tôi" (Admin) gọi hai lượt Công việc cùng câu (dòng chỉ đọc). Đợt 48 lượt 2: nhớ theo LỚP — một màn hỏi hai tập
+     lớp gần trùng nhau (Công việc "Tất cả", Hồ sơ Lớp) thì lần sau chỉ đọc lớp còn thiếu. */
+  const theoLop = nhoTheoId<any>('em-dot-bc:', ds.map((x) => x.c.id), (thieu) => {
+    const m = new Map<number, any[]>();
+    theoLoJson(thieu, (json) => { for (const r of docGoi(
       `SELECT e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_KET_THUC('s', 'e')} AS kt, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon, ${COT_MOI_FT('e')},
               s.id, s.full_name
          FROM enrollments e JOIN students s ON s.id = e.student_id
         WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn' ORDER BY s.id`,
-      ['class_id', 'tu', 'den', 'bai', 'kt', 'bo', 'mon', 'ft', 'nghi', 'ghi', 'id', 'full_name'], json)));
+      ['class_id', 'tu', 'den', 'bai', 'kt', 'bo', 'mon', 'ft', 'nghi', 'ghi', 'id', 'full_name'], json)) (m.get(r.class_id) ?? m.set(r.class_id, []).get(r.class_id)!).push(r); });
+    return m;
   });
-  rows.sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123): cùng thứ tự tab Báo cáo PH (`docGhiDanhBc`)
+  for (const rows of theoLop.values()) rows.sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123): cùng thứ tự tab Báo cáo PH (`docGhiDanhBc`)
   for (const { c, d } of ds) {
     const thay = new Set<number>();
     const bo = boPhanCua(c) ?? [];
-    out.set(`${c.id}|${d.ma}`, rows.filter((r) => r.class_id === c.id && emTrongDot(r, d, homNay) && !thay.has(r.id) && thay.add(r.id))
+    out.set(`${c.id}|${d.ma}`, (theoLop.get(c.id) ?? []).filter((r) => emTrongDot(r, d, homNay) && !thay.has(r.id) && thay.add(r.id))
       .map((r) => ({ id: r.id, ten: r.full_name, khong: khongCuaEm(r, c, bo, d, homNay) })));
   }
   return out;
@@ -427,7 +431,7 @@ function demPhanCap(cap: ReturnType<typeof capNguoiDot>, homNay: string, kemXong
       AND json_extract(l.sau, '$.du') = 1), b.sua_luc) END AS luc` : '';
   theoLoJson(sids, (json) => {
     for (const r of db().prepare(`SELECT b.dot, b.student_id, b.phan, b.du${luc} FROM bao_cao_ph b WHERE b.student_id IN (${DS_JSON})
-        AND b.dot IN (SELECT value FROM json_each(?)) AND b.phan IN (SELECT value FROM json_each(?))`).all(json, dots, phans) as any[]) {
+        AND b.dot IN (SELECT value FROM json_each(?)) AND b.phan IN (SELECT value FROM json_each(?)) AND (b.du = 1 OR ${CO_NHAP_SQL('b')})`).all(json, dots, phans) as any[]) {
       const k = `${r.dot}|${r.student_id}|${r.phan}`;
       if (r.du) du.set(k, r.luc ?? ''); else nhap.add(k);
     }

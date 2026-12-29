@@ -224,7 +224,7 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
       if (patch.noShow === true) {
         /* NHAP-DIEM-b: "-" đè lên điểm (máy chủ cất điểm, `daCat`) → Hoàn tác = Khôi phục (điểm về + bỏ vắng), không chỉ gỡ "-". */
         thongBaoVang(toast, `${attemptId}:${skill}`, caBuoi ? `${ENTRY_SKILL_SHORT.writing1} · ${ENTRY_SKILL_SHORT.writing2}` : ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r?.vang,
-          () => void save(skill, r?.daCat ? { khoiPhuc: true } : { noShow: false }));
+          r?.lapVang ? undefined : () => void save(skill, r?.daCat ? { khoiPhuc: true } : { noShow: false }));   // Đợt 61 ý 47: gửi lặp, không ghi gì → không có gì để hoàn tác
       }
       const sauHoanTac = (s: any) => { setVuaLuu((v) => { const { [skill]: _bo, ...con } = v; return s ? { ...con, [skill]: s } : con; }); onSaved?.(); };
       thongBaoTuDong(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r?.tuDong, r?.dao ? { dao: r.dao, sauKhi: sauHoanTac } : null);   // rà chặn cứng ⑤

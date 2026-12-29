@@ -6,8 +6,8 @@
  */
 import { db } from '../db.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
-import { bangLop, can, loadPrincipal, type Principal } from '../permissions.ts';
-import { forbidden, notFound } from '../util.ts';
+import { bangLop, boVaiBpxl, can, loadPrincipal, type Principal } from '../permissions.ts';
+import { forbidden, loi, notFound, type HttpError } from '../util.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { khoaGopCu, khoaGopCua, khoaGopTruocDot16 } from '../../../shared/domain/gopViec.ts';
@@ -15,13 +15,14 @@ import { daXongCua } from '../phanTich/viecDaXong.ts';
 import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
 import { docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
+import { dangVietOTungGiu } from '../classes/baoCaoPh.ts';
 import { requireViewStudent } from '../yThuc/access.ts';
 import { xemXuLy } from '../yThuc/xuLy.ts';
 import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { congBinhLuan } from './binhLuan.ts';
 import { khoaCuaNguoi, laNguoiCuaKhoa, tungGiu } from './viecKhoa.ts';
-import { doiDuoc, ghiDeHieuLuc, lamDuoc, loaiTheoKhoa, nguCanh, nguoiXemGoc, nhomCua } from './ghiDe.ts';
+import { KHOA_CHAM_GIAO, doiDuoc, ghiDeHieuLuc, lamDuoc, loaiTheoKhoa, nguCanh, nguoiXemGoc, nhomCua } from './ghiDe.ts';
 import { ganKhanDuoc } from './khanDong.ts';
 
 /** Nhóm dòng theo loại việc — cùng khoá / nhóm dòng `viecCuaBuoc` (web) và `/my-work`. */
@@ -52,19 +53,20 @@ const dongXemViec = (p: Principal, t: KhoaTuyen, loai: string, id: number): Dong
 };
 
 /** Đợt 3 (bấm thử): mở bằng link / chuông cũng có Khẩn (`khanDuoc`) như dòng ở "Tất cả" (0 câu — vai nạp sẵn). */
-export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
+export function moViecTheoKhoa(p: Principal, khoa: string, theo = true): Dong {
   let d: Dong | null = null, loi: unknown = null;
   try { d = moViecGoc(p, khoa); } catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; loi = e; }
-  /* Đợt 32b: khoá Báo cáo PH mang người đang viết — tin / link cũ của người đã thôi hết ô mở việc ở khoá của người viết mới. */
-  const cuaToi = loi ? /^bc-ph:(\d+):(\d+):(\S+)$/.exec(khoa) : null;
-  if (cuaToi && Number(cuaToi[1]) === p.userId) {
-    const sang = khoaCuaNguoi(p.userId, ['bc_ph'], `bc-ph:*:${cuaToi[2]}:${cuaToi[3]}`).find((x) => x.khoa !== khoa);
-    if (sang) return moViecTheoKhoa(p, sang.khoa);
-  }
   /* Đợt 8 · Việc 2: người cũ của việc đã giao đi — dòng của việc dựng từ góc Head (dòng ĐANG MỞ trước; đường thường của người giữ theo luật chỉ còn dòng xong cũ
      cùng khoá → panel từng ghi "Hoàn thành" khi việc còn đang làm — bấm thử Đợt 8); dòng nào cũng mang "Đã giao cho …", không thao tác đổi người. */
   const cu = nguoiCu(p, khoa);
   if (cu) d = dongViecGiao(cu, khoa) ?? d;
+  /* Đợt 32b: khoá Báo cáo PH mang người đang viết — tin / link cũ của người đã thôi hết ô mở việc ở khoá của người viết mới.
+     Đợt 61 (ý 55): cả khi link trỏ người viết ở giữa mà Head đã đổi tiếp; chỉ các khoá người xem vốn mở được (`khoaCuaNguoi`), thử một lượt. */
+  const bcPh = !d && theo ? /^bc-ph:(\d+):(\d+):(\S+)$/.exec(khoa) : null;
+  for (const x of bcPh ? khoaCuaNguoi(p.userId, ['bc_ph'], `bc-ph:*:${bcPh[2]}:${bcPh[3]}`) : []) {
+    if (x.khoa === khoa) continue;
+    try { return moViecTheoKhoa(p, x.khoa, false); } catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; }
+  }
   if (!d) throw loi;
   if (cu) d = { ...d, ownerId: cu.g.pt, owner: cu.g.ten, mine: false, doiNguoi: undefined, daGiaoCho: cu.g.ten ?? '', ...(cu.lam ? {} : { chiXem: true }) };
   ganKhanDuoc(p, [d as unknown as WorkItem]);
@@ -80,7 +82,7 @@ function nguoiCu(p: Principal, khoa: string) {
   const loai = loaiTheoKhoa(khoa);
   if (loai === 'bc_ph') {   // Đợt 32b: khoá mang người đang viết — tôi từng giữ, người đó đang giữ nhờ được đổi sang (`TUNG_GIU`)
     const c = nguCanh(loai, khoa);
-    if (c.gv === p.userId || doiDuoc(p, c.branchId, loai) || !tungGiu(p.userId, loai, khoa)) return null;
+    if (c.gv === p.userId || doiDuoc(p, c.branchId, loai) || !tungGiu(p.userId, loai, khoa) || !dangVietOTungGiu(p.userId, c.classId!, c.gv!, khoa.split(':').slice(3).join(':'))) return null;
     const ten = (db().prepare('SELECT full_name AS ten FROM users WHERE id = ?').get(c.gv!) as { ten: string } | undefined)?.ten ?? null;
     return { loai, g: { pt: c.gv!, ten, branchId: c.branchId }, c, lam: false };
   }
@@ -271,5 +273,15 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
   if (thay) return thay as unknown as Dong;
   const xongGiao = giao ? daXongCua(loadPrincipal(giao.pt), { khoa, boTuGiao: true }).ds[0] : undefined;
   if (xongGiao) return { ...xongGiao, owner: giao!.ten, mine: false } as unknown as Dong;
-  throw loi ?? notFound('Không tìm thấy việc.');
+  throw hetViecCham(p, khoa) ?? loi ?? notFound('Không tìm thấy việc.');
+}
+
+/** Đợt 61 ý 62: tin "Quá hạn chấm" cũ mở việc Nhập điểm không còn → nói lý do + lớp để mở. Người không xem được lớp: null (câu chung, không lộ gì). */
+function hetViecCham(p: Principal, khoa: string): HttpError | null {
+  const [, l, bai, dot] = KHOA_CHAM_GIAO.exec(khoa) ?? [], lop = Number(l);
+  if (!bangLop().has(lop) || !can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: lop })) return null;
+  const x = db().prepare(`SELECT (SELECT code FROM classes WHERE id = ?1) AS code, COUNT(*) AS n, SUM(sc.attempt_id IS NULL) AS thieu FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id
+      LEFT JOIN assessment_scores sc ON sc.attempt_id = a.id AND sc.skill = k.skill
+    WHERE a.class_id = ?1 AND a.kind = ?2 AND k.planned_period_id = ?3 AND a.status != 'cancelled' AND k.sit_status != 'cancelled' AND k.required = 1`).get(lop, bai, Number(dot)) as { code: string; n: number; thieu: number | null };
+  return loi(404, x.n && !x.thieu ? 'Bài ở {lop} đã chấm xong.' : 'Việc chấm ở {lop} không còn: bài đã chấm, đã huỷ, đổi lịch hoặc đổi người chấm.', { lop: x.code }, { lopId: lop });
 }

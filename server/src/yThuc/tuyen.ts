@@ -30,7 +30,7 @@ import { VP_CHUA_XU_LY, docTrangThai, nguoiGiuYThuc, trangThaiYThuc } from './tr
 import { LENH_TU_DUYET_SQL, khoaViecSinh, laChoXuLy, tenHop, type ViecSinh } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
 import { quanYThucNho, studentCtx, xemYThucHv } from './access.ts';
-import { CHI_NHANH_EM, LY_DO_HE_THONG, SUA_LA_GVCN_SQL, coTheGhi, nhanChoSua } from './baoPhTvv.ts';
+import { CHI_NHANH_EM, LY_DO_HE_THONG, SUA_LA_GVCN_SQL, coTheGhi, nhanChoSua, nhanKetQuaBai } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
 import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc, vaiQuanLy, vaiQuanLyLam, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
 import { khongTvvCua, tvvConVai, vaiTvvConHieuLuc } from '../worklist/viecTvv.ts';
@@ -507,7 +507,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
   const rows = db().prepare(
     `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.status, x.performed_on, x.performed_by, x.note, x.created_at, x.updated_at, x.han_chon, x.pb_moc, x.phu_trach_id, x.preset,
             x.remove_reason_code, x.remove_reason_text, x.removed_at, x.removed_by, COALESCE(x.performer_name, pu.full_name) AS thuc_ten, ptu.full_name AS pt_ten,
-            a.attempt_no, COALESCE(a.kind, 'mock') AS a_kind, (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id) AS sos, ${emCot()},
+            a.attempt_no, a.class_id AS a_lop, COALESCE(a.kind, 'mock') AS a_kind, (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id) AS sos, ${emCot()},
             (SELECT json_array(vc.xong_luc, vc.xong_boi, vu.full_name) FROM viec_sos_cha vc LEFT JOIN users vu ON vu.id = vc.xong_boi WHERE vc.attempt_id = x.attempt_id AND vc.xong_luc IS NOT NULL) AS cha_xong,
             ${MP_JSON('mp.phoi_hop_id = x.id')} AS mp,
             ${BAO_PH_JSON('b.phoi_hop_id = x.id')} AS bp,
@@ -527,7 +527,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     const gv = r0.gvcn ? JSON.parse(r0.gvcn) as [number, string] : null;
     const thuong = r0.a_kind !== 'mock';
     const t: TuyenNoi = { loai: 'phoi_hop', khoa: String(r0.attempt_id), em: { id: r0.sid, ten: r0.em_ten, lop: r0.lop ?? null }, chiXem: !!r0.archived_at,
-      tieuDe: thuong ? `Trao đổi với PH · Kết quả ${r0.a_kind === 'final' ? 'Final' : 'Progress'}` : `Phối hợp SOS · MT${r0.attempt_no}${r0.sos ? ` · SOS ${r0.sos}` : ''}`, buoc: [], luc: r0.created_at, tvv: r0.tvv ?? null, cn: r0.cn ?? null,
+      tieuDe: thuong ? `Trao đổi với PH · ${nhanKetQuaBai(r0.a_lop, r0.a_kind, r0.attempt_no)}` : `Phối hợp SOS · MT${r0.attempt_no}${r0.sos ? ` · SOS ${r0.sos}` : ''}`, buoc: [], luc: r0.created_at, tvv: r0.tvv ?? null, cn: r0.cn ?? null,
       ...(thuong ? {} : { luotSos: { mt: r0.attempt_no, sos: r0.sos ?? null } }) };
     const giuGvcn = (x: any) => (x.phu_trach_id ? { ids: [x.phu_trach_id], nguoi: x.pt_ten ?? null, vai: false } : gv ? { ids: [gv[0]], nguoi: gv[1], vai: false, vaiTen: 'GVCN' }
       : theoVai(head(t.cn), 'Head chi nhánh'));
@@ -565,7 +565,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       /* BAOPH-0 (N72 ⑤): Trao đổi gia đình / Trao đổi với PH về kết quả Test là việc TVV (`viec_bao_ph.phoi_hop_id`) — MỘT bước Trao đổi với PH, GVCN không giữ bước nào.
          Chưa có việc TVV (lượt huỷ / sau thi thật / dữ liệu trước BAOPH-0) → như dòng nguồn. */
       const bpNguon = laViecTvvBaoPh(x.kind) ? ds(x.bp)[0] : null;
-      const tenBp = x.kind === 'bao_ph_tvv' ? `Trao đổi với PH · Kết quả ${r0.a_kind === 'final' ? 'Final' : 'Progress'}` : `Trao đổi với PH · ${x.kind === 'talk_family' ? veGiBaoPh({ phKind: x.kind, phLuot: r0.attempt_no, nhan: ten }) : ten}`;   // N126 ⑰: nguồn như dòng Công việc
+      const tenBp = x.kind === 'bao_ph_tvv' ? `Trao đổi với PH · ${nhanKetQuaBai(r0.a_lop, r0.a_kind, r0.attempt_no)}` : `Trao đổi với PH · ${x.kind === 'talk_family' ? veGiBaoPh({ phKind: x.kind, phLuot: r0.attempt_no, nhan: ten }) : ten}`;   // N126 ⑰: nguồn như dòng Công việc
       /* N91 (chủ SP 30/11): việc con hiện ngay khi lên SOS — Trao đổi gia đình không còn bước ○ "chờ GVCN xác nhận" (N78 giữ cho tuyến khác). */
       if (bpNguon) {
         for (const b of buocBaoPh(t, bpNguon, homNay, { khoa, ten: tenBp, tvvTen: r0.tvv_ten ?? null, dn: !!x.dn_bo })) t.buoc.push({ ...b, cungLuc: song });
@@ -1288,7 +1288,7 @@ const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
   /* S11 (mockup v35 c1): bước đầu "Máy báo SOS n" — Điểm · Thiếu cho người xem được điểm lượt (cùng quyền Case); lô điểm dùng chung mô tả lập sẵn (nhớ request). */
   const d = diemSosLuot(Number(t.khoa));
   const len: BuocTuyen[] = d ? [{ khoa: 'len_sos', ten: `Máy báo SOS ${d.sos}`, trangThai: 'xong', chiTiet: kemCase && d.overall != null ? `Overall ${fmtBand(d.overall)}` : null,   // L14 (mockup c1): tuần · MT đã ở tiêu đề → chỉ Overall; BPXL không thấy điểm
-    nguoi: null, laToi: false, ngay: ngay10(cha?.sosLuc), han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null,
+    nguoi: null, laToi: false, ngay: ngay10(tn.chonSos?.row.created_at ?? cha?.sosLuc) /* Đợt 61: lúc SOS chốt = dòng chọn; `sosLuc` là lúc mở tuyến */, han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null,
     ...(kemCase ? { them: { diem: { overall: d.overall, kyVong: d.kyVong, mt: d.mt, target: d.target, tam: d.tam }, ...(d.thieu.length ? { thieu: d.thieu } : {}), ...(d.huy.length ? { huy: d.huy } : {}) } } : {}) }] : [];
   /* PTA 09/12: bước máy KHÔNG tính vào "Xong a/b" — cùng số với danh sách / chuỗi chấm (`xuat`) và dòng "SOS · HV" (`demBuocSos`). */
   const t2: Tuyen = { ...t, buoc: [...len, ...t.buoc] };

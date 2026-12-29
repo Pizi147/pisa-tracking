@@ -53,7 +53,7 @@ export const EN_OV15F = {
   'MT liên quan': 'Related MT',
   'Kỹ năng cần xử lý': 'Skills to address',
   'Trạng thái Case': 'Case status',
-  'Trạng thái PA': 'Plan status',
+  'Trạng thái PA': 'PA status',
   'Lịch thi và xuất Excel': 'Exam schedule and Excel export',
   'Góc <b>Lịch thi</b>: chọn tháng ở <b>Dự kiến thi</b> → bấm <b>Kết luận</b> ngay trên hàng (<b>Giữ tháng</b> · <b>Chốt ngày</b> · <b>Chuyển tháng</b> · <b>Chưa kết luận</b>); lưu ngay vào lịch thi của HV, không bước duyệt (HV đã chốt ngày mà bấm <b>Giữ tháng</b>: hàng hỏi lại “Bỏ ngày …?”).': 'In the <b>Exam schedule</b> view: pick the month under <b>Planned exam</b> → press a <b>Decision</b> right on the row (<b>Keep month</b> · <b>Set date</b> · <b>Move month</b> · <b>Needs confirming</b>); it saves straight into the exam plan of that student, no approval step (a student with a set date and <b>Keep month</b>: the row asks “Remove date …?”).',
   '<b>Xuất Excel · n HV</b>: xuất đúng danh sách đang lọc; chọn mẫu <b>Danh sách cơ bản</b> · <b>Theo dõi SOS</b> · <b>Kết quả Test</b> hoặc <b>Chọn cột</b>.': '<b>Export Excel · n students</b>: exports exactly the filtered list; pick a template (<b>Basic list</b> · <b>SOS tracking</b> · <b>Test results</b>) or <b>Choose columns</b>.',

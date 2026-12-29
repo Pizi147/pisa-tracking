@@ -366,15 +366,16 @@ function demPhaiThi(p: Principal, f: LocNo & { chiEm?: ReadonlySet<number> | nul
     thamSo.push(...cs.params, JSON.stringify(mt0), ...(f.branchId ? [f.branchId] : []));
   }
   type D = { key: string; tuan: string; ql: string | null; n: number };
-  for (const r of db().prepare(`SELECT a.class_id || ':' || a.kind || ':' || COALESCE(a.attempt_no, 0) || ':' || rp.id AS key, rp.week_start AS tuan,
-        CASE WHEN EXISTS (SELECT 1 FROM journey_events q WHERE q.student_id = s.id AND q.event_type = 'resume') THEN ${QUAY_LAI_SQL('s.id')} END AS ql,
+  /* Đợt 48 lượt 2: gộp theo lượt × tuần trước rồi mới tra ngày quay lại — một lần mỗi lượt, không mỗi ô kỹ năng. */
+  for (const r of db().prepare(`SELECT d.key, d.tuan, CASE WHEN EXISTS (SELECT 1 FROM journey_events q WHERE q.student_id = d.sid AND q.event_type = 'resume') THEN ${QUAY_LAI_SQL('d.sid')} END AS ql, SUM(d.n) AS n
+      FROM (SELECT a.class_id || ':' || a.kind || ':' || COALESCE(a.attempt_no, 0) || ':' || rp.id AS key, rp.week_start AS tuan, a.student_id AS sid,
         SUM(CASE WHEN k.skill = 'writing' AND COALESCE(k.bo_task, '') = '' AND a.kind IN ('mock', 'mt0', 'mtp') THEN 2 ELSE 1 END) AS n
       FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 AND k.sit_status IN ('scheduled', 'sat')
         JOIN report_periods rp ON rp.id = COALESCE(k.planned_period_id, a.planned_period_id) AND rp.week_start < ?
         JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}
       WHERE (${dot('a')}) IN (SELECT ${dot('x')} FROM assessment_attempts x WHERE x.o_cho_tu < ? AND x.status != 'cancelled'${loc.map((c) => ` AND ${c}`).join('')})
         AND a.status != 'cancelled' AND ${LUOT_TINH_NO_SQL('a')}${f.chiEm ? ` AND a.student_id IN (${DS_JSON})` : ''}
-      GROUP BY 1, 2, 3`).all(moc, moc, ...thamSo, ...(f.chiEm ? [JSON.stringify([...f.chiEm])] : [])) as D[]) {
+      GROUP BY a.id, rp.id) d GROUP BY 1, 2, 3`).all(moc, moc, ...thamSo, ...(f.chiEm ? [JSON.stringify([...f.chiEm])] : [])) as D[]) {
     if (oConNoKhiDung(null, r.tuan, r.ql)) out.set(r.key, (out.get(r.key) ?? 0) + r.n);
   }
   return out;

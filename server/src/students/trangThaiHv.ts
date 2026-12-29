@@ -422,6 +422,8 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
   const dong = [`- Quay lại học từ ${ngayNgan(date)}`];
   /* Đợt 37a, 45: về lớp cũ mà quyết định chuyển lớp đã tới tuần → thi hành ngay trong lượt này (vào lớp đích; Đợt 39b-3: Bảo lưu / Dừng học thì bỏ quyết định), nên cũng chụp để Hoàn tác như sang lớp khác. */
   const theoLenh = chup && tamDung && !lopMoiId && tt.lopCu && tt.tuanLenh && tt.tuanLenh <= date ? [tt.lopCu.id, ...(tt.lenhCho?.lopId ? [tt.lenhCho.lopId] : [])] : null;
+  /* Đợt 61: tin gửi trước khi thi hành quyết định (người nhận theo lớp cũ), chữ ghi lớp HV sẽ vào. ponytail: quyết định bị luật từ chối lúc thi hành (hiếm, người ra quyết định có tin lỗi) thì chữ vẫn ghi lớp đích. */
+  const vaoLop = tamDung && !lopMoiId && tt.lenhCho && tt.lenhCho.tuan <= date ? tt.lenhCho.lopMa : null;
   const ghiLopCu = <R>(fn: () => R): R => (theoLenh ? ghiGop(() => tx(() => chupDoiLop(p, studentId, theoLenh, fn))) : tx(fn));
   if (cach === 'lo_trinh_moi') {
     /* Rà PTA #2939 ⑦: em Tạm dừng — ngày quay lại không trước ngày Tạm dừng (như Học tiếp, `setStudentStatus`), kiểm TRƯỚC bước nối Kết thúc. */
@@ -441,7 +443,7 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
     return ghiLopCu(() => {
       if (tamDung) setStudentStatus(quyenTamXuLy(p, studentId), studentId, 'finished', date, 'Quay lại học — Lộ trình mới', undefined, { giuViec: true });   // bước nối, như Bước tiếp › Lộ trình mới
       /* ⑦: lớp cũ CHƯA kết thúc (`chonLop` false) mà đã đóng lúc này (lưới an toàn — N229 bỏ đóng ngay khi hết em) thì mở lại cùng giao dịch; Hoàn tác đóng lại. */
-      const kq = hocLai(p, studentId, { date, lyDo: 'Quay lại học — Lộ trình mới', lopMoiId, moiLoTrinh: true, resetBac: true, tuTamDung: tamDung, moLaiLop: !tt.chonLop, quayLai: true, taoViec: o.taoViec, mucTieu, thangThi: thiTiep, sauThi });
+      const kq = hocLai(p, studentId, { date, lyDo: 'Quay lại học — Lộ trình mới', lopMoiId, moiLoTrinh: true, resetBac: true, tuTamDung: tamDung, moLaiLop: !tt.chonLop, quayLai: true, taoViec: o.taoViec, mucTieu, thangThi: thiTiep, sauThi, vaoLop });
       if (tamDung && !lopMoiId) thiHanhLenhKhiQuayLai(studentId, date);   // N273 c1: như Học tiếp
       return kq;
     });
@@ -450,7 +452,7 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
   if (!lopMoiId) {
     if (!tamDung) return tx(() => { const r = hocLai(p, studentId, { date, lyDo: 'Quay lại học', daKiem: !nhomXuLy(p, studentId), quayLai: true, taoViec: o.taoViec }); apThiMonQuayLai(p, studentId, thiTiep, mon); return r; });
     return ghiLopCu(() => {
-      const s = setStudentStatus(p, studentId, 'active', date, 'Quay lại học'); tuyenLeHv(p, 'quay_lai', studentId, studentId, [...dong, ...dongXemMtThem(studentId, date)], o.taoViec); apThiMonQuayLai(p, studentId, thiTiep, mon);   // S3 L34
+      const s = setStudentStatus(p, studentId, 'active', date, 'Quay lại học'); tuyenLeHv(p, 'quay_lai', studentId, studentId, [...dong, ...dongXemMtThem(studentId, date)], o.taoViec, false, vaoLop); apThiMonQuayLai(p, studentId, thiTiep, mon);   // S3 L34
       thiHanhLenhKhiQuayLai(studentId, date);   // N273 c1: quyết định chuyển lớp đã tới tuần → vào lớp đích
       return s;
     });

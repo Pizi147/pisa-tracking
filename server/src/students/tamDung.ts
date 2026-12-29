@@ -100,6 +100,9 @@ export const LOP_CON_VIEC_SQL = (a: string, c: string) => `(${c}.status = 'activ
  *  (`loTrinh/buocTiep.ts` `CO_KET_QUA`, `coKetQuaThi`). `c` bí danh `learning_cycles`. */
 export const CO_KET_QUA_THI_SQL = (c: string) => `(${c}.thi_that_khong_thi = 1 OR (${c}.thi_that_l IS NOT NULL AND ${c}.thi_that_r IS NOT NULL AND ${c}.thi_that_w IS NOT NULL AND ${c}.thi_that_s IS NOT NULL)
   OR ${c}.outcome_score IS NOT NULL OR COALESCE(${c}.outcome, 'unknown') != 'unknown')`;
+/** Cùng nghĩa `CO_KET_QUA_THI_SQL` trên một dòng `learning_cycles` đã nạp — hồ sơ hỏi trước khi chạy câu Bước tiếp (trần câu SQL của `GET /students/:id`). */
+export const coKetQuaThi = (c: any): boolean => !!c && (!!c.thi_that_khong_thi || [c.thi_that_l, c.thi_that_r, c.thi_that_w, c.thi_that_s].every((x) => x !== null && x !== undefined)
+  || (c.outcome_score ?? null) !== null || (!!c.outcome && c.outcome !== 'unknown'));
 /** Luật "thi thật là kết thúc" (PTA Plan 28/10): lộ trình FT có kết quả thi thật mà bước tiếp chưa chọn hoặc là dừng / lộ trình mới — MT chưa làm không còn
  *  là kế hoạch (`LUA_CHON_SAU_THI`: ket_thuc / tam_dung / lo_trinh_moi). Bước tiếp cũ học tiếp (`hoc_tiep`, `hoc_lai`) giữ MT. Không tự đóng lộ trình, không huỷ lượt. `cy` bí danh `learning_cycles`. */
 export const DA_THI_THAT_SQL = (cy: string) =>

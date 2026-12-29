@@ -32,7 +32,7 @@ export const EN_N244 = {
   'Đính ảnh': 'Attach image',
   'Bình luận đã gửi; {n} ảnh chưa tải được — bấm Thử lại trên ảnh.': 'Comment sent; {n} images did not upload — tap Retry on the image.',
   'Đã thêm việc con; {n} ảnh chưa tải được — mở việc, dán lại ảnh.': 'Subtask added; {n} images did not upload — open the task and paste them again.',
-  'Đã ghi; {n} ảnh chưa tải được — mở vi phạm, dán lại ảnh.': 'Saved; {n} images did not upload — open the violation and paste them again.',
+  'Đã ghi; {n} ảnh chưa tải được — mở vi phạm, dán lại ảnh.': 'Saved; {n} images did not upload — open the incident and paste them again.',
   'Đã lưu; {n} ảnh chưa tải được — mở lần xử lý, dán lại ảnh.': 'Saved; {n} images did not upload — open the action and paste them again.',
   /* Lỗi máy chủ (N244) */
   'Không tìm thấy bình luận.': 'Comment not found.',

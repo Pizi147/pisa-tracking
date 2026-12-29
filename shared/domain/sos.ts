@@ -377,3 +377,8 @@ export function coordinationSummary(statuses: readonly string[]): {
   const active = statuses.filter((s) => s !== 'removed').length;
   return { done, active, pending, total: statuses.length, complete: statuses.length > 0 && pending === 0, label: `${done}/${active}` };
 }
+
+/** Đợt 61: việc GV phải làm của Case ở trạng thái đó, cùng tên với dòng Công việc; null = Case không có việc mới (PA đang chạy, chờ kết quả cuối, xong). `cungLoai`: PA chờ cùng loại PA đang chạy. */
+export const tenViecCase = (trangThai: string, cungLoai: boolean): string | null =>
+  (trangThai === 'cho_mo_ta' ? t('Mô tả Case') : trangThai === 'cho_pa' ? t('Thêm PA')
+    : trangThai === 'cho_xac_nhan' || (trangThai === 'cho_chon' && cungLoai) ? t('Xác nhận PA') : trangThai === 'cho_chon' ? t('Chọn PA') : null);

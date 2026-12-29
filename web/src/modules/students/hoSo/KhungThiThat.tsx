@@ -81,7 +81,8 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
   const khongThi = !!c?.thi_that_khong_thi;
   const daNhap = !!c && (khongThi || KN.some((k) => c[`thi_that_${k}`] != null));
   const moNhap = () => { x.setSuaDiem(true); x.napDiem(c); setBoThi(khongThi); setNhap(true); };
-  if (nhap === null && x.san) { const m = nhapDuoc && ((mo === 'nhap' && !khongThi && !x.duBon) || (mo === 'buoc-tiep' && !daNhap)); setNhap(m); if (m && daNhap) x.setSuaDiem(true); }
+  /* Đợt 61: đã chọn bước tiếp (Học tiếp thì KQ vào lịch sử) → "Bước tiếp…" mở đúng phần Bước tiếp, nút Nhập điểm vẫn có. */
+  if (nhap === null && x.san) { const m = nhapDuoc && ((mo === 'nhap' && !khongThi && !x.duBon) || (mo === 'buoc-tiep' && !daNhap && !b.chon)); setNhap(m); if (m && daNhap) x.setSuaDiem(true); }
   const dangNhap = !!nhap;
 
   /* Lựa chọn làm dở: mở lại khung thì còn nguyên. */

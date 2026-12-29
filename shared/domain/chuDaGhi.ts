@@ -18,7 +18,7 @@ import type { DiemGocBc } from './baoCaoPh.ts';
 export type ChuDaGhi = {
   id: number; loai: 'nx-mt' | 'kq-pa' | 'case' | 'vi-pham' | 'xu-ly' | 'tinh-hinh'; ngay: string; chu: string;
   tuan?: string | null; luot?: string | null; diem?: string | null; pa?: { kind: string; moTa: string | null } | null; tienTrien?: string | null;
-  xuLy?: { kind: string; ten: string | null } | null; cach?: CachViPham; nguoiId: number | null; nguoi: string | null;
+  xuLy?: { kind: string; ten: string | null; /** Ngày xử lý (vi-pham). */ ngay?: string | null } | null; cach?: CachViPham; nguoiId: number | null; nguoi: string | null;
 };
 /** Vi phạm đi tới đâu (N498 ④): đã xử lý · chờ Head duyệt · Head đã duyệt, chưa thực hiện · chỉ ghi nhận · Không xử lý · nhắc nhở · chưa xử lý. */
 export type CachViPham = 'xong' | 'cho' | 'da_duyet' | 'ghi_nhan' | 'khong' | 'nhac' | 'chua';
@@ -30,7 +30,7 @@ export type DuLieuChuDaGhi = { khoang: { tu: string; den: string }; yThuc: boole
 /** Chữ "cách xử lý" của một vi phạm ở hàng tham khảo: tên lần xử lý (`bac`: vẽ như chip bậc) hoặc tình trạng; `cho`: còn chờ (chữ vàng). */
 export function nhanCachXuLy(x: Pick<ChuDaGhi, 'cach' | 'xuLy'>): { nhan: string; bac: boolean; cho: boolean } {
   switch (x.cach) {
-    case 'xong': return { nhan: x.xuLy ? nhanLoaiXuLy(x.xuLy.kind, x.xuLy.ten) : TRANG_THAI_VP_LABEL.da_xu_ly, bac: !!x.xuLy && x.xuLy.kind !== 'other', cho: false };
+    case 'xong': return { nhan: x.xuLy ? nhanLoaiXuLy(x.xuLy.kind, x.xuLy.ten) : TRANG_THAI_VP_LABEL.da_xu_ly, bac: !!x.xuLy && x.xuLy.kind !== 'other' && !x.xuLy.ten, cho: false };
     case 'cho': return { nhan: TRANG_THAI_VP_LABEL.cho_duyet, bac: false, cho: true };
     case 'da_duyet': return { nhan: XU_LY_STATUS_LABEL.da_duyet, bac: false, cho: true };
     case 'ghi_nhan': return { nhan: TRANG_THAI_VP_LABEL.da_ghi_nhan, bac: false, cho: false };

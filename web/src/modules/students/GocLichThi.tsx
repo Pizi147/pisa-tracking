@@ -51,12 +51,12 @@ export const kqOverall = (ovr: number | null | undefined, kv: number | null | un
  */
 const COT_LICH: CotBang[] = [
   { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 196 },
-  { key: 'target', nhan: 'Target', kieu: 'so', rong: 62 },
+  { key: 'target', nhan: 'Target', kieu: 'so', rong: 90 },
   { key: 'mt', nhan: t('MT gần nhất'), kieu: 'chu', rong: 114 },
   { key: 'sos', nhan: 'SOS', kieu: 'chu', rong: 144 },
-  { key: 'noi', nhan: t('Nơi thi'), kieu: 'chu', rong: 72 },
+  { key: 'noi', nhan: t('Nơi thi'), kieu: 'chu', rong: 88 },
   { key: 'lich', nhan: t('Lịch thi'), kieu: 'chu', rong: 154 },
-  { key: 'kq', nhan: 'KQ', kieu: 'chu', rong: 144 },
+  { key: 'kq', nhan: t('KQ'), kieu: 'chu', rong: 144 },
   { key: 'ghi', nhan: t('Ghi chú'), kieu: 'chu', linhHoat: true },
 ];
 const HOAN_TAC_MS = 10_000;

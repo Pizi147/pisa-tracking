@@ -7,7 +7,7 @@ import { phimHangTab } from '../../ui/HangTab.tsx';
 import { NganCase, type DaXoaCase } from '../students/NganCase.tsx';
 import { DaiDaXoa } from '../cases/TaiCho.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { gomTheoCase, khoaCaseLo } from '@shared/domain/index.ts';
+import { gomTheoCase, khoaCaseLo, tenViecCaseTheoNhom, tenViecDu } from '@shared/domain/index.ts';
 import { tenKyNangViec } from '@shared/domain/index.ts';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
@@ -34,6 +34,7 @@ function dsMoLai(it: WorkItem): { ds: Em[]; xong: Set<string> } {
 }
 type LoaiLo = 'mo-ta' | 'xac-nhan-pa' | 'ghi-ket-qua';
 const TEN_VIEC: Record<LoaiLo, string> = { 'mo-ta': 'Mô tả Case', 'xac-nhan-pa': 'Phương án', 'ghi-ket-qua': 'Kết quả PA' };
+const tenNhomViec = (g: string) => g === 'no_plan' || g === 'xac_nhan_pa' ? 'Phương án' : g === 'ghi_ket_qua_pa' ? 'Kết quả PA' : g === 'mini_test' ? 'Mini Test' : g === 'nhan_case' ? 'Nhận Case' : tenViecCaseTheoNhom(g) ?? 'Mô tả Case';
 /** Phần mở sẵn của thân Case theo loại việc CỦA TỪNG HV (một dòng Phương án có cả Thêm PA lẫn Xác nhận PA). */
 const viecCua = (g: string): 'xac-nhan' | 'ghi-nhan-xet' | 'xac-nhan-pa' | 'them-pa' | 'ghi-ket-qua' | undefined =>
   g === 'nhan_case' ? undefined : g === 'cause' ? 'xac-nhan' : g === 'no_plan' ? 'them-pa' : g === 'xac_nhan_pa' ? 'xac-nhan-pa' : g === 'ghi_ket_qua_pa' || g === 'mini_test' ? 'ghi-ket-qua' : 'ghi-nhan-xet';
@@ -99,7 +100,9 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const boXongCase = (caseId: number) => { setXong((s) => new Set([...s].filter((k) => ds.find((y) => y.key === k)?.caseId !== caseId))); cv?.bao(null); };
   /* Chỉ báo danh sách "đã làm" (✓ cả dòng nhóm) khi MỌI việc trong nhóm đã lưu — lưu một PA / vài HV thì dòng nhóm vẫn còn (agent bấm thử PR-45). */
   const baoXong = (them: string[]) => { if (ds.every((y) => xong.has(y.key) || them.includes(y.key))) onDaLam(); };
-  const tenViec = laChon ? t('Chọn PA · {kn}', { kn: tenKyNangViec(ds[0]) ?? '' }) : t(TEN_VIEC[loai] as 'Mô tả Case');
+  /* Cả nhóm một loại việc → tên như dòng danh sách ("Xác nhận Case" của Progress, "Mô tả Case" của MT). */
+  const tenLoai = loai === 'mo-ta' && ds.length > 0 && ds.every((x) => tenNhomViec(x.group) === tenNhomViec(ds[0].group)) ? tenNhomViec(ds[0].group) : TEN_VIEC[loai];
+  const tenViec = laChon ? t('Chọn PA · {kn}', { kn: tenKyNangViec(ds[0]) ?? '' }) : t(tenLoai as 'Mô tả Case');
 
   const danhSach = (
     <div className="cs-lo-ds" role="list" aria-label={t('Học viên')}>
@@ -126,7 +129,6 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   useEffect(() => { if (kEm && !daMo.includes(kEm)) setDaMo((m) => (m.includes(kEm) ? m : [...m, kEm])); }, [kEm]);   // eslint-disable-line react-hooks/exhaustive-deps
   const daMoDu = kEm && !daMo.includes(kEm) ? [...daMo, kEm] : daMo;
   /* Tab: tên kỹ năng; tên việc chỉ khi khác tiêu đề panel (vd "Mini Test" trong nhóm Kết quả PA) — tiêu đề đã ghi việc (chủ SP 16/12). */
-  const tenNhomViec = (g: string) => g === 'no_plan' || g === 'xac_nhan_pa' ? 'Phương án' : g === 'ghi_ket_qua_pa' ? 'Kết quả PA' : g === 'mini_test' ? 'Mini Test' : g === 'nhan_case' ? 'Nhận Case' : 'Mô tả Case';
   const than = !dong && em ? (
     <>
       {cacCase.length > 1 && (
@@ -134,7 +136,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
           {cacCase.map((g) => {
             const x = g[0];
             const chonG = khoaCaseLo(x) === kEm;
-            const viec = [...new Set(g.map((y) => tenNhomViec(y.group)))].filter((v) => v !== TEN_VIEC[loai]);
+            const viec = [...new Set(g.map((y) => tenNhomViec(y.group)))].filter((v) => v !== tenLoai);
             return (
               <button key={x.key} type="button" role="tab" aria-selected={chonG} tabIndex={chonG ? 0 : -1} className="cs-lo-tab-o"
                 onClick={() => { if (!chonG) moNhom(g); }} onFocus={() => { if (!chonG) moNhom(g); }}>
@@ -180,7 +182,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
     phu: <>{hvs.length > 1 && conLai > 0 && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={sauHv}>{t('HV tiếp ›')}</button>}
       {onTiep && conLai === 0 && <NutTiep onClick={onTiep} />}</>,
   };
-  const phu = [it.classCode, (it.luot ?? it.mt)?.replace(/^(?:mt:|mock)(\d+)$/i, 'MT$1'), it.sos ? `SOS ${it.sos}` : null].filter(Boolean) as string[];
+  const phu = [it.classCode, tenViecDu(it).dau ?? (it.luot ?? it.mt)?.replace(/^(?:mt:|mock)(\d+)$/i, 'MT$1'), it.sos ? `SOS ${it.sos}` : null].filter(Boolean) as string[];
   return (
     <KhungPanel hd="ngan-case" tieuDe={`${tenViec} · ${t('{n} HV', { n: hvs.length })}`} onDong={dongPanel} chan={chan}
       dau={{ dong2: phu }}>

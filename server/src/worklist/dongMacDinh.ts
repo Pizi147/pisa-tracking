@@ -7,6 +7,7 @@ import { db } from '../db.ts';
 import { bacNgan, cauBaoPh, laChonBuoc, laMeetingCx, tenMon, tenViec, tuanLich, type CauPh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CON_DONG } from '../classes/lienPhongBan.ts';
+import { monBanGiaoCua } from '../classes/banGiao.ts';
 import { coVai } from './nguoiNhan.ts';
 
 const sosMt = (sos: number | null | undefined, mt: number | null | undefined) => `SOS${sos ? ` ${sos}` : ''}${mt ? ` sau MT${mt}` : ''}`;
@@ -82,7 +83,13 @@ export function dongMacDinh(v: NguonDong): string | null {
     }
     case 'nhan_tin': return cauNhanTin(v.id, r, ai);
     case 'ban_giao': { const d = lopDichCua(v.id); return `${ai} bàn giao HV lớp ${v.tenEm} cho GVCN lớp ${d || 'mới'}.`; }
-    case 'ban_giao_mon': { const d = lopDichCua(r.class_id); return `${ai} bàn giao phần ${tenMon(r.ct, r.mon)} lớp ${v.tenEm} cho GV lớp ${d || 'mới'}.`; }
+    case 'ban_giao_mon': {   // một GV nhiều môn = một việc: kể đủ môn, lớp nào nhận môn nào
+      const cua = v.giu ? monBanGiaoCua(v.giu, r.class_id) : [], ds = (cua.some((m) => m.mon === r.mon) ? cua : [{ mon: r.mon, dich: lopDichCua(r.class_id) }])
+        .map((m) => ({ ten: tenMon(r.ct, m.mon), den: `cho GV lớp ${m.dich || 'mới'}` }));
+      const nguoi = ds.length > 1 && ai.startsWith('GV ') ? 'GV' : ai;
+      return ds.every((m) => m.den === ds[0].den) ? `${nguoi} bàn giao phần ${ds.map((m) => m.ten).join(', ')} lớp ${v.tenEm} ${ds[0].den}.`
+        : `${nguoi} bàn giao lớp ${v.tenEm}: ${ds.map((m) => `${m.ten} ${m.den}`).join('; ')}.`;
+    }
     case 'ban_giao_gv': {
       const gvMoi = (db().prepare(`SELECT group_concat(full_name, ', ') AS t FROM (SELECT DISTINCT u.full_name FROM ban_giao_gv_mon m JOIN users u ON u.id = m.nguoi_moi WHERE m.ban_giao_id = ? AND m.trang_thai != 'huy' ORDER BY u.full_name)`).get(v.id) as any)?.t;
       return `${ai} bàn giao lớp ${v.tenEm} cho ${gvMoi || 'GV mới'}.`;

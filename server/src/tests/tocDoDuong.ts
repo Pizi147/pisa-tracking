@@ -655,8 +655,8 @@ export const DUONG_DO: MucDo[] = [
 export const TRAN: Record<string, number> = {
   'QL /cham/qua-30-ngay?rows=1': 6, 'QT /cham/qua-30-ngay?rows=1': 6, 'GVCN /cham/qua-30-ngay?rows=1': 6, 'GVBM /cham/qua-30-ngay?rows=1': 6,   // Đợt 41a: đo 5 · 6 · 5 · 5; phiếu chốt tối đa 6, không theo số dòng
   'QL /cham/thieu-diem': 21, 'QT /cham/thieu-diem': 22, 'GVCN /cham/thieu-diem': 21, 'QL /cham/thieu-diem?classId={lopFT}': 21, 'GVCN /cham/thieu-diem?classId={lopFT}': 21,   // Đợt 40a-1: đo 11 (Quản trị 12) → max(đo + 10, ⌈đo × 1,3⌉)
-  /* 41c "Đã xong" ở cột Công việc của lớp (chỉ khi tắt "Chưa làm"): đo QL 31 · GVCN 33 · GVBM 29 · CX 32. */
-  'QL /classes/{lopFT}/viec-da-xong': 41, 'GVCN /classes/{lopFT}/viec-da-xong': 43, 'GVBM /classes/{lopFT}/viec-da-xong': 39, 'CX /classes/{lopFT}/viec-da-xong': 42,
+  /* 41c "Đã xong" ở cột Công việc của lớp (chỉ khi tắt "Chưa làm"). Đợt 48 lượt 2 (chỉ đọc HV của lớp): đo QL 29 · GVCN 31 · GVBM 27 · CX 30. */
+  'QL /classes/{lopFT}/viec-da-xong': 39, 'GVCN /classes/{lopFT}/viec-da-xong': 41, 'GVBM /classes/{lopFT}/viec-da-xong': 37, 'CX /classes/{lopFT}/viec-da-xong': 40,
   'QL /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 15, 'QT /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 15,   // Đợt 3 · Việc 8: đo 5 (QL, QT)
   'QL /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 21, 'QT /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 21,   // N154 PR2: đo 11 · 11 (hộp Đổi người — nạp vai từng ứng viên) → max(đo + 10, ⌈đo × 1,3⌉)
   /* LOC-TVV (28/11): TVV mặc định lọc em của mình (+1 câu em của TVV: 19, bỏ lọc 18) · quá hạn TVV 8 → 9 · CX + ô chọn TVV 22 → 24 · Head chọn TVV 21 ·
@@ -1564,7 +1564,7 @@ export const TRAN: Record<string, number> = {
  */
 export const TRAN_DONG: Record<string, number> = {
   'QL /cham/thieu-diem': 830, 'QT /cham/thieu-diem': 1245, 'GVCN /cham/thieu-diem': 606, 'QL /cham/thieu-diem?classId={lopFT}': 309, 'GVCN /cham/thieu-diem?classId={lopFT}': 309,   // Đợt 40a-1: đo 638 · 957 · 466 · 237 · 237 → ⌈đo × 1,3⌉
-  'QL /classes/{lopFT}/viec-da-xong': 981, 'GVCN /classes/{lopFT}/viec-da-xong': 1020, 'GVBM /classes/{lopFT}/viec-da-xong': 285, 'CX /classes/{lopFT}/viec-da-xong': 1031,   // 41c: đo 754 · 784 · 219 · 793
+  'QL /classes/{lopFT}/viec-da-xong': 839, 'GVCN /classes/{lopFT}/viec-da-xong': 878, 'GVBM /classes/{lopFT}/viec-da-xong': 246, 'CX /classes/{lopFT}/viec-da-xong': 856,   // Đợt 48 lượt 2: đo 645 · 675 · 189 · 658 (41c: 754 · 784 · 219 · 793)
   'QL /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12, 'QT /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12,   // Đợt 3 · Việc 8: đo 2 (QL, QT)
   'QL /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30, 'QT /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30,   // N154 PR2: đo 15 · 15 dòng
   'QL /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu&tuy=1': 2188,   // Đợt 42b: lớp Fast Track bỏ lưới điểm (`diemTheoLuot` → 204), đo 1683
@@ -2631,7 +2631,7 @@ export const TRAN_GHI_LO = {
   /** DUONG-LUI-2 (P1-09): POST /classes/:id/transition "Ngay hôm nay" một em (web gửi một em một lời gọi) — ra lệnh Cuối khoá + thi hành + ghi_dao 22 bảng; đo trong prCuoiKhoa CK-7. */
   chotCaLopNgay: 281,   // Đợt 50b-2: 279 → 281 — tên riêng bài cuối của lớp (`cuoiKhoaTheoHocVien` lúc ra lệnh và lúc chuyển), không theo số HV · Đợt 39b-3: 278 → 279 — đọc PA đang chạy để tính lại kỳ Kết quả PA (`kyMoiKhiDoiLop`), một câu cho cả lô · Đợt 32e (N465): đo 276 → 278 — chụp dòng giữ Case + chuông "Nhận Case" để Hoàn tác trả lại (hai câu đọc cố định, không theo số Case) · Đợt 13 (N367): đo 272 — như `chuyenNgay`: chuông Bàn giao khi "Ngay hôm nay" · N335: đo 261 — chụp thêm `mini_test` (Hoàn tác trả Mini Test đã đóng / gỡ bộ mới sinh; câu cố định, không theo số HV) · Đợt 9 (N329): đo 257 — tin "chuyển vào lớp" gửi cả GV bộ môn + Head (câu đọc người nhận, cố định, không theo số người) · đo 196 câu, 217 dòng (không chụp 115 câu, 140 dòng — thao tác hiếm) → max(196 + 10, ⌈196 × 1,3⌉)
   /** #8: POST /students/:id/hoan-tac-chuyen-ngay — daoLai một bản ghi + nhật ký (cùng trần cho POST /classes/:id/hoan-tac-chuyen-ngay, CK-7). */
-  hoanTacChuyenNgay: 42,   // Đợt 13 (N367): đo 40 — gỡ thêm tin Bàn giao · đo 27 câu, 19 dòng → max(27 + 10, ⌈27 × 1,3⌉); BAOPH-0 +1 (người theo dõi nguồn gvcn về GVCN lớp cũ — `theoGvcnHienTai` sau khi đảo) · N215 (rà PTA #2897) +1 CHỈ khi lớp nguồn tự kết thúc lúc chuyển được đảo mở lại (`hoiBaoPhRoiLop`: một câu đọc nguồn Trao đổi với PH rút vì lớp kết thúc; CK-7 đo 38 → 39; Hoàn tác không mở lại lớp: +0)
+  hoanTacChuyenNgay: 43,   // Đợt 61: 42 → 43: chốt cả lớp cũng gỡ dòng trong tin lượt (`boDongLuot`), một câu đọc cho mọi lô, không theo số HV · Đợt 13 (N367): đo 40 — gỡ thêm tin Bàn giao · đo 27 câu, 19 dòng → max(27 + 10, ⌈27 × 1,3⌉); BAOPH-0 +1 (người theo dõi nguồn gvcn về GVCN lớp cũ — `theoGvcnHienTai` sau khi đảo) · N215 (rà PTA #2897) +1 CHỈ khi lớp nguồn tự kết thúc lúc chuyển được đảo mở lại (`hoiBaoPhRoiLop`: một câu đọc nguồn Trao đổi với PH rút vì lớp kết thúc; CK-7 đo 38 → 39; Hoàn tác không mở lại lớp: +0)
   /** LO-TRINH-THEO-HV: POST /cycles/:id/lo-trinh (LT1 → RF, 3 MT: 1 có điểm giữ, 1 dời, 1 huỷ) — quyền, ghi_dao các bảng của MỘT lộ trình, lõi lịch MT, mốc Case, Hành trình, nhật ký. */
   doiLoTrinh: 93,   // đo 71 câu, 148 dòng (thao tác ghi hiếm: ghi_dao 6 bảng + lõi lịch MT từng lượt) → max(71 + 10, ⌈71 × 1,3⌉)
   /** [XM-C1] TVV-TUAN-BD: PATCH /cycles/:id { startWeek } của TVV chi nhánh em — cùng đường QL (kiểm tuần, ghi, lõi lịch MT, Hành trình, nhật ký) + kiểm quyền `duocDoiMon`; đo trong prOv8b OV8b-TUAN. */
@@ -2799,7 +2799,7 @@ export const TRAN_VUA_XONG = 30;   // đo hàm 10–13 câu mỗi vai (đường
  * Lưu phân công một lớp (đo 50–60) và chuyển lớp một HV (đo 89–129) không có mục tiêu cứng: trần = số đo cao nhất + khoảng 15 %.
  */
 /* Đợt 41b: +1 lượt khi điểm sinh SOS, hỏi GVCN đã chọn chưa sau khi vừa ghi bước phối hợp (oDiem 25 → 26). */
-export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: /* 43b: Case, PA đổi chủ ngay trong lần lưu (trước: lúc GV mới bấm nhận), hai câu đổi chủ phải có kết quả mới tính hạn tiếp; đo 73 đến 75 (trước ≤ 72) */ 76, chuyenLop: 150,
+export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: /* 43b: Case, PA đổi chủ ngay trong lần lưu (trước: lúc GV mới bấm nhận), hai câu đổi chủ phải có kết quả mới tính hạn tiếp; đo 73 đến 75 (trước ≤ 72). Đợt 61 ý 28: + 1 câu tìm phiếu cũ còn góp ý của GV cũ để không mất chữ; đo 77 */ 77, chuyenLop: 150,
   /* Đợt 28a Việc 2 (N437), đo ở prDot28a. */
   baoCaoPh: 5,
   /* Lưu lịch Test: mỗi kỹ năng ghi xong phải đọc lại hai lần (thứ tự MT, cờ còn ô chờ) nên không xuống dưới số này nếu không đổi thứ tự ghi. */

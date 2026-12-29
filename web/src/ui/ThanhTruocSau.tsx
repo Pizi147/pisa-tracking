@@ -98,7 +98,7 @@ export function ThanhTruocSau({ loai, id, duong, dsDuPhong, cha, luonVeCha, ten,
         <span className={`${phai ? '-ml-1' : 'ml-auto'} flex items-center gap-1 text-[13px] font-semibold text-dim ${giua ? 'max-sm:order-1' : ''}`} role="group" aria-label={t('Chuyển trong danh sách {ds}', { ds: ds.nhan })}>
           <button type="button" className="nut-mui" disabled={ben.truoc === null} onClick={() => sang(ben.truoc)} aria-label={t('Trước')} title={t('Trước ( [ )')}>‹</button>
           <span className="px-1.5 tabular-nums" title={ds.nhan}>{ben.viTri}/{ben.tong}<span className={giua ? 'sr-only' : 'max-sm:sr-only'}> · {ds.nhan}</span></span>
-          <button type="button" className="nut-mui" disabled={ben.sau === null} onClick={() => sang(ben.sau)} aria-label="Sau" title="Sau ( ] )">›</button>
+          <button type="button" className="nut-mui" disabled={ben.sau === null} onClick={() => sang(ben.sau)} aria-label={t('Sau')} title={t('Sau ( ] )')}>›</button>
         </span>
       )}
       {phai}

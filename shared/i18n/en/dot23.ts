@@ -9,7 +9,7 @@ export const EN_DOT23 = {
   '**{x}** đã xong': '**{x}** done', '**{x}** đã dừng': '**{x}** stopped', '**{x}** đổi người phụ trách': '**{x}** reassigned', '**{x}** đã có kết quả': '**{x}** has a result',
   '**{x}** đổi lịch': '**{x}** rescheduled', '**{x}** đã huỷ': '**{x}** cancelled',
   'hạn {gio} hôm nay': 'due {gio} today', '**{x}** giao bạn': '**{x}** assigned you', 'Đến lượt bạn': 'Your turn', 'Việc con đã xong': 'Subtasks done', '**{x}** đề nghị hạn mới': '**{x}** asked for a new due date',
-  'Quá hạn từ hôm nay': 'Overdue since today', 'Đã quá hạn': 'Overdue', 'Sắp tới giờ hạn': 'Due soon', '**{x}** đặt Khẩn cấp': '**{x}** marked Urgent', '**{x}** chờ bạn duyệt': '**{x}** needs your approval',
+  'Quá hạn từ hôm nay': 'Overdue since today', 'Đã quá hạn': 'Overdue', 'Sắp tới giờ hạn': 'Due soon', '**{x}** đặt Khẩn cấp': '**{x}** marked Urgent', '**{x}** chờ duyệt': '**{x}** needs approval',
   '**{x}** nhắc bạn': '**{x}** mentioned you', '**{n} bình luận** mới': (b) => `**${so(b.n, 'comment', 'comments')}** new`, '**{x}** trả lời bạn': '**{x}** replied to you', '**{x}** bình luận': '**{x}** commented', 'Bình luận mới': 'New comment',
   'HV sắp chuyển tới': 'Student moving in soon', 'HV mới vào lớp': 'New student in class', 'vào {lop}': 'to {lop}', '**{x}** nhận xét Speaking': '**{x}** commented on Speaking',
   'Yêu cầu có kết quả': 'Request answered', '**{x}** đã duyệt yêu cầu': '**{x}** approved your request', 'Yêu cầu đã được duyệt': 'Request approved', '**{x}** từ chối yêu cầu': '**{x}** declined your request', 'Yêu cầu bị từ chối': 'Request declined',

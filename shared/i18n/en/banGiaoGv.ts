@@ -18,7 +18,7 @@ export const EN_BAN_GIAO_GV = {
   'Chỉ người được giao hoặc Head phụ trách xác nhận bàn giao.': 'Only the assigned writer or the class Head can confirm this handover.',
   'Cột này không có trong việc bàn giao.': 'This column is not part of the handover.',
   'Học viên không thuộc phiếu bàn giao này.': 'This student is not on this handover.',
-  'Không hoàn tác được: việc bàn giao vừa tạo đã có góp ý — sửa trực tiếp ở bảng phân công.': 'Cannot undo: the new handover already has notes — edit directly in the assignment table.',
+  'Không hoàn tác được: GV cũ đã viết góp ý bàn giao. Đổi lại ở bảng phân công, góp ý vẫn được giữ.': 'Cannot undo: the previous teacher has written handover notes. Change it back in the assignment table and the notes are kept.',
   'Đã có bàn giao {lop} · {mon}': 'Handover ready · {lop} · {mon}',
   'Phiếu đã xác nhận — dùng Sửa.': 'Already confirmed — use Edit.',
   /* web */

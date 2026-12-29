@@ -26,7 +26,7 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useViecLop } from './ThanhViecLop.tsx';
 import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
-  CASE_CATEGORY_LABEL, GIAI_THICH_KCK, locThieu, tenGon, xemYThucTheoVai, INTERVENTION_KIND_LABEL, KCK, tenKhac, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat,
+  CASE_CATEGORY_LABEL, GIAI_THICH_KCK, locThieu, tenGon, xemYThucTheoVai, INTERVENTION_KIND_LABEL, KCK, tenKhac, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat, ttPa,
   lyDoChuaDu, tenRoute, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DaiLop, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
   HIEN_PH, khoaLichThi, oWDauVao, tenMt0DauVao,
 } from '@shared/domain/index.ts';
@@ -78,16 +78,16 @@ export const ketQua = (r: Hang): 'sos' | 'dat' | 'thieu' | 'khac' => {
 export const caseKn = <C extends { category: string | null }>(ca: readonly C[], k: Kn): C[] => ca.filter((c) => c.category === BAND[k] || (c.category === 'writing' && (k === 'w1' || k === 'w2')));
 /**
  * Cột Tổng hợp (Đợt 42b, khung v75 màn 8): điểm từng kỹ năng nằm ở cách xem Mock Test. `rong` = bề ngang ít nhất, vừa khung 918 cạnh cột Công việc ở 1280; phần dư
- * chia đều theo tỉ lệ (`deu`). BPXL không xem Case. GIỮ cột Phụ huynh của TVV / CX (OV-10b) và ⋯ từng dòng (V4). `motNut`: vai chỉ có Việc tuỳ chỉnh — cuối dòng là nút chữ.
+ * chia đều theo tỉ lệ (`deu`). BPXL không xem Case. GIỮ cột Phụ huynh của TVV / CX (OV-10b) và ⋯ từng dòng (V4). `motNut`: có dòng chỉ còn một việc (`MenuDong` vẽ thành nút chữ), cột khác nhường chỗ cho vừa khung 918.
  */
 const cotCua = (o: { theoVai: boolean; motNut: boolean; coCase: boolean }): DinhNghiaCot[] => [
-  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 196 },
+  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: o.motNut ? 156 : 196 },
   { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 72 }, { key: 'target', nhan: 'Target', kieu: 'so', rong: 64 },
-  { key: 'kq', nhan: t('Kết quả'), kieu: 'chu', rong: 166 },
-  ...(o.coCase ? [{ key: 'case', nhan: t('Case đang mở'), kieu: 'chu' as const, rong: 162 }] : []),
+  { key: 'kq', nhan: t('Kết quả'), kieu: 'chu', rong: o.motNut ? 158 : 166 },
+  ...(o.coCase ? [{ key: 'case', nhan: t('Case đang mở'), kieu: 'chu' as const, rong: o.motNut ? 130 : 162 }] : []),
   { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 94 }, { key: 'tvv', nhan: t('TVV'), kieu: 'chu', rong: 118 },
   ...(o.theoVai && HIEN_PH ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
-  { key: 'nut', nhan: '', kieu: 'nut', rong: o.motNut ? 136 : 46 },
+  { key: 'nut', nhan: '', kieu: 'nut', rong: o.motNut ? 126 : 46 },
 ];
 
 /**
@@ -156,7 +156,8 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   /* GD-6 (mockup ② mục 0 ý 3): thẻ kỹ năng có việc QUÁ HẠN của người xem tô màu quá hạn (V22) — dùng chung lời gọi `viec-theo-em` của đầu trang (không thêm request). */
   const viec = useViecLop(classId);
   const tt = useThaoTacDongHocVien({ laLopThuong: false, quyen, maLop, lopYThuc: classId, onDone: () => { roster.reload(); onDoi(); } });
-  const COT = cotCua({ theoVai: !!quyen.theoVai, coCase: xemYThucTheoVai(session?.roles), motNut: !(quyen.theoVai || quyen.coTheSuaHocVien || quyen.coTheBaoCase || quyen.coTheGhiViPham || quyen.coTheNhapDiem) });
+  const mucHang = (r: Hang) => (r.archived ? [] : tt.mucCua({ id: r.id, ten: r.fullName, dangHoc: r.status === 'active', nhapDiem: nhapDiemCua(classId, false, r.timeline as any), status: r.status, xuLyYThuc: !!r.canhBaoYThuc, tvv: r.tvv ?? null }));
+  const COT = cotCua({ theoVai: !!quyen.theoVai, coCase: xemYThucTheoVai(session?.roles), motNut: !!roster.data?.some((r) => mucHang(r).filter((m) => !m.tieuDe).length === 1) });
   const loc = useLocLop(roster.data, daKetThuc, coThieu);
   /* Em đang mở + kỹ năng đang chọn (null = chưa chọn kỹ năng nào). */
   const [mo, setMo] = useState<{ sid: number; kn: Kn | null } | null>(null);
@@ -228,7 +229,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         ? <span className="whitespace-nowrap" title={GIAI_THICH_KCK}>{r.cycle.target != null && <>{fmtBand(r.cycle.target)} · </>}{KCK}</span>
         : <TargetText band={r.cycle?.target} kck={false} />;
       case 'ph': return r.lienHe ? <OPhuHuynh l={r.lienHe} /> : <span className="text-faint">—</span>;
-      case 'nut': return <MenuDong muc={r.archived ? [] : tt.mucCua({ id: r.id, ten: r.fullName, dangHoc: r.status === 'active', nhapDiem: nhapDiemCua(classId, false, r.timeline as any), status: r.status, xuLyYThuc: !!r.canhBaoYThuc, tvv: r.tvv ?? null })} lopNut={NUT_BA_TRAN} />;
+      case 'nut': return <MenuDong muc={mucHang(r)} lopNut={NUT_BA_TRAN} />;
       case 'vao': return soDauVao(r) !== null ? fmtBand(soDauVao(r)) : <span className="text-faint">–</span>;
       case 'kq': return <OKetQuaTong r={r} kq={kq.get(r.id)!} onMo={setPhieu} />;
       case 'case': return oCase(r);
@@ -248,7 +249,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
           <span className="inline-flex min-w-0 items-center gap-2.5 text-[14px]">{chon?.bat && <OChon chon={chon} id={r.id} ten={r.fullName} />}
             <TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} duoi={(r.dob || ltKhac(r)) && <><NgaySinh dob={r.dob} />{chuLt(r)}</>} /></span>
           {o(r, 'kq')}
-          <MenuDong muc={r.archived ? [] : tt.mucCua({ id: r.id, ten: r.fullName, dangHoc: r.status === 'active', nhapDiem: nhapDiemCua(classId, false, r.timeline as any), status: r.status, xuLyYThuc: !!r.canhBaoYThuc, tvv: r.tvv ?? null })}
+          <MenuDong muc={mucHang(r)}
             lopNut={NUT_BA_CHAM} />
         </div>
         
@@ -554,7 +555,7 @@ function TomTatKn({ r, kn, ca, ds, diemDv, coTheBaoCase, onChiTiet, onThemCase }
               {ct.error ? null : !ct.data ? <Skeleton rows={1} /> : pa.length ? pa.slice(0, 2).map((iv: any) => (
                 <Fragment key={iv.id}>
                   <span className="mt-1 text-[14px] font-semibold text-slate-100">{tenKhac(iv) ?? dich(INTERVENTION_KIND_LABEL[iv.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? iv.kind)}</span>
-                  <span className="text-[13px] text-dim">{iv.awaitingConfirmation ? t('Chờ xác nhận') : iv.status === 'started' ? t('đang chạy') : t('chưa bắt đầu')}</span>
+                  <span className="text-[13px] text-dim">{ttPa({ ...iv, choXacNhan: iv.awaitingConfirmation, pendingApproval: iv.approvalState === 'pending' })}</span>
                 </Fragment>
               )) : <span className="mt-1 text-[13px] text-dim">{t('Chưa có PA')}</span>}
             </>

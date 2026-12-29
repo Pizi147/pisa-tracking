@@ -26,9 +26,9 @@ export function BoChonThoiGian({ khoang, onChange, toanBo = false, macDinh }: { 
       )}
       {!laTb && (
         <span className="inline-flex items-center gap-x-1.5 text-sm text-[color:var(--text-faint)] max-sm:w-full">
-          <span className="w-[124px] max-sm:w-auto max-sm:flex-1"><ONgay kieu="tuan" gon nutTrong value={tuanDau} ariaLabel={t('Tuần bắt đầu')} onChange={(v) => v && dat(v, v > tuanCuoi ? v : tuanCuoi)} /></span>
+          <span className="w-[148px] max-sm:w-auto max-sm:flex-1"><ONgay kieu="tuan" gon nutTrong value={tuanDau} ariaLabel={t('Tuần bắt đầu')} onChange={(v) => v && dat(v, v > tuanCuoi ? v : tuanCuoi)} /></span>
           <span aria-hidden>→</span>
-          <span className="w-[124px] max-sm:w-auto max-sm:flex-1"><ONgay kieu="tuan" gon nutTrong value={tuanCuoi} ariaLabel={t('Tuần kết thúc')} onChange={(v) => v && dat(v < tuanDau ? v : tuanDau, v)} /></span>
+          <span className="w-[148px] max-sm:w-auto max-sm:flex-1"><ONgay kieu="tuan" gon nutTrong value={tuanCuoi} ariaLabel={t('Tuần kết thúc')} onChange={(v) => v && dat(v < tuanDau ? v : tuanDau, v)} /></span>
         </span>
       )}
     </div>

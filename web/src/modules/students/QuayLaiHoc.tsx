@@ -34,7 +34,7 @@ type ThongTin = {
   /** Đợt 13 (N367): việc sẽ giao nếu Lộ trình mới ngay hôm nay, theo lớp. */ viecMoi?: Record<number, ViecSeGiao[]>;
   /** N224 ⑩: nhóm xử lý — ô Lớp chọn được lớp khác (Quay lại học + Chuyển lớp); không → chỉ lớp cũ. */ doiLop?: boolean;
   /** N273 c1: em Tạm dừng còn quyết định chuyển lớp chờ — quay lại từ tuần `tuan` trở đi thì vào `lopMa`. */
-  lenhCho?: { tuan: string; lopMa: string } | null;
+  lenhCho?: { tuan: string; lopMa: string; lopId: number } | null;
   /** N224 ⑩: hẹn đang chờ (tuần sau) — hộp mở lại đúng lựa chọn đã hẹn. */
   hen?: { tuan: string; cach: Cach; lopMoiId?: number; /** Rà #2939 ⑩-2: mã lớp đã hẹn (người xem có thể không có lớp đó trong `lop`). */ lopMa?: string | null; mucTieu?: number | string | null; thiTiep?: string | null; monDangKy?: string[] | null; route?: string; routeTen?: string } | null;
 };
@@ -130,8 +130,10 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
   const tenLop = lop?.code ?? (khoaHen ? h?.lopMa ?? '' : thieuLop ? '' : tt.lopCu?.code ?? '');
   const goiY = tt.lop.find((l) => l.id === tt.goiYId);
   /* Lớp cũ còn mở lên đầu, rồi lớp gợi ý (cùng chương trình, cùng chi nhánh). */
-  const ds = [...(lopCuMo ? [{ id: lopCuMo.id, ma: lopCuMo.code, phu: t('Lớp cũ') }] : []),
-    ...[...(goiY ? [goiY] : []), ...tt.lop.filter((l) => l.id !== tt.goiYId)].map((l) => ({ id: l.id, ma: l.code, phu: phuLop(l) }))];
+  /* Đợt 61: tuần đã chọn tới tuần của quyết định chuyển lớp → HV vào lớp của quyết định, ô Lớp ghi lớp đó thay "Lớp cũ" (vẫn gửi như về lớp cũ: máy chủ thi hành quyết định). */
+  const lenh = lopCuMo && tt.lenhCho && tuan >= tt.lenhCho.tuan ? tt.lenhCho : null;
+  const ds = [...(lopCuMo ? [{ id: lopCuMo.id, ma: lenh?.lopMa ?? lopCuMo.code, phu: lenh ? t('Theo quyết định chuyển lớp') : t('Lớp cũ') }] : []),
+    ...[...(goiY ? [goiY] : []), ...tt.lop.filter((l) => l.id !== tt.goiYId)].filter((l) => l.id !== lenh?.lopId).map((l) => ({ id: l.id, ma: l.code, phu: phuLop(l) }))];
   /* N224 ⑦ (bấm nhầm): lớp thường → lớp FT mà em chưa có Target → hỏi Target ngay trong hộp (như Chuyển lớp); có sẵn thì máy chủ dùng Target đó. */
   const [mucTieu, setMucTieu] = useState(h?.mucTieu != null ? String(h.mucTieu) : '');
   const hoiTarget = !!lop && canHoiTarget(!!tt.nguonFt, lop.ft, lop.targetSan ?? null);
@@ -154,7 +156,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
   const hop = useHopGiaoViec();
   /** `giao` chỉ có khi lưu từ hộp báo giao việc: false = "Chỉ lưu". */
   const luu = async (giao?: boolean) => {
-    if (busy || thieuLop || khoaHen) return;
+    if (busy || thieuLop || khoaHen || !tuan) return;
     if (tt.cycleId) { onBuocTiep(cach); return; }
     if (oTarget?.loi) { setDaBam(true); document.getElementById('o-target-quay-lai')?.focus(); return; }
     if (loiTen || loiMon) { setDaBam(true); if (loiTen) document.getElementById('o-ten-lo-trinh-quay-lai')?.focus(); return; }
@@ -198,7 +200,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
           {busy ? <span className="mr-auto text-[13px] font-semibold text-[color:var(--accent)]" role="status">{t('Đang lưu…')}</span>
             : h && <button type="button" className="btn mr-auto min-h-[44px] sm:min-h-0" onClick={() => void huyHen()} disabled={khoaHen}>{t('Huỷ hẹn')}</button>}
           <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onClose} disabled={busy}>{t('Đóng')}</button>
-          <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={busy || thieuLop || khoaHen}>
+          <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={busy || thieuLop || khoaHen || !tuan}>
             {tt.cycleId ? t('Tiếp ›') : loi ? t('Thử lại') : ngay ? t('Quay lại học') : h ? t('Lưu hẹn') : t('Hẹn quay lại')}
           </button>
         </>
@@ -220,7 +222,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
         {!tt.cycleId && (
           <Truong nhan={t('Lớp')} as="div" loi={henMatLop && !lopId ? t('Lớp {lop} đã hẹn không còn nhận HV — chọn lại lớp.', { lop: h?.lopMa ?? '' }) : undefined}>
             {ds.length > 1 || tt.chonLop ? <ChonLop ds={ds} value={lopId} onChange={setLopId} ariaLabel={t('Lớp')} />
-              : <p className="m-0 text-sm font-semibold text-slate-100">{tenLop}</p>}
+              : <p className="m-0 text-sm font-semibold text-slate-100">{theoLenh ?? tenLop}</p>}
           </Truong>
         )}
         {hoiTarget && (

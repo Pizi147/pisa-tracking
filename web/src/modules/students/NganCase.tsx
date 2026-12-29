@@ -1,4 +1,4 @@
-import { useCallback, useContext, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -13,7 +13,7 @@ import { useSession } from '../../lib/session.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
 import { KhanDongCtx, useKhanViec } from '../../ui/NutKhanDong.tsx';
 import { useTheoDoiViec } from '../congViec/theoDoiViec.tsx';
-import { ThanCase, tenNganCase, type BaoThanCase, type CaseDetail, type DichCase, type ViewCase } from '../cases/CasePanel.tsx';
+import { ChoHead, ThanCase, tenNganCase, type BaoThanCase, type CaseDetail, type DichCase, type ViewCase } from '../cases/CasePanel.tsx';
 import { BaoLuuCase, DaiDaXoa, GiaTriSua, gioLuu, type TtLuuCase } from '../cases/TaiCho.tsx';
 import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
@@ -117,6 +117,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const [daXoa, setDaXoa] = useState<DaXoaCase | null>(null);
   const [suaTen, setSuaTen] = useState(false);
   const [hd, setHd] = useState<'ktd' | 'xoa' | null>(null);
+  const vuaXin = useRef(false);
   const [coKtd, setCoKtd] = useState(false);
   /* v33 c1e: mục ⋯ của form Xác nhận PA đang mở (theo id PA). */
   const [menuPa, setMenuPa] = useState<Record<number, MucMenu[]>>({});
@@ -186,7 +187,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
     </span>
   );
   /* CV-3b (PTA rà #2439, mockup v30 d4 · d5): mở từ Công việc → tiêu đề là tên VIỆC "{việc} · {HV}", tên Case (bấm sửa) + SOS xuống dòng phụ. */
-  const tenViec = !viec ? (moXn ? t('Xác nhận PA') : null) : viec === 'xac-nhan' || viec === 'ghi-nhan-xet' ? t('Mô tả Case') : viec === 'xac-nhan-pa' && data.interventions?.some((x: any) => x.chonPa) ? (data.interventions.some(chiXacNhanPa) ? t('Xác nhận PA') : t('Chọn PA')) : viec === 'xac-nhan-pa' || viec === 'them-pa' ? t('Phương án')
+  const tenViec = !viec ? (moXn ? t('Xác nhận PA') : null) : viec === 'xac-nhan' && (!data.sos?.laMt || data.choXacNhanS) ? t('Xác nhận Case') : viec === 'xac-nhan' || viec === 'ghi-nhan-xet' ? t('Mô tả Case') : viec === 'xac-nhan-pa' && data.interventions?.some((x: any) => x.chonPa) ? (data.interventions.some(chiXacNhanPa) ? t('Xác nhận PA') : t('Chọn PA')) : viec === 'xac-nhan-pa' || viec === 'them-pa' ? t('Phương án')
     : viec === 'ghi-ket-qua' || viec === 'da-ghi-ket-qua' || viec === 'sua-ket-qua' ? t('Kết quả PA') : null;   // N131: Mini Test = lần ghi cuối Kết quả PA, cùng tên việc
   const tenHv = data.student?.name ?? hocVien ?? null;
   /* N126 ㉔ (N97, mockup v30): thao tác ít dùng vào ⋯ đầu panel — cùng điều kiện nút cũ trong thân (`ThanCase` ẩn nút khi có `hanhDong`). */
@@ -198,7 +199,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
       ? [{ key: 'ktd', nhan: t('Không cần theo dõi…'), onChon: () => setHd('ktd') }] : []),
     ...(vw.xoa && !vw.theXoa ? [{ key: 'xoa', nhan: vw.xoa === 'xin' ? t('Đề nghị Head xoá Case') : t('Xoá Case'), nguyHiem: true, keTruoc: 'do' as const,
       ...(vw.xoa === 'xin' && vw.tuChoiXoa ? { goi: vw.tuChoiXoa.lyDo ? t('Head từ chối xoá · {lyDo}', { lyDo: vw.tuChoiXoa.lyDo }) : t('Head từ chối xoá') } : {}),
-      onChon: () => setHd('xoa') }] : []),
+      onChon: () => { vuaXin.current = true; setHd('xoa'); } }] : []),
   ];
   const dau = {
     ghim: !trongCot && mucMenu.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucMenu} /> : undefined,
@@ -244,6 +245,12 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
         rong="rong" dau={trongCot ? undefined : dau} chan={chan}>
         {trongCot && sua && <div className="pt-2.5">{tieu}</div>}
         {suaTen && sua && <SuaTenCase data={data} onDoi={(d) => { setData(d); invalidate('/my-work'); invalidate('/students'); onChanged?.(); }} onDong={() => setSuaTen(false)} />}
+        {/* Đợt 61 ý 65: "Đề nghị Head xoá Case" ở ⋯ đầu panel → dòng chờ + Rút lại ngay dưới đó, vừa gửi thì cuộn tới. */}
+        {!trongCot && !daXoa && vw.theXoa && !vw.canApprove && (
+          <div className="pt-3" ref={(el) => { if (el && vuaXin.current) { vuaXin.current = false; el.scrollIntoView({ block: 'center' }); } }}>
+            <ChoHead chu={t('Chờ Head duyệt xoá Case')} yc={vw.theXoa} onXong={lamMoi} />
+          </div>
+        )}
         {daXoa ? (
           <div className="cs-than pt-4">
             <DaiDaXoa chu={<>{t('Đã xoá Case')} <b>{daXoa.ten}</b>{daXoa.soPa ? ` ${t('cùng {n} PA', { n: daXoa.soPa })}` : ''}</>} thungRacId={daXoa.thungRacId}
@@ -270,12 +277,14 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
             /* XM #2660 (e2, v30 `.kn-tabs`): Case của lượt SOS theo kỹ năng — đổi Case ngay trong panel; chữ trạng thái một bộ với khối Case & phương án (N131 ④). */
             const cs = s.cases ?? [];
             const cotKn: ((typeof cs)[number] | string)[] = cs.every((c) => (FT_CASE_CATEGORIES as readonly string[]).includes(c.kyNang)) ? FT_CASE_CATEGORIES.flatMap((k): ((typeof cs)[number] | string)[] => { const x = cs.filter((c) => c.kyNang === k); return x.length ? x : [k]; }) : cs;
+            /* Đợt 61: kỹ năng GVCN bỏ ở tuyến — như dòng kỹ năng trong Tuyến ngay dưới, chữ ngắn để thẻ không xuống ba dòng. */
+            const chuBo = (k: string) => { const b = tuyenCase.data?.kyNangBo?.find((x) => x.ten === tenMon(null, k)); return b && (b.trangThai === 'cho' ? t('Chờ duyệt bỏ') : t('Đã bỏ')); };
             return <>
               {veSos ? <button type="button" className="sos-dong mt-3" onClick={veSos}>{than}</button> : <div className="sos-dong mt-3">{than}</div>}
               {cs.length > 1 && cs.some((c) => c.id === data.id) && (
                 <div className="kn-tabs" role="tablist" aria-label={t('Case của {ten}', { ten: tenHv ?? '' })} onKeyDown={phimHangTab}>
                   {cotKn.map((c) => typeof c === 'string' ? (
-                    <div key={c} className="kn-khong"><b>{tenMon(null, c)}</b><span>{t('Không có Case')}</span></div>
+                    <div key={c} className="kn-khong"><b>{tenMon(null, c)}</b><span>{chuBo(c) ?? t('Không có Case')}</span></div>
                   ) : (
                     <button key={c.id} type="button" role="tab" aria-selected={c.id === data.id} tabIndex={c.id === data.id ? 0 : -1} onClick={() => { if (c.id !== data.id) onDoiCase(c.id); }}>
                       <b>{tenMon(data.chuongTrinh ?? null, c.kyNang)}</b><span>{chuTtCase(c.trangThai, c.id === data.id ? !!data.interventions?.some(chiXacNhanPa) : cungLoaiPa(tuyenCase.data?.cha?.cases?.find((x) => x.id === c.id)?.cacPa))}</span>

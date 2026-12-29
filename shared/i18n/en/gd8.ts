@@ -2,7 +2,7 @@
 export const EN_GD8 = {
   'Chưa có học viên nào do bạn phụ trách.': 'No students assigned to you yet.',
   '{n} HV khác': '{n} more students',
-  'Mở <b>Danh sách học sinh</b>, tab <b>Lịch thi</b>: HV xếp theo tháng thi, HV chưa chốt ngày ở đầu.': 'Open <b>Student list</b>, tab <b>Test schedule</b>: students by exam month, those without a date first.',
+  'Mở <b>Danh sách học sinh</b>, tab <b>Lịch thi</b>: HV xếp theo tháng thi, HV chưa chốt ngày ở đầu.': 'Open <b>Student list</b>, tab <b>Exam schedule</b>: students by exam month, those without a date first.',
   'Ở <b>Công việc</b>, khung <b>HV của tôi</b> bên phải ghi trạng thái, ngày thi từng HV.': 'In <b>Tasks</b>, the <b>My students</b> pane on the right shows each student’s status and exam date.',
   'Trang đầu của bạn: năm chỉ số, việc của bạn (Trao đổi với PH, sau thi, chốt ngày thi, bổ sung hồ sơ) và HV của tôi.': 'Your home page: five numbers, your tasks (parent reports, after the exam, exam dates, missing details) and My students.',
   'HV của tôi · + Task': 'My students · + New task',

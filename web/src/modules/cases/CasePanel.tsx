@@ -356,7 +356,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     const doiViec = pa || dauViecCase(data) !== dauViecCase(d);
     setData(d);
     quenBanXem(`/cases/${d.id}$`);   // mở lại panel trong 10 s không hiện bản trước lần lưu
-    if (doiViec) invalidate('/my-work');
+    if (doiViec) { invalidate('/my-work'); invalidate('/tuyen/phoi_hop'); }   // Đợt 61: Tuyến đang mở ghi trạng thái, hạn của Case
     lamMoiHoSoEm(d.student?.id);
     (pa ? onChanged : onDoiChu ?? onChanged)?.();   // trường PA (hạn, người) có thể đổi số đếm của lớp → làm mới rộng như cũ
   };
@@ -658,9 +658,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   return (
     <NhapDoCuaCase.Provider value={nhapDo}><div ref={box} className="cs-than">
       {vw.canEdit && <GhiVaoLtCu className="mt-3" />}
-      {/* N71 · N207 ②: người xem còn ghi được kết quả một PA (GV cũ ghi nốt, người giữ việc lúc hạn — N83) — không nói "chỉ người phụ trách làm được" (sai với nút đang có). */}
+      {/* N71 · N207 ②: người xem còn ghi được kết quả một PA (GV cũ ghi nốt, người giữ việc lúc hạn — N83) — không nói "chỉ người phụ trách làm được" (sai với nút đang có). Đợt 61: GVCN kết thúc sớm được PA cũng vậy. */}
       {data.banGiao ? <KhoiBanGiao data={data} toi={toi} onDoi={(d) => nhan(d, true)} />
-        : !vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi || x.ghiDuoc) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}
+        : !vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi || x.ghiDuoc || nutDongPa(x, { ...vw, caseXong: false }).ketThuc) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}
       {data.status !== 'done' && (() => { const od = [...(data.milestones ?? [])].reverse().find((m) => m.kind === 'overall_dat'); return od ? (
         <p className="m-0 mt-3 rounded-lg bg-ok-bg px-3 py-2 text-[13px] text-ok">{t('Overall {x} đã đạt — xem và Chốt Case', { x: od.dot ?? (od.attemptNo ? `MT${od.attemptNo}` : '') })}</p>
       ) : null; })()}
@@ -971,6 +971,7 @@ function XoaCase({ data, toi, onXong, onDaXoa, ngoai = null }: { data: CaseDetai
   }, [ngoai?.bam]);   // eslint-disable-line react-hooks/exhaustive-deps
   const the = vw.theXoa ?? null;
   if (the) {
+    if (ngoai && !vw.canApprove) return null;   // Đợt 61 ý 65: mở từ ⋯ thì dòng chờ ở đầu panel (`NganCase`), đúng chỗ vừa bấm
     return (
       <div className="cuoi-case">
         {vw.canApprove ? <div className="w-full"><TheYeuCau gon yc={the} onXong={onXong} /></div> : (
@@ -1001,20 +1002,33 @@ function XoaCase({ data, toi, onXong, onDaXoa, ngoai = null }: { data: CaseDetai
   );
 }
 
+/** Rút thẻ đang chờ; loại máy chủ hoàn tác được (`coTheHoanTac`) thì báo kèm Hoàn tác, như Rút ở Chờ duyệt. */
+async function rutYeuCau(id: number, toast: ReturnType<typeof useToast>, xong?: () => void) {
+  const key = `yc-rut-${id}`, lamMoi = () => { invalidate('/cases'); invalidate('/my-work'); invalidate('/yeu-cau'); };
+  const kq = await api.post<{ coTheHoanTac?: boolean }>(`/yeu-cau/${id}/rut`);
+  lamMoi(); xong?.();
+  if (!kq?.coTheHoanTac) { toast.push('ok', t('Đã rút yêu cầu'), { key }); return; }
+  toast.hoanTac(t('Đã rút yêu cầu'), async () => {
+    try { await api.post(`/yeu-cau/${id}/rut/hoan-tac`); lamMoi(); xong?.(); toast.push('ok', t('Đã hoàn tác · yêu cầu về Chờ duyệt'), { key }); }
+    catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
+  }, { key });
+}
+
 /** "Rút lại" đề nghị xoá (XM1) — người gửi, thẻ QL chưa trả lời (`POST /yeu-cau/:id/rut`, máy chủ kiểm đúng người gửi). */
 function RutLai({ id, onXong }: { id: number; onXong: () => void }) {
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
+  const toast = useToast();
   const rut = async () => {
     setBusy(true); setLoi(null);
-    try { await api.post(`/yeu-cau/${id}/rut`); invalidate('/cases'); invalidate('/yeu-cau'); invalidate('/my-work'); onXong(); }
+    try { await rutYeuCau(id, toast, onXong); }
     catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); setBusy(false); }
   };
   return <>{loi && <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span>}<button type="button" className="link-nho" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : t('Rút lại')}</button></>;
 }
 
 /** N408 ②: đã gửi Head, chờ duyệt — cùng khuôn dòng "Chờ Head duyệt xoá PA"; người gửi rút được. */
-function ChoHead({ chu, yc, onXong }: { chu: string; yc: TheYeuCauDto; onXong: () => void }) {
+export function ChoHead({ chu, yc, onXong }: { chu: string; yc: TheYeuCauDto; onXong: () => void }) {
   const toi = useSession().session?.user?.id ?? null;
   return (
     <div className="cho-xoa w-full"><span><b>{chu}</b> · {t('gửi {ngay}', { ngay: ngayNgan(yc.taoLuc) })}</span>
@@ -1139,7 +1153,9 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     : choDuyet || (iv.preset && !iv.confirmedAt && iv.status === 'planned' && iv.doiPa?.trangThai === 'cho') ? vien(t('Chờ Head duyệt'), 'rgb(var(--soon-rgb))')   // PA quy chế chưa chạy chờ QL duyệt đổi / giữ PA GV
     : iv.chuaChay ? vien(t('Chưa bắt đầu'), 'var(--text-faint)')
     : theKt ? vien(t('Chờ Head duyệt'), 'rgb(var(--soon-rgb))')
+    : dangChay && iv.closedReason === 'superseded' ? vien(t('Được thay'), 'var(--text-faint)')   // N331: còn nợ kết quả cuối
     : dangChay ? vien(t('Đang chạy'), 'var(--accent)')   // hạn, nút ghi, kết quả ở bước Kết quả (N521)
+    : iv.approvalState === 'declined' ? vien(t('Bị từ chối'), 'var(--text-faint)')
     : vien(t('Xong'), 'var(--text-faint)');   // N131 ④: một bộ chữ PA (Đang chạy → Xong)
 
   /* Sửa một trường PA tại chỗ — chỉ gửi trường đó (`thanSuaPa`), máy chủ trả Case → thay dữ liệu, không tải lại cả Case. */
@@ -1166,8 +1182,10 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       if (r?.choDuyet) lamMoi(); else onDaXoa({ ten: tenPa, thungRacId: r?.thungRacId ?? null });
     } catch (e: any) { toast.push('error', e?.message ?? t('Không xoá được')); } finally { setBusyXoa(false); }
   };
+  /* Đợt 61: thao tác PA không qua form tự làm mới — Tuyến (theo `/cases`), Công việc, hồ sơ HV. */
+  const lamMoiViec = () => { invalidate('/cases'); invalidate('/my-work'); lamMoiHoSoEm(data.student?.id); };
   const moLaiPa = async () => {
-    try { await api.post(`/interventions/${iv.id}/hoan-tac-ket-thuc`); toast.push('ok', t('Đã mở lại PA')); onHoanTac(); }
+    try { await api.post(`/interventions/${iv.id}/hoan-tac-ket-thuc`); lamMoiViec(); toast.push('ok', t('Đã mở lại PA')); onHoanTac(); }
     catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
   };
 
@@ -1184,7 +1202,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
       {formHien === 'xac-nhan' ? <XacNhanPaPanel key="xn" {...chung} pa={iv as PaQuyChe} data={data} onXong={onXongForm} chonDau={chonDau} />   /* N151 (chủ SP 07/12, thay RKC-2b ③): xác nhận PA trước, ghi kết quả khi tới kỳ — form xác nhận không còn lối "Ghi kết quả…" */
         : formHien === 'ghi' || ketThucMt ? (
           <GhiKetQuaPanel key={ketThucMt ? 'ket-thuc-mt' : taiLaiKy != null && (iv.cycleNo ?? 1) !== taiLaiKy ? `ghi:k${iv.cycleNo ?? 1}` : 'ghi'} ketThucNgay={ketThucMt} {...chung} caseId={data.id} studentId={data.student?.id} onSaved={(x) => { setTaiLaiKy(null); onXongForm(x); }} onTaiLai={() => setTaiLaiKy(iv.cycleNo ?? 1)}
-            onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!(iv.ketThucSom ?? vw.coTheKetThucPa)}
+            onXepBu={async () => { await api.post(`/interventions/${iv.id}/xep-bu`, {}); lamMoiViec(); onXongForm({ chu: t('Đã xếp bù tuần sau — hạn kỳ dời 1 tuần'), paId: iv.id, hoanTac: async () => { await api.post(`/interventions/${iv.id}/xep-bu`, { lui: true }); lamMoiViec(); } }); }} vuotLuat={!!data.viewer.canApprove} ketThucSom={!!(iv.ketThucSom ?? vw.coTheKetThucPa)}
             caseCuoi={paCuoiHoanThanh(data, iv.id) ? caseCuoi : null} conPaChay={conPaChay}
             tiep={kyNangTiep ? { ten: kyNangTiep.ten, lam: (x) => { toast.push('ok', x?.chu ?? t('Đã lưu')); lamMoi(); kyNangTiep.di(); } } : undefined} chuTiep={kyNangTiep?.chu ?? t('Lưu · kỹ năng tiếp ›')}
             diem={ketQuaGanNhat(data)}
@@ -1198,7 +1216,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
               buoiKy: laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && f.buoiDuKien != null)?.buoiDuKien ?? (iv.coTongBuoi ? null : iv.soBuoi ?? null) : null,
             }} />
         ) : formHien === 'ket-thuc' ? <KetThucSom iv={iv} duyetDuoc={!!vw.canApprove} onThoi={() => setForm(null)} onXong={() => { setForm(null); lamMoi(); }} />
-        : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} diem={ketQuaGanNhat(data)} kyDaGhi={kyCuaLanGhi(ketQua.find((f: any) => f.id === formHien.suaKq), homNay)} studentId={data.student?.id} caseCuoi={caseCuoi} conPaChay={conPaChay} vuotLuat={!!data.viewer.canApprove} onSaved={onXongForm} />}
+        : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} diem={ketQuaGanNhat(data)} kyDaGhi={kyCuaLanGhi(ketQua.find((f: any) => f.id === formHien.suaKq), homNay)} studentId={data.student?.id} caseCuoi={caseCuoi} vuotLuat={!!data.viewer.canApprove} onSaved={onXongForm} />}
     </KhungTrongThe.Provider>
   );
 
@@ -1525,11 +1543,12 @@ function DongDoiPa({ iv, data, ngan, onDoi, onViet }: { iv: any; data: CaseDetai
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const [lai, setLai] = useState(false);
+  const toast = useToast();
   if (!d) return null;
   const tenMoi = dich(INTERVENTION_KIND_LABEL[d.loaiMoi as keyof typeof INTERVENTION_KIND_LABEL] ?? d.loaiMoi);
   const rut = async () => {
     setBusy(true); setLoi(null);
-    try { await api.post(`/yeu-cau/${d.yeuCauId}/rut`); invalidate('/cases'); invalidate('/my-work'); invalidate('/yeu-cau'); onDoi?.(); } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
+    try { await rutYeuCau(d.yeuCauId, toast, onDoi); } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
   if (d.trangThai === 'cho') {
     const the = data.viewer.canApprove && !d.giuPaGv ? (data.interventions ?? []).find((x: any) => x.id === d.paMoiId)?.yeuCau ?? null : null;   // giữ PA GV: thẻ nằm ở chính PA quy chế (`iv.yeuCau`)

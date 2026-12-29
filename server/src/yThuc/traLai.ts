@@ -15,7 +15,7 @@
  *  · Không đổi bậc, luật 3 vi phạm / 2 tuần, việc `yt_xu_ly`. Lịch sử vi phạm: `violation_history` field `tra_lai*` (reason = `tra_lai:{id}`).
  */
 import { DS_JSON, db, tx } from '../db.ts';
-import { CHU_TOI_THIEU, NGAY_HOAN_VIEC_CON, PERMISSIONS, duongHoSoHocVien, hanBaoPhHieuLuc, hanTheoNgay, hanTraLai, nhanLoaiXuLy, tachTenMoTa } from '../../../shared/domain/index.ts';
+import { TEN_LAN_SQL, CHU_TOI_THIEU, NGAY_HOAN_VIEC_CON, PERMISSIONS, duongHoSoHocVien, hanBaoPhHieuLuc, hanTheoNgay, hanTraLai, nhanLoaiXuLy, tachTenMoTa } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coQuyenBuocTiep, laTvvCuaEm, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -147,9 +147,9 @@ export function xemTraLai(p: Principal, id: number): TraLaiView {
   if (!tvv && !v.phuTrach.includes(p.userId) && !can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }) /* N298 ⑤: BPXL không đọc vi phạm */ && !(laNguoiTheoDoi('tra_lai', id, p.userId, r.em_branch ?? null) && !kinVeCon(p, 'tra_lai', id, v))) {
     throw forbidden('Học viên ngoài phạm vi của bạn.');
   }
-  const m = r.measure_id ? db().prepare('SELECT kind, custom_name, status FROM discipline_measures WHERE id = ?').get(r.measure_id) as any : null;
+  const m = r.measure_id ? db().prepare(`SELECT m.kind, ${TEN_LAN_SQL('m')} AS custom_name, m.status FROM discipline_measures m WHERE m.id = ?`).get(r.measure_id) as any : null;
   /* TL-2: một câu — lần xử lý mới nhất (không nháp) chứa vi phạm / chính lần đó + số vi phạm của lần. */
-  const lan = db().prepare(`SELECT x.id, x.kind, x.custom_name, (SELECT COUNT(*) FROM measure_violations c WHERE c.measure_id = x.id) AS so FROM discipline_measures x
+  const lan = db().prepare(`SELECT x.id, x.kind, ${TEN_LAN_SQL('x')} AS custom_name, (SELECT COUNT(*) FROM measure_violations c WHERE c.measure_id = x.id) AS so FROM discipline_measures x
       WHERE x.status != 'nhap' AND (x.id = ?1 OR x.id IN (SELECT mv.measure_id FROM measure_violations mv WHERE mv.violation_id = ?2)) ORDER BY x.id DESC LIMIT 1`)
     .get(r.measure_id ?? null, r.violation_id ?? null) as any;
   const ten = new Map<number, string>((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`)
@@ -265,6 +265,7 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
     if (nhan && nhan !== p.userId) {
       baoBiTraLai(nhan, { id, violation_id: vid, student_id: s.student_id, full_name: s.full_name, han, ly_do: lyDo });
     }
+    thuTinDaRut(id, cot, id0, p.userId, lyDo);
     writeAudit({ actorUserId: p.userId, action: 'tra_lai.tao', entityType: 'vi_pham_tra_lai', entityId: id,
       entityLabel: `${s.student_code} · trả lại ${vid ? 'vi phạm' : nhanLoaiXuLy(goc.kind, goc.custom_name ?? null)}`, after: { violationId: vid, measureId: mid, lyDo, nguoiNhan: nhan, han } });
     return id;
@@ -272,6 +273,18 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
   return xemTraLai(p, id);
 }
 
+/**
+ * Đợt 61: Hoàn tác của Rút (web gửi lại đúng lý do cũ) → tin "đã rút" chưa đọc của lần rút đó gỡ, tin trả lại cũ (đã đọc) mở yêu cầu đang sống.
+ * Nhận ra bằng: yêu cầu gần nhất của cùng nội dung, do chính người này rút, cùng lý do.
+ */
+function thuTinDaRut(id: number, cot: 'violation_id' | 'measure_id', ref: number, boi: number, lyDo: string): void {
+  const cu = db().prepare(`SELECT id, trang_thai, xong_boi, ly_do FROM vi_pham_tra_lai WHERE ${cot} = ? AND id < ? ORDER BY id DESC LIMIT 1`).get(ref, id) as { id: number; trang_thai: string; xong_boi: number | null; ly_do: string } | undefined;
+  if (cu?.trang_thai !== 'rut' || cu.xong_boi !== boi || cu.ly_do !== lyDo) return;
+  db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND (dedup_key = ? OR (dedup_key >= ? AND dedup_key < ?))').run(`tra-lai-kq:${cu.id}`, `gv:tra_lai:${cu.id}:bo:`, `gv:tra_lai:${cu.id}:bo;`);
+  db().prepare('UPDATE notifications SET duong = ? WHERE dedup_key = ? OR (dedup_key >= ? AND dedup_key < ?)').run(duongTraLai(id), `tra-lai:${cu.id}`, `tra-lai:${cu.id}:nhan:`, `tra-lai:${cu.id}:nhan;`);
+}
+
+const duongTraLai = (id: number) => `/cong-viec?viec=${encodeURIComponent(`yt_tra_lai:${id}`)}`;
 /** GVCN trả lại vi phạm đã báo PH: việc Trao đổi với PH mở lại → người giữ việc một tin để biết. Hoàn tác / Rút gỡ (`KHOA_MO_LAI`). */
 const KHOA_MO_LAI = (id: number) => `tra-lai-mo:${id}`;
 function baoMoLaiBaoPh(b: GiuBaoPh & { id: number }, id: number, s: { student_id: number; full_name: string }, boi: number): void {
@@ -282,7 +295,7 @@ function baoMoLaiBaoPh(b: GiuBaoPh & { id: number }, id: number, s: { student_id
 /** Tin "bị trả lại" tới người nhận việc. */
 const baoBiTraLai = (userId: number, r: { id: number; violation_id: number | null; student_id: number; full_name: string; han: string; ly_do: string }) =>
   notify({ nhom: 'viec', userId, kind: KIND, title: `${r.violation_id ? 'Vi phạm' : 'Lần xử lý'} bị trả lại · ${r.full_name} · hạn ${r.han.slice(8, 10)}/${r.han.slice(5, 7)}`, body: r.ly_do.slice(0, 160),
-    entityType: 'student', entityId: r.student_id, dedupKey: `tra-lai:${r.id}`, duong: `/cong-viec?viec=${encodeURIComponent(`yt_tra_lai:${r.id}`)}`, han: r.han });
+    entityType: 'student', entityId: r.student_id, dedupKey: `tra-lai:${r.id}`, duong: duongTraLai(r.id), han: r.han });
 /**
  * Hoàn tác (người trả, ≤ 60 giây, còn chờ) → xoá hẳn: Trao đổi với PH bỏ tạm dừng (hạn như cũ), lịch sử + tin của lần trả gỡ.
  * B1-11 (AUDIT-2111): GV vừa "Sửa rồi gửi lại" / "Giữ nguyên" (người làm, ≤ 60 giây) → đảo về "mở" (`hoanTacGv`).

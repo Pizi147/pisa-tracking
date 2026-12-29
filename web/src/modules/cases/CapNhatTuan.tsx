@@ -79,7 +79,7 @@ const daChotCua = (e: any) => e?.status === 409 && !!e.details?.daChot;
  * (PA thay thế đã chạy, Quản lý đã trả lời) — khi đó chỉ sửa chữ.
  */
 export type SuaKetQua = {
-  followupId: number; caseId: number; chan: string | null; pa: PaCanCapNhat;
+  followupId: number; caseId: number; chan: string | null; /** Còn PA khác chạy, không kể PA lần ghi này mở. */ conPaChay: boolean; pa: PaCanCapNhat;
   giaTri: {
     outcome: string; note: string; /** Đợt 39b: dòng bài đã làm. */ bai?: DongBai[]; remainingIssue: string; decision: PlanDecision | null; decisionNote: string; observedOn: string;
     completedOn: string | null; soBuoi: number | null; buoiDuKien?: number | null; nguoiDay: { userId: number | null; ten: string } | null;
@@ -865,7 +865,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
 }
 
 /** OV-7b: SỬA lần ghi Kết quả gần nhất — tải điền sẵn (`GET /followups/:id/sua`) rồi mở ĐÚNG form Kết quả; bị chặn thì nói lý do. */
-export function SuaKetQuaPanel({ followupId, ...rest }: { followupId: number } & Omit<Parameters<typeof GhiKetQuaPanel>[0], 'pa' | 'sua'>) {
+export function SuaKetQuaPanel({ followupId, ...rest }: { followupId: number } & Omit<Parameters<typeof GhiKetQuaPanel>[0], 'pa' | 'sua' | 'conPaChay'>) {
   const { data, error, reload } = useApi<SuaKetQua>(`/followups/${followupId}/sua`);
   if (!data) {
     return (
@@ -874,7 +874,7 @@ export function SuaKetQuaPanel({ followupId, ...rest }: { followupId: number } &
       </KhungPanel>
     );
   }
-  return <GhiKetQuaPanel {...rest} pa={data.pa} sua={data} />;
+  return <GhiKetQuaPanel {...rest} pa={data.pa} sua={data} conPaChay={data.conPaChay} />;
 }
 
 type MatPa = { description: string | null; performer: string | null; soBuoi?: number | null; startedDate?: string | null };

@@ -1744,6 +1744,7 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
       /* K5: rút tin "Dừng hẳn" của lần dừng vừa Hoàn tác (khoá `gv:van_hanh:{việc}:dung:{dòng tiến độ}` — việc con khép cùng dùng dòng của việc chính). */
       const k = before === 'stopped' ? (conn.prepare(`SELECT MAX(id) AS k FROM task_updates WHERE task_id = ? AND progress = 'stopped'`).get(taskId) as any)?.k : null;
       if (k) for (const x of moLai) conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`gv:van_hanh:${x}:dung:${k}`);
+      if (before === 'done') goTin([taskId], 'xong', true);   // Đợt 61 ý 60: cả việc giao tay
     }
     else if (closed(before) && !closed(input.progress)) {
       if (quaHanVh(t, demoToday())) {
@@ -1752,7 +1753,7 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
         conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'due_date', ?, ?, NULL, ?, ?)`)
           .run(taskId, hanKemGio(t.due_date, gioHan('van_hanh', taskId, t.due_date)), hanMoi, p.userId, nowIso());
       }
-      if (before === 'done' && laViecChinh(t)) goTin([taskId], 'xong', true);   // N298 ④: tin Xong chưa đọc không còn đúng
+      if (before === 'done') goTin([taskId], 'xong', true);   // N298 ④: tin Xong chưa đọc không còn đúng
       baoSuaVh(t, p, 'mở lại');   // N273 c16: "Bỏ hoàn thành" → "Mở lại" (cả việc Dừng hẳn, N272 a4)
     /* N272 a4 (K5): Hoàn tác "Mở lại" (`nhanh`, về xong / dừng) — không chuông "Xong" / "Dừng hẳn" lần hai.
        N273 c8 (agent bấm thử): về NGUYÊN TRẠNG — lần Mở lại vừa dời hạn (dòng lịch sử hạn ngay sau dòng mở) thì trả hạn cũ, ngày xong cũ; rút "mở lại" khỏi chuông. */
@@ -1768,9 +1769,13 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
           WHERE task_id = ?1 AND progress = 'done' AND id < ?2 ORDER BY id DESC LIMIT 1), completed_at) WHERE id = ?1`).run(taskId, uid);
       if (lanMo) thuSuaXong({ loai: 'van_hanh', id: taskId, tieuDe: t.title } as any, p, 'mở lại');
       /* N298 ④: "Mở lại" việc chính đã gỡ tin Xong chưa đọc → Hoàn tác báo lại đúng người vừa mất tin (trừ người đã Hoàn thành). */
-      if (lanMo && input.progress === 'done' && laViecChinh(t)) bao(t, p.userId, 'xong', null, uid, undefined, [], (conn.prepare(`SELECT user_id AS u FROM notifications WHERE dedup_key >= ?1 AND dedup_key < ?2
-          UNION SELECT (SELECT actor_user_id FROM task_history WHERE task_id = ?3 AND field = 'progress' AND new_value = 'done' AND id < ?4 ORDER BY id DESC LIMIT 1)`)
-        .all(`gv:van_hanh:${taskId}:xong:`, `gv:van_hanh:${taskId}:xong;`, taskId, lanMo.id) as { u: number | null }[]).map((r) => r.u));
+      if (lanMo && input.progress === 'done') {
+        /* Đợt 61 ý 60: việc giao tay như việc chính; chữ và người nhận như lần xong đầu. Việc chính đã xong thì người giữ nó đã nhận tin của việc chính. */
+        const lam = conn.prepare(`SELECT h.actor_user_id AS u, u.full_name AS ten, (SELECT assignee_user_id FROM tasks WHERE id = ?3 AND progress != 'done') AS cha FROM task_history h LEFT JOIN users u ON u.id = h.actor_user_id
+          WHERE h.task_id = ?1 AND h.field = 'progress' AND h.new_value = 'done' AND h.id < ?2 ORDER BY h.id DESC LIMIT 1`).get(taskId, lanMo.id, t.parent_task_id ?? null) as { u: number | null; ten: string | null; cha: number | null } | undefined;
+        const con = conn.prepare('SELECT user_id AS u FROM notifications WHERE dedup_key >= ? AND dedup_key < ?').all(`gv:van_hanh:${taskId}:xong:`, `gv:van_hanh:${taskId}:xong;`) as { u: number }[];
+        bao(t, p.userId, 'xong', null, uid, lam?.ten ? `${lam.ten} đã xong` : undefined, [lam?.cha ?? null], [lam?.u ?? null, ...con.map((r) => r.u)]);
+      }
     /* N269 ② (chủ SP 18/12): chuông "Xong" ghi ai làm — "A đã xong · việc" (web tách nhãn Xong + người, `truongTin`). */
     } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid, suKien === 'xong' ? `${p.fullName ?? 'Ai đó'} đã xong` : undefined,
       /* N273 c3: việc con xong → người giữ việc chính */ suKien === 'xong' && t.parent_task_id ? [(conn.prepare('SELECT assignee_user_id AS u FROM tasks WHERE id = ?').get(t.parent_task_id) as any)?.u ?? null] : []);
@@ -2245,7 +2250,8 @@ export function chanXoaViec(t: any): string | null {
   if (co.pa) return 'Việc đã sinh PA cho học viên — dùng Dừng hẳn.';
   return null;
 }
-export function xoaViec(p: Principal, taskId: number): { ok: true; thungRacId: number } {
+/** `hoanTac` (Đợt 61 ý 61): Hoàn tác ngay sau + Task / + việc con — tin "Việc mới" chưa đọc thì chỉ thu; người đã đọc mới nhận "đã xoá việc" (N405 ⑩). */
+export function xoaViec(p: Principal, taskId: number, hoanTac = false): { ok: true; thungRacId: number } {
   const t = docTask(taskId);
   if (!quyenXoaViec(p, t)) throw forbidden('Chỉ người giao hoặc Head của chi nhánh xoá được việc này.');
   const conn = db();
@@ -2257,7 +2263,8 @@ export function xoaViec(p: Principal, taskId: number): { ok: true; thungRacId: n
     const ids = [taskId, ...(conn.prepare(`${CAY_VH('?1')} SELECT id FROM cay_ ORDER BY id`).all(taskId) as any[]).map((r) => r.id as number)];
     const ds = JSON.stringify(ids);
     const IN = 'IN (SELECT value FROM json_each(?))';
-    const nhan = (conn.prepare(`SELECT DISTINCT assignee_user_id AS u, branch_id AS cn FROM tasks WHERE id ${IN} AND assignee_user_id IS NOT NULL AND assignee_user_id != ?`)
+    const nhan = (conn.prepare(`SELECT DISTINCT assignee_user_id AS u, branch_id AS cn FROM tasks WHERE id ${IN} AND assignee_user_id IS NOT NULL AND assignee_user_id != ?${hoanTac ? ` AND EXISTS (SELECT 1 FROM notifications n
+        WHERE n.dedup_key >= 'gv:van_hanh:' || tasks.id || ':giao:' AND n.dedup_key < 'gv:van_hanh:' || tasks.id || ':giao;' AND n.user_id = tasks.assignee_user_id AND n.read_at IS NOT NULL)` : ''}`)
       .all(ds, p.userId) as { u: number; cn: number | null }[]).filter((r) => laHieuLuc(r.u, r.cn ?? null));
     const v = `loai = 'van_hanh' AND ref_id ${IN}`;
     goTheoDoiChinh(chup, chinhCuaVh(t.parent_task_id, t.cha_loai, t.cha_id), ds);   // N287 ④: trước khi xoá lịch sử việc

@@ -287,7 +287,7 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
          Hoàn tác = Khôi phục (điểm về + bỏ vắng), không chỉ gỡ "-". */
       const traDiem = r.daCat ? () => void guiHuyDiem(toast, { attemptId, skill, mon: tenMonNgan(ct, skill), tenHv, huy: false, onDone: onReload }) : null;
       thongBaoVang(toast, `${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv,   // K4: gõ "-" và nút Vắng cùng một thông báo
-        r.khongDuThi ? { kq: 'khong-du-thi' } : r.moved ? { kq: 'doi', tuanMoi: r.tuanMoi } : null, traDiem ?? hoanTac ?? (() => void dau(skill, false)));
+        r.khongDuThi ? { kq: 'khong-du-thi' } : r.moved ? { kq: 'doi', tuanMoi: r.tuanMoi } : null, r.lapVang ? undefined : traDiem ?? hoanTac ?? (() => void dau(skill, false)));
     } else if (r && r.moved) {
       toast.push('ok', t('Đã bỏ vắng {tenMonNgan}{x} · về {x2}', { tenMonNgan: tenMonNgan(ct, skill), x: tenHv ? ` · ${tenHv}` : '', x2: r.tuanMoi ?? t('tuần cũ') }), {
         key: `vang:${attemptId}:${skill}`, ms: HOAN_TAC_VANG_MS, demLui: true,

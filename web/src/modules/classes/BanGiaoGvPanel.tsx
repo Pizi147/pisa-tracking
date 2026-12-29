@@ -128,7 +128,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
         </span>
       )}
       chan={{
-        daSua: hang.chuaLuu.size > 0,
+        tuLuu: true, daSua: hang.chuaLuu.size > 0,
         huy: { nhan: t('Đóng'), onClick: dongSauKhiLuu(hang, onClose, baoChuaLuu, true) },
         trai: docThoi ? <span className="text-xs text-slate-500">{t('Chỉ đọc')}</span> : (
           <span className="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">

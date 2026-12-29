@@ -120,6 +120,9 @@ function PhanLop({ lop, suaDuoc, doiDuoc, onDone }: {
   const [busy, setBusy] = useState(false);
   const [loiLuu, setLoiLuu] = useState<string | null>(null);
   const lf = useLoiForm();
+  /* Đợt 61 ý 84: giá trị lúc bấm Sửa. Người khác vừa sửa ô nào thì máy chủ báo, không đè; nhớ giá trị mới đó để Lưu lần nữa là thay. */
+  const nay = { so: soCu ?? '', programmeCode: lop.programmeCode, loTrinh: lop.route };
+  const [goc, setGoc] = useState(nay);
   /* RKC-4b: lớp đã có HV / bài vẫn đổi được — máy chủ hỏi nêu hệ quả; Hoàn tác = đổi lại. RA-2511 Q3: `doiDuoc` theo quyền (CX không). */
   const ft = chuongTrinh === 'FT';
 
@@ -130,8 +133,8 @@ function PhanLop({ lop, suaDuoc, doiDuoc, onDone }: {
   const kh = kyHieuLop(chuongTrinh, ft ? loTrinh : null);
   const ma = soCu !== null && !loiSo && kh ? ghepMaLop(lop.branchCode, chuongTrinh, ft ? loTrinh : null, so) : null;
 
-  const huy = () => {
-    setDangSua(false); setLoiLuu(null);
+  const datLai = (dang: boolean) => {
+    setDangSua(dang); setLoiLuu(null); setGoc(nay);
     setSo(soCu ?? ''); setChuongTrinh(lop.programmeCode ?? ''); setLoTrinh(lop.route ?? 'LT1');
   };
   const luu = async () => {
@@ -139,32 +142,39 @@ function PhanLop({ lop, suaDuoc, doiDuoc, onDone }: {
     if (loi.length) return;   // báo tại ô, không khoá nút
     setBusy(true); setLoiLuu(null);
     try {
-      const doiCt = !!chuongTrinh && chuongTrinh !== lop.programmeCode;
-      const doiLt = ft && loTrinh !== lop.route;
+      const doiCt = !!chuongTrinh && chuongTrinh !== goc.programmeCode;
+      const doiLt = ft && loTrinh !== goc.loTrinh;
       await api.patch(`/classes/${lop.id}/thong-tin`, {
-        ...(soCu !== null ? { so } : {}),
+        ...(soCu !== null && so !== goc.so ? { so } : {}),
         ...(doiCt ? { programmeCode: chuongTrinh } : {}),
         ...(doiLt ? { loTrinh } : {}),   // lớp FT cũ chưa có lộ trình: không gửi thì không bị khoá Q6
+        cu: goc,
       });
       invalidate('/classes'); invalidate('/ref/classes'); invalidate('/hoc-vien-lop');
-      /* RKC-4b: đổi chương trình / lộ trình → Hoàn tác = đổi lại cái cũ (cùng đường, máy chủ hỏi lại nếu lớp có HV). */
-      if (doiCt || doiLt) {
-        const cu = { programmeCode: lop.programmeCode, ...(lop.route ? { loTrinh: lop.route } : {}) };
+      /* RKC-4b: Hoàn tác = gửi lại số lớp, chương trình, lộ trình cũ (cùng đường); người dùng đã bấm Hoàn tác nên không hỏi lại. */
+      if (doiCt || doiLt || so !== goc.so) {
+        const cu = { ...(soCu !== null ? { so: goc.so } : {}), ...(doiCt ? { programmeCode: goc.programmeCode } : {}), ...((doiCt || doiLt) && goc.loTrinh ? { loTrinh: goc.loTrinh } : {}),
+          cu: { so, programmeCode: chuongTrinh, loTrinh: ft ? loTrinh : null } };   // ý 84: người khác vừa sửa lại thì báo, không đè
         toast.hoanTac(t('Đã lưu thông tin lớp'), async () => {
-          await api.patch(`/classes/${lop.id}/thong-tin`, cu);
-          invalidate('/classes'); invalidate('/ref/classes'); invalidate('/hoc-vien-lop');
-          onDone();
+          try {
+            await api.patch(`/classes/${lop.id}/thong-tin`, cu, { hoi: async () => true });
+            invalidate('/classes'); invalidate('/ref/classes'); invalidate('/hoc-vien-lop');
+            onDone();
+          } catch (e: any) { toast.push('error', e.message); }
         }, { key: `doi-ct:${lop.id}` });
       } else toast.push('ok', t('Đã lưu thông tin lớp'));
       setDangSua(false);
       onDone();
-    } catch (e: any) { setLoiLuu(e.message); toast.push('error', e.message); } finally { setBusy(false); }
+    } catch (e: any) {
+      if (e?.status === 409 && e.details?.truong) setGoc({ ...goc, [e.details.truong]: e.details.hien });
+      setLoiLuu(e.message); toast.push('error', e.message);
+    } finally { setBusy(false); }
   };
 
   return (
     <PhanThongTin tieuDe={t('Lớp')} suaDuoc={suaDuoc} dangSua={dangSua} busy={busy} loi={loiLuu}
-      daDoi={so !== (soCu ?? '') || chuongTrinh !== (lop.programmeCode ?? '') || loTrinh !== (lop.route ?? 'LT1')}
-      onSua={() => setDangSua(true)} onHuy={huy} onLuu={luu}>
+      daDoi={so !== goc.so || chuongTrinh !== (goc.programmeCode ?? '') || loTrinh !== (goc.loTrinh ?? 'LT1')}
+      onSua={() => datLai(true)} onHuy={() => datLai(false)} onLuu={luu}>
       {!dangSua ? (
         <DongXem dong={[
           [t('Số lớp'), <span className="tabular-nums">{soCu ?? lop.code}</span>],

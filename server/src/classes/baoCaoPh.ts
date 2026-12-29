@@ -153,8 +153,9 @@ export function lopHvSang(ids: readonly number[]): number[] {
 export function docNguoiVietCua(classIds: readonly number[], uids: readonly number[]): Map<number, DongNguoiBc[]> {
   const ids = [...new Set([...classIds, ...goiY('lop-bc')])].sort((a, b) => a - b), u = JSON.stringify([...uids].sort((a, b) => a - b));
   return nho(`nguoi-bc-cua:${ids.join(',')}:${u}`, () => {
-    const rows = docGoi(`${COT_NGUOI_BC} AND (n.class_id IN (${DS_JSON}) OR n.class_id IN (SELECT class_id FROM bao_cao_ph_nguoi WHERE user_id IN (${DS_JSON})) OR n.class_id IN (SELECT class_id FROM (${COT_QUANG})))
-      UNION ALL ${COT_QUANG}`, ['class_id', 'dot', 'phan', 'hv', 'id', 'ten', 'giao_boi', 'gd', 'xong', 'nghi'], JSON.stringify(ids), u);
+    /* Đợt 48 lượt 2: quãng học đọc MỘT lần (`quang_`) cho cả ba chỗ dùng — viết thẳng thì SQLite đọc lại mọi ghi danh ở mỗi chỗ. */
+    const rows = docGoi(`WITH quang_ AS MATERIALIZED (${COT_QUANG}) ${COT_NGUOI_BC} AND (n.class_id IN (${DS_JSON}) OR n.class_id IN (SELECT class_id FROM bao_cao_ph_nguoi WHERE user_id IN (${DS_JSON})) OR n.class_id IN (SELECT class_id FROM quang_))
+      UNION ALL SELECT * FROM quang_`, ['class_id', 'dot', 'phan', 'hv', 'id', 'ten', 'giao_boi', 'gd', 'xong', 'nghi'], JSON.stringify(ids), u);
     const m = gomNguoiBc(rows.filter((r) => r.dot !== '@lop')), quang = docQuang(rows.filter((r) => r.dot === '@lop'));
     datNho('doi-lop-bc:0', quang);
     for (const id of new Set([...ids, ...m.keys(), ...quang.map((x) => x.lop)])) datNho(`nguoi-bc:${id}`, m.get(id) ?? []);
@@ -244,6 +245,10 @@ function gvCuBc(p: Principal, classId: number, giuDot: (d: DotBc) => Set<string>
   }
   return out;
 }
+
+/** Đợt 61 (ý 56): bản ghi CHƯA đủ (ô chữ trống) có mức tự chọn, điểm sửa tay hoặc "không in điểm" → "Nháp"; không thì như chưa viết. Cùng luật `trongBc`. */
+export const CO_NHAP_SQL = (b: string): string => `(${b}.du = 0 AND (${b}.diem_sua IS NOT NULL OR ${b}.bo_diem = 1 OR EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(${b}.muc) THEN ${b}.muc ELSE '{}' END) m
+  WHERE m.key NOT IN (SELECT value FROM json_each(CASE WHEN json_valid(${b}.dat_san) THEN ${b}.dat_san ELSE '[]' END)))))`;
 
 /** ponytail: mốc cố định ngày bật Báo cáo PH tháng KET / PET (đợt tháng 12/2026 là đợt đầu); thành cấu hình nếu cần đổi theo chi nhánh. */
 export const MOC_BC_THANG_LIEN_TUC = '2026-12-01';
@@ -616,6 +621,7 @@ function quaViecBc(uid: number, c: Lop, homNay: string): QuaViecBc {
     const pv = m.get(d.ma) ?? m.set(d.ma, new Map()).get(d.ma)!;
     const gv = Number(t[1]), nv = nguoiVietDot(c.id, d, homNay), cu = k.tungGiu ? tungGiuBc(uid, c.id, d.ma) : null;
     for (const ph of phan) {
+      if (cu && !cu.get(ph)?.size) continue;   // Đợt 61 (ý 55): phần khác của người viết mới, người xem chưa từng giữ
       if (pv.get(ph) !== 'phu_trach') pv.set(ph, k.vai);
       /* Đợt 56: người chỉ TỪNG giữ → đúng các ô mình đã giữ; người theo dõi → cả phần khi người viết giữ cả cột, không thì đúng HV của người viết. */
       const caPhan = nv.nguoi(ph, null).some((x) => x.id === gv);
@@ -630,9 +636,20 @@ function quaViecBc(uid: number, c: Lop, homNay: string): QuaViecBc {
 function tungGiuBc(uid: number, classId: number, dot: string): Map<string, Set<number>> | null {
   const rows = db().prepare(`SELECT json_extract(before_json, '$.giu."' || ?1 || '"') AS giu FROM audit_logs WHERE entity_type = 'class' AND entity_id = ?2
     AND action IN ('bao_cao_ph.nguoi', 'bao_cao_ph.nguoi_hoan') AND json_extract(before_json, '$.dot') = ?3`).all(String(uid), classId, dot) as { giu: string | null }[];
+  return gopGiu(rows.map((r) => r.giu));
+}
+/** Gộp `before.giu` của MỘT người ở nhiều lượt: phần → HV; null = không có gì. */
+export function gopGiu(giu: readonly (string | null)[]): Map<string, Set<number>> | null {
   const m = new Map<string, Set<number>>();
-  for (const r of rows) for (const [ph, ds] of Object.entries(JSON.parse(r.giu ?? '{}') as Record<string, number[]>)) m.set(ph, new Set([...(m.get(ph) ?? []), ...ds]));
+  for (const x of giu) for (const [ph, ds] of Object.entries(JSON.parse(x ?? '{}') as Record<string, number[]>)) m.set(ph, new Set([...(m.get(ph) ?? []), ...ds]));
   return m.size ? m : null;
+}
+/** Đợt 61 (ý 55): người của khoá đang viết ít nhất một ô `uid` từng giữ (không có nhật ký: coi như có, như trước). */
+export function dangVietOTungGiu(uid: number, classId: number, gv: number, dot: string): boolean {
+  const cu = tungGiuBc(uid, classId, dot), homNay = demoToday(), d = cu && dotCuaLop(docLop(classId), homNay)?.ds.find((x) => x.ma === dot);
+  if (!cu || !d) return true;
+  const nv = nguoiVietDot(classId, d, homNay);
+  return [...cu].some(([ph, ds]) => ds.size > 0 && [...ds].some((hv) => nv.nguoi(ph, hv).some((x) => x.id === gv)));
 }
 /** Đợt 56: HV người xem đọc được ở đợt (một phần, hoặc bất kỳ phần nào khi không nêu `phan`) = ô của mình (`chiHv`) + ô nhờ việc (`quaViecBc`). null = mọi HV của đợt. */
 function hvDuocXem(q: ReturnType<typeof quyenBc>, qv: QuaViecBc | null, dot: string, phan?: string): Set<number> | null {
@@ -655,7 +672,8 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
     const nguoi = nv?.nguoi(x.khoa, null) ?? [];
     const gv = new Map([...nguoi, ...(nv?.rieng ?? []).filter((r) => r.phan === x.khoa && em.some((e) => e.id === r.hv))].map((r) => [r.id, r.ten]));
     return { khoa: x.khoa, ngan: x.ngan, ten: x.ten, cuaToi: toi.has(x.khoa), duocGiao: giao?.get(x.khoa) === 'phu_trach', nguoi, laToi: nguoi.length === 1 && nguoi[0].id === p.userId,
-      gv: [...gv].map(([id, ten]) => ({ id, ten })), luat: nv?.luat.get(x.khoa) ?? [], doi: !!nv?.doi.some((r) => r.phan === x.khoa && r.hv == null) };
+      gv: [...gv].map(([id, ten]) => ({ id, ten })), luat: nv?.luat.get(x.khoa) ?? [], doi: !!nv?.doi.some((r) => r.phan === x.khoa && r.hv == null),
+      ...(q.xem || toi.has(x.khoa) || giao?.has(x.khoa) ? {} : { khongXem: true }) };
   });
   /* N281: `hanGoc` = hạn tính khi đợt đã sửa hạn (web: "Về mặc định"). */
   const dsDot = ds.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay), mo: x.mo, han: x.han, hanGoc: x.hanGoc ?? null, them: x.loai === 'them', ten: x.ten ?? null }));
@@ -677,7 +695,7 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
   const em = emCuaDot(c, bo, d, homNay, true).filter((e) => !chi || chi.has(e.id));
   const o = new Map<string, 'du' | 'nhap'>();
   if (em.length) {
-    for (const r of db().prepare(`SELECT student_id, phan, du FROM bao_cao_ph WHERE dot = ? AND student_id IN (${DS_JSON})`)
+    for (const r of db().prepare(`SELECT b.student_id, b.phan, b.du FROM bao_cao_ph b WHERE b.dot = ? AND b.student_id IN (${DS_JSON}) AND (b.du = 1 OR ${CO_NHAP_SQL('b')})`)
       .all(d.ma, JSON.stringify(em.map((e) => e.id))) as any[]) o.set(`${r.student_id}:${r.phan}`, r.du ? 'du' : 'nhap');
   }
   const boBoi = new Map<number, { ten: string | null; luc: string }>();

@@ -123,12 +123,12 @@ export function HoSoGiaoVienPage() {
             {/* Mỗi cặp nhãn + ô giữ liền nhau — 375 xuống dòng giữa hai cặp, không tách "đến" khỏi ô. */}
             <span className="inline-flex items-center gap-2">
               <span className="text-[13px] text-slate-400 max-sm:sr-only">{t('Từ tuần')}</span>
-              <span className="w-[8.75rem]"><ONgay kieu="tuan" gon value={tu} ariaLabel={t('Từ tuần')} onChange={(v) => v && setTu(mondayOfDate(v))} invalid={!!kyLoi} /></span>
+              <span className="w-[10.5rem]"><ONgay kieu="tuan" gon value={tu} ariaLabel={t('Từ tuần')} onChange={(v) => v && setTu(mondayOfDate(v))} invalid={!!kyLoi} /></span>
             </span>
             <span className="inline-flex items-center gap-2">
               <span className="text-[13px] text-slate-400 max-sm:sr-only">{t('đến')}</span>
               <span aria-hidden className="text-slate-400 sm:hidden">–</span>
-              <span className="w-[8.75rem]"><ONgay kieu="tuan" gon value={den} ariaLabel={t('Đến tuần')} onChange={(v) => v && setDen(mondayOfDate(v))} invalid={!!kyLoi} /></span>
+              <span className="w-[10.5rem]"><ONgay kieu="tuan" gon value={den} ariaLabel={t('Đến tuần')} onChange={(v) => v && setDen(mondayOfDate(v))} invalid={!!kyLoi} /></span>
             </span>
             {ct && (
               <button type="button" className="nut-loc" aria-pressed onClick={() => setCt('')} title={t('Bỏ lọc chương trình')}>

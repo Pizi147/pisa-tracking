@@ -397,7 +397,7 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
       /* Netlify cắt hàm sau 10 s, bị cắt giữa giao dịch là giữ khoá ghi Turso: sắp hết giờ thì dừng — cả lô cuộn lại, 503 "chưa lưu gì". */
       chanGiaoDichNeuSapHetGio();
       try {
-        if (Object.keys(hoSo).length) updateStudent(p, s.id, hoSo, roiEmail);
+        if (Object.keys(hoSo).length) updateStudent(p, s.id, { ...hoSo, cu: {} }, roiEmail);   // lô đã so từng ô ở `kiemLo`
         const ct = { ...(r.startWeek !== undefined ? { startWeek: r.startWeek } : {}), ...(r.examDate !== undefined ? { examDate: r.examDate } : {}) };
         if (Object.keys(ct).length) updateCycle(p, c.id, ct);
         if (doiTarget) reviseTarget(p, c.id, { newTarget: r.target ?? null, reason: lyDo });

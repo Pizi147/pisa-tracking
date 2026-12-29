@@ -171,6 +171,8 @@ export function HoTroHocVienTab() {
   /* Đợt 39a-2 (N487): Admin cũng có ba góc nhìn, mở mặc định Tất cả. */
   const nguoiMacDinh = chiChamDiem ? 'tat-ca' : laCx || laGdcn || laLeadBpxl ? macDinhCx : 'toi';
   const nguoi = laQuanLy ? thamSoNguoi(params.get('nguoi') ?? nguoiDaNho(uid) ?? nguoiMacDinh) : 'tat-ca';
+  /* Ý 80 (Đợt 61): mở việc của một người bằng link (Tổng quan) cũng là đang chọn người đó — rời trang rồi quay lại vẫn còn, như chọn ở ô Chọn người. */
+  useEffect(() => { if (typeof nguoi === 'number') nhoNguoi(uid, String(nguoi)); }, [nguoi, uid]);
   /* UI-CV-TVV (mockup `tvv.html`): TVV — chỉ việc của mình, chia nhóm theo việc TVV (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ). */
   const laTvv = !laQuanLy && !!session?.nav?.hvCuaToi;
   /* VAI-1 (N76b, mockup v29 V4): Lead TVV ở "Của tôi" giữ việc TVV của em chưa có TVV — chia tab như TVV (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ);
@@ -588,7 +590,8 @@ export function HoTroHocVienTab() {
     if (params.get('bl') && /^sos_cha:\d+$/.test(k)) { setLoiMo(k); return; }
     if (coTheMoRong && !idMgmt) { daTra.current = null; setMoRong(true); return; }   // thử lại trên danh sách mọi chi nhánh, hết mới báo
     toast.push('error', e?.status === 404 && idMgmt ? t('Việc đã xoá — xem ở Đã xoá.') : e?.message || t('Không mở được việc này.'),
-      e?.status === 404 && idMgmt ? { hanhDong: { nhan: t('Đã xoá'), onBam: () => navigate('/hoc-vien/luu-tru?tab=xoa') } } : undefined);
+      e?.status === 404 && idMgmt ? { hanhDong: { nhan: t('Đã xoá'), onBam: () => navigate('/hoc-vien/luu-tru?tab=xoa') } }
+        : e?.details?.lopId ? { hanhDong: { nhan: t('Mở lớp'), onBam: () => navigate(`/hoc-vien/lop/${e.details.lopId}`) } } : undefined);   // Đợt 61 ý 62
     dong();
   };
   const moNgoai = (w: WorkItem) => {
@@ -653,7 +656,7 @@ export function HoTroHocVienTab() {
   const thuTu = useMemo(() => {
     const vt = (x: WorkItem) => thuTuCu.current?.vt.get(x.key) ?? thuTuCu.current?.vt.get(khoaGopCua(x as any) ?? '');
     return tabThuTu.flatMap((k) => chenTheoViTri((mucTheoTab.get(k) ?? []).flatMap((m) => m.items)
-      .flatMap((x) => (x.con && !moCaDong(x) ? x.con : [x])), chon && trongTabK(chon, k) ? chon : null, vt).map((x) => ({ ...x, nhom: k })))
+      .flatMap((x) => (x.con && !moCaDong(x) ? x.con : [x])), chon && trongTabK(chon, k) ? chon : null, vt, !!chon && xong.has(chon.key)).map((x) => ({ ...x, nhom: k })))
       .filter((x) => lamTaiCho(x) && (x.key === viec || !moSangTest(x, !chamCuaMinh)));   // dòng Chấm Test đổi sang trang Test nên "Việc tiếp" không dừng ở đó
   }, [mucTheoTab, tabVe, chon]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Địa chỉ (không `viec`) lúc mở panel bằng một bước lịch sử — đóng chỉ lùi khi bộ lọc chưa đổi, không thì mất lựa chọn lọc vừa bấm. */
@@ -1287,7 +1290,8 @@ export function HoTroHocVienTab() {
               </div> : coLoc ? nutXoaLoc : tab === 'van-hanh' && coVanHanh ? loiVanHanh : undefined} />
           )}
           {data && (!data.scopeEmpty || tt !== 'chua') && laViec && (mucHien.length > 0 || (coMucDx && tt !== 'chua') || (tab === 'case-hoc-thuat' && !dangTim && tt !== 'da' && !!data.paDangChay?.length)) && (
-            <DanhSachViec muc={mucHien} moHet={dangTim} nho={uid != null ? `u${uid}:${tabVe}` : undefined} dem={demMuc} soHien={10} coPt={nguoi !== 'toi' && !xemMotGv && laQuanLy}
+            /* Ý 78 (Đợt 61): panel đang mở thì danh sách hoãn tải (T8) — đổi người trên dòng hay trong panel đều phải thấy tên mới ở dòng ngay. */
+            <BaoDaGiao.Provider value={viec ? reload : null}><DanhSachViec muc={mucHien} moHet={dangTim} nho={uid != null ? `u${uid}:${tabVe}` : undefined} dem={demMuc} soHien={10} coPt={nguoi !== 'toi' && !xemMotGv && laQuanLy}
               cotHan={tt === 'da' ? t('Hoàn thành') : undefined} chan={mucHien.length > 0 && goiXong ? <div className="flex justify-center px-1 pt-1">{goiXong}</div> : undefined}
               cum={coMucDx && tt !== 'chua' && !dxRong ? { chiCuoi: tabVe === 'tat-ca', mo: moCum, doiMo: () => setCumMo(!moCum), tai: taiDx, loc: (x) => trongTabK(x, tabVe) && (tabVe === 'tat-ca' || (x.xong ?? homNay) < moc7), tim: q.trim(), so: taiDx.demLoc?.[tabVe] ?? null, luuTru: duongLuuTru } : undefined} dauPhai={tab === 'van-hanh' && coVanHanh ? loiVanHanh : null} 
               /* VX-WEB: dòng "Vừa xong" máy chủ trả không có trong `/my-work` — nhớ như việc dựng ngoài danh sách (`ngoai`) để panel tìm được. */
@@ -1295,7 +1299,7 @@ export function HoTroHocVienTab() {
               theoDoi={theoDoi} nguoiAn={xemMotGv ? nguoi : null} anNguoi={chiChamDiem} theCn={dsCn.length > 1 ? (x) => (x.cn != null ? maCn.get(x.cn) ?? null : null) : undefined}
               /* TU2-4 (mockup Ⓣ1 D1): "PA đang chạy" ngay dưới nhóm Kết quả PA (cuối tab Case học thuật) — không phải việc, không vào số việc / badge / chuông. Cùng lưới cột với các nhóm trên. */
               cuoi={tab === 'case-hoc-thuat' && !dangTim && tt !== 'da' && !!data.paDangChay?.length ? <PaDangChayKhoi ds={data.paDangChay} uid={uid ?? null} chon={viec} onMo={(x) => { if (x.key === viec) mo(x); else boChuRoi(() => mo(x)); }} /> : undefined}
-            />
+            /></BaoDaGiao.Provider>
           )}
           {(tab === 'van-hanh' || tabVe === 'tat-ca') && !khanXuyen && !!data?.daBoQua?.length && <DaBoQua ds={data.daBoQua} homNay={homNay} onKhoiPhuc={khoiPhuc} />}
           {tab === 'yeu-cau' && <YeuCauCuaToi />}
@@ -1344,7 +1348,7 @@ export function HoTroHocVienTab() {
                   )}
                   {/* Panel vẫn gắn khi thẻ "Hết việc" hiện: "Xem lại việc vừa lưu" mở lại đúng panel đã lưu (sửa / hoàn tác của chính panel). */}
                   <div hidden={!!het}>
-                    <ViecVuaLuu.Provider value={viecVuaLuu}><BaoHoanTac.Provider value={(f) => ghiHoanTac(chon.key, f)}><BaoDaGiao.Provider value={() => giaoDi.current.set(chon.key, chon)}><BaoDoiViec.Provider value={baoDoiViec}>
+                    <ViecVuaLuu.Provider value={viecVuaLuu}><BaoHoanTac.Provider value={(f) => ghiHoanTac(chon.key, f)}><BaoDaGiao.Provider value={() => { giaoDi.current.set(chon.key, chon); reload(); }}><BaoDoiViec.Provider value={baoDoiViec}>
                     <BaoDoiKhoa.Provider value={doiKhoa}><PanelViec key={`${khoaGoc.current.get(chon.key) ?? chon.key}:${lan}`} xemUrl it={chon} lopCham={lopCham} onLopCham={(id) => setParam('lc', String(id))} onDong={dong} onDaLam={() => daLam(chon)} onTaiLai={reload}
                       onTiep={keTiep ? () => mo(keTiep) : hienTai && !theoDoiChon ? () => setHet({ nhom: hienTai.nhom, ke: keNhomKhac }) : null}
                       onMo={(x) => boChuRoi(() => mo(x))} /></BaoDoiKhoa.Provider>

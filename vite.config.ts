@@ -28,8 +28,12 @@ export default defineConfig({
   server: {
     port: webPort,
     strictPort: false,
+    /* Đợt 61 ý 83: worktree của phiên khác, mockup, tài liệu nằm trong kho nhưng không thuộc app. Theo dõi chúng thì tệp ở đó đổi làm trang tải lại hoặc trắng. */
+    watch: { ignored: ['.claude/worktrees', 'thiet-ke', 'docs'].map((x) => `${projectRoot.replace(/\\/g, '/')}/${x}/**`) },
     proxy: { '/api': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: true } },
   },
+  /* Không khai thì lúc khởi động vite dò gói từ MỌI tệp HTML trong kho (mockup, worktree khác): treo lâu, có khi trang trắng. */
+  optimizeDeps: { entries: ['index.html'] },
   /* `await` cấp cao (tuDienWeb.ts) cần ES2022: Chrome / Edge 89, Firefox 89, Safari 15 trở lên. */
   build: { outDir: 'dist/web', emptyOutDir: true, target: ['es2022', 'chrome89', 'edge89', 'firefox89', 'safari15'],
     /* Phông số Inter đã cắt (~2,7 KB) dưới ngưỡng nhúng 4 KB: giữ tệp riêng để trình duyệt chỉ tải weight đang hiện (unicode-range), không nhúng cả 5 vào CSS. */

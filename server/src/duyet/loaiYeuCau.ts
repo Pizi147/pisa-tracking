@@ -346,8 +346,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         neuDuyet: `PA bắt đầu hôm nay · ghi kết quả ${chuSoTuan(soNgayKyKqPa(ngu.homNay, x?.so_buoi) / 7)} tuần một lần · hạn đầu ${ngay(hanKyGhiKetQua(ngu.homNay, null, x?.so_buoi), ngu)}.`,
         /* Rà #229: PA / Case đã xoá (PR-LUI-a2) — không có nút Mở trỏ vào chỗ không còn. */
         mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id }) : x ? undefined : '',
-        /* `ly_do` của thẻ này chính là nội dung PA, đã ở ô Đề nghị. */
+        /* `ly_do` của thẻ này chính là nội dung PA, đã ở ô Đề nghị. Đợt 61: thêm PA, không đổi PA → PA đang có ghi "Vẫn chạy", danh sách không vẽ mũi tên. */
         truong: {
+          ...(dangChay.length ? { nhanHt: 'Vẫn chạy' } : {}),
           ht: !cho ? [] : !dangChay.length ? ['Chưa có PA'] : dangChay.length === 1 ? oPa(dangChay[0]) : [`${dangChay.length} PA đang chạy`, dangChay.map((c) => oPa(c)[0]).join(' · ')],
           dn: oMoi, lyDo: null, canCu: [...canCuMoTa(cho ? x.mo_ta_case : null), ...kq], tuChoiThi: 'Case giữ như nay.', quaHan: hetCho || !x ? null : 'PA bắt đầu chạy',
         },

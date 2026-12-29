@@ -8,7 +8,7 @@ export const EN_N108 = {
   'Thứ Hai tuần bắt đầu máy chuyển lớp.': 'Monday of the start week the system moves classes.',
   'Máy giữ hướng đã chốt, không hỏi.': 'The system keeps the decided path and does not ask.',
   'Cần đổi: vào <b>Chuyển lớp</b> sửa tay.': 'To change it: open <b>Class transfer</b> and edit by hand.',
-  'Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.': 'Tab <b>Exam dates</b>: students with <b>Exam date not set</b> are at the top.',
+  'Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.': 'Tab <b>Exam schedule</b>: students with <b>Exam date not set</b> are at the top.',
   'Bấm ô lịch thi: gõ <b>dd/mm/yyyy</b> (ngày thi) hoặc <b>mm/yyyy</b> (tháng dự kiến).': 'Click the exam cell: type <b>dd/mm/yyyy</b> (exam date) or <b>mm/yyyy</b> (expected month).',
   'Bấm ô lịch thi: gõ <b>dd/mm/yyyy</b> rồi <b>Chốt ngày</b>, hoặc <b>mm/yyyy</b> rồi <b>Đặt tháng</b>.': 'Click the exam cell: type <b>dd/mm/yyyy</b> then <b>Set date</b>, or <b>mm/yyyy</b> then <b>Set month</b>.',
   'Việc TVV về Lead TVV; chi nhánh không có Lead TVV thì về Head, ở Ý thức & PH và Hồ sơ & lộ trình.': 'Consultant tasks go to the Lead consultant; without one they go to the Head, under Conduct & parents and Profiles & pathways.',

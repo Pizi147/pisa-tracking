@@ -15,7 +15,7 @@ import type { NguoiNhanTin } from './nhacNho.ts';
 import {
   NGOAI_THANG, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
-  nhomViPham, hanThucHienTuMoc, tenRoute, maTuan, nhanLoaiXuLy, VI_PHAM_TOI_DA_LAN, laChoXuLy, TEN_KHONG_NANG, laKhongNang, CACH_LAN_SQL,
+  nhomViPham, hanThucHienTuMoc, tenRoute, maTuan, nhanLoaiXuLy, VI_PHAM_TOI_DA_LAN, laChoXuLy, TEN_KHONG_NANG, laKhongNang, CACH_LAN_SQL, TEN_LAN_SQL,
 } from '../../../shared/domain/index.ts';
 
 export type XuLyEm = {
@@ -169,7 +169,7 @@ const cauViPhamXuLy = (json: string): any[] => (db().prepare(
             (SELECT MAX(t.xong_luc) FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND (t.trang_thai = 'xong' AND t.ket_qua IN ('da_sua', 'khong_sua', 'giu_nguyen') OR t.trang_thai = 'rut' AND t.xong_boi IS NOT NULL)) AS gui_lai
        FROM violations WHERE student_id IN (${ph}) AND chi_nhac = 0   /* TINH-HINH: nhắc nhở ngoài luật, bậc, việc */
      UNION ALL
-     SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, m.custom_name, m.created_at,
+     SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, ${TEN_LAN_SQL('m')}, m.created_at,
             (SELECT y.han_duyet FROM yeu_cau_duyet y WHERE y.loai = 'y_thuc' AND y.doi_tuong_loai = 'discipline_measure'
                 AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'), m.confirmed_at, m.mo_luc, m.thay_cho,
             CASE WHEN m.status = 'done' THEN EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.measure_id = m.id AND b.trang_thai = 'mo')

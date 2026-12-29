@@ -139,7 +139,7 @@ export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: reado
 /* #2606 lệch 7: + Tuyến (`/tuyen/…`, panel Meeting đọc tuyến cùng `/phoi-hop-sos/:id/meeting`) — sau Hoàn thành / đổi hạn, người, khối Tuyến trong panel vẽ lại (một GET mỗi tuyến đang mở). */
 /** N252: nhiều HV (Hoàn thành {n} HV) → MỘT lượt làm mới cho cả nhóm, không n lượt. */
 export const lamMoiGiaoViec = (sid?: number | null | readonly (number | null | undefined)[]) => lamMoiYThucTheo(['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes', '/tuyen', '/phoi-hop-sos'], { studentIds: Array.isArray(sid) ? [...sid] : [sid as number | null | undefined] });
-/** P1-02 (AUDIT-2111): Đổi người / Hoàn tác đổi người — báo danh sách Công việc giữ panel (việc rời "Của tôi"), KHÔNG qua `onDaDoi` (không tính "xong"). */
+/** P1-02 (AUDIT-2111): Đổi người / Hoàn tác đổi người — báo danh sách Công việc giữ panel (việc rời "Của tôi") và đọc lại ngay để dòng ghi tên mới, KHÔNG qua `onDaDoi` (không tính "xong"). */
 export const BaoDaGiao = createContext<(() => void) | null>(null);
 /**
  * KC-1 (N126 ⑨): đổi THUỘC TÍNH việc (Khẩn · hạn · theo dõi · mô tả · kết quả) KHÔNG phải "đã làm xong" — danh sách Công việc (panel đang mở, chưa tải lại — T8)
@@ -416,7 +416,9 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
               /* N292 ③ (thay N247 ②): một cặp nhãn "Chưa hoàn thành" / "Hoàn thành" (`TrangThaiViec`); bấm bật / tắt như cũ. */
               : ht.chiCase ? <TrangThaiViec xong={false} moLai dang={dangHt} chu={t('Chỉ còn Case')} onClick={ht.coThe ? () => void doiHoanThanh(false) : undefined} />
               : <TrangThaiViec xong={ht.xong} dang={dangHt} onClick={ht.coThe ? () => void doiHoanThanh(!ht.xong) : undefined}
-                chu={!gGoc.mo && !ht.xong ? (g.choBo ? t('Tạm dừng') : t('Đã bỏ')) : phanHt ? t('Chưa hoàn thành · {n} nội dung', { n: phanHt }) : undefined} />}
+                chu={!gGoc.mo && !ht.xong ? (g.choBo ? t('Tạm dừng') : t('Đã bỏ')) : undefined} />}
+            {/* Đợt 61: "1/2 nội dung" đứng dưới nút, nhường bề ngang cho tên người phụ trách. */}
+            {phanHt && gGoc.mo && !ht.xong && !ht.chiCase && <span className="kgv-con text-center">{t('{n} nội dung', { n: phanHt })}</span>}
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
             {ht.xong && (gGoc.conMo ?? 0) > 0 && <span className="kgv-con">{t('còn {n} việc con', { n: gGoc.conMo })}</span>}
             {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{thieuHt ? thieuHt : kqHop ? t('Còn thiếu Kết quả ↑') : g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}

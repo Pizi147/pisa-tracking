@@ -21,7 +21,7 @@ import { ghiQuyCheMo } from '../../lib/hdNgCanh.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { CacTruong, LichSuGap, lucNgan, type Truong } from '../../ui/LichSuThayDoi.tsx';
 import {
-  INTERVENTION_KIND_LABEL, MUC_BC, DIEM_CHU_TOI_DA, chuBc, chuCuaPhan, docDiemSua, gioVnHm, kqDiemBc, nhanCachXuLy, nhanMucBc, nhanOChu, phanDu, quyCheBaoCaoPh, thangCuaDot, tieuChiPhan, tuanLich,
+  INTERVENTION_KIND_LABEL, MUC_BC, DIEM_CHU_TOI_DA, chuBc, chuCuaPhan, docDiemSua, gioVnHm, kqDiemBc, nhanCachXuLy, nhanMucBc, nhanOChu, phanDu, quyCheBaoCaoPh, thangCuaDot, tieuChiPhan, trongBc, tuanLich,
   type BanGhiBc, type ChuDaGhi, type ChuDaGhiEm, type DiemGocBc, type DuLieuChuDaGhi, type InterventionKind, type MucBc, type NguoiViet, type PhanBc,
 } from '@shared/domain/index.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
@@ -77,7 +77,7 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
           quenBanXem(`/classes/${lopId}/bao-cao-ph`);
           /* PTA 30/11: em vừa đủ / hết đủ → số việc "Viết Báo cáo PH" đổi — badge / Công việc đánh dấu cũ (gộp, 0 request lúc lưu; tải lại khi đổi trang / ≥ 60 s). */
           if (r.du !== duTruoc) invalidateGop('/my-work');
-          onDoi(e.id, r.du ? 'du' : 'nhap');
+          onDoi(e.id, r.du ? 'du' : trongBc(f) ? null : 'nhap');
           return null;
         } catch (err: any) {
           moi.xd = err?.status === 409;
@@ -120,8 +120,10 @@ export function useVietBc({ lopId, dot, phan, emDau, cua = () => true, chiDoc: c
   useEffect(() => {
     const an = () => { if (document.visibilityState === 'hidden') xaHet(); };
     const roi = (ev: BeforeUnloadEvent) => { xaHet(); if ([...ban.current.values()].some((b) => b.tt === 'dang' || b.tt === 'loi' || b.o.chuaLuu())) ev.preventDefault(); };
-    document.addEventListener('visibilitychange', an); window.addEventListener('beforeunload', roi);
-    return () => { document.removeEventListener('visibilitychange', an); window.removeEventListener('beforeunload', roi); };
+    /* Đợt 61 (ý 59): có mạng lại → gửi lại mọi bài còn chữ chưa lưu (409 thì `gui` tự giữ nguyên, chờ "Tải lại"). */
+    const lai = () => { for (const [id, b] of ban.current) if (b.o.chuaLuu()) void luuNgayEm(id); };
+    document.addEventListener('visibilitychange', an); window.addEventListener('beforeunload', roi); window.addEventListener('online', lai);
+    return () => { document.removeEventListener('visibilitychange', an); window.removeEventListener('beforeunload', roi); window.removeEventListener('online', lai); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ dùng ref
   /* RA-LOI-0611: còn ô lưu lỗi → về em đó + nói rõ (trước chỉ vẽ lại, bấm như không có tác dụng). ✕ / Esc / Quay lại đã qua hộp "Bỏ chữ, đóng" → `nut` = false. */
   const baoChuaLuu = (n: number) => {
@@ -235,7 +237,7 @@ function HangThamKhao({ phan, em, tk, ky, bo, onMo }: { phan: PhanBc; em: EmPhan
           {vp.length ? <ul>{vp.map((v) => {
             const kq = nhanCachXuLy(v);
             return <li key={v.id}><button type="button" className="bbc-tk vp" title={v.chu} onClick={() => onMo({ loai: 'vi-pham', em: em.id, ten: em.ten })}>
-              <span className="d">{ngayNgan(v.ngay)}</span><b>{v.chu}</b>{kq.bac ? <ChipBac bac={kq.nhan} /> : <span className={kq.cho ? 'text-soon' : 'phu'}>{kq.nhan}</span>}</button></li>;
+              <span className="d">{ngayNgan(v.ngay)}</span><b>{v.chu}</b>{v.ngay < tk.khoang.tu && v.xuLy?.ngay && <span className="phu">{t('xử lý {ngay}', { ngay: ngayNgan(v.xuLy.ngay) })}</span>}{kq.bac ? <ChipBac bac={kq.nhan} /> : <span className={kq.cho ? 'text-soon' : 'phu'}>{kq.nhan}</span>}</button></li>;
           })}</ul> : <div className="bbc-dd"><span className="text-dim">{t('Không có')}</span></div>}
         </div>
       )}
@@ -289,7 +291,7 @@ export function RuotVietBc({ v, lopId, dot, phan, nguoiCua, tenPhan, tk = null, 
       <label className="bbc-tim">{TIM_HV}<input type="search" placeholder={t('Tìm HV')} aria-label={t('Tìm HV')} value={tim} onChange={(ev) => setTim(ev.target.value)} /></label>
       <ul aria-label={t('Học viên')}>
         {hien.map((e) => {
-          const bb = ban.get(e.id), du = duCua(e), nhap = !du && (!!e.banGhi || !!bb?.luc || !!bb?.o.chuaLuu());
+          const bb = ban.get(e.id), du = duCua(e), nhap = !du && !trongBc(bb?.form ?? e.banGhi);
           return o(e, du ? <span aria-hidden className="text-ok">✓</span> : nhap ? <span aria-hidden className="text-soon">{t('Nháp')}</span> : null, du ? t('Đủ') : nhap ? t('Nháp') : '', e.nguoi);
         })}
         {hienKhong.map((e) => o(e, <span aria-hidden className="phu">{e.nhan}</span>, e.nhan))}
