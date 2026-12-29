@@ -109,9 +109,9 @@ export async function runPrDot62cTests(t: YThucTestKit) {
   }));
   check('D62c-2c · web: cột Đầu vào chỉ đọc số máy chủ chọn, kèm "MT0"; có dòng MT0 thì không vẽ dòng Đầu vào thứ hai; ô sửa là số nhập tay', () => {
     const lop = web('modules/classes/BangHoSoLop.tsx'), ds = web('modules/students/DanhSachHvLop.tsx'), form = web('modules/students/StudentManagePanel.tsx');
-    assert(/export const soDauVao = \(r: Hang\): number \| null => r\.dauVao\?\.overall \?\? null;/.test(lop) && /r\.dauVao\?\.mt0 && <span className="dong2"[^>]*>MT0/.test(lop), 'Hồ sơ lớp');
+    assert(/export const soDauVao = \(r: Hang\): number \| null => r\.dauVao\?\.overall \?\? null;/.test(lop) && /r\.dauVao\?\.mt0 && <span className="dong2 dong2-mt0"[^>]*>MT0/.test(lop), 'Hồ sơ lớp');
     assert(/ls\.length < 3 && !ls\.some\(\(h\) => h\.kind === 'mt0'\) \? r\.dauVao/.test(lop), 'Hồ sơ lớp: một dòng');
-    assert(/h\.dauVaoMt0 \? <>\{chuSo\(h\.dauVao\)\}<span className="dong2"/.test(ds), 'Danh sách HV');
+    assert(/h\.dauVaoMt0 \? <>\{chuSo\(h\.dauVao\)\}<span className="dong2 dong2-mt0"/.test(ds), 'Danh sách HV');
     assert(/\.\.\.cycle\.baseline, \.\.\.cycle\.baseline\.nhap/.test(form), 'Sửa thông tin: ô là số nhập tay');
   });
   check('D62c-2b · chỉ có MT0 (không số nhập tay): mọi nơi lấy MT0, kể cả khi chưa nối vào lộ trình', thu(() => {
@@ -120,6 +120,23 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     chay('UPDATE learning_cycles SET baseline_attempt_id = NULL, baseline_source = NULL WHERE id = ?', h.cy);
     const x = dauVaoMoiNoi(h);
     bang([x.so, x.mt0], [moi(5.5, 6), moi(true, 4)], 'MT0 chưa nối');
+  }));
+
+  check('D62c-2d · MT0 chưa đủ kỹ năng (kể cả vì kỹ năng đã huỷ): có số nhập tay thì giữ nguyên bộ số nhập tay, không trộn; không có thì hiện phần MT0', thu(() => {
+    const h = hvFt();
+    lam(() => st.updateStudent(HEAD, h.sid, { dauVao: { listening: 4, reading: 4, writing1: 4, writing2: 4, speaking: 4 } }));
+    const mt0 = h.luot(0);
+    for (const k of ['listening', 'reading', 'writing1', 'writing2']) nhap(mt0, k, { band: 6 });
+    const nhapTay = (ten: string) => {
+      const x = dauVaoMoiNoi(h), b = x.hs.dauVao;
+      bang([x.so, x.mt0, x.w1, [b.listening, b.reading, b.writing, b.speaking]], [moi(4, 6), moi(false, 4), moi(4, 3), moi(4, 4)], ten);
+    };
+    nhapTay('thiếu Speaking');
+    chay(`UPDATE attempt_skills SET sit_status = 'cancelled' WHERE attempt_id = ? AND skill = 'speaking'`, mt0);
+    nhapTay('Speaking đã huỷ');
+    chay(`UPDATE learning_cycles SET baseline_score = NULL, baseline_listening = NULL, baseline_reading = NULL, baseline_writing = NULL, baseline_writing1 = NULL, baseline_writing2 = NULL, baseline_speaking = NULL WHERE id = ?`, h.cy);
+    const y = lam(() => hvl.danhSachHocVienLop(HEAD, {})).hocVien.find((z: any) => z.id === h.sid);
+    bang([y.dauVao, y.dauVaoMt0, y.dauVaoDu], [6, true, '3/4'], 'không có số nhập tay: phần MT0 đang có');
   }));
 
   // ---------------------------------------------------------------- ý 3 · ㉔ MT thiếu kỹ năng
