@@ -155,6 +155,7 @@ export async function runPrDot62bTests(t: any) {
   const intake: any = await import('../classes/intake.ts'), week: any = await import('../platform/week.ts'), attempts: any = await import('../fasttrack/attempts.ts'), skillSchedule: any = await import('../fasttrack/skillSchedule.ts');
   const { emailThu } = await import('../seed/emailThu.ts'), { tieuChiThu } = await import('../seed/tieuChiThu.ts');
   const { chayTrongRequest, datNguoiLam }: any = await import('../platform/nguCanhRequest.ts'), { chayHenNgay, tx }: any = await import('../db.ts');
+  const db5: any = await import('../yThuc/doiBuocSos.ts'), { docBuocDoi }: any = await import('../yThuc/tuyen.ts');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[], GVCN = P.coreTeacher, KY = week.ensurePeriod('2026-11-02').id as number;
   const hv2 = intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: 'Dot Sau Hai B HV', target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: 'dot62b' }).studentIds[0] as number;
   const MT = all("SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no", hv2).at(-1).id as number, luot = () => one('SELECT * FROM assessment_attempts WHERE id = ?', MT);
@@ -244,6 +245,18 @@ export async function runPrDot62bTests(t: any) {
     mot((x) => { phan(HEAD, x.y, `b${x.b1}`, true); phan(HEAD, x.y, `k${x.cs}`, true); const r = phan(HEAD, x.y, `b${x.b2}`, false, 'Vẫn cần gặp PH'); bang([r.trangThai, r.con], [the(x.y).trang_thai, 0], 'phần cuối bị từ chối'); bang(r.trangThai, 'duyet', 'đã duyệt một phần'); });
     mot((x) => { phan(HEAD, x.y, `b${x.b1}`, true); bang(goi(HEAD, () => yc.tuChoiYeuCau(HEAD, x.y, 'Làm đủ các bước')).trangThai, the(x.y).trang_thai, 'Từ chối cả phần còn lại'); });
   }));
+  check('D62b-18 · Đổi bước lấy lại một lần cả phần Head đã đồng ý bỏ và phần còn chờ: thẻ thôi ghi các phần đó; lấy lại hết thì thẻ đóng, không kể phần nào; Hoàn tác trả đúng', thu2(() => {
+    const mot = (fn: (x: ReturnType<typeof theBa>) => void) => { try { tx(() => { const x = theBa(); phan(HEAD, x.y, `b${x.b1}`, true); fn(x); throw HET; }); } catch (e) { if (e !== HET) throw e; } xoaNho(); };
+    const lai = (x: any, buoc: number[]) => goi(GVCN, () => db5.doiBuoc(GVCN, MT, { thay: docBuocDoi(GVCN, MT).map((b: any) => ({ id: b.id, trangThai: b.trangThai })), bo: [], lai: [...buoc.map((id) => ({ id })), { caseId: x.cs }] }));
+    const nay = (x: any) => [tt(x), the(x.y).trang_thai, (JSON.parse(the(x.y).du_lieu).daQuyet ?? []).map((q: any) => q.ma)];
+    mot((x) => {
+      const truoc = nay(x); bang(truoc, [['bỏ', 'chờ', 'chờ'], 'cho', [`b${x.b1}`]], 'tiền đề');
+      lai(x, [x.b1]); bang(nay(x), [['chạy', 'chờ', 'chạy'], 'cho', []], 'còn một phần chờ');
+      goi(GVCN, () => db5.hoanTacDoiBuoc(GVCN, MT)); bang(nay(x), truoc, 'Hoàn tác');
+    });
+    mot((x) => { lai(x, [x.b2, x.b1]); bang(nay(x), [['chạy', 'chạy', 'chạy'], 'tu_dong', []], 'lấy lại hết'); assert(!/Đồng ý/.test(JSON.stringify([the(x.y).ly_do_tu_choi, tin(x.y)])), 'kể phần đã lấy lại'); });
+  }));
+
   check('D62b-11 · GV tự thêm PA rồi tự xoá: hạn Thêm PA về đúng hạn trước đó; người có quyền duyệt Case xoá, hoặc Head duyệt thẻ xin xoá, thì đếm từ hôm nay', thu2(() => {
     datMoc(''); ch.xoaNhoHan();
     const { id } = caseMoi(20), cu = cv(id)?.due; assert(cu < TODAY, 'tiền đề');
