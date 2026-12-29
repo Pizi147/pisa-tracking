@@ -123,6 +123,9 @@ Tốc độ: ra, sửa, huỷ, thi hành quyết định chuyển lớp thườn
 - Chỗ duy nhất so nguyên chữ: xác nhận Nhận thông tin sau khi hệ thống tự chốt (`lienPhongBan.ts`), nay gỡ được cả câu cũ lẫn câu mới. Hoàn tác, đếm, lọc khác đi theo mã (`tu_rut`, `thu_hoi`), không theo chữ.
 - Phép kiểm `prDot62hHeThong`: D62h-5a quét mọi chuỗi trong `web/src`, `server/src`, `shared` (chạy trên mã cũ bắt đủ 141 chỗ), danh sách miễn nằm ở đầu tệp; D62h-5b, 5c chữ cũ đọc ra chữ mới. Phép quét không xem `migrate`, `ops`, `db.ts` (chữ in ra cửa sổ lệnh).
 
+- Phiên 62g làm nốt (nhánh `claude/dot-62g-chu-he-thong`): N434-4a tìm tin theo chữ cũ, sửa phép kiểm; `chuHeThong` nhận "— máy tự dời" mà không chứa chữ "Không dự thi" (Dot10-7c giữ nguyên); thẻ Phối hợp SOS của GV bớt một chữ, "hết hôm sau" (HD-DAI, trần 90).
+- Đã mở app ở 1440 và 1280: "Hệ thống báo SOS 1", "Hệ thống" ở Tuyến nằm một dòng, không tràn. Tuyến có "Hệ thống rút · GV không phản hồi" chưa mở xem.
+
 **Câu còn phân vân, PTA xem:**
 1. "Khôi phục vi phạm hệ thống rút" (tên dòng nhật ký): đúng nghĩa nhưng hơi khó đọc; gọn hơn có thể là "Khôi phục vi phạm đã rút".
 2. "Chưa có dữ liệu demo trong máy", "Chưa có dữ liệu mẫu trong máy" (màn chào bản chạy thử): để nguyên, hiểu là máy đang chạy bản thử.
