@@ -1,6 +1,6 @@
 import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { LUOT_TINH_NO_SQL, baiQuaHan30, boMonLich, conPhaiNhap, laChamCheo, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
-import { GV_CON_DAY_SQL, activeAt, bangLop, giuOCu, khopMon, laGvSpeaking, phanCongDaNap, type Principal } from '../permissions.ts';
+import { GV_CON_DAY_SQL, activeAt, bangLop, giuOCu, khopMon, laGvSpeaking, oCuChuaCham, phanCongDaNap, type Principal } from '../permissions.ts';
 import { KHOA_CHAM_GIAO, ghiDeHieuLuc, nguoiXemGoc } from './ghiDe.ts';
 import { docBundle, loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
@@ -178,6 +178,9 @@ export function giaoCham(): { o: (classId: number, kind: string | null | undefin
     lop: (uid, classId) => m.lop.has(`${uid}|${classId}`),
   };
 }
+/** N550: GV cũ còn bài PHẢI chấm ở lớp: ô chưa chấm vẫn do mình giữ (`laNguoiGiuO`, gồm N225) và chưa giao người khác (N287). */
+export const conBaiCham = (p: Principal, classId: number, today: string): boolean => nho(`con-bai-cham:${p.userId}:${classId}:${today}`, () =>
+  oCuChuaCham(p.userId, classId).some((o) => laNguoiGiuO(p, classId, o.skill, o.tuan, today) && (giaoCham().o(classId, o.kind, o.tuan, p.userId)?.id ?? p.userId) === p.userId));
 /**
  * 40a-1: GV của từng cột ở lưới trang Test = người giữ ô lúc thi, hoặc người được giao việc Nhập điểm; `null` = chưa có GV. Các hàng khác người (đổi GV giữa hai
  * tuần) → không ghi cột đó. Speaking chấm chéo: không ghi, đã có ô "GV chấm S".

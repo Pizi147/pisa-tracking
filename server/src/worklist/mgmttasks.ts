@@ -1,4 +1,4 @@
-import { DS_JSON, db, docKhiMo, docTruocGhi, docTruocSauCong, ghiGop, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
+import { DS_JSON, db, docKhiMo, docTruoc, docTruocGhi, docTruocSauCong, ghiGop, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
 import { CHA_TUYEN_COT, coTuyenDung, docTuyenCha, dongBoViecChinh, goTin, theoDoiViecChinh, tuyenCua, type NguoiViecChinh } from './tuyenChinh.ts';
 import { lucTuXong } from './tuXong.ts';
 import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
@@ -19,7 +19,7 @@ import { ensurePeriod } from '../platform/week.ts';
 import { ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, mucDaSua, quanKhanCn, coKhan, damBaoDong, tuTheoDoiVh, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, nguoiCuaCha, nguoiCuaChinh, nguoiVaTheoDoi, themConDuoc, themTheoDoiChinh, themTuChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN_VH, laLeadBpxl, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, mucDaSua, quanKhanCn, coKhan, damBaoDong, tuTheoDoiVh, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, nguoiCuaCha, nguoiCuaChinh, nguoiVaTheoDoi, themConDuoc, themTheoDoiChinh, themTuChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { nguoiO } from './nguoiNhan.ts';
@@ -783,11 +783,12 @@ function xemQuaTuyen(p: Principal, t: any): boolean {
   return !!db().prepare(`SELECT 1 FROM tasks WHERE cha_loai = ?1 AND cha_id = ?2 AND id != ?3 AND (assignee_user_id = ?4 OR created_by = ?4) LIMIT 1`).get(t.cha_loai, t.cha_id, t.id, p.userId)
     && laHieuLuc(p.userId, t.branch_id ?? null);
 }
-/** Việc có ở danh sách của người xem: đã xong → Đã xong "Tất cả"; đang mở → danh sách của người phụ trách. Hỏi thẳng hai danh sách, không viết lại luật. */
+/** Việc có ở danh sách của người xem: đã xong → Đã xong "Tất cả"; đang mở → danh sách của người phụ trách. Hỏi thẳng hai danh sách, không viết lại luật.
+ *  Việc đang mở chỉ hỏi cho Lead BPXL: Head, GĐCN, QT, CX, Lead TVV đã quản lý mọi việc chi nhánh mình (`coQuyenViec`), Admin không xem việc đang mở của người khác. */
 function trongDanhSach(p: Principal, t: any): boolean {
   const khoa = `mgmt:${t.id}`;
   if (t.progress === 'done') return !!dongDaXong(p, khoa);
-  if (closed(t.progress) || !t.assignee_user_id || t.assignee_user_id === p.userId) return false;
+  if (closed(t.progress) || !laLeadBpxl(p) || !t.assignee_user_id || t.assignee_user_id === p.userId) return false;
   try { return viecCuaNguoi(p, t.assignee_user_id, null, ['mgmt']).items.some((v: { key: string }) => v.key === khoa); }
   catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; return false; }   // người phụ trách ngoài phạm vi chọn
 }
@@ -956,11 +957,13 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   };
   const docConXoa = () => (conn.prepare(`${CAY_VH('?1')} SELECT COUNT(*) AS n FROM cay_`).get(taskId) as { n: number }).n;
   const xoaDuoc = (t: any) => quyenXoaViec(p, t) && chanXoaViec(t) === null;
-  docTruocSauCong(cua, () => [gioHanLo, cua, () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
+  const viecDoc = [gioHanLo, cua, () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
     docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase, demoToday,
-    () => { const t = docTask(taskId), lan = docLanTd(); docTen(t, docSubs(), docHist(), lan, mdCua(t, docTd(), lan), docNguoiChinh(t, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null)); }, () => docSubs().length && docConXoa(), () => xoaDuoc(docTask(taskId))]);
+    () => { const t = docTask(taskId), lan = docLanTd(); docTen(t, docSubs(), docHist(), lan, mdCua(t, docTd(), lan), docNguoiChinh(t, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null)); }, () => docSubs().length && docConXoa(), () => xoaDuoc(docTask(taskId))];
+  docTruocSauCong(cua, () => viecDoc);
   const gioHan = gioHanLo();
   const { t, q } = cua();
+  if (q.chiDoc) docTruoc(viecDoc);   // xem nhờ danh sách: cổng dài hơn mức `docTruocSauCong` chạy thử, phần dữ liệu vẫn đi chung lượt
   const coQuyen = q.quanLy, capNhat = coTheCapNhat(p, t);
 
   const subs = docSubs(), td = docTd(), hist = docHist(), lanTd = docLanTd();
