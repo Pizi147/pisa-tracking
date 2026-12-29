@@ -10,6 +10,7 @@ import { loiVeTam } from './sosVeTam.ts';
 import { chayHenNgay, db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import type { DongDao, YeuCauRow } from '../duyet/loaiYeuCau.ts';
+import { goDaQuyet } from '../duyet/phanThe.ts';
 import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { resultOf, routeCuaLuot } from '../fasttrack/attempts.ts';
 import { boVaiBpxl, can, type Principal } from '../permissions.ts';
@@ -381,9 +382,15 @@ export function ghiMoLaiBuoc(p: Principal, id: number): void {
     if (!boLucMo(r) || (dangCho && chon?.status !== 'pending')) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
     if (boTheoThe(r.remove_reason_code, r.remove_reason_text)) kiemHocLai(r.attempt_id);
     chayBuoc(p.userId, [r]);
-    if (dangCho) roiThe(p, r.attempt_id, chon.id);
+    if (dangCho) roiThe(p, r.attempt_id, chon.id); else if (chon) boDaQuyet(chon.id, `b${id}`);
     goTinTuXongSos({ phoiHop: [id] });
   });
+}
+/** Phần Head đã đồng ý bỏ mà GVCN khôi phục lúc thẻ còn chờ: thẻ và tin gộp thôi ghi phần đó. */
+function boDaQuyet(chonId: number, ma: string): void {
+  const y = db().prepare(`SELECT id, du_lieu FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(chonId) as { id: number; du_lieu: string } | undefined;
+  const moi = y && goDaQuyet(y.du_lieu, ma);
+  if (moi) db().prepare('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?').run(moi, y.id);
 }
 /** Sau khi một bước / kỹ năng đang chờ duyệt được Khôi phục: bớt khỏi thẻ, thẻ hết nội dung thì đóng như Rút. */
 function roiThe(p: Principal, attemptId: number, chonId: number): void {
@@ -401,7 +408,7 @@ export function moLaiKyNang(p: Principal, chonId: number, caseId: number): { cas
     if (r.status === 'removed' || (k?.trangThai !== 'xin_bo' && k?.trangThai !== 'bo')) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
     kiemHocLai(r.attempt_id);
     chayKyNang(p.userId, r.attempt_id, [caseId]);
-    if (k.trangThai === 'xin_bo') roiThe(p, r.attempt_id, chonId);
+    if (k.trangThai === 'xin_bo') roiThe(p, r.attempt_id, chonId); else boDaQuyet(chonId, `k${caseId}`);
   });
   return { caseId };
 }
