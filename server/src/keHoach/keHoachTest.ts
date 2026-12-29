@@ -32,7 +32,7 @@ import { effectiveSkillDeadline, ensurePeriod, ensurePeriods, mondayOf } from '.
 import { VANG_TUAN_SQL, VANG_TUAN_THUONG_SQL, laVangTuan, laVangTuanThuong } from './tinVang.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { chupLichLo } from './hoanTacLich.ts';
-import { chupSosMotEm, noiSosLo } from './hoanTacSos.ts';
+import { CO_VIEC_SOS, chupSosMotEm, noiSosLo } from './hoanTacSos.ts';
 import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock } from '../classes/schedule.ts';
 import { planRegularTests, programmeByCode, programmeOfClass, CAU_DA_CO_BAI, CAU_TRUNG_TEST, taoCheckpointTay, kemTenBai, tenBaiLop } from '../normal/regular.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
@@ -1488,7 +1488,7 @@ export function docFtTheoLo(studentIds: number[]) {
   });
   const cycleIds = [...cycleCua.values()].map((c) => c.id as number);
   const luot: any[] = [];
-  theoLo(cycleIds, (lo, ph) => { luot.push(...conn.prepare(`SELECT * FROM assessment_attempts WHERE cycle_id IN (${ph}) ORDER BY attempt_no`).all(...lo) as any[]); });
+  theoLo(cycleIds, (lo, ph) => { luot.push(...conn.prepare(`SELECT *, ${CO_VIEC_SOS} AS co_sos FROM assessment_attempts a WHERE cycle_id IN (${ph}) ORDER BY attempt_no`).all(...lo) as any[]); });
   const ids = luot.map((a) => a.id as number);
   const rows = loadSkillRows(ids);
   const diem = new Map<number, any[]>();
@@ -1751,6 +1751,7 @@ export function xepHangLoat(p: Principal, i: {
     try {
       /* Mỗi em một `tx` riêng (`motEm`): lỗi của em này không huỷ các em khác (R9b, Q1). */
       let sos: number | null = null;
+      const coSos = !!lo?.luot.find((a) => a.id === attemptId)?.co_sos;   // N541 ⑤
       const luuEm = () => {
       if (dong.hanhDong === 'tao') {
         if (theoBai) xepMoiThuong(p, { classId: i.classId, studentId: dong.studentId, kind: i.kind!, tuan, force: true });
@@ -1761,15 +1762,16 @@ export function xepHangLoat(p: Principal, i: {
         /* Đợt 53: Thi lại đóng Case, PA, việc SOS của HV — chụp kèm để Hoàn tác trả lại (như Xoá kỹ năng ở hộp MT). */
         sos = chupSosMotEm(p, dong.studentId, () => { for (const [periodId, skills] of theoTuan) thiLai(p, { attemptId: attemptId!, skills, periodId, lyDo: i.lyDo ?? '', force: true }); });
       } else {
-        luuDot(p, {
+        const luu = () => luuDot(p, {
           attemptId: attemptId!, force: true, reason: i.lyDo?.trim() || null, khongBaoGvcn: theoBai, khongBaoMt: true,
           /* Kỹ năng đang bỏ khỏi đợt mà vẫn có bài dời (rà #282: lượt đã huỷ hết kỹ năng) → `bo: false` = đưa lại rồi đặt tuần. */
           kyNang: doi.map((b) => ({ skill: b.skill, periodId: tuanDung[b.skill]!,
             ...(lo?.rows.get(attemptId!)?.some((r: any) => r.skill === b.skill && !r.required) ? { bo: false } : {}) })),
         });
+        if (coSos) sos = chupSosMotEm(p, dong.studentId, luu); else luu();
       }
       };
-      chup.motEm(dong.studentId, luuEm, dong.viec === 'thi-lai');
+      chup.motEm(dong.studentId, luuEm, dong.viec === 'thi-lai' || coSos);
       if (sos) sosLo.push(sos);
       if (dong.hanhDong === 'doi' && dong.viec !== 'thi-lai') soEmDoi += 1;   // T11 (lớp thường) · S5 L43 (MT): một chuông cả lớp
       daLuu += 1;

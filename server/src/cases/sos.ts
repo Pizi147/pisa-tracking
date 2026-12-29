@@ -1,5 +1,5 @@
 import { chuCaseTamTheoLop, oCuaHangMuc, phanCongCuaLuot, suggestCaseOwner } from './owner.ts';
-import { db, docTruocGhi } from '../db.ts';
+import { db, docTruocGhi, henTruocCommit } from '../db.ts';
 import { BO_MT_THEM_SQL,
   ENTRY_SKILLS, ENTRY_SKILL_LABEL,
   DUOI_KY_VONG_KCK, LY_DO_CHO_DUYET_BO, SIGNAL_WITHDRAW_SCORE_FIXED, SOS_LABEL, SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, hanXacNhan, khongKyVong, luotSinhViec,
@@ -392,7 +392,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
     /* OV-13a: lượt không còn điểm dưới kỳ vọng nào để xét (xoá hết điểm) — Case tạm của lượt xoá theo. */
     if (isFastTrackMock(attempt, scoringModeOf(attempt))) {
       const k = keHoachCaseTam(attempt, []);
-      if (k.coViec && !diem && result.overall === null) veTamSos(db(), [attempt.id], true);
+      if (k.coViec && !diem && result.overall === null) henVeTam(attempt.id);
       xoaCaseTamThua(p.userId, attempt.id, attempt.student_id, k.xoa);
     }
     return null;
@@ -908,10 +908,22 @@ export function docChoXetSos(attempt: any, result: AttemptResult, failing: reado
   return [wCu, () => caseXoaSos(attempt.id, failing), ...(result.chot ? [] : [() => keHoachCaseTam(attempt, failing), () => caseCuChuaMoTa(attempt, failing)])];
 }
 
+/**
+ * N541: rút việc SOS ở CUỐI lần lưu, và chỉ khi lúc đó lượt vẫn chưa chốt: một lần lưu có thể đi qua lúc "hết chốt" rồi chốt lại (xoá kỹ năng đã có điểm: xoá điểm, rồi bỏ kỹ năng) —
+ * rút ngay thì việc sinh lại với hạn mới, tin mới dù không ai đổi gì. Hỏi lại từ dữ liệu vì phần hẹn còn cả khi savepoint của một HV trong lô đã cuộn lại.
+ */
+function henVeTam(attemptId: number): void {
+  const xet = () => {
+    const a = db().prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any, r = a && a.status !== 'cancelled' ? resultOf(a) : null;
+    if (r && (!r.chot || (r.overall === null && r.sosLevel === null))) veTamSos(db(), [attemptId], true);
+  };
+  if (!henTruocCommit(`sos-ve-tam:${attemptId}`, xet)) xet();
+}
+
 /** Đồng bộ Case tạm của lượt chưa chốt (gọi từ `raiseSignalsForResult`): xoá Case tạm thừa, sinh Case tạm còn thiếu. Trả số Case tạm vừa sinh. */
 function dongBoCaseTam(actor: number | null, attempt: any, result: AttemptResult, failing: readonly string[], entry: EntryBands, detectedAt: string, rutViec = false): string[] {
   const k = keHoachCaseTam(attempt, failing);
-  if (rutViec && k.coViec) veTamSos(db(), [attempt.id], true);
+  if (rutViec && k.coViec) henVeTam(attempt.id);
   xoaCaseTamThua(actor, attempt.id, attempt.student_id, k.xoa);
   for (const skill of k.tao) {
     const category = categoryOf(skill) as CaseCategory;
@@ -1052,6 +1064,14 @@ export function goChuCase(luot: readonly number[], chuaDoc = false): void {
     else conn.prepare('UPDATE notifications SET title = ?, hv = ? WHERE id = ?')
       .run(`Việc mới · Case SOS · MT${r.so} · ${con.length === 1 ? tenHvCua(con[0]).full_name : `${con.length} HV`} · ${r.lop}`, JSON.stringify(con), r.id);
   }
+}
+/** Hoàn tác lần lưu làm SOS về tạm (N541 ⑤): Case vừa chạy lại → HV về tin `case-mt:` của người giữ. Người còn tin có HV này (đã đọc nên không gỡ) thì không báo lại. */
+export function traChuCase(caseIds: readonly number[], actor: number | null): void {
+  if (!caseIds.length) return;
+  const ds = db().prepare(`SELECT c.id, a.id AS aid FROM sos_cases c JOIN assessment_attempts a ON a.id = c.attempt_id WHERE c.id IN (SELECT value FROM json_each(?))
+      AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key = 'case-mt:' || a.class_id || ':' || a.attempt_no AND n.user_id = c.owner_user_id
+        AND EXISTS (SELECT 1 FROM json_each(n.hv) j WHERE j.value = a.student_id))`).all(JSON.stringify(caseIds)) as { id: number; aid: number }[];
+  for (const aid of new Set(ds.map((c) => c.aid))) baoChuCase(db().prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(aid), ds.filter((c) => c.aid === aid).map((c) => c.id), actor);
 }
 
 

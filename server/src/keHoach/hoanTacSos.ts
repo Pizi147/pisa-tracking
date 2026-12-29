@@ -12,10 +12,12 @@ import { coNguoiLam } from '../yThuc/chonBuocSos.ts';
 import { goThayMt } from '../yThuc/phoiHop.ts';
 import { goKhepGiuaChung } from '../yThuc/sosCha.ts';
 import { caseCoNguoiLam } from '../cases/chonKyNang.ts';
-import { goChuCase } from '../cases/sos.ts';
+import { goChuCase, traChuCase } from '../cases/sos.ts';
 
 const LOAI = 'ke_hoach.lich.sos';
 type Dong = Record<string, unknown>;
+/** Lượt `a` đang có việc SOS: đổi lịch của nó thì phải chụp cả phần SOS. */
+export const CO_VIEC_SOS = 'EXISTS (SELECT 1 FROM sos_coordination_actions x_ WHERE x_.attempt_id = a.id)';
 type Muc = { k: 'sua' | 'tao' | 'xoa'; bang: string; truoc: Dong[]; sau: Dong[] };
 
 /** Bảng cha trước bảng con; điều kiện theo HV nên bền qua lần lưu (luật của `chupKhac`). Bảng sót → D35-11 (so cả DB) đỏ. */
@@ -28,11 +30,13 @@ export function dongSos(sid: number): DongChup[] {
     theo('viec_sos_cha', 'attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?)'),
     theo('sos_coordination_actions', 'student_id = ?'), theo('meeting_phan', `student_id = ? OR phoi_hop_id IN ${ph}`, 2),
     theo('viec_bao_ph', 'student_id = ?'), theo('viec_bao_ph_lan', `viec_id IN ${bp}`), theo('thung_rac', 'hoc_vien_id = ?'),
+    theo('yeu_cau_duyet', 'hoc_vien_id = ?'),
     ...['viec_theo_doi', 'viec_giao_lan'].map((bang): DongChup => ({ bang, args: [JSON.stringify([sid])], k: 'ca',
       dk: `${theoViec()} OR (loai = 'case' AND ref_id IN (SELECT id FROM sos_cases WHERE student_id IN (SELECT value FROM json_each(?1))))
         OR (loai = 'sos' AND ref_id IN (SELECT id FROM assessment_attempts WHERE student_id IN (SELECT value FROM json_each(?1))))` })),
     theo('notifications', `(entity_type = 'sos_case' AND entity_id IN ${cs}) OR (entity_type = 'case_intervention' AND entity_id IN (SELECT id FROM case_interventions WHERE case_id IN ${cs}))
-      OR (entity_type = 'sos_coordination_action' AND entity_id IN ${ph}) OR (entity_type = 'viec_bao_ph' AND entity_id IN ${bp})`, 4),
+      OR (entity_type = 'sos_coordination_action' AND entity_id IN ${ph}) OR (entity_type = 'viec_bao_ph' AND entity_id IN ${bp})
+      OR (entity_type = 'yeu_cau_duyet' AND entity_id IN (SELECT id FROM yeu_cau_duyet WHERE hoc_vien_id = ?)) OR (entity_type = 'student' AND entity_id = ?)`, 6),
     /* Chuông của lượt: dòng MỚI do bản ghi lịch chụp; ở đây dòng cũ mà lần lưu ghi lại. */
     { bang: 'notifications', dk: `entity_type = 'assessment_attempt' AND entity_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?)`, args: [sid], k: 'sua' },
   ];
@@ -93,6 +97,9 @@ function daoMot(p: Principal, dao: number, g: BanGhiDao): boolean {
   daoLai(conn, loc((c) => dao2.includes(c)), p.userId);
   goKhep();
   goChuCase([...new Set(muc.filter((m) => m.bang === 'sos_cases').flatMap((m) => m.sau.map((d) => Number(d.attempt_id))))]);   // N503
+  /* N541: Case thôi chạy trong lần lưu (về tạm, đóng theo điểm) nay chạy lại → HV về tin gộp. */
+  const chay = (d: Dong) => !d.tam && !d.chon_sos && d.status !== 'done';
+  traChuCase(muc.filter((m) => m.bang === 'sos_cases' && m.k === 'sua').flatMap((m) => m.truoc.filter((d, i) => chay(d) && !chay(m.sau[i]) && dao2.includes(Number(d.id))).map((d) => Number(d.id))), p.userId);
   if (dao2.includes(0)) goThayMt(luot, p.userId);
   for (const id of dao2.filter(Boolean)) writeAudit({ actorUserId: p.userId, action: 'case.hoan_tac_chot', entityType: 'sos_case', entityId: id, after: { dao } });
   return dao2.length === nhom.length;
