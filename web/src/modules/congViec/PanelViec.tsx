@@ -150,7 +150,7 @@ export function PanelViec(p: PropsViec) {
   return (
     <BaoHoanTacCase.Provider value={caseVeMo}><NhapViec khoa={p.it.key} cu={khoaGopCua(p.it)}>   {/* N272 a3: nhóm còn một HV đổi khoá `gop:…` → `action:…` — nháp cũ theo sang */}
       <HienLaiPanel.Provider value={dangXemCase ? xem.lui : null}>
-        <XemCaseViec.Provider value={caseViec !== null ? () => xem.vao('case') : null}><MoCaseTaiCho.Provider value={(id) => xem.vao(`case-${id}`)}>
+        <XemCaseViec.Provider value={caseViec !== null ? () => xem.vao('case') : null}><MoCaseTaiCho.Provider value={(id) => { if (!kv?.mo(id, true)) xem.vao(`case-${id}`); }}>
           <div ref={lopViec} hidden={dangXemCase}>
             <HanViecXong.Provider value={xong ? { han: p.it.due ?? null } : null}><BocThan k={khungCua(p.it)} xem={chiXem} onXoa={p.onDong} dau={dauXong} tin={tinGiao} khoa={!!p.it.chiXem} cuoi={khacHv}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan></HanViecXong.Provider>
           </div>
@@ -512,7 +512,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
     ...dauViec({ em: null, lop: it.classCode, ngCanh: [mt, it.contextLabel?.replace(/^MT\d+(?: · )?/, '') || (cha?.tuanThi ? tuanLich(cha.tuanThi, hn) : null)].filter(Boolean).join(' · ') || null }),
     tieu: <span>{doi.dangMo ? t('Đổi bước SOS') : cha?.viecChon ? t('Chọn bước SOS') : 'SOS'} · {hvId != null ? <Link className="text-slate-100 di-trang no-underline" to={duongHoSoHocVien(hvId)}>{tenHv}</Link> : tenHv}</span>,
   };
-  if (mucSos) dauSos.dong2.unshift(<ChipSos muc={mucSos} dot={mt} ten={tenHv} />);
+  if (mucSos) dauSos.dong2.unshift(<ChipSos muc={mucSos} tam={veTam} dot={mt} ten={tenHv} />);
   const duong = (x: string) => `/phoi-hop-sos/luot/${cha?.attemptId}/viec-chinh/${x}`;
   /* N434: Mở lại / Hoàn tác mở lại lượt chưa chọn bước → Tuyến đọc lại (dòng chọn đổi trạng thái). */
   const sau = (c: ChaSos) => { if (c.viecChon !== cha?.viecChon) invalidate('/tuyen'); setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };

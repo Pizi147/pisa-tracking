@@ -1337,7 +1337,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
           : dangChay ? t('Đã ghi kết quả') : t('Đã ghi kết quả · PA đã xong')}
           {fSua && <> · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setForm({ suaKq: fSua.id })}>{t('Sửa')}</button></>}</p>
       )}
-      {!formKq && daXoa.map((x) => <DongDaXoaKq key={x.thungRacId} x={x} ngan={ngan} lamMoi={lamMoi} />)}
+      {daXoa.map((x) => <DongDaXoaKq key={x.thungRacId} x={x} ngan={ngan} lamMoi={lamMoi} />)}
       {formKq ? (
         <div className="pa-than">
           {/* Khung v75: đang ghi kết quả thì nội dung PA là bảng chỉ đọc ngay trên form; xem đủ PA thì bấm thẻ ở bước Phương án. Ghi Mini Test: không bảng (chủ SP 02/12). */}
@@ -1778,17 +1778,18 @@ function SuaXemLai({ f }: { f: any }) {
   );
 }
 
-/** Điểm cô tự chấm: LUÔN có chữ "cô chấm" — một con số 6.5 đứng trơ sẽ bị đọc nhầm thành điểm mock. */
+/** Điểm giáo viên ghi ở Kết quả: LUÔN có nhãn "Đánh giá band điểm" (N547) — một con số 6.5 đứng trơ sẽ bị đọc nhầm thành điểm MT. */
 function MetricPills({ metrics, ct = null }: {
   ct?: string | null;
   metrics?: DongDiem[] | null;
 }) {
   if (!metrics?.length) return null;
   return (
-    <span className="mt-1 flex flex-wrap gap-1">
+    <span className="mt-1 flex flex-wrap items-center gap-1">
+      <span className="lsc-mo">{t('Đánh giá band điểm')}:</span>
       {metrics.map((m) => (
         <Nhan key={`${m.skill}:${m.component ?? ''}`} tone="muted">
-          {t('cô chấm {x} {x2}', { x: m.component ?? tenMon(ct, m.skill), x2: m.total ? `${m.score}/${m.total}${m.band != null ? ` · Band ${fmtBand(m.band)}` : ''}` : fmtBand(m.score) })}
+          {m.component ?? tenMon(ct, m.skill)} {m.total ? `${m.score}/${m.total}${m.band != null ? ` · Band ${fmtBand(m.band)}` : ''}` : fmtBand(m.score)}
         </Nhan>
       ))}
     </span>
@@ -1832,7 +1833,7 @@ function buildLichSu(data: CaseDetail): MucLichSu[] {
   for (const f of data.followups ?? []) {
     const iv = f.interventionId ? (data.interventions ?? []).find((x: any) => x.id === f.interventionId) : null;
     const ten = iv ? tenKhac(iv) ?? dich(INTERVENTION_KIND_LABEL[iv.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? iv.kind)
-      : f.interventionId ? t('Kết quả PA') : f.metrics?.length ? t('Điểm giáo viên tự chấm') : t('Theo dõi chung');
+      : f.interventionId ? t('Kết quả PA') : f.metrics?.length ? t('Đánh giá band điểm') : t('Theo dõi chung');
     const moTa = iv ? dichDu(moTaPa(iv)) : '';
     out.push({ key: `f${f.id}`, on: f.observedOn, kq: f, pa: f.interventionId ?? null, ten, moTa: moTa && moTa !== ten ? moTa : undefined });
   }

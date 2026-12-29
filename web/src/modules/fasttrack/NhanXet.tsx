@@ -18,6 +18,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 export function viDuNhanXet(kyNang: string | null | undefined): string {
   if (kyNang === 'listening') return t('Ví dụ: Nghe phần 3 còn chậm, cần luyện thêm dạng điền bảng');
   if (kyNang === 'reading') return t('Ví dụ: Sai nhiều câu True/False/Not Given, đọc chậm passage 3');
+  if (kyNang === 'writing1') return t('Ví dụ: Thiếu câu tổng quan, chưa so sánh số liệu');
   if (kyNang?.startsWith('writing')) return t('Ví dụ: Task 2 thiếu ví dụ cụ thể, câu phức còn sai ngữ pháp');
   if (kyNang === 'speaking') return t('Ví dụ: Part 2 chưa nói đủ 2 phút, phát âm đuôi -s còn sai');
   return t('Vấn đề học thuật của kỹ năng — không ghi ý thức, chuyện ngoài bài');

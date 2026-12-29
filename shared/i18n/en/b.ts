@@ -462,8 +462,6 @@ const EN_B_WEB = {
   'HV có làm bài?': 'Did they sit?',
   'Task {x} chưa có · ': 'Task {x} missing · ',
   'Writing = (Task 1 + Task 2 × 2) / 3 khi đủ hai task': 'Writing = (Task 1 + Task 2 × 2) / 3 once both tasks are in',
-  'Người chấm': 'Marker',
-  'Người chấm Speaking': 'Speaking marker',
   'Nhận xét Task {nTask}': 'Task {nTask} comment',
   'Nhóm nguyên nhân': 'Cause groups',
   'Lý do sửa (tuỳ chọn)': 'Reason for change (optional)',

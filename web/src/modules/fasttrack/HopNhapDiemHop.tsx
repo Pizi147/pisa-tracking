@@ -391,9 +391,9 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       ))}
       {laS && !vang && nhapDuoc && (
         <div className="flex items-center gap-2" data-chon-nguoi ref={oNguoiChamRef}>
-          <span className="shrink-0 text-xs font-medium text-slate-300">{t('Người chấm')}{canChonGv && <span aria-hidden className="text-bad"> *</span>}</span>
+          <span className="shrink-0 text-xs font-medium text-slate-300">{t('GV chấm')}{canChonGv && <span aria-hidden className="text-bad"> *</span>}</span>
           <div className="min-w-0 flex-1 rounded-md" style={stSai(loi?.o === O_NGUOI_CHAM)}>
-            <ChonNguoi value={gv} onChange={setGv} nhom={ctx.khongCheo ? 'nhan_vien' : 'gv_speaking'} choNgoai macDinhTrong={t('Chưa chọn')} ariaLabel={t('Người chấm Speaking')} disabled={busy} />
+            <ChonNguoi value={gv} onChange={setGv} nhom={ctx.khongCheo ? 'nhan_vien' : 'gv_speaking'} choNgoai macDinhTrong={t('Chưa chọn')} ariaLabel={t('GV chấm Speaking')} disabled={busy} />
           </div>
         </div>
       )}
