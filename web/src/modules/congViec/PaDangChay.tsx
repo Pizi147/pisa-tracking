@@ -59,12 +59,12 @@ const gomTheoLop = (ds: readonly PaDangChay[]): Nhom[] => {
   return [...m.values()].sort((a, b) => a.ds[0].han.localeCompare(b.ds[0].han) || (a.lop ?? '').localeCompare(b.lop ?? '') || a.ds[0].paId - b.ds[0].paId);
 };
 
-/** Chữ nháp ("nháp 2 / 6 · 12/09") — cuối ô thông tin; không nháp → rỗng (bấm dòng đã mở đúng form Ghi kết quả). */
+/** Chữ nháp ("nháp 2 buổi · 12/09") — cuối ô thông tin; không nháp → rỗng (bấm dòng đã mở đúng form Ghi kết quả). */
 const chuNhap = (nhap: NhapPaMoi, ngan: (d: string) => string) => {
   if (!nhap) return '';
   const d = new Date(nhap.luc);
   const ngay = Number.isNaN(d.getTime()) ? '' : ngan(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
-  const buoi = nhap.soBuoi != null ? `${nhap.soBuoi}${nhap.buoiDuKien != null ? ` / ${nhap.buoiDuKien}` : ''}` : '';
+  const buoi = nhap.soBuoi != null ? t('{n} buổi', { n: nhap.soBuoi }) : '';
   return [t('nháp'), buoi && ` ${buoi}`, ngay && ` · ${ngay}`].filter(Boolean).join('');
 };
 
