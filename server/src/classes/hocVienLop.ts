@@ -232,7 +232,8 @@ export function danhSachHocVienLop(
    * `lopGon`: tập lớp có ngay sau câu lớp (`lopTrongPhamVi`, cùng tập + thứ tự với `listClassSummaries`; đang tìm thì cùng luật khớp `lopKhopTim`), không chờ các số đếm của lớp.
    */
   const q = (f.q ?? '').trim();
-  const xt = [...lopXemTam(p, today).map((x) => ({ ...x, conXem: true })), ...lopKetThucCuaGv(p).map((x) => ({ classId: x.classId, den: xemCuDen(x.ketThuc, false), conXem: x.conXem }))];
+  const xt = [...lopXemTam(p, today).map((x) => ({ ...x, conXem: true })), ...lopKetThucCuaGv(p).map((x) => ({ classId: x.classId, den: xemCuDen(x.ketThuc, false), conXem: x.conXem }))]
+    .filter((x) => can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: x.classId }));   // hết vai ở chi nhánh của lớp thì bấm vào là 403
   const lopToi = new Set(phanCong.map((a) => a.classId));
   const locLop = <T extends { id: number }>(rows: T[]): T[] => (dangDung === 'toi' ? rows.filter((r) => lopToi.has(r.id)) : dangDung === 'cua-toi' ? rows.filter((r) => lopCuaToi.has(r.id)) : rows);
   const docLopXt = () => (conn.prepare(

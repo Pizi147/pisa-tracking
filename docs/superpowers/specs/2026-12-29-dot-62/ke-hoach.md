@@ -164,3 +164,6 @@ Gộp vào `claude/dot-62` → rà diff, `/code-review high` cho 62a, 62b, 62c, 
 - Khung thi thật ở Hồ sơ HV: Hoàn tác điểm xong bấm Esc thì đóng cả hộp điểm lẫn khung. Không mất điểm (62c).
 - Panel lượt ở Phân tích › SOS: chấm bù xong, ô phía sau còn ghi "chưa chấm" tới khi mở lại (62c).
 - Panel Báo cáo PH mở từ Đang theo dõi ghi "Phụ trách: Chưa có người", trong khi Công việc của Admin có tên.
+- GV cũ chấm xong bài cuối ở lớp cũ thì không sửa lại được ô đó (có từ trước, 62d).
+- Học tiếp giữ lớp đặt trước bản này rồi dời tuần: tin TVV chưa đọc còn ghi tuần cũ (62i; bản chép không có hẹn nào loại này).
+- Dọn máy: scratchpad của phiên 62h có `that/cu` chứa lối tắt `node_modules` trỏ về kho chính. Gỡ lối tắt trước, không xoá đệ quy thẳng.

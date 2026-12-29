@@ -617,11 +617,8 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
     lam.set(x, lx && lx.xong === x.xong ? lx.nguoi : quaBam(x) ? x.nguoiBam! : x.ownerId as number);
     if (x.nguoiBam != null && x.nguoiBam !== lam.get(x)) daBam.add(x);
   }
-  const bang = bangLop();
+  const bang = bangLop(), xongDong = dongXong(bang);
   const ctCua = (id: number | null | undefined) => (id ? bang.get(id)?.ct ?? null : null);
-  const khungCua = (id: number | null | undefined) => (id == null || !bang.has(id) ? null : bang.get(id)!.isFastTrack ? 'ft' as const : 'thuong' as const);
-  const xongDong = (d: Omit<ViecXong, 'xong' | 'dung' | 'khung'>, xong: string): ViecXong =>
-    ({ ...d, urgency: 'normal', khung: khungCua(d.classId), actionLabel: '', xong, dung: !d.due || xong <= d.due });
 
   /* 1. Kết quả PA: mọi kỳ của PA có lần ghi trong 7 ngày (chỉ mục `idx_followup_iv`) → kỳ có lần ghi ĐẦU trong 7 ngày. */
   const kq = docKq().filter((r) => trong(String(r.xong).slice(0, 10)));
@@ -699,14 +696,9 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
     for (const it of gomBaiNhapDiem(p, homNay, ctCua, dongs)) out.push(xongDong({ ...it, key: khoaGiaoCham(it.key, o[0].nguoi) } as ViecGopDuoc, xong));
   }
 
-  /* 3. Việc tay Hoàn thành — `completed_at` là ISO (UTC): lọc thô từ đêm trước, so đúng theo ngày giờ VN. */
-  const vtx = docVtx();
-  ganGio(vtx, homNay);   // N326
+  /* 3. Việc tay Hoàn thành. */
+  out.push(...dongTayXong(docVtx(), w, homNay, xongDong));
   const gioHan = gioHanLo();
-  for (const { xongLuc, ...it } of vtx) {
-    const xong = ngayTheoGioVN(xongLuc);
-    if (xong && trong(xong)) out.push({ ...xongDong(it as ViecGopDuoc, xong), dung: dungHan(it.due, it.gio, xongLuc) });
-  }
   /* 4. XM SVX (chủ SP 09/12): việc chính "SOS · {HV}" đã xong — một câu; panel `PanelViecChinhSos` tự nạp chi tiết. PR-68 (N278 ①): dòng của người phụ trách
      (Head giao `phu_trach_id`, không thì GVCN lớp em lúc xong) VÀ người bấm (`xong_boi`) — việc tự xong / thay MTn / người khác bấm thay vẫn ở Đã hoàn thành người phụ trách.
      ponytail: người phụ trách = GVCN lớp em lúc xong, bỏ nhánh lớp gốc của `nguoiGiuCha` (em rời lớp) — đọc `nguoiGiuCha` nếu chủ SP báo lệch. */
@@ -737,11 +729,35 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
       if (r.xong_boi !== nguoi) daBam.add(v);
     }
   }
+  return dienNguoi(p, out, lam, daBam).sort((a, b) => b.xong.localeCompare(a.xong));
+}
+
+const dongXong = (bang: ReturnType<typeof bangLop>) => (d: Omit<ViecXong, 'xong' | 'dung' | 'khung'>, xong: string): ViecXong => {
+  const l = d.classId == null ? undefined : bang.get(d.classId);
+  return { ...d, urgency: 'normal', khung: l ? (l.isFastTrack ? 'ft' : 'thuong') : null, actionLabel: '', xong, dung: !d.due || xong <= d.due };
+};
+/** Việc tay Hoàn thành — `completed_at` là ISO (UTC): lọc thô từ đêm trước, so đúng theo ngày giờ VN. */
+function dongTayXong(vtx: ReturnType<typeof viecTayXongCuaToi>, w: { tu: string; den: string }, homNay: string, xongDong: ReturnType<typeof dongXong>): ViecXong[] {
+  ganGio(vtx, homNay);   // N326
+  return vtx.flatMap(({ xongLuc, aiTen: _, ...it }) => {
+    const xong = ngayTheoGioVN(xongLuc);
+    return xong && xong >= w.tu && xong <= w.den ? [{ ...xongDong(it as ViecGopDuoc, xong), dung: dungHan(it.due, it.gio, xongLuc) }] : [];
+  });
+}
+const docTayMot = (id: number, tu: string, homNay: string) => nho(`tay-xong:${id}:${tu}:${homNay}`, () => viecTayXongCuaToi({ id }, addDaysIso(tu, -1), homNay));
+/** Đúng MỘT việc tay đã xong, cùng dòng với `viecXongCua` (mở panel, link): không dựng cả danh sách để lấy một dòng. */
+function viecTayXongMot(p: Principal, id: number, w: { tu: string; den: string }, ai: readonly number[] = [p.userId]): ViecXong[] {
+  const homNay = demoToday();
+  const ds = docTayMot(id, w.tu, homNay).filter((v) => ai.includes(v.ownerId as number));
+  return dienNguoi(p, dongTayXong(ds, w, homNay, dongXong(bangLop())), undefined, undefined, new Map(ds.map((v) => [v.ownerId as number, v.aiTen ?? ''])));
+}
+/** `lam` = người làm khi khác người giữ; `daBam` = dòng có người bấm khác người làm; `coTen` = tên đã đọc sẵn. */
+function dienNguoi(p: Principal, out: ViecXong[], lam: ReadonlyMap<ViecXong, number> = new Map(), daBam: ReadonlySet<ViecXong> = new Set(), coTen: ReadonlyMap<number, string> = new Map()): ViecXong[] {
   /* XM-2 (v34 .ht-tin): hàng "Hoàn thành · người lúc xong · Phụ trách nay" ở panel — tên người làm + người nay giữ khi khác `p` (một người: thường 0 câu; nhiều người: một câu). */
   const lamCua = (v: ViecXong) => lam.get(v) ?? v.ownerId;
-  const khac = [...new Set(out.flatMap((v) => [v.ownerId, lamCua(v), daBam.has(v) ? v.nguoiBam : null]).filter((id): id is number => !!id && id !== p.userId))];
-  const tenNay = new Map<number, string>(khac.length ? (db().prepare('SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(khac)) as any[])
-    .map((u) => [u.id as number, u.full_name as string]) : []);
+  const khac = [...new Set(out.flatMap((v) => [v.ownerId, lamCua(v), daBam.has(v) ? v.nguoiBam : null]).filter((id): id is number => !!id && id !== p.userId && !coTen.has(id)))];
+  const tenNay = new Map<number, string>([...coTen, ...(khac.length ? (db().prepare('SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(khac)) as any[])
+    .map((u) => [u.id as number, u.full_name as string] as const) : [])]);
   tenNay.set(p.userId, p.fullName);
   for (const v of out) {
     const ai = lamCua(v);
@@ -750,7 +766,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
     /* N274: Leader xem nhiều người — dòng người khác làm: cột Phụ trách = người làm, mở như việc người khác (không "của tôi"). */
     if (ai != null && ai !== p.userId) { v.mine = false; v.owner = tenNay.get(ai) ?? v.nguoiXong; }
   }
-  return out.sort((a, b) => b.xong.localeCompare(a.xong));
+  return out;
 }
 
 /** N142: Đã hoàn thành (Công việc) = 30 ngày gần nhất; việc xong cũ hơn ở Lưu trữ › Công việc (`cu`). */
@@ -790,10 +806,28 @@ export function daXongCuaNguoi(p: Principal, nguoi: number, o: LocDaXong, dang =
 }
 /** N274, N549: Đã xong của NHIỀU người: "Tất cả" (mình + mọi người trong phạm vi) · "gv" (người trong phạm vi, không việc quản lý). Mỗi người cùng tập với `daXongCuaNguoi`. */
 export function daXongPhamVi(p: Principal, kieu: 'tat-ca' | 'gv', o: LocDaXong) {
-  const cnAdmin = cnAdminXemXong(p), ai = nguoiPhamViViec(p, kieu) ?? (cnAdmin && nguoiCuaCn(p, cnAdmin));   // N539 ⑯
-  if (!ai) throw forbidden('Bạn chỉ xem được việc của mình.');
-  return daXongCua(p, { ...o, ai: kieu === 'tat-ca' ? [p.userId, ...ai] : ai, boQl: kieu === 'gv', chiCn: cnAdmin ? gopCn(cnAdmin) : cnPhamViViec(p, kieu), boCase: !!cnAdmin });
+  const pv = phamViDaXong(p, kieu);
+  if (!pv) throw forbidden('Bạn chỉ xem được việc của mình.');
+  return daXongCua(p, { ...o, ...pv.loc, ai: kieu === 'tat-ca' ? [p.userId, ...pv.nguoi()] : pv.nguoi() });
 }
+/** Phạm vi Đã xong của người xem; null = chỉ xem việc của mình (0 câu). `nguoi` đọc khi gọi. */
+function phamViDaXong(p: Principal, kieu: 'tat-ca' | 'gv') {
+  const cnAdmin = cnAdminXemXong(p), chiCn = cnAdmin ? gopCn(cnAdmin) : cnPhamViViec(p, kieu);   // N539 ⑯
+  if (!cnAdmin && chiCn?.length === 0) return null;
+  return { loc: { boQl: kieu === 'gv', chiCn, boCase: !!cnAdmin }, nguoi: () => (cnAdmin ? nguoiCuaCn(p, cnAdmin) : nguoiPhamViViec(p, kieu) ?? []) };
+}
+/**
+ * Dòng của khoá trong Đã xong "Tất cả" của người xem — một luật cho danh sách, link và panel việc tay. Người không xem việc người khác: undefined, 0 câu.
+ * Việc tay: xét việc đó qua đủ phép lọc của danh sách trước (một câu), qua được mới đọc danh sách người trong phạm vi.
+ */
+export function dongDaXong(p: Principal, khoa: string): ViecXong | undefined {
+  const pv = phamViDaXong(p, 'tat-ca'), tay = khoaTay(khoa);
+  if (!pv) return undefined;
+  if (!tay) return daXongPhamVi(p, 'tat-ca', { khoa }).ds[0];
+  const nguoi = docTayMot(tay, MOC_XA, demoToday())[0]?.ownerId, d = nguoi ? daXongCua(p, { khoa, ...pv.loc, ai: [p.userId, nguoi] }).ds[0] : undefined;
+  return d && (nguoi === p.userId || pv.nguoi().includes(nguoi!)) ? d : undefined;
+}
+const khoaTay = (khoa?: string) => Number(/^mgmt:(\d+)$/.exec(khoa ?? '')?.[1]) || null;
 export function daXongCua(x: Principal, o: LocDaXong) {
   const homNay = demoToday();
   const moc = addDaysIso(homNay, -DA_XONG_NGAY);
@@ -803,9 +837,10 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   const w = o.cu
     ? { tu: o.tu && o.tu > MOC_XA ? o.tu : MOC_XA, den: o.den && o.den < truocMoc ? o.den : truocMoc }
     : { tu: o.khoa ? MOC_XA : moc, den: homNay };   // N251 ①: tra một việc theo khoá (`/my-work/mo`) — mọi ngày xong, cả việc đã sang Lưu trữ
-  let ds = w.tu > w.den ? [] : viecXongCua(x, w, o.ai);
+  const tay = khoaTay(o.khoa);
+  let ds = w.tu > w.den ? [] : tay ? viecTayXongMot(x, tay, w, o.ai) : viecXongCua(x, w, o.ai);
   /* N234 PR-C: dòng Admin theo dõi Báo cáo PH đã đủ hết — ở đây tới 7 ngày sau hạn đợt (PTA chọn: thấy dòng vừa xong, không giữ mãi). Không vào Lưu trữ. Mở theo khoá (tin cũ): mọi ngày, như N251 ①. */
-  const cnAd = o.cu || (o.ai && !o.ai.includes(x.userId)) ? [] : cnTheoDoiBc(x, ['office_admin']);
+  const cnAd = o.cu || tay || (o.ai && !o.ai.includes(x.userId)) ? [] : cnTheoDoiBc(x, ['office_admin']);
   if (cnAd.length) {
     ds = [...ds, ...dongTheoDoiBcPh(cnAd, homNay).filter((d) => !d.thieu && d.xong && (o.khoa || homNay <= addDaysIso(d.han, 7))).map((d) => ({
       ...truongDongBc(d), khung: null, ownerId: x.userId, xong: d.xong!, dung: d.xong! <= d.han,

@@ -165,7 +165,31 @@ Phép kiểm: 62d-1e (chín kiểu người xem, thêm Head CP, GV bị 403, l�
 
 **Phép kiểm:** 62d-1g, 1g2, 1h, đỏ trước khi sửa; 62d-1b đổi theo luật mới.
 
-**Để sau, có từ trước, chưa sửa:** (1) Lead BPXL có 1 việc giao tay trong danh sách mà bấm 403, cùng loại lỗi với b. (2) Vài việc Xác nhận cấp bậc, Bước tiếp, Thi thật đã xong có trong danh sách của Head, Admin, CX mà link trả 404; chưa tìm nguyên nhân.
+**Ba lỗi có từ trước, đã sửa (PTA giao 29/12, lượt hai):**
+
+| Lỗi | Gốc | Sửa |
+|---|---|---|
+| GV không còn dạy lớp nào mở lớp cũ thấy 0 Case | `listCases` thoát sớm khi không còn lớp đang dạy, chưa xét quyền xem tạm | Còn quyền xem tạm (lớp cũ, bổ trợ) thì đi tiếp, `can()` lọc từng Case. Thấy đúng bằng GV bị đổi mà còn dạy lớp khác |
+| Lead BPXL thấy việc giao tay của đội mà bấm 403 (bản chép: 17 việc đã xong, 9 việc đang mở) | Panel việc tay không hỏi danh sách | Danh sách đúng theo N118, N141 nên cho đọc: `trongDanhSach` (`mgmttasks.ts`) hỏi thẳng Đã xong "Tất cả" và danh sách của người phụ trách. Chỉ đọc, không bình luận. Admin dùng chung hàm này, vẫn 403 với việc đang mở |
+| Link việc đã xong báo 404 dù danh sách có (Xác nhận cấp bậc, Bước tiếp, Thi thật) | Link dò từng người làm: CX, Admin không chọn được TVV; dòng cũ không có trong sổ người làm | Các đường cũ không thấy thì hỏi danh sách (`dongDaXong`, một luật) |
+
+Bản chép sau khi sửa: Lead BPXL mở được đủ 49 việc đang mở và 48 việc đã xong; bốn link từng 404 (CX, Head) mở được. Số câu: Lead BPXL mở việc của đội 34 đến 56 câu; link không thấy ở các đường cũ khoảng 150 câu (đường hiếm). Khối Tuyến không hỏi danh sách, để số câu không theo số việc.
+Phép kiểm: 62d-1i, 1j, 7b3, đỏ trước khi sửa. `mgmttasks.ts` nạp vòng với `mywork.ts`, `viecDaXong.ts`: cả 4 hàm Netlify đóng gói và nạp được (chạy riêng phép DEPLOY-3b với gói của thư mục chính, vì worktree này không có `node_modules`).
+
+**Sau lượt rà quyền độc lập và check đầy đủ (PTA giao 29/12, lượt ba):**
+
+| Mã | Lỗi | Sửa |
+|---|---|---|
+| R1 | Bài chưa chấm đã chuyển cho người đang dạy (N225) hoặc giao người khác (N287) mà GV cũ vẫn mở được lớp | `conBaiCham` (`scoreDebt.ts`): còn việc khi ô vẫn do mình giữ theo đúng luật chấm (`laNguoiGiuO`, `giaoCham`). Đường chấm không đổi |
+| R2 | Quá 30 ngày, còn việc cũ: việc của GV khác vẫn có ô bình luận, gửi thì 403 | GET bình luận hỏi quyền viết như request ghi (`boXemConViec`). Cổng ghi đóng thì bình luận cũ của mình cũng không có Sửa, Xoá |
+| R3 | Hết vai ở chi nhánh của lớp cũ: dòng lớp vẫn hiện, bấm ra 403 | Mục "Lớp từng dạy" chỉ giữ lớp mở được (`can`), cả lớp đã kết thúc |
+| R4 | CX gán một chi nhánh mở link việc đã xong ở chi nhánh khác bị 404 | CX, QT như trước (N273 c7); Head, GĐCN, Lead TVV vẫn theo chi nhánh |
+| DB2-16 | Mở một việc tay đã xong dựng cả danh sách Đã xong: 22 lượt mạng, 37 câu | Đọc đúng một việc (`viecTayXongMot`), qua cùng bộ lọc của danh sách; việc đang mở chỉ hỏi danh sách cho Lead BPXL. Trong phép kiểm còn nhiều nhất 10 lượt, không nâng trần |
+
+Phép kiểm: 62d-1g thêm CX một chi nhánh, 62d-1k (một việc = đúng dòng của danh sách, 7 vai × 7 việc), 62d-7b4, 7b5, 7b6. 62d-7a sửa mẫu: người đang dạy nhận môn đúng ngày đổi, vì trước đó ô vốn là của người đang dạy.
+Đo trên bản chép (lượt mạng, câu): Lead BPXL mở việc đang mở 9, 18; đã xong 21 đến 32, 32 đến 40; Admin mở việc đã xong 19, 27. Người bị từ chối ở phép kiểm: 9 câu khi chưa có phần này, nay 10. Link việc đã xong mà các đường cũ không thấy: thêm 6 đến 7 lượt, khoảng 20 câu (30 đến 35 lượt cả trang, đường hiếm).
+
+**Chưa làm:** N141 cho Lead BPXL làm thay việc của đội; việc giao tay thì nay chỉ đọc, không mở thêm quyền ghi.
 
 ## N550 · Mục "Lớp từng dạy" (đã làm)
 
@@ -192,7 +216,7 @@ Dòng hai là lỗi so với N71, bản chép có một GV ở hai lớp như v�
 
 **Phép kiểm:** 62d-7a đến 7e và 7b2 (đỏ khi bỏ phần còn việc, đỏ khi bỏ phần siết quyền ghi, đỏ khi cột Case đọc thiếu). Ảnh tối 1440 và 1280 đã xem: Danh sách HV, Công việc, trang lớp cũ.
 
-**Việc để sau, thuộc 62b (`cases/`):** `listCases` trả rỗng cho GV không còn dạy lớp nào (`scope.none`), nên người đó mở lớp cũ thấy 0 Case dù lớp có Case, cả trong 30 ngày. GV còn dạy lớp khác thì thấy đủ.
+`listCases` với GV không còn dạy lớp nào: đã sửa, xem bảng "Ba lỗi có từ trước, đã sửa (lượt hai)".
 
 ## Góp ý của chủ SP ở phiên này (29/12)
 
@@ -211,3 +235,8 @@ Còn chỗ khác ghi "GVCN + tên đủ" (đầu Hồ sơ lớp, Hồ sơ HV, Ch
 7. Công việc › Đã xong, Tất cả: có việc của HV đã rời lớp ở chi nhánh mình; chọn một chi nhánh rồi chọn một người thì chỉ còn việc ở chi nhánh đó.
 8. GV vừa bị đổi khỏi lớp, và GV có lớp vừa kết thúc, mở Danh sách HV: lớp ở mục "Lớp từng dạy" cuối trang, mở được, không có "+ Task" khi đã quá 30 ngày; làm xong việc cuối thì lớp rời mục.
 9. Admin mở Công việc › Đã xong, bấm một việc giao tay của người khác: panel đủ nội dung, không nút sửa, không ô bình luận. Head kiêm GV chi nhánh khác dán link việc đã xong của người khác ở đó: không mở được; việc của chính mình ở đó thì mở được.
+10. Lead BPXL mở Công việc, chọn một BPXL, bấm việc giao tay đang mở rồi đã xong: xem được, không nút sửa, không ô bình luận.
+11. GV vừa bị đổi khỏi lớp duy nhất của mình mở lớp đó từ mục "Lớp từng dạy": cột Case đang mở có số.
+12. CX hoặc Admin bấm việc Bước tiếp, Thi thật do TVV làm ở Đã xong, tải lại trang: panel vẫn mở.
+13. Head chuyển bài chưa chấm của GV cũ (đã đổi quá 30 ngày) cho người đang dạy: GV cũ mở Danh sách HV không còn lớp đó.
+14. GV cũ quá 30 ngày, còn một Case ở lớp: mở Case của GV khác trong lớp thì đọc được bình luận, không có ô viết.

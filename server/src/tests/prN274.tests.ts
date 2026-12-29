@@ -54,7 +54,7 @@ export async function runPrN274Tests(t: { check: any; assert: any; conn: any; P:
     conn.prepare('UPDATE tasks SET branch_id = ?, class_id = NULL WHERE id = ?').run(khac, id);
     xoaNho(); assert(!co({}), 'việc GV đã xong ở chi nhánh ngoài quyền Head MB không lọt vào Đã hoàn thành');
     const r = doc('server/src/routes/index.ts') + doc('server/src/phanTich/viecDaXong.ts');
-    assert(/req\.query\.nguoi === 'tat-ca' \|\| req\.query\.nguoi === 'gv'/.test(r) && /nguoiPhamViViec\(p, kieu\)/.test(r) && /if \(!ai\) throw forbidden/.test(r),
+    assert(/req\.query\.nguoi === 'tat-ca' \|\| req\.query\.nguoi === 'gv'/.test(r) && /nguoiPhamViViec\(p, kieu\)/.test(r) && /if \(!pv\) throw forbidden/.test(r),
       '/my-work/da-xong nhận nguoi=tat-ca|gv, ngoài phạm vi → 403');
   }));
 
