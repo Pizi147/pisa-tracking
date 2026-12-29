@@ -28,7 +28,7 @@ import { fmtBand, ngayNgan } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, addDays, badRequest, conflict, forbidden, notFound, nowIso, chuTuDo, loi as loiHttp } from '../util.ts';
 import { can, coQuyenBuocTiepEm, grantPhiaTvv, isCoreTeacherOf, laAdminCua, loadPrincipal, napTruocPhamVi, quyenTamXuLy, type Principal } from '../permissions.ts';
-import { archiveStudent, coQuyenBuocTiep, docChoTrangThai, hoanTacHocLai, hoanTacKetThuc, hoanTacQuayLai, hoanTacTamDung, hocLai, ketThucSangTamDung, setStudentStatus, unarchiveStudent, viecTrangThaiCuoi } from '../students/students.ts';
+import { archiveStudent, coQuyenBuocTiep, docChoTrangThai, goQuayLaiCuaBuocTiep, hoanTacHocLai, hoanTacKetThuc, hoanTacQuayLai, hoanTacTamDung, hocLai, ketThucSangTamDung, setStudentStatus, unarchiveStudent, viecTrangThaiCuoi } from '../students/students.ts';
 import { huyLenh, raLenh } from '../classes/lenhChuyen.ts';
 import { seGiaoChuyenLop } from '../classes/lienPhongBan.ts';
 import { dauVaoTuLoTrinh, docTenKhac, type LoTrinhMoiSauThi } from '../classes/luatLoTrinh.ts';
@@ -570,16 +570,15 @@ function hoanTac(p: Principal, c: any, /** Sửa một ô của chính lựa ch�
     } else if (!((c.buoc_tiep === 'lo_trinh_moi' || c.buoc_tiep === 'hoc_tiep') && c.buoc_tiep_hen)) {   // hẹn chưa bắt đầu (Lộ trình mới · N254 Học tiếp): chưa đổi gì để gỡ
       hoanTacHocLai(p, c.student_id);
       if (g.dongHan) conn.prepare(`UPDATE learning_cycles SET status = 'abandoned' WHERE id = ? AND status = 'completed'`).run(c.id);
-      if (g.ketThucHoc) hoanTacKetThuc(p, c.student_id);   // OV-11d: em còn ghi danh lúc chọn → trả về đang học như trước
+      if (g.ketThucHoc) hoanTacKetThuc(p, c.student_id, { boMoc: !!g.tuTamDung });   // OV-11d: em còn ghi danh lúc chọn → trả về đang học như trước
       /* P7: Case của lộ trình cũ đóng "Kết thúc lộ trình" lần này → mở lại đúng chúng (PA về trạng thái cũ). */
       if (g.dongCaseLt?.chup.length) moLaiCaseHeThongDong({ actorUserId: p.userId, studentId: c.student_id, reason: 'ket_thuc_lo_trinh', chup: g.dongCaseLt.chup, tinHieu: g.dongCaseLt.tinHieu, lyDo: 'Hoàn tác Lộ trình mới' });
       if (g.dongPhoiHop?.length) moLaiPhoiHopLoTrinh(g.dongPhoiHop);
     }
     /* Lộ trình mới chọn lúc em Tạm dừng (Quay lại học) → hoàn tác = Tạm dừng lại, lựa chọn về "Tạm dừng". */
     if (g.tuTamDung && (conn.prepare('SELECT status FROM students WHERE id = ?').get(c.student_id) as any)?.status === 'active') {
-      setStudentStatus(p, c.student_id, 'inactive', demoToday(), 'Hoàn tác Lộ trình mới', undefined, { buocTiep: true });   // mốc hôm nay (không được trước lần Quay lại học)
-      if (g.tamDungNgay) conn.prepare('UPDATE students SET archived_at = ? WHERE id = ?').run(g.tamDungNgay, c.student_id);   // P7: Lưu trữ đúng ngày Tạm dừng cũ
-      ghiSoHocVien([c.student_id]);   // SỔ NGHĨA VỤ
+      if (g.tamDungNgay) goQuayLaiCuaBuocTiep(p, c.student_id);   // N539 ①: về đúng lần Tạm dừng cũ, Hoàn tác tiếp được
+      else { setStudentStatus(p, c.student_id, 'inactive', demoToday(), 'Hoàn tác Lộ trình mới', undefined, { buocTiep: true }); ghiSoHocVien([c.student_id]); }   // HV đã tự quay lại trước khi chọn: lựa chọn này không ghi lần quay lại nào
     }
   } catch (e) {
     if (e instanceof HttpError && e.status === 409) throw conflict(KHONG_HOAN_TAC);   // Đổi bắt lỗi này rồi đi thẳng (`chonBuocTiep`)

@@ -431,7 +431,8 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
     return null;
   }
 
-  /* N539 ①: HV đã nghỉ rồi quay lại — ô điểm cũ không sinh Case; lượt chỉ còn ô cũ dưới kỳ vọng thì cũng không Phối hợp. */
+  /* N539 ①: HV đã nghỉ rồi quay lại — ô điểm cũ không sinh Case; lượt chỉ còn ô cũ dưới kỳ vọng thì cũng không Phối hợp. Chỉ chặn sinh mới: Case đang mở, bước SOS đang chờ thì đi theo điểm như thường. */
+  let giuBuoc = false;
   const cu = oDiemTruocQuayLai(attempt, failing), failingMoi = failing.filter((s) => !cu.has(s));
 
   /*
@@ -453,7 +454,8 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
       dongBoCaseTam(p.userId, attempt, result, failingMoi, entry, detectedAt, !diem);   // `diem`: xét bỏ ô chấm bù (N484 ③), "chưa chốt" đó không phải lượt hết chốt
       return null;
     }
-    const thua = keHoachCaseTam(attempt, failingMoi).xoa;
+    const { xoa: thua, coViec } = keHoachCaseTam(attempt, failingMoi);
+    giuBuoc = coViec;
     xoaCaseTamThua(p.userId, attempt.id, attempt.student_id, thua);
     if (thua.length) goBuocKhoiThe(attempt.id);   // Đợt 41b: kỹ năng đang chờ Head duyệt bỏ mà nay đạt
   }
@@ -463,7 +465,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
    * điền sẵn chưa làm (P03). Điểm sửa qua sửa lại thì việc theo mức SOS thật; việc đã xong không bao giờ bị xoá.
    */
   if (isFastTrackMock(attempt, scoringModeOf(attempt))) {
-    syncSosCoordination(attempt, kck || (cu.size && !failingMoi.length) ? 0 : result.sosLevel);   // OV-9: KCK = không Phối hợp
+    syncSosCoordination(attempt, kck || (cu.size && !failingMoi.length && !giuBuoc) ? 0 : result.sosLevel);   // OV-9: KCK = không Phối hợp
     if (result.complete && (kck || result.sosLevel === 0)) dongViecLuotCu(attempt);   // N331: MT mới đủ điểm, không SOS → việc MT cũ "Thay bởi MTn"
   }
 
