@@ -10901,6 +10901,9 @@ await runPrDot62eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 62b (N539 ② ③ ④ ⑤ ⑥ ⑧): Case, phương án. */
 const { runPrDot62bTests } = bocTep('prDot62b', await import('./prDot62b.tests.ts'));
 await runPrDot62bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62j (N546): việc hẹn gặp lúc máy chủ bận. */
+const { runPrDot62jTests } = bocTep('prDot62j', await import('./prDot62j.tests.ts'));
+await runPrDot62jTests({ check, assert, conn, P, TODAY, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

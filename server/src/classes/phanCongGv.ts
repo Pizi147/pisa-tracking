@@ -4,7 +4,7 @@
  * "Ngay hôm nay" → áp ngay (`da_ap`); "Từ tuần …" → `cho`, quét tới hạn như `lenh_chuyen_lop`. Không ghi `teacher_assignments` tương lai
  * (mọi câu `status = 'active'` sẽ thấy hai người một ô).
  */
-import { db, docKhiMo, docTruocGhi, ghiGop, tx } from '../db.ts';
+import { db, docKhiMo, docTruocGhi, ghiGop, laLoiTam, tx } from '../db.ts';
 import {
   ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, kiemPhanCong, laCapBanGiao, maTuan, moRongPhanCong, nguoiVietBanGiao, oPhanCong, tenMonNgan, xemDen,
   type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
@@ -625,6 +625,7 @@ export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: numb
     } catch (e) {
       kq.loi += 1;
       console.error('[phan-cong] áp lịch đổi tới hạn', e);
+      if (laLoiTam(e)) break;   // N546: máy bận, rớt mạng → giữ nguyên lịch, lượt quét sau (1 phút) làm lại
       /* Lỗi lạ (không phải lỗi luật): cũng ghi `thu_ngay` để quét khi đọc không thử lại mỗi request trong ngày (lượt cron / ngày sau thử lại). */
       try {
         conn.prepare(`UPDATE doi_phan_cong SET loi = ?, thu_ngay = ? WHERE trang_thai = 'cho' AND class_id = ? AND hieu_luc = ?`)

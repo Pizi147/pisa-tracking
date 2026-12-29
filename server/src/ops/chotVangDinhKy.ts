@@ -41,6 +41,8 @@ export function chotVangDinhKy(o: {
   if (!o.chuyen) daChuyen += batDauHenDenHan(ngay);
   /* N224 ⑩: hẹn Quay lại học tới tuần (lỗi từng em đã bắt trong hàm). */
   if (!o.chuyen) try { daChuyen += chayHenQuayLai(ngay); } catch (e) { console.error('[chot-vang] hẹn quay lại', e); }
+  /* PC-GV-A: lịch đổi phân công GV tới tuần hiệu lực → áp (lỗi luật giữ lịch + báo người tạo); chạy lặp vô hại. N546: trước các việc dọn dẹp, để hàm hết giờ vẫn đã đổi GV. */
+  if (!o.chuyen) try { apDoiDenHan(ngay); } catch (e) { console.error('[chot-vang] đổi phân công', e); }
   /* RA-LUONG-18 (Rulebook P08): huỷ phần thi có đề nghị dời quá hạn trả lời — trước CHỈ chạy khi có người mở Công việc / Test; chạy lặp vô hại.
      Thẻ Chờ duyệt quá hạn (`quetYeuCau`) không chạy ở đây: QL mở Chờ duyệt / Công việc hằng ngày là quét, và hàm đó đọc "hôm nay" theo ngày truyền vào. */
   if (!o.chuyen) try { sweepExpiredMoves(); } catch (e) { console.error('[chot-vang] dời quá hạn', e); }
@@ -48,8 +50,6 @@ export function chotVangDinhKy(o: {
   if (!o.chuyen) try { donThungRac(); } catch (e) { console.error('[chot-vang] dọn thùng rác', e); }
   /* Q-RL2c: bản ghi để Hoàn tác (ghi_dao) quá 30 ngày → xoá (Mở lại / Khôi phục sau đó báo không còn bản ghi). */
   if (!o.chuyen) try { donGhiDao(); } catch (e) { console.error('[chot-vang] dọn ghi_dao', e); }
-  /* PC-GV-A: lịch đổi phân công GV tới tuần hiệu lực → áp (lỗi luật giữ lịch + báo người tạo); chạy lặp vô hại. */
-  if (!o.chuyen) try { apDoiDenHan(ngay); } catch (e) { console.error('[chot-vang] đổi phân công', e); }
   /* OV-6b2: lớp liên tục — em đã qua tuần thi Checkpoint (chưa đủ điểm) có Checkpoint kế tiếp; lỗi không làm hỏng lượt quét. */
   try { tx(() => sinhCheckpointKeTiep(null, ngay)); } catch (e) { console.error('[chot-vang] checkpoint', e); }
   return { ngay, daChuyen, boQua: null, ms: Date.now() - batDau };

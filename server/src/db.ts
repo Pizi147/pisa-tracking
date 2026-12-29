@@ -624,6 +624,12 @@ export function laLoiMatKetNoiTurso(e: unknown): boolean {
   return e instanceof Error && (e.constructor === Error || e.name === 'SqliteError') && LOI_MAT_KET_NOI.test(e.message);
 }
 
+/**
+ * N546: lỗi TẠM của máy chủ (hết giờ / khoá bận 503, rớt mạng Turso, mất giao dịch) — chưa ghi gì, làm lại là được. Việc hẹn tới tuần gặp lỗi này thì để nguyên cho
+ * lượt quét sau, không ghi lỗi, không bỏ cả ngày.
+ */
+export const laLoiTam = (e: unknown): boolean => (e instanceof HttpError ? e.status === 503 : laLoiBan(e) || laLoiMatKetNoiTurso(e) || /mất giữa chừng/.test(String((e as Error)?.message)));
+
 /** Lỗi ném ra từ bên trong tx() — kể cả savepoint lồng. Bộ thử lại bỏ qua các lỗi này: giao dịch có thể đã ghi dở. */
 const loiTuGiaoDich = new WeakSet<object>();
 export function loiTrongGiaoDich(e: unknown): boolean {
