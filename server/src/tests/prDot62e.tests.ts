@@ -257,4 +257,26 @@ export async function runPrDot62eTests(t: any) {
     chay('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?', td.tvv, v); xoaNho();
     bang(td.cv(), [], 'việc cũ giao tay cũng ẩn');
   }));
+
+  // ---------------------------------------------------------------- N552 · đổi kỹ năng trong khung Case
+  const lt: any = await import('../../../web/src/modules/congViec/vuaXong.ts');
+  check('N552 · đổi kỹ năng: mở đúng dòng của Case đó (chưa xong trước, đã xong sau, HV trong dòng nhóm cũng thấy); ✓ và Hoàn tác theo máy chủ, không đụng dòng gốc', () => {
+    const dong = (key: string, group: string, caseId: number | null, mine = true, con?: any[]) => ({ key, group, caseId, mine, con });
+    const R = dong('xnpa:83', 'xac_nhan_pa', 94), L = dong('xnpa:82', 'xac_nhan_pa', 93), W = dong('ghi_nhan_xet:96', 'ghi_nhan_xet', 96);
+    const nhom = dong('gop:mo-ta', 'ghi_nhan_xet', 96, true, [W]), cha = dong('sos_cha:152', 'phoi_hop_sos', null, true, [dong('phoi_hop_viec:31', 'phoi_hop_sos', null)]);
+    const khac = dong('ghi_ket_qua:1', 'ghi_ket_qua_pa', 93, false), ds = [cha, khac, nhom, W, L, R];
+    const k = (x: any) => x?.key ?? null;
+    bang([k(lt.dongMoCase(ds, [], 93)), k(lt.dongMoCase(ds, [], 96)), k(lt.dongMoCase(ds, [], 95)), k(lt.dongMoCase([R], [L], 93)), k(lt.dongMoCase([khac], [], 93))],
+      ['xnpa:82', 'ghi_nhan_xet:96', null, 'xnpa:82', 'ghi_ket_qua:1'], 'dòng mở');
+    bang([lt.dongCuaViecKhac(ds, 93).map(k), lt.dongCuaViecKhac(ds, 'sos_cha:152').map(k), lt.dongCuaViecKhac(ds, 95)], [['ghi_ket_qua:1', 'xnpa:82'], ['sos_cha:152'], []], 'dòng ghi ✓');
+  });
+  check('N552 · nối đủ chỗ: chip kỹ năng, Case mở từ Tuyến / việc chính SOS, việc chính SOS mở từ Case, khung nhiều HV; chỗ không có danh sách giữ như cũ', () => {
+    const ng = ma('web/src/modules/students/NganCase.tsx'), pv = ma('web/src/modules/congViec/PanelViec.tsx'), cv = ma('web/src/modules/congViec/HoTroHocVienTab.tsx'), lo = ma('web/src/modules/congViec/CaseLo.tsx'), vk = ma('web/src/modules/congViec/CaseKhacViec.tsx');
+    assert(/onDoiCase=\{\(id\) => \{ if \(id === p\.caseId\) setDoi\(null\); else if \(!kv\?\.mo\(id, p\.tuSos\)\) setDoi\(id\); \}\}/.test(ng), 'chip: có dòng thì mở dòng, không thì đổi tại chỗ');
+    assert(/khac && kv \? \{ onChanged: \(\) => kv\.lam\(doi\) \}/.test(ng) && /onDaLam=\{\(\) => \(kv \? kv\.lam\(khoaSos\) : p\.onChanged\?\.\(\)\)\}/.test(ng), 'lưu ở Case khác / việc chính SOS không ghi ✓ cho việc gốc');
+    assert(/if \(caseKhac && kv\) kv\.lam\(Number\(caseKhac\)\);/.test(pv) && /else if \(kv\) kv\.lam\(id\);/.test(pv), 'Case từ Tuyến');
+    assert(/<CaseKhacViec\.Provider value=\{caseKhacViec\}>/.test(cv), 'trang Công việc cấp');
+    assert(/MoCaseTaiCho\.Provider value=\{moCaseLo\}/.test(lo), 'khung nhiều HV');
+    assert(/if \(!k \|\| cua == null\) return <>\{children\}<\/>;/.test(vk) && ['ViecVuaLuu', 'BaoHoanTac', 'BaoDoiViec', 'BaoDaGiao'].every((x) => vk.includes(`<${x}.Provider`)), 'chặn báo nhầm về việc gốc');
+  });
 }

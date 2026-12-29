@@ -660,7 +660,8 @@ function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên �
   const { con: conDong, daXong, dangChon: chonDong, nguoi, pt, oLai } = useDong(it, dong);
   const gop = !!it.con?.length;
   const cham = !daXong && !!dong.sangTest?.(it), con = cham ? null : conDong;
-  const dangChon = chonDong || (cham && [...(it.con ?? []), ...laCham(it)].some((c) => c.key === dong.chon));   // việc của một lớp mở từ chuông: tô dòng tuần chứa nó
+  const dangChon = chonDong || (cham && [...(it.con ?? []), ...laCham(it)].some((c) => c.key === dong.chon))   // việc của một lớp mở từ chuông: tô dòng tuần chứa nó
+    || (dong.moCaDong(it) && !!it.con?.some((c) => c.key === dong.chon));   // N552: Case mở bằng chip kỹ năng nằm trong dòng "n HV" không xổ: tô dòng đó
   const maLopCham = cham ? duyNhat(laCham(it).map((x) => x.classCode)) : [], doiCham = cham ? nhomDoiCham(it) : [];
   const diem = dongDiem(it);
   const bam = () => (cham ? dong.onOpen(it) : it.gopHien ? dong.nhomXo?.dat(it.key, !mo) : con && !laCha ? setMo(!mo) : dong.onOpen(it));

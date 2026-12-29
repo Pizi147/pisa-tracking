@@ -9,6 +9,16 @@ export function gopVuaXong<T extends { key: string }>(phien: readonly T[], may: 
   return [...phien, ...(may ?? []).filter((x) => !co.has(x.key) && loc(x))];
 }
 
+type DongCase = { key: string; caseId?: number | null; mine?: boolean; con?: readonly unknown[] };
+/** N552: dòng việc của Case `caseId` để mở khi bấm chip kỹ năng: việc chưa xong trước (`cho`), rồi việc vừa xong (`daXong`); việc của mình trước. */
+export function dongMoCase<T extends DongCase>(cho: readonly T[], daXong: readonly T[], caseId: number): T | null {
+  const loc = (ds: readonly T[]) => { const g = ds.filter((x) => !x.con?.length && x.caseId === caseId); return g.find((x) => x.mine) ?? g[0]; };
+  return loc(cho) ?? loc(daXong) ?? null;
+}
+/** N552: các dòng của việc khác vừa làm trong khung (`cua` = Case, hoặc khoá dòng như `sos_cha:{lượt}`). */
+export const dongCuaViecKhac = <T extends DongCase>(ds: readonly T[], cua: number | string): T[] =>
+  ds.filter((x) => (typeof cua === 'string' ? x.key === cua : !x.con?.length && x.caseId === cua));
+
 /** N462: lọc Trạng thái (`tt=`) — không có trên địa chỉ = Chưa xong. */
 export type TrangThaiCv = 'chua' | 'da' | 'tat';
 export const trangThaiTu = (tt: string | null): TrangThaiCv => (tt === 'da' || tt === 'tat' ? tt : 'chua');

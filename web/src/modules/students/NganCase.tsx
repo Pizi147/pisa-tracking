@@ -23,6 +23,7 @@ import { ViecVuaLuu, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { MenuPaDau } from '../yThuc/CaseSosControls.tsx';
 import { MoCaseTaiCho, chuTtCase, cungLoaiPa } from '../congViec/KhoiCasePa.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
+import { CaseKhacViec, TrongViecKhac } from '../congViec/CaseKhacViec.tsx';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import { chiXacNhanPa } from '../yThuc/KhoiChonPa.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
@@ -48,21 +49,24 @@ export function NganCase(p: Omit<Parameters<typeof ThanNganCase>[0], 'onDoiCase'
   const [goc, setGoc] = useState(p.caseId);
   const [doi, setDoi] = useState<number | null>(null);
   const [sos, setSos] = useState<MoSos | null>(null);
+  const kv = useContext(CaseKhacViec);   // N552: chỉ trang Công việc cấp
   if (goc !== p.caseId) { setGoc(p.caseId); setDoi(null); setSos(null); }
   if (sos) {
-    const it = { key: `sos_cha:${sos.attemptId}`, group: 'phoi_hop_sos', attemptId: sos.attemptId, tieuDe: `SOS · ${sos.ten}`, studentId: sos.studentId, studentName: sos.ten,
+    const khoaSos = `sos_cha:${sos.attemptId}`;
+    const it = { key: khoaSos, group: 'phoi_hop_sos', attemptId: sos.attemptId, tieuDe: `SOS · ${sos.ten}`, studentId: sos.studentId, studentName: sos.ten,
       classId: null, classCode: p.lop ?? null, due: null, mine: false, ownerId: null, owner: null, urgency: 'normal' } as unknown as WorkItem;
     return (
       <XemCha.Provider value={null}><QuayLaiPanel.Provider value={{ nhan: sos.nhan, onClick: () => setSos(null) }}>
         {/* "Mở Case ›" trong khối Case & phương án: view Case của chính panel việc (‹ về SOS), như ở Công việc. */}
-        <PanelViec it={it} onDong={p.onClose} onDaLam={() => p.onChanged?.()} onTiep={null} />
+        <TrongViecKhac cua={khoaSos}><PanelViec it={it} onDong={p.onClose} onDaLam={() => (kv ? kv.lam(khoaSos) : p.onChanged?.())} onTiep={null} /></TrongViecKhac>
       </QuayLaiPanel.Provider></XemCha.Provider>
     );
   }
   /* Đổi Case khi panel còn mở (thông báo, đổi `?case=`, chip kỹ năng) → dựng lại — form, chữ của Case trước không mang sang Case sau. Case đổi bằng chip mở ở chặng Case (không mang việc / PA của Case gốc). */
   const khac = doi !== null && doi !== p.caseId;
-  return <GiuNhapViec khoa={`case:${doi ?? p.caseId}`}><ThanNganCase key={doi ?? p.caseId} {...p} {...(khac ? { caseId: doi, viec: undefined, paId: null, paViec: null, viecBanDau: { loai: 'case' } as ViewCase, kyNangTiep: null } : {})}
-    onDoiCase={(id) => setDoi(id === p.caseId ? null : id)} onMoSos={setSos} /></GiuNhapViec>;
+  /* N552: Case khác có dòng ở Công việc → mở đúng dòng đó; không có thì đổi tại chỗ, lưu xong máy chủ quyết dòng nào ✓ (không ghi ✓ cho việc gốc). */
+  return <TrongViecKhac cua={khac ? doi : null}><GiuNhapViec khoa={`case:${doi ?? p.caseId}`}><ThanNganCase key={doi ?? p.caseId} {...p} {...(khac ? { caseId: doi, viec: undefined, paId: null, paViec: null, viecBanDau: { loai: 'case' } as ViewCase, kyNangTiep: null } : {})} {...(khac && kv ? { onChanged: () => kv.lam(doi) } : {})}
+    onDoiCase={(id) => { if (id === p.caseId) setDoi(null); else if (!kv?.mo(id, p.tuSos)) setDoi(id); }} onMoSos={setSos} /></GiuNhapViec></TrongViecKhac>;
 }
 
 function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, lop, onClose, onChanged, onDoiChu, onDaXoa, veNguon, onTiep, kyNangTiep = null, anPhuTrach = false, tuSos = false, onDoiCase, onMoSos }: {
