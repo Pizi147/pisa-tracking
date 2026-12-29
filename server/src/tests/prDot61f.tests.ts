@@ -17,6 +17,7 @@ export async function runPrDot61fTests(t: YThucTestKit) {
   const ttl: any = await import('../classes/thongTinLop.ts');
   const lich: any = await import('../classes/schedule.ts');
   const week: any = await import('../platform/week.ts');
+  const chaSvc: any = await import('../yThuc/sosCha.ts');
   const viecHv: any = await import('../students/viecHocVien.ts');
   const xongSvc: any = await import('../phanTich/viecDaXong.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
@@ -199,4 +200,16 @@ export async function runPrDot61fTests(t: YThucTestKit) {
     const w = web('modules/students/DanhSachHvLop.tsx');
     bang([w.match(/tam=\{s\.tam\}/g)?.length, w.includes('lopSos(r.sosLevel, r.tam)')], [2, true], 'chip');
   });
+
+  // ---------------------------------------------------------------- ý 86 · mức SOS sau khi sửa điểm
+  check('D61-86 · Sửa điểm cho một kỹ năng thành đạt, Case còn giữ: mức SOS ở Hành trình, tuyến SOS chỉ tính kỹ năng còn dưới kỳ vọng, như đầu hồ sơ', thu(() => {
+    const a = one(`SELECT attempt_id AS id FROM case_signals g WHERE status = 'linked' AND expectation IS NOT NULL AND EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = g.attempt_id AND s.skill = g.skill AND s.band < g.expectation)
+      GROUP BY attempt_id HAVING COUNT(*) > 1 ORDER BY attempt_id LIMIT 1`)?.id;
+    assert(a, 'mẫu thiếu lượt có hai Case');
+    const tin = all("SELECT id, skill, expectation AS kv FROM case_signals WHERE attempt_id = ? AND status = 'linked' ORDER BY id", a), muc = () => one(`SELECT ${chaSvc.sosLuotSql('a')} AS m FROM assessment_attempts a WHERE a.id = ?`, a).m;
+    tin.forEach((x, i) => conn.prepare('UPDATE case_signals SET sos_level = ? WHERE id = ?').run(i ? 2 : 3, x.id));
+    bang(muc(), 3, 'trước khi sửa điểm');
+    conn.prepare('UPDATE assessment_scores SET band = ? WHERE attempt_id = ? AND skill = ?').run(tin[0].kv, a, tin[0].skill);
+    bang(muc(), 2, 'sau khi sửa điểm');
+  }));
 }

@@ -28,7 +28,7 @@ import { CotLoc } from './CotLoc.tsx';
 import { NganXuatDs } from './NganXuatDs.tsx';
 import { GocPhanCongGv } from './GocPhanCongGv.tsx';
 import { useThaoTacDongHocVien } from '../classes/thaoTacDongHocVien.tsx';
-import { BangHvGon, BangSosGon, KHONG_QUYEN, TheHvGon, chuaCoPa, coPaQuaHan, type EmVai, type MoViec, type HvGon, type LopGon, type NhomLop, type NhomSos, type VaiBang, type ViecEm } from './DanhSachHvLop.tsx';
+import { BangHvGon, BangSosGon, KHONG_QUYEN, TheHvGon, chuaCoPa, coPaQuaHan, type EmVai, type MoViec, type HvGon, type LopGon, type NhomLop, type NhomSos, type SosDong, type VaiBang, type ViecEm } from './DanhSachHvLop.tsx';
 import {
   NHAN_LOC_CASE, NHAN_LOC_KET_QUA, KIEU_KHOANG, TICH_SOS, THAM_SO_LOC_CU, badgeHienTheoVai, badgeLop, docLocThem, docTich, demTich, khopTich, nhomDangSos, nhomTatCa, catTheoNhom,
   khopLocThem, laViecCham, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
