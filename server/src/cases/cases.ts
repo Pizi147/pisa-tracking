@@ -4320,9 +4320,15 @@ function luotTuJson(j: string | null | undefined): LuotCase | null {
   return { id: a.id, kind: a.kind, classId: a.class_id ?? null, dot: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no ?? null), tuan: a.week_start ?? null };
 }
 /** PR-49 ③: cùng câu — `coTuyenPhoiHop` = lượt của Case có việc Phối hợp (tuyến `phoi_hop` tồn tại); web chỉ GET `/tuyen/phoi_hop/{lượt}` khi có (trước: 404 ngầm ở ~70 % Case từ Test). */
-function luotCuaCase(caseId: number): { luot: LuotCase | null; coTuyenPhoiHop: boolean } {
-  const r = db().prepare(`SELECT (${LUOT_CASE_SQL}) AS j, EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = sos_cases.attempt_id) AS ph FROM sos_cases WHERE id = ?`).get(caseId) as any;
-  return { luot: luotTuJson(r?.j), coTuyenPhoiHop: !!r?.ph };
+/** Đợt 62b (N539 ⑤): HV vắng (dời, huỷ vì vắng, huỷ không thi) kỹ năng của Case ở một MT SAU lượt của Case, và chưa MT nào sau đó có điểm kỹ năng này. */
+const VANG_MT_SQL = `EXISTS (SELECT 1 FROM assessment_attempts g JOIN assessment_attempts m ON m.student_id = g.student_id AND m.cycle_id = g.cycle_id AND m.kind = 'mock' AND m.attempt_no > g.attempt_no
+    JOIN attempt_skills k ON k.attempt_id = m.id AND k.skill = CASE WHEN sos_cases.topic LIKE 'writing%' THEN 'writing' ELSE sos_cases.topic END
+  WHERE g.id = sos_cases.attempt_id AND g.kind = 'mock' AND (k.absence_move_count > 0 OR k.sit_status IN ('absent', 'cancelled')))
+  AND NOT EXISTS (SELECT 1 FROM assessment_attempts g JOIN assessment_attempts m ON m.student_id = g.student_id AND m.cycle_id = g.cycle_id AND m.kind = 'mock' AND m.attempt_no > g.attempt_no
+    JOIN assessment_scores d ON d.attempt_id = m.id AND d.skill = sos_cases.topic AND d.band IS NOT NULL WHERE g.id = sos_cases.attempt_id)`;
+function luotCuaCase(caseId: number): { luot: LuotCase | null; coTuyenPhoiHop: boolean; vangMt: boolean } {
+  const r = db().prepare(`SELECT (${LUOT_CASE_SQL}) AS j, EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = sos_cases.attempt_id) AS ph, ${VANG_MT_SQL} AS vang FROM sos_cases WHERE id = ?`).get(caseId) as any;
+  return { luot: luotTuJson(r?.j), coTuyenPhoiHop: !!r?.ph, vangMt: !!r?.vang };
 }
 
 function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<number, number>, boTro: BoTroDto | null,

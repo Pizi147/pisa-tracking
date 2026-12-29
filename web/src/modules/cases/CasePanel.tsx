@@ -112,6 +112,8 @@ export type CaseDetail = {
   luot?: LuotCase | null;
   /** PR-49 ③: lượt có việc Phối hợp (tuyến `phoi_hop`) — chỉ khi đó Ngăn Case đọc Tuyến. */
   coTuyenPhoiHop?: boolean;
+  /** Đợt 62b (N539 ⑤): HV vắng MT kế của kỹ năng này, chưa có điểm mới. */
+  vangMt?: boolean;
   sosLevel: number | null; urgency: string | null;
   summary: string | null; headline: string; detectedAt: string; reportedBy: string | null;
   status: string; disposition: string | null; dispositionNote: string | null; closedAt: string | null;
@@ -1196,7 +1198,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const ghiKq = formHien === 'ghi' && !iv.miniTestHan;
   const chinhCase = data.issues.find((i) => i.role === 'primary');
   const conPaChay = (data.interventions ?? []).some((x: any) => x.id !== iv.id && x.status === 'started');
-  const caseCuoi = { moTa: (data.sos?.laMt ? chinhCase?.observation : data.summary) ?? '', luc: data.capNhatLuc ?? null };
+  const caseCuoi = { moTa: (data.sos?.laMt ? chinhCase?.observation : data.summary) ?? '', luc: data.capNhatLuc ?? null, vangMt: !!data.vangMt };
   /* N273 c18: "Kết thúc sớm…" của Bổ trợ miễn phí = form Kết quả ở lần cuối (Mini Test / "Không làm Mini Test"), cùng khung với Ghi kết quả. */
   const ketThucMt = formHien === 'ket-thuc-mt';
   const formKq = laFormKq(formHien);

@@ -111,4 +111,20 @@ export async function runPrDot62bTests(t: any) {
     bang(han.hanThemPaTuNgay(sid, TODAY).map((x: any) => [x[0], x[1], x[3][0]]), [['them_pa', id, hanTu(TODAY)]], 'đặt lại');
   }));
 
+  // ---------------------------------------------------------------- ⑤ HV vắng MT: không chọn sẵn Chốt Case
+  check('D62b-5 · Kết quả cuối khi HV vắng MT kế: không chọn sẵn, thiếu Quyết định thì chưa lưu được; có điểm MT kế thì chọn sẵn như cũ', thu(() => {
+    const chon = (x: any) => d.luaChonHien({ chon: '', coCuoi: true, lanCuoi: true, tuNhap: false, ...x });
+    bang([chon({}), chon({ vangMt: true }), chon({ vangMt: true, chon: 'ket_thuc_case' }), chon({ vangMt: true, coCuoi: false })], ['ket_thuc_case', '', 'ket_thuc_case', null], 'form');
+    const loi = d.loiChonKetQua({ luaChon: '', outcome: 'improved', nhanXet: null, noiDungPa: '', huong: '', lyDo: '', muc: '', moTa: '', paMoi: { kind: '' } });
+    bang(loi.map((x: any) => x.khoa), ['quyet-dinh'], 'ô thiếu');
+    const { id, sid } = caseMoi(), cy = one('SELECT id FROM learning_cycles WHERE student_id = ?', sid).id, now = new Date().toISOString();
+    const luot = (no: number) => Number(conn.prepare(`INSERT INTO assessment_attempts (student_id, cycle_id, class_id, kind, attempt_no, status, created_at) VALUES (?,?,?,'mock',?,'planned',?)`).run(sid, cy, LOP, no, now).lastInsertRowid);
+    const a = luot(1), b = luot(2), kn = (l: number, k: string, x: string) => chay(`INSERT INTO attempt_skills (attempt_id, skill, required, ${x.split('=')[0]}, created_at, updated_at) VALUES (?,?,1,${x.split('=')[1]},?,?)`, l, k, now, now);
+    chay('UPDATE sos_cases SET attempt_id = ? WHERE id = ?', a, id);
+    const vang = () => { xoaNho(); return cases.caseDetail(GV, id).vangMt; };
+    bang(vang(), false, 'chưa vắng'); kn(b, 'reading', 'absence_move_count=1'); bang(vang(), false, 'vắng môn khác');
+    kn(b, 'listening', 'absence_move_count=1'); bang(vang(), true, 'vắng, đã dời');
+    chay(`UPDATE attempt_skills SET absence_move_count = 0, sit_status = 'cancelled' WHERE attempt_id = ? AND skill = 'listening'`, b); bang(vang(), true, 'huỷ vì không thi');
+    chay('INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?,?,6,?)', b, 'listening', now); bang(vang(), false, 'đã thi bù');
+  }));
 }
