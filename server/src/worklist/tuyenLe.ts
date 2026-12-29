@@ -104,7 +104,8 @@ export function seGiaoTuyenLe(boi: number, loai: LoaiTuyenLe, lopIds: readonly n
   if (!lopIds.length || (cu && cu.progress !== 'done' && cu.progress !== 'stopped')) return new Map();
   const con = viecConLe(boi, loai, db().prepare(`SELECT id, branch_id FROM classes WHERE id IN (${DS_JSON})`).all(J(lopIds)) as LopLe[], o.tvv);
   const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(J([...new Set([...con.values()].flatMap((ds) => ds.map((c) => c.u)))])) as { id: number; full_name: string }[]).map((u) => [u.id, u.full_name]));
-  return new Map([...con].map(([id, ds]) => [id, ds.map((c) => ({ viec: c.viec, vai: c.vai, nguoi: [ten.get(c.u) ?? ''], han: hanNhanTin(c.vai, o.tuan, demoToday()) }))]));
+  const homNay = demoToday();
+  return new Map([...con].map(([id, ds]) => [id, ds.map((c) => ({ viec: c.viec, vai: c.vai, nguoi: [ten.get(c.u) ?? ''], han: hanNhanTin(c.vai, o.tuan, homNay) }))]));
 }
 
 /** Trả người nhận việc con vừa tạo ([] = không tạo việc). */

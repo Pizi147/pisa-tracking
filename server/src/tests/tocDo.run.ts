@@ -290,6 +290,9 @@ const server = createApp().listen(0);
 server.keepAliveTimeout = 120_000;
 const port = (server.address() as any).port as number;
 
+/** Đợt 62i: thứ Hai kế tiếp chọn được + lớp Fast Track khác cùng chi nhánh (hẹn Học tiếp sang lớp khác). */
+const TUAN_TOI = (await import('../../../shared/domain/chuyenLop.ts')).tuanChonDuoc(demoToday15d())[0];
+const LOP_FT_KHAC = (conn.prepare(`SELECT id FROM classes WHERE branch_id = ? AND is_fast_track = 1 AND status = 'active' AND id != ? ORDER BY id LIMIT 1`).get(CN, LOP_FT) as any).id as number;
 function urlFor(mau: string): string {
   return mau
     .replace('{lopFT}', String(LOP_FT))
@@ -300,6 +303,8 @@ function urlFor(mau: string): string {
     .replace('{hv}', String(HV))
     .replace('{loTrinhDong}', String(LO_TRINH_DONG))
     .replace('{loTrinhHv}', String(LO_TRINH_HV))
+    .replace('{tuanToi}', TUAN_TOI)
+    .replace('{lopFtKhac}', String(LOP_FT_KHAC))
     .replace('{loTrinhThi}', String(LO_TRINH_THI))
     .replace('{luotHv}', String(LUOT_HV))
     .replace('{luotThuong}', String(LUOT_THUONG))

@@ -284,14 +284,14 @@ function moTaHen(sid: number, tuan: string, vao: HenQuayLai['vao']): HenVao | nu
     target: vao.mucTieu != null && vao.mucTieu !== '' ? String(vao.mucTieu) : c ? tgChu(c) : null, thiTiep: typeof vao.thiTiep === 'string' ? vao.thiTiep : null,
     mon: vao.monDangKy !== undefined ? luuMon(vao.monDangKy as MonVao) : c?.route ? c.mon_dang_ky ?? null : null });
   const loai = moi ? 'lo_trinh_moi' : 'quay_lai';
-  return { loai, khoa: khoaHenQuayLai(sid), lop: lop.id, tuan, tao: docTaoViec(loai, vao.taoViec), o: moi ? o : [['Quay lại học', 'Học tiếp'], ...o], tuLop: cu && cu.id !== lop.id ? cu.code : null, quayLai: true, phu: moi ? [] : dongXemMtThem(sid, tuan, true) };
+  return { loai, khoa: khoaHenQuayLai(sid), lop: lop.id, tuan, tao: docTaoViec(loai, vao.taoViec), o: moi ? o : [['Quay lại học', 'Học tiếp'], ...o], tuLop: cu && cu.id !== lop.id ? cu.code : null, ...(cu && !vao.lopMoiId && cu.id !== lop.id ? { lopCu: cu.id } : {}), quayLai: true, phu: moi ? [] : dongXemMtThem(sid, tuan, true) };
 }
 const ttHv = (sid: number): string => (db().prepare('SELECT status FROM students WHERE id = ?').get(sid) as { status: string }).status;
 /** Hẹn cũ trở lại sau Hoàn tác Quay lại học → việc của nó trở lại theo. */
-const viecKhiTraHen = (p: Principal, sid: number) => (j: string, tuan: string): string => {
+export function viecKhiTraHen(p: Principal, sid: number, j: string, tuan: string): string {
   const h = JSON.parse(j) as HenQuayLai;
   return h.viecHen ? JSON.stringify({ ...h, viecHen: dongBoViecHen(p, sid, h.viecHen, moTaHen(sid, tuan, h.vao), { chu: 'Đổi hẹn' }) }) : j;
-};
+}
 export const ghiHen = (tuan: string | null, j: string, id: number) => { if (!db().prepare(GHI_HEN).run(tuan, j, id).changes) throw conflict('Học viên đã học lại — hẹn quay lại học không còn dùng.'); };
 
 /**
@@ -552,12 +552,12 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
   const veLopCu = !!cuoi?.after?.lenhBo;
   const g = cuoi?.action === 'student.transfer' || veLopCu ? timGhiDao(db(), LOAI_DOI_LOP, 'students', studentId) : null;
   const quaGio = !!g && Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000;
-  if (!cuoi || !g || (veLopCu && (quaGio || g.luc < cuoi.luc))) return hoanTacQuayLaiCu(p, studentId, viecKhiTraHen(p, studentId));
+  if (!cuoi || !g || (veLopCu && (quaGio || g.luc < cuoi.luc))) return hoanTacQuayLaiCu(p, studentId);
   /* Nhóm xử lý TRƯỚC lượt này: HV có thể đã sang chi nhánh khác nên hỏi theo lớp cũ; GV thì chỉ gỡ lần mình làm (N224 ⑦: về lớp cũ, quyết định đưa HV sang lớp đích). Đảo xong hỏi lại đúng `quyenHoanTac`.
      Lớp cũ = lần chuyển ĐẦU sau khi HV học lại; `cuoi` có thể là dòng Hoàn tác của một lần chuyển tiếp (mang lớp thứ ba). */
   const lopCu = db().prepare(veLopCu ? `SELECT class_id AS classId FROM enrollments WHERE student_id = ?1 AND status = 'active' ORDER BY id DESC LIMIT 1` : `SELECT COALESCE(json_extract(before_json, '$.classId'), (SELECT class_id FROM enrollments WHERE id = json_extract(before_json, '$.ghiDanhGiu[0]'))) AS classId FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action = 'student.transfer'
     AND id > (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action IN ('student.status', 'student.rejoin')) ORDER BY id LIMIT 1`).get(studentId) as { classId: number } | undefined;
-  if (!lopCu) return hoanTacQuayLaiCu(p, studentId, viecKhiTraHen(p, studentId));
+  if (!lopCu) return hoanTacQuayLaiCu(p, studentId);
   if (!coQuyenBuocTiepCtx(p, lopCu) && !laAdminCua(p, lopCu) && !(g.nguoi === p.userId && can(p, PERMISSIONS.STUDENT_EDIT, lopCu))) throw forbidden(LY_DO_HOAN_TAC);
   if (quaGio) throw loi(409, 'Đã quá {n} phút — dùng Chuyển lớp hoặc Tạm dừng ở hồ sơ HV.', { n: HOAN_TAC_PHUT });
   try { return ghiGop(() => tx(() => {
@@ -575,11 +575,11 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
         ...(kt && !kt.buocTiep ? { veKetThuc: { ghiDanhDong: kt.ghiDanhDong, actor: kt.actor } } : {}) } });
     if (s.hen_quay_lai_tuan) {   // hẹn cũ: cùng luật (tuần đã tới thì bỏ) và dòng nhật ký với đường cũ
       conn.prepare('UPDATE students SET hen_quay_lai_tuan = NULL, hen_quay_lai = NULL WHERE id = ?').run(studentId);
-      traHenQuayLai(p.userId, studentId, s.hen_quay_lai, viecKhiTraHen(p, studentId));
+      traHenQuayLai(p, studentId, s.hen_quay_lai);
     }
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   })); } catch (e: any) {
-    if (veLopCu && ((e instanceof HttpError && e.status === 409) || /FOREIGN KEY/i.test(String(e?.message)))) return hoanTacQuayLaiCu(p, studentId, viecKhiTraHen(p, studentId));
+    if (veLopCu && ((e instanceof HttpError && e.status === 409) || /FOREIGN KEY/i.test(String(e?.message)))) return hoanTacQuayLaiCu(p, studentId);
     throw /FOREIGN KEY/i.test(String(e?.message)) ? loi(409, DA_DOI_SAU) : e;   // dòng mới trỏ vào dòng lượt này thêm (vd vi phạm trong lộ trình mới): khoá ngoại chặn lúc chốt, không gì đổi
   }
 }

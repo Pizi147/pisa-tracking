@@ -628,7 +628,8 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHa
   const them: [number, number, string, number][] = [];   // việc · lệnh · mẫu · lớp đích
   /* N240 (chủ SP 17/12): việc VỪA sinh trong lượt này theo (lô = lớp nguồn × ngày ra lệnh, người nhận, chi nhánh) — lớp đích khác cùng lô, cùng người → cùng việc.
      ponytail: chỉ gộp trong một lượt ghi (lô ra lệnh một lần); lệnh thêm vào lô ở lượt sau sang lớp đích mới → việc riêng — gộp chéo lượt khi cần. */
-  const loMoi = new Map<string, number>();
+  const loMoi = new Map<string, number>(), tuanMoi = new Map<number, string>();   // tuần của HV đầu trong việc vừa sinh
+  const somHon = new Set<number>();   // … có HV sau vào sớm hơn
   const theoDoi = new Map<number, Set<number>>();
   const tinLo = boTin(boi);
   /* Đọc lười, MỘT lần cho cả lô (chỉ khi có dòng mới): CVXL lớp đích + lớp nguồn (một câu) · phụ trách chính của lớp nguồn (một câu). */
@@ -672,8 +673,10 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHa
       const nguoi = chon(d, ld.branch_id ?? null);
       const k = `${l.lop_nguon_id}:${l.ngay_ra_lenh}|${nguoi}|${ld.branch_id}`;
       vid = loMoi.get(k) ?? taoViec('chuyen_lop', ld, boi, nguoi, hanNhanTin('BPXL', l.tuan_bat_dau, homNay));
+      if (!tuanMoi.has(vid)) tuanMoi.set(vid, l.tuan_bat_dau);
       loMoi.set(k, vid); mo.set(d, vid);
     }
+    if (l.tuan_bat_dau < (tuanMoi.get(vid) ?? '')) somHon.add(vid);
     them.push([vid, l.id, moc, d]); doiHan.add(vid);
     moi.push({ lenh: l.id, viec: vid, banGiao });
     const td = theoDoi.get(vid) ?? theoDoi.set(vid, new Set()).get(vid)!;
@@ -693,7 +696,7 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHa
       json_extract(j.value, '$[3]') FROM json_each(?) j WHERE true`).run(J(them));
   if (dongViec.size) conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_em', bo_luc = ? WHERE trang_thai = 'mo' AND id IN (${DS_JSON})
       AND NOT EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = viec_nhan_tin.id AND ${CON_DONG('d')})`).run(nowIso(), J([...dongViec]));
-  for (const v of loMoi.values()) if (them.filter((x) => x[0] === v).length === 1) doiHan.delete(v);   // vừa sinh cho một HV: đã đúng hạn
+  for (const v of loMoi.values()) if (!somHon.has(v)) doiHan.delete(v);   // vừa sinh: đã đúng hạn
   if (hanCu && !giuHan) for (const v of [...doiHan, ...doiTuan]) if (hanViec.has(v)) hanCu.set(v, hanCu.get(v) ?? hanViec.get(v)!);
   if (doiHan.size + doiTuan.size && !giuHan) datHanNhanTin([...doiHan], [...doiTuan], homNay, TUAN_SOM_SQL('viec_nhan_tin'));
   theoDoiNhanTinLo([...theoDoi].flatMap(([vid, uids]) => [...uids].map((u) => [vid, u] as [number, number])), boi);

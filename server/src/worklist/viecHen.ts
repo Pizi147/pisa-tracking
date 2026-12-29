@@ -6,7 +6,7 @@
  * Hẹn đi đường quyết định chuyển lớp (`raLenh`) thì việc là của quyết định đó, ở đây chỉ gộp tin (`gopTinLenh`).
  * Mọi hàm chạy TRONG tx của nơi gọi.
  */
-import { DS_JSON, db, tx } from '../db.ts';
+import { DS_JSON, db, docTruocGhi, tx } from '../db.ts';
 import { HttpError, nowIso } from '../util.ts';
 import { duongHoSoHocVien, hanNhanTin, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -17,12 +17,12 @@ import { cvxlCacLop } from '../classes/lienPhongBan.ts';
 import { baoTheoDoi, duongTinViec } from './giaoViec.ts';
 import { docViecChinh, dungViecChinh, goTin, moLaiVaoThem, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
 import { TEN, baoGvLop, coBaoLop, dungTuyenLe, noiChuyenLopTuyenLe, taoConLe, tuyenLe, viecConLe, type ConMoi } from './tuyenLe.ts';
-import { henDaBao, trongHenDaBao } from './nguoiNhan.ts';
+import { headGdcnO, henDaBao, nguoiVaoLop, trongHenDaBao } from './nguoiNhan.ts';
 
 type LoaiHen = Extract<LoaiTuyenLe, 'lo_trinh_moi' | 'hoc_tiep' | 'quay_lai'>;
 /** Hẹn viết thành việc. `o` = các dòng mô tả [nhãn, giá trị], cũng là các ô so lúc sửa hẹn. */
 export type HenVao = { loai: LoaiHen; khoa: number; lop: number; tuan: string; tao: boolean; o: [string, string][];
-  /** Lớp trước (dòng "Lớp: A → B"). */ tuLop?: string | null; /** Cũng là lần quay lại học (N539 ⑳). */ quayLai?: boolean; /** Dòng mô tả thêm, đổi hẹn không báo (nhắc MT sau khi nghỉ). */ phu?: string[] };
+  /** Lớp trước (dòng "Lớp: A → B"). */ tuLop?: string | null; /** Cũng là lần quay lại học (N539 ⑳). */ quayLai?: boolean; /** HV vào thẳng lớp của quyết định chuyển lớp: người lớp cũ cũng biết (Đợt 61). */ lopCu?: number; /** Dòng mô tả thêm, đổi hẹn không báo (nhắc MT sau khi nghỉ). */ phu?: string[] };
 export type ViecHen = HenVao & {
   luc: string; /** Người đặt hẹn đầu tiên. */ dat: number; /** Trạng thái HV lúc hẹn: khác đi thì việc đã đóng theo. */ tt: string;
   /** Hạn hệ thống đặt cho từng việc: người dùng sửa rồi thì giữ. */ han: Record<string, string>;
@@ -47,9 +47,16 @@ const dong = (tt: string) => tt === 'done' || tt === 'stopped';
 const docTin = (h: ViecHen) => db().prepare(`SELECT id, user_id AS u, read_at IS NOT NULL AS doc FROM notifications WHERE created_at >= ?1 AND ((dedup_key >= ?2 AND dedup_key < ?3) OR (dedup_key >= ?4 AND dedup_key < ?5))`)
   .all(h.luc, ...khoang(`tuyen-le:${khoaTin(h)}`), ...(h.loai === 'hoc_tiep' ? khoang(khoaTin(h)) : ['', ''])) as { id: number; u: number; doc: number }[];
 
+/** Người của lớp cũ chưa có tin nào về hẹn này → một tin, ghi lớp HV sẽ vào. */
+function baoLopCu(p: Principal, sid: number, h: HenVao, luc: string, tru: readonly number[]): void {
+  if (!h.lopCu) return;
+  const da = docTin({ ...h, luc } as ViecHen).map((x) => x.u);
+  baoGvLop(p, h.loai, docLop(h.lopCu), { khoa: h.khoa, lop: h.lopCu, hv: [hocVien(sid)], dong: [], tao: false, tuan: h.tuan, hen: true, quayLai: h.quayLai, vaoLop: docLop(h.lop).code }, [...da, ...tru]);
+}
 function sinh(p: Principal, sid: number, h: HenVao, tru: readonly number[], dat = p.userId): ViecHen {
   const luc = nowIso(), hv = hocVien(sid);
-  tuyenLe(p, h.loai, { khoa: h.khoa, lop: h.lop, hv: [hv], dong: dongCua(h), tao: h.tao, tuan: h.tuan, hen: true, quayLai: h.quayLai, tru });
+  const giao = tuyenLe(p, h.loai, { khoa: h.khoa, lop: h.lop, hv: [hv], dong: dongCua(h), tao: h.tao, tuan: h.tuan, hen: true, quayLai: h.quayLai, tru });
+  baoLopCu(p, sid, h, luc, [...tru, ...giao]);
   return { ...h, luc, dat, tt: hv.tt, han: h.tao ? hanCua(h) : {} };
 }
 const hanCua = (h: HenVao): Record<string, string> => {
@@ -159,6 +166,7 @@ function capNhat(p: Principal, sid: number, cu: ViecHen, moi: HenVao, vc: DongCh
     const tru = [...bao, ...giuViec, ...duong.keys()].filter((u): u is number => !!u);
     const e = { khoa: moi.khoa, lop: moi.lop, hv: [hv], dong: dongCua(moi), tao: false, tuan: moi.tuan, hen: true, quayLai: moi.quayLai, tru };
     if (!vc) tuyenLe(p, moi.loai, e); else if (coBaoLop(moi.loai, moi.quayLai)) baoGvLop(p, moi.loai, lop, e, tru);
+    baoLopCu(p, sid, moi, cu.luc, tru);
   }
   baoCapNhatHen(p, khoaTin(moi), bao, sid, tieuDe, doi, duong);
   return { ...cu, ...moi, han };
@@ -199,6 +207,10 @@ const nhuNhau = (a: HenVao, b: HenVao) => a.loai === b.loai && a.khoa === b.khoa
  */
 export function dongBoViecHen(p: Principal, sid: number, cu: ViecHen | null | undefined, moi: HenVao | null, o: { chu: string; tru?: readonly number[] }): ViecHen | null {
   if (!cu && !moi) return null;
+  /* Gửi trước các câu đọc chắc chắn cần, một hai lượt mạng thay vì từng câu. */
+  const lop = [moi?.lop, moi?.lopCu].filter((x) => !!x) as number[];
+  docTruocGhi([() => hocVien(sid), ...(cu ? [() => docTin(cu), () => { const c = docViecChinh(cu.loai, [cu.khoa]).get(cu.khoa); if (c) docCon(c.id); }] : []),
+    ...lop.flatMap((id) => [() => { const l = docLop(id); nguoiVaoLop(l.id, l.branch_id); headGdcnO(l.branch_id); }, ...(moi!.tao || !cu ? [() => viecConLe(p.userId, moi!.loai, [docLop(id)])] : [])])]);
   if (moi && cu?.truoc && nhuNhau(cu.truoc, moi) && lui(p, sid, cu)) return cu.truoc;
   if (!cu || cu.huy) return moi ? sinh(p, sid, moi, o.tru ?? []) : cu ?? null;
   if (!moi) return coChup(p, sid, cu, [cu], () => { thoi(p, sid, cu, o.chu); return { ...cu, huy: true as const }; });
@@ -229,10 +241,8 @@ export function thiHanhHen<T>(h: ViecHen, sid: number, boi: number, fn: () => T,
   return kq;
 }
 /** HV học lại bằng đường khác trong lúc chờ hẹn Quay lại học (trigger bỏ hẹn): việc của hẹn thôi. Gọi TRƯỚC khi đổi trạng thái HV. */
-export function thoiHenQuayLai(p: Principal, sid: number): void {
-  if (henDaBao()) return;
-  const h = (db().prepare('SELECT hen_quay_lai AS j FROM students WHERE id = ?').get(sid) as { j: string | null } | undefined)?.j;
-  if (h && (JSON.parse(h) as { viecHen?: ViecHen }).viecHen) dungTuyenLe('quay_lai', sid, 'HV đã học lại', nowIso(), p.userId);
+export function thoiHenQuayLai(p: Principal, sid: number, /** `students.hen_quay_lai` */ h: string | null): void {
+  if (!henDaBao() && h && (JSON.parse(h) as { viecHen?: ViecHen }).viecHen) dungTuyenLe('quay_lai', sid, 'HV đã học lại', nowIso(), p.userId);
 }
 /** Tới tuần mà không thi hành được: việc đã sinh Dừng hẳn, mô tả ghi rõ lý do. */
 export function henKhongThanh(h: ViecHen | null | undefined, loi: string): void {
