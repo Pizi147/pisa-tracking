@@ -712,9 +712,9 @@ export async function runPrN434Tests(t: any) {
       assert(c.status === 'done' && c.performed_by === null && c.performed_on === TODAY, `dòng chọn: ${JSON.stringify(c)}`);
       assert(buocCua().length === KS.length && viecChinh() === 'mo' && theCho().length === 0, `bước: ${buocCua().map((x) => `${x.kind}:${x.status}`)}`);
       for (const k of KS) coViecCon(k, tin);
-      const ls = mayMo(), cua = tinMoi(tin).filter((n) => n.user_id === luot.gvcn && /máy mở/i.test(n.title));
+      const ls = mayMo(), cua = tinMoi(tin).filter((n) => n.user_id === luot.gvcn && /hệ thống mở/i.test(n.title));
       assert(ls.length === 1 && ls[0].boi === null && ls[0].cu === null && KS.every((k) => ls[0].moi.includes(d.tenViec(k))), `lịch sử: ${JSON.stringify(ls)}`);
-      assert(d.nhanHanhDongNhatKy('sos_coordination.may_mo').startsWith('Máy mở đủ bước') && get("SELECT COUNT(*) n FROM audit_logs WHERE action = 'sos_coordination.may_mo' AND actor_user_id IS NULL AND entity_id = ?", luot.id).n === 1, 'nhật ký thiếu "Máy mở đủ bước"');
+      assert(d.nhanHanhDongNhatKy('sos_coordination.may_mo').startsWith('Hệ thống mở đủ bước') && get("SELECT COUNT(*) n FROM audit_logs WHERE action = 'sos_coordination.may_mo' AND actor_user_id IS NULL AND entity_id = ?", luot.id).n === 1, 'nhật ký thiếu "Hệ thống mở đủ bước"');
       assert(cua.length === 1 && cua[0].duong === `/cong-viec?viec=sos_cha:${luot.id}`, `tin GVCN: ${JSON.stringify(cua)}`);
     });
     thu(() => {

@@ -35,7 +35,7 @@ function quyCheNhapDiemGoc(o: Parameters<typeof quyCheNhapDiem>[0]): QuyChe {
   if (o.tuanThi && h && mondayOfDate(h) < mondayOfDate(o.tuanThi)) {
     /* QC-Q82 [XM]: theo mã NHAP-DIEM-a (`doiVeTuanNayNeuChua`) — lưu điểm trước tuần Test thì máy TỰ dời về tuần này, không hỏi, không cần QL
        (bảng 83 câu ghi "hỏi dời về tuần này rồi lưu"; câu cũ "nhờ QL dời lịch" là luật trước 14/11). */
-    return { chu: t('Chưa tới tuần Test {tuan} · lưu điểm thì máy dời về tuần này', { tuan: tuanLich(o.tuanThi, h) }) };
+    return { chu: t('Chưa tới tuần Test {tuan} · lưu điểm thì hệ thống dời về tuần này', { tuan: tuanLich(o.tuanThi, h) }) };
   }
   const quaHan = !!o.han && !!h && o.han < h;
   if (quaHan) {
@@ -102,8 +102,8 @@ export function quyCheChotLoTrinh(o: { trungTam: boolean; tutor: number; khacGoi
   if (o.trungTam) return { chu: t('Do Trung tâm: Case + Tutor {n} buổi mỗi kỹ năng cho GV lớp FT', { n: o.tutor }) };
   if (o.khacGoiY) return { chu: t('Khác gợi ý: cần lý do') };
   return {
-    chu: o.hanChot && o.homNay ? t('Hạn {ngay} · tới Thứ Hai tuần bắt đầu máy tự chuyển lớp', { ngay: shortDate(o.hanChot, o.homNay) })
-      : t('Tới Thứ Hai tuần bắt đầu máy tự chuyển lớp'),
+    chu: o.hanChot && o.homNay ? t('Hạn {ngay} · tới Thứ Hai tuần bắt đầu hệ thống tự chuyển lớp', { ngay: shortDate(o.hanChot, o.homNay) })
+      : t('Tới Thứ Hai tuần bắt đầu hệ thống tự chuyển lớp'),
   };
 }
 

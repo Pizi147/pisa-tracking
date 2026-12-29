@@ -293,7 +293,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
               <TepTuViPham studentId={d.studentId} ids={vChon} bo={new Set(tepBo ?? lan.tepBo)} onBo={(x) => setTepBo([...x])} khoa={tt === 'dang'} />
               {lan.status === 'done' && (
                 <Truong nhan={t('Ghi chú GVCN')} loi={lf.loiCua(loiO, 'ghi-chu')}>
-                  <OSoan thap toiDa={TRAN_CHU_DAI} id={lf.oId('ghi-chu')} invalid={!!lf.loiCua(loiO, 'ghi-chu')} onBlur={lf.roi('ghi-chu')} ariaLabel={t('Ghi chú GVCN')} readOnly={dangLuu} value={vGhiChu} placeholder={t('Để trống: máy ghi bậc · vi phạm')} onChange={setGhiChu}
+                  <OSoan thap toiDa={TRAN_CHU_DAI} id={lf.oId('ghi-chu')} invalid={!!lf.loiCua(loiO, 'ghi-chu')} onBlur={lf.roi('ghi-chu')} ariaLabel={t('Ghi chú GVCN')} readOnly={dangLuu} value={vGhiChu} placeholder={t('Để trống: hệ thống ghi bậc · vi phạm')} onChange={setGhiChu}
                     anh={{ o: anhGhiChu, coTheGo: () => true }} />
                 </Truong>
               )}

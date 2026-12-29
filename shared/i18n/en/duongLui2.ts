@@ -34,7 +34,7 @@ export const EN_DUONG_LUI_2 = {
   'Khi chuyển, web sẽ — chuyển ngay (có Hoàn tác)': 'On move, the web will — move now (with Undo)',
   'Cả lớp chỉ chuyển trong chi nhánh — lớp chi nhánh khác chọn ở ô lớp của từng HV (chốt riêng HV đó).': "A whole class moves only within its branch — pick another branch's class in that student's own class box (confirm that student alone).",
   'Lớp dự kiến ở chi nhánh khác — cần Head chi nhánh đó hoặc Quản trị.': "The planned class is in another branch — that branch's Head or an administrator is needed.",
-  'Chưa tới tuần của lượt S Expert — chọn ngày từ tuần này trở về trước, hoặc lưu điểm giữ nguyên ngày để máy dời về tuần này.': "The Expert S week has not started — pick a date this week or earlier, or save the score keeping the date and it moves to this week.",
+  'Chưa tới tuần của lượt S Expert — chọn ngày từ tuần này trở về trước, hoặc lưu điểm giữ nguyên ngày để hệ thống dời về tuần này.': "The Expert S week has not started — pick a date this week or earlier, or save the score keeping the date and it moves to this week.",
   'Chỉ Head của lớp này xem được lớp chuyển đến.': "Only this class's Head can see the destination classes.",
   'Danh sách hoàn tác không hợp lệ.': 'Invalid undo list.',
   /* AU-2111 gói 1 (B1-07, B1-08). */

@@ -1292,7 +1292,7 @@ const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
   }
   /* S11 (mockup v35 c1): bước đầu "Máy báo SOS n" — Điểm · Thiếu cho người xem được điểm lượt (cùng quyền Case); lô điểm dùng chung mô tả lập sẵn (nhớ request). */
   const d = diemSosLuot(Number(t.khoa));
-  const len: BuocTuyen[] = d ? [{ khoa: 'len_sos', ten: `Máy báo SOS ${d.sos}`, trangThai: 'xong', chiTiet: kemCase && d.overall != null ? `Overall ${fmtBand(d.overall)}` : null,   // L14 (mockup c1): tuần · MT đã ở tiêu đề → chỉ Overall; BPXL không thấy điểm
+  const len: BuocTuyen[] = d ? [{ khoa: 'len_sos', ten: `Hệ thống báo SOS ${d.sos}`, trangThai: 'xong', chiTiet: kemCase && d.overall != null ? `Overall ${fmtBand(d.overall)}` : null,   // L14 (mockup c1): tuần · MT đã ở tiêu đề → chỉ Overall; BPXL không thấy điểm
     nguoi: null, laToi: false, ngay: ngay10(cha?.lichSu.filter((l) => l.truong === 'chot_lai').at(-1)?.luc ?? tn.chonSos?.row.created_at ?? cha?.sosLuc) /* Đợt 61: lúc SOS chốt = dòng chọn; `sosLuc` là lúc mở tuyến · N541 ③: lần chốt mới nhất */, han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null,
     ...(kemCase ? { them: { diem: { overall: d.overall, kyVong: d.kyVong, mt: d.mt, target: d.target, tam: d.tam }, ...(d.thieu.length ? { thieu: d.thieu } : {}), ...(d.huy.length ? { huy: d.huy } : {}) } } : {}) }] : [];
   /* PTA 09/12: bước máy KHÔNG tính vào "Xong a/b" — cùng số với danh sách / chuỗi chấm (`xuat`) và dòng "SOS · HV" (`demBuocSos`). */

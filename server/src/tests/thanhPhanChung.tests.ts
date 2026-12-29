@@ -46,7 +46,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   check('QC-Q82 · Nhập điểm việc của người khác: câu quy chế như của mình (bcph 30/11 bỏ "Bạn nhập hộ · "); trước tuần Test = máy tự dời về tuần này (NHAP-DIEM-a, không hỏi, không nhờ QL)', () => {
     const q = (o: any) => d.quyCheNhapDiem({ thuong: false, homNay: H, ...o }).chu as string;
     const truoc = q({ tuanThi: '2026-10-12' });
-    assert(truoc === `Chưa tới tuần Test ${d.tuanLich('2026-10-12', H)} · lưu điểm thì máy dời về tuần này`, truoc);
+    assert(truoc === `Chưa tới tuần Test ${d.tuanLich('2026-10-12', H)} · lưu điểm thì hệ thống dời về tuần này`, truoc);
     assert(!/nhờ Head|hỏi dời/.test(truoc), 'không còn câu "nhờ QL dời lịch" / "hỏi dời"');
     assert(/TỰ DỜI kỹ năng đó[\s\S]*VỀ TUẦN NÀY, không hỏi, không cần Quản lý/.test(doc('server/src/fasttrack/skillSchedule.ts')), 'câu neo vào luật doiVeTuanNayNeuChua');
     assert(!/nhapHo/.test(doc('web/src/modules/congViec/PanelViec.tsx')) && !/nhapHo=\{/.test(doc('web/src/modules/worklist/PanelGvTre.tsx')), 'không còn cờ nhập hộ ở panel Nhập điểm');
@@ -56,7 +56,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   check('QC-GAN · Q74 / Q75 / Q77 Cuối khoá: câu khớp mã (hạn chốt từ mocLoTrinh, Tutor từ mocThuong) và gắn đúng chỗ; Q83 gỡ (N108 bỏ việc Admin Xuất báo cáo PH)', () => {
     const q = (o: any) => d.quyCheChotLoTrinh({ trungTam: false, khacGoiY: false, tutor: 10, hanChot: null, homNay: H, ...o }).chu as string;
     const moc = d.mocLoTrinh('2026-10-05');
-    assert(q({ hanChot: moc.hanChot }) === `Hạn ${d.shortDate(moc.hanChot, H)} · tới Thứ Hai tuần bắt đầu máy tự chuyển lớp`, q({ hanChot: moc.hanChot }));
+    assert(q({ hanChot: moc.hanChot }) === `Hạn ${d.shortDate(moc.hanChot, H)} · tới Thứ Hai tuần bắt đầu hệ thống tự chuyển lớp`, q({ hanChot: moc.hanChot }));
     assert(!/thứ Năm/i.test(q({ hanChot: moc.hanChot })), 'không cứng "thứ Năm" — hạn chốt cấu hình được');
     assert(q({ khacGoiY: true }) === 'Khác gợi ý: cần lý do', 'Q75');
     const n = d.mocThuong().khongDatKyVong.tutor;

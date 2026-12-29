@@ -310,7 +310,7 @@ export async function runPrDot62gTests(t: any) {
     await checkAsync('62g-3c · xoá kỹ năng đã có điểm ở lượt đang SOS (một lần lưu: hết điểm rồi chốt lại): việc, hạn, tin đứng yên, không dòng "SOS về tạm" / "chốt lại"', async () => {
       const x = tam(); nhap(x.id, { listening: 4, reading: 4, writing1: 4, writing2: 4 }); await moTuyen(x.id);
       const chup = () => JSON.stringify([dong(x.id).map((b) => [b.id, b.status, b.han_chon, b.updated_at]), con(x.id), tinChuaDoc(x.id, x.sid).sort()]), truoc = chup();
-      const r = await fetch(`${goc}/ke-hoach-test/dot`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: phien.get(HEAD) ?? (await goi(HEAD, '/me'), phien.get(HEAD)!), 'x-xac-nhan': ['Kỹ năng đã có điểm — Xoá cả điểm?', 'Lượt đủ điểm, máy sẽ chốt kết quả. Vẫn xoá?'].map(encodeURIComponent).join(',') }, body: JSON.stringify({ attemptId: x.id, kyNang: [{ skill: 'listening', bo: true }], hoanTac: true, force: true }) });
+      const r = await fetch(`${goc}/ke-hoach-test/dot`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: phien.get(HEAD) ?? (await goi(HEAD, '/me'), phien.get(HEAD)!), 'x-xac-nhan': ['Kỹ năng đã có điểm — Xoá cả điểm?', 'Lượt đủ điểm, hệ thống sẽ chốt kết quả. Vẫn xoá?'].map(encodeURIComponent).join(',') }, body: JSON.stringify({ attemptId: x.id, kyNang: [{ skill: 'listening', bo: true }], hoanTac: true, force: true }) });
       const k: any = await r.json(); xoaNho();
       assert(r.status === 200 && kq(x.id).chot && kq(x.id).sosLevel, `xoá: ${r.status} ${k?.error} ${kq(x.id).chot}`);
       const lan = all("SELECT truong FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong IN ('ve_tam', 'chot_lai')", x.id);

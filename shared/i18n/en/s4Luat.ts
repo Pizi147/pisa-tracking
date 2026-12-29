@@ -2,5 +2,5 @@
 import type { Dich } from '../en.ts';
 
 export const EN_S4_LUAT = {
-  'Để trống: máy ghi "{cau}"': 'Leave blank to record "{cau}"',
+  'Để trống: hệ thống ghi "{cau}"': 'Leave blank to record "{cau}"',
 } satisfies Record<string, Dich>;

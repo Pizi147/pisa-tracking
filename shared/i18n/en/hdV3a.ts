@@ -23,7 +23,7 @@ export const EN_HD_V3A = {
   'Bấm <b>+ Case cho …</b> ở khối <b>Case & phương án</b> (hoặc <b>+ Case</b> đầu trang).': 'Tap <b>+ Case for …</b> in the <b>Cases & PAs</b> block (or <b>+ Case</b> at the top).',
   'Hoàn thành, xoá Case': 'Complete or delete a Case',
   'Tạo nhầm: <b>Xoá Case</b> ở cuối Case, có <b>Hoàn tác</b>.': 'Created by mistake: <b>Delete case</b> at the end of the Case, with <b>Undo</b>.',
-  'Case do máy tạo hoặc có PA theo quy chế: nút là <b>Đề nghị Head xoá Case</b>, Head duyệt mới xoá; đề nghị nhầm thì rút ở <b>Yêu cầu của tôi</b> khi Head chưa trả lời.': 'Case opened by the system, or with a PA set by the rules: the button is <b>Ask Head to delete case</b>, deleted only once the Head approves; asked by mistake: withdraw it in <b>My requests</b> before the Head replies.',
+  'Case do hệ thống tạo hoặc có PA theo quy chế: nút là <b>Đề nghị Head xoá Case</b>, Head duyệt mới xoá; đề nghị nhầm thì rút ở <b>Yêu cầu của tôi</b> khi Head chưa trả lời.': 'Case opened by the system, or with a PA set by the rules: the button is <b>Ask Head to delete case</b>, deleted only once the Head approves; asked by mistake: withdraw it in <b>My requests</b> before the Head replies.',
   'Công việc › Ý thức & PH › Trao đổi với PH': 'Tasks › Conduct & parents › Parent contact',
   'Lớp thường sau Progress Test: dòng <b>Trao đổi với PH về kết quả Test</b> ở tab <b>Ý thức & Phối hợp</b>, mục <b>Trao đổi với PH</b>.': 'Regular class after the Progress test: the <b>Report Test results to parents</b> row on the <b>Conduct & SOS</b> tab, section <b>Parent call</b>.',
   'Bấm <b>Phối hợp</b>, báo phụ huynh, rồi <b>Đánh dấu đã làm</b>; không tính hạn.': 'Tap <b>Coordination</b>, inform the parents, then <b>Mark done</b>; no due date.',
@@ -223,7 +223,7 @@ export const EN_HD_V3A = {
   'Muốn ít HV hơn: đóng panel, lọc lại danh sách.': 'Want fewer students: close the panel and filter the list again.',
   /* GV-CU-BO-TRO (13/11) */
   'Người dạy bổ trợ ghi; GVCN lớp mới thấy dòng của Người dạy, bấm <b>Làm thay</b> khi cần.': "The extra-class teacher records it; the new class's homeroom teacher sees the teacher's row and can tap <b>Do it for them</b>.",
-  'HV lên FT: bổ trợ trong tuần sau Final, ghi trước hết thứ Tư tuần đầu FT; sau đó máy khép.': 'Student moving to FT: extra classes in the week after Final; record them by Wednesday of the first FT week, then the system closes them.',
+  'HV lên FT: bổ trợ trong tuần sau Final, ghi trước hết thứ Tư tuần đầu FT; sau đó hệ thống khép.': 'Student moving to FT: extra classes in the week after Final; record them by Wednesday of the first FT week, then the system closes them.',
   'Dạy bổ trợ miễn phí (HV đã chuyển lớp)': 'Teach a free extra class (student changed class)',
   'Hồ sơ giáo viên › HV đang bổ trợ': 'Teacher profile › Students in your extra class',
   'có lối vào hồ sơ HV.': 'has a way into the student profile.',

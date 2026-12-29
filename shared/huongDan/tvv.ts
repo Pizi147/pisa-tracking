@@ -126,7 +126,7 @@ export const VIEC_TVV: ViecHd[] = [
     xong: 'Mọi HV đủ bốn thông tin.',
     sai: 'Bấm <b>Hoàn tác</b> sau khi lưu; về sau sửa lại, xem <b>Lịch sử</b>.',
     khongDuoc: ['HV chưa có TVV: Lead TVV làm, không có thì Head.'],
-    sau: 'Có Target thì máy tính được kỳ vọng MT của HV.',
+    sau: 'Có Target thì hệ thống tính được kỳ vọng MT của HV.',
     tuKhac: ['thiếu', 'hồ sơ', 'missing', 'profile'],
   },
   {
@@ -430,7 +430,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
   /* N317 ⑤ ② ① (21/12): câu TVV hỏi thật — viết theo cái web làm hôm nay. */
   {
     id: 'ph-hoi-tinh-hinh', ten: 'PH hỏi tình hình học tập',
-    may: ['GVCN lớp HV nhận câu hỏi, hạn {hang:tinh_hinh} tính cả ngày hỏi; lớp chưa có GVCN thì Head.', 'GVCN trả lời → bạn nhận chuông; máy không tự sinh việc gọi lại PH.'],
+    may: ['GVCN lớp HV nhận câu hỏi, hạn {hang:tinh_hinh} tính cả ngày hỏi; lớp chưa có GVCN thì Head.', 'GVCN trả lời → bạn nhận chuông; hệ thống không tự sinh việc gọi lại PH.'],
     ban: 'Bấm <b>Hỏi tình hình học tập</b> (<b>⋯</b> dòng HV, hoặc <b>+ Task</b> đầu hồ sơ), gõ <b>Câu hỏi</b>, <b>Gửi GVCN</b>; có trả lời thì mở chuông đọc rồi gọi PH.',
     tuKhac: ['ph hỏi', 'học thế nào', 'hỏi gv', 'hỏi gvcn', 'tình hình'],
   },
@@ -443,7 +443,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
   {
     id: 'ai-giu-case', ten: 'Xem ai đang giữ Case',
     /* PTA 21/12: theo luật N8 ② (Case của kỹ năng) + N154 (chỉ Head đổi người giữ) + N219 A2 / N140 · N271 (GV tự mở được Case; GV lớp của bài, kể cả lớp cũ; chưa có → GVCN — `chonChuCase`). */
-    may: ['Case là của kỹ năng: máy mở khi HV có SOS ở kỹ năng đó, GV cũng tự mở được; không có người giao.', 'Người giữ là GV dạy kỹ năng đó ở lớp của bài, kể cả lớp cũ; chưa có thì GVCN.', 'Case chưa có PA vẫn có người giữ.'],
+    may: ['Case là của kỹ năng: hệ thống mở khi HV có SOS ở kỹ năng đó, GV cũng tự mở được; không có người giao.', 'Người giữ là GV dạy kỹ năng đó ở lớp của bài, kể cả lớp cũ; chưa có thì GVCN.', 'Case chưa có PA vẫn có người giữ.'],
     ban: 'Khối <b>Case & phương án</b> (hồ sơ HV, panel Trao đổi với PH) › dòng kỹ năng › dòng <b>Việc tiếp</b>: việc · người giữ · hạn; chỉ Head đổi người giữ (bấm tên), bạn cần đổi thì nhắn Head.',
     tuKhac: ['ai giữ', 'ai phụ trách', 'ai giao', 'chưa có pa', 'người giữ Case'],
   },
@@ -552,7 +552,7 @@ export const LUAT_TVV: MucHd[] = [
   { id: 'tvv-luat-target', ten: 'Đổi Target', buoc: ['TVV, CX, Head sửa thẳng; <b>Lý do đổi Target</b> bắt buộc.', 'Target mới tính từ hôm nay; kỳ vọng các lượt đã làm bài giữ nguyên.'] },
   { id: 'tvv-luat-tam-dung', ten: 'Tạm dừng', buoc: ['HV Tạm dừng: mọi hạn của HV dừng, việc ẩn, không quá hạn.', 'Bấm nhầm: <b>Hoàn tác</b> ngay trên thông báo.'] },
   { id: 'tvv-luat-thi-that', ten: 'Kết quả thi thật', buoc: ['Nhập được cả khi HV đã Lưu trữ.', 'Có kết quả → việc <b>Chọn bước tiếp</b>; TVV của HV, GVCN hoặc quản lý chọn. Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả (hoặc từ ngày thi nếu muộn hơn), đổi được ở ô <b>Hạn</b>.'] },
-  { id: 'tvv-luat-bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['GVCN lưu Nâng 1 bậc hoặc Báo PH, không nâng bậc → có việc ngay; cách khác → có việc khi Head duyệt / máy chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
+  { id: 'tvv-luat-bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['GVCN lưu Nâng 1 bậc hoặc Báo PH, không nâng bậc → có việc ngay; cách khác → có việc khi Head duyệt / hệ thống chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
     'Chưa gọi được: việc vẫn mở, giữ hạn. Đổi hạn: TVV, GVCN lớp HV, Head; không trần, không xin duyệt.', 'GVCN thu hồi lần xử lý: lần báo của bạn giữ trong lịch sử; có nhờ báo lại thì có việc mới.'] },
   { id: 'tvv-luat-phoi-hop', ten: 'Phối hợp SOS', buoc: ['Phối hợp SOS chỉ GVCN làm; Head theo dõi và sửa được. TVV chỉ xem; CX sửa được phần TVV.',
     'Meeting CX/GĐCN: BPXL xếp lịch, GĐCN gặp HV, ghi kết quả (không có thì CX, rồi Head), TVV báo PH — không chờ nhau. HV chưa có TVV: Lead TVV báo, không có thì Head gán TVV.'] },

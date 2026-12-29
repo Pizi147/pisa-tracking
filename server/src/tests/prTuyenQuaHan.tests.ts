@@ -112,7 +112,7 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     assert(viol.loadViolation(vids[0]).nhanTrangThai === 'Đã rút · GV không phản hồi', 'nhãn lịch sử');
     const tu = tuyen.tuyenTheoKhoa(ql, { loai: 'vi_pham', khoa: String(mid) });
     const st = tu.buoc.find((x: any) => x.khoa === `tl${a}`);
-    assert(st && st.cha === 'bao_ph' && st.chiTiet === 'Máy rút · GV không phản hồi' && st.ten === 'GV sửa vi phạm', `Tuyến: ${JSON.stringify(st)}`);
+    assert(st && st.cha === 'bao_ph' && st.chiTiet === 'Hệ thống rút · GV không phản hồi' && st.ten === 'GV sửa vi phạm', `Tuyến: ${JSON.stringify(st)}`);
     assert(hang('SELECT 1 FROM notifications WHERE dedup_key = ? AND user_id = ?', `tra-lai-kq:${a}`, tvv.userId).length === 1, 'TVV nhận tin');
     /* Chạy lại hàm đêm: không đổi gì. */
     const lai = tqh.tuyenQuaHanChiNhanh(cn, TODAY);

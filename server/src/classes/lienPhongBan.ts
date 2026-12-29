@@ -19,7 +19,7 @@
 import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, LENH_TRUOC_QUAY_LAI_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTin, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { CHOT_NHAN_TIN_CU, LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, LENH_TRUOC_QUAY_LAI_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTin, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { baoViecLuot, boDongLuot } from './tinLuotChuyen.ts';
 import { CO_HEN_NGHI_SQL, baoHenNghi, laNghi } from './henNghi.ts';
@@ -997,7 +997,7 @@ export function xacNhanNhanTin(p: Principal, id: number, o: { traVe?: boolean } 
       throw conflict('Việc vừa được cập nhật — mở lại.');
     }
     ghiLan('nhan_tin', id, 'xong', null, p.userId, p.userId);
-    db().prepare(`DELETE FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ? AND sua_boi IS NULL AND noi_dung = ?`).run(id, LUAT_QUA_HAN.nhan_tin.tuChot!.ketQua);   // rà #2505 (9): người xác nhận → bỏ chữ "Máy chốt…"
+    db().prepare(`DELETE FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ? AND sua_boi IS NULL AND noi_dung IN (?, ?)`).run(id, LUAT_QUA_HAN.nhan_tin.tuChot!.ketQua, CHOT_NHAN_TIN_CU);   // rà #2505 (9): người xác nhận → bỏ chữ "Hệ thống chốt…"
     const aid = writeAudit({ actorUserId: p.userId, action: 'nhan_tin.xac_nhan', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'mo' }, after: { trangThai: 'xong' } });
     baoTheoDoi('nhan_tin', id, p.userId, { suKien: 'xong', tieuDe: v.tieuDe, khoa: aid, them: macDinhNhanTin(v) });
     dongBoViecChinh({ nhanTin: [id] , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính tự xong

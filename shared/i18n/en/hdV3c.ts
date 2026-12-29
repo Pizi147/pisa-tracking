@@ -124,7 +124,7 @@ export const EN_HD_V3C = {
   'Ô <b>Chốt</b>: <b>Ngày thi</b> (chọn ngày) hoặc <b>Dời tháng dự kiến</b> (chọn <b>Tháng thi</b>).': 'The <b>Set</b> box: <b>Exam date</b> (pick a date) or <b>Move expected month</b> (pick the <b>Exam month</b>).',
   '<b>Chốt ngày</b> ở chân panel; việc tự hết, không tính hạn.': '<b>Set date</b> in the panel footer; the task clears itself, no due date.',
   'Mở <b>Công việc</b>, nhóm <b>Sau thi</b>, bấm dòng <b>Cập nhật kết quả thi thật</b> (nút <b>Nhập KQ thi</b>); không tính hạn.': 'Open <b>Tasks</b>, the <b>After exam</b> group, tap the <b>Update real exam result</b> row (the <b>Enter exam result</b> button); no due date.',
-  'Gõ điểm L R W S (máy tính Overall), bấm <b>Lưu điểm</b>; HV không thi: <b>Không thi</b>.': 'Type the L R W S scores (Overall is computed), tap <b>Save score</b>; student did not sit: <b>No exam</b>.',
+  'Gõ điểm L R W S (hệ thống tính Overall), bấm <b>Lưu điểm</b>; HV không thi: <b>Không thi</b>.': 'Type the L R W S scores (Overall is computed), tap <b>Save score</b>; student did not sit: <b>No exam</b>.',
   'Lưu xong, bước <b>Bước tiếp</b> mở ngay trong panel.': 'After saving, the <b>Next step</b> step opens right in the panel.',
   'Lưu điểm xong, <b>Bước tiếp</b> mở ngay trong panel. Hạn 7 ngày từ ngày có kết quả; <b>Gia hạn</b> ở dòng việc.': 'After saving the score, <b>Next step</b> opens right in the panel. Due 7 days from the day the result is in; <b>Extend</b> is on the task row.',
   'Chọn <b>Tạm dừng / Kết thúc học</b> (ô <b>Có thể quay lại học</b>: bật là Tạm dừng) hoặc <b>Lộ trình mới</b>; ghi chú, lưu.': 'Choose <b>Pause / End study</b> (the <b>May return to study</b> box: on means Pause) or <b>New pathway</b>; add a note, save.',

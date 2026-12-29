@@ -73,6 +73,7 @@ export * from './chonNgay.ts';
 export * from './oNgay.ts';
 export * from './khac.ts';
 export * from './lyDoBo.ts';
+export * from './chuHeThong.ts';
 export * from './cauHinhCaseSos.ts';
 export * from './trangThai.ts';
 export * from './banPhim.ts';

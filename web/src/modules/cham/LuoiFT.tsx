@@ -188,7 +188,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
   const lich = sEx !== undefined;
   /* Cột theo đúng những cột đang hiện (BANG-1: định nghĩa cột của `Bang`). */
   const goiYO = (s: string) => (s === 'listening' || s === 'reading'
-    ? t('{skillLabel} — bấm ô để nhập số câu đúng (0–40), máy tự quy ra band.', { skillLabel: skillLabel(s) })
+    ? t('{skillLabel} — bấm ô để nhập số câu đúng (0–40), hệ thống tự quy ra band.', { skillLabel: skillLabel(s) })
     : t('{skillLabel} — bấm ô để chấm bốn tiêu chí, ra band.', { skillLabel: skillLabel(s) }));
   /* V6 K2 / K3 (mockup ①): lưới chỉ vài cột → tên kỹ năng đầy đủ ("Speaking"); W1 / W2 giữ tên ngắn. GD-3 → NHẸ HƠN (v23 C1, panel 75 %): trong panel việc cột ô 88, Kết quả 168,
      cột tên lấy phần còn lại (index.css `.luoi-trong-panel`). */

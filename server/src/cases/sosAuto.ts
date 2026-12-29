@@ -507,7 +507,7 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
   if (!c) throw notFound('Không tìm thấy Case');
   if (!o.daKiemQuyen && !coTheXacNhanCase(p, caseId)) throw forbidden(EDIT_MESSAGE);   // GV kỹ năng đó · QL (PR-64 a8: GVCN không)
   const st = sosCaseState(caseId);
-  if (!st.fromSos) throw badRequest('Chỉ Case máy tạo từ kết quả Test mới có bước Xác nhận Case.');
+  if (!st.fromSos) throw badRequest('Chỉ Case hệ thống tạo từ kết quả Test mới có bước Xác nhận Case.');
   if (c.status === 'done') throw badRequest('Case này đã đóng rồi.');
   if (st.laMt) throw badRequest('Case Mock Test lấy nguyên nhân từ nhận xét của bài — ghi hoặc sửa nhận xét ở hộp chấm / hồ sơ MT.');
   if (st.hasCause) throw badRequest('Case đã xác nhận rồi.');
@@ -1102,7 +1102,7 @@ export function guiKhongTheoDoi(p: Principal, caseId: number, input: { reasonCod
   if (c.status === 'done') throw badRequest('Case này đã đóng rồi.');
   const st = sosCaseState(caseId);
   if (!st.fromSos) {
-    throw badRequest('Chỉ Case máy tạo từ kết quả Test mới gửi "Không cần theo dõi" được — Case này không phải Case máy tạo.');
+    throw badRequest('Chỉ Case hệ thống tạo từ kết quả Test mới gửi "Không cần theo dõi" được — Case này không phải Case hệ thống tạo.');
   }
   if (st.choDuyetKhongTheoDoi) throw badRequest('Case đã gửi "Không cần theo dõi" — đang chờ Head duyệt.');
   /* OV-12c: mở cả ở bước chờ xác nhận PA (Case MT có nguyên nhân sẵn) — chặn chỉ khi đã có PA chạy / kết quả (dưới). */

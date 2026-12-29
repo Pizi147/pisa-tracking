@@ -167,7 +167,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, ca
     const coNd = !b.khongQuyen && (truong.length > 0 || !!rieng);
     const moNd = coNd && mo.has(b.khoa);
     /* S11 (mockup v35 c1): bước đã xong không người (máy chủ: null = máy tự làm — "Máy báo SOS", tự xong) → "Máy". */
-    const tenNguoi = b.nguoi ? dichDu(b.nguoi) : b.trangThai === 'xong' ? t('Máy') : null;
+    const tenNguoi = b.nguoi ? dichDu(b.nguoi) : b.trangThai === 'xong' ? t('Hệ thống') : null;
     const nguoi = b.laToi ? <span className="ban">{t('Bạn')}</span> : tenNguoi;
     /* Ngày: đã làm → ngày · đang / tạm dừng → ngày hạn tô theo hạn (chủ SP 16/12: bỏ chữ "hạn", chỉ còn cho trình đọc màn) · chưa tới lượt → trống. */
     const cho = b.trangThai === 'cho';

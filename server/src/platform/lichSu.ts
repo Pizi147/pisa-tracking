@@ -23,6 +23,7 @@ import { tenBaiLop } from '../normal/regular.ts';
 import { coTheNhapThiThat } from '../loTrinh/thiThat.ts';
 import { MOC_LICH_SU } from '../migrate/prOv15g.ts';
 import { fmtBand, ngayNgan } from '../../../shared/domain/display.ts';
+import { chuHeThong } from '../../../shared/domain/chuHeThong.ts';
 
 /** `heThong`: giá trị là nhãn hệ thống (Có / Không, trạng thái, kết luận, "tuần n"…) — web dịch theo tiếng của trang; chữ người gõ giữ nguyên. */
 export type TruongLs = { ten: string; cu: string | null; moi: string | null; doiTuong?: string; heThong?: true };
@@ -358,7 +359,7 @@ function oDiem(p: Principal, attemptId: number, loc: string | null, tiep: number
     `SELECT h.id, h.field, h.old_value cu, h.new_value moi, h.reason, h.created_at luc, u.full_name ten FROM attempt_schedule_history h
        LEFT JOIN users u ON u.id = h.actor_user_id WHERE h.attempt_id = ? ORDER BY h.id DESC LIMIT 300`,
   ).all(attemptId) as any[]).map((h) => ({
-    luc: h.luc, nguoi: h.ten ?? 'Hệ thống', lyDo: chu(h.reason), khoa: `l${h.id}`,
+    luc: h.luc, nguoi: h.ten ?? 'Hệ thống', lyDo: chuHeThong(chu(h.reason)), khoa: `l${h.id}`,
     t: { ten: `Lịch · ${h.field === 'planned_period' ? 'Tuần Test' : tenMon(null, String(h.field))}`, cu: TRANG_THAI_THI[h.cu] ?? chu(h.cu), moi: TRANG_THAI_THI[h.moi] ?? chu(h.moi), n: 'lich' },
   }));
   /* Mới → cũ; dòng của MỘT lần lưu (cùng người, ≤ 5 giây) là một mục. OV-15i1: trang theo CON TRỎ `tiep` = mốc ms × 1000 + số dòng CÙNG mốc ms đã hiện

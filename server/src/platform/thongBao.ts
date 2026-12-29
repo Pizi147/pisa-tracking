@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { PERMISSIONS, chuMotDong, tenMon } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, chuHeThong, chuMotDong, tenMon } from '../../../shared/domain/index.ts';
 import { CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, xuLyCaseMany } from '../cases/sosState.ts';
 import { demoToday } from '../demoConfig.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
@@ -183,6 +183,7 @@ export function tinChuaDoc(userId: number, bo: readonly number[] = [], p?: Princ
 
 /** Đợt 23: `hv` JSON id → `[{ id, ten }]`; tin cũ chưa xếp loại lúc gửi (trước Đợt 23, quá 14 ngày) xếp lúc đọc, `gop` để trống — khớp cách `tinChuaDoc` đếm. */
 function xepLoai(r: any) {
+  r.title = chuHeThong(r.title); r.body = chuHeThong(r.body);   // N542
   if (r.bl_chu !== null) { const chu = [...chuMotDong(r.bl_chu)]; r.body = chu.length > 40 ? `${chu.slice(0, 40).join('').trimEnd()}…` : chu.join('') || null; }
   delete r.bl_chu;
   r.hv = r.hv_ten === null ? null : JSON.parse(r.hv_ten);

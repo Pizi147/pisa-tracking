@@ -23,7 +23,7 @@ export const EN_DOT37D = {
     'Set a new week when restoring — a skill cannot be left unscheduled.',
   'Bản huỷ không hợp lệ.': 'Invalid cancellation record.',
   'Phần hồ sơ lớp không hợp lệ.': 'Invalid class profile section.',
-  'Chọn "GV chấm" trước khi lưu điểm Speaking chấm chéo — bạn không phải GV Speaking nên máy không ghi bạn là người chấm.':
+  'Chọn "GV chấm" trước khi lưu điểm Speaking chấm chéo — bạn không phải GV Speaking nên hệ thống không ghi bạn là người chấm.':
     'Choose "Marked by" before saving a cross-marked Speaking score — you are not a Speaking teacher, so you are not recorded as the marker.',
   'Không lấy một lượt Mock Test làm kết quả thi thật. Nhập điểm IELTS HV báo về, hoặc để trống nếu HV chưa thi.':
     'A Mock Test cannot be used as a real exam result. Enter the IELTS score the student reports, or leave it blank if they have not sat the exam.',
@@ -45,7 +45,7 @@ export const EN_DOT37D = {
   'Danh sách học viên có mã không hợp lệ.': 'The student list contains an invalid ID.',
   'Chọn chi nhánh cho công việc.': 'Select a branch for the task.',
   'Thiếu tên đang xem — mở lại việc rồi sửa.': 'Missing the current name — reopen the task, then edit.',
-  'Thiếu tên mới (gửi chuỗi rỗng để về tên máy đặt).': 'Missing the new name (send an empty one to restore the automatic name).',
+  'Thiếu tên mới (gửi chuỗi rỗng để về tên hệ thống đặt).': 'Missing the new name (send an empty one to restore the automatic name).',
   'Kết quả họp đã xong nên Xếp lịch tự xong.': 'The meeting result is done, so Scheduling is done automatically.',
   'Danh sách việc cùng báo không hợp lệ.': 'Invalid list of tasks reported together.',
   'Việc giữ Kết quả không hợp lệ.': 'Invalid task for holding the result.',

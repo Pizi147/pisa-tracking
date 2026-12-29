@@ -39,8 +39,8 @@ const HOAN_TAC_MS = 60_000;
 /** Tuyến quá hạn (spec 02/12 4.2): `tu_rut` = máy rút vi phạm vì GV không phản hồi (`xong_boi` NULL). `thu_hoi` + `xong_boi` NULL = máy thu hồi cả lần. */
 export type KetQuaTraLai = 'da_sua' | 'khong_sua' | 'giu_nguyen' | 'da_xoa' | 'thu_hoi' | 'tvv_da_bao' | 'tu_rut';
 export const NHAN_KET_QUA: Record<KetQuaTraLai, string> = { da_sua: 'GV đã sửa', khong_sua: 'Gửi lại, không sửa', giu_nguyen: 'GV đã trả lời', da_xoa: 'GV đã xoá vi phạm', thu_hoi: 'GVCN đã thu hồi', tvv_da_bao: 'TVV đã báo PH',
-  tu_rut: 'Máy rút · GV không phản hồi' };
-export const NHAN_MAY_THU_HOI = 'Máy thu hồi · GV không phản hồi';
+  tu_rut: 'Hệ thống rút · GV không phản hồi' };
+export const NHAN_MAY_THU_HOI = 'Hệ thống thu hồi · GV không phản hồi';
 const KIND = 'tra_lai_vi_pham';
 const DA_DOI = 'Yêu cầu trả lại vừa được cập nhật — mở lại để xem.';
 

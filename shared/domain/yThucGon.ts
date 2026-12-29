@@ -54,7 +54,7 @@ export function nhanLichSuViPham(h: LichSuViPhamRow, homNay?: string | null): { 
   const tl = NHAN_TRA_LAI[h.field];
   /* N158: Khôi phục từ Lịch sử / Hoàn tác — mốc giờ không hiện. */
   if (h.field === 'khoi_phuc') return { truong: '', cu: '', moi: h.newValue ? t('Khôi phục từ Lịch sử') : t('Hoàn tác Khôi phục') };
-  if (h.field === 'rut') return { truong: '', cu: '', moi: t('Máy rút · GV không phản hồi') };
+  if (h.field === 'rut') return { truong: '', cu: '', moi: t('Hệ thống rút · GV không phản hồi') };
   if (h.field === 'de_xuat_nang_bac') return { truong: '', cu: '', moi: h.newValue === '1' ? t('Đề xuất nâng bậc') : t('Bỏ đề xuất nâng bậc') };
   if (tl) return { truong: '', cu: '', moi: h.newValue ? `${tl} «${h.newValue}»` : tl };
   const dich = (v: string | null): string => {

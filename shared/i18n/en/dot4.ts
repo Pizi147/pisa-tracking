@@ -11,7 +11,7 @@ export const EN_DOT4 = {
     'Parent wants a transfer: do it yourself on the student profile › <b>⋯</b> › <b>Class transfer…</b>; then talk to the parent about the new class.',
   'PH hỏi tình hình học tập': 'Parent asks how the student is doing',
   'GVCN lớp HV nhận câu hỏi, hạn {hang:tinh_hinh} tính cả ngày hỏi; lớp chưa có GVCN thì Head.': 'The homeroom teacher gets the question, due {hang:tinh_hinh} counting the day asked; no homeroom teacher: the Head.',
-  'GVCN trả lời → bạn nhận chuông; máy không tự sinh việc gọi lại PH.': 'Homeroom teacher answers → you get a bell; no call-back task is created for you.',
+  'GVCN trả lời → bạn nhận chuông; hệ thống không tự sinh việc gọi lại PH.': 'Homeroom teacher answers → you get a bell; no call-back task is created for you.',
   'Bấm <b>Hỏi tình hình học tập</b> (<b>⋯</b> dòng HV, hoặc <b>+ Task</b> đầu hồ sơ), gõ <b>Câu hỏi</b>, <b>Gửi GVCN</b>; có trả lời thì mở chuông đọc rồi gọi PH.':
     'Click <b>Ask for learning update</b> (<b>⋯</b> on the student row, or <b>+ New task</b> at the top of the profile), type the <b>Question</b>, <b>Send to homeroom</b>; when answered, open the bell, read, then call the parent.',
   'PH hỏi kỹ kết quả Test': 'Parent asks about test results in detail',
@@ -19,7 +19,7 @@ export const EN_DOT4 = {
   'Hồ sơ HV, tab <b>Học thuật</b>: bấm ô điểm mở lượt Test (điểm, nhận xét, Case); khối <b>Case & phương án</b>: nguyên nhân, PA; cần GV giải thích thêm: <b>Hỏi tình hình học tập</b>.':
     'Student profile, tab <b>Academic</b>: click a score cell to open the test round (scores, comments, Cases); block <b>Cases & PAs</b>: causes, PAs; need the teacher to explain more: <b>Ask for learning update</b>.',
   'Xem ai đang giữ Case': 'See who holds a Case',
-  'Case là của kỹ năng: máy mở khi HV có SOS ở kỹ năng đó, GV cũng tự mở được; không có người giao.':
+  'Case là của kỹ năng: hệ thống mở khi HV có SOS ở kỹ năng đó, GV cũng tự mở được; không có người giao.':
     'A Case belongs to a skill: the system opens it when the student is SOS in that skill, teachers can open one too; nobody assigns it.',
   'Người giữ là GV dạy kỹ năng đó ở lớp của bài, kể cả lớp cũ; chưa có thì GVCN.':
     'The holder is the teacher of that skill in the class of the test, old class included; none: the homeroom teacher.',
