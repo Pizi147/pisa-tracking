@@ -268,6 +268,30 @@ export async function runPrDot62aTests(t: any) {
       soVoi(truoc, 'Hoàn tác Tạm dừng');
     })();
   });
+  check('62a-R2 · HV quay lại học từ trước Đợt 62, SOS và Case còn mở: GV lưu lại ô điểm cũ thì bước SOS, Case (cả Case tạm) giữ nguyên', () => {
+    const MO = (id: number) => all(`SELECT 'b' AS k, id FROM sos_coordination_actions WHERE attempt_id = ?1 AND status = 'pending' UNION ALL SELECT 'c', id FROM sos_cases WHERE attempt_id = ?1 AND status != 'done' ORDER BY 1, 2`, id);
+    for (const tam of [false, true]) thu(() => {
+      const o = one(`SELECT a.id, a.student_id AS sid, a.class_id AS cid, x.skill, x.raw_score AS raw FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.status = 'active' AND s.archived_at IS NULL
+          JOIN sos_cases sc ON sc.attempt_id = a.id AND sc.status != 'done' AND sc.tam = 0 AND sc.chon_sos IS NULL JOIN case_signals g ON g.case_id = sc.id AND g.attempt_id = a.id AND g.status = 'linked'
+          JOIN assessment_scores x ON x.attempt_id = a.id AND x.skill = g.skill AND x.skill IN ('reading', 'listening') AND x.raw_score IS NOT NULL
+        WHERE a.kind = 'mock' AND a.status = 'done' AND a.lich_su = 0 AND EXISTS (SELECT 1 FROM sos_coordination_actions p WHERE p.attempt_id = a.id AND p.preset = 1 AND p.status = 'pending')
+          AND NOT EXISTS (SELECT 1 FROM assessment_attempts b JOIN assessment_scores y ON y.attempt_id = b.id WHERE b.student_id = s.id AND b.kind = 'mock' AND b.attempt_no > a.attempt_no) ORDER BY a.id DESC LIMIT 1`) as any;
+      assert(o, 'tiền đề: có lượt SOS đang chạy');
+      const luu = () => { xoaNho(); att.saveScore(P.admin, o.id, o.skill, { rawScore: o.raw, lyDo: 'lưu lại' }, TODAY); xoaNho(); att.saveScore(P.admin, o.id, o.skill, { rawScore: Math.max(0, o.raw - 1), lyDo: 'nhập nhầm' }, TODAY); xoaNho(); };
+      if (tam) {   // xoá một ô khác: lượt chưa đủ điểm, Case thành Case tạm
+        conn.prepare(`UPDATE sos_cases SET tam = 1, han_xac_nhan = NULL WHERE attempt_id = ? AND status != 'done'`).run(o.id);
+        conn.prepare(`UPDATE case_interventions SET status = 'cancelled' WHERE case_id IN (SELECT id FROM sos_cases WHERE attempt_id = ? AND status != 'done')`).run(o.id);
+        conn.prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_ve_tam' WHERE attempt_id = ?`).run(o.id);
+        conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill IN ('writing_task1', 'writing_task2', 'speaking', 'writing')`).run(o.id);
+        conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE attempt_id = ? AND topic != ?`).run(o.id, o.skill);
+      }
+      luu(); const truoc = MO(o.id); assert(truoc.some((r) => r.k === 'c') && (tam || truoc.some((r) => r.k === 'b')), `tiền đề ${tam}: ${JSON.stringify(truoc)}`);
+      conn.prepare('UPDATE assessment_scores SET nhap_dau_ngay = ? WHERE attempt_id = ?').run(addDays(TODAY, -20), o.id);
+      for (const [k, n] of [['pause', -12], ['resume', -5]] as const) them('journey_events', { student_id: o.sid, event_type: k, event_date: addDays(TODAY, n), title: 'thử', created_at: `${addDays(TODAY, n)}T03:00:00.000Z` });
+      luu();
+      assert(JSON.stringify(MO(o.id)) === JSON.stringify(truoc), `${tam ? 'Case tạm' : 'SOS đang chạy'}: ${JSON.stringify(truoc)} → ${JSON.stringify(MO(o.id))}`);
+    })();
+  });
   check('62a-8 · Hộp Quay lại học: HV Fast Track nghỉ từ hai tuần, người xếp được MT mới có mốc nghỉ để nhắc MT thêm; mô tả việc cũng từ hai tuần', () => {
     for (const [ngay, mong] of [[-14, true], [-13, false]] as const) thu(() => {
       const o = hvTin(1), sid = o.ds[0], tu = addDays(TODAY, ngay);
