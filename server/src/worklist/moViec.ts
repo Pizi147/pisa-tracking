@@ -270,8 +270,8 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
     try {
       const g = gvDangXem(p, ai);
       /* N549: đúng luật của danh sách Đã xong (N273 c7: chi nhánh mình; Admin không Case, PA — N539 ⑯). Việc ở chi nhánh khác chỉ mở cho người theo dõi, người đã giao. */
-      let xong = daXongCuaNguoi(p, ai, { khoa }, g).ds[0];
-      if (!xong && g.xemViec === 'het') { const v = daXongCua(g.x, { khoa, boTuGiao: true }).ds[0]; if (v && lienQuan(p, khoa, v.caseId)) xong = v; }
+      const v = (g.xemViec === 'cham-diem' ? daXongCuaNguoi(p, ai, { khoa }, g) : daXongCua(g.x, { khoa, boTuGiao: true })).ds[0];
+      const xong = v && (g.xemViec === 'cham-diem' || lienQuan(p, khoa, v.caseId) || daXongCuaNguoi(p, ai, { khoa }, g).ds.length) ? v : undefined;
       if (xong) return { ...xong, owner: g.pv.ten, mine: false } as unknown as Dong;   // Phụ trách = người làm (dòng Đã hoàn thành chỉ điền người xong)
     } catch (e) { loi ??= e; }   // ngoài phạm vi người đó: vẫn thử người khác / việc đang mở, hết thì trả 403 đúng lời
   }
