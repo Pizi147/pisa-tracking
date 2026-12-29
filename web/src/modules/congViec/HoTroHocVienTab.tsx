@@ -402,8 +402,6 @@ export function HoTroHocVienTab() {
   const theId = session?.nav?.workApprove && !xemMotGv ? Number(params.get('the')) || null : null;
   const coVanHanh = (!!session?.nav?.workOps || !!session?.nav?.vanHanh) && !chiChamDiem;
   /* NHẸ HƠN PR-2a (v23 ④, XM-4; PTA chốt XM-B): Admin — tab vận hành Tất cả · Điểm · Báo cáo PH · Lịch thi · Hồ sơ · Vận hành; "Tất cả" xếp mọi loại (tab gộp, không là tab của việc nào). */
-  const thuTuTab: readonly string[] = chiChamDiem ? tabCuaAdmin(data?.dong ?? []) : ['tat-ca', ...TAB_CV];   // N337: "Mọi việc" đứng đầu, mọi vai
-  const tabThat = thuTuTab.filter((k) => k !== 'tat-ca');
   /* N337: MỘT cách chia mục cho danh sách, số đầu mục và "việc tiếp" — Mọi việc theo hạn, một nhóm theo loại việc. */
   const chiaTab = (ds: readonly WorkItem[], k: string) => (k === 'tat-ca' ? chiaMoiViec(ds, homNay) : chiaMucTab(ds));
   const tabCua = (it: WorkItem) => (chiChamDiem ? tabAdminCua(it) : tabCuaViec(it));
@@ -416,6 +414,8 @@ export function HoTroHocVienTab() {
     const cong = (dem: Record<string, number>, ds: WorkItem[]) => congDemPhien(dem, ds, demTim.daCo, tabCua, (x) => donViDem([x]).length);
     return [cong(demTim.dem, phien), cong(demTim.demLoc, phien.filter((x) => khopLocNhanh(x, loc, homNay)))];
   }, [taiXong, demTim, khoaTim, giu, xong]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const thuTuTab: readonly string[] = chiChamDiem ? tabCuaAdmin(data?.dong ?? [], demDx) : ['tat-ca', ...TAB_CV];   // N337: "Mọi việc" đứng đầu, mọi vai
+  const tabThat = thuTuTab.filter((k) => k !== 'tat-ca');
   const dongCuaTab = (ds: readonly WorkItem[], k: string) => dongTab(ds.filter((x) => trongTabK(x, k)), moCaDong);
   /* AUDIT-1611 P1-03: số tab của GV, TVV đếm việc CỦA TÔI (như đầu trang, chuông); đầu mục đếm cả danh sách (PTA 30/11). */
   const cuaBan = (ds: readonly WorkItem[]) => (laQuanLy ? ds : dongCuaToi(ds));
@@ -545,9 +545,8 @@ export function HoTroHocVienTab() {
   if (tim) qsDx.set('q', q.trim());
   if (lopLoc) qsDx.set('lop', String(lopLoc));
   if (xemMotGv) qsDx.set('nguoi', String(nguoi));
-  else if (laQuanLy && !chiChamDiem && nguoi !== 'toi') { qsDx.set('nguoi', nguoi); if (branchId) qsDx.set('branchId', String(branchId)); }   // N274: Của GV / TVV / BPXL (`gv`) · Tất cả — máy chủ trả theo phạm vi xem
+  else if (laQuanLy && nguoi !== 'toi') { qsDx.set('nguoi', nguoi); if (branchId) qsDx.set('branchId', String(branchId)); }   // N274: Của GV / TVV / BPXL (`gv`) · Tất cả — máy chủ trả theo phạm vi xem
   if (chiChamDiem) qsDx.set('tabAdmin', '1');
-  if (chiChamDiem && xemMotGv) qsDx.set('loai', 'score');   // Đợt 39a-3: Đã xong của một GV chỉ có việc chấm, như danh sách đang làm
   const taiDx = useDaXong(coMucDx && taiXong ? `/my-work/da-xong?${qsDx}` : null, { xong, moDaXong: !!chon?.xong });
   const maLopLoc = lopLoc ? maLopNho.get(lopLoc) ?? lopCuaCacViec(taiDx.ds ?? []).find((x) => x.id === lopLoc)?.ma ?? null : null;
   /* L24 (XM-10): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày, cùng nhóm / chữ tìm / GV đang xem / lớp đang lọc (Đợt 12 mục 23). */
