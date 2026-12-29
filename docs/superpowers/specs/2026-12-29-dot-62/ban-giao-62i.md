@@ -31,7 +31,8 @@ Tức là hai quyết định này chưa theo tinh thần N543. GV bộ môn kh�
 5. Quay lại học hẹn khi quyết định chuyển lớp cũ đã tới tuần: HV sẽ vào lớp mới, GVCN lớp cũ vẫn có một tin, ghi đúng lớp mới (giữ ý Đợt 61).
 
 ## Đã kiểm
-- `prDot62i`: lượt chạy riêng đạt hết. Bộ liên quan: 157 tệp kiểm chia sáu lượt, tất cả đạt, chạy lại sau lần sửa mã cuối (sau đó chỉ thêm phép kiểm D62i-2q).
+- Đã gộp `claude/dot-62` tới `41670ab64` (đủ 62a đến 62h, N545); chỉ vướng danh sách tệp kiểm, giữ cả hai.
+- Trên bản gộp: 172 tệp kiểm liên quan, tám lượt, đạt hết **trừ hai phép của `prDot28a`**: GB-8 (mở lại Case 35 / trần 34 lượt mạng), GB-13 (Kết thúc PA 17 / 16). `claude/dot-62` nguyên bản cũng đỏ đúng hai phép này, không do 62i; chưa sửa, PTA chuyển phiên giữ phần Case.
 - Bộ đo tốc độ `tocDo.run`: 99 đạt. `tsc` máy chủ và web sạch.
 - Máy kiểm giao diện: 4 "phải sửa" đều có từ trước (viền bàn phím đặt chung ở `index.css`; dấu ⚠ ở Quay lại học). `kiem-o-soan`, `kiem-tran-chu` **chưa chạy được**: worktree thiếu gói `playwright`.
 - Phép kiểm ý 2 đến 5 viết **sau** mã, không đỏ trước. Bù lại đã chạy ngược với mã cũ: 32 phép đỏ. Ý 1 đỏ trước đúng luật.
