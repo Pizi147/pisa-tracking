@@ -14,8 +14,23 @@ Bốn nhóm bấm thử trên main `6671bbbc4`, dữ liệu bản chép 25/12. K
 9. **Đổi tuần khi GVCN chưa đọc tin:** việc đổi hạn 17/01 mà tin còn ghi hạn 10/01. Tin chưa đọc theo hạn của việc.
 10. **Chữ:** Lộ trình mới ghi "Môn học", Học tiếp ghi "Kỹ năng học". Dùng một tên: "Kỹ năng học" (K6).
 
+## 63b · Quyền xem, Công việc, trang lớp cũ (Opus 5.6 · high; phương án B Sonnet 5.6 · high)
+1. **Lớp cũ kẹt mãi vì bài quá 30 ngày** (N550, N484). GV cũ còn bài chưa chấm quá 30 ngày: Công việc không còn việc chấm mà "Lớp từng dạy" vẫn giữ lớp, trang ghi "còn xem tới khi xong việc cũ". `conBaiCham` phải hỏi cùng luật với việc chấm ở Công việc: bài quá 30 ngày không còn là việc của GV cũ, lớp rời mục. Bài vẫn ở khối "Chưa chấm đủ" của Head, Admin, GVCN.
+2. **Head chuyển bài quá 30 ngày cho GV đang dạy** (N225): nay báo "Nhóm bài này đã chấm xong" dù chưa có điểm. Cho chuyển được; câu báo chỉ hiện khi thật sự đã đủ điểm.
+3. **Admin mở việc Xác nhận cấp bậc đã xong của người khác** (N539 ⑯): thấy đủ nút, ghi chú, Lưu, bấm mới bị từ chối. Mở dạng chỉ đọc. Máy chủ trả cờ, web không tự suy vai. Rà luôn các panel khác mở từ Đã xong của Admin có cùng lỗi (Bước tiếp, Thi thật, Vi phạm, Báo PH, Chấm bài).
+4. **Số ở hộp "Chọn BPXL" của Lead BPXL** (N141): bằng đúng số việc thấy khi chọn người đó, gồm việc giao tay.
+5. **Lớp đã kết thúc** (N71, N550): đầu trang "SOS 2 HV" mà tab Tình hình học tập, Ý thức ghi "Lớp chưa có học viên". Hai tab hiện HV từng học tới lúc lớp kết thúc, chỉ xem. Người chỉ xem không thấy "Báo tình hình", "+ Vi phạm", "Khai cấp bậc".
+6. **BPXL bấm số SOS ở dòng lớp:** lọc xong thì lớp đó mở sẵn.
+7. **Lead TVV chọn TVV tại dòng:** dòng giữ chỗ tới khi tải lại trang.
+8. **Đổi người chấm W1, W2:** chọn xong một bài, hộp không đóng khi còn bài khác trong nhóm.
+9. **Số ở Đã xong** (Admin): nút "Của GV", "Tất cả" và đầu trang đếm việc đã xong theo mục đang chọn, không đếm việc chưa xong.
+10. **Chữ:** tin huỷ lịch đổi GV mở đầu "Đã huỷ", không "Dừng hẳn". Link việc ngoài phạm vi: một câu "Việc này ngoài phạm vi của bạn." ở mọi loại việc, mã 403, 404 giữ nguyên.
+
 ## Chờ chủ SP
 1. Hộp Kết thúc học thêm một dòng "Bỏ hẹn Lộ trình mới, W2 JAN 2027" khi HV đang có hẹn. Khuyên: thêm.
 2. TVV nhận tin khi HV của mình được hẹn Lộ trình mới, như Học tiếp. Khuyên: gửi.
 3. GVCN xong "Nhận thông tin" thì 8 người nhận tin "đã xong". Khuyên: chỉ báo người giao.
 4. Quay lại học nhiều HV một lượt: về lớp cũ ngay, không chọn được lớp, tuần. Khuyên: mở cùng hộp như một HV.
+5. "Của BPXL" của Lead BPXL thêm việc giao tay của đội. Nay chỉ thấy khi chọn từng người. Khuyên: thêm, vì Lead đã được làm thay (N554).
+6. Đổi GV thành "Chưa có": hộp thêm một dòng "6 Case vẫn ở [tên GV]". Khuyên: thêm.
+7. Một việc ba tên: GV bấm "Xin hỗ trợ Head", Head thấy "Xin ý kiến", chuông ghi "Duyệt xin ý kiến". Khuyên: dùng "Xin ý kiến" ở mọi nơi.
