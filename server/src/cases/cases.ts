@@ -1613,7 +1613,7 @@ export function apDungXinXoa(p: Principal, yc: { id: number; loai: string; doi_t
     if (!iv) throw notFound('Không tìm thấy phương án');
     const c = loadCase(iv.case_id);
     require_(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id }, 'Chỉ Head xoá được PA.');
-    thungRacId = xoaPaTrongTx(p, iv, c).thungRacId;
+    thungRacId = xoaPaTrongTx(p, iv, c, { datHan: true }).thungRacId;
   }
   conn.prepare('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?').run(JSON.stringify({ ...JSON.parse(yc.du_lieu ?? '{}'), thungRacId }), yc.id);
 }
@@ -2258,15 +2258,16 @@ export function xoaPa(p: Principal, interventionId: number): { ok: true; caseId:
       soKetQua: (conn.prepare('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?').get(interventionId) as any).n,
     });
   }
-  return tx(() => xoaPaTrongTx(p, iv, c));
+  /* Đợt 62b ④: chỉ người có quyền duyệt Case xoá mới đặt lại hạn; GV tự thêm rồi tự xoá thì hạn về đúng hạn trước đó. */
+  return tx(() => xoaPaTrongTx(p, iv, c, { datHan: can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id }) }));
 }
 /** Phần xoá của `xoaPa` (trong tx của nơi gọi — `xoaPa`, hộp duyệt, migrate `prPaTrung0711` với `userId` null). Tệp trong kho giữ tới khi dọn thùng rác. */
-export function xoaPaTrongTx(p: { userId: number | null }, iv: any, c: any, lyDo = 'PA đã xoá'): { ok: true; caseId: number; thungRacId: number } {
+export function xoaPaTrongTx(p: { userId: number | null }, iv: any, c: any, { lyDo = 'PA đã xoá', datHan = false }: { lyDo?: string; datHan?: boolean } = {}): { ok: true; caseId: number; thungRacId: number } {
   const conn = db();
   const chup = new BoChup(conn);
   const ketQua = conn.prepare('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id').all(iv.id) as any[];
   goPaTrongTx(conn, iv, { lyDo }, chup.tep, chup);
-  const hanThemPaDoi = datHanThemPaHomNay(iv.case_id);   // Đợt 62b ④: xoá PA cuối cùng → hạn Thêm PA từ hôm nay; Khôi phục trả hạn cũ
+  const hanThemPaDoi = datHan ? datHanThemPaHomNay(iv.case_id) : null;   // Đợt 62b ④: Head xoá PA cuối cùng → hạn Thêm PA từ hôm nay; Khôi phục trả hạn cũ
   const hv = (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.eff_student_id) as any)?.full_name;
   const thungRacId = ghiThungRac(conn, { loai: 'pa', doiTuongId: iv.id, nhan: [iv.description ?? iv.kind, caseTitleOf(c), hv].filter(Boolean).join(' · '),
     hocVienId: c.eff_student_id, classId: c.class_id, nguoi: p.userId, chup, ...(hanThemPaDoi ? { phu: { hanThemPa: hanThemPaDoi } } : {}) });

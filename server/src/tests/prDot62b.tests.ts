@@ -243,6 +243,15 @@ export async function runPrDot62bTests(t: any) {
     mot((x) => { phan(HEAD, x.y, `b${x.b1}`, true); phan(HEAD, x.y, `k${x.cs}`, true); const r = phan(HEAD, x.y, `b${x.b2}`, false, 'Vẫn cần gặp PH'); bang([r.trangThai, r.con], [the(x.y).trang_thai, 0], 'phần cuối bị từ chối'); bang(r.trangThai, 'duyet', 'đã duyệt một phần'); });
     mot((x) => { phan(HEAD, x.y, `b${x.b1}`, true); bang(goi(HEAD, () => yc.tuChoiYeuCau(HEAD, x.y, 'Làm đủ các bước')).trangThai, the(x.y).trang_thai, 'Từ chối cả phần còn lại'); });
   }));
+  check('D62b-11 · GV tự thêm PA rồi tự xoá: hạn Thêm PA về đúng hạn trước đó; người có quyền duyệt Case xoá, hoặc Head duyệt thẻ xin xoá, thì đếm từ hôm nay', thu2(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const { id } = caseMoi(20), cu = cv(id)?.due; assert(cu < TODAY, 'tiền đề');
+    assert(!can(GV, PERMISSIONS.CASE_APPROVE, { classId: LOP }), 'GV không có quyền duyệt'); cases.xoaPa(GV, themPa(id)); bang([cv(id)?.due, one('SELECT han_them_pa h FROM sos_cases WHERE id = ?', id).h], [cu, null], 'Case chưa từng có PA');
+    xongPa(themPa(id), addDays(TODAY, -9)); cases.xoaPa(GV, themPa(id)); bang(cv(id)?.due, hanTu(addDays(TODAY, -9)), 'Case đã hết PA');
+    const pa = themPa(id); chay('UPDATE case_interventions SET preset = 1, confirmed_at = created_at WHERE id = ?', pa); const x = cases.xoaPa(GV, pa); xoaNho(); assert(x.yeuCauId, 'PA quy chế phải xin xoá');
+    goi(HEAD, () => yc.duyetYeuCau(HEAD, x.yeuCauId)); bang(cv(id)?.due, hanTu(TODAY), 'Head duyệt xoá');
+    cases.xoaPa(GV, themPa(id)); bang(cv(id)?.due, hanTu(TODAY), 'GV xoá sau đó: giữ hạn Head đã đặt');
+  }));
 
   // ---------------------------------------------------------------- ⑤ HV vắng MT: không chọn sẵn Chốt Case
   check('D62b-5 · Kết quả cuối khi HV vắng MT kế: không chọn sẵn, thiếu Quyết định thì chưa lưu được; có điểm MT kế thì chọn sẵn như cũ', thu(() => {
