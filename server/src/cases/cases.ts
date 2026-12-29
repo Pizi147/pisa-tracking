@@ -5244,7 +5244,7 @@ function chuKetQuaTuan(p: Principal, iv: any, c: any, input: {
      PR-CT2: Người dạy tuần này KHÔNG bắt buộc; có thì vẫn kiểm (tài khoản đang làm việc / tên ngoài). */
   const coDem = coSoBuoiKy({ kind: iv.kind, soBuoi: iv.so_buoi ?? null, cu });   // OV-12h: mọi PA Tutor có ô này
   const loiTuan = coDem ? kiemSoBuoiKy(input.soBuoi, input.buoiDuKien) : null;   // TU2-1: "a / b"
-  if (loiTuan) throw loi(400, 'Số buổi kỳ này: {loi}.', { loi: loiTuan });
+  if (loiTuan) throw loi(400, 'Số buổi: {loi}.', { loi: loiTuan });
   const soBuoiTuan = coDem ? soBuoiTu(input.soBuoi) : null;
   const buoiDuKien = coDem ? soBuoiTu(input.buoiDuKien) : null;
   const nguoiDay = coNguoiPa(iv.kind)

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
  * TU2-4: form / lưới vừa LƯU NHÁP một PA chưa tới hạn → báo tại chỗ để khối "PA đang chạy" đổi nhãn nháp, KHÔNG tải lại `/my-work` (dòng đọc GV sát trần).
  * `nhap` = bản máy chủ trả về (null = nháp đã xoá). Dữ liệu `/my-work` mới về (`ds` đổi) thì khối bỏ bản báo này — máy chủ đã có.
  */
-export type NhapPaMoi = { soBuoi?: number | null; buoiDuKien?: number | null; luc: string } | null;
+export type NhapPaMoi = { soBuoi?: number | null; luc: string } | null;
 const SU_KIEN = 'pisa:nhap-pa';
 export const baoNhapPa = (paId: number, nhap: NhapPaMoi) => window.dispatchEvent(new CustomEvent(SU_KIEN, { detail: { paId, nhap } }));
 /** Nghe `baoNhapPa` — trả hàm gỡ. */
