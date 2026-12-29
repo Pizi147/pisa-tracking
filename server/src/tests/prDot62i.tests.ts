@@ -529,6 +529,7 @@ export async function runPrDot62iTests(t: any) {
         hen(x); const v0 = mo(x.sid);
         doiGv(L, { gvcn: moi });
         bang(mo(x.sid).map((v: any) => [v.id, v.u]), v0.map((v: any) => [v.id, v.u === cu ? moi : v.u]), 'việc sang người mới');
+        bang(v0.map((v: any) => all(`SELECT old_value a, new_value b, actor_user_id n FROM task_history WHERE task_id = ? AND field = 'assignee_user_id'`, v.id)), v0.map((v: any) => (v.u === cu ? [{ a: String(cu), b: String(moi), n: null }] : [])), 'Lịch sử của việc ghi đổi người');
         bang([cuaHen(x.sid, moi).length, cuaHen(x.sid, cu).length], [1, 0], 'người mới có tin, tin chưa đọc của người cũ gỡ');
         hen(x, { batDau: KE });
         bang(mo(x.sid).map((v: any) => v.u).sort(), [moi, L.bpxl].sort(), 'dời tuần');
@@ -743,5 +744,35 @@ export async function runPrDot62iTests(t: any) {
     const [u] = co();
     await toi(BA);
     bang([one('SELECT status s FROM students WHERE id = ?', x.sid).s, co()], ['inactive', [u]], 'tới tuần');
+  });
+  for (const [ten, dungEm, hen] of HEN.slice(0, 2)) for (const [ca, tao, xong] of [['', true, false], [', GVCN đã xong việc', true, true], [', không giao việc', false, false]] as const) {
+    await checkAsync(`D62i-A1c · ${ten} hẹn, HV Tạm dừng, tới tuần vẫn đang nghỉ${ca}: hẹn đưa HV về học thì việc cũ sống lại (một bộ), mỗi người liên quan một tin`, async () => {
+      const L = lop(), x = dungEm(L.id);
+      await vaoNgay(T6, async () => { hen(x, { taoViec: tao }); if (xong) xongViec(viec(x.sid).find((v: any) => v.u === L.gvcn).id); });
+      const v0 = viec(x.sid);
+      await vaoNgay(KE, async () => { st.setStudentStatus(Q(), x.sid, 'inactive', KE, 'Thử'); xoaNho(); for (const u of [L.gvcn, L.bpxl, L.gvbm, TVV, GDCN]) docHet(u); });
+      const t0 = new Set(tin(x.sid).map((r: any) => r.id));
+      await toi(BA);
+      bang(one('SELECT status s FROM students WHERE id = ?', x.sid).s, 'active', 'đang học');
+      bang(viec(x.sid).map((v: any) => [v.id, v.u, v.tt]), v0.map((v: any) => [v.id, v.u, v.tt]), 'đúng bộ việc cũ');
+      assert(mo(x.sid).every((v: any) => v.han >= BA), `hạn: ${JSON.stringify(mo(x.sid))}`);
+      const moi = (u: number) => tin(x.sid, u).filter((r: any) => !t0.has(r.id)).map((r: any) => r.title.split(' · ')[0]), viecCua = new Set(mo(x.sid).map((v: any) => v.u));
+      for (const [ai, u] of [['GVCN', L.gvcn], ['BPXL', L.bpxl], ['GV bộ môn', L.gvbm], ['TVV', TVV], ['GĐCN', GDCN]] as const) bang(moi(u), [viecCua.has(u) ? 'Việc mới' : 'Quay lại học'], ai);
+      const v1 = viec(x.sid), t1 = tin(x.sid).length;
+      await toi(BA); bang([viec(x.sid), tin(x.sid).length], [v1, t1], 'quét lần hai');
+      await vaoNgay(BA, async () => { bo(x.cy); });
+      bang([one('SELECT status s FROM students WHERE id = ?', x.sid).s, mo(x.sid)], ['inactive', []], 'Hoàn tác: về Tạm dừng, việc dừng');
+      bang(tin(x.sid).filter((r: any) => !r.doc && r.title.startsWith('Quay lại học')).map((r: any) => r.u), [], 'Hoàn tác: tin quay lại học chưa đọc gỡ');
+    });
+  }
+  await checkAsync('D62i-A1d · Học tiếp hẹn trước bản này, HV Tạm dừng, tới tuần vẫn đang nghỉ: có việc, ai cũng biết HV quay lại', async () => {
+    const L = lop(), x = emThi(L.id);
+    await vaoNgay(T6, async () => { chon(x.cy, { ...HT, taoViec: false }); });
+    conn.prepare(`UPDATE learning_cycles SET buoc_tiep_json = json_set(json_remove(buoc_tiep_json, '$.viecHen', '$.dat'), '$.vao.taoViec', json('true')) WHERE id = ?`).run(x.cy);
+    await vaoNgay(KE, async () => { st.setStudentStatus(Q(), x.sid, 'inactive', KE, 'Thử'); xoaNho(); });
+    const t0 = new Set(tin(x.sid).map((r: any) => r.id));
+    await toi(BA); await toi(BA);
+    bang(mo(x.sid).map((v: any) => v.u).sort(), [L.gvcn, L.bpxl].sort(), 'một bộ việc');
+    for (const [ai, u, can] of [['GVCN', L.gvcn, 'Việc mới'], ['BPXL', L.bpxl, 'Việc mới'], ['GV bộ môn', L.gvbm, 'Quay lại học'], ['TVV', TVV, 'Quay lại học']] as const) bang(tin(x.sid, u).filter((r: any) => !t0.has(r.id)).map((r: any) => r.title.split(' · ')[0]), [can], ai);
   });
 }

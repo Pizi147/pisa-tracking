@@ -191,6 +191,7 @@ function capNhat(p: Boi, sid: number, cu: ViecHen, moi: HenVao, vc: DongChinh | 
         if (u == null) { dungViecChinh([{ id: x.id, title: x.title, progress: x.tt } as DongChinh], doiLop ? `HV chuyển sang ${lop.code}` : 'Đổi người phụ trách', null); continue; }
         const h = doiLop || !x.han || cu.han[x.id] === x.han ? (han[x.id] = hanNhanTin(c!.vai, moi.tuan, homNay)) : x.han;
         ghi.run(note(x.note), lop.id, lop.branch_id, u, h, luc, x.id);
+        conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'assignee_user_id', ?, ?, 'Theo người đang phụ trách', NULL, ?)`).run(x.id, x.u === null ? null : String(x.u), String(u), luc);
         baoGiao(x, h);
         giuViec.add(u);
         continue;
@@ -340,14 +341,27 @@ export function traKhoaHen({ khoaThat, ...h }: ViecHen): ViecHen {
 }
 /** Hẹn đã sinh việc và HV vẫn như lúc hẹn → lượt thi hành không sinh, không báo lại. */
 export const daBaoLucHen = (h: ViecHen | null | undefined, tt: string): h is ViecHen => !!h && !h.huy && h.tt === tt;
-/** Tới tuần: hẹn theo hiện trạng lần cuối. null = chưa sinh việc, hoặc HV đổi trạng thái giữa chừng nên việc đã đóng theo → lúc thi hành sinh như làm ngay. */
-export function henToiTuan(boi: number, sid: number, h: ViecHen | null | undefined, tt: string): ViecHen | null {
+/**
+ * Tới tuần: hẹn theo hiện trạng lần cuối. null = chưa sinh việc → lúc thi hành sinh như làm ngay. HV đang học lúc hẹn, nay còn nghỉ (việc đã đóng theo): `veHoc`,
+ * hẹn đưa HV về học thì `thiHanhHen` cho việc sống lại và báo HV quay lại học.
+ */
+export function henToiTuan(boi: number, sid: number, h: ViecHen | null | undefined, tt: string): (ViecHen & { veHoc?: true }) | null {
+  if (h && !h.huy && h.tt === 'active' && tt !== 'active') return { ...h, veHoc: true };
   if (!h || h.huy || (h.tt !== tt && (viecCua(h)?.progress ?? 'stopped') === 'stopped')) return null;
   return theoHienTai({ userId: boi }, sid, h);
 }
+/** Người đang giữ việc con còn mở của một việc chính. */
+export const nguoiGiuViecMo = (loai: LoaiHen, khoa: number): number[] => {
+  const vc = docViecChinh(loai, [khoa]).get(khoa);
+  return vc ? docCon(vc.id).filter((x) => x.u && !dong(x.tt)).map((x) => x.u!) : [];
+};
 /** Thi hành hẹn (`fn`) rồi nối việc sang khoá thật (`khoaMoi`: lộ trình vừa mở) để Hoàn tác, chuyển lớp sau này tìm đúng việc. */
-export function thiHanhHen<T>(h: ViecHen, sid: number, boi: number, fn: () => T, khoaMoi?: () => number | null): T {
+export function thiHanhHen<T>(h: ViecHen & { veHoc?: true }, sid: number, boi: number, fn: () => T, khoaMoi?: () => number | null): T {
   const kq = trongHenDaBao(h.lop, fn), k = khoaMoi?.();
+  if (h.veHoc) {
+    theoHienTai({ userId: boi }, sid, h);
+    tuyenLe({ userId: boi }, 'quay_lai', { khoa: sid, lop: h.lop, hv: [hocVien(sid)], dong: [], tao: false, tru: h.tao ? nguoiGiuViecMo(h.loai, h.khoa) : [] });
+  }
   if (k) noiKhoa(h.loai, h.khoa, k, h.luc);
   noiChuyenLopTuyenLe([sid], boi);
   return kq;
