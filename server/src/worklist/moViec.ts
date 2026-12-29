@@ -101,6 +101,11 @@ function dongViecGiao(cu: NonNullable<ReturnType<typeof nguoiCu>>, khoa: string)
 }
 
 function moViecGoc(p: Principal, khoa: string): Dong {
+  /* Đợt 62b: Case hết PA lần nữa → việc Thêm PA mới cùng khoá với lần đầu đã xong; dòng đang mở thắng. */
+  if (/^support:\d+$/.test(khoa)) {
+    const mo = dongDangMo(p, khoa, { chiNhom: new Set(['no_plan']) });
+    if (mo) return mo;
+  }
   const xong = daXongCua(p, { khoa }).ds[0];
   /* PR-36b (d): `mine` theo người xem như dòng /my-work — thiếu thì Công việc coi việc đã xong của chính mình là "theo dõi" (mất "Việc tiếp ›" sau tải lại). */
   if (xong) return { ...xong, mine: xong.ownerId === p.userId } as unknown as Dong;
@@ -269,12 +274,17 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
     } catch (e) { loi ??= e; }   // ngoài phạm vi người đó: vẫn thử người khác / việc đang mở, hết thì trả 403 đúng lời
   }
   const lop = Number(/^gop:[^:]+:[^:]+:(\d+):u\d+/.exec(khoa)?.[1]) || undefined;
-  const r = myWork(p, { ...(phamViXemViec(p) ? { nguoi: 'tat-ca' as const, tachCuaToi: true, timLink: true } : {}), ...(lop ? { chiLop: lop } : {}) }) as { dong?: WorkItem[] };
-  const thay = timDongTheoKhoa(r.dong ?? [], khoa);
-  if (thay) return thay as unknown as Dong;
+  const thay = dongDangMo(p, khoa, lop ? { chiLop: lop } : {});
+  if (thay) return thay;
   const xongGiao = giao ? daXongCua(loadPrincipal(giao.pt), { khoa, boTuGiao: true }).ds[0] : undefined;
   if (xongGiao) return { ...xongGiao, owner: giao!.ten, mine: false } as unknown as Dong;
   throw hetViecCham(p, khoa) ?? loi ?? notFound('Không tìm thấy việc.');
+}
+
+/** Dòng đang mở của khoá trong "Tất cả" của người xem (không xem việc người khác → chỉ việc của mình). */
+function dongDangMo(p: Principal, khoa: string, loc: Parameters<typeof myWork>[1]): Dong | undefined {
+  const r = myWork(p, { ...(phamViXemViec(p) ? { nguoi: 'tat-ca' as const, tachCuaToi: true, timLink: true } : {}), ...loc }) as { dong?: WorkItem[] };
+  return timDongTheoKhoa(r.dong ?? [], khoa) as unknown as Dong | undefined;
 }
 
 /** Đợt 61 ý 62: tin "Quá hạn chấm" cũ mở việc Nhập điểm không còn → nói lý do + lớp để mở. Người không xem được lớp: null (câu chung, không lộ gì). */

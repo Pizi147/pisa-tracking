@@ -12,6 +12,7 @@ export async function runPrDot62bTests(t: any) {
   const dot62g: any = await import('../migrate/dot62g.ts');
   const han: any = await import('../cases/hanChuyenLop.ts');
   const { myWork }: any = await import('../worklist/mywork.ts');
+  const moViec: any = await import('../worklist/moViec.ts');
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
 
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -288,6 +289,31 @@ export async function runPrDot62bTests(t: any) {
     const k = caseMoi(40), ka = themPa(k.id); luiPa(ka, 39); xongPa(ka, n(4)); chay("UPDATE case_interventions SET closed_reason = 'het_moc', moc_quy_che = 'den_cuoi_khoa' WHERE id = ?", ka); themNay(k.id); bang(xongCua(k.id), dau(k.id), 'bổ trợ chạy hết khoá');
     const t = caseMoi(40), ta = themPa(t.id); luiPa(ta, 39); xongPa(ta, n(20)); luiPa(themPa(t.id), 12); datMoc(n(10)); ch.xoaNhoHan(); bang(xongCua(t.id), dau(t.id), 'trước ngày lên bản');
     chay("UPDATE case_interventions SET status = 'completed', completed_date = ? WHERE case_id = ?", n(11), t.id); themNay(t.id); bang(xongCua(t.id).at(-1), ['x:2', TODAY, hanTu(n(10))], 'hết PA trước ngày lên bản, thêm sau');
+  }));
+
+  check('D62b-16 · Case giữ ở GV cũ, Head xoá PA cuối: hết PA từ ngày xoá, từ mốc trở đi là việc người nhận nên thôi giữ; GV cũ tự xoá, hoặc xoá trước mốc thì vẫn giữ', thu2(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const n = (k: number) => addDays(TODAY, -k), giu = (id: number) => !!one("SELECT 1 FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?", id), quet = () => goi(HEAD, () => han.banGiaoCaseCho());   // lượt quét khi đọc, chạy ngay sau lần ghi
+    const dung = (truoc: boolean) => {
+      const { id } = caseMoi(40); if (truoc) xongPa(themPa(id), n(20));
+      const pa = themPa(id); chay('UPDATE case_interventions SET started_date = ?, action_due = ? WHERE id = ?', n(15), n(5), pa);
+      goi(HEAD, () => han.giuVaTha([{ caseId: id, nguoiCu: GV.userId, moc: n(3) }], null)); assert(giu(id), 'tiền đề: giữ ở GV cũ'); return { id, pa };
+    };
+    for (const truoc of [true, false]) {
+      const { id, pa } = dung(truoc); goi(HEAD, () => cases.xoaPa(HEAD, pa)); quet(); bang(giu(id), false, `Head xoá, ${truoc ? 'đã có PA xong trước mốc' : 'chỉ một PA'}`);
+    }
+    const g = dung(true); goi(GV, () => cases.xoaPa(GV, g.pa)); quet(); bang(giu(g.id), true, 'GV cũ tự xoá');
+    const x = dung(true); goi(HEAD, () => cases.xoaPa(HEAD, x.pa));
+    chay("UPDATE viec_han_lan SET luc = ? WHERE loai = 'dat_lai:han_them_pa' AND viec_id = ?", `${n(6)}T03:00:00.000Z`, x.id);
+    bang(han.kyCuoiXong([{ caseId: x.id, moc: n(3) }]).has(x.id), false, 'Head xoá trước mốc: việc của GV cũ');
+  }));
+  check('D62b-17 · link Thêm PA khi lần một đã xong, lần hai đang mở: Head, GV mở ra việc đang làm; không còn việc mở thì ra dòng đã xong', thu(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const mo = (p: any, id: number) => { xoaNho(); const r = moViec.moViecTheoKhoa(p, `support:${id}`); return [r.xong ?? null, r.due, r.ownerId]; };
+    const { id } = caseMoi(40), a = themPa(id), h1 = d.hanThemPa(one('SELECT * FROM sos_cases WHERE id = ?', id)); luiPa(a, 5); vx.chotTruocDoiNguoi({ caseIds: [id] });   // sổ người làm: Head thấy dòng đã xong của GV
+    for (const p of [HEAD, GV]) bang(mo(p, id), [addDays(TODAY, -5), h1, GV.userId], 'còn PA chạy: dòng đã xong');
+    xongPa(a, addDays(TODAY, -2));
+    for (const p of [HEAD, GV]) bang(mo(p, id), [null, hanTu(addDays(TODAY, -2)), GV.userId], 'hết PA: việc đang mở');
   }));
 
   check('D62b-15 · Tạm dừng HV rồi Hoàn tác: thẻ "Bỏ n phần" đã quyết một phần, Case đang hết PA về y như cũ; Case khôi phục từ Thùng rác giữ hạn cũ', thu2(() => {

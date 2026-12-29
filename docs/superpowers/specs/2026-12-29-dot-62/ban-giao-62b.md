@@ -77,6 +77,10 @@ PTA rà ra năm lỗi, cả năm tái hiện được bằng phép kiểm đỏ 
 - **Sửa:** khai cả ba vào `docTruoc` / `docTruocGhi` sẵn có, ở `caseDetail`, `moLaiCase`, `xoaPaTrongTx` (`cases.ts`) và `docKetQuaDaXoa` (`thungRac.ts`). Không nâng trần, không bỏ câu, không đụng FormPa, CapNhatTuan, ThaoTacCase, normalizeMetrics, closeCaseOutcome, updateResult.
 - **Đo:** trang Case 11 → 10 lượt, Case có thẻ 9 → 8, mở lại Case 35 → 34, Kết thúc PA 17 → 16. `prDot20c`, `prDot28a`, `prDot28b1`, `prDot62b` xanh.
 
+### Hai lỗi nhẹ rà lần hai (đều tái hiện được, phép kiểm đỏ trước)
+- **Case giữ ở GV cũ, Head xoá PA cuối sau ngày đổi** (D62b-16): `kyCuoiXong` lấy ngày muộn hơn giữa ngày hết PA và lần đặt lại hạn Thêm PA gần nhất (`dat_lai:han_them_pa`, cùng câu, không thêm lượt). Case thôi giữ ở lượt quét kế tiếp, tức lần mở trang đầu tiên sau khi xoá. GV cũ tự xoá PA, hoặc Head xoá trước ngày đổi: vẫn là việc GV cũ. Mở lại Case cũng đặt lại hạn nên tính như vậy.
+- **Link Thêm PA mở ra dòng đã xong cũ** (D62b-17): khoá `support:<Case>` tìm việc đang mở trước, không có mới tới việc đã xong (`moViecGoc`). Head chỉ gặp lỗi này khi lần một xong trong 7 ngày gần đây (sổ người làm); chính GV thì gặp mọi lúc. Link việc loại khác không đổi.
+
 ## Đã kiểm
 - `tsc` máy chủ và web sạch. Gỡ mã từng ý thì cả 14 ca D62b đỏ, trả lại thì xanh.
 - 125 tệp phép kiểm liên quan (Case, duyệt, Công việc, SOS, hạn, xoá và khôi phục) cùng chuỗi chính của `run.ts`: xanh, trừ L17 đã đỏ sẵn (mục 9). Bộ đo `tocDo.run`: xanh.
