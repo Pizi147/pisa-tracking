@@ -168,7 +168,7 @@ export function moLaiMeetingDaDong(ids: readonly number[]): number {
 /** Hoàn tác: trả đúng các dòng lần đóng đó — chỉ dòng còn mang dấu hệ thống (người đã sửa sau thì giữ). */
 export function moLaiViecLuuTru(actorUserId: number | null, studentId: number, d: Partial<DongLuuTru> | null | undefined, lyDo = 'Hoàn tác Tạm dừng'): void {
   if (!d) return;
-  const luc = nowIso();
+  const luc = nowIso(), json = (x: unknown) => JSON.stringify(x);
   khoiPhucCaseRac(actorUserId, d.thungRac);
   if (d.case?.length || d.tinHieu?.length) boNguoiNhanMatVai(moLaiCaseHeThongDong({ actorUserId, studentId, reason: d.lyDoCase ?? 'luu_tru', chup: d.case ?? [], tinHieu: d.tinHieu ?? [], lyDo }).moLai);
   for (const c of d.case ?? []) db().prepare(`DELETE FROM notifications WHERE dedup_key >= ?1 AND dedup_key < ?1 || '~' AND read_at IS NULL`).run(KHOA_CASE_DONG(c.id));
@@ -186,14 +186,24 @@ export function moLaiViecLuuTru(actorUserId: number | null, studentId: number, d
   capNhat(d.traLai ?? [], (ph) => `UPDATE vi_pham_tra_lai SET trang_thai = 'mo', xong_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'rut' AND xong_boi IS NULL`);
   capNhat(d.giaoXuLy ?? [], (ph) => `UPDATE viec_xu_ly SET trang_thai = 'mo' WHERE id IN (${ph}) AND trang_thai = 'bo'`);
   for (const k of d.khung ?? []) if (/^viec_[a-z_]+$/.test(k.bang)) db().prepare(`UPDATE ${k.bang} SET trang_thai = 'mo', xong_luc = NULL WHERE id = ? AND trang_thai = 'bo'`).run(k.id);
-  for (const v of d.viecTay ?? []) {
+  const moViec = (v: { id: number; progress: string; review_on?: string | null; stop_reason?: string | null }) => {
     if (db().prepare(`UPDATE tasks SET progress = ?, stop_reason = ?, review_on = ?, updated_at = ? WHERE id = ? AND progress = 'stopped' AND stop_reason = '${LY_DO_THE}'`).run(v.progress, v.stop_reason ?? null, v.review_on ?? null, luc, v.id).changes)
       db().prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'progress', 'stopped', ?, ?, ?)`).run(v.id, v.progress, actorUserId, luc);
-  }
+  };
+  for (const v of d.viecTay ?? []) moViec(v);
   chenNhieuDong('INSERT OR IGNORE INTO task_students (id, task_id, student_id, case_id, intervention_id, created_at)', (d.viecRoi ?? []).filter((r) => db().prepare('SELECT 1 FROM tasks WHERE id = ?').get(r.task_id))
     .map((r) => [r.id, r.task_id, r.student_id, r.case_id, r.intervention_id, r.created_at]));
+  /* Việc chung đã dừng vì HV cuối cũng vào Lưu trữ: nay có HV lại thì chạy tiếp, kèm việc con dừng cùng lúc; tiến độ, ngày hẹn đọc ở nhật ký lần đã dừng nó. Người dừng tay thì lý do khác, để nguyên. */
+  if (d.viecRoi?.length) for (const v of db().prepare(`WITH RECURSIVE v(id) AS (SELECT id FROM tasks WHERE id IN (SELECT value FROM json_each(?1)) AND progress = 'stopped' AND stop_reason = '${LY_DO_THE}'
+        UNION SELECT k.id FROM v JOIN tasks k ON k.parent_task_id = v.id WHERE k.progress = 'stopped' AND k.stop_reason = '${LY_DO_THE}' AND NOT EXISTS (SELECT 1 FROM task_students e WHERE e.task_id = k.id))
+      SELECT json_extract(j.value, '$.id') AS id, json_extract(j.value, '$.progress') AS progress, json_extract(j.value, '$.review_on') AS review_on, json_extract(j.value, '$.stop_reason') AS stop_reason
+        FROM audit_logs a, json_each(a.after_json, '$.dongLuuTru.viecTay') j WHERE a.entity_type = 'student' AND a.entity_id IN (SELECT student_id FROM task_students WHERE task_id IN (SELECT value FROM json_each(?1)))
+          AND json_extract(j.value, '$.id') IN (SELECT id FROM v) ORDER BY a.id DESC`).all(json([...new Set(d.viecRoi.map((r) => r.task_id))])) as { id: number; progress: string }[]) moViec(v);   // lần gần nhất trước; dòng sau của cùng việc không còn "stopped" nên thôi
   for (const x of d.nhanTin ?? []) db().prepare(`UPDATE viec_nhan_tin_dong SET mau = ? WHERE id = ? AND mau = '${ROI}'`).run(x.mau, x.id);
   capNhat(d.nhanTinBo ?? [], (ph) => `UPDATE viec_nhan_tin SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'bo' AND bo_ly_do = 'het_em'`);
+  /* Như việc chung: Nhận thông tin đã bỏ khi HV cuối cũng Tạm dừng. */
+  capNhat((d.nhanTin ?? []).map((x) => x.id), (ph) => `UPDATE viec_nhan_tin SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE trang_thai = 'bo' AND bo_ly_do = 'het_em'
+    AND id IN (SELECT viec_id FROM viec_nhan_tin_dong WHERE COALESCE(mau, '') != '${ROI}' AND id IN (${ph}))`);
   capNhat(d.doiLich ?? [], (ph) => `UPDATE skill_move_requests SET status = 'pending', updated_at = ? WHERE id IN (${ph}) AND status = 'withdrawn'`, luc);
   for (const m of d.xuLy ?? []) db().prepare(`UPDATE discipline_measures SET status = ?, updated_at = ? WHERE id = ? AND status = 'thu_hoi'`).run(m.status, luc, m.id);
   capNhat(d.theDuyet ?? [], (ph) => `UPDATE yeu_cau_duyet SET trang_thai = 'cho', ly_do_dong = NULL, xu_ly_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'tu_dong' AND ly_do_dong = '${LY_DO_THE}'`);

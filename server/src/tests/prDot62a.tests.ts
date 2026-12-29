@@ -306,6 +306,32 @@ export async function runPrDot62aTests(t: any) {
     thv.quayLaiHoc(HEAD, x.sid, { cach: 'hoc_tiep' }); assert(tt(ds) === Array(6).fill('stopped').join(), `Quay lại: ${tt(ds)}`);
     thv.hoanTacQuayLai(HEAD, x.sid); xoaNho(); st.hoanTacTamDung(HEAD, x.sid); xoaNho(); nhuCu(truoc, 'Hoàn tác');
   }));
+  check('62a-R4 · Việc chung hai HV, dừng vì cả hai Tạm dừng: Hoàn tác HV thứ nhất thì việc (và việc con) chạy lại như trước; người dừng tay thì giữ dừng; Hoàn tác nốt HV kia trả đủ', () => {
+    for (const tay of [false, true]) thu(() => {
+      const x = dung('cho'), tt = (id: number) => one('SELECT progress AS p, stop_reason AS r, review_on AS n FROM tasks WHERE id = ?', id);
+      conn.prepare(`UPDATE tasks SET progress = 'waiting', review_on = ? WHERE id = ?`).run(addDays(TODAY, 4), x.chung);
+      const con = them('tasks', { code: 'CV-R4', title: 'Con của việc chung', kind: 'branch_ops', task_type: 'long_term', assignee_user_id: HEAD.userId, due_date: TODAY, progress: 'in_progress', source_type: 'tay', created_by: P.admin.userId, created_at: NOW(), parent_task_id: x.chung });
+      const truoc = chup(), cu = JSON.stringify([tt(x.chung), tt(con)]);
+      dungHv(x.sid); assert(JSON.stringify([tt(x.chung), tt(con)]) === cu, 'còn HV kia thì việc chạy');
+      dungHv(x.ban); assert(tt(x.chung).p === 'stopped' && tt(con).p === 'stopped', 'hết HV thì dừng');
+      if (tay) conn.prepare(`UPDATE tasks SET stop_reason = 'Không cần nữa' WHERE id = ?`).run(x.chung);
+      st.hoanTacTamDung(HEAD, x.sid); xoaNho();
+      assert(one('SELECT COUNT(*) AS n FROM task_students WHERE task_id = ? AND student_id = ?', x.chung, x.sid).n === 1, 'HV có tên lại');
+      if (tay) { assert(tt(x.chung).p === 'stopped', 'người dừng thì giữ'); return; }
+      assert(JSON.stringify([tt(x.chung), tt(con)]) === cu, `Hoàn tác HV thứ nhất: ${cu} → ${JSON.stringify([tt(x.chung), tt(con)])}`);
+      st.hoanTacTamDung(HEAD, x.ban); xoaNho(); nhuCu(truoc, 'Hoàn tác cả hai');
+    })();
+  });
+  check('62a-R4b · Hai HV cùng một việc Nhận thông tin Chuyển lớp, cả hai Tạm dừng: Hoàn tác HV thứ nhất thì việc mở lại', thu(() => {
+    const o = hvTin(2), den = lop('MB FT 102');
+    lenh.raLenh(P.admin, { lopNguonId: o.cid, boiCanh: 'giua-khoa', tuanChung: tuanChonDuoc(TODAY)[0], dongs: o.ds.map((studentId) => ({ studentId, huong: 'chuyen_lop', toClassId: den, lyDo: 'Thử R4b' })) }); xoaNho();
+    const nt = () => all(`SELECT v.id, v.trang_thai AS t FROM viec_nhan_tin v WHERE v.id IN (SELECT d.viec_id FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id WHERE l.student_id = ?) ORDER BY v.id`, o.ds[0]);
+    const cu = JSON.stringify(nt()), truoc = chup(); assert(nt().some((v) => v.t === 'mo'), `tiền đề: ${cu}`);
+    for (const id of o.ds) dungHv(id);
+    assert(nt().every((v) => v.t === 'bo'), 'hết HV thì việc bỏ');
+    st.hoanTacTamDung(HEAD, o.ds[0]); xoaNho(); assert(JSON.stringify(nt()) === cu, `Hoàn tác HV thứ nhất: ${JSON.stringify(nt())}`);
+    st.hoanTacTamDung(HEAD, o.ds[1]); xoaNho(); nhuCu(truoc, 'Hoàn tác cả hai');
+  }));
   check('62a-8 · Hộp Quay lại học: HV Fast Track nghỉ từ hai tuần, người xếp được MT mới có mốc nghỉ để nhắc MT thêm; mô tả việc cũng từ hai tuần', () => {
     for (const [ngay, mong] of [[-14, true], [-13, false]] as const) thu(() => {
       const o = hvTin(1), sid = o.ds[0], tu = addDays(TODAY, ngay);
