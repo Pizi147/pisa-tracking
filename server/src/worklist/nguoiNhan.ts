@@ -110,6 +110,14 @@ export function nguoiVaoLop(lopId: number, cn: number | null): Map<number, boole
   for (const { u } of headGdcnO(cn)) if (conVaiO(u, 'manager', cn) && !ra.has(u)) ra.set(u, false);
   return ra;
 }
+/** N543: hẹn đã sinh việc và báo người lúc lưu, giờ tới tuần: trong lượt này không sinh việc, không báo lần hai cho đúng lớp đó (`tuyenLe`, `thongBaoChuyenVao`). */
+let henDangChay: { lop: number } | null = null;
+export function trongHenDaBao<T>(lop: number, fn: () => T): T {
+  const cu = henDangChay;
+  henDangChay = { lop };
+  try { return fn(); } finally { henDangChay = cu; }
+}
+export const henDaBao = (): { lop: number } | null => henDangChay;
 /** Người giữ vai Head / GĐCN / Quản trị (còn hiệu lực) — việc của họ không là việc "GV" ở Tổng quan / Công việc "Của GV". 0 câu thêm (cùng tập `giuVai`). */
 export const nguoiQuanLy = (): Set<number> => new Set(giuVai().filter((x) => x.k === 'manager' || x.k === 'branch_director' || x.k === 'system_admin').map((x) => x.u));
 /** Người giữ vai `vai` gán ĐÚNG chi nhánh `cn` — 0 câu (cùng tập `giuVai`). Một người giữ cả Head và GĐCN: hỏi vai nào cũng có (`headGdcnO` chỉ giữ vai gán trước). */

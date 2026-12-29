@@ -677,12 +677,12 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     for (const st of ['inactive', 'finished'] as const) {
       const { sid } = emLuuTru(st);
       thv.quayLaiHoc(P.admin, sid, { cach: 'hoc_tiep', tuan: t1 });
-      const j0 = hen(sid).j;
+      const j0 = hen(sid).j, bo = (j: string) => { const { viecHen, ...x } = JSON.parse(j); return JSON.stringify([x, viecHen.o]); };   // N543: việc của hẹn có lúc sinh riêng
       thv.quayLaiHoc(P.admin, sid, { cach: 'hoc_tiep' });
       assert(hs(sid).status === 'active' && !hen(sid).t, `${st}: quay lại ngay → hẹn bỏ`);
       xoaNho();
       students.hoanTacQuayLai(P.admin, sid);
-      assert(hs(sid).status === st && hen(sid).t === t1 && hen(sid).j === j0, `${st}: Hoàn tác → hẹn trở lại ${JSON.stringify([hs(sid).status, hen(sid).t])}`);
+      assert(hs(sid).status === st && hen(sid).t === t1 && bo(hen(sid).j) === bo(j0), `${st}: Hoàn tác → hẹn trở lại ${JSON.stringify([hs(sid).status, hen(sid).t])}`);
     }
     /* Không có hẹn lúc quay lại → Hoàn tác không sinh hẹn. */
     const { sid } = emLuuTru();

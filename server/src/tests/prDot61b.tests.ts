@@ -156,9 +156,10 @@ export async function runPrDot61bTests(t: YThucTestKit) {
       const sid = hv(A, null, null, addDays(T2, -70)), T1 = addDays(T2, 7);
       lam(() => lenh.raLenh(HEAD, { lopNguonId: A, boiCanh: 'giua-khoa', tuanChung: null, dongs: [{ studentId: sid, huong: 'chuyen_lop', toClassId: B, tuan: T1, lyDo: 'Thử 61b' }] }));
       lam(() => tt.doiTrangThai(HEAD, sid, { status: 'inactive', date: TODAY, reason: 'Thử 61b' }));
+      const luu = mocTin();
       if (hen) lam(() => tt.quayLaiHoc(HEAD, sid, { cach: 'hoc_tiep', tuan: T1 }));
       datNgay(T1);
-      const tu = mocTin();
+      const tu = hen ? luu : mocTin();   // N543: hẹn báo ngay lúc lưu
       if (hen) lam(() => tt.chayHenQuayLai(T1)); else lam(() => tt.quayLaiHoc(HEAD, sid, { cach: 'hoc_tiep' }));
       bang(get(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, sid).c, B, 'lớp HV vào');
       const cua = tinCua(gvCu, tu).filter((x) => /Quay lại học/.test(x.title));
