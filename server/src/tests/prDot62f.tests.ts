@@ -261,6 +261,13 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     bang(maLoi(() => bg.suaHanLenh(P.mbManager, x.la, { han: D(6), hanCu: D(9), hoanTac: c.lan })), 409, 'người khác sửa sau'); bang(anh()[0], D(9), 'giữ hạn người sau');
     bang(maLoi(() => bg.suaHanLenh(GV[0], x.la, { han: D(6), hanCu: D(9), hoanTac: c.lan })), 403, 'GVCN cũ');
   }));
+  check('62f-7f · "Về mặc định" không ra ngày đã qua: quyết định đổi tuần sát ngày vào thì hôm nay + 3; phiếu quá hạn chưa ai sửa thì vẫn là hạn mặc định', thu(() => {
+    const x = haiLop(), dat = (id: number, han: string) => conn.prepare('UPDATE lenh_chuyen_lop SET ngay_ra_lenh = ?, tuan_bat_dau = ?, han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(addDays(T2, -10), T2, han, han, id);
+    dat(x.la, addDays(TODAY, 5)); dat(x.lb, addDays(T2, -1));
+    const em1 = (id: number) => { const e = mo(P.admin, { lenhId: id }).ds[0]; return [e.hanGvcn, e.hanMacDinh]; };
+    bang([em1(x.la), em1(x.lb)], [[addDays(TODAY, 5), addDays(TODAY, 3)], [addDays(T2, -1), addDays(T2, -1)]], 'phiếu');
+    bg.suaHanLenh(P.mbManager, x.la, { han: null, hanCu: addDays(TODAY, 5) }); bang(em1(x.la), [addDays(TODAY, 3), addDays(TODAY, 3)], 'về mặc định');
+  }));
   check('62f-7c · bỏ bàn giao một HV (N261): việc GVCN, GVBM của HV đó thôi, HV kia còn; dải đếm lại; Hoàn tác, Khôi phục trả đúng từng dòng; bỏ HV cuối thì hết việc; GVCN cũ, GV lớp đích 403', thu(() => {
     const x = haiLop(), dongLenh = () => JSON.stringify(all('SELECT * FROM lenh_chuyen_lop WHERE id IN (?, ?) ORDER BY id', x.la, x.lb)), truoc = dongLenh();
     bang(viec(x).map((v: any) => [v[0], v[1]]), [['gvcn', 2], ['gvbm', 2]], 'trước');

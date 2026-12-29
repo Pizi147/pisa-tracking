@@ -5,7 +5,7 @@ import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { baoSuaXong, baoTheoDoi, docViec, macDinhNhanTin, quanKhanCn, thuSuaXong } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { BO_MT_THEM_SQL,
-  NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, hanBanGiaoLenh, ngayNgan, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
+  NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, hanBanGiaoLenh, hanLenhTinhLai, ngayNgan, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, daHuy, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, chiXemCaCn, phanCongDaNap, type Principal } from '../permissions.ts';
@@ -459,7 +459,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
     return {
       lenhId: r.id, studentId: r.student_id, ten: r.full_name, maHv: r.student_code, huong: r.huong, trangThaiLenh: r.trang_thai,
       lopDich: r.lop_dich_id ? { id: r.lop_dich_id, code: r.dich_code } : null, tuan: r.tuan_bat_dau, ngayXemLai: r.ngay_xem_lai ?? null, dot: tuanDotBanGiao(r.tuan_bat_dau),
-      hanGvbm: r.han_gvbm, hanGvcn: r.han_gvcn, hanMacDinh: hanMacDinhCua(r),
+      hanGvbm: r.han_gvbm, hanGvcn: r.han_gvcn, hanMacDinh: hanMacDinhCua(r, r.han_gvcn),
       phieu: trangThaiPhieu({ soMonDaGhi: daGhi, soMon: mon.length, daXacNhan: !!r.xac_nhan_luc }), soMonDaGhi: daGhi, soMon: mon.length,
       tuDien: chup ? { ...chup.tuDien, ketQua: ketQuaMoi.get(r.student_id) ?? chup.tuDien.ketQua } : tuDien.get(r.id) ?? null, tuDienDaChup: !!chup,
       mon, writingCu: cu ? { noiDung: cu.noi_dung, nguoiGhi: cu.ten_ghi, ghiLuc: cu.ghi_luc } : null, nhanXetChung: choGvcn ? null : r.nhan_xet_chung ?? null, choGvcn,   // chữ nháp GVCN chưa xác nhận: không ra khỏi máy chủ
@@ -516,7 +516,11 @@ export function docLenhPhieu(id: number): any {
 
 /** Hạn GVCN đang hiệu lực của lệnh (`moc_han` = `MOC_HAN_LENH_SQL`). */
 const hanGvcnCua = (l: { lop_nguon_id: number; moc_han: string; han_gvcn: string | null }): string | null => (l.han_gvcn && hanTayCho(giaoCua('ban_giao', l.lop_nguon_id), l.moc_han)) ?? l.han_gvcn;
-const hanMacDinhCua = (l: { ngay_ra_lenh: string; tuan_bat_dau: string | null }): string => hanBanGiaoLenh({ ngay: l.ngay_ra_lenh.slice(0, 10), tuanVao: l.tuan_bat_dau }).gvcn;
+/** Hạn theo tuần chuyển, không ra ngày đã qua (`hanLenhTinhLai`); đang mang đúng hạn đó mà quá hạn thì vẫn là hạn mặc định (chưa ai sửa). `han` = hạn đang hiệu lực. */
+const hanMacDinhCua = (l: { ngay_ra_lenh: string; tuan_bat_dau: string | null }, han: string | null): string => {
+  const o = { ngay: l.ngay_ra_lenh.slice(0, 10), tuanVao: l.tuan_bat_dau }, goc = hanBanGiaoLenh(o).gvcn;
+  return han === goc ? goc : hanLenhTinhLai({ ...o, homNay: demoToday() });
+};
 /** N540 ③: sửa hạn, bỏ phiếu của MỘT HV ngay trong panel, mở từ cửa nào cũng vậy — người ra được lệnh ở lớp nguồn, hoặc người xoá được việc Bàn giao (N153 ③). */
 export const suaPhieuDuoc = (p: Principal, lopNguonId: number, branchId: number | null): boolean => coTheRaLenh(boVaiCx(p), lopNguonId) || quanKhanCn(p, branchId);
 
@@ -544,7 +548,7 @@ export function suaHanLenh(p: Principal, lenhId: number, b: { han?: unknown; han
       db().prepare(`DELETE FROM viec_han_lan WHERE loai = 'ban_giao_lenh' AND viec_id = ? AND id >= ?`).run(lenhId, ds[0].id);
       han = hieuLuc(ds[0].han_cu);
     } else {
-      han = (b.han as string | null | undefined) ?? hanMacDinhCua(l);
+      han = (b.han as string | null | undefined) ?? hanMacDinhCua(l, cu);
       if (han === cu) return { lan };
       ghi(han, han);
       lan = Number(db().prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, ngay, han_moi, mac_dinh, boi, luc) VALUES ('ban_giao_lenh',?,?,?,?,?,?,?)`)
