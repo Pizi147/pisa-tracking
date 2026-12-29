@@ -409,7 +409,9 @@ export function suaMoTaKhoa(p: Principal, loai: string, khoa: string, body: { mo
 
 /** Dòng tab "Đang theo dõi" — cùng dáng `DongTheoDoi` (giaoViec.ts); `khoa` = khoá việc (mở panel), `viec` = dòng Công việc của việc chấm (panel Nhập điểm cần lượt / tuần). */
 export type DongTdViec = { loai: LoaiTheoDoiViec; refId: number; khoa: string; tieuDe: string; studentId: number | null; studentName: string | null; classCode: string | null;
-  phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong'; nhanTrangThai: string; xongLuc: string | null; cn: number | null; viec?: WorkItem };
+  phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong'; nhanTrangThai: string; xongLuc: string | null; cn: number | null; viec?: WorkItem;
+  /** N551: dòng đợt Báo cáo PH — ô Lớp, ô HV cùng chữ với Công việc (`truongDongBc`); mã lớp thiếu chỉ cho người mở được panel đợt. Đợt ra khỏi cửa sổ theo dõi → không có. */
+  dotBc?: Pick<ReturnType<typeof truongDongBc>, 'studentName' | 'statusLabel' | 'contextLabel'> };
 const TEN_NHOM_CU: Partial<Record<LoaiTheoDoiViec, string>> = { cham: 'Nhập điểm', bc_ph: 'Báo cáo PH', case: 'Case', khai_bac: 'Xác nhận cấp bậc vi phạm', ky_vong: 'Kỳ vọng đầu ra',
   bc_ph_dot: 'Theo dõi Báo cáo PH' };
 /** Dòng nhắc MT: tên việc ở `ghiDe.ts` (đọc lúc gọi — hai tệp nạp vòng). */
@@ -498,6 +500,15 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
      ponytail: dòng nhắc không có ngày xong → nằm ở "Vừa xong" tới khi bỏ theo dõi; thêm cột xong vào `viec_khoa` nếu chủ SP cần cắt 7 ngày. */
   type Nhac = Exclude<LoaiNhac, 'no_owner'>;
   const ttNhac = trangThaiNhacNhieu(rows.filter((r) => r.loai.startsWith('k:') && r.khoa).map((r) => ({ loai: r.loai.slice(2) as Nhac, khoa: r.khoa! })), today);
+  /* N551: cùng các chi nhánh như `trangThaiNhacNhieu` → đọc bản đã nhớ, 0 câu. */
+  const cnBc = [...new Set(rows.filter((r) => r.loai === 'k:bc_ph_dot').map((r) => Number(/^bc-dot:(\d+):/.exec(r.khoa ?? '')?.[1])).filter((n) => n > 0))];
+  const dotBc = new Map(dongTheoDoiBcPh(cnBc, today).map((d) => [d.key, d])), cnMo = cnTheoDoiBc(p, VAI_XEM_TD);
+  const chuBc = (khoa: string): Pick<DongTdViec, 'dotBc'> => {
+    const d = dotBc.get(khoa);
+    if (!d) return {};
+    const { studentName, statusLabel, contextLabel } = truongDongBc(d);
+    return { dotBc: { studentName, statusLabel, contextLabel: cnMo.includes(d.chiNhanh) ? contextLabel : null } };
+  };
   for (const r of rows) {
     if (!r.loai.startsWith('k:') || !r.khoa) continue;
     const loai = r.loai.slice(2) as Nhac;
@@ -510,7 +521,7 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
         tieuDe: r.nhan ?? tenNhom(loai), ...(loai === 'du_kien_thi' ? { kind: 'thi' } : {}), cycleId: loTrinhNhacMt(loai, r.khoa), mine: false } as unknown as WorkItem;
     them({ loai, refId: r.ref_id, khoa: r.khoa, tieuDe: (loai === 'bc_ph_dot' && r.nhan ? tenDotBcPh(r.nhan) : r.nhan) ?? `${tenNhom(loai)}${r.ma_lop ? ` · ${r.ma_lop}` : ''}`, studentId: r.hv_id ?? null, studentName: r.hv_ten ?? null,
       classCode: r.ma_lop ?? it?.it?.classCode ?? null, phuTrach: it?.pt ?? null, han: it?.han ?? null, quaHan: !!it?.han && it.han < today, trangThai: it ? 'mo' : 'xong',
-      nhanTrangThai: it ? it.nhan ?? 'Đang mở' : 'Xong', xongLuc: null, cn: cnCua(r), ...(viec ? { viec } : {}) });
+      nhanTrangThai: it ? it.nhan ?? 'Đang mở' : 'Xong', xongLuc: null, cn: cnCua(r), ...(viec ? { viec } : {}), ...(loai === 'bc_ph_dot' ? chuBc(r.khoa) : {}) });
   }
   for (const r of rows) {
     if (!r.xem) continue;

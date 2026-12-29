@@ -39,7 +39,7 @@ const CUA_CASE = 'case_id IN (SELECT id FROM sos_cases WHERE student_id = ?1)';
 const NHAT_KY = 'audit_logs';
 /** Dòng của `bang` trỏ tới một trong `ds` (loại, id). CROSS JOIN: đi từ `ds` theo chỉ mục (loại, id), không thì SQLite quét cả bảng. */
 const troToi = (bang: string, loai: string, id: string, ds: string) => `rowid IN (SELECT y.rowid FROM (${ds}) x CROSS JOIN ${bang} y ON y.${loai} = x.l AND y.${id} = x.id)`;
-const CASE_VA_PA = (c: string, pa: string) => `SELECT '${c}' AS l, id FROM sos_cases WHERE student_id = ?1 UNION ALL SELECT '${pa}', id FROM case_interventions WHERE ${CUA_CASE}`;
+const CASE_VA_PA = (c: string, pa: string) => `SELECT '${c}' AS l, id AS id FROM sos_cases WHERE student_id = ?1 UNION ALL SELECT '${pa}', id FROM case_interventions WHERE ${CUA_CASE}`;
 /** Thẻ Chờ duyệt về Case, PA, bước SOS của HV. */
 const theCuaHv = () => troToi('yeu_cau_duyet', 'doi_tuong_loai', 'doi_tuong_id', `${CASE_VA_PA('sos_case', 'intervention')} UNION ALL SELECT '${DOI_TUONG_BO}', id FROM sos_coordination_actions WHERE student_id = ?1`);
 const LUOT = 'CAST(?2 AS INTEGER)';   // libsql gửi số dạng thực: nối chuỗi thẳng thì ra "1009.0", không khớp khoá nào

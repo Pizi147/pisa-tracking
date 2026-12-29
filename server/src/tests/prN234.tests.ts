@@ -9,6 +9,7 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
   const td: any = await import('../classes/theoDoiBcPh.ts');
   const bcDomain: any = await import('../../../shared/domain/baoCaoPh.ts');
   const mw: any = await import('../worklist/mywork.ts');
+  const tdv: any = await import('../worklist/theoDoiViec.ts');
   const vch: any = await import('../phanTich/viecCoHan.ts');
   const mwDaXong: any = await import('../phanTich/viecDaXong.ts');
   const tq: any = await import('../../../shared/domain/tongQuan.ts');
@@ -40,6 +41,19 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
   };
   const FT101 = classId('MB FT 101'), FT102 = classId('MB FT 102'), FOU12 = classId('MB FOU 12');
   const thang12 = (ds: any[]) => ds.find((r) => r.ten === 'Báo cáo tháng · Tháng 12' && !r.hanRieng);
+
+  check('N551-TD · Đang theo dõi: dòng đợt Báo cáo PH cùng chữ với Công việc (thiếu, đủ hết); người không mở được panel đợt không nhận mã lớp', () => thu(() => {
+    const t0 = thang12(dong()), k = t0.key, n = t0.lop.length;
+    const gv = conn.prepare(`SELECT user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND ur.status = 'active' ORDER BY user_id LIMIT 1`).get() as any;
+    tdv.themTheoDoiKhoa(admin, 'bc_ph_dot', k, { userIds: [gv.id, P.mbManager.userId] });
+    const cua = (p: any) => { xoaNho(); const g = (tdv.nhomTheoDoiViec(p) as any[]).find((x) => x.loai === 'bc_ph_dot'); return { mo: g?.mo.find((x: any) => x.khoa === k), xong: g?.vuaXong.find((x: any) => x.khoa === k) }; };
+    const ql = cua(P.mbManager).mo, ng = cua(loadPrincipal(gv.id)).mo, cv = td.truongDongBc(t0);
+    assert(ql?.tieuDe === 'Báo cáo tháng 12' && ql.dotBc.statusLabel === `Thiếu ${t0.thieu} / ${n} lớp` && ql.dotBc.statusLabel === cv.statusLabel && ql.dotBc.studentName === cv.studentName && ql.dotBc.contextLabel === cv.contextLabel, 'Head: ' + JSON.stringify(ql));
+    assert(ng?.dotBc.statusLabel === cv.statusLabel && ng.dotBc.contextLabel === null, 'GV theo dõi: ' + JSON.stringify(ng));
+    for (const l of t0.lop) duHet(l.id, 'thang:2026-12');
+    const x = cua(P.mbManager);
+    assert(!x.mo && x.xong?.dotBc.statusLabel === `Đủ ${n} / ${n} lớp` && x.xong.dotBc.contextLabel === null, 'đủ hết: ' + JSON.stringify(x));
+  }));
 
   check('N234-C1 dongAdminGomDot · đợt tháng 12: lớp FT chung MỘT dòng (hạn 30/12, "thiếu" = số lớp chưa đủ); lớp liên tục KET / PET ("Checkpoint") dòng riêng — tên khác thì dòng khác', () => thu(() => {
     conn.prepare('UPDATE classes SET moc_lap = 1 WHERE id = ?').run(FOU12);   // lớp liên tục → "Báo cáo Checkpoint"
