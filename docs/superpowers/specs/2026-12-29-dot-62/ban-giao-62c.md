@@ -1,7 +1,7 @@
 # Bàn giao 62c · Điểm
 
 Nhánh `claude/dot-62c-diem`, gốc main `f26e15a94`. Đủ 4 ý. Không migrate, không mở PR, chưa chạy `npm run check` đầy đủ.
-Phép kiểm: `server/src/tests/prDot62c.tests.ts` (22 phép, đăng ký ở `run.ts`). Đã chạy 222 tệp kiểm liên quan, bộ tốc độ (99 đạt), `tsc` máy chủ và web: không còn đỏ.
+Phép kiểm: `server/src/tests/prDot62c.tests.ts` (23 phép, đăng ký ở `run.ts`). Đã chạy 222 tệp kiểm liên quan, bộ tốc độ (99 đạt), `tsc` máy chủ và web: không còn đỏ.
 
 | Ý | Gốc | Sửa ở đâu | Phép kiểm |
 |---|---|---|---|
@@ -120,7 +120,9 @@ Trần `tocDoDuong.ts` không đổi, bộ tốc độ đạt. Chụp thêm tố
 - Đã sửa: thông báo có nút Hoàn tác che nút "Đóng" của hộp nhập điểm (có từ trước, ở cả 1440 và 1280). Hộp mở lấn vào góc phải dưới thì thông báo sang góc trái dưới; hộp ở bên trái, hộp đã đóng và các màn khác giữ nguyên chỗ. Sửa ở `HopNhapDiemHop.tsx` (`data-lan-toast`) và `index.css`; phép kiểm D62c-6. Đo ở bảng Mock Test của lớp và lưới trang Test, hai cỡ: không lần nào che, Hoàn tác vẫn bấm được.
 - Đã sửa: ở bảng Mock Test của lớp, ô W1, W2, S lưu đổi giữa 4 tiêu chí và chỉ Band thì hộp tự đóng (có từ trước, cả hai chiều). Gốc: thẻ tiêu chí (`TheTieuChi`) chỉ bọc ô khi có tiêu chí, nên React dựng lại ô. Nay khung luôn bọc; bảng "Điểm theo lượt" ở Hồ sơ lớp dùng chung khung đó. Hộp ở lại, "✓ Đã lưu", Hoàn tác về đúng số ở cả hai chiều. Thẻ tiêu chí cũng thôi đè lên tên hộp đang mở. Phép kiểm D62c-7; đã bấm thử W1, W2, S và một ô ở Điểm theo lượt.
 - Lưới trang Test không có lỗi này: chân hộp ở đó chỉ có "Lưu · đóng" và "Lưu · bài tiếp ›", đóng là chủ ý.
-- Chưa sửa: ô "chưa chấm" (bài quá 30 ngày) ở bảng Mock Test, Hồ sơ HV và panel lượt đi qua `OChuaChamMt`; chấm bù xong ô đổi kiểu nên hộp có thể cũng tự đóng. Đọc mã thấy, chưa bấm thử.
+- Đã sửa: chấm bù ở ô "chưa chấm" (bài quá 30 ngày) xong thì hộp tự đóng, ở bảng Mock Test của lớp và Hồ sơ HV (có từ trước). Ô đổi thành điểm, có chỗ thành chữ thường, nên hộp nay do cả khối giữ (`KhungGiuHop` ở `NutDiemMt.tsx`), không do ô. Hộp ở lại, "✓ Đã lưu", Hoàn tác về đúng "chưa chấm". Phép kiểm D62c-8; đã bấm thử ở bảng Mock Test (W1, L) và Hồ sơ HV (kiểu Bảng, kiểu Biểu đồ, khung thi thật). Không đổi ai được chấm bù.
+- Panel lượt (Phân tích › SOS) không có lỗi này: hộp vẫn ở lại. Ô phía sau còn ghi "chưa chấm" sau khi lưu, vì panel báo cáo không tự tải lại; mã không đổi.
+- Thấy thêm, chưa sửa (có từ trước, ở cả ô có điểm): trong khung thi thật của Hồ sơ HV, bấm Hoàn tác xong rồi bấm Esc thì đóng cả hộp điểm lẫn khung, vì con trỏ đã rời hộp. Không mất điểm.
 - Hoàn tác một phần (điều 5) mà lượt còn bước đang xin Head bỏ thì theo luật 62g: thẻ tự đóng, bước chạy như thường.
 - Tin `tudong:` cũ của tháng 11 không nằm trong bản chụp.
 - Hai phép kiểm cũ `prOv1c` OV1c-5 và `thanhPhanChung` L17 cần sửa theo N541 trước khi chạy check đầy đủ (mục "Sửa sau rà").
