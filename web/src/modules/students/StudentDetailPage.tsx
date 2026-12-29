@@ -15,6 +15,7 @@ import { CotCaseHv, type MoCot } from './CotCaseHv.tsx';
 import { TenLoTrinh, type DongCacLoTrinh } from './CacLoTrinh.tsx';
 import { CanChuY } from './hoSo/CanChuY.tsx';
 import { DiemKyNang } from './hoSo/DiemKyNang.tsx';
+import { KhungGiuHop } from '../fasttrack/NutDiemMt.tsx';
 import { LopDaHoc } from './hoSo/LopDaHoc.tsx';
 import { HanhTrinhHv } from './hoSo/HanhTrinhHv.tsx';
 import { rowsCuaLoTrinh, type LoTrinhHs, type LuotHs } from './hoSo/oDiem.tsx';
@@ -620,10 +621,10 @@ export default function StudentDetailPage() {
             */}
             {!anDiem && <section id="hanh-trinh-kn" className="card overflow-hidden" aria-label={t('Điểm từng kỹ năng')}>
               {!skillRows || !homNay ? <div className="p-4"><Skeleton rows={6} /></div>
-                : <DiemKyNang key={cy.id} studentId={data.id} ten={data.fullName} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows} lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} chon={chonDiem} onChon={chonKn}
+                : <KhungGiuHop key={cy.id}><DiemKyNang studentId={data.id} ten={data.fullName} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows} lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} chon={chonDiem} onChon={chonKn}
                   homNay={homNay} dotId={p.dot} tamDung={data.dauHoSo?.thongTin?.khoangDung} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null}
                   onMoCase={(caseId, paId) => moCase(caseId, { paId })} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />}
-                  mtThem={data.mtThem} xepMt={data.viewer.xepMt} onDoi={reload} />}
+                  mtThem={data.mtThem} xepMt={data.viewer.xepMt} onDoi={reload} /></KhungGiuHop>}
             </section>}
 
             {/* CASE rồi TIẾN ĐỘ TRÊN LỚP của kỹ năng đang chọn (N373 phần 4, mockup v57 `ca` · `lop`): hai thẻ dưới khối điểm, việc trước. */}

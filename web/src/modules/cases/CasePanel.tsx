@@ -5,7 +5,7 @@ import { DongQuyChe, KhungTrongThe, Truong, traLaiO, useBaoDangSua, useNhap } fr
 import { NguoiAnh } from '../../ui/AnhNguoi.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
 import { Han } from '../../ui/Han.tsx';
-import { NhatKyPa, VachBuoi } from './FormPa.tsx';
+import { NhatKyPa } from './FormPa.tsx';
 import { Link } from 'react-router-dom';
 import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { ngheNhapPa } from '../../lib/nhapPa.ts';
@@ -22,8 +22,8 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import {
-  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, ttBuocPa, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuMotDong, chuThat, tachMau, abBuoi, daTongBuoi, type Mau, type DongBai,
-  chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, demBuoi, moTaPa, tenKhac, dongPhuPa, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, paCuoiHoanThanh, outcomeLabelFor,
+  FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, ttBuocPa, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuMotDong, chuThat, tachMau, abBuoi, type Mau, type DongBai,
+  chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, moTaPa, tenKhac, dongPhuPa, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, paCuoiHoanThanh, outcomeLabelFor,
   kyGhiKetQua, moGhiKqTu, tenMon, thanSuaPa, toiKyGhi, tuanLich,
   type GiaTriPa, type TrangThai,
 } from '@shared/domain/index.ts';
@@ -1096,8 +1096,8 @@ function MoTaGon({ dai, children }: { dai: boolean; children: ReactNode }) {
 const IC_PA = <svg viewBox="0 0 16 16" aria-hidden><path d="M4 6l4 4 4-4" /></svg>;
 
 /**
- * THẺ PA (v16 d1 · d2 · e1–e3 · f1 · g1 · g2 · j2 · j3 · n3–n5): đầu thẻ là MỘT nút (aria-expanded) — tên · dòng phụ (quy chế · mốc · người dạy · buổi · KQ) · trạng thái
- * là NÚT LÀM VIỆC (Xác nhận PA / Ghi kết quả) khi tới việc của người xem · ▾. Thẻ mở = xem đủ + sửa từng trường tại chỗ (Nội dung ≤ 200 · Số buổi ≥ đã dạy · Người dạy ·
+ * THẺ PA (v16 d1 · d2 · e1–e3 · f1 · g1 · g2 · j2 · j3 · n3–n5): đầu thẻ là MỘT nút (aria-expanded) — tên · dòng phụ (quy chế · mốc · người dạy · KQ) · trạng thái
+ * là NÚT LÀM VIỆC (Xác nhận PA / Ghi kết quả) khi tới việc của người xem · ▾. Thẻ mở = xem đủ + sửa từng trường tại chỗ (Nội dung ≤ 200 · Người dạy ·
  * Bắt đầu khoá khi đã có kết quả; Loại không sửa — ⓘ), Kết quả gần nhất (bấm để sửa · Xoá kết quả), Nhật ký. PA chờ xác nhận: thẻ mở CHÍNH LÀ form xác nhận.
  * Chân thẻ: Xoá PA / Đề nghị QL xoá PA (+ Rút lại) · Kết thúc sớm… · Mở lại PA · Ghi kết quả (chưa tới kỳ: mờ + "mở từ {ngày}" + Nháp kỳ này). Không ⋯, không panel lồng panel.
  */
@@ -1113,7 +1113,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
 }) {
   const toast = useToast();
   const bao = useContext(BaoLuuCase);
-  const [sua, setSua] = useState<'ten' | 'noiDung' | 'buoi' | 'nguoi' | 'batDau' | null>(null);
+  const [sua, setSua] = useState<'ten' | 'noiDung' | 'nguoi' | 'batDau' | null>(null);
   const [moKy, setMoKy] = useState(false);   // bước Kết quả: mở các kỳ đã ghi
   /* N244 ④ (PR-39): ảnh của ô Nội dung PA — tệp đọc cùng chi tiết Case (`iv.tep`, một câu cho mọi PA). */
   const anhPa = useAnhO({ ownerType: 'case_intervention', ownerId: iv.id, khoi: 'noi_dung', tenO: t('Nội dung PA'), tep: iv.tep ?? [], onDoi: lamMoi });
@@ -1140,15 +1140,12 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const toiKy = !iv.actionDue || !!iv.gvCuCuoi || toiKyGhi(iv.actionDue, homNay, iv.ky);   // N151: như máy chủ — không hạn (Case tạm) / GV cũ ghi lần cuối (N71) không theo kỳ
   const ghiDuoc = nut.ketQua && !iv.awaitingConfirmation && !iv.chuaChay && iv.ghiDuoc !== false;
   const theXoa = iv.theXoa ?? null;
-  /* TU11: "x / tổng" chỉ PA có Tổng số buổi và không có mốc quy chế SOS (`coTongBuoi` của máy chủ). */
-  const dem = iv.coTongBuoi ? demBuoi(iv.daDay ?? 0, iv.soBuoi) : null;
-  /* TU2-3 (mockup Ⓣ1 C1, R1.15): PA Tutor — dòng tóm tắt kỳ gần nhất "a / b buổi · {tutor}"; có nháp → nhãn "nháp a / b · dd/mm". */
+  /* N547: thẻ PA không ghi số buổi (số buổi ở từng lần Kết quả) — PA Tutor chỉ thêm tên tutor của kỳ gần nhất; có nháp → nhãn "nháp a · dd/mm". */
   const laTutor = iv.kind === 'tutor';
   const fTutor = laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && (f.soBuoi != null || f.buoi?.length)) ?? null : null;
-  /* PA có tổng ('x/tổng buổi' đã nói số buổi) → chỉ thêm tên tutor. */
-  const chuTutor = fTutor ? [dem || fTutor.soBuoi == null ? null : abBuoi(fTutor.soBuoi, fTutor.buoiDuKien), [...new Set((fTutor.buoi ?? []).map((b: BuoiTutor) => b.tutor).filter(Boolean))].join(', ') || null].filter(Boolean).join(' · ') : null;
+  const chuTutor = fTutor ? [...new Set((fTutor.buoi ?? []).map((b: BuoiTutor) => b.tutor).filter(Boolean))].join(', ') || null : null;
   const nhapKq = laTutor && dangChay ? iv.nhapKetQua ?? null : null;
-  const chuNhap = nhapKq ? [t('nháp'), nhapKq.soBuoi != null ? `${nhapKq.soBuoi}${nhapKq.buoiDuKien != null ? ` / ${nhapKq.buoiDuKien}` : ''}` : null, ngan(nhapKq.luc)].filter(Boolean).join(' · ').replace(/^(nháp|draft) · /, '$1 ') : null;
+  const chuNhap = nhapKq ? [t('nháp'), nhapKq.soBuoi != null ? t('{n} buổi', { n: nhapKq.soBuoi }) : null, ngan(nhapKq.luc)].filter(Boolean).join(' · ').replace(/^(nháp|draft) · /, '$1 ') : null;
   const all: any[] = data.interventions ?? [];
   const thayBang = iv.supersededBy && iv.closedReason ? all.find((x) => x.id === iv.supersededBy) ?? null : null;
   const thayCho = all.find((x) => x.supersededBy === iv.id && x.closedReason) ?? null;
@@ -1162,7 +1159,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
 
   const mocChu = iv.chonPa?.quyChe ?? iv.mocChu;
   const phu = dongPhuPa({ quyChe: !!iv.preset, mocChu, tu: dangChay ? null : iv.startedDate, den: dangChay ? null : iv.completedDate, ketQua: null,
-    nguoi: coNguoiDay(iv.kind) ? iv.performer : null, buoi: [dem ? daTongBuoi(dem.da, dem.tong) : null, chuTutor] }, homNay)
+    nguoi: coNguoiDay(iv.kind) ? iv.performer : null, buoi: [chuTutor] }, homNay)
     .replace(/\b(KQ|W\d) /g, '$1\u00a0');   // K7: mã tuần "W5 DEC" / "KQ W2 DEC" không ngắt giữa (PR-45; PR-62 thêm "KQ")
 
   /* Trạng thái = nút làm việc khi tới việc của người xem; còn lại viên xám + chấm màu (V4 ③). */
@@ -1233,8 +1230,6 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
               batBuoc: !!iv.batBuoc, lanCuoi: !!iv.lanCuoi, gvCuCuoi: !!iv.gvCuCuoi, gvCuDongCase: !!iv.gvCuDongCase, mocChu: iv.mocChu ?? null, soBuoi: iv.soBuoi ?? null, daDay: iv.daDay ?? 0,
               laMacDinh: laPaMacDinh(iv), doiPaCho: iv.doiPa?.trangThai === 'cho', choXacNhan: !!iv.awaitingConfirmation,
               nhap: iv.nhapKetQua ?? null, mocQuyChe: iv.mocQuyChe ?? null,
-              /* TU2: b điền sẵn — b của lần ghi gần nhất; chưa có thì Số buổi cũ của PA quy chế (nhập dưới nhãn "/ 2 tuần"). */
-              buoiKy: laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && f.buoiDuKien != null)?.buoiDuKien ?? (iv.coTongBuoi ? null : iv.soBuoi ?? null) : null,
             }} />
         ) : formHien === 'ket-thuc' ? <KetThucSom iv={iv} duyetDuoc={!!vw.canApprove} onThoi={() => setForm(null)} onXong={() => { setForm(null); lamMoi(); }} />
         : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} diem={ketQuaGanNhat(data)} kyDaGhi={kyCuaLanGhi(ketQua.find((f: any) => f.id === formHien.suaKq), homNay)} studentId={data.student?.id} caseCuoi={caseCuoi} vuotLuat={!!data.viewer.canApprove} onSaved={onXongForm} />}
@@ -1261,13 +1256,6 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
           ? <GiaTriSua kieu="chu" nhan={t('Sửa nội dung PA')} sua={nut.sua && !ghiKq} onClick={() => setSua('noiDung')}><ChuDich chu={moTaPa(iv)} nguon={{ bang: 'case_interventions', id: iv.id, cot: 'description' }} /></GiaTriSua>
           : <GiaTriSua kieu="chu" nhan={t('Sửa nội dung PA')} sua={nut.sua && !ghiKq} onClick={() => setSua('noiDung')}><span className="text-faint">{t('Chưa có')}</span></GiaTriSua>}
           <HangAnh o={anhPa} coTheGo={() => nut.sua} /></>}</dd>
-      {iv.soBuoi != null && (!laTutor || iv.coTongBuoi) && <>
-        <dt>{laTutor ? t('Tổng số buổi') : t('Số buổi')}</dt>
-        <dd>{tt('buoi')
-          ? <OGoTuLuu mot dau={String(iv.soBuoi)} toiThieu={1} toiDa={3} nhan={t('Số buổi')} luu={(x) => luuTruong({ soBuoi: x })} onDong={() => setSua(null)} />
-          : <GiaTriSua kieu="go" nhan={t('Sửa số buổi')} sua={nut.sua} onClick={() => setSua('buoi')}><span className="tabular-nums">{t('{n} buổi', { n: iv.soBuoi })}</span></GiaTriSua>}
-          {dem && <span className="flex items-center gap-2 text-[13px] text-slate-300"><VachBuoi da={dem.da} tong={dem.tong} tt={dem.tt} />{t('đã học {da}', { da: dem.da })}{dem.tt === 'du' ? ` · ${t('đủ buổi')}` : dem.tt === 'vuot' ? ` · ${t('vượt {x}', { x: dem.da - dem.tong })}` : ` · ${t('còn {n}', { n: dem.con })}`}</span>}</dd>
-      </>}
       {coNguoiDay(iv.kind) && iv.performer && <>
         <dt>{nhanNguoiDay(iv.kind) === 'Người dạy' ? t('Người dạy') : t('Thực hiện')}</dt>
         <dd>

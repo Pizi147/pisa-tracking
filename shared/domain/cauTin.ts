@@ -4,6 +4,7 @@
  * Tách việc / HV / lớp từ tiêu đề máy chủ vẫn qua `truongTin`; tiêu đề không khớp mẫu nào thì hiện nguyên chữ, không bỏ tin.
  */
 import { dich, t } from '../i18n/index.ts';
+import { tenDotBcPh } from './baoCaoPh.ts';
 import { ngayTheoGioVN, ngayNgan, gioVnHm } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { nhomNgayTin, truongTin } from './chuong.ts';
@@ -258,7 +259,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
     case 'bc_ph_dot': {
       const m = /^(.*): (?:(\d+) lớp thiếu|đủ (\d+ \/ \d+) lớp)$/.exec(n.title ?? '');
       if (!m) return nguyenChu();
-      const ten = mau_(...m[1].replace(/^Báo cáo PH · /, '').split(' · '));
+      const ten = mau_(...tenDotBcPh(m[1].replace(/^Báo cáo PH · /, '')).split(' · '));
       return m[2] ? ra(t('**{n} lớp** còn thiếu Báo cáo PH', { n: Number(m[2]) }), null, ten) : ra(t('Báo cáo PH đủ **{so} lớp**', { so: m[3] }), null, ten, { bieuTuong: 'xong', mau: 'la' });
     }
     case 'bc_ph_han': return h ? ra(t('**Hạn Báo cáo PH** sớm hơn'), null, [...mau_(n.lop), ...han, ...mau_(...manh)]) : nguyenChu();

@@ -11,6 +11,7 @@ export const EN_PR85 = {
   '{a} / {b} lớp': '{a} / {b} classes',
   'đã chuyển': 'transferred',
   'Thiếu báo cáo': 'Report missing',
-  'Thiếu {n} lớp': '{n} classes missing',
+  'Thiếu {n} / {tong} lớp': '{n} / {tong} classes missing',
+  'Báo cáo Checkpoint tháng {m}': 'Checkpoint report {m}',
   'Theo dõi {ten}': 'Track {ten}',
 } satisfies Record<string, Dich>;

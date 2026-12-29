@@ -15,6 +15,6 @@ export const EN_CV_M1 = {
   /* Đợt 39a-3 (`tenViecDu`): tên việc · đầu việc chính · mẩu nhạt. */
   'học lại từ {ten}': 'repeating from {ten}', 'từ {n} lớp': 'from {n} classes', 'báo lại': 'call again', 'kèm chuyển lớp': 'with class transfer',
   'Xếp lại': 'Reschedule', 'MT trùng tuần': 'MTs in same week', 'MT vắng': 'Missed MT', 'Nhập KQ': 'Enter result', 'Sau lên FT': 'After FT',
-  'Theo dõi báo cáo': 'Track reports', 'Kết luận FT': 'FT conclusion',
+  'Kết luận FT': 'FT conclusion',
   'Khác · luôn cuối': 'Other · always last',   // N108 ⑥: "Không phân loại" → "Khác"
 };

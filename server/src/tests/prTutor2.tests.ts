@@ -263,7 +263,7 @@ export async function runPrTutor2Tests(t: any) {
   });
 
   check('TU2-1 (12) · Tổng số buổi: PA Kỳ vọng 10 buổi (không mốc) đếm "x / 10"; PA quy chế SOS có so_buoi cũ không đếm (không "vượt")', () => thu(() => {
-    assert(d.coTongBuoi({ kind: 'tutor', soBuoi: 10, mocQuyChe: null }) && d.demBuoi(3, 10).tt === 'chua', 'Kỳ vọng 10 buổi');
+    assert(d.coTongBuoi({ kind: 'tutor', soBuoi: 10, mocQuyChe: null }), 'Kỳ vọng 10 buổi');
     for (const moc of ['until_exam', 'until_next_mt']) assert(!d.coTongBuoi({ kind: 'tutor', soBuoi: 2, mocQuyChe: moc }), `quy chế ${moc}`);
     assert(!d.coTongBuoi({ kind: 'tutor', soBuoi: null }) && !d.coTongBuoi({ kind: 'teaching_adjust', soBuoi: 3 }), 'không số buổi / loại không đếm');
     const { caseId, ivId } = paTutor(10);

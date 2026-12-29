@@ -52,7 +52,7 @@ export function tinhCase(c: CaseCard, r: SkillBoardRow, { attempts, ratio, homNa
   /* #3 (G2-04): mọi PA đã khép mà Case chưa xong → "n PA xong · chờ Hoàn thành" (không phải "Chưa có PA"). */
   const paHien = pa ?? (dong(c) ? c.plans.at(-1) ?? null : null);
   const chuPa = paHien ? paHien.name : dong(c) ? '–' : c.plans.length ? t('{n} PA xong · chờ Hoàn thành', { n: c.plans.length }) : t('Chưa có PA');
-  const phuPa = paHien?.soBuoi ? t('{n}/{m} buổi', { n: paHien.daDay ?? 0, m: paHien.soBuoi }) : !dong(c) && pa?.mocChu && !pa.name.includes(pa.mocChu) ? dich(pa.mocChu) : null;
+  const phuPa = !dong(c) && pa?.mocChu && !pa.name.includes(pa.mocChu) ? dich(pa.mocChu) : null;
   const d = diemCase(c, r.category, attempts, ratio);
   const tuan = c.openedOn ? `${tuanLich(c.openedOn, homNay)} – ${dong(c) ? (c.closedOn ? tuanLich(c.closedOn, homNay) : '…') : t('nay')}` : '';
   const chuTt = dich(c.trangThaiV4.chu);
