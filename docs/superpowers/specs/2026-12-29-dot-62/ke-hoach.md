@@ -104,7 +104,7 @@ Ca trong ảnh có trên bản chép: lệnh 394 (lớp 102 sang 121, ra lệnh 
 ## 62h · Lịch sử ghi đúng ai làm (chủ SP hỏi 29/12, ĐỀ XUẤT, chờ chủ SP)
 **Chủ SP hỏi:** Lịch sử của một HV lớp UB FT 16 có ba khối lúc 00:05 28/12 mang tên một Quản trị, người đó nói không sửa gì.
 
-**Đã tra (đọc mã và bản chép tới 25/12 01:46):** 00:05 thứ Hai là lượt quét đêm `batDauHenDenHan`, thi hành Bước tiếp › Lộ trình mới hẹn W5 DEC. TVV hẹn 24/12 16:16 sang UB FT 27. Bản chạy lại giữ UB FT 16 dưới tên khác, nên từ 25/12 tới 27/12 có một lần lưu lại Bước tiếp bằng tài khoản đó (`buoc_tiep_boi` chỉ đổi ở `chonBuocTiep`). Khớp nhất: một lần bấm nút "Giữ {lớp}" ở `PanelLoTrinhMoi.tsx:434`, lưu ngay. Dữ liệu thật chưa xem được, chủ SP chạy câu tra ở Turso.
+**Đã tra (đọc mã và bản chép tới 25/12 01:46):** 00:05 thứ Hai là lượt quét đêm `batDauHenDenHan`, thi hành Bước tiếp › Lộ trình mới hẹn W5 DEC. TVV hẹn 24/12 16:16 sang UB FT 27. Bản chạy lại giữ UB FT 16 dưới tên khác, nên từ 25/12 tới 27/12 có một lần lưu lại Bước tiếp bằng tài khoản đó (`buoc_tiep_boi` chỉ đổi ở `chonBuocTiep`). Khớp nhất: một lần bấm nút "Giữ {lớp}" ở `PanelLoTrinhMoi.tsx:434`, lưu ngay. Chủ SP đã tra trên dữ liệu thật: tài khoản đó lưu tám lần liền trong 19 giây (25/12 16:52:28 tới 16:52:47), lần đầu đổi UB FT 27 thành giữ lớp; bảy lần sau lớp không đổi (nhiều khả năng bấm ô khác lưu ngay, như Môn học). Không lần nào hiện ở Lịch sử.
 
 1. Máy thi hành lịch hẹn (Lộ trình mới, Học tiếp, chuyển lớp, quay lại học) thì Lịch sử ghi "Máy · theo hẹn của …", không ghi như người đó vừa bấm.
 2. Sửa ô của Bước tiếp đang hẹn (Lớp, Target, Môn, Thi tiếp) phải có dòng ở Lịch sử: nay `lichSuSua.ts` chỉ so `buocTiep` và `buocTiepHen`, hai ô không đổi thì cả dòng bị ẩn.
