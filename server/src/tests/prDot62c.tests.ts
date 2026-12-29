@@ -165,9 +165,12 @@ export async function runPrDot62cTests(t: YThucTestKit) {
   const cases: any = await import('../cases/cases.ts');
   const { chayHenNgay }: any = await import('../db.ts');
   const CAC_BANG = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao')`).map((r) => r.name as string);
-  /** Mọi dòng của mọi bảng (trừ nhật ký và chính bản ghi đảo). */
-  const moiBang = () => { lam(() => chayHenNgay()); return new Map(CAC_BANG.map((b) => [b, all(`SELECT * FROM "${b}"`).map((r) => JSON.stringify(r))])); };
-  const lech = (a: Map<string, string[]>, b: Map<string, string[]>) => CAC_BANG.flatMap((t) => {
+  /** Mọi dòng của mọi bảng (trừ chính bản ghi đảo). Nhật ký chỉ thêm, không rút; riêng dấu "đã đóng việc MT cũ" máy có đọc lại nên so theo dòng cuối của mỗi lượt. */
+  const moiBang = () => { lam(() => chayHenNgay()); return new Map([...CAC_BANG.map((b): [string, string[]] => [b, all(`SELECT * FROM "${b}"`).map((r) => JSON.stringify(r))]),
+    ]); };
+  /** Hai lần lưu giống nhau chỉ khác giờ ghi và số thứ tự Thùng rác (tăng dần, không dùng lại). */
+  const boGio = (m: Map<string, string[]>) => new Map([...m].map(([t, ds]) => [t, ds.map((x) => x.replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z?/g, 'GIỜ').replace(t === 'thung_rac' ? /^\{"id":\d+,/ : /^$/, ''))]));
+  const lech = (a: Map<string, string[]>, b: Map<string, string[]>) => [...a.keys()].flatMap((t) => {
     const x = a.get(t)!, y = b.get(t)!, sx = new Set(x), sy = new Set(y);
     return x.length === y.length && x.every((r) => sy.has(r)) ? [] : [`${t}: mất ${x.filter((r) => !sy.has(r)).slice(0, 2).join(' ')} · thừa ${y.filter((r) => !sx.has(r)).slice(0, 2).join(' ')}`];
   });
@@ -233,4 +236,59 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     nhap(mt, 'reading', { rawScore: 13 });
     bang([loiCua(() => hoanTac(a.dao))?.status, oCua(mt, 'reading').rawScore], [409, 13], 'ô đã sửa tiếp');
   }));
+
+  // ---------------------------------------------------------------- sửa sau rà: năm điều của ý 4
+  /** Lưu → Hoàn tác (mọi bảng y như trước) → lưu lại (y như lưu một lần, trừ giờ). Trả các chỗ lệch. */
+  const vong = (luu: () => any, ten: string): string[] => {
+    const truoc = moiBang(), r = luu(), sau = moiBang();
+    if (!r.dao) return [`${ten}: không có Hoàn tác`];
+    hoanTac(r.dao);
+    const lui = moiBang();
+    luu();
+    return [...lech(truoc, lui).map((x) => `${ten} · Hoàn tác · ${x}`), ...lech(boGio(sau), boGio(moiBang())).map((x) => `${ten} · lưu lại · ${x}`)];
+  };
+  /** Gắn vào Case một dòng ở mỗi bảng mà xoá Case đụng tới. */
+  const ganDu = (cs: number, sid: number) => {
+    const luc = '2026-12-01T03:00:00.000Z', u = HEAD.userId, vh = one('SELECT MIN(id) id FROM tasks').id as number;
+    const them = (b: string, o: Record<string, unknown>) => chay(`INSERT INTO ${b} (${Object.keys(o).join()}) VALUES (${Object.keys(o).map(() => '?').join()})`, ...Object.values(o));
+    them('case_interventions', { ...one('SELECT * FROM case_interventions LIMIT 1'), id: one('SELECT MAX(id) + 1 id FROM case_interventions').id, case_id: cs, status: 'cancelled', superseded_by: null });
+    const pa = one('SELECT MAX(id) id FROM case_interventions').id as number;
+    for (const [loai, id] of [['sos_case', cs], ['case_intervention', pa]] as const) them('attachments', { owner_type: loai, owner_id: id, kind: 'file', url: `thu/${loai}.png`, display_name: 'bài làm.png', uploaded_by: u, created_at: luc });
+    them('case_followups', { case_id: cs, intervention_id: pa, observed_on: TODAY, note: 'thử', created_at: luc });
+    them('case_intervention_revisions', { case_id: cs, intervention_id: pa, source: 'sua_pa', reason: 'thử', effective_on: TODAY, created_at: luc });
+    them('case_sources', { case_id: cs, source_type: 'assessment', source_id: 1, created_at: luc });
+    them('task_case_links', { task_id: vh, case_id: cs, created_at: luc });
+    them('task_students', { task_id: vh, student_id: sid, case_id: cs, intervention_id: pa, created_at: luc });
+    chay('UPDATE tasks SET source_sos_case_id = ? WHERE id = ?', cs, vh);
+    return pa;
+  };
+  check('D62c-5a · Case tạm có ảnh, tệp mà lần lưu đưa vào Thùng rác (môn cuối, Overall đạt; sửa điểm lên đạt): Hoàn tác trả Case kèm đủ tệp và mọi dòng gắn vào Case', thu(() => {
+    const h = hvFt(), mt = h.luot(1), sai: string[] = [];
+    nhap(mt, 'listening', { rawScore: 10 });
+    const cs = one('SELECT id FROM sos_cases WHERE attempt_id = ? AND tam = 1', mt)?.id as number;
+    assert(cs, 'ca vô nghĩa: không có Case tạm');
+    ganDu(cs, h.sid);
+    const dat = nhap(mt, 'listening', { rawScore: 38, lyDo: 'nhầm bài' });
+    assert(!one('SELECT 1 FROM sos_cases WHERE id = ?', cs), 'ca vô nghĩa: sửa lên đạt mà Case còn');
+    hoanTac(dat.dao);
+    assert(all(`SELECT 1 FROM attachments WHERE owner_type = 'sos_case' AND owner_id = ?`, cs).length === 1, 'mất tệp của Case');
+    sai.push(...vong(() => nhap(mt, 'listening', { rawScore: 38, lyDo: 'nhầm bài' }), 'sửa lên đạt'));
+    bang(sai, [], 'lệch');
+    const k = hvFt(), m2 = k.luot(1);
+    nhap(m2, 'listening', { rawScore: 15 });
+    const c2 = one('SELECT id FROM sos_cases WHERE attempt_id = ? AND tam = 1', m2)?.id as number;
+    chay('DELETE FROM task_case_links'); chay('DELETE FROM task_students WHERE student_id = ?', h.sid);
+    ganDu(c2, k.sid);
+    for (const x of ['reading', 'writing1', 'writing2']) nhap(m2, x, { band: 9 });
+    const v = vong(() => nhap(m2, 'speaking', { band: 9 }), 'môn cuối, Overall đạt');
+    assert(!one('SELECT 1 FROM sos_cases WHERE id = ?', c2), `ca vô nghĩa: Overall đạt mà Case còn ${JSON.stringify(one('SELECT * FROM sos_cases WHERE id = ?', c2))}`);
+    bang(v, [], 'lệch');
+  }));
+  check('D62c-5b · bảng nào xoá Case đụng tới thì bản chụp Hoàn tác điểm phải có: thêm bảng mới vào câu xoá mà quên chụp là đỏ', () => {
+    const ma = fs.readFileSync(path.join(REPO, 'server/src/cases/cases.ts'), 'utf8'), khoi = /const CAU_XOA_CASE: readonly string\[\] = \[([\s\S]*?)\n\];/.exec(ma)![1];
+    const dung = new Set([...khoi.matchAll(/`\s*(?:DELETE FROM|UPDATE) (\w+)/g)].map((m) => m[1]));
+    assert(dung.size >= 16 && dung.has('attachments'), `đọc sai câu xoá: ${[...dung]}`);
+    const chup = new Set(ht.BANG_LUU_DIEM().map(([b]: [string]) => b));
+    bang([...dung, 'yeu_cau_duyet'].filter((b) => !chup.has(b)), [], 'bảng thiếu trong bản chụp');
+  });
 }

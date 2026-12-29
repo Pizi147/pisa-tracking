@@ -17,7 +17,7 @@ import { goChuCase } from '../cases/sos.ts';
 import { goKhepGiuaChung } from '../yThuc/sosCha.ts';
 
 /**
- * Rà chặn cứng ④ (PTA rà #2602): HOÀN TÁC SỬA ĐIỂM ĐÈ, nay chỉ còn lớp thường (MT: N539 ⑦ ở `bangLuuDiem`). Lần lưu đè một điểm bằng điểm khác chụp dòng ô (`ghi_dao` loại `sua_diem`) — CHỈ khi lần lưu
+ * Rà chặn cứng ④ (PTA rà #2602): HOÀN TÁC SỬA ĐIỂM ĐÈ, nay chỉ còn lớp thường (MT: N539 ⑦ ở `BANG_LUU_DIEM`). Lần lưu đè một điểm bằng điểm khác chụp dòng ô (`ghi_dao` loại `sua_diem`) — CHỈ khi lần lưu
  * KHÔNG gây hệ quả ngoài ô (lượt, kỹ năng, Case / PA / tín hiệu / thẻ / chuông / mốc / Hành trình của HV y nguyên — `dauHeQua`) và không phải Thi lại.
  * Có hệ quả (vd sửa qua ngưỡng kỳ vọng làm Case khép, PA huỷ, chuông) → không cấp Hoàn tác (sửa lại thì đi đường thường, hệ quả tính lại như luật).
  * Đảo = trả NGUYÊN dòng ô (điểm, người nhập, lúc nhập, nhận xét, GV chấm, nhóm nguyên nhân) — chỉ người vừa lưu, trong `HOAN_TAC_PHUT`, dòng còn y như sau lần lưu.
@@ -35,12 +35,17 @@ export const LOAI_BO_VANG = 'bo_vang';
  * MỘT câu trước, MỘT câu sau lần lưu (thay hai câu `dauHeQua` + chụp ô), cả hai đi cùng lô đọc sẵn có nên lưu điểm không thêm câu, không thêm lượt mạng.
  */
 const CUA_CASE = 'case_id IN (SELECT id FROM sos_cases WHERE student_id = ?1)';
+const CASE_VA_PA = (c: string, pa: string) => `SELECT '${c}', id FROM sos_cases WHERE student_id = ?1 UNION ALL SELECT '${pa}', id FROM case_interventions WHERE ${CUA_CASE}`;
 const LUOT = 'CAST(?2 AS INTEGER)';   // libsql gửi số dạng thực: nối chuỗi thẳng thì ra "1009.0", không khớp khoá nào
 const dauKhoa = (cot: string, dau: string) => `(${cot} >= ${dau} || ':' AND ${cot} < ${dau} || ';')`;   // theo chỉ mục, không LIKE
-const bangLuuDiem = (): [bang: string, dk: string][] => [
+export const BANG_LUU_DIEM = (): [bang: string, dk: string][] => [
   ['learning_cycles', 'student_id = ?1'], ['assessment_attempts', 'student_id = ?1'], ['attempt_skills', 'attempt_id = ?2'], ['assessment_scores', 'attempt_id = ?2'],
   ['ket_qua_huy', 'attempt_id = ?2'], ['attempt_schedule_history', 'attempt_id = ?2'], ['ban_chup_lo_trinh', 'student_id = ?1'], ['ban_chup_luot', 'attempt_id = ?2'],
   ['sos_cases', 'student_id = ?1'], ['case_interventions', CUA_CASE], ['case_issues', CUA_CASE], ['case_milestones', CUA_CASE], ['sos_case_history', CUA_CASE], ['case_signals', 'student_id = ?1'],
+  /* Bảng còn lại mà xoá Case đụng tới (`CAU_XOA_CASE`): thiếu bảng nào thì Hoàn tác trả Case mà mất dòng bảng đó. D62c-5b so danh sách này với câu xoá. */
+  ['case_followups', CUA_CASE], ['case_intervention_revisions', CUA_CASE], ['case_sources', CUA_CASE], ['task_case_links', CUA_CASE], ['task_students', 'student_id = ?1'],
+  ['tasks', 'source_sos_case_id IN (SELECT id FROM sos_cases WHERE student_id = ?1)'], ['attachments', `(owner_type, owner_id) IN (${CASE_VA_PA('sos_case', 'case_intervention')})`],
+  ['yeu_cau_duyet', `(doi_tuong_loai, doi_tuong_id) IN (${CASE_VA_PA('sos_case', 'intervention')})`],
   ['mini_test', 'student_id = ?1'], ['sos_coordination_actions', 'student_id = ?1'], ['meeting_phan', 'student_id = ?1'], ['viec_bao_ph', 'student_id = ?1'],
   ['viec_bao_ph_lan', 'viec_id IN (SELECT id FROM viec_bao_ph WHERE student_id = ?1)'], ['viec_sos_cha', 'attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?1)'],
   ['nghia_vu', dauKhoa('khoa', `'bai:' || ${LUOT}`)], ['journey_events', 'student_id = ?1'], ['thung_rac', 'rowid > ?6'],
@@ -48,13 +53,15 @@ const bangLuuDiem = (): [bang: string, dk: string][] => [
   ['notifications', `rowid > ?5 OR ${dauKhoa('dedup_key', `'sos:' || ${LUOT}`)} OR ${dauKhoa('dedup_key', `'gv:sos:' || ${LUOT}`)} OR dedup_key = 'nxs:' || ${LUOT} OR dedup_key = 'case-mt:' || ?4
     OR dedup_key IN (SELECT 'case_review:' || id || ':' || ${LUOT} FROM sos_cases WHERE student_id = ?1)`],
 ];
+/** Lần lưu có thể làm dòng thôi khớp điều kiện mà dòng vẫn còn (xoá Case gỡ dấu trỏ ở việc, đóng thẻ của nó): lần chụp sau tìm thêm theo số dòng đã chụp trước (?7). */
+const THEO_DONG_CU = ['tasks', 'yeu_cau_duyet'];
 type Dong = Record<string, unknown>;
 type AnhHv = { bang: Map<string, Map<number, Dong>>; tin: number; rac: number; dao: number };
-/** Câu đọc và tên cột của `bangLuuDiem`, dựng một lần cho mỗi kết nối. */
+/** Câu đọc và tên cột của `BANG_LUU_DIEM`, dựng một lần cho mỗi kết nối. */
 const cauHv = new WeakMap<object, { truoc: string; sau: string; cot: Map<string, string[]> }>();
 function docHv(conn: any, a: { id: number; student_id: number; class_id: number | null; attempt_no: number }, truoc?: AnhHv): AnhHv {
   if (!cauHv.has(conn)) {
-    const ds = bangLuuDiem(), cot = new Map<string, string[]>(ds.map(([b]) => [b, []]));
+    const ds = BANG_LUU_DIEM().map(([b, dk]) => [b, THEO_DONG_CU.includes(b) ? `${dk} OR rowid IN (SELECT value FROM json_each(?7, '$.${b}'))` : dk]), cot = new Map<string, string[]>(ds.map(([b]) => [b, []]));
     for (const r of conn.prepare(`SELECT j.value AS b, p.name AS c FROM json_each(?) j JOIN pragma_table_info(j.value) p`).all(JSON.stringify([...cot.keys()])) as { b: string; c: string }[]) cot.get(r.b)!.push(r.c);
     /* Mỗi bảng một cột JSON, cả câu một dòng: Turso chỉ nhận 20 vế UNION, và lưu điểm giữ trần số dòng đọc. */
     const cau = (bo?: string) => `SELECT ${ds.filter(([b]) => b !== bo).map(([b, dk]) => `(SELECT json_group_array(json_array(rowid, ${cot.get(b)!.map((c) => `"${c}"`).join(',')})) FROM ${b} WHERE ${dk}) AS ${b}`).join(',\n')},
@@ -62,7 +69,8 @@ function docHv(conn: any, a: { id: number; student_id: number; class_id: number 
     cauHv.set(conn, { cot, truoc: cau(), sau: cau('nghia_vu') });
   }
   const { cot, ...c } = cauHv.get(conn)!;
-  const x = conn.prepare(truoc ? c.sau : c.truoc).get(a.student_id, a.id, `[${a.student_id}]`, `${a.class_id ?? 0}:${a.attempt_no}`, truoc?.tin ?? 9e15, truoc?.rac ?? 9e15) as Record<string, any>;
+  const x = conn.prepare(truoc ? c.sau : c.truoc).get(a.student_id, a.id, `[${a.student_id}]`, `${a.class_id ?? 0}:${a.attempt_no}`, truoc?.tin ?? 9e15, truoc?.rac ?? 9e15,
+    JSON.stringify(Object.fromEntries(truoc ? THEO_DONG_CU.map((b) => [b, [...truoc.bang.get(b)!.keys()]]) : []))) as Record<string, any>;
   const doc = (b: string) => new Map((JSON.parse(x[b] ?? '[]') as unknown[][]).map(([r, ...o]) => [r as number, Object.fromEntries([['__r', r], ...cot.get(b)!.map((c, i) => [c, o[i]])]) as Dong]));
   return { bang: new Map([...cot.keys()].map((b) => [b, doc(b)])), tin: x.tin ?? 0, rac: x.rac ?? 0, dao: x.dao ?? 0 };
 }
