@@ -652,7 +652,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
             <p className="m-0">{t('PA còn mở sẽ kết thúc · Mở lại Case thì PA mở lại.')}</p>
             {paBatBuoc && <button type="button" className="link-nho mt-1.5" onClick={() => toiPa(paBatBuoc.id)}>{t('Tới PA {ten} ↑', { ten: dich(INTERVENTION_KIND_LABEL[paBatBuoc.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? paBatBuoc.kind) })}</button>}
           </>} />
-        ) : <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" onClick={() => setHoanThanh(true)}>{t('Chốt Case')}</button>}
+        ) : <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${hanHetPa ? '' : 'btn-primary'}`} onClick={() => setHoanThanh(true)}>{t('Chốt Case')}</button>}
         {/* G2-10: form Xác nhận PA đang mở đã có "Không cần theo dõi…" — không hiện nút thứ hai cùng việc. */}
         {!hanhDong && data.sos?.fromSos && !data.sos?.choDuyetKhongTheoDoi && !ktd && !formXacNhanMo && (
           <button type="button" className={NUT_MO} onClick={() => setKtd(true)}>{t('Không cần theo dõi…')}</button>

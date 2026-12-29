@@ -3883,7 +3883,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .dyk-phan-d { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .dyk-phan-d > :first-child { display: grid; gap: 1px; }
   .dyk-phan-nut { display: flex; flex: none; align-items: center; gap: 8px; font-weight: 600; }
-  .dyk-phan-o { display: grid; gap: 6px; }
+  .dyk-phan-o { display: grid; gap: 10px; }
   .dyk-tuyen { border-top: 1px solid var(--line); }
   .dyk-tuyen > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; font-size: 16px; color: var(--text); text-align: left; cursor: pointer; }
   .dyk-tuyen > button > b { padding-left: 9px; border-left: 3px solid var(--accent); line-height: 18px; font-weight: 700; }
