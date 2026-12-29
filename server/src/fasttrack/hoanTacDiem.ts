@@ -7,7 +7,7 @@ import { demoToday } from '../demoConfig.ts';
 import { laMtFt, DA_HUY_THAT_SQL } from '../../../shared/domain/index.ts';
 import { capNhatTinVang } from '../keHoach/tinVang.ts';
 import { capNhatConOCho } from './conOCho.ts';
-import { chamBuBaiCu, luotChiGhiDiem, refreshOutcome } from './attempts.ts';
+import { chamBuBaiCu, luotChiGhiDiem, refreshOutcome, resultOf } from './attempts.ts';
 import { refreshRegularOutcome } from '../normal/regular.ts';
 import { entrySkillsOf } from './scoring.ts';
 import { mocPaTheoDao } from './skillSchedule.ts';
@@ -236,12 +236,16 @@ function hoanTacDiemMt(conn: any, p: Principal, g: BanGhiDao): { score: any; giu
   const chiGhi = luotChiGhiDiem(id, [kn]);   // N363: hỏi TRƯỚC khi đảo
   let giuCase: string[] = [];
   const tron = !doiTiep && daoDuoc(g);
+  /* Trả các dòng của `x`; ghi từng bước thì trigger có lúc thấy hết việc con mà khép việc chính, gỡ ngay sau. */
+  const tra = (x: BanGhiDao, cha: readonly number[]) => {
+    const goKhep = goKhepGiuaChung([...cha, id]);
+    daoLai(conn, x, p.userId);
+    goKhep();
+    for (const r of cha) conn.prepare('INSERT OR IGNORE INTO viec_sos_cha (attempt_id) VALUES (?)').run(r);   // `goKhep` dọn cả dòng trống có từ trước
+  };
   if (tron) {
     conn.pragma('defer_foreign_keys = ON');   // Case tạm đã xoá được chèn lại sau dòng trỏ tới nó
-    const cha = cua('viec_sos_cha', 'sua'), goKhep = goKhepGiuaChung(cha.map((x) => x.r).concat(id));
-    daoLai(conn, g, p.userId);
-    goKhep();
-    for (const x of cha) conn.prepare('INSERT OR IGNORE INTO viec_sos_cha (attempt_id) VALUES (?)').run(x.r);   // `goKhep` dọn cả dòng trống có từ trước
+    tra(g, cua('viec_sos_cha', 'sua').map((x) => x.r));
     mocPaTheoDao(g);
     if (daThay) goThayMt([id], p.userId);   // việc MT cũ vừa mở lại: không có dấu này thì lượt chốt lại không khép chúng nữa
   } else {
@@ -263,12 +267,41 @@ function hoanTacDiemMt(conn: any, p: Principal, g: BanGhiDao): { score: any; giu
     refreshOutcome(p, id, false, chiGhi);
     const con = conn.prepare(`SELECT id, category, topic, origin_kind FROM sos_cases WHERE status != 'done' AND id IN (SELECT value FROM json_each(?))`);
     if (caGiu.length) giuCase = (con.all(JSON.stringify(caGiu.map((x) => x.r))) as any[]).map(tenNganCaseSv);
+    /* Lần lưu này đã khép việc SOS của MT trước ("Thay bởi MTn") mà nay lượt hết chốt → việc đó về như trước; dòng nào người khác đã đụng sau đó thì để nguyên. */
+    if (daThay && !resultOf(conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(id)).chot) {
+      const banDao = (m: MucDao[]) => ({ ...g, du_lieu: JSON.stringify(m) }), cu = viecMtTruoc(muc, id);
+      const duoc = daoDuoc(banDao(cu)) ? cu : locDong(cu, (m, i) => daoDuoc(banDao([{ ...m, truoc: [m.truoc[i]], sau: [m.sau[i]] }])));
+      if (duoc.length) tra(banDao(duoc), duoc.flatMap((m) => (m.bang === 'viec_sos_cha' && m.k === 'sua' ? m.truoc.map((d) => d.__r as number) : [])));
+      goThayMt([id], p.userId);
+    }
     capNhatConOCho([id]);
   }
   if (tinDoi || !tron) goChuCase([id]);
   const sau = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(id, kn) as any;
   writeAudit({ actorUserId: p.userId, action: 'score.edit', entityType: 'assessment_attempt', entityId: id, entityLabel: kn, before: nay.get(dich.r), after: { ...sau, lyDo: 'Hoàn tác' } });
   return { score: sau ?? null, ...(giuCase.length ? { giuCase } : {}) };
+}
+const locDong = (muc: readonly MucDao[], giu: (m: MucDao, i: number) => boolean): MucDao[] => muc.flatMap((m) => {
+  const o = m.truoc.map((_, i) => i).filter((i) => giu(m, i));
+  return o.length ? [{ ...m, truoc: o.map((i) => m.truoc[i]), sau: o.map((i) => m.sau[i]) }] : [];
+});
+/** Các dòng của lần lưu thuộc việc SOS của lượt KHÁC mà nó khép (`dongViecLuotCu`): bước, việc của TVV, phần họp, việc chính, lịch sử, người theo dõi, tin. */
+function viecMtTruoc(muc: readonly MucDao[], id: number): MucDao[] {
+  const du = (m: MucDao, i: number) => ({ ...m.truoc[i], ...m.sau[i] });
+  const idCua = (bang: string, dung: (d: any) => boolean, cot = 'id') => new Set<number>(muc.filter((m) => m.bang === bang).flatMap((m) => m.truoc.map((_, i) => du(m, i)).filter(dung).map((d) => d[cot])));
+  const phoi_hop = idCua('sos_coordination_actions', (d) => d.attempt_id !== id && d.remove_reason_code === 'system_thay_mt');
+  const sos = idCua('viec_sos_cha', (d) => d.attempt_id !== id && String(d.ly_do).startsWith('thay:'), 'attempt_id');
+  const nhom: Record<string, Set<number>> = { phoi_hop, sos, bao_ph: idCua('viec_bao_ph', (d) => phoi_hop.has(d.phoi_hop_id)), meeting: idCua('meeting_phan', (d) => phoi_hop.has(d.phoi_hop_id)) };
+  const dauTin = Object.entries({ 'gv:phoi_hop:': phoi_hop, 'hop-bo:sos:': phoi_hop, 'gv:sos:': sos, 'sos:': sos, 'gv:bao_ph:': nhom.bao_ph, 'bao-ph-moi:': nhom.bao_ph, 'gv:meeting:': nhom.meeting, 'hop-moi:': nhom.meeting })
+    .flatMap(([dau, ids]) => [...ids].map((x) => `${dau}${x}:`));
+  return locDong(muc, (m, i) => {
+    const d = du(m, i);
+    if (m.bang === 'sos_coordination_actions') return phoi_hop.has(d.id);
+    if (m.bang === 'viec_sos_cha') return sos.has(d.attempt_id);
+    if (m.bang === 'viec_bao_ph' || m.bang === 'meeting_phan') return phoi_hop.has(d.phoi_hop_id);
+    if (m.bang === 'viec_theo_doi' || m.bang === 'viec_giao_lan') return !!nhom[d.loai]?.has(d.ref_id);
+    return m.bang === 'notifications' && dauTin.some((x) => `${d.dedup_key}:`.startsWith(x));
+  });
 }
 /** Tin gộp "Việc mới · Case SOS · n HV" chung nhiều HV: lượt khác vừa vào hay ra thì không trả dòng tin (không được chặn Hoàn tác, không được mất HV kia) — `goChuCase` rút riêng HV này. */
 function boTinGopDaDoi(conn: any, muc: MucDao[]): { muc: MucDao[]; tinDoi: boolean } {

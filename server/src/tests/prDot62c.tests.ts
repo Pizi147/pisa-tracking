@@ -288,12 +288,12 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     const chup = new Set(ht.BANG_LUU_DIEM().map(([b]: [string]) => b));
     bang([...dung, 'yeu_cau_duyet'].filter((b) => !chup.has(b)), [], 'bảng thiếu trong bản chụp');
   });
-  /** HV còn việc SOS của MT1, MT2 nhập đủ trừ môn cuối. */
+  /** HV còn việc SOS của MT1 (Writing 1 đạt), MT2 nhập đủ trừ môn cuối là Writing 1 dưới kỳ vọng. */
   const haiMt = () => {
     const h = hvFt(), m1 = h.luot(1), m2 = h.luot(2, addDays(T2, 7));
-    for (const [k, patch] of THAP) nhap(m1, k, patch);
-    for (const [k, patch] of THAP.slice(0, 4)) nhap(m2, k, patch);
-    return { h, m1, m2, cuoi: () => nhap(m2, 'speaking', { band: 3.5, nhanXet: 'nói ngắn' }) };
+    for (const [k, patch] of THAP) nhap(m1, k, k === 'writing1' ? { criteria: [7, 7, 7, 7] } : patch);
+    for (const [k, patch] of THAP) if (k !== 'writing1') nhap(m2, k, patch);
+    return { h, m1, m2, cuoi: () => nhap(m2, 'writing1', { ...THAP[2][1], nhomNguyenNhan: [d.issuesForTopic('writing1').find((i: any) => !d.laKhac(i.code)).code] }) };
   };
   const viecCua = (aid: number) => all(`SELECT id, kind, status, remove_reason_code ly FROM sos_coordination_actions WHERE attempt_id = ? ORDER BY id`, aid);
   const dongThay = (aid: number) => viecCua(aid).filter((x) => x.ly === 'system_thay_mt').length;
@@ -324,5 +324,27 @@ export async function runPrDot62cTests(t: YThucTestKit) {
       thu(() => { luu(); bang([the(), soTin() < co, viecCua(mt).some((x) => x.ly === 'system_ve_tam')], ['tu_dong', true, true], 'dựng: về tạm'); })();
       bang(vong(luu, 'về tạm'), [], 'lệch');
     } finally { phoiHop.TU_CHON.bat = true; }
+  }));
+  check('D62c-5e · đã có người thêm PA vào Case MT2 vừa sinh, và việc MT1 đã "Thay bởi MT2": Hoàn tác giữ Case đó, việc MT1 mở lại như trước (kể cả việc của TVV, họp, việc chính); bước MT1 mà người khác đã tự khôi phục thì để nguyên; nhập lại thì khép lại', thu(() => {
+    const x = haiMt();
+    const cua = () => JSON.stringify([viecCua(x.m1), all('SELECT * FROM viec_sos_cha WHERE attempt_id = ?', x.m1), all(`SELECT b.* FROM viec_bao_ph b JOIN sos_coordination_actions s ON s.id = b.phoi_hop_id WHERE s.attempt_id = ? ORDER BY b.id`, x.m1),
+      all('SELECT p.* FROM meeting_phan p JOIN sos_coordination_actions s ON s.id = p.phoi_hop_id WHERE s.attempt_id = ? ORDER BY p.id', x.m1), all(`SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? ORDER BY id`, x.m1)]);
+    const truoc = cua(), r = x.cuoi(), cho = dongThay(x.m1);
+    assert(cho > 1, `ca vô nghĩa: ${cho} việc MT1 bị thay`);
+    const moi = caseMo(x.m2).find((c) => c.topic === 'writing1')?.id;
+    assert(moi, 'ca vô nghĩa: MT2 không sinh Case Writing 1');
+    lam(() => cases.recordIntervention(P.admin, moi, { kind: 'other_proposal', ghiRoKhac: 'Viết lại bài', description: 'Luyện viết thêm' }));
+    thu(() => {
+      const kq = hoanTac(r.dao);
+      bang([oCua(x.m2, 'writing1').band, cua() === truoc], [null, true], `việc MT1 sau Hoàn tác: ${cua()} ≠ ${truoc}`);
+      assert(one(`SELECT 1 FROM case_interventions WHERE case_id = ? AND description LIKE '%Luyện viết thêm%' AND status != 'cancelled'`, moi), `PA người khác thêm còn: ${JSON.stringify(kq)}`);
+      x.cuoi();
+      bang(dongThay(x.m1), cho, 'chốt lại');
+    })();
+    /* Người khác tự khôi phục một bước rồi làm xong: Hoàn tác không đè lên. */
+    const b = viecCua(x.m1).find((v) => v.ly === 'system_thay_mt')!;
+    chay(`UPDATE sos_coordination_actions SET status = 'done', remove_reason_code = NULL, note = 'đã làm' WHERE id = ?`, b.id);
+    hoanTac(r.dao);
+    bang([viecCua(x.m1).find((v) => v.id === b.id)!.status, dongThay(x.m1)], ['done', 0], 'bước người khác đã làm giữ, bước còn lại mở');
   }));
 }
