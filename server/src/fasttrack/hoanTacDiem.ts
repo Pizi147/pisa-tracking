@@ -37,9 +37,11 @@ export const LOAI_BO_VANG = 'bo_vang';
  */
 const CUA_CASE = 'case_id IN (SELECT id FROM sos_cases WHERE student_id = ?1)';
 const NHAT_KY = 'audit_logs';
-const CASE_VA_PA = (c: string, pa: string) => `SELECT '${c}', id FROM sos_cases WHERE student_id = ?1 UNION ALL SELECT '${pa}', id FROM case_interventions WHERE ${CUA_CASE}`;
+/** Dòng của `bang` trỏ tới một trong `ds` (loại, id). CROSS JOIN: đi từ `ds` theo chỉ mục (loại, id), không thì SQLite quét cả bảng. */
+const troToi = (bang: string, loai: string, id: string, ds: string) => `rowid IN (SELECT y.rowid FROM (${ds}) x CROSS JOIN ${bang} y ON y.${loai} = x.l AND y.${id} = x.id)`;
+const CASE_VA_PA = (c: string, pa: string) => `SELECT '${c}' AS l, id FROM sos_cases WHERE student_id = ?1 UNION ALL SELECT '${pa}', id FROM case_interventions WHERE ${CUA_CASE}`;
 /** Thẻ Chờ duyệt về Case, PA, bước SOS của HV. */
-const theCuaHv = () => `(doi_tuong_loai, doi_tuong_id) IN (${CASE_VA_PA('sos_case', 'intervention')} UNION ALL SELECT '${DOI_TUONG_BO}', id FROM sos_coordination_actions WHERE student_id = ?1)`;
+const theCuaHv = () => troToi('yeu_cau_duyet', 'doi_tuong_loai', 'doi_tuong_id', `${CASE_VA_PA('sos_case', 'intervention')} UNION ALL SELECT '${DOI_TUONG_BO}', id FROM sos_coordination_actions WHERE student_id = ?1`);
 const LUOT = 'CAST(?2 AS INTEGER)';   // libsql gửi số dạng thực: nối chuỗi thẳng thì ra "1009.0", không khớp khoá nào
 const dauKhoa = (cot: string, dau: string) => `(${cot} >= ${dau} || ':' AND ${cot} < ${dau} || ';')`;   // theo chỉ mục, không LIKE
 /** Tin cũ mà một lần lưu có thể gỡ hay đổi (Case vào Thùng rác, SOS về tạm, thẻ tự đóng), theo dòng mà tin nói tới. Bảng tin chỉ có chỉ mục theo khoá, nên tìm theo đầu khoá + id, không theo `entity_id`.
@@ -58,7 +60,7 @@ export const BANG_LUU_DIEM = (): [bang: string, dk: string][] => [
   ['sos_cases', 'student_id = ?1'], ['case_interventions', CUA_CASE], ['case_issues', CUA_CASE], ['case_milestones', CUA_CASE], ['sos_case_history', CUA_CASE], ['case_signals', 'student_id = ?1'],
   /* Bảng còn lại mà xoá Case đụng tới (`CAU_XOA_CASE`): thiếu bảng nào thì Hoàn tác trả Case mà mất dòng bảng đó. D62c-5b so danh sách này với câu xoá. */
   ['case_followups', CUA_CASE], ['case_intervention_revisions', CUA_CASE], ['case_sources', CUA_CASE], ['task_case_links', CUA_CASE], ['task_students', 'student_id = ?1'],
-  ['tasks', 'source_sos_case_id IN (SELECT id FROM sos_cases WHERE student_id = ?1)'], ['attachments', `(owner_type, owner_id) IN (${CASE_VA_PA('sos_case', 'case_intervention')})`],
+  ['tasks', 'source_sos_case_id IN (SELECT id FROM sos_cases WHERE student_id = ?1)'], ['attachments', troToi('attachments', 'owner_type', 'owner_id', CASE_VA_PA('sos_case', 'case_intervention'))],
   ['yeu_cau_duyet', theCuaHv()],
   /* Chỉ để biết lần lưu này có đóng việc của MT cũ không: `hoanTacDiemMt` ghi dấu gỡ, không xoá nhật ký. */
   [NHAT_KY, `entity_type = 'assessment_attempt' AND entity_id = ?2 AND action = '${DA_THAY_MT}'`],
