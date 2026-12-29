@@ -50,6 +50,7 @@ export async function runPrDot62aTests(t: any) {
     them('viec_bao_ph', { student_id: sid, nhan: 'thử', han: TODAY, trang_thai: 'mo', tao_luc: luc });
     them('tinh_hinh_hoc_tap', { student_id: sid, class_id: nguon, chieu: 'tvv_gvcn', noi_dung: 'thử', nguoi_gui: P.admin.userId, tao_luc: luc, han: TODAY, trang_thai: 'mo' });
     const vp = them('violations', { student_id: sid, class_id: nguon, category: 'khac', occurred_on: qua, reported_on: qua, reported_by: gvcn, description: 'thử', yeu_cau_xu_ly: 1, created_at: luc });
+    them('sos_coordination_actions', { attempt_id: luot, student_id: sid, kind: 'talk_family', preset: 1, status: 'removed', remove_reason_code: 'cho_duyet_bo', remove_reason_text: 'thử', removed_at: luc, created_at: luc, updated_at: luc });
     const viec = (ten: string, hv: number[], o: Record<string, unknown> = {}) => {
       const id = them('tasks', { code: `CV-62${Math.random()}`, title: ten, kind: 'branch_ops', task_type: 'long_term', branch_id: cn, assignee_user_id: gvcn, due_date: TODAY, progress: 'not_started', source_type: 'tay', created_by: HEAD.userId, created_at: luc, class_id: nguon, ...o });
       for (const h of hv) them('task_students', { task_id: id, student_id: h, created_at: luc });
@@ -105,6 +106,7 @@ export async function runPrDot62aTests(t: any) {
       const truoc = chup();
       dungHv(o.sid); khongCon(o.sid, 'Tạm dừng');
       assert(one('SELECT COUNT(*) AS n FROM task_students WHERE task_id = ? AND student_id = ?', o.chung, o.ban).n === 1 && one('SELECT progress AS p FROM tasks WHERE id = ?', o.chung).p === 'not_started', 'việc còn HV khác thì giữ');
+      assert(!one(`SELECT 1 FROM sos_coordination_actions WHERE student_id = ? AND remove_reason_code = 'cho_duyet_bo'`, o.sid), 'bước SOS còn ghi Chờ duyệt bỏ');
       const dangDung = chup();
       thv.quayLaiHoc(HEAD, o.sid, { cach: 'hoc_tiep' }); khongCon(o.sid, 'Quay lại học');
       const luc = thv.hoanTacQuayLai(HEAD, o.sid); xoaNho();
