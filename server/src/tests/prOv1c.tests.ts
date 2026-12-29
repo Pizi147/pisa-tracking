@@ -202,7 +202,8 @@ export async function runPrOv1cTests(t: YThucTestKit) {
     voiXacNhan(() => attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại'));   // N134: chốt nhờ bỏ kỹ năng (dời không còn là chốt)
     attempts.setSkillSkip(QL, a, 'speaking', false, null);
     assert(!kq(a).chot && kq(a).provisional, 'Bỏ "Không mock lại" → về tạm thời');
-    assert(caseCua(a).length === 1 && caseCua(a)[0].status !== 'done', 'Case đã có giữ nguyên');
+    /* N541: lượt hết chốt thì Case chưa ai đụng về tạm (`caseCua` không đếm Case tạm), không bị xoá. */
+    assert(all(`SELECT DISTINCT c.id FROM sos_cases c JOIN case_signals g ON g.case_id = c.id WHERE g.attempt_id = ? AND c.tam = 1 AND c.status != 'done'`, a).length === 1, 'Case đã có về tạm, không mất');
     voiXacNhan(() => attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại'));
     attempts.refreshOutcome(QL, a); attempts.refreshOutcome(QL, a);
     assert(all(`SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done'`, one('SELECT student_id s FROM assessment_attempts WHERE id = ?', a).s).length === 1,
