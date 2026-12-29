@@ -78,14 +78,14 @@ export const ketQua = (r: Hang): 'sos' | 'dat' | 'thieu' | 'khac' => {
 export const caseKn = <C extends { category: string | null }>(ca: readonly C[], k: Kn): C[] => ca.filter((c) => c.category === BAND[k] || (c.category === 'writing' && (k === 'w1' || k === 'w2')));
 /**
  * Cột Tổng hợp (Đợt 42b, khung v75 màn 8): điểm từng kỹ năng nằm ở cách xem Mock Test. `rong` = bề ngang ít nhất, vừa khung 918 cạnh cột Công việc ở 1280; phần dư
- * chia đều theo tỉ lệ (`deu`). BPXL không xem Case. GIỮ cột Phụ huynh của TVV / CX (OV-10b) và ⋯ từng dòng (V4). `motNut`: có dòng chỉ còn một việc (`MenuDong` vẽ thành nút chữ), cột khác nhường chỗ cho vừa khung 918.
+ * chia đều theo tỉ lệ (`deu`). BPXL không xem Case. GIỮ cột Phụ huynh của TVV / CX (OV-10b) và ⋯ từng dòng (V4). `motNut`: có dòng chỉ còn một việc (`MenuDong` vẽ thành nút chữ), cột khác nhường chỗ cho vừa khung 918. `coKck`: cột Target chứa "6.5 · KCK" (Đợt 63d).
  */
-const cotCua = (o: { theoVai: boolean; motNut: boolean; coCase: boolean }): DinhNghiaCot[] => [
-  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: o.motNut ? 156 : 196 },
-  { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 72 }, { key: 'target', nhan: 'Target', kieu: 'so', rong: 64 },
-  { key: 'kq', nhan: t('Kết quả'), kieu: 'chu', rong: o.motNut ? 158 : 166 },
-  ...(o.coCase ? [{ key: 'case', nhan: t('Case đang mở'), kieu: 'chu' as const, rong: o.motNut ? 130 : 162 }] : []),
-  { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 94 }, { key: 'tvv', nhan: t('TVV'), kieu: 'chu', rong: 118 },
+const cotCua = (o: { theoVai: boolean; motNut: boolean; coCase: boolean; coKck: boolean }): DinhNghiaCot[] => [
+  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: (o.motNut ? 156 : 196) - (!o.coKck ? 0 : o.motNut ? 6 : 8) },
+  { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 72 }, { key: 'target', nhan: 'Target', kieu: 'so', rong: o.coKck ? 88 : 64 },
+  { key: 'kq', nhan: t('Kết quả'), kieu: 'chu', rong: o.motNut || o.coKck ? 158 : 166 },
+  ...(o.coCase ? [{ key: 'case', nhan: t('Case đang mở'), kieu: 'chu' as const, rong: (o.motNut ? 124 : 156) - (!o.coKck ? 0 : o.motNut ? 12 : 8) }] : []),
+  { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 100 }, { key: 'tvv', nhan: t('TVV'), kieu: 'chu', rong: o.coKck && o.motNut ? 112 : 118 },
   ...(o.theoVai && HIEN_PH ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
   { key: 'nut', nhan: '', kieu: 'nut', rong: o.motNut ? 126 : 46 },
 ];
@@ -157,7 +157,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   const viec = useViecLop(classId);
   const tt = useThaoTacDongHocVien({ laLopThuong: false, quyen, maLop, lopYThuc: classId, onDone: () => { roster.reload(); onDoi(); } });
   const mucHang = (r: Hang) => (r.archived ? [] : tt.mucCua({ id: r.id, ten: r.fullName, dangHoc: r.status === 'active', nhapDiem: nhapDiemCua(classId, false, r.timeline as any), status: r.status, xuLyYThuc: !!r.canhBaoYThuc, tvv: r.tvv ?? null }));
-  const COT = cotCua({ theoVai: !!quyen.theoVai, coCase: xemYThucTheoVai(session?.roles), motNut: !!roster.data?.some((r) => mucHang(r).filter((m) => !m.tieuDe).length === 1) });
+  const COT = cotCua({ theoVai: !!quyen.theoVai, coCase: xemYThucTheoVai(session?.roles), coKck: !!roster.data?.some((r) => r.cycle?.khongCamKet && r.cycle.target != null), motNut: !!roster.data?.some((r) => mucHang(r).filter((m) => !m.tieuDe).length === 1) });
   const loc = useLocLop(roster.data, daKetThuc, coThieu);
   /* Em đang mở + kỹ năng đang chọn (null = chưa chọn kỹ năng nào). */
   const [mo, setMo] = useState<{ sid: number; kn: Kn | null } | null>(null);

@@ -15,7 +15,7 @@ import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { ChuLuu } from '../../ui/KhuonViec.tsx';
 import { ONguoiViet, tenViet } from './NguoiVietBc.tsx';
 import { KhungThamKhao, LY_DO_CHI_DOC, RuotVietBc, useThamKhao, useVietBc, type EmKhong, type EmPhan, type MoThamKhao, type OBc, type ThamKhao, type VietBc } from './VietBc.tsx';
-import { HopDotBaoCaoPh, guiDotBc, lamMoiBaoCaoPh } from './HopDotBaoCaoPh.tsx';
+import { HopDotBaoCaoPh, guiDotBc, lamMoiBaoCaoPh, tenSauDot } from './HopDotBaoCaoPh.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { DongHan } from '../../ui/DongHan.tsx';
@@ -177,7 +177,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
     const d = data.daBo!;
     try {
       await guiDotBc({ viec: 'khoi-phuc', classIds: [lopId], ma: d.ma }); lamMoiBaoCaoPh();
-      toast.hoanTac(t('Đã khôi phục đợt {dot}', { dot: dich(d.nhan) }), async () => {
+      toast.hoanTac(t('Đã khôi phục đợt {dot}', { dot: tenSauDot(d.nhan) }), async () => {
         try { await guiDotBc({ viec: 'bo', classIds: [lopId], ma: d.ma }); lamMoiBaoCaoPh(); toast.push('ok', t('Đã hoàn tác')); sauDoi(null); } catch (e) { loiToast(e); }
       }, { key: `bc-dot:${lopId}` });
       sauDoi(d.ma);
@@ -189,7 +189,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
     const ids = [Number(dx.ma.slice(5))];
     try {
       await guiDotBc({ viec: 'xoa', dotIds: ids }); lamMoiBaoCaoPh();
-      toast.hoanTac(t('Đã xoá đợt {dot}', { dot: dich(dx.nhan) }), async () => {
+      toast.hoanTac(t('Đã xoá đợt {dot}', { dot: tenSauDot(dx.nhan) }), async () => {
         try { await guiDotBc({ viec: 'hoan-xoa', dotIds: ids }); lamMoiBaoCaoPh(); toast.push('ok', t('Đã hoàn tác')); sauDoi(dx.ma); } catch (e) { loiToast(e); }
       }, { key: `bc-dot:${lopId}` });
       sauDoi(null);
@@ -631,7 +631,8 @@ export function NutXuatLopBc({ lopId, dot }: { lopId: number; dot: string }) {
  */
 /**
  * Rà #2353 P1-2 (N83): việc "Viết Báo cáo PH" làm TẠI CHỖ ở Công việc — GV đã rời lớp (không còn quyền xem trang lớp) vẫn viết phần mình; dùng lại `PanelVietBc`
- * của tab. Mở phần của người xem còn thiếu đầu tiên, em thiếu đầu tiên; "Phần tiếp" như ở tab. Đóng: có lưu → `onXong` (Công việc tải lại), không thì `onDong`.
+ * của tab. Mở phần của người xem còn thiếu đầu tiên, em thiếu đầu tiên; "Phần tiếp" như ở tab. Lưu xong HV cuối của phần cuối → `onXong` ngay (dòng ở danh sách thành ✓), khung ở lại
+ * thẻ "Xong phần của bạn" (Đợt 63d); Đóng luôn đóng khung.
  */
 export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, doiNguoi, onDong, onXong }: { lopId: number; dot: string; /** Chủ việc (`bc-ph:{người}:…`) — bcph 30/11. */ nguoi: number | null;
   /** PR Theo dõi việc: khoá việc Công việc (`bc-ph:…`) — ô Theo dõi + Nhật ký. */ khoa?: string | null;
@@ -648,6 +649,13 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
   const [doi, setDoi] = useState<Record<string, OBc>>({});
   const [mo, setMo] = useState<{ phan: string; em: number } | null>(null);
   const bo = useMemo(() => data?.lop.bo ?? boPhanBc(data?.lop.ct ?? null) ?? [], [data?.lop.bo, data?.lop.ct]);
+  /* Đợt 63d: chỗ mở đầu tiên giữ nguyên — tính lại sau mỗi lần lưu thì HV cuối vừa đủ là form nhảy về HV đầu. */
+  const moDau = useRef<{ phan: string; em: number } | null>(null);
+  const conThieu = useRef<boolean | null>(null), tungThieu = useRef(false);
+  useEffect(() => {
+    if (conThieu.current) tungThieu.current = true;
+    else if (conThieu.current === false && tungThieu.current) { tungThieu.current = false; onXong(); }
+  });
   if (error || !data) {
     return (
       <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="bang" onDong={onDong} dau={{ dong2: [] }}>
@@ -671,9 +679,10 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
   /* N251: phần nay không còn của người xem (đổi phân công / đã xong) → vẫn CÙNG form, chỉ đọc + một dòng lý do — không màn chữ rỗng. */
   const khongCon = !cuaToi0.length;
   const cuaToi = khongCon ? phanXem : cuaToi0;
-  const dau = mo ?? (() => { const p = cuaToi.find((x) => thieu(x.khoa).length) ?? cuaToi[0]; return p ? { phan: p.khoa, em: thieu(p.khoa)[0] ?? data.em[0]?.id ?? 0 } : null; })();
+  const dau = mo ?? (moDau.current ??= (() => { const p = cuaToi.find((x) => thieu(x.khoa).length) ?? cuaToi[0]; return p ? { phan: p.khoa, em: thieu(p.khoa)[0] ?? data.em[0]?.id ?? 0 } : null; })());
+  conThieu.current = !chiDoc && !khongCon && cuaToi.some((p) => thieu(p.khoa).length > 0);
   const ph = dau && bo.find((x) => x.khoa === dau.phan);
-  const dong = () => (Object.keys(doi).length ? onXong() : onDong());
+  const dong = () => { if (Object.keys(doi).length) invalidate('/my-work'); onDong(); };
   if (!dau || !ph || !data.dot) {
     return (
       <KhungPanel tieuDe={t('Viết Báo cáo PH')} loai={t('Báo cáo PH · viết')} rong="bang" onDong={onDong} dau={{ dong2: [data.lop.ma] }}>
@@ -797,7 +806,7 @@ function HetEm({ con, lopMa, phan, dotNhan, so, phanTiep, onPhanTiep, onDong, on
   lopMa: string; phan: PhanBc; dotNhan: string; so: string; phanTiep: { khoa: string; ten: string; thieu: number[] }[];
   onPhanTiep: (khoa: string, emId: number) => void; onDong: () => void; onLui?: () => void;
 }) {
-  const tiep = phanTiep.find((p) => p.thieu.length) ?? phanTiep[0];
+  const tiep = phanTiep.find((p) => p.thieu.length);
   return (
     <div className="py-2">
       <h3 className="m-0 text-[16px] font-bold text-slate-100">{con ? t('Còn {n} HV', { n: con }) : onLui ? t('Xong') : t('Xong phần của bạn')}</h3>

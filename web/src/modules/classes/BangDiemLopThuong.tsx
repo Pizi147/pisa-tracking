@@ -324,28 +324,34 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   /* Vạch dọc tách nhóm mốc (mockup B `.g`) — đầu mỗi nhóm và cột Lộ trình. */
   const VACH = { boxShadow: 'inset 1px 0 0 var(--line)' };
   const soCot = khongTest ? cotRieng.length + 2 : 1 + (lienTuc ? 0 : 1) + BAI.reduce((n, b) => n + monCua(b.kind).length + cotPhu(b.kind).length, 0) + (lienTuc ? 0 : 1) + (cotPh ? 1 : 0) + 1;
-  /* Đợt 50b: từ ba bài, hoặc môn tự đặt → cột môn rộng theo chữ ("21/25", "Hình học"); bảng rộng hơn khung hẹp nhất thì cuộn ngang, cột tên đứng yên. */
+  /* Đợt 50b, 63d: cột môn rộng theo chữ ("21/25", "Hình học"), bài cả lớp chưa có điểm thì cột hẹp; `rongBai` = bề ngang ít nhất, phần dư chia đều theo tỉ lệ. Vừa khung 918
+     (cạnh cột Công việc ở 1280) khi mới một bài có điểm; rộng hơn khung thì cuộn ngang trong khung, cột tên đứng yên — không để ⋯ ra ngoài khung. */
   /* Đợt 61 ý 73: cột điểm vừa "✓ 30/40" (tổng 100 thì rộng thêm), không đè vạch; lớp vừa đổi chương trình còn lượt mang môn tự đặt cũ cũng tính theo chữ. */
-  const rongSo = 44 + 8 * Math.max(5, ...tatCa.flatMap((s) => BAI.flatMap((b) => Object.values(luotCua(s, b.kind)?.ratios ?? {}).map((x) => (x?.score != null ? `${x.score}/${x.total}`.length : 0)))));
-  const cotBai = BAI.flatMap((b) => [...monCua(b.kind), ...cotPhu(b.kind)].map((k) => ({ key: `${b.kind}-${k}`, w: k === '%' ? 60 : Math.max(rongSo, 8 * tenMonNgan(chuongTrinh, k).length + 28) })));
-  const rongBai = !khongTest && !lienTuc && (BAI.length > 2 || cotBai.some((c) => c.key.includes('-m:'))) ? 516 + (cotPh ? 160 : 0) + cotBai.reduce((n, c) => n + c.w, 0) : 0;
+  const caCu = [...tatCa, ...cu];
+  const rongSo = 30 + 8 * Math.max(5, ...caCu.flatMap((s) => BAI.flatMap((b) => Object.values(luotCua(s, b.kind)?.ratios ?? {}).map((x) => (x?.score != null ? `${x.score}/${x.total}`.length : 0)))));
+  const cotBai = BAI.flatMap((b) => {
+    const coDiem = caCu.some((s) => Object.values(luotCua(s, b.kind)?.ratios ?? {}).some((x) => x?.score != null));
+    return [...monCua(b.kind), ...cotPhu(b.kind)].map((k) => ({ key: `${b.kind}-${k}`, w: Math.max(!coDiem ? 38 : k === '%' ? 52 : rongSo, k === '%' ? 0 : 8 * tenMonNgan(chuongTrinh, k).length + 28) }));
+  });
+  const cotRong = [188, ...(lienTuc ? [] : [caCu.some((s) => s.cycle?.khongCamKet && s.cycle.target != null) ? 76 : 56]), ...cotBai.map((c) => c.w), ...(lienTuc ? [] : [150]), ...(cotPh ? [160] : []), 50];
+  const rongBai = khongTest ? 0 : cotRong.reduce((n, w) => n + w, 0);
   /* Các ô sau cột tên — hàng HV đang học và hàng HV cũ (N359 ③) cùng một chỗ dựng. */
   const oSauTen = (s: DongThuong, nut: ReactNode) => (khongTest ? <>
     {cotRieng.map((c) => <td key={c.key} className={`td ${c.giua ? 'text-center' : ''}`}>{c.o(s)}</td>)}
     <td className="td text-right">{nut}</td>
   </> : <>
-    {!lienTuc && <td className="td text-center tabular-nums whitespace-nowrap"><OTarget c={s.cycle} /></td>}
+    {!lienTuc && <td className="td !px-1 text-center tabular-nums whitespace-nowrap"><OTarget c={s.cycle} /></td>}
     {BAI.flatMap((b) => {
       const lu = luotCua(s, b.kind);
       const o = lu?.ratios?.[mon[0]] ?? null;
       return [
         ...monCua(b.kind).map((k, i) => (
-          <td key={`${b.kind}-${k}`} className="td text-center tabular-nums" style={i === 0 ? VACH : undefined}>
+          <td key={`${b.kind}-${k}`} className="td !px-1 text-center tabular-nums" style={i === 0 ? VACH : undefined}>
             <ODiemThuong o={lu?.ratios?.[k] ?? null} />
           </td>
         )),
         ...(cotPhu(b.kind).includes('%') ? [(
-          <td key={`${b.kind}-%`} className="td text-center"><OPhanTram v={phanTram(s, b.kind, o)} /></td>
+          <td key={`${b.kind}-%`} className="td !px-1 text-center"><OPhanTram v={phanTram(s, b.kind, o)} /></td>
         )] : []),
       ];
     })}
@@ -357,8 +363,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
     <section className="card overflow-clip">
     {thanh}
     {sapChuyen}
-    {rongLoc || <div className={`table-scroll ${rongBai > 1040 ? '' : 'bang-dinh xl:overflow-clip'}`}>
-      <table className="w-full min-w-[1040px] table-fixed text-sm" style={rongBai ? { minWidth: rongBai } : undefined}>
+    {rongLoc || <div className={`table-scroll ${rongBai > 1078 ? '' : rongBai > 918 ? 'bang-dinh bang-dinh-1440' : 'bang-dinh xl:overflow-clip'}`}>
+      <table className="w-full table-fixed text-sm" style={{ minWidth: rongBai || 1040 }}>
         {khongTest ? <>
           <colgroup>{[24, ...cotRieng.map((c) => c.rong), 6].map((w, i) => <col key={i} style={{ width: `${(w / tongRong) * 100}%` }} />)}</colgroup>
           <thead><tr>
@@ -367,15 +373,11 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
             <th className="th"><span className="sr-only">{t('Thao tác')}</span></th>
           </tr></thead>
         </> : <>
-        {rongBai ? <colgroup>{[228, 64, ...cotBai.map((c) => c.w), 168, ...(cotPh ? [160] : []), 56].map((w, i) => <col key={i} style={{ width: `${(w / rongBai) * 100}%` }} />)}</colgroup> : <colgroup>
-          <col className="w-[19%]" />{!lienTuc && <col className="w-[6%]" />}
-          {BAI.flatMap((b) => [...monCua(b.kind), ...cotPhu(b.kind)].map((k) => <col key={`${b.kind}-${k}`} className={k === '%' ? 'w-16' : ''} />))}
-          {!lienTuc && <col className="w-[13rem]" />}{cotPh && <col className="w-[10rem]" />}<col className="w-14" />
-        </colgroup>}
+        <colgroup>{cotRong.map((w, i) => <col key={i} style={{ width: `${(w / rongBai) * 100}%` }} />)}</colgroup>
         <thead>
           <tr>
             <th className="th sticky-col align-bottom" rowSpan={2} aria-sort={sapXep('ten')}>{chon?.bat && <span className="mr-2 inline-flex align-middle"><OChonTatCa chon={chon} ids={rows.map((s) => s.id)} /></span>}{nutXep('ten', t('Học viên'), '-ml-1 justify-items-start text-left')}</th>
-            {!lienTuc && <th className="th text-center align-bottom" rowSpan={2} title={t('Điểm Target của lộ trình HV đang học. KCK = không cam kết đầu ra. Lớp thường chỉ để theo dõi.')}>Target</th>}
+            {!lienTuc && <th className="th !px-1 text-center align-bottom" rowSpan={2} title={t('Điểm Target của lộ trình HV đang học. KCK = không cam kết đầu ra. Lớp thường chỉ để theo dõi.')}>Target</th>}
             {BAI.map((b) => (
               <th key={b.kind} className="th border-b !pb-1 text-center" colSpan={monCua(b.kind).length + cotPhu(b.kind).length} style={{ borderColor: 'var(--line)', ...VACH }}>{b.nhan}</th>
             ))}
@@ -386,9 +388,9 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
           <tr>
             {BAI.flatMap((b) => [
               ...monCua(b.kind).map((k, i) => (
-                <th key={`${b.kind}-${k}`} className="th !pt-1 text-center" style={i === 0 ? VACH : undefined} aria-sort={sapXep(`${b.kind}-${k}`)} title={tenMon(chuongTrinh, k)}>{nutXep(`${b.kind}-${k}`, tenMonNgan(chuongTrinh, k))}</th>
+                <th key={`${b.kind}-${k}`} className="th !px-1 !pt-1 text-center" style={i === 0 ? VACH : undefined} aria-sort={sapXep(`${b.kind}-${k}`)} title={tenMon(chuongTrinh, k)}>{nutXep(`${b.kind}-${k}`, tenMonNgan(chuongTrinh, k))}</th>
               )),
-              ...(cotPhu(b.kind).includes('%') ? [<th key={`${b.kind}-%`} className="th !pt-1 text-center" title={t('Điểm đạt / tổng điểm cả bài')} aria-sort={sapXep(`${b.kind}-%`)}>{nutXep(`${b.kind}-%`, '%')}</th>] : []),
+              ...(cotPhu(b.kind).includes('%') ? [<th key={`${b.kind}-%`} className="th !px-1 !pt-1 text-center" title={t('Điểm đạt / tổng điểm cả bài')} aria-sort={sapXep(`${b.kind}-%`)}>{nutXep(`${b.kind}-%`, '%')}</th>] : []),
             ])}
           </tr>
         </thead>
