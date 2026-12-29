@@ -13,7 +13,7 @@ import { LOI_LENH_HEAD, datKckKhiChuyen, duocChuyenLop, khoaLenhNguoiKhac } from
 import { ganChuCaseThieu, nguoiNhanTheoLop } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
 import { xetLaiHen } from '../worklist/viecHen.ts';
-import { henDaBao, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
+import { daBietSapNhan, henDaBao, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
 import { seGiaoChuyenLop } from './lienPhongBan.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import { addJourney, notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
@@ -193,7 +193,7 @@ export function thongBaoChuyenVao(i: {
   const yt = trangThaiYThuc([i.sid]).get(i.sid);
   const soYt = yt?.soBatBuoc ?? 0;   // LG-11: chỉ vi phạm bắt buộc xử lý
   const body = `Từ ${i.tuMa} (${i.tuChiNhanh})${i.lyDo ? ` · ${i.lyDo}` : ''}${soYt > 0 ? ` · đang có ${soYt} vi phạm cần xử lý` : ''}`;
-  notifyLo([...nhan].filter(([u, gvcn]) => u !== i.actorUserId && (gvcn || !i.chiGvcn)).map(([userId, gvcn]) => ({ nhom: gvcn ? 'viec' : 'biet',
+  notifyLo([...nhan].filter(([u, gvcn]) => u !== i.actorUserId && !daBietSapNhan(i.sid, u) && (gvcn || !i.chiGvcn)).map(([userId, gvcn]) => ({ nhom: gvcn ? 'viec' : 'biet',
     userId, kind: 'transfer_in', title: `${i.tenHocVien} chuyển vào lớp ${i.denLop.code}`, body,
     entityType: 'student', entityId: i.sid, dedupKey: `transfer:${i.enrollmentMoiId}`,
   })));

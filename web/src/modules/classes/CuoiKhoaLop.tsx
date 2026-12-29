@@ -947,7 +947,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
       </>
     ) : (
       <>
-        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => luuNhap()}>{t('Lưu nháp')}</button>
+        <button type="button" data-nut-luu className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => luuNhap()}>{t('Lưu nháp')}</button>
         <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !seChot.length} onClick={() => chot()}>
           {tienDo && busy ? t('Đang chuyển… {a}/{b} HV', { a: tienDo[0], b: tienDo[1] }) : chuChot}</button>
       </>
@@ -1289,7 +1289,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
             : !laQl ? trong : x.huong === 'dung' ? (x.quayLai ? oXemLai(e, x) : trong) : x.huong ? oTuanDong(e, x) : oKhoaAp(t('Chọn'), t('Tuần · {ten}', { ten: e.fullName }))}{nh('tuan')}</span>
           <span role="cell" className="kqt-chot">
             {dk && <b className="whitespace-nowrap text-kq-bang">✓ {e.lenh!.ngayRaLenh ? ngay(e.lenh!.ngayRaLenh) : t('Đã chốt')}</b>}
-            {laQl && (!dk || r.kv) && <button type="button" className="btn btn-sm" disabled={busy} aria-label={t('Chốt · {ten}', { ten: e.fullName })} onClick={() => chotDong(r)}>{t('Chốt')}</button>}
+            {laQl && (!dk || r.kv) && <button type="button" data-nut-luu className="btn btn-sm" disabled={busy} aria-label={t('Chốt · {ten}', { ten: e.fullName })} onClick={() => chotDong(r)}>{t('Chốt')}</button>}
             {laQl && e.lenh && (!dk ? <button type="button" className="link-nho" onClick={() => { setNhac(null); setSua((m) => { const { [e.id]: _, ...con } = m; return con; }); }}>{t('Bỏ sửa')}</button>
               : hl !== 'chuyen_lop' && <button type="button" className="link-nho" aria-label={t('Bỏ chốt · {ten}', { ten: e.fullName })} onClick={(ev) => { neoHuy.current = ev.currentTarget; setHuy({ em: e, lyDo: '' }); }}>{t('Bỏ chốt')}</button>)}
             {!laQl && !e.lenh && <span className="text-dim">{t('Head chưa chốt')}</span>}
@@ -1330,7 +1330,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
   );
   /** Hàng đầu của bảng mới: chưa tích = tóm tắt + chọn nhóm + lọc; đang tích = ô áp chung và "Chốt n HV". Dòng dưới chỉ khi có gì để nói. */
   const conMo = dongs.filter((r) => !khoa(r.e)).length;
-  const nutNhap = laQl && dongs.some((r) => !r.e.lenh && sua[r.e.id] && Object.keys(sua[r.e.id]).some((k) => k !== 'mo' && k !== 'reset')) && <button type="button" className="btn" disabled={busy} onClick={() => luuNhap()}>{t('Lưu nháp')}</button>;
+  const nutNhap = laQl && dongs.some((r) => !r.e.lenh && sua[r.e.id] && Object.keys(sua[r.e.id]).some((k) => k !== 'mo' && k !== 'reset')) && <button type="button" data-nut-luu className="btn" disabled={busy} onClick={() => luuNhap()}>{t('Lưu nháp')}</button>;
   const kqDong = kq && (kq.ok > 0 || !!kq.luot?.dao.length) && (
     <span role="status" className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
       <span className="tt-luu da">✓ {kq.loai === 'nhap' ? t('Đã lưu nháp {n} HV', { n: kq.ok }) : kemGiao(t('Đã chốt {n} HV', { n: kq.ok }), kq.giao ?? 0)}</span>

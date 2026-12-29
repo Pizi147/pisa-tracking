@@ -187,7 +187,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop,
     /* mockup a5: MỘT hàng — ⚠ + chữ + "Thử lại" dạng chữ. */
     <span className="flex min-w-0 flex-wrap items-center gap-x-2 font-semibold text-late">
       <span className="inline-flex items-center gap-1.5"><IconCanhBao />{loi.chu}{loi.mang && <span className="font-normal text-dim max-sm:hidden"> · {t('chữ đang gõ còn nguyên')}</span>}</span>
-      {loi.mang && <button type="button" className="link min-h-[44px] border-0 bg-transparent p-0 sm:min-h-0" onClick={() => void giao()}>{t('Thử lại')}</button>}
+      {loi.mang && <button type="button" data-nut-luu className="link min-h-[44px] border-0 bg-transparent p-0 sm:min-h-0" onClick={() => void giao()}>{t('Thử lại')}</button>}
     </span>
   ) : thieuDay.length || (bam && loiLapDay) ? (
     <span className={`vt-thieu ${bam ? 'vt-sai' : ''}`}>

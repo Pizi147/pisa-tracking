@@ -567,7 +567,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   };
   const nutNhap = !sua && (
     /* GD-3 (mockup v21 K4c): "Lưu nháp" là nút phụ đứng trước nút chính. */
-    <button type="button" className="btn min-h-[40px] px-4" onClick={() => void luuNhap()} disabled={!!gui}>{gui === 'nhap' ? t('Đang lưu nháp…') : t('Lưu nháp')}</button>
+    <button type="button" data-nut-luu className="btn min-h-[40px] px-4" onClick={() => void luuNhap()} disabled={!!gui}>{gui === 'nhap' ? t('Đang lưu nháp…') : t('Lưu nháp')}</button>
   );
   /* N269 ④ (chủ SP 18/12): phiên khác đã lưu kỳ này (409 `daChot`) — câu ngắn + "Tải lại" ngay cạnh nút Lưu (chân không còn "chưa chốt"); chữ đang gõ giữ đến khi bấm. */
   const chotKhac = (!!loiLuu && !loiLuu.thuLai) || (!!loiNhap && !loiNhap.thuLai);

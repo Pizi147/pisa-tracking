@@ -78,7 +78,7 @@ export async function runPrTuyenLeTests(t: any) {
     const L = lop();
     const sid = them(L, ['Tle Em'], false).studentIds[0];
     thv.doiTrangThai(P.mbManager, sid, { status: 'inactive', date: TODAY, huyLenh: true, reason: 'Thử' });
-    assert(!chinh('tam_dung', sid) && chuong(GV, 'Tạm dừng · Tle Em') === 1, 'tạm dừng: chỉ chuông');
+    assert(!chinh('tam_dung', sid) && chuong(GV, `Tạm dừng · Tle Em · ${get('SELECT code FROM classes WHERE id = ?', L).code}`) === 1, 'tạm dừng: chỉ chuông');
     xoaNho();
     thv.quayLaiHoc(P.mbManager, sid, { taoViec: true });
     const c = chinh('quay_lai', sid);
@@ -105,7 +105,7 @@ export async function runPrTuyenLeTests(t: any) {
     thv.quayLaiHoc(P.mbManager, sid, {});
     xoaNho();
     thv.doiTrangThai(P.mbManager, sid, { status: 'inactive', date: TODAY, huyLenh: true, reason: 'Lần 2', taoViec: true });
-    assert(all(`SELECT id FROM tasks WHERE tuyen_loai = 'tam_dung' AND tuyen_khoa = ?`, sid).length === 1 && chuong(GV, 'Tạm dừng · Tle Gia') === 1, 'lần 2: không việc thứ hai, có chuông');
+    assert(all(`SELECT id FROM tasks WHERE tuyen_loai = 'tam_dung' AND tuyen_khoa = ?`, sid).length === 1 && chuong(GV, `Tạm dừng · Tle Gia · ${get('SELECT code FROM classes WHERE id = ?', L).code}`) === 1, 'lần 2: không việc thứ hai, có chuông');
     xoaNho();
     students.hoanTacTamDung(P.mbManager, sid);
     assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'not_started', 'việc lần 1 còn mở');

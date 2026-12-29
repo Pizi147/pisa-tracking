@@ -44,9 +44,9 @@ const KHONG_TRAI: ReadonlySet<LoaiTinChuong> = new Set(['binh_luan', 'bc_ph_dot'
 const khacNhau = (ds: (string | null | undefined)[]) => [...new Set(ds.filter((x): x is string => !!x))];
 const moiTruoc = (a: TinHien, b: TinHien) => b.created_at.localeCompare(a.created_at) || b.id - a.id;
 
-/** Tin gắn với lớp: máy chủ không trả `lop` (cột đó là lớp của HV) → lấy từ tiêu đề "… vào / tới lớp X (nữa)", "… · 3 HV · X". Không khớp thì để trống. */
+/** Tin gắn với lớp: máy chủ không trả `lop` (cột đó là lớp của HV) → lấy từ tiêu đề "… vào / tới lớp X (nữa)", "… · 3 HV · X", "… · HV · X". Không khớp thì để trống. */
 function coLop(n: TinHien): TinHien {
-  if (n.lop || n.entity_type !== 'class') return n;
+  if (n.lop || (n.entity_type !== 'class' && n.loai !== 'nghi_hoc')) return n;   // HV nghỉ học đã rời lớp nên không còn lớp đang học
   const doan = n.title.split(' · '), cuoi = doan.pop()!, truoc = doan.pop();
   const lop = / lớp ([^·]+?)(?: nữa)?$/.exec(n.title)?.[1] ?? (truoc && (/^\d+ HV$/.test(truoc) || n.hv?.some((h) => h.ten === truoc)) ? cuoi : null);
   return lop ? { ...n, lop } : n;
@@ -128,12 +128,17 @@ function hanCua(n: TinHien): { ngay: string; gio: string | null } | null {
 const dam = (s: string) => s.split('**').map((chu, i) => ({ chu, dam: i % 2 === 1 })).filter((x) => x.chu);
 const hoaDau = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const noi = (...ds: (string | null | undefined)[]) => ds.filter(Boolean).join(' · ');
+/** Tuần bắt đầu của tin một hẹn (`viecHen.ts`, `tuyenLe.ts`): "Bắt đầu W2 JAN 2027" hoặc "{lớp} · bắt đầu W2 JAN · không tạo việc". Tin gộp chỉ ghi khi mọi tin cùng một tuần. */
+const tuanHen = (ds: readonly TinHien[]): string | null => {
+  const tuan = new Set(ds.map((n) => /(?:^Bắt đầu| · bắt đầu) (W\d [A-Z]{3}(?: \d{4})?)(?: · |$)/.exec(n.body ?? '')?.[1] ?? null));
+  return tuan.size === 1 ? [...tuan][0] : null;
+};
 const nhieuNguoi = (ds: string[]) => (ds.length > 1 ? t('{ten} và {n} người khác', { ten: ds[0], n: ds.length - 1 }) : ds[0] ?? null);
 
-/** Câu của tin để biết đếm theo HV: `x` = tên HV hoặc "5 HV". */
-const CAU_HV: Partial<Record<LoaiTinChuong, (x: string) => string>> = {
+/** Câu của tin để biết đếm theo HV: `x` = tên HV hoặc "5 HV", `tuan` = tuần của hẹn. */
+const CAU_HV: Partial<Record<LoaiTinChuong, (x: string, tuan?: string | null) => string>> = {
   bao_ph: (x) => t('**{x}** đã trao đổi với PH', { x }), hv_moi_lop: (x) => t('**{x}** mới vào lớp', { x }), nghi_hoc: (x) => t('**{x}** nghỉ học', { x }), tam_dung: (x) => t('**{x}** tạm dừng', { x }),
-  quay_lai: (x) => t('**{x}** quay lại học', { x }), hoc_tiep: (x) => t('**{x}** học tiếp', { x }), co_bg: (x) => t('**{x}** đã có bàn giao', { x }), tvv_moi: (x) => t('**{x}** mới về bạn', { x }),
+  quay_lai: (x, tuan) => (tuan ? t('**{x}** quay lại học từ {tuan}', { x, tuan }) : t('**{x}** quay lại học', { x })), hoc_tiep: (x, tuan) => (tuan ? t('**{x}** học tiếp từ {tuan}', { x, tuan }) : t('**{x}** học tiếp', { x })), co_bg: (x) => t('**{x}** đã có bàn giao', { x }), tvv_moi: (x) => t('**{x}** mới về bạn', { x }),
   khong_toi: (x) => t('**{x}** không chuyển tới nữa', { x }), chuyen_luot: (x) => t('**{x}** chuyển lớp', { x }),
 };
 /** Câu đếm theo tin: `x` = tên việc hoặc "4 việc" / "2 cuộc họp". */
@@ -154,7 +159,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   const mau_ = (...ds: (string | null | undefined)[]): CauTin['duoi'] => ds.filter((s): s is string => !!s).map((chu) => ({ chu: dich(chu) }));
   const hv = d.soHv > 1 ? null : hvs[0]?.ten ?? n.ten_hv;
   const tenHv = hvs.length > 1 && hvs.length < 3 && !nhieu ? hvs.map((e) => e.ten).join(', ') : d.soHv > 1 ? t('{n} HV', { n: d.soHv }) : hv;
-  const nguyen = dich(n.title ?? '');
+  const tuan = tuanHen(d.ds), nguyen = dich(tuan ? (n.title ?? '').replace(/^Lộ trình mới(?= · )/, `Lộ trình mới từ ${tuan}`) : n.title ?? '');
   const ra = (dau: string, viec: string | null, duoi: CauTin['duoi'], o: Partial<CauTin> = {}): CauTin => ({ dau: dam(dau), viec: viec ? dich(viec) : null, duoi, loiNhan: null, bieuTuong, mau, ...o });
   /** Tin của bạn: câu · việc + HV · lớp + hạn. */
   const viecHv = noi(x.viec, x.viec && hv && x.viec.includes(hv) ? null : hv) || nguyen;
@@ -293,7 +298,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
     return than && (d.loai === 'doi_nguoi' || d.loai === 'hop_doi') ? { ...r, duoi: [...r.duoi, ...mau_(than)] } : r;
   }
   const cauHv = CAU_HV[d.loai];
-  if (cauHv && (tenHv || nhieu)) return biet(cauHv(d.soHv > 1 ? t('{n} HV', { n: d.soHv }) : tenHv ?? t('{n} HV', { n: d.soHv })));
+  if (cauHv && (tenHv || nhieu)) return biet(cauHv(d.soHv > 1 ? t('{n} HV', { n: d.soHv }) : tenHv ?? t('{n} HV', { n: d.soHv }), tuan));
   return nguyenChu();
 }
 

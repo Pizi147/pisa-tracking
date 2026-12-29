@@ -338,9 +338,9 @@ export default function LuuTruPage() {
       {tab === 'viec' && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <span className="text-[13px] font-semibold text-dim max-sm:basis-full">{t('Ngày hoàn thành')}</span>
-          <span className="min-w-0 flex-1 sm:w-[150px] sm:flex-none"><ONgay kieu="ngay" value={tu} toiDa={den || null} ariaLabel={t('Hoàn thành từ ngày')} gon nutTrong onChange={(v) => setParam({ tu: v || null })} /></span>
+          <span className="min-w-0 flex-1 sm:w-[150px] sm:flex-none"><ONgay loc kieu="ngay" value={tu} toiDa={den || null} ariaLabel={t('Hoàn thành từ ngày')} gon nutTrong onChange={(v) => setParam({ tu: v || null })} /></span>
           <span aria-hidden className="text-faint">–</span>
-          <span className="min-w-0 flex-1 sm:w-[150px] sm:flex-none"><ONgay kieu="ngay" value={den} toiThieu={tu || null} ariaLabel={t('Hoàn thành đến ngày')} gon nutTrong onChange={(v) => setParam({ den: v || null })} /></span>
+          <span className="min-w-0 flex-1 sm:w-[150px] sm:flex-none"><ONgay loc kieu="ngay" value={den} toiThieu={tu || null} ariaLabel={t('Hoàn thành đến ngày')} gon nutTrong onChange={(v) => setParam({ den: v || null })} /></span>
           {(tu || den) && <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" onClick={() => setParam({ tu: null, den: null })}>{t('Bỏ ngày')}</button>}
           {params.get('lopViec') && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" aria-label={t('Bỏ lọc lớp')} title={t('Bỏ lọc lớp')}
             onClick={() => setParam({ lopViec: null, maLop: null })}>{params.get('maLop') ?? t('Một lớp')} <span aria-hidden>✕</span></button>}

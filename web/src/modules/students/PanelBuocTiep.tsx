@@ -323,7 +323,7 @@ function PanelMotLoTrinh({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKetQua,
       /* N254: còn hẹn → Target / lớp sẽ áp (lựa chọn đã lưu); Bắt đầu = tuần hẹn / tuần đã áp; Số lượng MT của lộ trình. */
       ? [['Target', (bt.hen && ct.vao?.mucTieu != null ? String(ct.vao.mucTieu) : bt.target) || null], [t('Số lượng MT'), bt.route === ROUTE_KHAC ? null : ct.soMt ?? null],
         [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : t('Ngay bây giờ')], [t('Lớp'), (bt.hen ? bt.henLop : bt.lopNay?.code) ?? null], [t('Kỹ năng học'), dich(chuMon(bt.monDangKy ?? null))]]
-      : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Môn học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : null],
+      : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Kỹ năng học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, hn) : null],
         [t('Số lượng MT'), ct.vao?.route === ROUTE_KHAC ? null : ct.soMt ?? null]];
   const khoiChiTiet = !ct || ((chon === 'dung' || chon === 'hoc_tiep') && chon !== daLuuK) ? null : suaTaiCho ? (
     <div key={ve.current!.lan} className="mt-3 flex flex-col gap-1.5">

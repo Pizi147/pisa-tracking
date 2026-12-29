@@ -10896,6 +10896,9 @@ await runPrDot62hTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as
 /* Đợt 62i (N543): việc sinh ngay lúc quyết, nhận thông tin trước tuần xảy ra. */
 const { runPrDot62iTests } = bocTep('prDot62i', await import('./prDot62i.tests.ts'));
 await runPrDot62iTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 63a: tin và ngày khi HV đổi trạng thái. */
+const { runPrDot63aTests } = bocTep('prDot63a', await import('./prDot63a.tests.ts'));
+await runPrDot63aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 62d (N539 ⑭ đến ⑱): quyền xem, Hoàn tác trả lời. */
 const { runPrDot62dTests } = bocTep('prDot62d', await import('./prDot62d.tests.ts'));
 await runPrDot62dTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);

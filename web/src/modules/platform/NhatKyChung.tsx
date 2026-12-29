@@ -62,9 +62,9 @@ function NhatKyDs({ muc, datMuc, dayDu }: { muc: Muc | ''; datMuc: (m: string) =
           ds={(r.data?.nguoi ?? []).map((n) => ({ gt: String(n.id), ten: n.ten, nhom: t('Có trong nhật ký') }))} />
         {dayDu && <>
           <span className="inline-flex items-center gap-1.5 text-[13px] text-slate-400">{t('Từ')}
-            <ONgay kieu="tuan" moc="dau" value={tu} onChange={setTu} ariaLabel={t('Từ tuần')} nutTrong /></span>
+            <ONgay loc kieu="tuan" moc="dau" value={tu} onChange={setTu} ariaLabel={t('Từ tuần')} nutTrong /></span>
           <span className="inline-flex items-center gap-1.5 text-[13px] text-slate-400">{t('Đến')}
-            <ONgay kieu="tuan" moc="cuoi" value={den} onChange={setDen} ariaLabel={t('Đến tuần')} nutTrong /></span>
+            <ONgay loc kieu="tuan" moc="cuoi" value={den} onChange={setDen} ariaLabel={t('Đến tuần')} nutTrong /></span>
         </>}
         {(muc || nguoi || tu || den) && <button type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => { datMuc(''); setNguoi(''); setTu(null); setDen(null); }}>{t('Xoá lọc')}</button>}
       </div>

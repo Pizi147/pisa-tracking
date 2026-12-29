@@ -7,7 +7,7 @@ import { loi } from '../util.ts';
 import { can, loadPrincipal, lopDayDu, type Principal } from '../permissions.ts';
 import { KIND_DA_BO_CHUONG } from '../migrate/prChuongTinBo.ts';
 import { LOAI_BP_SQL } from '../../../shared/domain/baoPhTvv.ts';
-import { xepTin } from '../../../shared/domain/tinChuong.ts';
+import { DUOI_HUY_KT, xepTin } from '../../../shared/domain/tinChuong.ts';
 import { BANG_VIEC_MO, LOAI_GIAO } from '../worklist/giaoViec.ts';
 import { BANG_KHUNG, khungConMo, laKhung } from '../worklist/khungViec.ts';
 
@@ -100,13 +100,15 @@ const khungHet = (ds: readonly { id: number; dedup_key: string | null }[]): numb
   return !!m && laKhung(m[1]) && m[3] >= demoToday() && !khungConMo(m[1], Number(m[2]));
 }).map((r) => r.id);
 
+/** Đợt 63a: HV đã Kết thúc học thì tin về HV ẩn, trừ chính tin nói điều đó: Kết thúc học, hẹn Kết thúc học (chưa đọc mà tới tuần), và tin huỷ hẹn sinh cùng lần đó (N553, N555). */
+const TIN_KET_THUC = `(COALESCE(x.dedup_key, '') GLOB 'ket-thuc-hoc:*' OR COALESCE(x.dedup_key, '') GLOB 'nghi-hen:*Z:dung_hoc:*' OR COALESCE(x.dedup_key, '') GLOB 'hen-huy:*${DUOI_HUY_KT}')`;
 /* Một mẫu câu cho mọi lượt đọc chuông (trang đầu · dòng Cần làm đã đọc bị đẩy ra · tin chưa đọc của pop-up) — `con_viec`, HV nghỉ học cùng một luật. */
 const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
               /* N401 ⑩: tin cảm xúc lấy chữ bình luận lúc đọc — sửa bình luận thì tin không còn chữ cũ (xepLoai rút gọn). */
               CASE WHEN COALESCE(x.dedup_key, '') GLOB 'bl:cx:*' THEN (SELECT vb.noi_dung FROM viec_binh_luan vb WHERE vb.id = CAST(substr(x.dedup_key, 7) AS INTEGER)) END AS bl_chu,
               /* Đợt 23: id HV của tin nhiều HV → tên, bỏ HV nghỉ học / đã xoá; giữ thứ tự lúc gửi. */
               CASE WHEN x.hv IS NOT NULL THEN (SELECT json_group_array(json_object('id', h.id, 'ten', h.full_name)) FROM json_each(x.hv) j CROSS JOIN students h
-                WHERE h.id = j.value AND h.status IS NOT 'finished') END AS hv_ten,
+                WHERE h.id = j.value AND (h.status IS NOT 'finished' OR ${TIN_KET_THUC})) END AS hv_ten,
               (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id
                 WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop
          FROM (
@@ -155,7 +157,7 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
             WHERE n.user_id = ? AND n.kind NOT IN (${KIND_TU_DONG_CU.map((k) => `'${k}'`).join(', ')}) AND NOT ${TIN_BAO_PH_DA_BO} AND NOT ${TIN_DUYET_DA_XONG} AND NOT ${TIN_HOP_DA_BO} AND NOT ${TIN_CX_BL_XOA('n')} AND NOT ${SAP_GIO_HET('n')} ${trong}
          ) x
          LEFT JOIN students s ON s.id = x.student_id
-        WHERE s.status IS NOT 'finished'   -- NGHI-HOC-LUU-TRU (chủ SP 05/11): HV đã nghỉ học không hiện ở chuông; Học lại thì hiện lại
+        WHERE (s.status IS NOT 'finished' OR ${TIN_KET_THUC})   -- NGHI-HOC-LUU-TRU (chủ SP 05/11): HV đã nghỉ học không hiện ở chuông; Học lại thì hiện lại
         ${duoi}`;
 
 /** Pop-up tin mới (PR-TB3, N209 4.2): vài tin CỦA BẠN chưa đọc mới nhất. */

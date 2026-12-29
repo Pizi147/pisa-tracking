@@ -17,7 +17,7 @@ import { xepTin } from '../../../shared/domain/tinChuong.ts';
 import { chotYeuCau, taoYeuCau, vaiHeThong } from '../duyet/yeuCau.ts';
 import { applyTransition } from './transition.ts';
 import { apDungMotDong, huongChuyenMotEm, lopDichHopLe, nguoiNhanGoiY } from './luatLoTrinh.ts';
-import { headCua as headNhan, nguoiO, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
+import { daBietSapNhan, headCua as headNhan, nguoiO, nguoiVaoLop, trongDaSapNhan } from '../worklist/nguoiNhan.ts';
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { cuoiKhoaTheoHocVien, dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import { LOI_KHAC_CHI_NHANH, dongBoTuLenh } from './loTrinhTiep.ts';
@@ -481,7 +481,7 @@ const daCoTinVao = (nguonId: number, dem: ReadonlyMap<number, DemNhan>, homNay: 
 function baoDaNhan(p: Principal, nguonId: number, lopId: number, hv: readonly number[], ngay: string): void {
   const l = db().prepare(`SELECT code, branch_id, (SELECT code FROM classes WHERE id = ?) AS nguon FROM classes WHERE id = ?`).get(nguonId, lopId) as { code: string; branch_id: number; nguon: string };
   const homNay = demoToday();
-  notifyLo([...nguoiVaoLop(lopId, l.branch_id)].filter(([u, gvcn]) => !gvcn && u !== p.userId).map(([userId]) => ({ nhom: 'biet', userId, kind: 'sap_nhan', title: `Đã nhận ${hv.length} HV vào lớp ${l.code}`, hv,
+  notifyLo([...nguoiVaoLop(lopId, l.branch_id)].filter(([u, gvcn]) => !gvcn && u !== p.userId && !hv.every((sid) => daBietSapNhan(sid, u))).map(([userId]) => ({ nhom: 'biet', userId, kind: 'sap_nhan', title: `Đã nhận ${hv.length} HV vào lớp ${l.code}`, hv,
     body: `Từ ${l.nguon} · vào lớp từ ${ngay === homNay ? 'hôm nay' : tuanLich(ngay, homNay)}`, entityType: 'class', entityId: lopId, dedupKey: `sap_nhan:${lopId}:${nguonId}:${homNay}`, duong: `/hoc-vien/lop/${lopId}` })));
 }
 const chuNhan = (x: DemNhan, maNguon: string, homNay: string): [string, string] => (x.n
@@ -920,7 +920,9 @@ function thiHanhMotNhom(g: { lop_nguon_id: number; tuan_bat_dau: string; boi_can
   /* N273 c1: HV tạm dừng ở lớp nguồn (ghi danh `paused`) → lệnh GIỮ chờ (`giu`, thử lại ngày sau), Quay lại học thi hành (`thiHanhLenhKhiQuayLai`). */
   const ds = conn.prepare(
     `SELECT l.*, e.id AS enr_id, EXISTS (SELECT 1 FROM enrollments p JOIN students s ON s.id = p.student_id WHERE p.student_id = l.student_id
-         AND p.class_id = l.lop_nguon_id AND p.status = 'paused' AND s.status = 'inactive') AS tam_dung, (SELECT full_name FROM users WHERE id = l.nguoi_ra_lenh) AS ten_ra, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet FROM lenh_chuyen_lop l
+         AND p.class_id = l.lop_nguon_id AND p.status = 'paused' AND s.status = 'inactive') AS tam_dung, (SELECT full_name FROM users WHERE id = l.nguoi_ra_lenh) AS ten_ra, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet,
+        (SELECT json_group_array(n.user_id) FROM notifications n WHERE n.dedup_key >= 'sap_nhan:' || l.lop_dich_id || ':' || l.lop_nguon_id || ':' AND n.dedup_key < 'sap_nhan:' || l.lop_dich_id || ':' || l.lop_nguon_id || ';'
+          AND n.title LIKE 'Sắp nhận%' AND EXISTS (SELECT 1 FROM json_each(n.hv) h WHERE h.value = l.student_id)) AS sap_nhan FROM lenh_chuyen_lop l
        LEFT JOIN enrollments e ON e.student_id = l.student_id AND e.class_id = l.lop_nguon_id AND e.status = 'active'
       WHERE l.trang_thai = 'cho' AND l.lop_nguon_id = ? AND l.tuan_bat_dau = ? AND l.boi_canh = ? AND (l.thu_ngay IS NULL OR l.thu_ngay < ?)
         ${sids ? `AND l.student_id IN (SELECT value FROM json_each(?))` : ''}`,
@@ -937,7 +939,9 @@ function thiHanhMotNhom(g: { lop_nguon_id: number; tuan_bat_dau: string; boi_can
   if (may.length) phan.push([vaiHeThong([lopCn(g.lop_nguon_id)], [PERMISSIONS.CLASS_EDIT]), may]);
   const loiDong: { id: number; loi: string }[] = [];
   phan.forEach(([p, ds], i) => {
-    const hong = trongHenNghi(daBaoNghi(ds), () => (g.boi_canh === 'cuoi-khoa' ? thiHanhCuoiKhoa(p, g, ds) : thiHanhGiuaKhoa(p, g, ds)));
+    /* Tới tuần (không phải "Ngay hôm nay", Quay lại học: tin của chính thao tác đó): người đã có "Sắp nhận" thì thôi. */
+    const daBiet = new Map(sids ? [] : ds.map((l): [number, Set<number>] => [l.student_id, new Set(JSON.parse(l.sap_nhan ?? '[]') as number[])]));
+    const hong = trongHenNghi(daBaoNghi(ds), () => trongDaSapNhan(daBiet, () => (g.boi_canh === 'cuoi-khoa' ? thiHanhCuoiKhoa(p, g, ds) : thiHanhGiuaKhoa(p, g, ds))));
     loiDong.push(...hong);
     const huy = i === 0 ? mat.length : 0;
     if (ds.length > hong.length || huy) writeAudit({

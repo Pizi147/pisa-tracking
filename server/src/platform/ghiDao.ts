@@ -176,7 +176,7 @@ export function chupKhac<T>(conn: any, ds: readonly DongChup[], fn: () => T): { 
   const g = new GhiDao(conn);
   /* N434: việc chính SOS (`viec_sos_cha`) chèn lại TRƯỚC khi trả các bước — bước về "đã bỏ / xong" thì trigger tự khép sinh đúng dòng đó, trùng khoá. */
   const laCha = (m: Muc) => m.bang === 'viec_sos_cha';
-  g.muc = [...xoa.filter((m) => !laCha(m)), ...sua, ...xoa.filter(laCha), ...tao].filter((m) => m.truoc.length);   // `daoLai` đi ngược: xoá dòng thêm (con trước cha) → trả dòng sửa → chèn lại dòng mất
+  g.muc = [...xoa.filter((m) => !laCha(m)).reverse(), ...sua, ...xoa.filter(laCha), ...tao].filter((m) => m.truoc.length);   // `daoLai` đi ngược: xoá dòng thêm (con trước cha) → trả dòng sửa → chèn lại dòng mất (cha trước con)
   return { kq, g };
 }
 

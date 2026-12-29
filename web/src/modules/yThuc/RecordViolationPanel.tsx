@@ -332,7 +332,7 @@ export function RecordViolationPanel({
         trai: !luu && daSua ? <TrangThaiLuu tt="nhap" /> : undefined,
         conThieu: lf.conThieu(loi),
         phu: luu && !luu.tien ? <span className="text-xs text-slate-400">{t('Đã lưu {length} học viên · {length2} học viên chưa lưu', { length: luu.daXong.length, length2: chuaLuu.length })}</span>
-          : coXuLy ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void submit(true)}>{t('Lưu và xử lý')}</button> : undefined,
+          : coXuLy ? <button type="button" data-nut-luu className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void submit(true)}>{t('Lưu và xử lý')}</button> : undefined,
         chinh: luu && !busy
           ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void submit()}>{t('Thử lại {length} học viên', { length: chuaLuu.length })}</button>
           : <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void submit()}>{nhan}</button>,
