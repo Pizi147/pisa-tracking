@@ -13,6 +13,29 @@ Làm tiếp trên nhánh 62h (`claude/dot-62h-lich-su`), sau khi gộp nhánh 62
 
 Web: phần Giao việc của Lộ trình mới, Học tiếp, Kết thúc và hộp của Quay lại học nay hiện đúng người (hộp có hạn) cả khi hẹn tuần; bỏ chữ "khi vào W…".
 
+## 12 lỗi rà độc lập (A1 đến A12, đã sửa)
+Gốc chung: việc, tin sinh lúc lưu hẹn nhưng không được xét lại khi HV hoặc người phụ trách đổi trong lúc chờ. Nay `viecHen.ts` có `xetLaiHen` (một lô trước COMMIT) đưa về đúng hiện trạng, và tới tuần xét lại lần cuối (`henToiTuan`).
+
+| Lỗi | Nay |
+|---|---|
+| A1 | HV Tạm dừng, Kết thúc rồi học lại (mọi đường): việc của hẹn sống lại ngay, hạn tính lại, người giữ có tin "Việc mới"; việc đã xong giữ |
+| A2 | Đổi GVCN, GV bộ môn, TVV, người xếp lịch, tài khoản hết vai: việc chưa xong sang người đang phụ trách ngay lúc đổi, người mới một tin; việc người cũ đã xong giữ. Việc đã giao tay cho người khác thì giữ người đó |
+| A3 | Huỷ rồi hẹn lại trong ngày: tin mới, chưa đọc |
+| A4 | Bắt đầu sớm rồi Hoàn tác (cả Quay lại học): đúng việc, tin cũ, việc đã xong không giao lại. Ai làm xong theo tuần bắt đầu sớm nhận một tin về tuần cũ |
+| A5, A6 | Hẹn giữ lớp đổi sang lớp khác và ngược lại: người đặt hẹn, người đã đọc nhận Cập nhật, không phải "Đã huỷ hẹn"; người đặt hẹn đầu tiên được giữ |
+| A7 | Khôi phục hoặc hẹn lại y hệt vào ngày khác: hạn, người của hôm đó. Cùng ngày: trả y như trước |
+| A8 | Tuần, ngày thi so theo ngày, không so chữ |
+| A9 | Lộ trình mới đổi sang Học tiếp và ngược lại: ai đã đọc đều có một tin |
+| A10 | Có thật: BPXL không có tin nào. Đường xảy ra: Học tiếp, có kết quả thi lần sau, Học tiếp lần 2 lúc việc lần 1 chưa xong. Nay không giao trùng nhưng GVCN, BPXL, TVV đều có tin |
+| A11 | Học tiếp hẹn sang lớp khác: tới tuần không sinh việc Học tiếp nữa |
+| A12 | Lớp chưa có người xếp lịch: giữ BPXL đang có tin, cả khi đổi lý do lẫn khi tới tuần |
+
+Phép kiểm: mục 7 của `prDot62i` (D62i-A1 đến A12), đều đỏ trước. A3 đến A7 chung một commit, A8 đến A12 một commit, vì cùng sửa vài hàm trong `viecHen.ts`.
+
+Số câu tới tuần, một hẹn đã có việc: Lộ trình mới 133 → 145, Học tiếp 49 → 57, Quay lại học 68 → 82 và 129 → 143 (đọc lại người đang phụ trách). Đổi phân công, TVV, trạng thái HV: thêm một câu khi không có hẹn liên quan. Lưu hẹn Quay lại học 43 câu (trần 45). Đổi Bước tiếp không thêm lượt mạng (trần 52). Trần không đổi.
+
+Để ý: đổi TVV chỉ báo TVV mới với loại hẹn vốn báo TVV (Học tiếp, Quay lại học).
+
 ## Bảo lưu, Dừng học theo quyết định có tuần (đã sửa, xem `ban-giao-62h.md`)
 Bảng dưới là hiện trạng TRƯỚC khi sửa.
 
@@ -69,7 +92,7 @@ Việc chuyển từ lượt quét đêm sang lúc lưu, nên lượt quét nh�
 | E5, G3 | Huỷ rồi khôi phục: cả kho như trước, trừ nhật ký và số dòng của tin | D62i-5, 5b |
 | F3 | Không đổi ai được xem, sửa. Đường hỏi việc theo lớp kiểm lớp trong phạm vi người hỏi | D62i-2q |
 | G2 | Hẹn áp đúng lần lưu cuối | D62i-4 |
-| G4 | HV nghỉ, học lại đường khác: việc của hẹn thôi | D62i-5, 5b |
+| G4 | HV nghỉ: việc của hẹn dừng, học lại mà hẹn Bước tiếp còn thì sống lại; hẹn Quay lại học mà HV đã về bằng đường khác thì thôi | D62i-5, 5b, A1 |
 | H1 | Hộp báo và việc thật cùng một hàm | D62i-1b, prDot13 N367 |
 | I1 | Không migrate | không có |
 

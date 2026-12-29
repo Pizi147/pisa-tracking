@@ -55,7 +55,7 @@ import { chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi } from '../worklist/khung
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { baoSuaXong, docViec, hanKhiBoXong } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { aiBietHen, baoRoiLenh, baoSangLenh, doiCua, dongBoViecHen, gopTinLenh, henKhongThanh, henToiTuan, thiHanhHen, traKhoaHen, trongTraHen, tuanO, type HenVao, type ViecHen } from '../worklist/viecHen.ts';
+import { aiBietHen, baoRoiLenh, baoSangLenh, daXetHen, doiCua, dongBoViecHen, gopTinLenh, henKhongThanh, henToiTuan, thiHanhHen, traKhoaHen, trongTraHen, tuanO, type HenVao, type OHen, type ViecHen } from '../worklist/viecHen.ts';
 import { boChuongKetThuc, docTaoViec, dungTuyenLe, gomKetThucHoc, khoaHenBuocTiep, khoaHenQuayLai, seGiaoTuyenLe, tinKetThuc, traTinKetThuc, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
 
 
@@ -745,15 +745,15 @@ function datHuong(cycleId: number, chon: LuaChonSauThi, routeMoi: string | null,
 }
 
 /** N543: các ô của một hẹn, theo thứ tự ở mô tả việc và tin Cập nhật. */
-export function oHen(c: any, v: { chon: string; route?: string | null; routeTen?: string | null; lop: string | null; ft: boolean; tuan: string; target: string | null; thiTiep?: string | null; mon: string | null; soMt?: number | null; ghiChu?: string | null }): [string, string][] {
+export function oHen(c: any, v: { chon: string; route?: string | null; routeTen?: string | null; lop: string | null; ft: boolean; tuan: string; target: string | null; thiTiep?: string | null; mon: string | null; soMt?: number | null; ghiChu?: string | null }): OHen[] {
   const cu = c.route ? nhanLoTrinhMt({ route: c.route, routeTen: c.route_ten }) : '';
   const lan = v.chon === 'lo_trinh_moi' && v.route ? 1 + ((db().prepare('SELECT COUNT(*) AS n FROM learning_cycles WHERE student_id = ? AND route = ? AND route_ten IS ?').get(c.student_id, v.route, v.routeTen ?? null) as any).n as number) : 1;
   const homNay = demoToday(), thi = v.thiTiep ? (v.thiTiep.length === 7 ? nhanThang(v.thiTiep) : ngay(v.thiTiep, homNay)) : null;
   return ([
     v.chon === 'lo_trinh_moi' && v.route ? ['Lộ trình mới', `${nhanLoTrinhMt({ route: v.route, routeTen: v.routeTen, thuTu: lan })}${cu ? ` (trước: ${cu})` : ''}`] : null,
-    v.lop ? ['Lớp', v.lop] : null, ['Bắt đầu', tuanO(v.tuan)], v.ft ? ['Kỹ năng học', chuMon(v.mon)] : null, v.target ? ['Target', v.target] : null,
-    thi ? ['Thi tiếp', thi] : null, v.soMt ? ['Số lượng MT', String(v.soMt)] : null, v.ghiChu ? ['Ghi chú', v.ghiChu.replace(/\s+/g, ' ')] : null,
-  ] as ([string, string] | null)[]).filter((x) => x !== null);
+    v.lop ? ['Lớp', v.lop] : null, ['Bắt đầu', tuanO(v.tuan), v.tuan], v.ft ? ['Kỹ năng học', chuMon(v.mon)] : null, v.target ? ['Target', v.target] : null,
+    thi ? ['Thi tiếp', thi, v.thiTiep] : null, v.soMt ? ['Số lượng MT', String(v.soMt)] : null, v.ghiChu ? ['Ghi chú', v.ghiChu.replace(/\s+/g, ' ')] : null,
+  ] as (OHen | null)[]).filter((x) => x !== null);
 }
 export const lopCua = (id: number | null | undefined) => (id ? db().prepare('SELECT id, code, is_fast_track AS ft FROM classes WHERE id = ?').get(id) as { id: number; code: string; ft: number } | undefined : undefined);
 /** Hẹn không qua quyết định chuyển lớp → việc của nó. Không có lớp (HV chưa từng có lớp) → không việc. */
@@ -767,7 +767,7 @@ function moTaHen(c: any, v: { chon: LuaChonSauThi; lopMoiId: number | null; tuan
   return c.em_archived ? { ...chung, loai: 'quay_lai', khoa: khoaHenQuayLai(c.student_id), tao: false } : { ...chung, loai: 'hoc_tiep', khoa: c.id, tao: v.tao === true };
 }
 /** Các ô của lựa chọn đã lưu (`vao`), hẹn đi đường quyết định chuyển lớp: so hai lần lưu để ghi tin Cập nhật. */
-function oCuaVao(c: any, vao: ChonBuocTiepVao | undefined, tuan: string): [string, string][] {
+function oCuaVao(c: any, vao: ChonBuocTiepVao | undefined, tuan: string): OHen[] {
   const v = vao ?? {}, lop = lopCua(Number(v.lopMoiId) || c.lop_id), moi = v.chon === 'lo_trinh_moi';
   return oHen(c, { chon: String(v.chon), route: v.route as string | undefined, routeTen: v.routeTen as string | null | undefined, lop: lop?.code ?? null, ft: !!lop?.ft, tuan, target: v.boTarget ? null : v.mucTieu != null ? String(v.mucTieu) : tgChu(c),
     thiTiep: typeof v.thiTiep === 'string' ? v.thiTiep : null, mon: v.monDangKy !== undefined ? luuMon(v.monDangKy as MonVao) : moi ? null : c.mon_dang_ky ?? null, soMt: Number(v.soMt) || null, ghiChu: (v.ghiChu as string | undefined) ?? null });
@@ -993,6 +993,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       if (ghi.quayLaiTu) tuyenLeHv(p, 'quay_lai', c.student_id, c.student_id, [], false, !hen && !!lopMoiId && lopMoiId !== c.lop_id, null, { tru: [...nhan] });
     }
     docTruocGhi([...docChoXem(p, cycleId, c.student_id), () => ttEm(c.student_id)]);
+    daXetHen(c.student_id);
     const kq = trangThaiBuocTiep(p, cycleId, false);
     /* P7: "Tạm dừng / Kết thúc học" — câu báo theo trạng thái thật của em (cùng hàm hộp hồ sơ). */
     return chon === 'tam_dung' || chon === 'ket_thuc'
@@ -1130,7 +1131,8 @@ export function batDauHenDenHan(homNay = demoToday(), /** Quét khi đọc: quá
           const mucTieu = v.mucTieu ?? null;
           chay(boi.userId, () => apHocTiep(nguoiLam(boi, c, { heThong: true }), boi, c, homNay, g, {
             tg: mucTieu === null ? null : docTarget(mucTieu), mucTieu, lopMoiId: g.lenhId ? null : Number(v.lopMoiId) || null, thiTiep: typeof v.thiTiep === 'string' ? v.thiTiep : null,
-            monHocTiep: v.monDangKy !== undefined ? luuMon(v.monDangKy as MonVao) : undefined, soMtHocTiep: v.soMt === undefined ? undefined : (v.soMt as number | null), taoViec: v.taoViec as boolean | undefined,
+            monHocTiep: v.monDangKy !== undefined ? luuMon(v.monDangKy as MonVao) : undefined, soMtHocTiep: v.soMt === undefined ? undefined : (v.soMt as number | null),
+            taoViec: g.lenhId ? undefined : v.taoViec as boolean | undefined,   // sang lớp khác: việc của quyết định chuyển lớp đã đủ
           }));
           if (vh?.loai === 'hoc_tiep' && vh.tao) g.viecLuc = vh.luc;
           g.batDauTuan = c.buoc_tiep_hen;
