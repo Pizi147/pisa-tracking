@@ -12,7 +12,7 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { lopKq } from '../../ui/BieuTuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { lazyHop } from '../../ui/lazyHop.tsx';
-import { NutDiemMt, OChuaChamMt } from '../fasttrack/NutDiemMt.tsx';
+import { KhungGiuHop, NutDiemMt, OChuaChamMt } from '../fasttrack/NutDiemMt.tsx';
 import { HangLocLop, NUT_MT, OKetQua, TheTieuChi, nutTatCa, soDauVao, soKetQua, useLocLop, type Hang } from './BangHoSoLop.tsx';
 import { TenEm, bamHang } from './TenEm.tsx';
 import { NhomHvCu, type HvCu } from './HvCu.tsx';
@@ -154,12 +154,12 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
   };
   const hvCu = loc.tat ? cu.data ?? [] : [];
   return (
-    <section className="card bang-mt overflow-clip">
+    <KhungGiuHop><section className="card bang-mt overflow-clip">
       <HangLocLop loc={loc} cachXem={cachXem} onDoi={() => setDoi(new Set())} />
       <Bang deu ten={t('Mock Test lớp {lop}', { lop: lop.code })} cot={cot} hang={ds} khoa={(r) => r.id} xep={xep} hangRieng={hangCua} khung={false} dinh the375={false}
         cuoi={hvCu.length > 0 && <NhomHvCu ds={hvCu} soCot={cot.length} nguCanh={ngCanh} o={(r) => cot.slice(1).map((c) => <OBang key={c.key} c={c}>{oCua(r, mts.get(r.id)!.nay, c)}</OBang>)} />}
         rong={{ tieuDe: loc.tat ? t('Lớp chưa có học viên') : t('Không có học viên nào'), nut: loc.tat ? undefined : nutTatCa(loc) }} />
       {phieu && <PanelPhieuMt hv={phieu} ds={ds.flatMap((r) => { const x = mts.get(r.id)!.nay; return x ? [phieuCua(r, x)] : []; })} onDong={() => setPhieu(null)} />}
-    </section>
+    </section></KhungGiuHop>
   );
 }

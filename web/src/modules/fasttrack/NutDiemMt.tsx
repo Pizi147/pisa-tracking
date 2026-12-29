@@ -3,7 +3,7 @@
  * (`HopNhapDiem`): có quyền thì sửa như ở lưới, không thì chỉ xem + Dịch nhận xét. Giữ dáng chữ của nơi gọi (không viền nút).
  * Compute: chỉ khi bấm mới tải lượt (`GET /attempts/:id`, một lời gọi); không gọi API cho từng ô. Lưu xong tải lại lượt + báo nơi gọi (`onDaLuu`).
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { OChuaCham } from '../../ui/Nhan.tsx';
@@ -33,10 +33,23 @@ export function NutDiemMt({ attemptId, skill, nhan, onDaLuu, onDiem, children }:
   );
 }
 
-/** N484: ô "chưa chấm" ở nơi không có lưới — bấm mở cùng hộp chấm, chấm bù ngay tại đó. */
-export const OChuaChamMt = ({ attemptId, skill, nhan, onDaLuu }: { attemptId: number; skill: string; nhan: string; onDaLuu?: () => void }) => (
-  <NutDiemMt attemptId={attemptId} skill={skill} nhan={`${nhan}: ${t('chưa chấm')}`} onDaLuu={onDaLuu}><OChuaCham /></NutDiemMt>
-);
+type HopGiu = { attemptId: number; skill: string; neo: HTMLElement };
+const GiuHop = createContext<((h: HopGiu) => void) | null>(null);
+/** Khối có ô "chưa chấm": chấm bù xong ô đổi thành điểm (nút khác, có chỗ là chữ thường), nên hộp do KHỐI giữ, không do ô — hộp ở lại, "✓ Đã lưu", Hoàn tác được (K5). */
+export function KhungGiuHop({ children }: { children: ReactNode }) {
+  const [h, setH] = useState<HopGiu | null>(null);
+  return <GiuHop.Provider value={setH}>{children}{h && <HopTuLuot key={`${h.attemptId}:${h.skill}`} {...h} onDong={() => setH(null)} />}</GiuHop.Provider>;
+}
+
+/** N484: ô "chưa chấm" ở nơi không có lưới — bấm mở cùng hộp chấm, chấm bù ngay tại đó. Ngoài `KhungGiuHop` thì ô tự giữ hộp như ô điểm. */
+export function OChuaChamMt({ attemptId, skill, nhan, onDaLuu }: { attemptId: number; skill: string; nhan: string; onDaLuu?: () => void }) {
+  const giu = useContext(GiuHop), ten = `${nhan}: ${t('chưa chấm')}`;
+  if (!giu) return <NutDiemMt attemptId={attemptId} skill={skill} nhan={ten} onDaLuu={onDaLuu}><OChuaCham /></NutDiemMt>;
+  return (
+    <button type="button" aria-haspopup="dialog" aria-label={ten} className={XEM_O}
+      onClick={(e) => { e.stopPropagation(); giu({ attemptId, skill, neo: e.currentTarget }); }}><OChuaCham /></button>
+  );
+}
 
 /** Tải lượt rồi mở hộp — chỉ gắn khi đang mở (hook lưu không chạy cho mọi ô của bảng). */
 function HopTuLuot({ attemptId, skill, neo, onDong, onDaLuu, onDiem }: { attemptId: number; skill: string; neo: HTMLElement; onDong: () => void; onDaLuu?: () => void; onDiem?: (cell: Cell) => void }) {
