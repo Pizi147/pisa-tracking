@@ -17,7 +17,7 @@ export const HANH_DONG_TRANG_THAI = `'student.status', 'student.rejoin', 'studen
 export const VIEC_CUOI_SQL = (sid: string) => `(SELECT json_array(a_.action, a_.actor_user_id, a_.before_json, a_.after_json, a_.created_at) FROM audit_logs a_
   WHERE a_.entity_type = 'student' AND a_.entity_id = ${sid} AND a_.action IN (${HANH_DONG_TRANG_THAI}) ORDER BY a_.id DESC LIMIT 1)`;
 /**
- * N539 ⑨: TRONG tx, HV vừa Hoàn tác Quay lại học (mọi cách) và lại Tạm dừng → các dòng nhật ký trạng thái SAU lần Tạm dừng đánh dấu đã hoàn tác (`…_hoan_tac`, vẫn đọc được) để lần Tạm
+ * N539 ①: TRONG tx, HV vừa Hoàn tác Quay lại học (mọi cách) và lại Tạm dừng → các dòng nhật ký trạng thái SAU lần Tạm dừng đánh dấu đã hoàn tác (`…_hoan_tac`, vẫn đọc được) để lần Tạm
  * dừng lại là việc cuối: Hoàn tác tiếp được, trả đủ việc của chính lần đó.
  */
 export function veLanTamDung(sid: number): void {

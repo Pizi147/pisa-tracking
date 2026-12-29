@@ -61,7 +61,8 @@ export async function runPrDot37aTests(t: any) {
           const r = hoanTac(sid);
           assert(r?.status === st && r.archived_at === h0.archived_at, `trả về HV: ${r?.status} ${r?.archived_at}`);
           nhuCu(truoc, `${tu} → ${den}`);
-          assert(cuoi(sid)?.action === (st === 'inactive' ? 'student.resume_undo' : 'student.rejoin_undo'), `nhật ký: ${cuoi(sid)?.action}`);
+          /* N539 ①: HV về Tạm dừng thì việc cuối lại là chính lần Tạm dừng, Hoàn tác Tạm dừng làm tiếp được. */
+          assert(st === 'inactive' ? loaiHoanTac(st, cuoi(sid)) === 'tam_dung' : cuoi(sid)?.action === 'student.rejoin_undo', `nhật ký: ${cuoi(sid)?.action}`);
           if (st === 'finished') assert(loaiHoanTac(st, cuoi(sid)) === 'ket_thuc', 'nút Hoàn tác Kết thúc học hiện lại');
         }));
       }
@@ -76,7 +77,7 @@ export async function runPrDot37aTests(t: any) {
     assert(hv(sid).status === 'active' && lopNay(sid) === lop('MB FT 101'), JSON.stringify([hv(sid), lopNay(sid)]));
   }));
 
-  check('37a-3 · Case trong Thùng rác vì Tạm dừng (N276): quay lại → về; Hoàn tác → lại vào Thùng rác; quay lại lần nữa → về đủ', thu(() => {
+  check('37a-3 (N539 ① thay N276) · Case đã thôi vì Tạm dừng: quay lại, Hoàn tác, quay lại lần nữa đều giữ đóng, mọi bảng như trước', thu(() => {
     const sid = one(`SELECT c.student_id AS id FROM sos_cases c JOIN students s ON s.id = c.student_id JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes k ON k.id = e.class_id AND k.status = 'active'
       WHERE c.status != 'done' AND s.status = 'active' AND s.archived_at IS NULL AND k.code LIKE 'MB FT%' AND k.code != 'MB FT 102' AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id AND l.trang_thai = 'cho')
       GROUP BY c.student_id ORDER BY (SELECT COUNT(*) FROM case_interventions iv JOIN sos_cases c2 ON c2.id = iv.case_id WHERE c2.student_id = s.id AND c2.status != 'done') DESC, s.id LIMIT 1`).id as number;
@@ -85,16 +86,15 @@ export async function runPrDot37aTests(t: any) {
     conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at) VALUES ('sos_case', ?, 'link', 'https://vi-du.test/37a', 'Thử 37a', ?, ?)`).run(cs, P.mbManager.userId, TODAY);
     const so = soCaseMo(sid);
     vaoLuuTru(sid, 'inactive');
-    const rac = () => one(`SELECT COUNT(*) n FROM thung_rac WHERE loai = 'case' AND hoc_vien_id = ? AND khoi_phuc_luc IS NULL`, sid).n as number;
-    assert(so > 0 && soCaseMo(sid) === 0 && rac() === so, `tiền đề: ${so} Case vào Thùng rác, thấy ${rac()}`);
+    const thoi = () => one(`SELECT COUNT(*) n FROM sos_cases WHERE student_id = ? AND system_close_reason = 'luu_tru'`, sid).n as number;
+    assert(so > 0 && soCaseMo(sid) === 0 && thoi() === so, `tiền đề: ${so} Case đóng, thấy ${thoi()}`);
     const truoc = chup();
     quayLai(sid, 'MB FT 102', { taoViec: true });
-    assert(soCaseMo(sid) >= so && rac() === 0, 'Case về khi quay lại');
+    assert(soCaseMo(sid) === 0 && thoi() === so, 'quay lại: Case cũ giữ đóng');
     hoanTac(sid);
-    assert(soCaseMo(sid) === 0 && rac() === so, `Hoàn tác: Case lại vào Thùng rác — ${soCaseMo(sid)} mở, ${rac()} trong thùng`);
-    nhuCu(truoc, 'Case trong Thùng rác');
+    nhuCu(truoc, 'Case đã thôi');
     quayLai(sid, 'MB FT 102');
-    assert(soCaseMo(sid) >= so && rac() === 0, 'quay lại lần nữa: Case về');
+    assert(soCaseMo(sid) === 0 && thoi() === so, 'quay lại lần nữa: Case cũ giữ đóng');
   }));
 
   check('37a-4 · lớp cũ đã kết thúc: Hoàn tác không mở lại lớp cũ, mọi bảng như trước (HV Tạm dừng, Kết thúc học)', () => {
@@ -276,13 +276,13 @@ export async function runPrDot37aTests(t: any) {
     } finally { k.dong(); }
   });
 
-  check('37a-14 · HV Tạm dừng: quay lại sang lớp khác, có Case / Tình hình học tập / việc tay mới rồi Hoàn tác → các việc đó đóng như đường về lớp cũ (N203); quay lại lần nữa: Case cũ và mới về đủ', thu(() => {
+  check('37a-14 · HV Tạm dừng: quay lại sang lớp khác, có Case / Tình hình học tập / việc tay mới rồi Hoàn tác → các việc đó đóng như đường về lớp cũ (N203); quay lại lần nữa không mở lại việc nào (N539 ①)', thu(() => {
     const sid = emCua('MB FT 101'), so = soCaseMo(sid);
     vaoLuuTru(sid, 'inactive');
     quayLai(sid, 'MB FT 102', { taoViec: true });
     const coSan = soCaseMo(sid);
     caseSvc.reportIssue(P.mbManager, caseMoi(sid)); xoaNho();
-    assert(so > 0 && soCaseMo(sid) === coSan + 1, `tiền đề: Case cũ ${so}, mới ${soCaseMo(sid) - coSan}`);
+    assert(so > 0 && coSan === 0 && soCaseMo(sid) === 1, `tiền đề: Case cũ ${so}, còn mở sau quay lại ${coSan}, mới ${soCaseMo(sid) - coSan}`);
     tinhHinh.guiTinhHinh(P.mbManager, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'HV vắng nhiều, cần báo PH' });
     mgmt.createMgmtTask(P.mbManager, { title: 'Thử 37a', assigneeUserId: P.mbManager.userId, dueDate: addDays(TODAY, 3), studentIds: [sid], classId: lop('MB FT 102') }); xoaNho();
     const mo = () => ({ case: soCaseMo(sid), tinhHinh: one(`SELECT COUNT(*) n FROM tinh_hinh_hoc_tap WHERE student_id = ? AND trang_thai = 'mo'`, sid).n, baoPh: one(`SELECT COUNT(*) n FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'`, sid).n,
@@ -291,16 +291,14 @@ export async function runPrDot37aTests(t: any) {
     hoanTac(sid);
     assert(Object.values(mo()).every((n) => n === 0) && hv(sid).status === 'inactive', `HV về Lưu trữ mà việc còn mở: ${JSON.stringify(mo())}`);
     quayLai(sid, 'MB FT 102');
-    assert(soCaseMo(sid) === coSan + 1, `quay lại lần nữa: ${soCaseMo(sid)} Case, phải ${coSan + 1}`);
+    assert(soCaseMo(sid) === 0, `quay lại lần nữa: ${soCaseMo(sid)} Case còn mở`);
   }));
 
-  check('37a-15 · có người ghi bình luận / tệp / kết quả vào việc Quay lại học hay Case vừa về → Hoàn tác 409, chữ và tệp còn nguyên', () => {
-    const ghi: Record<string, (viec: number, cs: number) => unknown> = {
+  check('37a-15 · có người ghi bình luận / tệp / kết quả vào việc Quay lại học → Hoàn tác 409, chữ và tệp còn nguyên', () => {
+    const ghi: Record<string, (viec: number) => unknown> = {
       'bình luận việc': (viec) => vietBinhLuan(P.mbManager, 'van_hanh', viec, { noiDung: 'Đã gọi PH, HV học từ thứ Hai' }),
       'tệp việc': (viec) => addLink(P.mbManager, { ownerType: 'task', ownerId: viec, url: 'https://vi-du.test/37a', displayName: 'Thử' }),
       'kết quả việc': (viec) => suaKetQuaRieng(P.mbManager, 'van_hanh', viec, { khoi: 'ket_qua', noiDung: 'Đã gọi PH', noiDungCu: '' }),
-      'bình luận Case': (_, cs) => vietBinhLuan(P.mbManager, 'case', cs, { noiDung: 'HV đã khá hơn' }),
-      'tệp Case': (_, cs) => addLink(P.mbManager, { ownerType: 'sos_case', ownerId: cs, url: 'https://vi-du.test/37a', displayName: 'Thử' }),
     };
     const sai: string[] = [];
     for (const [ten, viet] of Object.entries(ghi)) thu(() => {
@@ -308,7 +306,7 @@ export async function runPrDot37aTests(t: any) {
       vaoLuuTru(sid, 'inactive');
       quayLai(sid, 'MB FT 102', { taoViec: true });
       quaMs();
-      viet(one(`SELECT id FROM tasks WHERE tuyen_loai = 'quay_lai' AND tuyen_khoa = ? ORDER BY id DESC LIMIT 1`, sid).id, one(`SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done' ORDER BY id LIMIT 1`, sid).id); xoaNho();
+      viet(one(`SELECT id FROM tasks WHERE tuyen_loai = 'quay_lai' AND tuyen_khoa = ? ORDER BY id DESC LIMIT 1`, sid).id); xoaNho();
       const truoc = chup(), e = loiCua(() => hoanTac(sid));
       if (e?.status !== 409 || !/đã có thay đổi sau thao tác này/.test(e.message) || khac(truoc, chup()).length) sai.push(`${ten}: ${e?.status} ${e?.message}`);
     })();
@@ -330,7 +328,7 @@ export async function runPrDot37aTests(t: any) {
       assert(lopNay(sid) === giua, 'tiền đề: đã Hoàn tác lần chuyển tiếp');
       const e = loiCua(() => hoanTac(sid));
       if (e) { sai.push(`${st}: ${e.status} ${e.message}`); return; }
-      if (cuoi(sid)?.after?.classId !== lop('MB FT 101')) sai.push(`${st}: nhật ký ghi lớp ${cuoi(sid)?.after?.classId}, phải ${lop('MB FT 101')}`);
+      if (st === 'finished' && cuoi(sid)?.after?.classId !== lop('MB FT 101')) sai.push(`${st}: nhật ký ghi lớp ${cuoi(sid)?.after?.classId}, phải ${lop('MB FT 101')}`);
       if (hv(sid).status !== st) sai.push(`${st}: ${hv(sid).status}`);
       const lech = khac(truoc, chup()).filter((d) => !d.startsWith('moc_he_thong'));
       if (lech.length) sai.push(`${st}: ${lech.slice(0, 4).join(' | ')}`);

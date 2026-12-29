@@ -126,7 +126,7 @@ export async function runPrN203Tests(t: { check: any; assert: any; conn: any; P:
     assert(e1 === null, `đổi người việc TVV cùng chi nhánh: ${e1?.status} ${e1?.message}`);
   }));
 
-  check('N203 (C) · em vào Lưu trữ: việc tay chỉ gắn em → Dừng hẳn, Hoàn tác trả tiến độ; việc chính tuyến / việc con / việc còn em khác đang học không đụng', () => thu(() => {
+  check('N203 (C) · em vào Lưu trữ: việc tay chỉ gắn em → Dừng hẳn, việc con đóng theo, việc còn HV khác chỉ bỏ HV này (N539 ①); Hoàn tác trả đủ; việc của tuyến Tạm dừng không đụng', () => thu(() => {
     const [a, b] = conn.prepare(`SELECT id FROM students WHERE status = 'active' ORDER BY id LIMIT 2`).all().map((r: any) => r.id as number);
     const luc = new Date().toISOString();
     const tao = (ten: string, them = '', ...ems: number[]) => {
@@ -140,8 +140,10 @@ export async function runPrN203Tests(t: { check: any; assert: any; conn: any; P:
     const tien = (id: number) => one('SELECT progress, stop_reason FROM tasks WHERE id = ?', id);
     const d = dongViecLuuTru(QL, a, TODAY, 'luu_tru');
     assert(tien(tay).progress === 'stopped' && tien(tay).stop_reason === 'Học viên vào Lưu trữ', `việc tay: ${JSON.stringify(tien(tay))}`);
-    assert([chung, tuyen, con].every((id) => tien(id).progress === 'doing'), `không đụng: ${JSON.stringify([chung, tuyen, con].map(tien))}`);
+    const hv = () => (conn.prepare('SELECT student_id AS s FROM task_students WHERE task_id = ? ORDER BY 1').all(chung) as any[]).map((r) => r.s).join();
+    assert(tien(con).progress === 'stopped' && hv() === String(b), `việc con, việc hai HV: ${JSON.stringify(tien(con))} ${hv()}`);
+    assert([chung, tuyen].every((id) => tien(id).progress === 'doing'), `không đụng: ${JSON.stringify([chung, tuyen].map(tien))}`);
     moLaiViecLuuTru(QL, a, d);
-    assert(tien(tay).progress === 'doing' && tien(tay).stop_reason === null, `Hoàn tác: ${JSON.stringify(tien(tay))}`);
+    assert([tay, con].every((id) => tien(id).progress === 'doing' && tien(id).stop_reason === null) && hv() === [a, b].sort((x, y) => x - y).join(), `Hoàn tác: ${JSON.stringify([tay, con].map(tien))} ${hv()}`);
   }));
 }

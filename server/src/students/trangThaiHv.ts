@@ -8,7 +8,8 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { chayHenNgay, db, docKhiMo, docTruocGhi, ghiGop, theoLo, tx } from '../db.ts';
 import { choSuaLichTest } from '../platform/moSuaLichTest.ts';
-import { dongXemMtThem, boChuongKetThuc, docTaoViec, gomKetThucHoc, nghiTuXemMt, seGiaoTuyenLe, trongLuot, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
+import { khoangTamDung } from './tamDung.ts';
+import { dongXemMtThem, boChuongKetThuc, docTaoViec, gomKetThucHoc, seGiaoTuyenLe, trongLuot, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, tachKck, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type ViecSeGiao, type MucTieuLenh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, loi, nowIso } from '../util.ts';
@@ -256,7 +257,7 @@ export function thongTinQuayLai(p: Principal, studentId: number, /** Rà #2939 �
     ? Object.fromEntries(seGiaoTuyenLe(p.userId, 'lo_trinh_moi', [...new Set([...(lopCu && !chonLop ? [lopCu.id] : []), ...ds.map((l) => l.id)])])) : {};
   return { viecMoi, lopCu, cycleId, chonLop, doiLop: xuLy, hen, lenhCho, tuanLenh: lc?.tuan ?? null, tamDung: s.status === 'inactive', nguonFt, ...(hoiKck ? { datKck: !!cyc?.khong_cam_ket || tachKck(vaoHen?.mucTieu).kck || duocDatKck(p, studentId) } : {}), loTrinhCuoi, lop: ds, goiYId: goiY?.id ?? null, hocTiep, loTrinhMoi,
     /* N539 ⑪: chỉ hộp (GET) và người xếp được MT; web tự đếm tuần theo tuần quay lại đang chọn. */
-    nghiTu: chiLop === undefined && s.status === 'inactive' && !cycleId && hocTiep.duoc && choSuaLichTest(p, { classId: lopCu?.id ?? null, studentId }) ? nghiTuXemMt(studentId) : null,
+    nghiTu: chiLop === undefined && dangDo && ltRoute && !cycleId && hocTiep.duoc && choSuaLichTest(p, { classId: lopCu?.id ?? null, studentId }) ? khoangTamDung([studentId])[studentId]?.at(-1)?.tu ?? null : null,
     duoc: hocTiep.duoc || loTrinhMoi.duoc, lyDo: hocTiep.duoc || loTrinhMoi.duoc ? null : loTrinhMoi.lyDo };
 }
 

@@ -193,9 +193,6 @@ export function dongLoTrinh(conn: { prepare: (s: string) => any }, loai: 'lo_tri
   ];
 }
 
-const soMtThemCuaHv = (sid: number) => { const lt = currentCycle(sid); return lt?.route && lt.status === 'active' ? soMtThem(luotSoCuaLoTrinh(lt.id)) : null; };
-/** N539 ⑪: ngày HV đang Tạm dừng bắt đầu nghỉ, khi Học tiếp còn xếp được MT thêm — hộp Quay lại học tự đếm tuần theo tuần quay lại đang chọn. */
-export const nghiTuXemMt = (sid: number): string | null => { const n = khoangTamDung([sid])[sid]?.at(-1); return n && !n.den && soMtThemCuaHv(sid) !== null ? n.tu : null; };
 
 /**
  * Đợt 44: HV Fast Track Tạm dừng từ hai tuần tròn trở lên (N539 ⑪, trước là một), Quay lại học chạy tiếp lộ trình → một dòng nhắc xem có cần MT thêm. Gọi SAU khi đã quay lại
@@ -203,7 +200,7 @@ export const nghiTuXemMt = (sid: number): string | null => { const n = khoangTam
  */
 export function dongXemMtThem(sid: number, ngay: string): string[] {
   const nghi = khoangTamDung([sid])[sid]?.at(-1), tuan = nghi?.den === ngay ? tuanNghi(nghi.tu, nghi.den) : 0;
-  const so = tuan >= TUAN_NHAC_MT ? soMtThemCuaHv(sid) : null;
+  const lt = tuan >= TUAN_NHAC_MT ? currentCycle(sid) : null, so = lt?.route && lt.status === 'active' ? soMtThem(luotSoCuaLoTrinh(lt.id)) : null;
   return so === null ? [] : [`- Nghỉ ${tuan} tuần, xem có cần MT${so}`];
 }
 

@@ -164,47 +164,23 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
   }));
 
   // ---------------------------------------------------------------- ý 2 · HV nghỉ rồi vào lớp khác khi lời hẹn cũ còn trỏ GV lớp cũ
-  /** Tạm dừng (Case vào Thùng rác) rồi Quay lại học ở lớp `den` — đường thật. */
-  const nghiRoiVao = (x: Hv, den: number, n: string) => {
-    ngay(n);
-    thv.doiTrangThai(QL, x.sid, { status: 'inactive', date: n }); xoaNho();
-    assert(!cs(x.cid), 'tiền đề: Tạm dừng → Case vào Thùng rác');
-    thv.quayLaiHoc(QL, x.sid, { cach: 'hoc_tiep', lopMoiId: den, mucTieu: 6 }); xoaNho();
-    assert(cs(x.cid) && cs(x.cid).status !== 'done' && get(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, x.sid).c === den, 'tiền đề: Case về, HV ở lớp mới');
-  };
-  for (const xongKy of [false, true]) {
-    const luc = xongKy ? 'đang chờ GV lớp trước nhận' : 'GV cũ còn kỳ cuối';
-    check(`d34-3 · HV nghỉ rồi vào lớp có GV khác, ${luc}: Case sang GV lớp đang học (43b), không mời GV lớp trước`, thu(() => {
-      const Y = lop(W(B)), Z = lop(W(C)), x = hv(lop(W(A)));
+  /* N539 ① thay phần "Case về rồi tìm người nhận": quay lại thì Case đã thôi, không ai được mời. */
+  for (const xongKy of [false, true]) for (const [lopMoi, ai] of [['có GV khác', C], ['GV cũ dạy', A]] as const) {
+    check(`d34-3 (N539 ①) · HV nghỉ rồi vào lớp ${lopMoi}, ${xongKy ? 'đang chờ GV lớp trước nhận' : 'GV cũ còn kỳ cuối'}: Case đã thôi, không mời thêm ai`, thu(() => {
+      const Y = lop(W(B)), Z = lop(W(ai)), x = hv(lop(W(A)));
       chuyen(x, Y, T1);
       if (xongKy) { ghiKyCuoi(x); choNhan(x, B, 'tiền đề'); } else assert(giu(x.cid).nguoi_moi === B, 'tiền đề: hẹn B');
-      nghiRoiVao(x, Z, T2);
-      sang(x, C, 'vào lớp C');
-      quet();
-      sang(x, C, 'quét');
-      assert(!chuong(x.cid, B), 'chuông Nhận Case của GV lớp trước còn');
-    }));
-    for (const [ma, ten, o] of [['4', 'GV cũ dạy', W(A)], ['4b', 'GV cũ là GVCN, không ai dạy môn của Case', [[null, A]]]] as [string, string, O[]][]) check(`d34-${ma} · HV nghỉ rồi vào lớp ${ten}, ${luc}: Case ở hẳn GV cũ`, thu(() => {
-      const Y = lop(W(B)), X2 = lop(o), x = hv(lop(W(A)));
-      chuyen(x, Y, T1);
-      if (xongKy) { ghiKyCuoi(x); choNhan(x, B, 'tiền đề'); }
-      nghiRoiVao(x, X2, T2);
-      quet();
-      oA(x, 'về lớp GV cũ');
-      assert(!chuong(x.cid, B), 'chuông Nhận Case của GV lớp trước còn');
+      ngay(T2); thv.doiTrangThai(QL, x.sid, { status: 'inactive', date: T2 }); xoaNho();
+      thv.quayLaiHoc(QL, x.sid, { cach: 'hoc_tiep', lopMoiId: Z, mucTieu: 6 }); xoaNho();
+      assert(get(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, x.sid).c === Z, 'tiền đề: HV ở lớp mới');
+      const moi = xongKy ? [A, C] : [A, B, C];   // tin Nhận Case đã gửi B trước khi HV nghỉ thì để
+      for (const luc of ['vào lớp', 'quét']) {
+        assert(cs(x.cid)?.status === 'done' && !moi.some((u) => chuong(x.cid, u)), `${luc}: ${JSON.stringify([cs(x.cid), moi.map((u) => !!chuong(x.cid, u))])}`);
+        quet();
+      }
     }));
   }
-
-  check('d34-4c · HV nghỉ rồi vào lớp mà người hẹn trước dạy môn khác: lớp có GV đúng môn → sang GV đó (43b); không có → sang người hẹn; người Head chọn tay → người đó', thu(() => {
-    const [x, y, tay] = [hv(lop(W(A))), hv(lop(W(A))), hv(lop(W(A)))];
-    chuyen(x, lop(W(B)), T1); chuyen(y, lop(W(B)), T1); chuyen(tay, lop(W(C)), T1);
-    own.giuVaTha([{ caseId: tay.cid, nguoiCu: A, moc: T1, nguoiMoi: B }], QL.userId);
-    nghiRoiVao(x, lop([['reading', B], ['W', C]]), T2);
-    nghiRoiVao(y, lop([['reading', B], [null, C]]), T2);
-    nghiRoiVao(tay, lop([['reading', B], ['W', C]]), T2);
-    sang(x, C, 'lớp có GV Writing'); sang(y, B, 'lớp không có GV Writing'); sang(tay, B, 'Head chọn tay');
-  }));
-  for (const [ten, ve] of [['Quay lại học', (sid: number) => thv.quayLaiHoc(QL, sid, { cach: 'hoc_tiep' })], ['Hoàn tác Tạm dừng', (sid: number) => st.hoanTacTamDung(QL, sid)]] as [string, (sid: number) => void][]) {
+  for (const [ten, ve] of [['Hoàn tác Tạm dừng', (sid: number) => st.hoanTacTamDung(QL, sid)]] as [string, (sid: number) => void][]) {
     check(`d34-4d · người được mời hết vai lúc HV Tạm dừng, ${ten}: Case mời người theo lớp, không mời người đã hết vai`, thu(() => {
       const [x, con] = [hv(lop(W(A))), hv(lop(W(A)))];
       chuyen(x, lop([['W', B], [null, C]]), T1); chuyen(con, lop([['W', C]]), T1);
