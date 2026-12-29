@@ -36,6 +36,7 @@ import { boOKhongDoi } from '../platform/oVuaDoi.ts';
 
 import { veLanTamDung, HANH_DONG_TRANG_THAI, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, VIEC_CUOI_SQL, docViecCuoi, type ViecCuoi } from './tamDung.ts';
 import { sauDoiChiNhanhEm, theoTvvHienTai } from '../worklist/giaoViec.ts';
+import { xetLaiHen } from '../worklist/viecHen.ts';
 
 
 
@@ -388,7 +389,7 @@ export function setStudentStatus(
     } : null;
     /* OV-11d (HV-21): nhớ ghi danh lần Tạm dừng này dừng — Hoàn tác trả đúng chúng về `active`. */
     const ghiDanhDung = status === 'inactive' ? ghiDanhDangHoc(studentId) : null;
-    if (status === 'active') thoiHenQuayLai(p, studentId, s.hen_quay_lai);
+    if (status === 'active') { thoiHenQuayLai(p, studentId, s.hen_quay_lai); xetLaiHen(p.userId, { hv: [studentId] }); }   // hẹn Bước tiếp còn chờ: việc sống lại
     conn.prepare('UPDATE students SET status = ?, finished_at = ?, archived_at = ? WHERE id = ?')
       .run(status, status === 'finished' ? date : null, archivedAt, studentId);
     // Enrollment đi theo nhưng vẫn giữ nguyên lịch sử lớp.
@@ -546,6 +547,7 @@ export function hocLai(p: Principal, studentId: number, o: {
 
   return tx(() => {
     thoiHenQuayLai(p, studentId, s.hen_quay_lai);
+    xetLaiHen(p.userId, { hv: [studentId] });
     conn.prepare(`UPDATE students SET status = 'active', finished_at = NULL, archived_at = NULL WHERE id = ?`).run(studentId);
     const cuCycle = conn.prepare(
       `SELECT * FROM learning_cycles WHERE student_id = ? AND status = 'abandoned' AND ended_at IS ? ORDER BY seq DESC LIMIT 1`,
@@ -767,6 +769,7 @@ export function hoanTacKetThuc(p: Principal, studentId: number, o: { /** Kết t
     /* P7 (N11): về Tạm dừng → em vẫn ở Lưu trữ đúng ngày cũ (dữ liệu trước P7 chưa ghi → hôm nay); về đang học → ra khỏi Lưu trữ. */
     const veTamDung = nk.truocStatus === 'inactive';
     if (!veTamDung) thoiHenQuayLai(p, studentId, s.hen_quay_lai);
+    xetLaiHen(p.userId, { hv: [studentId] });
     conn.prepare('UPDATE students SET status = ?, finished_at = NULL, archived_at = ? WHERE id = ?')
       .run(veTamDung ? 'inactive' : 'active', veTamDung ? nk.truocArchivedAt ?? date : null, studentId);
     for (const e of nk.ghiDanhDong) {
@@ -843,6 +846,7 @@ export function hoanTacTamDung(p: Principal, studentId: number, o: { /** PR-09: 
   hoiMoLaiLop(studentId, false, lopSeMoLai(ghiDanhDung));
   return tx(() => {
     thoiHenQuayLai(p, studentId, s.hen_quay_lai);
+    xetLaiHen(p.userId, { hv: [studentId] });
     conn.prepare(`UPDATE students SET status = 'active', archived_at = NULL WHERE id = ?`).run(studentId);   // P7 (E10): Tạm dừng nay vào Lưu trữ — Hoàn tác ra khỏi Lưu trữ
     for (const id of ghiDanhDung) {
       conn.prepare(`UPDATE enrollments SET status = 'active', end_kind = NULL WHERE id = ? AND student_id = ? AND status = 'paused'`).run(id, studentId);
@@ -1372,6 +1376,7 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
     /* GV-1 (N58): đổi TVV → người theo dõi mặc định (TVV cũ) của việc còn mở chuyển sang TVV mới. */
     if (doiTvv) {
       theoTvvHienTai(studentId);
+      xetLaiHen(p.userId, { hv: [studentId] });
       /* Đợt 23 (N397, bật lại tin tắt ở N209): đổi TVV → tin để biết cho TVV MỚI, trừ khi chính họ bấm. TVV cũ không nhận. */
       const u = patch.consultantUserId;
       hoanTvv = laHoanTvv(p.userId, studentId, s.consultant_user_id ?? null, u ?? null);

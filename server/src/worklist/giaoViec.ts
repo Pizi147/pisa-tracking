@@ -59,6 +59,7 @@ import { BO_TUYEN_SQL, LEN_TAY_SQL, VE_CON_SQL, XL_CUA_VI_PHAM, hetBoTuyen, khoa
 import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.ts';
 import { CHA_TUYEN_COT, CON_VC_SQL, EM_VC_SQL, KHUNG_TUYEN_SQL, LENH_VC_SQL, TVV_VC_SQL, docTuyenCha, nguoiViecChinh, theoDoiViecChinh, type NguoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
 import { noiChuyenLopTuyenLe } from './tuyenLe.ts';
+import { xetLaiHen } from './viecHen.ts';
 import { daBoTheoLichSu, gvCuaLop, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh, type NhomTheoDoi } from './theoDoiMacDinh.ts';
 
 /* TL-1 (N61): `tra_lai` = vi_pham_tra_lai — GV xử lý vi phạm / lần xử lý TVV trả lại (người theo luật = `nguoi_nhan`, hết vai → GVCN → Head). */
@@ -1397,6 +1398,7 @@ export function donGiaoHetHieuLuc(o: { userId?: number; studentIds?: readonly nu
   o.roi?.push(...rows);
   if (o.userId) capNhatNguoiNhanTraLai({ userId: o.userId }, boi);   // TL-1: người nhận theo luật hết vai → người kế (đổi chi nhánh em: `theoGvcnHienTai` làm)
   if (o.userId) nhanTinHetHieuLuc(o.userId);   // LPB-0 (rà PTA #2266 P1-3): người chốt việc Nhận thông tin hết vai → chốt lại theo N74 (một nguồn cho mọi nơi đọc)
+  if (o.userId) xetLaiHen(boi);   // N543: hẹn chưa tới tuần: việc, tin sang người đang phụ trách
   if (o.userId) banGiaoGvHetVai(o.userId, boi);   // Tuyến quá hạn PR-B: người viết Bàn giao đổi GV hết vai → người viết theo luật lúc này
   return rows.length + (o.userId ? vanHanhHetHieuLuc(o.userId, boi) : 0);
 }

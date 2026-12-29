@@ -12,6 +12,7 @@ import { badRequest, chuTuDo, forbidden, notFound, nowIso } from '../util.ts';
 import { LOI_LENH_HEAD, datKckKhiChuyen, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { ganChuCaseThieu, nguoiNhanTheoLop } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
+import { xetLaiHen } from '../worklist/viecHen.ts';
 import { henDaBao, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
 import { seGiaoChuyenLop } from './lienPhongBan.ts';
 import { can, require_, type Principal } from '../permissions.ts';
@@ -408,6 +409,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       });
       /* Hết Tạm dừng (như Quay lại học): mốc resume khép khoảng dừng, hạn Ý thức tính lại từ ngày vào lớp mới; việc cũ không mở lại (N539 ①). */
       if (quayLai) {
+        xetLaiHen(p.userId, { hv: [d.sid] });
         addJourney({ studentId: d.sid, eventType: 'resume', eventDate: d.ngay, title: 'Quay lại học', detail: `vào lớp ${toClass.code}`, createdBy: p.userId });
         boQuyetDinhNghi(d.sid, d.ngay, p.userId);   // Đợt 39b-4 (N499), Hoàn tác: `xepLopCoHoanTac`
         chotHanXuLy([d.sid], { ghiDe: true });   // như Quay lại học (Lưu trữ 26/11: vi phạm cũ dừng hẳn, còn bắt buộc thì chốt lại)
