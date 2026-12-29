@@ -81,7 +81,8 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
   const gui = duoc.filter((e) => bacMoi[e.studentId] !== undefined && bacMoi[e.studentId] !== e.capBac.khai);
   /* N70: GVCN đổi bậc em ĐÃ KHAI = gửi Head duyệt (không áp ngay) — cần lý do ở ô ghi chú chung. */
   const soGuiDuyet = data.laQl ? 0 : gui.filter((e) => e.capBac.khai !== null).length;
-  const soKhoa = ds.length - duoc.length;
+  const soKhoa = ds.filter((e) => e.capBac.lyDo).length;
+  const chiDoc = !!data && !duoc.length;   // máy chủ báo không khai được cho HV nào → chỉ đọc
   const soOk = loVua.length;
   const soLoi = [...kq.values()].filter((x) => !x.ok).length;
   const boKq = (ids: Iterable<number>) => setKq((m) => { const n = new Map(m); for (const sid of ids) n.delete(sid); return n; });
@@ -201,7 +202,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
       dau={{ loai: han ? t('Việc · Ý thức & Phối hợp') : undefined, han: han ? <ChipHan loai="xu-ly-vi-pham" han={han} /> : undefined,
         /* K6-09: bỏ NutLuat ở đầu — L15 không vẽ ⓘ trong panel nên chỉ còn dấu "·" thừa; giải thích bậc ở "?" Quy chế (`quyChe`). */
         dong2: [lop ?? data.classCode, t('{n} HV', { n: ds.length })] }}
-      chan={{
+      chan={chiDoc ? { chinh: onTiep ? <NutTiep onClick={onTiep} /> : undefined } : {
         daSua: gui.length > 0,
         conThieu: lf.conThieu(loi),
         trai: busy ? <span role="status" className="text-[13px] text-dim">{t('Đang lưu…')}</span>
@@ -238,7 +239,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
           </div>
         )}
         {/* Tháng + ghi chú chung — một hàng đầu panel (375: nhãn cột 96 px thẳng hàng). */}
-        <div className="surface-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3 text-[13px] sm:px-5" style={{ borderColor: 'var(--line)' }}>
+        {!chiDoc && <div className="surface-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3 text-[13px] sm:px-5" style={{ borderColor: 'var(--line)' }}>
           <span className="grid grid-cols-[132px_auto] items-center font-semibold text-dim max-sm:w-full sm:inline-flex sm:gap-2"><span className="whitespace-nowrap">{t('Ngày / tháng xử lý')}</span>
             <ONgay kieu="ngay-hoac-thang" value={thang} onChange={(v) => { setThang(v); setThangCham(true); }} toiDa={homNay || null} goiY={t('dd/mm/yyyy hoặc mm/yyyy')} ariaLabel={t('Ngày / tháng xử lý')} gon />
           </span>
@@ -249,7 +250,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
               onChange={(e) => setGhiChu(e.target.value)} {...lf.o(loi, 'ghiChu')}
               placeholder={soGuiDuyet > 0 ? t('Lý do sửa — Head đọc để duyệt') : t('Tuỳ chọn')} aria-label={t('Ghi chú chung')} />
           </label>
-        </div>
+        </div>}
         {/* Hàng công cụ (ngoài tiêu đề cột — G9): chưa tick → Chọn tất cả + lọc; có tick → "n em đã chọn · Đặt bậc [chip]". */}
         {tickDuoc > 0 ? (
           <div className="group/dong flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-[color:var(--accent-soft)] px-4 py-2.5 sm:px-5" style={{ borderColor: 'var(--accent)' }}>
@@ -309,7 +310,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
                 {k && !k.ok && k.ma === 409 && <button type="button" className="link min-h-[44px] shrink-0 appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0"
                   onClick={() => { boKq([e.studentId]); reload(); }}>{t('Tải lại')}</button>}</span>
                 <span className="col-span-3 min-w-0 [@container(min-width:800px)]:col-span-1">
-                  {khoa ? (
+                  {khoa && !e.capBac.lyDo ? null : khoa ? (
                     <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-faint" title={lyDoKhoa(e)}>
                       <IconKhoa />{lyDoKhoa(e)}
                     </span>

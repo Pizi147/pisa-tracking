@@ -67,7 +67,8 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
   const cls = lopCua(classId);
   /* Đợt 3 (N287 ③): người của việc Xác nhận cấp bậc lớp này đọc được bảng — người phụ trách khai được (`chuanBi`), người theo dõi chỉ xem. */
   const xemLop = can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId });
-  const vaiViec = xemLop ? null : laNguoiCuaKhoa(p.userId, 'khai_bac', `khai_bac:${classId}`);
+  const quanLy = can(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId });
+  const vaiViec = quanLy ? null : laNguoiCuaKhoa(p.userId, 'khai_bac', `khai_bac:${classId}`);
   if (!xemLop && !vaiViec) requireViewClass(p, classId);
   const homNay = demoToday();
   const ids = emCuaLop(classId);
@@ -81,11 +82,11 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
       studentId: sid, ten: hv.get(sid)?.full_name ?? '', nhom: e.nhom,
       bac: e.bac, bacNhan: e.bac > 0 ? nhanLoaiXuLy(kindCuaBac(e.bac)) : null,
       keTiep: { nhan: nhanLoaiXuLy(e.keTiep.kind), bac: e.keTiep.bac },
-      capBac: { duoc: !lc && vaiViec !== 'theo_doi', lyDo: lc, khai: e.khai ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
+      capBac: { duoc: !lc && (quanLy || vaiViec === 'phu_trach'), lyDo: lc, khai: e.khai ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
         cho: e.khai?.cho ? { id: e.khai.cho.id, bac: e.khai.cho.bac, han: e.khai.cho.han } : null },
     };
   }).sort((a, b) => soTenViet(a.ten, b.ten));
-  return { classId, classCode: cls.code, canManage: can(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId }), laQl, em };
+  return { classId, classCode: cls.code, canManage: quanLy, laQl, em };
 }
 
 /**

@@ -128,11 +128,6 @@ const O_CU_SQL = (ta: string) => `a.class_id = ${ta}.class_id AND a.o_cho_tu IS 
     AND a.o_cho_tu <= substr(${ta}.effective_to, 1, 10)
     AND ${TUAN_O_CU_SQL(ta)} BETWEEN substr(${ta}.effective_from, 1, 10) AND substr(${ta}.effective_to, 1, 10)
     AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.skill = ${ta}.skill AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL))`;
-/** Các ô chưa chấm (môn, loại bài, tuần thi) sau `phanCongCu` của người này ở một lớp. */
-export const oCuChuaCham = (userId: number, classId: number) => db().prepare(
-  `SELECT DISTINCT ta.skill, a.kind, substr(${TUAN_O_CU_SQL('ta')}, 1, 10) AS tuan FROM teacher_assignments ta JOIN assessment_attempts a ON ${O_CU_SQL('ta')}
-    WHERE ta.user_id = ? AND ta.class_id = ? AND ${DONG_CU_SQL('ta')}`,
-).all(userId, classId) as { skill: string; kind: string; tuan: string }[];
 
 /**
  * N71, N550 (chủ SP 29/12): người này còn việc CỦA LỚP này — Case đang mở phát sinh ở lớp (`goc_class_id`), hoặc Báo cáo PH chưa viết xong (sổ nghĩa vụ). Còn thì vẫn xem được

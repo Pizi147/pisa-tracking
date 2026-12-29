@@ -32,7 +32,7 @@ export async function runPrRa04Tests(t: any) {
     const v = mg.createMgmtTask(giao, { title: 'Việc người giao mở bằng link', assigneeUserId: a.userId, due: addDays(TODAY, 4) });
     assert(ma(() => mg.mgmtTaskDetail(ai(giao), v.id)) === 200, 'người giao đọc việc đang làm');
     assert(ma(() => mg.mgmtTaskDetail(ai(a), v.id)) === 200, 'người phụ trách đọc việc đang làm');
-    assert(ma(() => mg.mgmtTaskDetail(ai(ngoai), v.id)) === 403 && loiCua(() => mg.mgmtTaskDetail(ai(ngoai), v.id)) === 'Công việc này không được giao cho bạn.', 'người ngoài: 403 + lý do');
+    assert(ma(() => mg.mgmtTaskDetail(ai(ngoai), v.id)) === 403 && loiCua(() => mg.mgmtTaskDetail(ai(ngoai), v.id)) === 'Việc này ngoài phạm vi của bạn.', 'người ngoài: 403 + lý do');
     mg.updateMgmtTask(ai(a), v.id, { progress: 'done' });
     const ct = mg.mgmtTaskDetail(ai(giao), v.id);
     assert(ct.progress === 'done' && ct.title === v.title, 'việc đã xong: người giao vẫn đọc được (web mở panel, không câu "đã xong")');

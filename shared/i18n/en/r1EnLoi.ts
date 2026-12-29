@@ -138,7 +138,6 @@ export const EN_R1_EN_LOI = {
   'Có học viên không thuộc lớp này.': 'Some students are not in this class.',
   'Có học viên không đang học lớp này.': 'Some students are not studying in this class.',
   'Có học viên nằm ngoài phạm vi bạn được xuất.': 'Some students are outside what you can export.',
-  'Công việc này không được giao cho bạn.': 'This task is not assigned to you.',
   'Công việc phải có tên.': 'The task needs a name.',
   'Công việc phải thuộc một trong bốn nhóm quản lý.': 'The task must belong to one of the four management groups.',
   'Cần mã lớp.': 'Class code needed.',

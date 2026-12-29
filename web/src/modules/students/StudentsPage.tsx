@@ -364,10 +364,11 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const moSet = new Set(moUrl !== null ? moUrl.split(',').map(Number) : q.trim() ? nhomLop.map((g) => g.id) : []);
   const doiMo = (id: number) => { const s2 = new Set(moSet); if (s2.has(id)) s2.delete(id); else s2.add(id); setParam({ mo: [...s2].join(',') || '-' }); };
   /* Đổi phạm vi, lớp, chữ tìm → về cách mở mặc định (không giữ lớp gập của bộ lọc trước làm "mất" em vừa lọc ra). Tích ô thì lớp đang mở vẫn mở. Lần đầu (Back / tải lại) giữ `mo` của URL. */
-  const khoaTruoc = useRef(khoaMo);
+  const khoaTruoc = useRef(khoaMo), giuMo = useRef(false);
   useEffect(() => {
     if (khoaTruoc.current === khoaMo) return;
     khoaTruoc.current = khoaMo;
+    if (giuMo.current) { giuMo.current = false; return; }   // vừa bấm số SOS ở dòng lớp: `mo` của lần bấm đó giữ
     if (['mo', 'gap', 'moThang'].some((k) => params.get(k) !== null)) setParam({ mo: null, gap: null, moThang: null });
   }, [khoaMo]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Đang SOS theo lớp (N493): lớp mở sẵn, lớp đang gập ghi ở `gap` trên URL. */
@@ -513,7 +514,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
       <span className="ml-auto max-sm:w-full max-sm:text-right">{phai}</span>
     </div>
   );
-  const moSosLop = (id: number) => (m: number) => setParam({ ...BO_TICH, view: khongTabSos ? null : 'sos', classId: String(id), tich: `sos${m}`, mo: null, gap: null });
+  /* Không có tab Đang SOS (BPXL, Admin): về danh sách lớp, lớp vừa bấm mở sẵn. */
+  const moSosLop = (id: number) => (m: number) => { giuMo.current = khongTabSos && chiLop !== id; setParam({ ...BO_TICH, view: khongTabSos ? null : 'sos', classId: String(id), tich: `sos${m}`, mo: khongTabSos ? String(id) : null, gap: null }); };
   const dsLopTrang: NguCanhDs = { loai: 'lop', nhan: t('Lớp'), ids: (data?.rows ?? []).map((c) => c.id) };
   const nhomHien: NhomLop[] = pt.cat(nhomLop).map((g) => {
     const l = lop.get(g.id);

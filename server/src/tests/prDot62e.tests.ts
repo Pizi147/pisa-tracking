@@ -148,7 +148,7 @@ export async function runPrDot62eTests(t: any) {
     bang(nhan(moc, /^gv:van_hanh:/), xep([HEAD.userId, moiCn, moiGv, khacCn, cuCn]), 'việc chính');
     bang(nhan(moc, /./), xep([HEAD.userId, moiCn, moiGv, khacCn, cuCn]), 'HV 2, mọi tin');
   }));
-  check('62e-21b · huỷ lịch đổi GV: tin "Dừng hẳn" chỉ tới người từng nhận tin về lần đổi đó, đã đọc hay chưa; GV khác của lớp, GĐCN, CX không có tin', thu(() => {
+  check('62e-21b · huỷ lịch đổi GV: tin "Đã huỷ" chỉ tới người từng nhận tin về lần đổi đó, đã đọc hay chưa; GV khác của lớp, GĐCN, CX không có tin', thu(() => {
     const [cn, cu, moi, khac] = [nguoi(), nguoi(), nguoi(), nguoi()];
     nguoi('cx'); nguoi('branch_director');
     const l = lop('BE', W(-3)); gan(l, cn, null); gan(l, cn, 'speaking'); gan(l, cu, 'listening'); gan(l, khac, 'reading'); xoaNho();
@@ -163,6 +163,7 @@ export async function runPrDot62eTests(t: any) {
     nhu(HEAD.userId, () => pc.huyCho(HEAD, all(`SELECT id FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'cho'`, l).map((x) => x.id)));
     bang(get('SELECT progress p FROM tasks WHERE id = ?', chinh).p, 'stopped', 'việc chính');
     bang(nhan(m2, /:dung:/), xep(lanDoi.filter((u) => u !== HEAD.userId)), 'người nhận');
+    const chu = all(`SELECT title t FROM notifications WHERE id > ? AND dedup_key LIKE '%:dung:%'`, m2).map((x) => x.t); assert(chu.length > 0 && chu.every((x) => x.startsWith('Đã huỷ · ')), `Đợt 63b: tin huỷ lịch mở đầu "Đã huỷ": ${chu}`);
   }));
 
   // ---------------------------------------------------------------- ㉒ · Đã bỏ theo dõi tuyến SOS
