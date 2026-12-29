@@ -2342,12 +2342,12 @@ export function baoHopMoi(ds: readonly { id: number; phan: string; u: number | n
 type CotHop = 'xu_ly_id' | 'phoi_hop_id';
 const khoaHopBo = (cot: CotHop, id: number) => `hop-bo:${cot === 'xu_ly_id' ? 'yt' : 'sos'}:${id}`;
 /** N295 ⑤: TRONG tx, sau khi nguồn (lần xử lý / dòng phối hợp SOS) đóng phần họp còn mở — họp ĐÃ XẾP LỊCH (phần Xếp lịch xong, hoặc có ngày giờ) và chưa có kết quả → một tin cho người
- *  giữ mỗi phần, trừ người bấm. Chưa xếp lịch: việc tự rời danh sách, không tin. Mở lại thì gỡ (`goTinHopBo`), nên đóng lần nữa báo lại. */
-export function baoHopBo(cot: CotHop, id: number): void {
+ *  giữ mỗi phần, trừ người bấm. Chưa xếp lịch: việc tự rời danh sách, không tin; `chuaXep` (N539 ⑲, thu hồi lần xử lý) thì vẫn báo. Mở lại thì gỡ (`goTinHopBo`), nên đóng lần nữa báo lại. */
+export function baoHopBo(cot: CotHop, id: number, chuaXep = false): void {
   if (laNangCap()) return;
   const ds = db().prepare(`SELECT id, phan, trang_thai, ngay_gio FROM meeting_phan WHERE ${cot} = ? ORDER BY phan DESC`).all(id) as { id: number; phan: string; trang_thai: string; ngay_gio: string | null }[];
   const xep = ds.find((x) => x.phan === 'xep_lich');
-  if (!xep || !(xep.trang_thai === 'xong' || xep.ngay_gio) || ds.some((x) => x.phan === 'ket_qua' && x.trang_thai === 'xong')) return;
+  if (!xep || !(chuaXep || xep.trang_thai === 'xong' || xep.ngay_gio) || ds.some((x) => x.phan === 'ket_qua' && x.trang_thai === 'xong')) return;
   const boi = nguoiLam(), tin = new Map<number, TinMoi>();
   for (const x of ds) {
     const v = docViec('meeting', x.id);

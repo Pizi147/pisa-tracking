@@ -330,7 +330,7 @@ function boMeetingXuLy(measureId: number, lyDo: LyDoHeThong, chu: string | null,
   for (const r of ds) {
     ghiLan('meeting', r.id, 'he_thong_bo', lyDo, [LY_DO_HE_THONG[lyDo], chu?.slice(0, 2000)].filter(Boolean).join(' · '), boi);   // cu = mã (mở lại theo mã), moi = chữ nhật ký
   }
-  if (ds.length) baoHopBo('xu_ly_id', measureId);
+  if (ds.length) baoHopBo('xu_ly_id', measureId, lyDo === 'system_thu_hoi');
 }
 /** N282: gỡ hẳn hai phần Meeting của lần xử lý + người theo dõi / lịch sử (id dùng lại). */
 function goMeetingXuLy(measureId: number): void {
