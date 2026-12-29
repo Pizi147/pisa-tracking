@@ -4,6 +4,7 @@ import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
 import { ENTRY_SKILLS, type EntrySkill, TEN_KHONG_NANG, bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan, tenMon } from '@shared/domain/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
+import { tenGon } from '@shared/domain/congViecNhe.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -20,6 +21,8 @@ import { DaiChoBo } from './DaiChoBo.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 export type { Tuyen } from './kieu.ts';
 export { MoViecBuoc } from './moViecBuoc.ts';
+/** Đợt 63c: tên người dài hơn 20 chữ thì rút (N352), để tên bước không xuống dòng; rê chuột thấy đủ. */
+const tenVua = (ten: string | null | undefined) => (ten && ten.length > 20 && tenGon(ten) !== ten ? <span title={ten}>{tenGon(ten)}</span> : ten);
 /** Đợt 42e (N494): bước vừa bắt đầu chạy do thao tác của người xem ở khung này, tô nền ở khối Tuyến. */
 export const BuocVuaChay = createContext<ReadonlySet<string>>(new Set());
 /** So với trước thao tác (`mocBuoc`), trên Tuyến khung đang có (0 request). Tuyến khác (khoá đổi) hoặc lần lưu mới (`lan`: Mở tuyến, Đổi bước) thì tính lại từ đầu. */
@@ -168,7 +171,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, ca
     const moNd = coNd && mo.has(b.khoa);
     /* S11 (mockup v35 c1): bước đã xong không người (máy chủ: null = máy tự làm — "Máy báo SOS", tự xong) → "Máy". */
     const tenNguoi = b.nguoi ? dichDu(b.nguoi) : b.trangThai === 'xong' ? t('Hệ thống') : null;
-    const nguoi = b.laToi ? <span className="ban">{t('Bạn')}</span> : tenNguoi;
+    const nguoi = b.laToi ? <span className="ban">{t('Bạn')}</span> : tenVua(tenNguoi);
     /* Ngày: đã làm → ngày · đang / tạm dừng → ngày hạn tô theo hạn (chủ SP 16/12: bỏ chữ "hạn", chỉ còn cho trình đọc màn) · chưa tới lượt → trống. */
     const cho = b.trangThai === 'cho';
     const muc = b.han && (b.trangThai === 'dang') && hn ? mucHan(b.han, hn, b.gio, gioNay) : 'xa';
@@ -245,7 +248,7 @@ export function DongCase({ c, nay = false }: { c: CaseLuot; nay?: boolean }) {
   const ngayVe = han && <>{muc === 'qua' && <DauQuaHan />}<span className="sr-only">{t('hạn')} </span>{ngay(han)}</>, mau = muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : '';
   return <li className={`tb con ${xong ? 'xong' : 'dang'}${nay ? ' nay' : ''}`} aria-current={nay ? 'step' : undefined}><Dau tt={xong ? 'xong' : 'dang'} />
     <span className="tb-ten">{moCase && !nay ? <button type="button" className="tb-lk" onClick={() => moCase(c.id)} aria-label={t('Mở Case {kn} ›', { kn })}>{kn}</button> : kn}{nay && <span className="sr-only"> {t('Việc này')}</span>}</span>
-    <span className="tb-ng">{ng === t('Bạn') ? <span className="ban">{ng}</span> : ng}</span><span className="tb-ct">{ct}</span><span className={`tb-ngay${mau}`}>{ngayVe}</span><span />
+    <span className="tb-ng">{ng === t('Bạn') ? <span className="ban">{ng}</span> : tenVua(ng)}</span><span className="tb-ct">{ct}</span><span className={`tb-ngay${mau}`}>{ngayVe}</span><span />
     <span className="tb-phu2"><span className="tb-phu2-t">{[ng, ct].filter(Boolean).join(' · ')}</span>{ngayVe && <span className={`tb-ngay2${mau}`}>{ngayVe}</span>}</span></li>;
 }
 /** Đợt 41b, 42a (khung v75 màn 5): nhóm "Kỹ năng cần PA" cuối tuyến SOS — mỗi Case một dòng (bấm tên mở Case tại chỗ; Case đã sang MT sau: xong, "Tiếp ở MT{n}"), rồi kỹ năng đã bỏ kèm lý do và Khôi phục. */

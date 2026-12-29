@@ -13,7 +13,7 @@ import { entrySkillsOf } from './scoring.ts';
 import { mocPaTheoDao } from './skillSchedule.ts';
 import { dongDaoChuyenNgay, theoViec } from '../classes/hoanTacChuyenNgay.ts';
 import { DONG_CUA_CASE, DONG_CUA_LUOT_S, DONG_CUA_PA, tenNganCaseSv } from '../cases/cases.ts';
-import { goChuCase } from '../cases/sos.ts';
+import { giuCaseHetSos, goChuCase } from '../cases/sos.ts';
 import { goKhepGiuaChung } from '../yThuc/sosCha.ts';
 import { DA_THAY_MT, DOI_TUONG_BO, goThayMt } from '../yThuc/phoiHop.ts';
 
@@ -262,12 +262,16 @@ function hoanTacDiemMt(conn: any, p: Principal, g: BanGhiDao): { score: any; giu
       if (m.bang === 'assessment_scores') { const giu = m.truoc.map((t, i) => i).filter((i) => m.k !== 'sua' || !nhuNhau(m.truoc[i], m.sau[i])); return giu.length ? [{ ...m, truoc: giu.map((i) => m.truoc[i]), sau: giu.map((i) => m.sau[i]) }] : []; }
       return m.bang === 'ket_qua_huy' || (m.bang === 'attempt_skills' && !kiaCo) ? [m] : [];
     });
-    const g2 = { ...g, du_lieu: JSON.stringify(phan) }, caGiu = cua('sos_cases', 'tao').filter((x) => nguoiLamTiep(conn, x.sau, g.luc));
+    const g2 = { ...g, du_lieu: JSON.stringify(phan) }, caGiu = cua('sos_cases').filter((x) => (x.k === 'tao' || (x.truoc?.status === 'done' && x.sau?.status !== 'done')) && nguoiLamTiep(conn, x.sau, g.luc));
     daoLai(conn, g2, p.userId);
     mocPaTheoDao(g2);
-    /* Case giữ lại không còn đứng trên điểm vừa trả: gỡ tín hiệu của nó để lần tính lại (và các lần lưu sau của lượt) không rút Case. */
-    if (caGiu.length) conn.prepare(`UPDATE case_signals SET status = 'withdrawn', withdrawn_reason = 'Hoàn tác lưu điểm', updated_at = ? WHERE attempt_id = ? AND status = 'linked' AND case_id IN (SELECT value FROM json_each(?))`)
-      .run(nowIso(), id, JSON.stringify(caGiu.map((x) => x.r)));
+    /* Case giữ lại không còn đứng trên điểm vừa trả: gỡ tín hiệu của nó để lần tính lại (và các lần lưu sau của lượt) không rút Case. Case tạm thành Case thường, không thì vẫn bị rút. */
+    if (caGiu.length) {
+      conn.prepare(`UPDATE case_signals SET status = 'withdrawn', withdrawn_reason = 'Hoàn tác lưu điểm', updated_at = ? WHERE attempt_id = ? AND status = 'linked' AND case_id IN (SELECT value FROM json_each(?))`)
+        .run(nowIso(), id, JSON.stringify(caGiu.map((x) => x.r)));
+      const luot = conn.prepare('SELECT id, attempt_no FROM assessment_attempts WHERE id = ?').get(id);
+      for (const c of conn.prepare(`SELECT id FROM sos_cases WHERE tam = 1 AND status != 'done' AND id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(caGiu.map((x) => x.r))) as { id: number }[]) giuCaseHetSos(p.userId, c.id, luot, 'Hoàn tác lưu điểm, giữ Case đã có người viết');
+    }
     refreshOutcome(p, id, false, chiGhi);
     const con = conn.prepare(`SELECT id, category, topic, origin_kind FROM sos_cases WHERE status != 'done' AND id IN (SELECT value FROM json_each(?))`);
     if (caGiu.length) giuCase = (con.all(JSON.stringify(caGiu.map((x) => x.r))) as any[]).map(tenNganCaseSv);
@@ -323,11 +327,12 @@ function boTinGopDaDoi(conn: any, muc: MucDao[]): { muc: MucDao[]; tinDoi: boole
   const giu = (m: MucDao, ds: any[]) => ds.filter((_, i) => !doi.has(m.sau[i].id));
   return { muc: muc.map((m) => (m.bang === 'notifications' && m.k !== 'xoa' ? { ...m, truoc: giu(m, m.truoc), sau: giu(m, m.sau) } : m)), tinDoi: true };
 }
-/** Sau `luc` có người sửa chữ của Case (`ca` = dòng lúc lưu), thêm hay nhận PA, viết mô tả / kết quả / bình luận, gửi tệp? Dòng máy tự đổi (mức SOS, hết tạm, chủ Case) không tính. */
+/** Sau `luc` có người sửa chữ của Case (`ca` = dòng lúc lưu), viết mô tả, chọn nhóm vấn đề, thêm hay nhận PA, ghi kết quả / bình luận, gửi tệp? Dòng máy tự đổi (mức SOS, hết tạm, chủ Case) không tính. */
 function nguoiLamTiep(conn: any, ca: any, luc: string): boolean {
   const nay = conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(ca.id) as any;
   if (!nay) return false;
   if (['title', 'summary', 'note', 'urgency', 'acknowledged_by', 'head_confirmed_by'].some((c) => nay[c] !== ca[c])) return true;
+  if (conn.prepare(`SELECT 1 FROM sos_case_history WHERE case_id = ? AND created_at > ? AND actor_user_id IS NOT NULL AND field IN ('primaryCode', 'observation', 'nhomPhu', 'nhom_nguyen_nhan', 'mo_ta_nguon')`).get(ca.id, luc)) return true;
   const pa = conn.prepare('SELECT id, recorded_by, created_at, confirmed_at FROM case_interventions WHERE case_id = ?').all(ca.id) as any[];
   return pa.some((x) => (x.recorded_by != null && x.created_at > luc) || (x.confirmed_at ?? '') > luc)
     || coNguoiGhi(conn, [['sos_cases', ca.id, luc], ...pa.map((x) => ['case_interventions', x.id as number, luc] as const)]);
