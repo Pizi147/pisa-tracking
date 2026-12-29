@@ -81,8 +81,11 @@ export function KhoiDung({ v, onChange, loTrinh, disabled, daLuu }: { v: GiaTriD
  *  N254: `batDau` = 'ngay' / Thứ Hai hẹn · `soMt` = Số lượng MT (undefined = giữ, '' = mặc định lộ trình). */
 export type GiaTriHocTiep = { tg: string | null; lopKhac: boolean; lopMoiId: number | null; thi: string; mon?: string[] | null; batDau: string; soMt?: string;
   /** N367: việc sẽ giao nếu chuyển ngay sang lớp khác (về cùng danh sách lớp), cho hộp báo; không gửi lên. */ viec?: ViecSeGiao[] };
-/** Việc sẽ giao khi lưu Học tiếp: chỉ khi sang lớp khác ngay hôm nay (hẹn tuần chưa đổi gì). */
+/** Việc sẽ giao khi lưu Học tiếp sang lớp khác ngay hôm nay. */
 export const viecHocTiep = (v: GiaTriHocTiep): ViecSeGiao[] => (v.lopKhac && v.lopMoiId && v.batDau === 'ngay' ? v.viec ?? [] : []);
+/** N543: hẹn tuần cũng giao việc ngay lúc lưu → hỏi máy chủ theo tuần, lớp. null = không phải hỏi (chưa chọn lớp, hoặc sang lớp khác ngay: `viecHocTiep`). */
+export const duongViecHocTiep = (cycleId: number, v: GiaTriHocTiep): string | null => (v.lopKhac && (!v.lopMoiId || v.batDau === 'ngay') ? null
+  : `/cycles/${cycleId}/buoc-tiep/viec?chon=hoc_tiep${v.batDau !== 'ngay' ? `&tuan=${v.batDau}` : ''}${v.lopKhac ? `&lop=${v.lopMoiId}` : ''}`);
 export const HOC_TIEP_TRONG: GiaTriHocTiep = { tg: null, lopKhac: false, lopMoiId: null, thi: '', batDau: 'ngay' };
 export const thanHocTiep = (v: GiaTriHocTiep) => ({
   chon: 'hoc_tiep' as const, ...(v.tg?.trim() ? { mucTieu: v.tg.trim().replace(',', '.') } : {}), ...(v.lopKhac && v.lopMoiId ? { lopMoiId: v.lopMoiId } : {}),
@@ -225,10 +228,10 @@ export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true, napLop = false 
   const choXem = seGiao && !xem.data;   // chưa biết sẽ giao việc gì → chưa cho lưu (như Chuyển lớp)
   const hop = useHopGiaoViec();
   /** `sua`: sửa ô của Lộ trình mới ĐÃ LƯU (khung thi thật, nút Đổi) — cùng thân, máy chủ chỉ đổi ô; Hoàn tác trả ô cũ.
-   *  `giao`: trả lời từ hộp giao việc (lỗi ném lại cho hộp hiện). Sửa ô không đụng Lớp / Bắt đầu / Tạo việc thì giữ câu trả lời cũ, không hỏi lại. */
+   *  `giao`: trả lời từ hộp giao việc (lỗi ném lại cho hộp hiện). Sửa ô không đụng Lớp / Bắt đầu / Tạo việc, hay chỉ dời tuần của một hẹn (việc đã giao, đổi theo) thì giữ câu trả lời cũ, không hỏi lại. */
   const luu = async (sua = false, giao?: boolean, /** Nơi gọi tự báo lỗi (hộp giao việc, lưu một lần): ném ra thay vì ghi vào `loi`. */ nem = giao !== undefined): Promise<boolean> => {
     const cu = bt.chiTiet?.vao, khongHoi = sua && !!cu && (lopKhac ? lopMoiId : null) === (cu.lopMoiId ?? null)
-      && (batDau === (cu.batDau ?? 'ngay') || cu.taoViec === false) && (lopKhac || !taoViec || !!cu.taoViec);
+      && (batDau === (cu.batDau ?? 'ngay') || cu.taoViec === false || !!bt.hen) && (lopKhac || !taoViec || !!cu.taoViec);
     setBamLuu(true); lf.bam();
     if (lyDoTat || !r || choXem) return false;
     if (viecGiao.length && giao === undefined && !khongHoi) {
@@ -393,8 +396,8 @@ export function KhoiLoTrinhDaLuu({ bt, onSua, dong, tat }: {
     if (m.boTarget) q.set('boTarget', '1');
     return api.get<XemTruoc>(`/cycles/${bt.cycleId}/lo-trinh-moi/xem-truoc?${q}`).then((x) => (x.loi ? [] : x.viec ?? []));   // lỗi chọn: lúc lưu máy chủ báo tại ô
   };
-  /* Bắt đầu: đã "Chỉ lưu" / Giữ lớp không Tạo việc → đổi tuần vẫn không giao, không hỏi. */
-  const doiTuan = (b?: string) => onSua('tuan', { batDau: b }, vao.taoViec === false ? undefined : hoi({ batDau: b }));
+  /* Bắt đầu: đã "Chỉ lưu" / Giữ lớp không Tạo việc, hoặc đang hẹn (việc đã giao, đổi theo) → không hỏi. */
+  const doiTuan = (b?: string) => onSua('tuan', { batDau: b }, vao.taoViec === false || bt.hen ? undefined : hoi({ batDau: b }));
   const o = (k: string, nhan: string, con: ReactNode) => <div className="flex flex-col gap-1.5"><Truong nhan={nhan} as="div">{con}</Truong>{dong(k)}</div>;
   return (
     <div className="flex flex-col gap-3">

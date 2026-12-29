@@ -40,7 +40,6 @@ export const EN_DOT40C = {
   'Lịch sử thi': 'Exam history',
   'Xem tất cả {n}': 'View all {n}',
   'Tuần thi không hợp lệ.': 'Invalid exam week.',
-  'khi vào {tuan}': 'from {tuan}',
   'Không có việc để giao': 'No tasks to assign',
   '{chon} và giao {n} việc': '{chon} and assign {n} tasks',
   'Đã lưu KQ, chưa lưu bước tiếp': 'Result saved, next step not saved',

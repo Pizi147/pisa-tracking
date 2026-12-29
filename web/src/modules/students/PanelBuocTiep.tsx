@@ -11,7 +11,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { CoHangXong } from '../congViec/KhungViecChung.tsx';
 import { gioVnNay } from '../congViec/gioVn.ts';
 import { DongDangDoi, LuaChonRadio } from '../congViec/PanelBaoPhTvv.tsx';
-import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep } from './PanelLoTrinhMoi.tsx';
+import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMoi, duongViecHocTiep, loiHocTiep, thanHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep } from './PanelLoTrinhMoi.tsx';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -84,10 +84,10 @@ function KhoiSuaHocTiep({ bt, onSua, tat }: { bt: TrangThaiBuocTiep; onSua: SuaO
   /* Gửi lại đủ lựa chọn: ô bỏ (Giữ lớp, Ngay bây giờ) gửi `undefined` để không mang giá trị cũ của `vao`. */
   const gui = (m: GiaTriHocTiep, hoi?: () => Promise<ViecSeGiao[]>, huy?: () => void) => onSua('hoc_tiep', { lopMoiId: undefined, batDau: undefined, ...thanHocTiep(m) }, hoi, huy);
   const doi = (m: GiaTriHocTiep) => {
-    /* N367: sang lớp khác ngay = giao việc Bàn giao → qua hộp; đóng hộp thì ô về như cũ. Hẹn đã "Chỉ lưu" mà đổi sang ngay: vẫn không giao, không hỏi lại. */
-    if (m.lopKhac && m.lopMoiId && m.batDau === 'ngay' && (m.lopMoiId !== v.lopMoiId || (m.batDau !== v.batDau && vao.taoViec !== false))) {
+    /* N367: sang lớp khác = giao việc → qua hộp; đóng hộp thì ô về như cũ. Chỉ dời tuần của hẹn: việc đã giao đổi theo, không hỏi lại (N543). */
+    if (m.lopKhac && m.lopMoiId && m.lopMoiId !== v.lopMoiId) {
       setV(m);
-      gui(m, () => api.get<{ viec?: ViecSeGiao[] }>(`/students/${bt.studentId}/hoc-lai/lop-dich?hocTiep=1`).then((r) => r.viec ?? []), () => { setV(v); setLan((n) => n + 1); });
+      gui(m, () => api.get<{ viec?: ViecSeGiao[] }>(duongViecHocTiep(bt.cycleId!, m) ?? `/students/${bt.studentId}/hoc-lai/lop-dich?hocTiep=1`).then((r) => r.viec ?? []), () => { setV(v); setLan((n) => n + 1); });
       return;
     }
     setV(m);
@@ -156,6 +156,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   const [daLuu, setDaLuu] = useState<{ x: DaLuuPanel; luc: string } | null>(null);
   const [giaHan, setGiaHan] = useState(false);
   const hop = useHopGiaoViec(), moVuaSinh = useViecVuaSinh();
+  const viecHen = useRef<ViecSeGiao[]>([]);   // việc sẽ giao của Học tiếp hẹn sang lớp khác, đã hỏi lúc bấm Lưu
   const [lichSu, setLichSu] = useState(false);   // OV-15g: Lịch sử thay nội dung panel, ← Bước tiếp
   const ngayHan = useNgayHan();
   const [luuO, setLuuO] = useState<{ o: string; tt: TtLuu; loi?: string | null; luc?: string; hoanTac?: () => Promise<void> } | null>(null);
@@ -216,15 +217,20 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
       { chu: daChonTruoc ? t('Đã đổi sang {chon}', { chon: NHAN_SAU_THI[chonMay] }) : t('Đã chọn {chon}', { chon: NHAN_SAU_THI[chonMay] }), hoanTac: boChon });
   };
   /* N51: Học tiếp — thân POST từ hai ô tuỳ chọn. R2 C6: lớp khác (đã chuyển ngay) → máy chủ trả `dao`, Hoàn tác = em về lớp cũ, lựa chọn về chờ chọn. */
-  const luuHocTiep = (giao?: boolean): Promise<void> | void => {
+  const luuHocTiep = async (giao?: boolean): Promise<void> => {
     setBamHt(true);
-    if (loiHocTiep(hocTiep, bt).length) return;
-    const viec = viecHocTiep(hocTiep);
+    if (tt === 'dang' || loiHocTiep(hocTiep, bt).length) return;
+    const duong = hocTiep.lopKhac ? duongViecHocTiep(cycleId, hocTiep) : null;
+    let viec = viecHocTiep(hocTiep);
+    if (duong && giao === undefined) {
+      setTt('dang'); setLoi(null);
+      try { viec = viecHen.current = (await api.get<{ viec: ViecSeGiao[] }>(duong)).viec; setTt(null); } catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); return; }
+    } else if (duong) viec = viecHen.current;
     if (viec.length && giao === undefined) {
       hop.mo({ tieuDe: t('Học tiếp và giao {n} việc', { n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu: async (g) => { await luuHocTiep(g); } });
       return;
     }
-    /* N254: hẹn tuần = chưa đổi gì (không chuyển lớp) → Hoàn tác = Huỷ hẹn. */
+    /* N254: hẹn tuần = HV chưa đổi gì → Hoàn tác = Huỷ hẹn. */
     const hen = hocTiep.batDau !== 'ngay' ? hocTiep.batDau : null;
     const doiLop = hocTiep.lopKhac && !!hocTiep.lopMoiId && !hen;
     let dao: number | undefined;

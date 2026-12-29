@@ -155,10 +155,10 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
         {!lt.khac && <O nhan={t('Số MT')} loi={lt.loiSoMt}><input className="field" inputMode="numeric" autoComplete="off" aria-invalid={!!lt.loiSoMt || undefined} placeholder={lt.r === 'RF' ? '2' : '3'} value={lt.soMt} disabled={dangLuu} onChange={(e) => lt.setSoMt(e.target.value)} /></O>}
         <O nhan={t('Thi tiếp')}><OThiTiep ngan value={lt.thi} onChange={lt.setThi} disabled={dangLuu} /></O>
       </div>
-      {!b.luuTru && <OGiaoViec co={lt.taoViec} onCo={lt.setTaoViec} viec={lt.xem.data?.viec ?? null} hen={lt.hen ? tuanLich(lt.hen, hn) : null} lopKhac={lt.lopKhac} tat={dangLuu} />}
+      {!b.luuTru && <OGiaoViec co={lt.taoViec} onCo={lt.setTaoViec} viec={lt.xem.data?.viec ?? null} lopKhac={lt.lopKhac} tat={dangLuu} />}
     </>
   );
-  const giaoLe = (hen: string | null, lopKhac = false) => !b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={lopKhac ? x.viecGiao : x.viecXem.data?.viec ?? null} hen={hen} loi={lopKhac ? null : x.viecXem.error?.message} taiLai={x.viecXem.reload} lopKhac={lopKhac} tat={dangLuu} />;
+  const giaoLe = (lopKhac = false) => !b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={lopKhac ? x.viecGiao : x.viecXem.data?.viec ?? null} loi={x.viecXem.error?.message} taiLai={x.viecXem.reload} lopKhac={lopKhac} tat={dangLuu} />;
   const oNgayThi = lfD.loiCua(oDiem, 'ngay-thi');
   return (
     <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} rong={rong} onDong={onDong} chan={chan}
@@ -210,14 +210,14 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
             {b.coTheChon && chon === 'lo_trinh_moi' && formLoTrinh()}
             {b.coTheChon && chon === 'hoc_tiep' && (b.hocTiepDuoc === false ? !lf.loiCua(oBuoc, 'chon') && <p className="hs-tk-loi">{loiB[0]?.lyDo}</p>
               : <><OHocTiep b={b} v={hocTiep} onChange={setHocTiep} loiCua={(k) => lf.loiCua(loiB, k)} oLoi={(k) => lf.o(loiB, k)} idLop={lf.oId('lop-hoc-tiep')} giuLop={giuLop} tuanNay={tuanNay} hn={hn} tat={dangLuu} />
-                {oGhiChu}{giaoLe(hocTiep.batDau === 'ngay' ? null : tuanLich(hocTiep.batDau, hn), hocTiep.lopKhac)}</>)}
+                {oGhiChu}{giaoLe(hocTiep.lopKhac)}</>)}
             {b.coTheChon && chon === 'dung' && <>
               <div className="tt-3 tt-het">
                 <O nhom nhan={t('Từ ngày')}><ONgay kieu="ngay" nutTrong khongPhu ariaLabel={t('Từ ngày')} value={dung.ngay || homNay || null} onChange={(ngay) => setDung({ ...dung, ngay })} toiDa={homNay ?? undefined} disabled={dangLuu} /></O>
                 <O nhan={t('Lý do')}><input className="field" maxLength={2000} autoComplete="off" value={dung.lyDo} disabled={dangLuu} onChange={(e) => setDung({ ...dung, lyDo: e.target.value })} /></O>
               </div>
               <label className="hs-tk-tich"><input type="checkbox" checked={dung.quayLai} disabled={dangLuu} onChange={(e) => setDung({ ...dung, quayLai: e.target.checked })} />{t('Có thể quay lại học')}</label>
-              {oGhiChu}{giaoLe(null)}
+              {oGhiChu}{giaoLe()}
             </>}
             <TruongDoc dong={chiTietDoc} />
           </section>
