@@ -552,7 +552,7 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
       {deadlineOpen && <DeadlineModal onClose={() => setDeadlineOpen(false)} detail={d} onDone={reload} />}
       {hopTt && (
         <HopThaoTacMt key={`${hopTt.t}:${hopTt.c.skill}`} thaoTac={hopTt.t} attemptId={d.id} skill={hopTt.r.skill} ct={null} laThuong={false}
-          quanLy={d.viewer.canPlanWeek} gvcn={d.viewer.laGvcn} row={{ periodId: hopTt.r.periodId, weekStart: hopTt.r.weekStart, deadline: hopTt.r.deadline, vangRa: hopTt.c.vangRa }}
+          quanLy={d.viewer.canPlanWeek} gvcn={d.viewer.laGvcn} row={{ periodId: hopTt.r.periodId, weekStart: hopTt.r.weekStart, deadline: hopTt.r.deadline, vangRa: hopTt.c.vangRa, sit: hopTt.r.sitStatus }}
           hocVien={d.student.name} lop={d.classCode} onClose={() => setHopTt(null)} onDone={reload} />
       )}
       {deNghi && <TraLoiDeNghiModal row={deNghi} detail={d} onClose={() => setDeNghi(null)} onDone={reload} />}

@@ -922,16 +922,16 @@ function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>
 }
 
 /**
- * Sub-tab `Phối hợp SOS` của HỒ SƠ LỚP (§7.2): các lượt của học viên ĐANG học lớp này. Mặc định chỉ lượt CHƯA hoàn thành; `includeDone` hiện cả lượt đã xong.
+ * Sub-tab `Phối hợp SOS` của HỒ SƠ LỚP (§7.2): các lượt của học viên ĐANG học lớp này; lớp đã kết thúc (N71, N550): các lượt thi ở lớp, của mọi HV từng học. Mặc định chỉ lượt CHƯA hoàn thành; `includeDone` hiện cả lượt đã xong.
  * `pendingCount` là số lượt chưa hoàn thành — con số trên nút sub-tab, không phụ thuộc `includeDone`.
  */
 export function coordinationOfClass(p: Principal, classId: number, opts: { includeDone?: boolean } = {}) {
-  const cls = db().prepare('SELECT id FROM classes WHERE id = ?').get(classId) as any;
+  const cls = db().prepare('SELECT id, status FROM classes WHERE id = ?').get(classId) as any;
   if (!cls) throw notFound('Không tìm thấy lớp');
   requireViewClass(p, classId);
   const rows = db()
-    .prepare(
-      `SELECT x.* FROM sos_coordination_actions x
+    .prepare(cls.status === 'finished' ? `SELECT x.* FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND a.class_id = ? ORDER BY x.attempt_id, x.id`
+      : `SELECT x.* FROM sos_coordination_actions x
          JOIN enrollments e ON e.student_id = x.student_id AND e.class_id = ? AND e.status = 'active' JOIN students sl ON sl.id = x.student_id AND sl.archived_at IS NULL
         ORDER BY x.attempt_id, x.id`,
     )

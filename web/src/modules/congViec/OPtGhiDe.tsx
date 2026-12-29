@@ -13,7 +13,7 @@ import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
 
 type Nguoi = { id: number; ten: string | null };
 /** Máy chủ `server/src/worklist/ghiDe.ts` `HopGhiDe`. */
-type Hop = { loai: string; khoa: string; tieuDe: string; phuTrach: Nguoi | null; macDinh?: Nguoi | null; ungVien: Nguoi[]; branchId: number | null; /** Báo cáo PH: lượt đổi — Hoàn tác. */ luot?: number | null };
+type Hop = { loai: string; khoa: string; tieuDe: string; phuTrach: Nguoi | null; macDinh?: Nguoi | null; ungVien: (Nguoi & { nhom?: string; phu?: string })[]; branchId: number | null; /** Báo cáo PH: lượt đổi — Hoàn tác. */ luot?: number | null };
 type DoiXong = (ten: string | null, macDinh: string | null | undefined, khoa: string) => void;
 const duong = (loai: string, khoa?: string) => `/ghi-de/${loai}${khoa ? `?khoa=${encodeURIComponent(khoa)}` : ''}`;
 

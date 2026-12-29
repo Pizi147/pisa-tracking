@@ -60,7 +60,7 @@ export function KhoiDung({ v, onChange, loTrinh, disabled, daLuu }: { v: GiaTriD
     : [t('Đưa HV vào Lưu trữ · Kết thúc học'), t('Kết thúc lộ trình {lt} · KQ thi giữ ở hồ sơ', { lt: loTrinh ?? '' }), t('Việc Bước tiếp xong')];
   return (
     <div className="flex flex-col gap-3">
-      <Truong nhan={t('Từ ngày')}><div className="max-w-[220px]"><ONgay kieu="ngay" value={v.ngay || null} onChange={(ngay) => onChange({ ...v, ngay })} toiDa={homNay ?? undefined} disabled={disabled} /></div></Truong>
+      <Truong nhan={t('Từ ngày')}><div className="max-w-[220px]"><ONgay kieu="ngay" value={v.ngay || homNay || null} onChange={(ngay) => onChange({ ...v, ngay })} toiDa={homNay ?? undefined} disabled={disabled} /></div></Truong>
       <Truong nhan={t('Lý do')} tuyChon>
         <input className="field w-full" maxLength={2000} autoComplete="off" value={v.lyDo} disabled={disabled} onChange={(e) => onChange({ ...v, lyDo: e.target.value })} />
       </Truong>
@@ -310,9 +310,9 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
             )}
           </>
         ))}
-        {buoc(2, t('Môn học'), (
+        {buoc(2, t('Kỹ năng học'), (
           <>
-            <NutMon ariaLabel={t('Môn học')} value={mon !== undefined ? mon : xem.data?.monDangKy ?? null} onChange={setMon} />
+            <NutMon ariaLabel={t('Kỹ năng học')} value={mon !== undefined ? mon : xem.data?.monDangKy ?? null} onChange={setMon} />
             {loiMon && <p role="alert" className="m-0 text-[13px] text-bad">{loiMon}</p>}
           </>
         ))}
@@ -412,7 +412,7 @@ export function KhoiLoTrinhDaLuu({ bt, onSua, dong, tat }: {
           ))}
         </div>
       ))}
-      {o('mon', t('Môn học'), <NutMon ariaLabel={t('Môn học')} value={ct.mon ?? null} disabled={tat} onChange={(m) => { if (m?.length !== 0) onSua('mon', { monDangKy: m }); }} />)}
+      {o('mon', t('Kỹ năng học'), <NutMon ariaLabel={t('Kỹ năng học')} value={ct.mon ?? null} disabled={tat} onChange={(m) => { if (m?.length !== 0) onSua('mon', { monDangKy: m }); }} />)}
       <div className="grid gap-3 sm:grid-cols-2">
         {o('target', 'Target', <>
           <input className="field w-24 tabular-nums" inputMode="decimal" autoComplete="off" aria-label="Target" aria-invalid={!!loiTargetCua(tg) || undefined} value={tg} disabled={tat} onChange={(e) => { dangGo.current.tg = true; setTg(e.target.value); }}

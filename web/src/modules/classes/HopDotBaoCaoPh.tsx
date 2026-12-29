@@ -19,6 +19,9 @@ type LopCho = { id: number; ma: string; ft: boolean; ct: string };
 export const lamMoiBaoCaoPh = () => { for (const k of ['/classes', '/my-work', '/hoc-vien-lop']) invalidate(k); };
 export const guiDotBc = <T = KetQua,>(body: Record<string, unknown>) => api.post<T>('/bao-cao-ph/dot', body);
 
+/** Tên đợt đứng sau chữ "đợt" trong câu báo: đợt thêm không đặt tên là "Đợt W5 DEC", bỏ chữ lặp. */
+export const tenSauDot = (nhan: string): string => dich(nhan).replace(/^(Đợt|Round) /, '');
+
 /**
  * BC-DOT-QL (chủ SP 06/11): hộp của QL / Quản trị / Admin ở tab Báo cáo PH — "Không báo cáo đợt này" hoặc "Đợt báo cáo mới" (bất chợt).
  * Áp lớp này; "Thêm lớp" áp luôn các lớp CÙNG chi nhánh (máy chủ bỏ qua lớp không có đợt đó và nói số lớp bỏ qua). Xong có Hoàn tác (toast).
@@ -56,7 +59,7 @@ export function HopDotBaoCaoPh({ kieu, lopId, lopMa, chiNhanh, ft, dot, sua, onC
       if (kieu === 'bo') {
         const r = await guiDotBc({ viec: 'bo', classIds, ma: dot!.ma });
         lamMoiBaoCaoPh();
-        toast.hoanTac(t('Đã bỏ đợt {dot} · {n} lớp', { dot: dich(dot!.nhan), n: r.lopDoi.length }) + (r.boQua ? ` · ${t('{n} lớp không có đợt này', { n: r.boQua })}` : ''), async () => {
+        toast.hoanTac(t('Đã bỏ đợt {dot} · {n} lớp', { dot: tenSauDot(dot!.nhan), n: r.lopDoi.length }) + (r.boQua ? ` · ${t('{n} lớp không có đợt này', { n: r.boQua })}` : ''), async () => {
           try { await guiDotBc({ viec: 'khoi-phuc', classIds: r.lopDoi, ma: dot!.ma }); lamMoiBaoCaoPh(); toast.push('ok', t('Đã hoàn tác')); onDone(dot!.ma); } catch (e: any) { toast.push('error', e.message); }
         }, { key: `bc-dot:${lopId}` });
         onDone(null);
@@ -64,7 +67,7 @@ export function HopDotBaoCaoPh({ kieu, lopId, lopMa, chiNhanh, ft, dot, sua, onC
         const r = await guiDotBc({ viec: 'sua', dotId: sua!.id, ten: ten.trim() || undefined, mo: moHien, han: hanHien });
         lamMoiBaoCaoPh();
         const cu = r.truoc!;
-        toast.hoanTac(t('Đã sửa đợt {dot}', { dot: ten.trim() || dich(sua!.nhan) }), async () => {
+        toast.hoanTac(t('Đã sửa đợt {dot}', { dot: tenSauDot(ten.trim() || sua!.nhan) }), async () => {
           try { await guiDotBc({ viec: 'sua', dotId: sua!.id, ten: cu.ten ?? undefined, mo: cu.mo, han: cu.han, hoanTac: true }); lamMoiBaoCaoPh(); toast.push('ok', t('Đã hoàn tác')); onDone(sua!.ma); } catch (e: any) { toast.push('error', e.message); }
         }, { key: `bc-dot:${lopId}` });
         onDone(sua!.ma);

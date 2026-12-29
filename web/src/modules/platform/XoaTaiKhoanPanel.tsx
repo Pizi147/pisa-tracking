@@ -71,7 +71,7 @@ export function XoaTaiKhoanPanel({ userId, onClose, onDone }: { userId: number; 
                 <p className="m-0 text-sm text-late">{d.chan}</p>
               ) : (
                 <>
-                  <p className="m-0 text-sm text-slate-200">{t('Khoá đăng nhập, ẩn khỏi danh sách; lịch sử vẫn giữ tên. Khôi phục được ở Đã xoá.')}</p>
+                  <p className="m-0 text-sm text-slate-200">{t('Khoá đăng nhập, ẩn khỏi danh sách; lịch sử vẫn giữ tên. Khôi phục được ở Tài khoản › Đã xoá.')}</p>
                   {d.soDauVet > 0 && (
                     <table className="w-full text-sm" style={{ tableLayout: 'fixed' }} aria-label={t('Đã có trong hệ thống')}>
                       <tbody>

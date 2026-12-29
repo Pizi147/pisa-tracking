@@ -53,6 +53,7 @@ export function kiemSoBuoiPa(v: unknown, daDay = 0): string | null {
 /** Số buổi kỳ này (Kết quả có ô số buổi — `coSoBuoiKy`): N339 trống được; có gõ thì số nguyên 0–60 (0 = HV nghỉ). → câu lỗi | null. */
 export function kiemSoBuoiTuan(v: unknown): string | null {
   const n = soBuoiTu(v);
+  if (/^\s*-?\d+[.,]\d*\s*$/.test(String(v))) return t('Nhập số nguyên');   // Đợt 63c: gõ 2.5 thì báo, không cắt thành 2
   return n === null || nguyenTrong(n, 0) ? null : t('Từ 0 đến 60 buổi');
 }
 

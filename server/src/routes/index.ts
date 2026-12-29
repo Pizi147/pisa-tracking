@@ -767,9 +767,10 @@ api.get('/my-work/nguoi-chon', requireAuth, wrap((req) => {
   const p = principalOf(req);
   const ds = nguoiChonDuoc(p);
   if (!ds.length) return { ds };
-  const leadBpxl = !phamViXemViec(p) && giaoViecSvc.laLeadBpxl(p);
-  const dong = phamViXemViec(p) || leadBpxl
-    ? (myWork(p, { branchId: qInt(req, 'branchId'), nguoi: 'tat-ca', ...(leadBpxl ? { chiNhom: NHOM_VIEC_BPXL } : {}) }) as any).dong as WorkItem[] : [];
+  /* Đợt 63b: "Tất cả" của Lead BPXL chỉ có việc BPXL, không có việc giao tay → số từng người lấy đúng nơi mở ra khi chọn người đó.
+     ponytail: một lần dựng việc mỗi người (đội BPXL vài người); đội lớn thì gom một lượt. */
+  if (!phamViXemViec(p) && giaoViecSvc.laLeadBpxl(p)) return { ds: ds.map((n) => { const s = viecCuaNguoi(p, n.id, qInt(req, 'branchId')).summary; return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; }) };
+  const dong = phamViXemViec(p) ? (myWork(p, { branchId: qInt(req, 'branchId'), nguoi: 'tat-ca' }) as any).dong as WorkItem[] : [];
   const theoNguoi = new Map<number, WorkItem[]>();
   for (const d of dong) {
     const ai = new Set([d.ownerId, ...(d.con ?? []).map((c: any) => c.ownerId)].filter((x): x is number => x != null));
@@ -1262,11 +1263,13 @@ api.post('/attempts/:id/skills/:skill/week', requireAuth, wrap((req) => {
    * ĐƯỜNG NÀY LÀ DỜI CHỦ ĐỘNG. Dời vì em vắng đi qua `/attempts/:id/absence-move` — ở đó mới
    * có bộ đếm, người duyệt và hạn trả lời (mục 10.6).
    */
-  return skillScheduleSvc.setSkillWeek(principalOf(req), pInt(req, 'id'), String(req.params.skill), periodId, {
+  const p = principalOf(req), attemptId = pInt(req, 'id');
+  /* Đợt 63c (K5): web xin `hoanTac` → trả kèm `dao`, Hoàn tác ở `/ke-hoach-test/hoan-tac` như hộp dời MT. */
+  return hoanTacLichSvc.emCoHoanTac(p, req.body?.hoanTac, { attemptId }, () => skillScheduleSvc.setSkillWeek(p, attemptId, String(req.params.skill), periodId, {
     reason: req.body?.reason ?? null,
     /* Chỉ vượt được CẢNH BÁO (hai đợt cách nhau một tuần), không vượt được ràng buộc thứ tự. */
     force: req.body?.force === true,
-  });
+  }));
 }));
 
 api.post('/attempts/:id/skills/:skill/deadline', requireAuth, wrap((req) => {
@@ -1343,7 +1346,7 @@ api.put('/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
     /* Chấm trùng (PTA 30/11): điểm ô lúc mở — `saveScore` kiểm kiểu, khác điểm người khác vừa nhập → hỏi. */
     diemLucMo: b.diemLucMo,
     tuanThi: b.tuanThi,   // Đợt 9: phần đã huỷ — tuần HV thi thật
-  }, undefined, { hang: qInt(req, 'hang') ?? null });   // TOC-PUT: `?hang=<lớp của lưới>` → trả kèm hàng lưới vừa lưu
+  }, undefined, { hang: qInt(req, 'hang') ?? null, hoanTacXoa: true });   // TOC-PUT: `?hang=<lớp của lưới>` → trả kèm hàng lưới vừa lưu
   const viecSinh = sosVuaRa(p);
   return viecSinh.length ? { ...kq, viecSinh } : kq;   // 43c (N499 ⑧)
 }));

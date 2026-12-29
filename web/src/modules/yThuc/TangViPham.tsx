@@ -135,7 +135,8 @@ export const DauCho = ({ mot }: { mot?: boolean }) => (
  * Một dòng Đang chờ: một lần xử lý (chờ Head, chờ báo PH, chờ họp), hoặc một vi phạm bị trả lại / đã ghi nhận chưa quá 15 ngày (chữ mờ, N451).
  * "n vi phạm" bấm để xem tên từng vi phạm. `tom` + `bung` (Hồ sơ HV): bấm dòng bung Tuyến.
  */
-export function DongDangCho({ x, tra, bac, id, hv, tom, bung, xin, phu, homNay, toi, nut, duoi, onMo, onMoXl, dangMo, onMoVp, chon }: {
+export function DongDangCho({ x, tra, bac, id, hv, tom, bung, xin, phu, homNay, toi, nut, duoi, onMo, onMoXl, dangMo, onMoVp, chon, onGan }: {
+  /** Vừa chọn TVV tại dòng: danh sách giữ nguyên chỗ các dòng. */ onGan?: () => void;
   x: DongThoiGianYt; tra: ReadonlyMap<number, VpDongTg>; /** Bậc HV đang có. */ bac: number; id?: string; hv?: ReactNode; tom: TomTuyen | null; bung?: boolean; /** Lần đang xin thu hồi. */ xin?: boolean; phu?: string | null;
   homNay: string; toi: number | null; nut?: ReactNode; duoi?: ReactNode; onMo?: (() => void) | null; onMoXl: (id: number) => void; dangMo: number | null; onMoVp: MoVp; chon?: boolean;
 }) {
@@ -157,7 +158,7 @@ export function DongDangCho({ x, tra, bac, id, hv, tom, bung, xin, phu, homNay, 
               : <button type="button" className="tai-cho" title={dich(x.nhan)} aria-label={t('Xem lần xử lý · {nhan}', { nhan: tenBac(x.nhan) })} onClick={() => onMoXl(x.id)}>{tenBac(x.nhan)}</button>}</span>
             <small><button type="button" className="tai-cho" data-vp={x.viPhamIds.join(' ')} aria-expanded={moVp} disabled={!cacVp.length} onClick={() => setMoVp((c) => !c)}>{[t('{n} vi phạm', { n: x.soViPham }), khoangNgay(cacVp)].filter(Boolean).join(' · ')}</button>{phu && ` · ${phu}`}</small>
           </span>
-          <span className="vp4-cach">{xin ? t('Head duyệt thu hồi') : canGan && o ? <><span>{dich(buocNgan(o.ten))}</span><OTvvTaiDong key={canGan} viecId={canGan} studentId={x.studentId} ten={x.ten} onGan={(co) => setVuaGan(co ? canGan : null)} /></>
+          <span className="vp4-cach">{xin ? t('Head duyệt thu hồi') : canGan && o ? <><span>{dich(buocNgan(o.ten))}</span><OTvvTaiDong key={canGan} viecId={canGan} studentId={x.studentId} ten={x.ten} onGan={(co) => { setVuaGan(co ? canGan : null); onGan?.(); }} /></>
             : tom?.dangO ? <BuocGon tom={tom} /> : nhanLanCho(x)}</span>
           <Han han={tom?.dangO?.han} gio={tom?.dangO?.gio} homNay={homNay} />
         </> : <>

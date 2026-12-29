@@ -477,7 +477,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   const loiBuoi = loiCua('so-buoi-tuan') ?? loiCua('buoi-tong');
   const oBuoi = coO && (
     <Truong nhan={t('Số buổi')} loi={loiBuoi}>
-      <input className={`field w-24 tabular-nums ${loiBuoi ? '!border-late ring-1 ring-late/40' : ''}`} inputMode="numeric" autoComplete="off" maxLength={2} {...o('so-buoi-tuan')} value={tuan} readOnly={busy} onChange={(e) => setTuan(e.target.value)} />
+      <input className={`field w-24 tabular-nums ${loiBuoi ? '!border-late ring-1 ring-late/40' : ''}`} inputMode="numeric" autoComplete="off" maxLength={4} {...o('so-buoi-tuan')} value={tuan} readOnly={busy} onChange={(e) => setTuan(e.target.value)} />
     </Truong>
   );
   const dongTutor = coDong && (
@@ -567,7 +567,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   };
   const nutNhap = !sua && (
     /* GD-3 (mockup v21 K4c): "Lưu nháp" là nút phụ đứng trước nút chính. */
-    <button type="button" className="btn min-h-[40px] px-4" onClick={() => void luuNhap()} disabled={!!gui}>{gui === 'nhap' ? t('Đang lưu nháp…') : t('Lưu nháp')}</button>
+    <button type="button" data-nut-luu className="btn min-h-[40px] px-4" onClick={() => void luuNhap()} disabled={!!gui}>{gui === 'nhap' ? t('Đang lưu nháp…') : t('Lưu nháp')}</button>
   );
   /* N269 ④ (chủ SP 18/12): phiên khác đã lưu kỳ này (409 `daChot`) — câu ngắn + "Tải lại" ngay cạnh nút Lưu (chân không còn "chưa chốt"); chữ đang gõ giữ đến khi bấm. */
   const chotKhac = (!!loiLuu && !loiLuu.thuLai) || (!!loiNhap && !loiNhap.thuLai);

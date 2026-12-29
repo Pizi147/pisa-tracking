@@ -120,6 +120,14 @@ export function trongHenDaBao<T>(lop: number, fn: () => T, tra?: HenDangChay['tr
   try { return fn(); } finally { henDangChay = cu; }
 }
 export const henDaBao = (): HenDangChay | null => henDangChay;
+/** Đợt 63a (N543 ①): quyết định chuyển lớp tới tuần — HV → người đã có tin "Sắp nhận" về HV đó, trong lượt này không báo "chuyển vào lớp" lần hai. */
+let daSapNhan: ReadonlyMap<number, ReadonlySet<number>> = new Map();
+export function trongDaSapNhan<T>(biet: typeof daSapNhan, fn: () => T): T {
+  const cu = daSapNhan;
+  daSapNhan = biet;
+  try { return fn(); } finally { daSapNhan = cu; }
+}
+export const daBietSapNhan = (sid: number, u: number): boolean => !!daSapNhan.get(sid)?.has(u);
 /** Người giữ vai Head / GĐCN / Quản trị (còn hiệu lực) — việc của họ không là việc "GV" ở Tổng quan / Công việc "Của GV". 0 câu thêm (cùng tập `giuVai`). */
 export const nguoiQuanLy = (): Set<number> => new Set(giuVai().filter((x) => x.k === 'manager' || x.k === 'branch_director' || x.k === 'system_admin').map((x) => x.u));
 /** Người giữ vai `vai` gán ĐÚNG chi nhánh `cn` — 0 câu (cùng tập `giuVai`). Một người giữ cả Head và GĐCN: hỏi vai nào cũng có (`headGdcnO` chỉ giữ vai gán trước). */

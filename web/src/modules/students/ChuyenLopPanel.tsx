@@ -435,7 +435,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
             <span className="min-w-0 flex-1">{trung.chu}</span>
             <span className="flex gap-2">
               <button type="button" className="btn btn-sm" disabled={busy} onClick={() => { xongChuyen(); onTaiLai(!!trung.theDong || !trung.moc); }}>{t('Tải lại')}</button>
-              {trung.moc && <button type="button" className="btn btn-sm" disabled={busy || choXem} onClick={() => void gui(trung)}>{t('Lưu đè')}</button>}
+              {trung.moc && <button type="button" data-nut-luu className="btn btn-sm" disabled={busy || choXem} onClick={() => void gui(trung)}>{t('Lưu đè')}</button>}
             </span>
           </div>
         ) : !dx && !khoa && dangHoc && taoBanGiao && !xemLop?.seGiao ? (   // N153 ②: tắt Bàn giao → không còn hạn bàn giao · PR-85 khung ④: khối "việc tự giao" đã ghi người + hạn → không nhắc lại

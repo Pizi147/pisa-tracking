@@ -18,7 +18,9 @@
 import { db, docTruoc, motLanTinh } from '../db.ts';
 import { nho, nhoCaRequest } from '../platform/nguCanhRequest.ts';
 import { bangLop, type Principal } from '../permissions.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, getConfig } from '../demoConfig.ts';
+import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
+import { viecBcPhXong } from '../classes/xuatBaoCaoPh.ts';
 import { HV_DANG_HOC_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ, ngayCoKq } from '../loTrinh/cotSauThi.ts';
@@ -534,7 +536,7 @@ export const docDuKhiKiem = { bat: false };
  * N142 (v34): việc đã xong của người `p` (người giữ như Công việc) có ngày xong trong [`tu`, `den`] — chung cho "Vừa xong 7 ngày", Đã hoàn thành 30 ngày
  * (`GET /my-work/da-xong`) và Lưu trữ › Công việc (`cu=1`). N175: theo NGÀY XONG, mọi hạn (việc xong sớm hạn còn ở tương lai / xong rất trễ vẫn hiện).
  */
-export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: readonly number[] = [p.userId], motLop?: number): ViecXong[] {
+export function viecXongCua(p: Principal, w: { tu: string; den: string; /** Tìm đúng một việc: khoá loại khác thì không đọc Báo cáo PH. */ khoa?: string }, ai: readonly number[] = [p.userId], motLop?: number): ViecXong[] {
   /* N274 (PR-59): `ai` = những người cần lấy việc đã xong (Leader xem "Tất cả" / "Của GV" — `p` là người xem, chi nhánh theo grant của `p`). Mọi câu dưới
      lọc `IN` cả tập — số câu không theo số người. Mặc định chính `p` (như cũ). */
   const coAi = new Set(ai);
@@ -607,7 +609,10 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
         AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop x WHERE x.student_id = e.student_id AND x.trang_thai = 'cho'))   -- còn HV chưa có quyết định: việc còn mở (cùng luật demChotTheoLop)
      ) WHERE xong_boi IN (SELECT value FROM json_each(?1)) OR pt IN (SELECT value FROM json_each(?1))`,
   ).all(jsAi, addDaysIso(w.tu, -1), w.tu, w.den) as any[];
-  docTruoc([...mucCn, docKq, docCham, docVtx, docChinh]);
+  /* 6. Báo cáo PH đã viết đủ phần. Chỉ của mình: lớp đang / từng dạy; nhiều người: mọi lớp ở chi nhánh; một lớp: lớp đó. */
+  const docBc = motLanTinh(() => (w.khoa && !w.khoa.startsWith('bc-ph:') ? [] : viecBcPhXong({ userId: p.userId, assignments: p.assignments, lopCu: p.lopPcHet }, ai, homNay, () => getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay, w,
+    motLop !== undefined ? [motLop] : ai.length === 1 && ai[0] === p.userId ? undefined : [...bangLop()].filter(([, c]) => c.branchId != null && cns.includes(c.branchId)).map(([id]) => id))));
+  docTruoc([...mucCn, docKq, docCham, docVtx, docChinh, docBc]);
   const out = [...gomXongCn(cns, mucCn).values()].flat()
     .filter((x) => (coAi.has(x.ownerId as number) || lucXong.get(x.key)?.xong === x.xong || quaBam(x)) && trong(x.xong));
   /* Dòng có người bấm khác người làm: "Hoàn thành · người bấm" (`nguoiBam` null = việc chính tự xong — không tên). */
@@ -729,6 +734,11 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
       if (r.xong_boi !== nguoi) daBam.add(v);
     }
   }
+  for (const v of docBc()) {
+    out.push(xongDong({ key: `bc-ph:${v.userId}:${v.classId}:${v.dot}`, group: 'bao_cao_ph', urgency: 'normal', due: v.han, studentId: null, studentName: `Lớp ${v.code}`, classId: v.classId, classCode: v.code,
+      ownerId: v.userId, tieuDe: 'Viết Báo cáo PH', contextLabel: v.nhanDot, count: v.soEm, actionLabel: '', href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
+      ...(v.giaoBoi ? { kyNang: v.nganPhan, giaoBoi: v.giaoBoi } : {}), ...(v.tenHv ? { tenHv: v.tenHv } : {}) } as ViecGopDuoc, v.xong));
+  }
   return dienNguoi(p, out, lam, daBam).sort((a, b) => b.xong.localeCompare(a.xong));
 }
 
@@ -836,7 +846,7 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   const truocMoc = addDaysIso(moc, -1);
   const w = o.cu
     ? { tu: o.tu && o.tu > MOC_XA ? o.tu : MOC_XA, den: o.den && o.den < truocMoc ? o.den : truocMoc }
-    : { tu: o.khoa ? MOC_XA : moc, den: homNay };   // N251 ①: tra một việc theo khoá (`/my-work/mo`) — mọi ngày xong, cả việc đã sang Lưu trữ
+    : { tu: o.khoa ? MOC_XA : moc, den: homNay, khoa: o.khoa };   // N251 ①: tra một việc theo khoá (`/my-work/mo`) — mọi ngày xong, cả việc đã sang Lưu trữ
   const tay = khoaTay(o.khoa);
   let ds = w.tu > w.den ? [] : tay ? viecTayXongMot(x, tay, w, o.ai) : viecXongCua(x, w, o.ai);
   /* N234 PR-C: dòng Admin theo dõi Báo cáo PH đã đủ hết — ở đây tới 7 ngày sau hạn đợt (PTA chọn: thấy dòng vừa xong, không giữ mãi). Không vào Lưu trữ. Mở theo khoá (tin cũ): mọi ngày, như N251 ①. */

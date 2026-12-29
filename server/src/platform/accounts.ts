@@ -11,7 +11,7 @@ import { boOKhongDoi } from './oVuaDoi.ts';
 import { dungMa, guiMa, kiemMa, thuMa } from './maXacNhan.ts';
 import { voiXacNhan } from './nguCanhRequest.ts';
 import { VAI_THEO_DOI, donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
-import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, traLaiViecNguoiNghi, veLaiNguoiCu, xemTruocChuyen, type MucChuyen } from '../cases/owner.ts';
+import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, mucViecGiao, traLaiViecNguoiNghi, veLaiNguoiCu, xemTruocChuyen, type MucChuyen } from '../cases/owner.ts';
 import { duocSuaKyNang } from '../giaoVien/phamVi.ts';
 
 /**
@@ -482,8 +482,10 @@ export function setRoles(p: Principal, userId: number, roles: { role: string; br
     if (cu.some((g) => g.key === 'consultant') || roles.some((r) => r.role === 'consultant')) {
       theoDoiVaiBaoPh({ studentIds: (conn.prepare('SELECT id FROM students WHERE consultant_user_id = ?').all(userId) as { id: number }[]).map((r) => r.id) });
     }
-    donGiaoHetHieuLuc({ userId }, p.userId);   // GV-1 (N58, 2): hết vai ở chi nhánh của việc được giao → việc về người theo luật (có lịch sử)
+    const roi: NonNullable<Parameters<typeof donGiaoHetHieuLuc>[0]['roi']> = [];
+    donGiaoHetHieuLuc({ userId, roi }, p.userId);   // GV-1 (N58, 2): hết vai ở chi nhánh của việc được giao → việc về người theo luật (có lịch sử)
     const chuyen = roles.length ? (chiNhanhMat.length ? chuyenViecNguoiNghi(userId, p.userId, undefined, { chiNhanhIds: chiNhanhMat.map((b) => b.id) }) : null) : chuyenViecNguoiNghi(userId, p.userId);
+    chuyen?.ds.push(...mucViecGiao(roi));   // Đợt 63d: Hoàn tác đổi vai trả cả việc giao tay
     /* N140 PR-A2 (chủ SP 07/12): cấp lại vai → Case đang giữ / chờ nhận về lại người này. Rà #2689 (2): chỉ khi lần lưu THÊM vai ở chi nhánh trước đó không có,
        chỉ Case của HV ở các chi nhánh đó (lưu lại vai sẵn có không đụng dòng giữ). */
     if (chiNhanhThem.length) veLaiNguoiCu(userId, p.userId, undefined, { chiNhanhIds: chiNhanhThem });

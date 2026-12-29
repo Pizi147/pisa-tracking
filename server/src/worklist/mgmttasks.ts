@@ -9,7 +9,8 @@ import {
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
 import { chaCuaLuot, goTinTuXongSos } from '../yThuc/sosCha.ts';
-import { kiemXemTuyen, nguoiBoSos, viecChinhQuaTuyen } from '../yThuc/tuyen.ts';
+import { kiemXemTuyen, nguoiBoSos, viecChinhQuaTuyen, viecMoCuaTuyen } from '../yThuc/tuyen.ts';
+import { dungTuyen, moLaiTuyen } from '../classes/dungTuyen.ts';
 import { xemYThucHv } from '../yThuc/access.ts';
 import { boLopCu, can, scopeFor, type Principal, type Scope } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -862,7 +863,7 @@ const nguoiLucXongVh = (taskId: number): number | null => {
 /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú của việc tay — chữ đang lưu + quyền ghi (`PUT /giao-viec/van_hanh/:id/chu`). */
 export function ketQuaVh(p: Principal, taskId: number): { ten: string; ghiThay: () => void; ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coThe: boolean } {
   const t = docTask(taskId);
-  if (!quyenXem(p, t).xem) throw forbidden('Công việc này không được giao cho bạn.');
+  if (!quyenXem(p, t).xem) throw forbidden('Việc này ngoài phạm vi của bạn.');
   return { ten: t.title, ghiThay: () => ghiLamThay(p, t), ketQua: t.kq_noi_dung != null ? { noiDung: t.kq_noi_dung, suaBoi: t.kq_ten ?? null, suaLuc: t.kq_sua_luc ?? null } : null, coThe: coTheCapNhat(p, t) };
 }
 
@@ -943,7 +944,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
    */
   const cua = () => {
     const t = docTask(taskId), q = quyenXem(p, t);
-    if (!q.xem) throw forbidden('Công việc này không được giao cho bạn.');
+    if (!q.xem) throw forbidden('Việc này ngoài phạm vi của bạn.');
     return { t, q };
   };
   const soNguoi = (v: unknown) => (v != null && /^\d+$/.test(String(v)) ? Number(v) : null);
@@ -1701,9 +1702,11 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
     const openSubs = conn
       .prepare(`${CAY_VH('?1')} SELECT t.title FROM cay_ JOIN tasks t ON t.id = cay_.id WHERE t.progress NOT IN ('done','stopped') ORDER BY t.id`)
       .all(taskId) as any[];   // rà #2366 (1): cả cây con / cháu
-    /* RKC-3b (chủ SP 07/11 "không chặn cứng"): hỏi MỘT câu nêu việc con; đồng ý = khép luôn việc con cùng tiến độ (nhật ký từng việc con). */
-    if (openSubs.length > 0) {
-      canXacNhan('Còn {n} việc con chưa khép ({ds}) — khép luôn các việc con rồi lưu?', { n: openSubs.length, ds: tenViecConMo(openSubs.map((s) => s.title)) }, 'Khép cả việc con');
+    /* Đợt 63d (N167): bước chưa xong của tuyến Chuyển lớp / Đổi GV cũng là việc con. */
+    const tenCon = [...openSubs.map((s) => s.title), ...(coTuyenDung(t.tuyen_loai) ? [...viecMoCuaTuyen([tuyenCua(t.tuyen_loai, t.tuyen_khoa)]).values()].flatMap((x) => x.ten) : [])];
+    /* RKC-3b (chủ SP 07/11 "không chặn cứng"): hỏi MỘT câu nêu việc con; đồng ý = khép luôn việc con cùng tiến độ (nhật ký từng việc con). Hoàn tác "Mở lại" về như trước: không hỏi. */
+    if (tenCon.length > 0) {
+      if (!input.nhanh) canXacNhan('Còn {n} việc con chưa khép ({ds}) — khép luôn các việc con rồi lưu?', { n: tenCon.length, ds: tenViecConMo(tenCon) }, 'Khép cả việc con');
       khepCon = true;
     }
   }
@@ -1753,10 +1756,10 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
     /* VH-1 (N59): chuông "Cập nhật" — xong / dừng hẳn / tiến độ. */
     const suKien: SuKien = input.progress === 'done' ? 'xong' : input.progress === 'stopped' ? 'dung' : 'tien_do';
     /* Chủ SP 09/12 trưa: BỎ hoàn thành (đã xong / dừng → đang làm) — hạn đã qua → hôm nay + 3 (lịch sử hạn) · chuông "A đã bỏ hoàn thành". */
-    if (closed(before) && !closed(input.progress) && input.nhanh) {
-      /* PR-10: Hoàn tác nhanh — lịch sử tiến độ đã ghi; không dời hạn, không chuông.
-         PR-47 (e, K5): việc con / cháu vừa "Khép cùng việc chính" (dòng tiến độ cuối) → về tiến độ trước đó, cùng lịch sử. Một câu đọc cả cây. ponytail: đủ cho Hoàn tác ngay trên toast; việc con đã đổi tiếp sau đó thì không mở lại. */
-      const moLai = [taskId];
+    /* PR-47 (e, K5): việc con / cháu vừa "Khép cùng việc chính" (dòng tiến độ cuối) → về tiến độ trước đó, cùng lịch sử. Một câu đọc cả cây. Đợt 63d (N167): cả Mở lại, và các bước của tuyến.
+       ponytail: việc con đã đổi tiếp sau đó thì không mở lại. */
+    const moLai = [taskId];
+    if (before === 'stopped' && !closed(input.progress)) {
       for (const s of conn.prepare(`${CAY_VH('?1')} SELECT t.id, t.updated_at,
           (SELECT h.old_value FROM task_history h WHERE h.task_id = t.id AND h.field = 'progress' ORDER BY h.id DESC LIMIT 1) AS cu,
           (SELECT u.note FROM task_updates u WHERE u.task_id = t.id ORDER BY u.id DESC LIMIT 1) AS ghi
@@ -1765,10 +1768,15 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
         moLai.push(s.id);
         conn.prepare(`UPDATE tasks SET progress = ?, stop_reason = NULL, updated_at = ? WHERE id = ?`).run(s.cu, lucMoi(s.updated_at), s.id);
         conn.prepare(`INSERT INTO task_updates (task_id, period_id, progress, note, actor_user_id, updated_on, created_at) VALUES (?,?,?,?,?,?,?)`)
-          .run(s.id, ensurePeriod(on).id, s.cu, 'Hoàn tác cùng việc chính', p.userId, on, nowIso());
+          .run(s.id, ensurePeriod(on).id, s.cu, input.nhanh ? 'Hoàn tác cùng việc chính' : 'Mở lại cùng việc chính', p.userId, on, nowIso());
         conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'progress', ?, ?, ?, ?)`)
           .run(s.id, before, s.cu, p.userId, nowIso());
       }
+      moLaiTuyen(p, t);
+    }
+    if (closed(before) && !closed(input.progress) && input.nhanh) {
+      /* PR-10: Hoàn tác nhanh — lịch sử tiến độ đã ghi; không dời hạn, không chuông.
+         Việc con vừa khép cùng đã mở lại ở trên. */
       /* K5: rút tin "Dừng hẳn" của lần dừng vừa Hoàn tác (khoá `gv:van_hanh:{việc}:dung:{dòng tiến độ}` — việc con khép cùng dùng dòng của việc chính). */
       const k = before === 'stopped' ? (conn.prepare(`SELECT MAX(id) AS k FROM task_updates WHERE task_id = ? AND progress = 'stopped'`).get(taskId) as any)?.k : null;
       if (k) for (const x of moLai) conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`gv:van_hanh:${x}:dung:${k}`);
@@ -1807,6 +1815,7 @@ function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
     /* N269 ② (chủ SP 18/12): chuông "Xong" ghi ai làm — "A đã xong · việc" (web tách nhãn Xong + người, `truongTin`). */
     } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid, suKien === 'xong' ? `${p.fullName ?? 'Ai đó'} đã xong` : undefined,
       /* N273 c3: việc con xong → người giữ việc chính */ suKien === 'xong' && t.parent_task_id ? [(conn.prepare('SELECT assignee_user_id AS u FROM tasks WHERE id = ?').get(t.parent_task_id) as any)?.u ?? null] : []);
+    if (input.progress === 'stopped') dungTuyen(p, t);   // sau tin: người giữ bước vẫn là người theo dõi việc chính, mỗi người một tin
     /* S3 D1: việc con giao tay cuối xong → việc chính tự xong (N284: không mở lại). N295 ㉑ · N298 ③: ai nhận tin Xong của việc chính (phụ trách, theo dõi) thì tin đó thay tin việc con — mỗi người MỘT tin. */
     if (dongBoViecChinh({ task: [taskId] , boi: p.userId }).includes(t.parent_task_id)) {
       const dau = `gv:van_hanh:${t.parent_task_id}:xong`;

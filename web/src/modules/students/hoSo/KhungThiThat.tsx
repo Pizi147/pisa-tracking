@@ -278,7 +278,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
         {x.chon === 'dung' && (
           <div className="hs-tk-f">
             <div className="hs-tk-2">
-              <O nhan={t('Từ ngày')}><ONgay kieu="ngay" ariaLabel={t('Từ ngày')} value={x.dung.ngay || null} onChange={(ngay) => x.setDung({ ...x.dung, ngay })} toiDa={homNay ?? undefined} disabled={dangLuu} /></O>
+              <O nhan={t('Từ ngày')}><ONgay kieu="ngay" ariaLabel={t('Từ ngày')} value={x.dung.ngay || homNay || null} onChange={(ngay) => x.setDung({ ...x.dung, ngay })} toiDa={homNay ?? undefined} disabled={dangLuu} /></O>
               <O nhan={t('Lý do')}><input className="field" maxLength={2000} autoComplete="off" placeholder={t('Tuỳ chọn')} value={x.dung.lyDo} disabled={dangLuu} onChange={(e) => x.setDung({ ...x.dung, lyDo: e.target.value })} /></O>
             </div>
             <label className="hs-tk-tich"><input type="checkbox" checked={x.dung.quayLai} disabled={dangLuu} onChange={(e) => x.setDung({ ...x.dung, quayLai: e.target.checked })} />{t('Có thể quay lại học')}</label>
@@ -305,7 +305,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
         {lt.choXem && lt.xem.error && <LoiTaiNho chu={dich(lt.xem.error.message)} onRetry={lt.xem.reload} className="" />}
         <O nhom nhan={t('Lộ trình')}><Chon ds={ROUTE_LO_TRINH_MOI.map((r) => [r, tenLoTrinh(r)])} v={lt.r} ten={t('Lộ trình')} onChon={chonRoute} tat={khoa} /></O>
         {lt.khac && <O nhan={t('Tên lộ trình')} loi={lt.lf.loiCua(lt.loiO, 'ten')}><input className="field" maxLength={TEN_LO_TRINH_TOI_DA} autoComplete="off" {...lt.lf.o(lt.loiO, 'ten')} value={lt.ten} placeholder={t('Ví dụ: Speaking 1-1')} onChange={(e) => lt.setTen(e.target.value)} /></O>}
-        <O nhom nhan={t('Môn học')} loi={lt.loiMon}><ChonMon v={mon} ten={t('Môn học')} onDoi={lt.setMon} tat={khoa} /></O>
+        <O nhom nhan={t('Kỹ năng học')} loi={lt.loiMon}><ChonMon v={mon} ten={t('Kỹ năng học')} onDoi={lt.setMon} tat={khoa} /></O>
         <div className="hs-tk-2">
           <O nhan="Target" loi={lt.boTarget ? null : lt.loiTg} phu={lt.khac ? <button type="button" className="hs-nut-chu" onClick={() => lt.setBoTarget(!lt.boTarget)}>{lt.boTarget ? t('Sửa') : t('Bỏ Target')}</button> : null}>
             <input className="field" inputMode="decimal" autoComplete="off" aria-invalid={(!lt.boTarget && !!lt.loiTg) || undefined} placeholder={t('Ví dụ: 6.5')} value={lt.boTarget ? '' : lt.tg} disabled={khoa || lt.boTarget} onChange={(e) => lt.setTg(e.target.value.replace(',', '.'))} />

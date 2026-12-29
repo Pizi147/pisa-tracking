@@ -244,12 +244,18 @@ async function guiRequest<T>(method: string, path: string, body: unknown, isForm
   if (hoanTac) LAM_MOI_VIEC_CHINH.forEach((p) => invalidate(p));
   return payload as T;
 }
+/** Hoàn tác một ô mà người khác vừa sửa (409 `oVuaDoi`): không đè, nói ai và giá trị mới (không có chữ nào "chưa lưu"). */
+export const cauHoanTacTrung = (e: any): string => {
+  const d = e?.status === 409 && e.details?.truong ? e.details : null;
+  if (!d) return e?.message ?? t('Chưa hoàn tác được — thử lại.');
+  return d.chu ? t('{ai} vừa đổi thành {x}, không hoàn tác được', { ai: d.ai, x: dich(d.chu) }) : t('{ai} vừa sửa, không hoàn tác được', { ai: d.ai });
+};
 /** Việc chính vừa đổi trạng thái (Để mở / Hoàn tác) → danh sách, panel, Tổng quan đọc lại. */
 export const LAM_MOI_VIEC_CHINH = ['/my-work', '/mgmt-tasks', '/tuyen', '/giao-viec', '/tong-quan'];
 
 export const api = {
   get: <T,>(path: string) => request<T>('GET', path),
-  post: <T,>(path: string, body?: unknown) => request<T>('POST', path, body),
+  post: <T,>(path: string, body?: unknown, o?: { hoi?: HoiTaiCho }) => request<T>('POST', path, body, false, [], o?.hoi),
   put: <T,>(path: string, body?: unknown, o?: { hoi?: HoiTaiCho }) => request<T>('PUT', path, body, false, [], o?.hoi),
   patch: <T,>(path: string, body?: unknown, o?: { hoi?: HoiTaiCho }) => request<T>('PATCH', path, body, false, [], o?.hoi),
   del: <T,>(path: string) => request<T>('DELETE', path),

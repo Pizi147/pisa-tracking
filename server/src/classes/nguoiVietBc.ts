@@ -239,18 +239,22 @@ function hoanTacLuot(p: Principal, b: BoiCanh, luot: number | null): { luot: num
   });
 }
 
+/** GV đang dạy lớp + cột (cả lớp) đang giữ ở đợt: nhóm đầu của hộp từng HV và hộp cả việc (Đợt 63d). */
+function dangDayLop(b: BoiCanh, nv: NguoiVietDot): (NguoiViet & { cot: string[] })[] {
+  const dang = new Map(dongPcBc(kemLopCu([b.c.id])).filter((r) => r.classId === b.c.id && r.tu <= b.homNay && (!r.den || r.den > b.homNay)).map((r) => [r.userId, r.ten]));
+  return [...dang].map(([id, ten]) => ({ id, ten, cot: b.bo.filter((x) => nv.nguoi(x.khoa, null).some((g) => g.id === id)).map((x) => x.ngan) }));
+}
+
 /** GET /classes/:id/bao-cao-ph/nguoi?dot=&phan=&em= — danh sách của hộp chọn: đang dạy lớp (kèm cột đang giữ ở đợt), từng dạy (kèm ngày thôi), người về mặc định, người đã đổi ở mức này. */
 export function chonNguoiViet(p: Principal, classId: number, dotMa: unknown, phan: string, em: number | null) {
   const b = boiCanh(p, classId, dotMa);
   if (!b.bo.some((x) => x.khoa === phan)) throw badRequest('Phần báo cáo không hợp lệ');
   const nv = nguoiVietDot(b.c.id, b.d, b.homNay), o: O = { phan, hv: em };
-  const dang = new Map<number, string>(), tung = new Map<number, { ten: string; den: string }>();
+  const dangDay = dangDayLop(b, nv), dang = new Set(dangDay.map((g) => g.id)), tung = new Map<number, { ten: string; den: string }>();
   const pc = dongPcBc(kemLopCu([classId])).filter((r) => r.classId === classId);
-  for (const r of pc) if (r.tu <= b.homNay && (!r.den || r.den > b.homNay)) dang.set(r.userId, r.ten);
   for (const r of pc) if (r.den && r.den <= b.homNay && !dang.has(r.userId) && r.den > (tung.get(r.userId)?.den ?? '')) tung.set(r.userId, { ten: r.ten, den: r.den });
-  const cot = (uid: number) => b.bo.filter((x) => nv.nguoi(x.khoa, null).some((g) => g.id === uid)).map((x) => x.ngan);
   return {
-    dangDay: [...dang].map(([id, ten]) => ({ id, ten, cot: cot(id) })),
+    dangDay,
     tungDay: [...tung].sort((x, y) => y[1].den.localeCompare(x[1].den)).map(([id, r]) => ({ id, ten: r.ten, den: addDaysIso(r.den, -1) })),
     macDinh: mucDuoi(nv, o), nguoiCu: nv.doi.find((r) => cung(r, o))?.id ?? null, branchId: b.c.branch_id,
   };
@@ -262,7 +266,7 @@ export function chonNguoiViet(p: Principal, classId: number, dotMa: unknown, pha
 export function viecCuaNguoi(p: Principal, uid: number, classId: number, ma: string) {
   const b = boiCanh(p, classId, ma), nv = nguoiVietDot(classId, b.d, b.homNay), em = emCuaDot(b.c, b.bo, b.d, b.homNay);
   const doi = nv.doi.filter((r) => r.id === uid), macDinh = new Map(doi.flatMap((r) => mucDuoi(nv, r)).map((x) => [x.id, x.ten]));
-  return { ten: tenO(b, nv, em, oCua(b, nv, em).get(uid) ?? TRONG, ' · '), daDoi: doi.length > 0, macDinh: macDinh.size === 1 ? [...macDinh].map(([id, ten]) => ({ id, ten }))[0] : null };
+  return { ten: tenO(b, nv, em, oCua(b, nv, em).get(uid) ?? TRONG, ' · '), daDoi: doi.length > 0, macDinh: macDinh.size === 1 ? [...macDinh].map(([id, ten]) => ({ id, ten }))[0] : null, dangDay: dangDayLop(b, nv) };
 }
 /**
  * Đợt 56: đổi cả cột ở dòng việc chỉ đổi ô của người giữ dòng — ô của HV đổi lớp (theo HV, người khác đang giữ) ghi riêng để không bị cột mới kéo theo.

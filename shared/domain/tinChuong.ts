@@ -14,6 +14,9 @@ export type LoaiTinChuong =
   | 'nghi_hoc' | 'tam_dung' | 'quay_lai' | 'case_dong' | 'hoc_tiep' | 'co_bg' | 'bc_ph_dot' | 'bc_ph_han' | 'tvv_moi' | 'khong_toi'
   | 'vang_test' | 'cam_xuc' | 'sua_xong' | 'khac';
 
+/** Đuôi khoá của tin "Đã huỷ hẹn" sinh vì HV Kết thúc học (N555): chuông không ẩn tin này. */
+export const DUOI_HUY_KT = ':kt';
+
 /** Phần Đợt 23 của một tin trả về web (`/notifications`, `tinMoi.ds`), cộng với các trường đã có. `hv` chỉ có ở tin nhiều HV, đã bỏ HV nghỉ học / đã xoá (có thể rỗng). */
 export type TinDoc = {
   loai: LoaiTinChuong; cua_ban: 0 | 1; gop: string | null; boi: number | null; ten_boi: string | null;
@@ -91,7 +94,7 @@ const SU_KIEN: Record<string, (n: TinXep, viec: string) => LoaiTinChuong> = {
   ket_qua: (n, v) => (v === 'bao_ph' ? 'bao_ph' : n.title.startsWith('Đến lượt bạn') ? 'den_luot' : v === 'meeting' ? 'hop_kq' : 'xong'),
   doi_ket_qua: (n, v) => (v === 'bao_ph' ? 'bao_ph' : v !== 'meeting' ? 'xong' : n.title.includes('Xếp lịch họp') ? 'hop_doi' : 'hop_kq'),
   xong: (n, v) => (n.title.startsWith('Mọi việc con đã xong') ? 'con_xong' : v === 'bao_ph' ? 'bao_ph' : 'xong'),
-  dung: () => 'dung', bo: () => 'dung', huy_cha: () => 'dung', huy_hop: () => 'hop_huy', khan: () => 'khan', sua: () => 'sua_xong', binh_luan: () => 'binh_luan',
+  dung: (n) => (n.title.startsWith('Đã huỷ · ') ? 'khac' : 'dung'), bo: () => 'dung', huy_cha: () => 'dung', huy_hop: () => 'hop_huy', khan: () => 'khan', sua: () => 'sua_xong', binh_luan: () => 'binh_luan',
 };
 
 function loaiCua(n: TinXep): LoaiTinChuong {

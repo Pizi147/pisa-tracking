@@ -391,9 +391,9 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
       ))}
       {laS && !vang && nhapDuoc && (
         <div className="flex items-center gap-2" data-chon-nguoi ref={oNguoiChamRef}>
-          <span className="shrink-0 text-xs font-medium text-slate-300">{t('Người chấm')}{canChonGv && <span aria-hidden className="text-bad"> *</span>}</span>
+          <span className="shrink-0 text-xs font-medium text-slate-300">{t('GV chấm')}{canChonGv && <span aria-hidden className="text-bad"> *</span>}</span>
           <div className="min-w-0 flex-1 rounded-md" style={stSai(loi?.o === O_NGUOI_CHAM)}>
-            <ChonNguoi value={gv} onChange={setGv} nhom={ctx.khongCheo ? 'nhan_vien' : 'gv_speaking'} choNgoai macDinhTrong={t('Chưa chọn')} ariaLabel={t('Người chấm Speaking')} disabled={busy} />
+            <ChonNguoi value={gv} onChange={setGv} nhom={ctx.khongCheo ? 'nhan_vien' : 'gv_speaking'} choNgoai macDinhTrong={t('Chưa chọn')} ariaLabel={t('GV chấm Speaking')} disabled={busy} />
           </div>
         </div>
       )}
@@ -511,7 +511,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
           {nhapDuoc && !vang && daDoiVang && <button type="button" disabled className="nut-vang" title={t('Chưa tới tuần Test')}>{t('Vắng')}</button>}
           <span className="flex gap-2">
             {!onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy || trong} onClick={() => luu(false)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu')}</button>}
-            {onTiep && <button type="button" className={nut} disabled={busy || trong} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}
+            {onTiep && <button type="button" data-nut-luu className={nut} disabled={busy || trong} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}
             {onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy || trong} onClick={() => luu(true)}>{dangLuu === 'tiep' ? dangLuuChu : tiepEm ? t('Lưu · HV tiếp ›') : t('Lưu · bài tiếp ›')}</button>}
           </span>
         </>

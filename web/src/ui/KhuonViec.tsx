@@ -211,7 +211,7 @@ export function NutVaTiep({ chu, chuTiep, busy, tat, tiep, bam, luu, coDong = tr
   /* GD-4b (lời 36, dòng 40c ⓪): chân panel việc = "Đóng" · nút việc · "{việc} · việc tiếp ›" (chính, khi còn việc kế); mở lẻ = "Đóng" · nút việc (chính). */
   return <>
     {coDong && <NutDongPanel busy={busy} />}
-    <button type="button" className={`btn ${tiep ? '' : 'btn-primary'} min-h-[40px] px-4 font-bold`} disabled={busy || tat} onClick={() => luu(false)}>{busy && bam !== 'tiep' ? t('Đang lưu…') : chu}</button>
+    <button type="button" data-nut-luu className={`btn ${tiep ? '' : 'btn-primary'} min-h-[40px] px-4 font-bold`} disabled={busy || tat} onClick={() => luu(false)}>{busy && bam !== 'tiep' ? t('Đang lưu…') : chu}</button>
     {tiep && <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={busy || tat} onClick={() => luu(true)}>{busy && bam === 'tiep' ? t('Đang lưu…') : chuTiep}</button>}
   </>;
 }

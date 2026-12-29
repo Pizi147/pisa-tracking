@@ -79,7 +79,7 @@ export async function runPrP1YThucTests(t: any) {
 
   check('YT-a · bảng lớp trả MỌI HV (emLop, theo tên), soLs = số dòng lịch sử, catLs; không thêm câu đọc', () => {
     const { emCuaLop } = await_emCuaLop;
-    const lop = all(`SELECT ta.class_id AS id, MIN(ta.user_id) AS gvcn FROM teacher_assignments ta WHERE ta.is_core = 1 AND ta.status = 'active' GROUP BY ta.class_id ORDER BY ta.class_id LIMIT 3`);
+    const lop = all(`SELECT ta.class_id AS id, MIN(ta.user_id) AS gvcn FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id AND c.status != 'finished' WHERE ta.is_core = 1 AND ta.status = 'active' GROUP BY ta.class_id ORDER BY ta.class_id LIMIT 3`);
     assert(lop.length > 0, 'seed: có lớp có GVCN');
     for (const l of lop) {
       xoaNho();

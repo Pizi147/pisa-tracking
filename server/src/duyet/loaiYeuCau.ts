@@ -15,7 +15,7 @@ import { laMtFt,
   type CaseOutcome, type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat, type TruongYeuCau,
 } from '../../../shared/domain/index.ts';
-import { apDungKetThucCase, apDungKetThucPa, apDungXinXoa, caseCuaPa, caseTitleOf, dongKhepCase, dongKhepPa, huyQuyetDinhPa, moiHanTheCuaCase, moiHanTheCuaPa, moLaiCase, napTenCase, parseMetrics, respondToPlan } from '../cases/cases.ts';
+import { apDungKetThucCase, apDungKetThucPa, apDungXinXoa, caseCuaPa, dongKhepCase, dongKhepPa, huyQuyetDinhPa, moiHanTheCuaCase, moiHanTheCuaPa, moLaiCase, napTenCase, parseMetrics, respondToPlan, tenNganCaseSv } from '../cases/cases.ts';
 import { khoiPhucRac } from '../platform/khoiPhucRac.ts';
 import { apDungDoiPa, doiPaHuyDuoc, duLieuDoiPa, rutDoiPa, tenLoaiPa } from '../cases/doiPa.ts';
 import { apDungGiuPaGv, apDungKhongTheoDoi, quetGiuPaGv, rutKhongTheoDoi, suaKhongTheoDoi, tuChoiKhongTheoDoi } from '../cases/sosAuto.ts';
@@ -229,6 +229,8 @@ export function napTheoDoiTuong(conn: any, ds: YeuCauRow[], sql: string): Map<nu
     .map((r) => [r.id as number, r]));
   return new Map(ds.map((y) => [y.id, theoId.get(y.doi_tuong_id)]));
 }
+/** Tên Case trên thẻ: tên người đặt, không thì "Case Writing Task 2 · MT3" như Ngăn Case (Đợt 63c: không hiện "[MT3] … [SOS 2]"). */
+const tenCaseThe = (x: any): string => { const ten = (x.title ?? '').trim(); return ten && !ten.endsWith(' không đạt') ? ten : tenNganCaseSv(x); };
 /** N547 ③, dòng "Đánh giá sau Case" của thẻ Chốt Case: "MT1 5.5 → 6.0 · 26/40 câu"; bài đã sinh Case chưa có band → "Band 6.0". Không ghi điểm → null. */
 function chuDiemThe(x: any, ds: DongDiem[] | null): string | null {
   const m = docDiemChot(ds);
@@ -684,10 +686,10 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const x = ngu.them.get(yc.id);
       return {
         tieuDe: `Không cần theo dõi${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
-        dong: [...(x ? [caseTitleOf(x)] : []), `${nguoiXin(yc, ngu)} (${ngay(yc.tao_luc, ngu)}) · Lý do: ${yc.ly_do ?? ''}`],
+        dong: [...(x ? [tenCaseThe(x)] : []), `${nguoiXin(yc, ngu)} (${ngay(yc.tao_luc, ngu)}) · Lý do: ${yc.ly_do ?? ''}`],
         neuDuyet: 'Case và PA theo quy chế huỷ — không tính thất bại.',
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: yc.doi_tuong_id }) : undefined,
-        truong: { ht: [x ? caseTitleOf(x) : 'Case đã xoá'], dn: ['Bỏ Case'], canCu: canCuMoTa(x?.mo_ta_case), tuChoiThi: 'Case giữ nguyên.', quaHan: 'bỏ Case' },
+        truong: { ht: [x ? tenCaseThe(x) : 'Case đã xoá'], dn: ['Bỏ Case'], canCu: canCuMoTa(x?.mo_ta_case), tuChoiThi: 'Case giữ nguyên.', quaHan: 'bỏ Case' },
       };
     },
   },
@@ -1434,14 +1436,14 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       return {
         tieuDe: `Chốt Case${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
         dong: [
-          x ? caseTitleOf(x) : 'Case đã xoá',
+          x ? tenCaseThe(x) : 'Case đã xoá',
           `${nguoiXin(yc, ngu)} (${ngay(yc.tao_luc, ngu)}) · Kết quả: ${d.outcome ? CASE_OUTCOME_LABEL[d.outcome] : ''}`,
           ...(yc.ly_do ? [`Kết luận: “${chuTron(yc.ly_do)}”`] : []),
         ],
         neuDuyet: x?.so_chay ? `${x.so_chay} PA đang chạy sẽ dừng, Case hoàn thành` : 'Case hoàn thành',
         mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: yc.doi_tuong_id }) : x ? undefined : '',
         duLieu: x ? { caseId: yc.doi_tuong_id } : undefined,
-        truong: { ht: [x ? caseTitleOf(x) : 'Case đã xoá', ...(yc.trang_thai === 'cho' && x?.so_chay ? [`${x.so_chay} PA đang chạy`] : [])],
+        truong: { ht: [x ? tenCaseThe(x) : 'Case đã xoá', ...(yc.trang_thai === 'cho' && x?.so_chay ? [`${x.so_chay} PA đang chạy`] : [])],
           dn: ['Chốt Case', ...(d.outcome ? [`Kết quả: ${CASE_OUTCOME_LABEL[d.outcome]}`] : []), ...(diem ? [`Đánh giá sau Case: ${diem}`] : [])], canCu: canCuMoTa(x?.mo_ta_case), tuChoiThi: 'Case và PA chạy tiếp.', quaHan: 'Case hoàn thành, PA dừng' },
       };
     },

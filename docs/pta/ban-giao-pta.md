@@ -1,22 +1,20 @@
-# Bàn giao PTA Plan · 29/12/2026 tối
+# Bàn giao PTA Plan · 30/12/2026 sáng
 
-Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_cb1f6a4a-a5ef-47ba-a567-4c9277106b51` (nén 14 lần, chạy gần 24 giờ, chủ SP bảo chuyển). Tệp và git khác nhau thì tin git.
+Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_ac9044d2-8b31-44a3-a9d7-18dc390b5efd`. Tệp và git khác nhau thì tin git.
 
-**Sổ mới nhất nằm ở nhánh `claude/dot-62`, chưa vào main:** `plan.md` có N542 đến N548, `docs/pta/trang-thai.md` dòng 5 mới hơn. Đọc hai tệp đó trong worktree `D:/Github/Pisa-tracking/.claude/worktrees/dot-62`.
-
-Số kế tiếp: luật **N549** · **Đợt 63** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N556** · **Đợt 64** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
 ```
-Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_cb1f6a4a-a5ef-47ba-a567-4c9277106b51. Tôi là Phong Đỗ, chủ SP, không biết code.
+Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_ac9044d2-8b31-44a3-a9d7-18dc390b5efd. Tôi là Phong Đỗ, chủ SP, không biết code.
 
 Làm theo thứ tự:
 1. Đặt tên phiên này là "PTA Plan".
-2. Đọc CLAUDE.md, docs/pta/ban-giao-pta.md, dòng 5 của docs/pta/trang-thai.md trong worktree .claude/worktrees/dot-62, rồi F18 đến F25 và C23 trong docs/pta/so-tay.md.
-3. Xem git status, git log origin/main -5, gh pr list, git log origin/claude/dot-62 -8.
-4. Cất phiên cũ. Lời tôi: "di chuyển luôn archive cái cũ này đi và chuyển hết sang session planning mới nhé". Các phiên con đã tách khỏi phiên cũ, đừng cất chúng.
-5. Làm tiếp Đợt 62 theo mục "Việc dở". Báo tôi ngắn gọn là đã nhận việc, phần nào đang chạy, còn gì chờ tôi.
+2. Đọc CLAUDE.md, docs/pta/ban-giao-pta.md, dòng 5 của docs/pta/trang-thai.md, rồi F18 đến F25 và C23 trong docs/pta/so-tay.md.
+3. Xem git status, git log origin/main -5, gh pr list.
+4. Cất phiên cũ.
+5. Làm tiếp theo mục "Việc dở". Báo tôi ngắn gọn là đã nhận việc, phần nào đang chạy, còn gì chờ tôi.
 
 Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Khi tôi đã bảo chạy thì tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439; chỗ khó quyết thì đưa ảnh cho tôi trước. Phiên nào PR đã vào main thì cất luôn. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công. Không nói số ID với tôi, ghi tên HV, tên lớp. Gọi là "hệ thống", không gọi "máy".
 ```
@@ -25,33 +23,20 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 
 ## Việc dở, theo thứ tự
 
-**Đợt 62** (N539 đến N548): kế hoạch, bàn giao từng phần ở `docs/superpowers/specs/2026-12-29-dot-62/` trên `claude/dot-62`. Worktree gộp của PTA: `.claude/worktrees/dot-62`, sạch, đã đẩy. `node_modules` ở đó là lối tắt tới thư mục chính, gỡ trước khi dọn worktree. Chưa check đầy đủ, chưa mở PR.
+Đợt 62 và Đợt 63 đã xong. Không phiên con nào đang chạy.
 
-| Phần | Phiên, nhánh | Trạng thái |
-|---|---|---|
-| 62a, c, e, f, g | bảng Phiên con | xong, đã gộp, đã rà |
-| 62d | `claude/dot-62d-quyen-xem` `f6321b437` | xong, đã gộp cả N545, N548; lượt sửa cuối chưa ai rà |
-| 62j (N546) | PTA làm, `712f35087` | xong, `prDot62j` 3 đạt |
-| 62b | `claude/dot-62b-case` | năm lỗi rà đã gộp. Đang sửa bốn phép quá trần lượt mạng: `prDot20c` DC-1, DC-1b; `prDot28a` GB-8, GB-13 (main xanh) |
-| 62h, 62i (N543) | `claude/dot-62h-lich-su` | 62h đã gộp; 62i và sáu chỗ sau rà đang làm. Gộp nhánh này phải giữ các dòng `laLoiTam` ở `lenhChuyen.ts`, `buocTiep.ts` |
-| 62k (N547) | `claude/dot-62k-band-diem` | mới mở. Chặng 1 số buổi: code luôn. Chặng 2 Đánh giá band điểm: mockup, ba vai soi, PTA gửi chủ SP duyệt, rồi mới code |
+1. Chờ chủ SP trả lời 17 câu ở `docs/superpowers/specs/2026-12-30-dot-63/ke-hoach.md`, mục "Chờ chủ SP". Trả lời xong thì ghi `plan.md` (từ N556) và làm Đợt 64, kèm mục "Để sau" của kế hoạch Đợt 62 và 63.
+2. Các chỗ chưa bấm tay: mục "Để bấm thử cuối" ở `ban-giao-63a.md` đến `63d.md`.
 
-1. Phần nào báo xong: đọc bàn giao, gộp vào `claude/dot-62`. `server/src/tests/run.ts`, `shared/i18n/en.ts` xung đột thì giữ cả hai bên (`python "$TEMP/hop.py" <tệp>`). Rồi `npm run -s build:server`, chạy lẻ song song bằng nhóm khác nhau: `PISA_NHOM=k/9 PISA_CHI_TEP=prDot62x node dist-server/server/src/tests/run.js` (k = 2, 3, 4…), `npx tsc -p tsconfig.web.json --noEmit`. Chạy lẻ `anToan` có ba ca đỏ sẵn, main cũng đỏ y vậy.
-2. Đủ mọi phần: phiên 62h làm ý 5 của 62h (đổi chữ "máy" thành "hệ thống" cả web, khoảng 120 câu, cắt từ `claude/dot-62`).
-3. Rà: agent phụ, chỉ 62i, 62j, 62k và các chỗ sửa sau rà. Migrate của đợt: 62f ý 2, 4; 62g ý 6.
-4. So số việc từng vai trước và sau trên bản chép, một lượt check đầy đủ, một PR, gộp theo N439.
-5. Bấm bù: mục "Bấm bù" ở kế hoạch Đợt 61 và "Để bấm thử cuối" ở các bàn giao 62.
-6. Cất phiên, dọn worktree. Gửi chủ SP ảnh panel nhận thông tin (62i), ảnh BPXL.
+**Cách làm đêm 30/12:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, nên dùng trợ lý (`Agent`), mỗi trợ lý một worktree riêng, `node_modules` là lối tắt. Trợ lý bấm thử: `nguoi-dung-bam-thu`, mỗi lượt khoảng 35 phút. Chạy lẻ: tệp chuỗi phải `PISA_NHOM=1/9`, nhóm khác đỏ giả.
 
-**Việc nhỏ kèm Đợt 62:** 62c báo ở 1440 thông báo Hoàn tác che góc phải dưới hộp nhập điểm, chưa sửa. **35b và 35d phải lên web cùng lần.**
-
-**Giao việc:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, dùng trợ lý trong worktree riêng; tối đa hai, ba cái, cả máy một lượt check. Phần chạy cloud ở account khác: đưa khối chữ trong chat (N514, N519).
+**35b và 35d phải lên web cùng lần.**
 
 **Bẫy:** `node_modules` là lối tắt thì gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 
 ## Đang chờ chủ SP
 
-1. **Đã xong, mục Tất cả:** việc của HV không còn lớp có hiện không? Nay chọn từng GV thì thấy, Tất cả thì không, hai số lệch. PTA khuyên cho hiện, chỉ với HV chi nhánh mình. Chủ SP chọn thì giao phiên 62d.
+1. 17 câu sau bấm thử (mục trên).
 2. **Kết quả câu tra ở Turso** (N546): 28/12 có HV nào bị mất hẹn Lộ trình mới, Học tiếp không (dòng "Mất hẹn").
 3. Lớp, môn của HV mà chủ SP hỏi 29/12 (vụ lịch sử bị sửa, tên ở chat) (lớp UB FT 16): chủ SP tự sửa, PTA không sửa dữ liệu thật.
 4. Hai hồ sơ cùng tên ở lớp MB FT RF 14 có trùng không.
@@ -73,13 +58,7 @@ Web có mà khung chưa vẽ, lúc code phải GIỮ: "Mở tất cả lớp" v�
 
 ## Phiên con
 
-Đang làm, đã được nhắn báo về phiên planning mới:
-- 62b `local_843ae74e-463f-44ff-a05d-4fdc298e117d` · 62h `local_0711375a-2d50-434f-8a3a-877ce25dd049` · 62k `local_76234872-db6b-477b-8923-57e00b1e9291`
-
-Xong, giữ tới khi PR Đợt 62 vào main rồi cất:
-- 62a `local_e16ae6f2-0f9d-4637-88b1-1bf80689bbc5` · 62c `local_819db98e-ed63-461b-a62e-ba88a55d2c3d` · 62d `local_4771eb26-1ca9-431f-808a-552cc7467645` · 62e `local_e5f74a09-a699-4088-8631-90ab95ebf53a` · 62f `local_aea9b47b-e17f-4a3e-962b-bb6def233d78` (worktree `dot-60b-loi-web-f97ab2`, `node_modules` là lối tắt) · 62g `local_67b6de2e-70d3-4847-b194-cdc03b04a489`
-
-Các phiên này đã tách khỏi phiên planning cũ, app không tự báo khi chúng xong: chờ tin nhắn, hoặc xem `git fetch` và `list_sessions`.
+Chín phiên 62a đến 62k đã cất 30/12.
 
 "Duplicate skills cleanup" `local_474beb08-61b4-44ac-993c-3011cb947a20`: đừng cất. "MT FIX" `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02`: chủ SP bảo giữ nguyên. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở. Lượt do sự kiện tự động thì app không cho mở phiên cloud: mở sẵn trong lượt chủ SP nhắn, dặn phiên tự chờ.
 

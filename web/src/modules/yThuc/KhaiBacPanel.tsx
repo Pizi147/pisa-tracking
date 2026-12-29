@@ -67,9 +67,12 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
     setBac(goc.bac); setThang(goc.thang); setGhiChu(chu ?? goc.ghiChu); lf.datLai();
   }, [studentId, laSua, d?.khai?.bac, cho?.id, canDuyet]);
 
+  /* N539 ⑯: máy chủ báo không khai, không sửa được (Admin mở việc đã xong của người khác) → chỉ đọc. */
+  const chiDoc = !!d && !d.coTheKhai && !d.canSuaKhai;
+
   if (!studentId) return null;
   /* K2-18 (rà 16/12): khai lần đầu = đúng tên việc "Xác nhận cấp bậc vi phạm HV cũ" (dòng Công việc, chuông); sửa bậc đã khai giữ tên thao tác. */
-  const tieuDe = laSua ? t('Xác nhận / sửa cấp bậc vi phạm') : t('Xác nhận cấp bậc vi phạm HV cũ');
+  const tieuDe = laSua && !chiDoc ? t('Xác nhận / sửa cấp bậc vi phạm') : t('Xác nhận cấp bậc vi phạm HV cũ');
   if (loiTai) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><ErrorState message={loiTai.message} hint={loiTai.hint} status={loiTai.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><p className="mt-3 text-sm text-slate-400">{t('Đang tải…')}</p></KhungPanel>;
 
@@ -121,12 +124,12 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
 
   return (
     <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} hocVien={d.ten} dau={dau} onDong={onClose} quyChe={laSua ? null : quyCheKhaiBac()}
-      chan={daLuu && !doiSauLuu ? { chinh: onTiep ? <NutTiep onClick={onTiep} /> : undefined } : {
+      chan={chiDoc || (daLuu && !doiSauLuu) ? { chinh: onTiep ? <NutTiep onClick={onTiep} /> : undefined } : {
         daSua: doiSauLuu,
         conThieu: lf.conThieu(loi),
         trai: loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu} onThuLai={() => void luu()} /> : undefined,
         /* V12: có việc kế → "Lưu" phụ + "Lưu · việc tiếp ›" chính; không có → một nút như cũ. */
-        phu: onTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>{canDuyet ? t('Gửi Head duyệt') : t('Lưu')}</button> : undefined,
+        phu: onTiep ? <button type="button" data-nut-luu className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>{canDuyet ? t('Gửi Head duyệt') : t('Lưu')}</button> : undefined,
         chinh: onTiep
           ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luuRoiTiep(luu, onTiep)}>{canDuyet ? t('Gửi Head duyệt · việc tiếp ›') : t('Lưu · việc tiếp ›')}</button>
           : <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>{canDuyet ? t('Gửi Head duyệt') : laSua ? t('Lưu') : t('Xác nhận')}</button>,
@@ -147,6 +150,13 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
             : d.moHopDuyet ? <Link className="link whitespace-nowrap font-semibold" to={duongThe(cho.id, 'duyet')}>{t('Mở Chờ duyệt')} ›</Link> : null}
         </p>
       )}
+      {chiDoc ? (
+        <Khoi tieuDe={t('Bậc HV đã tới')}>
+          <p className="m-0 text-sm font-semibold">{d.khai ? bacDu(tenBac(d.khai.bac)) : t('Chưa khai')}</p>
+          {d.khai?.thang && <Truong nhan={t('Ngày / tháng xử lý')}><p className="m-0 text-sm">{hienONgay(d.khai.thang, 'ngay-hoac-thang')}</p></Truong>}
+          {d.khai?.ghiChu && <Truong nhan={t('Ghi chú')}><p className="m-0 whitespace-pre-line text-sm">{d.khai.ghiChu}</p></Truong>}
+        </Khoi>
+      ) : <>
       <Khoi tieuDe={t('Bậc HV đã tới')} luat={t('Dùng khi bậc trên web chưa đúng; lần xử lý cũ giữ.')}>
         {/* MOCKUP-1111 K5: cùng hàng chip một bấm với panel cả lớp (cỡ lớn); bậc đã khai = chip nền nhạt. */}
         <div {...lf.o(loi, 'bac')}>
@@ -171,6 +181,7 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
           </Truong>
         )}
       </Khoi>
+      </>}
     </KhungPanel>
   );
 }

@@ -37,7 +37,7 @@ export function useThaoTacO(data: FtSheet, onReload: () => void) {
 
   const hopTt = mo && (
     <HopThaoTacMt thaoTac={mo.tt} attemptId={mo.aid} skill={mo.c.assessedSkill} ct={null} laThuong={false} quanLy={!!q?.canPlan} gvcn={!!q?.laGvcn} trongHop={trongKhung}
-      row={{ periodId: mo.c.periodId ?? null, weekStart: mo.c.weekStart ?? null, deadline: mo.c.deadline }} hocVien={mo.ten} lop={data.classCode}
+      row={{ periodId: mo.c.periodId ?? null, weekStart: mo.c.weekStart ?? null, deadline: mo.c.deadline, sit: mo.c.sitStatus }} hocVien={mo.ten} lop={data.classCode}
       onClose={() => setMo(null)} onDone={onReload} />
   );
   return { cua, hopTt };

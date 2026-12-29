@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
@@ -32,7 +32,11 @@ export function ODoiCham({ ds: dau, chu, ptId, onTaiLai, ghiLop = false }: { /**
   const khoa = (m: Mon) => `${m.classId}|${m.kn}|${m.tuan}`;
   /* PTA rà 15/12: Phụ trách = người giữ việc (không theo người giữ nhóm); không dòng nhỏ tạm cho nhóm vừa chuyển — toast + Hoàn tác đã báo. */
   const ten = chu;
-  const dong = () => { setMo(false); setLoi(null); nut.current?.focus(); };
+  /* Đọc lại việc là panel dựng lại (bớt môn vừa chuyển), hộp mất theo → còn bài khác thì hoãn tới lúc đóng hộp. */
+  const hoan = useRef<(() => void)[]>([]);
+  const chayHoan = () => { for (const f of hoan.current.splice(0)) f(); };
+  useEffect(() => chayHoan, []);   // eslint-disable-line react-hooks/exhaustive-deps -- đóng panel khi hộp còn mở
+  const dong = () => { setMo(false); setLoi(null); nut.current?.focus(); chayHoan(); };
   const gui = (m: Mon, theoDangDay: boolean, nguoiGiu: number, hoanTac = false) =>
     api.post<{ theoDangDay: boolean }>('/doi-nguoi-cham', { classId: m.classId, kn: m.kn, tuan: m.tuan, theoDangDay, nguoiGiu, ...(hoanTac ? { hoanTac } : {}) });
   const lamMoi = (classId: number) => { invalidate('/my-work'); invalidate('/tong-quan'); invalidate('/cham/lich-test'); invalidate(`/classes/${classId}`); onTaiLai?.(); };
@@ -44,14 +48,13 @@ export function ODoiCham({ ds: dau, chu, ptId, onTaiLai, ghiLop = false }: { /**
     try {
       await gui(m, theoDangDay, tu.id);
       dat(m, theoDangDay);
-      lamMoi(m.classId);
-      baoDaGiao?.();   // việc rời "Của tôi" — danh sách giữ panel đang mở
+      hoan.current.push(() => { lamMoi(m.classId); baoDaGiao?.(); });   // việc rời "Của tôi" — danh sách giữ panel đang mở
       const key = `doi-cham:${khoa(m)}`;
       toast.hoanTac(t('Đã chuyển bài {mon} cho {ten} chấm', { mon: m.ten, ten: sang.ten }), async () => {
         try { await gui(m, !theoDangDay, sang.id, true); dat(m, !theoDangDay); lamMoi(m.classId); toast.push('ok', t('Đã hoàn tác'), { key }); }
         catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
       }, { key });
-      dong();
+      if (ds.every((x) => khoa(x) === khoa(m) || x.theoDangDay === theoDangDay)) dong();   // còn bài chưa chuyển: hộp ở lại
     } catch (e: any) {
       setLoi(e?.message ?? t('Không lưu được'));
       if (e instanceof ApiError && e.status === 409) lamMoi(m.classId);
@@ -59,7 +62,7 @@ export function ODoiCham({ ds: dau, chu, ptId, onTaiLai, ghiLop = false }: { /**
   };
   return (
     <span>
-      <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={mo} aria-label={t('Đổi người chấm: {ten}', { ten })} onClick={() => setMo(!mo)}>
+      <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={mo} aria-label={t('Đổi người chấm: {ten}', { ten })} onClick={() => (mo ? dong() : setMo(true))}>
         <NguoiAnh id={ptId} ten={ten} /><span aria-hidden className="mui">▾</span>
       </button>
       {mo && (

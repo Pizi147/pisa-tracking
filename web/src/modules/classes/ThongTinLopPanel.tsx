@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { api, invalidate } from '../../lib/api.ts';
+import { api, cauHoanTacTrung, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
@@ -158,9 +158,10 @@ function PhanLop({ lop, suaDuoc, doiDuoc, onDone }: {
         toast.hoanTac(t('Đã lưu thông tin lớp'), async () => {
           try {
             await api.patch(`/classes/${lop.id}/thong-tin`, cu, { hoi: async () => true });
-            invalidate('/classes'); invalidate('/ref/classes'); invalidate('/hoc-vien-lop');
-            onDone();
-          } catch (e: any) { toast.push('error', e.message); }
+          } catch (e: any) { toast.push('error', cauHoanTacTrung(e)); }
+          /* Người khác vừa sửa thì màn cũng về số mới. */
+          invalidate('/classes'); invalidate('/ref/classes'); invalidate('/hoc-vien-lop');
+          onDone();
         }, { key: `doi-ct:${lop.id}` });
       } else toast.push('ok', t('Đã lưu thông tin lớp'));
       setDangSua(false);
