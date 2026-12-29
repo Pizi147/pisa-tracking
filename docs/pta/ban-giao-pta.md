@@ -23,7 +23,7 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 
 ## Việc dở, theo thứ tự
 
-Đợt 62 và Đợt 63 đã xong. Không phiên con nào đang chạy.
+Đợt 62 (#3696) và Đợt 63 (#3697) đã vào main 30/12, đều check đạt (11.160 và 11.208 phép), chưa deploy. Không phiên con nào đang chạy. Máy đã dọn 30/12.
 
 1. Chờ chủ SP trả lời 17 câu ở `docs/superpowers/specs/2026-12-30-dot-63/ke-hoach.md`, mục "Chờ chủ SP". Trả lời xong thì ghi `plan.md` (từ N556) và làm Đợt 64, kèm mục "Để sau" của kế hoạch Đợt 62 và 63.
 2. Các chỗ chưa bấm tay: mục "Để bấm thử cuối" ở `ban-giao-63a.md` đến `63d.md`.
@@ -91,17 +91,10 @@ Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đ
 ## Mẹo
 
 - `plan.md` là LF và có đúng một `\r` lẻ phải giữ. `CLAUDE.md`, `trang-thai.md` (tối đa 80 dòng), `so-tay.md`, `ban-giao-pta.md`, `DESIGN.md` và phần lớn tệp trong thư mục spec là CRLF: sửa bằng Python `open(..., newline='')`, `PYTHONUTF8=1`.
-- Đồ nghề mới nhất: `C:\Users\Admin\AppData\Local\Temp\claude\s\344720032761\scratchpad\v75\`: `lib.mjs` (chụp khung), `gop2/cuoi.mjs` (mở mọi màn, báo lỗi và tràn), `gop2/xem.mjs`, `quet-ten2.py`, `mo-gop.sh`, `gop-code.sh`, `de-bai-ve.md`, `de-bai-sua2.md`, `de-bai-ke-hoach.md`.
-- Đồ cũ `<S>` = `C:\Users\Admin\AppData\Local\Temp\claude\s\915078917240\scratchpad`, chép cái cần sang scratchpad của mình:
-  - `mo-gop.sh <nhánh> "<tiêu đề>"`: đẩy, mở, gộp PR tài liệu; sau đó tự về main, pull, xoá nhánh. `gop-code.sh <PR> <sha đủ> <nhánh>`. `quet-ten2.py`: quét tên HV trước khi commit ("Xếp lịch" là báo nhầm).
-  - `v75/lib.mjs`, `chup74b.mjs`, `ghep.py`: chụp tệp mockup và ghép ảnh. `v75/nen/`: chụp thêm màn web (`sh mo.sh` mở web dữ liệu giả ở cổng 4477 / 5477, `node chup.mjs '<lọc>' <số luồng>`, `sh tat.sh`; `them.py` đã chạy, không chạy lại). Thêm màn ở `canh.mjs`.
-  - `chep/q.py` cũ đã bị dọn. Bản mới (từ `mig.sqlite`): `python C:/Users/Admin/AppData/Local/Temp/claude/s/686234071038/scratchpad/chep/q.py "SELECT …"`, chỉ đọc.
-  - Đường nối `node_modules` ở `v75/app`, `mt0`, `ra34`: gỡ bằng `cmd /c rmdir`, không xoá đệ quy.
+- Đồ nghề (gom lại 30/12, thư mục nháp cũ đã dọn): `C:\Users\Admin\AppData\Local\Temp\claude\s\853520306583\scratchpad\do-nghe\`: `mo-gop.sh` (đẩy, mở, gộp PR tài liệu), `gop-code.sh <PR> <sha đủ> <nhánh>`, `go-en-run.py`, `hop.py` (gỡ xung đột `en.ts`, `run.ts`), `quet-ten.py` (quét tên HV trên nhánh, chạy với `PYTHONIOENCODING=utf-8`; "Xếp lịch" là báo nhầm), `so-viec.mjs <bản chép> <tệp ra>` (việc của từng người, chạy ở gốc bản đã build), `pw/node_modules/playwright/index.mjs`. Bấm thử: `../bam-thu/DE-BAI.md`, `goc.sqlite`, `chay-vite.mjs`.
 - Bản chép dữ liệu thật (`chep/`, `mt0/`, `D:/Github/pisa-mig/mig.sqlite`): không commit, không đưa lên cloud; `mig.sqlite` chỉ đọc.
 - Tài khoản thử trên bản chép: Quản trị 6 · Head 35, 60, 64 · GĐCN 33, 40, 32, 23 · TVV 73, 68, 69, 74 · CX 72, 70 · BPXL 75, 79, 86 · Admin 56, 59, 65 · GVCN 11, 31, 44, 8, 21. Vai trong dữ liệu giả của v75: 7 GVCN · 9 GV Speaking · 10 GV L R W · 2 Head · 26 Admin · 27, 28 TVV · 33 BPXL.
 - Bộ skill dọn lại tối 25/12: `kiem.mjs` và các skill trùng cũ có bản lùi ở `~/.claude/backups/skills-trung-2026-12-25/`. Quy trình chung mọi dự án: `~/.claude/quy-trinh.md`.
 - Phiên cloud nhắn bằng `SendMessage` tới id `session_…` (id `task_…` không nhắn được); không dùng được lệnh đọc nội dung phiên cloud, theo qua GitHub.
 - Gộp PR (K24): `CLEAN` + đúng sha, kiểm MERGED rồi mới xoá nhánh. Commit và mô tả PR không có dòng ghi công. Không commit `docs/anh/`.
 - Không push nhánh cục bộ `docs/pta-ban-giao-19-12`. Không đụng worktree `giao-dien-dong-bo`, `hvl-ds-1-51756c`. Hai worktree `hvl-lop-c-5ca490`, `pr-d-ho-so-hv-dang-cho-b3a438` là của phiên 41b, 39d đã cất 27/12, app tự dọn.
-- Đồ nghề 27/12 ở `C:\Users\Admin\AppData\Local\Temp\claude\s\686234071038\scratchpad\`: `go-en-run.py` (gỡ xung đột `en.ts`, `run.ts`), `quet-nhanh.py` (quét tên HV trên nhánh), `42b2\` (dựng CSDL mẫu, mở app cổng 4860 / 5860, chụp ảnh: `mo.sh`, `tat.ps1`, `lib.mjs`), `pr-*.md` (mẫu mô tả PR).
-- Đồ nghề 29/12 ở `C:\Users\Admin\AppData\Local\Temp\claude\s\476944631065\scratchpad\`: `mo-gop.sh`, `gop-code.sh`, `quet-ten2.py` (chạy với `PYTHONUTF8=1`; quét worktree khác thì đổi dòng `chdir`), `doi-gv/` (chạy hàm quét trên bản chép), `td/` (app demo cổng 4870 / 5870), `bam-thu/m1…m12/bao-cao.md`. Playwright: `C:/Users/Admin/AppData/Local/Temp/claude/s/019781932272/scratchpad/pw/node_modules/playwright/index.mjs`.
