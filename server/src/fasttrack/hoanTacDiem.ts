@@ -66,7 +66,9 @@ export const BANG_LUU_DIEM = (): [bang: string, dk: string][] => [
   ['viec_bao_ph_lan', 'viec_id IN (SELECT id FROM viec_bao_ph WHERE student_id = ?1)'], ['viec_sos_cha', 'attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?1)'],
   ['nghia_vu', dauKhoa('khoa', `'bai:' || ${LUOT}`)], ['journey_events', 'student_id = ?1'], ['thung_rac', 'rowid > ?6'],
   ...(['viec_theo_doi', 'viec_giao_lan'].map((b) => [b, `${theoViec().replaceAll('?1', '?3')} OR (loai = 'sos' AND ref_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?1))`]) as [string, string][]),
-  ['notifications', `rowid > ?5 OR dedup_key = 'case-mt:' || ?4 OR rowid IN (SELECT n.rowid FROM (${tinCua().map(([ids, dau]) => `SELECT j.value || x.id AS k FROM json_each('${JSON.stringify(dau)}') j, (SELECT id FROM ${ids}) x`).join(' UNION ALL ')}) t
+  ['notifications', `rowid > ?5 OR dedup_key = 'case-mt:' || ?4
+    OR dedup_key IN (SELECT 'vang_lop:' || a.class_id || ':' || substr(r.week_start, 1, 10) FROM assessment_scores s JOIN assessment_attempts a ON a.id = s.attempt_id JOIN report_periods r ON r.id = s.no_show_period_id WHERE s.attempt_id = ?2)
+    OR rowid IN (SELECT n.rowid FROM (${tinCua().map(([ids, dau]) => `SELECT j.value || x.id AS k FROM json_each('${JSON.stringify(dau)}') j, (SELECT id FROM ${ids}) x`).join(' UNION ALL ')}) t
     JOIN notifications n ON n.dedup_key = t.k OR (n.dedup_key > t.k || ':' AND n.dedup_key < t.k || ';'))`],
 ];
 /** Lần lưu có thể làm dòng thôi khớp điều kiện mà dòng vẫn còn (xoá Case gỡ dấu trỏ ở việc, đóng thẻ của nó): lần chụp sau tìm thêm theo số dòng đã chụp trước (?7). */
@@ -277,6 +279,11 @@ function hoanTacDiemMt(conn: any, p: Principal, g: BanGhiDao): { score: any; giu
     capNhatConOCho([id]);
   }
   if (tinDoi || !tron) goChuCase([id]);
+  /* Tin "n HV vắng" của lớp chung nhiều HV: không trả y dòng cũ được (có HV khác vừa vắng, vừa thi) thì tính lại từ dấu vắng hiện có. */
+  for (const [khoa, cu] of new Map(ca.filter((m) => m.bang === 'notifications' && m.k !== 'tao').flatMap((m) => m.truoc.filter((d) => String(d.dedup_key).startsWith('vang_lop:')).map((d) => [d.dedup_key as string, d] as const)))) {
+    const [, lop, tuan] = khoa.split(':');
+    if ((conn.prepare('SELECT body FROM notifications WHERE dedup_key = ?').get(khoa) as any)?.body !== cu.body) capNhatTinVang(Number(lop), tuan, false, demoToday());
+  }
   const sau = conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(id, kn) as any;
   writeAudit({ actorUserId: p.userId, action: 'score.edit', entityType: 'assessment_attempt', entityId: id, entityLabel: kn, before: nay.get(dich.r), after: { ...sau, lyDo: 'Hoàn tác' } });
   return { score: sau ?? null, ...(giuCase.length ? { giuCase } : {}) };
@@ -303,13 +310,13 @@ function viecMtTruoc(muc: readonly MucDao[], id: number): MucDao[] {
     return m.bang === 'notifications' && dauTin.some((x) => `${d.dedup_key}:`.startsWith(x));
   });
 }
-/** Tin gộp "Việc mới · Case SOS · n HV" chung nhiều HV: lượt khác vừa vào hay ra thì không trả dòng tin (không được chặn Hoàn tác, không được mất HV kia) — `goChuCase` rút riêng HV này. */
+/** Tin gộp chung nhiều HV ("Việc mới · Case SOS · n HV", "n HV vắng"): lượt khác vừa vào hay ra thì không trả dòng tin (không được chặn Hoàn tác, không được mất HV kia); `goChuCase` rút riêng HV này, `capNhatTinVang` tính lại. */
 function boTinGopDaDoi(conn: any, muc: MucDao[]): { muc: MucDao[]; tinDoi: boolean } {
-  const laGop = (d: any) => String(d.dedup_key ?? '').startsWith('case-mt:');
+  const laGop = (d: any) => /^(case-mt|vang_lop):/.test(d.dedup_key ?? '');
   const gop = muc.filter((m) => m.bang === 'notifications' && m.k !== 'xoa').flatMap((m) => m.sau.filter(laGop));
   if (!gop.length) return { muc, tinDoi: false };
-  const nay = new Map((conn.prepare('SELECT id, title, hv FROM notifications WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(gop.map((d) => d.id))) as any[]).map((d) => [d.id, d]));
-  const doi = new Set(gop.filter((d) => nay.get(d.id)?.title !== d.title || nay.get(d.id)?.hv !== d.hv).map((d) => d.id));
+  const nay = new Map((conn.prepare('SELECT id, title, hv, body FROM notifications WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(gop.map((d) => d.id))) as any[]).map((d) => [d.id, d]));
+  const doi = new Set(gop.filter((d) => nay.get(d.id)?.title !== d.title || nay.get(d.id)?.hv !== d.hv || nay.get(d.id)?.body !== d.body).map((d) => d.id));
   if (!doi.size) return { muc, tinDoi: false };
   const giu = (m: MucDao, ds: any[]) => ds.filter((_, i) => !doi.has(m.sau[i].id));
   return { muc: muc.map((m) => (m.bang === 'notifications' && m.k !== 'xoa' ? { ...m, truoc: giu(m, m.truoc), sau: giu(m, m.sau) } : m)), tinDoi: true };

@@ -276,7 +276,7 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
 /** Đã đóng việc MT cũ cho lượt này (nhật ký trên lượt MỚI) — mỗi MT mới một lần, để việc người dùng Khôi phục không bị đóng lại khi lưu lại điểm. */
 export const DA_THAY_MT = 'sos_coordination.thay_mt';
 /** Đợt 35d: Hoàn tác lần lưu làm lượt chốt đã mở lại việc của lượt cũ → chốt lại thì đóng lại được. */
-export const GO_THAY_MT = 'sos_coordination.go_thay_mt';
+const GO_THAY_MT = 'sos_coordination.go_thay_mt';
 export function goThayMt(luot: readonly number[], nguoi: number): void {
   for (const id of luot) writeAudit({ actorUserId: nguoi, action: GO_THAY_MT, entityType: 'assessment_attempt', entityId: id });
 }

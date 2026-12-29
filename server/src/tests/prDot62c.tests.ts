@@ -166,6 +166,7 @@ export async function runPrDot62cTests(t: YThucTestKit) {
   const phoiHop: any = await import('../yThuc/phoiHop.ts');
   const chonBuoc: any = await import('../yThuc/chonBuocSos.ts');
   const absence: any = await import('../fasttrack/absence.ts');
+  const tv: any = await import('../keHoach/tinVang.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { chayHenNgay }: any = await import('../db.ts');
   const CAC_BANG = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao')`).map((r) => r.name as string);
@@ -346,5 +347,19 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     chay(`UPDATE sos_coordination_actions SET status = 'done', remove_reason_code = NULL, note = 'đã làm' WHERE id = ?`, b.id);
     hoanTac(r.dao);
     bang([viecCua(x.m1).find((v) => v.id === b.id)!.status, dongThay(x.m1)], ['done', 0], 'bước người khác đã làm giữ, bước còn lại mở');
+  }));
+  check('D62c-5f · nhập điểm vào ô từng ghi vắng thì tin "n HV vắng" của BPXL bớt HV đó; Hoàn tác trả lại, kể cả khi HV khác vừa vắng thêm ở giữa', thu(() => {
+    const T1 = addDays(T2, -7), khoa = `vang_lop:${FT}:${T1}`;
+    const vang = (h: any) => { const m = h.luot(1, addDays(T2, 7)); chay(`INSERT INTO assessment_scores (attempt_id, skill, no_show_period_id, no_show_at, no_show_settled_at, entered_at, entered_by) VALUES (?, 'listening', ?, '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', ?)`, m, pid(T1), HEAD.userId); lam(() => tv.capNhatTinVang(FT, T1, true, TODAY)); return m; };
+    const hvTin = () => { const r = one('SELECT hv FROM notifications WHERE dedup_key = ?', khoa); return r ? (JSON.parse(r.hv) as number[]).sort((x, y) => x - y) : []; };
+    const a = hvFt(), m = vang(a), co = hvTin();
+    assert(co.includes(a.sid), `ca vô nghĩa: tin vắng ${co}`);
+    const luu = () => nhap(m, 'listening', { rawScore: 20 });
+    thu(() => { luu(); assert(!hvTin().includes(a.sid), 'ca vô nghĩa: nhập điểm mà tin vẫn kể HV'); })();
+    bang(vong(luu, 'ô từng vắng'), [], 'lệch');
+    chay('DELETE FROM assessment_scores WHERE attempt_id = ?', m); const n = hvFt(), m1 = vang(n), r = nhap(m1, 'listening', { rawScore: 20 }), b = hvFt();
+    vang(b);
+    hoanTac(r.dao);
+    bang([hvTin().includes(n.sid), hvTin().includes(b.sid)], [true, true], 'hai HV cùng còn trong tin');
   }));
 }
