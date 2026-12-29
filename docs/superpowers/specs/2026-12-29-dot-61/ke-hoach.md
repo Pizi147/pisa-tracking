@@ -122,7 +122,7 @@ Bấm thử lượt cuối (K13), 12 mảng ở `../2026-12-29-bam-thu-cuoi/danh
 93. Phân tích › Thi thật mở ra trống trong khi tab Chi nhánh ghi 14 HV thi: khoảng thời gian mặc định của hai tab như nhau, hoặc ghi rõ khoảng đang xem.
 94. "tuần 10" ở Hồ sơ HV, "tuần 9" ở Hồ sơ Lớp cùng ngày: tra luật D17 trước; đúng luật (tuần của HV khác tuần của lớp) thì để.
 
-## Chờ chủ SP (không làm)
+## Chờ chủ SP: ĐÃ TRẢ LỜI HẾT 29/12 (N539), làm ở Đợt 62
 - HV Tạm dừng rồi Quay lại: bước SOS của TVV, GVCN đóng luôn. Khuyên mở lại đúng bước đã đóng.
 - Thẻ "Bỏ n phần" chỉ duyệt cả gói. Khuyên cho duyệt từng phần.
 - Head thu hồi lần xử lý đã giao việc họp: BPXL, CX không có tin huỷ (TVV có). Khuyên báo cả hai.
