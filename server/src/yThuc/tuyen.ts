@@ -48,6 +48,7 @@ import { viecBanGiao, type ViecBanGiao } from '../classes/banGiao.ts';
 
 /* LPB-0 (N73 ④, 4.7): + `chuyen_lop` khoá = id lệnh chuyển lớp (một em) · `doi_gv` khoá = id việc Nhận thông tin · Đổi GV (một lần lưu × lớp — không em). */
 /* N204 H1 (chủ SP 11/12): + `chuyen_lop_lo` khoá = lệnh neo của một LẦN chuyển (lô lớp nguồn × ngày ra lệnh) — tuyến của khung việc chính Chuyển lớp. */
+export const KHONG_XEM_TUYEN = 'Bạn không xem được việc này.';
 export const LOAI_TUYEN = ['vi_pham', 'phoi_hop', 'tinh_hinh', 'cap_bac', 'chuyen_lop', 'doi_gv', 'chuyen_lop_lo'] as const;
 export type LoaiTuyen = (typeof LOAI_TUYEN)[number];
 export type TrangThaiBuoc = 'xong' | 'dang' | 'cho' | 'bo' | 'tam_dung';
@@ -1200,7 +1201,7 @@ const gioBuocLo = () => {
  *  "Không tìm thấy tuyến việc." — người mở link chuông ngoài quyền đọc được lý do. */
 function tuyenXem(p: Principal, k: KhoaTuyen) {
   const t = themViecCon(dungLo([k]))[0];
-  if (!t || !xemKhung(p, t)) throw notFound('Bạn không xem được việc này.');
+  if (!t || !xemKhung(p, t)) throw notFound(KHONG_XEM_TUYEN);
   return t;
 }
 

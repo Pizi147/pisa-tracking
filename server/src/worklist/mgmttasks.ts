@@ -862,7 +862,7 @@ const nguoiLucXongVh = (taskId: number): number | null => {
 /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú của việc tay — chữ đang lưu + quyền ghi (`PUT /giao-viec/van_hanh/:id/chu`). */
 export function ketQuaVh(p: Principal, taskId: number): { ten: string; ghiThay: () => void; ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coThe: boolean } {
   const t = docTask(taskId);
-  if (!quyenXem(p, t).xem) throw forbidden('Công việc này không được giao cho bạn.');
+  if (!quyenXem(p, t).xem) throw forbidden('Việc này ngoài phạm vi của bạn.');
   return { ten: t.title, ghiThay: () => ghiLamThay(p, t), ketQua: t.kq_noi_dung != null ? { noiDung: t.kq_noi_dung, suaBoi: t.kq_ten ?? null, suaLuc: t.kq_sua_luc ?? null } : null, coThe: coTheCapNhat(p, t) };
 }
 
@@ -943,7 +943,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
    */
   const cua = () => {
     const t = docTask(taskId), q = quyenXem(p, t);
-    if (!q.xem) throw forbidden('Công việc này không được giao cho bạn.');
+    if (!q.xem) throw forbidden('Việc này ngoài phạm vi của bạn.');
     return { t, q };
   };
   const soNguoi = (v: unknown) => (v != null && /^\d+$/.test(String(v)) ? Number(v) : null);

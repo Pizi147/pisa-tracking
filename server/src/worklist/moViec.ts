@@ -7,14 +7,14 @@
 import { db } from '../db.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { bangLop, boVaiBpxl, can, laVaiThat, loadPrincipal, type Principal } from '../permissions.ts';
-import { forbidden, loi, notFound, type HttpError } from '../util.ts';
+import { HttpError, forbidden, loi, notFound } from '../util.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { khoaGopCu, khoaGopCua, khoaGopTruocDot16 } from '../../../shared/domain/gopViec.ts';
 import { daXongCua, daXongCuaNguoi, dongDaXong } from '../phanTich/viecDaXong.ts';
 import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
-import { docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
+import { KHONG_XEM_TUYEN, docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
 import { dangVietOTungGiu } from '../classes/baoCaoPh.ts';
 import { requireViewStudent } from '../yThuc/access.ts';
 import { xemXuLy } from '../yThuc/xuLy.ts';
@@ -53,6 +53,10 @@ const dongXemViec = (p: Principal, t: KhoaTuyen, loai: string, id: number): Dong
     classCode: qua.t.em?.lop ?? qua.t.lop?.code ?? null, tieuDe: qua.b.ten });
 };
 
+/** Đợt 63b: link việc ngoài phạm vi báo MỘT câu ở mọi loại việc; mã 403 / 404 của từng cổng giữ nguyên. */
+export const NGOAI_PHAM_VI = 'Việc này ngoài phạm vi của bạn.';
+const ngoaiPhamVi = (e: any): unknown => (e?.status === 403 || e?.message === KHONG_XEM_TUYEN ? new HttpError(e.status, NGOAI_PHAM_VI, e.details) : e);
+
 /** Đợt 3 (bấm thử): mở bằng link / chuông cũng có Khẩn (`khanDuoc`) như dòng ở "Tất cả" (0 câu — vai nạp sẵn). */
 export function moViecTheoKhoa(p: Principal, khoa: string, theo = true): Dong {
   let d: Dong | null = null, loi: unknown = null;
@@ -68,7 +72,7 @@ export function moViecTheoKhoa(p: Principal, khoa: string, theo = true): Dong {
     if (x.khoa === khoa) continue;
     try { return moViecTheoKhoa(p, x.khoa, false); } catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; }
   }
-  if (!d) throw loi;
+  if (!d) throw ngoaiPhamVi(loi);
   if (cu) d = { ...d, ownerId: cu.g.pt, owner: cu.g.ten, mine: false, doiNguoi: undefined, daGiaoCho: cu.g.ten ?? '', ...(cu.lam ? {} : { chiXem: true }) };
   ganKhanDuoc(p, [d as unknown as WorkItem]);
   return d;
@@ -284,7 +288,11 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
   /* Danh sách có thì link mở được: người làm không ở bộ chọn người (TVV với CX, Admin), dòng cũ không có trong sổ người làm. Chỉ khi các đường trên không thấy. */
   const d = dongDaXong(p, khoa);
   if (d) return { ...d, owner: d.nguoiXong ?? null, mine: d.ownerId === p.userId } as unknown as Dong;
-  throw hetViecCham(p, khoa) ?? loi ?? notFound('Không tìm thấy việc.');
+  /* Đợt 63b: việc đang mở của người khác mà người xem không thấy → "ngoài phạm vi", không phải "không tìm thấy". Tra bằng góc Quản trị, chỉ khi mọi đường trên đã hết. */
+  const het = hetViecCham(p, khoa) ?? ((loi as HttpError | null)?.status === 403 ? loi : null);   // 404 của `gvDangXem` nói về người, không về việc
+  if (het) throw het;
+  const qt = nguoiXemGoc(null);
+  throw notFound(qt && qt !== p.userId && dongDangMo(loadPrincipal(qt), khoa, lop ? { chiLop: lop } : {}) ? NGOAI_PHAM_VI : 'Không tìm thấy việc.');
 }
 
 /** N549: người xem đang theo dõi hoặc đã giao đúng việc này (dòng `viec_khoa` của khoá), hoặc đang theo dõi Case của việc. */

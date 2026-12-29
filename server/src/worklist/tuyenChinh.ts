@@ -245,6 +245,7 @@ function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stop
     const cl = moi === 'done' ? nguoiChuyenLop(ds.filter((d) => d.l === 'chuyen_lop').map((d) => d.k), true) : null;   // N539 ㉑: ghi xong → chỉ người liên quan
     const tin = ds.filter((d) => d.title).map((d) => ({ id: d.id, tieuDe: d.title!, khoa: luc0, boQua, chi: chiBao?.get(d.id) ?? (d.l === 'chuyen_lop' ? cl?.get(d.k) : undefined), rieng: [...chiBao?.get(d.id) ?? []], duongRieng: '/cong-viec',
       suKien: moi === 'done' ? 'xong' as const : moi === 'stopped' ? 'dung' as const : 'tien_do' as const,
+      ...(d.l === 'doi_gv' && moi === 'stopped' ? { nhan: 'Đã huỷ' } : {}),   // Đợt 63b: huỷ lịch đổi GV
       chiTiet: moi === 'done' ? 'Tự xong theo việc con' : moi === 'stopped' ? chu : 'Mở lại theo việc con' }));
     if (dangGom) dangGom.push({ boi, tin });   // người theo dõi mặc định: đọc khi gửi cả lượt
     else {

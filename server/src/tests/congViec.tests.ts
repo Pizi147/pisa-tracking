@@ -578,7 +578,7 @@ export async function runCongViecTests(t: YThucTestKit) {
   check('PR-Ra · LỖ CŨ trên main đã sửa: canSeeBoard chỉ hỏi VAI TRÒ (Quản lý ở BẤT KỲ chi nhánh) chứ không hỏi ĐÚNG chi nhánh của việc — Quản lý Monbay không xem/cập nhật được việc của chi nhánh khác', () => {
     const cpBranchId = (conn.prepare(`SELECT id FROM branches WHERE code = 'CP'`).get() as any).id as number;
     const cpTask = mgmt.createMgmtTask(P.admin, { title: 'Việc Cẩm Phả thử phạm vi', group: 'teacher', branchId: cpBranchId });
-    assertThrows(() => mgmt.mgmtTaskDetail(P.mbManager, cpTask.id), /không được giao cho bạn/,
+    assertThrows(() => mgmt.mgmtTaskDetail(P.mbManager, cpTask.id), /ngoài phạm vi của bạn/,
       'Head Monbay xem chi tiết việc chi nhánh Cẩm Phả phải bị chặn');
     assertThrows(() => mgmt.updateMgmtTask(P.mbManager, cpTask.id, { progress: 'doing', on: '2026-09-14' }),
       /Chỉ người được giao, Head/, 'Head Monbay cập nhật tiến độ việc chi nhánh Cẩm Phả phải bị chặn');
