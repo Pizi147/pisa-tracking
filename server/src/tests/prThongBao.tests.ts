@@ -82,7 +82,7 @@ export async function runPrThongBaoTests(t: any) {
     assert(ds.every((x) => !GVCN.includes(x.u) && x.u !== P.mbManager.userId) && /^HV mới · 2 HV · /.test(ds[0].title) && ds[0].body.includes('Tb An'), JSON.stringify(ds));
   }));
 
-  check('TB-4 · L44 việc chính tuyến: việc con cuối xong → người theo dõi việc chính nhận "Xong"; người bấm xong không nhận; Dừng hẳn (Hoàn tác thêm HV) → "Dừng hẳn"', () => thu(() => {
+  check('TB-4 · L44 việc chính tuyến: việc con cuối xong → người theo dõi việc chính nhận "Xong"; người bấm xong không nhận; Dừng hẳn (Hoàn tác thêm HV) → chỉ người đã đọc "Việc mới" nhận "Dừng hẳn"', () => thu(() => {
     const r = intake.commitIntake(P.mbManager, { classId: LOP, rows: [{ fullName: 'Tb Chi', target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }], taoViec: true });
     const c = get(`SELECT * FROM tasks WHERE tuyen_loai = 'hv_moi' AND tuyen_khoa = ?`, r.nhap);
     assert(c, 'không có việc chính');
@@ -96,12 +96,14 @@ export async function runPrThongBaoTests(t: any) {
     const cuoi = con[con.length - 1].u;
     assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'done', 'việc chính chưa tự xong');
     assert(xong.length > 0 && !xong.includes(cuoi), `xong: ${xong} · người bấm cuối ${cuoi}`);
-    /* Dừng hẳn: Hoàn tác lô thêm HV (tuyến mới) → việc chính + con Dừng hẳn → người giữ việc con nhận "Dừng hẳn". */
+    /* Dừng hẳn: Hoàn tác lô thêm HV (tuyến mới) → việc chính + con Dừng hẳn. Đợt 61 ý 74: tin "Việc mới" chưa đọc thì thu; ai đã đọc mới nhận "Dừng hẳn". */
     const r2 = intake.commitIntake(P.mbManager, { classId: LOP, rows: [{ fullName: 'Tb Dung', target: 6.5, startWeek: tuanNay, email: emailThu(), dob: '2010-01-01' }], taoViec: true });
     const c2 = get(`SELECT id FROM tasks WHERE tuyen_loai = 'hv_moi' AND tuyen_khoa = ?`, r2.nhap);
     const giu = all(`SELECT assignee_user_id u, id FROM tasks WHERE parent_task_id = ?`, c2.id);
+    const daDoc = giu.find((x) => x.u !== P.mbManager.userId && conn.prepare(`UPDATE notifications SET read_at = created_at WHERE user_id = ? AND dedup_key LIKE ?`).run(x.u, `gv:van_hanh:${x.id}:giao:%`).changes === 1);
+    assert(daDoc, 'không có tin Việc mới');
     intake.hoanTacNhap(P.mbManager, r2.nhap);
-    for (const x of giu) assert(get(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`, x.u, `gv:van_hanh:${x.id}:dung:%`).n === 1, `dừng: ${x.u}`);
+    for (const x of giu) assert(get(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND (dedup_key LIKE ? OR dedup_key LIKE ?)`, x.u, `gv:van_hanh:${x.id}:dung:%`, `gv:van_hanh:${x.id}:giao:%`).n === (x.id === daDoc?.id ? 2 : 0), `dừng: ${x.u}`);
     assert(!get(`SELECT 1 x FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`, P.mbManager.userId, `gv:van_hanh:${c2.id}:dung:%`), 'người Hoàn tác nhận chuông');
   }));
 

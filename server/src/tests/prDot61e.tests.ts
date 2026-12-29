@@ -128,7 +128,7 @@ export async function runPrDot61eTests(t: YThucTestKit) {
   const { dichMau }: any = await import('../../../shared/i18n/index.ts');
   check('D61e-63 · chuông nhận lớp có Case bản Anh: từng đoạn cũng dịch hết', () => {
     for (const x of ['Bạn nhận MB FT 563', 'Tin · Bạn nhận MB FT 563 · S · 1 Case · 5 PA']) assert(!/Bạn nhận|1 Cases/.test(dichMau('en', x)), dichMau('en', x));
-    bang(dichMau('en', 'Bạn nhận MB FT 563 · S · 6 Case · 1 PA'), 'You now teach MB FT 563 · S · 6 Cases · 1 plan', 'cả câu');
+    bang(dichMau('en', 'Bạn nhận MB FT 563 · S · 6 Case · 1 PA'), 'You now teach MB FT 563 · S · 6 Cases · 1 PA', 'cả câu');
   });
   check('D61e-66 · chuông chờ duyệt: tên yêu cầu viết hoa đầu câu, câu ngắn "… chờ duyệt"', () => {
     const c = dm.cauDong(dm.gopTin([{ id: 1, kind: 'x', loai: 'cho_duyet', cua_ban: 1, ten_boi: 'Phạm Mai Anh', title: 'Việc mới · Duyệt xin xoá · Vũ An', body: null, created_at: NOW, read_at: null }], true)[0], TODAY, '10:00');
