@@ -109,7 +109,7 @@ export function attachPrincipal(req: Request, res: Response, next: NextFunction)
   const token = req.cookies?.[SESSION_COOKIE] as string | undefined;
   try {
     const nguoi = resolveSession(token);
-    const principal = nguoi && req.method !== 'GET' ? boXemConViec(nguoi) : nguoi;   // N550
+    const principal = nguoi && req.method !== 'GET' && !/^\/(?:api\/)?dich\/?$/i.test(req.path) ? boXemConViec(nguoi) : nguoi;   // N550 · `POST /dich` chỉ đọc chữ đang xem được
     if (principal) {
       req.principal = principal;
       datNguoiLam(principal.userId);
