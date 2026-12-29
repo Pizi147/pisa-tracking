@@ -3,4 +3,5 @@ import type { Dich } from '../en.ts';
 
 export const EN_DOT62B = {
   'Hết PA': 'No active PA left',
+  'Đã xoá kết quả {ngay}': 'Result {ngay} deleted',
 } satisfies Record<string, Dich>;

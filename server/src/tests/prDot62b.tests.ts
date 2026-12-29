@@ -128,6 +128,24 @@ export async function runPrDot62bTests(t: any) {
     const f = caseMoi(4), cu = cv(f.id)?.due; doi(f.id, A, B, luc(1)); doi(f.id, B, A, luc(2)); bang(cv(f.id)?.due, cu, 'Thêm PA');
   }));
 
+  // ---------------------------------------------------------------- ⑥ khôi phục kết quả PA ngay ở Case
+  check('D62b-6 · xoá kết quả PA: người xoá, GV giữ Case, Head thấy dòng Khôi phục và khôi phục được; GV khác không; khôi phục rồi, hoặc PA đã có kết quả mới, thì dòng mất', thu(() => {
+    const { id, sid } = caseMoi(), pa = themPa(id), KHAC = P.w1Teacher;
+    const ghi = () => { cases.updateResult(GV, pa, { decision: 'keep', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn' }, { boQuaKy: true }); xoaNho(); return one('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?', pa).id as number; };
+    const xem = (p: any) => { xoaNho(); return kp.ketQuaDaXoa(p, id, sid).map((x: any) => [x.thungRacId, x.paId]); };
+    const xoa = (p: any, f: number) => { const r = cases.xoaKetQuaPa(p, f); xoaNho(); return r.thungRacId as number; };
+    const lan = (ten: string, ai: any) => { const f = ghi(), rac = xoa(ai, f); for (const [vai, p] of [['GV giữ Case', GV], ['Head', HEAD]] as const) bang(xem(p), [[rac, pa]], `${ten}: ${vai}`); return { f, rac }; };
+    const a = lan('GV xoá', GV); bang(xem(KHAC), [], 'GV khác không thấy');
+    let ma = 0; try { kp.khoiPhucRac(KHAC, a.rac); } catch (e: any) { ma = e.status; } xoaNho(); bang(ma, 403, 'GV khác không khôi phục được');
+    kp.khoiPhucRac(GV, a.rac); xoaNho(); bang([xem(GV), one('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?', pa).n], [[], 1], 'khôi phục');
+    chay('DELETE FROM case_followups WHERE id = ?', a.f); chay('UPDATE case_interventions SET cycle_no = 1, action_due = ? WHERE id = ?', TODAY, pa);
+    /* Người xoá không còn giữ Case mà vẫn xem được Case: khôi phục được mục mình xoá. */
+    const b = lan('GV xoá rồi Case sang GV khác', GV); chay('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?', KHAC.userId, id); chay('UPDATE case_interventions SET performer_user_id = ? WHERE id = ?', KHAC.userId, pa);
+    bang(xem(GV), [[b.rac, pa]], 'người xoá'); bang(xem(KHAC), [[b.rac, pa]], 'GV giữ Case mới');
+    chay('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?', GV.userId, id); chay('UPDATE case_interventions SET performer_user_id = ? WHERE id = ?', GV.userId, pa);
+    ghi(); bang([xem(GV), xem(HEAD)], [[], []], 'PA đã có kết quả mới');
+  }));
+
   // ---------------------------------------------------------------- ⑤ HV vắng MT: không chọn sẵn Chốt Case
   check('D62b-5 · Kết quả cuối khi HV vắng MT kế: không chọn sẵn, thiếu Quyết định thì chưa lưu được; có điểm MT kế thì chọn sẵn như cũ', thu(() => {
     const chon = (x: any) => d.luaChonHien({ chon: '', coCuoi: true, lanCuoi: true, tuNhap: false, ...x });

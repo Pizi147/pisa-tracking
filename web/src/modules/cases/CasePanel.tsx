@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom';
 import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { ngheNhapPa } from '../../lib/nhapPa.ts';
 import { ApiError, api, invalidate, lamMoiHoSoEm } from '../../lib/api.ts';
-import { hoanTacXoa } from '../../lib/thungRac.ts';
+import { chuKhoiPhucCaseMo, hoanTacXoa } from '../../lib/thungRac.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
@@ -77,6 +77,8 @@ export type CaseDetail = {
   capNhatLuc?: string | null;
   /** Còn thiếu gì để hoàn thành case. Rỗng = đủ điều kiện đóng (mục 7.7 [5]). */
   closeBlockers: string[];
+  /** Đợt 62b (N539 ⑥): kết quả PA đã xoá mà người xem khôi phục được. */
+  ketQuaDaXoa?: { thungRacId: number; paId: number; ngay: string }[];
   /** N157: lý do khi Case đủ 3 PA đang chạy (nút + Thêm PA tắt) — null = thêm được. */
   themPaChan?: string | null;
   paChay?: { n: number; toiDa: number };
@@ -1062,6 +1064,20 @@ function NutXoaKetQua({ f, onXong, chiNut = false, nho = false }: { /** Chữ "X
   return cho && !chiNut ? <span className="flex flex-col items-start gap-2">{cho}{nut}</span> : nut;
 }
 
+/** Đợt 62b (N539 ⑥): kết quả đã xoá còn khôi phục được — ở lại thẻ PA sau khi thông báo Hoàn tác đã tắt. */
+function DongDaXoaKq({ x, ngan, lamMoi }: { x: { thungRacId: number; ngay: string }; ngan: (d: string) => string; lamMoi: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const khoiPhuc = async () => {
+    setBusy(true);
+    try { const r = await api.post<{ caseMo?: boolean }>(`/thung-rac/${x.thungRacId}/khoi-phuc`); toast.push('ok', r?.caseMo ? chuKhoiPhucCaseMo() : t('Đã khôi phục')); lamMoi(); }
+    catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); setBusy(false); }
+  };
+  return (
+    <p className="m-0 px-3.5 pb-2.5 text-[13px] text-faint" data-kq-da-xoa={x.thungRacId}>{t('Đã xoá kết quả {ngay}', { ngay: ngan(x.ngay) })} · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void khoiPhuc()}>{busy ? t('Đang lưu…') : t('Khôi phục')}</button></p>
+  );
+}
+
 /** U02 dòng 7 (N35, `00` 21 "Mô tả dài"): mô tả = đoạn trích vạch trái (`.trich`); dài ≤ 3 dòng + "Xem đầy đủ" tại chỗ — không cắt dữ liệu lưu; nút Dịch nằm trong chữ (ChuDich) như cũ. */
 function MoTaGon({ dai, children }: { dai: boolean; children: ReactNode }) {
   const [du, setDu] = useState(false);
@@ -1302,7 +1318,8 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
 
   /* N521: phần của PA ở bước Kết quả. Một dòng: kết quả gần nhất · hạn · nút ghi; form, các kỳ đã ghi mở ngay dưới. */
   const kqDs = ketQua.filter((f: any) => f.interventionId === iv.id && f.outcome);
-  const phanKq = khung || !oKq || iv.awaitingConfirmation || iv.chuaChay || !((dangChay && !choDuyet) || kqDs.length || formKq) ? null : createPortal(
+  const daXoa = (data.ketQuaDaXoa ?? []).filter((x) => x.paId === iv.id);
+  const phanKq = khung || !oKq || iv.awaitingConfirmation || iv.chuaChay || !((dangChay && !choDuyet) || kqDs.length || formKq || daXoa.length) ? null : createPortal(
     <section className={`the-pa ${formKq || moKy ? 'mo' : ''} ${vua?.oKq || (laDich && dichKq) ? 'moi-doi' : ''}`} data-kq-pa={iv.id} aria-label={t('Kết quả {ten}', { ten: tenThe })}>
       {!(formKq && !nhieuPa) && <div className="kq-dau">
         <div className="kq-chu">
@@ -1325,6 +1342,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
           : dangChay ? t('Đã ghi kết quả') : t('Đã ghi kết quả · PA đã xong')}
           {fSua && <> · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setForm({ suaKq: fSua.id })}>{t('Sửa')}</button></>}</p>
       )}
+      {!formKq && daXoa.map((x) => <DongDaXoaKq key={x.thungRacId} x={x} ngan={ngan} lamMoi={lamMoi} />)}
       {formKq ? (
         <div className="pa-than">
           {/* Khung v75: đang ghi kết quả thì nội dung PA là bảng chỉ đọc ngay trên form; xem đủ PA thì bấm thẻ ở bước Phương án. Ghi Mini Test: không bảng (chủ SP 02/12). */}

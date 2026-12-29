@@ -6,7 +6,7 @@ import { can, require_, type Principal } from '../permissions.ts';
 import { TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { thoiChoKhiKhoiPhuc } from '../cases/chonKyNang.ts';
 import { type CaseLucXoa, caseChuaDoi, dongLaiCase } from '../cases/hoanTacKetQua.ts';
-import { cachXoaCase, loadCase, quyenXoaKetQua, quyenXoaPa } from '../cases/cases.ts';
+import { cachXoaCase, kiemXemCase, loadCase, quyenXoaKetQua, quyenXoaPa } from '../cases/cases.ts';
 import { EDIT_VIOLATION_MESSAGE, canEditViolation, canManageDiscipline, laLanLoTrinhCu, requireViewStudent } from '../yThuc/access.ts';
 import { GHI_CHU_KHOI_PHUC_XU_LY, khoiPhucXuLyHuy } from '../yThuc/tuyenQuaHan.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
@@ -62,7 +62,9 @@ function kiemQuyen(p: Principal, m: MucRac): void {
     /* VIEC-SAU-LOGIC: như Xoá kết quả PA (`quyenXoaKetQua` = 'ngay') theo PA HIỆN TẠI; xoá lần GẦN NHẤT (PA đã về trước) mà PA đã ghi lần mới → không khôi phục (PA đã đi tiếp). */
     const f = dongGoc(m, 'case_followups');
     const iv = db().prepare('SELECT * FROM case_interventions WHERE id = ?').get(f.intervention_id) as any;
-    if (quyenXoaKetQua(p, iv, loadCase(iv.case_id)) !== 'ngay') throw forbidden('Chỉ Head hoặc người xoá được kết quả PA này mới khôi phục được.');
+    /* Đợt 62b (N539 ⑥): người xoá khôi phục được mục mình xoá, khi còn xem được Case (như vi phạm, N406 ②). */
+    if (m.xoa_boi === p.userId) kiemXemCase(p, iv.case_id);
+    else if (quyenXoaKetQua(p, iv, loadCase(iv.case_id)) !== 'ngay') throw forbidden('Chỉ Head hoặc người xoá được kết quả PA này mới khôi phục được.');
     const paDaDao = duLieu(m).ban.some((b) => b.k === 'sua' && b.bang === 'case_interventions');   // lần xoá đã đưa PA về trước lần ghi
     /* So theo lúc ghi, không theo id: id đã xoá có thể được lần ghi mới dùng lại (không AUTOINCREMENT). */
     if (paDaDao && db().prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? AND created_at >= ? LIMIT 1').get(iv.id, m.xoa_luc)) {
@@ -170,6 +172,12 @@ export function viPhamDaXoa(p: Principal, studentId: number, loTrinh?: number | 
     return [{ thungRacId: m.id, ngay: v.occurred_on as string, nhom: nhanNhomViPham(nhomViPham(v)), categories: nhomViPham(v), mon: kyNangViPham(v).map((s) => tenMon(m.ct, s)).join(' · ') || null,
       viPham: tachTenMoTa(v.ten, v.description, v.category).ten, chiNhac: !!v.chi_nhac, xoaBoi: m.ten_xoa, xoaLuc: m.xoa_luc }];
   });
+}
+
+/** Đợt 62b (N539 ⑥): kết quả PA đã xoá của một Case mà người xem khôi phục được (dòng "Đã xoá kết quả · Khôi phục" ở thẻ PA) — cùng quyền, cùng câu chặn với lúc bấm. */
+export function ketQuaDaXoa(p: Principal, caseId: number, studentId: number | null): { thungRacId: number; paId: number; ngay: string }[] {
+  const ds = db().prepare(`SELECT * FROM thung_rac WHERE loai = 'ket_qua_pa' AND hoc_vien_id IS ? AND khoi_phuc_luc IS NULL AND het_han_luc IS NULL AND xoa_luc >= ? ORDER BY id DESC`).all(studentId, mocRac()) as MucRac[];
+  return ds.flatMap((m) => { const f = dongGoc(m, 'case_followups'); return f?.case_id === caseId && coQuyen(p, m) ? [{ thungRacId: m.id, paId: f.intervention_id as number, ngay: f.observed_on as string }] : []; });
 }
 
 /** GD-16: số trên tab "Đã xoá" của Lưu trữ — CÙNG tập `danhSachRac` → số tab = số dòng tab. RA-2511: Quản trị (thấy mọi mục) đếm bằng MỘT câu, không xét quyền từng mục. `branchId` như ô chi nhánh của tab (web lọc trên 300 mục đã tải). */
