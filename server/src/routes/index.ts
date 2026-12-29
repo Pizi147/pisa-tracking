@@ -767,9 +767,10 @@ api.get('/my-work/nguoi-chon', requireAuth, wrap((req) => {
   const p = principalOf(req);
   const ds = nguoiChonDuoc(p);
   if (!ds.length) return { ds };
-  const leadBpxl = !phamViXemViec(p) && giaoViecSvc.laLeadBpxl(p);
-  const dong = phamViXemViec(p) || leadBpxl
-    ? (myWork(p, { branchId: qInt(req, 'branchId'), nguoi: 'tat-ca', ...(leadBpxl ? { chiNhom: NHOM_VIEC_BPXL } : {}) }) as any).dong as WorkItem[] : [];
+  /* Đợt 63b: "Tất cả" của Lead BPXL chỉ có việc BPXL, không có việc giao tay → số từng người lấy đúng nơi mở ra khi chọn người đó.
+     ponytail: một lần dựng việc mỗi người (đội BPXL vài người); đội lớn thì gom một lượt. */
+  if (!phamViXemViec(p) && giaoViecSvc.laLeadBpxl(p)) return { ds: ds.map((n) => { const s = viecCuaNguoi(p, n.id, qInt(req, 'branchId')).summary; return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; }) };
+  const dong = phamViXemViec(p) ? (myWork(p, { branchId: qInt(req, 'branchId'), nguoi: 'tat-ca' }) as any).dong as WorkItem[] : [];
   const theoNguoi = new Map<number, WorkItem[]>();
   for (const d of dong) {
     const ai = new Set([d.ownerId, ...(d.con ?? []).map((c: any) => c.ownerId)].filter((x): x is number => x != null));
