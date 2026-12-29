@@ -257,12 +257,14 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
     added = thieu.length; revived = hoi.length;
     if (dangMo && (removed || revived)) goTuXongSos(attempt.id);
   }
-  if (existing.some((r) => hoi.includes(r.id) && r.remove_reason_code === LY_DO_VE_TAM)) chotLaiSos(attempt.id, attempt.student_id, hoi);   // N541 ③
+  const tuTam = existing.some((r) => hoi.includes(r.id) && r.remove_reason_code === LY_DO_VE_TAM);
+  if (tuTam) chotLaiSos(attempt.id, attempt.student_id, hoi);   // N541 ③
   /* Chốt lại mà lượt không còn cần bước đó: lý do là điểm, không còn "chờ đủ điểm". */
   if (existing.some((r) => r.status === 'removed' && r.remove_reason_code === LY_DO_VE_TAM && !hoi.includes(r.id))) {
     db().prepare(`UPDATE sos_coordination_actions SET remove_reason_code = 'system_sos_changed' WHERE attempt_id = ? AND status = 'removed' AND remove_reason_code = '${LY_DO_VE_TAM}'`).run(attempt.id);
   }
-  if (!existing.length && added) dongViecLuotCu(attempt);   // N273 c9 + N331: lượt SOS mới mở → việc chính + việc chưa làm của lượt cũ khép "Thay bởi MTn"
+  /* N273 c9 + N331: lượt SOS mới mở → việc chính + việc chưa làm của lượt cũ khép "Thay bởi MTn". Lượt về tạm rồi chốt lại: việc cũ đã được Hoàn tác mở lại thì khép lần nữa, đã khép rồi thì hàm tự thôi. */
+  if ((!existing.length && added) || tuTam) dongViecLuotCu(attempt);
   if (added || revived || removed) {
     writeAudit({
       actorUserId: null, action: 'sos_coordination.sync', entityType: 'assessment_attempt', entityId: attempt.id,
@@ -272,7 +274,7 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
 }
 
 /** Đã đóng việc MT cũ cho lượt này (nhật ký trên lượt MỚI) — mỗi MT mới một lần, để việc người dùng Khôi phục không bị đóng lại khi lưu lại điểm. */
-const DA_THAY_MT = 'sos_coordination.thay_mt';
+export const DA_THAY_MT = 'sos_coordination.thay_mt';
 /** Đợt 35d: Hoàn tác lần lưu làm lượt chốt đã mở lại việc của lượt cũ → chốt lại thì đóng lại được. */
 const GO_THAY_MT = 'sos_coordination.go_thay_mt';
 export function goThayMt(luot: readonly number[], nguoi: number): void {
