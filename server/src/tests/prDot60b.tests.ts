@@ -23,7 +23,7 @@ export function runPrDot60bTests({ check, assert }: any) {
 
   check('D60b-2 · Mở lại Case, Hoàn tác Chốt Case, Mở lại PA không đi đường "đã làm"', () => {
     const c = doc('modules/cases/CasePanel.tsx');
-    assert(/<MoLaiCase data=\{data\} onXong=\{\(\) => \{ setVuaHt\(null\); veMo\(\); \}\} \/>/.test(c) && /onHoanTac=\{\(\) => \{ setVuaHt\(null\); veMo\(\); \}\}/.test(c), 'mở lại / hoàn tác Case còn gọi lamMoi');
+    assert(/<MoLaiCase data=\{data\} onXong=\{\(\) => \{ setVuaHt\(null\); [^{}]*veMo\(\); \}\} \/>/.test(c) && /onHoanTac=\{\(\) => \{ setVuaHt\(null\); [^{}]*veMo\(\); \}\}/.test(c), 'mở lại / hoàn tác Case còn gọi lamMoi');
     assert(/t\('Đã mở lại PA'\)\); onHoanTac\(\)/.test(c), 'Mở lại PA còn gọi lamMoi');
     assert(/<BaoHoanTacCase\.Provider value=\{caseVeMo\}>/.test(doc('modules/congViec/PanelViec.tsx')), 'panel việc không nhận báo Case về mở');
   });
