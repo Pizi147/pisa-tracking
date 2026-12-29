@@ -15,6 +15,7 @@ export async function runPrDot61Tests(t: YThucTestKit) {
   const db61: any = await import('../yThuc/doiBuocSos.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
+  const { dongBoViecTvvLuot }: any = await import('../yThuc/baoPhTvv.ts');
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const attempts: any = await import('../fasttrack/attempts.ts');
@@ -134,6 +135,21 @@ export async function runPrDot61Tests(t: YThucTestKit) {
     bang(viecTvv(), MOT, 'bỏ bước khác');
     doiBuoc(HEAD, { bo: [tf] }); doiBuoc(HEAD, { lai: [tf] });
     bang(viecTvv(), MOT, 'bỏ rồi lấy lại');
+  }));
+
+  check('D61-1e · Máy rút Trao đổi với PH vì mức SOS đổi (không ai bỏ): thêm Meeting thì TVV vẫn có việc, Mô tả có dòng TVV', thu(() => {
+    cham();
+    mo(GVCN);
+    const m = buoc('cx_meeting_student').id as number;
+    chay(`DELETE FROM meeting_phan WHERE phoi_hop_id = ?`, m);
+    chay(`DELETE FROM sos_coordination_actions WHERE id = ?`, m);
+    chay(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_sos_changed', updated_at = updated_at || '' WHERE id = ?`, buoc('talk_family').id);
+    goi(GVCN, () => dongBoViecTvvLuot([MT]));
+    bang(viecTvv()[0], [], 'máy rút');
+    goi(GVCN, () => ph.addCoordination(GVCN, MT, { kind: 'cx_meeting_student' }));
+    bang(viecTvv()[0], ['cx_meeting_student'], 'Meeting sinh việc TVV');
+    xoaNho();
+    assert(/TVV/.test(ph.moTaSosTuDong([MT]).get(MT) ?? ''), 'Mô tả có TVV');
   }));
 
   check('D61-2 · bước "Máy báo SOS" giữ ngày SOS chốt sau khi mở tuyến; hạn việc chính vẫn tính từ lúc mở', thu(() => {

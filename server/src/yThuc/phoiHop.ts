@@ -610,6 +610,8 @@ export function diemSosLuot(id: number): DiemSos | null {
 
 const VAI_SOS = ['GVCN', 'TVV', 'BPXL', 'GĐCN/CX'] as const;
 type VaiSos = (typeof VAI_SOS)[number];
+/** Lượt có bước Trao đổi với PH, kể cả bước người dùng đã bỏ (N524 ③). Máy rút vì mức SOS / bảng bước đổi thì không tính: chưa ai quyết định không gọi PH. */
+const CO_BUOC_PH_SQL = `g.kind = 'talk_family' AND NOT (g.status = 'removed' AND COALESCE(g.remove_reason_code, '') IN (${COORDINATION_SYNC_REVIVE_REASONS.map((x) => `'${x}'`).join(', ')}))`;
 /** N524 ③: SOS chỉ có một việc với PH. */
 const TVV_SOS = 'báo PH điểm của con và những gì đang hỗ trợ';
 export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
@@ -623,7 +625,7 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
   for (const x of db().prepare(`SELECT x.attempt_id, x.kind, x.custom_name, x.pb_moc, x.status, a.attempt_no, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w,
         (SELECT r2.week_start FROM assessment_attempts n JOIN report_periods r2 ON r2.id = n.planned_period_id
           WHERE n.cycle_id = a.cycle_id AND n.attempt_no = a.attempt_no + 1 AND n.status != 'cancelled' ORDER BY n.id LIMIT 1) AS wn,
-        EXISTS (SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = x.attempt_id AND g.kind = 'talk_family') AS co_ph
+        EXISTS (SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = x.attempt_id AND ${CO_BUOC_PH_SQL}) AS co_ph
       FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.attempt_id IN (SELECT value FROM json_each(?))
         AND (x.status != 'removed' OR x.remove_reason_code = 'system_huy_hop') ORDER BY x.id`)   // huỷ họp: bước TVV báo PH vẫn làm → giữ dòng TVV
     .all(JSON.stringify([...ids])) as any[]) {
@@ -779,7 +781,7 @@ export function dongBoViecTvv(id: number, truoc: string | null): void {
   /* CAU-HINH-CASE-SOS: bước TVV theo bản chụp của dòng (`pb_moc`); không có bước TVV → không sinh việc.
      BAOPH-0 C8 (chủ SP 26/11): lượt đã có Trao đổi gia đình (việc TVV báo PH, nói luôn việc họp) → Meeting KHÔNG sinh việc Trao đổi với PH thứ hai — còn hai phần Meeting.
      Đợt 61: bỏ Trao đổi gia đình (chờ duyệt hoặc đã bỏ) cũng là quyết định không gọi PH ở lượt này: Meeting không sinh thay (N524 ③). */
-  const buoc = laMeetingCx(r.kind) && db().prepare(`SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'talk_family'`).get(r.attempt_id)
+  const buoc = laMeetingCx(r.kind) && db().prepare(`SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = ? AND ${CO_BUOC_PH_SQL}`).get(r.attempt_id)
     ? null : buocTvvViec(r);
   const hanTvv = () => hanBaoPh(demoToday(), 'meeting');
   let bp: number | null = buoc ? v?.id ?? null : null;
