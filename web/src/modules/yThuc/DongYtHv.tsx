@@ -47,7 +47,7 @@ export function NutBuoc({ tom, moRieng }: { tom: TomTuyen; moRieng?: MoRieng }) 
   const mo = moViec?.(o.viec, em) ?? moRieng?.({ ...o.viec, han: o.han }, em) ?? null;
   if (!mo) return null;
   const loai = o.viec.loai;
-  const nhan = loai === 'xu_ly' ? t('Xử lý') : loai === 'bao_ph' ? (o.ganTvv ? t('Gán TVV') : t('Ghi kết quả')) : loai === 'tinh_hinh' ? t('Trả lời') : t('Mở việc');
+  const nhan = loai === 'xu_ly' ? t('Xử lý') : loai === 'bao_ph' ? (o.ganTvv && !o.laToi ? t('Gán TVV') : t('Ghi kết quả')) : loai === 'tinh_hinh' ? t('Trả lời') : t('Mở việc');
   return <button type="button" className={o.laToi || loai === 'xu_ly' ? 'btn btn-primary hs-nut' : 'btn hs-nut'} onClick={(e) => { e.stopPropagation(); mo(); }}>{nhan}</button>;
 }
 

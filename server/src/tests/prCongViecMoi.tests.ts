@@ -42,7 +42,7 @@ export async function runPrCongViecMoiTests(t: YThucTestKit) {
 
   check('CVM-6 · mọi vai (TAB_CV và TAB_ADMIN) mở trang ở Mọi việc; danh sách, số đầu mục, "việc tiếp" cùng một hàm chia', () => {
     const m = readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
-    assert(d.TAB_ADMIN[0] === 'tat-ca' && d.NHAN_TAB_ADMIN['tat-ca'] === 'Mọi việc' && m.includes("chiChamDiem ? tabCuaAdmin(data?.dong ?? []) : ['tat-ca', ...TAB_CV]"), 'mục đầu của mọi vai');
+    assert(d.TAB_ADMIN[0] === 'tat-ca' && d.NHAN_TAB_ADMIN['tat-ca'] === 'Mọi việc' && m.includes("chiChamDiem ? tabCuaAdmin(data?.dong ?? [], demDx) : ['tat-ca', ...TAB_CV]"), 'mục đầu của mọi vai');
     assert(m.includes("tabs.some((x) => x.key === tabUrl) ? tabUrl! : 'tat-ca'"), 'mặc định Mọi việc, kể cả link ?viec=');
     assert((m.match(/chiaTab\(dongCuaTab\(/g) ?? []).length === 2 && m.includes('tabThuTu.flatMap((k) => chenTheoViTri('), 'một hàm chia');
   });
@@ -145,6 +145,6 @@ export async function runPrCongViecMoiTests(t: YThucTestKit) {
   check('CVM-16 · tên chỉ gọn khi khung việc đang mở (N524: mọi bề rộng danh sách, xem Đ55c-6a); tên đủ vẫn ở title', () => {
     const css = readFileSync('web/src/index.css', 'utf8'), ds = readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
     assert(/\.co-pn \.cvA-v \.ten-du/.test(css) && /\.co-pn \.cvA-v \.ten-gon \{ display: inline; \}/.test(css) && !/^\s*\.cvA-v \.ten-/m.test(css), 'chỉ trong .co-pn');
-    assert(ds.includes('title={(motEm ? tenEm : tenNut) || undefined}') && ds.includes('title={ten || undefined}><TenGon'), 'title');
+    assert(ds.includes('(motEm ? tenEm : tenNut) || undefined}') && ds.includes('title={ten || undefined}><TenGon'), 'title');
   });
 }

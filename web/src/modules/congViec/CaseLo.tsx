@@ -17,6 +17,7 @@ import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
 import { BaoHoanTacCase, BaoHoanTacPa, ViecVuaLuu } from '../../ui/KhuonViec.tsx';
 import { KhanDongCtx, NutKhanDong, useKhanViec } from '../../ui/NutKhanDong.tsx';
 import { useTheoDoiViec } from './theoDoiViec.tsx';
+import { MoCaseTaiCho } from './KhoiCasePa.tsx';
 
 type Em = NonNullable<WorkItem['con']>[number];
 /* PTA 17/12 (N266 + K8): mở lại nhóm thì HV đã lưu trong lần mở trước VẪN ở danh sách (✓), tiêu đề giữ đủ N HV, chân "còn n / N".
@@ -81,6 +82,9 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   };
   /* Mở một nhóm (HV / Case): PA đầu còn chờ ghi, hết thì PA đầu. */
   const moNhom = (cac: Em[]) => setChon((cac.find((x) => !xong.has(x.key)) ?? cac[0]).key);
+  /* N552: bấm Case khác trong Tuyến: Case có trong nhóm thì sang đúng HV / kỹ năng đó (✓ tính ở đây), không thì mở tại chỗ như mọi khung. */
+  const moCase = useContext(MoCaseTaiCho);
+  const moCaseLo = moCase && ((id: number) => { const x = ds.find((y) => y.caseId === id); if (x) moNhom(nhomCua(x)); else moCase(id); });
   /* Thân Case báo đã lưu → ✓ đúng PA vừa lưu (`paId` từ form PA; không có = việc của Case, như cũ ✓ PA đang chọn), chuyển sang PA kế còn chờ của CÙNG
      Case (thân không dựng lại — khoá theo Case). PA lưu không thuộc danh sách (PA chưa tới hạn) → không ✓ gì. */
   const daLuu = (x: Em, paId?: number) => {
@@ -157,7 +161,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
             }} />
         </div>
       ) : (
-      <KhungTrongCot.Provider value><TheoDoiDauViec.Provider value={{ theoDoi: null, nhatKy: td.nhatKy }}><BaoHoanTacPa.Provider value={boXongPa}><BaoHoanTacCase.Provider value={boXongCase}>
+      <MoCaseTaiCho.Provider value={moCaseLo}><KhungTrongCot.Provider value><TheoDoiDauViec.Provider value={{ theoDoi: null, nhatKy: td.nhatKy }}><BaoHoanTacPa.Provider value={boXongPa}><BaoHoanTacCase.Provider value={boXongCase}>
         {/* PTA 17/12 (K3, K5): thân Case đã mở giữ lại (ẩn) trong lúc panel mở — đổi HV / kỹ năng rồi quay lại vẫn còn chữ đang gõ ở mọi ô, không hỏi.
             Chỉ ✕ / Esc hỏi "Bỏ chữ?"; chữ nằm ở thân đang ẩn → `HienLaiPanel` mở lại đúng HV / kỹ năng đó rồi mới hỏi. */}
         {daMoDu.filter((k) => k === kEm || !daXoa[k]).map((k) => {
@@ -172,7 +176,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
             </HienLaiPanel.Provider></div>
           );
         })}
-      </BaoHoanTacCase.Provider></BaoHoanTacPa.Provider></TheoDoiDauViec.Provider></KhungTrongCot.Provider>
+      </BaoHoanTacCase.Provider></BaoHoanTacPa.Provider></TheoDoiDauViec.Provider></KhungTrongCot.Provider></MoCaseTaiCho.Provider>
       )}
     </>
   ) : null;

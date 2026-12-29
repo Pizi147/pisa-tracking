@@ -51,7 +51,8 @@ export type DongTd = { loai: LoaiTd; refId: number; tieuDe: string; studentId: n
   /** TUYEN-3: dòng một tuyến (loai 'tuyen'). */ tuyen?: DongTuyen; /** KHAN (N84). */ khan?: boolean; /** N287 ①: việc tôi giao. */ toiGiao?: true; /** N279 ⑥: việc của tôi đang chờ GVCN sửa. */ giuCho?: true;
   /** PR Theo dõi việc: khoá việc chấm / Báo cáo PH · dòng Công việc của việc chấm (panel Nhập điểm). */ khoa?: string; viec?: WorkItem;
   /** Có mặt chỉ vì việc con: mở khối chỉ đọc qua tuyến này (`loại:khoá`). */ xem?: string;
-  /** N493: việc chính máy tạo của tuyến người xem không mở được · Nhận thông tin Chuyển lớp: HV và lớp cũ. */ khungTuyen?: string; tenHv?: string[]; lopCu?: string[]; /** Trao đổi với PH · Chuyển lớp: "từ {lớp cũ}". */ tuLop?: string | null };
+  /** N493: việc chính máy tạo của tuyến người xem không mở được · Nhận thông tin Chuyển lớp: HV và lớp cũ. */ khungTuyen?: string; tenHv?: string[]; lopCu?: string[]; /** Trao đổi với PH · Chuyển lớp: "từ {lớp cũ}". */ tuLop?: string | null;
+  /** N551: đợt Báo cáo PH — mã lớp (một lớp) · "Thiếu 8 / 12 lớp" · mã lớp thiếu (title). */ dotBc?: { studentName: string; statusLabel: string; contextLabel: string | null } };
 type TheoDoi = { nhom: { loai: LoaiTd; ten: string; mo: DongTd[]; vuaXong: DongTd[] }[]; tuyen?: DongTuyen[]; /** Mã lớp có trong tab → id (ô "Mọi lớp", `lop=`). */ lop?: Record<string, number> };
 export const khoaTd = (d: Pick<DongTd, 'loai' | 'refId' | 'tuyen'>) => (d.tuyen ? `tuyen:${d.tuyen.loai}:${d.tuyen.khoa}` : `${d.loai}:${d.refId}`);
 /** Tên tuyến = phần đầu `tieuDe` máy chủ ("Vi phạm · WL 3", "Phối hợp SOS · MT2 · SOS 3", "Trao đổi với PH về kết quả Test"…). */
@@ -181,7 +182,7 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho, cn, khuLoc, onDem, o
 function chuDong(d: DongTd): { viec: TenViecDu; nguoi: string; them: string } {
   const x = d.trangThai === 'mo' ? d.tuyen : undefined, giu = x?.nguoiGiu ?? [];
   const [, ...nguoi] = d.trangThai === 'mo' && (d.tuyen || d.nhanTrangThai.startsWith('Đang ở ')) ? dich(d.nhanTrangThai).split(' · ') : [];
-  const ten = soHv(d) || d.classCode ? tenTheoDoi(d) : { viec: '', dau: null, nhat: null };
+  const ten = soHv(d) || d.classCode || d.dotBc ? tenTheoDoi(d) : { viec: '', dau: null, nhat: null };
   return { viec: d.trangThai === 'bo' ? { ...ten, nhat: [ten.nhat, dich(d.nhanTrangThai)].filter(Boolean).join(' · ') } : ten,
     nguoi: giu.length ? (giu.length > 1 ? t('{n} GV', { n: giu.length }) : giu[0]) : nguoi.join(' · ') || x?.gan?.nguoi || (d.phuTrach && d.trangThai === 'mo' ? dich(d.phuTrach) : ''),
     them: x?.choSos === 'duyet' ? t('Chờ Head duyệt') : x?.tien && !x.chiConCase && !x.choSos ? `${x.tien.xong}/${x.tien.tong}` : '' };
@@ -190,7 +191,7 @@ function chuDong(d: DongTd): { viec: TenViecDu; nguoi: string; them: string } {
 const soHv = (d: DongTd): string | null => d.studentName ?? (d.tenHv?.length === 1 ? d.tenHv[0] : d.tenHv?.length ? t('{n} HV', { n: d.tenHv.length })
   : d.viec?.count ? t('{n} HV', { n: d.viec.count }) : d.tuyen?.khoaLo || d.khungTuyen ? dich(/\d+ HV$/.exec(d.tieuDe)?.[0] ?? '') || null : null);
 /** Cột HV: HV; việc của lớp ghi "Cả lớp"; không HV không lớp thì tên việc. */
-const tenCot = (d: DongTd) => soHv(d) ?? (d.classCode ? t('Cả lớp') : chuDuTen(tenTheoDoi(d)));
+const tenCot = (d: DongTd) => (d.dotBc ? dich(d.dotBc.statusLabel) : null) ?? soHv(d) ?? (d.classCode ? t('Cả lớp') : chuDuTen(tenTheoDoi(d)));
 /** Trao đổi với PH: HV cùng lớp × nguồn gộp một dòng "n HV". */
 const laGop = (d: DongTd) => !!d.studentName && (d.loai === 'bao_ph' || (!!d.tuyen && tenTuyen(d.tuyen) === 'Trao đổi với PH'));
 /** Khoá gộp lớp × nguồn (mục Trao đổi với PH): đúng chữ ở cột Việc; Chuyển lớp từ nhiều lớp cũ vẫn một dòng, như danh sách. */
@@ -256,14 +257,16 @@ function DongTheoDoiViec({ d, chon, con = false, onMo }: { d: DongTd; chon: bool
   const ngayHan = useNgayHan();
   /* TUYEN-3 (mockup v27 T8a, rà PTA #2281): MỘT khuôn dòng cho mọi loại (chữ ô Việc / Phụ trách: `chuDong`); chip SOS (Phối hợp SOS) cạnh tên em. */
   const { viec, nguoi, them } = chuDong(d);
-  const lop = d.classCode ?? (d.khungTuyen ? / · ([^·]+) → /.exec(d.tieuDe)?.[1] ?? null : null);   // việc chính Chuyển lớp: lớp cũ, như dòng tuyến
+  const gomBc = !!d.dotBc && !d.dotBc.studentName;   // N551: như `DanhSachViec`
+  const lop = d.dotBc?.studentName || d.classCode || (d.khungTuyen ? / · ([^·]+) → /.exec(d.tieuDe)?.[1] ?? null : null);   // việc chính Chuyển lớp: lớp cũ, như dòng tuyến
   const sos = d.tuyen?.loai === 'phoi_hop' ? d.tuyen.sos ?? (Number(d.tieuDe.match(/SOS (\d)/)?.[1]) || null) : null, bac = d.tuyen?.bac, chuBac = bac && nhanBacGon(bac.ten);
+  const laTen = !soHv(d) && !d.classCode;   // ô HV đang ghi tên việc: đủ chữ, không rút như tên người (N551)
   const muc = d.quaHan ? 'qua' : d.han ? (mucHan(d.han, hn) === 'qua' ? 'xa' : mucHan(d.han, hn)) : 'xa';
   return (
-    <div data-khoa={khoaTd(d)} onClick={onMo} className={`cvA-v ${d.studentName || lop ? '' : 'cvA-kl'} ${chon ? 'dang-chon' : ''}`}>
+    <div data-khoa={khoaTd(d)} onClick={onMo} className={`cvA-v ${d.studentName || lop ? '' : 'cvA-kl'} ${gomBc ? 'cvA-gom' : ''} ${laTen ? 'cvA-tv' : ''} ${chon ? 'dang-chon' : ''}`}>
       <span className={`cvA-lop ${con ? 'invisible' : ''}`}>{lop}</span>
-      <span className="cvA-ai"><button type="button" className="cvA-ten" title={tenCot(d) || undefined} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
-        {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span><TenGon ten={tenCot(d)} /></span></button>{sos ? <NhanSos muc={sos} /> : null}
+      <span className="cvA-ai"><button type="button" className="cvA-ten" title={d.dotBc?.contextLabel || tenCot(d) || undefined} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
+        {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span>{laTen ? tenCot(d) : <TenGon ten={tenCot(d)} />}</span></button>{sos ? <NhanSos muc={sos} /> : null}
         {chuBac && <span className={`cv-nhan ${bac!.neu ? 'cv-nhan-dk' : 'cv-nhan-bac'}`} title={bac!.neu ? t('Bậc nếu xử lý') : t('Bậc vi phạm')}>{bac!.neu && <span className="sr-only">{t('Bậc nếu xử lý')} </span>}{chuBac}</span>}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
       <span className="cvA-ct" title={chuDuTen(viec) || undefined}><OViec ten={viec} kn={d.trangThai === 'mo' ? d.tuyen?.kns ?? [] : []}>{them && <span className="cv-them" data-giu="">{them}</span>}</OViec></span>
       <span className="cvA-pt" title={nguoi || undefined}>{nguoi === t('Chưa có TVV') || nguoi === t('TVV đã nghỉ') ? <span className="font-semibold text-soon">{nguoi}</span> : <TenGon ten={nguoi ?? ''} />}</span>

@@ -131,7 +131,8 @@ function DaiDoiGv({ dai, h, onMo }: { dai: DaiLop; h: string; onMo?: (id: number
           <span className="min-w-0 basis-full sm:basis-0 sm:flex-1">
             <b className="text-slate-100">{t('Chỉ xem')}</b>{' · '}
             {x.giao.slice(0, -1).map((g) => `${g.monNgan.join(', ')} ${t('giao')} ${g.ten}${cungNgay ? '' : ` ${t('từ {ngay}', giaoCho(g))}`}, `)}
-            {x.banGiao
+            {x.conViec ? t('{mon} đã giao cho {ten} từ {ngay} · còn xem tới khi xong việc cũ', giaoCho(x.giao[x.giao.length - 1]))
+              : x.banGiao
               ? t('{mon} giao {ten} từ {ngay} · còn xem ít nhất tới {den}', { ...giaoCho(x.giao[x.giao.length - 1]), den: shortDate(x.den, h) })
               : x.giao.length > 1 ? t('{mon} giao {ten} từ {ngay} · còn xem tới {den}', { ...giaoCho(x.giao[x.giao.length - 1]), den: shortDate(x.den, h) })
                 : t('{mon} đã giao cho {ten} từ {ngay} · còn xem tới {den}', { ...giaoCho(x.giao[0]), den: shortDate(x.den, h) })}

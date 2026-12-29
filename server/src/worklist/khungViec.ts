@@ -6,6 +6,7 @@
  * bảng phụ chỉ có dòng khi có người giao / đặt hạn / mô tả / theo dõi (mẫu `viec_xu_ly`). Việc đã giao rời dòng của người mặc định; hạn đặt tay thắng hạn luật.
  */
 import { db } from '../db.ts';
+import { conflict } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { CN_EM, CON_LAM } from './hieuLuc.ts';
 import type { Principal } from '../permissions.ts';
@@ -82,9 +83,21 @@ export const sosGiaoCho = (uid: number): { luot: number; lop: number | null }[] 
 export const giaoCua = (loai: LoaiKhung, id: number | string): GiaoKhung | undefined => giaoKhung().get(khoa(loai, id));
 /** Q1 (N407): hạn đặt tay của việc Bàn giao một lớp chỉ cho các quyết định có trước lúc đặt; HV chuyển sau giữ hạn theo tuần chuyển của mình. */
 export const hanTayCho = (g: Pick<GiaoKhung, 'han' | 'hanLuc'> | undefined, lenhTaoLuc: string): string | null => (g?.han && !(g.hanLuc && lenhTaoLuc > g.hanLuc) ? g.han : null);
+/** N540 ③: mốc so với hạn đặt tay của khung = lần sửa hạn riêng của quyết định (`suaHanLenh`), chưa sửa thì lúc ra quyết định — hạn đặt sau cùng thắng. `l` = quyết định. */
+export const MOC_HAN_LENH_SQL = (l: string): string => `COALESCE((SELECT MAX(hl_.luc) FROM viec_han_lan hl_ WHERE hl_.loai = 'ban_giao_lenh' AND hl_.viec_id = ${l}.id), ${l}.tao_luc)`;
 /** Cùng luật `hanTayCho` ở SQL: `v` = dòng khung, `l` = quyết định chuyển lớp. */
 export const HAN_TAY_BG_SQL = (loai: 'ban_giao' | 'ban_giao_mon', v: string, l: string): string =>
-  `CASE WHEN ${l}.tao_luc > (SELECT MAX(h_.luc) FROM viec_han_lan h_ WHERE h_.loai = '${loai}' AND h_.viec_id = ${v}.id) THEN NULL ELSE ${v}.han_chon END`;
+  `CASE WHEN ${MOC_HAN_LENH_SQL(l)} > (SELECT MAX(h_.luc) FROM viec_han_lan h_ WHERE h_.loai = '${loai}' AND h_.viec_id = ${v}.id) THEN NULL ELSE ${v}.han_chon END`;
+/**
+ * Hoàn tác sửa hạn Bàn giao (cả lớp, môn, một HV): GỠ các dòng `viec_han_lan` từ lần sửa `lan` (lần đầu trong một lần mở ô) thay vì ghi thêm dòng — thêm dòng thì thành
+ * "đặt sau cùng" và đè hạn đặt trước đó. Người khác đã sửa sau → 409. Trả dòng `lan` (hai hạn trước lần sửa của `ban_giao_lenh`). Gọi trong tx; nhật ký do nơi gọi ghi.
+ */
+export function goLanHan(loai: 'ban_giao' | 'ban_giao_mon' | 'ban_giao_lenh', id: number, lan: number, uid: number | null): { han_cu: string; ngay: string | null } {
+  const ds = db().prepare('SELECT id, han_cu, ngay, boi FROM viec_han_lan WHERE loai = ? AND viec_id = ? AND id >= ? ORDER BY id').all(loai, id, lan) as { id: number; han_cu: string; ngay: string | null; boi: number | null }[];
+  if (ds[0]?.id !== lan || ds.some((x) => x.boi !== uid)) throw conflict('Hạn vừa được người khác sửa — mở lại để xem hạn mới.');
+  db().prepare('DELETE FROM viec_han_lan WHERE loai = ? AND viec_id = ? AND id >= ?').run(loai, id, lan);
+  return ds[0];
+}
 /** Việc khung giao cho `uid` (còn hiệu lực) của các loại `loai`. */
 export const giaoChoNguoi = (uid: number, ...loai: LoaiKhung[]): GiaoKhung[] => [...new Set(giaoKhung().values())].filter((g) => g.pt === uid && loai.includes(g.loai));
 

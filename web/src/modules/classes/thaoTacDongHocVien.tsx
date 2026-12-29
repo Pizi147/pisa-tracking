@@ -32,6 +32,7 @@ export type QuyenDong = {
   coTheSuaHocVien: boolean; coTheBaoCase: boolean; coTheGhiViPham: boolean; coTheNhapDiem: boolean; coTheChuyenTiep?: boolean;
   /** BD-1: quyền "Xác nhận xử lý" (`discipline.manage`); không truyền = theo cờ dòng (`xuLyYThuc` đã theo người xem). */ coTheXuLyYThuc?: boolean;
   theoVai?: boolean; coTheSuaThongTin?: boolean; coTheSuaThem?: boolean;
+  /** N550: lớp từng dạy, chỉ còn xem nhờ việc cũ — không có "Việc tuỳ chỉnh". */ khongTask?: boolean;
   /** F14: `cycle.edit` (QL, Quản trị) — Quay lại học em đã kết thúc, Xoá học viên (như ⋯ hồ sơ HV). */ coTheSuaLoTrinh?: boolean;
   /** F14: Admin chi nhánh — Kết quả thi thật (như ⋯ hồ sơ HV). */ coTheNhapThiThat?: boolean;
   /** F14: GV có phân công ở lớp — Đề xuất sửa (như `laGvLopDangHoc` của hồ sơ; không theo quyền nhập điểm, Admin nhập hộ được). */ laGvLop?: boolean;
@@ -129,7 +130,7 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
     /* Hằng ngày. TVV / CX / Admin (`theoVai`): "Hỏi tình hình học tập" + Ghi KQ thi thật (quyền như máy chủ `coTheGhi` ≈ cờ `suaThem` đã nạp, 0 câu đọc trước). */
     /* Chủ SP 26/11: "Ghi KQ thi thật" — em Đã thi · chờ KQ (máy chủ `choKq`). "Kết quả thi thật" (quản lý) mở cùng panel Sau thi — có thì không lặp. */
     const ghiKq = !!d.ghiKqThi && !ql.some((m) => m.key === 'outcome');
-    const ngay: string[] = ['viec-rieng', ...(quyen.theoVai
+    const ngay: string[] = [...(quyen.khongTask ? [] : ['viec-rieng']), ...(quyen.theoVai
       ? [...((d.suaThem ?? !!quyen.coTheSuaThem) && dangHoc ? ['tinh-hinh'] : []), ...(ghiKq ? ['ghi-kq-thi'] : [])]
       : mucMenuDongHocVien({
         dangHoc: d.dangHoc, coTheGhiViPham: quyen.coTheGhiViPham, coTheBaoCase: quyen.coTheBaoCase,

@@ -32,16 +32,17 @@ import { coNho, daXacNhan, datNho, nho, nhoTheoBang, nhoTheoId, trongBoNho } fro
 import { addJourney, ghiHanhTrinh, ghiNhatKy, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { currentCycle, cyclesOf } from '../fasttrack/cycles.ts';
 import { expectationFor } from '../fasttrack/scoring.ts';
+import { bangHienHanh } from '../platform/bangQuyDoi.ts';
 import { CASE_SAU_THI_SQL, dongHocVien, khoangTamDung } from '../students/tamDung.ts';
 import { activeClassOf, lopCuoiCuaLoTrinh } from '../yThuc/access.ts';
 import { isRatioCycle, nguongDatLop, programmeByCode, programmeCodeOfCycle, tenBaiLop, tenBaiTu } from '../normal/regular.ts';
-import { KIND_CHON_BUOC, TRAN_CHU_DAI, locLienHe, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
+import { type DongDiem, type EntrySkill, type ODiem, bandTieuChi, bandTuSoCau, kieuDiemCua, loiDiem, oDiemTrong, oDiemTu, tieuChiCua, KIND_CHON_BUOC, TRAN_CHU_DAI, locLienHe, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { COT_THIEU_GV_MON, KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOwner } from './owner.ts';
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
 import { duLieuChonPa, keoMoc } from './chonPa.ts';
 import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from './doiPa.ts';
-import { CASE_THAT, HAN_KQ_NGOAI_TAM, laCaseSos, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, TOI_DA_PA_CHAY, choDoiPa, conNoCuoi, phaiChonPa, NOT_UNCONFIRMED_PRESET, soPaDangChay, awaitingCauseCaseIds, dongBoTrangThaiCase, kiemCoMoTa, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
+import { CASE_THAT, HAN_KQ_NGOAI_TAM, HET_PA_SQL, laCaseSos, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, TOI_DA_PA_CHAY, choDoiPa, conNoCuoi, phaiChonPa, NOT_UNCONFIRMED_PRESET, soPaDangChay, awaitingCauseCaseIds, dongBoTrangThaiCase, kiemCoMoTa, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
 import { khanViecCase } from '../worklist/khanDong.ts';
 import { laTheoDoiCase } from '../worklist/viecKhoa.ts';
 import { kemKy, kyDai, type PaKy, moGhiKqTu, paKyCua, toiKyGhi, CHU_TOI_THIEU_CASE, MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, type NhapQd, docNhapQd, nhapQdQuaTran, luaChonDaGhi, giaTriCuaPa, coNguoiDay, chuThat, giongMau, gonMau, moTaPa, chuanHoaBai, docBai, type DongBai, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, mtTenCase, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
@@ -51,7 +52,7 @@ import { ganMoTaTuO } from './nguyenNhanO.ts';
 import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
 import { BO_CON_PA_CHAY, PA_GIU_MINI_TEST, chuNghi, nguoiDayPa, nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
 import { loTrinhDaDong, moLaiBoFinal } from './systemClose.ts';
-import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop.ts';
+import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, datHanThemPaHomNay, giuMatVai } from './hanChuyenLop.ts';
 import { type CaseLucXoa, banCuoiCua, dauCase, dongDiKem, dongKetQuaPa, moLaiCoChup, mocDotToi, paMoiCua, paTruocCua } from './hoanTacKetQua.ts';
 import { LY_DO_TIEP_TUC, NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, dongDieuChinhCuaCase, ghiBanDieuChinh, lichSuDieuChinhCuaCase, moTaSauSua, noiDungKy, noiDungTiepTuc, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
@@ -61,7 +62,7 @@ import { duocLamChon } from '../yThuc/phoiHop.ts';
 import { resultOf } from '../fasttrack/attempts.ts';
 import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase } from './sosAuto.ts';
 import { tepCaseVaPa, tepCuaNhieu, xoaTepSauGiaoDich } from '../platform/attachments.ts';
-import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
+import { BoChup, docKetQuaDaXoa, ghiThungRac } from '../platform/thungRac.ts';
 import { type BanGhiDao, type DongChup, GhiDao, HOAN_TAC_PHUT, cauDaoLai, chayCoChup, chupKhac, daoDuoc, docChupKhac, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { boPhanNoi, boSungYeuCau, chotYeuCau, moiHanThe, taoYeuCau, cauTheDoiTuong, theCuaCacDoiTuong, theCuaDoiTuong } from '../duyet/yeuCau.ts';
 import { tomChaSosCuaHv } from '../yThuc/sosCha.ts';
@@ -208,7 +209,7 @@ export function milestonesOf(caseId: number) {
       /* PR-UXF-b (G5): mốc MT bấm được tới đúng đợt (FT → hồ sơ Mock; lớp thường → bảng điểm lớp). */
       href: m.attempt_id ? duongDotTest({ id: m.attempt_id, kind: m.attempt_kind, classId: m.attempt_class_id }) : null,
       band: m.diem_dang_co, expectation: m.expectation, sosLevel: m.sos_level,
-      occurredOn: m.occurred_on, note: m.note, actorName: m.actor_name,
+      occurredOn: m.occurred_on, luc: m.created_at as string, note: m.note, actorName: m.actor_name,
       ...tuanMoc(m),
     }));
 }
@@ -242,7 +243,7 @@ export function closeCaseOutcome(p: Principal, caseId: number, input: {
   /** Ghi chi tiết theo thành phần của kỹ năng Case (mục 9.3). TUỲ CHỌN. */
   metrics?: unknown;
 }, /** N71: đóng kèm lần ghi kết quả cuối của GV cũ (`updateResult`, quyền đã kiểm ở đó) — PA khác còn mở khép luôn, không hỏi. */ o: { gvCu?: true; /** Đợt 39b: gọi trong lần ghi kết quả cuối này, nơi gọi tự trả Case. */ lanGhi?: number;
-  /** Đợt 54: Head duyệt thẻ `ket_thuc_case` (hoặc quá hạn tự duyệt) — không hỏi lại, nhật ký ghi người xin. */ theoThe?: { nguoiXin: number | null } } = {}) {
+  /** Đợt 54: Head duyệt thẻ `ket_thuc_case` (hoặc quá hạn tự duyệt) — không hỏi lại, nhật ký ghi người xin. */ theoThe?: { nguoiXin: number | null }; /** Chốt ngay trong lượt nhập bù: điểm kiểm theo cách cũ. */ nhapBu?: true } = {}) {
   const conn = db();
   const c = loadCase(caseId);
   if (c.tam) throw badRequest(CASE_TAM_CHUA_XONG);
@@ -270,18 +271,8 @@ export function closeCaseOutcome(p: Principal, caseId: number, input: {
   if (!isIsoDate(closedOn)) throw badRequest('Ngày hoàn thành không hợp lệ.');
   if (closedOn > demoToday()) throw badRequest('Không ghi được ngày hoàn thành ở tương lai.');
 
-  const metrics = normalizeMetrics(input.metrics);
-  /*
-   * ĐÁNH GIÁ CHI TIẾT PHẢI ĐÚNG KỸ NĂNG CỦA CASE (mục 9.3) — không bắt chấm cả năm kỹ năng,
-   * và cũng không cho ghi Reading vào một Case Listening.
-   */
-  if (metrics && c.category) {
-    for (const m of metrics) {
-      if (m.skill !== c.category) {
-        throw badRequest('Phần đánh giá chi tiết chỉ ghi cho đúng kỹ năng của Case này.');
-      }
-    }
-  }
+  /* Duyệt thẻ: điểm đã kiểm, đã tính band lúc gửi — giữ đúng số Head đọc ở thẻ. */
+  const metrics = o.theoThe ? (input.metrics as TeacherMetric[] | undefined) ?? null : chuanDiem(input.metrics, c, o.nhapBu);
 
   /*
    * MỘT ĐIỀU KIỆN ĐÓNG DUY NHẤT cho cả hai đường vào (mục 7.7 [5]).
@@ -448,7 +439,7 @@ export function setFollowUntil(p: Principal, caseId: number, date: string | null
  * `hoanTac` (rà 25/11, việc 5c — luật "không khoá cứng, luôn Hoàn tác ngắn"): toast "Đã chốt Case · Hoàn tác" gọi đây — chỉ CHÍNH người vừa hoàn thành,
  * trong `HOAN_TAC_PHUT` phút từ lúc lưu (`outcome_at`), Case vẫn ở đúng lần đóng đó; còn lại 409 (Mở lại Case vẫn là đường đầy đủ). Kiểm ngay trong câu UPDATE (0 câu thêm).
  */
-export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean } = {}) {
+export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean; /** nơi gọi trả PA về đang chạy ngay sau đó: Case không hết PA, giữ hạn Thêm PA */ paVe?: boolean } = {}) {
   const conn = db();
   const c = loadCase(caseId);
   if (!coTheMoLaiCase(p, c)) throw forbidden('Chỉ Head hoặc người hoàn thành được Case này mở lại được.');
@@ -466,6 +457,7 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
                    closed_by = NULL, closed_at = NULL, dismiss_reason_code = NULL, dismiss_reason_text = NULL, system_close_reason = NULL,
                    sos_level = CASE WHEN tam = 1 THEN NULL ELSE sos_level END, tam = 0,   -- N406 ④: Case tạm đã rút mà mở lại tay = Case thường
                    chon_sos = CASE WHEN tam = 0 AND chon_sos = 'cho' THEN 'cho' END,   -- Đợt 41b: Case từ MT trước đóng lúc chờ GVCN chọn
+                   disposition = CASE WHEN disposition IN ('action', 'other', 'no_action') THEN NULL ELSE disposition END,   -- Đợt 62b: hướng máy đặt lúc đóng; giữ thì Case mở lại không ra việc Thêm PA
                    dedup_key = COALESCE(dedup_key, ?), updated_at = ?
                   WHERE id = ? AND status = 'done'${o.hoanTac ? ' AND outcome_by = ? AND outcome_at >= ?' : ''}`)
       .run(chanMoLaiKhoa(c), nowIso(), caseId, ...(o.hoanTac ? [p.userId, new Date(Date.now() - HOAN_TAC_PHUT * 60_000).toISOString()] : [])).changes;
@@ -478,9 +470,13 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
       moiHanThe(ve);
       if (ve.length) conn.prepare(`DELETE FROM notifications WHERE dedup_key IN (${ve.map(() => '?').join(',')})`).run(...ve.map((id) => `duyet_ket_qua:${id}`));   // tin "Tự đóng" của thẻ vừa về chờ đã sai
     }
+    const docCoPa = () => conn.prepare('SELECT 1 FROM case_interventions WHERE case_id = ? LIMIT 1').get(caseId);
+    const datHan = !o.hoanTac && !o.paVe;
+    if (datHan) docTruocGhi([() => datHanThemPaHomNay(caseId), docCoPa]);   // một lượt mạng
+    if (datHan) datHanThemPaHomNay(caseId);   // Đợt 62b ④: Case mở lại mà không còn PA → hạn Thêm PA từ hôm nay; Hoàn tác thì về hạn cũ
     if (c.system_close_reason === 'moved_to_ft') moLaiBoFinal(caseId);   // N355 ②
     if (c.chon_sos) chinhKyNangCho(p.userId, c.eff_student_id);   // tuyến đã mở trong lúc Case đóng: chạy, hỏi PA như các kỹ năng khác
-    if (conn.prepare('SELECT 1 FROM case_interventions WHERE case_id = ? LIMIT 1').get(caseId)) dongBoTrangThaiCase(caseId);
+    if (docCoPa()) dongBoTrangThaiCase(caseId);
     const moi = (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseId) as any).status as string;
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'status', 'done', ?, ?, ?)`)
       .run(caseId, moi, p.userId, nowIso());
@@ -579,7 +575,7 @@ export function loadCase(caseId: number) {
               a.class_id AS attempt_class_id, a.attempt_no, a.kind AS attempt_kind,
               (SELECT e.class_id FROM enrollments e
                 WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status = 'active'
-                ORDER BY e.id DESC LIMIT 1) AS current_class_id
+                ORDER BY e.id DESC LIMIT 1) AS current_class_id, ${HET_PA_SQL()} AS het_pa
          FROM sos_cases sc
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
         WHERE sc.id = ?`,
@@ -1516,7 +1512,7 @@ export function huyQuyetDinhPa(p: Principal, interventionId: number) {
   /* RKC-3b: Case đã đóng → hỏi rồi Mở lại Case cùng giao dịch; PA đã có kết quả → hỏi, kết quả giữ ở lịch sử (PA về chờ duyệt như lúc gửi). */
   const soKq = (conn.prepare('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?').get(interventionId) as any).n as number;
   if (soKq) canXacNhan('PA đã có {n} lần ghi kết quả — vẫn huỷ quyết định? PA về chờ duyệt, kết quả giữ ở lịch sử.', { n: soKq }, 'Vẫn huỷ quyết định');
-  if (iv.case_status === 'done') { canXacNhan('Case đã chốt — mở lại Case rồi huỷ quyết định?', undefined, 'Mở lại và lưu'); moLaiCase(p, iv.case_id); }
+  if (iv.case_status === 'done') { canXacNhan('Case đã chốt — mở lại Case rồi huỷ quyết định?', undefined, 'Mở lại và lưu'); moLaiCase(p, iv.case_id, { paVe: true }); }
   const nk = conn.prepare(`SELECT before_json FROM audit_logs WHERE entity_type = 'case_intervention' AND entity_id = ? AND action = ?
       ORDER BY id DESC LIMIT 1`).get(interventionId, `case.plan.${iv.approval_state}`) as any;
   let batDau: string | null = iv.started_date ?? null;
@@ -1611,7 +1607,7 @@ export function apDungXinXoa(p: Principal, yc: { id: number; loai: string; doi_t
     if (!iv) throw notFound('Không tìm thấy phương án');
     const c = loadCase(iv.case_id);
     require_(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id }, 'Chỉ Head xoá được PA.');
-    thungRacId = xoaPaTrongTx(p, iv, c).thungRacId;
+    thungRacId = xoaPaTrongTx(p, iv, c, { datHan: true }).thungRacId;
   }
   conn.prepare('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?').run(JSON.stringify({ ...JSON.parse(yc.du_lieu ?? '{}'), thungRacId }), yc.id);
 }
@@ -2217,7 +2213,7 @@ export function hoanTacKetThucPa(p: Principal, interventionId: number) {
     /* RKC-2a: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch. */
     if ((conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(iv.case_id) as any)?.status === 'done') {
       canXacNhan('Case đã chốt — mở lại Case rồi mở lại PA?', undefined, 'Mở lại và lưu');
-      moLaiCase(p, iv.case_id);
+      moLaiCase(p, iv.case_id, { paVe: true });
     }
     const the = docTheKetThuc(conn, interventionId), r = banKetThucPa(conn, interventionId, the);
     if (!r) throw conflict('PA này không có lần Kết thúc PA nào để hoàn tác.');
@@ -2256,17 +2252,21 @@ export function xoaPa(p: Principal, interventionId: number): { ok: true; caseId:
       soKetQua: (conn.prepare('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?').get(interventionId) as any).n,
     });
   }
-  return tx(() => xoaPaTrongTx(p, iv, c));
+  /* Đợt 62b ④: chỉ người có quyền duyệt Case xoá mới đặt lại hạn; GV tự thêm rồi tự xoá thì hạn về đúng hạn trước đó. */
+  return tx(() => xoaPaTrongTx(p, iv, c, { datHan: can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id }) }));
 }
 /** Phần xoá của `xoaPa` (trong tx của nơi gọi — `xoaPa`, hộp duyệt, migrate `prPaTrung0711` với `userId` null). Tệp trong kho giữ tới khi dọn thùng rác. */
-export function xoaPaTrongTx(p: { userId: number | null }, iv: any, c: any, lyDo = 'PA đã xoá'): { ok: true; caseId: number; thungRacId: number } {
+export function xoaPaTrongTx(p: { userId: number | null }, iv: any, c: any, { lyDo = 'PA đã xoá', datHan = false }: { lyDo?: string; datHan?: boolean } = {}): { ok: true; caseId: number; thungRacId: number } {
   const conn = db();
   const chup = new BoChup(conn);
   const ketQua = conn.prepare('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id').all(iv.id) as any[];
   goPaTrongTx(conn, iv, { lyDo }, chup.tep, chup);
-  const hv = (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.eff_student_id) as any)?.full_name;
+  const docTenHv = () => (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.eff_student_id) as any)?.full_name;
+  if (datHan) docTruocGhi([() => datHanThemPaHomNay(iv.case_id), docTenHv]);   // một lượt mạng
+  const hanThemPaDoi = datHan ? datHanThemPaHomNay(iv.case_id) : null;   // Đợt 62b ④: Head xoá PA cuối cùng → hạn Thêm PA từ hôm nay; Khôi phục trả hạn cũ
+  const hv = docTenHv();
   const thungRacId = ghiThungRac(conn, { loai: 'pa', doiTuongId: iv.id, nhan: [iv.description ?? iv.kind, caseTitleOf(c), hv].filter(Boolean).join(' · '),
-    hocVienId: c.eff_student_id, classId: c.class_id, nguoi: p.userId, chup });
+    hocVienId: c.eff_student_id, classId: c.class_id, nguoi: p.userId, chup, ...(hanThemPaDoi ? { phu: { hanThemPa: hanThemPaDoi } } : {}) });
   writeAudit({ actorUserId: p.userId, action: 'intervention.delete', entityType: 'case_intervention', entityId: iv.id,
     entityLabel: iv.description ?? iv.kind, before: { pa: iv, ketQua, soTep: chup.tep.length }, after: { thungRacId, lyDo } });
   return { ok: true as const, caseId: iv.case_id as number, thungRacId };
@@ -2315,7 +2315,7 @@ function xoaKetQuaTrongTx(p: Principal, followupId: number): { ok: true; caseId:
   const daoPa = ganNhat && !!f.next_step && paKhopLanGhi(f.next_step, iv);
   let dao: number | null = null;   // Đợt 53c: bản đảo của lần mở lại Case
   if (daoPa) {
-    if (c.status === 'done') dao = moLaiCoChup(p.userId, c.eff_student_id, c, () => moLaiCaseXong(p, [c.id], 'Case đã chốt — mở lại Case rồi xoá kết quả gần nhất?', 'Mở lại và xoá'));   // RKC-2b
+    if (c.status === 'done') dao = moLaiCoChup(p.userId, c.eff_student_id, c, () => moLaiCaseXong(p, [c.id], 'Case đã chốt — mở lại Case rồi xoá kết quả gần nhất?', 'Mở lại và xoá', { paVe: true }));   // RKC-2b
     if (laLanCuoiMiniTest(f)) throw badRequest('Lần ghi này có Mini Test — dùng Sửa kết quả.');
     if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND loai IN ('xin_y_kien', 'de_xuat_pa', 'ket_thuc_pa') AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ?`).get(iv.id)) {
       throw badRequest('PA đang chờ Head trả lời — rút thẻ Chờ duyệt trước khi xoá kết quả.');
@@ -2540,7 +2540,7 @@ export function backfillCase(p: Principal, input: {
 
     const closed = closeCaseOutcome(p, created.id, {
       outcome: input.outcome, note, closedOn: input.toDate, metrics: input.metrics,
-    });
+    }, { nhapBu: true });
     writeAudit({ actorUserId: p.userId, action: 'case.backfill.done', entityType: 'sos_case',
       entityId: created.id, entityLabel: input.title ?? input.summary.slice(0, 40),
       after: { from: input.fromDate, to: input.toDate, actions: input.actions.length } });
@@ -2891,16 +2891,16 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     lyDoHeThong: c.system_close_reason ? SYSTEM_CLOSE_REASON_LABEL[c.system_close_reason as keyof typeof SYSTEM_CLOSE_REASON_LABEL] ?? null : null,
     rutSuaDiem: laRutSuaDiem(c),
   });
-  /* Đợt 28d Việc 5: cờ Khẩn cấp của Case chưa tới lượt PA (chờ mô tả / chưa có PA); việc tiếp là Kết quả PA thì khai theo từng PA ở dưới. */
+  /* Đợt 28d Việc 5: cờ Khẩn cấp của Case chưa tới lượt PA (chờ mô tả / chưa có PA / hết PA); việc tiếp là Kết quả PA thì khai theo từng PA ở dưới. */
   const docKhanCase = () => {
     const { k } = trangThaiCaseV4(caseV4(sosCaseState(caseId), false), demoToday());
     if (k === 'cho-nguyen-nhan' || k === 'cho-nhan-xet') khanViecCase(p, caseId, k, {}, null);
-    else if (k === 'dang-lam' && docPa().every((iv) => iv.status === 'cancelled')) khanViecCase(p, caseId, k, { loaiHan: 'lap-pa' }, null);
+    else if (k === 'dang-lam' && (c.het_pa || docPa().every((iv) => iv.status === 'cancelled'))) khanViecCase(p, caseId, k, { loaiHan: 'lap-pa' }, null);
   };
   docTruoc([docHv, docLoTrinh, docNhom, docNxPhuTrach, docOS, docNguyenNhanTheoLuot, docDaDay, docDoiPa, docPa, docTheoDoi, docBuoi, docLichSu, docBanGiao,
     () => coTenSos && docSoMt(), () => c.owner_user_id && docTen(c.owner_user_id), () => c.reported_by && docTen(c.reported_by),
     () => c.goc_programme_code || ctCuaCase(docLoTrinh()?.programme_code, c.eff_cycle_id), () => lichSuDieuChinhCuaCase(caseId), ...cauTheDoiTuong(nhomThe), () => docTheKq(),
-    () => (c.status !== 'done' ? chanHoanThanhCua(caseId) : coTheMoLaiCase(p, c) && chanMoLai(c)), () => sosCaseState(caseId), docKhanCase, docTep, () => tomChaSosCuaHv(c.eff_student_id), () => tamDungTuCua(docHv()),
+    () => (c.status !== 'done' ? chanHoanThanhCua(caseId) : coTheMoLaiCase(p, c) && chanMoLai(c)), () => sosCaseState(caseId), docKhanCase, docTep, () => kemTep && docKetQuaDaXoa(c.eff_student_id ?? null), () => tomChaSosCuaHv(c.eff_student_id), () => tamDungTuCua(docHv()),
     () => caseTitleOf(c), () => coTenSos && tenGiuaCua(c), docLuotNguon,
     () => luotCuaCase(caseId), () => doiChuCua(p, caseId), () => milestonesOf(caseId), () => boTroCuaCase([caseId]),
     () => mtKeTheoPa(caseId), () => vaiPhVoiEm(p, c.eff_student_id),   // Đợt 28b (N437)
@@ -3103,7 +3103,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
   const paGiuCho = interventions.filter((x) => (x.status === 'planned' || x.status === 'started') && !x.closedReason && x.supersededBy == null && !(x.preset && !x.confirmedAt));
   const soPaChay = paGiuCho.length, soPaCho = paGiuCho.filter((x) => x.approvalState === 'pending').length;
 
-  const dongFu = docTheoDoi();
+  const dongFu = docTheoDoi(), mocs = milestonesOf(caseId);
   /* OV-7b: "Sửa" — lần ghi Kết quả mới nhất của mỗi PA / lần Xem lại mới nhất của Case; người đã ghi + Quản lý; Case chưa hoàn thành. */
   const quanLyCase = can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id });
   let ptCase: boolean | undefined;   // N272 a9: chỉ tính khi có lần ghi của người khác (đường đọc Case — không thêm câu cho người tự ghi)
@@ -3257,13 +3257,15 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     outcomeNote: c.outcome_note ?? null,
     outcomeDecision: c.outcome_decision ?? null,
     outcomeAt: c.outcome_at ?? null,
+    /** N547 ③: điểm giáo viên ghi lúc chốt ("Đánh giá sau Case"); Case đang mở hoặc chốt không ghi điểm → null. */
+    diemChot: c.status === 'done' ? diemChotCua(dongFu, mocs.filter((m) => m.kind === 'reopened').at(-1)?.luc ?? null, theCase) : null,
     /*
      * CHỈ CHỐT ĐƯỢC KHI MỌI PHƯƠNG ÁN ĐÃ CÓ KẾT QUẢ. Giao diện dùng cờ này để làm mờ nút
      * thay vì để người dùng bấm rồi mới nhận lỗi.
      */
     canFinish: interventions.every((i: any) => i.status === 'completed' || i.status === 'cancelled'),
     /** Các mốc trong vòng đời Case — cũ trước mới sau, để màn Case kể thành câu chuyện. */
-    milestones: milestonesOf(caseId),
+    milestones: mocs,
     /* Ngày demo, để giao diện so hạn mà không phải hỏi thêm một lần nữa. */
     today: demoToday(),
     issues, interventions, followups, nguyenNhanTheoLuot, choXacNhanS,
@@ -3290,7 +3292,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
         followupDue: i.followupDue, choDuyet: i.approvalState === 'pending', mienPhi: i.kind === 'bo_tro_mien_phi', duocThay: i.status === 'started' && i.closedReason === 'superseded',
       }));
       const hanLapPa = hanThemPa(c)   /* OV-11c (HV-14): cùng hàm với Công việc, kể cả Case hệ thống mở */;
-      const trangThaiV4 = trangThaiCaseV4(v4, demoToday()), viecTiep = viecTiepCuaCase(v4, pas, demoToday(), hanLapPa);
+      const trangThaiV4 = trangThaiCaseV4(v4, demoToday()), viecTiep = viecTiepCuaCase(v4, pas, demoToday(), hanLapPa, !!c.het_pa);
       /* L53: Khẩn cấp của việc tiếp — panel Case mở ngoài Công việc cũng có nút (theo quyền). */
       return { trangThaiV4, viecTiep, khanViec: khanViecCase(p, caseId, trangThaiV4.k, viecTiep, student?.branch_id ?? null) };
     })(),
@@ -3758,7 +3760,8 @@ export function listCases(p: Principal, f: CaseFilters = {}): {
 } {
   p = boVaiBpxl(p);   // BPXL-1 (N57): BPXL không xem Case — danh sách theo các vai khác của tài khoản
   const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
-  if (scope.none) return { rows: [], scopeEmpty: true };
+  /* N550: GV không còn dạy lớp nào mà còn quyền xem tạm (lớp cũ, bổ trợ) — đi tiếp, `can()` từng Case lọc như GV còn dạy lớp khác. */
+  if (scope.none && !p.xemTam?.length && !p.boTro?.length) return { rows: [], scopeEmpty: true };
   return trongBoNho(() => {
     const all = f.anSauThi ? caseTrongPhamVi(p, f).filter((r) => !r.sauThi) : caseTrongPhamVi(p, f);
 
@@ -3872,7 +3875,7 @@ function cauBangKyNang(studentId: number, cycle: { id: number } | null | undefin
               (SELECT a.class_id FROM assessment_attempts a WHERE a.id = sos_cases.attempt_id) AS attempt_class_id,
               (${LUOT_CASE_SQL}) AS luot_json,
               ${TEN_CHU_SQL('sos_cases.owner_user_id')} AS owner_name,
-              ${CASE_SAU_THI_SQL('sos_cases', 'sos_cases.student_id')} AS sau_thi FROM sos_cases
+              ${CASE_SAU_THI_SQL('sos_cases', 'sos_cases.student_id')} AS sau_thi, ${HET_PA_SQL('sos_cases')} AS het_pa FROM sos_cases
         WHERE student_id = ?
           AND (COALESCE(cycle_id, 0) = ? OR status != 'done')
         ORDER BY carried_over, (status = 'done'), parallel, id DESC`,
@@ -4317,9 +4320,15 @@ function luotTuJson(j: string | null | undefined): LuotCase | null {
   return { id: a.id, kind: a.kind, classId: a.class_id ?? null, dot: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no ?? null), tuan: a.week_start ?? null };
 }
 /** PR-49 ③: cùng câu — `coTuyenPhoiHop` = lượt của Case có việc Phối hợp (tuyến `phoi_hop` tồn tại); web chỉ GET `/tuyen/phoi_hop/{lượt}` khi có (trước: 404 ngầm ở ~70 % Case từ Test). */
-function luotCuaCase(caseId: number): { luot: LuotCase | null; coTuyenPhoiHop: boolean } {
-  const r = db().prepare(`SELECT (${LUOT_CASE_SQL}) AS j, EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = sos_cases.attempt_id) AS ph FROM sos_cases WHERE id = ?`).get(caseId) as any;
-  return { luot: luotTuJson(r?.j), coTuyenPhoiHop: !!r?.ph };
+/** Đợt 62b (N539 ⑤): HV vắng (dời, huỷ vì vắng, huỷ không thi) kỹ năng của Case ở một MT SAU lượt của Case, và chưa MT nào sau đó có điểm kỹ năng này. */
+const VANG_MT_SQL = `EXISTS (SELECT 1 FROM assessment_attempts g JOIN assessment_attempts m ON m.student_id = g.student_id AND m.cycle_id = g.cycle_id AND m.kind = 'mock' AND m.attempt_no > g.attempt_no
+    JOIN attempt_skills k ON k.attempt_id = m.id AND k.skill = CASE WHEN sos_cases.topic LIKE 'writing%' THEN 'writing' ELSE sos_cases.topic END
+  WHERE g.id = sos_cases.attempt_id AND g.kind = 'mock' AND (k.absence_move_count > 0 OR k.sit_status IN ('absent', 'cancelled')))
+  AND NOT EXISTS (SELECT 1 FROM assessment_attempts g JOIN assessment_attempts m ON m.student_id = g.student_id AND m.cycle_id = g.cycle_id AND m.kind = 'mock' AND m.attempt_no > g.attempt_no
+    JOIN assessment_scores d ON d.attempt_id = m.id AND d.skill = sos_cases.topic AND d.band IS NOT NULL WHERE g.id = sos_cases.attempt_id)`;
+function luotCuaCase(caseId: number): { luot: LuotCase | null; coTuyenPhoiHop: boolean; vangMt: boolean } {
+  const r = db().prepare(`SELECT (${LUOT_CASE_SQL}) AS j, EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = sos_cases.attempt_id) AS ph, ${VANG_MT_SQL} AS vang FROM sos_cases WHERE id = ?`).get(caseId) as any;
+  return { luot: luotTuJson(r?.j), coTuyenPhoiHop: !!r?.ph, vangMt: !!r?.vang };
 }
 
 function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<number, number>, boTro: BoTroDto | null,
@@ -4443,7 +4452,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
     lopCu: laPaLopCu(ivs.find((iv) => iv.id === pl.id)),
     id: pl.id, ten: tenPaViecTiep(pl.kind, pl.name), batBuoc: pl.batBuoc, choXacNhan: pl.choXacNhan, xong: pl.status === 'completed',
     actionDue: pl.actionDue, ky: pl.ky, followupDue: pl.followupDue, choDuyet: pl.pendingApproval, mienPhi: pl.kind === 'bo_tro_mien_phi', duocThay: pl.status === 'started' && pl.closedReason === 'superseded',
-  })), today, hanThemPa(c))   // OV-11c (HV-14);
+  })), today, hanThemPa(c), !!c.het_pa)   // OV-11c (HV-14);
   /* Lượt đánh giá mà Case này đã đi qua — "MT2 · 17/08" ở chân thẻ (lớp thường: "Giữa khoá"/"Cuối khoá" thay MT{n}). */
   const dot = docNhoTheoId(NAP_CASE.dot[0], [caseId], NAP_CASE.dot[1]).get(caseId) ?? [];
   const attempts = dot.map((r) => ({ attemptNo: r.attempt_no as number, week: r.week_start ?? null, attemptKind: r.attempt_kind ?? null, tenBai: tenBaiLop(r.lop_bai, r.attempt_kind, r.attempt_no) }));
@@ -4514,7 +4523,7 @@ function nguoiLamCua(v: { chu: string; paId?: number } | null, c: any, plans: { 
  * Resource của Speaking (mục 9.3). Để trống nghĩa là chấm chung cả kỹ năng. Mỗi kỹ năng chỉ
  * ghi một dòng chung, nhưng ghi được nhiều thành phần khác nhau trong cùng một lần.
  */
-export type TeacherMetric = { skill: string; component?: string | null; score: number; total: number | null };
+export type TeacherMetric = DongDiem;
 
 /**
  * ĐIỂM GIÁO VIÊN TỰ ĐÁNH GIÁ — kiểm tra và chuẩn hoá (mục 7.7 [5] Option 2).
@@ -4585,6 +4594,39 @@ export function normalizeMetrics(input: unknown): TeacherMetric[] | null {
     out.push({ skill, component, score, total });
   }
   return out.length ? out : null;
+}
+
+/** Case của lớp thường (chấm đạt / tổng), cùng phép xét `ratio` của `caseDetail`. */
+const laCaseTiLe = (c: any): boolean => isRatioCycle(db().prepare('SELECT * FROM learning_cycles WHERE id = ?').get(c.eff_cycle_id ?? null) as any ?? {});
+/**
+ * Điểm giáo viên tự chấm của một Case (N547 ③) — đúng kỹ năng của Case, kiểm cùng câu với form (`loiDiem`), máy chủ tính band: L / R từ số câu / 40, W / S từ bốn tiêu chí.
+ * Lượt nhập bù (`nhapBu`) và dòng điểm Section, Passage giữ cách kiểm cũ; Case nhập bù đã mở lại thì như Case thường.
+ */
+function chuanDiem(raw: unknown, c: any, nhapBu = false): TeacherMetric[] | null {
+  const ds = normalizeMetrics(raw);
+  if (!ds) return null;
+  if (c.category && ds.some((m) => m.skill !== c.category)) throw badRequest('Phần đánh giá chi tiết chỉ ghi cho đúng kỹ năng của Case này.');
+  if (nhapBu) return ds;
+  const skill = ds[0].skill, chung = ds.find((m) => !m.component);
+  const tiLe = laCaseTiLe(c), kieu = kieuDiemCua(skill, tiLe);
+  if (tiLe) throw badRequest('Lớp thường chốt Case bằng nhận xét, không ghi điểm.');
+  const kiem = (o: Partial<ODiem>) => { const l = loiDiem(kieu!, skill, { ...oDiemTrong(kieu!), ...o }); if (l) throw badRequest(l.chu); };
+  if (kieu === 'tc') {
+    const tc = tieuChiCua(skill as EntrySkill)!.map((k) => ds.find((m) => m.component === k));
+    if (!tc.some(Boolean)) { if (chung?.total != null) throw badRequest('Band từ 0 đến 9, bậc 0.5'); return ds; }
+    kiem({ cach: 'phu', phu: tc.map((m) => (m ? String(m.score) : '')) });
+    return [...tc.map((m) => m!), { skill, component: null, score: bandTieuChi(tc.map((m) => m!.score)), total: null }];
+  }
+  if (kieu === null || !chung || chung.total == null) return ds;
+  if (chung.total !== 40) throw badRequest('Số câu đúng từ 0 đến 40');
+  kiem({ cach: 'phu', phu: [String(chung.score)] });
+  return ds.map((m) => (m === chung ? { ...m, band: bandTuSoCau(bangHienHanh(), skill as 'listening' | 'reading', m.score) ?? undefined } : m));
+}
+/** Điểm ghi cùng lần chốt đang có hiệu lực: dòng lúc Chốt Case hoặc lần ghi kết quả cuối, sau lần Mở lại gần nhất. Lần ghi đã gửi thẻ Chốt Case thì chỉ tính khi thẻ đó được duyệt (từ chối, rút thì không). `the` mới trước. */
+function diemChotCua(fu: readonly any[], moLai: string | null, the: readonly { loai: string; trangThai: string; duLieu: Record<string, unknown> | null }[]): TeacherMetric[] | null {
+  const khongDuyet = (id: number) => { const y = the.find((x) => x.loai === 'ket_thuc_case' && x.duLieu?.followupId === id); return !!y && y.trangThai !== 'duyet'; };
+  const f = [...fu].sort((a, b) => b.id - a.id).find((x) => (x.intervention_id == null || x.next_step === 'complete') && (!moLai || x.created_at > moLai) && !khongDuyet(x.id) && parseMetrics(x.metrics));
+  return f ? parseMetrics(f.metrics) : null;
 }
 
 // ================================================================ chu kỳ xử lý
@@ -5234,12 +5276,12 @@ function chuKetQuaTuan(p: Principal, iv: any, c: any, input: {
      PR-CT2: Người dạy tuần này KHÔNG bắt buộc; có thì vẫn kiểm (tài khoản đang làm việc / tên ngoài). */
   const coDem = coSoBuoiKy({ kind: iv.kind, soBuoi: iv.so_buoi ?? null, cu });   // OV-12h: mọi PA Tutor có ô này
   const loiTuan = coDem ? kiemSoBuoiKy(input.soBuoi, input.buoiDuKien) : null;   // TU2-1: "a / b"
-  if (loiTuan) throw loi(400, 'Số buổi kỳ này: {loi}.', { loi: loiTuan });
+  if (loiTuan) throw loi(400, 'Số buổi: {loi}.', { loi: loiTuan });
   const soBuoiTuan = coDem ? soBuoiTu(input.soBuoi) : null;
   const buoiDuKien = coDem ? soBuoiTu(input.buoiDuKien) : null;
   const nguoiDay = coNguoiPa(iv.kind)
     ? chuanHoaNguoiThucHien(p, input.nguoiDay ?? {}, { nhom: 'nhan_vien', batBuoc: false, nhan: 'Người dạy tuần này' }) : null;
-  const metrics = normalizeMetrics(input.metrics);
+  const metrics = chuanDiem(input.metrics, c);
   if (input.evidenceAttemptId) {
     const a = db().prepare('SELECT student_id FROM assessment_attempts WHERE id = ?').get(input.evidenceAttemptId) as any;
     if (!a || a.student_id !== c.eff_student_id) throw badRequest('Bằng chứng không thuộc học viên này.');
@@ -5502,6 +5544,11 @@ function giongCuoi(cu: VaoCuoi | null, moi: VaoCuoi, outcome: string): boolean {
 const revTiepTuc = (x: Pick<NguCanhSua, 'chinh'>) => docDieuChinh(db(), [x.chinh.id]).find((r) => r.source === 'tiep_tuc') ?? null;
 const noiDungDaGhi = (x: Pick<NguCanhSua, 'chinh' | 'iv'>): string | null => { const r = revTiepTuc(x); return r ? moTaPa({ kind: x.iv.kind, description: r.new_description }) : null; };
 
+/** Điểm đã ghi → ô của khối Đánh giá, để về nháp khi hoàn tác. */
+const oDiemCuaCase = (c: any, ds: TeacherMetric[] | null): ODiem | undefined => {
+  const kieu = ds && kieuDiemCua(ds[0].skill, laCaseTiLe(c));
+  return kieu ? oDiemTu(kieu, ds![0].skill, ds) : undefined;
+};
 /** Đợt 39b-5: lựa chọn, Lý do, Mô tả, PA mới của lần ghi sắp hoàn tác, để trả về nháp. `doi` = thẻ Đề xuất PA khác gửi cùng lần ghi. Kết thúc sớm không có Quyết định, chỉ giữ Lý do. */
 function nhapQdDaGhi(x: NguCanhSua, doi: readonly any[]): NhapQd | null {
   const f = x.chinh, som = f.next_step === 'complete' && x.iv.closed_reason === 'ket_thuc_som';
@@ -5516,6 +5563,7 @@ function nhapQdDaGhi(x: NguCanhSua, doi: readonly any[]): NhapQd | null {
     lyDo: deXuat ? duLieuDoiPa(doi[0])?.lyDo : f.decision_note, muc: x.cuoi?.ket === 'ket_thuc' && f.outcome === 'insufficient' ? x.cuoi.muc : '', moTa: theoDoi?.moTa,
     paMoi: m ? { ...giaTriCuaPa({ kind: m.kind, soBuoi: m.soBuoi as number | null, ...nguoi(m.kind, m.performerUserId ?? null, m.performerName ?? null) }), description: m.description ?? '', ghiRo: m.ghiRoKhac ?? '' }
       : cuaPa(deXuat || x.paMoi),
+    diem: oDiemCuaCase(x.c, parseMetrics(f.metrics)),
   });
 }
 
@@ -5675,7 +5723,7 @@ function hoanTacKetQuaGoc(p: Principal, followupId: number) {
        Mini Test của lần cuối Bổ trợ miễn phí. GV cũ hết hạn N71 không hoàn tác lần ghi nhiều ngày trước. */
     if (!vuaLamTrongHanHoanTac(p, x.chinh.observer_user_id, x.chinh.created_at) && !(x.mt && quyenGhiMiniTest(p, x.mt))) kiemQuyenPa(p, x.iv, x.c);
     if (x.chanDoi) throw badRequest(x.chanDoi);
-    moLaiCaseXong(p, x.caseXong, 'Case đã chốt — mở lại Case rồi hoàn tác kết quả PA?', 'Mở lại và hoàn tác');   // RKC-2b
+    moLaiCaseXong(p, x.caseXong, 'Case đã chốt — mở lại Case rồi hoàn tác kết quả PA?', 'Mở lại và hoàn tác', { paVe: true });   // RKC-2b
     /* Lý do lần này nối vào thẻ gửi trước (có thể của người khác): bỏ phần nối, thẻ đó vẫn chờ. */
     if (x.the && x.lyDoTruoc) boPhanNoi(conn, x.the, x.lyDoTruoc, x.nguoiXinSau);
     else if (x.the) chotYeuCau(conn, { loai: x.the.loai, doiTuongLoai: 'intervention', doiTuongId: x.iv.id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
@@ -5727,11 +5775,11 @@ const trangThaiCase = (id: number): string | undefined => (db().prepare('SELECT 
 export const trangThaiCaseCuaPa = (paId: number) => { const id = caseCuaPa(paId); return id && trangThaiCase(id); };
 
 /** RKC-2b: thao tác đảo kết quả PA trên Case đã hoàn thành → hỏi một câu rồi Mở lại (các) Case đó trong giao dịch của nơi gọi. */
-function moLaiCaseXong(p: Principal, caseIds: readonly number[], cau: Parameters<typeof canXacNhan>[0], nut: Parameters<typeof canXacNhan>[2] = 'Mở lại và lưu'): void {
+function moLaiCaseXong(p: Principal, caseIds: readonly number[], cau: Parameters<typeof canXacNhan>[0], nut: Parameters<typeof canXacNhan>[2] = 'Mở lại và lưu', o: Parameters<typeof moLaiCase>[2] = {}): void {
   if (!caseIds.length) return;
   if (caseIds.some((id) => !coTheMoLaiCase(p, loadCase(id)))) throw forbidden(LY_DO_NHO_MO_LAI);
   canXacNhan(cau, undefined, nut);
-  for (const id of new Set(caseIds)) moLaiCase(p, id);
+  for (const id of new Set(caseIds)) moLaiCase(p, id, o);
 }
 
 const docDieuChinh = (conn: any, ids: readonly number[]) => conn.prepare(`SELECT * FROM case_intervention_revisions WHERE followup_id IN (${ids.map(() => '?').join(',')})`).all(...ids) as any[];
@@ -5927,7 +5975,7 @@ export function moSuaKetQua(p: Principal, followupId: number) {
       mocQuyChe: (iv.preset === 1 ? iv.moc_quy_che ?? null : null) as string | null,
     },
     giaTri: {
-      outcome: f.outcome as string, note: (f.note ?? '') as string, bai: docBai(f.metrics), remainingIssue: (f.remaining_issue ?? '') as string, decision: x.quyetDinh,
+      outcome: f.outcome as string, note: (f.note ?? '') as string, bai: docBai(f.metrics), /** N547 ③: điểm đã ghi. */ diem: parseMetrics(f.metrics), remainingIssue: (f.remaining_issue ?? '') as string, decision: x.quyetDinh,
       decisionNote: (f.decision_note ?? '') as string, observedOn: f.observed_on as string,
       completedOn: (x.quyetDinh === 'end' ? iv.completed_date : null) as string | null, soBuoi: (f.so_buoi ?? null) as number | null,
       buoiDuKien: (f.buoi_du_kien ?? null) as number | null,

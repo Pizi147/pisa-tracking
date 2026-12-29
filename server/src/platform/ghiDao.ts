@@ -166,6 +166,9 @@ export function chupKhac<T>(conn: any, ds: readonly DongChup[], fn: () => T): { 
     const moi = new Map<unknown, Dong>();
     for (const d of ds) if (d.bang === bang && d.k !== 'sua') for (const r of doc(d)) if (!cu.has(r.__r)) moi.set(r.__r, r);
     const het = [...cu.values()];
+    /* N555: tin gỡ rồi tin khác dùng lại đúng rowid → gỡ + thêm, không phải "sửa" (tin thêm sau đó bị gộp, gỡ thì Hoàn tác vẫn chạy). */
+    const thay = new Set(bang === 'notifications' ? het.filter((r) => nay.has(r.__r) && nay.get(r.__r)!.dedup_key !== r.dedup_key).map((r) => r.__r) : []);
+    for (const r of thay) { moi.set(r, nay.get(r)!); nay.delete(r); }
     tao.push({ k: 'tao', bang, truoc: [...moi.values()], sau: [] });
     sua.push({ k: 'sua', bang, truoc: het.filter((r) => nay.has(r.__r) && JSON.stringify(r) !== JSON.stringify(nay.get(r.__r))), sau: [] });
     xoa.push({ k: 'xoa', bang, truoc: het.filter((r) => !nay.has(r.__r)), sau: [] });

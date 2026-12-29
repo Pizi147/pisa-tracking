@@ -6,7 +6,6 @@ export const EN_TUTOR2_PDC = {
   'Còn lại: <b>Mở đầy đủ</b>.': 'Everything else: <b>Open in full</b>.',
   'Tab <b>Học thuật</b>, dưới <b>Kết quả PA</b>: mọi PA bạn giữ mà chưa tới hạn ghi kết quả. <b>Không tính</b> vào số việc, huy hiệu, chuông.': 'Tab <b>Academics</b>, under <b>PA results</b>: every PA you hold that is not due yet. <b>Not counted</b> in the task count, badges or the bell.',
   'Bấm HV để ghi tạm ở <b>Nháp kỳ này</b>; <b>Lưu nháp</b> giữ tới hạn. Hạn − 2 ngày PA lên nhóm Kết quả PA.': 'Click a student to note progress in <b>Draft this period</b>; <b>Save draft</b> keeps it until the deadline. Two days before, the PA moves to PA results.',
-  'đã học {da}': (b) => `attended ${b.da}`,
   'Lưu nháp giữ tới hạn · Lưu là chốt, đổi bằng Sửa': 'Draft is kept until the deadline · Save finalises the period, change it with Edit',
   'Ghi nháp: {ten}': (b) => `Write draft: ${b.ten}`,
   'Mở nháp: {ten}': (b) => `Open draft: ${b.ten}`,

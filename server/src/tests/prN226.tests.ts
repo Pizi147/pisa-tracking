@@ -181,7 +181,7 @@ export async function runPrN226Tests(t: any) {
     const lap = { kieu: 'tuan', ngay: [1] };
     assert(ma(() => mg.editMgmtTask(ai(a), id, { lap })) === 403, 'người tạo việc máy đặt lặp → 403');
     assert(ma(() => mg.editMgmtTask(ai(a), id, { title: 'Việc máy (sửa tên)' })) === 200, 'người tạo việc máy vẫn sửa tên (danh sách trắng như trước)');
-    assert(loiCua(() => mg.editMgmtTask(ql, id, { lap })).includes('Việc máy tự sinh không đặt lặp lại'), 'Head đặt lặp việc máy → 400');
+    assert(loiCua(() => mg.editMgmtTask(ql, id, { lap })).includes('Việc hệ thống tự sinh không đặt lặp lại'), 'Head đặt lặp việc máy → 400');
     assert(mot('SELECT lap_kieu FROM tasks WHERE id = ?', id).lap_kieu == null, 'việc máy không có lặp');
   }));
 

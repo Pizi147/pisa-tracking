@@ -14,7 +14,7 @@ import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { OTarget } from './OTarget.tsx';
 import { OThiTiep } from './PanelLoTrinhMoi.tsx';
-import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, ROUTE_NAME, canHoiTarget, docOTarget, tuanChonDuoc, tuanLich, type MucTieuLenh, type ViecSeGiao, type ViecSinh } from '@shared/domain/index.ts';
+import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, ROUTE_NAME, canHoiTarget, docOTarget, hanNhanTin, TUAN_NHAC_MT, tuanChonDuoc, tuanLich, tuanNghi, type MucTieuLenh, type ViecSeGiao, type ViecSinh } from '@shared/domain/index.ts';
 
 type LopDich = { id: number; code: string; ft: boolean; route: string | null; tenChuongTrinh: string | null; branchCode: string; siSo?: number;
   /** N224 ⑦: lớp FT khi em từ lớp thường — Target sẵn có (null → hỏi ô Target). */ targetSan?: MucTieuLenh | null };
@@ -32,11 +32,12 @@ type ThongTin = {
   hocTiep: { duoc: boolean; lyDo: string | null }; loTrinhMoi: { duoc: boolean; lyDo: string | null };
   duoc: boolean; lyDo: string | null;
   /** Đợt 13 (N367): việc sẽ giao nếu Lộ trình mới ngay hôm nay, theo lớp. */ viecMoi?: Record<number, ViecSeGiao[]>;
+  /** N539 ⑪: ngày bắt đầu nghỉ, chỉ khi người xem xếp được MT thêm cho lộ trình Fast Track này. */ nghiTu?: string | null;
   /** N224 ⑩: nhóm xử lý — ô Lớp chọn được lớp khác (Quay lại học + Chuyển lớp); không → chỉ lớp cũ. */ doiLop?: boolean;
   /** N273 c1: em Tạm dừng còn quyết định chuyển lớp chờ — quay lại từ tuần `tuan` trở đi thì vào `lopMa`. */
   lenhCho?: { tuan: string; lopMa: string; lopId: number } | null;
   /** N224 ⑩: hẹn đang chờ (tuần sau) — hộp mở lại đúng lựa chọn đã hẹn. */
-  hen?: { tuan: string; cach: Cach; lopMoiId?: number; /** Rà #2939 ⑩-2: mã lớp đã hẹn (người xem có thể không có lớp đó trong `lop`). */ lopMa?: string | null; mucTieu?: number | string | null; thiTiep?: string | null; monDangKy?: string[] | null; route?: string; routeTen?: string } | null;
+  hen?: { tuan: string; cach: Cach; lopMoiId?: number; /** Rà #2939 ⑩-2: mã lớp đã hẹn (người xem có thể không có lớp đó trong `lop`). */ lopMa?: string | null; mucTieu?: number | string | null; thiTiep?: string | null; monDangKy?: string[] | null; route?: string; routeTen?: string; taoViec?: boolean } | null;
 };
 type Em = { id: number; ten: string; lop?: string | null };
 
@@ -151,8 +152,10 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
   const khac = moi && ft && route === ROUTE_KHAC;
   const loiTen = khac && !ten.trim() ? t('Ghi tên lộ trình "Khác".') : null;
   const loiMon = ft && mon?.length === 0 ? t('Chọn ít nhất một môn.') : null;
-  /** Đợt 13 (N367): hẹn tuần sau và Học tiếp không giao việc nào → không hộp. */
-  const viec = (moi && ngay && tt.viecMoi?.[lopId ?? tt.lopCu?.id ?? 0]) || [];
+  /** Đợt 13 (N367): Học tiếp không giao việc → không hộp. N543: hẹn tuần sau cũng giao ngay lúc lưu, hạn theo tuần đó. */
+  const viec = ((moi && tt.viecMoi?.[(!ngay && !lop && lenh?.lopId) || (lopId ?? tt.lopCu?.id ?? 0)]) || []).map((v) => ({ ...v, han: hanNhanTin(v.vai, tuan, homNay) }));
+  /** Sửa ô khác của hẹn đang có: việc đã giao đổi theo, giữ câu trả lời cũ. */
+  const giuGiao = !!h && !ngay && h.cach === cach && (h.lopMoiId ?? null) === (lop?.id ?? null);
   const hop = useHopGiaoViec();
   /** `giao` chỉ có khi lưu từ hộp báo giao việc: false = "Chỉ lưu". */
   const luu = async (giao?: boolean) => {
@@ -160,7 +163,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
     if (tt.cycleId) { onBuocTiep(cach); return; }
     if (oTarget?.loi) { setDaBam(true); document.getElementById('o-target-quay-lai')?.focus(); return; }
     if (loiTen || loiMon) { setDaBam(true); if (loiTen) document.getElementById('o-ten-lo-trinh-quay-lai')?.focus(); return; }
-    if (viec.length && giao === undefined) {
+    if (viec.length && giao === undefined && !giuGiao) {
       hop.mo({ tieuDe: t('Quay lại học và giao {n} việc', { n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu });
       return;
     }
@@ -169,10 +172,10 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
       const kq = await api.post<{ luc?: string; viecSinh?: ViecSinh[] }>(`/students/${em.id}/quay-lai`, {
         cach, tuan, ...(lop ? { lopMoiId: lop.id } : {}), ...(oTarget?.giaTri !== undefined ? { mucTieu: oTarget.giaTri } : {}),
         ...(thi ? { thiTiep: thi } : {}), ...(ft && mon !== undefined ? { monDangKy: mon } : {}), ...(moi && ft ? { route, ...(khac ? { routeTen: ten.trim() } : {}) } : {}),
-        ...(giao === false ? { taoViec: false } : {}),
+        ...(giao === false || (giao === undefined && giuGiao && h.taoViec === false) ? { taoViec: false } : {}),
       });
       if (ngay) onDaLuu(kemGiao(t('{ten} quay lại học ở {lop} · {cach}', { ten: em.ten, lop: theoLenh ?? tenLop, cach: t(NHAN_CACH[cach]) }), giao ? viec.length : 0), 'quay-lai', undefined, kq?.viecSinh, giao ? viec.length : 0);
-      else onDaLuu(t('Đã hẹn {ten} quay lại {lop} từ {tuan}', { ten: em.ten, lop: theoLenh ?? tenLop, tuan: tuanLich(tuan, homNay) }), 'hen', kq?.luc);
+      else onDaLuu(kemGiao(t('Đã hẹn {ten} quay lại {lop} từ {tuan}', { ten: em.ten, lop: theoLenh ?? tenLop, tuan: tuanLich(tuan, homNay) }), giao ? viec.length : 0), 'hen', kq?.luc, kq?.viecSinh, giao ? viec.length : 0);
     } catch (e: any) { if (giao !== undefined) { setBusy(false); throw e; } setLoi(e?.message ?? t('Mất kết nối')); setBusy(false); }
   };
   /* ⑩: Huỷ hẹn — một bấm + Hoàn tác (khôi phục đúng hẹn). */
@@ -191,6 +194,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
   const ketQua = tt.cycleId || !tenLop ? null : theoLenh ? t('Vào {lop} {khi} · theo quyết định chuyển lớp', { lop: theoLenh, khi }) : cach === 'hoc_tiep'
     ? t('Vào lại {lop} {khi} · đẩy tiếp MT · giữ bậc vi phạm', { lop: tenLop, khi })
     : t('Vào lại {lop} {khi} · bậc vi phạm về 0', { lop: tenLop, khi });
+  const nghi = !moi && tt.nghiTu ? tuanNghi(tt.nghiTu, tuan) : 0;
   return (<>
     <Modal open onClose={busy || hop.hop ? () => {} : onClose} width="max-w-md"
       title={<span className="flex flex-col"><span>{t('Quay lại học · {ten}', { ten: em.ten })}</span>
@@ -260,6 +264,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
         {ketQua && (
           <div className="space-y-1 border-t border-[color:var(--line)] pt-3 text-sm">
             <p className="m-0 text-slate-200">{ketQua}</p>
+            {nghi >= TUAN_NHAC_MT && <p className="m-0 text-slate-200">{t('Nghỉ {n} tuần, xem có cần MT thêm', { n: nghi })}</p>}
             {!ngay && <p className="m-0 text-slate-400">{t('Tới tuần đó HV vẫn ở Lưu trữ · sửa hoặc huỷ hẹn ở đây')}</p>}
           </div>
         )}

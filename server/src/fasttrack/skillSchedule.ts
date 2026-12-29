@@ -1109,7 +1109,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
    */
   if (!gvcnCu && !opts.khiTao && !opts.ghiBuDau) {
     requireSuaLichTest(p, { classId: attempt.class_id, studentId: attempt.student_id },
-      'Chỉ {vai} dời lịch Test. Gõ "-" khi HV vắng thì máy tự dời.');
+      'Chỉ {vai} dời lịch Test. Gõ "-" khi HV vắng thì hệ thống tự dời.');
   } else if (!gvcnCu) {
     requireMoveSkillSchedule(
       p, { classId: attempt.class_id, studentId: attempt.student_id, skill: row.skill },

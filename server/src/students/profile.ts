@@ -28,7 +28,7 @@ import { coKetQuaThi, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
 import { coTheNhapThiThat, sauThiCuaEm } from '../loTrinh/thiThat.ts';
 import { thiThatCuaCycle } from '../loTrinh/banChup.ts';
 import { coDauVao, dsTvv } from './students.ts';
-import { dauVaoCua } from '../loTrinh/dauVao.ts';
+import { dauVaoCua, luotDauVao } from '../loTrinh/dauVao.ts';
 import { laGvLopDangHoc } from '../duyet/deXuatSua.ts';
 import { docTrangThai, trangThaiYThuc } from '../yThuc/trangThai.ts';
 
@@ -280,12 +280,15 @@ function progressOf(
   if (caseIds.length) {
     const rows = docDiemTuCham(caseIds);
     for (const r of rows) {
-      for (const m of parseMetrics(r.metrics) ?? []) {
+      /* N547 ③: lần chấm có band chung thì chỉ vẽ band đó (số câu / 40 và bốn tiêu chí là cách ra band). */
+      const ds = parseMetrics(r.metrics) ?? [], coBand = ds.some((m) => !m.component && (m.band != null || m.total == null));
+      for (const m of ds) {
+        if (coBand && m.component) continue;
         /* Writing1/Writing2 của lớp Fast Track cùng thuộc đường Writing khi vẽ. */
         const skill = m.skill === 'writing1' || m.skill === 'writing2' ? 'writing' : m.skill;
         push(skill, {
           kind: 'teacher', at: r.observed_on, label: 'Cô đánh giá',
-          value: m.score, total: m.total ?? null, expectation: null,
+          value: m.band ?? m.score, total: m.band != null ? null : m.total ?? null, expectation: null,
         });
       }
     }
@@ -800,8 +803,17 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     }
   }
 
-  /* N153 ④: hàng "Đầu vào" tab Học thuật — CÙNG hàm `dauVaoCua` với danh sách lớp (điểm MT liên kết trước, không thì cột `baseline_*`). */
-  if (baseline && selected) baseline.dauVao = dauVaoCua(selected, selected.baseline_attempt_id ? entryBandsOf(scoresOf(selected.baseline_attempt_id)) : undefined);
+  /* N153 ④, N539 ㉓: hàng "Đầu vào" — CÙNG hàm `dauVaoCua` với danh sách lớp (MT0 có điểm trước, rồi MT liên kết, rồi cột `baseline_*`). `nhap` = số nhập tay đang lưu, cho ô Sửa thông tin. */
+  if (selected) {
+    const mt0 = selected.route ? attemptRows.find((a) => a.kind === 'mt0' && a.status !== 'cancelled' && scoresOf(a.id).some((r: any) => r.band != null)) : undefined;
+    const lt = { ...selected, mt0_dau_vao: mt0?.id ?? null }, luot = luotDauVao(lt), dv = dauVaoCua(lt, luot ? entryBandsOf(scoresOf(luot)) : undefined);
+    if (dv?.mt0 && baseline?.attemptId !== mt0.id) {
+      const { overall, grammar, mt0: _, ...bands } = dv;
+      baseline = { source: 'mt0', sourceLabel: BASELINE_SOURCE_LABEL.mt0, score: overall, bands, grammar, attemptId: mt0.id, attemptNo: mt0.attempt_no, note: null,
+        nhap: { attemptId: baseline?.attemptId ?? null, score: baseline?.score ?? null, bands: baseline?.bands ?? null } };
+    }
+    if (baseline) baseline.dauVao = dv;
+  }
 
   const per = currentBands(attemptRows);
   const target = selected?.target_score ?? null;

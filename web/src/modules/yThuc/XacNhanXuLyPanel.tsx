@@ -675,7 +675,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
         <Truong nhan={cheDo === 'xu-ly' ? t('Mô tả cho TVV') : t('Lý do')} batBuoc={cheDo !== 'xu-ly'} tuyChon={cheDo === 'xu-ly'} as="div" loi={lf.loiCua(loi, 'mo-ta')}>
           {/* NT-SUA P1-3 (PTA chốt): ghi nhận việc đã làm (đầu ra của xử lý) → nói lý do ngay tại ô, không điền sẵn chữ mẫu. */}
           <div className="min-w-0"><OSoan id={lf.oId('mo-ta')} invalid={!!lf.loiCua(loi, 'mo-ta')} onBlur={lf.roi('mo-ta')} thap value={moTa} readOnly={busy} onChange={setMoTa} ariaLabel={cheDo === 'xu-ly' ? t('Mô tả cho TVV') : t('Lý do')}
-            placeholder={cheDo === 'xu-ly' ? (cauChen ? t('Để trống: máy ghi "{cau}"', { cau: chuTron(cauChen) }) : t('Ghi việc đã làm, vd đã nhắc HV trước lớp, đã báo PH')) : undefined}
+            placeholder={cheDo === 'xu-ly' ? (cauChen ? t('Để trống: hệ thống ghi "{cau}"', { cau: chuTron(cauChen) }) : t('Ghi việc đã làm, vd đã nhắc HV trước lớp, đã báo PH')) : undefined}
             anh={{ o: anh, coTheGo: () => true }}
             /* AUDIT-1611 B3-06: "Chèn" — điền bậc + các vi phạm đang chọn vào ô, sửa được; không điền sẵn (NT-SUA P1-3 giữ). */
             cuoiThanh={cheDo === 'xu-ly' && chon.size > 0 && !busy && (

@@ -83,7 +83,7 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     assert(mot('SELECT trang_thai FROM viec_nhan_tin WHERE id = ?', viec).trang_thai === 'mo', 'thi hành muộn nhất + 6 = hôm nay (ngày thứ 7) → chưa');
     qh.quaHanChiNhanh(cn, addDays(TODAY, 1));
     const r = mot('SELECT trang_thai, xong_boi FROM viec_nhan_tin WHERE id = ?', viec);
-    assert(r.trang_thai === 'xong' && r.xong_boi === null && mot(`SELECT noi_dung FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ?`, viec)?.noi_dung === 'Máy chốt · HV đã vào lớp',
+    assert(r.trang_thai === 'xong' && r.xong_boi === null && mot(`SELECT noi_dung FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ?`, viec)?.noi_dung === 'Hệ thống chốt · HV đã vào lớp',
       `máy chốt: ${JSON.stringify(r)}`);
     /* Rà #2505 (9): người mở lại → máy không chốt lại; người xác nhận → bỏ chữ "Máy chốt…". */
     lpb.moLaiNhanTin(P.admin, viec, { traVe: false });

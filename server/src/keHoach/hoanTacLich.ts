@@ -14,14 +14,14 @@ import { GhiDao, HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, t
 export { HOAN_TAC_PHUT };
 import { duocBoKyNang, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { luotChiGhiDiem, refreshOutcome } from '../fasttrack/attempts.ts';
+import { luotChiGhiDiem, refreshOutcome, resultOf } from '../fasttrack/attempts.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
-import { chupSosKem, daoSosKem } from './hoanTacSos.ts';
+import { CO_VIEC_SOS, chupSosKem, daoSosKem } from './hoanTacSos.ts';
 import { dongBanCat } from '../fasttrack/ketQuaHuy.ts';
 import { MOC_PA } from '../fasttrack/doiLoTrinh.ts';
 import { mocPaTheoDao } from '../fasttrack/skillSchedule.ts';
-import { laMtThem } from '../../../shared/domain/index.ts';
+import { LY_DO_VE_TAM, laMtThem } from '../../../shared/domain/index.ts';
 
 const LOAI = 'ke_hoach.lich';
 
@@ -90,11 +90,13 @@ export const emCoHoanTac = <T>(...a: Parameters<typeof motEmCoHoanTac<T>>): T & 
 function motEmCoHoanTac<T>(p: Principal, bat: unknown, em: { studentId?: number | null; attemptId?: number | null; chupSos?: boolean }, fn: () => T): T & { dao?: number } {
   type R = T & { dao?: number };
   if (bat !== true) return fn() as R;
-  const sid = em.studentId ?? (db().prepare('SELECT student_id FROM assessment_attempts WHERE id = ?').get(em.attemptId) as any)?.student_id;
+  /* N541 ⑤: lượt đang có việc SOS thì dời lịch có thể làm SOS về tạm, rút việc → chụp cả phần SOS. */
+  const luot = em.studentId ? null : db().prepare(`SELECT student_id, ${CO_VIEC_SOS} AS sos FROM assessment_attempts a WHERE id = ?`).get(em.attemptId) as { student_id: number; sos: number } | undefined;
+  const sid = em.studentId ?? luot?.student_id, chupSos = em.chupSos || !!luot?.sos;
   if (!sid) return fn() as R;
   /* Đợt 28a: lịch và bản ghi Hoàn tác cùng một giao dịch (trước: bản ghi lưu sau COMMIT, mất kết nối ở đó thì lịch đã đổi mà báo lỗi). Phần hẹn trước COMMIT chạy trong vùng chụp. */
-  const xep = () => xepCoHoanTac(p, { bang: 'students', id: sid }, [sid], () => { const r = fn(); chayHenNgay(); return r as T & object; }, undefined, em.chupSos);
-  return tx(() => (em.chupSos ? chupSosKem(p, sid, xep) : xep()));   // Đợt 35d: Xoá kỹ năng có thể làm máy chốt lượt, mở Case SOS
+  const xep = () => xepCoHoanTac(p, { bang: 'students', id: sid }, [sid], () => { const r = fn(); chayHenNgay(); return r as T & object; }, undefined, chupSos);
+  return tx(() => (chupSos ? chupSosKem(p, sid, xep) : xep()));   // Đợt 35d: Xoá kỹ năng có thể làm máy chốt lượt, mở Case SOS
 }
 
 /** PTA rà 25/12: bản ghi trả lại điểm đã xoá thì người Hoàn tác phải xoá được điểm đó (`duocBoKyNang`) — BPXL không đảo được lần xoá của Head / Admin. Người vừa Thi lại tự hoàn tác được. */
@@ -117,6 +119,16 @@ function oBiXoaDiem(g: BanGhiDao): Map<number, string[]> {
   for (const d of doi('assessment_scores', (t, x) => coDiem(t) && !coDiem(x))) if (boKn.has(`${d.attempt_id}:${assessedSkillOf(d.skill)}`)) ra.set(d.attempt_id, [...(ra.get(d.attempt_id) ?? []), d.skill]);
   return ra;
 }
+
+/** Các lượt có kỹ năng mà lần lưu đổi (lượt lần lưu tạo ra không tính: đảo xong thì mất). */
+const luotDoiLich = (g: BanGhiDao): Set<number> => new Set((JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[] }[])
+  .filter((m) => m.k !== 'tao' && m.bang === 'attempt_skills').flatMap((m) => m.truoc.map((d) => Number(d.attempt_id))));
+
+/** Lượt chốt mà bước, Case còn "SOS về tạm", hoặc hết chốt mà còn bước đang chờ. */
+const viecLechLich = (id: number): boolean => {
+  const a = db().prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(id) as any, buoc = 'EXISTS (SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ?1 AND preset = 1 AND status';
+  return !!a && !!(db().prepare(`SELECT ${resultOf(a).chot ? `${buoc} = 'removed' AND remove_reason_code = '${LY_DO_VE_TAM}') OR EXISTS (SELECT 1 FROM sos_cases WHERE attempt_id = ?1 AND tam = 1 AND chon_sos IS NULL AND status != 'done')` : `${buoc} = 'pending')`} AS lech`).get(id) as { lech: number }).lech;
+};
 
 /** POST /ke-hoach-test/hoan-tac { dao: id | id[] } — đảo các lần lưu (lần sau trước) trong MỘT giao dịch: tất cả hoặc không. */
 export const hoanTacXep = (...a: Parameters<typeof hoanTacXepGoc>): ReturnType<typeof hoanTacXepGoc> => ghiGop(() => hoanTacXepGoc(...a));   // Đợt 53: gộp lượt mạng
@@ -145,6 +157,8 @@ function hoanTacXepGoc(p: Principal, daoVao: unknown, homNayIso = nowIso()): { o
         for (const k of o) dongBanCat(conn, id, k, 'Hoàn tác');
         if (!traDu) refreshOutcome(p, id, false, chiGhi.get(id));
       }
+      /* N541 ⑤: phần SOS phải giữ một phần (đã có người làm) nên việc còn lệch với lịch vừa về → xét lại lượt. Không lệch thì thôi: xét lại sinh Case mới cạnh Case người ta đã ghi. */
+      if (!traDu) for (const id of luotDoiLich(g)) if (!oXoa.has(id) && viecLechLich(id)) refreshOutcome(p, id);
       writeAudit({ actorUserId: p.userId, action: 'ke_hoach.hoan_tac', entityType: g.bang === 'classes' ? 'class' : 'student', entityId: g.doi_tuong_id,
         after: { dao: g.id, _hoan: true, _nguon: 'Hoàn tác xếp lịch Test' } });
     }

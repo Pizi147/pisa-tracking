@@ -268,6 +268,7 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
       assert(bl.dauVao?.writing1 === dong[0].diemKn.writing1 && bl.dauVao.writing2 === dong[0].diemKn.writing2 && bl.dauVao.writing1 != null, `W1 / W2: ${JSON.stringify(bl.dauVao)} · ${JSON.stringify(dong[0].diemKn)}`);
       /* Không MT0: đầu vào gõ tay → không lượt nào là dòng Đầu vào, vẫn có dữ liệu dòng Đầu vào (W1 / W2 giữ đúng). */
       xoaDv(a.cycle_id);
+      run(`UPDATE assessment_attempts SET kind = 'mock', attempt_no = 9 WHERE id = ?`, a.id);   // N539 ㉓: còn MT0 có điểm thì mọi nơi lấy MT0
       run(`UPDATE learning_cycles SET baseline_listening = 5, baseline_reading = 5.5, baseline_writing1 = 5, baseline_writing2 = 6, baseline_speaking = 6, baseline_source = 'entrance' WHERE id = ?`, a.cycle_id);
       const k = hoSo();
       assert(!(k.hs.attempts as any[]).some((x) => laMt0DauVao(x, k.bl?.attemptId)) && k.bl?.dauVao?.writing1 === 5 && k.bl.dauVao.writing2 === 6, `không MT0: ${JSON.stringify(k.bl)}`);
@@ -275,6 +276,7 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
       assert(!laMt0DauVao({ id: 7, attemptNo: 3 }, 7) && !laMt0DauVao({ id: 7, attemptNo: 0 }, 8) && !laMt0DauVao({ id: 7, attemptNo: 0 }, null), 'chỉ MT0 đúng id');
       /* Ngăn Tổng kết (lộ trình đã đóng): bản chụp giữ nguồn 'mt0' + lượt MT0 → giao diện gộp một dòng. */
       xoaDv(a.cycle_id);
+      run(`UPDATE assessment_attempts SET kind = 'mt0', attempt_no = 0 WHERE id = ?`, a.id);
       run(`UPDATE learning_cycles SET baseline_attempt_id = ?, baseline_source = 'mt0' WHERE id = ?`, a.id, a.cycle_id);
       banChup.ghiBanChup(conn, [a.cycle_id], { lyDo: 'chuyen_lop', ngay: t.TODAY });
       run(`UPDATE learning_cycles SET status = 'abandoned' WHERE id = ?`, a.cycle_id);

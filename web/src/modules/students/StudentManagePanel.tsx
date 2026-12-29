@@ -215,7 +215,9 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
    * không thì gõ W gộp (phiếu IELTS) — máy chủ `wDauVao`. Grammar là chữ, ghi riêng (`dauVaoGrammar`), không gỡ MT liên kết. */
   const coDauVao = !!cycle;
   const thuong = !!cycle?.ratio;
-  const bl = cycle?.baseline ?? null;
+  /* N539 ㉓: chỗ hiện lấy MT0; ô sửa vẫn là số nhập tay đang lưu (`nhap`). */
+  const mt0Dv = cycle?.baseline?.dauVao?.mt0 ? cycle.baseline.dauVao : null;
+  const bl = cycle?.baseline ? { ...cycle.baseline, ...cycle.baseline.nhap, nhap: undefined } : null;
   const wGop = bl?.bands?.writing1 == null && bl?.bands?.writing2 == null ? bl?.bands?.writing ?? null : null;
   const dvCu = { l: s5(bl?.bands?.listening), r: s5(bl?.bands?.reading), w1: s5(bl?.bands?.writing1), w2: s5(bl?.bands?.writing2), w: s5(wGop), s: s5(bl?.bands?.speaking), o: s5(bl?.score) };
   const gCu = bl?.grammar ?? '';
@@ -475,7 +477,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
   </>;
   /* N239: Số lượng MT — số MT HV mua, máy xếp đủ số này (trống = mặc định lộ trình). */
   const oSoMt = coSoMt && (
-          <Truong nhan={t('Số lượng MT')} tuyChon thieu={cycle.soMt === 0 && !soMt.trim()} loi={lf.loiCua(loi, 'so-mt')} luat={cycle.ratio ? undefined : t('Trống = mặc định lộ trình. Tăng thì máy xếp thêm MT.')}>
+          <Truong nhan={t('Số lượng MT')} tuyChon thieu={cycle.soMt === 0 && !soMt.trim()} loi={lf.loiCua(loi, 'so-mt')} luat={cycle.ratio ? undefined : t('Trống = mặc định lộ trình. Tăng thì hệ thống xếp thêm MT.')}>
             <input className="field max-w-[8rem] tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} aria-label={t('Số lượng MT')}
               {...lf.o(loi, 'so-mt')} value={soMt} onChange={(e) => sua(setSoMt)(e.target.value)} />
           </Truong>
@@ -598,7 +600,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student: hvNay, cycl
           {doiMon && monTom && <KhoiKhiLuu dong={monTom.dong} vang />}
           {coDauVao && (
             <Truong as="div" nhan={t('Điểm đầu vào')} tuyChon loi={lf.loiCua(loi, 'dau-vao')} luat={thuong ? t('Có W1 W2 thì W tự tính') : t('Đủ L R W S thì Overall tự tính')}
-              phu={bl?.attemptId ? t('Đang lấy từ MT{n} · gõ tay thì thay', { n: bl.attemptNo ?? '' }) : undefined}>
+              phu={mt0Dv ? t('Đang lấy MT0 {d}', { d: fmtBand(mt0Dv.overall) ?? '' }) : bl?.attemptId ? t('Đang lấy từ MT{n} · gõ tay thì thay', { n: bl.attemptNo ?? '' }) : undefined}>
               <span className="grid grid-cols-4 gap-2 sm:grid-cols-8" id={lf.oId('dau-vao')} onBlur={lf.roi('dau-vao')}>
                 {(['l', 'r', 'w1', 'w2', 'w', 's', 'g'] as const).map((k) => k === 'g' ? (
                   <label key={k} className="flex flex-col gap-1 text-xs text-slate-400">

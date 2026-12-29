@@ -54,7 +54,7 @@ export const HD_ADMIN: HuongDan = {
       loiChinh: { man: 'ke-hoach', chu: 'Test › Kế hoạch Test', duong: KH, chi: { hd: 'kht-loc', duong: KH, chu: 'Lọc lớp và xếp nhiều MT ở hàng này.' } },
       loiTat: ['p-xep-lich-mt'],
       buoc: ['Mở <b>Test › Kế hoạch Test</b>: <b>Xếp nhiều MT…</b> (FT) · <b>Xếp lịch Test…</b> (lớp thường); chip <b>Chưa đủ MT</b> chỉ lớp có HV cần xếp tiếp.',
-        'Một kỹ năng: bấm ô MT — mỗi môn <b>Dời</b> (chọn tuần = tính lại từ đầu) · <b>Vắng</b>, rồi <b>Lưu</b>.', '<b>⋯</b> môn: <b>Huỷ điểm</b>, <b>Lịch sử</b>; <b>Dời hạn chấm</b> mờ, ghi "Chỉ Head". FT xoá cả lượt: <b>⋯</b> đầu hộp, có Hoàn tác.', 'Thứ Sáu tới Chủ nhật máy hỏi trước khi đổi: bấm <b>Vẫn đổi lịch</b>.'],
+        'Một kỹ năng: bấm ô MT — mỗi môn <b>Dời</b> (chọn tuần = tính lại từ đầu) · <b>Vắng</b>, rồi <b>Lưu</b>.', '<b>⋯</b> môn: <b>Huỷ điểm</b>, <b>Lịch sử</b>; <b>Dời hạn chấm</b> mờ, ghi "Chỉ Head". FT xoá cả lượt: <b>⋯</b> đầu hộp, có Hoàn tác.', 'Thứ Sáu tới Chủ nhật hệ thống hỏi trước khi đổi: bấm <b>Vẫn đổi lịch</b>.'],
       tuKhac: ['dời lịch', 'xếp lịch', 'lịch mt', 'schedule', 'reschedule'],
     },
     {
@@ -204,7 +204,7 @@ export const HD_ADMIN: HuongDan = {
     },
     {
       id: 'doi-lich-vang', ten: 'Lịch Test đổi / HV vắng',
-      may: ['Mock: "-" lần 1 dời sang tuần sau, lần 2 huỷ; lớp thường dời, không tự huỷ.', 'Gõ điểm trước tuần Test: máy tự dời kỹ năng về tuần này.'],
+      may: ['Mock: "-" lần 1 dời sang tuần sau, lần 2 huỷ; lớp thường dời, không tự huỷ.', 'Gõ điểm trước tuần Test: hệ thống tự dời kỹ năng về tuần này.'],
       ban: 'Kế hoạch Test, hộp một đợt: <b>Dời</b> hoặc <b>Vắng</b>; cuối tuần: <b>Vẫn đổi lịch</b>.',
       ai: ['Mock lần 1: GVCN, GV kỹ năng đó nhận tin.'],
       tuKhac: ['dời lịch', 'vắng', 'lịch test', 'reschedule'],
@@ -345,7 +345,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'p-xep-lich-mt', ten: 'Xếp lịch Test đang mở', duong: [], panel: 'xep-lich-mt', the: 'xep-lich',
       dangO: { cau: 'Xếp lịch MT cho một hay nhiều lớp.' },
       khongLam: [KHONG_QL],
-      muc: [{ id: 'pxl-xep', viec: 'xep-lich', ten: 'Xếp, dời lịch MT', buoc: ['Chọn lớp, tuần từng MT; mỗi tuần một lượt MT — tuần đã có MT thì máy chặn, lý do ở ô.', 'Lưu: đợt về lịch mới; Thứ Sáu tới Chủ nhật máy hỏi trước, bấm <b>Vẫn đổi lịch</b> để đổi.'] }],
+      muc: [{ id: 'pxl-xep', viec: 'xep-lich', ten: 'Xếp, dời lịch MT', buoc: ['Chọn lớp, tuần từng MT; mỗi tuần một lượt MT — tuần đã có MT thì hệ thống chặn, lý do ở ô.', 'Lưu: đợt về lịch mới; Thứ Sáu tới Chủ nhật hệ thống hỏi trước, bấm <b>Vẫn đổi lịch</b> để đổi.'] }],
     },
     {
       id: 'p-sua-thong-tin', ten: 'Sửa thông tin đang mở', duong: [], panel: 'sua-thong-tin', the: 'sua-hv',

@@ -71,12 +71,12 @@ const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   target: t('Band 0–9, bước 0,5. Không cam kết đầu ra: thêm KCK (vd 6.5 KCK) — có kỳ vọng MT, không SOS. Trống = chưa có Target. Lớp thường: chỉ theo dõi.'),
   examDate: t('Gõ dd/mm/yyyy nếu đã biết ngày, mm/yyyy nếu mới biết tháng.'),
   daThiToiMt: t('HV cũ đã thi tới MT mấy ngoài web — web tạo sẵn MT cũ để nhập bù. Trống = HV mới.'),
-  soMt: t('Số MT HV mua (1–20) — máy xếp đủ số này. Trống vẫn lưu, HV vào nhóm Thiếu thông tin tới khi ghi.'),
+  soMt: t('Số MT HV mua (1–20) — hệ thống xếp đủ số này. Trống vẫn lưu, HV vào nhóm Thiếu thông tin tới khi ghi.'),
   startWeek: t('Theo tuần ở đầu panel; đổi từng dòng được.'),
   route: t('Lộ trình của HV — mặc định theo lớp; đổi riêng từng HV. Lịch MT tạo theo lộ trình HV.'),
 };
 /** Đợt 36a: lớp thường chỉ giữ số tới khi HV lên FT. */
-const GOI_Y_SO_MT_THUONG = t('Số MT HV mua (1–20), không bắt buộc — lên FT máy xếp đủ số này.');
+const GOI_Y_SO_MT_THUONG = t('Số MT HV mua (1–20), không bắt buộc — lên FT hệ thống xếp đủ số này.');
 /** TVV-THEM (chủ SP 28/11): cột TVV không bắt buộc, sau cùng (trước Trạng thái) — như ô TVV của Sửa cả lớp. */
 const RONG_TVV = 120;
 const RONG_TRANG_THAI = 78;

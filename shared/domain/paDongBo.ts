@@ -5,6 +5,7 @@
 import { dsLoi, type LoiTruong } from './loiForm.ts';
 import { nguoiThanhPayload, nguoiThieu, type NguoiChon } from './nguoiThucHien.ts';
 import type { DongBai } from './baiLam.ts';
+import { docODiem, type ODiem } from './diemChot.ts';
 import { MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, type Mau } from './mauNhan.ts';
 import { kiemTenPa, moTaPa, tenKhac } from './khac.ts';
 import { TRAN_CHU, TRAN_CHU_DAI } from './nhanXet.ts';
@@ -72,24 +73,8 @@ export const MOC_QUY_CHE_SOS = ['until_exam', 'until_next_mt'] as const;
 export const coTongBuoi = (pa: { kind: string; soBuoi?: number | null; mocQuyChe?: string | null }): boolean =>
   coSoBuoi(pa.kind) && pa.soBuoi != null && !(MOC_QUY_CHE_SOS as readonly (string | null | undefined)[]).includes(pa.mocQuyChe);
 
-/** Đếm buổi: đã dạy / tổng · còn · chưa đủ | đủ | vượt (đủ / vượt chỉ gợi ý "Kết thúc PA"). */
-export function demBuoi(daDay: number, tong: number): { da: number; tong: number; con: number; tt: 'chua' | 'du' | 'vuot' } {
-  return { da: daDay, tong, con: Math.max(0, tong - daDay), tt: daDay < tong ? 'chua' : daDay === tong ? 'du' : 'vuot' };
-}
-
-// ------------------------------------------------------------------ Kết quả tuần (web: GhiKetQuaPanel — khối đếm buổi, mockup §7)
-
-/** Số buổi tuần này đã gõ: hợp lệ → số; trống / sai → 0 (khối đếm vẫn vẽ, lỗi nói riêng). */
-const soTuan = (tuan: string): number => (kiemSoBuoiTuan(tuan) ? 0 : soBuoiTu(tuan) ?? 0);
-
-/** "Đã dạy 3/10 → sau khi lưu 5/10 · còn 5 | đủ buổi | vượt n buổi": `truoc` = đã dạy, phần còn lại = `demBuoi` SAU khi lưu. */
-export function demSauKetQua(daDay: number, tong: number, tuan: string) {
-  const sau = demBuoi(daDay + soTuan(tuan), tong);
-  return { ...sau, truoc: daDay, vuot: Math.max(0, sau.da - tong) };
-}
-
 /**
- * Kết quả có ô "Số buổi kỳ này" (0–60, N339 không bắt buộc): PA có Số buổi, MỌI PA Tutor, Bổ trợ và loại cấu hình "Đếm số buổi" (kể cả không có Số buổi
+ * Kết quả có ô "Số buổi" (0–60, N339 không bắt buộc): PA có Số buổi, MỌI PA Tutor, Bổ trợ và loại cấu hình "Đếm số buổi" (kể cả không có Số buổi
  * lúc tạo). Tự học chỉ khi PA có Số buổi. `cu`: sửa lần ghi CŨ của Tutor chưa từng có số buổi lẫn dòng Tutor — giữ như trước (không hỏi).
  */
 export type PaKetQua = { kind: string; soBuoi?: number | null; cu?: boolean };
@@ -132,7 +117,7 @@ export const toiKyGhi = (actionDue: string | null | undefined, homNay: string, p
 export function loiKetQuaTuan(pa: PaKetQua, tuan: string, nguoi: NguoiChon | null): LoiTruong[] {
   const loi: LoiTruong[] = [];
   const sb = coSoBuoiKy(pa) ? kiemSoBuoiTuan(tuan) : null;
-  if (sb) loi.push({ khoa: 'so-buoi-tuan', nhan: t('Số buổi kỳ này'), lyDo: sb });
+  if (sb) loi.push({ khoa: 'so-buoi-tuan', nhan: t('Số buổi'), lyDo: sb });
   const ng = coNguoiDay(pa.kind) ? nguoiThieu(nguoi, false) : null;
   if (ng) loi.push({ khoa: 'nguoi-day', nhan: t('Người dạy tuần này'), lyDo: ng });
   return loi;
@@ -335,19 +320,20 @@ export type FormKetQua = {
 export const luaChonDaGhi = (g: { decision: string | null; cuoi?: { ket: string } | null }): LuaChonKq | null => (g.cuoi ? (g.cuoi.ket === 'ket_thuc' ? 'ket_thuc_case' : 'theo_doi')
   : ({ keep: 'tiep_tuc', adjust: 'tiep_tuc', replace: 'thay', ask_manager: 'xin_ho_tro', end: 'ket_thuc_pa', xin_ket_thuc: 'ket_thuc_pa' } as Record<string, LuaChonKq>)[g.decision ?? ''] ?? null);
 /**
- * Lựa chọn hiện trên form. Lần cuối mở mới thì chọn sẵn Chốt Case; mở từ nháp (`tuNhap`) thì chỉ hiện cái người đó đã chọn. Lựa chọn của kỳ thường
+ * Lựa chọn hiện trên form. Lần cuối mở mới thì chọn sẵn Chốt Case; mở từ nháp (`tuNhap`) thì chỉ hiện cái người đó đã chọn; HV vắng MT
+ * (`vangMt`, Đợt 62b, N539 ⑤) thì để trống, người ghi phải tự chọn. Lựa chọn của kỳ thường
  * không mang sang lần cuối, và ngược lại (nháp lưu trước khi PA thành PA cuối).
  */
-export function luaChonHien(x: { chon: LuaChonKq | ''; coCuoi: boolean; lanCuoi: boolean; tuNhap: boolean }): LuaChonKq | '' | null {
+export function luaChonHien(x: { chon: LuaChonKq | ''; coCuoi: boolean; lanCuoi: boolean; tuNhap: boolean; vangMt?: boolean }): LuaChonKq | '' | null {
   const cuaCuoi = x.chon === 'ket_thuc_case' || x.chon === 'theo_doi';
-  if (x.coCuoi) return cuaCuoi ? x.chon : x.tuNhap ? '' : 'ket_thuc_case';
+  if (x.coCuoi) return cuaCuoi ? x.chon : x.tuNhap || x.vangMt ? '' : 'ket_thuc_case';
   return x.lanCuoi ? null : cuaCuoi ? '' : x.chon;
 }
 
 /** Ô ít dùng của form, chỉ có khoá khi khác giá trị điền sẵn. Chữ người gõ, chưa kiểm. */
 const O_KHAC_NHAP = ['ngay', 'tuan', 'mtDung', 'mtTong', 'mtNgay', 'khongLam', 'lyDoKhongLam'] as const;
 /** Đợt 39b-5: phần Quyết định của nháp Kết quả PA, đủ mọi ô đã chọn, đã gõ. `chon` trống = chưa chọn; `lucCase` = mốc bản mô tả đang sửa; `nguoiDay` null = đã bỏ trống. */
-export type NhapQd = { chon: LuaChonKq | ''; lyDo: string; muc: string; moTa: string; lucCase: string | null; paMoi: GiaTriPa | null;
+export type NhapQd = { chon: LuaChonKq | ''; lyDo: string; muc: string; moTa: string; lucCase: string | null; paMoi: GiaTriPa | null; /** N547 ③: khối Đánh giá band điểm, kể cả gõ dở. */ diem?: ODiem;
   khac: Partial<Record<(typeof O_KHAC_NHAP)[number], string>> & { nguoiDay?: NguoiChon | null } };
 const LUA_CHON_KQ: readonly LuaChonKq[] = ['tiep_tuc', 'dieu_chinh', 'thay', 'de_xuat', 'xin_ho_tro', 'ket_thuc_pa', 'ket_thuc_case', 'theo_doi'];
 const chuoi = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -368,7 +354,9 @@ export function docNhapQd(v: unknown): NhapQd | null {
   const moTa = chuoi(x.moTa).trim();
   const n: NhapQd = { chon: LUA_CHON_KQ.includes(x.chon) ? x.chon : '', lyDo: chuoi(x.lyDo).trim(), muc: (CASE_OUTCOMES as readonly string[]).includes(x.muc) ? x.muc : '',
     moTa, lucCase: moTa ? chuoi(x.lucCase) || null : null, paMoi: paMoiGon, khac };
-  return n.chon || n.lyDo || n.muc || n.moTa || n.paMoi || Object.keys(khac).length ? n : null;
+  const diem = docODiem(x.diem);
+  if (diem) n.diem = diem;
+  return n.diem || n.chon || n.lyDo || n.muc || n.moTa || n.paMoi || Object.keys(khac).length ? n : null;
 }
 export const LY_DO_KQ_TOI_DA = 1000;
 /** Ô quá trần trong nháp: [tên ô, trần, số ký tự]; null = lưu được. */
@@ -381,8 +369,6 @@ export function nhapQdQuaTran(n: NhapQd | null): [string, number, number] | null
 }
 /** TU2: "a / b buổi" (b trống → "a buổi"), không gãy dòng ở mọi ngôn ngữ. */
 export const abBuoi = (a: number, b: number | null | undefined): string => (b != null ? t('{a} / {b} buổi', { a, b }) : t('{n} buổi', { n: a })).replace(/ /g, '\u00a0');
-/** "1/4 buổi" (đã học / tổng) của PA có tổng số buổi, không gãy dòng như `abBuoi`. */
-export const daTongBuoi = (da: number, tong: number): string => t('{da}/{tong} buổi', { da, tong }).replace(/ /g, '\u00a0');
 
 const dongPaMoi = (x: LuaChonKq | '' | null) => x === 'thay' || x === 'de_xuat' || x === 'theo_doi';
 

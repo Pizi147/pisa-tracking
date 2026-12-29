@@ -8,18 +8,18 @@
 import { DS_JSON, db, docTruoc, theoLo, theoLoJson } from '../db.ts';
 import {
   ENTRY_SKILLS, LUOT_MT_TINH_SQL, LUOT_MT_XONG_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, chiNhanhMacDinh, chuanHoaMaLop, coMocTiepTheo, coMocTiepTheoThuong, demLoc, mondayOfDate, phamViCoThe, phamViMacDinh,
-  laVaiQuanLy, kyNangLoc, ketQuaLoc, nhomCaseEm, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type YThucDongHv, type ThemEm, type KetQuaVao, tenRoute
+  laVaiQuanLy, XEM_TOI_KHI_XONG, xemCuDen, kyNangLoc, ketQuaLoc, nhomCaseEm, overallTam, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type YThucDongHv, type ThemEm, type KetQuaVao, tenRoute
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
 import { duocChuyenLop } from './quyenChuyenLop.ts';
-import { bangLop, can, duocTaoLop, duocThemHv, editableSkills, hasAssignment, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
+import { CON_VIEC_LOP_CU_SQL, bangLop, can, duocTaoLop, duocThemHv, editableSkills, hasAssignment, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
 import { coNho, nho } from '../platform/nguCanhRequest.ts';
 import { listClassSummaries, lopKhopTim, lopTrongPhamVi, type ClassSummary } from './classes.ts';
 import { lichMtCua, missingForStudent } from './schedule.ts';
 import { caseMoTheoEm, standingFor, type Standing } from '../students/standing.ts';
 import { diemCuaLuot } from '../fasttrack/attempts.ts';
-import { dauVaoCua } from '../loTrinh/dauVao.ts';
+import { MT0_DAU_VAO_SQL, dauVaoCua } from '../loTrinh/dauVao.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { luotTheoLoTrinh, luotTruocCoOverall } from '../fasttrack/overallLuot.ts';
 import { listCases, type MappedCase } from '../cases/cases.ts';
@@ -30,6 +30,7 @@ import { docViecTheoLop, emCoBacYThuc, nhapDiemTheoEm, viecHocVienTheoLop, lan }
 import { coTheNhapThiThat, loTrinhChoKetQuaThi } from '../loTrinh/thiThat.ts';
 import { dsTvv } from '../students/students.ts';
 import { attemptsNewestFirst } from '../worklist/danhGia.ts';
+import { lopKetThucCuaGv } from '../worklist/tongQuan.ts';
 
 export type LopHocVienLop = ClassSummary & {
   gvcn: { id: number; name: string } | null;
@@ -59,7 +60,7 @@ export type TrangHocVienLop = {
   /** `khung`: Fast Track hay lớp thường của em — công tắc `Tất cả · Fast Track · Lớp thường` đếm chip bằng `demLoc(hocVien, khung)`. */
   hocVien: { id: number; classId: number; loc: LocHocVien[]; khung: 'ft' | 'thuong'; ten: string; ma: string; thieu?: string[]; ketThuc?: true; them?: ThemEm; hang?: HangHv;
     /** Đợt 40c-1 (N493): cột ngày sinh, Đầu vào (`dauVaoCua`, cùng số hồ sơ HV), Target, Ý thức — cả lớp thường (`hang` chỉ có ở Fast Track). BPXL không có `yThuc`. */
-    ngaySinh: string | null; dauVao: number | null; target?: { so: number | null; kck: boolean }; yThuc?: YThucDongHv;
+    ngaySinh: string | null; dauVao: number | null; /** N539 ㉓: số lấy từ MT0. */ dauVaoMt0?: true; /** ㉔: "3/4" — MT0 còn thiếu kỹ năng, `dauVao` là số tạm. */ dauVaoDu?: string; target?: { so: number | null; kck: boolean }; yThuc?: YThucDongHv;
     /** UI-HV-LOP (khu d): TVV của em + lịch thi thật (`trangThaiLichThi`, cùng hàm góc Lịch thi) — cột Học viên / Lịch thi, chip "Thi tháng này". */
     tvv?: string | null; lich?: LichThi;
     nhapDiem?: { kind: string; attemptNo: number; dot: string | null };
@@ -71,8 +72,11 @@ export type TrangHocVienLop = {
   coTheThemHocVien: boolean;
   /** Số ở mục ⋯ "Lưu trữ" đầu trang (PR-LT, Q16) — cùng phạm vi, cùng hàm với `/hoc-vien-lop/luu-tru` (khớp G-10 theo cấu tạo). */
   demLuuTru: { lop: number; hv: number };
-  /** PC-GV-A (PTA 30/10): lớp GV vừa bị đổi khỏi — "Chỉ xem · đã bàn giao" tới `den`; không là hàng / không tính chip, việc, chỉ số. */
-  lopChiXem: { id: number; code: string; den: string; soHv: number; gvcn: { id: number; name: string } | null }[];
+  /**
+   * N550: "Lớp từng dạy" — lớp GV đã bị đổi khỏi (`lopXemTam`) hoặc lớp đã kết thúc (`lopKetThucCuaGv`); không là hàng / không tính chip, việc, chỉ số. `conXem` = còn hạn xem N68
+   * hoặc còn việc cũ; false (chỉ lớp đã kết thúc): web giữ dòng khi `/my-work` còn việc ở lớp đó, như "Lớp của tôi".
+   */
+  lopChiXem: { id: number; code: string; den: string; conXem: boolean; soHv: number; gvcn: { id: number; name: string } | null }[];
 };
 
 const demRong = (): Record<LocHocVien, number> => demLoc([], 'tat-ca');
@@ -195,8 +199,9 @@ function docHocVien(ids: readonly number[], f: { tvv?: number | 'chua' | null })
     `SELECT e.class_id, s.id, s.full_name, s.normalized_name, s.student_code, s.dob, s.email, s.status,
             cy.id AS cycle_id, cy.start_period_id, cy.exam_month, cy.target_score, cy.khong_cam_ket, cy.so_mt, cy.baseline_attempt_id, cy.baseline_score,
             cy.baseline_listening, cy.baseline_reading, cy.baseline_writing, cy.baseline_speaking, cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar,
-            /* Đầu vào liên kết MT0 / MT: điểm của bài đọc ngay ở đây, chỉ HV có liên kết — không thêm câu. */
-            CASE WHEN cy.baseline_attempt_id IS NOT NULL THEN (SELECT json_group_object(b.skill, b.band) FROM assessment_scores b WHERE b.attempt_id = cy.baseline_attempt_id) END AS dau_vao_mt,
+            /* Đầu vào từ MT0 của lộ trình / MT liên kết (như luotDauVao): điểm của bài đọc ngay ở đây — không thêm câu. */
+            ${MT0_DAU_VAO_SQL('cy')} AS mt0_dau_vao,
+            (SELECT json_group_object(b.skill, b.band) FROM assessment_scores b WHERE b.attempt_id = COALESCE(${MT0_DAU_VAO_SQL('cy')}, cy.baseline_attempt_id)) AS dau_vao_mt,
             cy.route, cy.route_ten, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, erp.week_start AS exam_week_start, erp.code AS exam_week_code, tv.full_name AS tvv,
             c.lich_mt AS lop_lich_mt, c.route AS lop_route,
             ${hocVienLopCuKhiKiem.soLuot ?? SO_LUOT_SQL}
@@ -227,12 +232,13 @@ export function danhSachHocVienLop(
    * `lopGon`: tập lớp có ngay sau câu lớp (`lopTrongPhamVi`, cùng tập + thứ tự với `listClassSummaries`; đang tìm thì cùng luật khớp `lopKhopTim`), không chờ các số đếm của lớp.
    */
   const q = (f.q ?? '').trim();
-  const xt = lopXemTam(p, today);
+  const xt = [...lopXemTam(p, today).map((x) => ({ ...x, conXem: true })), ...lopKetThucCuaGv(p).map((x) => ({ classId: x.classId, den: xemCuDen(x.ketThuc, false), conXem: x.conXem }))]
+    .filter((x) => can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: x.classId }));   // hết vai ở chi nhánh của lớp thì bấm vào là 403
   const lopToi = new Set(phanCong.map((a) => a.classId));
   const locLop = <T extends { id: number }>(rows: T[]): T[] => (dangDung === 'toi' ? rows.filter((r) => lopToi.has(r.id)) : dangDung === 'cua-toi' ? rows.filter((r) => lopCuaToi.has(r.id)) : rows);
   const docLopXt = () => (conn.prepare(
-    `SELECT c.id, c.code, (SELECT COUNT(DISTINCT e.student_id) FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = c.id AND e.status = 'active' AND s.archived_at IS NULL) AS soHv,
-            u.id AS gv, u.full_name AS gvTen
+    `SELECT c.id, c.code, (SELECT COUNT(DISTINCT e.student_id) FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = c.id AND (c.status = 'finished' OR (e.status = 'active' AND s.archived_at IS NULL))) AS soHv,
+            u.id AS gv, u.full_name AS gvTen, c.status = 'finished' AND ${CON_VIEC_LOP_CU_SQL(String(Number(p.userId)), 'c.id')} AS conViec
        FROM classes c LEFT JOIN users u ON u.id = (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1)
       WHERE c.id IN (${xt.map(() => '?').join(',')})`).all(...xt.map((x) => x.classId)) as any[]);
   const docTomTat = lan(() => listClassSummaries(p, {
@@ -301,11 +307,11 @@ export function danhSachHocVienLop(
   /* HV-LOC-TVV: ô "TVV ▾" — đang chọn + TVV của chi nhánh (`dsTvv`, cùng ô Lịch Test); MỘT câu. */
   const phamVi = { coThe, dangDung, chiNhanh, tvv: { dang: tvvDang, ds: dsTvv(null, cnTvv).map(({ id, ten }) => ({ id, ten })) } };
   const demLuuTru = demLuuTruChiDem(p, chiNhanh);   // N201: chỉ đếm · PR-18 (K4-02): theo chi nhánh đang xem = `?cn=` của link Lưu trữ
-  /* N359 ③: hàng "Lớp cũ" cuối danh sách — số HV đang học + GVCN đọc ngay trong câu mã lớp. */
+  /* N359 ③, N550: mục "Lớp từng dạy" cuối danh sách — số HV đang học + GVCN đọc ngay trong câu mã lớp. */
   const lopXt = new Map<number, any>(xt.length ? docLopXt().map((r) => [r.id, r]) : []);
   const lopChiXem = xt.filter((x) => lopXt.has(x.classId)).map((x) => {
     const l = lopXt.get(x.classId)!;
-    return { id: x.classId, code: l.code as string, den: x.den, soHv: l.soHv as number, gvcn: l.gv ? { id: l.gv as number, name: l.gvTen as string } : null };
+    return { id: x.classId, code: l.code as string, den: l.conViec ? XEM_TOI_KHI_XONG : x.den, conXem: x.conXem || !!l.conViec, soHv: l.soHv as number, gvcn: l.gv ? { id: l.gv as number, name: l.gvTen as string } : null };
   });
   /* Đang tìm: hỏi theo mọi lớp trong phạm vi (không lọc tìm); không tìm thì đọc cờ của các hàng (dưới). */
   const themTheoPhamVi = q
@@ -432,10 +438,11 @@ export function danhSachHocVienLop(
     const nd = ndEm.get(h.id);
     const kq = daThi.get(h.id);
     const y = vl.yThucHop.get(h.id), sx = sauXuLy.get(h.id);
+    const dv = dauVaoCua(h, JSON.parse(h.dau_vao_mt)), tamDv = dv?.mt0 && dv.overall === null ? overallTam(dv) : null;   // ㉔: MT0 còn thiếu kỹ năng
     return { id: h.id as number, classId: h.class_id as number, loc, khung: ft ? 'ft' as const : 'thuong' as const,
       ten: h.full_name as string, ma: (h.student_code ?? '') as string, ...(thieu.length ? { thieu: thieu.map((m) => m.label) } : {}),
       ...(them ? { them: them.get(h.id as number) } : {}), ...(ft && hang.has(h.id) ? { hang: hang.get(h.id) } : {}),
-      ngaySinh: h.dob ?? null, dauVao: dauVaoCua(h, h.dau_vao_mt ? JSON.parse(h.dau_vao_mt) : undefined)?.overall ?? null,
+      ngaySinh: h.dob ?? null, dauVao: dv?.overall ?? tamDv?.v ?? null, ...(dv?.mt0 ? { dauVaoMt0: true as const } : {}), ...(tamDv ? { dauVaoDu: tamDv.du } : {}),
       ...(h.cycle_id ? { target: { so: h.target_score ?? null, kck: !!h.khong_cam_ket } } : {}),
       ...(y ? { yThuc: { bac: y.bac, dang: y.dang || !!sx?.hop || (!!sx?.baoPh && !sx.baoPh.xong), hop: { canLam: y.canLam, viPhamCho: y.viPhamCho, lanNay: y.lanNay, baoPh: sx?.baoPh ?? null } } } : {}),
       tvv: h.tvv ?? null, lich: trangThaiLichThi(h, examPlanOf(h), today),

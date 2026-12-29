@@ -9,12 +9,13 @@ import { docTruocGhi, theoLo } from '../db.ts';
 import { BO_MT_THEM_SQL,
   ASSESSED_SKILLS, boMonTheoLuot, daGhiLuot, daiCuoiKhoa, huongTiep, ketQuaThiThat, type AssessedSkill, type LyDoDong,
 } from '../../../shared/domain/index.ts';
-import { assessedBands, evaluateAttempt } from '../fasttrack/scoring.ts';
+import { evaluateAttempt } from '../fasttrack/scoring.ts';
 import { boTaskCuaDong, monLuotSql } from '../fasttrack/skillSchedule.ts';
 import { evaluateRegular, nguongDatKhacMacDinh, nguongDatLop, programmeByCode } from '../normal/regular.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { nowIso } from '../util.ts';
 import { huyMtLoTrinhDong } from '../fasttrack/mt0.ts';
+import { dauVaoCua, luotDauVao } from './dauVao.ts';
 
 /** `lopId`: lớp lúc đóng, khi nơi gọi đã đổi ghi danh (Chuyển lớp, Lên lớp cả lớp) — không suy từ ghi danh nữa. `routeMoi`: route của lộ trình mở ngay sau (Lên LT2). */
 export type BanChupVao = { lyDo: LyDoDong; ngay: string; nguon?: 'luc_dong' | 'dien_nguoc'; routeMoi?: string | null; lopId?: number | null };
@@ -205,17 +206,9 @@ function ghiMotLo(conn: any, ids: number[], o: BanChupVao): number[] {
     const nc: NguCanhLuot = { laFt, route: c.route ?? null, mon, maCt: ct?.code ?? maCt, nguong: nguongDatLop(lopId, ct?.code ?? maCt, nguongKhac), kck: !!c.khong_cam_ket };
     const gvcn = gvcnCua(lopId, o.ngay);
 
-    // điểm đầu vào: nhập tay, hoặc bài đánh giá làm căn cứ
-    let dauVao: number | null = c.baseline_score ?? null;
-    let bandCoSo: Record<AssessedSkill, number | null> = { listening: null, reading: null, writing: null, speaking: null };
-    let wCoSo: { writing1?: number | null; writing2?: number | null } = {};   // F09: W1 / W2 của MT0 / MT liên kết
-    if (c.baseline_attempt_id) {
-      const e: Record<string, number | null> = {};
-      for (const r of diemCua.get(c.baseline_attempt_id) ?? []) e[r.skill] = r.band ?? null;
-      bandCoSo = assessedBands(e);
-      wCoSo = e;
-      if (dauVao === null) dauVao = evaluateAttempt(null, 1, e).overall;
-    }
+    // điểm đầu vào: cùng hàm mọi màn (N539 ㉓) — MT0 của lộ trình trước, rồi bài liên kết, rồi số nhập tay
+    const lt = { ...c, mt0_dau_vao: laFt ? [...luot].reverse().find((a: any) => a.kind === 'mt0' && a.status !== 'cancelled' && (diemCua.get(a.id) ?? []).some((r) => r.band != null))?.id ?? null : null };
+    const dv = dauVaoCua(lt, Object.fromEntries((diemCua.get(luotDauVao(lt) ?? 0) ?? []).map((r) => [r.skill, r.band ?? null])));
     const thi = thiThatCuaCycle({
       laFt, target: c.target_score ?? null, khongCamKet: !!c.khong_cam_ket, l: c.thi_that_l ?? null, r: c.thi_that_r ?? null, w: c.thi_that_w ?? null, s: c.thi_that_s ?? null,
       khongThi: !!c.thi_that_khong_thi, outcome: c.outcome ?? null, outcomeScore: c.outcome_score ?? null,
@@ -230,9 +223,8 @@ function ghiMotLo(conn: any, ids: number[], o: BanChupVao): number[] {
     const dong = [c.id, c.student_id, lan, o.lyDo, o.ngay, o.nguon ?? 'luc_dong', ct?.code ?? maCt, ct?.name ?? (laFt ? 'Fast Track' : null), ct?.scoringMode ?? (laFt ? 'ielts_band' : null),
       c.route ?? null, JSON.stringify(mon),
       lopId, lop?.code ?? null, lop?.branch_id ?? null, gvcn?.user_id ?? null, gvcn?.ten ?? null, c.started_at, c.target_score ?? null, c.khong_cam_ket ? 1 : 0,
-      dauVao, c.baseline_source ?? null, c.baseline_listening ?? bandCoSo.listening, c.baseline_reading ?? bandCoSo.reading,
-      c.baseline_writing ?? bandCoSo.writing, c.baseline_speaking ?? bandCoSo.speaking,
-      c.baseline_writing1 ?? wCoSo.writing1 ?? null, c.baseline_writing2 ?? wCoSo.writing2 ?? null, c.baseline_grammar ?? null,
+      dv?.overall ?? null, dv?.mt0 ? 'mt0' : c.baseline_source ?? null, dv?.listening ?? null, dv?.reading ?? null, dv?.writing ?? null, dv?.speaking ?? null,
+      dv?.writing1 ?? null, dv?.writing2 ?? null, c.baseline_grammar ?? null,
       laFt ? c.exam_month ?? null : null, laFt ? c.exam_period_id ?? null : null, laFt ? c.exam_date ?? null : null, plan && plan.confidence !== 'none' ? plan.label : null,
       c.thi_that_ngay ?? null, c.thi_that_l ?? null, c.thi_that_r ?? null, c.thi_that_w ?? null, c.thi_that_s ?? null, thi.ovr, c.thi_that_khong_thi ? 1 : 0,
       c.thi_that_nhap_boi ?? null, c.thi_that_nhap_luc ?? null,

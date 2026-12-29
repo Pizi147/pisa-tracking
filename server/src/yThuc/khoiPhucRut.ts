@@ -63,7 +63,7 @@ export function khoiPhucRut(p: Principal, id: number): { ok: true; violation: Vi
     });
     luuGhiDao(conn, { loai: LOAI, bang: 'violations', id, nguoi: p.userId, ghi: g });
     addHistory(id, 'khoi_phuc', r.khoi_phuc_luc, luc, p.userId);
-    writeAudit({ actorUserId: p.userId, action: 'violation.khoi_phuc_rut', entityType: 'violation', entityId: id, entityLabel: `${r.ma} · Khôi phục vi phạm máy rút` });
+    writeAudit({ actorUserId: p.userId, action: 'violation.khoi_phuc_rut', entityType: 'violation', entityId: id, entityLabel: `${r.ma} · Khôi phục vi phạm hệ thống rút` });
   });
   xoaNho();
   return { ok: true, violation: violationsByIds([id])[0] };
@@ -89,7 +89,7 @@ export function hoanTacKhoiPhucRut(p: Principal, id: number, g: BanGhiDao): { ok
     chotHanXuLy([sid], { trang });
     dongDotXuLyCu([trang.get(sid)!]);
     addHistory(id, 'khoi_phuc', r.khoi_phuc_luc, null, p.userId, 'Hoàn tác');
-    writeAudit({ actorUserId: p.userId, action: 'violation.khoi_phuc_rut.hoan_tac', entityType: 'violation', entityId: id, entityLabel: `${r.ma} · Hoàn tác Khôi phục vi phạm máy rút` });
+    writeAudit({ actorUserId: p.userId, action: 'violation.khoi_phuc_rut.hoan_tac', entityType: 'violation', entityId: id, entityLabel: `${r.ma} · Hoàn tác Khôi phục vi phạm hệ thống rút` });
   });
   xoaNho();
   return { ok: true, violation: violationsByIds([id])[0] };

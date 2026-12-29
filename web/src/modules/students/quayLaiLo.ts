@@ -8,6 +8,7 @@ type Goi = { get: <T>(u: string) => Promise<T>; post: (u: string, b: unknown) =>
 
 export async function quayLaiLo(ids: readonly number[], tenCua: (id: number) => string, goi: Goi, truoc: readonly KetQuaEm[] = []): Promise<KetQuaEm[]> {
   const ra = new Map(truoc.map((x) => [x.id, x]));
+  const luot = `ql-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;   // N539 ⑳: cả lần bấm = một lượt, mỗi người nhận một tin "n HV"
   for (const id of ids) {
     const ten = tenCua(id);
     try {
@@ -15,7 +16,7 @@ export async function quayLaiLo(ids: readonly number[], tenCua: (id: number) => 
       if (!tt.duoc) { ra.set(id, { id, ten, tt: 'loi', loi: tt.lyDo || 'Chỉ người xử lý Lưu trữ (Head, GĐCN, Admin, Lead TVV, TVV, CX) làm được việc này.' }); continue; }   // N224: ngoài quyền — lý do của máy chủ
       /* N224 ⑥: làm loạt = Học tiếp về lớp cũ; cần chọn lớp / chọn cách (không có lộ trình dở, Bước tiếp chờ chọn) → hộp một em. */
       if (tt.chonLop || tt.cycleId || !tt.hocTiep.duoc) { ra.set(id, { id, ten, tt: 'chon-lop' }); continue; }
-      await goi.post(`/students/${id}/quay-lai`, { cach: 'hoc_tiep' });
+      await goi.post(`/students/${id}/quay-lai`, { cach: 'hoc_tiep', ...(ids.length > 1 ? { luot } : {}) });
       ra.set(id, { id, ten, tt: 'xong' });
     } catch (e: any) {
       if (e?.huy) continue;   // Đóng hộp xác nhận = không làm em này, không phải lỗi (giữ kết quả cũ nếu có)

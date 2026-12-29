@@ -31,11 +31,14 @@ export function thongBaoSuaDiem(
   toast.push('ok', (chamBu ? t('Đã lưu {mon}{ai} — chấm bù', { mon, ai: tenHv ? ` · ${tenHv}` : '' }) : t('Đã sửa {mon}{ai}', { mon, ai: tenHv ? ` · ${tenHv}` : '' })), nutHoanTacDiem(toast, key, dao, sauKhi));
 }
 
-/** Nút Hoàn tác của một lần lưu điểm có `dao` (đè điểm · nhập vào phần đã huỷ · Đợt 45: Bỏ vắng ở Mock). */
-export const nutHoanTacDiem = (toast: { push: (kind: 'ok' | 'error', text: string, opts?: { key?: string }) => void }, key: string, dao: number, sauKhi: (score: any) => void) => ({
+/** Sự kiện "ô này vừa hoàn tác" (`detail` = `{lượt}:{kỹ năng}`): hộp nhập của ô còn mở thì lấy lại số trên máy chủ. */
+export const SK_HOAN_TAC_DIEM = 'pisa:hoan-tac-diem';
+/** Nút Hoàn tác của một lần lưu điểm có `dao` (mọi lần lưu điểm MT · đè điểm lớp thường · nhập vào phần đã huỷ · Đợt 45: Bỏ vắng ở Mock). */
+export const nutHoanTacDiem = (toast: { push: (kind: 'ok' | 'error', text: string, opts?: { key?: string; ms?: number }) => void }, key: string, dao: number, sauKhi: (score: any) => void) => ({
   key, ms: HOAN_TAC_VANG_MS, demLui: true,
-  hanhDong: { nhan: t('Hoàn tác'), onBam: () => void api.post<{ score: any }>('/diem/hoan-tac', { dao }).then(
-    (r) => { ['/attempts', '/tong-quan', '/classes', '/students', '/regular', '/my-work', '/cham/qua-30-ngay'].forEach((p) => invalidate(p)); sauKhi(r?.score); toast.push('ok', t('Đã hoàn tác'), { key }); },
+  hanhDong: { nhan: t('Hoàn tác'), onBam: () => void api.post<{ score: any; /** N539 ⑦: Case đã có người làm tiếp nên giữ lại. */ giuCase?: string[] }>('/diem/hoan-tac', { dao }).then(
+    (r) => { ['/attempts', '/tong-quan', '/classes', '/students', '/regular', '/my-work', '/cham/qua-30-ngay'].forEach((p) => invalidate(p)); sauKhi(r?.score);
+      if (r?.giuCase?.length) toast.push('ok', t('Đã hoàn tác điểm · giữ {ds}: đã có người làm tiếp', { ds: r.giuCase.join(', ') }), { key, ms: 8000 }); else toast.push('ok', t('Đã hoàn tác'), { key }); },
     (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key })) },
 });
 

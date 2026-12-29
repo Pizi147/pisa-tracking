@@ -76,7 +76,8 @@ export async function runPrRaPr09Tests(t: { check: any; assert: any; conn: any; 
     assert(g.length > 0 && [...theoNguoi.values()].every((n) => n === 1) && theoNguoi.has(P.coreTeacher.userId) && !theoNguoi.has(A.userId), JSON.stringify(g));
     assert(ids.every((id) => g[0].k.includes(`,${id},`)), 'khoá chuông có đủ em');
     assert(!ids.some((id) => chuong(`tuyen-le:tam_dung:${id}:*`).length), 'không chuông riêng từng em');
-    assert(lo(A, 'hoan-tac-tam-dung', ids.slice(0, 4), { chiCuaToi: true }).ok.length === 4 && chuong('tam-dung-lo:*').length === g.length, 'còn một em Tạm dừng → chuông gộp giữ');
+    const conEm = g.filter((n) => n.k.includes(`,${ids[4]},`)).length;   // N539 ⑳: TVV chỉ nhận tin của HV mình, HV đó hoàn tác hết thì tin thu lại
+    assert(lo(A, 'hoan-tac-tam-dung', ids.slice(0, 4), { chiCuaToi: true }).ok.length === 4 && chuong('tam-dung-lo:*').length === conEm, 'còn một em Tạm dừng → chuông gộp giữ');
     assert(lo(A, 'hoan-tac-tam-dung', ids.slice(4), { chiCuaToi: true }).ok.length === 1 && !chuong('tam-dung-lo:*').length, 'em cuối hoàn tác → chuông gộp thu lại');
   }));
 

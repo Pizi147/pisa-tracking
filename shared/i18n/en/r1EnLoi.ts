@@ -243,7 +243,7 @@ export const EN_R1_EN_LOI = {
   'Thiếu TVV.': 'Counsellor missing.',
   'Trạng thái học viên đã đổi sau quyết định — sửa ở hồ sơ học viên.': 'The student\'s status changed after the decision — edit it on the student profile.',
   'Tuần bắt đầu đã tới — ra quyết định mới.': 'The start week has arrived — make a new decision.',
-  'Tên lớp chưa theo mẫu — gõ số lớp để máy đặt lại tên.': 'The class name is not in the standard format — type the class number to rename it.',
+  'Tên lớp chưa theo mẫu — gõ số lớp để hệ thống đặt lại tên.': 'The class name is not in the standard format — type the class number to rename it.',
   'Tên người phụ trách ngoài hệ thống cần ít nhất 2 ký tự.': 'An external owner\'s name needs at least 2 characters.',
   'Tên người phụ trách ngoài hệ thống tối đa 80 ký tự.': 'An external owner\'s name can be at most 80 characters.',
   'Tạm ngưng phải có ngày xem lại (từ ngày cập nhật trở đi).': 'On hold needs a review date (from the update date on).',
@@ -257,7 +257,7 @@ export const EN_R1_EN_LOI = {
   'Việc giao giáo viên phải chọn kỹ năng.': 'A teacher task needs a skill.',
   'Việc giao giáo viên phải chọn lớp.': 'A teacher task needs a class.',
   'Việc phải cùng chi nhánh với đơn vị báo cáo.': 'The task must be in the same branch as the reporting unit.',
-  'Điều chỉnh thì phải đổi ít nhất một thứ: mô tả, Số buổi hoặc người thực hiện. Không đổi gì thì chọn Tiếp tục.': 'Adjust must change at least one thing: description, session count or who does it. To change nothing, pick Continue.',
+  'Điều chỉnh thì phải đổi ít nhất một thứ: mô tả hoặc người thực hiện. Không đổi gì thì chọn Tiếp tục.': 'Adjust must change at least one thing: description or who does it. To change nothing, pick Continue.',
   'Đã có một đề xuất chuyển lớp của HV đang chờ Head.': 'There is already a transfer request for this student waiting for a Head.',
   'ghi': 'record',
   /* PTA #599 (3): routes/index.ts + phanTich/xuatMt.ts (đường GV) */

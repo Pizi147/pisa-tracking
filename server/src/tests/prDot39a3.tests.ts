@@ -88,7 +88,8 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
       ['Phân công GVCN', { key: 'owner:1', group: 'no_owner', tieuDe: 'Phân công GVCN', contextLabel: 'Case' }, 'Phân công | GVCN | -'],
       ['Báo cáo PH', { key: 'bc-ph:1', group: 'bao_cao_ph', tieuDe: 'Viết Báo cáo PH', contextLabel: 'Báo cáo Progress · W2 SEP' }, 'Báo cáo PH | Progress | W2 SEP'],
       ['Báo cáo PH tháng', { key: 'bc-ph:1', group: 'bao_cao_ph', tieuDe: 'Viết Báo cáo PH', contextLabel: 'Báo cáo tháng · Tháng 12' }, 'Báo cáo PH | Tháng 12 | -'],
-      ['Theo dõi báo cáo', { key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Báo cáo Progress · W2 SEP' }, 'Theo dõi báo cáo | Progress | W2 SEP'],
+      ['Đợt báo cáo', { key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Báo cáo Progress · W2 SEP' }, 'Báo cáo Progress | - | W2 SEP'],
+      ['Đợt báo cáo tháng, tên đã lưu', { key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Theo dõi Báo cáo tháng · Tháng 12' }, 'Báo cáo tháng 12 | - | -'],
       /* mục 3: giữ tên */
       ['Nhận Case', { key: 'nhan_case:1', group: 'nhan_case', tieuDe: 'Nhận Case · Writing · Lê An · từ Trần Bình' }, 'Nhận Case | - | từ Trần Bình'],
       ['Tình hình học', { key: 'yt_hoi_tinh_hinh:1', group: 'yt_hoi_tinh_hinh', tieuDe: 'x' }, 'Tình hình học tập | - | -'],
@@ -312,7 +313,7 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     const tab = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
     assert(/chiChamDiem && nguoi !== 'toi' \? gopDiemAdmin\(ds\)/.test(tab), 'màn: Của GV chưa gộp');
     /* Admin đọc "Tất cả" rồi lọc tại máy; Đã xong của một GV chỉ có việc chấm (đường máy chủ còn trả cả vi phạm, Case). */
-    assert(/!chiChamDiem && typeof nguoi === 'number' \? String\(nguoi\) : 'tat-ca'/.test(tab) && /chiChamDiem && xemMotGv\) qsDx\.set\('loai', 'score'\)/.test(tab), 'màn: Chọn người của Admin');
+    assert(/!chiChamDiem && typeof nguoi === 'number' \? String\(nguoi\) : 'tat-ca'/.test(tab) && !/qsDx\.set\('loai', 'score'\)/.test(tab), 'màn: Chọn người của Admin');
   }));
 
   /* ------------------------------------------------------------------ Sau khi PTA rà · ghép Đợt 50a-2 (môn tự đặt, bài "Test") */
@@ -328,14 +329,14 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     assert(d.gopDiemAdmin([g(['Toán', 'Lý'], 'A'), g(['S', 'Sử'], 'B'), g(['R', 'L'], 'C')])[0].kyNang.join() === 'L,R,S,Toán,Lý,Sử', 'dòng gộp Admin');
   });
 
-  check('D39a3-13 · quyền gọi thẳng API: BPXL không mở được vi phạm bị trả lại; Admin xem Đã xong của GV chỉ có việc chấm; Head không thấy việc đã xong ở chi nhánh khác', thu(() => {
+  check('D39a3-13 · quyền gọi thẳng API: BPXL không mở được vi phạm bị trả lại; Admin xem Đã xong của GV không có Case, PA (N539 ⑯); Head không thấy việc đã xong ở chi nhánh khác', thu(() => {
     const ma = (f: () => unknown) => { try { f(); return 200; } catch (e: any) { return e.status ?? String(e); } };
     let tl: any = null; for (const v of all('SELECT v.id FROM violations v JOIN students s ON s.id = v.student_id JOIN branches b ON b.id = s.branch_id AND b.code = ? WHERE v.reported_by != ? ORDER BY v.id DESC', 'MB', P.mbManager.userId)) { try { tl = traLai.traLai(P.mbManager, { violationId: v.id, lyDo: 'Ghi thiếu ngày, xem lại' }); break; } catch { /* vi phạm này không trả được, thử cái sau */ } }
     const bp = vai('scheduler', 'MB'), xemTl = (p: any) => { xoaNho(); return ma(() => traLai.xemTraLai(p, tl.id)); };
     const ma3 = [xemTl(P.mbManager), xemTl(bp), xemTl(lead())]; assert(tl && ma3.join() === '200,403,403', `trả lại (Head, BPXL, Lead BPXL): ${ma3}`);
     const ad = vai('office_admin', 'MB'), cua = (p: any, id: number) => { xoaNho(); return dxSvc.daXongCuaNguoi(p, id, {}).ds as any[]; };
     const gv = P.coreTeacher.userId, cuaAd = cua(ad, gv), cuaHead = cua(P.mbManager, gv);
-    assert(cuaAd.length > 0 && cuaAd.every((x) => x.group === 'score') && cuaHead.some((x) => x.group !== 'score'), `Admin: ${[...new Set(cuaAd.map((x) => x.group))]}`);
+    assert(cuaAd.some((x) => x.group !== 'score') && cuaAd.every((x) => !d.laViecCase(x)) && cuaHead.some((x) => d.laViecCase(x)), `Admin: ${[...new Set(cuaAd.map((x) => x.group))]}`);
     /* GV dạy hai chi nhánh: Head mỗi nơi chỉ thấy việc nơi mình. */
     const hai = one(`SELECT ur.user_id u, MIN(ur.branch_id) a, MAX(ur.branch_id) b FROM user_roles ur JOIN roles r ON r.id = ur.role_id AND r.key = 'teacher' WHERE ur.branch_id IS NOT NULL GROUP BY ur.user_id HAVING COUNT(DISTINCT ur.branch_id) > 1 ORDER BY ur.user_id DESC LIMIT 1`);
     assert(hai, 'thiếu GV hai chi nhánh');

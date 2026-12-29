@@ -9,6 +9,7 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
   const td: any = await import('../classes/theoDoiBcPh.ts');
   const bcDomain: any = await import('../../../shared/domain/baoCaoPh.ts');
   const mw: any = await import('../worklist/mywork.ts');
+  const tdv: any = await import('../worklist/theoDoiViec.ts');
   const vch: any = await import('../phanTich/viecCoHan.ts');
   const mwDaXong: any = await import('../phanTich/viecDaXong.ts');
   const tq: any = await import('../../../shared/domain/tongQuan.ts');
@@ -40,6 +41,19 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
   };
   const FT101 = classId('MB FT 101'), FT102 = classId('MB FT 102'), FOU12 = classId('MB FOU 12');
   const thang12 = (ds: any[]) => ds.find((r) => r.ten === 'Báo cáo tháng · Tháng 12' && !r.hanRieng);
+
+  check('N551-TD · Đang theo dõi: dòng đợt Báo cáo PH cùng chữ với Công việc (thiếu, đủ hết); người không mở được panel đợt không nhận mã lớp', () => thu(() => {
+    const t0 = thang12(dong()), k = t0.key, n = t0.lop.length;
+    const gv = conn.prepare(`SELECT user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND ur.status = 'active' ORDER BY user_id LIMIT 1`).get() as any;
+    tdv.themTheoDoiKhoa(admin, 'bc_ph_dot', k, { userIds: [gv.id, P.mbManager.userId] });
+    const cua = (p: any) => { xoaNho(); const g = (tdv.nhomTheoDoiViec(p) as any[]).find((x) => x.loai === 'bc_ph_dot'); return { mo: g?.mo.find((x: any) => x.khoa === k), xong: g?.vuaXong.find((x: any) => x.khoa === k) }; };
+    const ql = cua(P.mbManager).mo, ng = cua(loadPrincipal(gv.id)).mo, cv = td.truongDongBc(t0);
+    assert(ql?.tieuDe === 'Báo cáo tháng 12' && ql.dotBc.statusLabel === `Thiếu ${t0.thieu} / ${n} lớp` && ql.dotBc.statusLabel === cv.statusLabel && ql.dotBc.studentName === cv.studentName && ql.dotBc.contextLabel === cv.contextLabel, 'Head: ' + JSON.stringify(ql));
+    assert(ng?.dotBc.statusLabel === cv.statusLabel && ng.dotBc.contextLabel === null, 'GV theo dõi: ' + JSON.stringify(ng));
+    for (const l of t0.lop) duHet(l.id, 'thang:2026-12');
+    const x = cua(P.mbManager);
+    assert(!x.mo && x.xong?.dotBc.statusLabel === `Đủ ${n} / ${n} lớp` && x.xong.dotBc.contextLabel === null, 'đủ hết: ' + JSON.stringify(x));
+  }));
 
   check('N234-C1 dongAdminGomDot · đợt tháng 12: lớp FT chung MỘT dòng (hạn 30/12, "thiếu" = số lớp chưa đủ); lớp liên tục KET / PET ("Checkpoint") dòng riêng — tên khác thì dòng khác', () => thu(() => {
     conn.prepare('UPDATE classes SET moc_lap = 1 WHERE id = ?').run(FOU12);   // lớp liên tục → "Báo cáo Checkpoint"
@@ -105,10 +119,10 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
   check('N234-C1 adminKhongTinhQuaHan · /my-work Admin: dòng đợt quá hạn → group bc_ph_dot, hạn = hạn đợt, không quá hạn / gần hạn ở số đầu trang, không vào sổ nghĩa vụ', () => thu(() => {
     const r = mw.myWork(admin, {}) as any;
     const it = (r.items as any[]).filter((x) => x.group === 'bc_ph_dot');
-    const t12 = it.find((x) => x.tieuDe === 'Báo cáo tháng · Tháng 12');
+    const t12 = it.find((x) => x.tieuDe === 'Báo cáo tháng 12');
     assert(t12 && t12.due === '2026-12-30' && t12.urgency === 'normal' && t12.mine && !t12.actionLabel, 'dòng Admin: ' + JSON.stringify(t12));
-    /* PR-85 (N307): "Thiếu n lớp" + ≤ 3 mã "+k" (nhiều lớp) · "Thiếu báo cáo" (một lớp, mã ở ô lớp). */
-    assert(t12.count > 1 ? /^Thiếu \d+ lớp$/.test(t12.statusLabel) && /^(MB [^,]+)(, MB [^,]+){0,2}( \+\d+)?$/.test(t12.contextLabel ?? '') : t12.statusLabel === 'Thiếu báo cáo' && t12.contextLabel === null, 'chữ: ' + t12.statusLabel + ' · ' + t12.contextLabel);
+    /* N551: "Thiếu n / m lớp", mã lớp ở title (nhiều lớp) · "Thiếu báo cáo" (một lớp, mã ở ô lớp). */
+    assert(t12.count > 1 ? /^Thiếu \d+ \/ \d+ lớp$/.test(t12.statusLabel) && t12.studentName === '' && /^(MB [^,]+)(, MB [^,]+)*$/.test(t12.contextLabel ?? '') : t12.statusLabel === 'Thiếu báo cáo' && t12.contextLabel === null, 'chữ: ' + t12.statusLabel + ' · ' + t12.contextLabel);
   }));
 
   check('N234-C1 adminKhongTinhQuaHan (2) · ngày 05/01: dòng tháng 12 còn thiếu vẫn hiện (hạn đỏ ở web), urgency normal, demDongViec không đếm quá hạn / gần hạn', () => {
@@ -146,7 +160,7 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
     const t12 = thang12(dong());
     xoaNho(); dong();   // dòng vào bộ nhớ như sau lượt /my-work
     const r = td.panelDotBc(admin, t12.key) as any;
-    assert(r.ten === t12.ten && r.han === t12.han && r.lop.length === t12.lop.length && r.chiNhanh, 'đầu panel: ' + JSON.stringify({ ...r, lop: r.lop.length }));
+    assert(r.ten === 'Báo cáo tháng 12' && r.han === t12.han && r.lop.length === t12.lop.length && r.chiNhanh, 'đầu panel: ' + JSON.stringify({ ...r, lop: r.lop.length }));
     const l0 = r.lop[0];
     assert(!l0.du && l0.thieu.length && l0.duPhan < l0.tongPhan && l0.thieu.every((x: any) => x.hv > 0 && x.ngan), 'lớp thiếu đầu: ' + JSON.stringify(l0));
     assert(r.lop.findIndex((l: any) => l.du) === -1 || r.lop.findIndex((l: any) => l.du) >= r.thieu, 'lớp thiếu trước');
@@ -184,7 +198,7 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
     const ds = tinCua(khoa);
     assert(ds.length === adminMb() && ds.length > 0, `mỗi Admin một tin: ${ds.length} / ${adminMb()}`);
     const n = ds[0];
-    assert(n.kind === 'bc_ph_dot' && n.title === `Báo cáo tháng · Tháng 12: ${t12.thieu} lớp thiếu` && /^MB [^,]+(, MB [^,]+){0,2}( \+\d+ lớp)?$/.test(n.body ?? ''), 'chữ: ' + JSON.stringify(n));
+    assert(n.kind === 'bc_ph_dot' && n.title === `Báo cáo tháng 12: ${t12.thieu} lớp thiếu` && /^MB [^,]+(, MB [^,]+){0,2}( \+\d+ lớp)?$/.test(n.body ?? ''), 'chữ: ' + JSON.stringify(n));
     assert(n.duong === `/cong-viec?viec=${encodeURIComponent(t12.key)}`, 'mở đúng dòng: ' + n.duong);
     td.tinTheoDoiBcPh(MB, '2027-01-01');
     assert(tinCua(`bc_ph_dot:${t12.key}:2027-01-01`).length === adminMb() && tinCua(khoa).length === adminMb(), 'ngày sau: tin mới của ngày sau, tin cũ giữ');
@@ -198,7 +212,7 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
     td.tinTheoDoiBcPh(MB, NGAY);
     const khoa = `bc_ph_dot:xong:${t12.key}`;
     let ds = tinCua(khoa);
-    assert(ds.length === adminMb() && ds[0].title === `Báo cáo tháng · Tháng 12: đủ ${t12.lop.length} / ${t12.lop.length} lớp`, 'tin xong: ' + JSON.stringify(ds[0]));
+    assert(ds.length === adminMb() && ds[0].title === `Báo cáo tháng 12: đủ ${t12.lop.length} / ${t12.lop.length} lớp`, 'tin xong: ' + JSON.stringify(ds[0]));
     conn.prepare(`UPDATE notifications SET read_at = '2026-12-25T05:00:00Z' WHERE dedup_key = ?`).run(khoa);
     const em = conn.prepare(`SELECT e.student_id AS s FROM enrollments e WHERE e.class_id NOT IN (SELECT value FROM json_each(?)) AND e.status = 'active' AND e.ended_at IS NULL
       AND NOT EXISTS (SELECT 1 FROM bao_cao_ph b WHERE b.student_id = e.student_id AND b.dot = 'thang:2026-12') ORDER BY e.id LIMIT 1`).get(JSON.stringify(t12.lop.map((l: any) => l.id))) as any;   // em chưa có bài đợt này (bản ghi theo em × đợt)

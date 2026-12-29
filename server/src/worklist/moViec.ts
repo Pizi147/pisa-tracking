@@ -6,12 +6,12 @@
  */
 import { db } from '../db.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
-import { bangLop, boVaiBpxl, can, loadPrincipal, type Principal } from '../permissions.ts';
+import { bangLop, boVaiBpxl, can, laVaiThat, loadPrincipal, type Principal } from '../permissions.ts';
 import { forbidden, loi, notFound, type HttpError } from '../util.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { khoaGopCu, khoaGopCua, khoaGopTruocDot16 } from '../../../shared/domain/gopViec.ts';
-import { daXongCua } from '../phanTich/viecDaXong.ts';
+import { daXongCua, daXongCuaNguoi, dongDaXong } from '../phanTich/viecDaXong.ts';
 import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
 import { docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
@@ -22,8 +22,9 @@ import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { congBinhLuan } from './binhLuan.ts';
 import { khoaCuaNguoi, laNguoiCuaKhoa, tungGiu } from './viecKhoa.ts';
-import { KHOA_CHAM_GIAO, doiDuoc, ghiDeHieuLuc, lamDuoc, loaiTheoKhoa, nguCanh, nguoiXemGoc, nhomCua } from './ghiDe.ts';
+import { KHOA_CHAM_GIAO, LOAI_GHI_DE, doiDuoc, ghiDeHieuLuc, lamDuoc, loaiTheoKhoa, nguCanh, nguoiXemGoc, nhomCua } from './ghiDe.ts';
 import { ganKhanDuoc } from './khanDong.ts';
+import { LOAI_NHAC } from './theoDoiViec.ts';
 
 /** Nhóm dòng theo loại việc — cùng khoá / nhóm dòng `viecCuaBuoc` (web) và `/my-work`. */
 const NHOM: Partial<Record<LoaiGiao, string>> = {
@@ -101,6 +102,11 @@ function dongViecGiao(cu: NonNullable<ReturnType<typeof nguoiCu>>, khoa: string)
 }
 
 function moViecGoc(p: Principal, khoa: string): Dong {
+  /* Đợt 62b: Case hết PA lần nữa → việc Thêm PA mới cùng khoá với lần đầu đã xong; dòng đang mở thắng. */
+  if (/^support:\d+$/.test(khoa)) {
+    const mo = dongDangMo(p, khoa, { chiNhom: new Set(['no_plan']) });
+    if (mo) return mo;
+  }
   const xong = daXongCua(p, { khoa }).ds[0];
   /* PR-36b (d): `mine` theo người xem như dòng /my-work — thiếu thì Công việc coi việc đã xong của chính mình là "theo dõi" (mất "Việc tiếp ›" sau tải lại). */
   if (xong) return { ...xong, mine: xong.ownerId === p.userId } as unknown as Dong;
@@ -260,20 +266,37 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
       FROM case_interventions ci JOIN sos_cases sc ON sc.id = ci.case_id WHERE ci.id = ?`).get(pa) ?? {}) as number[]),
   ].filter((x) => x && x !== p.userId));
   let loi: unknown = null;
+  const moiCn = p.grants.some((g) => laVaiThat(g, 'cx') || laVaiThat(g, 'system_admin'));
   for (const ai of ung) {
     try {
       const g = gvDangXem(p, ai);
-      const xong = daXongCua(g.x, { khoa, boTuGiao: true }).ds[0];
+      /* N549: đúng luật của danh sách Đã xong (N273 c7: chi nhánh mình, riêng CX và QT mở được chi nhánh khác; Admin không Case, PA — N539 ⑯). Việc ở chi nhánh khác chỉ mở cho người theo dõi, người đã giao. */
+      const v = (g.xemViec === 'cham-diem' ? daXongCuaNguoi(p, ai, { khoa }, g) : daXongCua(g.x, { khoa, boTuGiao: true })).ds[0];
+      const xong = v && (g.xemViec === 'cham-diem' || moiCn || lienQuan(p, khoa, v.caseId) || daXongCuaNguoi(p, ai, { khoa }, g).ds.length) ? v : undefined;
       if (xong) return { ...xong, owner: g.pv.ten, mine: false } as unknown as Dong;   // Phụ trách = người làm (dòng Đã hoàn thành chỉ điền người xong)
     } catch (e) { loi ??= e; }   // ngoài phạm vi người đó: vẫn thử người khác / việc đang mở, hết thì trả 403 đúng lời
   }
   const lop = Number(/^gop:[^:]+:[^:]+:(\d+):u\d+/.exec(khoa)?.[1]) || undefined;
-  const r = myWork(p, { ...(phamViXemViec(p) ? { nguoi: 'tat-ca' as const, tachCuaToi: true, timLink: true } : {}), ...(lop ? { chiLop: lop } : {}) }) as { dong?: WorkItem[] };
-  const thay = timDongTheoKhoa(r.dong ?? [], khoa);
-  if (thay) return thay as unknown as Dong;
+  const thay = dongDangMo(p, khoa, lop ? { chiLop: lop } : {});
+  if (thay) return thay;
   const xongGiao = giao ? daXongCua(loadPrincipal(giao.pt), { khoa, boTuGiao: true }).ds[0] : undefined;
   if (xongGiao) return { ...xongGiao, owner: giao!.ten, mine: false } as unknown as Dong;
+  /* Danh sách có thì link mở được: người làm không ở bộ chọn người (TVV với CX, Admin), dòng cũ không có trong sổ người làm. Chỉ khi các đường trên không thấy. */
+  const d = dongDaXong(p, khoa);
+  if (d) return { ...d, owner: d.nguoiXong ?? null, mine: d.ownerId === p.userId } as unknown as Dong;
   throw hetViecCham(p, khoa) ?? loi ?? notFound('Không tìm thấy việc.');
+}
+
+/** N549: người xem đang theo dõi hoặc đã giao đúng việc này (dòng `viec_khoa` của khoá), hoặc đang theo dõi Case của việc. */
+const lienQuan = (p: Principal, khoa: string, caseId?: number | null): boolean =>
+  !!db().prepare(`SELECT 1 FROM viec_khoa k WHERE k.loai IN (SELECT value FROM json_each(?1)) AND k.khoa = ?2 AND (k.giao_boi = ?3
+      OR EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai IN (k.loai, 'k:' || k.loai) AND t.ref_id = k.id AND t.user_id = ?3))`).get(JSON.stringify([...LOAI_NHAC, ...LOAI_GHI_DE]), khoa, p.userId)
+  || (!!caseId && !!db().prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'case' AND ref_id = ? AND user_id = ?`).get(caseId, p.userId));
+
+/** Dòng đang mở của khoá trong "Tất cả" của người xem (không xem việc người khác → chỉ việc của mình). */
+function dongDangMo(p: Principal, khoa: string, loc: Parameters<typeof myWork>[1]): Dong | undefined {
+  const r = myWork(p, { ...(phamViXemViec(p) ? { nguoi: 'tat-ca' as const, tachCuaToi: true, timLink: true } : {}), ...loc }) as { dong?: WorkItem[] };
+  return timDongTheoKhoa(r.dong ?? [], khoa) as unknown as Dong | undefined;
 }
 
 /** Đợt 61 ý 62: tin "Quá hạn chấm" cũ mở việc Nhập điểm không còn → nói lý do + lớp để mở. Người không xem được lớp: null (câu chung, không lộ gì). */

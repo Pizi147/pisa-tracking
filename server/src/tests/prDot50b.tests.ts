@@ -378,13 +378,13 @@ export async function runPrDot50bTests(t: YThucTestKit) {
     xoaNho(); bang(ptGv.oChiSoGv(P.mbManager, { cn: MB, ct: 'thuong', ...ky, gv: GV1, cot: 'ket-qua:m:Toán' }).n, 1, 'panel Phân tích GV');
     const hang = sau['Xuất Test'].sheets.flatMap((x: any) => x.aoa).find((r: any[]) => r[0] === 'Thử Trượt' && r[4] === 'Unit 1');
     bang([hang.slice(6, 9), hang.at(-1)], [[50, 80, 65], one('SELECT full_name t FROM users WHERE id = ?', GV1).t], 'Xuất Test: điểm, người nhập');
-    /* Chương trình có Progress: trượt Toán → việc Trao đổi với PH ghi đúng tên môn. (Bài đặt không sinh việc này, như Checkpoint: [XM].) */
+    /* Chương trình tự đặt có Progress: trượt Toán cũng không sinh việc Trao đổi với PH (N539 ㉖). */
     sysconfig.saveProgramme(P.admin, { code: 'TOAN3', name: 'Toán có Progress', skills: ['Toán', 'Lý'], weeks: 12, progressWeek: 6, finalWeek: 12, nguongDat: 70, status: 'active', taoMoi: true }); xoaNho();
     const lop3 = taoLop('TOAN3', '95', 6, MON2), hv3 = themHv(lop3, 'Thử Phối hợp');
     cham(luotCua(hv3).find((v) => v.kind === 'progress').id, { 'm:Toán': [5, 10], 'm:Lý': [8, 10] });
     const ph = { ...docLop(lop3), ...docChung(), 'phối hợp HV': phoiHop.coordinationOfStudent(P.admin, hv3), 'phối hợp lớp': phoiHop.coordinationOfClass(P.admin, lop3, { includeDone: true }) } as any;
     bang(Object.entries(ph).flatMap(([k, v]) => loKhoa(k, v)), [], 'chữ môn ở lớp có Progress');
-    for (const k of ['phối hợp HV', 'phối hợp lớp']) assert(ph[k].rows.length === 1 && /Toán/.test(chuoi(ph[k])), `${k}: ${chuoi(ph[k]).slice(0, 300)}`);
+    for (const k of ['phối hợp HV', 'phối hợp lớp']) bang(ph[k].rows.length, 0, k);
     /* Case: tự mở chỉ có ở FOU, BE, ELE (luật cũ); mở tay môn Toán được, chủ là GV Toán của lớp. */
     cases.reportIssue(P.mbManager, { studentId: hv, topic: 'm:Toán', title: 'Chưa nắm phân số', summary: 'HV làm sai cả bốn bài phân số trong buổi học.', primaryCode: d.issuesForTopic('m:Toán', 'TOAN2')[0].code, urgency: 'attention' }); xoaNho();
     bang(one('SELECT category c, owner_user_id o FROM sos_cases WHERE student_id = ?', hv), { c: 'm:Toán', o: GV1 }, 'Case mở tay');

@@ -33,6 +33,7 @@ import { HOC_TIEP_TRONG, OThiTiep, useLoTrinhMoi, type GiaTriDung, type GiaTriHo
 import { DongLanTruoc, type KyNangThi } from '../diemLanTruoc.tsx';
 import type { Moc } from './DuongToiTarget.tsx';
 import { GhiVaoLtCu } from './loTrinhCu.tsx';
+import { KhungGiuHop } from '../../fasttrack/NutDiemMt.tsx';
 import { ODiem, diemLoTrinh, type DiemLt, type LoTrinhHs, type LopQua, type LuotHs } from './oDiem.tsx';
 import { Chon, ChonMon, ChonTuan, O, OGiaoViec, TEN_KN, monDuoiTarget } from './oThiThat.tsx';
 import { KN, LAM_MOI, useThiThat } from './useThiThat.ts';
@@ -243,7 +244,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
             {mo2.map((s) => <span key={s}>{s}</span>)}
             <span className="hs-tk-nut">
               {b.hen && b.coTheChon && b.hoanTacDuoc && <button type="button" className="hs-nut-chu" disabled={dangHuy} onClick={() => void huyHen()}>{t('Huỷ hẹn')}</button>}
-              {!b.hen && b.coTheChon && b.daoDoiLop && <button type="button" className="hs-nut-chu" disabled={dangLuu} onClick={() => void x.hoanTac()}>{t('Hoàn tác')}</button>}
+              {!b.hen && b.coTheChon && (b.daoDoiLop || (b.hoanTacDuoc && (b.chon === 'hoc_tiep' || b.chon === 'lo_trinh_moi'))) && <button type="button" className="hs-nut-chu" disabled={dangLuu} onClick={() => void x.hoanTac()}>{t('Hoàn tác')}</button>}
               {b.coTheChon && (b.chon === 'tam_dung' ? <button type="button" className="btn hs-nut" onClick={() => { setDoi(true); chonHuong('lo_trinh_moi'); }}>{t('Quay lại học')}</button> : null)}
               {b.coTheChon && <button type="button" className="btn hs-nut" onClick={moDoi}>{t('Đổi')}</button>}
             </span>
@@ -281,7 +282,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
               <O nhan={t('Lý do')}><input className="field" maxLength={2000} autoComplete="off" placeholder={t('Tuỳ chọn')} value={x.dung.lyDo} disabled={dangLuu} onChange={(e) => x.setDung({ ...x.dung, lyDo: e.target.value })} /></O>
             </div>
             <label className="hs-tk-tich"><input type="checkbox" checked={x.dung.quayLai} disabled={dangLuu} onChange={(e) => x.setDung({ ...x.dung, quayLai: e.target.checked })} />{t('Có thể quay lại học')}</label>
-            {!b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={x.viecXem.data?.viec ?? null} hen={null} loi={x.viecXem.error?.message} taiLai={x.viecXem.reload} tat={dangLuu} />}
+            {!b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={x.viecXem.data?.viec ?? null} loi={x.viecXem.error?.message} taiLai={x.viecXem.reload} tat={dangLuu} />}
             {dongCase()}
           </div>
         )}
@@ -292,7 +293,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
 
   function giaoHocTiep() {
     const v = x.hocTiep, lopKhac = v.lopKhac && !!v.lopMoiId;
-    return !b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={lopKhac ? x.viecGiao : x.viecXem.data?.viec ?? null} hen={v.batDau === 'ngay' ? null : tuanLich(v.batDau, hn)} loi={lopKhac ? null : x.viecXem.error?.message} taiLai={x.viecXem.reload} lopKhac={lopKhac} tat={dangLuu} />;
+    return !b.luuTru && <OGiaoViec co={x.taoViec} onCo={x.setTaoViec} viec={lopKhac ? x.viecGiao : x.viecXem.data?.viec ?? null} loi={x.viecXem.error?.message} taiLai={x.viecXem.reload} lopKhac={lopKhac} tat={dangLuu} />;
   }
   function dongCase() { return dangCase > 0 && <p className="hs-tk-phu">{t('{n} Case đang làm sẽ đóng: Kết thúc lộ trình', { n: dangCase })}</p>; }
 
@@ -321,7 +322,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
             : <ChonLop id={lt.lf.oId('lop')} ariaLabel={t('Lớp khác')} value={lt.lopMoiId} onChange={lt.setLopMoiId} invalid={lt.bamLuu && !lt.lopMoiId}
               khongKhop={lt.dsLop.data ? t('Không có lớp {lt} đang chạy', { lt: lt.r === 'RF' ? 'RF' : lt.khac ? 'FT' : 'LT' }) : t('Đang tải…')} ds={lt.r ? lopChonLoTrinhMoi(lt.r, lt.dsLop.data?.lop ?? []) : []} />)}
         </O>
-        {!b.luuTru && <OGiaoViec co={lt.taoViec} onCo={lt.setTaoViec} viec={lt.xem.data?.viec ?? null} hen={lt.hen ? tuanLich(lt.hen, hn) : null} loi={lt.xem.error?.message} taiLai={lt.xem.reload} lopKhac={lt.lopKhac && !!lt.lopMoiId} tat={khoa} />}
+        {!b.luuTru && <OGiaoViec co={lt.taoViec} onCo={lt.setTaoViec} viec={lt.xem.data?.viec ?? null} loi={lt.xem.error?.message} taiLai={lt.xem.reload} lopKhac={lt.lopKhac && !!lt.lopMoiId} tat={khoa} />}
         {!doi && dongCase()}
       </div>
     );
@@ -399,7 +400,7 @@ function BangTongKet({ p, ten, hn, boThiThat }: { p: DiemLt; ten: string; hn: st
   const coDiem = (m: Moc) => m.v != null || !!m.rieng || ds.some((r) => p.o(r.category as ChonKn, m).v != null);
   const tenKn = (k: ChonKn) => (k === OVERALL ? 'Overall' : p.tenKn(ds.find((r) => r.category === k)!));
   return (
-    <div className={`hs-ht hs-tk-bang${coO ? ' co-o' : ''}${ks.length < 4 ? ' it' : ''}`}>
+    <KhungGiuHop><div className={`hs-ht hs-tk-bang${coO ? ' co-o' : ''}${ks.length < 4 ? ' it' : ''}`}>
       <Bang ten={t('Các lần đo')} khung={false} the375={false} hang={hang} khoa={(m) => m.khoa}
         cot={[{ key: 'moc', nhan: t('Lần đo'), kieu: 'ten', rong: 152, linhHoat: true }, ...ks.map((k) => ({ key: String(k), nhan: tenKn(k), kieu: 'diem' as const, rong: k === OVERALL ? 88 : ks.length < 4 ? 480 / ks.length : 78 }))]}
         hangRieng={(m) => (
@@ -411,6 +412,6 @@ function BangTongKet({ p, ten, hn, boThiThat }: { p: DiemLt; ten: string; hn: st
             {coDiem(m) ? o(m) : <td className="td k dau cuoi" colSpan={ks.length}><em>{ks.length === 1 ? '–' : m.cho ?? t('Chưa có điểm')}</em></td>}
           </tr>
         )} />
-    </div>
+    </div></KhungGiuHop>
   );
 }

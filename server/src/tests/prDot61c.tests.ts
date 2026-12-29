@@ -277,7 +277,7 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     bang([moGv(gA), moGv(x.ngoai)?.[0]], [[410, 'Việc bàn giao đã huỷ.'], 403], 'phiếu đổi GV');
     for (const c of ['Quyết định chuyển lớp đã huỷ.', 'Việc bàn giao đã huỷ.']) assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', c)), `thiếu bản Anh: ${c}`);
   }));
-  check('D61-29 · GV dạy hai kỹ năng: mô tả việc bàn giao kể đủ kỹ năng, lớp nào nhận kỹ năng nào; "n bài chưa làm" có bản Anh', thu(() => {
+  check('D61-29 · GV dạy hai kỹ năng: mô tả việc bàn giao kể đủ kỹ năng, lớp nào nhận kỹ năng nào; "n bài chờ điểm" có bản Anh', thu(() => {
     const moTa = (x: any) => { xoaNho(); const u = loadPrincipal(x.mon), { id } = gvs.moBanGiaoMon(u, { lopId: x.N, mon: 'listening' }); xoaNho(); return gvs.xemGiaoViec(u, 'ban_giao_mon', id).moTaTuDong; };
     const x = chuyen(), [mN, mA, mB] = [x.N, x.A, x.B].map((l) => one('SELECT code c FROM classes WHERE id = ?', l).c);
     bang(moTa(x), `GV bàn giao phần Listening, Speaking lớp ${mN} cho GV lớp ${mA}, ${mB}.`, 'cùng lớp nhận');
@@ -285,7 +285,7 @@ export async function runPrDot61cTests(t: YThucTestKit) {
     bang(moTa(x), `GV bàn giao phần Listening, Speaking lớp ${mN} cho GV lớp ${mA}, ${mB}.`, 'đã ghi S: câu đứng yên');
     const y = chuyen({ boS: true }), [nN, nA, nB] = [y.N, y.A, y.B].map((l) => one('SELECT code c FROM classes WHERE id = ?', l).c);
     bang(moTa(y), `GV bàn giao lớp ${nN}: Listening cho GV lớp ${nA}, ${nB}; Speaking cho GV lớp ${nA}.`, 'khác lớp nhận');
-    for (const c of ['1 bài chưa làm', '4 bài chưa làm', '4 bài chưa làm · PA bổ trợ Progress Test L chờ Kết quả cuối (Tran An)', 'PA bổ trợ Progress Test L chờ Kết quả cuối']) assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', c)), `thiếu bản Anh: ${i18n.dichMau('en', c)}`);
+    for (const c of ['1 bài chờ điểm', '4 bài chờ điểm', '4 bài chờ điểm · PA bổ trợ Progress Test L chờ Kết quả cuối (Tran An)', 'PA bổ trợ Progress Test L chờ Kết quả cuối']) assert(!/[à-ỹđ]/i.test(i18n.dichMau('en', c)), `thiếu bản Anh: ${i18n.dichMau('en', c)}`);
   }));
 
   // ---------------------------------------------------------------- ý 26, 28 · web

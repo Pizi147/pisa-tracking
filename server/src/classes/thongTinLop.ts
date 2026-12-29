@@ -102,7 +102,7 @@ export function capNhatThongTinLop(
   if (soMoi !== null || doiCt || doiLt) {
     /* Tên theo mẫu (T1): FT ↔ FT RF, BE → FOU… đổi tên trong cùng UPDATE. Lớp cũ tên lạ (không tách được số) phải gõ số. */
     const so = soMoi ?? tachSoLop(c.code, cn);
-    if (!so) throw badRequest('Tên lớp chưa theo mẫu — gõ số lớp để máy đặt lại tên.');
+    if (!so) throw badRequest('Tên lớp chưa theo mẫu — gõ số lớp để hệ thống đặt lại tên.');
     const code = ghepMaLop(cn, chuongTrinh!, route, so);
     if (code !== c.code) {
       if (conn.prepare(`SELECT id FROM classes WHERE ${khoaMaLopSql()} = ? AND id != ?`).get(chuanHoaMaLop(code), classId)) {

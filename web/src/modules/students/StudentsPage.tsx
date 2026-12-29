@@ -34,7 +34,7 @@ import {
   khopLocThem, laViecCham, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
   PHAM_VI_NHAN, coDichLienKet, laVaiQuanLy, docGoc, docThamSoLoc, duongHocVienLop, khungCua, vaiXemHocVien, xemYThucTheoVai,
   type HangHv, type KhoaCotXuatDs, type LichThi, type LocHocVien, type NguCanhDs, type PhamVi, type ThemEm, type WorkScope, type VaiXemHocVien, type YThucDongHv,
-  type ChipVai, soTenViet, thangTrongKhoang, vaoLichThi } from '@shared/domain/index.ts';
+  type ChipVai, XEM_TOI_KHI_XONG, laChiXepLich, soTenViet, tenGon, thangTrongKhoang, vaoLichThi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const IntakePanel = lazyHop(() => import('./IntakePanel.tsx').then((x) => x.IntakePanel));
@@ -71,7 +71,7 @@ type TrangHocVienLop = {
   /** Số ở mục ⋯ "Lưu trữ" đầu trang (PR-LT, Q16). */
   demLuuTru: { lop: number; hv: number };
   /** N359 ③: lớp GV vừa bàn giao, còn xem được tới `den`. */
-  lopChiXem: { id: number; code: string; den: string; soHv: number; gvcn: { id: number; name: string } | null }[];
+  lopChiXem: { id: number; code: string; den: string; conXem: boolean; soHv: number; gvcn: { id: number; name: string } | null }[];
   /** N368 ④: đang tìm — HV lớp khác cùng chi nhánh (GV), chỉ tên + lớp. */
   lopKhac?: { id: number; fullName: string; lop: string }[];
 };
@@ -133,9 +133,11 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const gocUrl = docGoc(params.get('view'), params.get('loc'));
   /* PC-GV-C: góc Phân công GV — QL, Quản trị, CX, Admin (N461; GV / TVV không thấy; máy chủ 403). */
   const coGocPc = laVaiQuanLy(session?.roles) || !!session?.roles?.some((r) => r === 'cx' || r === 'office_admin');
-  const goc: Goc = gocUrl.goc === 'lich-thi' ? 'lich-thi' : gocUrl.goc === 'sos' && !admin ? 'sos' : gocUrl.goc === 'phan-cong' && coGocPc ? 'phan-cong' : 'tat-ca';
+  /* N545: chỉ là BPXL thì như Admin, không có tab Đang SOS (mức SOS ở tab Tất cả, lọc ở cột bên trái); link `view=sos` mở Tất cả kèm đúng ô lọc SOS. */
+  const chiBpxl = laChiXepLich(session?.roles), khongTabSos = admin || chiBpxl;
+  const goc: Goc = gocUrl.goc === 'lich-thi' ? 'lich-thi' : gocUrl.goc === 'sos' && !khongTabSos ? 'sos' : gocUrl.goc === 'phan-cong' && coGocPc ? 'phan-cong' : 'tat-ca';
   /* Đợt 40c-1 (N493): các ô đang tích ở cột lọc. Link cũ (`qh`, `thi`, `loc`, `muc`, `view=` của Tổng quan, chuông) đọc ra đúng ô. */
-  const tich = docTich(goc, (k) => params.get(k));
+  const tich = docTich(chiBpxl && gocUrl.goc === 'sos' ? 'sos' : goc, (k) => params.get(k));
   const sapXep = params.get('sx') === 'chu-y' ? 'chu-y' : 'lop';
   /* Link cũ có `lc` Case / PA · `lk` kỹ năng · `lq` kết quả · `ltu`–`lden` tuần thi vẫn lọc (máy chủ gắn nhãn khi có, `them=1`), hiện một chip để bỏ. */
   const locThem = docLocThem((k) => params.get(k));
@@ -185,12 +187,12 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const canNhan = locThemBat(locThem);
   const qs = useMemo(() => duongHocVienLop(params, { tuLienKet, daNho }), [q, phamViUrl, branchId, daNho, tuLienKet, canNhan, tvvUrl]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* giuCu (HV-LOC): gõ tìm / bật lọc đổi `qs` — giữ trang cũ tới khi bản mới về, không gỡ ô tìm đang gõ. */
-  /* Đang SOS (Admin không có chế độ này). Vào trang ĐÃ ở tab SOS (link Tổng quan / hồ sơ lớp): bảng đi CÙNG request trang (`kem=sos`, TURSO-1211 — máy chủ
+  /* Đang SOS (Admin, BPXL không có chế độ này). Vào trang ĐÃ ở tab SOS (link Tổng quan / hồ sơ lớp): bảng đi CÙNG request trang (`kem=sos`, TURSO-1211 — máy chủ
      dùng lại lượt / điểm vừa nạp). Vào tab khác: chỉ SỐ trên tab (`kem=sos-dem` — em · lớp · FT · TVV, cùng tập dòng bảng); bảng tải riêng `goc=sos` khi
      chuyển sang tab (TD-QUET: trang không mở tab bớt QL ~1,3 K · CX ~2,7 K dòng). `null` = không xem được Case. */
   const vaoTabSos = useState(goc === 'sos')[0];
   type DongDem = Pick<DongSos, 'studentId' | 'classId' | 'ft' | 'tvv' | 'sosLevel' | 'kyNang' | 'tam'>;
-  const trang = useApi<TrangHocVienLop & { sos?: TrangSos | null; sosDem?: { rows: DongDem[] } | null; /** Admin: chỉ mức SOS từng HV, không có góc Đang SOS (ý 87 Đợt 61). */ sosMuc?: { rows: DongDem[] } }>(
+  const trang = useApi<TrangHocVienLop & { sos?: TrangSos | null; sosDem?: { rows: DongDem[] } | null; /** Admin, BPXL: chỉ mức SOS từng HV, không xem bảng Đang SOS (ý 87 Đợt 61, N539 ⑮). */ sosMuc?: { rows: DongDem[] } }>(
     'chuyenDen' in doc ? null : `${qs}&kem=${vaoTabSos ? 'sos' : 'sos-dem'}`, [], { giuCu: true });
   const branches = useApi<Branch[]>('/ref/branches');
   const data = trang.data;
@@ -267,6 +269,11 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     for (const ds of m.values()) ds.sort(gapTruoc);
     return m;
   }, [work.data]);
+  /* N550: lớp đã kết thúc quá hạn xem ở lại khi `/my-work` còn việc của tôi ở lớp đó (như "Lớp của tôi"); còn việc thì không ghi ngày. */
+  const lopTungDay = useMemo(() => {
+    const conViec = new Set((work.data?.dong ?? []).flatMap((x) => (x.con?.length ? x.con : [x])).filter((x) => x.mine).map((x) => x.classId));
+    return (data?.lopChiXem ?? []).filter((l) => l.conXem || conViec.has(l.id)).map((l) => (conViec.has(l.id) ? { ...l, den: XEM_TOI_KHI_XONG } : l));
+  }, [data?.lopChiXem, work.data]);
   /*
    * Ô Việc của em: chỉ việc gắn em (hoặc không gắn lớp). Việc CẤP LỚP (Nhập điểm cả lớp, Phối hợp SOS…) không hiện trên hàng lớp nữa (chủ SP 28/10) —
    * làm ở Công việc / Hồ sơ lớp; chip tình trạng của hàng lớp ("n bài chờ chấm"…) là lối vào. `viec` (trên) vẫn tính cho chip "Có việc quá hạn", "Cần chú ý trước".
@@ -318,7 +325,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
 
   const trongLoc = (classId: number, ft: boolean) => (!chiLop || classId === chiLop) && (khung === 'tat-ca' || (ft ? 'ft' : 'thuong') === khung);
   const sosTat = (sos.data?.rows ?? []).filter((r) => trongLoc(r.classId, r.ft));
-  const soSos = demSos ? soEm(demSos.filter((r) => trongLoc(r.classId, r.ft)).map((r) => ({ id: r.studentId }))) : null;
+  const soSos = mucSos ? soEm(mucSos.filter((r) => trongLoc(r.classId, r.ft)).map((r) => ({ id: r.studentId }))) : null;
   /* PR-18 (chủ SP 17/12): xếp theo lớp (cùng `thuTu` với tab Tất cả, em ngoài danh sách lớp cuối) → mức SOS cao trước → tên. Máy chủ chỉ xếp mức → tên. */
   const theoHv = (f: (h: { id: number }) => boolean) => (r: DongSos) => f({ id: r.studentId });
   const nhomLocSos = nhomDangSos<DongSos>({ sos: (r) => r.sosLevel, chuaPa: chuaCoPa, paQua: coPaQuaHan, viec: hoiViec && { coViec: theoHv(hoiViec.coViec), quaHan: theoHv(hoiViec.quaHan) } });
@@ -506,7 +513,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
       <span className="ml-auto max-sm:w-full max-sm:text-right">{phai}</span>
     </div>
   );
-  const moSosLop = (id: number) => (m: number) => setParam({ ...BO_TICH, view: admin ? null : 'sos', classId: String(id), tich: `sos${m}`, mo: null, gap: null });
+  const moSosLop = (id: number) => (m: number) => setParam({ ...BO_TICH, view: khongTabSos ? null : 'sos', classId: String(id), tich: `sos${m}`, mo: null, gap: null });
   const dsLopTrang: NguCanhDs = { loai: 'lop', nhan: t('Lớp'), ids: (data?.rows ?? []).map((c) => c.id) };
   const nhomHien: NhomLop[] = pt.cat(nhomLop).map((g) => {
     const l = lop.get(g.id);
@@ -586,7 +593,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
       {/* PTA rà #1690: 375 nhãn "Phân công" gọn. PTA rà #1704: "Đang SOS" một tên ở mọi cỡ màn (mockup K8b "Đang SOS 10"); hàng tab cuộn ngang khi chật. */}
       {!khongPhamVi && <HangTab className="hvl-tab max-sm:[&>[role=tab]]:flex-1 max-sm:[&>[role=tab]]:justify-center" panelId="hvl-vung" ariaLabel={t('Chế độ xem')} value={goc} onChange={doiGoc} tabs={[
         { key: 'tat-ca', label: t('Tất cả'), so: data && (!laVai || vaiTrang) ? soEm(goc0) : null },
-        ...(admin ? [] : [{ key: 'sos' as const, label: t('Đang SOS'), so: soSos }]),
+        ...(khongTabSos ? [] : [{ key: 'sos' as const, label: t('Đang SOS'), so: soSos }]),
         { key: 'lich-thi', label: t('Lịch thi'), so: data ? demLich : null },
         ...(coGocPc ? [{ key: 'phan-cong' as const, label: dienThoai ? t('Phân công') : t('Phân công GV') }] : []),
       ]} />}
@@ -637,7 +644,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
                 <PhanTrang {...pt.thanh} duoi />
               </>
             )}
-            {!dangLoc && pt.thanh.trang >= pt.thanh.soTrang && data.lopChiXem.length > 0 && <LopCu ds={data.lopChiXem} />}
+            {!dangLoc && pt.thanh.trang >= pt.thanh.soTrang && lopTungDay.length > 0 && <LopTungDay ds={lopTungDay} />}
             {data.lopKhac && <LopKhac ds={data.lopKhac} />}
             </div>
             </div>
@@ -778,6 +785,9 @@ function nhoKhung(k: Khung) { try { sessionStorage.setItem(KHOA_KHUNG, k); } cat
 /** "Nguyễn Hoàng Dũng" → "N. H. Dũng" (hàng lớp 375). */
 const tenNgan = (ten: string) => { const w = ten.trim().split(/\s+/); return w.length < 2 ? ten : `${w.slice(0, -1).map((x) => `${x[0]}.`).join(' ')} ${w[w.length - 1]}`; };
 
+/** Chủ SP 29/12: nhãn GVCN đậm, tên GV viết gọn, màu nhẹ (tên đủ khi rê chuột). */
+const GvcnLop = ({ id, name }: { id: number | null; name: string }) => <span className="gvcn-lop" title={name}><b>{t('GVCN')}</b> <TenGiaoVien id={id} ten={tenGon(name)} /></span>;
+
 /**
  * HÀNG LỚP (khung v75, N494 mục 9 ②): chỉ thông tin căn bản — mã lớp (link Hồ sơ Lớp) · n HV (đang lọc: "3/7 HV") · GVCN · SOS · thiếu gì của lớp · Chờ duyệt (người duyệt) · ⋯.
  * Không số việc, quá hạn, Chấm Test. Lớp ngoài danh sách (HV của TVV Tạm dừng…) chỉ có mã. Dùng chung Tất cả và Đang SOS (`tiep`: lớp bị cắt sang trang này).
@@ -795,7 +805,7 @@ function DauLop({ lop, ten, n, sos, tiep, vai, dsLop, onThemHocVien, onSos }: {
         : <span className="hvl-ma">{ten ?? t('Chưa xếp lớp')}</span>}</span>
       <span className="hl-o whitespace-nowrap tabular-nums">{day && n < day.studentCount ? `${n}/${t('{n} HV', { n: day.studentCount })}` : t('{n} HV', { n })}{tiep && <i> {t('tiếp')}</i>}</span>
       <span className="hl-o">{day?.gvcn && <>
-        <span className="hvl-gvcn max-sm:hidden [&_.ten-ho-so]:font-normal"><i>{t('GVCN')}</i> <TenGiaoVien id={day.gvcn.id} ten={day.gvcn.name} /></span>
+        <span className="hvl-gvcn max-sm:hidden"><GvcnLop {...day.gvcn} /></span>
         {/* 375 (mockup): "7 HV · N. H. Dũng" — họ, đệm viết tắt. */}
         <span className="sm:hidden [&_.ten-ho-so]:font-normal">· <TenGiaoVien id={day.gvcn.id} ten={tenNgan(day.gvcn.name)} /></span>
       </>}</span>
@@ -824,17 +834,17 @@ function LopKhac({ ds }: { ds: NonNullable<TrangHocVienLop['lopKhac']> }) {
   );
 }
 
-/** N359 ③ (khung `cu`): lớp vừa bàn giao, sau lớp cuối — không ⋯, SOS, việc; không vào số lớp, số HV, bộ lọc. */
-function LopCu({ ds }: { ds: TrangHocVienLop['lopChiXem'] }) {
+/** N359 ③ (khung `cu`), N550: lớp từng dạy (đã đổi GV hoặc đã kết thúc) còn việc cũ hoặc còn hạn xem, sau lớp cuối — không ⋯, SOS, việc; không vào số lớp, số HV, bộ lọc. */
+function LopTungDay({ ds }: { ds: TrangHocVienLop['lopChiXem'] }) {
   return (
-    <section aria-labelledby="lop-cu">
-      <h3 id="lop-cu" className="nhan-cu m-0 border-t" style={{ borderColor: 'var(--line)' }}>{t('Lớp cũ')}</h3>
+    <section aria-labelledby="lop-tung-day">
+      <h3 id="lop-tung-day" className="nhan-cu m-0 border-t" style={{ borderColor: 'var(--line)' }}>{t('Lớp từng dạy')}</h3>
       {ds.map((l) => (
         <div key={l.id} className="hl-lop hang-cu">
           <span className="hl-o" />
           <span className="hl-o"><Link to={`/hoc-vien/lop/${l.id}`} className="ten-ho-so khong-mui text-[14px]">{l.code}</Link></span>
           <span className="hl-o whitespace-nowrap text-[13px] tabular-nums">{t('{n} HV', { n: l.soHv })}</span>
-          <span className="hl-o text-[13px]">{l.gvcn && <>{t('GVCN')} <TenGiaoVien id={l.gvcn.id} ten={l.gvcn.name} /></>}</span>
+          <span className="hl-o text-[13px]">{l.gvcn && <GvcnLop {...l.gvcn} />}</span>
           <span className="hl-o whitespace-nowrap text-[13px] tabular-nums">{chuDen(l.den)}</span>
         </div>
       ))}
@@ -854,7 +864,7 @@ function DaiLop({ lop, vai, soViecQuaHan, dsLop, onThemHocVien, onBo }: {
     <div className="card flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2" aria-label={t('Lớp {lop}', { lop: lop.code })}>
       <Link to={`/hoc-vien/lop/${lop.id}`} state={{ ds: dsLop }} className="ten-ho-so khong-mui font-bold">{lop.code}</Link>
       <span className="min-w-0 text-xs text-slate-400">
-        {chuLop}{lop.gvcn && <> · {t('GVCN')} <TenGiaoVien id={lop.gvcn.id} ten={lop.gvcn.name} /></>}
+        {chuLop}{lop.gvcn && <> · <GvcnLop {...lop.gvcn} /></>}
       </span>
       <NhanLop lop={lop} vai={vai} soViecQuaHan={soViecQuaHan} />
       <span className="ml-auto flex items-center gap-2">

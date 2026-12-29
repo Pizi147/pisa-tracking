@@ -19,9 +19,10 @@
 import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { CHOT_NHAN_TIN_CU, LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, LENH_TRUOC_QUAY_LAI_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTin, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { baoViecLuot, boDongLuot } from './tinLuotChuyen.ts';
+import { CO_HEN_NGHI_SQL, baoHenNghi, laNghi } from './henNghi.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { ghiVuaSinh, laNangCap } from '../platform/nguCanhRequest.ts';
 import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
@@ -34,7 +35,7 @@ import { CON_VAI_BPXL, chonLanLuot, headCua, nhomVaiCn } from '../worklist/nguoi
 import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
 import { chotLeadBaoPh } from '../yThuc/baoPhTvv.ts';
 import { datTheoCon, docViecChinh, dongBoViecChinh, dungViecChinh, moLaiViecChinh, taoViecChinh, type DongChinh } from '../worklist/tuyenChinh.ts';
-import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLan, laLeadBpxl, macDinhNhanTin, theoDoiVaiBaoPh, vaiQuanLyLam, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
+import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLamThay, ghiLan, laLeadBpxl, macDinhNhanTin, theoDoiVaiBaoPh, vaiQuanLyLam, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
 
 export const LOAI_NHAN_TIN = ['chuyen_lop', 'doi_gv'] as const;
 export type LoaiNhanTin = (typeof LOAI_NHAN_TIN)[number];
@@ -70,6 +71,7 @@ type CachDongBo = {
   /** PR-84: Hoàn tác — việc chính về như trước mà không chuông. */ hoanTac?: boolean;
   /** D27-10: Hoàn tác lượt lưu — HV về lại việc Nhận thông tin cũ thì hạn việc đó giữ, không tính từ hôm nay. */ giuHan?: boolean;
   /** PR-84: người vừa có tin riêng của thao tác này (`baoNguoiRaCu`; tin "không cần bàn giao" cộng thêm ở dưới) — không thêm tin "Dừng hẳn". */ daBao?: readonly number[];
+  /** false: nơi gọi tự báo hẹn nghỉ một lần cho cả lô (`baoHenNghi`). */ henNghi?: boolean;
   /** Lần lưu có mã lượt (panel nhiều HV) — tin việc gom theo lượt, không gộp vào tin cũ chưa đọc (Đợt 25b Q8). */ coLuot?: boolean };
 type TinGom = { khoa: string[]; ph: string[] };
 /** TRONG tx: gỡ tin của các lệnh — `khoa` cả tin lẻ lẫn dòng tin lượt, `ph` (Trao đổi với PH) chỉ dòng tin lượt. */
@@ -77,9 +79,9 @@ export function goTinGom(g: TinGom): void { boDongLuot({ khoa: g.ph, chiLuot: tr
 export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | null, o: CachDongBo = {}): void {
   if (!lenhIds.length) return;
   /* Một câu đọc lệnh + cờ "đã có việc" — huỷ / sửa lệnh chưa từng sinh việc (Bảo lưu, Ngay hôm nay) dừng ở câu này. */
-  const ls = db().prepare(`SELECT id, student_id, lop_nguon_id, lop_dich_id, tuan_bat_dau, trang_thai, nguoi_ra_lenh, han_gvcn, ngay_ra_lenh,
-      EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.lenh_chuyen_id = l.id) AS co_tvv, EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.lenh_id = l.id) AS co_nt
-    FROM lenh_chuyen_lop l WHERE id IN (${DS_JSON})`).all(J([...new Set(lenhIds)])) as (Lenh & { co_tvv: number; co_nt: number })[];
+  const ls = db().prepare(`SELECT id, student_id, lop_nguon_id, lop_dich_id, huong, tuan_bat_dau, trang_thai, nguoi_ra_lenh, han_gvcn, ngay_ra_lenh, ${CO_HEN_NGHI_SQL('l')} AS co_hen,
+      EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.lenh_chuyen_id = l.id) AS co_tvv, EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.lenh_id = l.id) AS co_nt, ${LENH_TRUOC_QUAY_LAI_SQL('l')} AS truoc_ql
+    FROM lenh_chuyen_lop l WHERE id IN (${DS_JSON})`).all(J([...new Set(lenhIds)])) as (Lenh & { huong: string; co_hen: number; co_tvv: number; co_nt: number; truoc_ql: number })[];
   const homNay = demoToday();
   const can = (c: 'co_tvv' | 'co_nt') => ls.some((l) => l[c] || trangLenh(l, homNay) === 'sinh');
   const gom: TinGom = o.gom ?? { khoa: [], ph: [] };
@@ -91,8 +93,9 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
     ...ls.filter((l) => !['sinh', 'tat'].includes(trangLenh(l, homNay))).map((l) => `cl-bg:${l.lop_nguon_id}:${l.id}`), ...nt.roi);
   if (!o.gom) goTinGom(gom);   // N295 ㉕: cả tin lẻ lẫn dòng trong tin lượt
   /* N367: "Ngay hôm nay" cũng giao việc Bàn giao → có tin (không việc Nhận thông tin); tin "Từ tuần" cũ đã gỡ ở trên. */
-  const ngay = o.hoanTac ? [] : ls.filter((l) => trangLenh(l, homNay) === 'ngay' && l.han_gvcn != null).map((l) => ({ lenh: l.id, viec: 0, banGiao: true }));
+  const ngay = o.hoanTac ? [] : ls.filter((l) => trangLenh(l, homNay) === 'ngay' && l.han_gvcn != null && !l.truoc_ql).map((l) => ({ lenh: l.id, viec: 0, banGiao: true }));
   baoViecMoi([...nt.moi, ...ngay], boi, homNay, o.coLuot);
+  if (o.henNghi !== false) baoHenNghi(ls.filter((l) => l.co_hen || laNghi(l.huong)).map((l) => l.id), boi, o.daBao);
   if (o.khung !== false) viecChinhLenh(ls.map((l) => l.id), homNay, o.hoanTac ? null : boi ?? 0, [...(o.daBao ?? []), ...biet]);
   /* N255: lệnh vừa ra / huỷ thay (hoặc trả lại) lệnh cũ cùng HV + lớp nguồn → bước Bàn giao của lệnh cũ đổi → khung của lệnh cũ tính lại (tự xong; Hoàn tác thì trả về). Một câu. */
   const cu = (db().prepare(`SELECT DISTINCT o.id FROM lenh_chuyen_lop l JOIN lenh_chuyen_lop o ON o.student_id = l.student_id AND o.lop_nguon_id = l.lop_nguon_id AND o.id < l.id
@@ -349,12 +352,15 @@ export function gopFinalVaoChuyenLop(phoiHopId: number, studentId: number, nhanF
 /**
  * Người nhận việc BPXL của lớp (N74 / N77): CVXL nhận lớp → BPXL gán chi nhánh lớp ít việc mở nhất → Head. Một bộ chọn cho MỘT lô (rà PTA #2266): đếm việc mở
  * một lần mỗi chi nhánh rồi chia LẦN LƯỢT (`chonLanLuot`, cộng dần), CVXL lớp đọc một lần mỗi lớp (`cvSan` = đã đọc sẵn cả lô).
+ * `giu` = người đã nhận chuyện này từ trước: còn là BPXL chi nhánh thì giữ, không chọn lại người ít việc.
  */
-export function boChonNhanTin(cvSan: ReadonlyMap<number, number>): (classId: number, cn: number | null) => number | null {
+export function boChonNhanTin(cvSan: ReadonlyMap<number, number>): (classId: number, cn: number | null, giu?: readonly number[]) => number | null {
   const lanLuot = new Map<number, () => number | null>();
-  return (classId, cn) => {
+  return (classId, cn, giu) => {
     const c = cvSan.get(classId);
     if (c) return c;
+    const cu = cn && giu?.length ? nhomVaiCn('scheduler', cn).find((u) => giu.includes(u)) : undefined;
+    if (cu) return cu;
     if (cn && !lanLuot.has(cn)) lanLuot.set(cn, chonLanLuot(nhomVaiCn('scheduler', cn)));
     return (cn ? lanLuot.get(cn)!() : null) ?? headCua(cn);
   };
@@ -434,8 +440,8 @@ export function phuTrachChinh(ids: readonly number[]): Map<number, { id: number;
  * Hạn Bàn giao, Trao đổi với PH trong khối do web tính theo tuần đang chọn. `viecGiao` (Đợt 13): tuần chọn được → việc thật sẽ sinh, cho hộp báo giao việc.
  */
 export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; vao: string }, lopDich: { id: number; branch_id: number | null },
-  o: { huong: string; boiCanh: string; tuanFinal: string | null; homNay: string; /** Lệnh đang chờ sẽ bị huỷ ngay trước khi ra lệnh mới (sửa Bước tiếp đã lưu) → tính như chưa có. */ boLenh?: number; /** Tuần đang chọn, khi xa hơn `tuanChonDuoc`. */ tuan?: string | null }):
-  { banGiao: string | null; banGiaoGvcn: boolean; banGiaoXong: boolean; /** N367: tên GV bộ môn có việc Bàn giao môn. */ banGiaoMon: string[]; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; /** N430: hạn việc Nhận thông tin, không theo tuần chọn; null = BPXL đã xác nhận việc của HV này. */ hanNhanTin: string | null; viecGiao: Record<string, ViecSeGiao[]> } {
+  o: { huong: string; boiCanh: string; homNay: string; /** Lệnh đang chờ sẽ bị huỷ ngay trước khi ra lệnh mới (sửa Bước tiếp đã lưu) → tính như chưa có. */ boLenh?: number; /** Tuần đang chọn, khi xa hơn `tuanChonDuoc`. */ tuan?: string | null }):
+  { banGiao: string | null; banGiaoGvcn: boolean; banGiaoXong: boolean; /** N367: tên GV bộ môn có việc Bàn giao môn. */ banGiaoMon: string[]; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; /** N430: hạn việc Nhận thông tin theo ngày giao; web kéo về Chủ nhật trước tuần đang chọn (N543); null = BPXL đã xác nhận việc của HV này. */ hanNhanTin: string | null; viecGiao: Record<string, ViecSeGiao[]> } {
   /* PR-08 (rà 16/12 B3-11): mở lại lệnh đang chờ CÙNG lớp đích → việc đã sinh là nguồn: BPXL = người đang giữ việc Nhận thông tin (có thể đã giao lại), Bàn giao đã xác nhận nói rõ. */
   const lenh = db().prepare(`SELECT l.xac_nhan_luc AS xn, l.lop_dich_id AS dich, l.huong, l.han_gvcn AS han,
       (SELECT json_group_array(json_array(v.trang_thai, v.bo_ly_do, v.lenh_mau, v.phu_trach_id)) FROM (SELECT * FROM viec_bao_ph WHERE lenh_chuyen_id = l.id ORDER BY id) v) AS ph,
@@ -444,7 +450,7 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
     FROM lenh_chuyen_lop l WHERE l.student_id = ?1 AND l.trang_thai = 'cho' AND l.id != ?3`).get(sid, lopDich.id, o.boLenh ?? 0) as { xn: string | null; dich: number | null; huong: string; han: string | null; ph: string; nt: string } | undefined;
   /* `mo` = việc Nhận thông tin đang mở nhận lớp đích (kể cả việc gộp — câu `mo` ở `dongBoNhanTinLenh`): HV vào việc đó. `final` = Kết quả Final đang mở: Trao đổi với PH nhập vào (`dongBoBaoPh`). */
   const s = db().prepare(`SELECT s.consultant_user_id AS tvv, c.branch_id AS cn, (SELECT lc.mon_dang_ky FROM learning_cycles lc WHERE lc.student_id = s.id ORDER BY lc.seq DESC LIMIT 1) AS mdk,
-      (SELECT json_array(v.han_chon, COALESCE(v.phu_trach_id, v.nguoi_luat)) FROM viec_nhan_tin v WHERE v.loai = 'chuyen_lop' AND v.trang_thai = 'mo'
+      (SELECT json_array(v.han_chon, COALESCE(v.phu_trach_id, v.nguoi_luat), ${TUAN_SOM_SQL('v')}) FROM viec_nhan_tin v WHERE v.loai = 'chuyen_lop' AND v.trang_thai = 'mo'
         AND (v.class_id = ?3 OR EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = v.id AND d.lop_dich_id = ?3))
         AND (?4 = 0 OR EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = v.id AND COALESCE(d.lenh_id, 0) != ?4)) ORDER BY v.id DESC LIMIT 1) AS mo,
       (SELECT json_array(v.han_chon, v.phu_trach_id, v.nguoi_luat) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id JOIN assessment_attempts a ON a.id = x.attempt_id
@@ -458,7 +464,7 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
   const lead = final ? leads.find((u) => u === final[2]) ?? null : chonLanLuot(leads)();   // nhập vào việc Kết quả Final: giữ người của việc đó, không chia lượt mới
   const head = headCua(s?.cn);
   const nt = JSON.parse(lenh?.nt ?? '[]') as [string, string | null, number | null, string][];
-  const mo = s?.mo ? JSON.parse(s.mo) as [string | null, number | null] : null;
+  const mo = s?.mo ? JSON.parse(s.mo) as [string | null, number | null, string | null] : null;
   const bpxl = nt[0]?.[2] ?? mo?.[1] ?? boChonNhanTin(cvxlCacLop([lopDich.id]))(lopDich.id, lopDich.branch_id);
   const bg = phuTrachChinh([nguon.id]).get(nguon.id) ?? null;
   const giaoBg = giaoCua('ban_giao', nguon.id);
@@ -482,7 +488,7 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
     /* Quyết định đang chờ đã có phiếu → không việc Bàn giao mới, trừ đổi hướng / lớp ở Cuối khoá lớp thường (`phieuLamLai`). */
     if (!lenh?.han || (o.boiCanh === 'cuoi-khoa' && !nguon.ft && (lenh.huong !== o.huong || lenh.dich !== lopDich.id))) {
       /* Q1 (N407): HV chuyển có hạn riêng theo tuần chuyển, không theo hạn các HV đang chờ của lớp. */
-      const hanLenh = hanBanGiaoLenh({ nguonFt: nguon.ft, boiCanh: o.boiCanh, tuanFinal: o.tuanFinal, ngay: o.homNay, tuanVao: tuan }).gvcn;
+      const hanLenh = hanBanGiaoLenh({ ngay: o.homNay, tuanVao: tuan }).gvcn;
       const giuBg = giaoBg?.pt ? ten.get(giaoBg.pt) : bg?.ten;
       ra.push(...dongBanGiao(giaoBg?.pt || bg?.gvcn ? 'GVCN' : bg ? 'Head' : '', giuBg ? [giuBg] : [], hanLenh, tenMonBg.map((x) => [x, hanLenh])));
     }
@@ -496,7 +502,7 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
       const pt = cur ? moLai ? cur[3] : null : final?.[1];
       ra.push(...dong('Trao đổi với PH', pt ? 'TVV' : vaiPh, [ten.get(pt ?? giuPh ?? 0)], (!cur && final?.[0]) || han));
     }
-    if (!coNt) ra.push(...dong(TEN_VIEC_NHAN_TIN.chuyen_lop, 'BPXL', [ten.get(bpxl ?? 0)], hanNt!));
+    if (!coNt) ra.push(...dong(TEN_VIEC_NHAN_TIN.chuyen_lop, 'BPXL', [ten.get(bpxl ?? 0)], mo?.[0] ?? hanNhanTin('BPXL', mo?.[2] && mo[2] < tuan ? mo[2] : tuan, o.homNay)));
     return ra;
   };
   return {
@@ -515,7 +521,7 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
 export function nhanTinCacLop(lops: readonly { id: number; branchId: number | null }[], chia: boolean, nguon: number): Map<number, NhanTinLop> {
   if (!lops.length) return new Map();
   const cv = cvxlCacLop(lops.map((l) => l.id));
-  const mo = new Map((db().prepare(`SELECT COALESCE(d.lop_dich_id, v.class_id) AS c, MAX(v.id) AS id, v.han_chon, COALESCE(v.phu_trach_id, v.nguoi_luat) AS u FROM viec_nhan_tin v LEFT JOIN viec_nhan_tin_dong d ON d.viec_id = v.id
+  const mo = new Map((db().prepare(`SELECT COALESCE(d.lop_dich_id, v.class_id) AS c, MAX(v.id) AS id, v.han_chon, COALESCE(v.phu_trach_id, v.nguoi_luat) AS u, ${TUAN_SOM_SQL('v')} AS tuan FROM viec_nhan_tin v LEFT JOIN viec_nhan_tin_dong d ON d.viec_id = v.id
       WHERE v.loai = 'chuyen_lop' AND v.trang_thai = 'mo' AND COALESCE(d.lop_dich_id, v.class_id) IN (${DS_JSON}) GROUP BY COALESCE(d.lop_dich_id, v.class_id)`).all(J(lops.map((l) => l.id))) as any[]).map((r) => [r.c as number, r]));
   const dau = new Map<number | null, number | null>();   // lớp chi nhánh khác: chốt từng HV một → người ít việc nhất
   const uid = (l: (typeof lops)[number]): number | null => {
@@ -526,7 +532,7 @@ export function nhanTinCacLop(lops: readonly { id: number; branchId: number | nu
   };
   const cung = cungGvTuPhanCong(lops.map((l) => ({ id: l.id, lop_nguon_id: nguon, lop_dich_id: l.id })), docPhanCongLop([nguon, ...lops.map((l) => l.id)]));
   const cap = lops.map((l) => [l.id, uid(l)] as const), ten = tenCacNguoi(cap.map((x) => x[1]));
-  return new Map(cap.map(([id, u]) => [id, { nguoi: u ? ten.get(u) ?? null : null, hanChon: mo.get(id)?.han_chon ?? null, monCungGv: [...(cung.get(id)?.mon ?? [])] }]));
+  return new Map(cap.map(([id, u]) => [id, { nguoi: u ? ten.get(u) ?? null : null, hanChon: mo.get(id)?.han_chon ?? null, tuanMo: mo.get(id)?.tuan ?? null, monCungGv: [...(cung.get(id)?.mon ?? [])] }]));
 }
 const tenCacNguoi = (ids: readonly (number | null | undefined)[]): Map<number, string> => {
   const ds = [...new Set(ids.filter((x): x is number => x != null))];
@@ -534,7 +540,7 @@ const tenCacNguoi = (ids: readonly (number | null | undefined)[]): Map<number, s
 };
 
 /** Đợt 13 (N367): trang Cuối khoá — ai nhận việc nếu chốt các HV của lớp (`viecChotLop` dựng danh sách theo lựa chọn). Mọi câu theo LÔ, không câu theo HV. */
-export function nguonChotLop(lop: { id: number; ft: boolean; cn: number | null; tuanFinal: string | null }, hv: readonly { id: number; tvv: number | null; vao: string; mdk: string | null }[], soLopChia: number): NguonChotLop {
+export function nguonChotLop(lop: { id: number; cn: number | null }, hv: readonly { id: number; tvv: number | null; vao: string; mdk: string | null }[], soLopChia: number): NguonChotLop {
   const conn = db();
   const pc = docPhanCongLop([lop.id]), ct = pc.get(lop.id)?.ct ?? null, gvMon = gvMonBanGiao(lop.id, pc);
   /* Kết quả Final đang mở: Trao đổi với PH nhập vào việc đó (`dongBoBaoPh`). */
@@ -556,7 +562,6 @@ export function nguonChotLop(lop: { id: number; ft: boolean; cn: number | null; 
   const dsTen = (ids: number[]) => ids.map((u) => ten.get(u) ?? '');
   return {
     banGiao: { vai: giao?.pt || bg?.gvcn ? 'GVCN' : bg ? 'Head' : '', nguoi: [giao?.pt ? ten.get(giao.pt) : bg?.ten].filter((x): x is string => !!x), mon: Object.fromEntries([...gvMon].map(([m, ds]) => [m, dsTen(ds)])) },
-    nguonFt: lop.ft, tuanFinal: lop.tuanFinal,
     hv: Object.fromEntries(hv.map((s) => {
       const g = giuCua.get(s.id);
       return [s.id, { vao: s.vao, mon: boMonBanGiaoCt(ct, s.mdk), vai: g?.[1] ?? 'Lead TVV', nguoi: g?.[0] ? ten.get(g[0]) ?? null : null, hanChon: final.get(s.id)?.han ?? null }];
@@ -595,6 +600,14 @@ export function gomHanCu<T>(vao: Map<number, string>, fn: () => T): T {
   try { return fn(); } finally { hanCu = null; }
 }
 
+/** Ngày vào sớm nhất của các HV còn chờ ở việc Nhận thông tin `v` (NULL = không còn ai chờ). */
+const TUAN_SOM_SQL = (v: string) => `(SELECT MIN(lt_.tuan_bat_dau) FROM viec_nhan_tin_dong dt_ JOIN lenh_chuyen_lop lt_ ON lt_.id = dt_.lenh_id AND lt_.trang_thai = 'cho' WHERE dt_.viec_id = ${v}.id AND COALESCE(dt_.mau, '') != '${ROI}')`;
+/** N543: việc đang mở — `tinhLai` lấy hạn theo hôm nay, `giu` giữ hạn đang có; cả hai không để hạn sau Chủ nhật trước ngày vào sớm nhất (`tuanSql`). Một câu. */
+function datHanNhanTin(tinhLai: readonly number[], giu: readonly number[], homNay: string, tuanSql: string): void {
+  db().prepare(`UPDATE viec_nhan_tin SET han = (SELECT MIN(x.goc, COALESCE(CASE WHEN x.vao > ?1 THEN MAX(date(x.vao, '-6 days', 'weekday 1', '-1 day'), ?1) END, x.goc))
+        FROM (SELECT CASE WHEN viec_nhan_tin.id IN (SELECT value FROM json_each(?2)) THEN ?3 ELSE viec_nhan_tin.han END AS goc, ${tuanSql} AS vao) x)
+      WHERE trang_thai = 'mo' AND id IN (SELECT value FROM json_each(?2) UNION SELECT value FROM json_each(?4))`).run(homNay, J(tinhLai), hanChuNhat(homNay), J(giu));
+}
 /** Trả em vừa vào bảng (`banGiao`: quyết định trước đó chưa / thôi sinh việc) + khoá tin của em vừa rời bảng (N305 ②). */
 function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHan = false): { moi: { lenh: number; viec: number; banGiao: boolean }[]; roi: string[] } {
   const conn = db();
@@ -617,11 +630,12 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHa
   const ten = { get: (sid: number) => (tenCua ??= new Map((conn.prepare(`SELECT id, full_name FROM students WHERE id IN (${DS_JSON})`).all(J(ls.map((l) => l.student_id))) as any[])
     .map((r) => [r.id as number, r.full_name as string]))).get(sid) };
   const dongViec = new Set<number>(); const mau: [number, string][] = [];
-  const doiHan = new Set<number>();   // N430: việc đang mở vừa nhận thêm HV → tính lại hạn; HV rời / đổi tuần thì giữ
+  const doiHan = new Set<number>(), doiTuan = new Set<number>();   // N430: việc đang mở vừa nhận thêm HV → tính lại hạn; HV rời / đổi tuần thì giữ, trừ khi hạn rơi sau Chủ nhật trước tuần vào (N543)
   const them: [number, number, string, number][] = [];   // việc · lệnh · mẫu · lớp đích
   /* N240 (chủ SP 17/12): việc VỪA sinh trong lượt này theo (lô = lớp nguồn × ngày ra lệnh, người nhận, chi nhánh) — lớp đích khác cùng lô, cùng người → cùng việc.
      ponytail: chỉ gộp trong một lượt ghi (lô ra lệnh một lần); lệnh thêm vào lô ở lượt sau sang lớp đích mới → việc riêng — gộp chéo lượt khi cần. */
-  const loMoi = new Map<string, number>();
+  const loMoi = new Map<string, number>(), tuanMoi = new Map<number, string>();   // tuần của HV đầu trong việc vừa sinh
+  const somHon = new Set<number>();   // … có HV sau vào sớm hơn
   const theoDoi = new Map<number, Set<number>>();
   const tinLo = boTin(boi);
   /* Đọc lười, MỘT lần cho cả lô (chỉ khi có dòng mới): CVXL lớp đích + lớp nguồn (một câu) · phụ trách chính của lớp nguồn (một câu). */
@@ -645,7 +659,7 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHa
         /* Cùng lớp đích: tuần đổi (đã xác nhận → tin "Cập nhật") · em về lại bảng. */
         if (x.mau === moc) continue;
         if (x.trang_thai === 'xong' && x.mau !== ROI) tin(x);
-        if (x.mau === ROI) { moi.push({ lenh: l.id, viec: x.viec_id, banGiao }); doiHan.add(x.viec_id); }
+        if (x.mau === ROI) { moi.push({ lenh: l.id, viec: x.viec_id, banGiao }); doiHan.add(x.viec_id); } else if (x.trang_thai === 'mo') doiTuan.add(x.viec_id);
         mau.push([x.id, moc]);
       } else if (x.trang_thai === 'mo') {
         /* Việc còn mở: em rời bảng — ĐÁNH DẤU, không xoá (bản chụp Hoàn tác chuyển ngay / duyệt đề xuất đảo được). */
@@ -664,9 +678,11 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHa
       const ld = lop.get(d);
       const nguoi = chon(d, ld.branch_id ?? null);
       const k = `${l.lop_nguon_id}:${l.ngay_ra_lenh}|${nguoi}|${ld.branch_id}`;
-      vid = loMoi.get(k) ?? taoViec('chuyen_lop', ld, boi, nguoi, hanChuNhat(homNay));
+      vid = loMoi.get(k) ?? taoViec('chuyen_lop', ld, boi, nguoi, hanNhanTin('BPXL', l.tuan_bat_dau, homNay));
+      if (!tuanMoi.has(vid)) tuanMoi.set(vid, l.tuan_bat_dau);
       loMoi.set(k, vid); mo.set(d, vid);
     }
+    if (l.tuan_bat_dau < (tuanMoi.get(vid) ?? '')) somHon.add(vid);
     them.push([vid, l.id, moc, d]); doiHan.add(vid);
     moi.push({ lenh: l.id, viec: vid, banGiao });
     const td = theoDoi.get(vid) ?? theoDoi.set(vid, new Set()).get(vid)!;
@@ -686,9 +702,9 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHa
       json_extract(j.value, '$[3]') FROM json_each(?) j WHERE true`).run(J(them));
   if (dongViec.size) conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_em', bo_luc = ? WHERE trang_thai = 'mo' AND id IN (${DS_JSON})
       AND NOT EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = viec_nhan_tin.id AND ${CON_DONG('d')})`).run(nowIso(), J([...dongViec]));
-  for (const v of loMoi.values()) doiHan.delete(v);   // vừa sinh: đã đúng hạn
-  if (hanCu && !giuHan) for (const v of doiHan) hanCu.set(v, hanCu.get(v) ?? hanViec.get(v)!);
-  if (doiHan.size && !giuHan) conn.prepare(`UPDATE viec_nhan_tin SET han = ? WHERE trang_thai = 'mo' AND id IN (${DS_JSON})`).run(hanChuNhat(homNay), J([...doiHan]));
+  for (const v of loMoi.values()) if (!somHon.has(v)) doiHan.delete(v);   // vừa sinh: đã đúng hạn
+  if (hanCu && !giuHan) for (const v of [...doiHan, ...doiTuan]) if (hanViec.has(v)) hanCu.set(v, hanCu.get(v) ?? hanViec.get(v)!);
+  if (doiHan.size + doiTuan.size && !giuHan) datHanNhanTin([...doiHan], [...doiTuan], homNay, TUAN_SOM_SQL('viec_nhan_tin'));
   theoDoiNhanTinLo([...theoDoi].flatMap(([vid, uids]) => [...uids].map((u) => [vid, u] as [number, number])), boi);
   return { moi, roi };
 }
@@ -738,6 +754,7 @@ function theoDoiNhanTinLo(cap: readonly [number, number][], boi: number | null):
       ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(J(cap), boi, nowIso());
 }
 
+const DOI_SOM_SQL = `(SELECT MIN(p_.hieu_luc) FROM viec_nhan_tin_dong d_ JOIN doi_phan_cong p_ ON p_.id = d_.doi_id AND p_.trang_thai = 'cho' WHERE d_.viec_id = viec_nhan_tin.id)`;
 /** Đợt 25b b2: việc Đổi GV còn mở của các lớp (mỗi lớp nhiều nhất một) + người đang giữ — lúc lưu và hộp xem trước cùng đọc. Một câu. */
 export function viecDoiGvMo(ids: readonly number[]): Map<number, { id: number; giu: number | null }> {
   return new Map((db().prepare(`SELECT class_id AS c, id, COALESCE(phu_trach_id, nguoi_luat) AS giu FROM viec_nhan_tin WHERE loai = 'doi_gv' AND trang_thai = 'mo' AND class_id IN (${DS_JSON}) ORDER BY id`)
@@ -764,22 +781,21 @@ export function sinhNhanTinDoiGv(p: Principal, ds: readonly { lop: { id: number;
   const co = ds.filter((x) => x.doi.length);
   if (!co.length) return;
   const conn = db();
-  const luc = nowIso(), han = hanChuNhat(demoToday());   // N430: không theo tuần GV mới dạy
+  const luc = nowIso(), homNay = demoToday();
   const vid = new Map<number, number>();
   const cu = co.filter((x) => mo.has(x.lop.id)), moi = co.filter((x) => !mo.has(x.lop.id));
   if (cu.length) {
     for (const x of cu) vid.set(x.lop.id, mo.get(x.lop.id)!.id);
-    /* Nhận thêm cặp: tính lại từ hôm nay (cùng cách việc Chuyển lớp nhận thêm HV). */
-    conn.prepare(`UPDATE viec_nhan_tin SET han = ? WHERE id IN (${DS_JSON})`).run(han, J(cu.map((x) => vid.get(x.lop.id))));
   }
   if (moi.length) {
     const chon = boChonNhanTin(cvxlCacLop(moi.map((x) => x.lop.id)));   // N74: chia lần lượt trong lô (cộng dần)
     for (const v of conn.prepare(`INSERT INTO viec_nhan_tin (loai, class_id, branch_id, trang_thai, han, nguoi_luat, tao_boi, tao_luc)
-        SELECT 'doi_gv', json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), 'mo', ?4, json_extract(j.value, '$[2]'), ?2, ?3 FROM json_each(?1) j WHERE true RETURNING id, class_id`)
-      .all(J(moi.map((x) => [x.lop.id, x.lop.branch_id, chon(x.lop.id, x.lop.branch_id)])), p.userId, luc, han) as { id: number; class_id: number }[]) vid.set(v.class_id, v.id);
+        SELECT 'doi_gv', json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), 'mo', json_extract(j.value, '$[3]'), json_extract(j.value, '$[2]'), ?2, ?3 FROM json_each(?1) j WHERE true RETURNING id, class_id`)
+      .all(J(moi.map((x) => [x.lop.id, x.lop.branch_id, chon(x.lop.id, x.lop.branch_id), hanNhanTin('BPXL', x.doi.map((c) => c.hieuLuc).sort()[0], homNay)])), p.userId, luc) as { id: number; class_id: number }[]) vid.set(v.class_id, v.id);
   }
   conn.prepare(`INSERT INTO viec_nhan_tin_dong (viec_id, doi_id, mau) SELECT json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]') FROM json_each(?) j WHERE true`)
     .run(J(co.flatMap((x) => x.doi.map((d) => [vid.get(x.lop.id), d.id, d.hieuLuc]))));
+  if (cu.length) datHanNhanTin(cu.map((x) => vid.get(x.lop.id)!), [], homNay, DOI_SOM_SQL);   // nhận thêm cặp: tính lại từ hôm nay (cùng cách việc Chuyển lớp nhận thêm HV)
   /* Người lưu + phụ trách chính (GVCN lớp → Head — N73 ④) theo dõi tuyến Đổi GV — một câu. */
   const gv = phuTrachChinh(co.map((x) => x.lop.id));
   theoDoiNhanTinLo(co.flatMap((x) => {
@@ -842,6 +858,8 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
   if (mau.length) conn.prepare(`UPDATE viec_nhan_tin_dong SET mau = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = viec_nhan_tin_dong.id)
       WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(J(mau));
   const viec = J([...new Set(rows.map((r) => r.viec_id))]);
+  /* N543: dời mốc sớm hơn thì hạn theo. ponytail: Hoàn tác dời mốc không trả hạn cũ (sớm hơn cần, không muộn). */
+  if (mau.length && !o.hoanTac) datHanNhanTin([], JSON.parse(viec), demoToday(), DOI_SOM_SQL);
   const CON = `EXISTS (SELECT 1 FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id WHERE d.viec_id = viec_nhan_tin.id AND p.trang_thai IN ('cho', 'da_ap') AND COALESCE(d.mau, '') != 'huy')`;
   const dong = conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_doi', bo_luc = ? WHERE trang_thai = 'mo' AND id IN (${DS_JSON}) AND NOT ${CON} RETURNING id`).all(nowIso(), viec) as { id: number }[];
   const mo = conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE trang_thai = 'bo' AND bo_ly_do = 'het_doi' AND id IN (${DS_JSON}) AND ${CON} RETURNING id`).all(viec) as { id: number }[];
@@ -865,7 +883,16 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
   const tt = new Map((conn.prepare(`SELECT id, trang_thai FROM viec_nhan_tin WHERE id IN (${DS_JSON})`).all(viec) as { id: number; trang_thai: string }[]).map((r) => [r.id, r.trang_thai]));
   const ds = [...co.values()];
   const ai = o.hoanTac ? null : boi ?? 0;
-  dungViecChinh(ds.filter((d) => tt.get(d.k) === 'bo'), 'Lịch đổi GV đã huỷ', ai);
+  /* N539 ㉑: huỷ lịch đổi chỉ báo người từng có tin về lần đổi đó (đã đọc hay chưa), không báo hết người theo dõi. Một câu, theo khoảng khoá tin. */
+  const huy = ds.filter((d) => tt.get(d.k) === 'bo'), nhan = new Map<number, Set<number>>(huy.map((d) => [d.id, new Set()]));
+  if (huy.length && ai !== null) for (const r of conn.prepare(`SELECT DISTINCT k.c AS c, n.user_id AS u FROM (
+        SELECT json_extract(value, '$[0]') AS c, 'gv:van_hanh:' || json_extract(value, '$[0]') || ':' AS dau FROM json_each(?1)
+        UNION SELECT json_extract(value, '$[0]'), 'gv:nhan_tin:' || json_extract(value, '$[1]') || ':' FROM json_each(?1)
+        UNION SELECT json_extract(j.value, '$[0]'), t.value || p.class_id || ':' || p.hieu_luc || ':' FROM json_each(?1) j JOIN viec_nhan_tin_dong d ON d.viec_id = json_extract(j.value, '$[1]') JOIN doi_phan_cong p ON p.id = d.doi_id, json_each('["sap_day:","thoi_day:"]') t
+      ) k JOIN notifications n ON n.dedup_key >= k.dau AND n.dedup_key < substr(k.dau, 1, length(k.dau) - 1) || ';'
+      UNION SELECT json_extract(j.value, '$[0]'), n.user_id FROM json_each(?1) j JOIN viec_nhan_tin_dong d ON d.viec_id = json_extract(j.value, '$[1]') JOIN doi_phan_cong p ON p.id = d.doi_id JOIN notifications n ON n.dedup_key = 'doi-gv:' || p.lo`)
+    .all(J(huy.map((d) => [d.id, d.k]))) as { c: number; u: number }[]) nhan.get(r.c)?.add(r.u);
+  dungViecChinh(huy, 'Lịch đổi GV đã huỷ', ai, undefined, nhan);
   const lai = new Map(moLaiViecChinh(ds.filter((d) => tt.get(d.k) !== 'bo'), ai).map((r) => [r.k, r]));
   datTheoCon(ds.filter((d) => tt.get(d.k) !== 'bo').map((d) => lai.get(d.k) ?? d), ai);
   return kq;
@@ -969,11 +996,12 @@ export function xacNhanNhanTin(p: Principal, id: number, o: { traVe?: boolean } 
   if (!coTheLam(p, v)) throw forbidden('Chỉ người phụ trách, lead BPXL hoặc Head chi nhánh xác nhận được việc này.');
   if (v.row.trang_thai === 'bo') throw conflict('Việc đã tự đóng (không còn HV / lịch đổi đã huỷ).');
   if (v.row.trang_thai === 'mo') tx(() => {
+    ghiLamThay(p, v);
     if (!db().prepare(`UPDATE viec_nhan_tin SET trang_thai = 'xong', xong_boi = ?, xong_luc = ? WHERE id = ? AND trang_thai = 'mo'`).run(p.userId, nowIso(), id).changes) {
       throw conflict('Việc vừa được cập nhật — mở lại.');
     }
     ghiLan('nhan_tin', id, 'xong', null, p.userId, p.userId);
-    db().prepare(`DELETE FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ? AND sua_boi IS NULL AND noi_dung = ?`).run(id, LUAT_QUA_HAN.nhan_tin.tuChot!.ketQua);   // rà #2505 (9): người xác nhận → bỏ chữ "Máy chốt…"
+    db().prepare(`DELETE FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ? AND sua_boi IS NULL AND noi_dung IN (?, ?)`).run(id, LUAT_QUA_HAN.nhan_tin.tuChot!.ketQua, CHOT_NHAN_TIN_CU);   // rà #2505 (9): người xác nhận → bỏ chữ "Hệ thống chốt…"
     const aid = writeAudit({ actorUserId: p.userId, action: 'nhan_tin.xac_nhan', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'mo' }, after: { trangThai: 'xong' } });
     baoTheoDoi('nhan_tin', id, p.userId, { suKien: 'xong', tieuDe: v.tieuDe, khoa: aid, them: macDinhNhanTin(v) });
     dongBoViecChinh({ nhanTin: [id] , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính tự xong
@@ -987,6 +1015,7 @@ export function moLaiNhanTin(p: Principal, id: number, o: { traVe?: boolean } = 
   if (!coTheLam(p, v) && !(v.row.trang_thai === 'xong' && laNguoiLucXong(p.userId, `nhan_tin:${id}`, 'nhan_tin'))) throw forbidden('Chỉ người phụ trách, lead BPXL hoặc Head chi nhánh mở lại được việc này.');
   if (v.row.trang_thai !== 'xong') throw badRequest('Việc chưa xác nhận — không có gì để mở lại.');
   tx(() => {
+    ghiLamThay(p, v);
     if (!db().prepare(`UPDATE viec_nhan_tin SET trang_thai = 'mo', xong_boi = NULL, xong_luc = NULL WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc vừa được cập nhật — mở lại.');
     ghiLan('nhan_tin', id, 'mo_lai', v.row.xong_boi ?? null, null, p.userId);
     boNguoiLucXong(`nhan_tin:${id}`);   // XM-2

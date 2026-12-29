@@ -12,12 +12,12 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { lopKq } from '../../ui/BieuTuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { lazyHop } from '../../ui/lazyHop.tsx';
-import { NutDiemMt, OChuaChamMt } from '../fasttrack/NutDiemMt.tsx';
+import { KhungGiuHop, NutDiemMt, OChuaChamMt } from '../fasttrack/NutDiemMt.tsx';
 import { HangLocLop, NUT_MT, OKetQua, TheTieuChi, nutTatCa, soDauVao, soKetQua, useLocLop, type Hang } from './BangHoSoLop.tsx';
 import { TenEm, bamHang } from './TenEm.tsx';
 import { NhomHvCu, type HvCu } from './HvCu.tsx';
 import type { HoSoLop } from './DauTrangLop.tsx';
-import { chuCho, dongTieuChi, duongLichTest, lyDoHuyTuMa, mondayOfDate, mtCuaBang, soKyVong, tuanLich, type DinhNghiaCot, type EntrySkill, type NguCanhDs } from '@shared/domain/index.ts';
+import { chuCho, dongTieuChi, duongLichTest, lyDoHuyTuMa, mondayOfDate, mtCuaBang, overallTam, soKyVong, tuanLich, type DinhNghiaCot, type EntrySkill, type NguCanhDs } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 const PanelPhieuMt = lazyHop(() => import('../fasttrack/PhieuMt.tsx').then((x) => x.PanelPhieuMt));
@@ -70,11 +70,10 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
   /** Một ô nhập: điểm (bấm sửa / xem) · không học · quá 30 ngày "chưa chấm" · huỷ, vắng · chờ ai · MT nhập bù còn trống. Null = không có gì để nói ("–"). `ten` = W1 / W2 đứng trước. */
   const o = (r: Hang, x: Mt, k: O1, ten?: string): ReactNode => {
     const nhan = `${dich(x.kindLabel)} · ${TEN[k]}`, v = x.bands?.[k] ?? null, truoc = ten && <span className="mr-1">{ten}</span>;
-    if (v !== null) {
-      const d = dongTieuChi(k as EntrySkill, x.tieuChi?.[k]);
-      const nut = <NutDiemMt attemptId={x.id} skill={k} nhan={`${r.fullName}, ${nhan}: ${fmtBand(v)}`}>{truoc}{diem(v, x)}</NutDiemMt>;
-      return d ? <TheTieuChi dong={[{ nhan: TEN[k], d, band: v }]}>{nut}</TheTieuChi> : nut;
-    }
+    const d = v !== null && dongTieuChi(k as EntrySkill, x.tieuChi?.[k]);
+    /* Mọi ô nhập đi chung một khung: lưu xong ô đổi kiểu (trống · chỉ Band · 4 tiêu chí) mà hộp nhập vẫn ở lại. */
+    const nut = (doc: string, chu: ReactNode) => <TheTieuChi dong={d ? [{ nhan: TEN[k], d, band: v }] : []}><NutDiemMt attemptId={x.id} skill={k} nhan={`${r.fullName}, ${nhan}: ${doc}`}>{chu}</NutDiemMt></TheTieuChi>;
+    if (v !== null) return nut(fmtBand(v), <>{truoc}{diem(v, x)}</>);
     if (x.khongHoc?.includes(k)) return <OKhongHoc nhan={TEN[k]} />;
     if (maHuyKn(x.huyKn, k) === 3) return <>{truoc}<OChuaChamMt attemptId={x.id} skill={k} nhan={`${r.fullName}, ${nhan}`} /></>;
     if (maHuyKn(x.huyKn, k) !== undefined) return <span className="whitespace-nowrap text-[13px] text-dim" title={lyDoHuyTuMa(maHuyKn(x.huyKn, k)!)}>{truoc}{t('Đã huỷ')}</span>;
@@ -82,10 +81,10 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
     if (x.cho?.includes(k)) {
       const c = chuCho({ kn: k, cuaToi: x.myPending.includes(k), gv: gvCua(x, k) });
       /* Lớp đã kết thúc không còn ở trang Test: chấm nốt ngay tại ô. */
-      if (daKetThuc) return <NutDiemMt attemptId={x.id} skill={k} nhan={`${r.fullName}, ${nhan}: ${c.chu}`}><span className="text-[13px] text-dim">{truoc}{c.chu}</span></NutDiemMt>;
+      if (daKetThuc) return nut(c.chu, <span className="text-[13px] text-dim">{truoc}{c.chu}</span>);
       return c.loai === 'cham' ? cham(x, k, ten ? t('Chấm {kn} ›', { kn: ten }) : c.chu) : <span className="text-[13px] text-dim" title={gvCua(x, k) ?? undefined}>{truoc}{c.chu}</span>;
     }
-    if (x.nhap?.includes(k)) return <NutDiemMt attemptId={x.id} skill={k} nhan={`${r.fullName}, ${nhan}: ${t('Nhập điểm')}`}>{truoc}{GACH}</NutDiemMt>;
+    if (x.nhap?.includes(k)) return nut(t('Nhập điểm'), <>{truoc}{GACH}</>);
     return null;
   };
   /** W: số W tự tính, dưới là từng bài — mỗi bài một nút riêng, bấm W2 không bao giờ mở W1. Hai bài cùng "Không học" / huỷ / vắng thì ghi một lần. */
@@ -122,7 +121,11 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
       case 'mt': return <>{tenMt(r, x)}{x.weekStart && <small>{tuanLich(x.weekStart, homNay)}</small>}</>;
       case 'w': return oW(r, x) ?? GACH;
       case 'l': case 'r': case 's': return o(r, x, O_CUA[c.key][0]) ?? GACH;
-      case 'ovr': return x.overall != null ? diem(x.overall, x) : x.khongDuBoMon && x.scoredRequired === x.requiredCount ? <small>{t('Không đủ bộ môn')}</small> : GACH;
+      case 'ovr': {
+        const tam = x.overall == null && !x.khongDuBoMon ? overallTam({ ...x.bands, writing: x.writing }) : null;   // N539 ㉔
+        return x.overall != null ? diem(x.overall, x) : tam ? <><span className="tabular-nums">{fmtBand(tam.v)}</span><small>{t('{du} kỹ năng', { du: tam.du })}</small></>
+          : x.khongDuBoMon && x.scoredRequired === x.requiredCount ? <small>{t('Không đủ bộ môn')}</small> : GACH;
+      }
       case 'kv': return <><span className="tabular-nums">{x.expectation != null ? fmtBand(x.expectation) : '–'}</span>{lech(x)}</>;
       case 'kq': {
         const nay = !con && r.timeline.find((y) => y.kind !== 'mt0' && y.weekStart === tuanNay && y.id !== x.id && y.status !== 'cancelled');
@@ -151,12 +154,12 @@ export function BangMockTest({ lop, cachXem, daKetThuc }: { lop: HoSoLop; cachXe
   };
   const hvCu = loc.tat ? cu.data ?? [] : [];
   return (
-    <section className="card bang-mt overflow-clip">
+    <KhungGiuHop><section className="card bang-mt overflow-clip">
       <HangLocLop loc={loc} cachXem={cachXem} onDoi={() => setDoi(new Set())} />
       <Bang deu ten={t('Mock Test lớp {lop}', { lop: lop.code })} cot={cot} hang={ds} khoa={(r) => r.id} xep={xep} hangRieng={hangCua} khung={false} dinh the375={false}
         cuoi={hvCu.length > 0 && <NhomHvCu ds={hvCu} soCot={cot.length} nguCanh={ngCanh} o={(r) => cot.slice(1).map((c) => <OBang key={c.key} c={c}>{oCua(r, mts.get(r.id)!.nay, c)}</OBang>)} />}
         rong={{ tieuDe: loc.tat ? t('Lớp chưa có học viên') : t('Không có học viên nào'), nut: loc.tat ? undefined : nutTatCa(loc) }} />
       {phieu && <PanelPhieuMt hv={phieu} ds={ds.flatMap((r) => { const x = mts.get(r.id)!.nay; return x ? [phieuCua(r, x)] : []; })} onDong={() => setPhieu(null)} />}
-    </section>
+    </section></KhungGiuHop>
   );
 }

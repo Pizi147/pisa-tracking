@@ -1,11 +1,11 @@
 import { DS_JSON, db, theoLoJson } from './db.ts';
-import { C02_GVCN_XU_LY_CASE_TRAI_MON, PERMISSIONS, ROLES, ROLE_LABEL, coONhapLienHe, PHIEU_BAN_GIAO_MO_SQL, addDaysIso, xemCuDen, type Role, type WorkScope } from '../../shared/domain/index.ts';
+import { C02_GVCN_XU_LY_CASE_TRAI_MON, PERMISSIONS, ROLES, ROLE_LABEL, coONhapLienHe, PHIEU_BAN_GIAO_MO_SQL, addDaysIso, XEM_TOI_KHI_XONG, xemCuDen, type Role, type WorkScope } from '../../shared/domain/index.ts';
 import { ghepChu, type ChuKhoa } from '../../shared/i18n/index.ts';
 import { demoToday } from './demoConfig.ts';
 import { forbidden } from './util.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoBang } from './platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from './platform/mocHeThong.ts';
-import { duocGiaoO, giaoCham, giuBaiQuaHan, laNguoiGiuO, tuanThiCuaO } from './worklist/scoreDebt.ts';
+import { conBaiCham, duocGiaoO, giaoCham, giuBaiQuaHan, laNguoiGiuO, tuanThiCuaO } from './worklist/scoreDebt.ts';
 import { docViecCuoi, loaiHoanTac, type LoaiHoanTac } from './students/tamDung.ts';
 
 /**
@@ -62,7 +62,8 @@ export type Principal = {
   /** OV-14c: kỹ năng khai ở hồ sơ (`user_skills`, Quản trị › Kỹ năng) — `speaking` = GV Speaking chấm chéo. Đọc cùng câu phiên. */
   kyNang?: string[];
   /** PC-GV-A: lớp vừa bị ĐỔI khỏi (A → B; bỏ người không có) — CHỈ XEM (`ATTEMPT_VIEW`, `STUDENT_VIEW`) từ hiệu lực tới `den`. Đọc cùng câu phiên. */
-  xemTam?: { classId: number; tu: string; den: string; doiId: number }[];
+  xemTam?: { classId: number; tu: string; den: string; doiId: number;
+    /** N550: còn việc cũ của lớp (N71) — quá `den` vẫn MỞ được trang của lớp, chỉ ở request GET (`boXemConViec`); không mở hồ sơ HV hay đường ghi nào. 'cham': mới biết còn bài chưa chấm, hỏi `conViecCu` xem bài còn là của người này không. */ conViec?: true | 'cham' }[];
   /** GV-CU-BO-TRO (chủ SP 13/11, A): em mình là Người dạy PA Bổ trợ miễn phí ĐANG CHẠY + lớp đang học của em — CHỈ XEM (`boTroTamCo`). Đọc cùng câu phiên. */
   boTro?: { studentId: number; classId: number | null }[];
   /** N48 (rà bảo mật #1804): true = tắt quyền xem tạm GV lớp cũ (`lopCuTamCo`) và GVCN lớp sắp vào (`lopDenTamCo`, N295 ㉖), GV sắp nhận lớp (`sapNhanCo`, N407 ②). Dùng `khongQuyenTam(p)` / `boLopCu(p)`. */
@@ -80,7 +81,7 @@ export type Principal = {
   lopCnHet?: { classId: number; den: string | null }[];
 };
 /** Principal chỉ còn quyền THẬT — bỏ quyền xem tạm người dạy bổ trợ (`boTroTamCo`) và GV lớp cũ (`lopCuTamCo`, N48): nơi "xem thật" mở quyền ghi (người báo Case sửa / đính kèm). */
-export const khongQuyenTam = (p: Principal): Principal => ({ ...p, boTro: [], khongLopCu: true });
+export const khongQuyenTam = (p: Principal): Principal => ({ ...boXemConViec(p), boTro: [], khongLopCu: true });
 /** N48: bỏ RIÊNG quyền xem tạm GV lớp cũ — danh sách / số đếm (HV của tôi, Lưu trữ, hồ sơ GV): lớp cũ chỉ mở hồ sơ một em, không vào danh sách. Bổ trợ giữ như cũ. */
 export const boLopCu = (p: Principal): Principal => ({ ...p, khongLopCu: true });
 /** N368 ④: bật quyền XEM hồ sơ HV cùng chi nhánh cho đúng một đường đọc. KHÔNG dùng ở đường ghi, danh sách, chuông, việc, xuất tệp, Lưu trữ. */
@@ -117,14 +118,28 @@ export const GV_CON_DAY_SQL = (ta: string) => `EXISTS (SELECT 1 FROM users ux JO
  * N71 · Q2: dòng phân công MÔN đã kết thúc mà lớp còn ô ĐÚNG MÔN đó thi trong thời gian dòng hiệu lực ([từ, đến]) chưa có điểm — tập cha của ô `nguoiGiuO`
  * trả về người này (chiều ngược: người được giao việc có quyền nhập). Người còn dạy ở chi nhánh (`GV_CON_DAY_SQL`).
  */
-const PHAN_CONG_CU_SQL = (ta: string) => `${ta}.status = 'ended' AND ${ta}.is_core = 0 AND ${ta}.skill IS NOT NULL AND ${ta}.effective_to IS NOT NULL AND ${GV_CON_DAY_SQL(ta)}
-  AND EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.class_id = ${ta}.class_id AND a.o_cho_tu IS NOT NULL AND a.status != 'cancelled'
-    AND a.o_cho_tu <= substr(${ta}.effective_to, 1, 10)
-    AND COALESCE((SELECT MIN(kp.week_start) FROM attempt_skills k JOIN report_periods kp ON kp.id = k.planned_period_id
+const PHAN_CONG_CU_SQL = (ta: string) => `${DONG_CU_SQL(ta)} AND EXISTS (SELECT 1 FROM assessment_attempts a WHERE ${O_CU_SQL(ta)})`;
+const DONG_CU_SQL = (ta: string) => `${ta}.status = 'ended' AND ${ta}.is_core = 0 AND ${ta}.skill IS NOT NULL AND ${ta}.effective_to IS NOT NULL AND ${GV_CON_DAY_SQL(ta)}`;
+const TUAN_O_CU_SQL = (ta: string) => `COALESCE((SELECT MIN(kp.week_start) FROM attempt_skills k JOIN report_periods kp ON kp.id = k.planned_period_id
           WHERE k.attempt_id = a.id AND k.skill = (CASE WHEN ${ta}.skill IN ('writing1', 'writing2') THEN 'writing' ELSE ${ta}.skill END)
             AND k.required = 1 AND k.sit_status NOT IN ('cancelled', 'absent')),
-        (SELECT pr.week_start FROM report_periods pr WHERE pr.id = a.planned_period_id)) BETWEEN substr(${ta}.effective_from, 1, 10) AND substr(${ta}.effective_to, 1, 10)
-    AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.skill = ${ta}.skill AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL)))`;
+        (SELECT pr.week_start FROM report_periods pr WHERE pr.id = a.planned_period_id))`;
+const O_CU_SQL = (ta: string) => `a.class_id = ${ta}.class_id AND a.o_cho_tu IS NOT NULL AND a.status != 'cancelled'
+    AND a.o_cho_tu <= substr(${ta}.effective_to, 1, 10)
+    AND ${TUAN_O_CU_SQL(ta)} BETWEEN substr(${ta}.effective_from, 1, 10) AND substr(${ta}.effective_to, 1, 10)
+    AND NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.skill = ${ta}.skill AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL))`;
+/** Các ô chưa chấm (môn, loại bài, tuần thi) sau `phanCongCu` của người này ở một lớp. */
+export const oCuChuaCham = (userId: number, classId: number) => db().prepare(
+  `SELECT DISTINCT ta.skill, a.kind, substr(${TUAN_O_CU_SQL('ta')}, 1, 10) AS tuan FROM teacher_assignments ta JOIN assessment_attempts a ON ${O_CU_SQL('ta')}
+    WHERE ta.user_id = ? AND ta.class_id = ? AND ${DONG_CU_SQL('ta')}`,
+).all(userId, classId) as { skill: string; kind: string; tuan: string }[];
+
+/**
+ * N71, N550 (chủ SP 29/12): người này còn việc CỦA LỚP này — Case đang mở phát sinh ở lớp (`goc_class_id`), hoặc Báo cáo PH chưa viết xong (sổ nghĩa vụ). Còn thì vẫn xem được
+ * trang của lớp dù quá 30 ngày (`xemTam.conViec`), và lớp còn ở mục "Lớp từng dạy" của Danh sách HV. Bài thi trước ngày đổi chưa chấm: `phanCongCu`; bàn giao: `ban_giao_gv`. Chạy ở MỌI request (câu phiên) nên cả hai đi chỉ mục: (chủ, trạng thái) và khoảng của `khoa`.
+ */
+export const CON_VIEC_LOP_CU_SQL = (nguoi: string, lop: string) => `(EXISTS (SELECT 1 FROM sos_cases scv WHERE scv.owner_user_id = ${nguoi} AND scv.status IN ('open', 'in_progress') AND scv.goc_class_id = ${lop})
+  OR EXISTS (SELECT 1 FROM nghia_vu nvv WHERE nvv.khoa > 'viec:bc-ph:' || ${nguoi} || ':' || ${lop} || ':' AND nvv.khoa < 'viec:bc-ph:' || ${nguoi} || ':' || ${lop} || ';' AND nvv.xong_luc IS NULL AND nvv.khong_tinh IS NULL))`;
 
 export const COT_PRINCIPAL = `u.id AS u_id, u.code AS u_code, u.full_name AS u_full_name, u.title AS u_title, u.ngon_ngu AS u_ngon_ngu, u.da_xem_huong_dan AS u_da_xem_hd,
   (SELECT json_group_array(json_array(g.id, g.branch_id, g.role_key, g.role_name, g.branch_name, json(g.perms))) FROM (
@@ -147,8 +162,8 @@ export const COT_PRINCIPAL = `u.id AS u_id, u.code AS u_code, u.full_name AS u_f
       AND (ta.is_core = 1 OR ta.skill IS NOT NULL) AND ${GV_CON_DAY_SQL('ta')}) AS u_lop_pc_het,
   (SELECT json_group_array(json_array(ta.class_id, ta.effective_to)) FROM teacher_assignments ta WHERE ta.user_id = u.id AND ta.status = 'ended' AND ta.is_core = 1) AS u_lop_cn_het,
   (SELECT json_group_array(us.skill) FROM user_skills us WHERE us.user_id = u.id) AS u_ky_nang,
-  (SELECT json_group_array(json_array(d.class_id, d.hieu_luc, d.bg_mo, d.id)) FROM (SELECT x.class_id, x.hieu_luc, x.id,
-       EXISTS (SELECT 1 FROM ban_giao_gv b WHERE b.class_id = x.class_id AND b.nguoi_cu = x.nguoi_cu AND b.trang_thai = 'mo') AS bg_mo
+  (SELECT json_group_array(json_array(d.class_id, d.hieu_luc, d.bg_mo, d.id, d.con_viec)) FROM (SELECT x.class_id, x.hieu_luc, x.id,
+       EXISTS (SELECT 1 FROM ban_giao_gv b WHERE b.class_id = x.class_id AND b.nguoi_cu = x.nguoi_cu AND b.trang_thai = 'mo') AS bg_mo, ${CON_VIEC_LOP_CU_SQL('x.nguoi_cu', 'x.class_id')} AS con_viec
      FROM doi_phan_cong x WHERE x.nguoi_cu = u.id AND x.trang_thai = 'da_ap' AND x.xem_den IS NOT NULL ORDER BY x.id) d) AS u_xem_tam,
   (SELECT json_group_array(json_array(b.sid, (SELECT e.class_id FROM enrollments e WHERE e.student_id = b.sid AND e.status IN ('active', 'paused')
                                                 ORDER BY e.status = 'active' DESC, e.id DESC LIMIT 1))) FROM (
@@ -196,6 +211,9 @@ export function principalTuDong(row: any): Principal {
     ([id, classId, skill, isCore, effectiveFrom, effectiveTo]) => ({ id, classId, skill, isCore: isCore === 1, effectiveFrom, effectiveTo }),
   );
 
+  const phanCongCu: Assignment[] = (row.u_phan_cong_cu ? JSON.parse(row.u_phan_cong_cu) as any[][] : [])
+    .map(([id, classId, skill, effectiveFrom, effectiveTo]) => ({ id, classId, skill, isCore: false, effectiveFrom, effectiveTo }));
+
   return {
     userId: row.u_id,
     code: row.u_code,
@@ -204,10 +222,10 @@ export function principalTuDong(row: any): Principal {
     ngonNgu: row.u_ngon_ngu ?? null,
     daXemHuongDan: Number(row.u_da_xem_hd) || 0,
     kyNang: row.u_ky_nang ? JSON.parse(row.u_ky_nang) : [],
-    xemTam: (row.u_xem_tam ? JSON.parse(row.u_xem_tam) as any[][] : []).map(([classId, tu, bgMo, doiId]) => ({ classId, tu, den: xemCuDen(tu, !!bgMo), doiId })),
+    xemTam: (row.u_xem_tam ? JSON.parse(row.u_xem_tam) as any[][] : []).map(([classId, tu, bgMo, doiId, conViec]) => ({ classId, tu, den: xemCuDen(tu, !!bgMo), doiId,
+      ...(conViec ? { conViec: true as const } : phanCongCu.some((a) => a.classId === classId) ? { conViec: 'cham' as const } : {}) })),
     boTro: (row.u_bo_tro ? JSON.parse(row.u_bo_tro) as any[][] : []).map(([studentId, classId]) => ({ studentId, classId: classId ?? null })),
-    phanCongCu: (row.u_phan_cong_cu ? JSON.parse(row.u_phan_cong_cu) as any[][] : [])
-      .map(([id, classId, skill, effectiveFrom, effectiveTo]) => ({ id, classId, skill, isCore: false, effectiveFrom, effectiveTo })),
+    phanCongCu,
     lopPcHet: row.u_lop_pc_het ? JSON.parse(row.u_lop_pc_het) : [],
     lopCnHet: (row.u_lop_cn_het ? JSON.parse(row.u_lop_cn_het) as [number, string | null][] : []).map(([classId, den]) => ({ classId, den })),
     grants,
@@ -635,8 +653,16 @@ export function xemTamCo(p: Principal, ctx: Ctx): boolean {
   if (!p.xemTam?.length) return false;
   const date = ctx.date ?? demoToday();
   const lop = ctx.classId ? [ctx.classId] : ctx.studentId ? classesOfStudent(ctx.studentId) : [];
-  return p.xemTam.some((x) => x.tu <= date && date <= x.den && lop.includes(x.classId));
+  /* N550: chỉ khi hỏi theo LỚP (trang của lớp, Case của HV ở lớp đó); hồ sơ HV giữ luật riêng. */
+  const conViec = !!ctx.classId;
+  return p.xemTam.some((x) => x.tu <= date && lop.includes(x.classId) && (date <= x.den || (conViec && conViecCu(p, x, date))));
 }
+/** N550: còn việc cũ của lớp. Bài chưa chấm đã chuyển người đang dạy (N225) hoặc giao người khác (N287) thì không còn là việc của GV cũ. */
+const conViecCu = (p: Principal, x: NonNullable<Principal['xemTam']>[number], date: string): boolean => x.conViec === true || (x.conViec === 'cham' && conBaiCham(p, x.classId, date));
+/** N550: request GHI không dùng phần xem kéo dài nhờ việc cũ — nhiều đường ghi chỉ hỏi "được xem lớp" (tạo việc, ghi chú…). Gọi một chỗ, lúc nhận người của request (auth.ts). */
+export const boXemConViec = (p: Principal): Principal => (p.xemTam?.some((x) => x.conViec) ? { ...p, xemTam: p.xemTam.map(({ conViec: _bo, ...x }) => x) } : p);
+/** N550: lớp chỉ còn mở được nhờ việc cũ (đã quá hạn xem N68) — web không mời giao việc ở đó. */
+export const chiXemConViec = (p: Principal, classId: number): boolean => can(p, PERMISSIONS.ATTEMPT_VIEW, { classId }) && !can(boXemConViec(p), PERMISSIONS.ATTEMPT_VIEW, { classId });
 
 /**
  * GV-CU-BO-TRO (chủ SP 13/11, A): QUYỀN TẠM của Người dạy PA Bổ trợ miễn phí đang chạy (GV cũ sau khi em chuyển lớp) — CHỈ `ATTEMPT_VIEW` + `STUDENT_VIEW`:
@@ -670,8 +696,10 @@ export function lopXemTam(p: Principal, date = demoToday()): { classId: number; 
   const dang = new Set(p.assignments.filter((a) => activeAt(a, date)).map((a) => a.classId));
   const m = new Map<number, string>();
   for (const x of p.xemTam ?? []) {
-    if (x.tu > date || date > x.den || dang.has(x.classId)) continue;
-    if (!m.has(x.classId) || m.get(x.classId)! < x.den) m.set(x.classId, x.den);
+    if (x.tu > date || dang.has(x.classId)) continue;
+    const den = conViecCu(p, x, date) ? XEM_TOI_KHI_XONG : x.den;
+    if (date > den) continue;
+    if (!m.has(x.classId) || m.get(x.classId)! < den) m.set(x.classId, den);
   }
   return [...m].map(([classId, den]) => ({ classId, den }));
 }
@@ -729,7 +757,7 @@ function lopCuTamCo(p: Principal, permission: string, ctx: Ctx): boolean {
 }
 /** N48: người xem vào hồ sơ em CHỈ nhờ ngoại lệ lớp cũ (quyền thật không cho xem lớp đang học của em) → hồ sơ chỉ đọc + nhãn "Lớp cũ · chỉ xem". */
 export function chiXemLopCu(p: Principal, studentId: number, classId: number | null): { den: string; lopId: number } | null {
-  if (canGoc(p, PERMISSIONS.ATTEMPT_VIEW, { classId, studentId })) return null;
+  if (canGoc(boXemConViec(p), PERMISSIONS.ATTEMPT_VIEW, { classId, studentId })) return null;
   const x = lopCuXem(p, studentId);
   return x ? { den: x.den, lopId: x.classId } : null;
 }
@@ -770,7 +798,7 @@ function lopDenTamCo(p: Principal, permission: string, ctx: Ctx): boolean {
 }
 /** N295 ㉖: người xem vào hồ sơ CHỈ nhờ là GVCN lớp sắp vào → nhãn "Sắp vào {lớp} · chỉ xem". */
 export function chiXemLopDen(p: Principal, studentId: number, classId: number | null): { lop: string; tuan: string } | null {
-  return canGoc(p, PERMISSIONS.ATTEMPT_VIEW, { classId, studentId }) ? null : lopDenXem(p, studentId);
+  return canGoc(boXemConViec(p), PERMISSIONS.ATTEMPT_VIEW, { classId, studentId }) ? null : lopDenXem(p, studentId);
 }
 
 /**
@@ -797,7 +825,7 @@ function xemCaCnCo(p: Principal, permission: string, ctx: Ctx): boolean {
 }
 /** N368 ④: người xem vào hồ sơ CHỈ nhờ cùng chi nhánh → nhãn "Chỉ xem". */
 export function chiXemCaCn(p: Principal, studentId: number, classId: number | null): boolean {
-  return xemCaCnCo(p, PERMISSIONS.STUDENT_VIEW, { studentId }) && !canGoc(p, PERMISSIONS.ATTEMPT_VIEW, { classId, studentId })
+  return xemCaCnCo(p, PERMISSIONS.STUDENT_VIEW, { studentId }) && !canGoc(boXemConViec(p), PERMISSIONS.ATTEMPT_VIEW, { classId, studentId })
     && !lopCuXem(p, studentId) && !lopDenXem(p, studentId);
 }
 

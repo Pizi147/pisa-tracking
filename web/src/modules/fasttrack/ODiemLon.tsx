@@ -10,7 +10,8 @@
  * `emTiep`) hoặc trạng thái hết + "‹ Về {nguồn}" / Đóng. W: dòng phụ là HAI nút W1 · W2 — hai hộp riêng, mỗi task lưu riêng (K4-31).
  */
 import { useRef, type ReactNode } from 'react';
-import { CHU_O_THIEU, ENTRY_SKILLS, chuDoiVang, conThieuFt, ngay, skillShort, soKyVong, tuanLich } from '@shared/domain/index.ts';
+import { CHU_O_THIEU, ENTRY_SKILLS, chuDoiVang, conThieuFt, ngay, overallTam, skillShort, soKyVong, tuanLich } from '@shared/domain/index.ts';
+import { OverallTam } from '../../ui/ODiem.tsx';
 import { DauKetQua, lopKq } from '../../ui/BieuTuong.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { KetQuaDot } from '../../ui/KetQuaDot.tsx';
@@ -45,7 +46,7 @@ function trangThaiO(l: LichKn | undefined, c: Cell | undefined, lichSu: boolean,
     const cau = t('chờ Head duyệt dời lần {moveNo} · hạn {ngay}', { moveNo: l.pendingMove.moveNo, ngay: ngay(l.pendingMove.decideBy, homNay) });
     return { chu: cau, mau: 'text-muted', title: t('Đề nghị dời sang {x} — Head trả lời trước {ngay}, quá hạn thì huỷ kỹ năng.', { x: l.pendingMove.toWeek ?? t('tuần kế tiếp'), ngay: ngay(l.pendingMove.decideBy, homNay) }) };
   }
-  if (l.sitStatus === 'absent') return { chu: t('vắng · chưa dời'), title: t('Đã xác nhận vắng — HV có làm bài thì nhập điểm, máy hỏi rồi đổi thành đã làm bài.') };
+  if (l.sitStatus === 'absent') return { chu: t('vắng · chưa dời'), title: t('Đã xác nhận vắng — HV có làm bài thì nhập điểm, hệ thống hỏi rồi đổi thành đã làm bài.') };
   if (lichSu) return { chu: t('Nhập bù, không tính hạn') };
   if (l.doiTu && l.absenceMoveCount > 0) {
     return { chu: chuDoiVang(l.doiTu, homNay), title: t('Dời từ {doiTu} sang {tuan} (vắng lần {x}).', { doiTu: l.doiTu, tuan: tuanLich(l.weekStart, homNay), x: l.absenceMoveCount }) };
@@ -226,6 +227,7 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
   };
 
   const kqOverall = soKyVong(result.overall, result.expectation);
+  const tam = result.overall === null && !result.khongDuBoMon ? overallTam(result.bands) : null;   // N539 ㉔
   const oMo = mo ? oCua(mo) : undefined;
   const neoMo = mo ? neo.current[mo] : null;
   const overall = (
@@ -234,9 +236,9 @@ export function useODiem({ cells, lich, result, lichSu, homNay, mo, onMo: onMoCh
           {/* NEN-TYPO-MAU (04 mục 5.2): Overall so kỳ vọng của lượt, cùng luật tô với kỹ năng. */}
           <span className="mt-0.5 flex items-center gap-1.5">
             {kqOverall && <DauKetQua kq={kqOverall} />}
-            <span className={`text-[26px] font-bold leading-none tabular-nums ${result.overall === null ? 'text-slate-600' : lopKq(kqOverall) || 'text-slate-100'}`}>
+            {tam ? <OverallTam {...tam} /> : <span className={`text-[26px] font-bold leading-none tabular-nums ${result.overall === null ? 'text-slate-600' : lopKq(kqOverall) || 'text-slate-100'}`}>
               {result.overall === null ? '—' : fmtBand(result.overall)}
-            </span>
+            </span>}
           </span>
           <span className="mt-1 block min-h-[1rem] truncate">
             {ketLuanOverall ?? <KetQuaDot phan="overall" coDiem={result.scoredRequired} yeuCau={result.required.length} dat={ketLuan}

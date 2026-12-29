@@ -80,7 +80,7 @@ export function huyNeuHetViPham(mid: number, daBiet = new Set<number>()): boolea
   if (m.status === 'cho_duyet') chotYeuCau(db(), { loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: mid }, 'tu_dong', { lyDo: 'Hết vi phạm — lần xử lý đã huỷ' });
   else rutThayThe(mid, 'Hết vi phạm — lần xử lý cũ đã huỷ');   // N159 x4 (PTA rà #2783 P3): không để đề xuất đổi bậc chờ trên lần đã huỷ
   for (const x of db().prepare(`SELECT id FROM vi_pham_tra_lai WHERE measure_id = ? AND trang_thai = 'mo'`).all(mid) as any[]) for (const u of dong(load(x.id), null, { trangThai: 'xong', ketQua: 'tu_rut' })) daBiet.add(u);
-  dongViecTheoXuLy(mid, 'system_huy', 'Hết vi phạm — máy rút vì GV không phản hồi trả lại', null, { daBiet });
+  dongViecTheoXuLy(mid, 'system_huy', 'Hết vi phạm — hệ thống rút vì GV không phản hồi trả lại', null, { daBiet });
   chotHanXuLy([m.student_id]);
   const hv = db().prepare('SELECT student_code FROM students WHERE id = ?').get(m.student_id) as any;
   writeAudit({ actorUserId: null, action: 'discipline.huy_het_vi_pham', entityType: 'discipline_measure', entityId: mid,

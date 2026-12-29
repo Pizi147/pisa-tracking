@@ -393,6 +393,12 @@ export function lopKetThucCuaGv(p: Principal): { classId: number; code: string; 
   }).sort((a, b) => b.ketThuc.localeCompare(a.ketThuc) || a.classId - b.classId);
 }
 
+/** N550: lớp GV ĐÃ hết phân công — "Lớp của tôi" xếp việc cũ ở đó vào mục "Lớp từng dạy" (lớp đã kết thúc: `lopKetThucCuaGv`). 0 câu. */
+export function lopTungDayCuaGv(p: Principal): number[] {
+  const today = demoToday(), dang = new Set(p.assignments.filter((a) => activeAt(a, today)).map((a) => a.classId));
+  return (p.lopPcHet ?? []).filter((id) => !dang.has(id));
+}
+
 /**
  * LG-13 (H7, overhaul V6 đợt 4): "Sắp tới" 7 ngày của GV — việc CHƯA sinh: số PA tới kỳ ghi kết quả (việc "Ghi kết quả PA" của chính GV hiện từ hạn − 2, nên PA
  * có hạn trong (hạn tới hôm nay, hạn tới hôm nay + 7] — cùng câu `cauPaGhiKetQua`, cùng người giữ `nguoiGiuKetQua`) · đợt Báo cáo PH mở

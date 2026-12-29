@@ -142,6 +142,7 @@ export type ChaSos = {
   thay?: number | null; phuTrachTay?: boolean; phuTrachLuat?: { id: number; ten: string | null } | null; coTheDoiPhuTrach?: boolean;
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
   /** Đợt 42a: số Case của lượt chưa xong (người không xem được Case: không có) · tuyến đã đóng = hết bước và hết Case. */ conCase?: number; dong: boolean;
+  /** N541: SOS về tạm nên việc đã rút, không còn việc con nào mở (không phải Hoàn thành). */ veTam?: true;
   /** Đợt 42a: lượt MT liền trước cùng lộ trình có tuyến — dòng gập "SOS trước". */ truoc?: { attemptId: number; mt: number; sos: number | null; tuan: string | null };
   /** CV-M2b: Kết quả / ghi chú việc chính (`PUT /giao-viec/sos/:lượt/chu`). */ ketQua?: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null;
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string; ten?: string | null; cuTen?: string | null; moiTen?: string | null }[];

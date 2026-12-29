@@ -32,7 +32,7 @@ export function BangDaXuLy({ ds, mo, dangHuy, nhanId, onBam, onHuy, onXong, onO 
                   <td>{tuLam ? t('Web tự duyệt') : y.trangThai === 'tu_choi' ? t('Từ chối') : dich(nhanThe(y).chu)}</td>
                   <td>{ly}</td>
                   <td><span>{y.nguoiDuyet ?? 'Web'}</span>{y.xuLyLuc && <small>{ngayHan(y.xuLyLuc)}</small>}</td>
-                  <td>{y.coTheHuy && <button type="button" className="tai-cho" disabled={dangHuy.has(y.id)} onClick={() => onHuy(y.id)}>{dangHuy.has(y.id) ? t('Đang huỷ…') : t('Huỷ quyết định')}</button>}</td>
+                  <td>{y.coTheHuy && <button type="button" className="tai-cho" disabled={dangHuy.has(y.id)} onClick={() => onHuy(y.id)}>{dangHuy.has(y.id) ? t('Đang huỷ…') : y.trangThai === 'da_tra_loi' ? t('Hoàn tác') : t('Huỷ quyết định')}</button>}</td>
                 </tr>
                 {/* Huỷ quyết định đã ở cột cuối, lý do đã ở cột Lý do: phần mở không vẽ lại. */}
                 {dangMo && <tr className="dyc-bang-mo"><td colSpan={6}><TheYeuCau yc={{ ...y, coTheHuy: false }} dong boKetQua onXong={onXong} onO={(d) => onO(y.id, d)} /></td></tr>}

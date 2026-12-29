@@ -37,7 +37,7 @@ export async function runPrCtTests(t: YThucTestKit) {
   check('VH3 · Bàn giao "Cần lưu ý" (d17): gopCase gộp Case cùng đầu; viecDoNgoaiLe bỏ "Không có"', () => {
     const g = d.gopCase(['Final Test FOU · Listening không đạt', 'Final Test FOU · Reading không đạt', 'Mock · S chưa đạt', 'Case lẻ']);
     assert(JSON.stringify(g) === JSON.stringify(['Final Test FOU · Listening · Reading không đạt', 'Mock · S chưa đạt', 'Case lẻ']), JSON.stringify(g));
-    assert(d.viecDoNgoaiLe('Không có') === null && d.viecDoNgoaiLe('1 bài chưa làm') === '1 bài chưa làm', 'viecDoNgoaiLe');
+    assert(d.viecDoNgoaiLe('Không có') === null && d.viecDoNgoaiLe('1 bài chờ điểm') === '1 bài chờ điểm', 'viecDoNgoaiLe');
   });
   check('CT (1d) · coPhieu (N128 ①): trừ Dừng học hẳn + bảo lưu · canLopDich: trừ Tạm dừng học (bảo lưu) và Dừng học hẳn', () => {
     for (const h of d.HUONG_LENH) {
@@ -199,8 +199,8 @@ export async function runPrCtTests(t: YThucTestKit) {
   let seq = 0;
   const week: any = await import('../platform/week.ts');
   const schedule: any = await import('../classes/schedule.ts');
-  /** OV-3b: hạn bàn giao lệnh Cuối khoá lớp thường = hết tuần Final, ≥ 2 ngày sau chốt (GVBM = GVCN). */
-  const hanCk = (lop: number) => d.hanBanGiaoLenh({ nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: schedule.classProgress(lop).finalWeekStart, ngay: TODAY });
+  /** Hạn bàn giao theo tuần chuyển, không theo Final (N540 ②); GVBM = GVCN. */
+  const hanCk = d.hanBanGiaoLenh({ ngay: TODAY, tuanVao: TUAN[0] });
   const lopMoi = (o: { branchId?: number; kind: string; ft?: boolean; route?: string | null; tuanHienTai?: number }) => {
     seq += 1;
     const cn = (get('SELECT code FROM branches WHERE id = ?', o.branchId ?? MB)).code as string;
@@ -264,7 +264,7 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(r.ok.length === 7 && r.failed.length === 0, JSON.stringify(r));
     assert(!lenhCua(em[7]), 'HV chưa chọn không có lệnh');
     const l = lenhCua(em[0]);
-    const h = hanCk(nguon);
+    const h = hanCk;
     assert(l.trang_thai === 'cho' && l.tuan_bat_dau === TUAN[0] && l.han_gvbm === h.gvbm && l.han_gvcn === h.gvcn && l.nguoi_ra_lenh === P.mbManager.userId, JSON.stringify(l));
     const kck = lenhCua(em[4]);
     assert(kck.khong_cam_ket === 1 && kck.muc_tieu === null && kck.ngay_thi === '2027-06', JSON.stringify(kck));
@@ -878,9 +878,9 @@ export async function runPrCtTests(t: YThucTestKit) {
   check('CT (6a) · GVCN: MỘT việc "Bàn giao 7 HV · lớp" cho cả lớp; GVBM: MỘT việc mỗi môn; hạn theo <Han> (OV-3b: hết tuần Final, ≥ 2 ngày sau chốt)', () => {
     const cn = viecBg(g6, n6);
     assert(cn.length === 1 && cn[0].tieuDe === `Bàn giao 7 HV · ${get('SELECT code FROM classes WHERE id = ?', n6).code}`, JSON.stringify(cn.map((i: any) => i.tieuDe)));
-    assert(cn[0].key === `ban_giao:${n6}` && cn[0].due === hanCk(n6).gvcn && cn[0].contextLabel.startsWith('→ ') && cn[0].count === 7 && cn[0].href === `/hoc-vien/lop/${n6}?viec=ban-giao`, JSON.stringify(cn[0]));
+    assert(cn[0].key === `ban_giao:${n6}` && cn[0].due === hanCk.gvcn && cn[0].contextLabel.startsWith('→ ') && cn[0].count === 7 && cn[0].href === `/hoc-vien/lop/${n6}?viec=ban-giao`, JSON.stringify(cn[0]));
     const bm = viecBg(l6, n6);
-    assert(bm.length === 1 && bm[0].key === `ban_giao_mon:${n6}:listening` && bm[0].due === hanCk(n6).gvbm && bm[0].contextLabel.startsWith('→ ') && bm[0].count === 7 && bm[0].href.endsWith('&mon=listening'), JSON.stringify(bm));
+    assert(bm.length === 1 && bm[0].key === `ban_giao_mon:${n6}:listening` && bm[0].due === hanCk.gvbm && bm[0].contextLabel.startsWith('→ ') && bm[0].count === 7 && bm[0].href.endsWith('&mon=listening'), JSON.stringify(bm));
     assert(bm[0].tieuDe.startsWith('Bàn giao môn '), bm[0].tieuDe);
     assert(viecBg(P.mbManager, n6).length === 0 && viecBg(loadPrincipal(GV[4].userId), n6).length === 0, 'QL và GV không dạy lớp: không có việc bàn giao');
   });
@@ -932,7 +932,7 @@ export async function runPrCtTests(t: YThucTestKit) {
     ra(P.mbManager, n, 'cuoi-khoa', [dongCua(a, 'len_lop', d6)]);
     /* N334: quét ở ngày tương lai thì Đề xuất chuyển lớp có sẵn của bộ mẫu (MB FOU 22) tự duyệt, hỏng CT (8b) — tắt mốc trong lượt quét này. */
     const tuDuyet = getConfig('tu_duyet_tu'); setConfig('tu_duyet_tu', '2099-01-01');
-    try { yc.quetYeuCau(t.addDays(hanCk(n).gvcn, 1)); } finally { setConfig('tu_duyet_tu', tuDuyet); }
+    try { yc.quetYeuCau(t.addDays(hanCk.gvcn, 1)); } finally { setConfig('tu_duyet_tu', tuDuyet); }
     assert(!theBl('bao_len_ban_giao', n), 'không thẻ Báo Head');
   });
   /* OV-11c (CV-9, Q7): lớp thường không còn thẻ "Lớp hết khoá · chưa có quyết định chuyển lớp" — việc "Chốt lộ trình" của QL đã phủ (một việc một chỗ). */
@@ -1050,10 +1050,10 @@ export async function runPrCtTests(t: YThucTestKit) {
   for (const l of lenh7.slice(0, 2)) { bg.ghiMon(l7, l.id, 'listening', 'Nghe ổn.'); bg.xacNhanBanGiao(g7, l.id, 'HV học đều, cần nhắc nộp bài đúng hạn.'); }
   check('CT (7b) · dải lớp nguồn dạng 2 "Bàn giao 2/7 HV" (GVCN) và dạng 3 "Bàn giao môn L · 2/7 HV" (GVBM); hết dải "chưa lệnh"', () => {
     const g = daiCua(g7, n7);
-    assert(g.banGiao.daXacNhan === 2 && g.banGiao.tong === 7 && g.banGiao.hanGvcn === hanCk(n7).gvcn && g.loTrinh?.daChot === g.loTrinh?.tong && g.loTrinh?.hanChot === null, JSON.stringify([g.banGiao, g.loTrinh]));   // GD-6: chốt đủ → dải "7/7 em đã chốt", hết hạn chốt
+    assert(g.banGiao.daXacNhan === 2 && g.banGiao.tong === 7 && g.banGiao.hanGvcn === hanCk.gvcn && g.loTrinh?.daChot === g.loTrinh?.tong && g.loTrinh?.hanChot === null, JSON.stringify([g.banGiao, g.loTrinh]));   // GD-6: chốt đủ → dải "7/7 em đã chốt", hết hạn chốt
     assert(g.viewer.xacNhanDuoc === true && g.banGiaoMon.length === 0, 'GVCN không có dòng môn');
     const b = daiCua(l7, n7);
-    assert(b.banGiaoMon.length === 1 && b.banGiaoMon[0].mon === 'listening' && b.banGiaoMon[0].daGhi === 2 && b.banGiaoMon[0].tong === 7 && b.banGiaoMon[0].han === hanCk(n7).gvbm, JSON.stringify(b.banGiaoMon));
+    assert(b.banGiaoMon.length === 1 && b.banGiaoMon[0].mon === 'listening' && b.banGiaoMon[0].daGhi === 2 && b.banGiaoMon[0].tong === 7 && b.banGiaoMon[0].han === hanCk.gvbm, JSON.stringify(b.banGiaoMon));
     assert(b.viewer.xacNhanDuoc === false, 'GVBM không xác nhận');
     const q = daiCua(P.mbManager, n7);
     assert(q.banGiao.tong === 7 && q.viewer.xacNhanDuoc === false, 'QL: thấy tiến độ, chưa được xác nhận thay (còn hạn, có GVCN)');

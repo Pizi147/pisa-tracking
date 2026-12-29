@@ -5,6 +5,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { TheYeuCau } from './TheYeuCau.tsx';
+import { phanCon } from './PhanYeuCau.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { PHAN_LOAI_LABEL, mucHan, phanBietLan, ngay as ngayHien, tenTheYc, tomTatYeuCau, type TheYeuCauDto } from '@shared/domain/index.ts';
@@ -116,9 +117,9 @@ function DongYc({ y, nhom, lan, mo, dangO, nhanId, lenh, dangGui, toi, chon, onB
         </button>
         <span className="dyc-nut" data-yc-nut={y.id}>
           {!choQuyet ? null : y.kieuNut === 'duyet-tu-choi' ? <>
-            <button type="button" className="btn" disabled={khoa} onClick={() => onNut(y, 'tu-choi')}>{t('Từ chối')}</button>
+            <button type="button" className="btn" disabled={khoa} onClick={() => onNut(y, 'tu-choi')}>{phanCon(y) > 1 ? t('Từ chối cả {n}', { n: phanCon(y) }) : t('Từ chối')}</button>
             <button type="button" className="btn btn-primary" disabled={khoa} onClick={() => onNut(y, 'duyet')}
-              title={y.nguoiXinId != null && y.nguoiXinId === toi ? t('Bạn tự gửi · tự duyệt được') : undefined}>{dangGui.has(y.id) ? t('Đang lưu…') : t('Duyệt')}</button>
+              title={y.nguoiXinId != null && y.nguoiXinId === toi ? t('Bạn tự gửi · tự duyệt được') : undefined}>{dangGui.has(y.id) ? t('Đang lưu…') : phanCon(y) > 1 ? t('Đồng ý cả {n}', { n: phanCon(y) }) : t('Duyệt')}</button>
           </> : (
             <button type="button" className="btn btn-primary" disabled={khoa} onClick={() => onNut(y, 'tra-loi')}>{t('Trả lời')}</button>
           )}

@@ -21,7 +21,7 @@ import {
 } from './scoring.ts';
 import { mondayOf, quaHanNhapDiem, weekInfo } from '../platform/week.ts';
 import { DUNG_GOM, coKhoa, datGoiY, daXacNhan, datNho, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
-import { LOAI_BO_VANG, batDauChupDiem, dauHeQua, ketThucChupDiem, luuCoHoanTacHuy } from './hoanTacDiem.ts';
+import { LOAI_BO_VANG, chupSauLuu, chupTruocLuu, luuCoHoanTacHuy, luuHoanTacDiem } from './hoanTacDiem.ts';
 import {
   boMonCuaLuot, checkWeekVsNeighbours, completionWeekOf, ensureSkillRows, kiemDaToiTuanThi, kiemVuot, tuanCuoiSauKhiDoi, loadSkillRows, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu,
   CAU_XOA_DIEM, setSkillScope, setSkillWeek, skillScheduleOf, skippedSkillsOf, viewSkill, boTaskCuaDong, MON_MOT_LUOT_SQL,
@@ -56,6 +56,7 @@ import { sExCuaHv } from '../cham/sExpert.ts';
 import { tuanKnSql, MT0_THEO_EM_SQL, MT_THEO_EM_SQL, dauVaoTuMt0, finalLenFt } from './mt0.ts';
 import { LT_DONG_SQL, MOC_N199_SQL, chanLtDong, choDiemLtDong, khoaLtDong, luotLtChiXem, luotLtDong, nhanLoTrinhCua } from './loTrinhDong.ts';
 import { fmtBand, thoiGianThongBao } from '../../../shared/domain/display.ts';
+import { chuHeThong } from '../../../shared/domain/chuHeThong.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 
 export type ScoreRow = {
@@ -1479,7 +1480,7 @@ export function lichSuLichCua(attemptId: number): {
        LEFT JOIN users u ON u.id = h.actor_user_id WHERE h.attempt_id = ? ORDER BY h.id DESC`,
   ).all(attemptId) as any[]).map((h) => ({
     id: h.id, action: h.action, field: h.field, oldValue: h.old_value, newValue: h.new_value,
-    reason: h.reason, actorName: h.actor_name, createdAt: h.created_at,
+    reason: chuHeThong(h.reason), actorName: h.actor_name, createdAt: h.created_at,
   }));
 }
 
@@ -1727,7 +1728,7 @@ export function setSkillSkip(p: Principal, attemptId: number, skill: string, ski
     const r = setSkillScope(p, attemptId, skill, !skipped, reason ?? null, opts);
     const sau = refreshOutcome(p, attemptId);
     /* Đợt 35d: xoá kỹ năng trống cuối cùng = máy chốt lượt, có thể mở SOS → hỏi (chưa đồng ý thì cả giao dịch lùi, không gì được ghi). */
-    if (chuaChot && sau?.chot && sau.scoredRequired > 0) canXacNhan('Lượt đủ điểm, máy sẽ chốt kết quả. Vẫn xoá?', undefined, 'Xoá');
+    if (chuaChot && sau?.chot && sau.scoredRequired > 0) canXacNhan('Lượt đủ điểm, hệ thống sẽ chốt kết quả. Vẫn xoá?', undefined, 'Xoá');
     return daXoaDiem ? { ...r, daXoaDiem } : r;
   });
 }
@@ -2616,7 +2617,7 @@ function docChoLuuDiem(p: Principal, a: any, skill: string, hang: number | null,
   };
   const xet = [0, 9].flatMap((band) => Array.from({ length: 7 }, (_, i) => () => xetThu(band)[i]?.()));   // 7 = số hàm nhiều nhất của `docChoXetLuot`
   return [
-    ...xet, () => batDauChupDiem(conn, id, skill).g.chot(), () => dauHeQua(id), () => banMoCuaO(conn, id, [skill]), () => lopDangHocCua(conn, [id]),
+    ...xet, () => chupTruocLuu(conn, a), () => banMoCuaO(conn, id, [skill]), () => lopDangHocCua(conn, [id]),
     ...(isRawSkill(skill) ? [() => bandFromRaw(skill, 0)] : []),
     () => lamMoiDiemBanChup(conn, [id]), () => luotVaEm(id), () => scoresOf(id), () => skipsOf(id), () => loadSkillRows([id]), () => resultOf(a),
     () => dongBoNguyenNhanMt({ attemptId: id }), ...docChoCaseCuaO(p, a, skill), () => a.class_id && phanCongDangHieuLuc([a.class_id], today),
@@ -2762,8 +2763,8 @@ function luuDiem(
   docKhiMo([...docChoLuuDiem(p, a, skill, o.hang ?? null, today),
     ...(ghiDiem && !ltCu && doiVeTuanNayNeuChua(p, a, scheduleRow, today) ? [...docChoDoiVeTuan(attemptId, assessed, mondayOf(today), today), () => dongDiem(attemptId, skill)] : [])]);
   return tx(() => {
-    /* Rà chặn cứng ④ (rà #2602): chụp ô + dấu hệ quả TRƯỚC mọi ghi — Hoàn tác chỉ cấp khi lần lưu không đổi gì ngoài ô (`hoanTacDiem.ts`). */
-    const chup = ghiDiem && !o.thiLai ? batDauChupDiem(conn, attemptId, skill) : null;
+    /* N539 ⑦: chụp mọi dòng của HV TRƯỚC mọi ghi — Hoàn tác trả cả Case, PA, SOS, tin của lần lưu (`hoanTacDiem.ts`). `daChup`: đường ngoài đã chụp. */
+    const chup = ghiDiem && !o.thiLai && !o.daChup ? chupTruocLuu(conn, a) : null;
     /* Rà chặn cứng ⑤: việc máy TỰ làm kèm lần lưu (bỏ vắng / bỏ huỷ / dời tuần) trả về `tuDong` — web báo tại ô, không lặng lẽ. */
     const tuDong: { boVang?: true; boHuy?: true; /** N484 */ chamBu?: true; tuan?: string; giuTuan?: string; trungTuan?: string; trungMt?: string } = {};
     /* N239: tuần máy tự đặt khi lưu điểm (ba việc dưới) không bao giờ bị chặn vì thứ tự MT — `khongChanThuTu`. */
@@ -2781,7 +2782,7 @@ function luuDiem(
     if (kqDoi?.giuTuan) Object.assign(tuDong, kqDoi);   // N130: tuần này (hoặc "Thi tuần" đã chọn) đã có MT khác — điểm lưu ở tuần đang xếp
     /* PR-21b: chưa ghi gì từ lúc chụp (không bỏ vắng / bỏ huỷ / dời tuần) → ô = dòng vừa chụp, khỏi đọc lại. */
     const daGhiTuChup = !!dauChot || sitTruoc === 'cancelled' || sitTruoc === 'absent' || kqDoi !== undefined;
-    const chupO = chup && !daGhiTuChup ? chup.g.muc[0]?.truoc[0] : undefined;
+    const chupO = chup && !daGhiTuChup ? [...chup.bang.get('assessment_scores')!.values()].find((d) => d.skill === skill) : undefined;
     let existing = (chup && !daGhiTuChup ? chupO && (({ __r: _r, ...o }) => o)(chupO as any)
       : dongDiem(attemptId, skill)) as ScoreRow | undefined;
     const before = existing ? { ...existing } : null;
@@ -3010,7 +3011,7 @@ function luuDiem(
      * (QL / Admin nhập hộ) phải chọn "GV chấm" — không ghi ngầm người nhập là người chấm (đúng hạn / trễ tính sai người).
      */
     if (hasValue && laChamCheo(a.kind, skill) && exUser == null && !exName) {
-      if (!laGvSpeaking(p) && !GHI_NGAM_NGUOI_CHAM.bat) throw badRequest('Chọn "GV chấm" trước khi lưu điểm Speaking chấm chéo — bạn không phải GV Speaking nên máy không ghi bạn là người chấm.');
+      if (!laGvSpeaking(p) && !GHI_NGAM_NGUOI_CHAM.bat) throw badRequest('Chọn "GV chấm" trước khi lưu điểm Speaking chấm chéo — bạn không phải GV Speaking nên hệ thống không ghi bạn là người chấm.');
       exUser = p.userId;
     }
     const gvMacDinh = exUser === p.userId && gv === undefined && existing?.examiner_user_id !== p.userId;   // người chấm vừa đặt mặc định ở lần lưu này
@@ -3117,16 +3118,15 @@ function luuDiem(
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm đổi ô chờ
     /* N363: ô có điểm từ trước khi lộ trình kết thúc, hoặc ô xoá trắng rồi gõ lại (`nhap_dau_ngay` còn; Thi lại thì đã NULL) là SỬA điểm cũ, dù lượt đang / vừa về "chờ điểm". */
     if (!o.xetSau) refreshOutcome(p, attemptId, !!o.thiLai, ltCu || buCu || (luotLtDong(a) && (oCoTruocKhiDong(a, existing) || (!daCoDiem && !!existing?.nhap_dau_ngay))));
-    docTruocGhi([() => luotVaEm(attemptId), ...(chup ? [() => dauHeQua(attemptId)] : []),
+    docTruocGhi([() => luotVaEm(attemptId), ...(chup ? [() => chupSauLuu(conn, a, chup)] : []),
       ...(o.hang ? [() => hangLuoiFt(p, attemptId, o.hang!, today), () => loadBundle([attemptId])] : []), ...docChoSoNghiaVu(attemptId, a.student_id)]);   // Đợt 21
     const fresh = luotVaEm(attemptId);
     /* TOC-PUT: hàng lưới tính TRONG giao dịch (bộ nhớ request còn ấm: điểm, lịch kỹ năng vừa đọc) — sổ nghĩa vụ ghi trước COMMIT không đổi gì hàng đọc. */
-    /* Rà chặn cứng ④: điểm ĐÈ điểm khác, không hệ quả ngoài ô → `dao` (Hoàn tác: POST /diem/hoan-tac). */
     const critCu = [before?.c1 ?? null, before?.c2 ?? null, before?.c3 ?? null, before?.c4 ?? null];
-    const doiDiem = daCoDiem && hasValue && ((before?.raw_score ?? null) !== raw || (before?.band ?? null) !== band || critCu.some((v, i) => v !== crit[i]));
-    const dao = chup ? ketThucChupDiem(conn, p, chup, attemptId, doiDiem, 'ft') : null;
-    return { score: after, result: resultOf(fresh), attemptStatus: fresh.status, ...(Object.keys(tuDong).length ? { tuDong } : {}), ...(dao ? { dao } : {}),
-      ...(o.hang ? { hang: hangLuoiFt(p, attemptId, o.hang, today) } : {}) };
+    const doiDiem = (daCoDiem ? hasValue : coDiemThat) && ((before?.raw_score ?? null) !== raw || (before?.band ?? null) !== band || critCu.some((v, i) => v !== crit[i]));
+    const kq = { score: after, result: resultOf(fresh), attemptStatus: fresh.status, ...(Object.keys(tuDong).length ? { tuDong } : {}), ...(o.hang ? { hang: hangLuoiFt(p, attemptId, o.hang, today) } : {}) };
+    /* N539 ⑦: ô có điểm mới (nhập lần đầu hay đè) → `dao` (Hoàn tác: POST /diem/hoan-tac). Sau hàng lưới: bộ nhớ request còn ấm. */
+    return { ...kq, ...(chup && doiDiem ? luuHoanTacDiem(conn, p, chup, a) : {}) };
   });
 }
 

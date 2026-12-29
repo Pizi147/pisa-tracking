@@ -56,5 +56,5 @@ export const EN_HANG_MUC = {
   'Tài khoản › Quản trị hệ thống › Hạng mục': 'Account › System administration › Categories',
   'Tab <b>Hạng mục</b>: chọn hạng mục lớn bên trái, bấm <b>+ Thêm hạng mục</b>, gõ tên, chọn nơi dùng.': '<b>Categories</b> tab: pick a main category on the left, click <b>+ Add category</b>, type a name, choose where it is used.',
   'Bấm tên để đổi; mũi tên để xếp thứ tự; <b>Ẩn</b> khi không dùng nữa (việc cũ giữ nguyên hạng mục).': 'Click a name to rename it; use the arrows to reorder; <b>Hide</b> it when no longer used (old tasks keep their category).',
-  'Việc máy tự sinh không đổi hạng mục.': 'System-generated tasks keep their category.',
+  'Việc hệ thống tự sinh không đổi hạng mục.': 'System-generated tasks keep their category.',
 };

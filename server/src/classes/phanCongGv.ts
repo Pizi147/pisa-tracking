@@ -4,14 +4,14 @@
  * "Ngay hôm nay" → áp ngay (`da_ap`); "Từ tuần …" → `cho`, quét tới hạn như `lenh_chuyen_lop`. Không ghi `teacher_assignments` tương lai
  * (mọi câu `status = 'active'` sẽ thấy hai người một ô).
  */
-import { db, docKhiMo, docTruocGhi, ghiGop, tx } from '../db.ts';
+import { db, docKhiMo, docTruocGhi, ghiGop, gapLoiTam, tx } from '../db.ts';
 import {
   ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, kiemPhanCong, laCapBanGiao, maTuan, moRongPhanCong, nguoiVietBanGiao, oPhanCong, tenMonNgan, xemDen,
   type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf, periodById } from '../platform/week.ts';
 import { bangLop, can, loadPrincipal, phanCongGvDuoc, require_, type Principal } from '../permissions.ts';
-import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
+import { notify, notifyLo, quanLyCuaChiNhanh, theoHen, vaiTheoHen, writeAudit } from '../platform/audit.ts';
 import { DUNG_GOM, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { GhiDao, daoDuocLuot, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
@@ -22,6 +22,7 @@ import { GVCN_LOP, baoNhanLop, caseThieuSeVe, tenCacO, tieuDeNhanLop, boCotPhu, 
 import { CHUONG_NHAN_CU_SQL, LOAI_CHO_SQL, traVeGiu } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
+import { xetLaiHen } from '../worklist/viecHen.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
 import { EM_GV_CU_DA_DAY_SQL, doiMocViecTheoDoi, docBanGiaoLo, hoanTacViecDuoc, dongBoViecBanGiao, huyViecTheoDoi, mangChuBanGiao, viecBanGiaoGv } from './banGiaoGv.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
@@ -247,13 +248,13 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
     });
     if (moi.length) mangChuBanGiao(moi, g);
     if (homNay) thuTinNhanLop(ids, g);
-    if (homNay ? ntThay.length : moi.length) dongBoTinSapNhan(ids, p.userId);
     const ntMo: ReturnType<typeof viecDoiGvMo> = ntLo.some((x) => x.doi.length) ? viecDoiGvMo(ntLo.filter((x) => x.doi.length).map((x) => x.lop.id)) : new Map();
     if (ntMo.size) g.sua('viec_nhan_tin', `id IN (SELECT value FROM json_each(?))`, JSON.stringify([...ntMo.values()].map((v) => v.id)));   // D27-10: Hoàn tác trả hạn
     sinhNhanTinDoiGv(p, ntLo, ntMo);   // LPB-0: theo lô cả lần lưu
     /* Đợt 24a mục 5: đổi ngay làm việc Nhận thông tin của lần đổi TRƯỚC ở cùng ô sai người — về GV cũ thì tự đóng, sang người khác thì ghi người đang dạy. */
     dongBoNhanTinDoi(ntThay, p.userId);
     const nt = dongBoNhanTinDoi(homNay && moi.length ? capCanXet(lop.flatMap((l) => l.doi.map((d) => ({ classId: l.classId, khoa: d.khoa }))), hom, { truoc: moi[0] }) : [], p.userId, { hoanTac: true });
+    if (homNay ? ntThay.length : moi.length) dongBoTinSapNhan(ids, p.userId);   // N539 ㉑: sau `dongBoNhanTinDoi`, nơi đọc ai từng có tin này
     const lo = moi[0] ?? null;
     if (lo !== null) {
       conn.prepare(`UPDATE doi_phan_cong SET lo = ? WHERE id = ?`).run(lo, lo);
@@ -349,7 +350,7 @@ function dongBoTinThoi(ids: readonly number[], boi: number, ngayCu: readonly str
            'bg', EXISTS (SELECT 1 FROM ban_giao_gv b JOIN ban_giao_gv_mon m ON m.ban_giao_id = b.id AND m.trang_thai = 'mo'
               WHERE b.class_id = d.class_id AND b.nguoi_cu = d.nguoi_cu AND b.nguoi_lam = d.nguoi_cu AND b.hieu_luc = d.hieu_luc AND m.mon = d.khoa
                 AND (b.trang_thai = 'xong' OR b.trang_thai = 'mo' AND EXISTS (SELECT 1 FROM enrollments e JOIN students s ON s.id = e.student_id
-                     WHERE e.class_id = b.class_id AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc')}))),
+                     WHERE e.class_id = b.class_id AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc', 'b.tao_luc')}))),
            'giu', json((SELECT json_group_array(CASE WHEN t.is_core = 1 THEN 'gvcn' ELSE t.skill END) FROM teacher_assignments t WHERE t.class_id = d.class_id AND t.user_id = d.nguoi_cu AND t.status = 'active'))))
          FROM doi_phan_cong d JOIN classes c ON c.id = d.class_id LEFT JOIN users u ON u.id = d.nguoi_cu LEFT JOIN users um ON um.id = d.nguoi_moi
         WHERE d.class_id IN (SELECT value FROM json_each(?1)) AND d.nguoi_moi IS NOT d.nguoi_cu
@@ -590,20 +591,21 @@ export const docNhomDoi = (homNay: string, toiDa: number) => db().prepare(
 export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: number } = {}): { daAp: number; loi: number } {
   const kq = { daAp: 0, loi: 0 };
   const conn = db();
-  const batDau = Date.now();
+  const batDau = Date.now(), giu = new Set<number>();   // lớp có lịch vừa mất giao dịch: lịch sau của lớp đó đợi, không thì lượt sau lịch cũ đè lên
   const nhom = docNhomDoi(homNay, o.toiDa ?? NHOM_TOI_DA);   // ponytail: 40 nhóm/lượt (quét khi đọc: 5 nhóm, ≤ 1 s), lượt quét sau làm tiếp
   for (const n of nhom) {
     if (o.ms !== undefined && Date.now() - batDau > o.ms) break;
+    if (giu.has(n.class_id)) continue;
     /* Áp muộn (cron lỡ, quét khi đọc sau thứ Hai) → hiệu lực ghi từ HÔM NAY, không ghi lùi (trước đó người cũ vẫn dạy thật). */
     const ngayAp = n.hieu_luc < homNay ? homNay : n.hieu_luc;
     try {
-      tx(() => {
+      theoHen('Đổi phân công', () => tx(() => {
         const rows = conn.prepare(
           `SELECT * FROM doi_phan_cong WHERE trang_thai = 'cho' AND class_id = ? AND hieu_luc = ? AND (thu_ngay IS NULL OR thu_ngay < ?) ORDER BY id`,
         ).all(n.class_id, n.hieu_luc, homNay) as any[];
         if (!rows.length) return;
         const ids = rows.map((r) => r.id as number);
-        const p = loadPrincipal(rows[0].tao_boi);
+        const p = vaiTheoHen(loadPrincipal(rows[0].tao_boi));
         try {
           tx(() => apDoiLop(p, n.class_id, rows, ngayAp));
         } catch (e) {
@@ -621,10 +623,13 @@ export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: numb
         dongBoTinSapNhan([n.class_id], null);
         dongBoNhanTinDoi(capCanXet(rows.map((r) => ({ classId: n.class_id, khoa: r.khoa })), homNay), null);   // Đợt 24a mục 5: lịch tới hạn về GV cũ / sang người khác
         kq.daAp += ids.length;
-      });
+      }));
     } catch (e) {
       kq.loi += 1;
       console.error('[phan-cong] áp lịch đổi tới hạn', e);
+      const tam = gapLoiTam(e);   // N546: giữ nguyên lịch, lượt quét sau (1 phút) làm lại
+      if (tam === 'dung') break;
+      if (tam) { giu.add(n.class_id); continue; }
       /* Lỗi lạ (không phải lỗi luật): cũng ghi `thu_ngay` để quét khi đọc không thử lại mỗi request trong ngày (lượt cron / ngày sau thử lại). */
       try {
         conn.prepare(`UPDATE doi_phan_cong SET loi = ?, thu_ngay = ? WHERE trang_thai = 'cho' AND class_id = ? AND hieu_luc = ?`)
@@ -715,9 +720,9 @@ export function huyCho(p: Principal, ids: unknown): { dao: number } {
     const g = new GhiDao(conn);
     g.sua('doi_phan_cong', dk, ...rid);
     conn.prepare(`UPDATE doi_phan_cong SET trang_thai = 'huy', huy_luc = ?, huy_boi = ?, ly_do_huy = 'Huỷ lịch đổi' WHERE ${dk}`).run(nowIso(), p.userId, ...rid);
-    dongBoTinSapNhan(rows.map((r) => r.class_id), p.userId);
     huyViecTheoDoi(rid, g);   // PR-B: huỷ cả việc bàn giao của lịch đó (góp ý đã viết giữ làm lịch sử)
     dongBoNhanTinDoi(rid, p.userId);   // LPB-0: việc BPXL mở hết cặp → tự đóng · đã xác nhận → tin "Cập nhật"
+    dongBoTinSapNhan(rows.map((r) => r.class_id), p.userId);   // N539 ㉑: sau dòng trên
     dongBoTinDoiGv([...new Set(rows.map((r) => r.lo as number | null).filter((x): x is number => x != null))], p.userId, { g });
     dongBoTinThoi(rows.map((r) => r.class_id), p.userId, rows.map((r) => r.hieu_luc));
     return { dao: luuGhiDao(conn, { loai: 'phan_cong.huy', bang: 'doi_phan_cong', id: rid[0], nguoi: p.userId, ghi: g }) };
@@ -803,6 +808,7 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
     dongBoTinThoi(dong.map((d) => d.class_id), p.userId, muc.filter((m) => m.bang === 'doi_phan_cong').flatMap((m) => [...m.truoc, ...m.sau]).flatMap((d) => (d.hieu_luc ? [d.hieu_luc as string] : [])));
     /* GV-1 (rà PTA E): người theo dõi `gvcn` không nằm trong bản ghi đảo (không chặn Hoàn tác) — tính lại theo GVCN sau khi đảo. */
     theoGvcnCacLop(lops);   // một lượt cho cả lô (2 câu)
+    xetLaiHen(p.userId, { lop: lops });
     writeAudit({ actorUserId: p.userId, action: 'class.assign.hoan_tac', entityType: 'class', entityId: dong[0].class_id,
       after: { loai: g.loai, ghiDao: g.id, lop: lops } });
   });

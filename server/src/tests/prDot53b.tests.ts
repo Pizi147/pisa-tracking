@@ -203,8 +203,10 @@ export async function runPrDot53bTests(t: any) {
   const xepLo = (ds: Hv[], lai: Hv[] = ds, { tuan = 1, dongY = '' } = {}) => goi(HEAD, '/ke-hoach-test/hang-loat', thanLo(ds, lai, tuan), dongY);
   const hoanTac = (dao: number | number[]) => goi(HEAD, '/ke-hoach-test/hoan-tac', { dao });
   /** Mọi bảng trừ nhật ký, bản ghi Hoàn tác, phiên, bộ đếm phiên bản: rowid → cả dòng. */
+  /** Tin gộp nhiều HV: HV ra khỏi tin rồi về lại lúc Hoàn tác thì đứng cuối (N541), không phải khác. */
+  const xepHv = (d: any) => (typeof d.hv === 'string' && String(d.dedup_key).startsWith('case-mt:') ? { ...d, hv: JSON.stringify(JSON.parse(d.hv).sort()) } : d);
   const caDb = () => new Map((conn.prepare(`SELECT name n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao', 'demo_sessions', 'moc_he_thong')`).all() as { n: string }[])
-    .map(({ n }) => [n, new Map((conn.prepare(`SELECT rowid AS r_, * FROM ${n}`).all() as any[]).map((d) => [d.r_, JSON.stringify(d)]))]));
+    .map(({ n }) => [n, new Map((conn.prepare(`SELECT rowid AS r_, * FROM ${n}`).all() as any[]).map((d) => [d.r_, JSON.stringify(xepHv(d))]))]));
   const lech = (a: ReturnType<typeof caDb>) => { const b = caDb(); return [...a].flatMap(([n, x]) => [...new Set([...x.keys(), ...b.get(n)!.keys()])].filter((r) => x.get(r) !== b.get(n)!.get(r)).map((r) => `${n}#${r}: ${x.get(r)} → ${b.get(n)!.get(r)}`)); };
   const inLech = (l: string[]) => `${l.length} dòng\n      ${l.join('\n      ').slice(0, 3000)}`;
 
@@ -234,8 +236,8 @@ export async function runPrDot53bTests(t: any) {
     await checkAsync('D53b-4 · sau lúc lưu có người bình luận ở Case L của một HV: Hoàn tác giữ Case đó, Case của HV kia vẫn mở lại, điểm cả hai về', async () => {
       const a = luot(), b = luot(), r = await xepLo([a, b]);
       conn.prepare(`INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('case', ?, ?, 'Đã gặp HV', ?)`).run(caseL(a).id, P.coreTeacher.userId, new Date(Date.now() + 5).toISOString());
-      const h = await hoanTac(r.kq.dao);
-      assert(h.ma === 200 && caseL(a).s === 'done' && caseL(b).s === 'open' && bandL(a) === 4 && bandL(b) === 4, `${h.ma} ${h.loi} · A ${caseL(a).s} ${bandL(a)} · B ${caseL(b).s} ${bandL(b)}`);
+      const h = await hoanTac(r.kq.dao), soBl = (x: typeof a) => one(`SELECT COUNT(*) n FROM viec_binh_luan WHERE loai = 'case' AND ref_id = ?`, caseL(x).id).n;
+      assert(h.ma === 200 && caseL(a).s === 'done' && soBl(a) === 1 && caseL(b).s === 'open' && bandL(a) === 4 && bandL(b) === 4, `${h.ma} ${h.loi} · A ${caseL(a).s} ${bandL(a)} · B ${caseL(b).s} ${bandL(b)}`);
     });
 
     await checkAsync('D53b-4 · lô không có Thi lại thì không chụp thêm phần SOS; lô trộn chỉ chụp cho HV thi lại, Hoàn tác vẫn trả cả lô', async () => {
@@ -320,7 +322,8 @@ export async function runPrDot53bTests(t: any) {
         assert(!sai.length, `gộp khác từng câu:\n      ${sai.slice(0, 8).join('\n      ')}`);
         const mat = await k.matLuong({ ...luu, url: '/ke-hoach-test/hoan-tac', body: { dao: dao() } });
         assert(!mat.sai.length && mat.hong > 3, `mất kết nối (${mat.hong} lần hỏng):\n      ${mat.sai.slice(0, 8).join('\n      ')}`);
-        const sau = k.bang(k.moi), khac = [...truoc].filter(([n, ds]) => !/^(audit_logs|ghi_dao|demo_sessions|moc_he_thong)$/.test(n) && ds.join() !== sau.get(n)!.join()).map(([n]) => n);
+        const chuan = (ds: readonly string[]) => ds.map((d) => (d.includes('case-mt:') ? [...d].sort().join('') : d)).join();   // như `xepHv`: chỉ khác thứ tự HV
+        const sau = k.bang(k.moi), khac = [...truoc].filter(([n, ds]) => !/^(audit_logs|ghi_dao|demo_sessions|moc_he_thong)$/.test(n) && (n === 'notifications' ? chuan(ds) !== chuan(sau.get(n)!) : ds.join() !== sau.get(n)!.join())).map(([n]) => n);
         assert(!khac.length, `sau Hoàn tác còn khác: ${khac.join(', ')}`);
       } finally { k.dong(); }
     });
@@ -336,7 +339,7 @@ export async function runPrDot53bTests(t: any) {
       });
       const [k1, k3, l1, l3] = [dem(trong.slice(0, 1), false), dem(trong.slice(1), false), dem(ba.slice(0, 1), true), dem(ba.slice(1), true)];
       console.log(`      (đo: không thi lại, 1 HV ${k1} · 2 HV ${k3} câu; thi lại, 1 HV ${l1} · 2 HV ${l3} câu)`);
-      assert(k3 - k1 <= 95 && l3 - l1 <= 185, `mỗi HV thêm: không thi lại ${k3 - k1} (trần 95) · thi lại ${l3 - l1} (trần 185)`);   // trước Đợt 53b: 60 · 98; Đợt 53c chụp lịch riêng từng HV: 91 · 181, đi gộp lượt mạng
+      assert(k3 - k1 <= 95 && l3 - l1 <= 235, `mỗi HV thêm: không thi lại ${k3 - k1} (trần 95) · thi lại ${l3 - l1} (trần 235)`);   // trước Đợt 53b: 60 · 98; Đợt 53c chụp lịch riêng từng HV: 91 · 181; Đợt 62g (N541) lượt đang SOS thì rút việc, tin: 91 · 231, đi gộp lượt mạng
     });
 
     // ---------------------------------------------------------------- Việc 5

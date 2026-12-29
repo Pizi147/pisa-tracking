@@ -58,7 +58,7 @@ export const EN_VH2 = {
   '<b>Hạng mục…</b>: thêm, đổi tên, sắp ▲▼, ẩn hạng mục của chi nhánh.': '<b>Categories…</b>: add, rename, reorder ▲▼, hide branch categories.',
   'Bấm dòng mở chi tiết: <b>Cập nhật tiến độ</b>, <b>+ Việc con</b>, <b>Dừng lặp</b>; <b>Sửa hạn</b> không bắt lý do, hạn cũ còn ở <b>Lịch sử</b>.': 'Click a row for details: <b>Update progress</b>, <b>+ Subtask</b>, <b>Stop repeat</b>; <b>Edit deadline</b> needs no reason, the old deadline stays in <b>History</b>.',
   'Tạo bản lặp': 'Repeat copy created',
-  'Máy': 'System',
+  'Hệ thống': 'System',
   'Đổi hạng mục': 'Category changed',
   'Đổi lặp lại': 'Repeat changed',
   'Loại việc không hợp lệ (Trong kỳ / Dài hạn).': 'Invalid task type (In period / Long term).',

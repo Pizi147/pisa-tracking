@@ -12,7 +12,7 @@ export const EN_UI_U04 = {
   'lần {lan}': 'for {lan}',
   'Đã báo {ngay}': 'Told {ngay}',
   'Thu gọn tất cả': 'Collapse all',
-  'Mở tất cả': 'Open all classes on this page',
+  'Mở tất cả': 'Expand all',
   /* MO-TAT-CA (05/11): Kế hoạch Test · Lịch Test tuần. */
   'Mở tất cả lớp': 'Expand all classes',
   'Thu gọn tất cả?': 'Collapse all?',

@@ -1,6 +1,7 @@
 import { dangGhiGop, db, docTruocGhi, guiHetGhi, tx } from '../db.ts';
 import { conflict, notFound, nowIso, padCode } from '../util.ts';
 import { ghiNhatKy } from './audit.ts';
+import { nho } from './nguCanhRequest.ts';
 import { xoaTepSauGiaoDich } from './attachments.ts';
 import { LOAI_CUA_BANG } from '../worklist/giaoViec.ts';
 import { dienKy4TuanBanChup } from '../migrate/prDot35Pa4Tuan.ts';
@@ -312,6 +313,11 @@ export function docMucRac(id: number): MucRac {
   if (!m) throw notFound('Không tìm thấy mục đã xoá.');
   return m;
 }
+
+export const mocRac = () => nho('moc-rac', () => new Date(Date.now() - (GIU_NGAY + 1) * 86_400_000).toISOString());   // Đợt 28b: một mốc cho cả request GET — đọc trước và lần chạy thật cùng tham số
+/** Mọi kết quả PA đã xoá còn khôi phục được của HV. Riêng một hàm: trang Case khai câu này đi chung lượt mạng (`caseDetail`), `ketQuaDaXoa` lọc theo Case và quyền. */
+export const docKetQuaDaXoa = (studentId: number | null): MucRac[] =>
+  db().prepare(`SELECT * FROM thung_rac WHERE loai = 'ket_qua_pa' AND hoc_vien_id IS ? AND khoi_phuc_luc IS NULL AND het_han_luc IS NULL AND xoa_luc >= ? ORDER BY id DESC`).all(studentId, mocRac()) as MucRac[];
 
 /** Thẻ duyệt có trong bản chụp, theo id sau khi chép lại (`anh` của `khoiPhucMuc`) — nơi khôi phục tính lại hạn (`moiHanThe`). */
 export const theTrongRac = (m: MucRac, anh: Map<string, Map<unknown, unknown>>): number[] =>

@@ -14,6 +14,7 @@ import { notify, writeAudit } from '../platform/audit.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { chotNguoiLuatMeeting } from '../worklist/giaoViec.ts';
 import { CON_VAI_BPXL } from '../worklist/nguoiNhan.ts';
+import { xetLaiHen } from '../worklist/viecHen.ts';
 import { chotNguoiNhanTin } from './lienPhongBan.ts';
 
 const LOAI = 'xep_lich_lop';
@@ -106,6 +107,7 @@ export function ganXepLich(p: Principal, classId: number, body: { userId?: unkno
         notify({ nhom: 'viec', userId: moi, kind: 'cap_nhat', title: `Bạn được gán xếp lịch lớp ${lop.code}`, body: null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}:moi`, tay: true });
       }
     });
+    xetLaiHen(p.userId, { lop: [classId] });
     const gid = luuGhiDao(db(), { loai: LOAI, bang: 'classes', id: classId, nguoi: p.userId, ghi: g });
     return { xepLich: xemXepLich(classId), hoanTac: gid, soViec: phan.length, viecIds: phan };   // VAI-1: toast "n việc Xếp lịch họp chuyển theo"
   });
@@ -119,6 +121,7 @@ export function hoanTacXepLich(p: Principal, classId: number): { xepLich: XepLic
   if (g.nguoi !== p.userId && !ganHoDuoc(p, classId)) throw forbidden('Chỉ người đã đổi, Head, GĐCN, Quản trị hoặc lead BPXL hoàn tác được.');
   tx(() => {
     daoLai(db(), g, p.userId);
+    xetLaiHen(p.userId, { lop: [classId] });
     writeAudit({ actorUserId: p.userId, action: 'xep_lich_lop.hoan_tac', entityType: 'classes', entityId: classId, entityLabel: null, before: null, after: xemXepLich(classId) });
   });
   return { xepLich: xemXepLich(classId) };

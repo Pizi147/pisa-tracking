@@ -35,7 +35,7 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'bao_cao_ph.dot_bo': 'Bỏ đợt báo cáo PH', 'bao_cao_ph.dot_khoi_phuc': 'Khôi phục đợt báo cáo PH', 'bao_cao_ph.dot_them': 'Thêm đợt báo cáo PH',
   'bao_cao_ph.dot_xoa': 'Xoá đợt báo cáo PH', 'bao_cao_ph.dot_hoan_xoa': 'Khôi phục đợt báo cáo PH đã xoá', 'bao_cao_ph.dot_sua': 'Sửa đợt báo cáo PH', 'bao_cao_ph.dot_han': 'Sửa hạn đợt báo cáo PH', 'bao_cao_ph.bo_em': 'Bỏ báo cáo PH của học viên', 'bao_cao_ph.bo_em_khoi_phuc': 'Khôi phục báo cáo PH của học viên', 'bao_cao_ph.bo_phan': 'Báo cáo PH theo kỹ năng (cần / không cần)', 'xet_lai.quyet': 'Xét lại lộ trình', 'xet_lai.hoan_tac': 'Hoàn tác xét lại lộ trình', 'xet_lai.nhan_xet': 'Nhận xét xét lại (GVCN lớp mới)',
   'lenh_chuyen.tao': 'Quyết định chuyển lớp', 'lenh_chuyen.sua': 'Sửa quyết định chuyển lớp', 'lenh_chuyen.huy': 'Huỷ quyết định chuyển lớp', 'lenh_chuyen.khoi_phuc': 'Khôi phục quyết định chuyển lớp',
-  'lenh_chuyen.thi_hanh': 'Thi hành quyết định chuyển lớp', 'ban_giao.ghi_mon': 'Ghi bàn giao môn', 'ban_giao.xac_nhan': 'GVCN xác nhận bàn giao', 'ban_giao.sua': 'Sửa bàn giao đã xác nhận', 'ban_giao.mo_lai': 'Mở lại bàn giao đã xác nhận', 'ban_giao.hoan_tac_mo_lai': 'Hoàn tác mở lại bàn giao', 'ban_giao.go_chen': 'Hoàn tác chèn bàn giao môn', 'ban_giao.bo_mon': 'Bỏ khỏi bàn giao', 'ban_giao.khoi_phuc_mon': 'Khôi phục môn vào bàn giao',
+  'lenh_chuyen.thi_hanh': 'Thi hành quyết định chuyển lớp', 'ban_giao.ghi_mon': 'Ghi bàn giao môn', 'ban_giao.xac_nhan': 'GVCN xác nhận bàn giao', 'ban_giao.sua': 'Sửa bàn giao đã xác nhận', 'ban_giao.mo_lai': 'Mở lại bàn giao đã xác nhận', 'ban_giao.hoan_tac_mo_lai': 'Hoàn tác mở lại bàn giao', 'ban_giao.go_chen': 'Hoàn tác chèn bàn giao môn', 'ban_giao.bo_mon': 'Bỏ khỏi bàn giao', 'ban_giao.han': 'Sửa hạn bàn giao', 'ban_giao_lenh.xoa': 'Bỏ bàn giao', 'ban_giao.khoi_phuc_mon': 'Khôi phục môn vào bàn giao',
   'ban_giao_gv.gop_y': 'Góp ý bàn giao đổi GV', 'ban_giao_gv.nhan_xet': 'Nhận xét chung bàn giao đổi GV', 'ban_giao_gv.xac_nhan': 'Xác nhận bàn giao đổi GV', 'ban_giao_gv.mo_lai': 'Mở lại bàn giao đổi GV', 'ban_giao_gv.mo_lai_hoan_tac': 'Hoàn tác mở lại bàn giao đổi GV', 'ban_giao_gv.go_chen': 'Hoàn tác chèn góp ý bàn giao đổi GV',
   'class.info': 'Sửa thông tin lớp', 'class.progress': 'Đổi tiến độ lớp', 'class.progress.doi_bai': 'Dời bài theo mốc lớp', 'class.transition': 'Chuyển tiếp lớp',
   'class.sua_ca_lop': 'Sửa thông tin cả lớp',   // OV-15i1: một mục cho cả lô (Lịch sử lớp)
@@ -47,8 +47,8 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'discipline.declare_level': 'Xác nhận cấp bậc vi phạm từ trước', 'discipline.declare_level_edit': 'Sửa cấp bậc vi phạm', 'discipline.declare_level_undo': 'Hoàn tác cấp bậc vi phạm', 'discipline.declare_level_request': 'Gửi Head duyệt sửa cấp bậc vi phạm',
   'discipline.revoke_request': 'Xin thu hồi lần xử lý', 'discipline.revoke': 'Thu hồi lần xử lý', 'discipline.revoke_undo': 'Huỷ thu hồi lần xử lý', 'discipline.revoke_undo_undo': 'Hoàn tác khôi phục lần xử lý',   // LUAT-5
   'discipline.edit_lan': 'Sửa lần xử lý', 'discipline.edit_lan_undo': 'Hoàn tác sửa lần xử lý', 'discipline.propose_replace': 'Đề xuất đổi bậc lần xử lý',   // N159
-  'discipline.huy_het_vi_pham': 'Máy huỷ lần xử lý (hết vi phạm)', 'discipline.vao_thung_rac': 'Lần xử lý đã huỷ vào Thùng rác',
-  'tinh_hinh.tu_chot': 'Máy chốt Hỏi tình hình (không có trả lời)', 'nhan_tin.tu_chot': 'Máy chốt Nhận thông tin (HV đã vào lớp)',   // PR-B   // N125 ②
+  'discipline.huy_het_vi_pham': 'Hệ thống huỷ lần xử lý (hết vi phạm)', 'discipline.vao_thung_rac': 'Lần xử lý đã huỷ vào Thùng rác',
+  'tinh_hinh.tu_chot': 'Hệ thống chốt Hỏi tình hình (không có trả lời)', 'nhan_tin.tu_chot': 'Hệ thống chốt Nhận thông tin (HV đã vào lớp)',   // PR-B   // N125 ②
   'discipline.measure_undo': 'Hoàn tác Xác nhận xử lý',   // [XM 5] rà 11/11
   'case.owner_assign': 'Gán người phụ trách Case',   // SUA-NO-RA (migrate prCvLoi)
   'signal.owner_assign': 'Chuyển Case chờ xác nhận nguyên nhân (người cũ nghỉ)',   // N69
@@ -79,7 +79,7 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'task_group.hide': 'Ẩn hạng mục', 'task_group.show': 'Hiện hạng mục',   // VH-1, N427
   'mt.xuat_excel': 'Xuất Excel kết quả Test', 'ke_hoach.xuat_excel': 'Xuất Excel Kế hoạch Test', 'lich_thi.luu': 'Lưu kết luận lịch thi', 'hoc_vien.xuat_excel': 'Xuất Excel danh sách học viên', 'ke_hoach.xuat_diem': 'Xuất điểm Test',
   'regular.no_show': 'Báo vắng', 'regular.no_show_cleared': 'Bỏ báo vắng', 'regular.plan': 'Xếp lịch bài lớp thường',
-  'request.approve': 'Duyệt yêu cầu', 'request.decline': 'Từ chối yêu cầu', 'request.answer': 'Trả lời Xin ý kiến', 'request.undo': 'Huỷ quyết định duyệt',
+  'request.approve': 'Duyệt yêu cầu', 'request.decline': 'Từ chối yêu cầu', 'request.approve_part': 'Đồng ý một phần yêu cầu', 'request.decline_part': 'Từ chối một phần yêu cầu', 'request.undo_part': 'Hoàn tác một phần đã duyệt', 'request.answer': 'Trả lời Xin ý kiến', 'request.undo': 'Huỷ quyết định duyệt',
   'request.create': 'Gửi yêu cầu duyệt', 'request.edit': 'Người gửi sửa yêu cầu', 'request.withdraw': 'Người gửi rút yêu cầu', 'request.undo_undo': 'Hoàn tác huỷ quyết định', 'request.withdraw_undo': 'Hoàn tác rút yêu cầu', 'request.answer_edit': 'Sửa câu trả lời Xin ý kiến',
   'cuoi_khoa.quyet': 'Head quyết hướng Final Test', 'cuoi_khoa.bo_tro_tao': 'Tạo bổ trợ miễn phí sau Final Test', 'cuoi_khoa.bo_tro_huy': 'Huỷ bổ trợ miễn phí (đổi quyết định)', 'cuoi_khoa.mini_test_dong': 'Đóng Mini Test (HV chuyển Fast Track)',
   'cuoi_khoa.mini_test': 'Ghi Mini Test', 'cuoi_khoa.ket_luan_ft': 'Chốt Kết quả đầu ra lên FT', 'cuoi_khoa.ky_vong_lop': 'Kết quả đầu ra cả lớp', 'cuoi_khoa.ky_vong_hoan_tac': 'Hoàn tác Kết quả đầu ra', 'cuoi_khoa.mini_test_hoan_tac': 'Hoàn tác Mini Test', 'cuoi_khoa.de_xuat_kq': 'GVCN đề xuất Kết quả đầu ra', 'lo_trinh.nhap': 'Lưu nháp lộ trình', 'ban_giao.lam_lai': 'Bàn giao cần làm lại',
@@ -105,12 +105,12 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'signal.raised': 'Có Case chờ xác nhận nguyên nhân', 'signal.withdrawn': 'Rút Case chờ xác nhận nguyên nhân', 'signal.withdrawn_batch': 'Rút Case chờ xác nhận nguyên nhân hàng loạt',
   'sos_coordination.add': 'Thêm việc phối hợp SOS', 'sos_coordination.confirm': 'Xác nhận việc phối hợp SOS',
   'sos_coordination.remove': 'Bỏ việc phối hợp SOS', 'sos_coordination.reopen': 'Đưa lại / khôi phục việc phối hợp', 'sos_coordination.sync': 'Cập nhật việc phối hợp SOS',
-  'sos_coordination.mo_tuyen': 'Chọn bước SOS, mở tuyến', 'sos_coordination.may_mo': 'Máy mở đủ bước phối hợp SOS', 'sos_coordination.mo_tuyen_hoan_tac': 'Hoàn tác mở tuyến SOS',
+  'sos_coordination.mo_tuyen': 'Chọn bước SOS, mở tuyến', 'sos_coordination.may_mo': 'Hệ thống mở đủ bước phối hợp SOS', 'sos_coordination.mo_tuyen_hoan_tac': 'Hoàn tác mở tuyến SOS',
   'sos_coordination.doi_buoc_hoan_tac': 'Hoàn tác đổi bước SOS',   // Đợt 42a
   'sos_coordination.huy_quyet_dinh_bo': 'Huỷ quyết định bỏ bước phối hợp SOS',   // PR-10 B1-10
   'sos_coordination.hoan_tac_mo_lai': 'Hoàn tác mở lại việc phối hợp SOS', 'sos_cha.hoan_tac_mo_lai': 'Hoàn tác mở lại việc chính SOS',   // PR-68: về "theo việc chính"
   'student.archive': 'Lưu trữ học viên', 'student.create': 'Thêm học viên', 'student.bulk_add': 'Thêm học viên hàng loạt', 'student.delete': 'Xoá học viên',
-  'student.hang_loat': 'Làm nhiều học viên một lần', 'student.next_step': 'Ghi lộ trình tiếp theo', 'student.rejoin': 'Học lại', 'student.luu_tru_dong': 'Hệ thống đóng việc của HV đang Lưu trữ', 'student.luu_tru_dong_khoi_phuc': 'Khôi phục việc đã đóng khi HV vào Lưu trữ', 'student.rejoin_undo': 'Hoàn tác Học lại', 'student.finish_undo': 'Hoàn tác Kết thúc học', 'student.finish_undo_td': 'Hoàn tác Kết thúc học', 'student.ket_thuc_sang_td_undo': 'Hoàn tác Tạm dừng', 'student.quay_lai_lich': 'Quay lại học: dự kiến thi + kỹ năng học', 'student.hen_quay_lai': 'Hẹn quay lại học', 'student.pause_undo': 'Hoàn tác Tạm dừng', 'student.resume_undo': 'Hoàn tác Quay lại học', 'student.status': 'Đổi trạng thái học', 'student.transfer': 'Chuyển lớp',
+  'student.hang_loat': 'Làm nhiều học viên một lần', 'student.next_step': 'Ghi lộ trình tiếp theo', 'student.rejoin': 'Học lại', 'student.luu_tru_dong': 'Hệ thống đóng việc của HV đang Lưu trữ', 'student.luu_tru_dong_khoi_phuc': 'Khôi phục việc đã đóng khi HV vào Lưu trữ', 'student.rejoin_undo': 'Hoàn tác Học lại', 'student.finish_undo': 'Hoàn tác Kết thúc học', 'student.finish_undo_td': 'Hoàn tác Kết thúc học', 'student.ket_thuc_sang_td_undo': 'Hoàn tác Tạm dừng', 'student.quay_lai_lich': 'Quay lại học: dự kiến thi + kỹ năng học', 'student.hen_quay_lai': 'Hẹn quay lại học', 'student.pause_undo': 'Hoàn tác Tạm dừng', 'student.resume_undo': 'Hoàn tác Quay lại học', 'student.resume_undo_td': 'Hoàn tác Quay lại học', 'student.status_hoan_tac': 'Đổi trạng thái học (đã hoàn tác)', 'student.rejoin_hoan_tac': 'Học lại (đã hoàn tác)', 'student.rejoin_undo_hoan_tac': 'Hoàn tác Học lại', 'student.transfer_hoan_tac': 'Chuyển lớp (đã hoàn tác)', 'student.resume_undo_hoan_tac': 'Hoàn tác Quay lại học', 'student.status': 'Đổi trạng thái học', 'student.transfer': 'Chuyển lớp',
   'student.unarchive': 'Bỏ lưu trữ học viên', 'student.update': 'Sửa thông tin học viên',
   'task.create': 'Tạo công việc', 'task.update': 'Cập nhật công việc',
   'unit_report.link_task': 'Nối công việc vào báo cáo', 'unit_report.save': 'Lưu họp đơn vị', 'unit_report.unlink_task': 'Bỏ công việc khỏi báo cáo',
@@ -126,7 +126,7 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'violation.delete': 'Xoá vi phạm', 'violation.edit': 'Sửa vi phạm', 'violation.record': 'Ghi vi phạm',
   'violation.khong_xu_ly': 'Không xử lý vi phạm', 'violation.khong_xu_ly.hoan_tac': 'Hoàn tác Không xử lý',   // LG-12
   'violation.khoi_phuc': 'Khôi phục vi phạm (về Chờ xử lý)', 'violation.khoi_phuc.hoan_tac': 'Hoàn tác Khôi phục vi phạm',
-  'violation.khoi_phuc_rut': 'Khôi phục vi phạm máy rút', 'violation.khoi_phuc_rut.hoan_tac': 'Hoàn tác Khôi phục vi phạm máy rút',   // N158
+  'violation.khoi_phuc_rut': 'Khôi phục vi phạm hệ thống rút', 'violation.khoi_phuc_rut.hoan_tac': 'Hoàn tác Khôi phục vi phạm hệ thống rút',   // N158
   'violation.ghi_nhan': 'Chỉ ghi nhận vi phạm', 'violation.ghi_nhan.hoan_tac': 'Hoàn tác Chỉ ghi nhận',   // N246
   'work.remind': 'Nhắc việc',
   /* TU-b: trang Tutor. */

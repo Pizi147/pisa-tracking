@@ -13,7 +13,7 @@ import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { DS_JSON, db, docNho, docTruocSauCong, tx, docKhiMo, docTruocGhi } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import {
-  COORDINATION_USER_REMOVE_REASONS, nhanLyDoBo, KET_QUA_BAO_PH, PERMISSIONS,
+  COORDINATION_USER_REMOVE_REASONS, chuHeThong, nhanLyDoBo, KET_QUA_BAO_PH, PERMISSIONS,
   GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, buocTvvViec, laMeetingCx, laViecTvvBaoPh, tenViec, quaHanBaoPh, VIOLATION_CATEGORY_LABEL, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc, nhanLoaiXuLy, nhomChuyenLopCua, reasonNeedsText, tachTenMoTa, tuanLich, nguonBaoPh, type KetQuaBaoPh,
   nhomViPham, kyNangViPham, laQuaCu, ngayTheoGioVN,
 } from '../../../shared/domain/index.ts';
@@ -24,16 +24,17 @@ import { demoToday, gioNay, nowNghiepVu } from '../demoConfig.ts';
 import { datGioHan, gioHan, gioMoiCua, hanKemGio, hanTin } from '../worklist/hanGio.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit, type TinMoi } from '../platform/audit.ts';
-import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
+import { HV_DANG_HOC_SQL, LOP_TU_DAT_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
 import { khongTvvCua, laLeadTvv, tvvConVai, tvvHieuLuc } from '../worklist/viecTvv.ts';
 import { KHONG_TVV_SQL, chonLanLuot, coVai, conVaiO, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
-import { BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, TEN_LAN_SQL, TEN_KHONG_NANG, tenLanXuLy, cauBaoPh, chuTron, type CauPh, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, TEN_GAN_TVV, loaiBaoPh, moTaViPham, tenBaoPh, tenTin, veGiBaoPh, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { BAC_CO_MEETING, CAU_PH_SQL, KHONG_NANG_SQL, LY_DO_VE_TAM, TEN_LAN_SQL, TEN_KHONG_NANG, tenLanXuLy, cauBaoPh, chuTron, type CauPh, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, TEN_GAN_TVV, loaiBaoPh, moTaViPham, tenBaoPh, tenTin, veGiBaoPh, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { loiVeTam } from './sosVeTam.ts';
 import { LT_KHAC, canManageDiscipline, gvcnCuaEm, laLanLoTrinhCu, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac, trangThaiYThuc } from './trangThai.ts';
 import { laNangCap, nguoiLam, nho } from '../platform/nguCanhRequest.ts';
 import type { BoChup } from '../platform/thungRac.ts';
-import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoHopBo, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, docViec, donViec, duongTinViec, ghiLan, goTinHopBo, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam, docTheoDoiLo } from '../worklist/giaoViec.ts';
+import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoHopBo, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, docViec, donViec, duongTinViec, ghiLan, goTinHopBo, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiChuyenLop, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam, docTheoDoiLo } from '../worklist/giaoViec.ts';
 import { tenBaiLop } from '../normal/regular.ts';
 import { banChupBaoPh, deNghiBoCua, docNguonTvv, moTaBaoPhLo, nhanXetSosLuot, noiDungNguonTvv, type DeNghiBo, type MoTaBaoPh } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
@@ -63,7 +64,7 @@ export const LY_DO_HE_THONG = { system_thu_hoi: 'Xử lý đã thu hồi', syste
   system_huy_duyet: 'Head huỷ quyết định duyệt',
   system_meeting_mo_lai: 'GVCN đưa Meeting về Cần xử lý', system_rut_tinh_hinh: 'GV đã rút', system_luu_tru: 'Học viên vào Lưu trữ',
   /* BAOPH-0 (N72 ⑤): nguồn việc TVV gỡ theo điểm (sửa điểm hết trượt / mức SOS đổi) · C8: việc Trao đổi với PH sau Meeting cũ gộp vào việc Trao đổi gia đình cùng lượt. */
-  system_nguon_go: 'Nguồn việc đã gỡ theo điểm', system_thay_mt: 'Thay bởi MT mới', system_gop_trao_doi: 'Gộp vào Trao đổi với PH · Phối hợp SOS', system_sau_thi: 'Lộ trình đã có KQ thi thật',
+  system_nguon_go: 'Nguồn việc đã gỡ theo điểm', system_thay_mt: 'Thay bởi MT mới', system_ve_tam: 'SOS về tạm, chờ đủ điểm', system_gop_trao_doi: 'Gộp vào Trao đổi với PH · Phối hợp SOS', system_sau_thi: 'Lộ trình đã có KQ thi thật',
   /* LPB-0 (N73 ①): việc Trao đổi với PH · Chuyển lớp tự đóng theo lệnh (`classes/lienPhongBan.ts`) — lệnh trở lại thì mở lại. */
   system_lenh_huy: 'Quyết định chuyển lớp đã huỷ', system_chuyen_ngay: 'Đã chuyển lớp ngay hôm nay', system_lenh_khoi_phuc: 'Quyết định chuyển lớp đã khôi phục',
   /* S3 L30 (chủ SP 07/12): bỏ tích "Cần bàn giao" — lệnh vẫn chạy, không tuyến việc; tích lại thì mở lại. */
@@ -329,7 +330,7 @@ function boMeetingXuLy(measureId: number, lyDo: LyDoHeThong, chu: string | null,
   for (const r of ds) {
     ghiLan('meeting', r.id, 'he_thong_bo', lyDo, [LY_DO_HE_THONG[lyDo], chu?.slice(0, 2000)].filter(Boolean).join(' · '), boi);   // cu = mã (mở lại theo mã), moi = chữ nhật ký
   }
-  if (ds.length) baoHopBo('xu_ly_id', measureId);
+  if (ds.length) baoHopBo('xu_ly_id', measureId, lyDo === 'system_thu_hoi');
 }
 /** N282: gỡ hẳn hai phần Meeting của lần xử lý + người theo dõi / lịch sử (id dùng lại). */
 function goMeetingXuLy(measureId: number): void {
@@ -445,7 +446,7 @@ const nhanViecTvvNguon = (r: any): string =>
  * Nguồn người dùng bỏ / xong / Lưu trữ: việc đã theo cùng lúc (`nguonTheoViecTvv`, `dongViecLuuTru`) — không đụng.
  */
 /** Lý do đóng việc TVV vì nguồn bị HỆ THỐNG gỡ (điểm sửa / mức SOS · huỷ lượt · Lộ trình mới / chốt Cuối khoá) — nguồn hồi thì việc mở lại. */
-const NGUON_GO = new Set(['system_nguon_go', 'system_luot_huy', 'system_ket_thuc_lo_trinh', 'system_sau_thi', 'system_cho_buoc_dau', 'system_roi_lop', 'system_thay_mt']);   // N215: em rời lớp của bài
+const NGUON_GO = new Set(['system_nguon_go', 'system_luot_huy', 'system_ket_thuc_lo_trinh', 'system_sau_thi', 'system_cho_buoc_dau', 'system_roi_lop', 'system_thay_mt', 'system_ve_tam']);   // N215: em rời lớp của bài
 /** N46: việc TVV của các lộ trình vừa có / gỡ KQ thi thật — đóng / mở lại theo `dongBoViecTvvLuot`. TRONG tx; hai câu. */
 export function dongBoViecTvvLoTrinh(cycleIds: readonly number[]): void {
   if (!cycleIds.length) return;
@@ -899,7 +900,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     han, gio, quaHan: v.trang_thai === 'mo' && quaHanBaoPh(han, homNay, v.tra_lai_id, gio, gioNay()), trangThai: v.trang_thai, nhanTrangThai: v.trang_thai === 'mo' && v.tra_lai_id ? nhanChoSua(!!v.sua_gvcn) : nhanTrangThai,
     hanMacDinh, hanChon: v.han_chon ?? null, coTheSuaHan: (v.trang_thai === 'mo' || v.trang_thai === 'xong') && xl === 'con' && coTheSuaHan(p, v), lichSuHan: lichSuHan('bao_ph', id),
     xuLy: xl, nhanXuLy: xl === 'con' ? null : LY_DO_HE_THONG[`system_${xl}` as LyDoHeThong],
-    bo: v.trang_thai === 'bo' ? { lyDo: v.bo_ly_do, nhan: nhanLyDo(v.bo_ly_do, v.bo_ly_do_chu), chu: v.bo_ly_do_chu ?? null, luc: v.bo_luc } : null,
+    bo: v.trang_thai === 'bo' ? { lyDo: v.bo_ly_do, nhan: nhanLyDo(v.bo_ly_do, v.bo_ly_do_chu), chu: chuHeThong(v.bo_ly_do_chu ?? null), luc: v.bo_luc } : null,
     /* SĐT phụ huynh chỉ cho người làm việc (TVV / QL) — người chỉ xem trạng thái (GV) không cần. */
     lan, lienHe: ghi ? { ten: v.parent_name ?? null, quanHe: v.parent_relation ?? null, sdt: v.parent_phone ?? null } : { ten: null, quanHe: null, sdt: null },
     coTheGhi: xl === 'con' && ghi,   // RKC-3a: việc đã bỏ vẫn ghi được (ghi = mở lại theo kết quả)
@@ -1054,11 +1055,12 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
   tx(() => {
     /* N279 ④: một lần bấm báo nhiều nội dung của một HV = MỘT sự việc → gom tin, gửi sau vòng lặp: mỗi người một tin mỗi HV, kể đủ nội dung. */
     const moLaiSos: (number | null)[] = [];
-    const tinXong: (TinTheoDoi & { ve: string; ten: string })[] = [], tinGvcn = new Map<string, { tin: TinMoi; ids: number[]; ten: string }>(), tinGui = new Map<string, TinMoi>();
+    const tinXong: (TinTheoDoi & { ve: string; ten: string; lenh: number | null })[] = [], tinGvcn = new Map<string, { tin: TinMoi; ids: number[]; ten: string }>(), tinGui = new Map<string, TinMoi>();
     for (const id of ids) {
       const x = loadViec(id);
       requireGhi(p, x);
       /* RKC-3a: việc đã kết thúc (bỏ) vẫn ghi lần liên hệ được — ghi = việc mở lại theo kết quả (xong / còn mở); nhật ký giữ trạng thái trước. */
+      if (x.trang_thai === 'bo' && x.bo_ly_do === LY_DO_VE_TAM) throw loiVeTam();
       if (daRutBaoPh(x)) throw badRequest('Nội dung đã rút — không cần báo PH.');
       const xl = xuLyCon(x);
       if (xl !== 'con') throw badRequest(`${LY_DO_HE_THONG[`system_${xl}` as LyDoHeThong]} — việc Trao đổi với PH chỉ xem.`);
@@ -1078,7 +1080,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
       const gvcnVp = sau === 'xong' && x.tinh_hinh_id == null && x.phoi_hop_id == null && x.lenh_chuyen_id == null && x.nhac_nho_id == null /* N301: GVCN theo dõi việc → tin "Có kết quả" */ ? gvcnCuaEm(x.student_id, homNay).gvcn : null;
       if (sau === 'xong') {
         tinXong.push({ id, ve: veCua(x), ten: x.full_name, suKien: 'ket_qua', tieuDe: tenBaoPh(veCua(x), x.full_name), chiTiet: ghiChu, khoa: lanId, studentId: x.student_id,
-          them: nhanMacDinhBaoPh(x), boQua: [gvcnVp, x.th_gui ?? null], ...giuChinhSos(x.phoi_hop_id) });   // N273 c3 · c22: người giữ việc chính SOS; link mở thẳng việc (không về hồ sơ)   // BAOPH-0: người gửi tình hình nhận tin riêng dưới
+          them: nhanMacDinhBaoPh(x), lenh: x.lenh_chuyen_id ?? null, boQua: [gvcnVp, x.th_gui ?? null], ...giuChinhSos(x.phoi_hop_id) });   // N273 c3 · c22: người giữ việc chính SOS; link mở thẳng việc (không về hồ sơ)   // BAOPH-0: người gửi tình hình nhận tin riêng dưới
       }
       /* TL-1 (N61): TVV không bị chặn — báo PH xong khi đang "Chờ GV sửa" → yêu cầu trả lại còn mở tự đóng "TVV đã báo PH". Gọi TRƯỚC khi việc sang xong:
          hạn tính lại (hôm nay + 4) nên lần báo này không bị tính trễ ở sổ nghĩa vụ / "Trao đổi với PH đúng hạn" (rà #1927 (3)). */
@@ -1106,6 +1108,9 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
       writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph', entityType: 'discipline_measure', entityId: x.measure_id,
         entityLabel: `${x.student_code} · Trao đổi với PH · ${x.nhan}`, before: { trangThai: x.trang_thai }, after: { trangThai: sau, ketQua, ngay, ghiChu } });
     }
+    /* N539 ㉑: báo PH chuyển lớp xong → chỉ người liên quan của lệnh. Một câu cho cả lần ghi. */
+    const lienQuan = nguoiChuyenLop(tinXong.flatMap((x) => x.lenh ?? []));
+    for (const x of tinXong) { const chi = x.lenh != null ? lienQuan.get(x.lenh) : undefined; if (chi) { x.chi = chi; x.them = [...x.them ?? [], ...chi]; } }
     docTruocGhi([...docTheoDoiLo('bao_ph', tinXong.map((x) => x.id)), ...(tinGvcn.size ? [() => tinVpChuaDoc([...tinGvcn.values()].map((x) => x.tin.entityId as number))] : []), () => dongBoViecChinh({ baoPh: ids, boi: p.userId })]);
     baoTheoDoiLo('bao_ph', tinXong, p.userId, (ds) => tenTin('bao_ph', tenBaoPh(gopVe((ds as typeof tinXong).map((d) => d.ve)), (ds as typeof tinXong)[0].ten)).slice(0, 200));
     if (tinGvcn.size) {
@@ -1351,7 +1356,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
        LEFT JOIN enrollments e ON e.id = (SELECT MAX(x.id) FROM enrollments x WHERE x.student_id = s.id AND x.status = 'active')
        LEFT JOIN classes c ON c.id = e.class_id
       WHERE v.trang_thai = 'mo'${o.studentId ? ' AND v.student_id = ?' : ''}
-        AND (pa.id IS NULL OR (pa.status != 'cancelled' AND NOT ${LUOT_SAU_THI_SQL('pa')}))`;   // N46 (rà #2233 P1-4): việc theo lượt sau thi thật / lượt huỷ không còn là việc
+        AND (pa.id IS NULL OR (pa.status != 'cancelled' AND NOT ${LOP_TU_DAT_SQL('pa.class_id')} AND NOT ${LUOT_SAU_THI_SQL('pa')}))`;   // N539 ㉖ · N46 (rà #2233 P1-4): việc theo lượt sau thi thật / lượt huỷ không còn là việc
   const em = o.studentId ? [o.studentId] : [];
   const rows = docNho(   // TOC-DO-2511: nhớ trong request; chép dòng — dưới còn push + gán `r.nhan`
     `${COT}${baoPhCuKhiKiem.bat ? ' AND (s.consultant_user_id = ? OR ? = 1)' : gvXem || pv.all ? '' : !ql ? ` AND (s.consultant_user_id = ?${lead ? ' OR v.nguoi_luat = ?' : ''})`

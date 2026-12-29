@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { chuTron } from '../../../shared/domain/chuDinhDang.ts';
@@ -5,6 +6,7 @@ import { duongThongBao } from '../../../shared/domain/duongHoSo.ts';
 import { xepTin, type TinXep } from '../../../shared/domain/tinChuong.ts';
 import { choDay, type TinDay } from './dayTin.ts';
 import { nguoiLam } from './nguCanhRequest.ts';
+import type { Principal } from '../permissions.ts';
 
 /** OV-13j: nguồn của lần ghi (vd "Sửa cả lớp MB FT 101") — `voiNguon` đặt trong lúc chạy `fn` (đồng bộ), `writeAudit` ghi kèm `_nguon` vào `after_json`. */
 let nguonHienTai: string | null = null;
@@ -16,12 +18,34 @@ export function voiNguon<T>(nguon: string, fn: () => T): T {
 const kemNguon = (after: unknown, nguon = nguonHienTai) =>
   nguon ? { ...(after && typeof after === 'object' ? after : {}), _nguon: nguon } : after;
 
+/**
+ * Đợt 62h: HỆ THỐNG THI HÀNH LỊCH HẸN (Bước tiếp hẹn tuần, quyết định chuyển lớp, hẹn Quay lại học, lịch đổi phân công). Trong lúc chạy `fn` (đồng bộ) mọi dòng nhật ký giữ
+ * `actor_user_id` thật và thêm `_theoHen` = [khoá của lượt, người hẹn, việc]: Lịch sử ghi "Hệ thống · theo hẹn của …", các dòng cùng lượt gộp một khối. Quyền không đổi.
+ */
+type LuotHen = { luot: string; viec: string; nguoi?: number };
+let luotHen: LuotHen | null = null;
+function trongLuotHen<T>(l: LuotHen | null, fn: () => T): T {
+  const cu = luotHen;
+  luotHen = l;
+  try { return fn(); } finally { luotHen = cu; }
+}
+export const theoHen = <T>(viec: string, fn: () => T): T => trongLuotHen({ luot: randomBytes(16).toString('hex'), viec }, fn);
+/** Một lượt gồm quyết định của nhiều người: dòng nhật ký trong `fn` ghi đúng người hẹn của dòng đó. Ngoài lượt hẹn thì không đổi gì. */
+export const cuaNguoiHen = <T>(nguoi: number, fn: () => T): T => trongLuotHen(luotHen && { ...luotHen, nguoi }, fn);
+const HE_THONG = 'Hệ thống', THEO_HEN = ' · theo hẹn của ';
+/** Người thực hiện dùng cho tin trong lượt hẹn ("Hệ thống · theo hẹn của … đã …"); quyền, id giữ nguyên. Ngoài lượt hẹn trả đúng `p`. */
+export const vaiTheoHen = (p: Principal, ten = p.fullName): Principal => (luotHen ? { ...p, fullName: ten && ten !== HE_THONG ? `${HE_THONG}${THEO_HEN}${ten}` : HE_THONG } : p);
+/** Người của dòng nhật ký `a` (nối bảng `users u`) và tên hiện ở Lịch sử. */
+export const NGUOI_NK = `COALESCE(json_extract(a.after_json, '$._theoHen[1]'), a.actor_user_id)`;
+export const TEN_NK = `CASE WHEN json_extract(a.after_json, '$._theoHen') IS NULL THEN u.full_name ELSE '${HE_THONG}' || COALESCE('${THEO_HEN}' || u.full_name, '') END`;
+
 type DongAudit = {
   actorUserId: number | null; action: string; entityType: string;
   entityId?: number | null; entityLabel?: string | null; before?: unknown; after?: unknown;
 };
 const cotAudit = (a: DongAudit, luc: string) => {
-  const after = kemNguon(a.after);
+  const goc = kemNguon(a.after);
+  const after = luotHen ? { ...(goc && typeof goc === 'object' ? goc : {}), _theoHen: [luotHen.luot, luotHen.nguoi ?? a.actorUserId, luotHen.viec] } : goc;
   return [a.actorUserId, a.action, a.entityType, a.entityId ?? null, a.entityLabel ?? null,
     a.before === undefined ? null : JSON.stringify(a.before), after === undefined ? null : JSON.stringify(after), luc];
 };

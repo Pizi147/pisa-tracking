@@ -12,7 +12,7 @@
 import { DS_JSON, db, tx } from '../db.ts';
 import { can, loadPrincipal, type Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
-import { CAM_XUC, PERMISSIONS, TRAN_CHU_DAI, tenTin, type CamXuc } from '../../../shared/domain/index.ts';
+import { CAM_XUC, PERMISSIONS, TRAN_CHU_DAI, tenDotBcPh, tenTin, type CamXuc } from '../../../shared/domain/index.ts';
 import { requireViewClass, requireViewStudent } from '../yThuc/access.ts';
 import { headCua, headGdcnO } from './nguoiNhan.ts';
 import { gvcnCuaLop } from './theoDoiMacDinh.ts';
@@ -83,6 +83,8 @@ export function congBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): Cong
 function congViec(p: Principal | null, loai: LoaiBinhLuan, id: number): Cong {
   if (loai === 'van_hanh') {
     const m = p ? mucXemViec(p, id) : 'du';
+    /* Chỉ đọc nhờ danh sách (Admin, Lead BPXL) — vẫn bình luận được nếu vốn qua cổng hệ của tuyến (`congBinhLuan`). */
+    if (m === 'doc') { const he = heCua(loai, id); return { ...congViec(null, loai, id), ...(he && trongHe(p!, he) ? { chiBl: he } : { chiDoc: true as const }) }; }
     if (!m) throw forbidden('Công việc này không được giao cho bạn.');
     /* PR-35b (N152 · N267): người chỉ thấy bước trong Tuyến đọc + trả lời bình luận, nhưng chỉ đọc → "@" theo luật người chỉ-bình-luận (không tạo Theo dõi). */
     return { tieuDe: '', studentId: null, ...(m === 'tuyen' ? { chiBl: heCua('van_hanh', id) ?? { ids: new Set<number>(), qua: new Set<number>(), cn: null } } : {}),
@@ -112,7 +114,7 @@ function congViec(p: Principal | null, loai: LoaiBinhLuan, id: number): Cong {
     const td = JSON.parse(k.td) as number[];
     const vai = p!.grants.some((g) => ['office_admin', 'manager', 'branch_director', 'system_admin'].includes(g.roleKey) && (g.branchId == null || g.branchId === cn));
     if (!vai && !td.includes(p!.userId)) throw forbidden('Bạn không xem được việc này.');
-    return { tieuDe: k.nhan ?? 'Theo dõi báo cáo PH', studentId: null, khoa: k.khoa, them: () => [...nguoiVaiCuaChiNhanh(cn, 'office_admin'), ...td] };
+    return { tieuDe: k.nhan ? tenDotBcPh(k.nhan) : 'Báo cáo PH', studentId: null, khoa: k.khoa, them: () => [...nguoiVaiCuaChiNhanh(cn, 'office_admin'), ...td] };
   }
   if (loai === 'case') {
     const { c, giu } = kiemXemCase(p!, id);   // `p` null chỉ khi qua cổng hệ; `heCua` không dựng hệ cho Case
@@ -187,7 +189,7 @@ function camXucCua(p: Principal, ids: readonly number[]): Map<number, CamXuc[]> 
 }
 
 /**
- * GET của khối Bình luận: danh sách + `chiDoc` (web ẩn ô viết). Viết được hay không tính theo TỪNG việc, bằng đúng cổng của `vietBinhLuan` với quyền thật `p`;
+ * GET của khối Bình luận: danh sách + `chiDoc` (web ẩn ô viết). Viết được hay không tính theo TỪNG việc, bằng đúng cổng của `vietBinhLuan` với quyền thật `p` (route bỏ phần xem kéo dài N550, như mọi request ghi);
  * `pXem` = quyền đọc của đường GET (có thể mở thêm theo N368 ④). Người viết được: không thêm câu nào.
  */
 export function docBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, pXem: Principal = p): { chiDoc: boolean; ds: DongBinhLuan[] } {
@@ -196,7 +198,7 @@ export function docBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, pXem: 
     return { chiDoc: !!chiDoc, ds: dsSauCong(p, loai, id) };
   } catch (e: any) {
     if (pXem === p || (e?.status !== 403 && e?.status !== 404)) throw e;
-    return { chiDoc: true, ds: dsBinhLuan(pXem, loai, id) };
+    return { chiDoc: true, ds: dsBinhLuan(pXem, loai, id).map((d) => ({ ...d, cuaToi: false, xoaDuoc: false })) };   // cổng ghi đã đóng: không mời Sửa, Xoá bình luận cũ
   }
 }
 

@@ -458,7 +458,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     schedule.setClassProgress(P.admin, lop, { startPeriodId: pid(W(1)), dao: r.dao }); xoaNho();
     assert([vao, mt0].every((h, i) => batDau(h.cy) === W(1) && lich(h.cy) === goc[i]), 'Hoàn tác');
   }));
-  check('N365 · xem trước kèm MT xếp tay sẽ đứng yên (`giu`), cả ba đường; MT đã có điểm, đã qua, vắng thì không kể; về đúng tuần đề xuất thì không kể', () => {
+  check('N365 · xem trước kèm MT xếp tay sẽ đứng yên (`giu`), cả ba đường; không MT nào dời thì MT đã có điểm, đã qua, vắng không kể (có MT dời: 62e-12); về đúng tuần đề xuất thì không kể', () => {
     for (const [ten, mo] of Object.entries(DUONG)) thu(() => {
       const { lop, hv: [h] } = lopFt(1, [1]), d = mo(lop, h);
       const giu = (w: string) => { xoaNho(); return (d.xem(w) as any[]).filter((x) => x.giu).map((x) => `${x.studentId === h.sid}:${x.mt}:${x.tuanCu}`).join(' '); };

@@ -1,9 +1,10 @@
 import { db } from '../db.ts';
 import { can, vaiPhVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
-import { NHAN_SAU_THI, coONhapLienHe, kyThiCuaChuongTrinh, nhanHanhDongNhatKy, PERMISSIONS, STUDENT_STATUS_LABEL, tuanLich, type LuaChonSauThi, tenRoute } from '../../../shared/domain/index.ts';
+import { NHAN_SAU_THI, coONhapLienHe, kyThiCuaChuongTrinh, nhanHanhDongNhatKy, PERMISSIONS, STUDENT_STATUS_LABEL, tuanLich, chuMon, chuTargetKck, tachKck, type LuaChonSauThi, tenRoute } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { fmtBand, ngayNgan } from '../../../shared/domain/display.ts';
+import { NGUOI_NK, TEN_NK } from '../platform/audit.ts';
 
 /**
  * OV-13j — LỊCH SỬ SỬA THÔNG TIN HỌC VIÊN (chủ SP 15/10): ai sửa gì, cũ → mới. Đọc `audit_logs` của em (entity `student`) và các lộ trình của em
@@ -51,6 +52,9 @@ const TRUONG: Record<string, [string, LoaiLichSu, Kieu]> = {
   /* OV-13m: Bước tiếp sau thi (`cycle.buoc_tiep`). */
   buoc_tiep: ['Bước tiếp', 'trang-thai', 'buocTiep'],
   buoc_tiep_hen: ['Hẹn bắt đầu', 'trang-thai', 'tuanNgay'],
+  /* Đợt 62h: các ô của Bước tiếp, so với lần ghi liền trước (`oBuocTiep`) — nhật ký không có khoá tên này. */
+  bt_lop: ['Lớp', 'target', 'chu'], bt_route: ['Lộ trình', 'target', 'chu'], bt_mon: ['Môn học', 'target', 'chu'], bt_target: ['Target', 'target', 'chu'],
+  bt_so_mt: ['Số lượng MT', 'target', 'chu'], bt_thi: ['Thi tiếp', 'target', 'chu'], bt_ngay: ['Ngày', 'trang-thai', 'chu'], bt_ly_do: ['Lý do', 'trang-thai', 'chu'],
   /* OV-13q: Gia hạn / Bỏ gia hạn sau thi. */
   han_sau_thi: ['Hạn sau thi', 'trang-thai', 'ngay'],
   /* OV-15g: Lịch thi (OV-15f, nhật ký `lich_thi.luu`) — kết luận họp, tháng, ghi chú. */
@@ -65,15 +69,16 @@ const cot = (k: string) => BIET_DANH[k] ?? k.replace(/[A-Z]/g, (c) => `_${c.toLo
 
 /** Việc được đọc. Nhật ký `learning_cycle` của lộ trình (cycle.status…) dùng `status` khác nghĩa — chỉ đọc trường của các việc dưới đây. */
 const HANH_DONG = ['student.create', 'student.update', 'student.status', 'student.rejoin', 'student.rejoin_undo', 'student.finish_undo', 'student.pause_undo', 'student.resume_undo',
+  'student.status_hoan_tac', 'student.rejoin_hoan_tac', 'student.transfer_hoan_tac', 'student.resume_undo_td', 'student.finish_undo_td',
   'student.archive', 'student.unarchive', 'student.transfer', 'cycle.create', 'cycle.update', 'cycle.target.revise', 'cycle.baseline.set', 'cycle.baseline.clear', 'cycle.buoc_tiep', 'cycle.han_sau_thi', 'lich_thi.luu', 'cycle.mon_dang_ky'];
 /** Việc tự nói nguồn (chữ của Nhật ký Quản trị); sửa thường thì không ghi nguồn. */
-const CO_NGUON = new Set(['student.rejoin', 'student.rejoin_undo', 'student.finish_undo', 'student.pause_undo', 'student.resume_undo', 'student.transfer', 'cycle.create']);
+const CO_NGUON = new Set(['student.rejoin', 'student.rejoin_undo', 'student.finish_undo', 'student.pause_undo', 'student.resume_undo', 'student.resume_undo_td', 'student.finish_undo_td', 'student.transfer', 'cycle.create']);
 const BO_QUA_CYCLE = new Set(['status']);   // trạng thái lộ trình ≠ trạng thái học của em
 const CUA_LICH_THI = new Set(['ket_luan', 'thang', 'ghi_chu']);   // chỉ đọc ở nhật ký `lich_thi` — việc khác có thể dùng cùng tên khoá
 /** Việc của MỘT lần lưu form (hồ sơ + lộ trình + Target + đầu vào) — chỉ những việc này gộp; Tạm dừng rồi Quay lại học là hai khối. */
 const GOP = new Set(['student.update', 'cycle.update', 'cycle.target.revise', 'cycle.baseline.set', 'cycle.baseline.clear', 'lich_thi.luu', 'cycle.mon_dang_ky']);   // OV-15g: Chốt ngày = lịch thi + ngày thi
 
-export type DongLichSu = { id: number; luc: string; nguoi: string; nguon: string | null; truong: { ten: string; cu: string | null; moi: string | null }[] };
+export type DongLichSu = { id: number; luc: string; nguoi: string; nguon: string | null; truong: { ten: string; cu: string | null; moi: string | null; heThong?: true }[] };
 
 const TRANG = 20;
 const LO = 60;
@@ -89,16 +94,16 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
 
   const ph = HANH_DONG.map(() => '?').join(',');
   const cau = conn.prepare(
-    `SELECT a.id, a.action, a.entity_type et, a.before_json b, a.after_json f, a.created_at luc, a.actor_user_id uid, u.full_name ten,
+    `SELECT a.id, a.action, a.entity_type et, a.before_json b, a.after_json f, a.created_at luc, a.actor_user_id uid, ${TEN_NK} ten, ${COT_BT_TRUOC} bt,
             (SELECT CASE WHEN x.route IS NULL THEN x.programme_code END FROM learning_cycles x WHERE a.entity_type IN ('learning_cycle', 'lich_thi') AND x.id = a.entity_id) ct
-       FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
+       FROM audit_logs a LEFT JOIN users u ON u.id = ${NGUOI_NK}
       WHERE a.action IN (${ph}) AND a.id < ?
         AND ((a.entity_type = 'student' AND a.entity_id = ?)
           OR (a.entity_type IN ('learning_cycle', 'lich_thi') AND a.entity_id IN (SELECT id FROM learning_cycles WHERE student_id = ?)))
       ORDER BY a.id DESC LIMIT ?`,
   );
 
-  type Tho = { id: number; luc: string; uid: number | null; nguoi: string; nguon: string | null; hd: Set<string>; doi: Map<string, [unknown, unknown]>; ct: string | null };
+  type Tho = { id: number; luc: string; uid: number | null; nguoi: string; nguon: string | null; hd: Set<string>; doi: Map<string, [unknown, unknown]>; ct: string | null; luot: string | null };
   const khoi: Tho[] = [];
   let truoc = q.truoc ?? Number.MAX_SAFE_INTEGER;
   let conNua = true;
@@ -111,14 +116,14 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
       const f = docJson(r.f);
       const doi = doiCuaDong(r, f, loai);
       if (!doi.size) continue;
-      const nguon = (typeof f._nguon === 'string' ? f._nguon : null) ?? (CO_NGUON.has(r.action) ? nhanHanhDongNhatKy(r.action) : null);
-      const tr = khoi[khoi.length - 1];
-      /* Sắp mới → cũ: dòng này CŨ hơn khối trước — giá trị cũ của nó là "cũ" của cả khối. */
-      if (tr && tr.uid === r.uid && tr.nguon === nguon && Math.abs(Date.parse(tr.luc) - Date.parse(r.luc)) <= 5000
-        && GOP.has(r.action) && [...tr.hd].every((x) => GOP.has(x))) {
-        for (const [c, [cu, moi]] of doi) tr.doi.set(c, [cu, tr.doi.get(c)?.[1] ?? moi]);
+      const nguon = viecHen(f) ?? (typeof f._nguon === 'string' ? f._nguon : null) ?? (CO_NGUON.has(r.action) ? nhanHanhDongNhatKy(r.action) : null);
+      const tr = khoi[khoi.length - 1], luot = luotCuaHen(f);
+      /* Sắp mới → cũ: dòng này CŨ hơn khối trước — giá trị cũ của nó là "cũ" của cả khối. Đợt 62h: một lượt thi hành hẹn = một khối, mọi việc. */
+      if (tr && tr.luot === luot && (luot || (tr.uid === r.uid && tr.nguon === nguon && Math.abs(Date.parse(tr.luc) - Date.parse(r.luc)) <= 5000
+        && GOP.has(r.action) && [...tr.hd].every((x) => GOP.has(x))))) {
+        for (const [c, [cu, moi]] of doi) tr.doi.set(c, [cu, tr.doi.has(c) ? tr.doi.get(c)![1] : moi]);   // mới nhất là "trống" cũng phải giữ
         tr.id = r.id; tr.hd.add(r.action); tr.ct ??= ctCua(r, f);
-      } else khoi.push({ id: r.id, luc: r.luc, uid: r.uid, nguoi: r.ten ?? 'Hệ thống', nguon, hd: new Set([r.action]), doi, ct: ctCua(r, f) });
+      } else khoi.push({ id: r.id, luc: r.luc, uid: r.uid, nguoi: r.ten ?? 'Hệ thống', nguon, hd: new Set([r.action]), doi, ct: ctCua(r, f), luot });
     }
   }
   /* Còn dòng chưa đọc → khối cuối có thể nối tiếp ở trang sau: bỏ, đọc lại từ đó (con trỏ = id nhỏ nhất đã giữ). */
@@ -130,7 +135,7 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
   const dong = trang.map((k) => ({
     id: k.id, luc: k.luc, nguoi: k.nguoi, nguon: k.nguon,
     truong: [...k.doi].sort((x, y) => THU_TU.indexOf(x[0]) - THU_TU.indexOf(y[0]))
-      .map(([c, [cu, moi]]) => ({ ten: TRUONG[c][0], cu: hien(c, cu, ten, k.ct), moi: hien(c, moi, ten, k.ct) }))
+      .map(([c, [cu, moi]]) => ({ ten: TRUONG[c][0], cu: hien(c, cu, ten, k.ct), moi: hien(c, moi, ten, k.ct), ...(c.startsWith('bt_') && c !== 'bt_ly_do' ? { heThong: true as const } : {}) }))
       .filter((x) => x.cu !== x.moi && !(anPh && TEN_TRUONG_PH.has(x.ten)) && !(anGhiChu && x.ten === TEN_GHI_CHU))
       .filter((x, i, ds) => ds.findIndex((y) => y.ten === x.ten) === i),   // tuần thi + tháng thi cùng đổi (cùng tên) → giữ tuần
   })).filter((d) => d.truong.length);
@@ -151,16 +156,20 @@ export function xemLichSuHv(p: Principal, studentId: number): boolean {
 }
 
 /** Trường đã biết đổi trong MỘT dòng nhật ký (dòng cũ ghi cả hàng, dòng mới chỉ trường đổi — cùng cách so). */
-function doiCuaDong(r: { action: string; et: string; b: string | null }, f: Record<string, any>, loai: string | null): Map<string, [unknown, unknown]> {
+function doiCuaDong(r: { action: string; et: string; b: string | null; bt?: string | null }, f: Record<string, any>, loai: string | null): Map<string, [unknown, unknown]> {
   const b = docJson(r.b);
   const doi = new Map<string, [unknown, unknown]>();
   for (const k of new Set([...Object.keys(b), ...Object.keys(f)])) {
     const c = cot(k);
     if (!TRUONG[c] || (r.et === 'learning_cycle' && BO_QUA_CYCLE.has(c)) || (r.et === 'lich_thi') !== CUA_LICH_THI.has(c)) continue;
     if (loai && TRUONG[c][1] !== loai) continue;
+    if (c === 'buoc_tiep' && r.action !== 'cycle.buoc_tiep') continue;   // Đợt 62h: `student.status` ghi cờ `buocTiep: true`, không phải lựa chọn
     if (!(k in f) && r.action !== 'student.create') continue;   // trường chỉ có ở `before` (vd ghi danh giữ) — không phải đổi
     doi.set(c, c === 'route' ? [tenRoute(b), tenRoute(f)] : [b[k] ?? null, f[k] ?? null]);   // N381: "Khác" → tên đã đặt
   }
+  /* Đợt 62h: học lại luôn bỏ lưu trữ mà nhật ký không ghi. Trong khối của một lượt hẹn (kết thúc rồi học lại ngay) phải bù, không thì khối ghi HV bị lưu trữ. */
+  if (r.action === 'student.rejoin' && viecHen(f) && b.archivedAt && (!loai || TRUONG.archived_at[1] === loai)) doi.set('archived_at', [b.archivedAt, null]);
+  if (r.action === 'cycle.buoc_tiep') for (const [c, v] of oBuocTiep(f, r.bt ?? null)) if (!loai || TRUONG[c][1] === loai) doi.set(c, v);
   return doi;
 }
 
@@ -196,6 +205,45 @@ export function truongSuaCaLop(tu: number, den: number): { ten: string; cu: stri
       .filter((x) => x.cu !== x.moi).filter((x, i, ds) => ds.findIndex((y) => y.ten === x.ten) === i);
   });
 }
+
+/**
+ * Đợt 62h: các ô của Bước tiếp mà lần ghi này đổi, so với lần ghi LIỀN TRƯỚC của cùng lộ trình (`COT_BT_TRUOC`, cùng câu đọc). Đọc được cả dòng ghi trước đợt này: mỗi lần
+ * chọn vốn đã lưu đủ lựa chọn (`vao`). Lộ trình mới / Học tiếp: chỉ khi đang HẸN (áp ngay thì lớp, môn, Target… đã có dòng nhật ký riêng). Tạm dừng / Kết thúc: Ngày, Lý do.
+ */
+export const COT_BT_TRUOC = `CASE WHEN a.action = 'cycle.buoc_tiep' THEN (SELECT json_extract(t.after_json, '$.vao', '$.lopMoiCode') FROM audit_logs t
+  WHERE t.entity_type = 'learning_cycle' AND t.action = 'cycle.buoc_tiep' AND t.entity_id = a.entity_id AND t.id < a.id AND json_type(t.after_json, '$.buocTiep') IS NOT NULL ORDER BY t.id DESC LIMIT 1) END`;
+export const TEN_O_BT = (k: string): string => TRUONG[k][0];
+const GIU = 'Giữ như cũ';
+const O_BT = ['bt_lop', 'bt_route', 'bt_mon', 'bt_target', 'bt_so_mt', 'bt_thi', 'bt_ngay', 'bt_ly_do'] as const;
+export function oBuocTiep(f: Record<string, any>, truoc: string | null): Map<string, [string | null, string | null]> {
+  const doi = new Map<string, [string | null, string | null]>();
+  const dung = (v: any) => v?.chon === 'tam_dung' || v?.chon === 'ket_thuc';
+  if (!f.buocTiep || !f.vao || (!dung(f.vao) && !f.buocTiepHen)) return doi;
+  let cu: any = null, lopCu: string | null = null;
+  try { [cu, lopCu] = JSON.parse(truoc ?? '[null,null]'); } catch { /* dòng cũ hỏng → coi như chưa có lần trước */ }
+  if (cu && dung(cu) !== dung(f.vao)) cu = null;   // hai nhóm ô khác nhau
+  const chu = (v: any, lop: string | null | undefined): Record<(typeof O_BT)[number], string | null> => {
+    const { so, kck } = tachKck(v.mucTieu);
+    const mon = v.monDangKy === undefined ? GIU : (() => { try { return chuMon(v.monDangKy); } catch { return null; } })();
+    return {
+      bt_lop: v.lopMoiId ? lop ?? `#${v.lopMoiId}` : GIU, bt_route: v.route ? tenRoute(v) : null, bt_mon: mon,
+      bt_target: v.boTarget ? 'Bỏ Target' : v.mucTieu == null ? GIU : chuTargetKck(so === '' || !Number.isFinite(Number(so)) ? null : Number(so), kck),
+      bt_so_mt: v.soMt ? String(v.soMt) : null, bt_thi: v.thiTiep ? (/^\d{4}-\d{2}$/.test(v.thiTiep) ? `${v.thiTiep.slice(5)}/${v.thiTiep.slice(0, 4)}` : ngayNgan(v.thiTiep)) : null,
+      bt_ngay: v.date ? ngayNgan(v.date) : null, bt_ly_do: v.lyDo ?? null,
+    };
+  };
+  const moi = chu(f.vao, f.lopMoiCode), xua = cu && chu(cu, lopCu);
+  for (const k of O_BT) {
+    /* Lần chọn đầu: chỉ ô người chọn đã đặt. Học tiếp giữ lộ trình nên không có ô Lộ trình để so. */
+    if (xua ? xua[k] === moi[k] || (k === 'bt_route' && !moi[k]) : !moi[k] || moi[k] === GIU || (k === 'bt_mon' && !f.vao.monDangKy)) continue;
+    doi.set(k, [xua ? xua[k] : null, moi[k]]);
+  }
+  return doi;
+}
+
+/** Đợt 62h: việc (vd "Học tiếp") và khoá lượt của dòng do hệ thống thi hành lịch hẹn (`theoHen`, audit.ts); dòng khác → null. */
+export const viecHen = (f: Record<string, any>): string | null => (Array.isArray(f._theoHen) ? f._theoHen[2] ?? null : null);
+export const luotCuaHen = (f: Record<string, any>): string | null => (Array.isArray(f._theoHen) ? f._theoHen[0] ?? null : null);
 
 function docJson(s: string | null): Record<string, any> {
   try { const v = JSON.parse(s ?? 'null'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }

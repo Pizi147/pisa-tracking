@@ -62,7 +62,7 @@ export function buildPrMtDemo(ctx: BuildCtx): { students: number } {
       .run(den.id, a.id, skill);
     conn.prepare(
       `INSERT INTO attempt_schedule_history (attempt_id, action, field, old_value, new_value, reason, actor_user_id, created_at)
-       VALUES (?, 'skill_week_moved_absence', ?, ?, ?, 'Không dự thi — máy tự dời', NULL, ?)`,
+       VALUES (?, 'skill_week_moved_absence', ?, ?, ?, 'Không dự thi — hệ thống tự dời', NULL, ?)`,
     ).run(a.id, skill, ensurePeriod(tu).code, den.code, nowIso());
     recomputeCompletionWeek(a.id, null);
   };

@@ -19,8 +19,8 @@ export const EN_LUAT_NX_MT = {
   'Số nguyên 1–20': 'Whole number 1–20',
   'Số lượng MT: số nguyên 1–20': 'No. of MTs: whole number 1–20',
   'Trống = mặc định lộ trình': 'Blank = route default',
-  'Trống = mặc định lộ trình. Tăng thì máy xếp thêm MT.': 'Blank = route default. Raising it schedules more MTs.',
-  'Số MT HV mua (1–20) — máy xếp đủ số này. Trống vẫn lưu, HV vào nhóm Thiếu thông tin tới khi ghi.': 'MTs the student bought (1–20) — the system schedules this many. Blank still saves; the student shows under Missing info until filled.',
+  'Trống = mặc định lộ trình. Tăng thì hệ thống xếp thêm MT.': 'Blank = route default. Raising it schedules more MTs.',
+  'Số MT HV mua (1–20) — hệ thống xếp đủ số này. Trống vẫn lưu, HV vào nhóm Thiếu thông tin tới khi ghi.': 'MTs the student bought (1–20) — the system schedules this many. Blank still saves; the student shows under Missing info until filled.',
   'Đã huỷ hẹn': 'Schedule cancelled',   // N254: Huỷ hẹn Bước tiếp — có Hoàn tác
   'Bước tiếp vừa được người khác đổi, tải lại để xem.': 'Someone else just changed the next step — reload to see it.',   // N254: sửa ô trên panel cũ → 409
   'Hẹn {tuan}': 'Scheduled {tuan}',   // N254: chip hồ sơ HV lúc Học tiếp đang hẹn

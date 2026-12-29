@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { GIAI_THICH_KCK, KCK, kyNangThiLai, laMt0DauVao, mondayOfDate, ngay, roundToHalf, shortDate, soMoc, tenBaiThuong, tuanLich } from '@shared/domain/index.ts';
+import { GIAI_THICH_KCK, KCK, kyNangThiLai, laMt0DauVao, mondayOfDate, ngay, overallTam, shortDate, soMoc, tenBaiThuong, tuanLich } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { api, invalidate, invalidateGop } from '../../../lib/api.ts';
 import { fmtBand } from '../../../lib/format.ts';
@@ -47,9 +47,10 @@ export function mocDuong(cy: LoTrinhMoc, attempts: readonly LuotMoc[], homNay: s
   const mt0 = attempts.find((a) => laMt0DauVao(a, dauVaoId));
   const ds: Moc[] = attempts.filter((a) => a.status !== 'cancelled' && !!a.weekStart && a !== mt0).map((a) => {
     const co = cy.ratio ? [] : BO_MON.flatMap(([k]) => (a.bands?.[k] != null && (!hocLai || hoc!.has(k)) ? [[k, a.bands[k]!] as [BoMon, number]] : []));
-    const v = cy.ratio ? a.tyLeTong ?? null : hocLai ? null : a.overall ?? (co.length ? roundToHalf(co.reduce((s, x) => s + x[1], 0) / co.length) : null);
+    const tam = cy.ratio || hocLai || a.overall != null ? null : overallTam(a.bands);
+    const v = cy.ratio ? a.tyLeTong ?? null : hocLai ? null : a.overall ?? tam?.v ?? null;
     const thieu = cy.ratio ? v != null && (a.scored ?? 0) < (a.required ?? 0) ? `${a.scored}/${a.required}` : null
-      : !hocLai && a.overall == null && co.length ? `${co.length}/${BO_MON.length}` : null;
+      : tam?.du ?? null;
     const ten = cy.ratio ? tenBaiThuong(attempts, a) : a.kind === 'mt0' ? 'MT0' : `Mock Test ${a.attemptNo}`;
     const coDiem = v != null || (hocLai && co.length > 0);
     return { khoa: `mt${a.id}`, loai: 'mt', v, ten, nhan: cy.ratio ? ten : `MT ${a.attemptNo}`, gon: cy.ratio ? ten : String(a.attemptNo), tuan: tuanLich(a.weekStart!, homNay), iso: a.weekStart!, so: cy.ratio ? undefined : a.attemptNo, id: a.id,
@@ -69,9 +70,10 @@ export function mocDuong(cy: LoTrinhMoc, attempts: readonly LuotMoc[], homNay: s
   /* Lộ trình sau một lần thi thật: máy chủ ghi `note` "KQ thi thật dd/mm/yyyy" (`luatLoTrinh.ts`) → mốc đầu là lần thi đó, không phải Đầu vào. */
   const thiCu = b?.source === 'previous_cycle' ? /^KQ thi thật(?: (\d\d)\/(\d\d)\/(\d{4}))?/.exec(b.note ?? '') : null;
   const nhanVao = thiCu ? t('Thi thật') : t('Đầu vào');
-  const vao: Moc = { khoa: 'vao', loai: thiCu ? 'thi' : 'vao', v: b?.score ?? null, ten: nhanVao, nhan: nhanVao, gon: nhanVao, iso: '', ngayTruoc: thiCu?.[1] ? `${thiCu[3]}-${thiCu[2]}-${thiCu[1]}` : undefined,
-    tuan: thiCu?.[1] ? ngay(`${thiCu[3]}-${thiCu[2]}-${thiCu[1]}`, homNay) : mt0?.weekStart ? tuanLich(mt0.weekStart, homNay) : null, cho: b?.score == null ? t('Chưa có điểm') : null };
-  return b?.score != null || (!cy.ratio && !ds.length) ? [vao, ...ds] : ds;
+  const tamVao = b?.score == null ? overallTam(mt0?.bands) : null, vVao = b?.score ?? tamVao?.v ?? null;   // N539 ㉔: MT0 còn thiếu kỹ năng
+  const vao: Moc = { khoa: 'vao', loai: thiCu ? 'thi' : 'vao', v: vVao, du: tamVao?.du, ten: nhanVao, nhan: nhanVao, gon: nhanVao, iso: '', ngayTruoc: thiCu?.[1] ? `${thiCu[3]}-${thiCu[2]}-${thiCu[1]}` : undefined,
+    tuan: thiCu?.[1] ? ngay(`${thiCu[3]}-${thiCu[2]}-${thiCu[1]}`, homNay) : mt0?.weekStart ? tuanLich(mt0.weekStart, homNay) : null, cho: vVao == null ? t('Chưa có điểm') : null };
+  return vVao != null || (!cy.ratio && !ds.length) ? [vao, ...ds] : ds;
 }
 
 /** Sửa lịch thi ngay tại đường (đã có lịch hay chưa): cùng hộp `HopLich` và đường lưu của trang Lịch thi. */

@@ -7,7 +7,7 @@
  */
 import { db, docTruoc, theoLo } from '../db.ts';
 import {
-  tenLoaiBai, NHOM_THEO_COT, chipSosTuKetQua, PERMISSIONS, tenPaGon, outcomeLabelFor, vaiXemHocVien, chuanHoaMaLop,
+  tenLoaiBai, NHOM_THEO_COT, chipSosTuKetQua, PERMISSIONS, tenPaGon, outcomeLabelFor, laChiXepLich, vaiXemHocVien, chuanHoaMaLop,
   trangThaiLichThi,
   type LienHe, type NhomXuLy, type PhamVi, soTenViet, locLienHe } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -134,7 +134,7 @@ export const sosCuaLuot = (a: AttemptEval, lopLuot: ReadonlyMap<number, number |
 export const xemDuocSos = (p: Principal): boolean => vaiXemHocVien(p.roleKeys) !== 'admin' && can(p, PERMISSIONS.CASE_VIEW, { anyScope: true });
 
 /** Ý 87 (Đợt 61): Admin không có góc Đang SOS nhưng cột SOS, ô lọc SOS ở Danh sách đếm cùng tập với Head, CX (trước: chỉ HV lớp FT). */
-export const chiXemMucSos = (p: Principal): boolean => vaiXemHocVien(p.roleKeys) === 'admin';
+export const chiXemMucSos = (p: Principal): boolean => vaiXemHocVien(p.roleKeys) === 'admin' || laChiXepLich(p.roleKeys);   // N539 ⑮: BPXL cùng số với Head
 
 type LocSos = { phamVi?: string | null; branchId?: number | null; cnNho?: number | null; q?: string | null; tvv?: string | null };
 

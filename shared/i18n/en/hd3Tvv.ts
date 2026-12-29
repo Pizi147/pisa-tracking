@@ -17,7 +17,7 @@ export const EN_HD3_TVV = {
   'Chân panel báo không lưu được, chữ đang gõ vẫn giữ.': 'The panel footer says not saved and keeps your typing.',
   'Chưa gọi được: <b>Chưa liên hệ được</b>, việc vẫn mở.': 'Could not call: <b>Could not reach</b>, the task stays open.',
   'Chọn <b>Ngày thi</b>, hoặc <b>Dời tháng dự kiến</b>.': 'Pick the <b>Exam date</b>, or <b>Move expected month</b>.',
-  'Có Target thì máy tính được kỳ vọng MT của HV.': 'With a Target the system can compute the Mock expectation.',
+  'Có Target thì hệ thống tính được kỳ vọng MT của HV.': 'With a Target the system can compute the Mock expectation.',
   'Có kết quả → Chọn bước tiếp trong {han:buoc_tiep_sau_thi}; thi thật không tự kết thúc lộ trình.': 'With a result → choose the next step within {han:buoc_tiep_sau_thi}; the real exam does not end the pathway.',
   'Có ngày thi, hoặc đã dời sang tháng mới.': 'There is an exam date, or it moved to a new month.',
   'Danh sách chỉ có việc bạn giữ, không làm thay.': 'The list holds only your own tasks, no doing for others.',

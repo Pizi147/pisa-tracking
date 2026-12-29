@@ -7,14 +7,14 @@ import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu, type NhanViec } from '../cases/owner.ts';
 import {
-  boVaiBpxl, bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocKetThucLop, duocSuaLichLop, duocSuaThongTinLop, duocThemHv, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
+  boVaiBpxl, bangLop, can, chiXemConViec, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocKetThucLop, duocSuaLichLop, duocSuaThongTinLop, duocThemHv, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { CON_O_SQL, diemCuaLuot, loadBundle, pendingInputOf, regularSkillViews, resultOf, skillCells, tuanVangCu } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
-import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
+import { MT0_DAU_VAO_SQL, dauVaoCua, luotDauVao, type DauVaoFt } from '../loTrinh/dauVao.ts';
 export type { DauVaoFt };
 import { dotHoanTatMany, quyenSuaSauHoanTat, type HoanTatInfo } from '../fasttrack/hoanTat.ts';
 import { caseMoTheoEm, diemHvTuStanding, standingFor, standingLine } from '../students/standing.ts';
@@ -38,6 +38,7 @@ import { duocSuaCaLop } from './suaCaLop.ts';
 import { sauThiTheoEm } from '../loTrinh/thiThat.ts';
 import { luuPhanCong } from './phanCongGv.ts';
 import { theoGvcnCuaLop } from '../worklist/giaoViec.ts';
+import { xetLaiHen } from '../worklist/viecHen.ts';
 import { cotMoc, lenhVaMoc } from './mocChuyen.ts';
 
 /**
@@ -294,7 +295,7 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string, ghiDanh?: numb
   let sql = `SELECT s.*, e.status AS enrollment_status, e.end_kind AS enrollment_end_kind, e.started_at AS enrollment_started_at,
                     cy.id AS cycle_id, cy.seq AS cycle_seq, cy.route, cy.route_ten, cy.target_score, cy.khong_cam_ket, cy.so_mt,
                     cy.baseline_attempt_id, cy.baseline_score, cy.baseline_listening, cy.baseline_reading, cy.baseline_writing, cy.baseline_speaking,
-                    cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar,
+                    cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar, ${MT0_DAU_VAO_SQL('cy')} AS mt0_dau_vao,
                     cy.start_period_id, cy.exam_month, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, sp.week_start AS start_week,
                     ep.code AS exam_week_code, ep.week_start AS exam_week_start, tv.full_name AS tvv_ten,
                     /* Rà 11/11 G4-17: có quyết định chuyển lớp CHỜ từ lớp này — cùng câu (không thêm câu đọc). */
@@ -379,7 +380,7 @@ const docThiThatCuaEm = (students: readonly any[]) => {
     ) ORDER BY uu DESC, k DESC`).all(lt, lt) as any[];
 };
 const docDiemDauVao = (students: readonly any[]) => {
-  const id = [...new Set(students.filter((s) => s.baseline_attempt_id).map((s) => s.baseline_attempt_id as number))];
+  const id = [...new Set(students.map(luotDauVao).filter((x): x is number => !!x))];
   return id.length ? db().prepare(`SELECT attempt_id, skill, band FROM assessment_scores WHERE attempt_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(id)) as any[] : [];
 };
 
@@ -500,7 +501,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
   const loTrinhChot = isRatio ? loTrinhDaChot(classId, maChuongTrinhHienTai, cuoiKhoaLop!) : null;
 
   const dauTuanNay = mondayOf(demoToday());   // MỘT lần — không tính lại theo từng em (N+1)
-  /* N153 ④: đầu vào lấy từ MT lộ trình trước (`baseline_attempt_id`, cột điểm trống) → điểm bài đó. Một câu cho cả lớp, chỉ khi có em như vậy. */
+  /* N539 ㉓, N153 ④: đầu vào lấy từ MT0 của lộ trình hoặc MT liên kết (`luotDauVao`) → điểm bài đó. Một câu cho cả lớp, chỉ khi có em như vậy. */
   const diemDv = new Map<number, Record<string, number | null>>();
   for (const r of docDiemDauVao(students)) {
     diemDv.set(r.attempt_id, { ...(diemDv.get(r.attempt_id) ?? {}), [r.skill]: r.band ?? null });
@@ -793,8 +794,8 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
       dauRa: isRatio ? danhGiaDauRa(cuoiKhoaLop?.get(s.id)) : null,
       loTrinhChot: loTrinhChot?.get(s.id) ?? null,
       /* PR-OV3a (M2 §5): FT chưa có MT0 → dòng "Đầu vào" từ điểm đầu vào của lộ trình — chỉ để nhìn, không vào SOS / Overall / Phân tích. */
-      /* F09 / N144 (chủ SP 06/12): lớp thường cũng có (L · R · Grammar · S); FT có MT0 thì MT0 là mốc đầu vào — không đếm trùng. */
-      dauVao: timeline.some((t) => t.kind === 'mt0' && t.status !== 'cancelled') ? null : dauVaoCua(s, diemDv.get(s.baseline_attempt_id)),
+      /* F09 / N144 (chủ SP 06/12): lớp thường cũng có (L · R · Grammar · S). N539 ㉓: số lấy từ MT0 mang `mt0` — web không vẽ thêm dòng Đầu vào cạnh dòng MT0 (N264). */
+      dauVao: dauVaoCua(s, diemDv.get(luotDauVao(s) ?? 0)),
     };
   });
 }
@@ -1002,7 +1003,7 @@ function classOverviewThat(p: Principal, classId: number) {
      * (nhập / sửa điểm, + Case, ghi vi phạm, sửa học viên, lịch lớp) — có lịch sử. Thao tác VÒNG ĐỜI lớp (thêm HV, phân công, xếp tuần MT, chuyển tiếp,
      * sửa tiến độ) vẫn tắt: lớp đã đóng thì "Mở lại lớp" trước (một bấm, có nhật ký).
      */
-    viewer: { ...(finished ? {
+    viewer: { /** N550: chỉ còn xem nhờ việc cũ — không mời giao việc. */ ...(chiXemConViec(p, classId) ? { khongTask: true as const } : {}), ...(finished ? {
       /* RKC-4b (PTA 07/11): thao tác VÒNG ĐỜI theo quyền như lớp đang chạy — bấm thì hỏi "Mở lại lớp để …?" rồi mở (web `DauTrangLop`, phân công:
          máy chủ `luuPhanCong`). Xếp tuần MT giữ tắt (Kế hoạch Test chỉ lớp đang chạy). */
       canPlanWeek: false,
@@ -1316,6 +1317,7 @@ export function ghiPhanCong(p: Principal, classId: number, slots: SlotPhanCong[]
   if (doiGvcn) theoGvcnCuaLop(classId);
   /* CV-LOI (A13): phân công vừa có người cho môn / GVCN → Case mở chưa có người phụ trách của lớp tự có chủ, cùng giao dịch, có lịch sử. */
   if (added) ganChuCaseThieu({ classId, actorId: p.userId, luc: nowIso(), nhan, ...(san?.caseThieu ? { caseThieu: san.caseThieu } : {}) });
+  if (added || ended) xetLaiHen(p.userId, { lop: [classId] });   // N543: việc của hẹn chưa tới tuần theo người mới
   if (added || ended) ghiSoTheoLop(classId);   // SỔ NGHĨA VỤ: người chịu trách nhiệm bài của lớp đổi theo phân công
   if (added || ended) {
     const code = maLop ?? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(classId) as any)?.code ?? null;

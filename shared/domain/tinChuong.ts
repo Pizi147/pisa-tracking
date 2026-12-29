@@ -72,7 +72,7 @@ const KHOA: Record<string, Xep> = {
   'vp-tvv:': 'vi_pham', 'yt-vao-lan:': 'vi_pham', 'yt-moi:': viPham,
   'yt-khong:': 'vp_doi', 'yt-thu-hoi:': 'vp_doi', 'yt-thay-the:': 'vp_doi', 'yt-khoi-phuc:': 'vp_doi', 'bac-tinh-lai:': 'vp_doi', 'sua-lan:': 'vp_doi', 'bao-ph-dong:': 'vp_doi', 'vp-rut:': 'vp_doi', 'vp-xoa:': 'vp_doi',
   'yt-da-duyet:': (n) => (n.kind === 'yt_da_duyet' ? 'head_duyet' : 'vp_doi'),
-  'ket-thuc-hoc:': 'nghi_hoc', 'tuyen-le:dung_hoc:': 'nghi_hoc', 'tuyen-le:tam_dung:': 'tam_dung', 'tam-dung-lo:': 'tam_dung', 'tuyen-le:quay_lai:': 'quay_lai',
+  'ket-thuc-hoc:': 'nghi_hoc', 'tuyen-le:dung_hoc:': 'nghi_hoc', 'tuyen-le:tam_dung:': 'tam_dung', 'tam-dung-lo:': 'tam_dung', 'tuyen-le:quay_lai:': 'quay_lai', 'quay-lai-lo:': 'quay_lai',
   'case_dong_gv:': 'case_dong', 'case_dong_gv_cu:': 'case_dong', 'hoc_tiep:': 'hoc_tiep', 'ban_giao_xong:': 'co_bg', 'bc_ph_dot:': 'bc_ph_dot', 'bc-ph-han:': 'bc_ph_han',
   'doi-tvv:': (n) => (n.nhom === null ? 'khac' : 'tvv_moi'), 'khong-toi:': 'khong_toi', 'sap-gio:': 'sap_gio',
 };

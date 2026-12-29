@@ -32,6 +32,12 @@ export function moTaBoTro(ct: string | null | undefined, skill: string): string 
     ? t('Bổ trợ {buoiMoiTuan} buổi/tuần · chung các môn trượt · đến Cuối khoá · trừ buổi Free', { buoiMoiTuan: b.buoiMoiTuan })
     : t('Bổ trợ {buoiMoiTuan} buổi/tuần · {tenMonNgan} · đến Cuối khoá · trừ buổi Free', { buoiMoiTuan: b.buoiMoiTuan, tenMonNgan: tenMonNgan(ct, skill) });
 }
+/** Mô tả lưu ở PA Bổ trợ: không ghi số buổi (N547). Câu báo phụ huynh, thẻ duyệt vẫn nói đủ bằng `moTaBoTro`. */
+export function moTaPaBoTro(ct: string | null | undefined, skill: string): string {
+  const b = boTroGiuaKhoa(ct);
+  if (!b) return '';
+  return b.chung ? t('Bổ trợ · chung các môn trượt · đến Cuối khoá · trừ buổi Free') : t('Bổ trợ · {tenMonNgan} · đến Cuối khoá · trừ buổi Free', { tenMonNgan: tenMonNgan(ct, skill) });
+}
 
 /** Tên Case lớp thường: `[Progress Test] G+V không đạt [SOS 2]` — OV-12c (chủ SP 14/10, bỏ T58 ở Case): nhãn SOS theo số môn trượt của lượt. */
 export function tenCaseThuong(x: { dot: 'progress' | 'final'; giua: string; sos?: number | null; /** Đợt 50b */ tenBai?: string | null }): string {

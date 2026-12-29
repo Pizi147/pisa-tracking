@@ -33,7 +33,7 @@ export const EN_HD3_KHUNG = {
   'Làm sai': 'If wrong',
   'Không làm được': "If you can't",
   'Sau đó': 'After that',
-  'Máy làm gì': 'System does',
+  'Hệ thống làm gì': 'System does',
   'Bạn làm gì': 'You do',
   'Ai khác nhận việc': 'Who else gets work',
   /* mã chèn hạn */

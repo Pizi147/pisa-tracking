@@ -9,6 +9,7 @@ import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import { classProgress, classProgressMany } from './schedule.ts';
 import { nguonChotLop, nhanTinCacLop } from './lienPhongBan.ts';
 import { setStudentStatus } from '../students/students.ts';
+import { gomKetThucHoc } from '../worklist/tuyenLe.ts';
 import { apDungBaoLuuCaLop, apDungCaLop, type DongCaLop } from './luatLoTrinh.ts';
 import { nhapRowToView, tiepTheoTheoHocVien } from './loTrinhTiep.ts';
 import { coTheChotLoTrinh, coTheRaLenh, phanCongO } from './quyenChuyenLop.ts';
@@ -260,7 +261,7 @@ export function transitionPlan(p: Principal, classId: number) {
 
   /* N367: ai nhận việc nếu chốt — hộp báo giao việc đọc sẵn, mở hộp không gọi máy chủ. */
   const canGiao = raLenhDuoc && sids.length > 0, nhanTin = nhanTinCacLop(canGiao ? candidates : [], true, classId);
-  const nguonGiao = canGiao ? nguonChotLop({ id: classId, ft, cn: cls.branch_id ?? null, tuanFinal: progress.finalWeekStart }, students.map((s) => ({ id: s.id, tvv: s.consultant_user_id ?? null, vao: s.vao_lop, mdk: s.mdk })), candidates.filter((c) => !nhanTin.get(c.id)?.nguoi).length) : null;
+  const nguonGiao = canGiao ? nguonChotLop({ id: classId, cn: cls.branch_id ?? null }, students.map((s) => ({ id: s.id, tvv: s.consultant_user_id ?? null, vao: s.vao_lop, mdk: s.mdk })), candidates.filter((c) => !nhanTin.get(c.id)?.nguoi).length) : null;
 
   /* "+ Mở lớp mới" (K2-16) mở panel Tạo lớp điền sẵn các giá trị này; panel tự nạp giáo viên. Tuần khai giảng = tuần sau ngày chuyển. */
   const loTrinhGoiY = defaultProgramme === 'FT' ? 'LT1' : null;
@@ -479,7 +480,7 @@ export function applyTransition(p: Principal, input: TransitionInput, o?: { daDu
     if (okChuyenLop.length) apDungCaLop(p, { fromClass: { id: from.id, code: from.code }, ngay: input.effectiveDate, dongs: okChuyenLop });
     if (okBaoLuu.length) apDungBaoLuuCaLop(p, { fromClassId: from.id, ngay: input.effectiveDate, dongs: okBaoLuu });
     /* Dừng học hẳn = Kết thúc học — ngoại lệ đi từng em (hiếm, thường 0-1 em mỗi đợt), tái dùng đúng một luật S16. */
-    for (const d of okDungHoc) setStudentStatus(p, d.sid, 'finished', input.effectiveDate, d.lyDo, 'dung_hoc');
+    if (okDungHoc.length) gomKetThucHoc(p.userId, () => { for (const d of okDungHoc) setStudentStatus(p, d.sid, 'finished', input.effectiveDate, d.lyDo, 'dung_hoc'); });   // N553: một tin mỗi người cho cả lô
 
     /*
      * Lộ trình tiếp theo: ghi/cập nhật dự định cho MỌI dòng hợp lệ — một INSERT nhiều dòng, ON CONFLICT cập nhật. PR-LCa (LCa-3): dòng đã có

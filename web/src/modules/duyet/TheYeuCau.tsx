@@ -18,6 +18,7 @@ import type { Tuyen } from '../yThuc/kieu.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useViecVuaSinh } from '../congViec/khoVuaSinh.ts';
 import { KhungYeuCau, loiKetQua } from './KhungYeuCau.tsx';
+import { PhanYeuCau, phanCon, phanYc, type OPhan, type PhanYc } from './PhanYeuCau.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -91,7 +92,8 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   const [o, setO] = useState<O>(null);
   const [chu, setChu] = useState('');
   /* 6c (lỗi 5): ô Từ chối / Trả lời / Sửa… đang gõ dở → panel chứa thẻ (Tổng quan "Chờ bạn duyệt") hỏi trước khi đóng. */
-  useBaoDangSua(!!o && chu.trim() !== (o.loai === 'sua' ? (yc.lyDo ?? '').trim() : ''));
+  const [oPhan, setOPhan] = useState<OPhan>(null);   // Đợt 62b: ô lý do từ chối của một phần
+  useBaoDangSua((!!o && chu.trim() !== (o.loai === 'sua' ? (yc.lyDo ?? '').trim() : '')) || !!oPhan?.chu.trim());
   const [tuan, setTuan] = useState<string>(typeof yc.duLieu?.tuanDeNghi === 'string' ? (yc.duLieu.tuanDeNghi as string) : '');
   const [daBam, setDaBam] = useState(false);
   const [loiMay, setLoiMay] = useState<string | null>(null);
@@ -153,25 +155,27 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   }, 0);
   const dongO = () => { setO(null); setLoiMay(null); traFocus(); };
 
-  const gui = async (duongDan: string, than: Record<string, unknown>, xongChu: string, put = false) => {
+  const gui = async (duongDan: string, than: Record<string, unknown>, xongChu: string, put = false, phan?: PhanYc) => {
     if (busy) return;
     setBusy(true); setLoiMay(null);
     try {
-      type Kq = { coTheHuy?: boolean; coTheHoanTac?: boolean; soLichSu?: number; viecSinh?: ViecSinh[] };
+      type Kq = { /** Đợt 62b: số phần còn chờ sau khi quyết một phần. */ con?: number; coTheHuy?: boolean; coTheHoanTac?: boolean; soLichSu?: number; viecSinh?: ViecSinh[] };
       const kq = put ? await api.put<Kq>(duongDan, than) : await api.post<Kq>(duongDan, than);
       invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');
       /* UI-CON-LAI k3: quyết định CỦA CHÍNH MÌNH vừa bấm → Hoàn tác 5 s (đường "Huỷ quyết định" sẵn có — máy chủ kiểm lại quyền + trong ngày).
          Q-RL2c: theo cờ `coTheHuy` máy chủ trả về sau Duyệt / Từ chối (không danh sách loại cứng ở web). Sau 5 s: "Huỷ quyết định" ở Đã xử lý. */
-      const huyDuoc = !!kq?.coTheHuy && /\/(duyet|tu-choi)$/.test(duongDan);
+      const huyDuoc = !!kq?.coTheHuy && /\/(duyet|tu-choi|tra-loi|phan)$/.test(duongDan);
       /* Rà Hoàn tác 25/11: Rút → Hoàn tác ngắn theo cờ `coTheHoanTac` của máy chủ (thẻ về Chờ duyệt như trước). */
       /* 43c: duyệt mà có việc giao đi → khung việc đó thay tin; danh sách ở dưới vẫn sang thẻ kế như trước. */
       if (moVuaSinh(kq?.viecSinh, { chu: xongChu, hoan: huyDuoc ? huy : undefined, tai: true, dong: true })) { /* khung thay tin */ }
+      else if (phan && kq?.con) toast.hoanTac(xongChu, () => { void hoanPhan(phan); }, { key: `yc-${yc.id}-${phan.ma}` });
       else if (huyDuoc) toast.hoanTac(xongChu, () => { void huy(); }, { key: `yc-${yc.id}` });
       else if (kq?.coTheHoanTac && /\/rut$/.test(duongDan)) toast.hoanTac(xongChu, () => { void boRut(); }, { key: `yc-rut-${yc.id}` });
       else toast.push('ok', xongChu);
-      setO(null);
+      setO(null); setOPhan(null);
       if (o) traFocus();
-      if (/\/(duyet|tu-choi|tra-loi|rut)$/.test(duongDan)) onDoiCho?.(yc.id, false);
+      if (phan && kq?.con) return onXong(yc.id);   // thẻ còn phần chờ: ở lại, chỉ tải lại
+      if (/\/(duyet|tu-choi|tra-loi|rut|phan)$/.test(duongDan)) onDoiCho?.(yc.id, false);
       onXong(yc.id, xongChu, huyDuoc, kq?.soLichSu);
     } catch (e: any) {
       /* Người khác đã xử lý / thẻ tự đóng: nói rõ rồi làm mới — không để người dùng bấm lại vào một thẻ đã chết. */
@@ -208,7 +212,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     if (lenh.loai === 'duyet') return duyet(null);
     setO({ loai: lenh.loai }); setChu(''); setDaBam(false); setLoiMay(null);
   }, [lenh?.n]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { onO?.(!!o || moChuyenLop || moPanelSua); }, [o, moChuyenLop, moPanelSua]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onO?.(!!o || !!oPhan || moChuyenLop || moPanelSua); }, [o, !!oPhan, moChuyenLop, moPanelSua]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => onO?.(false), []);   // eslint-disable-line react-hooks/exhaustive-deps
   const guiO = () => {
     setDaBam(true);
@@ -248,6 +252,20 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     } finally { setBusy(false); }
   }
 
+  /* Đợt 62b: trả một phần đã quyết về chờ (từ dòng của phần đó hoặc từ toast). */
+  async function hoanPhan(x: PhanYc) {
+    setBusy(true); setLoiMay(null);
+    try {
+      await api.post(`/yeu-cau/${yc.id}/phan/hoan-tac`, { phan: x.ma });
+      invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');
+      toast.push('ok', t('Đã hoàn tác'), { key: `yc-${yc.id}-${x.ma}` });
+      onXong(yc.id);
+    } catch (e: any) {
+      const loi = e instanceof ApiError ? e.message : t('Mất kết nối, chưa hoàn tác được. Kiểm tra mạng rồi bấm lại.');
+      setLoiMay(loi); toast.push('error', loi);
+    } finally { setBusy(false); }
+  }
+
   /* Rà Hoàn tác 25/11: gọi từ toast sau Rút (thẻ đã rời danh sách) — lỗi báo qua toast. */
   async function boRut() {
     try {
@@ -273,14 +291,15 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     : !chu.trim() ? t('Chưa điền')
     : o.loai === 'sua' && !thuHoi && chu.trim().length < CHU_TOI_THIEU ? t('Mô tả cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null;
   const btnO = dong || coDau ? 'btn min-h-[44px] sm:min-h-0' : 'btn btn-sm min-h-[44px] sm:min-h-0';
+  const con = phanCon(yc);
   /* N367: duyệt thu hồi kèm việc Báo lại PH → nút chờ 5 giây; bỏ tích thì mở ngay. */
   const nutQuyet = !coNut || yc.kieuNut === 'nhac' ? null : yc.kieuNut === 'duyet-tu-choi' ? <>
-    <button type="button" className={`${btnO} btn-primary ${giaoBaoLai ? 'nut-khoa-giay' : ''}`} disabled={busy || khoa || !!o || conKhoa > 0} title={yc.neuDuyet && !coDau ? t('Nếu duyệt: {neuDuyet}', { neuDuyet: dich(yc.neuDuyet) }) : undefined}
+    <button type="button" className={`${btnO} btn-primary ${giaoBaoLai ? 'nut-khoa-giay' : ''}`} disabled={busy || khoa || !!o || !!oPhan || conKhoa > 0} title={yc.neuDuyet && !coDau ? t('Nếu duyệt: {neuDuyet}', { neuDuyet: dich(yc.neuDuyet) }) : undefined}
       aria-expanded={o?.loai === 'tuan' || o?.loai === 'ghi-chu'}
-      onClick={(e) => duyet(e.currentTarget)}>{busy && !o ? t('Đang lưu…') : giaoBaoLai ? `${t('Thu hồi và giao việc')}${conKhoa > 0 ? ` · ${conKhoa}s` : ''}`
-        : coDau ? (yc.duLieu?.moPanelChuyenLop ? t('Xem phiếu') : t('Duyệt')) : duyetCoBuoc ? t('Duyệt…') : t('Duyệt')}</button>
-    <button type="button" className={btnO} disabled={busy || khoa || !!o} aria-expanded={o?.loai === 'tu-choi'}
-      onClick={(e) => moO('tu-choi', e.currentTarget)}>{coDau ? t('Từ chối') : t('Từ chối…')}</button>
+      onClick={(e) => duyet(e.currentTarget)}>{busy && !o && con < 2 ? t('Đang lưu…') : giaoBaoLai ? `${t('Thu hồi và giao việc')}${conKhoa > 0 ? ` · ${conKhoa}s` : ''}`
+        : con > 1 ? t('Đồng ý cả {n}', { n: con }) : coDau ? (yc.duLieu?.moPanelChuyenLop ? t('Xem phiếu') : t('Duyệt')) : duyetCoBuoc ? t('Duyệt…') : t('Duyệt')}</button>
+    <button type="button" className={btnO} disabled={busy || khoa || !!o || !!oPhan} aria-expanded={o?.loai === 'tu-choi'}
+      onClick={(e) => moO('tu-choi', e.currentTarget)}>{con > 1 ? t('Từ chối cả {n}', { n: con }) : coDau ? t('Từ chối') : t('Từ chối…')}</button>
   </> : (
     <button type="button" className={`${btnO} btn-primary`} disabled={busy || khoa || !!o} aria-expanded={o?.loai === 'tra-loi'}
       onClick={(e) => moO('tra-loi', e.currentTarget)}>{coDau ? t('Trả lời') : t('Trả lời…')}</button>
@@ -333,6 +352,8 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   const chiDoc = !cho || !!laNguoiXin;
   const khung = (
     <KhungYeuCau yc={yc} chiDoc={chiDoc} cuoi={boKetQua ? null : loiKetQua(yc)}
+      phan={phanYc(yc).length > 1 ? <PhanYeuCau ds={phanYc(yc)} lam={chiDoc ? undefined : { khoa: busy || !!khoa || !!o, o: oPhan, datO: setOPhan, hoanTac: (x) => void hoanPhan(x),
+        quyet: (x, dongY, lyDo) => void gui(`/yeu-cau/${yc.id}/phan`, { phan: x.ma, dongY, lyDo }, dongY ? t('Đồng ý bỏ: {ten}', { ten: x.ten }) : t('Từ chối: {ten}', { ten: x.ten }), false, x) }} /> : undefined}
       canCu={yThuc && !chiDoc ? <KhoiDuyetYThuc measureId={yc.doiTuongId as number} /> : undefined}
       dn={coDau && coNut && yc.loai === 'lich_thi' ? <ONgay id={`${uid}-tuan`} kieu="tuan" value={tuan || null} onChange={setTuan} toiThieu={homNay} ariaLabel={t('Tuần Test mới')} /> : undefined}
       them={coNut && thuHoi && yc.duLieu?.daBaoPh === true ? (
@@ -357,7 +378,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     {nguoiGuiSua && <button type="button" className="btn btn-sm" disabled={busy || !!o} aria-expanded={o?.loai === 'sua' || moPanelSua} onClick={(e) => moSua(e.currentTarget)}>{t('Sửa…')}</button>}
     {(nguoiGuiSua || chiRut) && <button type="button" className="btn btn-sm" disabled={busy || !!o} onClick={(e) => rut(e.currentTarget)}>{busy && !o ? t('Đang rút…') : t('Rút')}</button>}
     {suaTraLoiDuoc && <button type="button" className="btn btn-sm" disabled={busy || !!o} aria-expanded={o?.loai === 'sua-tra-loi'} onClick={(e) => moO('sua-tra-loi', e.currentTarget, yc.traLoi ?? '')}>{t('Sửa trả lời…')}</button>}
-    {huyDuoc && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void huy()}>{busy ? t('Đang huỷ…') : t('Huỷ quyết định')}</button>}
+    {huyDuoc && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void huy()}>{busy ? t('Đang huỷ…') : yc.trangThai === 'da_tra_loi' ? t('Hoàn tác') : t('Huỷ quyết định')}</button>}
   </>;
   const loiNgoai = !o && loiMay;
   const panelCon = (

@@ -98,10 +98,10 @@ export async function runPrOv3aTests(t: YThucTestKit) {
       assert(du.dauVao?.reading === 5.5 && du.dauVao.writing === 4.5 && du.dauVao.overall === 5, `từng kỹ năng: ${JSON.stringify(du.dauVao)}`);
       assert(tinh(du) === tinh(goc), 'điểm đầu vào làm đổi Overall / SOS / lịch sử mốc');
       assert(JSON.stringify(phanTichLop.phanTichLop(QL, ft.classId)) === ptGoc, 'điểm đầu vào lọt vào Phân tích lớp');
-      /* Đã có MT0 (từ lớp thường lên) → giữ dòng MT0, không dòng "Đầu vào". */
+      /* Đã có MT0 có điểm (từ lớp thường lên) → Đầu vào lấy MT0, mang `mt0` để web chỉ vẽ dòng MT0 (N264, N539 ㉓). */
       const a = all(`SELECT id FROM assessment_attempts WHERE cycle_id = ? AND status != 'cancelled' ORDER BY attempt_no LIMIT 1`, ft.cycleId)[0];
       run(`UPDATE assessment_attempts SET kind = 'mt0' WHERE id = ?`, a.id);
-      assert(em().dauVao === null, 'đã có MT0 mà vẫn có dòng Đầu vào');
+      assert(em().dauVao?.mt0 === true, 'đã có MT0 mà Đầu vào không lấy MT0');
     });
   });
 }

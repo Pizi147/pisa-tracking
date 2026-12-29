@@ -170,7 +170,7 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     const ls = hang("SELECT field, old_value o, new_value n, reason r FROM violation_history WHERE violation_id = ? AND field IN ('rut', 'khoi_phuc') ORDER BY id", v);
     assert(ls.length === 3 && ls[0].field === 'rut' && ls[0].o === '0' && ls[0].n && ls[1].n && ls[2].n === null && ls[2].r === 'Hoàn tác', JSON.stringify(ls));
     const n = dm.nhanLichSuViPham({ id: 1, field: 'rut', oldValue: '0', newValue: 'x', actorUserId: null, actorName: null, createdAt: '' });
-    assert(n.moi === 'Máy rút · GV không phản hồi' && !n.truong, 'nhãn lịch sử');
+    assert(n.moi === 'Hệ thống rút · GV không phản hồi' && !n.truong, 'nhãn lịch sử');
   });
   check('40b-4a2 · hạn đếm từ ngày Khôi phục dù ghi từ lâu, kể cả khi bắt buộc; Hoàn tác thì HV hết việc, dòng giao việc không còn mở', () => {
     const { sid, v } = daRut();
@@ -358,6 +358,6 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     assert(o(P.mbManager, khong)?.ganTvv === true && !o(gvcn, khong)?.ganTvv && !o(P.mbManager, co)?.ganTvv, JSON.stringify(o(P.mbManager, khong)));
     conn.prepare("UPDATE user_roles SET status = 'revoked' WHERE role_id IN (SELECT id FROM roles WHERE key = 'consultant')").run();
     assert(o(P.mbManager, khong) && !o(P.mbManager, khong).ganTvv, 'chi nhánh không có TVV');
-    assert(/o\.ganTvv \? t\('Gán TVV'\)/.test(web('modules/yThuc/DongYtHv.tsx')) && !/vua\?: boolean/.test(web('modules/yThuc/DongYtHv.tsx')), 'web');
+    assert(/o\.ganTvv && !o\.laToi \? t\('Gán TVV'\)/.test(web('modules/yThuc/DongYtHv.tsx')) && !/vua\?: boolean/.test(web('modules/yThuc/DongYtHv.tsx')), 'web');
   });
 }

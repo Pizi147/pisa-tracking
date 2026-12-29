@@ -270,7 +270,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     const moc = one(`SELECT * FROM case_milestones WHERE case_id = ? AND kind = 'ket_thuc_pa'`, cL.id);
     assert(moc?.note?.includes(LY) && moc.created_by === QL.userId, `mốc nhật ký: ${JSON.stringify(moc)}`);
     assert(one(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'case.intervention.complete' AND entity_id = ?`, pa.id).n === 1, 'nhật ký hệ thống');
-    assert(cases.caseDetail(QL, cL.id).viecTiep?.chu === 'Chốt Case', 'PA khép → Chốt Case');
+    assert(cases.caseDetail(QL, cL.id).viecTiep?.chu === 'Thêm PA', 'PA khép, HV chưa đạt → Thêm PA (N539 ③)');
     const paS2 = xacNhanPa(cS.id);
     cases.ketThucPaQuyChe(QL, paS2.id, { lyDo: 'Head quyết định dừng PA theo đề nghị phụ huynh.' });
     assert(one('SELECT status FROM case_interventions WHERE id = ?', paS2.id).status === 'completed', 'QL kết thúc được');

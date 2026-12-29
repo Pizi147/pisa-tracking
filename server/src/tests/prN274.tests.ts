@@ -37,10 +37,10 @@ export async function runPrN274Tests(t: { check: any; assert: any; conn: any; P:
     const ai = xv.nguoiPhamViViec(P.mbManager, 'tat-ca') as number[] | null;
     assert(ai?.includes(gv.userId), `Head MB: phạm vi phải gồm GV lớp MB (${gv.userId}): ${JSON.stringify(ai)}`);
     xoaNho();
-    const tatCa = (vx.daXongCua(P.mbManager, { ai: [P.mbManager.userId, ...ai!], khoa: key }).ds as any[]).find((v) => v.key === key);
+    const tatCa = (vx.daXongPhamVi(P.mbManager, 'tat-ca', { khoa: key }).ds as any[]).find((v) => v.key === key);
     assert(tatCa && tatCa.nguoiXong === gv.fullName && tatCa.mine === false && tatCa.owner === gv.fullName, `"Tất cả" phải có việc GV đã xong, người làm = GV (cột Phụ trách, không "của tôi"): ${JSON.stringify(tatCa && { nguoiXong: tatCa.nguoiXong, mine: tatCa.mine, owner: tatCa.owner })}`);
     xoaNho();
-    const gvDs = vx.daXongCua(P.mbManager, { ai: xv.nguoiPhamViViec(P.mbManager, 'gv'), boQl: true, khoa: key }).ds as any[];
+    const gvDs = vx.daXongPhamVi(P.mbManager, 'gv', { khoa: key }).ds as any[];
     assert(gvDs.some((v) => v.key === key), '"Của GV" phải có việc GV đã xong');
     xoaNho();
     assert(!(vx.daXongCua(P.mbManager, { khoa: key }).ds as any[]).some((v) => v.key === key), '"Của tôi" (mặc định) không lẫn việc của GV');
@@ -49,12 +49,12 @@ export async function runPrN274Tests(t: { check: any; assert: any; conn: any; P:
     /* Bấm thử PR-59: dòng người khác làm chỉ trong chi nhánh của người xem; chi nhánh đang chọn (`cn`) lọc. */
     const mb = conn.prepare('SELECT branch_id AS b FROM tasks WHERE id = ?').get(id).b as number;
     const khac = conn.prepare('SELECT id FROM branches WHERE id != ? ORDER BY id LIMIT 1').get(mb).id as number;
-    const co = (o: any) => (vx.daXongCua(P.mbManager, { ai: [P.mbManager.userId, ...ai!], khoa: key, ...o }).ds as any[]).some((v) => v.key === key);
+    const co = (o: any) => (vx.daXongPhamVi(P.mbManager, 'tat-ca', { khoa: key, ...o }).ds as any[]).some((v) => v.key === key);
     xoaNho(); assert(co({ cn: mb }) && !co({ cn: khac }), 'chi nhánh đang chọn: đúng chi nhánh thì có, chi nhánh khác thì không');
     conn.prepare('UPDATE tasks SET branch_id = ?, class_id = NULL WHERE id = ?').run(khac, id);
     xoaNho(); assert(!co({}), 'việc GV đã xong ở chi nhánh ngoài quyền Head MB không lọt vào Đã hoàn thành');
-    const r = doc('server/src/routes/index.ts');
-    assert(/req\.query\.nguoi === 'tat-ca' \|\| req\.query\.nguoi === 'gv'/.test(r) && /nguoiPhamViViec\(p, kieu\)/.test(r) && /if \(!ai\) throw forbidden/.test(r),
+    const r = doc('server/src/routes/index.ts') + doc('server/src/phanTich/viecDaXong.ts');
+    assert(/req\.query\.nguoi === 'tat-ca' \|\| req\.query\.nguoi === 'gv'/.test(r) && /nguoiPhamViViec\(p, kieu\)/.test(r) && /if \(!pv\) throw forbidden/.test(r),
       '/my-work/da-xong nhận nguoi=tat-ca|gv, ngoài phạm vi → 403');
   }));
 

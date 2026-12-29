@@ -26,7 +26,7 @@ export const HD_BPXL: HuongDan = {
       id: 'xep-lich', ten: 'Xếp, dời lịch MT', nhom: 'lich',
       loiChinh: { man: 'ke-hoach', chu: 'Test › Kế hoạch Test', duong: KH },
       buoc: ['Mở <b>Test › Kế hoạch Test</b>: <b>Xếp nhiều MT…</b> (FT) · <b>Xếp lịch Test…</b> (lớp thường).',
-        'Một kỹ năng: bấm ô MT, chọn tuần ở <b>Dời</b>, rồi <b>Lưu</b>.', 'Thứ Sáu tới Chủ nhật máy hỏi trước khi đổi: bấm <b>Vẫn đổi lịch</b>.'],
+        'Một kỹ năng: bấm ô MT, chọn tuần ở <b>Dời</b>, rồi <b>Lưu</b>.', 'Thứ Sáu tới Chủ nhật hệ thống hỏi trước khi đổi: bấm <b>Vẫn đổi lịch</b>.'],
       tuKhac: ['dời lịch', 'xếp lịch', 'lịch mt', 'mock test', 'schedule', 'reschedule'],
     },
     {

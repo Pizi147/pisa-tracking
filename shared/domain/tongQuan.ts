@@ -165,9 +165,9 @@ export const khoaDongGiao = (loai: string, id: number): string | null => {
 /**
  * KC-1b (rà bảo mật #2558): khoá CỜ Khẩn của việc theo luật = khoá dòng bỏ phần ĐỔI THEO THỜI GIAN / NGƯỜI — `|q` (dòng chấm vừa quá hạn) và `|u{người}` (đổi người chấm):
  * cờ không mất khi việc quá hạn hay đổi người giữ. Cờ còn lưu kèm HẠN lúc bật (`viec_khan_dong.han`) — việc xong rồi phát sinh lại (khoá theo lớp: `kyvong:`,
- * `chotft:`…) với hạn khác thì cờ cũ không sống lại.
+ * `chotft:`…) với hạn khác thì cờ cũ không sống lại. `support:<Case>:<lần>` (Thêm PA lần sau, đã xong) = `support:<Case>` lúc còn mở.
  */
-export const khoaCoKhan = (key: string): string => key.replace(/\|q(?=\||$)/, '').replace(/\|u\d+(?=\||$)/, '');
+export const khoaCoKhan = (key: string): string => key.replace(/^(support:\d+):\d+$/, '$1').replace(/\|q(?=\||$)/, '').replace(/\|u\d+(?=\||$)/, '');
 export type ViecGom = { group: string; urgency: 'overdue' | 'today' | 'normal'; due: string | null; /** N326: giờ của hạn. */ gio?: string | null; key?: string; hangMuc?: string | null;
   /** KHAN (N84): việc Khẩn cấp lên đầu mục (`laKhan`). */ khan?: boolean; con?: readonly { khan?: boolean }[] | null };
 export type NhomViecXem<T> = {
@@ -324,6 +324,8 @@ const MUC_CASE: ReadonlySet<MaMuc> = new Set(['nhan-case', 'mo-ta', 'pa', 'kq-pa
 export const laViecCham = (it: ViecCoMuc): boolean => MUC_CHAM.has(mucSanCua(it));
 /** Việc chấm hoặc Case, PA — KHÔNG gồm Phối hợp SOS, Tình hình học tập, Xét kỳ vọng. */
 export const laViecHocThuat = (it: ViecCoMuc): boolean => laViecCham(it) || MUC_CASE.has(mucSanCua(it));
+/** N539 ⑯: việc Case, PA, hoặc việc bất kì gắn một Case: Admin không xem của người khác. */
+export const laViecCase = (it: ViecCoMuc & { caseId?: number | null }): boolean => it.caseId != null || MUC_CASE.has(mucSanCua(it));
 /** Khối Ý thức ở trang lớp: Vi phạm, Trao đổi với PH + Phối hợp SOS, Tình hình học tập (hai mục này ở Công việc nằm dưới Học thuật). */
 const MUC_YT_LOP: ReadonlySet<MaMuc> = new Set(['vi-pham', 'bao-ph', 'khac-yt', 'phoi-hop', 'tinh-hinh']);
 export const laViecYThucLop = (it: ViecCoMuc): boolean => MUC_YT_LOP.has(mucSanCua(it));

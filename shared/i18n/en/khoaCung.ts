@@ -130,7 +130,7 @@ export const EN_KHOA_CUNG = {
   'Huỷ điểm và xoá': 'Cancel scores and delete',
   'Dùng điểm cũ': 'Use old score',
   'Dùng kết quả cũ': 'Use old result',
-  'Đã xác nhận vắng — HV có làm bài thì nhập điểm, máy hỏi rồi đổi thành đã làm bài.': 'Absence confirmed — if the student did sit, enter the score; you will be asked to change it to sat.',
+  'Đã xác nhận vắng — HV có làm bài thì nhập điểm, hệ thống hỏi rồi đổi thành đã làm bài.': 'Absence confirmed — if the student did sit, enter the score; you will be asked to change it to sat.',
   '{nhan} đã huỷ — nhờ Head khôi phục {nhan} rồi làm tiếp.': '{nhan} is cancelled — ask a Head to restore {nhan}, then continue.',
   '{nhan} đã huỷ — khôi phục {nhan} rồi làm tiếp?': '{nhan} is cancelled — restore {nhan} and continue?',
   '{x} đang ghi vắng — đổi thành đã làm bài rồi lưu điểm?': '{x} is marked absent — change to sat and save the score?',

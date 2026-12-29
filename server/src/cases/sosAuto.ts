@@ -507,7 +507,7 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
   if (!c) throw notFound('Không tìm thấy Case');
   if (!o.daKiemQuyen && !coTheXacNhanCase(p, caseId)) throw forbidden(EDIT_MESSAGE);   // GV kỹ năng đó · QL (PR-64 a8: GVCN không)
   const st = sosCaseState(caseId);
-  if (!st.fromSos) throw badRequest('Chỉ Case máy tạo từ kết quả Test mới có bước Xác nhận Case.');
+  if (!st.fromSos) throw badRequest('Chỉ Case hệ thống tạo từ kết quả Test mới có bước Xác nhận Case.');
   if (c.status === 'done') throw badRequest('Case này đã đóng rồi.');
   if (st.laMt) throw badRequest('Case Mock Test lấy nguyên nhân từ nhận xét của bài — ghi hoặc sửa nhận xét ở hộp chấm / hồ sơ MT.');
   if (st.hasCause) throw badRequest('Case đã xác nhận rồi.');
@@ -790,12 +790,6 @@ export function datLaiHanCase(studentId: number, homNay: string, ketThucTu?: str
     ...docMiniTest().map((m): HanDoi => ['mini_test', m.id, [m.ngay_du_kien, m.han], [muon(m.ngay_du_kien, homNay), muon(m.han, addDays(homNay, HAN_HANG.mini_test))]]),
   ].filter(([loai, , truoc]) => { const han = String(truoc[loai === 'mini_test' ? 1 : 0]); return quayLai || (han >= ketThucTu && han < homNay); });
   ghiHanDoi(ds);
-  return ds;
-}
-/** Đợt 39b-3: quay lại học dời lịch MT → mốc PA quy chế đi theo và kéo hạn lần nữa. Điền ngay, không chờ COMMIT (`henDienMoc`), để nhật ký giữ được trước, sau cho Hoàn tác. */
-export function dienMocSauNghi(studentId: number): HanDoi[] {
-  const ds = keHoachMocQuyChe({ studentIds: [studentId], doi: choMoc.doi }).map((r): HanDoi => ['pa_moc', r.id, r.cu, [r.han, r.moc]]);
-  if (ds.length) ghiHanDoi(ds);
   return ds;
 }
 
@@ -1108,7 +1102,7 @@ export function guiKhongTheoDoi(p: Principal, caseId: number, input: { reasonCod
   if (c.status === 'done') throw badRequest('Case này đã đóng rồi.');
   const st = sosCaseState(caseId);
   if (!st.fromSos) {
-    throw badRequest('Chỉ Case máy tạo từ kết quả Test mới gửi "Không cần theo dõi" được — Case này không phải Case máy tạo.');
+    throw badRequest('Chỉ Case hệ thống tạo từ kết quả Test mới gửi "Không cần theo dõi" được — Case này không phải Case hệ thống tạo.');
   }
   if (st.choDuyetKhongTheoDoi) throw badRequest('Case đã gửi "Không cần theo dõi" — đang chờ Head duyệt.');
   /* OV-12c: mở cả ở bước chờ xác nhận PA (Case MT có nguyên nhân sẵn) — chặn chỉ khi đã có PA chạy / kết quả (dưới). */

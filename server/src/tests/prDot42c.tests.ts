@@ -333,7 +333,7 @@ export async function runPrDot42cTests(t: any) {
     const h = ma('web/src/modules/duyet/HopChoDuyet.tsx'), y = ma('web/src/modules/duyet/TheYeuCau.tsx');
     assert(/theDangXem\(\{[^}]*\bds,/.test(h), 'phải tìm trong cả danh sách, không chỉ phần đang hiện');
     assert(/useLayoutEffect\(\(\) => \{[^}]*khoaMotNhip\(\)/.test(h), 'thẻ tự đổi thì phải khoá nút trước khi vẽ');
-    assert(/onO\?\.\(!!o \|\| moChuyenLop \|\| moPanelSua\)/.test(y), 'panel con đang mở phải giữ thẻ');
+    assert(/onO\?\.\(!!o \|\| !!oPhan \|\| moChuyenLop \|\| moPanelSua\)/.test(y), 'panel con đang mở phải giữ thẻ');
   });
   check('42c-8b · mở thẻ khác từ chuông thì xoá chữ tìm', () => {
     assert(/useEffect\(\(\) => \{ if \(theTuLink\) setTim\(''\); \}, \[theTuLink\]\)/.test(ma('web/src/modules/duyet/HopChoDuyet.tsx')), 'chữ tìm còn che thẻ từ chuông');

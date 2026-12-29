@@ -8,7 +8,7 @@ import { useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
 import { useLoiForm } from '../../../ui/loiForm.tsx';
 import { laBand } from '../StudentPlanPanel.tsx';
 import { useKhoiPhucThiThat, type TrangThaiBuocTiep } from '../PanelBuocTiep.tsx';
-import { HOC_TIEP_TRONG, loiHocTiep, thanHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../PanelLoTrinhMoi.tsx';
+import { HOC_TIEP_TRONG, duongViecHocTiep, loiHocTiep, thanHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../PanelLoTrinhMoi.tsx';
 import { diemBanDau, layLaiBanDau, type KyNangThi } from '../diemLanTruoc.tsx';
 import { kemGiao, useHopGiaoViec } from '../../../ui/HopGiaoViec.tsx';
 import { gioVnNay } from '../../congViec/gioVn.ts';
@@ -148,20 +148,22 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   const khoaBuoc2 = !b.coTheChon;
   const loiB = !chon ? [{ khoa: 'chon', nhan: t('Bước tiếp'), lyDo: t('Chọn một bước') }] : chon === 'hoc_tiep' ? loiHocTiep(hocTiep, b) : [];
   const chuChot = chon === 'dung' ? (dung.quayLai ? NHAN_SAU_THI.tam_dung : NHAN_SAU_THI.ket_thuc) : chon === 'hoc_tiep' ? NHAN_SAU_THI.hoc_tiep : t('Chốt bước tiếp');
-  /* N367: Học tiếp sang lớp khác ngay → hộp báo giao việc trước khi lưu. Giữ lớp, Kết thúc, Tạm dừng: chỉ khi tích "Giao việc" (hẹn tuần sau thì tới tuần đó mới giao, chưa báo). */
+  /* N367: Học tiếp sang lớp khác → hộp báo giao việc trước khi lưu. Giữ lớp, Kết thúc, Tạm dừng: chỉ khi tích "Giao việc". Hẹn tuần sau cũng giao ngay lúc lưu (N543). */
   const hop = useHopGiaoViec();
   const sangLop = chon === 'hoc_tiep' && hocTiep.lopKhac, tich = taoViec && !sangLop && !b.luuTru;
-  const viecXem = useApi<{ viec: ViecSeGiao[] }>(tich && (chon === 'dung' || chon === 'hoc_tiep') ? `/cycles/${cycleId}/buoc-tiep/viec?chon=${chon === 'hoc_tiep' ? chon : dung.quayLai ? 'tam_dung' : 'ket_thuc'}` : null, [tich, chon, dung.quayLai, cycleId]);
-  const viecGiao = sangLop ? viecHocTiep(hocTiep) : tich && !(chon === 'hoc_tiep' && hocTiep.batDau !== 'ngay') ? viecXem.data?.viec ?? [] : [];
+  const duongViec = chon === 'hoc_tiep' ? (tich || sangLop ? duongViecHocTiep(cycleId, hocTiep) : null)
+    : tich && chon === 'dung' ? `/cycles/${cycleId}/buoc-tiep/viec?chon=${dung.quayLai ? 'tam_dung' : 'ket_thuc'}` : null;
+  const viecXem = useApi<{ viec: ViecSeGiao[] }>(duongViec, [duongViec]);
+  const viecGiao = sangLop && hocTiep.batDau === 'ngay' ? viecHocTiep(hocTiep) : duongViec ? viecXem.data?.viec ?? [] : [];
   /* Chưa biết sẽ giao việc gì thì chưa cho lưu. */
-  const choViec = sangLop ? !!hocTiep.lopMoiId && hocTiep.batDau === 'ngay' && !hocTiep.viec : tich && !!chon && chon !== 'lo_trinh_moi' && !viecXem.data;
+  const choViec = sangLop && hocTiep.batDau === 'ngay' ? !!hocTiep.lopMoiId && !hocTiep.viec : !!duongViec && !viecXem.data;
   /** `sua`: sửa ô của lựa chọn ĐÃ LƯU cùng nhóm (khung thi thật, nút Đổi) — máy chủ chỉ đổi ô, Hoàn tác trả ô cũ.
    *  `giao`: trả lời từ hộp giao việc (lỗi ném lại cho hộp hiện). Sửa ô không đụng Lớp / Bắt đầu thì giữ câu trả lời cũ, không hỏi lại. */
   const chot = async (sua = false, giao?: boolean, /** Nơi gọi tự báo lỗi. */ nem = giao !== undefined): Promise<boolean> => {
     lf.bam();
     if (loiB.length) return false;
     const cu = sua ? b.chiTiet?.vao : undefined;
-    const khongHoi = !!cu && (sangLop ? hocTiep.lopMoiId === (cu.lopMoiId ?? null) && (hocTiep.batDau === (cu.batDau ?? 'ngay') || cu.taoViec === false) : !!cu.taoViec);
+    const khongHoi = !!cu && (sangLop ? hocTiep.lopMoiId === (cu.lopMoiId ?? null) && (hocTiep.batDau === (cu.batDau ?? 'ngay') || cu.taoViec === false || !!b.hen) : !!cu.taoViec);
     if (choViec) return false;
     if (viecGiao.length && giao === undefined && !khongHoi) { moHop(sua); return false; }
     /* Đã chuyển lớp lúc lưu lần trước: "Giữ lớp" = lớp mới đang học, gửi lại đúng lớp đó để máy chủ không trả HV về lớp cũ. */

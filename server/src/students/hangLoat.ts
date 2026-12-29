@@ -235,22 +235,21 @@ export function chay(p: Principal, input: {
         if (viec === 'xoa') { const r = xoaHocVien(p, id, { maXacNhan: e.s.student_code }); kq.ok.push(id); (kq.thungRac ??= []).push(r.thungRacId); continue; }
         tx(() => {
           chanGiaoDichNeuSapHetGio();   // sắp hết giờ → 503 "chưa lưu" cho em này (và các em sau)
-          if (viec === 'ket-thuc' && e.lenhCho) huyLenh(p, e.lenhCho.id, LY_DO_HUY_THEO_TRANG_THAI);
           if (viec === 'tam-dung') {
             setStudentStatus(p, id, 'inactive', date ?? demoToday(), lyDo ?? undefined);
             /* N224 ⑦ (bấm nhầm): lô Tạm dừng cùng đường một em (`doiTrangThai`) — chuông GVCN · BPXL (lô không có ô "Tạo việc" → mặc định tắt);
                PR-09 (B4-01): mặc định tắt → MỘT chuông gộp mỗi người nhận cho cả lô (`ghiTamDung`). */
             ghiTamDung(p, id, [`- Tạm dừng từ ${ngayNgan(date ?? demoToday())}`, ...(lyDo ? [`- Lý do: ${lyDo}`] : [])], undefined);
           }
-          else if (viec === 'ket-thuc') setStudentStatus(p, id, 'finished', date ?? demoToday(), lyDo ?? undefined);
+          else if (viec === 'ket-thuc') setStudentStatus(p, id, 'finished', date ?? demoToday(), lyDo ?? undefined, undefined, e.lenhCho ? { lenh: { id: e.lenhCho.id, huy: () => huyLenh(p, e.lenhCho.id, LY_DO_HUY_THEO_TRANG_THAI) } } : {});
           else if (viec === 'hoan-tac-tam-dung' || viec === 'hoan-tac-ket-thuc') {
-            if (viec === 'hoan-tac-tam-dung') hoanTacTamDung(p, id, { chiCuaToi }); else hoanTacKetThuc(p, id, { chiCuaToi });
-            const cb = traLaiLenhDaHuy(p, id);   // RKC-5b: trả lại quyết định huỷ cùng lần; không được thì báo
+            const s = viec === 'hoan-tac-tam-dung' ? hoanTacTamDung(p, id, { chiCuaToi }) as any : hoanTacKetThuc(p, id, { chiCuaToi });
+            const cb = s?.canhBao !== undefined ? s.canhBao : traLaiLenhDaHuy(p, id);   // RKC-5b: trả lại quyết định huỷ cùng lần; không được thì báo
             if (cb) (kq.canhBao ??= []).push({ studentId: id, message: cb });
           }
           else if (viec === 'luu-tru') archiveStudent(p, id);
           else if (viec === 'bo-luu-tru') unarchiveStudent(p, id);
-          else if (viec === 'hoc-lai') hocLai(p, id, { date, lyDo, moLaiLop: input.moLaiLop === true, lopMoiId });
+          else if (viec === 'hoc-lai') hocLai(p, id, { date, lyDo, moLaiLop: input.moLaiLop === true, lopMoiId, baoDu: true });
           else if (viec === 'hoan-tac-hoc-lai') hoanTacHocLai(p, id);
           else { const r = khoiPhucLenh(p, [e.lenhHuy.id]); if (r.failed.length) throw new HttpError(409, r.failed[0].message); }
         });

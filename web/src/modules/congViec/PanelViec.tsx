@@ -41,6 +41,7 @@ import { tenBoEm } from './DanhSachViec.tsx';
 import { KHOA_CHAM_SPEAKING, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv } from '@shared/domain/index.ts';
 import { PanelChamSpeaking } from './PanelChamSpeaking.tsx';
 import { ViecKhacHv } from './ViecKhacHv.tsx';
+import { CaseKhacViec, TrongViecKhac } from './CaseKhacViec.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { soCuaKhoa } from './lamTaiCho.ts';
 import { PanelTraLai } from './PanelTraLai.tsx';
@@ -116,13 +117,14 @@ export function PanelViec(p: PropsViec) {
   const caseKhac = /^case-(\d+)$/.exec(cuoi)?.[1];
   const caseId = caseKhac ? Number(caseKhac) : caseViec;
   const dangXemCase = caseId !== null && (cuoi === 'case' || !!caseKhac);
-  const baoDoi = useContext(BaoDoiViec);
+  const baoDoi = useContext(BaoDoiViec), kv = useContext(CaseKhacViec);
   /* Đợt 60b: Case vừa mở lại / vừa hoàn tác chốt → danh sách tải lại một lần; là Case của chính việc này thì dòng bỏ ✓. */
   const cv = useContext(ViecVuaLuu);
   const caseVeMo = (id: number) => {
     const cua = id === caseViec;
     if (cua) cv?.bao(null);
-    if (baoDoi) baoDoi({ loai: 'dong', id: 0, han: p.it.due ?? null, taiLai: true, moLai: cua });
+    else if (kv) kv.lam(id);
+    if (baoDoi && (cua || !kv)) baoDoi({ loai: 'dong', id: 0, han: p.it.due ?? null, taiLai: true, moLai: cua });
   };
   /* Nút vừa bấm ("Xem Case" / ‹) ẩn theo lớp của nó — focus sang lớp vừa hiện, người dùng bàn phím không mất chỗ. */
   const lopViec = useRef<HTMLDivElement>(null);
@@ -156,12 +158,13 @@ export function PanelViec(p: PropsViec) {
       </HienLaiPanel.Provider>
       {dangXemCase && (
         <div ref={lopCase}>
-          <NganCase caseId={caseId} viecBanDau={{ loai: 'case' }} paViec={p.it.paId ?? null} tuSos={!!caseKhac} hocVien={p.it.studentId !== null ? p.it.studentName : null} lop={p.it.classCode} onClose={p.onDong} onChanged={(paId) => {
-            /* Đợt 42a: Case mở từ Tuyến là việc khác — việc đang mở chưa chắc xong: tải lại danh sách, không ghi "✓ Xong" cho nó. */
-            if (caseKhac && baoDoi) baoDoi({ loai: 'dong', id: 0, han: p.it.due ?? null, taiLai: true });
+          <TrongViecKhac cua={caseKhac ? Number(caseKhac) : null}><NganCase caseId={caseId} viecBanDau={{ loai: 'case' }} paViec={p.it.paId ?? null} tuSos={!!caseKhac} hocVien={p.it.studentId !== null ? p.it.studentName : null} lop={p.it.classCode} onClose={p.onDong} onChanged={(paId) => {
+            /* Đợt 42a: Case mở từ Tuyến là việc khác — việc đang mở chưa chắc xong: tải lại danh sách, không ghi "✓ Xong" cho nó. N552: dòng của đúng Case đó mới ✓. */
+            if (caseKhac && kv) kv.lam(Number(caseKhac));
+            else if (caseKhac && baoDoi) baoDoi({ loai: 'dong', id: 0, han: p.it.due ?? null, taiLai: true });
             else if (paId == null || p.it.paId == null || paId === p.it.paId) p.onDaLam();
           }}
-            veNguon={{ nhan: tenBoEm(p.it), onClick: xem.lui }} />
+            veNguon={{ nhan: tenBoEm(p.it), onClick: xem.lui }} /></TrongViecKhac>
         </div>
       )}
     </NhapViec></BaoHoanTacCase.Provider>
@@ -489,8 +492,8 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   const doi = useDoiBuoc(data ?? null, setVua);
   /* PTA 09/12 (#2801): mở từ dòng đã tải / Đang theo dõi / link việc con mà lượt không còn việc chính (N134: mọi việc con hệ thống bỏ khi điểm / mức SOS đổi)
      → nói lý do tại chỗ + làm mới Công việc để dòng cũ biến mất. */
-  const hetCha = !!data && !data.cha;
-  useEffect(() => { if (hetCha) invalidate('/my-work'); }, [hetCha]);
+  const hetCha = !!data && !data.cha, veTam = !!cha?.veTam;   // N541: SOS về tạm → việc vừa rút khỏi Công việc, panel vẫn đủ nội dung
+  useEffect(() => { if (hetCha || veTam) invalidate('/my-work'); }, [hetCha, veTam]);
   /* XM #2660 (mockup v33 e3): người không sửa được việc chính (TVV, GV môn…) — chân "Chỉ xem · {GVCN}, Head, GĐCN hoặc QT làm" (máy chủ `chaSua` chặn; PR-38c: + GĐCN, QT theo N253 ②). */
   const chiXem = !!cha && !cha.coTheSua && !chon.data?.duocChon;
   /* Đợt 41b: tuyến đã mở, người xem giữ một Case của lượt còn chờ mình → nút sang thẳng Case đó (‹ về việc chính). Đợt 42a: cả khi phối hợp đã xong. */
@@ -498,7 +501,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   const caseToi = cha?.cases?.find((c) => !c.tiepMt && c.nguoiGiuId === toi && c.trangThai.startsWith('cho_'));
   const tiepCase = caseToi && moCase ? <button type="button" className="btn btn-primary" onClick={() => moCase(caseToi.id)}>{t('Tiếp · {kn} ›', { kn: tenMon(null, caseToi.kyNang) })}</button> : undefined;
   /* N251: việc chính đã bị dừng (N134 — mức SOS đổi) → trạng thái ở chân, Tuyến của lượt vẫn đủ. */
-  const chan = doi.dangMo ? { huy: { nhan: t('Không đổi'), onClick: doi.dong }, chinh: <NutLuuDoiBuoc d={doi} /> } : chanViec({ onDong, onTiep, luong: cha?.viecChon ? <NutMoTuyen c={chon} /> : tiepCase, xem: hetCha ? t('Đã dừng · SOS đã đổi') : chiXem ? t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' }) : null });
+  const chan = doi.dangMo ? { huy: { nhan: t('Không đổi'), onClick: doi.dong }, chinh: <NutLuuDoiBuoc d={doi} /> } : chanViec({ onDong, onTiep, luong: cha?.viecChon ? <NutMoTuyen c={chon} /> : tiepCase, xem: hetCha ? t('Đã dừng · SOS đã đổi') : veTam ? t('SOS về tạm, chờ đủ điểm') : chiXem ? t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' }) : null });
   /* Khung v75 màn 5 (thay L17): tiêu đề "Chọn bước SOS · Tên HV", mở tuyến rồi thì "SOS · Tên HV" (tên là link hồ sơ); dòng phụ chip "SOS n" · lớp · MTn · tuần thi.
      Mở ngoài Công việc (Đang theo dõi, Case, việc con) dòng không mang số MT / SOS / tuần → lấy từ việc chính máy chủ trả (`cha`). */
   const soMt = it.attemptNo ?? cha?.attemptNo ?? null, mucSos = it.sos ?? cha?.sos ?? null;
@@ -553,7 +556,7 @@ const khoiCuaCha = (c: ChaSos): KhoiGv => ({
   coTheSuaMoTa: c.coTheSua, coTheSuaKetQua: c.coTheSua, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon && !c.viecChon,
   lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: l.cuTen ?? l.ten ?? null, moiTen: l.moiTen ?? l.ten ?? null })),
   /* Đợt 42a (N479): tuyến tự đóng khi hết bước và hết Case → đang mở thì không có nút, trừ khi mở lại mà không còn bước nào (đóng lại được); đã xong thì Mở lại được (N273 c2: tự xong cũng vậy). */
-  hoanThanh: c.viecChon ? null : c.trangThai !== 'mo' ? { xong: true, coThe: c.coTheSua, chiCase: chiConCase(c) } : c.conMo ? null : { xong: false, coThe: c.coTheSua }, conMo: c.conMo,
+  hoanThanh: c.viecChon || c.veTam ? null : c.trangThai !== 'mo' ? { xong: true, coThe: c.coTheSua, chiCase: chiConCase(c) } : c.conMo ? null : { xong: false, coThe: c.coTheSua }, conMo: c.conMo,
   ketQua: c.ketQua ?? null,
 });
 

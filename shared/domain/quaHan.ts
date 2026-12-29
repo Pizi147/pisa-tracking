@@ -21,7 +21,7 @@ export const LUAT_QUA_HAN: Readonly<Record<string, LuatQuaHan>> = {
   bao_ph_yt: { bao: 'lead_tvv' },
   phoi_hop_tvv: { bao: 'lead_tvv' },
   yt_hoi_tinh_hinh: { bao: 'head', tuChot: { sauNgay: 7, tu: 'tao', ketQua: 'Không có trả lời' } },
-  nhan_tin: { bao: 'lead_bpxl', tuChot: { sauNgay: 7, tu: 'vao_lop', ketQua: 'Máy chốt · HV đã vào lớp' } },
+  nhan_tin: { bao: 'lead_bpxl', tuChot: { sauNgay: 7, tu: 'vao_lop', ketQua: 'Hệ thống chốt · HV đã vào lớp' } },
   meeting_xep_lich: { bao: 'lead_bpxl' },
   meeting_ket_qua: { bao: 'gdcn' },
   phoi_hop_sos: { bao: 'head' },

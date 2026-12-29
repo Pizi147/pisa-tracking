@@ -1,6 +1,6 @@
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
-import { can, coVaiCx, type Principal } from '../permissions.ts';
-import { db } from '../db.ts';
+import { can, coVaiCx, laVaiThat, type Principal } from '../permissions.ts';
+import { db, docTruoc } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { ghiDeHieuLuc } from './ghiDe.ts';
@@ -62,11 +62,13 @@ function luatChon(p: Principal): { vai: ReadonlySet<string>; cn: number | null }
   }
   return out;
 }
+/** N554: người trong đội của Lead BPXL, cùng luật với bộ chọn người và danh sách. Người khác: rỗng, 0 câu. */
+export const doiBpxl = (p: Principal): ReadonlySet<number> => nho(`n554:doi:${p.userId}`, () =>
+  new Set(nguoiTheoLuat(p, luatChon(p).filter((l) => l.vai.size === 1 && l.vai.has('scheduler'))).map((n) => n.id)));
 export const coBoChonNguoi = (p: Principal): boolean => luatChon(p).length > 0;
 /** Chi nhánh số liệu khi xem người đã chọn (null = mọi chi nhánh) — như `phamViHoSoGv().branchIds`. */
 export const cnLuatChon = (p: Principal): number[] | null => {
-  const l = luatChon(p);
-  return l.some((x) => x.cn === null) ? null : [...new Set(l.map((x) => x.cn as number))];
+  return gopCn(luatChon(p).map((l) => l.cn));
 };
 
 /**
@@ -97,29 +99,44 @@ export function nguoiChonDuoc(p: Principal, chiNguoi?: number): NguoiChon[] {
  * `null` = không có quyền xem việc người khác. Không gồm chính người xem.
  */
 export function nguoiPhamViViec(p: Principal, kieu: 'tat-ca' | 'gv'): number[] | null {
+  const luat = luatPhamVi(p, kieu);
+  return luat.length ? nho(`n274:nguoi:${p.userId}:${kieu}`, () => nguoiTheoLuat(p, luat).map((n) => n.id)) : null;
+}
+/** N549: chi nhánh của phạm vi trên (null = mọi chi nhánh), chỉ từ vai được xem việc người khác: Head kiêm GV chi nhánh kia không xem người ở đó, như khi chọn từng người. */
+export const cnPhamViViec = (p: Principal, kieu: 'tat-ca' | 'gv'): number[] | null => gopCn(luatPhamVi(p, kieu).map((l) => l.cn));
+export const gopCn = (cns: readonly (number | null)[]): number[] | null => (cns.includes(null) ? null : [...new Set(cns as number[])]);
+function luatPhamVi(p: Principal, kieu: 'tat-ca' | 'gv'): ReturnType<typeof luatChon> {
   const luat = luatChon(p);
   if (phamViXemViec(p) === 'het') {
     for (const g of p.grants) {
       if (g.roleKey === 'cx' && (kieu === 'tat-ca' || g.vaiThat !== 'lead_consultant')) luat.push({ vai: new Set(Object.keys(LOAI_VAI)), cn: g.branchId });
     }
   }
-  if (!luat.length) return null;
-  return nho(`n274:nguoi:${p.userId}:${kieu}`, () => nguoiTheoLuat(p, luat).map((n) => n.id));
+  return luat;
 }
+
+/** N539 ⑯: chi nhánh Admin xem Đã xong của mọi người như Head (chỉ grant vai Admin: Admin kiêm GV chi nhánh khác không xem người ở đó). `null` = không xem theo vai Admin. */
+export const cnAdminXemXong = (p: Principal): (number | null)[] | null =>
+  phamViXemViec(p) === 'cham-diem' && !coBoChonNguoi(p) ? p.grants.filter((g) => laVaiThat(g, 'office_admin')).map((g) => g.branchId) : null;
+export const nguoiCuaCn = (p: Principal, cns: readonly (number | null)[]): number[] =>
+  nguoiTheoLuat(p, cns.map((cn) => ({ vai: new Set(Object.keys(LOAI_VAI)), cn }))).map((n) => n.id);
 
 function nguoiTheoLuat(p: Principal, luat: { vai: ReadonlySet<string>; cn: number | null }[], chiNguoi?: number): NguoiChon[] {
   if (!luat.length) return [];
   const vaiCan = [...new Set(luat.flatMap((l) => [...l.vai]))];
-  const dong = db().prepare(
+  const homNay = demoToday();
+  const docDong = () => db().prepare(
     `SELECT u.id, u.full_name AS ten, r.key AS vai, ur.branch_id AS cn FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
       WHERE ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND u.id != ? AND r.key IN (SELECT value FROM json_each(?))${chiNguoi ? ' AND u.id = ?' : ''}`,
   ).all(p.userId, JSON.stringify(vaiCan), ...(chiNguoi ? [chiNguoi] : [])) as { id: number; ten: string; vai: string; cn: number | null }[];
-  const homNay = demoToday();
-  if (chiNguoi && !dong.length) return [];
-  const pc = vaiCan.includes('teacher') ? db().prepare(
+  const docPc = () => (vaiCan.includes('teacher') ? db().prepare(
     `SELECT ta.user_id AS id, c.branch_id AS cn, c.code FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
       WHERE ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)${chiNguoi ? ' AND ta.user_id = ?' : ''} ORDER BY c.code`,
-  ).all(homNay, homNay, ...(chiNguoi ? [chiNguoi] : [])) as { id: number; cn: number; code: string }[] : [];
+  ).all(homNay, homNay, ...(chiNguoi ? [chiNguoi] : [])) as { id: number; cn: number; code: string }[] : []);
+  if (!chiNguoi) docTruoc([docDong, docPc]);
+  const dong = docDong();
+  if (chiNguoi && !dong.length) return [];
+  const pc = docPc();
   const hop = (vai: string, cn: number | null) => luat.some((l) => l.vai.has(vai) && (l.cn === null || l.cn === cn));
   const gap = new Map<number, NguoiChon & { hang: number }>();
   const them = (id: number, ten: string, vai: string) => {

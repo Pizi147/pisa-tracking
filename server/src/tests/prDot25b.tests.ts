@@ -233,11 +233,11 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
   const chuyen = (sid: number, tu: number, den: number, tuan: string) => { xoaNho(); const r = lenh.raLenh(QL, { lopNguonId: tu, boiCanh: 'giua-khoa', tuanChung: null, dongs: [{ studentId: sid, huong: 'chuyen_lop', toClassId: den, tuan, lyDo: 'D25b' }] }); xoaNho(); bang(r.failed, [], 'chuyển lớp'); return get(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai != 'huy' ORDER BY id DESC`, sid).id as number; };
   check('D25b-14a · lớp còn HV cũ quá hạn bàn giao: HV mới giữ hạn theo tuần chuyển ở hộp xem trước, tuyến và panel; HV cũ xong thì việc của lớp theo hạn HV mới; hạn đặt tay cho HV cũ không áp cho HV mới', () => thu(() => {
     const x = dung(), y = dung('MB D25B-Y'), moi = hvMoi(x.X), t1 = addDays(T2, 7), t2 = addDays(T2, 14);
-    const han = hanBanGiaoLenh({ nguonFt: true, boiCanh: 'giua-khoa', tuanFinal: null, ngay: TODAY, tuanVao: t2 }).gvcn as string, qua = addDays(TODAY, -5);
+    const han = hanBanGiaoLenh({ ngay: TODAY, tuanVao: t2 }).gvcn as string, qua = addDays(TODAY, -5);
     const cu = chuyen(x.hv, x.X, y.X, t1);
     chay('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ?, tao_luc = ? WHERE id = ?', qua, qua, `${addDays(TODAY, -9)}T01:00:00.000Z`, cu);
-    const hop = () => { xoaNho(); const g = lpb.seGiaoChuyenLop(moi, { id: x.X, ft: true, vao: start }, { id: y.X, branch_id: MB }, { huong: 'chuyen_lop', boiCanh: 'giua-khoa', tuanFinal: null, homNay: TODAY }); return [...new Set(g.viecGiao[t2].filter((v: any) => v.viec === 'Bàn giao').map((v: any) => v.han))]; };
-    const chotLop = () => { xoaNho(); const n = lpb.nguonChotLop({ id: x.X, ft: true, cn: MB, tuanFinal: null }, [{ id: moi, tvv: null, vao: start, mdk: null }], 1); return [...new Set(viecChotLop(n, [{ sid: moi, huong: 'chuyen_lop', tuan: t2, lop: { id: y.X } }], TODAY).filter((v: any) => v.viec === 'Bàn giao').map((v: any) => v.han))]; };
+    const hop = () => { xoaNho(); const g = lpb.seGiaoChuyenLop(moi, { id: x.X, ft: true, vao: start }, { id: y.X, branch_id: MB }, { huong: 'chuyen_lop', boiCanh: 'giua-khoa', homNay: TODAY }); return [...new Set(g.viecGiao[t2].filter((v: any) => v.viec === 'Bàn giao').map((v: any) => v.han))]; };
+    const chotLop = () => { xoaNho(); const n = lpb.nguonChotLop({ id: x.X, cn: MB }, [{ id: moi, tvv: null, vao: start, mdk: null }], 1); return [...new Set(viecChotLop(n, [{ sid: moi, huong: 'chuyen_lop', tuan: t2, lop: { id: y.X } }], TODAY).filter((v: any) => v.viec === 'Bàn giao').map((v: any) => v.han))]; };
     bang([hop(), chotLop()], [[han], [han]], 'hộp xem trước');
     /* Hạn đặt tay cho việc của lớp, đặt trước khi HV mới chuyển, nay đã qua. */
     const tay = addDays(TODAY, -2), luc = `${addDays(TODAY, -3)}T01:00:00.000Z`;

@@ -655,7 +655,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, cachXem, panel }
           <button type="button" aria-pressed={kv?.dat === false} className={`${nut} ${kv?.dat === false ? 'border-late text-late' : ''}`} onClick={() => dat(false)}
             disabled={goiDat === true} title={goiDat === true ? t('MT0 đã đạt mốc {ct} — Kết quả đầu ra là Đạt.', { ct: ma ?? '' }) : undefined}>{t('Không đạt')}</button>
         </span>
-        {!kv && goiDat !== null && <span className="text-slate-500">{t('máy gợi ý: {kq}', { kq: goiDat ? t('Đạt') : t('Không đạt') })}</span>}
+        {!kv && goiDat !== null && <span className="text-slate-500">{t('hệ thống gợi ý: {kq}', { kq: goiDat ? t('Đạt') : t('Không đạt') })}</span>}
         {kv && !kv.dat && (
           <>
             <span className="flex flex-wrap items-center gap-1">{t('Nguyên nhân')}

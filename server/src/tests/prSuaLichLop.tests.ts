@@ -84,7 +84,7 @@ export async function runPrSuaLichLopTests(t: YThucTestKit) {
     assert(get('SELECT dot FROM bao_cao_ph_bo_em WHERE student_id = ? AND class_id = ?', sf, LOP)?.dot === `final:${moi.finalWeekStart}`, 'dòng bỏ báo cáo dời theo đợt Final mới');
   });
 
-  check('SL-c · đổi tuần Final → hạn bàn giao lệnh Cuối khoá đang chờ theo tuần vào lớp, không theo Final (N333); lệnh đã xác nhận giữ nguyên', () => {
+  check('SL-c · đổi tuần Final → hạn bàn giao lệnh Cuối khoá giữ nguyên, đã xác nhận hay chưa (N333, N540 ②)', () => {
     schedule.setClassProgress(P.mbManager, LOP, { progressWeek: 3, finalWeek: 6 });
     const cp = schedule.classProgress(LOP);
     const ngay = '2026-01-05';
@@ -94,7 +94,7 @@ export async function runPrSuaLichLopTests(t: YThucTestKit) {
       const branch = get('SELECT branch_id AS b FROM classes WHERE id = ?', LOP).b;
       const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`)
         .run(`PISA-SLC${tag}`, `Học viên SLC${tag}`, `hoc vien slc${tag}`, branch, now).lastInsertRowid);
-      const cu = chuyenLop.hanBanGiaoLenh({ nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: cp.finalWeekStart, ngay, tuanVao: null });
+      const cu = chuyenLop.hanBanGiaoLenh({ ngay, tuanVao: null });
       return Number(conn.prepare(
         `INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, han_gvbm, han_gvcn, xac_nhan_luc, tao_luc)
          VALUES (?,?, 'fast_track', 'cuoi-khoa', ?, ?, ?, 'cho', ?, ?, ?, ?)`).run(sid, LOP, vao, P.admin.userId, ngay, cu.gvbm, cu.gvcn, xacNhan, now).lastInsertRowid);
@@ -102,9 +102,8 @@ export async function runPrSuaLichLopTests(t: YThucTestKit) {
     const cho = lenh(null, 'a' + Math.random().toString(36).slice(2, 5)), daXn = lenh(new Date().toISOString(), 'b' + Math.random().toString(36).slice(2, 5));
     const hanCu = get('SELECT han_gvcn h FROM lenh_chuyen_lop WHERE id = ?', cho).h;
     schedule.setClassProgress(P.normalCoreTeacher, LOP, { finalWeek: 8 });
-    const mong = addDays(vao, -1);
     const r = get('SELECT han_gvbm b, han_gvcn c FROM lenh_chuyen_lop WHERE id = ?', cho);
-    assert(r.c === mong && r.b === mong && r.c !== hanCu, `hạn theo tuần vào: ${hanCu} → ${r.c} (mong ${mong})`);
+    assert(r.c === hanCu && r.b === hanCu, `dời Final không đụng hạn (N540 ②): ${hanCu} → ${r.c}`);
     assert(get('SELECT han_gvcn h FROM lenh_chuyen_lop WHERE id = ?', daXn).h === hanCu, 'lệnh đã xác nhận giữ hạn');
   });
 

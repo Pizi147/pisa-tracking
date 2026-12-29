@@ -4,7 +4,7 @@ import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } fr
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
   khongChiaMon, khongCoTest, docBaiTest, khoaBai, tenBaiRieng, ATTEMPT_KIND_SHORT, ROUTE_KHAC, daysBetween, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
-  NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, CO_PHIEU_SQL, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
+  NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
   type ClassPhase, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
@@ -161,7 +161,7 @@ function goiYLo(yc: readonly YeuCauLichMt[], /** N351: xem trước — không t
 
 export type LuotMacDinh = { attemptId: number; attemptNo: number; weekStart: string; lichSu: boolean };
 export type KetQuaLichMacDinh = { created: LuotMacDinh[]; moved: { attemptNo: number; weekStart: string; /** Tuần trước khi dời (null = chưa có tuần). */ tuanCu: string | null }[]; kept: number;
-  /** N365: MT còn ở phía trước mà người xếp tay, tuần đề xuất đã khác — đứng yên khi "Dời MT theo". */ giuTay?: { attemptNo: number; tuanCu: string }[] };
+  /** N365: MT còn ở phía trước mà người xếp tay, tuần đề xuất đã khác — đứng yên khi "Dời MT theo". N539 ⑫: HV có MT dời thì gồm mọi MT đứng yên đang có tuần (đã thi, đã có điểm, xếp tay, đúng tuần sẵn). */ giuTay?: { attemptNo: number; tuanCu: string }[] };
 
 /** Ngày tạo lượt theo lịch nghiệp vụ — chuyển sang `skillSchedule.ts` (PR-LM, dùng chung với `tinhLaiLichSu`). */
 export { ngayTaoLuot } from '../fasttrack/skillSchedule.ts';
@@ -287,7 +287,10 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
         }
       }
       kq.moved = doi.map(({ had, s }) => ({ attemptNo: s.attemptNo, weekStart: s.weekStart, tuanCu: tuanCuCua(had) }));
-      if (o.chiXem) continue;
+      if (o.chiXem) {
+        if (doi.length) kq.giuTay = mtCon.filter((x) => tuanCuCua(x) && !doi.some((d) => d.had.id === x.id)).map((x) => ({ attemptNo: x.attempt_no as number, tuanCu: tuanCuCua(x)! }));
+        continue;
+      }
       /* N239: MT tạo mới đứng sau mọi MT số nhỏ hơn (tuần hoàn thành + 7); không tạo MT có tuần từ tuần ngày thi trở đi (trừ MT đã thi ngoài web) —
          việc "Xếp lịch MT" ghi lý do (`mocQuyChe`). Chỉ ngày thi cụ thể (thi thật / dự kiến), không xét tháng thi. */
       const ngayThi = String(cy.thi_that_ngay ?? cy.exam_date ?? '');
@@ -402,7 +405,7 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
   return o.chiXem ? chay() : tx(chay);
 }
 
-/** N351: một MT sẽ dời nếu chọn "Dời MT theo". `tuanCu` null = chưa có tuần. `giu` (N365): MT xếp tay, đứng yên ở `tuanCu` — hộp chỉ kể tên. */
+/** N351: một MT sẽ dời nếu chọn "Dời MT theo". `tuanCu` null = chưa có tuần. `giu` (N365, N539 ⑫): MT đứng yên ở `tuanCu` — hộp chỉ kể tên. */
 export type MtSeDoi = { studentId: number; mt: number; tuanCu: string | null; tuan: string; giu?: true };
 /** N351: xem trước "Dời MT theo" — cùng lõi, cùng cờ với `doiMtTheoTuan`, không ghi gì. Không dòng nào ngoài `giu` = không MT nào dời (web lưu luôn, không hỏi). KHÔNG kiểm quyền. */
 export function mtSeDoi(ds: readonly { cycleId: number; tuanMoi: string }[]): MtSeDoi[] {
@@ -860,8 +863,7 @@ export function doiBaiTheoMoc(p: Principal, classIds: readonly number[], bai: { 
 /**
  * SUA-LICH-LOP: phần gắn mốc mà `classProgress` KHÔNG tự tính lại vì đã LƯU theo ngày — dời theo, cùng giao dịch:
  *  · `bao_cao_ph.dot` = `progress:<thứ Hai>` / `final:<thứ Hai>` (mã đợt Báo cáo PH đợt thường): đổi mã → chữ GV đã viết KHÔNG mồ côi (UNIQUE trùng thì giữ bản ở tuần mới);
- *  · hạn bàn giao `han_gvbm / han_gvcn` của lệnh Cuối khoá đang chờ (tính từ tuần Final lúc ra lệnh) — chỉ lệnh chưa xác nhận.
- * Bài Progress / Final, MT0: `doiBaiTheoMoc`. Còn lại (đợt Báo cáo PH hiện, hạn Chốt lộ trình, Cuối khoá, kết thúc khoá, Kế hoạch Test) đọc thẳng `classProgress`.
+ * Hạn bàn giao theo tuần chuyển, không theo Final (N540 ②): không đụng. Bài Progress / Final, MT0: `doiBaiTheoMoc`. Còn lại (đợt Báo cáo PH hiện, hạn Chốt lộ trình, Cuối khoá, kết thúc khoá, Kế hoạch Test) đọc thẳng `classProgress`.
  */
 export function doiViecTheoMoc(classIds: readonly number[], kind: 'progress' | 'final', tuCu: string, sangMoi: string) {
   const conn = db(), lop = JSON.stringify(classIds), cua = `class_id IN (${DS_JSON})`;
@@ -877,15 +879,11 @@ export function doiViecTheoMoc(classIds: readonly number[], kind: 'progress' | '
   conn.prepare(`UPDATE bao_cao_ph_ls SET dot = ? WHERE ${cua} AND dot = ?`).run(`${kind}:${sangMoi}`, lop, `${kind}:${tuCu}`);
   /* Đợt 32b: người viết đã đổi đi cùng đợt. */
   conn.prepare(`UPDATE OR IGNORE bao_cao_ph_nguoi SET dot = ? WHERE ${cua} AND dot = ?`).run(`${kind}:${sangMoi}`, lop, `${kind}:${tuCu}`);
-  if (kind !== 'final') return;
-  /* N333: hạn lệnh "Từ tuần" theo tuần vào lớp, không theo Final. N479: hạn đang có muộn hơn (tối thiểu 3 ngày từ ngày RA LỆNH, `hanTruocTuanVao`) thì giữ — không cộng 3 ngày từ ngày dời Final. */
-  conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvbm = MAX(COALESCE(han_gvbm, ''), ?2, date(tuan_bat_dau, '-1 day')), han_gvcn = MAX(han_gvcn, ?2, date(tuan_bat_dau, '-1 day'))
-     WHERE lop_nguon_id IN (SELECT value FROM json_each(?1)) AND trang_thai = 'cho' AND boi_canh = 'cuoi-khoa' AND ${CO_PHIEU_SQL('lenh_chuyen_lop')} AND han_gvcn IS NOT NULL AND xac_nhan_luc IS NULL AND tuan_bat_dau > ?2`).run(lop, demoToday());
 }
 
 /**
  * Đổi tuần bắt đầu và mốc kiểm tra của lớp. Quyền (SUA-LICH-LOP, chủ SP 06/11): QL / Quản trị, Admin chi nhánh, GVCN lớp đó — `duocSuaLichLop`
- * (lớp FT: `class.edit` và Admin chi nhánh). Mốc đổi → mọi thứ gắn mốc dời theo, không hỏi lại (bài, MT0, đợt Báo cáo PH, hạn bàn giao Cuối khoá) + báo GV lớp.
+ * (lớp FT: `class.edit` và Admin chi nhánh). Mốc đổi → mọi thứ gắn mốc dời theo, không hỏi lại (bài, MT0, đợt Báo cáo PH) + báo GV lớp.
  *
  * Đặt mốc về TRỐNG là quay lại mốc mặc định của chương trình — không phải xoá mốc. Cần có
  * đường quay lại, nếu không thì một lần gõ nhầm là lớp đó vĩnh viễn lệch chuẩn.

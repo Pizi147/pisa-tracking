@@ -242,10 +242,10 @@ export async function runPrDot40c2Tests(t: YThucTestKit) {
       for (const [u, ma] of [[x.R, 403], [BPXL, 403], [y.G, 403]] as const) bang((await goi(u, 'GET', `${BT(x.cy)}/viec?chon=hoc_tiep`)).ma, ma, 'xem trước của vai không chọn được');
       bang([(await goi(HEAD, 'GET', `${BT(x.cy)}/viec?chon=la`)).ma, (await goi(HEAD, 'POST', BT(w.cy), { chon: 'ket_thuc', taoViec: 'co' })).ma], [400, 400], 'giá trị lạ');
     });
-    await checkAsync('40c2-9b · hẹn tuần sau: hôm nay chưa giao; tới tuần đó giao một lần, chạy lại không giao thêm', async () => {
+    await checkAsync('40c2-9b · hẹn tuần sau: giao ngay lúc lưu (N543); tới tuần đó, chạy lại không giao thêm', async () => {
       const x = await dung(), tuan = addDays(T2, 7);
       await ok(TVV, 'POST', BT(x.cy), { chon: 'hoc_tiep', batDau: tuan, taoViec: true });
-      bang(chinh('hoc_tiep', x).length, 0, 'hôm nay');
+      bang([chinh('hoc_tiep', x).length, con('hoc_tiep', x).length], [1, 2], 'lúc lưu');
       for (const lan of [1, 2]) { bt.batDauHenDenHan(tuan); xoaNho(); bang([chinh('hoc_tiep', x).length, con('hoc_tiep', x).length], [1, 2], `quét lần ${lan}`); }
     });
     await checkAsync('40c2-9c · Hoàn tác từng hướng → mọi việc dừng, tin chưa đọc đã gỡ', async () => {

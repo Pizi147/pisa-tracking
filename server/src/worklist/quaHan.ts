@@ -18,11 +18,11 @@ import { headCua } from './nguoiNhan.ts';
 import { TU_GIAO_SQL } from './hieuLuc.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';   // giờ nghiệp vụ (ngày demo + giờ) — sổ so ngày xong với hôm nay nghiệp vụ
 import { CHI_NHANH_EM } from '../yThuc/baoPhTvv.ts';
-import { BANG_VIEC_MO, VAI_BPXL, damBaoDong, type LoaiTheoDoi } from './giaoViec.ts';
+import { BANG_VIEC_MO, VAI_BPXL, boTinSosLo, damBaoDong, type LoaiTheoDoi } from './giaoViec.ts';
 
 export const NGUON_QUA_HAN = 'qua_han';
 const KHONG_TRA_LOI = 'Không có trả lời';
-const MAY_CHOT_NHAN_TIN = 'Máy chốt · HV đã vào lớp';
+const MAY_CHOT_NHAN_TIN = 'Hệ thống chốt · HV đã vào lớp';
 
 /** Khoá sổ (`viec:<khoá Công việc>[~c<n>]`) → (loại việc theo dõi, id dòng). Dòng Phối hợp SOS theo lớp × việc (không id) → null (đọc riêng). */
 export function viecCuaKhoa(khoa: string): { loai: LoaiTheoDoi; id: number } | null {
@@ -64,7 +64,7 @@ function tuChotTinhHinh(cn: number, homNay: string): number {
       n += 1;
       writeAudit({ actorUserId: null, action: 'tinh_hinh.tu_chot', entityType: 'tinh_hinh_hoc_tap', entityId: r.id, entityLabel: `${r.full_name} · ${luat.ketQua}`,
         before: { trangThai: 'mo' }, after: { trangThai: 'xong', traLoi: luat.ketQua } });
-      notify({ nhom: 'biet', userId: r.nguoi_gui, kind: 'tinh_hinh', title: `Hỏi tình hình · ${r.full_name} · ${KHONG_TRA_LOI} (máy chốt sau ${luat.sauNgay} ngày)`, body: null,
+      notify({ nhom: 'biet', userId: r.nguoi_gui, kind: 'tinh_hinh', title: `Hỏi tình hình · ${r.full_name} · ${KHONG_TRA_LOI} (hệ thống chốt sau ${luat.sauNgay} ngày)`, body: null,
         entityType: 'student', entityId: r.student_id, dedupKey: `tinh-hinh-tu-chot:${r.id}`, duong: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }) });
     });
   }
@@ -141,7 +141,9 @@ function guiBao(ds: { loai: LoaiTheoDoi; id: number; vai: VaiBaoQuaHan; nguoi: n
     .all(JSON.stringify([...new Set(ds.map((d) => d.hv).filter(Boolean))])) as any[]).map((s) => [s.id as number, s.full_name as string]));
   const luc = nowIso();
   /* Rà #2505 (8): Xử lý vi phạm khoá theo EM (id = HV) — khoá chuông thêm hạn để đợt sau của cùng em vẫn có chuông. */
-  const viec = ds.flatMap((d) => { const uid = ai(d.vai); return uid && uid !== d.nguoi ? [{ ...d, uid, k: `qua-han:${d.loai}:${d.id}${d.loai === 'xu_ly' && d.han ? `:${d.han}` : ''}:${uid}` }] : []; });
+  /* N539 ㉒: người đã bỏ theo dõi tuyến SOS của việc → không báo, không tự thêm theo dõi. Mỗi loại một câu. */
+  const boSos = new Map<string, Set<number>>((['phoi_hop', 'bao_ph', 'meeting'] as const).flatMap((l) => [...boTinSosLo(l, ds.filter((d) => d.loai === l).map((d) => d.id))].map(([id, bo]) => [`${l}:${id}`, bo] as const)));
+  const viec = ds.flatMap((d) => { const uid = ai(d.vai); return uid && uid !== d.nguoi && !boSos.get(`${d.loai}:${d.id}`)?.has(uid) ? [{ ...d, uid, k: `qua-han:${d.loai}:${d.id}${d.loai === 'xu_ly' && d.han ? `:${d.han}` : ''}:${uid}` }] : []; });
   /* Chuông MỘT lần mỗi việc mỗi người: đã có chuông cùng khoá (đêm trước) → thôi. Một câu theo (người, khoá) — chỉ mục duy nhất của chuông. Người đã theo dõi
      sẵn (Lead TVV / Head theo dõi Trao đổi với PH theo vai) vẫn nhận chuông lần đầu, không thêm dòng theo dõi. */
   /* MỘT câu: chuông đã có (khoá) + dòng theo dõi đã có (mọi nguồn) — đêm sau việc vẫn quá hạn chỉ đọc, không ghi lại (chỉ mục duy nhất của hai bảng). */

@@ -3,12 +3,14 @@
  * trừ khi người mở bỏ thẳng được (Head / QT) hoặc máy bỏ sẵn vì thi thật gần.
  * Tệp riêng (như `deNghiBo.ts`) để `phoiHop` không nhập `duyet/yeuCau`.
  */
-import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_KHOI_PHUC_BUOC, LY_DO_RUT, LY_DO_THI_GAN, PERMISSIONS, TRAN_CHU_DAI, boTheoThe, duLyDoBuoc, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, maViecHop, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
+import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_KHOI_PHUC_BUOC, LY_DO_RUT, LY_DO_THI_GAN, LY_DO_VE_TAM, PERMISSIONS, TRAN_CHU_DAI, boTheoThe, duLyDoBuoc, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, maViecHop, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
 import { caseCoNguoiLam, chayKyNang, chinhKyNangCho, dongCaseChup, dongKyNangBo, kyNangCuaLuot, kyNangXinBo, moKyNang, xetXongPa, xinBoKyNang, type KyNangChon, type KyNangXinBo } from '../cases/chonKyNang.ts';
 import { goChuCase } from '../cases/sos.ts';
+import { loiVeTam } from './sosVeTam.ts';
 import { chayHenNgay, db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import type { DongDao, YeuCauRow } from '../duyet/loaiYeuCau.ts';
+import { goDaQuyet } from '../duyet/phanThe.ts';
 import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { resultOf, routeCuaLuot } from '../fasttrack/attempts.ts';
 import { boVaiBpxl, can, type Principal } from '../permissions.ts';
@@ -113,6 +115,7 @@ export function moTuyen(p: Principal, id: number, body: { updatedAt?: unknown; b
   });
   const { a, muc, kinds, thiGan } = bang;
   if (body.updatedAt !== null && typeof body.updatedAt !== 'string') throw badRequest('Thiếu bản đang xem — tải lại rồi chọn lại.');
+  if (r.status === 'removed' && r.remove_reason_code === LY_DO_VE_TAM) throw loiVeTam();
   if (r.status !== 'pending' || body.updatedAt !== (r.updated_at ?? null) || daChonBuoc(dong)) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
   if (!kinds.length) throw conflict('Lượt này không còn bước phối hợp (điểm đã đổi) — tải lại.');
   /* Điểm sửa không đổi `updated_at` của dòng chọn: bảng bước khác lúc GVCN xem thì không chạy bước họ chưa thấy. */
@@ -208,7 +211,7 @@ export function moBuocQuaHan(branchId: number, homNay: string): number {
         db().prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ?, performed_by = NULL, updated_at = ? WHERE id = ?`).run(homNay, luc, r.id);
         writeAudit({ actorUserId: null, action: 'sos_coordination.may_mo', entityType: 'assessment_attempt', entityId: a.id, entityLabel: `MT${a.attempt_no} · Chọn bước SOS`, after: { chay: chayKind, bo: [...thiGan.keys()], kyNang } });
         const c = chaCuaLuot([a.id], undefined, { boMoTa: true }).get(a.id);
-        if (c?.phuTrach) notifyLo([{ nhom: 'biet', userId: c.phuTrach.id, kind: 'giao_viec', title: `Máy mở đủ bước · ${c.ten}`, body: 'Quá hạn chọn bước', entityType: 'student', entityId: c.studentId,
+        if (c?.phuTrach) notifyLo([{ nhom: 'biet', userId: c.phuTrach.id, kind: 'giao_viec', title: `Hệ thống mở đủ bước · ${c.ten}`, body: 'Quá hạn chọn bước', entityType: 'student', entityId: c.studentId,
           dedupKey: `gv:sos:${a.id}:may_mo:${luc}`, duong: `/cong-viec?viec=sos_cha:${a.id}` }]);
         n += 1;
       });
@@ -237,7 +240,7 @@ export function coNguoiLam(ph: readonly number[], tu: string, luot?: readonly nu
       UNION ALL SELECT 1 FROM tasks WHERE (cha_loai, cha_id) IN ${V}${tuLuc('created_at')} LIMIT 1`).get(JSON.stringify(ph), tu, JSON.stringify(luot ?? []));
 }
 /** Tin "việc mới" cho BPXL + CX / GĐCN của các bước Meeting vừa chạy. TRONG tx. */
-function baoMeeting(ph: readonly number[], studentId: number): void {
+export function baoMeeting(ph: readonly number[], studentId: number): void {
   const phan = db().prepare(`SELECT id, phan, nguoi_luat AS u, branch_id AS cn FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`)
     .all(JSON.stringify(ph)) as { id: number; phan: string; u: number | null; cn: number | null }[];
   if (phan.length) baoHopMoi(phan, studentId, phan[0].cn, false);
@@ -276,7 +279,7 @@ const buocDangCho = (yc: YeuCauRow): any[] => db().prepare(`SELECT * FROM sos_co
 const luotCuaThe = (yc: YeuCauRow): number => (db().prepare('SELECT attempt_id AS id FROM sos_coordination_actions WHERE id = ?').get(yc.doi_tuong_id) as { id: number }).id;
 const kyNangCuaThe = (yc: YeuCauRow): number[] => ((JSON.parse(yc.du_lieu!) as { kyNang?: KyNangXinBo[] }).kyNang ?? []).map((k) => k.caseId);   // thẻ N434 cũ không có
 /** Thẻ đóng cách nào thì dòng chọn cũng xong (người và ngày = lúc GVCN chọn). Gọi SAU khi các bước đã đổi: việc chính tự khép khi không còn gì mở. */
-const khepDongChon = (chonId: number) => db().prepare(`UPDATE sos_coordination_actions SET status = 'done', remove_reason_code = NULL, removed_at = NULL, updated_at = ?2,
+export const khepDongChon = (chonId: number) => db().prepare(`UPDATE sos_coordination_actions SET status = 'done', remove_reason_code = NULL, removed_at = NULL, updated_at = ?2,
     (performed_by, performed_on) = (SELECT nguoi_xin, date(tao_luc, '+7 hours') FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND doi_tuong_id = ?1 ORDER BY id DESC LIMIT 1) WHERE id = ?1 AND status != 'done'`).run(chonId, nowIso());
 const ghiNhatKy = (boi: number | null, r: any, action: 'remove' | 'reopen', after: Record<string, unknown>) => writeAudit({ actorUserId: boi, action: `sos_coordination.${action}`, entityType: 'sos_coordination_action',
   entityId: r.id, entityLabel: r.kind, before: { status: r.status, removeReason: r.remove_reason_code, removeText: r.remove_reason_text }, after });
@@ -290,12 +293,16 @@ function chayBuoc(boi: number | null, rows: readonly any[]): void {
   for (const r of rows) dongBoViecTvv(r.id, null);
   baoMeeting(rows.map((r) => r.id), rows[0].student_id);
 }
-/** Q6 — Head duyệt, hoặc quá hạn (`p.userId` trống = máy). */
-export function duyetBoBuoc(p: Principal, yc: YeuCauRow): void {
-  const rows = buocDangCho(yc), luc = nowIso();
+/** Bước đang chờ duyệt → bỏ hẳn. TRONG tx. */
+function boBuoc(p: Principal, rows: readonly any[]): void {
+  const luc = nowIso();
   db().prepare(`UPDATE sos_coordination_actions SET remove_reason_code = 'other', removed_by = ?1, removed_at = ?2, updated_at = ?2 WHERE id IN (SELECT value FROM json_each(?3))`)
     .run(p.userId ?? null, luc, JSON.stringify(rows.map((r) => r.id)));
   for (const r of rows) ghiNhatKy(p.userId ?? null, r, 'remove', { status: 'removed', reason: 'other', text: r.remove_reason_text });
+}
+/** Q6 — Head duyệt, hoặc quá hạn (`p.userId` trống = máy). */
+export function duyetBoBuoc(p: Principal, yc: YeuCauRow): void {
+  boBuoc(p, buocDangCho(yc));
   const a = luotCuaThe(yc);
   dongKyNangBo(p.userId ?? null, kyNangXinBo(a));
   khepDongChon(yc.doi_tuong_id);
@@ -307,6 +314,21 @@ export function chayBuocBiBo(p: Principal, yc: YeuCauRow): void {
   chayKyNang(p.userId, a, kyNangXinBo(a).map((k) => k.caseId));
   khepDongChon(yc.doi_tuong_id);
 }
+/** Đợt 62b (N539 ②): MỘT phần của thẻ (`b<id bước>` · `k<id Case>`) có hiệu lực ngay; dòng chọn vẫn chờ tới khi thẻ hết phần. */
+export function quyetPhanBo(p: Principal, yc: YeuCauRow, ma: string, dongY: boolean): void {
+  const a = luotCuaThe(yc), id = Number(ma.slice(1)), kn = ma[0] === 'k' ? kyNangXinBo(a).filter((k) => k.caseId === id) : [], rows = ma[0] === 'b' ? buocDangCho(yc).filter((r) => r.id === id) : [];
+  if (!kn.length && !rows.length) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
+  if (dongY) { boBuoc(p, rows); dongKyNangBo(p.userId, kn); }
+  else { chayBuoc(p.userId, rows); chayKyNang(p.userId, a, kn.map((k) => k.caseId)); }
+}
+/** Các dòng một phần đụng tới. */
+export const dongCuaPhan = (yc: YeuCauRow, ma: string, chay: boolean): DongDao[] => (ma[0] === 'k' ? dongCaseChup([Number(ma.slice(1))])
+  : [{ bang: 'sos_coordination_actions', dk: 'id = ?', args: [Number(ma.slice(1))], k: 'sua' }, ...dongCuaThe(yc, chay).filter((d) => ['viec_bao_ph', 'meeting_phan', 'viec_sos_cha'].includes(d.bang))]);
+/** Phần bị từ chối đã chạy: có người làm rồi thì không đưa về chờ duyệt. */
+export const chanPhanVeCho = (ma: string, luc: string): string | null => {
+  const id = Number(ma.slice(1));
+  return (ma[0] === 'k' ? caseCoNguoiLam([id], luc).size : coNguoiLam([id], luc)) ? CO_NGUOI_LAM : null;
+};
 /** Các dòng quyết định / Rút đụng tới (cha trước con) — `chay`: bước chạy lại nên có cả việc con. */
 export const dongCuaThe = (yc: YeuCauRow, chay: boolean): DongDao[] => {
   const attemptId = Number(JSON.parse(yc.du_lieu!).attemptId), con = `phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`, khoa = KHOA_XONG_SOS(attemptId);
@@ -315,9 +337,10 @@ export const dongCuaThe = (yc: YeuCauRow, chay: boolean): DongDao[] => {
     { bang: 'viec_sos_cha', dk: 'attempt_id = ?', args: [attemptId], k: 'ca' }, { bang: 'viec_giao_lan', dk: `loai = 'sos' AND ref_id = ?`, args: [attemptId], k: 'them' },
     { bang: 'notifications', dk: 'dedup_key >= ? AND dedup_key < ?', args: [khoa, `${khoa.slice(0, -1)};`], k: 'them' }, ...dongCaseChup(kyNangCuaThe(yc))];
 };
+const CO_NGUOI_LAM = 'Bước đã có người làm. Đề nghị bỏ từng bước nếu vẫn muốn bỏ.';
 /** Từ chối / Rút đã cho bước chạy: có người làm rồi thì không đưa về chờ duyệt (sẽ xoá mất chữ họ ghi). */
 export const chanDuaVeCho = (yc: YeuCauRow, luc: string): string | null =>
-  (coNguoiLam((JSON.parse(yc.du_lieu!) as { buoc: BuocXinBo[] }).buoc.map((b) => b.id), luc) || caseCoNguoiLam(kyNangCuaThe(yc), luc).size ? 'Bước đã có người làm. Đề nghị bỏ từng bước nếu vẫn muốn bỏ.' : null);
+  (coNguoiLam((JSON.parse(yc.du_lieu!) as { buoc: BuocXinBo[] }).buoc.map((b) => b.id), luc) || caseCoNguoiLam(kyNangCuaThe(yc), luc).size ? CO_NGUOI_LAM : null);
 
 /** Thẻ về chờ duyệt: Case của kỹ năng lại đứng yên, gỡ HV khỏi tin Case của GV. */
 export const goTinKyNang = (yc: YeuCauRow): void => { const a = luotCuaThe(yc); if (kyNangCuaThe(yc).length) goChuCase([a]); xetXongPa({ luot: a }); };
@@ -347,7 +370,7 @@ export function moLaiBuoc(p: Principal, id: number): CoordinationAction {
   ghiMoLaiBuoc(p, id);
   return viewOf(id, p);
 }
-export function ghiMoLaiBuoc(p: Principal, id: number): void {
+export function ghiMoLaiBuoc(p: Principal, id: number, /** nơi gọi đã `boDaQuyet` cả lô */ daGo = false): void {
   const r0 = loadAction(id);
   if (laChonBuoc(r0.kind) && r0.status === 'removed' && ['system_thay_mt', 'system_luu_tru'].includes(r0.remove_reason_code)) { hoanThanhCha(p, r0.attempt_id, { hoanTac: true }); return; }   // cùng "Mở lại" việc chính
   if (!boLucMo(r0)) return ghiMoLaiPhoiHop(p, id);
@@ -359,9 +382,16 @@ export function ghiMoLaiBuoc(p: Principal, id: number): void {
     if (!boLucMo(r) || (dangCho && chon?.status !== 'pending')) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
     if (boTheoThe(r.remove_reason_code, r.remove_reason_text)) kiemHocLai(r.attempt_id);
     chayBuoc(p.userId, [r]);
-    if (dangCho) roiThe(p, r.attempt_id, chon.id);
+    if (dangCho) roiThe(p, r.attempt_id, chon.id); else if (!daGo) boDaQuyet(r.attempt_id, [`b${id}`]);
     goTinTuXongSos({ phoiHop: [id] });
   });
+}
+/** Phần Head đã đồng ý bỏ mà GVCN khôi phục lúc thẻ còn chờ: thẻ và tin gộp thôi ghi các phần đó (`ma`: bước `b{id}`, kỹ năng `k{case}`). Một câu đọc cho cả lô. */
+export function boDaQuyet(attemptId: number, ma: readonly string[]): void {
+  const y = db().prepare(`SELECT id, du_lieu FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND trang_thai = 'cho'
+    AND doi_tuong_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`).get(attemptId) as { id: number; du_lieu: string } | undefined;
+  const moi = y && ma.reduce((dl, m) => goDaQuyet(dl, m) ?? dl, y.du_lieu);
+  if (moi && moi !== y.du_lieu) db().prepare('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?').run(moi, y.id);
 }
 /** Sau khi một bước / kỹ năng đang chờ duyệt được Khôi phục: bớt khỏi thẻ, thẻ hết nội dung thì đóng như Rút. */
 function roiThe(p: Principal, attemptId: number, chonId: number): void {
@@ -371,7 +401,7 @@ function roiThe(p: Principal, attemptId: number, chonId: number): void {
 }
 
 /** `POST /phoi-hop-sos/:id/ky-nang/:caseId/khoi-phuc`: kỹ năng đã bỏ / đang chờ duyệt bỏ → chạy, hạn từ hôm nay. */
-export function moLaiKyNang(p: Principal, chonId: number, caseId: number): { caseId: number } {
+export function moLaiKyNang(p: Principal, chonId: number, caseId: number, /** như `ghiMoLaiBuoc` */ daGo = false): { caseId: number } {
   tx(() => {
     const r = loadChon(p, chonId);
     requireLam(p, r);
@@ -379,7 +409,7 @@ export function moLaiKyNang(p: Principal, chonId: number, caseId: number): { cas
     if (r.status === 'removed' || (k?.trangThai !== 'xin_bo' && k?.trangThai !== 'bo')) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
     kiemHocLai(r.attempt_id);
     chayKyNang(p.userId, r.attempt_id, [caseId]);
-    if (k.trangThai === 'xin_bo') roiThe(p, r.attempt_id, chonId);
+    if (k.trangThai === 'xin_bo') roiThe(p, r.attempt_id, chonId); else if (!daGo) boDaQuyet(r.attempt_id, [`k${caseId}`]);
   });
   return { caseId };
 }

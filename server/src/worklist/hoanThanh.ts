@@ -9,7 +9,7 @@ import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { LOAI_HOAN_THANH, baoDoiKetQuaHop, baoSuaXong, coTheHoanThanh, coTheoTrangThai, khungChinh, lyDoChan, daXong, docBaoSuaXong, docKhoiViec, docNguoiViec, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, thuSuaXong, traHanMoLai, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao, type Viec } from './giaoViec.ts';
+import { LOAI_HOAN_THANH, baoDoiKetQuaHop, baoSuaXong, coTheHoanThanh, coTheoTrangThai, ghiLamThay, laLeadBpxl, khungChinh, lyDoChan, daXong, docBaoSuaXong, docKhoiViec, docNguoiViec, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, thuSuaXong, traHanMoLai, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao, type Viec } from './giaoViec.ts';
 import { daRutBaoPh, ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
 import { suaMoTaLan } from '../yThuc/xuLy.ts';
 import { moLaiTraLaiKhiHoanTacBaoPh } from '../yThuc/traLai.ts';
@@ -18,6 +18,7 @@ import { ghiMoLaiBuoc } from '../yThuc/chonBuocSos.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
 import { moLaiNhanTin, xacNhanNhanTin } from '../classes/lienPhongBan.ts';
 import { baoSuaCha, chaSua, docGiuChinhSos, mocTuXongSos, suaMoTaCha } from '../yThuc/sosCha.ts';
+import { buocVeTam, loiVeTam } from '../yThuc/sosVeTam.ts';
 import { activeClassOf } from '../yThuc/access.ts';
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { baoSuaVh, ketQuaVh, vhDaXong } from './mgmttasks.ts';
@@ -66,6 +67,7 @@ function hoanThanhGoc(p: Principal, loai: LoaiGiao, id: number, body: { xong?: u
     if (x.studentId !== v.studentId) throw badRequest('Việc cùng báo phải của cùng học viên.');
     if (!coTheHoanThanh(p, x)) throw forbidden(lyDoChan(p, x.branchId, 'Bạn không bấm Hoàn thành được việc cùng báo.'));
   }
+  if (body.xong && !v.mo && !laXong(v) && buocVeTam(loai === 'phoi_hop' ? id : v.row.phoi_hop_id)) throw loiVeTam();   // N541: việc vừa rút lúc panel đang mở
   if (!trongBoNho(() => coTheHoanThanh(p, v))) throw forbidden(lyDoChan(p, v.branchId, 'Bạn không bấm Hoàn thành được việc này.'));
   if (laXong(v) === body.xong) return { ...traDoi(p, v), daCo: true };   // bấm đôi / hai người cùng bấm: không làm hai lần
   /* N223 (mỗi em một việc): Kết quả nằm ở nội dung ĐẦU (id nhỏ nhất) — bỏ tích nội dung đầu thì web gửi `ketQuaTu` = nội dung đầu (cùng em). */
@@ -138,18 +140,20 @@ function suaKhoiChuGoc(p: Principal, loai: LoaiGiao, id: number, body: { khoi?: 
   const cuGui = body.noiDungCu == null || body.noiDungCu === '' ? null : String(body.noiDungCu);
   if (cuGui !== cuHien) throw conflict('Kết quả vừa được người khác sửa — mở lại việc để xem.');
   if (moi === cuHien) return dang;
-  const luc = ghiKetQua(p, loai, id, cuHien, moi, dang.tieuDe);
+  const luc = ghiKetQua(p, loai, id, cuHien, moi, dang.tieuDe, laLeadBpxl(p) ? () => ghiLamThay(p, docViec(loai, id)) : undefined);
   if (!dang.mo || dang.hoanThanh?.xong) { const v = docViec(loai, id); if (loai === 'meeting' && v.row.trang_thai === 'xong') baoDoiKetQuaHop(v, p, moi, luc); else if (daXong(v)) baoSuaXong(v, p, 'sửa kết quả'); }   // chủ SP 09/12 trưa
   /* Tốc độ: chỉ phần vừa đổi (Kết quả + một dòng lịch sử) — không đọc lại cả khối; xoá chữ thì đọc lại (về chữ của luồng cũ). */
-  if (!moi) { docTruocGhi(docKhoiViec(p, loai, id)); return xemGiaoViec(p, loai, id); }
+  if (!moi || laLeadBpxl(p)) { docTruocGhi(docKhoiViec(p, loai, id)); return xemGiaoViec(p, loai, id); }
   return { ...dang, ketQua: { noiDung: moi, suaBoi: p.fullName ?? null, suaLuc: luc },
     lichSu: [...dang.lichSu, { truong: 'ket_qua', cu: cuHien, moi, cuTen: null, moiTen: null, nguoi: p.fullName ?? null, luc }] };
 }
 
 /** Ghi / xoá MỘT khối Kết quả (`viec_ket_qua`) + một dòng lịch sử + nhật ký — một giao dịch. Trả giờ lưu. */
-function ghiKetQua(p: Principal, loai: LoaiGiao | 'sos' | 'van_hanh', id: number, cu: string | null, moi: string | null, nhan: string): string {
-  const luc = nowIso();
+function ghiKetQua(p: Principal, loai: LoaiGiao | 'sos' | 'van_hanh', id: number, cu: string | null, moi: string | null, nhan: string, kem?: () => void): string {
+  let luc = '';
   tx(() => {
+    kem?.();
+    luc = nowIso();
     if (moi) db().prepare(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES (?,?,?,?,?)
         ON CONFLICT(loai, ref_id) DO UPDATE SET noi_dung = excluded.noi_dung, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`).run(loai, id, moi, p.userId, luc);
     else db().prepare('DELETE FROM viec_ket_qua WHERE loai = ? AND ref_id = ?').run(loai, id);
@@ -181,7 +185,7 @@ export function suaKetQuaRieng(p: Principal, loai: 'sos' | 'van_hanh', id: numbe
   const cuGui = body.noiDungCu == null || body.noiDungCu === '' ? null : String(body.noiDungCu);
   if (cuGui !== cuHien) throw conflict('Kết quả vừa được người khác sửa — mở lại việc để xem.');
   if (moi === cuHien) return { loai, id, ketQua: dang.ketQua, lichSuMoi: [] };
-  const luc = ghiKetQua(p, loai, id, cuHien, moi, dang.ten);
+  const luc = ghiKetQua(p, loai, id, cuHien, moi, dang.ten, 'ghiThay' in dang ? dang.ghiThay : undefined);
   /* Chủ SP 09/12 trưa: việc đã xong → chuông "A đã sửa kết quả". */
   if ('cha' in dang) { if (dang.cha.trangThai !== 'mo') baoSuaCha(dang.cha, p, 'sửa kết quả'); } else { const t = vhDaXong(id); if (t) baoSuaVh(t, p, 'sửa kết quả'); }
   return { loai, id, ketQua: moi ? { noiDung: moi, suaBoi: p.fullName ?? null, suaLuc: luc } : null,

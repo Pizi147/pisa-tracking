@@ -7,7 +7,7 @@ import { CHU_TOI_THIEU } from './khac.ts';
 import { CHUONG_TRINH_LIEN_TUC_CO_SAN, REGULAR_SKILLS, laMonRieng, programmeOf, tenMon } from './normal.ts';
 import { t } from '../i18n/index.ts';
 import { benCua, cauHinh, cauHinhPb, tenHien, type MucNguyenNhan, type NhanhNN } from './cauHinhCaseSos.ts';
-import { theoHanDot35 } from './sos.ts';
+import { mocHetPa, theoHanDot35 } from './sos.ts';
 
 // ------------------------------------------------ Chủ đề của một Case học thuật
 
@@ -922,8 +922,13 @@ const planDueDateCu = (ngay: string, urgency: string | null | undefined): string
  * hệ thống mở (Progress Test lớp thường); Case nhẹ KCK / SOS 0 không hạn. Mốc = ngày tạo Case (N479);
  * Case tạo trước ngày lên bản Đợt 35c: ngày phát hiện (thiếu thì ngày tạo), mức gấp = `urgency` của Case, không có thì suy từ SOS.
  */
-export function hanThemPa(c: { detected_at?: string | null; created_at: string | null; urgency?: string | null; sos_level?: number | null; kck?: number | boolean | null; han_them_pa?: string | null }): string | null {
+export function hanThemPa(c: { detected_at?: string | null; created_at: string | null; urgency?: string | null; sos_level?: number | null; kck?: number | boolean | null; han_them_pa?: string | null;
+  /** Đợt 62b (N539 ③ ④): ngày Case hết PA (`HET_PA_SQL`) — hạn tính từ đây, không từ ngày mở Case. */ het_pa?: string | null }): string | null {
   if (c.kck || c.sos_level === 0) return null;   // OV-9: Case nhẹ (KCK) không bắt Thêm PA, không hạn — cùng điều kiện việc "Thêm PA" ở Công việc
+  if (c.het_pa) {   // hạn đã đặt lại (xoá PA, mở lại Case, đổi lớp) muộn hơn thì theo hạn đó
+    const han = planDueDate(mocHetPa(c.het_pa), c.urgency ?? urgencyFromSos(c.sos_level ?? null));
+    return c.han_them_pa && c.han_them_pa > han ? c.han_them_pa : han;
+  }
   if (c.han_them_pa) return c.han_them_pa;   // RESET-HAN-CASE (06/11): hạn đã đặt lại thắng công thức
   const tao = ngayTheoGioVN(c.created_at), mucGap = c.urgency ?? urgencyFromSos(c.sos_level ?? null);
   if (tao && theoHanDot35(tao)) return planDueDate(tao, mucGap);
@@ -1077,7 +1082,7 @@ export const PLAN_DECISION_LABEL: Record<PlanDecision, string> = {
 };
 export const PLAN_DECISION_HINT: Record<PlanDecision, string> = {
   keep: t('Phương án chạy tiếp như cũ. Kỳ sau ghi kết quả tiếp.'),
-  adjust: t('Cùng phương án, sửa nội dung, số buổi hoặc người. Bản cũ giữ trong lịch sử.'),
+  adjust: t('Cùng phương án, sửa nội dung hoặc người. Bản cũ giữ trong lịch sử.'),
   replace: t('Khép phương án này (Được thay thế) và mở phương án mới. Đổi loại phương án thì chọn ở đây.'),
   end: t('Khép phương án này. Case chỉ hoàn thành được khi mọi phương án đã khép.'),
   ask_manager: t('Kết quả tính như Tiếp tục và gửi câu hỏi cho Head. PA vẫn chạy.'),
@@ -1090,7 +1095,7 @@ export const PLAN_DECISION_NGAN: Record<PlanDecision, string> = {
 };
 export const PLAN_DECISION_NGHIA: Record<PlanDecision, string> = {
   keep: t('Tiếp tục PA này, hẹn kết quả kỳ sau'),
-  adjust: t('Cùng PA, sửa nội dung, số buổi hoặc người'),
+  adjust: t('Cùng PA, sửa nội dung hoặc người'),
   replace: t('Khép PA này, mở PA khác thay vào'),
   end: t('Khép PA này; Case chỉ xong khi mọi PA đã khép'),
   ask_manager: t('Lưu như Tiếp tục, gửi câu hỏi cho Head'),

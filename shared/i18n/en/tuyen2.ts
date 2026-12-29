@@ -1,6 +1,6 @@
 /** TUYEN-2 (N72 ②⑤⑥) — Phối hợp SOS cả lớp, Meeting hai phần, tab Trao đổi với PH của TVV đủ nguồn. Khoá = chữ Việt trên web. */
 export const EN_TUYEN_2 = {
-  'Máy điền sẵn': 'Prefilled',
+  'Hệ thống điền sẵn': 'Prefilled',
   'Mở tuyến {ten}': 'Open flow of {ten}',
   'Thu gọn tuyến {ten}': 'Collapse flow of {ten}',
   'chưa tới lượt': 'not yet',

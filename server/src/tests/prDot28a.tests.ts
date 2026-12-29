@@ -531,22 +531,26 @@ async function luuGop(t: YThucTestKit) {
   async function raLai() {
     const dbMod: any = await import('../db.ts');
     const { docViec } = await import('../worklist/giaoViec.ts');
-    await checkAsync('GB-22 · Quay lại học: một Case hỏng ở câu ghi cuối lúc khôi phục → Case đó ở lại Thùng rác, Case khác vẫn về, trạng thái vẫn lưu, như `GHI_GOP=0`', async () => {
+    await checkAsync('GB-22 (N539 ①) · Hoàn tác Tạm dừng dữ liệu trước Đợt 62: một Case hỏng ở câu ghi cuối lúc khôi phục → Case đó ở lại Thùng rác, Case khác vẫn về, trạng thái vẫn lưu, như `GHI_GOP=0`', async () => {
       const HV = docHet(`SELECT s.id FROM students s JOIN sos_cases c ON c.student_id = s.id AND c.status <> 'done' WHERE s.status = 'active' AND s.branch_id = ?
           AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active') GROUP BY s.id HAVING COUNT(*) >= 2 ORDER BY s.id LIMIT 2`, head.cn).map((x) => x.id as number);
       const tt = (hv: number, status: string) => gui('POST', `/students/${hv}/status`, { status, date: homNay, reason: 'Gia đình có việc bận' });
       const con: string[] = [];
       const r = await k.chayDoi(async (lam) => {
         for (const [i, hv] of HV.entries()) {
+          /* Dữ liệu cũ: lần Tạm dừng khi đó bỏ Case vào Thùng rác, nhật ký giữ id mục. */
+          for (const c of docHet("SELECT id FROM sos_cases WHERE student_id = ? AND status <> 'done' ORDER BY id", hv)) await lam(gui('DELETE', `/cases/${c.id}`, { reason: 'Thử dữ liệu cũ' }));
           await lam(tt(hv, 'inactive'));
+          haiBan(`UPDATE audit_logs SET after_json = json_set(after_json, '$.dongLuuTru.thungRac', json((SELECT json_group_array(id) FROM thung_rac WHERE hoc_vien_id = ?1 AND loai = 'case' AND khoi_phuc_luc IS NULL)))
+            WHERE id = (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action = 'student.status')`, hv);
           const rac = docHet("SELECT id FROM thung_rac WHERE hoc_vien_id = ? AND loai = 'case' AND khoi_phuc_luc IS NULL AND het_han_luc IS NULL ORDER BY id", hv).map((x) => x.id as number);
           const hong = i ? rac.at(-1) : rac[0];   // hỏng ở mục đầu, rồi ở mục cuối
-          await hongKhi(`NEW.action LIKE '%.restore' AND json_extract(NEW.after_json, '$.thungRacId') = ${hong}`, () => lam(tt(hv, 'active')));
+          await hongKhi(`NEW.action LIKE '%.restore' AND json_extract(NEW.after_json, '$.thungRacId') = ${hong}`, () => lam(gui('POST', `/students/${hv}/hoan-tac-tam-dung`)));
           const ve = docHet('SELECT id FROM thung_rac WHERE id IN (SELECT value FROM json_each(?)) AND khoi_phuc_luc IS NULL', JSON.stringify(rac)).map((x) => x.id);
           con.push(`${rac.length >= 2 && ve.join() === String(hong)}${doc1('SELECT status AS s FROM students WHERE id = ?', hv).s}`);
         }
       });
-      assert(!r.sai.length && r.ma[200] === 4 && con.join() === 'trueactive,trueactive', `${HV} · ${JSON.stringify(r.ma)} · ${con} · ${r.sai.join('\n      ')}`);
+      assert(!r.sai.length && !r.ma[500] && con.join() === 'trueactive,trueactive', `${HV} · ${JSON.stringify(r.ma)} · ${con} · ${r.sai.join('\n      ')}`);
     });
 
     await checkAsync('GB-24 · Việc con của việc chính Ý thức / Phối hợp: người giữ việc chính sửa được, GV khác 403, như `GHI_GOP=0`', async () => {

@@ -258,30 +258,45 @@ export function awaitingCauseCaseIds(caseIds: number[]): number[] {
 }
 
 /**
+ * Đợt 62b (N539 ③): ngày Case `sc` hết PA — không PA nào chưa khép; NULL = còn PA, chưa từng có PA, hoặc không phải thêm PA. Đã có PA xong thì chỉ tính khi
+ * Case chưa có hướng xử lý, không phải Case nhẹ / tạm, HV đang học và chưa đạt lại (đạt rồi, hoặc PA bổ trợ đã chạy hết khoá, thì việc tiếp là Chốt Case), không thẻ nào của Case hay PA đang chờ Head; chỉ có PA đã huỷ thì như Case chưa có PA.
+ * PA huỷ không có `completed_date` → ngày sửa cuối (giờ VN). MỘT định nghĩa cho Công việc, hồ sơ HV, Case, Tổng quan; ghép cột, không thêm câu.
+ */
+export const HET_PA_SQL = (sc = 'sc') => `(SELECT CASE WHEN SUM(iv_h.status IN ('planned', 'started')) = 0 AND (SUM(iv_h.status = 'completed') = 0 OR (
+      ${sc}.status != 'done' AND ${sc}.kck = 0 AND ${sc}.tam = 0 AND ${sc}.disposition IS NULL AND COALESCE(${sc}.sos_level, 1) > 0
+      AND COALESCE(SUM(iv_h.closed_reason = 'het_moc' AND iv_h.moc_quy_che IN ('den_cuoi_khoa', 'mini_test')), 0) = 0
+      AND NOT EXISTS (SELECT 1 FROM students s_h WHERE s_h.id = ${sc}.student_id AND s_h.status != 'active')
+      AND COALESCE((SELECT m_h.kind FROM case_milestones m_h WHERE m_h.case_id = ${sc}.id AND m_h.kind IN ('opened', 'repeat', 'passed', 'overall_dat') ORDER BY m_h.id DESC LIMIT 1), '') NOT IN ('passed', 'overall_dat')
+      AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y_h WHERE y_h.trang_thai = 'cho' AND ((y_h.doi_tuong_loai = 'sos_case' AND y_h.doi_tuong_id = ${sc}.id)
+        OR (y_h.doi_tuong_loai = 'intervention' AND y_h.doi_tuong_id IN (SELECT i_h.id FROM case_interventions i_h WHERE i_h.case_id = ${sc}.id))))))
+    THEN MAX(COALESCE(iv_h.completed_date, date(iv_h.updated_at, '+7 hours'), date(iv_h.created_at, '+7 hours'))) END
+  FROM case_interventions iv_h WHERE iv_h.case_id = ${sc}.id)`;
+
+/**
  * OV-12d: nhóm Xử lý (Chờ duyệt · Đang xử lý · xong / huỷ) — MỘT luật cho cột Tổng hợp và ô Tổng quan "Case chờ duyệt" / "quá hạn". `XU_LY_COT_SQL` là
  * các cột cần (bí danh `sc` = `sos_cases`) để nơi đã có câu SELECT riêng (Tổng hợp) ghép vào câu của mình, không thêm câu; `xuLyCuaDong` tính từ một dòng.
  * Trạng thái theo `trangThaiCaseV4` (cùng đầu vào `sosCaseStateMany`) + PA đang theo dõi (`cotXuLy`). `quaHan` (chỉ khi Chờ duyệt) = việc tiếp có hạn đã
- * qua: hạn Xác nhận Case / Mô tả Case / Xác nhận PA (`han_xac_nhan`), hoặc hạn Thêm PA (`hanThemPa`) khi Case chưa có PA nào.
+ * qua: hạn Xác nhận Case / Mô tả Case / Xác nhận PA (`han_xac_nhan`), hoặc hạn Thêm PA (`hanThemPa`) khi Case chưa có PA nào hoặc đã hết PA.
  */
 export const XU_LY_COT_SQL = `sc.id, sc.status, sc.han_xac_nhan, sc.dismiss_reason_code, sc.system_close_reason, sc.detected_at, sc.created_at, sc.urgency, sc.sos_level, sc.kck, sc.tam, sc.chon_sos, sc.han_them_pa,
   ${LA_CASE_SOS('sc')} AS from_sos, ${LA_CASE_MT('sc')} AS la_mt,
   EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary') AS has_cause,
   EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND iv.kind != 'bo_tro' AND NOT ${CHO_DOI_PA('iv')}) AS pa_cho,
       EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND ${CHO_DOI_PA('iv')}) AS doi_cho,
-  EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled') AS co_pa,
+  EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled') AS co_pa, ${HET_PA_SQL()} AS het_pa,
   EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status IN ('planned', 'started') AND ${NOT_UNCONFIRMED_PRESET('iv')}
     AND COALESCE(iv.approval_state, 'approved') = 'approved') AS pa_theo_doi,
   ${CO_THE_KHONG_THEO_DOI('sc')} AS co_the`;
 
 export function xuLyCuaDong(r: any, homNay: string): { cot: CotXuLy; quaHan: boolean; /** UX-2 (2): hạn của việc tiếp (Thêm PA hoặc `han_xac_nhan`). */ han: string | null;
-  /** OV-15h1: trạng thái v4 + có PA chưa huỷ — phân rã "Case chưa chốt PA" (C23). */ k: TrangThaiCaseV4; coPa: boolean } {
+  /** OV-15h1: trạng thái v4 + có PA chưa huỷ (hết PA mà phải thêm = không có, Đợt 62b) — phân rã "Case chưa chốt PA" (C23). */ k: TrangThaiCaseV4; coPa: boolean } {
   const tt = trangThaiCaseV4({
     status: r.status, fromSos: !!r.from_sos, hasCause: !!r.has_cause, laMt: !!r.la_mt, dismissed: !!r.dismiss_reason_code, systemClosed: !!r.system_close_reason,
     choDuyetKhongTheoDoi: !!r.co_the && r.status !== 'done', coPaChoXacNhan: !!r.pa_cho, hanXacNhan: r.han_xac_nhan ?? null, choDoiPa: !!r.doi_cho, tam: !!r.tam, chonSos: r.chon_sos ?? null,
   }, homNay);
   const cot = cotXuLy(tt.k, !!r.pa_theo_doi);
-  const hanPa = tt.k === 'dang-lam' && !r.co_pa ? hanThemPa(r) : null;
-  return { cot, quaHan: cot === 'choDuyet' && (tt.t === 'qua-han' || (!!hanPa && hanPa < homNay)), han: hanPa ?? r.han_xac_nhan ?? null, k: tt.k, coPa: !!r.co_pa };
+  const hanPa = tt.k === 'dang-lam' && (!r.co_pa || r.het_pa) ? hanThemPa(r) : null;
+  return { cot, quaHan: cot === 'choDuyet' && (tt.t === 'qua-han' || (!!hanPa && hanPa < homNay)), han: hanPa ?? r.han_xac_nhan ?? null, k: tt.k, coPa: !!r.co_pa && !r.het_pa };
 }
 
 /** `xuLyCuaDong` cho NHIỀU Case — một câu mỗi lô (`theoLo`). */
@@ -306,9 +321,11 @@ export function rutPaChoCuaLuot(caseIds: readonly number[], attemptId: number): 
   }
 }
 
-/** N434: mốc tính hạn việc chính SOS của lượt `a.id` = lúc bước đầu tiên chạy — không tính dòng chọn và bước đang chờ duyệt bỏ; chưa mở tuyến → lúc SOS chốt. */
-export const SOS_LUC = `(SELECT COALESCE(MIN(CASE WHEN x.kind != 'chon_buoc_sos' AND x.remove_reason_code IS NOT 'cho_duyet_bo' THEN x.created_at END),
-    MIN(CASE WHEN x.kind != 'chon_buoc_sos' THEN x.created_at END), MIN(x.created_at)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id)`;
+/** N434: mốc tính hạn việc chính SOS của lượt `a.id` = lúc bước đầu tiên chạy — không tính dòng chọn và bước đang chờ duyệt bỏ; chưa mở tuyến → lúc SOS chốt.
+ *  N541 ③: lượt về tạm rồi chốt lại → lần chốt mới (dòng `chot_lai`). */
+export const SOS_LUC = `(SELECT MAX(COALESCE(MIN(CASE WHEN x.kind != 'chon_buoc_sos' AND x.remove_reason_code IS NOT 'cho_duyet_bo' THEN x.created_at END),
+    MIN(CASE WHEN x.kind != 'chon_buoc_sos' THEN x.created_at END), MIN(x.created_at)),
+    COALESCE((SELECT MAX(l_.luc) FROM viec_giao_lan l_ WHERE l_.loai = 'sos' AND l_.ref_id = a.id AND l_.truong = 'chot_lai'), '')) FROM sos_coordination_actions x WHERE x.attempt_id = a.id)`;
 /** N479: mọi bước của lượt `a` (cùng tập `CON_TONG`) `[loại, mã, sinh lúc, hạn chọn, hạn ghi / bản chụp, đã bỏ]` + khoảng Tạm dừng của HV — cho `hanCha`, trong chính câu đang đọc. */
 export const BUOC_HAN = `(SELECT json_group_array(json(b_)) FROM (
     SELECT json_array('gvcn', x.kind, x.created_at, x.han_chon, x.pb_moc, x.status = 'removed' AND x.remove_reason_code IS NOT 'system_theo_cha') AS b_ FROM sos_coordination_actions x

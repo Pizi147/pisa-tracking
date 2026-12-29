@@ -4608,6 +4608,7 @@ check('Điểm giáo viên tự chấm KHÔNG đụng vào điểm chính thức
          JOIN case_interventions iv ON iv.case_id = sc.id
         WHERE sc.status != 'done'
           AND iv.status IN ('planned','started') AND COALESCE(iv.approval_state,'') != 'pending'
+          AND sc.category IS NOT NULL AND EXISTS (SELECT 1 FROM learning_cycles lc WHERE lc.id = sc.cycle_id AND lc.route IS NOT NULL)   -- N547: lớp thường không ghi điểm
         ORDER BY sc.id LIMIT 1`,
     )
     .get() as any;
@@ -4620,7 +4621,7 @@ check('Điểm giáo viên tự chấm KHÔNG đụng vào điểm chính thức
 
   cases.updateResult(P.admin, c.iv_id, {
     outcome: 'partial', nextStep: 'monitor', note: 'Có khá hơn',
-    metrics: [{ skill: 'reading', score: 6, total: null }],
+    metrics: [{ skill: c.category, score: 6, total: null }],
   });
 
   const after = conn.prepare('SELECT sos_level FROM sos_cases WHERE id = ?').get(c.id) as any;
@@ -4632,7 +4633,7 @@ check('Điểm giáo viên tự chấm KHÔNG đụng vào điểm chính thức
     .prepare('SELECT metrics FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1')
     .get(c.iv_id) as any;
   const m = JSON.parse(f.metrics);
-  assert(m[0].skill === 'reading' && m[0].score === 6 && m[0].total === null,
+  assert(m[0].skill === c.category && m[0].score === 6 && m[0].total === null,
     `Điểm cô chấm lưu sai: ${f.metrics}`);
 });
 
@@ -10877,6 +10878,42 @@ await runPrDot61eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 61, lô 10 và 11. */
 const { runPrDot61fTests } = bocTep('prDot61f', await import('./prDot61f.tests.ts'));
 await runPrDot61fTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62a: Tạm dừng, Quay lại học. */
+const { runPrDot62aTests } = bocTep('prDot62a', await import('./prDot62a.tests.ts'));
+await runPrDot62aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62c (N539 ⑦ ㉓ ㉔): điểm. */
+const { runPrDot62cTests } = bocTep('prDot62c', await import('./prDot62c.tests.ts'));
+await runPrDot62cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+// ==================================================================== ĐỢT 62f (N540: rời lớp thường giữa chừng, bàn giao)
+const { runPrDot62fTests } = bocTep('prDot62f', await import('./prDot62f.tests.ts'));
+await runPrDot62fTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+/* Đợt 62g (N541): SOS về tạm thì rút việc. */
+const { runPrDot62gTests } = bocTep('prDot62g', await import('./prDot62g.tests.ts'));
+await runPrDot62gTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62h (N542): Lịch sử ghi đúng ai làm. */
+const { runPrDot62hTests } = bocTep('prDot62h', await import('./prDot62h.tests.ts'));
+await runPrDot62hTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 62i (N543): việc sinh ngay lúc quyết, nhận thông tin trước tuần xảy ra. */
+const { runPrDot62iTests } = bocTep('prDot62i', await import('./prDot62i.tests.ts'));
+await runPrDot62iTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 62d (N539 ⑭ đến ⑱): quyền xem, Hoàn tác trả lời. */
+const { runPrDot62dTests } = bocTep('prDot62d', await import('./prDot62d.tests.ts'));
+await runPrDot62dTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62e (N539): tin báo, hộp, Phân tích. */
+const { runPrDot62eTests } = bocTep('prDot62e', await import('./prDot62e.tests.ts'));
+await runPrDot62eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62b (N539 ② ③ ④ ⑤ ⑥ ⑧): Case, phương án. */
+const { runPrDot62bTests } = bocTep('prDot62b', await import('./prDot62b.tests.ts'));
+await runPrDot62bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62j (N546): việc hẹn gặp lúc máy chủ bận. */
+const { runPrDot62jTests } = bocTep('prDot62j', await import('./prDot62j.tests.ts'));
+await runPrDot62jTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62k (N547): số buổi chỉ ở Kết quả PA. */
+const { runPrDot62kTests } = bocTep('prDot62k', await import('./prDot62k.tests.ts'));
+await runPrDot62kTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 62h ⑤ (N542): "hệ thống", không "máy". */
+const { runPrDot62hHeThongTests } = bocTep('prDot62hHeThong', await import('./prDot62hHeThong.tests.ts'));
+await runPrDot62hHeThongTests({ check, assert, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

@@ -20,6 +20,7 @@ import { boMonLich, boMonTheoLuot, daGhiLuot, kyNangPhuTrach, laChamCheo } from 
 import { dangHocLuc, lopLucThi, nguoiPcLuc, nguoiPcSau, type DongPc, type GhiDanh } from './luatBai.ts';
 import { myWork, type WorkItem } from '../worklist/mywork.ts';
 import { nghiaVuKetQuaPa, parseObligation, type CtNghiaVuPa } from '../worklist/metrics.ts';
+import { khoaLanThemPa } from './lanThemPa.ts';
 import { chotNguoiXong, chuLucTheoSuKien, viecXongCn, type ViecXong } from './viecDaXong.ts';
 import { VIEC_CO_HAN, quanLyCn, quanLyNhieuCn } from './viecCoHan.ts';
 import { LA_CASE_MT } from '../cases/sosState.ts';
@@ -316,7 +317,7 @@ const NHAT_KY_HAN: [RegExp, string][] = [
 /** TOC-DO-2511c: mọi chi nhánh `cns` MỘT câu, chia theo chi nhánh của em (thứ tự `h.ngay, h.id` giữ trong từng chi nhánh). */
 function chuyenLopCn(cns: readonly number[]): Map<number, ReturnType<typeof chuyenLop1Cn>> {
   const theoCn = new Map<number, any[]>(cns.map((cn) => [cn, []]));
-  for (const r of db().prepare(`SELECT h.id, h.loai, h.han_cu, h.han_moi, h.nguoi_cu, h.ngay, h.luc, sc.id AS case_id, sc.student_id, ${LA_CASE_MT('sc')} AS mt, sc.mo_ta_luc, s.branch_id AS cn_
+  for (const r of db().prepare(`SELECT h.id, h.loai, h.viec_id, h.han_cu, h.han_moi, h.nguoi_cu, h.ngay, h.luc, sc.id AS case_id, sc.student_id, ${LA_CASE_MT('sc')} AS mt, sc.mo_ta_luc, s.branch_id AS cn_
       FROM viec_han_lan h LEFT JOIN case_interventions iv ON h.loai = 'chuyen_lop:action_due' AND iv.id = h.viec_id
       JOIN sos_cases sc ON sc.id = COALESCE(iv.case_id, h.viec_id) JOIN students s ON s.id = sc.student_id
      WHERE h.loai LIKE 'chuyen_lop:%' AND s.branch_id IN (SELECT value FROM json_each(?)) ORDER BY h.ngay, h.id`).all(JSON.stringify(cns)) as any[]) theoCn.get(r.cn_)!.push(r);
@@ -333,7 +334,9 @@ function chuyenLop1Cn(cn: number, rows: any[]) {
   const cot = (loai: string, r: any) => (loai === 'chuyen_lop:han_them_pa' ? 'no_plan' : loai === 'chuyen_lop:action_due' ? 'ghi_ket_qua_pa'
     : r.mo_ta_luc && String(r.mo_ta_luc).slice(0, 10) <= r.ngay ? 'xac_nhan_pa' : r.mt ? 'ghi_nhan_xet' : 'cause');
   /* N83: `chuyen_lop:moc` chỉ là mốc chuyển (người theo ngày), không là việc. */
-  const cu: (DongNv & { hanGoc: string | null })[] = rows.filter((r) => r.loai !== 'chuyen_lop:moc').map((r) => ({
+  /* Đợt 62b (N539 ⑧): việc đã quá hạn, đổi GV rồi về lại người cũ trong ngày (hạn về hạn cũ) → chính việc đang mở nói Chưa làm, không thêm dòng "GV cũ". */
+  const daVe = (r: any) => r.han_cu < r.ngay && rows.some((x) => x.id > r.id && x.loai === r.loai && x.viec_id === r.viec_id && x.ngay === r.ngay && x.han_moi === r.han_cu);
+  const cu: (DongNv & { hanGoc: string | null })[] = rows.filter((r) => r.loai !== 'chuyen_lop:moc' && !daVe(r)).map((r) => ({
     loai: 'viec', kieu: cot(r.loai, r), khoa: khoaViec(`chuyen:${r.id}`), chiNhanh: cn, lop: null, hocVien: r.student_id ?? null,
     nguoi: nguoiChiuViec({ ownerId: r.nguoi_cu }), sCheo: false, pcNhapSau: false, han: r.han_cu, tuan: null, xongLuc: null, nguoiLam: null,
     khongTinh: r.han_cu < r.ngay ? null : 'chuyen-lop', hanGoc: null,
@@ -346,7 +349,7 @@ function chuyenLop1Cn(cn: number, rows: any[]) {
 }
 
 /** Case + cột hạn của một khoá việc tuyến Case (`xnpa:<PA>` lấy Case từ dòng Công việc). */
-const CASE_KHOA = /^(cause|ghi_nhan_xet|support|xnpa-case):(\d+)$/;
+const CASE_KHOA = /^(cause|ghi_nhan_xet|support|xnpa-case):(\d+)(?::\d+)?$/;
 function caseCua(key: string, caseId?: number | null): { caseId: number | null; loai: string } {
   const m = CASE_KHOA.exec(key);
   if (m) return { caseId: Number(m[2]), loai: m[1] === 'support' ? 'chuyen_lop:han_them_pa' : 'chuyen_lop:han_xac_nhan' };
@@ -485,6 +488,9 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
       xongLuc: thieu ? (truoc ? it.due : null) : x.luc, nguoiLam: null,
       khongTinh: thieu && !truoc ? 'thieu-ngay-xong' : null, hanGoc: hg, chot: x.ds });
   }
+  /* Đợt 62b: Thêm PA lần thứ n của Case, khoá lúc mở = khoá lúc xong (`lanThemPa`). */
+  const lanPa = new Map<number, number>();
+  for (const x of dsXong) if (x.group === 'no_plan' && x.caseId != null) lanPa.set(x.caseId, (lanPa.get(x.caseId) ?? 0) + 1);
   for (const it of items) {
     if (!it.due || !VIEC_CO_HAN.has(it.group)) continue;
     if (it.key.startsWith('sos_cha:')) continue;   // N91: việc chính SOS — việc con đã tính (không nhân đôi nghĩa vụ)
@@ -499,7 +505,8 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
       }
       continue;
     }
-    const { khoa, hanGoc: hg, caseId } = theoDoan(khoaDonVi(it.key, it), homNay, it.caseId, it.key);
+    const key = it.group === 'no_plan' && it.caseId != null ? khoaLanThemPa(it.caseId, lanPa.get(it.caseId) ?? 0) : it.key;
+    const { khoa, hanGoc: hg, caseId } = theoDoan(khoaDonVi(key, it), homNay, it.caseId, key);
     out.set(khoa, { loai: 'viec', kieu: it.group, khoa, chiNhanh: cn, lop: it.classId ?? null, hocVien: it.studentId ?? null,
       nguoi: nguoiChiuViec(it), sCheo: false, pcNhapSau: false, han: it.due, tuan: null,
       xongLuc: null, nguoiLam: null, khongTinh: caseId != null && choNhan.has(caseId) ? 'cho-ban-giao' : null, hanGoc: hg });

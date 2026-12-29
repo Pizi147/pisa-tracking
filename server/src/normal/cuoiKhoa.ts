@@ -245,8 +245,9 @@ export type DongSauChuyen = {
   huong: 'len_lop' | 'fast_track' | 'hoc_lai'; ngay: string;
 };
 
-const CHU_BO_TRO = (n: number, tuan: number, ten: string | null) =>
-  `${n} buổi miễn phí${ten ? ` (${ten})` : ''} · ${tuan} tuần · Mini Test sau buổi cuối · không tính phí học viên, không tính lương giáo viên`;
+/* N547: không ghi số buổi — số nằm ở cột `so_buoi`. */
+const CHU_BO_TRO = (tuan: number, ten: string | null) =>
+  `Bổ trợ miễn phí${ten ? ` (${ten})` : ''} · ${tuan} tuần · Mini Test sau buổi cuối · không tính phí học viên, không tính lương giáo viên`;
 /**
  * CHẠY TRONG tx của nơi chuyển, SAU khi mở lộ trình mới (và sau `closeCasesOnProgrammeSwitch` nếu sang FT).
  * Thứ tự (Hướng dẫn 1b): (1) lớp thường → lớp thường: Case đang mở (kể cả Case bổ trợ Final đã sinh sớm — PR-CT2) + Mini Test chưa ghi đi theo em sang
@@ -493,8 +494,8 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
     const lich = lichBoTro({ batDau: sauFinal ? mondayOf(batDau) : batDau, soTuan: b.soTuan });
     for (const [i, mon] of b.mon.entries()) {
       const soBuoi = b.buoiMon?.[i] ?? b.soBuoi;
-      const moTa = sauFinal ? `Bổ trợ miễn phí · ${soBuoi} buổi · trong tuần ${tuanLich(mondayOf(batDau), homNay)}. Tuần này đã đủ ${b.soBuoi} buổi.`
-        : CHU_BO_TRO(b.soBuoi, b.soTuan, b.theoMon ? chuMonTruot(x.ct, b.mon) : null);
+      const moTa = sauFinal ? `Bổ trợ miễn phí · trong tuần ${tuanLich(mondayOf(batDau), homNay)}`
+        : CHU_BO_TRO(b.soTuan, b.theoMon ? chuMonTruot(x.ct, b.mon) : null);
       const skill = kyNangLopDich(mon, x.toFt);
       o.push({ x, soBuoi, moTa, mon, skill, category: categoryOf(skill) ?? skill, batDau, lich, phanTram, ten });
     }

@@ -127,7 +127,7 @@ export async function runPrDot9Tests(t: YThucTestKit) {
     assert(han.deadline > hanR.deadline, `hạn chấm theo tuần mới: ${han.deadline} | ${hanR.deadline}`);
   }));
 
-  check('Dot9-5b · tuần chọn đã có MT khác → lưu điểm, giữ tuần cũ, báo tên MT; tuần chưa tới / chữ lạ → 400, không lưu; không gửi "Thi tuần" → giữ tuần, không có Hoàn tác mới', () => {
+  check('Dot9-5b · tuần chọn đã có MT khác → lưu điểm, giữ tuần cũ, báo tên MT; tuần chưa tới / chữ lạ → 400, không lưu; không gửi "Thi tuần" → giữ tuần, vẫn có Hoàn tác (N539 ⑦)', () => {
     thu(() => {
       const x = dungHuy(tuan(-1));
       for (const v of [tuan(1), 'abc', 5]) assert(loiCua(() => attempts.saveScore(P.admin, x.a, 'listening', { rawScore: 30, tuanThi: v }, HN))?.status === 400, `400: ${v}`);
@@ -138,7 +138,7 @@ export async function runPrDot9Tests(t: YThucTestKit) {
     thu(() => {
       const x = dungHuy(null);
       const r = attempts.saveScore(P.admin, x.a, 'listening', { rawScore: 30 }, HN);
-      assert(r.tuDong.boHuy && !r.tuDong.tuan && !r.dao && x.ky().ws === tuan(-4), 'không gửi → như cũ');
+      assert(r.tuDong.boHuy && !r.tuDong.tuan && r.dao && x.ky().ws === tuan(-4), 'không gửi → như cũ');
       const l = attempts.saveScore(P.admin, x.a, 'listening', { rawScore: 31, tuanThi: tuan(-1) }, HN);
       assert(x.ky().ws === tuan(-4) && !l.tuDong, 'phần không còn huỷ: "Thi tuần" không có tác dụng');
     });

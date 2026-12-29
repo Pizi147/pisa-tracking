@@ -1,5 +1,5 @@
 import { tuanKnSql } from '../fasttrack/mt0.ts';
-import { boLeadTvv, cnLuatChon, coBoChonNguoi, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
+import { boLeadTvv, cnLuatChon, coBoChonNguoi, doiBpxl, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { laMtFt, ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, kemKy, kyKqPaHieuLuc, paKyCua, toiKyGhi, type PaKy, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
@@ -26,7 +26,7 @@ import { cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBc
 import { quyenBc } from '../classes/baoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { lopChoChotLoTrinh, lopChotLoTrinhMo } from '../classes/lenhChuyen.ts';
-import { CASE_CUNG_KY_NANG, CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, PA_DE_CHON, PA_NO_KET_QUA, conNoCuoi, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
+import { CASE_CUNG_KY_NANG, CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, HET_PA_SQL, LA_CASE_SOS, PA_DE_CHON, PA_NO_KET_QUA, conNoCuoi, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
 import { quyenBoTro } from '../cases/boTro.ts';
 import { MINI_TEST_CHO_SQL, MINI_TEST_TOI_LUOT_SQL, boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
 import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
@@ -610,11 +610,11 @@ function napCaseMo(loc: LocCaseMo = null, toi: number | null = null, chiViec = f
   const sqlToi = toi === null ? '' : `
         AND (${KHONG_CHU_SQL} OR sc.owner_user_id = ?
              OR (COALESCE(sc.sos_level, 1) > 0 AND sc.kck = 0 AND sc.tam = 0 AND sc.disposition IS NULL
-                 AND NOT EXISTS (SELECT 1 FROM case_interventions iv0 WHERE iv0.case_id = sc.id AND iv0.status != 'cancelled')))`;   /* = `la_no_plan` + `!iv_count` */
+                 AND NOT EXISTS (SELECT 1 FROM case_interventions iv0 WHERE iv0.case_id = sc.id AND iv0.status IN ('planned', 'started'))))`;   /* ⊇ `la_no_plan` + `thieuPa` */
   const kq = nho((lop ? `case-mo:${lop.join(',')}` : cn ? `case-mo:cn:${cn.join(',')}:${lopGv.join(',')}` : 'case-mo') + khoaToi, () => lopHienTai(db().prepare(
     `SELECT sc.*, ${COT_CASE}, a.class_id AS attempt_class_id,
             COALESCE(ac.branch_id, cc.branch_id, s.branch_id) AS cn_du,
-            (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled') AS iv_count,
+            (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled') AS iv_count, ${HET_PA_SQL()} AS het_pa,
             NULL AS current_class_id, cur.id AS cur_eid,
             ${LA_NO_PLAN} AS la_no_plan,
             ${LA_CAUSE} AS la_cause,
@@ -623,7 +623,7 @@ function napCaseMo(loc: LocCaseMo = null, toi: number | null = null, chiViec = f
             CASE WHEN ${chuaCoNguoi()} THEN ${COT_THIEU_GVCN} END AS thieu_gvcn,
             ${CASE_SAU_THI_SQL('sc', 's.id')} AS sau_thi
        FROM sos_cases sc ${NOI_CASE} WHERE sc.status != 'done'${locSql}${sqlToi}${!chiViec ? '' : `
-        AND (${chuaCoNguoi()} OR (${LA_NO_PLAN} AND NOT EXISTS (SELECT 1 FROM case_interventions iv1 WHERE iv1.case_id = sc.id AND iv1.status != 'cancelled'))
+        AND (${chuaCoNguoi()} OR (${LA_NO_PLAN} AND NOT EXISTS (SELECT 1 FROM case_interventions iv1 WHERE iv1.case_id = sc.id AND iv1.status IN ('planned', 'started')))
              OR ${LA_CAUSE})`} ORDER BY sc.id`,
   ).all(...thamSo, ...(toi === null ? [] : [toi])) as any[]));
   /* GIAM-DOC-0711a: `lamThayCua` dùng lại dòng đã nạp ở request (bất kỳ tập cha nào — id thiếu `ctxSuaCaseNhieu` tự đọc). */
@@ -1732,6 +1732,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      phân công GVBM kỹ năng) không thấy dòng "Thêm PA" nên Nhắc 404. */
   const nguoiCoQuyen = new Map<number, Principal | null>(), qlChiNhanh = new Map<number, number | null>();
   /* OV-11c: nạp quyền các chủ Case MỘT câu cho cả lô (trước: một câu mỗi người) — dùng cho Thêm PA và "Của GV" (Xác nhận nguyên nhân / PA). */
+  /** Chưa có PA, hoặc mọi PA đã xong mà Case còn phải có PA (Đợt 62b, `HET_PA_SQL`). */
+  const thieuPa = (c: any): boolean => !c.iv_count || !!c.het_pa;
   const napChu = (ids: readonly (number | null | undefined)[]) => {
     if (!nguoiCoQuyen.has(p.userId)) nguoiCoQuyen.set(p.userId, p);   // chính người xem: không hỏi lại
     const thieu = [...new Set(ids.filter((x): x is number => typeof x === 'number' && !nguoiCoQuyen.has(x)))];
@@ -1742,7 +1744,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       for (const id of lo) nguoiCoQuyen.set(id, co.get(id) ?? null);
     }
   };
-  napChu([...caseRows.filter((c) => !c.iv_count && !reviewedCases.has(c.id) && (!f.branchId || c.eff_branch_id === f.branchId) && coTheThemPa(p, c)),
+  napChu([...caseRows.filter((c) => thieuPa(c) && !reviewedCases.has(c.id) && (!f.branchId || c.eff_branch_id === f.branchId) && coTheThemPa(p, c)),
     ...(tatCa ? [...causeCandidates, ...xacNhanPa] : [])].map((c) => c.owner_user_id));
   const nguoiLamThemPa = (c: any): number | null => {
     const o = (c.owner_user_id ?? null) as number | null;
@@ -1763,7 +1765,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   };
   for (const c of caseRows) {
     if (f.branchId && c.eff_branch_id !== f.branchId) continue;
-    if (c.iv_count > 0 || reviewedCases.has(c.id)) continue;
+    if (!thieuPa(c) || reviewedCases.has(c.id)) continue;
     if (c.owner_user_id == null) continue;   // CV-LOI (CV-08, 9.2-10): Case chưa có người — một dòng "Phân công GV …" cho QL (mục 5), GV không thấy
     // Quyền GHI NHẬN xử lý, không phải quyền xem — việc chỉ hiện với người làm được. ĐỀ XUẤT PHƯƠNG ÁN: xem `coTheThemPa`.
     if (!coTheThemPa(p, c)) continue;
@@ -1792,7 +1794,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       href: duongHoSoHocVien(c.eff_student_id, { caseId: c.id, viec: 'them-pa' }),   // OV-11c (TQ-5): mở thẳng Case, chế độ Thêm PA
       /* PR-Dọn (Q10): người làm = người phụ trách Case (cùng `support:{caseId}` ở hồ sơ em); Case chưa ai phụ trách thì để trống. */
       ownerId: nguoiLamThemPa(c), owner: null, mine: c.owner_user_id != null && c.owner_user_id === p.userId,
-      due: deadline, statusLabel: 'Chưa có PA học thuật',
+      due: deadline, statusLabel: c.iv_count ? 'Hết PA' : 'Chưa có PA học thuật',
       caseSos: c.origin_kind === 'mock',   // Case từ kết quả Test (cùng luật `cases.ts`); GV/QL tạo tay, chuyển cấp, khai bù → gộp
     });
   }
@@ -2698,11 +2700,13 @@ function ganKhung(items: WorkItem[], lopCua: (classId: number | null | undefined
  * Chuyển nguyên từ route; phép kiểm chi nhánh dùng `phamViHoSoGv` (vai hoặc phân công đang hiệu lực) để Công việc
  * không 403 khi hồ sơ GV trả 200.
  */
-export function viecCuaNguoi(p: Principal, nguoi: number, branchId?: number | null) {
+/** `chi`: chỉ đọc các nhóm này (panel việc tay hỏi danh sách có việc đó không). */
+export function viecCuaNguoi(p: Principal, nguoi: number, branchId?: number | null, chi?: readonly WorkGroupKey[]) {
   const { xemViec, pv, x } = gvDangXem(p, nguoi);
   /* PR-OV2a: Admin chỉ thấy nhóm Chấm điểm của GV. SUA-LOI-CV: việc Chấm Speaking của GV chỉ tính lớp FT chi nhánh người xem quản lý. */
   /* N141: TVV (không `work.view`) — đúng "Của tôi" của người đó (`GET /my-work`: chỉ nhóm việc TVV). */
-  const chiNhom = xemViec === 'cham-diem' ? new Set<WorkGroupKey>(['score']) : !can(x, PERMISSIONS.WORK_VIEW, { anyScope: true }) ? NHOM_VIEC_TVV : undefined;
+  const duoc = xemViec === 'cham-diem' ? new Set<WorkGroupKey>(['score']) : !can(x, PERMISSIONS.WORK_VIEW, { anyScope: true }) ? NHOM_VIEC_TVV : undefined;
+  const chiNhom = chi ? new Set(chi.filter((g) => !duoc || duoc.has(g))) : duoc;
   const w = myWork(x, { branchId, cnCheo: pv.branchIds, ...(chiNhom ? { chiNhom } : {}) }) as any;
   w.items ??= [];   // GV chưa phân công lớp nào: `myWork` trả không có `items` (trước đây 500)
   napTruocPhamVi(w.items.map((it: any) => it.studentId));   // `can()` từng dòng bên dưới đọc bộ nhớ, không N+1
@@ -2778,6 +2782,7 @@ export function gvDangXem(p: Principal, nguoi: number) {
  */
 export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkItem) => boolean {
   const ctx = ctxSuaCaseNhieu(items.filter((it) => it.caseId && laViecHocThuat(it)).map((it) => it.caseId!), coKhoa(CASE_MO_DA_NAP) ? nho(CASE_MO_DA_NAP, () => []) : undefined);
+  const doi = doiBpxl(p);   // N118, N141, N554: Lead BPXL làm thay mọi việc của đội, cùng luật `lamThayVh` (danh sách không có việc khung). Người khác 0 câu
   return (it) => {
     if (it.ownerId === null) return false;   // việc chưa có người giữ (chưa phân công): không "làm thay" ai
     if (it.group === 'score') return !!it.classId && !!it.kns?.length && editableSkills(p, it.classId, it.kns).length === it.kns.length;
@@ -2789,7 +2794,7 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     /* N64 (PTA 22/11): Bàn giao (chuyển lớp · môn · đổi GV) — Head lớp (nguồn) điền / xác nhận thay, không hỏi; cùng quyền máy chủ (`quyenBanGiao` / `quyenViec` → `coTheRaLenh`). */
     if (it.group === 'ban_giao') return !!it.classId && coTheRaLenh(boVaiCx(p), it.classId);
     /* N128 ④: việc Vận hành của người khác ("Tất cả") — người quản lý Vận hành của chi nhánh việc sửa / đổi người / hạn (cùng hàm máy chủ `coQuyenViec`). */
-    if (it.group === 'mgmt') return quanLyVanHanh(p, { branchId: it.cn ?? null, anyScope: it.cn == null });
+    if (it.group === 'mgmt') return (!it.tuGiao && doi.has(it.ownerId)) || quanLyVanHanh(p, { branchId: it.cn ?? null, anyScope: it.cn == null });
     /* bcph 30/11: Báo cáo PH của GV khác — Head / Quản trị chi nhánh lớp viết hộ, cùng quyền máy chủ khi lưu (`quyenBc().vietHo`, không câu thêm). */
     if (it.group === 'bao_cao_ph') { const c = it.classId ? bangLop().get(it.classId) : undefined; return !!c && c.branchId != null && quyenBc(p, { id: it.classId!, branch_id: c.branchId }).vietHo; }
     /* N64 (PTA rà #1983 — "mọi loại việc"): cờ = phép kiểm máy chủ khi lưu, theo lớp của dòng (đã có, không câu thêm; em khác chi nhánh lớp hiếm — máy chủ vẫn kiểm lại).

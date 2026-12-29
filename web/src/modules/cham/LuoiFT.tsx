@@ -15,13 +15,16 @@ import { ODiemMt, chuVangO, type HopProps, type KetThucHop } from '../fasttrack/
 import { useThaoTacO } from './thaoTacO.tsx';
 import { usePhienCham, type OnHet } from './phienCham.ts';
 import { fmtBand, skillLabel, skillShort, sosLabel } from '../../lib/format.ts';
-import { ENTRY_SKILLS, chipSosMt0, nhanKetQuaLuoi, duongHoSoHocVien, conThieuFt, oTrongTuanFt, gopVangHang, type NguCanhDs, type DinhNghiaCot, soKyVong, soLieuSos, chuOChuaLuu, dotGvCham, duongDotTest, ngay, nhanLuot, tuanLich, type AssessedSkill, type NguoiChon, type TrangThaiLuuO } from '@shared/domain/index.ts';
+import { ENTRY_SKILLS, chipSosMt0, nhanKetQuaLuoi, duongHoSoHocVien, conThieuFt, oTrongTuanFt, gopVangHang, type NguCanhDs, type DinhNghiaCot, soKyVong, soLieuSos, chuOChuaLuu, dotGvCham, duongDotTest, ngay, nhanLuot, overallTam, tuanLich, type AssessedSkill, type NguoiChon, type TrangThaiLuuO } from '@shared/domain/index.ts';
 import { ChiOTrongContext, DongThi, LuotChinhContext, useTenGvCot, type GvCot } from './DongThi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { GOI_Y_COT_MT, NutGvCham, useGvChamCot } from './GvCham.tsx';
 import { HopSEx } from '../test/keHoach/HopSEx.tsx';
 import type { DongSEx } from '../test/keHoach/kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+
+/** N539 ㉔: Overall tạm của dòng còn thiếu kỹ năng (học không đủ bộ môn thì không có). */
+const tamCua = (r: any) => (r.overall == null && !r.khongDuBoMon ? overallTam(r.bands) : null);
 
 /** Dữ liệu lưới FT — chính là `cham.ft` (`classScoreSheet` ở máy chủ). */
 export type FtSheet = {
@@ -185,7 +188,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
   const lich = sEx !== undefined;
   /* Cột theo đúng những cột đang hiện (BANG-1: định nghĩa cột của `Bang`). */
   const goiYO = (s: string) => (s === 'listening' || s === 'reading'
-    ? t('{skillLabel} — bấm ô để nhập số câu đúng (0–40), máy tự quy ra band.', { skillLabel: skillLabel(s) })
+    ? t('{skillLabel} — bấm ô để nhập số câu đúng (0–40), hệ thống tự quy ra band.', { skillLabel: skillLabel(s) })
     : t('{skillLabel} — bấm ô để chấm bốn tiêu chí, ra band.', { skillLabel: skillLabel(s) }));
   /* V6 K2 / K3 (mockup ①): lưới chỉ vài cột → tên kỹ năng đầy đủ ("Speaking"); W1 / W2 giữ tên ngắn. GD-3 → NHẸ HƠN (v23 C1, panel 75 %): trong panel việc cột ô 88, Kết quả 168,
      cột tên lấy phần còn lại (index.css `.luoi-trong-panel`). */
@@ -576,6 +579,7 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
           {/* NEN (04 mục 5.2): Overall so kỳ vọng của lượt, cùng luật tô với kỹ năng. */}
           {/* P8 (mockup k6): thiếu bộ môn vì môn đăng ký → nhãn kết quả viền đứt "Không đủ bộ môn" (khác "—" chưa điểm). */}
           {row.result.overall == null && row.result.khongDuBoMon && row.result.complete ? <NhanKq kq="thieu">{t('Không đủ bộ môn')}</NhanKq>
+            : tamCua(row.result) ? <ODiem so={fmtBand(tamCua(row.result)!.v)} phu={t('{du} kỹ năng', { du: tamCua(row.result)!.du })} nhan="Overall" />
             : <ODiem so={row.result.overall != null ? fmtBand(row.result.overall) : null} kq={soKyVong(row.result.overall, row.result.expectation)}
               nhan="Overall" kyVong={row.result.expectation != null ? fmtBand(row.result.expectation) : undefined} />}
         </OBang>

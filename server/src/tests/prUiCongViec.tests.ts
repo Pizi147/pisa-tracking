@@ -99,7 +99,7 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
   check('Đợt 12 N358 · Đang theo dõi: cột Việc chỉ tên việc chính + một mẩu của `tenTheoDoi`, N493 (không "Đang ở {bước}", không "còn n HV chưa báo PH"); người vẫn tách từ nhãn, giữ "đã bỏ"', () => {
     const s = fs.readFileSync('web/src/modules/congViec/TabTheoDoi.tsx', 'utf8');
     const ham = s.slice(s.indexOf('function chuDong('), s.indexOf('/** Cột HV'));
-    assert(ham.includes('const ten = soHv(d) || d.classCode ? tenTheoDoi(d) :') && ham.includes("viec: d.trangThai === 'bo' ? { ...ten, nhat: [ten.nhat, dich(d.nhanTrangThai)]"), 'cột Việc còn ghép thêm chữ ngoài tên việc và "đã bỏ"');
+    assert(ham.includes('const ten = soHv(d) || d.classCode || d.dotBc ? tenTheoDoi(d) :') && ham.includes("viec: d.trangThai === 'bo' ? { ...ten, nhat: [ten.nhat, dich(d.nhanTrangThai)]"), 'cột Việc còn ghép thêm chữ ngoài tên việc và "đã bỏ"');
     assert(ham.includes('const [, ...nguoi]') && ham.includes("nguoi.join(' · ')"), 'cột Phụ trách mất người tách từ nhãn máy chủ');
   });
   check('Đợt 12 mục 2 (F3) · xem hồ sơ HV nhờ lớp cũ / lớp sắp vào: web không gọi danh sách lớp đang học (người xem không có quyền lớp đó → 403)', () => {

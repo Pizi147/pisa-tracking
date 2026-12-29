@@ -253,6 +253,7 @@ export async function runPrDot54Tests(t: any) {
   const scf: any = await import('../platform/sysconfig.ts');
   const htd: any = await import('../fasttrack/hoanTacDiem.ts');
   const thv: any = await import('../students/trangThaiHv.ts');
+  const students: any = await import('../students/students.ts');
   const dsNgay: any = await import('../ops/doiChieuSo.ts');
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const yeuCau: any = await import('../duyet/yeuCau.ts');
@@ -391,17 +392,17 @@ export async function runPrDot54Tests(t: any) {
     assert(w2() !== wCu, `tiền đề: MT2 đổi tuần ${wCu}`); bang(mocHan(id)[0], addDays(w2(), 6), 'mốc theo');
     xong(hoan()); bang([w2(), ...mocHan(id)], [wCu, ...cu], 'Hoàn tác');
   }));
-  check('54-1h · Tạm dừng rồi Quay lại học dời lịch MT: PA khớp lịch đi theo, PA mốc lệch thì không; Hoàn tác trả đúng mốc, hạn cũ', that(() => {
+  check('54-1h (N539 ①) · Tạm dừng rồi Quay lại học dời lịch MT: PA đã thôi, mốc và hạn đứng yên; Hoàn tác hai bước trả PA với đúng mốc, hạn cũ', that(() => {
     for (const lech of [false, true]) {
       const h = hvMt({ 1: -1, 2: 5 }), id = paMt(h, 1, lech ? { followup_due: CN(3), action_due: hanDung(CN(3)) } : {}), cu = mocHan(id);
       const sau = W(3);
       xong(thv.doiTrangThai(P.mbManager, h.sid, { status: 'inactive', date: N0, reason: 'Thử D54' }));
       const { setConfig: dat } = { setConfig }; dat('demo_date', sau); xoaNho();
       xong(thv.quayLaiHoc(P.mbManager, h.sid, { cach: 'hoc_tiep' }));
-      bang(mocHan(id)[0], lech ? cu[0] : CN(8), `quay lại${lech ? ' (mốc lệch)' : ''}`);
+      bang([mocHan(id), one('SELECT c.status AS s FROM case_interventions iv JOIN sos_cases c ON c.id = iv.case_id WHERE iv.id = ?', id).s], [cu, 'done'], `quay lại${lech ? ' (mốc lệch)' : ''}`);
       thv.hoanTacQuayLai(P.mbManager, h.sid); xong(0);
-      const r = JSON.parse(one(`SELECT du_lieu FROM thung_rac WHERE loai = 'case' AND khoi_phuc_luc IS NULL AND hoc_vien_id = ? ORDER BY id DESC LIMIT 1`, h.sid).du_lieu).ban.find((b: any) => b.bang === 'case_interventions').dong.find((x: any) => x.id === id);
-      bang([r.followup_due, r.action_due], cu, `Hoàn tác${lech ? ' (mốc lệch)' : ''}`); dat('demo_date', N0); xoaNho();
+      dat('demo_date', N0); xoaNho(); students.hoanTacTamDung(P.mbManager, h.sid); xong(0);
+      bang([mocHan(id), one('SELECT c.status != ? AS mo FROM case_interventions iv JOIN sos_cases c ON c.id = iv.case_id WHERE iv.id = ?', 'done', id).mo], [cu, 1], `Hoàn tác${lech ? ' (mốc lệch)' : ''}`);
     }
   }));
   check('54-1i · Bỏ vắng rồi Hoàn tác: MT sang lại tuần sau, mốc và hạn PA theo đúng', that(() => {

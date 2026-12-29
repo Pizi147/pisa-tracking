@@ -522,7 +522,7 @@ export function LuoiThe({ viec, ctx }: { viec: ViecHd[]; ctx: Ctx }) {
 function TheTinhHuong({ x, hd, onThe }: { x: TinhHuongHd; hd: HuongDan; onThe?: (id: string) => void }) {
   const the = x.the ? hd.lam?.find((v) => v.id === x.the) : undefined;
   const ds = [
-    x.may?.length && { k: 'may', nhan: t('Máy làm gì'), nd: <DsCham ds={x.may} /> },
+    x.may?.length && { k: 'may', nhan: t('Hệ thống làm gì'), nd: <DsCham ds={x.may} /> },
     x.ban && { k: 'ban', nhan: t('Bạn làm gì'), nd: <ChuThe chu={x.ban} /> },
     x.ai?.length && { k: 'ai', nhan: t('Ai khác nhận việc'), nd: <DsCham ds={x.ai} /> },
   ].filter(Boolean) as DongThe[];

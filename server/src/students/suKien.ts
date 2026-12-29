@@ -4,7 +4,7 @@ import { TEN_LAN_SQL,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notFound } from '../util.ts';
-import { can, chiQuaBpxl, chiXemCaCn, require_, type Principal } from '../permissions.ts';
+import { chiQuaBpxl, require_, type Principal } from '../permissions.ts';
 import { xemYThucHv } from '../yThuc/access.ts';
 import { LUOT_XEM_DUOC, caseMoLo, sosLuotSql, xemCaseHv } from '../yThuc/sosCha.ts';
 import { dungTuyenLo, type BuocTuyen } from '../yThuc/tuyen.ts';
@@ -79,16 +79,14 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
   }
 
   // ---------------------------------------------------------------- chuyển lớp, đổi GV
-  /* GV vào hồ sơ chỉ nhờ cùng chi nhánh (N368 ④), không dạy các lớp của mốc: không nhận tên GV cũ, GV mới, người còn nợ bàn giao (như hồ sơ trước Đợt 43a; chờ chủ SP). */
-  const lopNay = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(studentId) as { class_id: number } | undefined)?.class_id ?? null;
-  const chiXem = chiXemCaCn(p, studentId, lopNay), anTen = (...lop: number[]) => chiXem && !lop.some((l) => can(p, PERMISSIONS.STUDENT_VIEW, { classId: l }));
+  /* N539 ⑰: GV vào hồ sơ nhờ cùng chi nhánh cũng thấy GV cũ, GV mới, ai còn nợ bàn giao; nội dung phiếu vẫn theo cửa đọc phiếu (`doc`). */
   for (const l of chuyenLopCuaHv(p, studentId, tu, den)) {
-    moc.push({ khoa: `chuyen_lop:${l.id}`, loai: 'chuyen_lop', ngay: l.ngay, ten: TEN_HUONG[l.huong] ?? 'Chuyển lớp', phu: `${l.tu} → ${l.den}`, ...(l.banGiao ? { banGiao: { id: l.id, loai: 'hv', ...l.banGiao, ...(anTen(...l.lop) ? { cho: [] } : {}) } } : {}), ...(l.chuyen ? { chuyen: l.chuyen } : {}) });
+    moc.push({ khoa: `chuyen_lop:${l.id}`, loai: 'chuyen_lop', ngay: l.ngay, ten: TEN_HUONG[l.huong] ?? 'Chuyển lớp', phu: `${l.tu} → ${l.den}`, ...(l.banGiao ? { banGiao: { id: l.id, loai: 'hv', ...l.banGiao } } : {}), ...(l.chuyen ? { chuyen: l.chuyen } : {}) });
   }
   /* GV đổi lúc HV đang học lớp đó (đi từ lớp của HV, không từ khoảng ngày của cả trung tâm). Bàn giao chỉ tính khi phiếu có HV này (đã xác nhận: có trong bản chụp; chưa: luật `emDangHoc`). */
   const doi = conn.prepare(`SELECT DISTINCT d.id, d.class_id AS lop, c.code, c.programme_code AS ct, d.khoa, d.hieu_luc AS ngay, uc.full_name AS cu, um.full_name AS moi,
         (SELECT b.id FROM ban_giao_gv_mon m JOIN ban_giao_gv b ON b.id = m.ban_giao_id WHERE m.doi_id = d.id AND m.trang_thai = 'mo' AND b.trang_thai != 'huy'
-          AND CASE WHEN b.tu_dien IS NOT NULL THEN json_type(b.tu_dien, '$."' || e.student_id || '"') IS NOT NULL ELSE e.status = 'active' AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc')} END LIMIT 1) AS bg
+          AND CASE WHEN b.tu_dien IS NOT NULL THEN json_type(b.tu_dien, '$."' || e.student_id || '"') IS NOT NULL ELSE e.status = 'active' AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc', 'b.tao_luc')} END LIMIT 1) AS bg
       FROM enrollments e CROSS JOIN doi_phan_cong d ON d.class_id = e.class_id AND d.trang_thai = 'da_ap' AND d.nguoi_cu IS NOT d.nguoi_moi JOIN classes c ON c.id = d.class_id
       LEFT JOIN users uc ON uc.id = d.nguoi_cu LEFT JOIN users um ON um.id = d.nguoi_moi
      WHERE e.student_id = ?1 AND substr(e.started_at, 1, 10) <= d.hieu_luc AND (e.ended_at IS NULL OR substr(e.ended_at, 1, 10) > d.hieu_luc) AND d.hieu_luc >= ?2 AND d.hieu_luc < ?3 ORDER BY d.id`).all(studentId, tu, den) as any[];
@@ -96,9 +94,9 @@ export function suKienHocVien(p: Principal, studentId: number, cycleId: number |
   for (const d of doi) { const k = `${d.lop}|${d.ngay}|${d.bg ?? ''}`; gop.set(k, [...gop.get(k) ?? [], d]); }
   const tt = tinhTrangBanGiaoGv(p, [...new Set(doi.flatMap((d) => d.bg ?? []))] as number[]);
   for (const ds of gop.values()) {
-    const [d] = ds, bg = d.bg ? tt.get(d.bg) : undefined, an = anTen(d.lop);
-    (bg ? moc : khac).push({ khoa: `doi_gv:${d.id}`, loai: 'doi_gv', ngay: d.ngay, ten: `Đổi GV · ${d.code}`, phu: [...new Map(ds.map((x) => [x.khoa, an ? nhanCotBg(x.ct, x.khoa) : `${nhanCotBg(x.ct, x.khoa)}: ${x.cu ?? 'Chưa có GV'} → ${x.moi ?? 'Chưa có GV'}`])).values()].join(' · '),
-      ...(bg ? { banGiao: { id: d.bg, loai: 'gv', ...bg, ...(an ? { cho: [] } : {}) } } : {}) });
+    const [d] = ds, bg = d.bg ? tt.get(d.bg) : undefined;
+    (bg ? moc : khac).push({ khoa: `doi_gv:${d.id}`, loai: 'doi_gv', ngay: d.ngay, ten: `Đổi GV · ${d.code}`, phu: [...new Map(ds.map((x) => [x.khoa, `${nhanCotBg(x.ct, x.khoa)}: ${x.cu ?? 'Chưa có GV'} → ${x.moi ?? 'Chưa có GV'}`])).values()].join(' · '),
+      ...(bg ? { banGiao: { id: d.bg, loai: 'gv', ...bg } } : {}) });
   }
 
   // ---------------------------------------------------------------- tạm dừng, Target, việc tay

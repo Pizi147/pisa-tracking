@@ -62,6 +62,8 @@ Thứ tự (29/12, máy ít RAM): 62a, 62c, 62f trước; rồi 62g, 62b; 62d, 6
 3. **⑰** GV cùng chi nhánh mở Hành trình của HV: thấy dòng đổi GV cũ, GV mới, ai còn nợ bàn giao. Chỉ ba điều đó, không nội dung bàn giao.
 4. **⑱** Lead TVV dùng được ô "Chọn TVV" ngay trong dòng việc, danh sách là TVV của chi nhánh mình; Head giữ như nay.
 5. **⑭** Head trả lời xin ý kiến: Hoàn tác được khi GV chưa đọc; GV đã đọc thì chỉ còn Sửa trả lời như nay. "Đã đọc" lấy từ tin chuông hoặc việc đã mở, không thêm cột nếu suy ra được.
+6. **N549** Đã xong, mục Tất cả: hiện cả việc của HV không còn lớp, tính theo chi nhánh của HV; cùng tập và cùng số với chọn từng GV. Không lộ HV chi nhánh khác.
+7. **N550** Danh sách HV của GV, GVCN: mục "Lớp từng dạy" ở cuối, mờ. Lớp ở mục này khi còn việc cũ của người đó hoặc còn hạn xem N68; dùng chung một hàm với quyền xem và khung "Lớp của tôi". Không tính vào số HV, số tab của lớp đang dạy. Khung "Lớp của tôi" ở Công việc: dòng mờ sẵn có nằm dưới cùng tên mục. **[M]** đổi GV · HV chuyển lớp · lớp kết thúc · còn việc quá 30 ngày · hết việc và hết hạn thì rời · GV lạ không thấy · GV dạy lại lớp đó thì chỉ một dòng ở phần đang dạy · quyền ghi không rộng hơn. **[B]** ảnh tối 1440, 1280.
 
 **[M]** mỗi quyền hai chiều: người được thì thấy đúng phần, người không được thì máy chủ từ chối; thử người chi nhánh khác. PTA chạy `/security-review` sau khi xong (K30).
 
@@ -75,6 +77,11 @@ Thứ tự (29/12, máy ít RAM): 62a, 62c, 62f trước; rồi 62g, 62b; 62d, 6
 7. **㉖** Chương trình tự đặt: không sinh việc Báo PH, không việc "Trượt test" cho TVV, không tin nào về PH, ở mọi bài. Việc đang mở thuộc loại này thì ẩn khỏi Công việc, giữ lịch sử. Sửa 50b-1 và câu báo ở ý 70 Đợt 61. Chương trình có sẵn (BE, FOU…) không đổi.
 
 **[M]** đếm đúng người nhận cho ⑲ ㉑ ㉒ ㉖; **[B]** ảnh hai hộp ở ⑫.
+
+**N551 (thêm 29/12 tối):** dòng Theo dõi Báo cáo PH ở Công việc của Admin: "Thiếu 8 / 12 lớp" · "Báo cáo tháng 12" · hạn; không mã lớp, không chữ cụt. Rà mọi dòng Công việc theo vai ở 1280, 1440, 1787: ô nào cụt chữ thì sửa.
+
+**N552 (thêm 29/12 tối):** nút kỹ năng trong khung Case (`NganCase`, `doi`) vẫn báo xong cho việc gốc, dòng của Case vừa làm không đổi. Kỹ năng có dòng trong danh sách → mở đúng việc đó; không có → làm tại chỗ, tải lại danh sách một lần. Không ghi xong hộ dòng gốc.
+**[M]** hai kỹ năng cùng HV: xong R, bấm W2, xong W2 → cả hai ✓ · mở R, bấm W2, chỉ xong W2 → R còn, W2 ✓ · Hoàn tác W2 → W2 về chưa xong, R giữ ✓ · đang gõ dở ở R rồi bấm W2, quay lại → chữ còn · mở từ Tuyến, từ việc chính SOS, từ khung nhiều HV · "Việc tiếp" bỏ qua dòng đã ✓.
 
 ## 62f · Rời lớp thường giữa chừng, bàn giao (N540)
 Ca trong ảnh có trên bản chép: lệnh 394 (lớp 102 sang 121, ra lệnh 22/12, vào 28/12, hạn lưu 14/02/2027).
@@ -101,5 +108,62 @@ Ca trong ảnh có trên bản chép: lệnh 394 (lớp 102 sang 121, ra lệnh 
 
 **[M]** ca của chủ SP: Speaking dưới kỳ vọng, huỷ L R W → có việc Chọn bước; xếp lại L R W sang tuần khác → không vai nào còn việc, tin chưa đọc hết, chuông và số đếm khớp; Hoàn tác xếp lịch → việc về đủ; nhập đủ điểm vẫn trượt → một việc mới, hạn mới. Lặp với tuyến đã mở, một bước đã ghi. Chạy trên bản chép với ca có thật (MT4 của một HV lớp CP FT 137). **[B]** ảnh Công việc của GVCN trước và sau.
 
+## 62h · Lịch sử ghi đúng ai làm và gọi là "hệ thống" (N542)
+**Chủ SP hỏi:** Lịch sử của một HV lớp UB FT 16 có ba khối lúc 00:05 28/12 mang tên một Quản trị, người đó nói không sửa gì.
+
+**Đã tra (đọc mã và bản chép tới 25/12 01:46):** 00:05 thứ Hai là lượt quét đêm `batDauHenDenHan`, thi hành Bước tiếp › Lộ trình mới hẹn W5 DEC. TVV hẹn 24/12 16:16 sang UB FT 27. Bản chạy lại giữ UB FT 16 dưới tên khác, nên từ 25/12 tới 27/12 có một lần lưu lại Bước tiếp bằng tài khoản đó (`buoc_tiep_boi` chỉ đổi ở `chonBuocTiep`). Khớp nhất: một lần bấm nút "Giữ {lớp}" ở `PanelLoTrinhMoi.tsx:434`, lưu ngay. Chủ SP đã tra trên dữ liệu thật: tài khoản đó lưu tám lần liền trong 19 giây (25/12 16:52:28 tới 16:52:47), lần đầu đổi UB FT 27 thành giữ lớp; bảy lần sau đổi Môn học từ R W1 W2 S còn L. Không lần nào hiện ở Lịch sử.
+
+1. Máy thi hành lịch hẹn (Lộ trình mới, Học tiếp, chuyển lớp, quay lại học) thì Lịch sử ghi "Hệ thống · theo hẹn của …", không ghi như người đó vừa bấm.
+2. Sửa ô của Bước tiếp đang hẹn (Lớp, Target, Môn, Thi tiếp) phải có dòng ở Lịch sử: nay `lichSuSua.ts` chỉ so `buocTiep` và `buocTiepHen`, hai ô không đổi thì cả dòng bị ẩn.
+3. "Bước tiếp: trống → true" là cờ nội bộ của `setStudentStatus` lọt ra Lịch sử: bỏ. Ba khối của một lần thi hành gộp thành một.
+4. Môn học bấm nhanh liên tiếp: lần sau dựng từ danh sách cũ (dữ liệu thật: đang còn W2, bấm L thì ghi ra L W2 S, môn S vừa bỏ quay lại). Gốc nghi ở `PanelLoTrinhMoi.tsx` `NutMon` gửi cả danh sách theo `ct.mon` chưa tải lại. Phải tính từ lựa chọn mới nhất; cuối cùng đúng như người bấm thấy. Soát các ô lưu ngay cùng kiểu.
+5. Đổi "máy" thành "hệ thống" ở mọi chữ người dùng đọc (N542): `web/src`, `server/src` (tên nhật ký, tin, lý do), `shared/domain`, `shared/huongDan`, khoá `shared/i18n/en`. Khoảng 120 câu. Chú ý: chuỗi đang LƯU trong DB và được so bằng chữ (`Máy rút · GV không phản hồi`, `Máy thu hồi · …`, `Máy chốt · HV đã vào lớp`): dòng cũ vẫn phải nhận ra và hiện ra "Hệ thống", đọc được cả hai, không migrate nếu chỉ cần đổi lúc hiện. Thêm phép kiểm quét chữ, chặn "máy" nghĩa hệ thống quay lại.
+
+**Làm SAU KHI gộp đủ bảy phần** (đụng gần như mọi tệp chữ, làm sớm thì xung đột với sáu phiên đang chạy), cắt từ `claude/dot-62`.
+
+## 62i · Việc sinh ngay lúc quyết, nhận thông tin trước tuần xảy ra (N543)
+Làm tiếp trên nhánh 62h (cùng đụng `batDauHenDenHan`), sau khi gộp nhánh 62a mới nhất (`tuyenLe.ts`, `trangThaiHv.ts`).
+
+**PTA đã rà (đọc mã 29/12):**
+
+| Quyết định | Việc sinh lúc nào | Hạn | Phải sửa |
+|---|---|---|---|
+| Lộ trình mới hẹn tuần (giữ lớp; lớp khác khi HV ở Lưu trữ) | tới tuần hẹn (`batDauHenDenHan` → `hocLai` → `tuyenLeHv`) | Chủ nhật CUỐI tuần đã vào học | cả hai |
+| Học tiếp hẹn tuần | tới tuần hẹn (`apHocTiep` → `tuyenLeHv`) | như trên | cả hai |
+| Quay lại học hẹn tuần | tới tuần hẹn (`chayHenQuayLai` → `lamQuayLai`) | như trên | cả hai |
+| Chuyển lớp, Lên lớp, Lên FT (quyết định có tuần) | ngay ✓ | TVV, Bàn giao: Chủ nhật trước ✓ · BPXL: `hanChuNhat(homNay)`, quyết T6, T7, CN thì rơi SAU ngày vào lớp | hạn BPXL (`lienPhongBan.ts` 472, 666, 690) |
+| Đổi GV từ tuần sau | ngay ✓ | Bàn giao: Chủ nhật trước ✓ · BPXL `sinhNhanTinDoiGv`: như dòng trên | hạn BPXL |
+| HV mới vào lớp chưa khai giảng, Lớp mới | ngay ✓ | `hanChuNhat(hôm nay)`, thêm sát ngày khai giảng thì rơi sau | hạn GVCN, BPXL |
+| Bảo lưu, Dừng học theo quyết định có tuần | phiên tự kiểm: GVCN, GV, TVV, BPXL biết lúc nào | | báo PTA trước khi thêm việc mới |
+| Kết thúc học, Tạm dừng ở hồ sơ | làm ngay trong ngày, không có hẹn | giữ | không |
+
+1. **Một hàm hạn** ở `shared/domain`: Nhận thông tin có tuần xảy ra = không sau Chủ nhật trước tuần đó, không trước hôm nay. GVCN: đúng Chủ nhật đó. BPXL: Chủ nhật tuần giao việc (N430) hoặc Chủ nhật đó, lấy cái SỚM hơn. Hạn người dùng tự chọn vẫn thắng; việc đang mở giữ hạn cũ (N325).
+2. **Ba loại hẹn:** lúc lưu hẹn sinh việc chính, việc con, tin (cùng luật ô "Tạo việc": không tích thì chỉ tin, cũng gửi lúc này). Mô tả ghi đủ lớp, môn, Target, tuần bắt đầu, thi tiếp. Hộp báo trước (N367) hiện đúng người và hạn này.
+3. **Tới tuần:** hệ thống thi hành, không sinh việc hay tin lần hai (tin "chuyển vào lớp" của GV lớp mới cũng gửi lúc quyết). Hẹn đặt trước bản này chưa có việc thì sinh lúc thi hành như nay. Thi hành không thành thì việc đã sinh có dòng nói rõ, người hẹn có tin như nay.
+4. **Đổi hẹn:** lớp, tuần, môn, Target đổi thì mô tả và hạn đổi theo; đổi lớp thì người nhận cũ thôi, người mới nhận; người đã bấm xong có tin "Cập nhật" (theo mẫu việc Nhận thông tin của chuyển lớp). Bấm nhiều ô liền nhau chỉ ra MỘT tin gộp. Người ĐẶT hẹn ban đầu có tin khi người khác đổi hẹn của mình (ca thật 25/12: TVV không biết lớp và môn đã bị đổi).
+5. **Huỷ hẹn, Hoàn tác:** việc và tin chưa đọc gỡ; Hoàn tác trả đủ; phần đã có người ghi thì giữ. HV Kết thúc học, Tạm dừng trước tuần hẹn: theo N539 ①.
+
+**[M]** bảng quyết định trên × quyết T2, T6, T7, CN × tuần kề, ba tuần sau: việc có ngay, hạn không sau Chủ nhật trước; tới tuần không sinh, không báo lần hai; đổi lớp hai lần, đổi môn bốn lần liền → một tin gộp, người nhận đúng; huỷ, Hoàn tác so cả DB; hẹn cũ chưa có việc. Số câu lúc lưu hẹn và lượt quét đêm. **[B]** ảnh panel "BPXL nhận thông tin" và "GVCN nhận thông tin" của một hẹn chưa tới tuần; hộp báo trước.
+
+## 62j · Việc hẹn gặp lúc hệ thống bận (N546) · XONG, PTA làm
+`laLoiTam` (`server/src/db.ts`): lỗi tạm thì dừng lượt quét, để nguyên lịch. Dùng ở `apDoiDenHan`, `thiHanhLenhDenHan`, `batDauHenDenHan`. Quét khi đọc: chuyển lớp dừng sau 3 giây, lượt sau làm tiếp. Hàm sáng Thứ Hai có hạn 28 giây, đổi GV làm trước các việc dọn dẹp. Phép kiểm `prDot62j` (3 phép, đỏ trước khi sửa). Bản chép thật: lịch của CP FT 139 đổi ngay ở lượt quét sau, cùng ngày. Không migrate. Người gộp nhánh 62h: giữ dòng `laLoiTam` ở `lenhChuyen.ts`, `buocTiep.ts`.
+
+## 62k · Số buổi và Đánh giá band điểm (N547)
+Cắt từ `claude/dot-62`. Tệp chính: `web/src/modules/cases/FormPa.tsx`, `CapNhatTuan.tsx`, `BuoiTutorO.tsx`, `ThaoTacCase.tsx` (`HoanThanhCasePanel`), `ChiTietKyNang.tsx`, `CasePanel.tsx` (`MetricPills`, tên PA), `QuickReport.tsx`; `shared/domain/paDongBo.ts`, `cases.ts`; `server/src/cases/cases.ts` (`normalizeMetrics`, `closeCaseOutcome`, `updateResult`).
+
+1. **Phương án:** không ô Số buổi ở mọi form (kể cả PA cũ đang có số); tên và mô tả PA không ghi "n buổi". Số cũ giữ trong dữ liệu. Tra mọi chỗ đang đọc `so_buoi` của PA để quyết lần cuối hoặc hạn (`laLanGhiCuoi`, `hanKe`, Bổ trợ miễn phí theo quy chế): KHÔNG đổi luật kết thúc; chỗ nào bỏ ô mà luật mất số thì báo PTA trước khi sửa.
+2. **Kết quả PA:** loại có buổi học (`coSoBuoiKy`): một ô "Số buổi", tuỳ chọn. Bỏ "dự kiến" và dòng đếm. "+ Tutor khác" giữ như nay. Lần ghi cũ có "dự kiến" vẫn đọc được ở Lịch sử, sửa lần cũ không làm mất.
+3. **Đánh giá band điểm** (mockup trước, PTA gửi chủ SP duyệt rồi mới code): hiện sẵn, không nút mở. Hai cách nhập, đổi qua lại không mất chữ: Band (0 đến 9, bước 0,5) · Số câu /40 (L, R) hoặc bốn tiêu chí (W1, W2, S). Band tự tính bằng đúng hàm của chấm MT, không viết bảng đổi mới. Lớp thường: không có khối này (chủ SP 29/12 tối), xét theo chương trình của Case. Dữ liệu ghi vào `metrics` sẵn có (dòng không `component`: band, hoặc 32 / 40), không migrate; điểm Section, Passage cũ vẫn đọc được. Có ở `HoanThanhCasePanel` và ở form Kết quả khi chọn Chốt Case, cùng một thành phần. Đọc lại ở Lịch sử, nhật ký, thẻ chờ Head (`xinKetThucCase` mang theo). Không đổi điểm Test, SOS.
+
+**[M]** mọi loại PA × thêm, sửa, thay, điều chỉnh: không ô, không chữ số buổi · Kết quả: trống, 0, 3, 61 · PA cũ có tổng: sửa nội dung không làm mất số · điểm: trống, band 6,5, band 6,3 (lỗi tại ô), 32 / 40, 41 / 40 (lỗi), thiếu một tiêu chí, năm kỹ năng, lớp thường · Hoàn tác chốt Case trả đủ · qua thẻ Head duyệt vẫn còn điểm · sửa kết quả cuối giữ điểm. **[B]** ảnh tối 1440: form phương án, Kết quả Tutor, Chốt Case Listening và Writing, trước và sau.
+
 ## Sau khi bảy phần xong (PTA)
 Gộp vào `claude/dot-62` → rà diff, `/code-review high` cho 62a, 62b, 62c, `/security-review` cho 62d → so trên bản chép: số việc theo từng vai trước và sau, lệch phải giải thích được bằng ① ③ ㉖ → check đầy đủ một lượt → PR → gộp theo N439 → "Bấm bù" gom chung với mục Bấm bù của Đợt 61.
+
+## Để sau (thấy khi làm, chưa sửa)
+- Khung thi thật ở Hồ sơ HV: Hoàn tác điểm xong bấm Esc thì đóng cả hộp điểm lẫn khung. Không mất điểm (62c).
+- Panel lượt ở Phân tích › SOS: chấm bù xong, ô phía sau còn ghi "chưa chấm" tới khi mở lại (62c).
+- Panel Báo cáo PH mở từ Đang theo dõi ghi "Phụ trách: Chưa có người", trong khi Công việc của Admin có tên.
+- GV cũ chấm xong bài cuối ở lớp cũ thì không sửa lại được ô đó (có từ trước, 62d).
+- Học tiếp giữ lớp đặt trước bản này rồi dời tuần: tin TVV chưa đọc còn ghi tuần cũ (62i; bản chép không có hẹn nào loại này).
+- Dọn máy: scratchpad của phiên 62h có `that/cu` chứa lối tắt `node_modules` trỏ về kho chính. Gỡ lối tắt trước, không xoá đệ quy thẳng.
