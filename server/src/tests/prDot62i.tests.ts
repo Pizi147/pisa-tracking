@@ -338,6 +338,13 @@ export async function runPrDot62iTests(t: any) {
     bang(ds.map((v: any) => v.tt), ['stopped', 'stopped'], JSON.stringify(viec(x.sid)));
     assert(tin(x.sid, HEAD).some((r: any) => r.title.startsWith('Chưa quay lại học được')), 'người hẹn có tin');
   });
+  await checkAsync('D62i-2q · hỏi việc của hẹn theo lớp: lớp chi nhánh khác, tuần không hợp lệ thì chặn; lớp trong phạm vi thì đủ việc', async () => {
+    const A = lop(), B = lop(), x = emThi(A.id), xa = one(`SELECT id FROM classes WHERE branch_id != ? AND is_fast_track = 1 AND status = 'active' ORDER BY id LIMIT 1`, MB).id;
+    await vaoNgay(NGAY_HEN, async (goi) => {
+      const hoi = (ai: number, them: string) => goi(ai, `/cycles/${x.cy}/buoc-tiep/viec?chon=hoc_tiep&tuan=${them}`).then((r) => r.viec.length as number, (e: Error) => Number(/→ (\d+)/.exec(e.message)?.[1]));
+      bang([await hoi(HEAD, `${BA}&lop=${xa}`), await hoi(TVV, `${BA}&lop=${xa}`), await hoi(HEAD, cong(BA, 1)), (await hoi(HEAD, `${BA}&lop=${B.id}`)) >= 2, await hoi(HEAD, BA)], [403, 403, 400, true, 2]);
+    });
+  });
   await checkAsync('D62i-5b · HV học lại bằng đường khác trong lúc chờ: việc của hẹn thôi; Hoàn tác lần sửa hẹn trả việc như trước', async () => {
     const A = lop(), x = em(A.id), y = em(A.id); dung(x.sid); dung(y.sid);
     await vaoNgay(NGAY_HEN, async () => {

@@ -1,0 +1,82 @@
+# Bàn giao 62i · Việc sinh ngay lúc quyết, nhận thông tin trước tuần xảy ra (N543)
+
+Làm tiếp trên nhánh 62h (`claude/dot-62h-lich-su`), sau khi gộp nhánh 62a. Chưa mở PR, chưa chạy check đầy đủ (PTA gộp vào `claude/dot-62`). Không migrate, không đổi quyền, không thêm loại việc.
+
+## Năm ý
+| Ý | Nay | Sửa ở | Phép kiểm |
+|---|---|---|---|
+| 1 · Hạn | Một hàm `hanNhanTin` (`shared/domain`): GVCN đúng Chủ nhật trước tuần xảy ra; BPXL Chủ nhật tuần giao (N430) hoặc Chủ nhật đó, lấy cái sớm hơn; không trước hôm nay. Dùng ở chuyển lớp, đổi GV, HV mới, lớp mới, ba loại hẹn. `hanChuNhat` giữ nguyên | `lienPhongBan.ts`, `intake.ts`, `tuyenLe.ts` | D62i-1a đến 1e |
+| 2 · Lúc lưu hẹn | Lộ trình mới, Học tiếp, Quay lại học hẹn tuần: sinh việc chính, việc con, tin ngay; mô tả đủ lớp, môn, Target, tuần, thi tiếp, ghi chú. Không tích Giao việc thì chỉ tin | `worklist/viecHen.ts` (mới), `buocTiep.ts`, `trangThaiHv.ts` | D62i-2, 2q |
+| 3 · Tới tuần | Chỉ thi hành, không sinh, không báo lần hai. Hẹn đặt trước bản này chưa có việc thì sinh lúc thi hành như cũ. Không thi hành được: việc Dừng hẳn, mô tả ghi lý do, người hẹn có tin | như trên, `nguoiNhan.ts` `trongHenDaBao` | D62i-3, 3f |
+| 4 · Đổi hẹn | Việc giữ, mô tả và hạn đổi theo; đổi lớp thì người cũ thôi, người mới nhận; mỗi người đúng một tin Cập nhật cho cả chuỗi sửa; người đặt hẹn đầu tiên cũng có tin | `viecHen.ts` | D62i-4, 4b, 4c, 4d |
+| 5 · Huỷ, Hoàn tác, HV nghỉ | Việc còn mở thôi, tin chưa đọc gỡ, việc đã xong giữ và người đó có tin. Khôi phục thì trả đủ. Kết thúc học, Tạm dừng, học lại bằng đường khác: việc của hẹn thôi | `viecHen.ts`, `dongLuuTru.ts`, `students.ts` | D62i-5, 5b |
+
+Web: phần Giao việc của Lộ trình mới, Học tiếp, Kết thúc và hộp của Quay lại học nay hiện đúng người (hộp có hạn) cả khi hẹn tuần; bỏ chữ "khi vào W…".
+
+## Bảo lưu, Dừng học theo quyết định có tuần (chỉ kiểm, chưa sửa)
+Chạy thử trên DB giả, một HV, quyết định cho hai tuần sau:
+
+| Quyết định | Lúc lưu | Thứ Hai tuần đó |
+|---|---|---|
+| Bảo lưu | **không ai có tin, không việc** | GVCN, TVV, BPXL, Head, Giám đốc chi nhánh có tin "Tạm dừng"; không việc |
+| Dừng học | **không ai có tin, không việc** | GVCN, TVV, BPXL có tin "Kết thúc học"; không việc |
+
+Tức là hai quyết định này chưa theo tinh thần N543. GV bộ môn không thử riêng (lớp thử không có). Cần chủ SP quyết có báo ngay lúc lưu không.
+
+## Quyết định lúc làm (PTA xem lại)
+1. Lộ trình mới, Học tiếp hẹn sang **lớp khác** khi HV đang học: ra quyết định chuyển lớp ngay lúc lưu, việc là việc của quyết định đó (Bàn giao, Trao đổi với PH, Nhận thông tin). Trước đây Học tiếp chỉ ra quyết định lúc tới tuần. Hoàn tác sau khi hẹn đã chạy: lớp đã chuyển giữ, như cũ.
+2. Học tiếp hẹn lúc HV ở Lưu trữ: chỉ tin, không việc. Nếu sang lớp khác thì việc Bàn giao vẫn sinh lúc tới tuần. Chỗ hiếm còn lại.
+3. Đổi tuần: hạn BPXL giữ, chỉ kéo sớm nếu tuần mới sớm hơn. Hạn và chữ người dùng tự sửa trong mô tả được giữ.
+4. Chỉ sửa ô hoặc dời tuần của hẹn đã giao việc thì không hỏi lại hộp báo; đổi lớp thì hỏi.
+5. Quay lại học hẹn khi quyết định chuyển lớp cũ đã tới tuần: HV sẽ vào lớp mới, GVCN lớp cũ vẫn có một tin, ghi đúng lớp mới (giữ ý Đợt 61).
+
+## Đã kiểm
+- `prDot62i`: lượt chạy riêng đạt hết. Bộ liên quan: 157 tệp kiểm chia sáu lượt, tất cả đạt, chạy lại sau lần sửa mã cuối (sau đó chỉ thêm phép kiểm D62i-2q).
+- Bộ đo tốc độ `tocDo.run`: 99 đạt. `tsc` máy chủ và web sạch.
+- Máy kiểm giao diện: 4 "phải sửa" đều có từ trước (viền bàn phím đặt chung ở `index.css`; dấu ⚠ ở Quay lại học). `kiem-o-soan`, `kiem-tran-chu` **chưa chạy được**: worktree thiếu gói `playwright`.
+- Phép kiểm ý 2 đến 5 viết **sau** mã, không đỏ trước. Bù lại đã chạy ngược với mã cũ: 32 phép đỏ. Ý 1 đỏ trước đúng luật.
+- Ý 2 đến 5 chung **một commit** vì cùng nằm trong `viecHen.ts`, không tách được mỗi ý một commit.
+
+Phép kiểm cũ đổi theo N543: `prDot13` (hẹn tuần: hộp = việc thật, trước là không việc), `prDot40c2` 9b, `prDot61b` 32, `prN224` 28 (so hẹn trả lại, trừ mốc sinh việc), `prDot10`.
+
+## Bản chép dữ liệu thật (tới 25/12, chép ra thư mục tạm, đã migrate)
+- Hẹn đang chờ: 3 Lộ trình mới, đều tuần 28/12, đều sang lớp khác và đã có quyết định chuyển lớp kèm việc Trao đổi với PH, Nhận thông tin. 0 hẹn Quay lại học. Tới tuần cả ba thi hành, **0 việc sinh thêm**, không báo giao việc lần hai.
+- Đặt thử hẹn cho ba HV thật (Lộ trình mới, Học tiếp) và một HV Tạm dừng (Quay lại học), tuần 18/01/2027: mỗi hẹn 1 việc chính + GVCN (hạn 17/01) + BPXL (hạn 03/01). Cả hai vai đều thấy ở Công việc, kể cả khi HV còn ở Lưu trữ. Huỷ thì cả ba việc dừng.
+
+## Tốc độ + compute
+| Đường | Trước → sau |
+|---|---|
+| Lưu hẹn Lộ trình mới | 9 → 15 lượt mạng (gộp câu đọc, lúc đầu 19) |
+| Huỷ hẹn | 12 → 17 lượt mạng |
+| Lưu hẹn Quay lại học · Hoàn tác hẹn | 12 → 42 câu · 9 → 30 câu, không theo số HV |
+| Tới tuần, một hẹn (không sinh việc / có sinh) | Lộ trình mới 133 / 158 câu · Học tiếp 49 / 70 · Quay lại học 68 / 96 và 129 / 160 |
+| `GET /cycles/:id/buoc-tiep/viec` có tuần · có tuần và lớp | 10 câu · 15 câu (dòng trần mới) |
+| Đổi bước tiếp, ra quyết định cả lớp | không đổi |
+
+Việc chuyển từ lượt quét đêm sang lúc lưu, nên lượt quét nhẹ đi. Trần `TRAN_QUAY_LAI` (hen, sua) và `TRAN_LUOT_GHI.buocTiep` (hẹn, Huỷ hẹn) nâng theo số đo, có ghi lý do.
+
+## Câu hỏi logic (K19)
+| Mã | Trả lời | Phép kiểm |
+|---|---|---|
+| A4 | Quét hai lần, sửa hẹn nhiều lần: vẫn đúng một bộ việc | D62i-3, 4, 4d |
+| B2, B3 | Việc con mở panel riêng, có Quay lại việc chính và Tuyến; người giữ một bước thấy bước kia | ảnh `62i-gvcn.png`, `62i-bpxl.png` |
+| D3 | Không đổi cách lưu của panel | bấm thử cuối |
+| E5, G3 | Huỷ rồi khôi phục: cả kho như trước, trừ nhật ký và số dòng của tin | D62i-5, 5b |
+| F3 | Không đổi ai được xem, sửa. Đường hỏi việc theo lớp kiểm lớp trong phạm vi người hỏi | D62i-2q |
+| G2 | Hẹn áp đúng lần lưu cuối | D62i-4 |
+| G4 | HV nghỉ, học lại đường khác: việc của hẹn thôi | D62i-5, 5b |
+| H1 | Hộp báo và việc thật cùng một hàm | D62i-1b, prDot13 N367 |
+| I1 | Không migrate | không có |
+
+Chú thích `ponytail:` mới: `lienPhongBan.ts`, Hoàn tác dời mốc đổi GV không trả hạn cũ (sớm hơn cần, không muộn).
+
+## Ảnh (scratchpad, không commit; tối, 1440)
+`C:/Users/Admin/AppData/Local/Temp/claude/s/400065591892/scratchpad/anh/`: `62i-gvcn.png`, `62i-bpxl.png` (panel hai vai, hẹn chưa tới tuần), `62i-lo-trinh-moi-bao-truoc.png`, `62i-hoc-tiep-bao-truoc.png`, `62i-quay-lai-bao-truoc.png`.
+
+## Để bấm thử cuối
+- Head hẹn Lộ trình mới hai tuần sau, tích Giao việc: GVCN và BPXL có việc và tin ngay, hạn đúng hộp báo.
+- Đổi môn, Target, tuần liền nhau: GVCN có một tin Cập nhật, mô tả theo bản cuối.
+- TVV đặt hẹn, Head đổi lớp: TVV có tin; GVCN lớp cũ hết việc, GVCN lớp mới có.
+- GVCN bấm xong rồi Head huỷ hẹn: việc đã xong còn đó, GVCN có tin huỷ.
+- Quay lại học hẹn tuần rồi Huỷ hẹn, Khôi phục: việc và tin về như cũ.
+- Học tiếp hẹn sang lớp khác: có quyết định chuyển lớp ngay ở hồ sơ lớp; huỷ quyết định ở đó thì hẹn cũng huỷ.
