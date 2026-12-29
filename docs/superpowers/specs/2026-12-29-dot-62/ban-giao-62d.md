@@ -90,7 +90,7 @@ Bản chép `mig.sqlite` ra thư mục tạm, đã migrate. So 860 câu trả l�
 - ⑭ "Đánh dấu đã đọc tất cả" ở chuông cũng tính là đã đọc. PA đã huỷ hoặc Case đã đóng thì không có Hoàn tác.
 
 **Cần quyết**
-- "Tất cả" vẫn bỏ mọi việc của HV không còn lớp, kể cả HV chi nhánh mình (có từ trước). Chọn từng GV thì thấy các việc đó, nên số ở "Tất cả" có thể ít hơn. Muốn khớp: dùng cùng cách lấy chi nhánh của HV.
+- Admin thấy việc giao tay ở Đã xong (ý ⑯) nhưng bấm vào bị 403, vì panel việc giao tay không mở cho vai Admin (bản chép: Admin thấy 3 và 10 việc, không mở được việc nào). Có từ ý ⑯, không do N549. Chọn một: cho Admin xem panel, chỉ đọc; hoặc bỏ các dòng đó khỏi Đã xong của Admin. Lead BPXL cũng có 1 việc như vậy (46/47 mở được).
 - Head, GĐCN mở bằng link được việc đã xong của GV mình ở chi nhánh khác (GV dạy hai chi nhánh), dù danh sách Đã xong không hiện việc đó (chủ SP 06/11: quản lý chỉ việc ở chi nhánh mình). Có từ trước, giữ nguyên để không mất quyền đang có. Muốn chặn: bỏ điều kiện `cham-diem` ở `viecNguoiKhac`.
 
 ## Ba lỗi có trước, đã sửa (PTA giao 29/12, sau khi gộp `claude/dot-62` ee648fc2f)
@@ -121,7 +121,39 @@ Phép kiểm: mọi tệp có dùng các đường này và màn Danh sách HV �
 - Sửa: `daXongCua`, khi chọn một GV, giữ dòng đó, như `viecCuaNguoi` lúc việc còn mở. Mọi vai xem được Đã xong của GV đều thấy, kể cả Admin (N539 ⑯: thấy như Head). Không thêm câu SQL.
 - Việc "Toàn hệ thống" có gắn HV thì vẫn ẩn ở Đã xong: dòng chỉ mang tên HV, không biết HV chi nhánh nào. Lúc đang mở thì việc này vẫn hiện (có từ trước, không đổi). Bản chép không có việc "Toàn hệ thống" nào.
 - Phép kiểm: 62d-1d (Head và Admin MB, GĐCN MB, Head CP, QT, GV tự xem; có việc của chi nhánh kia và việc gắn HV chi nhánh kia).
-- Không đụng "Tất cả": đang chờ chủ SP trả lời.
+- "Tất cả": làm ở mục N549 dưới đây.
+
+## N549: "Tất cả" hiện cả việc của HV không còn lớp (chủ SP 29/12)
+
+Ba chỗ làm "Tất cả" lệch với chọn từng người, đã sửa cả ba:
+1. "Tất cả" bỏ dòng không có lớp. Nay theo chi nhánh của HV; việc tay "Toàn hệ thống" không HV, không lớp cũng hiện.
+2. "Tất cả" lấy chi nhánh từ mọi vai của người xem. Head, GĐCN kiêm GV ở chi nhánh khác thấy cả việc của người khác ở chi nhánh họ chỉ dạy. Nay chỉ tính vai được xem việc người khác, như khi chọn từng người. **Vì vậy số của các tài khoản này giảm.** Việc của chính họ ở chi nhánh kia vẫn đủ.
+3. Đang lọc một chi nhánh rồi chọn một người thì Đã xong không lọc theo chi nhánh (web không gửi). Nay gửi và lọc.
+
+Một phép lọc cho cả ba kiểu xem, ở `daXongCua` (`phanTich/viecDaXong.ts`). `daXongPhamVi` (mới, cạnh `daXongCuaNguoi`) dựng "Tất cả", "Của GV"; đường API gọi thẳng. Chi nhánh của phạm vi: `cnPhamViViec` (`worklist/xemViec.ts`), đọc cùng luật với danh sách người. Xem nhiều người mà quên nói chi nhánh thì chỉ ra việc của mình.
+
+Số dòng trên bản chép (30 ngày), qua đường API:
+
+| Người xem | Tất cả | Của GV | Lưu trữ | Câu SQL (Tất cả) |
+|---|---|---|---|---|
+| Quản trị; CX mọi chi nhánh | 4061 → 4218 | 3969 → 4125 | 2732 → 2851 | 27 → 27 |
+| Head hai chi nhánh | 2082 → 2169 | 1982 → 2068 | 796 → 804 | 27 → 28 |
+| Head hai chi nhánh, kiêm GV chi nhánh thứ ba | 2487 → 2180 | 2371 → 2066 | 1551 → 1185 | 27 → 28 |
+| GĐCN một chi nhánh | 735 → 742 | 651 → 658 | 598 → 621 | 27 → 28 |
+| GĐCN một chi nhánh, kiêm GV chi nhánh khác | 1065 → 765 | 1006 → 718 | 423 → 260 | 27 → 28 |
+| Admin (hai chi nhánh khác nhau) | 854 → 906; 702 → 751 | 817 → 869; 665 → 714 | 384 → 386; 724 → 767 | 26 → 27 |
+| Lead TVV | 1354 → 1407 | 139 → 191 | 537 → 545 | 26 → 27 |
+| Lead BPXL | 281 → 286 | 229 → 234 | 210 → 223 | 26 → 26 |
+
+Thêm đúng một câu (chi nhánh của các HV không còn lớp, đọc một lần), không câu nào trong vòng lặp. `tocDo` 99/99.
+
+So "Tất cả" với hợp của từng người (30 ngày, có và không lọc chi nhánh) cho Head, GĐCN, Admin, Lead TVV, Lead BPXL, CX: không thiếu, không thừa dòng nào của người chọn được; "Xem thêm" tới hết thì số dòng bằng số đếm. Quản trị: chỉ so số trước và sau (tăng 157, đúng số việc còn thiếu đo được trước khi sửa) và phép kiểm. Hai chỗ khác nhau là do luật khác, giữ nguyên:
+- "Tất cả" còn việc của người không có trong ô chọn (Admin, CX không chọn được TVV, Head; Lead TVV chỉ chọn được TVV).
+- Chọn đúng tài khoản Admin thì có thêm dòng "theo dõi Báo cáo PH" của Admin đó; "Tất cả" của người khác không có dòng này.
+
+Mở bằng link: Admin bị chặn với HV chi nhánh khác. Head, GĐCN vẫn mở được bằng link (xem "Cần quyết"), không đổi.
+
+Phép kiểm: 62d-1e (chín kiểu người xem, thêm Head CP, GV bị 403, lọc chi nhánh, link của Admin; đỏ trước khi sửa), 62d-1f (web gửi chi nhánh); prN274 gọi hàm mới.
 
 ## Góp ý của chủ SP ở phiên này (29/12)
 
@@ -137,3 +169,4 @@ Còn chỗ khác ghi "GVCN + tên đủ" (đầu Hồ sơ lớp, Hồ sơ HV, Ch
 4. Lead TVV mở lớp có HV chưa có TVV, tab Ý thức - Vi phạm: chọn TVV ngay ở dòng, rồi Hoàn tác.
 5. Công việc › Đã xong, bấm "Xem thêm" tới hết: số dòng bằng số ở đầu trang.
 6. Head trả lời xin ý kiến rồi bấm Hoàn tác: thẻ về Chờ duyệt, GV không còn tin. GV đọc tin rồi thì ở Đã xử lý không còn nút Hoàn tác, Sửa trả lời vẫn còn.
+7. Công việc › Đã xong, Tất cả: có việc của HV đã rời lớp ở chi nhánh mình; chọn một chi nhánh rồi chọn một người thì chỉ còn việc ở chi nhánh đó.
