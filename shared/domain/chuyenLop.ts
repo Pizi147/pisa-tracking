@@ -558,7 +558,7 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
   const ct = kyHieuLop(x.maNguon, null) ?? 'lớp thường';
   const dong: string[] = [];
   if (!x.nguonFt && x.dichFt) {
-    dong.push(`Đóng lộ trình ${ct}, mở lộ trình FT ${x.routeDich ?? 'LT1'}`);
+    dong.push(`Đóng lộ trình ${ct}, mở lộ trình FT ${x.routeDich ?? 'LT1'}`, 'Huỷ bài chưa tới tuần');   // N540 ①
     if (x.mt0) dong.push(x.mt0.tuXep ? cauMt0TuXep(x.mt0.tuXep) : `MT0 làm đầu vào${x.mt0.dangO ? `, đang ở ${x.mt0.dangO}` : ''}`);
     if (x.target) dong.push(`Target ${hienMucTieu(x.target.giaTri)} (${x.target.nguon === 'gvcn' ? 'GVCN ghi' : x.target.nguon === 'quyet-dinh' ? 'đã quyết' : 'khoá'})`);
   } else if (x.nguonFt && !x.dichFt) {
@@ -576,7 +576,7 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
     dong.push(x.nguonFt ? `Giữ lộ trình FT ${x.routeNguon ?? ''}`.trim() : `Giữ khoá ${ct}`);
     dong.push(x.nguonFt ? 'MT chưa làm bài chuyển sang lớp mới' : 'Bài chưa làm chuyển sang lớp mới');
   } else {
-    dong.push('Đóng lộ trình cũ và mở lộ trình mới theo lớp chuyển đến', 'Bài chưa làm ở lại lớp cũ');
+    dong.push('Đóng lộ trình cũ và mở lộ trình mới theo lớp chuyển đến', 'Huỷ bài chưa tới tuần');
   }
   /* OV-13l (chủ SP 15/10): đổi chương trình → khoá cũ đóng, điểm ở lại khoá cũ; "điểm đi theo" chỉ khi cùng chương trình (giữ lộ trình). */
   if (x.khoa !== 'giu' && !(x.nguonFt && !x.dichFt)) dong.push('Điểm đã có ở lại khoá cũ (xem ở hồ sơ)');

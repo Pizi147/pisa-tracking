@@ -24,7 +24,7 @@ export const EN_DOT53C = {
   'Giữ điểm đã có ({ds})': 'Keep existing scores ({ds})',
   'MT chưa làm bài chuyển sang lớp mới': 'Upcoming MTs move to the new class',
   'Bài chưa làm chuyển sang lớp mới': 'Upcoming tests move to the new class',
-  'Bài chưa làm ở lại lớp cũ': 'Upcoming tests stay with the old class',
+  'Huỷ bài chưa tới tuần': 'Upcoming tests are cancelled',
   '{n} Case đang mở: tự đóng “Lên FT”': (b) => `${b.n} open ${Number(b.n) === 1 ? 'Case closes' : 'Cases close'} automatically as “Moved to FT”`,
   '{n} Case FT: GV cũ làm nốt kỳ cuối rồi tự đóng': (b) => `${b.n} FT ${Number(b.n) === 1 ? 'Case' : 'Cases'}: the previous teacher finishes the last cycle, then it closes`,
   'Thường → FT: {viec}': 'Regular → FT: {viec}',

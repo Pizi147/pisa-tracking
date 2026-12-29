@@ -340,6 +340,24 @@ export type DongApDung = {
 };
 
 /**
+ * N540 ① (chủ SP 29/12): bài của khoá LỚP THƯỜNG chưa tới khi HV rời khoá ngày `ngay` (biểu thức SQL) — Progress, Final, Checkpoint chưa ô nào có điểm, tuần test từ
+ * ngày đó trở đi (thứ Hai ≥ `ngay`: rời giữa tuần thì bài của tuần đó ở lại) hoặc chưa xếp tuần. Ở lại lớp cũ (N71): bài còn ô chờ từ tuần trước, và bài đã tới tuần rồi
+ * mới bị dời ra sau (thi bù, N476) — tuần cũ trong nhật ký lịch đã bắt đầu lúc dời. `a` = lượt.
+ */
+export const BAI_CHUA_TOI_SQL = (ngay: string) => `a.kind IN ('progress', 'final', 'checkpoint') AND a.status = 'planned' AND a.lich_su = 0 AND NOT ${CO_DIEM_SQL('a')}
+  AND COALESCE(CASE WHEN a.o_cho_tu = '' THEN ${O_CHO_TU_SQL} ELSE a.o_cho_tu END,
+    (SELECT MIN(w.week_start) FROM attempt_skills k JOIN report_periods w ON w.id = k.planned_period_id WHERE k.attempt_id = a.id AND k.required = 1),
+    (SELECT w.week_start FROM report_periods w WHERE w.id = a.planned_period_id), '9999') >= ${ngay}
+  AND NOT EXISTS (SELECT 1 FROM attempt_schedule_history h JOIN report_periods w ON w.code = h.old_value
+    WHERE h.attempt_id = a.id AND w.week_start < ${ngay} AND w.week_start <= date(h.created_at, '+7 hours'))`;
+/** Huỷ bài chưa tới của các khoá lớp thường vừa đóng — trước bản chụp khoá (`ghiBanChup`). Hoàn tác chuyển lớp trả lại (`dongDaoChuyenNgay` chụp lượt + nhật ký lịch). */
+function huyBaiChuaToi(actorUserId: number, cycleIds: readonly number[], ngay: string): void {
+  if (!cycleIds.length) return;
+  huyLuotChuaDiem(actorUserId, (db().prepare(`SELECT a.id FROM assessment_attempts a WHERE a.cycle_id IN (SELECT value FROM json_each(?1)) AND ${BAI_CHUA_TOI_SQL('?2')}`)
+    .all(JSON.stringify(cycleIds), ngay) as { id: number }[]).map((r) => r.id), 'Chuyển lớp');
+}
+
+/**
  * ÁP DỤNG luật lộ trình cho một dòng — dùng chung Chuyển lớp một em (Task 4, một dòng) và
  * Chuyển tiếp lớp cả lớp (Task 5, nhiều dòng). Giả định dòng đã qua kiểm hợp lệ ở nơi gọi.
  */
@@ -429,8 +447,8 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
   const mucTieu = luat.canMucTieu || can(p, PERMISSIONS.CYCLE_EDIT, { studentId: d.sid }) ? d.mucTieu : undefined;
   /* Đợt 50a: rời lớp không có Test → bài "Test" chưa điểm nào của lớp đó huỷ (bài của riêng lớp, lớp mới không có); bài đã có điểm ở lại lớp cũ.
      Bài còn chờ điểm từ tuần test TRƯỚC tuần chuyển (đã làm) cũng ở lại cho GV lớp cũ chấm (N71, cùng điều kiện `diTheo` dưới). */
-  /* Đợt 50b: bài tự đặt cũng vậy khi sang chương trình khác (lộ trình đóng); cùng chương trình thì theo tuần lớp mới (`theoLopMoiKhiChuyen`). */
-  if (khongCoTest(enr) || (enr.bai_test && luat.khoa === 'dong-mo')) {
+  /* Bài tự đặt (Đợt 50b): lộ trình đóng thì theo `huyBaiChuaToi` dưới; cùng chương trình thì theo tuần lớp mới (`theoLopMoiKhiChuyen`). */
+  if (khongCoTest(enr)) {
     huyLuotChuaDiem(p.userId, (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.class_id = ? AND a.kind = 'checkpoint' AND a.status = 'planned' AND NOT ${CO_DIEM_SQL('a')}
         AND NOT COALESCE(${O_CHO_TU_SQL} < ?, 0)`)
       .all(d.sid, enr.class_id, mondayOf(d.ngay)) as any[]).map((r) => r.id as number), 'Chuyển lớp');
@@ -456,6 +474,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     });
     tg = doiTg(curCycle ?? cuoiCycle, conn.prepare('SELECT target_score, khong_cam_ket FROM learning_cycles WHERE id = ?').get(moiId) as any);
     /* PR-MT0 (T5b): từ lớp thường — sang FT thì MT0 thành mốc đầu vào lộ trình mới; hướng khác thì MT0 chưa điểm huỷ. */
+    if (!tuLop.ft && curCycle) huyBaiChuaToi(p.userId, [curCycle.id], d.ngay);
     if (!tuLop.ft && curCycle) noiMt0VaoFt(p.userId, [{ sid: d.sid, cuCycleId: curCycle.id, ftCycleId: denLop.ft ? moiId : null, ngay: d.ngay }]);
     /* PR-CL (B4, R-C1): FT → thường — huỷ MT0 / Mock chưa điểm TRƯỚC bản chụp; MT0 có điểm về khoá thường + bỏ đầu vào SAU bản chụp (bản chụp = lúc đóng). */
     const veTh = veThuong ? keHoachVeThuong(curCycle) : null;
@@ -468,7 +487,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     if (curCycle?.route != null && !sauThi) dongPhoiHopLoTrinh([curCycle.id], d.ngay);
   }
 
-  /* Q12: bài chưa làm CHỈ đi theo em khi GIỮ khoá — đóng khoá thì lượt planned ở lại lớp cũ. MT0 máy tạo không đi theo (PR-MT0): chưa điểm thì huỷ;
+  /* Q12: bài chưa làm CHỈ đi theo em khi GIỮ khoá — đóng khoá thì bài đã tới tuần ở lại lớp cũ, bài chưa tới huỷ (N540 ①). MT0 máy tạo không đi theo (PR-MT0): chưa điểm thì huỷ;
      MT0 xếp tay đi theo (N340). */
   if (luat.khoa === 'giu' && curCycle && !sauThi) {
     /* N71 (rà 25/11): bài còn ô chờ điểm từ tuần thi TRƯỚC tuần chuyển (`O_CHO_TU_SQL`; `planned` ≠ chưa thi) ở lại lớp lúc thi — việc + quyền nhập của GV
@@ -738,8 +757,8 @@ export type DongCaLop = {
  * của những em sang FT (ngoại lệ duy nhất được phép, S17).
  *
  * Mọi dòng trong `dongs` đứng CÙNG lớp nguồn (`boiCanh = 'cuoi-khoa'`, từ luôn là lớp thường) —
- * nên `luatDoiLop` luôn ra `khoa = 'dong-mo'` bất kể lớp chuyển đến, và lượt Test chưa làm luôn Ở LẠI
- * lớp cũ (Q12) — không cần đọc/ghi `assessment_attempts` ở đây.
+ * nên `luatDoiLop` luôn ra `khoa = 'dong-mo'` bất kể lớp chuyển đến: bài đã tới tuần Ở LẠI lớp cũ (Q12, N71),
+ * bài chưa tới huỷ (N540 ①, `huyBaiChuaToi`).
  */
 export function apDungCaLop(p: Principal, o: {
   fromClass: { id: number; code: string };
@@ -886,6 +905,7 @@ export function apDungCaLop(p: Principal, o: {
     }
   }
 
+  huyBaiChuaToi(p.userId, [...khoaCu.values()].map((c) => c.id as number), o.ngay);
   // 5b) PR-MT0 (T5b): sang FT → MT0 thành mốc đầu vào lộ trình FT mới; hướng khác → MT0 chưa điểm huỷ. Theo lô.
   noiMt0VaoFt(p.userId, o.dongs.map((d) => ({ sid: d.sid, cuCycleId: khoaCu.get(d.sid)?.id ?? null, ftCycleId: ftMoiCua.get(d.sid) ?? null, ngay: o.ngay })));
   /* PR-TK: bản chụp MỘT lần cho cả lô (nhóm theo lý do). PR-MT0: SAU bước 5b — MT0 đã thành đầu vào FT không nằm trong bản chụp khoá cũ. */

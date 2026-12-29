@@ -70,4 +70,92 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     assert(sch.classProgress(nguon).finalWeekStart !== cu, 'Final chưa dời');
     bang(han(), [addDays(vao, -1), d.hanChuNhat(TODAY), addDays(T2, 5)], 'sau khi dời Final');
   }));
+
+  // ------------------------------------------------------------------ ý 3 · bài còn lại của lớp cũ
+  const hoanTac: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const cho: any = await import('../fasttrack/conOCho.ts');
+  const luat: any = await import('../classes/luatLoTrinh.ts');
+  const deu = (n: number) => addDays(T2, 7 * n);
+  const kyCua = (tuan: string) => week.ensurePeriod(tuan).id as number;
+  /** Bài của khoá đang học ở lớp `l`, tuần `tuan` (null = chưa xếp); `cu` = tuần đã tới rồi mới dời ra `tuan` (thi bù). */
+  const bai = (e: { sid: number; cyc: number }, l: number, kind: string, tuan: string | null, o: { cu?: string; dieu?: string; diem?: boolean; huyTay?: boolean } = {}) => {
+    seq += 1;
+    const now = new Date().toISOString(), ky = tuan && kyCua(tuan);
+    const id = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, planned_period_id, plan_source, created_at) VALUES (?,?,?,?,?,'planned',?,'auto',?)`)
+      .run(e.cyc, e.sid, 700 + seq, kind, l, ky, now).lastInsertRowid);
+    for (const k of ['listening', 'reading', 'writing', 'speaking']) conn.prepare(`INSERT INTO attempt_skills (attempt_id, skill, required, sit_status, planned_period_id, plan_source, created_at) VALUES (?,?,1,?,?,'auto',?)`)
+      .run(id, k, o.huyTay ? 'cancelled' : 'scheduled', ky, now);
+    if (o.cu) conn.prepare(`INSERT INTO attempt_schedule_history (attempt_id, action, field, old_value, new_value, reason, created_at) VALUES (?, 'moved', 'planned_period', (SELECT code FROM report_periods WHERE id = ?), 'x', 'Dời', ?)`)
+      .run(id, kyCua(o.cu), `${o.dieu ?? TODAY}T03:00:00.000Z`);
+    if (o.diem) conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, raw_score, entered_at) VALUES (?, 'listening', 12, ?)`).run(id, now);
+    cho.capNhatConOCho([id]); xoaNho();
+    return id;
+  };
+  const tt = (ids: number[]) => ids.map((id) => { const r = get('SELECT status, class_id, cancel_reason FROM assessment_attempts WHERE id = ?', id); return r.status === 'cancelled' ? `huỷ:${r.cancel_reason}` : `giữ:${r.class_id}`; });
+  const boBai = (nguon: number) => { const e = em(nguon); return { ...e, ids: [
+    bai(e, nguon, 'progress', deu(-1)),                                                   // tuần trước, chờ điểm
+    bai(e, nguon, 'checkpoint', deu(0)),                                                  // đúng tuần chuyển
+    bai(e, nguon, 'progress', deu(3)), bai(e, nguon, 'final', deu(8)), bai(e, nguon, 'checkpoint', null),   // chưa tới · chưa xếp
+    bai(e, nguon, 'final', deu(4), { diem: true }),                                       // có điểm
+    bai(e, nguon, 'progress', deu(2), { cu: deu(-1) }),                                   // thi bù: đã tới tuần rồi mới dời
+    bai(e, nguon, 'progress', deu(5), { cu: deu(-1), dieu: addDays(deu(-1), -10) }),      // dời trước khi tới tuần
+    bai(e, nguon, 'final', deu(6), { huyTay: true }),                                     // GV đã huỷ tay hết ô
+  ] }; };
+  const HUY = 'huỷ:Chuyển lớp';
+  const lopHv = (sid: number) => get(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, sid)?.c;
+
+  check('62f-3a · Lên FT "Ngay hôm nay" từ lớp thường: bài chưa tới huỷ (kể cả chưa xếp tuần, ô đã huỷ tay); bài tuần trước, có điểm, thi bù ở lại lớp cũ; bài của tuần chuyển huỷ khi chuyển đúng thứ Hai', thu(() => {
+    const nguon = lop('BE', 4), dich = lop('FT', 1, true), x = boBai(nguon);
+    gan(nguon, GV[0].userId, null, true); xoaNho();
+    ra(nguon, [{ sid: x.sid, dich, tuan: TODAY }]);
+    const giu = `giữ:${nguon}`;
+    bang(tt(x.ids), [giu, T2 >= TODAY ? HUY : giu, HUY, HUY, HUY, giu, giu, HUY, HUY], 'bài');
+    assert(lopHv(x.sid) === dich, 'chưa sang lớp mới');
+    bang(all(`SELECT reason FROM attempt_schedule_history WHERE attempt_id = ? AND action = 'cancelled'`, x.ids[2]).map((r) => r.reason), ['Chuyển lớp'], 'nhật ký lịch');
+    bang(get(`SELECT COUNT(*) n FROM nghia_vu WHERE khoa GLOB 'bai:' || ? || ':*' AND khong_tinh IS NULL`, x.ids[2]).n, 0, 'sổ nghĩa vụ còn tính');
+  }));
+
+  check('62f-3b · chuyển giữa tuần (thứ Tư): bài của chính tuần đó ở lại lớp cũ; các hướng Lên lớp, Học lại cũng huỷ bài chưa tới', thu(() => {
+    const nguon = lop('BE', 4), be = lop('ELE', 1), hl = lop('BE', 1), ft = lop('FT', 1, true);
+    for (const [huong, dich] of [['fast_track', ft], ['len_lop', be], ['hoc_lai', hl]] as const) {
+      const x = boBai(nguon), giu = `giữ:${nguon}`;
+      luat.apDungMotDong(P.admin, { sid: x.sid, toClassId: dich, boiCanh: 'cuoi-khoa', huong, ngay: addDays(T2, 2), lyDo: 'thử', nhieu: false, mucTieu: 5.5 }); xoaNho();
+      bang(tt(x.ids), [giu, giu, HUY, HUY, HUY, giu, giu, HUY, HUY], huong);
+    }
+  }));
+
+  check('62f-3c · đường cả lớp (`apDungCaLop`) và lệnh "Từ tuần" chạy sau: cùng kết quả; bài lộ trình mới của lớp đích không bị huỷ', thu(() => {
+    const nguon = lop('BE', 4), ele = lop('ELE', 1), ft = lop('FT', 1, true), [a, b, c] = [boBai(nguon), boBai(nguon), boBai(nguon)], giu = `giữ:${nguon}`;
+    const dongLop = (dich: number, ftd: boolean, sid: number, huong: string) => { const r = get('SELECT * FROM classes WHERE id = ?', dich); return { sid, huong, toClassId: dich, mucTieu: ftd ? 5.5 : null, thangThi: null,
+      toClass: { id: dich, code: r.code, branchId: r.branch_id, ma: r.programme_code, ft: ftd, route: r.route } }; };
+    luat.apDungCaLop(P.admin, { fromClass: get('SELECT id, code FROM classes WHERE id = ?', nguon), ngay: addDays(T2, 2), dongs: [dongLop(ele, false, a.sid, 'len_lop'), dongLop(ft, true, b.sid, 'fast_track')] }); xoaNho();
+    for (const x of [a, b]) bang(tt(x.ids), [giu, giu, HUY, HUY, HUY, giu, giu, HUY, HUY], 'cả lớp');
+    assert(get(`SELECT COUNT(*) n FROM assessment_attempts WHERE student_id = ? AND class_id = ? AND status = 'planned'`, a.sid, ele).n >= 1, 'lớp mới không có bài');
+    /* Lệnh "Từ tuần" chạy ngày vào lớp. */
+    ra(nguon, [{ sid: c.sid, dich: ft, tuan: deu(2) }]);
+    bang(tt(c.ids).filter((s) => s === HUY), [], 'lệnh chưa chạy thì chưa huỷ');
+    lenh.thiHanhLenhDenHan(deu(2)); xoaNho();
+    assert(lopHv(c.sid) === ft, 'lệnh chưa chạy');
+    bang(tt(c.ids), [giu, giu, HUY, HUY, HUY, giu, giu, HUY, HUY], 'từ tuần');
+  }));
+
+  check('62f-3d · Hoàn tác "Ngay hôm nay", một HV và cả lớp: bài, ô, nhật ký lịch, lệnh về đúng từng dòng như trước', thu(() => {
+    const nguon = lop('BE', 4), ft = lop('FT', 1, true), a = boBai(nguon), b = boBai(nguon), c = boBai(nguon);
+    gan(nguon, GV[0].userId, null, true); xoaNho();
+    const anh = (sids: number[]) => { const j = JSON.stringify(sids), em1 = 'IN (SELECT value FROM json_each(?))'; return JSON.stringify([
+      all(`SELECT * FROM assessment_attempts WHERE student_id ${em1} ORDER BY id`, j), all(`SELECT k.* FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id WHERE a.student_id ${em1} ORDER BY k.rowid`, j),
+      all(`SELECT h.* FROM attempt_schedule_history h JOIN assessment_attempts a ON a.id = h.attempt_id WHERE a.student_id ${em1} ORDER BY h.id`, j), all(`SELECT * FROM learning_cycles WHERE student_id ${em1} ORDER BY id`, j),
+      all(`SELECT * FROM lenh_chuyen_lop WHERE student_id ${em1} ORDER BY id`, j)]); };
+    const dong = (sid: number) => ({ studentId: sid, huong: 'fast_track', toClassId: ft, tuan: TODAY, mucTieu: 5.5, lyDo: 'Đủ trình độ' });
+    const t1 = anh([a.sid]);
+    const r = hoanTac.chuyenNgayCoHoanTac(P.mbManager, a.sid, [nguon, ft], () => lenh.raLenh(P.mbManager, { lopNguonId: nguon, boiCanh: 'giua-khoa', tuanChung: null, dongs: [dong(a.sid)] }), (x: any) => x.daChuyen.includes(a.sid)); xoaNho();
+    bang(tt(a.ids).filter((x) => x === HUY).length >= 5, true, 'một HV: có huỷ');
+    hoanTac.hoanTacChuyenNgay(P.mbManager, a.sid, r.dao); xoaNho();
+    bang(anh([a.sid]) === t1, true, 'một HV: về như trước');
+    const t2 = anh([b.sid, c.sid]);
+    const kq = hoanTac.chotCaLop(P.mbManager, nguon, { tuanChung: null, dongs: [dong(b.sid), dong(c.sid)] }); xoaNho();
+    bang(tt(b.ids).filter((x) => x === HUY).length >= 5, true, 'cả lớp: có huỷ');
+    hoanTac.hoanTacChuyenNgay(P.mbManager, nguon, kq.dao, 'classes'); xoaNho();
+    bang(anh([b.sid, c.sid]) === t2, true, 'cả lớp: về như trước');
+  }));
 }
