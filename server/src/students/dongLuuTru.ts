@@ -19,6 +19,7 @@ import { sauMoLaiHopViPham } from '../worklist/giaoViec.ts';
 import { goTinTuXongSos, moChaTuXong } from '../yThuc/sosCha.ts';
 import { ROI } from '../classes/lienPhongBan.ts';
 import { headGdcnO, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
+import { VIEC_CUA_EM } from './xoaHocVien.ts';
 import { LY_DO_CHO_DUYET_BO, caseTopicLabel, duongHoSoHocVien } from '../../../shared/domain/index.ts';
 
 /** N273 (Việc để sau PR-53): chuông GV giữ Case khi Case đóng vì HV Tạm dừng; Hoàn tác gỡ tin chưa đọc. */
@@ -73,12 +74,13 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
       UNION ALL SELECT 'viec_bo_sung_ho_so', id FROM viec_bo_sung_ho_so WHERE trang_thai = 'mo' AND id = ?1
       UNION ALL SELECT 'viec_xep_lich_mt', id FROM viec_xep_lich_mt WHERE trang_thai = 'mo' AND id IN (SELECT iv.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
         WHERE sc.student_id = ?1)`).all(studentId) as { bang: string; id: number }[];
-  /* Việc đang mở gắn HV. Tạm dừng: mọi việc trừ tuyến của chính lần Tạm dừng, kèm việc con chưa gắn HV nào của việc sẽ dừng; đường khác: chỉ việc gốc không tuyến. */
+  /* Việc đang mở gắn HV. Tạm dừng: mọi việc trừ tuyến của chính lần Tạm dừng, kèm việc con giao tay dưới việc của HV (`cha_loai`, thường không gắn HV; dưới dòng nhắc cả lớp thì không) và việc con chưa gắn HV nào của việc sẽ dừng; đường khác: chỉ việc gốc không tuyến. */
   const CON_HV = (t: string) => `EXISTS (SELECT 1 FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id = ${t}.id AND ts.student_id != ?1 AND s.status = 'active')`;
   const MO = (t: string) => `${t}.progress NOT IN ('done', 'stopped')`;
   const docViecTay = () => db().prepare(`WITH RECURSIVE v(id) AS (SELECT t.id FROM tasks t LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE t.id IN (SELECT task_id FROM task_students WHERE student_id = ?1) AND ${MO('t')} AND NOT ${CON_HV('t')}
         AND ${tamDung ? `COALESCE(t.tuyen_loai, c.tuyen_loai, '') != 'tam_dung'` : 't.tuyen_loai IS NULL AND t.parent_task_id IS NULL AND t.cha_loai IS NULL'}
-      ${tamDung ? `UNION SELECT k.id FROM v JOIN tasks k ON k.parent_task_id = v.id WHERE ${MO('k')} AND NOT EXISTS (SELECT 1 FROM task_students e WHERE e.task_id = k.id)` : ''})
+      ${tamDung ? `UNION SELECT t.id FROM tasks t WHERE t.cha_loai IS NOT NULL AND ${VIEC_CUA_EM('t.cha_loai', 't.cha_id')} AND ${MO('t')} AND NOT ${CON_HV('t')}
+      UNION SELECT k.id FROM v JOIN tasks k ON k.parent_task_id = v.id WHERE ${MO('k')} AND NOT EXISTS (SELECT 1 FROM task_students e WHERE e.task_id = k.id)` : ''})
       SELECT t.id, t.progress, t.review_on, t.stop_reason FROM tasks t WHERE t.id IN (SELECT id FROM v) ORDER BY t.id`).all(studentId) as { id: number; progress: string; review_on: string | null; stop_reason: string | null }[];
   const docViecRoi = () => (tamDung ? db().prepare(`SELECT e.* FROM task_students e JOIN tasks t ON t.id = e.task_id LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE e.student_id = ?1 AND ${MO('t')} AND ${CON_HV('t')}
       AND COALESCE(t.tuyen_loai, c.tuyen_loai, '') != 'tam_dung' ORDER BY e.id`).all(studentId) as Record<string, unknown>[] : []);
@@ -100,9 +102,9 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
   const viecTay = docViecTay();
   const xuLy = docXuLy();
   const viecRoi = docViecRoi(), dongNt = docNhanTin(), doiLich = docDoiLich(), theHv = docThe(), choBo = docChoBo();
-  const sosMo = phoiHop.length || baoPh.length ? idCua(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x WHERE (x.id IN (SELECT value FROM json_each(?1))
-      OR x.id IN (SELECT phoi_hop_id FROM viec_bao_ph WHERE id IN (SELECT value FROM json_each(?2)))) AND NOT EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = x.attempt_id AND c.xong_luc IS NOT NULL)`,
-    JSON.stringify(phoiHop), JSON.stringify(baoPh)) : [];
+  const sosMo = phoiHop.length || baoPh.length || viecTay.length ? idCua(`SELECT l.id FROM (SELECT attempt_id AS id FROM sos_coordination_actions WHERE id IN (SELECT value FROM json_each(?1))
+      OR id IN (SELECT phoi_hop_id FROM viec_bao_ph WHERE id IN (SELECT value FROM json_each(?2))) UNION SELECT cha_id FROM tasks WHERE cha_loai = 'sos' AND id IN (SELECT value FROM json_each(?3))) l
+      WHERE NOT EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = l.id AND c.xong_luc IS NOT NULL)`, json(phoiHop), json(baoPh), json(viecTay.map((v) => v.id))) : [];
   /* Việc Nhận thông tin hết HV thì đóng như lúc quyết định cuối bị huỷ. */
   capNhat(dongNt.map((d) => d.id), (ph) => `UPDATE viec_nhan_tin_dong SET mau = '${ROI}' WHERE id IN (${ph})`);
   const nhanTinBo = dongNt.length ? idCua(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_em', bo_luc = ?1 WHERE id IN (SELECT value FROM json_each(?2))

@@ -292,6 +292,20 @@ export async function runPrDot62aTests(t: any) {
       assert(JSON.stringify(MO(o.id)) === JSON.stringify(truoc), `${tam ? 'Case tạm' : 'SOS đang chạy'}: ${JSON.stringify(truoc)} → ${JSON.stringify(MO(o.id))}`);
     })();
   });
+  check('62a-R3 · Việc con giao tay trong panel SOS, Phối hợp, Trao đổi với PH, Tình hình (không gắn HV), kèm con cháu: Tạm dừng thì dừng, Hoàn tác trả đủ; việc con của dòng nhắc cả lớp giữ', thu(() => {
+    const x = dung('cho'), khoa = (bangCha: string) => one(`SELECT MAX(id) AS id FROM ${bangCha} WHERE student_id = ?`, x.sid).id as number;
+    const cn = one('SELECT branch_id AS b FROM classes WHERE id = ?', x.nguon).b;
+    const viec = (loai: string | null, id: number | null, cha: number | null = null, prog = 'not_started') => them('tasks', { code: `CV-R3${Math.random()}`, title: `Việc con ${loai}`, kind: 'branch_ops', task_type: 'long_term', branch_id: cn, assignee_user_id: HEAD.userId, due_date: TODAY, progress: prog, source_type: 'tay', created_by: P.admin.userId, created_at: NOW(), cha_loai: loai, cha_id: id, parent_task_id: cha });
+    const luot = one('SELECT MAX(id) AS id FROM assessment_attempts WHERE student_id = ?', x.sid).id as number;
+    const ds = [viec('sos', luot, null, 'in_progress'), viec('phoi_hop', khoa('sos_coordination_actions')), viec('bao_ph', khoa('viec_bao_ph')), viec('tinh_hinh', khoa('tinh_hinh_hoc_tap'))];
+    ds.push(viec(null, null, ds[0])); ds.push(viec(null, null, ds[4]));
+    const giu = [viec('khoa', luot), viec('khoa', x.sid), viec('sos', one('SELECT MAX(id) AS id FROM assessment_attempts WHERE student_id = ?', x.ban).id)];
+    const tt = (ids: number[]) => all(`SELECT progress AS p FROM tasks WHERE id IN (${ids.join()}) ORDER BY id`).map((r) => r.p).join();
+    const truoc = chup(); dungHv(x.sid);
+    assert(tt(ds) === Array(6).fill('stopped').join(), `Tạm dừng: ${tt(ds)}`); assert(tt(giu) === 'not_started,not_started,not_started', `việc khác: ${tt(giu)}`);
+    thv.quayLaiHoc(HEAD, x.sid, { cach: 'hoc_tiep' }); assert(tt(ds) === Array(6).fill('stopped').join(), `Quay lại: ${tt(ds)}`);
+    thv.hoanTacQuayLai(HEAD, x.sid); xoaNho(); st.hoanTacTamDung(HEAD, x.sid); xoaNho(); nhuCu(truoc, 'Hoàn tác');
+  }));
   check('62a-8 · Hộp Quay lại học: HV Fast Track nghỉ từ hai tuần, người xếp được MT mới có mốc nghỉ để nhắc MT thêm; mô tả việc cũng từ hai tuần', () => {
     for (const [ngay, mong] of [[-14, true], [-13, false]] as const) thu(() => {
       const o = hvTin(1), sid = o.ds[0], tu = addDays(TODAY, ngay);

@@ -73,7 +73,7 @@ const BANG_KHUNG_EM = `WHEN 'viec_chot_ngay_thi' THEN 'chot_ngay_thi' WHEN 'viec
       WHEN 'viec_bo_sung_ho_so' THEN 'bo_sung_ho_so' WHEN 'viec_xep_lich_mt' THEN 'xep_lich_mt'`;
 
 /** GV-1: việc của em theo khoá mềm (loại, id) — người theo dõi, lịch sử giao, lịch sử hạn, bản ghi đảo giao việc. */
-const VIEC_CUA_EM = (loai: string, id: string) => `((${loai} = 'bao_ph' AND ${id} IN (SELECT id FROM viec_bao_ph WHERE student_id = ?1 OR measure_id IN (${M}) OR bao_lai_cua IN (${M})))
+export const VIEC_CUA_EM = (loai: string, id: string) => `((${loai} = 'bao_ph' AND ${id} IN (SELECT id FROM viec_bao_ph WHERE student_id = ?1 OR measure_id IN (${M}) OR bao_lai_cua IN (${M})))
       OR (${loai} = 'phoi_hop' AND ${id} IN (${X})) OR (${loai} = 'tinh_hinh' AND ${id} IN (SELECT id FROM tinh_hinh_hoc_tap WHERE student_id = ?1))
       OR (${loai} = 'meeting' AND ${id} IN (SELECT id FROM meeting_phan WHERE student_id = ?1 OR phoi_hop_id IN (${X}) OR xu_ly_id IN (${M})))
       OR (${loai} = 'sos' AND ${id} IN (${A}))   -- N91: việc chính SOS (ref = id lượt) — mô tả, lịch sử
