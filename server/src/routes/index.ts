@@ -176,7 +176,7 @@ import { oSapThiSos } from '../phanTich/sapThiSos.ts';
 import * as tuanDaySvc from '../phanTich/tuanDay.ts';
 import { khungPtGvTuThamSo } from '../../../shared/domain/index.ts';   // PR-Pb2-b: dòng riêng (Hợp đồng a↔b — không sửa import chung)
 import { O_KE_HOACH, laMonRieng } from '../../../shared/domain/index.ts';   // MON-CT-1311: ô xếp lịch (cả L+S, R+W)
-import { locLienHe, type ViecSinh } from '../../../shared/domain/index.ts';   // PR-27 A1
+import { laChiXepLich, locLienHe, type ViecSinh } from '../../../shared/domain/index.ts';   // PR-27 A1
 import { vaiPhVoiEm, xemGhiChuHv } from '../permissions.ts';   // PR-27 A1
 /** PR-27 A1: đường ghi trả HÀNG `students` — tên / quan hệ / SĐT PH theo luật xem PH (`locLienHe`), Ghi chú theo `xemGhiChuHv` (N412). Vai đọc TRƯỚC khi ghi: chung bộ nhớ chi nhánh em với kiểm quyền, không thêm câu. */
 /** Đợt 43c: đường ghi có thể giao việc, trả thêm `viecSinh` = việc chính vừa giao (`viecChinhVuaSinh`) + việc hàm ghi tự trả, web mở khung ngay. */
@@ -196,7 +196,7 @@ import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, vie
 import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
-import { nguoiChonDuoc, nguoiPhamViViec, nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
+import { cnAdminXemXong, nguoiChonDuoc, nguoiCuaCn, nguoiPhamViViec, nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
 import { emCuaTvv, oChoBuocTiep, soHocVien } from '../worklist/hvCuaToi.ts';
 import { tongQuanMt } from '../worklist/tongQuanMt.ts';
 import { gvTre } from '../worklist/gvTre.ts';   // M6 6b-4
@@ -801,9 +801,9 @@ api.get('/my-work/da-xong', requireAuth, wrap((req) => {
   /* N274 (PR-59): Leader xem nhiều người — "Tất cả" (mình + mọi người trong phạm vi) · "gv" = Của GV / TVV / BPXL (người trong phạm vi, không việc quản lý). */
   const kieu = req.query.nguoi === 'tat-ca' || req.query.nguoi === 'gv' ? req.query.nguoi : null;
   if (kieu) {
-    const ai = nguoiPhamViViec(p, kieu);
+    const cnAdmin = cnAdminXemXong(p), ai = nguoiPhamViViec(p, kieu) ?? (cnAdmin && nguoiCuaCn(p, cnAdmin));   // N539 ⑯
     if (!ai) throw forbidden('Bạn chỉ xem được việc của mình.');
-    return viecDaXongSvc.daXongCua(p, { ...loc, ai: kieu === 'tat-ca' ? [p.userId, ...ai] : ai, boQl: kieu === 'gv', cn: qInt(req, 'branchId') });
+    return viecDaXongSvc.daXongCua(p, { ...loc, ai: kieu === 'tat-ca' ? [p.userId, ...ai] : ai, boQl: kieu === 'gv', cn: qInt(req, 'branchId'), cnAdmin });
   }
   const nguoi = qInt(req, 'nguoi');
   return !nguoi || nguoi === p.userId ? viecDaXongSvc.daXongCua(p, loc) : viecDaXongSvc.daXongCuaNguoi(p, nguoi, loc);
@@ -2250,7 +2250,7 @@ function trangHocVienLop(req: Request, p: Principal) {
   /* OV-12f + SL2: góc "Đang SOS" = SOS hiện tại (`hv-sos-hien-tai`) trong phạm vi trang — không lọc tuần (link cũ `tuan=` bỏ qua). */
   const fSos = { phamVi: qStr(req, 'phamVi') ?? null, branchId: qInt(req, 'branchId') ?? null, cnNho: qInt(req, 'cnNho') ?? null, q: qStr(req, 'q') ?? null, tvv: qStr(req, 'tvv') ?? null };
   if (qStr(req, 'goc') === 'sos') return hocVienSosSvc.dangSos(p, fSos);
-  const kem = qStr(req, 'kem'), kemSos = (kem === 'sos' || kem === 'sos-dem') && hocVienSosSvc.xemDuocSos(p), mucSos = kem === 'sos-dem' && hocVienSosSvc.chiXemMucSos(p);
+  const kem = qStr(req, 'kem'), kemSos = (kem === 'sos' || kem === 'sos-dem') && hocVienSosSvc.xemDuocSos(p), mucSos = (kem === 'sos-dem' || (kem === 'sos' && laChiXepLich(p.roleKeys))) && hocVienSosSvc.chiXemMucSos(p);   // N539 ⑮: BPXL có tab Đang SOS nên vào thẳng tab cũng cần mức; Admin không có tab
   const lopKhac = () => studentSvc.timLopKhac(p, qStr(req, 'q'));
   const ds = hocVienLopSvc.danhSachHocVienLop(p, {
     branchId: qInt(req, 'branchId') ?? null, q: qStr(req, 'q') ?? null, phamVi: qStr(req, 'phamVi') ?? null,
@@ -2260,7 +2260,7 @@ function trangHocVienLop(req: Request, p: Principal) {
   const trang = { ...lopKhac(), ...ds };
   /* TURSO-1211: `kem=sos` — "Đang SOS" (số trên tab + góc) trong CÙNG request: lượt / điểm / Case đã nạp cho trang dùng lại (bản chép thật: SOS thêm ~50 %
      thay 100 % của request riêng). Không xem được Case → `sos: null` (trước: request riêng 403). */
-  if (kem === 'sos') return { ...trang, sos: kemSos ? hocVienSosSvc.dangSos(p, fSos) : null };
+  if (kem === 'sos') return { ...trang, sos: kemSos ? hocVienSosSvc.dangSos(p, fSos) : null, ...(mucSos ? { sosMuc: hocVienSosSvc.demSos(p, fSos) } : {}) };
   /* TD-QUET: `kem=sos-dem` — chỉ số trên tab "Đang SOS" (em · lớp · FT · TVV, cùng tập dòng `dangSos`), không Case / PA; bảng tải `goc=sos` khi mở tab. */
   if (mucSos) return { ...trang, sosDem: null, sosMuc: hocVienSosSvc.demSos(p, fSos) };
   if (kem === 'sos-dem') return { ...trang, sosDem: kemSos ? hocVienSosSvc.demSos(p, fSos) : null };

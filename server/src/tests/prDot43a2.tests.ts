@@ -17,6 +17,7 @@ export async function runPrDot43a2Tests(t: any) {
   const llt: any = await import('../classes/luatLoTrinh.ts');
   const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
   const bg: any = await import('../classes/banGiao.ts');
+  const bgGv: any = await import('../classes/banGiaoGv.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const mgmt: any = await import('../worklist/mgmttasks.ts');
   const { suKienHocVien }: any = await import('../students/suKien.ts');
@@ -174,17 +175,19 @@ export async function runPrDot43a2Tests(t: any) {
     const m = new Map(cua(sk(a, sid), 'tinh_hinh').map((x: any) => [x.khoa, x.mo ?? null]));
     bang([hoi, bao, le].map((id) => m.get(`tinh_hinh:${id}`)), [{ loai: 'tinh_hinh', id: hoi }, { loai: 'bao_ph', id: v }, null], 'mở gì');
   }));
-  check('43a2-5e · GV chỉ xem nhờ cùng chi nhánh: không nhận tên GV cũ, GV mới, người còn nợ bàn giao; người của lớp, Head, TVV vẫn thấy', thu(() => {
+  check('43a2-5e · N539 ⑰: GV cùng chi nhánh thấy GV cũ, GV mới, ai còn nợ bàn giao như người của lớp, Head, TVV; không mở được phiếu; GV chi nhánh khác 403, BPXL không có mốc', thu(() => {
     const [X, Y, Z] = [lop(), lop(), lop()], [a, b, c, e, la] = [nguoi(), nguoi(), nguoi(), nguoi(), nguoi()], sid = em(X), n = addDays(TODAY, -5), n2 = addDays(TODAY, -3);
     gan(X, a); gan(Y, b); gan(Y, e, 'reading'); gan(Z, la); chuyen(sid, Y, addDays(TODAY, -12)); setConfig('demo_date', TODAY);
     const doi = (khoa: string, ngay: string) => them(`INSERT INTO doi_phan_cong (class_id, khoa, nguoi_cu, nguoi_moi, hieu_luc, trang_thai, tao_ban_giao, tao_boi, tao_luc, ap_luc) VALUES (?,?,?,?,?, 'da_ap', 1, ?, ?, ?)`, Y, khoa, c, e, ngay, QL.userId, NOW, NOW);
     const g = them(`INSERT INTO ban_giao_gv (class_id, nguoi_cu, nguoi_lam, hieu_luc, han, trang_thai, tao_luc, tao_boi) VALUES (?,?,?,?,?, 'mo', ?, ?)`, Y, c, c, n, n, NOW, QL.userId);
     them(`INSERT INTO ban_giao_gv_mon (ban_giao_id, mon, nguoi_moi, doi_id, trang_thai) VALUES (?, 'reading', ?, ?, 'mo')`, g, e, doi('reading', n)); doi('listening', n2);
-    const chu = (u: number | any) => JSON.stringify(sk(u, sid)), het = [a, b, c, e].map(ten), r = sk(la, sid);
-    for (const x of het) assert(!chu(la).includes(x), `GV cùng chi nhánh thấy "${x}"`);
-    bang([cua(r, 'chuyen_lop')[0].banGiao.cho, cua(r, 'chuyen_lop')[0].banGiao.du], [[], false], 'chuyển lớp: chưa đủ, không tên');
-    bang(cua(r, 'doi_gv').map((x: any) => [x.phu, x.banGiao?.cho ?? null, x.banGiao?.du ?? null]), [['R', [], false], ['L', null, null]], 'đổi GV: chỉ môn');
-    for (const u of [b, e, QL, nguoi('consultant')]) { const s = chu(u); assert(s.includes(`R: ${ten(c)} → ${ten(e)}`) && cua(sk(u, sid), 'chuyen_lop')[0].banGiao.cho.includes(ten(a)), `mất tên: ${s.slice(0, 400)}`); }
+    const chu = (u: number | any) => JSON.stringify(sk(u, sid)), r = sk(la, sid);
+    /* Chỉ thêm ba điều đó: ngoài tên người thì cùng trường, không mở được phiếu. */
+    bang(cua(r, 'doi_gv').map((x: any) => [x.phu, x.banGiao?.cho ?? null, x.banGiao?.du ?? null, x.banGiao?.doc ?? null]), [[`R: ${ten(c)} → ${ten(e)}`, [ten(c)], false, false], [`L: ${ten(c)} → ${ten(e)}`, null, null, null]], 'đổi GV');
+    bang([ma(() => bgGv.phieuBanGiaoGv(nguoiXem(la), g))], [403], 'phiếu');
+    const ngoai = accounts.createAccount(P.admin, { email: `d43a2.${++seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d43a2', fullName: 'GV chi nhánh khác', roles: [{ role: 'teacher', branches: [get(`SELECT code FROM branches WHERE id != ? AND code != 'HO' LIMIT 1`, MB).code] }] }).userId;
+    bang([ma(() => sk(ngoai, sid)), cua(sk(nguoi('scheduler'), sid), 'doi_gv').length, cua(sk(nguoi('scheduler'), sid), 'chuyen_lop').length], [403, 0, 0], 'người không được');
+    for (const u of [la, b, e, QL, nguoi('consultant')]) { const s = chu(u); assert(s.includes(`R: ${ten(c)} → ${ten(e)}`) && cua(sk(u, sid), 'chuyen_lop')[0].banGiao.cho.includes(ten(a)), `mất tên: ${s.slice(0, 400)}`); }
   }));
   // ---------------------------------------------------------------- Việc 6
   check('43a2-6 · chia giai đoạn: Case của MT 1 mở sau MT 2 vẫn ở MT 1, mốc trước MT đầu ở dưới cùng, MT chưa điểm là Sắp tới, không mất mốc', () => {

@@ -13,6 +13,7 @@ export const EN_DOT53A = {
   'Đã có yêu cầu mới đang chờ cho cùng việc này — xử lý yêu cầu đó, không huỷ quyết định cũ được.': 'A new request for the same item is already pending — handle that one; the old decision cannot be cancelled.',
   'Chỉ người vừa huỷ mới hoàn tác được.': 'Only the person who just cancelled it can undo.',
   'Yêu cầu này không có lần huỷ quyết định nào để hoàn tác.': 'This request has no cancelled decision to undo.',
+  'Người hỏi đã đọc câu trả lời hoặc PA đã đóng. Bấm Sửa trả lời nếu cần đổi.': 'The answer has already been read or the plan is closed. Use Edit answer to change it.',
   'Đã quá lâu sau khi huỷ — duyệt lại nếu vẫn cần.': 'Too long since it was cancelled — approve it again if still needed.',
   // loTrinh: chọn bước tiếp
   'Lộ trình không hợp lệ — chọn LT1, LT2, LT3, RF hoặc Khác.': 'Invalid pathway — choose LT1, LT2, LT3, RF or Other.',

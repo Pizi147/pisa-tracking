@@ -1,5 +1,5 @@
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
-import { can, coVaiCx, type Principal } from '../permissions.ts';
+import { can, coVaiCx, laVaiThat, type Principal } from '../permissions.ts';
 import { db } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -106,6 +106,12 @@ export function nguoiPhamViViec(p: Principal, kieu: 'tat-ca' | 'gv'): number[] |
   if (!luat.length) return null;
   return nho(`n274:nguoi:${p.userId}:${kieu}`, () => nguoiTheoLuat(p, luat).map((n) => n.id));
 }
+
+/** N539 ⑯: chi nhánh Admin xem Đã xong của mọi người như Head (chỉ grant vai Admin: Admin kiêm GV chi nhánh khác không xem người ở đó). `null` = không xem theo vai Admin. */
+export const cnAdminXemXong = (p: Principal): (number | null)[] | null =>
+  phamViXemViec(p) === 'cham-diem' && !coBoChonNguoi(p) ? p.grants.filter((g) => laVaiThat(g, 'office_admin')).map((g) => g.branchId) : null;
+export const nguoiCuaCn = (p: Principal, cns: readonly (number | null)[]): number[] =>
+  nguoiTheoLuat(p, cns.map((cn) => ({ vai: new Set(Object.keys(LOAI_VAI)), cn }))).map((n) => n.id);
 
 function nguoiTheoLuat(p: Principal, luat: { vai: ReadonlySet<string>; cn: number | null }[], chiNguoi?: number): NguoiChon[] {
   if (!luat.length) return [];

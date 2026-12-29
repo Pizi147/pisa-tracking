@@ -17,8 +17,8 @@ const TAB_ADMIN_CUA_LOAI: Record<string, string> = {
 };
 export const tabAdminCua = (it: { group: string; key: string; hangMuc?: string | null }): string => TAB_ADMIN_CUA_LOAI[it.group] ?? tabCuaViec(it);
 /** N337: Admin kiêm vai khác (TVV…) có việc thuộc nhóm thường (Ý thức & SOS…) → nhóm đó thêm vào cột, để việc nào cũng có mục và các mục cộng lại bằng Mọi việc. */
-export function tabCuaAdmin(ds: readonly { group: string; key: string; hangMuc?: string | null }[]): readonly string[] {
-  const co = new Set(ds.map(tabAdminCua)), them = TAB_CV.filter((k) => co.has(k) && !(TAB_ADMIN as readonly string[]).includes(k));
+export function tabCuaAdmin(ds: readonly { group: string; key: string; hangMuc?: string | null }[], /** N539 ⑯: số việc đã xong theo mục. */ xong?: Readonly<Record<string, number>> | null): readonly string[] {
+  const co = new Set([...ds.map(tabAdminCua), ...Object.keys(xong ?? {}).filter((k) => xong![k] > 0)]), them = TAB_CV.filter((k) => co.has(k) && !(TAB_ADMIN as readonly string[]).includes(k));
   return them.length ? [...TAB_ADMIN.slice(0, -1), ...them, 'van-hanh'] : TAB_ADMIN;
 }
 /**

@@ -324,6 +324,8 @@ const MUC_CASE: ReadonlySet<MaMuc> = new Set(['nhan-case', 'mo-ta', 'pa', 'kq-pa
 export const laViecCham = (it: ViecCoMuc): boolean => MUC_CHAM.has(mucSanCua(it));
 /** Việc chấm hoặc Case, PA — KHÔNG gồm Phối hợp SOS, Tình hình học tập, Xét kỳ vọng. */
 export const laViecHocThuat = (it: ViecCoMuc): boolean => laViecCham(it) || MUC_CASE.has(mucSanCua(it));
+/** N539 ⑯: việc Case, PA, hoặc việc bất kì gắn một Case: Admin không xem của người khác. */
+export const laViecCase = (it: ViecCoMuc & { caseId?: number | null }): boolean => it.caseId != null || MUC_CASE.has(mucSanCua(it));
 /** Khối Ý thức ở trang lớp: Vi phạm, Trao đổi với PH + Phối hợp SOS, Tình hình học tập (hai mục này ở Công việc nằm dưới Học thuật). */
 const MUC_YT_LOP: ReadonlySet<MaMuc> = new Set(['vi-pham', 'bao-ph', 'khac-yt', 'phoi-hop', 'tinh-hinh']);
 export const laViecYThucLop = (it: ViecCoMuc): boolean => MUC_YT_LOP.has(mucSanCua(it));

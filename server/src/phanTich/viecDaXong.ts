@@ -37,7 +37,7 @@ import { dungHan, mocXong } from '../../../shared/domain/hienThiNgay.ts';
 import { nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { nhomBoSauFinal } from '../cases/boTro.ts';
 import { datChotTruoc } from '../cases/hanChuyenLop.ts';
-import { giaoCuaDong, khoaCoKhan, nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
+import { giaoCuaDong, khoaCoKhan, laViecCase, nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
 import { LOC_NHANH, khopLocNhanh, type LocNhanh } from '../../../shared/domain/congViec.ts';
 import { tabAdminCua } from '../../../shared/domain/congViecNhe.ts';
 import { boDau } from '../../../shared/huongDan/kieu.ts';
@@ -763,7 +763,7 @@ const chuTim = (s: string) => boDau(s).toLowerCase().trim();
 export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean; tu?: string; den?: string; sau?: string; khoa?: string;
   /** N226 L-VT3: người khác xem — bỏ việc tay tự giao (của người không phải `x`). */ boTuGiao?: boolean;
   /** N274 (PR-59): Leader xem nhiều người — `ai` = tập người (`x` là người xem); `boQl` = "Của GV": bỏ việc quản lý của Head / GĐCN / QT (như `ownerQl` ở /my-work). */
-  ai?: readonly number[]; boQl?: boolean; /** N274: chi nhánh đang chọn ở Công việc (chế độ nhiều người). */ cn?: number | null;
+  ai?: readonly number[]; boQl?: boolean; /** N539 ⑯: Admin xem: việc người khác chỉ ở các chi nhánh này, không Case, PA. */ cnAdmin?: readonly (number | null)[] | null; /** Bỏ Case, PA (Admin xem một người). */ boCase?: boolean; /** N274: chi nhánh đang chọn ở Công việc (chế độ nhiều người). */ cn?: number | null;
   /** Đợt 39a-3: xem MỘT người khác — chỉ việc ở các chi nhánh này (null = mọi chi nhánh). */ chiCn?: readonly number[] | null;
   /** N234 PR-C: trang Công việc của Admin — nhóm / số theo tab Admin (`tabAdminCua`: Điểm · Báo cáo PH…). */ tabAdmin?: boolean;
   /** Chủ SP 24/12: bộ lọc đang bật ở Công việc — loại việc (link chuông, Tổng quan), khung lớp, hạn. */ loai?: string; khung?: string; loc?: string };
@@ -781,10 +781,10 @@ function tungKhan(ds: readonly ViecXong[]): Set<string> {
  * cắt danh sách. `loai` · `khung` lọc trước khi đếm; `loc` (hạn) thì `dem` giữ nguyên (số trên cột chưa áp lọc hạn, như việc đang làm), `demLoc` = số khớp cả hạn. Phân trang keyset theo (ngày xong ↓, khoá ↓): `sau` = "ngày|khoá" của dòng cuối lượt trước, `tiep` = con trỏ lượt sau (null = hết).
  * ponytail: dựng cả tập trong khoảng ngày rồi cắt 20 dòng (nguồn là ~10 câu trên dữ liệu sẵn có, không bảng "việc đã xong") — bảng riêng có chỉ mục nếu đo Lưu trữ chậm.
  */
-/** Đợt 39a-3: Đã xong của MỘT người khác — cùng luật xem với `/my-work?nguoi=` (`viecCuaNguoi`): Admin chỉ việc chấm (PR-OV2a), quản lý chỉ việc ở chi nhánh mình (chủ SP 06/11). */
+/** Đợt 39a-3: Đã xong của MỘT người khác — cùng luật xem với `/my-work?nguoi=` (`viecCuaNguoi`): Admin không Case, PA (N539 ⑯), quản lý chỉ việc ở chi nhánh mình (chủ SP 06/11). */
 export function daXongCuaNguoi(p: Principal, nguoi: number, o: LocDaXong) {
   const { xemViec, pv, x } = gvDangXem(p, nguoi);
-  return daXongCua(x, { ...o, boTuGiao: true, chiCn: pv.branchIds, ...(xemViec === 'cham-diem' ? { loai: 'score' } : {}) });
+  return daXongCua(x, { ...o, boTuGiao: true, chiCn: pv.branchIds, boCase: xemViec === 'cham-diem' });
 }
 export function daXongCua(x: Principal, o: LocDaXong) {
   const homNay = demoToday();
@@ -810,13 +810,14 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   if (o.ai) {
     /* N274 · N273 c7 (bấm thử PR-59): nhiều người — dòng người khác làm chỉ khi chi nhánh của dòng (lớp → `cn`) trong grant người xem; chi nhánh đang chọn lọc mọi dòng.
        Dòng không rõ chi nhánh của người khác: bỏ (quyền trước). */
-    const g = x.grants.map((r) => r.branchId), het = g.includes(null);
+    const g = o.cnAdmin ?? x.grants.map((r) => r.branchId), het = g.includes(null);
     ds = ds.filter((v) => {
       const cn = cnDong(v);
       if (o.cn != null && cn != null && cn !== o.cn) return false;
-      return v.mine !== false || (cn != null && (het || g.includes(cn)));
+      return v.mine !== false || (cn != null && (het || g.includes(cn)) && !(o.cnAdmin && laViecCase(v)));
     });
   }
+  if (o.boCase) ds = ds.filter((v) => !laViecCase(v));
   if (o.lop) ds = ds.filter((v) => v.classId === o.lop);
   if (o.loai) ds = ds.filter((v) => v.group === o.loai);
   if (o.khung) ds = ds.filter((v) => !v.khung || v.khung === o.khung);

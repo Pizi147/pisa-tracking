@@ -146,7 +146,7 @@ export async function runPrDot40c1Tests(t: any) {
     const a = sos.demSos(P.mbManager, {}).rows, b = sos.dangSos(P.mbManager, {}).rows;
     assert(a.length > 0, 'cần HV SOS ở seed');
     for (const r of a) { const x = b.find((y: any) => y.studentId === r.studentId); bang([r.sosLevel, r.kyNang], [x.sosLevel, x.kyNang], 'mức, kỹ năng'); }
-    let loi = 0; try { sos.demSos(taiKhoan('scheduler', 'bpxl3'), {}); } catch (e: any) { loi = e.status; }
+    let loi = 0; try { sos.dangSos(taiKhoan('scheduler', 'bpxl3'), {}); } catch (e: any) { loi = e.status; }
     bang(loi, 403, 'BPXL');
   }));
 
