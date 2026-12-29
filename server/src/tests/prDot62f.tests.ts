@@ -72,6 +72,7 @@ export async function runPrDot62fTests(t: YThucTestKit) {
   }));
 
   // ------------------------------------------------------------------ ý 3 · bài còn lại của lớp cũ
+  const MIG: any = await import('../migrate/prDot62f.ts');
   const hoanTac: any = await import('../classes/hoanTacChuyenNgay.ts');
   const cho: any = await import('../fasttrack/conOCho.ts');
   const luat: any = await import('../classes/luatLoTrinh.ts');
@@ -172,6 +173,28 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     bang(do1(), ['2 bài chờ điểm', 'Không có'], 'sau khi sang FT');
   }));
 
+  // ------------------------------------------------------------------ ý 4 · hệ quả ở lớp cũ
+  const { noDiemKemTuan } = await import('../worklist/scoreDebt.ts');
+  const chuyen: any = await import('../classes/transition.ts'), ketThuc: any = await import('../classes/xoaKetThucLop.ts');
+  check('62f-4 · HV đã rời: qua tuần Final lớp cũ không còn chờ điểm bài đã huỷ (chỉ bài đã tới tuần lúc rời), Cuối khoá không tính HV, lớp hết HV vẫn tự kết thúc', thu(() => {
+    const nguon = lop('BE', 4), ft = lop('FT', 1, true), a = em(nguon), b = em(nguon), sau = deu(30);
+    gan(nguon, GV[0].userId, null, true); xoaNho();
+    const cho1 = bai(a, nguon, 'progress', deu(-1)), xa = [bai(a, nguon, 'final', deu(6)), bai(b, nguon, 'final', deu(6))];
+    const cham = () => [cho1, ...xa].map((id) => { xoaNho(); return noDiemKemTuan(P.admin, id === cho1 ? TODAY : addDays(deu(6), 8), [nguon]).some((c: any) => c.attemptId === id); });
+    bang(cham(), [true, true, true], 'trước khi rời: qua tuần Final thì GV còn chờ điểm cả ba bài');
+    ra(nguon, [{ sid: a.sid, dich: ft, tuan: TODAY }, { sid: b.sid, dich: ft, tuan: TODAY }]);
+    bang(tt([cho1, ...xa]), [`giữ:${nguon}`, HUY, HUY], 'bài');
+    bang(cham(), [true, false, false], 'sau khi rời: chỉ bài đã tới tuần lúc rời');
+    xoaNho(); const ck = chuyen.transitionPlan(P.admin, nguon);
+    bang((ck.daChuyen ?? []).map((x: any) => x.id).sort(), [a.sid, b.sid].sort(), 'Cuối khoá: đã chuyển');
+    assert(!JSON.stringify({ ...ck, daChuyen: null }).includes(`"id":${b.sid},`), 'Cuối khoá còn tính HV đã chuyển');
+    /* Còn giữ lớp mở: bài đã tới tuần và MT0 (`noiMt0VaoFt` để MT0 ở lớp cũ cho GV cũ chấm) — không còn Progress, Final chưa tới. */
+    bang(all(`SELECT kind FROM assessment_attempts WHERE class_id = ? AND status = 'planned' ORDER BY id`, nguon).map((r) => r.kind), ['progress', 'mt0', 'mt0'], 'bài còn chờ ở lớp cũ');
+    conn.prepare(`UPDATE assessment_attempts SET status = 'cancelled' WHERE class_id = ? AND status = 'planned'`).run(nguon); xoaNho();
+    conn.prepare(`INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES ('bc_ph_viec_gv_tu', ?, ?)`).run(addDays(TODAY, 1), TODAY); xoaNho();   // chỉ xét đợt sau ngày rời: không đợt nào đòi HV đã đi
+    assert(ketThuc.dongLopTrong(sau).includes(nguon), 'lớp hết HV không tự kết thúc');
+  }));
+
   // ------------------------------------------------------------------ ý 6, 7 · quyền theo người, sửa hạn, bỏ phiếu của một HV
   const giaoViec: any = await import('../worklist/giaoViec.ts');
   const xoa: any = await import('../classes/xoaBanGiao.ts'), tc: any = await import('../worklist/tuyenChinh.ts');
@@ -237,5 +260,31 @@ export async function runPrDot62fTests(t: YThucTestKit) {
     for (const k of hai.reverse()) { khoiPhucRac(P.mbManager, k); xoaNho(); }
     bang([dongLenh() === truoc, viec(x).map((v: any) => v[1]), chinh()], [true, [2, 2], chinh0], 'khôi phục cả hai: phiếu, việc, việc chính');
     assert(chinh0.length > 0, 'thiếu việc chính để thử');
+  }));
+
+  // ------------------------------------------------------------------ ý 2, 4 · dữ liệu cũ
+  check('62f-2 · migrate: hạn cũ theo tuần Final → theo tuần chuyển; hạn đặt tay, phiếu vừa Mở lại, hạn đã qua thì giữ; bài sót của khoá đóng vì chuyển lớp huỷ, HV kết thúc học thì giữ; chạy lại không đổi', thu(() => {
+    const m: any = MIG;
+    m.suaDot62f(conn);   // dữ liệu của chuỗi trước
+    const nguon = lop('BE', 3), dich = lop('FT', 1, true), vao = addDays(T2, 14), xa = addDays(T2, 48), qua = addDays(TODAY, -1);
+    const h = Array.from({ length: 5 }, () => em(nguon)); gan(nguon, GV[0].userId, null, true); xoaNho();
+    ra(nguon, h.map((x) => ({ sid: x.sid, dich, tuan: vao })));
+    const id = h.map((x) => lenhCua(x.sid).id as number), dat = (i: number, han: string) => conn.prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(han, han, id[i]);
+    [xa, xa, xa, qua, xa].forEach((x, i) => dat(i, x));
+    bg.suaHanLenh(P.mbManager, id[1], { han: addDays(xa, 1), hanCu: xa });   // người đặt tay
+    conn.prepare(`UPDATE lenh_chuyen_lop SET tu_dien = '{"moLai":{"boi":1}}' WHERE id = ?`).run(id[2]);
+    conn.prepare('UPDATE lenh_chuyen_lop SET xac_nhan_luc = ? WHERE id = ?').run(new Date().toISOString(), id[4]);
+    /* Bài sót: rời khoá hôm nay, bài tuần sau còn `planned` như bản cũ để lại. */
+    const y = em(nguon), z = em(nguon), con = [bai(y, nguon, 'progress', deu(1)), bai(y, nguon, 'final', deu(5))], cu = bai(y, nguon, 'checkpoint', deu(-1)), giu = bai(z, nguon, 'final', deu(5));
+    conn.prepare(`UPDATE learning_cycles SET status = 'completed', ended_at = ? WHERE id IN (?, ?)`).run(TODAY, y.cyc, z.cyc);
+    conn.prepare(`UPDATE enrollments SET status = 'transferred', end_kind = 'sang_ft', ended_at = ? WHERE student_id = ?`).run(TODAY, y.sid);
+    conn.prepare(`UPDATE enrollments SET status = 'completed', end_kind = 'ket_thuc', ended_at = ? WHERE student_id = ?`).run(TODAY, z.sid); xoaNho();
+    bang(m.suaDot62f(conn), { han: [id[0]], bai: con }, 'lần một');
+    bang(id.map((i) => get('SELECT han_gvcn h FROM lenh_chuyen_lop WHERE id = ?', i).h), [addDays(vao, -1), addDays(xa, 1), xa, qua, xa], 'hạn');
+    bang([...con, cu, giu].map((i) => get('SELECT status s, cancel_reason r FROM assessment_attempts WHERE id = ?', i)).map((r) => `${r.s}:${r.r}`), ['cancelled:Chuyển lớp', 'cancelled:Chuyển lớp', 'planned:null', 'planned:null'], 'bài');
+    bang(m.suaDot62f(conn), { han: [], bai: [] }, 'lần hai');
+    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(m.KHOA_DOT62F);
+    const a1: string[] = [], a2: string[] = []; dat(0, xa); m.migratePrDot62f(conn, a1); dat(0, xa); m.migratePrDot62f(conn, a2);
+    bang([a1.length, a2.length], [1, 0], 'khoá: chỉ một lần');
   }));
 }
