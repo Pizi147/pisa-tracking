@@ -511,7 +511,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
           {nhapDuoc && !vang && daDoiVang && <button type="button" disabled className="nut-vang" title={t('Chưa tới tuần Test')}>{t('Vắng')}</button>}
           <span className="flex gap-2">
             {!onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy || trong} onClick={() => luu(false)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu')}</button>}
-            {onTiep && <button type="button" className={nut} disabled={busy || trong} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}
+            {onTiep && <button type="button" data-nut-luu className={nut} disabled={busy || trong} onClick={() => luu(false, true)}>{dangLuu === 'luu' ? dangLuuChu : t('Lưu · đóng')}</button>}
             {onTiep && <button type="button" className={`${nut} btn-primary`} disabled={busy || trong} onClick={() => luu(true)}>{dangLuu === 'tiep' ? dangLuuChu : tiepEm ? t('Lưu · HV tiếp ›') : t('Lưu · bài tiếp ›')}</button>}
           </span>
         </>

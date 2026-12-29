@@ -5,7 +5,7 @@ import {
   type DongXemTruoc, type KetQuaHangLoat, type ViecHangLoat, type XemTruocHangLoat,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, forbidden, notFound, loi } from '../util.ts';
+import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, forbidden, isIsoDate, notFound, loi } from '../util.ts';
 import { dongYThem } from '../platform/nguCanhRequest.ts';
 import { mondayOf } from '../platform/week.ts';
 import { can, napTruocPhamVi, nhomXuLy, quyenTrangThai, type Principal } from '../permissions.ts';
@@ -168,7 +168,8 @@ export function chay(p: Principal, input: {
   if (viec === 'xoa' && !khopXacNhanXoa(input.xacNhan)) throw loi(400, 'Gõ {CHU_XAC_NHAN_XOA} để xác nhận xoá.', { CHU_XAC_NHAN_XOA });
   const ids = docIds(input?.studentIds, LO_HANG_LOAT_EM);
   const lyDo = chuTuDo(input.lyDo, 'Lý do', 2000);
-  const date = typeof input.date === 'string' && input.date ? input.date : undefined;
+  const date = (input.date || undefined) as string | undefined;
+  if (date !== undefined && !isIsoDate(date)) throw badRequest('Ngày không hợp lệ.');
   /* P7 (k2): lý do không bắt buộc ở hộp "Tạm dừng / Kết thúc học" — một em hay nhiều em cùng luật. */
   const lopMoiId = input.lopMoiId === undefined || input.lopMoiId === null ? null : Number(input.lopMoiId);
   if (lopMoiId !== null && (!Number.isInteger(lopMoiId) || lopMoiId <= 0)) throw badRequest('Lớp chuyển đến không hợp lệ.');

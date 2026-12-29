@@ -182,7 +182,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
           <p role="alert" className="m-0 flex gap-2 rounded-lg border border-late/50 bg-late/10 px-3 py-2 text-sm text-slate-100"><span aria-hidden className="text-late">⚠</span><span>{chan}</span></p>
         ) : (
           <>
-            <Truong nhan={t('Từ ngày')}><ONgay kieu="ngay" value={ngay || null} onChange={setNgay} toiDa={homNay ?? undefined} ariaLabel={t('Từ ngày')} /></Truong>
+            <Truong nhan={t('Từ ngày')}><ONgay kieu="ngay" value={ngay || homNay || null} onChange={setNgay} toiDa={homNay ?? undefined} ariaLabel={t('Từ ngày')} /></Truong>
             <Truong nhan={t('Lý do')} tuyChon>
               <textarea className="field w-full" rows={2} autoComplete="off" aria-label={t('Lý do')} value={lyDo} maxLength={2000} onChange={(e) => setLyDo(e.target.value)} />
             </Truong>

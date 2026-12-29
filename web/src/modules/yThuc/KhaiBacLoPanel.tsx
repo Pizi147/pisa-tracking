@@ -216,7 +216,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
         /* GD-4d (lời 36, dòng 40c ⓪): còn việc kế + người xem khai được → Lưu · "Lưu · việc tiếp ›";
            đã lưu hết, không còn em đổi → "Việc tiếp ›". Không có việc kế → như cũ. */
         ...(onTiep && duoc.length ? {
-          phu: <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>
+          phu: <button type="button" data-nut-luu className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>
             {nhanLuu}</button>,
           chinh: !gui.length && soOk > 0
             ? <NutTiep onClick={onTiep} />

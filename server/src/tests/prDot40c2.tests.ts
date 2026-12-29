@@ -333,12 +333,12 @@ export async function runPrDot40c2Tests(t: YThucTestKit) {
     });
 
     // ---------------------------------------------------------------- Việc 11
-    check('40c2-11a · khung Thi thật: Lộ trình mới vẽ tại chỗ; Môn học, Số MT, Thi tiếp luôn hiện; một lần lưu cho cả ba hướng, kiểm ô và hỏi giao việc trước khi gửi điểm', () => {
+    check('40c2-11a · khung Thi thật: Lộ trình mới vẽ tại chỗ; Kỹ năng học, Số MT, Thi tiếp luôn hiện; một lần lưu cho cả ba hướng, kiểm ô và hỏi giao việc trước khi gửi điểm', () => {
       const ps = readFileSync('web/src/modules/congViec/PanelSauThi.tsx', 'utf8'), hk = readFileSync('web/src/modules/students/hoSo/useThiThat.ts', 'utf8');
       assert(!/<PanelLoTrinhMoi|import[^;]*\bPanelLoTrinhMoi\b[^;]*from/.test(ps), 'còn mở khung Lộ trình mới riêng');
       for (const [ten, tu] of [['Lộ trình mới', 'const formLoTrinh'], ['Học tiếp', 'function OHocTiep']]) {
         const i = ps.indexOf(tu), khoi = ps.slice(i, ps.indexOf('\n  );', i));
-        for (const n of ['Môn học', 'Số MT', 'Thi tiếp']) assert(khoi.includes(`t('${n}')`), `${ten}: thiếu ô ${n}`);
+        for (const n of ['Kỹ năng học', 'Số MT', 'Thi tiếp']) assert(khoi.includes(`t('${n}')`), `${ten}: thiếu ô ${n}`);
         assert(!/<details|aria-expanded|moThem/.test(khoi), `${ten}: ô nằm sau nút mở`);
       }
       assert(/const gopChot = !chon \? null : chon === 'lo_trinh_moi' \?/.test(ps), 'gopChot thiếu Lộ trình mới');
