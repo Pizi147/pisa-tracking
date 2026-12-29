@@ -120,7 +120,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
   /** GV dạy hai chi nhánh, mỗi lớp `n` dòng Bàn giao môn xong cùng một lúc: khoá là tiền tố của nhau (`900001` · `9000011`), tên môn có dấu, chữ hoa thường. */
   const banGiaoXong = (gv: number, cns: number[], n: number) => {
     const MON = ['m:Đọc hiểu', 'm:đọc hiểu', 'm:Ấn phẩm', 'm:Âm vị', 'm:Zoom', 'm:a_b', 'm:a b', 'm:A-b', 'reading', 'speaking'], ra: { key: string; cn: number }[] = [];
-    let id = 900001;
+    let id = one('SELECT MAX(900001, COALESCE(MAX(id), 0) + 1) m FROM ban_giao_mon').m as number;
     for (const cn of cns) {
       const T = week.mondayOf(TODAY) as string, start = addDays(T, -70);
       const lop = intake.createClass(P.admin, { code: `${cn === MB ? 'MB' : 'CP'} D62D-BG-${++so}`, branchId: cn, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number;
@@ -155,12 +155,13 @@ export async function runPrDot62dTests(t: YThucTestKit) {
       bang(ra.map((v) => `${v.key}|${v.ownerId}`).sort(), ds.slice(bo).map((v) => `${v.key}|${v.ownerId}`).sort(), `bỏ ${bo} dòng đầu`);
     }
   });
-  check('62d-1b · Admin mở việc đã xong của GV bằng link: chỉ chi nhánh mình, không Case, PA (như danh sách); Head, GĐCN, CX, QT và GV đó mở như trước; TVV, BPXL, Admin chi nhánh khác không', thu(() => {
+  check('62d-1b · Admin mở việc đã xong của GV bằng link: chỉ chi nhánh mình, không Case, PA (như danh sách); Head, GĐCN cũng chỉ chi nhánh mình (N549); CX, QT và GV đó mở cả hai; TVV, BPXL, Admin chi nhánh khác không', thu(() => {
     const gv = nguoi(['teacher', ['MB', 'CP']]), bg = banGiaoXong(gv, [MB, CP], 10), cua = (c: number) => bg.find((x) => x.cn === c)!.key;
     const moDuoc = (p: any, key: string) => ma(() => mo.moViecTheoKhoa(p, key));
     const ad = vai(['office_admin', ['MB']]), adCp = vai(['office_admin', ['CP']]), gdcn = vai(['branch_director', ['MB']]), cx = vai(['cx', ['MB', 'CP']]);
     bang([moDuoc(ad, cua(MB)), moDuoc(ad, cua(CP)), moDuoc(adCp, cua(MB)), moDuoc(adCp, cua(CP))], [200, 404, 404, 200], 'Admin theo chi nhánh');
-    for (const [ten, p] of [['Head', HEAD], ['GĐCN', gdcn], ['CX', cx], ['QT', P.admin], ['GV', loadPrincipal(gv)]] as const) bang([moDuoc(p, cua(MB)), moDuoc(p, cua(CP))], [200, 200], ten);
+    for (const [ten, p] of [['Head', HEAD], ['GĐCN', gdcn]] as const) bang([moDuoc(p, cua(MB)), moDuoc(p, cua(CP))], [200, 404], ten);
+    for (const [ten, p] of [['CX', cx], ['QT', P.admin], ['GV', loadPrincipal(gv)]] as const) bang([moDuoc(p, cua(MB)), moDuoc(p, cua(CP))], [200, 200], ten);
     for (const p of [vai(['consultant', ['MB']]), vai(['scheduler', ['MB']]), P.subjectTeacher]) assert(moDuoc(p, cua(MB)) >= 403, 'vai không xem việc người khác');
     const d1 = (xoaNho(), mo.moViecTheoKhoa(ad, cua(MB))); bang([d1.mine, d1.owner, d1.xong], [false, one('SELECT full_name t FROM users WHERE id = ?', gv).t, TODAY], 'dòng Admin nhận');
     /* Case, PA: việc thật trong mẫu mà Head mở được bằng link. */
@@ -272,6 +273,60 @@ export async function runPrDot62dTests(t: YThucTestKit) {
   check('62d-1f · web: chọn một người thì tab Đã xong cũng gửi chi nhánh đang chọn, như "Tất cả"', () =>
     assert(/if \(branchId && laQuanLy && nguoi !== 'toi'\) qsDx\.set\('branchId'/.test(web('modules/congViec/HoTroHocVienTab.tsx')), 'tham số branchId'));
 
+  check('62d-1g · N549 link việc đã xong của người khác khớp danh sách: Head, GĐCN kiêm GV chi nhánh kia không mở được việc ở đó; vẫn mở được việc của chính mình, việc mình đang theo dõi, việc mình đã giao; CX, QT như cũ', thu(() => {
+    const gv = nguoi(['teacher', ['MB', 'CP']]), bg = banGiaoXong(gv, [MB, CP], 10), key = (c: number) => bg.find((x) => x.cn === c)!.key;
+    const mo2 = (u: number) => { const p = loadPrincipal(u); return [MB, CP].map((c) => { const m = ma(() => mo.moViecTheoKhoa(p, key(c))), k = (xoaNho(), khoaCua(dx.daXongCuaNguoi(p, gv, { khoa: key(c) }).ds).length); return [m === 200, k === 1]; }); };
+    for (const [ten, u, mong] of [['Head MB', HEAD.userId, [true, false]], ['Head MB kiêm GV CP', nguoi(['manager', ['MB']], ['teacher', ['CP']]), [true, false]], ['GĐCN MB kiêm GV CP', nguoi(['branch_director', ['MB']], ['teacher', ['CP']]), [true, false]],
+      ['Head hai chi nhánh', nguoi(['manager', ['MB', 'CP']]), [true, true]], ['CX', nguoi(['cx', ['MB', 'CP']]), [true, true]], ['QT', P.admin.userId, [true, true]]] as [string, number, boolean[]][])
+      bang(mo2(u), mong.map((x) => [x, x]), `${ten}: link, danh sách ở MB, CP`);
+    const hd = nguoi(['manager', ['MB']], ['teacher', ['CP']]), p = () => { xoaNho(); return loadPrincipal(hd); }, moCp = () => ma(() => mo.moViecTheoKhoa(p(), key(CP)));
+    /* Việc của chính Head ở CP (là GV ở đó). */
+    const minh = banGiaoXong(hd, [CP], 10)[0].key; bang(ma(() => mo.moViecTheoKhoa(p(), minh)), 200, 'việc của chính mình ở CP');
+    /* Người theo dõi, người đã giao đúng việc đó; người giao việc khác thì không. */
+    const vk = them(`INSERT INTO viec_khoa (loai, khoa, tao_luc) VALUES ('khai_bac', ?, ?)`, key(CP), NOW); bang(moCp() >= 403, true, 'chưa liên quan');
+    const td = them(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('k:khai_bac', ?, ?, 'tay', ?)`, vk, hd, NOW); bang(moCp(), 200, 'đang theo dõi');
+    conn.prepare('DELETE FROM viec_theo_doi WHERE id = ?').run(td); bang(moCp() >= 403, true, 'thôi theo dõi');
+    conn.prepare('UPDATE viec_khoa SET giao_boi = ?, phu_trach_id = ? WHERE id = ?').run(hd, gv, vk); bang(moCp(), 200, 'mình đã giao');
+    conn.prepare('UPDATE viec_khoa SET giao_boi = ? WHERE id = ?').run(P.admin.userId, vk); bang(moCp() >= 403, true, 'người khác giao');
+  }));
+  check('62d-1g2 · N549 link việc Case đã xong ở chi nhánh khác: Head kiêm GV đang theo dõi Case đó vẫn mở được, không theo dõi thì không', thu(() => {
+    const hd = nguoi(['manager', ['MB']], ['teacher', ['CP']]); let v: any;
+    for (const { id } of all(`SELECT DISTINCT user_id id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.branch_id = ?`, CP)) {
+      xoaNho(); v ??= dx.viecXongCua(loadPrincipal(id), { tu: '2025-01-01', den: TODAY }).find((x: any) => x.caseId && x.ownerId === id && !x.tuGiao && cnDong(x) === CP && !d.giaoCuaDong({ key: x.key })); }
+    assert(v, 'mẫu: cần một việc Case đã xong ở CP');
+    them(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', ? FROM roles WHERE key = 'teacher'`, v.ownerId, MB, NOW);   // người làm dạy cả MB: Head MB chọn được
+    const moCp = () => { xoaNho(); const p = loadPrincipal(hd); return ma(() => mo.moViecTheoKhoa(p, v.key)); };
+    bang(moCp() >= 403, true, `không theo dõi (${v.key})`);
+    them(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('case', ?, ?, 'tay', ?)`, v.caseId, hd, NOW); bang(moCp(), 200, 'đang theo dõi Case');
+  }));
+  await checkAsync('62d-1h · N539 ⑯ Admin mở việc giao tay ĐÃ XONG của chi nhánh mình (đúng tập ở Đã xong), chỉ đọc: mọi nút tắt, mọi đường ghi và bình luận 403; việc đang mở, việc tự giao, chi nhánh khác 403; TVV, BPXL, GV khác 403', async () => {
+    const gv = nguoi(['teacher', ['MB', 'CP']]), tvv = nguoi(['consultant', ['MB']]), ad = nguoi(['office_admin', ['MB']]), adCp = nguoi(['office_admin', ['CP']]), adKiem = nguoi(['office_admin', ['MB']], ['teacher', ['CP']]);
+    const ids: number[] = [], tay = (ai: number, cnv: number | null, tienDo = 'done', giao = P.admin.userId) => { const id = them(`INSERT INTO tasks (code, title, kind, branch_id, assignee_user_id, created_by, due_date, progress, completed_at, created_at) VALUES (?,?, 'branch_ops', ?,?,?,?,?,?,?)`,
+      `D62D-AD-${++so}`, `Việc tay ${so}`, cnv, ai, giao, TODAY, tienDo, tienDo === 'done' ? `${TODAY}T03:00:00.000Z` : null, NOW); ids.push(id); return id; };
+    const mb = tay(gv, MB), cuaTvv = tay(tvv, MB), chung = tay(gv, null), cp = tay(gv, CP), dang = tay(gv, MB, 'doing'), tuGiao = tay(gv, MB, 'done', gv), viec = [mb, cuaTvv, chung, cp, dang, tuGiao];
+    const con = them(`INSERT INTO tasks (code, title, kind, branch_id, assignee_user_id, created_by, due_date, progress, created_at, parent_task_id) VALUES (?, 'Việc con', 'branch_ops', ?,?,?,?, 'doing', ?, ?)`, `D62D-AD-${++so}`, MB, gv, P.admin.userId, TODAY, NOW, mb); ids.push(con);
+    const bl = them(`INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('van_hanh', ?, ?, 'xong rồi', ?)`, mb, gv, NOW); xoaNho();
+    try {
+      await goiHttp(async (goi) => {
+        const doc = async (u: number) => { const ra: number[] = []; for (const id of viec) ra.push((await goi(u, `/mgmt-tasks/${id}`)).status); return ra; };
+        const trongDs = (u: number) => { const p = loadPrincipal(u), k = new Set<string>(); let sau: string | undefined; do { xoaNho(); const r: any = dx.daXongPhamVi(p, 'tat-ca', { sau }); for (const v of r.ds) k.add(v.key); sau = r.tiep ?? undefined; } while (sau); return viec.map((id) => (k.has(`mgmt:${id}`) ? 200 : 403)); };
+        for (const [ten, u, mong] of [['Admin MB', ad, [200, 200, 200, 403, 403, 403]], ['Admin MB kiêm GV CP', adKiem, [200, 200, 200, 403, 403, 403]], ['Admin CP', adCp, [403, 403, 200, 200, 403, 403]]] as [string, number, number[]][]) {
+          bang(trongDs(u), mong, `mẫu danh sách ${ten}`); bang(await doc(u), mong, ten); }
+        for (const u of [nguoi(['consultant', ['MB']]), nguoi(['scheduler', ['MB']]), nguoi(['teacher', ['MB']])]) bang(await doc(u), viec.map(() => 403), 'vai khác');
+        bang((await goi(ad, `/mgmt-tasks/${con}`)).status, 403, 'việc con đang mở của việc đã xong');
+        const xem = (await goi(ad, `/mgmt-tasks/${mb}`)).body; bang(Object.entries(xem.viewer).filter(([k, x]) => x === true && k !== 'viecTay').map(([k]) => k), [], 'nút');
+        const anh = () => JSON.stringify([all('SELECT * FROM tasks WHERE id IN (SELECT value FROM json_each(?))', JSON.stringify(ids)), all(`SELECT * FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`, mb), all(`SELECT * FROM viec_binh_luan WHERE loai = 'van_hanh' AND ref_id = ?`, mb), all('SELECT * FROM task_updates WHERE task_id = ?', mb)]), truoc = anh();
+        const b = await goi(ad, `/binh-luan/van_hanh/${mb}`); bang([b.status, b.body.chiDoc, b.body.ds.length], [200, true, 1], 'đọc bình luận');
+        for (const [m, duong, than] of [['PATCH', `/mgmt-tasks/${mb}`, { title: 'x', phienBan: xem.updatedAt }], ['POST', `/mgmt-tasks/${mb}/update`, { progress: 'doing', nhanh: true, phienBan: xem.updatedAt }], ['DELETE', `/mgmt-tasks/${mb}`, undefined], ['POST', `/mgmt-tasks/${mb}/tu-theo-doi`, {}],
+          ['POST', '/mgmt-tasks', { title: 'con', parentTaskId: mb, branchId: MB, assigneeUserId: ad, due: TODAY }], ['PUT', `/giao-viec/van_hanh/${mb}/chu`, { khoi: 'ket_qua', noiDung: 'x', noiDungCu: null }],
+          ['POST', `/binh-luan/van_hanh/${mb}`, { noiDung: 'x' }], ['PUT', `/binh-luan/${bl}/cam-xuc/thich`, { bat: true }]] as const) {
+          const r = await goi(ad, duong, { m, than }); assert(r.status === 403, `${m} ${duong}: ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`); }
+        bang(anh(), truoc, 'dữ liệu không đổi');
+        const g = await goi(gv, `/binh-luan/van_hanh/${mb}`, { m: 'POST', than: { noiDung: 'cảm ơn' } }); assert(g.status < 300, `mẫu: người làm vẫn bình luận được (${g.status})`);
+      });
+    } finally { conn.prepare(`DELETE FROM viec_binh_luan WHERE loai = 'van_hanh' AND ref_id = ?`).run(mb); for (const id of ids.reverse()) for (const b of ['task_history', 'task_updates']) conn.prepare(`DELETE FROM ${b} WHERE task_id = ?`).run(id); for (const id of ids) conn.prepare('DELETE FROM tasks WHERE id = ?').run(id); xoaNho(); }
+  });
+
   // ---------------------------------------------------------------- ⑱ Lead TVV chọn TVV ngay ở dòng
   const tuyen: any = await import('../yThuc/tuyen.ts'), baoPh: any = await import('../yThuc/baoPhTvv.ts');
   const T2 = week.mondayOf(TODAY) as string;
@@ -346,4 +401,90 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     assert(/\(duyet\|tu-choi\|tra-loi(\|phan)?\)\$/.test(web('modules/duyet/TheYeuCau.tsx')), 'toast');
     for (const f of ['TheYeuCau', 'BangDaXuLy']) assert(/=== 'da_tra_loi' \? t\('Hoàn tác'\) : t\('Huỷ quyết định'\)/.test(web(`modules/duyet/${f}.tsx`)), f);
   });
+
+  // ---------------------------------------------------------------- N550 · mục "Lớp từng dạy" ở Danh sách HV
+  const hvl: any = await import('../classes/hocVienLop.ts'), lopSvc: any = await import('../classes/classes.ts'), tq: any = await import('../worklist/tongQuan.ts'), qv: any = await import('../permissions.ts');
+  const { PERMISSIONS: PM }: any = d, FT = classId('MB FT 101');
+  const phanCong = (u: number, lop: number, tt = 'active', den: string | null = null) => them(`INSERT INTO teacher_assignments (class_id, user_id, skill, is_core, effective_from, effective_to, status, created_at) VALUES (?, ?, 'reading', 0, '2026-01-05', ?, ?, ?)`, lop, u, den, tt, NOW);
+  /** GV `u` bị đổi khỏi lớp `n` ngày trước. */
+  const doiGv = (u: number, n: number, lop = FT) => { const tu = addDays(TODAY, -n); phanCong(u, lop, 'ended', addDays(tu, -1));
+    them(`INSERT INTO doi_phan_cong (class_id, khoa, nguoi_cu, hieu_luc, trang_thai, xem_den, tao_boi, tao_luc) VALUES (?, 'reading', ?, ?, 'da_ap', ?, ?, ?)`, lop, u, tu, addDays(tu, 30), P.admin.userId, `${tu}T08:00:00`); };
+  /** Lớp không còn bài thi nào chờ chấm (`phanCongCu`). */ const hetBai = () => conn.prepare('UPDATE assessment_attempts SET o_cho_tu = NULL WHERE class_id = ?').run(FT);
+  const hvLop = (lop: number) => one(`SELECT e.student_id id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.archived_at IS NULL ORDER BY e.id`, lop).id as number;
+  const caseCua = (u: number, lop = FT, sid = hvLop(lop)) => them(`INSERT INTO sos_cases (student_id, cycle_id, topic, category, status, sos_level, owner_user_id, goc_class_id, created_at, updated_at) VALUES (?, (SELECT MAX(id) FROM learning_cycles WHERE student_id = ?), ?, 'reading', 'in_progress', 1, ?, ?, ?, ?)`, sid, sid, `D62D ${++so}`, u, lop, NOW, NOW);
+  const trang = (u: number) => { xoaNho(); return hvl.danhSachHocVienLop(loadPrincipal(u), {}); };
+  const mucCu = (u: number) => trang(u).lopChiXem.filter((x: any) => x.conXem).map((x: any) => x.id);
+  const moLop = (u: number, lop = FT) => ma(() => lopSvc.classOverview(loadPrincipal(u), lop));
+  const GHI = [PM.SCORE_EDIT, PM.SOS_REPORT, PM.SOS_EDIT, PM.CASE_CLOSE, PM.VIOLATION_RECORD, PM.DISCIPLINE_MANAGE, PM.STUDENT_EDIT, PM.SCHEDULE_MOVE, PM.CLASS_ASSIGN_SUBJECT];
+  const ghiDuoc = (u: number, lop = FT) => { xoaNho(); const p = loadPrincipal(u); return GHI.filter((q) => qv.can(p, q, { classId: lop, studentId: hvLop(lop), skill: 'reading' }) || qv.can(p, q, { classId: lop })); };
+
+  check('62d-7a · N550 đổi GV: hết 30 ngày mà còn bài chưa chấm hoặc Case của lớp đó thì lớp vẫn ở mục và mở được (chỉ xem); Case xong thì rời, 403; GV lạ, GV chi nhánh khác không thấy; không vào số HV, số lớp', thu(() => {
+    const cu = nguoi(['teacher', ['MB']]), la = nguoi(['teacher', ['MB']]), cp = nguoi(['teacher', ['CP']]); doiGv(cu, 40);
+    bang([mucCu(cu), moLop(cu), ghiDuoc(cu)], [[FT], 200, []], 'còn bài thi trước ngày đổi chưa chấm'); hetBai();
+    bang([mucCu(cu), moLop(cu)], [[], 403], 'hết việc, hết hạn');
+    const c = caseCua(cu); bang([mucCu(cu), moLop(cu), ghiDuoc(cu)], [[FT], 200, []], 'còn Case');
+    const tr = trang(cu); bang([tr.rows.length, tr.hocVien.length, tr.dem['tat-ca'] ?? 0], [0, 0, 0], 'không tính vào số');
+    for (const u of [la, cp]) bang([mucCu(u), moLop(u)], [[], 403], 'GV lạ');
+    conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(c); bang([mucCu(cu), moLop(cu)], [[], 403], 'xong Case');
+  }));
+  check('62d-7b · N550 còn việc khác ở lớp cũ (Báo cáo PH) cũng giữ; Case của lớp khác, Case của người khác thì không mở lớp này', thu(() => {
+    const cu = nguoi(['teacher', ['MB']]), ban = nguoi(['teacher', ['MB']]), lop2 = one(`SELECT id FROM classes WHERE status = 'active' AND id != ? AND branch_id = ? AND EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = classes.id AND e.status = 'active') ORDER BY id`, FT, MB).id; doiGv(cu, 40); hetBai();
+    caseCua(cu, lop2, hvLop(FT)); caseCua(ban); bang([mucCu(cu), moLop(cu)], [[], 403], 'Case không phải của lớp này, của mình');
+    const nv = them(`INSERT INTO nghia_vu (loai, kieu, khoa, chi_nhanh, lop, nguoi, han_goc, han, cap_nhat) VALUES ('bcph', 'bao_cao_ph', ?, ?, ?, ?, ?, ?, ?)`, `viec:bc-ph:${cu}:${FT}:d62d`, MB, FT, cu, addDays(TODAY, -20), addDays(TODAY, -20), NOW);
+    bang([mucCu(cu), moLop(cu), ghiDuoc(cu)], [[FT], 200, []], 'còn Báo cáo PH');
+    conn.prepare('UPDATE nghia_vu SET xong_luc = ? WHERE id = ?').run(NOW, nv); bang([mucCu(cu), moLop(cu)], [[], 403], 'đã viết xong');
+  }));
+  await checkAsync('62d-7b2 · N550 xem kéo dài nhờ việc cũ chỉ để ĐỌC trang của lớp: GET lớp 200, không nút giao việc; tạo việc cho lớp hoặc HV lớp đó, ghi vi phạm vẫn bị chặn y như khi hết việc; hồ sơ HV không đổi', async () => {
+    const cu = nguoi(['teacher', ['MB']]), sid = hvLop(FT), giu = all('SELECT id, o_cho_tu o FROM assessment_attempts WHERE class_id = ?', FT);
+    const viec = { title: 'D62D thử', branchId: MB, classId: FT, studentIds: [], due: addDays(TODAY, 3), assigneeUserId: cu };
+    try {
+      doiGv(cu, 40); hetBai(); phanCong(cu, one(`SELECT id FROM classes WHERE status = 'active' AND id != ? AND branch_id = ? ORDER BY id`, FT, MB).id);   // còn dạy lớp khác
+      await goiHttp(async (goi) => {
+        const tao = async (o: any) => { const r = await goi(cu, '/mgmt-tasks', { m: 'POST', than: { ...viec, ...o } }); return [r.status, r.body?.error ?? 'đã tạo']; };
+        const thuHet = async () => [await tao({}), await tao({ classId: null, studentIds: [sid] }),
+          (await goi(cu, '/violations', { m: 'POST', than: { studentId: sid, classId: FT } })).status, qv.can(loadPrincipal(cu), PM.STUDENT_VIEW, { studentId: sid }), { ...(await goi(cu, `/students/${sid}`)).body?.viewer, lopVe: 0 }];   // `lopVe`: link về lớp, có thêm vì lớp mở được
+        const truoc = await thuHet(); bang((await goi(cu, `/classes/${FT}/overview`)).status, 403, 'hết việc');
+        const c = caseCua(cu); const o = await goi(cu, `/classes/${FT}/overview`); bang([o.status, o.body.viewer?.khongTask], [200, true], 'còn Case');
+        const soCase = async (u: number) => Number(/"soCaseMo":(\d+)/.exec(JSON.stringify((await goi(u, `/classes/${FT}/overview`)).body))?.[1] ?? 0), cs = await soCase(cu);
+        bang(cs, await soCase(HEAD.userId), 'số Case đang mở của lớp như Head'); assert(cs > 0, 'mẫu: lớp phải có Case đang mở');
+        /* Mọi đường GET của trang lớp: không ghi gì (việc tới hạn đã quét ở lượt của Head) — so số dòng ghi với một đường GET chỉ đọc. `POST /dich` chỉ đọc: theo đúng quyền xem của trang. */
+        const duongLop = [...new Set([...fs.readFileSync(path.join(REPO, 'server/src/routes/index.ts'), 'utf8').matchAll(/^api\.get\('(\/classes\/:(?:id|classId)[^':]*|\/ke-hoach-test\/thuong\/:classId)'/gm)].map((m) => m[1].replace(/:\w+/, String(FT))))];
+        const ghi = async (u: number, dg: string) => { const n0 = one('SELECT total_changes() n').n; const ma1 = (await goi(u, dg)).status; return [ma1, one('SELECT total_changes() n').n - n0]; };
+        for (const dg of duongLop) await goi(HEAD.userId, dg);
+        const nen = (await ghi(cu, '/hoc-vien-lop'))[1], maGet: number[] = [];
+        for (const dg of duongLop) { const [m1, g1] = await ghi(cu, dg); maGet.push(m1); bang(g1, nen, `GET ${dg} có ghi`); }
+        assert(duongLop.length > 5 && maGet.filter((m1) => m1 === 200).length > 3, `mẫu: ${duongLop.length} đường, ${maGet}`);
+        const td = one('SELECT id, noi_dung c FROM tien_do_lop WHERE class_id = ?', FT) ?? { id: them(`INSERT INTO tien_do_lop (class_id, skill, tuan, noi_dung, ghi_luc) VALUES (?, 'reading', ?, 'x', ?)`, FT, week.mondayOf(TODAY), NOW), c: null }, giaCu = process.env.DICH_GIA; process.env.DICH_GIA = '1';
+        const dich = async (u: number) => (await goi(u, '/dich', { m: 'POST', than: { bang: 'tien_do_lop', id: td.id, cot: 'noi_dung', den: 'en' } })).status;
+        try { conn.prepare(`UPDATE tien_do_lop SET noi_dung = 'Lớp học chậm một buổi' WHERE id = ?`).run(td.id); bang([await dich(cu), await dich(HEAD.userId), await dich(nguoi(['teacher', ['MB']]))], [200, 200, 403], 'dịch chữ của lớp đang xem được; GV lạ thì không'); }
+        finally { if (td.c === null) conn.prepare('DELETE FROM tien_do_lop WHERE id = ?').run(td.id); else conn.prepare('UPDATE tien_do_lop SET noi_dung = ? WHERE id = ?').run(td.c, td.id); if (giaCu === undefined) delete process.env.DICH_GIA; else process.env.DICH_GIA = giaCu; }
+        bang(await thuHet(), truoc, 'đường ghi'); assert(/Không tìm thấy lớp/.test(JSON.stringify(truoc[0])) && /không thuộc chi nhánh/.test(JSON.stringify(truoc[1])) && (truoc[2] as number) === 403, `mẫu: phải bị chặn ${JSON.stringify(truoc)}`);
+        conn.prepare('DELETE FROM sos_cases WHERE id = ?').run(c);
+      });
+    } finally {
+      conn.prepare('DELETE FROM teacher_assignments WHERE user_id = ?').run(cu); conn.prepare('DELETE FROM doi_phan_cong WHERE nguoi_cu = ?').run(cu);
+      for (const x of giu) conn.prepare('UPDATE assessment_attempts SET o_cho_tu = ? WHERE id = ?').run(x.o, x.id); xoaNho();
+    }
+  });
+  check('62d-7c · N550 lớp kết thúc: ở mục 30 ngày, còn Case thì giữ tiếp, hết cả hai thì rời; vẫn mở được lớp như N71', thu(() => {
+    const gv = nguoi(['teacher', ['MB']]), sid = hvLop(FT); phanCong(gv, FT);
+    bang([trang(gv).rows.map((r: any) => r.id), trang(gv).lopChiXem.length], [[FT], 0], 'đang dạy');
+    const kt = (n: number) => conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(`${addDays(TODAY, -n)}T03:00:00.000Z`, FT);
+    kt(30); const l = trang(gv).lopChiXem; bang([l.map((x: any) => [x.id, x.den, x.conXem]), trang(gv).rows.length], [[[FT, TODAY, true]], 0], 'trong hạn');
+    kt(31); bang([mucCu(gv), moLop(gv)], [[], 200], 'hết hạn, hết việc');
+    const c = caseCua(gv, FT, sid); bang(mucCu(gv), [FT], 'hết hạn, còn Case'); conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(c); bang(mucCu(gv), [], 'xong Case');
+  }));
+  check('62d-7d · N550 dạy lại lớp cũ: chỉ một dòng ở phần trên; HV chuyển đi thì lớp đang dạy vẫn ở phần trên, lớp mới của HV không vào mục', thu(() => {
+    const gv = nguoi(['teacher', ['MB']]), sid = hvLop(FT); doiGv(gv, 5); bang(mucCu(gv), [FT], 'vừa bị đổi');
+    phanCong(gv, FT); caseCua(gv, FT, sid); const co = () => [trang(gv).rows.map((r: any) => r.id), trang(gv).lopChiXem.length]; bang(co(), [[FT], 0], 'dạy lại');
+    const moi = one(`SELECT id FROM classes WHERE status = 'active' AND is_fast_track = 1 AND id != ? AND branch_id = ? ORDER BY id`, FT, MB).id;
+    conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND class_id = ?`).run(addDays(TODAY, -40), sid, FT); them(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', ?, ?)`, sid, moi, addDays(TODAY, -40), NOW);
+    bang([co(), moLop(gv, moi)], [[[FT], 0], 403], 'HV chuyển lớp');
+  }));
+  check('62d-7e · N550 "Lớp của tôi": lớp từng dạy (đã kết thúc, đã bị đổi) tách với lớp chưa dạy mà còn việc; web: hai nơi cùng tên mục, không còn "Lớp cũ"', thu(() => {
+    const gv = nguoi(['teacher', ['MB']]); doiGv(gv, 40); xoaNho(); bang(tq.lopTungDayCuaGv(loadPrincipal(gv)), [FT], 'đã bị đổi');
+    phanCong(gv, FT); xoaNho(); bang(tq.lopTungDayCuaGv(loadPrincipal(gv)), [], 'dạy lại');
+    const la = nguoi(['teacher', ['MB']]); xoaNho(); bang(tq.lopTungDayCuaGv(loadPrincipal(la)), [], 'GV lạ');
+    for (const f of ['modules/students/StudentsPage.tsx', 'modules/congViec/LopCuaToi.tsx']) { const s = web(f); assert(/t\('Lớp từng dạy'\)/.test(s) && !/t\('Lớp cũ'\)/.test(s), f); }
+  }));
 }

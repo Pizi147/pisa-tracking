@@ -2,7 +2,7 @@ import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { daoDuoc, type BanGhiDao } from '../platform/ghiDao.ts';
 import { boMonBanGiaoCt } from '../normal/regular.ts';
 import { db } from '../db.ts';
-import { CON_PHIEU_SQL, CO_PHIEU_SQL, LENH_BI_THAY_SQL, LENH_TU_DUYET_SQL, PERMISSIONS, coPhieu, dotBanGiao, kyNangPhuTrach, hienMoiVao, mocLoTrinh, nhanCotBg, tenMonNgan, xemDen } from '../../../shared/domain/index.ts';
+import { CON_PHIEU_SQL, CO_PHIEU_SQL, LENH_BI_THAY_SQL, LENH_TU_DUYET_SQL, PERMISSIONS, coPhieu, dotBanGiao, kyNangPhuTrach, hienMoiVao, mocLoTrinh, nhanCotBg, tenMonNgan, XEM_TOI_KHI_XONG, xemDen } from '../../../shared/domain/index.ts';
 import { addDays } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, can, chiXemCaCn, emChiXemBoTro, lopSapNhan, lopXemTam, type Principal } from '../permissions.ts';
@@ -253,7 +253,7 @@ function daiBanGiaoGv(p: Principal, classId: number, ct: string | null, rows: an
     giao.set(`${r.c}|${r.d}`, g);
   }
   const xemTam: DaiLop['xemTam'] = con && xt.length ? {
-    giao: [...giao.values()], den: xt.map((r) => xemDen(r.d as string)).sort().reverse()[0],   // N68: cùng hàm với quyền (`xemCuDen`), không đọc mốc đã lưu
+    giao: [...giao.values()], den: xt.map((r) => xemDen(r.d as string)).sort().reverse()[0], ...(con.den === XEM_TOI_KHI_XONG && !cua ? { conViec: true as const } : {}),   // N68: cùng hàm với quyền (`xemCuDen`), không đọc mốc đã lưu
     banGiao: cua ? { id: cua.id, du: cua.du, tong: cua.tong } : null,
   } : null;
   return { banGiaoGv, xemTam };

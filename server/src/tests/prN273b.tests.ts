@@ -122,8 +122,8 @@ export async function runPrN273bTests(t: any) {
     assert(bc.dotCuaLop({ ...c, status: 'finished', finished_at: null }, '2027-06-30').ds.length === mo.ds.length, 'không ngày kết thúc → như cũ');
   }));
 
-  check('N273 24 · "Lớp của tôi" thêm lớp chỉ còn việc của tôi (dòng "Lớp cũ", sau lớp đang chạy)', () => {
+  check('N273 24 · "Lớp của tôi" thêm lớp chỉ còn việc của tôi (dòng mờ sau lớp đang chạy; N550: lớp từng dạy vào mục riêng)', () => {
     const s = doc('web/src/modules/congViec/LopCuaToi.tsx');
-    assert(/!x\.mine \|\| x\.classId == null \|\| lop\.has\(x\.classId\)/.test(s) && /lopCu: true/.test(s) && /t\('Lớp cũ'\)/.test(s), 'dựng dòng lớp cũ');
+    assert(/!x\.mine \|\| x\.classId == null \|\| lop\.has\(x\.classId\)/.test(s) && /lopCu: true/.test(s) && /lopTungDay\.includes\(x\.classId\)/.test(s), 'dựng dòng lớp cũ');
   });
 }

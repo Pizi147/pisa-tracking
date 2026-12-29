@@ -7,7 +7,7 @@ import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu, type NhanViec } from '../cases/owner.ts';
 import {
-  boVaiBpxl, bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocKetThucLop, duocSuaLichLop, duocSuaThongTinLop, duocThemHv, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
+  boVaiBpxl, bangLop, can, chiXemConViec, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocKetThucLop, duocSuaLichLop, duocSuaThongTinLop, duocThemHv, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -1002,7 +1002,7 @@ function classOverviewThat(p: Principal, classId: number) {
      * (nhập / sửa điểm, + Case, ghi vi phạm, sửa học viên, lịch lớp) — có lịch sử. Thao tác VÒNG ĐỜI lớp (thêm HV, phân công, xếp tuần MT, chuyển tiếp,
      * sửa tiến độ) vẫn tắt: lớp đã đóng thì "Mở lại lớp" trước (một bấm, có nhật ký).
      */
-    viewer: { ...(finished ? {
+    viewer: { /** N550: chỉ còn xem nhờ việc cũ — không mời giao việc. */ ...(chiXemConViec(p, classId) ? { khongTask: true as const } : {}), ...(finished ? {
       /* RKC-4b (PTA 07/11): thao tác VÒNG ĐỜI theo quyền như lớp đang chạy — bấm thì hỏi "Mở lại lớp để …?" rồi mở (web `DauTrangLop`, phân công:
          máy chủ `luuPhanCong`). Xếp tuần MT giữ tắt (Kế hoạch Test chỉ lớp đang chạy). */
       canPlanWeek: false,

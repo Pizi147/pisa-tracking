@@ -710,7 +710,8 @@ const kemTestSapToi = (p: Principal, kq: any, docSapToi: () => ReturnType<typeof
   if (!coTestSapToi(p)) return kq;
   const { sapToi, paDangChay } = docSapToi();
   const lopKetThuc = tongQuanSvc.lopKetThucCuaGv(p);   // N71: lớp đã kết thúc còn việc / trong hạn xem — 0 câu
-  return { ...kq, testSapToi: docTest(), ...(lopKetThuc.length ? { lopKetThuc } : {}), ...(sapToi ? { sapToi } : {}), ...(paDangChay.length ? { paDangChay } : {}) };
+  const lopTungDay = tongQuanSvc.lopTungDayCuaGv(p);   // N550
+  return { ...kq, testSapToi: docTest(), ...(lopKetThuc.length ? { lopKetThuc } : {}), ...(lopTungDay.length ? { lopTungDay } : {}), ...(sapToi ? { sapToi } : {}), ...(paDangChay.length ? { paDangChay } : {}) };
 };
 /** `/my-work` mặc định ("Của tôi") — route `/my-work` và phần `cuaToi` của Tổng quan (TQ-QT-NHE A2) gọi CHUNG, JSON y hệt. */
 /* PR-TB3 (N209 4.2): kèm `tinMoi` (tin chuông chưa đọc — pop-up tin mới, MỘT câu) trong lượt làm mới sẵn có của badge, không request riêng. */

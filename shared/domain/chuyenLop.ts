@@ -376,7 +376,7 @@ export type DaiLop = {
   /** PR-B: việc bàn giao đổi GV của lớp — đang mở (người viết `viet`, QL / GV cũ `doc`) và đã xong ≤ 14 ngày (GV mới, QL — `doc`). */
   banGiaoGv: { id: number; monNgan: string[]; nguoiMoi: string; nguoiCu: string; du: number; tong: number; han: string; vai: 'viet' | 'doc'; xong: boolean }[];
   /** PR-B: người xem là GV cũ chỉ xem lớp này (đã hết ô, còn hạn): `den` = "ít nhất tới"; `banGiao` = việc bàn giao còn mở của chính người đó. */
-  xemTam: { /** Từng người nhận: các môn được giao, từ ngày nào (một người nhận khác ngày: mỗi ngày một mục). */ giao: { id: number; ten: string; monNgan: string[]; tu: string }[]; den: string; banGiao: { id: number; du: number; tong: number } | null } | null;
+  xemTam: { /** Từng người nhận: các môn được giao, từ ngày nào (một người nhận khác ngày: mỗi ngày một mục). */ giao: { id: number; ten: string; monNgan: string[]; tu: string }[]; den: string; /** N550: còn việc cũ — xem tới khi xong, không theo `den`. */ conViec?: true; banGiao: { id: number; du: number; tong: number } | null } | null;
   /** N407 ②: người xem chưa dạy lớp, có lịch đổi GV đang chờ (chỉ xem): các ô của lần gần nhất. */
   sapDay: { monNgan: string[]; tu: string } | null;
   /** Đợt 42b (N497 ②): HV sắp đi / sắp đến của lớp, tuần gần trước. `lop` = lớp kia. `cho` = ai còn nợ câu bàn giao (`mon` null = phần GVCN; `ten` null = lớp cũ

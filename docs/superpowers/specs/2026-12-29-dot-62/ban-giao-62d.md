@@ -89,16 +89,14 @@ Bản chép `mig.sqlite` ra thư mục tạm, đã migrate. So 860 câu trả l�
 - ⑰ Phiếu của lần chuyển lớp thì GV cùng chi nhánh vốn đọc được từ trước; không đổi.
 - ⑭ "Đánh dấu đã đọc tất cả" ở chuông cũng tính là đã đọc. PA đã huỷ hoặc Case đã đóng thì không có Hoàn tác.
 
-**Cần quyết**
-- Admin thấy việc giao tay ở Đã xong (ý ⑯) nhưng bấm vào bị 403, vì panel việc giao tay không mở cho vai Admin (bản chép: Admin thấy 3 và 10 việc, không mở được việc nào). Có từ ý ⑯, không do N549. Chọn một: cho Admin xem panel, chỉ đọc; hoặc bỏ các dòng đó khỏi Đã xong của Admin. Lead BPXL cũng có 1 việc như vậy (46/47 mở được).
-- Head, GĐCN mở bằng link được việc đã xong của GV mình ở chi nhánh khác (GV dạy hai chi nhánh), dù danh sách Đã xong không hiện việc đó (chủ SP 06/11: quản lý chỉ việc ở chi nhánh mình). Có từ trước, giữ nguyên để không mất quyền đang có. Muốn chặn: bỏ điều kiện `cham-diem` ở `viecNguoiKhac`.
+**Hai câu đã chốt (PTA 29/12), đã làm:** xem mục "N549, N539 ⑯: link khớp danh sách".
 
 ## Ba lỗi có trước, đã sửa (PTA giao 29/12, sau khi gộp `claude/dot-62` ee648fc2f)
 
 | Lỗi | Gốc | Sửa ở đâu | Phép kiểm |
 |---|---|---|---|
 | Đã xong, "Xem thêm" rơi dòng (mọi vai) | Sắp bằng `localeCompare`, cắt trang bằng `<`: hai phép so xếp dấu câu và chữ có dấu khác nhau | `phanTich/viecDaXong.ts` (`catTrang`): sắp và cắt cùng phép `<` trên "ngày, khoá việc, người làm". Cần người làm vì hai người làm hai kỳ của một PA là hai dòng cùng khoá (bản chép: 8 cặp). Thứ tự các dòng cùng một ngày có thể đổi nhẹ, ngày mới vẫn ở trên | 62d-1a (100 dòng cùng giờ, tên môn có dấu), 62d-1a2 (hai dòng cùng khoá ở mép trang); 62d-16a, 16b nay bắt số dòng tải hết bằng số đếm |
-| Admin mở bằng link việc đã xong của GV: thấy cả Case, PA và việc chi nhánh khác | `worklist/moViec.ts` (`viecNguoiKhac`) đọc thẳng việc của GV, không qua phần lọc của danh sách | Admin đi qua `daXongCuaNguoi`, đúng hàm của danh sách, không viết điều kiện thứ hai. Vai khác giữ đường cũ | 62d-1b (Admin hai chi nhánh, Head, GĐCN, CX, QT, GV, TVV, BPXL) |
+| Admin mở bằng link việc đã xong của GV: thấy cả Case, PA và việc chi nhánh khác | `worklist/moViec.ts` (`viecNguoiKhac`) đọc thẳng việc của GV, không qua phần lọc của danh sách | Admin đi qua `daXongCuaNguoi`, đúng hàm của danh sách, không viết điều kiện thứ hai. Vai khác: xem mục "link khớp danh sách" | 62d-1b (Admin hai chi nhánh, Head, GĐCN, CX, QT, GV, TVV, BPXL) |
 | Đã xong khi chọn MỘT GV: thấy tên HV và việc của HV chi nhánh khác, khi HV đó không còn lớp và GV dạy hai chi nhánh | `daXongCua` cho qua dòng không rõ chi nhánh | `phanTich/viecDaXong.ts`, một chỗ cho mọi vai: dòng không có lớp thì theo chi nhánh của HV, vẫn không rõ thì bỏ. Thêm một câu SQL, chỉ khi có dòng như vậy | 62d-1c (Admin, Head hai chi nhánh, GĐCN, QT, GV tự xem) |
 
 Admin mở link việc bị chặn thì nhận "Không tìm thấy việc" (404).
@@ -151,9 +149,50 @@ So "Tất cả" với hợp của từng người (30 ngày, có và không lọ
 - "Tất cả" còn việc của người không có trong ô chọn (Admin, CX không chọn được TVV, Head; Lead TVV chỉ chọn được TVV).
 - Chọn đúng tài khoản Admin thì có thêm dòng "theo dõi Báo cáo PH" của Admin đó; "Tất cả" của người khác không có dòng này.
 
-Mở bằng link: Admin bị chặn với HV chi nhánh khác. Head, GĐCN vẫn mở được bằng link (xem "Cần quyết"), không đổi.
+Mở bằng link: xem mục "N549, N539 ⑯: link khớp danh sách".
 
 Phép kiểm: 62d-1e (chín kiểu người xem, thêm Head CP, GV bị 403, lọc chi nhánh, link của Admin; đỏ trước khi sửa), 62d-1f (web gửi chi nhánh); prN274 gọi hàm mới.
+
+## N549, N539 ⑯: link khớp danh sách (PTA chốt 29/12)
+
+**a. Head, GĐCN mở link việc ĐÃ XONG của người khác.** Chỉ mở được việc danh sách Đã xong của mình có (`daXongCuaNguoi`, `worklist/moViec.ts`). Ngoài chi nhánh: vẫn mở được việc của chính mình, việc mình đang theo dõi (dòng việc hoặc Case), việc mình đã giao (`lienQuan`). CX, QT như cũ. Còn lại nhận 404, như Admin.
+
+**b. Admin mở việc giao tay ĐÃ XONG của chi nhánh mình, chỉ đọc.** Đúng tập đang có ở Đã xong của Admin (`daXongPhamVi`), gồm việc "Toàn hệ thống". Mọi nút tắt; sửa, Mở lại, xoá, thêm việc con, Kết quả, bình luận, thả cảm xúc: máy chủ trả 403. Việc đang mở, việc tự giao, việc con đang mở, chi nhánh khác: 403. Web không sửa gì, nút theo cờ máy chủ.
+
+**Bản chép** (lấy mỗi loại việc, mỗi chi nhánh một việc, 7 người gồm Head, Admin, CX): trước, hai Head kiêm GV mở được 5 và 9 loại việc ngoài danh sách; nay còn một, là Thi thật của HV ở lớp chính Head đó dạy (quyền GV của lớp). Admin mở được việc giao tay trong danh sách.
+
+**Tốc độ:** link không thêm câu nào khi việc chưa xong; việc đã xong của người khác thêm một lượt đọc Đã xong của người đó. Panel việc giao tay: vai khác 0 câu thêm; Admin mở việc đã xong 52 câu, khoảng 0,2 giây trên máy (chỉ khi mở một việc).
+
+**Phép kiểm:** 62d-1g, 1g2, 1h, đỏ trước khi sửa; 62d-1b đổi theo luật mới.
+
+**Để sau, có từ trước, chưa sửa:** (1) Lead BPXL có 1 việc giao tay trong danh sách mà bấm 403, cùng loại lỗi với b. (2) Vài việc Xác nhận cấp bậc, Bước tiếp, Thi thật đã xong có trong danh sách của Head, Admin, CX mà link trả 404; chưa tìm nguyên nhân.
+
+## N550 · Mục "Lớp từng dạy" (đã làm)
+
+**Hiện trạng trước khi sửa** (bản chép, mọi GV):
+
+| Trường hợp | Danh sách HV | Mở lớp | Hồ sơ HV |
+|---|---|---|---|
+| GV bị đổi khỏi lớp, trong 30 ngày | có, mục "Lớp cũ" | được | được |
+| GV bị đổi quá 30 ngày, còn Case | không có | **bị chặn 403** | được |
+| HV chuyển lớp, GV vẫn dạy lớp cũ | lớp ở phần trên | được | được |
+| Lớp đã kết thúc, GV còn phân công | **không có** | được | được |
+
+Dòng hai là lỗi so với N71, bản chép có một GV ở hai lớp như vậy: đã sửa.
+
+**Nay:** cuối Danh sách HV có mục "Lớp từng dạy", chữ mờ: lớp đã đổi GV và lớp đã kết thúc. Còn hạn N68 hoặc còn việc cũ thì ở lại, hết cả hai thì rời. Không vào số HV, số lớp, số trên tab; dạy lại thì chỉ còn dòng ở phần trên. Bản chép: từ 7 GV, 9 lớp thành 30 GV, 51 lớp. "Lớp của tôi" ở Công việc gom các dòng mờ dưới cùng tên mục.
+
+- Việc cũ gồm: Case đang mở phát sinh ở lớp đó (`goc_class_id`), Báo cáo PH chưa viết xong (sổ nghĩa vụ), bài thi trước ngày đổi chưa chấm (`phanCongCu`), bàn giao còn mở. Lớp đã kết thúc: thêm mọi việc `/my-work` còn ở lớp đó. Hạn vẫn là `xemCuDen`, không có luật thời hạn thứ hai (`CON_VIEC_LOP_CU_SQL`, `xemTam.conViec`, `permissions.ts`; `lopChiXem`, `hocVienLop.ts`).
+- **Quyền ghi không rộng hơn.** Nhiều đường ghi chỉ hỏi "được xem lớp" (tạo việc cho lớp, chẳng hạn), nên phần xem kéo dài chỉ có ở request GET: `boXemConViec` gỡ nó ở mọi request ghi, tại một chỗ (`auth.ts`). Hồ sơ HV giữ luật cũ. Lớp chỉ còn xem nhờ việc cũ thì ẩn "+ Task", "Việc tuỳ chỉnh"; dải "Chỉ xem" ghi "còn xem tới khi xong việc cũ".
+- **Lớp GV chưa từng dạy mà còn việc** (lớp mới của HV cũ, Báo cáo PH viết hộ): "Lớp của tôi" vẫn giữ dòng mờ để không mất nút việc, đứng trên mục, bỏ nhãn "Lớp cũ" vì sai. Bấm mã lớp đó vẫn bị chặn như trước.
+
+**Số đo** (48 GV, bản chép): Danh sách HV thêm 1 câu ở 32 GV, 0 câu ở 16 GV, câu này đi chung lượt mạng (`docTruoc`); `/my-work` 0 câu. Câu phiên thêm hai phép tìm theo chỉ mục, thời gian không khác rõ (trung bình 0,2 đến 0,3 ms).
+
+- **Soát GET có ghi, POST chỉ đọc.** Mọi đường GET của trang lớp chạy bằng GV cũ: không ghi dòng nào (chỉ có lượt quét lệnh tới hạn của hệ thống, ai mở cũng như nhau). `POST /dich` chỉ đọc: trước khi sửa, GV cũ dịch ô Tiến độ của lớp đang xem thì bị 403; nay theo đúng quyền xem trang. Các POST xem trước, xuất tệp vẫn chặn.
+
+**Phép kiểm:** 62d-7a đến 7e và 7b2 (đỏ khi bỏ phần còn việc, đỏ khi bỏ phần siết quyền ghi, đỏ khi cột Case đọc thiếu). Ảnh tối 1440 và 1280 đã xem: Danh sách HV, Công việc, trang lớp cũ.
+
+**Việc để sau, thuộc 62b (`cases/`):** `listCases` trả rỗng cho GV không còn dạy lớp nào (`scope.none`), nên người đó mở lớp cũ thấy 0 Case dù lớp có Case, cả trong 30 ngày. GV còn dạy lớp khác thì thấy đủ.
 
 ## Góp ý của chủ SP ở phiên này (29/12)
 
@@ -170,3 +209,5 @@ Còn chỗ khác ghi "GVCN + tên đủ" (đầu Hồ sơ lớp, Hồ sơ HV, Ch
 5. Công việc › Đã xong, bấm "Xem thêm" tới hết: số dòng bằng số ở đầu trang.
 6. Head trả lời xin ý kiến rồi bấm Hoàn tác: thẻ về Chờ duyệt, GV không còn tin. GV đọc tin rồi thì ở Đã xử lý không còn nút Hoàn tác, Sửa trả lời vẫn còn.
 7. Công việc › Đã xong, Tất cả: có việc của HV đã rời lớp ở chi nhánh mình; chọn một chi nhánh rồi chọn một người thì chỉ còn việc ở chi nhánh đó.
+8. GV vừa bị đổi khỏi lớp, và GV có lớp vừa kết thúc, mở Danh sách HV: lớp ở mục "Lớp từng dạy" cuối trang, mở được, không có "+ Task" khi đã quá 30 ngày; làm xong việc cuối thì lớp rời mục.
+9. Admin mở Công việc › Đã xong, bấm một việc giao tay của người khác: panel đủ nội dung, không nút sửa, không ô bình luận. Head kiêm GV chi nhánh khác dán link việc đã xong của người khác ở đó: không mở được; việc của chính mình ở đó thì mở được.

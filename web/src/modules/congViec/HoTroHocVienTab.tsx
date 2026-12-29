@@ -89,6 +89,8 @@ type Work = {
   testSapToi?: TestSapToi[];
   /** N71: lớp đã kết thúc GV còn phân công — "Lớp của tôi" giữ dòng mờ khi còn việc / trong hạn xem. */
   lopKetThuc?: LopKetThuc[];
+  /** N550: lớp GV đã hết phân công — việc cũ ở đó nằm mục "Lớp từng dạy". */
+  lopTungDay?: number[];
   /** GD-21 (LG-13 H7): việc CHƯA sinh trong 7 ngày (PA tới kỳ · đợt Báo cáo PH sắp mở) — dòng "Sắp tới"; không có thì không có khoá. */
   sapToi?: SapToiGv;
   /** TU2-4 (TU8, TU9): PA đang chạy chưa tới hạn người xem giữ — khối "PA đang chạy"; không phải việc (không vào số việc / badge / chuông). Không có thì không có khoá. */
@@ -914,8 +916,8 @@ export function HoTroHocVienTab() {
   /* PR-05 (B1-06): số trên "Yêu cầu của tôi" — GV không có `/yeu-cau/dem` của khung App (chỉ người duyệt): MỘT GET nhẹ (một câu GROUP BY), không tải danh sách thẻ. */
   const demToi = useApi<DemYeuCau>(laGv && session?.nav?.workRequests ? '/yeu-cau/dem' : null, []).data;
   /* GD-1: "Lớp của tôi" — phân công trong phiên + việc đã nạp (`/my-work`), không request thêm. */
-  const dongLop = useMemo(() => (laGv ? dungLopCuaToi(session?.assignments ?? [], dsGoc, data?.testSapToi, moCaDong, data?.lopKetThuc) : []),
-    [laGv, session?.assignments, dsGoc, data?.testSapToi, data?.lopKetThuc]);
+  const dongLop = useMemo(() => (laGv ? dungLopCuaToi(session?.assignments ?? [], dsGoc, data?.testSapToi, moCaDong, data?.lopKetThuc, data?.lopTungDay) : []),
+    [laGv, session?.assignments, dsGoc, data?.testSapToi, data?.lopKetThuc, data?.lopTungDay]);
   const [xemLop, setXemLop] = useState(false);
   /* GD-8 (mockup v21 ④, [XM-13]): trang đầu TVV — MỘT GET em + chỉ số (`/tong-quan/tvv/em`); việc từng em từ `/my-work` đã nạp. */
   const hvTvv = useApi<{ em: EmTvv[]; chiSo?: ChiSoTvv }>(laTvv ? '/tong-quan/tvv/em' : null, [laTvv]);

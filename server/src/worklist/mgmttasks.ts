@@ -27,6 +27,8 @@ import { CN_EM, CON_LAM, KHUNG_SQL, TU_GIAO_SQL, conLam, laTuGiao } from './hieu
 import { GhiDao, cauDaoLai, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
 import { DUNG_GOM, nho } from '../platform/nguCanhRequest.ts';
+import { cnAdminXemXong } from './xemViec.ts';
+import { daXongPhamVi } from '../phanTich/viecDaXong.ts';
 
 /**
  * TIẾN ĐỘ CÔNG VIỆC — công việc quản lý vận hành (mục 8).
@@ -770,7 +772,7 @@ export const laHieuLuc = (uid: number, _branchId?: number | null) => conLam(uid)
 function xemQuaTuyen(p: Principal, t: any): boolean {
   if (t.parent_task_id) {
     const cha = db().prepare('SELECT * FROM tasks WHERE id = ?').get(t.parent_task_id);
-    return !!cha && quyenXem(p, cha).xem;
+    return !!cha && quyenXem(p, cha, false).xem;
   }
   if (!t.cha_loai || t.cha_id == null) return false;
   if (t.cha_loai === 'khoa') return !!quyenKhoaCha(p, t.cha_id)?.xem;   // Đợt 3 · Việc 9: người xem được dòng nhắc (kể cả người theo dõi) đọc việc con
@@ -782,7 +784,7 @@ function xemQuaTuyen(p: Principal, t: any): boolean {
     && laHieuLuc(p.userId, t.branch_id ?? null);
 }
 /** Người xem một việc: quản lý · người phụ trách · người tạo · người theo dõi (còn hiệu lực) · người phụ trách việc con / cháu (CHA-CON: đi ngược lên tới việc gốc). */
-function quyenXem(p: Principal, t: any) {
+function quyenXem(p: Principal, t: any, coDaXong = true) {
   const quanLy = coQuyenViec(p, t) || giuViecCha(p, t);
   /* PTA mục 7: người phụ trách / người tạo chỉ còn quyền theo việc khi còn hoạt động + còn vai ở chi nhánh của việc. */
   const conVai = (t.assignee_user_id === p.userId || t.created_by === p.userId) && laHieuLuc(p.userId, t.branch_id ?? null);
@@ -795,10 +797,13 @@ function quyenXem(p: Principal, t: any) {
     || (t.progress === 'done' && nguoiLucXongVh(t.id) === p.userId && laHieuLuc(p.userId, t.branch_id ?? null));   // N203 #4 (N142): người phụ trách lúc xong
   /* RC12 (N152 · N267): cửa cuối — chỉ chạy khi mọi cửa trên đã đóng. Người chỉ thấy bước trong Tuyến: đọc đủ, không ghi. */
   const quaTuyen = !thuong && xemQuaTuyen(p, t);
-  const xem = thuong || quaTuyen;
+  /* N539 ⑯: Admin đọc việc giao tay ĐÃ XONG đang có ở danh sách Đã xong của mình (cùng một luật, `daXongPhamVi`) — không ghi, không bình luận, không mở việc con. */
+  const daXong = coDaXong && !thuong && !quaTuyen && t.progress === 'done' && !!cnAdminXemXong(p)
+    && nho(`n539:da-xong:${p.userId}:${t.id}`, () => daXongPhamVi(p, 'tat-ca', { khoa: `mgmt:${t.id}` }).ds.length > 0);
+  const xem = thuong || quaTuyen || daXong;
   let nc: boolean | undefined;
   /* N226: người giao = người tạo (cố định, `nguoiTao`); người chuyển gần nhất (N167) — một câu, nhớ trong lượt. */
-  return { quanLy, phuTrach, nguoiTao, xem, quaTuyen, nguoiChuyen: () => (nc ??= !nguoiTao && laNguoiChuyenVh(p, t)) };
+  return { quanLy, phuTrach, nguoiTao, xem, quaTuyen, daXong, nguoiChuyen: () => (nc ??= !nguoiTao && laNguoiChuyenVh(p, t)) };
 }
 
 /**
@@ -815,11 +820,11 @@ export function coQuyenTheoViec(p: Principal, taskId: number): boolean {
 }
 /** Đợt 43c: như `mucXemViec(…) !== false` cho dòng `tasks` nơi gọi đã đọc; quyền quản lý đủ thì thôi, không hỏi thêm câu nào. */
 export const xemDuocDongViec = (p: Principal, t: any): boolean => coQuyenViec(p, t) || quyenXem(p, t).xem;
-/** PR-35b (N152 · N267): mức xem — 'tuyen' = chỉ nhờ thấy bước trong Tuyến: đọc đủ, không ghi, "@" không mở quyền xem cho ai (như người chỉ-bình-luận N220). */
-export function mucXemViec(p: Principal, taskId: number): 'du' | 'tuyen' | false {
+/** PR-35b (N152 · N267): mức xem — 'tuyen' = chỉ nhờ thấy bước trong Tuyến: đọc đủ, không ghi, "@" không mở quyền xem cho ai (như người chỉ-bình-luận N220). 'da-xong' (N539 ⑯): chỉ đọc, không bình luận. */
+export function mucXemViec(p: Principal, taskId: number): 'du' | 'tuyen' | 'da-xong' | false {
   const t = db().prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as any;
   const q = t ? quyenXem(p, t) : null;
-  return !q?.xem ? false : q.quaTuyen ? 'tuyen' : 'du';
+  return !q?.xem ? false : q.quaTuyen ? 'tuyen' : q.daXong ? 'da-xong' : 'du';
 }
 
 /** Người cập nhật được việc (tiến độ, Kết quả): Head / Quản trị / CX · người được giao (còn vai — PTA mục 7) · người giữ việc cha. Người theo dõi thì không (mục 8.3). */
