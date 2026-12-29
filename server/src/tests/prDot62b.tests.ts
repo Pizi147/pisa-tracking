@@ -222,6 +222,87 @@ export async function runPrDot62bTests(t: any) {
       goi(HEAD, () => yc.quetYeuCau(TODAY)); bang([tt(x), the(x.y).trang_thai, the(x.y).nguoi_duyet], [['chạy', 'bỏ', 'bỏ'], 'duyet', null], 'quá hạn'); assert(/Vẫn cần gặp PH/.test(tin(x.y)[0]?.body ?? ''), `tin quá hạn: ${JSON.stringify(tin(x.y))}`); });
   }));
 
+  // ---------------------------------------------------------------- Sửa sau rà
+  const { PERMISSIONS }: any = d, { can }: any = await import('../permissions.ts'), vx: any = await import('../phanTich/viecDaXong.ts'), so: any = await import('../phanTich/soNghiaVu.ts'), students: any = await import('../students/students.ts');
+  check('D62b-9 · Hoàn tác "Từ chối" phần kỹ năng: GV chỉ giữ đúng Case đó hết tin Case vừa mở', thu2(() => {
+    const x = theBa(), KHAC = P.w1Teacher.userId, tinCase = () => all("SELECT hv FROM notifications WHERE user_id = ? AND dedup_key LIKE 'case-mt:%'", KHAC).filter((r) => JSON.parse(r.hv).includes(hv2)).length;
+    chay('UPDATE sos_cases SET owner_user_id = CASE WHEN id = ? THEN ? ELSE ? END WHERE student_id = ?', x.cs, KHAC, GVCN.userId, hv2); chay("DELETE FROM notifications WHERE user_id = ? AND dedup_key LIKE 'case-mt:%'", KHAC); const truoc = tinCase();
+    phan(HEAD, x.y, `k${x.cs}`, false, 'Vẫn cần kèm kỹ năng này'); bang(tinCase(), truoc + 1, 'từ chối thì GV nhận tin');
+    goi(HEAD, () => yc.hoanTacPhan(HEAD, x.y, `k${x.cs}`)); bang([tt(x), tinCase()], [['chờ', 'chờ', 'chờ'], truoc], 'hoàn tác');
+  }));
+  check('D62b-10 · GVCN Khôi phục phần Head đã đồng ý bỏ khi thẻ còn chờ: thẻ, tin gộp thôi ghi phần đó; API trả trạng thái như thẻ lưu', thu2(() => {
+    const mot = (fn: (x: ReturnType<typeof theBa>) => void) => { try { tx(() => { fn(theBa()); throw HET; }); } catch (e) { if (e !== HET) throw e; } xoaNho(); };
+    const ten = (id: number) => (JSON.parse(the(id).du_lieu).daQuyet ?? []).map((q: any) => q.ma);
+    mot((x) => {
+      phan(HEAD, x.y, `b${x.b1}`, true); phan(HEAD, x.y, `k${x.cs}`, true); bang(ten(x.y), [`b${x.b1}`, `k${x.cs}`], 'tiền đề');
+      goi(GVCN, () => cb.moLaiBuoc(GVCN, x.b1)); bang([tt(x), ten(x.y), the(x.y).trang_thai], [['chạy', 'chờ', 'bỏ'], [`k${x.cs}`], 'cho'], 'khôi phục bước');
+      goi(GVCN, () => cb.moLaiKyNang(GVCN, x.chon, x.cs)); bang([tt(x), ten(x.y)], [['chạy', 'chờ', 'chạy'], []], 'khôi phục kỹ năng');
+      bang(phan(HEAD, x.y, `b${x.b2}`, false, 'Vẫn cần gặp PH').trangThai, 'tu_choi', 'API'); bang(the(x.y).trang_thai, 'tu_choi', 'thẻ');
+      assert(!/Đồng ý/.test(tin(x.y)[0]?.body ?? ''), `tin: ${JSON.stringify(tin(x.y))}`);
+    });
+    mot((x) => { phan(HEAD, x.y, `b${x.b1}`, true); phan(HEAD, x.y, `k${x.cs}`, true); const r = phan(HEAD, x.y, `b${x.b2}`, false, 'Vẫn cần gặp PH'); bang([r.trangThai, r.con], [the(x.y).trang_thai, 0], 'phần cuối bị từ chối'); bang(r.trangThai, 'duyet', 'đã duyệt một phần'); });
+    mot((x) => { phan(HEAD, x.y, `b${x.b1}`, true); bang(goi(HEAD, () => yc.tuChoiYeuCau(HEAD, x.y, 'Làm đủ các bước')).trangThai, the(x.y).trang_thai, 'Từ chối cả phần còn lại'); });
+  }));
+  check('D62b-11 · GV tự thêm PA rồi tự xoá: hạn Thêm PA về đúng hạn trước đó; người có quyền duyệt Case xoá, hoặc Head duyệt thẻ xin xoá, thì đếm từ hôm nay', thu2(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const { id } = caseMoi(20), cu = cv(id)?.due; assert(cu < TODAY, 'tiền đề');
+    assert(!can(GV, PERMISSIONS.CASE_APPROVE, { classId: LOP }), 'GV không có quyền duyệt'); cases.xoaPa(GV, themPa(id)); bang([cv(id)?.due, one('SELECT han_them_pa h FROM sos_cases WHERE id = ?', id).h], [cu, null], 'Case chưa từng có PA');
+    xongPa(themPa(id), addDays(TODAY, -9)); cases.xoaPa(GV, themPa(id)); bang(cv(id)?.due, hanTu(addDays(TODAY, -9)), 'Case đã hết PA');
+    const pa = themPa(id); chay('UPDATE case_interventions SET preset = 1, confirmed_at = created_at WHERE id = ?', pa); const x = cases.xoaPa(GV, pa); xoaNho(); assert(x.yeuCauId, 'PA quy chế phải xin xoá');
+    goi(HEAD, () => yc.duyetYeuCau(HEAD, x.yeuCauId)); bang(cv(id)?.due, hanTu(TODAY), 'Head duyệt xoá');
+    cases.xoaPa(GV, themPa(id)); bang(cv(id)?.due, hanTu(TODAY), 'GV xoá sau đó: giữ hạn Head đã đặt');
+  }));
+  check('D62b-12 · đổi GV: Case hết PA trước mốc là việc của GV cũ, chưa Thêm PA thì chưa sang; hết PA từ mốc trở đi là việc người nhận', thu(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const { id } = caseMoi(), pa = themPa(id), sang = (moc: string) => { xoaNho(); return han.kyCuoiXong([{ caseId: id, moc }]).has(id); };
+    chay('DELETE FROM case_followups WHERE intervention_id = ?', pa); xongPa(pa, addDays(TODAY, -2));
+    bang([sang(TODAY), sang(addDays(TODAY, -1)), sang(addDays(TODAY, -2)), sang(addDays(TODAY, -5))], [false, false, true, true], 'mốc sau, đúng, trước ngày hết PA');
+    chay('UPDATE sos_cases SET disposition = ? WHERE id = ?', 'monitor', id); bang(sang(TODAY), true, 'đã chọn theo dõi');
+  }));
+  const luiPa = (pa: number, n: number) => chay('UPDATE case_interventions SET created_at = ? WHERE id = ?', `${addDays(TODAY, -n)}T03:00:00.000Z`, pa);
+  const themNay = (id: number) => { const pa = themPa(id); luiPa(pa, 0); return pa; };   // giờ máy đi trước ngày demo
+  const xongCua = (id: number, p = GV) => { xoaNho(); return (vx.viecXongCua(p, { tu: '2025-01-01', den: TODAY }) as any[]).filter((v) => v.group === 'no_plan' && v.caseId === id).map((v) => [v.key.replace(`support:${id}`, 'x'), v.xong, v.due]).sort(); };
+  const soCua = (id: number) => { xoaNho(); return (so.tinhViecChiNhanh(MB) as any[]).filter((v) => v.khoa.startsWith(`viec:support:${id}`)).map((v) => [v.khoa.replace(`viec:support:${id}`, 'x'), v.han, v.xongLuc?.slice(0, 10) ?? null]).sort(); };
+  check('D62b-13 · mỗi lần Case hết PA rồi có PA mới là một việc đã xong, khoá và hạn riêng; Đã xong = sổ nghĩa vụ; việc đang mở mang khoá lần kế', thu(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const { id } = caseMoi(40), h1 = d.hanThemPa(one('SELECT * FROM sos_cases WHERE id = ?', id)), n = (k: number) => addDays(TODAY, -k), a = themPa(id); luiPa(a, 39); bang(xongCua(id), [['x', n(39), h1]], 'lần đầu');
+    xongPa(a, n(20)); bang(soCua(id), [['x', h1, n(39)], ['x:2', hanTu(n(20)), null]], 'sổ: lần đầu xong, lần hai còn mở');
+    const b = themPa(id); luiPa(b, 18); const l2 = ['x:2', n(18), hanTu(n(20))]; bang(xongCua(id), [['x', n(39), h1], l2], 'lần hai');
+    const c = themPa(id); luiPa(c, 10); bang(xongCua(id).length, 2, 'thêm PA khi còn PA chạy: không phải việc mới');
+    xongPa(b, n(6)); xongPa(c, n(5)); themNay(id); bang(xongCua(id), [['x', n(39), h1], l2, ['x:3', TODAY, hanTu(n(5))]], 'lần ba'); bang(soCua(id).map((v: any) => [v[0], v[2], v[1]]), xongCua(id), 'sổ = Đã xong');
+    /* Head xoá PA, mở lại Case đặt hạn mới: hạn các lần trước giữ nguyên. */
+    const cuoi = one('SELECT MAX(id) id FROM case_interventions WHERE case_id = ?', id).id; cases.xoaPa(HEAD, cuoi); bang(xongCua(id), [['x', n(39), h1], l2], 'Head xoá PA cuối'); bang(soCua(id).at(-1), ['x:3', hanTu(TODAY), null], 'việc mở');
+    themNay(id); bang(xongCua(id).at(-1), ['x:3', TODAY, hanTu(TODAY)], 'hạn của lần này theo hạn Head đặt');
+    /* Người lúc xong giữ dòng dù Case đã sang GV khác. */
+    vx.chotTruocDoiNguoi({ caseIds: [id] }); chay('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?', P.w1Teacher.userId, id); assert(xongCua(id).some((v: any) => v[0] === 'x:3'), 'GV cũ còn thấy việc mình xong');
+  }));
+  check('D62b-14 · lần Thêm PA: Case có PA quy chế tính từ lần hết PA; thay PA trong một lần ghi, PA máy tạo, trước ngày lên bản, bổ trợ chạy hết khoá thì không tính', thu(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const n = (k: number) => addDays(TODAY, -k), lan = (fn: (id: number, a: number) => void, ten: string, mong: unknown) => { const { id } = caseMoi(40), a = themPa(id); luiPa(a, 39); fn(id, a); bang(xongCua(id).slice(-1), mong, ten); bang(xongCua(id).length, soCua(id).filter((v: any) => v[2]).length, `${ten}: sổ`); };
+    const dau = (id: number) => [['x', n(39), d.hanThemPa(one('SELECT * FROM sos_cases WHERE id = ?', id))]];
+    lan((id, a) => { chay('UPDATE case_interventions SET preset = 1, confirmed_at = created_at WHERE id = ?', a); bang(xongCua(id), [], 'chỉ có PA quy chế'); xongPa(a, n(3)); themNay(id); }, 'Case có PA quy chế', [['x', TODAY, hanTu(n(3))]]);
+    const { id } = caseMoi(40), a = themPa(id); luiPa(a, 39);
+    cases.updateResult(GV, a, { decision: 'replace', decisionNote: 'Tự học chưa đủ', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn', newPlan: { kind: 'self_study', description: 'Nghe chép 20 phút' } }, { boQuaKy: true }); luiPa(one('SELECT MAX(id) id FROM case_interventions WHERE case_id = ?', id).id, 0);
+    bang([one('SELECT status s FROM case_interventions WHERE id = ?', a).s, xongCua(id)], ['completed', dau(id)], 'thay PA trong một lần ghi');
+    const m = caseMoi(40), ma = themPa(m.id); luiPa(ma, 39); xongPa(ma, n(4)); chay('UPDATE case_interventions SET preset = 1 WHERE id = ?', themNay(m.id)); bang(xongCua(m.id).length, 0, 'PA máy tạo');
+    const k = caseMoi(40), ka = themPa(k.id); luiPa(ka, 39); xongPa(ka, n(4)); chay("UPDATE case_interventions SET closed_reason = 'het_moc', moc_quy_che = 'den_cuoi_khoa' WHERE id = ?", ka); themNay(k.id); bang(xongCua(k.id), dau(k.id), 'bổ trợ chạy hết khoá');
+    const t = caseMoi(40), ta = themPa(t.id); luiPa(ta, 39); xongPa(ta, n(20)); luiPa(themPa(t.id), 12); datMoc(n(10)); ch.xoaNhoHan(); bang(xongCua(t.id), dau(t.id), 'trước ngày lên bản');
+    chay("UPDATE case_interventions SET status = 'completed', completed_date = ? WHERE case_id = ?", n(11), t.id); themNay(t.id); bang(xongCua(t.id).at(-1), ['x:2', TODAY, hanTu(n(10))], 'hết PA trước ngày lên bản, thêm sau');
+  }));
+
+  check('D62b-15 · Tạm dừng HV rồi Hoàn tác: thẻ "Bỏ n phần" đã quyết một phần, Case đang hết PA về y như cũ; Case khôi phục từ Thùng rác giữ hạn cũ', thu2(() => {
+    datMoc(''); ch.xoaNhoHan();
+    const x = theBa(), dao = (ten: string, sid: number, xem: () => unknown, giua: () => void) => {
+      const truoc = xem(); goi(HEAD, () => students.setStudentStatus(HEAD, sid, 'inactive', TODAY, 'thử')); giua(); goi(HEAD, () => students.hoanTacTamDung(HEAD, sid)); goi(HEAD, () => yc.quetYeuCau(TODAY)); bang(xem(), truoc, ten);
+    };
+    phan(HEAD, x.y, `b${x.b1}`, true); phan(HEAD, x.y, `k${x.cs}`, false, 'Vẫn cần kèm kỹ năng này');
+    dao('thẻ đã quyết hai phần', hv2, () => [tt(x), the(x.y).trang_thai, dongChon(x), JSON.parse(the(x.y).du_lieu)], () => bang(the(x.y).trang_thai, 'tu_dong', 'nghỉ: thẻ tự đóng'));
+    phan(HEAD, x.y, `b${x.b2}`, false, 'Vẫn cần gặp PH'); bang([tt(x), the(x.y).trang_thai], [['bỏ', 'chạy', 'chạy'], 'duyet'], 'quyết tiếp phần còn lại');
+    const { id, sid } = caseMoi(), h = hanTu(addDays(TODAY, -4)); xongPa(themPa(id), addDays(TODAY, -4)); const xem = () => { const v = cv(id); return [v?.due, v?.statusLabel, tiep(id), one('SELECT han_them_pa h FROM sos_cases WHERE id = ?', id).h]; };
+    bang(xem(), [h, 'Hết PA', ['Thêm PA', h], null], 'tiền đề'); dao('Case hết PA', sid, xem, () => bang(cv(id), null, 'nghỉ thì không có việc'));
+    const r = cases.xoaCase(HEAD, id); xoaNho(); bang(cv(id), null, 'Case đã xoá'); goi(HEAD, () => kp.khoiPhucRac(HEAD, r.thungRacId)); bang(xem(), [h, 'Hết PA', ['Thêm PA', h], null], 'khôi phục từ Thùng rác');
+  }));
+
   // ---------------------------------------------------------------- ⑤ HV vắng MT: không chọn sẵn Chốt Case
   check('D62b-5 · Kết quả cuối khi HV vắng MT kế: không chọn sẵn, thiếu Quyết định thì chưa lưu được; có điểm MT kế thì chọn sẵn như cũ', thu(() => {
     const chon = (x: any) => d.luaChonHien({ chon: '', coCuoi: true, lanCuoi: true, tuNhap: false, ...x });

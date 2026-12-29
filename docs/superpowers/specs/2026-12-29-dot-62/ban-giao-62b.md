@@ -33,7 +33,7 @@ Case hết PA từ trước ngày lên bản tính hạn từ ngày lên bản (
 |---|---|---|
 | A1, A2 | Việc Thêm PA gắn theo Case, người giữ Case làm. Case nào còn PA chạy, chờ xác nhận hoặc có thẻ chờ Head thì chưa ra việc | D62b-3a, 3c |
 | A3 | Thêm PA hoặc chốt Case thì việc tự hết | D62b-3a |
-| A4 | Khoá việc vẫn `support:<Case>`, mỗi Case một dòng | D62b-3a |
+| A4 | Việc đang mở: khoá `support:<Case>`, mỗi Case một dòng. Lần Thêm PA thứ hai trở đi khi đã xong mang khoá `support:<Case>:<lần>` | D62b-3a, 13 |
 | C3 | Công việc, hồ sơ HV, Tổng quan dùng chung `HET_PA_SQL` | D62b-3a |
 | D5, E5 | Quyết một phần rồi Hoàn tác: so từng dòng cả DB, về như trước | D62b-2b |
 | F1, F3 | Ai được sửa không đổi, trừ ⑥: người đã xoá khôi phục được mục mình xoá khi còn xem được Case (như vi phạm, N406) | D62b-6, XCP-12 |
@@ -45,7 +45,7 @@ Case hết PA từ trước ngày lên bản tính hạn từ ngày lên bản (
 ## PTA cần biết
 1. **②** Có phần được đồng ý thì thẻ ghi "Đã duyệt", dù phần cuối bị từ chối; lời kèm kể từng phần, tiêu đề tin là "Đã duyệt một phần". Huỷ quyết định của thẻ đã đóng chỉ trả phần cuối; các phần quyết trước có Hoàn tác riêng ở thẻ. Từ chối từng phần vẫn cần lý do (N50-6).
 2. **②** Hoàn tác một phần thì web không tự duyệt thẻ đó khi quá hạn nữa (như N334 ②). Phần bị từ chối đã có người làm thì không Hoàn tác được.
-3. **③** HV đã đạt lại, SOS 0, Case nhẹ, Case đã chọn hướng theo dõi: không ra Thêm PA. **PA bổ trợ đã chạy tới Cuối khoá (hoặc Mini Test) cũng không**: tôi giữ luật sẵn có là việc tiếp thành Chốt Case (phép kiểm LT2a (5)), N539 ③ không nói tới ca này. Muốn vẫn ra Thêm PA thì bỏ một dòng ở `HET_PA_SQL`. Mở lại Case thì hướng cũ do máy đặt lúc đóng được xoá, nếu không Case mở lại không ra việc.
+3. **③** HV đã đạt lại, SOS 0, Case nhẹ, Case đã chọn hướng theo dõi: không ra Thêm PA. **PA bổ trợ đã chạy tới Cuối khoá (hoặc Mini Test) cũng không**: việc tiếp vẫn là Chốt Case, đã được chốt "Giữ Chốt Case" ngày 29/12 (phép kiểm LT2a (5), D62b-3c). Chưa ghi vào `plan.md` 1.6, PTA ghi khi gộp. Mở lại Case thì hướng cũ do máy đặt lúc đóng được xoá, nếu không Case mở lại không ra việc.
 4. **③** Chỉ số Phân tích `case-thieu-pa` và chuông giao Case giữ nguyên (vùng của 62e).
 5. **⑤** Chỉ chặn ở form; máy chủ không bắt buộc ô Quyết định.
 6. **⑧** Áp cho mọi hạn của Case dời khi đổi GV, kể cả đổi qua người thứ ba. Đã ghi kết quả hoặc dời tay ở giữa thì tính lại như thường. Sổ nghĩa vụ không đếm đôi: sửa `phanTich/soNghiaVu.ts`, **62e cũng làm ở tệp này**, gộp thì xem hai chỗ `chuyenLopCn`, `chuyenLop1Cn`.
@@ -54,6 +54,24 @@ Case hết PA từ trước ngày lên bản tính hạn từ ngày lên bản (
 9. **Đỏ sẵn từ 62g, chưa sửa:** `thanhPhanChung` L17 tìm nguyên văn `xem: hetCha ? t('Đã dừng · SOS đã đổi')` và `const hetCha = !!data && !data.cha;` trong `PanelViec.tsx`; 62g đã đổi hai dòng đó (N541). 62b không đụng tệp này.
 10. Thẻ "Bỏ n phần" kể tên các phần hai lần (ô Hiện tại và khối Từng phần) vì khung thẻ dùng chung bắt buộc ô Hiện tại. Tôi giữ khung.
 
+## Sửa sau rà (29/12)
+PTA rà ra năm lỗi, cả năm tái hiện được bằng phép kiểm đỏ rồi mới sửa. Mỗi lỗi một commit.
+
+| Lỗi | Gốc | Sửa ở | Phép kiểm |
+|---|---|---|---|
+| Hoàn tác "Từ chối" phần kỹ năng không gỡ tin Case của GV | Gỡ tin theo thẻ đọc lúc phần đó chưa về "còn chờ" | `duyet/yeuCau.ts` `hoanTacPhan`: lưu phần trước, gỡ tin theo thẻ đọc lại | D62b-9 |
+| GVCN khôi phục phần Head đã đồng ý bỏ, thẻ và tin vẫn ghi "Đồng ý"; API trả trạng thái khác thẻ | Khôi phục không đụng phần đã quyết; API trả tên nút vừa bấm | `chonBuocSos.ts` `boDaQuyet` (cả bước và kỹ năng), `phanThe.ts` `goDaQuyet`, `yeuCau.ts` `sauQuyet` | D62b-10 |
+| GV tự thêm PA rồi tự xoá thì được hạn mới | Mọi lần xoá PA cuối đều đặt lại hạn | `cases.ts` `xoaPa`, `xoaPaTrongTx` | D62b-11 |
+| Đổi GV: Case đã hết PA sang người mới ngay | Kỳ cuối chỉ xét "chưa có PA nào" | `hanChuyenLop.ts` `kyCuoiXong` dùng `CHO_THEM_PA_HET_SQL` | D62b-12 |
+| Lần Thêm PA thứ hai không vào Đã xong | Chỉ lấy PA đầu tiên, bỏ hẳn Case có PA quy chế | `phanTich/lanThemPa.ts` (mới), `viecDaXong.ts`, `soNghiaVu.ts` | D62b-13, 14 |
+
+- **Hạn Thêm PA (PTA quyết 29/12):** đặt lại từ hôm nay chỉ khi người có quyền duyệt Case xoá PA cuối, Head duyệt thẻ xin xoá, hoặc mở lại Case. GV tự xoá thì hạn về đúng hạn trước đó. Hệ quả: GV xoá PA duy nhất của một Case mở đã lâu thì việc Thêm PA quá hạn ngay.
+- **Đổi GV:** Case hết PA trước ngày đổi là việc của GV cũ, chưa Thêm PA thì Case chưa sang. Hết PA từ ngày đổi trở đi là việc của người nhận.
+- **Lần Thêm PA:** việc đang mở vẫn mang khoá `support:<Case>` ở Công việc; sổ nghĩa vụ ghi theo lần (`:2`, `:3`). Mỗi lần giữ hạn của lần đó, dù sau này hạn bị đặt lại. Mỗi lần đặt lại hạn ghi thêm một dòng `viec_han_lan` loại `dat_lai:han_them_pa`, không migrate.
+- **Không tính là một lần:** thay PA trong cùng lần ghi, PA máy tạo, PA bổ trợ đã chạy hết khoá, HV đã đạt lại, và PA thêm trước ngày lên bản. Nhờ vậy lên bản không sinh việc trễ cũ.
+- **Đo trên bản chép 25/12:** 153 việc Thêm PA đã xong giữ nguyên từng dòng (khoá, hạn, ngày xong). Số câu không đổi ở cả ba đường: việc đã xong mọi chi nhánh, sổ một chi nhánh, Đã xong 30 ngày của một GV. Thời gian ngang nhau.
+- **Kiểm thêm (D62b-15), không phải sửa:** Tạm dừng HV rồi Hoàn tác thì thẻ đã quyết hai phần về đúng như cũ và quyết tiếp được; Case đang hết PA về đúng việc và hạn cũ. Case khôi phục từ Thùng rác giữ hạn cũ. Tạm dừng rồi Quay lại học thì Case vẫn đóng (N539 ①).
+
 ## Đã kiểm
 - `tsc` máy chủ và web sạch. Gỡ mã từng ý thì cả 14 ca D62b đỏ, trả lại thì xanh.
 - 125 tệp phép kiểm liên quan (Case, duyệt, Công việc, SOS, hạn, xoá và khôi phục) cùng chuỗi chính của `run.ts`: xanh, trừ L17 đã đỏ sẵn (mục 9). Bộ đo `tocDo.run`: xanh.
@@ -61,7 +79,7 @@ Case hết PA từ trước ngày lên bản tính hạn từ ngày lên bản (
 - Ảnh tối 1440 trên bản demo: thẻ 3 phần, ô lý do, sau khi quyết, sau Hoàn tác, dòng Khôi phục, Case hết PA. Bấm thật: Từ chối, Đồng ý, Hoàn tác một phần, Khôi phục kết quả PA.
 - Chưa chạy `npm run check` đầy đủ.
 
-Chú thích `ponytail:`: không có.
+Chú thích `ponytail:`: một chỗ, `phanTich/lanThemPa.ts` (không xét Case tạm, đã chọn theo dõi, HV nghỉ tại lúc thêm PA cũ).
 
 ## Để bấm thử cuối
 - **Head**, Chờ duyệt, thẻ "Bỏ n phần": Đồng ý một phần, Từ chối một phần có lý do, Hoàn tác từng phần, rồi quyết phần cuối. **GVCN** nhận đúng một tin.

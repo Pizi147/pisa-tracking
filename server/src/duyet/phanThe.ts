@@ -34,6 +34,12 @@ export function chuyenPhan(duLieu: string | null, ma: string, q: Omit<DaQuyet, '
     daQuyet: q ? [...d.daQuyet ?? [], { ma, ...q, goc }] : d.daQuyet!.filter((x) => x.ma !== ma) });
 }
 
+/** Phần đã quyết không còn hiệu lực (GVCN khôi phục phần Head đã đồng ý bỏ): thẻ thôi ghi nó. Null = thẻ không có phần đó. */
+export function goDaQuyet(duLieu: string | null, ma: string): string | null {
+  const d = doc(duLieu);
+  return d.daQuyet?.some((x) => x.ma === ma) ? JSON.stringify({ ...d, daQuyet: d.daQuyet.filter((x) => x.ma !== ma) }) : null;
+}
+
 /**
  * Thẻ đóng mà trước đó đã quyết riêng vài phần: có phần được đồng ý → "duyệt" (dù phần cuối bị từ chối), lời kèm = kết quả từng phần. Thẻ quyết một lần: null, như cũ.
  */

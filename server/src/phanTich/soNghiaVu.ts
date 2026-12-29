@@ -20,6 +20,7 @@ import { boMonLich, boMonTheoLuot, daGhiLuot, kyNangPhuTrach, laChamCheo } from 
 import { dangHocLuc, lopLucThi, nguoiPcLuc, nguoiPcSau, type DongPc, type GhiDanh } from './luatBai.ts';
 import { myWork, type WorkItem } from '../worklist/mywork.ts';
 import { nghiaVuKetQuaPa, parseObligation, type CtNghiaVuPa } from '../worklist/metrics.ts';
+import { khoaLanThemPa } from './lanThemPa.ts';
 import { chotNguoiXong, chuLucTheoSuKien, viecXongCn, type ViecXong } from './viecDaXong.ts';
 import { VIEC_CO_HAN, quanLyCn, quanLyNhieuCn } from './viecCoHan.ts';
 import { LA_CASE_MT } from '../cases/sosState.ts';
@@ -348,7 +349,7 @@ function chuyenLop1Cn(cn: number, rows: any[]) {
 }
 
 /** Case + cột hạn của một khoá việc tuyến Case (`xnpa:<PA>` lấy Case từ dòng Công việc). */
-const CASE_KHOA = /^(cause|ghi_nhan_xet|support|xnpa-case):(\d+)$/;
+const CASE_KHOA = /^(cause|ghi_nhan_xet|support|xnpa-case):(\d+)(?::\d+)?$/;
 function caseCua(key: string, caseId?: number | null): { caseId: number | null; loai: string } {
   const m = CASE_KHOA.exec(key);
   if (m) return { caseId: Number(m[2]), loai: m[1] === 'support' ? 'chuyen_lop:han_them_pa' : 'chuyen_lop:han_xac_nhan' };
@@ -487,6 +488,9 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
       xongLuc: thieu ? (truoc ? it.due : null) : x.luc, nguoiLam: null,
       khongTinh: thieu && !truoc ? 'thieu-ngay-xong' : null, hanGoc: hg, chot: x.ds });
   }
+  /* Đợt 62b: Thêm PA lần thứ n của Case, khoá lúc mở = khoá lúc xong (`lanThemPa`). */
+  const lanPa = new Map<number, number>();
+  for (const x of dsXong) if (x.group === 'no_plan' && x.caseId != null) lanPa.set(x.caseId, (lanPa.get(x.caseId) ?? 0) + 1);
   for (const it of items) {
     if (!it.due || !VIEC_CO_HAN.has(it.group)) continue;
     if (it.key.startsWith('sos_cha:')) continue;   // N91: việc chính SOS — việc con đã tính (không nhân đôi nghĩa vụ)
@@ -501,7 +505,8 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
       }
       continue;
     }
-    const { khoa, hanGoc: hg, caseId } = theoDoan(khoaDonVi(it.key, it), homNay, it.caseId, it.key);
+    const key = it.group === 'no_plan' && it.caseId != null ? khoaLanThemPa(it.caseId, lanPa.get(it.caseId) ?? 0) : it.key;
+    const { khoa, hanGoc: hg, caseId } = theoDoan(khoaDonVi(key, it), homNay, it.caseId, key);
     out.set(khoa, { loai: 'viec', kieu: it.group, khoa, chiNhanh: cn, lop: it.classId ?? null, hocVien: it.studentId ?? null,
       nguoi: nguoiChiuViec(it), sCheo: false, pcNhapSau: false, han: it.due, tuan: null,
       xongLuc: null, nguoiLam: null, khongTinh: caseId != null && choNhan.has(caseId) ? 'cho-ban-giao' : null, hanGoc: hg });

@@ -114,7 +114,8 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
       if (soPaDangChay(caseId) > TOI_DA_PA_CHAY) throw badRequest(`Đủ ${TOI_DA_PA_CHAY} PA đang chạy — hoàn thành hoặc xoá một PA rồi khôi phục PA này.`);
       dongBoTrangThaiCase(caseId);
       const han = duLieu(m).phu?.hanThemPa as { cu: string | null; moi: string } | undefined;   // Đợt 62b ④: xoá đã đặt hạn Thêm PA từ hôm đó; chưa ai đổi tiếp thì về hạn cũ
-      if (han) conn.prepare('UPDATE sos_cases SET han_them_pa = ? WHERE id = ? AND han_them_pa = ?').run(han.cu, caseId, han.moi);
+      if (han && conn.prepare('UPDATE sos_cases SET han_them_pa = ? WHERE id = ? AND han_them_pa = ?').run(han.cu, caseId, han.moi).changes)
+        conn.prepare(`DELETE FROM viec_han_lan WHERE id = (SELECT MAX(id) FROM viec_han_lan WHERE loai = 'dat_lai:han_them_pa' AND viec_id = ? AND han_moi = ?)`).run(caseId, han.moi);
     }
     if (m.loai === 'ket_qua_pa' && !daDong) dongBoTrangThaiCase(dongGoc(m, 'case_followups').case_id);   // N37: Case đã hoàn thành giữ nguyên (xoá PA không chặn Case xong)
     if (m.loai === 'vi_pham') { const v = dongGoc(m, 'violations'); if (!laLanLoTrinhCu(v)) chotHanXuLy([v.student_id], { tinVe: [Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id)] }); }   // N363: lộ trình cũ — không đụng hạn, việc đang có

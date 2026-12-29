@@ -39,7 +39,7 @@ export function paTrung(conn: any): any[] {
 export function donPaTrung(conn: any): number[] {
   const ls = conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'don_pa_trung', ?, ?, NULL, ?)`);
   return paTrung(conn).map((iv) => {
-    const { thungRacId } = xoaPaTrongTx({ userId: null }, iv, loadCase(iv.case_id), LY_DO_PA_TRUNG);
+    const { thungRacId } = xoaPaTrongTx({ userId: null }, iv, loadCase(iv.case_id), { lyDo: LY_DO_PA_TRUNG });
     ls.run(iv.case_id, `PA #${iv.id} ${iv.description ?? iv.kind}`, `Thùng rác #${thungRacId}`, nowIso());
     return iv.id as number;
   });
