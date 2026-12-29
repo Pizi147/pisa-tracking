@@ -2,7 +2,7 @@
 
 Luật gốc: `grep -n "^| N539" plan.md` (nguyên văn + từng ý ① đến ㉖). Hiện tượng gốc và cách tái hiện: `../2026-12-29-dot-61/ke-hoach.md` và các `ban-giao-61*.md`; báo cáo bấm thử ở `C:/Users/Admin/AppData/Local/Temp/claude/s/476944631065/scratchpad/bam-thu/m1…m12/bao-cao.md` (chỉ đọc).
 
-Năm phần, mỗi phần một phiên, một worktree, một nhánh. **Không phiên nào mở PR hay chạy `npm run check` đầy đủ**: đẩy nhánh, viết `ban-giao-62<x>.md` ở thư mục này, báo PTA. PTA gộp năm nhánh vào `claude/dot-62`, một lượt check, một PR (K13, K20).
+Sáu phần (62f thêm theo N540), mỗi phần một phiên, một worktree, một nhánh. **Không phiên nào mở PR hay chạy `npm run check` đầy đủ**: đẩy nhánh, viết `ban-giao-62<x>.md` ở thư mục này, báo PTA. PTA gộp sáu nhánh vào `claude/dot-62`, một lượt check, một PR (K13, K20).
 
 | Phần | Ý của N539 | Tệp chính | Model · effort | Phương án B |
 |---|---|---|---|---|
@@ -11,12 +11,13 @@ Năm phần, mỗi phần một phiên, một worktree, một nhánh. **Không p
 | 62c | ⑦ ㉓ ㉔ | `fasttrack/attempts.ts`, `web/…/fasttrack/`, `web/…/cham/`, cột Đầu vào | Opus · high | Sonnet · high |
 | 62d | ⑮ ⑯ ⑰ ⑱ ⑭ | `classes/hocVienSos.ts`, `phanTich/viecDaXong.ts`, `students/hanhTrinh.ts`, `yThuc/baoPhTvv.ts` (`ganDuocTvv`), `duyet/yeuCau.ts` | Opus · high | Sonnet · high |
 | 62e | ⑫ ⑬ ⑲ ㉑ ㉒ ㉕ ㉖ | `classes/schedule.ts`, `classes/xoaKetThucLop.ts`, `loTrinh/buocTiep.ts`, `yThuc/xuLy.ts`, chuông, Phân tích | Opus · medium | Sonnet · high |
+| 62f | N540 ① ② ③ | `shared/domain/chuyenLop.ts`, `classes/luatLoTrinh.ts`, `classes/lenhChuyen.ts`, `classes/banGiao.ts`, `web/…/classes/BanGiaoPanel.tsx` | Opus · high | Sonnet · high |
 
-Thứ tự: 62a, 62b, 62c chạy trước cùng lúc; 62d, 62e mở khi có phiên xong (RAM). 62b và 62d cùng chạm `duyet/yeuCau.ts`: 62d chạy sau 62b, cắt từ nhánh 62b.
+Thứ tự (29/12, máy ít RAM): 62a, 62c, 62f trước; rồi 62b; 62d, 62e sau. 62a chỉ đụng `banGiao*.ts` ở phần Tạm dừng / Quay lại. 62b và 62d cùng chạm `duyet/yeuCau.ts`: 62d chạy sau 62b, cắt từ nhánh 62b.
 
 ## Luật chung cho mọi phần
 - Đọc CLAUDE.md, sổ tay nhóm A, B, D; skill `karpathy-guidelines`, `superpowers:systematic-debugging` cho ý là lỗi; `ponytail` full (lite khi đụng giao diện). Có đổi giao diện thì gọi `thiet-ke` trước, loại A (sửa nhỏ theo mẫu sẵn có, không mockup).
-- Mỗi ý: tái hiện, phép kiểm đỏ trước, sửa ở gốc, một commit. Không migrate, không ghi DB thật, không đọc `.env`. Thử trên bản chép của `D:/Github/pisa-mig/mig.sqlite` (chép ra thư mục tạm của mình, K22).
+- Mỗi ý: tái hiện, phép kiểm đỏ trước, sửa ở gốc, một commit. Không migrate (trừ 62f ý 2, 4), không ghi DB thật, không đọc `.env`. Thử trên bản chép của `D:/Github/pisa-mig/mig.sqlite` (chép ra thư mục tạm của mình, K22).
 - Chỉ làm đúng ý được giao. Gặp chỗ luật không nói tới: chọn cách ít đổi nhất, ghi vào mục "PTA cần biết" của bàn giao; đụng quyền hay xoá dữ liệu ngoài N539 thì dừng ý đó, báo PTA.
 - **Tốc độ + compute (K18):** không thêm câu SQL trên đường `/my-work`, Công việc, chuông, Tổng quan nếu ghép được vào câu sẵn có; ghi số câu trước và sau cho đường có đổi; giữ trần `tests/tocDoDuong.ts`.
 - Kiểm lẻ: `npm run build:server` rồi `PISA_CHI_TEP=a,b node dist-server/server/src/tests/run.js`; `tsc` web khi đụng web. Mở đúng màn vừa sửa một lần, giao diện tối, 1440, chụp ảnh vào scratchpad. Không ma trận, không `nguoi-dung-bam-thu`.
@@ -74,5 +75,18 @@ Thứ tự: 62a, 62b, 62c chạy trước cùng lúc; 62d, 62e mở khi có phi�
 
 **[M]** đếm đúng người nhận cho ⑲ ㉑ ㉒ ㉖; **[B]** ảnh hai hộp ở ⑫.
 
-## Sau khi năm phần xong (PTA)
+## 62f · Rời lớp thường giữa chừng, bàn giao (N540)
+Ca trong ảnh có trên bản chép: lệnh 394 (lớp 102 sang 121, ra lệnh 22/12, vào 28/12, hạn lưu 14/02/2027).
+
+1. **② Hạn.** Gốc: `shared/domain/chuyenLop.ts` `hanBanGiaoLenh` lấy muộn hơn của Chủ nhật và Chủ nhật tuần Final khi lớp thường ở bối cảnh `cuoi-khoa`; lệnh 394 ra dưới bản cũ nên giữ hạn đó. Bỏ hẳn nhánh Final (và tham số `boiCanh`, `tuanFinal`, `nguonFt` nếu hết dùng), sửa mọi nơi gọi (`lenhChuyen.ts`, `lienPhongBan.ts`, web panel Chuyển lớp, `mocLoTrinh.hanBanGiao` nếu còn ai đọc). Xét `schedule.ts` `doiViecTheoMoc`: đổi tuần Final không được đẩy hạn bàn giao đi đâu nữa.
+2. **② Dữ liệu cũ.** Lệnh chưa xác nhận, hạn còn ở phía trước mà từ tuần vào trở đi: tính lại theo luật mới. Trên bản chép đúng một lệnh (394). Migrate nhỏ, chạy lại không đổi gì thêm, có nhật ký; hạn người chọn tay thì giữ. Đây là migrate DUY NHẤT của Đợt 62.
+3. **① Bài còn lại.** Gốc: `luatLoTrinh.ts` nhánh `khoa = 'dong-mo'` để mọi lượt `planned` ở lại lớp cũ (Q12); chỉ bài tự đặt (Đợt 50a, 50b) được huỷ. Mở rộng `huyLuotChuaDiem` cho Progress, Final, Checkpoint của khoá lớp thường: tuần test >= ngày chuyển, chưa ô nào có điểm → huỷ, lý do "Chuyển lớp". Chuyển giữa tuần thì bài của chính tuần đó ở lại (có thể đã làm). MT0 giữ luật `noiMt0VaoFt`. Hoàn tác chuyển lớp (ngắn và cả ngày, `hoanTacChuyenNgay.ts`) trả lại đủ. Cả đường Cuối khoá, chuyển hàng loạt, lệnh "Từ tuần" chạy sau, Học lại.
+4. **① Hệ quả phải soát:** GV lớp cũ không có việc chấm, không Báo cáo PH của đợt sau ngày rời; Cuối khoá và Kết quả đầu ra không tính HV này là trượt hay thiếu Final; lớp cũ không vì bài đã huỷ mà kẹt không vào Lưu trữ. Bài sót trên bản chép (lượt chưa điểm, tuần từ ngày đóng khoá trở đi, khoảng 14 lượt): cho vào migrate ở ý 2.
+5. **"7 bài chưa làm" sai.** Sau khi chuyển, con số lấy bài của lộ trình FT mới (`banGiao.ts` `viecConDo`, `baiChuaLam`). Phải đếm bài của lộ trình ở LỚP NGUỒN, chỉ bài đã tới tuần mà còn chờ điểm; không có thì không hiện dòng "Việc dở".
+6. **③ Quyền theo cửa mở.** Gốc: `BanGiaoPanel.tsx` dòng 68 đặt `chiDoc = !!dich` nên mở từ dải "Đã nhận" của lớp đích là chỉ đọc với mọi người, cả Quản trị; nút Sửa chỉ có ở đường `docLenh`. Đổi: quyền theo người (`nguoiXem`), không theo cửa. Người chỉ thuộc lớp đích vẫn chỉ đọc. Người vừa là GV lớp đích vừa có quyền ở lớp nguồn (Quản trị, Head, GĐCN, GVCN cũ) thì viết được ngay. Soát cả bốn cửa: lớp đích, lớp nguồn, hồ sơ HV, Công việc.
+7. **③ Bỏ phiếu, sửa hạn.** Ngay trong panel, Quản trị, Head, GĐCN (người ra được lệnh ở lớp nguồn, `coTheRaLenh`): bấm hạn là sửa; "Bỏ bàn giao" cho HV này (Hoàn tác, khôi phục, lịch sử, K5): việc GVCN và GVBM của HV thôi luôn, dải "bàn giao n/m" đếm lại. Dùng đường bỏ việc hay hạn rỗng sẵn có (N153 ②), không bảng mới. Theo mẫu nút và hộp sẵn có, K4: không thêm nút nếu ✕ hoặc ⋯ sẵn có làm được.
+
+**[M]** hạn đủ sáu ca (từ tuần, hôm nay × Final trước, cùng tuần, sau); bài huỷ và bài ở lại quanh ngày chuyển, Hoàn tác trả đủ; quyền từng vai × bốn cửa, máy chủ cũng chặn đúng; chạy trên bản chép với lệnh 394. **[B]** ảnh panel mở từ lớp đích bằng tài khoản Quản trị.
+
+## Sau khi sáu phần xong (PTA)
 Gộp vào `claude/dot-62` → rà diff, `/code-review high` cho 62a, 62b, 62c, `/security-review` cho 62d → so trên bản chép: số việc theo từng vai trước và sau, lệch phải giải thích được bằng ① ③ ㉖ → check đầy đủ một lượt → PR → gộp theo N439 → "Bấm bù" gom chung với mục Bấm bù của Đợt 61.
