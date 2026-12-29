@@ -348,6 +348,10 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     hoanTac(r.dao);
     bang([viecCua(x.m1).find((v) => v.id === b.id)!.status, dongThay(x.m1)], ['done', 0], 'bước người khác đã làm giữ, bước còn lại mở');
   }));
+  check('D62c-6 · hộp nhập điểm mở ở phía phải màn thì thông báo Hoàn tác sang góc trái dưới, không che nút của hộp (đọc mã web)', () => {
+    assert(web('modules/fasttrack/HopNhapDiemHop.tsx').includes("toggleAttribute('data-lan-toast'"), 'hộp không đánh dấu');
+    assert(/body:has\(\[data-lan-toast\]\) \.vung-toast \{[^}]*right: auto; left: 1rem/.test(web('index.css')), 'index.css không dời thông báo');
+  });
   check('D62c-5f · nhập điểm vào ô từng ghi vắng thì tin "n HV vắng" của BPXL bớt HV đó; Hoàn tác trả lại, kể cả khi HV khác vừa vắng thêm ở giữa', thu(() => {
     const T1 = addDays(T2, -7), khoa = `vang_lop:${FT}:${T1}`;
     const vang = (h: any) => { const m = h.luot(1, addDays(T2, 7)); chay(`INSERT INTO assessment_scores (attempt_id, skill, no_show_period_id, no_show_at, no_show_settled_at, entered_at, entered_by) VALUES (?, 'listening', ?, '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', '2026-12-01T03:00:00.000Z', ?)`, m, pid(T1), HEAD.userId); lam(() => tv.capNhatTinVang(FT, T1, true, TODAY)); return m; };

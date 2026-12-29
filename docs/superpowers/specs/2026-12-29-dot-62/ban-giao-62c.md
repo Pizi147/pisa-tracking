@@ -1,7 +1,7 @@
 # Bàn giao 62c · Điểm
 
 Nhánh `claude/dot-62c-diem`, gốc main `f26e15a94`. Đủ 4 ý. Không migrate, không mở PR, chưa chạy `npm run check` đầy đủ.
-Phép kiểm: `server/src/tests/prDot62c.tests.ts` (20 phép, đăng ký ở `run.ts`). Đã chạy 222 tệp kiểm liên quan, bộ tốc độ (99 đạt), `tsc` máy chủ và web: không còn đỏ.
+Phép kiểm: `server/src/tests/prDot62c.tests.ts` (21 phép, đăng ký ở `run.ts`). Đã chạy 222 tệp kiểm liên quan, bộ tốc độ (99 đạt), `tsc` máy chủ và web: không còn đỏ.
 
 | Ý | Gốc | Sửa ở đâu | Phép kiểm |
 |---|---|---|---|
@@ -117,7 +117,8 @@ Trần `tocDoDuong.ts` không đổi, bộ tốc độ đạt. Chụp thêm tố
 - Phép kiểm cũ đổi theo luật mới: prOv4c BT-8 (bỏ "MT0 vẫn một ô Band"), keHoachTest, prDot9 5b, prDot20b D20B-5 và D20B-8, prOv3a, prDauVao.
 - D62c-1a, 1b chưa chạy trên mã cũ để thấy đỏ.
 - Writing, Speaking mới gõ một phần tiêu chí là nháp, chưa có điểm: lưu nháp không có nút Hoàn tác, như trước.
-- Ở cỡ 1440, thông báo có nút Hoàn tác có lúc che góc phải dưới của hộp nhập (nút "Đóng"). Có từ trước, chưa sửa.
+- Đã sửa: thông báo có nút Hoàn tác che nút "Đóng" của hộp nhập điểm (có từ trước, ở cả 1440 và 1280). Hộp mở lấn vào góc phải dưới thì thông báo sang góc trái dưới; hộp ở bên trái, hộp đã đóng và các màn khác giữ nguyên chỗ. Sửa ở `HopNhapDiemHop.tsx` (`data-lan-toast`) và `index.css`; phép kiểm D62c-6. Đo ở bảng Mock Test của lớp và lưới trang Test, hai cỡ: không lần nào che, Hoàn tác vẫn bấm được.
+- Bảng Mock Test của lớp, chưa sửa: ô W1, W2, S đang có 4 tiêu chí mà lưu lại bằng chỉ Band thì lưu xong hộp tự đóng (điểm vẫn lưu, thông báo vẫn có Hoàn tác). Do `BangMockTest.tsx` bọc `TheTieuChi` tuỳ có tiêu chí hay không nên ô bị vẽ lại.
 - Hoàn tác một phần (điều 5) mà lượt còn bước đang xin Head bỏ thì theo luật 62g: thẻ tự đóng, bước chạy như thường.
 - Tin `tudong:` cũ của tháng 11 không nằm trong bản chụp.
 - Hai phép kiểm cũ `prOv1c` OV1c-5 và `thanhPhanChung` L17 cần sửa theo N541 trước khi chạy check đầy đủ (mục "Sửa sau rà").
