@@ -39,7 +39,9 @@ import { MAU_MO_TA_CASE,
   vaiXemHocVien, KY_NANG_KE_HOACH, type KyNangKH, khongDuThiTuO, oKyNangTuLich, type KetQuaHuy, trangCha,
   TRAN_CHU,
   tenRoute, toiKyGhi, laMtFt, laMtThem,
+  overallTam,
 } from '@shared/domain/index.ts';
+import { OverallTam } from '../../ui/ODiem.tsx';
 import { DuongVe } from '../../ui/ThanhTruocSau.tsx';
 import { useKhoaCuoiTuan, useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -366,9 +368,10 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
       {headerItems.length > 0 && <span ref={nutChinhLich} className="inline-flex"><MenuDong chu={t('Chỉnh lịch')} muc={headerItems} lopNut="btn min-h-[44px] sm:min-h-0" /></span>}
     </>
   );
+  const tam = d.result.overall === null && !d.result.khongDuBoMon ? overallTam(d.result.bands) : null;   // N539 ㉔
   const soOverall = d.result.overall !== null ? <ODiemOverall band={d.result.overall} kyVong={d.result.expectation} />
     : d.result.khongDuBoMon ? <NhanKq kq="thieu" title={t('HV không học đủ bốn kỹ năng ở lượt này')}>{t('Không đủ bộ môn')}</NhanKq>
-    : <span className="text-[26px] font-bold leading-none text-slate-600">—</span>;
+    : tam ? <OverallTam {...tam} /> : <span className="text-[26px] font-bold leading-none text-slate-600">—</span>;
   const ketLuan = (
     <>
       {/* Rà #119: `sosLevel` (chặn trần 3) — `failedCount` 4 môn từng ra "SOS 4". PR-MT0: MT0 không có kỳ vọng — `MT0 ✓` / chip SOS. */}

@@ -963,7 +963,7 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     const r = attemptsMod.saveScore(P.admin, mt2.id, 'listening', { rawScore: 30 }, '2028-04-19');
     assert(r.tuDong?.tuan && tuanCua(mt2.id, 'listening').w === y.weekStart, `tuần trống: tự dời về tuần này + báo tuDong, đang ${JSON.stringify(r.tuDong)}`);
     const r2 = attemptsMod.saveScore(P.admin, mt1.id, 'listening', { rawScore: 30 }, '2028-04-05');
-    assert(!r2.tuDong && !r2.dao, 'tới tuần thi rồi, ô trống: không có việc tự làm kèm, không Hoàn tác sửa');
+    assert(!r2.tuDong && r2.dao, 'tới tuần thi rồi, ô trống: không có việc tự làm kèm; lần nhập đầu cũng có Hoàn tác (N539 ⑦)');
     /* Rà chặn cứng ④ (rà #2602): điểm đè điểm, không hệ quả ngoài ô → `dao`; Hoàn tác (người vừa lưu) trả NGUYÊN ô (người nhập cũ); người khác 403; đảo hai lần 409. */
     const o = () => conn.prepare(`SELECT raw_score, band, entered_by FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`).get(mt1.id) as any;
     attemptsMod.saveScore(P.mbManager, mt1.id, 'listening', { rawScore: 38 }, '2028-04-05');
@@ -974,10 +974,12 @@ export async function runKeHoachTestTests(t: YThucTestKit) {
     hoanTacDiem.hoanTacSuaDiem(P.admin, r3.dao);
     assert(JSON.stringify(o()) === truoc, `Hoàn tác: ô về nguyên (cả người nhập), đang ${JSON.stringify(o())} ≠ ${truoc}`);
     assertThrows(() => hoanTacDiem.hoanTacSuaDiem(P.admin, r3.dao), /đã được hoàn tác/, 'đảo hai lần → 409');
-    /* Lần sửa CÓ hệ quả ngoài ô (vd kỹ năng đổi trạng thái thi) → không cấp Hoàn tác. */
+    /* N539 ⑦: lần sửa CÓ hệ quả ngoài ô (vd bỏ vắng) cũng hoàn tác được, trả cả hệ quả. */
     conn.prepare(`UPDATE attempt_skills SET sit_status = 'absent' WHERE attempt_id = ? AND skill = 'listening'`).run(mt1.id);
     const r4 = attemptsMod.saveScore(P.admin, mt1.id, 'listening', { rawScore: 37 }, '2028-04-05');
-    assert(!r4.dao && r4.tuDong?.boVang, `có hệ quả (bỏ vắng) → không dao: ${JSON.stringify({ dao: r4.dao, td: r4.tuDong })}`);
+    assert(r4.dao && r4.tuDong?.boVang, `có hệ quả (bỏ vắng) → vẫn có dao: ${JSON.stringify({ dao: r4.dao, td: r4.tuDong })}`);
+    hoanTacDiem.hoanTacSuaDiem(P.admin, r4.dao);
+    assert(JSON.stringify(o()) === truoc && (conn.prepare(`SELECT sit_status s FROM attempt_skills WHERE attempt_id = ? AND skill = 'listening'`).get(mt1.id) as any).s === 'absent', 'Hoàn tác: ô và dấu vắng về như trước');
   });
 
   check('Rà #2573 ① · N130 không lọt đường vòng: khôi phục kỹ năng vào tuần đã có MT khác → chặn; mở lại lượt huỷ mà tuần cũ đã có MT khác → lượt về "Chưa xếp"', () => {

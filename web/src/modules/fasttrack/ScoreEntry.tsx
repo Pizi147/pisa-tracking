@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from 'r
 import { ODiem } from '../../ui/ODiem.tsx';
 import { api, invalidate, invalidateGop, type HoiTaiCho } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { nutHoanTacDiem, thongBaoSuaDiem, thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
+import { nutHoanTacDiem, thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
 import { Info, Status } from '../../ui/ui.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
@@ -215,8 +215,8 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
       }
       /* W1: điểm thường → gộp vô hiệu 1,5 s (mỗi ô từng kéo cả lưới lớp + /my-work tải lại); "-" / bỏ vắng / khôi phục đổi lịch → ngay.
          PR-S6F-a: /my-work có trong danh sách — badge quá hạn của GV vẫn tải lại sau khi nhập điểm. */
-      /* Đợt 20b (N387, D20B-8): sửa đè điểm không hệ quả (`dao`) không đổi việc nào → khỏi gọi lại /my-work. */
-      const ds = ['/attempts', '/tong-quan', ...duongLopLuu(hangLuoi), '/students', ...(r?.dao && !r.tuDong ? [] : ['/my-work']), ...(r?.tuDong?.chamBu ? ['/cham/qua-30-ngay'] : [])];
+      /* Đợt 20b (N387, D20B-8): lần lưu không đổi việc nào (`dao` không kèm `doiViec`) → khỏi gọi lại /my-work. */
+      const ds = ['/attempts', '/tong-quan', ...duongLopLuu(hangLuoi), '/students', ...(r?.dao && !r.tuDong && !r.doiViec ? [] : ['/my-work']), ...(r?.tuDong?.chamBu ? ['/cham/qua-30-ngay'] : [])];
       if (patch.noShow !== undefined || patch.khoiPhuc || r?.goVang) ds.forEach((p) => invalidate(p)); else invalidateGop(...ds);
       /* K4: gõ "-" và nút "Vắng" (điện thoại) cùng đi qua đây — một thông báo ngắn; LUAT-34: kèm "Hoàn tác" 10 giây (= gỡ "-"). */
       /* G1-06: "-" ở một task Writing là vắng cả buổi (W1 + W2 cùng dời) — toast nói đúng điều đã xảy ra. */
@@ -228,10 +228,13 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
       }
       const sauHoanTac = (s: any) => { setVuaLuu((v) => { const { [skill]: _bo, ...con } = v; return s ? { ...con, [skill]: s } : con; }); onSaved?.(); };
       thongBaoTuDong(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r?.tuDong, r?.dao ? { dao: r.dao, sauKhi: sauHoanTac } : null);   // rà chặn cứng ⑤
-      /* Rà chặn cứng ④: điểm đè điểm cũ, không hệ quả ngoài ô → Hoàn tác ngắn (`dao`, máy chủ trả ô về nguyên như trước). */
-      if (r?.dao && !r.tuDong) thongBaoSuaDiem(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r.dao, sauHoanTac);
-      /* 43c (N499 ⑧): lần lưu này làm lượt ra SOS → một dòng nhỏ có "Xem việc", một khoá nên lưu tiếp thì thay, con trỏ ở lại ô. */
-      if (r?.viecSinh?.length) toast.push('info', r.viecSinh[0].ten, { key: 'ra-sos', ms: 8000, phu: xemViec(r.viecSinh) });
+      /* N539 ⑦: MỌI lần lưu điểm, nhập lần đầu hay đè, một thông báo có Hoàn tác (`dao`: máy chủ trả cả Case, PA, SOS, tin). Một khoá: nhập liền nhiều ô thì thay nhau, không chồng.
+         43c (N499 ⑧): lần lưu làm lượt ra SOS thì kèm "Xem việc", con trỏ ở lại ô. */
+      const xem = r?.viecSinh?.length ? xemViec(r.viecSinh) : undefined;
+      if (r?.dao && !r.tuDong) {
+        const chu = { mon: ENTRY_SKILL_SHORT[skill as EntrySkill], ai: tenHv ? ` · ${tenHv}` : '' };
+        toast.push('ok', xem ? t('Đã lưu {mon}{ai} — {viec}', { ...chu, viec: t('ra SOS') }) : t('Đã lưu {mon}{ai}', chu), { ...nutHoanTacDiem(toast, 'luu-diem', r.dao, sauHoanTac), phu: xem });
+      } else if (xem) toast.push('info', r.viecSinh[0].ten, { key: 'ra-sos', ms: 8000, phu: xem });
       if (r?.score && patch.noShow === undefined) setVuaLuu((v) => ({ ...v, [skill]: r.score }));
       tt.thanhCong(skill);
       onSaved?.(!!(r?.hang && hangLuoi?.thay(r.hang)));   // SAU vô hiệu gộp ở trên (mốc `banTu` của lưới ≥ mốc lần ghi)

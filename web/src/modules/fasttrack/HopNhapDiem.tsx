@@ -35,7 +35,7 @@ import { lyDoChiDoc, moDuoc, suaDuoc, type Cell, type SaveOpts, type SavePatch }
 import { dich, t } from '@shared/i18n/index.ts';
 import type { NguonDich } from '../../ui/ChuDich.tsx';
 
-/** Ngữ cảnh đầu hộp + dòng phụ: em · lớp · lượt ("MT2" / "MT0"), kỳ vọng (L/R), MT0 = một ô Band. */
+/** Ngữ cảnh đầu hộp + dòng phụ: em · lớp · lượt ("MT2" / "MT0"), kỳ vọng (MT0 không có). */
 export type NguCanhHop = {
   tenHv: string; lop: string | null; luot: string; kyVong?: number | null; mt0?: boolean;
   /** Band của task Writing còn lại (ô W1 ↔ W2) — dòng "Task 2 chưa có". */
@@ -66,7 +66,7 @@ export function LichSuO({ attemptId, skill }: { attemptId: number; skill: string
   );
 }
 
-/** Đầu hộp của trang một lượt (hồ sơ MT, Lộ trình — `GET /attempts/:id`): em · lớp · MT{n}; MT0 một ô Band. */
+/** Đầu hộp của trang một lượt (hồ sơ MT, Lộ trình — `GET /attempts/:id`): em · lớp · MT{n} / MT0. */
 export const nguCanhChiTiet = (d: { id: number; student: { name: string }; classCode: string | null; kind: string; attemptNo: number; result?: any; loTrinh?: { nhan: string } | null }) => ({
   /* N120: `attemptId` — nút Dịch nhận xét + Lịch sử ô trong hộp. N198: đầu hộp ghi "LT1 · MT2" (lộ trình FT) — chỗ rộng, phân biệt MT cùng số của hai lộ trình. */
   attemptId: d.id, tenHv: d.student.name, lop: d.classCode,

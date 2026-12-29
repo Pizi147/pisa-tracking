@@ -5,7 +5,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { Nhan, O_CHIP_XUONG_DONG, type ToneNhan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { NHAN_SAU_THI, chuGradeKyThi, chuWDauVao, oWDauVao, diemW12, duongHoSoHocVien, hienTargetKck, ngay, tenKyNang, tenMt0DauVao, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
+import { NHAN_SAU_THI, chuGradeKyThi, chuWDauVao, oWDauVao, diemW12, duongHoSoHocVien, hienTargetKck, ngay, overallTam, tenKyNang, tenMt0DauVao, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { toneHuong } from './CacLoTrinh.tsx';
 import { OTuanDay } from '../../ui/TuanDayGv.tsx';
@@ -102,6 +102,11 @@ const diem5 = (l: Luot) => {
   const d = (k: string) => l.kyNang.find((x) => x.k === k)?.diem ?? null;
   return { l: d('listening'), r: d('reading'), ...diemW12(d), s: d('speaking'), w: d('writing') };
 };
+/** N539 ㉔: Overall một lượt FT; lượt thiếu kỹ năng ghi số tạm kèm "3/4 kỹ năng". */
+const ovrLuot = (l: Luot) => {
+  const d = diem5(l), tam = l.overall === null && l.trangThai !== 'cancelled' ? overallTam({ listening: d.l, reading: d.r, writing: d.w, writing1: d.w1, writing2: d.w2, speaking: d.s }) : null;
+  return tam ? <>{b1(tam.v)}<span className="font-normal text-slate-400"> · {t('{du} kỹ năng', { du: tam.du })}</span></> : b1(l.overall);
+};
 /** "+0.5" · "−0.5" · "±0.0" — dấu đi cùng màu (không chỉ màu). */
 function Chenh({ moi, cu, duoi }: { moi: number | null; cu: number | null; /** dòng riêng dưới số (bảng 1440 — cột không nở) */ duoi?: boolean }) {
   if (moi === null || cu === null) return null;
@@ -162,7 +167,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
                   {ft ? (
                     <>
                       {(['l', 'r', 'w1', 'w2', 's'] as const).map((k) => <td key={k} className={tdSo}>{b1(diem5(l)[k])}</td>)}
-                      <td className="px-3 text-center font-semibold tabular-nums text-slate-100">{b1(l.overall)}</td>
+                      <td className="px-3 text-center font-semibold tabular-nums text-slate-100">{ovrLuot(l)}</td>
                       <td className="px-3 text-center tabular-nums">{laDv(l) ? null : b1(l.kyVong)}</td>
                     </>
                   ) : (
@@ -211,7 +216,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
               {!huy && (ft
                 ? <dl className="m-0 mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px]">
                     <dt className="text-slate-500">{t('Điểm')}</dt><dd className="m-0 tabular-nums">{(() => { const d = diem5(l); return `L ${b1(d.l)} · R ${b1(d.r)} · W1 ${b1(d.w1)} · W2 ${b1(d.w2)} · S ${b1(d.s)}`; })()}</dd>
-                    <dt className="text-slate-500">Overall</dt><dd className="m-0 tabular-nums">{b1(l.overall)}</dd>
+                    <dt className="text-slate-500">Overall</dt><dd className="m-0 tabular-nums">{ovrLuot(l)}</dd>
                     {!laDv(l) && <><dt className="text-slate-500">{t('Kỳ vọng')}</dt><dd className="m-0 tabular-nums">{b1(l.kyVong)}</dd></>}
                   </dl>
                 : <div className="mt-1.5">{l.kyNang.map((k) => (

@@ -79,6 +79,16 @@ export const bandTieuChi = (c: readonly number[]): number => lamTronXuongNua(c.r
 /** N169 (W): band Writing = (W1 + W2 × 2) / 3 làm tròn XUỐNG về 0.5. Một hàm cho máy chủ (`writingBand`) và xem trước web. */
 export const bandWriting = (w1: number, w2: number): number => lamTronXuongNua((w1 + w2 * 2) / 3);
 
+/**
+ * N539 ㉔ (chủ SP 29/12): MT thiếu kỹ năng → mọi chỗ HIỆN Overall ghi trung bình các kỹ năng đã có kèm "3/4 kỹ năng". CHỈ để hiện: kết luận, SOS, báo cáo vẫn đọc Overall
+ * đủ bốn kỹ năng. Đủ bốn hoặc chưa có kỹ năng nào → null. Writing chỉ tính khi có W (hoặc đủ W1, W2).
+ */
+export function overallTam(b: { [k in 'listening' | 'reading' | 'writing' | 'writing1' | 'writing2' | 'speaking']?: number | null } | null | undefined): { v: number; du: string } | null {
+  if (!b) return null;
+  const co = [b.listening, b.reading, b.writing ?? (b.writing1 != null && b.writing2 != null ? bandWriting(b.writing1, b.writing2) : null), b.speaking].filter((x): x is number => x != null);
+  return co.length && co.length < 4 ? { v: roundToHalf(co.reduce((s, x) => s + x, 0) / co.length), du: `${co.length}/4` } : null;
+}
+
 export type KetQuaThiThat = {
   ovr: number | null; ketLuan: 'reached' | 'not_reached' | 'unknown';
   nhan: 'Đạt Target' | 'Chưa đạt Target' | 'Chờ kết quả thi thật' | 'Không thi' | 'Chờ đủ 4 kỹ năng' | 'Không có Target';

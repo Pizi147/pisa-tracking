@@ -463,6 +463,7 @@ export const EN_R1_EN = {
   'Head đọc lý do này khi duyệt.': 'The Head reads this reason when approving.',
   'Ví dụ: Gia đình đổi kế hoạch thi': 'E.g. the family changed the exam plan',
   'Đề xuất sửa lộ trình / thông tin khác…': 'Request a pathway / other change…',
+  'Đang lấy MT0 {d}': 'Using MT0 {d}',
   'Đang lấy từ MT{n} · gõ tay thì thay': 'Taken from MT{n} · typing replaces it',
   'Đủ L R W S thì Overall tự tính': 'Overall is calculated when L R W S are all filled in',
   'HV chưa có lộ trình — Dự kiến thi, Target, Điểm đầu vào sửa được sau khi HV vào lớp.': 'No pathway yet — Planned exam, Target and Entry score can be edited once the student joins a class.',

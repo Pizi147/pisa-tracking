@@ -68,7 +68,7 @@ export async function runPrDot20bTests(t: YThucTestKit) {
     assert(/else if \(x === '\/my-work' && !vuaTai\) invalidate\(duong\);/.test(doc('web/src/modules/classes/DauTrangLop.tsx')), 'trang lớp phải tự gọi viec-theo-em khi /my-work bị vô hiệu');
     assert(/!ct\.yeuCauCase && !ct\.interventions\.some\(\(x: any\) => x\.yeuCau\)/.test(doc('web/src/modules/cases/CapNhatTuan.tsx')), 'còn thẻ chờ thì phải gọi lại hộp duyệt');
     assert(/if \(thuong && !hoanTac\) quenBanXem\('\/yeu-cau', false\); else invalidate\('\/yeu-cau'\);/.test(doc('web/src/modules/cases/CapNhatTuan.tsx')), 'kết quả PA');
-    for (const f of ['web/src/modules/fasttrack/ScoreEntry.tsx', 'web/src/modules/cham/LuoiThuong.tsx']) assert(/\.\.\.\(r\?\.dao && !r\.tuDong \? \[\] : \['\/my-work'\]\)/.test(doc(f)), f);
+    for (const f of ['web/src/modules/fasttrack/ScoreEntry.tsx', 'web/src/modules/cham/LuoiThuong.tsx']) assert(/\.\.\.\(r\?\.dao && !r\.tuDong( && !r\.doiViec)? \? \[\] : \['\/my-work'\]\)/.test(doc(f)), f);
   });
 
   /* ---------- máy chủ ---------- */
@@ -146,7 +146,7 @@ export async function runPrDot20bTests(t: YThucTestKit) {
       }
     });
 
-    await checkAsync('D20B-8 · máy chủ: sửa đè điểm có dấu `dao` (không hệ quả) thì danh sách việc và số chờ duyệt y nguyên; nhập lần đầu không có dấu', async () => {
+    await checkAsync('D20B-8 · máy chủ: lưu điểm có `dao` mà không kèm `doiViec` thì danh sách việc và số chờ duyệt y nguyên; nhập lần đầu luôn kèm `doiViec`', async () => {
       const o = conn.prepare(`SELECT a.id AS at, sc.skill, sc.band FROM assessment_scores sc JOIN assessment_attempts a ON a.id = sc.attempt_id
         WHERE a.kind = 'mock' AND a.status != 'cancelled' AND sc.band BETWEEN 3 AND 7 AND sc.skill IN ('listening','reading','writing1','writing2','speaking') ORDER BY sc.skill, a.id DESC`).all() as any[];
       const chon = ['listening', 'reading', 'writing1', 'writing2', 'speaking'].flatMap((k) => o.filter((x) => x.skill === k).slice(0, 2));
@@ -155,16 +155,16 @@ export async function runPrDot20bTests(t: YThucTestKit) {
       for (const x of chon) {
         const a = await chup(VAI, ds);
         const r = await goi(QT, `/attempts/${x.at}/scores/${x.skill}`, 'PUT', { band: x.band + 0.5 });
-        if (r.ma !== 200 || !r.j?.dao || r.j.tuDong) continue;
+        if (r.ma !== 200 || !r.j?.dao || r.j.tuDong || r.j.doiViec) continue;
         coDao += 1;
         const lech = doi(a, await chup(VAI, ds));
-        assert(!lech.length, `${x.skill}: ${lech.join(' · ')} đã đổi dù có dấu dao`);
+        assert(!lech.length, `${x.skill}: ${lech.join(' · ')} đã đổi dù không có dấu doiViec`);
       }
-      assert(coDao >= 2, `cần ít nhất 2 lần sửa đè có dấu, mới có ${coDao} / ${chon.length}`);
+      assert(coDao >= 2, `cần ít nhất 2 lần sửa đè không đổi việc, mới có ${coDao} / ${chon.length}`);
       const trong = conn.prepare(`SELECT sk.attempt_id AS at, sk.skill FROM attempt_skills sk JOIN assessment_attempts a ON a.id = sk.attempt_id LEFT JOIN assessment_scores sc ON sc.attempt_id = sk.attempt_id AND sc.skill = sk.skill
         WHERE a.kind = 'mock' AND a.status = 'planned' AND sc.id IS NULL AND sk.skill IN ('listening','reading') ORDER BY a.id LIMIT 5`).all() as any[];
       let nhapDau = 0;
-      for (const x of trong) { const r = await goi(QT, `/attempts/${x.at}/scores/${x.skill}`, 'PUT', { band: 5 }); if (r.ma === 200) { nhapDau += 1; assert(!r.j?.dao, 'nhập lần đầu không được có dấu dao'); } }
+      for (const x of trong) { const r = await goi(QT, `/attempts/${x.at}/scores/${x.skill}`, 'PUT', { band: 5 }); if (r.ma === 200) { nhapDau += 1; assert(r.j?.dao && r.j.doiViec, 'nhập lần đầu: có Hoàn tác (N539 ⑦) và dấu doiViec'); } }
       assert(nhapDau > 0 || !trong.length, 'không nhập được ô trống nào');
     });
   } finally { may.close(); }
