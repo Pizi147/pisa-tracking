@@ -28,6 +28,7 @@ import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
 import { KHONG_NANG_SQL, LOAI_BP_SQL, tenHop, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, INTERVENTION_KIND_LABEL, tenKhac, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, gvDangXem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
+import { cnAdminXemXong, cnPhamViViec, gopCn, nguoiCuaCn, nguoiPhamViViec } from '../worklist/xemViec.ts';
 import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { mocLoTrinh } from '../../../shared/domain/chuyenLop.ts';
@@ -42,7 +43,7 @@ import { giaoCuaDong, khoaCoKhan, laViecCase, nhomCuaViec } from '../../../share
 import { LOC_NHANH, khopLocNhanh, type LocNhanh } from '../../../shared/domain/congViec.ts';
 import { tabAdminCua } from '../../../shared/domain/congViecNhe.ts';
 import { boDau } from '../../../shared/huongDan/kieu.ts';
-import { badRequest } from '../util.ts';
+import { badRequest, forbidden } from '../util.ts';
 import { tenBaiTu } from '../normal/regular.ts';
 import { CON_LAM, HOAT_DONG_O } from '../worklist/hieuLuc.ts';
 import { cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBcPh.ts';
@@ -764,8 +765,8 @@ const chuTim = (s: string) => boDau(s).toLowerCase().trim();
 export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean; tu?: string; den?: string; sau?: string; khoa?: string;
   /** N226 L-VT3: người khác xem — bỏ việc tay tự giao (của người không phải `x`). */ boTuGiao?: boolean;
   /** N274 (PR-59): Leader xem nhiều người — `ai` = tập người (`x` là người xem); `boQl` = "Của GV": bỏ việc quản lý của Head / GĐCN / QT (như `ownerQl` ở /my-work). */
-  ai?: readonly number[]; boQl?: boolean; /** N539 ⑯: Admin xem: việc người khác chỉ ở các chi nhánh này, không Case, PA. */ cnAdmin?: readonly (number | null)[] | null; /** Bỏ Case, PA (Admin xem một người). */ boCase?: boolean; /** N274: chi nhánh đang chọn ở Công việc (chế độ nhiều người). */ cn?: number | null;
-  /** Đợt 39a-3: xem MỘT người khác — chỉ việc ở các chi nhánh này (null = mọi chi nhánh). */ chiCn?: readonly number[] | null;
+  ai?: readonly number[]; boQl?: boolean; /** N539 ⑯: bỏ Case, PA của người khác (Admin xem). */ boCase?: boolean; /** N274: chi nhánh đang chọn ở Công việc. */ cn?: number | null;
+  /** Đợt 39a-3, N549: việc người khác chỉ ở các chi nhánh này (null = mọi chi nhánh). */ chiCn?: readonly number[] | null;
   /** N234 PR-C: trang Công việc của Admin — nhóm / số theo tab Admin (`tabAdminCua`: Điểm · Báo cáo PH…). */ tabAdmin?: boolean;
   /** Chủ SP 24/12: bộ lọc đang bật ở Công việc — loại việc (link chuông, Tổng quan), khung lớp, hạn. */ loai?: string; khung?: string; loc?: string };
 /** Khoá các việc đã xong từng bật Khẩn cấp (cùng khoá `ganKhan`; việc tay đã xong vẫn tính) — một câu theo khoá chính, chỉ khi lọc Khẩn cấp. */
@@ -787,6 +788,12 @@ export function daXongCuaNguoi(p: Principal, nguoi: number, o: LocDaXong, dang =
   const { xemViec, pv, x } = dang;
   return daXongCua(x, { ...o, boTuGiao: true, chiCn: pv.branchIds, boCase: xemViec === 'cham-diem' });
 }
+/** N274, N549: Đã xong của NHIỀU người: "Tất cả" (mình + mọi người trong phạm vi) · "gv" (người trong phạm vi, không việc quản lý). Mỗi người cùng tập với `daXongCuaNguoi`. */
+export function daXongPhamVi(p: Principal, kieu: 'tat-ca' | 'gv', o: LocDaXong) {
+  const cnAdmin = cnAdminXemXong(p), ai = nguoiPhamViViec(p, kieu) ?? (cnAdmin && nguoiCuaCn(p, cnAdmin));   // N539 ⑯
+  if (!ai) throw forbidden('Bạn chỉ xem được việc của mình.');
+  return daXongCua(p, { ...o, ai: kieu === 'tat-ca' ? [p.userId, ...ai] : ai, boQl: kieu === 'gv', chiCn: cnAdmin ? gopCn(cnAdmin) : cnPhamViViec(p, kieu), boCase: !!cnAdmin });
+}
 export function daXongCua(x: Principal, o: LocDaXong) {
   const homNay = demoToday();
   const moc = addDaysIso(homNay, -DA_XONG_NGAY);
@@ -806,26 +813,22 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   }
   if (o.boTuGiao || o.ai) ds = ds.filter((v) => !(v as { tuGiao?: boolean }).tuGiao || (!o.boTuGiao && v.ownerId === x.userId));
   if (o.boQl) { const ql = nguoiQuanLy(); ds = ds.filter((v) => !viecQuanLy(v, ql)); }
-  const cnDong = (v: ViecXong) => (v.classId != null ? bangLop().get(v.classId)?.branchId : null) ?? v.cn ?? null;
-  if (o.chiCn) {
-    /* HV không còn lớp: theo chi nhánh của HV (một câu, chỉ khi có dòng như vậy); vẫn không rõ thì bỏ, như "Tất cả" — GV dạy hai chi nhánh, trước đây lộ HV chi nhánh kia.
-       Việc tay "Toàn hệ thống" không lớp, không HV: giữ, như lúc đang mở (`viecCuaNguoi`); có gắn HV (`hocVienLienQuan`) thì vẫn là không rõ. */
-    const toanHt = (v: ViecXong) => v.group === 'mgmt' && v.classId == null && v.studentId == null && !(v as { hocVienLienQuan?: string }).hocVienLienQuan;
-    const hv = [...new Set(ds.filter((v) => v.studentId != null && cnDong(v) == null).map((v) => v.studentId))];
+  /* Một phép lọc cho "Tất cả", "Của GV" và chọn một người (N549: cùng tập, cùng số đếm). Chi nhánh của dòng: lớp → `cn` → HV không còn lớp thì chi nhánh của HV (một câu, chỉ khi có dòng như vậy). */
+  const chiCn = o.ai && o.chiCn === undefined ? [] : o.chiCn;   // xem nhiều người mà không nói chi nhánh nào: chỉ việc của mình
+  const cuaToi = (v: ViecXong) => !!o.ai && v.mine !== false;   // `x` là người xem: việc của chính mình không lọc theo quyền
+  if (chiCn || o.cn != null) {
+    const cnLop = (v: ViecXong) => (v.classId != null ? bangLop().get(v.classId)?.branchId : null) ?? v.cn ?? null;
+    const hv = [...new Set(ds.filter((v) => v.studentId != null && cnLop(v) == null).map((v) => v.studentId))];
     const cnHv = new Map(hv.length ? (db().prepare('SELECT id, branch_id AS cn FROM students WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(hv)) as { id: number; cn: number | null }[]).map((r) => [r.id, r.cn]) : []);
-    ds = ds.filter((v) => { const cn = cnDong(v) ?? cnHv.get(v.studentId!); return cn != null ? o.chiCn!.includes(cn) : toanHt(v); });
-  }
-  if (o.ai) {
-    /* N274 · N273 c7 (bấm thử PR-59): nhiều người — dòng người khác làm chỉ khi chi nhánh của dòng (lớp → `cn`) trong grant người xem; chi nhánh đang chọn lọc mọi dòng.
-       Dòng không rõ chi nhánh của người khác: bỏ (quyền trước). */
-    const g = o.cnAdmin ?? x.grants.map((r) => r.branchId), het = g.includes(null);
+    /* Không rõ chi nhánh thì bỏ, trừ việc tay "Toàn hệ thống" không lớp, không HV: giữ, như lúc đang mở (`viecCuaNguoi`); có gắn HV (`hocVienLienQuan`) thì vẫn là không rõ. */
+    const toanHt = (v: ViecXong) => v.group === 'mgmt' && v.classId == null && v.studentId == null && !(v as { hocVienLienQuan?: string }).hocVienLienQuan;
     ds = ds.filter((v) => {
-      const cn = cnDong(v);
+      const cn = cnLop(v) ?? cnHv.get(v.studentId!) ?? null;
       if (o.cn != null && cn != null && cn !== o.cn) return false;
-      return v.mine !== false || (cn != null && (het || g.includes(cn)) && !(o.cnAdmin && laViecCase(v)));
+      return !chiCn || cuaToi(v) || (cn != null ? chiCn.includes(cn) : toanHt(v));
     });
   }
-  if (o.boCase) ds = ds.filter((v) => !laViecCase(v));
+  if (o.boCase) ds = ds.filter((v) => cuaToi(v) || !laViecCase(v));
   if (o.lop) ds = ds.filter((v) => v.classId === o.lop);
   if (o.loai) ds = ds.filter((v) => v.group === o.loai);
   if (o.khung) ds = ds.filter((v) => !v.khung || v.khung === o.khung);

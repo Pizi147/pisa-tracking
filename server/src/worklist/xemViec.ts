@@ -65,8 +65,7 @@ function luatChon(p: Principal): { vai: ReadonlySet<string>; cn: number | null }
 export const coBoChonNguoi = (p: Principal): boolean => luatChon(p).length > 0;
 /** Chi nhánh số liệu khi xem người đã chọn (null = mọi chi nhánh) — như `phamViHoSoGv().branchIds`. */
 export const cnLuatChon = (p: Principal): number[] | null => {
-  const l = luatChon(p);
-  return l.some((x) => x.cn === null) ? null : [...new Set(l.map((x) => x.cn as number))];
+  return gopCn(luatChon(p).map((l) => l.cn));
 };
 
 /**
@@ -97,14 +96,20 @@ export function nguoiChonDuoc(p: Principal, chiNguoi?: number): NguoiChon[] {
  * `null` = không có quyền xem việc người khác. Không gồm chính người xem.
  */
 export function nguoiPhamViViec(p: Principal, kieu: 'tat-ca' | 'gv'): number[] | null {
+  const luat = luatPhamVi(p, kieu);
+  return luat.length ? nho(`n274:nguoi:${p.userId}:${kieu}`, () => nguoiTheoLuat(p, luat).map((n) => n.id)) : null;
+}
+/** N549: chi nhánh của phạm vi trên (null = mọi chi nhánh), chỉ từ vai được xem việc người khác: Head kiêm GV chi nhánh kia không xem người ở đó, như khi chọn từng người. */
+export const cnPhamViViec = (p: Principal, kieu: 'tat-ca' | 'gv'): number[] | null => gopCn(luatPhamVi(p, kieu).map((l) => l.cn));
+export const gopCn = (cns: readonly (number | null)[]): number[] | null => (cns.includes(null) ? null : [...new Set(cns as number[])]);
+function luatPhamVi(p: Principal, kieu: 'tat-ca' | 'gv'): ReturnType<typeof luatChon> {
   const luat = luatChon(p);
   if (phamViXemViec(p) === 'het') {
     for (const g of p.grants) {
       if (g.roleKey === 'cx' && (kieu === 'tat-ca' || g.vaiThat !== 'lead_consultant')) luat.push({ vai: new Set(Object.keys(LOAI_VAI)), cn: g.branchId });
     }
   }
-  if (!luat.length) return null;
-  return nho(`n274:nguoi:${p.userId}:${kieu}`, () => nguoiTheoLuat(p, luat).map((n) => n.id));
+  return luat;
 }
 
 /** N539 ⑯: chi nhánh Admin xem Đã xong của mọi người như Head (chỉ grant vai Admin: Admin kiêm GV chi nhánh khác không xem người ở đó). `null` = không xem theo vai Admin. */

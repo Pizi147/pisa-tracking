@@ -108,7 +108,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
   }));
   check('62d-16c · web Admin: Đã xong gửi "Tất cả" như Head, không khoá ở việc chấm; cột nhóm có mục của việc đã xong; dòng đã xong ghi người làm', () => {
     const tab = web('modules/congViec/HoTroHocVienTab.tsx');
-    assert(/else if \(laQuanLy && nguoi !== 'toi'\) \{ qsDx\.set\('nguoi', nguoi\)/.test(tab) && !/qsDx\.set\('loai', 'score'\)/.test(tab), 'tham số');
+    assert(/else if \(laQuanLy && nguoi !== 'toi'\) qsDx\.set\('nguoi', nguoi\)/.test(tab) && !/qsDx\.set\('loai', 'score'\)/.test(tab), 'tham số');
     const diem = { group: 'score', key: 'score:1' };
     bang(d.tabCuaAdmin([diem], { 'y-thuc': 2, 'tat-ca': 3, khong: 0 }).includes('y-thuc') || d.TAB_CV.some((k: string) => d.tabCuaAdmin([diem], { [k]: 1 }).includes(k)), true, 'mục của việc đã xong');
     bang(d.tabCuaAdmin([diem], { [d.TAB_CV[0]]: 0 }).join(), d.TAB_ADMIN.join(), 'mục trống');
@@ -211,6 +211,66 @@ export async function runPrDot62dTests(t: YThucTestKit) {
       xoaNho(); const r = dx.daXongCuaNguoi(p, gv, {}); bang([khoaCua(r.ds), tong(r.dem)], [[...mong].sort(), mong.length], ten);
     }
   }));
+
+  check('62d-1e · N549: "Tất cả" = hợp việc của từng người, cùng số đếm: có HV không còn lớp của chi nhánh mình và việc Toàn hệ thống; không lộ HV chi nhánh khác, kể cả với Head kiêm GV chi nhánh kia; chọn chi nhánh thì lọc cả hai', thu(() => {
+    const T = week.mondayOf(TODAY) as string, gv = nguoi(['teacher', ['MB', 'CP']]), gvMb = nguoi(['teacher', ['MB']]), tvv = nguoi(['consultant', ['MB']]), qt = nguoi(['system_admin', []]);
+    const lop = (cn: number) => { const start = addDays(T, -70); return intake.createClass(P.admin, { code: `${cn === MB ? 'MB' : 'CP'} D62D-TC-${++so}`, branchId: cn, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number; };
+    const lopMb = lop(MB), lopCp = lop(CP);
+    const hv = (cn: number, coLop: boolean) => {
+      const sid = them(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`, `PISA-D62D-${++so}`, `Học viên D62D ${so}`, `hoc vien d62d ${so}`, cn, NOW);
+      if (coLop) them(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`, sid, cn === MB ? lopMb : lopCp, addDays(T, -70), NOW);
+      return sid;
+    };
+    const ph = (ai: number, cn: number, coLop: boolean) => {
+      const id = them(`INSERT INTO viec_bao_ph (nhan, han, trang_thai, tao_luc, student_id, phu_trach_id) VALUES ('Report 1', ?, 'xong', ?, ?, ?)`, TODAY, NOW, hv(cn, coLop), ai);
+      them(`INSERT INTO viec_bao_ph_lan (viec_id, ngay, ket_qua, ghi_boi, ghi_luc) VALUES (?, ?, 'da_bao', ?, ?)`, id, TODAY, ai, `${TODAY}T03:00:00.000Z`);
+      them('INSERT OR REPLACE INTO viec_xong_nguoi (khoa, nguoi, xong, cn) VALUES (?,?,?,?)', `bao-ph:${id}`, ai, TODAY, cn);   // sổ người làm lúc xong: `gvMb`, `tvv` có việc ở chi nhánh không thuộc về
+      return `bao-ph:${id}`;
+    };
+    const tay = (ai: number, cn: number | null, hvId?: number) => {
+      const id = them(`INSERT INTO tasks (code, title, kind, branch_id, assignee_user_id, created_by, due_date, progress, completed_at, created_at) VALUES (?,?, 'branch_ops', ?,?,?,?, 'done', ?,?)`,
+        `D62D-TC-${++so}`, `Việc tay ${so}`, cn, ai, P.admin.userId, TODAY, `${TODAY}T03:00:00.000Z`, NOW);
+      if (hvId) them('INSERT INTO task_students (task_id, student_id, created_at) VALUES (?,?,?)', id, hvId, NOW);
+      return `mgmt:${id}`;
+    };
+    /* Việc của `gv` (dạy hai chi nhánh), `gvMb`, `tvv`: đủ nhiều để qua trang. */
+    const mb: string[] = [], cp: string[] = [], chung: string[] = [];
+    for (let i = 0; i < 8; i++) { mb.push(ph(gv, MB, false), ph(gvMb, MB, false), ph(gv, MB, true)); cp.push(ph(gv, CP, false), ph(gvMb, CP, false), ph(gv, CP, true)); }
+    mb.push(tay(gv, MB), ph(tvv, MB, false)); cp.push(tay(gv, CP), ph(tvv, CP, false)); chung.push(tay(gv, null), tay(gvMb, null), tay(tvv, null));
+    const gan = tay(gv, null, hv(CP, false)), minhCp = ph(qt, CP, false);   // gắn HV, không rõ chi nhánh · việc của chính Quản trị, HV CP không còn lớp
+    const moi = new Set([...mb, ...cp, ...chung, gan, minhCp]), loc = (ds: any[]) => khoaCua(ds.filter((v) => moi.has(v.key)));
+    const xep = (...x: string[][]) => x.flat().sort();
+    const kiem = nguoi(['manager', ['MB']], ['teacher', ['CP']]), adKiem = nguoi(['office_admin', ['MB']], ['teacher', ['CP']]);
+    /** Đi hết các trang của một danh sách (`ai`: một người; không có: "Tất cả"). `null` = 403. */
+    const het = (u: number, ai?: number, cn?: number): any[] | null => {
+      const p = loadPrincipal(u), ds: any[] = []; let sau: string | undefined, dem = 0;
+      do {
+        xoaNho(); let r: any;
+        try { r = ai ? dx.daXongCuaNguoi(p, ai, { sau, cn }) : dx.daXongPhamVi(p, 'tat-ca', { sau, cn }); } catch (e: any) { if (e?.status === 403 || e?.status === 404) return null; throw e; }
+        ds.push(...r.ds); dem = tong(r.dem); sau = r.tiep ?? undefined;
+      } while (sau);
+      bang([ds.length, new Set(ds.map((v) => v.key)).size], [dem, dem], `${u} ${ai ?? 'Tất cả'} ${cn ?? ''}: số dòng tải hết, số khoá, số đếm`);
+      return ds;
+    };
+    for (const [ten, u, mong, chon] of [['Head MB', HEAD.userId, xep(mb, chung), 3], ['GĐCN MB', nguoi(['branch_director', ['MB']]), xep(mb, chung), 3], ['Head MB kiêm GV CP', kiem, xep(mb, chung), 3],
+      ['Admin MB', nguoi(['office_admin', ['MB']]), xep(mb, chung), 2], ['Admin MB kiêm GV CP', adKiem, xep(mb, chung), 2], ['Lead TVV MB', nguoi(['lead_consultant', ['MB']]), xep(mb, chung), 1],
+      ['CX MB', nguoi(['cx', ['MB']]), xep(mb, chung), 2], ['Head hai chi nhánh', nguoi(['manager', ['MB', 'CP']]), xep(mb, cp, chung), 3], ['QT', qt, xep(mb, cp, chung, [gan, minhCp]), 3]] as [string, number, string[], number][]) {
+      const a = het(u)!; bang(loc(a), mong, ten);
+      let so = 0;   // số người chọn được: CX, Admin không chọn TVV; Lead TVV chỉ chọn TVV
+      for (const ai of [gv, gvMb, tvv]) { const r = het(u, ai); if (!r) continue; so++; bang(khoaCua(a.filter((v) => moi.has(v.key) && v.ownerId === ai)), loc(r), `${ten}, chọn ${ai}`); }
+      bang(so, chon, `${ten}: số người chọn được`);
+    }
+    const headCp = het(P.cpManager.userId)!; bang(loc(headCp), loc(het(P.cpManager.userId, gv)!), 'Head CP: chỉ `gv` thuộc chi nhánh'); assert(!headCp.some((v) => mb.includes(v.key)), 'Head CP thấy MB');
+    for (const [cn, ds] of [[MB, mb], [CP, cp]] as const) {
+      bang(loc(het(qt, undefined, cn)!), xep(ds, chung, [gan], cn === CP ? [minhCp] : []), `QT lọc chi nhánh ${cn}`);
+      bang([gv, gvMb, tvv].flatMap((ai) => loc(het(qt, ai, cn)!)).sort(), xep(ds, chung, [gan]), `QT chọn từng người, chi nhánh ${cn}`);
+    }
+    assert(ma(() => dx.daXongPhamVi(loadPrincipal(gv), 'tat-ca', {})) === 403, 'GV xem Tất cả');
+    const adMb = vai(['office_admin', ['MB']]), link = (k: string) => ma(() => mo.moViecTheoKhoa(adMb, k));
+    bang([link(mb[0]), link(cp[0]) >= 403], [200, true], 'Admin mở bằng link: HV không còn lớp của MB, của CP');
+  }));
+  check('62d-1f · web: chọn một người thì tab Đã xong cũng gửi chi nhánh đang chọn, như "Tất cả"', () =>
+    assert(/if \(branchId && laQuanLy && nguoi !== 'toi'\) qsDx\.set\('branchId'/.test(web('modules/congViec/HoTroHocVienTab.tsx')), 'tham số branchId'));
 
   // ---------------------------------------------------------------- ⑱ Lead TVV chọn TVV ngay ở dòng
   const tuyen: any = await import('../yThuc/tuyen.ts'), baoPh: any = await import('../yThuc/baoPhTvv.ts');

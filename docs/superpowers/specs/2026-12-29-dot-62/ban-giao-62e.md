@@ -69,3 +69,14 @@ Máy kiểm giao diện: 3 "phải sửa" đều là thiếu `:focus-visible` tr
 - Khung Thi thật ở hồ sơ HV: chọn Học tiếp giữ lớp, tải lại trang, bấm Hoàn tác.
 
 Không có chú thích `ponytail:` mới. Ảnh tối 1440 (dữ liệu mẫu, không commit) ở scratchpad của phiên: `62e-doi-mt.png`, `62e-mo-lai-lop.png`.
+
+## N551: dòng Theo dõi Báo cáo PH (commit 6590767fa)
+"Thiếu 8 / 12 lớp | Báo cáo tháng 12", chiếm ô Lớp và ô HV, mã lớp thiếu ở title. Một lớp: mã lớp + "Thiếu báo cáo". Đủ: "Đủ 12 / 12 lớp". Tên gọn từ một hàm `tenDotBcPh` (`shared/domain/baoCaoPh.ts`); khoá dòng vẫn dùng `tenBaoCaoPh`, tên và tin đã lưu từ trước đọc ra cũng gọn.
+Phép kiểm cũ đổi theo N551: PR85-②, N234, N298Han, 39a3; thêm ca ở 23b. `tsc` sạch, 687 phép kiểm liên quan đạt, chưa chạy check đầy đủ. Đã mở xem bằng Admin và GV: danh sách, panel, Đã xong, Đang theo dõi (cả tên cũ), chuông.
+
+### Rà ô bị cụt, chín vai, 1280 · 1440 · 1787, dữ liệu mẫu 14/09
+GV, GVCN, Head, GĐCN, Admin, TVV, Lead TVV, BPXL, CX × Chưa xong, Tất cả, Đã xong, Đang theo dõi, và lúc mở panel. Đo chữ tràn bằng máy, chỉ xem tận mắt vài ảnh. Ô Lớp không cụt ở đâu. Không có chữ thừa để bớt, nên không sửa gì thêm. Còn lại, đều phải đổi bề rộng cột hoặc bố cục:
+1. GV, 1280, Đã xong và Tất cả: tên dài "Nguyễn Phương Thảo CT" cụt 11 px, vì cột Lớp của tôi chiếm bên phải. Rê chuột thấy đủ.
+2. GV, 1280 và 1440: ô Việc cụt câu ghi vi phạm GV tự gõ ("Nói lời thiếu tôn trọng…"). 1787 đủ.
+3. 1787, đang mở panel: ô Việc hụt 2–22 px ở "Meeting CX/GĐCN", "Không nâng bậc VP", "từ MB FOU 25", "W2 SEP". 1280 và 1440 không bị.
+4. Tab Đang theo dõi: dòng Báo cáo PH chỉ có tên đợt ở ô HV, ô Việc trống, không có "Thiếu 8 / 12 lớp" (có từ trước N551).
