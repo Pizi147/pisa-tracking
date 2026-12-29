@@ -16,7 +16,7 @@ Nhánh `claude/dot-62k-band-diem`, cắt từ `01c041696`. Không migrate, khôn
 - Lần ghi cũ có "dự kiến" vẫn đọc được ở Lịch sử. Sửa lần đó thì máy chủ giữ nguyên số cũ (`suaKetQua`).
 - **Luật kết thúc PA không đổi.** PA một buổi và Bổ trợ miễn phí vẫn đọc số trong dữ liệu để biết lần cuối, bỏ ô không làm luật nào mất số.
 
-## Kiểm
+## Kiểm (① ②)
 - `prDot62k` 7 phép; D62k-1, 3, 4 đỏ trước khi sửa. 27 tệp liên quan: 981 đạt, 2 đỏ (`prDot28a` GB-8: 35 lượt trên trần 34; GB-13: 17 trên trần 16). Hai phép này đỏ y hệt ở `01c041696`, thuộc phần 62b.
 - `tsc` web và `build:server` sạch. Chưa chạy `npm run check` đầy đủ.
 

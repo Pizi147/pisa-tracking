@@ -180,6 +180,22 @@ export async function runPrDot62kTests(t: YThucTestKit) {
     bang([d.docDiemChot(x.diemChot), x.followups[0].metrics], [null, cau('reading', 18, 25)], 'điểm cũ');
   }));
 
+  check('D62k-21 · Khối điểm theo chương trình của Case, không theo lớp HV đang học; nháp cũ có điểm vẫn chốt được; sửa kết quả cuối của Case lớp thường giữ điểm cũ', thu(() => {
+    const loTrinhFou = one('SELECT cycle_id FROM sos_cases WHERE id = ?', caseMoi('reading', 'MB FOU 12').cid).cycle_id as number;
+    const { cid, id } = paCuoi();   // HV đang học Fast Track, Case của lộ trình lớp thường
+    conn.prepare('UPDATE sos_cases SET cycle_id = ? WHERE id = ?').run(loTrinhFou, cid);
+    conn.prepare('UPDATE case_interventions SET nhap_ket_qua = ? WHERE id = ?').run(JSON.stringify({ tienTrien: 'improved', nhanXet: KL, quyetDinh: { chon: 'ket_thuc_case', diem: O('cau', { cach: 'phu', phu: ['26'] }) } }), id); xoaNho();
+    const c = cases.caseDetail(QL, cid);
+    bang([c.ratio, d.kieuDiemCua('listening', c.ratio)], [true, null], 'form không có khối');
+    const loi = nemLoi(() => voiXacNhan(() => cases.updateResult(QL, id, cuoi({ metrics: cau('listening', 26) }), { boQuaKy: true })));
+    bang([loi?.status, loi?.message], [400, 'Lớp thường chốt Case bằng nhận xét, không ghi điểm.'], 'gửi điểm mới');
+    xoaNho(); bang(voiXacNhan(() => cases.updateResult(QL, id, cuoi(), { boQuaKy: true })).status, 'done', 'nháp cũ vẫn chốt được');
+    const CU = cau('listening', 18, 25);
+    conn.prepare('UPDATE case_followups SET metrics = ? WHERE id = ?').run(JSON.stringify(CU), lan(id).id); xoaNho();
+    voiXacNhan(() => cases.suaKetQua(QL, lan(id).id, cuoi({ note: `${KL}, đủ bốn tuần` }))); xoaNho();
+    bang([lan(id).note, JSON.parse(lan(id).metrics)], [`${KL}, đủ bốn tuần`, CU], 'sửa chữ giữ điểm cũ');
+  }));
+
   check('D62k-12 · Mở lại Case: điểm cũ còn ở Lịch sử; chốt lại không ghi điểm thì không hiện điểm cũ; ghi thì hiện điểm mới', thu(() => {
     const { cid } = caseMoi('listening');
     chot(cid, band('listening', 6));

@@ -5,7 +5,8 @@ import { MAU_NOI_DUNG_PA, tachMau, tuLamTheoNguoiGui, type TheYeuCauDto } from '
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 
 /* Dòng "Nhãn: giá trị" trong Hiện tại / Đề nghị: máy chủ ghép (Người dạy, Kết quả…) hoặc mẫu nội dung PA. */
-const NHAN_O = [...MAU_NOI_DUNG_PA, 'Người dạy', 'Kết quả', 'Tháng xử lý', 'Ngày xử lý', 'Đánh giá sau Case'];
+const NHAN_DIEM = 'Đánh giá sau Case';
+const NHAN_O = [...MAU_NOI_DUNG_PA, 'Người dạy', 'Kết quả', 'Tháng xử lý', 'Ngày xử lý', NHAN_DIEM];
 /* Chữ người gõ xen chữ hệ thống ("Không tiến bộ · Vẫn nghe sót"): dịch từng đoạn, đoạn người gõ giữ nguyên. */
 const chuO = (s: string) => s.split(' · ').map(dichDu).join(' · ');
 
@@ -14,10 +15,10 @@ const DiemSau = ({ chu }: { chu: string }) => { const [band, ...goc] = chu.split
 
 /** Một ô Hiện tại / Đề nghị: dòng đầu đậm, dòng "Nhãn: giá trị" thành cặp thẳng cột. */
 function Ben({ ds }: { ds: readonly string[] }) {
-  const rong = ds.some((x) => x.startsWith('Đánh giá sau Case: '));   // nhãn dài: cả ô nới cột nhãn để các dòng còn thẳng
+  const rong = ds.some((x) => x.startsWith(`${NHAN_DIEM}: `));   // nhãn dài: cả ô nới cột nhãn để các dòng còn thẳng
   return <>{ds.map((x, i) => (i === 0 ? <b key={i}>{chuO(x)}</b>
     : tachMau(x, NHAN_O).map(([nhan, gt], j) => (nhan
-      ? <span key={`${i}-${j}`} className={rong ? 'dyk-cap rong' : 'dyk-cap'}><i>{dich(nhan)}</i>{nhan === 'Đánh giá sau Case' ? <DiemSau chu={chuO(gt)} /> : <span><ChuNhe chu={gt} /></span>}</span>
+      ? <span key={`${i}-${j}`} className={rong ? 'dyk-cap rong' : 'dyk-cap'}><i>{dich(nhan)}</i>{nhan === NHAN_DIEM ? <DiemSau chu={chuO(gt)} /> : <span><ChuNhe chu={gt} /></span>}</span>
       : <span key={`${i}-${j}`}><ChuNhe chu={chuO(gt)} /></span>))))}</>;
 }
 
