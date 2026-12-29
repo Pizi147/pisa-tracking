@@ -10,6 +10,7 @@ import { HttpError, badRequest, forbidden, isIsoDate, notFound, nowIso } from '.
 import { notify, writeAudit } from '../platform/audit.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { demoToday } from '../demoConfig.ts';
+import { dsBaiQuaHan30 } from '../cham/baiQuaHan30.ts';
 import { luaChonCham, monNhomCham, noDiemKemTuan, type LuaChonCham } from './scoreDebt.ts';
 
 /** Quản lý chi nhánh của lớp đổi được (Head, GĐCN mang `manager`, QT — thiết kế N225). CX chỉ thấy tên (N52: CX không sửa học thuật — PTA 17/12). 0 câu. */
@@ -51,8 +52,14 @@ export function doiNguoiCham(p: Principal, body: Record<string, unknown>): LuaCh
   if (!ql && p.userId !== giu.userId && !hoanTac) throw forbidden('Chỉ người đang giữ bài hoặc quản lý chi nhánh đổi được người chấm.');
   if (body.theoDangDay === lc.theoDangDay) return traVe(classId, kn, tuan, lc);
   const mon = monNhomCham(classId, kn);
-  const bai = noDiemKemTuan(p, today, [classId]).filter((c) => !c.chamCheo && monNhomCham(classId, c.skill) === mon && c.tuanThi?.slice(0, 10) === tuan);
-  if (!bai.length) throw new HttpError(409, 'Nhóm bài này đã chấm xong — không còn bài để chuyển.');
+  let soBai = noDiemKemTuan(p, today, [classId]).filter((c) => !c.chamCheo && monNhomCham(classId, c.skill) === mon && c.tuanThi?.slice(0, 10) === tuan).length, qua30 = false;
+  /* Bài quá 30 ngày (N484) không còn là việc của GV, nhưng chưa có điểm thì quản lý vẫn chuyển được; chấm ở "Bài quá 30 ngày". */
+  if (!soBai) {
+    soBai = dsBaiQuaHan30(p, { classId }, true, today).rows!.filter((d) => !d.chung && monNhomCham(classId, d.skill) === mon && d.tuan === tuan).length;
+    if (soBai && !ql) throw forbidden('Bài đã quá 30 ngày: chỉ Head, GĐCN hoặc Quản trị đổi được người chấm.');
+    qua30 = soBai > 0;
+  }
+  if (!soBai) throw new HttpError(409, 'Nhóm bài này đã chấm xong — không còn bài để chuyển.');
   const sang = body.theoDangDay ? lc.dangDay : lc.lucThi;
   const khoa = `doi-cham:${classId}|${mon}|${tuan}`;
   tx(() => {
@@ -65,7 +72,7 @@ export function doiNguoiCham(p: Principal, body: Record<string, unknown>): LuaCh
     const ma = (db().prepare('SELECT code FROM classes WHERE id = ?').get(classId) as any)?.code ?? '';
     const nhom = `${tuanLich(tuan)} · ${tenMon(lop.ct, mon)} lớp ${ma}`;
     const aid = writeAudit({ actorUserId: p.userId, action: hoanTac ? 'doi_nguoi_cham.hoan_tac' : 'doi_nguoi_cham.doi', entityType: 'class', entityId: classId, entityLabel: nhom,
-      before: { mon, tuan, nguoiCham: giu.userId }, after: { mon, tuan, nguoiCham: sang.userId, soBai: bai.length } });
+      before: { mon, tuan, nguoiCham: giu.userId }, after: { mon, tuan, nguoiCham: sang.userId, soBai } });
     if (hoanTac) {
       /* Hoàn tác: gỡ chuông CHƯA ĐỌC của lần đổi cuối (N401 ⑪: mỗi lần một khoá, tin cũ hơn giữ) thay vì gửi chuông mới. */
       db().prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key = (SELECT dedup_key FROM notifications WHERE dedup_key >= ?1 AND dedup_key < ?1 || '}' ORDER BY id DESC LIMIT 1)`).run(khoa);
@@ -73,12 +80,12 @@ export function doiNguoiCham(p: Principal, body: Record<string, unknown>): LuaCh
     }
     const ten = p.fullName;
     if (sang.userId !== p.userId) {
-      notify({ nhom: 'viec', userId: sang.userId, kind: 'giao_viec', title: `${ten} chuyển ${bai.length} bài ${nhom} cho bạn chấm`, entityType: 'class', entityId: classId,
-        dedupKey: `${khoa}|${aid}`, duong: '/cong-viec', tay: true });
+      notify({ nhom: 'viec', userId: sang.userId, kind: 'giao_viec', title: `${ten} chuyển ${soBai} bài ${nhom} cho bạn chấm`, entityType: 'class', entityId: classId,
+        dedupKey: `${khoa}|${aid}`, duong: qua30 ? '/hoc-vien/luu-tru?tab=viec' : '/cong-viec', tay: true });
     }
     /* Quản lý bấm (không phải người đang giữ) → báo cả người bị chuyển đi. Tối đa hai chuông. */
     if (giu.userId !== p.userId) {
-      notify({ nhom: 'biet', userId: giu.userId, kind: 'giao_viec', title: `${ten} chuyển ${bai.length} bài ${nhom} sang ${sang.ten} chấm`, entityType: 'class', entityId: classId,
+      notify({ nhom: 'biet', userId: giu.userId, kind: 'giao_viec', title: `${ten} chuyển ${soBai} bài ${nhom} sang ${sang.ten} chấm`, entityType: 'class', entityId: classId,
         dedupKey: `${khoa}|${aid}`, duong: '/cong-viec' });
     }
   });

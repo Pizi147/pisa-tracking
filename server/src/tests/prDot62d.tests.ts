@@ -532,7 +532,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- N550 · mục "Lớp từng dạy" ở Danh sách HV
-  const hvl: any = await import('../classes/hocVienLop.ts'), caseMod: any = await import('../cases/cases.ts'), lopSvc: any = await import('../classes/classes.ts'), tq: any = await import('../worklist/tongQuan.ts'), qv: any = await import('../permissions.ts');
+  const hvl: any = await import('../classes/hocVienLop.ts'), caseMod: any = await import('../cases/cases.ts'), lopSvc: any = await import('../classes/classes.ts'), tq: any = await import('../worklist/tongQuan.ts'), scoreDebt: any = await import('../worklist/scoreDebt.ts'), qv: any = await import('../permissions.ts');
   const { PERMISSIONS: PM }: any = d, FT = classId('MB FT 101');
   const phanCong = (u: number, lop: number, tt = 'active', den: string | null = null) => them(`INSERT INTO teacher_assignments (class_id, user_id, skill, is_core, effective_from, effective_to, status, created_at) VALUES (?, ?, 'reading', 0, '2026-01-05', ?, ?, ?)`, lop, u, den, tt, NOW);
   /** GV `u` bị đổi khỏi lớp `n` ngày trước. */
@@ -551,6 +551,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
 
   check('62d-7a · N550 đổi GV: hết 30 ngày mà còn bài chưa chấm hoặc Case của lớp đó thì lớp vẫn ở mục và mở được (chỉ xem); Case xong thì rời, 403; GV lạ, GV chi nhánh khác không thấy; không vào số HV, số lớp', thu(() => {
     const cu = nguoi(['teacher', ['MB']]), la = nguoi(['teacher', ['MB']]), cp = nguoi(['teacher', ['CP']]); nhanTu(40); doiGv(cu, 40);
+    conn.prepare('UPDATE assessment_attempts SET deadline_override = ? WHERE class_id = ? AND o_cho_tu IS NOT NULL').run(addDays(TODAY, 2), FT);   // Đợt 63b: bài quá 30 ngày không giữ lớp; hạn còn mới thì còn là việc
     bang([mucCu(cu), moLop(cu), ghiDuoc(cu)], [[FT], 200, []], 'còn bài thi trước ngày đổi chưa chấm'); hetBai();
     bang([mucCu(cu), moLop(cu)], [[], 403], 'hết việc, hết hạn');
     const c = caseCua(cu); bang([mucCu(cu), moLop(cu), ghiDuoc(cu)], [[FT], 200, []], 'còn Case');
@@ -613,8 +614,10 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = '2025-12-31' WHERE class_id = ? AND skill = 'reading' AND status = 'active'`).run(FT); phanCong(moi, FT); nhanTu(40); doiGv(cu, 40);
     const o = all(`SELECT a.id, a.kind, kp.id ky, substr(kp.week_start, 1, 10) tuan FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.skill = 'reading' JOIN report_periods kp ON kp.id = k.planned_period_id
       WHERE a.class_id = ? AND a.kind = 'mock' AND a.status != 'cancelled' AND k.required = 1 AND k.sit_status NOT IN ('cancelled', 'absent') AND kp.week_start BETWEEN '2026-01-05' AND ? ORDER BY kp.week_start DESC, a.id`, FT, addDays(TODAY, -42));
-    const [a, b] = [o[0], o.find((x: any) => x.tuan !== o[0]?.tuan)]; assert(a && b, 'mẫu: cần hai tuần thi trước ngày đổi');
-    const cho = (x: any) => { conn.prepare('UPDATE assessment_attempts SET o_cho_tu = ? WHERE id = ?').run(x.tuan, x.id); conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill = 'reading'`).run(x.id); };
+    const cho = (x: any) => { conn.prepare('UPDATE assessment_attempts SET o_cho_tu = ?, deadline_override = ? WHERE id = ?').run(x.tuan, addDays(TODAY, 2), x.id); conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill = 'reading'`).run(x.id); };   // hạn còn mới: vẫn là việc (Đợt 63b)
+    for (const x of o) cho(x);   // chỉ lấy bài thật sự là việc chấm ở Công việc (`conBaiCham` hỏi cùng luật)
+    const viec = new Set((xoaNho(), scoreDebt.scoreDebtCells(HEAD, TODAY, null, [FT])).filter((c: any) => c.skill === 'reading' && c.userId === cu).map((c: any) => c.attemptId)), ds = o.filter((x: any) => viec.has(x.id)); hetBai();
+    const [a, b] = [ds[0], ds.find((x: any) => x.tuan !== ds[0]?.tuan)]; assert(a && b, 'mẫu: cần hai tuần thi trước ngày đổi');
     const chuyen = (x: any) => conn.prepare(`INSERT INTO doi_nguoi_cham (class_id, mon, tuan, tao_boi, tao_luc) VALUES (?, 'reading', ?, ?, ?)`).run(FT, x.tuan, HEAD.userId, NOW);
     const xem = () => [mucCu(cu), moLop(cu)], cham = (x: any) => [cu, moi, khac].map((u) => { xoaNho(); return qv.can(loadPrincipal(u), PM.SCORE_EDIT, { classId: FT, skill: 'reading', attemptId: x.id }); });
     cho(a); bang(xem(), [[FT], 200], 'còn bài của mình'); bang(cham(a).slice(0, 1), [true], 'chấm được bài của mình');
