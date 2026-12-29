@@ -1,4 +1,4 @@
-import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, laLoiTam, theoLo, theoLoJson, tx } from '../db.ts';
+import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, gapLoiTam, laLoiTam, theoLo, theoLoJson, tx } from '../db.ts';
 import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 import { guiLaiTinBanGiao, thuTinBanGiao } from './banGiao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
@@ -896,7 +896,8 @@ export function thiHanhLenhDenHan(homNay = demoToday(), /** Quét khi đọc: qu
       }));
     } catch (e) {
       kq.loi += 1;
-      if (laLoiTam(e)) { console.error('[chuyen-lop] máy bận, lượt sau làm lại', g.lop_nguon_id, e); break; }   // N546
+      const tam = gapLoiTam(e);   // N546: giữ hẹn, không ghi lỗi
+      if (tam) { console.error('[chuyen-lop] máy bận, lượt sau làm lại', g.lop_nguon_id, e); if (tam === 'dung') break; continue; }
       ghiLoiNhom(g, e, homNay);   // UPDATE loi ngoài tx đã cuộn lại
     }
   }
@@ -991,7 +992,7 @@ export function quetLenhDenHan(homNay = demoToday(), kem: readonly ViecQuet[] = 
   quetGop([{ khoa: 'quet:lenh', doc: [() => docNhomDenHan(homNay), () => docHenBatDau(homNay), () => docHenQuayLai(homNay, 3), () => docNhomDoi(homNay, QUET_DOI.toiDa), () => banGiaoCaseCho()], chay: () => {
     try { thiHanhLenhDenHan(homNay, 3_000); } catch (e) { console.error('[chuyen-lop] quét khi đọc', e); }
     /* OV-13m: Lộ trình mới sau thi "Hẹn bắt đầu" tới tuần — cùng lượt quét (lỗi đã bắt trong hàm). */
-    batDauHenDenHan(homNay);
+    batDauHenDenHan(homNay, 3_000);
     /* N224 ⑩: hẹn Quay lại học tới tuần — cùng lượt quét (lỗi từng em đã bắt trong hàm). */
     try { chayHenQuayLai(homNay, 3); } catch (e) { console.error('[quay-lai] quét khi đọc', e); }
     /* PC-GV-A: lịch đổi phân công GV tới tuần hiệu lực — cùng lượt quét (lỗi đã bắt trong hàm). */

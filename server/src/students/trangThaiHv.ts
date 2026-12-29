@@ -6,7 +6,7 @@
  *    lộ trình đã đóng (tạm dừng sau thi) / em kết thúc có KQ thi thật → panel Lộ trình mới; em kết thúc giữa khoá → đường Học lại sẵn có.
  */
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { chayHenNgay, db, docKhiMo, docTruocGhi, ghiGop, theoLo, tx } from '../db.ts';
+import { chayHenNgay, db, docKhiMo, docTruocGhi, gapLoiTam, ghiGop, theoLo, tx } from '../db.ts';
 import { choSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { khoangTamDung } from './tamDung.ts';
 import { dongXemMtThem, boChuongKetThuc, docTaoViec, gomKetThucHoc, khoaHenQuayLai, seGiaoTuyenLe, trongLuot, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
@@ -402,7 +402,7 @@ export function chayHenQuayLai(homNay = demoToday(), /** Rà #2939 ⑩-6: quét 
       console.error('[quay-lai] hẹn', id, msg);
       /* Rà #2939 ⑩-1: chỉ lỗi nghiệp vụ (4xx: lớp đóng, quyền, Target…) mới bỏ hẹn + báo; máy chủ bận (503), mất mạng Turso, lỗi 5xx → GIỮ hẹn, lượt sau thử lại.
          ponytail: lỗi không phải 4xx lặp mãi thì thử lại mỗi lượt quét (log), sửa dữ liệu / mã rồi tự chạy. */
-      if (!(e instanceof HttpError && e.status >= 400 && e.status < 500)) continue;
+      if (!(e instanceof HttpError && e.status >= 400 && e.status < 500)) { if (gapLoiTam(e) === 'dung') break; continue; }
       try {
         tx(() => {
           const r = db().prepare(HEN_CUA).get(id) as any;

@@ -15,7 +15,7 @@
  * Việc "Chọn bước tiếp" (QL / TVV): lộ trình FT mới nhất có kết quả, chưa chọn, em chưa Lưu trữ; hạn = hạn sau thi (OV-13q `trangThaiSauThi`), đỏ không chặn.
  */
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
-import { chayHenNgay, db, docKhiMo, docTruocGhi, ghiGop, laLoiTam, tx } from '../db.ts';
+import { chayHenNgay, db, docKhiMo, docTruocGhi, ghiGop, gapLoiTam, tx } from '../db.ts';
 import { HOAN_TAC_PHUT, chayCoChup, daoDuoc, daoLai, luuGhiDao, timGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import {
@@ -1102,10 +1102,11 @@ export const docHenBatDau = (homNay: string) => db().prepare(`SELECT id, buoc_ti
  * HẸN BẮT ĐẦU tới tuần (OV-13m) — cron Thứ Hai (`chotVangDinhKy`) + quét khi đọc (`quetLenhDenHan`). Một câu rẻ khi không có gì đến hạn; mỗi lộ trình một giao dịch, đọc lại
  * trong giao dịch (chạy hai lần liền → lần hai không làm gì). Ngày bắt đầu = đúng Thứ Hai đã hẹn (tuần đó là tuần 1), kể cả khi quét muộn. Quyền theo người đã chọn; Lịch sử, tin ghi hệ thống theo hẹn của họ (Đợt 62h).
  */
-export function batDauHenDenHan(homNay = demoToday()): number {
-  const ds = docHenBatDau(homNay);
+export function batDauHenDenHan(homNay = demoToday(), /** Quét khi đọc: quá bấy nhiêu ms thì để phần còn lại cho lượt sau. */ ms?: number): number {
+  const ds = docHenBatDau(homNay), batDau = Date.now();
   let n = 0;
   for (const { id, buoc_tiep: viec } of ds) {
+    if (ms !== undefined && Date.now() - batDau > ms) break;
     try {
       theoHen(NHAN_SAU_THI[viec as LuaChonSauThi], () => tx(() => {
         const c = docLoTrinh(id);
@@ -1142,7 +1143,9 @@ export function batDauHenDenHan(homNay = demoToday()): number {
       /* Không bắt đầu được (Target / lớp / quyền đổi sau khi hẹn): ghi MỘT lần, lộ trình về "Chọn bước tiếp" (việc hiện lại, hạn cũ), báo người đã chọn — không thử lại mãi. */
       const loi = String((e as Error)?.message ?? e).slice(0, 300);
       console.error('[buoc-tiep] hẹn bắt đầu', id, loi);
-      if (laLoiTam(e)) break;   // N546: máy bận, rớt mạng → giữ hẹn, lượt quét sau làm lại
+      const tam = gapLoiTam(e);   // N546: giữ hẹn, lượt quét sau làm lại
+      if (tam === 'dung') break;
+      if (tam) continue;
       try {
         tx(() => {
           const c = db().prepare('SELECT id, student_id, buoc_tiep, buoc_tiep_boi, buoc_tiep_hen, buoc_tiep_json FROM learning_cycles WHERE id = ? AND buoc_tiep_hen IS NOT NULL').get(id) as any;

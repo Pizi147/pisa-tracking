@@ -106,4 +106,89 @@ export async function runPrDot62jTests(t: any) {
       } finally { conn.prepare('DELETE FROM lenh_chuyen_lop WHERE id = ?').run(id); xoaNho(); }
     }
   });
+
+  check('D62j-5 · nhóm đầu lần nào cũng mất giao dịch: nhóm sau vẫn thi hành, nhóm đầu còn hẹn (đổi GV, chuyển lớp, hẹn sau thi)', () => {
+    const [lopDau, lopSau] = [LOP, LOP2].sort((a, b) => a - b);
+    const d1 = themDoi(lopDau, DEN), d2 = themDoi(lopSau, DEN);
+    for (let i = 0; i < 2; i++) rotMang(() => pc.apDoiDenHan(TODAY));
+    assert(doi(d1).tt === 'cho' && doi(d1).loi === null && doi(d1).thu_ngay === null && doi(d2).tt === 'da_ap', `đổi GV: ${JSON.stringify([doi(d1), doi(d2)])}`);
+    conn.prepare('DELETE FROM doi_phan_cong WHERE id = ?').run(d1);
+
+    const l1 = themLenh(hvCua(lopDau), lopDau, 'chuyen_lop', lopSau), l2 = themLenh(hvCua(lopSau), lopSau, 'chuyen_lop', lopDau);
+    for (let i = 0; i < 2; i++) rotMang(() => lenh.thiHanhLenhDenHan(DEN));
+    const [a, b] = [lenhCua(l1), lenhCua(l2)];
+    conn.prepare("DELETE FROM lenh_chuyen_lop WHERE id = ? AND trang_thai = 'cho'").run(l1);
+    assert(a.tt === 'cho' && a.loi === null && a.thu_ngay === null && b.tt === 'da_chuyen', `chuyển lớp: ${JSON.stringify([a, b])}`);
+
+    const cy = (conn.prepare('SELECT id FROM learning_cycles WHERE buoc_tiep IS NULL ORDER BY id LIMIT 2').all() as any[]).map((x) => x.id as number);
+    const cu = cy.map((id) => one('SELECT buoc_tiep, buoc_tiep_hen, buoc_tiep_boi, buoc_tiep_json, buoc_tiep_luc FROM learning_cycles WHERE id = ?', id));
+    try {
+      for (const id of cy) conn.prepare(`UPDATE learning_cycles SET buoc_tiep = 'hoc_tiep', buoc_tiep_hen = ?, buoc_tiep_boi = ?, buoc_tiep_json = '{}' WHERE id = ?`).run(DEN, P.admin.userId, id);
+      for (let i = 0; i < 2; i++) rotMang(() => bt.batDauHenDenHan(DEN));
+      const hen = cy.map((id) => one('SELECT buoc_tiep_hen h FROM learning_cycles WHERE id = ?', id).h);
+      assert(hen[0] === DEN && hen[1] === null, `hẹn sau thi: ${JSON.stringify(hen)}`);
+    } finally {
+      cy.forEach((id, i) => conn.prepare('UPDATE learning_cycles SET buoc_tiep = ?, buoc_tiep_hen = ?, buoc_tiep_boi = ?, buoc_tiep_json = ?, buoc_tiep_luc = ? WHERE id = ?').run(...['buoc_tiep', 'buoc_tiep_hen', 'buoc_tiep_boi', 'buoc_tiep_json', 'buoc_tiep_luc'].map((k) => cu[i][k]), id));
+      xoaNho();
+    }
+  });
+
+  await checkAsync('D62j-8 · trên Turso giả, luồng bị bỏ GIỮA lúc chuyển HV của nhóm đầu: hai lượt quét, nhóm đầu còn hẹn không dòng lỗi, nhóm sau chuyển xong đúng một lần', async () => {
+    const { chepDbKiem } = await import('./banSaoDb.ts');
+    const { moTursoGia } = await import('./prDot19.tests.ts');
+    const dbMod: any = await import('../db.ts');
+    const Database = (await import('libsql')).default;
+    const [lopDau, lopSau] = [LOP, LOP2].sort((a, b) => a - b), ROT = 'rớt giữa chừng 62j';
+    const l1 = themLenh(hvCua(lopDau), lopDau, 'chuyen_lop', lopSau), l2 = themLenh(hvCua(lopSau), lopSau, 'chuyen_lop', lopDau);
+    conn.prepare('UPDATE lenh_chuyen_lop SET ly_do = ? WHERE id = ?').run(ROT, l1);
+    const { tep } = chepDbKiem('62j');
+    conn.prepare('DELETE FROM lenh_chuyen_lop WHERE id IN (?, ?)').run(l1, l2);
+    const cu = db(), gia = await moTursoGia(tep), doc = new Database(tep), loi = console.error;
+    const hs = (id: number) => (doc.prepare('SELECT (SELECT COUNT(*) FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id = l.lop_dich_id) AS vao, l.trang_thai AS tt, l.loi, l.thu_ngay FROM lenh_chuyen_lop l WHERE l.id = ?').get(id) as any);
+    let rot = 0;
+    try {
+      dbMod.datKetNoiChoPhepKiem(dbMod.moKetNoiTurso(gia.url, 'gia')); xoaNho();
+      console.error = (...a: unknown[]) => { if (/lượt sau làm lại/.test(String(a[0]))) rot++; };
+      for (let i = 1; i <= 2; i++) {
+        await gia.cheDo({ boLuongKhiThay: ROT });   // rớt một lần mỗi lượt quét
+        lenh.thiHanhLenhDenHan(DEN); xoaNho();
+        if (i === 1) assert(hs(l2).tt === 'da_chuyen', `lượt đầu, nhóm sau: ${JSON.stringify(hs(l2))}`);
+      }
+      console.error = loi;
+      const [a, b] = [hs(l1), hs(l2)];
+      assert(rot === 2, `nhóm đầu rớt ${rot} lần`);
+      assert(a.tt === 'cho' && a.loi === null && a.thu_ngay === null && a.vao === 0, `nhóm đầu: ${JSON.stringify(a)}`);
+      assert(b.tt === 'da_chuyen' && b.vao === 1, `nhóm sau: ${JSON.stringify(b)}`);
+      await gia.cheDo({});
+      lenh.thiHanhLenhDenHan(DEN);
+      assert(hs(l1).tt === 'da_chuyen' && hs(l1).vao === 1, `mạng lại bình thường: ${JSON.stringify(hs(l1))}`);
+    } finally { console.error = loi; dbMod.datKetNoiChoPhepKiem(cu); xoaNho(); doc.close(); gia.dong(); }
+  });
+
+  check('D62j-6 · một lớp có hai lịch đổi GV tới hạn, lịch trước mất giao dịch: lịch sau của lớp đó đợi, không đổi ngược thứ tự', () => {
+    const d1 = themDoi(LOP, DEN), d2 = themDoi(LOP, addDays(DEN, 7));
+    try {
+      rotMang(() => pc.apDoiDenHan(TODAY));
+      assert(doi(d1).tt === 'cho' && doi(d2).tt === 'cho' && doi(d2).loi === null, JSON.stringify([doi(d1), doi(d2)]));
+    } finally { conn.prepare(`DELETE FROM doi_phan_cong WHERE id IN (?, ?) AND trang_thai = 'cho'`).run(d1, d2); xoaNho(); }
+  });
+
+  check('D62j-7 · rớt mạng liên tục: lượt quét khi đọc dừng đúng hạn giờ, không thử hết mọi nhóm; mọi hẹn còn nguyên', () => {
+    const cy = (conn.prepare('SELECT id FROM learning_cycles WHERE buoc_tiep IS NULL ORDER BY id LIMIT 5').all() as any[]).map((x) => x.id as number);
+    const d = [themDoi(LOP, DEN), themDoi(LOP2, DEN)], l = [themLenh(hvCua(LOP), LOP, 'dung_hoc', null), themLenh(hvCua(LOP2), LOP2, 'dung_hoc', null)];
+    try {
+      for (const id of cy) conn.prepare(`UPDATE learning_cycles SET buoc_tiep = 'hoc_tiep', buoc_tiep_hen = ?, buoc_tiep_boi = ?, buoc_tiep_json = '{}' WHERE id = ?`).run(DEN, P.admin.userId, id);
+      for (const [ten, quet] of [['đổi GV', () => pc.apDoiDenHan(TODAY, { ms: 50 })], ['chuyển lớp', () => lenh.thiHanhLenhDenHan(DEN, 50)], ['hẹn sau thi', () => bt.batDauHenDenHan(DEN, 50)]] as const) {
+        const dem = voiLoi(() => true, quet, 80);
+        assert(dem.mo === 1, `${ten}: thử ${dem.mo} nhóm`);
+      }
+      assert(d.every((id) => doi(id).tt === 'cho' && !doi(id).loi) && l.every((id) => lenhCua(id).tt === 'cho' && !lenhCua(id).loi)
+        && cy.every((id) => one('SELECT buoc_tiep_hen h FROM learning_cycles WHERE id = ?', id).h === DEN), 'mất hẹn');
+    } finally {
+      for (const id of cy) conn.prepare('UPDATE learning_cycles SET buoc_tiep = NULL, buoc_tiep_hen = NULL, buoc_tiep_boi = NULL, buoc_tiep_json = NULL WHERE id = ?').run(id);
+      for (const id of d) conn.prepare('DELETE FROM doi_phan_cong WHERE id = ?').run(id);
+      for (const id of l) conn.prepare('DELETE FROM lenh_chuyen_lop WHERE id = ?').run(id);
+      xoaNho();
+    }
+  });
 }
