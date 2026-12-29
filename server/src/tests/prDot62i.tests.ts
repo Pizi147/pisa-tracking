@@ -13,7 +13,7 @@ export async function runPrDot62iTests(t: any) {
   const { loadPrincipal } = await import('../permissions.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { createApp } = await import('../app.ts');
-  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts') as any;
+  const { xoaNho, soCauSql, voiXacNhan } = await import('../platform/nguCanhRequest.ts') as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
   const cong = (n: string, k: number) => new Date(Date.parse(`${n}T00:00:00Z`) + k * 864e5).toISOString().slice(0, 10);
@@ -139,6 +139,7 @@ export async function runPrDot62iTests(t: any) {
   const hv: any = await import('../students/trangThaiHv.ts');
   const st: any = await import('../students/students.ts');
   const lenhSvc: any = await import('../classes/lenhChuyen.ts');
+  const thv: any = await import('../students/trangThaiHv.ts'), hl: any = await import('../students/hangLoat.ts'), ktl: any = await import('../classes/xoaKetThucLop.ts');
   const Q = () => loadPrincipal(HEAD), QV = () => loadPrincipal(TVV);
   const coKq = (cy: number) => conn.prepare(`UPDATE learning_cycles SET thi_that_l = 6, thi_that_r = 6, thi_that_w = 6, thi_that_s = 6, thi_that_ngay = ?, outcome_score = 6 WHERE id = ?`).run(cong(T2, -3), cy);
   const emThi = (l: number) => { const x = em(l); coKq(x.cy); return x; };
@@ -378,7 +379,7 @@ export async function runPrDot62iTests(t: any) {
       const tk = Number(conn.prepare(`INSERT INTO tasks (code, title, kind, task_type, branch_id, assignee_user_id, due_date, progress, source_type, created_by, created_at) VALUES (?, 'Gọi PH', 'branch_ops', 'long_term', ?, ?, ?, 'not_started', 'tay', ?, ?)`)
         .run(`I62-N${x.sid}`, MB, L.gvcn, BA, HEAD, NOW).lastInsertRowid);
       conn.prepare('INSERT INTO task_students (task_id, student_id, created_at) VALUES (?,?,?)').run(tk, x.sid, NOW);
-      const nhan = huong === 'bao_luu' ? [TVV, L.gvcn, L.gvbm, L.bpxl, GDCN] : [TVV, L.gvcn, L.bpxl], khong = huong === 'bao_luu' ? [HEAD] : [HEAD, L.gvbm, GDCN];
+      const nhan = [TVV, L.gvcn, L.gvbm, L.bpxl, GDCN], khong = [HEAD];
       const soViec = () => one('SELECT COUNT(*) n FROM task_students WHERE student_id = ?', x.sid).n, viecTay = () => one('SELECT progress p FROM tasks WHERE id = ?', tk).p;
       await vaoNgay(T6, async (goi) => {
         await nghi(goi, L, [[x, huong, BA]]);
@@ -392,7 +393,7 @@ export async function runPrDot62iTests(t: any) {
       bang(one('SELECT status s FROM students WHERE id = ?', x.sid).s, huong === 'bao_luu' ? 'inactive' : 'finished');
       for (const u of nhan) bang(chu(x.sid, u), [tuNghi(huong, BA, x, L)], `tới tuần, người ${u}`);
       for (const u of khong) bang(chu(x.sid, u), [], `tới tuần không nhận, người ${u}`);
-      bang([chu(x.sid, tvvMoi), chu(x.sid, moi)], [[`${TEN_NGHI[huong]} · ${x.ten} · ${L.ma}`], huong === 'bao_luu' ? [`Tạm dừng · ${x.ten} · ${L.ma}`] : []], 'người mới');
+      bang([chu(x.sid, tvvMoi), chu(x.sid, moi)], [[`${TEN_NGHI[huong]} · ${x.ten} · ${L.ma}`], [`${TEN_NGHI[huong]} · ${x.ten} · ${L.ma}`]], 'người mới');
       bang(viecTay(), 'stopped', 'tới tuần mới đóng việc');
     });
   }
@@ -431,7 +432,7 @@ export async function runPrDot62iTests(t: any) {
       docHet(GDCN);
       await nghi(goi, L, [[x, 'dung_hoc', BA]]);
       bang([L.gvcn, GDCN].map((u) => chu(x.sid, u).at(-1)), Array(2).fill(`Đổi hẹn · ${tuNghi('dung_hoc', BA, x, L)}`), 'đổi hướng: người đã đọc đều biết');
-      bang([chu(x.sid, TVV), chu(x.sid, L.gvbm)], [[tuNghi('dung_hoc', BA, x, L)], []], 'chưa đọc: thay, GV bộ môn thôi');
+      bang([chu(x.sid, TVV), chu(x.sid, L.gvbm)], Array(2).fill([tuNghi('dung_hoc', BA, x, L)]), 'chưa đọc: thay');
       const y = em(L.id), { dao: d1 } = await nghi(goi, L, [[y, 'bao_luu', BA]]);
       docHet(L.gvcn); await daoLai(goi, L, d1);
       bang([chu(y.sid, TVV), chu(y.sid, L.gvcn).at(-1)], [[], `Đã huỷ hẹn · ${tuNghi('bao_luu', BA, y, L)}`], 'Hoàn tác lần đặt');
@@ -439,6 +440,35 @@ export async function runPrDot62iTests(t: any) {
     });
     await toi(BA);
     bang([chu(x.sid, L.gvcn).length, chu(x.sid, TVV).length], [2, 1], 'tới tuần không báo lại');
+  });
+  await checkAsync('D62i-6g · N553 Kết thúc học báo đủ GVCN, TVV, BPXL, GV bộ môn, Head, GĐCN, trừ người làm; mỗi người một tin, không sinh việc', async () => {
+    const du = (L: any, tru: number) => [TVV, L.gvcn, L.gvbm, L.bpxl, HEAD, GDCN].filter((u) => u !== tru);
+    const xem = (L: any, ds: any[], tru: number, can: string, nhan: string) => {
+      for (const u of du(L, tru)) for (const x of ds) bang(chu(x.sid, u).filter((c: string) => c.startsWith('Kết thúc học')), [can], `${nhan}, người ${u}`);
+      for (const x of ds) bang([chu(x.sid, tru).filter((c: string) => c.startsWith('Kết thúc học')), one('SELECT COUNT(*) n FROM task_students WHERE student_id = ?', x.sid).n], [[], 0], `${nhan}: người làm, việc`);
+    };
+    const mot = (x: any, L: any) => `Kết thúc học · ${x.ten} · ${L.ma}`, hai = (L: any) => `Kết thúc học · 2 HV · ${L.ma}`;
+    await vaoNgay(T6, async (goi) => {
+      const A = lop(), a = em(A.id), b = em(A.id), c = em(A.id), e = em(A.id), g = emThi(A.id);
+      for (const [x, ai] of [[a, HEAD], [b, GDCN]] as const) { thv.doiTrangThai(loadPrincipal(ai), x.sid, { status: 'finished', date: T6, reason: 'Thử' }); xoaNho(); xem(A, [x], ai, mot(x, A), 'ngay'); }
+      st.hoanTacKetThuc(Q(), a.sid); xoaNho();
+      bang(tin(a.sid).filter((r: any) => r.title.startsWith('Kết thúc học')).length, 0, 'Hoàn tác gỡ tin');
+      hl.chay(Q(), { viec: 'ket-thuc', studentIds: [c.sid, e.sid], date: T6 }); xoaNho(); xem(A, [c, e], HEAD, hai(A), 'hàng loạt');
+      chon(g.cy, { chon: 'ket_thuc' }); xem(A, [g], HEAD, mot(g, A), 'Bước tiếp');
+      const B = lop(), h = em(B.id), i = em(B.id);
+      await nghi(goi, B, [[h, 'dung_hoc', T6], [i, 'dung_hoc', T6]]); xem(B, [h, i], HEAD, hai(B), 'bảng chuyển lớp, ngay hôm nay');
+      const C = lop(), k = em(C.id), l = em(C.id);
+      voiXacNhan(() => ktl.ketThucLop(Q(), C.id)); xoaNho(); xem(C, [k, l], HEAD, hai(C), 'Kết thúc lớp');
+    });
+    /* Hẹn cũ mới báo ba người: tới tuần chỉ người chưa có tin nhận. */
+    const D = lop(), m = em(D.id), n = em(D.id);
+    await vaoNgay(T6, async (goi) => {
+      await nghi(goi, D, [[m, 'dung_hoc', BA], [n, 'dung_hoc', BA]]);
+      conn.prepare('DELETE FROM notifications WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(tin(m.sid).filter((r: any) => [HEAD, GDCN, D.gvbm].includes(r.u)).map((r: any) => r.id)));
+    });
+    await toi(BA); await toi(BA);
+    const tu = `Kết thúc học từ ${d.tuanLich(BA, T6)} · 2 HV · ${D.ma}`;
+    bang([TVV, D.gvcn, D.bpxl, D.gvbm, GDCN, HEAD].map((u) => chu(m.sid, u)), [[tu], [tu], [tu], [hai(D)], [hai(D)], []], 'hẹn cũ báo ba người, tới tuần');
   });
   await checkAsync('D62i-6d · huỷ nhiều hẹn nghỉ rồi khôi phục: một tin mỗi lần cho cả lô, khôi phục thì gỡ tin huỷ', async () => {
     const L = lop(), x = em(L.id), y = em(L.id);

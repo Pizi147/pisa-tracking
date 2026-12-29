@@ -66,7 +66,7 @@ export function baoHenNghi(ids: readonly number[], boi: number | null, tru: read
   const ds = docLenh(ids).filter((l) => !(l.tt === 'cho' && laNghi(l.huong) && l.tuan <= homNay));
   if (!ds.length) return;
   const tin = docTin(ds.map((l) => l.id), ds.map((l) => l.tao).sort()[0]);
-  const hen = ds.filter((l) => l.tt === 'cho' && laNghi(l.huong)), nhan = nguoiNhanLo(hen, (l) => l.huong === 'bao_luu', (id) => tin.filter((t) => t.lenh.includes(id)).map((t) => t.u));
+  const hen = ds.filter((l) => l.tt === 'cho' && laNghi(l.huong)), nhan = nguoiNhanLo(hen, (id) => tin.filter((t) => t.lenh.includes(id)).map((t) => t.u));
   const go = new Map<number, Set<number>>(), gui = new Map<string, { u: number; dau: string; moc: string; ds: Dong[] }>();
   for (const l of ds) {
     const cua = tin.filter((t) => t.lenh.includes(l.id)), dung = hen.includes(l) ? mocCua(l) : null;

@@ -9,6 +9,7 @@ import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import { classProgress, classProgressMany } from './schedule.ts';
 import { nguonChotLop, nhanTinCacLop } from './lienPhongBan.ts';
 import { setStudentStatus } from '../students/students.ts';
+import { gomKetThucHoc } from '../worklist/tuyenLe.ts';
 import { apDungBaoLuuCaLop, apDungCaLop, type DongCaLop } from './luatLoTrinh.ts';
 import { nhapRowToView, tiepTheoTheoHocVien } from './loTrinhTiep.ts';
 import { coTheChotLoTrinh, coTheRaLenh, phanCongO } from './quyenChuyenLop.ts';
@@ -479,7 +480,7 @@ export function applyTransition(p: Principal, input: TransitionInput, o?: { daDu
     if (okChuyenLop.length) apDungCaLop(p, { fromClass: { id: from.id, code: from.code }, ngay: input.effectiveDate, dongs: okChuyenLop });
     if (okBaoLuu.length) apDungBaoLuuCaLop(p, { fromClassId: from.id, ngay: input.effectiveDate, dongs: okBaoLuu });
     /* Dừng học hẳn = Kết thúc học — ngoại lệ đi từng em (hiếm, thường 0-1 em mỗi đợt), tái dùng đúng một luật S16. */
-    for (const d of okDungHoc) setStudentStatus(p, d.sid, 'finished', input.effectiveDate, d.lyDo, 'dung_hoc');
+    if (okDungHoc.length) gomKetThucHoc(p.userId, () => { for (const d of okDungHoc) setStudentStatus(p, d.sid, 'finished', input.effectiveDate, d.lyDo, 'dung_hoc'); });   // N553: một tin mỗi người cho cả lô
 
     /*
      * Lộ trình tiếp theo: ghi/cập nhật dự định cho MỌI dòng hợp lệ — một INSERT nhiều dòng, ON CONFLICT cập nhật. PR-LCa (LCa-3): dòng đã có

@@ -52,6 +52,16 @@ Lộ ba lỗi, đã sửa (đỏ trước, D62i-A1c, A1d, A2):
 
 **Cần chủ SP quyết (hành vi có từ trước Đợt 62, chưa đổi):** hẹn Bước tiếp còn chờ mà HV Tạm dừng hoặc Kết thúc học, tới tuần hẹn máy tự đưa HV về đang học.
 
+## Tin Kết thúc học gửi đủ người (N553, 30/12)
+GVCN, TVV, BPXL, GV bộ môn, Head, GĐCN đều có tin, trừ người làm; mỗi người một tin, không sinh việc. Áp cho Kết thúc học ngay, hàng loạt, Bước tiếp › Kết thúc, đặt, dời, huỷ hẹn, Hoàn tác, tới tuần. Tới tuần chỉ người chưa có tin nhận.
+
+| Chỗ | Trước | Nay |
+|---|---|---|
+| Kết thúc lớp còn HV đang học | mỗi HV một tin, cho GVCN, TVV, BPXL | một tin mỗi người cho cả lớp, đủ người |
+| Bảng chuyển lớp: nhiều HV Kết thúc học cùng lúc | mỗi HV một tin | một tin mỗi người cho cả lô |
+
+Kiểm: `D62i-6g`, `6a`, `6c`, `TB-10`, `TB-11`; bản chép thật: ngay, hẹn, dời, huỷ, hẹn đặt bằng mã `4cf93f54b`, hẹn mới báo ba người, Kết thúc lớp 5 HV. Người nhận đọc gộp một lượt mạng, trần `GB-16` giữ 53.
+
 ## Bảo lưu, Dừng học theo quyết định có tuần (đã sửa, xem `ban-giao-62h.md`)
 Bảng dưới là hiện trạng TRƯỚC khi sửa.
 
@@ -60,7 +70,7 @@ Chạy thử trên DB giả, một HV, quyết định cho hai tuần sau:
 | Quyết định | Lúc lưu | Thứ Hai tuần đó |
 |---|---|---|
 | Bảo lưu | **không ai có tin, không việc** | GVCN, TVV, BPXL, Head, Giám đốc chi nhánh có tin "Tạm dừng"; không việc |
-| Dừng học | **không ai có tin, không việc** | GVCN, TVV, BPXL có tin "Kết thúc học"; không việc |
+| Dừng học | **không ai có tin, không việc** | đủ người như Tạm dừng có tin "Kết thúc học" (N553); không việc |
 
 GV bộ môn không thử riêng (lớp thử không có). PTA: theo N543 ①, báo ngay lúc lưu.
 
