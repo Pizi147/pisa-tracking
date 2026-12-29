@@ -100,4 +100,65 @@ export async function runPrDot63dTests(t: any) {
     doi(c.id, 'not_started', { nhanh: true });
     bang(tt(), ['dang', 'dang'], 'Hoàn tác');
   }));
+
+  // ------------------------------------------------------------------ ý 2 · Báo cáo PH đã xong
+  const xong: any = await import('../phanTich/viecDaXong.ts');
+  const mw: any = await import('../worklist/mywork.ts');
+  const { moViecTheoKhoa }: any = await import('../worklist/moViec.ts');
+  const { viecXongCuaLop }: any = await import('../classes/viecTheoEm.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const bc: any = await import('../classes/baoCaoPh.ts');
+  const dq: any = await import('../classes/dotBaoCaoPh.ts');
+  check('63d-2 · Viết đủ phần Báo cáo PH: việc sang Đã xong, mở lại được từ danh sách, link, hồ sơ lớp; sửa làm thiếu thì việc về Đang làm, Đã xong không còn', thu(() => {
+    const cid = get(`SELECT id FROM classes WHERE code = 'MB FT 101'`).id as number, gv = P.w1Teacher, moi = () => lam(() => loadPrincipal(gv.userId));
+    const ma = lam(() => dq.doiDotBaoCaoPh(HEAD, { viec: 'them', classIds: [cid], ten: 'Đợt thử 63d', mo: TODAY, han: addDays(TODAY, 6) })).ma[0].ma as string;
+    const khoa = `bc-ph:${gv.userId}:${cid}:${ma}`, em = lam(() => bc.trangBaoCaoPh(HEAD, cid, ma)).em as { id: number }[];
+    const ngay = () => { for (const [b, c] of [['bao_cao_ph', 'sua_luc'], ['bao_cao_ph_ls', 'luc']]) chay(`UPDATE ${b} SET ${c} = ? WHERE dot = ?`, `${TODAY}T03:00:00.000Z`, ma); };   // giờ máy ≠ ngày demo
+    const viet = (hv: number, chu: string) => { lam(() => bc.luuBaoCaoPh(gv, cid, { dot: ma, phan: 'writing1', studentId: hv, muc: Object.fromEntries([1, 2, 3, 4].map((i) => [`c${i}`, 'kha'])), chu })); ngay(); };
+    const mo = () => (lam(() => mw.myWork(moi())).items as any[]).find((x) => x.key === khoa);
+    const ds = (p = moi(), o: object = {}) => (lam(() => xong.daXongCua(p, o)).ds as any[]).find((x) => x.key === khoa);
+    const cu = mo(); assert(cu && !ds(), 'dựng: việc đang mở');
+    em.slice(1).forEach((e) => viet(e.id, 'Ổn')); assert(mo() && !ds(), 'còn một HV: việc vẫn mở');
+    viet(em[0].id, 'Ổn');
+    const d1 = ds(); assert(!mo() && d1, 'đủ mọi HV: có ở Đã xong');
+    bang([d1.group, d1.ownerId, d1.classId, d1.due, d1.contextLabel, d1.xong, d1.dung], ['bao_cao_ph', gv.userId, cid, cu.due, cu.contextLabel, TODAY, true], 'dòng Đã xong');
+    assert(lam(() => moViecTheoKhoa(moi(), khoa)).mine === true, 'GV mở theo khoá');
+    const h = lam(() => moViecTheoKhoa(HEAD, khoa)); bang([h.mine, h.ownerId], [false, gv.userId], 'Head mở theo khoá');
+    assert(lam(() => xong.daXongPhamVi(HEAD, 'tat-ca', { khoa })).ds.length === 1 && lam(() => xong.daXongCuaNguoi(HEAD, gv.userId, { khoa })).ds.length === 1, 'Head: "Tất cả", một người');
+    assert(lam(() => viecXongCuaLop(HEAD, cid)).ds.some((x: any) => x.key === khoa), 'Đã xong ở hồ sơ lớp');
+    assert(!ds(P.sTeacher), 'GV khác không có');
+    viet(em[0].id, '');
+    assert(mo() && !ds(), 'sửa làm thiếu: việc về Đang làm');
+  }));
+
+  // ------------------------------------------------------------------ ý 4 · xoá tài khoản rồi khôi phục
+  const xoa: any = await import('../platform/xoaTaiKhoan.ts');
+  const giaoViec: any = await import('../worklist/giaoViec.ts');
+  check('63d-4 · Xoá tài khoản GV: việc giao tay chưa có người; Khôi phục trong 15 phút trả lại đúng người giao; việc đã có người nhận, đã sửa tiếp, đã xong thì giữ; quá 15 phút không trả; Hoàn tác gỡ hết vai như vậy', thu(() => {
+    const x = chuyenLop(), a = nguoi(), b = nguoi();
+    const tay = (ten: string) => lam(() => mgmt.createMgmtTask(HEAD, { title: ten, branchId: MB, assigneeUserId: a, due: addDays(TODAY, 5) })).id as number;
+    const [vh, nhan, sua, xongRoi] = ['trả', 'nhận', 'sửa', 'xong'].map((k) => tay(`Thử 63d ${k}`));
+    doi(xongRoi, 'done');
+    const [bp1, bp2] = all(`SELECT id FROM viec_bao_ph WHERE lenh_chuyen_id IN (SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id = ?) ORDER BY id`, x.nguon).map((r) => r.id as number);
+    const giao = (id: number, u: number, cu: number | null) => lam(() => giaoViec.doiPhuTrach(HEAD, 'bao_ph', id, { userId: u, phuTrachCu: cu }));
+    giao(bp1, a, null); giao(bp2, a, null);
+    const o = (id: number) => get('SELECT phu_trach_id p, giao_boi b, giao_luc l FROM viec_bao_ph WHERE id = ?', id), pt = (id: number) => get('SELECT assignee_user_id u FROM tasks WHERE id = ?', id).u;
+    const bp0 = o(bp1), chupAll = () => [vh, nhan, sua, xongRoi].map(pt).concat(o(bp1).p, o(bp2).p);
+    bang(chupAll(), Array(6).fill(a), 'dựng');
+    const luiGio = (ph: number) => chay(`UPDATE audit_logs SET created_at = ? WHERE action = 'user.delete' AND entity_id = ?`, new Date(Date.now() - ph * 60_000).toISOString(), a);
+    lam(() => xoa.xoaTaiKhoan(P.admin, a));
+    bang(chupAll(), [null, null, null, a, null, null], 'xoá: việc còn mở chưa có người');
+    chay(`UPDATE tasks SET updated_at = ? WHERE id IN (?, ?)`, new Date(Date.now() + 1000).toISOString(), nhan, sua);
+    chay('UPDATE tasks SET assignee_user_id = ? WHERE id = ?', b, nhan);
+    giao(bp2, b, null);
+    const kq = lam(() => xoa.khoiPhucTaiKhoan(P.admin, a));
+    bang(chupAll(), [a, b, null, a, a, b], 'khôi phục');
+    bang(o(bp1), bp0, 'việc trao đổi: người, người giao, lúc giao như trước');
+    assert(kq.canhBao.some((c: string) => /^3 .*việc đã được sửa tiếp/.test(c)), JSON.stringify(kq.canhBao));
+    lam(() => xoa.xoaTaiKhoan(P.admin, a)); luiGio(16); lam(() => xoa.khoiPhucTaiKhoan(P.admin, a));
+    bang([pt(vh), o(bp1).p], [null, null], 'quá 15 phút: giữ nguyên');
+    chay('UPDATE tasks SET assignee_user_id = ? WHERE id = ?', a, vh);
+    const r = ngu.voiXacNhan(() => lam(() => accounts.setRoles(P.admin, a, []))); assert(pt(vh) === null, 'gỡ hết vai');
+    lam(() => accounts.hoanTacDoiVai(P.admin, a, r.nhatKyId)); assert(pt(vh) === a, 'Hoàn tác gỡ vai');
+  }));
 }

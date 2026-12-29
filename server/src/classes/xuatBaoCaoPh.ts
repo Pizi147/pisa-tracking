@@ -474,6 +474,27 @@ export function nghiaVuBcPh(cns: readonly number[], homNay: string, batTu: strin
 }
 
 /**
+ * Đợt 63d ② (N251, N278 ①): việc Báo cáo PH đã xong trong [tu, den] của `ai`, cho Đã xong — CÙNG cặp (người, lớp, đợt) và cách đếm với việc đang mở nên một việc chỉ ở một nơi;
+ * sửa làm thiếu lại thì dòng tự về Đang làm. `lop` (nhiều người, hồ sơ lớp): lấy mọi người viết ở các lớp đó rồi lọc `ai`; không có = lớp của `nguoi`.
+ * Turso: một câu tìm lớp × đợt có lần lưu từ `tu` (lớp của mình, lớp được đổi sang viết, lớp mới của HV cũ); không có thì dừng ở đó. Có thì + các câu của `viecBaoCaoPhGv`.
+ * ponytail: tìm theo lớp của trang đã lưu — HV đổi lớp sau khi đủ mà lớp mới không lưu gì thêm thì đợt ở lớp mới không có dòng.
+ */
+export type BcPhXong = Omit<ViecBcGv, 'thieu' | 'nhap' | 'phan'> & { xong: string };
+export function viecBcPhXong(nguoi: NguoiBc, ai: readonly number[], homNay: string, batTu: string, w: { tu: string; den: string }, lop?: readonly number[]): BcPhXong[] {
+  const cua = JSON.stringify(lop ?? [...new Set([...nguoi.assignments.map((a) => a.classId), ...(nguoi.lopCu ?? [])])]);
+  const trong = lop ? DS_JSON : `${DS_JSON} UNION SELECT class_id FROM bao_cao_ph_nguoi WHERE user_id = ?3
+      UNION SELECT s_.class_id FROM enrollments e_ JOIN enrollments s_ ON s_.student_id = e_.student_id WHERE e_.class_id IN (${DS_JSON})`;
+  const co = new Set((db().prepare(`SELECT DISTINCT class_id, dot FROM bao_cao_ph WHERE class_id IN (${trong.replaceAll('?)', '?1)')}) AND sua_luc >= ?2`)
+    .all(cua, addDaysIso(w.tu, -1), ...(lop ? [] : [nguoi.userId])) as { class_id: number; dot: string }[]).map((r) => `${r.class_id}|${r.dot}`));
+  if (!co.size) return [];
+  const con = capNguoiDot([lop ? { userId: 0, assignments: [], lopCu: lop } : nguoi], homNay, homNay, batTu, (d) => d.mo <= homNay && d.han >= batTu, lop && new Set(lop))
+    .filter((x) => ai.includes(x.userId) && co.has(`${x.c.id}|${x.d.ma}`));
+  if (!con.length) return [];
+  return demPhanCap(con, homNay, true).filter((x) => x.xong && x.xong >= w.tu && x.xong <= w.den).map(({ userId, ten, c, d, phan, em, vaiHv, giaoBoi, xong }) => (
+    { userId, ten, classId: c.id, code: c.code, dot: d.ma, nhanDot: tenBaoCaoPh(d, kieuLopBc(c), homNay), han: d.han, soEm: em.length, nganPhan: phan.map((ph) => ph.ngan), giaoBoi, ...(vaiHv ? { tenHv: em.map((e) => e.ten) } : {}), xong: xong! }));
+}
+
+/**
  * LG-13 (H7 "Sắp tới"): đợt Báo cáo PH của người giữ phần MỞ trong 7 ngày tới (mở > hôm nay, ≤ hôm nay + 7) — ngày đó `viecBaoCaoPhGv` sinh việc
  * (cùng phân công, cùng `dotCuaLop`, cùng mốc bật `batTu`, lớp có em trong đợt). Turso: tiến độ + tuỳ chỉnh đợt cùng tập lớp với `viecBaoCaoPhGv` (nhớ theo request) → 0 câu;
  * có đợt sắp mở thì + 1 câu em. ponytail: tính theo phân công + lịch HÔM NAY (đổi phân công / dời tuần thi trong tuần thì ngày đổi theo).
