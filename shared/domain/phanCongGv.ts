@@ -3,7 +3,7 @@
  * (`gvcn` hoặc kỹ năng), áp các dòng đổi, đếm cho hai bảng tổng hợp, mốc xem tạm / hạn bàn giao. Máy chủ và web dùng chung (một nguồn).
  */
 import { hanTai } from './hanMacDinh.ts';
-import { hanTruocTuanVao } from './baoPhTvv.ts';
+import { hanNhanTin, hanTruocTuanVao } from './baoPhTvv.ts';
 import { hanChuNhat } from './display.ts';
 import { khongChiaMon, kyNangPhuTrach } from './normal.ts';
 import { gopChonSau409, kiemPhanCong, moRongPhanCong, oPhanCong, type LoiPhanCong, type OPhanCong, type SlotPhanCong } from './phanCong.ts';
@@ -125,13 +125,13 @@ export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; 
 
 /** Cặp đổi trong hộp Lưu phân công: thêm người nhận theo lớp + ô "Giao việc" còn tích. */
 export type CapLuuPc = CapXemTruoc & { bpxl?: string | null; head?: string | null; giao: boolean };
-/** N382: việc sẽ giao khi lưu — mỗi việc một dòng, mọi lớp gộp chung (cùng mốc hiệu lực nên cùng hạn; BPXL theo ngày lưu, N430). Ô bỏ tích không sinh việc; ô còn việc bàn giao cũ (`cotMo`) không có việc Bàn giao mới, BPXL vẫn nhận việc. */
+/** N382: việc sẽ giao khi lưu — mỗi việc một dòng, mọi lớp gộp chung (cùng mốc hiệu lực nên cùng hạn; BPXL: `hanNhanTin`). Ô bỏ tích không sinh việc; ô còn việc bàn giao cũ (`cotMo`) không có việc Bàn giao mới, BPXL vẫn nhận việc. */
 export function viecLuuPc(cap: readonly CapLuuPc[], hieuLuc: string, homNay: string, ten: (id: number | null) => string): ViecSeGiao[] {
   const giao = cap.filter((c) => c.giao);
   const viet = (c: CapLuuPc) => (c.nguoiViet.loai === 'gv-cu' ? ten(c.nguoiViet.id) : c.nguoiViet.loai === 'gvcn' ? `GVCN ${ten(c.nguoiViet.id)}` : c.head ? `Head ${c.head}` : 'Head chi nhánh');
   return [
     { viec: 'Bàn giao', vai: '', nguoi: [...new Set(giao.filter((c) => !c.cotMo).map(viet))], han: hanViecBanGiaoGv(hieuLuc, homNay) },
-    { viec: TEN_VIEC_NHAN_TIN.doi_gv, vai: 'BPXL', nguoi: [...new Set(giao.flatMap((c) => (c.bpxl ? [c.bpxl] : [])))], han: hanChuNhat(homNay) },
+    { viec: TEN_VIEC_NHAN_TIN.doi_gv, vai: 'BPXL', nguoi: [...new Set(giao.flatMap((c) => (c.bpxl ? [c.bpxl] : [])))], han: hanNhanTin('BPXL', hieuLuc, homNay) },
   ].filter((v) => v.nguoi.length);
 }
 export type CasePaPc = { ai: number; soCase: number; soPa: number };

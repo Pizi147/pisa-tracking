@@ -768,7 +768,7 @@ export async function runPrDot13Tests(t: any) {
     thu(() => { xem(P.mbManager); assert(!lam(P.mbManager, false).length, 'bỏ tích vẫn sinh việc'); })();
     xoaNho(); assert(thaiHv.xemTruocTrangThai(P.mbManager, sid, false).viec === undefined, 'Tạm dừng không kể việc');
   });
-  check('N367 · Lộ trình mới Giữ lớp: hộp = việc thật; hẹn tuần sau và "Chỉ lưu" không giao việc nào', () => {
+  check('N367 · Lộ trình mới Giữ lớp: hộp = việc thật, cả hẹn tuần sau (N543: giao ngay lúc lưu); "Chỉ lưu" không giao việc nào', () => {
     const cy = one(`SELECT c.id, c.student_id sid FROM learning_cycles c JOIN enrollments e ON e.student_id = c.student_id AND e.status = 'active' JOIN classes l ON l.id = e.class_id AND l.is_fast_track = 1 AND l.status != 'finished'
       JOIN students s ON s.id = c.student_id AND s.archived_at IS NULL AND s.status = 'active' WHERE c.status = 'active' AND c.route IS NOT NULL AND c.buoc_tiep IS NULL AND l.branch_id = ?
         AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop x WHERE x.student_id = s.id AND x.trang_thai = 'cho') ORDER BY c.id LIMIT 1`, one('SELECT branch_id b FROM classes WHERE id = ?', L).b);
@@ -776,7 +776,7 @@ export async function runPrDot13Tests(t: any) {
     const lam = (o: any) => { const m = maxViec(); xoaNho(); bt.chonBuocTiep(P.mbManager, cy.id, { chon: 'lo_trinh_moi', ...o }); xoaNho(); return conMoi(m); };
     const hen = dm.mondayOf ? addDays(dm.mondayOf(TODAY), 7) : addDays(TODAY, 7 - ((new Date(`${TODAY}T00:00:00Z`).getUTCDay() + 6) % 7));
     thu(() => { mo(); const x = bt.xemTruocLoTrinhMoi(P.mbManager, cy.id, { batDau: 'ngay' }).viec; assert(x.length >= 1, 'hộp rỗng'); giongNhau('ngay', x, lam({ batDau: 'ngay', taoViec: true }), x.length); })();
-    thu(() => { mo(); assert(!bt.xemTruocLoTrinhMoi(P.mbManager, cy.id, { batDau: hen }).viec.length, 'hẹn vẫn kể việc'); assert(!lam({ batDau: hen, taoViec: true }).length, 'hẹn đã sinh việc'); })();
+    thu(() => { mo(); const x = bt.xemTruocLoTrinhMoi(P.mbManager, cy.id, { batDau: hen }).viec; assert(x.length >= 1, 'hộp rỗng'); giongNhau('hẹn', x, lam({ batDau: hen, taoViec: true }), x.length); })();
     thu(() => { mo(); assert(!lam({ batDau: 'ngay', taoViec: false }).length, 'Chỉ lưu vẫn sinh việc'); })();
   });
   check('N367 · Đổi GV: tên BPXL ở hộp = người nhận việc Nhận thông tin thật, kể cả lưu hai lớp một lần', thu(() => {
@@ -915,7 +915,8 @@ export async function runPrDot13Tests(t: any) {
     const ht = () => { const v = bt.viecHocTiepLopKhac(cy.sid, khac); xoaNho(); return v; };
     thu(() => { mo(); so('học tiếp · ngay', ht(), lam({ chon: 'hoc_tiep' }), ['Bàn giao']); })();
     thu(() => { mo(); assert(!lam({ chon: 'hoc_tiep', taoViec: false }).length, 'học tiếp · Chỉ lưu vẫn sinh việc'); })();
-    thu(() => { mo(); assert(!lam({ chon: 'hoc_tiep', batDau: hen }).length, 'học tiếp hẹn tuần đã sinh việc'); })();
+    /* N543: hẹn tuần ra quyết định chuyển lớp, giao việc ngay lúc lưu. */
+    thu(() => { mo(); const x = bt.viecSeGiaoBuocTiep(P.mbManager, cy.id, 'hoc_tiep', { tuan: hen, lop: khac }); xoaNho(); assert(x.length >= 2, JSON.stringify(x)); so('học tiếp · hẹn', x, lam({ chon: 'hoc_tiep', batDau: hen }), x.map((v: any) => v.viec)); })();
     for (const st of ['inactive', 'finished']) thu(() => { mo(); thaiHv.doiTrangThai(P.mbManager, cy.sid, { status: st, date: TODAY }); xoaNho(); so(`học tiếp · ${st}`, ht(), lam({ chon: 'hoc_tiep' }), ['Bàn giao']); })();
     /* Sửa tại chỗ lựa chọn ĐÃ LƯU (ô Lớp / Bắt đầu): hộp lúc đó = việc thật sau khi sửa; "Chỉ lưu" thì không. */
     const khac2 = one("SELECT id FROM classes WHERE branch_id = (SELECT branch_id FROM classes WHERE id = ?1) AND is_fast_track = 1 AND status = 'active' AND id NOT IN (?1, ?2) ORDER BY id LIMIT 1", L, khac).id as number;

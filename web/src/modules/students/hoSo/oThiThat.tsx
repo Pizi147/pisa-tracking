@@ -40,18 +40,18 @@ export function ChonTuan({ v, hn, onDoi, tat, nay }: { v: string; hn: string; on
 }
 
 /**
- * Ô "Giao việc" (Đợt 40c-2, N499 ⑦) của cả ba hướng sau thi: tắt sẵn; tích thì hiện việc nào, ai nhận. Hẹn tuần sau thì tới tuần đó mới giao.
+ * Ô "Giao việc" (Đợt 40c-2, N499 ⑦) của cả ba hướng sau thi: tắt sẵn; tích thì hiện việc nào, ai nhận. Hẹn tuần sau cũng giao ngay lúc lưu (N543).
  * `lopKhac`: chuyển lớp luôn có việc bàn giao (N367) — chỉ liệt kê, không có ô tích.
  */
-export function OGiaoViec({ co, onCo, viec, hen, loi, taiLai, lopKhac, tat }: { co: boolean; onCo: (co: boolean) => void; viec: readonly ViecSeGiao[] | null; hen: string | null; loi?: string | null; taiLai?: () => void; lopKhac?: boolean; tat: boolean }) {
-  if (lopKhac && !viec?.length) return null;
+export function OGiaoViec({ co, onCo, viec, loi, taiLai, lopKhac, tat }: { co: boolean; onCo: (co: boolean) => void; viec: readonly ViecSeGiao[] | null; loi?: string | null; taiLai?: () => void; lopKhac?: boolean; tat: boolean }) {
+  if (lopKhac && !viec?.length && !loi) return null;
   const mo = co || lopKhac, nhom = new Map<string, string[]>();
   for (const v of viec ?? []) nhom.set(v.viec, [...(nhom.get(v.viec) ?? []), ...nguoiNhan(v).map((n) => dich(n.ten))]);
   return (
     <div className="tt-tao">
-      {lopKhac ? <b>{t('Giao việc')}</b> : <label className="hs-tk-tich"><input type="checkbox" checked={co} disabled={tat} onChange={(e) => onCo(e.target.checked)} /><b>{t('Giao việc')}</b>{hen && <span>{t('khi vào {tuan}', { tuan: hen })}</span>}</label>}
+      {lopKhac ? <b>{t('Giao việc')}</b> : <label className="hs-tk-tich"><input type="checkbox" checked={co} disabled={tat} onChange={(e) => onCo(e.target.checked)} /><b>{t('Giao việc')}</b></label>}
       {mo && (loi ? <LoiTaiNho chu={dich(loi)} onRetry={() => taiLai?.()} className="" /> : nhom.size > 0 ? <ul>{[...nhom].map(([ten, ng]) => <li key={ten}><span>{dich(ten)}</span><span>{[...new Set(ng)].join(', ')}</span></li>)}</ul>
-        : viec && !hen ? <p>{t('Không có việc để giao')}</p> : null)}
+        : viec ? <p>{t('Không có việc để giao')}</p> : null)}
     </div>
   );
 }

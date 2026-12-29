@@ -196,7 +196,7 @@ import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, vie
 import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
-import { cnAdminXemXong, nguoiChonDuoc, nguoiCuaCn, nguoiPhamViViec, nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
+import { nguoiChonDuoc, nhinNhuQl, phamViXemViec } from '../worklist/xemViec.ts';
 import { emCuaTvv, oChoBuocTiep, soHocVien } from '../worklist/hvCuaToi.ts';
 import { tongQuanMt } from '../worklist/tongQuanMt.ts';
 import { gvTre } from '../worklist/gvTre.ts';   // M6 6b-4
@@ -797,14 +797,10 @@ api.get('/my-work/vua-xong', requireAuth, wrap((req) => {
 api.get('/my-work/da-xong', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
-  const loc = { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), tabAdmin: req.query.tabAdmin === '1', loai: qStr(req, 'loai'), khung: qStr(req, 'khung'), loc: qStr(req, 'loc') };
+  const loc = { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), cn: qInt(req, 'branchId'), tabAdmin: req.query.tabAdmin === '1', loai: qStr(req, 'loai'), khung: qStr(req, 'khung'), loc: qStr(req, 'loc') };
   /* N274 (PR-59): Leader xem nhiều người — "Tất cả" (mình + mọi người trong phạm vi) · "gv" = Của GV / TVV / BPXL (người trong phạm vi, không việc quản lý). */
   const kieu = req.query.nguoi === 'tat-ca' || req.query.nguoi === 'gv' ? req.query.nguoi : null;
-  if (kieu) {
-    const cnAdmin = cnAdminXemXong(p), ai = nguoiPhamViViec(p, kieu) ?? (cnAdmin && nguoiCuaCn(p, cnAdmin));   // N539 ⑯
-    if (!ai) throw forbidden('Bạn chỉ xem được việc của mình.');
-    return viecDaXongSvc.daXongCua(p, { ...loc, ai: kieu === 'tat-ca' ? [p.userId, ...ai] : ai, boQl: kieu === 'gv', cn: qInt(req, 'branchId'), cnAdmin });
-  }
+  if (kieu) return viecDaXongSvc.daXongPhamVi(p, kieu, loc);
   const nguoi = qInt(req, 'nguoi');
   return !nguoi || nguoi === p.userId ? viecDaXongSvc.daXongCua(p, loc) : viecDaXongSvc.daXongCuaNguoi(p, nguoi, loc);
 }));
@@ -2602,7 +2598,7 @@ api.get('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
   return buocTiepSvc.trangThaiBuocTiep(p, c.id) ?? (qStr(req, 'quyen') === '1' ? buocTiepSvc.formBuocTiep(p, c.id) : null);
 }));
 /** Đợt 40c-2: việc và người nhận dưới ô "Giao việc" (`chon` = hoc_tiep | ket_thuc | tam_dung) — web gọi khi tích ô; cùng quyền lúc chọn. */
-api.get('/cycles/:id/buoc-tiep/viec', requireAuth, wrap((req) => ({ viec: buocTiepSvc.viecSeGiaoBuocTiep(principalOf(req), pInt(req, 'id'), qStr(req, 'chon')) })));
+api.get('/cycles/:id/buoc-tiep/viec', requireAuth, wrap((req) => ({ viec: buocTiepSvc.viecSeGiaoBuocTiep(principalOf(req), pInt(req, 'id'), qStr(req, 'chon'), { tuan: qStr(req, 'tuan'), lop: qInt(req, 'lop') }) })));
 /** P7 (N12, k1–k3): "Khi lưu, web sẽ" của panel Lộ trình mới — cùng hàm lúc thi hành; lỗi chọn (lớp sai loại, thiếu tên) ở `loi`. Ai xem được em thì đọc được. */
 api.get('/cycles/:id/lo-trinh-moi/xem-truoc', requireAuth, wrap((req) => {
   const p = principalOf(req);

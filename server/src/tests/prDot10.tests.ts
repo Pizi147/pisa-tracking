@@ -416,12 +416,12 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     }
     bang([tvv5(s).length, bpxl5(dich).length], [1, 1], 'không thêm việc');
   }));
-  check('Dot10-5c · ra lệnh T7 02/01 vào 04/01 → 05/01; ra lệnh CN 03/01 → 06/01: cả bốn vai ít nhất 3 ngày (N430, N479)', cl(() => {
+  check('Dot10-5c · ra lệnh T7 02/01 vào 04/01 → 05/01; ra lệnh CN 03/01 → 06/01: TVV, bàn giao ít nhất 3 ngày (N479); BPXL đúng CN 03/01, trước ngày vào lớp (N543)', cl(() => {
     for (const n of ['2027-01-02', '2027-01-03']) {
       ngay(n);
       const { nguon, dich } = dung5(); const s = em5(nguon);
       ra5(nguon, [{ sid: s, dich, tuan: W0401 }]);
-      bang(ba(s, dich), bon(cong(n, 3)), `ra lệnh ${n}`);
+      bang(ba(s, dich), bon(cong(n, 3), '2027-01-03'), `ra lệnh ${n}`);
     }
   }));
   check('Dot10-5d · hai HV cùng lô vào 04/01 và 18/01 → mỗi HV một hạn, việc BPXL một hạn 03/01 (tuần ra lệnh); HV thứ nhất bị huỷ → giữ; HV thêm cùng ngày → giữ (N430)', cl(() => {
