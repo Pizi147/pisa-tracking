@@ -20,7 +20,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
-import { BaoDoiViec, HopXoaViec, KhoiGiaoViec, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
+import { BaoDoiViec, HopXoaViec, KhoiGiaoViec, nguoiGhi, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
 import { CoHangXong, HangHoanThanh, chanViec } from '../congViec/KhungViecChung.tsx';
 import { ThemViecCon, TuyenViecChinh, type TuyenCha, type ViecConBuoc } from '../congViec/MucViecCon.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
@@ -249,10 +249,10 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
     ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canEdit ? ('do' as const) : false, nguyHiem: true, onChon: () => (data.viewer.conXoa ? setHoiXoa(true) : void xoaViec()) }] : []),
   ] : [];
   const lichSu: { luc: string; tieu: string; phu: string | null; nguoi: string | null }[] = data ? [
-    ...data.updates.map((u: any) => ({ luc: u.on, tieu: dich(u.progressLabel), phu: u.note, nguoi: u.by })),
+    ...data.updates.map((u: any) => ({ luc: u.on, tieu: dich(u.progressLabel), phu: u.note, nguoi: nguoiGhi(u.by, u.thay) })),
     ...data.dueHistory.map((h: any) => ({ luc: ngayTheoGioVN(h.at) ?? '', tieu: h.old ? t('Sửa hạn') : t('Đặt hạn'),
-      phu: [h.old ? `${ngayGioHop(h.old)} → ${h.new ? ngayGioHop(h.new) : t('không hạn')}` : h.new ? ngayGioHop(h.new) : null, h.reason ? `"${h.reason}"` : null].filter(Boolean).join(' · '), nguoi: h.by })),
-    ...(data.lichSu ?? []).map((l: any) => ({ luc: ngayTheoGioVN(l.luc) ?? '', ...dongLichSu(l) })),
+      phu: [h.old ? `${ngayGioHop(h.old)} → ${h.new ? ngayGioHop(h.new) : t('không hạn')}` : h.new ? ngayGioHop(h.new) : null, h.reason ? `"${h.reason}"` : null].filter(Boolean).join(' · '), nguoi: nguoiGhi(h.by, h.thay) })),
+    ...(data.lichSu ?? []).map((l: any) => ({ luc: ngayTheoGioVN(l.luc) ?? '', ...dongLichSu({ ...l, nguoi: nguoiGhi(l.nguoi, l.thay) }) })),
   ].sort((a, b) => (a.luc < b.luc ? 1 : a.luc > b.luc ? -1 : 0)) : [];
   /* PR-C: việc của MỘT HV → "HV · lớp" ở đầu panel như mọi loại việc; dòng Liên quan chỉ còn lớp khác lớp đó. */
   const motHv: { ten: string; lop: string | null } | null = data?.hocVien?.length === 1 ? data.hocVien[0] : null;

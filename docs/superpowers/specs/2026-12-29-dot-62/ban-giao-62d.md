@@ -189,7 +189,48 @@ Phép kiểm: 62d-1i, 1j, 7b3, đỏ trước khi sửa. `mgmttasks.ts` nạp v�
 Phép kiểm: 62d-1g thêm CX một chi nhánh, 62d-1k (một việc = đúng dòng của danh sách, 7 vai × 7 việc), 62d-7b4, 7b5, 7b6. 62d-7a sửa mẫu: người đang dạy nhận môn đúng ngày đổi, vì trước đó ô vốn là của người đang dạy.
 Đo trên bản chép (lượt mạng, câu): Lead BPXL mở việc đang mở 9, 18; đã xong 21 đến 32, 32 đến 40; Admin mở việc đã xong 19, 27. Người bị từ chối ở phép kiểm: 9 câu khi chưa có phần này, nay 10. Link việc đã xong mà các đường cũ không thấy: thêm 6 đến 7 lượt, khoảng 20 câu (30 đến 35 lượt cả trang, đường hiếm).
 
-**Chưa làm:** N141 cho Lead BPXL làm thay việc của đội; việc giao tay thì nay chỉ đọc, không mở thêm quyền ghi.
+## N554 · Lead BPXL làm thay việc giao tay của đội (chủ SP 30/12)
+
+Trước N554 Lead chỉ xem. Nay Lead làm được đúng những gì người phụ trách làm được; phép `62d-1l` cho hai người đi cùng một chuỗi 22 thao tác trên hai việc giống hệt và so từng kết quả.
+
+| Đường ghi, việc giao tay của BPXL trong đội | Người phụ trách | Lead trước | Lead nay |
+|---|---|---|---|
+| Tên, mô tả, người theo dõi (`PATCH /mgmt-tasks/:id`) | được | 403 | được |
+| Hoàn thành, mở lại, Hoàn tác (`POST …/update`), gồm việc đã dừng từ trước | được | 403 | được |
+| Dừng (việc giao tay không còn Dừng hẳn, N273 c15) | không | 403 | không |
+| Kết quả (`PUT /giao-viec/van_hanh/:id/chu`) | được | 403 | được |
+| Bình luận, tệp đính kèm | được | 403 | được |
+| Thêm việc con | được | 403 | được |
+| Chuyển người phụ trách, Hoàn tác chuyển | được | 403 | được |
+| Hạn khi đang mở | chỉ đề nghị (N119) | 403 | đổi thẳng, kèm giờ (N133) |
+| Khẩn, lặp, hạng mục, Liên quan, Xoá | không (của người giao, quản lý) | 403 | không |
+
+Trong đội: `doiBpxl` (`xemViec.ts`), cùng luật `luatChon` với bộ chọn người và danh sách; đội là mọi BPXL của mọi chi nhánh. Vẫn 403: việc tự giao, việc của GV, TVV, việc của BPXL đã nghỉ; Lead đã mất vai, BPXL một chi nhánh. Admin với việc đã xong vẫn chỉ xem (N539 ⑯).
+
+Chỗ luật chưa nói, đã chọn cách hẹp:
+- Việc con giao cho GV, TVV dưới việc của đội: người phụ trách quản được, Lead chỉ mở đọc và bình luận như người thấy Tuyến (N267).
+- Lead cũng là người giao việc đó: đổi hạn là quyền người giao, Nhật ký không ghi làm thay; hoàn thành, ghi kết quả thì có ghi.
+
+**Việc máy sinh (PTA giao 30/12, theo N118, N141, N133).** Phép `62d-1l` (việc con của tuyến trong `tasks`), `62d-1m` (Xếp lịch họp, Nhận thông tin).
+
+| Việc máy sinh giao cho BPXL trong đội | Trước | Nay |
+|---|---|---|
+| Việc con của tuyến ("BPXL nhận thông tin"…): mọi đường ghi, hạn | chỉ xem | như người phụ trách; hạn đổi thẳng |
+| Xếp lịch họp, Nhận thông tin: hoàn thành, kết quả, hạn, chuyển, theo dõi | được | được, Nhật ký ghi làm thay |
+| Xếp lịch họp, Nhận thông tin: mô tả, tên, thêm việc con | 403 | được |
+| Khẩn | 403 | 403 |
+| Việc khung (việc chính của tuyến), việc con giao GV, TVV | 403 | 403 (trừ khi thấy qua Tuyến: chỉ đọc) |
+
+- **Không có chuông khi đổi hạn.** N133 (03/12) nói người giữ và người theo dõi nhận tin, nhưng N206 Q5 (11/12) bỏ chuông "Đổi hạn"; lời mới hơn thắng, giữ `NHOM_SU_KIEN.han`.
+- Việc giao cho chính Lead: vẫn đề nghị hạn như mọi người nhận.
+- Xếp lịch MT của Head giao tay cho BPXL (`xep_lich_mt`, việc khung): chưa mở cho Lead; bản chép không có việc nào.
+- Người phụ trách sửa hạn việc đã xong từng bị 403 vì web gửi kèm `gio`; đã nhận `gio`, việc đang mở vẫn chỉ đề nghị.
+- Nhật ký của Xếp lịch họp, Nhận thông tin: `ghiLamThay` (`giaoViec.ts`) ghi dấu `lam_thay` đầu mỗi lần ghi, `THAY_SQL` đọc cùng câu lịch sử (không thêm lượt).
+- Cờ ở dòng Công việc: `lamThayCua` dùng thẳng tập đội, bớt một câu.
+
+Nhật ký: "Lead X làm thay Y". Trước đây N118 chỉ ghi tên người bấm, chưa có chữ này. Mỗi cặp (Lead, người phụ trách) ghi một dòng `viec_giao_lan` `lam_thay` trong cùng giao dịch, lúc đọc mới ghép chữ theo người phụ trách lúc đó; không thêm cột, không migrate. Tin cho người phụ trách đi theo luật sẵn có (xong, sửa sau khi xong, mở lại, chuyển, bình luận); sửa khi việc đang mở không có tin, như với người khác.
+
+Tốc độ (bản chép, lượt mạng, câu): Lead mở việc giao tay đang mở 9, 18 còn 5, 12 (người phụ trách 8, 15); việc đã xong 8, 16; việc máy sinh đang mở 19, 28 còn 10, 18, đã xong 21, 32 còn 9, 17; Xếp lịch họp 20, Nhận thông tin 18 (người phụ trách 19, 16: thêm một câu đọc đội); `/my-work?nguoi=` 12, 13 còn 11, 12. Người không có quyền: 403 sau 4 đến 5 lượt, bằng trước 62d. `mgmttasks.ts` thôi nạp thẳng `mywork.ts`; còn vòng qua `viecDaXong.ts`, cần cho Admin, chưa gỡ.
 
 ## N550 · Mục "Lớp từng dạy" (đã làm)
 
@@ -235,7 +276,7 @@ Còn chỗ khác ghi "GVCN + tên đủ" (đầu Hồ sơ lớp, Hồ sơ HV, Ch
 7. Công việc › Đã xong, Tất cả: có việc của HV đã rời lớp ở chi nhánh mình; chọn một chi nhánh rồi chọn một người thì chỉ còn việc ở chi nhánh đó.
 8. GV vừa bị đổi khỏi lớp, và GV có lớp vừa kết thúc, mở Danh sách HV: lớp ở mục "Lớp từng dạy" cuối trang, mở được, không có "+ Task" khi đã quá 30 ngày; làm xong việc cuối thì lớp rời mục.
 9. Admin mở Công việc › Đã xong, bấm một việc giao tay của người khác: panel đủ nội dung, không nút sửa, không ô bình luận. Head kiêm GV chi nhánh khác dán link việc đã xong của người khác ở đó: không mở được; việc của chính mình ở đó thì mở được.
-10. Lead BPXL mở Công việc, chọn một BPXL, bấm việc giao tay đang mở rồi đã xong: xem được, không nút sửa, không ô bình luận.
+10. Lead BPXL mở Công việc, chọn một BPXL, bấm việc giao tay, "BPXL nhận thông tin", Xếp lịch họp đang mở: đổi hạn thẳng, sửa mô tả, ghi kết quả, Hoàn thành, Hoàn tác, bình luận được, không có Khẩn cấp ở việc máy sinh; Nhật ký ghi "Lead X làm thay Y"; người đó có tin. Việc tự giao của họ không mở được.
 11. GV vừa bị đổi khỏi lớp duy nhất của mình mở lớp đó từ mục "Lớp từng dạy": cột Case đang mở có số.
 12. CX hoặc Admin bấm việc Bước tiếp, Thi thật do TVV làm ở Đã xong, tải lại trang: panel vẫn mở.
 13. Head chuyển bài chưa chấm của GV cũ (đã đổi quá 30 ngày) cho người đang dạy: GV cũ mở Danh sách HV không còn lớp đó.

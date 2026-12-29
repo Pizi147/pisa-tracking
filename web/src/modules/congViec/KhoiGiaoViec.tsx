@@ -71,7 +71,7 @@ export type KhoiGv = {
   viPham?: ViPhamCuaViecDong[] | null;
   /** KHAN (N84): cờ Khẩn cấp · người xem bật / tắt được (máy chủ: người giao · Head / Quản trị / CX / GĐCN). */ khan?: boolean; coTheKhan?: boolean;
   /** N153 ③: Xoá việc (Thùng rác + Hoàn tác) — Bàn giao chuyển lớp / đổi GV; máy chủ kiểm quyền. */ coTheXoa?: boolean;
-  lichSu: { truong: string; cu: string | null; moi: string | null; cuTen: string | null; moiTen: string | null; nguoi: string | null; luc: string }[];
+  lichSu: { truong: string; cu: string | null; moi: string | null; cuTen: string | null; moiTen: string | null; nguoi: string | null; luc: string; thay?: string }[];
   /** BAOPH-0 (N72 ⑥): việc con (N59) gắn việc này — Vận hành không có (việc con ở `subtasks`). */
   viecCon?: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string }[];
   /** LOI-4: máy chủ cho tạo / tick / sửa hạn việc con. */ quanViecCon?: boolean;
@@ -1128,11 +1128,15 @@ export function DaiChiXem({ g, onBo }: { g: KhoiGv; onBo: () => void }) {
   );
 }
 
+/** N554: người ghi ở Nhật ký; Lead BPXL ghi thay người trong đội thì nói rõ thay ai. */
+export const nguoiGhi = (ten: string | null, thay?: string) => (ten && thay ? t('Lead {ten} làm thay {nguoi}', { ten, nguoi: thay }) : ten);
+
 /** Dòng lịch sử giao việc (đổi người · theo dõi · hạn · phần Meeting) cho `DsLichSu` — panel gộp cùng lịch sử sẵn có (một kiểu ⑤). */
 export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: string): { luc: string; tieu: ReactNode; nguoi: string | null; phu: string[] }[] {
   if (!g) return [];
   const md = t('mặc định');
-  return g.lichSu.map((l) => {
+  return g.lichSu.map((l0) => {
+    const l = { ...l0, nguoi: nguoiGhi(l0.nguoi, l0.thay) };
     const dau = ten ? `${ten} · ` : '';
     const ngay = (s: string | null) => (s ? ngayGioHop(s) : t('không hạn'));
     if (l.truong === 'phu_trach') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Đổi người phụ trách')}`, phu: [`${l.cuTen ?? md} → ${l.moiTen ?? md}`] };
