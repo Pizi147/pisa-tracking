@@ -1,8 +1,8 @@
-import { useContext, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useApi } from '../../lib/useApi.ts';
-import { taoGopSua } from '../../lib/luuChac.ts';
+import { taoGopSua, type TinGop } from '../../lib/luuChac.ts';
 import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
 import { KhungPanel, NutTiep } from '../../ui/KhungPanel.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
@@ -11,7 +11,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { CoHangXong } from '../congViec/KhungViecChung.tsx';
 import { gioVnNay } from '../congViec/gioVn.ts';
 import { DongDangDoi, LuaChonRadio } from '../congViec/PanelBaoPhTvv.tsx';
-import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMoi, duongViecHocTiep, loiHocTiep, thanHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep } from './PanelLoTrinhMoi.tsx';
+import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMoi, duongViecHocTiep, loiHocTiep, loiSoMtCua, loiTargetCua, thanHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep } from './PanelLoTrinhMoi.tsx';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -60,11 +60,13 @@ type Chon = HuongSauThi;
 /** `hoi` (N367): lần sửa này có thể giao việc cho người khác → hỏi máy chủ việc sẽ giao; có việc thì hiện hộp trước khi lưu; đóng hộp / lỗi → `huy` trả ô về như cũ. */
 type SuaO = (o: string, them: Record<string, unknown>, hoi?: () => Promise<ViecSeGiao[]>, huy?: () => void) => void;
 
-/** N251: "Tạm dừng / Kết thúc học" đã lưu — cùng ô `KhoiDung`; ngày / ô "Có thể quay lại học" lưu ngay, Lý do lưu khi rời ô. Mỗi lần gửi đủ ba ô (không đè ô vừa lưu). */
+/** N251: "Tạm dừng / Kết thúc học" đã lưu — cùng ô `KhoiDung`; ngày / ô "Có thể quay lại học" lưu ngay, Lý do lưu khi rời ô. */
 function KhoiSuaDung({ bt, onSua, tat }: { bt: TrangThaiBuocTiep; onSua: SuaO; tat: boolean }) {
   const ct = bt.chiTiet!;
   const [v, setV] = useState<GiaTriDung>({ ngay: ct.ngay ?? '', lyDo: ct.lyDo ?? '', quayLai: bt.chon === 'tam_dung' });
-  const gui = (m: GiaTriDung) => onSua('dung', { chon: m.quayLai ? 'tam_dung' : 'ket_thuc', date: m.ngay || undefined, lyDo: m.lyDo.trim() || undefined });
+  const than = (m: GiaTriDung): Record<string, unknown> => ({ chon: m.quayLai ? 'tam_dung' : 'ket_thuc', date: m.ngay || undefined, lyDo: m.lyDo.trim() || undefined });
+  const daGui = useRef(than(v));
+  const gui = (m: GiaTriDung) => { const moi = than(m), cu = daGui.current; daGui.current = moi; onSua('dung', Object.fromEntries(Object.entries(moi).filter(([k, x]) => x !== cu[k]))); };   // chỉ ô vừa đổi
   const doi = (m: GiaTriDung) => { setV(m); if ((m.ngay !== v.ngay && m.ngay) || m.quayLai !== v.quayLai) gui(m); };
   return <div onBlur={() => { if (v.lyDo.trim() !== (ct.lyDo ?? '')) gui(v); }}><KhoiDung v={v} onChange={doi} loTrinh={tenRoute(bt)} disabled={tat} daLuu /></div>;
 }
@@ -81,8 +83,15 @@ function KhoiSuaHocTiep({ bt, onSua, tat }: { bt: TrangThaiBuocTiep; onSua: SuaO
     } : {}),
   }));
   const [lan, setLan] = useState(0);   // đóng hộp → vẽ lại ô, danh sách lớp không tự mở
-  /* Gửi lại đủ lựa chọn: ô bỏ (Giữ lớp, Ngay bây giờ) gửi `undefined` để không mang giá trị cũ của `vao`. */
-  const gui = (m: GiaTriHocTiep, hoi?: () => Promise<ViecSeGiao[]>, huy?: () => void) => onSua('hoc_tiep', { lopMoiId: undefined, batDau: undefined, ...thanHocTiep(m) }, hoi, huy);
+  /* Chỉ gửi ô vừa đổi, máy chủ nhận các ô còn lại từ `vao`: ô khác đang sai hay bị từ chối không kéo lần này hỏng theo. Ô bỏ (Giữ lớp, Ngay bây giờ) gửi `undefined`. */
+  const than = (m: GiaTriHocTiep): Record<string, unknown> => ({ lopMoiId: undefined, batDau: undefined, ...thanHocTiep({ ...m, ...(loiTargetCua(m.tg) ? { tg: null } : {}), ...(loiSoMtCua(m.soMt) ? { soMt: undefined } : {}) }) });
+  const daGui = useRef<Record<string, unknown>>(than(v));
+  const gui = (m: GiaTriHocTiep, hoi?: () => Promise<ViecSeGiao[]>, huy?: () => void) => {
+    /* Target gõ về đúng số đang có sau một lần gửi: gửi số đó để thay lần trước (kể cả lần bị từ chối). */
+    const cu = daGui.current, moi = { ...(m.tg === null && cu.mucTieu !== undefined && bt.target ? { mucTieu: bt.target } : {}), ...than(m) };
+    daGui.current = { ...cu, ...moi };
+    onSua('hoc_tiep', Object.fromEntries(Object.entries(moi).filter(([k, x]) => k !== 'chon' && JSON.stringify(x) !== JSON.stringify(cu[k]))), hoi, huy && (() => { daGui.current = cu; huy(); }));
+  };
   const doi = (m: GiaTriHocTiep) => {
     /* N367: sang lớp khác = giao việc → qua hộp; đóng hộp thì ô về như cũ. Chỉ dời tuần của hẹn: việc đã giao đổi theo, không hỏi lại (N543). */
     if (m.lopKhac && m.lopMoiId && m.lopMoiId !== v.lopMoiId) {
@@ -96,7 +105,7 @@ function KhoiSuaHocTiep({ bt, onSua, tat }: { bt: TrangThaiBuocTiep; onSua: SuaO
   };
   const roiO = (e: { target: EventTarget }) => {
     const o = (e.target as HTMLElement).getAttribute('aria-label');
-    if (((o === 'Target' && v.tg !== null) || (o === t('Số lượng MT') && v.soMt !== undefined)) && !loiHocTiep(v, bt).length) gui(v);   // N254: Target / Số MT sai → báo tại ô, không gửi
+    if ((o === 'Target' || (o === t('Số lượng MT') && v.soMt !== undefined)) && !loiHocTiep(v, bt).length) gui(v);   // N254: Target / Số MT sai → báo tại ô, không gửi
   };
   return <div onBlur={roiO}><KhoiHocTiep key={lan} bt={bt} v={v} onChange={doi} loTrinh={bt.route ?? null} disabled={tat} daBatDau={bt.hen ? null : ct.tuan ?? null} /></div>;
 }
@@ -163,19 +172,20 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   const coHangXong = useContext(CoHangXong);
   const khoiPhuc = useKhoiPhucThiThat(cycleId, () => { reload(); onDone?.(); });
   /* Đợt 62h (ý 4): các ô của lựa chọn đã lưu gửi lần lượt, bấm tiếp lúc đang lưu vẫn nhận (`taoGopSua`). Bản tải lại về giữa chừng không đè lên ô vừa bấm. */
-  type KqSua = TrangThaiBuocTiep & { dao?: number };
-  const oSua = useRef('');
+  type KqSua = TrangThaiBuocTiep & { dao?: number; /** Gửi đúng cái máy chủ đang có: không có gì để lùi. */ nhuCu?: boolean };
+  const oSua = useRef(''), toast = useToast();
+  const conMo = useRef(true);
+  useEffect(() => { conMo.current = true; return () => { conMo.current = false; }; }, []);
   const [khoaO, setKhoaO] = useState(false);   // hộp giao việc / đang Hoàn tác: không nhận bấm
   const ve = useRef<BanVe | null>(null), taiCuoi = useRef(btTai);
   taiCuoi.current = btTai;
-  const goiSua = useRef<{ gui: (phu: Record<string, unknown>) => Promise<KqSua>; da: (r: KqSua) => void }>(null!);
-  const [hang] = useState(() => taoGopSua<KqSua>((phu) => goiSua.current.gui(phu), (x) => (x.tt === 'da' ? goiSua.current.da(x.r)
-    : setLuuO({ o: oSua.current, tt: x.tt, ...(x.tt === 'loi' ? { loi: (x.loi as Error)?.message ?? null } : {}) }))));
+  const goiSua = useRef<{ gui: (phu: Record<string, unknown>) => Promise<KqSua>; bao: (x: TinGop<KqSua>) => void }>(null!);
+  const [hang] = useState(() => taoGopSua<KqSua>((phu) => goiSua.current.gui(phu), (x) => goiSua.current.bao(x)));
   if (btTai && btTai !== ve.current?.tho && !hang.dangGui()) {
     const cu = ve.current, moi = btTai, cungVe = !!cu && cu.bt.cycleId === moi.cycleId && khoaVe(cu.bt) === khoaVe(moi);
     /* Còn ô lưu lỗi mà vẫn là lựa chọn đó: giữ ô, chỉ thay nền; lựa chọn đã khác thì theo bản mới. */
     const giuO = !!cu && cu.bt.cycleId === moi.cycleId && cu.bt.chon === moi.chon && Object.keys(hang.phu()).length > 0;
-    if (!cungVe && !giuO) hang.datPhu({});
+    if (!cungVe && !giuO) hang.tra(null);
     ve.current = { tho: moi, bt: moi, lan: (cu?.lan ?? 0) + (cungVe || giuO ? 0 : 1) };
   }
   const bt = btTai && ve.current ? ve.current.bt : null;
@@ -247,41 +257,60 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   goiSua.current = {
     /* Hộp trả lời cho lần đổi này thay lựa chọn "Chỉ lưu" cũ trong `vao`. Học tiếp đã áp: Target / kỹ năng / Số MT có thể đã sửa ở hồ sơ, gửi số đang hiện. */
     gui: (phu) => { const b = ve.current!.bt; return api.post<KqSua>(`/cycles/${cycleId}/buoc-tiep`, { ...b.chiTiet?.vao, ...giuHocTiep(b), ...phu, sua: true }); },
-    da: (r) => {
-      const dao = r?.dao;
-      nhanBan(r, r?.lopNay?.id !== ve.current?.bt.lopNay?.id);
-      setLuuO({ o: oSua.current, tt: 'da', luc: gio(), hoanTac: async () => {
-        setKhoaO(true);
-        try {
-          nhanBan(await (dao ? api.post<KqSua>(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao }) : api.del<KqSua>(`/cycles/${cycleId}/buoc-tiep?sua=1`)), true);
-          xongSua();
-        } finally { setKhoaO(false); }
-      } });
-      xongSua();
+    bao: (x) => {
+      if (x.tt === 'dang') return setLuuO({ o: oSua.current, tt: 'dang' });
+      /* Mỗi lần lưu được đều làm mới các màn: lần sau có lỗi thì lần này vẫn đã vào máy chủ. */
+      if (x.tt === 'luu') { if (x.r && !x.r.dao && JSON.stringify(x.r.chiTiet?.vao) === JSON.stringify(ve.current?.bt.chiTiet?.vao)) x.r.nhuCu = true; nhanBan(x.r, x.r?.lopNay?.id !== ve.current?.bt.lopNay?.id); return xongSua(); }
+      if (x.tt === 'da') { const ds = x.ds.filter((r) => !r?.nhuCu); return setLuuO(x.ds.length ? { o: x.o!.split('.')[0], tt: 'da', luc: gio(), ...(ds.length ? { hoanTac: () => luiHet(ds) } : {}) } : null); }
+      if (!conMo.current) toast.push('error', t('{ten} · Bước tiếp chưa lưu: {loi}', { ten: em?.ten || (lop ?? ''), loi: (x.loi as Error)?.message ?? '' }));   // panel đã đóng: báo chung
+      if (x.tt === 'loi') setLuuO({ o: oSua.current, tt: 'loi', loi: (x.loi as Error)?.message ?? null });
     },
   };
+  /** Hoàn tác về trước cả loạt bấm liền nhau: lùi từng lần lưu, mới nhất trước; vướng giữa chừng thì bấm lại lùi tiếp phần còn. */
+  const luiHet = async (ds: KqSua[]) => {
+    setKhoaO(true);
+    try {
+      while (ds.length) {
+        const dao = ds.at(-1)?.dao;
+        nhanBan(await (dao ? api.post<KqSua>(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao }) : api.del<KqSua>(`/cycles/${cycleId}/buoc-tiep?sua=1`)), true);
+        ds.pop();
+      }
+    } finally { xongSua(); setKhoaO(false); }
+  };
+  /** Học tiếp, Dừng: mỗi ô một mục (`hoc_tiep.mucTieu`), để ô bị từ chối không kéo ô khác. Lần đổi có hộp giao việc thì đi cùng nhau. */
+  const guiO = (o: string, them: Record<string, unknown>, chung = false) => {
+    if (chung || !(o === 'hoc_tiep' || o === 'dung')) return hang.sua(o, them);
+    return Promise.all(Object.entries(them).map(([k, x]) => hang.sua(`${o}.${k}`, { [k]: x }))).then(() => {});
+  };
   const suaO: SuaO = (o, them, hoi, huy) => {
-    if (!bt.chiTiet?.vao) return;
+    if (!bt.chiTiet?.vao || !Object.keys(them).length) return;
     const oTruoc = oSua.current;
     oSua.current = o; setDaLuu(null);
-    if (!hoi) { setLuuO({ o, tt: 'dang' }); void hang.sua(them).catch(() => { /* báo tại ô (`taoGopSua`) */ }); return; }
+    if (!hoi) { void guiO(o, them).catch(() => { /* báo tại ô (`taoGopSua`) */ }); return; }
     setKhoaO(true); setLuuO({ o, tt: 'dang' });
     (async () => {
       await hang.xong();
       const viec = await hoi();
-      if (!viec.length) return void await hang.sua(them).catch(() => { /* báo tại ô */ });
-      const truoc = hang.phu();
+      if (!viec.length) return void await guiO(o, them, true).catch(() => { /* báo tại ô */ });
+      const truoc = hang.chup();
       setLuuO(null);
       hop.mo({ tieuDe: daLuuK === 'hoc_tiep' ? t('Học tiếp và giao {n} việc', { n: viec.length }) : t('Lộ trình mới và giao {n} việc', { n: viec.length }), viec, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'),
-        luu: (giao) => hang.sua({ ...them, taoViec: giao ? undefined : false }), 
+        luu: (giao) => guiO(o, { ...them, taoViec: giao ? undefined : false }, true),
         /* Ô trước đó còn lưu lỗi: đóng hộp thì vẫn báo ở ô đó. */
-        huy: () => { hang.datPhu(truoc); oSua.current = oTruoc; setLuuO(Object.keys(truoc).length ? { o: oTruoc, tt: 'loi' } : null); huy?.(); } });
+        huy: () => { hang.tra(truoc); oSua.current = oTruoc; setLuuO(truoc.cho.length ? { o: oTruoc, tt: 'loi' } : null); huy?.(); } });
     })().catch((e: any) => { huy?.(); setLuuO({ o, tt: 'loi', loi: e?.message ?? null }); }).finally(() => setKhoaO(false));
   };
-  const dongO = (o: string) => (luuO?.o === o ? (
-    <p className="m-0 flex flex-wrap items-center gap-2 text-[13px]"><ChuLuu tt={luuO.tt} loi={luuO.loi} luc={luuO.luc} />{luuO.tt === 'da' && <NutHoanTac hoanTac={luuO.hoanTac} onHoanTac={() => setLuuO(null)} />}
-      {luuO.tt === 'loi' && Object.keys(hang.phu()).length > 0 && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => void hang.thuLai().catch(() => { /* báo tại ô */ })}>{t('Thử lại')}</button>}</p>
-  ) : null);
+  const TEN_O: Record<string, string> = { mucTieu: 'Target', monDangKy: t('Kỹ năng học'), soMt: t('Số lượng MT'), lopMoiId: t('Lớp'), batDau: t('Bắt đầu'), thiTiep: t('Thi tiếp'), date: t('Từ ngày'), lyDo: t('Lý do') };
+  const nutThuLai = (o?: string) => <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => void hang.thuLai(o).catch(() => { /* báo tại ô */ })}>{t('Thử lại')}</button>;
+  const LOP_DONG_O = 'm-0 flex flex-wrap items-center gap-2 text-[13px]';
+  const dongO = (o: string) => <>
+    {hang.hong().filter(([k]) => k.split('.')[0] === o).map(([k, x]) => {
+      const ten = TEN_O[k.split('.')[1]], loiO = (x.loi as Error)?.message ?? '';
+      return <p key={k} className={LOP_DONG_O}><ChuLuu tt="loi" loi={ten && !loiO.startsWith(ten) ? `${ten}: ${loiO}` : loiO} />{nutThuLai(k)}</p>;
+    })}
+    {luuO?.o === o && <p className={LOP_DONG_O}><ChuLuu tt={luuO.tt} loi={luuO.loi} luc={luuO.luc} />{luuO.tt === 'da' && <NutHoanTac hoanTac={luuO.hoanTac} onHoanTac={() => setLuuO(null)} />}
+      {luuO.tt === 'loi' && hang.coCho() && nutThuLai()}</p>}
+  </>;
   const ct = bt.chiTiet ?? null;
   const suaTaiCho = !!ct?.suaDuoc && bt.coTheChon;
   const tatSua = khoaO || tt === 'dang';   // Đợt 62h: đang lưu ô khác vẫn bấm, gõ được
