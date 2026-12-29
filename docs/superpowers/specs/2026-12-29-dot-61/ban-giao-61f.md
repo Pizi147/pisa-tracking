@@ -1,6 +1,6 @@
 # Bàn giao Đợt 61 · lô 10 và 11 (ý 76 đến 94)
 
-Nhánh `claude/dot-61f-loi-bam-thu`, gốc `805ddd245`. Không có PR riêng, gộp vào PR 3683. Không migrate, không đổi quyền. Chưa chạy `npm run check` đầy đủ.
+Nhánh `claude/dot-61f-loi-bam-thu`, gốc `805ddd245`. Không có PR riêng, gộp vào PR 3683. Không migrate, không đổi quyền. Chưa chạy `npm run check` đầy đủ. Đã chạy: `tsc` hai bên, `tocDo.run` 99 đạt, khoảng 150 nhóm phép kiểm liên quan.
 Phép kiểm: `server/src/tests/prDot61f.tests.ts` (đăng ký cuối `run.ts`). Chữ mới có bản Anh ở `shared/i18n/en/dot61f.ts`.
 
 ## Từng ý
@@ -37,3 +37,9 @@ Phép kiểm: `server/src/tests/prDot61f.tests.ts` (đăng ký cuối `run.ts`).
 - **Ý 93.** Mặc định hai tuần là lời chủ SP 06/11 cho cả Phân tích; Chi nhánh, SOS, Bảng vận hành đã đổi sau đó. Thi thật theo Chi nhánh.
 - **Ý 94.** HV vào học một tuần trước tuần khai giảng ghi ở lớp, nên HV tuần 10, lớp tuần 9. Đúng luật.
 - **Hai phép kiểm đỏ sẵn ở gốc**, không do nhánh này: `prDot35Han` D35c-10, `prThongBao` TB-4.
+
+## Để bấm thử cuối
+- GVCN lưu Kết quả PA ở mục Hôm nay rồi bấm "Việc tiếp ›" liên tục tới hết mục (ý 76 mới có phép kiểm máy).
+- Hai người cùng sửa Thông tin lớp, Tuần lớp, Target, tài khoản (ý 84: trên app mới bấm form Sửa thông tin HV).
+- Sửa điểm một kỹ năng thành đạt rồi mở tab Hành trình và panel SOS (ý 86).
+- Bản Anh: panel Case, hướng dẫn, trang Ý thức sau khi đổi tên Incident, PA.
