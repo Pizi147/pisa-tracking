@@ -107,6 +107,8 @@ Hệ thống tự bỏ hẹn vì HV đã rời lớp: gỡ tin chưa đọc, kh�
 
 Tốc độ: ra, sửa, huỷ, thi hành quyết định chuyển lớp thường không thêm câu SQL nào; huỷ nhiều, khôi phục thêm hai câu một lần bấm; quyết định nghỉ thêm vài câu cho cả lô, không theo số HV (trừ tin nhiều HV phải viết lại: một câu mỗi tin).
 
+Đã kiểm (không chạy check đầy đủ, chưa bấm trên app): sau khi gộp `claude/dot-62` tới `6518e51e2`, chạy 17 tệp kiểm liên quan và `tocDo.run` đạt hết, `tsc` máy chủ và web sạch. 25 tệp liên quan khác đạt ở lượt trước hai chỗ sửa cuối (HV quay lại học giữ tin; Hoàn tác Tạm dừng đọc chung lượt mạng), không chạy lại.
+
 ## Để bấm thử cuối
 - Head chốt Bảo lưu hai HV từ hai tuần sau: GVCN, GV bộ môn, TVV, GĐCN có một tin ghi tuần; công việc của HV còn nguyên. Đổi tuần, rồi huỷ: tin đổi theo.
 - Head, HV đang hẹn Lộ trình mới: bấm nhanh bốn, năm nút Môn học liền nhau, rồi mở lại panel: đúng cái vừa thấy; Lịch sử có dòng cho các lần sửa.
