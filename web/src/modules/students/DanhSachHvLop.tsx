@@ -284,7 +284,7 @@ function OYThuc({ h, lop, onXuLy }: { h: HvGon; lop: LopGon | undefined; onXuLy:
  */
 const COT_HV: CotBang[] = [
   { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 194 },
-  { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 88 },
+  { key: 'vao', nhan: t('Đầu vào'), kieu: 'so', rong: 64 },
   { key: 'target', nhan: 'Target', kieu: 'so', rong: 58 },
   { key: 'thi', nhan: t('Dự kiến thi'), kieu: 'so', rong: 94 },
   { key: 'tvv', nhan: t('TVV'), kieu: 'chu', rong: 114 },
@@ -361,7 +361,7 @@ export function BangHvGon({ nhom, lop, viec, nguCanh, onMoViec, moXuLy, mucCua, 
     const ev = vai?.em.get(h.id), l = lop.get(h.classId), k = khoaEm(h);
     switch (c.key) {
       case 'ten': return <TenEm h={h} ev={ev} ds={nguCanh} tim={tim} mo={dai.co(k)} onMo={() => dai.doi(k)} />;
-      case 'vao': return h.dauVaoMt0 ? <>{chuSo(h.dauVao)}<span className="dong2" title={h.dauVaoDu && t('{du} kỹ năng', { du: h.dauVaoDu })}>MT0{h.dauVaoDu && ` · ${h.dauVaoDu}`}</span></> : chuSo(h.dauVao);
+      case 'vao': return h.dauVaoMt0 ? <>{chuSo(h.dauVao)}<span className="dong2 dong2-mt0" title={h.dauVaoDu && t('{du} kỹ năng', { du: h.dauVaoDu })}>MT0{h.dauVaoDu && ` · ${h.dauVaoDu}`}</span></> : chuSo(h.dauVao);
       case 'target': return h.target?.so != null ? <>{chuSo(h.target.so)}{h.target.kck && <span className="dong2" title={GIAI_THICH_KCK}>{KCK}</span>}</> : h.target?.kck ? <span title={GIAI_THICH_KCK}>{KCK}</span> : null;
       case 'thi': return <ODuKienThi h={h} ev={ev} onMoEm={vai?.onMoEm} />;
       case 'tvv': return h.tvv ? <span title={h.tvv}>{tenGon(h.tvv)}</span> : <span className="text-faint">{t('Chưa có TVV')}</span>;
