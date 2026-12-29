@@ -167,7 +167,7 @@ export async function runPrDot62cTests(t: YThucTestKit) {
   const CAC_BANG = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao')`).map((r) => r.name as string);
   /** Mọi dòng của mọi bảng (trừ chính bản ghi đảo). Nhật ký chỉ thêm, không rút; riêng dấu "đã đóng việc MT cũ" máy có đọc lại nên so theo dòng cuối của mỗi lượt. */
   const moiBang = () => { lam(() => chayHenNgay()); return new Map([...CAC_BANG.map((b): [string, string[]] => [b, all(`SELECT * FROM "${b}"`).map((r) => JSON.stringify(r))]),
-    ]); };
+    ['đã đóng việc MT cũ', all(`SELECT entity_id e, action a, MAX(id) FROM audit_logs WHERE entity_type = 'assessment_attempt' AND action IN ('sos_coordination.thay_mt', 'sos_coordination.go_thay_mt') GROUP BY entity_id`).filter((r) => r.a.endsWith('.thay_mt')).map((r) => String(r.e))]]); };
   /** Hai lần lưu giống nhau chỉ khác giờ ghi và số thứ tự Thùng rác (tăng dần, không dùng lại). */
   const boGio = (m: Map<string, string[]>) => new Map([...m].map(([t, ds]) => [t, ds.map((x) => x.replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z?/g, 'GIỜ').replace(t === 'thung_rac' ? /^\{"id":\d+,/ : /^$/, ''))]));
   const lech = (a: Map<string, string[]>, b: Map<string, string[]>) => [...a.keys()].flatMap((t) => {
@@ -179,20 +179,22 @@ export async function runPrDot62cTests(t: YThucTestKit) {
   const THAP: [string, object][] = [['listening', { rawScore: 8, nhanXet: 'nghe yếu' }], ['reading', { rawScore: 9, nhanXet: 'đọc chậm' }], ['writing1', { criteria: [3, 3, 3, 3], nhanXet: 'thiếu ý' }],
     ['writing2', { criteria: [3, 4, 3, 3], nhanXet: 'sai ngữ pháp' }], ['speaking', { band: 3.5, nhanXet: 'nói ngắn' }]];
   const caseMo = (aid: number) => all(`SELECT id, topic FROM sos_cases WHERE attempt_id = ? AND status != 'done' ORDER BY id`, aid);
-  check('D62c-4a · nhập từng môn (môn cuối chốt SOS, sinh Case, PA, việc, tin) rồi Hoàn tác: MỌI bảng y như trước; đè điểm cũ cũng vậy, trả nhận xét cũ', thu(() => {
+  /** Lưu → Hoàn tác (mọi bảng y như trước) → lưu lại (y như lưu một lần, trừ giờ). Trả các chỗ lệch. */
+  const vong = (luu: () => any, ten: string): string[] => {
+    const truoc = moiBang(), r = luu(), sau = moiBang();
+    if (!r.dao) return [`${ten}: không có Hoàn tác`];
+    hoanTac(r.dao);
+    const lui = moiBang();
+    luu();
+    return [...lech(truoc, lui).map((x) => `${ten} · Hoàn tác · ${x}`), ...lech(boGio(sau), boGio(moiBang())).map((x) => `${ten} · lưu lại · ${x}`)];
+  };
+  check('D62c-4a · nhập từng môn (môn cuối chốt SOS, sinh Case, PA, việc, tin) rồi Hoàn tác: MỌI bảng y như trước, lưu lại thì y như lưu một lần; đè điểm cũ cũng vậy', thu(() => {
     const h = hvFt(), mt = h.luot(1), sai: string[] = [];
-    const thuLuu = (k: string, patch: object, ten: string) => {
-      const truoc = moiBang(), r = nhap(mt, k, patch);
-      if (!r.dao) { sai.push(`${ten}: không có Hoàn tác`); return; }
-      hoanTac(r.dao);
-      sai.push(...lech(truoc, moiBang()).map((x) => `${ten} · ${x}`));
-    };
-    for (const [k, patch] of THAP) { thuLuu(k, patch, `nhập ${k}`); nhap(mt, k, patch); }
+    for (const [k, patch] of THAP) sai.push(...vong(() => nhap(mt, k, patch), `nhập ${k}`));
     assert(caseMo(mt).length > 0 && one('SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ?', mt), 'ca vô nghĩa: chưa ra SOS');
-    thuLuu('listening', { rawScore: 38, nhanXet: 'nhầm bài', lyDo: 'sửa' }, 'sửa lên đạt');
-    thuLuu('writing1', { criteria: [4, 3, 3, 3], nhanXet: 'chữ khác' }, 'sửa tiêu chí');
-    bang(sai, [], 'lệch sau Hoàn tác');
-    bang([oCua(mt, 'listening').rawScore, oCua(mt, 'listening').comment ?? one(`SELECT comment FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, mt).comment], [8, 'nghe yếu'], 'điểm và nhận xét cũ');
+    thu(() => { sai.push(...vong(() => nhap(mt, 'listening', { rawScore: 38, nhanXet: 'nhầm bài', lyDo: 'sửa' }), 'sửa lên đạt')); })();
+    sai.push(...vong(() => nhap(mt, 'writing1', { criteria: [4, 3, 3, 3], nhanXet: 'chữ khác' }), 'sửa tiêu chí'));
+    bang(sai, [], 'lệch');
   }));
   check('D62c-4b · đã có người thêm PA vào Case lần lưu sinh ra: Hoàn tác trả điểm, GIỮ Case đó và nêu tên; Case chưa ai đụng thì rút', thu(() => {
     const h = hvFt(), mt = h.luot(1);
@@ -238,15 +240,6 @@ export async function runPrDot62cTests(t: YThucTestKit) {
   }));
 
   // ---------------------------------------------------------------- sửa sau rà: năm điều của ý 4
-  /** Lưu → Hoàn tác (mọi bảng y như trước) → lưu lại (y như lưu một lần, trừ giờ). Trả các chỗ lệch. */
-  const vong = (luu: () => any, ten: string): string[] => {
-    const truoc = moiBang(), r = luu(), sau = moiBang();
-    if (!r.dao) return [`${ten}: không có Hoàn tác`];
-    hoanTac(r.dao);
-    const lui = moiBang();
-    luu();
-    return [...lech(truoc, lui).map((x) => `${ten} · Hoàn tác · ${x}`), ...lech(boGio(sau), boGio(moiBang())).map((x) => `${ten} · lưu lại · ${x}`)];
-  };
   /** Gắn vào Case một dòng ở mỗi bảng mà xoá Case đụng tới. */
   const ganDu = (cs: number, sid: number) => {
     const luc = '2026-12-01T03:00:00.000Z', u = HEAD.userId, vh = one('SELECT MIN(id) id FROM tasks').id as number;
@@ -291,4 +284,19 @@ export async function runPrDot62cTests(t: YThucTestKit) {
     const chup = new Set(ht.BANG_LUU_DIEM().map(([b]: [string]) => b));
     bang([...dung, 'yeu_cau_duyet'].filter((b) => !chup.has(b)), [], 'bảng thiếu trong bản chụp');
   });
+  /** HV còn việc SOS của MT1, MT2 nhập đủ trừ môn cuối. */
+  const haiMt = () => {
+    const h = hvFt(), m1 = h.luot(1), m2 = h.luot(2, addDays(T2, 7));
+    for (const [k, patch] of THAP) nhap(m1, k, patch);
+    for (const [k, patch] of THAP.slice(0, 4)) nhap(m2, k, patch);
+    return { h, m1, m2, cuoi: () => nhap(m2, 'speaking', { band: 3.5, nhanXet: 'nói ngắn' }) };
+  };
+  const viecCua = (aid: number) => all(`SELECT id, kind, status, remove_reason_code ly FROM sos_coordination_actions WHERE attempt_id = ? ORDER BY id`, aid);
+  const dongThay = (aid: number) => viecCua(aid).filter((x) => x.ly === 'system_thay_mt').length;
+  check('D62c-5c · HV còn việc SOS của MT1: nhập môn cuối MT2 thì việc MT1 "Thay bởi MT2"; Hoàn tác trả lại; nhập lại, MT2 chốt lại thì việc MT1 lại khép như lưu một lần', thu(() => {
+    const x = haiMt(), cho = viecCua(x.m1).filter((v) => v.status === 'pending').length;
+    assert(cho > 0, 'ca vô nghĩa: MT1 không có việc chờ');
+    const v = vong(x.cuoi, 'môn cuối MT2');
+    bang([v, dongThay(x.m1), one('SELECT ly_do l FROM viec_sos_cha WHERE attempt_id = ?', x.m1)?.l], [[], cho, 'thay:2'], 'sau lưu lại');
+  }));
 }

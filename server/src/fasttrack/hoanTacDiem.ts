@@ -15,6 +15,7 @@ import { dongDaoChuyenNgay, theoViec } from '../classes/hoanTacChuyenNgay.ts';
 import { tenNganCaseSv } from '../cases/cases.ts';
 import { goChuCase } from '../cases/sos.ts';
 import { goKhepGiuaChung } from '../yThuc/sosCha.ts';
+import { DA_THAY_MT, goThayMt } from '../yThuc/phoiHop.ts';
 
 /**
  * Rà chặn cứng ④ (PTA rà #2602): HOÀN TÁC SỬA ĐIỂM ĐÈ, nay chỉ còn lớp thường (MT: N539 ⑦ ở `BANG_LUU_DIEM`). Lần lưu đè một điểm bằng điểm khác chụp dòng ô (`ghi_dao` loại `sua_diem`) — CHỈ khi lần lưu
@@ -35,6 +36,7 @@ export const LOAI_BO_VANG = 'bo_vang';
  * MỘT câu trước, MỘT câu sau lần lưu (thay hai câu `dauHeQua` + chụp ô), cả hai đi cùng lô đọc sẵn có nên lưu điểm không thêm câu, không thêm lượt mạng.
  */
 const CUA_CASE = 'case_id IN (SELECT id FROM sos_cases WHERE student_id = ?1)';
+const NHAT_KY = 'audit_logs';
 const CASE_VA_PA = (c: string, pa: string) => `SELECT '${c}', id FROM sos_cases WHERE student_id = ?1 UNION ALL SELECT '${pa}', id FROM case_interventions WHERE ${CUA_CASE}`;
 const LUOT = 'CAST(?2 AS INTEGER)';   // libsql gửi số dạng thực: nối chuỗi thẳng thì ra "1009.0", không khớp khoá nào
 const dauKhoa = (cot: string, dau: string) => `(${cot} >= ${dau} || ':' AND ${cot} < ${dau} || ';')`;   // theo chỉ mục, không LIKE
@@ -46,6 +48,8 @@ export const BANG_LUU_DIEM = (): [bang: string, dk: string][] => [
   ['case_followups', CUA_CASE], ['case_intervention_revisions', CUA_CASE], ['case_sources', CUA_CASE], ['task_case_links', CUA_CASE], ['task_students', 'student_id = ?1'],
   ['tasks', 'source_sos_case_id IN (SELECT id FROM sos_cases WHERE student_id = ?1)'], ['attachments', `(owner_type, owner_id) IN (${CASE_VA_PA('sos_case', 'case_intervention')})`],
   ['yeu_cau_duyet', `(doi_tuong_loai, doi_tuong_id) IN (${CASE_VA_PA('sos_case', 'intervention')})`],
+  /* Chỉ để biết lần lưu này có đóng việc của MT cũ không: `hoanTacDiemMt` ghi dấu gỡ, không xoá nhật ký. */
+  [NHAT_KY, `entity_type = 'assessment_attempt' AND entity_id = ?2 AND action = '${DA_THAY_MT}'`],
   ['mini_test', 'student_id = ?1'], ['sos_coordination_actions', 'student_id = ?1'], ['meeting_phan', 'student_id = ?1'], ['viec_bao_ph', 'student_id = ?1'],
   ['viec_bao_ph_lan', 'viec_id IN (SELECT id FROM viec_bao_ph WHERE student_id = ?1)'], ['viec_sos_cha', 'attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?1)'],
   ['nghia_vu', dauKhoa('khoa', `'bai:' || ${LUOT}`)], ['journey_events', 'student_id = ?1'], ['thung_rac', 'rowid > ?6'],
@@ -103,7 +107,7 @@ export function luuHoanTacDiem(conn: any, p: Principal, truoc: AnhHv, a: LuotChu
       '$[#]', json_object('k', 'tao', 'bang', 'nghia_vu', 'truoc', ${moi}, 'sau', ${moi})), ?7, ?8)`)
     .run(sau.dao + 1, a.id, JSON.stringify(g.muc), JSON.stringify(nv.map((d) => d.__r)), JSON.stringify(nv.sort((x, y) => (x.__r as number) - (y.__r as number))), loai, p.userId, nowIso());
   /* Lần lưu có đổi gì ngoài ô và bản chụp không (giờ ghi lại không tính): có thì web tải lại Công việc (D20B-8). */
-  const doiViec = g.muc.some((m) => !['assessment_scores', 'ban_chup_lo_trinh', 'ban_chup_luot'].includes(m.bang)
+  const doiViec = g.muc.some((m) => !['assessment_scores', 'ban_chup_lo_trinh', 'ban_chup_luot', NHAT_KY].includes(m.bang)
     && (m.k !== 'sua' || m.truoc.some((t, i) => Object.keys(t).some((c) => c !== 'updated_at' && t[c] !== m.sau[i][c]))));
   return { dao: sau.dao + 1, ...(doiViec && { doiViec }) };
 }
@@ -209,7 +213,7 @@ const coDiemO = (d: any) => d?.band != null || d?.raw_score != null;
  * điểm rồi tính lại kết quả theo luật 9.4; Case có người viết hoặc thêm PA thì GIỮ, trả tên ở `giuCase` để web nói rõ. Chính ô đó đã đổi tiếp → 409.
  */
 function hoanTacDiemMt(conn: any, p: Principal, g: BanGhiDao): { score: any; giuCase?: string[] } {
-  const id = g.doi_tuong_id, { muc, tinDoi } = boTinGopDaDoi(conn, JSON.parse(g.du_lieu) as MucDao[]);
+  const id = g.doi_tuong_id, ca = JSON.parse(g.du_lieu) as MucDao[], daThay = ca.some((m) => m.bang === NHAT_KY), { muc, tinDoi } = boTinGopDaDoi(conn, ca.filter((m) => m.bang !== NHAT_KY));
   g = { ...g, du_lieu: JSON.stringify(muc) };
   const cua = (bang: string, k?: MucDao['k']) => muc.filter((m) => m.bang === bang && (!k || m.k === k)).flatMap((m) => m.truoc.map((t, i) => ({ k: m.k, truoc: m.k === 'tao' ? null : t, sau: m.k === 'xoa' ? null : m.sau[i], r: t.__r as number })));
   const o = cua('assessment_scores'), doi = o.filter((x) => !nhuNhau(x.truoc, x.sau));
@@ -227,6 +231,7 @@ function hoanTacDiemMt(conn: any, p: Principal, g: BanGhiDao): { score: any; giu
     goKhep();
     for (const x of cha) conn.prepare('INSERT OR IGNORE INTO viec_sos_cha (attempt_id) VALUES (?)').run(x.r);   // `goKhep` dọn cả dòng trống có từ trước
     mocPaTheoDao(g);
+    if (daThay) goThayMt([id], p.userId);   // việc MT cũ vừa mở lại: không có dấu này thì lượt chốt lại không khép chúng nữa
   } else {
     /* Writing: task kia có điểm từ sau lần lưu này thì buổi thi vẫn là đã làm; ô vốn đã huỷ thì không về "đã huỷ" được nữa. */
     const kiaCo = kn.startsWith('writing') && [...nay.values()].some((d) => d.skill !== kn && d.skill.startsWith('writing') && coDiemO(d) && !coDiemO(o.find((x) => x.r === d.__r)?.sau));
@@ -237,15 +242,15 @@ function hoanTacDiemMt(conn: any, p: Principal, g: BanGhiDao): { score: any; giu
       if (m.bang === 'assessment_scores') { const giu = m.truoc.map((t, i) => i).filter((i) => m.k !== 'sua' || !nhuNhau(m.truoc[i], m.sau[i])); return giu.length ? [{ ...m, truoc: giu.map((i) => m.truoc[i]), sau: giu.map((i) => m.sau[i]) }] : []; }
       return m.bang === 'ket_qua_huy' || (m.bang === 'attempt_skills' && !kiaCo) ? [m] : [];
     });
-    const g2 = { ...g, du_lieu: JSON.stringify(phan) }, ca = cua('sos_cases', 'tao').filter((x) => nguoiLamTiep(conn, x.sau, g.luc));
+    const g2 = { ...g, du_lieu: JSON.stringify(phan) }, caGiu = cua('sos_cases', 'tao').filter((x) => nguoiLamTiep(conn, x.sau, g.luc));
     daoLai(conn, g2, p.userId);
     mocPaTheoDao(g2);
     /* Case giữ lại không còn đứng trên điểm vừa trả: gỡ tín hiệu của nó để lần tính lại (và các lần lưu sau của lượt) không rút Case. */
-    if (ca.length) conn.prepare(`UPDATE case_signals SET status = 'withdrawn', withdrawn_reason = 'Hoàn tác lưu điểm', updated_at = ? WHERE attempt_id = ? AND status = 'linked' AND case_id IN (SELECT value FROM json_each(?))`)
-      .run(nowIso(), id, JSON.stringify(ca.map((x) => x.r)));
+    if (caGiu.length) conn.prepare(`UPDATE case_signals SET status = 'withdrawn', withdrawn_reason = 'Hoàn tác lưu điểm', updated_at = ? WHERE attempt_id = ? AND status = 'linked' AND case_id IN (SELECT value FROM json_each(?))`)
+      .run(nowIso(), id, JSON.stringify(caGiu.map((x) => x.r)));
     refreshOutcome(p, id, false, chiGhi);
     const con = conn.prepare(`SELECT id, category, topic, origin_kind FROM sos_cases WHERE status != 'done' AND id IN (SELECT value FROM json_each(?))`);
-    if (ca.length) giuCase = (con.all(JSON.stringify(ca.map((x) => x.r))) as any[]).map(tenNganCaseSv);
+    if (caGiu.length) giuCase = (con.all(JSON.stringify(caGiu.map((x) => x.r))) as any[]).map(tenNganCaseSv);
     capNhatConOCho([id]);
   }
   if (tinDoi || !tron) goChuCase([id]);
