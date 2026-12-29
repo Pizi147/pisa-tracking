@@ -103,7 +103,7 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
       ORDER BY a.id DESC LIMIT ?`,
   );
 
-  type Tho = { id: number; luc: string; uid: number | null; nguoi: string; nguon: string | null; hd: Set<string>; doi: Map<string, [unknown, unknown]>; ct: string | null };
+  type Tho = { id: number; luc: string; uid: number | null; nguoi: string; nguon: string | null; hd: Set<string>; doi: Map<string, [unknown, unknown]>; ct: string | null; luot: string | null };
   const khoi: Tho[] = [];
   let truoc = q.truoc ?? Number.MAX_SAFE_INTEGER;
   let conNua = true;
@@ -117,13 +117,13 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
       const doi = doiCuaDong(r, f, loai);
       if (!doi.size) continue;
       const nguon = viecHen(f) ?? (typeof f._nguon === 'string' ? f._nguon : null) ?? (CO_NGUON.has(r.action) ? nhanHanhDongNhatKy(r.action) : null);
-      const tr = khoi[khoi.length - 1];
-      /* Sắp mới → cũ: dòng này CŨ hơn khối trước — giá trị cũ của nó là "cũ" của cả khối. */
-      if (tr && tr.uid === r.uid && tr.nguon === nguon && Math.abs(Date.parse(tr.luc) - Date.parse(r.luc)) <= 5000
-        && GOP.has(r.action) && [...tr.hd].every((x) => GOP.has(x))) {
+      const tr = khoi[khoi.length - 1], luot = luotCuaHen(f);
+      /* Sắp mới → cũ: dòng này CŨ hơn khối trước — giá trị cũ của nó là "cũ" của cả khối. Đợt 62h: một lượt thi hành hẹn = một khối, mọi việc. */
+      if (tr && tr.luot === luot && (luot || (tr.uid === r.uid && tr.nguon === nguon && Math.abs(Date.parse(tr.luc) - Date.parse(r.luc)) <= 5000
+        && GOP.has(r.action) && [...tr.hd].every((x) => GOP.has(x))))) {
         for (const [c, [cu, moi]] of doi) tr.doi.set(c, [cu, tr.doi.get(c)?.[1] ?? moi]);
         tr.id = r.id; tr.hd.add(r.action); tr.ct ??= ctCua(r, f);
-      } else khoi.push({ id: r.id, luc: r.luc, uid: r.uid, nguoi: r.ten ?? 'Hệ thống', nguon, hd: new Set([r.action]), doi, ct: ctCua(r, f) });
+      } else khoi.push({ id: r.id, luc: r.luc, uid: r.uid, nguoi: r.ten ?? 'Hệ thống', nguon, hd: new Set([r.action]), doi, ct: ctCua(r, f), luot });
     }
   }
   /* Còn dòng chưa đọc → khối cuối có thể nối tiếp ở trang sau: bỏ, đọc lại từ đó (con trỏ = id nhỏ nhất đã giữ). */
@@ -163,6 +163,7 @@ function doiCuaDong(r: { action: string; et: string; b: string | null; bt?: stri
     const c = cot(k);
     if (!TRUONG[c] || (r.et === 'learning_cycle' && BO_QUA_CYCLE.has(c)) || (r.et === 'lich_thi') !== CUA_LICH_THI.has(c)) continue;
     if (loai && TRUONG[c][1] !== loai) continue;
+    if (c === 'buoc_tiep' && r.action !== 'cycle.buoc_tiep') continue;   // Đợt 62h: `student.status` ghi cờ `buocTiep: true`, không phải lựa chọn
     if (!(k in f) && r.action !== 'student.create') continue;   // trường chỉ có ở `before` (vd ghi danh giữ) — không phải đổi
     doi.set(c, c === 'route' ? [tenRoute(b), tenRoute(f)] : [b[k] ?? null, f[k] ?? null]);   // N381: "Khác" → tên đã đặt
   }
