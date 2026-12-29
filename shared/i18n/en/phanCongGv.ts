@@ -1,7 +1,7 @@
 /** PC-GV (đặc tả 2026-10-30-phan-cong-gv-design.md): Phân công GV có hiệu lực — câu máy chủ (PR-A). Khoá = chữ Việt. */
 export const EN_PHAN_CONG_GV = {
   /* Thông báo (máy chủ lưu chữ Việt, web dịch theo mẫu) */
-  'Bạn nhận {lop} · {mon} · {soCase} Case · {soPa} PA': 'You now teach {lop} · {mon} · {soCase} Case · {soPa} action plans',
+  'Bạn nhận {lop} · {mon} · {soCase} Case · {soPa} PA': (b: Record<string, unknown>) => `You now teach ${b.lop} · ${b.mon} · ${b.soCase} ${Number(b.soCase) === 1 ? 'Case' : 'Cases'} · ${b.soPa} ${Number(b.soPa) === 1 ? 'plan' : 'plans'}`,
   'Bạn nhận {lop} · {mon}': 'You now teach {lop} · {mon}',
   'Bạn nhận {lop}': 'You now teach {lop}',   // Đợt 61 ý 63: chuông dịch từng đoạn
   'Chưa đổi được phân công {lop}: {loi}': 'Could not change the assignment of {lop}: {loi}',
