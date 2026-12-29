@@ -63,6 +63,7 @@ Thứ tự (29/12, máy ít RAM): 62a, 62c, 62f trước; rồi 62g, 62b; 62d, 6
 4. **⑱** Lead TVV dùng được ô "Chọn TVV" ngay trong dòng việc, danh sách là TVV của chi nhánh mình; Head giữ như nay.
 5. **⑭** Head trả lời xin ý kiến: Hoàn tác được khi GV chưa đọc; GV đã đọc thì chỉ còn Sửa trả lời như nay. "Đã đọc" lấy từ tin chuông hoặc việc đã mở, không thêm cột nếu suy ra được.
 6. **N549** Đã xong, mục Tất cả: hiện cả việc của HV không còn lớp, tính theo chi nhánh của HV; cùng tập và cùng số với chọn từng GV. Không lộ HV chi nhánh khác.
+7. **N550** Danh sách HV của GV, GVCN: mục "Lớp từng dạy" ở cuối, mờ. Lớp ở mục này khi còn việc cũ của người đó hoặc còn hạn xem N68; dùng chung một hàm với quyền xem và khung "Lớp của tôi". Không tính vào số HV, số tab của lớp đang dạy. Khung "Lớp của tôi" ở Công việc: dòng mờ sẵn có nằm dưới cùng tên mục. **[M]** đổi GV · HV chuyển lớp · lớp kết thúc · còn việc quá 30 ngày · hết việc và hết hạn thì rời · GV lạ không thấy · GV dạy lại lớp đó thì chỉ một dòng ở phần đang dạy · quyền ghi không rộng hơn. **[B]** ảnh tối 1440, 1280.
 
 **[M]** mỗi quyền hai chiều: người được thì thấy đúng phần, người không được thì máy chủ từ chối; thử người chi nhánh khác. PTA chạy `/security-review` sau khi xong (K30).
 
