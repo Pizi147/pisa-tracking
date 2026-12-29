@@ -138,5 +138,17 @@ Làm tiếp trên nhánh 62h (cùng đụng `batDauHenDenHan`), sau khi gộp nh
 
 **[M]** bảng quyết định trên × quyết T2, T6, T7, CN × tuần kề, ba tuần sau: việc có ngay, hạn không sau Chủ nhật trước; tới tuần không sinh, không báo lần hai; đổi lớp hai lần, đổi môn bốn lần liền → một tin gộp, người nhận đúng; huỷ, Hoàn tác so cả DB; hẹn cũ chưa có việc. Số câu lúc lưu hẹn và lượt quét đêm. **[B]** ảnh panel "BPXL nhận thông tin" và "GVCN nhận thông tin" của một hẹn chưa tới tuần; hộp báo trước.
 
+## 62j · Việc hẹn gặp lúc hệ thống bận (N546) · XONG, PTA làm
+`laLoiTam` (`server/src/db.ts`): lỗi tạm thì dừng lượt quét, để nguyên lịch. Dùng ở `apDoiDenHan`, `thiHanhLenhDenHan`, `batDauHenDenHan`. Quét khi đọc: chuyển lớp dừng sau 3 giây, lượt sau làm tiếp. Hàm sáng Thứ Hai có hạn 28 giây, đổi GV làm trước các việc dọn dẹp. Phép kiểm `prDot62j` (3 phép, đỏ trước khi sửa). Bản chép thật: lịch của CP FT 139 đổi ngay ở lượt quét sau, cùng ngày. Không migrate. Người gộp nhánh 62h: giữ dòng `laLoiTam` ở `lenhChuyen.ts`, `buocTiep.ts`.
+
+## 62k · Số buổi và Đánh giá band điểm (N547)
+Cắt từ `claude/dot-62`. Tệp chính: `web/src/modules/cases/FormPa.tsx`, `CapNhatTuan.tsx`, `BuoiTutorO.tsx`, `ThaoTacCase.tsx` (`HoanThanhCasePanel`), `ChiTietKyNang.tsx`, `CasePanel.tsx` (`MetricPills`, tên PA), `QuickReport.tsx`; `shared/domain/paDongBo.ts`, `cases.ts`; `server/src/cases/cases.ts` (`normalizeMetrics`, `closeCaseOutcome`, `updateResult`).
+
+1. **Phương án:** không ô Số buổi ở mọi form (kể cả PA cũ đang có số); tên và mô tả PA không ghi "n buổi". Số cũ giữ trong dữ liệu. Tra mọi chỗ đang đọc `so_buoi` của PA để quyết lần cuối hoặc hạn (`laLanGhiCuoi`, `hanKe`, Bổ trợ miễn phí theo quy chế): KHÔNG đổi luật kết thúc; chỗ nào bỏ ô mà luật mất số thì báo PTA trước khi sửa.
+2. **Kết quả PA:** loại có buổi học (`coSoBuoiKy`): một ô "Số buổi", tuỳ chọn. Bỏ "dự kiến" và dòng đếm. "+ Tutor khác" giữ như nay. Lần ghi cũ có "dự kiến" vẫn đọc được ở Lịch sử, sửa lần cũ không làm mất.
+3. **Đánh giá band điểm** (mockup trước, PTA gửi chủ SP duyệt rồi mới code): hiện sẵn, không nút mở. Hai cách nhập, đổi qua lại không mất chữ: Band (0 đến 9, bước 0,5) · Số câu /40 (L, R) hoặc bốn tiêu chí (W1, W2, S). Band tự tính bằng đúng hàm của chấm MT, không viết bảng đổi mới. Lớp thường: theo cách nhập điểm của chính chương trình đó. Dữ liệu ghi vào `metrics` sẵn có (dòng không `component`: band, hoặc 32 / 40), không migrate; điểm Section, Passage cũ vẫn đọc được. Có ở `HoanThanhCasePanel` và ở form Kết quả khi chọn Chốt Case, cùng một thành phần. Đọc lại ở Lịch sử, nhật ký, thẻ chờ Head (`xinKetThucCase` mang theo). Không đổi điểm Test, SOS.
+
+**[M]** mọi loại PA × thêm, sửa, thay, điều chỉnh: không ô, không chữ số buổi · Kết quả: trống, 0, 3, 61 · PA cũ có tổng: sửa nội dung không làm mất số · điểm: trống, band 6,5, band 6,3 (lỗi tại ô), 32 / 40, 41 / 40 (lỗi), thiếu một tiêu chí, năm kỹ năng, lớp thường · Hoàn tác chốt Case trả đủ · qua thẻ Head duyệt vẫn còn điểm · sửa kết quả cuối giữ điểm. **[B]** ảnh tối 1440: form phương án, Kết quả Tutor, Chốt Case Listening và Writing, trước và sau.
+
 ## Sau khi bảy phần xong (PTA)
 Gộp vào `claude/dot-62` → rà diff, `/code-review high` cho 62a, 62b, 62c, `/security-review` cho 62d → so trên bản chép: số việc theo từng vai trước và sau, lệch phải giải thích được bằng ① ③ ㉖ → check đầy đủ một lượt → PR → gộp theo N439 → "Bấm bù" gom chung với mục Bấm bù của Đợt 61.

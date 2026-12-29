@@ -1,4 +1,4 @@
-import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson, tx } from '../db.ts';
+import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, laLoiTam, theoLo, theoLoJson, tx } from '../db.ts';
 import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 import { guiLaiTinBanGiao, thuTinBanGiao } from './banGiao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
@@ -878,9 +878,11 @@ type KetQuaThiHanh = { daChuyen: number; huy: number; loi: number };
  * PR-S5F-a: lệnh lỗi (`thu_ngay` = hôm nay) chỉ thử lại MỘT lần mỗi ngày hoặc khi Quản lý sửa (xoá `thu_ngay`) — đọc trang không ghi DB lặp lại,
  * nhóm lỗi không chiếm chỗ của nhóm khác trong 40 nhóm/lượt. Nhật ký chỉ ghi khi có em được chuyển hoặc lệnh bị huỷ.
  */
-export function thiHanhLenhDenHan(homNay = demoToday()): KetQuaThiHanh {
+export function thiHanhLenhDenHan(homNay = demoToday(), /** Quét khi đọc: quá bấy nhiêu ms thì để nhóm còn lại cho lượt sau (N546). */ ms?: number): KetQuaThiHanh {
   const kq: KetQuaThiHanh = { daChuyen: 0, huy: 0, loi: 0 };
+  const batDau = Date.now();
   for (const g of docNhomDenHan(homNay)) {
+    if (ms !== undefined && Date.now() - batDau > ms) break;
     try {
       theoHen(VIEC_HEN, () => tx(() => {
         const r = thiHanhMotNhom(g, homNay);
@@ -894,6 +896,7 @@ export function thiHanhLenhDenHan(homNay = demoToday()): KetQuaThiHanh {
       }));
     } catch (e) {
       kq.loi += 1;
+      if (laLoiTam(e)) { console.error('[chuyen-lop] máy bận, lượt sau làm lại', g.lop_nguon_id, e); break; }   // N546
       ghiLoiNhom(g, e, homNay);   // UPDATE loi ngoài tx đã cuộn lại
     }
   }
@@ -986,7 +989,7 @@ const docNhomDenHan = (homNay: string) => db().prepare(
 export function quetLenhDenHan(homNay = demoToday(), kem: readonly ViecQuet[] = []): void {
   /* LOP-TRONG: lớp trống tự Kết thúc — mỗi ngày một lần (0 câu khi đã quét hôm nay), SAU lệnh tới hạn (lớp vừa nhận / vừa chuyển hết em). */
   quetGop([{ khoa: 'quet:lenh', doc: [() => docNhomDenHan(homNay), () => docHenBatDau(homNay), () => docHenQuayLai(homNay, 3), () => docNhomDoi(homNay, QUET_DOI.toiDa), () => banGiaoCaseCho()], chay: () => {
-    try { thiHanhLenhDenHan(homNay); } catch (e) { console.error('[chuyen-lop] quét khi đọc', e); }
+    try { thiHanhLenhDenHan(homNay, 3_000); } catch (e) { console.error('[chuyen-lop] quét khi đọc', e); }
     /* OV-13m: Lộ trình mới sau thi "Hẹn bắt đầu" tới tuần — cùng lượt quét (lỗi đã bắt trong hàm). */
     batDauHenDenHan(homNay);
     /* N224 ⑩: hẹn Quay lại học tới tuần — cùng lượt quét (lỗi từng em đã bắt trong hàm). */

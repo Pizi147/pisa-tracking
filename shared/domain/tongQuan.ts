@@ -165,9 +165,9 @@ export const khoaDongGiao = (loai: string, id: number): string | null => {
 /**
  * KC-1b (rà bảo mật #2558): khoá CỜ Khẩn của việc theo luật = khoá dòng bỏ phần ĐỔI THEO THỜI GIAN / NGƯỜI — `|q` (dòng chấm vừa quá hạn) và `|u{người}` (đổi người chấm):
  * cờ không mất khi việc quá hạn hay đổi người giữ. Cờ còn lưu kèm HẠN lúc bật (`viec_khan_dong.han`) — việc xong rồi phát sinh lại (khoá theo lớp: `kyvong:`,
- * `chotft:`…) với hạn khác thì cờ cũ không sống lại.
+ * `chotft:`…) với hạn khác thì cờ cũ không sống lại. `support:<Case>:<lần>` (Thêm PA lần sau, đã xong) = `support:<Case>` lúc còn mở.
  */
-export const khoaCoKhan = (key: string): string => key.replace(/\|q(?=\||$)/, '').replace(/\|u\d+(?=\||$)/, '');
+export const khoaCoKhan = (key: string): string => key.replace(/^(support:\d+):\d+$/, '$1').replace(/\|q(?=\||$)/, '').replace(/\|u\d+(?=\||$)/, '');
 export type ViecGom = { group: string; urgency: 'overdue' | 'today' | 'normal'; due: string | null; /** N326: giờ của hạn. */ gio?: string | null; key?: string; hangMuc?: string | null;
   /** KHAN (N84): việc Khẩn cấp lên đầu mục (`laKhan`). */ khan?: boolean; con?: readonly { khan?: boolean }[] | null };
 export type NhomViecXem<T> = {

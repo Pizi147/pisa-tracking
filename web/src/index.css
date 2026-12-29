@@ -1547,6 +1547,9 @@
   /* Việc 4: hàng lớp + bảng HV. Lớp = tầng cha, HV = tầng con (DESIGN.md T1). Hàng lớp dính đầu khung cuộn, đầu cột dính ngay dưới. */
   .hl-lop i { font-style: normal; color: var(--text-dim); }
   .hvl-ma { font-size: 17px; font-weight: 800; white-space: nowrap; }
+  .gvcn-lop > b { margin-right: 2px; font-weight: 700; color: var(--text); }
+  .gvcn-lop > :is(a, span) { font-weight: 400; color: var(--text-dim); }
+  .gvcn-lop > a:hover { color: var(--accent); }
   .hvl-gvcn { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hvl-sosl { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
   .hvl-sosl > b { font-weight: 600; font-variant-numeric: tabular-nums; }

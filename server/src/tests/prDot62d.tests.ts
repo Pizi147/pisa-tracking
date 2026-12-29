@@ -25,6 +25,7 @@ export async function runPrDot62dTests(t: YThucTestKit) {
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const cn = (code: string) => one('SELECT id FROM branches WHERE code = ?', code).id as number;
   const MB = cn('MB'), CP = cn('CP'), HEAD = P.mbManager, NOW = new Date().toISOString();
+  const intake: any = await import('../classes/intake.ts'), week: any = await import('../platform/week.ts');
   let so = 0;
   const nguoi = (...vai: [string, string[]][]) => accounts.createAccount(P.admin, { email: `d62d.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d62d', fullName: `Người D62D ${so}`, roles: vai.map(([role, branches]) => ({ role, branches })) }).userId as number;
   const vai = (...v: [string, string[]][]) => { const p = loadPrincipal(nguoi(...v)); xoaNho(); return p; };
@@ -51,30 +52,33 @@ export async function runPrDot62dTests(t: YThucTestKit) {
       });
     } finally { await new Promise((r) => sv.close(r)); }
   };
-  await checkAsync('62d-15b · đường API: BPXL nhận `sosMuc` ở cả hai lối vào trang, `sos` / `sosDem` vẫn null, không chữ Case, PA; `goc=sos` 403; GV không nhận `sosMuc`', () => goiHttp(async (goi) => {
+  await checkAsync('62d-15b · đường API: BPXL nhận `sosMuc` khi vào trang, `sosDem` vẫn null, không chữ Case, PA; `goc=sos` 403; GV không nhận `sosMuc`', () => goiHttp(async (goi) => {
     const b = nguoi(['scheduler', ['MB']]);
-    const dem = await goi(b, '/hoc-vien-lop?kem=sos-dem'), bangSos = await goi(b, '/hoc-vien-lop?kem=sos');
-    bang([dem.status, dem.body.sosDem, bangSos.status, bangSos.body.sos], [200, null, 200, null], 'cổng Case');
-    assert(dem.body.sosMuc.rows.length > 0, 'không có mức SOS'); bang(bangSos.body.sosMuc, dem.body.sosMuc, 'vào thẳng tab Đang SOS');
+    const dem = await goi(b, '/hoc-vien-lop?kem=sos-dem');
+    bang([dem.status, dem.body.sosDem], [200, null], 'cổng Case'); assert(dem.body.sosMuc.rows.length > 0, 'không có mức SOS');
     assert(!/"cases"|"nhanXet"|"nguyenNhan"|"lienHe"/.test(JSON.stringify(dem.body.sosMuc)), 'lộ nội dung Case');
     assert((await goi(b, '/hoc-vien-lop?goc=sos')).status === 403, 'goc=sos');
     assert(!('sosMuc' in (await goi(P.coreTeacher.userId, '/hoc-vien-lop?kem=sos-dem')).body), 'GV nhận sosMuc');
   }));
-  check('62d-15c · web: số trên tab Đang SOS đọc cùng tập mức SOS', () => {
-    assert(/const soSos = mucSos \?/.test(web('modules/students/StudentsPage.tsx')), 'soSos');
+  check('62d-15c · N545 web: chỉ BPXL (như Admin) không có tab Đang SOS và số trên tab; link `view=sos` và số SOS ở dòng lớp mở tab Tất cả kèm lọc SOS; BPXL kiêm vai khác vẫn có tab', () => {
+    const tr = web('modules/students/StudentsPage.tsx'), co = (r: RegExp, ten: string) => assert(r.test(tr), ten);
+    co(/const chiBpxl = laChiXepLich\(session\?\.roles\), khongTabSos = admin \|\| chiBpxl;/, 'cờ');
+    co(/gocUrl\.goc === 'sos' && !khongTabSos \? 'sos'/, 'link'); co(/\.\.\.\(khongTabSos \? \[\] : \[\{ key: 'sos'/, 'tab'); co(/view: khongTabSos \? null : 'sos'/, 'số SOS ở dòng lớp');
+    co(/docTich\(chiBpxl && gocUrl\.goc === 'sos' \? 'sos' : goc,/, 'link kèm lọc');
+    bang([['scheduler'], ['scheduler', 'teacher'], ['scheduler', 'manager'], ['teacher'], ['consultant'], ['cx']].map((r) => d.laChiXepLich(r)), [true, false, false, false, false, false], 'ai không có tab');
+    const o = (qs: string) => [...d.docTich('sos', (k: string) => new URLSearchParams(qs).get(k))].sort(), muc = d.nhomTatCa({ viec: null }).flatMap((n: any) => n.muc.map((m: any) => m.k));
+    bang([o('view=sos'), o('view=sos&muc=23')], [['sos1', 'sos2', 'sos3'], ['sos2', 'sos3']], 'ô lọc từ link'); for (const k of o('view=sos')) assert(muc.includes(k), `tab Tất cả không có ô ${k}`);
   });
 
   // ---------------------------------------------------------------- ⑯ Admin xem Đã xong như Head, trừ Case
   type Goi = Parameters<Parameters<typeof goiHttp>[0]>[0];
-  /** Mọi dòng của một danh sách Đã xong (đi hết các trang). */
+  /** Mọi dòng của một danh sách Đã xong (đi hết các trang): đủ như số đếm, không trùng. */
+  const tong = (dem: Record<string, number>) => Object.values(dem).reduce((x, y) => x + y, 0);
   const hetDong = async (goi: Goi, u: number, qs: string) => {
-    const co = new Map<string, any>(); let dem: any = null;
-    /* Gom thêm theo từng lớp: "Xem thêm" có thể rơi một dòng ở mép trang (lỗi có trước: sắp bằng localeCompare, cắt bằng <). */
-    for (const lop of ['', ...(all('SELECT id FROM classes WHERE branch_id = ?', MB).map((c) => `&lop=${c.id}`))]) {
-      let sau: string | null = null;
-      do { const r: any = await goi(u, `/my-work/da-xong?${qs}${lop}${sau ? `&sau=${encodeURIComponent(sau)}` : ''}`); if (r.status !== 200) return { ma: r.status, ds: [] as any[], dem }; for (const v of r.body.ds) co.set(v.key, v); dem ??= r.body.dem; sau = r.body.tiep; } while (sau);
-    }
-    return { ma: 200, ds: [...co.values()], dem };
+    const ds: any[] = []; let dem: any = null, sau: string | null = null;
+    do { const r: any = await goi(u, `/my-work/da-xong?${qs}${sau ? `&sau=${encodeURIComponent(sau)}` : ''}`); if (r.status !== 200) return { ma: r.status, ds: [] as any[], dem }; ds.push(...r.body.ds); dem ??= r.body.dem; sau = r.body.tiep; } while (sau);
+    bang([ds.length, new Set(ds.map((v) => v.key)).size], [tong(dem), tong(dem)], `${u} ${qs}: số dòng tải hết các trang, số khoá`);
+    return { ma: 200, ds, dem };
   };
   const cnDong = (v: any): number | null => (v.classId ? one('SELECT branch_id b FROM classes WHERE id = ?', v.classId)?.b : v.cn) ?? null;
   const khoaCua = (ds: any[]) => ds.map((v) => v.key).sort();
@@ -111,8 +115,88 @@ export async function runPrDot62dTests(t: YThucTestKit) {
     assert(/anNguoi && !it\.xong/.test(web('modules/congViec/DanhSachViec.tsx')), 'người làm');
   });
 
+  // ---------------------------------------------------------------- Hai lỗi có trước (PTA 29/12): "Xem thêm" rơi dòng · Admin mở việc đã xong bằng link
+  const dx: any = await import('../phanTich/viecDaXong.ts'), mo: any = await import('../worklist/moViec.ts');
+  /** GV dạy hai chi nhánh, mỗi lớp `n` dòng Bàn giao môn xong cùng một lúc: khoá là tiền tố của nhau (`900001` · `9000011`), tên môn có dấu, chữ hoa thường. */
+  const banGiaoXong = (gv: number, cns: number[], n: number) => {
+    const MON = ['m:Đọc hiểu', 'm:đọc hiểu', 'm:Ấn phẩm', 'm:Âm vị', 'm:Zoom', 'm:a_b', 'm:a b', 'm:A-b', 'reading', 'speaking'], ra: { key: string; cn: number }[] = [];
+    let id = 900001;
+    for (const cn of cns) {
+      const T = week.mondayOf(TODAY) as string, start = addDays(T, -70);
+      const lop = intake.createClass(P.admin, { code: `${cn === MB ? 'MB' : 'CP'} D62D-BG-${++so}`, branchId: cn, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number;
+      const sid = them(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`, `PISA-D62D-${++so}`, `Học viên D62D ${so}`, `hoc vien d62d ${so}`, cn, NOW);
+      for (const mon of MON) them(`INSERT INTO viec_ban_giao_mon (lop_id, mon, phu_trach_id, trang_thai, han_chon, tao_luc) VALUES (?,?,?, 'mo', ?, ?)`, lop, mon, gv, TODAY, addDays(TODAY, -5));
+      for (let i = 0; i < n; i += MON.length) {
+        const lenh = them(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, han_gvbm, trang_thai, tao_luc) VALUES (?,?, 'chuyen', 'giua-khoa', ?, ?, ?, ?, 'da', ?)`, sid, lop, T, HEAD.userId, TODAY, TODAY, NOW);
+        for (const mon of MON) {
+          const b = id < 900010 ? id++ : (id = Math.max(id, 9000010) + 1);
+          them(`INSERT INTO ban_giao_mon (id, lenh_id, mon, noi_dung, nguoi_ghi, ghi_luc) VALUES (?,?,?, 'x', ?, ?)`, b, lenh, mon, gv, `${TODAY}T03:00:00.000Z`);
+          const key = `ban-giao-xong:gvbm:${b}:${mon}`; ra.push({ key, cn });
+          them('INSERT OR REPLACE INTO viec_xong_nguoi (khoa, nguoi, xong, cn) VALUES (?,?,?,?)', key, gv, TODAY, cn);
+        }
+      }
+    }
+    return ra;
+  };
+  check('62d-1a · "Xem thêm" ở Đã xong: tải hết các trang = đúng danh sách đầy đủ, không trùng, không thiếu (nhiều dòng cùng giờ, chữ có dấu)', thu(() => {
+    const gv = nguoi(['teacher', ['MB', 'CP']]), bg = banGiaoXong(gv, [MB, CP], 50), p = loadPrincipal(gv);
+    const day = dx.viecXongCua(p, { tu: addDays(TODAY, -30), den: TODAY }).map((v: any) => v.key).sort();
+    assert(day.length === bg.length && bg.length === 100, `mẫu: ${day.length} / ${bg.length}`);
+    const ds: any[] = []; let sau: string | undefined;
+    do { const r: any = dx.daXongCua(p, { sau }); bang(tong(r.dem), 100, 'số đếm'); ds.push(...r.ds); sau = r.tiep ?? undefined; } while (sau);
+    bang(ds.map((v) => v.key).sort(), day, 'tải hết các trang');
+    assert(ds.every((v, i) => !i || ds[i - 1].xong >= v.xong), 'ngày mới nhất trước');
+  }));
+  check('62d-1a2 · hai người làm hai kỳ của một PA cùng ngày = hai dòng cùng khoá: dòng nào ở mép trang cũng không mất', () => {
+    const ds = Array.from({ length: 45 }, (_, i) => ({ xong: TODAY, key: `action:${1000 + (i >> 1)}`, ownerId: 7 + (i % 2) }));
+    for (let bo = 0; bo < 3; bo++) {   // xê một dòng để cặp trùng khoá rơi đúng mép
+      const ra: any[] = []; let sau: string | undefined;
+      do { const r: any = dx.catTrang(ds.slice(bo), sau); ra.push(...r.trang); sau = r.tiep ?? undefined; } while (sau);
+      bang(ra.map((v) => `${v.key}|${v.ownerId}`).sort(), ds.slice(bo).map((v) => `${v.key}|${v.ownerId}`).sort(), `bỏ ${bo} dòng đầu`);
+    }
+  });
+  check('62d-1b · Admin mở việc đã xong của GV bằng link: chỉ chi nhánh mình, không Case, PA (như danh sách); Head, GĐCN, CX, QT và GV đó mở như trước; TVV, BPXL, Admin chi nhánh khác không', thu(() => {
+    const gv = nguoi(['teacher', ['MB', 'CP']]), bg = banGiaoXong(gv, [MB, CP], 10), cua = (c: number) => bg.find((x) => x.cn === c)!.key;
+    const moDuoc = (p: any, key: string) => ma(() => mo.moViecTheoKhoa(p, key));
+    const ad = vai(['office_admin', ['MB']]), adCp = vai(['office_admin', ['CP']]), gdcn = vai(['branch_director', ['MB']]), cx = vai(['cx', ['MB', 'CP']]);
+    bang([moDuoc(ad, cua(MB)), moDuoc(ad, cua(CP)), moDuoc(adCp, cua(MB)), moDuoc(adCp, cua(CP))], [200, 404, 404, 200], 'Admin theo chi nhánh');
+    for (const [ten, p] of [['Head', HEAD], ['GĐCN', gdcn], ['CX', cx], ['QT', P.admin], ['GV', loadPrincipal(gv)]] as const) bang([moDuoc(p, cua(MB)), moDuoc(p, cua(CP))], [200, 200], ten);
+    for (const p of [vai(['consultant', ['MB']]), vai(['scheduler', ['MB']]), P.subjectTeacher]) assert(moDuoc(p, cua(MB)) >= 403, 'vai không xem việc người khác');
+    const d1 = (xoaNho(), mo.moViecTheoKhoa(ad, cua(MB))); bang([d1.mine, d1.owner, d1.xong], [false, one('SELECT full_name t FROM users WHERE id = ?', gv).t, TODAY], 'dòng Admin nhận');
+    /* Case, PA: việc thật trong mẫu mà Head mở được bằng link. */
+    const cot = all(`SELECT DISTINCT user_id id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.branch_id = ?`, MB).map((r) => r.id as number);
+    const viec = cot.flatMap((id) => { xoaNho(); return dx.viecXongCua(loadPrincipal(id), { tu: '2025-01-01', den: TODAY }).filter((v: any) => v.ownerId === id && !v.tuGiao && cnDong(v) === MB && !d.giaoCuaDong({ key: v.key })); });
+    const mau = [...new Map<string, any>(viec.map((v: any) => [`${v.group}`, v])).values()].filter((v) => moDuoc(HEAD, v.key) === 200);
+    const cs = mau.filter((v) => d.laViecCase(v)), khac = mau.filter((v) => !d.laViecCase(v));
+    assert(cs.length >= 2 && khac.length >= 1, `mẫu: ${mau.map((v) => v.group)}`);
+    for (const v of cs) assert(moDuoc(ad, v.key) >= 403, `Admin mở được ${v.group}`);
+    for (const v of khac) bang(moDuoc(ad, v.key), 200, `Admin mất ${v.group}`);
+  }));
+
+  check('62d-1c · chọn MỘT GV: HV không còn lớp tính theo chi nhánh của HV — Admin, Head, GĐCN không thấy việc của HV chi nhánh khác, vẫn thấy HV chi nhánh mình; GV tự xem vẫn đủ', thu(() => {
+    const gv = nguoi(['teacher', ['MB', 'CP']]), T = week.mondayOf(TODAY) as string;
+    const viec = (cn: number, coLop: boolean) => {
+      const sid = them(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`, `PISA-D62D-${++so}`, `Học viên D62D ${so}`, `hoc vien d62d ${so}`, cn, NOW);
+      if (coLop) {
+        const start = addDays(T, -70), lop = intake.createClass(P.admin, { code: `${cn === MB ? 'MB' : 'CP'} D62D-HV-${++so}`, branchId: cn, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number;
+        them(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`, sid, lop, start, NOW);
+      }
+      const id = them(`INSERT INTO viec_bao_ph (nhan, han, trang_thai, tao_luc, student_id, phu_trach_id) VALUES ('Report 1', ?, 'xong', ?, ?, ?)`, TODAY, NOW, sid, gv);
+      them(`INSERT INTO viec_bao_ph_lan (viec_id, ngay, ket_qua, ghi_boi, ghi_luc) VALUES (?, ?, 'da_bao', ?, ?)`, id, TODAY, gv, `${TODAY}T03:00:00.000Z`);
+      return `bao-ph:${id}`;
+    };
+    const mbKhong = viec(MB, false), cpKhong = viec(CP, false), mbCo = viec(MB, true), cpCo = viec(CP, true);
+    const tuXem = (xoaNho(), dx.daXongCua(loadPrincipal(gv), {}));
+    bang([khoaCua(tuXem.ds), tong(tuXem.dem)], [[mbKhong, cpKhong, mbCo, cpCo].sort(), 4], 'GV tự xem');
+    bang(tuXem.ds.filter((v: any) => v.classId == null).length, 2, 'mẫu cần HV không còn lớp');
+    const xem = (p: any) => { xoaNho(); const r = dx.daXongCuaNguoi(p, gv, {}); bang(tong(r.dem), r.ds.length, 'số đếm'); return khoaCua(r.ds); };
+    const cuaMb = [mbKhong, mbCo].sort(), cuaCp = [cpKhong, cpCo].sort();
+    for (const [ten, p, mong] of [['Admin MB', vai(['office_admin', ['MB']]), cuaMb], ['Head MB', HEAD, cuaMb], ['GĐCN MB', vai(['branch_director', ['MB']]), cuaMb],
+      ['Admin CP', vai(['office_admin', ['CP']]), cuaCp], ['Head CP', P.cpManager, cuaCp], ['QT', P.admin, [...cuaMb, ...cuaCp].sort()]] as const) bang(xem(p), mong, ten);
+  }));
+
   // ---------------------------------------------------------------- ⑱ Lead TVV chọn TVV ngay ở dòng
-  const tuyen: any = await import('../yThuc/tuyen.ts'), intake: any = await import('../classes/intake.ts'), week: any = await import('../platform/week.ts'), baoPh: any = await import('../yThuc/baoPhTvv.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts'), baoPh: any = await import('../yThuc/baoPhTvv.ts');
   const T2 = week.mondayOf(TODAY) as string;
   const viecPh = (tvv: number | null, o: Record<string, unknown> = {}) => {
     const start = addDays(T2, -70), LOP = intake.createClass(P.admin, { code: `MB D62D-${++so}`, branchId: MB, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number;
