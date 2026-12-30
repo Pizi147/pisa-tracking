@@ -11,4 +11,5 @@ export const EN_DOT71K = {
   '{n} việc Trao đổi với PH': '{n} parent talk tasks',
   '{n} việc Trao đổi với PH của {ten} về bạn': '{n} parent talk tasks from {ten} are now yours',
   '{n} HV của {ten} cần gán TVV': '{n} students of {ten} need a consultant',
+  'GV đã rút tình hình này, không cần báo PH nữa.': 'The teacher withdrew this update, so there is nothing to tell the parents.',
 } satisfies Record<string, Dich>;
