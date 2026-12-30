@@ -1,6 +1,6 @@
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import { db, theoLo } from '../db.ts';
-import { laMtFt, PERMISSIONS, docMaLuot, laChamCheo, emCuaViec, nhanMaLuot, tachBaiId, tenMonNgan, vietMaLuot, type ChuongTrinh, type MaLuot } from '../../../shared/domain/index.ts';
+import { laMtFt, LUOT_LOP_SQL, PERMISSIONS, docMaLuot, laChamCheo, emCuaViec, nhanMaLuot, tachBaiId, tenMonNgan, vietMaLuot, type ChuongTrinh, type MaLuot } from '../../../shared/domain/index.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { forbidden } from '../util.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
@@ -99,7 +99,7 @@ export function gvTre(p: Principal, f: { branchId?: number | null; ct?: ChuongTr
   const tuanMon = new Map<string, { planned_period_id: number; week_start: string }>();
   theoLo([...new Set(ids.map((b) => tachBaiId(b).attemptId))], (lo, ph) => {
     for (const a of db().prepare(
-      `SELECT a.id, a.kind, a.attempt_no, a.class_id, a.student_id, a.planned_period_id, c.code, c.programme_code, pr.week_start
+      `SELECT a.id, a.kind, ${LUOT_LOP_SQL('a')} AS attempt_no, a.class_id, a.student_id, a.planned_period_id, c.code, c.programme_code, pr.week_start
          FROM assessment_attempts a LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
         WHERE a.id IN (${ph})`,
     ).all(...lo) as any[]) luot.set(a.id, a);

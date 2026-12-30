@@ -63,7 +63,7 @@ export type TrangHocVienLop = {
     ngaySinh: string | null; dauVao: number | null; /** N539 ㉓: số lấy từ MT0. */ dauVaoMt0?: true; /** ㉔: "3/4" — MT0 còn thiếu kỹ năng, `dauVao` là số tạm. */ dauVaoDu?: string; target?: { so: number | null; kck: boolean }; yThuc?: YThucDongHv;
     /** UI-HV-LOP (khu d): TVV của em + lịch thi thật (`trangThaiLichThi`, cùng hàm góc Lịch thi) — cột Học viên / Lịch thi, chip "Thi tháng này". */
     tvv?: string | null; lich?: LichThi;
-    nhapDiem?: { kind: string; attemptNo: number; dot: string | null };
+    nhapDiem?: { kind: string; attemptNo: number; luotLop?: number; dot: string | null };
     /** Chủ SP 26/11: em Đã thi · chờ KQ — lộ trình + người xem nhập được KQ thi thật (⋯ dòng "Ghi KQ thi thật"; máy chủ vẫn kiểm lúc lưu). */
     choKq?: { cycleId: number; coTheNhap: boolean } }[];
   /** Người xem có tạo được lớp MỚI ở chi nhánh nào không — không gắn với lớp đã tồn tại nào (điểm a rà soát cuối). */
@@ -447,7 +447,7 @@ export function danhSachHocVienLop(
       ...(y ? { yThuc: { bac: y.bac, dang: y.dang || !!sx?.hop || (!!sx?.baoPh && !sx.baoPh.xong), hop: { canLam: y.canLam, viPhamCho: y.viPhamCho, lanNay: y.lanNay, baoPh: sx?.baoPh ?? null } } } : {}),
       tvv: h.tvv ?? null, lich: trangThaiLichThi(h, examPlanOf(h), today),
       /* UI-HV-LOP (XM-2): ⋯ dòng em có "Nhập điểm" chỉ khi người xem còn ô chờ nhập của em — lượt sớm nhất còn nợ (`nhapDiemTheoEm`, cùng nguồn Công việc). */
-      ...(nd?.thuTu ? { nhapDiem: { kind: nd.thuTu.kind, attemptNo: nd.thuTu.attempt_no, dot: nd.dot } } : {}),
+      ...(nd?.thuTu ? { nhapDiem: { kind: nd.thuTu.kind, attemptNo: nd.thuTu.attempt_no, luotLop: nd.thuTu.luot_lop, dot: nd.dot } } : {}),
       ...(kq ? { choKq: { cycleId: kq.id as number, coTheNhap: coTheNhapThiThat(p, kq) } } : {}) };
   });
   /* U04-3 (chủ SP 03/11 khuya): em Kết thúc học không còn trong danh sách — xem ở hồ sơ lớp tab Học viên · Lưu trữ · Ctrl K (bỏ khối OV-11g, bớt 1 câu). */

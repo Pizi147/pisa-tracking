@@ -611,6 +611,7 @@ CREATE TABLE assessment_attempts (
   o_cho_tu TEXT DEFAULT '',           -- TD7b: week_start sớm nhất của ô đang chờ điểm; NULL = hết ô chờ; '' = chưa tính (luôn được đọc). Tính ở fasttrack/conOCho.ts
   bo_mon TEXT,                        -- MON-CT-1311: bộ môn lượt đã ghi giữ khi Quản trị đổi môn chương trình (mảng JSON); NULL = theo chương trình
   tuan_goc_id INTEGER REFERENCES report_periods(id), -- N204 ①: tuần gốc (chỉ để HIỆN gốc + tuần bù); khác planned_period_id chỉ khi dời vì vắng / nghỉ. Đổi ở recomputeCompletionWeek + doiBaiTheoMoc
+  luot_lop INTEGER,                   -- N564: Checkpoint thứ mấy CỦA LỚP `class_id`; NULL = bằng attempt_no (số của HV, không đi lùi khi chuyển lớp). Đọc bằng `luotLop` / `LUOT_LOP_SQL`
   UNIQUE (cycle_id, attempt_no)
 );
 CREATE INDEX idx_attempt_student ON assessment_attempts(student_id);

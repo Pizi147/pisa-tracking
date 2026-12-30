@@ -18,7 +18,7 @@ import { MT0_DAU_VAO_SQL, dauVaoCua, luotDauVao, type DauVaoFt } from '../loTrin
 export type { DauVaoFt };
 import { dotHoanTatMany, quyenSuaSauHoanTat, type HoanTatInfo } from '../fasttrack/hoanTat.ts';
 import { caseMoTheoEm, diemHvTuStanding, standingFor, standingLine } from '../students/standing.ts';
-import { allProgrammes, cotBaiLop, evaluateRegular, kemTenBai, nguongDatLop, programmeOfClass, tenBaiLop } from '../normal/regular.ts';
+import { allProgrammes, cotBaiLop, cotCuaLop, evaluateRegular, kemTenBai, nguongDatLop, programmeOfClass, tenBaiLop } from '../normal/regular.ts';
 import { cuoiKhoaTheoHocVien, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { tomTatLuotCuaLop } from '../cham/diemTheoLuot.ts';
 import { lopXemThieuDiem } from '../cham/thieuDiem.ts';
@@ -506,6 +506,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
   for (const r of docDiemDauVao(students)) {
     diemDv.set(r.attempt_id, { ...(diemDv.get(r.attempt_id) ?? {}), [r.skill]: r.band ?? null });
   }
+  const cot = cotCuaLop(classId, [...byStudent.values()].flat());
   return students.map((s) => {
     /*
      * CHỈ CÁC BÀI CỦA LỘ TRÌNH ĐANG CHẠY.
@@ -536,7 +537,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
         /* Lịch và hạn của TỪNG môn — bốn môn của một bài có thể trải hai ba tuần. */
         const regViews = regularSkillViews(a, bundle.skillRows.get(a.id), scores, today, mon);
         return {
-          id: a.id, attemptNo: a.attempt_no, cycleSeq: a.cycle_seq, route: null,
+          id: a.id, attemptNo: a.attempt_no, luotLop: cot(a), cycleSeq: a.cycle_seq, route: null,   // N564: `luotLop` = cột ở bảng lớp, null = lượt lớp cũ không vào cột nào
           kind: a.kind, kindLabel: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? tenLoaiBai(a.kind, a.attempt_no) ?? a.kind, ...kemTenBai(a.class_id, a.kind, a.attempt_no),
           periodCode: a.period_code, weekStart: (a.week_start ?? null) as string | null, lichSu: false,
           status: a.status,

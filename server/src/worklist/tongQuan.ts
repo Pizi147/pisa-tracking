@@ -1,7 +1,7 @@
 import { DS_JSON, db } from '../db.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
 import {
-  ASSESSED_SKILLS, nhanDotNgan, ATTEMPT_KIND_SHORT, chuViecChotLoTrinh, CAN_XU_LY, CHAM_CHEO, CHUA_CO_HAN, SO_TEST_GOC, baiId, MOC_KE_TIEP_SQL, PERMISSIONS, type AttemptKind, tenMon, tenMonNgan, chonDiemDangChuY, sapCanXuLy,
+  ASSESSED_SKILLS, LUOT_LOP_SQL, nhanDotNgan, ATTEMPT_KIND_SHORT, chuViecChotLoTrinh, CAN_XU_LY, CHAM_CHEO, CHUA_CO_HAN, SO_TEST_GOC, baiId, MOC_KE_TIEP_SQL, PERMISSIONS, type AttemptKind, tenMon, tenMonNgan, chonDiemDangChuY, sapCanXuLy,
   duongHoSoHocVien, nguoiGiuViecChu, NHOM_CASE_CHUA_CHOT_LABEL, soSanhLop, tuanCuaHanGhiKetQua, tuanLich, xemDen, kemKy, paKyCua, toiKyGhi, type PaKy,
   type ChuongTrinh, type DiemChuY, type DongCanXuLyGoc, type MaCanXuLy, type PaDangChay, type UngVienChuY,
 } from '../../../shared/domain/index.ts';
@@ -333,11 +333,11 @@ function keTiepFt(classIds: number[], today: string) {
   /* TD-QUET: chỉ lượt ĐẦU mỗi lớp — câu con LIMIT 1 đi tuần tăng dần (`CROSS JOIN` giữ `report_periods` ngoài: chỉ mục `week_start` → `idx_attempt_lop_tuan`),
      dừng ở lượt đầu qua lọc. Trước đọc mọi MT sắp tới × mọi em rồi lấy dòng đầu trong JS (GV 4 lớp: ~100 dòng, ~12 K bước → 4 dòng, ~3 K). Cùng thứ tự, cùng lọc. */
   for (const r of db().prepare(
-    `SELECT j.value AS class_id, (SELECT json_array(a.attempt_no, rp.week_start, a.kind) FROM report_periods rp CROSS JOIN assessment_attempts a
+    `SELECT j.value AS class_id, (SELECT json_array(${LUOT_LOP_SQL('a')}, rp.week_start, a.kind) FROM report_periods rp CROSS JOIN assessment_attempts a
          ON a.class_id = j.value AND a.planned_period_id = rp.id
        JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}   -- lỗi chủ SP 28/10: chỉ lượt hiện tại
       WHERE (a.kind = 'mock' OR (a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC})) AND ${MOC_KE_TIEP_SQL('a', 'rp').replace(/\?$/, '?1')}
-      ORDER BY rp.week_start, a.attempt_no LIMIT 1) AS dau FROM json_each(?2) j`,
+      ORDER BY rp.week_start, ${LUOT_LOP_SQL('a')} LIMIT 1) AS dau FROM json_each(?2) j`,
   ).all(mondayOf(today), JSON.stringify(classIds)) as any[]) {
     if (!r.dau) continue;
     const [no, tuan, kind] = JSON.parse(r.dau) as [number, string, string];

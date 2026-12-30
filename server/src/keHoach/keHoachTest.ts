@@ -10,7 +10,7 @@
  */
 import { DA_THI_THAT_SQL, HV_DANG_HOC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, LUOT_XUAT_SQL } from '../students/tamDung.ts';
 import { db, docKhiMo, docTruocGhi, ghiGop, theoLo, tx } from '../db.ts';
-import { laMtThem, soMtThem, checkpointKe, studyWeekOf, SO_BAI_GOC, SO_TEST_GOC, docBaiTest, laBaiDat, khongCoTest, laBaiTest, laMonRieng, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, finalRoiMt0, khungTuanMt0, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, lechThuTuMt, viPhamThuTuMt, type MtTuanXong, khoaBai, nhanBai, nhanBaiThuong, coMt0, kiemTuanMt0, tuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, vangSeRa, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
+import { laMtThem, soMtThem, checkpointKe, luotLop, LUOT_LOP_SQL, studyWeekOf, SO_BAI_GOC, SO_TEST_GOC, docBaiTest, laBaiDat, khongCoTest, laBaiTest, laMonRieng, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, finalRoiMt0, khungTuanMt0, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, lechThuTuMt, viPhamThuTuMt, type MtTuanXong, khoaBai, nhanBai, nhanBaiThuong, coMt0, kiemTuanMt0, tuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, vangSeRa, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, normalizeName, notFound, nowIso } from '../util.ts';
 import { donKhoaGuiCu } from '../classes/intake.ts';
 import { can, classScopeSql, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, scopeFor, scoreEditPath, teachesClass, type Principal } from '../permissions.ts';
@@ -34,7 +34,7 @@ import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { chupLichLo, hoanTacXep, xepCoHoanTac } from './hoanTacLich.ts';
 import { CO_VIEC_SOS, chupSosMotEm, noiSosLo } from './hoanTacSos.ts';
 import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock } from '../classes/schedule.ts';
-import { planRegularTests, programmeByCode, programmeOfClass, DA_THI_SQL, loiCpLopKhac, CAU_DA_CO_BAI, CAU_TRUNG_TEST, luotCheckpointLop, sinhCheckpointKeTiep, taoCheckpointTay, kemTenBai, tenBaiLop } from '../normal/regular.ts';
+import { planRegularTests, programmeByCode, programmeOfClass, luotCuaLoTrinh, soSapXep, nhanHvKhacLop, CAU_DA_CO_BAI, CAU_TRUNG_TEST, luotCheckpointLop, sinhCheckpointKeTiep, taoCheckpointTay, kemTenBai, tenBaiLop } from '../normal/regular.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
 import { CON_VAI_BPXL } from '../worklist/nguoiNhan.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -1169,9 +1169,10 @@ export function xepMoi(p: Principal, i: {
 
 // ---------------------------------------------------------------- lớp thường: lưới theo học viên × kỹ năng
 
-export type DotThuong = { attemptId: number | null; kn: Partial<Record<KyNangKH, OKyNang>> };
-/** Khoá cột của một bài lớp thường: `progress` / `final`; OV-6b2: Checkpoint n → `cp{n}`. */
-const cotCua = (a: { kind: string; attempt_no: number }) => (a.kind === 'checkpoint' ? `cp${a.attempt_no}` : a.kind);
+/** `nhanHv` (N564): tên bài theo số của HV, chỉ khi khác lượt của lớp. */
+export type DotThuong = { attemptId: number | null; nhanHv?: string; kn: Partial<Record<KyNangKH, OKyNang>> };
+/** Khoá cột của một bài lớp thường: `progress` / `final`; OV-6b2: Checkpoint n → `cp{n}`, n = lượt của lớp (N564). */
+const cotCua = (a: { kind: string; attempt_no: number; luot_lop?: number | null }) => (a.kind === 'checkpoint' ? `cp${luotLop(a)}` : a.kind);
 
 function docLopThuong(classId: number) {
   const cls = db().prepare('SELECT * FROM classes WHERE id = ?').get(classId) as any;
@@ -1248,7 +1249,7 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
       kn[r.skill as KyNangKH] = oKyNangCua('thuong', a, r, scores, daDoi, daDoi ? tuanDau.get(sc.no_show_period_id as number) ?? null : null,
         { choDuyet: false, lichSu: false, homNay: today, chiTre: true, ghiVang: ghiVangCua(p, a) });
     }
-    return { attemptId: a.id, kn };
+    return { attemptId: a.id, ...((nhanHv) => (nhanHv ? { nhanHv } : {}))(nhanHvKhacLop(classId, a)), kn };
   };
 
   const theoEm = new Map<string, any>();
@@ -1264,7 +1265,7 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
   const cpTay = lienTuc;
   const nKe = cpKe?.no ?? 1 + Math.max(SO_TEST_GOC, students[0]?.test_cuoi ?? 0);
   const soCp = lienTuc
-    ? [...new Set([...attempts.filter((a) => a.kind === 'checkpoint' && !laCotBo(a)).map((a) => a.attempt_no as number), ...(cpTay ? [nKe] : [])])].sort((x, y) => x - y) : [];
+    ? [...new Set([...attempts.filter((a) => a.kind === 'checkpoint' && !laCotBo(a)).map((a) => luotLop(a)), ...(cpTay ? [nKe] : [])])].sort((x, y) => x - y) : [];
   /* Đợt 50a: tuần của cột "Test" = tuần nhiều ô nhất của bài đó; cột xếp theo tuần, "Test mới" cuối. */
   const tuanTest = new Map<number, string | null>();
   if (khongTest) {
@@ -1378,10 +1379,11 @@ export function xepMoiThuong(p: Principal, i: {
     if (cp) {
       const n = Number(cp[1]);
       if (!cycle) throw badRequest('Học viên chưa có lộ trình lớp thường.');
-      const kiem = kiemTuanMoi(cycle.id, n, bo.map((k) => periods.get(tuan[k]).week_start), 'checkpoint');
+      const ds = luotCuaLoTrinh(cycle.id);
+      const kiem = kiemTuanMoi(cycle.id, n > SO_TEST_GOC ? n : soSapXep(ds, i.classId, n, periods.get(tuan[bo[0]]).week_start), bo.map((k) => periods.get(tuan[k]).week_start), 'checkpoint');
       if (kiem.blockers.length) throw badRequest(kiem.blockers.join(' '));
       if (kiem.warnings.length && !i.force) throw badRequest(`${kiem.warnings.join(' ')} ${CAU_XAC_NHAN}`);
-      const id = taoCheckpointTay(i.classId, cycle.id, i.studentId, n, periods.get(tuan[bo[0]]).week_start, p.userId);
+      const id = taoCheckpointTay(i.classId, cycle.id, i.studentId, n, periods.get(tuan[bo[0]]).week_start, p.userId, ds);
       luuDot(p, { attemptId: id, kyNang: bo.map((k) => ({ skill: k, periodId: tuan[k] })), force: true, khiTao: true });
       return { id };
     }
@@ -1435,26 +1437,25 @@ function xetMotEmThuong(i: {
   });
 
   const cycle = cycleThuong(i.studentId);
-  const cp = /^cp(\d+)$/.exec(i.kind);
-  const existing = !cycle ? null : cp
-    ? conn.prepare(`SELECT a.*, c.code AS lop, ${DA_THI_SQL('a')} AS da_thi FROM assessment_attempts a LEFT JOIN classes c ON c.id = a.class_id WHERE a.cycle_id = ? AND a.kind = 'checkpoint' AND a.attempt_no = ? AND a.status != 'cancelled'`).get(cycle.id, Number(cp[1])) as any
+  const cp = /^cp(\d+)$/.exec(i.kind), n = cp ? Number(cp[1]) : 0, cpLop = !!cp && n <= SO_TEST_GOC;   // N564: Checkpoint khớp theo lượt của lớp, bài khác theo số
+  const existing = !cycle ? null : cpLop
+    ? conn.prepare(`SELECT a.* FROM assessment_attempts a WHERE a.cycle_id = ? AND a.kind = 'checkpoint' AND a.attempt_no <= ${SO_TEST_GOC} AND a.class_id = ? AND ${LUOT_LOP_SQL('a')} = ? AND a.status != 'cancelled'`).get(cycle.id, i.lop.id, n) as any
+    : cp ? conn.prepare(`SELECT * FROM assessment_attempts WHERE cycle_id = ? AND kind = 'checkpoint' AND attempt_no = ? AND status != 'cancelled'`).get(cycle.id, n) as any
     : conn.prepare(`SELECT * FROM assessment_attempts WHERE cycle_id = ? AND kind = ?`).get(cycle.id, i.kind) as any;
 
   if (existing && laBaiTest(existing.kind, existing.attempt_no) && existing.class_id !== i.lop.id) return loi(laBaiDat(existing.kind, existing.attempt_no) ? CAU_DA_CO_BAI : CAU_TRUNG_TEST);   // Đợt 50a: bài của lớp cũ, không dời từ đây
-  /* N562: Checkpoint n còn ở lớp cũ: đã thi → giữ, nêu lý do; chưa thi → "tao", `taoCheckpointTay` dời chính lượt đó sang lớp này. */
-  const oLopCu = !!cp && !!existing && existing.class_id !== i.lop.id, daThi = oLopCu && loiCpLopKhac(existing);
-  if (daThi) return loi(daThi.message);
-  if (!existing || oLopCu) { try { kiemLoaiBai(i.lop, i.kind); } catch (e) { return loi((e as Error).message); } }
-  if (!existing || oLopCu) {
+  if (!existing) {
+    try { kiemLoaiBai(i.lop, i.kind); } catch (e) { return loi((e as Error).message); }
     /* Em chưa có bài: bài mới luôn tạo đủ dòng lịch (Q2) nên cần đủ bộ môn. */
     if (co.length < i.bo.length) return loi(`HV chưa có ${nhanDot} — ${cauThieuMon(i.bo).replace(/^C/, 'c')}`);
-    /* TAT-CHECKPOINT: Checkpoint xếp tay giữ số n (số chung cả lớp) — số đã có lượt khác (không phải Checkpoint n đã ẩn) thì chặn như `taoCheckpointTay`. */
+    /* N564: Checkpoint luôn có số trống cho HV (`soSapXep`); bài "Test", bài tự đặt trùng số thì chặn như `taoCheckpointTay`. */
+    const ds = cp && cycle ? luotCuaLoTrinh(cycle.id) : [];
     if (cp) {
-      const trung = cycle ? conn.prepare('SELECT kind, status FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = ?').get(cycle.id, Number(cp[1])) as any : null;
+      const trung = cpLop ? null : ds.find((a) => a.attempt_no === n);
       if (!cycle) return loi('Học viên chưa có lộ trình lớp thường.');
-      if (trung && !oLopCu && (trung.kind !== 'checkpoint' || trung.status !== 'cancelled')) return loi(laBaiDat('checkpoint', Number(cp[1])) ? CAU_DA_CO_BAI : Number(cp[1]) > SO_TEST_GOC ? CAU_TRUNG_TEST : `HV đã có bài số ${cp[1]} — bấm ô Checkpoint đã có để dời tuần.`);
+      if (trung && (trung.kind !== 'checkpoint' || trung.status !== 'cancelled')) return loi(laBaiDat('checkpoint', n) ? CAU_DA_CO_BAI : CAU_TRUNG_TEST);
     }
-    const attemptNo = cp ? Number(cp[1]) : cycle ? ((conn.prepare(`SELECT MAX(attempt_no) m FROM assessment_attempts WHERE cycle_id = ? AND attempt_no <= ${SO_TEST_GOC}`).get(cycle.id) as any)?.m ?? 0) + 1 : 1;
+    const attemptNo = cp ? (cpLop ? soSapXep(ds, i.lop.id, n, i.periods.get(i.tuan[i.bo[0]]!).week_start) : n) : cycle ? ((conn.prepare(`SELECT MAX(attempt_no) m FROM assessment_attempts WHERE cycle_id = ? AND attempt_no <= ${SO_TEST_GOC}`).get(cycle.id) as any)?.m ?? 0) + 1 : 1;
     const kiem = kiemTuanMoi(cycle?.id ?? null, attemptNo, co.map((k) => i.periods.get(i.tuan[k]!).week_start), cp ? 'checkpoint' : i.kind);
     const bai = baiMoi(co, i.tuan, i.periods, kiem);
     if (kiem.blockers.length) return loi(kiem.blockers.join(' '), bai);
@@ -1842,7 +1843,7 @@ export function xepCaLopDeXuat(p: Principal, classId: number, today: string = de
   const toi = luot.find((l) => l.tuan && addDays(l.tuan, 6) >= today);
   const { no, tuan } = toi ? { no: toi.no, tuan: toi.tuan! } : checkpointKe({ mocLap, khaiGiang: startWeekStart, luot, homNay: today });
   const hv = (db().prepare(`SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id AND e.class_id = ?1 AND e.status = 'active'
-      WHERE ${HV_DANG_HOC_SQL('s')} AND NOT EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.student_id = s.id AND a.class_id = ?1 AND a.kind = 'checkpoint' AND a.attempt_no = ?2 AND a.status != 'cancelled')`)
+      WHERE ${HV_DANG_HOC_SQL('s')} AND NOT EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.student_id = s.id AND a.class_id = ?1 AND a.kind = 'checkpoint' AND ${LUOT_LOP_SQL('a')} = ?2 AND a.status != 'cancelled')`)
     .all(classId, no) as any[]).map((r) => r.id as number);
   if (!hv.length) return { dong: [], daLuu: 0 };
   const ky = ensurePeriod(tuan).id;

@@ -22,7 +22,7 @@ import { diemTuEval } from '../worklist/diemDong.ts';
 import { loi } from '../util.ts';
 import { entryBandsOf, kyVongCuaLuot, loadBundle } from '../fasttrack/attempts.ts';
 import { evaluateAttempt } from '../fasttrack/scoring.ts';
-import { evaluateRegular, nguongDatLop, programmeByCode, ctTheoLop, COT_CT_LOP, cotBaiLop, tenBaiLop, type ProgrammeInfo } from '../normal/regular.ts';
+import { evaluateRegular, nguongDatLop, programmeByCode, ctTheoLop, COT_CT_LOP, cotBaiLop, cotCuaLop, tenBaiLop, type ProgrammeInfo } from '../normal/regular.ts';
 
 export type OPhanTich = { dat: number; tong: number };
 export type PhanTichLop = {
@@ -124,16 +124,17 @@ function tinhMotLop(classId: number, prog: ProgrammeInfo | null, nguong: number,
     const boCt = prog?.skills ?? REGULAR_SKILLS;
     const mon = [...new Set([...boCt, ...attempts.flatMap((a) => boMonTheoLuot(boCt, daGhiLuot(bundle.skillRows.get(a.id), bundle.scores.get(a.id)), a.bo_mon))])];
     const khongChia = khongChiaMon(prog?.code, boCt);
+    const cot = cotCuaLop(classId, attempts);
     for (const a of attempts) {
-      const r = danhGiaMon(a, bundle.scores.get(a.id) ?? [], prog, [], bundle.skillRows.get(a.id));
+      const r = cot(a) === null ? null : danhGiaMon(a, bundle.scores.get(a.id) ?? [], prog, [], bundle.skillRows.get(a.id));
       if (!r) continue;
-      const k = khoaBai(a.kind, a.attempt_no);   // OV-11h (PT-1): Checkpoint mỗi số một cột (`checkpoint:2`)
+      const k = khoaBai(a.kind, cot(a));   // OV-11h (PT-1): Checkpoint mỗi lượt của lớp một cột (`checkpoint:2`)
       for (const x of r.mon) cong(`${x.skill}|${k}`, x.dat, a.student_id);
       /* K2-40: "Cả bài" = % tổng của bài (đủ điểm mới có) so với ngưỡng đạt của lớp lượt đó (OV-6b1) — không viết số 0.7 thứ hai. */
       if (!khongChia && r.tyLeTong != null) cong(`ca-bai|${k}`, r.tyLeTong >= r.nguong, a.student_id);
     }
     /* OV-11h (PT-1): chương trình liên tục (PET / KET) — cột theo số Checkpoint đã có, không rơi về Progress · Final. */
-    const soCp = [...new Set(attempts.filter((a) => a.kind === 'checkpoint').map((a) => a.attempt_no as number))].sort((x, y) => x - y);
+    const soCp = [...new Set(attempts.filter((a) => a.kind === 'checkpoint').map(cot).filter((n): n is number => n !== null))].sort((x, y) => x - y);
     return {
       loai: 'thuong',
       dong: [

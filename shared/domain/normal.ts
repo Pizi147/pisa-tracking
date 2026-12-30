@@ -84,6 +84,12 @@ export const dongCuaBai = (khoa: string, kind: string | null | undefined): boole
  */
 // ponytail: lớp "Checkpoint mỗi 1 tuần" chạy quá 100 tuần sẽ bị đọc thành "Test"; gặp thật thì thêm cột loại bài.
 export const SO_TEST_GOC = 100;
+/**
+ * N564: `attempt_no` = số của HV (duy nhất trong lộ trình, chỉ tăng); lượt của LỚP = cột này, NULL = bằng số của HV. Nơi khớp theo lớp (cột, link `cp:n`, gom việc)
+ * dùng `luotLop`; nơi gọi tên cho một HV dùng `attempt_no`. Chỉ Checkpoint số 1–100 có `luot_lop`.
+ */
+export const luotLop = (a: { attempt_no: number; luot_lop?: number | null }): number => a.luot_lop ?? a.attempt_no;
+export const LUOT_LOP_SQL = (a: string): string => `COALESCE(${a}.luot_lop, ${a}.attempt_no)`;
 export const laBaiTest = (kind: string | null | undefined, no: number | null | undefined): boolean => kind === 'checkpoint' && (no ?? 0) > SO_TEST_GOC;
 /**
  * Đợt 50b (N505): bài tự đặt của chương trình CÓ Test = `checkpoint` số trên 500, tên ở `bai_test`. Số cách nhau 10 để chèn giữa được: 1010, 1020… đứng sau
