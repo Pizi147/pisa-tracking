@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_ac9044d2-8b31-44a3-a9d7-18dc390b5efd`. Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N563** · **Đợt 67** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N567** · **Đợt 68** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -25,6 +25,7 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 
 Đợt 62 (#3696) và Đợt 63 (#3697) đã vào main 30/12, đều check đạt (11.160 và 11.208 phép); Đợt 64 (N556) cũng vào main 30/12, 11.210 phép. Chưa deploy cả ba. **Đợt 65 (N557 đến N560) vào main 30/12 (#3702), 11.285 phép, CÓ migrate một cột trống, chưa deploy; PTA rà hai lượt, sửa mười lỗi, ghi ở cuối `docs/superpowers/specs/2026-12-30-dot-65/ke-hoach.md`.** Máy đã dọn 30/12.
 
+0. **Đợt 67** (N563 đến N566, `docs/superpowers/specs/2026-12-30-dot-67/ke-hoach.md`): hai phiên con 67a, 67b; xong thì PTA ghép, kiểm một lần, một PR.
 1. **Đợt 66** (N561, N562, 17 lỗi bấm thử theo vai Đợt 65) vào main 30/12, không migrate, chưa deploy. Mục "Để sau" và "Chưa bấm được" ở cuối `2026-12-30-dot-65/ke-hoach.md`; "Để sau" của Đợt 62, 63 chưa làm.
 2. Các chỗ chưa bấm tay: mục "Để bấm thử cuối" ở `ban-giao-63a.md` đến `63d.md`.
 
@@ -35,12 +36,6 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 **Bẫy:** `node_modules` là lối tắt thì gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 
 ## Đang chờ chủ SP
-
-0. Bốn câu sau bấm thử Đợt 65 (30/12), khuyến nghị đứng sau dấu →:
-   - HV sang lớp khác "Ngay bây giờ": BPXL không có việc, không có tin (N367) → gửi một tin.
-   - HV đã làm Checkpoint 3 ở lớp cũ, sang lớp mới lại xếp "Checkpoint 1" → đánh số tiếp theo từng HV.
-   - Xoá tài khoản GV làm lớp thiếu GV: Head của lớp không có tin nếu không còn việc nào → báo Head có lớp vừa thiếu GV.
-   - GVCN lớp mới mở việc Nhận thông tin: phần tiến trình chuyển lớp không đọc được → cho người giữ việc con xem tiến trình, chỉ đọc (đổi quyền xem).
 
 2. **Kết quả câu tra ở Turso** (N546): 28/12 có HV nào bị mất hẹn Lộ trình mới, Học tiếp không (dòng "Mất hẹn").
 3. Lớp, môn của HV mà chủ SP hỏi 29/12 (vụ lịch sử bị sửa, tên ở chat) (lớp UB FT 16): chủ SP tự sửa, PTA không sửa dữ liệu thật.
