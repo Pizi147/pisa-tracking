@@ -1805,7 +1805,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        lệch CHỈ mất dòng hai việc và số đếm của chúng. Trước: QL toi 2b189e6698f14735, GVCN toi ab6fe13f033d134c, GVCN_THUONG toi ab6fe13f033d134c, QL tat-ca 9182b5f8f132b4bc, QT tat-ca ce4f9e7d852c4c62, QT tat-ca cn e67d972ef2964de0, QL gvcn ab138e72f6660c3a */
     /* Đợt 39a-3 (N479–N515, `ten-viec.md`): chụp lại 8 băm, ba góc khác giữ. Đổi CÓ CHỦ Ý ở tên việc: Nhận thông tin ghi đầu việc và lớp cũ (thêm `lopCu`), Xếp lịch họp / Kết quả họp có `ten`, Kết quả họp bỏ `bac`
        "Meeting CX/GĐCN", việc con SOS có `attemptNo`, dòng Chuyển lớp gộp cả HV khác tuần vào (khoá bỏ `|t{ngày}`). Đã so JSON từng trường gốc e657056 ↔ nhánh trên dữ liệu mẫu, mọi tài khoản: không mất việc nào, không lệch trường khác. */
-    'QL toi': '4fc16db52670a289', 'QT toi': '22e838979d9b6730', 'GVCN toi': '1d355c4514ec7b57', 'GVBM toi': 'd6c82425a270c35e',
+    'QL toi': '4fc16db52670a289', 'QT toi': '22e838979d9b6730', 'GVCN toi': 'bf993cc99c22165f', 'GVBM toi': 'd6c82425a270c35e',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1857,8 +1857,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 0947db62e767fc33 · QL tat-ca 463c7240a17ca82a · QT tat-ca 17ecf6994070878e · QT tat-ca cn 06281fae9b366c62 */
     /* Đợt 39a-3 (PTA rà 27/12): chụp lại 3 băm (8 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ thêm `sos` (mức SOS) ở dòng Trao đổi với PH · SOS, theo khung v75. Đã kiểm: bỏ trường đó
        trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0). Trước: QL tat-ca 76d2e92973d58cb7 · QT tat-ca 9836c89b68db2c71 · QT tat-ca cn 0cd218a43edff850 */
-    'GVCN_THUONG toi': '1d355c4514ec7b57', 'ADMIN toi': 'e24729ec6f378843', 'QL tat-ca': '6b7aab78d013ac12', 'QT tat-ca': '2c41b4b38cced5c7',
-    'QT tat-ca cn': 'c6bf465bba3ffa05', 'QL gvcn': '9e8f6b4897edcadb', 'GVS toi': 'dcafd1308797ba9d',
+    'GVCN_THUONG toi': 'bf993cc99c22165f', 'ADMIN toi': 'e24729ec6f378843', 'QL tat-ca': '1924f3b21e694047', 'QT tat-ca': '68d469692058319b',
+    'QT tat-ca cn': 'ccf7c9d2ff072fa4', 'QL gvcn': '507ad43130b6600d', 'GVS toi': 'dcafd1308797ba9d',
     /* Đợt 36c (N487 ⑥, chủ SP 25/12 "Phải gán TVV thôi"): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ `actionLabel` của việc báo PH Head giữ
        vì HV chưa có TVV: "Ghi báo PH" / "Ghi KQ" → "Gán TVV". Đã kiểm: bỏ đúng nhãn đó trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f (giá trị mới thay tại chỗ ở các dòng băm phía trên)
@@ -1953,6 +1953,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 43b (43b thay N140): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' / 'GVS toi' (7 góc khác giữ) — đổi CÓ CHỦ Ý: 4 Case demo sang MB BE 05 (GV 8 → GV S 9) thuộc
        GV 9 ngay hôm chuyển, không chờ nhận. So JSON ×3 main 6b0bcbe6b ↔ nhánh, 11 góc: mất CHỈ 4 việc `nhan_case` (2 dòng gộp) và số đếm của chúng.
        Trước: QL tat-ca dec1efbc71045f5c · QT tat-ca d18da5c64cd54dd9 · QT tat-ca cn b1edcf64e31f1f20 · GVS toi 9d009d12770f268a */
+    /* Đợt 66: chụp lại sáu góc (5 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ chữ: việc của bài Checkpoint ghi kèm số ("Checkpoint 1"). Đã kiểm: thay ngược chữ đó trước khi băm thì cả 11 băm trùng ảnh trước.
+       Trước: GVCN toi 1d355c4514ec7b57 · GVCN_THUONG toi 1d355c4514ec7b57 · QL tat-ca 6b7aab78d013ac12 · QT tat-ca 2c41b4b38cced5c7 · QT tat-ca cn c6bf465bba3ffa05 · QL gvcn 9e8f6b4897edcadb */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
