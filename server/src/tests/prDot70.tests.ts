@@ -77,7 +77,7 @@ export async function runPrDot70Tests(t: any) {
   const viec = (c: Cn) => all(`SELECT t.id, t.title, t.assignee_user_id AS u, t.due_date AS han, t.progress AS tt, t.note, t.class_id AS lop, t.parent_task_id AS cha, v.tuyen_loai AS loai, v.progress AS cha_tt FROM tasks t JOIN tasks v ON v.id = t.parent_task_id
       WHERE t.title LIKE 'Admin nhận thông tin%' AND t.assignee_user_id IN (SELECT ur.user_id FROM user_roles ur WHERE ur.branch_id = ?) ORDER BY t.id`, c.id);
   const mo = (c: Cn) => viec(c).filter((v) => !['done', 'stopped'].includes(v.tt));
-  const tin = (u: number) => all('SELECT id, title, body, read_at, duong, loai, dedup_key AS k FROM notifications WHERE user_id = ? ORDER BY id', u);
+  const tin = (u: number) => all('SELECT id, title, body, read_at, duong, loai, cua_ban AS cua, dedup_key AS k FROM notifications WHERE user_id = ? ORDER BY id', u);
   /** Mỗi Admin: [việc đang mở, số tin]. */
   const so = (c: Cn) => c.ad.map((u) => [mo(c).filter((v) => v.u === u).length, tin(u).length]);
   const chu = (c: Cn) => JSON.stringify(c.ad.map((u) => tin(u).map((x) => [x.title, x.body, x.k])));
@@ -381,7 +381,7 @@ export async function runPrDot70Tests(t: any) {
   await checkAsync('70-5a · Kết thúc lớp: mỗi Admin một tin "Lớp … đã kết thúc", bấm mở trang lớp; GV, BPXL không thêm tin; hệ thống tự đóng lớp: không tin; Mở lại lớp gỡ tin chưa đọc', async () => {
     const c = cn(), L = lop(c);
     await vaoNgay(T6, async () => {
-      lam(() => voiXacNhan(() => ktl.ketThucLop(loadPrincipal(c.head), L.id))); kiem(c, TIN, 'kết thúc'); const r = tin(c.ad[0])[0]; bang([r.title, r.duong, r.loai], [`Lớp ${L.ma} đã kết thúc`, `/hoc-vien/lop/${L.id}`, 'biet']);
+      lam(() => voiXacNhan(() => ktl.ketThucLop(loadPrincipal(c.head), L.id))); kiem(c, TIN, 'kết thúc'); const r = tin(c.ad[0])[0]; bang([r.title, r.duong, r.cua], [`Lớp ${L.ma} đã kết thúc`, `/hoc-vien/lop/${L.id}`, 0]);
       bang([L.gvcn, L.gvbm, L.bpxl].map((u) => tin(u).length), [0, 0, 0], 'GV, BPXL'); lam(() => ktl.moLaiLop(loadPrincipal(c.head), L.id)); kiem(c, KHONG, 'mở lại');
       lam(() => ktl.ketThucLop(null, L.id, { lyDo: 'Tự động' })); kiem(c, KHONG, 'hệ thống');
     });
@@ -389,7 +389,7 @@ export async function runPrDot70Tests(t: any) {
   await checkAsync('70-5b · đổi ngày khai giảng: mỗi Admin một tin, ghi tuần cũ → tuần mới; đổi tiếp khi chưa đọc: vẫn một tin; đổi lại như cũ trong ngày: gỡ; GV, BPXL không có; đổi ô khác không tin', async () => {
     const c = cn(), L = lop(c, BA), dat = (n: string) => lam(() => sch.setClassProgress(loadPrincipal(c.head), L.id, { startPeriodId: week.ensurePeriod(n).id }));
     await vaoNgay(T6, async () => {
-      dat(BON); kiem(c, TIN, 'đổi'); bang(tin(c.ad[0]).map((r) => [r.title.replace(/\u00a0/g, ' '), r.duong, r.loai]), [[`${L.ma} · khai giảng ${W(BA)} → ${W(BON)}`, `/hoc-vien/lop/${L.id}`, 'biet']]);
+      dat(BON); kiem(c, TIN, 'đổi'); bang(tin(c.ad[0]).map((r) => [r.title.replace(/\u00a0/g, ' '), r.duong, r.cua]), [[`${L.ma} · khai giảng ${W(BA)} → ${W(BON)}`, `/hoc-vien/lop/${L.id}`, 0]]);
       dat(KE); kiem(c, TIN, 'đổi tiếp'); assert(tin(c.ad[0])[0].title.replace(/\u00a0/g, ' ').includes(`${W(BA)} → ${W(KE)}`), tin(c.ad[0])[0].title); bang([L.gvcn, L.gvbm, L.bpxl].map((u) => tin(u).length), [0, 0, 0], 'GV, BPXL');
       dat(BA); kiem(c, KHONG, 'đổi lại như cũ'); dat(BA); kiem(c, KHONG, 'không đổi gì');
     });
@@ -415,6 +415,57 @@ export async function runPrDot70Tests(t: any) {
         const nay = one('SELECT assignee_user_id AS u, progress AS tt FROM tasks WHERE id = ?', v.id); if (n === 2) bang([nay.u, nay.tt], [c.ad[1], 'not_started'], cach); else { bang(nay.tt, 'stopped', `${cach}, hết Admin`); assert(nay.u !== c.head, 'không về Head'); }
       });
     }
+  });
+  /* Ba tuyến hẹn tuần, mỗi tuyến: việc của lần làm đầu và một lần sửa sau đó (đổi tuần, thêm môn). */
+  const LUONG: Record<string, (c: Cn, goi: Goi) => { lam: () => unknown; sua: () => unknown; han: string; tienTrinh?: () => string }> = {
+    lo_trinh_moi: (c) => { const x = emThi(lop(c)); return { lam: () => chon(x, LTM), sua: () => chon(x, { ...LTM, sua: true, batDau: BON }), han: CN(BON) }; },
+    chuyen_lop: (c, goi) => { const A = lop(c), B = lop(c), x = em(A); return { lam: () => chuyen(goi, x, B, BA), sua: () => chuyen(goi, x, B, BON), han: CN(BON), tienTrinh: () => `/tuyen/chuyen_lop_lo/${lenhCua(x)}` }; },
+    doi_gv: (c) => { const L = lopBa(c), gv = nguoi(['teacher', [c.ma]]); return { lam: () => luuGv(c, [{ L, mon: ['reading'], u: gv }]), sua: () => luuGv(c, [{ L, mon: ['listening'], u: gv }]), han: CN(BA) }; },
+  };
+  /** Mọi tin của việc `id` gửi `u`. */
+  const tinViec = (u: number, id: number) => tin(u).filter((r) => String(r.k).startsWith(`gv:van_hanh:${id}:`));
+  const phuTrach = (id: number) => one('SELECT assignee_user_id AS u, due_date AS han, progress AS tt FROM tasks WHERE id = ?', id);
+  const theoDoiTay = (id: number, u: number) => !!one(`SELECT 1 AS co FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?`, id, u);
+  await checkAsync('70-6e · Admin giữ việc chuyển phụ trách cho Admin khác, BPXL, TVV, GV, người chi nhánh khác: người mới đúng một tin được giao việc, người chuyển theo dõi, các Admin còn lại vẫn đúng một tin; Hoàn tác trả đủ; sửa quyết định sau đó giữ người mới', async () => {
+    const ai: Record<string, (c: Cn) => number> = { 'Admin khác': (c) => c.ad[1], 'chi nhánh khác': () => nguoi(['scheduler', [cn(0).ma]]), BPXL: (c) => nguoi(['scheduler', [c.ma]]), TVV: (c) => c.tvv, GV: (c) => nguoi(['teacher', [c.ma]]) };
+    for (const [tuyen, dung] of Object.entries(LUONG)) for (const [vai, chonAi] of Object.entries(ai).slice(0, tuyen === 'chuyen_lop' ? 5 : 2)) {
+      const c = cn(), moi = chonAi(c), nhan = `${tuyen}, sang ${vai}`, conLai = c.ad.slice(1).filter((u) => u !== moi);
+      await vaoNgay(T6, async (goi) => {
+        const l = dung(c, goi); await l.lam(); kiem(c, VIEC, nhan);
+        const id = mo(c)[0].id, giu = c.ad[0], sangNguoi = () => goi(giu, `/mgmt-tasks/${id}`, { assigneeUserId: moi }, 'PATCH');
+        doc(giu); const n0 = tin(giu).length;   // người chuyển đã mở việc
+        await sangNguoi(); bang([phuTrach(id).u, theoDoiTay(id, giu), tin(giu).length], [moi, true, n0], `${nhan}: chuyển`);
+        bang(tinViec(moi, id).map((r) => [r.loai, r.cua]), [['giao', 1]], `${nhan}: tin người mới`); bang(conLai.map((u) => tin(u).length), conLai.map(() => 1), `${nhan}: Admin còn lại`);
+        await goi(giu, `/mgmt-tasks/${id}`, { hoanTacGiao: true }, 'PATCH'); bang([phuTrach(id).u, theoDoiTay(id, giu), tinViec(moi, id).length], [giu, false, 0], `${nhan}: Hoàn tác`);
+        await sangNguoi(); await l.sua(); bang([phuTrach(id).u, phuTrach(id).han, phuTrach(id).tt], [moi, l.han, 'not_started'], `${nhan}: sửa sau khi chuyển`);
+        bang(tinViec(moi, id).length, 1, `${nhan}: người mới không thêm tin khi chưa đọc`); bang(conLai.map((u) => tin(u).length), conLai.map(() => 1), `${nhan}: Admin còn lại, sau khi sửa`);
+        bang(all(`SELECT 1 FROM tasks WHERE title LIKE 'Admin nhận thông tin%' AND parent_task_id = (SELECT parent_task_id FROM tasks WHERE id = ?)`, id).length, 1, `${nhan}: không việc thứ hai`);
+        if (l.tienTrinh) assert((await goi(moi, l.tienTrinh())).buoc.length >= 3, `${nhan}: đọc tiến trình`);
+      });
+    }
+  });
+  await checkAsync('70-6f · đã chuyển phụ trách rồi: Admin cũ hết vai vẫn giữ người mới; người mới và các vai kia xong thì việc chính xong; huỷ hẹn thì việc dừng', async () => {
+    for (const huy of [false, true]) {
+      const c = cn(), x = emThi(lop(c)), moi = nguoi(['scheduler', [c.ma]]);
+      await vaoNgay(T6, async (goi) => {
+        chon(x, LTM); const v = mo(c)[0]; await goi(c.ad[0], `/mgmt-tasks/${v.id}`, { assigneeUserId: moi }, 'PATCH');
+        lam(() => accounts.setRoles(P.admin, c.ad[0], [{ role: 'teacher', branches: [c.ma] }])); bang([phuTrach(v.id).u, viec(c).length], [moi, 1], 'Admin cũ hết vai');
+        if (huy) { lam(() => bt.boChonBuocTiep(loadPrincipal(c.head), x.cy)); bang([phuTrach(v.id).tt, phuTrach(v.cha).tt], ['stopped', 'stopped'], 'huỷ hẹn'); return; }
+        for (const k of all(`SELECT id, assignee_user_id AS u FROM tasks WHERE parent_task_id = ?`, v.cha)) { bang(phuTrach(v.cha).tt === 'done', false, 'chưa xong hết'); xong(k.u, k.id); }
+        bang(phuTrach(v.cha).tt, 'done', 'việc chính');
+      });
+    }
+  });
+  await checkAsync('70-6g · đã chuyển phụ trách rồi: thêm HV cùng ngày, đổi lớp cùng chi nhánh thì giữ người mới; lớp đến sang chi nhánh khác thì Admin chi nhánh đó nhận, người đang giữ có tin', async () => {
+    const c = cn(), c2 = cn(), A = lop(c), B = lop(c), D = lop(c), E = lop(c2), x = em(A), y = em(A), moi = nguoi(['scheduler', [c.ma]]);
+    await vaoNgay(T6, async (goi) => {
+      await chuyen(goi, x, B, BA); const id = mo(c)[0].id; await goi(c.ad[0], `/mgmt-tasks/${id}`, { assigneeUserId: moi }, 'PATCH');
+      await chuyen(goi, x, D, BA); bang(phuTrach(id).u, moi, 'đổi lớp cùng chi nhánh');
+      await chuyen(goi, y, D, BA); bang([phuTrach(id).u, mo(c).length], [moi, 0], 'thêm HV'); assert(one('SELECT note FROM tasks WHERE id = ?', id).note.includes(y.ten), 'mô tả có HV mới');
+      lam(() => lenhSvc.huyLenh(loadPrincipal(c.head), lenhCua(y))); doc(moi); const n0 = tin(moi).length;
+      await chuyen(goi, x, E, BA); kiem(c2, VIEC, 'chi nhánh mới'); bang(tin(moi).length, n0 + 1, `người đang giữ có tin: ${JSON.stringify(tin(moi).map((r) => r.title))}`);
+      bang(all(`SELECT 1 FROM tasks WHERE assignee_user_id = ? AND progress NOT IN ('done', 'stopped') AND title LIKE 'Admin nhận%'`, moi).length, 0, 'không còn giữ việc');
+    });
   });
   check('70-6c · chuông và danh sách gọi việc Admin là "Nhận thông tin" như việc GVCN, BPXL', () => {
     bang(['GVCN', 'BPXL', 'Admin'].map((v) => d.tenTin('van_hanh', `${v} nhận thông tin · Lê An`)), Array(3).fill('Nhận thông tin · Lê An'));

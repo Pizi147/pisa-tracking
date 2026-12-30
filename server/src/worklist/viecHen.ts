@@ -190,7 +190,10 @@ function capNhat(p: Boi, sid: number, cu: ViecHen, moi: HenVao, vc: DongChinh | 
     const baoGiao = (x: Con, h: string) => baoTheoDoi('van_hanh', x.id, p.userId, { suKien: 'giao', nhan: 'Việc mới', tieuDe: x.title.replace(' · ', ` · ${TEN[moi.loai]} · `), chiTiet: chuHan(h), khoa: `hen:${luc}` });
     for (const x of con) {
       /* HV đã sang lớp khác trong lúc chờ: việc theo lớp đó (`noiChuyenLopTuyenLe`), không theo lớp của hẹn. */
-      const ten = tenVai(x.title), c = nay.con.find((k) => k.ten === ten), doiNguoi = !dong(x.tt) && khac(ten) && (doiLop || x.lop === cu.lop);
+      const ten = tenVai(x.title), c = nay.con.find((k) => k.ten === ten);
+      /* N569: Admin đã chuyển phụ trách cho người khác thì việc giữ người đó, kể cả khi Admin ấy hết vai; lớp sang chi nhánh khác mới chọn lại. */
+      const daChuyen = ten === DAU_ADMIN && x.u != null && x.u !== cu.vai[ten] && x.cn === lop.branch_id;
+      const doiNguoi = !dong(x.tt) && khac(ten) && !daChuyen && (doiLop || x.lop === cu.lop);
       const u = doiNguoi ? c?.u ?? null : x.u;
       if (u !== x.u) {
         goTin([x.id], 'giao', true);
