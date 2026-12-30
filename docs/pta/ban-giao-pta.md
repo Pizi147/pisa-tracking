@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_ac9044d2-8b31-44a3-a9d7-18dc390b5efd`. Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N561** · **Đợt 66** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N563** · **Đợt 67** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -25,7 +25,7 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 
 Đợt 62 (#3696) và Đợt 63 (#3697) đã vào main 30/12, đều check đạt (11.160 và 11.208 phép); Đợt 64 (N556) cũng vào main 30/12, 11.210 phép. Chưa deploy cả ba. **Đợt 65 (N557 đến N560) vào main 30/12 (#3702), 11.285 phép, CÓ migrate một cột trống, chưa deploy; PTA rà hai lượt, sửa mười lỗi, ghi ở cuối `docs/superpowers/specs/2026-12-30-dot-65/ke-hoach.md`.** Máy đã dọn 30/12.
 
-1. Hết hàng code. Bấm thử theo vai một lượt cho Đợt 65 (N399): mục "Để bấm thử cuối" ở `ban-giao-65a.md` đến `65e.md`; lỗi gom một PR (Đợt 66). Mục "Để sau" của kế hoạch Đợt 62, 63, 65 chưa làm.
+1. **Đợt 66** ở nhánh `claude/dot-66` (worktree `dot-65-sua`): N561 (việc của BPXL) đã ghép; bấm thử theo vai Đợt 65 (N399, mục "Để bấm thử cuối" ở `ban-giao-65a.md` đến `65e.md`), lỗi sửa vào cùng nhánh, một lần check, một PR. Mục "Để sau" của kế hoạch Đợt 62, 63, 65 chưa làm.
 2. Các chỗ chưa bấm tay: mục "Để bấm thử cuối" ở `ban-giao-63a.md` đến `63d.md`.
 
 **Cách làm đêm 30/12:** lượt không phải chủ SP nhắn thì `start_session` bị từ chối, nên dùng trợ lý (`Agent`), mỗi trợ lý một worktree riêng, `node_modules` là lối tắt. Trợ lý bấm thử: `nguoi-dung-bam-thu`, mỗi lượt khoảng 35 phút. Chạy lẻ: tệp chuỗi phải `PISA_NHOM=1/9`, nhóm khác đỏ giả.
@@ -36,7 +36,6 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 
 ## Đang chờ chủ SP
 
-1. Đếm việc luật khác của BPXL (65a câu 5).
 2. **Kết quả câu tra ở Turso** (N546): 28/12 có HV nào bị mất hẹn Lộ trình mới, Học tiếp không (dòng "Mất hẹn").
 3. Lớp, môn của HV mà chủ SP hỏi 29/12 (vụ lịch sử bị sửa, tên ở chat) (lớp UB FT 16): chủ SP tự sửa, PTA không sửa dữ liệu thật.
 4. Hai hồ sơ cùng tên ở lớp MB FT RF 14 có trùng không.
