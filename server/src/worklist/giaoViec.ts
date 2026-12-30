@@ -3009,6 +3009,9 @@ function dongDuyetHan(r: any, today: string, uid: number): WorkItem {
   };
 }
 
+/** Đợt 66b: HV của "GVCN / BPXL nhận thông tin · {HV}" khi hồ sơ HV đã xoá (không còn `task_students`) — lấy ở tên việc; "… · {lớp}" là việc của cả lớp. */
+const hvNhanTin = (r: any): string | null => { const ten = /^(?:GVCN|BPXL) nhận thông tin · (?:.+ · )?([^·]+)$/.exec(r.nhan ?? '')?.[1]; return ten && ten !== r.vh_lop ? ten : null; };
+
 /** VH-1 (8): một dòng "Việc được giao" Vận hành — nhóm (null = Không phân loại), việc cha, người giao. `/cong-viec?viec=mgmt:<id>` mở panel cập nhật tiến độ. */
 function dongVanHanh(r: any, today: string, uid: number, giu: number | null = uid): WorkItem {
   const nhan = TASK_PROGRESS_LABEL[r.kind as TaskProgress] ?? r.kind;
@@ -3022,7 +3025,7 @@ function dongVanHanh(r: any, today: string, uid: number, giu: number | null = ui
     /* VH-1b (N62): hạng mục chính thống → web xếp dòng vào đúng mục / tab đó (`mucCuaViec`, `tabCuaViec`), mục tự hiện khi người nhận chưa có. */
     ...(r.phan ? { hangMuc: r.phan } : {}),
     /* B2-06: tên HV liên quan — dòng phụ của dòng Vận hành (`DanhSachViec`). */
-    ...(r.quay_lai ? { hocVienLienQuan: String(r.quay_lai) } : {}),
+    ...(r.quay_lai ?? hvNhanTin(r) ? { hocVienLienQuan: String(r.quay_lai ?? hvNhanTin(r)) } : {}),
     /* N226 L-VT3: việc tự giao (ô `cho` của vế Vận hành) — người khác xem (Của một GV, hồ sơ GV, Đã hoàn thành) bỏ dòng này. */
     ...(r.cho === 1 ? { tuGiao: true } : {}),
   };
