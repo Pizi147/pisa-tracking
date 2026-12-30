@@ -334,7 +334,7 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
   /* HSL-FT: Case của lượt trong bảng kỹ năng hồ sơ HV (thẻ đủ: PA, việc tiếp, quyền) — Case không có thẻ thì vùng mở chỉ có nút mở Ngăn Case. */
   const theCase = new Map((bang.data?.rows ?? []).flatMap((r) => r.cases).filter((c) => d.caseLuot?.some((x) => x.id === c.id)).map((c) => [c.id, c]));
   /** Mở dòng kỹ năng + cuộn tới + focus đúng chỗ của việc (Còn lại). */
-  const moDong = (k: KyNangLon, chon?: string) => {
+  const denDong = (k: KyNangLon, chon?: string) => {
     setMoKn(k);
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.getElementById(`kn-${k}`);
@@ -342,9 +342,11 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
       if (chon) document.querySelector<HTMLElement>(`#kn-${k} ${chon}, #vung-${k} ${chon}`)?.focus({ preventScroll: true });
     }));
   };
+  /* Mở, gập dòng khác gỡ Case đang mở trong dòng cũ: còn chữ thì hỏi. */
+  const moDong = (k: KyNangLon, chon?: string) => (moKn === k ? denDong(k, chon) : boChuRoi(() => denDong(k, chon)));
   const conLai = cancelled ? [] : conLaiLuot(d, homNay, theCase, chiDoc, {
     moDong,
-    themPa: (k, caseId) => { setFormPa(caseId); moDong(k); },
+    themPa: (k, caseId) => boChuRoi(() => { setFormPa(caseId); denDong(k); }),
     moCase: (caseId, viec, paId) => setNgan({ caseId, viec, paId }),
   });
   const veMt = (() => { const v = chongVe[0] ?? trangCha('mt', { studentId: d.student.id, tenHv: d.student.name }); return { nhan: t('‹ Về {x}', { x: v.ten }), onClick: () => veNguon(v.url, !chongVe.length) }; })();
@@ -499,7 +501,7 @@ export function PhieuMt({ id, kn: knUrl, onDoiLuot, emTiep, panel }: {
       </>}
 
       {/* ④ BẢNG KỸ NĂNG — một dòng một kỹ năng; bấm dòng mở vùng Nhận xét | Case & phương án + Lịch sử kỹ năng ngay dưới. */}
-      <BangKetQuaLuot trongPanel={!!panel} d={d} homNay={homNay} chiDoc={chiDoc} moKn={moKn} onMoKn={(k) => setMoKn((x) => (x === k ? null : k))}
+      <BangKetQuaLuot trongPanel={!!panel} d={d} homNay={homNay} chiDoc={chiDoc} moKn={moKn} onMoKn={(k) => boChuRoi(() => setMoKn((x) => (x === k ? null : k)))}
         moO={moO} onMoO={setMoO} save={save} onDone={reload} onDoiLich={moHopLich} onDeNghi={setDeNghi} onThaoTac={setHopTt}
         emTiep={emTiep} ve={panel ? null : veMt}
         vungCase={(k) => {

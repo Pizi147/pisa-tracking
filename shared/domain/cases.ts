@@ -693,14 +693,18 @@ export const INTERVENTION_KIND_LABEL: Record<InterventionKind, string> = new Pro
 });
 
 /** Đợt 55c (việc 10): dấu bước Phương án ở khung Case. ✓ chỉ khi có PA đã chạy; Case đóng mà PA chưa chạy thì để trống. `cho` = còn PA chờ xác nhận / duyệt / đang thêm. */
-export function ttBuocPa(o: { canDong: boolean; ds: readonly { awaitingConfirmation?: boolean; chuaChay?: boolean }[]; cho: boolean; dangLam: boolean }): 'xong' | 'dang' | 'cho' {
-  if (o.ds.some((x) => !x.awaitingConfirmation && !x.chuaChay) && !(o.canDong && o.cho)) return 'xong';
+export function ttBuocPa(o: { canDong: boolean; ds: readonly { awaitingConfirmation?: boolean; chuaChay?: boolean; approvalState?: string | null }[]; cho: boolean; dangLam: boolean }): 'xong' | 'dang' | 'cho' {
+  if (o.ds.some((x) => !x.awaitingConfirmation && !x.chuaChay && x.approvalState !== 'declined') && !(o.canDong && o.cho)) return 'xong';
   return o.canDong && (o.dangLam || o.ds.some((x) => !x.awaitingConfirmation)) ? 'dang' : 'cho';
 }
 
 /** Bước Phương án đã ✓ vẫn phải bày đủ thẻ: còn một PA chờ xác nhận, chờ Head, chưa chạy, hoặc Head vừa từ chối đổi. */
 export const paCanThay = (x: { status?: string; awaitingConfirmation?: boolean; chuaChay?: boolean; approvalState?: string | null; theXoa?: unknown; theKetThuc?: unknown; yeuCau?: unknown; doiPa?: unknown; xinYKien?: { trangThai?: string } | null }): boolean =>
   !!(x.awaitingConfirmation || x.chuaChay || x.approvalState === 'pending' || x.theXoa || x.theKetThuc || x.yeuCau || x.xinYKien?.trangThai === 'cho' || (x.doiPa && (x.status === 'started' || x.status === 'planned')));
+
+/** PA Head từ chối mà sau đó chưa ai lập PA khác: mở Case thì bày sẵn thẻ PA để người lập thấy lời từ chối. Hệ thống không nối PA mới với PA bị từ chối, nên lấy theo thời điểm. */
+export const conPaTuChoi = (ds: readonly { approvalState?: string | null; approvalAt?: string | null; createdAt?: string | null }[]): boolean =>
+  ds.some((x) => x.approvalState === 'declined' && !ds.some((y) => y.approvalState !== 'declined' && (y.createdAt ?? '') > (x.approvalAt ?? '')));
 
 /** Số chữ đầu giống nhau của hai câu, lùi về đầu từ. */
 function soChuGiong(a: string, b: string): number {
@@ -709,7 +713,7 @@ function soChuGiong(a: string, b: string): number {
   if (i === a.length) return i;
   return a.lastIndexOf(' ', i - 1) + 1;
 }
-const CHU_PB_CHUNG = 16, CHU_PB_GON = 24;
+const CHU_PB_CHUNG = 16, CHU_PB_GON = 20;
 /**
  * PA trùng tên trong một Case → vài chữ nội dung để phân biệt (id → chữ), như Lịch sử Case (N421 a). Nội dung mở đầu giống nhau quá `CHU_PB_CHUNG` chữ
  * thì lấy từ chỗ bắt đầu khác; giống hết thì ngày bắt đầu (`tu`). PA không trùng tên thì không có.
@@ -725,12 +729,15 @@ export function chuPhanBietPa(ds: readonly { id: number; ten: string; moTa: stri
   }
   return ra;
 }
-/** Bước Phương án đã ✓ thu một dòng: "2 PA đang chạy · Kèm 1-1, Tự học". Hai PA đang chạy trùng tên thì kèm vài chữ phân biệt. */
-export function tomPaCase(ds: readonly { id: number; ten: string; chay: boolean }[], pb: ReadonlyMap<number, string>): string {
-  const chay = ds.filter((x) => x.chay), hien = chay.length ? chay : ds;
-  const trung = (x: { ten: string }) => chay.filter((y) => y.ten === x.ten).length > 1;
-  const ten = hien.map((x) => { const p = trung(x) ? pb.get(x.id) : undefined; return p ? `${x.ten} (${p.length > CHU_PB_GON ? `${p.slice(0, CHU_PB_GON).trimEnd()}…` : p})` : x.ten; });
-  return `${chay.length ? t('{n} PA đang chạy', { n: chay.length }) : t('{n} PA đã xong', { n: ds.length })} · ${[...new Set(ten)].join(', ')}`;
+/** Bước Phương án đã ✓ thu một dòng: "2 PA đang chạy · Kèm 1-1, Tự học". PA đang chạy trùng tên: tên nói một lần, kèm vài chữ phân biệt "Kèm 1-1 (…; …)". PA bị Head từ chối đếm riêng, không tính là đã xong. */
+export function tomPaCase(ds: readonly { id: number; ten: string; chay: boolean; tuChoi?: boolean }[], pb: ReadonlyMap<number, string>): string {
+  const chay = ds.filter((x) => x.chay), xong = ds.filter((x) => !x.chay && !x.tuChoi), tuChoi = ds.length - chay.length - xong.length;
+  const gon = (p: string) => (p.length > CHU_PB_GON ? `${(p.slice(0, CHU_PB_GON + 1).replace(/\s\S*$/, '') || p.slice(0, CHU_PB_GON)).replace(/[\s,.;:+-]+$/, '')}…` : p);
+  const ten = [...new Set((chay.length ? chay : xong).map((x) => x.ten))].map((n) => {
+    const cung = chay.filter((x) => x.ten === n), chu = cung.length > 1 ? cung.flatMap((x) => (pb.has(x.id) ? [gon(pb.get(x.id)!)] : [])) : [];
+    return chu.length ? `${n} (${chu.join('; ')})` : n;
+  }).join(', ');
+  return [chay.length ? t('{n} PA đang chạy', { n: chay.length }) : xong.length ? t('{n} PA đã xong', { n: xong.length }) : '', ten, tuChoi ? t('{n} bị từ chối', { n: tuChoi }) : ''].filter(Boolean).join(' · ');
 }
 
 /**

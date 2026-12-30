@@ -51,14 +51,14 @@ export function GhiChuTaiCho({ khoa, ghiChu, onDoi, them, nhan, className = '', 
   if (sua !== null) {
     return (
       <div className={className}>
-        <input ref={o} className="field w-full min-h-[44px] py-0.5 text-xs sm:min-h-[28px]" value={sua} maxLength={GHI_CHU_TOI_DA} disabled={busy} aria-label={nhan}
+        <input ref={o} className={`field w-full min-h-[44px] py-0.5 text-xs sm:min-h-[28px] ${them ? 'sm:w-80' : ''}`} value={sua} maxLength={GHI_CHU_TOI_DA} disabled={busy} aria-label={nhan}
           onChange={(e) => setSua(e.target.value)} onBlur={() => void luu()}
           onKeyDown={(e) => {
             if (e.key === 'Enter') { e.preventDefault(); void luu(); }
             else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setSua(null); setLoi(null); }
           }} />
         <div className="mt-0.5 text-left text-[12px] text-slate-500" role="status">
-          {busy ? t('Đang lưu…') : loi ? <span className="text-bad">{loi}</span> : t('Enter lưu · Esc huỷ')}
+          {busy ? t('Đang lưu…') : loi && <><span className="text-bad">{loi}</span> · <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => void luu()}>{t('Thử lại')}</button></>}
         </div>
       </div>
     );
@@ -70,13 +70,13 @@ ${chuTacGia(ghiChu)}`} className={`block w-full truncate text-left text-[12px] i
     ) : null;
   }
   const mo = (chu: string) => { setCu(null); setSua(chu); };
-  const daLuu = cu !== null && <DaDoi chu={t('Đã lưu')} hoanTac={() => luuGhiChu(khoa, cu)} onXong={() => { setCu(null); onDoi(); }} />;
+  const daLuu = cu !== null && <span className="mt-1 block"><DaDoi chu={t('Đã lưu')} hoanTac={() => luuGhiChu(khoa, cu)} onXong={() => { setCu(null); onDoi(); }} /></span>;
   if (!ghiChu) {
     return <>{them && <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-0 ${className}`} onClick={() => mo('')}>{them}</button>}{daLuu}</>;
   }
   return (<>
     <button type="button" onClick={() => mo(ghiChu.noiDung)} title={`${ghiChu.noiDung}\n${chuTacGia(ghiChu)}`} aria-label={`${nhan}: ${ghiChu.noiDung}`}
-      className={`tai-cho block w-full min-h-[24px] max-sm:min-h-[44px] truncate border-0 bg-transparent p-0 text-left text-[12px] italic text-slate-400 hover:text-slate-200 ${className}`}>
+      className={`tai-cho block w-full min-h-[24px] max-sm:min-h-[44px] truncate border-0 bg-transparent py-0 pl-0 pr-1 text-left text-[12px] italic text-slate-400 hover:text-slate-200 ${className}`}>
       {ghiChu.noiDung}
     </button>{daLuu}
   </>);

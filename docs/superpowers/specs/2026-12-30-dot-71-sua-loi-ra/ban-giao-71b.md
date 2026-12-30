@@ -1,6 +1,6 @@
 # Bàn giao Đợt 71b · nhóm 6 (đóng khung mất chữ) và nhóm 10 (panel Case)
 
-Nhánh `claude/dot-71b`, gốc `a7663b2a9`. Nhóm 6: `3a7645119`. Nhóm 10: commit ngay sau. Chưa mở PR, chưa `npm run check` đầy đủ, chưa mở web, chưa chụp ảnh.
+Nhánh `claude/dot-71b`, gốc `a7663b2a9`. Nhóm 6: `3a7645119`. Nhóm 10: `5a42d3409`. Lượt ba (lỗi rà mã, ba chỗ mất chữ cùng loại, soi màn thật): commit ngay sau. Chưa mở PR, chưa `npm run check` đầy đủ.
 
 ## Đã sửa
 Ca kiểm ở `server/src/tests/prDot71b.tests.ts`: chạy component thật bằng React thật trên DOM giả (`domGia.ts`), không mở database.
@@ -25,7 +25,31 @@ Ca kiểm ở `server/src/tests/prDot71b.tests.ts`: chạy component thật bằ
 | K7-L22 tên Case lúc xoá | Đầu panel, câu hỏi, dải đã xoá đọc chung `tenCaseHien` | 10i |
 | K7-L25 một HV hai PA | Tên HV ở đầu panel, không cột danh sách | 10k |
 
-**Bước Phương án không thu khi:** đang thêm PA, đang mở form xác nhận / kết thúc, vừa xoá PA, hoặc có PA chờ xác nhận, chưa chạy, chờ Head (duyệt, xoá, kết thúc, đổi, xin ý kiến), Head vừa từ chối đổi. Vào thẳng một PA thì bung sẵn.
+### Lượt ba
+| Chỗ | Sửa | Ca |
+|---|---|---|
+| Case đủ ba PA (soi màn thật) | Một hàng tiêu đề, một hàng chữ | 10s |
+| Gập Case (hồ sơ HV, lượt Test) khi form còn chữ | Gập chỉ ẩn, mở lại chữ còn; rời trang thì hỏi ở đúng Case đó | 10l |
+| Đổi kỹ năng ở hồ sơ HV; gập hoặc đổi dòng kỹ năng, bấm lại "Thêm PA" ở trang lượt Test | Còn chữ thì hỏi (`boChuRoi`) | màn thật |
+| Xếp nhiều MT: đổi khung, đổi cách xếp | Đã chỉnh thì hỏi | 10m |
+| P2-1 Nguyên nhân: bấm nhanh hai nhóm, gõ mới Ghi rõ rồi bấm nhóm khác | Gửi lần lượt, lần sau dùng mốc của lần trước | 10n, 10o |
+| P2-2 bước Phương án tự thu giữa lúc làm | Đã bung thì giữ bung tới khi người dùng tự thu hoặc mở lại khung | 10p |
+| P2-3 PA bị Head từ chối | Đếm riêng "1 bị từ chối", không tính là đã xong, không làm bước ✓ khi chỉ có PA đó | 10q |
+| P3-1, P3-2 Xếp lịch Test | Nút mờ thì ghi còn thiếu gì; chỉ chỉnh ô chọn thì hỏi "Bỏ thay đổi?" (`chan.chiChon`, cả Xếp nhiều MT) | 6i |
+| P3-3 Thêm học viên | Đang lưu thì khoá ✕ bỏ dòng | – |
+| P3-4 Ghi chú lớp | Lưu lỗi có "Thử lại"; bỏ dòng "Enter lưu · Esc huỷ" | 6n |
+| Bấm lại tên Case khi đang sửa tên | Đã đổi thì ô không đóng (đóng bằng nút Đóng, Xong) | 10r |
+| Đề xuất sửa: đổi loại thông tin | Mỗi loại giữ giá trị riêng, quay lại còn chữ | 6m |
+
+**PA bị từ chối, khi nào tự bung:** hệ thống không nối PA mới với PA bị từ chối, nên lấy theo thời điểm. Sau lúc Head từ chối mà chưa có PA nào được lập trong Case thì mở Case là thấy sẵn thẻ; đã có thì thu, dòng thu vẫn ghi "1 bị từ chối". Case đã đóng thì không tự bung.
+
+**Soi màn thật thấy và đã sửa (DOM giả không thấy được):**
+- Khung nhiều HV: cuộn tới form thì cột tên HV trôi mất, không biết đang ghi cho ai. Cột vốn định dính lại nhưng khung bọc làm mất tác dụng. Nay cột đứng yên, dài thì cuộn riêng; tiêu đề "Kết quả" còn thấy trên form.
+- Case đủ ba PA: dòng thu dài ba hàng, nút "Thu gọn" rớt xuống hàng dưới. Nay một hàng tiêu đề, một hàng chữ, 1280 và 1440 như nhau. Lúc thu thì ẩn nút "+ Thêm PA" đang tắt; bung ra có nút và lý do.
+- Ghi chú lớp: ô gõ rộng hơn, chữ không bị cắt, "Đã lưu" không đè lên ô.
+- Dòng báo thiếu ở chân panel lệch mép nút 4 px.
+
+**Bước Phương án không thu khi:** đang thêm PA, đang mở form xác nhận / kết thúc, vừa xoá PA, hoặc có PA chờ xác nhận, chưa chạy, chờ Head (duyệt, xoá, kết thúc, đổi, xin ý kiến), Head vừa từ chối đổi. Vào thẳng một PA thì bung sẵn. Đã bung thì không tự thu.
 
 **Chữ phân biệt hai PA:** trên bản chép dữ liệu thật có 35 Case có PA cùng loại cùng chạy; 7 Case giống nhau tới 40 chữ đầu, 4 Case giống hết. Vì vậy mở đầu giống nhau thì lấy từ chỗ khác nhau ("… phần hai"), giống hết thì lấy ngày bắt đầu. Giống cả ngày thì hai dòng vẫn như nhau.
 
@@ -69,13 +93,13 @@ A, D, G, H, I: không sinh việc, không đổi tin, sự kiện, số liệu, 
 7. **`KhungPanel` là khung của mọi panel:** mở thêm một panel việc thường, một panel hồ sơ HV, một panel quản trị; chưa gõ thì ✕ đóng ngay.
 
 ## Thấy thêm, chưa sửa
-- `CotCaseHv`, `CaseLuotKn`: gập Case khi form còn chữ thì mất chữ, không hỏi.
-- Xếp nhiều MT (`NganXepLichMt`): đổi khung, hoặc đổi "theo tuần ↔ theo học viên", bỏ phần đã chỉnh.
-- Nguyên nhân Case: bấm hai nhóm thật nhanh thì lần sau có thể bị báo "Case vừa đổi" do chính lần trước.
+- Thêm học viên: dán lần hai không kèm tiêu đề thì đọc theo mẫu cột chung, không theo cột của lần dán trước (cột thứ hai rơi vào Ngày sinh, báo lỗi đỏ ở dòng đó).
+- Case đang gập mà còn chữ: dòng Case chưa có dấu "chưa lưu"; rời trang thì có hỏi.
 - Tạo xong ở "Một lớp" mà lưới "Nhiều lớp" còn dở thì chuyển trang sẽ hỏi. Cố ý.
 
 ## Kết quả chạy
 - `tsc` web và máy chủ: EXIT 0.
-- Phép kiểm mới: 22 ca đạt. Trên mã trước khi sửa: nhóm 6 đỏ 8 ca (6b, 6d, 6e là ca canh giữ, đạt sẵn; 6g1 thêm sau, chưa đo trên mã gốc), nhóm 10 đỏ cả 10.
-- Phép kiểm cũ có nhắc tới tệp vừa sửa: nhóm 6 chạy 5 lượt (800, 616, 878, 1037, 1228 ca), nhóm 10 chạy 4 lượt (731, 545, 1375, 735 ca), tất cả đạt.
-- `kiem.mjs --tu 1280 --bo 63,19`: nhóm 6 còn 13 "phải sửa" (mã gốc 14), nhóm 10 còn 27 (mã gốc 27). Đều có từ trước, không thêm chỗ mới; phần lớn là viền focus, đã có luật chung ở `index.css`.
+- Phép kiểm mới: 32 ca đạt. Trên mã trước khi sửa: nhóm 6 đỏ 8 ca (6b, 6d, 6e là ca canh giữ, đạt sẵn; 6g1 chưa đo), nhóm 10 đỏ cả 10; lượt ba đỏ 11 ca trên `5a42d3409` (6i, 6m, 6n, 10l–10s), không ca nào xanh sẵn.
+- Phép kiểm cũ nhắc tới tệp vừa sửa: lượt ba chạy 6 lượt (855, 951, 768, 835, 605, 1212), tất cả đạt.
+- `kiem.mjs --tu 1280 --bo 63,19`: các tệp của lượt ba còn 25 "phải sửa" (mã trước lượt ba 25), không thêm chỗ mới.
+- Màn thật trên bản chép dữ liệu (đã migrate), tối, 1440, thêm 1280 cho Case ba PA và khung nhiều HV: ảnh trước / sau ở scratchpad, không commit.

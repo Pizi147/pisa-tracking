@@ -372,6 +372,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     trai?: ReactNode | ((daSua: boolean) => ReactNode);
     /** Luật S3 (I1): form đã sửa → nút trái mặc định "Huỷ thay đổi", chưa sửa → "Đóng". `huy.nhan` riêng (Xong, ‹ Sửa…) thắng. */
     daSua?: boolean;
+    /** Phần `daSua` chỉ là ô chọn (tích, tuần), không có chữ gõ: hộp hỏi "Bỏ thay đổi?" như `useBaoDangSua(…, true)`. */
+    chiChon?: boolean;
     /** TINH-HINH (mockup v20 D1): nút Đóng / Huỷ đứng bên PHẢI cạnh nút chính, trạng thái lưu (`trai`) ở mép trái. */
     huyPhai?: boolean;
     /** OV-14a (F12): nơi gọi tự hỏi khi đóng (hộp nêu đúng số em bị ảnh hưởng) — khung không hỏi thêm lần nữa ở ✕ / Esc / nền. */
@@ -445,7 +447,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const [conGo, baoGo] = useTapCoChu();
   const vietSua = !trongKhung && !!nhap?.conSua, conSuaDu = conSua || vietSua;   // Đợt 60b: + chữ do chính component vẽ panel này giữ
   const daSua = !!chan?.daSua || !!daSuaRieng || conSuaDu || (!trongKhung && !!nhap?.coChu);
-  const chiOChon = conSuaDu && !conGo && !(vietSua && nhap?.conGo) && !chan?.daSua && !daSuaRieng && !nhap?.coChu;
+  const chiOChon = daSua && !conGo && !(vietSua && nhap?.conGo) && !(chan?.daSua && !chan.chiChon) && !daSuaRieng && !nhap?.coChu;
   const [conNhapGiu, baoNhapGiu] = useTapCoChu();
   /* Không gồm nháp của việc (`nhap`): khung ngoài cùng tự đọc nháp đó. */
   const baoLen = useContext(KhungNghe) && trongCot;
@@ -700,7 +702,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {chan && !chan.v3 && !kheThe && (
           /* U02 (mockup c2, PTA 04/11): trong cột — chân không nền, không kẻ, không dải trống: nút về phải ngay dưới hàng cuối. */
           <footer className={`shrink-0 ${trongCot ? `${trongThe ? `hang-luu-dinh ${kheNgoai?.nhieu ? '!static' : ''}` : 'mx-4'} [&>div]:min-h-0 [&>div]:px-0 [&>div]:pb-3 [&>div]:pt-0` : 'border-t'} ${taiCho && !trongThe ? 'chan-dinh-375' : ''}`} style={{ borderColor: 'var(--line)', background: trongCot && !trongThe ? 'transparent' : 'var(--surface)' }}>
-            {chan.conThieu?.length ? <DongCanSua muc={chan.conThieu} /> : null}
+            {chan.conThieu?.length ? <div className={trongCot ? undefined : 'sm:px-1'}><DongCanSua muc={chan.conThieu} /></div> : null}   {/* thẳng mép phải hàng nút */}
             {chan.dongTren}
             {/* RA-UI-1 (mockup `v7/khai-bac-lo.html` #w375): 375 — dòng trạng thái / đếm lên đầu chân, mọi nút chia đều MỘT hàng (Huỷ | Lưu, Lưu không còn nhỏ lệch trái). */}
             {/* NHẸ HƠN (v23 `.pn-chan`): chân MỘT hàng mỏng ≥ 52 px — trái trạng thái lưu, phải nút. */}

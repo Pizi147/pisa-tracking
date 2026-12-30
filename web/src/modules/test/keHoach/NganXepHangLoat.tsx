@@ -202,6 +202,9 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
       {busy ? t('Đang lưu…') : t('Lưu lịch cho {n} HV · {b} bài', { n: luuDuoc.soEmLuu, b: luuDuoc.soBaiLuu })}
     </button>
   );
+  /* Nút Lưu mờ thì nói còn thiếu gì. Tuần tự điền ngay sau khi mở nên chỉ báo khi đã chỉnh. */
+  const thieuGi = !classId || !sanSang || dangXem || luuDuoc.soBaiLuu > 0 ? [] : [...loi.filter((l) => l.khoa !== 'tuan' || daChinh).map((l) => ({ nhan: l.nhan, lyDo: `${l.nhan}: ${l.lyDo}` })),
+    ...(!loi.length && dong ? [{ nhan: '', lyDo: t('Chưa có bài nào lưu được — xem cột Ghi chú ở Xem trước.') }] : [])];
   const tatCaKn = ky.length > 0 && ky.every((k) => chonKn[k]);
   /* Chữ theo số môn thật: FT "cả 4 kỹ năng"; lớp thường "cả 4 môn"; Pre FOU "Chọn Tổng hợp". */
   const chuChonCa = ky.length === 1 ? t('Chọn {ten}', { ten: dich(tenMon(ct, ky[0])) }) : t('Chọn cả {n} môn', { n: ky.length });
@@ -209,7 +212,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
   return (
     <KhungPanel hd="xep-lich-mt" tieuDe={t('Xếp lịch Test')} rong="rong" onDong={onClose}
       tabs={<KhungXepLich value="thuong" onChange={(k) => { if (k !== 'thuong') doi(() => onDoiKhung(k)); }} coFt={coFt} coThuong />}
-      chan={{ huy: { nhan: t('Đóng'), onClick: onClose }, chinh, conThieu: lf.conThieu(loi), daSua: daChinh }}>
+      chan={{ huy: { nhan: t('Đóng'), onClick: onClose }, chinh, conThieu: thieuGi.length ? thieuGi : undefined, daSua: daChinh, chiChon: true }}>
       <Khoi tieuDe={t('Lớp')}>
         {dsCt.length > 1 && (
           <div className="flex flex-wrap gap-1.5">

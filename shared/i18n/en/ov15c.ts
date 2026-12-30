@@ -26,7 +26,6 @@ export const EN_OV15C = {
   'Đã lưu ghi chú.': 'Note saved.',
   'Lịch sử ghi chú': 'Note history',
   '(đã xoá)': '(cleared)',
-  'Enter lưu · Esc huỷ': 'Enter saves · Esc cancels',
   'Ghi chú lớp · {lop}': 'Class note · {lop}',
   'Chọn tuần đã qua hoặc tuần này — tuần tới do Head xếp': 'Pick a past week or this week — Heads schedule later weeks',
   '+ Ghi chú lớp': '+ Class note',

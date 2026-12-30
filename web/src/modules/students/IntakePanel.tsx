@@ -425,7 +425,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                     <tr data-needs-fix={nLoi > 0 ? 'true' : undefined} className="group/dong">
                       <td className="td relative px-2 py-1.5 text-xs tabular-nums text-slate-500">{i + 1}
                         {(rows.length > 1 || !dongTrong(r)) && <button type="button" className={`${NUT_DONG_NHO} absolute left-0.5 top-1/2 -translate-y-1/2 !bg-[color:var(--surface)] opacity-0 focus-visible:opacity-100 group-hover/dong:opacity-100 [@media(hover:none)]:opacity-100`}
-                          aria-label={t('Bỏ dòng {n}', { n: i + 1 })} onClick={() => boDong(i)}>✕</button>}
+                          disabled={busy} aria-label={t('Bỏ dòng {n}', { n: i + 1 })} onClick={() => boDong(i)}>✕</button>}
                       </td>
                       {cols.map((c) => {
                         const cua = ds.filter((x) => x.field === c.key);
@@ -510,7 +510,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                             {ds.map((x, k) => (
                               <span key={k}> · <b className={x.muc === 'loi' ? 'text-late' : 'text-soon'}>{dich(nhanCotNhap(x.field))}</b>: {dich(x.message)}</span>
                             ))}
-                            <button type="button" className="link ml-3 inline-flex min-h-[44px] items-center appearance-none border-0 bg-transparent p-0 text-xs align-middle sm:min-h-0"
+                            <button type="button" className="link ml-3 inline-flex min-h-[44px] items-center appearance-none border-0 bg-transparent p-0 text-xs align-middle sm:min-h-0" disabled={busy}
                               onClick={() => boDong(i)}>
                               {t('Xoá dòng này')}
                             </button>

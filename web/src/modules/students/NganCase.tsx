@@ -1,4 +1,4 @@
-import { useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -120,6 +120,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const [daLuu, setDaLuu] = useState<DaLuuPanel | null>(null);
   const [daXoa, setDaXoa] = useState<DaXoaCase | null>(null);
   const [suaTen, setSuaTen] = useState(false);
+  const tenDo = useRef(false);   // ô Sửa tên đang có thay đổi: bấm lại tên không đóng ô
   const [hd, setHd] = useState<'ktd' | 'xoa' | null>(null);
   const vuaXin = useRef(false);
   const [coKtd, setCoKtd] = useState(false);
@@ -183,7 +184,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   /* ─── đầu panel (v16 `.pn-h1` · `.pn-tieu` · `.pn-ngu`): loại việc · tên Case (bấm để sửa tên · kỹ năng · mức) + SOS + hạn · em (link hồ sơ) · lớp · mở W… */
   const tieu = (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-      <GiaTriSua kieu="go" tieu nhan={t('Sửa tên Case, kỹ năng')} sua={sua} mo={suaTen} onClick={() => setSuaTen(!suaTen)}>{tenCase}</GiaTriSua>
+      <GiaTriSua kieu="go" tieu nhan={t('Sửa tên Case, kỹ năng')} sua={sua} mo={suaTen} onClick={() => setSuaTen(!suaTen || tenDo.current)}>{tenCase}</GiaTriSua>
       {data.sosLevel ? <ChipSos muc={data.sosLevel} tinh /> : null}
     </span>
   );
@@ -245,7 +246,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
       <KhungPanel hd="ngan-case" tieuDe={tenViec && tenHv ? `${tenViec} · ${tenHv}` : tenCase} hocVien={hocVien ?? data.student?.name ?? null} lop={lop} onDong={onClose} quayLai={quayLai} anDau={trongCot}
         rong="rong" dau={trongCot ? undefined : dau} chan={chan}>
         {trongCot && sua && <div className="pt-2.5">{tieu}</div>}
-        {suaTen && sua && <SuaTenCase data={data} onDoi={(d) => { setData(d); invalidate('/my-work'); invalidate('/students'); onChanged?.(); }} onDong={() => setSuaTen(false)} />}
+        {suaTen && sua && <SuaTenCase data={data} dangDo={tenDo} onDoi={(d) => { setData(d); invalidate('/my-work'); invalidate('/students'); onChanged?.(); }} onDong={() => setSuaTen(false)} />}
         {/* Đợt 61 ý 65: "Đề nghị Head xoá Case" ở ⋯ đầu panel → dòng chờ + Rút lại ngay dưới đó, vừa gửi thì cuộn tới. */}
         {!trongCot && !daXoa && vw.theXoa && !vw.canApprove && (
           <div className="pt-3" ref={(el) => { if (el && vuaXin.current) { vuaXin.current = false; el.scrollIntoView({ block: 'center' }); } }}>
@@ -317,7 +318,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
  * Sửa tên Case (v16 n2): hộp nhỏ ngay dưới tên — Tên Case · Kỹ năng (khoá khi đã có PA / Case từ Test, ⓘ lý do) · Mức độ (Case tạo tay; Case SOS = mức SOS, không sửa).
  * "Xong" lưu một lần (`PATCH /cases/:id`, chỉ trường đã đổi); lỗi giữ chữ.
  */
-function SuaTenCase({ data, onDoi, onDong }: { data: CaseDetail; onDoi: (d: CaseDetail) => void; onDong: () => void }) {
+function SuaTenCase({ data, dangDo, onDoi, onDong }: { data: CaseDetail; dangDo: { current: boolean }; onDoi: (d: CaseDetail) => void; onDong: () => void }) {
   const ct = data.chuongTrinh ?? null;
   const [title, setTitle] = useState(data.viewer.tenSua ?? data.title ?? '');
   const [topic, setTopic] = useState(data.topic ?? '');
@@ -326,7 +327,9 @@ function SuaTenCase({ data, onDoi, onDong }: { data: CaseDetail; onDoi: (d: Case
   const [loi, setLoi] = useState<string | null>(null);
   const caseTay = !data.sos?.fromSos;
   const chuKhac = title.trim() !== (data.viewer.tenSua ?? data.title ?? '').trim();
-  useBaoDangSua(chuKhac || topic !== (data.topic ?? '') || urgency !== (data.urgency ?? ''), !chuKhac);
+  const khac = chuKhac || topic !== (data.topic ?? '') || urgency !== (data.urgency ?? '');
+  useBaoDangSua(khac, !chuKhac);
+  useEffect(() => { dangDo.current = khac; return () => { dangDo.current = false; }; }, [dangDo, khac]);
   const topics = caseTopicsFor(!!data.ratio, ct, data.categories?.map((c) => c.code));   // MON-CT-1311: bộ môn chương trình từ máy chủ
   const xong = async () => {
     const body: Record<string, unknown> = { luc: data.capNhatLuc };

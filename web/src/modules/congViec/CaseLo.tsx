@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { HienLaiPanel, KhungPanel, NutTiep, KhungTrongCot, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { useSession } from '../../lib/session.tsx';
@@ -108,8 +108,9 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const tenLoai = loai === 'mo-ta' && ds.length > 0 && ds.every((x) => tenNhomViec(x.group) === tenNhomViec(ds[0].group)) ? tenNhomViec(ds[0].group) : TEN_VIEC[loai];
   const tenViec = laChon ? t('Chọn PA · {kn}', { kn: tenKyNangViec(ds[0]) ?? '' }) : t(tenLoai as 'Mô tả Case');
 
+  const oDs = useRef<HTMLDivElement>(null);
   const danhSach = (
-    <div className="cs-lo-ds" role="list" aria-label={t('Học viên')}>
+    <div className="cs-lo-ds" role="list" aria-label={t('Học viên')} ref={oDs}>
       <p className="cs-lo-dau">{t('HV · {n}', { n: hvs.length })}</p>
       {hvs.map((h) => {
         const cac = cuaHv(h.studentId);
@@ -128,6 +129,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
 
   const cacCase = em ? nhomHv(em.studentId) : [];
   const kEm = em ? khoaCaseLo(em) : '';
+  useEffect(() => { oDs.current?.querySelector('.dang')?.scrollIntoView?.({ block: 'nearest' }); }, [kEm]);   // danh sách dài tự cuộn riêng: HV đang làm luôn thấy
   /* Thân Case đã mở trong lần mở panel này (giữ lại, ẩn) — xem dưới. */
   const [daMo, setDaMo] = useState<readonly string[]>([]);
   useEffect(() => { if (kEm && !daMo.includes(kEm)) setDaMo((m) => (m.includes(kEm) ? m : [...m, kEm])); }, [kEm]);   // eslint-disable-line react-hooks/exhaustive-deps
