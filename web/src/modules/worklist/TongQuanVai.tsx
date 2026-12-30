@@ -80,6 +80,11 @@ const hanSom = (ds: readonly Dong[]) => ds.map((x) => x.due).filter((x): x is st
 /** Dòng panel: "em / lớp · việc" — tiêu đề máy chủ đã có tên em thì không ghi lại. */
 const tenDong = (x: Dong) => { const td = dich(x.tieuDe); const ai = x.studentName || x.classCode; return ai && !td.includes(ai) ? `${ai} · ${td}` : td; };
 export type NhomPanel = { khoa: string; ten: ReactNode; viec: Dong[] };
+/* `onDaLam` là "vừa lưu", chưa chắc việc đã xong: dòng vừa lưu ẩn tới khi có bản dữ liệu mới (vật khác), bản đó còn việc thì dòng hiện lại. */
+export function useAnViecXong(ds: NhomPanel[]): [NhomPanel[], (x: Dong) => void] {
+  const [an, setAn] = useState<ReadonlySet<Dong>>(new Set());
+  return [an.size ? ds.map((g) => ({ ...g, viec: g.viec.filter((x) => !an.has(x)) })).filter((g) => g.viec.length) : ds, (x) => setAn((s) => new Set(s).add(x))];
+}
 /**
  * Panel tại chỗ: nhóm (GV / lớp) → dòng "lớp / em · việc · hạn (quá hạn n ngày)". Bấm dòng → `PanelViec` THAY nội dung panel (‹ quay lại danh sách,
  * không panel chồng panel). Việc của người khác: mở thẳng khi máy chủ cho làm (`lamThay`, N64; bcph 30/11 không dải), lưới điểm (quyền từng ô),
@@ -88,10 +93,8 @@ export type NhomPanel = { khoa: string; ten: ReactNode; viec: Dong[] };
  */
 function PanelDsViec({ tieuDe, phu, nhom: nhomSong, chan, onDong }: MoPanel & { onDong: () => void }) {
   const [mo, setMo] = useState<Dong | null>(null);
-  const [xong, setXong] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => { setXong((s) => (s.size ? new Set() : s)); }, [nhomSong.flatMap((g) => g.viec).map((x) => x.key).join('|')]);   // bản mới đã trừ việc xong
-  const nhom = xong.size ? nhomSong.map((g) => ({ ...g, viec: g.viec.filter((x) => !xong.has(x.key)) })).filter((g) => g.viec.length) : nhomSong;
-  const daLam = () => { if (mo) setXong((s) => new Set(s).add(mo.key)); coDoi.current = true; invalidate('/my-work'); invalidate('/tong-quan'); };
+  const [nhom, anViec] = useAnViecXong(nhomSong);
+  const daLam = () => { if (mo) anViec(mo); coDoi.current = true; invalidate('/my-work'); invalidate('/tong-quan'); };
   const coDoi = useRef(false), thuTu = useRef<string[]>([]), ve = useRef<string | null>(null);
   const moDong = (x: Dong) => { thuTu.current = nhom.flatMap((g) => g.viec).map((y) => y.key); ve.current = x.key; setMo(x); };
   const veDs = () => { if (coDoi.current) { coDoi.current = false; invalidate('/tong-quan'); } setMo(null); };   // đã làm rồi Hoàn tác trong panel: đọc lại một lần

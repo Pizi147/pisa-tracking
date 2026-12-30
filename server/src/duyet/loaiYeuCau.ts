@@ -144,13 +144,14 @@ export type DinhNghiaLoai = {
   /**
    * Rà Hoàn tác 25/11 (chủ SP "không khoá cứng"): có trường này thì Rút có Hoàn tác ngắn (`boRutYeuCau`) — hộp chụp thẻ + các dòng `khiRut` XOÁ (`xoa`);
    * `kiem` = kiểm quyền lại lúc hoàn tác (như `khiRut`); `chan` = câu chặn của loại (việc làm SAU lúc rút `luc` ở dòng ngoài ảnh chụp) — null = không chặn.
-   * Loại không có (Ý thức: rút xoá hẳn lần xử lý + tệp; Đề xuất PA / Giữ PA GV: rút đổi PA) → không Hoàn tác.
+   * Loại không có (Ý thức: rút xoá hẳn lần xử lý + tệp; Giữ PA GV: rút đổi PA) → không Hoàn tác.
    */
   hoanTacRut?: { xoa?: (yc: YeuCauRow) => { bang: string; dk: string; args: unknown[] }[]; /** N179 ①: dòng `khiRut` SỬA — chụp để hoàn tác trả lại. */ sua?: (yc: YeuCauRow) => { bang: string; dk: string; args: unknown[] }[];
     kiem?: (p: Principal, yc: YeuCauRow) => void;
     chan?: (conn: any, yc: YeuCauRow, luc: string) => string | null;
     /** N434: `khiRut` còn THÊM dòng (bước chạy lại sinh việc con) — khai như `dao`. */
     dao?: (yc: YeuCauRow) => DongDao[];
+    /** Chính `khiRut` làm đối tượng hết nghĩa (PA bị huỷ): xét `chet` SAU khi đảo xong thay vì trước. */ chetSau?: true;
     /** Đợt 41b: ngay sau khi Hoàn tác Rút đảo xong — phần nguồn không chụp. */ sau?: (yc: YeuCauRow) => void };
   /** Điều kiện SQL "đối tượng không còn ý nghĩa" trên bí danh `y` (một biểu thức, không tham số) + lý do hiện trên thẻ. */
   chet?: { sql: string; lyDo: string;
@@ -305,6 +306,13 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       xetXongPa({ caseId: caseCuaPa(yc.doi_tuong_id)! });
     },
     khiRut: (_p, yc) => { rutDoiPa(yc); },
+    /* Đợt 71c: Rút huỷ PA mới, trả PA gốc (và có khi dọn PA chờ cũ) của Case: chụp cả ba để Hoàn tác trả lại. */
+    hoanTacRut: {
+      dao: (yc) => { const c = caseCuaPa(yc.doi_tuong_id) ?? 0; return [{ bang: 'case_interventions', dk: 'case_id = ?', args: [c], k: 'sua' }, { bang: 'sos_cases', dk: 'id = ?', args: [c], k: 'sua' }]; },
+      chan: (conn, yc, luc) => (conn.prepare(`SELECT 1 FROM case_interventions WHERE created_at > ? AND case_id = (SELECT case_id FROM case_interventions WHERE id = ?) LIMIT 1`).get(luc, yc.doi_tuong_id)
+        ? 'Case đã có PA mới sau lúc rút, không hoàn tác được; gửi lại đề xuất nếu vẫn cần.' : null),
+      chetSau: true,
+    },
     huyDuoc: (conn, ds) => {
       const ids = ds.map((y) => y.doi_tuong_id);
       if (!ids.length) return new Set();

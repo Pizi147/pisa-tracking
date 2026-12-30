@@ -97,9 +97,15 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   const [chuGiu, setChuGiu] = useState<{ loai: NonNullable<O>['loai']; chu: string } | null>(null);   // Đợt 71c (K7-L09): Esc đóng ô mà giữ chữ, bấm lại cùng nút thì thấy
   /* 6c (lỗi 5): ô Từ chối / Trả lời / Sửa… đang gõ dở → panel chứa thẻ (Tổng quan "Chờ bạn duyệt") hỏi trước khi đóng. */
   const [oPhan, setOPhan] = useState<OPhan>(null);   // Đợt 62b: ô lý do từ chối của một phần
+  const [phanGiu, setPhanGiu] = useState<Readonly<Record<string, string>>>({});   // Đợt 71c: Esc ở ô của một phần cũng giữ chữ
+  const datPhan = (n: OPhan, giu = false) => {
+    const ma = (n ?? oPhan)?.ma;
+    if (ma) setPhanGiu(({ [ma]: _bo, ...con }) => (!n && giu && oPhan?.chu.trim() ? { ...con, [ma]: oPhan.chu } : con));
+    setOPhan(n);
+  };
   const chuGoc = (loai: NonNullable<O>['loai']): string => (loai !== 'sua' ? loai === 'sua-tra-loi' ? yc.traLoi ?? '' : ''
     : yc.loai === 'khong_theo_doi' ? (typeof yc.duLieu?.reasonText === 'string' ? yc.duLieu.reasonText : '') : yc.lyDo ?? '').trim();
-  const coChu = (!!o && chu.trim() !== chuGoc(o.loai)) || !!chuGiu || !!oPhan?.chu.trim();
+  const coChu = (!!o && chu.trim() !== chuGoc(o.loai)) || !!chuGiu || !!oPhan?.chu.trim() || Object.keys(phanGiu).length > 0;
   useBaoDangSua(coChu);
   const [tuan, setTuan] = useState<string>(typeof yc.duLieu?.tuanDeNghi === 'string' ? (yc.duLieu.tuanDeNghi as string) : '');
   const [daBam, setDaBam] = useState(false);
@@ -181,6 +187,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
       else if (kq?.coTheHoanTac && /\/rut$/.test(duongDan)) toast.hoanTac(xongChu, () => { void boRut(); }, { key: `yc-rut-${yc.id}` });
       else toast.push('ok', xongChu);
       setO(null); setOPhan(null); setChuGiu(null);
+      setPhanGiu(({ [phan?.ma ?? '']: _bo, ...con }) => (phan ? con : {}));
       if (o) traFocus();
       if (phan && kq?.con) return onXong(yc.id);   // thẻ còn phần chờ: ở lại, chỉ tải lại
       if (/\/(duyet|tu-choi|tra-loi|rut|phan)$/.test(duongDan)) onDoiCho?.(yc.id, false);
@@ -188,7 +195,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
     } catch (e: any) {
       /* Người khác đã xử lý / thẻ tự đóng: nói rõ rồi làm mới — không để người dùng bấm lại vào một thẻ đã chết. */
       /* Chủ SP 07/11 (mục 7): báo trung tính, không đỏ — thẻ chết đã được máy chủ đóng (`dongNeuChet`). */
-      if (laDaXuLy(e)) { toast.push('info', e.message); setO(null); setOPhan(null); setChuGiu(null); onDoiCho?.(yc.id, false); onXong(yc.id); return; }   // PR-05 (B1-16): câu máy chủ ghi ai đã quyết, quyết gì, lúc nào
+      if (laDaXuLy(e)) { toast.push('info', e.message); setO(null); setOPhan(null); setChuGiu(null); setPhanGiu({}); onDoiCho?.(yc.id, false); onXong(yc.id); return; }   // PR-05 (B1-16): câu máy chủ ghi ai đã quyết, quyết gì, lúc nào
       /* Lỗi mạng (không phải câu của máy chủ): nói bằng tiếng Việt, chữ đang gõ giữ nguyên để bấm lại. */
       setLoiMay(e instanceof ApiError ? e.message : t('Mất kết nối, chưa lưu gì. Kiểm tra mạng rồi bấm lại — chữ bạn gõ vẫn còn.'));
     } finally { setBusy(false); }
@@ -362,7 +369,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, onThemPa, panel, cot, k
   const chiDoc = !cho || !!laNguoiXin;
   const khung = (
     <KhungYeuCau yc={yc} chiDoc={chiDoc} cuoi={boKetQua ? null : loiKetQua(yc)}
-      phan={phanYc(yc).length > 1 ? <PhanYeuCau ds={phanYc(yc)} lam={chiDoc ? undefined : { khoa: busy || !!khoa || !!o, o: oPhan, datO: setOPhan, hoanTac: (x) => void hoanPhan(x),
+      phan={phanYc(yc).length > 1 ? <PhanYeuCau ds={phanYc(yc)} lam={chiDoc ? undefined : { khoa: busy || !!khoa || !!o, o: oPhan, datO: datPhan, giu: phanGiu, hoanTac: (x) => void hoanPhan(x),
         quyet: (x, dongY, lyDo) => void gui(`/yeu-cau/${yc.id}/phan`, { phan: x.ma, dongY, lyDo }, dongY ? t('Đồng ý bỏ: {ten}', { ten: x.ten }) : t('Từ chối: {ten}', { ten: x.ten }), false, x) }} /> : undefined}
       canCu={yThuc && !chiDoc ? <KhoiDuyetYThuc measureId={yc.doiTuongId as number} /> : undefined}
       dn={coDau && coNut && yc.loai === 'lich_thi' ? <ONgay id={`${uid}-tuan`} kieu="tuan" value={tuan || null} onChange={setTuan} toiThieu={homNay} ariaLabel={t('Tuần Test mới')} /> : undefined}

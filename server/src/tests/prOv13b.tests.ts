@@ -116,6 +116,15 @@ export async function runPrOv13bTests(t: YThucTestKit) {
     assert(viecXn(GV, caseId).length === 1 && cases.caseDetail(GV, caseId).trangThaiV4.k === 'cho-xac-nhan-pa', 'việc Xác nhận PA quay lại');
   }));
 
+  check('71c-20 · Rút đề xuất đổi PA rồi Hoàn tác: PA mới, PA gốc, Case, thẻ về đúng như trước; Case có PA mới sau lúc rút hoặc đã đóng thì báo rõ, không ghi', () => {
+    const chup = (caseId: number, the: any) => JSON.stringify([all('SELECT * FROM case_interventions WHERE case_id = ? ORDER BY id', caseId), one('SELECT status FROM sos_cases WHERE id = ?', caseId), one('SELECT * FROM yeu_cau_duyet WHERE id = ?', the.id)]);
+    const rut = () => { const { caseId, goc } = dungCase(); doiPa.deXuatDoiPa(GV, goc.id, deXuat(goc)); const the = theCho(goc.id), truoc = chup(caseId, the); xoaNho();
+      const r = yeuCau.rutYeuCau(GV, the.id); xoaNho(); assert(r.coTheHoanTac, 'không có Hoàn tác'); return { caseId, goc, the, truoc }; };
+    thu(() => { const x = rut(); yeuCau.boRutYeuCau(GV, x.the.id); xoaNho(); assert(chup(x.caseId, x.the) === x.truoc, `chưa về như trước: ${chup(x.caseId, x.the)} | ${x.truoc}`); assert(cases.caseDetail(GV, x.caseId).trangThaiV4.k === 'cho-duyet-doi-pa', 'về Chờ duyệt'); });
+    thu(() => { const x = rut(); conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(x.caseId); xoaNho(); const e = loi(() => yeuCau.boRutYeuCau(GV, x.the.id)); assert(e?.status === 409, `Case đóng: ${JSON.stringify(e)}`); });
+    thu(() => { const x = rut(); doiPa.deXuatDoiPa(GV, x.goc.id, deXuat(x.goc)); xoaNho(); const truoc = chup(x.caseId, x.the), e = loi(() => yeuCau.boRutYeuCau(GV, x.the.id)); assert(e?.status === 409 && chup(x.caseId, x.the) === truoc, `có PA mới: ${JSON.stringify(e)}`); });
+  });
+
   check('OV13b-3 · Từ chối (lý do): việc Xác nhận PA gốc quay lại kèm lý do; GV đề xuất lại được', () => thu(() => {
     const { caseId, goc } = dungCase();
     doiPa.deXuatDoiPa(GV, goc.id, deXuat(goc));

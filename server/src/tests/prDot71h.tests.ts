@@ -159,7 +159,7 @@ export async function runPrDot71hTests(t: YThucTestKit) {
     });
 
     await checkAsync('71h-7 · Sửa thông tin cả lớp: điểm tròn hiện một số lẻ', async () => {
-      bang(await web!.mo((m) => ['7', '6.5', '6 KCK', '', '10'].map(m.chuBandO))(), ['7.0', '6.5', '6.0 KCK', '', '10.0'], 'band');
+      bang(await web!.mo((m) => ['7', '6.5', '6 KCK', '', '140'].map(m.chuBandO))(), ['7.0', '6.5', '6.0 KCK', '', '140'], 'band; thang KET, PET giữ số nguyên');
     });
 
     await checkAsync('71h-8 · Cần xử lý: vi phạm mới của HV đang chờ Head chưa có hạn thì ghi "chờ Head"', async () => {

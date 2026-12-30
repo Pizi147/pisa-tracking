@@ -81,12 +81,13 @@ export function DanhSach({ ds, nhanId, reload }: { ds: TheYeuCauDto[]; nhanId: n
   const [gap, setGap] = useState<Record<string, boolean>>({});
   const { homNay } = useNgayNghiepVu();
   /* Đợt 71c (K7-L14): mở dòng đã có câu trả lời = đã đọc tin của nó, chuông bớt theo; Head thôi Hoàn tác được. */
-  const daDoc = useRef(new Set<number>());
+  const daDoc = useRef(new Set<string>());   // theo bản trả lời: Head sửa câu trả lời thì đọc lại
   useEffect(() => {
     const y = ds.find((x) => x.id === mo);
-    if (!y || y.trangThai === 'cho' || daDoc.current.has(y.id)) return;
-    daDoc.current.add(y.id);
-    api.post<{ daDoc: number }>(`/yeu-cau/${y.id}/da-doc`).then((r) => { if (r.daDoc) invalidate('/notifications'); }, () => { daDoc.current.delete(y.id); });
+    const ban = y && `${y.id}|${y.xuLyLuc}|${y.traLoi}`;
+    if (!y || !ban || y.trangThai === 'cho' || daDoc.current.has(ban)) return;
+    daDoc.current.add(ban);
+    api.post<{ daDoc: number }>(`/yeu-cau/${y.id}/da-doc`).then((r) => { if (r.daDoc) invalidate('/notifications'); }, () => { daDoc.current.delete(ban); });
   }, [mo, ds]);
   /* Chuông / `?the=`: mở sẵn đúng dòng. */
   useEffect(() => { if (nhanId != null && !coPanelDangSua()) setMo(nhanId); }, [nhanId]);

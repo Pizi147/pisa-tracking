@@ -59,8 +59,8 @@ const O_LO_TRINH = new Set<Cot>(['startWeek', 'examDate', 'target', 'baseline', 
 const chuMonO = (v: readonly string[] | null) => (v === null ? '' : JSON.stringify(v));
 const monCuaO = (v: string): string[] | null => (v ? JSON.parse(v) : null);
 const moiKhoa = () => `suacalop-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-/** Điểm và Target luôn một số lẻ như chỗ khác trong web ("7.0", "6.0 KCK"). */
-export const chuBandO = (v: string) => v.replace(/^\d+(?![\d.,])/, '$&.0');
+/** Band luôn một số lẻ như chỗ khác trong web ("7.0", "6.0 KCK"); thang KET / PET ("140") giữ số nguyên. */
+export const chuBandO = (v: string) => v.replace(/^\d(?![\d.,])/, '$&.0');
 const chuGoc = (d: DongGoc, k: Cot) => (k === 'monDangKy' ? chuMonO(d.monDangKy ?? null) : d[k] === null || d[k] === undefined ? '' : COT.find((c) => c.key === k)?.so ? chuBandO(String(d[k])) : String(d[k]));
 /** Ô số (Target, điểm đầu vào) nhận dấu phẩy; "6,50" = "6.5" (không tính là đã sửa). OV-9: Target "6,5 kck" = "6.5 KCK". */
 const chuan = (k: Cot, v: string) => {

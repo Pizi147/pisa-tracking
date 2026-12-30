@@ -1621,7 +1621,7 @@ function DongDoiPa({ iv, data, ngan, onDoi, onViet }: { iv: any; data: CaseDetai
           <Nhan tone="muted">{d.giuPaGv ? t('Chờ Head duyệt') : t('Chờ duyệt đổi PA')}</Nhan>
           <span>{d.giuPaGv ? t('Giữ') : '→'} <b className="font-semibold text-slate-100">{tenMoi}</b></span>
           <span className="text-slate-400">· {d.giuPaGv ? '' : `${iv.status === 'started' ? t('PA gốc vẫn chạy') : t('chưa chạy')} · `}{t('gửi {ngay}', { ngay: ngan(d.guiLuc) })}{d.hanDuyet ? ` · ${d.giuPaGv ? t('{ngay} tự duyệt', { ngay: ngan(d.hanDuyet) }) : t('Head hạn {ngay}', { ngay: ngan(d.hanDuyet) })}` : ''}</span>
-          {d.laNguoiGui && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : t('Rút')}</button>}
+          {d.laNguoiGui && !the && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : t('Rút')}</button>}
           {loi && <span role="alert" className="text-bad">⚠ {loi}</span>}
           {/* GD-3: lý do "Giữ PA của tôi" (mockup v21 K4b) hiện lại tại PA. */}
           {d.giuPaGv && d.lyDo && <span className="basis-full text-slate-400">{t('Lý do')}: “{d.lyDo}”</span>}

@@ -184,14 +184,14 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau, onDem }: {
   const xong = () => { reload(); invalidate('/yeu-cau/dem'); };
   /* 42c (khung v75 màn 5): rộng ≥ 1100 px → danh sách trái, MỘT thẻ mở bên phải. Đang gõ dở thì không đổi kiểu khi kéo cửa sổ (gắn lại thẻ là mất chữ). */
   const rong = useManHinh('(min-width: 1100px)'), kieu = useRef(rong);
-  if (!dangO.size) kieu.current = rong;
+  if (!dangO.size && !dangChu.size) kieu.current = rong;   // chữ vừa Esc cũng nằm trong thẻ
   const haiCot = !gon && xem === 'cho' && kieu.current;
   const thuTu = useMemo(() => theoNhom(dsHien), [dsHien]);
   /* Thẻ đang xem (`theDangXem`): đang gõ dở hay mở panel con thì giữ nguyên; danh sách tải lại nền không đổi thẻ còn trong danh sách. */
   const [chonThe, setChonThe] = useState<number | null>(null);
   const [khoaNut, setKhoaNut] = useState(false);
   const theGiu = useRef<TheYeuCauDto | null>(null), choVe = useRef<number | null>(null), henKhoa = useRef<number | undefined>(undefined);
-  const theXem = !haiCot ? null : theDangXem({ giu: !!theGiu.current && dangO.has(theGiu.current.id), cu: theGiu.current, chon: chonThe, link: theTuLink, ds, dau: thuTu[0] ?? null, daXuLy: data?.theDaXuLy });
+  const theXem = !haiCot ? null : theDangXem({ giu: !!theGiu.current && (dangO.has(theGiu.current.id) || dangChu.has(theGiu.current.id)), cu: theGiu.current, chon: chonThe, link: theTuLink, ds, dau: thuTu[0] ?? null, daXuLy: data?.theDaXuLy });
   if (theXem) theGiu.current = theXem;
   useEffect(() => () => window.clearTimeout(henKhoa.current), []);
   const khoaMotNhip = () => { setKhoaNut(true); window.clearTimeout(henKhoa.current); henKhoa.current = window.setTimeout(() => setKhoaNut(false), 500); };
