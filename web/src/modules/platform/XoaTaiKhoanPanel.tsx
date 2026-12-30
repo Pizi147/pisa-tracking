@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -6,11 +6,28 @@ import { Khoi, KhungPanel } from '../../ui/KhungPanel.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
+/** Đợt 71k: đổi vai làm việc đổi người → máy chủ trả `viec` trong câu hỏi 409; bảng như hộp Xoá, cộng số HV không còn TVV. */
+export type ViecDoiVai = XemXoaTaiKhoan['viec'] & { hv: number };
+export function BangDoiVai({ viec }: { viec: ViecDoiVai }) {
+  const o = useRef<HTMLDivElement>(null);
+  useEffect(() => { o.current?.scrollIntoView?.({ block: 'nearest' }); }, [viec]);
+  return (
+    <div ref={o} role="status">
+      {viec.hv > 0 && <p className="m-0 text-sm text-soon">{t('{n} HV không còn TVV', { n: viec.hv })}</p>}
+      <BangViec viec={viec} sau={t('Sau khi đổi vai')} />
+    </div>
+  );
+}
+const BangViec = ({ viec, sau }: { viec: XemXoaTaiKhoan['viec']; sau: string }) => (<>
+  {viec.tong > 0 && <BangDiDau ten={t('Việc đang giữ')} dem={viec.tong} cot={t('Loại việc')} ds={viec.loai} sau={sau} />}
+  {viec.casePa.length > 0 && <BangDiDau ten={t('Case và PA')} cot={t('Loại')} ds={viec.casePa} sau={sau} />}
+</>);
+
 /** `GET /admin/accounts/:id/xoa` (chỉ Quản trị hệ thống) — `server/src/platform/xoaTaiKhoan.ts`. */
 /** E-5 (N69): câu báo số việc máy đã tự chuyển khi xoá tài khoản / gỡ hết vai — null khi không chuyển gì. */
-export function nhanDaChuyen(c: { soCase: number; soPa: number; soTinHieu: number; soXuLy: number } | null | undefined): string | null {
+export function nhanDaChuyen(c: { soCase: number; soPa: number; soTinHieu: number; soXuLy: number; soBaoPh?: number } | null | undefined): string | null {
   if (!c) return null;
-  const ds = [c.soCase && t('{n} Case', { n: c.soCase }), c.soPa && t('{n} PA', { n: c.soPa }), c.soTinHieu && t('{n} Case chờ xác nhận nguyên nhân', { n: c.soTinHieu }), c.soXuLy && t('{n} lần xử lý', { n: c.soXuLy })].filter(Boolean);
+  const ds = [c.soCase && t('{n} Case', { n: c.soCase }), c.soPa && t('{n} PA', { n: c.soPa }), c.soTinHieu && t('{n} Case chờ xác nhận nguyên nhân', { n: c.soTinHieu }), c.soXuLy && t('{n} lần xử lý', { n: c.soXuLy }), c.soBaoPh && t('{n} việc Trao đổi với PH', { n: c.soBaoPh })].filter(Boolean);
   return ds.length ? `${t('Đã chuyển')} ${ds.join(' · ')}` : null;
 }
 
@@ -24,7 +41,7 @@ export type XemXoaTaiKhoan = {
 
 type DongDiDau = { nhan: string; so: number; den: { ai: string; so: number }[] };
 /** Một loại một dòng: số lượng, sang ai sau khi xoá. */
-function BangDiDau({ ten, dem, cot, ds }: { ten: string; dem?: number; cot: string; ds: DongDiDau[] }) {
+function BangDiDau({ ten, dem, cot, ds, sau }: { ten: string; dem?: number; cot: string; ds: DongDiDau[]; sau: string }) {
   return (
     <Khoi tieuDe={dem != null ? `${ten} · ${dem}` : ten}>
       <table className="w-full text-sm" style={{ tableLayout: 'fixed' }} aria-label={ten}>
@@ -32,7 +49,7 @@ function BangDiDau({ ten, dem, cot, ds }: { ten: string; dem?: number; cot: stri
           <tr className="text-xs text-slate-400">
             <th scope="col" className="py-1 pr-3 text-left font-normal">{cot}</th>
             <th scope="col" className="w-16 py-1 text-center font-normal">{dem != null ? t('Số việc') : t('Số')}</th>
-            <th scope="col" className="py-1 pl-3 text-left font-normal">{t('Sau khi xoá')}</th>
+            <th scope="col" className="py-1 pl-3 text-left font-normal">{sau}</th>
           </tr>
         </thead>
         <tbody>
@@ -119,8 +136,7 @@ export function XoaTaiKhoanPanel({ userId, onClose, onDone }: { userId: number; 
               )}
               {d.canhBao.map((c) => <p key={c} className="m-0 text-xs text-soon">{c}</p>)}
             </Khoi>
-            {d.viec.tong > 0 && <BangDiDau ten={t('Việc đang giữ')} dem={d.viec.tong} cot={t('Loại việc')} ds={d.viec.loai} />}
-            {d.viec.casePa.length > 0 && <BangDiDau ten={t('Case và PA')} cot={t('Loại')} ds={d.viec.casePa} />}
+            <BangViec viec={d.viec} sau={t('Sau khi xoá')} />
           </>
         )}
     </KhungPanel>

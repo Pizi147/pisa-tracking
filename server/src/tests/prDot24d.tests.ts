@@ -72,17 +72,17 @@ export async function runPrDot24dTests(t: { check: any; checkAsync: any; assert:
     caseMoi(hv, 'writing1', D); caseMoi(hv, 'writing2', D);
     caseMoi(hv, 'writing1', null); caseMoi(hv, 'writing2', null); caseMoi(hv, 'writing2', null);
     luu([X, { writing1: B, writing2: B }]);
-    bang([dungTen(B), tin(B)], [5, ['Bạn nhận MB D24D-X · W1, W2 · 5 Case · 0 PA']], 'tin của B');
+    bang([dungTen(B), tin(B)], [5, ['Bạn nhận MB D24D-X · W1, W2 · 5 Case']], 'tin của B');
   }));
   check('D24d-2c · đổi GVCN: Case không kỹ năng chưa có người về GVCN mới; lớp chỉ có Case của GV cũ thì tin cũng ghi số (43b)', () => thu(() => {
     const { A, B, X, hv } = dung();
     caseMoi(hv, null, A); caseMoi(hv, null, null); caseMoi(hv, null, null);
     luu([X, { gvcn: B, speaking: B }]);
-    bang([dungTen(B), tin(B)], [3, ['Bạn nhận MB D24D-X · GVCN, S · 3 Case · 0 PA']], 'GVCN mới');
+    bang([dungTen(B), tin(B)], [3, ['Bạn nhận MB D24D-X · GVCN, S · 3 Case']], 'GVCN mới');
     const y = dung('MB D24D-Y');
     caseMoi(y.hv, 'listening', y.A);
     luu([y.X, { listening: y.B }]);
-    bang([dungTen(y.B), tin(y.B)], [1, ['Bạn nhận MB D24D-Y · L · 1 Case · 0 PA']], 'chỉ có Case của GV cũ');
+    bang([dungTen(y.B), tin(y.B)], [1, ['Bạn nhận MB D24D-Y · L · 1 Case']], 'chỉ có Case của GV cũ');
   }));
   check('D24d-2d · Case có người khác nhận, Case tạm, Case có sẵn của GV mới: không cộng vào tin', () => thu(() => {
     const { A, B, X, hv } = dung();
@@ -94,7 +94,7 @@ export async function runPrDot24dTests(t: { check: any; checkAsync: any; assert:
     luu([X, { listening: B }]);
     const chu = (id: number) => get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', id).u;
     bang([chu(cGvcn), chu(tam)], [A, B], 'Case không kỹ năng về GVCN, Case tạm theo GV mới');
-    bang([dungTen(B), tin(B)], [2, ['Bạn nhận MB D24D-X · L · 1 Case · 0 PA']], 'tin của B');
+    bang([dungTen(B), tin(B)], [2, ['Bạn nhận MB D24D-X · L · 1 Case']], 'tin của B');
   }));
   check('D24d-2e · đổi rồi Hoàn tác: tin gỡ, Case về như trước; đổi lại vẫn đúng số. Lưu hai lớp một lần: mỗi lớp một tin đúng số', () => thu(() => {
     const { A, B, X, hv } = dung();
@@ -104,11 +104,11 @@ export async function runPrDot24dTests(t: { check: any; checkAsync: any; assert:
     const anh = () => JSON.stringify(all('SELECT id, owner_user_id FROM sos_cases ORDER BY id'));
     const truoc = anh();
     const r = luu([X, { listening: B }]);
-    bang([dungTen(B), tin(B)], [3, ['Bạn nhận MB D24D-X · L · 3 Case · 0 PA']], 'lần đầu');
+    bang([dungTen(B), tin(B)], [3, ['Bạn nhận MB D24D-X · L · 3 Case']], 'lần đầu');
     pc.hoanTacLuu(QL, { lo: r.lo }); xoaNho();
     bang([tin(B), anh() === truoc], [[], true], 'sau Hoàn tác');
     luu([X, { listening: B }], [y.X, { listening: B }]);
-    bang([dungTen(B), tin(B)], [5, ['Bạn nhận MB D24D-X · L · 3 Case · 0 PA', 'Bạn nhận MB D24D-Y · L · 2 Case · 0 PA']], 'hai lớp');
+    bang([dungTen(B), tin(B)], [5, ['Bạn nhận MB D24D-X · L · 3 Case', 'Bạn nhận MB D24D-Y · L · 2 Case']], 'hai lớp');
   }));
 
   /* ------------------------------------------------------------------ Lỗi 3 · tin "Sắp nhận" */

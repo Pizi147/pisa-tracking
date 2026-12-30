@@ -160,7 +160,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const sid = moiEm(); const id = baoPhViPham(sid);
     const tam = taiKhoan('tam', 'office_admin');
     giao(tvv, 'bao_ph', id, tam.userId);
-    accounts.setRoles(P.admin, tam.userId, [{ role: 'office_admin', branches: ['CP'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, tam.userId, [{ role: 'office_admin', branches: ['CP'] }]));
     assert(mot('SELECT phu_trach_id FROM viec_bao_ph WHERE id = ?', id).phu_trach_id === tam.userId, 'N287: chuyển sang CP → vẫn giữ việc');
     conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(tam.userId);
     gv.donGiaoHetHieuLuc({ userId: tam.userId }, P.admin.userId); xoaNho();
@@ -475,7 +475,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const sid = moiEm(); const id = baoPhViPham(sid);
     const roi = taiKhoan('roi', 'consultant');
     gv.themTheoDoi(ql, 'bao_ph', id, { userIds: [roi.userId] });
-    accounts.setRoles(P.admin, roi.userId, [{ role: 'consultant', branches: ['CP'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, roi.userId, [{ role: 'consultant', branches: ['CP'] }]));
     xoaNho();
     assert(gv.viecTheoDoi(loadPrincipal(roi.userId)).nhom.some((g: any) => g.mo.some((x: any) => x.refId === id)), 'N287: chuyển sang CP → vẫn theo dõi');
     conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(roi.userId);
@@ -591,7 +591,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(!co(ql.userId, 'head'), 'bỏ TVV → Head là người theo luật, thôi theo dõi');
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, sid); gv.theoTvvHienTai(sid);
     /* Đổi vai: CX thôi vai → bỏ dòng; CX lại → thêm lại. Head mới tạo → theo dõi việc đang mở. */
-    accounts.setRoles(P.admin, cx.userId, [{ role: 'consultant', branches: ['MB'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, cx.userId, [{ role: 'consultant', branches: ['MB'] }]));
     assert(!td().some((r) => r.user_id === cx.userId), 'CX thôi vai → bỏ dòng cx');
     accounts.setRoles(P.admin, cx.userId, [{ role: 'cx', branches: ['MB'] }]);
     assert(co(cx.userId, 'cx'), 'CX lại → thêm lại');
@@ -618,7 +618,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     /* Việc đã xong không bị thêm / bỏ. */
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [id2], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV' });
     const xong = JSON.stringify(theoDoi('bao_ph', id2));
-    accounts.setRoles(P.admin, head2.userId, [{ role: 'teacher', branches: ['MB'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, head2.userId, [{ role: 'teacher', branches: ['MB'] }]));
     assert(JSON.stringify(theoDoi('bao_ph', id2)) === xong, 'việc đã xong: dòng theo dõi giữ nguyên');
   }));
 
@@ -774,7 +774,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const m = meeting(sid);
     const mo = m.kq;
     gv.xongPhanMeeting(ql, m.xep.id, { ngayGio: `${TODAY} 15:00` });   // phần đã xong để thử "mở lại"
-    accounts.setRoles(P.admin, cu.userId, [{ role: 'consultant', branches: ['CP'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, cu.userId, [{ role: 'consultant', branches: ['CP'] }]));
     const roi = loadPrincipal(cu.userId);
     const anh = () => JSON.stringify([
       hang('SELECT id, trang_thai, han_chon, ket_qua, xong_boi FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY id', m.aid), hang('SELECT han, trang_thai FROM tinh_hinh_hoc_tap WHERE id = ?', thId),
@@ -915,7 +915,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     /* Đổi vai, vẫn còn vai → không chuyển. */
     const c = taiKhoan('nghi3', 'teacher');
     const ic = tao(c.userId, moiEm());
-    accounts.setRoles(P.admin, c.userId, [{ role: 'consultant', branches: ['MB'] }]);
+    voiXacNhan(() => accounts.setRoles(P.admin, c.userId, [{ role: 'consultant', branches: ['MB'] }]));
     assert(chu(ic).every((x) => x === c.userId), `còn vai: giữ ${JSON.stringify(chu(ic))}`);
     /* Em không đang học (không ghi danh active) → không có người theo luật → để nguyên (= chưa có người). */
     const d = taiKhoan('nghi4', 'teacher');
@@ -933,7 +933,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     conn.prepare(`UPDATE teacher_assignments SET user_id = ? WHERE class_id = ? AND status = 'active'`).run(e.userId, lop);
     xoaNho();
     assert(suggestCaseOwner({ classId: lop, category: 'listening' }) === e.userId, 'tiền đề: còn vai thì được chọn');
-    accounts.setRoles(P.admin, e.userId, []);
+    voiXacNhan(() => accounts.setRoles(P.admin, e.userId, []));
     xoaNho();
     assert(suggestCaseOwner({ classId: lop, category: 'listening' }) === null, 'đã gỡ hết vai mà vẫn được chọn làm chủ Case');
     /* Branch-aware: chỉ còn vai ở chi nhánh KHÁC chi nhánh của lớp → cũng không được chọn; có lại vai ở chi nhánh lớp → chọn được. */

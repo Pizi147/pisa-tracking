@@ -29,6 +29,7 @@ import {
 } from '../classes/luatLoTrinh.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
+import { goTinVeBaoPh, veLeadBaoPh, viecBaoPhTheoLuat } from '../yThuc/baoPhTvv.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
 import { boQuyetDinhNghi, docQuyetDinhNghi, duocHuyLenh, traQuyetDinhNghi } from '../classes/lenhChuyen.ts';
@@ -1322,7 +1323,8 @@ function boOHoSoKhongDoi(p: Principal, patch: any, s: any) {
 }
 
 /** `emailRoiDi`: em cùng lô Sửa cả lớp đang bỏ email cũ (VN-1: hai em đổi email cho nhau) — không tính là đang dùng. */
-export function updateStudent(p: Principal, studentId: number, patch: any, emailRoiDi: readonly number[] = []) {
+export function updateStudent(p: Principal, studentId: number, patch: any, emailRoiDi: readonly number[] = [],
+  /** Đợt 71k: sửa cả lớp tự chuyển việc Trao đổi với PH sang Lead TVV một lần cho cả lô. */ trongLo = false) {
   const { cu, ...gui } = patch ?? {};
   patch = gui;
   /* LPB-1 (N73 ⑤): người được giao "Bổ sung hồ sơ thiếu" của em (không có vai sửa thông tin em) — chỉ Ngày sinh / Email khi CÒN THIẾU. */
@@ -1394,7 +1396,10 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
     kiemEmail();
     const doiTvv = patch.consultantUserId !== undefined && (patch.consultantUserId ?? null) !== (s.consultant_user_id ?? null);
     if (doiTvv) chotTruocDoiNguoi({ studentIds: [studentId] });   // XM-2 N142: việc TVV đã xong giữ người lúc xong
+    const tvvCu = !trongLo && doiTvv && !patch.consultantUserId ? s.consultant_user_id as number : null, baoPh = tvvCu ? viecBaoPhTheoLuat(tvvCu, [studentId]) : [];
     conn.prepare(`UPDATE students SET ${sets.join(', ')} WHERE id = ?`).run(...params);
+    if (tvvCu) veLeadBaoPh(baoPh, { id: tvvCu }, p.userId, 'hv');   // Đợt 71k (N76b)
+    else if (doiTvv && !trongLo) goTinVeBaoPh();
     if (giaoHs) ghiNguoiLam(p, 'bo_sung_ho_so', studentId, Object.keys(patch).filter((k) => k === 'dob' || k === 'email'));   // rà #2280: đúng trường vừa lưu
     /* GV-1 (N58): đổi TVV → người theo dõi mặc định (TVV cũ) của việc còn mở chuyển sang TVV mới. */
     if (doiTvv) {

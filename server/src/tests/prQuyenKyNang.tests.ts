@@ -14,7 +14,7 @@ export async function runPrQuyenKyNangTests(t: YThucTestKit) {
   const timNguoi: any = await import('../platform/timNguoi.ts');
   const xoaTK: any = await import('../platform/xoaTaiKhoan.ts');
   const profile: any = await import('../students/profile.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   console.log('\nQUYEN-KY-NANG · chỉ QL / QT sửa kỹ năng GV · GIAO-VIEC-CN · Việc quản lý giao ai còn làm việc (N287)');
 
   const thu = <T>(fn: () => T): T => {
@@ -85,7 +85,7 @@ export async function runPrQuyenKyNangTests(t: YThucTestKit) {
     const id = mgmt.createMgmtTask(P.admin, { title: 'Việc MB', group: 'curriculum', branchId: MB, assigneeUserId: P.mbManager.userId }).id as number;
     /* Trước khi khoá / xoá / gỡ vai thì chọn được: 400 ở dưới đúng là vì tài khoản, không vì lý do khác. */
     for (const u of [khoa, xoa, hetVai]) mgmt.createMgmtTask(P.admin, { title: 'Còn làm', group: 'curriculum', branchId: MB, assigneeUserId: u });
-    conn.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(khoa); xoaTK.xoaTaiKhoan(P.admin, xoa); accounts.setRoles(P.admin, hetVai, []); xoaNho();
+    conn.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(khoa); xoaTK.xoaTaiKhoan(P.admin, xoa); voiXacNhan(() => accounts.setRoles(P.admin, hetVai, [])); xoaNho();
     const anh = () => JSON.stringify([
       conn.prepare('SELECT COUNT(*) n FROM tasks').get(), conn.prepare('SELECT * FROM tasks WHERE id = ?').get(id),
       conn.prepare("SELECT COUNT(*) n FROM viec_theo_doi").get(), conn.prepare('SELECT COUNT(*) n FROM task_history').get(),

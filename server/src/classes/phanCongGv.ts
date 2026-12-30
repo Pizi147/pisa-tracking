@@ -969,8 +969,8 @@ export function xemTruocLuu(p: Principal, body: { lop?: unknown }): XemTruocLuu 
         doiKhac: doi.filter((d) => !laCapBanGiao(d)).map((d) => ({ ...d, nhan: nhanO(d.khoa), soGiu: chon.get(d.khoa)?.giu?.filter((x) => x.nguoiMoi === null && x.u === d.nguoiCu).length ?? 0 })),
         nhanThem: [...new Set(doi.flatMap((d) => (d.nguoiMoi !== null ? [d.nguoiMoi] : [])))]
           .map((u) => {
-            const cho = doi.filter((d) => d.nguoiMoi === u && !laCapBanGiao(d)).map((d) => soSang(chon.get(d.khoa)?.giu));   // 43b: Case đang chờ ô trống này có GV
-            return { nguoi: u, soCase: cho.reduce((n, x) => n + x.soCase, caseVe.get(classId)?.get(u) ?? 0), soPa: cho.reduce((n, x) => n + x.soPa, u === gvcnSau ? paGvcn : 0) };
+            const cho = doi.filter((d) => d.nguoiMoi === u && !laCapBanGiao(d)).map((d) => soSang(chon.get(d.khoa)?.giu)), ve = caseVe.get(classId)?.get(u);   // 43b: Case đang chờ ô trống này có GV
+            return { nguoi: u, soCase: cho.reduce((n, x) => n + x.soCase, ve?.soCase ?? 0), soPa: cho.reduce((n, x) => n + x.soPa, (ve?.soPa ?? 0) + (u === gvcnSau ? paGvcn : 0)) };
           }).filter((x) => x.soCase || x.soPa),
         cap: cap.map((d) => {
           const v = chon.get(d.khoa);
