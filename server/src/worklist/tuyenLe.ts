@@ -80,6 +80,12 @@ export const DAU_GVCN = 'GVCN nhận thông tin';
 export const DAU_ADMIN = 'Admin nhận thông tin';
 export type LopLe = { id: number; branch_id: number | null };
 export type ConLe = { ten: string; u: number; viec: string; vai: string };
+/**
+ * N569: một lần bấm nhiều HV, mỗi HV một việc chính → việc Admin cùng chi nhánh về một người: người vừa nhận việc như vậy từ chính người bấm. Ngoài lượt thì 0 câu.
+ * ponytail: việc không ghi khoá lượt nên hai lần bấm hàng loạt trong 10 phút cũng về cùng Admin; cần chia lại thì ghi `luot` vào việc.
+ */
+const adminCungLuot = (boi: number, cn: number | null): number | undefined => (!dangLuot && !dangGomKt ? undefined : (db().prepare(`SELECT assignee_user_id AS u FROM tasks WHERE id > (SELECT MAX(id) FROM tasks) - 2000 AND created_by = ? AND branch_id = ?
+    AND source_type = 'tuyen' AND title LIKE '${DAU_ADMIN} · %' AND created_at >= ? ORDER BY id DESC LIMIT 1`).get(boi, cn, new Date(Date.now() - 6e5).toISOString()) as { u: number | null } | undefined)?.u ?? undefined);
 /** Việc con của sự kiện ở từng lớp: bỏ người bấm; một người giữ cả hai vai → một việc. MỘT nguồn cho lúc sinh việc và hộp báo giao việc (N367). `tvv` chỉ dùng cho `dung_hoc`. */
 export function viecConLe(boi: number, loai: LoaiTuyenLe, lops: readonly LopLe[], tvv?: number | null,
   /** Người đang giữ việc của BPXL (`boChonNhanTin`), của Admin (`adminNhan`). `tru`: thêm một người không giao việc Admin. */ giu: { bpxl?: number; admin?: number; tru?: number } = {}): Map<number, ConLe[]> {
@@ -94,7 +100,7 @@ export function viecConLe(boi: number, loai: LoaiTuyenLe, lops: readonly LopLe[]
   const adminCn = new Map<string, number | null>();
   const admin = (l: LopLe, co: readonly number[]) => {
     const tru = [boi, ...co, giu.tru === giu.admin ? null : giu.tru], k = `${l.branch_id}:${adminO(l.branch_id).filter((u) => tru.includes(u))}`;
-    if (!adminCn.has(k)) adminCn.set(k, adminNhan(l.branch_id, { tru, giu: [giu.admin] }));
+    if (!adminCn.has(k)) adminCn.set(k, adminNhan(l.branch_id, { tru, giu: [giu.admin ?? adminCungLuot(boi, l.branch_id)] }));
     return adminCn.get(k);
   };
   return new Map(lops.map((l) => {

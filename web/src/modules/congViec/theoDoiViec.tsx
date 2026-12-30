@@ -30,7 +30,7 @@ const sangKhoi = (v: TdViec): KhoiGv => ({
 
 /**
  * PR Theo dõi việc (PTA 02/12): ô Theo dõi + Nhật ký cho việc chấm / Báo cáo PH / Case — đọc MỘT request khi mở panel (`khoa` null → không gọi),
- * thêm / bỏ trả lại bản mới (vẽ ngay, không đọc lại). Dùng lại `DongTheoDoi` (ô "Vy, Tâm +1 ▾" + hộp chọn / xoá) của CV-2.
+ * thêm / bỏ trả lại bản mới (vẽ ngay, không đọc lại). Dùng lại `DongTheoDoi` (hàng ảnh + hộp chọn / xoá).
  */
 export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
   const { homNay } = useNgayNghiepVu();
@@ -49,7 +49,7 @@ export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
   const gom = loai !== 'case';
   const lichSu = dongLichSuGiao(g, homNay ?? '').sort((a, b) => b.luc.localeCompare(a.luc));
   /* N495 ⑮ (thay Đợt 3 · f, Đợt 7): Chấm và Báo cáo PH chưa ai theo dõi → không vẽ ô; Head xem đủ ở trang Test và Báo cáo. Đã có người thì ô vẫn hiện để bỏ được. */
-  const o = g && !(gom && !g.theoDoi.length) ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
+  const o = g && !(gom && !g.theoDoi.length) ? <DongTheoDoi ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
   const nhatKy = g && !(gom && !lichSu.length) ? (
     <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={gom ? undefined : t('Người giao · Theo dõi')}>
       <DsLichSu rong={gom ? undefined : t('Chưa đổi người, hạn, theo dõi. Kết quả PA ở mục Lịch sử.')} dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
