@@ -4541,6 +4541,15 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .nv-so { position: absolute; top: -4px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center;
     font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; background: var(--nv-so-nen); color: var(--nv-so-chu); box-shadow: 0 0 0 2px var(--bg); }
   .nv-so.do { background: var(--nv-do-nen); color: var(--nv-do-chu); box-shadow: 0 0 0 2px var(--bg), inset 0 0 0 1px var(--nv-do-vien); }
+  /* N560 ⑯ (mockup v79): trang đã cuộn → nút nép vào dải trống 20px sát thanh cuộn. Rê chuột, bàn phím, hộp mở: nở ra tại chỗ. */
+  @media (min-width: 768px) {
+    .nv-nut { transition: width .16s, height .16s, right .16s, border-radius .16s; }
+    .nv-nut[data-cuon] { right: var(--rong-cuon, 0px); }
+    .nv-nut[data-cuon]:not(:hover, :focus-visible, [aria-expanded="true"]) { width: 20px; height: 56px; align-content: center; gap: 5px; border-right: 0; border-radius: 8px 0 0 8px; box-shadow: none; }
+    .nv-nut[data-cuon]:not(:hover, :focus-visible, [aria-expanded="true"]) .ic { width: 14px; height: 14px; }
+    .nv-nut[data-cuon]:not(:hover, :focus-visible, [aria-expanded="true"]) .nv-so { position: static; min-width: 18px; height: 18px; padding: 0; border-radius: 6px; box-shadow: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .nv-nut { transition: none; } }
 
   .nv-hop { position: fixed; right: var(--nv-mep); bottom: calc(var(--nv-day) + var(--nv-co) + 8px); z-index: 55; width: 400px; max-width: calc(100vw - 2 * var(--nv-mep));
     max-height: calc(100dvh - 64px - var(--nv-day) - var(--nv-co) - 24px); display: flex; flex-direction: column;
