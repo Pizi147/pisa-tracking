@@ -17,7 +17,7 @@ import type { Principal } from '../permissions.ts';
 import { LY_DO_THE } from '../students/dongLuuTru.ts';
 import { baoTheoDoi, duongTinViec } from './giaoViec.ts';
 import { CO_VIEC_GVCN_SQL, docGvcnMoi, dongBoGvcnMoi } from '../classes/viecGvcnMoi.ts';
-import { docViecChinh, dungViecChinh, goTin, moLaiVaoThem, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
+import { docViecChinh, dungViecChinh, goTin, moLaiVaoThem, tinLenhMoViecChinh, tinMoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
 import { DAU_ADMIN, TEN, baoGvLop, dungTuyenLe, nguoiBaoLop, noiChuyenLopTuyenLe, taoConLe, tuyenLe, tvvCua, viecConLe, type ConLe, type ConMoi } from './tuyenLe.ts';
 import { adminO, headGdcnO, henDaBao, nguoiVaoLop, trongHenDaBao } from './nguoiNhan.ts';
 
@@ -44,6 +44,8 @@ const chuO = (h: HenVao, [n, v]: OHen) => (n === LOP && h.tuLop && h.tuLop !== v
 const dongCua = (h: HenVao): string[] => [...h.o.map((x) => `- ${x[0]}: ${chuO(h, x)}`), ...(h.phu ?? [])];
 const khoaTin = (h: HenVao) => `${h.loai}:${h.khoa}`;
 const khoang = (dau: string): [string, string] => [`${dau}:`, `${dau};`];
+/** N570 ③: mọi tin chưa đọc của hẹn mở việc chính của hẹn. */
+const moTin = (h: HenVao): void => { const c = h.tao ? docViecChinh(h.loai, [h.khoa]).get(h.khoa) : undefined; if (c && c.progress !== 'stopped') tinMoViecChinh([[c.id, ...khoang(`tuyen-le:${khoaTin(h)}`)], [c.id, ...khoang(`hen-cap-nhat:${khoaTin(h)}`)]]); };
 const hocVien = (sid: number) => db().prepare('SELECT id, full_name AS ten, status AS tt FROM students WHERE id = ?').get(sid) as { id: number; ten: string; tt: string };
 const docLop = (id: number) => db().prepare('SELECT id, code, branch_id FROM classes WHERE id = ?').get(id) as { id: number; code: string; branch_id: number | null };
 type Con = { id: number; title: string; u: number | null; han: string | null; tt: string; note: string | null; lop: number | null; cn: number | null; doc: number };
@@ -87,6 +89,7 @@ function sinh(p: Principal, sid: number, h: HenVao, tru: readonly number[], dat 
   const luc = nowIso(), hv = hocVien(sid), { con, vai, nhan, bao } = nguoiCua(dat, sid, h, p.userId);
   const giao = tuyenLe(p, h.loai, { khoa: h.khoa, lop: h.lop, hv: [hv], dong: dongCua(h), tao: h.tao, tuan: h.tuan, hen: true, quayLai: h.quayLai, tru, con, bao, gon: h.gon });
   baoLopCu(p, sid, h, luc, [...tru, ...giao]);
+  moTin(h);
   return { ...h, luc, dat, tt: hv.tt, han: giao.length ? hanCua(h) : {}, vai, nhan };
 }
 const hanCua = (h: HenVao): Record<string, string> => {
@@ -149,6 +152,7 @@ function doiKhoaCapNhat(tu: string, sang: string): number[] {
 /** Hẹn giữ lớp `h` vừa thành quyết định chuyển lớp: `biet` (đọc trước khi thôi việc) nhận một tin Cập nhật. */
 export function baoSangLenh(p: Principal, sid: number, h: ViecHen, biet: readonly number[], lenhId: number, moi: Pick<HenVao, 'o'>): void {
   baoCapNhatHen(p, `lenh:${lenhId}`, [...biet, ...doiKhoaCapNhat(khoaTin(h), `lenh:${lenhId}`)], sid, `Chuyển lớp · ${hocVien(sid).ten}`, doiCua(h, moi));
+  tinLenhMoViecChinh([lenhId]);
 }
 /** Ngược lại: quyết định chuyển lớp đang chờ vừa thành hẹn giữ lớp `h`. Tin "huỷ quyết định" của lần này (từ `luc`) gộp vào. */
 export function baoRoiLenh(p: Principal, sid: number, lenhId: number, luc: string, cu: Pick<HenVao, 'o'>, h: ViecHen, /** Người khác đã đọc tin của hẹn. */ biet: readonly number[] = []): void {
@@ -238,6 +242,7 @@ function capNhat(p: Boi, sid: number, cu: ViecHen, moi: HenVao, vc: DongChinh | 
   baoMoi(p, sid, moi, (vietLai ? nay.nhan : moiNhan).filter((u) => !tru.includes(u)));
   if (vietLai) baoLopCu(p, sid, moi, cu.luc, tru);
   baoCapNhatHen(p, khoaTin(moi), bao, sid, tieuDe, doi, duong);
+  moTin(moi);
   const daGo = new Set(go.map((x) => x.u));
   return { ...cu, ...moi, ...(sua ? {} : { o: cu.o }), han, vai: nay.vai, nhan: vietLai ? nay.nhan : [...new Set([...cu.nhan.filter((u) => !daGo.has(u)), ...nay.nhan])] };
 }
@@ -347,6 +352,7 @@ export function dongBoViecHen(p: Principal, sid: number, cu: ViecHen | null | un
     const m = sinh(p, sid, moi, [cu.dat], cu.dat), vc = viecCua(m);
     const co = new Set([...o.tru ?? [], ...docTin(m).map((x) => x.u), ...(vc ? docCon(vc.id).map((x) => x.u) : [])]);   // lần này đã có tin, việc riêng
     baoCapNhatHen(p, khoaTin(moi), [...biet, ...doiKhoaCapNhat(khoaTin(cu), khoaTin(moi))].filter((u) => u === cu.dat || !co.has(u)), sid, `${TEN[moi.loai]} · ${hocVien(sid).ten}`, doiCua(cu, moi));
+    moTin(moi);
     return m;
   });
 }
@@ -417,4 +423,5 @@ export function gopTinLenh(p: Principal, sid: number, lenhId: number, luc: strin
       UNION SELECT COALESCE(b.phu_trach_id, b.nguoi_luat, s.consultant_user_id) FROM viec_bao_ph b JOIN students s ON s.id = b.student_id WHERE b.lenh_chuyen_id = ?1 AND (b.trang_thai = 'xong'
         OR EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key >= 'bao-ph-moi:' || b.id || ':' AND n.dedup_key < 'bao-ph-moi:' || b.id || ';' AND n.read_at IS NOT NULL))`).all(lenhId) as { u: number }[];
   baoCapNhatHen(p, `lenh:${lenhId}`, [...dat, ...thay, ...viec.filter((v) => v.biet).map((v) => v.u), ...khac.map((r) => r.u)], sid, `Chuyển lớp · ${hocVien(sid).ten}`, doi);
+  tinLenhMoViecChinh([lenhId]);
 }

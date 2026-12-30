@@ -28,7 +28,7 @@ import { viecQuetLopTrong } from './xoaKetThucLop.ts';
 import { dongBoMt0 } from '../fasttrack/mt0.ts';
 import { docNhomDoi, QUET_DOI, quetDoiDenHan } from './phanCongGv.ts';
 import { dongBoKhungChuyenLop, dongBoLienPhongLenh, goTinGom, lenhVuaLuu } from './lienPhongBan.ts';
-import { gomChuongViecChinh } from '../worklist/tuyenChinh.ts';
+import { gomChuongViecChinh, tinLenhMoViecChinh } from '../worklist/tuyenChinh.ts';
 import { khacQuyetDinh } from './hoanTacLenh.ts';
 import { LOAI_DOI_LOP, dongDaoLoTrinhMoi } from './hoanTacChuyenNgay.ts';
 import { chayCoChup, luuGhiDao, type GhiDao } from '../platform/ghiDao.ts';
@@ -852,6 +852,7 @@ export function khoiPhucLenh(p: Principal, ids: unknown, toiDa?: number): KetQua
     for (const l of nhom) if (l.lop_dich_id) dich.set(l.lop_dich_id, conn.prepare('SELECT id, code, programme_code, is_fast_track, branch_id FROM classes WHERE id = ?').get(l.lop_dich_id));
     thongBaoSapNhan(p, nguon, [...dich.keys()], dich, homNay, true);
   }
+  tinLenhMoViecChinh(kq.ok);
   return kq;
 }
 

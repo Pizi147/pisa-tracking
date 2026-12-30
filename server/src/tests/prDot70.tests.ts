@@ -369,7 +369,7 @@ export async function runPrDot70Tests(t: any) {
   });
 
   // ------------------------------------------------------------------ 4 · đổi GV
-  const luuGv = (c: Cn, ls: { L: Lop; mon: string[]; u: number; tao?: boolean }[]) => lam(() => pc.luuPhanCong(loadPrincipal(c.head), { hieuLuc: { loai: 'tuan', tuanId: week.ensurePeriod(BA).id }, lop: ls.map(({ L, mon, u, tao = true }) => ({ classId: L.id, taoBanGiao: tao,
+  const luuGv = (c: Cn, ls: { L: Lop; mon: string[]; u: number; tao?: boolean }[], ngay = false) => lam(() => pc.luuPhanCong(loadPrincipal(c.head), { hieuLuc: ngay ? { loai: 'hom-nay' } : { loai: 'tuan', tuanId: week.ensurePeriod(BA).id }, lop: ls.map(({ L, mon, u, tao = true }) => ({ classId: L.id, banGiao: Object.fromEntries(mon.map((m) => [m, tao])),
     slots: [{ userId: L.gvcn, skill: null, isCore: true }, ...['listening', 'reading', 'writing', 'speaking'].map((m) => ({ userId: mon.includes(m) ? u : one(`SELECT user_id AS u FROM teacher_assignments WHERE class_id = ? AND skill = ? AND status = 'active'`, L.id, m)?.u, skill: m, isCore: false })).filter((s) => s.userId)] })) }));
   const lopBa = (c: Cn) => { const L = lop(c); for (const m of ['listening', 'writing']) cho(L.gvbm, L.id, 0, m); cho(L.gvcn, L.id, 0, 'speaking'); xoaNho(); return L; };
   await checkAsync('70-4a · đổi 1 môn, đổi 3 môn cùng lần lưu: một việc trong tuyến Đổi GV, hạn Chủ nhật trước tuần đó; lưu thêm khi việc còn mở: vào việc đó; Hoàn tác, huỷ lịch dọn hết', async () => {
@@ -392,7 +392,7 @@ export async function runPrDot70Tests(t: any) {
     const c2 = cn(), L2 = lopBa(c2), gv2 = nguoi(['teacher', [c2.ma]]);
     await vaoNgay(T6, async () => { luuGv(c2, [{ L: L2, mon: ['reading'], u: gv2, tao: false }]); kiem(c2, TIN, 'không tích'); });
     const c3 = cn(), L3 = lopBa(c3), gv3 = nguoi(['teacher', [c3.ma]]);
-    await vaoNgay(T6, async () => { luuGv(c3, [{ L: L3, mon: ['reading'], u: gv3 }]); luuGv(c3, [{ L: L3, mon: ['reading'], u: L3.gvbm }]); bang(mo(c3).length, 0, 'đổi lại'); });
+    await vaoNgay(T6, async () => { luuGv(c3, [{ L: L3, mon: ['reading'], u: gv3 }], true); bang(mo(c3).length, 1, 'đổi ngay'); luuGv(c3, [{ L: L3, mon: ['reading'], u: L3.gvbm, tao: false }], true); bang(mo(c3).length, 0, 'đổi lại'); });
   });
 
   // ------------------------------------------------------------------ 5 · chỉ tin
@@ -538,6 +538,7 @@ export async function runPrDot70Tests(t: any) {
     'Chuyển lớp': (goi) => { const c = cn(), A = lop(c), B = lop(c), x = em(A); return { cns: [c], tuan: BA, lam: () => chuyen(goi, x, B, BA), lui: () => lam(() => lenhSvc.huyLenh(loadPrincipal(c.head), lenhCua(x))) }; },
     'Chuyển lớp, hai chi nhánh': (goi) => { const c = cn(), c2 = cn(), A = lop(c), B = lop(c2), x = em(A); return { cns: [c, c2], tuan: BA, lam: () => chuyen(goi, x, B, BA), lui: () => lam(() => lenhSvc.huyLenh(loadPrincipal(c.head), lenhCua(x))) }; },
     'Lộ trình mới sang lớp khác': () => { const c = cn(), A = lop(c), B = lop(c), x = emThi(A); return { cns: [c], tuan: BA, lam: () => chon(x, { ...LTM, lopMoiId: B.id }), lui: () => lam(() => bt.boChonBuocTiep(Q(c), x.cy)) }; },
+    'Lộ trình mới sang lớp khác, ngay': () => { const c = cn(), A = lop(c), B = lop(c), x = emThi(A); return { cns: [c], lam: () => chon(x, { chon: 'lo_trinh_moi', route: 'LT2', mucTieu: '7', ...NGAY, lopMoiId: B.id }) }; },
     'Đổi GV': () => { const c = cn(), L = lopBa(c), gv = nguoi(['teacher', [c.ma]]); let lo: unknown; return { cns: [c], tuan: BA, lam: () => { lo = luuGv(c, [{ L, mon: ['reading'], u: gv }]).lo; }, lui: () => lam(() => pc.hoanTacLuu(loadPrincipal(c.head), { lo })) }; },
   };
   const nguoiCn = (cns: Cn[]) => all(`SELECT DISTINCT user_id AS u FROM user_roles WHERE branch_id IN (SELECT value FROM json_each(?)) ORDER BY user_id`, JSON.stringify(cns.map((c) => c.id))).map((r) => r.u as number);
@@ -566,7 +567,7 @@ export async function runPrDot70Tests(t: any) {
   await checkAsync('70-7b · N570 ② tin gửi ngay lúc đặt: tới tuần, và ngày sau đó, không ai thêm tin', async () => {
     for (const [nhan, dung] of Object.entries(SU_KIEN)) {
       let s!: SuKien; await vaoNgay(T6, async (goi) => { s = dung(goi); if (s.tuan) await s.lam(); }); if (!s.tuan) continue;
-      const dem = () => nguoiCn(s.cns).map((u) => [ten(u), tin(u).length]), luc = dem(); assert(luc.some(([, n]) => n), `${nhan}: chưa ai có tin`);
+      const dem = () => nguoiCn(s.cns).map((u) => [ten(u), tin(u).map((r) => r.title).filter((x) => !x.startsWith('Bạn báo PH nốt')).sort()]), luc = dem();   /* N295 ⑰: TVV cũ còn việc chưa làm khi HV đã sang chi nhánh khác, chỉ biết được lúc đó */ assert(luc.some(([, n]) => n.length), `${nhan}: chưa ai có tin`);
       await toi(s.tuan); await toi(cong(s.tuan, 1)); bang(dem(), luc, nhan);
     }
   });
@@ -576,7 +577,7 @@ export async function runPrDot70Tests(t: any) {
       const moLai = async (goi: Goi, luc: string) => { for (const [u, v] of mucTin) await Promise.resolve(moPanel(goi, u, v)).catch((e: Error) => { throw new Error(`${nhan}, ${luc}: ${ten(u)}: ${e.message}`); }); };
       await vaoNgay(T6, async (goi) => {
         s = SU_KIEN[nhan](goi); await s.lam(); mucTin = nguoiCn(s.cns).flatMap((u) => { doc(u); return tin(u).flatMap((r) => { const v = viecCuaDuong(r.duong); return v ? [[u, v] as [number, typeof v]] : []; }); }); assert(mucTin.length, `${nhan}: có tin`);
-        for (const [u, v] of mucTin) if (v.theoDoi && v.loai === 'van_hanh') await goi(u, `/mgmt-tasks/${v.id}/tu-theo-doi`, undefined, 'DELETE'); await moLai(goi, 'đã bỏ theo dõi');
+        for (const [u, v] of mucTin) if (v.theoDoi && v.loai === 'van_hanh') await Promise.resolve(goi(u, `/mgmt-tasks/${v.id}/tu-theo-doi`, undefined, 'DELETE')).catch((e: Error) => { throw new Error(`${nhan}: ${ten(u)} bỏ theo dõi, tin ${JSON.stringify(tin(u).map((r) => [r.title, r.duong, r.cua]))}: ${e.message}`); }); await moLai(goi, 'đã bỏ theo dõi');
         if (dung) { await s.lui!(); await moLai(goi, 'đã dừng'); }
       });
       if (!dung) { await toi(s.tuan!); await vaoNgay(cong(s.tuan!, 1), (goi) => moLai(goi, 'đã tới tuần')); }
@@ -585,7 +586,7 @@ export async function runPrDot70Tests(t: any) {
   await checkAsync('70-7d · Hoàn tác, huỷ: tin chưa đọc gỡ hết; tin đã đọc còn lại không dẫn tới trang lỗi', async () => {
     for (const [nhan, dung] of Object.entries(SU_KIEN)) for (const daDoc of [false, true]) await vaoNgay(T6, async (goi) => {
       const s = dung(goi); if (!s.lui) return; await s.lam(); if (daDoc) for (const u of nguoiCn(s.cns)) doc(u); await s.lui();
-      if (!daDoc) bang(nguoiCn(s.cns).flatMap((u) => tin(u).map((r) => r.title)).filter((x) => !x.includes('đã bỏ chọn bước tiếp')), [], `${nhan}: chưa đọc`);   // tin "đã bỏ chọn" có từ trước Đợt 70, gửi lúc Hoàn tác
+      if (!daDoc) bang(nguoiCn(s.cns).flatMap((u) => tin(u).map((r) => r.title)).filter((x) => !/đã bỏ chọn bước tiếp|^Dừng hẳn · Chuyển lớp · |^Việc mới · Trao đổi với PH · /.test(x)), [], `${nhan}: chưa đọc`);   // có từ trước Đợt 70, gửi lúc huỷ: "đã bỏ chọn", "Dừng hẳn" của việc chính; tin Trao đổi với PH ẩn lúc đọc (N279 ①)
       else for (const u of nguoiCn(s.cns)) for (const r of tin(u)) { const v = viecCuaDuong(r.duong); if (v) await Promise.resolve(moPanel(goi, u, v)).catch((e: Error) => { throw new Error(`${nhan}, đã đọc: "${r.title}": ${e.message}`); }); }
     });
   });

@@ -36,7 +36,7 @@ import { CON_VAI_BPXL, adminO, chonLanLuot, conVaiO, headCua, nhomVaiCn } from '
 import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
 import { adminDaBiet, adminSeGiaoChuyen, dongBoAdminChuyen, noiDungChuyen, type LanChuyen, type LenhAdmin } from '../worklist/viecAdmin.ts';
 import { chotLeadBaoPh, suaTinBaoPh } from '../yThuc/baoPhTvv.ts';
-import { datTheoCon, docViecChinh, dongBoViecChinh, dungViecChinh, docBuocMo, hanBuocMo, moLaiViecChinh, taoViecChinh, type BuocMo, type DongChinh } from '../worklist/tuyenChinh.ts';
+import { datTheoCon, docViecChinh, dongBoViecChinh, dungViecChinh, docBuocMo, hanBuocMo, moLaiViecChinh, taoViecChinh, tinLenhMoViecChinh, type BuocMo, type DongChinh } from '../worklist/tuyenChinh.ts';
 import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLamThay, ghiLan, laLeadBpxl, macDinhNhanTin, theoDoiVaiBaoPh, vaiQuanLyLam, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
 
 export const LOAI_NHAN_TIN = ['chuyen_lop', 'doi_gv'] as const;
@@ -107,6 +107,7 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
   const ltm = ls.filter((l) => l.ltm || l.co_gv).map((l) => ({ id: l.id, ltm: l.ltm, trang: trangLenh(l, homNay), chiLuu: l.han_gvcn == null }));
   if (ltm.length) dongBoGvcnMoi(ltm, boi, o.hoanTac);
   if (lan) dongBoAdminChuyen([...lan.lan, ...lanNgay(lan.dong.filter((l) => ltmNgay.has(l.id)), boi, homNay)], boi, giuBanGiao, { hoanTac: o.hoanTac, coLuot: o.coLuot, im: new Set([...(o.daBao ?? []), ...biet, ...tinNgay.map((x) => x.u)]) });
+  if (lan) tinLenhMoViecChinh(ls.map((l) => l.id));   // N570 ③: sau mọi tin của lần lưu
   /* N255: lệnh vừa ra / huỷ thay (hoặc trả lại) lệnh cũ cùng HV + lớp nguồn → bước Bàn giao của lệnh cũ đổi → khung của lệnh cũ tính lại (tự xong; Hoàn tác thì trả về). Một câu. */
   const cu = (db().prepare(`SELECT DISTINCT o.id FROM lenh_chuyen_lop l JOIN lenh_chuyen_lop o ON o.student_id = l.student_id AND o.lop_nguon_id = l.lop_nguon_id AND o.id < l.id
       AND o.trang_thai != 'huy' WHERE l.id IN (${DS_JSON})`).all(J(ls.map((l) => l.id))) as { id: number }[]).map((r) => r.id);

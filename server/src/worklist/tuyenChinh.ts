@@ -17,7 +17,7 @@ import { nowIso, padCode } from '../util.ts';
 import { ngayTheoGioVN, type ViecSinh } from '../../../shared/domain/index.ts';
 import type { Principal } from '../permissions.ts';
 import { soCvLonNhat } from '../platform/thungRac.ts';
-import { LE_NHAN_TIN, THEO_DOI_CON, baoTheoDoiLo, nguoiChuyenLop, type TinTheoDoi } from './giaoViec.ts';
+import { CON_LAM, LE_NHAN_TIN, THEO_DOI_CON, baoTheoDoiLo, duongTinViec, nguoiChuyenLop, type TinTheoDoi } from './giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { viecMoCuaTuyen, type KhoaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
 import { LO_LENH_SQL } from './hieuLuc.ts';
@@ -199,22 +199,49 @@ export function theoDoiViecChinh(ts: readonly ViecChinhTd[], /** Khung việc co
  * định để nơi gọi đọc. Việc tự giao (N226 ④: người giao = người giữ, không tuyến) không đưa ra khung (`rieng`).
  * ponytail: người giữ một bước của tuyến mà không phải GV lớp / TVV / Head / Admin thì thiếu ở khung việc con; cần đủ thì bỏ `boTuyen` (đổi ~8 câu mỗi lần mở).
  */
-export type NguoiViecChinh = { id: number; ten: string | null; /** 0 = còn tên ở khung, không nhận chuông: dòng theo dõi hết hiệu lực (nghỉ việc, rời chi nhánh), hoặc chỉ liên quan HV đã huỷ (`TIN_VC_SQL`). */ con?: 0 | 1 };
+export type NguoiViecChinh = { id: number; ten: string | null; /** 0 = còn tên ở khung, không nhận chuông: dòng theo dõi hết hiệu lực (nghỉ việc, rời chi nhánh), hoặc chỉ liên quan HV đã huỷ (`TIN_VC_SQL`). */ con?: 0 | 1; /** Máy thêm vì có tin của lần bấm (`tinMoViecChinh`), không phải tự bấm Theo dõi. */ may?: 0 | 1 };
 export function nguoiViecChinh(ids: readonly number[]): Map<number, { mo: boolean; rieng: boolean; giu: number | null; ds: NguoiViecChinh[] }> {
   if (!ids.length) return new Map();
   const ts = db().prepare(`SELECT t.id, t.tuyen_loai, t.tuyen_khoa, t.branch_id, t.class_id, t.assignee_user_id, t.created_by, t.progress, u.full_name AS giu_ten,
       ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop, ${TIN_VC_SQL('t')} AS tin, ${TVV_VC_SQL('t')} AS tvv_hv, ${LAN_TD_SQL} AS lan,
-      (SELECT json_group_array(json_array(d.user_id, n.full_name, ${THEO_DOI_CON('van_hanh', 'd', 't.branch_id', 't.id')})) FROM viec_theo_doi d JOIN users n ON n.id = d.user_id WHERE d.loai = 'van_hanh' AND d.ref_id = t.id AND d.nguon != 'qua_han') AS td
+      (SELECT json_group_array(json_array(d.user_id, n.full_name, ${THEO_DOI_CON('van_hanh', 'd', 't.branch_id', 't.id')}, d.them_boi IS NULL)) FROM viec_theo_doi d JOIN users n ON n.id = d.user_id WHERE d.loai = 'van_hanh' AND d.ref_id = t.id AND d.nguon != 'qua_han') AS td
       FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id WHERE t.id IN (${DS_JSON})`).all(J(ids)) as (CoTin & { lan: string; td: string; giu_ten: string | null; created_by: number | null; progress: string })[];
   const md = theoDoiViecChinh(ts, true), nhanTin = theoDoiViecChinh(theoTin(ts), true);
   return new Map(ts.map((t) => {
     const bo = daBoCuaLan(t.lan), ra = new Map<number, NguoiViecChinh>();
     if (t.assignee_user_id) ra.set(t.assignee_user_id, { id: t.assignee_user_id, ten: t.giu_ten });
-    for (const [id, ten, con] of JSON.parse(t.td) as [number, string, 0 | 1][]) if (!ra.has(id)) ra.set(id, { id, ten, con });
+    for (const [id, ten, con, may] of JSON.parse(t.td) as [number, string, 0 | 1, 0 | 1][]) if (!ra.has(id)) ra.set(id, { id, ten, con, may });
     for (const x of md.get(t.id) ?? []) if (!ra.has(x.u) && !bo(x.u)) ra.set(x.u, { id: x.u, ten: null, ...(nhanTin.get(t.id)!.some((y) => y.u === x.u) ? {} : { con: 0 as const }) });
     return [t.id, { mo: t.progress !== 'done' && t.progress !== 'stopped', rieng: !t.tuyen_loai && t.assignee_user_id != null && t.assignee_user_id === t.created_by, giu: t.assignee_user_id,
       ds: [...ra.values()] }];
   }));
+}
+/**
+ * N570 ③, TRONG tx, sau khi lần bấm gửi hết tin: tin CHƯA ĐỌC của lần đó (khoá tin trong [`tu`, `den`)) đang mở trang lớp, hồ sơ HV thì mở việc chính; ai giữ việc con của việc chính đó thì mở việc của mình.
+ * Người có tin mà chưa là người theo dõi (GV chưa tới tuần dạy, Admin và Head chi nhánh khác) thì thêm vào, không thêm lại người từng bỏ. Dòng máy thêm (`them_boi` trống) không nhận tin "Xong" (N539 ㉑, N560 ③).
+ * Hai câu, thêm hai câu khi có người chưa theo dõi.
+ */
+export function tinMoViecChinh(ds: readonly (readonly [chinh: number, tu: string, den: string])[]): void {
+  if (!ds.length) return;
+  const conn = db(), r = conn.prepare(`SELECT n.id, n.user_id AS u, j.value ->> 0 AS chinh, (SELECT MAX(c.id) FROM tasks c WHERE c.parent_task_id = j.value ->> 0 AND c.assignee_user_id = n.user_id AND c.progress != 'stopped') AS con
+      FROM json_each(?) j CROSS JOIN notifications n WHERE n.dedup_key >= j.value ->> 1 AND n.dedup_key < j.value ->> 2 AND n.read_at IS NULL
+        AND (n.duong IS NULL OR n.duong LIKE '/hoc-vien/%' OR n.duong = '/cong-viec?theo-doi=van_hanh:' || (j.value ->> 0))`).all(J(ds)) as { id: number; u: number; chinh: number; con: number | null }[];
+  if (!r.length) return;
+  conn.prepare(`UPDATE notifications SET duong = (SELECT j.value ->> 1 FROM json_each(?1) j WHERE j.value ->> 0 = notifications.id) WHERE id IN (SELECT value ->> 0 FROM json_each(?1))`)
+    .run(J(r.map((x) => [x.id, x.con ? duongTinViec('van_hanh', x.con, true, x.u) : duongTinViec('van_hanh', x.chinh, false)])));
+  const doc = r.filter((x) => !x.con), co = nguoiViecChinh([...new Set(doc.map((x) => x.chinh))]);
+  const them = [...new Map(doc.filter((x) => !co.get(x.chinh)?.ds.some((n) => n.id === x.u)).map((x) => [`${x.chinh}:${x.u}`, [x.chinh, x.u]])).values()];
+  if (them.length) conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'van_hanh', j.value ->> 0, j.value ->> 1, 'tay', NULL, ?2 FROM json_each(?1) j WHERE ${CON_LAM('j.value ->> 1')}
+      AND NOT EXISTS (SELECT 1 FROM viec_giao_lan g WHERE g.loai = 'van_hanh' AND g.ref_id = j.value ->> 0 AND g.truong = 'theo_doi' AND g.cu = CAST(j.value ->> 1 AS TEXT)) ON CONFLICT DO NOTHING`).run(J(them), nowIso());
+}
+/** `tinMoViecChinh` cho mọi tin của các quyết định chuyển lớp: Sắp nhận, Lộ trình mới, Cập nhật; Lộ trình mới làm ngay có việc chính riêng thì cả "chuyển vào lớp". */
+export function tinLenhMoViecChinh(lenh: readonly number[]): void {
+  if (!lenh.length) return;
+  tinMoViecChinh((db().prepare(`SELECT v.id AS c, l.id, l.lop_dich_id AS dich, l.lop_nguon_id AS nguon, l.trang_thai = 'cho' AS cho, (SELECT MAX(e.id) FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id = l.lop_dich_id) AS gd
+      FROM json_each(?) j JOIN lenh_chuyen_lop l ON l.id = j.value JOIN tasks v ON v.progress != 'stopped' AND (l.trang_thai = 'cho' AND v.tuyen_loai = 'chuyen_lop' AND v.tuyen_khoa IN ${LO_LENH_SQL('l.id')}
+        OR l.trang_thai = 'da_chuyen' AND v.tuyen_loai = 'lo_trinh_moi' AND v.created_at >= l.tao_luc AND v.tuyen_khoa = (SELECT y.id FROM learning_cycles y WHERE y.student_id = l.student_id ORDER BY y.seq DESC LIMIT 1))`)
+    .all(J(lenh)) as { c: number; id: number; dich: number; nguon: number; cho: number; gd: number | null }[])
+    .flatMap((x) => [...[`sap_nhan:${x.dich}:${x.nguon}`, `hen-cap-nhat:lenh:${x.id}`, `nt-ad:${x.c}`].map((k) => [x.c, `${k}:`, `${k};`] as const), ...[`cl-ltm:${x.id}`, `cl-ngay:${x.dich}:${x.id}`, ...(x.cho || !x.gd ? [] : [`transfer:${x.gd}`])].map((k) => [x.c, k, `${k}!`] as const)]));
 }
 /** Lịch sử theo dõi của việc chính `t` (JSON, cũ → mới) + hàm "đã bỏ" của nó. */
 const LAN_TD_SQL = `(SELECT json_group_array(json_array(g.truong, g.cu, g.moi)) FROM (SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'van_hanh' AND ref_id = t.id AND truong = 'theo_doi' ORDER BY id) g)`;

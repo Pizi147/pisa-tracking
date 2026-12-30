@@ -56,6 +56,7 @@ import { chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi } from '../worklist/khung
 import { adminO, headCua } from '../worklist/nguoiNhan.ts';
 import { baoSuaXong, docViec, hanKhiBoXong, thuSuaXong } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
+import { docViecChinh, tinMoViecChinh } from '../worklist/tuyenChinh.ts';
 import { aiBietHen, baoRoiLenh, baoSangLenh, daXetHen, doiCua, dongBoViecHen, gopTinLenh, henKhongThanh, henToiTuan, nguoiGiuViecMo, thiHanhHen, traKhoaHen, trongTraHen, tuanO, type HenVao, type OHen, type ViecHen } from '../worklist/viecHen.ts';
 import { boHenKetThuc, ketThucSau, lucHenBuocTiep } from './henKetThuc.ts';
 import { TIN_TU, boChuongKetThuc, docTaoViec, dungTuyenLe, gomKetThucHoc, khoaHenBuocTiep, khoaHenQuayLai, seGiaoTuyenLe, themLaiTin, tinKetThuc, traTinKetThuc, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
@@ -1066,6 +1067,8 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       const s = nhanHt();
       const nhan = new Set(s.nhan.filter((u) => u !== p.userId));
       notifyLo(tinN257(cycleId, c.student_id, [...nhan], chuHocTiep(s.ten, lop ?? c.lop_code, hen), hen ? nowIso() : homNay));
+      const vc = ghi.viecLuc || ghi.viecHen?.tao ? docViecChinh('hoc_tiep', [cycleId]).get(cycleId) : undefined;
+      if (vc) tinMoViecChinh([[vc.id, `hoc_tiep:${cycleId}:`, `hoc_tiep:${cycleId};`]]);   // N570 ③
       /* N539 ⑳: HV đang ở Lưu trữ thì đây cũng là quay lại học — báo nốt người chưa có tin trên. */
       if (ghi.quayLaiTu) tuyenLeHv(p, 'quay_lai', c.student_id, c.student_id, [], false, !hen && !!lopMoiId && lopMoiId !== c.lop_id, null, { tru: [...nhan] });
     }

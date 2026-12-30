@@ -14,7 +14,7 @@ import { gvCacLop } from '../classes/lienPhongBan.ts';
 import { LY_DO_THE } from '../students/dongLuuTru.ts';
 import { baoTheoDoi, duongTinViec } from './giaoViec.ts';
 import { adminNhan, adminO } from './nguoiNhan.ts';
-import { docViecChinh, dongBoViecChinh, goTin, moLaiVaoThem, type DongChinh } from './tuyenChinh.ts';
+import { docViecChinh, dongBoViecChinh, goTin, moLaiVaoThem, tinMoViecChinh, type DongChinh } from './tuyenChinh.ts';
 import { DAU_ADMIN, DAU_GVCN, TEN, TUYEN_LE, adminCungLuot, dungConLe, taoConLe } from './tuyenLe.ts';
 
 const J = (x: unknown) => JSON.stringify(x);
@@ -328,7 +328,9 @@ export function dongBoAdminDoi(doiIds: readonly number[], boi: number | null, ho
       tin: !con.length ? [] : [{ cn, ten: `${TEN.doi_gv} · ${code}`, hv: [], than: tuan.map((t) => `${con.filter((x) => x.tu === t).map((x) => `${mon(x)}: ${x.cu ?? '—'} → ${x.moi ?? '—'}`).join(', ')} · từ ${tuanLich(t, homNay)}`).join(' · ') }] });
   }
   /* Người đã có tin về lần đổi này theo vai GV, BPXL. */
+  const khoa = [...nhom].flatMap(([k, cap]) => cap.flatMap((x) => [...[`doi-gv:${x.lo}`, `phan_cong_moi:${x.id}`].map((d) => [k, d, `${d}!`] as const), ...['sap_day', 'thoi_day'].map((d) => [k, `${d}:${x.lop}:${x.tu}:`, `${d}:${x.lop}:${x.tu};`] as const)]));
   const coTin = !boi ? [] : conn.prepare(`SELECT DISTINCT j.value ->> 0 AS c, n.user_id AS u FROM json_each(?) j JOIN notifications n ON n.dedup_key >= j.value ->> 1 AND n.dedup_key < j.value ->> 2`)
-    .all(J([...nhom].flatMap(([k, cap]) => cap.flatMap((x) => [...[`doi-gv:${x.lo}`, `phan_cong_moi:${x.id}`].map((d) => [k, d, `${d}!`]), ...['sap_day', 'thoi_day'].map((d) => [k, `${d}:${x.lop}:${x.tu}:`, `${d}:${x.lop}:${x.tu};`])])))) as { c: number; u: number }[];
+    .all(J(khoa)) as { c: number; u: number }[];
   dongBoAdmin(ds, boi, { hoanTac, coTin: (c) => new Set(coTin.filter((x) => x.c === c).map((x) => x.u)) });
+  tinMoViecChinh(khoa.filter(([k]) => k > 0));   // N570 ③
 }

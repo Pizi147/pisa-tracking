@@ -21,7 +21,7 @@ import { baoTheoDoi, baoTheoDoiLo, duongTinViec, type TinTheoDoi } from './giaoV
 import { adminNhan, adminO, headCua, headGdcnO, henDaBao, nguoiVaoLop } from './nguoiNhan.ts';
 import { docHenDaChay, goHenNghi } from '../classes/henNghi.ts';
 import { leadTvvCua, tvvConVai } from './viecTvv.ts';
-import { docViecChinh, dungViecChinh, goTin, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
+import { docViecChinh, dungViecChinh, goTin, maMoi, taoViecChinh, tinMoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
 
 /** PTA 09/12 (D3): L32 BẬT, L34 TẮT. Chủ SP đổi ý → sửa ở đây. */
 export const TAO_VIEC_MAC_DINH: Record<LoaiTuyenLe, boolean> = { hv_moi: true, lo_trinh_moi: true, hoc_tiep: false, quay_lai: false, tam_dung: false, lop_moi: false, dung_hoc: false };
@@ -173,6 +173,8 @@ export function tuyenLe(p: Boi, loai: LoaiTuyenLe, e: SuKienLe): number[] {
     return [];
   }
   taoConLe(p, loai, lop, cha, con, e.hv, ai, moTa);
+  if (!e.hen) tinMoViecChinh([[cha, `tuyen-le:${loai}:${e.khoa}:`, `tuyen-le:${loai}:${e.khoa};`], [cha, `hv-moi:${e.khoa}:${lop.id}`, `hv-moi:${e.khoa}:${lop.id}!`],
+    ...(vao && e.hv.length ? (db().prepare(`SELECT MAX(id) AS id FROM enrollments WHERE class_id = ? AND student_id IN (${DS_JSON}) GROUP BY student_id`).all(vao.id, J(e.hv.map((h) => h.id))) as { id: number }[]).map((x) => [cha, `transfer:${x.id}`, `transfer:${x.id}!`] as const) : [])]);
   return con.map((c) => c[1]);
 }
 /** N559: HV đang Tạm dừng, Lưu trữ sang lớp khác bằng Lộ trình mới ngay hôm nay → GV lớp cũ chưa có tin nào của thao tác này (từ `luc`) có một tin. Hẹn tuần: `baoLopCu` (`viecHen.ts`). */
@@ -181,6 +183,8 @@ export function baoLopCuLtm(p: Boi, h: { sid: number; ten: string; khoa: number;
   const lop = db().prepare('SELECT id, code, branch_id FROM classes WHERE id = ?').get(h.lop) as { id: number; code: string; branch_id: number | null };
   const co = (db().prepare(`SELECT DISTINCT user_id AS u FROM notifications WHERE ${TIN_TU} AND entity_type = 'student' AND entity_id = ? OR ${TIN_TU} AND instr(COALESCE(hv, ''), ?)`).all(luc, h.sid, luc, `[${h.sid}]`) as { u: number }[]).map((r) => r.u);
   baoGvLop(p, 'lo_trinh_moi', lop, { khoa: h.khoa, lop: h.lop, hv: [{ id: h.sid, ten: h.ten }], dong: [], tao: false, tuan: h.ngay, vaoLop: h.vaoLop, gon: h.gon, quayLai: true, bao: [...nguoiVaoLop(lop.id, null).keys(), ...adminO(lop.branch_id)] }, [...co, ...daGiao]);
+  const cha = daGiao.length ? docViecChinh('lo_trinh_moi', [h.khoa]).get(h.khoa) : undefined;
+  if (cha) tinMoViecChinh([[cha.id, `tuyen-le:lo_trinh_moi:${h.khoa}:`, `tuyen-le:lo_trinh_moi:${h.khoa};`]]);
 }
 /** N559: lộ trình mới vừa mở, nói gọn cho tin: "LT2 (trước: LT1), Target 7, KQ 6.0". */
 export const gonLoTrinh = (moiId: number, kq?: string | null): string => {
@@ -234,8 +238,9 @@ export function tuyenLeLopMoi(p: Boi, tao: boolean, ds: readonly { id: number; c
     for (const u of adminO(l.cn)) if (u !== p.userId && !giao.includes(u)) theo.set(u, [...(theo.get(u) ?? []), l]);
   }
   if (!TUYEN_LE.bat) return;
+  const chinh = tao ? docViecChinh('lop_moi', ds.map((l) => l.id)) : new Map<number, DongChinh>();   // N570 ③
   notifyLo([...theo].map(([userId, m]) => ({ nhom: 'biet', userId, kind: 'giao_viec', title: `Lớp mới · ${m.length === 1 ? m[0].code : `${m.length} lớp`}`, body: m.length > 1 ? m.map((l) => l.code).join(', ').slice(0, 160) : m[0].tuan ? `Khai giảng ${tuanLich(m[0].tuan, homNay)}` : null,
-    entityType: 'class', entityId: m[0].id, dedupKey: `tuyen-le:lop_moi:${m[0].id}:admin`, duong: m.length === 1 ? `/hoc-vien/lop/${m[0].id}` : '/hoc-vien' })));
+    entityType: 'class', entityId: m[0].id, dedupKey: `tuyen-le:lop_moi:${m[0].id}:admin`, duong: m.length > 1 ? (chinh.size ? '/cong-viec?nhom=theo-doi' : '/hoc-vien') : chinh.has(m[0].id) ? duongTinViec('van_hanh', chinh.get(m[0].id)!.id, false) : `/hoc-vien/lop/${m[0].id}` })));
 }
 /** Người `baoGvLop` báo: GV lớp, Head, Admin chi nhánh (N569; `admin` false: hẹn đặt trước Đợt 70); quay lại học, tạm dừng thêm GĐCN, TVV của HV. */
 export const nguoiBaoLop = (loai: LoaiTuyenLe, lop: LopLe, sids: readonly number[], quayLai?: boolean, admin = true): number[] =>

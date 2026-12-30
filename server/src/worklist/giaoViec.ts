@@ -992,7 +992,7 @@ function nguoiNhanLo(loai: LoaiTheoDoi, ids: readonly number[]): { id: number; u
   const cn = loai === 'van_hanh' ? 'v.branch_id' : CN_VIEC(loai, 'v');   // LPB-0: việc của lớp — chi nhánh lớp
   const pt = loai === 'van_hanh' ? 'v.assignee_user_id' : 'v.phu_trach_id';
   /* Tuyến quá hạn PR-B: người theo dõi nguồn `qua_han` (Head / Lead được báo quá hạn) không nhận tin sự kiện sau đó. */
-  return db().prepare(`SELECT t.ref_id AS id, t.user_id AS u, CASE WHEN t.nguon = 'tay' THEN 3 ELSE 0 END AS la, ${VE_CON_SQL('t')} AS vc FROM viec_theo_doi t JOIN ${BANG[loai]} v ON v.id = t.ref_id
+  return db().prepare(`SELECT t.ref_id AS id, t.user_id AS u, CASE WHEN t.nguon = 'tay' AND t.them_boi IS NOT NULL THEN 3 ELSE 0 END AS la, ${VE_CON_SQL('t')} AS vc FROM viec_theo_doi t JOIN ${BANG[loai]} v ON v.id = t.ref_id
       WHERE t.loai = ?1 AND t.ref_id IN (SELECT value FROM json_each(?2)) AND t.nguon != 'qua_han' AND ${THEO_DOI_CON(loai, 't', cn, 't.ref_id')}
       UNION SELECT v.id, ${pt}, 1, 0 FROM ${BANG[loai]} v WHERE v.id IN (SELECT value FROM json_each(?2)) AND ${pt} IS NOT NULL AND ${CON_LAM(pt)}${CO_BO_SOS(loai) ? ` UNION ALL SELECT id, a, 2, 0 FROM (${CO_BO_SOS(loai)})` : ''}${GIAO_NHAN_TIN(loai)}`)
     .all(loai, JSON.stringify(ids)) as { id: number; u: number; la: number; vc: number }[];
@@ -1028,7 +1028,7 @@ function nhanTuChinh(loai: LoaiTheoDoi, ids: readonly number[]): Map<number, Map
     const m = ra.get(r.id) ?? new Map<number, { duong: string; luu: boolean }>();
     ra.set(r.id, m);
     for (const x of n.ds) if (x.con !== 0 && lam.has(x.id) && !r.daBo(x.id) && !m.has(x.id)) {
-      m.set(x.id, { luu: x.con === 1, duong: c.loai === 'sos' ? `/cong-viec?viec=sos_cha:${c.id}` : c.loai.startsWith('k:') ? `/cong-viec?theo-doi=${c.loai}:${c.id}` : duongTinViec(c.loai as LoaiTheoDoi, c.id, n.giu === x.id, x.id) });
+      m.set(x.id, { luu: x.con === 1 && !x.may, duong: c.loai === 'sos' ? `/cong-viec?viec=sos_cha:${c.id}` : c.loai.startsWith('k:') ? `/cong-viec?theo-doi=${c.loai}:${c.id}` : duongTinViec(c.loai as LoaiTheoDoi, c.id, n.giu === x.id, x.id) });
     }
   }
   return ra;

@@ -812,7 +812,9 @@ function quyenXem(p: Principal, t: any, coDanhSach = true) {
     || (!!db().prepare(`${CAY_VH('?1')} SELECT 1 FROM cay_ JOIN tasks c ON c.id = cay_.id WHERE c.assignee_user_id = ?2 LIMIT 1`).get(t.id, p.userId) && laHieuLuc(p.userId, t.branch_id ?? null))
     /* PR ① (N167): người theo dõi mặc định của việc chính (không dòng) — kể cả người đã tự bỏ theo dõi: vẫn là người liên quan tới tuyến, chỉ thôi nhận tin. */
     || (!!t.tuyen_loai && macDinhVh(t, []).tat.some((x) => x.u === p.userId) && laHieuLuc(p.userId, t.branch_id ?? null))
-    || (t.progress === 'done' && nguoiLucXongVh(t.id) === p.userId && laHieuLuc(p.userId, t.branch_id ?? null));   // N203 #4 (N142): người phụ trách lúc xong
+    || (t.progress === 'done' && nguoiLucXongVh(t.id) === p.userId && laHieuLuc(p.userId, t.branch_id ?? null))   // N203 #4 (N142): người phụ trách lúc xong
+    /* N570 ③: người có tin của việc chính (`tinMoViecChinh`) đã TỰ bỏ theo dõi: bấm tin cũ vẫn mở được, như người mặc định. */
+    || (!!t.tuyen_loai && !!db().prepare(`SELECT 1 FROM viec_giao_lan WHERE loai = 'van_hanh' AND ref_id = ?1 AND truong = 'theo_doi' AND cu = ?3 AND boi = ?2 LIMIT 1`).get(t.id, p.userId, String(p.userId)) && laHieuLuc(p.userId));
   /* RC12 (N152 · N267): cửa cuối — chỉ chạy khi mọi cửa trên đã đóng. Người chỉ thấy bước trong Tuyến: đọc đủ, không ghi. */
   const quaTuyen = !thuong && xemQuaTuyen(p, t);
   /* N539 ⑯: việc đã xong có ở danh sách của người xem (Admin) thì đọc được — không ghi, không bình luận, không mở việc con. */

@@ -14,6 +14,7 @@ import type { Huong, ProgrammeCode } from '../../../shared/domain/index.ts';
 import { dongBoTuLenh } from './loTrinhTiep.ts';
 import { LOI_LENH_HEAD, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { dongBoLienPhongLenh, gomHanCu, traHanNhanTin } from './lienPhongBan.ts';
+import { tinLenhMoViecChinh } from '../worklist/tuyenChinh.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
 import { DE_XUAT_CHO, KHOA_TIN_DOI, chanChuyenLop, demLaiSapNhan, doiTuanVao, huyCacLenh, mt0GiuaKhoa, thongBaoSapNhan } from './lenhChuyen.ts';
@@ -123,6 +124,7 @@ export function hoanTacLenhTuanSau(p: Principal, g: BanGhiDao): { lopId: number 
     demLaiSapNhan(p, nguon as { id: number; code: string }, ds.flatMap((x) => (x.l.lop_dich_id && x.truoc?.lop_dich_id !== x.l.lop_dich_id ? [{ lop: x.l.lop_dich_id, lenh: x.l.id, sid: x.sid }] : [])), homNay);
     const lopCu = [...new Set(ds.map((x) => x.truoc?.lop_dich_id as number | null | undefined).filter((x): x is number => !!x))];
     if (lopCu.length) thongBaoSapNhan(p, nguon, lopCu, new Map((conn.prepare(`SELECT id, code, branch_id FROM classes WHERE id IN (${DS_JSON})`).all(JSON.stringify(lopCu)) as Dong[]).map((d) => [d.id, d])), homNay, true);
+    tinLenhMoViecChinh(ds.map((x) => x.l.id as number));
     const dx = ds.flatMap((x) => (x.deXuat ? [x.deXuat] : []));
     if (dx.length) {
       /* GVCN đã gửi đề xuất mới trong lúc đó → giữ cái mới (mỗi HV một đề xuất chờ). */
