@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
-import { api, invalidate } from '../../lib/api.ts';
+import { invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
@@ -14,7 +14,7 @@ import { MoLaiLopPanel } from '../classes/XoaKetThucLopPanel.tsx';
 import { DaXoaAdmin } from '../platform/DaXoaAdmin.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from './chonNhieuHocVien.tsx';
 import { useQuayLaiHoc } from './QuayLaiHoc.tsx';
-import { danhDauXong, quayLaiLo, type KetQuaEm } from './quayLaiLo.ts';
+import { HopQuayLaiNhieu } from './QuayLaiNhieu.tsx';
 import { NHAN_HOAN_TAC, hoanTacTrangThai, type LoaiHoanTac } from './hangLoatEm.ts';
 import { NHAN_VIEC_QUAN_LY, NHOM_VIEC, NHOM_VIEC_LABEL, duongHoSoHocVien, ngay, tuanLich, type NhomViec } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -138,23 +138,15 @@ export default function LuuTruPage() {
   const tongViec = viec.dem ? Object.values(viec.dem).reduce((a, b) => a + b, 0) : null;
   const tuCv = params.get('nguon') === 'cv';
 
-  /*
-   * U02 (SUA-RA-1311, đề bài 13/11): kết quả "Quay lại học · n em" TỪNG EM nằm lại ở thanh chọn (khe `dongTren`, mẫu OV-13d) sau khi toast tắt:
-   * "Xong n/m · Cần chọn lớp: … · Xử lý tiếp · Không lưu được: … · Thử lại". Xử lý tiếp mở đúng panel của em đầu (cùng `useQuayLaiHoc` một em); Thử lại
-   * chỉ gửi các em lỗi. Bỏ chọn / tắt chọn nhiều = bỏ kết quả.
-   */
-  const [ketQua, setKetQua] = useState<KetQuaEm[] | null>(null);
-  const dangXuLy = useRef<number | null>(null);   // em mở panel từ "Xử lý tiếp" — panel xong thì đánh dấu xong
+  /* Đợt 65d (câu 4): chọn nhiều → một hộp cho cả nhóm, kết quả từng HV ở ngay trong hộp. HV chờ Bước tiếp mở hộp một HV, xong thì rời danh sách chọn. */
+  const [nhieu, setNhieu] = useState<{ id: number; ten: string }[] | null>(null);
+  const dangXuLy = useRef<number | null>(null);
   const quayLai = useQuayLaiHoc(() => {
     const id = dangXuLy.current;
-    if (id != null) {
-      dangXuLy.current = null;
-      setKetQua((k) => (k ? danhDauXong(k, id) : k));
-      if (chon.chon.has(id)) chon.doi(id);
-    }
+    dangXuLy.current = null;
+    if (id != null && chon.chon.has(id)) chon.doi(id);
     reload();
   });
-  useEffect(() => { if (!chon.bat) setKetQua(null); }, [chon.bat]);
   /* N224 ⑦ (bấm nhầm): Hoàn tác cố định ở dòng — làm ngay (đường lui: làm lại việc đó), một em một lúc. */
   const [dangHoanTac, setDangHoanTac] = useState<number | null>(null);
   const hoanTacEm = async (s: HocVienLuuTru) => {
@@ -167,65 +159,6 @@ export default function LuuTruPage() {
       toast.push('error', e?.message ? `${s.fullName}: ${dich(e.message)}` : t('Không lưu được — thử lại.'));
     } finally { setDangHoanTac(null); reload(); }
   };
-  /* Chọn nhiều: em quay lại được một bấm (lớp cũ còn chạy) làm ngay; em cần chọn lớp / lộ trình làm tiếp từng em — không đoán thay người dùng. */
-  const [dangChay, setDangChay] = useState(false);
-  const dangChayRef = useRef(false);   // chặn bấm lặp trước khi state kịp vẽ lại
-  /** `thuLai`: chỉ gửi lại các em lỗi, giữ kết quả các em khác của lần trước. */
-  const quayLaiNhieu = async (ids: number[], thuLai = false) => {
-    if (dangChayRef.current) return;
-    dangChayRef.current = true; setDangChay(true);
-    try {
-      const kq = await quayLaiLo(ids, (id) => data?.hocVien.find((x) => x.id === id)?.fullName ?? `#${id}`, api, thuLai ? ketQua ?? [] : []);
-      const xong = kq.filter((x) => x.tt === 'xong' && ids.includes(x.id)).map((x) => x.id);
-      for (const k of ['/students', '/hoc-vien-lop', '/classes', '/my-work']) invalidate(k);
-      /* Em đã xong rời danh sách chọn; em chưa xong (cần chọn lớp, lỗi, đóng hộp xác nhận) vẫn được chọn để làm tiếp. */
-      const chuaXong = [...new Set([...kq.filter((x) => x.tt !== 'xong').map((x) => x.id), ...ids.filter((id) => !kq.some((x) => x.id === id))])];
-      if (chuaXong.length) chon.tatCa(chuaXong, true); else chon.bo();
-      setKetQua(kq.some((x) => x.tt !== 'xong') ? kq : null);
-      reload();
-      if (xong.length) {
-        toast.hoanTac(t('Đã cho {n} HV quay lại học', { n: xong.length }), async () => {
-          let ok = 0; let loiDau = '';
-          for (const id of xong) { try { await api.post(`/students/${id}/hoan-tac-quay-lai`, {}); ok++; } catch (e: any) { loiDau ||= e.message; } }
-          for (const k of ['/students', '/hoc-vien-lop', '/classes']) invalidate(k);
-          setKetQua(null);
-          reload();
-          if (ok) toast.push('ok', ok === xong.length ? t('Đã hoàn tác') : t('Đã hoàn tác {ok}/{n}', { ok, n: xong.length }));
-          if (loiDau) toast.push('error', loiDau);
-        }, { key: `quay-lai-nhieu:${xong.join(',')}` });
-      }
-    } finally { dangChayRef.current = false; setDangChay(false); }
-  };
-
-  const dongKetQua = (() => {
-    if (!ketQua) return null;
-    const chonLop = ketQua.filter((x) => x.tt === 'chon-lop');
-    const loi = ketQua.filter((x) => x.tt === 'loi');
-    const dau = chonLop[0];
-    return (
-      <>
-        <b className="tabular-nums text-slate-100">{t('Xong {n}/{m}', { n: ketQua.filter((x) => x.tt === 'xong').length, m: ketQua.length })}</b>
-        {dau && (
-          <span className="inline-flex flex-wrap items-center gap-1.5">
-            <span className="text-slate-300">· {t('Cần chọn lớp / lộ trình')}: {chonLop.map((x) => x.ten).join(', ')}</span>
-            <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={dangChay || quayLai.dangMo === dau.id}
-              onClick={() => { dangXuLy.current = dau.id; void quayLai.mo({ id: dau.id, ten: dau.ten, lop: data?.hocVien.find((x) => x.id === dau.id)?.lopCuoi ?? null }); }}>
-              {t('Xử lý tiếp · {ten}', { ten: dau.ten })}
-            </button>
-          </span>
-        )}
-        {loi.length > 0 && (
-          <span className="inline-flex flex-wrap items-center gap-1.5">
-            <span className="text-late">· {t('Không lưu được')}: {loi.map((x) => (x.loi ? `${x.ten} (${dich(x.loi)})` : x.ten)).join(', ')}</span>
-            <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={dangChay} onClick={() => void quayLaiNhieu(loi.map((x) => x.id), true)}>{t('Thử lại')}</button>
-          </span>
-        )}
-        <span className="flex-1" />
-        <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" aria-label={t('Đóng kết quả')} onClick={() => setKetQua(null)}>✕</button>
-      </>
-    );
-  })();
-
   /* GD-16 (lời 37): chia theo chi nhánh — dải "tên · n lớp / n em"; ô Xem một chi nhánh → chỉ dải đó (máy chủ đã lọc). Thứ tự trong dải GIỮ máy chủ. */
   const cnLop = theoChiNhanh(data?.lop ?? [], (l) => ({ id: l.branchId, ten: l.chiNhanh }));
   const cnHv = theoChiNhanh(data?.hocVien ?? [], (s) => (s.branchId != null ? { id: s.branchId, ten: s.chiNhanh ?? '—' } : null));
@@ -423,10 +356,14 @@ export default function LuuTruPage() {
       {tab === 'xoa' && <DaXoaAdmin loai="hoc_vien" taiCung="hoc_vien,viec" loc={loc} branchId={branchId} onDoi={() => { demXoa.reload(); reload(); }} />}
       {tab === 'xoa' && <DaXoaAdmin loai="viec" taiCung="hoc_vien,viec" loc={loc} branchId={branchId} onDoi={() => { demXoa.reload(); invalidate('/mgmt-tasks'); }} />}
       {data && tab === 'hv' && (
-        <ThanhChonNhieu chon={chon} viec={[{ key: 'quay-lai', nhan: t('Quay lại học') }]} dangChay={dangChay} dongTren={dongKetQua} onViec={() => void quayLaiNhieu([...chon.chon])} />
+        <ThanhChonNhieu chon={chon} viec={[{ key: 'quay-lai', nhan: t('Quay lại học') }]} dangChay={false}
+          onViec={() => setNhieu([...chon.chon].map((id) => ({ id, ten: data?.hocVien.find((x) => x.id === id)?.fullName ?? `#${id}` })))} />
       )}
       </div>
       {quayLai.panels}
+      {nhieu && <HopQuayLaiNhieu ems={nhieu} onClose={() => setNhieu(null)} onHoanTac={reload}
+        onXong={(ids) => { const con = [...chon.chon].filter((id) => !ids.includes(id)); if (con.length) chon.tatCa(con, true); else chon.bo(); reload(); }}
+        onMotHv={(em) => { setNhieu(null); dangXuLy.current = em.id; void quayLai.mo({ ...em, lop: data?.hocVien.find((x) => x.id === em.id)?.lopCuoi ?? null }); }} />}
       {suaEm && (
         <SuaThongTinMotEm viec="info" studentId={suaEm.id} studentName={suaEm.fullName} lop={suaEm.lopCuoi}
           onClose={() => setSuaEm(null)} onDone={() => setSuaEm(null)} />

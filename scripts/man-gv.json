@@ -183,6 +183,7 @@
  "web/src/modules/students/PanelMotEm.tsx",
  "web/src/modules/students/PhieuChuyenLop.tsx",
  "web/src/modules/students/QuayLaiHoc.tsx",
+ "web/src/modules/students/QuayLaiNhieu.tsx",
  "web/src/modules/students/StudentDetailPage.tsx",
  "web/src/modules/students/StudentManagePanel.tsx",
  "web/src/modules/students/StudentPlanPanel.tsx",

@@ -1,4 +1,4 @@
-import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
+import { fmtBand, ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu, kyMoiKhiDoiLop } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
@@ -20,7 +20,7 @@ import { addJourney, notifyLo, writeAudit, writeAuditLo } from '../platform/audi
 import { closeCasesBySystem, closeCasesOnProgrammeSwitch, dongPhoiHopLoTrinh, programmeOfCase } from '../cases/systemClose.ts';
 import { boQuyetDinhNghi } from './lenhChuyen.ts';
 import { taoMtMacDinh, taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
-import { baoTrongLo } from '../worklist/tuyenLe.ts';
+import { baoTrongLo, gonLoTrinh } from '../worklist/tuyenLe.ts';
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { isRatioClass, programmeByCode, taoBaiThuongMacDinh, theoLopMoiKhiChuyen } from '../normal/regular.ts';
 import { cuoiKhoaTheoHocVien, sauChuyenCuoiKhoa } from '../normal/cuoiKhoa.ts';
@@ -184,7 +184,7 @@ export function nguoiNhanGoiY(caseRows: readonly { id: number; category: string 
  */
 export function thongBaoChuyenVao(i: {
   sid: number; tenHocVien: string; enrollmentMoiId: number; actorUserId: number | null;
-  tuMa: string; tuChiNhanh: string; lyDo: string | null; chiGvcn?: boolean;
+  tuMa: string; tuChiNhanh: string; lyDo: string | null; chiGvcn?: boolean; /** N559: vào lớp để học lộ trình mới (`gonLoTrinh`). */ ltm?: string | null;
   denLop: { id: number; code: string; branchId: number };
 }) {
   if (henDaBao()?.lop === i.denLop.id) return;   // N543: đã báo lúc lưu hẹn
@@ -192,7 +192,7 @@ export function thongBaoChuyenVao(i: {
   /* K5-18 (PR-YT4): GVCN mới biết ngay em mang theo việc Ý thức (hạn đặt lại từ ngày chuyển — M-08). */
   const yt = trangThaiYThuc([i.sid]).get(i.sid);
   const soYt = yt?.soBatBuoc ?? 0;   // LG-11: chỉ vi phạm bắt buộc xử lý
-  const body = `Từ ${i.tuMa} (${i.tuChiNhanh})${i.lyDo ? ` · ${i.lyDo}` : ''}${soYt > 0 ? ` · đang có ${soYt} vi phạm cần xử lý` : ''}`;
+  const body = `Từ ${i.tuMa} (${i.tuChiNhanh})${i.lyDo ? ` · ${i.lyDo}` : ''}${i.ltm ? ` · ${i.ltm}` : ''}${soYt > 0 ? ` · đang có ${soYt} vi phạm cần xử lý` : ''}`;
   notifyLo([...nhan].filter(([u, gvcn]) => u !== i.actorUserId && !daBietSapNhan(i.sid, u) && (gvcn || !i.chiGvcn)).map(([userId, gvcn]) => ({ nhom: gvcn ? 'viec' : 'biet',
     userId, kind: 'transfer_in', title: `${i.tenHocVien} chuyển vào lớp ${i.denLop.code}`, body,
     entityType: 'student', entityId: i.sid, dedupKey: `transfer:${i.enrollmentMoiId}`,
@@ -235,6 +235,15 @@ export function dauVaoTuLoTrinh(cuoi: any): DauVaoLoTrinh | null {
     if (ov !== null) return { score: ov, l: null, r: null, w: null, s: null, attemptId: a.id, nguon: `MT${a.attempt_no} gần nhất (chưa có KQ thi thật)` };
   }
   return null;
+}
+
+/** N559: kết quả thi gần nhất của lộ trình vừa xong, cho mô tả việc (`dong`) và tin (`gon`) của Lộ trình mới. */
+export function chuKqGan(cuoi: any): { dong: string; gon: string } | null {
+  const dv = dauVaoTuLoTrinh(cuoi);
+  if (!dv || dv.score === null) return null;
+  const mt = dv.attemptId ? dv.nguon.split(' ')[0] : null, luc = mt ?? (cuoi.thi_that_ngay ? ngayNgan(String(cuoi.thi_that_ngay).slice(0, 10)) : null);
+  return { gon: `${mt ?? 'KQ'} ${fmtBand(dv.score)}`,
+    dong: `- Kết quả thi: ${fmtBand(dv.score)}${dv.l === null ? '' : ` (L ${fmtBand(dv.l)}, R ${fmtBand(dv.r)}, W ${fmtBand(dv.w)}, S ${fmtBand(dv.s)})`}${luc ? ` · ${luc}` : ''}` };
 }
 
 /** Các cột đầu vào ghi vào lộ trình mới (`baseline_*`). */
@@ -463,6 +472,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
   const sauThi = !!cuoiCycle && cuoiCycle.buoc_tiep === 'lo_trinh_moi' && (!!curCycle || denLop.ft);
   /* P7 (N12): lựa chọn ở panel Lộ trình mới (lộ trình · tên Khác · Bỏ Target) — ghi ở bước tiếp, đọc lại cả khi lệnh chuyển lớp thi hành tuần sau. */
   const loTrinhMoi: LoTrinhMoiSauThi | null = sauThi ? (() => { try { return JSON.parse(cuoiCycle.buoc_tiep_json ?? '{}').loTrinhMoi ?? null; } catch { return null; } })() : null;
+  let ltm: string | null = null;
   if (luat.khoa === 'dong-mo' || sauThi) {
     if (curCycle) conn.prepare(`UPDATE learning_cycles SET status = 'completed', ended_at = ? WHERE id = ?`).run(d.ngay, curCycle.id);
     /* PR-CL (B4.4, §7 "chuyển từ FT: Target giữ như cũ", Q1): FT → thường giữ Target / KCK của lộ trình FT — chỉ nhánh này (Lưu trữ "Học lại" không đổi). */
@@ -475,6 +485,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       sauThi: loTrinhMoi, resetBac: d.resetBac,
     });
     tg = doiTg(curCycle ?? cuoiCycle, conn.prepare('SELECT target_score, khong_cam_ket FROM learning_cycles WHERE id = ?').get(moiId) as any);
+    if (sauThi) ltm = gonLoTrinh(moiId, chuKqGan(cuoiCycle)?.gon);
     /* PR-MT0 (T5b): từ lớp thường — sang FT thì MT0 thành mốc đầu vào lộ trình mới; hướng khác thì MT0 chưa điểm huỷ. */
     if (!tuLop.ft && curCycle) huyBaiChuaToi(p.userId, [curCycle.id], d.ngay);
     if (!tuLop.ft && curCycle) noiMt0VaoFt(p.userId, [{ sid: d.sid, cuCycleId: curCycle.id, ftCycleId: denLop.ft ? moiId : null, ngay: d.ngay }]);
@@ -576,7 +587,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     sid: d.sid, tenHocVien: (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(d.sid) as any).full_name,
     enrollmentMoiId: Number(insEnr.lastInsertRowid), actorUserId: p.userId,
     tuMa: enr.code, tuChiNhanh: enr.branch_name,
-    lyDo: d.lyDo ?? null, chiGvcn: d.nhieu, denLop: { id: d.toClassId, code: toClass.code, branchId: toClass.branch_id },
+    lyDo: d.lyDo ?? null, chiGvcn: d.nhieu, ltm, denLop: { id: d.toClassId, code: toClass.code, branchId: toClass.branch_id },
   });
 
   return { luat, toClassCode: toClass.code };

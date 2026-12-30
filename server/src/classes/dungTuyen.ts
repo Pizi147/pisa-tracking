@@ -7,6 +7,8 @@ import { LENH_BI_THAY_SQL, LENH_TRUOC_QUAY_LAI_SQL, PHIEU_BAN_GIAO_MO_SQL } from
 import type { Principal } from '../permissions.ts';
 import { GhiDao, chupKhac, luuGhiDao, timGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { LO_LENH_SQL } from '../worklist/hieuLuc.ts';
+import { dungViecChinh, type DongChinh } from '../worklist/tuyenChinh.ts';
+import { DAU_GVCN } from '../worklist/tuyenLe.ts';
 import { nowIso } from '../util.ts';
 import { apBoMon, docLenhPhieu, viecBanGiao } from './banGiao.ts';
 import { huyViecTheoDoi } from './banGiaoGv.ts';
@@ -65,6 +67,9 @@ export function dungTuyen(p: Principal, t: Khung): void {
  */
 export function moLaiTuyen(p: Principal, t: Khung): void {
   const conn = db(), g = timGhiDao(conn, LOAI, 'tasks', t.id);
+  /* N559: việc GVCN lớp mới khép cùng việc chính vừa mở lại; quyết định của HV đó đã huỷ trong lúc dừng thì dừng tiếp. */
+  if (t.tuyen_loai === 'chuyen_lop') dungViecChinh(conn.prepare(`SELECT v.id, v.title, v.progress FROM tasks v JOIN task_students s ON s.task_id = v.id WHERE v.parent_task_id = ? AND v.title LIKE '${DAU_GVCN}%' AND v.progress NOT IN ('done', 'stopped')
+      AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.student_id AND l.id IN ${LO_LENH_SQL('?')} AND l.trang_thai != 'huy')`).all(t.id, t.tuyen_khoa) as DongChinh[], 'Quyết định chuyển lớp đã huỷ', null);
   if (!g) return;
   const muc = JSON.parse(g.du_lieu) as { bang: string; truoc: Record<string, unknown>[]; sau: Record<string, unknown>[] }[];
   const dong = (bang: string) => muc.find((m) => m.bang === bang)?.truoc ?? [];

@@ -104,28 +104,21 @@ export async function runSuaRa1311Tests(t: any) {
   // ---------------------------------------------------------------- U02 · Lưu trữ: kết quả lô nằm lại, Thử lại chỉ gửi phần lỗi
   console.log('\nSUA-RA-1311 · U02 kết quả "Quay lại học · n HV" từng HV');
   const lo: any = await import('../../../web/src/modules/students/quayLaiLo.ts');
-  await checkAsync('SUA-RA-1311 U02 · 4 HV: 1 xong, 1 cần chọn lớp, 1 lỗi, 1 đóng hộp → kết quả từng HV; Thử lại chỉ POST HV lỗi, giữ kết quả HV khác', async () => {
+  await checkAsync('SUA-RA-1311 U02 · 4 HV: 1 không quyền, 1 xong, 1 lỗi, 1 đóng hộp → kết quả từng HV; bấm lại chỉ gửi HV lỗi (Đợt 65d: trong hộp nhiều HV)', async () => {
     const goiCua = (loiPost: Set<number>) => {
-      const daGui: number[] = [];
+      const daGui: number[] = [], id = (u: string) => Number(u.split('/')[2]);
       return {
         daGui,
-        get: async (u: string) => {
-          const id = Number(u.split('/')[2]);
-          if (id === 4) throw Object.assign(new Error('Đã đóng'), { huy: true });
-          return { duoc: true, lyDo: null, cycleId: null, chonLop: id === 2, hocTiep: { duoc: true } } as any;   // N224 ⑥: hai cách, lớp cũ đã kết thúc → chọn lớp
-        },
-        post: async (u: string) => { const id = Number(u.split('/')[2]); daGui.push(id); if (loiPost.has(id)) throw new Error('Mất mạng'); return {}; },
+        get: async (u: string) => { if (id(u) === 1) throw new Error('Ngoài phạm vi'); return { duoc: true } as any; },
+        post: async (u: string) => { daGui.push(id(u)); if (id(u) === 4) throw Object.assign(new Error('Đã đóng'), { huy: true }); if (loiPost.has(id(u))) throw new Error('Mất mạng'); return {}; },
       };
     };
-    const ten = (id: number) => `HV ${id}`;
-    const g1 = goiCua(new Set([3]));
-    const kq = await lo.quayLaiLo([1, 2, 3, 4], ten, g1);
-    const tt = (k: any[]) => Object.fromEntries(k.map((x) => [x.id, x.tt + (x.loi ? `:${x.loi}` : '')]));
-    assert(JSON.stringify(tt(kq)) === JSON.stringify({ 1: 'xong', 2: 'chon-lop', 3: 'loi:Mất mạng' }), `lần 1: ${JSON.stringify(tt(kq))}`);
-    const g2 = goiCua(new Set());
-    const lai = await lo.quayLaiLo(kq.filter((x: any) => x.tt === 'loi').map((x: any) => x.id), ten, g2, kq);
-    assert(JSON.stringify(g2.daGui) === '[3]', `Thử lại gửi: ${JSON.stringify(g2.daGui)}`);
-    assert(JSON.stringify(tt(lai)) === JSON.stringify({ 1: 'xong', 2: 'chon-lop', 3: 'xong' }), `sau Thử lại: ${JSON.stringify(tt(lai))}`);
-    assert(JSON.stringify(tt(lo.danhDauXong(lai, 2))) === JSON.stringify({ 1: 'xong', 2: 'xong', 3: 'xong' }), 'Xử lý tiếp xong không đánh dấu');
+    const g1 = goiCua(new Set([3])), body = { tuan: '2027-03-01' }, doc = await lo.docNhieu([1, 2], g1);
+    assert(!doc[1].duoc && doc[1].lyDo === 'Ngoài phạm vi' && doc[2].duoc, `đọc: ${JSON.stringify(doc)}`);
+    const tt = (k: any[]) => JSON.stringify(k.map((x) => [x.id, x.xong, x.loi ?? null]));
+    const kq = await lo.luuNhieu([2, 3, 4].map((id) => ({ id, body })), g1);
+    assert(tt(kq) === JSON.stringify([[2, true, null], [3, false, 'Mất mạng'], [4, false, null]]), `lần 1: ${tt(kq)}`);
+    const g2 = goiCua(new Set()), lai = await lo.luuNhieu([{ id: 3, body }], g2);
+    assert(JSON.stringify(g2.daGui) === '[3]' && lai[0].xong, `bấm lại gửi: ${JSON.stringify(g2.daGui)}`);
   });
 }

@@ -32,7 +32,7 @@ import { can, coQuyenBuocTiepEm, grantPhiaTvv, isCoreTeacherOf, laAdminCua, load
 import { archiveStudent, coQuyenBuocTiep, docChoTrangThai, goQuayLaiCuaBuocTiep, hoanTacHocLai, hoanTacKetThuc, hoanTacQuayLai, hoanTacTamDung, hocLai, ketThucSangTamDung, setStudentStatus, unarchiveStudent, viecTrangThaiCuoi } from '../students/students.ts';
 import { huyLenh, raLenh } from '../classes/lenhChuyen.ts';
 import { seGiaoChuyenLop } from '../classes/lienPhongBan.ts';
-import { dauVaoTuLoTrinh, docTenKhac, type LoTrinhMoiSauThi } from '../classes/luatLoTrinh.ts';
+import { chuKqGan, dauVaoTuLoTrinh, docTenKhac, type LoTrinhMoiSauThi } from '../classes/luatLoTrinh.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { mondayOf } from '../platform/week.ts';
 import { thongBaoTrangThai } from '../students/trangThaiHv.ts';
@@ -395,7 +395,8 @@ export function xemTruocLoTrinhMoi(p: Principal, cycleId: number, input: ChonBuo
     /** N367: việc sẽ giao nếu lưu (Giữ lớp: khi có "Tạo việc"), cho hộp báo. HV đang học sang lớp khác đi đường Chuyển lớp (hẹn tuần vẫn ra quyết định ngay);
         còn lại đi đường Học lại, hẹn tuần sau cũng giao ngay lúc lưu (N543).
         ponytail: Đổi mà lộ trình mới cũ đã có điểm (`diThang`) thì lúc lưu không sinh việc, xem trước vẫn kể; muốn đúng cả ca đó phải thử hoàn tác trước. */
-    viec: !lt.lopDich ? [] : lopMoiId && dangHocSauDoi(c) ? viecChuyenLopSauThi(c.student_id, lopMoiId, batDau, c.buoc_tiep === 'lo_trinh_moi' ? (JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep).lenhId : undefined)
+    viec: !lt.lopDich ? [] : lopMoiId && dangHocSauDoi(c) ? [...viecChuyenLopSauThi(c.student_id, lopMoiId, batDau, c.buoc_tiep === 'lo_trinh_moi' ? (JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep).lenhId : undefined),
+        ...(lopMoiId === c.lop_id ? [] : seGiaoTuyenLe(p.userId, 'lo_trinh_moi', [lopMoiId], { tuan: batDau }).get(lopMoiId) ?? []).filter((v) => v.vai !== 'BPXL').map((v) => (batDau === homNay ? { ...v, han: homNay } : v))]   // N559: GVCN lớp mới
       : seGiaoTuyenLe(p.userId, 'lo_trinh_moi', [lt.lopDich.id], { tuan: batDau }).get(lt.lopDich.id) ?? [],
   };
 }
@@ -749,9 +750,9 @@ function datHuong(cycleId: number, chon: LuaChonSauThi, routeMoi: string | null,
 }
 
 /** N543: các ô của một hẹn, theo thứ tự ở mô tả việc và tin Cập nhật. */
-export function oHen(c: any, v: { chon: string; route?: string | null; routeTen?: string | null; lop: string | null; ft: boolean; tuan: string; target: string | null; thiTiep?: string | null; mon: string | null; soMt?: number | null; ghiChu?: string | null }): OHen[] {
+export function oHen(c: any, v: { chon: string; route?: string | null; routeTen?: string | null; lop: string | null; ft: boolean; tuan: string; target: string | null; thiTiep?: string | null; mon: string | null; soMt?: number | null; ghiChu?: string | null; /** Lộ trình mới đã mở (làm ngay). */ daMo?: boolean }): OHen[] {
   const cu = c.route ? nhanLoTrinhMt({ route: c.route, routeTen: c.route_ten }) : '';
-  const lan = v.chon === 'lo_trinh_moi' && v.route ? 1 + ((db().prepare('SELECT COUNT(*) AS n FROM learning_cycles WHERE student_id = ? AND route = ? AND route_ten IS ?').get(c.student_id, v.route, v.routeTen ?? null) as any).n as number) : 1;
+  const lan = v.chon === 'lo_trinh_moi' && v.route ? (v.daMo ? 0 : 1) + ((db().prepare('SELECT COUNT(*) AS n FROM learning_cycles WHERE student_id = ? AND route = ? AND route_ten IS ?').get(c.student_id, v.route, v.routeTen ?? null) as any).n as number) : 1;
   const homNay = demoToday(), thi = v.thiTiep ? (v.thiTiep.length === 7 ? nhanThang(v.thiTiep) : ngay(v.thiTiep, homNay)) : null;
   return ([
     v.chon === 'lo_trinh_moi' && v.route ? ['Lộ trình mới', `${nhanLoTrinhMt({ route: v.route, routeTen: v.routeTen, thuTu: lan })}${cu ? ` (trước: ${cu})` : ''}`] : null,
@@ -766,15 +767,26 @@ function moTaHen(c: any, v: { chon: LuaChonSauThi; lopMoiId: number | null; tuan
   if (!lop) return null;
   const o = oHen(c, { chon: v.chon, route: v.lt?.route, routeTen: v.lt?.routeTen, lop: lop.code, ft: !!lop.ft, tuan: v.tuan, target: v.target, thiTiep: v.thiTiep, mon: moi ? v.lt?.monDangKy ?? null : v.mon !== undefined ? v.mon : c.mon_dang_ky ?? null, soMt: v.soMt, ghiChu: v.ghiChu });
   const chung = { lop: lop.id, tuan: v.tuan, o, tuLop: v.lopMoiId && v.lopMoiId !== cuId ? lopCua(cuId)?.code ?? null : null };
-  if (moi) return { ...chung, loai: 'lo_trinh_moi', khoa: khoaHenBuocTiep(c.id), tao: docTaoViec('lo_trinh_moi', v.tao ?? (v.lopMoiId ? undefined : false)), quayLai: v.quayLai };
+  /* N559: GV lớp cũ cũng biết HV sang lộ trình nào, lớp nào, tuần nào (HV Tạm dừng, Lưu trữ: hẹn không đi đường quyết định chuyển lớp). */
+  const kq = moi && chung.tuLop ? chuKqGan(c) : null;
+  if (moi) return { ...chung, loai: 'lo_trinh_moi', khoa: khoaHenBuocTiep(c.id), tao: docTaoViec('lo_trinh_moi', v.tao ?? (v.lopMoiId ? undefined : false)), quayLai: v.quayLai, ...(chung.tuLop ? { lopCu: cuId!, ...(kq ? { phu: [kq.dong] } : {}), gon: gonLtm(o, kq) } : {}) };
   /* HV ở Lưu trữ: Học tiếp cũng là quay lại học, chỉ báo tin (N539 ⑳), không giao việc. */
   return c.em_archived ? { ...chung, loai: 'quay_lai', khoa: khoaHenQuayLai(c.student_id), tao: false } : { ...chung, loai: 'hoc_tiep', khoa: c.id, tao: v.tao === true };
 }
 /** Các ô của lựa chọn đã lưu (`vao`), hẹn đi đường quyết định chuyển lớp: so hai lần lưu để ghi tin Cập nhật. */
-function oCuaVao(c: any, vao: ChonBuocTiepVao | undefined, tuan: string): OHen[] {
+function oCuaVao(c: any, vao: ChonBuocTiepVao | undefined, tuan: string, daMo = false): OHen[] {
   const v = vao ?? {}, lop = lopCua(Number(v.lopMoiId) || c.lop_id), moi = v.chon === 'lo_trinh_moi';
-  return oHen(c, { chon: String(v.chon), route: v.route as string | undefined, routeTen: v.routeTen as string | null | undefined, lop: lop?.code ?? null, ft: !!lop?.ft, tuan, target: v.boTarget ? null : v.mucTieu != null ? String(v.mucTieu) : tgChu(c),
+  return oHen(c, { daMo, chon: String(v.chon), route: v.route as string | undefined, routeTen: v.routeTen as string | null | undefined, lop: lop?.code ?? null, ft: !!lop?.ft, tuan, target: v.boTarget ? null : v.mucTieu != null ? String(v.mucTieu) : tgChu(c),
     thiTiep: typeof v.thiTiep === 'string' ? v.thiTiep : null, mon: v.monDangKy !== undefined ? luuMon(v.monDangKy as MonVao) : moi ? null : c.mon_dang_ky ?? null, soMt: Number(v.soMt) || null, ghiChu: (v.ghiChu as string | undefined) ?? null });
+}
+/** Tin: "LT2 (trước: LT1), Target 7, KQ 6.0". */
+export const gonLtm = (o: readonly OHen[], kq: ReturnType<typeof chuKqGan>): string => { const cua = (n: string) => o.find((x) => x[0] === n)?.[1]; return [cua('Lộ trình mới'), cua('Target') ? `Target ${cua('Target')}` : null, kq?.gon].filter(Boolean).join(', '); };
+/** N559: thông tin của lựa chọn Lộ trình mới sang lớp khác (lộ trình vừa thi `cycleId`, vào lớp từ `tuan`): dòng mô tả việc, chữ gọn cho tin, tên lộ trình. */
+export function thongTinLoTrinhMoi(cycleId: number, tuan: string, v: { tuLop: string; daMo: boolean }): { dong: string[]; gon: string; lt: string } {
+  const c = docLoTrinh(cycleId), o = oCuaVao(c, (JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep).vao, tuan, v.daMo), kq = chuKqGan(c);
+  const dong = o.map(([n, x]) => `- ${n}: ${n === 'Lớp' ? `${v.tuLop} → ${x}` : x}`), i = dong.findIndex((d) => d.startsWith('- Target: '));
+  if (kq) dong.splice(i < 0 ? dong.length : i + 1, 0, kq.dong);
+  return { dong, gon: gonLtm(o, kq), lt: o.find((x) => x[0] === 'Lộ trình mới')?.[1] ?? '' };
 }
 /** Nhật ký Bước tiếp cuối, khi đó là lần bỏ chọn: lúc bỏ, lựa chọn vừa bỏ (`thamSo`), việc của hẹn vừa huỷ — chọn lại đúng hẹn đó ("Hoàn tác" sau Huỷ hẹn) thì việc cũ mở lại. */
 const lanBoCuoi = (cycleId: number): { luc: string; thamSo: string | null; viecHen: ViecHen | null } | null => {
@@ -1080,7 +1092,7 @@ function chonGop(p: Principal, cycleId: number, input: ChonBuocTiepVao) {
   if (!c0 || c0.em_archived || !(input.chon === 'hoc_tiep' && batDauNgay && c0.lop_id || ltmNgay) || !lopMoiId || lopMoiId === c0.lop_id) return chonBuocTiep(p, cycleId, input);
   const conn = db();
   return tx(() => {
-    const ds: DongChup[] = [...dongDaoChuyenNgay(c0.student_id, [c0.lop_id, lopMoiId].filter((x): x is number => !!x)),
+    const ds: DongChup[] = [...dongDaoChuyenNgay(c0.student_id, [c0.lop_id, lopMoiId].filter((x): x is number => !!x), ltmNgay),
       { bang: 'thi_that_lich_su', dk: 'cycle_id = ?', args: [cycleId], k: 'them' },
       { bang: 'cycle_target_revisions', dk: 'cycle_id = ?', args: [cycleId], k: 'them' }, ...dongDaoViecHocTiep(c0)];
     const { kq, g } = chayCoChup(conn, ds, () => { const r = chonBuocTiep(p, cycleId, input); chayHenNgay(); return r; });
