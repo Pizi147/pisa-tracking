@@ -21,6 +21,7 @@ import { CON_LAM, LE_NHAN_TIN, THEO_DOI_CON, baoTheoDoiLo, duongTinViec, nguoiCh
 import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { viecMoCuaTuyen, type KhoaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
 import { ADMIN_ROI, LO_LENH_SQL, O_VIEC_CHINH } from './hieuLuc.ts';
+import type { HtBuoc } from './htBuoc.ts';
 import { xemDuocDongViec } from './mgmttasks.ts';
 
 /** Tuyến dựng sẵn (`yThuc/tuyen.ts`): việc con = bước của tuyến. Còn lại (L32 / L34 — `tuyenLe.ts`): việc con = việc giao tay con (`parent_task_id`). */
@@ -41,7 +42,7 @@ export const CHA_TUYEN_COT = (t: string) => `${t}.tuyen_loai AS cha_tl, ${t}.tuy
     (SELECT full_name FROM users WHERE id = vc_.assignee_user_id) AS nguoi FROM tasks vc_ WHERE vc_.parent_task_id = ${t}.id ORDER BY vc_.due_date IS NULL, vc_.due_date, vc_.id) x_) AS cha_con`;
 export type TuyenCha = { id: number; ten: string; tuyen: KhoaTuyen | null; giaoBoi: string | null; giaoLuc: string | null; lam: string | null; han: string | null; xong: boolean; /** PR-79: đóng vì Dừng — bước Thực hiện là Bỏ, không ✓. */ dung: boolean;
   /** N269 ②: việc tay đã xong — ngày + người bấm Xong cuối (bước Thực hiện có ngày · người như việc máy). */ xongLuc?: string | null; xongBoi?: string | null;
-  con: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string }[] };
+  con: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string; ht?: HtBuoc }[]; /** Đợt 74: ô tròn của bước Thực hiện (chính việc này). */ ht?: HtBuoc };
 export const docTuyenCha = (id: number, ten: string, r: any): TuyenCha => ({ id, ten, tuyen: r.cha_tl && coTuyenDung(r.cha_tl) ? tuyenCua(r.cha_tl, r.cha_tk) : null,
   giaoBoi: r.cha_gb ?? null, giaoLuc: ngayTheoGioVN(r.cha_gl) ?? null,   /* PR-49 ⑧: `created_at` ISO UTC → ngày giờ VN (việc tạo trước 7h không lùi một ngày) */ lam: r.cha_lam ?? null, han: r.cha_han ?? null,
   xong: r.cha_tt === 'done' || r.cha_tt === 'stopped', dung: r.cha_tt === 'stopped', xongLuc: r.cha_tt === 'done' ? r.cha_xl ?? null : null, xongBoi: r.cha_tt === 'done' ? r.cha_xb ?? null : null, con: JSON.parse(r.cha_con ?? '[]') });

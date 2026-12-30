@@ -4,6 +4,7 @@ import type { XemCon } from '../yThuc/viecCuaBuoc.ts';
 import type { PaKy } from '../../../../shared/domain/index.ts';
 
 export type WorkItem = {
+  /** Đợt 74: mấy chữ nội dung, khi một HV có nhiều việc Trao đổi với PH cùng nguồn. */ phanBiet?: string;
   key: string; group: string; urgency: 'overdue' | 'today' | 'normal';
   studentId: number | null; studentName: string;
   classId: number | null; classCode: string | null;

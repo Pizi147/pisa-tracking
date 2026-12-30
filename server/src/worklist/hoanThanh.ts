@@ -21,6 +21,7 @@ import { baoSuaCha, chaSua, docGiuChinhSos, mocTuXongSos, suaMoTaCha } from '../
 import { buocVeTam, loiVeTam } from '../yThuc/sosVeTam.ts';
 import { activeClassOf } from '../yThuc/access.ts';
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
+import { ganHtCha, htViecTay } from './htBuoc.ts';
 import { baoSuaVh, ketQuaVh, vhDaXong } from './mgmttasks.ts';
 import { TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 
@@ -33,13 +34,14 @@ export type DoiHoanThanh = Pick<KhoiGiaoViec, 'loai' | 'id' | 'mo' | 'ketQua' | 
   & Partial<Pick<KhoiGiaoViec, 'han' | 'hanChon'>> & {
     /** N223 ⑤: việc đã ở trạng thái được bấm (bấm đôi / hai người cùng bấm) — web báo "đã xong" rồi tải lại panel, không báo lưu. */
     daCo?: true };
+const kemHtCha = (p: Principal, k: KhoiGiaoViec['khungChinh']) => k && ganHtCha(k, htViecTay(p, k));
 /** Bỏ hoàn thành (`han`): hạn có thể vừa dời (đã qua → hôm nay + 3) — trả hạn mới để panel không đọc lại cả khối. */
 const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string, han = false): DoiHoanThanh => {
   const v = docViec(loai, id);
   const h = han ? hanCua(v) : null;
   const { coKhan, ...phan } = phanHoanThanh(v, tu);
   return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) && !daRutBaoPh(v.row), ...(daRutBaoPh(v.row) && { daRut: true as const }) }, ...phan, ...coTheoTrangThai(p, v, coKhan),
-    khungChinh: v.row.attempt_id ? null : khungChinh(loai, v), ...(h && { han: h.han, hanChon: h.chon }) };
+    khungChinh: v.row.attempt_id ? null : kemHtCha(p, khungChinh(loai, v)), ...(h && { han: h.han, hanChon: h.chon }) };
 };
 
 /** Đợt 28b: câu Kết quả / việc con / khẩn chỉ cần id — đi cùng lượt với câu dòng việc. */

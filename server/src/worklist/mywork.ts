@@ -1,7 +1,7 @@
 import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { boLeadTvv, cnLuatChon, coBoChonNguoi, doiBpxl, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
-import { laMtFt, ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, kemKy, kyKqPaHieuLuc, paKyCua, toiKyGhi, type PaKy, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh } from '../../../shared/domain/index.ts';
+import { laMtFt, ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, kemKy, kyKqPaHieuLuc, paKyCua, toiKyGhi, type PaKy, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh, chuMotDong, ngayNgan } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, docTruoc, motLanTinh, tx } from '../db.ts';
@@ -182,7 +182,8 @@ export type WorkItem = {
   emBoSung?: { id: number; ten: string; lop: string | null; thieu: string }[];
   /** OV-13c (Q4): thứ Hai tuần thi của lượt (Case SOS FT · Nhập điểm) · mức SOS 1/2/3 của Case — khoá dòng gộp (`gopViec.ts`). */
   /** Đợt 50b: tên riêng của bài. */ tenBai?: string;
-  tuanThi?: string | null; sos?: number | null; /** Tình hình học tập: TVV hỏi · GVCN đã trả lời (việc báo PH của TVV). */ nguoiHoi?: string; nguoiTraLoi?: string;
+  tuanThi?: string | null; sos?: number | null; /** Đợt 74: mấy chữ nội dung, khi một HV có nhiều việc Trao đổi với PH cùng nguồn. */ phanBiet?: string;
+  /** Tình hình học tập: TVV hỏi · GVCN đã trả lời (việc báo PH của TVV). */ nguoiHoi?: string; nguoiTraLoi?: string;
   /** OV-13c: Nhập điểm — tuần thi (lưới Lịch Test `LuoiNhung`) + loại bài. */
   periodId?: number | null; kind?: string | null;
   /** OV-13c: Xác nhận PA — loại PA, nội dung máy gán, người dạy đã có (người chung không đè). */
@@ -2606,6 +2607,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     return soHanGio(a.due, a.gio, b.due, b.gio);
   });
 
+  phanBietBaoPh(flat);
   /* PR-GOP (§5): dòng hiển thị — một lớp × một loại việc; `items` giữ từng việc (hồ sơ GV). S11: số việc đếm DÒNG (`demSo`). */
   const dong = dungDong(flat);
   return {
@@ -2664,6 +2666,30 @@ function ganTenNguoi(items: WorkItem[], toi: number, kemVai?: boolean): void {
 }
 
 /** PR-GOP: gộp dòng (hàm chung `gopViecTheoLop`). OV-12h: bỏ Nhắc trên dòng. */
+/**
+ * Đợt 74 (N572, N409): hai việc Trao đổi với PH của một HV cùng nguồn thì hai dòng đọc giống hệt nhau → mỗi dòng thêm mấy chữ của nội dung GV gửi / tên vi phạm,
+ * lấy từ chỗ các nội dung bắt đầu khác nhau (GV hay viết theo mẫu "L: … R: …"); vẫn trùng thì kèm ngày.
+ * Một câu, chỉ khi có dòng trùng.
+ */
+function phanBietBaoPh(items: WorkItem[]): void {
+  const nhom = (ds: WorkItem[], khoa: (x: WorkItem) => string) => { const m = new Map<string, WorkItem[]>(); for (const x of ds) { const k = khoa(x); (m.get(k) ?? m.set(k, []).get(k)!).push(x); } return [...m.values()].filter((v) => v.length > 1); };
+  const nguon = (x: WorkItem) => `${x.studentId}|${x.contextLabel}|${x.nguoiTraLoi ?? ''}|${x.chiNhac ?? ''}`;
+  const trung = nhom(items.filter((x) => x.group === 'bao_ph_yt' && x.studentId !== null && x.viecId), nguon);
+  if (!trung.length) return;
+  const viec = trung.flat();
+  const chu = new Map((db().prepare(`SELECT v.id, COALESCE(th.noi_dung, (SELECT group_concat(COALESCE(vp.ten, vp.description), ', ') FROM violations vp WHERE vp.id = v.nhac_nho_id
+        OR vp.id IN (SELECT mv.violation_id FROM measure_violations mv WHERE mv.measure_id = COALESCE(v.measure_id, v.bao_lai_cua)))) AS chu,
+      COALESCE(th.tao_luc, (SELECT MAX(vp.occurred_on) FROM violations vp WHERE vp.id = v.nhac_nho_id
+        OR vp.id IN (SELECT mv.violation_id FROM measure_violations mv WHERE mv.measure_id = COALESCE(v.measure_id, v.bao_lai_cua))), v.tao_luc) AS ngay
+    FROM viec_bao_ph v LEFT JOIN tinh_hinh_hoc_tap th ON th.id = v.tinh_hinh_id WHERE v.id IN (${DS_JSON})`).all(JSON.stringify(viec.map((x) => x.viecId))) as { id: number; chu: string | null; ngay: string }[]).map((r) => [r.id, r]));
+  for (const ds of trung) {
+    const cau = ds.map((x) => chuMotDong(chu.get(x.viecId!)?.chu));
+    let n = 0; while (cau[0][n] && cau.every((c) => c[n] === cau[0][n])) n++;
+    const muc = cau[0].lastIndexOf(' · ', n), tu = n < 20 || cau.some((c) => c.length === n) ? 0 : muc >= 0 && n - muc < 20 ? muc + 3 : cau[0].lastIndexOf(' ', n) + 1;
+    ds.forEach((x, i) => { const c = cau[i].slice(tu); if (c) x.phanBiet = `${tu ? '…' : ''}${c.length > 40 ? `${c.slice(0, 40).trimEnd()}…` : c}`; });
+  }
+  for (const x of nhom(viec, (y) => `${nguon(y)}|${y.phanBiet ?? ''}`).flat()) x.phanBiet = [x.phanBiet, ngayNgan(chu.get(x.viecId!)?.ngay ?? '')].filter(Boolean).join(' · ') || undefined;
+}
 const dungDong = (items: WorkItem[]): WorkItem[] => longViecConSos(gopViecTheoLop(items, nhanNhomViec) as WorkItem[]);   // YT-3: lồng việc con SOS (shared)
 
 /**

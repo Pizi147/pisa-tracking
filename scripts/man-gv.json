@@ -118,6 +118,7 @@
  "web/src/modules/congViec/chamSpeakingChung.ts",
  "web/src/modules/congViec/dauPanelViec.tsx",
  "web/src/modules/congViec/gioVn.ts",
+ "web/src/modules/congViec/hoanThanhBuoc.tsx",
  "web/src/modules/congViec/khoVuaSinh.ts",
  "web/src/modules/congViec/lamTaiCho.ts",
  "web/src/modules/congViec/mucTask.ts",

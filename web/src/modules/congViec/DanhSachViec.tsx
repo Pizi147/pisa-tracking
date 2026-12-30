@@ -600,7 +600,8 @@ const LA_DEM = /^\d+(?:\/\d+$| )/;
 function chuO(it: WorkItem, muc: string | null, xong: ReadonlySet<string>, daXong: boolean, cha?: readonly string[]): TenViecDu {
   const x = tenViecDu(it.gopHien ? { ...it, con: it.con!.filter((c) => !xong.has(c.key)) } : it, { dauMuc: muc });   // N409: dòng nhóm chỉ tính HV chưa xong
   const giu = (chu: string | null) => (chu && !cha?.includes(chu) ? chu : null);
-  return { viec: giu(x.viec) ?? '', dau: giu(x.dau), nhat: (daXong ? LA_DEM : it.bac ? LA_BAC : null)?.test(x.nhat ?? '') ? null : giu(x.nhat) };
+  const nhat = (daXong ? LA_DEM : it.bac ? LA_BAC : null)?.test(x.nhat ?? '') ? null : giu(x.nhat);
+  return { viec: giu(x.viec) ?? '', dau: giu(x.dau), nhat: ghepChu([nhat, it.phanBiet]) || null };   // Đợt 74: `phanBiet` = hai việc cùng nguồn của một HV khác nhau ở đâu
 }
 const TEN_KN: Record<string, string> = { L: 'Listening', R: 'Reading', W: 'Writing', S: 'Speaking', G: 'Grammar', W1: 'Writing Task 1', W2: 'Writing Task 2' };
 /** N332: việc Case tách theo W1 / W2 thì ô kỹ năng ghi W1 / W2; Case Writing chung và dòng chấm giữ W. Dòng chấm đã xong không có `kyNang` → đọc từ `kns`. */

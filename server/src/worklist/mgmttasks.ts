@@ -25,6 +25,7 @@ import { moTaChinhCua, type MoTaChinh } from './moTaChinh.ts';
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { nguoiO } from './nguoiNhan.ts';
+import { HT_TAY_SQL, ganHtCha, ganTuDong, type HtBuoc } from './htBuoc.ts';
 import { ADMIN_ROI, CN_EM, CON_LAM, KHUNG_SQL, LO_LENH_SQL, O_VIEC_CHINH, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
 import { GhiDao, cauDaoLai, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
@@ -848,24 +849,29 @@ export function mucXemViec(p: Principal, taskId: number): 'du' | 'tuyen' | 'doc'
   return !q?.xem ? false : q.quaTuyen ? 'tuyen' : q.chiDoc ? 'doc' : 'du';
 }
 
+/** Đợt 74: điều nơi gọi đã đọc cùng câu cho cả tập việc — `td` đang theo dõi · `nlx` người lúc xong · `chaGiu` người phụ trách việc chính (`parent_task_id`, chưa Dừng hẳn). */
+type SanXongVh = { td: boolean; nlx: number | null; chaGiu: number | null };
+const giuCha = (p: Principal, t: any, san?: SanXongVh): boolean => (san && t.parent_task_id ? san.chaGiu === p.userId && laHieuLuc(p.userId) : giuViecCha(p, t));
 /** Người cập nhật được việc (tiến độ, Kết quả): Head / Quản trị / CX · người được giao (còn vai — PTA mục 7) · người giữ việc cha. Người theo dõi thì không (mục 8.3). */
-const coTheCapNhat = (p: Principal, t: any): boolean =>
-  coQuyenViec(p, t) || nhuPhuTrach(p, t) || giuViecCha(p, t)
+const coTheCapNhat = (p: Principal, t: any, san?: SanXongVh): boolean =>
+  coQuyenViec(p, t) || nhuPhuTrach(p, t) || giuCha(p, t, san)
   /* N203 #4 (N142): người giao (người tạo) + người phụ trách LÚC XONG (việc đang xong, nay người khác giữ) — còn hoạt động + còn vai ở chi nhánh việc.
      Việc con: quyền theo người ĐANG giữ việc cha (`giuViecCha`), người tạo đã giao cha đi thì thôi (TUYEN-1). */
-  || (((t.created_by === p.userId && !t.parent_task_id && !t.cha_loai) || (t.progress === 'done' && nguoiLucXongVh(t.id) === p.userId)) && laHieuLuc(p.userId, t.branch_id ?? null));
+  || (((t.created_by === p.userId && !t.parent_task_id && !t.cha_loai) || (t.progress === 'done' && (san ? san.nlx : nguoiLucXongVh(t.id)) === p.userId)) && laHieuLuc(p.userId, t.branch_id ?? null));
 /** PR-64 (chủ SP 17/12): người CHỈ theo dõi việc tay (Head / GĐCN / CX ở ô theo dõi — không giao, không phụ trách, không giữ việc chính) không bấm Hoàn thành;
  *  Quản trị giữ quyền. Một câu (`laNguoiTheoDoi`), chỉ khi các vế rẻ chưa loại. */
-const chiTheoDoiVh = (p: Principal, t: any): boolean => viecTayVh(t) && t.assignee_user_id !== p.userId && t.created_by !== p.userId
-  && !can(p, PERMISSIONS.ADMIN_CONFIG, { branchId: t.branch_id ?? null, anyScope: !t.branch_id }) && !giuViecCha(p, t) && !lamThayVh(p, t)
-  && laNguoiTheoDoi('van_hanh', t.id, p.userId, t.branch_id ?? null);
+const chiTheoDoiVh = (p: Principal, t: any, san?: SanXongVh): boolean => viecTayVh(t) && t.assignee_user_id !== p.userId && t.created_by !== p.userId
+  && !can(p, PERMISSIONS.ADMIN_CONFIG, { branchId: t.branch_id ?? null, anyScope: !t.branch_id }) && !giuCha(p, t, san) && !lamThayVh(p, t)
+  && (san ? san.td : laNguoiTheoDoi('van_hanh', t.id, p.userId, t.branch_id ?? null));
+/** Đợt 74 (N574): nút Hoàn thành của việc giao tay (`viewer.canXong`) cho dòng `tasks` nơi gọi đã đọc (`HT_TAY_SQL`). */
+export const coTheXongVh = (p: Principal, t: any, san: SanXongVh): boolean => coTheCapNhat(p, t, san) && !chiTheoDoiVh(p, t, san);
 /** Người phụ trách lúc việc Vận hành xong (lần xong gần nhất): đổi người SAU đó → người cũ của lần đổi đầu tiên, không đổi → người hiện tại. Một câu, chỉ khi việc đang xong. */
 const nguoiLucXongVh = (taskId: number): number | null => {
-  const r = db().prepare(`SELECT COALESCE((SELECT CAST(h.old_value AS INTEGER) FROM task_history h WHERE h.task_id = ?1 AND h.field = 'assignee_user_id' AND h.id > d.id ORDER BY h.id LIMIT 1),
-      (SELECT assignee_user_id FROM tasks WHERE id = ?1)) AS u
-    FROM (SELECT MAX(id) AS id FROM task_history WHERE task_id = ?1 AND field = 'progress' AND new_value = 'done') d WHERE d.id IS NOT NULL`).get(taskId) as { u: number | null } | undefined;
-  return r?.u ?? null;
+  return (db().prepare(`SELECT ${NGUOI_LUC_XONG_VH_SQL('?1')} AS u`).get(taskId) as { u: number | null }).u;
 };
+export const NGUOI_LUC_XONG_VH_SQL = (id: string) => `(SELECT COALESCE((SELECT CAST(h.old_value AS INTEGER) FROM task_history h WHERE h.task_id = ${id} AND h.field = 'assignee_user_id' AND h.id > d.id ORDER BY h.id LIMIT 1),
+      (SELECT assignee_user_id FROM tasks WHERE id = ${id}))
+    FROM (SELECT MAX(id) AS id FROM task_history WHERE task_id = ${id} AND field = 'progress' AND new_value = 'done') d WHERE d.id IS NOT NULL)`;
 
 /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú của việc tay — chữ đang lưu + quyền ghi (`PUT /giao-viec/van_hanh/:id/chu`). */
 export function ketQuaVh(p: Principal, taskId: number): { ten: string; ghiThay: () => void; ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coThe: boolean } {
@@ -926,7 +932,12 @@ const donKhung = (v: ReturnType<typeof docViec>) => {
 export function mgmtTaskDetail(p: Principal, taskId: number) {
   const conn = db();
   /* Đợt 28a (N437): câu đọc không chờ nhau, để gửi trước (`docTruoc`, db.ts) — thân hàm gọi đúng các hàm này. */
-  const docSubs = () => conn.prepare('SELECT * FROM tasks WHERE parent_task_id = ? ORDER BY due_date IS NULL, due_date, id').all(taskId) as any[];
+  /* Đợt 74: việc con, cùng câu có việc chính và các việc cùng việc chính (bước của Tuyến) với dữ liệu quyền Hoàn thành từng việc (`r`). */
+  const docTuyenVc = () => conn.prepare(`WITH c AS (SELECT parent_task_id AS pt, cha_loai AS l, cha_id AS i FROM tasks WHERE id = ?1),
+        x AS (SELECT id FROM tasks WHERE parent_task_id = ?1 UNION SELECT pt FROM c UNION SELECT s.id FROM c JOIN tasks s ON s.parent_task_id = c.pt UNION SELECT s.id FROM c JOIN tasks s ON s.cha_loai = c.l AND s.cha_id = c.i)
+      SELECT t.*, ${HT_TAY_SQL('t', '?2')} AS r FROM x JOIN tasks t ON t.id = x.id ORDER BY t.due_date IS NULL, t.due_date, t.id`).all(taskId, p.userId) as any[];
+  const docSubs = () => docTuyenVc().filter((x) => x.parent_task_id === taskId);
+  const docHt = (ds: any[]) => ganTuDong(p, ds.map((x) => ({ loai: 'mgmt', id: x.id, r: x.r })));
   const docTd = () => conn.prepare(`SELECT t.user_id, t.nguon, u.full_name FROM viec_theo_doi t LEFT JOIN users u ON u.id = t.user_id
       WHERE t.loai = 'van_hanh' AND t.ref_id = ? AND t.nguon != 'qua_han' ORDER BY t.id`).all(taskId) as any[];   // PR-B: báo quá hạn không hiện ở ô Theo dõi
   /* VH-2 (V3): lịch sử đổi người · nhóm · hạng mục · lặp (`task_history`, cùng câu với lịch sử hạn) + theo dõi (`viec_giao_lan`) — +1 câu. */
@@ -990,7 +1001,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   const docConXoa = () => (conn.prepare(`${CAY_VH('?1')} SELECT COUNT(*) AS n FROM cay_`).get(taskId) as { n: number }).n;
   const xoaDuoc = (t: any) => quyenXoaViec(p, t) && chanXoaViec(t) === null;
   const docHuyChuyen = (t: any) => (closed(t.progress) ? [] : lenhHuyDuoc(p, t));
-  const viecDoc = [gioHanLo, cua, () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
+  const viecDoc = [gioHanLo, cua, () => docHt(docTuyenVc()), () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
     docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase, demoToday, docMoTaSom, docQuyenChinh,
     () => { const t = docTask(taskId), lan = docLanTd(); docTen(t, docSubs(), docHist(), lan, mdCua(t, docTd(), lan), docNguoiChinh(t, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null)); }, () => { const { t, q } = cua(); docMoTaChinh(t, q.phuTrach && t.assignee_user_id === p.userId, t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null); }, () => docSubs().length && docConXoa(), () => xoaDuoc(docTask(taskId)), () => docHuyChuyen(docTask(taskId))];
   docTruocSauCong(cua, () => viecDoc);
@@ -999,8 +1010,9 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   if (q.chiDoc) docTruoc(viecDoc);   // xem nhờ danh sách: cổng dài hơn mức `docTruocSauCong` chạy thử, phần dữ liệu vẫn đi chung lượt
   const coQuyen = q.quanLy, capNhat = coTheCapNhat(p, t);
 
-  const subs = docSubs(), td = docTd(), hist = docHist(), lanTd = docLanTd();
+  const vc = docTuyenVc(), subs = vc.filter((x) => x.parent_task_id === taskId), td = docTd(), hist = docHist(), lanTd = docLanTd();
   const chaViec = t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null;
+  const ht = docHt(vc);   // Đợt 74
   const nguoiChinh = docNguoiChinh(t, chaViec);
   const md = mdCua(t, td, lanTd), names = docTen(t, subs, hist, lanTd, md, nguoiChinh);
   const today = demoToday();
@@ -1076,12 +1088,12 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
         classCode: lopId ? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(lopId) as any)?.code ?? null : null,
         /** CHA-CON: việc cha trực tiếp — panel con một bấm về cha. */
         /* N212: + tuyến của việc chính (cùng câu) — panel việc con vẽ khối Tuyến của việc chính, nút "Quay lại việc chính". */
-        cha: cha ? { id: cha.id as number, title: cha.title as string, tuyen: docTuyenCha(cha.id, cha.title, cha) } : null };
+        cha: cha ? { id: cha.id as number, title: cha.title as string, tuyen: ganHtCha(docTuyenCha(cha.id, cha.title, cha), ht) } : null };
     })(),
     /** N222 ② (B2): việc con tay gắn việc chính KHÁC loại (`cha_loai`) — "‹ Quay lại việc chính" + khối Tuyến của việc chính (cùng khoá tuyến panel việc chính đọc). */
     /** N573: việc con giao tay — chữ người gõ + tệp của việc chính (web: dòng gập sẵn trước Mô tả việc con). */
     moTaChinh: docMoTaChinh(t, q.phuTrach && t.assignee_user_id === p.userId, chaViec),
-    chaViec: chaViec && { ...chaViec, nguoi: undefined, doc: undefined, mo: undefined },   // người của việc chính đã ở `theoDoi`
+    chaViec: chaViec && { ...chaViec, con: chaViec.con.map(ht), nguoi: undefined, doc: undefined, mo: undefined },   // người của việc chính đã ở `theoDoi`
     /** PR-C: + lớp đang học — đầu panel việc một HV ghi "HV · lớp" như việc máy. */
     hocVien: docHv(),
     taskType: t.task_type,
@@ -1116,7 +1128,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
         mimeType: a.mime_type ?? null, sizeBytes: a.size_bytes ?? null, uploadedBy: a.uploaded_by, uploadedByName: a.uploader_name ?? null, createdAt: a.created_at, khoi: a.khoi ?? null })),
     openSubTitles: openSubs.map((x) => x.title as string),
     subtasks: subs.map((x) => ({
-      id: x.id, title: x.title, due: x.due_date ?? null, gio: gioHan('van_hanh', x.id, x.due_date), progress: x.progress,
+      id: x.id, ht: ht(x).ht as HtBuoc | undefined, title: x.title, due: x.due_date ?? null, gio: gioHan('van_hanh', x.id, x.due_date), progress: x.progress,
       progressLabel: TASK_PROGRESS_LABEL[x.progress as TaskProgress] ?? x.progress,
       assigneeUserId: x.assignee_user_id, assigneeName: names.get(x.assignee_user_id) ?? null,
       stopReason: x.stop_reason ?? null,

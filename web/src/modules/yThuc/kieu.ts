@@ -93,10 +93,13 @@ export type BaoPhLan = {
 
 /** TUYEN-0 (`server/src/yThuc/tuyen.ts`) — chỉ phần web đọc (khối Tuyến `KhoiTuyen.tsx`). */
 export type TrangThaiBuoc = 'xong' | 'dang' | 'cho' | 'bo' | 'tam_dung';
+/** Khớp `HtBuoc` ở `server/src/worklist/htBuoc.ts`: `kq` còn thiếu Kết quả · `pb` bản việc giao tay đang xem · `cb` việc giao tay chưa bắt đầu. */
+export type HtBuoc = { kq?: true; pb?: string | null; cb?: true };
 export type BuocTuyen = {
   khoa: string; ten: string; trangThai: TrangThaiBuoc; chiTiet: string | null; nguoi: string | null; laToi: boolean;
   ngay: string | null; han: string | null; /** N326: giờ của hạn. */ gio?: string | null; cha: string | null; cungLuc: boolean; coNoiDung: boolean; khongQuyen: boolean; noiDung?: string;
   /** N434: không tính vào "Xong a/b". */ khongDem?: true;
+  /** Đợt 74 (N574): có = người xem bấm ô tròn để Hoàn thành / Mở lại (máy chủ tính, `htBuoc.ts`). */ ht?: HtBuoc;
   /** L14 (mockup c1): nhãn của `noiDung` theo loại bước — khớp `NhanNd` ở máy chủ; không có = "Nội dung". */
   nhanNd?: 'ket_qua' | 'ghi_chu' | 'ly_do' | 'tra_loi' | 'vi_pham';
   /** Việc lưu sẵn của bước (máy chủ `ViecBuoc`) — TUYEN-3: panel Đang theo dõi mở nội dung việc đang ở. N152: `xem` = chỉ xem qua tuyến này (panel chỉ đọc). */
@@ -113,7 +116,7 @@ export type BuocTuyen = {
 };
 export type BuocDoi = { id: number; ten: string; trangThai: 'mo' | 'xong' | 'bo' | 'cho'; lyDo: string | null; /** Hạn Head duyệt của phần đang chờ. */ han: string | null; /** Tích / bỏ tích được. */ sua: boolean; /** Bỏ thẳng, không qua Head. */ thang: boolean };
 export type Tuyen = {
-  loai: string; khoa: string; tieuDe: string; em: { id: number; ten: string; lop: string | null };
+  loai: string; khoa: string; tieuDe: string; /** null = tuyến của lớp (Chuyển lớp nhiều HV, Đổi GV). */ em: { id: number; ten: string; lop: string | null } | null;
   buoc: BuocTuyen[]; xong: number; tong: number; soDang: number; ketThuc: boolean;
   /** Tên một Head chi nhánh em (`headCua`, N74) — tuyến "đang chờ xử lý". */ head?: string | null;
   /** PR-47 (b): id người có bước trong tuyến — chỉ `GET /tuyen/:loai/:khoa`; ô người phụ trách "+ Việc con" đưa họ lên đầu. */ nguoiIds?: number[];

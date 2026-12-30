@@ -3,6 +3,7 @@
  * import (access → giaoViec → phoiHop → metrics đọc hằng của phoiHop trước khi khởi tạo). `giaoViec.ts` xuất lại.
  */
 import { db } from '../db.ts';
+import { nho } from '../platform/nguCanhRequest.ts';
 
 /** Câu SQL: tài khoản `uid` đang hoạt động + có vai đang hiệu lực ở chi nhánh `cn` (hoặc vai toàn hệ thống). */
 export const HOAT_DONG_O = (uid: string, cn: string) => `EXISTS (SELECT 1 FROM users u_ JOIN user_roles ur_ ON ur_.user_id = u_.id WHERE u_.id = ${uid}
@@ -23,7 +24,8 @@ export const ADMIN_ROI = (c: string) => `(${c}.title LIKE '${DAU_ADMIN}%' AND ${
 /** Câu SQL (N570 ③): `uid` còn làm việc và có vai ở một chi nhánh liên quan của việc chính tuyến `v`. */
 export const O_VIEC_CHINH = (uid: string, v: string) => `EXISTS (SELECT 1 FROM users u_ JOIN user_roles ur_ ON ur_.user_id = u_.id WHERE u_.id = ${uid} AND u_.status = 'active' AND u_.deleted_at IS NULL AND ur_.status = 'active'
   AND (ur_.branch_id IS NULL OR ur_.branch_id IN (${CN_VIEC_CHINH(v)})))`;
-export const conLam = (uid: number) => (db().prepare(`SELECT ${CON_LAM('?')} AS ok`).get(uid) as any).ok === 1;
+/* Đợt 74: nhớ một request GET (hỏi cho từng bước của Tuyến), request ghi hỏi thẳng. */
+export const conLam = (uid: number): boolean => nho(`gv:con-lam:${uid}`, () => (db().prepare(`SELECT ${CON_LAM('?')} AS ok`).get(uid) as any).ok === 1);
 /** Câu SQL: chi nhánh HIỆN TẠI của em `sid` (lớp đang học, không có → hồ sơ) — như `CHI_NHANH_EM`, theo biểu thức id em. */
 export const CN_EM = (sid: string) => `COALESCE((SELECT c_.branch_id FROM enrollments e_ JOIN classes c_ ON c_.id = e_.class_id WHERE e_.student_id = ${sid} AND e_.status = 'active'
   ORDER BY e_.id DESC LIMIT 1), (SELECT s_.branch_id FROM students s_ WHERE s_.id = ${sid}))`;

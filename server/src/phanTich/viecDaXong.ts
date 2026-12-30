@@ -480,9 +480,10 @@ export function chotTruocDoiNguoi(o: { cns?: readonly (number | null | undefined
  * `boNguoiLucXong`). Rà PTA 2: tài khoản còn hoạt động + còn vai ở chi nhánh của việc. N287: người từng được CHỌN TAY cho việc này (`viec_giao_lan`) không xét chi nhánh.
  */
 export const laNguoiLucXong = (uid: number, khoa: string, loai: string): boolean =>
-  !!db().prepare(`SELECT 1 FROM viec_xong_nguoi x WHERE x.khoa = ?1 AND x.nguoi = ?2 AND (${HOAT_DONG_O('x.nguoi', 'x.cn')} OR (${CON_LAM('x.nguoi')}
-      AND EXISTS (SELECT 1 FROM viec_giao_lan l WHERE l.loai = ?3 AND l.ref_id = ?4 AND l.truong = 'phu_trach' AND l.moi = ?5)))`)
-    .get(khoa, uid, loai, Number(khoa.slice(khoa.indexOf(':') + 1)), String(uid));
+  !!db().prepare(`SELECT 1 WHERE ${LUC_XONG_SQL('?1', '?2', '?3', '?4')}`).get(khoa, uid, loai, Number(khoa.slice(khoa.indexOf(':') + 1)));
+/** Câu con của `laNguoiLucXong` (Đợt 74: ô tròn trong Tuyến hỏi mọi bước trong một câu). */
+export const LUC_XONG_SQL = (khoa: string, uid: string, loai: string, ref: string) => `EXISTS (SELECT 1 FROM viec_xong_nguoi x WHERE x.khoa = ${khoa} AND x.nguoi = ${uid} AND (${HOAT_DONG_O('x.nguoi', 'x.cn')} OR (${CON_LAM('x.nguoi')}
+      AND EXISTS (SELECT 1 FROM viec_giao_lan l WHERE l.loai = ${loai} AND l.ref_id = ${ref} AND l.truong = 'phu_trach' AND l.moi = CAST(x.nguoi AS TEXT)))))`;
 
 /** Cửa sổ HẠN đọc khi chốt người lúc xong (`chotTruocDoiNguoi`): hạn cách hôm nay ≤ 60 ngày. Danh sách việc đã xong (`viecXongCua`) không dùng — lọc theo ngày xong (N175). */
 export const VUA_XONG_HAN_NGAY = 60;

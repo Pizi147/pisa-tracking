@@ -38,6 +38,7 @@ import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, coTvvO, headCua } from '../worklist/nguoiNhan.ts';
 import { gvcnCuaLop, theoDoiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
+import { HT_TAY_SQL, HT_VIEC_SQL, ganHtTuyen, type DongHt, type HtBuoc } from '../worklist/htBuoc.ts';
 import { DAU_ADMIN, DAU_GVCN } from '../worklist/tuyenLe.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
 import { caseMoLo, caseTrongDong, chaChoKhung, chaCuaLuot, docChaCuaLuot, xemCaseHv, type ChaSos } from './sosCha.ts';
@@ -77,6 +78,7 @@ export type BuocTuyen = {
   /** N434: không tính vào "Xong x/y" (bước Chọn bước SOS đã xong, bước bỏ chờ duyệt) · `may`: máy mở tuyến hộ (web ghi "Máy"). */ khongDem?: true; may?: true;
   /** S11 (mockup v35 c1, L14): trường riêng theo loại bước — web hiện ở phần ˅ (chỉ điều dòng chưa ghi). Cùng quyền đọc nội dung của bước; không có thì không gửi. */
   them?: TruongBuoc;
+  /** Đợt 74 (N574): người xem bấm Hoàn thành / Mở lại ngay ở ô tròn của bước. Chỉ đường đọc MỘT tuyến. */ ht?: HtBuoc;
 };
 export type NhanNd = 'ket_qua' | 'ghi_chu' | 'ly_do' | 'tra_loi' | 'vi_pham';
 /** "Máy báo SOS": Điểm (`diem`) · Thiếu (`thieu`, kỹ năng −x) · Xếp lịch họp / GĐCN ghi kết quả / TVV trao đổi với PH của lượt: Lịch họp (`lichHop`, `doi` = lần dời gần nhất). */
@@ -138,6 +140,7 @@ type BuocNoi = Omit<BuocTuyen, 'laToi' | 'coNoiDung' | 'khongQuyen' | 'noiDung' 
 type TuyenNoi = Omit<Tuyen, 'buoc' | 'xong' | 'tong' | 'soDang' | 'dangO' | 'ketThuc' | 'ketThucLuc' | 'head' | 'lop' | 'phuTrachChinh'> & { buoc: BuocNoi[]; luc: string | null; tvv: number | null; cn: number | null;
   /** Đợt 41b: dòng chọn của lượt SOS (`dungPhoiHop`): số bước chạy / tổng lúc mở tuyến, thẻ `bo_buoc_sos` đang chờ. */ chonSos?: { row: any; dem: [number, number] | null; the: [number, string | null, number] | null };
   /** N541: SOS về tạm, ngày rút việc. */ veTam?: string | null;
+  /** Đợt 74: dữ liệu quyền Hoàn thành của mọi việc trong tuyến (`themViecCon` cho một người xem). */ ht?: DongHt[];
   /** Đợt 42a: các dòng việc của lượt SOS mà tuyến đang hiện (khung "Đổi bước", `buocDoi`). */ hangSos?: any[]; /** Số MT, mức SOS của lượt (dòng Đang theo dõi). */ luotSos?: { mt: number; sos: number | null }; /** Bậc vi phạm của tuyến; `neu` = bậc nếu xử lý, GVCN chưa quyết (dòng Đang theo dõi). */ bac?: { ten: string; neu?: true };
   lop?: Tuyen['lop']; /** N204: mã lớp đích (Chuyển lớp — gộp khung lô). */ dich?: string | null;
   /** N204 H1: dựng theo lô (`dungChuyenLop` `theoLo`) — lệnh neo của khung + hạn bàn giao môn của lệnh. */ neo?: number; hanGvbm?: string | null; /** LPB-0: phụ trách chính (có mặt cả tuyến). */ chinh?: { id: number; ten: string } | null; /** LPB-0: khoá lô chuyển lớp (lớp nguồn × ngày ra lệnh) — Đang theo dõi một dòng mỗi lô. */ lo?: string;
@@ -1100,8 +1103,9 @@ const khongPhaiCon = (b: Pick<BuocNoi, 'viec'>) => b.viec?.loai !== 'mgmt';
  * PR-79 (N137, N212): việc con giao tay (`tasks.cha_loai` × `cha_id`) là bước dưới bước của việc chính — mọi panel của tuyến cùng các hàng, cùng số; người nhận ngoài lớp
  * có mặt trong tuyến (thấy HV, việc chính). MỘT câu cả lô (`idx_task_cha`). Không bọc `viecMoCuaTuyen` / `nguoiCuaTuyen`: tự xong + quyền bình luận giữ nguyên.
  * Bỏ qua `ban_giao_mon` (id bước = lớp nguồn, `cha_id` = dòng `viec_ban_giao_mon`); việc con của khung Vận hành (`parent_task_id`) web ghép từ `cha.con`.
+ * Đợt 74: `nguoi` (đọc MỘT tuyến) → cùng câu mang dữ liệu quyền Hoàn thành của mọi việc trong tuyến với người đó (`ht`); `chiTay` = chỉ của việc con giao tay.
  */
-function themViecCon(ts: TuyenNoi[]): TuyenNoi[] {
+function themViecCon(ts: TuyenNoi[], nguoi?: number, chiTay = false): TuyenNoi[] {
   const noi = new Map<string, { t: TuyenNoi; khoa: string | null }[]>();
   const ghi = (t: TuyenNoi, loai: string, id: number, khoa: string | null) => {
     const k = `${loai}:${id}`, ds1 = noi.get(k) ?? noi.set(k, []).get(k)!;
@@ -1120,11 +1124,13 @@ function themViecCon(ts: TuyenNoi[]): TuyenNoi[] {
       UNION ALL SELECT 'xu_ly', m.student_id, 'xu_ly_xong', m.id FROM json_each(?1) j JOIN discipline_measures m ON m.id = json_extract(j.value, '$[1]')
         WHERE json_extract(j.value, '$[0]') = 'xu_ly_xong' AND m.id = (SELECT MAX(x.id) FROM discipline_measures x WHERE x.student_id = m.student_id AND x.status != 'nhap')
           AND NOT EXISTS (SELECT 1 FROM viec_xu_ly v WHERE v.id = m.student_id AND v.trang_thai = 'mo'))
-    SELECT k.kl || ':' || k.ki AS k, t.id, t.title AS ten, t.progress AS tt, t.due_date AS han, t.assignee_user_id AS u, u.full_name AS nguoi
+    SELECT k.kl || ':' || k.ki AS k, t.id, t.title AS ten, t.progress AS tt, t.due_date AS han, t.assignee_user_id AS u, u.full_name AS nguoi, 'mgmt' AS loai, ${nguoi ? HT_TAY_SQL('t', '?2') : 'NULL'} AS r
       FROM k CROSS JOIN tasks t ON t.cha_loai = k.l AND t.cha_id = k.i LEFT JOIN users u ON u.id = t.assignee_user_id
-     WHERE k.l != 'xu_ly' OR k.kl = 'xu_ly_xong' OR EXISTS (SELECT 1 FROM viec_xu_ly v WHERE v.id = k.i AND v.trang_thai = 'mo') ORDER BY t.id`)
-    .all(JSON.stringify([...noi.keys()].map((k) => [k.split(':')[0], Number(k.split(':')[1])]))) as { k: string; id: number; ten: string; tt: string; han: string | null; u: number | null; nguoi: string | null }[];
-  for (const r of rows) for (const { t, khoa } of noi.get(r.k)!) {
+     WHERE k.l != 'xu_ly' OR k.kl = 'xu_ly_xong' OR EXISTS (SELECT 1 FROM viec_xu_ly v WHERE v.id = k.i AND v.trang_thai = 'mo')${nguoi && !chiTay ? `
+    UNION ALL SELECT NULL, h_.id, NULL, NULL, NULL, NULL, NULL, h_.loai, h_.r FROM (${HT_VIEC_SQL()}) h_` : ''} ORDER BY 2`)
+    .all(JSON.stringify([...noi.keys()].map((k) => [k.split(':')[0], Number(k.split(':')[1])])), ...(nguoi ? [nguoi] : [])) as { k: string | null; id: number; ten: string; tt: string; han: string | null; u: number | null; nguoi: string | null; loai: string; r: string }[];
+  if (nguoi) for (const t of ts) t.ht = rows;
+  for (const r of rows) if (r.k) for (const { t, khoa } of noi.get(r.k)!) {
     const cua = r.u ? [r.u] : [];
     const moi = buoc({ khoa: `vc:${r.id}`, ten: r.ten, trangThai: r.tt === 'done' ? 'xong' : r.tt === 'stopped' ? 'bo' : 'dang', nguoi: r.nguoi ?? 'chưa giao', han: r.han, cha: khoa,
       viec: { loai: 'mgmt', id: r.id }, ids: cua, pt: cua, toi: cua });
@@ -1204,7 +1210,7 @@ const gioBuocLo = () => {
 /** Dựng tuyến + cổng xem. Không có / ngoài quyền cùng 404 (không lộ có hay không); PR-38c (agent PR-40): lời "Bạn không xem được việc này." thay
  *  "Không tìm thấy tuyến việc." — người mở link chuông ngoài quyền đọc được lý do. */
 function tuyenXem(p: Principal, k: KhoaTuyen) {
-  const t = themViecCon(dungLo([k]))[0];
+  const t = themViecCon(dungLo([k]), p.userId)[0];
   if (!t || !xemKhung(p, t)) throw notFound(KHONG_XEM_TUYEN);
   return t;
 }
@@ -1220,7 +1226,7 @@ export const dungTuyen = (p: Principal, k: KhoaTuyen): Tuyen => motTuyen(p, tuye
  * CHỈ đường đọc này: mở việc của bước (`tuyenXem`), theo dõi, bình luận, tệp vẫn theo cổng cũ.
  */
 export function xemTuyen(p: Principal, k: KhoaTuyen): Tuyen {
-  const t = themViecCon(dungLo([k]))[0];
+  const t = themViecCon(dungLo([k]), p.userId)[0];
   if (t && xemKhung(p, t)) return motTuyen(p, t);
   if (t && giuNhanThongTin(p, k)) return tienTrinh(p, t);
   throw notFound(KHONG_XEM_TUYEN);
@@ -1297,7 +1303,8 @@ function buocDoi(p: Principal, t: TuyenNoi): BuocDoi[] {
 /** Các bước của lượt đọc lại từ DB (trong giao dịch của `doiBuoc`). */
 export const docBuocDoi = (p: Principal, attemptId: number): BuocDoi[] => { const t = dungPhoiHop([attemptId], demoToday())[0]; return t ? buocDoi(p, t) : []; };
 const caseCuaCha = (p: Principal, sid: number, cua: readonly { id: number }[]) => { const ids = new Set(cua.map((c) => c.id)); return listCases(p, { studentId: sid }).rows.filter((c) => ids.has(c.id)); };
-const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
+const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => ganHtTuyen(p, kemChaTho(p, tn), tn.ht ?? []);
+const kemChaTho = (p: Principal, tn: TuyenNoi): Tuyen => {
   const t = xuat(p, tn);
   /* PR-20b (N242): khung việc chính của lần chuyển (cùng câu `TU_CHINH.ban_giao` của giaoViec: lệnh trong lô của neo) — một câu, chỉ khi mở một tuyến. */
   if (t.loai === 'chuyen_lop_lo') {
@@ -1387,7 +1394,7 @@ export const XL_CUA_VI_PHAM = (v: string, luc: string) => `COALESCE((SELECT MAX(
   WHERE mv.violation_id = ${v} AND m_.status != 'nhap'))`;
 
 /** Trường `tuyen` của đường panel — tuyến ngoài quyền → null (không lộ khung). `k` đã biết (panel đọc sẵn) thì 0 câu tìm khoá (P2-9). */
-export const tuyenTheoKhoa = (p: Principal, k: KhoaTuyen | null): Tuyen | null => { const t = k ? themViecCon(dungLo([k]))[0] : null; return t && xemKhung(p, t) ? kemCha(p, t) : null; };
+export const tuyenTheoKhoa = (p: Principal, k: KhoaTuyen | null): Tuyen | null => { const t = k ? themViecCon(dungLo([k]), p.userId)[0] : null; return t && xemKhung(p, t) ? kemCha(p, t) : null; };
 /** Đợt 28b (`docTruoc`): câu đọc của `tuyenTheoKhoa` không chờ nhau, khi đã biết khoá và HV. */
 export function docTuyen(p: Principal, k: KhoaTuyen, sid: number): (() => unknown)[] {
   const ra: (() => unknown)[] = [() => tuyenTheoKhoa(p, k), () => napTruocPhamVi([sid])];
@@ -1441,9 +1448,10 @@ const khoaCuaEm = (p: Principal, sid: number): KhoaTuyen[] =>
     .filter((r) => r.l === 'vi_pham' || xemYThucHv(p, sid))   // N287: người được giao việc Vi phạm mà không xem được HV → chỉ tuyến Vi phạm
     .map((r) => ({ loai: r.l, khoa: String(r.k) }));
 export function tuyenCuaEm(p: Principal, sid: number): { tuyen: Tuyen | null; chuoiTuyen: TomTuyen[] } {
-  const ra = dungTuyenLo(p, [{ loai: 'vi_pham', khoa: `em${sid}` }, ...khoaCuaEm(p, sid)]);
-  const cho = ra.find((t) => t.khoa === `em${sid}`) ?? null;
-  return { tuyen: cho, chuoiTuyen: ra.map(tomTat) };
+  /* Tuyến chờ xử lý chỉ có việc con giao tay là có ô bấm (Đợt 74). */
+  const ts = themViecCon(dungLo([{ loai: 'vi_pham', khoa: `em${sid}` }, ...khoaCuaEm(p, sid)]), p.userId, true).filter((t) => xemKhung(p, t)), ra = ts.map((t) => xuat(p, t));
+  const i = ra.findIndex((t) => t.khoa === `em${sid}`);
+  return { tuyen: i < 0 ? null : ganHtTuyen(p, ra[i], ts[i].ht ?? []), chuoiTuyen: ra.map(tomTat) };
 }
 
 /** Đợt 28b (`docTruoc`): câu đọc của `dungTuyenLo` không chờ nhau — mỗi loại tuyến một câu dựng, bảng vai · theo dõi · khẩn đọc một lần. `keys` là hàm (khoá đọc từ câu trước). */
@@ -1455,7 +1463,7 @@ export function docTuyenLo(p: Principal, keys: () => readonly KhoaTuyen[]): (() 
     ...[() => theoDoiCua(p), nguoiVai, () => headCua(null), khanCua].map((f) => () => { if (keys().some((k) => !k.khoa.startsWith('em')) || emChoXuLy(cho(), homNay).can.length) f(); })];
 }
 export const docTuyenEm = (p: Principal, sid: number): (() => unknown)[] => [() => tuyenCuaEm(p, sid),
-  ...docTuyenLo(p, () => { napTruocPhamVi([sid]); return [{ loai: 'vi_pham', khoa: `em${sid}` }, ...khoaCuaEm(p, sid)]; })];
+  ...docTuyenLo(p, () => { napTruocPhamVi([sid]); return [{ loai: 'vi_pham', khoa: `em${sid}` }, ...khoaCuaEm(p, sid)]; }).slice(1)];   // câu dựng cả lô đã nằm trong `tuyenCuaEm`
 
 /**
  * Hồ sơ lớp › Ý thức (v31 a1, dòng `DongYt31`): tóm tắt tuyến (chuỗi chấm · bước đang ở · việc của bước · hạn) của MỌI tuyến còn mở trong bảng — HV chờ xử lý
