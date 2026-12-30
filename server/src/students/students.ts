@@ -3,7 +3,7 @@ import { khoaDauVao } from '../../../shared/domain/lienHe.ts';
 import { DS_JSON, db, docTruocGhi, tx } from '../db.ts';
 import { thoiHenQuayLai } from '../worklist/viecHen.ts';
 import { viecKhiTraHen } from './trangThaiHv.ts';
-import { dongLoTrinh, dongXemMtThem, dungTuyenLe, ghiKetThucHoc, tuyenLeHv, type HenVuaBo } from '../worklist/tuyenLe.ts';
+import { baoLopCuLtm, dongLoTrinh, gonLoTrinh, dongXemMtThem, dungTuyenLe, ghiKetThucHoc, tuyenLeHv, type HenVuaBo } from '../worklist/tuyenLe.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { BO_MT_THEM_SQL, laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet, tenRoute } from '../../../shared/domain/index.ts';
@@ -25,6 +25,7 @@ import { currentCycle, docDuKienThi, docTarget, examPlanOf } from '../fasttrack/
 import { isRatioCycle } from '../normal/regular.ts';
 import {
   apDungMotDong, danhSachLopDich, doiTg, lopDichHopLe, lopHienTaiCua, moLoTrinhMoi, thongBaoChuyenVao, type LoTrinhMoiSauThi,
+  chuKqGan,
 } from '../classes/luatLoTrinh.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
@@ -561,6 +562,8 @@ export function hocLai(p: Principal, studentId: number, o: {
     let loTrinhKhoiPhuc: number[] = [];
     let cycleId: number | null = cuCycle?.id ?? null;
     let dichLich: DichLich = [];
+    const kq = o.sauThi?.cuoiId ? chuKqGan(conn.prepare('SELECT * FROM learning_cycles WHERE id = ?').get(o.sauThi.cuoiId)) : null;   // N559
+    let ltm: string | null = null;
     let tgDoi = doiTg(null, null);   // OV-13o: lộ trình mới ở lớp mới đổi Target / KCK → Lịch sử sửa có dòng
     if (lopMoi && denLop) {
       /* ghi danh cũ + lộ trình cũ ở nguyên; ghi danh mới + lộ trình mới */
@@ -571,9 +574,10 @@ export function hocLai(p: Principal, studentId: number, o: {
       sauDoiChiNhanhEm([studentId], p.userId, sangCn ? [studentId] : []);   // GV-1 (rà PTA C): nhận lại em vào lớp (có thể chi nhánh khác) — phần Meeting, người được giao, theo dõi GVCN
       moi.loTrinhId = cycleId = moLoTrinhMoi(p, { sid: studentId, ngay: date, toClass: lopMoi, tuLop, denLop, cuCycle, target: tg?.target ?? null, kck: !!tg?.kck, thangThi, sauThi: o.sauThi, resetBac: o.resetBac }).moiId;
       tgDoi = doiTg(cuCycle, conn.prepare('SELECT target_score, khong_cam_ket FROM learning_cycles WHERE id = ?').get(moi.loTrinhId) as any);
+      if (o.sauThi) ltm = gonLoTrinh(moi.loTrinhId!, kq?.gon);
       thongBaoChuyenVao({
         sid: studentId, tenHocVien: s.full_name, enrollmentMoiId: moi.ghiDanhId, actorUserId: p.userId,
-        tuMa: enr.code, tuChiNhanh: enr.branch_name, lyDo, denLop: { id: lopMoi.id, code: lopMoi.code, branchId: lopMoi.branch_id },
+        tuMa: enr.code, tuChiNhanh: enr.branch_name, lyDo, ltm, denLop: { id: lopMoi.id, code: lopMoi.code, branchId: lopMoi.branch_id },
       });
     } else {
       if (!o.lopKetThucDuoc) for (const l of lopDong) lopMoLai.push({ id: l.class_id, finishedAt: moLaiLop(p, l.class_id, { lyDo: `Học lại: ${s.full_name}` }).finishedAt });
@@ -611,7 +615,10 @@ export function hocLai(p: Principal, studentId: number, o: {
     /* S3 L32 (lộ trình mới) / L34 (học lại về lộ trình cũ): việc chính + GVCN · BPXL nhận thông tin, hoặc chỉ chuông. */
     /* N227: mô tả ghi lộ trình (+ trước) · Target · lớp trước (sang lớp mới) · tuần bắt đầu (mã tuần) · lý do. */
     const lopViec = { lop: lopMoi?.code ?? (khoiPhuc[0] ? enr.code : null), tuLop: lopMoi && khoiPhuc[0] ? enr.code : null };   // N227: "Lớp: {cũ} → {mới} · …"
-    if (o.baoSau) { /* nơi gọi báo */ } else if (moi.loTrinhId) tuyenLeHv(p, 'lo_trinh_moi', studentId, moi.loTrinhId, dongLoTrinh(conn, 'lo_trinh_moi', moi.loTrinhId, { ngay: date, lyDo, ...lopViec }), o.taoViec, !!lopMoi, o.vaoLop, { quayLai: !!(o.quayLai || o.baoDu) });
+    if (o.baoSau) { /* nơi gọi báo */ } else if (moi.loTrinhId) {
+      const luc = nowIso(), giao = tuyenLeHv(p, 'lo_trinh_moi', studentId, moi.loTrinhId, [...dongLoTrinh(conn, 'lo_trinh_moi', moi.loTrinhId, { ngay: date, lyDo, ...lopViec }), ...(kq ? [kq.dong] : [])], o.taoViec, !!lopMoi, o.vaoLop, { quayLai: !!(o.quayLai || o.baoDu) });
+      if (lopMoi && o.sauThi) baoLopCuLtm(p, { sid: studentId, ten: s.full_name, khoa: moi.loTrinhId, lop: enr.class_id, vaoLop: lopMoi.code, ngay: date, gon: ltm! }, luc, giao);
+    }
     else tuyenLeHv(p, 'quay_lai', studentId, studentId, [...dongLoTrinh(conn, 'quay_lai', loTrinhKhoiPhuc[0] ?? null, { ngay: date, lyDo, ...lopViec }), ...dongXemMtThem(studentId, date)], o.taoViec, !!lopMoi);
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });

@@ -284,8 +284,9 @@ export async function runPrDot62iTests(t: any) {
       luu(A); luu(B);
       let mo = viec(x.sid).filter((v: any) => v.tt === 'not_started');
       bang(mo.map((v: any) => v.u).sort(), [B.gvcn, B.bpxl].sort(), 'lớp B giữ');
-      bang(tin(x.sid, A.gvcn).length, 0, 'GVCN lớp A chưa đọc: không còn tin');
-      assert(tin(x.sid, B.gvbm).length === 1 && tin(x.sid, A.gvbm).length === 0, 'GV bộ môn theo lớp');
+      /* N559 (30/12): GV lớp cũ còn đúng một tin, ghi lớp HV sẽ vào. */
+      for (const u of [A.gvcn, A.gvbm]) bang(tin(x.sid, u).map((r: any) => r.title), [`Lộ trình mới · ${one('SELECT full_name AS t FROM students WHERE id = ?', x.sid).t} · ${B.ma}`], 'GV lớp cũ: một tin, lớp mới');
+      assert(tin(x.sid, B.gvbm).length === 1, 'GV bộ môn theo lớp');
       xongViec(mo.find((v: any) => v.u === B.gvcn).id); luu(C);
       mo = viec(x.sid).filter((v: any) => v.tt === 'not_started');
       bang(mo.map((v: any) => v.u).sort(), [C.gvcn, C.bpxl].sort(), 'lớp C giữ');

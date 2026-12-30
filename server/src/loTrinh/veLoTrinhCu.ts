@@ -19,6 +19,7 @@ import { LOAI_DOI_LOP, dongDaoLoTrinhMoi, theoViec } from '../classes/hoanTacChu
 import { dungChuyenLop } from '../classes/dungTuyen.ts';
 import { dongBoKhungChuyenLop } from '../classes/lienPhongBan.ts';
 import { boLenhCho } from '../classes/lenhChuyen.ts';
+import { dongBoGvcnMoi } from '../classes/viecGvcnMoi.ts';
 import { lopHienTaiCua } from '../classes/luatLoTrinh.ts';
 import { goLoTrinhTrang, vuongGoLoTrinh } from '../students/students.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
@@ -180,6 +181,7 @@ function dungViecCu(p: Principal, c: any, g: GhiBuocTiep, moi: number): void {
   dungChuyenLop(p, [g.lenhId]);
   const luc = nowIso();
   db().prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy', huy_boi = ?, huy_luc = ?, ly_do_huy = ?, sua_luc = ? WHERE id = ?`).run(p.userId, luc, CHU, luc, g.lenhId);
+  dongBoGvcnMoi([{ id: g.lenhId, ltm: null, trang: 'huy', chiLuu: false }], p.userId);   // N559: việc Nhận thông tin của GVCN lớp mới
   dongBoKhungChuyenLop([g.lenhId], p.userId);
 }
 

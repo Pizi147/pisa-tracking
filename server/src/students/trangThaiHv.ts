@@ -19,9 +19,9 @@ import { DA_DOI_SAU, HOAN_TAC_PHUT, chupKhac, daoLai, luuGhiDao, timGhiDao, type
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { LY_DO_HOAN_TAC, apThiMonQuayLai, docChoTrangThai, ghiVeTamDung, hoanTacQuayLai as hoanTacQuayLaiCu, hocLai, loTrinhDoKetThuc, nhatKyKetThucGanNhat, setStudentStatus, traHenQuayLai, transferStudent, viecTrangThaiCuoi } from './students.ts';
 import { docLenh, LOI_LENH_HEAD, huyLenh, khoaLenhNguoiKhac, khoiPhucLenh, quyenLenh, thiHanhLenhKhiQuayLai } from '../classes/lenhChuyen.ts';
-import { danhSachLopDich, docTenKhac, lopDichHopLe } from '../classes/luatLoTrinh.ts';
+import { chuKqGan, danhSachLopDich, docTenKhac, lopDichHopLe } from '../classes/luatLoTrinh.ts';
 import { chanThemKck, docTarget, duocDatKck } from '../fasttrack/cycles.ts';
-import { coTheChonBuocTiep, docThiTiep, lopCua, oHen, tgChu, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
+import { coTheChonBuocTiep, docThiTiep, gonLtm, lopCua, oHen, tgChu, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
 import { ketThucSau, boHenKetThuc } from '../loTrinh/henKetThuc.ts';
 import { daBaoLucHen, dongBoViecHen, henKhongThanh, henToiTuan, thiHanhHen, type HenVao, type ViecHen } from '../worklist/viecHen.ts';
 
@@ -284,7 +284,8 @@ function moTaHen(sid: number, tuan: string, vao: HenQuayLai['vao']): HenVao | nu
     target: vao.mucTieu != null && vao.mucTieu !== '' ? String(vao.mucTieu) : c ? tgChu(c) : null, thiTiep: typeof vao.thiTiep === 'string' ? vao.thiTiep : null,
     mon: vao.monDangKy !== undefined ? luuMon(vao.monDangKy as MonVao) : c?.route ? c.mon_dang_ky ?? null : null });
   const loai = moi ? 'lo_trinh_moi' : 'quay_lai';
-  return { loai, khoa: khoaHenQuayLai(sid), lop: lop.id, tuan, tao: docTaoViec(loai, vao.taoViec), o: moi ? o : [['Quay lại học', 'Học tiếp'], ...o], tuLop: cu && cu.id !== lop.id ? cu.code : null, ...(cu && !vao.lopMoiId && cu.id !== lop.id ? { lopCu: cu.id } : {}), quayLai: true, phu: moi ? [] : dongXemMtThem(sid, tuan, true) };
+  const khac = !!cu && cu.id !== lop.id, kq = moi && khac ? chuKqGan(c) : null;   // N559: chỉ Lộ trình mới sang lớp khác
+  return { loai, khoa: khoaHenQuayLai(sid), lop: lop.id, tuan, tao: docTaoViec(loai, vao.taoViec), o: moi ? o : [['Quay lại học', 'Học tiếp'], ...o], tuLop: cu && cu.id !== lop.id ? cu.code : null, ...(cu && (moi || !vao.lopMoiId) && cu.id !== lop.id ? { lopCu: cu.id } : {}), quayLai: true, phu: moi ? (kq ? [kq.dong] : []) : dongXemMtThem(sid, tuan, true), ...(moi && khac ? { gon: gonLtm(o, kq) } : {}) };
 }
 const ttHv = (sid: number): string => (db().prepare('SELECT status FROM students WHERE id = ?').get(sid) as { status: string }).status;
 /** Hẹn cũ trở lại sau Hoàn tác Quay lại học → việc của nó trở lại theo. */

@@ -320,7 +320,8 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     const q = doc('web/src/modules/students/QuayLaiHoc.tsx');
     assert(!q.includes('HocLaiPanel') && !q.includes('/hoc-lai'), 'hộp Quay lại học không còn gọi đường Học lại cũ');
     for (const chu of ["hoc_tiep: 'Học tiếp'", "lo_trinh_moi: 'Lộ trình mới'", '<ChonLop', "'hoan-tac-quay-lai'"]) assert(q.includes(chu), `QuayLaiHoc thiếu "${chu}"`);
-    assert(/\/quay-lai`, \{\s*cach/.test(q), 'QuayLaiHoc phải POST quay-lai kèm cach');
+    /* Đợt 65d: thân gửi đi dựng ở `tinhQuayLai`, chung với hộp nhiều HV. */
+    assert(/\/quay-lai`, \{\s*\.\.\.body/.test(q) && /const body = \{\s*cach: v\.cach/.test(doc('web/src/modules/students/quayLaiLo.ts')), 'QuayLaiHoc phải POST quay-lai kèm cach');
   });
   check('LUIb-16 · web: chia lô bằng LO_HANG_LOAT_EM, gom ok/failed, dừng khi một lô ném lỗi và ghi "chưa lưu" cho phần còn lại; Hoàn tác gọi việc ngược', () => {
     const h = doc('web/src/modules/students/hangLoatEm.ts');
@@ -547,7 +548,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     const hoi = svc.lopChoHocLai(P.mbManager, sid);
     assert(hoi.lopCu.ft === true && 'target' in hoi.loTrinh, JSON.stringify([hoi.lopCu, hoi.loTrinh]));
     /* N224 ⑥ · ⑦: FT → FT không hỏi Target (máy chủ giữ Target cũ) — hộp chỉ hỏi khi lớp cũ KHÔNG FT (`canHoiTarget(nguonFt…)`, như Chuyển lớp). */
-    assert(doc('web/src/modules/students/QuayLaiHoc.tsx').includes('canHoiTarget(!!tt.nguonFt'), 'hộp Quay lại học hỏi Target chỉ khi lên FT từ lớp thường');
+    assert(doc('web/src/modules/students/quayLaiLo.ts').includes('canHoiTarget(!!tt.nguonFt'), 'hộp Quay lại học hỏi Target chỉ khi lên FT từ lớp thường');
   }));
 
   void doc;

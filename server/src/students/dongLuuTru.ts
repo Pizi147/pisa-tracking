@@ -16,6 +16,7 @@ import { docChoKhoiPhuc, docMucRac, khoiPhucMuc, theTrongRac } from '../platform
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { notifyLo } from '../platform/audit.ts';
 import { sauMoLaiHopViPham } from '../worklist/giaoViec.ts';
+import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { goTinTuXongSos, moChaTuXong } from '../yThuc/sosCha.ts';
 import { ROI } from '../classes/lienPhongBan.ts';
 import { headGdcnO, henDaBao, nguoiVaoLop } from '../worklist/nguoiNhan.ts';
@@ -53,7 +54,7 @@ const capNhat = (ids: readonly number[], sql: (ph: string) => string, ...truoc: 
 /** Đóng việc còn mở của em. `lyDoCase`: đóng cả Case — 'luu_tru' (Tạm dừng), 'course_ended' (migrate: em đã Kết thúc học); null = không (Kết thúc học đóng Case ở đường riêng). */
 export function dongViecLuuTru(actorUserId: number | null, studentId: number, ngay: string, lyDoCase: 'luu_tru' | 'course_ended' | null,
   /** Migrate LUU-TRU-DONG truyền false: dữ liệu cũ, không báo ai. */ bao = lyDoCase === 'luu_tru'): DongLuuTru {
-  const luc = nowIso(), tamDung = lyDoCase === 'luu_tru', json = (x: unknown) => JSON.stringify(x);
+  const luc = nowIso(), tamDung = lyDoCase === 'luu_tru', ketThuc = lyDoCase === null, json = (x: unknown) => JSON.stringify(x);
   const caseMo = bao ? db().prepare(`SELECT c.id, ou.id AS u, c.topic, s.full_name AS hv FROM sos_cases c JOIN students s ON s.id = c.student_id
       LEFT JOIN users ou ON ou.id = c.owner_user_id AND ou.status = 'active' AND ou.deleted_at IS NULL WHERE c.student_id = ? AND c.status != 'done'`).all(studentId) as { id: number; u: number | null; topic: string | null; hv: string }[] : [];
   /* N539 ⑳: GV, Head, GĐCN của lớp đã có tin "Tạm dừng" của lần này → chỉ báo người giữ Case ngoài lớp. */
@@ -77,18 +78,21 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
   /* Việc đang mở gắn HV. Tạm dừng: mọi việc trừ tuyến của chính lần Tạm dừng, kèm việc con giao tay dưới việc của HV (`cha_loai`, thường không gắn HV; dưới dòng nhắc cả lớp thì không) và việc con chưa gắn HV nào của việc sẽ dừng; đường khác: chỉ việc gốc không tuyến + việc của hẹn chưa tới tuần (N543). */
   const CON_HV = (t: string) => `EXISTS (SELECT 1 FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id = ${t}.id AND ts.student_id != ?1 AND s.status = 'active')`;
   const MO = (t: string) => `${t}.progress NOT IN ('done', 'stopped')`;
+  /* Đợt 65d (câu 11): Kết thúc học đóng cả việc "Nhận thông tin" của HV (GVCN, BPXL; HV mới, Lộ trình mới, Quay lại học, Học tiếp, Chuyển lớp) và việc chính chỉ còn các việc đó. */
+  const NHAN_TT = `(COALESCE(c.tuyen_loai, '') IN ('hv_moi', 'lo_trinh_moi', 'quay_lai', 'hoc_tiep', 'chuyen_lop') AND t.title LIKE '% nhận thông tin%' OR t.tuyen_loai IN ('hv_moi', 'lo_trinh_moi', 'quay_lai', 'hoc_tiep')
+      AND NOT EXISTS (SELECT 1 FROM tasks k_ WHERE k_.parent_task_id = t.id AND ${MO('k_')} AND k_.title NOT LIKE '% nhận thông tin%'))`;
   /* Hoàn tác một lần bắt đầu sớm: hẹn trở lại nên việc của nó còn, không đóng theo lần Tạm dừng cũ. */
   const tra = henDaBao()?.tra;
   const docViecTay = () => db().prepare(`WITH RECURSIVE v(id) AS (SELECT t.id FROM tasks t LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE t.id IN (SELECT task_id FROM task_students WHERE student_id = ?1) AND ${MO('t')} AND NOT ${CON_HV('t')}
         AND ${tamDung ? `COALESCE(t.tuyen_loai, c.tuyen_loai, '') != 'tam_dung'` : `(t.tuyen_loai IS NULL AND t.parent_task_id IS NULL AND t.cha_loai IS NULL OR COALESCE(t.tuyen_khoa, c.tuyen_khoa) < 0
-          OR COALESCE(t.tuyen_loai, c.tuyen_loai) = 'hoc_tiep' AND EXISTS (SELECT 1 FROM learning_cycles h WHERE h.id = COALESCE(t.tuyen_khoa, c.tuyen_khoa) AND h.buoc_tiep_hen IS NOT NULL))`}
+          OR COALESCE(t.tuyen_loai, c.tuyen_loai) = 'hoc_tiep' AND EXISTS (SELECT 1 FROM learning_cycles h WHERE h.id = COALESCE(t.tuyen_khoa, c.tuyen_khoa) AND h.buoc_tiep_hen IS NOT NULL)${ketThuc ? ` OR ${NHAN_TT}` : ''})`}
       ${tamDung ? `UNION SELECT t.id FROM tasks t WHERE t.cha_loai IS NOT NULL AND ${VIEC_CUA_EM('t.cha_loai', 't.cha_id')} AND ${MO('t')} AND NOT ${CON_HV('t')}
       UNION SELECT k.id FROM v JOIN tasks k ON k.parent_task_id = v.id WHERE ${MO('k')} AND NOT EXISTS (SELECT 1 FROM task_students e WHERE e.task_id = k.id)` : ''})
       SELECT t.id, t.progress, t.review_on, t.stop_reason FROM tasks t LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE t.id IN (SELECT id FROM v)
         AND (?2 IS NULL OR COALESCE(t.tuyen_loai, c.tuyen_loai) IS NOT ?2 OR COALESCE(t.tuyen_khoa, c.tuyen_khoa) IS NOT ?3) ORDER BY t.id`).all(studentId, tra?.loai ?? null, tra?.khoa ?? null) as { id: number; progress: string; review_on: string | null; stop_reason: string | null }[];
-  const docViecRoi = () => (tamDung ? db().prepare(`SELECT e.* FROM task_students e JOIN tasks t ON t.id = e.task_id LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE e.student_id = ?1 AND ${MO('t')} AND ${CON_HV('t')}
-      AND COALESCE(t.tuyen_loai, c.tuyen_loai, '') != 'tam_dung' ORDER BY e.id`).all(studentId) as Record<string, unknown>[] : []);
-  const docNhanTin = () => (tamDung ? db().prepare(`SELECT d.id, d.mau, d.viec_id AS v FROM lenh_chuyen_lop l JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id JOIN viec_nhan_tin v ON v.id = d.viec_id AND v.trang_thai = 'mo'
+  const docViecRoi = () => (tamDung || ketThuc ? db().prepare(`SELECT e.* FROM task_students e JOIN tasks t ON t.id = e.task_id LEFT JOIN tasks c ON c.id = t.parent_task_id WHERE e.student_id = ?1 AND ${MO('t')} AND ${CON_HV('t')}
+      AND ${tamDung ? `COALESCE(t.tuyen_loai, c.tuyen_loai, '') != 'tam_dung'` : NHAN_TT} ORDER BY e.id`).all(studentId) as Record<string, unknown>[] : []);
+  const docNhanTin = () => (tamDung || ketThuc ? db().prepare(`SELECT d.id, d.mau, d.viec_id AS v FROM lenh_chuyen_lop l JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id JOIN viec_nhan_tin v ON v.id = d.viec_id AND v.trang_thai = 'mo'
       WHERE l.student_id = ? AND COALESCE(d.mau, '') != '${ROI}'`).all(studentId) as { id: number; mau: string | null; v: number }[] : []);
   const docDoiLich = () => (tamDung ? idCua(`SELECT r.id FROM skill_move_requests r JOIN assessment_attempts a ON a.id = r.attempt_id WHERE a.student_id = ? AND r.status = 'pending'`, studentId) : []);
   const docThe = () => (tamDung ? idCua(`SELECT id FROM yeu_cau_duyet WHERE hoc_vien_id = ? AND trang_thai = 'cho'`, studentId) : []);
@@ -132,6 +136,8 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
     db().prepare(`UPDATE tasks SET progress = 'stopped', stop_reason = '${LY_DO_THE}', review_on = NULL, completed_at = NULL, updated_at = ? WHERE id = ?`).run(luc, v.id);
     db().prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'progress', ?, 'stopped', NULL, ?)`).run(v.id, v.progress, luc);
   }
+  /* Việc chính Chuyển lớp không còn việc con nào mở thì tự xong như thường, không báo. */
+  if (ketThuc) dongBoViecChinh({ nhanTin: dongNt.map((d) => d.v), task: viecTay.map((v) => v.id), hoanTac: true });
   capNhat(xuLy.map((m) => m.id), (ph) => `UPDATE discipline_measures SET status = 'thu_hoi', updated_at = ? WHERE id IN (${ph})`, luc);
   capNhat(theDuyet, (ph) => `UPDATE yeu_cau_duyet SET trang_thai = 'tu_dong', ly_do_dong = '${LY_DO_THE}', xu_ly_luc = ? WHERE id IN (${ph}) AND trang_thai = 'cho'`, luc);
   return { ...(lyDoCase ? { lyDoCase } : {}), case: cs?.chup ?? [], tinHieu: cs?.withdrawnSignalIds ?? [], phoiHop, meeting, baoPh, tinhHinh, traLai,
@@ -208,6 +214,7 @@ export function moLaiViecLuuTru(actorUserId: number | null, studentId: number, d
   /* Như việc chung: Nhận thông tin đã bỏ khi HV cuối cũng Tạm dừng. */
   capNhat((d.nhanTin ?? []).map((x) => x.id), (ph) => `UPDATE viec_nhan_tin SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE trang_thai = 'bo' AND bo_ly_do = 'het_em'
     AND id IN (SELECT viec_id FROM viec_nhan_tin_dong WHERE COALESCE(mau, '') != '${ROI}' AND id IN (${ph}))`);
+  if (!d.lyDoCase && (d.nhanTin?.length || d.viecTay?.length)) dongBoViecChinh({ nhanTin: idCua('SELECT viec_id AS id FROM viec_nhan_tin_dong WHERE id IN (SELECT value FROM json_each(?))', json((d.nhanTin ?? []).map((x) => x.id))), task: (d.viecTay ?? []).map((v) => v.id), hoanTac: true });
   capNhat(d.doiLich ?? [], (ph) => `UPDATE skill_move_requests SET status = 'pending', updated_at = ? WHERE id IN (${ph}) AND status = 'withdrawn'`, luc);
   for (const m of d.xuLy ?? []) db().prepare(`UPDATE discipline_measures SET status = ?, updated_at = ? WHERE id = ? AND status = 'thu_hoi'`).run(m.status, luc, m.id);
   capNhat(d.theDuyet ?? [], (ph) => `UPDATE yeu_cau_duyet SET trang_thai = 'cho', ly_do_dong = NULL, xu_ly_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'tu_dong' AND ly_do_dong = '${LY_DO_THE}'`);

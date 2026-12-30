@@ -751,7 +751,7 @@ export async function runPrDot13Tests(t: any) {
   const maxViec = () => (one('SELECT COALESCE(MAX(id), 0) n FROM tasks').n as number);
   const TEN_CON: Record<string, string> = { 'GVCN nhận thông tin': 'Nhận thông tin', 'BPXL nhận thông tin': 'Nhận thông tin' };
   /** Việc con của tuyến vừa sinh sau mốc `tu`, đọc thẳng bảng việc. */
-  const conMoi = (tu: number): V[] => all(`SELECT t.title, t.due_date han, u.full_name nguoi FROM tasks t JOIN users u ON u.id = t.assignee_user_id WHERE t.id > ? AND t.source_type = 'tuyen' AND t.parent_task_id IS NOT NULL`, tu)
+  const conMoi = (tu: number, them = ''): V[] => all(`SELECT t.title, t.due_date han, u.full_name nguoi FROM tasks t JOIN users u ON u.id = t.assignee_user_id WHERE t.id > ? AND t.source_type = 'tuyen' AND t.parent_task_id IS NOT NULL ${them}`, tu)
     .map((r) => ({ viec: TEN_CON[r.title.split(' · ')[0]] ?? r.title.split(' · ')[0], nguoi: r.nguoi, han: r.han }));
   const giongNhau = (ai: string, xem: any[], that: V[], soDong: number) => {
     assert(xem.length === soDong, `${ai}: mong ${soDong} dòng, có ${JSON.stringify(xem)}`);
@@ -896,18 +896,20 @@ export async function runPrDot13Tests(t: any) {
     };
     const lam = (o: any) => { const m = maxViec(), truoc = viecThat(cy.sid, L); bt.chonBuocTiep(P.mbManager, cy.id, { lopMoiId: khac, ...o }); xoaNho(); return [...conMoi(m), ...moiSo(truoc, viecThat(cy.sid, L))]; };
     const xem = (o: any = {}) => { xoaNho(); const v = bt.xemTruocLoTrinhMoi(P.mbManager, cy.id, { lopMoiId: khac, ...o }).viec; xoaNho(); return v; };
-    const hen = dm.tuanChonDuoc(TODAY)[0];
+    const hen = dm.tuanChonDuoc(TODAY)[0], m0 = maxViec();
+    /* N559 (30/12): Lộ trình mới sang lớp khác thêm việc GVCN lớp mới. */
+    const GN = 'Nhận thông tin', NGAY = ['Bàn giao', GN], HEN = [...BA, GN];
     /* Bàn giao có hai vai một dòng ("GVCN X, GV bộ môn"): so người chính. */
     const so = (ai: string, x: any[], that: V[], mong: string[]) => {
       assert(JSON.stringify(x.map((v) => v.viec)) === JSON.stringify(mong), `${ai}: ${JSON.stringify(x)}`);
       assert(xep(phang(x)) === xep(that), `${ai}: xem ${JSON.stringify(x)} ≠ thật ${xep(that)}`);
     };
-    thu(() => { mo(); so('mới · ngay', xem(), lam({ chon: 'lo_trinh_moi' }), ['Bàn giao']); })();
-    thu(() => { mo(); so('mới · hẹn', xem({ batDau: hen }), lam({ chon: 'lo_trinh_moi', batDau: hen }), BA); })();
+    thu(() => { mo(); so('mới · ngay', xem(), lam({ chon: 'lo_trinh_moi' }), NGAY); })();
+    thu(() => { mo(); so('mới · hẹn', xem({ batDau: hen }), lam({ chon: 'lo_trinh_moi', batDau: hen }), HEN); })();
     thu(() => { mo(); assert(!lam({ chon: 'lo_trinh_moi', batDau: hen, taoViec: false }).length, 'mới · hẹn · Chỉ lưu vẫn sinh việc'); })();
     thu(() => { mo(); assert(!lam({ chon: 'lo_trinh_moi', taoViec: false }).length, 'mới · ngay · Chỉ lưu vẫn sinh việc'); })();
     for (const chon of ['tam_dung', 'ket_thuc']) for (const batDau of [undefined, hen]) thu(() => {
-      mo(); bt.chonBuocTiep(P.mbManager, cy.id, { chon }); so(`đổi từ ${chon} · ${batDau ?? 'ngay'}`, xem({ batDau }), lam({ chon: 'lo_trinh_moi', batDau }), batDau ? BA : ['Bàn giao']);
+      mo(); bt.chonBuocTiep(P.mbManager, cy.id, { chon }); so(`đổi từ ${chon} · ${batDau ?? 'ngay'}`, xem({ batDau }), lam({ chon: 'lo_trinh_moi', batDau }), batDau ? HEN : NGAY);
     })();
     thu(() => {   // HV đã Kết thúc học (không qua Bước tiếp): đi đường Học lại
       mo(); thaiHv.doiTrangThai(P.mbManager, cy.sid, { status: 'finished', date: TODAY }); const x = xem(); assert(x.length >= 1, 'hộp rỗng'); so('đã nghỉ', x, lam({ chon: 'lo_trinh_moi' }), x.map((v: any) => v.viec));
@@ -923,11 +925,12 @@ export async function runPrDot13Tests(t: any) {
     const hen2 = dm.tuanChonDuoc(TODAY)[1];
     const giu = { lopMoiId: undefined, taoViec: false };
     /* Sửa = huỷ lịch cũ (gỡ việc của nó) rồi giao lại → so với MỌI việc còn mở sau khi lưu; "Chỉ lưu" thì không còn việc nào. */
-    const suaLai = (o: any) => { const m = maxViec(); bt.chonBuocTiep(P.mbManager, cy.id, { lopMoiId: khac, sua: true, ...o }); xoaNho(); return [...conMoi(m), ...viecThat(cy.sid, L).values()]; };
+    const conMo = (): V[] => conMoi(m0, `AND t.progress NOT IN ('done', 'stopped')`);   // việc GVCN đổi tại chỗ, không sinh lại
+    const suaLai = (o: any) => { bt.chonBuocTiep(P.mbManager, cy.id, { lopMoiId: khac, sua: true, ...o }); xoaNho(); return [...conMo(), ...viecThat(cy.sid, L).values()]; };
     for (const [ai, dau, sua, mong] of [
-      ['giữ lớp · hẹn → lớp khác', { ...giu, batDau: hen }, { batDau: hen }, BA], ['giữ lớp · ngay → lớp khác', giu, {}, ['Bàn giao']],
-      ['lớp khác · hẹn → lớp thứ ba', { batDau: hen }, { lopMoiId: khac2, batDau: hen }, BA], ['lớp khác · hẹn → tuần sau nữa', { batDau: hen }, { batDau: hen2 }, BA],
-      ['lớp khác · hẹn → ngay', { batDau: hen }, {}, ['Bàn giao']],
+      ['giữ lớp · hẹn → lớp khác', { ...giu, batDau: hen }, { batDau: hen }, HEN], ['giữ lớp · ngay → lớp khác', giu, {}, NGAY],
+      ['lớp khác · hẹn → lớp thứ ba', { batDau: hen }, { lopMoiId: khac2, batDau: hen }, HEN], ['lớp khác · hẹn → tuần sau nữa', { batDau: hen }, { batDau: hen2 }, HEN],
+      ['lớp khác · hẹn → ngay', { batDau: hen }, {}, NGAY],
     ] as [string, any, any, string[]][]) for (const giao of [true, false]) thu(() => {
       mo(); bt.chonBuocTiep(P.mbManager, cy.id, { chon: 'lo_trinh_moi', lopMoiId: khac, ...dau }); xoaNho();
       assert(bt.trangThaiBuocTiep(P.mbManager, cy.id)!.chiTiet!.suaDuoc, `${ai}: không sửa tại chỗ được`);
