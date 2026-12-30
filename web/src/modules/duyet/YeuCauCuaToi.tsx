@@ -108,7 +108,7 @@ export function YeuCauCuaToi() {
   const ds = data?.the ?? [];
   if (!ds.length) {
     return <Card><Empty title={t('Bạn chưa gửi yêu cầu nào cho Head')}
-      hint={t('Đề xuất PA cần duyệt, Xin hỗ trợ Head ở Kết quả tuần, hoặc Đề xuất sửa ở ⋯ hồ sơ học viên — mọi yêu cầu đều hiện ở đây.')} /></Card>;
+      hint={t('Đề xuất PA cần duyệt, Xin ý kiến ở Kết quả tuần, hoặc Đề xuất sửa ở ⋯ hồ sơ học viên — mọi yêu cầu đều hiện ở đây.')} /></Card>;
   }
   return <GacChuDo viec={t('Yêu cầu của tôi')}><DanhSach ds={ds} nhanId={nhan} reload={reload} /></GacChuDo>;
 }

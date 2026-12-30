@@ -4886,7 +4886,7 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
     const cam = input.decision !== undefined ? input.decision === 'replace' : mode === 'end';
     /* N273 c18: kết thúc sớm PA quy chế chỉ ở thẻ PA — Head cũng không vượt ở đây (Thay vẫn vượt được, RKC-2c). */
     if (input.decision === 'end') throw badRequest('Kết thúc PA sớm ở thẻ PA — bấm "Kết thúc sớm…".');
-    if (cam && !qlVuot) throw badRequest('PA theo quy chế — không thay ở đây: chọn "Xin hỗ trợ Head" để đề xuất; kết thúc sớm: "Kết thúc sớm…" ở thẻ PA.');
+    if (cam && !qlVuot) throw badRequest('PA theo quy chế — không thay ở đây: chọn "Xin ý kiến" để đề xuất; kết thúc sớm: "Kết thúc sớm…" ở thẻ PA.');
     if (cam) canXacNhan('PA theo quy chế — luật không thay / kết thúc sớm ở form Kết quả. Vẫn lưu?', undefined, 'Vẫn lưu kết quả');
   }
 
@@ -4936,7 +4936,7 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
   if (xinKetThuc && (decisionNote ?? '').length < LY_DO_KET_THUC_PA_TOI_THIEU) throw loi(400, 'Ghi lý do kết thúc PA, ít nhất {n} ký tự.', { n: LY_DO_KET_THUC_PA_TOI_THIEU });
   /* PR-DUYET (T64): câu hỏi gửi Quản lý là nội dung của thẻ Xin ý kiến — bắt buộc. */
   if (nextStep === 'ask_manager' && (decisionNote ?? '').length < CHU_TOI_THIEU_CASE) {
-    throw loi(400, 'Xin hỗ trợ Head thì ghi rõ cần Head giúp gì, ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
+    throw loi(400, 'Xin ý kiến thì ghi rõ cần Head giúp gì, ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
   }
   /* T13: thay sang PA đề xuất "Khác" — báo thiếu Ghi rõ TRƯỚC khi ghi gì (`recordIntervention` kiểm lại lần nữa). */
   if (nextStep === 'propose' && input.newPlan?.kind === 'other_proposal') {
@@ -4986,7 +4986,7 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
     /* Sửa sang lựa chọn khác: thẻ của chính lần ghi đó đóng TRƯỚC, để nhánh khép PA không ghi nó là "PA đã kết thúc" (lý do ấy cho thẻ sống lại khi bỏ lần khép). */
     if (opts.theRieng && nextStep !== (opts.giuYeuCau === 'ket_thuc_pa' ? 'xin_ket_thuc' : 'ask_manager')) {
       chotYeuCau(conn, { loai: opts.giuYeuCau as 'ket_thuc_pa' | 'xin_y_kien', doiTuongLoai: 'intervention', doiTuongId: interventionId }, 'tu_dong',
-        { nguoiDuyet: p.userId, lyDo: opts.giuYeuCau === 'ket_thuc_pa' ? 'Giáo viên sửa kết quả — bỏ Kết thúc PA' : 'Giáo viên sửa kết quả — bỏ Xin hỗ trợ' });
+        { nguoiDuyet: p.userId, lyDo: opts.giuYeuCau === 'ket_thuc_pa' ? 'Giáo viên sửa kết quả — bỏ Kết thúc PA' : 'Giáo viên sửa kết quả — bỏ Xin ý kiến' });
     }
     if (theoDoi) kiemLucCase(iv.case_id, theoDoi.luc);
     if (!opts.khongTraCase) kiemKyVaNhap(interventionId, input.ky, input.nhapCoSo, { outcome: input.outcome, note, bai: kq.bai ?? undefined, noiDung: input.noiDung }, input.tuLuoi === true);
@@ -5525,7 +5525,7 @@ function nguCanhSuaKetQua(p: Principal, followupId: number) {
     if (y && fid === f.id && y.trang_thai === 'cho') the = y;
     else if (y && fid === f.id && y.trang_thai !== 'tu_dong' && loaiThe === 'ket_thuc_pa') chanDoi = y.trang_thai === 'duyet' ? 'Head đã duyệt kết thúc PA — nhờ Head Huỷ quyết định (Chờ duyệt › Đã xử lý · 30 ngày) rồi sửa.'
       : 'Head đã từ chối kết thúc PA — chỉ sửa được chữ; ghi kết quả kỳ mới nếu cần.';
-    else if (y && fid === f.id && y.trang_thai !== 'tu_dong') chanDoi = 'Head đã trả lời câu hỏi Xin hỗ trợ — chỉ sửa được chữ; ghi kết quả tuần mới nếu cần.';
+    else if (y && fid === f.id && y.trang_thai !== 'tu_dong') chanDoi = 'Head đã trả lời Xin ý kiến — chỉ sửa được chữ; ghi kết quả tuần mới nếu cần.';
   }
   /* Câu hỏi lần này NỐI vào thẻ của lần trước ("Bổ sung dd/mm: …") → phần trước giữ lại khi viết lại / bỏ câu hỏi. */
   const phanKhac = the ? phanConLai(the, f) : null, lyDoTruoc = phanKhac?.lyDo ?? null;
@@ -5890,12 +5890,12 @@ function suaChuKetQua(p: Principal, x: NguCanhSua, vao: VaoKetQua): void {
   const decisionNote = String(vao.decisionNote ?? '').trim() || null;
   if ((chinh.next_step === 'adjust' || chinh.next_step === 'propose') && !decisionNote) throw badRequest('Điều chỉnh hoặc thay phương án thì phải ghi Lý do.');
   if (chinh.next_step === 'ask_manager' && (decisionNote ?? '').length < CHU_TOI_THIEU_CASE) {
-    throw loi(400, 'Xin hỗ trợ Head thì ghi rõ cần Head giúp gì, ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
+    throw loi(400, 'Xin ý kiến thì ghi rõ cần Head giúp gì, ít nhất {n} ký tự.', { n: CHU_TOI_THIEU_CASE });
   }
   if (chinh.next_step === 'xin_ket_thuc' && (decisionNote ?? '').length < LY_DO_KET_THUC_PA_TOI_THIEU) throw loi(400, 'Ghi lý do kết thúc PA, ít nhất {n} ký tự.', { n: LY_DO_KET_THUC_PA_TOI_THIEU });
   if (x.quyetDinh === null && chinh.outcome === 'insufficient' && !decisionNote) throw badRequest('"Chưa đủ dữ liệu" ở lần ghi cuối thì ghi Lý do.');
   if (chinh.next_step === 'ask_manager' && !x.the && x.chanDoi && decisionNote !== chinh.decision_note) {
-    throw badRequest('Head đã trả lời câu hỏi Xin hỗ trợ — muốn hỏi thêm: gửi Xin hỗ trợ mới.');
+    throw badRequest('Head đã trả lời Xin ý kiến — muốn hỏi thêm: gửi Xin ý kiến mới.');
   }
   const t = chuKetQuaTuan(p, iv, x.c, vao, cu);   // `vao.buoiDuKien`: web cũ không gửi "b" → `suaKetQua` đã điền "b" cũ
   /* OV-12h · TU18: sửa lần ghi Tutor (mọi lần, kể cả lần cũ) — gửi dòng Tutor, hoặc lần ghi đã có dòng, thì kiểm như lúc ghi và thay; lần ghi cũ không gửi thì giữ. */

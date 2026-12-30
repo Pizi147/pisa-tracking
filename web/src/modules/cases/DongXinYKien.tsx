@@ -9,7 +9,7 @@ export type XinYKien = {
 
 export function DongXinYKien({ x, ngan, gon = false }: { x: XinYKien; ngan: (d: string | null | undefined) => string; gon?: boolean }) {
   if (x?.trangThai === 'cho') {
-    const chu = t('Đã xin Head hỗ trợ {ngan} · chờ trả lời{x}', { ngan: ngan(x.taoLuc), x: x.hanDuyet ? t(' · hạn {ngan}', { ngan: ngan(x.hanDuyet) }) : '' });
+    const chu = t('Đã xin ý kiến Head {ngan} · chờ trả lời{x}', { ngan: ngan(x.taoLuc), x: x.hanDuyet ? t(' · hạn {ngan}', { ngan: ngan(x.hanDuyet) }) : '' });
     return <p className={`m-0 ${gon ? 'mt-0.5 line-clamp-1 text-[12px]' : 'mt-1 text-xs'} text-muted tabular-nums`} title={gon ? chu : undefined}>{chu}</p>;
   }
   if (x?.trangThai === 'da_tra_loi') {

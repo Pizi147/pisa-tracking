@@ -81,7 +81,7 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     bang(nhan(id), headCn(), 'người nhận');
     for (const u of nhan(id)) assert(can(loadPrincipal(u), dm.PERMISSIONS.REQUEST_APPROVE, { studentId: e.sid }), `${u} không trả lời được thẻ`);
     const n = tinThe(id)[0];
-    assert(/^Việc mới · Duyệt \S/.test(n.title) && n.title.endsWith(` · ${e.ten}`) && n.loai === 'cho_duyet' && n.cua_ban === 1, n.title);
+    assert((loai === 'xin_y_kien' ? /^Việc mới · Xin ý kiến · / : /^Việc mới · Duyệt \S/).test(n.title) && n.title.endsWith(` · ${e.ten}`) && n.loai === 'cho_duyet' && n.cua_ban === 1, n.title);
     assert(dm.duongThongBao({ ...n, student_id: e.sid, attempt_id: null })?.includes(String(id)), 'đường mở thẻ');
     bang([thay(head.userId, id), thay(head2.userId, id)], [1, 1], 'chuông của hai Head');
     const m = mocTin(); assert(taoThe(loai, e) === null && mocTin() === m, 'gửi lần hai ra thêm tin');
@@ -108,7 +108,7 @@ export async function runPrDot49bTests(t: YThucTestKit) {
   });
   check('D49b-5 · bản Anh: tên loại ở dòng việc dịch hết', () => {
     for (const loai of LOAI) {
-      const id = taoThe(loai, emMoi(), { hocVienId: null, chiNhanhId: cn, duLieu: loai === 'y_thuc' ? { kind: 'wl_3' } : {} })!, viec = tinThe(id)[0].title.replace('Việc mới · Duyệt ', '');
+      const id = taoThe(loai, emMoi(), { hocVienId: null, chiNhanhId: cn, duLieu: loai === 'y_thuc' ? { kind: 'wl_3' } : {} })!, viec = tinThe(id)[0].title.replace(/^Việc mới · (Duyệt )?/, '');
       assert(!/[à-ỹđ]/i.test(dichMau('en', viec)), `${loai}: ${dichMau('en', viec)}`);
       assert(viec.split(' · ')[0] in EN, `${loai}: "${viec}" chưa có khoá riêng, đang dịch theo mẫu gần giống ("${dichMau('en', viec)}")`);
     }

@@ -105,6 +105,23 @@ export async function runPrDot65aTests(t: YThucTestKit) {
     for (const f of ['modules/classes/TeacherAssignPanel.tsx', 'modules/students/GocPhanCongGv.tsx']) assert(/hopCaseVanO\(ds, /.test(web(f)) && /san=\{hop\.san\}/.test(web(f)), `${f}: mở hộp`);
   }));
 
+  // ---------------------------------------------------------------- câu 7 · một tên "Xin ý kiến"
+  check('65a-7 · N560 ⑦: nút, lịch sử, thẻ, tin, câu lỗi, Hướng dẫn, bản Anh cùng một tên "Xin ý kiến" / "Ask Head"; khoá dữ liệu giữ', thu(() => {
+    bang([d.PLAN_DECISION_NGAN.ask_manager, d.PLAN_DECISION_LABEL.ask_manager, d.NEXT_STEP_LABEL.ask_manager, d.LOAI_YC_META.xin_y_kien.nhan], Array(4).fill('Xin ý kiến'), 'nhãn');
+    const hv = one(`SELECT s.id, s.full_name ten FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' WHERE e.class_id = ? ORDER BY s.id`, FT);
+    const c = lam(() => cases.reportIssue(P.lrTeacher, { studentId: hv.id, topic: 'listening', primaryCode: d.issuesForTopic('listening')[0].code, title: 'D65A xin', summary: 'HV bỏ sót số ở Section 2.', parallel: true, idempotencyKey: 'd65a-xin' })).id;
+    lam(() => cases.recordIntervention(P.lrTeacher, c, { kind: 'self_study', description: 'Tự học nghe chép 15 phút', status: 'started', startedDate: addDays(TODAY, -1) }));
+    const pa = one('SELECT MAX(id) id FROM case_interventions WHERE case_id = ?', c).id, ghi = (o: object) => lam(() => cases.updateResult(P.lrTeacher, pa, { outcome: 'worse', note: 'HV nghe sót nhiều hơn', decision: 'ask_manager', ...o }, { boQuaKy: true }));
+    let loi = ''; try { ghi({}); } catch (e: any) { loi = e.message; } assert(/^Xin ý kiến thì ghi rõ/.test(loi), `câu lỗi: ${loi}`);
+    ghi({ decisionNote: 'Nhờ Head xem có nên đổi PA không' });
+    const y = one(`SELECT id, loai FROM yeu_cau_duyet WHERE doi_tuong_loai = 'intervention' AND doi_tuong_id = ?`, pa); bang([y.loai, one('SELECT next_step n FROM case_followups WHERE intervention_id = ?', pa).n], ['xin_y_kien', 'ask_manager'], 'khoá dữ liệu');
+    bang([...new Set(all('SELECT title FROM notifications WHERE dedup_key = ?', `duyet-yt:${y.id}`).map((r) => r.title))], [`Việc mới · Xin ý kiến · ${hv.ten}`], 'tin của Head');
+    /* Mọi chuỗi còn vẽ ra: không còn tên cũ (chú thích trong mã và từ khoá tìm Hướng dẫn thì được). */
+    const tep = (dir: string): string[] => fs.readdirSync(path.join(REPO, dir), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? (x.name === 'tests' ? [] : tep(`${dir}/${x.name}`)) : /\.tsx?$/.test(x.name) ? [`${dir}/${x.name}`] : []));
+    const con = ['shared/domain', 'shared/huongDan', 'server/src', 'web/src'].flatMap(tep).flatMap((f) => fs.readFileSync(path.join(REPO, f), 'utf8').split('\n').filter((l) => /['"`>][^'"`]*(xin hỗ trợ|xin Head hỗ trợ)/i.test(l) && !/^\s*(\/?\*|\/\/)/.test(l) && !/tuKhac/.test(l) && !/\/\*.*xin hỗ trợ.*(\*\/)?$/i.test(l)).map((l) => `${f}: ${l.trim().slice(0, 80)}`));
+    bang(con, [], 'còn tên cũ');
+  }));
+
   // ---------------------------------------------------------------- câu 9 · chân khung theo form đang gõ
   check('65a-9 · N560 ⑨: hai form cùng mở trong một Case: nút lưu ở chân khung theo form vừa bấm, vừa gõ; bấm nút lưu tại chỗ của form kia không dời nút giữa cú bấm; form PA mới cũng đưa nút xuống chân; nhãn nói rõ lưu gì', () => {
     const k = web('ui/KhungPanel.tsx'), cn = web('modules/cases/CapNhatTuan.tsx'), tt = web('modules/cases/ThaoTacCase.tsx');
