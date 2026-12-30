@@ -629,6 +629,8 @@ export function vuongGoLoTrinh(cycleId: number): string | null {
   const conn = db();
   const luot = conn.prepare('SELECT id, status FROM assessment_attempts WHERE cycle_id = ?').all(cycleId) as { id: number; status: string }[];
   if (luot.some((l) => l.status !== 'planned')) return 'điểm / bài đã làm';
+  /* Kết quả, lịch thi thật nằm ngay trên dòng lộ trình: gỡ lộ trình là mất theo. */
+  if (conn.prepare(`SELECT 1 FROM learning_cycles WHERE id = ? AND COALESCE(thi_that_l, thi_that_r, thi_that_w, thi_that_s, thi_that_ngay, outcome_score, lich_thi_ket_luan, lich_thi_ghi_chu) IS NOT NULL`).get(cycleId)) return 'kết quả thi thật';
   const ids = JSON.stringify(luot.map((l) => l.id));
   const canh = (bang: string, bo: string) => conn.prepare(`SELECT m.name AS bang, f."from" AS cot FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f WHERE m.type = 'table' AND f."table" = '${bang}' AND m.name NOT IN (${bo})`).all() as { bang: string; cot: string }[];
   const co = (c: { bang: string; cot: string }, ds: string, dk = '') => !!conn.prepare(`SELECT 1 FROM ${c.bang} WHERE ${c.cot} IN (${DS_JSON})${dk} LIMIT 1`).get(ds);

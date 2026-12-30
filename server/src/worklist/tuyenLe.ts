@@ -263,7 +263,7 @@ export const noiDong = (note: string | null, dong: string): string => (note ?? '
 export function noiChuyenLopTuyenLe(sids: readonly number[], boi: number | null = null): void {
   if (!sids.length || henDaBao()) return;   // hẹn đang thi hành: việc đã ghi lớp sẽ vào, `thiHanhHen` xét một lần khi xong
   const conn = db();
-  const ds = conn.prepare(`SELECT t.id, t.note, t.title, t.parent_task_id AS cha, t.assignee_user_id AS u, e.id AS ghi_danh, e.class_id AS lop, c.code, e.started_at AS ngay
+  const ds = conn.prepare(`SELECT t.id AS id, t.note AS note, t.title AS title, t.parent_task_id AS cha, t.assignee_user_id AS u, e.id AS ghi_danh, e.class_id AS lop, c.code AS code, e.started_at AS ngay
       FROM tasks v JOIN task_students ts ON ts.task_id = v.id
       JOIN enrollments e ON e.id = (SELECT MAX(x.id) FROM enrollments x WHERE x.student_id = ts.student_id AND x.status = 'active')
       JOIN classes c ON c.id = e.class_id

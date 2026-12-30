@@ -430,4 +430,36 @@ export async function runPrDot65dTests(t: any) {
       });
     }
   });
+
+  /* Có COMMIT thật (khoá ngoại hoãn tới COMMIT): `prDot65e` chạy trong BEGIN … ROLLBACK nên không thấy. */
+  await checkAsync('D65-g3 · Về lộ trình cũ khi lộ trình mới "gần như trắng": đã nhập kết quả thi thật thì giữ lộ trình đó; đã xếp tay một MT vẫn về được; GV đã ghi bài trên lớp thì còn ghi danh lớp mới; Hoàn tác trả đủ', async () => {
+    const ve: any = await import('../loTrinh/veLoTrinhCu.ts'), at: any = await import('../fasttrack/attempts.ts');
+    const { lopGanNhat }: any = await import('../yThuc/access.ts');
+    for (const giuLop of [false, true]) for (const kieu of ['thi', 'mt', 'bai'] as const) {
+      const A = lop(), B = giuLop ? A : lop(), x = emThi(A.id), ten = `${kieu}, giữ lớp ${giuLop}`;
+      if (giuLop && kieu === 'bai') continue;
+      await vaoNgay(T6, async () => { if (giuLop) chon(x.cy, { ...LTM, batDau: 'ngay' }); else sang(x, B, { batDau: 'ngay' }); });
+      await vaoNgay(KE, async () => {
+        const moi = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, x.sid).id;
+        if (kieu === 'thi') conn.prepare(`UPDATE learning_cycles SET thi_that_l = 7.5, thi_that_ngay = ? WHERE id = ?`).run(T6, moi);
+        if (kieu === 'mt') { at.createAttempt(Q(), { studentId: x.sid, periodId: week.ensurePeriod(cong(T2, 7 * 30)).id }); xoaNho(); }
+        if (kieu === 'bai') conn.prepare(`INSERT INTO bai_tren_lop (student_id, class_id, skill, ten_bai, diem, tuan, ghi_luc) VALUES (?,?,'reading','Bài 1',8,?,?)`).run(x.sid, B.id, T2, NOW);
+        const r = ve.veLoTrinhCu(Q(), x.cy, {}); xoaNho();
+        bang([lopNay(x.sid), all(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, x.sid).map((k) => k.id)], [A.id, [x.cy]], `${ten}: về`);
+        if (kieu === 'thi') bang(one('SELECT thi_that_l AS l, status FROM learning_cycles WHERE id = ?', moi), { l: 7.5, status: 'completed' }, `${ten}: điểm thi thật còn`);
+        if (kieu === 'bai') bang(one('SELECT status FROM enrollments WHERE student_id = ? AND class_id = ?', x.sid, B.id)?.status, 'transferred', `${ten}: còn ghi danh lớp mới`);
+        bang(all('PRAGMA foreign_key_check'), [], `${ten}: khoá ngoại`);
+        if (kieu === 'thi') { ve.hoanTacVeLoTrinhCu(Q(), x.cy, r.dao); xoaNho(); bang([lopNay(x.sid), one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, x.sid).id], [B.id, moi], `${ten}: Hoàn tác`); }
+        else { doiTt(x.sid, KE); bang(lopGanNhat(x.sid), A.id, `${ten}: Kết thúc học rồi, lớp gần nhất là lớp đã về`); }
+      });
+    }
+  });
+  await checkAsync('D65-g4 · Nhiều HV cùng Lộ trình mới sang một lớp: tin Sắp nhận ghi rõ ba HV quyết sau cùng, còn lại đếm số; số câu mỗi lần lưu không tăng theo số HV', async () => {
+    const { soCauSql, chayTrongRequest }: any = await import('../platform/nguCanhRequest.ts');
+    const A = lop(), B = lop(), xs = [1, 2, 3, 4, 5, 6, 7].map(() => emThi(A.id)), cau: number[] = [];
+    await vaoNgay(T6, async () => { for (const x of xs) { const c0 = soCauSql(); chayTrongRequest('POST', () => bt.chonBuocTiepCoHoanTac(Q(), x.cy, { ...LTM, lopMoiId: B.id })); cau.push(soCauSql() - c0); xoaNho(); } });
+    const [n] = sap(B.gvbm);
+    assert(n.body.endsWith(' · 4 HV khác') && xs.slice(4).every((x) => n.body.includes(`${x.ten}: LT2`)) && !n.body.includes(`${xs[0].ten}: `), n.body);
+    assert(cau[6] - cau[4] <= 1, `số câu: ${cau}`);
+  });
 }

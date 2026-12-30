@@ -462,7 +462,7 @@ type DemNhan = { ma: string; n: number; k: number; tuan: string[]; hv: number[];
 function demNhan(nguonId: number, lopIds: readonly number[], homNay: string): Map<number, DemNhan> {
   return new Map((db().prepare(`SELECT c.id, c.code AS ma, SUM(l.trang_thai = 'cho') AS n, COUNT(DISTINCT l.student_id) FILTER (WHERE l.trang_thai = 'da_chuyen') AS k,
       json_group_array(DISTINCT l.tuan_bat_dau) FILTER (WHERE l.trang_thai = 'cho') AS tuan,
-      json_group_array(json_array(${LTM_SQL('l')}, l.tuan_bat_dau, (SELECT s_.full_name FROM students s_ WHERE s_.id = l.student_id), l.trang_thai)) FILTER (WHERE l.id IS NOT NULL) AS ltm,
+      json_group_array(json_array(${LTM_SQL('l')}, l.tuan_bat_dau, (SELECT s_.full_name FROM students s_ WHERE s_.id = l.student_id), l.trang_thai, l.id)) FILTER (WHERE l.id IS NOT NULL) AS ltm,
       json_group_array(l.student_id) FILTER (WHERE l.trang_thai = 'cho') AS hv_cho, json_group_array(DISTINCT l.student_id) FILTER (WHERE l.trang_thai = 'da_chuyen') AS hv_vao,
       EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key >= 'khong-toi:' AND n.dedup_key < 'khong-toi;' AND n.entity_id = c.id) AS khong_toi,
       EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key >= 'sap_nhan:' || c.id || ':' || ?2 || ':' AND n.dedup_key < 'sap_nhan:' || c.id || ':' || ?2 || ';' AND n.title LIKE 'Sắp nhận%' AND n.read_at IS NOT NULL) AS da_doc
@@ -470,7 +470,13 @@ function demNhan(nguonId: number, lopIds: readonly number[], homNay: string): Ma
         AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id = l.lop_dich_id AND e.status = 'active')))
      WHERE c.id IN (SELECT value FROM json_each(?1)) GROUP BY c.id`)
     .all(JSON.stringify(lopIds), String(nguonId), homNay) as any[]).map((r) => [r.id as number, { ma: r.ma, n: Number(r.n), k: Number(r.k), tuan: (JSON.parse(r.tuan ?? '[]') as string[]).sort(), hv: JSON.parse((Number(r.n) ? r.hv_cho : r.hv_vao) ?? '[]'), khongToi: !!r.khong_toi, daDoc: !!r.da_doc,
-      ltm: (JSON.parse(r.ltm ?? '[]') as [number | null, string, string, string][]).filter((x) => x[0] && x[3] === (Number(r.n) ? 'cho' : 'da_chuyen')).map(([c, tuan, ten, tt]) => `${ten}: ${thongTinLoTrinhMoi(c!, tuan, { tuLop: '', daMo: tt === 'da_chuyen' }).gon}`) }]));
+      ltm: chuLtm((JSON.parse(r.ltm ?? '[]') as DongLtm[]).filter((x) => x[0] && x[3] === (Number(r.n) ? 'cho' : 'da_chuyen'))) }]));
+}
+type DongLtm = [cycle: number | null, tuan: string, ten: string, tt: string, lenh: number];
+/** Ghi rõ ba HV quyết sau cùng, còn lại đếm số: tin đọc được và số câu không theo số HV (mỗi HV ba câu). */
+function chuLtm(ds: DongLtm[]): string[] {
+  const ro = ds.sort((a, b) => b[4] - a[4]).slice(0, 3).map(([c, tuan, ten, tt]) => `${ten}: ${thongTinLoTrinhMoi(c!, tuan, { tuLop: '', daMo: tt === 'da_chuyen' }).gon}`);
+  return ds.length > 3 ? [...ro, `${ds.length - 3} HV khác`] : ro;
 }
 /** Người ĐÃ CÓ tin "{HV} chuyển vào lớp…" (tin lẻ, hoặc dòng trong tin một lượt) của MỌI HV vào hôm nay — không thêm "Đã nhận k HV". Chỉ đọc khi có lớp toàn HV đã vào. */
 const daCoTinVao = (nguonId: number, dem: ReadonlyMap<number, DemNhan>, homNay: string): Map<number, Set<number>> => {

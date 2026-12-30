@@ -28,6 +28,7 @@ import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
 import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { nhanLoTrinhCua } from '../fasttrack/loTrinhDong.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
+import { VE_LO_TRINH_CU } from '../yThuc/access.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { goKhepGiuaChung, goTinTuXongSos } from '../yThuc/sosCha.ts';
@@ -38,7 +39,7 @@ import { ghiBanChup } from './banChup.ts';
 import { lopCuoiCuaLoTrinh } from './thiThat.ts';
 import { CHI_QL, chanLopNgoai, chonDuoc, docLoTrinh, hoanTac, nguoiLam, trangThaiBuocTiep, type GhiBuocTiep, type TrangThaiBuocTiep } from './buocTiep.ts';
 
-const LOAI = 'buoc_tiep.ve_lo_trinh_cu', CHU = 'Về lộ trình cũ', LY_DO = 'ket_thuc_lo_trinh';
+const LOAI = 'buoc_tiep.ve_lo_trinh_cu', CHU = VE_LO_TRINH_CU, LY_DO = 'ket_thuc_lo_trinh';
 const J = (x: unknown) => JSON.stringify(x);
 type Moi = { id: number; status: string; buoc_tiep: string | null; started_at: string; sau: number };
 
@@ -115,11 +116,21 @@ function doDaDong(c: any, moi: Moi): Required<Pick<GhiBuocTiep, 'dongCaseLt' | '
   };
 }
 
-/** Đảo đúng bản chụp của lần chuyển đã mở lộ trình `moi`. false = không có, hoặc có dòng đã đổi (không ghi gì). */
+/** Dữ liệu GV ghi theo HV + lớp, không theo lộ trình: có ở lớp mới thì phải giữ ghi danh lớp đó. */
+const BANG_THEO_LOP = ['bai_tren_lop', 'bao_cao_ph', 'gop_y_tuan', 'danh_gia_dau_ra', 'tinh_hinh_hoc_tap'];
+const coDuLieuLop = (sid: number, lop: number): boolean => !!db().prepare(BANG_THEO_LOP.map((b) => `SELECT 1 AS co FROM ${b} WHERE student_id = ?1 AND class_id = ?2`).join(' UNION ALL ') + ' LIMIT 1').get(sid, lop);
+/** Đảo đúng bản chụp của lần chuyển đã mở lộ trình `moi`. false = không có, hoặc có dòng đã đổi, đã thêm (không ghi gì). */
 function daoBanChup(p: Principal, cycleId: number, moi: number): boolean {
   const g = timGhiDao(db(), LOAI_DOI_LOP, 'learning_cycles', cycleId);
   const cuaMoi = (JSON.parse(g?.du_lieu ?? '[]') as { k: string; bang: string; truoc: { __r: number }[] }[]).some((m) => m.k === 'tao' && m.bang === 'learning_cycles' && m.truoc.some((d) => d.__r === moi));
-  return cuaMoi && thuLai(() => daoLai(db(), g!, p.userId));
+  if (!cuaMoi) return false;
+  const luot = J((db().prepare('SELECT id FROM assessment_attempts WHERE cycle_id = ?').all(moi) as { id: number }[]).map((r) => r.id));
+  return thuLai(() => {
+    daoLai(db(), g!, p.userId);
+    /* Dòng thêm sau lần chuyển (MT xếp tay, Hành trình) không có trong bản chụp: khoá ngoại hoãn tới COMMIT nên phải tự kiểm ở đây. */
+    if (db().prepare(`SELECT 1 AS co FROM assessment_attempts WHERE cycle_id = ?1 UNION ALL SELECT 1 FROM journey_events WHERE cycle_id = ?1 UNION ALL SELECT 1 FROM attempt_skills WHERE attempt_id IN (SELECT value FROM json_each(?2))
+        UNION ALL SELECT 1 FROM attempt_schedule_history WHERE attempt_id IN (SELECT value FROM json_each(?2)) LIMIT 1`).get(moi, luot)) throw conflict('Lộ trình mới đã có thêm dữ liệu.');
+  });
 }
 /** Chạy trong savepoint; vướng (409) → cuộn lại phần đó, trả false. */
 function thuLai(fn: () => void): boolean {
@@ -200,7 +211,7 @@ function baoVe(p: Principal, sid: number, cycleId: number, lops: readonly number
 /** Mọi dòng một lần về chạm tới: như lần chuyển ngay, thêm việc có HV này (cả tuyến) và sổ của việc, bản ghi đảo của lần chuyển. */
 function dongChup(sid: number, cycleId: number, lops: readonly number[]): DongChup[] {
   const hv = J([sid]), viec = J((db().prepare(`WITH v AS (SELECT t.id, t.parent_task_id AS cha FROM tasks t JOIN task_students ts ON ts.task_id = t.id WHERE ts.student_id = ?)
-      SELECT id FROM v UNION SELECT cha FROM v WHERE cha IS NOT NULL UNION SELECT k.id FROM tasks k JOIN v ON k.parent_task_id = v.id`).all(sid) as { id: number }[]).map((r) => r.id));
+      SELECT id AS id FROM v UNION SELECT cha FROM v WHERE cha IS NOT NULL UNION SELECT k.id FROM tasks k JOIN v ON k.parent_task_id = v.id`).all(sid) as { id: number }[]).map((r) => r.id));
   const so = (bang: string, cot: string): DongChup => ({ bang, dk: `${theoViec().replaceAll('ref_id', cot)} OR (loai = 'van_hanh' AND ${cot} IN (SELECT value FROM json_each(?2)))`, args: [hv, viec], k: 'ca' });
   return [...dongDaoLoTrinhMoi(sid, cycleId, lops),
     { bang: 'tasks', dk: `id IN (${DS_JSON})`, args: [viec], k: 'sua' }, { bang: 'task_students', dk: `task_id IN (${DS_JSON})`, args: [viec], k: 'ca' }, { bang: 'task_history', dk: `task_id IN (${DS_JSON})`, args: [viec], k: 'ca' },
@@ -223,7 +234,7 @@ function veGop(p: Principal, cycleId: number, v: { lopId?: unknown }): KetQuaVe 
     const dong = g.dongCaseLt ? g : g.lenhId || !g.loTrinhMoi ? doDaDong(c, moi) : g, caseDong = J(dong.dongCaseLt?.chup.map((x) => x.id) ?? []);
     const { g: ghi } = chupKhac(conn, dongChup(sid, cycleId, lops), () => {
       boLenhCho(sid, `HV đã về lộ trình cũ`, p.userId);
-      const nhu = m.gon && (g.lenhId ? daoBanChup(p, cycleId, moi.id) : thuLai(() => hoanTac(q, c)));
+      const nhu = m.gon && (g.lenhId ? !coDuLieuLop(sid, lopDi) && daoBanChup(p, cycleId, moi.id) : thuLai(() => hoanTac(q, c)));
       if (!nhu) moLai(q, m, lop, dong, homNay);
       moChaSos(c, dong.dongPhoiHop ?? []);
       dungViecCu(p, c, g, moi.id);

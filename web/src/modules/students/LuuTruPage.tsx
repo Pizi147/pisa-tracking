@@ -145,6 +145,7 @@ export default function LuuTruPage() {
     const id = dangXuLy.current;
     dangXuLy.current = null;
     if (id != null && chon.chon.has(id)) chon.doi(id);
+    if (id != null) setNhieu((ds) => { const con = ds?.filter((e) => e.id !== id); return con?.length ? con : null; });
     reload();
   });
   /* N224 ⑦ (bấm nhầm): Hoàn tác cố định ở dòng — làm ngay (đường lui: làm lại việc đó), một em một lúc. */
@@ -361,9 +362,9 @@ export default function LuuTruPage() {
       )}
       </div>
       {quayLai.panels}
-      {nhieu && <HopQuayLaiNhieu ems={nhieu} onClose={() => setNhieu(null)} onHoanTac={reload}
+      {nhieu && <HopQuayLaiNhieu ems={nhieu} an={!!quayLai.panels} onClose={() => setNhieu(null)} onHoanTac={reload}
         onXong={(ids) => { const con = [...chon.chon].filter((id) => !ids.includes(id)); if (con.length) chon.tatCa(con, true); else chon.bo(); reload(); }}
-        onMotHv={(em) => { setNhieu(null); dangXuLy.current = em.id; void quayLai.mo({ ...em, lop: data?.hocVien.find((x) => x.id === em.id)?.lopCuoi ?? null }); }} />}
+        onMotHv={(em) => { dangXuLy.current = em.id; void quayLai.mo({ ...em, lop: data?.hocVien.find((x) => x.id === em.id)?.lopCuoi ?? null }); }} />}
       {suaEm && (
         <SuaThongTinMotEm viec="info" studentId={suaEm.id} studentName={suaEm.fullName} lop={suaEm.lopCuoi}
           onClose={() => setSuaEm(null)} onDone={() => setSuaEm(null)} />

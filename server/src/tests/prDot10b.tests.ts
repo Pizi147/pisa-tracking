@@ -434,7 +434,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     }
     assert(ma(() => cycles.xemMtSeDoi(P.admin, a.cy, 'abc')) === 400 && ma(() => schedule.xemMtKhaiGiang(P.admin, lop, 0)) === 400, 'tuần sai');
     conn.prepare(`UPDATE learning_cycles SET seq = 2 WHERE id = ?`).run(a.cy);
-    conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, ended_at, status, created_at) VALUES (?, 1, NULL, 'FOU', ?, ?, 'closed', ?)`).run(a.sid, W(-20), W(0), W(-20)); xoaNho();
+    conn.prepare(`INSERT INTO learning_cycles (id, student_id, seq, route, programme_code, started_at, ended_at, status, created_at) VALUES ((SELECT MIN(id) - 1 FROM learning_cycles), ?, 1, NULL, 'FOU', ?, ?, 'closed', ?)`).run(a.sid, W(-20), W(0), W(-20)); xoaNho();   // mở trước nên id nhỏ hơn (N558)
     assert(ma(() => cycles.xemMtSeDoi(P.mbManager, a.cy, W(-2))) === 400 && loiCuoi.startsWith('Tuần bắt đầu LT: '), `N221 ⓑ báo ngay: ${loiCuoi}`);
     assert(ma(() => cycles.xemMtSeDoi(P.admin, a.cy, W(-2))) === 200, 'Quản trị vẫn gõ được');
     const cau = (fn: () => unknown) => { xoaNho(); const s = soCauSql(); fn(); return soCauSql() - s; };

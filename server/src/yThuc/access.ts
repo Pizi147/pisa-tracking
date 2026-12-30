@@ -43,8 +43,10 @@ export function lopGanNhat(studentId: number): number | null {
   ).get(studentId) as any)?.class_id ?? null);
 }
 
-/** N219 A3 (N214): MỘT thứ tự "lớp hiện tại / gần nhất" cho mọi nơi đọc ghi danh (bí danh `e`): đang học → Tạm dừng → bắt đầu sau nhất → id lớn nhất. */
-export const LOP_GAN_NHAT_ORDER = `e.status = 'active' DESC, e.status = 'paused' DESC, e.started_at DESC, e.id DESC`;
+/** N558: `end_reason` của ghi danh lớp mới khi HV về lại lộ trình cũ. */
+export const VE_LO_TRINH_CU = 'Về lộ trình cũ';
+/** N219 A3 (N214): MỘT thứ tự "lớp hiện tại / gần nhất" cho mọi nơi đọc ghi danh (bí danh `e`): đang học → Tạm dừng → bắt đầu sau nhất → id lớn nhất. N558: lớp HV đã rời để về lớp cũ đứng cuối (lớp cũ bắt đầu trước nhưng học sau). */
+export const LOP_GAN_NHAT_ORDER = `e.status = 'active' DESC, e.status = 'paused' DESC, COALESCE(e.end_reason, '') = '${VE_LO_TRINH_CU}', e.started_at DESC, e.id DESC`;
 
 /** Lớp CUỐI của lộ trình: bản chụp mới nhất → lượt có lớp mới nhất → ghi danh mới nhất. */
 export function lopCuoiCuaLoTrinh(cycleId: number): number | null {

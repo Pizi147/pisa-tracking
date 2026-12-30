@@ -16,13 +16,14 @@ type Em = { id: number; ten: string };
  * Quay lại học · n HV (Đợt 65d câu 4): cùng các ô của hộp một HV, áp cho cả nhóm; bấm một HV thì đổi riêng ngay dưới dòng đó.
  * HV không làm được ghi lý do tại dòng, các HV khác vẫn lưu. Một lượt lưu, một Hoàn tác; HV lưu hỏng ở lại hộp để sửa.
  */
-export function HopQuayLaiNhieu({ ems, onClose, onXong, onHoanTac, onMotHv }: {
-  ems: Em[]; onClose: () => void; /** Các HV vừa lưu xong. */ onXong: (ids: number[]) => void; onHoanTac: () => void;
+export function HopQuayLaiNhieu({ ems, an, onClose, onXong, onHoanTac, onMotHv }: {
+  ems: Em[]; /** Đang mở hộp một HV: hộp này ẩn, giữ nguyên mọi ô đã chọn. */ an: boolean; onClose: () => void; /** Các HV vừa lưu xong. */ onXong: (ids: number[]) => void; onHoanTac: () => void;
   /** HV chờ chọn Bước tiếp: làm ở hộp một HV. */ onMotHv: (em: Em) => void;
 }) {
   const { homNay } = useNgayNghiepVu();
   const toast = useToast(), moVuaSinh = useViecVuaSinh(), hop = useHopGiaoViec();
-  const [con, setCon] = useState(ems);
+  const [roi, setRoi] = useState<number[]>([]);
+  const con = ems.filter((e) => !roi.includes(e.id));
   const [tt, setTt] = useState<Record<number, ThongTin> | null>(null);
   const [nhom, setNhom] = useState<ThongTin | null>(null);
   const [v, setV] = useState<LuaChon | null>(null);
@@ -58,7 +59,7 @@ export function HopQuayLaiNhieu({ ems, onClose, onXong, onHoanTac, onMotHv }: {
       const xong = kq.filter((k) => k.xong), ids = xong.map((k) => k.id), het = xong.length === con.length;
       setHong(Object.fromEntries(kq.filter((k) => k.loi).map((k) => [k.id, k.loi!])));
       if (!xong.length) return;
-      setCon((c) => c.filter((e) => !ids.includes(e.id))); setMo(null);
+      setRoi((r) => [...r, ...ids]); setMo(null);
       lamMoi(); onXong(ids); if (het) onClose();
       const hoan = async () => {
         const r = await hoanTacNhieu(xong, api);
@@ -75,7 +76,7 @@ export function HopQuayLaiNhieu({ ems, onClose, onXong, onHoanTac, onMotHv }: {
 
   const hen = duoc.length > 0 && duoc.every((d) => !d.k.ngay);
   return (<>
-    <Modal open onClose={busy || hop.hop ? () => {} : onClose} width="max-w-4xl" title={t('Quay lại học · {n} HV', { n: con.length })}
+    <Modal open={!an} onClose={busy || hop.hop ? () => {} : onClose} width="max-w-4xl" title={t('Quay lại học · {n} HV', { n: con.length })}
       footer={<>
         {busy && <span className="mr-auto text-[13px] font-semibold text-[color:var(--accent)]" role="status">{t('Đang lưu…')}</span>}
         <button type="button" className="btn" onClick={onClose} disabled={busy}>{t('Đóng')}</button>
@@ -106,7 +107,7 @@ export function HopQuayLaiNhieu({ ems, onClose, onXong, onHoanTac, onMotHv }: {
                 return (
                   <li key={e.id} className="border-b border-[color:var(--line)]">
                     {doiDuoc || bt
-                      ? <button type="button" className="block w-full rounded py-2.5 text-left hover:bg-white/5" disabled={busy} aria-expanded={bt ? undefined : mo === e.id}
+                      ? <button type="button" className="bam block w-full rounded py-2.5 text-left" disabled={busy} aria-expanded={bt ? undefined : mo === e.id}
                           onClick={() => (bt ? onMotHv(e) : setMo(mo === e.id ? null : e.id))}>{than}</button>
                       : <div className="py-2.5">{than}</div>}
                     {doiDuoc && mo === e.id && (
