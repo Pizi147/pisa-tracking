@@ -4240,6 +4240,7 @@ api.post('/mgmt-tasks/:id/update', requireAuth, wrap((req) => {
     helpUserId: b.helpUserId ? Number(b.helpUserId) : null, helpName: b.helpName ?? null,
     ...('phienBan' in b ? { phienBan: b.phienBan ?? null } : {}),   // VH-1 (PTA mục 9)
     nhanh: b.nhanh === true,   // PR-10: Hoàn tác ngay trên toast
+    huyChuyen: b.huyChuyen === true,
   });
 }));
 

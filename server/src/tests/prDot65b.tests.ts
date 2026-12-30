@@ -1,0 +1,95 @@
+/**
+ * PHÉP KIỂM ĐỢT 65b (N560): ⑩ dừng việc chính Chuyển lớp kèm "Huỷ luôn việc chuyển" · ⑫ số việc ở hộp xoá tài khoản, tin cho Head ·
+ * ⑬ HV nào còn trống ô nào ở Báo cáo PH · ⑮ tin cho GV khi Head thêm đợt Báo cáo PH. Mỗi ca chạy trong giao dịch cuộn lại (`thu`).
+ */
+import { emailThu } from '../seed/emailThu.ts';
+
+export async function runPrDot65bTests(t: any) {
+  const { check, assert, conn, P, TODAY, addDays } = t;
+  console.log('\nĐợt 65b · Chuyển lớp, tài khoản, Báo cáo PH');
+  const d: any = await import('../../../shared/domain/index.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
+  const pc: any = await import('../classes/phanCongGv.ts');
+  const week: any = await import('../platform/week.ts');
+  const ngu: any = await import('../platform/nguCanhRequest.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const mgmt: any = await import('../worklist/mgmttasks.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  const { tuyenCua }: any = await import('../worklist/tuyenChinh.ts');
+  const { xoaNho } = ngu;
+
+  const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const chay = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
+  const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const lam = <T>(fn: () => T): T => { xoaNho(); const r = fn(); xoaNho(); return r; };
+  const loi = (fn: () => unknown): any => { try { lam(fn); return null; } catch (e) { xoaNho(); return e; } };
+  const HEAD = P.mbManager, NOW = new Date().toISOString(), T2 = week.mondayOf(TODAY) as string;
+  const W = (n: number) => addDays(T2, 7 * n) as string;
+  const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  let so = 0;
+  const nguoi = (role = 'teacher') => accounts.createAccount(P.admin, { email: `d65b.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d65b', fullName: `Thử D65B ${so}`, roles: [{ role, branches: ['MB'] }] }).userId as number;
+  const lop = (kind: string, bat: string) => intake.createClass(P.admin, { code: `MB ${kind} ${9850 + ++so}`, branchId: MB, kind, isFastTrack: kind === 'FT', route: kind === 'FT' ? 'LT1' : null, startDate: bat, startPeriodId: week.ensurePeriod(bat).id }).id as number;
+  const gan = (l: number, u: number, skill: string | null) => chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?, '2026-01-01', 'active', ?)`, u, l, skill, skill ? 0 : 1, NOW);
+  const mocTin = () => get('SELECT COALESCE(MAX(id), 0) m FROM notifications').m as number;
+  const doi = (id: number, progress: string, o: object = {}) => ngu.voiXacNhan(() => lam(() => mgmt.updateMgmtTask(HEAD, id, { progress, ...o })));
+
+  // ------------------------------------------------------------------ câu 10 · dừng việc chính Chuyển lớp, huỷ luôn quyết định
+  /** Lớp nguồn (GVCN, GV Listening), hai lớp đích, ba HV có TVV; hai HV đầu đã ra quyết định "Từ tuần sau". */
+  const chuyenLop = () => {
+    const [tvv, cn, gvbm] = [nguoi('consultant'), nguoi(), nguoi()], [nguon, dich, khac] = [lop('FOU', W(-7)), lop('BE', W(0)), lop('BE', W(0))];
+    gan(nguon, cn, null); gan(nguon, gvbm, 'listening');
+    const ss = lam(() => intake.commitIntake(P.admin, { classId: nguon, taoViec: false, rows: [1, 2, 3].map((i) => ({ fullName: `Thu D65B CL${i}`, startWeek: W(-7), email: emailThu(), dob: '2012-01-01' })) })).studentIds as number[];
+    chay(`UPDATE students SET consultant_user_id = ? WHERE id IN (${ss.join()})`, tvv);
+    const ra = (ids: number[]) => { const r = lam(() => lenh.raLenh(HEAD, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: ids.map((s) => ({ studentId: s, huong: 'len_lop', toClassId: s === ss[1] ? khac : dich, tuan: d.tuanChonDuoc(TODAY)[0] })) })); bang(r.failed ?? [], [], 'ra lệnh'); };
+    ra(ss.slice(0, 2));
+    const chinh = () => all(`SELECT id, tuyen_khoa AS k, progress AS p, title FROM tasks WHERE tuyen_loai = 'chuyen_lop' AND class_id = ? ORDER BY id`, nguon);
+    const mo = (k = chinh().at(-1)!.k) => { xoaNho(); return tuyen.dungTuyen(P.admin, tuyenCua('chuyen_lop', k)).buoc.filter((b: any) => b.viec && b.trangThai === 'dang').map((b: any) => b.khoa).sort() as string[]; };
+    const dong = () => JSON.stringify([all('SELECT * FROM lenh_chuyen_lop WHERE lop_nguon_id = ? ORDER BY id', nguon), all('SELECT * FROM viec_bao_ph WHERE lenh_chuyen_id IN (SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id = ?) ORDER BY id', nguon),
+      all(`SELECT v.*, d.mau, d.id AS did FROM viec_nhan_tin v JOIN viec_nhan_tin_dong d ON d.viec_id = v.id WHERE d.lenh_id IN (SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id = ?) ORDER BY d.id`, nguon)]);
+    return { ss, nguon, dich, tvv, cn, gvbm, ra, chinh, mo, dong };
+  };
+  const huyCho = (id: number) => lam(() => mgmt.mgmtTaskDetail(HEAD, id)).viewer.huyChuyen as number | undefined;
+  const ttLenh = (x: any) => all('SELECT trang_thai t FROM lenh_chuyen_lop WHERE lop_nguon_id = ? ORDER BY id', x.nguon).map((r) => r.t);
+  check('65b-10a · Dừng việc chính, chọn "Huỷ luôn việc chuyển": quyết định chờ huỷ hết, mọi bước dừng, mỗi người một tin; Hoàn tác, Mở lại trả cả hai; Hoàn tác Mở lại thì huỷ lại', thu(() => {
+    const x = chuyenLop(), c = x.chinh()[0], mo0 = x.mo();
+    bang(huyCho(c.id), 2, 'số HV ở lựa chọn');
+    for (const kieu of [{ nhanh: true }, {}]) {
+      const moc = mocTin();
+      doi(c.id, 'stopped', { reason: 'Đổi ý', huyChuyen: true });
+      bang([x.chinh().map((v) => v.p), x.mo(), ttLenh(x)], [['stopped'], [], ['huy', 'huy']], 'dừng + huỷ');
+      const tin = all('SELECT user_id u, COUNT(*) n FROM notifications WHERE id > ? GROUP BY user_id', moc);
+      assert(tin.every((r) => r.n === 1) && [x.tvv, x.cn, x.gvbm].every((u) => tin.some((r) => r.u === u)), `tin: ${JSON.stringify(all('SELECT user_id u, title, dedup_key k FROM notifications WHERE id > ?', moc))}`);
+      bang(all('SELECT DISTINCT ly_do_huy l FROM lenh_chuyen_lop WHERE lop_nguon_id = ?', x.nguon).map((r) => r.l), ['Đổi ý'], 'lý do huỷ');
+      doi(c.id, 'not_started', kieu);
+      bang([x.chinh().map((v) => v.p), x.mo(), ttLenh(x)], [['not_started'], mo0, ['cho', 'cho']], `trả cả hai ${JSON.stringify(kieu)}`);
+      assert(!get(`SELECT 1 FROM notifications WHERE id > ? AND dedup_key GLOB 'gv:van_hanh:${c.id}:dung:*'`, moc) || !(kieu as any).nhanh, 'Hoàn tác gỡ tin dừng');
+    }
+    doi(c.id, 'stopped', { reason: 'Đổi ý', nhanh: true });
+    bang([x.chinh().map((v) => v.p), ttLenh(x)], [['stopped'], ['huy', 'huy']], 'Hoàn tác "Mở lại"');
+  }));
+  check('65b-10b · Không chọn thì quyết định còn (N167); Hoàn tác "Mở lại" của lần đó không huỷ gì; quyết định đã chạy, người không huỷ được thì không có lựa chọn', thu(() => {
+    const x = chuyenLop(), c = x.chinh()[0];
+    doi(c.id, 'stopped', { reason: 'Đổi ý' }); bang(ttLenh(x), ['cho', 'cho'], 'mặc định');
+    doi(c.id, 'not_started'); doi(c.id, 'stopped', { reason: 'Đổi ý', nhanh: true }); bang(ttLenh(x), ['cho', 'cho'], 'Hoàn tác Mở lại');
+    doi(c.id, 'not_started', { nhanh: true });
+    const [l1] = all('SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id = ? ORDER BY id', x.nguon);
+    chay(`UPDATE lenh_chuyen_lop SET trang_thai = 'da_chuyen' WHERE id = ?`, l1.id);
+    bang(huyCho(c.id), 1, 'còn một quyết định chờ');
+    doi(c.id, 'stopped', { reason: 'Đổi ý', huyChuyen: true }); bang(ttLenh(x), ['da_chuyen', 'huy'], 'quyết định đã chạy giữ');
+    doi(c.id, 'not_started', { nhanh: true }); bang(ttLenh(x), ['da_chuyen', 'cho'], 'Hoàn tác');
+    chay(`UPDATE lenh_chuyen_lop SET trang_thai = 'da_chuyen' WHERE lop_nguon_id = ?`, x.nguon);
+    bang(huyCho(c.id), 0, 'đã chạy hết: không có lựa chọn');
+  }));
+  check('65b-10c · Quyết định vừa có người đổi, không khôi phục được: Hoàn tác báo lỗi, không đổi nửa chừng; Mở lại sau đó vẫn mở việc', thu(() => {
+    const x = chuyenLop(), c = x.chinh()[0];
+    doi(c.id, 'stopped', { reason: 'Đổi ý', huyChuyen: true });
+    chay(`UPDATE enrollments SET status = 'transferred' WHERE class_id = ? AND student_id = ?`, x.nguon, x.ss[0]);
+    let e: any; conn.exec('SAVEPOINT x65'); try { doi(c.id, 'not_started', { nhanh: true }); } catch (y) { e = y; } conn.exec('ROLLBACK TO x65'); xoaNho();
+    assert(e?.status === 409 && /không còn học lớp nguồn/.test(e.message), `Hoàn tác: ${e?.message}`);
+    doi(c.id, 'not_started');
+    bang([x.chinh().at(-1)!.p, ttLenh(x)], ['not_started', ['huy', 'cho']], 'Mở lại: trả quyết định còn hợp lệ');
+  }));
+}
