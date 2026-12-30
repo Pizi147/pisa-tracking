@@ -170,4 +170,38 @@ export async function runPrDot65bTests(t: any) {
     luu(x.gv, 'listening', a, { c1: 'tot', c2: 'tot', c3: 'kha', c4: 'kha' }, 'Nghe tốt');
     bang(Object.keys(em(HEAD, a).trong), ['chung'], 'điền hết thì hết nhắc');
   }));
+
+  // ------------------------------------------------------------------ câu 15 · Head thêm đợt Báo cáo PH, GV nhận tin
+  const tinDot = () => all(`SELECT * FROM notifications WHERE kind = 'bc_ph_moi' ORDER BY user_id`);
+  const goi = (o: object, p: any = HEAD) => lam(() => dotBc.doiDotBaoCaoPh(p, o));
+  check('65b-15a · Head thêm đợt Báo cáo PH: mỗi GV phải viết một tin (đợt, lớp, hạn), mở đúng phần mình; người thêm tự viết thì không tin; Xoá đợt gỡ tin chưa đọc, Hoàn tác xoá gửi lại', thu(() => {
+    const x = lopBc(); gan(x.l, HEAD.userId, 'reading');
+    const ma = themDot(x.l), id = Number(ma.slice(5)), ten = get('SELECT code c FROM classes WHERE id = ?', x.l).c;
+    bang(tinDot().map((n) => [n.user_id, n.cua_ban, n.han]), [x.cn, x.gv].sort((a, b) => a - b).map((u) => [u, 1, addDays(TODAY, 7)]), 'người nhận');
+    for (const n of tinDot()) {
+      assert(n.title.includes('Đợt thử 65b') && n.title.includes(ten), n.title);
+      const khoa = decodeURIComponent(n.duong.split('viec=')[1]);
+      bang(khoa, `bc-ph:${n.user_id}:${x.l}:${ma}`, 'đường mở');
+      assert(lam(() => myWork(loadPrincipal(n.user_id))).items.some((i: any) => i.key === khoa), 'có đúng việc đó ở Công việc');
+    }
+    goi({ viec: 'sua', dotId: id, ten: 'Đợt đổi tên', mo: TODAY, han: addDays(TODAY, 9) });
+    assert(tinDot().every((n) => n.title.includes('Đợt đổi tên') && n.han === addDays(TODAY, 9)), 'sửa đợt: tin chưa đọc theo đợt mới');
+    goi({ viec: 'xoa', dotIds: [id] }); bang(tinDot().length, 0, 'xoá đợt');
+    goi({ viec: 'hoan-xoa', dotIds: [id] }); bang(tinDot().length, 2, 'Hoàn tác xoá');
+    chay(`UPDATE notifications SET read_at = ? WHERE kind = 'bc_ph_moi' AND user_id = ?`, NOW, x.gv);
+    goi({ viec: 'xoa', dotIds: [id] }); bang(tinDot().map((n) => n.user_id), [x.gv], 'tin đã đọc giữ');
+    goi({ viec: 'hoan-xoa', dotIds: [id] }); bang(tinDot().map((n) => [n.user_id, !n.read_at]), [x.cn, x.gv].sort((a, b) => a - b).map((u) => [u, u === x.cn]), 'người đã đọc không bị báo lại');
+  }));
+  check('65b-15b · Thêm đợt cho nhiều lớp: GV dạy hai lớp vẫn một tin; xoá một lớp thì tin còn lớp kia, xoá hết thì gỡ; đợt chưa tới ngày mở cũng báo, mở ra tab của lớp', thu(() => {
+    const x = lopBc(), y = lopBc(); gan(y.l, x.gv, 'reading');
+    const r = goi({ viec: 'them', classIds: [x.l, y.l], ten: 'Hai lớp', mo: TODAY, han: addDays(TODAY, 7) });
+    const cua = (u: number) => tinDot().filter((n) => n.user_id === u), code = (l: number) => get('SELECT code c FROM classes WHERE id = ?', l).c as string;
+    assert([x.gv, x.cn, y.cn, y.gv].every((u) => cua(u).length === 1), JSON.stringify(tinDot().map((n) => [n.user_id, n.title])));
+    assert(cua(x.gv)[0].title.includes(code(x.l)) && cua(x.gv)[0].title.includes(code(y.l)) && !cua(y.gv)[0].title.includes(code(x.l)), 'tên lớp');
+    goi({ viec: 'xoa', dotIds: [r.dotIds[0]] });
+    assert(cua(x.cn).length === 0 && !cua(x.gv)[0].title.includes(code(x.l)) && cua(x.gv)[0].title.includes(code(y.l)), 'xoá một lớp');
+    goi({ viec: 'xoa', dotIds: r.dotIds }); bang(tinDot().length, 0, 'xoá hết');
+    const sau = themDot(x.l, HEAD, { mo: addDays(TODAY, 5), han: addDays(TODAY, 12) });
+    bang(tinDot().map((n) => [n.user_id, n.duong]), [x.cn, x.gv].sort((a, b) => a - b).map((u) => [u, `/hoc-vien/lop/${x.l}?tab=bao-cao-ph&dot=${encodeURIComponent(sau)}`]), 'đợt sắp mở');
+  }));
 }
