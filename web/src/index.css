@@ -2326,7 +2326,7 @@
   .pc-bang .bang > tbody > tr.da-luu > td.pc-lop { box-shadow: inset 3px 0 0 rgb(var(--ok-line-rgb)); }
   .pc-nhan-nhap { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: rgb(var(--soon-rgb)); white-space: nowrap; }
   .pc-nhan-nhap::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  .pc-nhan-cho { font-size: 12px; font-weight: 600; color: rgb(var(--doing-rgb)); white-space: pre-line; }
+  .pc-nhan-cho { font-size: 12px; font-weight: 600; color: rgb(var(--doing-rgb)); white-space: nowrap; }
   /* SUA-HVL-0611: nút dòng "Huỷ sửa" + "Lưu" không xuống dòng / không co — vừa cột nút 140 px, không tràn đè ô GVCN. */
   .pc-hang-nut { display: flex; gap: 4px; justify-content: flex-end; align-items: center; padding-right: 4px; white-space: nowrap; }
   .pc-phu-luu { font-size: 12px; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
