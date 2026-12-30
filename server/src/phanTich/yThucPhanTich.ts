@@ -149,7 +149,7 @@ function tinh(p: Principal, f: FilterYThuc) {
       studentId: sid, ten: tenHv.get(sid) ?? `#${sid}`, email: emailHv.get(sid) ?? null, lop: lopCuaHv.get(sid) ?? null,
       viPham: trongKy.length, chuaXuLy: chua.length, quaHan: chua.filter((v) => em.viPham.get(v.id)?.t === 'qua_han').length,
       bienPhapGanNhat: gan ? nhanLoaiXuLy(gan.kind, gan.customName) : null, ngay: gan?.performedOn ?? null,
-      nhom: em.nhom, bac: bacHoacNgoaiThang(em.bac, em.xuLy), lanXuLyMoi,
+      nhom: em.nhom, bac: bacHoacNgoaiThang(em.bac, em.xuLy, em.rf), lanXuLyMoi,
       bacKe: nhanLoaiXuLy(em.keTiep.kind),
     });
     hvTap.set(sid, { vpKy: trongKy.map((v) => v.id), chua: chua.map((v) => v.id) });
@@ -297,7 +297,7 @@ function dongViPhamEm(r: Tinh, ids: readonly number[], vpCua?: (sid: number) => 
     const gan = em?.xuLy.filter((m) => m.status === 'done' && m.performedOn).sort((a, c) => (c.performedOn ?? '').localeCompare(a.performedOn ?? ''))[0] ?? null;
     const viPhamEm: DongViPhamEm = {
       studentId: sid, ten: ten.get(sid) ?? `#${sid}`, lop: r.lopCuaHv.get(sid) ?? null, viPham: dem.vp.length, chuaXuLy: dem.chua.length,
-      bac: h?.bac ?? (em ? bacHoacNgoaiThang(em.bac, em.xuLy) : null),
+      bac: h?.bac ?? (em ? bacHoacNgoaiThang(em.bac, em.xuLy, em.rf) : null),
       lanXuLy: gan ? `${nhanLoaiXuLy(gan.kind, gan.customName)} · ${gan.performedOn!.slice(8, 10)}/${gan.performedOn!.slice(5, 7)}` : null,
     };
     return { id: sid, title: viPhamEm.ten, sub: '', href: `/hoc-vien/${sid}`, viPhamEm } as MetricRow;

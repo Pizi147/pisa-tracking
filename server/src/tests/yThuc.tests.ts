@@ -253,7 +253,8 @@ export async function runYThucTests(t: YThucTestKit) {
       'created_at', 'created_by', 'updated_at', /* PR-YT4: ngày QL duyệt / từ chối */ 'quyet_luc',
       /* BAOPH-0 (4.6): giao việc "Đã thực hiện" — người được giao · hạn đặt tay (không phải cột duyệt) */ 'phu_trach_id', 'giao_boi', 'giao_luc', 'han_chon',
       /* TEP-XU-LY (N116 ③): tệp vi phạm bỏ khỏi khối Tệp của lần xử lý */ 'tep_bo',
-      /* N159: mốc mở panel · x4 đề xuất thay lần cũ */ 'mo_luc', 'thay_cho'];
+      /* N159: mốc mở panel · x4 đề xuất thay lần cũ */ 'mo_luc', 'thay_cho',
+      /* Đợt 69: mã trước khi đổi sang thang RF */ 'kind_goc'];
     assert(JSON.stringify(cols) === JSON.stringify(want), `Cột discipline_measures sai: ${cols.join(', ')}`);
     assert(!cols.some((c) => /approv|pending/.test(c)), 'Y01: không có cột duyệt');
     for (const ix of ['idx_measure_student', 'idx_measure_class', 'idx_measure_preparing']) {
@@ -802,6 +803,7 @@ export async function runYThucTests(t: YThucTestKit) {
         id INTEGER PRIMARY KEY, case_id INTEGER NOT NULL REFERENCES sos_cases(id), reported_by INTEGER REFERENCES users(id),
         source_skill TEXT, source_attempt_id INTEGER, reported_on TEXT NOT NULL, observed_on TEXT, summary TEXT NOT NULL,
         idempotency_key TEXT UNIQUE, created_at TEXT NOT NULL);
+      DROP TRIGGER trg_lo_trinh_rf_bac;   -- Đợt 69: DB cũ chưa có trigger này (migrate tạo sau khi thêm cột kind_goc)
       DROP TABLE measure_violations; DROP TABLE discipline_measures; DROP TABLE violation_history; DROP TABLE violations;
     `);
     const NOW = '2026-09-10T00:00:00.000Z';

@@ -2077,8 +2077,17 @@ CREATE TABLE discipline_measures (
   -- N159: lúc GVCN MỞ panel xử lý (web gửi) — vi phạm ghi sau mốc này không tính là bị lần này bỏ ra (`boRaTu`); NULL = theo created_at. Migrate `prN159` chép y.
   mo_luc TEXT,
   -- N159 x4: đề xuất THAY THẾ (sửa lần đã xử lý mà đổi bậc → Head duyệt) — id lần cũ; Head duyệt thì lần cũ thành `thay_the`. Migrate `prN159` chép y.
-  thay_cho INTEGER REFERENCES discipline_measures(id)
+  thay_cho INTEGER REFERENCES discipline_measures(id),
+  -- Đợt 69 (N568): mã trước khi đổi sang thang RF (rp_1, rp_2_meeting); NULL = chưa đổi. Migrate `prDot69` + trigger dưới ghi.
+  kind_goc TEXT
 );
+CREATE TRIGGER trg_lo_trinh_rf_bac AFTER UPDATE OF route ON learning_cycles WHEN (NEW.route IS 'RF') <> (OLD.route IS 'RF')
+BEGIN
+  UPDATE discipline_measures SET kind_goc = kind, kind = CASE WHEN kind IN ('report_1', 'report_2') THEN 'rp_1' ELSE 'rp_2_meeting' END
+    WHERE NEW.route IS 'RF' AND cycle_id = NEW.id AND kind IN ('report_1', 'report_2', 'report_4_meeting', 'report_5');
+  UPDATE discipline_measures SET kind = COALESCE(kind_goc, CASE kind WHEN 'rp_1' THEN 'report_1' ELSE 'report_4_meeting' END), kind_goc = NULL
+    WHERE NEW.route IS NOT 'RF' AND cycle_id = NEW.id AND kind IN ('rp_1', 'rp_2_meeting');
+END;
 CREATE INDEX idx_measure_student ON discipline_measures(student_id, status);
 CREATE INDEX idx_dm_cycle ON discipline_measures(cycle_id);   -- TURSO-1211: cột WL2 của SQL_THI_THAT
 CREATE INDEX idx_measure_class ON discipline_measures(class_id, status);

@@ -172,6 +172,18 @@ export function monViPham(ct: string | null | undefined, /** Bộ môn chương 
  * WL 3 và mọi phương án khác chỉ đi bằng đề xuất QL duyệt (`NGOAI_THANG`).
  */
 export const THANG = ['report_1', 'report_2', 'wl_1', 'report_4_meeting', 'report_5', 'wl_2'] as const;
+/**
+ * N568 (chủ SP 30/12): lộ trình RF có thang riêng RP1 › WL1 › RP2 + M › WL2 › RP 3.1 › RP 3.2…: bỏ bậc 2 và 5, bậc 1 và 4 mang mã riêng để tên đi theo lần xử lý.
+ * SỐ BẬC giữ như thang thường nên mọi phép so bậc, thống kê không đổi. `rf` = lộ trình đang tính của HV là RF (`EmYThuc.rf`), không theo lớp.
+ * Có từ trước (lời chủ SP sau đó): RP 1.1 / RP 1.2 → RP1, RP 2.1 + M / RP 2.2 → RP2 + M, chỉ đổi tên. Bậc quy ở `bacTheoThang`; mã lần xử lý: migrate `prDot69` + trigger khi đổi lộ trình.
+ */
+const RIENG_RF: Readonly<Record<number, KindRf>> = { 1: 'rp_1', 4: 'rp_2_meeting' };
+type KindRf = 'rp_1' | 'rp_2_meeting';
+const BO_O_RF: readonly number[] = [2, 5];
+/** Bậc theo thang của HV: RF không có bậc 2, 5 nên về bậc 1, 4 (cùng RP1, cùng RP2 + M). */
+export const bacTheoThang = (bac: number, rf: boolean): number => (rf && BO_O_RF.includes(bac) ? bac - 1 : bac);
+/** Mọi mã nằm trên thang tới WL2 (hai thang) — dùng cho câu SQL liệt kê mã. */
+export const KIND_THANG: readonly string[] = [...THANG, ...Object.values(RIENG_RF)];
 /** OV-13d (Q5): tên bậc 0 khi Xác nhận cấp bậc — em chưa từng bị xử lý trước khi dùng web. */
 export const BAC_0_NHAN = t('Chưa có xử lý vi phạm');
 /** Bậc đầu tiên sau `THANG` (Report 7). */
@@ -179,7 +191,7 @@ export const BAC_REPORT_TIEP = THANG.length + 1;
 /** Ngoài thang (V4-9): luôn cần QL, KHÔNG đẩy bậc (T28, M-11). WL 3 nằm ở đây từ 02/10. */
 export const NGOAI_THANG = ['wl_3', 'meeting_cx', 'suspension', 'other'] as const;
 /** N282 (chủ SP 19/12): bậc xử lý có Meeting CX/GĐCN — lần xử lý có hiệu lực sinh Xếp lịch họp + Kết quả meeting. */
-export const BAC_CO_MEETING: readonly string[] = ['report_4_meeting', 'meeting_cx'];
+export const BAC_CO_MEETING: readonly string[] = ['report_4_meeting', 'rp_2_meeting', 'meeting_cx'];
 export const MEASURE_KINDS = [...THANG, ...NGOAI_THANG] as const;
 /** N524 ⑤ (chủ SP 27/12): "Báo PH, không nâng bậc" của HV chưa đủ 3 vi phạm / 2 tuần, lưu là lần xử lý loại `other` mang tên này: ngoài thang nên bậc giữ nguyên, không họp,
  *  không đòi thư WL. Đủ 3 thì vẫn là đề xuất gửi Head (bậc thang ≤ bậc hiện tại). */
@@ -197,8 +209,9 @@ export const CHU_WL_CAN_BANG_CHUNG = t('WL cần ít nhất 1 tệp hoặc liên
 export const CHU_WL_DUYET_THIEU = t('Đề xuất WL chưa có tệp hoặc liên kết làm bằng chứng — Từ chối để người gửi đề xuất lại kèm tệp.');
 export type MeasureKind = (typeof MEASURE_KINDS)[number];
 /** N346 (chủ SP 22/12): MỘT tên cho mỗi bậc ở mọi màn, văn bản PH, Excel, bản Anh. Chỉ là chữ hiện: `kind` lưu trong DB không đổi. */
-export const MEASURE_KIND_LABEL: Record<MeasureKind, string> = {
+export const MEASURE_KIND_LABEL: Record<MeasureKind | KindRf, string> = {
   report_1: 'RP 1.1', report_2: 'RP 1.2', wl_1: 'WL1', report_4_meeting: 'RP 2.1 + M', report_5: 'RP 2.2', wl_2: 'WL2',
+  rp_1: 'RP1', rp_2_meeting: 'RP2 + M',   // N568: lộ trình RF
   wl_3: 'WL3', meeting_cx: t('Meeting CX/GĐCN'), suspension: t('Đình chỉ học tạm thời'), other: t('Khác'),
 };
 
@@ -208,10 +221,13 @@ const soReportTiep = (kind: string): number => {
   return m && Number(m[1]) >= BAC_REPORT_TIEP ? Number(m[1]) : 0;
 };
 
-/** `kind` của một bậc (≥ 1): trong thang → tên cố định; sau WL 2 → `report_{bậc}`. */
-export function kindCuaBac(bac: number): string {
-  return bac <= THANG.length ? THANG[bac - 1] : `report_${bac}`;
+/** `kind` của một bậc (≥ 1): trong thang → tên cố định; sau WL 2 → `report_{bậc}`. RF (N568): bậc 1, 4 (và 2, 5 cũ) mã riêng. */
+export function kindCuaBac(bac: number, rf: boolean): string {
+  return (rf && RIENG_RF[bacTheoThang(bac, rf)]) || (bac <= THANG.length ? THANG[bac - 1] : `report_${bac}`);
 }
+/** Các bậc tới WL2 của thang HV, thấp đến cao. */
+export const thangCua = (rf: boolean): { bac: number; kind: string }[] =>
+  THANG.map((_, i) => i + 1).filter((b) => !rf || !BO_O_RF.includes(b)).map((bac) => ({ bac, kind: kindCuaBac(bac, rf) }));
 
 /** Tên một lần xử lý. Có tên riêng (loại `Khác`, hoặc câu đọc dùng `TEN_LAN_SQL`) thì dùng tên riêng. Loại lạ (dòng cũ còn sót trong DB thử — Q2) → `Xử lý (loại cũ)`. */
 export function nhanLoaiXuLy(kind: string, customName?: string | null): string {
@@ -230,16 +246,19 @@ export const KHOA_LOAI_XU_LY = [...MEASURE_KINDS, 'report_tiep', 'loai-cu'] as c
 export type KhoaLoaiXuLy = (typeof KHOA_LOAI_XU_LY)[number];
 export function khoaLoaiXuLy(kind: string): KhoaLoaiXuLy {
   if (soReportTiep(kind)) return 'report_tiep';
+  if (laLoaiThang(kind)) return THANG[bacCuaLoai(kind) - 1];   // N568: RP1 cùng dòng RP 1.1, RP2 + M cùng dòng RP 2.1 + M
   return (MEASURE_KINDS as readonly string[]).includes(kind) ? (kind as MeasureKind) : 'loai-cu';
 }
 
 /** Bậc (≥ 1) của một loại trong thang, kể cả Report 7+; 0 khi ngoài thang hoặc loại lạ. */
 export function bacCuaLoai(kind: string): number {
   const i = (THANG as readonly string[]).indexOf(kind);
-  return i >= 0 ? i + 1 : soReportTiep(kind);
+  return i >= 0 ? i + 1 : Number(Object.keys(RIENG_RF).find((b) => RIENG_RF[Number(b)] === kind) ?? 0) || soReportTiep(kind);
 }
+/** Mã trên thang tới WL2 (mọi lộ trình). */
+export const laLoaiThang = (kind: string): boolean => KIND_THANG.includes(kind);
 /** LUAT-5: loại thang ở bậc hiện tại hoặc thấp hơn = "xử lý không tăng bậc" (em chưa có bậc thì không có). */
-export const khongTangBac = (kind: string, bac: number): boolean => (THANG as readonly string[]).includes(kind) && bacCuaLoai(kind) <= bac;
+export const khongTangBac = (kind: string, bac: number): boolean => laLoaiThang(kind) && bacCuaLoai(kind) <= bac;
 
 /**
  * Trạng thái một lần xử lý. `done` = đã xong (tự làm, hoặc QL duyệt rồi GVCN bấm Đã thực hiện) · `nhap` = đề xuất đang soạn để tải
@@ -461,17 +480,17 @@ export function bacHienTai(xuLyDone: readonly { kind: string; moc?: string | nul
  * PR-S3 (G-030): chữ "bậc" của em ở Phân tích Ý thức và ô Ý thức. Có bậc trên thang (kể cả bậc khai trước khi dùng web) → tên bậc; chưa có bậc nhưng đã bị
  * xử lý NGOÀI thang (Đình chỉ, Meeting CX/GĐCN, Khác) → lần xử lý đó; không có gì → `null` (màn ghi "Chưa xử lý lần nào").
  */
-export function bacHoacNgoaiThang(bac: number, xuLy: readonly { kind: string; status: string; performedOn: string | null; customName?: string | null }[]): string | null {
-  if (bac > 0) return nhanLoaiXuLy(kindCuaBac(bac));
+export function bacHoacNgoaiThang(bac: number, xuLy: readonly { kind: string; status: string; performedOn: string | null; customName?: string | null }[], rf: boolean): string | null {
+  if (bac > 0) return nhanLoaiXuLy(kindCuaBac(bac, rf));
   const ngoai = xuLy.filter((m) => m.status === 'done' && (NGOAI_THANG as readonly string[]).includes(m.kind))
     .sort((a, c) => (c.performedOn ?? '').localeCompare(a.performedOn ?? ''))[0];
   return ngoai ? nhanLoaiXuLy(ngoai.kind, ngoai.customName) : null;
 }
 
 /** Bậc kế tiếp — không bao giờ hết thang: sau WL 2 là Report 7, 8… (02/10). WL 3 và phương án khác chỉ qua đề xuất QL. */
-export function bacKeTiep(bac: number): { kind: string; bac: number } {
-  const b = Math.max(0, bac);
-  return { kind: kindCuaBac(b + 1), bac: b + 1 };
+export function bacKeTiep(bac: number, rf: boolean): { kind: string; bac: number } {
+  const b = Math.max(0, bac) + 1, ke = rf && BO_O_RF.includes(b) ? b + 1 : b;
+  return { kind: kindCuaBac(ke, rf), bac: ke };
 }
 
 export type NhomEm = 'qua_han' | 'bat_buoc' | 'cho_duyet' | 'moi' | 'da_xu_ly';
@@ -523,21 +542,28 @@ export function macDinhTick(ds: readonly { id: number; t: TrangThaiVp; occurredO
  * chưa có bậc → "Chưa có vi phạm". MỘT hàm cho mọi nơi (hồ sơ lớp, hồ sơ HV, panel) — cùng `bac` của `trangThaiYThuc` như thang.
  * Bản Anh: web dịch `nhanLoaiXuLy` rồi viết hoa (chữ "Chưa có vi phạm" qua `t`).
  */
-export function nhanMocViPham(bac: number, dichChu: (s: string) => string = (s) => s): string | null {
-  return bac > 0 ? mocTuNhan(dichChu(nhanLoaiXuLy(kindCuaBac(bac)))) : null;
+export function nhanMocViPham(bac: number, rf: boolean, dichChu: (s: string) => string = (s) => s): string | null {
+  return bac > 0 ? mocTuNhan(dichChu(nhanLoaiXuLy(kindCuaBac(bac, rf)))) : null;
 }
 /** Số bậc của tên cũ ("Report 5" → 5) → tên mới; số không có trong thang cũ (Report 3, 6) → null. */
 const tenTuSoCu = (n: number): string | null => (n === 4 ? 'RP 2.1' : n === 1 || n === 2 || n === 5 || n >= BAC_REPORT_TIEP ? nhanLoaiXuLy(`report_${n}`) : null);
 /**
  * N346: tên bậc CŨ đã lưu (tin chuông, `viec_bao_ph.nhan`, thẻ duyệt, nhật ký: "Report 4 + Meeting CX/GĐCN", "RP4+M", "WL 1") → tên mới. Chỉ phần tên bậc trong chuỗi đổi;
  * gọi lại trên tên mới không đổi. KHÔNG gọi trên chữ người gõ (Mô tả, Kết quả, lý do, tên vi phạm).
+ * N568: "RP1", "RP2" trần nay là tên bậc của lộ trình RF nên để nguyên (máy chưa từng lưu dạng này cho thang thường: tên cũ luôn là "Report 1", "Report 2").
  */
 export const bacNgan = (s: string | null | undefined): string => (s ?? '')   // việc đã xong (`useDaXong`) có thể không có `reason` — không sập trang
   .replace(/\b(?:Report 4 \+ Meeting(?: CX\/\S+)?|RP4\+M)(?![\p{L}\d])/giu, MEASURE_KIND_LABEL.report_4_meeting)
-  .replace(/\b(?:Report |RP)(\d+)\b/gi, (cu, n) => tenTuSoCu(Number(n)) ?? cu)
+  .replace(/\b(?:Report |RP(?![12]\b))(\d+)\b/gi, (cu, n) => tenTuSoCu(Number(n)) ?? cu)
   .replace(/\bWL (\d+)/g, 'WL$1');
+const GOP_RF: Readonly<Record<string, string>> = { 'RP 1.1': 'RP1', 'RP 1.2': 'RP1', 'RP 2.1 + M': 'RP2 + M', 'RP 2.2': 'RP2 + M' };
+/** N568: hai tên bậc chỉ một lần xử lý (`kind` đổi theo lộ trình RF, chữ máy ghi lúc trước giữ tên cũ): "RP 1.2" và "RP1". */
+export const cungTenBac = (a: string, b: string): boolean => a === b || GOP_RF[a] === b || GOP_RF[b] === a;
+/** Câu máy ghi "**bậc** · vi phạm" ở `note` của lần xử lý → bậc đọc theo tên bây giờ của lần. Chữ người gõ giữ nguyên. */
+export const noteTheoTen = (note: string | null, ten: string): string | null =>
+  note?.replace(/^\*\*([^*]+)\*\*(?= · |$)/, (cu, bac) => (cungTenBac(bacNgan(bac), ten) ? `**${ten}**` : cu)) ?? null;
 /** Chỗ HIỂN THỊ: như `bacNgan` + dấu cách không ngắt để "RP" và "1.1" không rời dòng. Dữ liệu, tệp xuất, phép so dùng `bacNgan`. */
-export const bacDu = (s: string | null | undefined): string => bacNgan(s).replace(/\bRP (\d+\.\d+)( \+ M\b)?/g, (_, so, m) => `RP\u00A0${so}${m ? '\u00A0+\u00A0M' : ''}`);
+export const bacDu = (s: string | null | undefined): string => bacNgan(s).replace(/\bRP( ?)(\d+\.\d+|2(?= \+ M\b))( \+ M\b)?/g, (_, cach, so, m) => `RP${cach && '\u00A0'}${so}${m ? '\u00A0+\u00A0M' : ''}`);
 /** Nhãn cạnh tên HV: "RP 1.1", "WL2", "Đình chỉ"; cách xử lý ngoài thang (họp, tự đặt) không thành nhãn. */
 export const nhanBacGon = (ten: string): string | null => (/^(RP|WL)/.test(ten) ? bacDu(ten) : /^Đình chỉ/.test(ten) ? t('Đình chỉ') : null);
 /** Nhãn bậc đã có (đã dịch) → mốc dưới tên HV, viết hoa. */
@@ -545,23 +571,22 @@ export const mocTuNhan = (nhan: string): string => bacNgan(nhan).toUpperCase();
 
 /**
  * MỘT DÒNG THANG: sáu bậc của mạch chính + Report 7 (luôn hiện, để thấy thang còn đi tiếp) và thêm một ô cho mỗi bậc em đã vượt
- * qua WL 2. Mỗi bậc một trạng thái — `qua` (đã xử lý trên web) · `khai` (khai trước khi dùng web, H5) · `lan-nay` (bậc kế tiếp) · `sau`.
+ * qua WL 2 (N568: thang RF không có ô bậc 2, 5). Mỗi bậc một trạng thái — `qua` (đã xử lý trên web) · `khai` (khai trước khi dùng web, H5) · `lan-nay` (bậc kế tiếp) · `sau`.
  */
-export function dongThang(bac: number, khai: { bac: number } | null): {
+export function dongThang(bac: number, khai: { bac: number } | null, rf: boolean): {
   kind: string; nhan: string; trangThai: 'qua' | 'khai' | 'lan-nay' | 'sau';
 }[] {
-  const tong = Math.max(BAC_REPORT_TIEP, bac + 1);
-  return Array.from({ length: tong }, (_, i) => {
-    const b = i + 1;
-    const kind = kindCuaBac(b);
-    const trangThai = b <= bac ? (khai && b <= khai.bac ? 'khai' : 'qua') : b === bac + 1 ? 'lan-nay' : 'sau';
+  const tong = Math.max(BAC_REPORT_TIEP, bac + 1), ke = bacKeTiep(bac, rf).bac;
+  return [...thangCua(rf).map((x) => x.bac), ...Array.from({ length: tong - THANG.length }, (_, i) => BAC_REPORT_TIEP + i)].map((b) => {
+    const kind = kindCuaBac(b, rf);
+    const trangThai = b <= bac ? (khai && b <= khai.bac ? 'khai' : 'qua') : b === ke ? 'lan-nay' : 'sau';
     return { kind, nhan: nhanLoaiXuLy(kind), trangThai };
   });
 }
 
 /** NHẸ HƠN PR-6 (v23 ⑧): ô của thanh bước. `dang` = bậc đã xử lý GẦN NHẤT (XM-9) · `ke` = bậc kế (viền đứt "kế tiếp") · `gop` = "…" thay các bậc xa nhất. */
 export type OThang = { kind: string; ngan: string; nhan: string; tt: 'qua' | 'khai' | 'dang' | 'ke' | 'sau' | 'gop'; khai?: boolean; soGop?: number };
-/** Luôn 7 ô (mạch chính 6 + Report 7). Đã qua WL 2: "…" + 5 bậc cuối (đến bậc kế) + một bậc sau — vẫn 7 ô, vẫn một hàng (luật gộp cũ). */
+/** 7 ô (mạch chính 6 + Report 7; RF ít ô hơn). Đã qua WL 2: "…" + 5 bậc cuối (đến bậc kế) + một bậc sau — vẫn 7 ô, vẫn một hàng (luật gộp cũ). */
 export function oThang(dong: readonly { kind: string; nhan: string; trangThai: 'qua' | 'khai' | 'lan-nay' | 'sau' }[]): OThang[] {
   const cuoi = dong.reduce((m, b, i) => (b.trangThai === 'qua' || b.trangThai === 'khai' ? i : m), -1);
   const o: OThang[] = dong.map((b, i) => ({
@@ -569,7 +594,7 @@ export function oThang(dong: readonly { kind: string; nhan: string; trangThai: '
     tt: i === cuoi ? 'dang' : b.trangThai === 'lan-nay' ? 'ke' : b.trangThai,
   }));
   if (o.length <= BAC_REPORT_TIEP) return o;
-  const k = kindCuaBac(o.length + 1);
+  const k = `report_${bacCuaLoai(dong[dong.length - 1].kind) + 1}`;   // dài hơn 7 ô thì ô cuối luôn sau WL2
   return [{ kind: 'gop', ngan: '…', nhan: '…', tt: 'gop', soGop: o.length - 5 }, ...o.slice(-5), { kind: k, ngan: nhanLoaiXuLy(k), nhan: nhanLoaiXuLy(k), tt: 'sau' }];
 }
 

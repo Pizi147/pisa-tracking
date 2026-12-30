@@ -8,16 +8,12 @@ import { LOP_DA_LUU, TrangThaiLuu, dauViec } from '../../ui/KhuonViec.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ErrorState } from '../../ui/ui.tsx';
-import { ChipBac, nganBac } from './KhaiBacLoPanel.tsx';
+import { ChipBac, bacChon, nganBac, tenBacKhai } from './KhaiBacLoPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useSession } from '../../lib/session.tsx';
-import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, duongThe, hienONgay, kindCuaBac, luuRoiTiep, nhanLoaiXuLy, quyCheKhaiBac, bacDu } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, bacKeTiep, dsLoi, duongThe, hienONgay, luuRoiTiep, nhanLoaiXuLy, quyCheKhaiBac, bacDu } from '@shared/domain/index.ts';
 import { duongYThucHv, lamMoiYThucCua, type YThucHocVien } from './kieu.ts';
 import { t } from '@shared/i18n/index.ts';
-
-/** Khai tối đa bậc 6 (WL 2) — hết mạch chính; Report 7+ chỉ đi tiếp trên web. OV-13d: bậc 0 "Chưa có xử lý vi phạm" đứng đầu (Sửa giữ được bậc 0). */
-const BAC_KHAI = [BAC_0_NHAN, ...THANG.map((k) => nhanLoaiXuLy(k))];
-const tenBac = (b: number) => BAC_KHAI[b] ?? '';
 
 /**
  * KHAI BẬC — "bậc em đã tới" (H5, T27; N66 chủ SP 24/11): khai / sửa MỌI LÚC, cả khi chuỗi đã có lần xử lý trên web (lần cũ giữ trong lịch sử).
@@ -55,17 +51,18 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
   const canDuyet = laSua && !!d?.suaKhaiCanDuyet;
   const cho = d?.khai?.cho ?? null;
   /* Giá trị gốc của form: GVCN có yêu cầu đang chờ → nội dung đã gửi (gửi lại = thay nội dung), ô lý do của GVCN bắt đầu trống (ghi chú cũ không phải lý do).
-     PTA rà #2058: Head / Quản trị (áp ngay) LUÔN bắt đầu từ dòng khai — không chọn sẵn bậc GVCN xin, kẻo bấm Lưu là áp nhầm và thẻ của GVCN tự đóng. */
+     Đợt 69: chọn sẵn bậc ĐANG CÓ (dòng khai + lần xử lý sau đó), không phải bậc khai lúc đầu: bậc khai cũ mà lưu lại là mất các lần xử lý đã làm.
+     PTA rà #2058: Head / Quản trị (áp ngay) LUÔN bắt đầu từ bậc đang có — không chọn sẵn bậc GVCN xin, kẻo bấm Lưu là áp nhầm và thẻ của GVCN tự đóng. */
   const choCuaToi = canDuyet ? cho : null;
   const goc = {
-    bac: choCuaToi ? choCuaToi.bac : laSua && d?.khai ? d.khai.bac : null,
+    bac: choCuaToi ? choCuaToi.bac : laSua && d?.khai ? d.bac : null,
     thang: choCuaToi ? choCuaToi.thang ?? '' : laSua && d?.khai?.thang ? d.khai.thang : '',
     ghiChu: choCuaToi ? choCuaToi.ghiChu : laSua && d?.khai && !canDuyet ? d.khai.ghiChu : '',
   };
   useEffect(() => {
     const chu = giuChu.current; giuChu.current = null;
     setBac(goc.bac); setThang(goc.thang); setGhiChu(chu ?? goc.ghiChu); lf.datLai();
-  }, [studentId, laSua, d?.khai?.bac, cho?.id, canDuyet]);
+  }, [studentId, laSua, d?.bac, d?.khai?.bac, cho?.id, canDuyet]);
 
   /* N539 ⑯: máy chủ báo không khai, không sửa được (Admin mở việc đã xong của người khác) → chỉ đọc. */
   const chiDoc = !!d && !d.coTheKhai && !d.canSuaKhai;
@@ -76,12 +73,13 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
   if (loiTai) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><ErrorState message={loiTai.message} hint={loiTai.hint} status={loiTai.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><p className="mt-3 text-sm text-slate-400">{t('Đang tải…')}</p></KhungPanel>;
 
+  const tenBac = (b: number) => tenBacKhai(b, d.rf);
   const dau = { ...dauViec({ han: dauTai?.han, em: { id: studentId, ten: d.ten }, lop, ngCanh: t('Thang {x}', { x: d.chuoi.nhan === 'lớp thường' ? t('lớp thường') : d.chuoi.nhan }) }),
     loai: t('Việc · Ý thức & Phối hợp') };
   /* KHAI-BAC-LO (chủ SP 28/10): ghi chú tuỳ chọn — chỉ bậc là bắt buộc. N70: GVCN sửa → ô đó là "Lý do sửa", bắt buộc (Head đọc để duyệt). */
-  /* PTA rà #2058: GVCN chưa đổi bậc lẫn ngày / tháng so với dòng khai → không có gì để gửi Head (máy chủ cũng 400). */
+  /* PTA rà #2058: GVCN chưa đổi bậc lẫn ngày / tháng so với hiện tại → không có gì để gửi Head (máy chủ cũng 400). */
   const doiSauLuu = bac !== goc.bac || thang !== goc.thang || ghiChu !== goc.ghiChu;
-  const chuaDoi = canDuyet && !!d.khai && bac === d.khai.bac && thang === (d.khai.thang ?? '');
+  const chuaDoi = canDuyet && !!d.khai && bac === d.bac && thang === (d.khai.thang ?? '');
   const loi = dsLoi([{ khoa: 'bac', nhan: t('Bậc'), chon: true }, ...(canDuyet ? [{ khoa: 'ghiChu', nhan: t('Lý do sửa'), toiThieu: CHU_TOI_THIEU }] : [])],
     { bac: bac === null || chuaDoi ? '' : 'co', ghiChu });
   const lamMoi = () => { onDone?.(); lamMoiYThucCua({ studentIds: [studentId] }); if (canDuyet) { invalidate('/yeu-cau'); invalidate('/my-work'); } };
@@ -100,13 +98,13 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
     setBusy(true); setLoiLuu(null);
     try {
       const body = { bac, thang: thang || undefined, ghiChu: ghiChu.trim() };
-      const kq = laSua ? await api.put<{ guiDuyet?: boolean; yeuCauId?: number }>(`/students/${studentId}/y-thuc/khai-bac`, { ...body, bacCu: d.khai?.bac })
+      const kq = laSua ? await api.put<{ guiDuyet?: boolean; yeuCauId?: number }>(`/students/${studentId}/y-thuc/khai-bac`, { ...body, bacCu: d.khai?.bac, bacDangCo: d.bac })
         : await api.post<{ guiDuyet?: boolean; yeuCauId?: number }>(`/students/${studentId}/y-thuc/khai-bac`, body);
       lamMoi();
       /* N70: máy chủ quyết áp ngay hay gửi duyệt (`guiDuyet`) — chữ báo theo đúng điều đã xảy ra. */
       const chu = kq?.guiDuyet
-        ? t('Đã gửi Head duyệt: {ten} · {cu} → {moi}. Bậc hiện tại giữ tới khi Head duyệt.', { ten: d.ten, cu: bacDu(tenBac(d.khai?.bac ?? 0)), moi: bacDu(tenBac(bac)) })
-        : t('Đã xác nhận cấp bậc {nhanLoaiXuLy} cho {ten}. Lần xử lý kế tiếp: {nhanLoaiXuLy2}.', { nhanLoaiXuLy: bacDu(tenBac(bac)), ten: d.ten, nhanLoaiXuLy2: bacDu(nhanLoaiXuLy(kindCuaBac(bac + 1))) });
+        ? t('Đã gửi Head duyệt: {ten} · {cu} → {moi}. Bậc hiện tại giữ tới khi Head duyệt.', { ten: d.ten, cu: bacDu(tenBac(d.bac)), moi: bacDu(tenBac(bac)) })
+        : t('Đã xác nhận cấp bậc {nhanLoaiXuLy} cho {ten}. Lần xử lý kế tiếp: {nhanLoaiXuLy2}.', { nhanLoaiXuLy: bacDu(tenBac(bac)), ten: d.ten, nhanLoaiXuLy2: bacDu(nhanLoaiXuLy(bacKeTiep(bac, d.rf).kind)) });
       /* RA-2511 (N66): Hoàn tác ngay ở toast — máy chủ đọc bản trước từ nhật ký (như Hoàn tác lô), vừa gửi duyệt thì rút / khôi phục thẻ. */
       const daGui = kq?.guiDuyet ? { ycId: kq.yeuCauId } : { bac };
       toast.hoanTac(chu, () => void api.post(`/students/${studentId}/y-thuc/khai-bac/hoan-tac`, daGui)
@@ -140,7 +138,7 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
         <p role="status" className="m-0 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-soon-line bg-soon-bg px-3 py-2.5 text-sm leading-snug text-slate-100">
           <span className="min-w-0 flex-1">
             <b className="font-semibold">{canDuyet ? t('Đã gửi Head duyệt') : t('GVCN đã gửi duyệt')}:</b>{' '}
-            <span className="whitespace-nowrap tabular-nums">{nganBac(d.khai.bac)} → {nganBac(cho.bac)}</span>
+            <span className="whitespace-nowrap tabular-nums">{nganBac(d.bac, d.rf)} → {nganBac(cho.bac, d.rf)}</span>
             {cho.han && <span className="whitespace-nowrap text-dim"> · {t('hạn {ngay}', { ngay: hienONgay(cho.han, 'ngay') })}</span>}
           </span>
           {/* PTA rà lần 2 #2058: máy chủ chỉ cho NGƯỜI GỬI rút — GVCN khác của lớp vẫn thấy dải, không có nút (khỏi bấm ra 403). */}
@@ -152,18 +150,18 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
       )}
       {chiDoc ? (
         <Khoi tieuDe={t('Bậc HV đã tới')}>
-          <p className="m-0 text-sm font-semibold">{d.khai ? bacDu(tenBac(d.khai.bac)) : t('Chưa khai')}</p>
+          <p className="m-0 text-sm font-semibold">{d.khai ? bacDu(tenBac(d.bac)) : t('Chưa khai')}</p>
           {d.khai?.thang && <Truong nhan={t('Ngày / tháng xử lý')}><p className="m-0 text-sm">{hienONgay(d.khai.thang, 'ngay-hoac-thang')}</p></Truong>}
           {d.khai?.ghiChu && <Truong nhan={t('Ghi chú')}><p className="m-0 whitespace-pre-line text-sm">{d.khai.ghiChu}</p></Truong>}
         </Khoi>
       ) : <>
       <Khoi tieuDe={t('Bậc HV đã tới')} luat={t('Dùng khi bậc trên web chưa đúng; lần xử lý cũ giữ.')}>
-        {/* MOCKUP-1111 K5: cùng hàng chip một bấm với panel cả lớp (cỡ lớn); bậc đã khai = chip nền nhạt. */}
+        {/* MOCKUP-1111 K5: cùng hàng chip một bấm với panel cả lớp (cỡ lớn); bậc đang có = chip nền nhạt. */}
         <div {...lf.o(loi, 'bac')}>
-          <ChipBac lon chon={bac} cu={laSua && d.khai ? d.khai.bac : null} onPick={setBac} nhan={t('Bậc đã xử lý')} />
+          <ChipBac lon ds={bacChon(d.rf, d.bac)} chon={bac} cu={laSua && d.khai ? d.bac : null} onPick={setBac} nhan={t('Bậc đã xử lý')} />
         </div>
         {lf.loiCua(loi, 'bac') && <p className="m-0 text-xs text-late">{chuaDoi ? t('Chưa đổi gì — chọn bậc hoặc ngày / tháng khác với hiện tại.') : t('Chọn bậc cao nhất HV đã bị xử lý')}</p>}
-        {bac !== null && <p className="m-0 text-xs text-slate-500">{t('Lần xử lý kế tiếp của HV: {nhanLoaiXuLy}.', { nhanLoaiXuLy: bacDu(nhanLoaiXuLy(kindCuaBac(bac + 1))) })}</p>}
+        {bac !== null && <p className="m-0 text-xs text-slate-500">{t('Lần xử lý kế tiếp của HV: {nhanLoaiXuLy}.', { nhanLoaiXuLy: bacDu(nhanLoaiXuLy(bacKeTiep(bac, d.rf).kind)) })}</p>}
       </Khoi>
       <Khoi tieuDe={t('Chi tiết')}>
         <Truong nhan={t('Ngày / tháng xử lý')} tuyChon>
@@ -172,12 +170,12 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
         {canDuyet ? (
           <Truong nhan={t('Lý do sửa')} batBuoc loi={lf.loiCua(loi, 'ghiChu')}>
             <textarea className="field w-full" rows={2} maxLength={500} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} {...lf.o(loi, 'ghiChu')}
-              placeholder={t('Ví dụ: hồ sơ giấy chỉ có RP 1.1')} />
+              placeholder={t('Ví dụ: hồ sơ giấy chỉ có WL1')} />
           </Truong>
         ) : (
           <Truong nhan={t('Ghi chú')} tuyChon>
             <textarea className="field w-full" rows={2} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)}
-              placeholder={t('Ví dụ: RP 1.2 tháng 8, cô Hà gửi PH')} />
+              placeholder={t('Ví dụ: WL1 tháng 8, cô Hà gửi PH')} />
           </Truong>
         )}
       </Khoi>

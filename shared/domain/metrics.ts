@@ -207,7 +207,7 @@ export const METRICS: readonly ChiSo[] = [
     id: 'bien-phap-theo-loai', ten: 'Xử lý theo loại',
     cauHoi: 'Trong kỳ đã xong bao nhiêu lần xử lý mỗi loại (RP 1.1 … WL3, ngoài thang)?',
     donVi: 'bien-phap',
-    tapDuDieuKien: 'Lần xử lý đã xong trong kỳ, tách theo loại: các bậc thang (RP 1.1 · RP 1.2 · WL1 · RP 2.1 + M · RP 2.2 · WL2 · RP 3.1 trở lên) và bốn loại ngoài thang (WL3 · Meeting CX/GĐCN · Đình chỉ học tạm thời · Khác); dòng lạ của dữ liệu cũ vào "loai-cu". Có thể lọc một loại bằng tham số kind.',
+    tapDuDieuKien: 'Lần xử lý đã xong trong kỳ, tách theo loại: các bậc thang (RP 1.1 · RP 1.2 · WL1 · RP 2.1 + M · RP 2.2 · WL2 · RP 3.1 trở lên; HV lộ trình RF: RP1 tính ở RP 1.1, RP2 + M tính ở RP 2.1 + M) và bốn loại ngoài thang (WL3 · Meeting CX/GĐCN · Đình chỉ học tạm thời · Khác); dòng lạ của dữ liệu cũ vào "loai-cu". Có thể lọc một loại bằng tham số kind.',
     thoiGian: 'ket-qua-trong-ky', khuTrung: 'Mỗi lần xử lý chỉ đếm 1 lần ở mỗi loại', drilldown: '/metrics/bien-phap-theo-loai',
   },
   {

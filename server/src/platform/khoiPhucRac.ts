@@ -18,6 +18,7 @@ import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { kiemKhoiPhucBanGiao } from '../classes/xoaBanGiao.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
+import { datMaTheoLoTrinh } from '../migrate/prDot69.ts';
 import { GIU_NGAY, docKetQuaDaXoa, docMucRac, duCot, khoiPhucMuc, kiemGoc, mocRac, theTrongRac, type DuLieuRac, type MucRac } from './thungRac.ts';
 
 /**
@@ -106,6 +107,8 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
     moiHanThe(theTrongRac(m, anh));
     ghiSoLuot([...(anh.get('assessment_attempts')?.values() ?? [])] as number[]);   // Đợt 55b: MT về thì dòng ở sổ nghĩa vụ về theo
     if (m.loai === 'case') thoiChoKhiKhoiPhuc(Number(anh.get('sos_cases')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));   // Đợt 41b
+    const lanVe = anh.get('discipline_measures');   // Đợt 69: cả khi về theo HV
+    if (lanVe?.size) datMaTheoLoTrinh(conn, [...lanVe.values()]);
     if (m.loai === 'xu_ly') khoiPhucXuLyHuy(m.id, Number(anh.get('discipline_measures')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));
     if (m.loai === 'pa') {
       /* K6-05 · A18: cùng phép kiểm Thêm PA (N157 — tối đa 3 PA đang chạy), sau khi chép lại, trong giao dịch: vượt trần → huỷ cả lần khôi phục, nói lý do. */

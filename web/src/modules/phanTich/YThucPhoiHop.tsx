@@ -199,6 +199,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
       <ol className="m-0 list-decimal space-y-0.5 pl-5">
         {[...THANG, 'report_tiep'].map((k) => <li key={k}>{nhanLoaiXuLy(k)}</li>)}
       </ol>
+      <p className="m-0">{t('Lộ trình RF: RP1 › WL1 › RP2 + M › WL2 › RP 3.1… Số của RP1 cộng vào dòng RP 1.1, RP2 + M cộng vào dòng RP 2.1 + M.')}</p>
       <p className="m-0">{t('Đề xuất ngoài thang (WL3 · Meeting · Đình chỉ · Khác) cần Head duyệt, không đổi bậc.')}</p>
     </>
   );

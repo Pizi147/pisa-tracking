@@ -24,7 +24,7 @@ import { NganCase } from '../students/NganCaseLuoi.tsx';
 import type { Hang } from '../classes/BangHoSoLop.tsx';
 import { ChipBacNho, type HanGio } from './DongYt31.tsx';
 import { ChipLuot, DongLuot, DongSos, HanO, NhomLop } from './NhomYThucLop.tsx';
-import { DauCan, DauCho, DongCan, DongDangCho, DsLichSu, LichSuVp, NutCan, NutDongLs, TangVp, bamDong, cauPhai, tenBac, tenCuaBac, useChiGhiNhan, viPhamTheoId, type LuatCho, type VpDongTg, type XuLyDong } from './TangViPham.tsx';
+import { DauCan, DauCho, DongCan, DongDangCho, DsLichSu, LichSuVp, NutCan, NutDongLs, TangVp, bamDong, cauPhai, tenBac, useChiGhiNhan, viPhamTheoId, type LuatCho, type VpDongTg, type XuLyDong } from './TangViPham.tsx';
 import { MuiChev, MuiTenMo } from '../../ui/HangNhom.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { useViecLop } from '../classes/ThanhViecLop.tsx';
@@ -302,7 +302,7 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
         <div className="vp4-bac" {...bamDong(() => batLs(e.studentId), t('Bậc và lịch sử · {ten}', { ten: e.ten }))} aria-expanded={dangMo}>
           <span className="flex min-w-0 items-center gap-2 font-semibold">{chonN.bat && <OChon chon={chonN} id={e.studentId} ten={e.ten} />}{tenHv(e.studentId)}</span>
           <span className="flex"><ChipBacNho nhan={tenBac(e.bacNhan ?? '')} /></span>
-          <span>{tenCuaBac(e.bac + 1)}</span>
+          <span>{tenBac(e.bacKe)}</span>
           <span className="tabular-nums">{l ? ngayNgan(l.ngay) : '–'}</span>
           <span className="flex items-center justify-between gap-2">{l?.baoPh?.trangThai === 'mo' ? t('Đang báo PH') : l?.baoPh?.trangThai === 'xong' ? t('Đã báo PH') : '–'}<MuiTenMo nho mo={dangMo} onMo={() => batLs(e.studentId)} nhan={e.ten} /></span>
         </div>
@@ -458,7 +458,7 @@ export function ClassYThucCard({ classId, phan, thuong = false }: { classId: num
               <DauCan xem={xem} />
               {canHien.map((x) => { const e = emLop.get(x.sid); return (
                 <DongCan key={x.sid} id={`yt-em-${x.sid}`} ten={tenEm(x.sid)} vp={x.vp} phai={cauPhai(x.luat, x.em?.tuChoi?.nhan)} han={x.han} homNay={homNay} toi={toi} xem={xem}
-                  hv={<>{tenHv(x.sid)}<span className="vp4-len">{chipBac(x.sid) || t('Chưa có bậc')} <span aria-hidden>→</span> <span title={t('Bậc kế')}>{tenCuaBac((e?.bac ?? 0) + 1)}</span></span></>}
+                  hv={<>{tenHv(x.sid)}<span className="vp4-len">{chipBac(x.sid) || t('Chưa có bậc')} <span aria-hidden>→</span> <span title={t('Bậc kế')}>{e ? tenBac(e.bacKe) : ''}</span></span></>}
                   nut={lamDuoc(x.sid) && nutCho(x)} onMo={moDongCho(x.sid)} dangMo={vpMo?.id ?? null} onMoVp={moVp} chon={moHv === x.sid} />
               ); })}
             </ul></TangVp>

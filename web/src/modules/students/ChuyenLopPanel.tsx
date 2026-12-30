@@ -154,7 +154,7 @@ const loiMayChu = (e: any) => e?.message ?? t('Không lưu được — thử l�
 const khoiVang = KHOI_VANG;
 
 /** Tên bậc vi phạm (1 = Report 1 …) — chữ dưới ô Reset bậc. */
-export const tenBac = (bac: number) => bacDu(nhanLoaiXuLy(kindCuaBac(bac)));
+export const tenBac = (bac: number) => bacDu(nhanLoaiXuLy(kindCuaBac(bac, false)));
 
 export { OTarget } from './OTarget.tsx';   // N224 ⑦: tách tệp nhỏ — Quay lại học dùng mà không kéo cả panel
 import { OTarget } from './OTarget.tsx';

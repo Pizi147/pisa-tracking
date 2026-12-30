@@ -105,8 +105,8 @@ export function docViecTheoLop(p: Principal, emTheoLop: () => ReadonlyMap<number
  */
 function yThucDong(em: EmYThuc): { bac: string; dang: boolean; canLam: NhanYThucEm | null } | null {
   const canLam = em.tamDung ? null : nhanNhomEm(em), di = em.lanDangDi;
-  if (di) return { bac: (di.customName === TEN_KHONG_NANG && bacHoacNgoaiThang(em.bac, em.xuLy)) || nhanLoaiXuLy(di.kind, di.customName), dang: true, canLam };   // Đợt 61: xin không nâng thì chip giữ bậc đang có
-  const bac = canLam ? nhanLoaiXuLy(em.keTiep.kind) : bacHoacNgoaiThang(em.bac, em.xuLy);
+  if (di) return { bac: (di.customName === TEN_KHONG_NANG && bacHoacNgoaiThang(em.bac, em.xuLy, em.rf)) || nhanLoaiXuLy(di.kind, di.customName), dang: true, canLam };   // Đợt 61: xin không nâng thì chip giữ bậc đang có
+  const bac = canLam ? nhanLoaiXuLy(em.keTiep.kind) : bacHoacNgoaiThang(em.bac, em.xuLy, em.rf);
   return bac ? { bac, dang: !!canLam, canLam } : null;
 }
 

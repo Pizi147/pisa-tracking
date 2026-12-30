@@ -203,6 +203,15 @@ const boQua = (bang: string, d: Dong | undefined): Dong | undefined => {
   for (const c of cot) delete x[c];
   return x;
 };
+/**
+ * Đợt 69: mã bậc của lần xử lý đi theo lộ trình (trigger `trg_lo_trinh_rf_bac`, migrate), không thao tác nào khác đổi nó → bản chụp không so và không trả lại hai cột này: HV sang / rời RF
+ * sau quyết định thì vẫn đảo được, mã giữ theo lộ trình bây giờ. Dòng đã XOÁ thì cần đủ cột để chèn lại.
+ */
+const docMuc = (g: BanGhiDao): Muc[] => (JSON.parse(g.du_lieu) as Muc[]).map((m) => {
+  if (m.bang !== 'discipline_measures' || m.k === 'xoa') return m;
+  const bo = ({ kind: _k, kind_goc: _g, ...d }: Dong) => d;
+  return { ...m, truoc: m.truoc.map(bo), sau: m.sau.map(bo) };
+});
 export const DA_DOI_SAU = 'Không hoàn tác được: đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.';
 /**
  * PR-09 (B1-18, B4-10): câu 409 nói TÊN HV của dòng đã bị đổi — không lộ tên bảng dữ liệu. Tên tìm từ dòng chụp: `students.id` · `student_id` · `cycle_id` (lộ trình)
@@ -266,7 +275,7 @@ export const cauDaoLai = (conn: any, g: BanGhiDao): (() => unknown)[] => {
  */
 export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   if (g.dao_luc) throw conflict('Thao tác này đã được hoàn tác.');
-  const muc = JSON.parse(g.du_lieu) as Muc[];
+  const muc = docMuc(g);
   const tao = rowidTao(muc), tinMat = new Map<unknown, string>();
   for (const m of muc) {
     const co = docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r));
@@ -337,7 +346,7 @@ export function daoDuoc(g: BanGhiDao | null): boolean {
 export function daoDuocLuot(ds: readonly BanGhiDao[]): boolean {
   if (ds.some((g) => g.dao_luc)) return false;
   const conn = db();
-  const xep = [...ds].sort((a, b) => b.id - a.id), luot = xep.map((g) => JSON.parse(g.du_lieu) as Muc[]);
+  const xep = [...ds].sort((a, b) => b.id - a.id), luot = xep.map(docMuc);
   const can = new Map<string, Set<number>>();
   for (const m of luot.flat()) for (const s of m.sau) (can.get(m.bang) ?? can.set(m.bang, new Set()).get(m.bang)!).add(s.__r as number);
   const nay = new Map([...can].map(([bang, r]) => [bang, docTheoRowid(conn, bang, [...r])]));

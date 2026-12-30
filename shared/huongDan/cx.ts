@@ -128,7 +128,7 @@ const HD_CX_DAY: HuongDan = {
   ],
   tu: [
     ...TU_TVV.filter((x) => x.ten !== 'HV của tôi'),
-    { ten: 'Meeting CX/GĐCN', nghia: 'SOS 3: Giám đốc chi nhánh hoặc CX gặp HV. Vi phạm RP 2.1 + M: CX hoặc Giám đốc chi nhánh gặp phụ huynh.' },
+    { ten: 'Meeting CX/GĐCN', nghia: 'SOS 3: Giám đốc chi nhánh hoặc CX gặp HV. Vi phạm RP 2.1 + M, RP2 + M (lộ trình RF): CX hoặc Giám đốc chi nhánh gặp phụ huynh.' },
   ],
 };
 

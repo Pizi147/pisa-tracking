@@ -8,7 +8,7 @@
 import { DS_JSON, db, docTruoc, theoLo, theoLoJson } from '../db.ts';
 import {
   ENTRY_SKILLS, LUOT_MT_TINH_SQL, LUOT_MT_XONG_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, chiNhanhMacDinh, chuanHoaMaLop, coMocTiepTheo, coMocTiepTheoThuong, demLoc, mondayOfDate, phamViCoThe, phamViMacDinh,
-  laVaiQuanLy, XEM_TOI_KHI_XONG, xemCuDen, kyNangLoc, ketQuaLoc, nhomCaseEm, overallTam, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type YThucDongHv, type ThemEm, type KetQuaVao, tenRoute
+  NHAN_BP_SQL, laVaiQuanLy, XEM_TOI_KHI_XONG, xemCuDen, kyNangLoc, ketQuaLoc, nhomCaseEm, overallTam, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type YThucDongHv, type ThemEm, type KetQuaVao, tenRoute
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
@@ -488,7 +488,7 @@ function tuanCuaLuot(hv: readonly any[], standing: Map<number, Standing>): Map<s
 function docBaoPhHv(ids: number[]): Map<number, { baoPh: YThucDongHv['hop']['baoPh']; hop?: true }> {
   const ra = new Map<number, { baoPh: YThucDongHv['hop']['baoPh']; hop?: true }>();
   theoLoJson(ids, (json) => {
-    for (const r of db().prepare(`SELECT v.student_id AS student_id, v.nhan AS nhan, v.trang_thai AS trang_thai,
+    for (const r of db().prepare(`SELECT v.student_id AS student_id, ${NHAN_BP_SQL('v')} AS nhan, v.trang_thai AS trang_thai,
         (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS ngay
         FROM viec_bao_ph v WHERE v.id IN (SELECT COALESCE(MIN(CASE WHEN x.trang_thai = 'mo' THEN x.id END), MAX(x.id)) FROM viec_bao_ph x
           WHERE x.student_id IN (${DS_JSON}) AND x.phoi_hop_id IS NULL AND x.tinh_hinh_id IS NULL AND x.lenh_chuyen_id IS NULL AND x.nhac_nho_id IS NULL GROUP BY x.student_id)
