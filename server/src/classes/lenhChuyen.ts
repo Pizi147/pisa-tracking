@@ -690,7 +690,9 @@ export function huyLenh(p: Principal, id: number, lyDo?: string | null, /** Hoà
     const hv = conn.prepare('SELECT full_name FROM students WHERE id = ?').get(l.student_id) as any;
     const nhan = hoanTac ? new Map<number, Set<number>>() : nguoiNhanCuaLop([l.lop_nguon_id, ...(l.lop_dich_id ? [l.lop_dich_id] : [])]);
     /* Hoàn tác: ai vừa có tin của chính lần này ("không chuyển tới lớp … nữa", người ra quyết định cũ) thì thôi. */
-    const vuaCo = new Set(!daDoc.length ? [] : (conn.prepare(`SELECT user_id AS u FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND created_at >= ?`).all(`khong-toi:${id}:`, `khong-toi:${id};`, luc) as { u: number }[]).map((r) => r.u).concat(daBao));
+    const vuaCo = new Set(!daDoc.length ? [] : (conn.prepare(`SELECT user_id AS u FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND created_at >= ?`).all(`khong-toi:${id}:`, `khong-toi:${id};`, luc) as { u: number }[]).map((r) => r.u).concat(daBao,
+      /* Người vừa có việc "Báo lại · Huỷ": việc đó đã nói quyết định huỷ. */
+      (conn.prepare(`SELECT n.user_id AS u FROM viec_bao_ph v JOIN notifications n ON n.dedup_key = 'bao-ph-moi:' || v.id || ':' || v.tao_luc WHERE v.student_id = ? AND v.trang_thai = 'mo' AND v.lenh_mau = 'huy' AND n.created_at >= ?`).all(l.student_id, luc) as { u: number }[]).map((r) => r.u)));
     const tatCa = new Set(hoanTac ? daDoc.filter((u) => !vuaCo.has(u)) : [...(nhan.get(l.lop_nguon_id) ?? []), ...(l.lop_dich_id ? nhan.get(l.lop_dich_id) ?? [] : [])]);
     for (const userId of tatCa) {
       if (userId === p.userId) continue;

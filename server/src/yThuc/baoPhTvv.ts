@@ -42,7 +42,7 @@ import type { MucChuyen } from '../cases/owner.ts';
 import { CN_EM, SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
 export { SUA_LA_GVCN_SQL };
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
-import { gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
+import { baoPhTheoLenhCho, gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
 import { suaChuLuot } from '../classes/tinLuotChuyen.ts';
 import { dsTvv } from '../students/students.ts';
 import { giuChinhSos, goTinTuXongSos, mocTuXongSos, sosLuotSql } from './sosCha.ts';
@@ -649,18 +649,20 @@ export const MO_TA_TAY_SQL = `(SELECT mt.noi_dung FROM viec_mo_ta mt LEFT JOIN v
 /** Đợt 42e: việc báo PH của câu TVV hỏi nói theo CÂU TRẢ LỜI của GVCN; chiều GV gửi (hoặc câu trả lời đã Hoàn tác mà việc còn giữ) → NULL, đọc chữ gửi. */
 export const TRA_LOI_TH_SQL = (th: string) => `CASE WHEN ${th}.chieu = 'tvv_gvcn' THEN ${th}.tra_loi END`;
 /** Cột của panel Trao đổi với PH (`loadViec`). */
+/** "Báo lại · Huỷ": lớp và tuần PH nghe cuối (`lớp|tuần`), không phải lớp của quyết định vừa huỷ. */
+const PH_NGHE_SQL = `CASE WHEN v.lenh_mau = 'huy' THEN (SELECT o.lenh_mau FROM viec_bao_ph o JOIN lenh_chuyen_lop ok ON ok.id = o.lenh_chuyen_id AND ok.lop_nguon_id = lc.lop_nguon_id WHERE o.student_id = v.student_id AND o.id < v.id AND o.trang_thai = 'xong' AND o.lenh_mau != 'huy' ORDER BY o.id DESC LIMIT 1) END`;
 const CAU_VIEC = `SELECT v.*, ${SUA_GVCN_COT}, ${MO_TA_TAY_SQL} AS m_tay, s.full_name, s.student_code, s.consultant_user_id, s.parent_name, s.parent_relation, s.parent_phone, m.status AS xu_ly_status, ${CHI_NHANH_EM} AS em_branch,
             m.kind AS m_kind, m.custom_name AS m_custom, ${TEN_LAN_SQL('m')} AS m_ten, m.note AS m_note, m.created_at AS m_luc, (SELECT group_concat(violation_id) FROM (SELECT violation_id FROM measure_violations WHERE measure_id = m.id ORDER BY violation_id)) AS m_cap_nhat, m.performed_on AS m_ngay, mu.full_name AS m_nguoi, mc.code AS m_lop,
             ph.note AS ph_note, ph.performed_on AS ph_ngay, COALESCE(ph.performer_name, pu.full_name) AS ph_nguoi, ph.kind AS ph_kind, ph.pb_moc AS ph_pb, ph.preset AS ph_preset, ph.attempt_id AS ph_luot_id, (SELECT pa.attempt_no FROM assessment_attempts pa WHERE pa.id = ph.attempt_id) AS ph_luot,
             (SELECT pc.code FROM assessment_attempts pa JOIN classes pc ON pc.id = pa.class_id WHERE pa.id = ph.attempt_id) AS ph_lop,
             ${CAU_PH_SQL('v')} AS cau, COALESCE(${TRA_LOI_TH_SQL('th')}, th.noi_dung) AS th_nd, CASE WHEN ${TRA_LOI_TH_SQL('th')} IS NULL THEN th.tao_luc ELSE th.tra_loi_luc END AS th_luc, th.nguoi_gui AS th_gui, (th.trang_thai = 'rut' AND th.rut_boi IS NOT NULL) AS th_rut, thu.full_name AS th_nguoi, tc.code AS th_lop,
-            ${KHONG_TVV_SQL('s')} AS khong_tvv, lc.lop_nguon_id AS lc_nguon_id, lcn.code AS lc_nguon, lc.lop_dich_id AS lc_dich_id, lcd.code AS lc_dich, lc.tuan_bat_dau AS lc_tuan, lc.huong AS lc_huong, lc.ly_do AS lc_ly_do,
+            ${KHONG_TVV_SQL('s')} AS khong_tvv, lc.lop_nguon_id AS lc_nguon_id, lcn.code AS lc_nguon, lcd.id AS lc_dich_id, lcd.code AS lc_dich, COALESCE(substr(${PH_NGHE_SQL}, instr(${PH_NGHE_SQL}, '|') + 1), lc.tuan_bat_dau) AS lc_tuan, lc.huong AS lc_huong, lc.ly_do AS lc_ly_do,
             lc.trang_thai AS lc_tt, lcu.full_name AS lc_nguoi, lc.ngay_ra_lenh AS lc_ngay,
             (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = lc.lop_nguon_id AND y.ngay_ra_lenh = lc.ngay_ra_lenh) AS lc_neo,   -- rà A3 (6): khoá tuyến khung, cùng câu
-            (SELECT gu.full_name FROM teacher_assignments ta JOIN users gu ON gu.id = ta.user_id WHERE ta.class_id = lc.lop_dich_id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1) AS lc_gvcn,
+            (SELECT gu.full_name FROM teacher_assignments ta JOIN users gu ON gu.id = ta.user_id WHERE ta.class_id = lcd.id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1) AS lc_gvcn,
             COALESCE(m.cycle_id, (SELECT nv.cycle_id FROM violations nv WHERE nv.id = v.nhac_nho_id)) AS cycle_id, CASE WHEN v.nhac_nho_id IS NULL THEN ${LT_KHAC} ELSE (SELECT ${LT_KHAC} FROM violations m WHERE m.id = v.nhac_nho_id) END AS lt_khac   -- N304: laLanLoTrinhCu
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = COALESCE(v.measure_id, v.bao_lai_cua)
-       LEFT JOIN lenh_chuyen_lop lc ON lc.id = v.lenh_chuyen_id LEFT JOIN classes lcn ON lcn.id = lc.lop_nguon_id LEFT JOIN classes lcd ON lcd.id = lc.lop_dich_id LEFT JOIN users lcu ON lcu.id = lc.nguoi_ra_lenh
+       LEFT JOIN lenh_chuyen_lop lc ON lc.id = v.lenh_chuyen_id LEFT JOIN classes lcn ON lcn.id = lc.lop_nguon_id LEFT JOIN classes lcd ON lcd.id = COALESCE(CAST(${PH_NGHE_SQL} AS INTEGER), lc.lop_dich_id) LEFT JOIN users lcu ON lcu.id = lc.nguoi_ra_lenh
        LEFT JOIN users mu ON mu.id = m.created_by LEFT JOIN classes mc ON mc.id = m.class_id
        LEFT JOIN sos_coordination_actions ph ON ph.id = v.phoi_hop_id LEFT JOIN users pu ON pu.id = ph.performed_by
        LEFT JOIN tinh_hinh_hoc_tap th ON th.id = v.tinh_hinh_id LEFT JOIN users thu ON thu.id = CASE WHEN ${TRA_LOI_TH_SQL('th')} IS NULL THEN th.nguoi_gui ELSE th.tra_loi_boi END LEFT JOIN classes tc ON tc.id = th.class_id`;
@@ -839,6 +841,7 @@ export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}
     if (v.phoi_hop_id != null) traHanKhiMoLai(v.phoi_hop_id);   // PR-25 N179 ①: Xong lúc đề nghị bỏ đang chờ → Mở lại trả hạn tạm
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
     boNguoiLucXong(`bao-ph:${id}`);   // XM-2
+    baoPhTheoLenhCho(v.lenh_chuyen_id);
     /* N279 ④: kết quả vừa rút lại → tin "Có kết quả" CHƯA đọc của nó gỡ (xong lại gửi một tin mới, không thành hai). Tin gộp nhiều việc mang id việc đầu. */
     db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`gv:bao_ph:${id}:ket_qua:`, `gv:bao_ph:${id}:ket_qua;`);
     rutTinVp(v.student_id, id);
@@ -1075,6 +1078,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
     /* B-6 (N24 ②): ghi lại lần liên hệ trên việc đã bỏ = việc mở lại / xong → xoá dấu "bỏ" (không vừa xong vừa mang lý do bỏ). */
     db().prepare('UPDATE viec_bao_ph SET trang_thai = ?, bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL WHERE id = ?').run(sau, id);
     nguonTheoViecTvv(p, x, sau, { ngay, ghiChu });   // BAOPH-0: lượt Phối hợp / Xét lại đọc kết quả TVV
+    baoPhTheoLenhCho(x.lenh_chuyen_id);
     let tinGui: TinMoi | null = null;
     if (x.tinh_hinh_id != null) {
       /* TINH-HINH: kết quả về GV đã báo (chuông khi Đã báo PH). */
@@ -1163,6 +1167,7 @@ export function khoiPhucViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     if (!r) nguonTheoViecTvv(p, x, 'mo');   // BAOPH-0: bản ghi đảo đã trả cả nguồn; cách cũ mở nguồn theo
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_khoi_phuc', entityType: 'discipline_measure', entityId: x.measure_id,
       entityLabel: `${x.student_code} · khôi phục Trao đổi với PH · ${x.nhan}`, before: { trangThai: 'bo', lyDo: x.bo_ly_do, chu: x.bo_ly_do_chu ?? null }, after: { trangThai: 'mo' } });
+    baoPhTheoLenhCho(x.lenh_chuyen_id);
     dongBoViecChinh({ baoPh: [id] , boi: p.userId });   // S3 D1
   });
   return xemViecBaoPh(p, id);

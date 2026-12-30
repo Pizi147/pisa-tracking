@@ -142,6 +142,57 @@ export async function runPrDot71lTests({ check, assert, conn, P }: any) {
     const [it, nhieu] = [dem(2), dem(8)]; console.log(`      câu SQL: 2 HV ${JSON.stringify(it)}, 8 HV ${JSON.stringify(nhieu)}`); assert(it.lai <= 105 && nhieu.lai <= 130, `trước Đợt 71l: 2 HV 112, 8 HV 148 câu; nay ${JSON.stringify([it, nhieu])}`);
   }));
 
+  // ---------------------------------------------------------------- sửa sau rà mã 71l
+  const NAY = demoToday() as string;
+  check('71l-10 · rà P2-1: PH đã nghe lớp B, quyết lại sang lớp C "Ngay hôm nay" hoặc bỏ Cần bàn giao: một việc "Báo lại · Chuyển lớp" sang C; cùng lớp B thì hết việc; hộp trước khi lưu cũng nói vậy', thu(() => {
+    for (const [cach, tuan, them] of [['Ngay hôm nay', NAY, {}], ['không bàn giao', HAI, { banGiao: false }]] as const) {
+      const x = dung(), r = ra(x); bao(x); huy(r.id);
+      if (tuan === NAY) bang([hop(x, x.C, NAY), hop(x, x.B, NAY)], [true, false], 'hộp');
+      const r2 = ra(x, x.C, tuan, them); bang(mo(x), [LAI], cach);
+      bang([viec(x).at(-1).lenh, String(viec(x).at(-1).mau).split('|')[0]], [r2.id, String(x.C)], `${cach}: việc của quyết định mới, lớp C`);
+      lam(() => lpb.dongBoLienPhongLenh([r2.id], P.mbManager.userId)); bang(mo(x), [LAI], `${cach}: đồng bộ lại`);
+      bao(x); lam(() => lpb.dongBoLienPhongLenh([r2.id], P.mbManager.userId)); bang(mo(x), [], `${cach}: báo xong`);
+      const y = dung(), q = ra(y); bao(y); huy(q.id); ra(y, y.B, tuan, them); bang(mo(y), [], `${cach}, cùng lớp`);
+      const z = dung(); ra(z, z.B, tuan, them); bang(mo(z), [], `${cach}, PH chưa nghe gì: không việc như nay`);
+    }
+    const x = dung(); ra(x); bao(x); ra(x, x.C); bang(mo(x), [LAI], 'dựng: sửa quyết định sang C'); ra(x, x.C, HAI, { banGiao: false }); bang(mo(x), [LAI], 'rồi bỏ Cần bàn giao: PH vẫn tin lớp B');
+    const y = dung(), q = ra(y); bao(y); huy(q.id); bao(y); ra(y, y.B, NAY); bang(mo(y), [MOI], 'PH đã nghe "không chuyển nữa" mà HV sang lớp ngay');
+  }));
+  check('71l-11 · rà P2-2: B đã báo, huỷ, C đã báo, huỷ và đã báo huỷ; mở lại quyết định B: có việc "Chuyển lớp"', thu(() => {
+    const x = dung(), r = ra(x); bao(x); huy(r.id); const r2 = ra(x, x.C); bao(x); huy(r2.id); bao(x); bang(mo(x), [], 'dựng');
+    lam(() => lenh.khoiPhucLenh(P.mbManager, [r.id])); bang(mo(x), [MOI], 'mở lại quyết định B');
+    bang([viec(x).at(-1).lenh, viec(x).at(-1).mau], [r.id, `${x.B}|${HAI}`], 'việc của quyết định B');
+  }));
+  check('71l-12 · rà P2-3: TVV mở lại việc đã báo của quyết định đã huỷ khi quyết định mới y hệt đang chờ: đúng một việc, của quyết định mới; Hoàn tác thì hết; huỷ hoặc sửa quyết định mới không để lại việc trái nhau', thu(() => {
+    const dungMo = () => { const x = dung(), r = ra(x), v = bao(x); huy(r.id); const r2 = ra(x); lam(() => bp.moLaiBaoPh(loadPrincipal(x.tvv), v)); return { ...x, r, v, r2 }; };
+    const x = dungMo(); bang(viec(x).filter((v) => v.tt === 'mo').map((v) => [v.nhan, v.lenh]), [[MOI, x.r2.id]], 'mở lại');
+    lam(() => bp.ghiKetQuaBaoPh(loadPrincipal(x.tvv), { viecIds: [x.v], ketQua: 'da_bao', ghiChu: 'Đã báo PH' })); bang(mo(x), [], 'ghi lại việc cũ là đã báo');
+    const y = dungMo(); huy(y.r2.id); bang(mo(y), [], 'huỷ quyết định mới: PH chưa nghe gì');
+    const z = dungMo(); ra(z, z.C); bang([mo(z), viec(z).at(-1).mau], [[MOI], `${z.C}|${HAI}`], 'sửa sang lớp C');
+    /* Dữ liệu đã có hai việc mở trước bản sửa: lần đồng bộ sau dọn. */
+    const w = dung(), r = ra(w), v = bao(w); huy(r.id); const r2 = ra(w); chay(`UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id = ?`, v); huy(r2.id); bang(mo(w), [], 'việc cũ đang mở cũng đóng');
+  }));
+  check('71l-13 · rà P2-5, P3: "Báo lại · Huỷ" mở lại thì TVV có một tin chưa đọc, hạn tính lại, hạn tự chọn đã qua thì bỏ; HV mất TVV thì về Lead TVV', thu(() => {
+    const x = dung(), r = ra(x); bao(x); huy(r.id); const h = viec(x)[1].id, r2 = ra(x);
+    const tin = () => all(`SELECT read_at doc FROM notifications WHERE user_id = ? AND entity_type = 'viec_bao_ph' AND entity_id = ? AND dedup_key LIKE 'bao-ph-moi:%'`, x.tvv, h).map((t) => !t.doc);
+    chay('UPDATE notifications SET read_at = ? WHERE user_id = ?', NOW, x.tvv); chay('UPDATE viec_bao_ph SET han = ?, han_chon = ? WHERE id = ?', cong(NAY, -9), cong(NAY, -9), h);
+    huy(r2.id); bang(mo(x), [HUY], 'mở lại'); bang(tin(), [true], 'một tin chưa đọc');
+    const v = one('SELECT han, han_chon FROM viec_bao_ph WHERE id = ?', h); assert(v.han >= NAY && v.han_chon === null, `hạn ${JSON.stringify(v)}`);
+    const r3 = ra(x), L = nguoi('lead_consultant'); chay(`UPDATE user_roles SET status = 'ended' WHERE role_id = (SELECT id FROM roles WHERE key = 'lead_consultant') AND user_id != ?`, L);
+    chay('UPDATE students SET consultant_user_id = NULL WHERE id = ?', x.sid); huy(r3.id);
+    bang([mo(x), one('SELECT nguoi_luat l FROM viec_bao_ph WHERE id = ?', h).l], [[HUY], L], 'HV mất TVV');
+  }));
+  check('71l-14 · rà P3: khung "Báo lại · Huỷ" ghi lớp, tuần PH nghe cuối, không phải lớp của quyết định vừa huỷ', thu(() => {
+    const xem = (x: D) => { const c = lam(() => bp.xemViecBaoPh(loadPrincipal(x.tvv), viec(x).find((v) => v.tt === 'mo').id)).chuyenLop; return [c.loai, c.lopMoi.id, c.tuan]; };
+    const x = dung(); const r = ra(x); bao(x); ra(x, x.C, BA); huy(r.id); bang(xem(x), ['huy', x.B, HAI], 'sửa sang C chưa kịp báo rồi huỷ');
+    const y = dung(), q = ra(y); bao(y); huy(q.id); const q2 = ra(y, y.C); bao(y); huy(q2.id); bang(xem(y), ['huy', y.C, HAI], 'PH nghe C');
+  }));
+  check('71l-15 · rà P3: đã báo PH, quyết lại rồi sửa sang Bảo lưu, huỷ: PH vẫn tin là chuyển nên có "Báo lại · Huỷ"; đang Bảo lưu thì không việc mới', thu(() => {
+    const x = dung(), r = ra(x); bao(x); huy(r.id); const r2 = ra(x);
+    chay(`UPDATE lenh_chuyen_lop SET huong = 'bao_luu', lop_dich_id = NULL WHERE id = ?`, r2.id); lam(() => lpb.dongBoLienPhongLenh([r2.id], P.mbManager.userId)); bang(mo(x), [], 'đang Bảo lưu');
+    chay(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy' WHERE id = ?`, r2.id); lam(() => lpb.dongBoLienPhongLenh([r2.id], P.mbManager.userId)); bang(mo(x), [HUY], 'huỷ Bảo lưu');
+  }));
+
   // ---------------------------------------------------------------- L1-L03
   const ltm = () => {
     const x = dung(), gvbm = nguoi('teacher'), bpxl = nguoi('scheduler'), ad = nguoi('office_admin');
@@ -175,6 +226,17 @@ export async function runPrDot71lTests({ check, assert, conn, P }: any) {
       const hv = one('SELECT full_name n FROM students WHERE id = ?', x.sid).n; assert(String(moi[0].t).includes(hv), `${vai}: tin ghi tên HV ${moi[0].t}`);
       ra(x); bang(x.tin().filter((r) => r.id === moi[0].id).length, 0, `${vai}: lại có quyết định thì tin huỷ chưa đọc gỡ`);
     }
+  }));
+  check('71l-7d · rà P2-4: quyết lại sang lớp khác: người lớp B còn tin "Đã huỷ" chưa đọc; quyết lại đúng lớp B thì gỡ', thu(() => {
+    for (const cung of [false, true]) {
+      const x = ltm(); chay('UPDATE notifications SET read_at = ? WHERE user_id = ?', NOW, x.bpxl); x.bo();
+      const huyCua = () => x.tin().filter((r) => r.u === x.bpxl && !r.doc && r.k.startsWith('lenh_huy:')).length;
+      bang(huyCua(), 1, `dựng: một tin huỷ ${JSON.stringify(x.tin().filter((r) => !r.doc))}`); ra(x, cung ? x.B : x.C); bang(huyCua(), cung ? 0 : 1, cung ? 'quyết lại lớp B' : 'quyết lại lớp C');
+    }
+  }));
+  check('71l-7e · rà P3: Hoàn tác khi TVV đã báo PH: TVV có tin việc "Báo lại · Huỷ" thì không thêm tin "Đã huỷ quyết định"', thu(() => {
+    const x = ltm(); bao(x); chay('UPDATE notifications SET read_at = ? WHERE user_id = ?', NOW, x.tvv); x.bo();
+    const moi = x.tin().filter((r) => r.u === x.tvv && !r.doc); bang(moi.map((r) => String(r.k).split(':')[0]), ['bao-ph-moi'], JSON.stringify(chu(moi)));
   }));
   check('71l-7c · bấm Huỷ quyết định thật: báo GV hai lớp như trước', thu(() => {
     const x = ltm(), m = one('SELECT MAX(id) m FROM notifications').m; huy(x.l);

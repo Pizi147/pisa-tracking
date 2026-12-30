@@ -79,3 +79,27 @@ Chú thích `ponytail:` mới: không có.
 3. Bước tiếp › Lộ trình mới sang lớp khác, rồi Hoàn tác: chuông của GV hai lớp, BPXL, Admin không có gì về HV đó. Làm lại, cho một GV đọc tin trước khi Hoàn tác: chỉ GV đó có một tin.
 4. Đổi GV Listening từ tuần sau, rồi đổi GV Reading từ bốn tuần sau: hạn việc chính "Đổi GV" theo lần sau. Hoàn tác lần sau thì hạn về cũ.
 5. BPXL mở lại việc Nhận thông tin đã xong có HV đã vào Lưu trữ: danh sách còn đủ.
+
+## Sửa sau rà mã 71l (31/12)
+
+Mười lỗi rà đều đúng. Gốc chung: "PH đang tin gì" tính ở ba chỗ khác nhau. Nay một hàm `canBaoPh` trả lời cho cả lúc lưu lẫn hộp trước khi lưu.
+
+| Lỗi rà | Nay | Phép kiểm |
+|---|---|---|
+| P2-1 · Quyết lại sang lớp khác "Ngay hôm nay", hoặc bỏ Cần bàn giao: PH vẫn tin lớp cũ | Có một "Báo lại · Chuyển lớp" sang lớp mới. Cùng lớp thì hết việc. Hộp trước khi lưu cũng ghi việc này | 71l-10 |
+| P2-2 · Mở lại quyết định đầu sau khi PH đã nghe huỷ lần hai | Có việc "Chuyển lớp" | 71l-11 |
+| P2-3 · TVV mở lại việc của quyết định đã huỷ | Việc cũ đóng, một việc của quyết định đang chờ. Ghi lại việc cũ là đã báo thì hết việc. Huỷ hoặc sửa quyết định mới không để lại hai việc | 71l-12 |
+| P2-4 · Quyết lại sang lớp C xoá tin "Đã huỷ" của người lớp B | Chỉ gỡ khi cùng lớp đến | 71l-7d |
+| P2-5 · "Huỷ" mở lại không có tin | Người giữ có một tin chưa đọc | 71l-13 |
+| P3 · Hai tin cho TVV vừa có việc "Báo lại · Huỷ" | Một tin | 71l-7e |
+| P3 · Khung "Huỷ" ghi lớp của quyết định vừa huỷ | Ghi lớp, tuần, GVCN của lớp PH nghe cuối | 71l-14 |
+| P3 · Sửa sang Bảo lưu rồi huỷ thì không có việc | Có "Báo lại · Huỷ". Đang Bảo lưu thì vẫn không có việc (LOI-4) | 71l-15 |
+| P3 · Việc mở lại: hạn, HV mất TVV | Hạn tính lại, hạn tự chọn đã qua thì bỏ. HV mất TVV thì về Lead TVV | 71l-13 |
+| P3 · Dữ liệu cũ có hai "Huỷ" | Bản chép thật: 0 HV | đếm trên bản chép |
+
+**Cần PTA biết**
+- **PH đã nghe "không chuyển nữa"** rồi HV sang lớp "Ngay hôm nay" cũng có việc "Chuyển lớp", theo câu "PH đang tin điều sai thì luôn còn đúng một việc". Trước đây "Ngay hôm nay" không sinh việc nào cho TVV; PH chưa nghe gì thì vẫn vậy.
+- **`migrate/prLoi4.ts` đổi một điều kiện:** không đóng "Báo lại · Huỷ" của quyết định Bảo lưu đã huỷ. Migrate chạy lại mỗi lần nên giữ nguyên thì sẽ đóng mất việc mới. Ca LOI4-3 (rà #2300) sửa theo.
+- **Dòng gộp ở Công việc** (`giaoViec.ts` 2865, tệp cấm) vẫn ghi lớp của quyết định vừa huỷ. Muốn khớp khung thì với `lenh_mau = 'huy'` lấy lớp như `PH_NGHE_SQL` ở `baoPhTvv.ts`.
+
+**Kết quả:** `prDot71l` 27/27, tám ca mới đều đỏ trước khi sửa. 160 tệp liên quan 0 đỏ. `tocDo.run` 99/99, không nâng trần. Chín `kiem-*` sạch. Mười HV trên bản chép thật (đã migrate, xoá sau): sáu bước cũ như trước, cùng số câu; bước thêm "quyết lại sang lớp khác Ngay hôm nay" mã cũ 0 việc, mã mới 10 "Báo lại". Việc của HV khác không đổi. Chưa chạy `npm run check`.
