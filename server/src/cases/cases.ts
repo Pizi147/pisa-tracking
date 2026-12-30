@@ -3275,6 +3275,8 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     yeuCauCase: theCase.find((y) => y.trangThai === 'cho' && y.loai === 'khong_theo_doi') ?? null,
     /** Đợt 54: thẻ xin Chốt Case đang chờ Head — khối Kết luận hiện thẻ (Head) hoặc "Chờ Head duyệt" kèm Rút (người gửi). */
     yeuCauKetThuc: theCase.find((y) => y.trangThai === 'cho' && y.loai === 'ket_thuc_case') ?? null,
+    /** N560 ⑧: lần xin Chốt Case mới nhất bị từ chối — lý do, người từ chối, và nội dung đã gửi để điền sẵn form (`dien` null = Case đã đổi từ lúc gửi). */
+    tuChoiKetThuc: c.status !== 'done' && !c.tam && canCloseCase(p, c) ? tuChoiChotCase(c, theCase, dongFu, mocs) : null,
     /** PR-LT2a (N1, N2): khối PA Bổ trợ Giữa khoá — nhóm, số buổi, chung, môn (PR-CT2: bỏ kế hoạch). `null` = Case không có PA bổ trợ. */
     boTro: boTroCuaCase([caseId]).get(caseId) ?? null,
     /** PR-SOS (T21, §7.3, K3-07): tên Case SOS ba phần · MỘT nhãn trạng thái · MỘT việc tiếp — Ngăn Case chọn nút chính theo đây. */
@@ -4627,6 +4629,16 @@ function diemChotCua(fu: readonly any[], moLai: string | null, the: readonly { l
   const khongDuyet = (id: number) => { const y = the.find((x) => x.loai === 'ket_thuc_case' && x.duLieu?.followupId === id); return !!y && y.trangThai !== 'duyet'; };
   const f = [...fu].sort((a, b) => b.id - a.id).find((x) => (x.intervention_id == null || x.next_step === 'complete') && (!moLai || x.created_at > moLai) && !khongDuyet(x.id) && parseMetrics(x.metrics));
   return f ? parseMetrics(f.metrics) : null;
+}
+
+/** N560 ⑧: thẻ `ket_thuc_case` mới nhất là Từ chối → nội dung đã gửi, đọc từ chính thẻ (điểm của lần ghi kết quả cuối đọc ở lần ghi đó). Sau lúc gửi có kết quả PA, mốc Case (khép, mở lại, lượt mới) hoặc điểm mới thì không điền. */
+function tuChoiChotCase(c: any, the: readonly { loai: string; trangThai: string; taoLuc: string; lyDoTuChoi: string | null; nguoiDuyet: string | null; duLieu: Record<string, unknown> | null }[], fu: readonly any[], mocs: readonly { luc: string }[]) {
+  const y = the.find((x) => x.loai === 'ket_thuc_case');
+  if (y?.trangThai !== 'tu_choi') return null;
+  const x = (y.duLieu ?? {}) as Partial<DuLieuKetThucCase>, lanGhi = fu.find((f) => f.id === x.followupId);
+  const daDoi = fu.some((f) => f !== lanGhi && f.created_at > y.taoLuc) || mocs.some((m) => m.luc > y.taoLuc) || (x.followupId != null && !lanGhi)
+    || !!db().prepare(`SELECT 1 FROM assessment_attempts a JOIN assessment_scores s ON s.attempt_id = a.id WHERE a.student_id = ? AND s.skill IN (?, ?) AND s.entered_at > ? LIMIT 1`).get(c.eff_student_id, c.topic ?? null, c.category ?? null, y.taoLuc);
+  return { lyDo: y.lyDoTuChoi, nguoi: y.nguoiDuyet, dien: daDoi || !x.outcome ? null : { outcome: x.outcome, note: x.note ?? '', diem: (x.metrics as TeacherMetric[] | undefined) ?? parseMetrics(lanGhi?.metrics) } };
 }
 
 // ================================================================ chu kỳ xử lý

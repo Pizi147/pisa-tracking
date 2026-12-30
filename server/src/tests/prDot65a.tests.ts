@@ -105,4 +105,43 @@ export async function runPrDot65aTests(t: YThucTestKit) {
     for (const f of ['modules/classes/TeacherAssignPanel.tsx', 'modules/students/GocPhanCongGv.tsx']) assert(/hopCaseVanO\(ds, /.test(web(f)) && /san=\{hop\.san\}/.test(web(f)), `${f}: mở hộp`);
   }));
 
+  // ---------------------------------------------------------------- câu 8 · Head từ chối xin Chốt Case: form có sẵn nội dung đã gửi
+  check('65a-8 · N560 ⑧: Head từ chối xin Chốt Case: Case trả lý do, người từ chối, kết quả, kết luận, điểm đã gửi (cả điểm của lần ghi kết quả cuối); đang chờ, duyệt rồi thì không; sau lúc gửi có kết quả PA, điểm mới, người khác chốt rồi mở lại thì chỉ còn lý do; người không chốt được Case không thấy', thu(() => {
+    const GV = P.lrTeacher, KL = 'HV nghe số đúng nhiều hơn', DIEM = [{ skill: 'listening', component: null, score: 6.5, total: null }], NGAY = addDays(TODAY, -1);
+    const hv = one(`SELECT s.id FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN learning_cycles c ON c.student_id = s.id AND c.status = 'active' WHERE e.class_id = ? ORDER BY s.id DESC`, FT).id;
+    const pa = (id: number) => { lam(() => cases.recordIntervention(GV, id, { kind: 'self_study', description: 'Tự học nghe chép 15 phút', status: 'started', startedDate: NGAY })); return one('SELECT MAX(id) id FROM case_interventions WHERE case_id = ?', id).id as number; };
+    let lan = 0;
+    const caseMoi = () => { const id = lam(() => cases.reportIssue(GV, { studentId: hv, topic: 'listening', primaryCode: d.issuesForTopic('listening')[0].code, title: `D65A ${++lan}`, summary: 'HV bỏ sót số ở Section 2.', parallel: true, idempotencyKey: `d65a-${lan}` })).id as number; return { id, pa: [pa(id), pa(id)] }; };
+    const gui = (id: number, x: object = {}) => lam(() => voiXacNhan(() => cases.closeCaseOutcome(GV, id, { outcome: 'improved', note: KL, closedOn: NGAY, metrics: DIEM, ...x })));
+    const the = (id: number) => one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'ket_thuc_case' AND doi_tuong_loai = 'sos_case' AND doi_tuong_id = ? ORDER BY id DESC`, id).id;
+    /* Đồng hồ thật: mọi thứ trước lúc này lùi về hôm qua, việc sau đó mới là "sau lúc gửi". */
+    const tuChoi = (id: number) => { lam(() => yeuCau.tuChoiYeuCau(HEAD, the(id), 'Chạy thêm một kỳ nữa')); conn.prepare('UPDATE yeu_cau_duyet SET tao_luc = ? WHERE id = ?').run(`${NGAY}T03:00:00.000Z`, the(id));
+      conn.prepare('UPDATE case_followups SET created_at = ? WHERE case_id = ?').run(`${NGAY}T03:00:00.000Z`, id); conn.prepare('UPDATE case_milestones SET created_at = ? WHERE case_id = ?').run(`${NGAY}T02:00:00.000Z`, id);
+      conn.prepare(`UPDATE assessment_scores SET entered_at = ? WHERE entered_at > ? AND attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?)`).run(`${NGAY}T02:00:00.000Z`, `${NGAY}T02:00:00.000Z`, hv); };
+    const doc = (id: number, p: any = GV) => lam(() => cases.caseDetail(p, id)).tuChoiKetThuc;
+    const gon = (x: any) => x && [x.lyDo, x.nguoi, x.dien && [x.dien.outcome, x.dien.note, x.dien.diem?.map((m: any) => m.score) ?? null]];
+    const DU = ['Chạy thêm một kỳ nữa', HEAD.fullName, ['improved', KL, [6.5]]], CHI = [DU[0], DU[1], null];
+
+    const a = caseMoi(); bang(doc(a.id), null, 'chưa gửi lần nào');
+    gui(a.id); bang(doc(a.id), null, 'đang chờ Head'); tuChoi(a.id); bang(gon(doc(a.id)), DU, 'từ chối');
+    bang(doc(a.id, P.cxStaff ?? loadPrincipal(nguoi(['cx', ['MB']]))), null, 'người không chốt được Case');
+    gui(a.id); bang(doc(a.id), null, 'gửi lại: đang chờ'); lam(() => yeuCau.duyetYeuCau(HEAD, the(a.id))); bang(doc(a.id), null, 'Head duyệt');
+    const b = caseMoi(); gui(b.id, { metrics: undefined }); tuChoi(b.id); bang(gon(doc(b.id)), [DU[0], DU[1], ['improved', KL, null]], 'không ghi điểm');
+    lam(() => cases.updateResult(GV, b.pa[0], { outcome: 'partial', note: 'Tuần này HV làm thêm hai bài', decision: 'keep' }, { boQuaKy: true })); bang(gon(doc(b.id)), CHI, 'có kết quả PA mới');
+    const c = caseMoi(); gui(c.id); tuChoi(c.id); lam(() => voiXacNhan(() => cases.closeCaseOutcome(HEAD, c.id, { outcome: 'worse', note: 'Head chốt thẳng Case này' }))); bang(doc(c.id), null, 'Case đã chốt');
+    lam(() => cases.moLaiCase(HEAD, c.id)); bang(gon(doc(c.id)), CHI, 'người khác chốt rồi mở lại');
+    const e = caseMoi(); gui(e.id); tuChoi(e.id); const luot = one('SELECT id FROM assessment_attempts WHERE student_id = ? ORDER BY id DESC', hv).id;
+    conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill IN ('listening', 'reading')`).run(luot);
+    them(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?, 'reading', 6, ?)`, luot, NOW); bang(gon(doc(e.id)), DU, 'điểm mới của kỹ năng khác: vẫn điền');
+    them(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?, 'listening', 6, ?)`, luot, NOW); bang(gon(doc(e.id)), CHI, 'có điểm mới');
+
+    /* Gửi từ lần ghi kết quả cuối của một PA: điểm nằm ở lần ghi đó. */
+    const g = caseMoi(); conn.prepare(`UPDATE case_interventions SET preset = 1, confirmed_at = ?, followup_due = ?, action_due = ?, moc_quy_che = 'one_month' WHERE id = ?`).run(NOW, NGAY, addDays(TODAY, 1), g.pa[0]);
+    lam(() => cases.updateResult(GV, g.pa[0], { outcome: 'partial', note: KL, metrics: DIEM, cuoi: { ket: 'ket_thuc' } }, { boQuaKy: true })); tuChoi(g.id);
+    bang(gon(doc(g.id)), [DU[0], DU[1], ['improved', KL, [6.5]]], 'gửi từ lần ghi kết quả cuối');
+    /* Web: form và khối Kết luận đọc đúng trường này. */
+    const cp = web('modules/cases/CasePanel.tsx'), tt = web('modules/cases/ThaoTacCase.tsx');
+    assert(/dien=\{data\.tuChoiKetThuc\?\.dien\}/.test(cp) && (cp.match(/\{tuChoiKt\}/g) ?? []).length === 2 && /giu\?\.current\?\.note \?\? dien\?\.note/.test(tt), 'web nối form chốt với thẻ bị từ chối');
+  }));
+
 }

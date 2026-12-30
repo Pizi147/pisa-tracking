@@ -10,7 +10,7 @@ import { BoiCanh, CanLam, DongTiep, NutVaTiep, TrangThaiLuu, type TiepViec } fro
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { CHU_TOI_THIEU_CASE,
   CASE_OUTCOMES, INTERVENTION_KIND_LABEL, CASE_OUTCOME_LABEL, hanDuyetNgay,
-  interventionKindsFor, isProposalKind, dongDiemGui, kieuDiemCua, oDiemKhop, truocKhiLuu, type ODiem,
+  interventionKindsFor, isProposalKind, dongDiemGui, kieuDiemCua, oDiemKhop, truocKhiLuu, oDiemTu, type DongDiem, type ODiem,
   chuMotDong, chuTron, dsLoi, moiKhoaGui, loiFormPa, nguoiLaChuCase, paMoi, paPayload, type GiaTriPa, quyCheHoanThanhCase, quyCheThemPa, } from '@shared/domain/index.ts';
 import { DanhGiaDiem, loiKhoiDiem } from './DanhGiaDiem.tsx';
 import { FormPa } from './FormPa.tsx';
@@ -172,7 +172,7 @@ export type ChotVuaGhi = { outcome: string; note: string; closedOn: string; diem
  * HOÀN THÀNH CASE — MỘT NÚT, MỘT PANEL (mục 9.3). Sau cả đợt, em tiến bộ đến đâu (bốn mức, bấm một cái) · kết luận (BẮT BUỘC —
  * ba tháng sau chính người viết cũng cần đọc lại) · Đánh giá band điểm (N547: tuỳ chọn, lớp thường không có) · ngày hoàn thành.
  */
-export function HoanThanhCasePanel({ caseId, category, ratio, paGanNhat, ketLuanSan, soPaChay = 0, choHead = 0, truocLuu, giu, hocVien, lop, quayLai, onClose, onSaved }: ChungPanel & {
+export function HoanThanhCasePanel({ caseId, category, ratio, paGanNhat, ketLuanSan, dien, soPaChay = 0, choHead = 0, truocLuu, giu, hocVien, lop, quayLai, onClose, onSaved }: ChungPanel & {
   caseId: number; category: string | null; ratio: boolean;
   /** GD-4b Q31: số PA còn chạy (chờ / đang theo dõi) — dừng khi chốt Case. */
   soPaChay?: number;
@@ -188,13 +188,15 @@ export function HoanThanhCasePanel({ caseId, category, ratio, paGanNhat, ketLuan
   paGanNhat?: string | null;
 }) {
   const toast = useToast();
+  /** N560 ⑧: Head vừa từ chối lần gửi trước — kết quả, kết luận, điểm đã gửi (máy chủ `tuChoiKetThuc`). */
+  dien?: { outcome: string; note: string; diem: DongDiem[] | null } | null;
   const { homNay } = useNgayNghiepVu();
   /* OV-11d (HV-22, thay K3-19): điền sẵn theo Kết quả của PA gần nhất (cùng thang chữ) — đổi một bấm; PA "Chưa đủ dữ liệu" / chưa có thì để trống. */
-  const [outcome, setOutcome] = useState<string>(() => giu?.current?.outcome ?? CASE_OUTCOMES.find((o) => CASE_OUTCOME_LABEL[o] === paGanNhat) ?? '');
-  const [note, setNote] = useState(giu?.current?.note ?? chuTron(ketLuanSan));
+  const [outcome, setOutcome] = useState<string>(() => giu?.current?.outcome ?? dien?.outcome ?? CASE_OUTCOMES.find((o) => CASE_OUTCOME_LABEL[o] === paGanNhat) ?? '');
+  const [note, setNote] = useState(giu?.current?.note ?? dien?.note ?? chuTron(ketLuanSan));
   const [closedOn, setClosedOn] = useState(giu?.current?.closedOn ?? homNay);
   const kieu = kieuDiemCua(category, ratio);
-  const [oDiem, setDiem] = useState<ODiem | null>(giu?.current?.diem ?? null);
+  const [oDiem, setDiem] = useState<ODiem | null>(giu?.current?.diem ?? (dien && kieu ? oDiemTu(kieu, category!, dien.diem) : null));
   const diem = oDiemKhop(kieu ?? 'cau', oDiem);
   const lf = useLoiForm();
   const [busy, setBusy] = useState(false);
