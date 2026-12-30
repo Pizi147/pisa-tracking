@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md`. Quy trình bàn giao: sổ tay F21. Phiên đang làm: `local_ac9044d2-8b31-44a3-a9d7-18dc390b5efd`. Tệp và git khác nhau thì tin git.
 
-Số kế tiếp: luật **N567** · **Đợt 68** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N568** · **Đợt 69** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -26,6 +26,7 @@ Remote Control: 28/12 chủ SP từ chối bật, nên không tự bật, chờ 
 Đợt 62 (#3696) và Đợt 63 (#3697) đã vào main 30/12, đều check đạt (11.160 và 11.208 phép); Đợt 64 (N556) cũng vào main 30/12, 11.210 phép. Chưa deploy cả ba. **Đợt 65 (N557 đến N560) vào main 30/12 (#3702), 11.285 phép, CÓ migrate một cột trống, chưa deploy; PTA rà hai lượt, sửa mười lỗi, ghi ở cuối `docs/superpowers/specs/2026-12-30-dot-65/ke-hoach.md`.** Máy đã dọn 30/12.
 
 0. **Đợt 67** (N563 đến N566, `docs/superpowers/specs/2026-12-30-dot-67/ke-hoach.md`): hai phiên con 67a, 67b; xong thì PTA ghép, kiểm một lần, một PR.
+0b. **Đợt 68** (N567, rà toàn bộ website trên main, `docs/superpowers/specs/2026-12-30-dot-68-ra-toan-web/ke-hoach.md`): trợ lý rà theo khu, kết quả thô ở scratchpad `ra-68/`; lỗi thì sửa, đề xuất thì đưa chủ SP duyệt kèm hình.
 1. **Đợt 66** (N561, N562, 17 lỗi bấm thử theo vai Đợt 65) vào main 30/12, không migrate, chưa deploy. Mục "Để sau" và "Chưa bấm được" ở cuối `2026-12-30-dot-65/ke-hoach.md`; "Để sau" của Đợt 62, 63 chưa làm.
 2. Các chỗ chưa bấm tay: mục "Để bấm thử cuối" ở `ban-giao-63a.md` đến `63d.md`.
 
