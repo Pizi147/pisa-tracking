@@ -1461,13 +1461,13 @@ function taoViecVh(p: Principal, input: {
       const c = chaCuaLuot([sid], p, { boMoTa: true }).get(sid);
       if (!c) throw notFound('Không tìm thấy việc chính của lần lên SOS này.');
       if (!c.coTheSua && !quaCon) throw forbidden('Chỉ GVCN của học viên hoặc Head thêm được việc con của việc chính.');
-      return { loai: 'sos' as const, id: sid, branchId: c.branchId, giu: true, mo: true };
+      return { loai: 'sos' as const, id: sid, branchId: c.branchId, giu: true, mo: true, hv: c.studentId };
     }
     const loai = docLoai(input.chaLoai), id = Number(input.chaId);
     /* PTA rà #2261 P2: đọc việc cha một lần, kiểm quyền (người giữ · Head / QT / CX chi nhánh việc cha) TRƯỚC — không lộ trạng thái việc cha cho người ngoài. */
     const v = docViec(loai, id);
     if (!quaCon && !themConDuoc(p, v)) throw forbidden('Chỉ người đang giữ việc này, Head, Quản trị hoặc CX mới thêm được việc con.');
-    return { loai, id, branchId: v.branchId, giu: true, mo: v.mo };   // N283: việc đã xong vẫn thêm được việc con
+    return { loai, id, branchId: v.branchId, giu: true, mo: v.mo, hv: v.studentId };   // N283: việc đã xong vẫn thêm được việc con
   })();
   if (input.parentTaskId) {
     parent = docCha();
@@ -1618,6 +1618,12 @@ function taoViecVh(p: Principal, input: {
     }
     /* VH-1 (N58/N59): người tạo tự theo dõi + người theo dõi đã chọn (người phụ trách không cần theo dõi chính việc mình). */
     if (lienQuan) ghiHocVien(id, lienQuan.studentIds);
+    /* Đợt 71f: việc con của việc máy tạo mang HV của việc chính (dòng, đầu khung, tin tự có tên HV); người giao đã chọn HV thì giữ. Việc của lớp (Đổi GV, dòng nhắc): không HV. */
+    if (cha && !lienQuan?.studentIds.length) {
+      if (cha.loai === 'nhan_tin') conn.prepare(`INSERT OR IGNORE INTO task_students (task_id, student_id, created_at) SELECT DISTINCT ?1, l.student_id, ?3 FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id AND l.trang_thai != 'huy'
+        WHERE d.viec_id = ?2 AND COALESCE(d.mau, '') != 'x'`).run(id, cha.id, lucTao);
+      else if ('hv' in cha && cha.hv) conn.prepare('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at) VALUES (?,?,?)').run(id, cha.hv, lucTao);
+    }
     chenTheoDoi('van_hanh', id, [p.userId, ...theoDoi].filter((u) => u !== input.assigneeUserId), 'tay', p.userId, taskBranchId);
     /* Lô: đang giữ việc chính (dòng vừa ghi trong giao dịch này) thì `themTheoDoiChinh` không thêm gì, khỏi hai câu mỗi việc con. */
     if (input.assigneeUserId && ptNhac !== input.assigneeUserId && noi?.cha?.assignee_user_id !== input.assigneeUserId) themTheoDoiChinh(chinhCuaVh(parent?.id, cha?.loai, cha?.id), input.assigneeUserId, p.userId, lucTao);

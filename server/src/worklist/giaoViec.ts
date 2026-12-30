@@ -110,7 +110,7 @@ export type Nguon = 'gvcn' | 'tvv' | 'gv_ghi' | 'head' | 'cx' | 'tay' | 'tag';  
 
 import { doiBpxl } from './xemViec.ts';
 import { HT_TAY_SQL, ganHtCha, ganTuDong, type HtBuoc } from './htBuoc.ts';
-import { CN_EM, CON_LAM, HOAT_DONG_O, O_VIEC_CHINH, KHUNG_SQL, LO_LENH_SQL, SUA_LA_GVCN_SQL, TU_GIAO_SQL, conHieuLuc, conLam } from './hieuLuc.ts';
+import { CHA_XONG_SQL, CN_EM, CON_LAM, HOAT_DONG_O, O_VIEC_CHINH, KHUNG_SQL, LO_LENH_SQL, SUA_LA_GVCN_SQL, TU_GIAO_SQL, conHieuLuc, conLam } from './hieuLuc.ts';
 export { CON_LAM, HOAT_DONG_O, conHieuLuc, conLam };   // rà #2233 P1-6: định nghĩa ở tệp lá hieuLuc.ts
 /** Câu SQL: id em của một dòng việc (`v` = bí danh bảng việc). */
 const SID_VIEC: Record<LoaiGiao, (v: string) => string> = {
@@ -1381,7 +1381,12 @@ export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
   requireDoc(p, v);   // rà #2792 P2: cổng đọc TRƯỚC khi ghi
   const g = timGhiDao(db(), LOAI_GHI_DAO, BANG[loai], id);
   if (!g) throw conflict('Không có lần đổi người phụ trách nào để hoàn tác.');
-  if (!coTheDoiNguoi(p, v) && !laNguoiGiao(p, { giao_boi: g.nguoi })) throw forbidden('Chỉ người đã đổi, Head, Quản trị hoặc CX hoàn tác được.');
+  const duoc = coTheDoiNguoi(p, v) || laNguoiGiao(p, { giao_boi: g.nguoi });
+  /* Đợt 71f: người bấm từng giao việc này, người nhận đã giao tiếp → nói đúng ai giao cho ai. */
+  if (!duoc && g.nguoi && db().prepare('SELECT 1 FROM ghi_dao WHERE loai = ? AND bang = ? AND doi_tuong_id = ? AND nguoi = ? LIMIT 1').get(LOAI_GHI_DAO, BANG[loai], id, p.userId)) {
+    throw loi(409, '{a} đã giao tiếp cho {b}, không hoàn tác được.', { a: tenNguoi(g.nguoi), b: v.pt === null ? 'người phụ trách theo luật' : tenNguoi(v.pt) });
+  }
+  if (!duoc) throw forbidden('Chỉ người đã đổi, Head, Quản trị hoặc CX hoàn tác được.');
   tx(() => {
     ghiLamThay(p, v);
     daoLai(db(), g, p.userId);
@@ -2856,7 +2861,7 @@ export function chotNguoiLuatMeeting(ids?: readonly number[]): number {
  * `meeting_phan.branch_id` cập nhật khi em đổi chi nhánh (`sauDoiChiNhanhEm`); người giữ / quyền theo chi nhánh hiện tại của em.
  */
 /* VH-1 (PTA mục 10): `vanHanh` — thêm vế việc Vận hành còn mở giao cho tôi (chỉ mục một phần `idx_task_giao_mo`) vào CÙNG câu; không câu nào thêm. */
-export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: number | null; studentId?: number; tatCa?: boolean; vanHanh?: boolean }): WorkItem[] {
+export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: number | null; studentId?: number; tatCa?: boolean; vanHanh?: boolean; /** Đợt 71f: "Tất cả" gồm mọi việc con đang mở (hộp Chọn người đếm). */ moiCon?: boolean }): WorkItem[] {
   const vai = p.grants.filter((g) => VAI_MEETING.has(g.roleKey));
   const toanBo = vai.some((g) => g.branchId === null);
   const cn = [...new Set(vai.map((g) => g.branchId).filter((b): b is number => b !== null))];
@@ -2930,9 +2935,11 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     if (pvVh && !pvVh.none) {
       /* N203 #2, #3: việc "Chưa giao" (người giữ hết vai — `vanHanhHetHieuLuc`) hiện cả khi là việc con / việc Giao GV theo lớp — không thì không ai thấy. */
       const loc = ['t.assignee_user_id IS NOT ?', "t.progress NOT IN ('done','stopped')", `NOT ${TU_GIAO_SQL('t')}`,   // N226 L-VT3: việc tự giao của người khác không vào "Tất cả"
+        /* Đợt 71f: việc con mà việc chính không còn ở danh sách (đã xong, đã dừng, tự giao) cũng hiện; `moiCon` = mọi việc con (chỉ để đếm). */
         /* N204 H1: khung tuyến không là việc của ai — thay bằng các việc con giao tay của khung (không thì không ai thấy ở "Tất cả"). */
         `((t.kind = 'branch_ops' AND t.cha_loai IS NULL AND ((t.parent_task_id IS NULL AND NOT ${KHUNG_SQL('t')})
-          OR EXISTS (SELECT 1 FROM tasks k_ WHERE k_.id = t.parent_task_id AND ${KHUNG_SQL('k_')}))) OR (t.assignee_user_id IS NULL AND NOT ${KHUNG_SQL('t')}))`];
+          OR EXISTS (SELECT 1 FROM tasks k_ WHERE k_.id = t.parent_task_id AND (${KHUNG_SQL('k_')} OR k_.progress IN ('done', 'stopped') OR ${TU_GIAO_SQL('k_')}))))
+          OR (t.kind = 'branch_ops' AND ${o.moiCon ? '1' : `t.cha_loai IS NOT NULL AND ${CHA_XONG_SQL('t')}`} AND NOT ${KHUNG_SQL('t')}) OR (t.assignee_user_id IS NULL AND NOT ${KHUNG_SQL('t')}))`];
       const ts: unknown[] = [p.userId];
       if (!pvVh.all) { loc.push(`(t.branch_id IS NULL OR t.branch_id IN (${DS_JSON}))`); ts.push(JSON.stringify(pvVh.branchIds)); }
       if (o.branchId) { loc.push('(t.branch_id IS NULL OR t.branch_id = ?)'); ts.push(o.branchId); }

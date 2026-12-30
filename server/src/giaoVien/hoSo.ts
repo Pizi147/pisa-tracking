@@ -6,8 +6,8 @@
  */
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import {
-  ENTRY_SKILLS, ENTRY_SKILL_SHORT, NHOM_VIEC, PERMISSIONS, TRANG_THAI, baiId, dongCuaToi, dongNhinThay, laViecCham, laViecChamCheo, nhomCuaViec, tabTuThamSo, chuongTrinhTuThamSo, ctTuyChon, demViecTheoNhom, nhomViecCua, duongThe, laCotOGv, nhanVaiLop, roleLabel, soSanhLop, tenMonNgan,
-  type ChipBanGiao, type ChuongTrinh, type CotOGv, type NhomViec, soTenViet } from '../../../shared/domain/index.ts';
+  ENTRY_SKILLS, ENTRY_SKILL_SHORT, INTERVENTION_KIND_LABEL, NHOM_VIEC, PERMISSIONS, TRANG_THAI, baiId, dongCuaToi, donViDem, laDuyetHanVh, laViecCham, laViecChamCheo, nhomCuaViec, tabTuThamSo, chuongTrinhTuThamSo, ctTuyChon, demViecTheoNhom, nhomViecCua, duongThe, laCotOGv, nhanVaiLop, roleLabel, soSanhLop, tenMonNgan,
+  type InterventionKind, type ChipBanGiao, type ChuongTrinh, type CotOGv, type NhomViec, soTenViet } from '../../../shared/domain/index.ts';
 import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { bangLop, boLopCu, can, loadPrincipal, lopDayDu, scopeFor, type Principal } from '../permissions.ts';
@@ -17,7 +17,7 @@ import { listCases, type MappedCase } from '../cases/cases.ts';
 import { chiTietCaseMo, type CaseChiTiet } from '../cases/caseLop.ts';
 import { dongYeuCauCuaToi, trongPhamVi, yeuCauCuaToi } from '../duyet/yeuCau.ts';
 import { metricSet, rowsFor, type MetricRow } from '../worklist/metrics.ts';
-import { myWork, viecCuaNguoi } from '../worklist/mywork.ts';
+import { myWork, viecCuaNguoi, type WorkItem } from '../worklist/mywork.ts';
 import { phamViXemViec } from '../worklist/xemViec.ts';
 import { scoreDebtCells, type DebtCell } from '../worklist/scoreDebt.ts';
 import { viecBanGiao } from '../classes/banGiao.ts';
@@ -333,12 +333,16 @@ export function oHoSoGv(p: Principal, gvId: number, q: ThamSoO): { n: number; ti
     const nhom = q.nhom ? tabTuThamSo(q.nhom) : null;   // link cũ `nhom=cham-diem`
     if (nhom && !(NHOM_VIEC as readonly string[]).includes(nhom)) throw badRequest('Nhóm việc không hợp lệ.');
     const chiCham = chiXemCham(p, gvId);
-    const dong = dongNhinThay(dongViecGv(p, gvId)).filter((i) => !laViecChamCheo(i)
-      && (!nhom || nhomCuaViec(i) === nhom) && (!chiCham || laViecCham(i)) && (!q.qh || i.urgency === 'overdue'));
+    /* Đợt 71f: mỗi đơn vị đếm (`donViDem`, như số ở ô) một dòng; dòng gộp đếm một thì giữ dòng gộp. */
+    const dong = dongViecGv(p, gvId).filter((i) => (!nhom || nhomCuaViec(i) === nhom) && (!chiCham || laViecCham(i)))
+      .flatMap((d) => { const dv = donViDem([d]); return dv.length === 1 ? [{ ...d, urgency: dv[0].urgency, due: dv[0].due }] : dv; })
+      .filter((i) => !laViecChamCheo(i) && !laDuyetHanVh(i) && (!q.qh || i.urgency === 'overdue'));
+    const thieuKn = (i: WorkItem) => !!i.con?.length || i.tieuDe.startsWith('Kết quả cuối');   // tên dòng chưa ghi kỹ năng
+    const luotCon = (i: WorkItem) => { const l = new Set(i.con!.map((c) => c.contextLabel)); return l.size === 1 && !l.has(i.contextLabel) ? [...l][0] : null; };
     const rows: MetricRow[] = dong.map((i, k) => ({
       id: k + 1, title: i.tieuDe, sub: '', href: i.href,
       /* Dòng em: panel vẽ tên em + lớp — việc gì nằm ở ngữ cảnh ("Thêm PA R · Progress Test"). */
-      em: i.studentId ? { id: i.studentId, ten: i.studentName } : null, lop: i.classCode, ngCanh: i.studentId ? [i.tieuDe, i.contextLabel].filter(Boolean).join(' · ') : i.contextLabel, han: i.due,
+      em: i.studentId ? { id: i.studentId, ten: i.studentName } : null, lop: i.classCode, ngCanh: [i.studentId ? i.tieuDe : null, i.contextLabel, thieuKn(i) ? i.kyNang?.join(', ') : null, i.con?.length ? luotCon(i) : null, i.con?.length && i.loaiPa ? INTERVENTION_KIND_LABEL[i.loaiPa as InterventionKind] : null, i.phanBiet].filter(Boolean).join(' · ') || null, han: i.due,
     }));
     return ket(rows, (n) => `${n} việc${q.qh ? ' quá hạn' : ''}`);
   }

@@ -347,7 +347,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
     /* HD3-1 (15 mục 8.2): số ngày / thứ lấy từ Hạn mặc định (`chenHan`) — Quản trị đổi hạn thì câu tự đúng. */
     get hint() {
       return chenHan('Progress Test đã tự tạo Case cho môn này. Chọn nhóm nguyên nhân, ghi mô tả ngắn, xem PA Bổ trợ rồi Xác nhận Case — '
-        + 'hoặc Không cần theo dõi (gửi Head duyệt). Hạn {han:xac_nhan_case}, tính cả ngày Case ra đời.');
+        + 'hoặc Không cần theo dõi (gửi Head duyệt). Hạn hết Chủ nhật của tuần mở tuyến, tối thiểu 4 ngày.');
     },
   },
   /* MO-TA-CASE (N8, chủ SP 27/10): nhận xét bài không bắt buộc — Case MT chưa có mô tả thì GV phụ trách kỹ năng ghi Mô tả + nhóm ở Case, Case sang Xác nhận PA. */
@@ -590,7 +590,7 @@ const LA_CAUSE = `(${HV_DANG_HOC_SQL('s')} AND ${LA_CASE_SOS('sc')} AND ${CASE_T
  * lọc Công việc theo chi nhánh: `eff_branch_id` / `cn_du` = cùng các cột đó. Điều kiện KHÔNG phụ thuộc dòng ghi danh `cur` (em hai ghi danh giữ đủ hai dòng
  * như cũ). Case ngoài chi nhánh không còn đọc câu con của cột + các bước sau (trạng thái chờ, phạm vi em, quyền chủ Case).
  */
-type LocCaseMo = { lop: readonly number[] } | { cn: readonly number[]; lopGv: readonly number[] } | null;
+type LocCaseMo = { lop: readonly number[]; /** Đợt 71f: người xem — thêm Case người đó đang giữ. */ giu?: number } | { cn: readonly number[]; lopGv: readonly number[] } | null;
 /* Danh sách ngắn (vài chi nhánh / lớp GVCN) → `IN (?,…)`: `json_each` hiện thành SCAN trong kế hoạch (S5-b, TV). */
 const dsCho = (n: number) => Array(n).fill('?').join(',');
 /**
@@ -603,14 +603,15 @@ function napCaseMo(loc: LocCaseMo = null, toi: number | null = null, chiViec = f
   const lop = loc && 'lop' in loc ? loc.lop : null;
   const cn = loc && 'cn' in loc ? loc.cn : null;
   const lopGv = loc && 'lopGv' in loc ? loc.lopGv : [];
-  if ((lop && !lop.length) || (cn && !cn.length)) return [];
+  const giu = loc && 'lop' in loc ? loc.giu ?? null : null;
+  if ((lop && !lop.length && giu === null) || (cn && !cn.length)) return [];
   const { sql: locSql, thamSo } = sqlLocCaseMo(loc);
   const khoaToi = (toi === null ? '' : `:toi:${toi}`) + (chiViec ? ':viec' : '');
   const sqlToi = toi === null ? '' : `
         AND (${KHONG_CHU_SQL} OR sc.owner_user_id = ?
              OR (COALESCE(sc.sos_level, 1) > 0 AND sc.kck = 0 AND sc.tam = 0 AND sc.disposition IS NULL
                  AND NOT EXISTS (SELECT 1 FROM case_interventions iv0 WHERE iv0.case_id = sc.id AND iv0.status IN ('planned', 'started'))))`;   /* ⊇ `la_no_plan` + `thieuPa` */
-  const kq = nho((lop ? `case-mo:${lop.join(',')}` : cn ? `case-mo:cn:${cn.join(',')}:${lopGv.join(',')}` : 'case-mo') + khoaToi, () => lopHienTai(db().prepare(
+  const kq = nho((lop ? `case-mo:${lop.join(',')}${giu === null ? '' : `:giu:${giu}`}` : cn ? `case-mo:cn:${cn.join(',')}:${lopGv.join(',')}` : 'case-mo') + khoaToi, () => lopHienTai(db().prepare(
     `SELECT sc.*, ${COT_CASE}, a.class_id AS attempt_class_id,
             COALESCE(ac.branch_id, cc.branch_id, s.branch_id) AS cn_du,
             (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled') AS iv_count, ${HET_PA_SQL()} AS het_pa,
@@ -634,10 +635,11 @@ function sqlLocCaseMo(loc: LocCaseMo): { sql: string; thamSo: number[] } {
   if (!loc) return { sql: '', thamSo: [] };
   if ('lop' in loc) {
     const ph = dsCho(loc.lop.length);
-    return { thamSo: [...loc.lop, ...loc.lop], sql: `
+    return { thamSo: [...loc.lop, ...loc.lop, ...(loc.giu == null ? [] : [loc.giu])], sql: `
         AND sc.id IN (SELECT x.id FROM enrollments e JOIN sos_cases x ON x.student_id = e.student_id WHERE e.class_id IN (${ph})
                       UNION SELECT x.id FROM assessment_attempts a2 JOIN sos_cases x ON x.attempt_id = a2.id WHERE a2.class_id IN (${ph})
-                      UNION SELECT x.id FROM sos_cases x WHERE x.student_id IS NULL)` };
+                      UNION SELECT x.id FROM sos_cases x WHERE x.student_id IS NULL${loc.giu == null ? '' : `
+                      UNION SELECT x.id FROM sos_cases x WHERE x.owner_user_id = ?`})` };
   }
   const { cn, lopGv } = loc;
   return { thamSo: [...cn, ...cn, ...cn, ...lopGv], sql: `
@@ -677,7 +679,8 @@ function locCaseMo(p: Principal, branchId: number | null | undefined, tatCa: boo
   const lopCn = [...new Set(p.assignments.filter((a) => a.isCore).map((a) => a.classId))].sort((a, b) => a - b);
   const rong = p.grants.some((g) => g.permissions.has(PERMISSIONS.CASE_APPROVE) || g.permissions.has(PERMISSIONS.CLASS_ASSIGN)
     || (g.permissions.has(PERMISSIONS.SOS_EDIT) && g.roleKey !== 'teacher'));
-  if (!rong && !tatCa) return { lop: lopGv };
+  /* Đợt 71f (N140): + Case mình giữ ở lớp đã thôi dạy. Không có quyền sửa Case (TVV, Admin) thì không giữ Case nào: 0 câu. */
+  if (!rong && !tatCa) return { lop: lopGv, ...(p.grants.some((g) => g.permissions.has(PERMISSIONS.SOS_EDIT)) ? { giu: p.userId } : {}) };
   /* GIAM-DOC-0711a: Công việc lọc một chi nhánh — mọi khối dùng `caseMo` bỏ dòng có `eff_branch_id` / `cn_du` khác chi nhánh đó. */
   if (branchId) return { cn: [branchId], lopGv: [] };
   if (!rong) return null;   // RA-DOC-0611b: "Tất cả" giữ đọc như cũ
@@ -1038,6 +1041,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /** PR-49 ②: tìm một dòng cho link (`/my-work/mo`) — CX không ẩn Chấm bài / Case & PA (ẩn là bộ lọc hiển thị của "Tất cả", không phải quyền). */ timLink?: boolean;
   /** N81: giữ việc quá hạn > 30 ngày (`quaHan30`) — chỉ Phân tích (sổ nghĩa vụ) vẫn đếm thiếu; mọi nơi khác bỏ. */ kemQuaHan30?: boolean;
   /** Đợt 28b (N437): câu đọc nơi gọi cần ngay sau `myWork` — đi chung lượt mạng. */ doc?: readonly (() => unknown)[];
+  /** Đợt 71f: "Tất cả" gồm mọi việc con đang mở, chỉ để đếm (hộp Chọn người); danh sách không bật. */ moiCon?: boolean;
+  /** Đợt 71f: mở việc của một Head: kèm bài của môn chưa phân công GV Head đang giữ. "Của tôi" của chính Head không bật (đọc cả chi nhánh); web tách từ "Tất cả". */ monChuaGv?: boolean;
   /** PR-15 K1-02: kèm `ownerVai` (vai người phụ trách) — cùng câu tên người, 0 câu thêm. Chỉ Tổng quan. */ kemVai?: boolean } = {}) {
   /*
    * GV-1 (N58): việc người khác giao cho tôi + phần Meeting CX (BPXL / CX / TVV / Head) — MỘT câu, đọc trước mọi nhánh sớm (CX thuần, ngoài phạm vi lượt cũng có).
@@ -1050,7 +1055,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* N63 ③ (AUDIT-2111 B2-02, thay VH-1b "chỉ việc có hạng mục"): Head / Quản trị / CX nhận MỌI việc Vận hành giao cho chính mình ("Việc quản lý › Việc được giao",
      badge, chuông) như GV — câu chỉ đọc `assignee = tôi`, nên việc mình giao người khác vẫn chỉ ở bảng. Cùng câu. */
   const coVanHanh = !f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has('mgmt');
-  const docGiaoToi = () => viecGiaoChoToi(p, { today: demoToday(), branchId: f.branchId ?? null, tatCa: f.nguoi === 'tat-ca', vanHanh: coVanHanh });
+  const docGiaoToi = () => viecGiaoChoToi(p, { today: demoToday(), branchId: f.branchId ?? null, tatCa: f.nguoi === 'tat-ca', vanHanh: coVanHanh, moiCon: f.moiCon });
   /* Đợt 19 (N385): dựng cả danh sách → câu không chờ nhau đi chung lượt mạng (`docTruoc`; Turso + GET mới chạy). Lô 1: việc giao + bảng dùng chung; lô 2 ở pha đọc bên dưới. */
   const caTrang = !f.boGiao && !f.chiNhom && !!f.chiLop === !!f.classIds
     && (p.roleKeys.some((k) => k === 'teacher' || k === 'manager' || k === 'system_admin') || (coVaiCx(p) && f.nguoi === 'tat-ca' && !!phamViXemViec(p)));
@@ -1141,6 +1146,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   if (coNho() && !f.chiNhom) phanCongDangHoatDong();   // TL-VIEC: năm nơi đọc phân công lọc từ một câu; dựng một phần (`chiNhom`: chuông, TVV) giữ câu riêng, ít dòng hơn
   const items: WorkItem[] = [];
   const daBoQua: ViecDaBoQua[] = [];
+  const chuPa = new Map<string, string | null>();   // Đợt 71f: mô tả PA của việc Kết quả PA, Xác nhận PA (`phanBietPa`)
   const co = (...g: WorkGroupKey[]) => !f.chiNhom || g.some((x) => f.chiNhom!.has(x));
   /*
    * Chương trình + cách chấm của MỌI lớp, nạp lười (MH2 tên môn, MH4 khung) — dùng lại bảng lớp và bảng chương trình
@@ -1199,11 +1205,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    * kỹ năng) + lớp chấm chéo (`lopCheo`) → đọc lượt đúng các lớp đó, không cả phạm vi xem (QL 5 chi nhánh: ~6 000 dòng / lần → vài trăm). Lớp không có
    * kỹ năng nào của mình không sinh ô "mine" nên kết quả không đổi (TD4-a băm giữ nguyên).
    */
-  const lopCuaMinh = !tatCa && !f.classIds && co('score') ? lopNhapDiemDuoc(p) : null;
+  const monChuaGv = !!f.monChuaGv && !tatCa && p.roleKeys.some((k) => k === 'manager' || k === 'system_admin');
+  const lopCuaMinh = !tatCa && !monChuaGv && !f.classIds && co('score') ? lopNhapDiemDuoc(p) : null;
   /* TD-VIEC: lượt chỉ sinh việc nhóm `score` (`gomBaiNhapDiem`) — dựng một phần không có `score` (TVV) không đọc lượt (dòng ngoài tập bị bỏ ở cuối). */
   const docLuot = motLanTinh(() => !co('score') ? [] : listAttempts(p, {
     branchId: f.branchId ?? undefined, chiDangHoc: true, chiConO: true, kemLopNay: true, kemQuaHan30: f.kemQuaHan30,
-    ...((tatCa && co('score')) || lopCheo.size ? { scope: 'managed' as const } : {}), ...(lopCheo.size ? { phamViCham: true, chiSCheoNgoai: true } : {}),
+    ...(((tatCa || monChuaGv) && co('score')) || lopCheo.size ? { scope: 'managed' as const } : {}), ...(lopCheo.size ? { phamViCham: true, chiSCheoNgoai: true } : {}),
     ...(f.classIds ? { classIds: [...new Set([...f.classIds, ...lopCheo])] } : lopCuaMinh ? { classIds: [...new Set([...lopCuaMinh, ...lopCheo])] } : {}),
   }).rows.filter((a: any) => a.status !== 'cancelled'));
   /*
@@ -1365,7 +1372,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* PR-Ra Q1: "Tất cả trong phạm vi" cộng thêm bài chưa chấm của GIÁO VIÊN KHÁC trong phạm vi. */
   /* PR-Ra Q1: "Tất cả trong phạm vi" cộng thêm bài chưa chấm của GIÁO VIÊN KHÁC trong phạm vi. Rà soát 03/12 Q2 (PTA, như N74 lớp không GVCN): bài của môn
      CHƯA phân công GV → việc của MỘT Head chi nhánh (`headCua`, `mine` của Head — web tách "Của tôi" từ "Tất cả"); nhãn vẫn "Chưa phân công giáo viên". */
-  if (tatCa && co('score')) {
+  if ((tatCa || monChuaGv) && co('score')) {
     const classIds = [...new Set(attempts.map((a: any) => a.classId).filter((x: any): x is number => x !== null))];
     /* Người phụ trách môn — PR-Dọn (Q13) → N71 · Q2: CÙNG luật với Nợ điểm và Lịch Test — người lúc thi (`nguoiGiuO`). */
     const giu = nguoiGiuO(classIds, today);
@@ -1390,6 +1397,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         if (ownerGoc === p.userId) continue;   // đã có ở phần "của mình"
         const chuaPc = !cheo && !!a.classId && ownerGoc === null;
         const ownerId = chuaPc ? headCn(a.branchId ?? null) : ownerGoc;
+        if (!tatCa && ownerId !== p.userId) continue;
         khacDongs.push({
           classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null, luotLop: a.luotLop,
           kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName, lopNay: a.lopNay,
@@ -1439,7 +1447,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    */
   function docXacNhanPa(): any[] {
     const locPa = sqlLocCaseMo(locLop);
-    return !co('xac_nhan_pa') || (locLop && ('lop' in locLop ? !locLop.lop.length : !locLop.cn.length)) ? [] : conn
+    return !co('xac_nhan_pa') || (locLop && ('lop' in locLop ? !locLop.lop.length && locLop.giu == null : !locLop.cn.length)) ? [] : conn
       .prepare(
         `SELECT sc.id, sc.topic, sc.summary, sc.origin_kind, sc.sos_level, sc.urgency, sc.owner_user_id, sc.attempt_id, sc.kck,
                 ${COT_CASE}, iv.id AS iv_id, iv.kind AS iv_kind, iv.description AS iv_mo_ta, iv.performer_user_id AS iv_nguoi_id, iv.so_buoi AS iv_so_buoi,
@@ -1563,6 +1571,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     /* PR-SOS (T22, M-17): PA theo quy chế chạm mốc → "Ghi kết quả cuối" (PA thường không có mốc — Q28-4). */
     const tuanCuoi = laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: han, duocThay: conNoCuoi(iv), mienPhi: iv.kind === 'bo_tro_mien_phi' }, today);
     const tenPa = tenPaCua(iv);
+    chuPa.set(`action:${iv.id}`, iv.description);
     items.push({
       key: `action:${iv.id}`, group: 'ghi_ket_qua_pa', urgency: u, paId: iv.id, ...(thay ? { thayCho: matVai.get(iv.case_id)!.ten } : {}),
       studentId: iv.eff_student_id, studentName: iv.full_name ?? 'Học viên',
@@ -1603,6 +1612,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       if (!mine && !can(p, PERMISSIONS.CASE_APPROVE, { classId: iv.eff_class_id, studentId: iv.eff_student_id })) continue;
       daCo.add(`action:${iv.id}`);
       const tenPa = tenPaCua(iv);
+      chuPa.set(`action:${iv.id}`, iv.description);
       items.push({
         key: `action:${iv.id}`, group: 'ghi_ket_qua_pa', urgency: urgencyOf(han, today), paId: iv.id,
         studentId: iv.eff_student_id, studentName: iv.full_name ?? 'Học viên', classId: iv.eff_class_id ?? null, classCode: iv.class_code ?? null,
@@ -2440,7 +2450,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: chu, count: x.tong, emIds: x.chua, tenHv: x.tenChua, lopNguon: x.nguon,
       reason: chu,
       tieuDe: `Xét kỳ vọng sau lên FT · ${x.nguonCode} · ${x.tong} HV`, actionLabel: x.ftDangHoc ? 'Kết quả đầu ra ›' : 'Cuối khoá ›',
-      href: `/hoc-vien/lop/${x.classId}?${x.ftDangHoc ? 'che-do=ket-qua' : 'xem=cuoi-khoa'}`, ownerId: null, owner: null, mine: minh, due: null, statusLabel: 'Chưa có hạn',   // MA-QL-VIEC: việc của người xem (phạm vi `request.approve`) — vào Của tôi, chuông
+      href: `/hoc-vien/lop/${x.classId}?${x.ftDangHoc ? 'che-do=ket-qua' : 'xem=cuoi-khoa'}`, ownerId: minh ? p.userId : headCua(cnLop(x.classId)), owner: null, mine: minh, due: null, statusLabel: 'Chưa có hạn',   // MA-QL-VIEC: việc của người xem (phạm vi `request.approve`) — vào Của tôi, chuông
     });
   }
 
@@ -2519,9 +2529,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
   /* GV-KIEM-ADMIN: phần GV = ĐÚNG như GV thuần (một lượt myWork với vai GV thuần; thay dòng trùng khoá bằng bản của GV, thêm dòng GV thấy mà Admin lens không có). Đặt SAU lọc "Của tôi" của Admin
      để không mất việc người khác giữ mà GV vẫn thấy (làm thay / chưa giữ). Admin thuần không có vai GV nên không tốn gì. Chuông / badge / Tổng quan / trang Công việc cùng thấy. */
-  if (xemViec === 'cham-diem' && p.roleKeys.includes('teacher')) {
+  /* Đợt 71f: vai TVV cũng vậy (đúng nhóm việc của TVV thuần, `NHOM_VIEC_TVV`; kiêm cả GV thì lượt GV đã dựng đủ mọi nhóm). */
+  const laGvKiem = p.roleKeys.includes('teacher'), nhomTvv = laGvKiem || !p.roleKeys.includes('consultant') ? null
+    : !chiNhomGoc || chiNhomGoc === NHOM_VIEC_TVV ? NHOM_VIEC_TVV : new Set([...chiNhomGoc].filter((g) => NHOM_VIEC_TVV.has(g)));
+  if (xemViec === 'cham-diem' && (laGvKiem || nhomTvv?.size)) {
     /* Truyền đủ phạm vi của nơi gọi (`chiNhom` gốc, `classIds`, `tachCuaToi`); lọc lại theo `chiNhomGoc` sau khi gộp (nhóm dựng kèm vì phụ thuộc có thể lọt). */
-    const phanGv = myWork(boVaiAdmin(p), { branchId: f.branchId, cnCheo: f.cnCheo, classIds: f.classIds, chiLop: f.chiLop, tachCuaToi: f.tachCuaToi, boGiao: true, kemQuaHan30: f.kemQuaHan30, ...(chiNhomGoc ? { chiNhom: chiNhomGoc } : {}) }) as any;
+    const phanGv = myWork(boVaiAdmin(p), { branchId: f.branchId, cnCheo: f.cnCheo, classIds: f.classIds, chiLop: f.chiLop, tachCuaToi: f.tachCuaToi, boGiao: true, kemQuaHan30: f.kemQuaHan30, ...(nhomTvv ? { chiNhom: nhomTvv } : chiNhomGoc ? { chiNhom: chiNhomGoc } : {}) }) as any;
     const theoKhoa = new Map<string, WorkItem>((phanGv.items ?? []).map((it: WorkItem) => [it.key, it]));
     for (let i = 0; i < items.length; i++) { const g = theoKhoa.get(items[i].key); if (g) { items[i] = g; theoKhoa.delete(items[i].key); } }
     items.push(...[...theoKhoa.values()].filter((it) => !chiNhomGoc || chiNhomGoc.has(it.group)));
@@ -2608,6 +2621,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   });
 
   phanBietBaoPh(flat);
+  phanBietPa(flat, chuPa);
   /* PR-GOP (§5): dòng hiển thị — một lớp × một loại việc; `items` giữ từng việc (hồ sơ GV). S11: số việc đếm DÒNG (`demSo`). */
   const dong = dungDong(flat);
   return {
@@ -2665,6 +2679,22 @@ function ganTenNguoi(items: WorkItem[], toi: number, kemVai?: boolean): void {
   }
 }
 
+const nhomTrung = (ds: WorkItem[], khoa: (x: WorkItem) => string) => { const m = new Map<string, WorkItem[]>(); for (const x of ds) { const k = khoa(x); (m.get(k) ?? m.set(k, []).get(k)!).push(x); } return [...m.values()].filter((v) => v.length > 1); };
+/** Vài chữ của mỗi câu, lấy từ chỗ các câu bắt đầu khác nhau; câu trống → ''. */
+function chuKhacNhau(cau: string[]): string[] {
+  let n = 0; while (cau[0][n] && cau.every((c) => c[n] === cau[0][n])) n++;
+  const muc = cau[0].lastIndexOf(' · ', n), tu = n < 20 || cau.some((c) => c.length === n) ? 0 : muc >= 0 && n - muc < 20 ? muc + 3 : cau[0].lastIndexOf(' ', n) + 1;
+  return cau.map((x) => { const c = x.slice(tu); return c && `${tu ? '…' : ''}${c.length > 40 ? `${c.slice(0, 40).trimEnd()}…` : c}`; });
+}
+/** Đợt 71f: hai PA cùng tên, cùng kỹ năng, cùng lượt của một HV → mỗi dòng kèm vài chữ mô tả PA; mô tả trống hoặc giống nhau thì "PA 1", "PA 2" theo thứ tự tạo. 0 câu. */
+function phanBietPa(items: WorkItem[], chuPa: ReadonlyMap<string, string | null>): void {
+  const coChu = items.filter((x) => (x.group === 'ghi_ket_qua_pa' && chuPa.has(x.key)) || (x.group === 'xac_nhan_pa' && x.pa));
+  for (const ds of nhomTrung(coChu, (x) => `${x.group}|${x.studentId}|${x.kyNang ?? ''}|${x.contextLabel}|${x.ten ?? ''}`)) {
+    ds.sort((a, b) => a.key.localeCompare(b.key, 'vi', { numeric: true }));
+    const chu = chuKhacNhau(ds.map((x) => chuMotDong(chuPa.get(x.key) ?? x.pa?.moTa)));
+    ds.forEach((x, i) => { x.phanBiet = chu[i] && chu.indexOf(chu[i]) === chu.lastIndexOf(chu[i]) ? chu[i] : `PA ${i + 1}`; });
+  }
+}
 /** PR-GOP: gộp dòng (hàm chung `gopViecTheoLop`). OV-12h: bỏ Nhắc trên dòng. */
 /**
  * Đợt 74 (N572, N409): hai việc Trao đổi với PH của một HV cùng nguồn thì hai dòng đọc giống hệt nhau → mỗi dòng thêm mấy chữ của nội dung GV gửi / tên vi phạm,
@@ -2672,7 +2702,7 @@ function ganTenNguoi(items: WorkItem[], toi: number, kemVai?: boolean): void {
  * Một câu, chỉ khi có dòng trùng.
  */
 function phanBietBaoPh(items: WorkItem[]): void {
-  const nhom = (ds: WorkItem[], khoa: (x: WorkItem) => string) => { const m = new Map<string, WorkItem[]>(); for (const x of ds) { const k = khoa(x); (m.get(k) ?? m.set(k, []).get(k)!).push(x); } return [...m.values()].filter((v) => v.length > 1); };
+  const nhom = nhomTrung;
   const nguon = (x: WorkItem) => `${x.studentId}|${x.contextLabel}|${x.nguoiTraLoi ?? ''}|${x.chiNhac ?? ''}`;
   const trung = nhom(items.filter((x) => x.group === 'bao_ph_yt' && x.studentId !== null && x.viecId), nguon);
   if (!trung.length) return;
@@ -2684,9 +2714,7 @@ function phanBietBaoPh(items: WorkItem[]): void {
     FROM viec_bao_ph v LEFT JOIN tinh_hinh_hoc_tap th ON th.id = v.tinh_hinh_id WHERE v.id IN (${DS_JSON})`).all(JSON.stringify(viec.map((x) => x.viecId))) as { id: number; chu: string | null; ngay: string }[]).map((r) => [r.id, r]));
   for (const ds of trung) {
     const cau = ds.map((x) => chuMotDong(chu.get(x.viecId!)?.chu));
-    let n = 0; while (cau[0][n] && cau.every((c) => c[n] === cau[0][n])) n++;
-    const muc = cau[0].lastIndexOf(' · ', n), tu = n < 20 || cau.some((c) => c.length === n) ? 0 : muc >= 0 && n - muc < 20 ? muc + 3 : cau[0].lastIndexOf(' ', n) + 1;
-    ds.forEach((x, i) => { const c = cau[i].slice(tu); if (c) x.phanBiet = `${tu ? '…' : ''}${c.length > 40 ? `${c.slice(0, 40).trimEnd()}…` : c}`; });
+    chuKhacNhau(cau).forEach((c, i) => { if (c) ds[i].phanBiet = c; });
   }
   for (const x of nhom(viec, (y) => `${nguon(y)}|${y.phanBiet ?? ''}`).flat()) x.phanBiet = [x.phanBiet, ngayNgan(chu.get(x.viecId!)?.ngay ?? '')].filter(Boolean).join(' · ') || undefined;
 }
@@ -2721,18 +2749,34 @@ function ganKhung(items: WorkItem[], lopCua: (classId: number | null | undefined
 }
 
 /**
+ * N141, Đợt 71f: hộp "Chọn người" — số việc / quá hạn của từng người, bằng số khi mở người đó (`viecCuaNguoi`). Một lần dựng "Tất cả" của người xem, thêm việc con mà
+ * danh sách không ghi dòng riêng (`moiCon`).
+ */
+export function soViecNguoiChon(p: Principal, branchId?: number | null) {
+  const ds = nguoiChonDuoc(p);
+  if (!ds.length) return [];
+  /* Đợt 63b: số từng người của Lead BPXL lấy đúng nơi mở ra khi chọn người đó.
+     ponytail: một lần dựng việc mỗi người (đội BPXL vài người); đội lớn thì gom một lượt. */
+  if (!phamViXemViec(p) && laLeadBpxl(p)) return ds.map((n) => { const s = viecCuaNguoi(p, n.id, branchId).summary; return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; });
+  const theoNguoi = new Map<number, WorkItem[]>(), thay = thayKhiChon(p);
+  for (const it of phamViXemViec(p) ? (myWork(p, { branchId, nguoi: 'tat-ca', moiCon: true }) as any).items as WorkItem[] ?? [] : []) if (it.ownerId !== null && thay(it)) (theoNguoi.get(it.ownerId) ?? theoNguoi.set(it.ownerId, []).get(it.ownerId)!).push(it);
+  /* Dựng dòng riêng cho từng người như khi mở họ: việc họp, việc con SOS không nằm lẫn trong dòng SOS của người khác. */
+  return ds.map((n) => { const s = demSo(dungDong(theoNguoi.get(n.id) ?? []), (i) => i.ownerId === n.id); return { ...n, viec: s.viec, quaHan: s.viecQuaHan }; });
+}
+
+/**
  * VIỆC CỦA MỘT GIÁO VIÊN KHÁC, người xem là Quản lý/Quản trị (`/my-work?nguoi={id}` và hồ sơ GV — PR-GV Q4).
  * Chuyển nguyên từ route; phép kiểm chi nhánh dùng `phamViHoSoGv` (vai hoặc phân công đang hiệu lực) để Công việc
  * không 403 khi hồ sơ GV trả 200.
  */
 /** `chi`: chỉ đọc các nhóm này (panel việc tay hỏi danh sách có việc đó không). */
 export function viecCuaNguoi(p: Principal, nguoi: number, branchId?: number | null, chi?: readonly WorkGroupKey[]) {
-  const { xemViec, pv, x } = gvDangXem(p, nguoi);
+  const { xemViec, pv, x, tuChon } = gvDangXem(p, nguoi);
   /* PR-OV2a: Admin chỉ thấy nhóm Chấm điểm của GV. SUA-LOI-CV: việc Chấm Speaking của GV chỉ tính lớp FT chi nhánh người xem quản lý. */
   /* N141: TVV (không `work.view`) — đúng "Của tôi" của người đó (`GET /my-work`: chỉ nhóm việc TVV). */
   const duoc = xemViec === 'cham-diem' ? new Set<WorkGroupKey>(['score']) : !can(x, PERMISSIONS.WORK_VIEW, { anyScope: true }) ? NHOM_VIEC_TVV : undefined;
   const chiNhom = chi ? new Set(chi.filter((g) => !duoc || duoc.has(g))) : duoc;
-  const w = myWork(x, { branchId, cnCheo: pv.branchIds, ...(chiNhom ? { chiNhom } : {}) }) as any;
+  const w = myWork(x, { branchId, cnCheo: pv.branchIds, monChuaGv: true, ...(chiNhom ? { chiNhom } : {}) }) as any;
   w.items ??= [];   // GV chưa phân công lớp nào: `myWork` trả không có `items` (trước đây 500)
   napTruocPhamVi(w.items.map((it: any) => it.studentId));   // `can()` từng dòng bên dưới đọc bộ nhớ, không N+1
   /*
@@ -2749,9 +2793,10 @@ export function viecCuaNguoi(p: Principal, nguoi: number, branchId?: number | nu
   const cuaGv = new Set(loc.filter((it) => it.mine).map((it) => it.key));   // `mine` gốc (của GV đó) — bị ghi đè `false` bên dưới
   /* RA-LOI-0711f (chủ SP 06/11 "QL chỉ thấy việc chi nhánh mình" — mới hơn PT-7 ở trên): việc Giao việc của chi nhánh người xem không quản lý thì ẩn
      (`cn` = `tasks.branch_id`, đã đọc sẵn — 0 câu thêm); việc không gắn chi nhánh vẫn hiện. */
+  const trongCn = tuChon ? thayKhiChon(p) : (it: WorkItem) => it.group !== 'mgmt' || pv.branchIds == null || it.cn == null || pv.branchIds.includes(it.cn);
   const xemDuoc = (it: WorkItem) => (it.group === 'mgmt' && it.classId === null && it.studentId === null
-      && (pv.branchIds == null || it.cn == null || pv.branchIds.includes(it.cn))) || it.key === KHOA_CHAM_SPEAKING
-    || ((it.classId !== null || it.studentId !== null) && can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: it.classId, studentId: it.studentId }));
+      && trongCn(it)) || it.key === KHOA_CHAM_SPEAKING
+    || ((it.classId !== null || it.studentId !== null) && trongCn(it) && can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: it.classId, studentId: it.studentId }));
   /*
    * CV-TAB b (chủ SP 06/11): QL một chi nhánh chỉ thấy việc ở chi nhánh mình (lọc quyền xem lớp / em ở trên — đã đúng từ trước); việc của GV ở chi nhánh
    * khác không hiện, chỉ ghi TÊN chi nhánh đó cho dòng "… dạy cả {CN} — việc ở đó do QL {CN} theo dõi". Chi nhánh GV dạy = lớp của phân công đang hiệu lực
@@ -2808,12 +2853,21 @@ export function viecDoiBpxl(p: Principal, branchId?: number | null) {
 export function gvDangXem(p: Principal, nguoi: number) {
   /* N141: người trong bộ chọn (Head → GV · GĐCN → GV + Head · QT → mọi nhân sự · Lead TVV → TVV đội · Lead BPXL → BPXL) — phạm vi số liệu = chi nhánh của luật chọn. */
   const chon = nguoiChonDuoc(p, nguoi)[0];
-  if (chon) return { xemViec: 'het' as const, pv: { branchIds: cnLuatChon(p), laChinhMinh: false, ten: chon.ten }, x: loadPrincipal(nguoi) };
+  if (chon) return { tuChon: true, xemViec: 'het' as const, pv: { branchIds: cnLuatChon(p), laChinhMinh: false, ten: chon.ten }, x: loadPrincipal(nguoi) };
   /* Đường cũ (CX, Admin xem GV qua hồ sơ GV) — trừ grant Lead TVV: Lead chỉ xem đội (N141, ID ngoài đội → 403). */
   const q = boLeadTvv(p);
   const xemViec = phamViXemViec(q);
   if (!xemViec) throw forbidden(q.grants.length < p.grants.length || coBoChonNguoi(p) ? 'Người này không thuộc đội / phạm vi bạn được xem.' : 'Bạn chỉ xem được việc của mình.');
-  return { xemViec, pv: phamViHoSoGv(q, nguoi), x: loadPrincipal(nguoi) };
+  return { tuChon: false, xemViec, pv: phamViHoSoGv(q, nguoi), x: loadPrincipal(nguoi) };
+}
+/**
+ * Đợt 71f: việc nào của người đã chọn được thấy — một luật cho số ở hộp Chọn người và danh sách khi mở: chi nhánh của luật chọn (N549: lớp ở chi nhánh người xem chỉ dạy
+ * thì ẩn) · người xem có vai CX, Lead TVV: thêm chi nhánh của vai đó, và không thấy việc học thuật ngoài chi nhánh mình làm Head, GĐCN (như "Tất cả", N522 ⑪).
+ */
+function thayKhiChon(p: Principal): (it: WorkItem) => boolean {
+  const cn = cnLuatChon(p), cx = coVaiCx(p) ? p.grants.filter((g) => g.roleKey === 'cx').map((g) => g.branchId) : null;
+  return (it) => (cn == null || it.cn == null || cn.includes(it.cn) || !!cx?.some((b) => b === null || b === it.cn))
+    && (!cx || !laViecHocThuat(it) || laHeadGdcnCua(p, it.cn ?? null));
 }
 
 

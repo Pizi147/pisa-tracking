@@ -1829,7 +1829,6 @@ const EN_B_MAY = {
   'xác nhận PA trước hết {ngay}': 'confirm the PA by end of {ngay}',
   'xác nhận Case (KCK, không hạn)': 'confirm the case (KCK, no due date)',
   'xác nhận PA (KCK, không hạn)': 'confirm the PA (KCK, no due date)',
-  'Progress Test đã tự tạo Case cho môn này. Chọn nhóm nguyên nhân, ghi mô tả ngắn, xem PA Bổ trợ rồi Xác nhận Case — hoặc Không cần theo dõi (gửi Head duyệt). Hạn 5 ngày, tính cả ngày Case ra đời.': 'The Progress Test opened a case for this subject. Pick cause groups, write a short description, check the extra-class PA, then Confirm case — or Stop tracking (sent to a Head). Due in 5 days, counting the day the case opened.',
   'Bài không có nhận xét nên Case chưa có mô tả. Ghi mô tả và nhóm nguyên nhân — lưu xong Case sang Xác nhận PA.': 'The paper has no comment, so the case has no description. Write a description and cause groups — once saved, the case moves to Confirm PA.',
   'Nguyên nhân đã có từ nhận xét Mock Test — xác nhận PA theo quy chế để PA bắt đầu, hoặc Không cần theo dõi (gửi Head duyệt).': 'The cause comes from the Mock Test comment — confirm the rule-based PA so it starts, or Stop tracking (sent to a Head).',
   'Bài chưa có nhận xét — ghi nhận xét (nguyên nhân) trước.': 'The paper has no comment — write the comment (cause) first.',

@@ -15,6 +15,9 @@ export function dongKhoi<T extends ViecGopDuoc>(ds: readonly T[], homNay: string
 /** Số của khối = đơn vị đếm của trang Công việc (`donViDem`, HV × việc). Mọi số của khối đi qua đây. */
 export const demKhoi = (dong: readonly ViecGopDuoc[]): number => donViDem(dong).length;
 
+/** Đợt 71f: số quá hạn của khối, cũng là số ở chip đầu trang lớp (máy chủ `soQuaHanLop`). */
+export const quaHanKhoi = (dong: readonly ViecGopDuoc[]): number => donViDem(dong).filter((x) => x.urgency === 'overdue').length;
+
 export type NhomKhoi<T> = { ten: '' | 'Của bạn' | 'Người khác' | 'Đã xong'; so: number; hien: T[] };
 /** Chia nhóm + cắt: hiện 5 · 3 · 2 dòng (một nhóm thì 8); nhóm thiếu thì phần dư nhường nhóm sau tới đủ 8. `het` = đã bấm Xem thêm. `conLai` = số việc chưa hiện. */
 export function chiaKhoi<T extends ViecGopDuoc & { mine?: boolean }>(ds: readonly T[], o: { haiNhom: boolean; het: boolean; xong?: readonly T[] }): { nhom: NhomKhoi<T>[]; conLai: number } {

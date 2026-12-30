@@ -240,7 +240,7 @@ function dongNhom<T extends ViecGopDuoc>(it: T, nhom: readonly T[], con: ConGop<
     /* CV-M1 (mockup v30 `dongGop`): tên / bậc chung khi mọi việc giống nhau · kỹ năng hợp · mức SOS cao nhất. */
     ten: nhom.every((x) => x.ten === it.ten) ? it.ten : undefined, bac: nhom.every((x) => x.bac === it.bac) ? it.bac : undefined,
     kyNang: nhom.some((x) => x.kyNang?.length) ? [...new Set(nhom.flatMap((x) => x.kyNang ?? []))] : undefined,
-    sos: Math.max(0, ...nhom.map((x) => x.sos ?? 0)) || undefined,
+    sos: Math.max(0, ...nhom.map((x) => x.sos ?? 0)) || undefined, phanBiet: undefined,   // chữ phân biệt là của từng việc
     studentId: null, studentName: tuan ?? `Lớp ${it.classCode ?? ''}`.trim(),
     attemptId: null, attemptNo: null, caseId: null, level: null, nhac: undefined,
     tieuDe: `${nhanLoai} · ${tuan ?? it.classCode ?? ''} · ${chuSo}`,

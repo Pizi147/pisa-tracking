@@ -5,7 +5,7 @@
  * Nguồn: QL / Admin = "Tất cả trong phạm vi" (`phamViXemViec`); GV = CHỈ việc của mình (`mine` — P11 VIEC-DUNG-VAI, chủ SP 24/10 mục 6.1);
  * vai không có khu Công việc (TVV / CX) chỉ nhóm việc của TVV của chính mình — như Tổng quan TVV.
  */
-import { PERMISSIONS, addDaysIso, demDongViec, dongNhinThay, gopViecTheoLop, laViecChamCheo, longViecConSos, laVaiQuanLy, tabCuaViec, vaiXemHocVien, type ViecTiepTheo } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, addDaysIso, dongKhoi, dongNhinThay, gopViecTheoLop, laViecChamCheo, longViecConSos, laVaiQuanLy, quaHanKhoi, tabCuaViec, vaiXemHocVien, type ViecTiepTheo } from '../../../shared/domain/index.ts';
 import { db, docTruoc } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { bangLop, boVaiCx, can, coVaiCx, laHeadGdcnCua, require_, type Principal } from '../permissions.ts';
@@ -76,16 +76,16 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
     const doi = muc === 'doi' ? new Set(nguoiPhamViViec(p, 'gv') ?? []) : null, cuaToi = new Set(w.map((it) => it.key));
     ca = [...w, ...itemsCua(myWork(p, { ...f, nguoi: 'tat-ca', chiNhom: doi ? NHOM_VIEC_TVV : NHOM_VIEC_CX })).filter((it) => !cuaToi.has(it.key) && (!doi || it.mine || (it.ownerId !== null && doi.has(it.ownerId))))];
   }
-  /* S11 (chủ SP 05/11): đếm DÒNG việc như Công việc (`demDongViec` trên dòng gộp của chính các việc đó — "Cả lớp" = 1). */
-  const soQuaHanLop = coBadge ? demDongViec(longViecConSos(gopViecTheoLop(w.filter((it) => it.urgency === 'overdue' && it.classId === classId && (ql || it.mine)), nhanNhomViec) as WorkItem[])).n : null;   // YT-3: việc chính SOS không cộng đôi
   /* N394: giờ hạn của việc người khác (chỉ đếm, không có dòng ở gói này) — web biết lúc nào số quá hạn cũ. */
   const moc = ql ? w.filter((it) => it.gio && it.classId === classId && !it.mine).map((it) => ({ due: it.due, gio: it.gio })) : [];
   /* `myWork` có `chiLop` vẫn trả họp, việc giao của lớp khác trong chi nhánh → lọc lại đúng lớp. Việc cấp lớp: của mọi người, cả "Chốt lộ trình". */
   const cot = ca?.filter((it) => (cuaLop(it) || (it.studentId === null && it.classId === classId)) && (it.mine || !it.tuGiao) && !laViecChamCheo(it));
   if (cot && w !== ca && muc === 'het') ganQuyenThat(p, lop.branch_id, cot);
   const kemCot = cot ? { cot: cot.map(({ con: _c, ...it }) => it) } : {};
-  if (!em.size) return { theoEm, cuaToi: [], dongToi: [], soQuaHanLop, moc, ...kemCot };
   const items = w.filter(cuaLop), lopToi = w.filter(capLop);
+  /* Đợt 71f: chip "Quá hạn của lớp" đếm đúng danh sách và cách đếm của cột Công việc (`quaHanKhoi`). */
+  const soQuaHanLop = coBadge ? quaHanKhoi(dongKhoi(cot ?? [...lopToi, ...items.filter((it) => it.mine)], demoToday())) : null;
+  if (!em.size) return { theoEm, cuaToi: [], dongToi: [], soQuaHanLop, moc, ...kemCot };
   /* `sort` ổn định: trong mỗi phần giữ thứ tự của Công việc (quá hạn → hôm nay → hạn sớm). */
   const hang = (it: WorkItem) => ({ overdue: 0, today: 1, normal: 2 })[it.urgency] ?? 2;
   items.sort((a, b) => Number(b.mine) - Number(a.mine) || hang(a) - hang(b) || (a.due ?? '9').localeCompare(b.due ?? '9'));
