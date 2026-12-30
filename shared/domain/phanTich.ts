@@ -235,6 +235,11 @@ const COT_SO_TRUOC: (CotTongHop & { khoa: KqSoTruoc })[] = [
   { khoa: 'st-kem', nhom: 'so-truoc', donVi: 'dot-test', nhan: () => 'Kém đi', goiY: GOI_Y_SO_TRUOC },
 ];
 export const laSoTruoc = (cot: string): cot is KqSoTruoc => COT_SO_TRUOC.some((c) => c.khoa === cot);
+/** G30: % SOS (lớp thường: % môn trượt) chia cho lượt ĐÃ ĐỦ ĐIỂM — lượt "Thiếu điểm" chưa thể có kết quả; chưa lượt nào đủ điểm → null. */
+export const tyLeDuDiem = (n: number, o: Partial<Record<string, number>>): number | null => {
+  const mau = (o.luot ?? 0) - (o.chuaDu ?? 0);
+  return mau > 0 ? Math.round((n * 100) / mau) : null;
+};
 export const MUC_SOS: Record<string, number> = { dat: 0, sos1: 1, sos2: 2, sos3: 3 };
 /**
  * N426: `luot` = các MT ĐÃ CHẤM (`loai` = `phanLoaiLuot`; null = KCK). Mỗi lượt so với lượt liền trước theo `attemptNo` trong cùng lộ trình; một trong hai

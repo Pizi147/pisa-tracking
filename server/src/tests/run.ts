@@ -10967,6 +10967,8 @@ await runPrDot71mTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 
 const { runPrDot71nTests } = bocTep('prDot71n', await import('./prDot71n.tests.ts'));
 await runPrDot71nTests({ check, checkAsync, assert, conn, P, classId } as any);
+const { runPrDot75dTests } = bocTep('prDot75d', await import('./prDot75d.tests.ts'));
+await runPrDot75dTests({ check, checkAsync, assert } as any);
 /* Đợt 69 (N568): thang bậc vi phạm của lộ trình RF. */
 const { runPrDot69Tests } = bocTep('prDot69', await import('./prDot69.tests.ts'));
 await runPrDot69Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);

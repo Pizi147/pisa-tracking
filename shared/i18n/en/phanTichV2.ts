@@ -13,7 +13,6 @@ export const EN_PHAN_TICH_V2 = {
   'Dưới {n} PA ghi "Ít dữ liệu".': (b) => `Under ${b.n} plans: "Little data".`,
   'PA nào hiệu quả': 'Which PAs work',
   'có cải thiện': 'improved',
-  'trên lượt MT': 'of MT attempts',
   'trừ KCK': 'excl. no-commitment',
   '✓ đang xem': '✓ showing',
   'Tổng thể': 'Overall',
