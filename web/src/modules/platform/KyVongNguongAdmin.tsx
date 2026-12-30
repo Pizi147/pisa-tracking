@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
@@ -8,6 +8,7 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
+import { useGacSua, type Gac } from './useGacSua.tsx';
 
 type GiaTri = Record<string, number>;
 type Xem = { id: number; v: GiaTri; goc: GiaTri; suaDuoc: boolean };
@@ -71,6 +72,7 @@ function KhoiCauHinh({ duong, tieuDe, truong, apDung, giaiThich, them, sauLuu }:
   const r = useApi<Xem>(duong);
   const toast = useToast();
   const [sua, setSua] = useState<string | null>(null);
+  const gacRef = useRef<Gac | null>(null);
   /* Bản vừa lưu — lưu / Hoàn tác liền nhau không đợi GET tải lại (khỏi 409 giả với chính mình). */
   const vuaLuu = useRef<{ id: number; v: GiaTri } | null>(null);
   if (r.error) return <section className="card min-w-0 p-4"><ErrorState message={r.error.message} hint={r.error.hint} status={r.error.status} onRetry={r.reload} /></section>;
@@ -109,9 +111,9 @@ function KhoiCauHinh({ duong, tieuDe, truong, apDung, giaiThich, them, sauLuu }:
               <span className="inline-flex min-w-0 items-center gap-1 text-[14px] text-slate-100">{q.nhan}{q.luat && <NutLuat label={q.nhan}>{q.luat}</NutLuat>}</span>
               <span className="grid justify-items-end">
                 {sua === q.k ? (
-                  <SuaO q={q} n={n} onThoi={() => setSua(null)} onLuu={async (moi) => { await luu(q, moi); setSua(null); }} />
+                  <SuaO q={q} n={n} gacRef={gacRef} onThoi={() => setSua(null)} onLuu={async (moi) => { await luu(q, moi); setSua(null); }} />
                 ) : d.suaDuoc ? (
-                  <button type="button" aria-label={`${t('Sửa')} ${q.nhan}`} onClick={() => setSua(q.k)}
+                  <button type="button" aria-label={`${t('Sửa')} ${q.nhan}`} onClick={() => (gacRef.current ? gacRef.current(() => setSua(q.k)) : setSua(q.k))}
                     className={`inline-flex min-h-[32px] items-center rounded-md border px-2.5 text-[14px] font-semibold tabular-nums hover:border-[color:var(--accent)] max-sm:min-h-[44px] ${khacGoc ? 'text-accent' : 'text-slate-100'}`}
                     style={{ borderColor: 'var(--line-strong)' }}>{q.hien(n)}</button>
                 ) : <span className={`text-[14px] font-semibold tabular-nums ${khacGoc ? 'text-accent' : 'text-slate-100'}`}>{q.hien(n)}</span>}
@@ -131,7 +133,7 @@ function KhoiCauHinh({ duong, tieuDe, truong, apDung, giaiThich, them, sauLuu }:
 }
 
 /** Ô sửa một giá trị tại chỗ: Enter lưu, Esc thôi (đã đổi thì hỏi một lần). Kiểm ở web như máy chủ; lỗi máy chủ (vd "Lên từ" ≤ "Học lại dưới") báo tại ô. */
-function SuaO({ q, n, onThoi, onLuu }: { q: Truong; n: number; onThoi: () => void; onLuu: (n: number) => Promise<void> }) {
+function SuaO({ q, n, gacRef, onThoi, onLuu }: { q: Truong; n: number; gacRef: MutableRefObject<Gac | null>; onThoi: () => void; onLuu: (n: number) => Promise<void> }) {
   const [x, setX] = useState(fmtBand(n));
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -141,6 +143,7 @@ function SuaO({ q, n, onThoi, onLuu }: { q: Truong; n: number; onThoi: () => voi
   useEffect(() => { if (!busy && loi) khung.current?.querySelector<HTMLElement>('input, select')?.focus(); }, [busy, loi]);
   const so = Number(x.replace(',', '.'));
   const daDoi = so !== n;
+  const { hop } = useGacSua(daDoi, gacRef);
   const ngoai = () => { if (busy) return; if (daDoi) setHoiBo(true); else onThoi(); };
   const luu = async () => {
     if (busy) return;
@@ -152,12 +155,14 @@ function SuaO({ q, n, onThoi, onLuu }: { q: Truong; n: number; onThoi: () => voi
     try { await onLuu(so); } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
   const phim = (e: KeyboardEvent) => {
+    if (hop) return;   // hộp đang hỏi tự nghe Esc
     const o = (e.target as HTMLElement).tagName;
     if (e.key === 'Enter' && o === 'INPUT') { e.preventDefault(); void luu(); }   // Enter ở nút = bấm nút đó
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ngoai(); }
   };
   return (
     <span className="grid justify-items-end gap-1.5" onKeyDown={phim} ref={khung}>
+      {hop}
       <label className="inline-flex items-center gap-1 text-[13px] text-slate-400">
         {q.buoc !== 1 && 'Target −'}
         <input autoFocus type="number" inputMode="decimal" step={q.buoc} min={q.min} max={q.max} className="field w-20 text-center tabular-nums max-sm:min-h-[44px]"

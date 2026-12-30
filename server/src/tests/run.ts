@@ -10961,6 +10961,9 @@ await runPrDot71bTests({ check, checkAsync, assert } as any);
 /* Đợt 71d: Danh sách học sinh, Phân công GV, Lưu trữ. */
 const { runPrDot71dTests } = bocTep('prDot71d', await import('./prDot71d.tests.ts'));
 await runPrDot71dTests({ checkAsync, assert, conn, P, TODAY } as any);
+/* Đợt 71m: Quản trị, Phân tích, hạn N480 ①, mức SOS. */
+const { runPrDot71mTests } = bocTep('prDot71m', await import('./prDot71m.tests.ts'));
+await runPrDot71mTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 69 (N568): thang bậc vi phạm của lộ trình RF. */
 const { runPrDot69Tests } = bocTep('prDot69', await import('./prDot69.tests.ts'));
 await runPrDot69Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);

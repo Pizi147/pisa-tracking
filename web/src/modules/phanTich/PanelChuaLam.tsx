@@ -65,14 +65,16 @@ function DongChiDoc({ d, n }: Dong) {
   );
 }
 
-export function PanelChuaLam({ nguon, tab: tabDau, tieuDe, ngCanh, onDong }: { nguon: string; tab: TabChuaLam; tieuDe: string; ngCanh: string; onDong: () => void }) {
+export function PanelChuaLam({ nguon, tab: tabDau, tieuDe, ngCanh, onDong, chi }: { nguon: string; tab: TabChuaLam; tieuDe: string; ngCanh: string; onDong: () => void;
+  /** K10-L07: bảng đang lọc theo người → panel chỉ những người đó (khớp số trên thẻ), bỏ nhóm S chéo chung. */
+  chi?: ReadonlySet<number> | null }) {
   /* AUDIT-1611 P1-05: tên GV → hồ sơ GV cùng kỳ của panel (`tu` / `den` trong `nguon`). */
   const qNguon = new URLSearchParams(nguon.split('?')[1] ?? '');
   const kyNguon = qNguon.get('tu') && qNguon.get('den') ? { tu: qNguon.get('tu')!, den: qNguon.get('den')! } : null;
   const { data, loading, error, reload } = useApi<{ rows: DongDs[] }>(nguon, [nguon]);
   const { homNay, ngan } = useNgayNghiepVu();
   const [tab, setTab] = useState<TabChuaLam>(tabDau);
-  const chua = (data?.rows ?? []).filter((r): r is DongDs & { dongViec: DongViecGon } => r.dongViec?.trangThai === 'chua');
+  const chua = (data?.rows ?? []).filter((r): r is DongDs & { dongViec: DongViecGon } => r.dongViec?.trangThai === 'chua' && (!chi || (r.gvId != null && chi.has(r.gvId) && !r.dongViec.sChung)));
   const theoTab = (k: TabChuaLam) => chua.filter((r) => (r.dongViec.tab === 'cham') === (k === 'cham'));
   const rieng = (ds: typeof chua) => ds.filter((r) => r.gvId != null && !r.dongViec.sChung);
   const ds = theoTab(tab);

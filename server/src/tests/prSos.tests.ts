@@ -16,8 +16,8 @@ export async function runPrSosTests(t: YThucTestKit) {
   console.log('\nPR-SOS · SOS v4');
 
   // ------------------------------------------------------------------ Task 1 · luật thuần
-  check('SOS (1) · hanXacNhan: 5 ngày, SOS 3 → 3 ngày, tính cả ngày đầu (PR-HAN 08/10)', () => {
-    assert(d.hanXacNhan('2026-09-14', { sosLevel: 1 }) === '2026-09-18' && d.hanXacNhan('2026-09-14', { sosLevel: 3 }) === '2026-09-16', d.hanXacNhan('2026-09-14'));
+  check('SOS (1) · hanXacNhan: N480 ① Chủ nhật tuần mở tuyến, tối thiểu 4 ngày, mọi mức SOS', () => {
+    assert(d.hanXacNhan('2026-09-14', { sosLevel: 1 }) === '2026-09-20' && d.hanXacNhan('2026-09-14', { sosLevel: 3 }) === '2026-09-20', d.hanXacNhan('2026-09-14'));
   });
   check('SOS (1) · laLanGhiCuoi: 5 ca (T22, K5-25, M-17)', () => {
     const ca: [boolean, string | null, string | null, string, boolean][] = [

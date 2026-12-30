@@ -52,10 +52,10 @@ export function bangVanHanh(p: Principal, f: LocVh): BangVanHanhKq {
     GROUP BY nguoi, chi_nhanh, loai, kieu`).all(homNay, MOC_TINH_TRE.ngay, JSON.stringify(cns), f.tu, f.den) as any[];
   const ai = nguoiVai([...new Set(rows.filter((r) => r.nguoi != null).map((r) => r.nguoi as number))], cns);
   const hang = new Map<number, HangVh>();
-  const chuaGiu = { quaHan: 0, chuaLam: 0, nhom: nhomRong() };
+  const chuaGiu = { quaHan: 0, chuaLam: 0, cu: 0, nhom: nhomRong() };
   for (const r of rows) {
     const k = nhomVh(r.loai, r.kieu);   // N234 PR-B: nhóm việc trên dòng đã gộp theo (loai, kieu) — không câu thêm
-    if (r.nguoi == null) { chuaGiu.quaHan += r.qua_han; chuaGiu.chuaLam += r.chua_lam; chuaGiu.nhom[k].chua += r.chua_lam; chuaGiu.nhom[k].quaHan += r.qua_han; continue; }
+    if (r.nguoi == null) { chuaGiu.quaHan += r.qua_han; chuaGiu.cu += r.qua_han - r.chua; chuaGiu.chuaLam += r.chua_lam; chuaGiu.nhom[k].chua += r.chua_lam; chuaGiu.nhom[k].quaHan += r.qua_han; continue; }
     const u = ai.get(r.nguoi);
     const h = hang.get(r.nguoi) ?? hang.set(r.nguoi, { id: r.nguoi, ten: u?.ten ?? '', laGv: !!u?.moi.has('GV'), vai: {} }).get(r.nguoi)!;
     const v = vaiCua(ai, r.nguoi, r.chi_nhanh, r.loai, r.kieu);

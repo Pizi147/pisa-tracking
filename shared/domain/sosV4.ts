@@ -11,8 +11,8 @@
  */
 import { interventionKindsFor } from './cases.ts';
 import { hanTheoNgay, soNgayHanXacNhan, type PlanDecision } from './cases.ts';
-import { sosPlanEndDate, type AcademicSupportSpan } from './sos.ts';
-import { CHU_THEM_PA, type DeadlineKind } from './display.ts';
+import { sosPlanEndDate, theoHanDot35, type AcademicSupportSpan } from './sos.ts';
+import { CHU_THEM_PA, hanChuNhat, type DeadlineKind } from './display.ts';
 import type { TrangThai } from './trangThai.ts';
 import { ngay, tuanLich } from './hienThiNgay.ts';
 import { mocChuBoTro } from './lopThuong.ts';
@@ -20,8 +20,11 @@ import { t } from '../i18n/index.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import { kemKy, type PaKy } from './week.ts';
 
-/** Hạn Xác nhận PA (MT) / Xác nhận Case (Progress): 5 ngày ('2026-09-14' → '2026-09-18'); MT Gấp / SOS 3: 3 ngày (→ '2026-09-16'); Progress luôn 5. */
-export const hanXacNhan = (ngay: string, muc: { sosLevel?: number | null; urgency?: string | null; thuong?: boolean } = {}) => hanTheoNgay(ngay, soNgayHanXacNhan({ ...muc, moc: ngay }));
+type MucHan = { sosLevel?: number | null; urgency?: string | null; thuong?: boolean };
+/** Hạn theo số ngày (tính cả ngày đầu): 5 ngày ('2026-09-14' → '2026-09-18'); MT Gấp / SOS 3: 3 ngày (→ '2026-09-16'); Progress luôn 5. Còn dùng cho hạn Nhận Case. */
+export const hanNhanCase = (ngay: string, muc: MucHan = {}) => hanTheoNgay(ngay, soNgayHanXacNhan({ ...muc, moc: ngay }));
+/** Hạn Mô tả Case / Xác nhận PA (MT) / Xác nhận Case (Progress). N480 ①: Chủ nhật của tuần mở tuyến, tối thiểu 4 ngày, mọi mức; việc sinh trước mốc giữ cách cũ. */
+export const hanXacNhan = (ngay: string, muc: MucHan = {}) => (theoHanDot35(ngay) ? hanChuNhat(ngay, 4) : hanNhanCase(ngay, muc));
 
 export const GOI_Y_MO_TA_PA = t('Tập trung phần nào, kiến thức nào');   // Đợt 8 · N321                       // Q28-1; N273 c6: PA về chủ Case, bỏ "ai sẽ thực hiện"
 

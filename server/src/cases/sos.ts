@@ -431,6 +431,11 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
     return null;
   }
 
+  /* L2-L07: mức SOS là của cả lượt — điểm nhập / sửa sau làm mức đổi mà không thêm kỹ năng rớt thì tín hiệu cũ theo (dòng việc đọc tín hiệu, Mô tả tính từ điểm). Trước các lối thoát "chưa chốt". */
+  if (result.sosLevel) {
+    conn.prepare(`UPDATE case_signals SET sos_level = ?1, updated_at = ?2 WHERE attempt_id = ?3 AND status != 'withdrawn' AND sos_level IS NOT ?1`).run(result.sosLevel, nowIso(), attempt.id);
+  }
+
   /* N539 ①: HV đã nghỉ rồi quay lại — ô điểm cũ không sinh Case; lượt chỉ còn ô cũ dưới kỳ vọng thì cũng không Phối hợp. Chỉ chặn sinh mới: Case đang mở, bước SOS đang chờ thì đi theo điểm như thường. */
   let giuBuoc = false;
   const cu = oDiemTruocQuayLai(attempt, failing), failingMoi = failing.filter((s) => !cu.has(s));

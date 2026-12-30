@@ -596,7 +596,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const nutTim = dangLoc ? (
     <span className="flex flex-wrap justify-center gap-2">
       {q.trim() && coThePv.includes('tat-ca') && pv?.dangDung !== 'tat-ca' && (
-        <button type="button" className="btn btn-sm" onClick={() => setParam({ phamVi: 'tat-ca', cn: null, branchId: null })}>{t('Tìm ở Mọi chi nhánh')}</button>
+        <button type="button" className="btn btn-sm" onClick={() => setParam({ phamVi: 'tat-ca', cn: null, branchId: null })}>{t('Tìm ở mọi chi nhánh')}</button>
       )}
       {q.trim() && khung !== 'tat-ca' && (
         <button type="button" className="btn btn-sm" onClick={() => { const k = khung === 'ft' ? 'thuong' : 'ft'; nhoKhung(k); setParam({ khung: k }); }}>{khung === 'ft' ? t('Tìm ở Lớp thường') : t('Tìm ở Fast Track')}</button>

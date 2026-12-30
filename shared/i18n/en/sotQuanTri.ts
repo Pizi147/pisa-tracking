@@ -302,7 +302,7 @@ export const EN_SOT_QUAN_TRI = {
   'GV: Case học thuật đúng môn mình dạy; Case Ý thức chỉ GVCN. Đóng xong báo Head.': 'Teacher: academic cases in own subject; conduct cases core teacher only. Heads are notified on close.',
   'GV: lớp mình dạy, kể cả trái môn.': 'Teacher: own classes, any subject.',
   'GV: chỉ GVCN của lớp HV đang học.': 'Teacher: only the core teacher of the student’s class.',
-  'Phân công giáo viên vào lớp, kể cả đổi GVCN.': 'Assign teachers to classes, including the core teacher.',
+  'Phân công giáo viên vào lớp, kể cả đổi GVCN; sửa kỹ năng giáo viên.': 'Assign teachers to classes, including the core teacher; edit teacher skills.',
   'Chỉ GVCN, chỉ lớp mình chủ nhiệm, không đổi được ô GVCN.': 'Core teacher only, own class only; cannot change the core teacher.',
   'Sửa hồ sơ học viên, chuyển lớp.': 'Edit student profiles, transfer classes.',
   'GV: chỉ GVCN, học viên lớp mình chủ nhiệm.': 'Teacher: core teacher only, students of own class.',
