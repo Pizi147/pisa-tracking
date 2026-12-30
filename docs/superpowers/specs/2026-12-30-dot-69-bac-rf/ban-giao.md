@@ -24,9 +24,11 @@ Nhánh `claude/dot-69-bac-rf-1547e3`. Không migrate, không sửa lần xử l�
 ## Phép kiểm
 - Mới: `prDot69.tests.ts`, 13 ca, đỏ trước rồi xanh.
 - Cũ phải đổi:
-  - `prDot10b` (2 chỗ): "RP1" trần không còn đổi thành "RP 1.1" (mục 3 ở trên).
+  - `prDot10b` (2 chỗ đầu): "RP1" trần không còn đổi thành "RP 1.1" (mục 3 ở trên).
   - `prYt4`: thêm tham số `false` khi gọi hàm, giá trị mong đợi giữ nguyên; ca "Khai bậc" đọc mã nguồn, trỏ sang danh sách bậc theo thang HV.
-- Kết quả chạy lại các phép kiểm liên quan: xem báo cáo cuối của phiên.
+  - `prDot10b` thêm một chỗ: ca soát tên bậc cũ trong mã nguồn cho phép "RP1", "RP2".
+- Đã chạy lại 262 tệp phép kiểm có đụng vi phạm, họp, báo PH, duyệt, phân tích, bản Anh, deploy: đạt hết sau khi sửa. `tocDo.run.js` 99/99, `tsc` web sạch, `kiem-css` sạch.
+- `kiem.mjs` còn 3 mục "phải sửa" đều có từ trước, không nằm ở dòng đợt này sửa.
 
 ## Tốc độ + compute
 Không thêm request, không thêm câu SQL: cột `route` đã có sẵn trong câu đọc lộ trình.
